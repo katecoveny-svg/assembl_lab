@@ -3117,8 +3117,71 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
           lidarUniforms.uScan.value = 12 + ((sec * 8.5) % 68);
         }
         lidarUniforms.uLidar.value += ((state.lidar ? 1 : 0) - lidarUniforms.uLidar.value) * 0.12;
-        renderer.render(scene, camera);
+        if (postComposer) {
+          postComposer.render();
+        } else {
+          renderer.render(scene, camera);
+        }
       };
+
+      // Open-source Three.js Architectural Post-Processing: GTAOPass (Ground Truth Ambient Occlusion) + UnrealBloomPass + OutputPass
+      let postComposer = null;
+      let gtaoPassRef = null;
+      Promise.all([
+        import('../../assets/vendor/three/addons/postprocessing/EffectComposer.js'),
+        import('../../assets/vendor/three/addons/postprocessing/RenderPass.js'),
+        import('../../assets/vendor/three/addons/postprocessing/GTAOPass.js'),
+        import('../../assets/vendor/three/addons/postprocessing/UnrealBloomPass.js'),
+        import('../../assets/vendor/three/addons/postprocessing/OutputPass.js'),
+      ])
+        .then(([{ EffectComposer }, { RenderPass }, { GTAOPass }, { UnrealBloomPass }, { OutputPass }]) => {
+          if (stopped) return;
+          const w = Math.max(1, canvas.clientWidth || 1280);
+          const h = Math.max(1, canvas.clientHeight || 720);
+          const comp = new EffectComposer(renderer);
+          comp.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+          comp.setSize(w, h);
+          comp.addPass(new RenderPass(scene, camera));
+
+          const gtao = new GTAOPass(scene, camera, w, h);
+          gtao.output = GTAOPass.OUTPUT.Default;
+          gtao.updateGtaoMaterial({
+            radius: 0.55,
+            distanceExponent: 1.8,
+            thickness: 1.2,
+            scale: 1.15,
+            samples: 16,
+            distanceFallOff: 0.9,
+          });
+          gtao.updatePdMaterial({
+            lumaPhi: 10,
+            depthPhi: 2,
+            normalPhi: 3,
+            radius: 4,
+            radiusExponent: 1,
+            rings: 2,
+            samples: 12,
+          });
+          comp.addPass(gtao);
+
+          const bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.16, 0.55, 0.92);
+          comp.addPass(bloom);
+          comp.addPass(new OutputPass());
+
+          gtaoPassRef = gtao;
+          postComposer = comp;
+          const origResize = onResize;
+          window.removeEventListener('resize', origResize);
+          window.addEventListener('resize', () => {
+            origResize();
+            const nw = Math.max(1, canvas.clientWidth || 1280);
+            const nh = Math.max(1, canvas.clientHeight || 720);
+            comp.setSize(nw, nh);
+            gtao.setSize(nw, nh);
+          });
+        })
+        .catch(() => {});
+
       raf = requestAnimationFrame(tick);
 
       sceneApi = {
@@ -3211,7 +3274,8 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
             skies[k].dispose();
             envs[k].dispose();
           }
-          for (const g of Object.values(botanicalGeos)) g.dispose();
+          if (typeof postComposer !== 'undefined' && postComposer) postComposer.dispose?.();
+          if (typeof gtaoPassRef !== 'undefined' && gtaoPassRef) gtaoPassRef.dispose?.();
           for (const im of instancedFlora) im.dispose?.();
           mirrorRT.dispose();
           pmrem.dispose();
