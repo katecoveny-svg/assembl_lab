@@ -58,7 +58,7 @@ function ensureStageCss() {
   if (typeof document === 'undefined' || document.querySelector('link[data-immersive-stage-css], link[href*="immersive-stage.css"]')) return;
   const l = document.createElement('link');
   l.rel = 'stylesheet';
-  l.href = new URL('../immersive-stage.css?v=3', import.meta.url).href;
+  l.href = new URL('../immersive-stage.css?v=4', import.meta.url).href;
   l.dataset.immersiveStageCss = '1';
   document.head.append(l);
 }
@@ -1274,6 +1274,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
     sunHour: 17.4, // Golden hour raking diagonal cedar brise-soleil bars across travertine & mirror pool
     sectionPct: 0,
     lidar: false,
+    raytrace: false,
     walking: false,
     shot: 'arrival',
     fullscreen: !!opts.fullPage,
@@ -1308,6 +1309,12 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
         </div>
 
         <div class="arch-walk-hint" aria-live="polite">1.68 m Walk · WASD / Arrows to move · Drag to look · Esc to orbit</div>
+
+        <div class="arch-rt-badge" data-raytrace-badge hidden role="status" aria-live="polite">
+          <span class="arch-rt-dot" aria-hidden="true"></span>
+          <span data-raytrace-text>✦ Cycles Raytrace · 0 / 96 spp</span>
+          <button type="button" class="arch-rt-save" data-raytrace-save title="Save current path-traced render as PNG">Save PNG</button>
+        </div>
 
         <!-- Compact tactile bottom instrument bar -->
         <div class="arch-stage-bar-wrap">
@@ -1344,6 +1351,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
             </label>
 
             <button type="button" class="arch-mode-btn" data-lidar-btn aria-pressed="false" title="Toggle 1 m LINZ LiDAR elevation contours & parcel boundary">LiDAR</button>
+            <button type="button" class="arch-mode-btn arch-raytrace-btn" data-raytrace-btn aria-pressed="false" title="Toggle progressive GPU path tracing (Cycles-style global illumination & reflections)">✦ Raytrace</button>
 
             <button type="button" class="arch-delta-pill" popovertarget="archSpecPopover" data-delta-pill title="View live NZD cost, joinery & lead-time breakdown">${tel0.compactText}</button>
           </div>
@@ -1447,7 +1455,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
       const THREE = await import(THREE_URL);
       if (stopped) return () => {};
       const canvas = root.querySelector('canvas');
-      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1458,6 +1466,8 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
 
       const scene = new THREE.Scene();
       scene.fog = new THREE.FogExp2(0xdccab9, 0.004);
+      let ptCtrl = null;
+      let ptLoading = false;
 
       const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.18, 900);
 
@@ -1495,6 +1505,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
             scene.backgroundBlurriness = 0.025;
             scene.backgroundIntensity = 0.92;
             scene.environmentIntensity = 1.18;
+            if (state.raytrace && ptCtrl) ptCtrl.reset?.(true);
           });
         })
         .catch(() => {});
@@ -2104,7 +2115,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
       hearthGroup.add(flueCap);
       building.add(hearthGroup);
 
-      // Slatted Western Red Cedar Vertical Brise-Soleil Screen on Courtyard Wing (18 angled battens + bronze tie rods)
+      // Slatted Western Red Cedar Vertical Brise-Soleil Screen on Courtyard Wing (18 angled battens + concealed rear tie bars)
       const briseCount = 18;
       for (let i = 0; i < briseCount; i++) {
         const fin = new THREE.Mesh(new THREE.BoxGeometry(0.045, wallH + 0.44, 0.22), cedarBattenMat);
@@ -2113,9 +2124,10 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
         fin.castShadow = fin.receiveShadow = true;
         building.add(fin);
       }
+      // Recess horizontal tie-bars cleanly behind the vertical cedar battens & wall face (z = 6.175 vs wall face 6.19) so zero dark dashes poke through
       for (const ty of [baseY + 0.85, baseY + 1.95, baseY + 3.05]) {
-        const rod = new THREE.Mesh(new THREE.BoxGeometry(4.65, 0.025, 0.025), joineryMat);
-        rod.position.set(-5.8, ty, 6.26);
+        const rod = new THREE.Mesh(new THREE.BoxGeometry(4.65, 0.024, 0.022), joineryMat);
+        rod.position.set(-5.8, ty, 6.175);
         building.add(rod);
       }
 
@@ -2775,6 +2787,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
                   scene.add(r);
                 }
               }
+              if (state.raytrace && ptCtrl) ptCtrl.reset?.(true);
             }
           }
         } catch {}
@@ -3043,11 +3056,18 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
+        if (ptCtrl) {
+          ptCtrl.resize?.(w, h);
+          if (state.raytrace) ptCtrl.reset?.();
+        }
       };
       onResize();
-      window.addEventListener('resize', onResize);
+      let activeResizeListener = onResize;
+      window.addEventListener('resize', activeResizeListener);
 
       const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const prevEye = camCur.eye.clone();
+      const prevLook = camCur.look.clone();
       let raf = 0, tPrev = performance.now();
 
       const tick = (now) => {
@@ -3107,6 +3127,19 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
           camCur.look.lerp(camGoal.look, k);
           camera.position.copy(camCur.eye);
           camera.lookAt(camCur.look);
+        }
+
+        const camMoved =
+          camCur.eye.distanceToSquared(prevEye) > 1e-6 ||
+          camCur.look.distanceToSquared(prevLook) > 1e-6;
+        prevEye.copy(camCur.eye);
+        prevLook.copy(camCur.look);
+
+        if (state.raytrace && ptCtrl && !ptLoading) {
+          camera.updateMatrixWorld();
+          if (camMoved) ptCtrl.reset?.();
+          ptCtrl.step?.();
+          return;
         }
 
         if (!reduceMotion) {
@@ -3171,22 +3204,141 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
           gtaoPassRef = gtao;
           postComposer = comp;
           const origResize = onResize;
-          window.removeEventListener('resize', origResize);
-          window.addEventListener('resize', () => {
+          window.removeEventListener('resize', activeResizeListener);
+          activeResizeListener = () => {
             origResize();
             const nw = Math.max(1, canvas.clientWidth || 1280);
             const nh = Math.max(1, canvas.clientHeight || 720);
             comp.setSize(nw, nh);
             gtao.setSize(nw, nh);
-          });
+          };
+          window.addEventListener('resize', activeResizeListener);
         })
         .catch(() => {});
 
       raf = requestAnimationFrame(tick);
 
+      const rtBadge = root.querySelector('[data-raytrace-badge]');
+      const rtText = root.querySelector('[data-raytrace-text]');
+      const rtBtn = root.querySelector('[data-raytrace-btn]');
+
+      const updateRtProgress = (a, b) => {
+        if (stopped || !state.raytrace) return;
+        let spp = 0, maxSpp = 96, statusMsg = null;
+        if (typeof a === 'object' && a !== null) {
+          spp = Math.floor(a.samples ?? a.spp ?? a.current ?? 0);
+          maxSpp = Math.floor(a.targetSamples ?? a.target ?? a.maxSamples ?? a.total ?? 96);
+          statusMsg = a.status ?? a.message ?? null;
+        } else {
+          spp = Math.floor(Number(a) || 0);
+          maxSpp = Math.floor(Number(b) || 96);
+        }
+        const done = maxSpp > 0 && spp >= maxSpp;
+        if (rtBadge) rtBadge.classList.toggle('is-done', done);
+        if (rtText) {
+          if (statusMsg) rtText.textContent = statusMsg;
+          else if (spp <= 0) rtText.textContent = '✦ Cycles Raytrace · Compiling BVH…';
+          else rtText.textContent = `✦ Cycles Raytrace · ${spp} / ${maxSpp} spp${done ? ' ✓' : ''}`;
+        }
+      };
+
+      const handleRtError = (err) => {
+        const msg = err?.message || String(err || 'Path tracer unavailable');
+        console.warn('[raytrace]', msg);
+        ptLoading = false;
+        state.raytrace = false;
+        root.classList.remove('is-raytracing');
+        if (rtBtn) rtBtn.setAttribute('aria-pressed', 'false');
+        if (rtBadge) {
+          rtBadge.classList.remove('is-done');
+          rtBadge.hidden = false;
+        }
+        if (rtText) rtText.textContent = `✦ Raytrace unavailable · ${msg.slice(0, 48)}`;
+        setTimeout(() => {
+          if (!state.raytrace && rtBadge) rtBadge.hidden = true;
+        }, 3600);
+      };
+
       sceneApi = {
+        async setRaytrace(on) {
+          const next = !!on;
+          if (!next) {
+            ptLoading = false;
+            state.raytrace = false;
+            root.classList.remove('is-raytracing');
+            if (rtBtn) rtBtn.setAttribute('aria-pressed', 'false');
+            if (rtBadge) {
+              rtBadge.hidden = true;
+              rtBadge.classList.remove('is-done');
+            }
+            if (ptCtrl) {
+              if (ptCtrl.disable) ptCtrl.disable();
+              else if (ptCtrl.setEnabled) ptCtrl.setEnabled(false);
+              else if (ptCtrl.stop) ptCtrl.stop();
+            }
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.outputColorSpace = THREE.SRGBColorSpace;
+            return;
+          }
+
+          if (ptLoading) return;
+          if (state.walking) sceneApi.setWalk(false);
+          state.raytrace = true;
+          ptLoading = true;
+          root.classList.add('is-raytracing');
+          if (rtBtn) rtBtn.setAttribute('aria-pressed', 'true');
+          if (rtBadge) {
+            rtBadge.hidden = false;
+            rtBadge.classList.remove('is-done');
+          }
+          if (rtText) rtText.textContent = '✦ Cycles Raytrace · Loading engine…';
+
+          try {
+            if (!ptCtrl) {
+              const { createPathTracerController } = await import('./pathtracer-mode.js');
+              if (stopped || !state.raytrace) { ptLoading = false; return; }
+              ptCtrl = createPathTracerController({
+                THREE,
+                renderer,
+                scene,
+                camera,
+                onProgress: updateRtProgress,
+                onError: handleRtError,
+              });
+            }
+            if (rtText && state.raytrace) rtText.textContent = '✦ Cycles Raytrace · Building BVH…';
+            camera.updateMatrixWorld();
+            if (ptCtrl.enable) await ptCtrl.enable();
+            else if (ptCtrl.setEnabled) await ptCtrl.setEnabled(true);
+            else if (ptCtrl.start) await ptCtrl.start();
+            if (stopped || !state.raytrace) {
+              ptLoading = false;
+              ptCtrl?.disable?.();
+              return;
+            }
+            prevEye.copy(camCur.eye);
+            prevLook.copy(camCur.look);
+            ptLoading = false;
+          } catch (err) {
+            handleRtError(err);
+          }
+        },
+        saveSnapshot() {
+          try {
+            const url = canvas.toDataURL('image/png');
+            const a = document.createElement('a');
+            a.download = `assembl-${state.shot || 'pavilion'}-${state.raytrace ? 'raytrace' : 'studio'}.png`;
+            a.href = url;
+            document.body.append(a);
+            a.click();
+            a.remove();
+          } catch {
+            /* ignore */
+          }
+        },
         setWalk(on) {
           const next = !!on;
+          if (next && state.raytrace) void sceneApi.setRaytrace(false);
           state.walking = next;
           root.classList.toggle('is-walking', next);
           root.querySelector('[data-walk-btn]')?.setAttribute('aria-pressed', String(next));
@@ -3235,6 +3387,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
           claddingMat.needsUpdate = true;
           root.querySelectorAll('[data-cladding]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cladding === key)));
           syncHud();
+          if (state.raytrace && ptCtrl) ptCtrl.reset?.(true);
         },
         setJoinery(key) {
           const j = STAGE_SPECS.joinery[key];
@@ -3246,6 +3399,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
           joineryMat.needsUpdate = true;
           root.querySelectorAll('[data-joinery]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.joinery === key)));
           syncHud();
+          if (state.raytrace && ptCtrl) ptCtrl.reset?.(true);
         },
         setLayout(key) {
           if (!STAGE_SPECS.layout[key]) return;
@@ -3253,23 +3407,31 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
           for (const [k, g] of Object.entries(fitGroups)) g.visible = k === key;
           root.querySelectorAll('[data-layout]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.layout === key)));
           syncHud();
+          if (state.raytrace && ptCtrl) ptCtrl.reset?.(true);
         },
         setSun(hour) {
           applySunHour(hour);
+          if (state.raytrace && ptCtrl) ptCtrl.reset?.(true);
         },
         setSection(pct) {
           state.sectionPct = pct;
           sectionPlane.constant = pct <= 0 ? 20 : 4.6 - (pct / 100) * 3.25;
+          if (state.raytrace && ptCtrl) ptCtrl.reset?.(true);
         },
         setLidar(on) {
           state.lidar = on;
           parcelGroup.visible = on;
+          if (state.raytrace && ptCtrl) ptCtrl.reset?.(true);
         },
         dispose() {
           cancelAnimationFrame(raf);
-          window.removeEventListener('resize', onResize);
+          window.removeEventListener('resize', activeResizeListener);
           window.removeEventListener('keydown', onKeyDown);
           window.removeEventListener('keyup', onKeyUp);
+          if (ptCtrl) {
+            ptCtrl.dispose?.();
+            ptCtrl = null;
+          }
           for (const k of ['day', 'golden', 'dusk']) {
             skies[k].dispose();
             envs[k].dispose();
@@ -3309,6 +3471,18 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
       state.lidar = !state.lidar;
       lidarBtn.setAttribute('aria-pressed', String(state.lidar));
       sceneApi?.setLidar(state.lidar);
+      return;
+    }
+
+    const rtBtnEl = e.target.closest('[data-raytrace-btn]');
+    if (rtBtnEl) {
+      void sceneApi?.setRaytrace(!state.raytrace);
+      return;
+    }
+
+    const rtSaveEl = e.target.closest('[data-raytrace-save]');
+    if (rtSaveEl) {
+      sceneApi?.saveSnapshot();
     }
   });
 
