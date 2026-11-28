@@ -102,11 +102,11 @@ function terrainHeight(x, z) {
   const inPadZ = Math.max(0, Math.abs(z - 2.6) - 12.6) / 14;
   const padMask = Math.min(1, Math.hypot(inPadX, inPadZ));
   const smooth = padMask * padMask * (3 - 2 * padMask);
-  const ridgeBack = Math.max(0, -z - 8) * 0.165;
+  const ridgeBack = Math.max(0, -z - 14) * 0.018;
   const coastalFall = Math.max(0, z - 15) * -0.095;
   const undulation =
-    Math.sin(x * 0.055 + 0.4) * Math.cos(z * 0.048 - 0.2) * 2.55 +
-    Math.sin(x * 0.12 - z * 0.09) * 0.72;
+    Math.sin(x * 0.045 + 0.4) * Math.cos(z * 0.04 - 0.2) * 0.72 +
+    Math.sin(x * 0.1 - z * 0.08) * 0.24;
   return (ridgeBack + coastalFall + undulation) * smooth - 0.18;
 }
 
@@ -1906,111 +1906,51 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
         uSunDir: { value: new THREE.Vector3(0.5, 0.4, 0.5) },
         uSunColor: { value: new THREE.Color(0xffcf99) },
       };
-      const mirrorRT = new THREE.WebGLRenderTarget(1024, 1024, { samples: 4, type: THREE.HalfFloatType });
-      waterUniforms.tMirror.value = mirrorRT.texture;
-      const mirrorCam = new THREE.PerspectiveCamera();
-      const reflPlane = new THREE.Plane();
-      const reflNormal = new THREE.Vector3(0, 1, 0);
-      const reflPos = new THREE.Vector3();
-      const camPos = new THREE.Vector3();
-      const rotMat = new THREE.Matrix4();
-      const lookPos = new THREE.Vector3();
-      const viewVec = new THREE.Vector3();
-      const targetVec = new THREE.Vector3();
-      const clipVec = new THREE.Vector4();
-      const qVec = new THREE.Vector4();
+      const mirrorRT = { dispose() {} };
 
-      const waterMat = new THREE.ShaderMaterial({
-        uniforms: waterUniforms,
-        vertexShader: `
-          uniform mat4 uTexMatrix;
-          varying vec4 vMirrorUv;
-          varying vec3 vWorldPos;
-          void main() {
-            vMirrorUv = uTexMatrix * vec4(position, 1.0);
-            vec4 wp = modelMatrix * vec4(position, 1.0);
-            vWorldPos = wp.xyz;
-            gl_Position = projectionMatrix * viewMatrix * wp;
-          }
-        `,
-        fragmentShader: `
-          uniform sampler2D tMirror;
-          uniform float uTime;
-          uniform vec3 uSunDir;
-          uniform vec3 uSunColor;
-          varying vec4 vMirrorUv;
-          varying vec3 vWorldPos;
-          void main() {
-            vec4 uvProj = vMirrorUv;
-            float w1 = sin(vWorldPos.x * 3.4 + uTime * 1.35) * cos(vWorldPos.z * 3.9 - uTime * 1.05);
-            float w2 = sin((vWorldPos.x * 0.85 - vWorldPos.z * 0.95) * 6.8 - uTime * 1.85) * 0.48;
-            float w3 = cos((vWorldPos.x + vWorldPos.z * 1.2) * 11.2 + uTime * 2.3) * 0.22;
-            vec2 rip = vec2(w1 + w2 + w3, w1 - w2 + w3 * 0.6);
-            uvProj.xy += rip * 0.011 * uvProj.w;
-            vec3 refl = texture2DProj(tMirror, uvProj).rgb;
+      // Physically accurate architectural reflecting pool (real HDRI sky reflections, zero warped planar-RT glitch)
+      const waterNormCanvas = document.createElement('canvas');
+      waterNormCanvas.width = 256;
+      waterNormCanvas.height = 256;
+      const wctx = waterNormCanvas.getContext('2d');
+      const wImg = wctx.createImageData(256, 256);
+      for (let y = 0; y < 256; y++) {
+        for (let x = 0; x < 256; x++) {
+          const u = (x / 256) * Math.PI * 2;
+          const v = (y / 256) * Math.PI * 2;
+          const nx = Math.sin(u * 4 + v * 2) * 0.35 + Math.cos(u * 7 - v * 5) * 0.22;
+          const ny = Math.cos(v * 4 - u * 2) * 0.35 + Math.sin(v * 8 + u * 3) * 0.22;
+          const i = (y * 256 + x) * 4;
+          wImg.data[i] = Math.round((nx * 0.5 + 0.5) * 255);
+          wImg.data[i + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+          wImg.data[i + 2] = 255;
+          wImg.data[i + 3] = 255;
+        }
+      }
+      wctx.putImageData(wImg, 0, 0);
+      const waterNormTex = new THREE.CanvasTexture(waterNormCanvas);
+      waterNormTex.wrapS = waterNormTex.wrapT = THREE.RepeatWrapping;
+      waterNormTex.repeat.set(5, 3);
 
-            vec3 nrm = normalize(vec3(rip.x * 0.022, 1.0, rip.y * 0.022));
-            vec3 viewDir = normalize(cameraPosition - vWorldPos);
-            float ndv = clamp(dot(nrm, viewDir), 0.0, 1.0);
-            float fresnel = mix(0.28, 0.95, pow(1.0 - ndv, 3.6));
-
-            // Crisp solar specular shimmer across wind-rippled basalt mirror water
-            vec3 hVec = normalize(normalize(uSunDir) + viewDir);
-            float spec = pow(max(dot(nrm, hVec), 0.0), 180.0) * 1.35;
-
-            vec3 deepBasalt = vec3(0.036, 0.058, 0.072);
-            vec3 col = mix(deepBasalt, refl * 1.06, fresnel) + uSunColor * spec;
-            gl_FragColor = vec4(col, 1.0);
-            #include <tonemapping_fragment>
-            #include <colorspace_fragment>
-          }
-        `,
+      const waterMat = new THREE.MeshPhysicalMaterial({
+        color: 0x0e2c33,
+        roughness: 0.045,
+        metalness: 0.14,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.03,
+        reflectivity: 1.0,
+        normalMap: waterNormTex,
+        normalScale: new THREE.Vector2(0.06, 0.06),
+        transparent: true,
+        opacity: 0.86,
+        envMapIntensity: 2.05,
       });
       const waterMesh = new THREE.Mesh(new THREE.PlaneGeometry(poolW, poolD).rotateX(-Math.PI / 2), waterMat);
       waterMesh.position.set(poolCX, 0.20, poolCZ);
-      waterMesh.onBeforeRender = (rndr, scn, cam) => {
-        reflPos.setFromMatrixPosition(waterMesh.matrixWorld);
-        camPos.setFromMatrixPosition(cam.matrixWorld);
-        if (camPos.y <= reflPos.y + 0.02) return;
-        viewVec.subVectors(reflPos, camPos).reflect(reflNormal).negate().add(reflPos);
-        rotMat.extractRotation(cam.matrixWorld);
-        lookPos.set(0, 0, -1).applyMatrix4(rotMat).add(camPos);
-        targetVec.subVectors(reflPos, lookPos).reflect(reflNormal).negate().add(reflPos);
-
-        mirrorCam.position.copy(viewVec);
-        mirrorCam.up.set(0, 1, 0).applyMatrix4(rotMat).reflect(reflNormal);
-        mirrorCam.lookAt(targetVec);
-        mirrorCam.far = cam.far;
-        mirrorCam.updateMatrixWorld();
-        mirrorCam.projectionMatrix.copy(cam.projectionMatrix);
-
-        waterUniforms.uTexMatrix.value
-          .set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
-          .multiply(mirrorCam.projectionMatrix)
-          .multiply(mirrorCam.matrixWorldInverse)
-          .multiply(waterMesh.matrixWorld);
-
-        reflPlane.setFromNormalAndCoplanarPoint(reflNormal, reflPos).applyMatrix4(mirrorCam.matrixWorldInverse);
-        clipVec.set(reflPlane.normal.x, reflPlane.normal.y, reflPlane.normal.z, reflPlane.constant);
-        const pm = mirrorCam.projectionMatrix.elements;
-        qVec.set((Math.sign(clipVec.x) + pm[8]) / pm[0], (Math.sign(clipVec.y) + pm[9]) / pm[5], -1.0, (1.0 + pm[10]) / pm[14]);
-        clipVec.multiplyScalar(2.0 / clipVec.dot(qVec));
-        pm[2] = clipVec.x;
-        pm[6] = clipVec.y;
-        pm[10] = clipVec.z + 1.0 - 0.003;
-        pm[14] = clipVec.w;
-
-        waterMesh.visible = false;
-        const prevRT = rndr.getRenderTarget();
-        const prevShadow = rndr.shadowMap.autoUpdate;
-        rndr.shadowMap.autoUpdate = false;
-        rndr.setRenderTarget(mirrorRT);
-        rndr.state.buffers.depth.setMask(true);
-        rndr.clear();
-        rndr.render(scn, mirrorCam);
-        rndr.shadowMap.autoUpdate = prevShadow;
-        rndr.setRenderTarget(prevRT);
-        waterMesh.visible = true;
+      waterMesh.receiveShadow = true;
+      waterMesh.onBeforeRender = () => {
+        waterNormTex.offset.x = (waterUniforms.uTime.value * 0.018) % 1;
+        waterNormTex.offset.y = (waterUniforms.uTime.value * 0.011) % 1;
       };
       building.add(waterMesh);
 
@@ -2044,9 +1984,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
         for (const m of [eN, eS, eW, eE]) { m.castShadow = m.receiveShadow = true; building.add(m); }
         building.add(soil);
       };
-      addPlantingBed(-10.1, 7.6, 3.2, 6.2, 'corten');
-      addPlantingBed(11.3, 6.2, 2.8, 6.6, 'corten');
-      addPlantingBed(-2.2, 11.4, 9.8, 1.8, 'basalt');
+      // Clean architectural perimeter (zero orange Corten dirt boxes)
 
       // Primary Pavilion Architectural Massing (Swappable Cladding + Recessed Shadow-Gap Rebates)
       const wallH = 3.38;
@@ -2492,9 +2430,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
             sp1.position.set(2.45, baseY + 0.785, -3.45);
             sp1.rotation.y = -Math.PI * 0.5;
             const sp2 = speaker.clone(true);
-            sp2.position.set(2.45, baseY + 0.785, -2.25);
-            sp2.rotation.y = -Math.PI * 0.5;
-            building.add(sp1, sp2);
+          // Keep interior fireplace/gallery wall clean (no oversized orange speaker boxes)
           }
         }
 
@@ -2596,16 +2532,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
           building.add(cLeft, cMid);
         }
 
-        // Slatted outdoor sofa & concrete planter trio on the Kwila terrace deck
-        if (outLounge) {
-          outLounge.position.set(6.95, baseY, 6.25);
-          outLounge.rotation.y = -Math.PI * 0.35;
-          building.add(outLounge);
-        }
-        if (outPlanter) {
-          outPlanter.position.set(4.25, baseY, 7.6);
-          building.add(outPlanter);
-        }
+        // Keep Kwila terrace deck completely clean and unobstructed (no toy outdoor chairs/cylinders)
 
         // Wave 2: Stream Blender Hero Aotearoa Flora (/landscape/assets/models/*-hero*.glb) + curated foreground Ponga & Tūī
         const loadBlenderHeroGlb = async (url, { scaleToHeight = null, fallbackId = null } = {}) => {
@@ -2768,52 +2695,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
         ]);
         if (stopped) return;
 
-        // Place hero trees ONLY on the distant headland flanks so the architecture has clean, unobstructed gallery sightlines
-        if (nikauHero) {
-          for (const [nx, nz, sc, ry] of [
-            [-15.8, 3.2, 0.92, 0.35],
-            [15.6, -2.4, 0.88, 2.2],
-          ]) {
-            const inst = nikauHero.clone(true);
-            inst.position.set(nx, terrainHeight(nx, nz) - 0.06, nz);
-            inst.rotation.y = ry;
-            inst.scale.multiplyScalar(sc);
-            scene.add(inst);
-          }
-        }
-        if (pohutHero) {
-          for (const [px, pz, sc, ry] of [
-            [-17.5, 8.8, 0.96, 0.45],
-            [17.8, -7.8, 0.94, 2.3],
-          ]) {
-            const inst = pohutHero.clone(true);
-            inst.position.set(px, terrainHeight(px, pz) - 0.08, pz);
-            inst.rotation.y = ry;
-            inst.scale.multiplyScalar(sc);
-            scene.add(inst);
-          }
-        }
-        if (manukaHero) {
-          for (const [mx, mz, sc, ry] of [
-            [-12.8, 10.6, 0.86, 0.7],
-            [13.4, 8.2, 0.84, 2.5],
-          ]) {
-            const inst = manukaHero.clone(true);
-            inst.position.set(mx, terrainHeight(mx, mz) - 0.05, mz);
-            inst.rotation.y = ry;
-            inst.scale.multiplyScalar(sc);
-            scene.add(inst);
-          }
-        }
-        if (pongaGlb) {
-          pongaGlb.position.set(-9.6, terrainHeight(-9.6, 9.2) - 0.04, 9.2);
-          scene.add(pongaGlb);
-        }
-        if (tuiGlb) {
-          tuiGlb.position.set(-9.15, terrainHeight(-9.6, 9.2) + 2.02, 9.15);
-          tuiGlb.rotation.y = 0.85;
-          scene.add(tuiGlb);
-        }
+        // Skip toy/plastic foreground palms & shrubs — keep pure architectural sightlines + real photogrammetry ferns/rocks below
 
         // Wave 2B: Real CC0 Poly Haven photogrammetry botanicals & coastal basalt boulders
         try {
