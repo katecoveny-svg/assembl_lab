@@ -1933,21 +1933,21 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
       waterNormTex.repeat.set(5, 3);
 
       const waterMat = new THREE.MeshPhysicalMaterial({
-        color: 0x0e2c33,
-        roughness: 0.045,
-        metalness: 0.14,
+        color: 0x0b252c,
+        roughness: 0.025,
+        metalness: 0.16,
         clearcoat: 1.0,
-        clearcoatRoughness: 0.03,
+        clearcoatRoughness: 0.02,
         reflectivity: 1.0,
         normalMap: waterNormTex,
-        normalScale: new THREE.Vector2(0.06, 0.06),
+        normalScale: new THREE.Vector2(0.022, 0.022),
         transparent: true,
-        opacity: 0.86,
-        envMapIntensity: 2.05,
+        opacity: 0.88,
+        envMapIntensity: 2.15,
       });
       const waterMesh = new THREE.Mesh(new THREE.PlaneGeometry(poolW, poolD).rotateX(-Math.PI / 2), waterMat);
-      waterMesh.position.set(poolCX, 0.20, poolCZ);
-      waterMesh.receiveShadow = true;
+      waterMesh.position.set(poolCX, 0.215, poolCZ);
+      waterMesh.receiveShadow = false;
       waterMesh.onBeforeRender = () => {
         waterNormTex.offset.x = (waterUniforms.uTime.value * 0.018) % 1;
         waterNormTex.offset.y = (waterUniforms.uTime.value * 0.011) % 1;
@@ -2805,7 +2805,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
         const root = [], shape = [], look = [];
         let seed = 4041337;
         const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-        const inPavilionPad = (x, z) => (x > -9.2 && x < 10.8 && z > -6.0 && z < 11.8);
+        const inPavilionPad = (x, z) => (x > -10.8 && x < 11.4 && z > -6.5 && z < 13.8);
 
         // 550 coastal tussock crowns (arching blades out of each crown) + 18,000 fine sward blades
         for (let c = 0; c < 550; c++) {
