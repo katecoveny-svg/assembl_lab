@@ -10,7 +10,7 @@ import { Sky } from 'three/addons/objects/Sky.js';
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
-import { sunPosition, AREA, ORIGIN } from './transit.js';
+import { sunPosition, AREA, ORIGIN, toWorld } from './transit.js';
 import { createFleet, createBeacons } from './vehicles.js';
 
 const DATA = new URL('./data/', import.meta.url).href;
@@ -47,7 +47,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(42, 1, 2, 160000);
   const controls = new MapControls(camera, canvas);
-  controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 60; controls.maxDistance = 26000; controls.maxPolarAngle = Math.PI * 0.47; controls.screenSpacePanning = false;
+  controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 60; controls.maxDistance = 62000; controls.maxPolarAngle = Math.PI * 0.47; controls.screenSpacePanning = false;
 
   // ---------------------------------------------------------------- data
   const lightsTex = new T.TextureLoader().load(DATA + 'ground-lights.webp');
@@ -68,6 +68,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
   }
 
   function groundAt(x, z) { // terrain height regardless of the water mask (matches the ground mesh)
+    if (x < X0 || x > X0 + WM || z < Z0 || z > Z0 + HM) return 1.2;
     const gx = (x - X0) / STEP, gz = (z - Z0) / STEP, i = Math.floor(gx), j = Math.floor(gz), fx = gx - i, fz = gz - j;
     return Math.max(LAND_MIN, (rawH(i, j) * (1 - fx) + rawH(i + 1, j) * fx) * (1 - fz) + (rawH(i, j + 1) * (1 - fx) + rawH(i + 1, j + 1) * fx) * fz);
   }
@@ -87,6 +88,42 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     uniforms: { uA: { value: 0 } }, vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'varying vec3 vD; uniform float uA; void main(){ float h = clamp(vD.y, 0.0, 1.0); vec3 c = mix(vec3(0.075, 0.11, 0.16), vec3(0.012, 0.02, 0.04), pow(h, 0.45)); gl_FragColor = vec4(c, uA); }' }));
   nightSky.renderOrder = -1; nightSky.frustumCulled = false; scene.add(nightSky);
+  // Photorealistic animated Auckland coastal cumulus cloud layer driven by real sun & Open-Meteo cloud cover
+  const cloudDome = new T.Mesh(
+    new T.SphereGeometry(126000, 48, 24),
+    new T.ShaderMaterial({
+      side: T.BackSide, transparent: true, depthWrite: false, fog: false,
+      uniforms: {
+        uTime: { value: 0 },
+        uCloud: { value: 0.32 },
+        uSunDir: { value: new T.Vector3(0.3, 0.7, -0.5).normalize() },
+        uDay: { value: 1.0 },
+        uGolden: { value: 0.0 }
+      },
+      vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec3 vDir; uniform float uTime; uniform float uCloud; uniform vec3 uSunDir; uniform float uDay; uniform float uGolden;
+        ${NOISE}
+        void main() {
+          if (vDir.y < 0.025) discard;
+          vec2 uv = (vDir.xz / (vDir.y + 0.22)) * 1.15;
+          vec2 drift = vec2(uTime * 0.0055, uTime * 0.0024);
+          float n1 = fbm(uv * 1.45 + drift);
+          float n2 = fbm(uv * 3.2 - drift * 1.4 + vec2(n1 * 0.65));
+          float density = smoothstep(mix(0.66, 0.34, clamp(uCloud, 0.08, 0.95)), 0.86, n1 * 0.68 + n2 * 0.42);
+          float horizonFade = smoothstep(0.03, 0.24, vDir.y);
+          float sunAlign = pow(max(dot(vDir, normalize(uSunDir)), 0.0), 6.0);
+          vec3 baseCol = mix(vec3(0.76, 0.80, 0.86), vec3(0.98, 0.97, 0.95), smoothstep(0.25, 0.78, n2));
+          vec3 warmEdge = mix(vec3(1.0, 0.96, 0.90), vec3(1.0, 0.68, 0.44), uGolden);
+          vec3 col = mix(baseCol, warmEdge, clamp(sunAlign * 0.75 + uGolden * 0.45, 0.0, 1.0));
+          col = mix(vec3(0.08, 0.11, 0.16), col, uDay);
+          float alpha = density * horizonFade * (0.48 + 0.32 * uCloud) * (0.22 + 0.78 * uDay);
+          gl_FragColor = vec4(col, alpha);
+          #include <colorspace_fragment>
+        }`
+    })
+  );
+  cloudDome.renderOrder = -1; cloudDome.frustumCulled = false; scene.add(cloudDome);
+
   // horizon haze: blends the far edge of the sea into the sky in the fog's own colour, so there is no hard line
   const haze = new T.Mesh(new T.CylinderGeometry(60000, 60000, 12000, 64, 1, true), new T.ShaderMaterial({ side: T.BackSide, transparent: true, depthWrite: false, fog: false,
     uniforms: { uC: { value: new T.Color() } }, vertexShader: 'varying float vY; void main(){ vY = position.y / 6000.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -115,12 +152,25 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     hemi.intensity = 0.1 + twilight * 0.3 + day * (0.36 + cloud * 0.27); hemi.color.set('#cfe0ff').lerp(new T.Color('#1d2a44'), night);
     hemi.groundColor.set('#5d5a4c').lerp(new T.Color('#111318'), night);
     scene.fog.color.set('#bcc9d4').lerp(new T.Color('#e6c3a3'), golden * day * 0.6).lerp(new T.Color('#0b1119'), night).lerp(new T.Color('#b4bac0'), cloud * day * 0.4);
-    renderer.toneMappingExposure = 0.9 - cloud * day * 0.18 + night * 0.23; haze.material.uniforms.uC.value.copy(scene.fog.color);
+    renderer.toneMappingExposure = 1.04 - cloud * day * 0.14 + night * 0.18; haze.material.uniforms.uC.value.copy(scene.fog.color);
     sky.visible = true; sun.userData.dir = dir;
+    cloudDome.material.uniforms.uCloud.value = cloud;
+    cloudDome.material.uniforms.uSunDir.value.copy(dir);
+    cloudDome.material.uniforms.uDay.value = day;
+    cloudDome.material.uniforms.uGolden.value = golden * day;
+    if (wMat?.userData?.uSunDir) { wMat.userData.uSunDir.value.copy(dir); wMat.userData.uDay.value = day; }
     if (envRT) envRT.dispose(); envRT = pmrem.fromScene(skyScene, 0, 1, 2000); scene.environment = envRT.texture;
-    scene.environmentIntensity = 0.05 + twilight * 0.35 + day * 0.45;
+    scene.environmentIntensity = 0.08 + twilight * 0.38 + day * 0.54;
     fleet.setNight(night); bMat.userData.uNight.value = night; gMat.userData.uNight.value = night;
     return s;
+  }
+  function setLightPreset(preset, cloudPct = null) {
+    if (preset === 'live') return setTime(Date.now(), cloudPct);
+    const now = new Date();
+    const target = new Date(now);
+    // Approximate NZ summer golden hour (~19:35 NZDT) or crisp coastal morning/afternoon (~14:30 NZDT)
+    target.setUTCHours(preset === 'golden' ? 6 : 1, preset === 'golden' ? 35 : 30, 0, 0);
+    return setTime(target.getTime(), preset === 'golden' ? 28 : 22);
   }
 
   // ---------------------------------------------------------------- ground
@@ -175,9 +225,9 @@ export async function createWorld(canvas, { phone = false, capture = false, time
   // ---------------------------------------------------------------- the sea
   const wn = waterNormals(phone ? 128 : 192); wn.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const wMat = new T.MeshStandardMaterial({ color: '#305958', roughness: 0.25, metalness: 0.0, normalMap: wn, normalScale: new T.Vector2(0.19, 0.19), envMapIntensity: 1.0 });
-  wMat.userData.t = { value: 0 };
+  wMat.userData.t = { value: 0 }; wMat.userData.uSunDir = { value: new T.Vector3(0.3, 0.7, -0.5).normalize() }; wMat.userData.uDay = { value: 1.0 };
   // One quarter-resolution, throttled planar sampling pass; no extra pass on phones.
-  const reflection = (phone || !renderer.extensions.has('EXT_color_buffer_float')) ? null : new Reflector(new T.PlaneGeometry(1, 1), { textureWidth: 480, textureHeight: 270, multisample: 0, clipBias: 0.002 });
+  const reflection = (phone || !renderer.extensions.has('EXT_color_buffer_float')) ? null : new Reflector(new T.PlaneGeometry(1, 1), { textureWidth: 720, textureHeight: 405, multisample: 0, clipBias: 0.002 });
   const reflected = { value: 0 };
   if (reflection) { reflection.rotation.x = -Math.PI / 2; reflection.updateMatrixWorld(); }
   const reflectionMatrix = reflection ? reflection.material.uniforms.textureMatrix.value.clone() : new T.Matrix4();
@@ -185,6 +235,8 @@ export async function createWorld(canvas, { phone = false, capture = false, time
 
   wMat.onBeforeCompile = (s) => {
     s.uniforms.uT = wMat.userData.t;
+    s.uniforms.uSunDir = wMat.userData.uSunDir;
+    s.uniforms.uDay = wMat.userData.uDay;
     s.uniforms.uShore = { value: tex };
     if (reflection) {
       s.uniforms.uMirror = { value: reflection.getRenderTarget().texture };
@@ -221,7 +273,11 @@ export async function createWorld(canvas, { phone = false, capture = false, time
                      max(texture2D(uShore,uvLand+vec2(0.,d.y)).a,texture2D(uShore,uvLand-vec2(0.,d.y)).a));
         }
         float currentBand = sin(vWPos.x*.021 + vWPos.z*.014 + sin(vWPos.z*.008 + uT*.06)*1.2);
-        diffuseColor.rgb = mix(diffuseColor.rgb*(.95+.06*currentBand), diffuseColor.rgb*vec3(1.13,1.23,1.12), coast*.54);
+        diffuseColor.rgb = mix(diffuseColor.rgb*(.95+.06*currentBand), diffuseColor.rgb*vec3(1.16,1.28,1.18), coast*.58);
+        // Subtle coastal whitewater/seawall edge shimmer where waves meet wharves & shore
+        float foamNoise = .5 + .5 * sin(vWPos.x * .42 + uT * 1.1) * cos(vWPos.z * .38 - uT * .9);
+        float edgeFoam = smoothstep(0.62, 0.96, coast) * foamNoise * 0.24 * uDay;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.96, 0.98), edgeFoam);
       `);
     s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       float waterVariability = .5+.5*sin(dot(vWPos.xz,vec2(.032,.016)) + sin(vWPos.z*.018)-uT*.29);
@@ -233,9 +289,15 @@ export async function createWorld(canvas, { phone = false, capture = false, time
       float viewNormal = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
       float fresnel = 0.020 + 0.98 * pow(1.0 - viewNormal, 5.0);
       float edge = smoothstep(0.0,0.035,reflUV.x) * (1.0-smoothstep(0.965,1.0,reflUV.x)) * smoothstep(0.0,0.035,reflUV.y) * (1.0-smoothstep(0.965,1.0,reflUV.y));
+      // Sunlit specular glitter path sparkling across the Waitematā ripples
+      vec3 wView = normalize(cameraPosition - vWPos);
+      vec3 wHalf = normalize(normalize(uSunDir) + wView);
+      vec3 worldN = normalize(vec3(mapN.x * 0.45, 1.0, mapN.y * 0.45));
+      float sunGlint = pow(max(dot(worldN, wHalf), 0.0), 190.0) * 1.35 * uDay * smoothstep(0.04, 0.22, uSunDir.y);
+      outgoingLight += vec3(1.0, 0.95, 0.84) * sunGlint;
       if (uReflect > 0.0 && edge > 0.0) {
         vec3 localReflection = texture2D(uMirror, clamp(reflUV,vec2(0.003),vec2(0.997))).rgb;
-        outgoingLight = mix(outgoingLight, localReflection * vec3(.62,.72,.70), min(.52,fresnel*.82) * uReflect * edge);
+        outgoingLight = mix(outgoingLight, localReflection * vec3(.68,.78,.76), min(.58,fresnel*.88) * uReflect * edge);
       }
       #include <opaque_fragment>`);
   };
@@ -330,9 +392,14 @@ export async function createWorld(canvas, { phone = false, capture = false, time
         vec3 glassFalloff = mix(vec3(.64,.70,.74),vec3(1.07,1.13,1.19),smoothstep(.32,.84,f.y));
         float skyView = abs(normalize(vViewPosition).y);
         vec3 reflectedSky = mix(vec3(.115,.135,.14),vec3(.205,.25,.30),smoothstep(.12,.64,skyView+facing*.35));
-        vec3 paneColor = mix(streetGlass * tint * mix(vec3(1.0),glassFalloff,aa*.86),reflectedSky,(.15+.48*facing)*glassTower);
-        paneColor *= 1.0+(pane-.5)*.23*aa;
-        paneColor *= 1.0 - .23*(1.0-pier)*aa;
+        // three-fenestra-inspired parallax 3D interior floor/ceiling depth inside every glazed window
+        vec2 parOff = clamp(f - normalize(vViewPosition).xy * 0.14, 0.0, 1.0);
+        float interiorCeil = smoothstep(0.68, 0.84, parOff.y);
+        float blindMask = step(0.62, pane) * smoothstep(0.55, 0.62, parOff.y);
+        vec3 roomWarm = mix(vec3(0.22, 0.24, 0.26), vec3(0.42, 0.39, 0.34), interiorCeil) * mix(1.0, 1.28, blindMask);
+        vec3 paneColor = mix(streetGlass * tint * mix(vec3(1.0),glassFalloff,aa*.86) + roomWarm * 0.24 * aa, reflectedSky * 1.25, (.22+.54*facing)*glassTower);
+        paneColor *= 1.0+(pane-.5)*.25*aa;
+        paneColor *= 1.0 - .26*(1.0-pier)*aa;
         vec3 sillColor = diffuseColor.rgb * (1.22 + .10*bSeed);
         float skirt = isWall * (1.0-smoothstep(1.5,4.4,vFac.y));
         diffuseColor.rgb *= mix(1.0,.78,skirt);
@@ -381,12 +448,90 @@ export async function createWorld(canvas, { phone = false, capture = false, time
       parts.push(g);
     }
     const tower = new T.Group(); tower.name = 'Sky_Tower_OSM_parts_unverified_heights';
-    for (const g of parts) { const m = new T.Mesh(g, new T.MeshStandardMaterial({ color: '#d4d2cc', roughness: 0.55 })); m.castShadow = m.receiveShadow = true; tower.add(m); }
+    const concreteTowerMat = new T.MeshStandardMaterial({ color: '#d8d5ce', roughness: 0.70, metalness: 0.05 });
+    const glassPodMat = new T.MeshStandardMaterial({ color: '#537286', roughness: 0.10, metalness: 0.42, envMapIntensity: 1.4 });
+    parts.forEach((g, idx) => {
+      const m = new T.Mesh(g, idx >= 2 && idx <= 5 ? glassPodMat : concreteTowerMat);
+      m.castShadow = m.receiveShadow = true; tower.add(m);
+    });
     scene.add(tower);
   } catch { /* the tower is a nicety; the page works without it */ }
 
+  // ---------------------------------------------------------------- Auckland Harbour Bridge (Westhaven -> Northcote Point)
+  {
+    const south = toWorld(-36.8358, 174.7458), north = toWorld(-36.8261, 174.7462);
+    const midX = (south.x + north.x) * 0.5, midZ = (south.z + north.z) * 0.5;
+    const dx = north.x - south.x, dz = north.z - south.z;
+    const spanLen = Math.hypot(dx, dz), heading = Math.atan2(dx, dz);
+    const bridge = new T.Group(); bridge.name = 'Auckland_Harbour_Bridge';
+    bridge.position.set(midX, 0, midZ); bridge.rotation.y = heading;
+
+    const steelMat = new T.MeshStandardMaterial({ color: '#7d868c', roughness: 0.42, metalness: 0.52, envMapIntensity: 1.1 });
+    const deckMat = new T.MeshStandardMaterial({ color: '#4c5156', roughness: 0.82, metalness: 0.05 });
+    const pierMat = new T.MeshStandardMaterial({ color: '#9c9a92', roughness: 0.86, metalness: 0.02 });
+
+    // 8-lane gently arched roadway deck climbing to 43 m over the main navigation channel
+    const segs = 28, deckW = 24;
+    for (let i = 0; i < segs; i++) {
+      const t0 = i / segs, t1 = (i + 1) / segs, tm = (t0 + t1) * 0.5;
+      const z0 = (t0 - 0.5) * spanLen, z1 = (t1 - 0.5) * spanLen;
+      const y0 = 14 + Math.sin(t0 * Math.PI) * 29, y1 = 14 + Math.sin(t1 * Math.PI) * 29;
+      const segL = Math.hypot(z1 - z0, y1 - y0);
+      const deckSeg = new T.Mesh(new T.BoxGeometry(deckW, 2.8, segL + 0.6), deckMat);
+      deckSeg.position.set(0, (y0 + y1) * 0.5, (z0 + z1) * 0.5);
+      deckSeg.rotation.x = -Math.atan2(y1 - y0, z1 - z0);
+      deckSeg.castShadow = true; deckSeg.receiveShadow = true;
+      bridge.add(deckSeg);
+    }
+
+    // Concrete piers anchoring into the Waitematā seabed
+    for (const frac of [0.16, 0.33, 0.67, 0.84]) {
+      const pz = (frac - 0.5) * spanLen;
+      const py = 14 + Math.sin(frac * Math.PI) * 29;
+      for (const px of [-8.5, 8.5]) {
+        const pier = new T.Mesh(new T.BoxGeometry(3.4, py, 5.2), pierMat);
+        pier.position.set(px, py * 0.5 - 1.5, pz);
+        pier.castShadow = true; pier.receiveShadow = true;
+        bridge.add(pier);
+      }
+    }
+
+    // Iconic steel "coat-hanger" main navigation arch truss (244 m central span, 64 m peak)
+    const archSpan = spanLen * 0.29;
+    const archSteps = 18;
+    for (const side of [-8.8, 8.8]) {
+      for (let i = 0; i < archSteps; i++) {
+        const a0 = i / archSteps, a1 = (i + 1) / archSteps;
+        const az0 = (a0 - 0.5) * archSpan, az1 = (a1 - 0.5) * archSpan;
+        const ay0 = 38 + Math.sin(a0 * Math.PI) * 26, ay1 = 38 + Math.sin(a1 * Math.PI) * 26;
+        const chordL = Math.hypot(az1 - az0, ay1 - ay0);
+        const chord = new T.Mesh(new T.BoxGeometry(1.5, 1.8, chordL + 0.4), steelMat);
+        chord.position.set(side, (ay0 + ay1) * 0.5, (az0 + az1) * 0.5);
+        chord.rotation.x = -Math.atan2(ay1 - ay0, az1 - az0);
+        chord.castShadow = true;
+        bridge.add(chord);
+        if (i % 2 === 1 && i < archSteps - 1) {
+          const deckY = 14 + Math.sin((0.5 + (az0 / spanLen)) * Math.PI) * 29;
+          const hangerH = Math.max(2, ay0 - deckY);
+          const hanger = new T.Mesh(new T.BoxGeometry(0.65, hangerH, 0.65), steelMat);
+          hanger.position.set(side, deckY + hangerH * 0.5, az0);
+          bridge.add(hanger);
+        }
+      }
+    }
+    // Upper lateral wind-bracing crossbeams across the arch
+    for (const frac of [0.25, 0.4, 0.5, 0.6, 0.75]) {
+      const bz = (frac - 0.5) * archSpan;
+      const by = 38 + Math.sin(frac * Math.PI) * 26;
+      const brace = new T.Mesh(new T.BoxGeometry(18.2, 1.1, 1.1), steelMat);
+      brace.position.set(0, by, bz);
+      bridge.add(brace);
+    }
+    scene.add(bridge);
+  }
+
   // ---------------------------------------------------------------- vehicles, route line, stop marker
-  const fleet = createFleet(scene), beacons = createBeacons(scene, 1600, phone);
+  const fleet = createFleet(scene), beacons = createBeacons(scene, 3500, phone);
   const lineMat = new LineMaterial({ color: 0xffffff, linewidth: phone ? 4 : 5, worldUnits: false, transparent: true, opacity: 0.95, depthTest: true });
   let routeLine = null;
   function showRoute(shapes, colour) {
@@ -414,6 +559,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     waterfront: { t: [-1880, 71, -358], p: [-1540, 184, -869] },
     city: { t: [-2150, 45, 315], p: [-1450, 420, -690] },
     overview: { t: [-900, 0, 1500], p: [5200, 9000, -9500] },
+    region: { t: [-400, 0, 3200], p: [11500, 23500, -25500] },
   };
   let fly = null, follow = null, cinematic = null, busFollow = false, nextSightCheck = 0;
   const stopFlight = () => {
@@ -539,9 +685,9 @@ export async function createWorld(canvas, { phone = false, capture = false, time
       sun.shadow.bias = -T.MathUtils.lerp(.000075, .00032, T.MathUtils.smoothstep(span, 190, 1300));
     }
     sun.castShadow = dir.y > .055;
-    wMat.userData.t.value = reducedMotion.matches ? 0 : t / 1000; haze.position.x = camera.position.x; haze.position.z = camera.position.z; nightSky.position.copy(camera.position);
+    const animT = reducedMotion.matches ? 0 : t / 1000; wMat.userData.t.value = animT; cloudDome.material.uniforms.uTime.value = animT; cloudDome.position.copy(camera.position); haze.position.x = camera.position.x; haze.position.z = camera.position.z; nightSky.position.copy(camera.position);
     if (reflection) {
-      const enabled = dist < 3200 && Math.abs(controls.target.x + 2020) < 1800 && Math.abs(controls.target.z + 250) < 1600;
+      const enabled = dist < 4400 && Math.abs(controls.target.x + 2100) < 3200 && Math.abs(controls.target.z + 450) < 2800;
       reflected.value = enabled ? 1 - T.MathUtils.smoothstep(dist, 2450, 3200) : 0;
       const moved = reflectedAt.distanceToSquared(camera.position) > 12 || reflectedTarget.distanceToSquared(controls.target) > 10;
       if (enabled && (t - lastReflect >= 140 || (moved && t - lastReflect >= 47))) {
@@ -560,7 +706,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
 
   const sunNow = setTime(timeMs ?? Date.now());
   return {
-    renderer, scene, camera, controls, heightAt, isLand, setTime, setVehicles, pick, screenOf, showRoute, showStop, flyTo, flyCinematic, stopFlight, views, setView,
+    renderer, scene, camera, controls, heightAt, isLand, setTime, setLightPreset, setVehicles, pick, screenOf, showRoute, showStop, flyTo, flyCinematic, stopFlight, views, setView,
     get flying() { return !!cinematic; },
     get sun() { return sunState; }, get frames() { return frames; }, set onFrame(f) { onFrame = f; },
     select(id) { selectedId = id; follow = id; busFollow = false; },
