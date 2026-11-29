@@ -110,7 +110,7 @@ function ensureCss() {
   document.head.append(s);
 }
 
-/** Build the /nz-planting-studio/studio-v9.2 embed URL for an optional project & mode. Pure and Node-testable. */
+/** Build the /landscape/ embed URL for an optional project & mode. Pure and Node-testable. */
 export function buildPlantingEmbedUrl(project = null, opts = {}) {
   const params = new URLSearchParams();
   params.set('embed', 'os');
@@ -123,17 +123,18 @@ export function buildPlantingEmbedUrl(project = null, opts = {}) {
     params.set('lon', lon.toFixed(6));
   }
   if (opts.mode && opts.mode !== 'studio') params.set('mode', String(opts.mode));
-  return `/nz-planting-studio/studio-v9.2?${params.toString()}`;
+  return `/landscape/?${params.toString()}`;
 }
 
 export function formatPlantingStats(payload) {
   if (!payload || typeof payload !== 'object') return '';
   const parts = [];
   if (Number.isFinite(payload.plantCount)) parts.push(`${payload.plantCount} plants`);
-  if (Number.isFinite(payload.speciesCount)) parts.push(`${payload.speciesCount} spp`);
-  if (Number.isFinite(payload.nativePct)) parts.push(`${Math.round(payload.nativePct)}% native`);
-  if (Number.isFinite(payload.permeablePct)) parts.push(`${Math.round(payload.permeablePct)}% permeable`);
-  if (Number.isFinite(payload.totalNzd) && payload.totalNzd > 0) parts.push(`$${Math.round(payload.totalNzd).toLocaleString('en-NZ')} NZD`);
+  if (Number.isFinite(payload.areaM2) && payload.areaM2 > 0) parts.push(`${payload.areaM2} m²`);
+  if (Number.isFinite(payload.imperviousPct)) parts.push(`AUP ${Math.round(payload.imperviousPct)}% imp`);
+  if (typeof payload.f9Compliant === 'boolean') parts.push(payload.f9Compliant ? 'F9 PASS' : 'F9 CLASH');
+  const nzd = payload.totalInclGst ?? payload.totalNzd;
+  if (Number.isFinite(nzd) && nzd > 0) parts.push(`$${Math.round(nzd).toLocaleString('en-NZ')} incl. GST`);
   return parts.join(' · ');
 }
 
@@ -143,20 +144,23 @@ function mountPlantingHost(el, ctx, { isTab = false } = {}) {
   const project = ctx?.project ?? null;
   const esc = ctx?.esc ?? ((s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]));
   let mode = 'studio';
-  const initialUrl = buildPlantingEmbedUrl(project, { mode });
-  const standaloneUrl = initialUrl.replace(/([?&])embed=os&?/, '$1').replace(/[?&]$/, '');
+  const publicBed=!isTab && !project && location.hash==='#/planting' ? history.state?.publicBed : null;
+  const suffix=publicBed ? '#public-bed='+encodeURIComponent(publicBed) : '';
+  const initialUrl = buildPlantingEmbedUrl(project, { mode })+suffix;
+  const standaloneUrl = new URL(initialUrl,location.href);
+  standaloneUrl.searchParams.delete('embed');
 
   el.innerHTML = `
     <section class="pl-os-shell${isTab ? ' is-tab' : ''}" aria-label="Aotearoa 3D Planting Studio">
       <div class="pl-os-bar">
         <div class="pl-os-meta">
-          <span class="pl-os-eyebrow">Aotearoa Planting Studio · v9.2</span>
-          <span class="pl-os-title">${esc(project?.name ? `${project.name} · Site, Pool & Native Planting` : '3D Native Planting, Pool F9 & LINZ Site Studio')}</span>
+          <span class="pl-os-eyebrow">Aotearoa Planting Studio · v6+</span>
+          <span class="pl-os-title">${esc(project?.name ? `${project.name} · Site, House, Pool F9 & Garden` : 'Site · House · Pool F9 · Native Garden Studio')}</span>
           <span class="pl-os-stats" data-pl-stats hidden></span>
         </div>
         <div class="pl-os-actions" role="group" aria-label="Planting workspace mode">
-          <button type="button" class="pl-os-btn" data-pl-mode="studio" aria-pressed="true">3D Garden</button>
-          <button type="button" class="pl-os-btn" data-pl-mode="model" aria-pressed="false">Model Grid</button>
+          <button type="button" class="pl-os-btn" data-pl-mode="studio" aria-pressed="true">3D Studio</button>
+          <button type="button" class="pl-os-btn" data-pl-mode="siteplan" aria-pressed="false">Site Plan</button>
           <button type="button" class="pl-os-btn" data-pl-mode="photo" aria-pressed="false">Photo Match</button>
           <a class="pl-os-btn" href="${esc(standaloneUrl)}" target="_blank" rel="noopener" data-pl-ext>Open Full Screen ↗</a>
         </div>
@@ -179,6 +183,11 @@ function mountPlantingHost(el, ctx, { isTab = false } = {}) {
     if (!btn) return;
     mode = btn.dataset.plMode || 'studio';
     el.querySelectorAll('[data-pl-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    // Keep a continued design mounted when switching views, including any new edits.
+    if (publicBed) {
+      iframe?.contentWindow?.__nzStudio?.setViewMode(mode === 'studio' ? '3d' : mode);
+      return;
+    }
     const nextUrl = buildPlantingEmbedUrl(project, { mode });
     if (iframe) iframe.src = nextUrl;
     if (extLink) extLink.href = nextUrl.replace(/([?&])embed=os&?/, '$1').replace(/[?&]$/, '');
@@ -186,8 +195,18 @@ function mountPlantingHost(el, ctx, { isTab = false } = {}) {
   el.addEventListener('click', onModeClick);
 
   const onMessage = (ev) => {
-    if (ev.origin !== location.origin) return;
+    if (ev.origin !== location.origin || ev.source!==iframe?.contentWindow) return;
     const data = ev.data;
+    if(publicBed && data?.type==='assembl:bed-restored'){
+      if(statsEl){
+        statsEl.textContent='Opened your planting · '+data.count+' plants · Year '+data.year+' · '+new Intl.NumberFormat('en-NZ',{style:'currency',currency:'NZD',maximumFractionDigits:0}).format(data.total/100)+' indicative supply';
+        statsEl.hidden=false;statsEl.setAttribute('role','status');
+      }
+      return;
+    }
+    if(publicBed && data?.type==='assembl:bed-recovery'){
+      statsEl.textContent='Original example displayed. Use Back to return to your homepage planting.';statsEl.hidden=false;return;
+    }
     if (!data || data.type !== 'assembl:planting-stats') return;
     const text = formatPlantingStats(data);
     if (statsEl && text) {

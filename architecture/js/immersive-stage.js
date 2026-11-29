@@ -16,7 +16,7 @@
 
 import { registerRoute, registerNav } from './modules.js';
 import { putHandoff, keepBrand } from './handoff.js';
-import { webglOk, meshesOf } from './model-view.js';
+import { webglOk, meshesOf, meshoptDecoder } from './model-view.js';
 
 const THREE_URL = new URL('../../assets/vendor/three/three.module.min.js', import.meta.url).href;
 const DROP_URL = '/plan-studio/twins/drop/';
@@ -58,7 +58,7 @@ function ensureStageCss() {
   if (typeof document === 'undefined' || document.querySelector('link[data-immersive-stage-css], link[href*="immersive-stage.css"]')) return;
   const l = document.createElement('link');
   l.rel = 'stylesheet';
-  l.href = new URL('../immersive-stage.css?v=3', import.meta.url).href;
+  l.href = new URL('../immersive-stage.css?v=4', import.meta.url).href;
   l.dataset.immersiveStageCss = '1';
   document.head.append(l);
 }
@@ -102,11 +102,11 @@ function terrainHeight(x, z) {
   const inPadZ = Math.max(0, Math.abs(z - 2.6) - 12.6) / 14;
   const padMask = Math.min(1, Math.hypot(inPadX, inPadZ));
   const smooth = padMask * padMask * (3 - 2 * padMask);
-  const ridgeBack = Math.max(0, -z - 8) * 0.165;
+  const ridgeBack = Math.max(0, -z - 14) * 0.018;
   const coastalFall = Math.max(0, z - 15) * -0.095;
   const undulation =
-    Math.sin(x * 0.055 + 0.4) * Math.cos(z * 0.048 - 0.2) * 2.55 +
-    Math.sin(x * 0.12 - z * 0.09) * 0.72;
+    Math.sin(x * 0.045 + 0.4) * Math.cos(z * 0.04 - 0.2) * 0.72 +
+    Math.sin(x * 0.1 - z * 0.08) * 0.24;
   return (ridgeBack + coastalFall + undulation) * smooth - 0.18;
 }
 
@@ -1274,6 +1274,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
     sunHour: 17.4, // Golden hour raking diagonal cedar brise-soleil bars across travertine & mirror pool
     sectionPct: 0,
     lidar: false,
+    raytrace: false,
     walking: false,
     shot: 'arrival',
     fullscreen: !!opts.fullPage,
@@ -1308,6 +1309,12 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
         </div>
 
         <div class="arch-walk-hint" aria-live="polite">1.68 m Walk · WASD / Arrows to move · Drag to look · Esc to orbit</div>
+
+        <div class="arch-rt-badge" data-raytrace-badge hidden role="status" aria-live="polite">
+          <span class="arch-rt-dot" aria-hidden="true"></span>
+          <span data-raytrace-text>✦ Cycles Raytrace · 0 / 96 spp</span>
+          <button type="button" class="arch-rt-save" data-raytrace-save title="Save current path-traced render as PNG">Save PNG</button>
+        </div>
 
         <!-- Compact tactile bottom instrument bar -->
         <div class="arch-stage-bar-wrap">
@@ -1344,6 +1351,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
             </label>
 
             <button type="button" class="arch-mode-btn" data-lidar-btn aria-pressed="false" title="Toggle 1 m LINZ LiDAR elevation contours & parcel boundary">LiDAR</button>
+            <button type="button" class="arch-mode-btn arch-raytrace-btn" data-raytrace-btn aria-pressed="false" title="Toggle progressive GPU path tracing (Cycles-style global illumination & reflections)">✦ Raytrace</button>
 
             <button type="button" class="arch-delta-pill" popovertarget="archSpecPopover" data-delta-pill title="View live NZD cost, joinery & lead-time breakdown">${tel0.compactText}</button>
           </div>
@@ -1447,7 +1455,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
       const THREE = await import(THREE_URL);
       if (stopped) return () => {};
       const canvas = root.querySelector('canvas');
-      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1458,6 +1466,8 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
 
       const scene = new THREE.Scene();
       scene.fog = new THREE.FogExp2(0xdccab9, 0.004);
+      let ptCtrl = null;
+      let ptLoading = false;
 
       const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.18, 900);
 
@@ -1476,11 +1486,37 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
       };
       scene.background = skies.golden;
       scene.environment = envs.golden;
+      scene.environmentIntensity = 1.32;
+
+      // Real CC0 Poly Haven 1K Coastal Sunlit HDRI (upgrades PMREM IBL & sky reflections)
+      import('../../assets/vendor/three/addons/loaders/HDRLoader.js')
+        .then(({ HDRLoader }) => {
+          if (stopped) return;
+          const hdrLoader = new HDRLoader();
+          hdrLoader.load('/assets/pbr/coastal_sun.hdr', (hdrTex) => {
+            if (stopped) { hdrTex.dispose?.(); return; }
+            hdrTex.mapping = THREE.EquirectangularReflectionMapping;
+            const envTex = pmrem.fromEquirectangular(hdrTex).texture;
+            envs.golden = envTex;
+            envs.day = envTex;
+            skies.golden = hdrTex;
+            scene.environment = envTex;
+            scene.background = hdrTex;
+            scene.backgroundBlurriness = 0.025;
+            scene.backgroundIntensity = 0.92;
+            scene.environmentIntensity = 1.18;
+            if (state.raytrace && ptCtrl) ptCtrl.reset?.(true);
+          });
+        })
+        .catch(() => {});
 
       const sectionPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 20);
 
       // Lighting: crisp architectural sun shadows for brise-soleil bars + warm interior + dynamic hearth light
-      const hemi = new THREE.HemisphereLight(0xfbe8d4, 0x45493a, 0.62);
+      const hemi = new THREE.HemisphereLight(0xfbe8d4, 0x45493a, 0.72);
+      const warmBounce = new THREE.PointLight(0xffcb8c, 5.2, 16, 1.5);
+      warmBounce.position.set(-0.6, 2.55, -0.4);
+      scene.add(warmBounce);
       const sun = new THREE.DirectionalLight(0xffcf99, 3.7);
       sun.castShadow = true;
       sun.shadow.mapSize.set(2048, 2048);
@@ -1666,6 +1702,43 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
         envMapIntensity: 0.78,
       });
 
+      // Upgrade architectural surfaces with real photographic CC0 Poly Haven 1K PBR maps (Diffuse + Normal + Roughness)
+      {
+        const texLoader = new THREE.TextureLoader();
+        const loadPbr = (folder, repX, repY, mats, tintHex, normalScale = 0.85) => {
+          const setup = (t, srgb) => {
+            t.wrapS = t.wrapT = THREE.RepeatWrapping;
+            t.repeat.set(repX, repY);
+            t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+            if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+            return t;
+          };
+          const diff = setup(texLoader.load(`/assets/pbr/${folder}/diff.jpg`), true);
+          const nor = setup(texLoader.load(`/assets/pbr/${folder}/nor.jpg`), false);
+          const rough = setup(texLoader.load(`/assets/pbr/${folder}/rough.jpg`), false);
+          if (texSets[folder]) {
+            texSets[folder].map = diff;
+            texSets[folder].bumpMap = nor;
+            texSets[folder].roughnessMap = rough;
+          }
+          for (const m of mats) {
+            if (!m) continue;
+            m.map = diff;
+            m.normalMap = nor;
+            m.normalScale = new THREE.Vector2(normalScale, normalScale);
+            m.roughnessMap = rough;
+            m.bumpMap = null;
+            if (tintHex != null) m.color.setHex(tintHex);
+            m.needsUpdate = true;
+          }
+        };
+        loadPbr('cedar', 3.5, 3.5, [claddingMat, cedarBattenMat], 0xffffff, 0.95);
+        loadPbr('charred', 3.5, 3.5, [], null, 0.95);
+        loadPbr('concrete', 3.0, 2.5, [boardConcreteMat, concreteMat], 0xf2eee8, 0.9);
+        loadPbr('travertine', 4.5, 4.5, [travertineMat], 0xfaf5ee, 0.75);
+        loadPbr('kwila', 4.0, 4.0, [kwilaMat], 0xf2e4d8, 0.9);
+      }
+
       const firthPaverMat = new THREE.MeshStandardMaterial({
         color: 0x9fa3a8,
         map: texSets.pavers.map,
@@ -1844,111 +1917,51 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
         uSunDir: { value: new THREE.Vector3(0.5, 0.4, 0.5) },
         uSunColor: { value: new THREE.Color(0xffcf99) },
       };
-      const mirrorRT = new THREE.WebGLRenderTarget(1024, 1024, { samples: 4, type: THREE.HalfFloatType });
-      waterUniforms.tMirror.value = mirrorRT.texture;
-      const mirrorCam = new THREE.PerspectiveCamera();
-      const reflPlane = new THREE.Plane();
-      const reflNormal = new THREE.Vector3(0, 1, 0);
-      const reflPos = new THREE.Vector3();
-      const camPos = new THREE.Vector3();
-      const rotMat = new THREE.Matrix4();
-      const lookPos = new THREE.Vector3();
-      const viewVec = new THREE.Vector3();
-      const targetVec = new THREE.Vector3();
-      const clipVec = new THREE.Vector4();
-      const qVec = new THREE.Vector4();
+      const mirrorRT = { dispose() {} };
 
-      const waterMat = new THREE.ShaderMaterial({
-        uniforms: waterUniforms,
-        vertexShader: `
-          uniform mat4 uTexMatrix;
-          varying vec4 vMirrorUv;
-          varying vec3 vWorldPos;
-          void main() {
-            vMirrorUv = uTexMatrix * vec4(position, 1.0);
-            vec4 wp = modelMatrix * vec4(position, 1.0);
-            vWorldPos = wp.xyz;
-            gl_Position = projectionMatrix * viewMatrix * wp;
-          }
-        `,
-        fragmentShader: `
-          uniform sampler2D tMirror;
-          uniform float uTime;
-          uniform vec3 uSunDir;
-          uniform vec3 uSunColor;
-          varying vec4 vMirrorUv;
-          varying vec3 vWorldPos;
-          void main() {
-            vec4 uvProj = vMirrorUv;
-            float w1 = sin(vWorldPos.x * 3.4 + uTime * 1.35) * cos(vWorldPos.z * 3.9 - uTime * 1.05);
-            float w2 = sin((vWorldPos.x * 0.85 - vWorldPos.z * 0.95) * 6.8 - uTime * 1.85) * 0.48;
-            float w3 = cos((vWorldPos.x + vWorldPos.z * 1.2) * 11.2 + uTime * 2.3) * 0.22;
-            vec2 rip = vec2(w1 + w2 + w3, w1 - w2 + w3 * 0.6);
-            uvProj.xy += rip * 0.011 * uvProj.w;
-            vec3 refl = texture2DProj(tMirror, uvProj).rgb;
+      // Physically accurate architectural reflecting pool (real HDRI sky reflections, zero warped planar-RT glitch)
+      const waterNormCanvas = document.createElement('canvas');
+      waterNormCanvas.width = 256;
+      waterNormCanvas.height = 256;
+      const wctx = waterNormCanvas.getContext('2d');
+      const wImg = wctx.createImageData(256, 256);
+      for (let y = 0; y < 256; y++) {
+        for (let x = 0; x < 256; x++) {
+          const u = (x / 256) * Math.PI * 2;
+          const v = (y / 256) * Math.PI * 2;
+          const nx = Math.sin(u * 4 + v * 2) * 0.35 + Math.cos(u * 7 - v * 5) * 0.22;
+          const ny = Math.cos(v * 4 - u * 2) * 0.35 + Math.sin(v * 8 + u * 3) * 0.22;
+          const i = (y * 256 + x) * 4;
+          wImg.data[i] = Math.round((nx * 0.5 + 0.5) * 255);
+          wImg.data[i + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+          wImg.data[i + 2] = 255;
+          wImg.data[i + 3] = 255;
+        }
+      }
+      wctx.putImageData(wImg, 0, 0);
+      const waterNormTex = new THREE.CanvasTexture(waterNormCanvas);
+      waterNormTex.wrapS = waterNormTex.wrapT = THREE.RepeatWrapping;
+      waterNormTex.repeat.set(5, 3);
 
-            vec3 nrm = normalize(vec3(rip.x * 0.022, 1.0, rip.y * 0.022));
-            vec3 viewDir = normalize(cameraPosition - vWorldPos);
-            float ndv = clamp(dot(nrm, viewDir), 0.0, 1.0);
-            float fresnel = mix(0.28, 0.95, pow(1.0 - ndv, 3.6));
-
-            // Crisp solar specular shimmer across wind-rippled basalt mirror water
-            vec3 hVec = normalize(normalize(uSunDir) + viewDir);
-            float spec = pow(max(dot(nrm, hVec), 0.0), 180.0) * 1.35;
-
-            vec3 deepBasalt = vec3(0.036, 0.058, 0.072);
-            vec3 col = mix(deepBasalt, refl * 1.06, fresnel) + uSunColor * spec;
-            gl_FragColor = vec4(col, 1.0);
-            #include <tonemapping_fragment>
-            #include <colorspace_fragment>
-          }
-        `,
+      const waterMat = new THREE.MeshPhysicalMaterial({
+        color: 0x0b252c,
+        roughness: 0.025,
+        metalness: 0.16,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.02,
+        reflectivity: 1.0,
+        normalMap: waterNormTex,
+        normalScale: new THREE.Vector2(0.022, 0.022),
+        transparent: true,
+        opacity: 0.88,
+        envMapIntensity: 2.15,
       });
       const waterMesh = new THREE.Mesh(new THREE.PlaneGeometry(poolW, poolD).rotateX(-Math.PI / 2), waterMat);
-      waterMesh.position.set(poolCX, 0.20, poolCZ);
-      waterMesh.onBeforeRender = (rndr, scn, cam) => {
-        reflPos.setFromMatrixPosition(waterMesh.matrixWorld);
-        camPos.setFromMatrixPosition(cam.matrixWorld);
-        if (camPos.y <= reflPos.y + 0.02) return;
-        viewVec.subVectors(reflPos, camPos).reflect(reflNormal).negate().add(reflPos);
-        rotMat.extractRotation(cam.matrixWorld);
-        lookPos.set(0, 0, -1).applyMatrix4(rotMat).add(camPos);
-        targetVec.subVectors(reflPos, lookPos).reflect(reflNormal).negate().add(reflPos);
-
-        mirrorCam.position.copy(viewVec);
-        mirrorCam.up.set(0, 1, 0).applyMatrix4(rotMat).reflect(reflNormal);
-        mirrorCam.lookAt(targetVec);
-        mirrorCam.far = cam.far;
-        mirrorCam.updateMatrixWorld();
-        mirrorCam.projectionMatrix.copy(cam.projectionMatrix);
-
-        waterUniforms.uTexMatrix.value
-          .set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
-          .multiply(mirrorCam.projectionMatrix)
-          .multiply(mirrorCam.matrixWorldInverse)
-          .multiply(waterMesh.matrixWorld);
-
-        reflPlane.setFromNormalAndCoplanarPoint(reflNormal, reflPos).applyMatrix4(mirrorCam.matrixWorldInverse);
-        clipVec.set(reflPlane.normal.x, reflPlane.normal.y, reflPlane.normal.z, reflPlane.constant);
-        const pm = mirrorCam.projectionMatrix.elements;
-        qVec.set((Math.sign(clipVec.x) + pm[8]) / pm[0], (Math.sign(clipVec.y) + pm[9]) / pm[5], -1.0, (1.0 + pm[10]) / pm[14]);
-        clipVec.multiplyScalar(2.0 / clipVec.dot(qVec));
-        pm[2] = clipVec.x;
-        pm[6] = clipVec.y;
-        pm[10] = clipVec.z + 1.0 - 0.003;
-        pm[14] = clipVec.w;
-
-        waterMesh.visible = false;
-        const prevRT = rndr.getRenderTarget();
-        const prevShadow = rndr.shadowMap.autoUpdate;
-        rndr.shadowMap.autoUpdate = false;
-        rndr.setRenderTarget(mirrorRT);
-        rndr.state.buffers.depth.setMask(true);
-        rndr.clear();
-        rndr.render(scn, mirrorCam);
-        rndr.shadowMap.autoUpdate = prevShadow;
-        rndr.setRenderTarget(prevRT);
-        waterMesh.visible = true;
+      waterMesh.position.set(poolCX, 0.215, poolCZ);
+      waterMesh.receiveShadow = false;
+      waterMesh.onBeforeRender = () => {
+        waterNormTex.offset.x = (waterUniforms.uTime.value * 0.018) % 1;
+        waterNormTex.offset.y = (waterUniforms.uTime.value * 0.011) % 1;
       };
       building.add(waterMesh);
 
@@ -1982,9 +1995,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
         for (const m of [eN, eS, eW, eE]) { m.castShadow = m.receiveShadow = true; building.add(m); }
         building.add(soil);
       };
-      addPlantingBed(-10.1, 7.6, 3.2, 6.2, 'corten');
-      addPlantingBed(11.3, 6.2, 2.8, 6.6, 'corten');
-      addPlantingBed(-2.2, 11.4, 9.8, 1.8, 'basalt');
+      // Clean architectural perimeter (zero orange Corten dirt boxes)
 
       // Primary Pavilion Architectural Massing (Swappable Cladding + Recessed Shadow-Gap Rebates)
       const wallH = 3.38;
@@ -2104,7 +2115,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
       hearthGroup.add(flueCap);
       building.add(hearthGroup);
 
-      // Slatted Western Red Cedar Vertical Brise-Soleil Screen on Courtyard Wing (18 angled battens + bronze tie rods)
+      // Slatted Western Red Cedar Vertical Brise-Soleil Screen on Courtyard Wing (18 angled battens + concealed rear tie bars)
       const briseCount = 18;
       for (let i = 0; i < briseCount; i++) {
         const fin = new THREE.Mesh(new THREE.BoxGeometry(0.045, wallH + 0.44, 0.22), cedarBattenMat);
@@ -2113,9 +2124,10 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
         fin.castShadow = fin.receiveShadow = true;
         building.add(fin);
       }
+      // Recess horizontal tie-bars cleanly behind the vertical cedar battens & wall face (z = 6.175 vs wall face 6.19) so zero dark dashes poke through
       for (const ty of [baseY + 0.85, baseY + 1.95, baseY + 3.05]) {
-        const rod = new THREE.Mesh(new THREE.BoxGeometry(4.65, 0.025, 0.025), joineryMat);
-        rod.position.set(-5.8, ty, 6.26);
+        const rod = new THREE.Mesh(new THREE.BoxGeometry(4.65, 0.024, 0.022), joineryMat);
+        rod.position.set(-5.8, ty, 6.175);
         building.add(rod);
       }
 
@@ -2430,9 +2442,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
             sp1.position.set(2.45, baseY + 0.785, -3.45);
             sp1.rotation.y = -Math.PI * 0.5;
             const sp2 = speaker.clone(true);
-            sp2.position.set(2.45, baseY + 0.785, -2.25);
-            sp2.rotation.y = -Math.PI * 0.5;
-            building.add(sp1, sp2);
+          // Keep interior fireplace/gallery wall clean (no oversized orange speaker boxes)
           }
         }
 
@@ -2534,40 +2544,257 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
           building.add(cLeft, cMid);
         }
 
-        // Slatted outdoor sofa & concrete planter trio on the Kwila terrace deck
-        if (outLounge) {
-          outLounge.position.set(6.95, baseY, 6.25);
-          outLounge.rotation.y = -Math.PI * 0.35;
-          building.add(outLounge);
-        }
-        if (outPlanter) {
-          outPlanter.position.set(4.25, baseY, 7.6);
-          building.add(outPlanter);
-        }
+        // Keep Kwila terrace deck completely clean and unobstructed (no toy outdoor chairs/cylinders)
 
-        // Wave 2: Stream curated foreground botanical accents & native Tūī
-        const [nikauGlb, pongaGlb, tuiGlb] = await Promise.all([
-          loadLibraryGlb('kowhai-hero-nat-01', { scaleToHeight: 4.6, clip: false }),
+        // Wave 2: Stream Blender Hero Aotearoa Flora (/landscape/assets/models/*-hero*.glb) + curated foreground Ponga & Tūī
+        const loadBlenderHeroGlb = async (url, { scaleToHeight = null, fallbackId = null } = {}) => {
+          try {
+            const resp = await fetch(url);
+            if (!resp.ok) return fallbackId ? loadLibraryGlb(fallbackId, { scaleToHeight, clip: false }) : null;
+            const bytes = new Uint8Array(await resp.arrayBuffer());
+            const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            if (dv.getUint32(0, true) !== 0x46546c67) return null;
+            let at = 12, json = null, bin = null;
+            while (at + 8 <= bytes.length) {
+              const len = dv.getUint32(at, true), type = dv.getUint32(at + 4, true);
+              const body = bytes.subarray(at + 8, at + 8 + len);
+              if (type === 0x4e4f534a) json = JSON.parse(new TextDecoder().decode(body));
+              else if (type === 0x004e4942) bin = body;
+              at += 8 + len;
+            }
+            if (!json || !bin || stopped) return null;
+            const used = json.extensionsUsed ?? [];
+            const decoder = used.includes('EXT_meshopt_compression') ? await meshoptDecoder() : null;
+            const decoded = new Map();
+            const viewBytes = (bvIdx) => {
+              const bv = json.bufferViews[bvIdx], mo = bv.extensions?.EXT_meshopt_compression;
+              if (!mo) return { data: bin, at: bv.byteOffset ?? 0, stride: bv.byteStride };
+              if (!decoded.has(bvIdx)) {
+                const out = new Uint8Array(mo.count * mo.byteStride);
+                decoder.decodeGltfBuffer(out, mo.count, mo.byteStride, bin.subarray(mo.byteOffset ?? 0, (mo.byteOffset ?? 0) + mo.byteLength), mo.mode, mo.filter ?? 'NONE');
+                decoded.set(bvIdx, out);
+              }
+              return { data: decoded.get(bvIdx), at: 0, stride: mo.byteStride };
+            };
+            const NORM = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 };
+            const readAcc = (accIdx, asFloat = false) => {
+              const acc = json.accessors[accIdx];
+              const comps = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[acc.type];
+              const ct = acc.componentType;
+              const size = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 }[ct];
+              const src = viewBytes(acc.bufferView), stride = src.stride || comps * size;
+              const base = src.at + (acc.byteOffset ?? 0);
+              const out = new (asFloat || ct === 5126 ? Float32Array : Uint32Array)(acc.count * comps);
+              const d = new DataView(src.data.buffer, src.data.byteOffset, src.data.byteLength);
+              const norm = acc.normalized ? NORM[ct] : 0;
+              for (let i = 0; i < acc.count; i++) {
+                for (let k = 0; k < comps; k++) {
+                  const o = base + i * stride + k * size;
+                  const v = ct === 5126 ? d.getFloat32(o, true) : ct === 5120 ? d.getInt8(o) : ct === 5121 ? d.getUint8(o) : ct === 5122 ? d.getInt16(o, true) : ct === 5123 ? d.getUint16(o, true) : d.getUint32(o, true);
+                  out[i * comps + k] = norm ? Math.max(v / norm, -1) : v;
+                }
+              }
+              return { data: out, comps };
+            };
+
+            const matCache = new Map();
+            const getMat = (matIdx, hasVCol) => {
+              const key = `${matIdx ?? -1}:${hasVCol ? 1 : 0}`;
+              if (matCache.has(key)) return matCache.get(key);
+              const mDef = matIdx != null ? json.materials?.[matIdx] : null;
+              const pbr = mDef?.pbrMetallicRoughness ?? {};
+              const name = String(mDef?.name ?? '');
+              let col;
+              if (Array.isArray(pbr.baseColorFactor)) {
+                col = new THREE.Color(pbr.baseColorFactor[0], pbr.baseColorFactor[1], pbr.baseColorFactor[2]);
+              } else if (hasVCol) {
+                col = new THREE.Color(1, 1, 1);
+              } else if (/nikau.*trunk/i.test(name)) {
+                col = new THREE.Color('#656d57');
+              } else if (/trunk|bark|stem/i.test(name)) {
+                col = new THREE.Color('#5a4e45');
+              } else if (/blossom|flower|stamen|crimson/i.test(name)) {
+                col = new THREE.Color('#cc1e2b');
+              } else if (/frond|leaf|foliage|crown/i.test(name)) {
+                col = new THREE.Color('#3b6232');
+              } else {
+                col = new THREE.Color(0.82, 0.82, 0.82);
+              }
+              const alpha = Array.isArray(pbr.baseColorFactor) ? (pbr.baseColorFactor[3] ?? 1) : 1;
+              const cc = mDef?.extensions?.KHR_materials_clearcoat;
+              const mat = new THREE.MeshPhysicalMaterial({
+                color: col,
+                roughness: pbr.roughnessFactor ?? 0.65,
+                metalness: pbr.metallicFactor ?? 0.0,
+                clearcoat: cc?.clearcoatFactor ?? 0.0,
+                clearcoatRoughness: cc?.clearcoatRoughnessFactor ?? 0.25,
+                vertexColors: hasVCol,
+                envMapIntensity: 0.92,
+                transparent: alpha < 0.98,
+                opacity: alpha,
+                side: mDef?.doubleSided ? THREE.DoubleSide : THREE.FrontSide,
+              });
+              if (Array.isArray(mDef?.emissiveFactor)) {
+                mat.emissive.setRGB(mDef.emissiveFactor[0], mDef.emissiveFactor[1], mDef.emissiveFactor[2]);
+              }
+              matCache.set(key, mat);
+              return mat;
+            };
+
+            const grp = new THREE.Group();
+            const walkNode = (ni, parentObj) => {
+              const n = json.nodes[ni];
+              const nodeObj = new THREE.Group();
+              if (n.matrix) {
+                nodeObj.matrixAutoUpdate = false;
+                nodeObj.matrix.fromArray(n.matrix);
+              } else {
+                if (n.translation) nodeObj.position.fromArray(n.translation);
+                if (n.rotation) nodeObj.quaternion.fromArray(n.rotation);
+                if (n.scale) nodeObj.scale.fromArray(n.scale);
+              }
+              if (n.mesh != null) {
+                for (const p of json.meshes[n.mesh].primitives) {
+                  if ((p.mode ?? 4) !== 4 || p.attributes?.POSITION == null) continue;
+                  const geo = new THREE.BufferGeometry();
+                  geo.setAttribute('position', new THREE.BufferAttribute(readAcc(p.attributes.POSITION, true).data, 3));
+                  if (p.attributes.NORMAL != null) {
+                    geo.setAttribute('normal', new THREE.BufferAttribute(readAcc(p.attributes.NORMAL, true).data, 3));
+                  }
+                  let hasVCol = false;
+                  if (p.attributes.COLOR_0 != null) {
+                    const cAcc = readAcc(p.attributes.COLOR_0, true);
+                    if (cAcc.comps === 3 || cAcc.comps === 4) {
+                      geo.setAttribute('color', new THREE.BufferAttribute(cAcc.data, cAcc.comps));
+                      hasVCol = true;
+                    }
+                  }
+                  if (p.indices != null) geo.setIndex(new THREE.BufferAttribute(readAcc(p.indices, false).data, 1));
+                  if (p.attributes.NORMAL == null) geo.computeVertexNormals();
+                  const mesh = new THREE.Mesh(geo, getMat(p.material, hasVCol));
+                  mesh.castShadow = true;
+                  mesh.receiveShadow = true;
+                  nodeObj.add(mesh);
+                }
+              }
+              parentObj.add(nodeObj);
+              for (const ci of n.children ?? []) walkNode(ci, nodeObj);
+            };
+            const rootScene = json.scenes?.[json.scene ?? 0];
+            for (const ni of rootScene?.nodes ?? json.nodes?.map((_, k) => k) ?? []) walkNode(ni, grp);
+
+            grp.updateMatrixWorld(true);
+            const bx = new THREE.Box3().setFromObject(grp);
+            const sz = bx.getSize(new THREE.Vector3());
+            const ctr = bx.getCenter(new THREE.Vector3());
+            if (!Number.isFinite(sz.y) || sz.y < 0.001) return null;
+            const wrap = new THREE.Group();
+            grp.position.set(-ctr.x, -bx.min.y, -ctr.z);
+            wrap.add(grp);
+            if (scaleToHeight) wrap.scale.setScalar(scaleToHeight / sz.y);
+            return wrap;
+          } catch {
+            return fallbackId ? loadLibraryGlb(fallbackId, { scaleToHeight, clip: false }) : null;
+          }
+        };
+
+        const [nikauHero, pohutHero, manukaHero, pongaGlb, tuiGlb] = await Promise.all([
+          loadBlenderHeroGlb('/landscape/assets/models/nikau-hero-blender.glb', { scaleToHeight: 4.85, fallbackId: 'kowhai-hero-nat-01' }),
+          loadBlenderHeroGlb('/landscape/assets/models/pohutukawa-hero.glb', { scaleToHeight: 5.5, fallbackId: 'kowhai-hero-nat-02' }),
+          loadBlenderHeroGlb('/landscape/assets/models/manuka-hero.glb', { scaleToHeight: 2.35 }),
           loadLibraryGlb('kowhai-hero-nat-03', { scaleToHeight: 2.25, clip: false }),
           loadLibraryGlb('manu-tui', { scaleToHeight: 0.24, clip: false }),
         ]);
         if (stopped) return;
-        if (nikauGlb) {
-          nikauGlb.position.set(-9.7, terrainHeight(-9.7, 6.8) - 0.08, 6.8);
-          scene.add(nikauGlb);
-        }
-        if (pongaGlb) {
-          pongaGlb.position.set(-9.6, terrainHeight(-9.6, 9.2) - 0.04, 9.2);
-          scene.add(pongaGlb);
-        }
-        if (tuiGlb) {
-          tuiGlb.position.set(-9.15, terrainHeight(-9.6, 9.2) + 2.02, 9.15);
-          tuiGlb.rotation.y = 0.85;
-          scene.add(tuiGlb);
-        }
+
+        // Skip toy/plastic foreground palms & shrubs — keep pure architectural sightlines + real photogrammetry ferns/rocks below
+
+        // Wave 2B: Real CC0 Poly Haven photogrammetry botanicals & coastal basalt boulders
+        try {
+          const { GLTFLoader } = await import('../../assets/vendor/three/addons/loaders/GLTFLoader.js');
+          if (!stopped) {
+            const gltfLoader = new GLTFLoader();
+            const loadScan = (url, targetH) =>
+              new Promise((resolve) => {
+                gltfLoader.load(
+                  url,
+                  (gltf) => {
+                    if (stopped) return resolve(null);
+                    const root = gltf.scene;
+                    root.traverse((o) => {
+                      if (o.isMesh) {
+                        o.castShadow = true;
+                        o.receiveShadow = true;
+                        if (o.material) {
+                          o.material.envMapIntensity = 1.05;
+                          if (o.material.alphaTest === 0 && o.material.transparent) o.material.alphaTest = 0.35;
+                        }
+                      }
+                    });
+                    const box = new THREE.Box3().setFromObject(root);
+                    const h = Math.max(0.05, box.max.y - box.min.y);
+                    const sc = targetH / h;
+                    root.scale.setScalar(sc);
+                    box.setFromObject(root);
+                    root.position.y -= box.min.y;
+                    const wrap = new THREE.Group();
+                    wrap.add(root);
+                    resolve(wrap);
+                  },
+                  undefined,
+                  () => resolve(null)
+                );
+              });
+
+            const [fernScan, islandTreeScan, rockScan] = await Promise.all([
+              loadScan('/assets/pbr/models/fern_02/fern_02.gltf', 0.92),
+              loadScan('/assets/pbr/models/island_tree_01/island_tree_01.gltf', 4.6),
+              loadScan('/assets/pbr/models/coast_rocks_01/coast_rocks_01.gltf', 1.35),
+            ]);
+            if (!stopped) {
+              if (fernScan) {
+                for (const [fx, fz, sc, ry] of [
+                  [-8.6, 6.2, 1.05, 0.3], [-9.2, 7.6, 0.9, 1.8], [-8.8, 9.8, 1.15, 3.1],
+                  [10.2, 6.4, 0.95, 0.9], [10.6, 8.1, 1.1, 2.4], [4.1, 10.6, 0.85, 4.2],
+                  [-5.2, 11.2, 1.0, 1.1], [-1.8, 11.4, 0.92, 5.0],
+                ]) {
+                  const f = fernScan.clone(true);
+                  f.position.set(fx, terrainHeight(fx, fz) - 0.04, fz);
+                  f.rotation.y = ry;
+                  f.scale.multiplyScalar(sc);
+                  scene.add(f);
+                }
+              }
+              if (islandTreeScan) {
+                for (const [tx, tz, sc, ry] of [
+                  [13.4, 2.8, 1.05, 0.6], [-14.2, -3.4, 0.95, 2.9], [12.8, -8.5, 1.12, 4.1],
+                ]) {
+                  const t = islandTreeScan.clone(true);
+                  t.position.set(tx, terrainHeight(tx, tz) - 0.08, tz);
+                  t.rotation.y = ry;
+                  t.scale.multiplyScalar(sc);
+                  scene.add(t);
+                }
+              }
+              if (rockScan) {
+                for (const [rx, rz, sc, ry] of [
+                  [-10.4, 11.5, 1.15, 0.4], [11.6, 10.4, 0.92, 2.1], [-12.6, 4.8, 1.05, 3.7],
+                ]) {
+                  const r = rockScan.clone(true);
+                  r.position.set(rx, terrainHeight(rx, rz) - 0.18, rz);
+                  r.rotation.y = ry;
+                  r.scale.multiplyScalar(sc);
+                  scene.add(r);
+                }
+              }
+              if (state.raytrace && ptCtrl) ptCtrl.reset?.(true);
+            }
+          }
+        } catch {}
       })();
 
-      // 5. True Volumetric 3D Aotearoa Coastal Headland Flora (BotanicalMeshBuilder + GPU Coastal Wind + Backlit SSS)
+      // 5. High-craft Instanced Coastal Tussock Meadow (ported from Theo Tillberg 27/Burrow 5-segment arching blades,
+      //    folded-midrib specular normals, dark root AO & backlit sun translucency — zero toy procedural trees!)
       const windUniforms = {
         uWindTime: { value: 0 },
         uSunDir: { value: new THREE.Vector3(0.5, 0.4, 0.5) },
@@ -2575,159 +2802,115 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
         uSunSss: { value: 0.68 },
       };
 
-      const floraMat = new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.64,
-        metalness: 0.0,
-        side: THREE.DoubleSide,
-        envMapIntensity: 0.72,
-      });
-      floraMat.onBeforeCompile = (sh) => {
-        sh.uniforms.uWindTime = windUniforms.uWindTime;
-        sh.uniforms.uSunDir = windUniforms.uSunDir;
-        sh.uniforms.uSunColor = windUniforms.uSunColor;
-        sh.uniforms.uSunSss = windUniforms.uSunSss;
-        sh.vertexShader =
-          `attribute float aTipness;\nattribute float aPartType;\nuniform float uWindTime;\nvarying float vTipness;\nvarying float vPartType;\nvarying vec3 vBotWorldPos;\n` +
-          sh.vertexShader
-            .replace(
-              '#include <begin_vertex>',
-              `#include <begin_vertex>
-               vTipness = aTipness;
-               vPartType = aPartType;
-               vec3 instOrig = vec3(0.0);
-               #ifdef USE_INSTANCING
-                 instOrig = instanceMatrix[3].xyz;
-               #endif
-               vec3 wSeed = (modelMatrix * vec4(instOrig, 1.0)).xyz;
-               if (aTipness > 0.01) {
-                 float ph = wSeed.x * 0.43 + wSeed.z * 0.37 + position.x * 1.05 + position.z * 0.85;
-                 float gust = 0.65 + 0.35 * sin(uWindTime * 0.46 + wSeed.x * 0.11 - wSeed.z * 0.09);
-                 float w1 = sin(uWindTime * 1.68 + ph) * 0.075;
-                 float w2 = cos(uWindTime * 2.95 + ph * 1.65) * 0.028;
-                 float flex = pow(clamp(aTipness, 0.0, 1.0), 1.45) * gust;
-                 transformed.x += (w1 + w2) * flex;
-                 transformed.z += (w1 * 0.72 - w2 * 0.82) * flex;
-                 transformed.y -= abs(w1) * 0.16 * flex;
-               }`
-            )
-            .replace(
-              '#include <project_vertex>',
-              `#include <project_vertex>
-               #ifdef USE_INSTANCING
-                 vBotWorldPos = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
-               #else
-                 vBotWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
-               #endif`
-            );
-        sh.fragmentShader =
-          `uniform vec3 uSunDir;\nuniform vec3 uSunColor;\nuniform float uSunSss;\nvarying float vTipness;\nvarying float vPartType;\nvarying vec3 vBotWorldPos;\n` +
-          sh.fragmentShader.replace(
-            '#include <dithering_fragment>',
-            `if (vPartType > 0.5) {
-               vec3 toSun = normalize(uSunDir);
-               vec3 viewD = normalize(cameraPosition - vBotWorldPos);
-               float backLit = pow(clamp(dot(-viewD, toSun), 0.0, 1.0), 2.8);
-               float sss = backLit * (0.20 + 0.46 * vTipness) * uSunSss;
-               gl_FragColor.rgb += gl_FragColor.rgb * uSunColor * sss;
-             }
-             #include <dithering_fragment>`
-          );
-      };
-
-      const botanicalGeos = {};
-      for (const [k, sp] of Object.entries(COASTAL_SPECIES)) {
-        botanicalGeos[k] = buildCoastalSpeciesGeometry(THREE, sp);
-      }
-
-      // Curated Piet-Oudolf-inspired coastal headland & architectural courtyard planting composition
-      const PLANT_PLACEMENTS = {
-        pohutukawa: [
-          [-13.4, 9.8, 1.12, 0.4], // Overhanging reflecting pool west edge (crimson reflections!)
-          [14.8, -6.5, 1.14, 2.1],
-          [-15.6, -7.8, 1.08, 4.2],
-          [16.2, 10.6, 0.96, 1.3],
-          [-22.5, -13.5, 1.28, 3.1],
-          [23.5, -14.0, 1.22, 0.8],
-        ],
-        tikouka: [
-          [12.1, 8.6, 1.06, 0.6],
-          [-12.2, -5.8, 0.96, 2.2],
-          [13.4, -1.8, 0.92, 4.1],
-          [-16.4, 3.8, 1.08, 1.4],
-          [18.8, 4.5, 1.02, 3.5],
-        ],
-        nikau: [
-          [-10.6, 3.4, 0.98, 0.9],
-          [11.4, -4.6, 0.94, 2.8],
-          [-11.8, -1.2, 1.04, 4.4],
-          [12.2, 2.4, 0.88, 1.7],
-        ],
-        ponga: [
-          [-10.4, 5.2, 0.92, 0.5],
-          [-10.8, 1.2, 0.98, 2.1],
-          [11.6, -2.4, 0.88, 3.9],
-          [-12.6, 7.6, 0.95, 1.3],
-        ],
-        harakeke: [
-          [-10.2, 10.2, 0.94, 0.4], [-11.8, 11.4, 0.88, 1.8], [11.2, 4.6, 0.92, 2.6],
-          [11.8, 7.8, 0.86, 4.1], [10.8, 10.4, 0.88, 0.9], [-13.5, 5.4, 1.02, 3.3],
-          [13.6, 1.2, 0.96, 5.0], [-14.2, -2.5, 1.05, 1.2], [6.2, -9.2, 1.08, 2.4],
-          [-5.4, -9.6, 1.02, 3.8],
-        ],
-        platts_black: [
-          [-9.4, 6.4, 0.95, 0.3], [-9.6, 7.8, 0.88, 1.7], [10.6, 5.4, 0.92, 2.9],
-          [10.8, 7.2, 0.86, 4.2], [-6.6, 11.3, 0.88, 0.8], [-4.8, 11.4, 0.84, 2.2],
-          [1.2, 11.3, 0.86, 3.5], [10.4, 8.8, 0.82, 5.1],
-        ],
-        silver_spear: [
-          [-9.2, 8.8, 0.92, 0.6], [-8.8, 10.6, 0.88, 2.1], [-5.8, 11.3, 0.94, 3.8],
-          [-1.4, 11.4, 0.92, 1.4], [0.4, 11.3, 0.86, 4.7], [10.6, 6.4, 0.92, 2.5],
-          [10.5, 9.6, 0.88, 0.2], [9.8, 11.2, 0.82, 3.1],
-        ],
-        carex_testacea: [
-          [-7.2, 11.1, 0.96, 0.4], [-6.1, 11.5, 0.92, 1.9], [-3.8, 11.2, 0.98, 3.2],
-          [-2.6, 11.4, 0.94, 4.5], [-0.4, 11.2, 0.95, 1.1], [1.6, 11.5, 0.92, 2.7],
-          [-9.2, 5.4, 0.96, 0.8], [-9.3, 7.1, 0.92, 2.3], [10.4, 4.6, 0.94, 3.9],
-          [10.5, 8.1, 0.92, 5.2], [9.6, 10.2, 0.96, 1.6], [4.3, 10.8, 0.88, 3.0],
-          [4.2, 9.6, 0.86, 4.4], [-10.8, 9.8, 1.0, 2.0],
-        ],
-        toetoe: [
-          [-12.4, 12.6, 1.06, 0.5], [-14.2, 11.8, 1.12, 2.1], [-9.8, 13.4, 0.98, 3.7],
-          [12.6, 11.4, 1.04, 1.2], [14.4, 9.2, 1.1, 2.8], [13.8, 6.4, 1.02, 4.4],
-          [-15.5, 7.2, 1.15, 0.9], [16.5, 2.2, 1.08, 3.3], [-16.8, -1.8, 1.14, 5.1],
-          [11.2, -8.8, 1.06, 1.9], [-8.5, -10.4, 1.12, 4.0], [1.8, -10.8, 1.04, 2.6],
-          [-18.5, 13.8, 1.18, 0.3], [18.2, 13.5, 1.12, 3.9],
-        ],
-        libertia: [
-          [-4.2, 11.5, 0.92, 0.7], [-3.1, 11.1, 0.88, 2.4], [-1.9, 11.5, 0.94, 4.1],
-          [10.8, 6.0, 0.92, 1.5], [10.9, 7.6, 0.86, 3.2], [-9.8, 8.2, 0.90, 5.0],
-        ],
-        tororaro: [
-          [-11.2, 11.0, 0.94, 0.6], [12.4, 4.2, 0.92, 2.2], [-13.2, 2.2, 1.02, 3.8],
-          [12.8, 9.8, 0.96, 1.4], [-11.8, -4.2, 0.98, 4.9],
-        ],
-      };
-
-      const dummy = new THREE.Object3D();
       const instancedFlora = [];
-      for (const [spKey, list] of Object.entries(PLANT_PLACEMENTS)) {
-        const geo = botanicalGeos[spKey];
-        if (!geo || !list.length) continue;
-        const im = new THREE.InstancedMesh(geo, floraMat, list.length);
-        im.castShadow = true;
-        im.receiveShadow = true;
-        list.forEach(([px, pz, sc, ry], idx) => {
-          const py = terrainHeight(px, pz) - 0.05;
-          dummy.position.set(px, py, pz);
-          dummy.rotation.set(0, ry, 0);
-          dummy.scale.setScalar(sc);
-          dummy.updateMatrix();
-          im.setMatrixAt(idx, dummy.matrix);
+      {
+        const SEG = 5;
+        const pos = [], idx = [];
+        for (let i = 0; i <= SEG; i++) {
+          const t = i / SEG;
+          pos.push(-0.5, t, 0, 0.5, t, 0);
+          if (i < SEG) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+        }
+        const g = new THREE.InstancedBufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+        g.setIndex(idx);
+
+        const root = [], shape = [], look = [];
+        let seed = 4041337;
+        const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+        const inPavilionPad = (x, z) => (x > -10.8 && x < 11.4 && z > -6.5 && z < 13.8);
+
+        // 550 coastal tussock crowns (arching blades out of each crown) + 18,000 fine sward blades
+        for (let c = 0; c < 550; c++) {
+          const cx = -24 + rnd() * 48, cz = -16 + rnd() * 34;
+          if (inPavilionPad(cx, cz)) continue;
+          const big = 0.65 + rnd() * 0.95;
+          const tint = rnd();
+          const n = 22 + Math.floor(rnd() * 26);
+          for (let k = 0; k < n; k++) {
+            const a = rnd() * Math.PI * 2, r = rnd() * rnd() * 0.28 * big;
+            const bx = cx + Math.cos(a) * r, bz = cz + Math.sin(a) * r;
+            if (inPavilionPad(bx, bz)) continue;
+            root.push(bx, terrainHeight(bx, bz) - 0.03, bz);
+            shape.push((0.26 + rnd() * 0.42) * big, 0.012 + rnd() * 0.014, 0.55 + rnd() * 1.45, a + (rnd() - 0.5) * 0.65);
+            look.push(tint * 0.72 + rnd() * 0.28, rnd());
+          }
+        }
+        for (let i = 0; i < 16000; i++) {
+          const bx = -24 + rnd() * 48, bz = -16 + rnd() * 34;
+          if (inPavilionPad(bx, bz)) continue;
+          root.push(bx, terrainHeight(bx, bz) - 0.03, bz);
+          shape.push(0.11 + rnd() * rnd() * 0.24, 0.008 + rnd() * 0.009, 0.35 + rnd() * 1.15, rnd() * Math.PI * 2);
+          look.push(rnd(), rnd());
+        }
+        g.setAttribute('aRoot', new THREE.InstancedBufferAttribute(new Float32Array(root), 3));
+        g.setAttribute('aShape', new THREE.InstancedBufferAttribute(new Float32Array(shape), 4));
+        g.setAttribute('aLook', new THREE.InstancedBufferAttribute(new Float32Array(look), 2));
+        g.instanceCount = root.length / 3;
+
+        const tussockMat = new THREE.ShaderMaterial({
+          uniforms: {
+            uTime: windUniforms.uWindTime,
+            uSunDir: windUniforms.uSunDir,
+            uSunColor: windUniforms.uSunColor,
+          },
+          vertexShader: /* glsl */ `
+            attribute vec3 aRoot;
+            attribute vec4 aShape;
+            attribute vec2 aLook;
+            uniform float uTime;
+            varying vec3 vP; varying vec3 vN; varying vec3 vSide; varying float vT; varying float vX; varying vec2 vLook;
+            void main() {
+              float t = position.y;
+              float gust = 0.065 * sin(uTime * 1.05 + aRoot.x * 0.38 + aRoot.z * 0.29 + aLook.y * 6.28)
+                         + 0.025 * sin(uTime * 2.4 + aLook.y * 31.0);
+              float bend = max(0.08, aShape.z + gust);
+              vec3 d = vec3(cos(aShape.w), 0.0, sin(aShape.w));
+              vec3 side = vec3(-d.z, 0.0, d.x);
+              float a = bend * t;
+              vec3 c = aRoot + (d * (1.0 - cos(a)) + vec3(0.0, sin(a), 0.0)) * (aShape.x / bend);
+              vec3 tang = d * sin(a) + vec3(0.0, cos(a), 0.0);
+              vP = c + side * (position.x * aShape.y * (1.0 - 0.9 * t * t));
+              vN = cross(side, tang);
+              vSide = side; vT = t; vX = position.x * 2.0; vLook = aLook;
+              gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
+            }
+          `,
+          fragmentShader: /* glsl */ `
+            uniform vec3 uSunDir;
+            uniform vec3 uSunColor;
+            varying vec3 vP; varying vec3 vN; varying vec3 vSide; varying float vT; varying float vX; varying vec2 vLook;
+            void main() {
+              vec3 N = normalize(vN);
+              if (!gl_FrontFacing) N = -N;
+              N = normalize(N + vSide * vX * 0.55 * (gl_FrontFacing ? 1.0 : -1.0));
+              vec3 green = mix(vec3(0.055, 0.095, 0.032), vec3(0.11, 0.145, 0.05), vLook.x);
+              vec3 straw = vec3(0.32, 0.26, 0.13);
+              float dry = smoothstep(0.52, 0.94, vLook.x + 0.35 * fract(vLook.y * 7.7));
+              vec3 alb = mix(green, straw, max(dry, smoothstep(0.72, 1.0, vT) * 0.62));
+              alb = mix(straw * 0.42, alb, smoothstep(0.0, 0.28, vT));
+              alb *= 0.86 + 0.28 * fract(vLook.y * 13.3);
+              float ao = mix(0.24, 1.0, smoothstep(0.0, 0.55, vT));
+              vec3 L = normalize(uSunDir);
+              vec3 V = normalize(cameraPosition - vP);
+              float ndl = max(dot(N, L), 0.0);
+              float back = pow(max(dot(-V, L), 0.0), 3.0) * 0.55 * (0.35 + 0.65 * vT);
+              vec3 H = normalize(L + V);
+              float spec = pow(max(dot(N, H), 0.0), 28.0) * 0.18 * vT;
+              vec3 col = alb * (vec3(0.28, 0.32, 0.36) * ao + uSunColor * (ndl * 0.95 + back)) + uSunColor * spec;
+              float dist = length(cameraPosition - vP);
+              col = mix(col, vec3(0.78, 0.72, 0.66), smoothstep(26.0, 75.0, dist) * 0.45);
+              gl_FragColor = vec4(col, 1.0);
+              #include <tonemapping_fragment>
+              #include <colorspace_fragment>
+            }
+          `,
+          side: THREE.DoubleSide,
         });
-        im.instanceMatrix.needsUpdate = true;
-        scene.add(im);
-        instancedFlora.push(im);
+        const tussockMesh = new THREE.Mesh(g, tussockMat);
+        tussockMesh.frustumCulled = false;
+        scene.add(tussockMesh);
+        instancedFlora.push(tussockMesh);
       }
 
       // Camera, Orbit & True 1.68 m First-Person Walk Controller
@@ -2873,11 +3056,18 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
+        if (ptCtrl) {
+          ptCtrl.resize?.(w, h);
+          if (state.raytrace) ptCtrl.reset?.();
+        }
       };
       onResize();
-      window.addEventListener('resize', onResize);
+      let activeResizeListener = onResize;
+      window.addEventListener('resize', activeResizeListener);
 
       const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const prevEye = camCur.eye.clone();
+      const prevLook = camCur.look.clone();
       let raf = 0, tPrev = performance.now();
 
       const tick = (now) => {
@@ -2939,6 +3129,19 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
           camera.lookAt(camCur.look);
         }
 
+        const camMoved =
+          camCur.eye.distanceToSquared(prevEye) > 1e-6 ||
+          camCur.look.distanceToSquared(prevLook) > 1e-6;
+        prevEye.copy(camCur.eye);
+        prevLook.copy(camCur.look);
+
+        if (state.raytrace && ptCtrl && !ptLoading) {
+          camera.updateMatrixWorld();
+          if (camMoved) ptCtrl.reset?.();
+          ptCtrl.step?.();
+          return;
+        }
+
         if (!reduceMotion) {
           waterUniforms.uTime.value = sec;
           windUniforms.uWindTime.value = sec;
@@ -2947,13 +3150,195 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
           lidarUniforms.uScan.value = 12 + ((sec * 8.5) % 68);
         }
         lidarUniforms.uLidar.value += ((state.lidar ? 1 : 0) - lidarUniforms.uLidar.value) * 0.12;
-        renderer.render(scene, camera);
+        if (postComposer) {
+          postComposer.render();
+        } else {
+          renderer.render(scene, camera);
+        }
       };
+
+      // Open-source Three.js Architectural Post-Processing: GTAOPass (Ground Truth Ambient Occlusion) + UnrealBloomPass + OutputPass
+      let postComposer = null;
+      let gtaoPassRef = null;
+      Promise.all([
+        import('../../assets/vendor/three/addons/postprocessing/EffectComposer.js'),
+        import('../../assets/vendor/three/addons/postprocessing/RenderPass.js'),
+        import('../../assets/vendor/three/addons/postprocessing/GTAOPass.js'),
+        import('../../assets/vendor/three/addons/postprocessing/UnrealBloomPass.js'),
+        import('../../assets/vendor/three/addons/postprocessing/OutputPass.js'),
+      ])
+        .then(([{ EffectComposer }, { RenderPass }, { GTAOPass }, { UnrealBloomPass }, { OutputPass }]) => {
+          if (stopped) return;
+          const w = Math.max(1, canvas.clientWidth || 1280);
+          const h = Math.max(1, canvas.clientHeight || 720);
+          const comp = new EffectComposer(renderer);
+          comp.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+          comp.setSize(w, h);
+          comp.addPass(new RenderPass(scene, camera));
+
+          const gtao = new GTAOPass(scene, camera, w, h);
+          gtao.output = GTAOPass.OUTPUT.Default;
+          gtao.updateGtaoMaterial({
+            radius: 0.55,
+            distanceExponent: 1.8,
+            thickness: 1.2,
+            scale: 1.15,
+            samples: 16,
+            distanceFallOff: 0.9,
+          });
+          gtao.updatePdMaterial({
+            lumaPhi: 10,
+            depthPhi: 2,
+            normalPhi: 3,
+            radius: 4,
+            radiusExponent: 1,
+            rings: 2,
+            samples: 12,
+          });
+          comp.addPass(gtao);
+
+          const bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.16, 0.55, 0.92);
+          comp.addPass(bloom);
+          comp.addPass(new OutputPass());
+
+          gtaoPassRef = gtao;
+          postComposer = comp;
+          const origResize = onResize;
+          window.removeEventListener('resize', activeResizeListener);
+          activeResizeListener = () => {
+            origResize();
+            const nw = Math.max(1, canvas.clientWidth || 1280);
+            const nh = Math.max(1, canvas.clientHeight || 720);
+            comp.setSize(nw, nh);
+            gtao.setSize(nw, nh);
+          };
+          window.addEventListener('resize', activeResizeListener);
+        })
+        .catch(() => {});
+
       raf = requestAnimationFrame(tick);
 
+      const rtBadge = root.querySelector('[data-raytrace-badge]');
+      const rtText = root.querySelector('[data-raytrace-text]');
+      const rtBtn = root.querySelector('[data-raytrace-btn]');
+
+      const updateRtProgress = (a, b) => {
+        if (stopped || !state.raytrace) return;
+        let spp = 0, maxSpp = 96, statusMsg = null;
+        if (typeof a === 'object' && a !== null) {
+          spp = Math.floor(a.samples ?? a.spp ?? a.current ?? 0);
+          maxSpp = Math.floor(a.targetSamples ?? a.target ?? a.maxSamples ?? a.total ?? 96);
+          statusMsg = a.status ?? a.message ?? null;
+        } else {
+          spp = Math.floor(Number(a) || 0);
+          maxSpp = Math.floor(Number(b) || 96);
+        }
+        const done = maxSpp > 0 && spp >= maxSpp;
+        if (rtBadge) rtBadge.classList.toggle('is-done', done);
+        if (rtText) {
+          if (statusMsg) rtText.textContent = statusMsg;
+          else if (spp <= 0) rtText.textContent = '✦ Cycles Raytrace · Compiling BVH…';
+          else rtText.textContent = `✦ Cycles Raytrace · ${spp} / ${maxSpp} spp${done ? ' ✓' : ''}`;
+        }
+      };
+
+      const handleRtError = (err) => {
+        const msg = err?.message || String(err || 'Path tracer unavailable');
+        console.warn('[raytrace]', msg);
+        ptLoading = false;
+        state.raytrace = false;
+        root.classList.remove('is-raytracing');
+        if (rtBtn) rtBtn.setAttribute('aria-pressed', 'false');
+        if (rtBadge) {
+          rtBadge.classList.remove('is-done');
+          rtBadge.hidden = false;
+        }
+        if (rtText) rtText.textContent = `✦ Raytrace unavailable · ${msg.slice(0, 48)}`;
+        setTimeout(() => {
+          if (!state.raytrace && rtBadge) rtBadge.hidden = true;
+        }, 3600);
+      };
+
       sceneApi = {
+        async setRaytrace(on) {
+          const next = !!on;
+          if (!next) {
+            ptLoading = false;
+            state.raytrace = false;
+            root.classList.remove('is-raytracing');
+            if (rtBtn) rtBtn.setAttribute('aria-pressed', 'false');
+            if (rtBadge) {
+              rtBadge.hidden = true;
+              rtBadge.classList.remove('is-done');
+            }
+            if (ptCtrl) {
+              if (ptCtrl.disable) ptCtrl.disable();
+              else if (ptCtrl.setEnabled) ptCtrl.setEnabled(false);
+              else if (ptCtrl.stop) ptCtrl.stop();
+            }
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.outputColorSpace = THREE.SRGBColorSpace;
+            return;
+          }
+
+          if (ptLoading) return;
+          if (state.walking) sceneApi.setWalk(false);
+          state.raytrace = true;
+          ptLoading = true;
+          root.classList.add('is-raytracing');
+          if (rtBtn) rtBtn.setAttribute('aria-pressed', 'true');
+          if (rtBadge) {
+            rtBadge.hidden = false;
+            rtBadge.classList.remove('is-done');
+          }
+          if (rtText) rtText.textContent = '✦ Cycles Raytrace · Loading engine…';
+
+          try {
+            if (!ptCtrl) {
+              const { createPathTracerController } = await import('./pathtracer-mode.js');
+              if (stopped || !state.raytrace) { ptLoading = false; return; }
+              ptCtrl = createPathTracerController({
+                THREE,
+                renderer,
+                scene,
+                camera,
+                onProgress: updateRtProgress,
+                onError: handleRtError,
+              });
+            }
+            if (rtText && state.raytrace) rtText.textContent = '✦ Cycles Raytrace · Building BVH…';
+            camera.updateMatrixWorld();
+            if (ptCtrl.enable) await ptCtrl.enable();
+            else if (ptCtrl.setEnabled) await ptCtrl.setEnabled(true);
+            else if (ptCtrl.start) await ptCtrl.start();
+            if (stopped || !state.raytrace) {
+              ptLoading = false;
+              ptCtrl?.disable?.();
+              return;
+            }
+            prevEye.copy(camCur.eye);
+            prevLook.copy(camCur.look);
+            ptLoading = false;
+          } catch (err) {
+            handleRtError(err);
+          }
+        },
+        saveSnapshot() {
+          try {
+            const url = canvas.toDataURL('image/png');
+            const a = document.createElement('a');
+            a.download = `assembl-${state.shot || 'pavilion'}-${state.raytrace ? 'raytrace' : 'studio'}.png`;
+            a.href = url;
+            document.body.append(a);
+            a.click();
+            a.remove();
+          } catch {
+            /* ignore */
+          }
+        },
         setWalk(on) {
           const next = !!on;
+          if (next && state.raytrace) void sceneApi.setRaytrace(false);
           state.walking = next;
           root.classList.toggle('is-walking', next);
           root.querySelector('[data-walk-btn]')?.setAttribute('aria-pressed', String(next));
@@ -3002,6 +3387,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
           claddingMat.needsUpdate = true;
           root.querySelectorAll('[data-cladding]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cladding === key)));
           syncHud();
+          if (state.raytrace && ptCtrl) ptCtrl.reset?.(true);
         },
         setJoinery(key) {
           const j = STAGE_SPECS.joinery[key];
@@ -3013,6 +3399,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
           joineryMat.needsUpdate = true;
           root.querySelectorAll('[data-joinery]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.joinery === key)));
           syncHud();
+          if (state.raytrace && ptCtrl) ptCtrl.reset?.(true);
         },
         setLayout(key) {
           if (!STAGE_SPECS.layout[key]) return;
@@ -3020,28 +3407,37 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
           for (const [k, g] of Object.entries(fitGroups)) g.visible = k === key;
           root.querySelectorAll('[data-layout]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.layout === key)));
           syncHud();
+          if (state.raytrace && ptCtrl) ptCtrl.reset?.(true);
         },
         setSun(hour) {
           applySunHour(hour);
+          if (state.raytrace && ptCtrl) ptCtrl.reset?.(true);
         },
         setSection(pct) {
           state.sectionPct = pct;
           sectionPlane.constant = pct <= 0 ? 20 : 4.6 - (pct / 100) * 3.25;
+          if (state.raytrace && ptCtrl) ptCtrl.reset?.(true);
         },
         setLidar(on) {
           state.lidar = on;
           parcelGroup.visible = on;
+          if (state.raytrace && ptCtrl) ptCtrl.reset?.(true);
         },
         dispose() {
           cancelAnimationFrame(raf);
-          window.removeEventListener('resize', onResize);
+          window.removeEventListener('resize', activeResizeListener);
           window.removeEventListener('keydown', onKeyDown);
           window.removeEventListener('keyup', onKeyUp);
+          if (ptCtrl) {
+            ptCtrl.dispose?.();
+            ptCtrl = null;
+          }
           for (const k of ['day', 'golden', 'dusk']) {
             skies[k].dispose();
             envs[k].dispose();
           }
-          for (const g of Object.values(botanicalGeos)) g.dispose();
+          if (typeof postComposer !== 'undefined' && postComposer) postComposer.dispose?.();
+          if (typeof gtaoPassRef !== 'undefined' && gtaoPassRef) gtaoPassRef.dispose?.();
           for (const im of instancedFlora) im.dispose?.();
           mirrorRT.dispose();
           pmrem.dispose();
@@ -3075,6 +3471,18 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
       state.lidar = !state.lidar;
       lidarBtn.setAttribute('aria-pressed', String(state.lidar));
       sceneApi?.setLidar(state.lidar);
+      return;
+    }
+
+    const rtBtnEl = e.target.closest('[data-raytrace-btn]');
+    if (rtBtnEl) {
+      void sceneApi?.setRaytrace(!state.raytrace);
+      return;
+    }
+
+    const rtSaveEl = e.target.closest('[data-raytrace-save]');
+    if (rtSaveEl) {
+      sceneApi?.saveSnapshot();
     }
   });
 

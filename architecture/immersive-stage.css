@@ -228,11 +228,11 @@
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(36, 11, 33, 0.12);
   border-radius: 999px;
-  padding: 6px 14px;
+  padding: 6px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 7px;
   overflow-x: auto;
   scrollbar-width: none;
   box-shadow: 0 14px 36px -18px rgba(36, 11, 33, 0.22);
@@ -373,6 +373,94 @@
   border-color: #240B21;
 }
 
+.arch-raytrace-btn {
+  border-color: rgba(36, 11, 33, 0.22);
+  color: #240B21;
+  background: linear-gradient(180deg, #FFFDFB 0%, #F4ECE7 100%);
+}
+
+.arch-raytrace-btn:hover {
+  background: #FFFDFB;
+  border-color: #240B21;
+}
+
+.arch-raytrace-btn[aria-pressed="true"] {
+  background: #240B21;
+  color: #FFFDFB;
+  border-color: #D9BACB;
+  box-shadow: 0 0 0 2px rgba(217, 186, 203, 0.35);
+}
+
+/* Floating GPU Cycles Path-Trace Status & Save PNG Badge */
+.arch-rt-badge {
+  position: absolute;
+  left: clamp(14px, 2.5vw, 32px);
+  bottom: 74px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 8px 6px 13px;
+  border-radius: 999px;
+  background: rgba(255, 253, 251, 0.92);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(36, 11, 33, 0.16);
+  box-shadow: 0 12px 30px -16px rgba(36, 11, 33, 0.28);
+  color: #240B21;
+  font: 500 11.5px/1 "IBM Plex Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  pointer-events: auto;
+}
+
+.arch-rt-badge[hidden] {
+  display: none;
+}
+
+.arch-rt-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #240B21;
+  box-shadow: 0 0 0 3px rgba(217, 186, 203, 0.65);
+  flex: none;
+  animation: arch-rt-pulse 1.6s ease-in-out infinite;
+}
+
+.arch-rt-badge.is-done .arch-rt-dot {
+  background: #1F5C3A;
+  box-shadow: 0 0 0 3px rgba(31, 92, 58, 0.22);
+  animation: none;
+}
+
+@keyframes arch-rt-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.48; transform: scale(0.84); }
+}
+
+.arch-rt-save {
+  appearance: none;
+  border: 1px solid #240B21;
+  background: #240B21;
+  color: #FFFDFB;
+  font: 500 11px/1 "Instrument Sans", system-ui, sans-serif;
+  padding: 6px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.arch-rt-save:hover {
+  background: #3A1A36;
+  transform: translateY(-0.5px);
+}
+
+.arch-rt-save:focus-visible {
+  outline: 2px solid #240B21;
+  outline-offset: 2px;
+}
+
 .arch-slider-ctl {
   display: inline-flex;
   align-items: center;
@@ -385,7 +473,7 @@
 .arch-slider-ctl input[type="range"] {
   appearance: none;
   -webkit-appearance: none;
-  inline-size: 78px;
+  inline-size: 66px;
   block-size: 32px;
   min-height: 32px;
   margin: 0;
@@ -497,7 +585,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .arch-pill, .arch-walk-hint, .arch-shot-btn, .arch-walk-btn, .arch-swatch-btn, .arch-mode-btn, .arch-delta-pill {
+  .arch-pill, .arch-walk-hint, .arch-shot-btn, .arch-walk-btn, .arch-swatch-btn, .arch-mode-btn, .arch-delta-pill, .arch-rt-save {
     transition: none;
+  }
+  .arch-rt-dot {
+    animation: none;
   }
 }

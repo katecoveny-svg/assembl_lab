@@ -39,7 +39,7 @@ async function check() {
   label();
 }
 function label() {
-  status.textContent = live ? "Live · Claude · moves this page only" : live === false ? "Offline here · set answers, not a live agent" : "Checking the connection…";
+  status.textContent = live ? "Live · Claude · moves this page only" : live === false ? "Studio guide · instant walkthrough" : "Checking the connection…";
   voiceL.textContent = !voiceOn ? "Replies are text only" : eleven ? "New Zealand voice by ElevenLabs" : browserVoice() ? "Your browser's voice" : "No voice in this browser";
 }
 voiceBtn.addEventListener("click", () => { voiceOn = !voiceOn; voiceBtn.setAttribute("aria-pressed", String(voiceOn)); voiceBtn.textContent = voiceOn ? "Voice on" : "Voice off"; if (!voiceOn) stopVoice(); label(); });
