@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>assembl. — Reality Capture 3DGS Walkthrough</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../assets/vendor/three/three.module.min.js",
+        "three/addons/": "../assets/vendor/three/addons/",
+        "@sparkjsdev/spark": "https://sparkjs.dev/releases/spark/0.1.10/spark.module.js"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --ivory: #F6F1ED;
+      --paper: #FFFDFB;
+      --plum: #240B21;
+      --mulberry: #654A4E;
+      --rose: #D9BACB;
+      --line: rgba(36, 11, 33, 0.12);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; height: 100%; overflow: hidden;
+      background: #140f12; color: var(--plum);
+      font-family: "Instrument Sans", system-ui, sans-serif;
+    }
+    #viewer-wrap { position: fixed; inset: 0; }
+    .top-bar {
+      position: fixed; top: 14px; left: 16px; right: 16px; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: rgba(255, 253, 251, 0.9); backdrop-filter: blur(14px);
+      border: 1px solid var(--line); border-radius: 999px;
+      padding: 8px 14px 8px 18px;
+      box-shadow: 0 12px 30px -18px rgba(36, 11, 33, 0.35);
+    }
+    .brand { font-size: 20px; font-weight: 600; letter-spacing: -0.04em; color: var(--plum); text-decoration: none; }
+    .brand .dot { color: var(--rose); }
+    .mono { font: 500 11px/1.2 "IBM Plex Mono", monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mulberry); }
+    .pill-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      appearance: none; border: 1px solid var(--line); background: var(--paper); color: var(--plum);
+      font: 500 13px/1 "Instrument Sans", sans-serif; padding: 8px 14px; border-radius: 999px;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .pill:hover { border-color: rgba(36, 11, 33, 0.35); background: #fff; }
+    .pill.active, .pill.primary { background: var(--plum); color: var(--paper); border-color: var(--plum); }
+    .card {
+      position: fixed; right: 18px; top: 76px; width: 312px; max-width: calc(100vw - 36px); z-index: 10;
+      background: rgba(246, 241, 237, 0.92); backdrop-filter: blur(14px);
+      border: 1px solid var(--line); border-radius: 20px; padding: 16px;
+      box-shadow: 0 18px 42px -24px rgba(36, 11, 33, 0.45);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .card.collapsed { display: none; }
+    .card h1 { margin: 6px 0 8px; font-size: 20px; line-height: 1.14; letter-spacing: -0.03em; font-weight: 600; }
+    .card p { margin: 0 0 12px; font-size: 13px; line-height: 1.48; color: var(--mulberry); }
+    .drop-zone {
+      display: block; width: 100%;
+      border: 1.5px dashed rgba(36, 11, 33, 0.28); border-radius: 14px; background: var(--paper);
+      padding: 13px 12px; text-align: center; cursor: pointer; margin: 0 0 12px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .drop-zone:hover, .drop-zone.over { border-color: var(--plum); background: #fff; }
+    .drop-zone strong { display: block; font-size: 13px; color: var(--plum); margin-bottom: 3px; }
+    .drop-zone span { display: block; font-size: 11.5px; color: var(--mulberry); }
+    .scene-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+    .cam-bar {
+      position: fixed; left: 18px; bottom: 58px; z-index: 10;
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .status-bar {
+      position: fixed; left: 18px; bottom: 18px; z-index: 10;
+      background: rgba(255, 253, 251, 0.92); backdrop-filter: blur(12px);
+      border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px;
+      font: 500 11.5px/1 "IBM Plex Mono", monospace; color: var(--plum);
+      box-shadow: 0 8px 22px -14px rgba(36, 11, 33, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <div id="viewer-wrap"></div>
+
+  <header class="top-bar">
+    <div class="pill-group">
+      <a class="brand" href="/">assembl<span class="dot">.</span></a>
+      <span class="mono">Reality Capture · 3DGS</span>
+    </div>
+    <nav class="pill-group">
+      <button class="pill" id="btn-toggle-card">Hide Info</button>
+      <a class="pill" href="/landscape/">Garden &amp; Pool Studio ↗</a>
+      <a class="pill" href="/architecture/">Walk the Architecture ↗</a>
+      <a class="pill primary" href="/architecture/#/envelope">Check NZ Section ↗</a>
+    </nav>
+  </header>
+
+  <aside class="card" id="info-card">
+    <span class="mono">Photographic 3D Walkthrough</span>
+    <h1>Walk the real space in your browser.</h1>
+    <p>Explore real 3D Gaussian Splat environments with true photographic lighting and reflections, or drop your own SuperSplat iPhone scan straight in.</p>
+    <div class="scene-tabs">
+      <button class="pill active" data-scene="garden">Outdoor Garden Scan</button>
+      <button class="pill" data-scene="bonsai">Studio Bonsai</button>
+    </div>
+    <label class="drop-zone" id="drop-zone">
+      <input type="file" id="splat-file" accept=".spz,.splat,.ply,.ksplat,.sog" hidden />
+      <strong>+ Drop SuperSplat Scan (.spz / .splat / .ply)</strong>
+      <span>Runs locally in your browser · zero upload wait</span>
+    </label>
+    <div class="pill-group">
+      <button class="pill" id="btn-flip-y" title="Flip upside-down exports">Flip Y</button>
+      <button class="pill" id="btn-reset-cam">Reset View</button>
+      <a class="pill primary" href="/landscape/">Planting Studio ↗</a>
+    </div>
+  </aside>
+
+  <div class="cam-bar" id="cam-bar">
+    <button class="pill active" data-cam="0">Wide View</button>
+    <button class="pill" data-cam="1">Close Detail</button>
+    <button class="pill" data-cam="2">Side Angle</button>
+  </div>
+
+  <div class="status-bar" id="status-bar">Loading photographic 3DGS scene…</div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { SplatMesh } from '@sparkjsdev/spark';
+
+    const wrap = document.getElementById('viewer-wrap');
+    const statusEl = document.getElementById('status-bar');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    wrap.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#140f12');
+
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.05, 160);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 0.25;
+    controls.maxDistance = 12.0;
+
+    const SCENES = {
+      garden: {
+        url: '/reality/scans/garden-courtyard.splat',
+        label: 'Real-World Outdoor Garden Capture (17 MB .splat)',
+        pos: [0, 0, 0],
+        flip: true,
+        views: [
+          { pos: [2.2, 0.55, 2.8], target: [0.0, 0.15, 0.0] },
+          { pos: [0.95, 0.35, 1.55], target: [0.0, 0.1, 0.0] },
+          { pos: [-2.4, 0.75, 2.2], target: [0.0, 0.15, 0.0] },
+        ],
+      },
+      bonsai: {
+        url: '/reality/scans/bonsai-interior.splat',
+        label: 'Real-World Studio Capture · Bonsai (8.3 MB .splat)',
+        pos: [0, 0, 0],
+        flip: true,
+        views: [
+          { pos: [2.15, 0.85, 2.75], target: [0.15, 0.12, 0.0] },
+          { pos: [1.1, 0.55, 1.55], target: [0.05, 0.1, 0.0] },
+          { pos: [-2.05, 0.95, 2.25], target: [0.0, 0.12, 0.0] },
+        ],
+      },
+    };
+
+    let activeSceneKey = 'garden';
+    let currentSplat = null;
+    let flipped = true;
+    let camAnim = null;
+
+    function flyToIndex(idx) {
+      const views = SCENES[activeSceneKey]?.views || SCENES.garden.views;
+      const v = views[idx] || views[0];
+      camAnim = {
+        startPos: camera.position.clone(),
+        endPos: new THREE.Vector3(...v.pos),
+        startTarget: controls.target.clone(),
+        endTarget: new THREE.Vector3(...v.target),
+        t: 0,
+      };
+      document.querySelectorAll('#cam-bar .pill').forEach((b, i) => b.classList.toggle('active', i === idx));
+    }
+
+    async function loadSplat({ url, label, pos = [0, 0, 0], flip = true, views }) {
+      statusEl.textContent = `Loading ${label}…`;
+      if (currentSplat) {
+        scene.remove(currentSplat);
+        currentSplat.dispose?.();
+      }
+      try {
+        currentSplat = new SplatMesh({ url });
+        flipped = flip;
+        currentSplat.quaternion.set(flip ? 1 : 0, 0, 0, flip ? 0 : 1);
+        currentSplat.position.set(...pos);
+        scene.add(currentSplat);
+        await currentSplat.initialized;
+        const v0 = (views && views[0]) || { pos: [0.25, 0.15, 1.35], target: [0, -0.05, -0.8] };
+        camera.position.set(...v0.pos);
+        controls.target.set(...v0.target);
+        controls.update();
+        document.querySelectorAll('#cam-bar .pill').forEach((b, i) => b.classList.toggle('active', i === 0));
+        statusEl.textContent = `Live 3DGS · ${label} · Drag to look · Scroll to move`;
+      } catch (err) {
+        statusEl.textContent = `Could not load ${label}: ${err?.message || err}`;
+      }
+    }
+
+    document.querySelectorAll('[data-scene]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeSceneKey = btn.dataset.scene;
+        document.querySelectorAll('[data-scene]').forEach((b) => b.classList.toggle('active', b === btn));
+        loadSplat(SCENES[activeSceneKey]);
+      });
+    });
+
+    document.querySelectorAll('#cam-bar .pill').forEach((btn) => {
+      btn.addEventListener('click', () => flyToIndex(Number(btn.dataset.cam)));
+    });
+
+    const card = document.getElementById('info-card');
+    const toggleBtn = document.getElementById('btn-toggle-card');
+    toggleBtn.addEventListener('click', () => {
+      const collapsed = card.classList.toggle('collapsed');
+      toggleBtn.textContent = collapsed ? 'Show Info' : 'Hide Info';
+    });
+
+    const fileInput = document.getElementById('splat-file');
+    const dropZone = document.getElementById('drop-zone');
+    const handleFile = (file) => {
+      if (!file) return;
+      const objUrl = URL.createObjectURL(file);
+      loadSplat({ url: objUrl, label: file.name, pos: [0, 0, 0], flip: true });
+    };
+    fileInput.addEventListener('change', (e) => handleFile(e.target.files?.[0]));
+    ['dragenter', 'dragover'].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.remove('over'); }));
+    dropZone.addEventListener('drop', (e) => handleFile(e.dataTransfer?.files?.[0]));
+    document.getElementById('btn-reset-cam').addEventListener('click', () => flyToIndex(0));
+    document.getElementById('btn-flip-y').addEventListener('click', () => {
+      if (!currentSplat) return;
+      flipped = !flipped;
+      currentSplat.quaternion.set(flipped ? 1 : 0, 0, 0, flipped ? 0 : 1);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Load Real-World Outdoor Garden capture by default
+    loadSplat(SCENES.garden);
+
+    function tick() {
+      requestAnimationFrame(tick);
+      if (camAnim) {
+        camAnim.t = Math.min(1, camAnim.t + 0.045);
+        const k = 1 - Math.pow(1 - camAnim.t, 3);
+        camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, k);
+        controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, k);
+        if (camAnim.t >= 1) camAnim = null;
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    tick();
+  </script>
+</body>
+</html>

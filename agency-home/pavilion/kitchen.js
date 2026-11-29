@@ -1,3 +1,5 @@
+import {joineryLight} from './kitchen-light.js?v=b9c34058b0';
+import {profiles} from './design-profiles.js?v=1484423fe1';
 import * as T from './vendor/three.webgpu.min.js';
 import {RoundedBoxGeometry} from './vendor/RoundedBoxGeometry.js';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
@@ -124,7 +126,13 @@ export function fitKitchen(scene,oak,stone,glazeNormal){
  function diningChair(x,z,rotation){
   const chair=new T.Group(), parts=[];
   function piece(g,m,px,py,pz){const o=new T.Mesh(g,m);o.position.set(px,py,pz);chair.add(o);parts.push(o)}
-  function limb(a,b,r0,r1){const d=v(...b).sub(v(...a)),g=new T.CylinderGeometry(r1,r0,d.length(),16);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(v(0,1,0),d.normalize()));piece(g,oakSeat,...a.map((n,i)=>(n+b[i])/2))}
+  function turnedLeg(a,b){
+   const axis=v(...b).sub(v(...a)),length=axis.length(),section=[];
+   for(let i=1;i<31;i++)section.push(new T.Vector2(.023*profiles['turned-leg'][i],length*((i-1)/29-.5)));
+   const geo=new T.LatheGeometry(section,16);
+   geo.applyQuaternion(new T.Quaternion().setFromUnitVectors(v(0,1,0),axis.normalize()));
+   piece(geo,oakSeat,...a.map((n,i)=>(n+b[i])*.5));
+  }
   const saddle=new RoundedBoxGeometry(.421,.041,.366,3,.020);
   piece(saddle,oakSeat,0,.463,0);
   // Cords span the seat and turn on its curved rail. They share one batched material.
@@ -134,8 +142,13 @@ export function fitKitchen(scene,oak,stone,glazeNormal){
    const curve=new T.CatmullRomCurve3([v(-span/2,.472,z),v(-span*.43,.491,z),v(0,.481,z),v(span*.43,.491,z),v(span/2,.472,z)]);
    piece(new T.TubeGeometry(curve,10,.0044,5),rush,0,0,0);
   }
-  for(const sx of [-1,1])for(const sz of [-1,1])limb([sx*.159,.069,sz*.145],[sx*.126,.452,sz*.107],.014,.022);
-  for(const sx of [-1,1])limb([sx*.136,.46,.108],[sx*.175,.747,.097],.016,.013);
+  for(const side of [-1,1])turnedLeg([side*.159,.069,-.145],[side*.126,.452,-.107]);
+  // Rear stiles rise continuously from the floor and bury their tenons in the curved crest.
+  for(const sx of [-1,1]){
+   const t=.173/.2255;
+   const points=[v(sx*.159,.065,.145),v(sx*.13,.445,.107),v(sx*.148,.602,.097),v(sx*.173,.772-.035*t*t,.172-.125*t*t)];
+   piece(new T.TubeGeometry(new T.CatmullRomCurve3(points),14,.016,12),oakSeat,0,0,0);
+  }
   const back=new T.BoxGeometry(.451,.072,.032,30,3,1),bp=back.attributes.position;
   for(let i=0;i<bp.count;i++){
    const sx=bp.getX(i),u=sx/.2255,sy=bp.getY(i);
@@ -145,7 +158,7 @@ export function fitKitchen(scene,oak,stone,glazeNormal){
   chair.position.set(x,0,z);chair.rotation.y=rotation;chair.updateWorldMatrix(true,true);
   for(const o of parts)add(o.geometry.applyMatrix4(o.matrixWorld),o.material,0,0,0)
  }
- diningChair(-2.93,.48,-Math.PI/2);diningChair(-1.31,.49,Math.PI/2);
+ diningChair(-2.99,.48,-Math.PI/2);diningChair(-1.25,.49,Math.PI/2);
  // A narrow rail, hand-thrown bowls and upright cutting boards keep the worktop clear.
  box(-2.855,1.544,-1.833,.57,.023,.23,.006,oak);
  for(const [ix,iz] of [[-2.83,-1.79],[-2.61,-1.81]])for(let i=0;i<2;i++)
@@ -181,5 +194,17 @@ export function fitKitchen(scene,oak,stone,glazeNormal){
  sc.fillStyle=ramp;sc.fillRect(0,0,2,64);
  const shade=new T.Mesh(new T.PlaneGeometry(.57,.095),new T.MeshBasicMaterial({map:new T.CanvasTexture(railShade),transparent:true,depthWrite:false}));
  shade.position.set(-2.855,1.485,-1.935);scene.add(shade);
- for(const [m,geos] of bins){const g=mergeGeometries(geos,false);const o=new T.Mesh(g,m);o.castShadow=o.receiveShadow=true;scene.add(o);for(const geo of geos)geo.dispose()}
+ for(const [m,geos] of bins){
+  const g=mergeGeometries(geos,false);
+  if(ceramics.includes(m)||m===timber||m===grout){
+   const pos=g.attributes.position,old=g.attributes.color,values=new Float32Array(pos.count*3);
+   for(let i=0;i<pos.count;i++){
+    const occlusion=pos.getZ(i)<-1.27?joineryLight(pos.getX(i),pos.getY(i)):1;
+    values[i*3]=occlusion*(old?old.getX(i):1);
+    values[i*3+1]=occlusion*(old?old.getY(i):1);
+    values[i*3+2]=occlusion*(old?old.getZ(i):1);
+   }
+   g.setAttribute('color',new T.BufferAttribute(values,3));m.vertexColors=true;
+  }
+  const o=new T.Mesh(g,m);o.castShadow=o.receiveShadow=true;scene.add(o);for(const geo of geos)geo.dispose()}
 }

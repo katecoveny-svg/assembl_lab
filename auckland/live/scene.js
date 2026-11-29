@@ -11,7 +11,7 @@ import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { sunPosition, AREA, ORIGIN, toWorld } from './transit.js';
-import { createFleet, createBeacons } from './vehicles.js';
+import { createFleet, createBeacons } from './vehicles.js?v=5e5a5ccf6f';
 
 const DATA = new URL('./data/', import.meta.url).href;
 const WM = AREA.maxX - AREA.minX, HM = AREA.maxY - AREA.minY, X0 = AREA.minX - ORIGIN.E, Z0 = ORIGIN.N - AREA.maxY; // world x, z of the north-west corner
@@ -148,11 +148,13 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     const twilight = Math.max(0, 1 - Math.abs(s.elevation + 3) / 7);
     night = 1 - T.MathUtils.smoothstep(s.elevation, -8, 1);
     nightSky.material.uniforms.uA.value = T.MathUtils.clamp((-s.elevation - 3) / 9, 0, 1);
-    sun.intensity = day * (2.75 - cloud * 1.42); sun.color.set('#fff4e5').lerp(new T.Color('#ffb36b'), golden * 0.8);
-    hemi.intensity = 0.1 + twilight * 0.3 + day * (0.36 + cloud * 0.27); hemi.color.set('#cfe0ff').lerp(new T.Color('#1d2a44'), night);
-    hemi.groundColor.set('#5d5a4c').lerp(new T.Color('#111318'), night);
-    scene.fog.color.set('#bcc9d4').lerp(new T.Color('#e6c3a3'), golden * day * 0.6).lerp(new T.Color('#0b1119'), night).lerp(new T.Color('#b4bac0'), cloud * day * 0.4);
-    renderer.toneMappingExposure = 1.04 - cloud * day * 0.14 + night * 0.18; haze.material.uniforms.uC.value.copy(scene.fog.color);
+    sun.intensity = day * (2.75 - cloud * 1.42) + night * 0.42;
+    sun.color.set('#fff4e5').lerp(new T.Color('#ffb36b'), golden * 0.8).lerp(new T.Color('#8fb2e6'), night * 0.85);
+    hemi.intensity = 0.42 + twilight * 0.32 + day * (0.48 + cloud * 0.25);
+    hemi.color.set('#cfe0ff').lerp(new T.Color('#5a78a6'), night);
+    hemi.groundColor.set('#5d5a4c').lerp(new T.Color('#242c38'), night);
+    scene.fog.color.set('#bcc9d4').lerp(new T.Color('#e6c3a3'), golden * day * 0.6).lerp(new T.Color('#131e2c'), night).lerp(new T.Color('#b4bac0'), cloud * day * 0.4);
+    renderer.toneMappingExposure = 1.04 - cloud * day * 0.14 + night * 0.24; haze.material.uniforms.uC.value.copy(scene.fog.color);
     sky.visible = true; sun.userData.dir = dir;
     cloudDome.material.uniforms.uCloud.value = cloud;
     cloudDome.material.uniforms.uSunDir.value.copy(dir);
@@ -160,8 +162,8 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     cloudDome.material.uniforms.uGolden.value = golden * day;
     if (wMat?.userData?.uSunDir) { wMat.userData.uSunDir.value.copy(dir); wMat.userData.uDay.value = day; }
     if (envRT) envRT.dispose(); envRT = pmrem.fromScene(skyScene, 0, 1, 2000); scene.environment = envRT.texture;
-    scene.environmentIntensity = 0.08 + twilight * 0.38 + day * 0.54;
-    fleet.setNight(night); bMat.userData.uNight.value = night; gMat.userData.uNight.value = night;
+    scene.environmentIntensity = 0.34 + twilight * 0.32 + day * 0.48;
+    fleet.setNight(night); bMat.userData.uNight.value = night; gMat.userData.uNight.value = night; wMat.userData.uNight.value = night;
     return s;
   }
   function setLightPreset(preset, cloudPct = null) {
@@ -224,8 +226,11 @@ export async function createWorld(canvas, { phone = false, capture = false, time
 
   // ---------------------------------------------------------------- the sea
   const wn = waterNormals(phone ? 128 : 192); wn.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const wMat = new T.MeshStandardMaterial({ color: '#305958', roughness: 0.25, metalness: 0.0, normalMap: wn, normalScale: new T.Vector2(0.19, 0.19), envMapIntensity: 1.0 });
-  wMat.userData.t = { value: 0 }; wMat.userData.uSunDir = { value: new T.Vector3(0.3, 0.7, -0.5).normalize() }; wMat.userData.uDay = { value: 1.0 };
+  const wMat = new T.MeshStandardMaterial({ color: '#305958', roughness: 0.22, metalness: 0.06, normalMap: wn, normalScale: new T.Vector2(0.22, 0.22), envMapIntensity: 1.25 });
+  wMat.userData.t = { value: 0 };
+  wMat.userData.uSunDir = { value: new T.Vector3(0.3, 0.7, -0.5).normalize() };
+  wMat.userData.uDay = { value: 1.0 };
+  wMat.userData.uNight = { value: 0 };
   // One quarter-resolution, throttled planar sampling pass; no extra pass on phones.
   const reflection = (phone || !renderer.extensions.has('EXT_color_buffer_float')) ? null : new Reflector(new T.PlaneGeometry(1, 1), { textureWidth: 720, textureHeight: 405, multisample: 0, clipBias: 0.002 });
   const reflected = { value: 0 };
@@ -237,13 +242,14 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     s.uniforms.uT = wMat.userData.t;
     s.uniforms.uSunDir = wMat.userData.uSunDir;
     s.uniforms.uDay = wMat.userData.uDay;
+    s.uniforms.uNight = wMat.userData.uNight;
     s.uniforms.uShore = { value: tex };
     if (reflection) {
       s.uniforms.uMirror = { value: reflection.getRenderTarget().texture };
       s.uniforms.uReflect = reflected; s.uniforms.uMirrorMatrix = { value: reflectionMatrix };
     }
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nuniform float uT;\nuniform sampler2D uShore;' + (reflection ? '\nuniform sampler2D uMirror; uniform float uReflect; uniform mat4 uMirrorMatrix;' : ''))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nuniform float uT;\nuniform vec3 uSunDir;\nuniform float uDay;\nuniform float uNight;\nuniform sampler2D uShore;' + (reflection ? '\nuniform sampler2D uMirror; uniform float uReflect; uniform mat4 uMirrorMatrix;' : ''))
       .replace('#include <normal_fragment_maps>', `
         vec2 drift = vec2(sin(vWPos.z * 0.019 + vWPos.x * 0.004), cos(vWPos.x * 0.017 - vWPos.z * 0.003));
         vec2 wa = vWPos.xz / 32.7 + drift * 0.12 + vec2(uT * 0.013, uT * 0.003),
@@ -298,6 +304,12 @@ export async function createWorld(canvas, { phone = false, capture = false, time
       if (uReflect > 0.0 && edge > 0.0) {
         vec3 localReflection = texture2D(uMirror, clamp(reflUV,vec2(0.003),vec2(0.997))).rgb;
         outgoingLight = mix(outgoingLight, localReflection * vec3(.68,.78,.76), min(.58,fresnel*.88) * uReflect * edge);
+      }
+      if (uNight > 0.01) {
+        float nightGlint = pow(clamp(dot(mapN, normalize(vec3(0.28, 0.55, 0.78))), 0.0, 1.0), 18.0);
+        vec3 nightHarbour = mix(vec3(0.032, 0.068, 0.095), vec3(0.11, 0.19, 0.27), clamp(fresnel * 1.45, 0.0, 1.0));
+        nightHarbour += vec3(0.32, 0.25, 0.16) * coast * 0.28 + vec3(0.22, 0.34, 0.48) * nightGlint * 0.45;
+        outgoingLight = max(outgoingLight, nightHarbour * uNight);
       }
       #include <opaque_fragment>`);
   };
@@ -583,7 +595,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     stopFlight();
     const to = new T.Vector3(t[0], t[1] ?? 0, t[2]), off = camera.position.clone().sub(controls.target); off.y = 0; if (off.lengthSq() < 1) off.set(0.6, 0, -1);
     if (Number.isFinite(bearing)) {
-      // Rear three-quarter view along the actual reported heading, not broadside through the city block.
+      // Look across the bow or the kerb-side entrance while keeping the reported vehicle heading.
       const angle = bearing + .25;
       off.set(-Math.sin(angle),0,Math.cos(angle));
     }
@@ -619,13 +631,18 @@ export async function createWorld(canvas, { phone = false, capture = false, time
       s.x = s.fx + (s.tx - s.fx) * e; s.z = s.fz + (s.tz - s.fz) * e; s.y = s.fy + (s.ty - s.fy) * e;
       list.push({ id: s.id, mode: s.mode, x: s.x, y: s.y, z: s.z, heading: s.h, colour: s.colour, route: s.route });
     }
-    fleet.update(list, selectedId, camera.position.distanceTo(controls.target)); beacons.update(list, selectedId, camera.position.distanceTo(controls.target) < 150);
+    const selected=state.get(selectedId);
+    const range=selected ? camera.position.distanceTo(v3.set(selected.x,selected.y,selected.z)) : Infinity;
+    fleet.update(list,selectedId,range);beacons.update(list,selectedId,range<150);
   }
   // nearest vehicle to a screen point (pixels), for taps
   const v3 = new T.Vector3();
   function pick(px, py, radius = 26) {
     const w = canvas.clientWidth, h = canvas.clientHeight; let best = null, bd = radius;
-    for (const v of list) { v3.set(v.x, v.y + 12, v.z).project(camera); if (v3.z > 1) continue; const d = Math.hypot((v3.x * 0.5 + 0.5) * w - px, (-v3.y * 0.5 + 0.5) * h - py); if (d < bd) { bd = d; best = v.id; } }
+    for (const v of list) {
+      const close = camera.position.distanceToSquared(v3.set(v.x,v.y,v.z)) < 210*210;
+      const lift = close ? v.mode==='ferry' ? 3 : 1.7 : 12;
+      v3.set(v.x, v.y + lift, v.z).project(camera); if (v3.z > 1) continue; const d = Math.hypot((v3.x * 0.5 + 0.5) * w - px, (-v3.y * 0.5 + 0.5) * h - py); if (d < bd) { bd = d; best = v.id; } }
     return best;
   }
   function screenOf(id, lift = 20) { const s = state.get(id); if (!s) return null; v3.set(s.x, s.y + lift, s.z).project(camera); if (v3.z > 1) return null; return [(v3.x * 0.5 + 0.5) * canvas.clientWidth, (-v3.y * 0.5 + 0.5) * canvas.clientHeight]; }
@@ -649,13 +666,14 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     if (follow && !fly && !cinematic) {
       const s = state.get(follow);
       if (s) {
-        const point=[s.x,s.y+(busFollow?1.8:0),s.z];
+        const lift=busFollow?1.75:s.mode==='ferry'?3.1:0;
+        const point=[s.x,s.y+lift,s.z];
         const d = new T.Vector3(...point).sub(controls.target);
         controls.target.add(d.multiplyScalar(reducedMotion.matches ? 1 : 0.08)); camera.position.add(d);
         if(busFollow && t>=nextSightCheck) {
           nextSightCheck=t+600;
           if(!sight.clear(camera.position.toArray(),point)) {
-            const pose=busCameraPose(point,s.h+.34,phone?64:66,.47,sight);
+            const pose=busCameraPose(point,s.h+2.15,phone?35:28,.32,sight);
             const p=new T.Vector3(...pose);
             if(camera.position.distanceTo(p)>2) {
               // Cut away from an occluding façade rather than tweening through solid geometry.
@@ -706,6 +724,15 @@ export async function createWorld(canvas, { phone = false, capture = false, time
 
   const sunNow = setTime(timeMs ?? Date.now());
   return {
+    hasStreetView(v) {
+      const y=groundAt(v.x,v.z)+1.8, to=[v.x,y,v.z];
+      const heading=(v.heading||0)+1.84, distance=phone?28:21;
+      for(const delta of [0,.73,-.73,1.49,-1.49,Math.PI]){
+        const a=heading+delta;
+        if(sight.clear([v.x-Math.sin(a)*distance,y+.36*distance,v.z+Math.cos(a)*distance],to))return true;
+      }
+      return false;
+    },
     renderer, scene, camera, controls, heightAt, isLand, setTime, setLightPreset, setVehicles, pick, screenOf, showRoute, showStop, flyTo, flyCinematic, stopFlight, views, setView,
     get flying() { return !!cinematic; },
     get sun() { return sunState; }, get frames() { return frames; }, set onFrame(f) { onFrame = f; },
