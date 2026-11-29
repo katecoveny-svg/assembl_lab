@@ -12,6 +12,7 @@ import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { sunPosition, AREA, ORIGIN, toWorld } from './transit.js';
 import { createFleet, createBeacons } from './vehicles.js?v=5e5a5ccf6f';
+import { createSuburbDetailManager } from './suburb-detail.mjs';
 
 const DATA = new URL('./data/', import.meta.url).href;
 const WM = AREA.maxX - AREA.minX, HM = AREA.maxY - AREA.minY, X0 = AREA.minX - ORIGIN.E, Z0 = ORIGIN.N - AREA.maxY; // world x, z of the north-west corner
@@ -226,7 +227,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
 
   // ---------------------------------------------------------------- the sea
   const wn = waterNormals(phone ? 128 : 192); wn.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const wMat = new T.MeshStandardMaterial({ color: '#305958', roughness: 0.22, metalness: 0.06, normalMap: wn, normalScale: new T.Vector2(0.22, 0.22), envMapIntensity: 1.25 });
+  const wMat = new T.MeshStandardMaterial({ color: '#1e4d5c', roughness: 0.13, metalness: 0.08, normalMap: wn, normalScale: new T.Vector2(0.42, 0.42), envMapIntensity: 1.55 });
   wMat.userData.t = { value: 0 };
   wMat.userData.uSunDir = { value: new T.Vector3(0.3, 0.7, -0.5).normalize() };
   wMat.userData.uDay = { value: 1.0 };
@@ -274,20 +275,26 @@ export async function createWorld(canvas, { phone = false, capture = false, time
         float coast = 0.0;
         if (all(greaterThan(uvLand, vec2(.004))) && all(lessThan(uvLand, vec2(.996))) && length(vViewPosition) < 3100.0) {
           uvLand.y = 1.0 - uvLand.y;
-          vec2 d = vec2(19.0/${WM.toFixed(1)},19.0/${HM.toFixed(1)});
-          coast = max(max(texture2D(uShore,uvLand+vec2(d.x,0.)).a,texture2D(uShore,uvLand-vec2(d.x,0.)).a),
-                     max(texture2D(uShore,uvLand+vec2(0.,d.y)).a,texture2D(uShore,uvLand-vec2(0.,d.y)).a));
+          vec2 d1 = vec2(16.0/${WM.toFixed(1)},16.0/${HM.toFixed(1)});
+          vec2 d2 = vec2(38.0/${WM.toFixed(1)},38.0/${HM.toFixed(1)});
+          float c1 = 0.25 * (texture2D(uShore,uvLand+vec2(d1.x,0.)).a + texture2D(uShore,uvLand-vec2(d1.x,0.)).a
+                           + texture2D(uShore,uvLand+vec2(0.,d1.y)).a + texture2D(uShore,uvLand-vec2(0.,d1.y)).a);
+          float c2 = 0.25 * (texture2D(uShore,uvLand+vec2(d2.x,d2.y)).a + texture2D(uShore,uvLand-vec2(d2.x,d2.y)).a
+                           + texture2D(uShore,uvLand+vec2(d2.x,-d2.y)).a + texture2D(uShore,uvLand-vec2(d2.x,-d2.y)).a);
+          coast = clamp(c1 * 0.72 + c2 * 0.48, 0.0, 1.0);
         }
         float currentBand = sin(vWPos.x*.021 + vWPos.z*.014 + sin(vWPos.z*.008 + uT*.06)*1.2);
-        diffuseColor.rgb = mix(diffuseColor.rgb*(.95+.06*currentBand), diffuseColor.rgb*vec3(1.16,1.28,1.18), coast*.58);
-        // Subtle coastal whitewater/seawall edge shimmer where waves meet wharves & shore
-        float foamNoise = .5 + .5 * sin(vWPos.x * .42 + uT * 1.1) * cos(vWPos.z * .38 - uT * .9);
-        float edgeFoam = smoothstep(0.62, 0.96, coast) * foamNoise * 0.24 * uDay;
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.96, 0.98), edgeFoam);
+        vec3 shallowTurq = vec3(0.16, 0.42, 0.46);
+        diffuseColor.rgb = mix(diffuseColor.rgb*(.93+.08*currentBand), shallowTurq, coast*.68);
+        // Soft animated coastal surf & seawall shimmer along Mission Bay, Tamaki Drive & wharves
+        float waveCrest = .5 + .5 * sin(vWPos.x * .34 + vWPos.z * .28 + uT * 1.35);
+        float foamNoise = .5 + .5 * sin(vWPos.x * .62 - uT * 1.1) * cos(vWPos.z * .58 + uT * .85);
+        float edgeFoam = smoothstep(0.32, 0.88, coast) * (0.45 + 0.55 * waveCrest * foamNoise) * 0.44 * uDay;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.94, 0.97, 0.99), edgeFoam);
       `);
     s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       float waterVariability = .5+.5*sin(dot(vWPos.xz,vec2(.032,.016)) + sin(vWPos.z*.018)-uT*.29);
-      roughnessFactor = mix(.19,.31,waterVariability) + .05*smoothstep(650.,3200.,length(vViewPosition));
+      roughnessFactor = mix(.09,.20,waterVariability) + .05*smoothstep(650.,3200.,length(vViewPosition));
     `);
     if (reflection) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
       vec4 mc = uMirrorMatrix * vec4(vWPos,1.0);
@@ -558,10 +565,37 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     }
     lineMat.color.set(colour || '#ffffff'); scene.add(routeLine);
   }
+  // On-demand photorealistic suburb detail (crisp z17/18 aerials + live 3D LINZ buildings + coastal trees)
+  const suburbDetail = createSuburbDetailManager(scene, renderer, { groundAt, isLand, buildingMat: bMat, phone });
+
+  // Architectural 3D Auckland Transport coastal bus shelter + sleek locator halo
   const stopMarker = new T.Group();
-  { const pole = new T.Mesh(new T.CylinderGeometry(0.6, 0.6, 26, 12), new T.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35, roughness: 0.4 })); pole.position.y = 13;
-    const ring = new T.Mesh(new T.TorusGeometry(14, 1.1, 8, 48), new T.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.5 })); ring.rotation.x = Math.PI / 2; ring.position.y = 1.2;
-    const head = new T.Mesh(new T.SphereGeometry(3.2, 20, 12), pole.material); head.position.y = 27; stopMarker.add(pole, ring, head); stopMarker.visible = false; scene.add(stopMarker); }
+  {
+    const steelMat = new T.MeshStandardMaterial({ color: '#262b30', roughness: 0.34, metalness: 0.65 });
+    const glassMat = new T.MeshPhysicalMaterial({ color: '#b7d4e0', roughness: 0.06, metalness: 0.08, transmission: 0.65, transparent: true, opacity: 0.42 });
+    const timberMat = new T.MeshStandardMaterial({ color: '#8f6743', roughness: 0.72 });
+    const glowMat = new T.MeshStandardMaterial({ color: '#fffdf9', emissive: '#ffdfaa', emissiveIntensity: 0.55, roughness: 0.3 });
+    const canopy = new T.Mesh(new T.BoxGeometry(5.6, 0.16, 2.2), steelMat);
+    canopy.position.set(0, 2.75, 0); canopy.castShadow = true; canopy.receiveShadow = true;
+    const backGlass = new T.Mesh(new T.BoxGeometry(5.2, 2.4, 0.06), glassMat);
+    backGlass.position.set(0, 1.45, -0.88);
+    const bench = new T.Mesh(new T.BoxGeometry(3.8, 0.12, 0.52), timberMat);
+    bench.position.set(0, 0.52, -0.52); bench.castShadow = true;
+    for (const px of [-2.4, 0, 2.4]) {
+      const col = new T.Mesh(new T.BoxGeometry(0.12, 2.75, 0.12), steelMat);
+      col.position.set(px, 1.375, -0.88); col.castShadow = true;
+      stopMarker.add(col);
+    }
+    const totem = new T.Mesh(new T.BoxGeometry(0.42, 3.1, 0.12), steelMat);
+    totem.position.set(3.4, 1.55, 0.45); totem.castShadow = true;
+    const sign = new T.Mesh(new T.BoxGeometry(0.36, 0.75, 0.14), glowMat);
+    sign.position.set(3.4, 2.55, 0.45);
+    const ring = new T.Mesh(new T.TorusGeometry(9.5, 0.42, 8, 48), new T.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.42 }));
+    ring.rotation.x = Math.PI / 2; ring.position.y = 0.45;
+    stopMarker.add(canopy, backGlass, bench, totem, sign, ring);
+    stopMarker.visible = false;
+    scene.add(stopMarker);
+  }
   function showStop(x, z) { if (x == null) { stopMarker.visible = false; return; } stopMarker.position.set(x, heightAt(x, z), z); stopMarker.visible = true; }
 
   // ---------------------------------------------------------------- camera
@@ -704,8 +738,9 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     }
     sun.castShadow = dir.y > .055;
     const animT = reducedMotion.matches ? 0 : t / 1000; wMat.userData.t.value = animT; cloudDome.material.uniforms.uTime.value = animT; cloudDome.position.copy(camera.position); haze.position.x = camera.position.x; haze.position.z = camera.position.z; nightSky.position.copy(camera.position);
+    suburbDetail.update(controls.target, dist, t);
     if (reflection) {
-      const enabled = dist < 4400 && Math.abs(controls.target.x + 2100) < 3200 && Math.abs(controls.target.z + 450) < 2800;
+      const enabled = dist < 4400;
       reflected.value = enabled ? 1 - T.MathUtils.smoothstep(dist, 2450, 3200) : 0;
       const moved = reflectedAt.distanceToSquared(camera.position) > 12 || reflectedTarget.distanceToSquared(controls.target) > 10;
       if (enabled && (t - lastReflect >= 140 || (moved && t - lastReflect >= 47))) {
