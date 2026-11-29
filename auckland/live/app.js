@@ -111,7 +111,7 @@ async function loadWeather() {
 
 // ------------------------------------------------------------------------------------------------ vehicles into the scene
 function freshMappedVehicle(v, now = Math.round(Date.now()/1000)) {
-  return !!v && S.posSource === 'live' && !S.posError && X.timestampFresh(v.ts, now) && X.inArea(v.lat,v.lon);
+  return !!v && S.posSource === 'live' && !S.posError && X.timestampFresh(v.ts, now) && X.inGreaterAuckland(v.lat,v.lon);
 }
 function followHref(id) {
   const u = new URL(location.href);
@@ -134,12 +134,11 @@ function pushVehicles() {
   if (!S.positions) return;
   const counts = { bus: 0, train: 0, ferry: 0 }, out = [];
   for (const v of S.positions.vehicles) {
-    if (!v.routeId) continue;
+    if (!X.inGreaterAuckland(v.lat, v.lon)) continue;
     const { r, st, mode } = vehicleInfo(v); counts[mode]++;
     if (S.mode !== 'all' && S.mode !== mode) continue;
-    if (!X.inArea(v.lat, v.lon)) continue;
     const p = X.toWorld(v.lat, v.lon);
-    out.push({ id: v.id, mode, x: p.x, z: p.z, heading: v.bearing == null ? null : v.bearing * Math.PI / 180, route: r?.short, colour: statusColour(st) });
+    out.push({ id: v.id, mode, x: p.x, z: p.z, heading: v.bearing == null ? null : v.bearing * Math.PI / 180, route: r?.short || (v.routeId ? v.routeId.split('-')[0] : ''), colour: statusColour(st) });
   }
   for (const k of Object.keys(counts)) document.querySelector(`[data-count="${k}"]`).textContent = counts[k];
   S.counts = counts; S.world?.setVehicles(out);
@@ -179,7 +178,7 @@ async function select(sel, { fly = true, closeUp = false } = {}) { // a later ch
     const v = S.positions?.vehicles.find((x) => x.id === sel.id);
     if (closeUp) w?.showRoute(null);
     else if (w && v?.routeId) { await ensureShapes(); if (S.sel !== sel) return; const r = S.index.routes.get(v.routeId); w?.showRoute(S.shapes?.[v.routeId], r?.color && r.color !== '000000' ? '#' + r.color : '#ffffff'); }
-    w?.showStop(null); if (v && fly && X.inArea(v.lat, v.lon)) {
+    w?.showStop(null); if (v && fly && X.inGreaterAuckland(v.lat, v.lon)) {
       const p = X.toWorld(v.lat, v.lon), ground = w?.heightAt(p.x,p.z) || 0, close = closeUp && freshMappedVehicle(v);
       const mode=vehicleInfo(v).mode, bus=mode==='bus', ferry=mode==='ferry';
       const range=bus ? (phone?35:28) : ferry ? (phone?70:54) : 66;
@@ -296,7 +295,7 @@ function render() {
       html += `<dt>Position</dt><dd>${fresh ? 'AT live fix' : S.posSource==='sample' ? 'Saved sample, not live' : 'Last reported position'} · ${ago(v.ts)}</dd>`;
       if (u?.stopId && X.timestampFresh(u.ts, now) && S.posSource === 'live' && !S.posError) { const s = S.index.stops.get(u.stopId); html += `<dt>Last stop event</dt><dd>${esc(s?.name || u.stopId)}, ${u.event === 'departure' ? 'left' : 'reached'} ${X.nzClock(u.time)}</dd>`; }
       html += `<dt>Vehicle</dt><dd class="mono">${esc(v.id)}</dd></dl>`;
-      if (!X.inArea(v.lat, v.lon)) html += `<p class="note">This vehicle is outside the 3D area (the central isthmus, about 21 by 19 km). It is listed here but not drawn.</p>`;
+      if (!X.inArea(v.lat, v.lon)) html += `<p class="note">Showing live across Greater Auckland (outside the central 3D terrain mesh).</p>`;
       html += `<div class="actions">${fresh ? S.world ? `<button data-track="${esc(v.id)}">Follow ${MODE_WORD[mode].toLowerCase()} in 3D</button>` : `<a href="${esc(followHref(v.id))}">Follow ${MODE_WORD[mode].toLowerCase()} in 3D</a>` : ''}<button class="ghost" data-route="${esc(v.routeId)}">Whole route</button><button class="ghost" data-clear>Close</button></div>`;
       if (fresh) html += '<p class="muted mono">AT position · representative 3D vehicle</p>';
       html += delayNote();
@@ -461,28 +460,16 @@ function wireUi() {
   document.querySelectorAll('[data-view]').forEach((b) => b.onclick = () => {
     const w = S.world, view = w?.views[b.dataset.view]; if (!view) return; w.unfollow(); w.setView(view);
   });
-  const skyBtn = $('#akl-sky');
-  if (skyBtn) {
-    const skyPresets = [
-      { id: 'live', label: '☀ Light: Live', hm: null },
-      { id: 'golden', label: '🌇 Light: Golden', hm: '17:45:00' },
-      { id: 'day', label: '☀ Light: Day', hm: '13:30:00' },
-    ];
-    let skyIdx = 0;
-    skyBtn.onclick = () => {
-      skyIdx = (skyIdx + 1) % skyPresets.length;
-      const p = skyPresets[skyIdx];
-      skyBtn.textContent = p.label;
-      if (!S.world) return;
-      if (!p.hm) {
-        skyNote = '';
-        S.world.setTime(Date.now(), S.weather?.cloudPct ?? null);
-      } else {
-        const today = X.nzServiceDate(Date.now()).replace(/-/g, '');
-        const ms = X.gtfsTimeToEpoch(today, p.hm) * 1000;
-        skyNote = ` · sky preview set to ${p.hm.slice(0, 5)} NZT`;
-        S.world.setTime(ms, 18);
-      }
+  const lightBtn = $('#light-mode');
+  if (lightBtn) {
+    const modes = ['live', 'golden', 'day'];
+    let li = 0;
+    lightBtn.onclick = () => {
+      li = (li + 1) % modes.length;
+      const m = modes[li];
+      lightBtn.textContent = m === 'live' ? '☀ Light: Live' : m === 'golden' ? '🌇 Light: Golden' : '☀ Light: Day';
+      skyNote = m === 'live' ? '' : m === 'golden' ? ' · sky preview set to Golden Hour' : ' · sky preview set to Clear Day';
+      S.world?.setLightPreset?.(m, S.weather?.cloudPct ?? null);
       renderTruth();
     };
   }

@@ -35,8 +35,10 @@ export function fromNZTM(E, N) {
 // x = east of the box centre, z = south of it (three.js looks down -z, so north is -z), y = height above NZVD2016.
 export const AREA = { minX: 1748544, maxX: 1770048, minY: 5911168, maxY: 5930240 };
 export const ORIGIN = { E: (AREA.minX + AREA.maxX) / 2, N: (AREA.minY + AREA.maxY) / 2 };
+export const GREATER_AUCKLAND = { minLat: -37.38, maxLat: -36.28, minLon: 174.30, maxLon: 175.38 };
 export function toWorld(lat, lon) { const [E, N] = toNZTM(lat, lon); return { x: E - ORIGIN.E, z: ORIGIN.N - N }; }
 export function inArea(lat, lon) { const [E, N] = toNZTM(lat, lon); return E >= AREA.minX && E <= AREA.maxX && N >= AREA.minY && N <= AREA.maxY; }
+export function inGreaterAuckland(lat, lon) { return lat >= GREATER_AUCKLAND.minLat && lat <= GREATER_AUCKLAND.maxLat && lon >= GREATER_AUCKLAND.minLon && lon <= GREATER_AUCKLAND.maxLon; }
 
 // ------------------------------------------------------------------------------------------------ modes
 export const modeOf = (routeType) => (Number(routeType) === 2 ? "train" : Number(routeType) === 4 ? "ferry" : "bus");
