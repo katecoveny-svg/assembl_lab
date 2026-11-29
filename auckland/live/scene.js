@@ -13,6 +13,7 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { sunPosition, AREA, ORIGIN, toWorld } from './transit.js';
 import { createFleet, createBeacons } from './vehicles.js?v=5e5a5ccf6f';
 import { createSuburbDetailManager } from './suburb-detail.mjs';
+import { createPhotoMeshController } from './photomesh-tiles.mjs';
 
 const DATA = new URL('./data/', import.meta.url).href;
 const WM = AREA.maxX - AREA.minX, HM = AREA.maxY - AREA.minY, X0 = AREA.minX - ORIGIN.E, Z0 = ORIGIN.N - AREA.maxY; // world x, z of the north-west corner
@@ -681,6 +682,34 @@ export async function createWorld(canvas, { phone = false, capture = false, time
   }
   function screenOf(id, lift = 20) { const s = state.get(id); if (!s) return null; v3.set(s.x, s.y + lift, s.z).project(camera); if (v3.z > 1) return null; return [(v3.x * 0.5 + 0.5) * canvas.clientWidth, (-v3.y * 0.5 + 0.5) * canvas.clientHeight]; }
 
+  // ---------------------------------------------------------------- Google Photorealistic 3D Tiles layer
+  let photoAttrCallback = null;
+  let photoStatusCallback = null;
+  const photoMesh = createPhotoMeshController({
+    scene, camera, renderer,
+    onAttribution: (txt) => photoAttrCallback?.(txt),
+    onStatus: (msg) => photoStatusCallback?.(msg)
+  });
+
+  async function setPhotoMesh(enabled, opts = {}) {
+    if (enabled) {
+      await photoMesh.enable(opts);
+      ground.visible = false;
+      buildings.visible = false;
+      if (detailedFerry) detailedFerry.visible = false;
+      if (suburbDetail?.group) suburbDetail.group.visible = false;
+      sea.position.y = -0.35;
+    } else {
+      photoMesh.disable();
+      ground.visible = true;
+      buildings.visible = true;
+      if (detailedFerry) detailedFerry.visible = true;
+      if (suburbDetail?.group) suburbDetail.group.visible = true;
+      sea.position.y = 0;
+    }
+    return photoMesh.isActive();
+  }
+
   // ---------------------------------------------------------------- loop
   let running = true, last = 0, frames = 0, onFrame = null;
   let lastReflect = -Infinity;
@@ -738,7 +767,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     }
     sun.castShadow = dir.y > .055;
     const animT = reducedMotion.matches ? 0 : t / 1000; wMat.userData.t.value = animT; cloudDome.material.uniforms.uTime.value = animT; cloudDome.position.copy(camera.position); haze.position.x = camera.position.x; haze.position.z = camera.position.z; nightSky.position.copy(camera.position);
-    suburbDetail.update(controls.target, dist, t);
+    if (!photoMesh.isActive()) suburbDetail.update(controls.target, dist, t);
     if (reflection) {
       const enabled = dist < 4400;
       reflected.value = enabled ? 1 - T.MathUtils.smoothstep(dist, 2450, 3200) : 0;
@@ -752,6 +781,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
         } finally { sea.visible = true; }
       }
     }
+    photoMesh.update();
     renderer.render(scene, camera); onFrame?.();
   };
   requestAnimationFrame(loop);
@@ -771,6 +801,9 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     renderer, scene, camera, controls, heightAt, isLand, setTime, setLightPreset, setVehicles, pick, screenOf, showRoute, showStop, flyTo, flyCinematic, stopFlight, views, setView,
     get flying() { return !!cinematic; },
     get sun() { return sunState; }, get frames() { return frames; }, set onFrame(f) { onFrame = f; },
+    setPhotoMesh,
+    get photoMeshActive() { return photoMesh.isActive(); },
+    setPhotoCallbacks({ onAttribution, onStatus } = {}) { photoAttrCallback = onAttribution || null; photoStatusCallback = onStatus || null; },
     select(id) { selectedId = id; follow = id; busFollow = false; },
     unfollow() { follow = null; },
     setInset(px) { inset = Math.max(0, Math.round(px)); resize(); }, // keep the middle of the view above a bottom sheet
