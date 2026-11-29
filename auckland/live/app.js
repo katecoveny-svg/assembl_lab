@@ -4,6 +4,7 @@ import * as X from './transit.js';
 import { nearbyStops, readSavedStops } from './passenger.js';
 import { SCHOOL_ROUTES, AT_SCHOOL_TIMETABLE } from './at-school-routes.js';
 import { statusColour } from './status.js';
+import { checkCloudflareTilesProxy, getSavedGoogleTilesKey, saveGoogleTilesKey } from './photomesh-tiles.mjs';
 
 const POSITIONS_URL = 'https://wurwcrgxjjwqdaxqceey.supabase.co/functions/v1/bus-positions';
 const AT_LIVE_URL = 'https://wurwcrgxjjwqdaxqceey.supabase.co/functions/v1/at-live';
@@ -42,7 +43,7 @@ switchView.href = alternate.href;
 switchView.textContent = listOnly ? 'Open 3D city' : 'Use list view';
 document.body.classList.toggle('list-only', listOnly);
 if (!listOnly) try {
-  const { createWorld } = await import('./scene.js?v=20261129a');
+  const { createWorld } = await import('./scene.js?v=20261130a');
   S.world = await createWorld(canvas, { phone, capture: qs.has('capture'), timeMs: skyMs });
   window.liveWorld = S.world;
 } catch (e) { console.error(e); document.body.classList.add('list-only'); switchView.textContent = 'Retry 3D city'; alternate.searchParams.set('view', '3d'); switchView.href = alternate.href; $('#detail').innerHTML = `<p class="note warn">The 3D city could not start in this browser (${esc(e.message)}). The search and lists below still work.</p>`; }
@@ -552,4 +553,82 @@ if (aklStillBtn) {
       } catch (e) { console.warn('Auckland live still export:', e); }
     });
   });
+}
+
+// ── Google Photorealistic 3D Tiles toggle wiring (Cloudflare /api/google-tiles or user Map Tiles key)
+{
+  const btn = document.getElementById('photo-3d-btn');
+  const pop = document.getElementById('photo-3d-popover');
+  const closeBtn = document.getElementById('p3d-close');
+  const keyInput = document.getElementById('p3d-key');
+  const connectBtn = document.getElementById('p3d-connect');
+  const msgEl = document.getElementById('p3d-msg');
+
+  let proxyReady = null;
+
+  async function activatePhoto3D(worldObj, { useProxy = false, apiKey = '' } = {}) {
+    if (!worldObj || typeof worldObj.setPhotoMesh !== 'function') return;
+    worldObj.setPhotoCallbacks({
+      onStatus: (s) => { if (msgEl) msgEl.textContent = s; },
+      onAttribution: (attr) => {
+        const t = document.getElementById('truth-live');
+        if (t && attr && !t.textContent.includes('Google')) {
+          t.textContent = `${t.textContent} · 3D Tiles ${attr}`;
+        }
+      }
+    });
+    await worldObj.setPhotoMesh(true, { useProxy, apiKey });
+    if (btn) btn.setAttribute('aria-pressed', 'true');
+    if (pop) pop.hidden = true;
+  }
+
+  if (closeBtn && pop) closeBtn.addEventListener('click', () => { pop.hidden = true; });
+
+  if (btn) {
+    btn.addEventListener('click', async () => {
+      const worldObj = S.world || window.liveWorld;
+      if (!worldObj || typeof worldObj.setPhotoMesh !== 'function') return;
+
+      if (worldObj.photoMeshActive) {
+        await worldObj.setPhotoMesh(false);
+        btn.setAttribute('aria-pressed', 'false');
+        if (pop) pop.hidden = true;
+        return;
+      }
+
+      if (proxyReady === null) {
+        const st = await checkCloudflareTilesProxy();
+        proxyReady = Boolean(st && st.configured);
+      }
+      if (proxyReady) {
+        try { await activatePhoto3D(worldObj, { useProxy: true }); return; }
+        catch (err) { if (msgEl) msgEl.textContent = String(err?.message || err); }
+      }
+
+      const saved = getSavedGoogleTilesKey();
+      if (saved) {
+        try { await activatePhoto3D(worldObj, { useProxy: false, apiKey: saved }); return; }
+        catch (err) { if (msgEl) msgEl.textContent = String(err?.message || err); }
+      }
+
+      if (pop) {
+        pop.hidden = false;
+        if (keyInput) keyInput.focus();
+      }
+    });
+  }
+
+  if (connectBtn && keyInput) {
+    connectBtn.addEventListener('click', async () => {
+      const k = keyInput.value.trim();
+      if (!k) { if (msgEl) msgEl.textContent = 'Paste a Google Maps Map Tiles API key first.'; return; }
+      saveGoogleTilesKey(k);
+      if (msgEl) msgEl.textContent = 'Streaming Google 3D Tiles…';
+      try {
+        await activatePhoto3D(S.world || window.liveWorld, { useProxy: false, apiKey: k });
+      } catch (err) {
+        if (msgEl) msgEl.textContent = `Could not load tiles: ${err?.message || err}`;
+      }
+    });
+  }
 }

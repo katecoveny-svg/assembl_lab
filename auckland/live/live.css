@@ -176,3 +176,18 @@ button.row { width: 100%; background: transparent; text-align: left; border: 0; 
 .school-stops {margin:.6rem 0 1rem}
 .school-stops summary {padding:.5rem 0;cursor:pointer;text-decoration:underline;text-underline-offset:.2em}
 .school-stops .rows {max-height:14rem;overflow:auto}
+
+/* Google Photorealistic 3D Tiles toggle & setup popover */
+#photo-3d-btn[aria-pressed="true"] { background: #240B21; color: #FFFDFB; }
+.p3d-pop { position: fixed; right: 16px; bottom: 108px; z-index: 9; width: min(350px, calc(100vw - 24px));
+  background: rgba(255, 253, 251, 0.96); color: #240B21; border: 1px solid rgba(36, 11, 33, 0.14);
+  border-radius: 16px; padding: 14px 16px; box-shadow: 0 14px 36px rgba(18, 24, 29, 0.22);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); font-size: 13.5px; }
+.p3d-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.p3d-head button { border: 0; background: none; font-size: 20px; line-height: 1; cursor: pointer; color: #654A4E; padding: 0 4px; }
+.p3d-copy { margin: 0 0 10px; color: #654A4E; line-height: 1.45; font-size: 12.5px; }
+.p3d-copy code { font-family: var(--mono); font-size: 11.5px; background: rgba(36, 11, 33, 0.07); padding: 1px 5px; border-radius: 5px; color: #240B21; }
+.p3d-row { display: flex; gap: 6px; }
+.p3d-row input { flex: 1; min-width: 0; border: 1px solid rgba(36, 11, 33, 0.18); border-radius: 10px; padding: 8px 10px; background: #FFFDFB; font-size: 13px; }
+.p3d-row button { border: 0; border-radius: 10px; padding: 8px 14px; background: #240B21; color: #FFFDFB; font-weight: 500; cursor: pointer; font-size: 13px; }
+.p3d-msg { margin-top: 7px; font: 400 11.5px/1.35 var(--mono); color: #654A4E; }
