@@ -90,9 +90,7 @@ export class TerrainEngine {
     this._buildingPolygons = []; // Array<{ ring: Array<{x, z}>, height: number }>
     this._importedItems = [];    // Array<{ obj: THREE.Object3D, x, z, baseOffsetY }>
 
-    const localAssets = new THREE.LoadingManager();
-    localAssets.setURLModifier((url) => /^(blob:|data:)/.test(url) ? url : 'data:application/octet-stream,');
-    this._gltfLoader = new GLTFLoader(localAssets);
+    this._gltfLoader = new GLTFLoader();
     this._changeCallbacks = [];
 
     this.applyPreset('maunga', false);
@@ -237,6 +235,142 @@ export class TerrainEngine {
     this._rebuildParcelMeshes();
     this._rebuildBuildingMeshes();
     this._regroundImportedModels();
+  }
+
+  // ── NZ ADDRESS GEOCODER + OPEN-METEO 5x5 DEM + LINZ WFS LOADER ──────────────
+  async loadNZAddress(addressQuery, linzApiKey = '', onStatus = () => {}) {
+    const q = (addressQuery || '').trim();
+    if (!q) throw new Error('Enter a New Zealand address (e.g. "28 Ocean View Rd, Waiheke").');
+
+    onStatus('Geocoding NZ address…');
+    const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=nz&limit=1&q=${encodeURIComponent(q)}`;
+    const nomResp = await fetch(nomUrl, { headers: { Accept: 'application/json' } });
+    if (!nomResp.ok) throw new Error(`Nominatim geocoder error (${nomResp.status})`);
+    const nomData = await nomResp.json();
+    if (!nomData || nomData.length === 0) {
+      throw new Error('NZ address not found. Try including suburb or city.');
+    }
+
+    const lat = parseFloat(nomData[0].lat);
+    const lon = parseFloat(nomData[0].lon);
+    const displayName = (nomData[0].display_name || q).split(',').slice(0, 2).join(', ');
+
+    this.siteLat = lat;
+    this.siteLon = lon;
+    this.siteLabel = `${displayName} (${Math.abs(lat).toFixed(2)}°S)`;
+
+    // Fetch 5x5 real elevation grid over 34m x 34m site via Open-Meteo Elevation API
+    onStatus('Fetching 5×5 NZ elevation DEM…');
+    const mPerDegLat = 111320;
+    const mPerDegLon = 111320 * Math.cos(lat * Math.PI / 180);
+    const halfSpan = this.terrainSize * 0.5;
+    const gridN = 5;
+    const lats = [];
+    const lons = [];
+
+    for (let gz = 0; gz < gridN; gz++) {
+      // North is -Z in our Three.js scene
+      const wz = (gz / (gridN - 1)) * this.terrainSize - halfSpan;
+      const sampleLat = lat - wz / mPerDegLat;
+      for (let gx = 0; gx < gridN; gx++) {
+        const wx = (gx / (gridN - 1)) * this.terrainSize - halfSpan;
+        const sampleLon = lon + wx / mPerDegLon;
+        lats.push(sampleLat.toFixed(6));
+        lons.push(sampleLon.toFixed(6));
+      }
+    }
+
+    const elevUrl = `https://api.open-meteo.com/v1/elevation?latitude=${lats.join(',')}&longitude=${lons.join(',')}`;
+    const elevResp = await fetch(elevUrl);
+    if (!elevResp.ok) throw new Error(`Open-Meteo Elevation API error (${elevResp.status})`);
+    const elevJson = await elevResp.json();
+    const samples = elevJson.elevation || [];
+
+    if (samples.length === 25) {
+      const centerElev = samples[12];
+      // Smoothly interpolate 5x5 elevation grid onto 96x96 terrain heightfield
+      const N = this.gridDim;
+      for (let iz = 0; iz < N; iz++) {
+        const v = (iz / this.segments) * (gridN - 1);
+        const z0 = Math.min(gridN - 2, Math.floor(v));
+        const fz = smoothstep(0, 1, v - z0);
+        for (let ix = 0; ix < N; ix++) {
+          const u = (ix / this.segments) * (gridN - 1);
+          const x0 = Math.min(gridN - 2, Math.floor(u));
+          const fx = smoothstep(0, 1, u - x0);
+
+          const e00 = samples[z0 * gridN + x0] - centerElev;
+          const e10 = samples[z0 * gridN + x0 + 1] - centerElev;
+          const e01 = samples[(z0 + 1) * gridN + x0] - centerElev;
+          const e11 = samples[(z0 + 1) * gridN + x0 + 1] - centerElev;
+          const e0 = e00 + (e10 - e00) * fx;
+          const e1 = e01 + (e11 - e01) * fx;
+          this.heights[iz * N + ix] = e0 + (e1 - e0) * fz;
+        }
+      }
+      this.currentPresetId = 'custom-dem';
+      this._commitGeometry();
+    }
+
+    let linzSummary = '';
+    const key = (linzApiKey || '').trim();
+    if (key) {
+      try {
+        onStatus('Querying LINZ Parcels (50772) & Buildings (101290)…');
+        const linzRes = await this._fetchLINZWFS(lat, lon, key);
+        linzSummary = ` · LINZ: ${linzRes.parcels} parcel${linzRes.parcels === 1 ? '' : 's'}, ${linzRes.buildings} building${linzRes.buildings === 1 ? '' : 's'}`;
+      } catch (err) {
+        console.warn('LINZ WFS fetch warning:', err);
+        linzSummary = ' · LINZ WFS unavailable (check key/CORS)';
+      }
+    }
+
+    this._notifyChange();
+    return {
+      lat,
+      lon,
+      label: this.siteLabel,
+      avgSlopeDeg: this.avgSlopeDeg,
+      maxSlopeDeg: this.maxSlopeDeg,
+      summary: `${displayName} (${this.avgSlopeDeg.toFixed(1)}° avg slope)${linzSummary}`
+    };
+  }
+
+  async _fetchLINZWFS(lat, lon, apiKey) {
+    const mPerDegLat = 111320;
+    const mPerDegLon = 111320 * Math.cos(lat * Math.PI / 180);
+    const pad = this.terrainSize * 0.55;
+    const dLat = pad / mPerDegLat;
+    const dLon = pad / mPerDegLon;
+    const bbox = `${(lon - dLon).toFixed(6)},${(lat - dLat).toFixed(6)},${(lon + dLon).toFixed(6)},${(lat + dLat).toFixed(6)},EPSG:4326`;
+
+    const base = `https://data.linz.govt.nz/services;key=${encodeURIComponent(apiKey)}/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:4326&bbox=${bbox}`;
+
+    const [parcelResp, bldgResp] = await Promise.allSettled([
+      fetch(`${base}&typeNames=layer-50772&count=8`),
+      fetch(`${base}&typeNames=layer-101290&count=12`)
+    ]);
+
+    this._parcelPolygons = [];
+    this._buildingPolygons = [];
+
+    if (parcelResp.status === 'fulfilled' && parcelResp.value.ok) {
+      const geo = await parcelResp.value.json();
+      const rings = this._extractRingsFromGeoJSON(geo, { originLon: lon, originLat: lat, isWGS84: true });
+      this._parcelPolygons.push(...rings);
+    }
+
+    if (bldgResp.status === 'fulfilled' && bldgResp.value.ok) {
+      const geo = await bldgResp.value.json();
+      const rings = this._extractRingsFromGeoJSON(geo, { originLon: lon, originLat: lat, isWGS84: true });
+      for (const ring of rings) {
+        this._buildingPolygons.push({ ring, height: 3.4 });
+      }
+    }
+
+    this._rebuildParcelMeshes();
+    this._rebuildBuildingMeshes();
+    return { parcels: this._parcelPolygons.length, buildings: this._buildingPolygons.length };
   }
 
   // ── LOCAL LINZ PARCEL GEOJSON IMPORTER (WGS84 & NZTM2000) ───────────────────
@@ -428,7 +562,7 @@ export class TerrainEngine {
     }
   }
 
-  // ── CUSTOM 3D MODEL IMPORTER (self-contained .GLB) ─────────────────────────────────
+  // ── CUSTOM 3D MODEL IMPORTER (.GLB / .GLTF) ─────────────────────────────────
   importGLBArrayBuffer(arrayBuffer, filename = 'model.glb', targetX = 0, targetZ = 0) {
     return new Promise((resolve, reject) => {
       this._gltfLoader.parse(arrayBuffer, '', (gltf) => {

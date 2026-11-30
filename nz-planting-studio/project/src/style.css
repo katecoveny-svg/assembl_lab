@@ -372,19 +372,3 @@ html, body, #canvas-wrap {
 /* Scrollbars */
 ::-webkit-scrollbar { height: 5px; width: 5px; }
 ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 99px; }
-
-@media (max-width: 600px) {
-  .brand-bar { top: 10px; left: 10px; }
-  .top-controls { top: 50px; left: 10px; right: 10px; flex-wrap: wrap; gap: 4px; }
-  .top-controls .icon-btn { width: 30px; min-width: 0; }
-  .sun-pill { padding-inline: 4px; gap: 2px; }
-  .sun-pill input { width: 47px; }
-  #btn-birds > span:first-child { display: none; }
-  .left-dock, .inspector { top: 126px; }
-  .left-dock { left: 8px; }
-  .inspector { max-width: calc(100vw - 76px); }
-  .bottom-dock { bottom: 8px; width: calc(100vw - 16px); gap: 5px; padding-block: 5px; }
-  .dock-top-row { gap: 4px; }
-  .card { padding-block: 5px; }
-  .card-sub { display: none; }
-}

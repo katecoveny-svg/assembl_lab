@@ -537,7 +537,7 @@ export const NZ_PLANTS = [
     id: 'agapanthus',
     botanical: "Agapanthus 'Peter Pan'",
     maori: 'Agapanthus',
-    common: 'Dwarf agapanthus (introduced)',
+    common: 'Dwarf Sterile Agapanthus',
     category: 'flowers',
     archetype: 'agapanthus',
     matureHeight: 0.68,
@@ -746,7 +746,7 @@ export const NZ_EDGINGS = [
 export const NZ_COMPOSITIONS = [
   {
     id: 'coastal_native',
-    name: 'Auckland Coastal Mix',
+    name: 'Auckland Coastal Native',
     subtitle: 'Full sun · Salt-tolerant · 7 varieties',
     soil: 'Volcanic loam · Dry–Moist',
     density: 3.4,
