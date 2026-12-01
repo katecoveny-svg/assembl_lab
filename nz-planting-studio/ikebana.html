@@ -1,0 +1,1356 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F6F1ED">
+<link rel="icon" href="data:,">
+<title>assembl. — Aotearoa Botanical Ikebana</title>
+<meta name="description" content="Lift New Zealand native flora out of botanical plates and arrange them in a hand-thrown stoneware bowl of rippling water.">
+<script>
+if (location.protocol === 'https:' || (location.protocol === 'http:' && !location.hostname.startsWith('127.'))) {
+  const l = document.createElement('link'); l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap';
+  document.head.appendChild(l);
+}
+</script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"
+  }
+}
+</script>
+<style>
+:root {
+  --ivory: #F6F1ED;
+  --paper: #FFFDFB;
+  --ink: #240B21;
+  --muted: #654A4E;
+  --rose: #D9BACB;
+  --line: rgba(36, 11, 33, 0.12);
+  --ui: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden;
+  background: var(--paper); color: var(--ink);
+  font-family: var(--ui); -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; }
+.app {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(320px, 39%) 1fr;
+}
+
+/* ── TOP BRAND HEADER (LEFT PANEL) ─────────────────────────────────────────── */
+.roll {
+  position: relative;
+  background: var(--ivory);
+  border-right: 1px solid var(--line);
+  display: flex; flex-direction: column;
+  min-width: 0; min-height: 0;
+  padding: 14px 0 16px;
+  overflow: hidden;
+}
+.roll-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 20px 8px; z-index: 20;
+}
+.brand {
+  display: inline-flex; align-items: baseline; gap: 8px;
+  text-decoration: none; color: var(--ink);
+  font-weight: 500; font-size: 18px; letter-spacing: -0.03em;
+}
+.brand .dot { color: var(--rose); font-weight: 600; }
+.brand small {
+  font-family: var(--mono); font-size: 11px; font-weight: 400;
+  color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase;
+}
+.back-link {
+  font-family: var(--mono); font-size: 11px; color: var(--muted);
+  text-decoration: none; padding: 5px 10px; border-radius: 999px;
+  border: 1px solid var(--line); background: rgba(255,253,251,0.75);
+}
+.back-link:hover { background: var(--paper); color: var(--ink); }
+
+.roll-hint {
+  padding: 0 20px 6px;
+  font-size: 12.5px; color: var(--muted); line-height: 1.4;
+}
+
+/* ── 3D COVERFLOW BOTANICAL ROLL (inspired by Camera Roll Ikebana) ─────────── */
+.viewer {
+  position: relative; flex: 1; min-height: 0;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  perspective: 1000px; perspective-origin: 50% 48%;
+  cursor: grab;
+}
+.viewer.dragging { cursor: grabbing; }
+.ring { position: absolute; inset: 0; transform-style: preserve-3d; }
+.slide {
+  position: absolute; left: 50%; top: 50%;
+  border-radius: 12px; background: var(--paper);
+  will-change: transform; overflow: hidden;
+  border: 1px solid rgba(36, 11, 33, 0.09);
+  box-shadow: 0 1px 3px rgba(36, 11, 33, 0.08), 0 20px 42px -18px rgba(36, 11, 33, 0.36);
+}
+.slide img.photo {
+  display: block; width: 100%; height: 100%;
+  object-fit: cover; pointer-events: none;
+  transition: filter 0.32s ease;
+}
+.viewer.lifting .slide.current img.photo { filter: brightness(0.84) saturate(0.82); }
+.slide .shade {
+  position: absolute; inset: 0; background: #240B21;
+  opacity: var(--shade, 0); pointer-events: none;
+}
+.slide .plate-cap {
+  position: absolute; left: 12px; right: 12px; bottom: 10px;
+  display: flex; justify-content: space-between; align-items: flex-end;
+  pointer-events: none;
+}
+.slide .plate-cap strong {
+  font-size: 13.5px; font-weight: 500; color: var(--ink);
+  background: rgba(255, 253, 251, 0.88); backdrop-filter: blur(8px);
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line);
+}
+.slide .plate-cap span {
+  font-family: var(--mono); font-size: 10.5px; color: var(--muted);
+  background: rgba(255, 253, 251, 0.86); padding: 3px 8px; border-radius: 999px;
+  border: 1px solid var(--line);
+}
+
+/* Breathing hotspot dots to lift/plant NZ species */
+.dot-btn {
+  position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px;
+  border-radius: 50%; border: 0; background: transparent;
+  cursor: grab; padding: 0; transition: opacity 0.25s;
+}
+.dot-btn::before, .dot-btn::after {
+  content: ""; position: absolute; inset: 9px; border-radius: 50%;
+  border: 1.8px solid rgba(255, 253, 251, 0.96);
+  box-shadow: 0 2px 8px rgba(36, 11, 33, 0.35);
+}
+.dot-btn::before { background: rgba(36, 11, 33, 0.28); }
+.dot-btn::after {
+  inset: 2px; border-color: rgba(255, 253, 251, 0.65);
+  animation: breathe 3s ease-in-out infinite;
+}
+.dot-btn:hover::before { background: rgba(36, 11, 33, 0.55); transform: scale(1.08); }
+.slide:not(.current) .dot-btn, .viewer.moving .dot-btn, .viewer.lifting .dot-btn {
+  opacity: 0; pointer-events: none;
+}
+@keyframes breathe {
+  0%, 100% { transform: scale(0.76); opacity: 0.22; }
+  50% { transform: scale(1.18); opacity: 0.92; }
+}
+
+/* Coverflow thumbnail strip */
+.thumbs {
+  display: flex; gap: 6px; justify-content: center; align-items: center;
+  padding: 10px 16px 0; flex: 0 0 auto; z-index: 20;
+}
+.thumb {
+  width: 34px; height: 42px; border: 0; padding: 0; border-radius: 6px;
+  overflow: hidden; cursor: pointer; opacity: 0.58; background: #e8e1db;
+  transition: width 0.3s ease, height 0.3s ease, opacity 0.25s ease;
+}
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb.on {
+  width: 48px; height: 48px; opacity: 1;
+  box-shadow: 0 0 0 2px var(--ivory), 0 0 0 3.5px var(--ink);
+}
+
+/* ── RIGHT 3D IKEBANA STAGE ────────────────────────────────────────────────── */
+.stage {
+  position: relative; min-width: 0; min-height: 0;
+  background: var(--paper); overflow: hidden;
+}
+#gl {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  display: block; touch-action: none; cursor: grab;
+}
+#gl.turning { cursor: grabbing; }
+
+.stage-badge {
+  position: absolute; top: 16px; left: 18px; z-index: 10;
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  pointer-events: none;
+}
+.pill-tag {
+  font-family: var(--mono); font-size: 11px; color: var(--muted);
+  background: rgba(255, 253, 251, 0.88); backdrop-filter: blur(10px);
+  border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px;
+}
+.pill-tag strong { color: var(--ink); font-weight: 500; }
+
+.palette-card {
+  position: absolute; top: 16px; right: 18px; z-index: 10;
+  max-width: 230px;
+  background: rgba(255, 253, 251, 0.90); backdrop-filter: blur(10px);
+  border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px;
+  box-shadow: 0 8px 24px -14px rgba(36, 11, 33, 0.22);
+}
+.palette-card .eyebrow {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 4px;
+}
+.palette-card .species-list {
+  font-size: 12px; color: var(--ink); line-height: 1.45;
+}
+.palette-card .bird-note {
+  margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line);
+  font-family: var(--mono); font-size: 10.5px; color: var(--muted);
+}
+
+.toolbar {
+  position: absolute; left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  display: flex; gap: 6px; align-items: center;
+  background: rgba(255, 253, 251, 0.94); backdrop-filter: blur(12px);
+  border: 1px solid var(--line); border-radius: 999px; padding: 6px;
+  box-shadow: 0 12px 30px -14px rgba(36, 11, 33, 0.30);
+  max-width: calc(100% - 24px); z-index: 12;
+}
+.btn {
+  border: 0; border-radius: 999px; height: 36px; padding: 0 14px;
+  font-size: 12.5px; font-weight: 500; cursor: pointer;
+  background: transparent; color: var(--ink); white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn:hover:not(:disabled) { background: rgba(36, 11, 33, 0.06); }
+.btn:disabled { opacity: 0.36; cursor: default; }
+.btn.primary { background: var(--ink); color: var(--paper); padding: 0 16px; }
+.btn.primary:hover:not(:disabled) { background: #3b1736; }
+
+/* ── LIFTED FLOATING SPECIMEN WITH SHIMMER SWEEP ───────────────────────────── */
+.lift {
+  position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none;
+  will-change: transform;
+  filter: drop-shadow(0 0 1.4px rgba(255,253,251,1)) drop-shadow(0 18px 20px rgba(36,11,33,0.28));
+}
+.lift img { width: 100%; height: 100%; display: block; border-radius: 10px; }
+.lift .shim {
+  position: absolute; inset: 0; border-radius: 10px;
+  background: linear-gradient(110deg, transparent 36%, rgba(255,255,255,0.85) 50%, transparent 64%) no-repeat;
+  background-size: 260% 100%; background-position: 120% 0;
+  mix-blend-mode: soft-light; animation: sweep 0.95s cubic-bezier(.3,.6,.3,1) forwards;
+}
+@keyframes sweep { from { background-position: 120% 0; } to { background-position: -30% 0; } }
+
+@media (max-width: 820px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: minmax(0, 58%) minmax(0, 42%); }
+  .stage { order: 1; }
+  .roll { order: 2; border-right: 0; border-top: 1px solid var(--line); padding: 10px 0 12px; }
+  .palette-card { display: none; }
+  .toolbar { bottom: 12px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="roll" aria-label="Aotearoa botanical specimen roll">
+    <div class="roll-head">
+      <a class="brand" href="./studio-v9.2">assembl<span class="dot">.</span> <small>Ikebana</small></a>
+      <a class="back-link" href="./studio-v9.2">← Garden Studio</a>
+    </div>
+    <div class="roll-hint">Drag a native specimen onto the stoneware bowl—or tap any glowing dot. Drag the bowl to spin and slosh the water.</div>
+    <div class="viewer" id="viewer"><div class="ring" id="track"></div></div>
+    <div class="thumbs" id="thumbs" role="tablist" aria-label="NZ Botanical Plates"></div>
+  </section>
+
+  <section class="stage" id="stage" aria-label="Aotearoa stoneware ikebana bowl">
+    <canvas id="gl" aria-label="Interactive 3D Aotearoa ikebana arrangement. Drag to rotate the bowl, tap the water to ripple."></canvas>
+    <div class="stage-badge">
+      <span class="pill-tag"><strong id="stem-count">0</strong> / 18 stems</span>
+      <span class="pill-tag" id="glaze-lbl">Piha Basalt Glaze</span>
+    </div>
+    <div class="palette-card" id="palette-card">
+      <div class="eyebrow">Aotearoa Arrangement</div>
+      <div class="species-list" id="species-list">Tap or drag a specimen to begin</div>
+      <div class="bird-note" id="bird-note">Feeds Tūī &amp; Korimako</div>
+    </div>
+    <div class="toolbar">
+      <button class="btn" id="undoBtn" disabled title="Remove last stem">↶ Undo</button>
+      <button class="btn" id="resetBtn" disabled title="Clear bowl">Clear</button>
+      <button class="btn" id="glazeBtn" title="Switch NZ stoneware glaze">Glaze</button>
+      <button class="btn primary" id="mixBtn" title="Compose a curated NZ coastal ikebana">✦ NZ Mix</button>
+      <button class="btn" id="stillBtn" title="Save clean PNG still">📷 Still</button>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ── 1. CURATED AOTEAROA BOTANICAL SPECIES & PLATES ────────────────────────── */
+const SPECIES = [
+  {
+    id: 'pohutukawa', name: 'Pōhutukawa', latin: 'Metrosideros excelsa',
+    plate: 0, hx: 0.48, hy: 0.42,
+    stemCol: 0x4f3d2f, bark: true, stemR: 0.015, k: 42, zeta: 0.18,
+    accent: '#c8282f', leafCol: '#38543c', nectar: 'Tūī · Summer',
+    kind: 'pohutukawa', height: 2.35
+  },
+  {
+    id: 'kowhai', name: 'Kōwhai', latin: 'Sophora microphylla',
+    plate: 0, hx: 0.72, hy: 0.56,
+    stemCol: 0x5c4a35, bark: true, stemR: 0.012, k: 34, zeta: 0.15,
+    accent: '#e8b923', leafCol: '#56703e', nectar: 'Tūī & Kererū · Spring',
+    kind: 'kowhai', height: 2.05
+  },
+  {
+    id: 'harakeke', name: 'Harakeke', latin: 'Phormium tenax',
+    plate: 1, hx: 0.42, hy: 0.48,
+    stemCol: 0x4e6638, bark: false, stemR: 0.016, k: 48, zeta: 0.20,
+    accent: '#6d3124', leafCol: '#48683a', nectar: 'Tūī & Bellbird · Nov–Jan',
+    kind: 'harakeke', height: 2.55
+  },
+  {
+    id: 'toetoe', name: 'Toetoe', latin: 'Austroderia fulvida',
+    plate: 1, hx: 0.68, hy: 0.36,
+    stemCol: 0x8e8658, bark: false, stemR: 0.010, k: 22, zeta: 0.12,
+    accent: '#efe6cf', leafCol: '#7b8a5a', nectar: 'Coastal plume · Year-round',
+    kind: 'toetoe', height: 2.45
+  },
+  {
+    id: 'nikau', name: 'Nīkau Frond', latin: 'Rhopalostylis sapida',
+    plate: 2, hx: 0.50, hy: 0.44,
+    stemCol: 0x4d6b38, bark: false, stemR: 0.018, k: 38, zeta: 0.17,
+    accent: '#e2889b', leafCol: '#3d6334', nectar: 'Kererū · Berries',
+    kind: 'nikau', height: 2.40
+  },
+  {
+    id: 'manuka', name: 'Mānuka', latin: 'Leptospermum scoparium',
+    plate: 2, hx: 0.30, hy: 0.62,
+    stemCol: 0x564334, bark: true, stemR: 0.009, k: 36, zeta: 0.15,
+    accent: '#f7ecec', leafCol: '#475c42', nectar: 'Native bees & Geckos',
+    kind: 'manuka', height: 1.75
+  },
+  {
+    id: 'rengarenga', name: 'Rengarenga Lily', latin: 'Arthropodium cirratum',
+    plate: 3, hx: 0.46, hy: 0.44,
+    stemCol: 0x627c4a, bark: false, stemR: 0.010, k: 26, zeta: 0.13,
+    accent: '#fffaf5', leafCol: '#597a49', nectar: 'Pollinators · Spring–Summer',
+    kind: 'rengarenga', height: 1.55
+  },
+  {
+    id: 'kakabeak', name: 'Ngutukākā', latin: 'Clianthus puniceus',
+    plate: 3, hx: 0.70, hy: 0.58,
+    stemCol: 0x5c4d3a, bark: true, stemR: 0.011, k: 30, zeta: 0.14,
+    accent: '#d9382e', leafCol: '#4b6b42', nectar: 'Tūī & Korimako · Spring',
+    kind: 'kakabeak', height: 1.85
+  }
+];
+
+const PLATES = [
+  { title: 'Coastal Canopy', sub: 'Pōhutukawa · Kōwhai', bgA: '#e8e0d8', bgB: '#d6c8bc' },
+  { title: 'Wetland & Dune', sub: 'Harakeke · Toetoe', bgA: '#e3e4dc', bgB: '#cfd4c6' },
+  { title: 'Waitākere Bush', sub: 'Nīkau · Mānuka', bgA: '#dfe4dd', bgB: '#c5d0c4' },
+  { title: 'Cliff & Blossom', sub: 'Rengarenga · Ngutukākā', bgA: '#ebe1de', bgB: '#d9c6c4' }
+];
+
+const GLAZES = [
+  { name: 'Piha Basalt Glaze', base: '#343033', rim: '#5e5047', inside: '#282528', rough: 0.42 },
+  { name: 'Waiheke Warm Ivory', base: '#e5ddd3', rim: '#b4987c', inside: '#dcd3c7', rough: 0.36 },
+  { name: 'Oamaru Travertine', base: '#cfc4b4', rim: '#8f7761', inside: '#c5b8a7', rough: 0.48 },
+  { name: 'Deep Plum Tenmoku', base: '#2a1626', rim: '#7b535e', inside: '#200f1d', rough: 0.28 }
+];
+
+/* ── 2. GENERATE EDITORIAL STUDIO BOTANICAL PLATES (Canvas Data URLs) ─────── */
+function drawBotanicalPlate(plateIdx) {
+  const W = 540, H = 720;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const pl = PLATES[plateIdx];
+
+  // Warm sunlit studio backdrop with soft gallery vignette
+  const bg = g.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, pl.bgA); bg.addColorStop(1, pl.bgB);
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+
+  // Subtle botanical sunbeam shadow across paper
+  const beam = g.createRadialGradient(W * 0.25, H * 0.18, 20, W * 0.45, H * 0.35, W * 0.9);
+  beam.addColorStop(0, 'rgba(255,253,249,0.52)');
+  beam.addColorStop(1, 'rgba(36,11,33,0.06)');
+  g.fillStyle = beam; g.fillRect(0, 0, W, H);
+
+  const items = SPECIES.filter(s => s.plate === plateIdx);
+  for (const sp of items) {
+    const cx = sp.hx * W, cy = sp.hy * H;
+    g.save();
+    // Soft cast shadow on backdrop
+    g.shadowColor = 'rgba(36, 11, 33, 0.18)';
+    g.shadowBlur = 18; g.shadowOffsetX = 8; g.shadowOffsetY = 12;
+
+    // Arching stem
+    g.strokeStyle = '#' + sp.stemCol.toString(16).padStart(6, '0');
+    g.lineWidth = sp.bark ? 9 : 7;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(cx - 55, H + 20);
+    g.quadraticCurveTo(cx - 25, cy + 120, cx, cy);
+    g.stroke();
+
+    // Leaves along stem
+    g.fillStyle = sp.leafCol;
+    for (let i = 0; i < 6; i++) {
+      const t = 0.25 + i * 0.11;
+      const lx = cx - 45 * (1 - t);
+      const ly = cy + (H - cy) * (1 - t) * 0.55;
+      const side = i % 2 === 0 ? -1 : 1;
+      g.save();
+      g.translate(lx, ly);
+      g.rotate(side * (0.45 + i * 0.08));
+      g.beginPath();
+      g.ellipse(side * 28, 0, 34, sp.kind === 'harakeke' ? 8 : 13, 0, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+
+    // Hero botanical head illustration
+    if (sp.kind === 'pohutukawa') {
+      for (let i = 0; i < 42; i++) {
+        const a = (i / 42) * Math.PI * 2 + Math.sin(i) * 0.2;
+        const r = 34 + (i % 4) * 14;
+        g.strokeStyle = i % 5 === 0 ? '#e5484d' : '#b81d24';
+        g.lineWidth = 2.6;
+        g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); g.stroke();
+        g.fillStyle = '#f5d26b';
+        g.beginPath(); g.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2.5, 0, Math.PI * 2); g.fill();
+      }
+    } else if (sp.kind === 'kowhai') {
+      for (let i = 0; i < 9; i++) {
+        const bx = cx + (i - 4) * 16, by = cy + Math.abs(i - 4) * 10;
+        g.fillStyle = i % 2 === 0 ? '#f0c420' : '#d9a416';
+        g.beginPath(); g.ellipse(bx, by + 22, 11, 24, (i - 4) * 0.08, 0, Math.PI * 2); g.fill();
+      }
+    } else if (sp.kind === 'harakeke') {
+      for (let i = -3; i <= 3; i++) {
+        g.strokeStyle = i === 0 ? '#6d3124' : '#4a6b39';
+        g.lineWidth = i === 0 ? 7 : 12;
+        g.beginPath();
+        g.moveTo(cx, cy + 180);
+        g.quadraticCurveTo(cx + i * 24, cy + 40, cx + i * 48, cy - 85 + Math.abs(i) * 26);
+        g.stroke();
+      }
+    } else if (sp.kind === 'toetoe') {
+      for (let i = 0; i < 28; i++) {
+        const t = i / 28;
+        g.strokeStyle = i % 2 === 0 ? '#f4ecd8' : '#e0d3b6';
+        g.lineWidth = 3.5;
+        g.beginPath();
+        g.moveTo(cx, cy + 70 - t * 140);
+        g.quadraticCurveTo(cx + 35, cy + 50 - t * 150, cx + 68 * Math.sin(t * Math.PI), cy + 65 - t * 135);
+        g.stroke();
+      }
+    } else if (sp.kind === 'nikau') {
+      for (let i = -7; i <= 7; i++) {
+        g.strokeStyle = '#3b6434'; g.lineWidth = 6;
+        g.beginPath();
+        g.moveTo(cx, cy + 80 - Math.abs(i) * 12);
+        g.quadraticCurveTo(cx + i * 18, cy - 20, cx + i * 28, cy - 110 + Math.abs(i) * 18);
+        g.stroke();
+      }
+      g.fillStyle = '#df8ca0';
+      for (let i = 0; i < 14; i++) {
+        g.beginPath(); g.arc(cx + Math.sin(i * 1.4) * 24, cy + 54 + i * 5, 4.5, 0, Math.PI * 2); g.fill();
+      }
+    } else if (sp.kind === 'manuka' || sp.kind === 'rengarenga') {
+      for (let b = 0; b < 7; b++) {
+        const fx = cx + Math.cos(b * 1.3) * 44, fy = cy + Math.sin(b * 1.7) * 44;
+        for (let p = 0; p < 5; p++) {
+          const a = (p / 5) * Math.PI * 2;
+          g.fillStyle = sp.kind === 'manuka' ? '#fbf1f2' : '#fffdf9';
+          g.beginPath(); g.ellipse(fx + Math.cos(a) * 14, fy + Math.sin(a) * 14, 11, 7, a, 0, Math.PI * 2); g.fill();
+        }
+        g.fillStyle = sp.kind === 'manuka' ? '#7a2b3d' : '#d6b446';
+        g.beginPath(); g.arc(fx, fy, 5.5, 0, Math.PI * 2); g.fill();
+      }
+    } else {
+      // Ngutukākā crimson crescent blossoms
+      for (let i = 0; i < 6; i++) {
+        g.fillStyle = i % 2 === 0 ? '#d9382e' : '#b82520';
+        g.beginPath();
+        g.ellipse(cx + (i - 2.5) * 20, cy + Math.abs(i - 2.5) * 10, 10, 28, 0.35 + i * 0.06, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+    g.restore();
+  }
+  return c.toDataURL('image/png');
+}
+
+function drawSpecimenLiftCard(sp) {
+  const S = 180;
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(255,253,251,0.92)';
+  g.beginPath(); g.roundRect(10, 10, S - 20, S - 20, 22); g.fill();
+  g.strokeStyle = 'rgba(36,11,33,0.14)'; g.lineWidth = 2; g.stroke();
+  g.fillStyle = sp.accent;
+  g.beginPath(); g.arc(S / 2, S / 2 - 14, 34, 0, Math.PI * 2); g.fill();
+  g.fillStyle = sp.leafCol;
+  g.beginPath(); g.ellipse(S / 2 - 22, S / 2 + 12, 24, 10, -0.5, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(S / 2 + 22, S / 2 + 12, 24, 10, 0.5, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#240B21';
+  g.font = '500 15px "Instrument Sans", system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.fillText(sp.name, S / 2, S - 26);
+  return c.toDataURL('image/png');
+}
+
+const PLATE_URLS = PLATES.map((_, i) => drawBotanicalPlate(i));
+const LIFT_URLS = Object.fromEntries(SPECIES.map(s => [s.id, drawSpecimenLiftCard(s)]));
+
+/* ── 3. 3D COVERFLOW CAMERA ROLL & SUBJECT LIFT ────────────────────────────── */
+const viewer = document.getElementById('viewer');
+const track = document.getElementById('track');
+const thumbsEl = document.getElementById('thumbs');
+const stageEl = document.getElementById('stage');
+
+const NS = PLATES.length;
+let pos = 0, goal = 0, cur = 0, slideW = 240, slideH = 320, slideGap = 18;
+const slides = [];
+const wrapOff = d => { d = ((d % NS) + NS) % NS; return d > NS / 2 ? d - NS : d; };
+
+PLATES.forEach((pl, i) => {
+  const s = document.createElement('div');
+  s.className = 'slide'; s.dataset.i = i;
+  const img = document.createElement('img');
+  img.className = 'photo'; img.src = PLATE_URLS[i]; img.alt = pl.title;
+  s.appendChild(img);
+
+  const cap = document.createElement('div');
+  cap.className = 'plate-cap';
+  cap.innerHTML = `<strong>${pl.title}</strong><span>${pl.sub}</span>`;
+  s.appendChild(cap);
+
+  const defs = SPECIES.filter(sp => sp.plate === i);
+  for (const sp of defs) {
+    const b = document.createElement('button');
+    b.className = 'dot-btn';
+    b.style.left = (sp.hx * 100) + '%';
+    b.style.top = (sp.hy * 100) + '%';
+    b.title = `Drag or tap to add ${sp.name} (${sp.latin})`;
+    b.setAttribute('aria-label', `Add ${sp.name}`);
+    b.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      startLift(sp, e);
+    });
+    s.appendChild(b);
+  }
+
+  const shade = document.createElement('div'); shade.className = 'shade';
+  s.appendChild(shade);
+  track.appendChild(s);
+  slides.push({ el: s, defs });
+
+  const th = document.createElement('button');
+  th.className = 'thumb' + (i === 0 ? ' on' : '');
+  th.innerHTML = `<img src="${PLATE_URLS[i]}" alt="${pl.title}">`;
+  th.addEventListener('click', () => goSlide(i));
+  thumbsEl.appendChild(th);
+});
+
+function layoutRoll() {
+  const vw = viewer.clientWidth, vh = viewer.clientHeight;
+  slideH = Math.min(vh - 28, Math.max(200, vh * 0.88));
+  slideW = Math.min(vw * 0.72, slideH * 0.75);
+  slideH = slideW / 0.75;
+  for (const sl of slides) {
+    sl.el.style.width = slideW + 'px';
+    sl.el.style.height = slideH + 'px';
+    sl.el.style.marginLeft = (-slideW / 2) + 'px';
+    sl.el.style.marginTop = (-slideH / 2) + 'px';
+  }
+}
+
+function setCurrentSlide() {
+  const c = ((Math.round(goal) % NS) + NS) % NS;
+  cur = c;
+  slides.forEach((s, i) => s.el.classList.toggle('current', i === c));
+  [...thumbsEl.children].forEach((t, i) => t.classList.toggle('on', i === c));
+}
+function goSlide(i) { goal = Math.round(goal) + wrapOff(i - Math.round(goal)); setCurrentSlide(); }
+
+let swipe = null;
+viewer.addEventListener('pointerdown', (e) => {
+  if (e.button > 0 || lift) return;
+  const sl = e.target.closest('.slide');
+  const tapTo = sl && +sl.dataset.i !== cur ? +sl.dataset.i : null;
+  swipe = { id: e.pointerId, x0: e.clientX, x: e.clientX, pos0: pos, tapTo };
+  viewer.setPointerCapture(e.pointerId);
+  viewer.classList.add('dragging');
+});
+viewer.addEventListener('pointermove', (e) => {
+  if (!swipe || e.pointerId !== swipe.id) return;
+  swipe.x = e.clientX;
+  const dx = swipe.x - swipe.x0;
+  pos = swipe.pos0 - dx / (slideW + slideGap);
+  goal = pos;
+});
+const endSwipe = (e) => {
+  if (!swipe || e.pointerId !== swipe.id) return;
+  const dx = swipe.x - swipe.x0;
+  viewer.classList.remove('dragging');
+  if (Math.abs(dx) < 8 && swipe.tapTo != null) {
+    const t = swipe.tapTo; swipe = null; goSlide(t); return;
+  }
+  goal = Math.round(pos - (dx > 36 ? 0.35 : dx < -36 ? -0.35 : 0));
+  swipe = null;
+  setCurrentSlide();
+};
+viewer.addEventListener('pointerup', endSwipe);
+viewer.addEventListener('pointercancel', endSwipe);
+
+function renderRoll(dt) {
+  if (!swipe) pos += (goal - pos) * Math.min(1, dt * 11);
+  viewer.classList.toggle('moving', Math.abs(goal - pos) > 0.05 || Boolean(swipe));
+  for (let i = 0; i < NS; i++) {
+    const off = wrapOff(i - pos);
+    const a = Math.abs(off), sg = Math.sign(off);
+    const x = off * (slideW * 0.86 + slideGap);
+    const z = -Math.min(a, 2) * 120;
+    const ry = -sg * Math.min(a, 1.3) * 28;
+    const sc = 1 - Math.min(a, 2) * 0.12;
+    const el = slides[i].el;
+    el.style.transform = `translate3d(${x}px,0,${z}px) rotateY(${ry}deg) scale(${sc})`;
+    el.style.zIndex = String(100 - Math.round(a * 20));
+    el.style.setProperty('--shade', Math.min(0.32, a * 0.22).toFixed(3));
+  }
+}
+
+/* Subject Lift & Drag onto 3D Bowl */
+let lift = null;
+function startLift(sp, e) {
+  const el = document.createElement('div');
+  el.className = 'lift';
+  el.style.width = '112px'; el.style.height = '112px';
+  el.innerHTML = `<img src="${LIFT_URLS[sp.id]}" alt="${sp.name}"><div class="shim"></div>`;
+  document.body.appendChild(el);
+  viewer.classList.add('lifting');
+  lift = {
+    sp, el, id: e.pointerId,
+    x: e.clientX, y: e.clientY, tx: e.clientX, ty: e.clientY,
+    x0: e.clientX, y0: e.clientY, t0: performance.now(), moved: 0
+  };
+  el.style.transform = `translate3d(${e.clientX - 56}px, ${e.clientY - 56}px, 0) scale(1.06)`;
+  window.addEventListener('pointermove', onLiftMove);
+  window.addEventListener('pointerup', onLiftUp);
+  window.addEventListener('pointercancel', onLiftUp);
+}
+function onLiftMove(e) {
+  if (!lift || e.pointerId !== lift.id) return;
+  lift.tx = e.clientX; lift.ty = e.clientY;
+  lift.moved = Math.max(lift.moved, Math.hypot(e.clientX - lift.x0, e.clientY - lift.y0));
+}
+function onLiftUp(e) {
+  if (!lift || e.pointerId !== lift.id) return;
+  window.removeEventListener('pointermove', onLiftMove);
+  window.removeEventListener('pointerup', onLiftUp);
+  window.removeEventListener('pointercancel', onLiftUp);
+  const L = lift; lift = null;
+  viewer.classList.remove('lifting');
+  L.el.remove();
+
+  const sr = stageEl.getBoundingClientRect();
+  const over = L.tx >= sr.left && L.tx <= sr.right && L.ty >= sr.top && L.ty <= sr.bottom;
+  const quickTap = L.moved < 10 && (performance.now() - L.t0) < 480;
+  if (over || quickTap) {
+    const pl = over ? placementFromScreen(L.tx, L.ty, L.sp) : autoPlacement(L.sp);
+    addNativeStem(L.sp, pl);
+  }
+}
+
+/* ── 4. THREE.JS 3D STAGE, HAND-THROWN STONEWARE BOWL, KENZAN & WAVE WATER ── */
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.toneMappingExposure = 1.06;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#FFFDFB');
+
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
+const CAM_TARGET = new THREE.Vector3(0, 0.15, 0);
+
+// Warm gallery daylight rig
+scene.add(new THREE.HemisphereLight(0xfffdf8, 0xe4d9ce, 0.85));
+const sun = new THREE.DirectionalLight(0xfff9ee, 1.35);
+sun.position.set(2.8, 6.2, 4.4);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 18;
+sun.shadow.camera.left = -3.2; sun.shadow.camera.right = 3.2;
+sun.shadow.camera.top = 3.2; sun.shadow.camera.bottom = -3.2;
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xeef2fa, 0.35);
+fill.position.set(-4.0, 2.5, -2.5);
+scene.add(fill);
+
+// Procedural studio reflection environment for rippling water & ceramic glaze
+function makeStudioEnv() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.5, '#f2ece6'); gr.addColorStop(1, '#cfc5bc');
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 256);
+  // Two bright gallery skylights so water ripples catch crisp moving light!
+  g.fillStyle = '#ffffff';
+  g.fillRect(60, 28, 120, 72);
+  g.fillRect(300, 38, 140, 62);
+  const t = new THREE.CanvasTexture(c);
+  t.mapping = THREE.EquirectangularReflectionMapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  const pm = new THREE.PMREMGenerator(renderer);
+  const env = pm.fromEquirectangular(t).texture;
+  pm.dispose(); t.dispose();
+  return env;
+}
+const STUDIO_ENV = makeStudioEnv();
+scene.environment = STUDIO_ENV;
+scene.environmentIntensity = 0.55;
+
+const tilt = new THREE.Group(); scene.add(tilt);
+const bouquet = new THREE.Group(); tilt.add(bouquet);
+
+// Organic hand-thrown ceramic bowl geometry (from Camera Roll Ikebana maths)
+const BOWL_Y = -1.35;
+const FLOOR_H = 0.08, WATER_H = 0.27, WATER_Y = BOWL_Y + WATER_H;
+const KZ = { x: -0.42, z: 0.14, r: 0.21, top: FLOOR_H + 0.085 };
+const bowl = new THREE.Group(); bowl.position.y = BOWL_Y; bouquet.add(bowl);
+
+function rOut(th) {
+  const a = 1.44, b = 1.02;
+  const ell = 1 / Math.sqrt((Math.cos(th) / a) ** 2 + (Math.sin(th) / b) ** 2);
+  return ell * (1 + 0.03 * Math.sin(3 * th + 0.6) + 0.015 * Math.cos(5 * th - 0.3));
+}
+const rimK = th => 1 + 0.13 * Math.sin(th + 0.55) + 0.05 * Math.sin(2 * th + 1.7);
+const scaleY = (y, th) => y <= FLOOR_H ? y : FLOOR_H + (y - FLOOR_H) * rimK(th);
+const rW = th => rOut(th) * 0.89;
+
+const PROF_PTS = [
+  [0, 0], [0.58, 0], [0.80, 0.06], [0.96, 0.20], [1.0, 0.38],
+  [0.95, 0.40], [0.91, 0.34], [0.85, 0.18], [0.68, FLOOR_H], [0, FLOOR_H]
+];
+const PROF = new THREE.CatmullRomCurve3(PROF_PTS.map(([s, y]) => new THREE.Vector3(s, y, 0)), false, 'centripetal')
+  .getPoints(36).map(p => [p.x, p.y]);
+const NA = 120;
+
+function makeGlazeTex(glaze) {
+  const W = 512, H = 256;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = glaze.base; g.fillRect(0, 0, W, H);
+  // Subtle kiln variation + iron-oxide speckles
+  for (let i = 0; i < 65; i++) {
+    const x = Math.random() * W, y = Math.random() * H, r = 20 + Math.random() * 60;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, 'rgba(255,250,242,0.06)'); gr.addColorStop(1, 'transparent');
+    g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  for (let i = 0; i < 1600; i++) {
+    g.fillStyle = i % 3 === 0 ? 'rgba(255,250,242,0.14)' : 'rgba(24,14,18,0.22)';
+    g.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5);
+  }
+  // Iron-oxide toasted stoneware rim band
+  g.fillStyle = glaze.rim;
+  g.globalAlpha = 0.55;
+  g.fillRect(0, H * 0.46, W, 14);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const bowlGeo = (() => {
+  const NP = PROF.length, pos = [], uv = [], idx = [];
+  for (let j = 0; j < NP; j++) {
+    const [s, y] = PROF[j];
+    for (let i = 0; i <= NA; i++) {
+      const th = (i / NA) * Math.PI * 2;
+      const yy = scaleY(y, th);
+      const R = rOut(th) * s;
+      pos.push(Math.cos(th) * R, yy, Math.sin(th) * R);
+      uv.push(i / NA, j / (NP - 1));
+    }
+  }
+  for (let j = 0; j < NP - 1; j++) for (let i = 0; i < NA; i++) {
+    const a = j * (NA + 1) + i, b = a + 1, c = a + NA + 1, d = c + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+})();
+
+let glazeIdx = 0;
+const bowlMat = new THREE.MeshStandardMaterial({
+  map: makeGlazeTex(GLAZES[0]), roughness: GLAZES[0].rough, metalness: 0.06, envMapIntensity: 0.75
+});
+const bowlMesh = new THREE.Mesh(bowlGeo, bowlMat);
+bowlMesh.castShadow = true; bowlMesh.receiveShadow = true;
+bowl.add(bowlMesh);
+
+// Crisp contact shadow on gallery table
+const floorShadow = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShadowMaterial({ opacity: 0.08 }));
+floorShadow.rotation.x = -Math.PI / 2; floorShadow.position.y = -0.004; floorShadow.receiveShadow = true;
+bowl.add(floorShadow);
+
+// Brass-pinned Kenzan frog off-centre in the bowl
+const kenzanGrp = new THREE.Group();
+kenzanGrp.position.set(KZ.x, FLOOR_H, KZ.z);
+const kzBase = new THREE.Mesh(
+  new THREE.CylinderGeometry(KZ.r, KZ.r * 1.03, 0.055, 28),
+  new THREE.MeshStandardMaterial({ color: 0x454348, roughness: 0.45, metalness: 0.58 })
+);
+kzBase.position.y = 0.027; kzBase.castShadow = true; kzBase.receiveShadow = true;
+kenzanGrp.add(kzBase);
+
+const pinGeo = new THREE.CylinderGeometry(0.003, 0.0045, 0.052, 5);
+pinGeo.translate(0, 0.026, 0);
+const pinMat = new THREE.MeshStandardMaterial({ color: 0xc5a25b, roughness: 0.30, metalness: 0.85 });
+const pinPts = [];
+for (let r = 0.03; r <= KZ.r - 0.024; r += 0.036) {
+  const n = Math.max(6, Math.round((Math.PI * 2 * r) / 0.036));
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + r * 3;
+    pinPts.push([Math.cos(a) * r, Math.sin(a) * r]);
+  }
+}
+const pins = new THREE.InstancedMesh(pinGeo, pinMat, pinPts.length);
+const _dm = new THREE.Object3D();
+pinPts.forEach(([px, pz], i) => { _dm.position.set(px, 0.052, pz); _dm.updateMatrix(); pins.setMatrixAt(i, _dm.matrix); });
+pins.instanceMatrix.needsUpdate = true;
+kenzanGrp.add(pins);
+bowl.add(kenzanGrp);
+
+/* ── 5. REAL-TIME 2D WAVE-EQUATION RIPPLING WATER + CAUSTICS ──────────────── */
+const SIM = (() => {
+  const dx = 0.026, maxX = 1.46, maxZ = 1.08;
+  const GX = Math.ceil((maxX * 2) / dx) + 4, GZ = Math.ceil((maxZ * 2) / dx) + 4;
+  const x0 = (-GX * dx) / 2, z0 = (-GZ * dx) / 2;
+  const n = GX * GZ, inside = new Uint8Array(n), list = [], walls = [];
+  for (let j = 1; j < GZ - 1; j++) for (let i = 1; i < GX - 1; i++) {
+    const x = x0 + (i + 0.5) * dx, z = z0 + (j + 0.5) * dx;
+    const rad = Math.hypot(x, z), th = Math.atan2(z, x);
+    if (rad < rW(th) * 0.96) { const c = j * GX + i; inside[c] = 1; list.push(c); }
+  }
+  for (const c of list) {
+    if (inside[c - 1] && inside[c + 1] && inside[c - GX] && inside[c + GX]) continue;
+    const i = c % GX, j = (c / GX) | 0;
+    const x = x0 + (i + 0.5) * dx, z = z0 + (j + 0.5) * dx;
+    const l = Math.hypot(x, z) || 1;
+    walls.push([c, x, z, x / l, z / l]);
+  }
+  return { dx, GX, GZ, x0, z0, inside, list, walls, h: new Float32Array(n), p: new Float32Array(n) };
+})();
+
+function simStep() {
+  const S = SIM, GX = S.GX, h = S.h, p = S.p, damp = 0.992;
+  for (const c of S.list) {
+    p[c] = ((h[c - 1] + h[c + 1] + h[c - GX] + h[c + GX]) * 0.5 - p[c]) * damp;
+  }
+  S.h = p; S.p = h;
+}
+function disturb(x, z, rad, amt) {
+  const S = SIM, r = Math.max(rad, S.dx * 1.4);
+  const ci = (x - S.x0) / S.dx - 0.5, cj = (z - S.z0) / S.dx - 0.5;
+  const R = Math.ceil(r / S.dx);
+  for (let j = Math.max(1, Math.floor(cj - R)); j <= Math.min(S.GZ - 2, Math.ceil(cj + R)); j++) {
+    for (let i = Math.max(1, Math.floor(ci - R)); i <= Math.min(S.GX - 2, Math.ceil(ci + R)); i++) {
+      const c = j * S.GX + i; if (!S.inside[c]) continue;
+      const d = (Math.hypot(i - ci, j - cj) * S.dx) / r;
+      if (d < 1) S.h[c] += amt * Math.cos(d * Math.PI * 0.5);
+    }
+  }
+}
+function heightAt(x, z) {
+  const S = SIM;
+  const fi = Math.max(0, Math.min(S.GX - 1.001, (x - S.x0) / S.dx - 0.5));
+  const fj = Math.max(0, Math.min(S.GZ - 1.001, (z - S.z0) / S.dx - 0.5));
+  const i = fi | 0, j = fj | 0, u = fi - i, v = fj - j, c = j * S.GX + i, H = S.h;
+  return (H[c] * (1 - u) + H[c + 1] * u) * (1 - v) + (H[c + S.GX] * (1 - u) + H[c + S.GX + 1] * u) * v;
+}
+
+const WNR = 28;
+const waterGeo = (() => {
+  const n = (WNR + 1) * (NA + 1);
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), base = new Float32Array(n * 3), idx = [];
+  for (let r = 0; r <= WNR; r++) for (let i = 0; i <= NA; i++) {
+    const th = (i / NA) * Math.PI * 2, k = r * (NA + 1) + i;
+    const s = Math.pow(r / WNR, 0.85), R = rW(th) * s;
+    const x = Math.cos(th) * R, z = Math.sin(th) * R;
+    pos[k * 3] = x; pos[k * 3 + 1] = WATER_H; pos[k * 3 + 2] = z;
+    base[k * 3] = x; base[k * 3 + 1] = s; base[k * 3 + 2] = z;
+    nor[k * 3 + 1] = 1;
+  }
+  for (let r = 0; r < WNR; r++) for (let i = 0; i < NA; i++) {
+    const a = r * (NA + 1) + i, b = a + 1, c = a + NA + 1, d = c + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setIndex(idx);
+  g.userData.base = base;
+  return g;
+})();
+
+const waterMat = new THREE.MeshPhysicalMaterial({
+  color: 0xdcebf0, roughness: 0.04, metalness: 0.05,
+  ior: 1.333, transparent: true, opacity: 0.42, envMapIntensity: 1.35
+});
+const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+waterMesh.renderOrder = 2;
+bowl.add(waterMesh);
+
+function updateWater(dt, yawVel) {
+  const S = SIM;
+  // Turning the organic oval bowl shoves water against the curved rim!
+  if (Math.abs(yawVel) > 0.02) {
+    for (const [c, x, z, nx, nz] of S.walls) {
+      const vn = (yawVel * z) * nx + (-yawVel * x) * nz;
+      S.h[c] -= vn * dt * 0.045;
+    }
+  }
+  simStep();
+  const P = waterGeo.attributes.position.array, Nn = waterGeo.attributes.normal.array, B = waterGeo.userData.base, e = S.dx;
+  for (let v = 0, n = P.length / 3; v < n; v++) {
+    const x = B[v * 3], z = B[v * 3 + 2];
+    const h = heightAt(x, z);
+    P[v * 3 + 1] = WATER_H + h;
+    const gx = (heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e);
+    const gz = (heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e);
+    const sx = -gx * 2.5, sz = -gz * 2.5, l = Math.hypot(sx, 1, sz);
+    Nn[v * 3] = sx / l; Nn[v * 3 + 1] = 1 / l; Nn[v * 3 + 2] = sz / l;
+  }
+  waterGeo.attributes.position.needsUpdate = true;
+  waterGeo.attributes.normal.needsUpdate = true;
+}
+
+/* ── 6. DYNAMIC SPRING-BENDING 3D NZ NATIVE STEMS & PROCEDURAL BLOOMS ─────── */
+const stems = [];
+let kzCount = 0;
+
+function kenzanPoint(idx) {
+  const r = Math.min(KZ.r * 0.78, 0.03 + Math.sqrt(idx) * 0.042);
+  const a = idx * 2.39996;
+  return new THREE.Vector3(KZ.x + Math.cos(a) * r, BOWL_Y + KZ.top - 0.02, KZ.z + Math.sin(a) * r);
+}
+
+class DynamicTube {
+  constructor(R, L, mat) {
+    this.R = R; this.L = L;
+    const n = (L + 1) * (R + 1);
+    this.pos = new Float32Array(n * 3);
+    this.nor = new Float32Array(n * 3);
+    const idx = [];
+    for (let i = 0; i < L; i++) for (let j = 0; j < R; j++) {
+      const a = i * (R + 1) + j, b = a + 1, c = a + R + 1, d = c + 1;
+      idx.push(a, b, c, b, d, c);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3));
+    g.setIndex(idx);
+    this.mesh = new THREE.Mesh(g, mat);
+    this.mesh.castShadow = true; this.mesh.receiveShadow = true;
+  }
+  update(curve, rBase, rTip, grow) {
+    const { R, L, pos, nor } = this;
+    const p = new THREE.Vector3(), T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3();
+    const up = new THREE.Vector3(0, 1, 0), alt = new THREE.Vector3(1, 0, 0);
+    for (let i = 0; i <= L; i++) {
+      const t = (i / L) * grow;
+      curve.getPoint(t, p); curve.getTangent(t, T);
+      N.crossVectors(Math.abs(T.y) > 0.92 ? alt : up, T).normalize();
+      B.crossVectors(T, N).normalize();
+      const rad = rBase + (rTip - rBase) * t;
+      for (let j = 0; j <= R; j++) {
+        const a = (j / R) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+        const nx = N.x * ca + B.x * sa, ny = N.y * ca + B.y * sa, nz = N.z * ca + B.z * sa;
+        const k = (i * (R + 1) + j) * 3;
+        pos[k] = p.x + nx * rad; pos[k + 1] = p.y + ny * rad; pos[k + 2] = p.z + nz * rad;
+        nor[k] = nx; nor[k + 1] = ny; nor[k + 2] = nz;
+      }
+    }
+    this.mesh.geometry.attributes.position.needsUpdate = true;
+    this.mesh.geometry.attributes.normal.needsUpdate = true;
+  }
+}
+
+function buildNativeHead(sp) {
+  const g = new THREE.Group();
+  const leafMat = new THREE.MeshStandardMaterial({ color: sp.leafCol, roughness: 0.72, side: THREE.DoubleSide });
+  const accMat = new THREE.MeshStandardMaterial({ color: sp.accent, roughness: 0.52, side: THREE.DoubleSide });
+
+  if (sp.kind === 'pohutukawa') {
+    // Crimson stamen brush burst + olive-grey elliptical leaves
+    const stamGeo = new THREE.CylinderGeometry(0.003, 0.005, 0.22, 4); stamGeo.translate(0, 0.11, 0);
+    const tipGeo = new THREE.SphereGeometry(0.008, 5, 5);
+    const tipMat = new THREE.MeshStandardMaterial({ color: 0xf4cf58, roughness: 0.45 });
+    for (let i = 0; i < 36; i++) {
+      const phi = Math.acos(1 - (i + 0.5) / 36 * 1.35);
+      const th = i * 2.39996;
+      const dir = new THREE.Vector3(Math.sin(phi) * Math.cos(th), Math.cos(phi), Math.sin(phi) * Math.sin(th));
+      const m = new THREE.Mesh(stamGeo, accMat);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      m.scale.y = 0.8 + (i % 4) * 0.14;
+      g.add(m);
+      const tip = new THREE.Mesh(tipGeo, tipMat);
+      tip.position.copy(dir).multiplyScalar(0.22 * m.scale.y);
+      g.add(tip);
+    }
+    for (let i = 0; i < 6; i++) {
+      const lf = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), leafMat);
+      lf.scale.set(0.45, 0.14, 1.35);
+      const a = (i / 6) * Math.PI * 2;
+      lf.position.set(Math.cos(a) * 0.14, -0.08, Math.sin(a) * 0.14);
+      lf.rotation.set(0.35, -a, 0);
+      g.add(lf);
+    }
+  } else if (sp.kind === 'kowhai') {
+    // Pendulous golden kōwhai bell raceme
+    const bellGeo = new THREE.ConeGeometry(0.042, 0.15, 8); bellGeo.rotateX(Math.PI);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const m = new THREE.Mesh(bellGeo, accMat);
+      m.position.set(Math.cos(a) * 0.08, -0.05 - (i % 3) * 0.045, Math.sin(a) * 0.08);
+      m.rotation.z = Math.cos(a) * 0.28; m.rotation.x = Math.sin(a) * 0.28;
+      g.add(m);
+    }
+    // Delicate pinnate leaflets
+    for (let i = 0; i < 10; i++) {
+      const lf = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 5), leafMat);
+      lf.scale.set(0.7, 0.18, 1.1);
+      lf.position.set((i % 2 ? 1 : -1) * 0.06, -0.02 - i * 0.028, 0.02);
+      g.add(lf);
+    }
+  } else if (sp.kind === 'harakeke') {
+    // Sculptural arched flax sword fan + mahogany seed pods
+    const bladeGeo = new THREE.PlaneGeometry(0.085, 0.95, 2, 10);
+    const P = bladeGeo.attributes.position;
+    for (let i = 0; i < P.count; i++) {
+      const y = P.getY(i) + 0.475;
+      const t = y / 0.95;
+      P.setX(i, P.getX(i) * (1 - t * 0.85));
+      P.setY(i, y - 0.12);
+      P.setZ(i, t * t * 0.28);
+    }
+    bladeGeo.computeVertexNormals();
+    for (let i = -2; i <= 2; i++) {
+      const b = new THREE.Mesh(bladeGeo, leafMat);
+      b.rotation.set(0.18, i * 0.42, i * 0.16);
+      b.scale.y = 0.85 + (2 - Math.abs(i)) * 0.14;
+      b.castShadow = true;
+      g.add(b);
+    }
+    for (let i = 0; i < 5; i++) {
+      const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 0.14, 6), accMat);
+      pod.position.set((i % 2 ? 0.05 : -0.05), 0.16 + i * 0.08, 0.02);
+      pod.rotation.z = (i % 2 ? -0.45 : 0.45);
+      g.add(pod);
+    }
+  } else if (sp.kind === 'toetoe') {
+    // Silky arching golden-cream pampas/toetoe plume
+    const tuftGeo = new THREE.ConeGeometry(0.055, 0.34, 7); tuftGeo.translate(0, 0.17, 0);
+    for (let i = 0; i < 11; i++) {
+      const m = new THREE.Mesh(tuftGeo, accMat);
+      const t = i / 10;
+      m.position.set(Math.sin(i * 1.7) * 0.04, -0.06 + t * 0.34, t * t * 0.18);
+      m.rotation.set(0.35 + t * 0.55, i * 0.7, (i % 2 ? 0.2 : -0.2));
+      m.scale.setScalar(0.65 + (1 - t) * 0.45);
+      g.add(m);
+    }
+  } else if (sp.kind === 'nikau') {
+    // Pinnate Nīkau palm frond spray + coral beaded inflorescence
+    const leafletGeo = new THREE.PlaneGeometry(0.042, 0.44, 1, 6);
+    const P = leafletGeo.attributes.position;
+    for (let i = 0; i < P.count; i++) {
+      const t = (P.getY(i) + 0.22) / 0.44;
+      P.setX(i, P.getX(i) * (1 - t * 0.88));
+      P.setZ(i, t * t * 0.12);
+    }
+    leafletGeo.computeVertexNormals();
+    for (let i = 0; i < 14; i++) {
+      const side = i % 2 ? 1 : -1;
+      const lf = new THREE.Mesh(leafletGeo, leafMat);
+      const t = i / 13;
+      lf.position.set(side * 0.02, -0.14 + t * 0.52, t * 0.08);
+      lf.rotation.set(0.25 + t * 0.3, side * 0.25, side * (-0.75 + t * 0.22));
+      g.add(lf);
+    }
+  } else {
+    // Starry 5-petal native blossom spray (Mānuka, Rengarenga, Ngutukākā)
+    const petGeo = new THREE.SphereGeometry(0.042, 7, 6);
+    const ctrMat = new THREE.MeshStandardMaterial({ color: sp.kind === 'manuka' ? 0x6b2236 : 0xdcb848, roughness: 0.4 });
+    for (let b = 0; b < 5; b++) {
+      const fg = new THREE.Group();
+      const a = (b / 5) * Math.PI * 2;
+      fg.position.set(Math.cos(a) * 0.11, (b % 3 - 1) * 0.08, Math.sin(a) * 0.11);
+      fg.rotation.set(Math.sin(a) * 0.4, a, Math.cos(a) * 0.4);
+      for (let p = 0; p < 5; p++) {
+        const pa = (p / 5) * Math.PI * 2;
+        const pm = new THREE.Mesh(petGeo, accMat);
+        pm.scale.set(0.65, 0.22, 1.35);
+        pm.position.set(Math.cos(pa) * 0.042, 0, Math.sin(pa) * 0.042);
+        pm.rotation.y = -pa;
+        fg.add(pm);
+      }
+      fg.add(new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), ctrMat));
+      g.add(fg);
+    }
+  }
+  return g;
+}
+
+const raycaster = new THREE.Raycaster();
+function placementFromScreen(cx, cy, sp) {
+  const r = canvas.getBoundingClientRect();
+  const ndc = new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const inv = bouquet.matrixWorld.clone().invert();
+  const ray = raycaster.ray.clone().applyMatrix4(inv);
+  const K = new THREE.Vector3(KZ.x, WATER_Y, KZ.z);
+  const camL = bouquet.worldToLocal(camera.position.clone());
+  const n = new THREE.Vector3(camL.x - K.x, 0, camL.z - K.z).normalize();
+  const p = new THREE.Vector3();
+  if (!ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(n, K), p)) ray.closestPointToPoint(K, p);
+  p.y = Math.max(WATER_Y + 0.55, Math.min(WATER_Y + sp.height + 0.45, p.y));
+  const d = Math.hypot(p.x - K.x, p.z - K.z);
+  if (d > 1.35) { p.x = K.x + ((p.x - K.x) / d) * 1.35; p.z = K.z + ((p.z - K.z) / d) * 1.35; }
+  return p;
+}
+
+function autoPlacement(sp) {
+  const n = stems.length;
+  // Classic Ikebana Shin / Soe / Hikae asymmetric triad angles
+  const a = n * 2.15 + 0.45;
+  const hgt = n === 0 ? sp.height : 0.72 + ((n * 0.618 + 0.2) % 1) * (sp.height - 0.55);
+  const rad = 0.25 + (1 - hgt / 2.8) * 0.82;
+  return new THREE.Vector3(KZ.x + Math.cos(a) * rad, WATER_Y + hgt, KZ.z + Math.sin(a) * rad);
+}
+
+const petals = [];
+function addNativeStem(sp, targetHeadPos) {
+  if (stems.length >= 18) return;
+  const E = kenzanPoint(kzCount++);
+  const grp = new THREE.Group();
+  const stemMat = new THREE.MeshStandardMaterial({ color: sp.stemCol, roughness: sp.bark ? 0.88 : 0.54 });
+  const tube = new DynamicTube(7, 26, stemMat);
+  grp.add(tube.mesh);
+
+  const head = buildNativeHead(sp);
+  grp.add(head);
+  bouquet.add(grp);
+
+  // Trigger real splash ripple in the ceramic bowl where the stem enters the water!
+  disturb(E.x, E.z, 0.14, -0.022);
+
+  stems.push({
+    sp, grp, tube, head, E, H: targetHeadPos.clone(),
+    d: new THREE.Vector3(0.08, -0.06, 0.05),
+    v: new THREE.Vector3(),
+    born: clock, phase: Math.random() * 6.28
+  });
+  refreshUI();
+}
+
+function refreshUI() {
+  document.getElementById('stem-count').textContent = String(stems.length);
+  document.getElementById('undoBtn').disabled = stems.length === 0;
+  document.getElementById('resetBtn').disabled = stems.length === 0;
+  const listEl = document.getElementById('species-list');
+  const birdEl = document.getElementById('bird-note');
+  if (!stems.length) {
+    listEl.textContent = 'Tap or drag a specimen to begin';
+    birdEl.textContent = 'Feeds Tūī & Korimako';
+  } else {
+    const counts = {};
+    const birds = new Set();
+    for (const s of stems) {
+      counts[s.sp.name] = (counts[s.sp.name] || 0) + 1;
+      birds.add(s.sp.nectar.split('·')[0].trim());
+    }
+    listEl.textContent = Object.entries(counts).map(([k, v]) => `${v}× ${k}`).join(' · ');
+    birdEl.textContent = `Habitat: ${[...birds].slice(0, 3).join(', ')}`;
+  }
+}
+
+/* ── 7. INTERACTIVE BOWL SPIN, WATER TAP RIPPLES & TOOLBAR ────────────────── */
+let turning = null, yaw = 0.25, yawGoal = 0.25, pitch = 0.08, pitchGoal = 0.08, prevYaw = 0.25;
+canvas.addEventListener('pointerdown', (e) => {
+  turning = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY };
+  canvas.setPointerCapture(e.pointerId);
+  canvas.classList.add('turning');
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!turning || e.pointerId !== turning.id) return;
+  const dx = e.clientX - turning.x, dy = e.clientY - turning.y;
+  turning.x = e.clientX; turning.y = e.clientY;
+  yawGoal += dx * 0.009;
+  pitchGoal = Math.max(-0.22, Math.min(0.45, pitchGoal + dy * 0.005));
+});
+const endTurn = (e) => {
+  if (!turning || e.pointerId !== turning.id) return;
+  const moved = Math.hypot(e.clientX - turning.x0, e.clientY - turning.y0);
+  turning = null;
+  canvas.classList.remove('turning');
+  // Quick tap on water surface creates real expanding ripples!
+  if (moved < 8) {
+    const r = canvas.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const hit = raycaster.intersectObject(waterMesh, false)[0];
+    if (hit) {
+      const p = bowl.worldToLocal(hit.point.clone());
+      disturb(p.x, p.z, 0.16, -0.028);
+    }
+  }
+};
+canvas.addEventListener('pointerup', endTurn);
+canvas.addEventListener('pointercancel', endTurn);
+
+document.getElementById('undoBtn').onclick = () => {
+  const s = stems.pop();
+  if (!s) return;
+  bouquet.remove(s.grp);
+  disturb(s.E.x, s.E.z, 0.11, 0.016);
+  refreshUI();
+};
+document.getElementById('resetBtn').onclick = () => {
+  while (stems.length) { const s = stems.pop(); bouquet.remove(s.grp); }
+  kzCount = 0;
+  disturb(0, 0, 0.25, -0.02);
+  refreshUI();
+};
+document.getElementById('glazeBtn').onclick = () => {
+  glazeIdx = (glazeIdx + 1) % GLAZES.length;
+  const gl = GLAZES[glazeIdx];
+  bowlMat.map?.dispose();
+  bowlMat.map = makeGlazeTex(gl);
+  bowlMat.roughness = gl.rough;
+  bowlMat.needsUpdate = true;
+  document.getElementById('glaze-lbl').textContent = gl.name;
+};
+document.getElementById('mixBtn').onclick = () => {
+  while (stems.length) { const s = stems.pop(); bouquet.remove(s.grp); }
+  kzCount = 0;
+  const curated = ['harakeke', 'pohutukawa', 'toetoe', 'kowhai', 'nikau', 'rengarenga', 'manuka'];
+  curated.forEach((id) => {
+    const sp = SPECIES.find(x => x.id === id);
+    if (sp) addNativeStem(sp, autoPlacement(sp));
+  });
+};
+document.getElementById('stillBtn').onclick = () => {
+  renderer.render(scene, camera);
+  const out = document.createElement('canvas');
+  out.width = canvas.width; out.height = canvas.height;
+  const ctx = out.getContext('2d');
+  ctx.drawImage(canvas, 0, 0);
+  const barH = Math.max(42, Math.round(out.height * 0.055));
+  ctx.fillStyle = 'rgba(246, 241, 237, 0.94)';
+  ctx.fillRect(0, out.height - barH, out.width, barH);
+  ctx.fillStyle = '#240B21';
+  ctx.font = `500 ${Math.round(barH * 0.40)}px "Instrument Sans", system-ui, sans-serif`;
+  ctx.fillText(`assembl. Ikebana · ${GLAZES[glazeIdx].name} · ${stems.length} NZ Native Stems`, 20, out.height - Math.round(barH * 0.34));
+  const a = document.createElement('a');
+  a.download = `assembl-nz-ikebana-${new Date().toISOString().slice(0, 10)}.png`;
+  a.href = out.toDataURL('image/png');
+  a.click();
+};
+
+/* ── 8. MAIN ANIMATION LOOP ───────────────────────────────────────────────── */
+function resize() {
+  layoutRoll();
+  const w = stageEl.clientWidth, h = stageEl.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / Math.max(1, h);
+  const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const dist = Math.max(4.8 / (2 * tanH), 3.6 / (2 * tanH * camera.aspect));
+  camera.position.set(0, 1.35, dist);
+  camera.lookAt(CAM_TARGET);
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+setCurrentSlide();
+
+let lastT = performance.now(), clock = 0;
+
+// Seed a serene opening 5-stem Aotearoa Ikebana composition so the bowl feels alive immediately
+['harakeke', 'pohutukawa', 'toetoe', 'kowhai', 'rengarenga'].forEach((id) => {
+  const sp = SPECIES.find(x => x.id === id);
+  if (sp) addNativeStem(sp, autoPlacement(sp));
+});
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min((now - lastT) / 1000, 1 / 30);
+  lastT = now; clock += dt;
+
+  renderRoll(dt);
+
+  if (lift) {
+    lift.x += (lift.tx - lift.x) * Math.min(1, dt * 18);
+    lift.y += (lift.ty - lift.y) * Math.min(1, dt * 18);
+    lift.el.style.transform = `translate3d(${lift.x - 56}px, ${lift.y - 56}px, 0) scale(1.06)`;
+  }
+
+  yaw += (yawGoal - yaw) * Math.min(1, dt * 8);
+  pitch += (pitchGoal - pitch) * Math.min(1, dt * 8);
+  const yawVel = (yaw - prevYaw) / Math.max(dt, 0.001);
+  prevYaw = yaw;
+
+  bouquet.rotation.y = yaw + Math.sin(clock * 0.26) * 0.035;
+  tilt.rotation.x = pitch;
+
+  // Gentle Aotearoa breeze + spring physics on every stem
+  const gust = 0.5 + 0.5 * Math.sin(clock * 0.72) * Math.cos(clock * 0.31);
+  for (const s of stems) {
+    const k = s.sp.k, c = 2 * s.sp.zeta * Math.sqrt(k);
+    const windX = Math.sin(clock * 1.45 + s.phase) * (0.04 + gust * 0.08);
+    const windZ = Math.cos(clock * 1.15 + s.phase) * (0.03 + gust * 0.06);
+    const ax = -k * s.d.x - c * s.v.x + windX * 2.2 - yawVel * s.H.z * 0.25;
+    const ay = -k * s.d.y - c * s.v.y;
+    const az = -k * s.d.z - c * s.v.z + windZ * 2.2 + yawVel * s.H.x * 0.25;
+    s.v.x += ax * dt; s.v.y += ay * dt; s.v.z += az * dt;
+    s.d.x += s.v.x * dt; s.d.y += s.v.y * dt; s.d.z += s.v.z * dt;
+
+    const age = clock - s.born;
+    const grow = Math.min(1, 1 - Math.pow(1 - Math.min(1, age / 0.75), 3));
+    const headPos = s.H.clone().add(s.d);
+    const p1 = s.E.clone().lerp(headPos, 0.34).add(new THREE.Vector3(0, 0.42, 0));
+    const p2 = s.E.clone().lerp(headPos, 0.72).add(new THREE.Vector3((headPos.x - s.E.x) * 0.14, 0.22, (headPos.z - s.E.z) * 0.14));
+    const curve = new THREE.CubicBezierCurve3(s.E, p1, p2, headPos);
+    s.tube.update(curve, s.sp.stemR, s.sp.stemR * 0.58, Math.max(0.05, grow));
+
+    const tip = curve.getPoint(Math.max(0.05, grow));
+    const tang = curve.getTangent(Math.max(0.05, grow));
+    s.head.position.copy(tip);
+    s.head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tang);
+    s.head.scale.setScalar(Math.max(0.001, grow));
+  }
+
+  updateWater(dt, yawVel);
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(loop);
+
+window.__assemblIkebana = { stems, addNativeStem, SPECIES, GLAZES };
+</script>
+</body>
+</html>

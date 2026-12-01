@@ -23,3 +23,5 @@ tests/architecture-db/node_modules/
 tests/e2e/node_modules/
 tests/e2e/.artifacts/
 .wrangler/
+agency-home-dist/
+.agency-home-build/

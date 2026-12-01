@@ -23,46 +23,48 @@ const rbox = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 2, r);
 const wheel = (r, w, at) => { const g = new T.CylinderGeometry(r, r, w, 14); g.rotateZ(Math.PI / 2); return part(g, '#161718', { rough: 0.8, at }); };
 
 // Forward is -z (north at bearing 0). y = 0 is the road, rail or water surface.
-export function busGeometry(detail = false, panes = []) { // a representative 12 m low-floor city bus, not an operator model
+export function busGeometry(detail = false, panes = []) { // a representative 12 m low-floor Auckland city bus, not an operator model
   const P = [
-    part(rbox(2.5, detail ? 1.18 : 2.75, 11.9, 0.18), detail ? '#355268' : '#e8eae7', { at: [0, detail ? .94 : 1.73, 0], rough: 0.34 }),
-    ...(detail ? [part(rbox(2.49,.28,11.82,.09),'#d5d9d4',{at:[0,2.99,.02],rough:.48})] : [
-      part(rbox(2.49, 0.24, 11.80, 0.08), '#d5d9d4', { at: [0, 3.01, 0.02], rough: 0.48 }),
-      part(box(2.51, 0.78, 10.65), '#152028', { at: [0, 2.24, 0.35], rough: 0.07 }), // recessed side glazing
-      part(box(2.53, 0.065, 10.85), '#252d32', { at: [0, 1.83, 0.32], rough: 0.44 }), // window waist sill
-      part(box(2.53, 0.065, 10.85), '#252d32', { at: [0, 2.66, 0.32], rough: 0.44 }), // window cant-rail
-      part(box(2.26, 1.48, 0.08).rotateX(0.08), '#152028', { at: [0, 1.98, -5.91], rough: 0.06 }), // sloped windscreen
-      part(box(2.38, 0.22, 0.16), '#252e34', { at: [0, 2.86, -5.85], rough: 0.44 }), // windscreen brow header
-      part(box(1.92, 0.76, 0.06), '#152028', { at: [0, 2.26, 5.95], rough: 0.07 }), // rear window
-      part(box(2.4, 0.36, 0.12), '#2b2e31', { at: [0, 0.56, 5.95], rough: 0.62 }), // rear bumper
+    // Sleek sculpted dark-navy body (lower shell when close-up cabin is active) + light-silver roof cap
+    part(rbox(2.52, detail ? 1.18 : 2.55, 11.95, detail ? 0.18 : 0.22), detail ? '#263c52' : '#243c56', { at: [0, detail ? 0.94 : 1.65, 0], rough: 0.28 }),
+    ...(detail ? [part(rbox(2.49, 0.28, 11.82, 0.09), '#dde3e8', { at: [0, 2.99, 0.02], rough: 0.36 })] : [
+      part(rbox(2.44, 0.34, 11.65, 0.14), '#dde3e8', { at: [0, 2.94, 0.05], rough: 0.32 }),
+      part(box(2.55, 0.86, 10.75), '#101a24', { at: [0, 2.24, 0.28], rough: 0.07 }),
+      part(box(2.34, 1.62, 0.09), '#0f1922', { at: [0, 1.96, -5.97], rough: 0.05 }),
+      part(box(2.05, 0.92, 0.08), '#111b24', { at: [0, 2.24, 5.96], rough: 0.08 }),
     ]),
-    part(box(1.7, 0.26, 0.06), detail ? '#13191c' : '#f6b73c', { at: [0, 3.0, -5.95], rough: 0.3 }), // destination sign (lit amber; no text)
-    part(box(2.54, detail ? .045 : .22, 11.4), '#c3c7cc', { at: [0, 1.32, 0], band: 1, rough: 0.3 }), // status band
-    part(rbox(2.0, 0.32, 3.8, .10), detail ? '#bac0c2' : '#cfd2cf', { at: [0, 3.25, 1.6], rough: 0.5 }), // roof air-con pod
-    part(box(2.4, 0.42, 0.1), '#2b2e31', { at: [0, 0.62, -5.96], rough: 0.6 }), // bumper
-    part(box(0.34, 0.16, 0.06), '#fff6dc', { at: [0.85, 0.95, -5.97], rough: 0.08 }), part(box(0.34, 0.16, 0.06), '#fff6dc', { at: [-0.85, 0.95, -5.97], rough: 0.08 }),
-    wheel(0.5, 0.32, [1.12, 0.5, -3.7]), wheel(0.5, 0.32, [-1.12, 0.5, -3.7]), wheel(0.5, 0.32, [1.12, 0.5, 2.9]), wheel(0.5, 0.32, [-1.12, 0.5, 2.9]),
+    // Lit amber LED destination sign + status band
+    part(box(1.74, 0.25, 0.07), detail ? '#13191c' : '#ffbf47', { at: [0, 2.98, -5.97], rough: 0.22 }),
+    part(box(2.57, detail ? .055 : .24, 11.55), '#c3c7cc', { at: [0, 1.32, 0], band: 1, rough: 0.26 }),
+    // Roof HVAC pod + dark bumpers + warm LED headlights + ruby brake lights
+    part(rbox(1.96, 0.30, 4.1, .10), '#c5ccd1', { at: [0, 3.24, 1.4], rough: 0.44 }),
+    part(box(2.44, 0.44, 0.12), '#1e2328', { at: [0, 0.60, -5.98], rough: 0.52 }),
+    part(box(2.44, 0.42, 0.12), '#1e2328', { at: [0, 0.60, 5.98], rough: 0.52 }),
+    part(box(0.38, 0.16, 0.07), '#fff7df', { at: [0.86, 0.94, -5.99], rough: 0.08 }),
+    part(box(0.38, 0.16, 0.07), '#fff7df', { at: [-0.86, 0.94, -5.99], rough: 0.08 }),
+    part(box(0.26, 0.42, 0.07), '#c92a2a', { at: [0.96, 1.08, 5.99], rough: 0.24 }),
+    part(box(0.26, 0.42, 0.07), '#c92a2a', { at: [-0.96, 1.08, 5.99], rough: 0.24 }),
+    wheel(0.5, 0.34, [1.12, 0.5, -3.7]), wheel(0.5, 0.34, [-1.12, 0.5, -3.7]), wheel(0.5, 0.34, [1.12, 0.5, 2.9]), wheel(0.5, 0.34, [-1.12, 0.5, 2.9]),
   ];
   if (!detail) {
     for (const side of [-1, 1]) {
       for (const z of [-4.95, -3.1, -1.25, 0.6, 2.45, 4.3]) { // B/C-pillars framing side bays
-        P.push(part(box(0.055, 0.84, 0.11), '#283137', { at: [side * 1.248, 2.24, z], rough: 0.42 }));
+        P.push(part(box(0.055, 0.86, 0.11), '#283137', { at: [side * 1.260, 2.24, z], rough: 0.42 }));
       }
       for (const z of [-3.7, 2.9]) { // wheel arches + alloy rims & hubs
-        P.push(part(box(0.18, 0.54, 1.22), '#20262a', { at: [side * 1.18, 0.68, z], rough: 0.72 }));
+        P.push(part(box(0.18, 0.54, 1.22), '#20262a', { at: [side * 1.19, 0.68, z], rough: 0.72 }));
         const rim = new T.CylinderGeometry(0.28, 0.28, 0.04, 8); rim.rotateZ(Math.PI / 2);
         const hub = new T.CylinderGeometry(0.11, 0.12, 0.05, 8); hub.rotateZ(Math.PI / 2);
-        P.push(part(rim, '#8d9496', { at: [side * 1.28, 0.5, z], rough: 0.36 }), part(hub, '#363e43', { at: [side * 1.29, 0.5, z], rough: 0.48 }));
+        P.push(part(rim, '#8d9496', { at: [side * 1.29, 0.5, z], rough: 0.36 }), part(hub, '#363e43', { at: [side * 1.305, 0.5, z], rough: 0.48 }));
       }
-      P.push(part(box(0.11, 0.22, 0.36), '#242c30', { at: [side * 1.38, 2.18, -5.18], rough: 0.43 })); // wing mirror
-      P.push(part(box(0.10, 0.04, 0.12), '#3b4143', { at: [side * 1.29, 2.18, -5.18], rough: 0.48 }));
-      P.push(part(box(0.18, 0.38, 0.06), '#c42e24', { at: [side * 0.95, 1.05, 5.96], rough: 0.22 })); // rear LED taillamps
+      P.push(part(box(0.11, 0.22, 0.36), '#242c30', { at: [side * 1.39, 2.18, -5.18], rough: 0.43 })); // wing mirror
+      P.push(part(box(0.10, 0.04, 0.12), '#3b4143', { at: [side * 1.30, 2.18, -5.18], rough: 0.48 }));
     }
     for (const z of [-4.79, 0.86]) { // left-side kerb doors
-      P.push(part(box(0.05, 1.92, 1.18), '#23323a', { at: [-1.248, 1.78, z], rough: 0.36 }));
-      P.push(part(box(0.06, 1.92, 0.06), '#262e32', { at: [-1.252, 1.78, z], rough: 0.45 }));
+      P.push(part(box(0.05, 1.92, 1.18), '#203344', { at: [-1.268, 1.78, z], rough: 0.34 }));
+      P.push(part(box(0.06, 1.92, 0.06), '#262e32', { at: [-1.272, 1.78, z], rough: 0.45 }));
     }
-    for (let i = 0; i < 4; i++) P.push(part(box(1.62, 0.035, 0.06), '#767e80', { at: [0, 3.42, 0.7 + i * 0.6], rough: 0.52 })); // HVAC ribs
+    for (let i = 0; i < 4; i++) P.push(part(box(1.62, 0.035, 0.06), '#767e80', { at: [0, 3.40, 0.5 + i * 0.6], rough: 0.52 })); // HVAC ribs
     return mergeGeometries(P);
   }
   busCabin(P,panes,part);
@@ -354,7 +356,7 @@ function vehicleMaterial() {
   return m;
 }
 
-export function createFleet(scene, { max = { bus: 1400, train: 80, ferry: 60 } } = {}) {
+export function createFleet(scene, { max = { bus: 3200, train: 160, ferry: 80 } } = {}) {
   const mat = vehicleMaterial(), geo = { bus: busGeometry(), train: trainGeometry(), ferry: ferryGeometry() };
   const meshes = {};
   for (const k of Object.keys(geo)) {
@@ -418,15 +420,15 @@ export function createFleet(scene, { max = { bus: 1400, train: 80, ferry: 60 } }
 }
 
 // Beacons: one round marker per vehicle that stays readable from across the city (fixed pixel size), coloured like the band.
-export function createBeacons(scene, max = 1600, phone = false) {
+export function createBeacons(scene, max = 3500, phone = false) {
   const g = new T.BufferGeometry(), pos = new Float32Array(max * 3), col = new Float32Array(max * 3), kind = new Float32Array(max), sel = new Float32Array(max);
   g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setAttribute('kind', new T.BufferAttribute(kind, 1)); g.setAttribute('sel', new T.BufferAttribute(sel, 1));
   const mat = new T.ShaderMaterial({
     transparent: true, depthWrite: false,
     uniforms: { uSize: { value: phone ? 12 : 11 }, uPR: { value: 1 } },
     vertexShader: `attribute vec3 color; attribute float kind; attribute float sel; varying vec3 vC; varying float vK; varying float vS; varying float vFade; uniform float uSize; uniform float uPR;
-      void main(){ vC=color; vK=kind; vS=sel; vec4 mv=modelViewMatrix*vec4(position,1.0); float d=-mv.z; vFade=smoothstep(250.0,700.0,d) * mix(.84,.23,smoothstep(1350.0,3650.0,d));
-        vFade=max(vFade, sel); gl_Position=projectionMatrix*mv; gl_PointSize=uSize*uPR*(1.0+0.6*sel)*mix(1.0,0.66,smoothstep(1800.0,6500.0,d)); }`,
+      void main(){ vC=color; vK=kind; vS=sel; vec4 mv=modelViewMatrix*vec4(position,1.0); float d=-mv.z; vFade=smoothstep(240.0,650.0,d) * mix(.88,.52,smoothstep(1400.0,24000.0,d));
+        vFade=max(vFade, sel); gl_Position=projectionMatrix*mv; gl_PointSize=uSize*uPR*(1.0+0.6*sel)*mix(1.0,0.72,smoothstep(2200.0,26000.0,d)); }`,
     fragmentShader: `varying vec3 vC; varying float vK; varying float vS; varying float vFade;
       void main(){ if(vK<0.0) discard; vec2 p=gl_PointCoord*2.0-1.0; float r = vK<0.5 ? length(p) : (vK<1.5 ? max(abs(p.x),abs(p.y))*1.05 : (abs(p.x)+abs(p.y))*0.85);
         if(r>1.0) discard; float ring=smoothstep(0.74,0.82,r); vec3 c=mix(vC, vec3(0.1,0.12,0.14), ring*0.8); float a=(1.0-smoothstep(0.92,1.0,r))*vFade; gl_FragColor=vec4(c,a); }`,

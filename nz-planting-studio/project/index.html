@@ -11,7 +11,7 @@
 
   <!-- Top-Left Brand Pill -->
   <header class="brand-bar">
-    <a href="/" aria-label="Assembl Lab home" class="brand-dot" title="Back to Assembl Lab"></a>
+    <div class="brand-dot"></div>
     <span class="brand-title">Aotearoa Planting Studio <span class="ver-tag">v2</span></span>
     <span class="badge" id="backend-badge">WebGPU</span>
     <span class="badge subtle" id="fps-badge">60 fps</span>
@@ -38,7 +38,7 @@
     <button class="icon-btn" id="btn-undo" title="Undo (Ctrl+Z)">↶</button>
     <button class="icon-btn" id="btn-redo" title="Redo (Ctrl+Y)">↷</button>
     <button class="icon-btn danger" id="btn-clear" title="Clear Scene">✕</button>
-    <button class="icon-btn active" id="btn-inspector" aria-controls="inspector-panel" title="Toggle Inspector">☰</button>
+    <button class="icon-btn active" id="btn-inspector" title="Toggle Inspector">☰</button>
   </div>
 
   <!-- Left Vertical Tool Dock -->
@@ -89,14 +89,19 @@
       </div>
       <select id="terrain-preset" class="nz-select" title="Select NZ Site Topography Preset"></select>
 
+      <div class="input-row">
+        <input type="text" id="nz-address" class="nz-input" placeholder="NZ address (e.g. Waiheke)…" />
+        <button class="action-btn primary compact" id="btn-load-address">Load</button>
+      </div>
+      <input type="password" id="linz-api-key" class="nz-input" placeholder="LINZ API Key (optional · L50772/101290)" />
+
       <div class="btn-row">
         <button class="action-btn compact" id="btn-import-geojson" title="Import LINZ Parcel GeoJSON (WGS84 or NZTM2000)">+ LINZ Parcel</button>
         <button class="action-btn compact" id="btn-import-glb" title="Import custom 3D .glb model onto terrain">+ Import 3D</button>
       </div>
       <input type="file" id="file-geojson" accept=".geojson,.json" class="hidden" />
-      <input type="file" id="file-glb" accept=".glb" class="hidden" />
-      <div id="site-status" class="site-status" aria-live="polite"></div>
-      <small>Illustrative terrain and imports, not a survey. No live address lookup.</small>
+      <input type="file" id="file-glb" accept=".glb,.gltf" class="hidden" />
+      <div id="site-status" class="site-status">Auckland Maunga Terrace (-36.85°S)</div>
     </div>
 
     <div class="insp-section">
@@ -131,7 +136,7 @@
 
     <div class="insp-section bom-section">
       <div class="insp-head">
-        <span>Plant schedule · indicative pricing</span>
+        <span>NZ Plant Schedule (BOM)</span>
         <span id="bom-total" class="bom-total">$0</span>
       </div>
       <div id="bom-list" class="bom-list"></div>

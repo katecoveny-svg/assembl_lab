@@ -49,3 +49,6 @@
 /plan-studio/library/src/
 # Manu (birds teaching section): editable source and build scripts, not served
 /manu/src/
+
+# homepage Worker config: not for serving on the lab
+/agency-home/wrangler.jsonc

@@ -15,6 +15,7 @@ import { GardenPropsEngine, NZ_GARDEN_PROPS } from './engine/gardenProps.js';
 import { NZWildlifeEngine } from './engine/nzWildlife.js';
 
 const TERRAIN_SIZE = 34;
+const LINZ_KEY_STORAGE = 'nz_studio_linz_api_key';
 
 // ── APP STATE ─────────────────────────────────────────────────────────────────
 const state = {
@@ -271,7 +272,7 @@ async function init() {
   function raycastTerrain(clientX, clientY) {
     const rect = renderer.domElement.getBoundingClientRect();
     pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-    pointer.y = 1 - ((clientY - rect.top) / rect.height) * 2;
+    pointer.y = -((clientY - rect.height) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
     const hits = raycaster.intersectObject(terrainMesh, false);
     return hits.length > 0 ? hits[0].point : null;
@@ -355,7 +356,6 @@ async function init() {
   });
 
   window.addEventListener('pointerup', () => { isPainting = false; });
-  window.addEventListener('pointercancel', () => { isPainting = false; });
 
   renderer.domElement.addEventListener('dblclick', () => {
     if (state.tool === 'draw-bed' && state.drawPoints.length >= 3) {
@@ -386,7 +386,43 @@ async function init() {
     terrainEngine.applyPreset(presetSelect.value, true);
   });
 
+  const linzKeyInput = document.getElementById('linz-api-key');
+  try {
+    const savedKey = localStorage.getItem(LINZ_KEY_STORAGE);
+    if (savedKey) linzKeyInput.value = savedKey;
+  } catch { /* ignore storage errors */ }
+  linzKeyInput.addEventListener('input', () => {
+    try { localStorage.setItem(LINZ_KEY_STORAGE, linzKeyInput.value.trim()); } catch { /* ignore */ }
+  });
+
   const siteStatusEl = document.getElementById('site-status');
+  const addressInput = document.getElementById('nz-address');
+  const loadAddrBtn = document.getElementById('btn-load-address');
+
+  async function handleLoadAddress() {
+    const q = addressInput.value.trim();
+    if (!q) {
+      siteStatusEl.textContent = 'Enter an NZ address to fetch elevation…';
+      return;
+    }
+    loadAddrBtn.disabled = true;
+    loadAddrBtn.textContent = '…';
+    try {
+      const res = await terrainEngine.loadNZAddress(q, linzKeyInput.value.trim(), (msg) => {
+        siteStatusEl.textContent = msg;
+      });
+      siteStatusEl.textContent = res.summary;
+    } catch (err) {
+      siteStatusEl.textContent = `Error: ${err.message}`;
+    } finally {
+      loadAddrBtn.disabled = false;
+      loadAddrBtn.textContent = 'Load';
+    }
+  }
+  loadAddrBtn.addEventListener('click', handleLoadAddress);
+  addressInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') handleLoadAddress();
+  });
 
   const geoFileInput = document.getElementById('file-geojson');
   document.getElementById('btn-import-geojson').addEventListener('click', () => geoFileInput.click());
@@ -396,7 +432,7 @@ async function init() {
     try {
       const text = await f.text();
       const res = terrainEngine.importGeoJSON(text);
-      siteStatusEl.textContent = `Preview: ${res.count} parcel(s) · ${res.crs} · not survey scale`;
+      siteStatusEl.textContent = `Loaded ${res.count} LINZ parcel(s) · ${res.crs}`;
     } catch (err) {
       siteStatusEl.textContent = `GeoJSON error: ${err.message}`;
     }
@@ -411,7 +447,7 @@ async function init() {
     try {
       const buf = await f.arrayBuffer();
       const res = await terrainEngine.importGLBArrayBuffer(buf, f.name, 0, 0);
-      siteStatusEl.textContent = `Imported 3D preview: ${res.filename} · large models are scaled to fit`;
+      siteStatusEl.textContent = `Imported 3D model: ${res.filename}`;
     } catch (err) {
       siteStatusEl.textContent = `GLB error: ${err.message}`;
     }
@@ -636,15 +672,11 @@ async function init() {
     engine.handleGroup.visible = state.handlesVisible;
   });
 
-  const inspectorPanel = document.getElementById('inspector-panel');
-  const inspectorButton = document.getElementById('btn-inspector');
-  function setInspector(open) {
-    inspectorPanel.classList.toggle('hidden', !open);
-    inspectorButton.classList.toggle('active', open);
-    inspectorButton.setAttribute('aria-expanded', String(open));
-  }
-  setInspector(!matchMedia('(max-width: 600px)').matches);
-  inspectorButton.addEventListener('click', () => setInspector(inspectorPanel.classList.contains('hidden')));
+  document.getElementById('btn-inspector').addEventListener('click', (e) => {
+    const panel = document.getElementById('inspector-panel');
+    const vis = panel.classList.toggle('hidden');
+    e.currentTarget.classList.toggle('active', !vis);
+  });
 
   let camAnim = null;
   function transitionCamera(toPos, toTarget) {
