@@ -43,6 +43,9 @@ import type { App, Built, Key, Layer, Project } from './app';
 import { buildFreeform, isFreeform } from './freeform'; // free-form buildings (agent/freeform-walk-1122): tapered and curved plans, mezzanines, gable roofs over any footprint
 import { bbox as fpBox, inside as inPoly } from './freeformGeom';
 import { navFromPlan } from './walkNav';
+import { frontDirection, type FrontSample } from './frontView';
+import { classify, normClass } from './dressRules';
+import { modelKey } from './dressSurfaces';
 import { dressModel, type Dressed } from './dressModel'; // the finished look for an opened IFC or GLB (agent/model-dress-1123): this import and the lines marked model-dress
 
 // The tool's front door: drop a plan model (assembl.plan-model.v1, as Plan to 4D saves it) and
@@ -256,20 +259,33 @@ export async function realGroundOf(T: Terrain, yAt: (x: number, z: number) => nu
  *  three-quarter angle. The direction from the building's middle toward the weight of its glass, turned 35°; with no glass,
  *  the usual south-west three-quarter. Returns a unit vector on the ground (x, z). */
 function viewDir(obj: THREE.Object3D, centre: THREE.Vector3) {
-  const acc = new THREE.Vector3(), pb = new THREE.Box3(), c = new THREE.Vector3();
-  let n = 0;
+  // the main front (frontView.ts): the largest glazed façade, else the entry. Each glazed part or door votes with the area of its
+  // triangles for the way it faces; read with the same rules as the finishes (dressRules.ts), so a model whose glass is named
+  // only by its class or its opacity still counts
+  const samples: FrontSample[] = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), nv = new THREE.Vector3(), mid = new THREE.Vector3();
+  obj.updateMatrixWorld(true);
   obj.traverse((m) => {
-    const me = m as THREE.Mesh; if (!me.isMesh) return;
-    const mats = Array.isArray(me.material) ? me.material : [me.material];
-    if (!mats.some((x) => x && (/glass|glaz/i.test(x.name ?? '') || (x.transparent && x.opacity < 0.95)))) return;
-    if (!me.geometry.boundingBox) me.geometry.computeBoundingBox();
-    pb.copy(me.geometry.boundingBox!).applyMatrix4(me.matrixWorld); pb.getCenter(c);
-    const w = Math.max(0.5, (pb.max.x - pb.min.x) * (pb.max.y - pb.min.y) + (pb.max.z - pb.min.z) * (pb.max.y - pb.min.y));
-    acc.x += (c.x - centre.x) * w; acc.z += (c.z - centre.z) * w; n += w;
+    const me = m as THREE.Mesh; if (!me.isMesh || !me.geometry) return;
+    let el: THREE.Object3D | null = me; while (el && el !== obj && !(el.userData?.ifcClass || el.userData?.ifc_class)) el = el.parent;
+    const cls = normClass(String(el?.userData?.ifcClass ?? el?.userData?.ifc_class ?? '')), mats = Array.isArray(me.material) ? me.material : [me.material];
+    const m0 = mats[0] as THREE.MeshStandardMaterial | undefined;
+    const glass = mats.some((x) => x && (/glass|glaz/i.test(x.name ?? '') || (x.transparent && x.opacity < 0.95))) || classify({ cls, name: String(el?.userData?.name ?? me.name ?? ''), material: m0?.name ?? '', opacity: m0?.transparent ? m0.opacity : 1 }).finish === 'glass';
+    const door = cls === 'IfcDoor' && !glass;
+    if (!glass && !door) return;
+    const pos = me.geometry.getAttribute('position'); if (!pos) return;
+    const idx = me.geometry.index, nt = (idx ? idx.count : pos.count) / 3, step = Math.max(1, Math.floor(nt / 300));
+    for (let t = 0; t < nt; t += step) {
+      const i0 = idx ? idx.getX(t * 3) : t * 3, i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1, i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+      a.fromBufferAttribute(pos, i0).applyMatrix4(me.matrixWorld); b.fromBufferAttribute(pos, i1).applyMatrix4(me.matrixWorld); c.fromBufferAttribute(pos, i2).applyMatrix4(me.matrixWorld);
+      nv.subVectors(b, a).cross(c.clone().sub(a)); const ar = nv.length() / 2; if (ar < 1e-6) continue;
+      nv.normalize(); if (Math.abs(nv.y) > 0.5) continue;   // a wall-like surface, not a rooflight
+      mid.copy(a).add(b).add(c).divideScalar(3);
+      samples.push({ x: mid.x, z: mid.z, nx: nv.x, nz: nv.z, area: ar * step, kind: glass ? 'glass' : 'door' });
+    }
   });
-  const d = new THREE.Vector2(acc.x, acc.z);
-  if (!n || d.length() < 1e-3) return new THREE.Vector3(-0.62, 0, 0.78);
-  d.normalize().rotateAround(new THREE.Vector2(), (35 * Math.PI) / 180);
+  const f = frontDirection(samples, { x: centre.x, z: centre.z });
+  if (!f) return new THREE.Vector3(-0.62, 0, 0.78);
+  const d = new THREE.Vector2(f.x, f.z).rotateAround(new THREE.Vector2(), (35 * Math.PI) / 180);   // a three-quarter view of the front
   return new THREE.Vector3(d.x, 0, d.y);
 }
 
@@ -723,6 +739,7 @@ export const projectPlan: Project = {
     let dressed: Dressed | null = null;   // model-dress
     const b2Size = new THREE.Vector3();   // the building's own size (an opened model), for the camera path's surface sampler
     let sunFace: THREE.Vector3 | undefined;
+    let openFront: THREE.Vector3 | undefined;   // an opened model: the side its opening view looks from (its main front)
     let siteNorth: [number, number] | undefined;
     let terrain: Terrain | null = null;
     let bushObj: THREE.Object3D | null = null;
@@ -964,10 +981,11 @@ export const projectPlan: Project = {
       // and the eye-level views
       b2Size.copy(b2.getSize(new THREE.Vector3())).setY(1e4);
       const tall = b2.max.y - b2.min.y, sz = b2.getSize(new THREE.Vector3()), { vd, dist, y: eyeY } = clearView(obj, centre, sz, b2.min.y + Math.min(Math.max(1.7, (b2.max.y - b2.min.y) * 0.42), 9)), three = { label: 'Three-quarter', eye: centre.clone().add(new THREE.Vector3(vd.x * dist, 0, vd.z * dist)).setY(eyeY), look: centre.clone().setY(b2.min.y + tall * 0.4) };
+      openFront = three.eye.clone().sub(centre).setY(0).normalize();
       keys.push(three);
       keys.push({ label: 'Aerial', eye: centre.clone().add(new THREE.Vector3(-radius * 0.7, radius * 0.7, radius * 0.9)), look: centre.clone() });
       keys.push({ label: 'Eye level', eye: centre.clone().add(new THREE.Vector3(0, 1.6 - centre.y, radius * 0.8)), look: centre.clone() });
-      dressed = await dressModel(app, obj, { kind: input.kind, bytes: input.kind === 'ifc' ? input.bytes : undefined, quality: q, view: three, bounds: b2 });   // model-dress: finishes, planting, light
+      dressed = await dressModel(app, obj, { kind: input.kind, bytes: input.kind === 'ifc' ? input.bytes : undefined, quality: q, view: three, bounds: b2, modelKey: modelKey(input.name, input.bytes.byteLength), handoffId: new URLSearchParams(location.search).get(HANDOFF_PARAM) ?? undefined });   // model-dress: finishes, planting, light
       // the chips say what this is: an opened model, not one generated from a plan
       const kindWord = input.kind.toUpperCase();
       const relabel = () => { const gen = [...document.querySelectorAll('#chips .chip')].find((c) => c.textContent === 'Generated from your plan model') as HTMLElement | undefined; if (gen) { gen.textContent = `Opened from your model (${kindWord})`; gen.title = 'The model as the architect drew it; finishes interpreted from its classes and material names'; } return !!gen; };
@@ -1010,6 +1028,8 @@ export const projectPlan: Project = {
     ground.name = 'ground';
     ground.receiveShadow = true;
     ground.userData = { kind: 'terrain', name: 'Ground', source: 'assumed', note: 'From the plan model’s fall plane, or flat; not a survey.' };
+    // the model carries its own ground (a site surface far wider than the building): the flat plane would fight it where they meet
+    if (dressed?.ownGround) { ground.visible = false; ground.userData.note += ' Hidden: this model carries its own ground.'; }
     // an IFC or GLB: the flat ground, and beside it the LiDAR ground once the site is read; the camera path drawn over both
     const modelGround = new THREE.Group(); modelGround.name = 'ground_layer';
     const lidarHolder = new THREE.Group(); lidarHolder.name = 'site_ground';
@@ -1190,7 +1210,7 @@ export const projectPlan: Project = {
       layers,
       focus: centre,
       ...(input.kind === 'plan' && !input.plan.asBuilt ? { look: 'editorial' as const, sunFace, sunHour: input.plan.site?.sunHour ?? terrain?.sunHour, fogScale: terrain ? 0.22 : 1, shade: terrain?.trees?.length ? ((terrain as unknown as { clearing?: unknown }).clearing ? 1.06 : 1.22) : 1 } : {}),
-      ...(input.kind !== 'plan' ? { fog: [160, 1400] as [number, number], maxDistance: 600, look: 'editorial' as const, agx: true, sunFace: new THREE.Vector3(0.8, 0, -0.6), fogScale: Math.min(0.35, 12 / Math.max(12, radius)) } : {}),   // model-dress: sky, sun and haze as the example house has them, AgX kept; the sun comes from behind the left of the opening view, so the cast shadow falls forward into it   // room for the LiDAR square round an IFC or GLB
+      ...(input.kind !== 'plan' ? { fog: [160, 1400] as [number, number], maxDistance: 600, look: 'editorial' as const, agx: true, sunFace: openFront ?? new THREE.Vector3(0.8, 0, -0.6), fogScale: Math.min(0.35, 12 / Math.max(12, radius)) } : {}),   // model-dress: sky, sun and haze as the example house has them, AgX kept; the sun comes from behind the left of the opening view, so the cast shadow falls forward into it   // room for the LiDAR square round an IFC or GLB
       ...(terrain ? { maxDistance: 600, shadowRadius: 42, siteChip: { text: terrain.chip ?? (terrain.photo && terrain.photoKind !== 'contours' ? 'Site: LINZ LiDAR and aerial photo' : 'Site: surveyed ground, no aerial photo'), title: terrain.source ?? '' } } : {}),
       ...(terrain && input.kind === 'plan' && input.plan.asBuilt ? { fog: [220, 2600] as [number, number], sunHour: terrain.sunHour ?? 10 } : {}),
       north: siteNorth ? new THREE.Vector2(siteNorth[0], siteNorth[1]) : undefined,
