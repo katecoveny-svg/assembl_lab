@@ -1,0 +1,22 @@
+name: Homepage checks (assembl.co.nz)
+# www.assembl.co.nz is a Cloudflare Pages project connected to this repo: Cloudflare builds it on every push
+# (node agency-home/tools/cf-pages-build.mjs -> agency-home-dist), production from main, previews for branches.
+# This workflow only checks the bundle on pull requests, so a broken homepage shows up before it is merged.
+on:
+  pull_request:
+    paths:
+      - 'agency-home/**'
+      - '.github/workflows/homepage-checks.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node agency-home/tools/cf-pages-build.mjs
