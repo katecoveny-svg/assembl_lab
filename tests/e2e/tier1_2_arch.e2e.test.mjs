@@ -485,13 +485,13 @@ describe('Tier 1 & Tier 2 — assembl-nz-arch (F7–F10)', { timeout: 600000 }, 
     it('T1-F9-04 Camera presets and sky lighting cycle work without errors', async () => {
       const ctx = await openAuckland('?view=3d', {}, (p) => installAucklandLiveMocks(p, { mode: 'live' }));
       try {
-        for (const v of ['harbour', 'ferry-building', 'city']) {
+        for (const v of ['harbour', 'ferry-building', 'city', 'region']) {
           await ctx.page.locator(`[data-view="${v}"]`).click();
           await waitAnimationFrames(ctx.page, 3);
         }
-        const sky0 = await ctx.page.locator('#akl-sky').innerText();
-        await ctx.page.locator('#akl-sky').click();
-        const sky1 = await ctx.page.locator('#akl-sky').innerText();
+        const sky0 = await ctx.page.locator('#light-mode').innerText();
+        await ctx.page.locator('#light-mode').click();
+        const sky1 = await ctx.page.locator('#light-mode').innerText();
         assert.notEqual(sky0, sky1);
         await assertCanvasRendered(ctx.page, '#scene', { label: 'T1-F9-04' });
         await ctx.telemetry.assertClean({ label: 'T1-F9-04' });

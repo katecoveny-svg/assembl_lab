@@ -166,7 +166,7 @@ describe('Tier 3 & Tier 4 — Cross-Feature Workflows, Real-World Scenarios & Sc
         await ctx.page.locator('#results [role="option"]').first().waitFor({ state: 'visible', timeout: 8000 });
         await ctx.page.locator('#results [role="option"]').first().click();
         await ctx.page.locator('[data-mode="ferry"]').click();
-        await ctx.page.locator('#akl-sky').click();
+        await ctx.page.locator('#light-mode').click();
         await assertCanvasRendered(ctx.page, '#scene', { label: 'T3-04' });
         await ctx.telemetry.assertClean({ label: 'T3-04', allowConsoleErrors: true, allowServer5xx: true });
       } finally {
