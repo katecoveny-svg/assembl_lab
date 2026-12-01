@@ -53,3 +53,6 @@
 
 # homepage Worker config: not for serving on the lab
 /agency-home/wrangler.jsonc
+
+# scroll kit: build tooling, not served
+/tools/scroll-kit/
