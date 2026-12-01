@@ -1,7 +1,10 @@
 // assembl lab · Auckland live: the page. Finds a route, stop or ferry terminal, shows where the vehicles are right now,
 // and (when the at-live function is switched on) whether they are late and what is coming next. Never invents a delay.
 import * as X from './transit.js';
-import { statusColour } from './vehicles.js';
+import { nearbyStops, readSavedStops } from './passenger.js';
+import { SCHOOL_ROUTES, AT_SCHOOL_TIMETABLE } from './at-school-routes.js';
+import { statusColour } from './status.js';
+import { checkCloudflareTilesProxy, getSavedGoogleTilesKey, saveGoogleTilesKey } from './photomesh-tiles.mjs';
 
 const POSITIONS_URL = 'https://wurwcrgxjjwqdaxqceey.supabase.co/functions/v1/bus-positions';
 const AT_LIVE_URL = 'https://wurwcrgxjjwqdaxqceey.supabase.co/functions/v1/at-live';
@@ -21,28 +24,47 @@ if (/^\d{1,2}:\d\d$/.test(qs.get('time') || '')) {
   skyMs = X.gtfsTimeToEpoch(today, `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`) * 1000; skyNote = ` · sky set to ${qs.get('time')} by the page address, not now`;
 }
 
+let nearController, stopRun = 0, locationRun = 0, shapesRequest;
+let refreshSearch = () => {}, schoolDetailRoute;
+let savedStops = []; try { savedStops = readSavedStops(localStorage); } catch {}
 const S = { index: null, shapes: null, positions: null, posSource: 'live', posError: null, updates: new Map(), alerts: [], atLive: { state: 'checking' },
   mode: 'all', sel: null, arrivals: null, weather: null, world: null };
 
 // ------------------------------------------------------------------------------------------------ start
 const canvas = $('#scene');
 const [routesJson, stopsJson] = await Promise.all([fetch(DATA + 'routes.json').then((r) => r.json()), fetch(DATA + 'stops.json').then((r) => r.json())]);
-S.index = X.buildIndex(routesJson, stopsJson); S.gtfs = routesJson;
-try {
-  const { createWorld } = await import('./scene.js');
+S.index = X.buildIndex(routesJson, stopsJson, SCHOOL_ROUTES); S.gtfs = routesJson;
+const mode = qs.get('view');
+const listOnly = mode === 'list' || (mode !== '3d' && (phone || matchMedia('(prefers-reduced-motion: reduce)').matches));
+const switchView = $('#switch-view');
+const alternate = new URL(location.href);
+alternate.searchParams.set('view', listOnly ? '3d' : 'list');
+switchView.href = alternate.href;
+switchView.textContent = listOnly ? 'Open 3D city' : 'Use list view';
+document.body.classList.toggle('list-only', listOnly);
+if (!listOnly) try {
+  const { createWorld } = await import('./scene.js?v=20261130a');
   S.world = await createWorld(canvas, { phone, capture: qs.has('capture'), timeMs: skyMs });
   window.liveWorld = S.world;
-} catch (e) { console.error(e); $('#detail').innerHTML = `<p class="note warn">The 3D city could not start in this browser (${esc(e.message)}). The search and lists below still work.</p>`; }
+} catch (e) { console.error(e); document.body.classList.add('list-only'); switchView.textContent = 'Retry 3D city'; alternate.searchParams.set('view', '3d'); switchView.href = alternate.href; $('#detail').innerHTML = `<p class="note warn">The 3D city could not start in this browser (${esc(e.message)}). The search and lists below still work.</p>`; }
 wireUi(); render(); fitInset();
 function fitInset() { if (S.world) S.world.setInset(phone && innerWidth < 900 ? $('#panel').getBoundingClientRect().height : 0); }
 addEventListener('resize', fitInset); new ResizeObserver(fitInset).observe($('#panel'));
-await Promise.all([loadPositions(), loadAtLive(), loadWeather()]);
-setInterval(loadPositions, 15000);
+const startupSelection = locationRun;
+void loadAtLive();
+void loadWeather();
+const firstPositions = loadPositions();
+const vehicleLink = qs.has('vehicle');
+if (!vehicleLink) deepLink(); // A route or stop can open before optional data and live fixes.
+function pollPositions() { setTimeout(() => { void loadPositions().finally(pollPositions); }, 15000); }
+void firstPositions.then(pollPositions);
 setInterval(() => S.atLive.state === 'on' ? loadAtLive() : null, 20000);
 setInterval(() => S.atLive.state !== 'on' ? loadAtLive() : null, 120000);
 setInterval(() => { if (!skyNote && S.world) S.world.setTime(Date.now(), S.weather?.cloudPct ?? null); }, 5 * 60000);
 setInterval(renderTruth, 5000);
-deepLink();
+setInterval(() => { if (!document.hidden && S.sel?.kind === 'stop') void refreshDepartures(S.sel); }, 45000);
+await firstPositions;
+if ((vehicleLink || (qs.has('route')&&!S.sel)) && locationRun === startupSelection) deepLink(); // Never override a newer user selection.
 window.liveReady = true;
 
 // ------------------------------------------------------------------------------------------------ data
@@ -53,12 +75,15 @@ async function getJSON(url, ms = 9000) {
 async function loadPositions() {
   try {
     if (qs.has('sample')) throw new Error('sample asked for in the address');
-    S.positions = X.parsePositions(await getJSON(POSITIONS_URL)); S.posSource = 'live'; S.posError = null;
+    S.positions = X.parsePositions(await getJSON(POSITIONS_URL)); S.posSource = 'live'; S.posError = null; X.addLiveSchoolRoutes(S.index,S.positions.vehicles);
   } catch (e) {
     S.posError = e.message;
-    if (!S.positions || S.posSource === 'sample') { const j = await getJSON(DATA + 'sample-positions.json'); S.positions = X.parsePositions(j); S.posSource = 'sample'; S.sampleAt = j.sample?.savedAt; }
+    if (!S.positions || S.posSource === 'sample') {
+      try { const j = await getJSON(DATA + 'sample-positions.json'); S.positions = X.parsePositions(j); S.posSource = 'sample'; S.sampleAt = j.sample?.savedAt; }
+      catch { /* Both sources are unavailable, but search and route choices still work. */ }
+    }
   }
-  pushVehicles(); render();
+  pushVehicles(); render(); refreshSearch();
 }
 async function loadAtLive(stopIds = null) {
   try {
@@ -86,50 +111,115 @@ async function loadWeather() {
 }
 
 // ------------------------------------------------------------------------------------------------ vehicles into the scene
+function freshMappedVehicle(v, now = Math.round(Date.now()/1000)) {
+  return !!v && S.posSource === 'live' && !S.posError && X.timestampFresh(v.ts, now) && X.inGreaterAuckland(v.lat,v.lon);
+}
+function followHref(id) {
+  const u = new URL(location.href);
+  for (const k of ['route','stop','sample']) u.searchParams.delete(k);
+  u.searchParams.set('view','3d'); u.searchParams.set('vehicle',id);
+  return u.pathname + '?' + u.searchParams;
+}
 function vehicleInfo(v) {
-  const r = v.routeId ? S.index.routes.get(v.routeId) : null, u = v.tripId ? S.updates.get(v.tripId) : null;
-  const st = X.delayStatus(u, Math.round(Date.now() / 1000));
+  const candidate = v.tripId ? S.updates.get(v.tripId) : null;
+  const u = candidate && (!candidate.routeId || candidate.routeId === v.routeId) && (!candidate.vehicleId || candidate.vehicleId === v.id) ? candidate : null;
+  const r = v.routeId ? S.index.routes.get(v.routeId) : null;
+  const st = X.delayStatus(S.posSource === 'live' && !S.posError && X.timestampFresh(v.ts, Math.round(Date.now()/1000)) ? u : null, Math.round(Date.now() / 1000));
   return { r, u, st, mode: r?.mode || 'bus' };
+}
+function isWaterfrontFix(v) {
+  const {x,z} = X.toWorld(v.lat,v.lon);
+  return x>-2200 && x<-1000 && z>-650 && z<430;
 }
 function pushVehicles() {
   if (!S.positions) return;
   const counts = { bus: 0, train: 0, ferry: 0 }, out = [];
   for (const v of S.positions.vehicles) {
-    if (!v.routeId) continue;
-    const { st, mode } = vehicleInfo(v); counts[mode]++;
+    if (!X.inGreaterAuckland(v.lat, v.lon)) continue;
+    const { r, st, mode } = vehicleInfo(v); counts[mode]++;
     if (S.mode !== 'all' && S.mode !== mode) continue;
-    if (!X.inArea(v.lat, v.lon)) continue;
     const p = X.toWorld(v.lat, v.lon);
-    out.push({ id: v.id, mode, x: p.x, z: p.z, heading: v.bearing == null ? null : v.bearing * Math.PI / 180, colour: statusColour(st) });
+    out.push({ id: v.id, mode, x: p.x, z: p.z, heading: v.bearing == null ? null : v.bearing * Math.PI / 180, route: r?.short || (v.routeId ? v.routeId.split('-')[0] : ''), colour: statusColour(st) });
   }
   for (const k of Object.keys(counts)) document.querySelector(`[data-count="${k}"]`).textContent = counts[k];
   S.counts = counts; S.world?.setVehicles(out);
 }
 
+// Roads around a selected static stop are visual context, not a trip, directions or legal access.
+async function streetsNear(sel,stop) {
+  const ctl=nearController=new AbortController();
+  try{
+    const reply=await fetch('/api/garden-site',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({mode:'roads',lat:stop.lat,lon:stop.lon}),signal:AbortSignal.any([ctl.signal,AbortSignal.timeout(8000)])});
+    if(!reply.ok||S.sel!==sel)return;
+    const {roads}=await reply.json();
+    if(S.sel!==sel||ctl.signal.aborted||roads?.status!=='available')return;
+    S.nearStreetNames=[...new Set(roads.lines.filter(r=>r.distanceM<=140).map(r=>r.name))].slice(0,3);
+    render();
+  }catch{ /* transport remains usable when the streets layer cannot answer */ }
+}
 // ------------------------------------------------------------------------------------------------ selection
-async function select(sel, { fly = true } = {}) { // a later choice always wins over a slower earlier one (S.sel !== sel checks)
-  S.sel = sel; S.arrivals = null; $('#panel').classList.remove('small');
+async function select(sel, { fly = true, closeUp = false } = {}) { // a later choice always wins over a slower earlier one (S.sel !== sel checks)
+  S.world?.stopFlight();
+  nearController?.abort(); S.nearStreetNames=[];
+  ++locationRun; ++stopRun; S.sel = sel; S.closeUpBus = closeUp; S.arrivals = null; setPanelSmall(false);
   const w = S.world;
-  if (w) { w.select(sel?.kind === 'vehicle' ? sel.id : null); if (sel?.kind !== 'vehicle') w.unfollow(); }
-  if (sel?.kind === 'route') { await ensureShapes(); if (S.sel !== sel) return; const r = S.index.routes.get(sel.id); w?.showRoute(S.shapes[sel.id], r?.color && r.color !== '000000' ? '#' + r.color : '#ffffff'); w?.showStop(null); fitRoute(sel.id); }
+  if (w) { w.controls.minDistance=sel?.kind==='vehicle'?18:60; w.select(sel?.kind === 'vehicle' ? sel.id : null); if (sel?.kind !== 'vehicle') w.unfollow(); }
+  if (sel?.kind === 'route') {
+    w?.showRoute(null); w?.showStop(null);
+    render(); // The route and Follow action do not depend on the optional planned line.
+    if (w) { await ensureShapes(); if (S.sel !== sel) return; const r = S.index.routes.get(sel.id); w.showRoute(S.shapes?.[sel.id], r?.color && r.color !== '000000' ? '#' + r.color : '#ffffff'); fitRoute(sel.id); }
+  }
   else if (sel?.kind === 'stop') {
     const s = S.index.stops.get(sel.id); w?.showRoute(null); const p = X.toWorld(s.lat, s.lon); w?.showStop(p.x, p.z); if (fly && X.inArea(s.lat, s.lon)) w?.flyTo([p.x, 0, p.z], 700, 0.55);
     render(); S.arrivals = { loading: true }; render();
-    const ids = (s.children?.length ? s.children : [s.id]).slice(0, 6);
-    if (S.atLive.state === 'on') { const j = await loadAtLive(ids); if (S.sel?.id !== sel.id) return; S.arrivals = j?.stops ? { rows: X.arrivalsForStop(ids.flatMap((id) => j.stops[id]?.trips || []), S.updates, Math.round(Date.now() / 1000), { routes: S.index.routes, limit: 10 }), errors: ids.filter((id) => j.stops[id]?.error).length, verified: j.stopTripsVerified } : { failed: true }; }
-    else S.arrivals = { off: true };
+    if(X.inArea(s.lat,s.lon))void streetsNear(sel,s);
+    void refreshDepartures(sel);
   } else if (sel?.kind === 'vehicle') {
     const v = S.positions?.vehicles.find((x) => x.id === sel.id);
-    if (v?.routeId) { await ensureShapes(); if (S.sel !== sel) return; const r = S.index.routes.get(v.routeId); w?.showRoute(S.shapes[v.routeId], r?.color && r.color !== '000000' ? '#' + r.color : '#ffffff'); }
-    w?.showStop(null); if (v && fly && X.inArea(v.lat, v.lon)) { const p = X.toWorld(v.lat, v.lon); w?.flyTo([p.x, 0, p.z], 420, 0.42); }
+    if (closeUp) w?.showRoute(null);
+    else if (w && v?.routeId) { await ensureShapes(); if (S.sel !== sel) return; const r = S.index.routes.get(v.routeId); w?.showRoute(S.shapes?.[v.routeId], r?.color && r.color !== '000000' ? '#' + r.color : '#ffffff'); }
+    w?.showStop(null); if (v && fly && X.inGreaterAuckland(v.lat, v.lon)) {
+      const p = X.toWorld(v.lat, v.lon), ground = w?.heightAt(p.x,p.z) || 0, close = closeUp && freshMappedVehicle(v);
+      const mode=vehicleInfo(v).mode, bus=mode==='bus', ferry=mode==='ferry';
+      const range=bus ? (phone?35:28) : ferry ? (phone?70:54) : 66;
+      const lift=bus ? 1.75 : ferry ? 3.1 : 2;
+      const bearing = close && v.bearing != null ? v.bearing*Math.PI/180+(bus||ferry?1.90:0) : null;
+      w?.flyTo([p.x, (ferry?0:ground)+(close?lift:0), p.z],close?range:420,close ? .32 : .42,bearing,close && bus);
+    }
   } else { w?.showRoute(null); w?.showStop(null); }
   const u = new URL(location.href); ['route', 'stop', 'vehicle'].forEach((k) => u.searchParams.delete(k));
-  if (sel?.kind === 'route') u.searchParams.set('route', S.index.routes.get(sel.id)?.short || sel.id);
+  if (sel?.kind === 'route') u.searchParams.set('route', S.index.routes.get(sel.id)?.school ? sel.id : S.index.routes.get(sel.id)?.short || sel.id);
   if (sel?.kind === 'stop') u.searchParams.set('stop', S.index.stops.get(sel.id)?.code || sel.id);
+  if (sel?.kind === 'vehicle') u.searchParams.set('vehicle',sel.id);
   history.replaceState(null, '', u);
+  const other = new URL(u, location.href); other.searchParams.set('view', listOnly ? '3d' : 'list'); switchView.href = other.href;
+  render();
+  if (phone && closeUp && w) setPanelSmall(true);
+}
+// A platform lookup must not turn off network-wide delays if that one stop fails.
+async function refreshDepartures(sel) {
+  const request = ++stopRun, s = S.index.stops.get(sel.id);
+  const ids = (s.children?.length ? s.children : [s.id]).slice(0, 6);
+  try {
+    const j = await getJSON(AT_LIVE_URL + '?stop=' + ids.map(encodeURIComponent).join(','), 10000);
+    if (S.sel !== sel || request !== stopRun) return;
+    const readable = ids.filter(id => Array.isArray(j?.stops?.[id]?.trips) && !j.stops[id].error);
+    S.arrivals = readable.length ? { trips: readable.flatMap(id => j.stops[id].trips), partial: readable.length < ids.length, verified: j.stopTripsVerified } : { failed: true };
+  } catch {
+    if (S.sel !== sel || request !== stopRun) return;
+    S.arrivals = { failed: true };
+  }
   render();
 }
-async function ensureShapes() { if (!S.shapes) S.shapes = (await (await fetch(DATA + 'shapes.json')).json()).shapes; }
+
+function ensureShapes() {
+  if (S.shapes) return Promise.resolve();
+  return shapesRequest ??= getJSON(DATA + 'shapes.json')
+    .then(j => { S.shapes = j.shapes; })
+    .catch(() => { /* The planned line is optional. */ })
+    .finally(() => { shapesRequest = null; });
+}
 function fitRoute(id) {
   const enc = S.shapes?.[id]; if (!enc?.length || !S.world) return;
   let x = 0, z = 0, minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
@@ -137,8 +227,15 @@ function fitRoute(id) {
   const span = Math.max(maxX - minX, maxZ - minZ); S.world.flyTo([(minX + maxX) / 2, 0, (minZ + maxZ) / 2], Math.min(24000, Math.max(1500, span * 1.15)), 0.75);
 }
 function deepLink() {
-  const r = qs.get('route'), s = qs.get('stop');
-  if (r) { const m = S.index.byShort.get(r.toLowerCase())?.[0] || S.index.routes.get(r); if (m) select({ kind: 'route', id: m.id }); }
+  const r = qs.get('route'), s = qs.get('stop'), id = qs.get('vehicle');
+  const target = id && S.positions?.vehicles.find(v=>v.id===id);
+  if (id && freshMappedVehicle(target)) { void select({kind:'vehicle',id},{closeUp:true}); return; }
+  if (id) {
+    if (target) { void select({kind:'vehicle',id}); return; }
+    const u=new URL(location.href);u.searchParams.delete('vehicle');history.replaceState(null,'',u);
+    $('#q').placeholder='Bus no longer live. Search a route';
+  }
+  if (r) { const m = S.index.routes.get(r) || S.index.byShort.get(r.toLowerCase())?.[0] || X.searchTransport(S.index, 'route '+r, {limit:1})[0]?.route; if (m) select({ kind: 'route', id: m.id }); }
   else if (s) { const m = [...S.index.stops.values()].find((x) => x.code === s || x.id === s); if (m) select({ kind: 'stop', id: m.id }); }
 }
 
@@ -146,59 +243,111 @@ function deepLink() {
 function statusPill(st) { return `<span class="pill"><i style="--c:${statusColour(st)}"></i>${esc(st.label)}</span>`; }
 function delayNote() {
   if (S.atLive.state === 'on') return '';
+  if (S.atLive.state === 'checking') return '<p class="note">Checking AT delays and service alerts…</p>';
   return `<p class="note">Late or on time, and live arrival times, switch on when Auckland Transport's trip-updates feed is connected to this page. Until then vehicles show grey: delay not known. Nothing here is guessed.</p>`;
 }
-function routeTitle(r) { const h = r.heads.map(cleanHead).filter(Boolean); return h.length > 1 ? `${esc(h[0])}` : esc(h[0] || ''); }
 function render() {
   const d = $('#detail'), sel = S.sel, now = Math.round(Date.now() / 1000);
+  $('#panel').hidden = !document.body.classList.contains('list-only') && !sel;
+  if ($('#panel').hidden) setPanelSmall(false);
   if (!S.positions && !sel) { d.innerHTML = '<p class="muted">Loading the live positions…</p>'; renderTruth(); return; }
   let html = '';
   if (!sel) {
     const c = S.counts || { bus: 0, train: 0, ferry: 0 };
-    html += `<h2>Where is my bus?</h2><p>${S.posSource === 'sample' ? 'In this saved sample' : 'Right now'}: <b>${c.bus}</b> buses, <b>${c.train}</b> trains and <b>${c.ferry}</b> ferries are out on trips across Auckland. Search a route, stop or ferry terminal, or tap a vehicle.</p>`;
+    html += `<h2>Routes and vehicles</h2><p>${S.posSource === 'sample' ? 'In this saved sample' : (!S.posError && X.timestampFresh(S.positions?.newestFix, now)) ? 'Latest live snapshot' : 'In the last available snapshot (not current)'}: <b>${c.bus}</b> buses, <b>${c.train}</b> trains and <b>${c.ferry}</b> ferries are out on trips across Auckland. Search a route number, stop or vehicle ID, or tap a vehicle.</p>`;
     if (S.atLive.state === 'on') {
       const tally = { 'on-time': 0, late: 0, early: 0, unknown: 0, cancelled: 0 };
       for (const v of S.positions.vehicles) if (v.routeId) tally[vehicleInfo(v).st.status]++;
       html += `<p class="mono">${tally['on-time']} on time · ${tally.late} late · ${tally.early} early · ${tally.unknown} not known</p>`;
       if (S.alerts.length) html += `<p class="muted">${S.alerts.length} service alerts are in force across the network. Choose a route or stop to see its own.</p>`;
     }
+    if (listOnly && S.positions) {
+      const trips = new Map();
+      for (const vehicle of S.positions.vehicles) {
+        const route = S.index.routes.get(vehicle.routeId);
+        if (!route || (S.mode !== 'all' && route.mode !== S.mode)) continue;
+        const item = trips.get(route.id) || { route, count: 0 };
+        item.count++; trips.set(route.id, item);
+      }
+      const routes = [...trips.values()].sort((a,b) => b.count - a.count || a.route.short.localeCompare(b.route.short));
+      html += '<h3>Routes in this snapshot</h3>' + (routes.length ? '<ul class="rows">' + routes.slice(0,12).map(({route,count}) => `<li><button type="button" class="row" data-route="${esc(route.id)}"><span class="r">${esc(route.short)}</span><span class="h">${esc(cleanHead(route.heads[0] || MODE_WORD[route.mode]))}</span><span class="w">${count}<small>vehicles</small></span></button></li>`).join('') + '</ul>' : '<p>No vehicles reported for this filter.</p>');
+    }
     html += delayNote();
     if (S.posSource === 'sample') html += `<p class="note warn">Live positions could not be reached (${esc(S.posError)}). Showing a saved sample of a real answer from ${esc(fmtTime(S.sampleAt))}. It is not live.</p>`;
     html += `<h3>Try</h3><div class="chips">${['70', 'NX1', 'E-W', 'DEV', 'Britomart', 'Devonport'].map((q) => `<button data-try="${q}">${q}</button>`).join('')}</div>`;
+  } else if (sel.kind === 'nearby' || sel.kind === 'saved') {
+    const near = sel.kind === 'nearby';
+    html += `<p class="panel-kicker">YOUR NEXT DEPARTURE</p><h2>${near ? 'Nearby stops' : 'Saved stops'}</h2>`;
+    if (near) html += `<p class="muted">${esc(sel.message || 'Choose a stop for departures. Distances are in a straight line, not walking directions.')}</p>`;
+    const rows = near ? sel.rows || [] : savedStops.map(id => ({stop:S.index.stops.get(id)})).filter(r=>r.stop);
+    html += rows.length ? `<ul class="rows stop-list">${rows.map(({stop,metres})=>`<li><button class="row" data-stop="${esc(stop.id)}"><span class="r">${esc(stop.code || '↗')}</span><span class="h"><b>${esc(stop.name)}</b><small>${esc(stop.modes.map(m=>MODE_WORD[m]).join(' · '))}</small></span><span class="w">${metres == null ? '›' : metres < 1000 ? metres+' m' : (metres/1000).toFixed(1)+' km'}</span></button></li>`).join('')}</ul>` : (near ? '' : '<p class="muted">Open a stop and choose Save stop to keep it here on this browser.</p>');
+    html += '<div class="actions"><button class="ghost" data-clear>Close</button></div>';
   } else if (sel.kind === 'vehicle') {
     const v = S.positions?.vehicles.find((x) => x.id === sel.id);
     if (!v) html += `<h2>Vehicle gone</h2><p class="muted">This vehicle is no longer in the live feed. It may have finished its trip.</p>`;
     else {
       const { r, u, st, mode } = vehicleInfo(v);
-      html += `<p class="muted">${MODE_WORD[mode]}</p><h2>${esc(r?.short || v.routeId)} <span class="muted" style="font-weight:400">${routeTitle(r || { heads: [] })}</span></h2>${statusPill(st)}`;
+      html += `<p class="muted">${r?.school ? 'School bus' : MODE_WORD[mode]} · vehicle ${esc(v.id)}</p><h2>${esc(r?.short || v.routeId || v.id)}</h2>${statusPill(st)}`;
       html += `<dl class="facts">`;
-      if (r?.heads?.length > 1) html += `<dt>Runs</dt><dd>${esc(cleanHead(r.heads[0]))} and back</dd>`;
+      if (r?.heads?.length) html += `<dt>Route destinations</dt><dd>${r.heads.map(cleanHead).filter(Boolean).map(esc).join(' · ')}<br><small>Direction of this vehicle not confirmed</small></dd>`;
       html += `<dt>Speed</dt><dd>${v.speedKmh == null ? 'not reported' : 'about ' + v.speedKmh + ' km/h'}</dd>`;
       if (v.occupancy != null) html += `<dt>Room</dt><dd>${esc(X.OCCUPANCY[v.occupancy] || 'not reported')}</dd>`;
-      html += `<dt>Position</dt><dd>reported ${ago(v.ts)}</dd>`;
-      if (u?.stopId) { const s = S.index.stops.get(u.stopId); html += `<dt>Last stop event</dt><dd>${esc(s?.name || u.stopId)}, ${u.event === 'departure' ? 'left' : 'reached'} ${X.nzClock(u.time)}</dd>`; }
+      const fresh = freshMappedVehicle(v,now);
+      html += `<dt>Position</dt><dd>${fresh ? 'AT live fix' : S.posSource==='sample' ? 'Saved sample, not live' : 'Last reported position'} · ${ago(v.ts)}</dd>`;
+      if (u?.stopId && X.timestampFresh(u.ts, now) && S.posSource === 'live' && !S.posError) { const s = S.index.stops.get(u.stopId); html += `<dt>Last stop event</dt><dd>${esc(s?.name || u.stopId)}, ${u.event === 'departure' ? 'left' : 'reached'} ${X.nzClock(u.time)}</dd>`; }
       html += `<dt>Vehicle</dt><dd class="mono">${esc(v.id)}</dd></dl>`;
-      if (!X.inArea(v.lat, v.lon)) html += `<p class="note">This vehicle is outside the 3D area (the central isthmus, about 21 by 19 km). It is listed here but not drawn.</p>`;
-      html += `<div class="actions"><button data-route="${esc(v.routeId)}">Whole route</button><button class="ghost" data-clear>Close</button></div>`;
+      if (!X.inArea(v.lat, v.lon)) html += `<p class="note">Showing live across Greater Auckland (outside the central 3D terrain mesh).</p>`;
+      html += `<div class="actions">${fresh ? S.world ? `<button data-track="${esc(v.id)}">Follow ${MODE_WORD[mode].toLowerCase()} in 3D</button>` : `<a href="${esc(followHref(v.id))}">Follow ${MODE_WORD[mode].toLowerCase()} in 3D</a>` : ''}<button class="ghost" data-route="${esc(v.routeId)}">Whole route</button><button class="ghost" data-clear>Close</button></div>`;
+      if (fresh) html += '<p class="muted mono">AT position · representative 3D vehicle</p>';
       html += delayNote();
     }
   } else if (sel.kind === 'route') {
     const r = S.index.routes.get(sel.id), vs = S.positions?.vehicles.filter((v) => v.routeId === sel.id) || [];
-    html += `<p class="muted">${MODE_WORD[r.mode]} route</p><h2>${esc(r.short)}</h2><p>${r.heads.map((h) => esc(cleanHead(h))).join('<br>')}</p>`;
+    html += `<p class="muted">${r.school ? 'School bus route' : MODE_WORD[r.mode]+' route'}</p><h2>${esc(r.short)}</h2><p>${r.heads.map(h=>esc(cleanHead(h))).join('<br>')}</p>`;
+    if (r.school) {
+      html += `<p class="note">School buses normally run on school days only. <a href="${esc(r.timetable || AT_SCHOOL_TIMETABLE)}" target="_blank" rel="noopener noreferrer">Official AT school timetable ↗</a></p>`;
+      if(r.timetableStops?.length) html += `<details class="school-stops"><summary>Find a stop on this route</summary><ul class="rows">${r.timetableStops.map(s=>`<li><button class="row" data-stop="${esc(s.id)}"><span class="r">${esc(s.code)}</span><span class="h">${esc(s.name)}</span><span class="w">›</span></button></li>`).join('')}</ul></details>`;
+    }
     const al = X.alertsFor(S.alerts, { routeIds: [sel.id] }, now); html += al.map(alertHtml).join('');
-    html += `<h3>Out on this route now · ${vs.length}</h3>`;
-    html += vs.length ? `<ul class="rows">${vs.map((v) => { const { st } = vehicleInfo(v); return `<li class="row" data-vehicle="${esc(v.id)}"><span class="r"><i style="--c:${statusColour(st)}"></i></span><span class="h">${esc(S.atLive.state === 'on' ? st.label : v.speedKmh ? 'Moving, about ' + v.speedKmh + ' km/h' : v.speedKmh === 0 ? 'Stopped' : 'Speed not reported')}<small>${S.atLive.state === 'on' && v.speedKmh != null ? 'about ' + v.speedKmh + ' km/h · ' : ''}reported ${ago(v.ts)}${X.inArea(v.lat, v.lon) ? '' : ' · outside the 3D area'}</small></span><span class="w">›</span></li>`; }).join('')}</ul>` : `<p class="muted">No vehicle on this route is in the live feed right now.</p>`;
+    const mapped = vs.filter(v=>freshMappedVehicle(v,now)).sort((a,b)=>b.ts-a.ts);
+    const demo = qs.get('demo') === 'at';
+    const downtown = demo ? mapped.find(isWaterfrontFix) : null;
+    if (mapped.length && r.mode === 'bus') {
+      const candidate=downtown || mapped[0];
+      html += `<section class="follow-feature"><div><b>${mapped.length} live ${mapped.length===1?'bus':'buses'} on the map</b><small>AT fix ${ago(candidate.ts)}${downtown ? ' · downtown demo' : ''}</small></div>${S.world ? `<button data-track="${esc(candidate.id)}">Follow a bus</button>` : `<a href="${esc(followHref(candidate.id))}">Follow a bus</a>`}</section>`;
+    }
+    if (demo && r.mode === 'bus') {
+      const alternatives = ['70','CTY','75'].map(short=>[...S.index.routes.values()].find(item=>item.short===short && item.mode==='bus')).filter(item=>item && item.id!==r.id);
+      if (!mapped.length && (S.positions || S.posError)) html += '<p class="note">No recent AT position for this route in the 3D area. Try another route below.</p>';
+      if (alternatives.length) html += `<div class="demo-routes" aria-label="Demo routes"><span>Try another route</span><div class="chips">${alternatives.map(item=>{
+        const fixes = (S.positions?.vehicles || []).filter(v=>v.routeId===item.id && freshMappedVehicle(v,now));
+        const city = fixes.filter(isWaterfrontFix).length;
+        return `<button type="button" data-route="${esc(item.id)}"><b>${item.short==='CTY'?'CityLink · CTY':esc(item.short)}</b><small>${city?city+' downtown':fixes.length?fixes.length+' live':S.positions||S.posError?'No live fix':'Checking…'}</small></button>`;
+      }).join('')}</div></div>`;
+    }
+    html += `<h3>Vehicles reported on this route · ${vs.length}</h3>`;
+    html += !S.positions && !S.posError ? '<p class="muted">Checking Auckland Transport for live positions…</p>' : vs.length ? `<ul class="rows">${vs.map((v) => { const { st } = vehicleInfo(v); return `<li><button type="button" class="row" data-vehicle="${esc(v.id)}"><span class="r"><i style="--c:${statusColour(st)}"></i></span><span class="h">${esc(S.atLive.state === 'on' ? st.label : v.speedKmh ? 'Moving, about ' + v.speedKmh + ' km/h' : v.speedKmh === 0 ? 'Stopped' : 'Speed not reported')}<small>${S.atLive.state === 'on' && v.speedKmh != null ? 'about ' + v.speedKmh + ' km/h · ' : ''}vehicle ${esc(v.id)} · ${S.posSource==='sample'?'saved sample, not live':freshMappedVehicle(v,now)?'live fix '+ago(v.ts):'last reported '+ago(v.ts)}${X.inArea(v.lat, v.lon) ? '' : ' · outside the 3D area'}</small></span><span class="w">›</span></button></li>`; }).join('')}</ul>` : `<p class="muted">${S.posError || S.posSource==='sample' ? 'Live positions are unavailable.' : 'No live position reported for this route right now.'}</p>`;
     html += delayNote() + `<div class="actions"><button class="ghost" data-clear>Close</button></div>`;
   } else if (sel.kind === 'stop') {
     const s = S.index.stops.get(sel.id);
     html += `<p class="muted">${s.modes.includes('ferry') ? 'Ferry terminal' : s.modes.includes('train') ? 'Train station' : 'Stop'}${s.code ? ` · ${esc(s.code)}` : ''}</p><h2>${esc(s.name)}</h2>`;
     html += `<div class="chips">${s.routes.map((id) => S.index.routes.get(id)).filter(Boolean).sort((a, b) => a.short.localeCompare(b.short, 'en', { numeric: true })).map((r) => `<button data-route="${esc(r.id)}">${esc(r.short)}</button>`).join('')}</div>`;
+    if(S.nearStreetNames?.length)html += `<p class="muted" data-linz-streets>Nearby streets: ${S.nearStreetNames.map(esc).join(' · ')} <small><a href="https://data.linz.govt.nz/layer/123110-nz-addresses-roads/" target="_blank" rel="noopener noreferrer" title="LINZ NZ Addresses: Roads, CC BY 4.0">LINZ</a></small></p>`;
     const ids = s.children?.length ? [s.id, ...s.children] : [s.id];
     html += X.alertsFor(S.alerts, { routeIds: [], stopIds: ids }, now).map(alertHtml).join('');
-    html += `<h3>Next arriving</h3>` + arrivalsHtml(s);
+    html += `<div class="stop-heading"><h3>Next departures</h3><button class="save-stop" data-save-stop="${esc(s.id)}" aria-pressed="${savedStops.includes(s.id)}">${savedStops.includes(s.id) ? 'Saved ✓' : 'Save stop'}</button></div>` + arrivalsHtml(s);
     html += `<div class="actions"><button class="ghost" data-clear>Close</button></div>`;
   }
-  d.innerHTML = html + '<p class="sources"></p>'; renderTruth();
+  if (d.innerHTML !== html) {
+    const active = d.contains(document.activeElement) ? document.activeElement : null;
+    const identity = active ? [...active.attributes].filter(a=>a.name.startsWith('data-')).map(a=>[a.name,a.value]) : [];
+    const wasOpen = schoolDetailRoute===sel?.id && d.querySelector('.school-stops')?.open;
+    d.innerHTML = html;
+    schoolDetailRoute=sel?.kind==='route'?sel.id:null;
+    if(wasOpen && d.querySelector('.school-stops'))d.querySelector('.school-stops').open=true;
+    if (identity.length) [...d.querySelectorAll('button')].find(b=>identity.every(([k,v])=>b.getAttribute(k)===v))?.focus({ preventScroll: true });
+  }
+  renderTruth();
 }
 function arrivalsHtml(s) {
   const a = S.arrivals;
@@ -206,57 +355,149 @@ function arrivalsHtml(s) {
   if (a.off || a.failed) {
     const near = X.vehiclesForStop(s, S.positions?.vehicles || []);
     let h = `<p class="note">${a.failed ? 'The timetable for this stop could not be read just now.' : "Live arrival times need Auckland Transport's trip updates, which are not connected to this page yet."} Meanwhile, these vehicles are out on routes that stop here, nearest first. Distance is a straight line, not a time, and a vehicle may be heading away.</p>`;
-    h += near.length ? `<ul class="rows">${near.map((v) => { const r = S.index.routes.get(v.routeId); return `<li class="row" data-vehicle="${esc(v.id)}"><span class="r">${esc(r?.short || v.routeId)}</span><span class="h">${esc(cleanHead(r?.heads?.[0] || ''))}<small>reported ${ago(v.ts)}</small></span><span class="w">${v.metres < 1000 ? v.metres + ' m' : (v.metres / 1000).toFixed(1) + ' km'}<small>away</small></span></li>`; }).join('')}</ul>` : `<p class="muted">No vehicle on these routes is in the live feed right now.</p>`;
+    h += near.length ? `<ul class="rows">${near.map((v) => { const r = S.index.routes.get(v.routeId); return `<li><button type="button" class="row" data-vehicle="${esc(v.id)}"><span class="r">${esc(r?.short || v.routeId)}</span><span class="h">${'Direction not confirmed'}<small>reported ${ago(v.ts)}</small></span><span class="w">${v.metres < 1000 ? v.metres + ' m' : (v.metres / 1000).toFixed(1) + ' km'}<small>away</small></span></button></li>`; }).join('')}</ul>` : `<p class="muted">No vehicle on these routes is in the live feed right now.</p>`;
     return h;
   }
-  if (!a.rows.length) return `<p class="muted">Nothing due here in the next two hours by the timetable.</p>`;
-  return `<ul class="rows">${a.rows.map((r) => { const st = r.status === 'live' ? X.delayStatus({ delay: r.delay }, 0) : r.status === 'cancelled' ? { status: 'cancelled', label: 'Cancelled' } : { status: 'unknown', label: 'Timetable only' };
-    return `<li class="row" data-route="${esc(r.routeId)}"><span class="r">${esc(r.route)}</span><span class="h">${esc(cleanHead(r.headsign))}<small><i style="--c:${statusColour(st)}"></i> ${esc(st.label)}${r.status === 'live' ? '' : ''}</small></span><span class="w">${r.status === 'cancelled' ? '–' : r.dueMin === 0 ? 'Due' : r.dueMin + ' min'}<small>${r.status === 'live' ? 'live ' + X.nzClock(r.predicted) : 'timetable ' + X.nzClock(r.scheduled)}</small></span></li>`; }).join('')}</ul>`
+  // Recompute when an update ages out or a subsequent poll fails. Never freeze a once-fresh ETA.
+  const rows = X.arrivalsForStop(a.trips, S.updates, Math.round(Date.now() / 1000), { routes: S.index.routes, limit: 10 });
+  if (!rows.length) return a.partial ? `<p class="note">The timetable was only available for some platforms. <a href="https://at.govt.nz/bus-train-ferry/service-announcements/check-before-you-travel">Check with AT.</a></p>` : `<p class="muted">Nothing due here in the next two hours by the timetable.</p>`;
+  return `<ul class="rows">${rows.map((r) => { const st = r.status === 'estimated' ? { status: 'unknown', label: 'Estimate from last reported delay' } : r.status === 'cancelled' ? { status: 'cancelled', label: 'Cancelled' } : { status: 'unknown', label: r.status === 'stale' ? 'Scheduled · update stale' : 'Scheduled' };
+    return `<li><button type="button" class="row" data-route="${esc(r.routeId)}"><span class="r">${esc(r.route)}</span><span class="h">${esc(cleanHead(r.headsign))}<small><i style="--c:${statusColour(st)}"></i> ${esc(st.label)}</small></span><span class="w">${r.status === 'cancelled' ? '–' : r.dueMin === 0 ? 'Due' : r.dueMin + ' min'}<small>${r.status === 'estimated' ? 'estimated ' + X.nzClock(r.predicted) : 'scheduled ' + X.nzClock(r.scheduled)}</small></span></button></li>`; }).join('')}</ul>`
+    + (a.partial ? `<p class="note">Some platform timetables were unavailable.</p>` : '')
     + (a.verified === false ? `<p class="muted mono">Timetable from AT's GTFS API through at-live; this link is new and still being checked.</p>` : '');
 }
-function alertHtml(a) { return `<div class="alert"><b>${esc(a.header || 'Service alert')}</b>${esc(a.description).slice(0, 400)}</div>`; }
+function alertHtml(a) { return `<div class="alert"><b>${esc(a.header || 'Service alert')}</b>${esc(a.description).slice(0, 400)} <a href="https://at.govt.nz/bus-train-ferry/service-announcements/check-before-you-travel">Check official AT travel updates</a></div>`; }
 function fmtTime(iso) { const t = Date.parse(iso); return Number.isFinite(t) ? new Intl.DateTimeFormat('en-NZ', { timeZone: 'Pacific/Auckland', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(t) : 'an earlier time'; }
 function renderTruth() {
   const p = S.positions, sun = S.world?.sun;
-  const pos = !p ? 'Positions: loading' : S.posSource === 'sample' ? `Positions: SAVED SAMPLE from ${fmtTime(S.sampleAt)}, not live` : `Positions: Auckland Transport, live, newest fix ${X.nzClock(p.newestFix)} (${ago(p.newestFix)})`;
-  const del = S.atLive.state === 'on' ? `Delays and alerts: AT trip updates ${ago(S.atLive.at)}` : `Delays: not connected yet`;
+  const current = p && !S.posError && X.timestampFresh(p.newestFix, Math.round(Date.now() / 1000));
+  const pos = !p ? (S.posError ? 'Positions: unavailable' : 'Positions: loading') : S.posSource === 'sample' ? `Positions: SAVED SAMPLE from ${fmtTime(S.sampleAt)}, not live` : `Positions: Auckland Transport, ${current ? 'live' : 'stale or unavailable'}, newest fix ${X.nzClock(p.newestFix)} (${ago(p.newestFix)})`;
+  const del = S.atLive.state === 'on' ? `Delays and alerts: AT trip updates ${ago(S.atLive.at)}` : S.atLive.state === 'checking' ? 'Delays: checking' : 'Delays: unavailable';
   const sunTxt = sun ? (sun.elevation > 0 ? ` · sun ${Math.round(sun.elevation)}° up` : ' · sun down') : '';
-  const short = !p ? 'Loading' : S.posSource === 'sample' ? `SAVED SAMPLE ${fmtTime(S.sampleAt)}, not live` : `Live · newest fix ${X.nzClock(p.newestFix)} (${ago(p.newestFix)})`;
-  const src = document.querySelector('.sources'); if (src) src.innerHTML = sourcesHtml(pos, del);
-  $('#truth').innerHTML = `<span class="short">${esc(short)} · ${S.atLive.state === 'on' ? 'delays live' : 'delays not connected'} · AT data CC BY 4.0 · more in the panel</span><span class="long">${esc(pos)} · ${esc(del)} · Routes and stops: AT GTFS timetable ${esc(gtfsSpan())} · Contains Auckland Transport data, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Ground: LINZ CC BY 4.0, © OpenStreetMap contributors ODbL${esc(sunTxt + skyNote)}</span>`;
+  const short = !p ? (S.posError ? 'Positions unavailable' : 'Loading') : S.posSource === 'sample' ? `SAVED SAMPLE ${fmtTime(S.sampleAt)}, not live` : `${current ? 'Live' : 'Stale or unavailable'} · newest fix ${X.nzClock(p.newestFix)} (${ago(p.newestFix)})`;
+  const src = $('#source-detail'), content = sourcesHtml(pos, del) + esc(sunTxt + skyNote);
+  if (src.innerHTML !== content && !src.contains(document.activeElement)) src.innerHTML = content;
+  const live = $('#truth-live');
+  live.dataset.state = S.posSource === 'sample' ? 'sample' : current ? 'current' : 'other';
+  live.textContent = short + (S.atLive.state === 'on' ? '' : S.atLive.state === 'checking' ? ' · checking delays' : ' · no delay feed');
 }
 function gtfsSpan() { const f = (d) => d && /^\d{8}$/.test(d) ? new Intl.DateTimeFormat('en-NZ', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }).format(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8))) : ''; return S.gtfs?.feedStart ? `${f(S.gtfs.feedStart)} to ${f(S.gtfs.feedEnd)}` : ''; }
 function sourcesHtml(pos, del) {
-  return `<b>Where this comes from.</b> ${esc(pos)}. ${esc(del)}${S.atLive.state === 'on' ? '' : ' (at-live is not switched on)'}. Routes, stops and route lines: Auckland Transport GTFS, timetable ${esc(gtfsSpan())}. Contains Auckland Transport data, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Ground heights: LINZ 8 m DEM via AWS Terrain Tiles, CC BY 4.0 (underlying data © RSHL). Land, water, roads and buildings: © OpenStreetMap contributors, ODbL 1.0, via OpenFreeMap. Building heights are OSM heights or levels where mapped, otherwise a 5 m default. Weather: Open-Meteo, modelled. Vehicles are drawn in code at typical sizes; they are not the actual vehicle.`;
+  return `<b>Where this comes from.</b> ${esc(pos)}. ${esc(del)}${S.atLive.state === 'on' ? '' : ' (at-live is not switched on)'}. Routes, stops and route lines: Auckland Transport GTFS, timetable ${esc(gtfsSpan())}. School route 413 also uses the separate AT school timetable. Other school numbers may be indexed from exact live feed route IDs, without a schedule or route line. Contains Auckland Transport data, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. <br><b>Static waterfront photography.</b> Auckland 0.075 m Urban Aerial Photos (2024–2025), Survey capture range: February 2024 to March 2025; exact flight days not supplied in these tiles’ metadata. Accessed 25 Nov 2026 from <a href="https://registry.opendata.aws/nz-imagery/">New Zealand Imagery</a>, licensed by Auckland Council for re-use under CC BY 4.0. A cropped, downsampled visual layer, not live imagery or measured façades.<br><b>Ferry Building detail.</b> Model aligned to the OSM footprint. Roof heights cross-checked with <a href="https://data.linz.govt.nz/">LINZ Data Service</a> Auckland Part 1 2024 LiDAR licensed by Auckland Council, CC BY 4.0. The façade is inferred, not surveyed. Masonry and terracotta textures adapted from <a href="https://commons.wikimedia.org/wiki/File:Auckland_Ferry_Terminal_from_Harbour.jpg">Alexander Klink’s 2006 photo</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.<br><b>Terrain and model.</b> Ground heights: LINZ 8 m DEM via AWS Terrain Tiles, CC BY 4.0 (underlying data © RSHL). Land, water, roads and buildings: © OpenStreetMap contributors, ODbL 1.0, via OpenFreeMap. Building heights are OSM heights or levels where mapped, otherwise a 5 m default. Weather: Open-Meteo, modelled. Vehicles are drawn in code at typical sizes; they are not the actual vehicle.`;
 }
 function fmtDate(iso) { const t = Date.parse(iso); return Number.isFinite(t) ? new Intl.DateTimeFormat('en-NZ', { timeZone: 'Pacific/Auckland', day: 'numeric', month: 'short', year: 'numeric' }).format(t) : ''; }
 
 // ------------------------------------------------------------------------------------------------ interactions
+function setPanelSmall(small) {
+  $('#panel').classList.toggle('small', small);
+  $('#grip').setAttribute('aria-expanded', String(!small));
+  $('#grip').textContent = small ? 'Show results' : 'Minimise';
+}
 function wireUi() {
-  const q = $('#q'), list = $('#results'); let items = [], hi = -1;
+  const q = $('#q'), list = $('#results'), empty = $('#search-empty'); let items = [], hi = -1;
+  const hideResults = () => { list.hidden = empty.hidden = true; q.setAttribute('aria-expanded','false'); q.removeAttribute('aria-activedescendant'); };
+  $('#near-me').onclick = () => {
+    hideResults();
+    const sel = {kind:'nearby',message:'Finding stops near you…'}; void select(sel);
+    const request = locationRun;
+    const show = message => { if (locationRun === request && S.sel===sel) { sel.message=message; render(); } };
+    if (!navigator.geolocation) { show('Location is unavailable. Search by stop name or stop number above.'); return; }
+    navigator.geolocation.getCurrentPosition(({coords})=>{
+      if (request!==locationRun || S.sel!==sel) return;
+      sel.rows=nearbyStops(S.index,coords.latitude,coords.longitude,{mode:S.mode});
+      show(sel.rows.length ? '' : 'No stops for this filter within 1.4 km. Try All or search by stop name.');
+    },()=>show('Location wasn’t available. Search by stop name or stop number above.'),{enableHighAccuracy:false,timeout:8000,maximumAge:120000});
+  };
+  $('#saved-stops').onclick = () => { hideResults(); void select({kind:'saved'}); };
   const show = () => {
-    items = X.search(S.index, q.value, 10); hi = -1;
+    items = X.searchTransport(S.index,q.value,{vehicles:S.positions?.vehicles,liveFeed:S.posSource==='live'&&!S.posError,nowSec:Math.round(Date.now()/1000)}); hi = -1; q.removeAttribute('aria-activedescendant');
     list.innerHTML = items.map((it, i) => it.kind === 'route'
-      ? `<li role="option" data-i="${i}"><span class="k">${MODE_WORD[it.route.mode]}</span><span><span class="t">${esc(it.route.short)}</span><span class="s">${esc(cleanHead(it.route.heads[0] || ''))}</span></span></li>`
-      : `<li role="option" data-i="${i}"><span class="k">${it.kind === 'ferry' ? 'Ferry' : it.kind === 'station' ? 'Station' : 'Stop'}</span><span><span class="t">${esc(it.stop.name)}</span><span class="s">${it.stop.code ? 'Stop ' + esc(it.stop.code) + ' · ' : ''}${it.stop.routes.length} routes</span></span></li>`).join('');
+      ? `<li role="option" id="at-search-${i}" data-i="${i}"><span class="k">${it.route.school?'School bus':MODE_WORD[it.route.mode]+' route'}</span><span><span class="t">${esc(it.route.short)}</span><span class="s">${esc(cleanHead(it.route.heads[0] || ''))}</span></span></li>`
+      : it.kind === 'vehicle'
+      ? `<li role="option" id="at-search-${i}" data-i="${i}"><span class="k">Vehicle ID</span><span><span class="t">${esc(it.id)}</span><span class="s">${it.route ? 'Route '+esc(it.route.short)+' · ' : ''}${it.live ? 'Live fix' : S.posSource==='sample' ? 'Saved sample, not live' : 'Last reported position'}</span></span></li>`
+      : `<li role="option" id="at-search-${i}" data-i="${i}"><span class="k">${it.kind === 'ferry'  ? 'Ferry' : it.kind === 'station' ? 'Station' : 'Stop'}</span><span><span class="t">${esc(it.stop.name)}</span><span class="s">${it.stop.code ? 'Stop ' + esc(it.stop.code) + ' · ' : ''}${it.stop.routes.length} routes</span></span></li>`).join('');
+    empty.hidden = !q.value.trim() || !!items.length;
+    if (!empty.hidden) empty.innerHTML = /^(?:vehicle|fleet|#)/i.test(q.value.trim())
+      ? (!S.positions&&!S.posError ? 'Checking live vehicle IDs…' : 'No exact match for that ID in the available feed. The number on the vehicle may not match its AT feed ID.')
+      : `No match. Try a route like 413, a stop name or number, or “vehicle” followed by the ID shown in this app. <a href="${AT_SCHOOL_TIMETABLE}" target="_blank" rel="noopener noreferrer">AT school bus timetables</a>.`;
     list.hidden = !items.length; q.setAttribute('aria-expanded', String(!!items.length));
   };
-  const choose = (it) => { if (!it) return; list.hidden = true; q.blur(); q.value = it.kind === 'route' ? it.route.short : it.stop.name; select(it.kind === 'route' ? { kind: 'route', id: it.id } : { kind: 'stop', id: it.id }); };
+  refreshSearch = () => { if (document.activeElement===q && q.value && hi===-1) show(); };
+  if (q.value) show();
+  const choose = (it) => { if (!it) return; hideResults(); setPanelSmall(false); q.blur(); q.value = it.kind === 'route' ? it.route.short : it.kind === 'vehicle' ? 'vehicle '+it.id : it.stop.name; void select({kind:it.kind === 'route' || it.kind === 'vehicle' ? it.kind : 'stop',id:it.id},{closeUp:it.kind==='vehicle'&&freshMappedVehicle(it.vehicle)}); };
   q.addEventListener('input', show); q.addEventListener('focus', () => q.value && show());
   q.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); hi = Math.max(0, Math.min(items.length - 1, hi + (e.key === 'ArrowDown' ? 1 : -1))); [...list.children].forEach((li, i) => li.setAttribute('aria-selected', String(i === hi))); }
-    else if (e.key === 'Enter') { e.preventDefault(); choose(items[Math.max(0, hi)]); } else if (e.key === 'Escape') { list.hidden = true; }
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && items.length) { e.preventDefault(); hi = Math.max(0, Math.min(items.length - 1, hi + (e.key === 'ArrowDown' ? 1 : -1))); [...list.children].forEach((li, i) => li.setAttribute('aria-selected', String(i === hi))); q.setAttribute('aria-activedescendant','at-search-'+hi); list.children[hi]?.scrollIntoView({block:'nearest'}); }
+    else if (e.key === 'Enter') { e.preventDefault(); choose(items[Math.max(0, hi)]); } else if (e.key === 'Escape') hideResults();
   });
   list.addEventListener('pointerdown', (e) => { const li = e.target.closest('li'); if (li) { e.preventDefault(); choose(items[+li.dataset.i]); } });
-  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.search')) list.hidden = true; });
-  document.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { S.mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); pushVehicles(); });
-  document.querySelectorAll('[data-view]').forEach((b) => b.onclick = () => { S.world?.unfollow(); const v = S.world?.views[b.dataset.view]; if (v) S.world.flyTo(v.t, Math.hypot(v.p[0] - v.t[0], v.p[1], v.p[2] - v.t[2]), Math.asin(v.p[1] / Math.hypot(v.p[0] - v.t[0], v.p[1], v.p[2] - v.t[2]))); });
-  $('#grip').onclick = () => $('#panel').classList.toggle('small');
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.search')) hideResults(); });
+  document.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { S.mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); pushVehicles(); if (listOnly) render(); });
+  const flyIn = $('#fly-in');
+  function flightSubject() {
+    if (S.sel?.kind === 'stop') {
+      const stop = S.index.stops.get(S.sel.id);
+      if (stop && X.inArea(stop.lat, stop.lon)) return {kind:'stop', lat:stop.lat, lon:stop.lon};
+    }
+    if (S.sel?.kind === 'vehicle' && S.posSource === 'live' && !S.posError) {
+      const v = S.positions?.vehicles.find((x) => x.id === S.sel.id);
+      if (v && S.index.routes.get(v.routeId)?.mode === 'ferry' && X.inArea(v.lat, v.lon) && X.timestampFresh(v.ts, Math.round(Date.now()/1000))) {
+        return {kind:'ferry', lat:v.lat, lon:v.lon};
+      }
+    }
+    return null;
+  }
+  flyIn.onclick = () => {
+    const w = S.world; if (!w) return;
+    if (w.flying) { w.stopFlight(); return; }
+    let dest = w.views.waterfront;
+    const subject = flightSubject();
+    if (subject) {
+      const {x,z} = X.toWorld(subject.lat,subject.lon), y = subject.kind === 'ferry' ? 0 : w.heightAt(x,z);
+      dest = {t:[x,y+5,z],p:[x+125,y+140,z-320]};
+    }
+    w.flyCinematic(dest, { fromHarbour: !!subject });
+  };
+  document.querySelectorAll('[data-view]').forEach((b) => b.onclick = () => {
+    const w = S.world, view = w?.views[b.dataset.view]; if (!view) return; w.unfollow(); w.setView(view);
+  });
+  const lightBtn = $('#light-mode');
+  if (lightBtn) {
+    const modes = ['live', 'golden', 'day'];
+    let li = 0;
+    lightBtn.onclick = () => {
+      li = (li + 1) % modes.length;
+      const m = modes[li];
+      lightBtn.textContent = m === 'live' ? '☀ Light: Live' : m === 'golden' ? '🌇 Light: Golden' : '☀ Light: Day';
+      skyNote = m === 'live' ? '' : m === 'golden' ? ' · sky preview set to Golden Hour' : ' · sky preview set to Clear Day';
+      S.world?.setLightPreset?.(m, S.weather?.cloudPct ?? null);
+      renderTruth();
+    };
+  }
+  canvas.addEventListener('keydown', () => S.world?.stopFlight());
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') S.world?.stopFlight(); });
+  $('#grip').onclick = () => setPanelSmall(!$('#panel').classList.contains('small'));
   $('#detail').addEventListener('click', (e) => {
-    const t = e.target.closest('[data-vehicle],[data-route],[data-clear],[data-try]'); if (!t) return;
+    const t = e.target.closest('[data-vehicle],[data-route],[data-clear],[data-try],[data-stop],[data-save-stop],[data-track]'); if (!t) return;
     if (t.dataset.try) { q.value = t.dataset.try; q.focus(); show(); return; }
+    if (t.dataset.track) {
+      const v=S.positions?.vehicles.find(x=>x.id===t.dataset.track);
+      if (freshMappedVehicle(v)) void select({kind:'vehicle',id:v.id},{closeUp:true});
+      else render();
+      return;
+    }
+    if (t.dataset.saveStop) {
+      const id=t.dataset.saveStop; savedStops = savedStops.includes(id) ? savedStops.filter(x=>x!==id) : [id,...savedStops].slice(0,12);
+      try { localStorage.setItem('assembl-auckland-stops-v1', JSON.stringify(savedStops)); } catch {}
+      render(); return;
+    }
+    if (t.dataset.stop) { const stop=S.index.stops.get(t.dataset.stop); if (stop) { q.value=stop.name; void select({kind:'stop',id:stop.id}); } return; }
     if ('clear' in t.dataset) { q.value = ''; select(null); return; }
-    if (t.dataset.vehicle) select({ kind: 'vehicle', id: t.dataset.vehicle }); else if (t.dataset.route) select({ kind: 'route', id: t.dataset.route });
+    if (t.dataset.vehicle) select({ kind: 'vehicle', id: t.dataset.vehicle }); else if (t.dataset.route) {
+      const route = S.index.routes.get(t.dataset.route);
+      if (route && t.closest('.demo-routes')) q.value = route.short;
+      select({ kind: 'route', id: t.dataset.route });
+    }
   });
   // taps on the city pick the nearest vehicle marker
   let down = null;
@@ -264,16 +505,130 @@ function wireUi() {
   canvas.addEventListener('pointerup', (e) => {
     if (!down || !e.isPrimary || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6 || !S.world) return;
     const r = canvas.getBoundingClientRect(), id = S.world.pick(e.clientX - r.left, e.clientY - r.top, phone ? 34 : 24);
-    if (id) select({ kind: 'vehicle', id }, { fly: false });
+    if (id) { setPanelSmall(false); select({ kind: 'vehicle', id }, { fly: false }); }
   });
   canvas.addEventListener('pointerdown', () => S.world?.unfollow(), { capture: false });
   // label over the chosen vehicle
   const label = $('#label');
   if (S.world) S.world.onFrame = () => {
+    const subject = flightSubject();
+    const cameraLabel = S.world.flying ? 'Stop flight' : subject?.kind === 'ferry' ? 'Fly to ferry' : subject ? 'Fly to stop' : 'Fly in';
+    if (flyIn.textContent !== cameraLabel) {
+      flyIn.textContent = cameraLabel;
+      flyIn.title = subject?.kind === 'ferry' ? 'Fly from Waitematā Harbour to the ferry’s latest reported position' : subject ? 'Fly from Waitematā Harbour to the selected stop or ferry terminal' : 'Fly closer to the Auckland waterfront';
+    }
     if (S.sel?.kind !== 'vehicle') { label.hidden = true; return; }
-    const p = S.world.screenOf(S.sel.id), v = S.positions?.vehicles.find((x) => x.id === S.sel.id);
+    const p = S.world.screenOf(S.sel.id, S.closeUpBus ? 6 : 20), v = S.positions?.vehicles.find((x) => x.id === S.sel.id);
+    if (S.closeUpBus && (!v || S.posSource !== 'live' || S.posError || !X.timestampFresh(v.ts, Math.round(Date.now()/1000)))) S.world.unfollow();
     if (!p || !v) { label.hidden = true; return; }
     const { r, st } = vehicleInfo(v); label.hidden = false; label.style.left = p[0] + 'px'; label.style.top = p[1] + 'px';
-    label.innerHTML = `${esc(r?.short || v.routeId)}<small>${esc(st.status === 'unknown' ? (v.speedKmh != null ? v.speedKmh + ' km/h' : '') : st.label)}</small>`;
+    const caption = `${esc(r?.short || v.routeId)}<small>${esc(st.status === 'unknown' ? (v.speedKmh != null ? v.speedKmh + ' km/h' : '') : st.label)}</small>`;
+    if (label.innerHTML !== caption) label.innerHTML = caption;
   };
+}
+
+// 1-click hi-res PNG still export for Auckland live
+const aklStillBtn = document.getElementById('akl-still');
+if (aklStillBtn) {
+  aklStillBtn.addEventListener('click', () => {
+    const cv = document.getElementById('scene');
+    if (!cv) return;
+    requestAnimationFrame(() => {
+      try {
+        const out = document.createElement('canvas');
+        out.width = cv.width;
+        out.height = cv.height;
+        const ctx = out.getContext('2d');
+        ctx.drawImage(cv, 0, 0);
+        const barH = Math.max(36, Math.round(out.height * 0.042));
+        ctx.fillStyle = 'rgba(246, 241, 237, 0.92)';
+        ctx.fillRect(0, out.height - barH, out.width, barH);
+        ctx.fillStyle = '#240B21';
+        ctx.font = `500 ${Math.round(barH * 0.42)}px "Instrument Sans", system-ui, sans-serif`;
+        ctx.fillText('assembl. lab · Auckland live (Tāmaki Makaurau)', 18, out.height - Math.round(barH * 0.34));
+        const a = document.createElement('a');
+        a.download = `assembl-auckland-live-${new Date().toISOString().slice(0, 10)}.png`;
+        a.href = out.toDataURL('image/png');
+        a.click();
+      } catch (e) { console.warn('Auckland live still export:', e); }
+    });
+  });
+}
+
+// ── Google Photorealistic 3D Tiles toggle wiring (Cloudflare /api/google-tiles or user Map Tiles key)
+{
+  const btn = document.getElementById('photo-3d-btn');
+  const pop = document.getElementById('photo-3d-popover');
+  const closeBtn = document.getElementById('p3d-close');
+  const keyInput = document.getElementById('p3d-key');
+  const connectBtn = document.getElementById('p3d-connect');
+  const msgEl = document.getElementById('p3d-msg');
+
+  let proxyReady = null;
+
+  async function activatePhoto3D(worldObj, { useProxy = false, apiKey = '' } = {}) {
+    if (!worldObj || typeof worldObj.setPhotoMesh !== 'function') return;
+    worldObj.setPhotoCallbacks({
+      onStatus: (s) => { if (msgEl) msgEl.textContent = s; },
+      onAttribution: (attr) => {
+        const t = document.getElementById('truth-live');
+        if (t && attr && !t.textContent.includes('Google')) {
+          t.textContent = `${t.textContent} · 3D Tiles ${attr}`;
+        }
+      }
+    });
+    await worldObj.setPhotoMesh(true, { useProxy, apiKey });
+    if (btn) btn.setAttribute('aria-pressed', 'true');
+    if (pop) pop.hidden = true;
+  }
+
+  if (closeBtn && pop) closeBtn.addEventListener('click', () => { pop.hidden = true; });
+
+  if (btn) {
+    btn.addEventListener('click', async () => {
+      const worldObj = S.world || window.liveWorld;
+      if (!worldObj || typeof worldObj.setPhotoMesh !== 'function') return;
+
+      if (worldObj.photoMeshActive) {
+        await worldObj.setPhotoMesh(false);
+        btn.setAttribute('aria-pressed', 'false');
+        if (pop) pop.hidden = true;
+        return;
+      }
+
+      if (proxyReady === null) {
+        const st = await checkCloudflareTilesProxy();
+        proxyReady = Boolean(st && st.configured);
+      }
+      if (proxyReady) {
+        try { await activatePhoto3D(worldObj, { useProxy: true }); return; }
+        catch (err) { if (msgEl) msgEl.textContent = String(err?.message || err); }
+      }
+
+      const saved = getSavedGoogleTilesKey();
+      if (saved) {
+        try { await activatePhoto3D(worldObj, { useProxy: false, apiKey: saved }); return; }
+        catch (err) { if (msgEl) msgEl.textContent = String(err?.message || err); }
+      }
+
+      if (pop) {
+        pop.hidden = false;
+        if (keyInput) keyInput.focus();
+      }
+    });
+  }
+
+  if (connectBtn && keyInput) {
+    connectBtn.addEventListener('click', async () => {
+      const k = keyInput.value.trim();
+      if (!k) { if (msgEl) msgEl.textContent = 'Paste a Google Maps Map Tiles API key first.'; return; }
+      saveGoogleTilesKey(k);
+      if (msgEl) msgEl.textContent = 'Streaming Google 3D Tiles…';
+      try {
+        await activatePhoto3D(S.world || window.liveWorld, { useProxy: false, apiKey: k });
+      } catch (err) {
+        if (msgEl) msgEl.textContent = `Could not load tiles: ${err?.message || err}`;
+      }
+    });
+  }
 }

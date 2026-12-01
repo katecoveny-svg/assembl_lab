@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>assembl. — Aotearoa 3D Architecture, Pool F9 &amp; Native Planting Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- Full-bleed Site Photo-Match Backdrop directly behind transparent WebGPU canvas -->
+  <img id="photo-backdrop" class="photo-backdrop hidden" alt="Client Site Photo" />
+  <div id="canvas-wrap"></div>
+  <div id="photo-drop-overlay" class="photo-drop-overlay hidden">
+    <div class="drop-box">Drop client site photo (.jpg / .png / .webp) to enter Photo Match</div>
+  </div>
+
+  <!-- Unified Warm Ivory Floating Top Bar -->
+  <header class="top-bar">
+    <div class="top-left">
+      <span class="assembl-wordmark">assembl<span class="dot">.</span></span>
+      <span class="mono-chip truth-chip" id="backend-badge">WebGPU</span>
+    </div>
+
+    <nav class="stage-nav" aria-label="Design Loop Stages">
+      <button class="stage-pill" data-stage="site" id="stage-btn-site">1 · Site</button>
+      <button class="stage-pill active" data-stage="house" id="stage-btn-house">2 · House</button>
+      <button class="stage-pill" data-stage="pool" id="stage-btn-pool">3 · Pool &amp; F9</button>
+      <button class="stage-pill" data-stage="garden" id="stage-btn-garden">4 · Garden</button>
+    </nav>
+
+    <div class="top-right">
+      <div class="seg-group" role="group" aria-label="View Mode">
+        <button class="seg-btn" id="btn-plan">Plan</button>
+        <button class="seg-btn active" id="btn-3d">3D</button>
+        <button class="seg-btn" id="btn-photo-match" title="Toggle Site Photo-Match Mode">Photo</button>
+      </div>
+
+      <div class="sun-pill" title="NZ Southern Hemisphere Solar Azimuth &amp; Elevation">
+        <span class="sun-ico">☀</span>
+        <input type="range" id="sun-slider" min="6.5" max="20.5" step="0.1" value="14.5" />
+        <span class="mono-val" id="sun-time-lbl">14:30</span>
+      </div>
+
+      <button class="pill-btn mono-btn" id="btn-hirb" title="Toggle 3D HIRB Boundary Recession Planes">HIRB</button>
+      <div class="seg-group" role="group" aria-label="Render Mood">
+        <button class="seg-btn active" id="mood-day-btn" data-mood="daylight" title="Bright NZ Daylight">Day</button>
+        <button class="seg-btn" id="mood-gold-btn" data-mood="golden" title="Golden Hour + Sun Motes">Gold</button>
+        <button class="seg-btn" id="mood-ink-btn" data-mood="ink" title="Architectural Ink &amp; Wash">Ink</button>
+      </div>
+      <button class="ghost-pill" id="btn-fly-tui" title="Press F to fly the Tūī, Kererū &amp; Pīwakawaka">Manu [F]</button>
+
+      <div class="undo-group">
+        <button class="icon-btn" id="btn-undo" title="Undo (Ctrl+Z)">↶</button>
+        <button class="icon-btn" id="btn-redo" title="Redo (Ctrl+Y)">↷</button>
+      </div>
+
+      <button class="quote-pill" id="btn-quote-pill" title="Open Client Quote &amp; BOM">
+        <span class="quote-lbl">Quote</span>
+        <span class="mono-val" id="top-quote-val">$0 incl. GST</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Floating Hint Banner (shown while drawing polygon bed) -->
+  <div id="draw-hint" class="draw-hint hidden">
+    Click terrain to place bed vertices · <strong>Double-click</strong> or press <strong>Enter</strong> to close &amp; plant · <strong>Esc</strong> to cancel
+  </div>
+
+  <!-- Right Floating Stage Panel (shows ONLY the active stage) -->
+  <aside class="stage-panel" id="inspector-panel">
+    <!-- STAGE 1: SITE -->
+    <div class="stage-pane" data-pane="site" id="pane-site">
+      <div class="pane-head">
+        <span class="eyebrow">01 · SITE &amp; TOPOGRAPHY</span>
+        <span class="mono-chip subtle" id="slope-readout">Avg 0.0°</span>
+      </div>
+
+      <div class="paper-card">
+        <label class="field-lbl" for="terrain-preset">NZ Topography Preset</label>
+        <select id="terrain-preset" class="nz-select"></select>
+
+        <div class="input-row">
+          <input type="text" id="nz-address" class="nz-input" placeholder="NZ address (e.g. Waiheke)…" />
+          <button class="action-btn primary compact" id="btn-load-address">Load</button>
+        </div>
+        <input type="password" id="linz-api-key" class="nz-input" placeholder="LINZ API Key (optional)" />
+
+        <button class="action-btn compact full" id="btn-import-geojson" title="Import LINZ Parcel GeoJSON (WGS84 or NZTM2000)">+ LINZ Parcel</button>
+          <label class="secondary-btn" id="btn-import-splat" style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;">
+            + 3DGS Scan (.splat/.ply)
+            <input type="file" id="splat-file-input" accept=".splat,.ply" hidden />
+          </label>
+          <button class="secondary-btn" id="btn-demo-splat" type="button">Coastal Splat Demo</button>
+        <input type="file" id="file-geojson" accept=".geojson,.json" class="hidden" />
+        <div id="site-status" class="site-status">Auckland Maunga Terrace (-36.85°S)</div>
+      </div>
+
+      <div class="paper-card">
+        <div class="card-head-row">
+          <span class="eyebrow">PHOTO MATCH</span>
+          <span class="mono-chip subtle" id="photo-status-badge">3D Sky</span>
+        </div>
+        <div class="btn-row">
+          <button class="action-btn primary compact" id="btn-load-photo">+ Load Photo</button>
+          <button class="action-btn compact" id="btn-auto-horizon">Auto-Align</button>
+        </div>
+        <input type="file" id="file-site-photo" accept="image/jpeg,image/png,image/webp" class="hidden" />
+
+        <div class="slider-group">
+          <label class="slider-row"><span>Eye Height</span><span class="mono-val" id="lbl-eye-height">1.55 m</span></label>
+          <input type="range" id="photo-eye-height" min="0.8" max="3.5" step="0.05" value="1.55" />
+
+          <label class="slider-row"><span>Horizon Pitch</span><span class="mono-val" id="lbl-horizon-pitch">0.0°</span></label>
+          <input type="range" id="photo-horizon-pitch" min="-15" max="15" step="0.5" value="0" />
+
+          <label class="slider-row"><span>Lens FOV</span><span class="mono-val" id="lbl-lens-fov">64°</span></label>
+          <input type="range" id="photo-lens-fov" min="35" max="85" step="1" value="64" />
+
+          <label class="slider-row"><span>Parcel Bearing</span><span class="mono-val" id="lbl-parcel-bearing">0°</span></label>
+          <input type="range" id="photo-parcel-bearing" min="0" max="360" step="1" value="0" />
+        </div>
+        <button class="action-btn compact subtle-danger full" id="btn-clear-photo">Clear Photo</button>
+      </div>
+    </div>
+
+    <!-- STAGE 2: HOUSE -->
+    <div class="stage-pane active" data-pane="house" id="pane-house">
+      <div class="pane-head">
+        <span class="eyebrow">02 · HOUSE &amp; PLANS</span>
+        <span class="mono-chip pass" id="imp-badge">AUP OK ✓</span>
+      </div>
+
+      <div class="paper-card">
+        <label class="field-lbl" for="arch-preset">NZ Architecture Preset</label>
+        <select id="arch-preset" class="nz-select"></select>
+
+        <label class="field-lbl" for="cladding-select">Cladding Finish</label>
+        <select id="cladding-select" class="nz-select"></select>
+
+        <div class="btn-row">
+          <button class="action-btn compact" id="btn-import-plan">+ Plan (.dxf/.png)</button>
+          <button class="action-btn compact" id="btn-import-glb">+ Blender (.glb)</button>
+        </div>
+        <input type="file" id="plan-file-input" accept=".dxf,.png,.jpg,.jpeg,.webp" class="hidden" />
+        <input type="file" id="file-glb" accept=".glb,.gltf" class="hidden" />
+      </div>
+
+      <div class="paper-card">
+        <div class="card-head-row">
+          <span class="eyebrow">AUP IMPERVIOUS (MAX 60%)</span>
+          <span class="mono-val" id="lbl-imp-pct">0%</span>
+        </div>
+        <div class="meter-track"><div id="imp-bar" class="meter-fill" style="width:20%"></div></div>
+        <div class="meta-note" id="nzs3604-badge">Climate Zone 1 · Exposure C · High Wind</div>
+        <button class="action-btn compact full" id="btn-toggle-hirb">◿ Toggle HIRB Planes</button>
+      </div>
+    </div>
+
+    <!-- STAGE 3: POOL & F9 -->
+    <div class="stage-pane" data-pane="pool" id="pane-pool">
+      <div class="pane-head">
+        <span class="eyebrow">03 · POOL &amp; CLAUSE F9</span>
+        <span class="mono-chip pass" id="f9-badge">F9 PASS ✓</span>
+      </div>
+
+      <div class="paper-card">
+        <label class="field-lbl" for="pool-preset">NZ Pool Preset</label>
+        <select id="pool-preset" class="nz-select"></select>
+
+        <label class="field-lbl" for="pool-finish">Interior Finish</label>
+        <select id="pool-finish" class="nz-select"></select>
+
+        <label class="field-lbl" for="pool-fence">F9 Fence Type</label>
+        <select id="pool-fence" class="nz-select"></select>
+
+        <label class="slider-row"><span>Placement X / Z</span><span class="mono-val" id="lbl-pool-pos">5.8, -7.8 m</span></label>
+        <div class="btn-row">
+          <input type="range" id="pool-x" min="-11" max="11" step="0.2" value="5.8" />
+          <input type="range" id="pool-z" min="-11" max="10" step="0.2" value="-7.8" />
+        </div>
+
+        <div class="check-row">
+          <label><input type="checkbox" id="chk-f9-zone" checked /> Show 1.2m F9 NCZ</label>
+          <label><input type="checkbox" id="chk-heat-pump" checked /> Heat Pump</label>
+        </div>
+      </div>
+
+      <div class="paper-card">
+        <div class="card-head-row">
+          <span class="eyebrow">35KL CONSENT &amp; CUT</span>
+          <span class="mono-chip pass" id="pool-consent-chip">≤35KL FENCE</span>
+        </div>
+        <div class="mono-metric" id="pool-metrics-lbl">15,188 L · Cut 22 m³ · Fence Consent Only</div>
+      </div>
+    </div>
+
+    <!-- STAGE 4: GARDEN -->
+    <div class="stage-pane" data-pane="garden" id="pane-garden">
+      <div class="pane-head">
+        <span class="eyebrow">04 · GARDEN &amp; QUOTE</span>
+        <span class="mono-chip truth-chip" id="bom-total">$0</span>
+      </div>
+
+      <div class="paper-card">
+        <div class="slider-group">
+          <label class="slider-row"><span>Brush Size</span><span class="mono-val" id="lbl-brush">2.2 m</span></label>
+          <input type="range" id="brush-size" min="0.6" max="5.5" step="0.1" value="2.2" />
+
+          <label class="slider-row"><span>Density</span><span class="mono-val" id="lbl-density">1.0×</span></label>
+          <input type="range" id="density-mult" min="0.4" max="2.0" step="0.1" value="1.0" />
+
+          <label class="slider-row"><span>Drift Clumping</span><span class="mono-val" id="lbl-clump">72%</span></label>
+          <input type="range" id="clump-slider" min="0" max="1" step="0.05" value="0.72" />
+        </div>
+
+        <label class="field-lbl" for="edging-select">NZ Bed Edging</label>
+        <select id="edging-select" class="nz-select"></select>
+
+        <div class="btn-row">
+          <button class="action-btn primary compact" id="btn-regenerate">↻ Regenerate</button>
+          <button class="action-btn compact" id="btn-reshuffle">⇄ Reshuffle</button>
+        </div>
+      </div>
+
+      <div class="paper-card">
+        <div class="card-head-row">
+          <span class="eyebrow">CLIENT QUOTE SUMMARY</span>
+        </div>
+        <label class="labour-toggle">
+          <input type="checkbox" id="chk-include-labour" />
+          <span>Include Install Labour @ $85/hr</span>
+        </label>
+        <div id="quote-summary" class="quote-summary"></div>
+        <div id="bom-list" class="bom-list"></div>
+        <button class="action-btn primary compact full" id="btn-export-quote">Export Client Quote</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom Floating Warm Ivory Dock -->
+  <section class="bottom-dock">
+    <div class="dock-top-row">
+      <!-- Inline Mode Pills -->
+      <div class="mode-strip" role="group" aria-label="Tools">
+        <button class="tool-btn active" data-tool="paint-mix" title="Paint NZ Planting Mix (1)">Mix</button>
+        <button class="tool-btn" data-tool="paint-plant" title="Paint Individual NZ Plant (2)">Plant</button>
+        <button class="tool-btn" data-tool="draw-bed" title="Draw Planting Bed (3)">Bed</button>
+        <button class="tool-btn" data-tool="paint-surface" title="Paint NZ Surface (4)">Surface</button>
+        <button class="tool-btn" data-tool="place-prop" title="Place NZ Feature (5)">Feature</button>
+        <button class="tool-btn" data-tool="erase" title="Erase Plants (6)">Erase</button>
+        <button class="tool-btn" data-tool="orbit" title="Orbit Camera (7)">Orbit</button>
+      </div>
+
+      <div class="tab-group">
+        <button class="tab-btn active" data-tab="compositions">Compositions</button>
+        <button class="tab-btn" data-tab="plants">NZ Plants</button>
+        <button class="tab-btn" data-tab="surfaces">NZ Surfaces</button>
+        <button class="tab-btn" data-tab="props">NZ Features</button>
+      </div>
+
+      <!-- Southern Hemisphere J–D Seasonal Timeline -->
+      <div class="timeline-wrap">
+        <button class="play-btn" id="btn-play-season" title="Animate NZ Seasons">▶</button>
+        <div class="season-track">
+          <div class="month-ticks">
+            <span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span>
+            <span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span>D</span>
+          </div>
+          <input type="range" id="season-slider" min="0" max="11.95" step="0.05" value="11.4" />
+        </div>
+        <span class="season-label mono-val" id="season-label">Mid-Dec · Summer</span>
+      </div>
+
+      <!-- Multi-Year Growth Projection (Yr 1 · 4 · 7 · 12) -->
+      <div class="year-group" title="Multi-year maturity projection">
+        <span class="yr-prefix">Yr</span>
+        <button class="yr-btn" data-year="1">1</button>
+        <button class="yr-btn active" data-year="4">4</button>
+        <button class="yr-btn" data-year="7">7</button>
+        <button class="yr-btn" data-year="12">12</button>
+      </div>
+    </div>
+
+    <!-- Category filter pills (NZ Plants tab) -->
+    <div class="cat-filter-row hidden" id="plant-cat-row">
+      <button class="cat-pill active" data-cat="all">All (23)</button>
+      <button class="cat-pill" data-cat="flowers">Flowers &amp; Groundcover</button>
+      <button class="cat-pill" data-cat="grasses">Native Tussocks &amp; Sedges</button>
+      <button class="cat-pill" data-cat="architectural">Flax, Ferns &amp; Lilies</button>
+      <button class="cat-pill" data-cat="shrubs">Flowering Shrubs</button>
+      <button class="cat-pill" data-cat="trees">Native Trees</button>
+    </div>
+
+    <!-- Surface category filter pills (NZ Surfaces tab) -->
+    <div class="cat-filter-row hidden" id="surface-cat-row">
+      <button class="surf-pill active" data-surfcat="all">All (11)</button>
+      <button class="surf-pill" data-surfcat="bark">Barks &amp; Mulch</button>
+      <button class="surf-pill" data-surfcat="chip">Chips &amp; Pebbles</button>
+      <button class="surf-pill" data-surfcat="paving">Pavers &amp; Timber</button>
+    </div>
+
+    <div class="cards-rail" id="cards-rail"></div>
+  </section>
+
+  <script type="module" src="./assets/landscape-app.js"></script>
+</body>
+</html>

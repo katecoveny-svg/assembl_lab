@@ -1,13 +1,19 @@
 // assembl lab · Auckland live: the 3D city. Real ground (LINZ heights, OSM land cover), OSM building heights, a sky and sun
 // set by the real time in Auckland, a moving harbour, and the live vehicles (vehicles.js). Natural colours only.
 import * as T from 'three';
+import { cameraPose, flightPose } from './camera-flight.mjs';
+import { createFerryBuilding } from './ferry-building.js';
+import { createBusSightlines, busCameraPose } from './bus-sightline.mjs';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
-import { sunPosition, AREA, ORIGIN } from './transit.js';
-import { createFleet, createBeacons } from './vehicles.js';
+import { sunPosition, AREA, ORIGIN, toWorld } from './transit.js';
+import { createFleet, createBeacons } from './vehicles.js?v=5e5a5ccf6f';
+import { createSuburbDetailManager } from './suburb-detail.mjs';
+import { createPhotoMeshController } from './photomesh-tiles.mjs';
 
 const DATA = new URL('./data/', import.meta.url).href;
 const WM = AREA.maxX - AREA.minX, HM = AREA.maxY - AREA.minY, X0 = AREA.minX - ORIGIN.E, Z0 = ORIGIN.N - AREA.maxY; // world x, z of the north-west corner
@@ -37,13 +43,13 @@ function waterNormals(size = 256) { // tileable normal map from summed waves, bu
 export async function createWorld(canvas, { phone = false, capture = false, timeMs = null } = {}) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: capture, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.5 : 1.75));
-  renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.9;
+  renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.AgXToneMapping; renderer.toneMappingExposure = 1.04;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
 
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(42, 1, 2, 160000);
   const controls = new MapControls(camera, canvas);
-  controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 60; controls.maxDistance = 26000; controls.maxPolarAngle = Math.PI * 0.47; controls.screenSpacePanning = false;
+  controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 60; controls.maxDistance = 62000; controls.maxPolarAngle = Math.PI * 0.47; controls.screenSpacePanning = false;
 
   // ---------------------------------------------------------------- data
   const lightsTex = new T.TextureLoader().load(DATA + 'ground-lights.webp');
@@ -64,22 +70,66 @@ export async function createWorld(canvas, { phone = false, capture = false, time
   }
 
   function groundAt(x, z) { // terrain height regardless of the water mask (matches the ground mesh)
+    if (x < X0 || x > X0 + WM || z < Z0 || z > Z0 + HM) return 1.2;
     const gx = (x - X0) / STEP, gz = (z - Z0) / STEP, i = Math.floor(gx), j = Math.floor(gz), fx = gx - i, fz = gz - j;
     return Math.max(LAND_MIN, (rawH(i, j) * (1 - fx) + rawH(i + 1, j) * fx) * (1 - fz) + (rawH(i, j + 1) * (1 - fx) + rawH(i + 1, j + 1) * fx) * fz);
   }
 
   // ---------------------------------------------------------------- sky, sun, light
   const sky = new Sky(); sky.scale.setScalar(150000); scene.add(sky);
+  // A camera-only upper-sky gradient. Keep the physical sun and the unfiltered sky used by scene lighting.
+  sky.material.fragmentShader = sky.material.fragmentShader.replace('#include <tonemapping_fragment>', `
+    float skyElevation = normalize(vWorldPosition-cameraPosition).y;
+    float gradient = smoothstep(0.01,0.58,skyElevation) * smoothstep(-.08,.14,vSunDirection.y);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb,vec3(.22,.35,.54),gradient*.55);
+    #include <tonemapping_fragment>`);
+
   const su = sky.material.uniforms; su.turbidity.value = 3.2; su.rayleigh.value = 1.4; su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.8;
   // after dark the sky model drifts purple; a plain night gradient (navy to near-black) fades in over it
   const nightSky = new T.Mesh(new T.SphereGeometry(140000, 32, 16), new T.ShaderMaterial({ side: T.BackSide, transparent: true, depthWrite: false, fog: false,
     uniforms: { uA: { value: 0 } }, vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'varying vec3 vD; uniform float uA; void main(){ float h = clamp(vD.y, 0.0, 1.0); vec3 c = mix(vec3(0.075, 0.11, 0.16), vec3(0.012, 0.02, 0.04), pow(h, 0.45)); gl_FragColor = vec4(c, uA); }' }));
   nightSky.renderOrder = -1; nightSky.frustumCulled = false; scene.add(nightSky);
+  // Photorealistic animated Auckland coastal cumulus cloud layer driven by real sun & Open-Meteo cloud cover
+  const cloudDome = new T.Mesh(
+    new T.SphereGeometry(126000, 48, 24),
+    new T.ShaderMaterial({
+      side: T.BackSide, transparent: true, depthWrite: false, fog: false,
+      uniforms: {
+        uTime: { value: 0 },
+        uCloud: { value: 0.32 },
+        uSunDir: { value: new T.Vector3(0.3, 0.7, -0.5).normalize() },
+        uDay: { value: 1.0 },
+        uGolden: { value: 0.0 }
+      },
+      vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec3 vDir; uniform float uTime; uniform float uCloud; uniform vec3 uSunDir; uniform float uDay; uniform float uGolden;
+        ${NOISE}
+        void main() {
+          if (vDir.y < 0.025) discard;
+          vec2 uv = (vDir.xz / (vDir.y + 0.22)) * 1.15;
+          vec2 drift = vec2(uTime * 0.0055, uTime * 0.0024);
+          float n1 = fbm(uv * 1.45 + drift);
+          float n2 = fbm(uv * 3.2 - drift * 1.4 + vec2(n1 * 0.65));
+          float density = smoothstep(mix(0.66, 0.34, clamp(uCloud, 0.08, 0.95)), 0.86, n1 * 0.68 + n2 * 0.42);
+          float horizonFade = smoothstep(0.03, 0.24, vDir.y);
+          float sunAlign = pow(max(dot(vDir, normalize(uSunDir)), 0.0), 6.0);
+          vec3 baseCol = mix(vec3(0.76, 0.80, 0.86), vec3(0.98, 0.97, 0.95), smoothstep(0.25, 0.78, n2));
+          vec3 warmEdge = mix(vec3(1.0, 0.96, 0.90), vec3(1.0, 0.68, 0.44), uGolden);
+          vec3 col = mix(baseCol, warmEdge, clamp(sunAlign * 0.75 + uGolden * 0.45, 0.0, 1.0));
+          col = mix(vec3(0.08, 0.11, 0.16), col, uDay);
+          float alpha = density * horizonFade * (0.48 + 0.32 * uCloud) * (0.22 + 0.78 * uDay);
+          gl_FragColor = vec4(col, alpha);
+          #include <colorspace_fragment>
+        }`
+    })
+  );
+  cloudDome.renderOrder = -1; cloudDome.frustumCulled = false; scene.add(cloudDome);
+
   // horizon haze: blends the far edge of the sea into the sky in the fog's own colour, so there is no hard line
   const haze = new T.Mesh(new T.CylinderGeometry(60000, 60000, 12000, 64, 1, true), new T.ShaderMaterial({ side: T.BackSide, transparent: true, depthWrite: false, fog: false,
     uniforms: { uC: { value: new T.Color() } }, vertexShader: 'varying float vY; void main(){ vY = position.y / 6000.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'varying float vY; uniform vec3 uC; void main(){ float a = 1.0 - smoothstep(-0.6, 0.15, vY); gl_FragColor = vec4(uC, a); }' }));
+    fragmentShader: 'varying float vY; uniform vec3 uC; void main(){ float a = 1.0 - smoothstep(-0.6, 0.15, vY); gl_FragColor = vec4(uC, a);\n#include <colorspace_fragment>\n}' }));
   haze.position.y = 1000; haze.renderOrder = -1; haze.frustumCulled = false; scene.add(haze);
   const sun = new T.DirectionalLight('#fff4e5', 3); sun.castShadow = true;
   const sm = phone ? 1024 : 2048; sun.shadow.mapSize.set(sm, sm); const sc = sun.shadow.camera; sc.near = 100; sc.far = 12000; sc.left = sc.bottom = -1600; sc.right = sc.top = 1600;
@@ -94,22 +144,37 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     const dir = new T.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
     su.sunPosition.value.copy(dir);
     const cloud = cloudPct == null ? 0.25 : Math.min(1, Math.max(0, cloudPct / 100));
-    su.turbidity.value = 2.6 + cloud * 7; su.rayleigh.value = 1.2 + cloud * 1.2; su.mieCoefficient.value = 0.003 + cloud * 0.012;
+    su.turbidity.value = 2.2 + cloud * 6.2; su.rayleigh.value = 1.35 + cloud * 1.1; su.mieCoefficient.value = 0.003 + cloud * 0.012;
     for (const k of ['turbidity', 'rayleigh', 'mieCoefficient', 'mieDirectionalG', 'sunPosition']) skyCopy.material.uniforms[k].value = su[k].value.clone ? su[k].value.clone() : su[k].value;
     const day = T.MathUtils.smoothstep(s.elevation, -6, 10), golden = 1 - T.MathUtils.smoothstep(s.elevation, 2, 22);
     const twilight = Math.max(0, 1 - Math.abs(s.elevation + 3) / 7);
     night = 1 - T.MathUtils.smoothstep(s.elevation, -8, 1);
     nightSky.material.uniforms.uA.value = T.MathUtils.clamp((-s.elevation - 3) / 9, 0, 1);
-    sun.intensity = day * (3.2 - cloud * 1.8); sun.color.set('#fff4e5').lerp(new T.Color('#ffb36b'), golden * 0.8);
-    hemi.intensity = 0.1 + twilight * 0.3 + day * (0.45 + cloud * 0.22); hemi.color.set('#cfe0ff').lerp(new T.Color('#1d2a44'), night);
-    hemi.groundColor.set('#5d5a4c').lerp(new T.Color('#111318'), night);
-    scene.fog.color.set('#bcc9d4').lerp(new T.Color('#e6c3a3'), golden * day * 0.6).lerp(new T.Color('#0b1119'), night).lerp(new T.Color('#b4bac0'), cloud * day * 0.4);
-    renderer.toneMappingExposure = 0.8 - cloud * day * 0.16 + night * 0.3; haze.material.uniforms.uC.value.copy(scene.fog.color);
+    sun.intensity = day * (2.75 - cloud * 1.42) + night * 0.42;
+    sun.color.set('#fff4e5').lerp(new T.Color('#ffb36b'), golden * 0.8).lerp(new T.Color('#8fb2e6'), night * 0.85);
+    hemi.intensity = 0.42 + twilight * 0.32 + day * (0.48 + cloud * 0.25);
+    hemi.color.set('#cfe0ff').lerp(new T.Color('#5a78a6'), night);
+    hemi.groundColor.set('#5d5a4c').lerp(new T.Color('#242c38'), night);
+    scene.fog.color.set('#bcc9d4').lerp(new T.Color('#e6c3a3'), golden * day * 0.6).lerp(new T.Color('#131e2c'), night).lerp(new T.Color('#b4bac0'), cloud * day * 0.4);
+    renderer.toneMappingExposure = 1.04 - cloud * day * 0.14 + night * 0.24; haze.material.uniforms.uC.value.copy(scene.fog.color);
     sky.visible = true; sun.userData.dir = dir;
+    cloudDome.material.uniforms.uCloud.value = cloud;
+    cloudDome.material.uniforms.uSunDir.value.copy(dir);
+    cloudDome.material.uniforms.uDay.value = day;
+    cloudDome.material.uniforms.uGolden.value = golden * day;
+    if (wMat?.userData?.uSunDir) { wMat.userData.uSunDir.value.copy(dir); wMat.userData.uDay.value = day; }
     if (envRT) envRT.dispose(); envRT = pmrem.fromScene(skyScene, 0, 1, 2000); scene.environment = envRT.texture;
-    scene.environmentIntensity = 0.05 + twilight * 0.35 + day * 0.6;
-    fleet.setNight(night); bMat.userData.uNight.value = night; gMat.userData.uNight.value = night;
+    scene.environmentIntensity = 0.34 + twilight * 0.32 + day * 0.48;
+    fleet.setNight(night); bMat.userData.uNight.value = night; gMat.userData.uNight.value = night; wMat.userData.uNight.value = night;
     return s;
+  }
+  function setLightPreset(preset, cloudPct = null) {
+    if (preset === 'live') return setTime(Date.now(), cloudPct);
+    const now = new Date();
+    const target = new Date(now);
+    // Approximate NZ summer golden hour (~19:35 NZDT) or crisp coastal morning/afternoon (~14:30 NZDT)
+    target.setUTCHours(preset === 'golden' ? 6 : 1, preset === 'golden' ? 35 : 30, 0, 0);
+    return setTime(target.getTime(), preset === 'golden' ? 28 : 22);
   }
 
   // ---------------------------------------------------------------- ground
@@ -121,67 +186,190 @@ export async function createWorld(canvas, { phone = false, capture = false, time
   gMat.userData.uNight = { value: 0 };
   gMat.onBeforeCompile = (s) => {
     s.uniforms.uNight = gMat.userData.uNight; s.uniforms.uLights = { value: lightsTex };
+    s.uniforms.uWaterfront = aerial; s.uniforms.uHasWaterfront = hasAerial;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nuniform float uNight;\nuniform sampler2D uLights;' + NOISE)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nuniform float uNight;\nuniform sampler2D uLights;\nuniform sampler2D uWaterfront;\nuniform float uHasWaterfront;' + NOISE)
       .replace('#include <map_fragment>', `#include <map_fragment>
         float dn = fbm(vWPos.xz / 3.5) * 0.6 + fbm(vWPos.xz / 40.0) * 0.4;
+        // GeoTIFF crop bounds in NZTM: 1756960–1758400 E, 5920080–5921520 N.
+        // North is negative Z, and the texture's upper edge is north.
+        vec2 orthoUv = vec2((vWPos.x + 2336.0) / 1440.0, (vWPos.z + 816.0) / 1440.0);
+        vec2 inset = min(orthoUv,vec2(1.0)-orthoUv);
+        float feather = smoothstep(0.0,0.075,inset.x) * smoothstep(0.0,0.11,inset.y);
         diffuseColor.rgb *= 0.86 + 0.28 * dn;
+        if (uHasWaterfront > 0.5 && feather > 0.0) {
+        vec3 photo = texture2D(uWaterfront, clamp(vec2(orthoUv.x,1.0-orthoUv.y),0.0,1.0)).rgb;
+        // No overlay if the tile is missing/nodata; preserve authoritative water alpha.
+        float present = smoothstep(.004,.018,max(photo.r,max(photo.g,photo.b)));
+        float blend = feather * uHasWaterfront * present;
+        diffuseColor.rgb = mix(diffuseColor.rgb, photo * (1.12 + 0.04 * dn), blend);
+        }
         // street lights at night, from the OSM road map (ground-lights.webp); dimmer and patchy away from the road centre
         float road = texture2D(uLights, vMapUv).r;
         vec3 nightGlow = mix(vec3(1.0, 0.66, 0.34), vec3(0.95, 0.9, 0.82), step(0.8, road)) * road * (0.7 + 0.6 * vnoise(vWPos.xz / 18.0)) * uNight;`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += nightGlow * 0.3 + diffuseColor.rgb * uNight * 0.04;');
   };
+  // Auckland Council open orthophoto is a visual overlay only, not a height/shore/transit source.
+  const aerial = { value: null }, hasAerial = { value: 0 };
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let aerialDetailRequested = false;
+  let aerialDetailReady = false;
+  function loadAerial(file, isDetail = false) {
+    new T.TextureLoader().load(DATA + file, (t) => {
+      if (aerialDetailReady) { t.dispose(); return; }
+      t.colorSpace = T.SRGBColorSpace; t.anisotropy = Math.min(phone ? 4 : 12, renderer.capabilities.getMaxAnisotropy());
+      const former = aerial.value;
+      aerial.value = t; hasAerial.value = 1; aerialDetailReady = isDetail;
+      former?.dispose();
+    }, undefined, () => {});
+  }
+  loadAerial('waterfront-aerial.webp');
   const ground = new T.Mesh(gGeo, gMat); ground.receiveShadow = true; ground.name = 'ground_LINZ_heights_OSM_landcover'; scene.add(ground);
 
   // ---------------------------------------------------------------- the sea
-  const wn = waterNormals(); wn.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const wMat = new T.MeshStandardMaterial({ color: '#1b3b44', roughness: 0.1, metalness: 0.0, normalMap: wn, normalScale: new T.Vector2(0.4, 0.4), envMapIntensity: 1.25 });
+  const wn = waterNormals(phone ? 128 : 192); wn.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const wMat = new T.MeshStandardMaterial({ color: '#1e4d5c', roughness: 0.13, metalness: 0.08, normalMap: wn, normalScale: new T.Vector2(0.42, 0.42), envMapIntensity: 1.55 });
   wMat.userData.t = { value: 0 };
+  wMat.userData.uSunDir = { value: new T.Vector3(0.3, 0.7, -0.5).normalize() };
+  wMat.userData.uDay = { value: 1.0 };
+  wMat.userData.uNight = { value: 0 };
+  // One quarter-resolution, throttled planar sampling pass; no extra pass on phones.
+  const reflection = (phone || !renderer.extensions.has('EXT_color_buffer_float')) ? null : new Reflector(new T.PlaneGeometry(1, 1), { textureWidth: 720, textureHeight: 405, multisample: 0, clipBias: 0.002 });
+  const reflected = { value: 0 };
+  if (reflection) { reflection.rotation.x = -Math.PI / 2; reflection.updateMatrixWorld(); }
+  const reflectionMatrix = reflection ? reflection.material.uniforms.textureMatrix.value.clone() : new T.Matrix4();
+  const inverseReceiver = reflection ? reflection.matrixWorld.clone().invert() : new T.Matrix4();
+
   wMat.onBeforeCompile = (s) => {
     s.uniforms.uT = wMat.userData.t;
+    s.uniforms.uSunDir = wMat.userData.uSunDir;
+    s.uniforms.uDay = wMat.userData.uDay;
+    s.uniforms.uNight = wMat.userData.uNight;
+    s.uniforms.uShore = { value: tex };
+    if (reflection) {
+      s.uniforms.uMirror = { value: reflection.getRenderTarget().texture };
+      s.uniforms.uReflect = reflected; s.uniforms.uMirrorMatrix = { value: reflectionMatrix };
+    }
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nuniform float uT;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nuniform float uT;\nuniform vec3 uSunDir;\nuniform float uDay;\nuniform float uNight;\nuniform sampler2D uShore;' + (reflection ? '\nuniform sampler2D uMirror; uniform float uReflect; uniform mat4 uMirrorMatrix;' : ''))
       .replace('#include <normal_fragment_maps>', `
-        vec2 wa = vWPos.xz / 38.0 + vec2(uT * 0.011, uT * 0.006), wb = vWPos.xz / 13.0 + vec2(-uT * 0.017, uT * 0.013), wc = vWPos.xz / 260.0 + vec2(uT*0.002, -uT*0.003);
+        vec2 drift = vec2(sin(vWPos.z * 0.019 + vWPos.x * 0.004), cos(vWPos.x * 0.017 - vWPos.z * 0.003));
+        vec2 wa = vWPos.xz / 32.7 + drift * 0.12 + vec2(uT * 0.013, uT * 0.003),
+          wb = mat2(0.97, -0.24, 0.24, 0.97) * vWPos.xz / 11.6 + drift.yx * 0.17 + vec2(-uT * 0.012, uT * 0.016),
+          wc = mat2(0.56, 0.83, -0.83, 0.56) * vWPos.xz / 181.1 + vec2(uT*0.002, -uT*0.003);
         vec3 n1 = texture2D(normalMap, wa).xyz * 2.0 - 1.0, n2 = texture2D(normalMap, wb).xyz * 2.0 - 1.0, n3 = texture2D(normalMap, wc).xyz * 2.0 - 1.0;
-        vec3 mapN = normalize(vec3((n1.xy + n2.xy * 0.6 + n3.xy * 0.8) * normalScale, 1.0));
-        float fadeN = 1.0 - smoothstep(1200.0, 6000.0, length(vViewPosition));
+        // The broad, directional swell reads separately from wind-driven capillary detail.
+        vec2 p = vWPos.xz;
+        const vec2 ds = vec2(.88,.475), dc = vec2(-.31,.951), dr = vec2(.49,.872);
+        float shoreView = 1.0-smoothstep(330.0, 1900.0, length(vViewPosition));
+        float breakup = .75+.25*sin(dot(p,vec2(.0038,.0075))-uT*.071);
+        vec2 swell = ds * cos(dot(ds,p)*.16-uT*.89)*.028
+                   + dc * cos(dot(dc,p)*.31-uT*1.31)*.018
+                   + dr * cos(dot(dr,p)*.61-uT*1.94)*.011*breakup;
+        vec3 mapN = normalize(vec3((n1.xy*.72 + n2.xy*(.34+.23*shoreView) + n3.xy*.52) * normalScale + swell, 1.0));
+        float fadeN = 1.0 - smoothstep(570.0, 3900.0, length(vViewPosition));
         mapN = normalize(mix(vec3(0.0, 0.0, 1.0), mapN, 0.08 + 0.92 * fadeN)); // far water calms to a mirror instead of shimmering stripes
         normal = normalize(tbn * mapN);`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= 0.9 + 0.2 * smoothstep(-0.5, 0.5, sin(vWPos.x * 0.002 + vWPos.z * 0.0013));');
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        // Tint water alongside mapped wharves, not a claim about depth or tides.
+        vec2 uvLand = (vWPos.xz - vec2(${X0.toFixed(1)}, ${Z0.toFixed(1)})) / vec2(${WM.toFixed(1)},${HM.toFixed(1)});
+        float coast = 0.0;
+        if (all(greaterThan(uvLand, vec2(.004))) && all(lessThan(uvLand, vec2(.996))) && length(vViewPosition) < 3100.0) {
+          uvLand.y = 1.0 - uvLand.y;
+          vec2 d1 = vec2(16.0/${WM.toFixed(1)},16.0/${HM.toFixed(1)});
+          vec2 d2 = vec2(38.0/${WM.toFixed(1)},38.0/${HM.toFixed(1)});
+          float c1 = 0.25 * (texture2D(uShore,uvLand+vec2(d1.x,0.)).a + texture2D(uShore,uvLand-vec2(d1.x,0.)).a
+                           + texture2D(uShore,uvLand+vec2(0.,d1.y)).a + texture2D(uShore,uvLand-vec2(0.,d1.y)).a);
+          float c2 = 0.25 * (texture2D(uShore,uvLand+vec2(d2.x,d2.y)).a + texture2D(uShore,uvLand-vec2(d2.x,d2.y)).a
+                           + texture2D(uShore,uvLand+vec2(d2.x,-d2.y)).a + texture2D(uShore,uvLand-vec2(d2.x,-d2.y)).a);
+          coast = clamp(c1 * 0.72 + c2 * 0.48, 0.0, 1.0);
+        }
+        float currentBand = sin(vWPos.x*.021 + vWPos.z*.014 + sin(vWPos.z*.008 + uT*.06)*1.2);
+        vec3 shallowTurq = vec3(0.16, 0.42, 0.46);
+        diffuseColor.rgb = mix(diffuseColor.rgb*(.93+.08*currentBand), shallowTurq, coast*.68);
+        // Soft animated coastal surf & seawall shimmer along Mission Bay, Tamaki Drive & wharves
+        float waveCrest = .5 + .5 * sin(vWPos.x * .34 + vWPos.z * .28 + uT * 1.35);
+        float foamNoise = .5 + .5 * sin(vWPos.x * .62 - uT * 1.1) * cos(vWPos.z * .58 + uT * .85);
+        float edgeFoam = smoothstep(0.32, 0.88, coast) * (0.45 + 0.55 * waveCrest * foamNoise) * 0.44 * uDay;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.94, 0.97, 0.99), edgeFoam);
+      `);
+    s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      float waterVariability = .5+.5*sin(dot(vWPos.xz,vec2(.032,.016)) + sin(vWPos.z*.018)-uT*.29);
+      roughnessFactor = mix(.09,.20,waterVariability) + .05*smoothstep(650.,3200.,length(vViewPosition));
+    `);
+    if (reflection) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
+      vec4 mc = uMirrorMatrix * vec4(vWPos,1.0);
+      vec2 reflUV = mc.xy / max(0.00001, mc.w) + mapN.xy * vec2(0.24, 0.14);
+      float viewNormal = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+      float fresnel = 0.020 + 0.98 * pow(1.0 - viewNormal, 5.0);
+      float edge = smoothstep(0.0,0.035,reflUV.x) * (1.0-smoothstep(0.965,1.0,reflUV.x)) * smoothstep(0.0,0.035,reflUV.y) * (1.0-smoothstep(0.965,1.0,reflUV.y));
+      // Sunlit specular glitter path sparkling across the Waitematā ripples
+      vec3 wView = normalize(cameraPosition - vWPos);
+      vec3 wHalf = normalize(normalize(uSunDir) + wView);
+      vec3 worldN = normalize(vec3(mapN.x * 0.45, 1.0, mapN.y * 0.45));
+      float sunGlint = pow(max(dot(worldN, wHalf), 0.0), 190.0) * 1.35 * uDay * smoothstep(0.04, 0.22, uSunDir.y);
+      outgoingLight += vec3(1.0, 0.95, 0.84) * sunGlint;
+      if (uReflect > 0.0 && edge > 0.0) {
+        vec3 localReflection = texture2D(uMirror, clamp(reflUV,vec2(0.003),vec2(0.997))).rgb;
+        outgoingLight = mix(outgoingLight, localReflection * vec3(.68,.78,.76), min(.58,fresnel*.88) * uReflect * edge);
+      }
+      if (uNight > 0.01) {
+        float nightGlint = pow(clamp(dot(mapN, normalize(vec3(0.28, 0.55, 0.78))), 0.0, 1.0), 18.0);
+        vec3 nightHarbour = mix(vec3(0.032, 0.068, 0.095), vec3(0.11, 0.19, 0.27), clamp(fresnel * 1.45, 0.0, 1.0));
+        nightHarbour += vec3(0.32, 0.25, 0.16) * coast * 0.28 + vec3(0.22, 0.34, 0.48) * nightGlint * 0.45;
+        outgoingLight = max(outgoingLight, nightHarbour * uNight);
+      }
+      #include <opaque_fragment>`);
   };
   const wGeo = new T.PlaneGeometry(140000, 140000, 1, 1); wGeo.rotateX(-Math.PI / 2);
   { const uv = wGeo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 140, uv.getY(i) * 140); }
-  const sea = new T.Mesh(wGeo, wMat); sea.receiveShadow = false; sea.name = 'sea_surface_not_bathymetry'; scene.add(sea);
+  const sea = new T.Mesh(wGeo, wMat); sea.renderOrder = -3; sea.receiveShadow = false; sea.name = 'sea_surface_not_bathymetry'; scene.add(sea);
   // far land beyond the data box: a flat, hazy ring so the horizon is not an edge (not data; hidden by fog at distance)
 
   // ---------------------------------------------------------------- buildings (OSM heights via OpenMapTiles)
+  let detailedFerry = null;
+  if (new URLSearchParams(location.search).get('landmark') !== 'off') {
+    try { detailedFerry = createFerryBuilding(DATA); } catch (e) { console.warn('Ferry Building detail unavailable', e); }
+    if (detailedFerry) scene.add(detailedFerry);
+  }
   const words = new Int16Array(bBuf), allowTier1 = !phone;
-  const WALLS = ['#9c978d', '#a8987c', '#7a4f40', '#bdb9b0', '#858b8e', '#8f877d', '#a7a296', '#6b7176'].map((c) => new T.Color(c));
-  const TOWERS = ['#56656f', '#6f7d86', '#9a988f', '#46535c', '#8a8e8c', '#aaa69c'].map((c) => new T.Color(c));
+  const WALLS = ['#a29989', '#a78e6b', '#865c4a', '#c2bbb1', '#858e91', '#8f8674', '#afa497', '#697176'].map((c) => new T.Color(c));
+  const TOWERS = ['#556775', '#6d8792', '#a49b8b', '#414f59', '#808d87', '#ada799'].map((c) => new T.Color(c));
   const ROOF = ['#7d7b77', '#8f8b84', '#5f6163', '#9a968e', '#6c625a'].map((c) => new T.Color(c));
-  const P = [], N = [], C = [], F = [], I = []; let vtx = 0, nb = 0;
+  const sight = createBusSightlines();
+  const P = [], N = [], C = [], F = [], I = []; let vtx = 0, nb = 0, sourceIndex = 0;
   function pushV(x, y, z, nx, ny, nz, c, fu, fv, seed) { P.push(x, y, z); N.push(nx, ny, nz); C.push(c.r, c.g, c.b); F.push(fu, fv, seed); return vtx++; }
   for (let k = 0; k < words.length;) {
     const tier = words[k], h = words[k + 1] / 10, mh = words[k + 2] / 10, g = words[k + 3] / 10, n = words[k + 4]; k += 5;
     const pts = []; for (let i = 0; i < n; i++) pts.push([words[k + i * 2] / 2, words[k + i * 2 + 1] / 2]); k += n * 2;
-    if (tier === 1 && !allowTier1) continue;
-    nb++; const seed = (nb * 0.61803) % 1, wall = (h > 40 ? TOWERS : WALLS)[Math.floor(seed * 997) % (h > 40 ? TOWERS.length : WALLS.length)], roof = ROOF[Math.floor(seed * 7919) % ROOF.length];
+
+    // Keep low waterfront buildings on phones while leaving out the wider suburban tier.
+    // Seed from source order so materials cannot change between breakpoints or culling choices.
+    const sourceSeed = (++sourceIndex * 0.61803) % 1;
+    const nearWharf = pts.some(([x,z]) => x > -2540 && x < -1180 && z > -550 && z < 210);
+    if (tier === 1 && !allowTier1 && !nearWharf) continue;
+    nb++; const seed = sourceSeed, wall = (h > 40 ? TOWERS : WALLS)[Math.floor(seed * 997) % (h > 40 ? TOWERS.length : WALLS.length)], roof = ROOF[Math.floor(seed * 7919) % ROOF.length];
+    // Ferry Building: OSM's footprint and tower are each mapped here (cross-checked in the orthophoto).
+    const bx = pts.reduce((a,q) => a+q[0],0)/n, bz = pts.reduce((a,q) => a+q[1],0)/n;
+    const ferry = Math.abs(bx+1756) < 2 && Math.abs(bz+382) < 3 && (h === 19 || h === 26);
+    sight.add(pts,g+mh-2,g+h+(ferry && detailedFerry ? 22 : 0));
+    if (ferry && detailedFerry) continue; // replace only the mapped shell and tower
+    const facadeWall = ferry ? new T.Color('#b9935d') : wall;
+    const facadeRoof = ferry ? new T.Color('#434039') : roof;
     const y0 = g + mh - (mh > 0 ? 0 : 2), y1 = g + h; // walls start 2 m below the grid ground so slopes do not show gaps
     // walls: winding-independent (normals from the outline's orientation)
     let area = 0; for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; }
-    const sgn = area > 0 ? 1 : -1; let per = 0;
+    const sgn = area > 0 ? 1 : -1;
     for (let i = 0; i < n; i++) {
       const a = pts[i], b = pts[(i + 1) % n], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < 0.3) continue;
       const nx = (dz / L) * sgn, nz = (-dx / L) * sgn;
-      const fz = Math.floor(h) + seed * 0.99; // building height in metres + a per-building seed in the fraction
-      const v0 = pushV(a[0], y0, a[1], nx, 0, nz, wall, per, y0 - g, fz), v1 = pushV(b[0], y0, b[1], nx, 0, nz, wall, per + L, y0 - g, fz);
-      const v2 = pushV(b[0], y1, b[1], nx, 0, nz, wall, per + L, h, fz), v3 = pushV(a[0], y1, a[1], nx, 0, nz, wall, per, h, fz);
+      const fz = Math.floor(h) + (ferry ? 300 : 0) + seed * 0.99; // building height in metres + a per-building seed in the fraction
+      const v0 = pushV(a[0], y0, a[1], nx, 0, nz, facadeWall, 0, y0 - g, fz), v1 = pushV(b[0], y0, b[1], nx, 0, nz, facadeWall, L, y0 - g, fz);
+      const v2 = pushV(b[0], y1, b[1], nx, 0, nz, facadeWall, L, h, fz), v3 = pushV(a[0], y1, a[1], nx, 0, nz, facadeWall, 0, h, fz);
       if (sgn > 0) I.push(v0, v2, v1, v0, v3, v2); else I.push(v0, v1, v2, v0, v2, v3);
-      per += L;
     }
     const tri = T.ShapeUtils.triangulateShape(pts.map(([x, z]) => new T.Vector2(x, z)), []), base = vtx;
-    for (const [x, z] of pts) pushV(x, y1, z, 0, 1, 0, roof, x, z, -1);
+    for (const [x, z] of pts) pushV(x, y1, z, 0, 1, 0, facadeRoof, x, z, -1);
     for (const t of tri) { // keep every roof triangle facing up
       const [a, b, c] = t.map((q) => pts[q]), up = (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]);
       if (up > 0) I.push(base + t[0], base + t[1], base + t[2]); else I.push(base + t[0], base + t[2], base + t[1]);
@@ -194,25 +382,77 @@ export async function createWorld(canvas, { phone = false, capture = false, time
   const bMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: T.FrontSide });
   bMat.userData.uNight = { value: 0 };
   bMat.onBeforeCompile = (s) => {
-    s.uniforms.uNight = bMat.userData.uNight;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 facade;\nvarying vec3 vFac;\nvarying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFac = facade; vUp = normal.y;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFac;\nvarying float vUp;\nuniform float uNight;' + NOISE)
+    s.uniforms.roofPhoto = aerial; s.uniforms.roofReady = hasAerial; s.uniforms.uNight = bMat.userData.uNight;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 roofXZ; attribute vec3 facade;\nvarying vec3 vFac;\nvarying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nroofXZ = position.xz; vFac = facade; vUp = normal.y;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFac;\nvarying float vUp;\nvarying vec2 roofXZ; uniform sampler2D roofPhoto; uniform float roofReady; uniform float uNight;' + NOISE)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float isWall = 1.0 - step(0.5, abs(vUp));
-        float bH = floor(vFac.z), bSeed = fract(vFac.z);
-        float fl = vFac.y / 3.4, bay = vFac.x / (bH > 40.0 ? 2.0 : 3.1);
+        float isFerry = step(300.0,vFac.z);
+        float bH = floor(vFac.z) - 300.0 * isFerry, bSeed = fract(vFac.z);
+        float ribbon = step(0.58, bSeed) * step(18.0, bH);
+        float warehouse = (1.0 - step(13.0, bH)) * step(0.46, bSeed);
+        float fl = vFac.y / mix(3.1,4.3,bSeed), bay = vFac.x / mix(2.2,5.6,bSeed);
         vec2 cell = vec2(floor(bay), floor(fl)); vec2 f = vec2(fract(bay), fract(fl));
-        float win = isWall * step(0.9, vFac.y) * step(0.14, f.x) * step(f.x, 0.86) * step(0.3, f.y) * step(f.y, 0.86);
-        float aa = clamp(1.6 - max(fwidth(bay), fwidth(fl)) * 2.0, 0.0, 1.0); // windows smaller than a pixel average out, no shimmer
-        win = mix(isWall * step(0.9, vFac.y) * 0.4, win, aa);
+        // Smooth silhouettes and blend into facade colour as a window becomes subpixel.
+        float fw = max(fwidth(bay), 0.001), fh = max(fwidth(fl), 0.001);
+        float margin = mix(0.13,0.065,ribbon);
+        float wx = smoothstep(margin-fw,margin+fw,f.x) * (1.0-smoothstep(1.0-margin-fw,1.0-margin+fw,f.x));
+        float wy = smoothstep(0.27-fh,0.27+fh,f.y) * (1.0-smoothstep(0.86-fh,0.86+fh,f.y));
+        float aa = 1.0 - smoothstep(0.12,0.72,max(fw,fh));
+        float glazing = mix(1.0, smoothstep(bH*0.44,bH*0.64,vFac.y), warehouse);
+        float win = isWall * smoothstep(0.55,1.2,vFac.y) * mix(0.39,wx*wy,aa) * glazing;
+        float pane = hash12(cell + bSeed * 17.0);
+        float glassTower = smoothstep(22.0,58.0,bH);
+        vec3 streetGlass = mix(vec3(0.045,0.065,0.075),vec3(0.15,0.19,0.20),glassTower);
+        vec3 tint = mix(vec3(0.67,0.83,0.96),vec3(0.92,0.94,0.86),bSeed);
+        // Different planes catch the sky differently; floors are not a repeated black sticker.
+        float pier = smoothstep(margin,margin+.065,min(f.x,1.0-f.x)) * smoothstep(.27,.36,f.y);
+        float cap = smoothstep(.75,.86,f.y) * wx;
+        float facing = pow(1.0-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.0);
+        vec3 glassFalloff = mix(vec3(.64,.70,.74),vec3(1.07,1.13,1.19),smoothstep(.32,.84,f.y));
+        float skyView = abs(normalize(vViewPosition).y);
+        vec3 reflectedSky = mix(vec3(.115,.135,.14),vec3(.205,.25,.30),smoothstep(.12,.64,skyView+facing*.35));
+        // three-fenestra-inspired parallax 3D interior floor/ceiling depth inside every glazed window
+        vec2 parOff = clamp(f - normalize(vViewPosition).xy * 0.14, 0.0, 1.0);
+        float interiorCeil = smoothstep(0.68, 0.84, parOff.y);
+        float blindMask = step(0.62, pane) * smoothstep(0.55, 0.62, parOff.y);
+        vec3 roomWarm = mix(vec3(0.22, 0.24, 0.26), vec3(0.42, 0.39, 0.34), interiorCeil) * mix(1.0, 1.28, blindMask);
+        vec3 paneColor = mix(streetGlass * tint * mix(vec3(1.0),glassFalloff,aa*.86) + roomWarm * 0.24 * aa, reflectedSky * 1.25, (.22+.54*facing)*glassTower);
+        paneColor *= 1.0+(pane-.5)*.25*aa;
+        paneColor *= 1.0 - .26*(1.0-pier)*aa;
+        vec3 sillColor = diffuseColor.rgb * (1.22 + .10*bSeed);
+        float skirt = isWall * (1.0-smoothstep(1.5,4.4,vFac.y));
+        diffuseColor.rgb *= mix(1.0,.78,skirt);
+        diffuseColor.rgb = mix(diffuseColor.rgb,sillColor,cap*aa*isWall*.14);
         float grime = fbm(vec2(vFac.x * 0.4, vFac.y * 0.25) + bSeed * 31.0);
+        float joint = (1.-smoothstep(.016,.033,abs(fract(vFac.y*.5)-.5)))*aa*(1.-glassTower);
+        diffuseColor.rgb *= mix(1.,.87,joint*isWall);
         diffuseColor.rgb *= mix(0.88 + 0.2 * grime, 0.9 + 0.18 * fbm(vFac.xy * 0.15), 1.0 - isWall);
         diffuseColor.rgb *= mix(1.0, 0.55 + 0.45 * smoothstep(0.0, 4.0, vFac.y), isWall); // contact shade at the foot of walls
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.09, 0.11, 0.13) + diffuseColor.rgb * 0.12, win * 0.88);
+        diffuseColor.rgb = mix(diffuseColor.rgb, paneColor + diffuseColor.rgb * 0.08, win * 0.92);
+        vec2 roofUV = (roofXZ + vec2(2336.,816.))/1440.;
+        vec2 edge = min(roofUV,1.-roofUV);
+        if(vUp>.5 && roofReady>.5 && min(edge.x,edge.y)>0.){
+          vec3 sampleRoof=texture2D(roofPhoto,vec2(roofUV.x,1.-roofUV.y)).rgb;
+          diffuseColor.rgb=mix(diffuseColor.rgb,sampleRoof,smoothstep(0.,.05,min(edge.x,edge.y)));
+        }
+        // The listed Edwardian terminal has sandstone columns and arch-headed recesses over a granite base.
+        if (isFerry > 0.5 && isWall > 0.5) {
+          float hx = fract(vFac.x / 5.25);
+          float hy = fract((vFac.y - 1.2) / 4.8);
+          float pilaster = 1.0-smoothstep(.10,.20,abs(hx-.5));
+          float arch = (1.0-smoothstep(.21,.32,abs(hx-.03))) * smoothstep(.11,.23,hy) * (1.0-smoothstep(.71,.82,hy+pow(abs(hx-.03)*1.1,2.0)));
+          arch += (1.0-smoothstep(.21,.32,abs(hx-.97))) * smoothstep(.11,.23,hy) * (1.0-smoothstep(.71,.82,hy+pow(abs(hx-.97)*1.1,2.0)));
+          float cornice = smoothstep(.88,.92,hy) * (1.0-smoothstep(.96,.98,hy));
+          vec3 stone = vec3(.42,.285,.147) * (.94+.13*grime);
+          stone = mix(stone,vec3(.54,.39,.21),max(pilaster*.7,cornice));
+          stone = mix(stone,vec3(.034,.037,.033),clamp(arch*.85,0.0,.88));
+          diffuseColor.rgb = mix(vec3(.16,.15,.145)*(0.9+grime*.2),stone,smoothstep(.75,1.55,vFac.y));
+        }
         float tallB = smoothstep(8.0, 30.0, bH);
         float pLit = mix(0.04, 0.42, tallB);
         float lit = mix(pLit * 0.6, step(1.0 - pLit, hash12(cell + bSeed * 113.0)), aa) * win;`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.12, win);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, mix(0.12,0.27,pane), win);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += mix(vec3(1.0, 0.76, 0.48), vec3(0.85, 0.92, 1.0), step(0.7, hash12(cell * 1.7))) * lit * uNight * 1.1;');
   };
   const buildings = new T.Mesh(bGeo, bMat); buildings.castShadow = true; buildings.receiveShadow = true; buildings.name = 'buildings_OSM_render_height'; scene.add(buildings);
@@ -228,12 +468,90 @@ export async function createWorld(canvas, { phone = false, capture = false, time
       parts.push(g);
     }
     const tower = new T.Group(); tower.name = 'Sky_Tower_OSM_parts_unverified_heights';
-    for (const g of parts) { const m = new T.Mesh(g, new T.MeshStandardMaterial({ color: '#d4d2cc', roughness: 0.55 })); m.castShadow = m.receiveShadow = true; tower.add(m); }
+    const concreteTowerMat = new T.MeshStandardMaterial({ color: '#d8d5ce', roughness: 0.70, metalness: 0.05 });
+    const glassPodMat = new T.MeshStandardMaterial({ color: '#537286', roughness: 0.10, metalness: 0.42, envMapIntensity: 1.4 });
+    parts.forEach((g, idx) => {
+      const m = new T.Mesh(g, idx >= 2 && idx <= 5 ? glassPodMat : concreteTowerMat);
+      m.castShadow = m.receiveShadow = true; tower.add(m);
+    });
     scene.add(tower);
   } catch { /* the tower is a nicety; the page works without it */ }
 
+  // ---------------------------------------------------------------- Auckland Harbour Bridge (Westhaven -> Northcote Point)
+  {
+    const south = toWorld(-36.8358, 174.7458), north = toWorld(-36.8261, 174.7462);
+    const midX = (south.x + north.x) * 0.5, midZ = (south.z + north.z) * 0.5;
+    const dx = north.x - south.x, dz = north.z - south.z;
+    const spanLen = Math.hypot(dx, dz), heading = Math.atan2(dx, dz);
+    const bridge = new T.Group(); bridge.name = 'Auckland_Harbour_Bridge';
+    bridge.position.set(midX, 0, midZ); bridge.rotation.y = heading;
+
+    const steelMat = new T.MeshStandardMaterial({ color: '#7d868c', roughness: 0.42, metalness: 0.52, envMapIntensity: 1.1 });
+    const deckMat = new T.MeshStandardMaterial({ color: '#4c5156', roughness: 0.82, metalness: 0.05 });
+    const pierMat = new T.MeshStandardMaterial({ color: '#9c9a92', roughness: 0.86, metalness: 0.02 });
+
+    // 8-lane gently arched roadway deck climbing to 43 m over the main navigation channel
+    const segs = 28, deckW = 24;
+    for (let i = 0; i < segs; i++) {
+      const t0 = i / segs, t1 = (i + 1) / segs, tm = (t0 + t1) * 0.5;
+      const z0 = (t0 - 0.5) * spanLen, z1 = (t1 - 0.5) * spanLen;
+      const y0 = 14 + Math.sin(t0 * Math.PI) * 29, y1 = 14 + Math.sin(t1 * Math.PI) * 29;
+      const segL = Math.hypot(z1 - z0, y1 - y0);
+      const deckSeg = new T.Mesh(new T.BoxGeometry(deckW, 2.8, segL + 0.6), deckMat);
+      deckSeg.position.set(0, (y0 + y1) * 0.5, (z0 + z1) * 0.5);
+      deckSeg.rotation.x = -Math.atan2(y1 - y0, z1 - z0);
+      deckSeg.castShadow = true; deckSeg.receiveShadow = true;
+      bridge.add(deckSeg);
+    }
+
+    // Concrete piers anchoring into the Waitematā seabed
+    for (const frac of [0.16, 0.33, 0.67, 0.84]) {
+      const pz = (frac - 0.5) * spanLen;
+      const py = 14 + Math.sin(frac * Math.PI) * 29;
+      for (const px of [-8.5, 8.5]) {
+        const pier = new T.Mesh(new T.BoxGeometry(3.4, py, 5.2), pierMat);
+        pier.position.set(px, py * 0.5 - 1.5, pz);
+        pier.castShadow = true; pier.receiveShadow = true;
+        bridge.add(pier);
+      }
+    }
+
+    // Iconic steel "coat-hanger" main navigation arch truss (244 m central span, 64 m peak)
+    const archSpan = spanLen * 0.29;
+    const archSteps = 18;
+    for (const side of [-8.8, 8.8]) {
+      for (let i = 0; i < archSteps; i++) {
+        const a0 = i / archSteps, a1 = (i + 1) / archSteps;
+        const az0 = (a0 - 0.5) * archSpan, az1 = (a1 - 0.5) * archSpan;
+        const ay0 = 38 + Math.sin(a0 * Math.PI) * 26, ay1 = 38 + Math.sin(a1 * Math.PI) * 26;
+        const chordL = Math.hypot(az1 - az0, ay1 - ay0);
+        const chord = new T.Mesh(new T.BoxGeometry(1.5, 1.8, chordL + 0.4), steelMat);
+        chord.position.set(side, (ay0 + ay1) * 0.5, (az0 + az1) * 0.5);
+        chord.rotation.x = -Math.atan2(ay1 - ay0, az1 - az0);
+        chord.castShadow = true;
+        bridge.add(chord);
+        if (i % 2 === 1 && i < archSteps - 1) {
+          const deckY = 14 + Math.sin((0.5 + (az0 / spanLen)) * Math.PI) * 29;
+          const hangerH = Math.max(2, ay0 - deckY);
+          const hanger = new T.Mesh(new T.BoxGeometry(0.65, hangerH, 0.65), steelMat);
+          hanger.position.set(side, deckY + hangerH * 0.5, az0);
+          bridge.add(hanger);
+        }
+      }
+    }
+    // Upper lateral wind-bracing crossbeams across the arch
+    for (const frac of [0.25, 0.4, 0.5, 0.6, 0.75]) {
+      const bz = (frac - 0.5) * archSpan;
+      const by = 38 + Math.sin(frac * Math.PI) * 26;
+      const brace = new T.Mesh(new T.BoxGeometry(18.2, 1.1, 1.1), steelMat);
+      brace.position.set(0, by, bz);
+      bridge.add(brace);
+    }
+    scene.add(bridge);
+  }
+
   // ---------------------------------------------------------------- vehicles, route line, stop marker
-  const fleet = createFleet(scene), beacons = createBeacons(scene, 1600, phone);
+  const fleet = createFleet(scene), beacons = createBeacons(scene, 3500, phone);
   const lineMat = new LineMaterial({ color: 0xffffff, linewidth: phone ? 4 : 5, worldUnits: false, transparent: true, opacity: 0.95, depthTest: true });
   let routeLine = null;
   function showRoute(shapes, colour) {
@@ -248,28 +566,83 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     }
     lineMat.color.set(colour || '#ffffff'); scene.add(routeLine);
   }
+  // On-demand photorealistic suburb detail (crisp z17/18 aerials + live 3D LINZ buildings + coastal trees)
+  const suburbDetail = createSuburbDetailManager(scene, renderer, { groundAt, isLand, buildingMat: bMat, phone });
+
+  // Architectural 3D Auckland Transport coastal bus shelter + sleek locator halo
   const stopMarker = new T.Group();
-  { const pole = new T.Mesh(new T.CylinderGeometry(0.6, 0.6, 26, 12), new T.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35, roughness: 0.4 })); pole.position.y = 13;
-    const ring = new T.Mesh(new T.TorusGeometry(14, 1.1, 8, 48), new T.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.5 })); ring.rotation.x = Math.PI / 2; ring.position.y = 1.2;
-    const head = new T.Mesh(new T.SphereGeometry(3.2, 20, 12), pole.material); head.position.y = 27; stopMarker.add(pole, ring, head); stopMarker.visible = false; scene.add(stopMarker); }
+  {
+    const steelMat = new T.MeshStandardMaterial({ color: '#262b30', roughness: 0.34, metalness: 0.65 });
+    const glassMat = new T.MeshPhysicalMaterial({ color: '#b7d4e0', roughness: 0.06, metalness: 0.08, transmission: 0.65, transparent: true, opacity: 0.42 });
+    const timberMat = new T.MeshStandardMaterial({ color: '#8f6743', roughness: 0.72 });
+    const glowMat = new T.MeshStandardMaterial({ color: '#fffdf9', emissive: '#ffdfaa', emissiveIntensity: 0.55, roughness: 0.3 });
+    const canopy = new T.Mesh(new T.BoxGeometry(5.6, 0.16, 2.2), steelMat);
+    canopy.position.set(0, 2.75, 0); canopy.castShadow = true; canopy.receiveShadow = true;
+    const backGlass = new T.Mesh(new T.BoxGeometry(5.2, 2.4, 0.06), glassMat);
+    backGlass.position.set(0, 1.45, -0.88);
+    const bench = new T.Mesh(new T.BoxGeometry(3.8, 0.12, 0.52), timberMat);
+    bench.position.set(0, 0.52, -0.52); bench.castShadow = true;
+    for (const px of [-2.4, 0, 2.4]) {
+      const col = new T.Mesh(new T.BoxGeometry(0.12, 2.75, 0.12), steelMat);
+      col.position.set(px, 1.375, -0.88); col.castShadow = true;
+      stopMarker.add(col);
+    }
+    const totem = new T.Mesh(new T.BoxGeometry(0.42, 3.1, 0.12), steelMat);
+    totem.position.set(3.4, 1.55, 0.45); totem.castShadow = true;
+    const sign = new T.Mesh(new T.BoxGeometry(0.36, 0.75, 0.14), glowMat);
+    sign.position.set(3.4, 2.55, 0.45);
+    const ring = new T.Mesh(new T.TorusGeometry(9.5, 0.42, 8, 48), new T.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.42 }));
+    ring.rotation.x = Math.PI / 2; ring.position.y = 0.45;
+    stopMarker.add(canopy, backGlass, bench, totem, sign, ring);
+    stopMarker.visible = false;
+    scene.add(stopMarker);
+  }
   function showStop(x, z) { if (x == null) { stopMarker.visible = false; return; } stopMarker.position.set(x, heightAt(x, z), z); stopMarker.visible = true; }
 
   // ---------------------------------------------------------------- camera
   const views = {
-    harbour: { t: [-2100, 0, 600], p: [-600, 900, -2300] },
-    city: { t: [-2185, 0, 300], p: [-1500, 520, -650] },
+    harbour: { t: [-1830, 12, -305], p: [-1515, 645, -736] },
+    'ferry-building': { t: [-1755, 15.2, -382], p: [-1737, 43, -492] },
+    waterfront: { t: [-1880, 71, -358], p: [-1540, 184, -869] },
+    city: { t: [-2150, 45, 315], p: [-1450, 420, -690] },
     overview: { t: [-900, 0, 1500], p: [5200, 9000, -9500] },
+    region: { t: [-400, 0, 3200], p: [11500, 23500, -25500] },
   };
-  let fly = null, follow = null;
-  function setView(v) { controls.target.set(...v.t); camera.position.set(...v.p); controls.update(); }
-  function flyTo(t, dist = 900, pitch = 0.5) {
+  let fly = null, follow = null, cinematic = null, busFollow = false, nextSightCheck = 0;
+  const stopFlight = () => {
+    if (cinematic) { camera.fov = canvas.clientWidth < canvas.clientHeight ? 55 : 42; camera.updateProjectionMatrix(); }
+    cinematic = null; fly = null;
+  };
+  function flyCinematic(v, { fromHarbour = false } = {}) {
+    stopFlight(); follow = null;
+    if (reducedMotion.matches) { setView(v); return; }
+    if (fromHarbour) setView(phone ? { t: [-1830, 12, -305], p: [-1520, 810, -775] } : views.harbour);
+    cinematic = {
+      started: performance.now(), duration: phone ? 2150 : 2600,
+      from: cameraPose(controls.target.toArray(),camera.position.toArray(),camera.fov),
+      to: cameraPose(v.t,v.p,canvas.clientWidth < canvas.clientHeight ? 55 : 42),
+    };
+  }
+  controls.addEventListener('start',()=>{ stopFlight(); busFollow = false; });
+  reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) stopFlight(); });
+  function setView(v) { stopFlight(); controls.target.set(...v.t); camera.position.set(...v.p); controls.update(); }
+  function flyTo(t, dist = 900, pitch = 0.5, bearing = null, bus = false) {
+    stopFlight();
     const to = new T.Vector3(t[0], t[1] ?? 0, t[2]), off = camera.position.clone().sub(controls.target); off.y = 0; if (off.lengthSq() < 1) off.set(0.6, 0, -1);
+    if (Number.isFinite(bearing)) {
+      // Look across the bow or the kerb-side entrance while keeping the reported vehicle heading.
+      const angle = bearing + .25;
+      off.set(-Math.sin(angle),0,Math.cos(angle));
+    }
     off.normalize().multiplyScalar(Math.cos(pitch) * dist); off.y = Math.sin(pitch) * dist;
-    fly = { t0: performance.now(), dur: 1400, fromT: controls.target.clone(), fromP: camera.position.clone(), toT: to, toP: to.clone().add(off) };
+    busFollow = bus; nextSightCheck = performance.now()+1700;
+    const toP = bus ? new T.Vector3(...busCameraPose(to.toArray(),Math.atan2(-off.x,off.z),dist,pitch,sight)) : to.clone().add(off);
+    if (reducedMotion.matches) { fly = null; controls.target.copy(to); camera.position.copy(toP); controls.update(); return; }
+    fly = { t0: performance.now(), dur: 1400, fromT: controls.target.clone(), fromP: camera.position.clone(), toT: to, toP };
   }
   let inset = 0;
   function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; if (inset) camera.setViewOffset(w, h, 0, inset / 2, w, h); else camera.clearViewOffset(); camera.fov = w < h ? 55 : 42; camera.updateProjectionMatrix(); lineMat.resolution.set(w, h); beacons.material.uniforms.uPR.value = renderer.getPixelRatio(); }
-  new ResizeObserver(resize).observe(canvas); resize(); setView(phone ? { t: [-2150, 0, -200], p: [-1300, 1500, -3300] } : views.harbour);
+  new ResizeObserver(resize).observe(canvas); resize(); setView(phone ? { t: [-1830, 12, -305], p: [-1520, 810, -775] } : views.harbour);
 
   // ---------------------------------------------------------------- live vehicle state with short tweens between real fixes
   const state = new Map(); let list = [], selectedId = null;
@@ -282,7 +655,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
       const moved = Math.hypot(v.x - s.tx, v.z - s.tz);
       let heading = v.heading; if (heading == null && moved > 8) heading = Math.atan2(v.x - s.tx, -(v.z - s.tz)); if (heading == null) heading = s.h;
       Object.assign(s, v, { fx: s.x ?? v.x, fz: s.z ?? v.z, fy: s.y ?? y, tx: v.x, tz: v.z, ty: y, t0: now, h: heading });
-      if (moved > 3000) { s.fx = v.x; s.fz = v.z; s.fy = y; } // a jump: do not glide across the harbour
+      if (reducedMotion.matches || moved > 3000) { s.fx = v.x; s.fz = v.z; s.fy = y; } // a jump: do not glide across the harbour
     }
     for (const id of [...state.keys()]) if (!seen.has(id)) state.delete(id);
   }
@@ -291,36 +664,124 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     for (const s of state.values()) {
       const k = Math.min(1, (now - s.t0) / 2000), e = k * k * (3 - 2 * k);
       s.x = s.fx + (s.tx - s.fx) * e; s.z = s.fz + (s.tz - s.fz) * e; s.y = s.fy + (s.ty - s.fy) * e;
-      list.push({ id: s.id, mode: s.mode, x: s.x, y: s.y, z: s.z, heading: s.h, colour: s.colour });
+      list.push({ id: s.id, mode: s.mode, x: s.x, y: s.y, z: s.z, heading: s.h, colour: s.colour, route: s.route });
     }
-    fleet.update(list); beacons.update(list, selectedId);
+    const selected=state.get(selectedId);
+    const range=selected ? camera.position.distanceTo(v3.set(selected.x,selected.y,selected.z)) : Infinity;
+    fleet.update(list,selectedId,range);beacons.update(list,selectedId,range<150);
   }
   // nearest vehicle to a screen point (pixels), for taps
   const v3 = new T.Vector3();
   function pick(px, py, radius = 26) {
     const w = canvas.clientWidth, h = canvas.clientHeight; let best = null, bd = radius;
-    for (const v of list) { v3.set(v.x, v.y + 12, v.z).project(camera); if (v3.z > 1) continue; const d = Math.hypot((v3.x * 0.5 + 0.5) * w - px, (-v3.y * 0.5 + 0.5) * h - py); if (d < bd) { bd = d; best = v.id; } }
+    for (const v of list) {
+      const close = camera.position.distanceToSquared(v3.set(v.x,v.y,v.z)) < 210*210;
+      const lift = close ? v.mode==='ferry' ? 3 : 1.7 : 12;
+      v3.set(v.x, v.y + lift, v.z).project(camera); if (v3.z > 1) continue; const d = Math.hypot((v3.x * 0.5 + 0.5) * w - px, (-v3.y * 0.5 + 0.5) * h - py); if (d < bd) { bd = d; best = v.id; } }
     return best;
   }
-  function screenOf(id) { const s = state.get(id); if (!s) return null; v3.set(s.x, s.y + 20, s.z).project(camera); if (v3.z > 1) return null; return [(v3.x * 0.5 + 0.5) * canvas.clientWidth, (-v3.y * 0.5 + 0.5) * canvas.clientHeight]; }
+  function screenOf(id, lift = 20) { const s = state.get(id); if (!s) return null; v3.set(s.x, s.y + lift, s.z).project(camera); if (v3.z > 1) return null; return [(v3.x * 0.5 + 0.5) * canvas.clientWidth, (-v3.y * 0.5 + 0.5) * canvas.clientHeight]; }
+
+  // ---------------------------------------------------------------- Google Photorealistic 3D Tiles layer
+  let photoAttrCallback = null;
+  let photoStatusCallback = null;
+  const photoMesh = createPhotoMeshController({
+    scene, camera, renderer,
+    onAttribution: (txt) => photoAttrCallback?.(txt),
+    onStatus: (msg) => photoStatusCallback?.(msg)
+  });
+
+  async function setPhotoMesh(enabled, opts = {}) {
+    if (enabled) {
+      await photoMesh.enable(opts);
+      ground.visible = false;
+      buildings.visible = false;
+      if (detailedFerry) detailedFerry.visible = false;
+      if (suburbDetail?.group) suburbDetail.group.visible = false;
+      sea.position.y = -0.35;
+    } else {
+      photoMesh.disable();
+      ground.visible = true;
+      buildings.visible = true;
+      if (detailedFerry) detailedFerry.visible = true;
+      if (suburbDetail?.group) suburbDetail.group.visible = true;
+      sea.position.y = 0;
+    }
+    return photoMesh.isActive();
+  }
 
   // ---------------------------------------------------------------- loop
   let running = true, last = 0, frames = 0, onFrame = null;
+  let lastReflect = -Infinity;
+  const reflectedAt = new T.Vector3(Infinity, 0, 0), reflectedTarget = new T.Vector3(Infinity, 0, 0);
   const loop = (t) => {
     if (!running) return; requestAnimationFrame(loop);
     if (phone && t - last < 30) return; last = t; frames++;
     if (fly) { const k = Math.min(1, (t - fly.t0) / fly.dur), e = 1 - Math.pow(1 - k, 3); controls.target.lerpVectors(fly.fromT, fly.toT, e); camera.position.lerpVectors(fly.fromP, fly.toP, e); if (k >= 1) fly = null; }
+    if (cinematic) {
+      const k = Math.min(1, (t - cinematic.started) / cinematic.duration);
+      const p = flightPose(cinematic.from, cinematic.to, k);
+      controls.target.set(...p.target); camera.position.set(...p.position);
+      camera.fov = p.fov; camera.updateProjectionMatrix();
+      if (k >= 1) cinematic = null;
+    }
     stepVehicles(t);
-    if (follow && !fly) { const s = state.get(follow); if (s) { const d = new T.Vector3(s.x, s.y, s.z).sub(controls.target); controls.target.add(d.multiplyScalar(0.08)); camera.position.add(d); } }
+    if (follow && !fly && !cinematic) {
+      const s = state.get(follow);
+      if (s) {
+        const lift=busFollow?1.75:s.mode==='ferry'?3.1:0;
+        const point=[s.x,s.y+lift,s.z];
+        const d = new T.Vector3(...point).sub(controls.target);
+        controls.target.add(d.multiplyScalar(reducedMotion.matches ? 1 : 0.08)); camera.position.add(d);
+        if(busFollow && t>=nextSightCheck) {
+          nextSightCheck=t+600;
+          if(!sight.clear(camera.position.toArray(),point)) {
+            const pose=busCameraPose(point,s.h+2.15,phone?35:28,.32,sight);
+            const p=new T.Vector3(...pose);
+            if(camera.position.distanceTo(p)>2) {
+              // Cut away from an occluding façade rather than tweening through solid geometry.
+              camera.position.copy(p); controls.target.set(...point);
+            }
+          }
+        }
+      }
+    }
     controls.update();
     // the sun's shadow box follows what the camera is looking at
     const dir = sun.userData.dir || new T.Vector3(0, 1, 0); sun.target.position.copy(controls.target); sun.position.copy(controls.target).addScaledVector(dir, 6000);
     const dist = camera.position.distanceTo(controls.target), nearWanted = T.MathUtils.clamp(dist * 0.01, 1, 300);
     if (Math.abs(camera.near - nearWanted) > nearWanted * 0.2) { camera.near = nearWanted; camera.updateProjectionMatrix(); }
     scene.fog.density = 0.000055 * T.MathUtils.clamp(2600 / dist, 0.12, 1); // haze for street views, a clear map when zoomed right out
-    const span = T.MathUtils.clamp(dist * 1.2, 400, 4000);
-    if (Math.abs(sc.right - span) > 50) { sc.left = sc.bottom = -span; sc.right = sc.top = span; sc.updateProjectionMatrix(); }
-    wMat.userData.t.value = t / 1000; haze.position.x = camera.position.x; haze.position.z = camera.position.z; nightSky.position.copy(camera.position);
+    if (!phone && !navigator.connection?.saveData && !/^(slow-2g|2g|3g)$/.test(navigator.connection?.effectiveType || '') &&
+      !aerialDetailRequested && frames > 15 && dist < 620 && Math.abs(controls.target.x + 1600) < 825 && Math.abs(controls.target.z + 100) < 800) {
+      aerialDetailRequested = true; loadAerial('waterfront-aerial-detail.webp', true);
+    }
+    // Close-up shadows need centimetre-scale contact, not the city-wide metre bias.
+    // Keep the light centred at 6 km; narrow only the depth window around its target.
+    const span = T.MathUtils.clamp(dist * 1.12, 155, 4000), depthRange = T.MathUtils.clamp(span * 2.8, 950, 5500);
+    if (Math.abs(sc.right - span) > Math.max(12, span * .10)) {
+      sc.left = sc.bottom = -span; sc.right = sc.top = span;
+      sc.near = 6000 - depthRange; sc.far = 6000 + depthRange; sc.updateProjectionMatrix();
+      sun.shadow.normalBias = T.MathUtils.clamp(span * .0013, .20, 1.2);
+      sun.shadow.bias = -T.MathUtils.lerp(.000075, .00032, T.MathUtils.smoothstep(span, 190, 1300));
+    }
+    sun.castShadow = dir.y > .055;
+    const animT = reducedMotion.matches ? 0 : t / 1000; wMat.userData.t.value = animT; cloudDome.material.uniforms.uTime.value = animT; cloudDome.position.copy(camera.position); haze.position.x = camera.position.x; haze.position.z = camera.position.z; nightSky.position.copy(camera.position);
+    if (!photoMesh.isActive()) suburbDetail.update(controls.target, dist, t);
+    if (reflection) {
+      const enabled = dist < 4400;
+      reflected.value = enabled ? 1 - T.MathUtils.smoothstep(dist, 2450, 3200) : 0;
+      const moved = reflectedAt.distanceToSquared(camera.position) > 12 || reflectedTarget.distanceToSquared(controls.target) > 10;
+      if (enabled && (t - lastReflect >= 140 || (moved && t - lastReflect >= 47))) {
+        lastReflect = t; reflectedAt.copy(camera.position); reflectedTarget.copy(controls.target);
+        sea.visible = false; camera.updateMatrixWorld();
+        try {
+          reflection.onBeforeRender(renderer, scene, camera);
+          reflectionMatrix.multiplyMatrices(reflection.material.uniforms.textureMatrix.value, inverseReceiver);
+        } finally { sea.visible = true; }
+      }
+    }
+    photoMesh.update();
     renderer.render(scene, camera); onFrame?.();
   };
   requestAnimationFrame(loop);
@@ -328,11 +789,24 @@ export async function createWorld(canvas, { phone = false, capture = false, time
 
   const sunNow = setTime(timeMs ?? Date.now());
   return {
-    renderer, scene, camera, controls, heightAt, isLand, setTime, setVehicles, pick, screenOf, showRoute, showStop, flyTo, views, setView,
+    hasStreetView(v) {
+      const y=groundAt(v.x,v.z)+1.8, to=[v.x,y,v.z];
+      const heading=(v.heading||0)+1.84, distance=phone?28:21;
+      for(const delta of [0,.73,-.73,1.49,-1.49,Math.PI]){
+        const a=heading+delta;
+        if(sight.clear([v.x-Math.sin(a)*distance,y+.36*distance,v.z+Math.cos(a)*distance],to))return true;
+      }
+      return false;
+    },
+    renderer, scene, camera, controls, heightAt, isLand, setTime, setLightPreset, setVehicles, pick, screenOf, showRoute, showStop, flyTo, flyCinematic, stopFlight, views, setView,
+    get flying() { return !!cinematic; },
     get sun() { return sunState; }, get frames() { return frames; }, set onFrame(f) { onFrame = f; },
-    select(id) { selectedId = id; follow = id; },
+    setPhotoMesh,
+    get photoMeshActive() { return photoMesh.isActive(); },
+    setPhotoCallbacks({ onAttribution, onStatus } = {}) { photoAttrCallback = onAttribution || null; photoStatusCallback = onStatus || null; },
+    select(id) { selectedId = id; follow = id; busFollow = false; },
     unfollow() { follow = null; },
     setInset(px) { inset = Math.max(0, Math.round(px)); resize(); }, // keep the middle of the view above a bottom sheet
-    stats: () => ({ buildings: nb, groundVerts: gGeo.attributes.position.count, buildingTris: I.length / 3, drawCalls: renderer.info.render.calls, sun: sunNow }),
+    stats: () => ({ landmarkTris: detailedFerry?.userData.triangles || 0, landmarkBatches: detailedFerry?.children.length || 0, aerial: !!hasAerial.value, aerialDetail: aerialDetailReady, reflecting: reflected.value > 0, buildings: nb, groundVerts: gGeo.attributes.position.count, buildingTris: I.length / 3, drawCalls: renderer.info.render.calls, sun: sunNow }),
   };
 }

@@ -35,8 +35,10 @@ export function fromNZTM(E, N) {
 // x = east of the box centre, z = south of it (three.js looks down -z, so north is -z), y = height above NZVD2016.
 export const AREA = { minX: 1748544, maxX: 1770048, minY: 5911168, maxY: 5930240 };
 export const ORIGIN = { E: (AREA.minX + AREA.maxX) / 2, N: (AREA.minY + AREA.maxY) / 2 };
+export const GREATER_AUCKLAND = { minLat: -37.38, maxLat: -36.28, minLon: 174.30, maxLon: 175.38 };
 export function toWorld(lat, lon) { const [E, N] = toNZTM(lat, lon); return { x: E - ORIGIN.E, z: ORIGIN.N - N }; }
 export function inArea(lat, lon) { const [E, N] = toNZTM(lat, lon); return E >= AREA.minX && E <= AREA.maxX && N >= AREA.minY && N <= AREA.maxY; }
+export function inGreaterAuckland(lat, lon) { return lat >= GREATER_AUCKLAND.minLat && lat <= GREATER_AUCKLAND.maxLat && lon >= GREATER_AUCKLAND.minLon && lon <= GREATER_AUCKLAND.maxLon; }
 
 // ------------------------------------------------------------------------------------------------ modes
 export const modeOf = (routeType) => (Number(routeType) === 2 ? "train" : Number(routeType) === 4 ? "ferry" : "bus");
@@ -86,6 +88,7 @@ export function parseTripUpdates(feed) {
       vehicleId: tu.vehicle?.id ? String(tu.vehicle.id) : null, cancelled: Number(tu.trip.schedule_relationship) === 3,
       delay, event: ev, stopId: last?.stop_id ? String(last.stop_id) : null, stopSeq: num(last?.stop_sequence),
       time: ev ? num(last[ev].time) : null, ts: num(tu.timestamp),
+      startDate: tu.trip.start_date ? String(tu.trip.start_date).replaceAll("-", "") : null,
     });
   }
   return out;
@@ -93,12 +96,16 @@ export function parseTripUpdates(feed) {
 
 // On time is our display band, not AT's punctuality measure: up to 1 minute early or 5 minutes late. The page says so.
 export const ON_TIME = { earlySec: 60, lateSec: 300 };
-export const STALE_UPDATE_SEC = 15 * 60;
+// AT publishes roughly every 30 seconds. Never promote untimestamped or old data to live.
+export const STALE_UPDATE_SEC = 120;
+export function timestampFresh(ts, nowSec) {
+  return Number.isFinite(ts) && ts > 0 && ts <= nowSec + 30 && nowSec - ts <= STALE_UPDATE_SEC;
+}
 export function delayStatus(update, nowSec) {
   if (!update) return { status: "unknown", label: "Delay not known", minutes: null };
+  if (nowSec && !timestampFresh(update.ts, nowSec)) return { status: "unknown", label: "Delay not known (no recent update)", minutes: null };
   if (update.cancelled) return { status: "cancelled", label: "Cancelled", minutes: null };
   if (update.delay === null || update.delay === undefined) return { status: "unknown", label: "Delay not known", minutes: null };
-  if (nowSec && update.ts && nowSec - update.ts > STALE_UPDATE_SEC) return { status: "unknown", label: "Delay not known (update is old)", minutes: null };
   const d = update.delay, m = Math.round(d / 60);
   if (d < -ON_TIME.earlySec) return { status: "early", label: `${-m} min early`, minutes: m };
   if (d > ON_TIME.lateSec) return { status: "late", label: `${m} min late`, minutes: m };
@@ -147,25 +154,29 @@ export function nzServiceDate(ms) { const t = new Date(ms + nzOffsetMin(ms) * 60
 
 // ------------------------------------------------------------------------------------------------ next arrivals at a stop
 // stopTrips: AT GTFS API stop trips passed on by at-live ({trip_id, route_id, arrival_time, departure_time, stop_sequence,
-// trip_headsign, service_date}). A live prediction is the timetable time plus the trip's latest reported delay, and only when
-// the vehicle has not yet passed this stop. Otherwise the row is timetable only and says so.
+// trip_headsign, service_date}). An estimate is the timetable time plus the last reported delay,
+// not an official stop-specific prediction. Use the schedule when no current progress applies.
 export function arrivalsForStop(stopTrips, updates, nowSec, { limit = 8, routes = null } = {}) {
   const rows = [];
   for (const st of stopTrips || []) {
     const tripId = String(st.trip_id ?? ""), sched = gtfsTimeToEpoch(st.service_date, st.arrival_time || st.departure_time);
     if (!tripId || sched === null) continue;
-    const u = updates?.get(tripId), seq = num(st.stop_sequence);
+    const update = updates?.get(tripId), seq = num(st.stop_sequence);
+    const date = String(st.service_date || "").replaceAll("-", "");
+    const u = update && (!update.routeId || update.routeId === String(st.route_id))
+      && (!update.startDate || update.startDate === date) ? update : null;
+    const fresh = u && timestampFresh(u.ts, nowSec);
     let predicted = null, status = "scheduled", delay = null;
-    if (u?.cancelled) status = "cancelled";
-    else if (u && u.delay !== null && (!nowSec || !u.ts || nowSec - u.ts <= STALE_UPDATE_SEC)) {
-      if (seq !== null && u.stopSeq !== null && u.stopSeq > seq) status = "passed";
-      else { delay = u.delay; predicted = sched + u.delay; status = "live"; }
-    }
+    if (fresh && u.cancelled) status = "cancelled";
+    else if (fresh && seq !== null && Number.isFinite(u.stopSeq)) {
+      if (u.stopSeq > seq || (u.stopSeq === seq && u.event === "departure" && u.time && u.time <= nowSec)) status = "passed";
+      else if (Number.isFinite(u.delay)) { delay = u.delay; predicted = sched + u.delay; status = "estimated"; }
+    } else if (u && !fresh) status = "stale";
     const when = predicted ?? sched;
     if (status === "passed" || when < nowSec - 60) continue;
     const r = routes?.get(String(st.route_id));
     rows.push({ tripId, routeId: String(st.route_id ?? ""), route: r?.short || String(st.route_id ?? "").split("-")[0], mode: r?.mode || null,
-      headsign: st.trip_headsign || st.stop_headsign || "", scheduled: sched, predicted, delay, status, vehicleId: u?.vehicleId || null,
+      headsign: st.trip_headsign || st.stop_headsign || "", scheduled: sched, predicted, delay, status, vehicleId: fresh ? u.vehicleId : null,
       dueMin: Math.max(0, Math.round((when - nowSec) / 60)) });
   }
   return rows.sort((a, b) => (a.predicted ?? a.scheduled) - (b.predicted ?? b.scheduled)).slice(0, limit);
@@ -173,12 +184,27 @@ export function arrivalsForStop(stopTrips, updates, nowSec, { limit = 8, routes 
 
 // ------------------------------------------------------------------------------------------------ static index (from the bake)
 // routes.json {routes:[{id, short, type, color, agency, heads}]}; stops.json {stops:[[id, code, name, lat, lon, locType, parent, routeIdx[]]]}
-export function buildIndex(routesJson, stopsJson) {
+export function buildIndex(routesJson, stopsJson, supplemental = []) {
   const routes = new Map(), stops = new Map(), byShort = new Map();
   const list = routesJson?.routes || [];
-  list.forEach((r) => { const o = { ...r, mode: modeOf(r.type) }; routes.set(r.id, o); (byShort.get(r.short.toLowerCase()) || byShort.set(r.short.toLowerCase(), []).get(r.short.toLowerCase())).push(o); });
+  function addRoute(r) {
+    const previous = routes.get(r.id), o = { ...previous, ...r, mode: modeOf(r.type) };
+    routes.set(r.id, o);
+    const key = String(r.short).toLowerCase();
+    if (!byShort.has(key)) byShort.set(key, []);
+    const choices = byShort.get(key), old = choices.findIndex(x => x.id === r.id);
+    if (old === -1) choices.push(o); else choices[old] = o;
+  }
+  list.forEach(r => addRoute({ ...r, school: r.school || /^S\d{2,4}-\d+$/.test(r.id) }));
+  for (const r of supplemental) addRoute({ ...r, ...routes.get(r.id), school: r.school, timetable: r.timetable, stopCodes: r.stopCodes });
   const rows = stopsJson?.stops || [];
   rows.forEach((s) => stops.set(s[0], { id: s[0], code: s[1], name: s[2], lat: s[3], lon: s[4], station: s[5] === 1, parent: s[6] >= 0 ? rows[s[6]][0] : null, routes: (s[7] || []).map((i) => list[i]?.id).filter(Boolean) }));
+  const codes = new Map([...stops.values()].filter(s => s.code).map(s => [String(s.code), s]));
+  for (const r of routes.values()) {
+    if (!r.stopCodes) continue;
+    r.timetableStops = r.stopCodes.flatMap(code => { const s = codes.get(code); return s ? [s] : []; });
+    for (const s of r.timetableStops) if (!s.routes.includes(r.id)) s.routes.push(r.id);
+  }
   for (const s of stops.values()) if (s.parent && stops.get(s.parent)) { const p = stops.get(s.parent); (p.children ||= []).push(s.id); for (const r of s.routes) if (!p.routes.includes(r)) p.routes.push(r); }
   for (const s of stops.values()) s.modes = [...new Set(s.routes.map((id) => routes.get(id)?.mode).filter(Boolean))];
   return { routes, stops, byShort };
@@ -193,7 +219,7 @@ export function search(index, q, limit = 12) {
   const out = [], words = n.split(" "), alias = ALIASES[n], weakOk = words.some((w) => w.length > 1);
   for (const r of index.routes.values()) {
     const s = norm(r.short); let score = 0;
-    if (s === n) score = 100; else if (s.startsWith(n)) score = 70 - (s.length - n.length);
+    if (s === n || norm(r.id) === n || (r.school && n === "s" + s)) score = 100; else if (s.startsWith(n)) score = 70 - (s.length - n.length);
     else if (n.length > 2 && words.every((w) => norm(r.heads.join(" ")).includes(w))) score = 25;
     if (score) out.push({ kind: "route", id: r.id, score: score + (r.mode !== "bus" ? 3 : 0), route: r });
   }
@@ -209,6 +235,49 @@ export function search(index, q, limit = 12) {
     out.push({ kind: s.modes.includes("ferry") && !s.modes.includes("bus") ? "ferry" : s.modes.includes("train") ? "station" : "stop", id: s.id, score, stop: s });
   }
   return out.sort((a, b) => b.score - a.score || (a.route?.short || a.stop?.name || "").localeCompare(b.route?.short || b.stop?.name || "")).slice(0, limit);
+}
+
+// Query precedence keeps the number on a bus route separate from the public feed vehicle ID.
+export function searchTransport(index, raw, { vehicles = [], liveFeed = false, nowSec, limit = 10 } = {}) {
+  const input = String(raw || "").trim();
+  if (!input) return [];
+  const prefixed = /^(school\s+bus|bus|train|ferry|route|stop|vehicle|fleet)\s+(?:id\s+)?(.+)$/i.exec(input);
+  const intent = prefixed?.[1].toLowerCase().replace(/\s+/g, " "), q = prefixed?.[2].trim() || input;
+  const normalized = norm(q);
+  if (!normalized) return [];
+  const idKey = str => String(str || "").trim().toLowerCase().replace(/^#/, "");
+  const onlyVehicle = intent === "vehicle" || intent === "fleet" || input.startsWith("#");
+  const staticItems = onlyVehicle ? [] : search(index, q, 60).filter(entry => {
+    if (intent === "route") return entry.kind === "route";
+    if (intent === "stop") return entry.kind !== "route";
+    if (intent === "school bus") return entry.kind === "route" && entry.route.school;
+    if (["bus","train","ferry"].includes(intent)) return entry.kind === "route" ? entry.route.mode === intent : entry.stop.modes.includes(intent);
+    return true;
+  });
+  const idSearch = onlyVehicle || /^[a-z0-9-]+$/i.test(q);
+  const seen = new Set();
+  const matches = !idSearch || ["route","stop","school bus"].includes(intent) ? [] : vehicles.flatMap(v => {
+    const r = index.routes.get(v.routeId);
+    if (!v.routeId || !v.id || idKey(v.id) !== idKey(q) || seen.has(v.id) ||
+        (["bus","train","ferry"].includes(intent) && (r?.mode || "bus") !== intent)) return [];
+    seen.add(v.id);
+    return [{ kind:"vehicle", id:v.id, vehicle:v, route:r, live: liveFeed && timestampFresh(v.ts, nowSec), score:onlyVehicle ? 130 : 89 }];
+  });
+  return [...staticItems, ...matches].sort((a,b) => b.score - a.score).slice(0,limit);
+}
+
+// Other school services can appear in the live feed without an entry in the public static
+// archive. Index exact AT IDs, without guessing a destination, schedule or route geometry.
+export function addLiveSchoolRoutes(index, vehicles) {
+  for (const v of vehicles) {
+    if (typeof v.routeId !== "string") continue;
+    const m = /^S(\d{2,4})-\d+$/.exec(v.routeId);
+    if (!m || index.routes.has(v.routeId)) continue;
+    const route = { id: v.routeId, short: m[1], type: 3, mode: "bus", school: true, heads: [] };
+    index.routes.set(route.id, route);
+    if (!index.byShort.has(route.short)) index.byShort.set(route.short, []);
+    index.byShort.get(route.short).push(route);
+  }
 }
 
 // Without trip updates we can still say which vehicles are out on the routes that serve a stop, and how far away they are

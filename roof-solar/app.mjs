@@ -32,12 +32,32 @@ function sunChanged() {
   if (!S.sc) return; S.sc.setSun(d); const p = S.sc.sunPos; let line = p.elevation > 0 ? `Sun ${p.elevation.toFixed(0)}° up, bearing ${p.azimuth.toFixed(0)}° (${compass(p.azimuth)})` : "Sun below the horizon";
   if (S.plan?.panels.length && p.elevation > 0) { const v = sunVector(p); let lit = 0; for (const pn of S.plan.panels) { const cos = v[0] * pn.normal[0] + v[1] * pn.normal[1] + v[2] * pn.normal[2]; if (cos > 0 && panelPoints(pn).filter((pt, i) => i % 2 === 0).some((pt) => !blocked(S.site.dsm, pt[0], pt[1], pt[2], v))) lit++; }
     line += `<br>${lit} of ${S.plan.panels.length} panels in direct sun`; }
-  $("#readout").innerHTML = line;
+  $("#readout").innerHTML = line + (S.study ? "<br>Auckland-region sun · design study" : "");
 }
 for (const id of ["day", "min"]) $("#" + id).addEventListener("input", sunChanged);
 for (const b of document.querySelectorAll("[data-doy]")) b.addEventListener("click", () => { $("#day").value = b.dataset.doy; $("#min").value = 12 * 60 + 40 + (+b.dataset.doy > 300 || +b.dataset.doy < 40 ? 60 : 0); sunChanged(); });
 $("#heat").addEventListener("change", (e) => { S.sc?.setHeat(e.target.checked); $("#legend").hidden = !e.target.checked || !S.plan?.panels.length; });
 $("#paths").addEventListener("change", (e) => S.sc?.setPaths(e.target.checked));
+$("#propertyLayer").addEventListener("change",(e)=>S.sc?.setPropertyVisible(e.target.checked));
+function clearProperty(){
+  $("#propertyControl").hidden=true; $("#propertyInfo").hidden=true;
+}
+function showProperty(property){
+  const n=property?.outlines?.length||0;
+  $("#propertyControl").hidden=!n; const info=$("#propertyInfo"); info.hidden=false;
+  info.replaceChildren();
+  const link=document.createElement("a");link.href="https://data.linz.govt.nz/layer/122657-nz-property-boundaries/";link.target="_blank";link.rel="noopener";link.textContent="LINZ NZ Property Boundaries";
+  const message=n?"Rose lines show mapped property boundaries at the selected point. Visual context only, not a survey or an input to the solar estimate.":property?.status==="available"?"No mapped property boundary at this point.":"Property boundary lookup unavailable.";
+  info.append(document.createTextNode(message+" "),link,document.createTextNode(" · CC BY 4.0"));
+}
+async function getProperty(lat,lon,signal){
+  try{
+    const response=await fetch("/api/garden-site",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({mode:"property",lat,lon}),signal,cache:"no-store"});
+    if(response.ok)return (await response.json()).property;
+  }catch{}
+  return null;
+}
 $("#clay").addEventListener("change", (e) => S.sc?.setClay(e.target.checked));
 $("#play").addEventListener("click", () => {
   S.playing = !S.playing; $("#play").textContent = S.playing ? "Pause" : "Play the day"; if (!S.playing) return cancelAnimationFrame(S.raf);
@@ -47,12 +67,19 @@ $("#play").addEventListener("click", () => {
 // ---- loading a place --------------------------------------------------------------------------------------------------------------------
 const badge = (t, load) => { $("#badge").innerHTML = (load ? '<i class="rs-load"></i>' : "") + esc(t); };
 export async function choose(lat, lon, label) {
+  clearProperty(); S.study = false; S.twin = null; $("#twinView").replaceChildren(); $("#twinView").hidden = $("#twinControls").hidden = true; $("#gl").hidden = $("#measuredControls").hidden = false;
+  S.playing=false; cancelAnimationFrame(S.raf); $("#play").textContent="Play the day"; $("#clay").disabled = $("#heat").disabled = false; $("#sampleStudy").setAttribute("aria-pressed","false");
   S.abort?.abort(); const ctl = (S.abort = new AbortController()), run = ++S.run; badge("Reading LINZ's LiDAR", true);
   $("#result").innerHTML = `<h2>Likely generation</h2><p class="rs-msg"><i class="rs-load"></i>Reading the roof and the sun for this place. About 2 MB from LINZ.</p>`; $("#roofs").hidden = true;
+  const propertyRead=getProperty(lat,lon,ctl.signal);
   try {
     const site = await loadSite(lat, lon, { signal: ctl.signal, onStage: (t) => run === S.run && badge(t, true) }); if (run !== S.run) return;
     if (!site.chosen) throw new Error("LINZ has no building outline within 40 m of that point. Pick a point on or beside a building.");
     S.site = site; site.label = label || null; await work(site, site.chosen, run);
+    propertyRead.then((property)=>{
+      if(S.site!==site||S.study||ctl.signal.aborted)return;
+      site.property=property;showProperty(property);S.sc?.buildProperty(property);S.sc?.setPropertyVisible($("#propertyLayer").checked);
+    });
   } catch (e) { if (run !== S.run || e?.name === "AbortError") return; badge("Could not read this place"); $("#result").innerHTML = `<h2>Likely generation</h2><p class="rs-msg" role="alert">${esc(e.message || e)}</p><p class="rs-msg">Nothing is estimated in its place.</p>`; }
 }
 async function work(site, building, run) {
@@ -60,9 +87,71 @@ async function work(site, building, run) {
   site.chosen = building; const plan = await analyse({ dsm: site.dsm, point: site.point, climate: site.climate, rings: building.rings }, { onProgress: (t) => run === S.run && badge(t, true) }); if (run !== S.run) return;
   S.plan = plan;
   if (!S.sc) { S.sc = new RoofScene($("#gl"), { tier: matchMedia("(max-width:700px)").matches ? "low" : "high" }); S.sc.canvas.addEventListener("pointerdown", pd); S.sc.canvas.addEventListener("pointerup", pu); }
-  S.sc.setSite(site, plan); S.sc.setHeat($("#heat").checked); S.sc.setPaths($("#paths").checked); S.sc.setClay($("#clay").checked); $("#legend").hidden = !$("#heat").checked || !plan.panels.length;
+  S.sc.setSite(site, plan); S.sc.setPropertyVisible($("#propertyLayer").checked); S.sc.setHeat($("#heat").checked); S.sc.setPaths($("#paths").checked); S.sc.setClay($("#clay").checked); $("#legend").hidden = !$("#heat").checked || !plan.panels.length;
   badge(site.label || "Chosen roof"); sunChanged(); render(site, plan); $("#roofs").hidden = false; S.ready = true; document.documentElement.dataset.ready = "1";
 }
+/** Default for the bare entry route: a plan study; address and map still use measured LiDAR. */
+// Private messages bridge the homepage controls to the real 16A study.
+const plateOrigin=(()=>{
+ if(!document.documentElement.classList.contains('roof-plate')||parent===window||!document.referrer)return null;
+ const url=new URL(document.referrer);
+ if(url.origin===location.origin)return url.origin;
+ if(url.protocol==='https:'&&(/^(www\.)?assembl\.co\.nz$/.test(url.hostname)||/^[a-z0-9-]+\.assembl-home\.pages\.dev$/.test(url.hostname)))return url.origin;
+ return null;
+})();
+const studySun = $("#studySun");
+function linkedStudyHour() {
+  const values = q.getAll("studyHour");
+  if (values.length !== 1 || !/^\d{1,2}$/.test(values[0])) return null;
+  const hour = Number(values[0]);
+  return hour >= Number(studySun.min) && hour <= Number(studySun.max) ? hour : null;
+}
+async function show16a(initialHour=null){
+ clearProperty(); S.abort?.abort(); const run=++S.run;
+ S.study=true; S.site=null; S.plan=null; S.ready=false; S.twin=null;
+ if(S.sc){ S.sc.canvas.removeEventListener("pointerdown",pd); S.sc.canvas.removeEventListener("pointerup",pu); S.sc.dispose(); S.sc=null; }
+ delete document.documentElement.dataset.ready;
+ $("#clay").checked=$("#heat").checked=false; $("#clay").disabled=$("#heat").disabled=true;
+ $("#sampleStudy").setAttribute("aria-pressed","true"); $("#legend").hidden=$("#roofs").hidden=true;
+ badge("Preparing the 16A plan study",true);
+ $("#result").innerHTML='<h2>16A · roof design study</h2><p class="rs-msg">Preparing the proposed timber homes.</p>';
+ try{
+  $("#gl").hidden=$("#measuredControls").hidden=true;
+  $("#twinControls").hidden=true;
+  $("#readout").textContent="";
+  const m=await import('./twin16a.mjs');
+  S.twin=await m.mountTwin16a($("#twinView"),()=>run===S.run);if(run!==S.run)return;
+  const panels=Object.values(S.twin.units).reduce((a,b)=>a+b,0);
+  $("#twinControls").hidden=false; $("#showSolar").checked=true;
+  if(initialHour!==null){
+    studySun.value=initialHour;
+    studySun.dispatchEvent(new Event("input"));
+  }else{
+    studySun.value=new Intl.DateTimeFormat("en-NZ",{timeZone:"Pacific/Auckland",hour:"numeric",hourCycle:"h23"}).format(S.twin.app.when);
+    $("#studySunTime").textContent=studySun.value.padStart(2,"0")+":00";
+  }
+  badge("16A · roof design study");
+  $("#result").innerHTML='<h2>16A · roof design study</h2><p><strong>'+panels+' illustrative panels</strong> on 16C and 16D, the proposed roofs.</p><p class="rs-msg">Roof shapes and true-north orientation follow the consent drawings and traced survey. The original interactive 16A model keeps its building form, terrain and plant placements. The roof, decking and landscape finishes are illustrative. The drawing has no verified geographic anchor in this tool; no yield or measured shade is calculated.</p><p><a href="/plan-studio/twins/16a/">Open the full 16A twin</a></p><p class="rs-msg">For measured roof data and a generation estimate, choose a New Zealand address, map point or the public landmark.</p>';
+  $("#methodBody").textContent="Design view only: illustrative panels on the north-facing slope of each roof; local geometry on traced survey terrain. Visual shade includes the geometry shown, not measured surroundings.";
+  $("#sourcesBody").textContent="16A draft resource-consent set, issue A, 12 May 2025; RC-02 survey, RC-05 area plan, RC-06 plans, RC-07 sections. Survey traced, not survey-grade. Approximate Auckland-region sun; no new address or parcel location is included.";
+  S.ready=true;document.documentElement.dataset.ready="1";
+  if(document.documentElement.classList.contains('roof-plate')){
+   if(plateOrigin)parent.postMessage({type:'assembl:plate-ready',hour:Number($('#studySun').value)},plateOrigin);
+  }
+ }catch(e){if(run!==S.run)return;$("#twinView").replaceChildren();badge("Could not open 16A");$("#result").innerHTML='<p role="alert">'+esc(e.message)+'</p><p><a href="/plan-studio/twins/16a/">Open the original 16A viewer</a>, or use the address search for an estimate.</p>';}
+}
+$("#sampleStudy").addEventListener('click',()=>{if(!S.study||!S.ready)show16a();});
+$("#roofView").addEventListener("click",()=>S.twin?.reset());
+$("#siteView").addEventListener("click",()=>S.twin?.reset('overview'));
+$("#houseView").addEventListener("click",()=>S.twin?.reset('home'));
+$("#studySun").addEventListener("input",e=>{if(!S.twin)return;const hour=+e.target.value;
+ const m=S.twin.app.when;
+ const d=new Date(m); const dateParts=new Intl.DateTimeFormat("en-NZ",{timeZone:"Pacific/Auckland",year:"numeric",month:"numeric",day:"numeric"}).formatToParts(d);
+ const get=k=>+dateParts.find(p=>p.type===k).value;
+ S.twin.app.setSun(S.twin.app.constructor.nzToUTC(get("year"),get("month"),get("day"),hour));
+ $("#studySunTime").textContent=String(hour).padStart(2,"0")+":00";
+});
+$("#showSolar").addEventListener("change",e=>{if(S.twin)S.twin.overlay.visible=e.target.checked;});
 // click a building in the 3D view to work on that one
 let pdown = null; const pd = (e) => { pdown = { x: e.clientX, y: e.clientY, t: performance.now() }; };
 const pu = async (e) => { if (!pdown || Math.hypot(e.clientX - pdown.x, e.clientY - pdown.y) > 5 || performance.now() - pdown.t > 450) return; const hit = S.sc.pick(e.clientX, e.clientY); pdown = null; if (!hit) return;
@@ -145,5 +234,46 @@ $("#landmark").addEventListener("click", () => { choose(LANDMARK.lat, LANDMARK.l
   const now = new Date(), start = q.get("d") ? +q.get("d") : Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0)) / 864e5);
   $("#day").value = Math.max(1, Math.min(365, start)); $("#min").value = q.get("m") ? +q.get("m") : 15 * 60 + 30; sunChanged();
   const lat = parseFloat(q.get("lat")), lon = parseFloat(q.get("lon"));
-  if (inNZ(lat, lon)) choose(lat, lon, "The point in the link"); else choose(LANDMARK.lat, LANDMARK.lon, LANDMARK.name);
+  if (inNZ(lat, lon)) choose(lat, lon, "The point in the link"); else if(q.get("study")==="landmark") choose(LANDMARK.lat, LANDMARK.lon, LANDMARK.name); else show16a(linkedStudyHour());
 }
+
+addEventListener('message',event=>{
+ if(event.source!==parent||event.origin!==plateOrigin||!plateOrigin)return;
+ if(event.data?.type==='assembl:solar-hour' && S.ready && Number.isInteger(event.data.hour) && event.data.hour>=8 && event.data.hour<=18){
+   $("#studySun").value=event.data.hour;
+   $("#studySun").dispatchEvent(new Event('input',{bubbles:true}));
+   parent.postMessage({type:'assembl:solar-hour-set',hour:Number($("#studySun").value)},plateOrigin);
+ }
+ if(event.data?.type==='assembl:roof-shot'&&['detail','home','overview'].includes(event.data.view))S.twin?.reset(event.data.view);
+});
+
+// ---- 1-click assembl. Studio Still PNG export ---------------------------------------------------------------------------------------------
+function exportSolarStill() {
+  const cv = document.querySelector('#twinView canvas') && !$('#twinView').hidden
+    ? document.querySelector('#twinView canvas')
+    : $('#gl');
+  if (!cv) return;
+  requestAnimationFrame(() => {
+    try {
+      const out = document.createElement('canvas');
+      out.width = cv.width;
+      out.height = cv.height;
+      const ctx = out.getContext('2d');
+      ctx.drawImage(cv, 0, 0);
+      const barH = Math.max(40, Math.round(out.height * 0.048));
+      ctx.fillStyle = 'rgba(246, 241, 237, 0.94)';
+      ctx.fillRect(0, out.height - barH, out.width, barH);
+      ctx.fillStyle = '#240B21';
+      ctx.font = `500 ${Math.round(barH * 0.42)}px "Instrument Sans", system-ui, sans-serif`;
+      const place = S.site?.label || '16D Proposed Home';
+      const kwh = $('#kwh')?.textContent ? ` · ${$('#kwh').textContent}` : '';
+      ctx.fillText(`assembl. Solar · ${place}${kwh} · ${new Date().toISOString().slice(0, 10)}`, 18, out.height - Math.round(barH * 0.34));
+      const a = document.createElement('a');
+      a.download = `assembl-roof-solar-${new Date().toISOString().slice(0, 10)}.png`;
+      a.href = out.toDataURL('image/png');
+      a.click();
+    } catch (e) { console.warn('Solar still export:', e); }
+  });
+}
+$('#stillBtn')?.addEventListener('click', exportSolarStill);
+$('#stillBtnStudy')?.addEventListener('click', exportSolarStill);

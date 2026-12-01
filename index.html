@@ -1,107 +1,179 @@
 <!doctype html>
 <html lang="en-NZ">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>assembl lab · small worlds, assembled</title>
-<meta name="description" content="Two working three.js worlds by assembl: Plan to 4D, which turns a 2D plan into a house you can walk around, and Manu, the birds of Aotearoa up close.">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="assembl lab">
-<meta property="og:title" content="assembl lab · small worlds, assembled">
-<meta property="og:description" content="A 2D plan turned into a house you can walk around, and the birds of Aotearoa up close. Built in three.js by assembl in Tāmaki Makaurau Auckland.">
-<meta property="og:image" content="https://lab.assembl.co.nz/lab/v3/img/model16a.webp">
-<meta property="og:url" content="https://lab.assembl.co.nz/">
-<meta name="theme-color" content="#FFFDFB">
-<link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
-<link rel="canonical" href="https://lab.assembl.co.nz/">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="/lab/v3/lab.css?v=20261123b">
-<script type="importmap">{ "imports": { "three": "/assets/vendor/three/three.module.min.js" } }</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>assembl Lab | Interactive 3D tools for Aotearoa</title>
+  <meta name="description" content="Paint a planting plan, walk a building design, follow Auckland Transport vehicles or compare the harbour’s predicted tides. Try the tools in your browser.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="assembl Lab | Interactive 3D tools for Aotearoa">
+  <meta property="og:description" content="See what a design change costs, where a vehicle last reported or when the tide will turn.">
+  <meta property="og:image" content="https://lab.assembl.co.nz/lab/v3/img/tiles/garden-walk-wide.webp">
+  <meta property="og:url" content="https://lab.assembl.co.nz/">
+  <meta name="theme-color" content="#FFFDFB">
+  <link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
+  <link rel="canonical" href="https://lab.assembl.co.nz/">
+  <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="/lab/v3/planting-entry.css?v=garden1">
+  <link rel="stylesheet" href="/lab/v3/front-door.css?v=fieldwork1">
+  <script src="/lab/v3/planting-entry.js?v=d4366cbf91" type="module"></script>
+  <script src="/lab/v3/tide-choice.mjs?v=fieldwork1" type="module"></script>
 </head>
 <body>
-<canvas id="field" aria-hidden="true"></canvas>
-<a class="skip" href="#house">Skip to the worlds</a>
-
-<header class="top">
-  <a class="mark" href="#top" aria-label="assembl lab, back to the top">assembl<span>.</span><em class="lab">lab</em></a>
-  <nav class="nav" aria-label="Main"><a href="#house">Plan to 4D</a><a href="#manu">Manu</a><a href="#more">More</a><a href="/architecture/">Architecture<span class="nav-long"> workspace</span></a><a href="https://www.assembl.co.nz/">assembl.co.nz&nbsp;↗</a></nav>
-</header>
-
-<main>
-
-<section class="window hero" id="top" data-scene="house" aria-labelledby="hero-h">
-  <div class="lines" aria-hidden="true"></div>
-  <div class="cells">
-    <h1 id="hero-h">Small worlds, assembled.</h1>
-    <p class="sub">Working worlds in three.js, built by assembl in Tāmaki Makaurau Auckland.</p>
-    <a class="cta" href="#house">See the worlds</a>
-  </div>
-  <p class="word" aria-hidden="true"><span class="ws"><span style="--k:0"><i>a</i></span><span style="--k:1"><i>s</i></span><span style="--k:2"><i>s</i></span><span style="--k:3"><i>e</i></span><span style="--k:4"><i>m</i></span><span style="--k:5"><i>b</i></span><span style="--k:6"><i>l</i></span><span class="dot" style="--k:7"><i>.</i></span></span></p>
-</section>
-
-<section class="window work house" id="house" data-scene="plan16a" aria-labelledby="house-h">
-  <div class="lines" aria-hidden="true"></div>
-  <div class="cells">
-    <p class="k mono">01 / Plan to 4D <span class="truth">Live</span></p>
-    <h2 id="house-h">From a 2D plan to a house you can walk around.</h2>
-    <p class="say">Two timber homes, built in three.js from their own consent drawings: real walls, doors and rooms, in the real sun. Then every pipe, duct and cable, placed and pre-checked. A model, not a scan.</p>
-    <button class="turn" type="button" aria-pressed="false" data-on="Back to the plan" data-off="See the model">See the model</button>
-    <div class="acts"><a class="open solid" href="/plan-studio/twins/16a/">Walk the 16A model&nbsp;↗</a><a class="open" href="/plan-studio/twins/services/">See its services&nbsp;↗</a><a class="open" href="/plan-studio/twins/drop/">Drop in your own plan&nbsp;↗</a><a class="open" href="/architecture/">Run a project&nbsp;↗</a></div>
-  </div>
-</section>
-
-<section class="window work2 manu" id="manu" data-scene="tui" aria-labelledby="manu-h">
-  <div class="lines" aria-hidden="true"></div>
-  <div class="cells">
-    <p class="k mono">02 / Manu <span class="truth">Live</span></p>
-    <h2 id="manu-h">Birds of Aotearoa, up close.</h2>
-    <p class="say">Eight native birds in three.js, feather by feather. Turn each one, see how it lives, then test yourself. Stylised models, not scans.</p>
-    <a class="open solid" href="/manu/">Meet the birds&nbsp;↗</a>
-  </div>
-</section>
-
-<section class="more-band" id="more" aria-labelledby="more-h">
-  <div class="mb-in">
-    <p class="mb-k mono">03 / More from the lab</p>
-    <h2 id="more-h">Every world, one step away.</h2>
-    <div class="tiles">
-      <a class="tile" href="/roof-solar/"><span class="pic"><img src="/lab/v3/img/tiles/roof-solar.webp" width="880" height="550" loading="lazy" alt="A church roof in Wellington with solar panels, its neighbours and trees, drawn from LINZ LiDAR."></span><span class="t-name">Roof solar twin</span><span class="t-line">Any New Zealand roof from open LiDAR, the real sun for a year, and its likely power.</span><span class="chip mono">Measured roof · estimate</span></a>
-      <a class="tile" href="/auckland/live/" data-needs="/auckland/live/" data-needs-text="&lt;title&gt;Auckland live" hidden><span class="pic"><img src="/lab/v3/img/tiles/auckland-live.webp" width="880" height="550" loading="lazy" alt="The Auckland city centre and harbour in 3D, with live buses, trains and ferries as dots."></span><span class="t-name">Auckland live</span><span class="t-line">Buses, trains and ferries where they are now, on a 3D city.</span><span class="chip mono">Live positions</span></a>
-      <a class="tile" href="/plan-studio/twins/drop/"><span class="pic"><img src="/lab/v3/img/tiles/plan-drop.webp" width="880" height="550" loading="lazy" alt="A sample house raised in 3D from a dropped plan, at dusk."></span><span class="t-name">Drop a plan</span><span class="t-line">Drop a 2D plan and walk round it in 3D.</span><span class="chip mono">Live</span></a>
-      <a class="tile" href="/plan-studio/twins/16a/"><span class="pic"><img src="/lab/v3/img/tiles/model-16a.webp" width="880" height="550" loading="lazy" alt="A dark timber home with two decks, built in three.js from its plan model."></span><span class="t-name">The 16A model</span><span class="t-line">A timber home from its own drawings, its services alongside.</span><span class="chip mono">Live</span></a>
-      <a class="tile" href="/architecture/"><span class="pic"><img src="/lab/v3/img/tiles/architecture.webp" width="880" height="550" loading="lazy" alt="The architecture workspace: projects, stages and practice money for a sample project."></span><span class="t-name">Architecture workspace</span><span class="t-line">A practice's projects, files, models, fly-throughs and approvals in one place. Sign in for your practice; otherwise a sample project.</span><span class="chip mono">Sign in · sample</span></a>
-      <a class="tile" href="/manu/"><span class="pic"><img src="/lab/v3/img/tiles/manu.webp" width="880" height="550" loading="lazy" alt="A tūī on a kōwhai branch, modelled in code."></span><span class="t-name">Manu</span><span class="t-line">Eight native birds, feather by feather.</span><span class="chip mono">Stylised, not a scan</span></a>
-    </div>
-  </div>
-</section>
-
-<section class="window start" id="start" data-scene="sketches" aria-labelledby="start-h">
-  <div class="lines" aria-hidden="true"></div>
-  <div class="cells">
-    <h2 id="start-h">Want a world of your own?</h2>
-    <a class="btn" href="https://www.assembl.co.nz/#start">Talk to assembl</a>
-    <p class="foot mono">assembl. lab · Tāmaki Makaurau Auckland</p>
-  </div>
-</section>
-
-</main>
-
-<footer class="site-foot">
-  <div class="sf-in">
-    <p class="sf-mark"><a href="https://www.assembl.co.nz/" aria-label="assembl home">assembl<span>.</span></a></p>
-    <p class="sf-line">Small worlds from assembl: strategy, creative and digital for the agentic era. Tāmaki Makaurau Auckland, Aotearoa New Zealand.</p>
-    <nav class="sf-nav" aria-label="Footer">
-      <div><p class="mono">The lab</p><a href="/plan-studio/twins/16a/">Plan to 4D</a><a href="/manu/">Manu</a><a href="/roof-solar/">Roof solar twin</a><a href="/architecture/">Architecture workspace</a></div>
-      <div><p class="mono">assembl</p><a href="https://www.assembl.co.nz/">assembl.co.nz</a><a href="https://www.assembl.co.nz/#faq">FAQ</a><a href="https://www.assembl.co.nz/#start">Start a conversation</a></div>
-      <div><p class="mono">Legal</p><a href="https://www.assembl.co.nz/privacy/">Privacy policy</a><a href="https://www.assembl.co.nz/terms/">Terms and conditions</a></div>
+  <a class="skip" href="#main">Skip to main content</a>
+  <header class="shell site-header">
+    <a class="brand" href="/" aria-label="assembl Lab home"><img src="/lab/v3/wordmark.png" alt="assembl."><span>Lab</span></a>
+    <nav aria-label="Main navigation">
+      <a href="#tools">Tools</a>
+      <a href="#field-guides">Field guides</a>
+      <a href="https://www.assembl.co.nz/#services">Agency <span aria-hidden="true">↗</span></a>
     </nav>
-    <p class="sf-fine mono">© 2026 assembl. Models and renders in the lab are visualisations, not photographs or scans.</p>
-  </div>
-</footer>
-
-<script type="module" src="/lab/v3/field.js?v=20261123b"></script>
-<script type="module" src="/lab/v3/motion.js?v=20261122a"></script>
-<script type="module" src="/lab/v3/more.js?v=20261123a"></script>
+  </header>
+  <main id="main" tabindex="-1">
+    <section id="garden" class="lab-garden" aria-labelledby="garden-heading">
+      <div data-planting-stage="/nz-planting-studio/studio-v9.2?embed=agency">
+        <picture><source media="(max-width:680px)" srcset="/lab/v3/img/tiles/garden-walk-phone.webp"><img src="/lab/v3/img/tiles/garden-walk-wide.webp" width="1440" height="684" fetchpriority="high" alt="The coastal house seen from its planted bed, with an open slider leading into the living room."></picture>
+      </div>
+      <div class="shell">
+        <div class="planting-rail">
+          <button data-open-planting type="button">Open interactive garden</button>
+          <span data-planting-status role="status">Aotearoa Planting Studio</span>
+          <div data-planting-controls hidden>
+            <label>Planting mix <select name="mix"><option value="coast">Coastal native</option><option value="fern">Fern glade</option><option value="flowers">Flower border</option></select></label>
+            <label>Season <select name="season"><option value="summer">Summer</option><option value="autumn">Autumn</option><option value="winter">Winter</option><option value="spring">Spring</option></select></label>
+            <label>Growth <select name="year"><option value="1">Year 1</option><option value="4" selected>Year 4</option><option value="7">Year 7</option><option value="12">Year 12</option></select></label>
+            <output data-supply-estimate hidden></output>
+            <button type="button" data-garden-action="plant">Plant a patch</button><button type="button" data-garden-action="undo">Undo</button>
+          </div>
+          <a href="/architecture/#/planting">Full planting studio <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="opening garden-opening" id="top">
+          <div><p class="label">Landscape design · Planting Studio</p><h1 id="garden-heading">What will this garden look like in twelve years?</h1></div>
+          <p class="opening-note">Paint a bed for a client, then compare the same planting in winter and summer. Change its age to see the spread. The supply estimate updates as you plant, using indicative New Zealand rates.</p>
+        </div>
+      </div>
+    </section>
+    <section id="tools" class="shell tool-section" aria-labelledby="tools-heading">
+      <div id="more" class="section-heading"><p class="label">Tools</p><h2 id="tools-heading">Find a vehicle. Check a roof.</h2></div>
+      <div class="tool-grid">
+        <a class="tool" href="/auckland/live/?view=3d">
+          <div class="frame"><img src="/lab/v3/img/tiles/auckland-live-ferry-cabin.webp" width="960" height="600" loading="lazy" decoding="async" alt="Auckland Live shows a modelled passenger ferry at a reported position on the Waitematā Harbour, with the city behind it."></div>
+          <div class="tool-copy"><p class="label">Auckland Transport · Live reports</p><h3>Auckland Live</h3><p>Find your bus, train or ferry before you leave. Follow a vehicle on the map and check when its position was last reported.</p><span class="tool-action">Find a vehicle <span aria-hidden="true">↗</span></span></div>
+        </a>
+        <a class="tool" href="/roof-solar/">
+          <div class="frame"><img src="/lab/v3/img/tiles/solar-plate.webp" width="960" height="600" loading="lazy" decoding="async" alt="Close view of the illustrative solar modules on the proposed 16D roof, part of the 16A plan study."></div>
+          <div class="tool-copy"><p class="label">Solar design · Modelled sunlight</p><h3>Roof Solar</h3><p>Move the sun across the proposed 16D roof to see where shade falls. Choose a mapped New Zealand roof for a separate generation estimate before requesting a quote.</p><span class="tool-action">Compare the sunlight <span aria-hidden="true">↗</span></span></div>
+        </a>
+      </div>
+    </section>
+    <p class="scene-source">Illustrative harbour water. Auckland skyline photograph by <a href="https://commons.wikimedia.org/wiki/File:Auckland_skyline_from_Viaduct_Harbour.jpg">Chiara Coetzee</a>, cropped and composited, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 source photograph</a>. The 16D roof is a modelled design study.</p>
+    <section id="tools" class="tool-section" aria-labelledby="tools-heading">
+      <div id="more" class="section-heading">
+        <p class="label">Work you can open</p>
+        <h2 id="tools-heading">Crisp 3D tools, ready to explore.</h2>
+      </div>
+      <p class="water-status" data-water-status role="status"></p>
+      <p class="prediction" data-tide-reading aria-live="polite"></p>
+      <p class="credit">Heights are published predictions above Auckland chart datum. <a href="/waitemata-tides/tables/">Monthly tables</a>. The water is illustrative. For trip planning at sea, use official navigation information. <a href="https://www.linz.govt.nz/products-services/tides-and-tidal-streams/tide-predictions/tide-predictions-list-view">Toitū Te Whenua LINZ</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Skyline photograph by <a href="https://commons.wikimedia.org/wiki/File:Auckland_skyline_from_Viaduct_Harbour.jpg">Chiara Coetzee</a>, cropped and composited, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>.</p>
+    </section>
+    <section class="shell tool-section" aria-labelledby="architecture-heading">
+      <div class="section-heading"><p class="label">Architectural visualisation</p><h2 id="architecture-heading">Walk a design with your client.</h2></div>
+      <div class="tool-grid">
+        <article class="tool">
+          <div class="tool-media">
+            <a href="/plan-studio/twins/16a/"><img src="/lab/v3/img/tiles/16a-cutaway-r2.webp" width="960" height="600" loading="lazy" decoding="async" alt="Cutaway 3D twin of the 16C and 16D timber homes."></a>
+            <span class="tool-chip">3D · Consent Twin</span>
+            <button type="button" class="tool-preview-btn" data-preview-url="/plan-studio/twins/16a/" data-preview-title="16A architecture twin">Preview live</button>
+          </div>
+          <div class="tool-copy">
+            <p class="label">01 / BUILDINGS</p>
+            <h3><a href="/plan-studio/twins/16a/">16A architecture twin</a></h3>
+            <p>Explore the furnished 16C and 16D timber homes from the consent drawings.</p>
+            <div class="tool-links"><a class="tool-action" href="/plan-studio/twins/16a/">Open full screen <span aria-hidden="true">↗</span></a></div>
+          </div>
+        </article>
+        <article class="tool">
+          <div class="tool-media">
+            <a href="/auckland/live/"><img src="/lab/v3/img/tiles/auckland-harbour-r2.webp" width="960" height="600" loading="lazy" decoding="async" alt="Auckland Live 3D harbour and transit view."></a>
+            <span class="tool-chip">Live AT Feed · 3D</span>
+            <button type="button" class="tool-preview-btn" data-preview-url="/auckland/live/" data-preview-title="Auckland Live">Preview live</button>
+          </div>
+          <div class="tool-copy">
+            <p class="label">02 / TRANSPORT</p>
+            <h3><a href="/auckland/live/">Auckland Live</a></h3>
+            <p>Find reported bus, train and ferry positions or fly from the harbour to a selected stop.</p>
+            <div class="tool-links"><a class="tool-action" href="/auckland/live/">Open full screen <span aria-hidden="true">↗</span></a></div>
+          </div>
+        </article>
+        <article class="tool">
+          <div class="tool-media">
+            <a href="/roof-solar/"><img src="/lab/v3/img/tiles/solar-plate.webp" width="960" height="600" loading="lazy" decoding="async" alt="Glass solar modules on the corrugated 16D roof, part of the 16A design study."></a>
+            <span class="tool-chip">LINZ LiDAR · Solar</span>
+            <button type="button" class="tool-preview-btn" data-preview-url="/roof-solar/" data-preview-title="Roof solar twin">Preview live</button>
+          </div>
+          <div class="tool-copy">
+            <p class="label">03 / ENERGY</p>
+            <h3><a href="/roof-solar/">Roof solar twin</a></h3>
+            <p>Study the panels on 16D. Or enter a real address to see the property boundary and estimate the roof’s solar potential.</p>
+            <div class="tool-links"><a class="tool-action" href="/roof-solar/">Open full screen <span aria-hidden="true">↗</span></a></div>
+          </div>
+        </article>
+        <article class="tool">
+          <div class="tool-media">
+            <a href="https://assembl-waitemata-tides.pages.dev/"><img src="/lab/v3/img/tiles/water-plate.webp" width="800" height="500" loading="lazy" decoding="async" alt="Waitematā Tides 3D water and sailing boat."></a>
+            <span class="tool-chip">LINZ Tides · 3D Water</span>
+            <button type="button" class="tool-preview-btn" data-preview-url="https://assembl-waitemata-tides.pages.dev/" data-preview-title="Waitematā Tides">Preview live</button>
+          </div>
+          <div class="tool-copy">
+            <p class="label">04 / HARBOUR</p>
+            <h3><a href="https://assembl-waitemata-tides.pages.dev/">Waitematā Tides</a></h3>
+            <p>See when Auckland’s tide turns, then drag the model boat across a 3D water simulation.</p>
+            <div class="tool-links"><a class="tool-action" href="https://assembl-waitemata-tides.pages.dev/">Open full screen <span aria-hidden="true">↗</span></a></div>
+          </div>
+        </article>
+      </div>
+      <article class="garden-feature">
+        <div class="tool-media">
+          <a href="/nz-planting-studio/"><img src="/lab/v3/img/tiles/native-garden-foliage.webp" width="1200" height="675" loading="lazy" decoding="async" alt="A 3D planting bed with flax, tussocks and flowering native plants."></a>
+          <span class="tool-chip">WebGPU · Studio v9.2</span>
+          <button type="button" class="tool-preview-btn" data-preview-url="/nz-planting-studio/" data-preview-title="Aotearoa Planting Studio v9.2">Preview live</button>
+        </div>
+        <div class="tool-copy"><p class="label">05 / LANDSCAPE</p><h3><a href="/nz-planting-studio/">Plant an Aotearoa garden.</a></h3>
+        <p>Start with a real NZ property boundary. Brush in harakeke and tussock, switch to Model view, and scrub through the seasons.</p>
+        <a class="tool-action" href="/nz-planting-studio/">Open the Planting Studio <span aria-hidden="true">↗</span></a></div>
+      </article>
+      <div id="tool-preview-modal" class="preview-modal" hidden role="dialog" aria-modal="true" aria-labelledby="preview-modal-title">
+        <div class="preview-sheet">
+          <div class="preview-bar">
+            <span class="preview-title" id="preview-modal-title">Interactive preview</span>
+            <div class="preview-actions">
+              <a id="preview-open-full" href="/" target="_blank" rel="noopener">Open full screen ↗</a>
+              <button type="button" id="preview-close" aria-label="Close preview">×</button>
+            </div>
+          </div>
+          <iframe id="preview-frame" title="Interactive 3D tool preview"></iframe>
+        </div>
+      </div>
+      <p class="tile-credit">Waitematā tile: <a href="https://commons.wikimedia.org/wiki/File:Auckland_skyline_from_Viaduct_Harbour.jpg">Chiara Coetzee</a>, cropped and composited, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 source photograph</a>. Scene is illustrative.</p>
+    </section>
+    <section id="field-guides" class="shell tool-section" aria-labelledby="guides-heading">
+      <div class="section-heading"><p class="label">Field guides</p><h2 id="guides-heading">Identify a bird or test a prediction.</h2></div>
+      <div class="tool-grid">
+        <a class="tool" href="/moss-and-rain/">
+          <div class="frame"><img src="/moss-and-rain/dry.webp" width="1320" height="654" loading="lazy" alt="Silver-tipped moss shoots and fine capsules growing on volcanic stone."></div>
+          <div class="tool-copy"><h3>Why does moss turn green in the rain?</h3><p>Ask learners to predict what rain will change. Wet one patch of silvery bryum, leave another dry and compare their leaf tips.</p><span class="tool-action">Try the moss lesson <span aria-hidden="true">↗</span></span></div>
+        </a>
+        <a class="tool" href="/manu/">
+          <div class="frame bird-frame"><img src="/manu/stills/piwakawaka-1200.webp" width="1200" height="960" loading="lazy" alt="Pīwakawaka showing its long, white-edged tail."></div>
+          <div class="tool-copy"><h3>Which bird did you see?</h3><p>Compare eight birds at the same scale. Turn a specimen to see its bill, feet and tail, then check its identifying features.</p><span class="tool-action">Open the manu field guide <span aria-hidden="true">↗</span></span></div>
+        </a>
+      </div>
+    </section>
+  </main>
+  <footer id="start" class="shell site-footer">
+    <p>Built by <a href="https://www.assembl.co.nz/">assembl.</a> in <span lang="mi">Tāmaki Makaurau</span> Auckland.</p>
+    <nav aria-label="Footer navigation"><a href="https://www.assembl.co.nz/#contact">Discuss a tool for your business ↗</a><a href="https://www.assembl.co.nz/privacy/">Privacy</a><a href="https://www.assembl.co.nz/terms/">Terms</a></nav>
+  </footer>
 </body>
 </html>

@@ -1,0 +1,594 @@
+/* Architectural 3D Stage for /architecture/#/studio
+   Daylight-first warm-ivory assembl. chrome (warm ivory #F6F1ED, paper #FFFDFB,
+   deep plum #240B21 ink & primary pills, mulberry #654A4E, dusty rose #D9BACB). Zero dark-purple chrome. */
+
+.arch-stage-bleed {
+  width: 100%;
+  background: #F6F1ED;
+  color: #240B21;
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(36, 11, 33, 0.10);
+  container-type: inline-size;
+}
+
+.arch-stage-bleed.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  height: 100dvh;
+  border-bottom: 0;
+}
+
+.arch-stage-shell {
+  position: relative;
+  width: 100%;
+  height: clamp(540px, 80svh, 920px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.arch-stage-bleed.is-fullscreen .arch-stage-shell {
+  height: 100dvh;
+}
+
+.arch-stage-canvas-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(180deg, #e8f0f6 0%, #f6f1ed 58%, #e4ddd5 100%);
+}
+
+.arch-stage-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+.arch-stage-canvas:active { cursor: grabbing; }
+.arch-stage-bleed.is-walking .arch-stage-canvas { cursor: crosshair; }
+.arch-stage-bleed.is-walking .arch-stage-canvas:active { cursor: grabbing; }
+
+/* Whisper-light daylight protection — zero dark-purple overlays */
+.arch-stage-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    linear-gradient(180deg, rgba(246, 241, 237, 0.24) 0%, rgba(246, 241, 237, 0) 16%, rgba(246, 241, 237, 0) 82%, rgba(246, 241, 237, 0.26) 100%);
+}
+
+.arch-stage-bleed.is-dragover::after {
+  content: "Drop 2D Plan, PDF Set, IFC or GLB to build in 3D";
+  position: absolute;
+  inset: 16px;
+  z-index: 10;
+  border: 2px dashed #240B21;
+  border-radius: 18px;
+  background: rgba(255, 253, 251, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: grid;
+  place-items: center;
+  font: 500 clamp(18px, 2.2vw, 26px)/1.2 "Instrument Sans", system-ui, sans-serif;
+  letter-spacing: -0.03em;
+  color: #240B21;
+  pointer-events: none;
+}
+
+/* Minimal warm-ivory floating top bar */
+.arch-stage-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: clamp(14px, 2vw, 24px) clamp(16px, 3vw, 36px) 0;
+  pointer-events: none;
+}
+
+.arch-stage-brand,
+.arch-stage-actions {
+  pointer-events: auto;
+}
+
+.arch-stage-brand {
+  background: rgba(255, 253, 251, 0.84);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(36, 11, 33, 0.10);
+  border-radius: 18px;
+  padding: 10px 16px;
+  box-shadow: 0 10px 26px -18px rgba(36, 11, 33, 0.20);
+}
+
+.arch-stage-eyebrow {
+  font: 500 10.5px/1.2 "IBM Plex Mono", ui-monospace, monospace;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #654A4E;
+  margin: 0 0 3px;
+}
+
+.arch-stage-title {
+  font: 500 clamp(20px, 2.3vw, 30px)/1.04 "Instrument Sans", system-ui, sans-serif;
+  letter-spacing: -0.045em;
+  color: #240B21;
+  margin: 0;
+}
+
+.arch-stage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.arch-pill {
+  appearance: none;
+  border: 1px solid rgba(36, 11, 33, 0.14);
+  background: rgba(255, 253, 251, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: #240B21;
+  font: 500 13px/1 "Instrument Sans", system-ui, sans-serif;
+  padding: 0 15px;
+  min-height: 38px;
+  border-radius: 999px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  box-shadow: 0 8px 20px -14px rgba(36, 11, 33, 0.22);
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.arch-pill:hover {
+  transform: translateY(-1px);
+  background: #FFFDFB;
+  border-color: rgba(36, 11, 33, 0.34);
+  box-shadow: 0 12px 24px -14px rgba(36, 11, 33, 0.28);
+}
+
+.arch-pill:focus-visible {
+  outline: 2px solid #240B21;
+  outline-offset: 2px;
+}
+
+.arch-pill.is-primary {
+  background: #240B21;
+  color: #FFFDFB;
+  border-color: #240B21;
+}
+
+.arch-pill.is-primary:hover {
+  background: #3A1A36;
+  color: #FFFDFB;
+}
+
+.arch-pill[aria-pressed="true"] {
+  background: #240B21;
+  color: #FFFDFB;
+  border-color: #240B21;
+}
+
+.arch-icon-pill {
+  padding: 0 12px;
+  font: 500 12px/1 "IBM Plex Mono", ui-monospace, monospace;
+}
+
+/* Whisper-minimal Walk HUD pill */
+.arch-walk-hint {
+  position: relative;
+  z-index: 2;
+  align-self: center;
+  margin-top: auto;
+  margin-bottom: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 253, 251, 0.90);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(36, 11, 33, 0.14);
+  color: #240B21;
+  font: 500 11px/1.2 "IBM Plex Mono", ui-monospace, monospace;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.arch-stage-bleed.is-walking .arch-walk-hint {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Bottom tactile floating warm-ivory instrument bar */
+.arch-stage-bar-wrap {
+  position: relative;
+  z-index: 2;
+  padding: 0 clamp(12px, 2.5vw, 28px) clamp(12px, 2vw, 20px);
+  pointer-events: none;
+}
+
+.arch-stage-bar {
+  pointer-events: auto;
+  max-width: 1360px;
+  margin: 0 auto;
+  background: rgba(255, 253, 251, 0.90);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(36, 11, 33, 0.12);
+  border-radius: 999px;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  box-shadow: 0 14px 36px -18px rgba(36, 11, 33, 0.22);
+}
+
+.arch-stage-bar::-webkit-scrollbar { display: none; }
+
+.arch-bar-cluster {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+
+.arch-bar-sep {
+  width: 1px;
+  height: 20px;
+  background: rgba(36, 11, 33, 0.12);
+  flex: none;
+}
+
+.arch-shot-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #654A4E;
+  font: 500 12.5px/1 "Instrument Sans", system-ui, sans-serif;
+  padding: 8px 10px;
+  min-height: 34px;
+  border-radius: 999px;
+  cursor: pointer;
+  position: relative;
+  white-space: nowrap;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.arch-shot-btn:hover {
+  color: #240B21;
+  background: rgba(36, 11, 33, 0.06);
+}
+
+.arch-shot-btn[aria-pressed="true"] {
+  color: #FFFDFB;
+  background: #240B21;
+}
+
+.arch-shot-btn:focus-visible {
+  outline: 2px solid #240B21;
+  outline-offset: 1px;
+}
+
+.arch-walk-btn {
+  appearance: none;
+  border: 1px solid rgba(36, 11, 33, 0.16);
+  background: #F6F1ED;
+  color: #240B21;
+  font: 500 12px/1 "IBM Plex Mono", ui-monospace, monospace;
+  padding: 7px 11px;
+  min-height: 32px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.arch-walk-btn::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #D9BACB;
+  flex: none;
+}
+
+.arch-walk-btn:hover {
+  background: #FFFDFB;
+  border-color: rgba(36, 11, 33, 0.34);
+}
+
+.arch-walk-btn[aria-pressed="true"] {
+  background: #240B21;
+  color: #FFFDFB;
+  border-color: #240B21;
+}
+
+.arch-walk-btn[aria-pressed="true"]::before { background: #D9BACB; }
+
+.arch-swatch-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.arch-swatch-btn {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(36, 11, 33, 0.24);
+  padding: 0;
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.arch-swatch-btn:hover { transform: scale(1.1); border-color: #240B21; }
+
+.arch-swatch-btn[aria-pressed="true"] {
+  border-color: #240B21;
+  box-shadow: 0 0 0 2px #FFFDFB, 0 0 0 4px #240B21;
+}
+
+.arch-mode-btn {
+  appearance: none;
+  border: 1px solid rgba(36, 11, 33, 0.14);
+  background: #F6F1ED;
+  color: #654A4E;
+  font: 500 11.5px/1 "IBM Plex Mono", ui-monospace, monospace;
+  padding: 6px 10px;
+  min-height: 30px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.arch-mode-btn:hover {
+  border-color: rgba(36, 11, 33, 0.34);
+  color: #240B21;
+}
+
+.arch-mode-btn[aria-pressed="true"] {
+  background: #240B21;
+  color: #FFFDFB;
+  border-color: #240B21;
+}
+
+.arch-raytrace-btn {
+  border-color: rgba(36, 11, 33, 0.22);
+  color: #240B21;
+  background: linear-gradient(180deg, #FFFDFB 0%, #F4ECE7 100%);
+}
+
+.arch-raytrace-btn:hover {
+  background: #FFFDFB;
+  border-color: #240B21;
+}
+
+.arch-raytrace-btn[aria-pressed="true"] {
+  background: #240B21;
+  color: #FFFDFB;
+  border-color: #D9BACB;
+  box-shadow: 0 0 0 2px rgba(217, 186, 203, 0.35);
+}
+
+/* Floating GPU Cycles Path-Trace Status & Save PNG Badge */
+.arch-rt-badge {
+  position: absolute;
+  left: clamp(14px, 2.5vw, 32px);
+  bottom: 74px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 8px 6px 13px;
+  border-radius: 999px;
+  background: rgba(255, 253, 251, 0.92);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(36, 11, 33, 0.16);
+  box-shadow: 0 12px 30px -16px rgba(36, 11, 33, 0.28);
+  color: #240B21;
+  font: 500 11.5px/1 "IBM Plex Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  pointer-events: auto;
+}
+
+.arch-rt-badge[hidden] {
+  display: none;
+}
+
+.arch-rt-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #240B21;
+  box-shadow: 0 0 0 3px rgba(217, 186, 203, 0.65);
+  flex: none;
+  animation: arch-rt-pulse 1.6s ease-in-out infinite;
+}
+
+.arch-rt-badge.is-done .arch-rt-dot {
+  background: #1F5C3A;
+  box-shadow: 0 0 0 3px rgba(31, 92, 58, 0.22);
+  animation: none;
+}
+
+@keyframes arch-rt-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.48; transform: scale(0.84); }
+}
+
+.arch-rt-save {
+  appearance: none;
+  border: 1px solid #240B21;
+  background: #240B21;
+  color: #FFFDFB;
+  font: 500 11px/1 "Instrument Sans", system-ui, sans-serif;
+  padding: 6px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.arch-rt-save:hover {
+  background: #3A1A36;
+  transform: translateY(-0.5px);
+}
+
+.arch-rt-save:focus-visible {
+  outline: 2px solid #240B21;
+  outline-offset: 2px;
+}
+
+.arch-slider-ctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 500 11px/1 "IBM Plex Mono", ui-monospace, monospace;
+  color: #240B21;
+  white-space: nowrap;
+}
+
+.arch-slider-ctl input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
+  inline-size: 66px;
+  block-size: 32px;
+  min-height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.arch-slider-ctl input[type="range"]::-webkit-slider-runnable-track {
+  block-size: 4px;
+  border-radius: 999px;
+  background: rgba(36, 11, 33, 0.18);
+}
+
+.arch-slider-ctl input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: 14px;
+  block-size: 14px;
+  margin-block-start: -5px;
+  border: 0;
+  border-radius: 50%;
+  background: #240B21;
+  box-shadow: 0 1px 4px rgba(36, 11, 33, 0.35);
+}
+
+.arch-delta-pill {
+  appearance: none;
+  border: 1px solid rgba(36, 11, 33, 0.16);
+  background: #F6F1ED;
+  color: #240B21;
+  font: 500 11.5px/1 "IBM Plex Mono", ui-monospace, monospace;
+  padding: 7px 11px;
+  min-height: 32px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+
+.arch-delta-pill:hover { background: #FFFDFB; }
+
+.arch-spec-popover {
+  border: 1px solid rgba(36, 11, 33, 0.16);
+  border-radius: 16px;
+  background: #FFFDFB;
+  color: #240B21;
+  padding: 16px 18px;
+  width: min(380px, calc(100vw - 24px));
+  box-shadow: 0 20px 50px rgba(36, 11, 33, 0.22);
+  margin: auto;
+}
+
+.arch-spec-popover[popover]:is(:popover-open, .\:popover-open) { display: grid; gap: 10px; }
+@supports not selector(:popover-open) {
+  .arch-spec-popover[popover]:not(.\:popover-open) { display: none; }
+}
+
+.arch-pop-kicker {
+  font: 500 10.5px/1.2 "IBM Plex Mono", ui-monospace, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #654A4E;
+}
+
+.arch-pop-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #F6F1ED;
+}
+
+.arch-pop-val {
+  font: 500 16px/1.2 "IBM Plex Mono", ui-monospace, monospace;
+  color: #240B21;
+}
+
+.arch-pop-sub {
+  font: 400 12px/1.35 "Instrument Sans", system-ui, sans-serif;
+  color: #654A4E;
+  margin-top: 2px;
+}
+
+.arch-pop-joinery { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.arch-pop-chip {
+  appearance: none;
+  border: 1px solid rgba(36, 11, 33, 0.16);
+  background: #F6F1ED;
+  color: #240B21;
+  font: 500 11.5px/1 "Instrument Sans", system-ui, sans-serif;
+  padding: 7px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.arch-pop-chip[aria-pressed="true"] {
+  background: #240B21;
+  color: #FFFDFB;
+  border-color: #240B21;
+}
+
+@container (max-width: 820px) {
+  .arch-stage-shell { height: clamp(440px, 68svh, 680px); }
+  .arch-stage-bar { border-radius: 18px; padding: 8px 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arch-pill, .arch-walk-hint, .arch-shot-btn, .arch-walk-btn, .arch-swatch-btn, .arch-mode-btn, .arch-delta-pill, .arch-rt-save {
+    transition: none;
+  }
+  .arch-rt-dot {
+    animation: none;
+  }
+}
