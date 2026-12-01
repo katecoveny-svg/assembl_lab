@@ -18,3 +18,5 @@ tools/archipro/_16a.glb
 
 # architecture-db tests: PGlite dependency
 tests/architecture-db/node_modules/
+agency-home-dist/
+.agency-home-build/
