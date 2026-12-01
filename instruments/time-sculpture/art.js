@@ -4,8 +4,8 @@ import { enhance } from "../play-space/workspace.js";
 import { launch } from "../kit/studio.js";
 import { hexToRgb } from "../kit/core.js";
 
-const svgRecord = `<svg viewBox="0 0 76 76" aria-hidden="true"><path d="M10 54C22 20 40 60 66 22" fill="none" stroke="#C7B4F0" stroke-width="5" stroke-linecap="round"/>${[[10, 54], [22, 34], [34, 44], [46, 46], [58, 30], [66, 22]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="3" fill="#492B3E"/><text x="${x - 2}" y="${y + 13}" font-size="7" font-family="monospace" fill="#492B3E">${i}</text>`).join("")}</svg>`;
-const svgEcho = `<svg viewBox="0 0 76 76" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<path d="M38 38m-${26 - i * 6} 0a${26 - i * 6} ${26 - i * 6} 0 0 1 ${(26 - i * 6) * 2} 0" fill="none" stroke="${["#F6B48E", "#F3A5BE", "#C7B4F0", "#A9C9F2"][i]}" stroke-width="4" stroke-linecap="round" transform="rotate(${i * 25} 38 38)"/>`).join("")}</svg>`;
+const svgRecord = `<svg viewBox="0 0 76 76" aria-hidden="true"><path d="M10 54C22 20 40 60 66 22" fill="none" stroke="#D9BACB" stroke-width="5" stroke-linecap="round"/>${[[10, 54], [22, 34], [34, 44], [46, 46], [58, 30], [66, 22]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="3" fill="#492B3E"/><text x="${x - 2}" y="${y + 13}" font-size="7" font-family="monospace" fill="#492B3E">${i}</text>`).join("")}</svg>`;
+const svgEcho = `<svg viewBox="0 0 76 76" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<path d="M38 38m-${26 - i * 6} 0a${26 - i * 6} ${26 - i * 6} 0 0 1 ${(26 - i * 6) * 2} 0" fill="none" stroke="${["#F6B48E", "#F3A5BE", "#D9BACB", "#A9C9F2"][i]}" stroke-width="4" stroke-linecap="round" transform="rotate(${i * 25} 38 38)"/>`).join("")}</svg>`;
 const svgMirror = `<svg viewBox="0 0 76 76" aria-hidden="true"><g stroke="#492B3E" stroke-dasharray="2 3"><path d="M38 6v64M6 38h64M15 15l46 46M61 15L15 61"/></g><path d="M44 30c6-6 14-4 16 2" fill="none" stroke="#A7DEC7" stroke-width="4" stroke-linecap="round"/><path d="M32 46c-6 6-14 4-16-2" fill="none" stroke="#A7DEC7" stroke-width="4" stroke-linecap="round"/></svg>`;
 
 const engine = {

@@ -6,7 +6,7 @@ import { createFluid, addParticle, removeParticle, stepFluid } from "./fluid.js"
 const STEP = 1 / 60;
 const svgCrowd = `<svg viewBox="0 0 76 76" aria-hidden="true"><g fill="#A9C9F2">${[[20, 30], [30, 26], [26, 38], [38, 34], [34, 46], [46, 40], [44, 28], [54, 34]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5"/>`).join("")}</g><circle cx="38" cy="34" r="16" fill="none" stroke="#492B3E" stroke-dasharray="2 3"/><path d="M12 60h52" stroke="#492B3E" stroke-width="1.4"/></svg>`;
 const svgBlob = `<svg viewBox="0 0 76 76" aria-hidden="true"><g fill="#F3A5BE" opacity=".45">${[[26, 34], [34, 30], [42, 36], [32, 42], [48, 42]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9"/>`).join("")}</g><path d="M18 36c2-12 26-14 36 0 4 8-4 14-14 14s-24-4-22-14z" fill="none" stroke="#492B3E" stroke-width="1.6"/></svg>`;
-const svgMarble = `<svg viewBox="0 0 76 76" aria-hidden="true"><path d="M8 20c20-8 40 8 60 0v14c-20 8-40-8-60 0z" fill="#C7B4F0"/><path d="M8 34c20-8 40 8 60 0v14c-20 8-40-8-60 0z" fill="#F6B48E"/><path d="M8 48c20-8 40 8 60 0v14c-20 8-40-8-60 0z" fill="#A7DEC7"/></svg>`;
+const svgMarble = `<svg viewBox="0 0 76 76" aria-hidden="true"><path d="M8 20c20-8 40 8 60 0v14c-20 8-40-8-60 0z" fill="#D9BACB"/><path d="M8 34c20-8 40 8 60 0v14c-20 8-40-8-60 0z" fill="#F6B48E"/><path d="M8 48c20-8 40 8 60 0v14c-20 8-40-8-60 0z" fill="#A7DEC7"/></svg>`;
 
 const engine = {
   tools: [

@@ -181,6 +181,7 @@ class BotanicalMeshBuilder {
     leafWidth = 0.065,
     baseColor,
     tipColor,
+    underColor = null,
     part = 1.0,
     tipVal = 0.7,
     rand,
@@ -221,6 +222,16 @@ class BotanicalMeshBuilder {
 
       this.addTri(i0, iL, iT);
       this.addTri(i0, iT, iR);
+
+      if (underColor) {
+        const off = -0.003;
+        const u0 = this.addVertex(p0.x + up.x * off, p0.y + up.y * off, p0.z + up.z * off, -up.x, -up.y, -up.z, underColor, tipVal * 0.78, part);
+        const uL = this.addVertex(pL.x + up.x * off, pL.y + up.y * off, pL.z + up.z * off, -up.x, -up.y, -up.z, underColor, tipVal * 0.9, part);
+        const uR = this.addVertex(pR.x + up.x * off, pR.y + up.y * off, pR.z + up.z * off, -up.x, -up.y, -up.z, underColor, tipVal * 0.9, part);
+        const uT = this.addVertex(pTip.x + up.x * off, pTip.y + up.y * off, pTip.z + up.z * off, -up.x, -up.y, -up.z, underColor, tipVal, part);
+        this.addTri(u0, uT, uL);
+        this.addTri(u0, uR, uT);
+      }
     }
   }
 
@@ -376,6 +387,76 @@ class BotanicalMeshBuilder {
       return;
     }
 
+    if (style === 'bunnytail') {
+      // Reference-matched Lagurus ovatus: dense plump cream-ivory ovoid wool core + 48 fine gossamer awns
+      const coreH = radius * 2.18;
+      const coreR = radius * 0.52;
+      const rings = 5;
+      const segs = 8;
+      const baseCenter = center.clone().add(new THREE.Vector3(0, -coreH * 0.12, 0));
+      const ringVerts = [];
+      const botIdx = this.addVertex(baseCenter.x, baseCenter.y, baseCenter.z, 0, -1, 0, color1, tipVal * 0.85, 2.0);
+      for (let rIdx = 1; rIdx < rings; rIdx++) {
+        const t = rIdx / rings;
+        const env = Math.sin(t * Math.PI) * (0.94 + 0.14 * Math.sin(t * Math.PI * 0.7));
+        const rad = coreR * Math.max(0.22, env);
+        const y = baseCenter.y + t * coreH;
+        const row = [];
+        c.copy(color1).lerp(color2, Math.min(1.0, 0.25 + t * 0.75));
+        for (let s = 0; s < segs; s++) {
+          const ang = (s / segs) * Math.PI * 2;
+          const nx = Math.cos(ang), nz = Math.sin(ang);
+          row.push(this.addVertex(
+            baseCenter.x + nx * rad, y, baseCenter.z + nz * rad,
+            nx * 0.9, (t - 0.5) * 0.5, nz * 0.9, c, tipVal, 2.0
+          ));
+        }
+        ringVerts.push(row);
+      }
+      const topIdx = this.addVertex(baseCenter.x, baseCenter.y + coreH, baseCenter.z, 0, 1, 0, color2, tipVal, 2.0);
+      for (let s = 0; s < segs; s++) {
+        const sn = (s + 1) % segs;
+        this.addTri(botIdx, ringVerts[0][sn], ringVerts[0][s]);
+      }
+      for (let rIdx = 0; rIdx < ringVerts.length - 1; rIdx++) {
+        for (let s = 0; s < segs; s++) {
+          const sn = (s + 1) % segs;
+          this.addTri(ringVerts[rIdx][s], ringVerts[rIdx][sn], ringVerts[rIdx + 1][s]);
+          this.addTri(ringVerts[rIdx][sn], ringVerts[rIdx + 1][sn], ringVerts[rIdx + 1][s]);
+        }
+      }
+      const lastRing = ringVerts[ringVerts.length - 1];
+      for (let s = 0; s < segs; s++) {
+        const sn = (s + 1) % segs;
+        this.addTri(lastRing[s], lastRing[sn], topIdx);
+      }
+
+      // 48 fine radiating sunlit gossamer awns forming the velvety backlit halo
+      const awnColor = new THREE.Color('#fffdf2');
+      const awnCount = 48;
+      for (let i = 0; i < awnCount; i++) {
+        const t = (i + 0.5) / awnCount;
+        const a = i * 2.39996;
+        const env = Math.sin(t * Math.PI);
+        const rxBase = coreR * 0.85 * Math.max(0.2, env);
+        const yOff = t * coreH;
+        const dx = Math.cos(a), dz = Math.sin(a);
+        const rx = -dz, rz = dx;
+        const cx = baseCenter.x + dx * rxBase;
+        const cy = baseCenter.y + yOff;
+        const cz = baseCenter.z + dz * rxBase;
+        const aw = coreR * 0.14;
+        const al = coreR * (1.25 + rand() * 0.55);
+        const upTilt = 0.52 + t * 0.65;
+        c.copy(color2).lerp(awnColor, 0.45 + rand() * 0.55);
+        const i0 = this.addVertex(cx - rx * aw, cy, cz - rz * aw, dx, 0.5, dz, color1, tipVal, 2.0);
+        const i1 = this.addVertex(cx + rx * aw, cy, cz + rz * aw, dx, 0.5, dz, color2, tipVal, 2.0);
+        const i2 = this.addVertex(cx + dx * al, cy + al * upTilt, cz + dz * al, dx, 0.75, dz, c, 1.0, 2.0);
+        this.addTri(i0, i1, i2);
+      }
+      return;
+    }
+
     // Default: fuller multi-layered spherical umbel / mophead cluster (Agapanthus, Hydrangea)
     for (let i = 0; i < petals; i++) {
       const phi = Math.acos(1 - 2 * ((i + 0.5) / petals));
@@ -495,32 +576,131 @@ export function buildSpeciesGeometry(plant) {
     case 'tussockFine':
     case 'sedgeCascading': {
       const isCascading = plant.archetype === 'sedgeCascading';
-      const count = isCascading ? 68 : 78;
+      const count = isCascading ? 92 : 108;
       for (let i = 0; i < count; i++) {
         const ring = i / count;
         const yaw = i * 2.39996 + (rand() - 0.5) * 0.35;
-        const tilt = 0.18 + ring * (isCascading ? 1.15 : 0.95);
-        const arch = isCascading ? 1.35 : 1.05;
-        const len = H * (0.78 + rand() * 0.35) * (isCascading ? 1.25 : 1.05);
-        const wid = isCascading ? 0.018 : 0.024;
+        const tilt = 0.16 + ring * (isCascading ? 1.18 : 0.98);
+        const arch = isCascading ? 1.38 : 1.08;
+        const len = H * (0.76 + rand() * 0.38) * (isCascading ? 1.25 : 1.05);
+        const wid = isCascading ? 0.020 : 0.025;
         b.addBlade({
-          origin: new THREE.Vector3(Math.cos(yaw) * W * 0.07 * ring, 0, Math.sin(yaw) * W * 0.07 * ring),
-          yaw, tilt, arch, length: len, baseWidth: wid, keel: 0, segments: 4,
+          origin: new THREE.Vector3(Math.cos(yaw) * W * 0.075 * ring, 0, Math.sin(yaw) * W * 0.075 * ring),
+          yaw, tilt, arch, length: len, baseWidth: wid, keel: 0.004, segments: 5,
           baseColor: colLeaf, tipColor: colTip, part: 1.0
         });
       }
       if (plant.archetype === 'tussockPlume') {
-        for (let p = 0; p < 9; p++) {
-          const ang = (p / 9) * Math.PI * 2 + rand() * 0.45;
-          const pH = H * (1.18 + rand() * 0.34);
+        for (let p = 0; p < 11; p++) {
+          const ang = (p / 11) * Math.PI * 2 + rand() * 0.45;
+          const pH = H * (1.16 + rand() * 0.34);
           const pts = [
             new THREE.Vector3(0, 0, 0),
             new THREE.Vector3(Math.cos(ang) * W * 0.16, pH * 0.65, Math.sin(ang) * W * 0.16),
             new THREE.Vector3(Math.cos(ang) * W * 0.36, pH, Math.sin(ang) * W * 0.36)
           ];
           b.addBranch({ points: pts, rStart: 0.008, rEnd: 0.004, radialSegs: 4, color: colTip, part: 2.0, tipStart: 0.1, tipEnd: 0.9 });
-          b.addFlowerHead({ center: pts[2], radius: 0.105, petals: 24, color1: colFlw1, color2: colFlw2, tipVal: 1.0, rand, style: 'plume' });
+          b.addFlowerHead({ center: pts[2], radius: 0.115, petals: 28, color1: colFlw1, color2: colFlw2, tipVal: 1.0, rand, style: 'plume' });
         }
+      }
+      break;
+    }
+
+    case 'pingaoSedge': {
+      // Mangawhai Pīngao (Ficinia spiralis): 85 spiralled V-keeled burnt-amber & golden dune blades
+      const bladeCount = 85;
+      for (let i = 0; i < bladeCount; i++) {
+        const ring = i / bladeCount;
+        const yaw = i * 2.39996 + (rand() - 0.5) * 0.28;
+        const windBias = Math.cos(yaw - 0.5) * 0.14;
+        b.addBlade({
+          origin: new THREE.Vector3(Math.cos(yaw) * W * 0.10 * ring, 0, Math.sin(yaw) * W * 0.10 * ring),
+          yaw: yaw + windBias,
+          tilt: 0.26 + ring * 0.96,
+          arch: 1.15 + rand() * 0.25,
+          length: H * (0.72 + rand() * 0.38),
+          baseWidth: 0.028,
+          keel: 0.008,
+          segments: 5,
+          baseColor: colLeaf,
+          tipColor: colTip,
+          part: 1.0
+        });
+      }
+      break;
+    }
+
+    case 'mossCushion': {
+      // Waitākere Cushion Moss (Leucobryum candidum): dense multi-dome bryophyte cushion tufts
+      const mounds = [
+        [0, 0, 1.0],
+        [-W * 0.24, W * 0.12, 0.78],
+        [W * 0.22, W * 0.16, 0.74],
+        [-W * 0.16, -W * 0.22, 0.70],
+        [W * 0.20, -W * 0.18, 0.68],
+      ];
+      for (let m = 0; m < mounds.length; m++) {
+        const [mx, mz, ms] = mounds[m];
+        const count = m === 0 ? 48 : 30;
+        const rad = W * 0.28 * ms;
+        const mh = H * (0.85 + ms * 0.25);
+        for (let i = 0; i < count; i++) {
+          const frac = (i + 0.5) / count;
+          const a = i * 2.39996 + m * 1.1;
+          const rr = Math.sqrt(frac) * rad;
+          const domeY = Math.sqrt(Math.max(0.05, 1.0 - frac * 0.72)) * mh;
+          b.addBlade({
+            origin: new THREE.Vector3(mx + Math.cos(a) * rr, 0, mz + Math.sin(a) * rr),
+            yaw: a,
+            tilt: 0.05 + frac * 0.62,
+            arch: 0.18,
+            length: domeY * (0.82 + rand() * 0.32),
+            baseWidth: 0.024,
+            keel: 0.004,
+            segments: 3,
+            baseColor: colLeaf,
+            tipColor: colTip,
+            part: 1.0,
+            tipBase: 0.15,
+            tipScale: 0.85
+          });
+        }
+      }
+      break;
+    }
+
+    case 'bunnyTails': {
+      // Dense rosette of slender coastal blades + 13 arching velvet cream-gold Bunny Tail plumes!
+      const bladeCount = 46;
+      for (let i = 0; i < bladeCount; i++) {
+        const ring = i / bladeCount;
+        const yaw = i * 2.39996 + (rand() - 0.5) * 0.3;
+        b.addBlade({
+          origin: new THREE.Vector3(Math.cos(yaw) * W * 0.06 * ring, 0, Math.sin(yaw) * W * 0.06 * ring),
+          yaw, tilt: 0.22 + ring * 0.85, arch: 0.68,
+          length: H * (0.42 + rand() * 0.28), baseWidth: 0.022, keel: 0, segments: 4,
+          baseColor: colLeaf, tipColor: colTip, part: 1.0
+        });
+      }
+      const stalks = 13;
+      for (let s = 0; s < stalks; s++) {
+        const ang = s * 2.39996 + (rand() - 0.5) * 0.35;
+        const ring = Math.sqrt((s + 0.5) / stalks);
+        const reach = W * (0.12 + ring * 0.34);
+        const sh = H * (0.72 + (1.0 - ring * 0.45) * 0.34 + rand() * 0.14);
+        const top = new THREE.Vector3(Math.cos(ang) * reach, sh, Math.sin(ang) * reach);
+        b.addBranch({
+          points: [
+            new THREE.Vector3(Math.cos(ang) * 0.02, 0, Math.sin(ang) * 0.02),
+            new THREE.Vector3(Math.cos(ang) * reach * 0.45, sh * 0.55, Math.sin(ang) * reach * 0.45),
+            top,
+          ],
+          rStart: 0.007, rEnd: 0.0045, radialSegs: 4, color: colTip, part: 2.0, tipStart: 0.1, tipEnd: 0.92
+        });
+        b.addFlowerHead({
+          center: top, radius: 0.048 + rand() * 0.015, petals: 48,
+          color1: colFlw1, color2: colFlw2, tipVal: 1.0, rand, style: 'bunnytail'
+        });
       }
       break;
     }
@@ -655,15 +835,18 @@ export function buildSpeciesGeometry(plant) {
     case 'canopyTree':
     case 'kowhaiTree': {
       const isKowhai = plant.archetype === 'kowhaiTree';
-      const trunkCount = isKowhai ? 2 : 3;
+      const isPohutukawa = !isKowhai && plant.id === 'pohutukawa';
+      const trunkCount = isKowhai ? 2 : isPohutukawa ? 4 : 3;
+      const underLeaf = isPohutukawa ? new THREE.Color('#8d9b82') : null;
       for (let t = 0; t < trunkCount; t++) {
         const a = (t / trunkCount) * Math.PI * 2 + rand() * 0.5;
-        const lean = W * (isKowhai ? 0.16 : 0.24);
-        const pMid = new THREE.Vector3(Math.cos(a) * lean * 0.5, H * 0.34, Math.sin(a) * lean * 0.5);
+        const lean = W * (isKowhai ? 0.16 : isPohutukawa ? 0.28 : 0.24);
+        const pRoot = new THREE.Vector3(Math.cos(a) * 0.08, 0, Math.sin(a) * 0.08);
+        const pMid = new THREE.Vector3(Math.cos(a + 0.25) * lean * 0.52, H * 0.34, Math.sin(a + 0.25) * lean * 0.52);
         const pFork = new THREE.Vector3(Math.cos(a) * lean, H * 0.62, Math.sin(a) * lean);
         b.addBranch({
-          points: [new THREE.Vector3(0, 0, 0), pMid, pFork],
-          rStart: isKowhai ? 0.11 : 0.16, rEnd: isKowhai ? 0.055 : 0.08,
+          points: [pRoot, pMid, pFork],
+          rStart: isKowhai ? 0.11 : 0.17, rEnd: isKowhai ? 0.055 : 0.08,
           radialSegs: 6, color: colTrunk, part: 0.0, tipStart: 0, tipEnd: 0.3
         });
 
@@ -687,16 +870,17 @@ export function buildSpeciesGeometry(plant) {
               (rand() - 0.5) * W * 0.24
             ));
             b.addLeafSpray({
-              center: cPos, count: 14,
+              center: cPos, count: isPohutukawa ? 16 : 14,
               leafLen: isKowhai ? 0.36 : 0.45,
               leafWidth: isKowhai ? 0.14 : 0.23,
-              baseColor: colLeaf, tipColor: colTip, part: 1.0, tipVal: 0.78, rand, droop: isKowhai ? 0.36 : 0.15
+              baseColor: colLeaf, tipColor: colTip, underColor: underLeaf,
+              part: 1.0, tipVal: 0.78, rand, droop: isKowhai ? 0.36 : 0.15
             });
-            if (c < 3) {
+            if (c < (isPohutukawa ? 4 : 3)) {
               b.addFlowerHead({
                 center: cPos.clone().add(new THREE.Vector3(0, isKowhai ? -0.10 : 0.16, 0)),
-                radius: isKowhai ? 0.22 : 0.25,
-                petals: isKowhai ? 14 : 24,
+                radius: isKowhai ? 0.22 : isPohutukawa ? 0.28 : 0.25,
+                petals: isKowhai ? 14 : isPohutukawa ? 38 : 24,
                 color1: colFlw1, color2: colFlw2, tipVal: 0.94, rand,
                 style: isKowhai ? 'bell' : 'starburst'
               });

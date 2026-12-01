@@ -227,7 +227,7 @@ function algebra3d(S){const {THREE,mat}=S;const L=window.L2,K=L.C;const V3=(x,y,
   {const mt=S.panel(900,900,7.2);mt.rotation.x=-Math.PI/2;mt.position.set(AX,TOP+.003,0);S.scene.add(mt);
     mt.redraw((g,w,h)=>{const px=v=>(v-(AX-3.6))/7.2*w,pz=v=>(v+3.6)/7.2*h;g.fillStyle="#FBF8F4";L.rr(g,6,6,w-12,h-12,26);g.fill();g.strokeStyle="#EDE4F2";g.lineWidth=2;
       for(let i=-3;i<=12;i++){g.beginPath();g.moveTo(px(OX+i*U),pz(-3.4));g.lineTo(px(OX+i*U),pz(3.4));g.stroke();g.beginPath();g.moveTo(px(AX-3.4),pz(OZ+i*U));g.lineTo(px(AX+3.4),pz(OZ+i*U));g.stroke()}
-      g.strokeStyle="#C7B4F0";g.lineWidth=5;L.rr(g,10,10,w-20,h-20,24);g.stroke()})}
+      g.strokeStyle="#D9BACB";g.lineWidth=5;L.rr(g,10,10,w-20,h-20,24);g.stroke()})}
   const decal=(w,d,txt)=>{const s=Math.min(w,d)*.86;const m=new THREE.Mesh(new THREE.PlaneGeometry(s,s),new THREE.MeshBasicMaterial({map:L.glyphTex(S,txt,{size:txt.length>2?84:120}),transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=TT/2+.003;m.renderOrder=3;return m};
   const TILEK={slab:[XL,XL],col:[U,XL],row:[XL,U],unit:[U,U]};
   const tiles=[];

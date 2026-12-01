@@ -29,7 +29,7 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; }
 button:disabled { opacity: 0.35; cursor: default; }
-:focus-visible { outline: 3px solid #c7b4f0; outline-offset: 2px; }
+:focus-visible { outline: 3px solid #D9BACB; outline-offset: 2px; }
 .kit-icon { flex: none; display: block; }
 
 .kit { position: fixed; inset: 0; }
@@ -100,7 +100,7 @@ button:disabled { opacity: 0.35; cursor: default; }
 .kit-swatch { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(36, 11, 33, 0.14); transition: transform 0.15s; }
 .kit-swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--glass), 0 0 0 5px var(--glass-ink); transform: scale(1.04); }
 .kit-chip { flex: none; height: 40px; padding: 0 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; border: 1px solid var(--glass-line); transition: transform 0.15s, box-shadow 0.2s; }
-.kit-surprise { background: linear-gradient(120deg, #f6b48e, #f3a5be 30%, #c7b4f0 60%, #a9c9f2); color: #240b21; border: 0; }
+.kit-surprise { background: linear-gradient(120deg, #f6b48e, #f3a5be 30%, #d9bacb 60%, #a9c9f2); color: #240b21; border: 0; }
 
 /* sheets */
 .kit-sheet {

@@ -8,7 +8,7 @@ const fmt=(x,d=0)=>Number(x).toLocaleString("en-NZ",{maximumFractionDigits:d,min
 const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 const FONT="'Instrument Sans',Helvetica,Arial,sans-serif",MONO="'IBM Plex Mono',Menlo,monospace";
 const C={ink:"#240B21",paper:"#FFFDFB",chalk:"#F5F1F2",muted:"#654A4E",rose:"#916A70",line:"#E4D9DE",plum:"#3B1737",blush:"#F0B6C4",
-  drag:"#C2566A",down:"#6A50BE",weight:"#3B1737",normal:"#3A6FB8",thrust:"#2A7D63",slow:"#9C8AD0",fast:"#D46A7E",floor:"#E6DEE2",tyre:"#2B2629"};
+  drag:"#C2566A",down:"#7E5570",weight:"#3B1737",normal:"#3A6FB8",thrust:"#2A7D63",slow:"#8FB8DE",fast:"#D46A7E",floor:"#E6DEE2",tyre:"#2B2629"};
 const T=(x,y,t,o={})=>`<text x="${x}" y="${y}" font-family="${o.mono?MONO:FONT}" font-size="${o.s||14}" font-weight="${o.w||400}" fill="${o.c||C.ink}" text-anchor="${o.a||"start"}"${o.op?` opacity="${o.op}"`:""}>${esc(t)}</text>`;
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 

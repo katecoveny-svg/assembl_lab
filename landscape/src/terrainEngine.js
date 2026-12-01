@@ -24,6 +24,12 @@ export const NZ_TERRAIN_PRESETS = [
     lat: -36.79
   },
   {
+    id: 'mangawhai',
+    name: 'Mangawhai Coastal Sand Dune',
+    subtitle: 'Wind-carved Northland dune crests with sheltered terrace',
+    lat: -36.12
+  },
+  {
     id: 'otago',
     name: 'Central Otago Schist Bank',
     subtitle: 'Stepped alpine schist ridge & embankment',
@@ -73,6 +79,10 @@ export class TerrainEngine {
     this.siteLat = -36.85; // Auckland default
     this.siteLon = 174.76;
     this.siteLabel = 'Auckland Maunga Terrace (-36.85°S)';
+    this.parcelAreaM2 = 900;
+    this.parcelZone = '';
+    this.parcelSource = '';
+    this.demSource = 'preset';
     this.avgSlopeDeg = 0;
     this.maxSlopeDeg = 0;
 
@@ -114,6 +124,10 @@ export class TerrainEngine {
     const preset = NZ_TERRAIN_PRESETS.find(p => p.id === presetId) || NZ_TERRAIN_PRESETS[0];
     this.siteLat = preset.lat;
     this.siteLabel = `${preset.name} (${Math.abs(preset.lat).toFixed(2)}°S)`;
+    this.parcelAreaM2 = 900;
+    this.parcelZone = '';
+    this.parcelSource = '';
+    this.demSource = 'preset';
 
     const half = this.terrainSize * 0.5;
     const N = this.gridDim;
@@ -143,6 +157,18 @@ export class TerrainEngine {
           const ridge = Math.sin(wx * 0.16 + 0.6) * 0.42 + Math.cos(wz * 0.13) * 0.28;
           const detail = (fbm2D(wx * 0.11 + 8.4, wz * 0.11 + 4.2) - 0.5) * 0.52;
           h = slope + ridge + detail + 0.35;
+        } else if (presetId === 'mangawhai') {
+          // Mangawhai wind-carved coastal sand dune crests + flat architectural courtyard pad
+          const nwx = wx / 17.0;
+          const nwz = wz / 17.0;
+          const curveX = nwx + Math.sin(nwz * 2.2) * 0.22;
+          const crest = 1.0 - Math.abs(Math.sin(curveX * 2.4 + 0.35));
+          const dune = Math.pow(Math.max(0, crest), 1.3) * 2.4 - (nwz * 0.8);
+          const ripples = (fbm2D(wx * 0.16 + 4.1, wz * 0.16 - 2.3) - 0.5) * 0.38;
+          h = dune + ripples + 0.3;
+          const deckDist = Math.hypot((wx + 6.5) * 0.72, (wz + 7.8) * 1.15);
+          const padMask = 1.0 - smoothstep(3.8, 7.6, deckDist);
+          h = h * (1.0 - padMask * 0.90) + 0.14 * (padMask * 0.90);
         } else if (presetId === 'otago') {
           // Central Otago terraced schist embankment with crisp stepped contours
           const raw = (-wz * 0.19) + (wx * 0.11) + (fbm2D(wx * 0.12 + 15.0, wz * 0.12 + 2.5) - 0.5) * 0.65;
@@ -243,28 +269,15 @@ export class TerrainEngine {
 
   // ── NZ ADDRESS GEOCODER + OPEN-METEO 5x5 DEM + LINZ WFS LOADER ──────────────
   async loadNZAddress(addressQuery, linzApiKey = '', onStatus = () => {}) {
-    const q = (addressQuery || '').trim();
-    if (!q) throw new Error('Enter a New Zealand address (e.g. "28 Ocean View Rd, Waiheke").');
+    return this.loadKeylessNZSite(addressQuery, null, linzApiKey, onStatus);
+  }
 
-    onStatus('Geocoding NZ address…');
-    const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=nz&limit=1&q=${encodeURIComponent(q)}`;
-    const nomResp = await fetch(nomUrl, { headers: { Accept: 'application/json' } });
-    if (!nomResp.ok) throw new Error(`Nominatim geocoder error (${nomResp.status})`);
-    const nomData = await nomResp.json();
-    if (!nomData || nomData.length === 0) {
-      throw new Error('NZ address not found. Try including suburb or city.');
-    }
+  // Public alias supporting fetchNZAddressSite(query, linzApiKey = '')
+  async fetchNZAddressSite(query, linzApiKey = '', onStatus = () => {}) {
+    return this.loadKeylessNZSite(query, null, linzApiKey, onStatus);
+  }
 
-    const lat = parseFloat(nomData[0].lat);
-    const lon = parseFloat(nomData[0].lon);
-    const displayName = (nomData[0].display_name || q).split(',').slice(0, 2).join(', ');
-
-    this.siteLat = lat;
-    this.siteLon = lon;
-    this.siteLabel = `${displayName} (${Math.abs(lat).toFixed(2)}°S)`;
-
-    // Fetch 5x5 real elevation grid over 34m x 34m site via Open-Meteo Elevation API
-    onStatus('Fetching 5×5 NZ elevation DEM…');
+  async _fetchOpenMeteoDEM(lat, lon) {
     const mPerDegLat = 111320;
     const mPerDegLon = 111320 * Math.cos(lat * Math.PI / 180);
     const halfSpan = this.terrainSize * 0.5;
@@ -290,72 +303,37 @@ export class TerrainEngine {
     const elevJson = await elevResp.json();
     const samples = elevJson.elevation || [];
 
-    if (samples.length === 25) {
-      const centerElev = samples[12];
-      // Smoothly interpolate 5x5 elevation grid onto 96x96 terrain heightfield
-      const N = this.gridDim;
-      for (let iz = 0; iz < N; iz++) {
-        const v = (iz / this.segments) * (gridN - 1);
-        const z0 = Math.min(gridN - 2, Math.floor(v));
-        const fz = smoothstep(0, 1, v - z0);
-        for (let ix = 0; ix < N; ix++) {
-          const u = (ix / this.segments) * (gridN - 1);
-          const x0 = Math.min(gridN - 2, Math.floor(u));
-          const fx = smoothstep(0, 1, u - x0);
+    if (samples.length !== 25) return false;
+    const centerElev = samples[12];
+    if (!Number.isFinite(centerElev)) return false;
 
-          const e00 = samples[z0 * gridN + x0] - centerElev;
-          const e10 = samples[z0 * gridN + x0 + 1] - centerElev;
-          const e01 = samples[(z0 + 1) * gridN + x0] - centerElev;
-          const e11 = samples[(z0 + 1) * gridN + x0 + 1] - centerElev;
-          const e0 = e00 + (e10 - e00) * fx;
-          const e1 = e01 + (e11 - e01) * fx;
-          this.heights[iz * N + ix] = e0 + (e1 - e0) * fz;
-        }
+    const N = this.gridDim;
+    for (let iz = 0; iz < N; iz++) {
+      const v = (iz / this.segments) * (gridN - 1);
+      const z0 = Math.min(gridN - 2, Math.floor(v));
+      const fz = smoothstep(0, 1, v - z0);
+      for (let ix = 0; ix < N; ix++) {
+        const u = (ix / this.segments) * (gridN - 1);
+        const x0 = Math.min(gridN - 2, Math.floor(u));
+        const fx = smoothstep(0, 1, u - x0);
+
+        const e00 = samples[z0 * gridN + x0] - centerElev;
+        const e10 = samples[z0 * gridN + x0 + 1] - centerElev;
+        const e01 = samples[(z0 + 1) * gridN + x0] - centerElev;
+        const e11 = samples[(z0 + 1) * gridN + x0 + 1] - centerElev;
+        const e0 = e00 + (e10 - e00) * fx;
+        const e1 = e01 + (e11 - e01) * fx;
+        const val = e0 + (e1 - e0) * fz;
+        this.heights[iz * N + ix] = Number.isFinite(val) ? val : 0;
       }
-      this.currentPresetId = 'custom-dem';
-      this._commitGeometry();
     }
-
-    let linzStatus = '';
-    let linzSource = 'none';
-    const key = (linzApiKey || '').trim();
-    try {
-      onStatus('Querying LINZ Parcels (50772) & Buildings (101290)…');
-      const linzRes = await this._fetchLINZWFS(lat, lon, key);
-      linzSource = linzRes.source;
-      if (linzRes.source === 'cloudflare') {
-        linzStatus = 'Live LINZ Parcel + Buildings via Cloudflare';
-      } else if (linzRes.source === 'direct') {
-        linzStatus = `LINZ: ${linzRes.parcels} parcel${linzRes.parcels === 1 ? '' : 's'}, ${linzRes.buildings} building${linzRes.buildings === 1 ? '' : 's'}`;
-      } else {
-        linzStatus = 'Elevation loaded — add LINZ key or deploy on Cloudflare';
-      }
-      onStatus(linzStatus);
-    } catch (err) {
-      console.warn('LINZ WFS fetch warning:', err);
-      linzStatus = 'Elevation loaded — add LINZ key or deploy on Cloudflare';
-      onStatus(linzStatus);
-    }
-
-    this._notifyChange();
-    return {
-      lat,
-      lon,
-      label: this.siteLabel,
-      avgSlopeDeg: this.avgSlopeDeg,
-      maxSlopeDeg: this.maxSlopeDeg,
-      linzSource,
-      linzStatus,
-      summary: `${displayName} (${this.avgSlopeDeg.toFixed(1)}° avg slope) · ${linzStatus}`
-    };
+    this.currentPresetId = 'custom-dem';
+    this.demSource = 'Open-Meteo 5×5 DEM';
+    this._commitGeometry();
+    return true;
   }
 
-  // Public alias supporting fetchNZAddressSite(query, linzApiKey = '')
-  async fetchNZAddressSite(query, linzApiKey = '', onStatus = () => {}) {
-    return this.loadNZAddress(query, linzApiKey, onStatus);
-  }
-
-  async _fetchLINZWFS(lat, lon, apiKey = '') {
+  async _fetchLINZWFS(lat, lon, apiKey = '', { preserveExisting = false } = {}) {
     const mPerDegLat = 111320;
     const mPerDegLon = 111320 * Math.cos(lat * Math.PI / 180);
     const pad = this.terrainSize * 0.55;
@@ -384,25 +362,25 @@ export class TerrainEngine {
           const ct = pResp.value.headers.get('content-type') || '';
           if (ct.includes('json')) {
             parcelGeo = await pResp.value.json();
-            proxySucceeded = true;
+            if (Array.isArray(parcelGeo?.features) && parcelGeo.features.length > 0) proxySucceeded = true;
           }
         }
         if (bResp.status === 'fulfilled' && bResp.value.ok) {
           const ct = bResp.value.headers.get('content-type') || '';
           if (ct.includes('json')) {
             bldgGeo = await bResp.value.json();
-            proxySucceeded = true;
+            if (Array.isArray(bldgGeo?.features) && bldgGeo.features.length > 0) proxySucceeded = true;
           }
         }
         if (proxySucceeded) {
           source = 'cloudflare';
         }
       } catch {
-        // Proxy unavailable (e.g., local Vite dev server without Cloudflare Pages Functions)
+        // Proxy unavailable
       }
     }
 
-    // 2. Fallback to direct LINZ WFS if /api/linz was unavailable or non-OK AND linzApiKey is provided
+    // 2. Fallback to direct LINZ WFS if /api/linz returned empty/unavailable AND linzApiKey is provided
     const key = (apiKey || '').trim();
     if (source === 'none' && key) {
       const base = `https://data.linz.govt.nz/services;key=${encodeURIComponent(key)}/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:4326&bbox=${bbox}`;
@@ -425,24 +403,36 @@ export class TerrainEngine {
       }
     }
 
-    this._parcelPolygons = [];
-    this._buildingPolygons = [];
+    if (!preserveExisting) {
+      this._parcelPolygons = [];
+      this._buildingPolygons = [];
+    }
 
+    let calcAreaM2 = null;
     if (parcelGeo) {
       const rings = this._extractRingsFromGeoJSON(parcelGeo, { originLon: lon, originLat: lat, isWGS84: true });
-      this._parcelPolygons.push(...rings);
+      if (!preserveExisting || this._parcelPolygons.length === 0) {
+        if (rings.length > 0) this._parcelPolygons = rings;
+      }
+      const feat0 = parcelGeo.type === 'FeatureCollection' ? parcelGeo.features?.[0] : parcelGeo;
+      const areaProp = feat0?.properties?.calc_area ?? feat0?.properties?.calcAreaM2;
+      if (Number.isFinite(Number(areaProp)) && Number(areaProp) > 0) {
+        calcAreaM2 = Number(areaProp);
+      }
     }
 
     if (bldgGeo) {
       const rings = this._extractRingsFromGeoJSON(bldgGeo, { originLon: lon, originLat: lat, isWGS84: true });
-      for (const ring of rings) {
-        this._buildingPolygons.push({ ring, height: 3.4 });
+      if (!preserveExisting || this._buildingPolygons.length === 0) {
+        if (rings.length > 0) {
+          this._buildingPolygons = rings.map(ring => ({ ring, height: 3.4 }));
+        }
       }
     }
 
     this._rebuildParcelMeshes();
     this._rebuildBuildingMeshes();
-    return { parcels: this._parcelPolygons.length, buildings: this._buildingPolygons.length, source };
+    return { parcels: this._parcelPolygons.length, buildings: this._buildingPolygons.length, source, calcAreaM2 };
   }
 
   // ── LOCAL LINZ PARCEL GEOJSON IMPORTER (WGS84 & NZTM2000) ───────────────────
@@ -623,7 +613,10 @@ export class TerrainEngine {
 
       const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
         depth: b.height + 0.6,
-        bevelEnabled: false
+        bevelEnabled: true,
+        bevelThickness: 0.03,
+        bevelSize: 0.03,
+        bevelSegments: 2
       });
       extrudeGeo.rotateX(-Math.PI * 0.5);
       const mesh = new THREE.Mesh(extrudeGeo, wallMat);
@@ -691,87 +684,153 @@ export class TerrainEngine {
     this._importedItems = [];
   }
 
-  async loadKeylessNZSite(addressQuery, coordsOverride = null) {
+  async loadKeylessNZSite(addressQuery, coordsOverride = null, linzApiKey = '', onStatus = () => {}) {
     let lat = coordsOverride?.lat ?? null;
     let lon = coordsOverride?.lon ?? null;
     let displayName = coordsOverride?.label || addressQuery || "Aotearoa Site";
 
     if (lat == null || lon == null) {
       const q = (addressQuery || "").trim();
-      if (!q) throw new Error("Enter a New Zealand address.");
+      if (!q) throw new Error("Enter a New Zealand address (e.g. \"28 Ocean View Rd, Waiheke\").");
+
+      onStatus('Geocoding NZ address…');
+      // 1a. Try /api/live/?feeds=address (matches live LINZ address feed schema: values.matches[0])
       try {
         const res = await fetch(`/api/live/?feeds=address&q=${encodeURIComponent(q)}`);
         if (res.ok) {
           const data = await res.json();
-          const hit = data?.feeds?.address?.results?.[0] || data?.results?.[0];
+          const hit = data?.feeds?.address?.values?.matches?.[0]
+            || data?.feeds?.address?.results?.[0]
+            || data?.results?.[0];
           if (hit && Number.isFinite(Number(hit.lat)) && Number.isFinite(Number(hit.lon))) {
             lat = Number(hit.lat);
             lon = Number(hit.lon);
-            displayName = hit.label || hit.address || q;
+            displayName = hit.address || hit.label || q;
           }
         }
       } catch {}
+
+      // 1b. Try POST /api/garden-site { q }
+      if (lat == null || lon == null) {
+        try {
+          const res = await fetch('/api/garden-site', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ q }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            const hit = data?.matches?.[0];
+            if (hit && Number.isFinite(Number(hit.lat)) && Number.isFinite(Number(hit.lon))) {
+              lat = Number(hit.lat);
+              lon = Number(hit.lon);
+              displayName = hit.address || hit.label || q;
+            }
+          }
+        } catch {}
+      }
+
+      // 1c. Fallback to Nominatim NZ geocoder
+      if (lat == null || lon == null) {
+        const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=nz&limit=1&q=${encodeURIComponent(q)}`;
+        const nomResp = await fetch(nomUrl, { headers: { Accept: 'application/json' } });
+        if (!nomResp.ok) throw new Error(`Geocoder error (${nomResp.status})`);
+        const nomData = await nomResp.json();
+        if (!Array.isArray(nomData) || nomData.length === 0) {
+          throw new Error('NZ address not found. Try including suburb or city.');
+        }
+        lat = parseFloat(nomData[0].lat);
+        lon = parseFloat(nomData[0].lon);
+        displayName = (nomData[0].display_name || q).split(',').slice(0, 2).join(', ');
+      }
     }
 
-    if (lat == null || lon == null) {
-      // Fallback to original Nominatim geocoder in fetchNZAddressSite
-      return this.fetchNZAddressSite(addressQuery, "");
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+      throw new Error('Invalid NZ site coordinates.');
     }
 
     this.siteLat = lat;
     this.siteLon = lon;
-    this.siteLabel = `${displayName.split(",").slice(0, 2).join(",")} (${Math.abs(lat).toFixed(2)}°S)`;
+    const shortName = displayName.split(',').slice(0, 2).join(', ').trim();
+    this.siteLabel = `${shortName} (${Math.abs(lat).toFixed(2)}°S)`;
 
+    this._parcelPolygons = [];
+    this._buildingPolygons = [];
     let parcelCount = 0;
     let buildingCount = 0;
-    let zoneLabel = "";
-    let parcelAreaM2 = 900;
+    let zoneLabel = '';
+    let parcelAreaM2 = null;
     let lidarUsed = false;
+    let linzSource = 'none';
 
-    // 1. Keyless /api/live/?feeds=site,footprint
+    onStatus('Querying LINZ Parcels (50772) & Buildings (101290)…');
+
+    // 2a. Keyless /api/live/?feeds=site,footprint (canonical schema: siteFeed.facts.parcel.values & fpFeed.values.geojson)
     try {
       const liveRes = await fetch(`/api/live/?feeds=site,footprint&lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}`);
       if (liveRes.ok) {
         const liveData = await liveRes.json();
         const siteFeed = liveData?.feeds?.site;
         const fpFeed = liveData?.feeds?.footprint;
-        if (siteFeed?.parcel?.outline) {
-          const geo = siteFeed.parcel.outline.type === "FeatureCollection"
-            ? siteFeed.parcel.outline
-            : { type: "Feature", geometry: siteFeed.parcel.outline };
+        const parcelVals = siteFeed?.facts?.parcel?.values || siteFeed?.parcel;
+        if (parcelVals?.outline) {
+          const geo = parcelVals.outline.type === 'FeatureCollection'
+            ? parcelVals.outline
+            : { type: 'Feature', geometry: parcelVals.outline };
           this._parcelPolygons = this._extractRingsFromGeoJSON(geo, { originLon: lon, originLat: lat, isWGS84: true });
           parcelCount = this._parcelPolygons.length;
+          if (parcelCount > 0) linzSource = 'live';
         }
-        if (siteFeed?.parcel?.areaM2) parcelAreaM2 = Number(siteFeed.parcel.areaM2);
-        if (siteFeed?.zone?.name) zoneLabel = siteFeed.zone.name;
-        const bList = fpFeed?.buildings || fpFeed?.features || [];
-        if (Array.isArray(bList) && bList.length > 0) {
-          const fc = fpFeed?.type === "FeatureCollection"
-            ? fpFeed
-            : {
-                type: "FeatureCollection",
-                features: bList
-                  .filter(b => b?.geometry || b?.outline)
-                  .map(b => b.type === "Feature" ? b : { type: "Feature", geometry: b.geometry || b.outline })
-              };
-          const rings = this._extractRingsFromGeoJSON(fc, { originLon: lon, originLat: lat, isWGS84: true });
-          this._buildingPolygons = rings.map(ring => ({ ring, height: 4.2 }));
+        if (Number.isFinite(Number(parcelVals?.calcAreaM2 || parcelVals?.areaM2))) {
+          parcelAreaM2 = Number(parcelVals.calcAreaM2 || parcelVals.areaM2);
+        }
+        zoneLabel = siteFeed?.facts?.zone?.values?.zone
+          || siteFeed?.facts?.zone?.value
+          || siteFeed?.zone?.name
+          || '';
+
+        const fpGeo = fpFeed?.values?.geojson || (fpFeed?.type === 'FeatureCollection' ? fpFeed : null);
+        if (fpGeo && Array.isArray(fpGeo.features) && fpGeo.features.length > 0) {
+          const rings = this._extractRingsFromGeoJSON(fpGeo, { originLon: lon, originLat: lat, isWGS84: true });
+          this._buildingPolygons = rings.map(ring => ({ ring, height: 3.8 }));
           buildingCount = this._buildingPolygons.length;
+          if (buildingCount > 0 && linzSource === 'none') linzSource = 'live';
         }
       }
     } catch {}
 
-    // 2. Keyless browser-direct 1 m LINZ LiDAR ground elevation
+    // 2b. Fallback/supplement with /api/linz or direct LDS WFS (handles bbox queries, mocks, or keyed WFS)
+    if (parcelCount === 0 || buildingCount === 0 || (linzApiKey || '').trim()) {
+      try {
+        const wfsRes = await this._fetchLINZWFS(lat, lon, linzApiKey, { preserveExisting: parcelCount > 0 || buildingCount > 0 });
+        parcelCount = wfsRes.parcels;
+        buildingCount = wfsRes.buildings;
+        if (parcelAreaM2 == null && wfsRes.calcAreaM2 != null) parcelAreaM2 = wfsRes.calcAreaM2;
+        if (wfsRes.source !== 'none') linzSource = wfsRes.source;
+      } catch {}
+    }
+
+    if (parcelAreaM2 == null && this._parcelPolygons.length > 0) {
+      const ring = this._parcelPolygons[0];
+      let a = 0;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        a += (ring[j].x + ring[i].x) * (ring[j].z - ring[i].z);
+      }
+      const computed = Math.abs(a * 0.5);
+      if (Number.isFinite(computed) && computed > 10) parcelAreaM2 = computed;
+    }
+    this.parcelAreaM2 = Number.isFinite(parcelAreaM2) && parcelAreaM2 > 0 ? Math.round(parcelAreaM2) : 900;
+    this.parcelZone = zoneLabel;
+    this.parcelSource = linzSource;
+
+    // 3a. Keyless browser-direct 1 m LINZ LiDAR ground elevation
+    onStatus('Fetching 1 m LINZ LiDAR DEM…');
     try {
       const nztm = toNZTM(lat, lon);
       const half = this.terrainSize * 0.5;
-      const box = {
-        minX: nztm.e - half - 4, maxX: nztm.e + half + 4,
-        minY: nztm.n - half - 4, maxY: nztm.n + half + 4
-      };
-      const layer = await readLayer("ground", box);
-      if (layer && layer.tiles && layer.tiles.length > 0) {
-        const unpacked = unpackHeights(layer);
+      const layer = await readLayer("ground", { lat, lon, radius: Math.ceil(half) + 6, ms: 6000 });
+      if (layer?.status === 'live' && layer?.values?.heights) {
+        const unpacked = unpackHeights(layer.values.heights);
         const N = this.gridDim;
         let validSamples = 0;
         let sumH = 0;
@@ -796,19 +855,39 @@ export class TerrainEngine {
             this.heights[i] = Number.isFinite(raw[i]) ? (raw[i] - meanH) : 0;
           }
           lidarUsed = true;
+          this.currentPresetId = 'custom-dem';
+          this.demSource = '1m LINZ LiDAR';
           this._commitGeometry();
         }
       }
     } catch {}
 
+    // 3b. Open-Meteo 5x5 elevation fallback when 1m LiDAR is unavailable
+    if (!lidarUsed) {
+      onStatus('Fetching 5×5 NZ elevation DEM…');
+      try {
+        await this._fetchOpenMeteoDEM(lat, lon);
+      } catch {}
+    }
+
     this._rebuildParcelMeshes();
     this._rebuildBuildingMeshes();
     this._regroundImportedModels();
     this._notifyChange();
+
+    const demBadge = lidarUsed ? '1m LiDAR' : (this.demSource === 'Open-Meteo 5×5 DEM' ? '5×5 DEM' : 'Preset Terrain');
+    const parcelTxt = parcelCount > 0 ? `${parcelCount} parcel (${this.parcelAreaM2} m²)` : 'No parcel polygon';
+    const bldgTxt = buildingCount > 0 ? `, ${buildingCount} bldg` : '';
+    const zoneTxt = zoneLabel ? ` · ${zoneLabel}` : '';
+    const summary = `${shortName} (${this.avgSlopeDeg.toFixed(1)}° slope) · ${parcelTxt}${bldgTxt}${zoneTxt} · ${demBadge}`;
+    onStatus(summary);
+
     return {
-      lat, lon, displayName, parcelCount, buildingCount,
-      zoneLabel, parcelAreaM2, lidarUsed,
-      source: lidarUsed ? "Keyless LINZ 1 m LiDAR + /api/live" : "Keyless LINZ /api/live"
+      lat, lon, displayName: shortName, parcelCount, buildingCount,
+      zoneLabel, parcelAreaM2: this.parcelAreaM2, avgSlopeDeg: this.avgSlopeDeg,
+      maxSlopeDeg: this.maxSlopeDeg, lidarUsed, linzSource, demSource: this.demSource,
+      source: lidarUsed ? "Keyless LINZ 1 m LiDAR + /api/live" : "Keyless LINZ /api/live",
+      summary
     };
   }
 }

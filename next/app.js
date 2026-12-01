@@ -10,8 +10,8 @@ function csv(rows){return rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"',
 
 // the palette (study/kit3d.js PAL)
 const C={ink:'#222A55',text:'#4A5070',muted:'#6E6A86',paper:'#F7F3EC',chalk:'#FBF8F2',line:'#E8E1D5',line2:'#D8CEBF',
-  mint:'#BFE8D6',sky:'#BFDDF5',lavender:'#D9CBF2',blush:'#F3B8C8',peach:'#F9D2B8',butter:'#F7E7A6',
-  dMint:'#2A7D63',dSky:'#3A6FB8',dLav:'#6A50BE',dBlush:'#B5466F',dButter:'#8A6510',dPeach:'#B2552D',
+  mint:'#BFE8D6',sky:'#BFDDF5',lavender:'#EADCDF',blush:'#F3B8C8',peach:'#F9D2B8',butter:'#F7E7A6',
+  dMint:'#2A7D63',dSky:'#3A6FB8',dLav:'#7E5570',dBlush:'#B5466F',dButter:'#8A6510',dPeach:'#B2552D',
   land:'#86C35E',leaf:'#5E9E4A',straw:'#E8688A',water:'#7FB7E8'};
 
 /* ---------------------------------------------------------------- studios: icons, hero tiles, headings */

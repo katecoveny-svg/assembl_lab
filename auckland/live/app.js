@@ -106,7 +106,7 @@ async function loadWeather() {
     const el = $('#weather'); el.hidden = false;
     el.textContent = `${Math.round(S.weather.tempC)}°C · wind ${Math.round(S.weather.windKmh)} km/h · cloud ${Math.round(S.weather.cloudPct)}%${S.weather.rainMm ? ` · rain ${S.weather.rainMm} mm` : ''}`;
     el.title = `Auckland weather now, ${S.weather.source || 'Open-Meteo'} (modelled), ${S.weather.at || ''}`;
-  } catch { S.weather = null; }
+  } catch { S.weather = null; const el = $('#weather'); if (el) el.hidden = true; }
 }
 
 // ------------------------------------------------------------------------------------------------ vehicles into the scene
@@ -555,7 +555,7 @@ if (aklStillBtn) {
         const barH = Math.max(36, Math.round(out.height * 0.042));
         ctx.fillStyle = 'rgba(246, 241, 237, 0.92)';
         ctx.fillRect(0, out.height - barH, out.width, barH);
-        ctx.fillStyle = '#240B21';
+        ctx.fillStyle = '#12181d';
         ctx.font = `500 ${Math.round(barH * 0.42)}px "Instrument Sans", system-ui, sans-serif`;
         ctx.fillText('assembl. lab · Auckland live (Tāmaki Makaurau)', 18, out.height - Math.round(barH * 0.34));
         const a = document.createElement('a');

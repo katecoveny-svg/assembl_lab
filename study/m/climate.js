@@ -83,7 +83,7 @@ const esc=StudyKit.esc;
 // ---------------------------------------------------------------- the drawings (SVG fallback, the bench figure look)
 const F=StudyKit.fig,PAL=F.palette,TINT=PAL.case.sky,INK="#3E4A7C";
 const SUNC="#F2C83C",IRC=PAL.product.strawberry,GASC="#B9A3EA",AIRC="#8E8AB8";
-const TCOL={ice:"#F4FAFF",ocean:"#7FB7E8",forest:"#6FB36A",farm:"#BFE3A6",city:"#C9C3D8"};
+const TCOL={ice:"#F4FAFF",ocean:"#7FB7E8",forest:"#6FB36A",farm:"#BFE3A6",city:"#CFCAC4"};
 function arw(x1,y1,x2,y2,w,c,wavy){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,hl=Math.max(9,w*1.5),hx=x2-ux*hl,hy=y2-uy*hl,nx=-uy,ny=ux,hw=Math.max(6,w*1.05);
   let d=`M${x1.toFixed(1)},${y1.toFixed(1)}`;
   if(wavy){const n=Math.max(3,Math.round(L/16));for(let k=1;k<=n;k++){const t=k/n,tm=(k-.5)/n,a=(k%2?1:-1)*5;d+=` Q${(x1+(hx-x1)*tm+nx*a).toFixed(1)},${(y1+(hy-y1)*tm+ny*a).toFixed(1)} ${(x1+(hx-x1)*t).toFixed(1)},${(y1+(hy-y1)*t).toFixed(1)}`}}
@@ -96,7 +96,7 @@ function drawEnergy(st){
   const x0=150,cw=320,cy=238,chh=54,tw=cw/TILE_N;
   // the slice of planet: a frosted case with crust, mantle and a warm core band inside
   o+=F.acrylic(x0,cy,cw,chh,{tint:TINT,d:14,r:8,shadowLen:26});
-  [["#E8899A",cy+38,10],["#F4B9A0",cy+22,16],["#C9C3D8",cy+8,14]].forEach(([c,y,h])=>o+=`<rect x="${x0+6}" y="${y}" width="${cw-12}" height="${h}" rx="3" fill="${c}" opacity=".85"/>`);
+  [["#E8899A",cy+38,10],["#F4B9A0",cy+22,16],["#CFCAC4",cy+8,14]].forEach(([c,y,h])=>o+=`<rect x="${x0+6}" y="${y}" width="${cw-12}" height="${h}" rx="3" fill="${c}" opacity=".85"/>`);
   for(let i=0;i<TILE_N;i++){const x=x0+i*tw,t=s.tiles[i],ic=s.ic[i]||0,base=(t==="ice"||t==="ocean")?TCOL.ocean:TCOL[t];
     o+=F.box(x+2,cy-12,tw-4,10,{colour:base,kind:"plastic",d:7,r:2,shadow:false});
     if(ic>0.01){const w=(tw-4)*ic;o+=`<rect x="${(x+2+(tw-4-w)/2).toFixed(1)}" y="${cy-14}" width="${w.toFixed(1)}" height="10" rx="2" fill="#fff" stroke="#AFC6DA" stroke-width=".9"/>`}
@@ -262,7 +262,7 @@ function climate3d(S){const {THREE,mat}=S,P=S.PAL;const V3=(x,y,z)=>new THREE.Ve
   const DX=.4,DZ=.2,CW=5.0,CHt=1.0,CD=2.7;
   const box3=S.acrylicCase(CW,CHt,CD,P.case.sky,{opacity:.2});box3.position.set(DX,TOP,DZ);S.scene.add(box3);
   // inside the case: a slice through the planet (crust, mantle, a warm band of core)
-  [[.22,"#E8899A"],[.36,"#F4B9A0"],[.34,"#C9C3D8"]].reduce((y,[h,c])=>{S.scene.add(S.rbox(CW-.12,h,CD-.12,.04,mat("plastic",c,{rough:.6,coat:.2}),{at:[DX,y+h/2,DZ]}));return y+h},TOP+.04);
+  [[.22,"#E8899A"],[.36,"#F4B9A0"],[.34,"#CFCAC4"]].reduce((y,[h,c])=>{S.scene.add(S.rbox(CW-.12,h,CD-.12,.04,mat("plastic",c,{rough:.6,coat:.2}),{at:[DX,y+h/2,DZ]}));return y+h},TOP+.04);
   const TY=TOP+.96,TS=1.12;const tileX=i=>DX+((i%4)-1.5)*1.2,tileZ=i=>DZ+(Math.floor(i/4)-.5)*1.26;
   const tileM=[],tileMesh=[],iceMesh=[];
   for(let i=0;i<TILE_N;i++){const m=mat("plastic","#ffffff",{rough:.5,coat:.4,fresh:true});const t=S.rbox(TS,.14,TS,.04,m,{at:[tileX(i),TY+.07,tileZ(i)]});S.scene.add(t);tileM.push(m);tileMesh.push(t);
@@ -427,7 +427,7 @@ function climate3d(S){const {THREE,mat}=S,P=S.PAL;const V3=(x,y,z)=>new THREE.Ve
         const im=iceMesh[i],f=Math.sqrt(ic);im.visible=ic>.01;im.scale.set(Math.max(.001,f),1,Math.max(.001,f));
         for(let n=0;n<NFL;n++){const on=ic>.01&&ty==="ice";const a=fp[n];floes.put(i*NFL+n,tileX(i)+a[0]*f,TY+.24,tileZ(i)+a[1]*f,on?(.6+.4*((n*7)%3)/2)*f:0,n,n*2,0)}
         for(let n=0;n<NTR;n++){const on=ty==="forest",a=tp[n];trees.putS(i*NTR+n,tileX(i)+a[0],TY+.14+.12+.2*a[2],tileZ(i)+a[1],on?a[2]:.001,on?a[2]:.001,on?a[2]:.001);trunks.put(i*NTR+n,tileX(i)+a[0],TY+.2,tileZ(i)+a[1],on?1:0)}
-        for(let n=0;n<NBL;n++){const on=ty==="city",a=bp[n];const h=on?a[2]:.001;blds.putS(i*NBL+n,tileX(i)+a[0],TY+.14+h/2,tileZ(i)+a[1],on?1:.001,h,on?1:.001);blds.tint(i*NBL+n,["#D9CBF2","#ECE7F6","#C9C3D8","#BFDDF5"][(n+i)%4])}
+        for(let n=0;n<NBL;n++){const on=ty==="city",a=bp[n];const h=on?a[2]:.001;blds.putS(i*NBL+n,tileX(i)+a[0],TY+.14+h/2,tileZ(i)+a[1],on?1:.001,h,on?1:.001);blds.tint(i*NBL+n,["#EADCDF","#F1EAE9","#CFCAC4","#BFDDF5"][(n+i)%4])}
         for(let n=0;n<NCW;n++){const on=ty==="farm",a=cp[n];e0.set(0,a[2],0);q0.setFromEuler(e0);const x=tileX(i)+a[0],z=tileZ(i)+a[1];
           cowB.putS(i*NCW+n,x,TY+.22,z,on?1:.001,on?1:.001,on?1:.001,q0);cowH.put(i*NCW+n,x+Math.cos(a[2])*.15,TY+.26,z-Math.sin(a[2])*.15,on?1:0)}}
       floes.done();trees.done();trunks.done();blds.done();cowB.done();cowH.done();

@@ -42,7 +42,7 @@ export function inArea(lat, lon) { const [E, N] = toNZTM(lat, lon); return E >= 
 export const modeOf = (routeType) => (Number(routeType) === 2 ? "train" : Number(routeType) === 4 ? "ferry" : "bus");
 
 // ------------------------------------------------------------------------------------------------ vehicle positions
-// Kate's Supabase function bus-positions: {vehicles:[{vehicle_id, route_id, trip_id, latitude, longitude, bearing, speed,
+// Supabase Edge Function bus-positions: {vehicles:[{vehicle_id, route_id, trip_id, latitude, longitude, bearing, speed,
 // timestamp, occupancy_status}], count, timestamp(ms)}. Bearing is degrees from north.
 // Speed: GTFS-realtime says metres per second, but AT's feed mixes units. Whole numbers (buses, e.g. 88 on a motorway, which
 // would be 317 km/h as m/s) read as km/h; fractional values (trains, e.g. 21.944 = 79.0 km/h ÷ 3.6) read as m/s. This is our

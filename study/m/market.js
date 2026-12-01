@@ -6,7 +6,7 @@ const $$=v=>"$"+fmt(v,2);
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 // the bench figure look (StudyKit.fig): a frosted peach acrylic vending machine and stall, product colours for the goods, navy ink
 const F=StudyKit.fig,PAL=F.palette,PEACH=PAL.case.peach,PD=F.deep(PEACH),AXIS="#8F9BAA",OL="#5B5F7E";
-const INK="#262E5C",ROSE="#6E6A86",PINK=PAL.product.strawberry,PINKD="#B5466F",BLUSH=PAL.case.blush,MINT=PAL.product.lime,MINTD="#2A7D63",LILAC=PAL.case.lavender,LILACD="#6A50BE",SUN=PAL.product.butter,SUND="#D9A932",SKY=PAL.product.blueberry,SKYD="#3A6FB8",CREAM=PAL.paper,CORAL=PAL.product.peach;
+const INK="#262E5C",ROSE="#6E6A86",PINK=PAL.product.strawberry,PINKD="#B5466F",BLUSH=PAL.case.blush,MINT=PAL.product.lime,MINTD="#2A7D63",LILAC=PAL.case.lavender,LILACD="#7E5570",SUN=PAL.product.butter,SUND="#D9A932",SKY=PAL.product.blueberry,SKYD="#3A6FB8",CREAM=PAL.paper,CORAL=PAL.product.peach;
 const SKIN=["#F2D0B4","#D9A47E","#B07650","#E8B48A","#8D5A3B"];
 // ---------- sound: kit sounds after a tap, plus a tiny coin clink
 let gest=false;["pointerdown","keydown"].forEach(e=>addEventListener(e,()=>{gest=true},{capture:true}));

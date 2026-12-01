@@ -21,7 +21,7 @@ function slab(x,y,w,h,c,d,r,sh){d=d==null?8:d;r=r||0;const m=FG.mat("plastic",c)
 
 // ---------- colours for the four lenses
 const LENS={who:{c:"#B5466F",soft:"#F9DCE4",t:"WHO'S BEHIND IT",long:"FocusFizz paid for this post, and FocusFizz sells the drink.",short:"Paid post: FocusFizz sells the drink."},
-  hype:{c:"#6A50BE",soft:"#ECE5F9",t:"HYPE WORDS",long:"Proven, natural, chemical-free, detox: big words, no numbers.",short:"Proven, natural, chemical-free, detox."},
+  hype:{c:"#7E5570",soft:"#F1EAE9",t:"HYPE WORDS",long:"Proven, natural, chemical-free, detox: big words, no numbers.",short:"Proven, natural, chemical-free, detox."},
   claim:{c:"#8A6510",soft:"#FBF3D2",t:"THE CLAIM",long:"Drinking FocusFizz raises your test scores by 20%.",short:"The drink raises scores by 20%."},
   ev:{c:"#3A6FB8",soft:"#DFEEFA",t:"THE EVIDENCE",long:"12 students compared with their last quiz. No comparison group.",short:"12 students vs last quiz. No control."}};
 const LORDER=["who","hype","claim","ev"];

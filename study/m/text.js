@@ -26,7 +26,7 @@ const TECH=[
   {k:"meta",l:"Metaphor",hl:lite(PR.blueberry,.55),hd:"#2F7FC8",hint:"It says one thing is another, with no “like” or “as”."},
   {k:"sim",l:"Simile",hl:lite(PR.butter,.45),hd:"#C98500",hint:"Look for “like” or “as”."},
   {k:"rep",l:"Repetition",hl:lite(PR.lime,.5),hd:"#3F8F2E",hint:"Which word comes back again and again?"},
-  {k:"sib",l:"Sibilance",hl:PAL.case.lavender,hd:"#6A50BE",hint:"Say it out loud. Which sound repeats?"},
+  {k:"sib",l:"Sibilance",hl:PAL.case.lavender,hd:"#7E5570",hint:"Say it out loud. Which sound repeats?"},
   {k:"short",l:"Short sentence",hl:lite(PR.strawberry,.55),hd:"#C93D6A",hint:"Count the words in that sentence."},
   {k:"sym",l:"Symbol",hl:PAL.case.mint,hd:"#1E8C6E",hint:"Does an object stand for a bigger idea?"}];
 const TK=Object.fromEntries(TECH.map(t=>[t.k,t]));

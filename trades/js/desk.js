@@ -8,7 +8,7 @@
 import { callTool, draftBid, variation, paymentClaim, canon, condition, round, VARIATIONS, NZ_TRUTH, LEGAL_TRUTH, DEFECTS } from "./takeoff-core.js";
 import { $, $$, esc, nzd, nzd0 } from "./main.js";
 
-const CUBES = ["#F6B48E", "#C7B4F0", "#A7DEC7", "#F3A5BE", "#F2DC7C", "#A9C9F2"];
+const CUBES = ["#F6B48E", "#D9BACB", "#A7DEC7", "#F3A5BE", "#F2DC7C", "#A9C9F2"];
 const AUTH = { observe: 0, draft: 1, recommend: 2, "act with approval": 3 };
 const reduced = matchMedia("(prefers-reduced-motion: reduce)"), narrow = matchMedia("(max-width: 860px)");
 const wait = (ms) => new Promise((r) => setTimeout(r, reduced.matches ? 0 : ms));
@@ -187,7 +187,7 @@ export function initAgentDesk(store) {
   async function receipt(rec) {
     rec = { schema: "assembl.takeoff-receipt/1", truth: "Simulated", seq: st.receipts.length + 1, ...rec, prev: st.prev };
     const hash = await sha256(canon(rec)); st.prev = hash; st.receipts.unshift({ rec, hash });
-    const colour = { quote: "#A7DEC7", withdrawal: "#F3A5BE", variation: "#F6B48E", "payment-claim": "#A9C9F2" }[rec.kind] || "#C7B4F0";
+    const colour = { quote: "#A7DEC7", withdrawal: "#F3A5BE", variation: "#F6B48E", "payment-claim": "#A9C9F2" }[rec.kind] || "#D9BACB";
     chain.insertAdjacentHTML("beforeend", `<li style="--c:${colour}"><span><b>#${rec.seq} · ${esc(rec.kind)} · ${esc(rec.claim?.ref || rec.variation?.ref || rec.bid?.ref || "")} · ${esc(rec.decision.outcome)} by ${esc(rec.decision.by)}</b><span class="hash">${hash}</span></span></li>`);
     return { rec, hash };
   }

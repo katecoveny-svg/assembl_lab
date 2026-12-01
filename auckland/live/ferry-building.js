@@ -9,8 +9,48 @@ export function createFerryBuilding(data) {
   group.position.set(-1755.75,3.2,-383.5);
   group.rotation.y = -Math.atan2(20.5,60);
   const mat = (color,roughness=.86,metalness=0) => new T.MeshStandardMaterial({color,roughness,metalness});
-  const stone=mat('#d3ad74'), ledge=mat('#ba915a'), brick=mat('#8d5e49'), roof=mat('#754733'), granite=mat('#686258'),
-    panes=mat('#2b4149',.28,.25), sash=mat('#d3c6ae'), recess=mat('#293031'), iron=mat('#363f3e',.43,.35), dial=mat('#eee6c9');
+  const makeSurfaceMaps = (kind) => {
+    if (typeof document === 'undefined') return null;
+    const sz = 128, bumpC = document.createElement('canvas'), roughC = document.createElement('canvas');
+    bumpC.width = bumpC.height = roughC.width = roughC.height = sz;
+    const bCtx = bumpC.getContext('2d'), rCtx = roughC.getContext('2d');
+    const bImg = bCtx.createImageData(sz, sz), rImg = rCtx.createImageData(sz, sz);
+    let seed = kind === 'stone' ? 17 : kind === 'brick' ? 41 : 73;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let y = 0; y < sz; y++) for (let x = 0; x < sz; x++) {
+      const i = (y * sz + x) * 4, grain = (rnd() - 0.5) * 26;
+      let bv = 148 + grain, rv = 212 + grain * 0.7;
+      if (kind === 'stone') {
+        const row = Math.floor(y / 32), off = (row % 2) * 32;
+        const mortar = (y % 32) < 2 || ((x + off) % 64) < 2;
+        if (mortar) { bv = 55; rv = 242; } else { bv = 165 + Math.sin(x * 0.14 + row) * 12 + grain; rv = 198 + grain * 0.8; }
+      } else if (kind === 'brick') {
+        const row = Math.floor(y / 16), off = (row % 2) * 16;
+        const mortar = (y % 16) < 2 || ((x + off) % 32) < 2;
+        if (mortar) { bv = 62; rv = 246; } else { bv = 158 + grain * 1.1; rv = 204 + grain * 0.7; }
+      } else if (kind === 'roof') {
+        const wave = Math.sin((x / sz) * Math.PI * 16), lap = (y % 24) < 3 ? -36 : 0;
+        bv = 144 + wave * 42 + lap + grain * 0.55;
+        rv = 186 - wave * 18 + (lap ? 36 : 0) + grain * 0.5;
+      }
+      const bc = Math.max(0, Math.min(255, Math.round(bv))), rc = Math.max(0, Math.min(255, Math.round(rv)));
+      bImg.data[i] = bImg.data[i + 1] = bImg.data[i + 2] = bc; bImg.data[i + 3] = 255;
+      rImg.data[i] = rImg.data[i + 1] = rImg.data[i + 2] = rc; rImg.data[i + 3] = 255;
+    }
+    bCtx.putImageData(bImg, 0, 0); rCtx.putImageData(rImg, 0, 0);
+    const tex = (c) => { const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t; };
+    return { bumpMap: tex(bumpC), roughnessMap: tex(roughC) };
+  };
+  const stoneMaps = makeSurfaceMaps('stone'), brickMaps = makeSurfaceMaps('brick'), roofMaps = makeSurfaceMaps('roof');
+  const stone=mat('#d3ad74',.88), ledge=mat('#ba915a',.86), brick=mat('#8d5e49',.85), roof=mat('#754733',.78), granite=mat('#686258',.86),
+    panes=mat('#2b4149',.22,.32), sash=mat('#d3c6ae',.76), recess=mat('#293031',.92), iron=mat('#363f3e',.42,.42), dial=mat('#eee6c9',.65);
+  if (stoneMaps) {
+    stone.bumpMap = ledge.bumpMap = granite.bumpMap = stoneMaps.bumpMap;
+    stone.roughnessMap = ledge.roughnessMap = granite.roughnessMap = stoneMaps.roughnessMap;
+    stone.bumpScale = 0.032; ledge.bumpScale = 0.028; granite.bumpScale = 0.04;
+  }
+  if (brickMaps) { brick.bumpMap = brickMaps.bumpMap; brick.roughnessMap = brickMaps.roughnessMap; brick.bumpScale = 0.045; }
+  if (roofMaps) { roof.bumpMap = roofMaps.bumpMap; roof.roughnessMap = roofMaps.roughnessMap; roof.bumpScale = 0.055; }
   new T.TextureLoader().load(data + 'ferry-masonry.webp', t => {
     t.colorSpace=T.SRGBColorSpace; t.wrapS=t.wrapT=T.RepeatWrapping; t.anisotropy=4; brick.color.set('#f5eddf'); brick.map=t; brick.needsUpdate=true;
   },undefined,()=>{});
@@ -20,10 +60,10 @@ export function createFerryBuilding(data) {
   function put(m,g,x,y,z) { g.translate(x,y,z); if(!parts.has(m))parts.set(m,[]); parts.get(m).push(g); }
   function box(m,x,y,z,w,h,d) {
     const g=new T.BoxGeometry(w,h,d);
-    if(m===brick) {
-      const uv=g.attributes.uv;
-      // Approx. 1.1 m of real brickwork is represented by each repeat; local surface dimensions determine UVs.
-      for(let i=0;i<uv.count;i++){const f=Math.floor(i/4),u=f<2?d:w,v=f<4?h:d;uv.setXY(i,uv.getX(i)*u/1.1,uv.getY(i)*v/1.1);}
+    if(m===brick || m===stone || m===ledge || m===granite) {
+      const uv=g.attributes.uv, sc=m===brick?1.1:2.2;
+      // Approx. 1.1 m of brickwork or 2.2 m of ashlar stonework per repeat; local surface dimensions determine UVs.
+      for(let i=0;i<uv.count;i++){const f=Math.floor(i/4),u=f<2?d:w,v=f<4?h:d;uv.setXY(i,uv.getX(i)*u/sc,uv.getY(i)*v/sc);}
     }
     put(m,g,x,y,z);
   }

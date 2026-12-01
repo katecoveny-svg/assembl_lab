@@ -3,7 +3,7 @@
 import { launch } from "../kit/studio.js";
 import { makeBody, stepBodies, drawBody, inside, copyBody, centroid } from "../kit/jelly.js";
 
-const svgRing = `<svg viewBox="0 0 76 76" aria-hidden="true"><g fill="#C7B4F0" stroke="#492B3E" stroke-width="1.4">${Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * 6.283; return `<circle cx="${38 + Math.cos(a) * 24}" cy="${38 + Math.sin(a) * 24}" r="3.6"/>`; }).join("")}</g><circle cx="38" cy="38" r="24" fill="none" stroke="#492B3E" stroke-dasharray="2 4"/></svg>`;
+const svgRing = `<svg viewBox="0 0 76 76" aria-hidden="true"><g fill="#D9BACB" stroke="#492B3E" stroke-width="1.4">${Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * 6.283; return `<circle cx="${38 + Math.cos(a) * 24}" cy="${38 + Math.sin(a) * 24}" r="3.6"/>`; }).join("")}</g><circle cx="38" cy="38" r="24" fill="none" stroke="#492B3E" stroke-dasharray="2 4"/></svg>`;
 const svgMemory = `<svg viewBox="0 0 76 76" aria-hidden="true"><path d="M20 30c4-12 30-14 36 0s-4 30-18 30S16 42 20 30z" fill="#F3A5BE"/><path d="M26 22c8-6 24-6 30 4" fill="none" stroke="#492B3E" stroke-dasharray="3 3" stroke-width="1.6"/><path d="M50 18l6 8-9 2" fill="none" stroke="#492B3E" stroke-width="1.6"/></svg>`;
 const svgKeep = `<svg viewBox="0 0 76 76" aria-hidden="true"><rect x="10" y="14" width="40" height="48" rx="6" fill="#F8F4EF" stroke="#492B3E" stroke-width="1.4"/><circle cx="30" cy="34" r="10" fill="#A7DEC7"/><rect x="26" y="20" width="40" height="48" rx="6" fill="none" stroke="#492B3E" stroke-width="1.4" stroke-dasharray="3 3"/><circle cx="50" cy="44" r="10" fill="#F6B48E"/></svg>`;
 

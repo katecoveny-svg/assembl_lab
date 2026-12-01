@@ -144,81 +144,155 @@ function mountPlantingHost(el, ctx, { isTab = false } = {}) {
   const project = ctx?.project ?? null;
   const esc = ctx?.esc ?? ((s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]));
   let mode = 'studio';
-  const publicBed=!isTab && !project && location.hash==='#/planting' ? history.state?.publicBed : null;
-  const suffix=publicBed ? '#public-bed='+encodeURIComponent(publicBed) : '';
-  const initialUrl = buildPlantingEmbedUrl(project, { mode })+suffix;
-  const standaloneUrl = new URL(initialUrl,location.href);
+  const publicBed = !isTab && !project && location.hash === '#/planting' ? history.state?.publicBed : null;
+  const suffix = publicBed ? '#public-bed=' + encodeURIComponent(publicBed) : '';
+  const initialUrl = buildPlantingEmbedUrl(project, { mode }) + suffix;
+  const standaloneUrl = new URL(initialUrl, location.href);
   standaloneUrl.searchParams.delete('embed');
 
-  el.innerHTML = `
-    <section class="pl-os-shell${isTab ? ' is-tab' : ''}" aria-label="Aotearoa 3D Planting Studio">
-      <div class="pl-os-bar">
-        <div class="pl-os-meta">
-          <span class="pl-os-eyebrow">Aotearoa Planting Studio · v6+</span>
-          <span class="pl-os-title">${esc(project?.name ? `${project.name} · Site, House, Pool F9 & Garden` : 'Site · House · Pool F9 · Native Garden Studio')}</span>
-          <span class="pl-os-stats" data-pl-stats hidden></span>
-        </div>
-        <div class="pl-os-actions" role="group" aria-label="Planting workspace mode">
-          <button type="button" class="pl-os-btn" data-pl-mode="studio" aria-pressed="true">3D Studio</button>
-          <button type="button" class="pl-os-btn" data-pl-mode="siteplan" aria-pressed="false">Site Plan</button>
-          <button type="button" class="pl-os-btn" data-pl-mode="photo" aria-pressed="false">Photo Match</button>
-          <a class="pl-os-btn" href="${esc(standaloneUrl)}" target="_blank" rel="noopener" data-pl-ext>Open Full Screen ↗</a>
-        </div>
-      </div>
-      <iframe
-        class="pl-os-frame"
-        src="${esc(initialUrl)}"
-        title="${esc(project?.name ? `${project.name} 3D Planting Studio` : 'Aotearoa 3D Planting Studio')}"
-        allow="fullscreen"
-      ></iframe>
-    </section>
-  `;
+  let mounted = false;
+  let disposed = false;
+  let watch = null;
+  let onModeClick = null;
+  let onMessage = null;
+  let onTabShow = null;
 
-  const iframe = el.querySelector('.pl-os-frame');
-  const statsEl = el.querySelector('[data-pl-stats]');
-  const extLink = el.querySelector('[data-pl-ext]');
-
-  const onModeClick = (e) => {
-    const btn = e.target.closest('[data-pl-mode]');
-    if (!btn) return;
-    mode = btn.dataset.plMode || 'studio';
-    el.querySelectorAll('[data-pl-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-    // Keep a continued design mounted when switching views, including any new edits.
-    if (publicBed) {
-      iframe?.contentWindow?.__nzStudio?.setViewMode(mode === 'studio' ? '3d' : mode);
-      return;
+  const pane = isTab ? el.closest('[role="tabpanel"]') : null;
+  const isHostVisible = () => {
+    if (!isTab) return true;
+    if (pane && pane.hidden) return false;
+    if (el.closest('[hidden]')) return false;
+    if (typeof el.getBoundingClientRect === 'function' && typeof getComputedStyle === 'function') {
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 && getComputedStyle(pane ?? el).display === 'none') return false;
     }
-    const nextUrl = buildPlantingEmbedUrl(project, { mode });
-    if (iframe) iframe.src = nextUrl;
-    if (extLink) extLink.href = nextUrl.replace(/([?&])embed=os&?/, '$1').replace(/[?&]$/, '');
+    return true;
   };
-  el.addEventListener('click', onModeClick);
 
-  const onMessage = (ev) => {
-    if (ev.origin !== location.origin || ev.source!==iframe?.contentWindow) return;
-    const data = ev.data;
-    if(publicBed && data?.type==='assembl:bed-restored'){
-      if(statsEl){
-        statsEl.textContent='Opened your planting · '+data.count+' plants · Year '+data.year+' · '+new Intl.NumberFormat('en-NZ',{style:'currency',currency:'NZD',maximumFractionDigits:0}).format(data.total/100)+' indicative supply';
-        statsEl.hidden=false;statsEl.setAttribute('role','status');
+  const mountFrame = () => {
+    if (disposed || mounted || !isHostVisible()) return;
+    mounted = true;
+    watch?.disconnect();
+    watch = null;
+    if (pane && onTabShow) {
+      pane.removeEventListener('assembl:tab-shown', onTabShow);
+      onTabShow = null;
+    }
+
+    el.innerHTML = `
+      <section class="pl-os-shell${isTab ? ' is-tab' : ''}" aria-label="Aotearoa 3D Planting Studio">
+        <div class="pl-os-bar">
+          <div class="pl-os-meta">
+            <span class="pl-os-eyebrow">Aotearoa Planting Studio · v6+</span>
+            <span class="pl-os-title">${esc(project?.name ? `${project.name} · Site, House, Pool F9 & Garden` : 'Site · House · Pool F9 · Native Garden Studio')}</span>
+            <span class="pl-os-stats" data-pl-stats hidden></span>
+          </div>
+          <div class="pl-os-actions" role="group" aria-label="Planting workspace mode">
+            <button type="button" class="pl-os-btn" data-pl-mode="studio" aria-pressed="true">3D Studio</button>
+            <button type="button" class="pl-os-btn" data-pl-mode="siteplan" aria-pressed="false">Site Plan</button>
+            <button type="button" class="pl-os-btn" data-pl-mode="photo" aria-pressed="false">Photo Match</button>
+            <a class="pl-os-btn" href="${esc(standaloneUrl)}" target="_blank" rel="noopener" data-pl-ext>Open Full Screen ↗</a>
+          </div>
+        </div>
+        <iframe
+          class="pl-os-frame"
+          src="${esc(initialUrl)}"
+          title="${esc(project?.name ? `${project.name} 3D Planting Studio` : 'Aotearoa 3D Planting Studio')}"
+          allow="fullscreen"
+        ></iframe>
+      </section>
+    `;
+
+    const iframe = el.querySelector('.pl-os-frame');
+    const statsEl = el.querySelector('[data-pl-stats]');
+    const extLink = el.querySelector('[data-pl-ext]');
+
+    onModeClick = (e) => {
+      const btn = e.target.closest('[data-pl-mode]');
+      if (!btn) return;
+      mode = btn.dataset.plMode || 'studio';
+      el.querySelectorAll('[data-pl-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      // Keep a continued design mounted when switching views, including any new edits.
+      if (publicBed) {
+        iframe?.contentWindow?.__nzStudio?.setViewMode(mode === 'studio' ? '3d' : mode);
+        return;
       }
-      return;
-    }
-    if(publicBed && data?.type==='assembl:bed-recovery'){
-      statsEl.textContent='Original example displayed. Use Back to return to your homepage planting.';statsEl.hidden=false;return;
-    }
-    if (!data || data.type !== 'assembl:planting-stats') return;
-    const text = formatPlantingStats(data);
-    if (statsEl && text) {
-      statsEl.textContent = text;
-      statsEl.hidden = false;
-    }
+      const nextUrl = buildPlantingEmbedUrl(project, { mode });
+      if (iframe) iframe.src = nextUrl;
+      if (extLink) extLink.href = nextUrl.replace(/([?&])embed=os&?/, '$1').replace(/[?&]$/, '');
+    };
+    el.addEventListener('click', onModeClick);
+
+    onMessage = (ev) => {
+      if (ev.origin !== location.origin || ev.source !== iframe?.contentWindow) return;
+      const data = ev.data;
+      if (publicBed && data?.type === 'assembl:bed-restored') {
+        if (statsEl) {
+          statsEl.textContent = 'Opened your planting · ' + data.count + ' plants · Year ' + data.year + ' · ' + new Intl.NumberFormat('en-NZ', { style: 'currency', currency: 'NZD', maximumFractionDigits: 0 }).format(data.total / 100) + ' indicative supply';
+          statsEl.hidden = false;
+          statsEl.setAttribute('role', 'status');
+        }
+        return;
+      }
+      if (publicBed && data?.type === 'assembl:bed-recovery') {
+        if (statsEl) {
+          statsEl.textContent = 'Original example displayed. Use Back to return to your homepage planting.';
+          statsEl.hidden = false;
+        }
+        return;
+      }
+      if (!data || data.type !== 'assembl:planting-stats') return;
+      const text = formatPlantingStats(data);
+      if (statsEl && text) {
+        statsEl.textContent = text;
+        statsEl.hidden = false;
+      }
+    };
+    window.addEventListener('message', onMessage);
   };
-  window.addEventListener('message', onMessage);
+
+  if (isHostVisible()) {
+    mountFrame();
+  } else {
+    // Wait until the tab panel becomes visible before creating the WebGPU iframe so it never boots at 0x0.
+    el.innerHTML = `
+      <section class="pl-os-shell is-tab is-pending" aria-label="Aotearoa 3D Planting Studio">
+        <div class="pl-os-bar">
+          <div class="pl-os-meta">
+            <span class="pl-os-eyebrow">Aotearoa Planting Studio · v6+</span>
+            <span class="pl-os-title">${esc(project?.name ? `${project.name} · Site, House, Pool F9 & Garden` : 'Site · House · Pool F9 · Native Garden Studio')}</span>
+          </div>
+          <div class="pl-os-actions">
+            <a class="pl-os-btn" href="${esc(standaloneUrl)}" target="_blank" rel="noopener" data-pl-ext>Open Full Screen ↗</a>
+          </div>
+        </div>
+      </section>
+    `;
+    const hiddenAncestor = pane ?? el.closest('[hidden]');
+    if (hiddenAncestor && typeof MutationObserver === 'function') {
+      watch = new MutationObserver(() => {
+        if (isHostVisible()) mountFrame();
+      });
+      watch.observe(hiddenAncestor, { attributes: true, attributeFilter: ['hidden'] });
+    }
+    if (pane) {
+      onTabShow = () => {
+        if (isHostVisible()) mountFrame();
+      };
+      pane.addEventListener('assembl:tab-shown', onTabShow);
+    }
+  }
 
   return () => {
-    el.removeEventListener('click', onModeClick);
-    window.removeEventListener('message', onMessage);
+    disposed = true;
+    watch?.disconnect();
+    watch = null;
+    if (pane && onTabShow) {
+      pane.removeEventListener('assembl:tab-shown', onTabShow);
+      onTabShow = null;
+    }
+    if (onModeClick) el.removeEventListener('click', onModeClick);
+    if (onMessage) window.removeEventListener('message', onMessage);
   };
 }
 

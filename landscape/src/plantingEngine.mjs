@@ -670,7 +670,6 @@ export class PlantingEngine {
     const bySpecies = new Map();
     let totalCost = 0;
     for (const p of this.plants) {
-      if (heroIds.has(p.id)) continue;
       const spec = PLANT_MAP[p.speciesId];
       if (!spec) continue;
       bySpecies.set(p.speciesId, (bySpecies.get(p.speciesId) || 0) + 1);

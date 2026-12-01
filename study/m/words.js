@@ -258,7 +258,7 @@ function soundScene(){const z=Z(),W=padWords(),col=CH[s.sch],now=performance.now
       let tx=x+15;const by=y+ph/2+ps*0.34+(act?2:0);let line="";
       w.segs.forEach(sg=>{const sw=tw(sg.t,ps,600);if(sg.h&&w.hot)line+=`<rect x="${tx}" y="${by+ps*0.14}" width="${sw}" height="${Math.max(3,ps*0.12)}" rx="1.5" fill="${INK}"/>`;tx+=sw});
       o+=`<text x="${x+15}" y="${by}" style="font:600 ${ps}px ${DISP}">${w.segs.map(sg=>`<tspan style="fill:${w.hot?(sg.h?INK:"#4E4868"):"#4E4868"}${sg.h?"":";opacity:"+(w.hot?0.85:0.9)}">${esc(sg.t)}</tspan>`).join("")}</text>${line}</g>`;
-      o+=`<circle cx="${x+P.pw-10}" cy="${y-1}" r="3" fill="${w.hot?col:"#C9C3D8"}"/>`})});
+      o+=`<circle cx="${x+P.pw-10}" cy="${y-1}" r="3" fill="${w.hot?col:"#CFCAC4"}"/>`})});
   // the track lane: a little waveform for each word, with a playhead
   const L0=40,L1=760,ly=330;let tot=0;const sl=W.map(w=>{const d=w.hot?(s.sch==="onom"?0.62:0.36):0.24;const r=[tot,d];tot+=d;return r});
   o+=FG.box(L0-12,ly-21,L1-L0+24,42,{colour:PAL.steel,kind:"metal",d:6,r:12,shadow:false})+`<rect x="${L0-8}" y="${ly-18}" width="${L1-L0+16}" height="36" rx="10" fill="#2B3158"/>`;
