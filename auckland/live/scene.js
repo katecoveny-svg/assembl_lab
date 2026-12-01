@@ -723,7 +723,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     fly = { t0: performance.now(), dur: 1400, fromT: controls.target.clone(), fromP: camera.position.clone(), toT: to, toP };
   }
   let inset = 0;
-  function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; if (inset) camera.setViewOffset(w, h, 0, inset / 2, w, h); else camera.clearViewOffset(); camera.fov = w < h ? 55 : 42; camera.updateProjectionMatrix(); lineMat.resolution.set(w, h); beacons.material.uniforms.uPR.value = renderer.getPixelRatio(); }
+  function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; if (w <= 0 || h <= 0) return; renderer.setSize(w, h, false); camera.aspect = w / h; if (inset) camera.setViewOffset(w, h, 0, inset / 2, w, h); else camera.clearViewOffset(); camera.fov = w < h ? 55 : 42; camera.updateProjectionMatrix(); lineMat.resolution.set(w, h); beacons.material.uniforms.uPR.value = renderer.getPixelRatio(); }
   new ResizeObserver(resize).observe(canvas); resize(); setView(phone ? { t: [-1830, 12, -305], p: [-1520, 810, -775] } : views.harbour);
 
   // ---------------------------------------------------------------- live vehicle state with short tweens between real fixes

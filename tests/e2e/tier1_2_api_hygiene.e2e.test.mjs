@@ -186,7 +186,8 @@ describe('Tier 1 & Tier 2 — Live APIs & Repo Hygiene (F11–F12)', { timeout: 
   // ── F12: Repo Hygiene & cf-build.mjs Isolation ───────────────────────────────
   describe('F12: Repo Hygiene & Build Isolation', () => {
     const BANNED_VIOLET_RE = /#(c7b4f0|d7b3f0|6a50be)\b/i;
-    const PRIVATE_CLIENT_RE = /\b(Glenbrook Residence|Te Weteriana|Hubert Henderson Place|Studio Pacific)\b|Kate's/i;
+    const PRIVATE_CLIENT_STRICT_RE = /\b(Glenbrook Residence|Te Weteriana|weteriana_hub|weteriana_glass|801\s*Paerata|DP\s*566172|Hubert Henderson Place|Studio Pacific)\b|Private\s+working\s+model|Not\s+for\s+publication|confidential\s+to\s+the\s+architect|52-Glenbrook/i;
+    const FOUNDER_NOTE_RE = /Kate's/i;
 
     it('T1-F12-01 Zero banned violet hexes in assembl-lab', () => {
       const files = [join(LAB_ROOT, 'index.html'), ...walkFiles(join(LAB_ROOT, 'src'))];
@@ -207,23 +208,35 @@ describe('Tier 1 & Tier 2 — Live APIs & Repo Hygiene (F11–F12)', { timeout: 
 
     it('T1-F12-03 Zero private client names in assembl-lab', () => {
       const files = [join(LAB_ROOT, 'index.html'), ...walkFiles(join(LAB_ROOT, 'src'))];
-      const hits = scanRegex(files, PRIVATE_CLIENT_RE);
+      const hits = [
+        ...scanRegex(files, PRIVATE_CLIENT_STRICT_RE),
+        ...scanRegex(files, FOUNDER_NOTE_RE),
+      ];
       assert.deepEqual(hits, [], `Found private client strings in assembl-lab:\n${hits.join('\n')}`);
     });
 
     it('T1-F12-04 Zero private client names in assembl-nz-arch public routes & APIs', () => {
-      const files = [
+      const studioAndApiFiles = [
         ...walkFiles(join(ARCH_ROOT, 'landscape')),
         ...walkFiles(join(ARCH_ROOT, 'roof-solar')),
         ...walkFiles(join(ARCH_ROOT, 'auckland', 'live'), { excludeDirs: new Set(['data']) }),
         ...walkFiles(join(ARCH_ROOT, 'architecture')),
         ...walkFiles(join(ARCH_ROOT, 'functions', 'api')),
+        ...walkFiles(join(ARCH_ROOT, 'nz-planting-studio')),
       ];
-      const hits = scanRegex(files, PRIVATE_CLIENT_RE);
+      const allPublicRouteFiles = [
+        join(ARCH_ROOT, 'index.html'),
+        ...studioAndApiFiles,
+        ...walkFiles(join(ARCH_ROOT, 'plan-studio')),
+      ];
+      const hits = [
+        ...scanRegex(allPublicRouteFiles, PRIVATE_CLIENT_STRICT_RE),
+        ...scanRegex(studioAndApiFiles, FOUNDER_NOTE_RE),
+      ];
       assert.deepEqual(hits, [], `Found private client strings in assembl-nz-arch:\n${hits.join('\n')}`);
     });
 
-    it('T1-F12-05 vite build + cf-build.mjs succeed cleanly with ZERO tests/ files in dist/', () => {
+    it('T1-F12-05 vite build + cf-build.mjs succeed cleanly with ZERO tests/ or private models in dist/', () => {
       execFileSync('npm', ['run', 'build'], { cwd: LAB_ROOT, stdio: 'pipe', timeout: 120000 });
       execFileSync('node', ['scripts/cf-build.mjs'], { cwd: ARCH_ROOT, stdio: 'pipe', timeout: 120000 });
 
@@ -231,8 +244,28 @@ describe('Tier 1 & Tier 2 — Live APIs & Repo Hygiene (F11–F12)', { timeout: 
         assert.ok(existsSync(join(ARCH_ROOT, 'dist', rel)), `Missing dist/${rel}`);
       }
       assert.equal(existsSync(join(ARCH_ROOT, 'dist', 'tests')), false, 'dist/tests must not exist');
+      assert.equal(existsSync(join(ARCH_ROOT, 'dist', 'docs')), false, 'dist/docs must not exist');
+      assert.equal(existsSync(join(ARCH_ROOT, 'dist', 'plan-studio', 'twins', 'glenbrook')), false, 'dist/plan-studio/twins/glenbrook must not exist');
       const distFiles = walkFiles(join(ARCH_ROOT, 'dist'), { extRe: /\.(test|spec)\./i });
       assert.deepEqual(distFiles, [], `Found leaked test files in dist/: ${distFiles.join(', ')}`);
+    });
+
+    it('T1-F12-06 Zero private client or unpublished model strings in built dist/', () => {
+      const distTextFiles = [];
+      const distRoot = join(ARCH_ROOT, 'dist');
+      const gtfsDir = join(distRoot, 'auckland', 'live', 'data');
+      const textExtRe = /\.(js|mjs|ts|tsx|html|css|json|md|txt|svg)$/i;
+      const visitDist = (cur) => {
+        if (cur === gtfsDir) return;
+        for (const ent of readdirSync(cur, { withFileTypes: true })) {
+          const full = join(cur, ent.name);
+          if (ent.isDirectory()) visitDist(full);
+          else if (textExtRe.test(ent.name)) distTextFiles.push(full);
+        }
+      };
+      visitDist(distRoot);
+      const hits = scanRegex(distTextFiles, PRIVATE_CLIENT_STRICT_RE);
+      assert.deepEqual(hits, [], `Found private client or non-publication strings in dist/:\n${hits.join('\n')}`);
     });
 
     it('T2-F12-01 Existing Node unit tests pass 100%', () => {

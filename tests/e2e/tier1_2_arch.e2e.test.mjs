@@ -602,6 +602,80 @@ describe('Tier 1 & Tier 2 — assembl-nz-arch (F7–F10)', { timeout: 600000 }, 
         await ctx.close();
       }
     });
+
+    it('T2-F9-06 0x0 resize preserves finite camera projection and Photo 3D resolves single Three.js instance', async () => {
+      const consoleWarnings = [];
+      const ctx = await openAuckland('?view=3d', {}, async (p) => {
+        await installAucklandLiveMocks(p, { mode: 'live' });
+        await p.route('https://tile.googleapis.com/**', (r) =>
+          r.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              asset: { version: '1.0' },
+              geometricError: 1000,
+              root: { boundingVolume: { box: [0, 0, 0, 10, 0, 0, 0, 10, 0, 0, 0, 10] }, geometricError: 0 },
+            }),
+          })
+        );
+      });
+      ctx.page.on('console', (msg) => {
+        if (msg.type() === 'warning') consoleWarnings.push(msg.text());
+      });
+      try {
+        await ctx.page.evaluate(() => {
+          const el = document.getElementById('scene');
+          el.style.width = '0px';
+          el.style.height = '0px';
+        });
+        await waitAnimationFrames(ctx.page, 4);
+        const camCheck = await ctx.page.evaluate(() => ({
+          aspectFinite: Number.isFinite(window.liveWorld.camera.aspect),
+          projFinite: Array.from(window.liveWorld.camera.projectionMatrix.elements).every(Number.isFinite),
+        }));
+        assert.equal(camCheck.aspectFinite, true, 'camera.aspect must stay finite on 0x0 resize');
+        assert.equal(camCheck.projFinite, true, 'camera.projectionMatrix must stay finite on 0x0 resize');
+        await ctx.page.evaluate(() => {
+          const el = document.getElementById('scene');
+          el.style.width = '';
+          el.style.height = '';
+        });
+        await waitAnimationFrames(ctx.page, 2);
+
+        await ctx.page.locator('#photo-3d-btn').click();
+        await ctx.page.locator('#p3d-key').fill('AIzaTestKey123456');
+        await ctx.page.locator('#p3d-connect').click();
+        await ctx.page.waitForFunction(
+          () => {
+            const txt = document.getElementById('p3d-msg')?.textContent || '';
+            return /Photo 3D streaming|Could not load tiles/i.test(txt);
+          },
+          { timeout: 20000 }
+        );
+        const msg = await ctx.page.locator('#p3d-msg').innerText();
+        assert.doesNotMatch(msg, /Failed to resolve module specifier|Could not load tiles/i);
+        assert.match(msg, /Photo 3D streaming/i);
+        assert.equal(
+          consoleWarnings.some((w) => /Multiple instances of Three\.js/i.test(w)),
+          false,
+          `Unexpected multiple Three.js warning: ${consoleWarnings.join('; ')}`
+        );
+        await ctx.telemetry.assertClean({ label: 'T2-F9-06' });
+      } finally {
+        await ctx.close();
+      }
+    });
+
+    it('T2-F9-07 Root / loads tide-choice.mjs cleanly with zero uncaught errors', async () => {
+      const ctx = await openTrackedPage(browser);
+      try {
+        await ctx.page.goto(`${server.baseUrl}/`, { waitUntil: 'domcontentloaded' });
+        await waitAnimationFrames(ctx.page, 4);
+        await ctx.telemetry.assertClean({ label: 'T2-F9-07' });
+      } finally {
+        await ctx.close();
+      }
+    });
   });
 
   // ── F10: /architecture/ ─────────────────────────────────────────────────────
