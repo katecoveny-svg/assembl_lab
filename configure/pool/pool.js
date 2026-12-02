@@ -468,7 +468,7 @@ async function setup({ stage, values }) {
       const pts = outline(v.shape, v.length, v.width);
       const corner = pts.reduce((best, p) => (0.8 * p[0] + p[1] > 0.8 * best[0] + best[1] ? p : best), pts[0]);
       return {
-        hero: at([cx, -0.3, cz], [0.62, 0.52, 0.8], fit(R) * 1.06),
+        hero: at([cx, -0.3, cz], [0.62, 0.52, 0.8], fit(R) * 1.0),
         plan: at([cx, -0.3, cz], [0.1, 1, 0.42], fit(R) * 1.0),
         interior: at([0, -v.depth * 0.4, 0], [0.32, 1, 0.82], fit(Rp) * 0.95),
         coping: at([corner[0] - 0.35, -0.1, corner[1] - 0.25], [0.7, 0.62, 1], fit(1.5)),
