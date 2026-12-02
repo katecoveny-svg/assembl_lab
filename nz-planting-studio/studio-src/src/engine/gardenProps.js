@@ -43,6 +43,23 @@ const NZ_GARDEN_PROPS = [{
   category: "Path",
   priceNZD: 145,
   swatch: "#7c5c3e"
+}, {
+  // Supplier names below are example catalogue entries only (edit them in the price book); no partnership implied.
+  id: "louvre_pergola",
+  name: "Opening Louvre Pergola",
+  subtitle: "Aluminium opening-louvre roof, 3.6 × 3.0 m",
+  category: "Shelter",
+  priceNZD: 18500,
+  supplier: "Example: Louvretec NZ (edit)",
+  swatch: "#3a3d42"
+}, {
+  id: "outdoor_fireplace",
+  name: "Outdoor Fireplace",
+  subtitle: "Steel-clad gas fire with concrete hearth",
+  category: "Fire",
+  priceNZD: 6900,
+  supplier: "Example: Escea (edit)",
+  swatch: "#2b2a29"
 }];
 const PROP_MAP = Object.fromEntries(NZ_GARDEN_PROPS.map(p => [p.id, p]));
 function seededRand(seed) {
@@ -422,6 +439,55 @@ function buildPropMesh(typeId, seed = 1) {
         group.add(m);
       }
     }
+  }
+  if (typeId === "louvre_pergola") {
+    const frameMat = new MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.38, metalness: 0.62 });
+    const bladeMat = new MeshStandardMaterial({ color: 0x55595f, roughness: 0.32, metalness: 0.7 });
+    const W = 3.6, D = 3.0, H = 2.6;
+    for (const [px, pz] of [[-W / 2, -D / 2], [W / 2, -D / 2], [-W / 2, D / 2], [W / 2, D / 2]]) {
+      const post = new Mesh(new BoxGeometry(0.11, H, 0.11), frameMat);
+      post.position.set(px, H / 2, pz);
+      post.castShadow = true;
+      group.add(post);
+    }
+    for (const sz of [-D / 2, D / 2]) {
+      const beam = new Mesh(new BoxGeometry(W + 0.12, 0.22, 0.12), frameMat);
+      beam.position.set(0, H + 0.11, sz);
+      beam.castShadow = true;
+      group.add(beam);
+    }
+    for (const sx of [-W / 2, W / 2]) {
+      const beam = new Mesh(new BoxGeometry(0.12, 0.22, D + 0.12), frameMat);
+      beam.position.set(sx, H + 0.11, 0);
+      group.add(beam);
+    }
+    const blades = Math.round(D / 0.2);
+    for (let i = 0; i < blades; i++) {
+      const blade = new Mesh(new BoxGeometry(W - 0.1, 0.025, 0.17), bladeMat);
+      blade.position.set(0, H + 0.14, -D / 2 + 0.12 + i * ((D - 0.24) / (blades - 1)));
+      blade.rotation.x = 0.55;
+      blade.castShadow = true;
+      group.add(blade);
+    }
+  } else if (typeId === "outdoor_fireplace") {
+    const steel = new MeshStandardMaterial({ color: 0x2b2a29, roughness: 0.55, metalness: 0.45 });
+    const concrete = new MeshStandardMaterial({ color: 0xb9b4ac, roughness: 0.88, metalness: 0.02 });
+    const flameMat = new MeshStandardMaterial({ color: 0xffb066, emissive: new Color(0xff7a1a), emissiveIntensity: 0.9, roughness: 0.4 });
+    const hearth = new Mesh(new BoxGeometry(1.9, 0.32, 0.9), concrete);
+    hearth.position.y = 0.16;
+    hearth.castShadow = hearth.receiveShadow = true;
+    const body = new Mesh(new BoxGeometry(1.3, 1.25, 0.62), steel);
+    body.position.set(0, 0.32 + 0.625, -0.06);
+    body.castShadow = true;
+    const flue = new Mesh(new BoxGeometry(0.42, 1.4, 0.36), steel);
+    flue.position.set(0, 0.32 + 1.25 + 0.7, -0.1);
+    flue.castShadow = true;
+    const opening = new Mesh(new BoxGeometry(0.95, 0.42, 0.05), flameMat);
+    opening.position.set(0, 0.32 + 0.42, 0.26);
+    const glow = new PointLight(0xff9a4a, 0.6, 5.5, 1.7);
+    glow.position.set(0, 0.8, 0.6);
+    group.add(hearth, body, flue, opening, glow);
+    bollardParts.push({ lensMat: flameMat, ptLight: glow });
   }
   return {
     group: group,

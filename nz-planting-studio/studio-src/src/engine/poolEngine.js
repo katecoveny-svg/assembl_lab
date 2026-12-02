@@ -999,8 +999,8 @@ class PoolEngine {
     const shellCost = preset.baseCostNZD;
     const finishCost = preset.type === "concrete" || preset.type === "infinity" ? finish.upgradeCost : 0;
     const fenceCost = Math.round(fenceLm * fence.ratePerM + fence.gateCost);
-    const heatPumpCost = this.config.heatPump ? 7500 : 0;
-    const consentCost = volumeL > 35000 ? 4800 : 3200;
+    const heatPumpCost = this.config.heatPump ? POOL_RATES.heatPump : 0;
+    const consentCost = volumeL > 35000 ? POOL_RATES.consentOver35kL : POOL_RATES.consentUpTo35kL;
     const totalExGst = shellCost + finishCost + fenceCost + heatPumpCost + consentCost;
     return {
       active: true,
@@ -1025,4 +1025,6 @@ class PoolEngine {
   }
 }
 
-export { FENCE_TYPES, NZ_POOL_PRESETS, POOL_FINISHES, PoolEngine };
+// Indicative allowances, editable in the studio price book.
+const POOL_RATES = { heatPump: 7500, consentUpTo35kL: 3200, consentOver35kL: 4800 };
+export { POOL_RATES, FENCE_TYPES, NZ_POOL_PRESETS, POOL_FINISHES, PoolEngine };

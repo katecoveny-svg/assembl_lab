@@ -1,8 +1,10 @@
 // Regenerated from the live studio-v9.2 bundle (see studio-src/README.md).
 import { NZ_EDGINGS, NZ_MONTHS, NZ_SURFACES, PLANT_MAP } from '../data/nzPlants.js';
 import { NZ_GARDEN_PROPS } from './gardenProps.js';
+import { extraQuoteItems } from '../extras/hooks.js';
 
-const NZ_LABOUR_RATE_HR = 85;
+// Indicative rates, editable in the studio price book (no supplier price list is cited here).
+const QUOTE_RATES = { labourPerHr: 85 };
 const NZ_GST_RATE = 0.15;
 function computeNectarCalendar(plants = []) {
   const uniqueSpecies = new Set();
@@ -201,8 +203,11 @@ function computeClientQuote(engine, propsEngine, options = {}) {
   const edgingHours = totalEdgingLm * 0.25;
   const featureHours = totalProps * 0.75;
   const labourHours = Math.round((prepHours + spreadHours + pavingHours + plantingHours + edgingHours + featureHours) * 10) / 10;
-  const labourSubtotal = includeLabour ? labourHours * NZ_LABOUR_RATE_HR : 0;
-  const subtotalExclGst = plantsSubtotal + bulkSubtotal + pavingAndEdgingSubtotal + featuresSubtotal + poolSubtotal + labourSubtotal;
+  const labourSubtotal = includeLabour ? labourHours * QUOTE_RATES.labourPerHr : 0;
+  // Studio extras (pond, hive, moss, louvre and fire features) arrive as ready-made line items.
+  const extraItems = (options && Array.isArray(options.extraItems) ? options.extraItems : extraQuoteItems()).filter(i => i.qty > 0);
+  const extrasSubtotal = extraItems.reduce((sum, i) => sum + i.qty * i.unitPrice, 0);
+  const subtotalExclGst = plantsSubtotal + bulkSubtotal + pavingAndEdgingSubtotal + featuresSubtotal + poolSubtotal + extrasSubtotal + labourSubtotal;
   const gstAmount = subtotalExclGst * NZ_GST_RATE;
   const grandTotalInclGst = subtotalExclGst + gstAmount;
   return {
@@ -215,6 +220,8 @@ function computeClientQuote(engine, propsEngine, options = {}) {
     pavingItems: pavingItems,
     edgingItems: edgingItems,
     featureItems: featureItems,
+    extraItems: extraItems,
+    extrasSubtotal: extrasSubtotal,
     plantsSubtotal: plantsSubtotal,
     bulkSubtotal: bulkSubtotal,
     pavingSubtotal: pavingSubtotal,
@@ -225,7 +232,7 @@ function computeClientQuote(engine, propsEngine, options = {}) {
     poolQuantities: poolQuantities,
     includeLabour: includeLabour,
     labourHours: labourHours,
-    labourRate: NZ_LABOUR_RATE_HR,
+    labourRate: QUOTE_RATES.labourPerHr,
     labourSubtotal: labourSubtotal,
     subtotalExclGst: subtotalExclGst,
     gstAmount: gstAmount,
@@ -337,7 +344,7 @@ function exportClientQuoteHTML(quote, {
   <div class="sheet">
     <div class="header">
       <div>
-        <div class="brand">assembl<span>.</span> Studio v7</div>
+        <div class="brand">assembl<span>.</span> Landscape &amp; Pool Studio</div>
         <div class="muted" style="margin-top:4px;">Client Landscape Estimate, Pool F9 &amp; NZ Botanical Supply Schedule</div>
       </div>
       <div class="meta">
@@ -379,12 +386,20 @@ function exportClientQuoteHTML(quote, {
       <tbody>${featureRows}</tbody>
     </table>` : ""}
 
+    ${quote.extraItems && quote.extraItems.length > 0 ? `
+    <h2>5. Pond, Hive, Moss &amp; Outdoor Features</h2>
+    <table>
+      <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Unit</th><th class="num">Subtotal</th></tr></thead>
+      <tbody>${quote.extraItems.map(i => `<tr><td><strong>${String(i.name).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c])}</strong>${i.supplier ? `<br><span class="muted">${String(i.supplier).replace(/[&<>]/g, "")}</span>` : ""}</td><td class="num">${i.qty} ${i.unit}</td><td class="num">${fmtNZD(i.unitPrice)}</td><td class="num"><strong>${fmtNZD(i.qty * i.unitPrice)}</strong></td></tr>`).join("")}</tbody>
+    </table>` : ""}
+
     <div class="totals">
       <div class="tot-row"><span>Plants Subtotal</span><span>${fmtNZD(quote.plantsSubtotal)}</span></div>
       <div class="tot-row"><span>Bulk Barks, Chips &amp; Pebbles</span><span>${fmtNZD(quote.bulkSubtotal)}</span></div>
       <div class="tot-row"><span>Paving, Decking &amp; Edging</span><span>${fmtNZD(quote.pavingAndEdgingSubtotal)}</span></div>
       ${quote.poolSubtotal > 0 ? `<div class="tot-row"><span>NZ Pool, F9 Barrier &amp; Consent</span><span>${fmtNZD(quote.poolSubtotal)}</span></div>` : ""}
       <div class="tot-row"><span>NZ Garden Features</span><span>${fmtNZD(quote.featuresSubtotal)}</span></div>
+      ${quote.extrasSubtotal > 0 ? `<div class="tot-row"><span>Pond, Hive, Moss &amp; Outdoor Features</span><span>${fmtNZD(quote.extrasSubtotal)}</span></div>` : ""}
       ${quote.includeLabour ? `<div class="tot-row"><span>Install Labour (${quote.labourHours} hrs @ $${quote.labourRate}/hr)</span><span>${fmtNZD(quote.labourSubtotal)}</span></div>` : ""}
       <div class="tot-row"><strong>Subtotal (excl. GST)</strong><strong>${fmtNZD(quote.subtotalExclGst)}</strong></div>
       <div class="tot-row"><span>NZ GST (15%)</span><span>${fmtNZD(quote.gstAmount)}</span></div>
@@ -396,7 +411,7 @@ function exportClientQuoteHTML(quote, {
       Plant NZ natives ideally in Autumn (Mar–May) or Spring (Sep–Nov) to establish deep root systems before dry summer winds.
       Apply Daltons Black Bark Mulch or Pine Bark to 75mm depth keeping mulch 50mm clear of stems. Water deeply twice weekly
       through the first summer; top-dress with slow-release native fertiliser in early spring.
-      Pricing is an indicative NZD supply estimate (excl. earthworks, drainage, consent, or freight unless noted).
+      Prices are indicative and editable in the studio price book; they are not a supplier quote. Excludes earthworks, drainage, consent and freight unless noted. Compliance figures are concept checks only; this tool gives no compliance sign-off.
     </div>
   </div>
 </body>
@@ -441,8 +456,8 @@ function export2DArchitecturalPlanHTML({
       <td class="num"><strong>${fmtNZD(r.cost)}</strong></td>
     </tr>
   `).join("");
-  const f9StatusText = !f9 || !f9.active ? "No Pool Specified" : f9.clashes > 0 ? `FAIL — ${f9.clashes} NCZ Clash(es) in 1200mm Exterior Zone` : "PASS ✓ — 1200mm Exterior Non-Climbable Zone Clear";
-  const consent35kL = !f9 || !f9.active ? "N/A" : f9.over35kL ? `${f9.volumeL.toLocaleString()} L (>35kL — Full Pool Shell + Barrier Building Consent)` : `${f9.volumeL.toLocaleString()} L (≤35kL — Exempt Shell / F9 Barrier Consent Only)`;
+  const f9StatusText = !f9 || !f9.active ? "No Pool Specified" : f9.clashes > 0 ? `Below the F9/AS1 1.2 m figure — check this (${f9.clashes} object(s) in the 1.2 m zone)` : "Meets the F9/AS1 1.2 m figure — check this (concept check, no compliance sign-off)";
+  const consent35kL = !f9 || !f9.active ? "N/A" : f9.over35kL ? `${f9.volumeL.toLocaleString()} L (over 35 kL — shell and barrier consent likely; check with council)` : `${f9.volumeL.toLocaleString()} L (35 kL or less — barrier consent likely; check with council)`;
   const html = `<!DOCTYPE html>
 <html lang="en-NZ">
 <head>
@@ -521,7 +536,7 @@ function export2DArchitecturalPlanHTML({
         <div class="compliance-strip">
           <div class="comp-card">
             <div class="comp-lbl">AUP Impervious (Max 60%)</div>
-            <div class="comp-val ${compliance.compliant ? "pass" : "warn"}">${compliance.imperviousPct.toFixed(1)}% ${compliance.compliant ? "PASS ✓" : "OVER 60% ⚠"}</div>
+            <div class="comp-val ${compliance.compliant ? "pass" : "warn"}">${compliance.imperviousPct.toFixed(1)}% ${compliance.compliant ? "within the 60% figure — check this" : "over the 60% figure — check this"}</div>
             <div class="comp-sub">${Math.round(compliance.imperviousM2)} m² impervious · ${compliance.landscapedPct.toFixed(1)}% permeable</div>
           </div>
           <div class="comp-card">
@@ -566,4 +581,4 @@ function export2DArchitecturalPlanHTML({
   return html;
 }
 
-export { computeClientQuote, computeNectarCalendar, export2DArchitecturalPlanHTML, exportClientQuoteHTML };
+export { QUOTE_RATES, NZ_GST_RATE, computeClientQuote, computeNectarCalendar, export2DArchitecturalPlanHTML, exportClientQuoteHTML };

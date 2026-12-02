@@ -18,6 +18,8 @@ import { createNZNormalTextures, createNZSurfaceTextures } from './textures/proc
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
+import { hooks } from './extras/hooks.js';
+import { initStudioExtras } from './extras/extrasUI.js';
 
 const TERRAIN_SIZE = 34;
 const LINZ_KEY_STORAGE = "nz_studio_linz_api_key";
@@ -49,7 +51,7 @@ const state = {
   drawPoints: []
 };
 async function init() {
-  const createTerrainNodeMaterial_i = document.documentElement.classList.contains("agency-garden");
+  const agency = document.documentElement.classList.contains("agency-garden");
   const forceWebGL = new URLSearchParams(location.search).get("renderer") === "webgl";
   let maxSamples = 16;
   if (!forceWebGL && navigator.gpu) {
@@ -68,7 +70,7 @@ async function init() {
       maxSamplersPerShaderStage: Math.min(24, maxSamples)
     }
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, createTerrainNodeMaterial_i && innerWidth < 700 ? 1.35 : 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, agency && innerWidth < 700 ? 1.35 : 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setClearColor(13952757, 1);
   renderer.shadowMap.enabled = true;
@@ -161,7 +163,7 @@ async function init() {
   engine.setPropsEngine(propsEngine);
   const surfaceTextures = createNZSurfaceTextures();
   const normalTextures = createNZNormalTextures();
-  const terrainMat = createTerrainNodeMaterial_i || !isWebGPU || maxSamples < 24;
+  const terrainMat = agency || !isWebGPU || maxSamples < 24;
   const surfaceTextures_2 = terrainMat ? {
     ...surfaceTextures,
     pine_bark: surfaceTextures.mulch,
@@ -219,8 +221,8 @@ async function init() {
     fenceType: "frameless_glass"
   });
   const heroEnv = new HeroEnvironmentEngine(scene, terrainEngine, sharedUniforms, normalTextures);
-  const grassField = new GrassFieldEngine(scene, terrainEngine, sharedUniforms, createTerrainNodeMaterial_i ? innerWidth < 640 ? 1600 : 3200 : 5500);
-  const birdFlock = new BirdFlockEngine(scene, createTerrainNodeMaterial_i ? 4 : 12);
+  const grassField = new GrassFieldEngine(scene, terrainEngine, sharedUniforms, agency ? innerWidth < 640 ? 1600 : 3200 : 5500);
+  const birdFlock = new BirdFlockEngine(scene, agency ? 4 : 12);
   const stagePanel = document.getElementById("inspector-panel");
   function syncStageUI() {
     stagePanel.classList.toggle("hidden", !state.panelOpen);
@@ -350,13 +352,13 @@ async function init() {
       sunDir: sunDir,
       elevation: elevation
     } = computeSunDir(hour);
-    if (createTerrainNodeMaterial_i) {
+    if (agency) {
       sunDir.z = Math.abs(sunDir.z);
     }
     sky.sunPosition.value.copy(sunDir);
     sunLight.position.copy(sunDir).multiplyScalar(26);
     sharedUniforms.uSunDir.value.copy(sunDir);
-    if (rebakeIBL && !createTerrainNodeMaterial_i) {
+    if (rebakeIBL && !agency) {
       bakeSkyIBL(sunDir);
     }
     const sinE = Math.sin(elevation);
@@ -385,6 +387,7 @@ async function init() {
     }
     propsEngine.updateDuskLighting(dusk);
     poolEngine.updateDuskLighting(hour);
+    for (const fn of hooks.sun) fn(hour);
     const hh = Math.floor(hour);
     const mm = Math.round((hour - hh) * 60);
     document.getElementById("sun-time-lbl").textContent = `${String(hh).padStart(2, "0")}:${String(mm === 60 ? 0 : mm).padStart(2, "0")}`;
@@ -429,7 +432,7 @@ async function init() {
   const brushCursor = new Group();
   brushCursor.visible = false;
   brushCursor.frustumCulled = false;
-  function ae_(CURSOR_SEGS, D_, Q_, re_, se_, brushLinePositions) {
+  function buildBrushRing(CURSOR_SEGS, D_, Q_, re_, se_, brushLinePositions) {
     const brushCursorGeom = new RingGeometry(CURSOR_SEGS, D_, Q_, 1);
     brushCursorGeom.rotateX(-Math.PI * 0.5);
     const ot_ = brushCursorGeom.attributes.position;
@@ -455,9 +458,9 @@ async function init() {
       baseXZ: brushCursorGeom_2
     };
   }
-  const brushCursorMat = ae_(0.9, 1, 64, 2362145, 0.92, 11);
-  const Te_ = ae_(0.74, 0.93, 64, 14269131, 0.4, 10);
-  const xe_ = ae_(0, 0.065, 24, 2362145, 0.72, 12);
+  const brushCursorMat = buildBrushRing(0.9, 1, 64, 2362145, 0.92, 11);
+  const Te_ = buildBrushRing(0.74, 0.93, 64, 14269131, 0.4, 10);
+  const xe_ = buildBrushRing(0, 0.065, 24, 2362145, 0.72, 12);
   brushCursor.add(Te_.mesh, brushCursorMat.mesh, xe_.mesh);
   scene.add(brushCursor);
   function updateTerrainBrushCursor(cx, cz, radius, radius_2, se_) {
@@ -525,21 +528,21 @@ async function init() {
   updateSlopeReadout();
   const raycaster = new Raycaster();
   const pointer = new Vector2();
-  const Oe_ = document.getElementById("nav-hint");
+  const navHintEl = document.getElementById("nav-hint");
   let isPainting = false;
   let lastPaintPos = false;
-  let Et_ = false;
-  const rs_ = new Set();
-  const es_ = new Set();
+  let spaceHeld = false;
+  const activeTouches = new Set();
+  const heldKeys = new Set();
   let lastPaintPos_2 = new Vector3(999, 0, 999);
-  function raycastTerrain(clientX, clientY) {
+  function setRayFromPointer(clientX, clientY) {
     const rect = renderer.domElement.getBoundingClientRect();
     pointer.x = (clientX - rect.left) / rect.width * 2 - 1;
     pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
   }
-  function raycastTerrain_2(N_, D_) {
-    raycastTerrain(N_, D_);
+  function raycastTerrain(N_, D_) {
+    setRayFromPointer(N_, D_);
     const hits = raycaster.intersectObject(terrainMesh, false);
     if (hits.length > 0) {
       return hits[0];
@@ -547,11 +550,11 @@ async function init() {
       return null;
     }
   }
-  function rn_(N_, D_) {
+  function hitPoolWater(N_, D_) {
     if (!poolEngine.waterMesh || !poolEngine.group.visible) {
       return null;
     }
-    raycastTerrain(N_, D_);
+    setRayFromPointer(N_, D_);
     const Q_ = raycaster.intersectObject(poolEngine.waterMesh, false);
     if (Q_.length > 0) {
       return Q_[0];
@@ -559,8 +562,8 @@ async function init() {
       return null;
     }
   }
-  function applyBrushAt(pt, D_, Q_) {
-    raycastTerrain(pt, D_);
+  function hitsBuildingAt(pt, D_, Q_) {
+    setRayFromPointer(pt, D_);
     const re_ = [];
     if (archEngine.group && archEngine.group.visible) {
       re_.push(archEngine.group);
@@ -574,7 +577,7 @@ async function init() {
     const se_ = raycaster.intersectObjects(re_, true);
     return se_.length > 0 && se_[0].distance < Q_ - 0.05;
   }
-  function applyBrushAt_2(pt) {
+  function applyBrushAt(pt) {
     if (state.tool === "paint-mix") {
       const comp = NZ_COMPOSITIONS.find(c => c.id === state.selectedCompositionId) || NZ_COMPOSITIONS[0];
       engine.paintCompositionBrush(pt.x, pt.z, state.brushRadius, comp, state.densityMult, state.clumping);
@@ -584,35 +587,38 @@ async function init() {
       engine.paintSurfaceDisc(pt.x, pt.z, state.brushRadius, state.selectedSurfaceChannel, 0.88, 0.6);
     } else if (state.tool === "erase") {
       engine.erasePlantsInRadius(pt.x, pt.z, state.brushRadius);
+      for (const fn of hooks.erase) fn(pt, state.brushRadius);
+    } else {
+      for (const fn of hooks.brush) fn(state.tool, pt, state.brushRadius, state.densityMult);
     }
     refreshSolarHeatmapIfActive();
     updateStatsUI();
   }
-  function updateCursorStyle() {
-    if (!Oe_) {
+  function updateNavHint() {
+    if (!navHintEl) {
       return;
     }
-    if (Et_) {
-      Oe_.textContent = "Space held · Left-drag to orbit · Shift+drag to pan · Scroll to zoom";
-      Oe_.classList.add("orbit-active");
+    if (spaceHeld) {
+      navHintEl.textContent = "Space held · Left-drag to orbit · Shift+drag to pan · Scroll to zoom";
+      navHintEl.classList.add("orbit-active");
       return;
     }
     const N_ = state.tool === "orbit";
-    Oe_.classList.toggle("orbit-active", N_);
+    navHintEl.classList.toggle("orbit-active", N_);
     if (N_) {
-      Oe_.textContent = "Left-drag to orbit · Shift+drag to pan · Scroll to zoom · WASD to glide";
+      navHintEl.textContent = "Left-drag to orbit · Shift+drag to pan · Scroll to zoom · WASD to glide";
     } else if (state.tool === "draw-bed") {
-      Oe_.textContent = "Click terrain to trace bed · Right-drag, Space+drag or WASD to move";
+      navHintEl.textContent = "Click terrain to trace bed · Right-drag, Space+drag or WASD to move";
     } else if (state.tool === "place-prop") {
-      Oe_.textContent = "Click terrain to place feature · Right-drag, Space+drag or WASD to move";
+      navHintEl.textContent = "Click terrain to place feature · Right-drag, Space+drag or WASD to move";
     } else if (state.tool === "erase") {
-      Oe_.textContent = "Left-drag terrain to erase · Right-drag, Space+drag or WASD to move";
+      navHintEl.textContent = "Left-drag terrain to erase · Right-drag, Space+drag or WASD to move";
     } else {
-      Oe_.textContent = "Left-drag terrain to paint · Right-drag, Space+drag or WASD to move";
+      navHintEl.textContent = "Left-drag terrain to paint · Right-drag, Space+drag or WASD to move";
     }
   }
-  function updateCursorStyle_2() {
-    const isOrbit = state.tool === "orbit" || Et_;
+  function updateControlBindings() {
+    const isOrbit = state.tool === "orbit" || spaceHeld;
     controls.mouseButtons.LEFT = isOrbit ? MOUSE.ROTATE : null;
     controls.mouseButtons.MIDDLE = MOUSE.ROTATE;
     controls.mouseButtons.RIGHT = MOUSE.ROTATE;
@@ -645,22 +651,22 @@ async function init() {
       brushCursor.visible = false;
     }
     document.getElementById("draw-hint").classList.toggle("hidden", state.tool !== "draw-bed");
-    updateCursorStyle();
+    updateNavHint();
   }
   renderer.domElement.addEventListener("contextmenu", e => e.preventDefault());
   renderer.domElement.addEventListener("pointermove", e => {
     if (!isPainting && !lastPaintPos && e.buttons === 0) {
-      const se_ = rn_(e.clientX, e.clientY);
+      const se_ = hitPoolWater(e.clientX, e.clientY);
       if (se_) {
         poolEngine.triggerRippleAtWorldPoint(se_.point, 0.55, true);
       }
     }
-    if (state.tool === "orbit" || Et_ || lastPaintPos || rs_.size >= 2) {
+    if (state.tool === "orbit" || spaceHeld || lastPaintPos || activeTouches.size >= 2) {
       brushCursor.visible = false;
       return;
     }
-    const pt = raycastTerrain_2(e.clientX, e.clientY);
-    if (!pt || !isPainting && applyBrushAt(e.clientX, e.clientY, pt.distance)) {
+    const pt = raycastTerrain(e.clientX, e.clientY);
+    if (!pt || !isPainting && hitsBuildingAt(e.clientX, e.clientY, pt.distance)) {
       brushCursor.visible = false;
       return;
     }
@@ -674,14 +680,14 @@ async function init() {
     if (isPainting && state.tool !== "place-prop") {
       const step2 = state.tool === "paint-surface" ? state.brushRadius * 0.22 : state.brushRadius * 0.42;
       if (pt_2.distanceTo(lastPaintPos_2) >= step2) {
-        applyBrushAt_2(pt_2);
+        applyBrushAt(pt_2);
         lastPaintPos_2.copy(pt_2);
       }
     }
   });
   renderer.domElement.addEventListener("pointerdown", e => {
     camAnim = null;
-    if (e.pointerType === "touch" && (rs_.add(e.pointerId), rs_.size >= 2)) {
+    if (e.pointerType === "touch" && (activeTouches.add(e.pointerId), activeTouches.size >= 2)) {
       isPainting = false;
       brushCursor.visible = false;
       controls.touches.ONE = TOUCH.ROTATE;
@@ -705,17 +711,17 @@ async function init() {
     if (e.button !== 0) {
       return;
     }
-    const D_ = rn_(e.clientX, e.clientY);
+    const D_ = hitPoolWater(e.clientX, e.clientY);
     if (D_) {
       poolEngine.triggerRippleAtWorldPoint(D_.point, 1.2, false);
     }
-    if (state.tool === "orbit" || Et_) {
+    if (state.tool === "orbit" || spaceHeld) {
       controls.mouseButtons.LEFT = e.shiftKey ? MOUSE.PAN : MOUSE.ROTATE;
       renderer.domElement.style.cursor = "grabbing";
       return;
     }
-    const pt = raycastTerrain_2(e.clientX, e.clientY);
-    if (!pt || !!D_ || applyBrushAt(e.clientX, e.clientY, pt.distance)) {
+    const pt = raycastTerrain(e.clientX, e.clientY);
+    if (!pt || !!D_ || hitsBuildingAt(e.clientX, e.clientY, pt.distance)) {
       lastPaintPos = true;
       isPainting = false;
       brushCursor.visible = false;
@@ -742,20 +748,20 @@ async function init() {
     engine.pushUndoState();
     isPainting = true;
     lastPaintPos_2.copy(pt_2);
-    applyBrushAt_2(pt_2);
+    applyBrushAt(pt_2);
   }, {
     capture: true
   });
-  function _n_(N_) {
+  function endPointerGesture(N_) {
     if (N_ && N_.pointerType === "touch") {
-      rs_.delete(N_.pointerId);
+      activeTouches.delete(N_.pointerId);
     }
     isPainting = false;
     lastPaintPos = false;
-    updateCursorStyle_2();
+    updateControlBindings();
   }
-  window.addEventListener("pointerup", _n_);
-  window.addEventListener("pointercancel", _n_);
+  window.addEventListener("pointerup", endPointerGesture);
+  window.addEventListener("pointercancel", endPointerGesture);
   renderer.domElement.addEventListener("dblclick", () => {
     if (state.tool === "draw-bed" && state.drawPoints.length >= 3) {
       finishDrawingBed();
@@ -1035,7 +1041,7 @@ async function init() {
     if (toolId === "place-prop") {
       setTab("props");
     }
-    updateCursorStyle_2();
+    updateControlBindings();
   }
   document.querySelectorAll(".tool-btn").forEach(btn => {
     btn.addEventListener("click", () => setTool(btn.dataset.tool));
@@ -1213,12 +1219,12 @@ async function init() {
       poolQuantities: poolQ
     });
     updateStatsUI();
-    const yrBtn = document.querySelector(".yr-btn.active");
+    const maturityYear = document.getElementById("maturity-slider")?.value || "4";
     exportClientQuoteHTML(q, {
       siteLabel: terrainEngine.siteLabel,
       slopeLabel: document.getElementById("slope-readout").textContent,
       seasonLabel: document.getElementById("season-label").textContent,
-      yearLabel: yrBtn ? `Yr ${yrBtn.dataset.year}` : "Yr 4"
+      yearLabel: `Yr ${maturityYear}`
     });
   });
   function export2DPlan() {
@@ -1257,7 +1263,7 @@ async function init() {
     });
     const nectar = computeNectarCalendar(engine.plants);
     const solarStats = poolEngine.lastSolarStats;
-    const yrBtn = document.querySelector(".yr-btn.active");
+    const maturityYear = document.getElementById("maturity-slider")?.value || "4";
     return export2DArchitecturalPlanHTML({
       planImageDataUrl: planImageDataUrl,
       quote: q,
@@ -1270,7 +1276,7 @@ async function init() {
       slopeLabel: document.getElementById("slope-readout").textContent,
       hasRealParcelArea: terrainEngine.hasRealParcelArea,
       seasonLabel: document.getElementById("season-label").textContent,
-      yearLabel: yrBtn ? `Yr ${yrBtn.dataset.year}` : "Yr 4"
+      yearLabel: `Yr ${maturityYear}`
     });
   }
   document.getElementById("btn-export-plan").addEventListener("click", export2DPlan);
@@ -1292,11 +1298,13 @@ async function init() {
     playBtn.classList.toggle("playing", state.playingSeason);
     playBtn.textContent = state.playingSeason ? "❚❚" : "▶";
   });
-  document.querySelectorAll(".yr-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".yr-btn").forEach(b => b.classList.toggle("active", b === btn));
-      sharedUniforms.uYear.value = parseFloat(btn.dataset.year);
-    });
+  // Plant maturity: year 1 (just planted) to year 12 (established), drives the growth curves in the plant shaders.
+  const maturitySlider = document.getElementById("maturity-slider");
+  const maturityLabel = document.getElementById("maturity-label");
+  maturitySlider?.addEventListener("input", () => {
+    const yr = parseInt(maturitySlider.value, 10);
+    sharedUniforms.uYear.value = yr;
+    if (maturityLabel) maturityLabel.textContent = `Yr ${yr}`;
   });
   document.getElementById("sun-slider").addEventListener("input", e => updateNZSun(parseFloat(e.target.value), false));
   let camAnim = null;
@@ -1430,22 +1438,22 @@ async function init() {
       updateStatsUI();
     }
   });
-  const tc_ = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
+  const MOVE_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
   window.addEventListener("keydown", e => {
     if (!document.activeElement || !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName) && !document.activeElement.isContentEditable) {
       if (e.code === "Space") {
         e.preventDefault();
-        if (!Et_) {
-          Et_ = true;
-          updateCursorStyle_2();
+        if (!spaceHeld) {
+          spaceHeld = true;
+          updateControlBindings();
         }
         return;
       }
-      if (tc_.has(e.code)) {
+      if (MOVE_KEYS.has(e.code)) {
         if (e.code.startsWith("Arrow")) {
           e.preventDefault();
         }
-        es_.add(e.code);
+        heldKeys.add(e.code);
         return;
       }
       if (e.key === "1") {
@@ -1496,18 +1504,18 @@ async function init() {
   });
   window.addEventListener("keyup", N_ => {
     if (N_.code === "Space") {
-      Et_ = false;
-      updateCursorStyle_2();
+      spaceHeld = false;
+      updateControlBindings();
     }
-    es_.delete(N_.code);
+    heldKeys.delete(N_.code);
   });
   window.addEventListener("blur", () => {
-    Et_ = false;
-    es_.clear();
-    rs_.clear();
+    spaceHeld = false;
+    heldKeys.clear();
+    activeTouches.clear();
     isPainting = false;
     lastPaintPos = false;
-    updateCursorStyle_2();
+    updateControlBindings();
   });
   function fmtMoney(v) {
     return `$${Math.round(v).toLocaleString("en-NZ")}`;
@@ -1565,11 +1573,12 @@ async function init() {
         }
         poolLbl.textContent = "Select an NZ pool preset above";
       } else {
-        f9El.textContent = f9.clashes > 0 ? `F9 CLASH (${f9.clashes})` : "F9 PASS ✓";
+        f9El.textContent = f9.clashes > 0 ? "Below the F9/AS1 figure — check this" : "Meets the F9/AS1 figure — check this";
+        f9El.title = f9.clashes > 0 ? `${f9.clashes} object(s) sit inside the 1.2 m zone outside the barrier. Concept check only; no compliance sign-off.` : "No climbable object found inside the 1.2 m zone by this concept check. No compliance sign-off.";
         f9El.className = "mono-chip " + (f9.clashes > 0 ? "warn" : "pass");
-        const consentTxt = f9.over35kL ? "Shell + Fence Consent (>35kL)" : "Fence Consent Only (≤35kL)";
+        const consentTxt = f9.over35kL ? "over 35 kL: shell + barrier consent likely — check with council" : "35 kL or less: barrier consent likely — check with council";
         if (consentChip) {
-          consentChip.textContent = f9.over35kL ? ">35KL SHELL + FENCE" : "≤35KL FENCE ONLY";
+          consentChip.textContent = f9.over35kL ? "OVER 35 KL" : "35 KL OR LESS";
           consentChip.className = "mono-chip " + (f9.over35kL ? "warn" : "pass");
         }
         poolLbl.textContent = `${f9.volumeL.toLocaleString()} L · Cut ${poolQ.excavationM3} m³ · ${consentTxt}`;
@@ -1597,12 +1606,12 @@ async function init() {
       impBarEl.classList.toggle("over", !comp.compliant);
     }
     if (impBadgeEl) {
-      impBadgeEl.textContent = comp.compliant ? "AUP OK ✓" : "OVER 60% ⚠";
+      impBadgeEl.textContent = comp.compliant ? "Within the 60% figure — check this" : "Over the 60% figure — check this";
       impBadgeEl.className = "mono-chip " + (comp.compliant ? "pass" : "warn");
     }
     if (parcelReadoutEl) {
       const srcTag = terrainEngine.hasRealParcelArea ? "LINZ Parcel" : "Parcel";
-      parcelReadoutEl.textContent = `${srcTag} ${Math.round(comp.parcelAreaM2)} m² · AUP ${comp.imperviousPct.toFixed(1)}% ${comp.compliant ? "✓" : "⚠"}`;
+      parcelReadoutEl.textContent = `${srcTag} ${Math.round(comp.parcelAreaM2)} m² · AUP ${comp.imperviousPct.toFixed(1)}% impervious (concept figure)`;
     }
     if (nzsEl) {
       nzsEl.textContent = archM.nzs3604;
@@ -1617,10 +1626,16 @@ async function init() {
       <div class="q-row"><span>Paving &amp; Edging</span><strong>${fmtMoney(q.pavingAndEdgingSubtotal)}</strong></div>
       ${q.poolSubtotal > 0 ? `<div class="q-row"><span>NZ Pool, F9 &amp; Consent</span><strong>${fmtMoney(q.poolSubtotal)}</strong></div>` : ""}
       ${q.featuresSubtotal > 0 ? `<div class="q-row"><span>NZ Features (${q.totalProps})</span><strong>${fmtMoney(q.featuresSubtotal)}</strong></div>` : ""}
+      ${q.extrasSubtotal > 0 ? `<div class="q-row"><span>Pond, Hive &amp; Moss</span><strong>${fmtMoney(q.extrasSubtotal)}</strong></div>` : ""}
       ${q.includeLabour ? `<div class="q-row"><span>Install Labour (${q.labourHours}h)</span><strong>${fmtMoney(q.labourSubtotal)}</strong></div>` : ""}
       <div class="q-row q-gst"><span>15% NZ GST</span><span>${fmtMoney(q.gstAmount)}</span></div>
       <div class="q-row q-grand"><span>Total incl. GST</span><span>${fmtMoney(q.grandTotalInclGst)}</span></div>
     `;
+    if (hooks.afterStats.length) {
+      // The editable bill of materials (extras/extrasUI.js) replaces the read-only list below.
+      for (const fn of hooks.afterStats) fn(q);
+      return;
+    }
     const bom = document.getElementById("bom-list");
     if (q.plantItems.length === 0 && q.bulkItems.length === 0 && q.pavingItems.length === 0) {
       bom.innerHTML = "<div class=\"meta-note\">Paint supplies or plants on the terrain to build your NZ Client Quote.</div>";
@@ -1790,7 +1805,7 @@ async function init() {
     if (next) {
       const stats = poolEngine.computeSolarHeatmap(archEngine, engine, PLANT_MAP, terrainEngine.siteLat);
       if (stats) {
-        solarBtn.textContent = `☀ Sun Hours · ${stats.avgHours.toFixed(1)}h`;
+        solarBtn.textContent = `Sun Hours · ${stats.avgHours.toFixed(1)}h`;
         if (solarLbl) {
           solarLbl.textContent = stats.summary;
         }
@@ -1799,14 +1814,14 @@ async function init() {
         }
       }
     } else {
-      solarBtn.textContent = "☀ Sun Hours";
+      solarBtn.textContent = "Sun Hours";
       if (legend) {
         legend.classList.add("hidden");
       }
     }
   }
   solarBtn.addEventListener("click", () => toggleSolarHeatmap());
-  function ic_() {
+  function inspectPool() {
     const N_ = poolEngine.getInspectCamera();
     if (!N_) {
       return false;
@@ -1832,12 +1847,12 @@ async function init() {
     poolEngine.triggerRipple(0.46, 0.52, 1.2);
     return true;
   }
-  const Ia_ = document.getElementById("btn-inspect-pool");
-  if (Ia_) {
-    Ia_.addEventListener("click", ic_);
+  const inspectPoolBtn = document.getElementById("btn-inspect-pool");
+  if (inspectPoolBtn) {
+    inspectPoolBtn.addEventListener("click", inspectPool);
   }
   renderCardsRail();
-  updateCursorStyle_2();
+  updateControlBindings();
   updateStatsUI();
   const chkGrass = document.getElementById("chk-v8-grass");
   const chkTrees = document.getElementById("chk-v8-trees");
@@ -1851,7 +1866,7 @@ async function init() {
   if (chkBirds) {
     chkBirds.addEventListener("change", e => birdFlock.setVisible(e.target.checked));
   }
-  function Yu_(N_ = false) {
+  function renderStudioStill(N_ = false) {
     const D_ = Math.max(320, window.innerWidth || 1440);
     const Q_ = Math.max(240, window.innerHeight || 900);
     const re_ = Math.min(2, 2880 / D_, 1800 / Q_);
@@ -1914,7 +1929,7 @@ async function init() {
       const kf_ = state.modelStudioActive ? "SCALE MODEL" : state.viewMode === "plan" ? "2D PLAN" : state.viewMode === "photo" ? "PHOTO MATCH" : "ARCHVIZ 3D";
       Je_.font = `500 ${Va_}px "IBM Plex Mono", ui-monospace, monospace`;
       Je_.fillStyle = "#916A70";
-      Je_.fillText(`  STUDIO v9.2  ·  ${kf_}`, xi_ + Hu_ + Lf_ + 4, ki_ + 1);
+      Je_.fillText(`  LANDSCAPE & POOL STUDIO  ·  ${kf_}`, xi_ + Hu_ + Lf_ + 4, ki_ + 1);
       const Ot_ = (terrainEngine.siteLabel || "Aotearoa Site").split("(")[0].trim();
       const oc_ = document.getElementById("arch-preset")?.selectedOptions?.[0]?.textContent?.trim() || "NZ Architecture";
       const mT_ = `${Ot_}  ·  ${oc_}`;
@@ -1924,9 +1939,9 @@ async function init() {
       Je_.fillText(mT_, se_ * 0.5, ki_ + 1);
       const gT_ = new Date().toISOString().slice(0, 10);
       const AT_ = document.getElementById("lbl-imp-pct")?.textContent?.split("(")[0]?.trim() || "0%";
-      const xT_ = document.getElementById("imp-badge")?.textContent?.trim() || "AUP OK";
-      const yT_ = document.getElementById("f9-badge")?.textContent?.trim() || "F9 PASS ✓";
-      const bT_ = `${gT_}  ·  AUP ${AT_} (${xT_})  ·  ${yT_}`;
+      const xT_ = document.getElementById("imp-badge")?.textContent?.trim() || "AUP figure not checked";
+      const yT_ = document.getElementById("f9-badge")?.textContent?.trim() || "F9 figure not checked";
+      const bT_ = `${gT_}  ·  AUP ${AT_} impervious  ·  concept checks, no compliance sign-off`;
       Je_.font = `500 ${Va_}px "IBM Plex Mono", ui-monospace, monospace`;
       Je_.fillStyle = "#240B21";
       Je_.textAlign = "right";
@@ -1952,12 +1967,12 @@ async function init() {
     }
     return gt_;
   }
-  document.getElementById("btn-render-still")?.addEventListener("click", () => Yu_(false));
-  document.getElementById("btn-render-still-stage2")?.addEventListener("click", () => Yu_(false));
+  document.getElementById("btn-render-still")?.addEventListener("click", () => renderStudioStill(false));
+  document.getElementById("btn-render-still-stage2")?.addEventListener("click", () => renderStudioStill(false));
   window.__nzStudio = {
     exposedSoil: (x_, y_) => {
-      const hit_ = raycastTerrain_2(x_, y_);
-      if (hit_ && !applyBrushAt(x_, y_, hit_.distance) && !rn_(x_, y_)) {
+      const hit_ = raycastTerrain(x_, y_);
+      if (hit_ && !hitsBuildingAt(x_, y_, hit_.distance) && !hitPoolWater(x_, y_)) {
         return hit_.point;
       } else {
         return null;
@@ -1970,8 +1985,8 @@ async function init() {
       }
     },
     hitsBuilding: (x_, z_) => {
-      const hit_ = raycastTerrain_2(x_, z_);
-      return applyBrushAt(x_, z_, hit_?.distance ?? Infinity);
+      const hit_ = raycastTerrain(x_, z_);
+      return hitsBuildingAt(x_, z_, hit_?.distance ?? Infinity);
     },
     grassField: grassField,
     heroEnv: heroEnv,
@@ -1992,7 +2007,7 @@ async function init() {
     getNectarCalendar: () => computeNectarCalendar(engine.plants),
     toggleSolarHeatmap: toggleSolarHeatmap,
     exportSceneToGLB: exportSceneToGLB,
-    renderStudioStill: Yu_,
+    renderStudioStill: renderStudioStill,
     export2DPlan: export2DPlan,
     updateStatsUI: updateStatsUI,
     setStage: setStage,
@@ -2020,7 +2035,7 @@ async function init() {
     setViewMode: setViewMode,
     setPlantStyle: setPlantStyle,
     focusCamera: focusCamera,
-    inspectPool: ic_,
+    inspectPool: inspectPool,
     reshuffleAllBeds: reshuffleAllBeds,
     state: state,
     showBrushAt: (N_, D_, Q_) => {
@@ -2030,10 +2045,40 @@ async function init() {
     paintAt: (N_, D_) => {
       engine.pushUndoState();
       const Q_ = new Vector3(N_, terrainEngine.getHeight(N_, D_), D_);
-      applyBrushAt_2(Q_);
+      applyBrushAt(Q_);
       return engine.plants.length;
     }
   };
+  // Homepage hero (?embed=hero): zero chrome, gentle orbit, and a ready message after the first frame.
+  const heroEmbed = document.documentElement.classList.contains("hero-embed");
+  if (heroEmbed) {
+    setTool("orbit");
+    controls.autoRotate = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    controls.autoRotateSpeed = 0.35;
+    renderer.domElement.addEventListener("pointerdown", () => { controls.autoRotate = false; }, { once: true });
+    let heroReady = false;
+    hooks.afterRender.push(() => {
+      if (heroReady) return;
+      heroReady = true;
+      if (window.parent !== window) window.parent.postMessage({ type: "assembl-hero-ready", app: "landscape-pool-studio" }, "*");
+    });
+  }
+  if (!agency && !heroEmbed) {
+    window.__nzStudio.extras = initStudioExtras({
+      scene, camera, controls, renderer, terrainEngine, terrainMesh, engine, propsEngine, poolEngine, archEngine,
+      sharedUniforms, state, updateStatsUI, renderStudioStill, transitionCamera, setTool, setStage,
+      getSunHour: () => state.sunHour,
+      setSunHour: h => { document.getElementById("sun-slider").value = h; updateNZSun(h, false); },
+      getQuote: () => computeClientQuote(engine, propsEngine, { includeLabour: state.includeLabour, poolQuantities: poolEngine.getQuantities() }),
+      evaluateCompliance: () => {
+        const q = computeClientQuote(engine, propsEngine, { includeLabour: state.includeLabour, poolQuantities: poolEngine.getQuantities() });
+        const poolQ = poolEngine.getQuantities();
+        const comp = complianceEngine.evaluate({ parcelAreaM2: terrainEngine.parcelAreaM2 || 900, roofAreaM2: archEngine.getMetrics().roofAreaM2, poolFootprintM2: poolQ.footprintM2, hardPavingM2: (q.pavingItems || []).reduce((a, b) => a + b.areaM2, 0) });
+        return { comp, f9: poolEngine.checkF9Compliance(engine.plants, PLANT_MAP, propsEngine.props), poolQ, arch: archEngine.getMetrics() };
+      }
+    });
+    updateStatsUI();
+  }
   window.addEventListener("resize", () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
@@ -2043,8 +2088,8 @@ async function init() {
   let fpsFrameCount = 0;
   let fpsLastUpdate = performance.now();
   const fpsBadgeEl = document.getElementById("fps-badge");
-  const agencyGarden = createTerrainNodeMaterial_i;
-  if (!createTerrainNodeMaterial_i && !new URLSearchParams(location.search).has("project") && location.hash.startsWith("#public-bed=")) {
+  const agencyGarden = agency;
+  if (!agency && !new URLSearchParams(location.search).has("project") && location.hash.startsWith("#public-bed=")) {
     const payload = location.hash.slice(12);
     history.replaceState(null, "", location.pathname + location.search);
     import("./public-bed.mjs?v=1").then(async ({
@@ -2146,7 +2191,7 @@ async function init() {
         camAnim = null;
       }
     }
-    if (es_.size > 0) {
+    if (heldKeys.size > 0) {
       camAnim = null;
       const re_ = new Vector3().subVectors(controls.target, camera.position);
       re_.y = 0;
@@ -2157,16 +2202,16 @@ async function init() {
       }
       const se_ = new Vector3().crossVectors(re_, new Vector3(0, 1, 0)).normalize();
       const Be_ = new Vector3();
-      if (es_.has("KeyW") || es_.has("ArrowUp")) {
+      if (heldKeys.has("KeyW") || heldKeys.has("ArrowUp")) {
         Be_.add(re_);
       }
-      if (es_.has("KeyS") || es_.has("ArrowDown")) {
+      if (heldKeys.has("KeyS") || heldKeys.has("ArrowDown")) {
         Be_.sub(re_);
       }
-      if (es_.has("KeyD") || es_.has("ArrowRight")) {
+      if (heldKeys.has("KeyD") || heldKeys.has("ArrowRight")) {
         Be_.add(se_);
       }
-      if (es_.has("KeyA") || es_.has("ArrowLeft")) {
+      if (heldKeys.has("KeyA") || heldKeys.has("ArrowLeft")) {
         Be_.sub(se_);
       }
       if (Be_.lengthSq() > 0) {
@@ -2185,8 +2230,10 @@ async function init() {
     }
     poolEngine.update(dt);
     birdFlock.update(dt);
+    for (const fn of hooks.update) fn(dt);
     controls.update();
     renderer.render(scene, camera);
+    for (const fn of hooks.afterRender) fn();
   });
 }
 function createArchitecturalDeckContext(scene, surfaceTextures, terrainEngine, normalTextures = null) {
