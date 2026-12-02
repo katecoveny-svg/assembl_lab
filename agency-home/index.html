@@ -433,56 +433,36 @@ html.agency-landing #pavilion.journey{height:auto;min-height:0}
 .flagship-stage picture img {
   object-fit: cover;
   z-index: 1;
+  transition: opacity .45s ease;
 }
+.flagship-stage.is-live picture img { opacity: 0; pointer-events: none; }
 .flagship-stage iframe {
   z-index: 2;
   opacity: 0;
-  transition: opacity .35s ease;
+  transition: opacity .45s ease;
 }
 .flagship-stage.is-live iframe { opacity: 1; }
-.flagship-stage.is-switching iframe { opacity: .14; }
-.flagship-veil {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  background: rgba(23, 27, 22, .74);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: #F3EFE9;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity .24s ease;
-}
-.flagship-stage.is-switching .flagship-veil { opacity: 1; }
-.flagship-veil i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #D9BACB;
-  display: block;
-}
+.flagship-stage.is-switching iframe { opacity: 0; }
 .flagship-statement {
   position: absolute;
   z-index: 4;
-  left: 0;
-  bottom: 0;
-  width: min(64vw, 940px);
-  padding: clamp(42px, 5.5vw, 84px) var(--pad) clamp(24px, 3vw, 48px);
+  inset: auto 0 0 0;
+  width: 100%;
+  padding: clamp(56px, 8vh, 112px) var(--pad) clamp(26px, 3.2vw, 44px);
+  background: linear-gradient(
+    to top,
+    rgba(23, 27, 22, .86) 0%,
+    rgba(23, 27, 22, .54) 44%,
+    rgba(23, 27, 22, .14) 76%,
+    transparent 100%
+  );
   color: #FFFDFB;
   pointer-events: none;
   transition: opacity .32s ease, transform .32s ease;
 }
-.flagship-statement::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -26% -20% 0 0;
-  background: radial-gradient(ellipse at 10% 100%, rgba(24, 18, 22, .88) 0%, rgba(28, 21, 26, .74) 40%, rgba(28, 21, 26, .34) 68%, transparent 86%);
+.flagship-statement-in {
+  max-width: var(--max);
+  margin: 0 auto;
 }
 .flagship-statement .agency-place {
   font: 400 11.5px/1.4 PlexMono, ui-monospace, monospace;
@@ -644,9 +624,13 @@ html.agency-landing #pavilion.journey{height:auto;min-height:0}
 .flagship-rail-cta {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   padding: 6px 0;
   flex-shrink: 0;
+  margin-right: 176px;
+}
+@media (max-width: 1120px) {
+  .flagship-rail-cta { margin-right: 0; }
 }
 .flagship-rail-cta a {
   min-height: 40px;
@@ -823,21 +807,27 @@ html.agency-landing #pavilion.journey{height:auto;min-height:0}
 .dusk-viewer iframe {
   position: absolute;
   inset: 0;
+  z-index: 2;
   width: 100%;
   height: 100%;
   border: 0;
   display: block;
+  opacity: 0;
+  transition: opacity .4s ease;
 }
+.dusk-viewer.is-live iframe { opacity: 1; }
 .dusk-viewer.is-live img,
-.dusk-viewer.is-live .dusk-viewer-cta { display: none; }
+.dusk-viewer.is-live .dusk-viewer-cta { opacity: 0; pointer-events: none; }
 .dusk-viewer-cta {
   position: absolute;
   inset: 0;
+  z-index: 3;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   padding: 18px;
   background: linear-gradient(180deg, rgba(20, 24, 19, .05) 38%, rgba(20, 24, 19, .82) 100%);
+  transition: opacity .3s ease;
 }
 .dusk-viewer-exit {
   position: absolute;
@@ -934,24 +924,22 @@ html.agency-landing #pavilion.journey{height:auto;min-height:0}
 <div class="flagship-stage" id="agency-flagship-stage">
   <picture>
     <source media="(max-width:680px)" srcset="/pavilion/assets/garden-arrival-phone.webp">
-    <img src="/pavilion/assets/garden-arrival-wide.webp" width="1440" height="794" fetchpriority="high" alt="Live WebGPU 3D Landscape, Garden and Pool Pro configurator by assembl.">
+    <img id="agency-hero-poster" src="/pavilion/assets/garden-arrival-wide.webp" width="1440" height="794" fetchpriority="high" alt="Live WebGPU 3D Landscape, Garden and Pool Pro configurator by assembl.">
   </picture>
-  <div class="flagship-veil" id="agency-flagship-veil" aria-hidden="true">
-    <i></i>
-    <span style="font:400 11px/1 PlexMono,ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase" id="agency-veil-text">Loading live WebGPU studio…</span>
-  </div>
   <div class="flagship-corner">
-    <span class="flagship-pill pill-telemetry" id="agency-telemetry"><i aria-hidden="true"></i><span>Live WebGPU · 57 Draw Calls</span></span>
+    <span class="flagship-pill pill-telemetry" id="agency-telemetry"><i aria-hidden="true"></i><span>Initialising WebGPU 3D…</span></span>
     <button type="button" class="flagship-pill" id="agency-toggle-title" aria-pressed="false">Explore 3D</button>
     <button type="button" class="flagship-pill" id="agency-stage-fs" aria-label="Toggle fullscreen 3D experience">Fullscreen ⛶</button>
   </div>
   <div class="flagship-statement" id="agency-statement">
-    <p class="agency-place">Full-service agency · Tāmaki Makaurau, Auckland</p>
-    <h1 id="garden-title">Business solutions assembled for the agentic era.</h1>
-    <p class="flagship-statement-sub" id="agency-hero-sub">Live WebGPU 3D configurators, autonomous workflows, and real-time Aotearoa data — running straight in your browser at 60 FPS.</p>
-    <div class="flagship-statement-actions">
-      <button type="button" class="flagship-btn-light" id="agency-enter-3d">Step into Live 3D ▸</button>
-      <a class="flagship-btn-dark" href="#flagships">Explore Flagship Builds ↓</a>
+    <div class="flagship-statement-in">
+      <p class="agency-place">Full-service agency · Tāmaki Makaurau, Auckland</p>
+      <h1 id="garden-title">Business solutions assembled for the agentic era.</h1>
+      <p class="flagship-statement-sub" id="agency-hero-sub">Live WebGPU 3D configurators, autonomous workflows, and real-time Aotearoa data — running straight in your browser at 60 FPS.</p>
+      <div class="flagship-statement-actions">
+        <button type="button" class="flagship-btn-light" id="agency-enter-3d">Step into Live 3D ▸</button>
+        <a class="flagship-btn-dark" href="#flagships">Explore Flagship Builds ↓</a>
+      </div>
     </div>
   </div>
 </div>
@@ -960,37 +948,44 @@ html.agency-landing #pavilion.journey{height:auto;min-height:0}
   <div class="flagship-rail-in">
     <div class="flagship-tabs" id="agency-flagship-tabs" role="tablist" aria-label="Switch live flagship 3D experience">
       <button type="button" class="flagship-tab" role="tab" id="ag-tab-landscape" aria-selected="true" tabindex="0"
-        data-src="https://lab.assembl.co.nz/nz-planting-studio/assembl-landscape-pool-pro.html"
+        data-embed="https://lab.assembl.co.nz/nz-planting-studio/assembl-landscape-pool-pro.html?embed=hero"
+        data-full="https://lab.assembl.co.nz/nz-planting-studio/assembl-landscape-pool-pro.html"
+        data-poster="/pavilion/assets/garden-arrival-wide.webp"
         data-title="Landscape, Garden &amp; Pool Pro"
-        data-telemetry="Live WebGPU · 57 Draw Calls · Clause F9 + HIRB"
+        data-telemetry="Live WebGPU · Drag to Orbit"
         data-sub="5 architectural pool shapes, Beer–Lambert underwater optics, sloped terrain excavation, live NZBC Clause F9 &amp; LINZ HIRB compliance, iPhone AR, and 60fps Rec 10s.">
         01 · Landscape &amp; Pool Pro
       </button>
       <button type="button" class="flagship-tab" role="tab" id="ag-tab-arch" aria-selected="false" tabindex="-1"
-        data-src="https://lab.assembl.co.nz/architecture/nz-architecture-configurator.html"
+        data-embed="https://lab.assembl.co.nz/architecture/nz-architecture-configurator.html?embed=hero"
+        data-full="https://lab.assembl.co.nz/architecture/nz-architecture-configurator.html"
+        data-poster="./img/flagship-arch.webp"
         data-title="NZ Bush Architecture &amp; Interiors"
-        data-telemetry="Live WebGPU · 3-Level Pavilion · Twilight Dusk"
+        data-telemetry="Live WebGPU · Twilight Dusk · Drag to Orbit"
         data-sub="Cantilevered New Zealand bush pavilion with Formhavn swatches, glowing twilight interiors, ported Pōhutukawa &amp; Ponga bush, live LINZ boundaries, and NZD proposals.">
         02 · Bush Architecture
       </button>
       <button type="button" class="flagship-tab" role="tab" id="ag-tab-yacht" aria-selected="false" tabindex="-1"
-        data-src="https://lab.assembl.co.nz/architecture/yacht-configurator.html"
+        data-embed="https://lab.assembl.co.nz/architecture/yacht-configurator.html?embed=hero"
+        data-full="https://lab.assembl.co.nz/architecture/yacht-configurator.html"
+        data-poster="./img/flagship-yacht.webp"
         data-title="NZ Luxury Motor Yacht Fleet"
-        data-telemetry="Live WebGPU · Open-Meteo Hauraki Gulf Sea"
+        data-telemetry="Live WebGPU · Hauraki Gulf Sea · Drag to Orbit"
         data-sub="Four unbranded Australasian hulls riding live Open-Meteo Hauraki Gulf 3D Gerstner swell with 4-point buoyancy, cutaway saloon interiors, and NZ cruising range math.">
         03 · NZ Yacht Fleet
       </button>
       <button type="button" class="flagship-tab" role="tab" id="ag-tab-taonga" aria-selected="false" tabindex="-1"
-        data-src="https://lab.assembl.co.nz/manu/taonga-atlas.html"
+        data-embed="https://lab.assembl.co.nz/manu/taonga-atlas.html?embed=hero"
+        data-full="https://lab.assembl.co.nz/manu/taonga-atlas.html"
+        data-poster="./img/flagship-taonga.webp"
         data-title="Aotearoa Taonga WebGPU Atlas v7"
-        data-telemetry="Live WebGPU · plumageMaterial TSL &amp; Micro-Scales"
+        data-telemetry="Live WebGPU · TSL Plumage · Drag to Orbit"
         data-sub="Ten indigenous Aotearoa fauna specimens with procedural TSL barb-strand plumage, micro-scale fish &amp; Tuatara shaders, and iridescent Pāua nacre.">
         04 · Taonga Atlas v7
       </button>
     </div>
     <div class="flagship-rail-cta">
-      <a class="cta-solid" id="agency-open-full" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-landscape-pool-pro.html" target="_blank" rel="noopener">Open Full Studio ↗</a>
-      <a class="cta-link" href="https://lab.assembl.co.nz/" target="_blank" rel="noopener">All Lab Builds ↗</a>
+      <a class="cta-solid" id="agency-open-full" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-landscape-pool-pro.html" target="_blank" rel="noopener">Open Full Configurator ↗</a>
     </div>
   </div>
 </div>
@@ -1038,7 +1033,7 @@ html.agency-landing #pavilion.journey{height:auto;min-height:0}
             <a class="dusk-btn-line" href="#brief-marine">White-label for your yard →</a>
           </div>
         </div>
-        <div class="dusk-viewer" id="dusk-yacht" data-live-src="https://lab.assembl.co.nz/architecture/yacht-configurator.html" data-live-title="NZ Luxury Motor Yacht Fleet — Live WebGPU 3D">
+        <div class="dusk-viewer" id="dusk-yacht" data-live-src="https://lab.assembl.co.nz/architecture/yacht-configurator.html?embed=hero" data-live-title="NZ Luxury Motor Yacht Fleet — Live WebGPU 3D">
           <img src="./img/flagship-yacht.webp" width="800" height="514" loading="lazy" decoding="async" alt="NZ Luxury Motor Yacht Fleet 3D configurator riding live Hauraki Gulf waves">
           <div class="dusk-viewer-cta">
             <button type="button" class="dusk-btn-rose" data-dusk-hydrate="dusk-yacht">Launch Live 3D Yacht Fleet Here ▸</button>
@@ -1049,7 +1044,7 @@ html.agency-landing #pavilion.journey{height:auto;min-height:0}
 
       <!-- Flagship Spread 02: NZ Bush Architecture & Interiors -->
       <article class="dusk-spread is-alt">
-        <div class="dusk-viewer" id="dusk-arch" data-live-src="https://lab.assembl.co.nz/architecture/nz-architecture-configurator.html" data-live-title="NZ Bush Architecture &amp; Interiors — Live WebGPU 3D">
+        <div class="dusk-viewer" id="dusk-arch" data-live-src="https://lab.assembl.co.nz/architecture/nz-architecture-configurator.html?embed=hero" data-live-title="NZ Bush Architecture &amp; Interiors — Live WebGPU 3D">
           <img src="./img/flagship-arch.webp" width="800" height="514" loading="lazy" decoding="async" alt="Cantilevered 3-level New Zealand bush pavilion at twilight with glowing cutaway interiors">
           <div class="dusk-viewer-cta">
             <button type="button" class="dusk-btn-rose" data-dusk-hydrate="dusk-arch">Launch Live Bush Pavilion Here ▸</button>
@@ -1118,7 +1113,7 @@ html.agency-landing #pavilion.journey{height:auto;min-height:0}
 <script>
 (function () {
   const stage = document.getElementById('agency-flagship-stage');
-  const veilText = document.getElementById('agency-veil-text');
+  const poster = document.getElementById('agency-hero-poster');
   const telemetry = document.getElementById('agency-telemetry');
   const heroSub = document.getElementById('agency-hero-sub');
   const fullLink = document.getElementById('agency-open-full');
@@ -1129,31 +1124,43 @@ html.agency-landing #pavilion.journey{height:auto;min-height:0}
   if (!stage || !tablist) return;
 
   const tabs = [...tablist.querySelectorAll('.flagship-tab')];
+  let activeTab = tabs[0];
   let frame = null;
-  let loadTimer = 0;
 
-  function ensureFrame(src, title) {
+  function setStatus(text) {
+    const telSpan = telemetry?.querySelector('span');
+    if (telSpan) telSpan.textContent = text;
+  }
+
+  // Wait for exact first-frame paint from our zero-chrome ?embed=hero studio — never show an SVG placeholder!
+  window.addEventListener('message', (e) => {
+    if (!e.data || e.data.type !== 'assembl-hero-ready') return;
+    if (frame && e.source === frame.contentWindow) {
+      stage.classList.add('is-live');
+      stage.classList.remove('is-switching');
+      setStatus(activeTab?.dataset.telemetry || 'Live WebGPU · Drag to Orbit');
+    } else {
+      document.querySelectorAll('.dusk-viewer iframe').forEach((ifr) => {
+        if (e.source === ifr.contentWindow) {
+          ifr.parentElement.classList.add('is-live');
+        }
+      });
+    }
+  });
+
+  function ensureFrame(embedSrc, title) {
     if (!frame) {
       frame = document.createElement('iframe');
       frame.allow = 'fullscreen; web-share';
       frame.referrerPolicy = 'origin';
-      frame.addEventListener('load', () => {
-        clearTimeout(loadTimer);
-        stage.classList.add('is-live');
-        stage.classList.remove('is-switching');
-      });
       stage.appendChild(frame);
     }
-    if (frame.getAttribute('src') !== src) {
+    if (frame.getAttribute('src') !== embedSrc) {
+      stage.classList.remove('is-live');
       stage.classList.add('is-switching');
-      veilText.textContent = 'Loading ' + title + '…';
+      setStatus('Warming ' + title + '…');
       frame.title = title + ' — Live WebGPU 3D';
-      frame.setAttribute('src', src);
-      clearTimeout(loadTimer);
-      loadTimer = setTimeout(() => {
-        stage.classList.add('is-live');
-        stage.classList.remove('is-switching');
-      }, 3600);
+      frame.setAttribute('src', embedSrc);
     }
   }
 
@@ -1165,6 +1172,7 @@ html.agency-landing #pavilion.journey{height:auto;min-height:0}
 
   function activateTab(tab, userTriggered) {
     if (!tab) return;
+    activeTab = tab;
     tabs.forEach((t) => {
       const active = t === tab;
       t.setAttribute('aria-selected', String(active));
@@ -1172,14 +1180,19 @@ html.agency-landing #pavilion.journey{height:auto;min-height:0}
     });
     tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
-    const src = tab.dataset.src;
+    const embedSrc = tab.dataset.embed;
+    const fullSrc = tab.dataset.full;
     const title = tab.dataset.title || '';
-    fullLink.href = src;
+    if (poster && tab.dataset.poster) {
+      const pic = poster.closest('picture');
+      const mobileSrc = pic?.querySelector('source');
+      if (mobileSrc) mobileSrc.srcset = tab.dataset.poster;
+      poster.src = tab.dataset.poster;
+    }
+    fullLink.href = fullSrc;
     heroSub.textContent = tab.dataset.sub || '';
-    const telSpan = telemetry?.querySelector('span');
-    if (telSpan) telSpan.textContent = tab.dataset.telemetry || 'Live WebGPU';
 
-    ensureFrame(src, title);
+    ensureFrame(embedSrc, title);
     if (userTriggered) setExploring(true);
   }
 
@@ -1200,16 +1213,14 @@ html.agency-landing #pavilion.journey{height:auto;min-height:0}
   });
 
   enterBtn?.addEventListener('click', () => {
-    const active = tabs.find((t) => t.getAttribute('aria-selected') === 'true') || tabs[0];
-    ensureFrame(active.dataset.src, active.dataset.title || 'Live Studio');
+    ensureFrame(activeTab.dataset.embed, activeTab.dataset.title || 'Live Studio');
     setExploring(true);
   });
 
   toggleBtn?.addEventListener('click', () => {
     const next = !stage.classList.contains('is-exploring');
     if (next && !frame) {
-      const active = tabs.find((t) => t.getAttribute('aria-selected') === 'true') || tabs[0];
-      ensureFrame(active.dataset.src, active.dataset.title || 'Live Studio');
+      ensureFrame(activeTab.dataset.embed, activeTab.dataset.title || 'Live Studio');
     }
     setExploring(next);
   });
@@ -1232,10 +1243,10 @@ html.agency-landing #pavilion.journey{height:auto;min-height:0}
     || matchMedia('(prefers-reduced-data: reduce)').matches
     || new URLSearchParams(location.search).get('renderer') === 'still';
   if (!limited && tabs[0]) {
-    ensureFrame(tabs[0].dataset.src, tabs[0].dataset.title || 'Landscape & Pool Pro');
+    ensureFrame(tabs[0].dataset.embed, tabs[0].dataset.title || 'Landscape & Pool Pro');
   }
 
-  // Click-to-hydrate Dusk flagship spreads (max 1 inline spotlight active at a time)
+  // Click-to-hydrate zero-chrome Dusk flagship spreads (max 1 inline spotlight active at a time)
   const viewers = [...document.querySelectorAll('.dusk-viewer')];
   function disposeViewer(el) {
     if (!el) return;
@@ -1247,14 +1258,13 @@ html.agency-landing #pavilion.journey{height:auto;min-height:0}
   }
   function hydrateViewer(id) {
     const el = document.getElementById(id);
-    if (!el || el.classList.contains('is-live')) return;
+    if (!el || el.querySelector('iframe')) return;
     viewers.forEach((other) => { if (other !== el) disposeViewer(other); });
     const ifr = document.createElement('iframe');
     ifr.src = el.dataset.liveSrc;
     ifr.title = el.dataset.liveTitle || 'Live WebGPU 3D Experience';
     ifr.allow = 'fullscreen; web-share';
     el.appendChild(ifr);
-    el.classList.add('is-live');
     const exitBtn = el.querySelector('.dusk-viewer-exit');
     if (exitBtn) exitBtn.hidden = false;
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1315,7 +1325,7 @@ html.agency-landing #pavilion.journey{height:auto;min-height:0}
 <article id="transport" class="transport"><header class="transport-head"><p class="eyebrow">Transport / Tāmaki Makaurau</p><h3>Auckland Live</h3><p>Follow a bus, train or ferry at its last reported position. Switch vehicles or open your route before you leave.</p></header>
 <div class="city-window" id="auckland-city"><img src="/pavilion/assets/auckland-live.webp?v=f302d454c9" loading="lazy" alt="A modelled passenger ferry at a reported position on the Waitematā Harbour, with Auckland behind it."><div id="city-host"></div></div>
 <div class="transport-controls"><div class="fleet-modes" role="group" aria-label="Follow a reported vehicle"><button type="button" data-mode="bus" disabled>Bus</button><button type="button" data-mode="ferry" disabled>Ferry</button><button type="button" data-mode="train" disabled>Train</button></div><p id="ak-status" role="status">Auckland Transport vehicle positions</p><button type="button" id="ak-fly" hidden>Next vehicle</button><a id="ak-trip" href="https://lab.assembl.co.nz/auckland/live/?view=3d">Open Auckland Live ↗</a><form action="https://lab.assembl.co.nz/auckland/live/" method="get"><input type="hidden" name="view" value="3d"><label for="ak-route">Find a route</label><input id="ak-route" name="route" placeholder="e.g. 70 or NX1" required maxlength="16"><button>Find route ↗</button></form></div>
-<p class="survey-source">Vehicle models illustrate the fleet type. Locations come from the latest Auckland Transport reports. Landmark distances use Auckland Transport’s <a href="https://at.govt.nz/about-us/at-data-sources/general-transit-feed-specification">published stop locations</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). City model from LINZ terrain, Auckland Council aerial photography and OpenStreetMap buildings. Ferry façade and glazing textures adapted from <a href="https://commons.wikimedia.org/wiki/File:Auckland_Ferry_Terminal_from_Harbour.jpg">Alexander Klink’s harbour photograph</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>). <a href="https://www.openstreetmap.org/copyright">OpenStreetMap credits</a> · <a href="https://registry.opendata.aws/nz-imagery/">Aerial imagery source</a>.</p></article><div class="more-tools"><a class="tool" target="_blank" rel="noopener" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-pool-configurator.html"><img loading="lazy" decoding="async" width="800" height="514" src="./img/flagship-pool.webp" alt="Standalone Architectural Pool Configurator with LINZ parcel boundary and 35,000 L Building Act consent check."><div><p class="eyebrow">Standalone Pool Studio · Clause F9 &amp; 35,000 L</p><h4>Fit a pool on any NZ section ↗</h4><p>Test 5 pool shapes including draggable freeform on real LINZ boundaries with instant 35,000 L consent checks and Rec 10s capture.</p></div></a><a class="tool" target="_blank" rel="noopener" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-pbr-material-lab.html"><img loading="lazy" decoding="async" width="800" height="514" src="./img/flagship-materials.webp" alt="4K WebGPU PBR Material Lab baking procedural New Zealand stone, timber and metal packs."><div><p class="eyebrow">4K PBR Material Lab · Procedural Surfaces</p><h4>Author and bake 4K NZ materials ↗</h4><p>Build procedural stone, cedar, concrete, and metal surfaces in WebGPU and export 5-map 4K packs plus portable JSON presets.</p></div></a><a class="tool" target="_blank" rel="noopener" href="https://lab.assembl.co.nz/auckland/live/bus-live-3d.html"><img loading="lazy" decoding="async" width="800" height="514" src="./img/flagship-bus.webp" alt="Auckland Live 3D Bus Tracker along St Heliers to Waitematā Route 413."><div><p class="eyebrow">Civic Telemetry · Live Auckland Transport</p><h4>Track Route 413 buses in real-time 3D ↗</h4><p>Live AT vehicle telemetry interpolated along the St Heliers – Waitematā corridor with 13 corridor stops and live ETAs.</p></div></a><a class="tool" target="_blank" rel="noopener" href="https://lab.assembl.co.nz/reality/"><img loading="lazy" decoding="async" src="./img/preview-landscape-v6.jpg" alt="Photorealistic 3D Gaussian Splat reality capture combined with live architectural design."><noscript><img loading="lazy" decoding="async" src="./img/preview-landscape-v6.jpg" alt="Reality Capture 3DGS Showcase."></noscript><div><p class="eyebrow">Reality Capture · 3D Gaussian Splatting</p><h4>Walk real spaces in the browser ↗</h4><p>Turn a 2-minute iPhone scan into a 60 FPS photographic walkthrough—then test new gardens, pools and finishes live inside it.</p></div></a><a class="tool" target="_blank" rel="noopener" href="https://lab.assembl.co.nz/architecture/"><img loading="lazy" decoding="async" src="./img/preview-pavilion-os.jpg" alt="Sunlit New Zealand coastal pavilion with Blender Nīkau palms, Pōhutukawa and reflecting pool."><noscript><img loading="lazy" decoding="async" src="./img/preview-pavilion-os.jpg" alt="Architecture OS coastal pavilion walkthrough."></noscript><div><p class="eyebrow">Client Approvals · Virtual Walkthrough</p><h4>Approve the home before you build ↗</h4><p>Walk clients through rooms, daylight and material choices in one sitting — cutting sign-off delays and costly on-site changes.</p></div></a><a class="tool" target="_blank" rel="noopener" href="https://lab.assembl.co.nz/architecture/#/envelope"><img loading="lazy" decoding="async" src="./img/preview-live-envelope.jpg" alt="3D LINZ parcel with 1 m LiDAR contours, frosted HIRB daylight envelope, wind vectors and IoT sensors."><noscript><img loading="lazy" decoding="async" src="./img/preview-live-envelope.jpg" alt="Live Site, HIRB Envelope and IoT Twin."></noscript><div><p class="eyebrow">Site Feasibility · Instant Compliance</p><h4>Check any NZ section in seconds ↗</h4><p>Type any New Zealand address to test boundaries, sunlight envelopes and site constraints with clients before committing to full drawings.</p></div></a><nav class="project-index" aria-label="More projects"><a data-open-roof href="/?view=pavilion&amp;roof=lift#pavilion">Lift the Pavilion roof <span>↗</span></a><a id="architecture" href="https://lab.assembl.co.nz/plan-studio/twins/16a/">16A · Review a floor plan in 3D <span>↗</span></a><a href="https://lab.assembl.co.nz/catalogue/" target="_blank" rel="noopener">All 84 Lab builds <span>↗</span></a><a href="/work/">Agency project archive <span>↗</span></a></nav></div></section>
+<p class="survey-source">Vehicle models illustrate the fleet type. Locations come from the latest Auckland Transport reports. Landmark distances use Auckland Transport’s <a href="https://at.govt.nz/about-us/at-data-sources/general-transit-feed-specification">published stop locations</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). City model from LINZ terrain, Auckland Council aerial photography and OpenStreetMap buildings. Ferry façade and glazing textures adapted from <a href="https://commons.wikimedia.org/wiki/File:Auckland_Ferry_Terminal_from_Harbour.jpg">Alexander Klink’s harbour photograph</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>). <a href="https://www.openstreetmap.org/copyright">OpenStreetMap credits</a> · <a href="https://registry.opendata.aws/nz-imagery/">Aerial imagery source</a>.</p></article><div class="more-tools"><a class="tool" target="_blank" rel="noopener" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-pool-configurator.html"><img loading="lazy" decoding="async" width="800" height="514" src="./img/flagship-pool.webp" alt="Standalone Architectural Pool Configurator with LINZ parcel boundary and 35,000 L Building Act consent check."><div><p class="eyebrow">Standalone Pool Studio · Clause F9 &amp; 35,000 L</p><h4>Fit a pool on any NZ section ↗</h4><p>Test 5 pool shapes including draggable freeform on real LINZ boundaries with instant 35,000 L consent checks and Rec 10s capture.</p></div></a><a class="tool" target="_blank" rel="noopener" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-pbr-material-lab.html"><img loading="lazy" decoding="async" width="800" height="514" src="./img/flagship-materials.webp" alt="4K WebGPU PBR Material Lab baking procedural New Zealand stone, timber and metal packs."><div><p class="eyebrow">4K PBR Material Lab · Procedural Surfaces</p><h4>Author and bake 4K NZ materials ↗</h4><p>Build procedural stone, cedar, concrete, and metal surfaces in WebGPU and export 5-map 4K packs plus portable JSON presets.</p></div></a><a class="tool" target="_blank" rel="noopener" href="https://lab.assembl.co.nz/auckland/live/bus-live-3d.html"><img loading="lazy" decoding="async" width="800" height="514" src="./img/flagship-bus.webp" alt="Auckland Live 3D Bus Tracker along St Heliers to Waitematā Route 413."><div><p class="eyebrow">Civic Telemetry · Live Auckland Transport</p><h4>Track Route 413 buses in real-time 3D ↗</h4><p>Live AT vehicle telemetry interpolated along the St Heliers – Waitematā corridor with 13 corridor stops and live ETAs.</p></div></a><a class="tool" target="_blank" rel="noopener" href="https://lab.assembl.co.nz/reality/"><img loading="lazy" decoding="async" src="./img/preview-landscape-v6.jpg" alt="Photorealistic 3D Gaussian Splat reality capture combined with live architectural design."><noscript><img loading="lazy" decoding="async" src="./img/preview-landscape-v6.jpg" alt="Reality Capture 3DGS Showcase."></noscript><div><p class="eyebrow">Reality Capture · 3D Gaussian Splatting</p><h4>Walk real spaces in the browser ↗</h4><p>Turn a 2-minute iPhone scan into a 60 FPS photographic walkthrough—then test new gardens, pools and finishes live inside it.</p></div></a><a class="tool" target="_blank" rel="noopener" href="https://lab.assembl.co.nz/architecture/"><img loading="lazy" decoding="async" src="./img/preview-pavilion-os.jpg" alt="Sunlit New Zealand coastal pavilion with Blender Nīkau palms, Pōhutukawa and reflecting pool."><noscript><img loading="lazy" decoding="async" src="./img/preview-pavilion-os.jpg" alt="Architecture OS coastal pavilion walkthrough."></noscript><div><p class="eyebrow">Client Approvals · Virtual Walkthrough</p><h4>Approve the home before you build ↗</h4><p>Walk clients through rooms, daylight and material choices in one sitting — cutting sign-off delays and costly on-site changes.</p></div></a><a class="tool" target="_blank" rel="noopener" href="https://lab.assembl.co.nz/architecture/#/envelope"><img loading="lazy" decoding="async" src="./img/preview-live-envelope.jpg" alt="3D LINZ parcel with 1 m LiDAR contours, frosted HIRB daylight envelope, wind vectors and IoT sensors."><noscript><img loading="lazy" decoding="async" src="./img/preview-live-envelope.jpg" alt="Live Site, HIRB Envelope and IoT Twin."></noscript><div><p class="eyebrow">Site Feasibility · Instant Compliance</p><h4>Check any NZ section in seconds ↗</h4><p>Type any New Zealand address to test boundaries, sunlight envelopes and site constraints with clients before committing to full drawings.</p></div></a><nav class="project-index" aria-label="More projects"><a data-open-roof href="/?view=pavilion&amp;roof=lift#pavilion">Lift the Pavilion roof <span>↗</span></a><a id="architecture" href="https://lab.assembl.co.nz/plan-studio/twins/16a/">16A · Review a floor plan in 3D <span>↗</span></a><a href="https://lab.assembl.co.nz/" target="_blank" rel="noopener">Explore assembl. Lab <span>↗</span></a><a href="/work/">Agency project archive <span>↗</span></a></nav></div></section>
 <div class="studio-info"><details id="studio-details"><summary>About the agency &amp; common questions</summary><div class="original-studio"><section class="band sec what" id="what" aria-labelledby="what-h">
   <div class="wrap">
     <h2 id="what-h">What we can build with you.</h2>
