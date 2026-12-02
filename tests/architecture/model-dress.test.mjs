@@ -244,7 +244,8 @@ test('the 3D page hooks it in with a few marked lines, and keeps ground, terrain
   assert.match(plan, /if \(dressed\) layers\.push\(\.\.\.dressed\.layers\);/);
   const src = readFileSync(new URL('../../plan-studio/twins/src/twin/dressModel.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /siteGround|modelGround|camPath|cameraPath|realGround/, 'no ground or camera-path code in the dress module');
-  assert.match(src, /Finishes: interpreted from the model’s classes and material names/);
+  assert.match(src, /FINISHES_LABEL/);   // the panel's line: dressSurfaces.ts (tests/architecture/studio-look.test.mjs)
+  assert.match(readFileSync(new URL('../../plan-studio/twins/src/twin/dressSurfaces.ts', import.meta.url), 'utf8'), /Finishes interpreted from the model’s classes and names; choices are proposed, not specified/);
   assert.match(src, /As it is/); assert.match(src, /Model’s colours/); assert.match(src, /Finished look/);
   // it never moves a part: no position, rotation, scale or matrix writes on the model's meshes
   assert.doesNotMatch(src, /p\.mesh\.(position|rotation|scale|matrix)\b\s*[.=]/);

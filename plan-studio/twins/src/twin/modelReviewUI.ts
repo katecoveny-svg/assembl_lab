@@ -55,7 +55,7 @@ export async function reviewPanel(app:App, o:{
     }catch(e){msg.textContent=(e as Error).message;}
   }
   add('h4','Points of interest');
-  const desc=add('p','Walk with the existing controls, or choose a view below. Walk in an opened IFC or GLB does not stop at walls. Views are stops, not an approved route.');
+  const desc=add('p','Walk with the existing controls, or choose a view below. Walk (W A S D and mouse, or the thumb pad on a phone): walls and glazing stop you, doorways let you through, stairs and ramps carry you from the model’s own surfaces. Views are stops, not an approved route.');
   const actions=add('div','');actions.className='model-review-points';
   const detail=add('p','');detail.setAttribute('aria-live','polite');
   const markerRoot=document.createElement('div');markerRoot.className='model-review-markers';app.canvas.parentElement?.append(markerRoot);

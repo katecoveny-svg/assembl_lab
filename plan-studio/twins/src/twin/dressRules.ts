@@ -102,12 +102,12 @@ const STRUCT = ['IfcColumn', 'IfcBeam', 'IfcFooting', 'IfcPile', 'IfcStair', 'If
 
 // --- the table ---------------------------------------------------------------------------------------------------------
 // First match wins. Edit here: every rule says why, and the page shows that reason against each part.
-const GLASSY = /\b(glass|glazing|glazed|glaz|vitr|pane|window ?glass)\b|glass/i;
-const TIMBER = /timber|wood|cedar|oak|pine|larch|kwila|ply(wood)?\b|veneer|bamboo|totara|rimu|macrocarpa|weatherboard/i;
+const GLASSY = /\b(glass|glazing|glazed|glaz|vitr|pane|window ?glass)\b|glass|window[ _]?pane|curtain[ _-]?panel/i;
+const TIMBER = /timber|wood|cedar|oak|pine|larch|kwila|ply(wood)?\b|veneer|bamboo|totara|rimu|macrocarpa|weatherboard|soffit|batten|\bclt\b|glulam|shiplap/i;
 const BRICK = /brick|masonry|clay block|bagged/i;
-const CONCRETE = /concrete|precast|tilt.?slab|cement|cast.?in.?place|\bcip\b|blockwork|concrete block|\bblock\b/i;
-const PLASTER = /plaster|stucco|render|gib|plasterboard|gypsum|paint/i;
-const METAL = /metal|steel|alu|alumin|zinc|copper|chrome|stainless|iron|colorsteel|anodis/i;
+const CONCRETE = /concrete|precast|tilt.?slab|cement|cast.?in.?place|\bcip\b|blockwork|concrete block|\bblock\b|foundation|footing/i;
+const PLASTER = /plaster|stucco|render|gib|plasterboard|gypsum|drywall|paint/i;
+const METAL = /metal|steel|alu|alumin|zinc|copper|chrome|stainless|iron|colorsteel|anodis|handrail|balustrade/i;
 const FABRIC = /fabric|upholster|textile|cushion|sofa|couch|lounge|armchair|carpet|wool|leather|curtain|drape|mattress|bed\b/i;
 const PAVING = /pav(er|ing|ers)|terrace|patio|courtyard|foot ?path|\bpath|driveway|hardscape|hard landscap|kerb|forecourt|plaza/i;
 const LAWN = /lawn|grass|turf/i;
@@ -169,7 +169,8 @@ export const RULES: Rule[] = [
   { id: 'shading', cls: ['IfcShadingDevice'], words: TIMBER, finish: 'timber', why: 'timber shading' },
   { id: 'shading', cls: ['IfcShadingDevice'], finish: 'mullion', why: 'shading devices are taken as dark aluminium' },
   // by material name alone (a GLB with no classes, or a class the table does not list)
-  { id: 'mat-asphalt', words: /asphalt|tarmac|bitumen|\broad\b|carpark|car park/i, finish: 'asphalt', why: 'its material is named as asphalt or road' },
+  { id: 'mat-roof', words: /\broof|fascia|gutter|colou?rsteel|standing[ _-]?seam|corrugat|flashing/i, finish: 'roof', why: 'its material is named as roofing' },
+  { id: 'mat-asphalt', words: /asphalt|tarmac|bitumen|\broad\b|carpark|car park|parking/i, finish: 'asphalt', why: 'its material is named as asphalt or road' },
   { id: 'mat-alum', words: /\balum/i, finish: 'mullion', why: 'its material is named as aluminium: taken as the dark anodised frames and fins the architect’s renders show' },
   { id: 'mat-brick', words: BRICK, finish: 'brick', why: 'its material is named as brick' },
   { id: 'mat-paving', words: PAVING, finish: 'paving', why: 'its material is named as paving' },
