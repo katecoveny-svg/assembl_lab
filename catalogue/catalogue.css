@@ -120,6 +120,7 @@ html.lenis,html.lenis body{height:auto}
 
 .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(16px,1.8vw,28px)}
 .card{grid-column:span 3;position:relative;display:flex;flex-direction:column}
+.anchor{display:block;height:0;scroll-margin-top:96px}
 .card--flag{grid-column:span 6}
 .card__link{display:flex;flex-direction:column;flex:1;text-decoration:none;border-radius:var(--r-card);transition:transform .35s var(--ease)}
 .card__link:hover{transform:translateY(-4px)}
@@ -136,14 +137,15 @@ html.lenis,html.lenis body{height:auto}
 .net{font-size:13px;color:var(--mauve)}
 .card h3{font-size:22px;font-weight:500;line-height:1.08;letter-spacing:-.035em}
 .card--flag h3{font-size:clamp(28px,2.4vw,40px);letter-spacing:-.05em}
-.promise{font-size:15px;line-height:1.45;color:var(--mauve);max-width:48ch}
+.promise{font-size:15px;line-height:1.45;color:var(--mauve);max-width:48ch;margin-bottom:8px}
 .card--flag .promise{font-size:17px}
-.open{margin-top:auto;padding-top:6px;display:inline-flex;align-items:center;gap:10px;align-self:flex-start;min-height:40px;padding-inline:16px;border-radius:999px;border:1px solid #33212F38;font-size:14px;font-weight:500;transition:background-color .2s,color .2s,border-color .2s}
+.open{margin-top:auto;display:inline-flex;align-items:center;gap:10px;align-self:flex-start;min-height:40px;padding-inline:16px;border-radius:999px;border:1px solid #33212F38;font-size:14px;font-weight:500;transition:background-color .2s,color .2s,border-color .2s}
 .card__link:hover .open{background:var(--ink);color:var(--ivory);border-color:var(--ink)}
 .card--flag .open{background:var(--ink);color:var(--ivory);border-color:var(--ink)}
 .card--flag .card__link:hover .open{background:var(--plum)}
-.also{display:flex;gap:14px;padding:8px 4px 0}
-.also a{font-size:14px;font-weight:500;color:var(--ink);min-height:36px;display:inline-flex;align-items:center;gap:6px}
+/* the second link sits on the action row, so every Open button in a row lines up at the card's foot */
+.also{position:absolute;right:4px;bottom:4px;display:flex;gap:14px;padding:0}
+.also a{font-size:14px;font-weight:500;color:var(--ink);min-height:40px;display:inline-flex;align-items:center;gap:6px}
 .also a:hover{text-decoration-thickness:2px}
 
 /* one flagship alone in its row runs full width, picture beside the words */
