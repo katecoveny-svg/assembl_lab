@@ -56,3 +56,6 @@
 
 # scroll kit: build tooling, not served
 /tools/scroll-kit/
+
+# Landscape & Pool Studio: editable source and build config, not served (build output is nz-planting-studio/studio-v9.2.html)
+/nz-planting-studio/studio-src/
