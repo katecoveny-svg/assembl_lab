@@ -1,0 +1,560 @@
+{
+  "_about": "Curation for the lab catalogue (tools/catalogue/build.mjs). The inventory says what exists; this file says how each public tool is named and promised, in plain NZ English, and which pages stay off the front page and why. Keys are inventory paths. Order inside a group follows the order here. 'still' is a repo image used instead of the inventory screenshot (a cleaner render); 'still_fallback' is used only when the inventory has no screenshot yet. Status: live (ready to use, on real data or your own input), prototype (working, still being shaped), simulation (a model with fictional or example data).",
+  "groups": [
+    {
+      "id": "architecture",
+      "name": "Architecture",
+      "lede": "Plans in, a model you can walk, check and share.",
+      "from": [
+        "Architecture platform"
+      ],
+      "status": "prototype",
+      "alias": "tools"
+    },
+    {
+      "id": "landscape",
+      "name": "Landscape & pool",
+      "lede": "Fit a pool and a landscape to a real New Zealand site.",
+      "from": [
+        "Landscape & pool"
+      ],
+      "status": "prototype"
+    },
+    {
+      "id": "planting",
+      "name": "Planting & garden",
+      "lede": "Native planting you can paint, grow and price.",
+      "from": [
+        "Planting & garden"
+      ],
+      "status": "prototype"
+    },
+    {
+      "id": "manu",
+      "name": "Manu, birds & taonga",
+      "lede": "Birds and specimens of Aotearoa, modelled in code and cited.",
+      "from": [
+        "Manu, birds & taonga"
+      ],
+      "status": "live",
+      "alias": "field-guides"
+    },
+    {
+      "id": "live-data",
+      "name": "Live NZ data",
+      "lede": "Public New Zealand data, drawn in 3D as it updates.",
+      "from": [
+        "Live NZ data twins"
+      ],
+      "status": "live"
+    },
+    {
+      "id": "reality",
+      "name": "Reality capture",
+      "lede": "Real places and objects as Gaussian splats in the browser.",
+      "from": [
+        "Reality / 3DGS"
+      ],
+      "status": "prototype"
+    },
+    {
+      "id": "instruments",
+      "name": "Instruments & music",
+      "lede": "Instruments and toys built in code. Play them in the browser.",
+      "from": [
+        "Instruments, music & AR"
+      ],
+      "status": "live"
+    },
+    {
+      "id": "twins",
+      "name": "Industry twins",
+      "lede": "Change one thing in a working model of a business and watch what moves.",
+      "from": [
+        "Agency demos & industry twins"
+      ],
+      "status": "simulation"
+    },
+    {
+      "id": "other",
+      "name": "Other",
+      "lede": "More from the lab.",
+      "from": [
+        "Study (assembly student app)",
+        "Other / legacy / tooling"
+      ],
+      "status": "live"
+    }
+  ],
+  "tools": {
+    "architecture/index.html": {
+      "title": "Architecture operations",
+      "promise": "Run a practice's projects from first site visit to completion, with every stage, task and document in one place.",
+      "flagship": true
+    },
+    "plan-studio/twins/16a/index.html": {
+      "title": "Two timber homes, plan to twin",
+      "promise": "Walk two furnished timber homes built from their plans, check clearances and try finishes.",
+      "flagship": true,
+      "still": "lab/v3/img/tiles/16a-cutaway-r2.webp"
+    },
+    "plan-studio/twins/drop/index.html": {
+      "title": "Drop a plan, get a twin",
+      "promise": "Drop a plan PDF, IFC or GLB and get a furnished 3D house on real ground.",
+      "flagship": true
+    },
+    "architecture/nz-architecture-configurator.html": {
+      "add": {
+        "group": "architecture",
+        "offline_class": "single-file"
+      },
+      "title": "House configurator",
+      "promise": "Choose cladding, roofing and joinery for a New Zealand pavilion, then look through the kitchen, bathroom and courtyard in 3D.",
+      "flagship": true
+    },
+    "architecture/yacht-configurator.html": {
+      "add": {
+        "group": "architecture",
+        "offline_class": "single-file"
+      },
+      "title": "Motor yacht configurator",
+      "promise": "Pick the hull colour, teak and glass for a motor yacht, then look around the cockpit, saloon and flybridge."
+    },
+    "plan-studio/studio/index.html": {
+      "title": "Plan Studio",
+      "promise": "Drop a plan PDF and get a measured 3D model with a Building Code pre-check you can trust."
+    },
+    "plan-studio/index.html": {
+      "title": "Plan Studio, the overview",
+      "promise": "See how a 2D plan becomes a measured, checked 3D model, step by step."
+    },
+    "plan-studio/twins/services/index.html": {
+      "title": "Services from a plan",
+      "promise": "Lay out heating, ventilation, drainage, water and power from a plan, then step through the build."
+    },
+    "plan-studio/points/index.html": {
+      "title": "Plan as a point cloud",
+      "promise": "See a plan model as points, coloured by material or by Building Code check."
+    },
+    "plan-studio/library/index.html": {
+      "title": "Design inventory",
+      "promise": "Browse 78 real 3D furniture, fixture and planting pieces that the plan tools can place."
+    },
+    "trades/index.html": {
+      "title": "Trades twin",
+      "promise": "Turn a plan into a draft quote from confirmed measurements, your rates, waste and GST. A person signs it off.",
+      "status": "prototype"
+    },
+    "render-review/index.html": {
+      "title": "Render review",
+      "promise": "Put a model render beside a look study and agree what changes before anyone re-renders."
+    },
+    "waiheke-hero/index.html": {
+      "title": "Coastal pavilion",
+      "promise": "A full-screen coastal pavilion in 3D, lit from twilight to daylight."
+    },
+    "nz-planting-studio/studio-v9.2.html": {
+      "include": true,
+      "title": "assembl. Landscape & Pool Studio",
+      "promise": "Match a site photo, load the LINZ boundary, shape the pool and planting, and make client renders in one studio.",
+      "flagship": true,
+      "still_fallback": "lab/v3/img/tiles/garden-walk-wide.webp"
+    },
+    "landscape/index.html": {
+      "title": "Earlier landscape studio",
+      "promise": "The first landscape studio: a site photo and LINZ parcel, with house, pool and native planting laid out in 3D."
+    },
+    "nz-planting-studio/assembl-pool-configurator.html": {
+      "title": "Pool configurator",
+      "promise": "Fit one of five pool shapes to real land and get a design and compliance summary."
+    },
+    "nz-planting-studio/assembl-pbr-material-lab.html": {
+      "title": "Material lab",
+      "promise": "Make stone, timber, water and other surfaces in code and see them under real light."
+    },
+    "nz-planting-studio/assembl-aotearoa-garden-sandbox-v3.html": {
+      "title": "Aotearoa garden sandbox",
+      "promise": "Paint a native garden in plan or 3D on your own site, then take a finished still.",
+      "flagship": true
+    },
+    "nz-planting-studio/assembl-aotearoa-ikebana-photoreal.html": {
+      "title": "Botanical ikebana",
+      "promise": "Arrange bush and cliff blossoms in a stoneware bowl, lit like a studio photograph.",
+      "flagship": true
+    },
+    "nz-planting-studio/photo.html": {
+      "title": "Plant on a photo",
+      "promise": "Paint plants onto a photo of your own garden and see what the planting would cost."
+    },
+    "manu/index.html": {
+      "title": "Manu, birds of Aotearoa",
+      "promise": "Eight native birds at the same scale. Turn each one to see its bill, feet and tail, then check how to tell it apart.",
+      "flagship": true,
+      "still": "manu/stills/piwakawaka-1200.webp",
+      "fit": "contain"
+    },
+    "manu/taonga-atlas.html": {
+      "title": "Taonga specimen atlas",
+      "promise": "A natural-history atlas of Aotearoa, beginning with the kōtare, its feathers lit in real time.",
+      "flagship": true
+    },
+    "manu/compare/index.html": {
+      "title": "Compare two birds",
+      "promise": "Put two birds side by side: length, weight, bill, diet and conservation status, every fact cited."
+    },
+    "manu/tui/index.html": {
+      "title": "Tūī",
+      "promise": "The tūī up close: a 3D bird with labelled anatomy, range, diet and status.",
+      "still": "manu/stills/tui-1200.webp",
+      "fit": "contain"
+    },
+    "manu/kereru/index.html": {
+      "title": "Kererū",
+      "promise": "The kererū up close: the pigeon that carries the forest's big seeds.",
+      "still": "manu/stills/kereru-1200.webp",
+      "fit": "contain"
+    },
+    "manu/piwakawaka/index.html": {
+      "title": "Pīwakawaka",
+      "promise": "The pīwakawaka up close: the fantail and the tail it steers with.",
+      "still": "manu/stills/piwakawaka-1200.webp",
+      "fit": "contain"
+    },
+    "manu/korimako/index.html": {
+      "title": "Korimako",
+      "promise": "The korimako up close: the bellbird and the song that changes from place to place.",
+      "still": "manu/stills/korimako-1200.webp",
+      "fit": "contain"
+    },
+    "manu/hihi/index.html": {
+      "title": "Hihi",
+      "promise": "The hihi up close: a rare stitchbird that survived on one island.",
+      "still": "manu/stills/hihi-1200.webp",
+      "fit": "contain"
+    },
+    "manu/toutouwai/index.html": {
+      "title": "Toutouwai",
+      "promise": "The toutouwai up close: the North Island robin that feeds on the forest floor.",
+      "still": "manu/stills/toutouwai-1200.webp",
+      "fit": "contain"
+    },
+    "manu/miromiro/index.html": {
+      "title": "Miromiro",
+      "promise": "The miromiro up close: the tomtit, small, bold and black and white or yellow.",
+      "still": "manu/stills/miromiro-1200.webp",
+      "fit": "contain"
+    },
+    "manu/tauhou/index.html": {
+      "title": "Tauhou",
+      "promise": "The tauhou up close: the silvereye that flew here on its own.",
+      "still": "manu/stills/tauhou-1200.webp",
+      "fit": "contain"
+    },
+    "matariki-sky/index.html": {
+      "title": "Matariki sky",
+      "promise": "Fly into the Matariki cluster, drawn in 3D from real star data."
+    },
+    "moss-and-rain/index.html": {
+      "title": "Why does moss turn green in the rain?",
+      "promise": "Wet one patch of silvery moss, leave another dry and compare the leaf tips.",
+      "status": "simulation",
+      "still": "moss-and-rain/dry.webp"
+    },
+    "auckland/live/index.html": {
+      "title": "Auckland Live",
+      "promise": "Find your bus, train or ferry and see where it last reported, in 3D, before you leave.",
+      "flagship": true
+    },
+    "waitemata-tides/index.html": {
+      "title": "Waitematā tides",
+      "promise": "See when the harbour's tide turns, then sail a boat across the water at that height.",
+      "flagship": true
+    },
+    "roof-solar/index.html": {
+      "title": "Roof solar",
+      "promise": "Move the sun across a mapped roof, see where shade falls and estimate what panels would make.",
+      "flagship": true,
+      "still": "lab/v3/img/tiles/solar-plate.webp"
+    },
+    "auckland/index.html": {
+      "title": "Auckland, understood",
+      "promise": "A learning map of Tāmaki Makaurau from real coastline, streets and building footprints."
+    },
+    "auckland/3d/index.html": {
+      "title": "Auckland in 3D",
+      "promise": "The city centre's buildings at true height, with recent earthquakes from GeoNet."
+    },
+    "auckland/live/bus-live-3d.html": {
+      "title": "Follow a bus in 3D",
+      "promise": "Ride along one Auckland route and follow a bus as it reports its position."
+    },
+    "tourism/index.html": {
+      "title": "Tourism flows",
+      "promise": "Guest nights, rooms and visitor spend by region, month by month, on a 3D map of the country."
+    },
+    "waitemata-tides/tables/index.html": {
+      "title": "Auckland tide tables",
+      "promise": "Plain monthly tide tables for Auckland, 2025 to 2029, from LINZ predictions."
+    },
+    "evidence/index.html": {
+      "title": "Public evidence",
+      "promise": "Every public record behind the lab's models, with its source, licence and how fresh it is."
+    },
+    "sea/index.html": {
+      "title": "Sea state",
+      "promise": "Set the wind, fetch and swell and watch a water taxi and ferry ride the sea it makes.",
+      "status": "simulation"
+    },
+    "reality/index.html": {
+      "title": "Reality capture",
+      "promise": "Walk a real place as a 3D Gaussian splat, right in your browser.",
+      "flagship": true
+    },
+    "capture/index.html": {
+      "title": "Capture",
+      "promise": "Film a car or object with your phone, guided step by step, for a 3D walkaround. Nothing is uploaded."
+    },
+    "capture/train/index.html": {
+      "title": "Train a splat",
+      "promise": "Turn your capture into a 3D splat on your own computer, in the browser."
+    },
+    "music/index.html": {
+      "title": "Instrument studies",
+      "promise": "Take a guitar, a snare and a piano action apart in 3D and see how each one makes its sound.",
+      "flagship": true
+    },
+    "instruments/particle-studio/index.html": {
+      "title": "Particle studio",
+      "promise": "Design a million-point particle system three ways: with blocks, by dragging in the scene, or in code.",
+      "flagship": true
+    },
+    "music/play/index.html": {
+      "title": "Play guitar",
+      "promise": "Pick a chord and strum a guitar in your browser."
+    },
+    "music/play/piano/index.html": {
+      "title": "Play piano",
+      "promise": "Play a white baby grand from your keyboard or with a tap."
+    },
+    "music/play/amp/index.html": {
+      "title": "Turn it up",
+      "promise": "A valve amp on a 4×12 cabinet. Turn the knobs and hear the tone change."
+    },
+    "instruments/time-sculpture/index.html": {
+      "title": "Time sculpture",
+      "promise": "Draw one stroke and watch it echo into a sculpture of time.",
+      "also": [
+        {
+          "label": "3D version",
+          "path": "instruments/time-sculpture-3d/index.html"
+        }
+      ]
+    },
+    "instruments/sonic-loom/index.html": {
+      "title": "Sonic loom",
+      "promise": "Weave strings across a loom and hear the picture play.",
+      "also": [
+        {
+          "label": "3D version",
+          "path": "instruments/sonic-loom-3d/index.html"
+        }
+      ]
+    },
+    "instruments/impossible-objects/index.html": {
+      "title": "Impossible objects",
+      "promise": "Stack isometric blocks and flip the drawing order to make shapes that can't exist.",
+      "also": [
+        {
+          "label": "3D version",
+          "path": "instruments/impossible-objects-3d/index.html"
+        }
+      ]
+    },
+    "instruments/reality-remix/index.html": {
+      "title": "Reality remix",
+      "promise": "Push, swirl and paint soft colour splats into your own artwork.",
+      "also": [
+        {
+          "label": "3D version",
+          "path": "instruments/reality-remix-3d/index.html"
+        }
+      ]
+    },
+    "instruments/liquid-playground/index.html": {
+      "title": "Liquid playground",
+      "promise": "Pour, stir and marble coloured liquid made of drops.",
+      "also": [
+        {
+          "label": "3D version",
+          "path": "instruments/liquid-playground-3d/index.html"
+        }
+      ]
+    },
+    "instruments/soft-matter/index.html": {
+      "title": "Soft matter",
+      "promise": "Drop wobbly jelly shapes, then squish and pop them.",
+      "still": false,
+      "also": [
+        {
+          "label": "3D version",
+          "path": "instruments/soft-matter-3d/index.html"
+        }
+      ]
+    },
+    "instruments/squishy-lab/index.html": {
+      "title": "Squishy lab",
+      "promise": "Design a squishy, squeeze it and stamp a sticker sheet.",
+      "still": false,
+      "also": [
+        {
+          "label": "3D version",
+          "path": "instruments/squishy-lab-3d/index.html"
+        }
+      ]
+    },
+    "ar/index.html": {
+      "title": "assembl AR",
+      "promise": "Place a scale model in your room with your phone, on the table or full size."
+    },
+    "cafe/index.html": {
+      "title": "Café twin",
+      "promise": "Try a different roster in a fictional café and compare the queue, food waste and weekly takings.",
+      "flagship": true
+    },
+    "dairy/plant/index.html": {
+      "title": "Dairy plant floor",
+      "promise": "Run a day in a milk powder plant: tankers, silos, evaporator and dryer.",
+      "flagship": true
+    },
+    "store/dc/index.html": {
+      "title": "Grocery distribution centre",
+      "promise": "A grocery distribution centre built from SimReady 3D assets. Follow the pallets through a shift.",
+      "flagship": true
+    },
+    "ed/index.html": {
+      "title": "Emergency department twin",
+      "promise": "Change staffing or discharge timing and watch where the bottleneck moves."
+    },
+    "ed/floor/index.html": {
+      "title": "Emergency department floor",
+      "promise": "The simulated emergency department as a 3D floor you can move through."
+    },
+    "ed/floor/tabletop/index.html": {
+      "title": "Emergency department tabletop",
+      "promise": "A closer 3D look at the department floor, on a tabletop.",
+      "status": "prototype"
+    },
+    "store/index.html": {
+      "title": "Supermarket twin",
+      "promise": "Open another checkout or mark food down earlier, then compare queues and waste."
+    },
+    "delivery/index.html": {
+      "title": "Order to doorstep",
+      "promise": "Trace one grocery order across Auckland and see how a missing item changes the delivery."
+    },
+    "retail/index.html": {
+      "title": "Retail twin",
+      "promise": "Follow a hardware store from early trade orders to weekend DIY and see where stock runs out.",
+      "still_fallback": "lab/v3/img/retail.webp"
+    },
+    "dairy/index.html": {
+      "title": "Dairy plant twin",
+      "promise": "At peak milk intake, can the dryer keep up? Compare two maintenance responses over 48 hours."
+    },
+    "energy/index.html": {
+      "title": "Energy retailer journeys",
+      "promise": "Follow four households switching retailer or querying a bill, step by step."
+    },
+    "home/index.html": {
+      "title": "Kiwi home energy",
+      "promise": "Change insulation, heating and household size, then compare room temperatures and bills."
+    },
+    "office/index.html": {
+      "title": "Office twin",
+      "promise": "Change how many people come in and compare the building's energy with the commute."
+    },
+    "stay/index.html": {
+      "title": "Accommodation twin",
+      "promise": "A twelve-room lodge across a whole year: bookings, cleaning and channel commissions."
+    },
+    "viaduct/index.html": {
+      "title": "Friday night on the Viaduct",
+      "promise": "A shower hits the deck mid-service. See how a fictional restaurant copes."
+    },
+    "cars/index.html": {
+      "title": "Agent-ready cars",
+      "promise": "Read one simulated used-car listing as a buyer and as an AI search assistant would."
+    },
+    "cars/check/index.html": {
+      "title": "Is this car a good buy?",
+      "promise": "Check what a NZ dealer must show you, spot red flags and see the running costs.",
+      "status": "prototype"
+    },
+    "cars/dealer-twin/index.html": {
+      "title": "Dealer twin",
+      "promise": "An agent desk for a fictional dealer group: every site, every car, running live in the model."
+    },
+    "household/index.html": {
+      "title": "Household edit",
+      "promise": "Start from your power bill, see what your household costs and try one change.",
+      "status": "prototype"
+    },
+    "kitchen/index.html": {
+      "title": "The kitchen machine",
+      "promise": "List what's in the fridge, plan the nights at home and see what to use first.",
+      "status": "prototype"
+    },
+    "food/index.html": {
+      "title": "Food flow",
+      "promise": "Follow a household shop from groceries to meals to waste."
+    },
+    "everyday/index.html": {
+      "title": "Every day counts",
+      "promise": "See how a few days off school, or a change of routine, adds up over a term."
+    },
+    "moving/index.html": {
+      "title": "Moving house",
+      "promise": "Follow a fictional tenant through an Auckland move and see which tasks wait on which."
+    },
+    "audience-studio/index.html": {
+      "title": "Audience Studio",
+      "promise": "Plan campaign ideas and shape content in a private workspace. The preview is fictional.",
+      "status": "prototype"
+    },
+    "study/index.html": {
+      "title": "assembly, the study app",
+      "promise": "Study machines for Years 9 to 13: pick a subject and practise on a working model.",
+      "flagship": true
+    },
+    "architecture/share/index.html": {
+      "exclude": "share view: shows a project only from a shared link"
+    },
+    "plan-studio/twins/share/index.html": {
+      "exclude": "share view: shows a saved view only from a shared link"
+    },
+    "concepts/archipro/index.html": {
+      "exclude": "names a real organisation (job application sample)"
+    },
+    "whaiao-story/index.html": {
+      "exclude": "client demonstrator not approved for public use (also in .vercelignore)"
+    },
+    "cars/card.html": {
+      "exclude": "template fragment, not a page"
+    },
+    "ar/v/index.html": {
+      "exclude": "viewer that needs an object link; empty when opened alone"
+    },
+    "ar/w/index.html": {
+      "exclude": "viewer that needs a world link; empty when opened alone"
+    },
+    "dairy/outage-pitch/index.html": {
+      "exclude": "pitch page, not a tool"
+    },
+    "index.html": {
+      "exclude": "the lab home itself"
+    },
+    "nz-planting-studio/assembl-landscape-pool-pro.html": {
+      "exclude": "becoming a redirect to the Landscape & Pool Studio (studio-v9.2), listed once there"
+    }
+  }
+}

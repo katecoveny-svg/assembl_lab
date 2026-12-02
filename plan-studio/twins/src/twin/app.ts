@@ -1,5 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { editorialSky, LOOK, type Mood } from './editorial';
+import { SKY_PRESETS, SKY_NOTE, bearingWords, presetBearing, sunVector, isSkyKey, type SkyKey } from './skyLook';
+import { tintPhotoSky, PHOTO_SUN_U } from './skyPhoto';
 import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js';
 import { initArrange } from './arrange';
 import { applyCameraFromURL, cameraQuery, shareSheet, viewLink } from './share';
@@ -147,6 +149,8 @@ export class App {
   lastVideo: Blob | null = null;
   /** a flight that Play and Record follow in place of the preset views (a confirmed camera path: cameraPathUI.ts); t runs 0 to 1 */
   flight: { dur: number; at: (t: number) => { eye: THREE.Vector3; look: THREE.Vector3 } } | null = null;
+  /** the inspector's finish picker for a picked mesh's element (dressModel.ts), or null where it has none */
+  inspectFinish?: (o: THREE.Object3D) => HTMLElement | null;
   /** a click on the 3D view that a card wants for itself (picking points on the ground): return true to keep it from the inspector */
   pickHook: ((ev: PointerEvent) => boolean) | null = null;
   /** told when Play or Record starts (true) and stops (false): e.g. to keep path markers out of the film */
@@ -347,7 +351,43 @@ export class App {
 
   setSun(date: Date) {
     this.when = date;
+    if (this.skyKey) { this.skyKey = null; this.edMood = ''; }   // the real date and time takes the sky back from a preset
     const s = this.sunDir(date);
+    this.applySun(s.v, s.alt, s.azFromNorth, s.alt > 0 ? `Sun ${fmt(s.alt, 0)}° up, bearing ${fmt(s.azFromNorth, 0)}°` : 'Sun below the horizon');
+  }
+
+  // --- sky presets (agent: studio look): a look for the sun and sky in place of the real date and time ---------------------
+  /** the preset in use, or null for the real date and time */
+  skyKey: SkyKey | null = null;
+  skyBearing = 0;
+  skyElev = 14;
+  private photoImg: CanvasImageSource | null = null;
+  private photoAsked = false;
+  /** the CC0 photographed sky (tex/sky.webp, Poly Haven), loaded once the first time a preset needs it */
+  private loadSkyPhoto() {
+    if (this.photoAsked) return;
+    this.photoAsked = true;
+    new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}../tex/sky.webp`).then((t) => {
+      this.photoImg = t.image as CanvasImageSource; this.edMood = '';
+      if (this.skyKey) this.setSkyPreset(this.skyKey, this.skyBearing, this.skyElev);
+    }).catch((e) => console.warn('photographed sky unavailable; the painted sky stays', e));
+  }
+  /** a preset on (with its default bearing round from the building's front, or the bearing and height given), or null for the real date */
+  setSkyPreset(key: SkyKey | null, bearing?: number, elev?: number) {
+    if (!key || !isSkyKey(key)) { this.skyKey = null; this.edMood = ''; this.setSun(this.when ?? new Date()); return; }
+    const p = SKY_PRESETS[key];
+    const first = this.skyKey !== key;
+    this.skyKey = key;
+    this.skyBearing = bearing ?? presetBearing(p, this.built.sunFace ? { x: this.built.sunFace.x, z: this.built.sunFace.z } : null, this.north2);
+    this.skyElev = elev ?? p.elevation;
+    if (first) this.edMood = '';
+    this.loadSkyPhoto();
+    const v = sunVector(this.skyBearing, this.skyElev, this.north2);
+    this.applySun(new THREE.Vector3(...v), this.skyElev, this.skyBearing, `Sun ${fmt(this.skyElev, 0)}° up, bearing ${bearingWords(this.skyBearing)}. ${SKY_NOTE}`);
+  }
+
+  private applySun(sv: THREE.Vector3, alt: number, azFromNorth: number, readout: string) {
+    const s = { v: sv, alt, azFromNorth };
     const f = this.built.focus;
     const R = this.built.radius * 3;
     const up = Math.max(0, Math.sin((s.alt * Math.PI) / 180));
@@ -366,7 +406,7 @@ export class App {
     if (this.editorial) this.useEditorialSky(s.v, s.alt);
     for (const cb of this.onSun) cb(this.night, s.alt);
     const out = document.getElementById('sunread');
-    if (out) out.textContent = s.alt > 0 ? `Sun ${fmt(s.alt, 0)}° up, bearing ${fmt(s.azFromNorth, 0)}°` : 'Sun below the horizon';
+    if (out) out.textContent = readout;
   }
 
   makeSky(dir: THREE.Vector3, alt: number) {
@@ -451,28 +491,33 @@ export class App {
   private edEnv: THREE.Texture | null = null;
   private edMood = '';
   private useEditorialSky(dir: THREE.Vector3, alt: number) {
-    const mood: Mood = alt < 2 ? 'dusk' : alt < 26 ? 'golden' : 'day';
-    if (mood !== this.edMood) {
-      this.edMood = mood;
+    const P = this.skyKey ? SKY_PRESETS[this.skyKey] : null;
+    const mood: Mood = P ? P.mood : alt < 2 ? 'dusk' : alt < 26 ? 'golden' : 'day';
+    const photo = !!(P && this.photoImg);
+    const tag = `${P?.key ?? mood}/${photo}/${Math.round(this.skyElev)}`;
+    if (tag !== this.edMood) {
+      this.edMood = tag;
       const old = [this.edSky, this.edEnv];
-      this.edSky = editorialSky(mood, !!this.built.agx);   // an opened model gets a sky with real cloud
+      // a preset takes the CC0 photographed sky, toned for the look (skyPhoto.ts); otherwise the painted sky with real cloud
+      this.edSky = P && this.photoImg ? tintPhotoSky(this.photoImg, P, this.skyElev) : editorialSky(mood, !!this.built.agx);
       this.edEnv = null;
       if (this.pmrem) { try { this.edEnv = this.pmrem.fromEquirectangular(this.edSky).texture; } catch (e) { console.warn('sky light failed', e); } }
       setTimeout(() => old.forEach((t) => t?.dispose()), 500);
     }
     this.photoOn = true; this.sky.visible = false;
-    const rot = -Math.atan2(dir.z, dir.x) + this.photoTurn;
+    const rot = -Math.atan2(dir.z, dir.x) + this.photoTurn + (photo ? (PHOTO_SUN_U - 0.5) * 2 * Math.PI : 0);
     this.scene.background = this.edSky; this.scene.environment = this.edEnv ?? this.edSky;
     this.scene.backgroundRotation.set(0, rot, 0); this.scene.environmentRotation.set(0, rot, 0);
     const L = LOOK[mood], sh = this.built.shade ?? 1;
-    this.envBase = L.env * sh * (this.built.agx ? 0.62 : 1); this.scene.environmentIntensity = this.envBase; this.scene.backgroundIntensity = 1;
-    this.scene.fog = new THREE.FogExp2(L.fog, L.fogDensity * (this.built.fogScale ?? 1));
-    this.sun.color.setHex(L.sun); this.sun.intensity = alt > -2 ? L.sunI * (this.built.agx ? 1.5 : 1) : 0;   // an opened model: more sun against sky light, so faces and cast shadows read
-    this.hemiBase = L.hemi * sh * (this.built.agx ? 0.7 : 1); this.hemi.intensity = this.hemiBase;
-    if (sh > 1) { this.hemi.color.set(0xe6ebee); this.hemi.groundColor.set(0x5a5f48); }
+    this.envBase = L.env * sh * (this.built.agx ? 0.62 : 1) * (P?.envScale ?? 1); this.scene.environmentIntensity = this.envBase; this.scene.backgroundIntensity = 1;
+    this.scene.fog = new THREE.FogExp2(P ? P.fogHex : L.fog, L.fogDensity * (this.built.fogScale ?? 1));
+    this.sun.color.setHex(P ? P.sunColor : L.sun); this.sun.intensity = alt > -2 ? (P ? P.sunIntensity * 1.5 : L.sunI) * (this.built.agx ? 1.5 : 1) : 0;   // an opened model: more sun against sky light, so faces and cast shadows read
+    this.hemiBase = (P ? P.hemiIntensity * 0.5 : L.hemi) * sh * (this.built.agx ? 0.7 : 1); this.hemi.intensity = this.hemiBase;
+    if (P) { this.hemi.color.setHex(P.hemiSky); this.hemi.groundColor.setHex(P.hemiGround); }
+    else if (sh > 1) { this.hemi.color.set(0xe6ebee); this.hemi.groundColor.set(0x5a5f48); }
     const f = this.built.focus, R = this.built.radius * 3;
     if (this.fill) { this.fill.position.copy(f).add(new THREE.Vector3(-dir.x, 0.7, -dir.z).multiplyScalar(R)); this.fill.target.position.copy(f); this.fill.intensity = L.fill; }
-    this.exposureBase = L.exposure * (1 + (sh - 1) * 0.22) * (this.built.agx ? 1.35 : 1);   // AgX sits darker than ACES at the same exposure
+    this.exposureBase = (P ? P.exposure * 0.92 : L.exposure) * (1 + (sh - 1) * 0.22) * (this.built.agx ? 1.35 : 1);   // AgX sits darker than ACES at the same exposure
   }
   /** a test hook: extra turn of the photographed sky, radians */
   photoTurn = 0;
@@ -571,6 +616,24 @@ export class App {
       });
     }
     apply();
+    // the sky presets (skyLook.ts): only where the look is editorial (a dropped plan or an opened model); the real date is the default
+    const sel = document.getElementById('skypreset') as HTMLSelectElement | null, fine = document.getElementById('skyfine');
+    if (sel && this.editorial) {
+      const az = document.getElementById('skyaz') as HTMLInputElement, el = document.getElementById('skyel') as HTMLInputElement;
+      document.getElementById('skybox')?.removeAttribute('hidden');
+      sel.innerHTML = '<option value="date">Real date and time</option>' + Object.values(SKY_PRESETS).map((p) => `<option value="${p.key}">${p.label}</option>`).join('');
+      const out = () => { document.getElementById('skyazout')!.textContent = bearingWords(Number(az.value)); document.getElementById('skyelout')!.textContent = `${el.value}°`; };
+      const back = () => { if (sel.value !== 'date') { sel.value = 'date'; fine?.setAttribute('hidden', ''); } };
+      sel.addEventListener('change', () => {
+        if (!isSkyKey(sel.value)) { fine?.setAttribute('hidden', ''); this.setSkyPreset(null); return; }
+        this.setSkyPreset(sel.value);
+        az.value = String(Math.round(this.skyBearing)); el.value = String(Math.round(this.skyElev)); out(); fine?.removeAttribute('hidden');
+      });
+      const move = () => { if (isSkyKey(sel.value)) { this.setSkyPreset(sel.value, Number(az.value), Number(el.value)); out(); } };
+      az.addEventListener('input', move); el.addEventListener('input', move);
+      date.addEventListener('input', back); time.addEventListener('input', back);
+      for (const b of document.querySelectorAll<HTMLButtonElement>('[data-sunpreset]')) b.addEventListener('click', back);
+    }
   }
 
   // --- UI ---------------------------------------------------------------------------------------
@@ -785,6 +848,7 @@ export class App {
       const src = String(u.source ?? u.basis ?? '');
       card.hidden = false;
       card.innerHTML = `<button class="x" aria-label="Close">×</button><h4>${nice(u.name ?? t.name)}</h4>${src ? `<span class="src ${src.split(/[^a-z]/i)[0].toLowerCase()}">${srcLabel(src)}</span>` : ''}${u.note ? `<p class="note">${u.note}</p>` : ''}<dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
+      { const extra = this.inspectFinish?.(h.object); if (extra) card.insertBefore(extra, card.querySelector('dl')?.nextSibling ?? null); }
       card.querySelector('.x')!.addEventListener('click', () => {
         card.hidden = true;
         this.highlight.visible = false;
@@ -844,7 +908,7 @@ export class App {
         // drop to eye height at the orbit target
         const t = this.controls.target.clone();
         const st = this.built.support?.(t) ?? t.y;
-        this.camera.position.set(t.x, st + 1.6, t.z);
+        this.camera.position.set(t.x, st + EYE, t.z);
       }
       if (touchScreen()) this.walk.pad = walkJoystick(this.canvas.parentElement!, this.walk.stick);
       this.log(nv ? `Walk: ${touchScreen() ? 'the thumb pad to move, drag to look' : 'W A S D or arrow keys to move (Shift to hurry), drag to look, Esc to leave'}. Walls stop you; doorways and stairs take you through and up.` : 'Walk: W A S D or arrow keys to move, drag to look, Esc to leave. Walk mode does not stop at walls.');
@@ -881,7 +945,7 @@ export class App {
       const y = this.walk.reviewEyeY;
       const g = y === null ? this.built.support?.(p) : null;
       if (y !== null) p.y = y;
-      else if (g != null) p.y += (g + 1.6 - p.y) * Math.min(1, dt * 10);
+      else if (g != null) p.y += (g + EYE - p.y) * Math.min(1, dt * 10);
     }
     this.camera.rotation.set(this.walk.pitch, yaw, 0, 'YXZ');
   }

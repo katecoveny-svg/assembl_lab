@@ -50,6 +50,30 @@ it is. Raster PDFs are calibrated and traced in Plan to 4D first. Nothing droppe
 - `src/twin/plants.ts`: native planting as geometry (harakeke, nīkau, tree ferns, ground ferns, tussock, tī kōuka,
   shrubs), so it casts real shadows and path-traces.
 
+## Studio look for an opened model
+
+An opened IFC or GLB is finished by rule (`src/twin/dressRules.ts`, `dressModel.ts`); the studio look adds:
+
+- `src/twin/worldUV.ts`: world-metre box-projected UVs, for a model with none (the usual case for IFC and Revit GLBs), so a
+  brick course reads at 75 mm and seams and boards at their real size. Tested on an invented UV-less box.
+- `src/twin/dressSurfaces.ts`: the Finishes panel's groups and surfaces (an NZ architectural palette: bronze glass, dark
+  bronze aluminium, Colorsteel, heritage brick, cedar, concrete, plaster, pavers, asphalt, lawn), and what the browser
+  keeps per model. Local only: the workspace's hand-over has no kind for finishes yet (`handoff.ts` BACK_KINDS).
+- `src/twin/skyLook.ts`, `skyPhoto.ts`: three sky and sun presets beside the real date and time, on the lab's own CC0
+  photographed sky (`tex/sky.webp`, Poly Haven), toned in a canvas. Illustrative, not a sun study.
+- `src/twin/frontView.ts`: the opening view looks at the largest glazed façade, else the entry.
+- Glazing picker in the Finishes panel (per glazing group, remembered per model): clear low-iron, sunset bronze, champagne,
+  grey tint, low-e neutral, frosted / acid-etched, fritted. Each is a physically based material (IOR 1.52, tuned sky
+  reflectance, no transmission pass, so a phone stays smooth); attenuation is not modelled.
+- Optional, illustrative effects (from maths, no artwork): a dot frit on glass, timber rafters with linear LEDs under roofs.
+- `src/twin/motifs.ts`, `patternNodes.ts`: three plain geometric pattern rhythms (waves, zigzag teeth, scattered stars) drawn
+  in code to small canvases and laid at metre scale in world space: as a frit on glazing, a tonal band round interior
+  walls, on ceilings, and on carpet (carpet off by default). Illustrative; final designs come from the architect and the
+  practice's kaupapa Māori advisors. Nothing is copied from any drawing.
+- `src/twin/modelNav.ts`: walking an opened model. Walls and glazing stop you (read from the model's upright faces); door,
+  roof, furniture and planting parts are left out, so a door opening is open; floors, treads and ramps carry you (up-facing
+  faces, 20 cm grid); eye height 1.65 m. The inspector (click a part) shows its finish and swaps it for that element.
+
 ## Rebuild
 
 The source builds with Vite inside a project that has `three@0.187`, `three-gpu-pathtracer@0.0.28`, `web-ifc@0.0.79`,
