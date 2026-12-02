@@ -59,6 +59,16 @@ export interface ShellDef {
   shoulder?: number;
   /** torso length correction for rounded field-guide totals (default 1) */
   torso?: number;
+  /** anatomical chest/crop fullness multiplier at sections 3-4 (1 = template, >1 = fuller pigeon/robin breast) */
+  crop?: number;
+  /** anatomical cranium & forehead dome multiplier at sections 7-9 (1 = hummingbird slope, >1 = domed songbird head) */
+  crown?: number;
+  /** neck pinch multiplier at section 6 (<1 = slender pigeon/honeyeater neck) */
+  neckPinch?: number;
+  /** rump taper multiplier at sections 1-2 (<1 = sleeker taper into tail, >1 = plump puffball) */
+  rumpTaper?: number;
+  /** species-accurate bill cross-section & taper profile */
+  billProfile?: 'honeyeater' | 'flycatcher' | 'insectivore' | 'pigeon';
 }
 
 export interface Shell {
@@ -69,7 +79,7 @@ export interface Shell {
   wingScale: number;
   bodyScale: number;
   /** model-unit lengths the engine uses */
-  bill: { length: number; radius: number; droop: number };
+  bill: { length: number; radius: number; droop: number; profile?: 'honeyeater' | 'flycatcher' | 'insectivore' | 'pigeon' };
   tail: { length: [number, number]; width: number; droop: number };
   legs: { spread: number; toe: number; thick: number };
   eyeRadius: number;
@@ -150,9 +160,23 @@ export function shell(m: Measures, d: ShellDef): Shell {
     const q = { z: u * sL * ax.z + w * sD * pr.z, y: u * sL * ax.y + w * sD * pr.y };
     return rot(q, { y: 0, z: 0 }, turn);
   };
+  const crop = d.crop ?? 1;
+  const rumpTaper = d.rumpTaper ?? 1;
   for (let i = 0; i <= 5; i++) {
     const q = torsoPt(T[i]);
-    out[i] = { y: q.y, z: q.z, a: T[i].a + turn / DEG, w: T[i].w * sW, rd: T[i].rd * sD, rv: T[i].rv * sD };
+    const cropWeight = i === 3 ? 0.85 : i === 4 ? 1.0 : i === 5 ? 0.45 : i === 2 ? 0.35 : 0;
+    const rumpWeight = i === 1 ? 1.0 : i === 2 ? 0.55 : 0;
+    const rvSculpt = lerp(1, crop, cropWeight) * lerp(1, rumpTaper, rumpWeight);
+    const rdSculpt = lerp(1, 0.94 + (crop - 1) * 0.28, cropWeight) * lerp(1, rumpTaper, rumpWeight);
+    const wSculpt = lerp(1, 1 + (crop - 1) * 0.55, cropWeight) * lerp(1, rumpTaper, rumpWeight);
+    out[i] = {
+      y: q.y,
+      z: q.z,
+      a: T[i].a + turn / DEG,
+      w: T[i].w * sW * wSculpt,
+      rd: T[i].rd * sD * rdSculpt,
+      rv: T[i].rv * sD * rvSculpt,
+    };
   }
   const tShoulder = torsoPt({ y: MOUNTAIN_GEM.wing.shoulder[1], z: MOUNTAIN_GEM.wing.shoulder[2] });
 
@@ -172,38 +196,44 @@ export function shell(m: Measures, d: ShellDef): Shell {
     const w = (-dz * sa + dy * ca) * hH;
     return { z: u * Math.cos(billA) - w * Math.sin(billA), y: u * Math.sin(billA) + w * Math.cos(billA) };
   };
+  const crown = d.crown ?? 1;
   const headSec: Section[] = [];
   for (let i = 7; i <= 10; i++) {
     const q = headPt(T[i]);
-    // a section's radii lie across its own axis: scale them by height or length depending on
-    // how far that axis is turned from the bill
     const off = Math.abs((T[i].a * DEG - BILL_A));
     const rs = hH * Math.cos(off) ** 2 + hL * Math.sin(off) ** 2;
-    headSec.push({ y: q.y, z: q.z, a: T[i].a + (billA - BILL_A) / DEG, w: T[i].w * hW, rd: T[i].rd * rs, rv: T[i].rv * rs });
+    const domeD = i === 7 ? lerp(1, crown, 0.55) : i === 8 ? crown : i === 9 ? lerp(1, crown, 0.85) : 1;
+    const domeV = i === 8 ? lerp(1, crown, 0.35) : i === 9 ? lerp(1, crown, 0.25) : 1;
+    const domeW = i === 8 ? lerp(1, crown, 0.45) : i === 9 ? lerp(1, crown, 0.30) : 1;
+    headSec.push({
+      y: q.y,
+      z: q.z,
+      a: T[i].a + (billA - BILL_A) / DEG,
+      w: T[i].w * hW * domeW,
+      rd: T[i].rd * rs * domeD,
+      rv: T[i].rv * rs * domeV,
+    });
   }
-  // back of the head relative to its section 7 centre, in the head's own frame
   const back = { z: -head * Math.cos(billA), y: -head * Math.sin(billA) };
   const s5 = out[5];
-  // place: the back of the skull sits neck[0] head lengths forward of and neck[1] up from the shoulder centre
   const anchor = { z: s5.z + d.neck[0] * head, y: s5.y + d.neck[1] * head };
   const shift = { z: anchor.z - back.z, y: anchor.y - back.y };
   for (let i = 0; i < 4; i++) {
     const h = headSec[i];
     out[7 + i] = { ...h, y: h.y + shift.y, z: h.z + shift.z };
   }
-  // the base of the neck narrows toward the head (small-headed birds: a smooth line from back to crown)
   const s7 = out[7];
   const tp = d.shoulder ?? 0.2;
   const s5n = out[5];
   out[5] = { ...s5n, rd: lerp(s5n.rd, s7.rd * 1.15, tp), rv: lerp(s5n.rv, s7.rv * 1.15, tp), w: lerp(s5n.w, s7.w * 1.1, tp) };
-  // neck: between shoulders and the back of the head, a little toward the nape
+  const pinch = d.neckPinch ?? 0.97;
   out[6] = {
     y: lerp(s5.y, s7.y, 0.5) + 0.04 * D,
     z: lerp(s5.z, s7.z, 0.5) - 0.02 * D,
     a: (s5.a + s7.a) / 2,
-    w: lerp(s5.w, s7.w, 0.55),
-    rd: lerp(s5.rd, s7.rd, 0.55) * 0.97,
-    rv: lerp(s5.rv, s7.rv, 0.55) * 0.97,
+    w: lerp(s5.w, s7.w, 0.55) * pinch,
+    rd: lerp(s5.rd, s7.rd, 0.55) * pinch,
+    rv: lerp(s5.rv, s7.rv, 0.55) * pinch,
   };
 
   // --- seat it: the heel under the belly feathers, the belly over the feet --------------------
@@ -235,7 +265,7 @@ export function shell(m: Measures, d: ShellDef): Shell {
     heelPoint: [MOUNTAIN_GEM.legs.hip[0] * sW, heelY, heelZ],
     wingScale: sL,
     bodyScale: sD,
-    bill: { length: m.billF * k + billEmbed, radius: (d.billDepth * m.billF * k) / 2, droop: d.billDroop * m.billF * k },
+    bill: { length: m.billF * k + billEmbed, radius: (d.billDepth * m.billF * k) / 2, droop: d.billDroop * m.billF * k, profile: d.billProfile },
     tail: { length: [d.tailShape[0] * m.tail * k, d.tailShape[1] * m.tail * k], width: d.tailWidth * m.tail * k, droop: d.tailDroop },
     legs: { spread: MOUNTAIN_GEM.legs.spread * sW, toe: d.toe * Th, thick: 0.045 * Th },
     eyeRadius: (d.eye * head) / 2,

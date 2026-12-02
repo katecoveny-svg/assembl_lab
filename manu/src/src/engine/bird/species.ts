@@ -155,7 +155,7 @@ export interface Species {
   throat: [number, number];
   spine: { tail: number; hips: number; spine: number; chest: number; neck1: number; neck2: number; head: number };
   eye: { s: number; phi: number; radius: number; inset: number; /** iris colour (sRGB hex); default near-black */ iris?: number };
-  bill: { length: number; radius: number; droop: number; color: number };
+  bill: { length: number; radius: number; droop: number; color: number; profile?: 'honeyeater' | 'flycatcher' | 'insectivore' | 'pigeon'; tipColor?: number };
   looks: Record<string, FeatherLook>;
   tracts: Tract[];
   skin: number;

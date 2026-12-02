@@ -15,11 +15,11 @@ function makeRng(seed = 1337) {
   };
 }
 
-// ── ADAPTIVE PIXEL BUDGET (3840×2160 desktop 4K / 1.8M px touch) ─────────────
+// ── ADAPTIVE PIXEL BUDGET (Shared Tool Standard: DPR capped at 1.5) ─────────
 function computeAdaptiveDPR(w, h) {
   const isTouch = matchMedia('(pointer: coarse)').matches;
-  const maxPixels = isTouch ? 1800000 : 3840 * 2160;
-  const maxDpr = Math.min(window.devicePixelRatio || 1, isTouch ? 1.75 : 2.0);
+  const maxPixels = isTouch ? 1500000 : 3200 * 1800;
+  const maxDpr = Math.min(window.devicePixelRatio || 1, isTouch ? 1.25 : 1.5);
   const targetDpr = Math.sqrt(maxPixels / Math.max(1, w * h));
   return Math.max(1.0, Math.min(maxDpr, targetDpr));
 }
@@ -650,6 +650,76 @@ function buildPhotographicNZGarden(scene, tex, maxAniso = 8) {
     placePhotoPlant(sp, x, z, 0.82 + rng() * 0.36);
   }
 
+  // ── 4. INSTANCED 3D COASTAL GRASS TUFT MATRIX & VELVET CUSHION MOSS MOUNDS ─
+  // Grounds the hillside with real 3D micro-bladed botanical volume (2 draw calls total)
+  const grassBladeGeo = new THREE.PlaneGeometry(0.065, 0.34, 1, 3);
+  grassBladeGeo.translate(0, 0.17, 0);
+  const gbp = grassBladeGeo.attributes.position;
+  for (let i = 0; i < gbp.count; i++) {
+    const t = gbp.getY(i) / 0.34;
+    gbp.setX(i, gbp.getX(i) * (1.0 - t * 0.82));
+    gbp.setZ(i, t * t * 0.08);
+  }
+  grassBladeGeo.computeVertexNormals();
+  const grassMat = new THREE.MeshStandardMaterial({ color: '#4d613c', roughness: 0.78, metalness: 0.0, side: THREE.DoubleSide });
+  grassMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uWindTime = atlasUniforms.uTime;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uWindTime;\nvarying float vTip;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTip = clamp(position.y / 0.34, 0.0, 1.0);\nvec4 instW = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);\nfloat wv = sin(uWindTime * 1.9 + instW.x * 0.65 + instW.z * 0.55) * 0.055 * vTip * vTip;\ntransformed.x += wv;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vTip;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(0.48, 1.18, vTip);');
+  };
+  grassMat.customProgramCacheKey = () => 'assembl-waiheke-grass-v1';
+  const grassCount = 1400;
+  const grassInst = new THREE.InstancedMesh(grassBladeGeo, grassMat, grassCount);
+  const dummyG = new THREE.Object3D(), colG = new THREE.Color();
+  let gIdx = 0;
+  for (let i = 0; i < grassCount; i++) {
+    const gx = -14.5 + rng() * 29.0;
+    const gz = 2.6 + rng() * 7.2;
+    if (gx > 1.8 && gx < 8.4 && gz < 5.7) continue;
+    if (gx > -2.6 && gx < 2.2 && gz > 2.8 && gz < 5.4) continue;
+    const gy = hillsideHeight(gx, gz);
+    dummyG.position.set(gx, gy - 0.02, gz);
+    dummyG.rotation.set((rng() - 0.5) * 0.25, rng() * Math.PI * 2, (rng() - 0.5) * 0.25);
+    const gs = 0.72 + rng() * 0.95;
+    dummyG.scale.set(gs, gs * (0.8 + rng() * 0.6), gs);
+    dummyG.updateMatrix();
+    grassInst.setMatrixAt(gIdx, dummyG.matrix);
+    colG.setHSL(0.24 + (rng() - 0.5) * 0.06, 0.28 + rng() * 0.14, 0.28 + rng() * 0.14);
+    grassInst.setColorAt(gIdx, colG);
+    gIdx++;
+  }
+  grassInst.count = gIdx;
+  grassInst.instanceMatrix.needsUpdate = true;
+  if (grassInst.instanceColor) grassInst.instanceColor.needsUpdate = true;
+  grassInst.receiveShadow = true;
+  gardenGroup.add(grassInst);
+
+  // Organic coastal cushion moss mounds tucked beside basalt boulders & corten edging
+  const mossGeo = new THREE.SphereGeometry(0.42, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55);
+  const mossMat = new THREE.MeshStandardMaterial({ color: '#4c6838', roughness: 0.94, metalness: 0.0 });
+  const mossInst = new THREE.InstancedMesh(mossGeo, mossMat, 42);
+  for (let i = 0; i < 42; i++) {
+    const mx = -11.2 + (i / 41) * 22.4 + (rng() - 0.5) * 0.9;
+    const mz = 4.5 + Math.sin(i * 0.6) * 1.1 + (rng() - 0.5) * 0.6;
+    if (mx > 2.2 && mx < 8.2 && mz < 5.7) { dummyG.scale.setScalar(0.001); } else {
+      dummyG.position.set(mx, hillsideHeight(mx, mz) - 0.04, mz);
+      dummyG.rotation.set(0, rng() * Math.PI * 2, 0);
+      dummyG.scale.set(0.9 + rng() * 0.9, 0.32 + rng() * 0.24, 0.8 + rng() * 0.8);
+    }
+    dummyG.updateMatrix();
+    mossInst.setMatrixAt(i, dummyG.matrix);
+    colG.setHSL(0.26 + (rng() - 0.5) * 0.04, 0.34, 0.26 + rng() * 0.10);
+    mossInst.setColorAt(i, colG);
+  }
+  mossInst.instanceMatrix.needsUpdate = true;
+  if (mossInst.instanceColor) mossInst.instanceColor.needsUpdate = true;
+  mossInst.receiveShadow = true;
+  gardenGroup.add(mossInst);
+
   scene.add(gardenGroup);
   return { gardenGroup, atlasUniforms, bollardLights, bollardGlowMat };
 }
@@ -734,10 +804,30 @@ function buildEliteWaihekeHouse(tex, glassMat, waterMat) {
   const brassMat = new THREE.MeshStandardMaterial({ color: '#b48d57', roughness: 0.26, metalness: 0.92, envMapIntensity: 1.35 });
   const roofMat = new THREE.MeshStandardMaterial({ color: '#28292e', roughness: 0.40, metalness: 0.56 });
   const plasterMat = new THREE.MeshStandardMaterial({ map: tex.photoPlasterMap, color: '#f4eadc', roughness: 0.88, metalness: 0.01 });
+  const sunFloorUniforms = { uTime: { value: 0 }, uSunStrength: { value: 1.0 } };
   const oakMat = new THREE.MeshPhysicalMaterial({
     map: tex.oakMap, normalMap: tex.oakNorm, normalScale: new THREE.Vector2(0.45, 0.45),
     roughnessMap: tex.oakRough, roughness: 0.42, clearcoat: 0.18, clearcoatRoughness: 0.34, color: '#e6c296'
   });
+  // Sunlit window-mullion & dappled foliage floor projection (Shridhar-inspired architectural shafts)
+  oakMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uSunTime = sunFloorUniforms.uTime;
+    shader.uniforms.uSunStrength = sunFloorUniforms.uSunStrength;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vOakWorld;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOakWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uSunTime, uSunStrength;\nvarying vec3 vOakWorld;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float diagX = vOakWorld.x + vOakWorld.z * 0.48;
+        float mullionMask = smoothstep(0.06, 0.16, abs(fract(diagX * 0.38) - 0.5));
+        float depthFade = smoothstep(-2.4, 2.2, vOakWorld.z);
+        float leafSway = 0.5 + 0.5 * sin(vOakWorld.x * 1.9 + uSunTime * 0.85) * cos(vOakWorld.z * 2.3 - uSunTime * 0.62);
+        float sunShaft = mullionMask * depthFade * mix(0.76, 1.0, leafSway) * uSunStrength;
+        diffuseColor.rgb *= mix(0.86, 1.24, sunShaft);
+      `);
+  };
+  oakMat.customProgramCacheKey = () => 'assembl-oak-sunshaft-v1';
   const travertineMat = new THREE.MeshPhysicalMaterial({
     map: tex.travertineMap, normalMap: tex.travertineNorm, normalScale: new THREE.Vector2(0.55, 0.55),
     roughnessMap: tex.travertineRough, roughness: 0.38, clearcoat: 0.12, clearcoatRoughness: 0.36, color: '#e5ddd0'
@@ -1014,36 +1104,41 @@ function buildEliteWaihekeHouse(tex, glassMat, waterMat) {
     interiorLights.push({ light: pt, base: 14.0 });
   }
 
-  return { house, interiorLights, emissiveMats };
+  return { house, interiorLights, emissiveMats, sunFloorUniforms };
 }
 
 // ── MAIN SCENE BOOTSTRAP (Direct Homepage Mount or Standalone) ───────────────
 export function mountWaihekeHero(hostEl = null) {
+  const params = new URLSearchParams(location.search);
+  const isHeroEmbed = params.get('embed') === 'hero';
+  const forceStill = params.get('renderer') === 'still';
   let canvas = hostEl ? hostEl.querySelector('canvas') : document.getElementById('stage');
   let uiRoot = document;
+  const renderStillFallback = (target) => {
+    if (!target) return;
+    target.innerHTML = `<div style="position:absolute;inset:0;display:grid;place-items:center;background:#F9F6F2;color:#33212F;font-family:'Instrument Sans',system-ui,sans-serif;padding:24px;"><div style="max-width:560px;width:100%;border:1px solid rgba(51,33,47,0.14);background:#FFFDFB;padding:28px;"><svg viewBox="0 0 520 220" style="width:100%;height:auto;display:block;margin-bottom:14px;" aria-hidden="true"><rect width="520" height="220" fill="#F9F6F2"/><path d="M0 172 Q160 150 320 166 T520 158 L520 220 L0 220 Z" fill="#E8E0D8"/><rect x="62" y="92" width="396" height="64" fill="#FFFDFB" stroke="#33212F" stroke-width="1.4"/><rect x="88" y="42" width="190" height="50" fill="#FFFDFB" stroke="#33212F" stroke-width="1.4"/><rect x="308" y="158" width="136" height="18" fill="#D9BACB" opacity="0.55"/></svg><div style="font:500 11px/1.2 'IBM Plex Mono',monospace;letter-spacing:0.08em;text-transform:uppercase;color:#7E5570;">Waiheke Coastal Pavilion · Architectural Elevation</div><p style="margin:8px 0 0;font-size:14px;color:#33212F;">Interactive 3D requires WebGPU or WebGL 2. Open on a modern browser to orbit the daylight pavilion and test glazing finishes.</p></div></div>`;
+  };
   if (hostEl) {
     hostEl.innerHTML = '';
     hostEl.style.position = 'absolute';
     hostEl.style.inset = '0';
     hostEl.style.pointerEvents = 'auto';
+    if (forceStill) { renderStillFallback(hostEl); return null; }
     canvas = document.createElement('canvas');
     canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none;';
     hostEl.appendChild(canvas);
 
     const hudWrap = document.createElement('div');
-    hudWrap.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:4;font-family:"Instrument Sans",system-ui,sans-serif;';
+    hudWrap.style.cssText = `position:absolute;inset:0;pointer-events:none;z-index:4;font-family:"Instrument Sans",system-ui,sans-serif;${isHeroEmbed ? 'display:none;' : ''}`;
     hudWrap.innerHTML = `
-      <div style="position:absolute;top:18px;left:18px;display:inline-flex;align-items:center;gap:8px;padding:7px 13px;background:rgba(255,253,251,0.92);color:#240B21;font:500 12.5px/1.2 'Instrument Sans',system-ui,sans-serif;backdrop-filter:blur(10px);box-shadow:0 6px 22px rgba(18,9,16,0.22);">
-        <span style="width:7px;height:7px;border-radius:50%;background:#D9BACB;display:inline-block;"></span>Architectural film / Waiheke · 3D
-      </div>
       <div style="position:absolute;left:18px;right:18px;bottom:18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
-        <button data-wh="replay" type="button" style="pointer-events:auto;padding:9px 14px;border:1px solid rgba(36,11,33,0.14);background:rgba(255,253,251,0.92);color:#240B21;font:500 13px/1.1 'Instrument Sans',system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(10px);">Replay fly-through &#9655;</button>
-        <div style="pointer-events:auto;display:inline-flex;gap:2px;padding:3px;background:rgba(255,253,251,0.9);border:1px solid rgba(36,11,33,0.14);backdrop-filter:blur(10px);">
-          <button class="mood-btn" data-mood="twilight" aria-pressed="true" type="button" style="border:0;padding:6px 10px;font:500 11.5px/1 'IBM Plex Mono',monospace;cursor:pointer;background:#240B21;color:#FFFDFB;">Twilight</button>
-          <button class="mood-btn" data-mood="golden" aria-pressed="false" type="button" style="border:0;padding:6px 10px;font:500 11.5px/1 'IBM Plex Mono',monospace;cursor:pointer;background:transparent;color:#654A4E;">Golden</button>
-          <button class="mood-btn" data-mood="day" aria-pressed="false" type="button" style="border:0;padding:6px 10px;font:500 11.5px/1 'IBM Plex Mono',monospace;cursor:pointer;background:transparent;color:#654A4E;">Daylight</button>
-          <button data-wh="glass" type="button" style="border:0;padding:6px 10px;font:500 11.5px/1 'IBM Plex Mono',monospace;cursor:pointer;background:transparent;color:#654A4E;">Glass: Clear</button>
-          <button data-wh="still" type="button" title="Save PNG still" style="border:0;padding:6px 9px;font:500 12px/1 monospace;cursor:pointer;background:transparent;color:#240B21;">&#128247;</button>
+        <button data-wh="replay" type="button" style="pointer-events:auto;padding:8px 13px;border:1px solid rgba(51,33,47,0.16);background:rgba(255,253,251,0.92);color:#33212F;font:500 11px/1.1 'IBM Plex Mono',monospace;letter-spacing:0.05em;text-transform:uppercase;cursor:pointer;backdrop-filter:blur(10px);">Replay Orbit</button>
+        <div style="pointer-events:auto;display:inline-flex;gap:2px;padding:3px;background:rgba(255,253,251,0.92);border:1px solid rgba(51,33,47,0.16);backdrop-filter:blur(10px);">
+          <button class="mood-btn" data-mood="day" aria-pressed="true" type="button" style="border:0;padding:6px 10px;font:500 11px/1 'IBM Plex Mono',monospace;cursor:pointer;background:#21121F;color:#FFFDFB;">Daylight</button>
+          <button class="mood-btn" data-mood="golden" aria-pressed="false" type="button" style="border:0;padding:6px 10px;font:500 11px/1 'IBM Plex Mono',monospace;cursor:pointer;background:transparent;color:#7E5570;">Golden</button>
+          <button class="mood-btn" data-mood="twilight" aria-pressed="false" type="button" style="border:0;padding:6px 10px;font:500 11px/1 'IBM Plex Mono',monospace;cursor:pointer;background:transparent;color:#7E5570;">Twilight</button>
+          <button data-wh="glass" type="button" style="border:0;padding:6px 10px;font:500 11px/1 'IBM Plex Mono',monospace;cursor:pointer;background:transparent;color:#7E5570;">Glass: Clear</button>
+          <button data-wh="still" type="button" title="Save PNG still" aria-label="Save PNG still" style="border:0;padding:6px 8px;display:inline-flex;align-items:center;cursor:pointer;background:transparent;color:#33212F;"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="10" rx="1.5"/><circle cx="8" cy="8.5" r="2.6"/><path d="M5.5 3.5L6.5 2h3l1 1.5"/></svg></button>
         </div>
       </div>`;
     hostEl.appendChild(hudWrap);
@@ -1054,14 +1149,22 @@ export function mountWaihekeHero(hostEl = null) {
   const getSize = () => hostEl ? { w: Math.max(1, hostEl.clientWidth), h: Math.max(1, hostEl.clientHeight) } : { w: window.innerWidth, h: window.innerHeight };
   const sz0 = getSize();
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+  } catch (_) {
+    renderStillFallback(hostEl || canvas.parentElement);
+    return null;
+  }
   renderer.setPixelRatio(computeAdaptiveDPR(sz0.w, sz0.h));
   renderer.setSize(sz0.w, sz0.h, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.AgXToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
 
   const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const scene = new THREE.Scene();
@@ -1120,23 +1223,23 @@ export function mountWaihekeHero(hostEl = null) {
 
   const glassMat = createSharpArchitecturalGlass('clear');
   const waterMat = createSchlickWaterMaterial(tex.waterNorm);
-  const { house, interiorLights, emissiveMats } = buildEliteWaihekeHouse(tex, glassMat, waterMat);
+  const { house, interiorLights, emissiveMats, sunFloorUniforms } = buildEliteWaihekeHouse(tex, glassMat, waterMat);
   scene.add(house);
 
-  // Non-procedural photographic NZ botanical landscaping inspired by assembl. Garden Studio v9.2
+  // Sculpted + photographic NZ coastal botanical landscaping with instanced swaying grass & cushion moss
   const { atlasUniforms, bollardLights, bollardGlowMat } = buildPhotographicNZGarden(scene, tex, maxAniso);
 
   const envCache = {};
   const MOODS = {
-    twilight: { zenith: '#271c29', mid: '#8e6a77', horizon: '#ebb691', cloudDark: '#47323f', cloudLit: '#f7cca9', fog: 0x523f4d, fogDensity: 0.0078, exposure: 1.08, envInt: 0.58, sunCol: 0xf6ba92, sunInt: 1.55, sunPos: [16, 10, -24], hemiSky: 0xd9a8b8, hemiGnd: 0x3b2824, hemiInt: 0.68, frontInt: 0.48, interiorMult: 1.0, bloom: 0.22, dotsVis: true, ridges: ['#39323a', '#534452', '#705868'], waterSky: '#9c7a88', ledGlow: 0.65 },
-    golden:   { zenith: '#3a5678', mid: '#c48d7a', horizon: '#ffd29d', cloudDark: '#7b5c58', cloudLit: '#ffe1b8', fog: 0x9b7e76, fogDensity: 0.0058, exposure: 1.12, envInt: 0.78, sunCol: 0xffcf94, sunInt: 2.60, sunPos: [24, 14, 18], hemiSky: 0xffe4c8, hemiGnd: 0x5a4438, hemiInt: 0.82, frontInt: 0.42, interiorMult: 0.56, bloom: 0.14, dotsVis: false, ridges: ['#494a44', '#6b645e', '#94837c'], waterSky: '#d9a88c', ledGlow: 0.30 },
-    day:      { zenith: '#487db0', mid: '#9ec4df', horizon: '#e4eef5', cloudDark: '#b8c8d4', cloudLit: '#ffffff', fog: 0xcbdbe6, fogDensity: 0.0044, exposure: 1.14, envInt: 0.86, sunCol: 0xfff8ec, sunInt: 2.90, sunPos: [18, 28, 22], hemiSky: 0xdff0ff, hemiGnd: 0x6b6052, hemiInt: 0.92, frontInt: 0.45, interiorMult: 0.24, bloom: 0.06, dotsVis: false, ridges: ['#586b5c', '#7c8f88', '#a3b5b5'], waterSky: '#a8cbe2', ledGlow: 0.10 }
+    twilight: { zenith: '#271c29', mid: '#8e6a77', horizon: '#ebb691', cloudDark: '#47323f', cloudLit: '#f7cca9', fog: 0x523f4d, fogDensity: 0.0078, exposure: 1.08, envInt: 0.58, sunCol: 0xf6ba92, sunInt: 1.55, sunPos: [16, 10, -24], hemiSky: 0xd9a8b8, hemiGnd: 0x3b2824, hemiInt: 0.68, frontInt: 0.48, interiorMult: 1.0, bloom: 0.22, dotsVis: true, ridges: ['#39323a', '#534452', '#705868'], waterSky: '#9c7a88', ledGlow: 0.65, sunShaft: 0.20 },
+    golden:   { zenith: '#3a5678', mid: '#c48d7a', horizon: '#ffd29d', cloudDark: '#7b5c58', cloudLit: '#ffe1b8', fog: 0x9b7e76, fogDensity: 0.0058, exposure: 1.12, envInt: 0.78, sunCol: 0xffcf94, sunInt: 2.60, sunPos: [24, 14, 18], hemiSky: 0xffe4c8, hemiGnd: 0x5a4438, hemiInt: 0.82, frontInt: 0.42, interiorMult: 0.56, bloom: 0.14, dotsVis: false, ridges: ['#494a44', '#6b645e', '#94837c'], waterSky: '#d9a88c', ledGlow: 0.30, sunShaft: 1.0 },
+    day:      { zenith: '#487db0', mid: '#9ec4df', horizon: '#e4eef5', cloudDark: '#b8c8d4', cloudLit: '#ffffff', fog: 0xcbdbe6, fogDensity: 0.0044, exposure: 1.14, envInt: 0.86, sunCol: 0xfff8ec, sunInt: 2.90, sunPos: [18, 28, 22], hemiSky: 0xdff0ff, hemiGnd: 0x6b6052, hemiInt: 0.92, frontInt: 0.45, interiorMult: 0.26, bloom: 0.06, dotsVis: false, ridges: ['#586b5c', '#7c8f88', '#a3b5b5'], waterSky: '#a8cbe2', ledGlow: 0.10, sunShaft: 0.85 }
   };
   function getEnvRT(key) {
     if (!envCache[key]) envCache[key] = buildProceduralHDRIBL(renderer, key);
     return envCache[key];
   }
-  let activeMoodKey = 'twilight', moodTrans = null;
+  let activeMoodKey = 'day', moodTrans = null;
   const _cA = new THREE.Color(), _cB = new THREE.Color(), _vS = new THREE.Vector3();
   function applyMoodState(a, b, k) {
     const L = (x, y) => x + (y - x) * k;
@@ -1166,20 +1269,22 @@ export function mountWaihekeHero(hostEl = null) {
     LC(waterMat.uniforms.uSkyCol.value, a.waterSky, b.waterSky);
     waterMat.uniforms.uLedGlow.value = L(a.ledGlow, b.ledGlow);
     atlasUniforms.uSunDir.value.copy(_vS);
+    sunFloorUniforms.uSunStrength.value = L(a.sunShaft, b.sunShaft);
     const intMult = L(a.interiorMult, b.interiorMult);
     interiorLights.forEach(({ light, base }) => { light.intensity = base * intMult; });
     bollardLights.forEach(({ light, base }) => { light.intensity = base * intMult; });
     bollardGlowMat.emissiveIntensity = 3.4 * Math.max(0.22, intMult);
     emissiveMats.forEach(({ mat, base }) => { mat.emissiveIntensity = base * Math.max(0.22, intMult); });
+    renderer.shadowMap.needsUpdate = true;
   }
   function applyMood(key, instant = false) {
-    const target = MOODS[key] || MOODS.twilight;
-    const prev = MOODS[activeMoodKey] || MOODS.twilight;
+    const target = MOODS[key] || MOODS.day;
+    const prev = MOODS[activeMoodKey] || MOODS.day;
     activeMoodKey = key;
     scene.environment = getEnvRT(key).texture;
     uiRoot.querySelectorAll('.mood-btn[data-mood]').forEach(b => {
       const on = b.dataset.mood === key; b.setAttribute('aria-pressed', String(on));
-      if (hostEl) { b.style.background = on ? '#240B21' : 'transparent'; b.style.color = on ? '#FFFDFB' : '#654A4E'; }
+      if (hostEl) { b.style.background = on ? '#21121F' : 'transparent'; b.style.color = on ? '#FFFDFB' : '#7E5570'; }
     });
     if (instant || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       moodTrans = null; applyMoodState(target, target, 1.0);
@@ -1187,7 +1292,7 @@ export function mountWaihekeHero(hostEl = null) {
       moodTrans = { from: prev, to: target, t: 0, dur: 1.15 };
     }
   }
-  applyMood('twilight', true);
+  applyMood('day', true);
   uiRoot.querySelectorAll('.mood-btn[data-mood]').forEach(btn => btn.addEventListener('click', () => applyMood(btn.dataset.mood, false)));
 
   const coatingKeys = Object.keys(GLASS_COATINGS); let coatingIdx = 0;
@@ -1217,14 +1322,23 @@ export function mountWaihekeHero(hostEl = null) {
   };
   window.addEventListener('resize', onResize);
 
-  let raf = 0, alive = true, last = performance.now();
+  let raf = 0, alive = true, isVisible = true, readyPosted = false, last = performance.now();
+  const onVisChange = () => { if (!document.hidden && isVisible && alive && !raf) { last = performance.now(); raf = requestAnimationFrame(animate); } };
+  document.addEventListener('visibilitychange', onVisChange);
+  const io = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver((entries) => {
+    isVisible = entries[0]?.isIntersecting !== false;
+    if (isVisible && !document.hidden && alive && !raf) { last = performance.now(); raf = requestAnimationFrame(animate); }
+  }, { threshold: 0.02 }) : null;
+  io?.observe(canvas);
+
   function animate(now) {
-    if (!alive) return;
+    if (!alive || document.hidden || !isVisible) { raf = 0; return; }
     raf = requestAnimationFrame(animate);
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     sky.mat.uniforms.uTime.value += dt;
     waterMat.uniforms.uTime.value += dt;
     atlasUniforms.uTime.value += dt;
+    sunFloorUniforms.uTime.value += dt;
     if (moodTrans) {
       moodTrans.t = Math.min(1.0, moodTrans.t + dt / moodTrans.dur);
       const k = moodTrans.t < 0.5 ? 4 * moodTrans.t * moodTrans.t * moodTrans.t : 1 - Math.pow(-2 * moodTrans.t + 2, 3) / 2;
@@ -1237,12 +1351,16 @@ export function mountWaihekeHero(hostEl = null) {
       camera.position.copy(flyCurve.getPoint(ease)); controls.target.copy(targetCurve.getPoint(ease));
     }
     controls.update(); composer.render();
+    if (!readyPosted) {
+      readyPosted = true;
+      try { window.parent?.postMessage({ type: 'assembl-hero-ready', tool: 'waiheke-hero' }, '*'); } catch (_) {}
+    }
   }
   raf = requestAnimationFrame(animate);
 
   const api = {
     applyMood, startFlyThrough,
-    dispose: () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); controls.dispose(); Object.values(envCache).forEach(rt => rt?.dispose()); renderer.dispose(); if (hostEl) hostEl.innerHTML = ''; }
+    dispose: () => { alive = false; cancelAnimationFrame(raf); raf = 0; document.removeEventListener('visibilitychange', onVisChange); io?.disconnect(); window.removeEventListener('resize', onResize); controls.dispose(); Object.values(envCache).forEach(rt => rt?.dispose()); renderer.dispose(); if (hostEl) hostEl.innerHTML = ''; }
   };
   window.__waihekeHero = api;
   return api;
