@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Configure · assembl</title>
+  <meta name="description" content="assembl configurators: shape, finish and light a real object in 3D, see the quantities update, and share the exact configuration by link." />
+  <meta name="theme-color" content="#F9F6F2" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='16' fill='%2321121F'/%3E%3Ctext x='9' y='22' font-family='sans-serif' font-size='17' font-weight='600' fill='%23F9F6F2'%3Ea%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="../shared/configurator/kit.css" />
+  <style>
+    body { margin: 0; background: var(--cfg-ivory); color: var(--cfg-ink); font: 400 16px/1.5 var(--cfg-sans); -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    .mono { font-family: var(--cfg-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+    .bar { display: flex; align-items: center; justify-content: space-between; min-height: 60px; padding: 0 clamp(16px, 2.6vw, 36px); border-bottom: 1px solid var(--cfg-line); }
+    .bar nav { display: flex; gap: 10px; align-items: baseline; color: var(--cfg-mauve); }
+    .bar nav a { text-decoration: none; color: var(--cfg-mauve); }
+    .bar .mark { font-weight: 600; font-size: 21px; letter-spacing: -.05em; color: var(--cfg-ink); }
+    .bar .out { text-decoration: none; }
+    main { max-width: 1240px; margin: 0 auto; padding: clamp(40px, 8vw, 104px) clamp(18px, 4vw, 48px) 80px; }
+    .eyebrow { color: var(--cfg-mauve); margin: 0 0 14px; }
+    h1 { margin: 0; font-weight: 500; font-size: clamp(40px, 6.4vw, 84px); line-height: .98; letter-spacing: -.065em; max-width: 13ch; }
+    .lede { max-width: 56ch; margin: 22px 0 0; color: var(--cfg-mauve); font-size: 18px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 22px; margin-top: clamp(40px, 6vw, 72px); list-style: none; padding: 0; }
+    .card { position: relative; display: flex; flex-direction: column; background: var(--cfg-blush); border-radius: 26px; overflow: hidden;
+      transition: transform .35s var(--cfg-ease), box-shadow .35s var(--cfg-ease); }
+    .card:has(a.go):hover { transform: translateY(-4px); box-shadow: 0 24px 50px -28px rgba(33, 18, 31, .45); }
+    .card .pic { aspect-ratio: 16 / 10; background: #EDE5E3 center / cover no-repeat; }
+    .card .pic.soon { display: grid; place-items: center; color: var(--cfg-mauve); }
+    .card .body { display: flex; flex-direction: column; gap: 8px; padding: 20px 22px 22px; flex: 1; }
+    .card h2 { margin: 0; font-size: 24px; font-weight: 500; letter-spacing: -.04em; }
+    .card p { margin: 0; color: var(--cfg-mauve); font-size: 15px; }
+    .chip { align-self: flex-start; padding: 4px 10px; border-radius: 999px; background: var(--cfg-ivory); color: var(--cfg-ink); }
+    .chip.live { background: var(--cfg-plum); color: var(--cfg-ivory); }
+    .card .go { margin-top: auto; align-self: flex-start; }
+    .card a.go::after { content: ""; position: absolute; inset: 0; border-radius: 26px; }
+    .card .go:focus-visible { outline: 2px solid var(--cfg-ink); outline-offset: 3px; }
+    .how { margin-top: 72px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 28px; border-top: 1px solid var(--cfg-line); padding-top: 28px; }
+    .how h3 { margin: 6px 0 4px; font-size: 18px; font-weight: 500; letter-spacing: -.02em; }
+    .how p { margin: 0; color: var(--cfg-mauve); font-size: 15px; }
+    footer { max-width: 1240px; margin: 0 auto; padding: 24px clamp(18px, 4vw, 48px) 40px; color: var(--cfg-mauve); border-top: 1px solid var(--cfg-line); display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; }
+  </style>
+</head>
+<body>
+  <header class="bar">
+    <nav aria-label="Breadcrumb"><a class="mark" href="/">assembl</a><span aria-hidden="true">/</span><span aria-current="page" style="color:var(--cfg-ink)">configure</span></nav>
+    <a class="cfg-pill out" href="https://www.assembl.co.nz">assembl.co.nz</a>
+  </header>
+  <main>
+    <p class="eyebrow mono">configure</p>
+    <h1>Shape it, dress it, see it.</h1>
+    <p class="lede">One object on a calm stage. Choose the options in the rail, watch the materials change, and the numbers update from the model as you go. Every configuration is a link you can send.</p>
+
+    <ul class="grid">
+      <li class="card">
+        <div class="pic" role="img" aria-label="A kidney-shaped plunge pool on a garapa deck" style="background-image:url(previews/pool.webp)"></div>
+        <div class="body">
+          <span class="chip live mono">live</span>
+          <h2>Plunge pool</h2>
+          <p>Shape and size, interior, coping, decking, water tone, day or dusk. Water volume, interior surface, coping and deck quantities from the model.</p>
+          <a class="go cfg-pill cfg-pill-solid" href="pool/">Open the pool</a>
+        </div>
+      </li>
+      <li class="card">
+        <div class="pic" role="img" aria-label="A single-storey pavilion house with a metal roof" style="background-image:url(previews/nz-architecture.webp)"></div>
+        <div class="body">
+          <span class="chip mono">existing</span>
+          <h2>Architectural house</h2>
+          <p>Cladding, roofing, joinery and interiors for a pavilion house, with named views and a cutaway. Built separately; not yet on this kit.</p>
+          <a class="go cfg-pill" href="/architecture/nz-architecture-configurator.html">Open the house</a>
+        </div>
+      </li>
+      <li class="card">
+        <div class="pic" role="img" aria-label="A motor yacht underway on blue water" style="background-image:url(previews/yacht.webp)"></div>
+        <div class="body">
+          <span class="chip mono">existing</span>
+          <h2>Motor yacht</h2>
+          <p>Hull colour, boot stripe, teak and glass for a 20 m motor yacht, with named views. Built separately; not yet on this kit.</p>
+          <a class="go cfg-pill" href="/architecture/yacht-configurator.html">Open the yacht</a>
+        </div>
+      </li>
+      <li class="card">
+        <div class="pic soon"><span class="mono">coming</span></div>
+        <div class="body">
+          <span class="chip mono">coming</span>
+          <h2>Materials</h2>
+          <p>Stone, timber, tile and render on one sample, side by side, with the same transitions and a shareable link.</p>
+        </div>
+      </li>
+      <li class="card">
+        <div class="pic soon"><span class="mono">coming</span></div>
+        <div class="body">
+          <span class="chip mono">coming</span>
+          <h2>Outdoor furniture</h2>
+          <p>A lounger or a dining set: frame, fabric and finish, with the camera easing to the part you are changing.</p>
+        </div>
+      </li>
+    </ul>
+
+    <section class="how" aria-label="How the configurators work">
+      <div><p class="mono eyebrow">01</p><h3>One source of truth</h3><p>The choice you make poses the model, fills the summary and writes the link. They cannot disagree.</p></div>
+      <div><p class="mono eyebrow">02</p><h3>Quantities, not prices</h3><p>Measured from the geometry on screen. Pricing comes from your supplier list.</p></div>
+      <div><p class="mono eyebrow">03</p><h3>Calm by default</h3><p>Keyboard friendly, works on a phone, and instant swaps when you prefer reduced motion.</p></div>
+    </section>
+  </main>
+  <footer>
+    <span>assembl lab · configure</span>
+    <span class="mono">concept tools · quantities are estimates from the model, not a quote or a design</span>
+  </footer>
+</body>
+</html>
