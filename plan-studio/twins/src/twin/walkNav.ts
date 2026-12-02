@@ -9,9 +9,14 @@ import { inside, isFreeform, segDist, pieces, type FreeBuilding, type Pt } from 
 export interface Barrier { a: Pt; b: Pt; half: number; y0: number; y1: number; what: string }
 export interface Floor { poly: Pt[]; y: number; what: string; holes?: Pt[][] }
 export interface Ramp { a: Pt; b: Pt; half: number; y0: number; y1: number; what: string }
-export interface Nav { barriers: Barrier[]; floors: Floor[]; ramps: Ramp[]; start?: { at: Pt; y: number; look: Pt } }
+export interface Nav {
+  barriers: Barrier[]; floors: Floor[]; ramps: Ramp[]; start?: { at: Pt; y: number; look: Pt };
+  /** an opened model (modelNav.ts): the barriers near a point, and the heights a person could stand at there, from its own triangles */
+  near?: (x: number, z: number) => Barrier[];
+  heights?: (x: number, z: number) => number[];
+}
 
-export const EYE = 1.6, RADIUS = 0.25, STEP_UP = 0.45, KNEE = 0.35, HEAD = 1.75;
+export const EYE = 1.65, RADIUS = 0.25, STEP_UP = 0.45, KNEE = 0.35, HEAD = 1.75;
 /** an opening a person walks through: a door or opening from the floor up to at least 1.9 m */
 export const passable = (o: { kind?: string; sill?: number; head?: number }) => (o.kind === 'door' || o.kind === 'opening') && (o.sill ?? 0) <= 0.06 && (o.head ?? 2.1) >= 1.9;
 
@@ -82,6 +87,7 @@ export function floorAt(nav: Nav, x: number, z: number, feet: number, ground?: (
   const take = (y: number) => { if (y <= feet + STEP_UP && y > best) best = y; };
   for (const f of nav.floors) if (inside([x, z], f.poly) && !(f.holes ?? []).some((h) => inside([x, z], h))) take(f.y);
   for (const r of nav.ramps) { const s = segDist([x, z], r.a, r.b); if (s.d <= r.half) take(r.y0 + (r.y1 - r.y0) * s.t); }
+  for (const h of nav.heights?.(x, z) ?? []) take(h);
   const g = ground?.(x, z);
   if (g != null && Number.isFinite(g)) take(g);
   return best === -Infinity ? null : best;
@@ -92,7 +98,7 @@ export function step(nav: Nav, eye: { x: number; y: number; z: number }, dx: num
   const feet = eye.y - EYE;
   let x = eye.x + dx, z = eye.z + dz;
   // walls whose height overlaps the body between knee and head
-  const hits = nav.barriers.filter((b) => b.y1 > feet + KNEE && b.y0 < feet + HEAD);
+  const hits = (nav.near ? nav.near(x, z) : nav.barriers).filter((b) => b.y1 > feet + KNEE && b.y0 < feet + HEAD);
   for (let k = 0; k < 4; k++) {
     let moved = false;
     for (const b of hits) {

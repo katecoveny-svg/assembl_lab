@@ -12,9 +12,11 @@ import {
 } from './dressRules';
 import { scanSet } from './scanned';
 import { boxUVs } from './worldUV';
-import { FINISHES_LABEL, STORE_KEY, SURFACES, backKindFor, groupLabel, groupOf, isSurfaceId, optionsFor, panelRows, parseStore, readOverrides, writeOverrides, type GroupId, type Overrides, type Surface } from './dressSurfaces';
+import { FINISHES_LABEL, STORE_KEY, SURFACES, backKindFor, groupLabel, groupOf, isSurfaceId, optionsFor, panelRows, parseStore, readOverrides, writeOverrides, type GroupId, type Overrides, type Surface, type SurfaceId } from './dressSurfaces';
 import { BACK_KINDS, putBackRecord, type BackKind } from './handoff';
 import { anodised, brick, herringbone, mulch, powderCoat, render, satinSteel, standingSeam, stoneFlags, upholstery } from './dressTex';
+import { baseY as floorY, carpetPat, ceilPat, glassMotif, glassPat, interiorColour, setMotif, wallPat } from './patternNodes';
+import { MOTIFS, PATTERN_LABEL, isMotif, type MotifId } from './motifs';
 import { buildPresentationDetail } from './presentationDetail';
 
 // The finished look for an opened IFC or GLB (agent/model-dress-1123).
@@ -50,6 +52,10 @@ export interface Dressed {
   mode: DressMode;
   glassCount: number;
   setGlass(mode: GlassMode): void;
+  /** swap the finish of one element (the inspector's picker); null gives it back to its group's choice */
+  chooseElement(el: THREE.Object3D, sid: SurfaceId | null): void;
+  /** the model's triangles in world space for walk mode (modelNav.ts): doors, roofs, furniture and planting are left out */
+  navSoup(): { pos: number[]; kind: number[] };
   set(mode: DressMode): void;
   /** put the planting on new ground (the site's LiDAR, when it is read): ground level at a scene point */
   replant(yAt: ((x: number, z: number) => number) | null): Promise<void>;
@@ -129,18 +135,20 @@ function glassMat(rgb: [number, number, number], heavy: boolean, surf?: Surface)
   const sg = surf?.glass;
   m = heavy
     // see-through without refraction: a model this size stays smooth; still reflects the sky and carries the tint
-    ? new THREE.MeshPhysicalMaterial({ name: 'dress_glass_tinted', color: tint.clone().lerp(new THREE.Color(0, 0, 0), sg?.darken ?? 0.55), metalness: 0, roughness: surf?.roughness ?? 0.04, transparent: true, opacity: sg ? Math.min(0.6, sg.opacity) : 0.42, specularIntensity: 1, envMapIntensity: surf?.envMapIntensity ?? 1.4, side: THREE.DoubleSide, depthWrite: false })
+    ? new THREE.MeshPhysicalMaterial({ name: 'dress_glass_tinted', color: tint.clone().lerp(new THREE.Color(0, 0, 0), sg?.darken ?? 0.55), metalness: 0, roughness: surf?.roughness ?? 0.04, transparent: true, opacity: sg ? Math.min(0.9, sg.opacity) : 0.42, specularIntensity: 1, envMapIntensity: surf?.envMapIntensity ?? 1.4, side: THREE.DoubleSide, depthWrite: false })
     // daylit glass seen from outside: dark, with the sky in it and a bright fresnel edge (clearcoat), the rooms faint behind it.
     // No transmission pass: it costs a second render of the scene, too much on a phone
-    : new THREE.MeshPhysicalMaterial({ name: 'dress_glass_tinted', color: tint.clone().multiplyScalar(sg ? 1 - sg.darken : 0.42), metalness: 0, roughness: surf?.roughness ?? 0.02, clearcoat: 1, clearcoatRoughness: 0.01, ior: 1.52, specularIntensity: 1, envMapIntensity: surf?.envMapIntensity ?? 3.2, transparent: true, opacity: sg ? sg.opacity : 0.7, side: THREE.DoubleSide, depthWrite: false });   // warm bronze-tinted glass: the lit rooms behind it, the sky in it at a glancing angle (fresnel, clearcoat)
-  // a ceramic dot frit, dense low and thinning upward: 40 mm dots across the wall (its own direction), height from the ground
+    : new THREE.MeshPhysicalMaterial({ name: 'dress_glass_tinted', color: tint.clone().multiplyScalar(sg ? 1 - sg.darken : 0.42), metalness: 0, roughness: surf?.roughness ?? 0.02, clearcoat: 1, clearcoatRoughness: 0.01, ior: sg?.ior ?? 1.52, specularIntensity: 1, envMapIntensity: surf?.envMapIntensity ?? 3.2, transparent: true, opacity: sg ? sg.opacity : 0.7, side: THREE.DoubleSide, depthWrite: false });   // warm bronze-tinted glass: the lit rooms behind it, the sky in it at a glancing angle (fresnel, clearcoat)
+  // a ceramic dot frit, dense low and thinning upward: 40 mm dots across the wall (its own direction), height from the model's floor;
+  // on with the panel's switch, or built in to the fritted surface. The panel's cultural pattern (motifs.ts) rides on the same glass.
   {
-    const across = positionWorld.x.mul(abs(normalWorld.z)).add(positionWorld.z.mul(abs(normalWorld.x)));
-    const cell = vec2(fract(across.div(0.04)), fract(positionWorld.y.div(0.04))).sub(0.5), d = length(cell);
-    const r = mix(float(0.46), float(0.14), smoothstep(0.0, 3.2, positionWorld.y));
-    const dot = smoothstep(r, r.sub(0.1), d);
-    (m as unknown as { opacityNode: unknown }).opacityNode = materialOpacity.add(fritOn.mul(dot).mul(0.55));
-    (m as unknown as { colorNode: unknown }).colorNode = mix(materialColor.rgb, vec3(0.93, 0.95, 0.96), fritOn.mul(dot).mul(0.85));
+    const across = positionWorld.x.mul(abs(normalWorld.z)).add(positionWorld.z.mul(abs(normalWorld.x))), up = positionWorld.y.sub(floorY);
+    const cell = vec2(fract(across.div(0.04)), fract(up.div(0.04))).sub(0.5), d = length(cell);
+    const r = mix(float(0.46), float(0.14), smoothstep(0.0, 3.2, up));
+    const dot = smoothstep(r, r.sub(0.1), d).mul(sg?.frit ? float(1) : fritOn);
+    const amt = dot.max(glassMotif().clamp(0, 1));
+    (m as unknown as { opacityNode: unknown }).opacityNode = materialOpacity.add(amt.mul(0.55));
+    (m as unknown as { colorNode: unknown }).colorNode = mix(materialColor.rgb, vec3(0.93, 0.95, 0.96), amt.mul(0.85));
   }
   mats.set(key, m);
   return m;
@@ -191,6 +199,7 @@ function finishMat(f: Finish, q: 'web' | 'hq', colour: THREE.Color | null, surf?
     pm.color.b = Math.max(pm.color.b, 0.038);
   }
   if (surf) { applySurface(pm, surf, mean); pm.userData.surface = surf.id; }
+  if (f === 'plaster' || f === 'slab' || f === 'neutral' || f === 'concrete' || f === 'fabric') pm.colorNode = interiorColour(((pm as unknown as { colorNode?: ReturnType<typeof vec3> }).colorNode ?? materialColor.rgb) as ReturnType<typeof vec3>, f);   // optional cultural pattern layers, tonal
   pm.userData.dress = f;
   mats.set(key, pm);
   return pm;
@@ -378,6 +387,8 @@ export async function dressModel(app: App, obj: THREE.Object3D, o: DressOpts): P
   const t0 = performance.now();
   if (o.materialSpans) applyMaterialSpans(obj, o.materialSpans);
   obj.updateMatrixWorld(true);
+  floorY.value = new THREE.Box3().setFromObject(obj).min.y;
+  fritOn.value = rafterOn.value = glassPat.value = wallPat.value = ceilPat.value = carpetPat.value = 0; setMotif('ngaru');   // each model starts with the optional layers off
   const q = o.quality;
   // the IFC's own material and surface style names
   let ifcNames: ReturnType<typeof ifcMaterialNames> | null = null;
@@ -470,9 +481,19 @@ export async function dressModel(app: App, obj: THREE.Object3D, o: DressOpts): P
   /** the surface a part takes in a mode: only in the finished look, and not where the file keeps its own texture */
   const surfOf = (p: Part, mode: DressMode): Surface | undefined => {
     if (mode !== 'finished' || p.keep) return undefined;
-    const sid = overrides[groupOf(p.c.finish)];
+    if (p.c.finish === 'glass' && unalteredGlass(p.info.material ?? '', p.info.name ?? '')) return undefined;   // patterned or frosted glazing the file authored is kept
+    const g = groupOf(p.c.finish), el = partEl.get(p), own = el ? partChoice.get(elKey(el)) : undefined;
+    const sid = own && optionsFor(g).some((x) => x.id === own) ? own : overrides[g];
     return sid ? SURFACES[sid] : undefined;
   };
+  // a choice for one element, from the inspector: kept by the element's id (or name) for this model, in this browser
+  const elKey = (el: THREE.Object3D) => String(el.userData?.globalId ?? el.userData?.semantic_id ?? el.name ?? '').slice(0, 120);
+  const partEl = new Map<Part, THREE.Object3D>();
+  for (const [el, ps] of elements) for (const p of ps) partEl.set(p, el);
+  const PARTS_KEY = 'assembl.twin.finishes.parts.v1';
+  const partChoice = new Map<string, Surface['id']>();
+  const readParts = () => { try { return JSON.parse(localStorage.getItem(PARTS_KEY) ?? '{}') as Record<string, { at: number; o: Record<string, string> }>; } catch { return {}; } };
+  if (o.modelKey) for (const [k, v] of Object.entries(readParts()[o.modelKey]?.o ?? {})) if (isSurfaceId(v)) partChoice.set(k, v);
   // texture coordinates for every part that takes a textured finish: world-metre box projection (worldUV.ts), so a part with no
   // UVs of its own (an IFC, a Revit GLB) shows brick, seams and boards at their real size; redone when a surface with another tile is chosen
   const uvFor = (p: Part, mode: DressMode) => {
@@ -501,13 +522,14 @@ export async function dressModel(app: App, obj: THREE.Object3D, o: DressOpts): P
   const glassEligible = (p: Part) => p.c.finish === 'glass' && !p.keep && !unalteredGlass(p.info.material ?? '', p.info.name ?? '');
   const matFor = (p: Part, mode: DressMode): THREE.Material => {
     if (mode === 'asis' || p.keep) return p.orig;
+    const sf = surfOf(p, mode);
     if (p.c.finish === 'glass') {
+      // a glass chosen in the Finishes panel comes first; else the review panel's glass study, else the studio finish
+      if (sf) return glassMat([((sf.colour >> 16) & 255) / 255, ((sf.colour >> 8) & 255) / 255, (sf.colour & 255) / 255], heavy, sf);
       const tint = glassMode === 'studio' ? glassTint(p.info).rgb : GLASS.find(k => k.id === glassMode)?.tint;
       return glassEligible(p) && tint ? glassMat(tint, heavy) : p.orig;
     }
     const f = p.c.finish, model = p.info.rgb ? new THREE.Color(p.info.rgb[0], p.info.rgb[1], p.info.rgb[2]) : null;   // as the model draws it
-    const sf = surfOf(p, mode);
-    if (f === 'glass') return sf ? glassMat([((sf.colour >> 16) & 255) / 255, ((sf.colour >> 8) & 255) / 255, (sf.colour & 255) / 255], heavy, sf) : glassMat(glassTint(p.info).rgb, heavy);
     if (sf) return finishMat(sf.finish, q, null, sf);
     if (mode === 'model') return finishMat(f, q, model);
     return finishMat(f, q, KEEP_HUE.has(f) && meaningfulColour(p.info) ? model : null);
@@ -748,6 +770,36 @@ export async function dressModel(app: App, obj: THREE.Object3D, o: DressOpts): P
       const sel = card.querySelector<HTMLSelectElement>(`select[data-fin="${g}"]`); if (sel) sel.value = overrides[g] ?? '';
       const kept = card.querySelector('#finKept'); if (kept) kept.textContent = Object.keys(overrides).length ? `${Object.keys(overrides).length} choice${Object.keys(overrides).length > 1 ? 's' : ''} kept in this browser for this model${bk && o.handoffId ? ' and passed back to the project' : ' (local only; the project’s records have no place for them yet)'}.` : 'No choices made: every surface is as interpreted.';
     },
+    chooseElement(el, sid) {
+      const k = elKey(el); if (!k) return;
+      if (sid && isSurfaceId(sid)) partChoice.set(k, sid); else partChoice.delete(k);
+      if (o.modelKey) {
+        try {
+          const all = readParts(); if (partChoice.size) all[o.modelKey] = { at: Date.now(), o: Object.fromEntries(partChoice) }; else delete all[o.modelKey];
+          const keep = Object.keys(all).sort((a, b) => all[b].at - all[a].at).slice(0, 24); localStorage.setItem(PARTS_KEY, JSON.stringify(Object.fromEntries(keep.map((x) => [x, all[x]]))));
+        } catch { /* this browser will not keep it */ }
+      }
+      for (const p of elements.get(el) ?? []) uvFor(p, 'finished');
+      D.set('finished');
+    },
+    navSoup() {
+      const pos: number[] = [], kind: number[] = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+      const NO_CLS = /^Ifc(Door|Roof|Furni|Space|Opening|Plant|Vegetation|Sanitary|Flow|Lamp|Light|Covering$)/;   // a door leaf would block its own opening
+      for (const p of parts) {
+        const f = p.c.finish, cls = normClass(p.info.cls ?? '');
+        if (f === 'door' || f === 'roof' || f === 'fabric' || f === 'lawn' || f === 'bed' || NO_CLS.test(cls) || (p.mesh as THREE.InstancedMesh).isInstancedMesh) continue;
+        const g = p.mesh.geometry, pa = g.getAttribute('position'); if (!pa) continue;
+        p.mesh.updateWorldMatrix(true, false);
+        const m = p.mesh.matrixWorld, idx = g.index, count = idx ? idx.count : pa.count;
+        const ranges: [number, number][] = p.slot < 0 || !g.groups.length ? [[0, count]] : g.groups.filter((gr) => gr.materialIndex === p.slot).map((gr) => [gr.start, Math.min(count, gr.start + gr.count)] as [number, number]);
+        const k = f === 'glass' || f === 'mullion' || f === 'frameMetal' || f === 'frameTimber' || f === 'darkMetal' || f === 'metal' ? 0 : 2;
+        for (const [s0, s1] of ranges) for (let i = s0; i + 2 < s1; i += 3) {
+          a.fromBufferAttribute(pa, idx ? idx.getX(i) : i).applyMatrix4(m); b.fromBufferAttribute(pa, idx ? idx.getX(i + 1) : i + 1).applyMatrix4(m); c.fromBufferAttribute(pa, idx ? idx.getX(i + 2) : i + 2).applyMatrix4(m);
+          pos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z); kind.push(k);
+        }
+      }
+      return { pos, kind };
+    },
     set(mode) {
       D.mode = mode;
       for (const p of parts) {
@@ -810,12 +862,23 @@ export async function dressModel(app: App, obj: THREE.Object3D, o: DressOpts): P
     <p class="small mono" id="finKept">${Object.keys(overrides).length ? `${Object.keys(overrides).length} remembered choice${Object.keys(overrides).length > 1 ? 's' : ''} for this model (this browser).` : 'No choices made: every surface is as interpreted.'}</p>
     <label class="slider"><span><input type="checkbox" id="finFrit"${hasGlass ? '' : ' disabled'}> Glazing frit, dot pattern</span></label><p class="small">${NOTE_ILL}.</p>
     <label class="slider"><span><input type="checkbox" id="finRaft"${hasRoof ? '' : ' disabled'}> Timber rafters and linear LEDs under the roof</span></label><p class="small">${NOTE_ILL}.</p>
+    <fieldset class="finGroup" id="patBox"><legend>Cultural patterning (illustrative)</legend>
+      <label class="slider">Motif <select id="patMotif" aria-label="Pattern motif">${MOTIFS.map((m) => `<option value="${m.id}">${esc(m.label)}</option>`).join('')}</select></label>
+      <label class="slider"><span><input type="checkbox" id="patGlass"${hasGlass ? '' : ' disabled'}> On glazing, as a frit</span></label>
+      <label class="slider"><span><input type="checkbox" id="patWall"> Interior walls, a tonal band</span></label>
+      <label class="slider"><span><input type="checkbox" id="patCeil"> Ceilings</span></label>
+      <label class="slider"><span><input type="checkbox" id="patCarpet"> Carpet (off unless the brief asks for it)</span></label>
+      <p class="small">${esc(PATTERN_LABEL)}. Three plain geometric rhythms drawn in code; not artwork, and not for floors people walk on beyond carpet.</p>
+    </fieldset>
     <details class="small"><summary>What each finish was read from</summary><table class="small"><tbody>${[...counts].sort((a, b) => b[1].n - a[1].n).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="mono">${v.n}</td><td>${esc(v.why)}</td></tr>`).join('')}</tbody></table>
     <p class="small">Nothing is moved or added to the building. The table of rules is in the page’s code (dressRules.ts); the surfaces and their values are in dressSurfaces.ts.</p><p class="small">${esc(SCAN_CREDIT)} Sky photograph: Poly Haven (CC0).</p></details>
     <div class="row wrap"><button type="button" class="pill" id="dressStill">Finished still</button></div>
     <p class="small mono" id="dressMsg">${frameNote}</p>`;
   for (const sel of card.querySelectorAll<HTMLSelectElement>('select[data-fin]')) sel.addEventListener('change', () => D.choose(sel.dataset.fin as GroupId, sel.value ? (sel.value as Surface['id']) : null));
   (card.querySelector('#finFrit') as HTMLInputElement).addEventListener('change', (e) => { fritOn.value = (e.target as HTMLInputElement).checked ? 1 : 0; });
+  const tog = (id: string, u: { value: number }) => (card.querySelector(id) as HTMLInputElement).addEventListener('change', (e) => { u.value = (e.target as HTMLInputElement).checked ? 1 : 0; });
+  tog('#patGlass', glassPat); tog('#patWall', wallPat); tog('#patCeil', ceilPat); tog('#patCarpet', carpetPat);
+  (card.querySelector('#patMotif') as HTMLSelectElement).addEventListener('change', (e) => { const v = (e.target as HTMLSelectElement).value; if (isMotif(v)) setMotif(v as MotifId); });
   (card.querySelector('#finRaft') as HTMLInputElement).addEventListener('change', (e) => { rafterOn.value = (e.target as HTMLInputElement).checked ? 1 : 0; });
   for (const b of card.querySelectorAll<HTMLButtonElement>('[data-dress]')) b.addEventListener('click', () => D.set(b.dataset.dress as DressMode));
   card.querySelector('#dressStill')!.addEventListener('click', async () => { const msg = card.querySelector('#dressMsg')!; msg.textContent = 'Averaging 16 jittered frames…'; const blob = await D.heroStill(16); msg.textContent = blob ? 'Finished still: 16 jittered frames averaged, light grade.' : 'The still could not be made here.'; });
@@ -841,6 +904,17 @@ export async function dressModel(app: App, obj: THREE.Object3D, o: DressOpts): P
     if (!env) return;
     for (const m of mats.values()) if (m.name === 'dress_glass_tinted' && (m as THREE.MeshPhysicalMaterial).envMap !== env) { (m as THREE.MeshPhysicalMaterial).envMap = env; m.needsUpdate = true; }
   });
+  // the inspector: click an element, see its name, class and finish, and swap the finish from there (proposed, not specified)
+  app.inspectFinish = (obj) => {
+    let el: THREE.Object3D | null = obj; while (el && !elements.has(el)) el = el.parent;
+    if (!el || D.mode !== 'finished') return null;
+    const ps = elements.get(el)!, p = ps.find((x) => !x.keep && !(x.c.finish === 'glass' && !glassEligible(x)) && groupOf(x.c.finish) !== 'furnishings'); if (!p) return null;
+    const g = groupOf(p.c.finish), opts = optionsFor(g), cur = partChoice.get(elKey(el)) ?? '';
+    const box = document.createElement('div'); box.className = 'finPick';
+    box.innerHTML = `<p class="small mono">Finish: ${esc(say(p, 'finished'))}</p><label class="slider">Swap this element’s finish<select aria-label="Finish for this element"><option value="">As its ${esc(groupLabel(g))} group</option>${opts.map((s) => `<option value="${s.id}"${s.id === cur ? ' selected' : ''}>${esc(s.label)}</option>`).join('')}</select></label><p class="small">Proposed, not specified; kept in this browser for this model.</p>`;
+    box.querySelector('select')!.addEventListener('change', (e) => { const v = (e.target as HTMLSelectElement).value; D.chooseElement(el!, v ? (v as SurfaceId) : null); const note = box.querySelector('p.mono'); if (note) note.textContent = `Finish: ${say(p, 'finished')}`; });
+    return box;
+  };
   (window as unknown as { __dress?: Dressed }).__dress = D;   // for checks from the console (this tab only)
   app.log(`Finishes interpreted for ${elements.size} elements; planting proposed.`);
   return D;

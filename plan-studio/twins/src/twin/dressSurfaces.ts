@@ -30,7 +30,7 @@ export const groupLabel = (id: GroupId) => GROUPS.find((g) => g.id === id)?.labe
 /** furnishings are listed but not overridable: they are not part of the building's surfaces */
 export const overridable = (id: GroupId) => id !== 'furnishings';
 
-export type SurfaceId = 'sunsetGlass' | 'champagneGlass' | 'clearGlass' | 'darkBronze' | 'colorsteel' | 'heritageBrick' | 'cedar' | 'fairConcrete' | 'warmPlaster' | 'herringbone' | 'asphalt' | 'lawn';
+export type SurfaceId = 'clearGlass' | 'sunsetGlass' | 'champagneGlass' | 'greyGlass' | 'lowEGlass' | 'frostedGlass' | 'frittedGlass' | 'darkBronze' | 'colorsteel' | 'heritageBrick' | 'cedar' | 'fairConcrete' | 'warmPlaster' | 'herringbone' | 'asphalt' | 'lawn';
 export interface Surface {
   id: SurfaceId;
   label: string;
@@ -41,14 +41,18 @@ export interface Surface {
   tint: boolean;
   roughness: number; metalness: number; envMapIntensity: number;
   /** glass only */
-  glass?: { opacity: number; darken: number };
+  glass?: { opacity: number; darken: number; ior?: number; /** a ceramic dot frit built in */ frit?: boolean };
   note: string;
 }
 
 export const SURFACES: Record<SurfaceId, Surface> = {
-  sunsetGlass: { id: 'sunsetGlass', label: 'Sunset bronze glass', finish: 'glass', colour: 0xb67247, tint: true, roughness: 0.035, metalness: 0, envMapIntensity: 2.35, glass: { opacity: 0.5, darken: 0.5 }, note: 'bronze-tinted glass that holds the sky at a glancing angle' },
-  champagneGlass: { id: 'champagneGlass', label: 'Champagne bronze glass', finish: 'glass', colour: 0xd0a274, tint: true, roughness: 0.04, metalness: 0, envMapIntensity: 2.25, glass: { opacity: 0.42, darken: 0.55 }, note: 'a paler, lighter bronze-tinted glass' },
-  clearGlass: { id: 'clearGlass', label: 'Clear architectural glass', finish: 'glass', colour: 0xe6f2f7, tint: true, roughness: 0.05, metalness: 0, envMapIntensity: 1.6, glass: { opacity: 0.22, darken: 0.18 }, note: 'low-iron clear glass, the rooms plain behind it' },
+  clearGlass: { id: 'clearGlass', label: 'Clear low-iron glass', finish: 'glass', colour: 0xe6f2f7, tint: true, roughness: 0.05, metalness: 0, envMapIntensity: 1.6, glass: { opacity: 0.22, darken: 0.18, ior: 1.52 }, note: 'low-iron clear glass, the rooms plain behind it' },
+  sunsetGlass: { id: 'sunsetGlass', label: 'Sunset bronze glass', finish: 'glass', colour: 0xb67247, tint: true, roughness: 0.035, metalness: 0, envMapIntensity: 2.35, glass: { opacity: 0.5, darken: 0.5, ior: 1.52 }, note: 'bronze-tinted glass that holds the sky at a glancing angle' },
+  champagneGlass: { id: 'champagneGlass', label: 'Champagne bronze glass', finish: 'glass', colour: 0xd0a274, tint: true, roughness: 0.04, metalness: 0, envMapIntensity: 2.25, glass: { opacity: 0.42, darken: 0.55, ior: 1.52 }, note: 'a paler, lighter bronze-tinted glass' },
+  greyGlass: { id: 'greyGlass', label: 'Grey tint glass', finish: 'glass', colour: 0x8d949a, tint: true, roughness: 0.04, metalness: 0, envMapIntensity: 1.9, glass: { opacity: 0.46, darken: 0.45, ior: 1.52 }, note: 'a neutral grey-tinted glass, the view cooler and dimmer' },
+  lowEGlass: { id: 'lowEGlass', label: 'Low-e neutral glass', finish: 'glass', colour: 0xcbd8d6, tint: true, roughness: 0.03, metalness: 0, envMapIntensity: 3.0, glass: { opacity: 0.3, darken: 0.3, ior: 1.52 }, note: 'a neutral low-emissivity coating: a faint green-grey cast and a stronger sky reflection' },
+  frostedGlass: { id: 'frostedGlass', label: 'Frosted / acid-etched glass', finish: 'glass', colour: 0xe9eef0, tint: true, roughness: 0.6, metalness: 0, envMapIntensity: 1.1, glass: { opacity: 0.86, darken: 0.05, ior: 1.52 }, note: 'a diffuse etched surface: light passes, the view does not' },
+  frittedGlass: { id: 'frittedGlass', label: 'Fritted glass (dot pattern)', finish: 'glass', colour: 0xdbe7ea, tint: true, roughness: 0.05, metalness: 0, envMapIntensity: 1.8, glass: { opacity: 0.28, darken: 0.2, ior: 1.52, frit: true }, note: 'clear glass with a ceramic dot frit, denser low and thinning upward' },
   darkBronze: { id: 'darkBronze', label: 'Dark bronze aluminium', finish: 'mullion', colour: 0x241b16, tint: false, roughness: 0.22, metalness: 0.88, envMapIntensity: 1.6, note: 'anodised dark bronze frames and fins' },
   colorsteel: { id: 'colorsteel', label: 'Colorsteel standing seam', finish: 'roof', colour: 0x3b3837, tint: false, roughness: 0.3, metalness: 0.72, envMapIntensity: 1.45, note: 'pre-painted steel standing-seam roofing, dark' },
   heritageBrick: { id: 'heritageBrick', label: 'NZ heritage red brick', finish: 'brick', colour: 0xe29b76, tint: true, roughness: 0.78, metalness: 0, envMapIntensity: 0.88, note: 'warm red clay brick, 75 mm courses' },

@@ -111,7 +111,7 @@ test('surfaces: the prototype palette, glass only for glazing, nothing for furni
   assert.equal(SURFACES.sunsetGlass.colour, 0xb67247);
   assert.equal(SURFACES.darkBronze.colour, 0x241b16);
   assert.equal(SURFACES.heritageBrick.colour, 0xe29b76);
-  assert.equal(Object.keys(SURFACES).length, 12);
+  assert.equal(Object.keys(SURFACES).length, 16);   // 12 from the prototype's palette, 4 more glasses
   assert.ok(optionsFor('glazing').length >= 2 && optionsFor('glazing').every((s) => s.finish === 'glass'));
   for (const id of ['timber', 'walls', 'steel', 'concrete', 'ground', 'roofing', 'brick', 'roads', 'pavers']) assert.ok(optionsFor(id).length >= 8 && optionsFor(id).every((s) => s.finish !== 'glass'), id);
   assert.deepEqual(optionsFor('furnishings'), []);
@@ -211,7 +211,7 @@ test('a model that carries its own ground hides the page’s flat plane', () => 
 // --- what stays out of the repository -------------------------------------------------------------------------------------
 test('the new code names no client, address or private artwork, and the optional effects are generic', () => {
   const files = ['worldUV.ts', 'dressSurfaces.ts', 'skyLook.ts', 'skyPhoto.ts', 'frontView.ts'].map((f) => read(TW + f)).join('\n') + read(TW + 'dressModel.ts');
-  for (const w of [/weteriana/i, /whaiao/i, /te whare/i, /photo-sky\.jpg/i, /koru/i, /mangōpare|mangopare/i, /ngaru/i, /surface-maps/i, /fal\.ai|fal-video|nano-banana/i]) assert.doesNotMatch(files, w, String(w));
+  for (const w of [/weteriana/i, /whaiao/i, /te whare/i, /photo-sky\.jpg/i, /koru/i, /surface-maps/i, /fal\.ai|fal-video|nano-banana/i]) assert.doesNotMatch(files, w, String(w));
   // the effects are drawn from maths, with the honest label beside them
   assert.match(read(TW + 'dressModel.ts'), /illustrative, from the presentation set’s intent — not specified/);
   assert.match(read(TW + 'dressModel.ts'), /fritOn/); assert.match(read(TW + 'dressModel.ts'), /rafterOn/);

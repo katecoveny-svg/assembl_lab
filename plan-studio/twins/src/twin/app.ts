@@ -149,6 +149,8 @@ export class App {
   lastVideo: Blob | null = null;
   /** a flight that Play and Record follow in place of the preset views (a confirmed camera path: cameraPathUI.ts); t runs 0 to 1 */
   flight: { dur: number; at: (t: number) => { eye: THREE.Vector3; look: THREE.Vector3 } } | null = null;
+  /** the inspector's finish picker for a picked mesh's element (dressModel.ts), or null where it has none */
+  inspectFinish?: (o: THREE.Object3D) => HTMLElement | null;
   /** a click on the 3D view that a card wants for itself (picking points on the ground): return true to keep it from the inspector */
   pickHook: ((ev: PointerEvent) => boolean) | null = null;
   /** told when Play or Record starts (true) and stops (false): e.g. to keep path markers out of the film */
@@ -846,6 +848,7 @@ export class App {
       const src = String(u.source ?? u.basis ?? '');
       card.hidden = false;
       card.innerHTML = `<button class="x" aria-label="Close">×</button><h4>${nice(u.name ?? t.name)}</h4>${src ? `<span class="src ${src.split(/[^a-z]/i)[0].toLowerCase()}">${srcLabel(src)}</span>` : ''}${u.note ? `<p class="note">${u.note}</p>` : ''}<dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
+      { const extra = this.inspectFinish?.(h.object); if (extra) card.insertBefore(extra, card.querySelector('dl')?.nextSibling ?? null); }
       card.querySelector('.x')!.addEventListener('click', () => {
         card.hidden = true;
         this.highlight.visible = false;
@@ -905,7 +908,7 @@ export class App {
         // drop to eye height at the orbit target
         const t = this.controls.target.clone();
         const st = this.built.support?.(t) ?? t.y;
-        this.camera.position.set(t.x, st + 1.6, t.z);
+        this.camera.position.set(t.x, st + EYE, t.z);
       }
       if (touchScreen()) this.walk.pad = walkJoystick(this.canvas.parentElement!, this.walk.stick);
       this.log(nv ? `Walk: ${touchScreen() ? 'the thumb pad to move, drag to look' : 'W A S D or arrow keys to move (Shift to hurry), drag to look, Esc to leave'}. Walls stop you; doorways and stairs take you through and up.` : 'Walk: W A S D or arrow keys to move, drag to look, Esc to leave. Walk mode does not stop at walls.');
@@ -942,7 +945,7 @@ export class App {
       const y = this.walk.reviewEyeY;
       const g = y === null ? this.built.support?.(p) : null;
       if (y !== null) p.y = y;
-      else if (g != null) p.y += (g + 1.6 - p.y) * Math.min(1, dt * 10);
+      else if (g != null) p.y += (g + EYE - p.y) * Math.min(1, dt * 10);
     }
     this.camera.rotation.set(this.walk.pitch, yaw, 0, 'YXZ');
   }

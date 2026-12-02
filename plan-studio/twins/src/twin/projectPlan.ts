@@ -42,7 +42,8 @@ import { applyGround, contourPhoto, groundPanel, loadGround, type Applied, type 
 import type { App, Built, Key, Layer, Project } from './app';
 import { buildFreeform, isFreeform } from './freeform'; // free-form buildings (agent/freeform-walk-1122): tapered and curved plans, mezzanines, gable roofs over any footprint
 import { bbox as fpBox, inside as inPoly } from './freeformGeom';
-import { navFromPlan } from './walkNav';
+import { navFromPlan, type Nav } from './walkNav';
+import { navFromTriangles, startOutside } from './modelNav';
 import { frontDirection, type FrontSample } from './frontView';
 import { classify, normClass } from './dressRules';
 import { modelKey } from './dressSurfaces';
@@ -763,6 +764,7 @@ export const projectPlan: Project = {
     let openedModel: THREE.Object3D | null = null;   // model-dress
     const b2Size = new THREE.Vector3();   // the building's own size (an opened model), for the camera path's surface sampler
     let sunFace: THREE.Vector3 | undefined;
+    let openBox: THREE.Box3 | undefined;   // an opened model: its bounds in the page's frame
     let openFront: THREE.Vector3 | undefined;   // an opened model: the side its opening view looks from (its main front)
     let siteNorth: [number, number] | undefined;
     let terrain: Terrain | null = null;
@@ -1006,6 +1008,7 @@ export const projectPlan: Project = {
       // and the eye-level views
       b2Size.copy(b2.getSize(new THREE.Vector3())).setY(1e4);
       const tall = b2.max.y - b2.min.y, sz = b2.getSize(new THREE.Vector3()), { vd, dist, y: eyeY } = clearView(obj, centre, sz, b2.min.y + Math.min(Math.max(1.7, (b2.max.y - b2.min.y) * 0.42), 9)), three = { label: 'Three-quarter', eye: centre.clone().add(new THREE.Vector3(vd.x * dist, 0, vd.z * dist)).setY(eyeY), look: centre.clone().setY(b2.min.y + tall * 0.4) };
+      openBox = b2.clone();
       openFront = three.eye.clone().sub(centre).setY(0).normalize();
       keys.push(three);
       keys.push({ label: 'Aerial', eye: centre.clone().add(new THREE.Vector3(-radius * 0.7, radius * 0.7, radius * 0.9)), look: centre.clone() });
@@ -1300,7 +1303,15 @@ export const projectPlan: Project = {
       section: [centre.y - 3, centre.y + 6],
       support: (pt) => (onModelGround ? onModelGround.yAt(pt.x, pt.z) : groundAt(pt.x, -pt.z)),
       // walk mode stops at the plan's walls and climbs its stairs (walkNav.ts)
-      walkNav: input.kind === 'plan' ? (() => { const nv = navFromPlan(input.plan as never); const ws = (input.plan as PlanModel).walk; if (ws) nv.start = { at: ws.start, y: groundAt(ws.start[0], -ws.start[1]), look: ws.look }; return nv; })() : undefined,
+      walkNav: input.kind === 'plan' ? (() => { const nv = navFromPlan(input.plan as never); const ws = (input.plan as PlanModel).walk; if (ws) nv.start = { at: ws.start, y: groundAt(ws.start[0], -ws.start[1]), look: ws.look }; return nv; })() : (() => {
+        // an opened model: walls and glazing stop you, floors, stairs and ramps carry you, from its own triangles; built on the first step
+        let nv: Nav | null = null;
+        const get = () => (nv ??= navFromTriangles((dressed?.navSoup() ?? { pos: [], kind: [] }) as never));
+        const ground = (x: number, z: number) => (onModelGround ? onModelGround.yAt(x, z) : groundAt(x, -z));
+        const out: Nav = { barriers: [], floors: [], ramps: [], near: (x, z) => get().near!(x, z), heights: (x, z) => get().heights!(x, z) };
+        if (openBox && openFront) out.start = startOutside([openBox.min.x, openBox.min.z], [openBox.max.x, openBox.max.z], [openFront.x, openFront.z], ground);
+        return out;
+      })(),
       exports,
       sources: [
         `Input: ${input.name}.`,
