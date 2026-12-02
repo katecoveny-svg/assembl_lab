@@ -8,6 +8,7 @@ import { readPdfPage, findScale, toReal, modelFromDrawing } from "./read.js";
 import { BEATS, calibration, toViewport, twinEvidence, wallSpan } from "./build-sequence.js";
 import { applyDoorMove, detailPosition, distanceMm, doorCompareSvg, doorDetail, doorModelStamp, proposeDoorMove, undoDoorMove } from "./door-proposal.js";
 import { buildDeck } from "./present.js";
+import { openInLandscapePoolPro } from "./site-bridge.js";
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -600,7 +601,7 @@ $("#btnDeck").addEventListener("click", async () => {
   const w = window.open("", "_blank"); if (!w) return alert("Allow pop-ups to open the presentation.");
   w.document.write(buildDeck(P, results, sheetSet(P, results), shots)); w.document.close();
 });
-$$(".files button").forEach((b) => b.addEventListener("click", async () => {
+$$(".files button[data-x]").forEach((b) => b.addEventListener("click", async () => {
   const x = b.dataset.x;
   if (x === "ifc") return downloadIFC();
   if (x === "dxf") return save(new Blob([toDXF(P)], { type: "application/dxf" }), fname("dxf"));
@@ -609,6 +610,23 @@ $$(".files button").forEach((b) => b.addEventListener("click", async () => {
   if (x === "glb") { const { GLTFExporter } = await import("three/addons/exporters/GLTFExporter.js"); const buf = await new GLTFExporter().parseAsync(stage.model, { binary: true }); return save(new Blob([buf], { type: "model/gltf-binary" }), fname("glb")); }
   if (x === "usdz") { const { USDZExporter } = await import("three/addons/exporters/USDZExporter.js"); const buf = await new USDZExporter().parseAsync(stage.model); return save(new Blob([buf], { type: "model/vnd.usdz+zip" }), fname("usdz")); }
   if (x === "blend") { const { GLTFExporter } = await import("three/addons/exporters/GLTFExporter.js"); const buf = await new GLTFExporter().parseAsync(stage.model, { binary: true }); save(new Blob([buf], { type: "model/gltf-binary" }), fname("glb")); save(new Blob([projectJson()], { type: "application/json" }), fname("json")); alert("Saved the model (GLB) and project (JSON). assembl renders hero stills from these in Blender with tools/plan-studio/render_blender.py."); }
+}));
+
+$$("[data-open-landscape-pool]").forEach((btn) => btn.addEventListener("click", () => {
+  try {
+    const value = planting?.saved(P);
+    const projectToSend = value?.beds?.length ? { ...P, proposed_planting: value } : P;
+    const res = openInLandscapePoolPro(projectToSend, window.__planStudioLinzContext || null);
+    const status = $("#walkStatus");
+    if (status) {
+      status.textContent = res.hasLinzParcel
+        ? "Opened in Landscape & Pool Pro with Project JSON + LINZ parcel."
+        : "Opened in Landscape & Pool Pro with Project JSON.";
+    }
+  } catch (e) {
+    const status = $("#walkStatus");
+    if (status) status.textContent = "Could not open Landscape & Pool Pro: " + e.message;
+  }
 }));
 
 // ------------------------------------------------------------------------------------------------ 1 · reading a plan
