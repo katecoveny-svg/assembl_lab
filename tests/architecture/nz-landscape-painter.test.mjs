@@ -25,12 +25,17 @@ import {
   computeEcologyMetrics,
 } from '../../landscape/catalog.mjs';
 
-test('NZ botanical catalog has 25 genuine Aotearoa entries, 8 compositions, 6 NZ supplier hardscapes, zero lavender/violet', () => {
-  assert.ok(NZ_SPECIES.length >= 24, `Expected >=24 authentic Aotearoa entries, got ${NZ_SPECIES.length}`);
+test('NZ botanical catalog has 30 genuine Aotearoa entries including pingao, waitakere_moss & bunny_tails, zero lavender/exotics', () => {
+  assert.ok(NZ_SPECIES.length >= 30, `Expected >=30 authentic Aotearoa entries, got ${NZ_SPECIES.length}`);
   assert.equal(SPECIES_BY_ID.lavender, undefined, 'Exotic lavender must be swapped for authentic NZ species');
+  assert.equal(SPECIES_BY_ID.agapanthus, undefined, 'Exotic agapanthus must be swapped for authentic NZ species');
+  assert.equal(SPECIES_BY_ID.echinacea, undefined, 'Exotic echinacea must be swapped for authentic NZ species');
   assert.ok(SPECIES_BY_ID.pachystegia, 'Marlborough Rock Daisy (pachystegia) is included');
   assert.ok(SPECIES_BY_ID.pohutukawa, 'Pōhutukawa is included');
   assert.ok(SPECIES_BY_ID.kopakopa, 'Kopakopa (Chatham Island Forget-Me-Not) is included');
+  assert.ok(SPECIES_BY_ID.bunny_tails, 'Coastal Bunny Tails (bunny_tails) is included');
+  assert.ok(SPECIES_BY_ID.pingao, 'Pīngao (pingao) is included');
+  assert.ok(SPECIES_BY_ID.waitakere_moss, 'Waitākere Cushion Moss (waitakere_moss) is included');
   assert.ok(SPECIES_BY_ID.ti_kouka === SPECIES_BY_ID.tikouka, 'Backwards-compatible ti_kouka alias works');
 
   const bannedViolet = /#(c7b4f0|d7b3f0|6a50be|9d7bb8|b18fd6|8b5ce6|a87aff|7d4ce0)/i;
@@ -151,8 +156,27 @@ test('Freehand Site-Plan Garden Bed Brush extracts smooth closed polygons and ca
 test('Landscape UI files respect DESIGN.md palette & zero private client names', () => {
   const html = readFileSync(new URL('../../landscape/index.html', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../../landscape/style.css', import.meta.url), 'utf8');
-  const combined = html + '\n' + css;
+  const mainSrc = readFileSync(new URL('../../landscape/src/main.mjs', import.meta.url), 'utf8');
+  const combined = html + '\n' + css + '\n' + mainSrc;
   assert.match(html, /assembl<span class="dot">\.<\/span>/);
-  assert.ok(!/#(c7b4f0|d7b3f0|6a50be)/i.test(combined), 'No banned violet hex in landscape HTML/CSS');
-  assert.ok(!/(weteriana|wesley|whaihanga|whaiao|ryuki)/i.test(combined), 'No private client names in landscape HTML/CSS');
+  assert.match(html, /All \(30\)/);
+  assert.ok(!/#(c7b4f0|d7b3f0|6a50be)/i.test(combined), 'No banned violet hex in landscape HTML/CSS/JS');
+  assert.ok(!/(weteriana|wesley|whaihanga|whaiao|ryuki|Glenbrook Residence|Hubert Henderson Place|Studio Pacific)/i.test(combined), 'No private client names in landscape HTML/CSS/JS');
+  assert.doesNotMatch(mainSrc, /id:\s*['"](lavender|agapanthus|echinacea)['"]/i, 'showcaseMix must not reference exotic species');
+  assert.match(mainSrc, /window\.updateNZSun\s*=/, 'window.updateNZSun must be exposed');
+});
+
+test('LINZ proxy /api/linz validates malformed params with 400 and falls back gracefully with 200 on upstream outage', async (t) => {
+  const { onRequestGet } = await import('../../functions/api/linz.js');
+  const badRes = await onRequestGet({ request: new Request('https://lab.assembl.co.nz/api/linz?layer=99999&bbox=174.7,-36.9,174.8,-36.8'), env: {} });
+  assert.equal(badRes.status, 400);
+
+  t.mock.method(globalThis, 'fetch', async () => {
+    throw new Error('simulated upstream offline');
+  });
+  const okFallback = await onRequestGet({ request: new Request('https://lab.assembl.co.nz/api/linz?layer=50772&bbox=174.74,-36.86,174.75,-36.85'), env: {} });
+  assert.equal(okFallback.status, 200);
+  const body = await okFallback.json();
+  assert.equal(body.type, 'FeatureCollection');
+  assert.ok(Array.isArray(body.features));
 });

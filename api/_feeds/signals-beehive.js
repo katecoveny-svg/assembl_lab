@@ -4,7 +4,7 @@
 //
 // Terms: https://www.beehive.govt.nz/copyright. Crown copyright: "You can reproduce (including through translation) this content free of charge
 // without further permission", reproduced accurately and with the source acknowledged; logos and photographs are excluded. That is a reuse
-// permission, not a named Creative Commons licence (flagged for Kate in docs/architecture/pipeline-signals-sources.md). The lab keeps only
+// permission, not a named Creative Commons licence (flagged in docs/architecture/pipeline-signals-sources.md). The lab keeps only
 // the title, date and link of a release and writes its own reason; the summary is read to classify the release and is never shown.
 //
 // Bot protection: from the sandbox the site answered with an Incapsula challenge page. From Cloudflare (branch preview, 22 Nov 2026) one

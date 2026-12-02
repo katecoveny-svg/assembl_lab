@@ -18,3 +18,10 @@ tools/archipro/_16a.glb
 
 # architecture-db tests: PGlite dependency
 tests/architecture-db/node_modules/
+
+# e2e tests: isolated playwright-core dependency, artifacts & wrangler state
+tests/e2e/node_modules/
+tests/e2e/.artifacts/
+.wrangler/
+agency-home-dist/
+.agency-home-build/

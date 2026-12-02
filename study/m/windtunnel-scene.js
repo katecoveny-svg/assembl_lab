@@ -20,7 +20,7 @@ export function windtunnelScene(S,L){
   // ---------------------------------------------------------------- force arrows: drawn over everything, like a free-body diagram
   const amat=c=>new THREE.MeshStandardMaterial({color:new THREE.Color(c),roughness:.45,depthTest:false,transparent:true,opacity:.96});
   const mk=c=>{const a=S.arrow(c,{r:.045,mat:amat(c)});a.traverse(o=>{o.renderOrder=20;o.castShadow=false});scene.add(a);return a};
-  const AR={drag:mk('#C2566A'),down:mk('#6A50BE'),weight:mk('#3B1737'),nf:mk('#3A6FB8'),nr:mk('#3A6FB8'),thrust:mk('#2A7D63')};
+  const AR={drag:mk('#C2566A'),down:mk('#7E5570'),weight:mk('#3B1737'),nf:mk('#3A6FB8'),nr:mk('#3A6FB8'),thrust:mk('#2A7D63')};
   const pill={drag:S.label({off:[-16,-26]}),down:S.label({off:[16,-10]}),weight:S.label({off:[16,10]}),nf:S.label({off:[16,-8]}),thrust:S.label({off:[14,24]}),main:S.label({cls:'big',off:[18,-34]}),aux:S.label({off:[-18,30]})};
   Object.values(pill).forEach(p=>p.hide());
   const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -33,7 +33,7 @@ export function windtunnelScene(S,L){
     if(FLOW.blocked(A.x[i],A.h[i]))A.x[i]=FLOW.X1-.05};
   const sg=new THREE.BufferGeometry(),spos=new Float32Array(NA*6),scol=new Float32Array(NA*6);sg.setAttribute('position',new THREE.BufferAttribute(spos,3));sg.setAttribute('color',new THREE.BufferAttribute(scol,3));
   const smat=new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.7,depthWrite:false});const streaks=new THREE.LineSegments(sg,smat);streaks.frustumCulled=false;streaks.renderOrder=4;scene.add(streaks);
-  const SLOW=new THREE.Color('#9C8AD0'),FAST=new THREE.Color('#D46A7E'),BG=new THREE.Color('#F5F1F2'),cc=new THREE.Color(),ct=new THREE.Color();
+  const SLOW=new THREE.Color('#8FB8DE'),FAST=new THREE.Color('#D46A7E'),BG=new THREE.Color('#F5F1F2'),cc=new THREE.Color(),ct=new THREE.Color();
   const puffs=S.puffs(NS,'#7A5A96');puffs.renderOrder=6;scene.add(puffs);
   const P={x:new Float32Array(NS),h:new Float32Array(NS),z:new Float32Array(NS),age:new Float32Array(NS).fill(99),jz:new Float32Array(NS),jh:new Float32Array(NS)};let nextPuff=0,puffClock=0;
   const vel=[0,0];

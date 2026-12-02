@@ -17,7 +17,7 @@
 /* one pastel per studio: the tint carries the colour, navy ink sits on it, the deep tone is for lines and highlights */
 [data-tint=mint]{--tint:#BFE8D6;--deep:#2A7D63;--tint-soft:#E9F7F1;--tint-line:#9ED3BD}
 [data-tint=sky]{--tint:#BFDDF5;--deep:#3A6FB8;--tint-soft:#E9F3FC;--tint-line:#9CC6EA}
-[data-tint=lavender]{--tint:#D9CBF2;--deep:#6A50BE;--tint-soft:#F2EDFB;--tint-line:#C2AEEA}
+[data-tint=lavender]{--tint:#EADCDF;--deep:#7E5570;--tint-soft:#F1EAE9;--tint-line:#D4B6C7}
 [data-tint=blush]{--tint:#F3B8C8;--deep:#B5466F;--tint-soft:#FBE6EC;--tint-line:#E79AB0}
 [data-tint=peach]{--tint:#F9D2B8;--deep:#B2552D;--tint-soft:#FDEFE6;--tint-line:#EDB594}
 [data-tint=butter]{--tint:#F7E7A6;--deep:#8A6510;--tint-soft:#FDF7E0;--tint-line:#E5CF7C}
@@ -296,11 +296,11 @@ th{font:500 10.5px var(--as-mono);letter-spacing:.08em;text-transform:uppercase;
 .music-step{appearance:none;height:clamp(30px,4.2vw,46px);border:1.5px solid var(--as-line2);border-radius:12px;background:var(--as-card);padding:0;transition:background .12s ease,transform .12s ease,box-shadow .12s ease}
 .music-step:nth-of-type(4n+1){border-color:#C9BFAF}
 .music-step:hover{border-color:var(--deep)}
-.music-step.on{background:var(--trk,#D9CBF2);border-color:var(--trkline,#C2AEEA);box-shadow:inset 0 -3px 0 rgba(34,42,85,.12)}
+.music-step.on{background:var(--trk,#EADCDF);border-color:var(--trkline,#D4B6C7);box-shadow:inset 0 -3px 0 rgba(34,42,85,.12)}
 .music-track:nth-child(1){--trk:#F9D2B8;--trkline:#EDB594}
 .music-track:nth-child(2){--trk:#BFE8D6;--trkline:#9ED3BD}
 .music-track:nth-child(3){--trk:#BFDDF5;--trkline:#9CC6EA}
-.music-track:nth-child(4){--trk:#D9CBF2;--trkline:#C2AEEA}
+.music-track:nth-child(4){--trk:#EADCDF;--trkline:#D4B6C7}
 .music-step.current{box-shadow:0 0 0 3px var(--as-ink);transform:translateY(-2px)}
 .music-theory{border-top:1px solid var(--as-line);padding-top:14px}
 .music-theory b{font:600 16px var(--as-display);color:var(--as-ink)}

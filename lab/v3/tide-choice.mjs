@@ -1,5 +1,7 @@
 // Use the published station table and the same harbour view as the full tool.
+(() => {
 const section = document.querySelector('[data-tide-study]');
+if (!section) return;
 const get = name => section.querySelector('[data-' + name + ']');
 const day = get('tide-day');
 const events = get('tide-event');
@@ -132,3 +134,4 @@ if ('IntersectionObserver' in window) {
     if (frame && !entry.isIntersecting) exitTimer = setTimeout(closeWater, 1500);
   }).observe(section);
 } else loadPredictions();
+})();

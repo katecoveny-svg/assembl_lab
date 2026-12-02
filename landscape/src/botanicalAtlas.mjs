@@ -49,6 +49,8 @@ export const SPECIES_ATLAS_MAP = {
   libertia:       { atlas: 1, col: 1, row: 1, mode: 'clump', tint: '#ffffff', widthScale: 1.02, heightScale: 1.02 },
   carex_secta:    { atlas: 1, col: 0, row: 1, mode: 'clump', tint: '#92be70', widthScale: 1.16, heightScale: 1.08 },
   poa_cita:       { atlas: 1, col: 0, row: 1, mode: 'clump', tint: '#d9dfa8', widthScale: 1.08, heightScale: 1.05 },
+  bunny_tails:    { atlas: 1, col: 0, row: 0, mode: 'clump', tint: '#f7eed2', widthScale: 0.92, heightScale: 0.92 },
+  pingao:         { atlas: 1, col: 0, row: 1, mode: 'clump', tint: '#e6a22e', widthScale: 1.12, heightScale: 1.02 },
 
   // Atlas 2 — Trees & Shrubs (Tier 1 GLBs supersede nikau/pohutukawa/manuka/kowhai once loaded)
   pohutukawa:     { atlas: 2, col: 0, row: 0, mode: 'tree',  tint: '#ffffff', widthScale: 1.02, heightScale: 1.0 },
@@ -71,6 +73,7 @@ export const SPECIES_ATLAS_MAP = {
   xeronema:       { atlas: 4, col: 0, row: 1, mode: 'clump', tint: '#ffdad2', widthScale: 0.96, heightScale: 1.0 },
   nikau:          { atlas: 4, col: 1, row: 1, mode: 'nikau', tint: '#ffffff', widthScale: 1.18, heightScale: 1.08 },
   panakenake:     { atlas: 4, col: 1, row: 0, mode: 'ground', tint: '#9cd17e', widthScale: 1.25, heightScale: 1.45 },
+  waitakere_moss: { atlas: 4, col: 1, row: 0, mode: 'ground', tint: '#629e2b', widthScale: 1.05, heightScale: 1.05 },
 };
 
 /**

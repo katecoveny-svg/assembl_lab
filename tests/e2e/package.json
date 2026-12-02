@@ -1,0 +1,14 @@
+{
+  "name": "assembl-nz-arch-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test *.e2e.test.mjs",
+    "test:tier1": "node --test tier1_2_lab.e2e.test.mjs tier1_2_arch.e2e.test.mjs tier1_2_api_hygiene.e2e.test.mjs",
+    "test:tier3": "node --test tier3_4_scenarios.e2e.test.mjs",
+    "test:live": "node live-smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.1"
+  }
+}

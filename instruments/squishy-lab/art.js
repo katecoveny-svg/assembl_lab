@@ -15,7 +15,7 @@ const DESIGNS = {
 };
 
 const svgSkin = `<svg viewBox="0 0 76 76" aria-hidden="true"><path d="M14 40c0-16 12-26 24-26s24 10 24 26-12 22-24 22-24-6-24-22z" fill="#A7DEC7"/><g fill="#F8F4EF">${[22, 32, 42, 52].map((x) => `<circle cx="${x}" cy="40" r="3"/>`).join("")}</g><path d="M8 40h8M60 40h8" stroke="#492B3E" stroke-width="2"/></svg>`;
-const svgPattern = `<svg viewBox="0 0 76 76" aria-hidden="true"><rect x="10" y="10" width="56" height="56" rx="10" fill="#C7B4F0"/><g stroke="#F8F4EF" stroke-width="5">${[14, 28, 42, 56].map((x) => `<path d="M${x} 66L${x + 16} 10"/>`).join("")}</g></svg>`;
+const svgPattern = `<svg viewBox="0 0 76 76" aria-hidden="true"><rect x="10" y="10" width="56" height="56" rx="10" fill="#D9BACB"/><g stroke="#F8F4EF" stroke-width="5">${[14, 28, 42, 56].map((x) => `<path d="M${x} 66L${x + 16} 10"/>`).join("")}</g></svg>`;
 const svgSheet = `<svg viewBox="0 0 76 76" aria-hidden="true"><rect x="8" y="8" width="60" height="60" rx="6" fill="#fff" stroke="#492B3E" stroke-width="1.4"/><circle cx="26" cy="28" r="10" fill="#F3A5BE" stroke="#fff" stroke-width="3"/><circle cx="50" cy="30" r="8" fill="#F2DC7C" stroke="#fff" stroke-width="3"/><circle cx="36" cy="52" r="10" fill="#A9C9F2" stroke="#fff" stroke-width="3"/></svg>`;
 
 const cycle = (list, cur) => list[(list.findIndex((x) => x[0] === cur) + 1) % list.length];

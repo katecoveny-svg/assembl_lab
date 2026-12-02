@@ -1,14 +1,14 @@
 // assembl lab · the studio guide's voice on the ArchiPro concept page: text in, speech out, through ElevenLabs.
 // Cloudflare Pages Function. Needs the ELEVENLABS_API_KEY secret and ELEVENLABS_VOICE_ID (the New Zealand voice chosen in
-// ElevenLabs). Locked (Kate, 18 Nov): Tāne on Eleven v4, which speaks te reo Māori. ARCHIPRO_VOICE_DAILY_CHARS (per running
+// ElevenLabs). Locked: Tāne on Eleven v4, which speaks te reo Māori. ARCHIPRO_VOICE_DAILY_CHARS (per running
 // instance, default 60000 characters a day). Text is not stored. Without the key, the page falls back to the browser's
 // own voice and says so.
-// Delivery (Kate, 18 Nov): a touch quicker and a little more lively than the voice's default. Optional env overrides:
+// Delivery: a touch quicker and a little more lively than the voice's default. Optional env overrides:
 // ELEVENLABS_SPEED (0.7 to 1.2, default 1.12), ELEVENLABS_STYLE (0 to 1, default 0.3), ELEVENLABS_STABILITY (default 0.38).
 // A request may nudge speed and style within safe limits (used to compare takes); everything else is fixed here.
 const MAX_CHARS = 700;
 const clamp = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
-// words the voice gets wrong, respelled so they come out right. "Kia ora" is said "keyaura" (Kate), one flowing phrase.
+// words the voice gets wrong, respelled so they come out right. "Kia ora" is said "keyaura", one flowing phrase.
 const SAY = (env) => [[/\bkia\s+ora\b/gi, env.ELEVENLABS_KIA_ORA || "Keyaura"]];
 let day = "", chars = 0;
 // the assembl.co.nz home page (a separate static site) uses this voice too, so its origins get CORS headers
@@ -30,10 +30,10 @@ export async function onRequest({ request, env }) {
   if (!ready) return json(503, { error: "not_configured" });
   let body; try { body = await request.json(); } catch { return json(400, { error: "bad_json" }); }
   let text = String(body?.text ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_CHARS);
-  text = text.replace(/[\s,.;:!–—-]*\bng[āa]\s+mihi(\s+nui)?(\s+ki\s+a\s+koe)?[.!]*\s*$/i, ".").replace(/^\.$/, "").replace(/\.\.$/, ".").trim();   // no 'Ngā mihi' sign-off (Kate)
+  text = text.replace(/[\s,.;:!–—-]*\bng[āa]\s+mihi(\s+nui)?(\s+ki\s+a\s+koe)?[.!]*\s*$/i, ".").replace(/^\.$/, "").replace(/\.\.$/, ".").trim();   // no 'Ngā mihi' sign-off
   // models: multilingual v2 has no Māori; Eleven v3 lists Māori (mi) and v4 speaks 90+ languages with IPA support.
-  // Locked to Eleven v4 (Kate chose Tāne on v4, 18 Nov); a request may still pick another model only to compare takes.
-  // the voice is Tāne (ELEVENLABS_VOICE_ID). Wikitoria Maree on v4 is kept as the woman's voice, if one is ever wanted (Kate, 18 Nov)
+  // Locked to Eleven v4 (Tāne on v4); a request may still pick another model only to compare takes.
+  // the voice is Tāne (ELEVENLABS_VOICE_ID). Wikitoria Maree on v4 is kept as the alternate voice, if one is ever wanted
   const VOICES = { wikitoria: "kb3tldKFXsDhAalrgD0r", mark: "rqqwhOVfRQlKcUmG0Q18" };
   const voiceId = VOICES[body?.voice] || env.ELEVENLABS_VOICE_ID;
   const MODELS = new Set(["eleven_multilingual_v2", "eleven_v3", "eleven_v4", "eleven_turbo_v2_5", "eleven_flash_v2_5"]);

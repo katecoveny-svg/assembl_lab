@@ -335,7 +335,7 @@ function drawMain(x,st){if(has3D)return "";const r=s.run,k=st.k;if(!(s.playing&&
   // pipes (side view of the loop), then the refrigerant flowing round
   const col={hot:"#D88A6A",cond:"#D59A6A",liq:"#D59A6A",cold:"#9CC8EE",evap:"#9AA9BA",suct:"#C7DCEF"};
   for(const sec of LOOP.secs){if(!col[sec.type])continue;o+=`<path d="${sec.pts.map((q,i)=>(i?"L":"M")+f(X(q[2]))+","+f(Y(q[1]))).join("")}" fill="none" stroke="${col[sec.type]}" stroke-width="${sec.type==="suct"?4:sec.type==="evap"?1.6:2.6}" stroke-linecap="round" stroke-linejoin="round"${sec.type==="evap"?' opacity=".55"':""}/>`}
-  o+=`<rect x="${X(5)-5}" y="${Y(7.4)}" width="10" height="${2.2*C}" rx="2" fill="${P.steel}" stroke="${P.steelDark}"/><rect x="${X(5)-6}" y="${Y(8.6)}" width="12" height="${1*C}" rx="2" fill="#D9CBF2" stroke="${LAVD}"/>`;
+  o+=`<rect x="${X(5)-5}" y="${Y(7.4)}" width="10" height="${2.2*C}" rx="2" fill="${P.steel}" stroke="${P.steelDark}"/><rect x="${X(5)-6}" y="${Y(8.6)}" width="12" height="${1*C}" rx="2" fill="#EADCDF" stroke="${LAVD}"/>`;
   if(r.started)for(let i=0;i<70;i++){const q=loopAt(i/70+(run?t/14:s.flowPh||0));if(q.a.hide)continue;o+=`<circle cx="${f(X(q.z))}" cy="${f(Y(q.y))}" r="${f(q.a.sz*C*.9)}" fill="${q.a.col}" stroke="#fff" stroke-width=".6"/>`}
   // the rear housing with the auger motor, and the saddles
   o+=F.acrylic(X(-15.3),Y(29),3.4*C,14*C,{tint:P.case.sky,d:10,r:4,balls:false,shadow:false});
@@ -557,7 +557,7 @@ function slushieBench(S,asset){const {THREE,mat}=S,PAL=S.PAL,V3=(x,y,z)=>new THR
 }
 // ---- the lab clock: time on a dial, with the probe reading and the energy taken out so far
 function drawClock(g,w,h,r){const cx=w/2,cy=h/2,R=w*.46;g.clearRect(0,0,w,h);g.fillStyle="#FFFFFF";g.beginPath();g.arc(cx,cy,R,0,6.283);g.fill();g.strokeStyle="#DCD6EA";g.lineWidth=6;g.stroke();
-  for(let i=0;i<60;i++){const a=-Math.PI/2+i/60*6.283,l=i%5?10:20;g.strokeStyle=i%5?"#C9C3D8":"#4E4868";g.lineWidth=i%5?2:4;g.beginPath();g.moveTo(cx+Math.cos(a)*(R-14),cy+Math.sin(a)*(R-14));g.lineTo(cx+Math.cos(a)*(R-14-l),cy+Math.sin(a)*(R-14-l));g.stroke()}
+  for(let i=0;i<60;i++){const a=-Math.PI/2+i/60*6.283,l=i%5?10:20;g.strokeStyle=i%5?"#CFCAC4":"#4E4868";g.lineWidth=i%5?2:4;g.beginPath();g.moveTo(cx+Math.cos(a)*(R-14),cy+Math.sin(a)*(R-14));g.lineTo(cx+Math.cos(a)*(R-14-l),cy+Math.sin(a)*(R-14-l));g.stroke()}
   const a=-Math.PI/2+(r.t%3600)/3600*6.283;g.strokeStyle="#3A6FB8";g.lineWidth=8;g.lineCap="round";g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(a)*(R-46),cy+Math.sin(a)*(R-46));g.stroke();
   g.fillStyle="#3A6FB8";g.beginPath();g.arc(cx,cy,10,0,6.283);g.fill();
   g.textAlign="center";g.fillStyle="#6E6A86";g.font="600 22px Instrument Sans, system-ui";g.fillText("LAB CLOCK",cx,cy-R*.52);

@@ -8,7 +8,7 @@ const SCALES = {
   major: [0, 2, 4, 5, 7, 9, 11],
   dreamy: [0, 2, 4, 6, 8, 10],
 };
-const svgHeight = `<svg viewBox="0 0 76 76" aria-hidden="true"><path d="M8 18h60" stroke="#F3A5BE" stroke-width="4"/><path d="M8 40h60" stroke="#C7B4F0" stroke-width="4"/><path d="M8 62h60" stroke="#A7DEC7" stroke-width="4"/><text x="58" y="13" font-size="8" font-family="monospace" fill="#492B3E">high</text><text x="58" y="74" font-size="8" font-family="monospace" fill="#492B3E">low</text></svg>`;
+const svgHeight = `<svg viewBox="0 0 76 76" aria-hidden="true"><path d="M8 18h60" stroke="#F3A5BE" stroke-width="4"/><path d="M8 40h60" stroke="#D9BACB" stroke-width="4"/><path d="M8 62h60" stroke="#A7DEC7" stroke-width="4"/><text x="58" y="13" font-size="8" font-family="monospace" fill="#492B3E">high</text><text x="58" y="74" font-size="8" font-family="monospace" fill="#492B3E">low</text></svg>`;
 const svgHead = `<svg viewBox="0 0 76 76" aria-hidden="true"><path d="M6 30c20-14 44 14 64 0M6 52c20 10 44-12 64 2" fill="none" stroke="#A9C9F2" stroke-width="4"/><path d="M38 6v64" stroke="#492B3E" stroke-width="2" stroke-dasharray="3 3"/><circle cx="38" cy="30" r="5" fill="#F2DC7C"/><circle cx="38" cy="52" r="5" fill="#F2DC7C"/></svg>`;
 const svgWave = `<svg viewBox="0 0 76 76" aria-hidden="true"><path d="M6 38c10-18 22-18 32 0s22 18 32 0" fill="none" stroke="#F6B48E" stroke-width="4"/><path d="M6 38c10-8 22-8 32 0s22 8 32 0" fill="none" stroke="#F6B48E" stroke-width="2" opacity=".5"/><path d="M6 38h64" stroke="#492B3E" stroke-width="1" stroke-dasharray="2 3"/></svg>`;
 

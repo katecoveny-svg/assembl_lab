@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>assembl. — Aotearoa 3D Architecture, Pool F9 &amp; Native Planting Studio</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232f4838'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23e8e7e2'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -95,7 +96,7 @@
           </label>
           <button class="secondary-btn" id="btn-demo-splat" type="button">Coastal Splat Demo</button>
         <input type="file" id="file-geojson" accept=".geojson,.json" class="hidden" />
-        <div id="site-status" class="site-status">Auckland Maunga Terrace (-36.85°S)</div>
+        <div id="site-status" class="site-status" role="status" aria-live="polite">Auckland Maunga Terrace (-36.85°S)</div>
       </div>
 
       <div class="paper-card">
@@ -286,7 +287,7 @@
 
     <!-- Category filter pills (NZ Plants tab) -->
     <div class="cat-filter-row hidden" id="plant-cat-row">
-      <button class="cat-pill active" data-cat="all">All (23)</button>
+      <button class="cat-pill active" data-cat="all">All (30)</button>
       <button class="cat-pill" data-cat="flowers">Flowers &amp; Groundcover</button>
       <button class="cat-pill" data-cat="grasses">Native Tussocks &amp; Sedges</button>
       <button class="cat-pill" data-cat="architectural">Flax, Ferns &amp; Lilies</button>

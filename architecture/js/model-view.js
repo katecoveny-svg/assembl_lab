@@ -179,12 +179,57 @@ export async function meshesOf(kind, bytes, { max = MAX_TRIANGLES } = {}) {
 // ---- drawing ------------------------------------------------------------------------------------------------------------
 const cssColour = (el, name, fallback) => { const v = getComputedStyle(el).getPropertyValue(name).trim(); return v || fallback; };
 
+// Self-contained RoomEnvironment IBL builder using the loaded Three.js module (no bare 'three' importmap dependency).
+function buildRoomEnvironment(T) {
+  const env = new T.Scene();
+  const geometry = new T.BoxGeometry();
+  geometry.deleteAttribute('uv');
+  const roomMaterial = new T.MeshStandardMaterial({ side: T.BackSide });
+  const boxMaterial = new T.MeshStandardMaterial();
+  const mainLight = new T.PointLight(0xffffff, 900, 28, 2);
+  mainLight.position.set(0.418, 16.199, 0.3);
+  env.add(mainLight);
+  const addBox = (mat, pos, scale, rotY = 0) => {
+    const m = new T.Mesh(geometry, mat);
+    m.position.set(...pos);
+    m.scale.set(...scale);
+    if (rotY) m.rotation.y = rotY;
+    env.add(m);
+  };
+  addBox(roomMaterial, [-0.757, 13.219, 0.717], [31.713, 28.305, 28.591]);
+  addBox(boxMaterial, [-10.906, 2.009, 1.846], [2.328, 7.905, 4.651], -0.195);
+  addBox(boxMaterial, [-5.607, -0.754, -0.758], [1.97, 1.534, 3.955], 0.994);
+  addBox(boxMaterial, [6.167, 0.857, 7.803], [3.927, 6.285, 3.687], 0.561);
+  addBox(boxMaterial, [-2.017, 0.018, 6.124], [2.002, 4.566, 2.064], 0.333);
+  addBox(boxMaterial, [2.291, -0.756, -2.621], [1.546, 1.552, 1.496], -0.286);
+  addBox(boxMaterial, [-2.193, -0.369, -5.547], [3.875, 3.487, 2.986], 0.516);
+  const addLight = (intensity, pos, scale) => {
+    const mat = new T.MeshBasicMaterial();
+    mat.color.setScalar(intensity);
+    addBox(mat, pos, scale);
+  };
+  addLight(50, [-16.116, 14.37, 8.208], [0.1, 2.428, 2.739]);
+  addLight(50, [-16.109, 18.021, -8.207], [0.1, 2.425, 2.751]);
+  addLight(17, [14.904, 12.198, -1.832], [0.15, 4.265, 6.331]);
+  addLight(43, [-0.462, 8.89, 14.52], [4.38, 5.441, 0.088]);
+  addLight(20, [3.235, 11.486, -12.541], [2.5, 2.0, 0.1]);
+  addLight(100, [0, 20, 0], [1, 0.1, 1]);
+  return {
+    scene: env,
+    dispose() {
+      const seen = new Set();
+      env.traverse((o) => { if (o.isMesh) { seen.add(o.geometry); seen.add(o.material); } });
+      for (const r of seen) r.dispose();
+    },
+  };
+}
+
 async function scene(meshes, inkFrom, { frame = 'all', look = 'plain' } = {}) {
   const T = await loadThree();
   const s = new T.Scene();
-  const paper = cssColour(inkFrom, '--paper', '#FFFDFB'), line = cssColour(inkFrom, '--plum', '#654A4E');
+  const paper = cssColour(inkFrom, '--paper', '#FFFDFB');
   const warm = look === 'warm';
-  s.background = new T.Color(warm ? '#EFE6DA' : paper);
+  s.background = new T.Color(warm ? '#EFE6DA' : (/^#fffdfb$/i.test(paper) ? '#e8e7e2' : paper));
   const group = new T.Group(), owned = [];
   for (const p of meshes.parts) {
     const g = new T.BufferGeometry();
@@ -192,9 +237,20 @@ async function scene(meshes, inkFrom, { frame = 'all', look = 'plain' } = {}) {
     g.setIndex(new T.BufferAttribute(p.indices, 1));
     g.computeVertexNormals();
     const [r, gg, b, a] = warm ? warmColour(p.color) : p.color;
-    const m = new T.MeshLambertMaterial({ color: new T.Color(r, gg, b), transparent: a < 0.99, opacity: Math.max(0.25, a), side: T.DoubleSide, depthWrite: a >= 0.99 });
+    const m = new T.MeshStandardMaterial({
+      color: new T.Color(r, gg, b),
+      roughness: 0.76,
+      metalness: 0.06,
+      transparent: a < 0.99,
+      opacity: Math.max(0.25, a),
+      side: T.DoubleSide,
+      depthWrite: a >= 0.99,
+    });
     owned.push(g, m);
-    group.add(new T.Mesh(g, m));
+    const mesh = new T.Mesh(g, m);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
   }
   s.add(group);
   let box = new T.Box3().setFromObject(group);
@@ -202,31 +258,63 @@ async function scene(meshes, inkFrom, { frame = 'all', look = 'plain' } = {}) {
   if (frame === 'building' && meshes.boxes?.length) { const bb = buildingBounds(meshes.boxes).box; if (bb.every(Number.isFinite)) box = new T.Box3(new T.Vector3(bb[0], bb[1], bb[2]), new T.Vector3(bb[3], bb[4], bb[5])); }
   const size = box.getSize(new T.Vector3()), centre = box.getCenter(new T.Vector3());
   const radius = Math.max(size.length() / 2, 0.5) * (frame === 'building' ? 1.18 : 1); // a little air round the building
-  // a faint grid under the model, in the page's own line colour
-  const grid = new T.GridHelper(Math.ceil(radius * 3), 12, new T.Color(line), new T.Color(line));
-  grid.material.transparent = true; grid.material.opacity = 0.16; grid.position.set(centre.x, box.min.y - 0.01, centre.z);
-  owned.push(grid.geometry, grid.material);
-  s.add(grid);
+  // soft studio ground shadow catcher
+  const shadowGeo = new T.PlaneGeometry(radius * 6, radius * 6).rotateX(-Math.PI / 2);
+  const shadowMat = new T.ShadowMaterial({ opacity: 0.14 });
+  const shadowPlane = new T.Mesh(shadowGeo, shadowMat);
+  shadowPlane.position.set(centre.x, box.min.y - 0.01, centre.z);
+  shadowPlane.receiveShadow = true;
+  owned.push(shadowGeo, shadowMat);
+  s.add(shadowPlane);
+  const setupSun = (sun) => {
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    const span = radius * 1.6;
+    Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: Math.max(0.1, radius * 0.2), far: radius * 8 });
+    sun.shadow.bias = -0.0005;
+    sun.shadow.radius = 3.0;
+    sun.target.position.copy(centre);
+    s.add(sun);
+    s.add(sun.target);
+  };
   if (warm) { // late-afternoon light: a warm sky, warm ground bounce, a low golden sun from the north-west
-    grid.visible = false;
-    s.add(new T.HemisphereLight(0xfff0dc, 0x8a6f58, 1.9));
-    const sun = new T.DirectionalLight(0xffcf9a, 2.1); sun.position.set(centre.x - radius * 2.2, centre.y + radius * 1.6, centre.z + radius * 1.4); s.add(sun);
+    s.add(new T.HemisphereLight(0xfff0dc, 0x8a6f58, 1.35));
+    const sun = new T.DirectionalLight(0xffcf9a, 2.2);
+    sun.position.set(centre.x - radius * 2.2, centre.y + radius * 1.6, centre.z + radius * 1.4);
+    setupSun(sun);
   } else {
-    s.add(new T.HemisphereLight(0xffffff, 0x9a8f90, 2.2));
-    const sun = new T.DirectionalLight(0xffffff, 1.6); sun.position.set(radius * 2, radius * 3, radius * 1.5); s.add(sun);
+    s.add(new T.HemisphereLight(0xf4f8ff, 0xa8a396, 1.05));
+    const sun = new T.DirectionalLight(0xfff7eb, 1.9);
+    sun.position.set(centre.x + radius * 2, centre.y + radius * 3, centre.z + radius * 1.5);
+    setupSun(sun);
   }
-  return { T, s, centre, radius, owned };
+  const rim = new T.DirectionalLight(0xd5e6f7, 0.5);
+  rim.position.set(centre.x - radius * 1.8, centre.y + radius * 1.1, centre.z - radius * 1.6);
+  s.add(rim);
+  return { T, s, centre, radius, owned, warm };
 }
 
 /** a live view in host: it turns once, then on drag. stop() releases the 3D context and everything it holds. */
 export async function mountView(host, { meshes, spin = true, framing = 'all', look = 'plain' } = {}) {
-  const { T, s, centre, radius, owned } = await scene(meshes, host, { frame: framing, look });
+  const { T, s, centre, radius, owned, warm } = await scene(meshes, host, { frame: framing, look });
   const canvas = document.createElement('canvas');
   canvas.className = 'mv-canvas';
   canvas.setAttribute('aria-label', 'The model in 3D. Drag to turn it.');
   host.append(canvas);
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.04;
+  const pmrem = new T.PMREMGenerator(renderer);
+  const envScene = buildRoomEnvironment(T);
+  const envTex = pmrem.fromScene(envScene.scene, 0.04).texture;
+  envScene.dispose();
+  s.environment = envTex;
+  s.environmentIntensity = warm ? 0.62 : 0.50;
+  owned.push(pmrem, envTex);
   const cam = new T.PerspectiveCamera(32, 1, radius / 100, radius * 40);
   let az = Math.PI * 0.28, el = 0.42, dist = radius / Math.sin((32 * Math.PI) / 360) * 0.96, frame = 0, dragging = null, alive = true;
   const place = () => { cam.position.set(centre.x + dist * Math.cos(el) * Math.sin(az), centre.y + dist * Math.sin(el), centre.z + dist * Math.cos(el) * Math.cos(az)); cam.lookAt(centre); };

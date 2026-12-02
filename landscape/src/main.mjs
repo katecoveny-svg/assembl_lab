@@ -5,8 +5,10 @@ import { PoolEngine, NZ_POOL_PRESETS, POOL_FINISHES, FENCE_TYPES } from './poolE
 import { ComplianceEngine } from './complianceEngine.js';
 import { PLANT_MAP } from '../catalog.mjs';
 import * as THREE from 'three';
-import { WebGPURenderer } from 'three/webgpu';
+import { WebGPURenderer, PMREMGenerator } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 
 import {
@@ -52,10 +54,48 @@ const state = {
 async function init() {
   const container = document.getElementById('canvas-wrap');
 
+  const getViewportSize = () => {
+    const winW = Math.floor(window.innerWidth || 0);
+    const winH = Math.floor(window.innerHeight || 0);
+    const elW = Math.floor(container?.clientWidth || 0);
+    const elH = Math.floor(container?.clientHeight || 0);
+    const w = elW > 0 ? elW : winW;
+    const h = elH > 0 ? elH : winH;
+    return {
+      w,
+      h,
+      ready: winW >= 1 && winH >= 1 && w >= 1 && h >= 1,
+    };
+  };
+
+  const waitForNonZeroViewport = () => {
+    const current = getViewportSize();
+    if (current.ready) return Promise.resolve(current);
+    return new Promise((resolve) => {
+      let ro = null;
+      const check = () => {
+        const vp = getViewportSize();
+        if (!vp.ready) return;
+        window.removeEventListener('resize', check);
+        if (ro) ro.disconnect();
+        resolve(vp);
+      };
+      window.addEventListener('resize', check);
+      if (typeof ResizeObserver === 'function') {
+        ro = new ResizeObserver(check);
+        if (container) ro.observe(container);
+        if (document.documentElement) ro.observe(document.documentElement);
+      }
+    });
+  };
+
+  const initialVp = await waitForNonZeroViewport();
+  state.panelOpen = initialVp.w >= 720;
+
   // ── WEBGPU RENDERER (Three.js r187 with bright ACESFilmic exposure 1.26)
   const renderer = new WebGPURenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(initialVp.w, initialVp.h);
   renderer.setClearColor(0xdce8f2, 1);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -73,7 +113,13 @@ async function init() {
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0xdce8f2, 0.0065);
 
-  const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 240);
+  try {
+    const pmrem = new PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.52;
+  } catch { /* fallback if PMREM unavailable */ }
+
+  const camera = new THREE.PerspectiveCamera(42, initialVp.w / initialVp.h, 0.1, 240);
   camera.position.set(11.8, 8.2, 11.8);
 
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -97,6 +143,10 @@ async function init() {
   sky.rayleigh.value = 1.15;
   sky.mieCoefficient.value = 0.003;
   sky.mieDirectionalG.value = 0.78;
+  if (sky.cloudCoverage) sky.cloudCoverage.value = 0.34;
+  if (sky.cloudDensity) sky.cloudDensity.value = 0.45;
+  if (sky.cloudElevation) sky.cloudElevation.value = 0.42;
+  if (sky.cloudSpeed) sky.cloudSpeed.value = 0.000015;
   scene.add(sky);
 
   const sunLight = new THREE.DirectionalLight(0xfffaf0, 3.6);
@@ -151,9 +201,8 @@ async function init() {
   skirtMesh.receiveShadow = true;
   scene.add(skirtMesh);
 
-  // Terrain-conformed stepping pavers context (hide legacy deck box since ArchitectureEngine renders pavilion deck)
+  // Terrain-conformed stepping pavers context
   const deckContext = createArchitecturalDeckContext(scene, surfaceTextures, terrainEngine);
-  deckContext.group.children.slice(0, 3).forEach(c => { c.visible = false; });
 
   const archEngine = new ArchitectureEngine(scene, terrainEngine, surfaceTextures);
   const poolEngine = new PoolEngine(scene, terrainEngine, sharedUniforms);
@@ -258,7 +307,7 @@ async function init() {
     document.getElementById('site-status').textContent = terrainEngine.siteLabel;
   }
 
-  function updateNZSun(hour) {
+  function updateNZSun(hour = state.sunHour) {
     state.sunHour = hour;
     const latRad = Math.abs(terrainEngine.siteLat) * (Math.PI / 180);
     const maxElev = Math.max(0.58, Math.min(1.26, 1.48 - latRad * 0.58));
@@ -278,6 +327,9 @@ async function init() {
     const sinE = Math.sin(elevation);
     const golden = 1.0 - Math.min(1.0, elevation / 0.42);
     const dusk = 1.0 - Math.min(1.0, Math.max(0, (elevation - 0.06) / 0.26));
+
+    sky.turbidity.value = 1.8 + golden * 3.8;
+    sky.rayleigh.value = 1.15 + golden * 1.05;
 
     // Bright sunlit Auckland / Waiheke summer afternoon lighting
     sunLight.color.setRGB(1.0, 0.98 - golden * 0.18, 0.94 - golden * 0.36);
@@ -305,8 +357,11 @@ async function init() {
     document.getElementById('sun-time-lbl').textContent =
       `${String(hh).padStart(2, '0')}:${String(mm === 60 ? 0 : mm).padStart(2, '0')}`;
   }
+  window.updateNZSun = updateNZSun;
 
   terrainEngine.onChange(() => {
+    sharedUniforms.uSandMix.value = terrainEngine.currentPresetId === 'mangawhai' ? 1.0 : 0.0;
+    sharedUniforms.uSchistMix.value = terrainEngine.currentPresetId === 'otago' ? 1.0 : 0.0;
     updateSkirtElevation();
     deckContext.conformToTerrain();
     archEngine.reprojectToTerrain();
@@ -315,6 +370,8 @@ async function init() {
     engine.rebuildEdgingMeshes();
     engine.syncInstances();
     propsEngine.regroundAll();
+    if (typeof wowAtmosphere !== 'undefined' && wowAtmosphere) wowAtmosphere.reground();
+    if (typeof splatEngine !== 'undefined' && splatEngine) splatEngine.applyTransform();
     updateNZSun(state.sunHour);
     updateSlopeReadout();
     updateStatsUI();
@@ -576,16 +633,16 @@ async function init() {
   async function handleLoadAddress() {
     const q = addressInput.value.trim();
     if (!q) {
-      siteStatusEl.textContent = 'Enter an NZ address to fetch elevation…';
+      siteStatusEl.textContent = 'Enter an NZ address to fetch LINZ parcel & elevation…';
       return;
     }
     loadAddrBtn.disabled = true;
     loadAddrBtn.textContent = '…';
     try {
-      const res = await terrainEngine.loadNZAddress(q, linzKeyInput.value.trim(), (msg) => {
+      const res = await terrainEngine.loadKeylessNZSite(q, null, linzKeyInput.value.trim(), (msg) => {
         siteStatusEl.textContent = msg;
       });
-      siteStatusEl.textContent = res.summary;
+      siteStatusEl.textContent = res.summary || terrainEngine.siteLabel;
     } catch (err) {
       siteStatusEl.textContent = `Error: ${err.message}`;
     } finally {
@@ -712,15 +769,19 @@ async function init() {
         rail.appendChild(card);
       }
     } else if (state.tab === 'plants') {
+      const allPill = document.querySelector('#plant-cat-row [data-cat="all"]');
+      if (allPill) allPill.textContent = `All (${NZ_PLANTS.length})`;
       const list = state.plantCat === 'all'
         ? NZ_PLANTS
         : NZ_PLANTS.filter(p => p.category === state.plantCat);
       for (const p of list) {
         const card = document.createElement('div');
         card.className = 'card' + (p.id === state.selectedPlantId ? ' active' : '');
-        const bloomStr = p.bloomStart < 12.5
-          ? `${NZ_MONTHS[Math.floor(p.bloomStart) % 12]}–${NZ_MONTHS[Math.floor(p.bloomEnd) % 12]}`
-          : 'Evergreen';
+        const bloomStr = (p.bloomStart <= 0 && p.bloomEnd >= 12)
+          ? 'Year-round'
+          : (p.bloomStart < 12.5
+            ? `${NZ_MONTHS[Math.floor(p.bloomStart) % 12]}–${NZ_MONTHS[Math.floor(p.bloomEnd) % 12]}`
+            : 'Evergreen');
         card.innerHTML = `
           <div class="plant-swatch-row">
             <span class="plant-dot" style="background:${p.swatch}"></span>
@@ -973,7 +1034,7 @@ async function init() {
     const archM = archEngine.getMetrics();
     const hardPavingM2 = (q.pavingItems || []).reduce((a, b) => a + b.areaM2, 0);
     const comp = complianceEngine.evaluate({
-      parcelAreaM2: 900,
+      parcelAreaM2: terrainEngine.parcelAreaM2 || 900,
       roofAreaM2: archM.roofAreaM2,
       poolFootprintM2: poolQ.footprintM2,
       hardPavingM2
@@ -982,13 +1043,14 @@ async function init() {
     const impBarEl = document.getElementById('imp-bar');
     const impBadgeEl = document.getElementById('imp-badge');
     const nzsEl = document.getElementById('nzs3604-badge');
-    if (impPctEl) impPctEl.textContent = `${comp.imperviousPct.toFixed(1)}% (${Math.round(comp.imperviousM2)} m²)`;
+    if (impPctEl) impPctEl.textContent = `${Math.round(comp.imperviousPct)}%`;
     if (impBarEl) {
       impBarEl.style.width = `${Math.min(100, comp.imperviousPct)}%`;
       impBarEl.classList.toggle('over', !comp.compliant);
     }
     if (impBadgeEl) {
-      impBadgeEl.textContent = comp.compliant ? 'AUP OK ✓' : 'OVER 60% ⚠';
+      const m2 = Math.round(comp.imperviousM2);
+      impBadgeEl.textContent = comp.compliant ? `AUP OK (${m2} m²) ✓` : `OVER 60% (${m2} m²) ⚠`;
       impBadgeEl.className = 'mono-chip ' + (comp.compliant ? 'pass' : 'warn');
     }
     if (nzsEl) nzsEl.textContent = archM.nzs3604;
@@ -1121,6 +1183,12 @@ async function init() {
   updateCursorStyle();
   updateStatsUI();
 
+  const splatEngine = new SplatScanEngine(scene, terrainEngine);
+  const wowAtmosphere = new WowAtmosphereEngine({
+    scene, renderer, terrainEngine, sunLight, hemiLight, sky, sharedUniforms, canvasEl: renderer.domElement
+  });
+  let _lastWowTime = performance.now() * 0.001;
+
   // Expose lightweight API for verification/testing
   window.__nzStudio = {
     terrainEngine,
@@ -1130,6 +1198,8 @@ async function init() {
     poolEngine,
     complianceEngine,
     photoMatch,
+    splatEngine,
+    wowAtmosphere,
     camera,
     controls,
     getQuote: () => computeClientQuote(engine, propsEngine, { includeLabour: state.includeLabour, poolQuantities: poolEngine.getQuantities() }),
@@ -1139,12 +1209,7 @@ async function init() {
       camAnim = null;
       camera.position.set(px, py, pz);
       controls.target.set(tx, ty, tz);
-      const _nowSec = performance.now() * 0.001;
-    const _dtWow = Math.max(0.001, Math.min(0.05, _nowSec - _lastWowTime));
-    _lastWowTime = _nowSec;
-    engine.updateHeroTrees(_nowSec, state.windOn ? 0.85 : 0.0);
-    wowAtmosphere.update(_dtWow, _nowSec, photoMatch.active);
-    controls.update();
+      controls.update();
     },
     setPreset: (id) => { presetSelect.value = id; terrainEngine.applyPreset(id, true); },
     placeProp: (typeId, x, z) => { engine.pushUndoState(); propsEngine.addProp(typeId, x, z); updateStatsUI(); },
@@ -1153,15 +1218,22 @@ async function init() {
     setTool
   };
 
-  window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
+  function handleViewportResize() {
+    const vp = getViewportSize();
+    if (!vp.ready) return;
+    camera.aspect = vp.w / vp.h;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-  });
+    renderer.setSize(vp.w, vp.h);
+  }
+  window.addEventListener('resize', handleViewportResize);
+  if (typeof ResizeObserver === 'function') {
+    const resizeObs = new ResizeObserver(handleViewportResize);
+    if (container) resizeObs.observe(container);
+    if (document.documentElement) resizeObs.observe(document.documentElement);
+  }
 
   let lastFrameTime = performance.now();
 
-  
   // URL modes (?embed=os, ?mode=siteplan, ?mode=photo, ?lat=&lon=) + OS postMessage bridge
   const params = new URLSearchParams(window.location.search);
   if (params.get("embed") === "os") {
@@ -1170,7 +1242,7 @@ async function init() {
   const initMode = params.get("mode");
   if (initMode === "siteplan" || initMode === "plan") {
     sharedUniforms.uPlanMix.value = 1.0;
-    document.getElementById("view-plan-btn")?.click();
+    document.getElementById("btn-plan")?.click();
   } else if (initMode === "photo") {
     photoMatch.loadPhotoDataURL(buildSampleBackyardPhotoDataUrl(), "NZ Coastal Backyard Sample").catch(() => {});
   }
@@ -1185,7 +1257,7 @@ async function init() {
     if (d.type === "assembl:set-view") {
       if (d.mode === "siteplan" || d.mode === "plan") {
         sharedUniforms.uPlanMix.value = 1.0;
-        document.getElementById("view-plan-btn")?.click();
+        document.getElementById("btn-plan")?.click();
       } else if (d.mode === "photo") {
         if (!photoMatch.hasPhoto) {
           photoMatch.loadPhotoDataURL(buildSampleBackyardPhotoDataUrl(), "NZ Coastal Backyard Sample").catch(() => {});
@@ -1195,32 +1267,28 @@ async function init() {
       } else {
         sharedUniforms.uPlanMix.value = 0.0;
         photoMatch.setActive(false);
-        document.getElementById("view-3d-btn")?.click();
+        document.getElementById("btn-3d")?.click();
       }
     }
   });
-  const splatEngine = new SplatScanEngine(scene, terrainEngine);
   document.getElementById("splat-file-input")?.addEventListener("change", async (e) => {
     const f = e.target.files?.[0];
     if (!f) return;
     try {
       const res = await splatEngine.loadFile(f);
-      const st = document.getElementById("linz-status");
+      const st = document.getElementById("site-status");
       if (st) st.textContent = `3DGS Scan loaded: ${res.name} (${res.count.toLocaleString()} splats)`;
     } catch (err) {
-      const st = document.getElementById("linz-status");
+      const st = document.getElementById("site-status");
       if (st) st.textContent = err?.message || "Could not load splat file.";
     }
   });
   document.getElementById("btn-demo-splat")?.addEventListener("click", () => {
     const res = splatEngine.loadDemoScan();
-    const st = document.getElementById("linz-status");
+    splatEngine.update(camera);
+    const st = document.getElementById("site-status");
     if (st) st.textContent = `Loaded ${res.name}`;
   });
-  const wowAtmosphere = new WowAtmosphereEngine({
-    scene, renderer, terrainEngine, sunLight, hemiLight, sky, sharedUniforms, canvasEl: renderer.domElement
-  });
-  let _lastWowTime = performance.now() * 0.001;
   document.querySelectorAll("[data-mood]").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll("[data-mood]").forEach((b) => b.classList.remove("active"));
@@ -1230,7 +1298,7 @@ async function init() {
         state.sunHour = hr;
         const sunInput = document.getElementById("sun-slider");
         if (sunInput) sunInput.value = String(hr);
-        if (typeof updateSun === "function") updateSun();
+        updateNZSun(hr);
       });
     });
   });
@@ -1249,12 +1317,14 @@ async function init() {
     const m = params.get("mood");
     document.querySelector(`[data-mood="${m}"]`)?.click();
   }
-  window.__assemblStudio = { wowAtmosphere,  scene, camera, controls, terrainEngine, engine, archEngine, poolEngine, complianceEngine, photoMatch, sharedUniforms };
+  window.__assemblStudio = { wowAtmosphere, splatEngine, scene, camera, controls, terrainEngine, engine, archEngine, poolEngine, complianceEngine, photoMatch, sharedUniforms };
 
   renderer.setAnimationLoop(() => {
     const now = performance.now();
     const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
     lastFrameTime = now;
+
+    if (!getViewportSize().ready) return;
 
     if (state.playingSeason) {
       const nextM = (sharedUniforms.uMonth.value + dt * 1.15) % 12;
@@ -1270,7 +1340,14 @@ async function init() {
       if (camAnim.t >= 1) camAnim = null;
     }
 
+    const _nowSec = now * 0.001;
+    const _dtWow = Math.max(0.001, Math.min(0.05, _nowSec - _lastWowTime));
+    _lastWowTime = _nowSec;
+    engine.updateHeroTrees(_nowSec, state.windOn ? 0.85 : 0.0);
+    wowAtmosphere.update(_dtWow, _nowSec, photoMatch.active);
+
     controls.update();
+    splatEngine.update(camera);
     renderer.render(scene, camera);
   });
 }
@@ -1279,34 +1356,16 @@ async function init() {
 function createArchitecturalDeckContext(scene, surfaceTextures, terrainEngine) {
   const deckGroup = new THREE.Group();
 
-  const deckMat = new THREE.MeshStandardMaterial({
-    map: surfaceTextures.kwila, roughness: 0.58, metalness: 0.04
-  });
-  const plinthMat = new THREE.MeshStandardMaterial({ color: 0x26292c, roughness: 0.88 });
-
-  const deckMesh = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.16, 3.6), deckMat);
-  deckMesh.receiveShadow = true;
-  deckMesh.castShadow = true;
-  deckGroup.add(deckMesh);
-
-  const plinthMesh = new THREE.Mesh(new THREE.BoxGeometry(9.35, 3.2, 3.45), plinthMat);
-  plinthMesh.receiveShadow = true;
-  plinthMesh.castShadow = true;
-  deckGroup.add(plinthMesh);
-
-  const wallMesh = new THREE.Mesh(new THREE.BoxGeometry(9.6, 1.8, 0.24), plinthMat);
-  wallMesh.castShadow = true;
-  wallMesh.receiveShadow = true;
-  deckGroup.add(wallMesh);
-
   const paverMat = new THREE.MeshStandardMaterial({
-    map: surfaceTextures.pavers, roughness: 0.76, metalness: 0.02
+    map: surfaceTextures.pavers,
+    roughness: 0.76,
+    metalness: 0.02
   });
   const stepPositions = [
     [-4.8, -5.2], [-4.5, -4.1], [-4.1, -3.0], [-3.6, -1.9],
     [-3.1, -0.8], [-2.7, 0.3], [-2.5, 1.4], [-2.6, 2.5], [-3.0, 3.6]
   ];
-  const paverGeo = new THREE.BoxGeometry(0.85, 0.08, 0.48);
+  const paverGeo = new RoundedBoxGeometry(0.85, 0.08, 0.48, 3, 0.015);
   const pavers = [];
   for (let i = 0; i < stepPositions.length; i++) {
     const [sx, sz] = stepPositions[i];
@@ -1320,18 +1379,6 @@ function createArchitecturalDeckContext(scene, surfaceTextures, terrainEngine) {
   scene.add(deckGroup);
 
   function conformToTerrain() {
-    const corners = [
-      [-11.2, -9.6], [-1.8, -9.6], [-11.2, -6.0], [-1.8, -6.0], [-6.5, -7.8]
-    ];
-    let maxY = -Infinity;
-    for (const [cx, cz] of corners) {
-      maxY = Math.max(maxY, terrainEngine.getHeight(cx, cz));
-    }
-    const deckY = maxY + 0.10;
-    deckMesh.position.set(-6.5, deckY, -7.8);
-    plinthMesh.position.set(-6.5, deckY - 1.66, -7.8);
-    wallMesh.position.set(-6.5, deckY + 0.85, -9.65);
-
     const n = new THREE.Vector3();
     for (const p of pavers) {
       const py = terrainEngine.getHeight(p.x, p.z);
@@ -1388,9 +1435,9 @@ function buildShowcaseNZGarden(engine, propsEngine) {
       { id: 'red_tussock', weight: 0.08, layer: 'matrix' },
       { id: 'carex_testacea', weight: 0.11, layer: 'matrix' },
       { id: 'libertia', weight: 0.08, layer: 'matrix' },
-      { id: 'agapanthus', weight: 0.10, layer: 'flower' },
-      { id: 'echinacea', weight: 0.08, layer: 'flower' },
-      { id: 'lavender', weight: 0.07, layer: 'flower' }
+      { id: 'kopakopa', weight: 0.09, layer: 'flower' },
+      { id: 'pachystegia', weight: 0.08, layer: 'flower' },
+      { id: 'bunny_tails', weight: 0.08, layer: 'matrix' }
     ]
   };
   engine.createBed(heroBedPts, showcaseMix, 'corten', 1.45, 0.72, 'Auckland Coastal Hero Bed');

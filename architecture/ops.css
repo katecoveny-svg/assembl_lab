@@ -34,7 +34,7 @@
      --h-allgo      All go: on budget and on time (turquoise)                 #0B7F86           sketch #2ED3D0
      --h-go         Go: on target (green)                                     #3C7A1E           sketch #7CD65A
      --h-hold       On hold: permission or dig off (amber)                    #A66A00           sketch #F5B83D
-     --h-pay        On hold: client payment pending (purple)                  #7B3FA6           sketch #C08CFF
+     --h-pay        On hold: client payment pending (terracotta)             #9C563A           sketch #D9BACB
      --h-short      a month or a reading below break-even                     #B04A3C           sketch #FF7A6B
      --h-face --h-face-edge --h-shadow   the dial's face, its rim and the needle's shadow
    Each is 4.4:1 or more on --paper in its look. A state always has its word and its own icon beside it.
@@ -67,7 +67,7 @@
   --h-allgo: #0B7F86;
   --h-go: #3C7A1E;
   --h-hold: #A66A00;
-  --h-pay: #7B3FA6;
+  --h-pay: #9C563A;
   --h-short: #B04A3C;
   --h-face: #FFFFFF;
   --h-face-edge: #F3ECED;
@@ -101,7 +101,7 @@ html[data-theme="sketch"] {
   --h-allgo: #2ED3D0;
   --h-go: #7CD65A;
   --h-hold: #F5B83D;
-  --h-pay: #C08CFF;
+  --h-pay: #D9BACB;
   --h-short: #FF7A6B;
   --h-face: #0D1122;
   --h-face-edge: #04060D;
@@ -603,7 +603,7 @@ html[data-theme="sketch"] label.chk { letter-spacing: 0; color: var(--body); }
     --sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif; --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
     --ink: #654A4E; --body: #654A4E; --mute: #654A4E; --panel: #FFFDFB; --field: #FFFDFB; --frame: #654A4E; --edge: #654A4E;
     --blue: #654A4E; --blue-strong: #654A4E; --focus: #654A4E; --accent: #654A4E; --on-accent: #FFFDFB; --go: #2F6B4F; --needs: #A4541A;
-    --h-allgo: #0B7F86; --h-go: #3C7A1E; --h-hold: #A66A00; --h-pay: #7B3FA6; --h-short: #B04A3C; --h-face: #FFFFFF; --h-face-edge: #F3ECED; --h-shadow: #240B21;
+    --h-allgo: #0B7F86; --h-go: #3C7A1E; --h-hold: #A66A00; --h-pay: #9C563A; --h-short: #B04A3C; --h-face: #FFFFFF; --h-face-edge: #F3ECED; --h-shadow: #240B21;
   }
   html, body { background: none !important; }
   body { display: block; min-height: 0; }

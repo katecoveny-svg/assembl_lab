@@ -44,6 +44,24 @@ export function returnProblem(r) {
 export const pageAddress = (href) => { const u = new URL('./', href); u.search = ''; u.hash = ''; return u.href; };
 
 /**
+ * Probe Supabase Auth settings (`GET /auth/v1/settings`, HTTP 200) instead of querying `arch.practice` while signed out
+ * (anon has schema USAGE but zero table SELECT grants on `arch.*`, so querying `rest/v1/practice` returns 401).
+ */
+export async function probeAuthSettings(fetchImpl = globalThis.fetch) {
+  if (!fetchImpl) return 'unreachable';
+  try {
+    const res = await fetchImpl(`${SUPABASE_URL}/auth/v1/settings`, {
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY },
+    });
+    if (!res.ok) return 'unreachable';
+    const cfg = await res.json();
+    return cfg?.external?.google ? 'ready' : 'not_switched_on';
+  } catch {
+    return 'unreachable';
+  }
+}
+
+/**
  *   store   the page's one store (createSwitch): this file points it at the browser or at the shared records
  *   local   the browser store
  *   slot    the element in the header for the sign-in controls
@@ -64,6 +82,13 @@ export function mountAccount({ store, local, slot, panel, nameLabel, win = globa
   const changed = () => { draw(); for (const fn of listeners) Promise.resolve().then(fn).catch(() => {}); };
   const say = (text) => { st.notice = text; st.open = true; };
 
+  // When running against real Supabase (!loadClient), probe /auth/v1/settings (HTTP 200) instead of querying arch.practice.
+  async function probeBackend() {
+    if (loadClient) return probeShared(gateway);
+    const fetchImpl = win.fetch?.bind(win) ?? globalThis.fetch;
+    return probeAuthSettings(fetchImpl);
+  }
+
   // ---- which store the page uses ------------------------------------------------------------------------------------
   function usePractice(p, { home = started } = {}) {
     st.practice = p;
@@ -77,7 +102,7 @@ export function mountAccount({ store, local, slot, panel, nameLabel, win = globa
     if (why) say(why);
     usePractice(null);
     // forget the sign-in kept in this browser (it may be an expired one), then ask again whether shared records are reachable
-    Promise.resolve(client?.auth.signOut({ scope: 'local' })).catch(() => {}).then(() => probeShared(gateway)).then((s) => { if (st.phase === 'out') { st.shared = s; changed(); } }).catch(() => {});
+    Promise.resolve(client?.auth.signOut({ scope: 'local' })).catch(() => {}).then(() => probeBackend()).then((s) => { if (st.phase === 'out') { st.shared = s; changed(); } }).catch(() => {});
   }
   function trouble(code) {
     if (code === 'signed_out' && st.phase === 'in') leave('Your sign-in has expired. Sign in again to open the shared records. You are now looking at the records saved in this browser.');
@@ -172,7 +197,7 @@ export function mountAccount({ store, local, slot, panel, nameLabel, win = globa
       if (!st.notice && back.hasCode) say('Sign-in came back to this page but could not be finished, so you are not signed in. Try again. If it keeps happening, this page’s address may not be on the sign-in allow-list in Supabase.');
       else if (!st.notice && marked) say('Sign-in did not come back to this page, so you are not signed in. If Google sent you to a different page, this page’s address still has to be added to the sign-in allow-list in Supabase.');
       changed();
-      probeShared(gateway).then((s) => { if (st.phase === 'out') { st.shared = s; changed(); } }).catch(() => {});
+      probeBackend().then((s) => { if (st.phase === 'out') { st.shared = s; changed(); } }).catch(() => {});
     }
   }
 
@@ -198,7 +223,7 @@ export function mountAccount({ store, local, slot, panel, nameLabel, win = globa
     if (act === 'toggle') { st.open = !st.open; st.confirm = ''; if (st.open) { draw(); await loadPanel(); } return draw(); }
     if (act === 'close') { st.open = false; st.notice = ''; st.confirm = ''; return draw(); }
     if (act === 'dismiss') { st.notice = ''; if (st.phase !== 'in') st.open = false; return draw(); }
-    if (act === 'again') return busy('again', async () => { if (st.phase === 'in') await loadPractices(); else st.shared = await probeShared(gateway); changed(); });
+    if (act === 'again') return busy('again', async () => { if (st.phase === 'in') await loadPractices(); else st.shared = await probeBackend(); changed(); });
     if (act === 'choose') { const p = st.practices.find((x) => x.id === id); if (p) { st.report = null; await loadLook(p); usePractice(p, { home: true }); await loadPanel(); draw(); } return; }
     if (act === 'accept') return busy(`accept:${id}`, async () => {
       const practiceId = await team.acceptInvitation(id);

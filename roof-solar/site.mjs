@@ -49,6 +49,8 @@ export async function loadSite(lat, lon, { fetch: f = (...a) => fetch(...a), sig
   const surfaceP = readLayer("surface", { lat, lon, radius, signal, fetch: f }), groundP = readLayer("ground", { lat, lon, radius, signal, fetch: f });
   const outlinesP = Promise.all([json(outlinesUrl(lat, lon), f, signal), json(`${OUTLINES}?f=json`, f, signal, 8000).catch(() => null)]);
   const climateP = fetchClimatology(lat, lon, { fetch: f, signal });
+  outlinesP.catch(() => {});
+  climateP.catch(() => {});
   const [surface, ground] = await Promise.all([surfaceP, groundP]);
   if (surface.status === "unavailable") throw new Error(surface.reason);
   if (ground.status === "unavailable") throw new Error(ground.reason);
@@ -66,10 +68,11 @@ export async function loadSite(lat, lon, { fetch: f = (...a) => fetch(...a), sig
 
 // ---- address search: the same lab feed the plan page uses (LINZ NZ Addresses, CC BY 4.0) ------------------------------------------------
 export const ADDRESS_CREDIT = "Sourced from the LINZ Data Service and licensed for reuse under the CC BY 4.0 licence.";
-export async function askAddress(words, signal, f = (...a) => fetch(...a)) {
+export async function askAddress(words, signal, f = (...a) => fetch(...a), timeoutMs = 10000) {
   const q = String(words || "").trim(); if (q.length < 4) return { matches: [], more: false };
   if (q.length > 120) throw new Error("That is too long for an address: 120 characters at most.");
-  let r; try { r = await f(`/api/live/?feeds=address&q=${encodeURIComponent(q)}`, { headers: { accept: "application/json" }, signal }); } catch (e) { if (e?.name === "AbortError") throw e; throw new Error("The address search could not be reached. Pick a point on the map instead."); }
+  const sig = signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs);
+  let r; try { r = await f(`/api/live/?feeds=address&q=${encodeURIComponent(q)}`, { headers: { accept: "application/json" }, signal: sig }); } catch (e) { if (e?.name === "AbortError") throw e; if (e?.name === "TimeoutError") throw new Error("The address search is not answering just now (timed out). Try again in a minute, or pick a point on the map.", { cause: e }); throw new Error("The address search could not be reached. Pick a point on the map instead.", { cause: e }); }
   if (!r.ok) throw new Error(`The address search is not answering just now (${r.status}). Try again in a minute, or pick a point on the map.`);
   const a = (await r.json())?.feeds?.address; if (!a || a.error) throw new Error(a?.error ? String(a.error) : "The address search gave no answer. Try again in a minute.");
   return { matches: (a.values?.matches ?? []).filter((m) => m && m.address && inNZ(m.lat, m.lon)).slice(0, 8).map((m) => ({ address: String(m.address), suburb: m.suburb || "", town: m.town || "", lat: m.lat, lon: m.lon })), more: !!a.values?.more };

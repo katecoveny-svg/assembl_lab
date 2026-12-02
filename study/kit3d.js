@@ -18,8 +18,8 @@ import {OutputPass} from "three/addons/postprocessing/OutputPass.js";
 const loadGLTF=()=>Promise.all([import("three/addons/loaders/GLTFLoader.js"),import("three/addons/libs/meshopt_decoder.module.js")]);
 
 export const PAL={paper:"#F7F3EC",ink:"#222A55",shadow:"#1B2452",
-  case:{blush:"#F3B8C8",mint:"#BFE8D6",lavender:"#D9CBF2",butter:"#F7E7A6",sky:"#BFDDF5",peach:"#F9D2B8"},
-  deep:{sky:"#3A6FB8",mint:"#2A7D63",lavender:"#6A50BE",blush:"#B5466F",butter:"#8A6510",peach:"#B2552D"},
+  case:{blush:"#F3B8C8",mint:"#BFE8D6",lavender:"#EADCDF",butter:"#F7E7A6",sky:"#BFDDF5",peach:"#F9D2B8"},
+  deep:{sky:"#3A6FB8",mint:"#2A7D63",lavender:"#7E5570",blush:"#B5466F",butter:"#8A6510",peach:"#B2552D"},
   product:{strawberry:"#E8688A",blueberry:"#6FA3E8",lime:"#96C94E",butter:"#F2C83C",peach:"#F49A5E"},
   copper:"#C97A4A",steel:"#CBD3DD",steelDark:"#8F9BAA",cream:"#FFF8EC",concrete:"#E6E0D6",water:"#7FB7E8",hot:"#FF7A45"};
 const CSS=`.s3-host{position:absolute;inset:0;border-radius:inherit;overflow:hidden}

@@ -1,11 +1,21 @@
 import * as THREE from 'three';
+import { MeshBasicNodeMaterial, PointsNodeMaterial, StorageInstancedBufferAttribute } from 'three/webgpu';
+import {
+  Fn, attribute, instancedBufferAttribute, storage, instanceIndex, uniform,
+  vec2, vec3, float, sin, cos, mix, smoothstep, clamp, max, pow, dot, cross, normalize, fract,
+  positionLocal, positionWorld, cameraPosition, frontFacing, uv, texture
+} from 'three/tsl';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { SPECIES_BY_ID } from '../catalog.mjs';
+import { buildSpeciesGeometry } from './botanicalBuilders.mjs';
+import { createFoliageNodeMaterial, createSharedUniforms } from './tslMaterials.mjs';
+import { pointInPolygon } from './plantingEngine.mjs';
 
 /**
  * WowAtmosphereEngine — High-poly sculpted NZ Manu (.glb: 206k-tri Tūī, 142k-tri Kererū,
  * 161k-tri Pīwakawaka via MeshoptDecoder) with banked Press-[F] flight arcs,
- * volumetric golden-hour sun motes, Hauraki coastal water horizon, and Day/Gold/Ink moods.
+ * procedural NZ coastal hero trees, volumetric golden-hour sun motes, Hauraki coastal water horizon, and Day/Gold/Ink moods.
  */
 export class WowAtmosphereEngine {
   constructor({ scene, renderer, terrainEngine, sunLight, hemiLight, sky, sharedUniforms, canvasEl }) {
@@ -15,7 +25,7 @@ export class WowAtmosphereEngine {
     this.sunLight = sunLight;
     this.hemiLight = hemiLight;
     this.sky = sky;
-    this.sharedUniforms = sharedUniforms;
+    this.sharedUniforms = sharedUniforms || createSharedUniforms();
     this.canvasEl = canvasEl;
 
     this.group = new THREE.Group();
@@ -24,14 +34,27 @@ export class WowAtmosphereEngine {
 
     this.mood = 'daylight';
     this.flock = [];
+    this._coastalHeroTrees = [];
+    this._photogrammetryInstances = [];
     this._motes = null;
     this._moteBase = null;
+    this._motePosAttr = null;
+    this._moteCompute = null;
     this._moteMat = null;
+    this._uMoteTime = uniform(0);
+    this._uMoteSize = uniform(0.16);
+    this._uMoteOpacity = uniform(0.34);
     this._waterRing = null;
+    this._meadowGeo = null;
+    this._meadowRootAttr = null;
+    this._meadowShapeAttr = null;
+    this._meadowBaseLengths = null;
+    this._meadowMesh = null;
 
     this._buildSunMotes();
     this._buildCoastalWaterHorizon();
     this._buildTussockMeadow();
+    this._buildCoastalHeroTrees();
     this._loadRealManuGLBs();
     this._loadPhotogrammetryBotanicals();
   }
@@ -78,70 +101,164 @@ export class WowAtmosphereEngine {
       shape.push(0.10 + rnd() * rnd() * 0.22, 0.007 + rnd() * 0.008, 0.35 + rnd() * 1.15, rnd() * Math.PI * 2);
       look.push(rnd(), rnd());
     }
-    g.setAttribute('aRoot', new THREE.InstancedBufferAttribute(new Float32Array(root), 3));
-    g.setAttribute('aShape', new THREE.InstancedBufferAttribute(new Float32Array(shape), 4));
-    g.setAttribute('aLook', new THREE.InstancedBufferAttribute(new Float32Array(look), 2));
-    g.instanceCount = root.length / 3;
 
-    this._meadowTime = { value: 0 };
-    const mat = new THREE.ShaderMaterial({
-      uniforms: {
-        uTime: this._meadowTime,
-        uSunDir: { value: new THREE.Vector3(0.55, 0.52, 0.65).normalize() },
-        uSunColor: { value: new THREE.Color(0xffe1b8) },
-      },
-      vertexShader: /* glsl */ `
-        attribute vec3 aRoot;
-        attribute vec4 aShape;
-        attribute vec2 aLook;
-        uniform float uTime;
-        varying vec3 vP; varying vec3 vN; varying vec3 vSide; varying float vT; varying float vX; varying vec2 vLook;
-        void main() {
-          float t = position.y;
-          float gust = 0.065 * sin(uTime * 1.05 + aRoot.x * 0.38 + aRoot.z * 0.29 + aLook.y * 6.28)
-                     + 0.025 * sin(uTime * 2.4 + aLook.y * 31.0);
-          float bend = max(0.08, aShape.z + gust);
-          vec3 d = vec3(cos(aShape.w), 0.0, sin(aShape.w));
-          vec3 side = vec3(-d.z, 0.0, d.x);
-          float a = bend * t;
-          vec3 c = aRoot + (d * (1.0 - cos(a)) + vec3(0.0, sin(a), 0.0)) * (aShape.x / bend);
-          vec3 tang = d * sin(a) + vec3(0.0, cos(a), 0.0);
-          vP = c + side * (position.x * aShape.y * (1.0 - 0.9 * t * t));
-          vN = cross(side, tang);
-          vSide = side; vT = t; vX = position.x * 2.0; vLook = aLook;
-          gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform vec3 uSunDir;
-        uniform vec3 uSunColor;
-        varying vec3 vP; varying vec3 vN; varying vec3 vSide; varying float vT; varying float vX; varying vec2 vLook;
-        void main() {
-          vec3 N = normalize(vN);
-          if (!gl_FrontFacing) N = -N;
-          N = normalize(N + vSide * vX * 0.55 * (gl_FrontFacing ? 1.0 : -1.0));
-          vec3 green = mix(vec3(0.05, 0.09, 0.028), vec3(0.105, 0.14, 0.048), vLook.x);
-          vec3 straw = vec3(0.32, 0.26, 0.13);
-          float dry = smoothstep(0.52, 0.94, vLook.x + 0.35 * fract(vLook.y * 7.7));
-          vec3 alb = mix(green, straw, max(dry, smoothstep(0.72, 1.0, vT) * 0.62));
-          alb = mix(straw * 0.42, alb, smoothstep(0.0, 0.28, vT));
-          alb *= 0.86 + 0.28 * fract(vLook.y * 13.3);
-          float ao = mix(0.24, 1.0, smoothstep(0.0, 0.55, vT));
-          vec3 L = normalize(uSunDir);
-          vec3 V = normalize(cameraPosition - vP);
-          float ndl = max(dot(N, L), 0.0);
-          float back = pow(max(dot(-V, L), 0.0), 3.0) * 0.55 * (0.35 + 0.65 * vT);
-          vec3 H = normalize(L + V);
-          float spec = pow(max(dot(N, H), 0.0), 28.0) * 0.18 * vT;
-          vec3 col = alb * (vec3(0.30, 0.34, 0.38) * ao + uSunColor * (ndl * 0.95 + back)) + uSunColor * spec;
-          gl_FragColor = vec4(col, 1.0);
-        }
-      `,
-      side: THREE.DoubleSide,
-    });
+    const count = root.length / 3;
+    const baseLengths = new Float32Array(count);
+    for (let i = 0; i < count; i++) baseLengths[i] = shape[i * 4];
+    this._meadowBaseLengths = baseLengths;
+
+    this._meadowRootAttr = new THREE.InstancedBufferAttribute(new Float32Array(root), 3);
+    this._meadowShapeAttr = new THREE.InstancedBufferAttribute(new Float32Array(shape), 4);
+    g.setAttribute('aRoot', this._meadowRootAttr);
+    g.setAttribute('aShape', this._meadowShapeAttr);
+    g.setAttribute('aLook', new THREE.InstancedBufferAttribute(new Float32Array(look), 2));
+    g.instanceCount = count;
+    this._meadowGeo = g;
+
+    this._uMeadowTime = uniform(0);
+    this._uMeadowSunDir = uniform(new THREE.Vector3(0.55, 0.52, 0.65).normalize());
+    this._uMeadowSunColor = uniform(new THREE.Color(0xffe1b8));
+    this._meadowTime = this._uMeadowTime;
+
+    const aRoot = attribute('aRoot', 'vec3');
+    const aShape = attribute('aShape', 'vec4');
+    const aLook = attribute('aLook', 'vec2');
+
+    const mat = new MeshBasicNodeMaterial({ side: THREE.DoubleSide });
+
+    mat.positionNode = Fn(() => {
+      const t = positionLocal.y;
+      const gust = sin(this._uMeadowTime.mul(1.05).add(aRoot.x.mul(0.38)).add(aRoot.z.mul(0.29)).add(aLook.y.mul(6.28))).mul(0.065)
+        .add(sin(this._uMeadowTime.mul(2.4).add(aLook.y.mul(31.0))).mul(0.025));
+      const bend = max(float(0.08), aShape.z.add(gust));
+      const d = vec3(cos(aShape.w), 0.0, sin(aShape.w));
+      const side = vec3(d.z.negate(), 0.0, d.x);
+      const a = bend.mul(t);
+      const c = aRoot.add(d.mul(float(1.0).sub(cos(a))).add(vec3(0.0, sin(a), 0.0)).mul(aShape.x.div(bend)));
+      const width = positionLocal.x.mul(aShape.y).mul(float(1.0).sub(t.mul(t).mul(0.9)));
+      return c.add(side.mul(width));
+    })();
+
+    mat.colorNode = Fn(() => {
+      const t = positionLocal.y;
+      const gust = sin(this._uMeadowTime.mul(1.05).add(aRoot.x.mul(0.38)).add(aRoot.z.mul(0.29)).add(aLook.y.mul(6.28))).mul(0.065)
+        .add(sin(this._uMeadowTime.mul(2.4).add(aLook.y.mul(31.0))).mul(0.025));
+      const bend = max(float(0.08), aShape.z.add(gust));
+      const d = vec3(cos(aShape.w), 0.0, sin(aShape.w));
+      const side = vec3(d.z.negate(), 0.0, d.x);
+      const a = bend.mul(t);
+      const tang = d.mul(sin(a)).add(vec3(0.0, cos(a), 0.0));
+      const ff = frontFacing.select(float(1.0), float(-1.0));
+      const nBase = normalize(cross(side, tang)).mul(ff);
+      const N = normalize(nBase.add(side.mul(positionLocal.x.mul(2.0)).mul(0.55).mul(ff)));
+
+      const green = mix(vec3(0.05, 0.09, 0.028), vec3(0.105, 0.14, 0.048), aLook.x);
+      const straw = vec3(0.32, 0.26, 0.13);
+      const sandDry = vec3(0.58, 0.45, 0.22);
+      const baseGrass = this.sharedUniforms?.uSandMix
+        ? mix(green, straw, this.sharedUniforms.uSandMix.mul(0.65))
+        : green;
+      const tipStraw = this.sharedUniforms?.uSandMix
+        ? mix(straw, sandDry, this.sharedUniforms.uSandMix.mul(0.55))
+        : straw;
+      const dry = smoothstep(float(0.52), float(0.94), aLook.x.add(fract(aLook.y.mul(7.7)).mul(0.35)));
+      let alb = mix(baseGrass, tipStraw, max(dry, smoothstep(float(0.72), float(1.0), t).mul(0.62)));
+      alb = mix(tipStraw.mul(0.42), alb, smoothstep(float(0.0), float(0.28), t));
+      alb = alb.mul(float(0.86).add(fract(aLook.y.mul(13.3)).mul(0.28)));
+
+      const ao = mix(float(0.24), float(1.0), smoothstep(float(0.0), float(0.55), t));
+      const L = normalize(this._uMeadowSunDir);
+      const V = normalize(cameraPosition.sub(positionWorld));
+      const ndl = max(dot(N, L), float(0.0));
+      const back = pow(max(dot(V.negate(), L), float(0.0)), float(3.0)).mul(0.55).mul(float(0.35).add(t.mul(0.65)));
+      const H = normalize(L.add(V));
+      const spec = pow(max(dot(N, H), float(0.0)), float(28.0)).mul(0.18).mul(t);
+      const sunCol = vec3(this._uMeadowSunColor);
+      return alb.mul(vec3(0.30, 0.34, 0.38).mul(ao).add(sunCol.mul(ndl.mul(0.95).add(back)))).add(sunCol.mul(spec));
+    })();
+
     const mesh = new THREE.Mesh(g, mat);
     mesh.frustumCulled = false;
+    this._meadowMesh = mesh;
     this.group.add(mesh);
+  }
+
+  _buildCoastalHeroTrees() {
+    const groundY = (x, z) => (this.terrainEngine ? this.terrainEngine.getHeight(x, z) : 0);
+    const dummy = new THREE.Object3D();
+
+    const groups = [
+      {
+        speciesId: 'pohutukawa',
+        targetH: 4.8,
+        refYearScale: 0.565,
+        placements: [
+          [-11.8, -5.6, 1.02, 0.5, 0.14, 0.08],
+          [12.4, -4.8, 1.08, 2.7, 0.62, -0.05],
+        ],
+      },
+      {
+        speciesId: 'kowhai',
+        targetH: 4.5,
+        refYearScale: 0.60,
+        placements: [
+          [-12.2, 5.2, 0.96, 4.0, 0.37, 0.04],
+        ],
+      },
+    ];
+
+    for (const grp of groups) {
+      const sp = SPECIES_BY_ID[grp.speciesId];
+      if (!sp) continue;
+      const geom = buildSpeciesGeometry(sp);
+      geom.computeBoundingBox();
+      const rawH = Math.max(0.5, (geom.boundingBox?.max.y ?? 4.0) - (geom.boundingBox?.min.y ?? 0.0));
+
+      const count = grp.placements.length;
+      const instVarArr = new Float32Array(count * 4);
+      const instRootArr = new Float32Array(count * 3);
+      geom.setAttribute('aInstVar', new THREE.InstancedBufferAttribute(instVarArr, 4));
+      geom.setAttribute('aInstRoot', new THREE.InstancedBufferAttribute(instRootArr, 3));
+
+      const mat = createFoliageNodeMaterial(sp, this.sharedUniforms);
+      const mesh = new THREE.InstancedMesh(geom, mat, count);
+      mesh.name = `CoastalHero_${grp.speciesId}`;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.frustumCulled = false;
+
+      const specs = [];
+      for (let i = 0; i < count; i++) {
+        const [px, pz, scaleMult, ry, phase, hue] = grp.placements[i];
+        const s = (grp.targetH * scaleMult) / (rawH * grp.refYearScale);
+        const py = groundY(px, pz) - 0.06;
+
+        dummy.position.set(px, py, pz);
+        dummy.rotation.set(0, ry, 0);
+        dummy.scale.setScalar(s);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+
+        instVarArr[i * 4] = px;
+        instVarArr[i * 4 + 1] = pz;
+        instVarArr[i * 4 + 2] = phase;
+        instVarArr[i * 4 + 3] = hue;
+
+        // Keep local root at (0,0,0) so growth scaling & wind sway anchor at ground collar
+        instRootArr[i * 3] = 0;
+        instRootArr[i * 3 + 1] = 0;
+        instRootArr[i * 3 + 2] = 0;
+
+        specs.push({ idx: i, px, pz, ry, s });
+      }
+      mesh.count = count;
+      mesh.instanceMatrix.needsUpdate = true;
+      geom.attributes.aInstVar.needsUpdate = true;
+      geom.attributes.aInstRoot.needsUpdate = true;
+
+      this.group.add(mesh);
+      this._coastalHeroTrees.push({ mesh, specs });
+    }
   }
 
   _loadPhotogrammetryBotanicals() {
@@ -173,6 +290,7 @@ export class WowAtmosphereEngine {
           inst.rotation.y = ry;
           inst.scale.multiplyScalar(s);
           this.group.add(inst);
+          this._photogrammetryInstances.push({ inst, px, pz });
         }
       }, undefined, () => {});
     };
@@ -181,9 +299,6 @@ export class WowAtmosphereEngine {
       [-6.8, 4.2, 1.05, 0.4], [-5.4, 5.8, 0.92, 1.9], [6.4, 4.6, 1.1, 3.1],
       [7.8, 2.2, 0.96, 0.8], [-8.2, -1.8, 1.08, 2.6], [8.5, -3.2, 1.0, 4.5],
       [-3.6, 7.6, 0.88, 1.2], [4.2, 7.8, 0.94, 5.1],
-    ]);
-    loadOne('/assets/pbr/models/island_tree_01/island_tree_01.gltf', 4.8, [
-      [-11.8, -5.6, 1.0, 0.5], [12.4, -4.8, 1.08, 2.7], [-12.2, 5.2, 0.92, 4.0],
     ]);
     loadOne('/assets/pbr/models/coast_rocks_01/coast_rocks_01.gltf', 1.25, [
       [-8.8, 7.4, 1.1, 0.3], [9.2, 6.8, 0.95, 2.2], [-10.5, -8.2, 1.05, 3.9],
@@ -307,27 +422,62 @@ export class WowAtmosphereEngine {
     const count = 180;
     const pos = new Float32Array(count * 3);
     const base = new Float32Array(count * 3);
+    let seed = 8813;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     for (let i = 0; i < count; i++) {
-      const x = (Math.random() - 0.5) * 28;
-      const y = 0.6 + Math.random() * 5.2;
-      const z = (Math.random() - 0.5) * 26;
+      const x = (rnd() - 0.5) * 28;
+      const y = 0.6 + rnd() * 5.2;
+      const z = (rnd() - 0.5) * 26;
       pos[i * 3] = base[i * 3] = x;
       pos[i * 3 + 1] = base[i * 3 + 1] = y;
       pos[i * 3 + 2] = base[i * 3 + 2] = z;
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     this._moteBase = base;
-    this._moteMat = new THREE.PointsMaterial({
-      map: this._makeGlowTexture(),
+    this._moteCount = count;
+
+    const isWebGPU = Boolean(this.renderer?.backend?.isWebGPUBackend);
+    const glowTex = this._makeGlowTexture();
+    let positionNode;
+
+    if (isWebGPU) {
+      this._motePosAttr = new StorageInstancedBufferAttribute(pos, 3);
+      this._moteBaseAttr = new StorageInstancedBufferAttribute(base, 3);
+      const posStorage = storage(this._motePosAttr, 'vec3', count);
+      const baseStorage = storage(this._moteBaseAttr, 'vec3', count).toReadOnly();
+      const t = this._uMoteTime;
+
+      this._moteCompute = Fn(() => {
+        const idx = instanceIndex;
+        const b = baseStorage.element(idx);
+        const phase = float(idx).mul(0.73);
+        const nx = b.x.add(sin(t.mul(0.35).add(phase)).mul(0.65));
+        const ny = b.y.add(sin(t.mul(0.52).add(phase.mul(1.3))).mul(0.28));
+        const nz = b.z.add(cos(t.mul(0.29).add(phase.mul(0.9))).mul(0.65));
+        posStorage.element(idx).assign(vec3(nx, ny, nz));
+      })().compute(count);
+
+      positionNode = posStorage.element(instanceIndex);
+    } else {
+      this._motePosAttr = new THREE.InstancedBufferAttribute(pos, 3);
+      positionNode = instancedBufferAttribute(this._motePosAttr);
+    }
+
+    const texSample = texture(glowTex, uv());
+    this._moteMat = new PointsNodeMaterial({
       size: 0.16,
+      sizeAttenuation: true,
       transparent: true,
-      opacity: 0.34,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       color: 0xfff5d6,
+      positionNode,
+      sizeNode: this._uMoteSize,
+      colorNode: texSample.rgb.mul(vec3(1.0, 0.96, 0.84)),
+      opacityNode: texSample.a.mul(this._uMoteOpacity),
     });
-    this._motes = new THREE.Points(geo, this._moteMat);
+
+    this._motes = new THREE.Sprite(this._moteMat);
+    this._motes.count = count;
     this._motes.frustumCulled = false;
     this.group.add(this._motes);
   }
@@ -345,6 +495,77 @@ export class WowAtmosphereEngine {
     this._waterRing = new THREE.Mesh(ringGeo, ringMat);
     this._waterRing.position.y = -2.8;
     this.group.add(this._waterRing);
+  }
+
+  reground() {
+    const groundY = (x, z) => (this.terrainEngine ? this.terrainEngine.getHeight(x, z) : 0);
+    const buildings = this.terrainEngine?._buildingPolygons || [];
+
+    if (this._meadowRootAttr && this._meadowShapeAttr && this._meadowBaseLengths) {
+      const rootArr = this._meadowRootAttr.array;
+      const shapeArr = this._meadowShapeAttr.array;
+      const count = this._meadowBaseLengths.length;
+      for (let i = 0; i < count; i++) {
+        const bx = rootArr[i * 3];
+        const bz = rootArr[i * 3 + 2];
+        let hidden = false;
+        for (let b = 0; b < buildings.length; b++) {
+          const ring = buildings[b].ring;
+          if (ring && ring.length >= 3 && pointInPolygon(bx, bz, ring)) {
+            hidden = true;
+            break;
+          }
+        }
+        rootArr[i * 3 + 1] = hidden ? -20.0 : (groundY(bx, bz) - 0.03);
+        shapeArr[i * 4] = hidden ? 0.0 : this._meadowBaseLengths[i];
+      }
+      this._meadowRootAttr.needsUpdate = true;
+      this._meadowShapeAttr.needsUpdate = true;
+    }
+
+    for (const b of this.flock) {
+      if (!b.perch) continue;
+      const baseOffset = b.id === 'kereru' ? 2.85 : b.id === 'piwakawaka' ? 1.35 : 2.35;
+      b.perch.y = groundY(b.perch.x, b.perch.z) + baseOffset;
+      if (b.curve && Array.isArray(b.curve.points) && b.curve.points.length >= 2) {
+        b.curve.points[0].y = b.perch.y;
+        b.curve.points[b.curve.points.length - 1].y = b.perch.y;
+      }
+      if (b.flightT < 0 && !b.alwaysFlit) {
+        b.root.position.y = b.perch.y;
+      }
+    }
+
+    if (this._waterRing && this.terrainEngine?.heights) {
+      let minH = Infinity;
+      const heights = this.terrainEngine.heights;
+      for (let i = 0; i < heights.length; i++) {
+        if (Number.isFinite(heights[i]) && heights[i] < minH) minH = heights[i];
+      }
+      if (Number.isFinite(minH)) {
+        this._waterRing.position.y = Math.min(-2.2, minH - 1.8);
+      }
+    }
+
+    if (this._coastalHeroTrees?.length) {
+      const dummy = new THREE.Object3D();
+      for (const grp of this._coastalHeroTrees) {
+        for (const sp of grp.specs) {
+          dummy.position.set(sp.px, groundY(sp.px, sp.pz) - 0.06, sp.pz);
+          dummy.rotation.set(0, sp.ry, 0);
+          dummy.scale.setScalar(sp.s);
+          dummy.updateMatrix();
+          grp.mesh.setMatrixAt(sp.idx, dummy.matrix);
+        }
+        grp.mesh.instanceMatrix.needsUpdate = true;
+      }
+    }
+
+    if (this._photogrammetryInstances?.length) {
+      for (const item of this._photogrammetryInstances) {
+        item.inst.position.y = groundY(item.px, item.pz) - 0.04;
+      }
+    }
   }
 
   triggerFlight() {
@@ -368,10 +589,11 @@ export class WowAtmosphereEngine {
       }
       if (this.scene.fog) this.scene.fog.color.setHex(0xe8cbb4);
       if (this._moteMat) {
-        this._moteMat.opacity = 0.78;
-        this._moteMat.size = 0.22;
+        this._uMoteOpacity.value = 0.78;
+        this._uMoteSize.value = 0.22;
         this._moteMat.color.setHex(0xffd78a);
       }
+      if (this._uMeadowSunColor) this._uMeadowSunColor.value.setHex(0xffc98b);
       if (this._waterRing) {
         this._waterRing.material.color.setHex(0xc98d68);
         this._waterRing.material.opacity = 0.62;
@@ -387,7 +609,8 @@ export class WowAtmosphereEngine {
         this.hemiLight.groundColor.setHex(0xb8aea6);
       }
       if (this.scene.fog) this.scene.fog.color.setHex(0xf3ede6);
-      if (this._moteMat) this._moteMat.opacity = 0.08;
+      if (this._moteMat) this._uMoteOpacity.value = 0.08;
+      if (this._uMeadowSunColor) this._uMeadowSunColor.value.setHex(0xfffdf8);
       if (this._waterRing) this._waterRing.material.opacity = 0.22;
       if (this.sharedUniforms?.uContourMix) this.sharedUniforms.uContourMix.value = 0.85;
       if (this.canvasEl) this.canvasEl.style.filter = 'grayscale(0.76) sepia(0.22) contrast(1.16) brightness(1.04)';
@@ -401,10 +624,11 @@ export class WowAtmosphereEngine {
       }
       if (this.scene.fog) this.scene.fog.color.setHex(0xdce8f2);
       if (this._moteMat) {
-        this._moteMat.opacity = 0.34;
-        this._moteMat.size = 0.16;
+        this._uMoteOpacity.value = 0.34;
+        this._uMoteSize.value = 0.16;
         this._moteMat.color.setHex(0xfff5d6);
       }
+      if (this._uMeadowSunColor) this._uMeadowSunColor.value.setHex(0xffe1b8);
       if (this._waterRing) {
         this._waterRing.material.color.setHex(0x6ba0b8);
         this._waterRing.material.opacity = 0.52;
@@ -417,20 +641,27 @@ export class WowAtmosphereEngine {
   update(dt, elapsed, isPhotoMode = false) {
     this.group.visible = !isPhotoMode;
     if (isPhotoMode) return;
-    if (this._meadowTime) this._meadowTime.value = elapsed;
+    if (this._uMeadowTime) this._uMeadowTime.value = elapsed;
+    if (this._uMeadowSunDir && this.sharedUniforms?.uSunDir) {
+      this._uMeadowSunDir.value.copy(this.sharedUniforms.uSunDir.value);
+    }
 
     if (this._motes && this._moteBase) {
-      const attr = this._motes.geometry.attributes.position;
-      const arr = attr.array;
-      const b = this._moteBase;
-      const n = arr.length / 3;
-      for (let i = 0; i < n; i++) {
-        const phase = i * 0.73;
-        arr[i * 3] = b[i * 3] + Math.sin(elapsed * 0.35 + phase) * 0.65;
-        arr[i * 3 + 1] = b[i * 3 + 1] + Math.sin(elapsed * 0.52 + phase * 1.3) * 0.28;
-        arr[i * 3 + 2] = b[i * 3 + 2] + Math.cos(elapsed * 0.29 + phase * 0.9) * 0.65;
+      this._uMoteTime.value = elapsed;
+      if (this._moteCompute && this.renderer?.backend?.isWebGPUBackend && typeof this.renderer.compute === 'function') {
+        this.renderer.compute(this._moteCompute);
+      } else if (this._motePosAttr) {
+        const arr = this._motePosAttr.array;
+        const b = this._moteBase;
+        const n = this._moteCount || (arr.length / 3);
+        for (let i = 0; i < n; i++) {
+          const phase = i * 0.73;
+          arr[i * 3] = b[i * 3] + Math.sin(elapsed * 0.35 + phase) * 0.65;
+          arr[i * 3 + 1] = b[i * 3 + 1] + Math.sin(elapsed * 0.52 + phase * 1.3) * 0.28;
+          arr[i * 3 + 2] = b[i * 3 + 2] + Math.cos(elapsed * 0.29 + phase * 0.9) * 0.65;
+        }
+        this._motePosAttr.needsUpdate = true;
       }
-      attr.needsUpdate = true;
     }
 
     for (const b of this.flock) {

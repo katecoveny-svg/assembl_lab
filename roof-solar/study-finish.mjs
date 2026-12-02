@@ -1,4 +1,4 @@
-// Roof Solar 16A study only. Keep the traced survey triangles, original UVs on
+// Roof Solar timber pavilion study finish. Keep the traced survey triangles, original UVs on
 // the timber and roof, native plant positions, address calculations and PV overlay.
 const mix=(a,b,t)=>a+(b-a)*t;
 const clamp=(v,min=0,max=1)=>Math.min(max,Math.max(min,v));

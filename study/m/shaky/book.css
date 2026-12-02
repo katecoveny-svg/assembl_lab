@@ -110,7 +110,7 @@
 .ladder{display:grid;gap:8px;margin:8px 0}
 .ladder div{display:grid;grid-template-columns:32px 1fr;gap:10px;align-items:start;background:var(--as-card);border:1px solid var(--as-line);border-radius:14px;padding:10px 12px}
 .ladder b{font:600 13px var(--as-display);border-radius:9px;text-align:center;padding:3px 0;background:#BFDDF5;color:var(--as-ink)}
-.ladder div:nth-child(2) b{background:#D9CBF2}
+.ladder div:nth-child(2) b{background:#EADCDF}
 .ladder div:nth-child(3) b{background:var(--acc-tint)}
 .kupu{display:flex;flex-wrap:wrap;gap:6px}
 .kupu a{display:inline-flex;align-items:baseline;gap:6px;text-decoration:none;border:1px dashed var(--as-line2);border-radius:999px;padding:4px 11px;font:500 13px var(--as-font);color:var(--as-text);background:var(--as-card)}
