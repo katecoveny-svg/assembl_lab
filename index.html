@@ -3,343 +3,727 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <script>document.documentElement.classList.add('js');setTimeout(function(){if(!window.catalogueReady)document.documentElement.classList.remove('js')},3000)</script>
-  <title>assembl lab | Every working tool, ready to open</title>
-  <meta name="description" content="Every working assembl lab tool in one place: architecture, landscape and pool, native planting, birds of Aotearoa, live New Zealand data, reality capture, instruments and industry twins. They run in your browser.">
+  <title>assembl. Lab — Interactive WebGPU 3D Architecture, Landscape &amp; Marine Studio</title>
+  <meta name="description" content="Photorealistic WebGPU 3D configurators for New Zealand architecture, pools, native landscaping, luxury marine vessels, and natural history — built by assembl. in Auckland.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="assembl lab | Every working tool, ready to open">
-  <meta property="og:description" content="Architecture, landscape, live NZ data, birds, instruments and industry twins. Open any of them in your browser.">
+  <meta property="og:title" content="assembl. Lab — Interactive WebGPU 3D Studio for Aotearoa">
+  <meta property="og:description" content="Explore live WebGPU 3D configurators for NZ architecture, pools, native gardens, luxury yachts, and procedural materials directly in your browser.">
   <meta property="og:image" content="https://lab.assembl.co.nz/lab/v3/img/tiles/garden-walk-wide.webp">
   <meta property="og:url" content="https://lab.assembl.co.nz/">
-  <meta name="theme-color" content="#21121F">
+  <meta name="theme-color" content="#F6F1ED">
   <link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
   <link rel="canonical" href="https://lab.assembl.co.nz/">
-  <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
-  <link rel="preload" href="/catalogue/tools.json" as="fetch" crossorigin>
-  <link rel="stylesheet" href="/catalogue/catalogue.css">
-  <script src="https://unpkg.com/lenis@1.3.11/dist/lenis.min.js" integrity="sha384-kdY9hFBPoAPpxcrLihsO3APivFOxtQwSeYdzFD5CIIfLurwhdMrEHhkQxZJDkxgk" crossorigin="anonymous" defer></script>
-  <script src="/catalogue/catalogue.js" type="module"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #F6F1ED;
+      --paper-elev: #FFFDFB;
+      --ink: #240B21;
+      --ink-soft: #5D4A57;
+      --hairline: #E5DDD6;
+      --hairline-strong: #D2C6BC;
+      --rose: #D9BACB;
+      --dark-stage: #1A1719;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+    a { color: inherit; text-decoration: none; }
+    .mono {
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .shell {
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 0 clamp(16px, 3vw, 40px);
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(246, 241, 237, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 58px;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+    }
+    .brand-tag {
+      color: var(--ink-soft);
+      font-weight: 400;
+      padding-left: 10px;
+      border-left: 1px solid var(--hairline-strong);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+    .nav a:hover { color: var(--ink); }
+    .nav-cta {
+      padding: 6px 12px;
+      border: 1px solid var(--ink);
+      color: var(--ink);
+      font-weight: 500;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .nav-cta:hover {
+      background: var(--ink);
+      color: var(--paper-elev);
+    }
+
+    /* Live Interactive 3D Flagship Hero */
+    .hero {
+      border-bottom: 1px solid var(--hairline);
+      background: var(--paper-elev);
+    }
+    .hero-stage {
+      position: relative;
+      width: 100%;
+      height: min(78vh, 760px);
+      min-height: 460px;
+      background: var(--dark-stage);
+      border-bottom: 1px solid var(--hairline);
+      overflow: hidden;
+    }
+    .hero-stage iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: var(--paper);
+    }
+    .hero-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+      padding: 14px clamp(16px, 3vw, 40px);
+      background: var(--paper);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .hero-switcher {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .stage-tab {
+      appearance: none;
+      background: var(--paper-elev);
+      border: 1px solid var(--hairline-strong);
+      color: var(--ink-soft);
+      padding: 7px 12px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .stage-tab:hover { border-color: var(--ink); color: var(--ink); }
+    .stage-tab[aria-selected="true"] {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--paper-elev);
+    }
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--ink);
+      color: var(--paper-elev);
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--ink);
+      transition: opacity 0.15s ease;
+    }
+    .btn-primary:hover { opacity: 0.88; }
+    .hero-intro {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 24px 48px;
+      padding: clamp(28px, 4vw, 48px) 0;
+      align-items: end;
+    }
+    .hero-intro h1 {
+      margin: 8px 0 0;
+      font-size: clamp(28px, 3.6vw, 46px);
+      font-weight: 500;
+      letter-spacing: -0.04em;
+      line-height: 1.06;
+    }
+    .hero-intro p {
+      margin: 0;
+      font-size: 15px;
+      color: var(--ink-soft);
+      max-width: 56ch;
+    }
+
+    /* Curated Tool Sections */
+    .section {
+      padding: clamp(40px, 5vw, 72px) 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px 24px;
+      margin-bottom: 28px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .section-head h2 {
+      margin: 6px 0 0;
+      font-size: clamp(22px, 2.4vw, 30px);
+      font-weight: 500;
+      letter-spacing: -0.03em;
+    }
+    .section-note {
+      color: var(--ink-soft);
+      font-size: 14px;
+      max-width: 48ch;
+      margin: 0;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--hairline);
+      border-left: 1px solid var(--hairline);
+      background: var(--paper-elev);
+    }
+    .grid.cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 24px;
+      border-right: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+      background: var(--paper-elev);
+      transition: background 0.16s ease;
+    }
+    .card:hover { background: #FAF6F2; }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .tag {
+      display: inline-block;
+      padding: 3px 8px;
+      border: 1px solid var(--hairline-strong);
+      color: var(--ink-soft);
+      background: var(--paper);
+    }
+    .tag.flagship {
+      background: var(--rose);
+      border-color: var(--rose);
+      color: var(--ink);
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 19px;
+      font-weight: 500;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+    .card p {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: var(--ink-soft);
+    }
+    .specs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0 0 20px;
+      padding: 0;
+      list-style: none;
+    }
+    .specs li {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.05em;
+      color: var(--ink-soft);
+      padding: 3px 7px;
+      border: 1px solid var(--hairline);
+      background: var(--paper);
+    }
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 14px;
+      border-top: 1px solid var(--hairline);
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .card-foot .arrow { transition: transform 0.15s ease; }
+    .card:hover .card-foot .arrow { transform: translate(2px, -2px); }
+
+    /* Footer */
+    .footer {
+      padding: 32px 0 48px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+    .footer a:hover { color: var(--ink); }
+
+    @media (max-width: 1024px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hero-intro { grid-template-columns: 1fr; gap: 14px; }
+    }
+    @media (max-width: 680px) {
+      .nav a:not(.nav-cta) { display: none; }
+      .grid, .grid.cols-2 { grid-template-columns: 1fr; }
+      .hero-stage { height: 62vh; min-height: 380px; }
+      .hero-bar { padding: 12px 16px; }
+      .stage-tab { font-size: 10px; padding: 6px 9px; }
+    }
+  </style>
 </head>
 <body>
-  <a class="skip" href="#catalogue">Skip to the tools</a>
-  <header class="top">
-    <div class="shell top__in">
-      <a class="brand" href="/" aria-label="assembl lab home">assembl<span class="dot">.</span> <span class="brand__lab">lab</span></a>
-      <nav aria-label="Main navigation">
-        <a href="#catalogue">All tools</a>
-        <a href="#start-here">Start here</a>
-        <a class="pill pill--ghost" href="https://www.assembl.co.nz/#services">assembl.co.nz <span aria-hidden="true">↗</span></a>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="/" aria-label="assembl. Lab home">
+        <span>assembl.</span>
+        <span class="brand-tag mono">WebGPU 3D Lab</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#flagships">Configurators</a>
+        <a href="#materials">Material Studios</a>
+        <a href="#taonga">Natural History</a>
+        <a class="nav-cta" href="https://www.assembl.co.nz/#contact">Commission a Tool ↗</a>
       </nav>
     </div>
   </header>
 
-  <main id="main">
-    <section class="hero" aria-labelledby="hero-h">
-      <div class="shell hero__in">
-        <div class="hero__copy">
-          <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span>The <span class="lc">assembl</span> lab</p>
-          <h1 id="hero-h">Every tool we've built.<br><span class="accent">Ready to open.</span></h1>
-          <p class="hero__lede"><!-- count:start -->
-84
-<!-- count:end --> working tools for Aotearoa, from walking a house plan to following a ferry across the harbour. Each one runs in your browser.</p>
-          <div class="hero__actions">
-            <a class="pill pill--solid" href="#catalogue">Browse the tools <span aria-hidden="true">↓</span></a>
-            <a class="pill pill--ghost" href="https://www.assembl.co.nz/#contact">Discuss a tool for your business <span aria-hidden="true">↗</span></a>
-          </div>
+  <main>
+    <!-- Live Interactive Three.js WebGPU Flagship Hero -->
+    <section class="hero" aria-label="Interactive WebGPU Flagship">
+      <div class="hero-stage">
+        <iframe
+          id="hero-frame"
+          src="/nz-planting-studio/assembl-landscape-pool-pro.html"
+          title="assembl. Landscape, Garden and Pool Pro — Live WebGPU 3D Studio"
+          allow="fullscreen; web-share"
+        ></iframe>
+      </div>
+      <div class="hero-bar">
+        <div class="hero-switcher" role="tablist" aria-label="Switch live flagship studio">
+          <button class="stage-tab" role="tab" aria-selected="true"
+            data-src="/nz-planting-studio/assembl-landscape-pool-pro.html"
+            data-title="Landscape, Garden &amp; Pool Pro"
+            data-desc="5 architectural pool shapes, Beer–Lambert underwater optics &amp; caustics, sloped terrain cutout, live NZBC Clause F9 &amp; AUP HIRB 3D compliance, physically shingled cladding, native wildlife pond, iPhone AR (.usdz), and 60fps Rec 10s.">
+            01 · Landscape &amp; Pool Pro
+          </button>
+          <button class="stage-tab" role="tab" aria-selected="false"
+            data-src="/architecture/nz-architecture-configurator.html"
+            data-title="NZ Architectural House &amp; Interiors"
+            data-desc="Cantilevered NZ bush pavilion on sloped volcanic terrain with Formhavn-inspired swatch UI, glowing twilight interiors, live LINZ parcel &amp; HIRB recession planes, sculpted Pōhutukawa &amp; Ponga bush, iPhone AR (.usdz), and Rec 10s.">
+            02 · Bush Architecture Studio
+          </button>
+          <button class="stage-tab" role="tab" aria-selected="false"
+            data-src="/architecture/yacht-configurator.html"
+            data-title="NZ Luxury Motor Yacht Fleet"
+            data-desc="4-vessel Australasian fleet (Aotearoa 64 SMY, Waitematā 46 Express, Hauraki 850 Hardtop, Bay of Islands 52 Cat) on a live Open-Meteo Hauraki Gulf 3D Gerstner ocean with 4-point buoyancy, cutaway saloon interiors, and Rec 10s.">
+            03 · NZ Yacht Fleet
+          </button>
         </div>
-        <div class="hero__plates" aria-label="Three of the tools">
-<!-- hero:start -->
-<a class="hero__plate hero__plate--1" href="/plan-studio/twins/drop/" data-drift="0.06"><img src="/catalogue/shots/plan-studio__twins__drop.webp" width="800" height="514" fetchpriority="high" decoding="async" alt="Drop a plan, get a twin open in the browser"><span>Drop a plan, get a twin</span></a>
-<a class="hero__plate hero__plate--2" href="/auckland/live/" data-drift="-0.04"><img src="/catalogue/shots/auckland__live.webp" width="800" height="514" loading="lazy" decoding="async" alt="Auckland Live open in the browser"><span>Auckland Live</span></a>
-<a class="hero__plate hero__plate--3" href="/manu/" data-drift="0.1"><img src="/catalogue/shots/manu.webp" width="800" height="640" loading="lazy" decoding="async" alt="Manu, birds of Aotearoa, the 3D model"><span>Manu, birds of Aotearoa</span></a>
-<!-- hero:end -->
+        <div class="hero-actions">
+          <a id="hero-open-full" class="btn-primary" href="/nz-planting-studio/assembl-landscape-pool-pro.html">
+            Open Fullscreen Studio <span aria-hidden="true">↗</span>
+          </a>
         </div>
       </div>
-
-      <div class="shell" id="start-here">
-        <p class="eyebrow eyebrow--quiet">Start here</p>
-        <ul class="doors" role="list">
-          <li><a href="/nz-planting-studio/">Planting Studio</a></li>
-          <li><a href="/plan-studio/twins/16a/">Two timber homes</a></li>
-          <li><a href="/auckland/live/?view=3d">Auckland Live in 3D</a></li>
-          <li><a href="/roof-solar/">Roof solar</a></li>
-          <li><a href="https://assembl-waitemata-tides.pages.dev/">Waitematā tides</a></li>
-          <li><a href="/manu/">Which bird did you see?</a></li>
-          <li><a href="/moss-and-rain/">Moss in the rain</a></li>
-        </ul>
-        <dl class="legend">
-          <div><dt><span class="status" data-status="live">Live</span></dt><dd>Ready to use, on real data or your own input.</dd></div>
-          <div><dt><span class="status" data-status="prototype">Prototype</span></dt><dd>Working, and still being shaped.</dd></div>
-          <div><dt><span class="status" data-status="simulation">Simulation</span></dt><dd>A model with fictional or example data.</dd></div>
-        </dl>
+      <div class="shell hero-intro">
+        <div>
+          <span class="mono" style="color:var(--ink-soft)">LIVE WEBGPU · THREE.JS TSL · AOTEAROA NEW ZEALAND</span>
+          <h1 id="hero-heading">Landscape, Garden &amp; Pool Pro</h1>
+        </div>
+        <p id="hero-desc">5 architectural pool shapes, Beer–Lambert underwater optics &amp; caustics, sloped terrain cutout, live NZBC Clause F9 &amp; AUP HIRB 3D compliance, physically shingled cladding, native wildlife pond, iPhone AR (.usdz), and 60fps Rec 10s.</p>
       </div>
     </section>
 
-    <section id="catalogue" class="catalogue" aria-labelledby="catalogue-h" tabindex="-1">
-      <div class="finder">
-        <div class="shell finder__in">
-          <h2 id="catalogue-h" class="vh">All tools</h2>
-          <div class="search" data-needs-js hidden>
-            <label for="q" class="vh">Search the tools</label>
-            <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-            <input id="q" type="search" placeholder="Search: tides, pool, bird, café…" autocomplete="off" spellcheck="false">
+    <!-- 01 · Flagship Commercial Configurators -->
+    <section id="flagships" class="section">
+      <div class="shell">
+        <div class="section-head">
+          <div>
+            <span class="mono" style="color:var(--ink-soft)">01 / COMMERCIAL CONFIGURATORS</span>
+            <h2>Architecture, Landscape &amp; Marine</h2>
           </div>
-          <div class="chips" role="group" aria-label="Show a group">
-<!-- chips:start -->
-<a class="chip" href="#architecture">Architecture <span>13</span></a><a class="chip" href="#landscape">Landscape &amp; pool <span>4</span></a><a class="chip" href="#planting">Planting &amp; garden <span>3</span></a><a class="chip" href="#manu">Manu, birds &amp; taonga <span>13</span></a><a class="chip" href="#live-data">Live NZ data <span>10</span></a><a class="chip" href="#reality">Reality capture <span>3</span></a><a class="chip" href="#instruments">Instruments &amp; music <span>13</span></a><a class="chip" href="#twins">Industry twins <span>24</span></a><a class="chip" href="#other">Other <span>1</span></a>
-<!-- chips:end -->
-          </div>
+          <p class="section-note">Production WebGPU 3D studios built in true physical metres with live NZ data, compliance checks, 2026 NZD estimating, iPhone AR, and branded social capture.</p>
+        </div>
+
+        <div class="grid">
+          <a class="card" href="/nz-planting-studio/assembl-landscape-pool-pro.html">
+            <div>
+              <div class="card-top">
+                <span class="mono">01 / FLAGSHIP</span>
+                <span class="tag flagship mono">Featured</span>
+              </div>
+              <h3>Landscape, Garden &amp; Pool Pro</h3>
+              <p>All-in-one NZ outdoor living configurator combining 5 pool shapes, Beer–Lambert water &amp; caustics, sloped-site excavation, Clause F9 &amp; HIRB 3D compliance, shingled cladding, and native pond fauna.</p>
+              <ul class="specs">
+                <li>WebGPU TSL</li>
+                <li>Clause F9 Raycast</li>
+                <li>LINZ + HIRB</li>
+                <li>iPhone AR .usdz</li>
+                <li>Rec 10s</li>
+              </ul>
+            </div>
+            <div class="card-foot">
+              <span>Launch Studio</span>
+              <span class="arrow" aria-hidden="true">↗</span>
+            </div>
+          </a>
+
+          <a class="card" href="/architecture/nz-architecture-configurator.html">
+            <div>
+              <div class="card-top">
+                <span class="mono">02 / ARCHITECTURE</span>
+                <span class="tag mono">Live LINZ</span>
+              </div>
+              <h3>NZ Architectural House &amp; Interiors</h3>
+              <p>Cantilevered 3-level Aotearoa bush residence with Formhavn-inspired swatch UI, shingled cladding &amp; roofing, glowing cutaway interiors, brushed brass fittings, and live LINZ parcel boundaries.</p>
+              <ul class="specs">
+                <li>Twilight + Daylight</li>
+                <li>Cutaway Rooms</li>
+                <li>HIRB + Solstice</li>
+                <li>NZD Proposal PDF</li>
+              </ul>
+            </div>
+            <div class="card-foot">
+              <span>Launch Configurator</span>
+              <span class="arrow" aria-hidden="true">↗</span>
+            </div>
+          </a>
+
+          <a class="card" href="/architecture/yacht-configurator.html">
+            <div>
+              <div class="card-top">
+                <span class="mono">03 / MARINE</span>
+                <span class="tag mono">Live Sea Data</span>
+              </div>
+              <h3>NZ Luxury Motor Yacht Fleet</h3>
+              <p>Switch live between 4 Australasian hulls (64 ft enclosed flybridge, 46 ft day cruiser, 8.5 m hardtop sportfisher, 52 ft power cat) on live Open-Meteo Hauraki Gulf 3D Gerstner waves with cutaway interiors.</p>
+              <ul class="specs">
+                <li>4-Vessel Fleet</li>
+                <li>Open-Meteo Marine</li>
+                <li>4-Point Buoyancy</li>
+                <li>NZ Range Calc</li>
+              </ul>
+            </div>
+            <div class="card-foot">
+              <span>Launch Fleet Studio</span>
+              <span class="arrow" aria-hidden="true">↗</span>
+            </div>
+          </a>
+
+          <a class="card" href="/plan-studio/studio/">
+            <div>
+              <div class="card-top">
+                <span class="mono">04 / PLAN TO 3D</span>
+                <span class="tag mono">LINZ 1 m LiDAR</span>
+              </div>
+              <h3>Plan Studio</h3>
+              <p>Drop a 2D PDF, PNG, or IFC floor plan to measure linework in the browser, land the 3D twin on real LINZ 1 m LiDAR ground, run cited NZ Building Code pre-checks, and export IFC4, DXF, GLB &amp; USDZ.</p>
+              <ul class="specs">
+                <li>PDF / IFC Reader</li>
+                <li>NZVD2016 LiDAR</li>
+                <li>NZBC Pre-Check</li>
+                <li>Rev Clouds</li>
+              </ul>
+            </div>
+            <div class="card-foot">
+              <span>Open Plan Studio</span>
+              <span class="arrow" aria-hidden="true">↗</span>
+            </div>
+          </a>
+
+          <a class="card" href="/nz-planting-studio/assembl-pool-configurator.html">
+            <div>
+              <div class="card-top">
+                <span class="mono">05 / STANDALONE POOL</span>
+                <span class="tag mono">35,000 L Check</span>
+              </div>
+              <h3>Architectural Pool Configurator</h3>
+              <p>Dedicated standalone pool shell &amp; land-fit studio with live LINZ parcel lookup, 5 shapes including draggable freeform, 35,000 L Building Act consent cliff indicator, and Material Lab JSON import.</p>
+              <ul class="specs">
+                <li>LINZ Land-Fit</li>
+                <li>Freeform Editor</li>
+                <li>Clause F9</li>
+                <li>Rec 10s</li>
+              </ul>
+            </div>
+            <div class="card-foot">
+              <span>Open Pool Studio</span>
+              <span class="arrow" aria-hidden="true">↗</span>
+            </div>
+          </a>
+
+          <a class="card" href="/architecture/">
+            <div>
+              <div class="card-top">
+                <span class="mono">06 / PRACTICE OS</span>
+                <span class="tag mono">7 NZIA Stages</span>
+              </div>
+              <h3>Architecture Operations</h3>
+              <p>End-to-end New Zealand architecture practice workspace covering site brief, LINZ overlays, finish selections, model review, and seven NZIA delivery stages in one browser-local flow.</p>
+              <ul class="specs">
+                <li>NZIA Workflow</li>
+                <li>Finish Schedule</li>
+                <li>Live Envelope</li>
+                <li>Browser-Local</li>
+              </ul>
+            </div>
+            <div class="card-foot">
+              <span>Open Operations</span>
+              <span class="arrow" aria-hidden="true">↗</span>
+            </div>
+          </a>
         </div>
       </div>
-      <p class="shell results" data-results role="status" aria-live="polite"></p>
-      <div class="shell groups" data-groups>
-<!-- catalogue:start -->
-<span class="anchor" id="tools"></span>
-<section class="group" id="architecture" data-group-section="architecture" aria-labelledby="architecture-h">
-<header class="group__head" data-reveal><p class="eyebrow"><span>01</span> 13 tools</p><h2 id="architecture-h">Architecture</h2><p class="lede">Plans in, a model you can walk, check and share.</p></header>
-<ul class="grid" role="list">
-<li class="card card--flag" data-reveal data-slug="architecture" data-group="architecture" data-search="architecture operations run a practice's projects from first site visit to completion, with every stage, task and document in one place. architecture prototype" style="--i:0">
-<a class="card__link" href="/architecture/"><div class="still"><img src="/catalogue/shots/architecture.webp" width="800" height="514" fetchpriority="high" decoding="async" alt="Architecture operations open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Needs network</span></p><h3>Architecture operations</h3><p class="promise">Run a practice's projects from first site visit to completion, with every stage, task and document in one place.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card card--flag" data-reveal data-slug="plan-studio__twins__16a" data-group="architecture" data-search="two timber homes, plan to twin walk two furnished timber homes built from their plans, check clearances and try finishes. architecture prototype" style="--i:1">
-<a class="card__link" href="/plan-studio/twins/16a/"><div class="still"><img src="/catalogue/shots/plan-studio__twins__16a.webp" width="800" height="500" loading="lazy" decoding="async" alt="Two timber homes, plan to twin open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Needs network</span></p><h3>Two timber homes, plan to twin</h3><p class="promise">Walk two furnished timber homes built from their plans, check clearances and try finishes.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card card--flag" data-reveal data-slug="plan-studio__twins__drop" data-group="architecture" data-search="drop a plan, get a twin drop a plan pdf, ifc or glb and get a furnished 3d house on real ground. architecture prototype" style="--i:2">
-<a class="card__link" href="/plan-studio/twins/drop/"><div class="still"><img src="/catalogue/shots/plan-studio__twins__drop.webp" width="800" height="514" loading="lazy" decoding="async" alt="Drop a plan, get a twin open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Needs network</span></p><h3>Drop a plan, get a twin</h3><p class="promise">Drop a plan PDF, IFC or GLB and get a furnished 3D house on real ground.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card card--flag" data-reveal data-slug="architecture__nz-architecture-configurator" data-group="architecture" data-search="house configurator choose cladding, roofing and joinery for a new zealand pavilion, then look through the kitchen, bathroom and courtyard in 3d. architecture prototype" style="--i:3">
-<a class="card__link" href="/architecture/nz-architecture-configurator"><div class="still"><img src="/catalogue/shots/architecture__nz-architecture-configurator.webp" width="800" height="514" loading="lazy" decoding="async" alt="House configurator open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Works offline</span></p><h3>House configurator</h3><p class="promise">Choose cladding, roofing and joinery for a New Zealand pavilion, then look through the kitchen, bathroom and courtyard in 3D.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="architecture__yacht-configurator" data-group="architecture" data-search="motor yacht configurator pick the hull colour, teak and glass for a motor yacht, then look around the cockpit, saloon and flybridge. architecture prototype" style="--i:0">
-<a class="card__link" href="/architecture/yacht-configurator"><div class="still"><img src="/catalogue/shots/architecture__yacht-configurator.webp" width="800" height="514" loading="lazy" decoding="async" alt="Motor yacht configurator open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Works offline</span></p><h3>Motor yacht configurator</h3><p class="promise">Pick the hull colour, teak and glass for a motor yacht, then look around the cockpit, saloon and flybridge.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="plan-studio__studio" data-group="architecture" data-search="plan studio drop a plan pdf and get a measured 3d model with a building code pre-check you can trust. architecture prototype" style="--i:1">
-<a class="card__link" href="/plan-studio/studio/"><div class="still"><img src="/catalogue/shots/plan-studio__studio.webp" width="800" height="514" loading="lazy" decoding="async" alt="Plan Studio open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Needs network</span></p><h3>Plan Studio</h3><p class="promise">Drop a plan PDF and get a measured 3D model with a Building Code pre-check you can trust.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="plan-studio" data-group="architecture" data-search="plan studio, the overview see how a 2d plan becomes a measured, checked 3d model, step by step. architecture prototype" style="--i:2">
-<a class="card__link" href="/plan-studio/"><div class="still"><img src="/catalogue/shots/plan-studio.webp" width="800" height="514" loading="lazy" decoding="async" alt="Plan Studio, the overview open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Works offline</span></p><h3>Plan Studio, the overview</h3><p class="promise">See how a 2D plan becomes a measured, checked 3D model, step by step.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="plan-studio__twins__services" data-group="architecture" data-search="services from a plan lay out heating, ventilation, drainage, water and power from a plan, then step through the build. architecture prototype" style="--i:3">
-<a class="card__link" href="/plan-studio/twins/services/"><div class="still"><img src="/catalogue/shots/plan-studio__twins__services.webp" width="800" height="514" loading="lazy" decoding="async" alt="Services from a plan open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Works offline</span></p><h3>Services from a plan</h3><p class="promise">Lay out heating, ventilation, drainage, water and power from a plan, then step through the build.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="plan-studio__points" data-group="architecture" data-search="plan as a point cloud see a plan model as points, coloured by material or by building code check. architecture prototype" style="--i:0">
-<a class="card__link" href="/plan-studio/points/"><div class="still"><img src="/catalogue/shots/plan-studio__points.webp" width="800" height="514" loading="lazy" decoding="async" alt="Plan as a point cloud open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Works offline</span></p><h3>Plan as a point cloud</h3><p class="promise">See a plan model as points, coloured by material or by Building Code check.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="plan-studio__library" data-group="architecture" data-search="design inventory browse 78 real 3d furniture, fixture and planting pieces that the plan tools can place. architecture prototype" style="--i:1">
-<a class="card__link" href="/plan-studio/library/"><div class="still"><img src="/catalogue/shots/plan-studio__library.webp" width="800" height="514" loading="lazy" decoding="async" alt="Design inventory open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Works offline</span></p><h3>Design inventory</h3><p class="promise">Browse 78 real 3D furniture, fixture and planting pieces that the plan tools can place.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="trades" data-group="architecture" data-search="trades twin turn a plan into a draft quote from confirmed measurements, your rates, waste and gst. a person signs it off. architecture prototype" style="--i:2">
-<a class="card__link" href="/trades/"><div class="still"><img src="/catalogue/shots/trades.webp" width="800" height="514" loading="lazy" decoding="async" alt="Trades twin open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Needs network</span></p><h3>Trades twin</h3><p class="promise">Turn a plan into a draft quote from confirmed measurements, your rates, waste and GST. A person signs it off.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="render-review" data-group="architecture" data-search="render review put a model render beside a look study and agree what changes before anyone re-renders. architecture prototype" style="--i:3">
-<a class="card__link" href="/render-review/"><div class="still"><img src="/catalogue/shots/render-review.webp" width="800" height="514" loading="lazy" decoding="async" alt="Render review open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Needs network</span></p><h3>Render review</h3><p class="promise">Put a model render beside a look study and agree what changes before anyone re-renders.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="waiheke-hero" data-group="architecture" data-search="coastal pavilion a full-screen coastal pavilion in 3d, lit from twilight to daylight. architecture prototype" style="--i:0">
-<a class="card__link" href="/waiheke-hero/"><div class="still still--type" aria-hidden="true"><span>Coastal pavilion</span></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Works offline</span></p><h3>Coastal pavilion</h3><p class="promise">A full-screen coastal pavilion in 3D, lit from twilight to daylight.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-</ul>
-</section>
-<section class="group" id="landscape" data-group-section="landscape" aria-labelledby="landscape-h">
-<header class="group__head" data-reveal><p class="eyebrow"><span>02</span> 4 tools</p><h2 id="landscape-h">Landscape &amp; pool</h2><p class="lede">Fit a pool and a landscape to a real New Zealand site.</p></header>
-<ul class="grid" role="list">
-<li class="card card--flag card--feature" data-reveal data-slug="nz-planting-studio__studio-v9.2" data-group="landscape" data-search="assembl. landscape &amp; pool studio match a site photo, load the linz boundary, shape the pool and planting, and make client renders in one studio. landscape &amp; pool prototype" style="--i:0">
-<a class="card__link" href="/nz-planting-studio/studio-v9.2"><div class="still"><img src="/catalogue/shots/nz-planting-studio__studio-v9.2.webp" width="800" height="514" loading="lazy" decoding="async" alt="assembl. Landscape &amp; Pool Studio open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Needs network</span></p><h3>assembl. Landscape &amp; Pool Studio</h3><p class="promise">Match a site photo, load the LINZ boundary, shape the pool and planting, and make client renders in one studio.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="landscape" data-group="landscape" data-search="earlier landscape studio the first landscape studio: a site photo and linz parcel, with house, pool and native planting laid out in 3d. landscape &amp; pool prototype" style="--i:1">
-<a class="card__link" href="/landscape/"><div class="still"><img src="/catalogue/shots/landscape.webp" width="800" height="514" loading="lazy" decoding="async" alt="Earlier landscape studio open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Needs network</span></p><h3>Earlier landscape studio</h3><p class="promise">The first landscape studio: a site photo and LINZ parcel, with house, pool and native planting laid out in 3D.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="nz-planting-studio__assembl-pool-configurator" data-group="landscape" data-search="pool configurator fit one of five pool shapes to real land and get a design and compliance summary. landscape &amp; pool prototype" style="--i:2">
-<a class="card__link" href="/nz-planting-studio/assembl-pool-configurator"><div class="still"><img src="/catalogue/shots/nz-planting-studio__assembl-pool-configurator.webp" width="800" height="514" loading="lazy" decoding="async" alt="Pool configurator open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Works offline</span></p><h3>Pool configurator</h3><p class="promise">Fit one of five pool shapes to real land and get a design and compliance summary.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="nz-planting-studio__assembl-pbr-material-lab" data-group="landscape" data-search="material lab make stone, timber, water and other surfaces in code and see them under real light. landscape &amp; pool prototype" style="--i:3">
-<a class="card__link" href="/nz-planting-studio/assembl-pbr-material-lab"><div class="still"><img src="/catalogue/shots/nz-planting-studio__assembl-pbr-material-lab.webp" width="800" height="514" loading="lazy" decoding="async" alt="Material lab open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Works offline</span></p><h3>Material lab</h3><p class="promise">Make stone, timber, water and other surfaces in code and see them under real light.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-</ul>
-</section>
-<section class="group" id="planting" data-group-section="planting" aria-labelledby="planting-h">
-<header class="group__head" data-reveal><p class="eyebrow"><span>03</span> 3 tools</p><h2 id="planting-h">Planting &amp; garden</h2><p class="lede">Native planting you can paint, grow and price.</p></header>
-<ul class="grid" role="list">
-<li class="card card--flag" data-reveal data-slug="nz-planting-studio__assembl-aotearoa-garden-sandbox-v3" data-group="planting" data-search="aotearoa garden sandbox paint a native garden in plan or 3d on your own site, then take a finished still. planting &amp; garden prototype" style="--i:0">
-<a class="card__link" href="/nz-planting-studio/assembl-aotearoa-garden-sandbox-v3"><div class="still"><img src="/catalogue/shots/nz-planting-studio__assembl-aotearoa-garden-sandbox-v3.webp" width="800" height="514" loading="lazy" decoding="async" alt="Aotearoa garden sandbox open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Needs network</span></p><h3>Aotearoa garden sandbox</h3><p class="promise">Paint a native garden in plan or 3D on your own site, then take a finished still.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card card--flag" data-reveal data-slug="nz-planting-studio__assembl-aotearoa-ikebana-photoreal" data-group="planting" data-search="botanical ikebana arrange bush and cliff blossoms in a stoneware bowl, lit like a studio photograph. planting &amp; garden prototype" style="--i:1">
-<a class="card__link" href="/nz-planting-studio/assembl-aotearoa-ikebana-photoreal"><div class="still"><img src="/catalogue/shots/nz-planting-studio__assembl-aotearoa-ikebana-photoreal.webp" width="800" height="514" loading="lazy" decoding="async" alt="Botanical ikebana open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Works offline</span></p><h3>Botanical ikebana</h3><p class="promise">Arrange bush and cliff blossoms in a stoneware bowl, lit like a studio photograph.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="nz-planting-studio__photo" data-group="planting" data-search="plant on a photo paint plants onto a photo of your own garden and see what the planting would cost. planting &amp; garden prototype" style="--i:2">
-<a class="card__link" href="/nz-planting-studio/photo"><div class="still"><img src="/catalogue/shots/nz-planting-studio__photo.webp" width="800" height="514" loading="lazy" decoding="async" alt="Plant on a photo open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Works offline</span></p><h3>Plant on a photo</h3><p class="promise">Paint plants onto a photo of your own garden and see what the planting would cost.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-</ul>
-</section>
-<span class="anchor" id="field-guides"></span>
-<section class="group" id="manu" data-group-section="manu" aria-labelledby="manu-h">
-<header class="group__head" data-reveal><p class="eyebrow"><span>04</span> 13 tools</p><h2 id="manu-h">Manu, birds &amp; taonga</h2><p class="lede">Birds and specimens of Aotearoa, modelled in code and cited.</p></header>
-<ul class="grid" role="list">
-<li class="card card--flag" data-reveal data-slug="manu" data-group="manu" data-search="manu, birds of aotearoa eight native birds at the same scale. turn each one to see its bill, feet and tail, then check how to tell it apart. manu, birds &amp; taonga live" style="--i:0">
-<a class="card__link" href="/manu/"><div class="still still--contain"><img src="/catalogue/shots/manu.webp" width="800" height="640" loading="lazy" decoding="async" alt="Manu, birds of Aotearoa, the 3D model"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Manu, birds of Aotearoa</h3><p class="promise">Eight native birds at the same scale. Turn each one to see its bill, feet and tail, then check how to tell it apart.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card card--flag" data-reveal data-slug="manu__taonga-atlas" data-group="manu" data-search="taonga specimen atlas a natural-history atlas of aotearoa, beginning with the kōtare, its feathers lit in real time. manu, birds &amp; taonga live" style="--i:1">
-<a class="card__link" href="/manu/taonga-atlas"><div class="still"><img src="/catalogue/shots/manu__taonga-atlas.webp" width="800" height="514" loading="lazy" decoding="async" alt="Taonga specimen atlas open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Taonga specimen atlas</h3><p class="promise">A natural-history atlas of Aotearoa, beginning with the kōtare, its feathers lit in real time.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="manu__compare" data-group="manu" data-search="compare two birds put two birds side by side: length, weight, bill, diet and conservation status, every fact cited. manu, birds &amp; taonga live" style="--i:2">
-<a class="card__link" href="/manu/compare/"><div class="still"><img src="/catalogue/shots/manu__compare.webp" width="800" height="514" loading="lazy" decoding="async" alt="Compare two birds open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Compare two birds</h3><p class="promise">Put two birds side by side: length, weight, bill, diet and conservation status, every fact cited.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="manu__tui" data-group="manu" data-search="tūī the tūī up close: a 3d bird with labelled anatomy, range, diet and status. manu, birds &amp; taonga live" style="--i:3">
-<a class="card__link" href="/manu/tui/"><div class="still still--contain"><img src="/catalogue/shots/manu__tui.webp" width="800" height="640" loading="lazy" decoding="async" alt="Tūī, the 3D model"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Tūī</h3><p class="promise">The tūī up close: a 3D bird with labelled anatomy, range, diet and status.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="manu__kereru" data-group="manu" data-search="kererū the kererū up close: the pigeon that carries the forest's big seeds. manu, birds &amp; taonga live" style="--i:0">
-<a class="card__link" href="/manu/kereru/"><div class="still still--contain"><img src="/catalogue/shots/manu__kereru.webp" width="800" height="640" loading="lazy" decoding="async" alt="Kererū, the 3D model"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Kererū</h3><p class="promise">The kererū up close: the pigeon that carries the forest's big seeds.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="manu__piwakawaka" data-group="manu" data-search="pīwakawaka the pīwakawaka up close: the fantail and the tail it steers with. manu, birds &amp; taonga live" style="--i:1">
-<a class="card__link" href="/manu/piwakawaka/"><div class="still still--contain"><img src="/catalogue/shots/manu__piwakawaka.webp" width="800" height="640" loading="lazy" decoding="async" alt="Pīwakawaka, the 3D model"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Pīwakawaka</h3><p class="promise">The pīwakawaka up close: the fantail and the tail it steers with.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="manu__korimako" data-group="manu" data-search="korimako the korimako up close: the bellbird and the song that changes from place to place. manu, birds &amp; taonga live" style="--i:2">
-<a class="card__link" href="/manu/korimako/"><div class="still still--contain"><img src="/catalogue/shots/manu__korimako.webp" width="800" height="640" loading="lazy" decoding="async" alt="Korimako, the 3D model"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Korimako</h3><p class="promise">The korimako up close: the bellbird and the song that changes from place to place.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="manu__hihi" data-group="manu" data-search="hihi the hihi up close: a rare stitchbird that survived on one island. manu, birds &amp; taonga live" style="--i:3">
-<a class="card__link" href="/manu/hihi/"><div class="still still--contain"><img src="/catalogue/shots/manu__hihi.webp" width="800" height="640" loading="lazy" decoding="async" alt="Hihi, the 3D model"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Hihi</h3><p class="promise">The hihi up close: a rare stitchbird that survived on one island.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="manu__toutouwai" data-group="manu" data-search="toutouwai the toutouwai up close: the north island robin that feeds on the forest floor. manu, birds &amp; taonga live" style="--i:0">
-<a class="card__link" href="/manu/toutouwai/"><div class="still still--contain"><img src="/catalogue/shots/manu__toutouwai.webp" width="800" height="640" loading="lazy" decoding="async" alt="Toutouwai, the 3D model"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Toutouwai</h3><p class="promise">The toutouwai up close: the North Island robin that feeds on the forest floor.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="manu__miromiro" data-group="manu" data-search="miromiro the miromiro up close: the tomtit, small, bold and black and white or yellow. manu, birds &amp; taonga live" style="--i:1">
-<a class="card__link" href="/manu/miromiro/"><div class="still still--contain"><img src="/catalogue/shots/manu__miromiro.webp" width="800" height="640" loading="lazy" decoding="async" alt="Miromiro, the 3D model"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Miromiro</h3><p class="promise">The miromiro up close: the tomtit, small, bold and black and white or yellow.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="manu__tauhou" data-group="manu" data-search="tauhou the tauhou up close: the silvereye that flew here on its own. manu, birds &amp; taonga live" style="--i:2">
-<a class="card__link" href="/manu/tauhou/"><div class="still still--contain"><img src="/catalogue/shots/manu__tauhou.webp" width="800" height="640" loading="lazy" decoding="async" alt="Tauhou, the 3D model"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Tauhou</h3><p class="promise">The tauhou up close: the silvereye that flew here on its own.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="matariki-sky" data-group="manu" data-search="matariki sky fly into the matariki cluster, drawn in 3d from real star data. manu, birds &amp; taonga live" style="--i:3">
-<a class="card__link" href="/matariki-sky/"><div class="still"><img src="/catalogue/shots/matariki-sky.webp" width="800" height="514" loading="lazy" decoding="async" alt="Matariki sky open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Matariki sky</h3><p class="promise">Fly into the Matariki cluster, drawn in 3D from real star data.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="moss-and-rain" data-group="manu" data-search="why does moss turn green in the rain? wet one patch of silvery moss, leave another dry and compare the leaf tips. manu, birds &amp; taonga simulation" style="--i:0">
-<a class="card__link" href="/moss-and-rain/"><div class="still"><img src="/catalogue/shots/moss-and-rain.webp" width="800" height="396" loading="lazy" decoding="async" alt="Why does moss turn green in the rain? open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="simulation">Simulation</span><span class="net">Works offline</span></p><h3>Why does moss turn green in the rain?</h3><p class="promise">Wet one patch of silvery moss, leave another dry and compare the leaf tips.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-</ul>
-</section>
-<section class="group" id="live-data" data-group-section="live-data" aria-labelledby="live-data-h">
-<header class="group__head" data-reveal><p class="eyebrow"><span>05</span> 10 tools</p><h2 id="live-data-h">Live NZ data</h2><p class="lede">Public New Zealand data, drawn in 3D as it updates.</p></header>
-<ul class="grid" role="list">
-<li class="card card--flag card--feature" data-reveal data-slug="auckland__live" data-group="live-data" data-search="auckland live find your bus, train or ferry and see where it last reported, in 3d, before you leave. live nz data live" style="--i:0">
-<a class="card__link" href="/auckland/live/"><div class="still"><img src="/catalogue/shots/auckland__live.webp" width="800" height="514" loading="lazy" decoding="async" alt="Auckland Live open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Needs network</span></p><h3>Auckland Live</h3><p class="promise">Find your bus, train or ferry and see where it last reported, in 3D, before you leave.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card card--flag" data-reveal data-slug="waitemata-tides" data-group="live-data" data-search="waitematā tides see when the harbour's tide turns, then sail a boat across the water at that height. live nz data live" style="--i:1">
-<a class="card__link" href="/waitemata-tides/"><div class="still"><img src="/catalogue/shots/waitemata-tides.webp" width="800" height="514" loading="lazy" decoding="async" alt="Waitematā tides open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Needs network</span></p><h3>Waitematā tides</h3><p class="promise">See when the harbour's tide turns, then sail a boat across the water at that height.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card card--flag" data-reveal data-slug="roof-solar" data-group="live-data" data-search="roof solar move the sun across a mapped roof, see where shade falls and estimate what panels would make. live nz data live" style="--i:2">
-<a class="card__link" href="/roof-solar/"><div class="still"><img src="/catalogue/shots/roof-solar.webp" width="800" height="452" loading="lazy" decoding="async" alt="Roof solar open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Needs network</span></p><h3>Roof solar</h3><p class="promise">Move the sun across a mapped roof, see where shade falls and estimate what panels would make.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="auckland" data-group="live-data" data-search="auckland, understood a learning map of tāmaki makaurau from real coastline, streets and building footprints. live nz data live" style="--i:3">
-<a class="card__link" href="/auckland/"><div class="still"><img src="/catalogue/shots/auckland.webp" width="800" height="514" loading="lazy" decoding="async" alt="Auckland, understood open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Needs network</span></p><h3>Auckland, understood</h3><p class="promise">A learning map of Tāmaki Makaurau from real coastline, streets and building footprints.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="auckland__3d" data-group="live-data" data-search="auckland in 3d the city centre's buildings at true height, with recent earthquakes from geonet. live nz data live" style="--i:0">
-<a class="card__link" href="/auckland/3d/"><div class="still"><img src="/catalogue/shots/auckland__3d.webp" width="800" height="514" loading="lazy" decoding="async" alt="Auckland in 3D open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Needs network</span></p><h3>Auckland in 3D</h3><p class="promise">The city centre's buildings at true height, with recent earthquakes from GeoNet.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="auckland__live__bus-live-3d" data-group="live-data" data-search="follow a bus in 3d ride along one auckland route and follow a bus as it reports its position. live nz data live" style="--i:1">
-<a class="card__link" href="/auckland/live/bus-live-3d"><div class="still"><img src="/catalogue/shots/auckland__live__bus-live-3d.webp" width="800" height="514" loading="lazy" decoding="async" alt="Follow a bus in 3D open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Needs network</span></p><h3>Follow a bus in 3D</h3><p class="promise">Ride along one Auckland route and follow a bus as it reports its position.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="tourism" data-group="live-data" data-search="tourism flows guest nights, rooms and visitor spend by region, month by month, on a 3d map of the country. live nz data live" style="--i:2">
-<a class="card__link" href="/tourism/"><div class="still"><img src="/catalogue/shots/tourism.webp" width="800" height="514" loading="lazy" decoding="async" alt="Tourism flows open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Needs network</span></p><h3>Tourism flows</h3><p class="promise">Guest nights, rooms and visitor spend by region, month by month, on a 3D map of the country.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="waitemata-tides__tables" data-group="live-data" data-search="auckland tide tables plain monthly tide tables for auckland, 2025 to 2029, from linz predictions. live nz data live" style="--i:3">
-<a class="card__link" href="/waitemata-tides/tables/"><div class="still"><img src="/catalogue/shots/waitemata-tides__tables.webp" width="800" height="514" loading="lazy" decoding="async" alt="Auckland tide tables open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Auckland tide tables</h3><p class="promise">Plain monthly tide tables for Auckland, 2025 to 2029, from LINZ predictions.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="evidence" data-group="live-data" data-search="public evidence every public record behind the lab's models, with its source, licence and how fresh it is. live nz data live" style="--i:0">
-<a class="card__link" href="/evidence/"><div class="still"><img src="/catalogue/shots/evidence.webp" width="800" height="514" loading="lazy" decoding="async" alt="Public evidence open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Public evidence</h3><p class="promise">Every public record behind the lab's models, with its source, licence and how fresh it is.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="sea" data-group="live-data" data-search="sea state set the wind, fetch and swell and watch a water taxi and ferry ride the sea it makes. live nz data simulation" style="--i:1">
-<a class="card__link" href="/sea/"><div class="still"><img src="/catalogue/shots/sea.webp" width="800" height="514" loading="lazy" decoding="async" alt="Sea state open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="simulation">Simulation</span><span class="net">Works offline</span></p><h3>Sea state</h3><p class="promise">Set the wind, fetch and swell and watch a water taxi and ferry ride the sea it makes.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-</ul>
-</section>
-<section class="group" id="reality" data-group-section="reality" aria-labelledby="reality-h">
-<header class="group__head" data-reveal><p class="eyebrow"><span>06</span> 3 tools</p><h2 id="reality-h">Reality capture</h2><p class="lede">Real places and objects as Gaussian splats in the browser.</p></header>
-<ul class="grid" role="list">
-<li class="card card--flag card--feature" data-reveal data-slug="reality" data-group="reality" data-search="reality capture walk a real place as a 3d gaussian splat, right in your browser. reality capture prototype" style="--i:0">
-<a class="card__link" href="/reality/"><div class="still"><img src="/catalogue/shots/reality.webp" width="800" height="514" loading="lazy" decoding="async" alt="Reality capture open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Works offline</span></p><h3>Reality capture</h3><p class="promise">Walk a real place as a 3D Gaussian splat, right in your browser.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="capture" data-group="reality" data-search="capture film a car or object with your phone, guided step by step, for a 3d walkaround. nothing is uploaded. reality capture prototype" style="--i:1">
-<a class="card__link" href="/capture/"><div class="still"><img src="/catalogue/shots/capture.webp" width="800" height="514" loading="lazy" decoding="async" alt="Capture open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Needs network</span></p><h3>Capture</h3><p class="promise">Film a car or object with your phone, guided step by step, for a 3D walkaround. Nothing is uploaded.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="capture__train" data-group="reality" data-search="train a splat turn your capture into a 3d splat on your own computer, in the browser. reality capture prototype" style="--i:2">
-<a class="card__link" href="/capture/train/"><div class="still"><img src="/catalogue/shots/capture__train.webp" width="800" height="514" loading="lazy" decoding="async" alt="Train a splat open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Needs network</span></p><h3>Train a splat</h3><p class="promise">Turn your capture into a 3D splat on your own computer, in the browser.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-</ul>
-</section>
-<section class="group" id="instruments" data-group-section="instruments" aria-labelledby="instruments-h">
-<header class="group__head" data-reveal><p class="eyebrow"><span>07</span> 13 tools</p><h2 id="instruments-h">Instruments &amp; music</h2><p class="lede">Instruments and toys built in code. Play them in the browser.</p></header>
-<ul class="grid" role="list">
-<li class="card card--flag" data-reveal data-slug="music" data-group="instruments" data-search="instrument studies take a guitar, a snare and a piano action apart in 3d and see how each one makes its sound. instruments &amp; music live" style="--i:0">
-<a class="card__link" href="/music/"><div class="still"><img src="/catalogue/shots/music.webp" width="800" height="514" loading="lazy" decoding="async" alt="Instrument studies open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Instrument studies</h3><p class="promise">Take a guitar, a snare and a piano action apart in 3D and see how each one makes its sound.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card card--flag" data-reveal data-slug="instruments__particle-studio" data-group="instruments" data-search="particle studio design a million-point particle system three ways: with blocks, by dragging in the scene, or in code. instruments &amp; music live" style="--i:1">
-<a class="card__link" href="/instruments/particle-studio/"><div class="still"><img src="/catalogue/shots/instruments__particle-studio.webp" width="800" height="514" loading="lazy" decoding="async" alt="Particle studio open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Particle studio</h3><p class="promise">Design a million-point particle system three ways: with blocks, by dragging in the scene, or in code.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="music__play" data-group="instruments" data-search="play guitar pick a chord and strum a guitar in your browser. instruments &amp; music live" style="--i:2">
-<a class="card__link" href="/music/play/"><div class="still"><img src="/catalogue/shots/music__play.webp" width="800" height="514" loading="lazy" decoding="async" alt="Play guitar open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Play guitar</h3><p class="promise">Pick a chord and strum a guitar in your browser.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="music__play__piano" data-group="instruments" data-search="play piano play a white baby grand from your keyboard or with a tap. instruments &amp; music live" style="--i:3">
-<a class="card__link" href="/music/play/piano/"><div class="still"><img src="/catalogue/shots/music__play__piano.webp" width="800" height="514" loading="lazy" decoding="async" alt="Play piano open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Play piano</h3><p class="promise">Play a white baby grand from your keyboard or with a tap.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="music__play__amp" data-group="instruments" data-search="turn it up a valve amp on a 4×12 cabinet. turn the knobs and hear the tone change. instruments &amp; music live" style="--i:0">
-<a class="card__link" href="/music/play/amp/"><div class="still"><img src="/catalogue/shots/music__play__amp.webp" width="800" height="514" loading="lazy" decoding="async" alt="Turn it up open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Turn it up</h3><p class="promise">A valve amp on a 4×12 cabinet. Turn the knobs and hear the tone change.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="instruments__time-sculpture" data-group="instruments" data-search="time sculpture draw one stroke and watch it echo into a sculpture of time. instruments &amp; music live 3d version" style="--i:1">
-<a class="card__link" href="/instruments/time-sculpture/"><div class="still"><img src="/catalogue/shots/instruments__time-sculpture.webp" width="800" height="514" loading="lazy" decoding="async" alt="Time sculpture open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Time sculpture</h3><p class="promise">Draw one stroke and watch it echo into a sculpture of time.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a><p class="also"><a href="/instruments/time-sculpture-3d/">3D version <span aria-hidden="true">↗</span></a></p></li>
-<li class="card" data-reveal data-slug="instruments__sonic-loom" data-group="instruments" data-search="sonic loom weave strings across a loom and hear the picture play. instruments &amp; music live 3d version" style="--i:2">
-<a class="card__link" href="/instruments/sonic-loom/"><div class="still"><img src="/catalogue/shots/instruments__sonic-loom.webp" width="800" height="514" loading="lazy" decoding="async" alt="Sonic loom open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Sonic loom</h3><p class="promise">Weave strings across a loom and hear the picture play.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a><p class="also"><a href="/instruments/sonic-loom-3d/">3D version <span aria-hidden="true">↗</span></a></p></li>
-<li class="card" data-reveal data-slug="instruments__impossible-objects" data-group="instruments" data-search="impossible objects stack isometric blocks and flip the drawing order to make shapes that can't exist. instruments &amp; music live 3d version" style="--i:3">
-<a class="card__link" href="/instruments/impossible-objects/"><div class="still"><img src="/catalogue/shots/instruments__impossible-objects.webp" width="800" height="514" loading="lazy" decoding="async" alt="Impossible objects open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Impossible objects</h3><p class="promise">Stack isometric blocks and flip the drawing order to make shapes that can't exist.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a><p class="also"><a href="/instruments/impossible-objects-3d/">3D version <span aria-hidden="true">↗</span></a></p></li>
-<li class="card" data-reveal data-slug="instruments__reality-remix" data-group="instruments" data-search="reality remix push, swirl and paint soft colour splats into your own artwork. instruments &amp; music live 3d version" style="--i:0">
-<a class="card__link" href="/instruments/reality-remix/"><div class="still"><img src="/catalogue/shots/instruments__reality-remix.webp" width="800" height="514" loading="lazy" decoding="async" alt="Reality remix open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Reality remix</h3><p class="promise">Push, swirl and paint soft colour splats into your own artwork.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a><p class="also"><a href="/instruments/reality-remix-3d/">3D version <span aria-hidden="true">↗</span></a></p></li>
-<li class="card" data-reveal data-slug="instruments__liquid-playground" data-group="instruments" data-search="liquid playground pour, stir and marble coloured liquid made of drops. instruments &amp; music live 3d version" style="--i:1">
-<a class="card__link" href="/instruments/liquid-playground/"><div class="still"><img src="/catalogue/shots/instruments__liquid-playground.webp" width="800" height="514" loading="lazy" decoding="async" alt="Liquid playground open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Liquid playground</h3><p class="promise">Pour, stir and marble coloured liquid made of drops.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a><p class="also"><a href="/instruments/liquid-playground-3d/">3D version <span aria-hidden="true">↗</span></a></p></li>
-<li class="card" data-reveal data-slug="instruments__soft-matter" data-group="instruments" data-search="soft matter drop wobbly jelly shapes, then squish and pop them. instruments &amp; music live 3d version" style="--i:2">
-<a class="card__link" href="/instruments/soft-matter/"><div class="still still--type" aria-hidden="true"><span>Soft matter</span></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Soft matter</h3><p class="promise">Drop wobbly jelly shapes, then squish and pop them.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a><p class="also"><a href="/instruments/soft-matter-3d/">3D version <span aria-hidden="true">↗</span></a></p></li>
-<li class="card" data-reveal data-slug="instruments__squishy-lab" data-group="instruments" data-search="squishy lab design a squishy, squeeze it and stamp a sticker sheet. instruments &amp; music live 3d version" style="--i:3">
-<a class="card__link" href="/instruments/squishy-lab/"><div class="still still--type" aria-hidden="true"><span>Squishy lab</span></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Works offline</span></p><h3>Squishy lab</h3><p class="promise">Design a squishy, squeeze it and stamp a sticker sheet.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a><p class="also"><a href="/instruments/squishy-lab-3d/">3D version <span aria-hidden="true">↗</span></a></p></li>
-<li class="card" data-reveal data-slug="ar" data-group="instruments" data-search="assembl ar place a scale model in your room with your phone, on the table or full size. instruments &amp; music live" style="--i:0">
-<a class="card__link" href="/ar/"><div class="still"><img src="/catalogue/shots/ar.webp" width="800" height="514" loading="lazy" decoding="async" alt="assembl AR open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Needs network</span></p><h3>assembl AR</h3><p class="promise">Place a scale model in your room with your phone, on the table or full size.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-</ul>
-</section>
-<section class="group" id="twins" data-group-section="twins" aria-labelledby="twins-h">
-<header class="group__head" data-reveal><p class="eyebrow"><span>08</span> 24 tools</p><h2 id="twins-h">Industry twins</h2><p class="lede">Change one thing in a working model of a business and watch what moves.</p></header>
-<ul class="grid" role="list">
-<li class="card card--flag card--feature" data-reveal data-slug="cafe" data-group="twins" data-search="café twin try a different roster in a fictional café and compare the queue, food waste and weekly takings. industry twins simulation" style="--i:0">
-<a class="card__link" href="/cafe/"><div class="still"><img src="/catalogue/shots/cafe.webp" width="800" height="514" loading="lazy" decoding="async" alt="Café twin open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="simulation">Simulation</span><span class="net">Needs network</span></p><h3>Café twin</h3><p class="promise">Try a different roster in a fictional café and compare the queue, food waste and weekly takings.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card card--flag" data-reveal data-slug="dairy__plant" data-group="twins" data-search="dairy plant floor run a day in a milk powder plant: tankers, silos, evaporator and dryer. industry twins simulation" style="--i:1">
-<a class="card__link" href="/dairy/plant/"><div class="still"><img src="/catalogue/shots/dairy__plant.webp" width="800" height="514" loading="lazy" decoding="async" alt="Dairy plant floor open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="simulation">Simulation</span><span class="net">Needs network</span></p><h3>Dairy plant floor</h3><p class="promise">Run a day in a milk powder plant: tankers, silos, evaporator and dryer.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card card--flag" data-reveal data-slug="store__dc" data-group="twins" data-search="grocery distribution centre a grocery distribution centre built from simready 3d assets. follow the pallets through a shift. industry twins simulation" style="--i:2">
-<a class="card__link" href="/store/dc/"><div class="still"><img src="/catalogue/shots/store__dc.webp" width="800" height="514" loading="lazy" decoding="async" alt="Grocery distribution centre open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="simulation">Simulation</span><span class="net">Needs network</span></p><h3>Grocery distribution centre</h3><p class="promise">A grocery distribution centre built from SimReady 3D assets. Follow the pallets through a shift.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="ed" data-group="twins" data-search="emergency department twin change staffing or discharge timing and watch where the bottleneck moves. industry twins simulation" style="--i:3">
-<a class="card__link" href="/ed/"><div class="still"><img src="/catalogue/shots/ed.webp" width="800" height="514" loading="lazy" decoding="async" alt="Emergency department twin open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="simulation">Simulation</span><span class="net">Needs network</span></p><h3>Emergency department twin</h3><p class="promise">Change staffing or discharge timing and watch where the bottleneck moves.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="ed__floor" data-group="twins" data-search="emergency department floor the simulated emergency department as a 3d floor you can move through. industry twins simulation" style="--i:0">
-<a class="card__link" href="/ed/floor/"><div class="still"><img src="/catalogue/shots/ed__floor.webp" width="800" height="514" loading="lazy" decoding="async" alt="Emergency department floor open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="simulation">Simulation</span><span class="net">Needs network</span></p><h3>Emergency department floor</h3><p class="promise">The simulated emergency department as a 3D floor you can move through.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="ed__floor__tabletop" data-group="twins" data-search="emergency department tabletop a closer 3d look at the department floor, on a tabletop. industry twins prototype" style="--i:1">
-<a class="card__link" href="/ed/floor/tabletop/"><div class="still"><img src="/catalogue/shots/ed__floor__tabletop.webp" width="800" height="514" loading="lazy" decoding="async" alt="Emergency department tabletop open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Needs network</span></p><h3>Emergency department tabletop</h3><p class="promise">A closer 3D look at the department floor, on a tabletop.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="store" data-group="twins" data-search="supermarket twin open another checkout or mark food down earlier, then compare queues and waste. industry twins simulation" style="--i:2">
-<a class="card__link" href="/store/"><div class="still"><img src="/catalogue/shots/store.webp" width="800" height="514" loading="lazy" decoding="async" alt="Supermarket twin open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="simulation">Simulation</span><span class="net">Needs network</span></p><h3>Supermarket twin</h3><p class="promise">Open another checkout or mark food down earlier, then compare queues and waste.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="delivery" data-group="twins" data-search="order to doorstep trace one grocery order across auckland and see how a missing item changes the delivery. industry twins simulation" style="--i:3">
-<a class="card__link" href="/delivery/"><div class="still"><img src="/catalogue/shots/delivery.webp" width="800" height="514" loading="lazy" decoding="async" alt="Order to doorstep open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="simulation">Simulation</span><span class="net">Needs network</span></p><h3>Order to doorstep</h3><p class="promise">Trace one grocery order across Auckland and see how a missing item changes the delivery.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="retail" data-group="twins" data-search="retail twin follow a hardware store from early trade orders to weekend diy and see where stock runs out. industry twins simulation" style="--i:0">
-<a class="card__link" href="/retail/"><div class="still"><img src="/catalogue/shots/retail.webp" width="800" height="514" loading="lazy" decoding="async" alt="Retail twin open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="simulation">Simulation</span><span class="net">Needs network</span></p><h3>Retail twin</h3><p class="promise">Follow a hardware store from early trade orders to weekend DIY and see where stock runs out.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="dairy" data-group="twins" data-search="dairy plant twin at peak milk intake, can the dryer keep up? compare two maintenance responses over 48 hours. industry twins simulation" style="--i:1">
-<a class="card__link" href="/dairy/"><div class="still"><img src="/catalogue/shots/dairy.webp" width="800" height="514" loading="lazy" decoding="async" alt="Dairy plant twin open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="simulation">Simulation</span><span class="net">Needs network</span></p><h3>Dairy plant twin</h3><p class="promise">At peak milk intake, can the dryer keep up? Compare two maintenance responses over 48 hours.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="energy" data-group="twins" data-search="energy retailer journeys follow four households switching retailer or querying a bill, step by step. industry twins simulation" style="--i:2">
-<a class="card__link" href="/energy/"><div class="still"><img src="/catalogue/shots/energy.webp" width="800" height="514" loading="lazy" decoding="async" alt="Energy retailer journeys open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="simulation">Simulation</span><span class="net">Needs network</span></p><h3>Energy retailer journeys</h3><p class="promise">Follow four households switching retailer or querying a bill, step by step.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="home" data-group="twins" data-search="kiwi home energy change insulation, heating and household size, then compare room temperatures and bills. industry twins simulation" style="--i:3">
-<a class="card__link" href="/home/"><div class="still"><img src="/catalogue/shots/home.webp" width="800" height="514" loading="lazy" decoding="async" alt="Kiwi home energy open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="simulation">Simulation</span><span class="net">Needs network</span></p><h3>Kiwi home energy</h3><p class="promise">Change insulation, heating and household size, then compare room temperatures and bills.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="office" data-group="twins" data-search="office twin change how many people come in and compare the building's energy with the commute. industry twins simulation" style="--i:0">
-<a class="card__link" href="/office/"><div class="still"><img src="/catalogue/shots/office.webp" width="800" height="514" loading="lazy" decoding="async" alt="Office twin open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="simulation">Simulation</span><span class="net">Needs network</span></p><h3>Office twin</h3><p class="promise">Change how many people come in and compare the building's energy with the commute.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="stay" data-group="twins" data-search="accommodation twin a twelve-room lodge across a whole year: bookings, cleaning and channel commissions. industry twins simulation" style="--i:1">
-<a class="card__link" href="/stay/"><div class="still"><img src="/catalogue/shots/stay.webp" width="800" height="514" loading="lazy" decoding="async" alt="Accommodation twin open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="simulation">Simulation</span><span class="net">Needs network</span></p><h3>Accommodation twin</h3><p class="promise">A twelve-room lodge across a whole year: bookings, cleaning and channel commissions.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="viaduct" data-group="twins" data-search="friday night on the viaduct a shower hits the deck mid-service. see how a fictional restaurant copes. industry twins simulation" style="--i:2">
-<a class="card__link" href="/viaduct/"><div class="still"><img src="/catalogue/shots/viaduct.webp" width="800" height="514" loading="lazy" decoding="async" alt="Friday night on the Viaduct open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="simulation">Simulation</span><span class="net">Needs network</span></p><h3>Friday night on the Viaduct</h3><p class="promise">A shower hits the deck mid-service. See how a fictional restaurant copes.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="cars" data-group="twins" data-search="agent-ready cars read one simulated used-car listing as a buyer and as an ai search assistant would. industry twins simulation" style="--i:3">
-<a class="card__link" href="/cars/"><div class="still"><img src="/catalogue/shots/cars.webp" width="800" height="514" loading="lazy" decoding="async" alt="Agent-ready cars open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="simulation">Simulation</span><span class="net">Needs network</span></p><h3>Agent-ready cars</h3><p class="promise">Read one simulated used-car listing as a buyer and as an AI search assistant would.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="cars__check" data-group="twins" data-search="is this car a good buy? check what a nz dealer must show you, spot red flags and see the running costs. industry twins prototype" style="--i:0">
-<a class="card__link" href="/cars/check/"><div class="still"><img src="/catalogue/shots/cars__check.webp" width="800" height="514" loading="lazy" decoding="async" alt="Is this car a good buy? open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Needs network</span></p><h3>Is this car a good buy?</h3><p class="promise">Check what a NZ dealer must show you, spot red flags and see the running costs.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="cars__dealer-twin" data-group="twins" data-search="dealer twin an agent desk for a fictional dealer group: every site, every car, running live in the model. industry twins simulation" style="--i:1">
-<a class="card__link" href="/cars/dealer-twin/"><div class="still"><img src="/catalogue/shots/cars__dealer-twin.webp" width="800" height="514" loading="lazy" decoding="async" alt="Dealer twin open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="simulation">Simulation</span><span class="net">Needs network</span></p><h3>Dealer twin</h3><p class="promise">An agent desk for a fictional dealer group: every site, every car, running live in the model.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="household" data-group="twins" data-search="household edit start from your power bill, see what your household costs and try one change. industry twins prototype" style="--i:2">
-<a class="card__link" href="/household/"><div class="still"><img src="/catalogue/shots/household.webp" width="800" height="514" loading="lazy" decoding="async" alt="Household edit open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Works offline</span></p><h3>Household edit</h3><p class="promise">Start from your power bill, see what your household costs and try one change.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="kitchen" data-group="twins" data-search="the kitchen machine list what's in the fridge, plan the nights at home and see what to use first. industry twins prototype" style="--i:3">
-<a class="card__link" href="/kitchen/"><div class="still"><img src="/catalogue/shots/kitchen.webp" width="800" height="514" loading="lazy" decoding="async" alt="The kitchen machine open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Needs network</span></p><h3>The kitchen machine</h3><p class="promise">List what's in the fridge, plan the nights at home and see what to use first.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="food" data-group="twins" data-search="food flow follow a household shop from groceries to meals to waste. industry twins simulation" style="--i:0">
-<a class="card__link" href="/food/"><div class="still"><img src="/catalogue/shots/food.webp" width="800" height="514" loading="lazy" decoding="async" alt="Food flow open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="simulation">Simulation</span><span class="net">Needs network</span></p><h3>Food flow</h3><p class="promise">Follow a household shop from groceries to meals to waste.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="everyday" data-group="twins" data-search="every day counts see how a few days off school, or a change of routine, adds up over a term. industry twins simulation" style="--i:1">
-<a class="card__link" href="/everyday/"><div class="still"><img src="/catalogue/shots/everyday.webp" width="800" height="514" loading="lazy" decoding="async" alt="Every day counts open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="simulation">Simulation</span><span class="net">Needs network</span></p><h3>Every day counts</h3><p class="promise">See how a few days off school, or a change of routine, adds up over a term.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="moving" data-group="twins" data-search="moving house follow a fictional tenant through an auckland move and see which tasks wait on which. industry twins simulation" style="--i:2">
-<a class="card__link" href="/moving/"><div class="still"><img src="/catalogue/shots/moving.webp" width="800" height="514" loading="lazy" decoding="async" alt="Moving house open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="simulation">Simulation</span><span class="net">Needs network</span></p><h3>Moving house</h3><p class="promise">Follow a fictional tenant through an Auckland move and see which tasks wait on which.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-<li class="card" data-reveal data-slug="audience-studio" data-group="twins" data-search="audience studio plan campaign ideas and shape content in a private workspace. the preview is fictional. industry twins prototype" style="--i:3">
-<a class="card__link" href="/audience-studio/"><div class="still"><img src="/catalogue/shots/audience-studio.webp" width="800" height="514" loading="lazy" decoding="async" alt="Audience Studio open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="prototype">Prototype</span><span class="net">Works offline</span></p><h3>Audience Studio</h3><p class="promise">Plan campaign ideas and shape content in a private workspace. The preview is fictional.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-</ul>
-</section>
-<section class="group" id="other" data-group-section="other" aria-labelledby="other-h">
-<header class="group__head" data-reveal><p class="eyebrow"><span>09</span> 1 tool</p><h2 id="other-h">Other</h2><p class="lede">More from the lab.</p></header>
-<ul class="grid" role="list">
-<li class="card card--flag card--feature" data-reveal data-slug="study" data-group="other" data-search="assembly, the study app study machines for years 9 to 13: pick a subject and practise on a working model. other live" style="--i:0">
-<a class="card__link" href="/study/"><div class="still"><img src="/catalogue/shots/study.webp" width="800" height="514" loading="lazy" decoding="async" alt="assembly, the study app open in the browser"></div><div class="card__body"><p class="meta"><span class="status" data-status="live">Live</span><span class="net">Needs network</span></p><h3>assembly, the study app</h3><p class="promise">Study machines for Years 9 to 13: pick a subject and practise on a working model.</p><span class="open">Open <span aria-hidden="true">↗</span></span></div></a></li>
-</ul>
-</section>
-<!-- catalogue:end -->
+    </section>
+
+    <!-- 02 · WebGPU Procedural Material & Craft Studios -->
+    <section id="materials" class="section">
+      <div class="shell">
+        <div class="section-head">
+          <div>
+            <span class="mono" style="color:var(--ink-soft)">02 / PROCEDURAL MATERIAL CRAFT</span>
+            <h2>Physically Shingled WebGPU Materials</h2>
+          </div>
+          <p class="section-note">Real 3D micro-geometry and Kajiya-Kay TSL shaders engineered strictly within 5 vertex buffers for Apple Metal WebGPU and desktop browsers.</p>
+        </div>
+
+        <div class="grid">
+          <a class="card" href="/architecture/cladding-stone-studio.html">
+            <div>
+              <div class="card-top">
+                <span class="mono">01 / EXTERIORS</span>
+                <span class="tag mono">3D Shingled</span>
+              </div>
+              <h3>Cladding &amp; Dry-Stack Stone Studio</h3>
+              <p>Inspect physically overlapping Western Red Cedar shakes, Central Otago dry-stack schist, Auckland volcanic basalt gabions, slate/terracotta roof tiles, Abodo Vulcan battens, and standing-seam Colorsteel.</p>
+              <ul class="specs">
+                <li>2,103 Cedar Shakes</li>
+                <li>1,167 Schist Blocks</li>
+                <li>952 Basalt Stones</li>
+              </ul>
+            </div>
+            <div class="card-foot">
+              <span>Inspect Materials</span>
+              <span class="arrow" aria-hidden="true">↗</span>
+            </div>
+          </a>
+
+          <a class="card" href="/architecture/interior-textiles-studio.html">
+            <div>
+              <div class="card-top">
+                <span class="mono">02 / TEXTILES &amp; FLORA</span>
+                <span class="tag mono">Kajiya-Kay TSL</span>
+              </div>
+              <h3>NZ Interior Textiles &amp; Botanical Trunks</h3>
+              <p>Micro-tufted NZ merino loop-pile rugs, bouclé upholstery, woven harakeke acoustic panels, shingled Ponga silver fern trunks, flaking Pōhutukawa bark plates, and wet-edge cushion moss.</p>
+              <ul class="specs">
+                <li>3,600 Wool Loops</li>
+                <li>3,088 Bouclé Loops</li>
+                <li>2,200 Ponga Scales</li>
+              </ul>
+            </div>
+            <div class="card-foot">
+              <span>Inspect Textiles</span>
+              <span class="arrow" aria-hidden="true">↗</span>
+            </div>
+          </a>
+
+          <a class="card" href="/nz-planting-studio/assembl-pbr-material-lab.html">
+            <div>
+              <div class="card-top">
+                <span class="mono">03 / PBR FACTORY</span>
+                <span class="tag mono">4K Export</span>
+              </div>
+              <h3>4K WebGPU PBR Material Lab</h3>
+              <p>Author procedural New Zealand stone, timber, concrete, and metal surfaces in real time and export 5-map 4K PNG packs plus portable <code>assembl-material-v1.json</code> presets for all configurators.</p>
+              <ul class="specs">
+                <li>5-Map 4K Bake</li>
+                <li>JSON Bridge</li>
+                <li>Live UV Scale</li>
+              </ul>
+            </div>
+            <div class="card-foot">
+              <span>Open Material Lab</span>
+              <span class="arrow" aria-hidden="true">↗</span>
+            </div>
+          </a>
+        </div>
       </div>
-      <div class="shell empty" data-empty hidden>
-        <p>Nothing matches that yet.</p>
-        <button type="button" class="pill pill--ghost" data-clear>Show every tool</button>
+    </section>
+
+    <!-- 03 · Aotearoa Natural History & Live Civic 3D -->
+    <section id="taonga" class="section">
+      <div class="shell">
+        <div class="section-head">
+          <div>
+            <span class="mono" style="color:var(--ink-soft)">03 / AOTEAROA NATURAL HISTORY &amp; LIVE CIVIC 3D</span>
+            <h2>Fauna, Fur &amp; Real-Time Auckland</h2>
+          </div>
+          <p class="section-note">R&amp;D showcase plates pushing procedural feathers, micro-scales, iridescent nacre, silky fur, and live civic transport telemetry in WebGPU.</p>
+        </div>
+
+        <div class="grid">
+          <a class="card" href="/manu/taonga-atlas.html">
+            <div>
+              <div class="card-top">
+                <span class="mono">01 / NATURAL HISTORY</span>
+                <span class="tag mono">10 Specimens</span>
+              </div>
+              <h3>Aotearoa Taonga WebGPU Atlas</h3>
+              <p>Interactive 10-specimen natural history showcase featuring Kōtare, Tūī, Pīwakawaka, Kererū, Tāmure, Haku, Pāua, Tuatara, Pepetuna, and Kōura with procedural feathers, scales, and nacre.</p>
+              <ul class="specs">
+                <li>3,000+ Feathers</li>
+                <li>Procedural Scales</li>
+                <li>Pāua Nacre</li>
+                <li>Rec 10s</li>
+              </ul>
+            </div>
+            <div class="card-foot">
+              <span>Open Atlas</span>
+              <span class="arrow" aria-hidden="true">↗</span>
+            </div>
+          </a>
+
+          <a class="card" href="/manu/franklin-dachshund-fur.html">
+            <div>
+              <div class="card-top">
+                <span class="mono">02 / FUR R&amp;D</span>
+                <span class="tag mono">4,681 Locks</span>
+              </div>
+              <h3>Franklin — WebGPU Silky Fur Study</h3>
+              <p>Physically shingled 3D silky coat study of a long-haired black &amp; tan miniature dachshund with Kajiya-Kay anisotropic fur sheen, animated tail wag, head tilt, and Dusk Studio lighting.</p>
+              <ul class="specs">
+                <li>4,681 Hair Locks</li>
+                <li>Anisotropic Fur</li>
+                <li>Rigged Motion</li>
+                <li>Rec 10s</li>
+              </ul>
+            </div>
+            <div class="card-foot">
+              <span>Meet Franklin</span>
+              <span class="arrow" aria-hidden="true">↗</span>
+            </div>
+          </a>
+
+          <a class="card" href="/auckland/live/bus-live-3d.html">
+            <div>
+              <div class="card-top">
+                <span class="mono">03 / CIVIC TELEMETRY</span>
+                <span class="tag mono">Live AT Feed</span>
+              </div>
+              <h3>Auckland Live 3D Bus Tracker</h3>
+              <p>Real-time Auckland Transport vehicle positions rendered in 3D along the St Heliers – Waitematā corridor with live stop ETAs and smooth interpolated motion.</p>
+              <ul class="specs">
+                <li>Live AT API</li>
+                <li>13 Corridor Stops</li>
+                <li>3D Telemetry</li>
+              </ul>
+            </div>
+            <div class="card-foot">
+              <span>Track Live</span>
+              <span class="arrow" aria-hidden="true">↗</span>
+            </div>
+          </a>
+        </div>
       </div>
     </section>
   </main>
 
-  <footer class="foot">
-    <div class="shell foot__in">
-      <p class="foot__mark" aria-hidden="true">assembl<span class="dot">.</span> <span class="brand__lab">lab</span></p>
-      <div class="foot__cols">
-        <nav aria-label="More from the lab">
-          <p class="eyebrow eyebrow--quiet">More from the lab</p>
-          <a href="/architecture/#/planting">Full planting studio</a>
-          <a href="/waitemata-tides/tables/">Monthly tide tables</a>
-          <a href="/evidence/">Public evidence behind the models</a>
-        </nav>
-        <nav aria-label="assembl">
-          <p class="eyebrow eyebrow--quiet"><span class="lc">assembl</span></p>
-          <a href="https://www.assembl.co.nz/#services">What we do</a>
-          <a href="https://www.assembl.co.nz/#contact">Discuss a tool for your business</a>
-          <a href="https://www.assembl.co.nz/privacy/">Privacy</a>
-          <a href="https://www.assembl.co.nz/terms/">Terms</a>
-        </nav>
-      </div>
-      <p class="foot__note">Tide heights are published predictions from <a href="https://www.linz.govt.nz/products-services/tides-and-tidal-streams/tide-predictions/tide-predictions-list-view">Toitū Te Whenua LINZ</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; for trips at sea, use official navigation information. The Waitematā tides picture includes a skyline photograph by <a href="https://commons.wikimedia.org/wiki/File:Auckland_skyline_from_Viaduct_Harbour.jpg">Chiara Coetzee</a>, cropped and composited, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. Simulations use fictional or example data. Pictures are screenshots of each tool or renders made in it.</p>
-      <p class="foot__base">Built by assembl in <span lang="mi">Tāmaki Makaurau</span> Auckland.</p>
-    </div>
+  <footer class="shell footer">
+    <div>Built by <a href="https://www.assembl.co.nz/" style="text-decoration:underline">assembl.</a> in <span lang="mi">Tāmaki Makaurau</span> Auckland, New Zealand.</div>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="https://www.assembl.co.nz/#contact">Discuss a custom 3D configurator ↗</a>
+      <a href="https://www.assembl.co.nz/privacy/">Privacy</a>
+      <a href="https://www.assembl.co.nz/terms/">Terms</a>
+    </nav>
   </footer>
+
+  <script>
+    (function () {
+      const frame = document.getElementById('hero-frame');
+      const fullLink = document.getElementById('hero-open-full');
+      const heading = document.getElementById('hero-heading');
+      const desc = document.getElementById('hero-desc');
+      const tabs = document.querySelectorAll('.stage-tab');
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          tabs.forEach((t) => t.setAttribute('aria-selected', 'false'));
+          tab.setAttribute('aria-selected', 'true');
+          const src = tab.getAttribute('data-src');
+          frame.src = src;
+          fullLink.href = src;
+          heading.textContent = tab.getAttribute('data-title');
+          desc.textContent = tab.getAttribute('data-desc');
+        });
+      });
+    })();
+  </script>
 </body>
 </html>
