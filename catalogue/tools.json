@@ -10,7 +10,8 @@
   {
    "id": "architecture",
    "name": "Architecture",
-   "lede": "Plans in, a model you can walk, check and share."
+   "lede": "Plans in, a model you can walk, check and share.",
+   "alias": "tools"
   },
   {
    "id": "landscape",
@@ -25,7 +26,8 @@
   {
    "id": "manu",
    "name": "Manu, birds & taonga",
-   "lede": "Birds and specimens of Aotearoa, modelled in code and cited."
+   "lede": "Birds and specimens of Aotearoa, modelled in code and cited.",
+   "alias": "field-guides"
   },
   {
    "id": "live-data",
