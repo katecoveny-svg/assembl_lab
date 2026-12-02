@@ -175,6 +175,7 @@
     "pavilion/harbour.js": "agency-home/pavilion/harbour.js",
     "pavilion/house-parts.js": "agency-home/pavilion/house-parts.js",
     "pavilion/house-walk.js": "agency-home/pavilion/house-walk.js",
+    "pavilion/index.html": "agency-home/pavilion/index.html",
     "pavilion/interior.js": "agency-home/pavilion/interior.js",
     "pavilion/kitchen-light.js": "agency-home/pavilion/kitchen-light.js",
     "pavilion/kitchen.js": "agency-home/pavilion/kitchen.js",
@@ -211,6 +212,17 @@
     "sitemap.xml": "agency-home/preserved/sitemap.xml",
     "terms/index.html": "agency-home/preserved/terms/index.html",
     "vendor/three.module.min.js": "agency-home/vendor/three.module.min.js",
-    "work/index.html": "agency-home/preserved/work/index.html"
+    "work/index.html": "agency-home/preserved/work/index.html",
+    "world/hero-still-phone.webp": "agency-home/world/hero-still-phone.webp",
+    "world/hero-still.webp": "agency-home/world/hero-still.webp",
+    "world/hero-world.js": "agency-home/world/hero-world.js",
+    "world/tools/architecture.webp": "agency-home/world/tools/architecture.webp",
+    "world/tools/auckland-live.webp": "agency-home/world/tools/auckland-live.webp",
+    "world/tools/manu.webp": "agency-home/world/tools/manu.webp",
+    "world/tools/reality.webp": "agency-home/world/tools/reality.webp",
+    "world/tools/roof-solar.webp": "agency-home/world/tools/roof-solar.webp",
+    "world/tools/studio.webp": "agency-home/world/tools/studio.webp",
+    "world/world.css": "agency-home/world/world.css",
+    "world/world.js": "agency-home/world/world.js"
   }
 }
