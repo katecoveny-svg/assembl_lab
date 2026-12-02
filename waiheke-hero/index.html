@@ -3,32 +3,60 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Waiheke Coastal Pavilion · assembl Lab</title>
-  <meta name="theme-color" content="#FFFDFB">
+  <title>Waiheke Coastal Pavilion · assembl.</title>
+  <meta name="theme-color" content="#F9F6F2">
   <link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
-  <link rel="stylesheet" href="/lab/v3/front-door.css?v=waiheke-3d">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
   <style>
-    html, body { margin: 0; height: 100%; overflow: hidden; background: #F6F1ED; font-family: "Instrument Sans", system-ui, sans-serif; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #F9F6F2; color: #33212F; font-family: "Instrument Sans", system-ui, sans-serif; }
     #stage { position: fixed; inset: 0; width: 100vw; height: 100dvh; }
-    .back-pill {
-      position: fixed; top: 14px; left: 14px; z-index: 20;
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 7px 14px; border-radius: 999px;
-      background: rgba(255, 253, 251, 0.88); color: #240B21;
-      border: 1px solid rgba(36, 11, 33, 0.14);
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; height: 48px; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+      background: rgba(255, 253, 251, 0.90); border-bottom: 1px solid rgba(51, 33, 47, 0.10);
       backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-      text-decoration: none; font-size: 13px; font-weight: 500;
     }
-    .back-pill:hover { background: #FFFDFB; }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .wordmark { font-weight: 600; font-size: 17px; letter-spacing: -0.04em; color: #33212F; text-decoration: none; }
+    .wordmark .dot { color: #D9BACB; }
+    .tool-name { font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #7E5570; padding-left: 12px; border-left: 1px solid rgba(51, 33, 47, 0.14); }
+    .share-btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+      background: #FFFDFB; color: #33212F; border: 1px solid rgba(51, 33, 47, 0.18);
+      font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer;
+    }
+    .share-btn:hover { border-color: #7E5570; color: #21121F; }
+    body.is-hero-embed .topbar { display: none; }
   </style>
 </head>
 <body>
-  <a class="back-pill" href="/">← assembl. Lab</a>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="wordmark" href="https://lab.assembl.co.nz/">assembl<span class="dot">.</span></a>
+      <span class="tool-name">Waiheke Coastal Pavilion</span>
+    </div>
+    <button id="btn-share" class="share-btn" type="button">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 2h5v5M14 2 7 9"/></svg>
+      <span>Share</span>
+    </button>
+  </header>
   <div id="stage"></div>
   <script type="module">
-    import { mountWaihekeHero } from '/waiheke-hero/waiheke-hero.js?v=waiheke-3d';
+    const isEmbed = new URLSearchParams(location.search).get('embed') === 'hero';
+    if (isEmbed) document.body.classList.add('is-hero-embed');
+    import { mountWaihekeHero } from '/waiheke-hero/waiheke-hero.js?v=gold-class-v2';
     mountWaihekeHero(document.getElementById('stage'));
+    const shareBtn = document.getElementById('btn-share');
+    shareBtn?.addEventListener('click', async () => {
+      const url = location.href;
+      try {
+        if (navigator.share) await navigator.share({ title: 'Waiheke Coastal Pavilion · assembl.', url });
+        else if (navigator.clipboard) { await navigator.clipboard.writeText(url); shareBtn.querySelector('span').textContent = 'Copied'; setTimeout(() => { shareBtn.querySelector('span').textContent = 'Share'; }, 1600); }
+      } catch (_) {}
+    });
   </script>
 </body>
 </html>
