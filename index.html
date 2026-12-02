@@ -3,177 +3,1543 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>assembl Lab | Interactive 3D tools for Aotearoa</title>
-  <meta name="description" content="Paint a planting plan, walk a building design, follow Auckland Transport vehicles or compare the harbour’s predicted tides. Try the tools in your browser.">
+  <title>assembl. Lab — Interactive WebGPU 3D Architecture, Landscape &amp; Marine Studio</title>
+  <meta name="description" content="Photorealistic WebGPU 3D studios for New Zealand architecture, pools, native landscaping, luxury marine vessels, and natural history — built by assembl. in Tāmaki Makaurau Auckland.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="assembl Lab | Interactive 3D tools for Aotearoa">
-  <meta property="og:description" content="See what a design change costs, where a vehicle last reported or when the tide will turn.">
+  <meta property="og:title" content="assembl. Lab — Interactive WebGPU 3D Studio for Aotearoa">
+  <meta property="og:description" content="Explore live WebGPU 3D worlds for NZ architecture, pools, native gardens, luxury yachts, and procedural materials directly in your browser.">
   <meta property="og:image" content="https://lab.assembl.co.nz/lab/v3/img/tiles/garden-walk-wide.webp">
   <meta property="og:url" content="https://lab.assembl.co.nz/">
-  <meta name="theme-color" content="#FFFDFB">
+  <meta name="theme-color" content="#F6F1ED">
   <link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
   <link rel="canonical" href="https://lab.assembl.co.nz/">
-  <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/lab/v3/planting-entry.css?v=garden1">
-  <link rel="stylesheet" href="/lab/v3/front-door.css?v=fieldwork1">
-  <script src="/lab/v3/planting-entry.js?v=d4366cbf91" type="module"></script>
-  <script src="/lab/v3/tide-choice.mjs?v=fieldwork1" type="module"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #F6F1ED;
+      --paper-elev: #FFFDFB;
+      --paper-hover: #FAF5F0;
+      --ink: #240B21;
+      --ink-soft: #5D4A57;
+      --hairline: #E5DDD6;
+      --hairline-strong: #D2C6BC;
+      --rose: #D9BACB;
+      --dusk: #20261E;
+      --dusk-elev: #283026;
+      --dusk-ink: #F3EFE9;
+      --dusk-soft: #B9B2A8;
+      --dusk-line: #3A4336;
+      --stage-bg: #171B16;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; }
+    img { display: block; max-width: 100%; }
+    :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .dusk-band :focus-visible { outline-color: var(--rose); }
+
+    .skip {
+      position: absolute;
+      left: -999px;
+      top: 10px;
+      z-index: 90;
+      padding: 10px 14px;
+      background: var(--ink);
+      color: var(--paper-elev);
+      font-size: 13px;
+    }
+    .skip:focus { left: 12px; }
+
+    .mono {
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 0 clamp(18px, 3.2vw, 48px);
+    }
+
+    /* Sticky Editorial Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(246, 241, 237, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 58px;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+      flex-shrink: 0;
+    }
+    .brand-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--rose);
+      margin-left: -8px;
+      margin-top: 8px;
+    }
+    .brand-tag {
+      color: var(--ink-soft);
+      font-weight: 400;
+      padding-left: 10px;
+      border-left: 1px solid var(--hairline-strong);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 13.5px;
+      color: var(--ink-soft);
+    }
+    .nav a { transition: color 0.15s ease; }
+    .nav a:hover { color: var(--ink); }
+    .nav-cta {
+      padding: 7px 14px;
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: var(--paper-elev);
+      font-weight: 500;
+      transition: opacity 0.15s ease;
+    }
+    .nav-cta:hover { opacity: 0.88; color: var(--paper-elev); }
+
+    /* Pure Full-Bleed Zero-Chrome WebGPU Hero Theatre */
+    .hero {
+      background: var(--paper-elev);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .hero-stage {
+      position: relative;
+      width: 100%;
+      height: clamp(500px, calc(100svh - 116px), 880px);
+      background: var(--stage-bg);
+      overflow: hidden;
+      isolation: isolate;
+      contain: layout style paint;
+    }
+    .hero-poster {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+      transition: opacity 0.45s ease;
+    }
+    .hero-stage.is-live .hero-poster { opacity: 0; pointer-events: none; }
+    .hero-stage iframe {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: transparent;
+      opacity: 0;
+      transition: opacity 0.45s ease;
+    }
+    .hero-stage.is-live iframe { opacity: 1; }
+    .hero-stage.is-switching iframe { opacity: 0; }
+
+    /* Seamless Full-Width Bottom Scrim (never a hard box edge) */
+    .hero-overlay {
+      position: absolute;
+      inset: auto 0 0 0;
+      z-index: 4;
+      padding: clamp(68px, 9.5vh, 128px) clamp(18px, 3.2vw, 48px) clamp(24px, 3vw, 38px);
+      background: linear-gradient(
+        to top,
+        rgba(23, 27, 22, 0.88) 0%,
+        rgba(23, 27, 22, 0.62) 48%,
+        rgba(23, 27, 22, 0.24) 78%,
+        transparent 100%
+      );
+      color: var(--paper-elev);
+      pointer-events: none;
+      transition: opacity 0.32s ease, transform 0.32s ease;
+    }
+    .hero-stage.is-exploring .hero-overlay {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    .hero-overlay-in {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px 36px;
+    }
+    .hero-overlay-copy {
+      max-width: 720px;
+    }
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--paper-elev);
+      text-shadow: 0 1px 12px rgba(23, 27, 22, 0.85);
+      margin-bottom: 10px;
+    }
+    .hero-kicker i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--rose);
+      display: inline-block;
+    }
+    .hero-overlay h1 {
+      margin: 0;
+      font-size: clamp(34px, 4.4vw, 62px);
+      font-weight: 500;
+      letter-spacing: -0.042em;
+      line-height: 1.01;
+      text-wrap: balance;
+      color: var(--paper-elev);
+    }
+    .hero-overlay p {
+      margin: 12px 0 0;
+      font-size: clamp(14.5px, 1.15vw, 17px);
+      line-height: 1.48;
+      color: rgba(255, 253, 251, 0.84);
+      max-width: 58ch;
+    }
+    .hero-overlay-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+    .hero-stage.is-exploring .hero-overlay-actions { pointer-events: none; }
+
+    .stage-corner {
+      position: absolute;
+      top: clamp(14px, 2vw, 22px);
+      right: clamp(16px, 2.6vw, 32px);
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .corner-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 36px;
+      padding: 0 12px;
+      background: rgba(23, 27, 22, 0.72);
+      color: var(--dusk-ink);
+      border: 1px solid rgba(243, 239, 233, 0.2);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .corner-pill:hover { border-color: var(--rose); background: rgba(23, 27, 22, 0.9); }
+    .corner-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--rose);
+      flex-shrink: 0;
+    }
+
+    .btn-light {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 18px;
+      background: var(--paper-elev);
+      color: var(--ink);
+      border: 1px solid var(--paper-elev);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.15s ease;
+    }
+    .btn-light:hover { opacity: 0.9; }
+    .btn-glass {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 16px;
+      background: rgba(23, 27, 22, 0.62);
+      color: var(--paper-elev);
+      border: 1px solid rgba(255, 253, 251, 0.3);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn-glass:hover { border-color: var(--rose); background: rgba(23, 27, 22, 0.85); }
+
+    /* Accessible Single-Row 5-World Switcher Bar */
+    .hero-bar {
+      background: var(--paper);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .hero-bar-inner {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .hero-switcher {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      overflow-x: auto;
+      scrollbar-width: none;
+      scroll-snap-type: inline proximity;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .hero-switcher::-webkit-scrollbar { display: none; }
+    .stage-tab {
+      position: relative;
+      flex: none;
+      scroll-snap-align: start;
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-right: 1px solid var(--hairline);
+      color: var(--ink-soft);
+      padding: 16px 20px;
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+    .stage-tab:first-child { border-left: 1px solid var(--hairline); }
+    .stage-tab:hover { color: var(--ink); background: var(--paper-elev); }
+    .stage-tab[aria-selected="true"] {
+      color: var(--ink);
+      background: var(--paper-elev);
+      font-weight: 500;
+    }
+    .stage-tab[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 3px solid var(--ink);
+    }
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      flex-shrink: 0;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--ink);
+      color: var(--paper-elev);
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--ink);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.15s ease;
+    }
+    .btn-primary:hover { opacity: 0.88; }
+
+    /* Engineering Spec Strip */
+    .metrics-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      background: var(--paper-elev);
+    }
+    .metric {
+      padding: 20px clamp(16px, 2.2vw, 28px);
+      border-right: 1px solid var(--hairline);
+    }
+    .metric:last-child { border-right: 0; }
+    .metric b {
+      display: block;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .metric span {
+      display: block;
+      margin-top: 3px;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+    }
+
+    /* Dusk Immersive Spotlights */
+    .dusk-band {
+      background: var(--dusk);
+      color: var(--dusk-ink);
+      border-bottom: 1px solid var(--dusk-line);
+      content-visibility: auto;
+      contain-intrinsic-size: auto 1100px;
+    }
+    .dusk-inner {
+      padding: clamp(56px, 6.5vw, 96px) 0;
+    }
+    .dusk-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px 36px;
+      padding-bottom: 26px;
+      border-bottom: 1px solid var(--dusk-line);
+      margin-bottom: clamp(32px, 4vw, 52px);
+    }
+    .dusk-head h2 {
+      margin: 8px 0 0;
+      font-size: clamp(28px, 3.4vw, 48px);
+      font-weight: 500;
+      letter-spacing: -0.038em;
+      line-height: 1.04;
+    }
+    .dusk-head p {
+      margin: 0;
+      max-width: 46ch;
+      font-size: 15px;
+      color: var(--dusk-soft);
+    }
+
+    .spotlight {
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.45fr);
+      gap: clamp(24px, 4vw, 60px);
+      align-items: center;
+      padding: clamp(26px, 3.5vw, 48px) 0;
+      border-bottom: 1px solid var(--dusk-line);
+    }
+    .spotlight:last-child { border-bottom: 0; padding-bottom: 0; }
+    .spotlight.is-reversed {
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.95fr);
+    }
+    .spotlight-copy h3 {
+      margin: 10px 0 12px;
+      font-size: clamp(24px, 2.7vw, 38px);
+      font-weight: 500;
+      letter-spacing: -0.034em;
+      line-height: 1.06;
+    }
+    .spotlight-copy p {
+      margin: 0 0 18px;
+      color: var(--dusk-soft);
+      font-size: 15px;
+      max-width: 46ch;
+    }
+    .dusk-specs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 0;
+      margin: 0 0 22px;
+      list-style: none;
+    }
+    .dusk-specs li {
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 5px 9px;
+      border: 1px solid var(--dusk-line);
+      background: var(--dusk-elev);
+      color: var(--dusk-ink);
+    }
+    .spotlight-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-dusk-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 18px;
+      background: var(--rose);
+      color: var(--ink);
+      border: 1px solid var(--rose);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .btn-dusk-primary:hover { opacity: 0.9; }
+    .btn-dusk-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 15px;
+      background: transparent;
+      color: var(--dusk-ink);
+      border: 1px solid var(--dusk-line);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn-dusk-ghost:hover { border-color: var(--rose); background: rgba(243, 239, 233, 0.06); }
+
+    .spotlight-frame {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      width: 100%;
+      background: var(--stage-bg);
+      border: 1px solid var(--dusk-line);
+      overflow: hidden;
+      contain: layout style paint;
+    }
+    .spotlight-frame img {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.4s ease, opacity 0.35s ease;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .spotlight-frame:hover img { transform: scale(1.02); }
+    }
+    .spotlight-frame iframe {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+    .spotlight-frame.is-ready iframe { opacity: 1; }
+    .spotlight-frame.is-ready img,
+    .spotlight-frame.is-ready .spotlight-launch { opacity: 0; pointer-events: none; }
+    .spotlight-launch {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 20px;
+      background: linear-gradient(180deg, transparent 42%, rgba(23, 27, 22, 0.78) 100%);
+      transition: opacity 0.3s ease;
+    }
+    .spotlight-exit {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 6;
+      padding: 6px 12px;
+      background: rgba(23, 27, 22, 0.88);
+      color: var(--dusk-ink);
+      border: 1px solid var(--rose);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .spotlight-exit[hidden] { display: none; }
+
+    /* Curated Flagship Sections */
+    .section {
+      padding: clamp(52px, 6vw, 88px) 0;
+      border-bottom: 1px solid var(--hairline);
+      content-visibility: auto;
+      contain-intrinsic-size: auto 720px;
+    }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px 28px;
+      margin-bottom: 30px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .section-head h2 {
+      margin: 6px 0 0;
+      font-size: clamp(26px, 2.9vw, 38px);
+      font-weight: 500;
+      letter-spacing: -0.034em;
+      line-height: 1.06;
+    }
+    .section-note {
+      color: var(--ink-soft);
+      font-size: 14.5px;
+      max-width: 50ch;
+      margin: 0;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--hairline);
+      border-left: 1px solid var(--hairline);
+      background: var(--paper-elev);
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-right: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+      background: var(--paper-elev);
+      transition: background 0.16s ease;
+    }
+    .card:hover { background: var(--paper-hover); }
+
+    .card-media {
+      position: relative;
+      display: block;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      background: var(--dusk);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.35s ease;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .card:hover .card-media img { transform: scale(1.03); }
+    }
+    .card-media-plate {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px;
+      background:
+        linear-gradient(135deg, rgba(217, 186, 203, 0.14), transparent 55%),
+        repeating-linear-gradient(90deg, rgba(243, 239, 233, 0.04) 0 1px, transparent 1px 28px),
+        var(--dusk);
+      color: var(--dusk-ink);
+    }
+    .plate-swatch-row { display: flex; gap: 6px; }
+    .plate-swatch { width: 28px; height: 28px; border: 1px solid rgba(243, 239, 233, 0.25); }
+    .card-media-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 8px;
+      background: rgba(23, 27, 22, 0.84);
+      color: var(--dusk-ink);
+      border: 1px solid rgba(243, 239, 233, 0.16);
+      backdrop-filter: blur(6px);
+    }
+    .card-media-badge.flagship {
+      background: var(--rose);
+      border-color: var(--rose);
+      color: var(--ink);
+    }
+
+    .card-body {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1 1 auto;
+      padding: 22px 24px 24px;
+    }
+    .card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      color: var(--ink-soft);
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 19px;
+      font-weight: 500;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+    .card p {
+      margin: 0 0 16px;
+      font-size: 14px;
+      color: var(--ink-soft);
+    }
+    .specs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin: 0 0 18px;
+      padding: 0;
+      list-style: none;
+    }
+    .specs li {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.05em;
+      color: var(--ink-soft);
+      padding: 3px 7px;
+      border: 1px solid var(--hairline);
+      background: var(--paper);
+    }
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 13px;
+      border-top: 1px solid var(--hairline);
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .card-foot a { display: inline-flex; align-items: center; gap: 6px; }
+    .card-foot a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .stage-jump {
+      appearance: none;
+      background: transparent;
+      border: 1px solid var(--hairline-strong);
+      color: var(--ink-soft);
+      padding: 5px 9px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+    .stage-jump:hover { border-color: var(--ink); color: var(--ink); }
+
+    /* Footer */
+    .footer {
+      padding: 36px 0 56px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 22px; }
+    .footer a:hover { color: var(--ink); }
+
+    @media (max-width: 1100px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metrics-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metric:nth-child(2) { border-right: 0; }
+      .metric:nth-child(1), .metric:nth-child(2) { border-bottom: 1px solid var(--hairline); }
+      .spotlight, .spotlight.is-reversed { grid-template-columns: 1fr; }
+      .spotlight.is-reversed .spotlight-frame { order: 2; }
+    }
+    @media (max-width: 720px) {
+      .nav a:not(.nav-cta) { display: none; }
+      .grid { grid-template-columns: 1fr; }
+      .hero-stage { height: 68svh; min-height: 430px; }
+      .hero-bar-inner { flex-direction: column; gap: 0; }
+      .hero-actions { padding: 10px 0; justify-content: flex-end; border-top: 1px solid var(--hairline); }
+      .stage-tab { padding: 12px 14px; font-size: 10px; }
+      .metrics-bar { grid-template-columns: 1fr; }
+      .metric { border-right: 0; border-bottom: 1px solid var(--hairline); }
+      .metric:last-child { border-bottom: 0; }
+      .stage-corner .pill-status { display: none; }
+    }
+  </style>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to main content</a>
-  <header class="shell site-header">
-    <a class="brand" href="/" aria-label="assembl Lab home"><img src="/lab/v3/wordmark.png" alt="assembl."><span>Lab</span></a>
-    <nav aria-label="Main navigation">
-      <a href="#tools">Tools</a>
-      <a href="#field-guides">Field guides</a>
-      <a href="https://www.assembl.co.nz/#services">Agency <span aria-hidden="true">↗</span></a>
-    </nav>
+  <a class="skip" href="#main">Skip to live flagship studio</a>
+
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="/" aria-label="assembl. Lab home">
+        <span>assembl</span><span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-tag mono">WebGPU 3D Lab</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#spotlights">Live Spotlights</a>
+        <a href="#flagships">Configurators</a>
+        <a href="#materials">Materials</a>
+        <a href="#taonga">Taonga &amp; Civic</a>
+        <a href="https://www.assembl.co.nz/">assembl.co.nz ↗</a>
+        <a class="nav-cta" href="https://www.assembl.co.nz/#contact">Commission a Tool ↗</a>
+      </nav>
+    </div>
   </header>
-  <main id="main" tabindex="-1">
-    <section id="garden" class="lab-garden" aria-labelledby="garden-heading">
-      <div data-planting-stage="/nz-planting-studio/studio-v9.2?embed=agency">
-        <picture><source media="(max-width:680px)" srcset="/lab/v3/img/tiles/garden-walk-phone.webp"><img src="/lab/v3/img/tiles/garden-walk-wide.webp" width="1440" height="684" fetchpriority="high" alt="The coastal house seen from its planted bed, with an open slider leading into the living room."></picture>
-      </div>
-      <div class="shell">
-        <div class="planting-rail">
-          <button data-open-planting type="button">Open interactive garden</button>
-          <span data-planting-status role="status">Aotearoa Planting Studio</span>
-          <div data-planting-controls hidden>
-            <label>Planting mix <select name="mix"><option value="coast">Coastal native</option><option value="fern">Fern glade</option><option value="flowers">Flower border</option></select></label>
-            <label>Season <select name="season"><option value="summer">Summer</option><option value="autumn">Autumn</option><option value="winter">Winter</option><option value="spring">Spring</option></select></label>
-            <label>Growth <select name="year"><option value="1">Year 1</option><option value="4" selected>Year 4</option><option value="7">Year 7</option><option value="12">Year 12</option></select></label>
-            <output data-supply-estimate hidden></output>
-            <button type="button" data-garden-action="plant">Plant a patch</button><button type="button" data-garden-action="undo">Undo</button>
-          </div>
-          <a href="/architecture/#/planting">Full planting studio <span aria-hidden="true">↗</span></a>
+
+  <main id="main">
+    <!-- Pure Full-Bleed Zero-Chrome WebGPU Flagship Theatre -->
+    <section class="hero" id="live-stage" aria-label="Interactive WebGPU Flagship Theatre">
+      <div class="hero-stage" id="hero-stage">
+        <img
+          class="hero-poster"
+          id="hero-poster"
+          src="/lab/v3/img/tiles/garden-walk-wide.webp"
+          width="1440"
+          height="794"
+          fetchpriority="high"
+          alt="Live WebGPU 3D Landscape, Garden and Pool Pro studio by assembl."
+        >
+        <iframe
+          id="hero-frame"
+          src="/nz-planting-studio/assembl-landscape-pool-pro.html?embed=hero"
+          title="assembl. Landscape, Garden and Pool Pro — Live WebGPU 3D Studio"
+          allow="fullscreen; web-share"
+        ></iframe>
+
+        <div class="stage-corner">
+          <span class="corner-pill pill-status mono" id="stage-status">
+            <span class="corner-dot" aria-hidden="true"></span>
+            <span id="stage-status-text">Initialising WebGPU 3D…</span>
+          </span>
+          <button type="button" class="corner-pill mono" id="btn-toggle-title" aria-pressed="false">
+            Explore 3D
+          </button>
+          <button type="button" class="corner-pill mono" id="btn-stage-fs" aria-label="Toggle fullscreen 3D stage">
+            Fullscreen ⛶
+          </button>
         </div>
-        <div class="opening garden-opening" id="top">
-          <div><p class="label">Landscape design · Planting Studio</p><h1 id="garden-heading">What will this garden look like in twelve years?</h1></div>
-          <p class="opening-note">Paint a bed for a client, then compare the same planting in winter and summer. Change its age to see the spread. The supply estimate updates as you plant, using indicative New Zealand rates.</p>
-        </div>
-      </div>
-    </section>
-    <section id="tools" class="shell tool-section" aria-labelledby="tools-heading">
-      <div id="more" class="section-heading"><p class="label">Tools</p><h2 id="tools-heading">Find a vehicle. Check a roof.</h2></div>
-      <div class="tool-grid">
-        <a class="tool" href="/auckland/live/?view=3d">
-          <div class="frame"><img src="/lab/v3/img/tiles/auckland-live-ferry-cabin.webp" width="960" height="600" loading="lazy" decoding="async" alt="Auckland Live shows a modelled passenger ferry at a reported position on the Waitematā Harbour, with the city behind it."></div>
-          <div class="tool-copy"><p class="label">Auckland Transport · Live reports</p><h3>Auckland Live</h3><p>Find your bus, train or ferry before you leave. Follow a vehicle on the map and check when its position was last reported.</p><span class="tool-action">Find a vehicle <span aria-hidden="true">↗</span></span></div>
-        </a>
-        <a class="tool" href="/roof-solar/">
-          <div class="frame"><img src="/lab/v3/img/tiles/solar-plate.webp" width="960" height="600" loading="lazy" decoding="async" alt="Close view of the illustrative solar modules on the proposed 16D roof, part of the 16A plan study."></div>
-          <div class="tool-copy"><p class="label">Solar design · Modelled sunlight</p><h3>Roof Solar</h3><p>Move the sun across the proposed 16D roof to see where shade falls. Choose a mapped New Zealand roof for a separate generation estimate before requesting a quote.</p><span class="tool-action">Compare the sunlight <span aria-hidden="true">↗</span></span></div>
-        </a>
-      </div>
-    </section>
-    <p class="scene-source">Illustrative harbour water. Auckland skyline photograph by <a href="https://commons.wikimedia.org/wiki/File:Auckland_skyline_from_Viaduct_Harbour.jpg">Chiara Coetzee</a>, cropped and composited, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 source photograph</a>. The 16D roof is a modelled design study.</p>
-    <section id="tools" class="tool-section" aria-labelledby="tools-heading">
-      <div id="more" class="section-heading">
-        <p class="label">Work you can open</p>
-        <h2 id="tools-heading">Crisp 3D tools, ready to explore.</h2>
-      </div>
-      <p class="water-status" data-water-status role="status"></p>
-      <p class="prediction" data-tide-reading aria-live="polite"></p>
-      <p class="credit">Heights are published predictions above Auckland chart datum. <a href="/waitemata-tides/tables/">Monthly tables</a>. The water is illustrative. For trip planning at sea, use official navigation information. <a href="https://www.linz.govt.nz/products-services/tides-and-tidal-streams/tide-predictions/tide-predictions-list-view">Toitū Te Whenua LINZ</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Skyline photograph by <a href="https://commons.wikimedia.org/wiki/File:Auckland_skyline_from_Viaduct_Harbour.jpg">Chiara Coetzee</a>, cropped and composited, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>.</p>
-    </section>
-    <section class="shell tool-section" aria-labelledby="architecture-heading">
-      <div class="section-heading"><p class="label">Architectural visualisation</p><h2 id="architecture-heading">Walk a design with your client.</h2></div>
-      <div class="tool-grid">
-        <article class="tool">
-          <div class="tool-media">
-            <a href="/plan-studio/twins/16a/"><img src="/lab/v3/img/tiles/16a-cutaway-r2.webp" width="960" height="600" loading="lazy" decoding="async" alt="Cutaway 3D twin of the 16C and 16D timber homes."></a>
-            <span class="tool-chip">3D · Consent Twin</span>
-            <button type="button" class="tool-preview-btn" data-preview-url="/plan-studio/twins/16a/" data-preview-title="16A architecture twin">Preview live</button>
-          </div>
-          <div class="tool-copy">
-            <p class="label">01 / BUILDINGS</p>
-            <h3><a href="/plan-studio/twins/16a/">16A architecture twin</a></h3>
-            <p>Explore the furnished 16C and 16D timber homes from the consent drawings.</p>
-            <div class="tool-links"><a class="tool-action" href="/plan-studio/twins/16a/">Open full screen <span aria-hidden="true">↗</span></a></div>
-          </div>
-        </article>
-        <article class="tool">
-          <div class="tool-media">
-            <a href="/auckland/live/"><img src="/lab/v3/img/tiles/auckland-harbour-r2.webp" width="960" height="600" loading="lazy" decoding="async" alt="Auckland Live 3D harbour and transit view."></a>
-            <span class="tool-chip">Live AT Feed · 3D</span>
-            <button type="button" class="tool-preview-btn" data-preview-url="/auckland/live/" data-preview-title="Auckland Live">Preview live</button>
-          </div>
-          <div class="tool-copy">
-            <p class="label">02 / TRANSPORT</p>
-            <h3><a href="/auckland/live/">Auckland Live</a></h3>
-            <p>Find reported bus, train and ferry positions or fly from the harbour to a selected stop.</p>
-            <div class="tool-links"><a class="tool-action" href="/auckland/live/">Open full screen <span aria-hidden="true">↗</span></a></div>
-          </div>
-        </article>
-        <article class="tool">
-          <div class="tool-media">
-            <a href="/roof-solar/"><img src="/lab/v3/img/tiles/solar-plate.webp" width="960" height="600" loading="lazy" decoding="async" alt="Glass solar modules on the corrugated 16D roof, part of the 16A design study."></a>
-            <span class="tool-chip">LINZ LiDAR · Solar</span>
-            <button type="button" class="tool-preview-btn" data-preview-url="/roof-solar/" data-preview-title="Roof solar twin">Preview live</button>
-          </div>
-          <div class="tool-copy">
-            <p class="label">03 / ENERGY</p>
-            <h3><a href="/roof-solar/">Roof solar twin</a></h3>
-            <p>Study the panels on 16D. Or enter a real address to see the property boundary and estimate the roof’s solar potential.</p>
-            <div class="tool-links"><a class="tool-action" href="/roof-solar/">Open full screen <span aria-hidden="true">↗</span></a></div>
-          </div>
-        </article>
-        <article class="tool">
-          <div class="tool-media">
-            <a href="https://assembl-waitemata-tides.pages.dev/"><img src="/lab/v3/img/tiles/water-plate.webp" width="800" height="500" loading="lazy" decoding="async" alt="Waitematā Tides 3D water and sailing boat."></a>
-            <span class="tool-chip">LINZ Tides · 3D Water</span>
-            <button type="button" class="tool-preview-btn" data-preview-url="https://assembl-waitemata-tides.pages.dev/" data-preview-title="Waitematā Tides">Preview live</button>
-          </div>
-          <div class="tool-copy">
-            <p class="label">04 / HARBOUR</p>
-            <h3><a href="https://assembl-waitemata-tides.pages.dev/">Waitematā Tides</a></h3>
-            <p>See when Auckland’s tide turns, then drag the model boat across a 3D water simulation.</p>
-            <div class="tool-links"><a class="tool-action" href="https://assembl-waitemata-tides.pages.dev/">Open full screen <span aria-hidden="true">↗</span></a></div>
-          </div>
-        </article>
-      </div>
-      <article class="garden-feature">
-        <div class="tool-media">
-          <a href="/nz-planting-studio/"><img src="/lab/v3/img/tiles/native-garden-foliage.webp" width="1200" height="675" loading="lazy" decoding="async" alt="A 3D planting bed with flax, tussocks and flowering native plants."></a>
-          <span class="tool-chip">WebGPU · Studio v9.2</span>
-          <button type="button" class="tool-preview-btn" data-preview-url="/nz-planting-studio/" data-preview-title="Aotearoa Planting Studio v9.2">Preview live</button>
-        </div>
-        <div class="tool-copy"><p class="label">05 / LANDSCAPE</p><h3><a href="/nz-planting-studio/">Plant an Aotearoa garden.</a></h3>
-        <p>Start with a real NZ property boundary. Brush in harakeke and tussock, switch to Model view, and scrub through the seasons.</p>
-        <a class="tool-action" href="/nz-planting-studio/">Open the Planting Studio <span aria-hidden="true">↗</span></a></div>
-      </article>
-      <div id="tool-preview-modal" class="preview-modal" hidden role="dialog" aria-modal="true" aria-labelledby="preview-modal-title">
-        <div class="preview-sheet">
-          <div class="preview-bar">
-            <span class="preview-title" id="preview-modal-title">Interactive preview</span>
-            <div class="preview-actions">
-              <a id="preview-open-full" href="/" target="_blank" rel="noopener">Open full screen ↗</a>
-              <button type="button" id="preview-close" aria-label="Close preview">×</button>
+
+        <div class="hero-overlay" id="hero-overlay">
+          <div class="hero-overlay-in">
+            <div class="hero-overlay-copy">
+              <span class="hero-kicker mono"><i aria-hidden="true"></i><span id="hero-kicker">01 / FLAGSHIP WEBGPU STUDIO</span></span>
+              <h1 id="hero-heading">Landscape, Garden &amp; Pool Pro</h1>
+              <p id="hero-desc">Five architectural pool shapes, Beer–Lambert underwater caustics, sloped terrain excavation, live NZBC Clause F9 and AUP HIRB compliance, shingled cladding, and native wildlife pond — live in WebGPU.</p>
+            </div>
+            <div class="hero-overlay-actions">
+              <button type="button" class="btn-light" id="btn-enter-3d">Orbit Live 3D ▸</button>
+              <a class="btn-glass" id="hero-overlay-full" href="/nz-planting-studio/assembl-landscape-pool-pro.html">Open Full Configurator ↗</a>
             </div>
           </div>
-          <iframe id="preview-frame" title="Interactive 3D tool preview"></iframe>
         </div>
       </div>
-      <p class="tile-credit">Waitematā tile: <a href="https://commons.wikimedia.org/wiki/File:Auckland_skyline_from_Viaduct_Harbour.jpg">Chiara Coetzee</a>, cropped and composited, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 source photograph</a>. Scene is illustrative.</p>
+
+      <!-- Accessible Single-Row 5-Studio Switcher -->
+      <div class="hero-bar">
+        <div class="shell hero-bar-inner">
+          <div class="hero-switcher" id="hero-tablist" role="tablist" aria-label="Switch live flagship WebGPU world">
+            <button type="button" class="stage-tab" role="tab" id="tab-landscape" aria-selected="true" tabindex="0"
+              data-embed="/nz-planting-studio/assembl-landscape-pool-pro.html?embed=hero"
+              data-full="/nz-planting-studio/assembl-landscape-pool-pro.html"
+              data-poster="/lab/v3/img/tiles/garden-walk-wide.webp"
+              data-kicker="01 / FLAGSHIP WEBGPU STUDIO"
+              data-title="Landscape, Garden &amp; Pool Pro"
+              data-status="Live WebGPU · 57 Draw Calls · Drag to Orbit"
+              data-desc="Five architectural pool shapes, Beer–Lambert underwater caustics, sloped terrain excavation, live NZBC Clause F9 and AUP HIRB compliance, shingled cladding, and native wildlife pond — live in WebGPU.">
+              01 · Landscape &amp; Pool Pro
+            </button>
+            <button type="button" class="stage-tab" role="tab" id="tab-architecture" aria-selected="false" tabindex="-1"
+              data-embed="/architecture/nz-architecture-configurator.html?embed=hero"
+              data-full="/architecture/nz-architecture-configurator.html"
+              data-poster="/catalogue/shots/architecture__nz-architecture-configurator.webp"
+              data-kicker="02 / ARCHITECTURAL VISUALISATION"
+              data-title="NZ Bush Architecture &amp; Interiors"
+              data-status="Live WebGPU · Twilight Dusk · Drag to Orbit"
+              data-desc="Cantilevered 3-level Aotearoa bush pavilion on volcanic terrain with Twilight Dusk lighting, glowing cutaway interiors, sculpted Pōhutukawa and Ponga bush, live LINZ boundaries, and NZD proposals.">
+              02 · Bush Architecture
+            </button>
+            <button type="button" class="stage-tab" role="tab" id="tab-yacht" aria-selected="false" tabindex="-1"
+              data-embed="/architecture/yacht-configurator.html?embed=hero"
+              data-full="/architecture/yacht-configurator.html"
+              data-poster="/catalogue/shots/architecture__yacht-configurator.webp"
+              data-kicker="03 / WHITE-LABEL MARINE FLEET"
+              data-title="NZ Luxury Motor Yacht Fleet"
+              data-status="Live WebGPU · Open-Meteo Sea · Drag to Orbit"
+              data-desc="Four unbranded Australasian hulls (Aotearoa 64 SMY, Waitematā 46 Express, Hauraki 850 Hardtop, Bay of Islands 52 Cat) riding live Open-Meteo Hauraki Gulf 3D Gerstner swell with 4-point buoyancy.">
+              03 · NZ Yacht Fleet
+            </button>
+            <button type="button" class="stage-tab" role="tab" id="tab-taonga" aria-selected="false" tabindex="-1"
+              data-embed="/manu/taonga-atlas.html?embed=hero"
+              data-full="/manu/taonga-atlas.html"
+              data-poster="/catalogue/shots/manu__taonga-atlas.webp"
+              data-kicker="04 / AOTEAROA NATURAL HISTORY R&amp;D"
+              data-title="Aotearoa Taonga WebGPU Atlas"
+              data-status="Live WebGPU · TSL Plumage · Drag to Orbit"
+              data-desc="Ten Aotearoa natural history specimens rendered in real-time Three.js TSL: Kōtare, Tūī, Pīwakawaka and Kererū with fan-splayed barb strands, alongside Tāmure, Haku, seamless Pāua nacre, Tuatara, Pepetuna, and Kōura.">
+              04 · Taonga Atlas v7
+            </button>
+            <button type="button" class="stage-tab" role="tab" id="tab-cladding" aria-selected="false" tabindex="-1"
+              data-embed="/architecture/cladding-stone-studio.html?embed=hero"
+              data-full="/architecture/cladding-stone-studio.html"
+              data-poster="/catalogue/shots/nz-planting-studio__assembl-pbr-material-lab.webp"
+              data-kicker="05 / PHYSICALLY SHINGLED MATERIALS"
+              data-title="Cladding &amp; Dry-Stack Stone Studio"
+              data-status="Live WebGPU · 3D Shingled · Drag to Orbit"
+              data-desc="Inspect physically overlapping Western Red Cedar shakes, Central Otago dry-stack schist, Auckland volcanic basalt gabions, slate and terracotta roof tiles, Abodo Vulcan battens, and Colorsteel.">
+              05 · Cladding &amp; Stone
+            </button>
+          </div>
+          <div class="hero-actions">
+            <a id="hero-open-full" class="btn-primary" href="/nz-planting-studio/assembl-landscape-pool-pro.html">
+              Open Full Configurator <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Engineering Credentials Strip -->
+      <div class="metrics-bar" aria-label="Technical specifications">
+        <div class="metric">
+          <b>Three.js r187 WebGPU + TSL</b>
+          <span>Automatic WebGL2 fallback · standalone browser delivery</span>
+        </div>
+        <div class="metric">
+          <b>Apple Metal ≤ 5 Vertex Buffers</b>
+          <span>Strict WGSL safety · frozen static shadows · 60 FPS</span>
+        </div>
+        <div class="metric">
+          <b>Live Aotearoa Data Feeds</b>
+          <span>LINZ 1 m LiDAR &amp; parcels · Open-Meteo marine · AT live</span>
+        </div>
+        <div class="metric">
+          <b>Built for Real Specification</b>
+          <span>NZBC Clause F9 · AUP HIRB · 2026 NZD · iPhone .usdz</span>
+        </div>
+      </div>
     </section>
-    <section id="field-guides" class="shell tool-section" aria-labelledby="guides-heading">
-      <div class="section-heading"><p class="label">Field guides</p><h2 id="guides-heading">Identify a bird or test a prediction.</h2></div>
-      <div class="tool-grid">
-        <a class="tool" href="/moss-and-rain/">
-          <div class="frame"><img src="/moss-and-rain/dry.webp" width="1320" height="654" loading="lazy" alt="Silver-tipped moss shoots and fine capsules growing on volcanic stone."></div>
-          <div class="tool-copy"><h3>Why does moss turn green in the rain?</h3><p>Ask learners to predict what rain will change. Wet one patch of silvery bryum, leave another dry and compare their leaf tips.</p><span class="tool-action">Try the moss lesson <span aria-hidden="true">↗</span></span></div>
-        </a>
-        <a class="tool" href="/manu/">
-          <div class="frame bird-frame"><img src="/manu/stills/piwakawaka-1200.webp" width="1200" height="960" loading="lazy" alt="Pīwakawaka showing its long, white-edged tail."></div>
-          <div class="tool-copy"><h3>Which bird did you see?</h3><p>Compare eight birds at the same scale. Turn a specimen to see its bill, feet and tail, then check its identifying features.</p><span class="tool-action">Open the manu field guide <span aria-hidden="true">↗</span></span></div>
-        </a>
+
+    <!-- Dusk Immersive Interactive Spotlights -->
+    <section class="dusk-band" id="spotlights" aria-labelledby="spotlights-h">
+      <div class="shell dusk-inner">
+        <div class="dusk-head">
+          <div>
+            <span class="mono" style="color:var(--rose)">IMMERSIVE LANDING EXPERIENCES · ZERO-CHROME 3D</span>
+            <h2 id="spotlights-h">Flagship Worlds Built to Win Specification</h2>
+          </div>
+          <p>Step straight into uncluttered live WebGPU 3D below, or launch any full configurator with pricing, compliance checks, iPhone AR, and Rec 10s export.</p>
+        </div>
+
+        <!-- Spotlight 01: NZ Yacht Fleet -->
+        <article class="spotlight">
+          <div class="spotlight-copy">
+            <span class="mono" style="color:var(--rose)">01 / WHITE-LABEL MARINE SHOWCASE</span>
+            <h3>NZ Luxury Motor Yacht Fleet</h3>
+            <p>Four unbranded Australasian hulls — <strong>Aotearoa 64 SMY</strong>, <strong>Waitematā 46 Express</strong>, <strong>Hauraki 850 Hardtop</strong>, and <strong>Bay of Islands 52 Cat</strong> — floating on live Open-Meteo Hauraki Gulf swell with 4-point buoyancy, cutaway saloon interiors, and NZ cruising range math. Ready for factory Rhino or SolidWorks CAD.</p>
+            <ul class="dusk-specs">
+              <li>Live Open-Meteo Marine</li>
+              <li>3D Gerstner Waves</li>
+              <li>4-Point Buoyancy</li>
+              <li>Cutaway Interiors</li>
+              <li>Rec 10s Export</li>
+            </ul>
+            <div class="spotlight-actions">
+              <button type="button" class="btn-dusk-primary" data-hydrate-target="spot-yacht">
+                Enter Live 3D Ocean ▸
+              </button>
+              <a class="btn-dusk-ghost" href="/architecture/yacht-configurator.html">
+                Open Full Configurator ↗
+              </a>
+            </div>
+          </div>
+          <div class="spotlight-frame" id="spot-yacht" data-live-src="/architecture/yacht-configurator.html?embed=hero" data-live-title="NZ Luxury Motor Yacht Fleet — Live WebGPU 3D">
+            <img src="/catalogue/shots/architecture__yacht-configurator.webp" width="800" height="514" loading="lazy" decoding="async" alt="NZ Luxury Motor Yacht Fleet configurator riding Hauraki Gulf 3D Gerstner waves">
+            <div class="spotlight-launch">
+              <button type="button" class="btn-dusk-primary" data-hydrate-target="spot-yacht">
+                Enter Live 3D Ocean ▸
+              </button>
+            </div>
+            <button type="button" class="spotlight-exit" data-dispose-target="spot-yacht" hidden>Exit 3D ✕</button>
+          </div>
+        </article>
+
+        <!-- Spotlight 02: Taonga Atlas v7 -->
+        <article class="spotlight is-reversed">
+          <div class="spotlight-frame" id="spot-taonga" data-live-src="/manu/taonga-atlas.html?embed=hero" data-live-title="Aotearoa Taonga WebGPU Atlas v7 — Live WebGPU 3D">
+            <img src="/catalogue/shots/manu__taonga-atlas.webp" width="800" height="514" loading="lazy" decoding="async" alt="Aotearoa Taonga WebGPU Atlas showing native New Zealand birds and marine fauna with procedural feathers and scales">
+            <div class="spotlight-launch">
+              <button type="button" class="btn-dusk-primary" data-hydrate-target="spot-taonga">
+                Enter Live Taonga Atlas v7 ▸
+              </button>
+            </div>
+            <button type="button" class="spotlight-exit" data-dispose-target="spot-taonga" hidden>Exit 3D ✕</button>
+          </div>
+          <div class="spotlight-copy">
+            <span class="mono" style="color:var(--rose)">02 / PROCEDURAL SHADING R&amp;D</span>
+            <h3>Aotearoa Taonga WebGPU Atlas v7</h3>
+            <p>Ten indigenous fauna specimens rendered in Three.js TSL: <strong>Kōtare, Tūī, Pīwakawaka</strong> and <strong>Kererū</strong> with fan-splayed barb strands, matte downy rim scatter, and hue-preserving iridescence — alongside seamless procedural micro-scale <strong>Tāmure, Haku, Tuatara</strong>, iridescent <strong>Pāua</strong> nacre, <strong>Pepetuna</strong>, and <strong>Kōura</strong>.</p>
+            <ul class="dusk-specs">
+              <li>plumageMaterial TSL</li>
+              <li>24 Nest Micro-Scales</li>
+              <li>Seamless Pāua Nacre</li>
+              <li>10 NZ Specimens</li>
+              <li>Apple Metal Safe</li>
+            </ul>
+            <div class="spotlight-actions">
+              <button type="button" class="btn-dusk-primary" data-hydrate-target="spot-taonga">
+                Enter Live 3D Atlas ▸
+              </button>
+              <a class="btn-dusk-ghost" href="/manu/taonga-atlas.html">
+                Open Full Atlas ↗
+              </a>
+              <a class="btn-dusk-ghost" href="/manu/franklin-dachshund-fur.html">
+                Franklin Fur Study ↗
+              </a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 01 · Flagship Commercial Configurators -->
+    <section id="flagships" class="section">
+      <div class="shell">
+        <div class="section-head">
+          <div>
+            <span class="mono" style="color:var(--ink-soft)">01 / COMMERCIAL CONFIGURATORS</span>
+            <h2>Architecture, Landscape &amp; Marine</h2>
+          </div>
+          <p class="section-note">Production WebGPU 3D studios built in true physical metres with live NZ data, compliance checks, 2026 NZD estimating, iPhone AR, and branded social capture.</p>
+        </div>
+
+        <div class="grid">
+          <article class="card">
+            <a class="card-media" href="/nz-planting-studio/assembl-landscape-pool-pro.html">
+              <img src="/lab/v3/img/tiles/garden-walk-wide.webp" width="1440" height="794" loading="lazy" decoding="async" alt="Landscape, Garden and Pool Pro 3D studio with architectural pool and native New Zealand planting">
+              <span class="card-media-badge flagship mono">Flagship v7 · 57 Draw Calls</span>
+            </a>
+            <div class="card-body">
+              <div>
+                <div class="card-meta mono"><span>01 / OUTDOOR LIVING</span><span>WebGPU TSL</span></div>
+                <h3><a href="/nz-planting-studio/assembl-landscape-pool-pro.html">Landscape, Garden &amp; Pool Pro</a></h3>
+                <p>All-in-one NZ outdoor living configurator combining 5 pool shapes, Beer–Lambert water &amp; caustics, sloped-site excavation, Clause F9 &amp; HIRB 3D compliance, shingled cladding, and native pond fauna.</p>
+                <ul class="specs">
+                  <li>Clause F9 Raycast</li>
+                  <li>LINZ + HIRB</li>
+                  <li>Plan Studio Bridge</li>
+                  <li>iPhone AR .usdz</li>
+                </ul>
+              </div>
+              <div class="card-foot">
+                <a href="/nz-planting-studio/assembl-landscape-pool-pro.html">Launch Studio <span aria-hidden="true">↗</span></a>
+                <button type="button" class="stage-jump" data-jump-tab="tab-landscape">Preview 3D ↑</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <a class="card-media" href="/architecture/nz-architecture-configurator.html">
+              <img src="/catalogue/shots/architecture__nz-architecture-configurator.webp" width="800" height="514" loading="lazy" decoding="async" alt="NZ Architectural House and Interiors cantilevered 3-level bush pavilion at twilight">
+              <span class="card-media-badge mono">v2 · Live LINZ</span>
+            </a>
+            <div class="card-body">
+              <div>
+                <div class="card-meta mono"><span>02 / ARCHITECTURE</span><span>44 Meshes</span></div>
+                <h3><a href="/architecture/nz-architecture-configurator.html">NZ Architectural House &amp; Interiors</a></h3>
+                <p>Cantilevered 3-level Aotearoa bush residence with Formhavn-inspired swatch UI, shingled cladding &amp; roofing, glowing twilight interiors, brushed brass fittings, and live LINZ parcel boundaries.</p>
+                <ul class="specs">
+                  <li>Twilight + Daylight</li>
+                  <li>Cutaway Rooms</li>
+                  <li>HIRB + Solstice</li>
+                  <li>NZD Proposal PDF</li>
+                </ul>
+              </div>
+              <div class="card-foot">
+                <a href="/architecture/nz-architecture-configurator.html">Launch Configurator <span aria-hidden="true">↗</span></a>
+                <button type="button" class="stage-jump" data-jump-tab="tab-architecture">Preview 3D ↑</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <a class="card-media" href="/architecture/yacht-configurator.html">
+              <img src="/catalogue/shots/architecture__yacht-configurator.webp" width="800" height="514" loading="lazy" decoding="async" alt="NZ Luxury Motor Yacht Fleet 3D configurator on live Hauraki Gulf waves">
+              <span class="card-media-badge mono">v2 · Live Sea Data</span>
+            </a>
+            <div class="card-body">
+              <div>
+                <div class="card-meta mono"><span>03 / MARINE FLEET</span><span>4 NZ Hulls</span></div>
+                <h3><a href="/architecture/yacht-configurator.html">NZ Luxury Motor Yacht Fleet</a></h3>
+                <p>Switch live between 4 Australasian hulls (64 ft enclosed flybridge, 46 ft express, 8.5 m hardtop sportfisher, 52 ft power cat) on live Open-Meteo Hauraki Gulf 3D Gerstner waves with cutaway interiors.</p>
+                <ul class="specs">
+                  <li>Open-Meteo Marine</li>
+                  <li>4-Point Buoyancy</li>
+                  <li>NZ Range Calc</li>
+                  <li>White-Label CAD</li>
+                </ul>
+              </div>
+              <div class="card-foot">
+                <a href="/architecture/yacht-configurator.html">Launch Fleet Studio <span aria-hidden="true">↗</span></a>
+                <button type="button" class="stage-jump" data-jump-tab="tab-yacht">Preview 3D ↑</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <a class="card-media" href="/plan-studio/studio/">
+              <img src="/catalogue/shots/plan-studio__studio.webp" width="800" height="514" loading="lazy" decoding="async" alt="Plan Studio converting 2D architectural drawings into a 3D model with live NZ Building Code checks">
+              <span class="card-media-badge mono">2D → 3D · LINZ 1 m LiDAR</span>
+            </a>
+            <div class="card-body">
+              <div>
+                <div class="card-meta mono"><span>04 / PLAN TO 3D</span><span>1-Click Bridge</span></div>
+                <h3><a href="/plan-studio/studio/">Plan Studio</a></h3>
+                <p>Drop a 2D PDF, PNG, or IFC floor plan to measure linework in the browser, land the 3D twin on LINZ 1 m LiDAR ground, run cited NZBC pre-checks, export IFC4/DXF/GLB/USDZ, or send straight to Landscape &amp; Pool Pro.</p>
+                <ul class="specs">
+                  <li>PDF / IFC Reader</li>
+                  <li>NZVD2016 LiDAR</li>
+                  <li>NZBC Pre-Check</li>
+                  <li>Pool Pro Bridge</li>
+                </ul>
+              </div>
+              <div class="card-foot">
+                <a href="/plan-studio/studio/">Open Plan Studio <span aria-hidden="true">↗</span></a>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <a class="card-media" href="/nz-planting-studio/assembl-pool-configurator.html">
+              <img src="/catalogue/shots/nz-planting-studio__assembl-pool-configurator.webp" width="800" height="514" loading="lazy" decoding="async" alt="Architectural Pool Configurator with LINZ parcel boundary and pool shell options">
+              <span class="card-media-badge mono">v2 · 35,000 L Check</span>
+            </a>
+            <div class="card-body">
+              <div>
+                <div class="card-meta mono"><span>05 / STANDALONE POOL</span><span>Clause F9</span></div>
+                <h3><a href="/nz-planting-studio/assembl-pool-configurator.html">Architectural Pool Configurator</a></h3>
+                <p>Dedicated standalone pool shell &amp; land-fit studio with live LINZ parcel lookup, 5 shapes including draggable freeform, 35,000 L Building Act consent cliff indicator, and Material Lab JSON import.</p>
+                <ul class="specs">
+                  <li>LINZ Land-Fit</li>
+                  <li>Freeform Editor</li>
+                  <li>35,000 L Cliff</li>
+                  <li>Rec 10s</li>
+                </ul>
+              </div>
+              <div class="card-foot">
+                <a href="/nz-planting-studio/assembl-pool-configurator.html">Open Pool Studio <span aria-hidden="true">↗</span></a>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <a class="card-media" href="/architecture/">
+              <img src="/catalogue/shots/architecture.webp" width="800" height="514" loading="lazy" decoding="async" alt="Architecture Operations workspace across 7 NZIA stages">
+              <span class="card-media-badge mono">7 NZIA Stages</span>
+            </a>
+            <div class="card-body">
+              <div>
+                <div class="card-meta mono"><span>06 / PRACTICE OS</span><span>Browser-Local</span></div>
+                <h3><a href="/architecture/">Architecture Operations</a></h3>
+                <p>End-to-end New Zealand architecture practice workspace covering site brief, LINZ overlays, finish selections, model review, and seven NZIA delivery stages in one browser-local flow.</p>
+                <ul class="specs">
+                  <li>NZIA Workflow</li>
+                  <li>Finish Schedule</li>
+                  <li>Live Envelope</li>
+                  <li>Browser-Local</li>
+                </ul>
+              </div>
+              <div class="card-foot">
+                <a href="/architecture/">Open Operations <span aria-hidden="true">↗</span></a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 · WebGPU Procedural Material & Craft Studios -->
+    <section id="materials" class="section">
+      <div class="shell">
+        <div class="section-head">
+          <div>
+            <span class="mono" style="color:var(--ink-soft)">02 / PROCEDURAL MATERIAL CRAFT</span>
+            <h2>Physically Shingled WebGPU Materials</h2>
+          </div>
+          <p class="section-note">Real 3D micro-geometry and Kajiya-Kay TSL shaders engineered strictly within 5 vertex buffers for Apple Metal WebGPU and desktop browsers.</p>
+        </div>
+
+        <div class="grid">
+          <article class="card">
+            <a class="card-media" href="/architecture/cladding-stone-studio.html">
+              <div class="card-media-plate">
+                <span class="mono" style="color:var(--rose)">3D SHINGLED EXTERIORS</span>
+                <div class="plate-swatch-row" aria-hidden="true">
+                  <span class="plate-swatch" style="background:#8E5734"></span>
+                  <span class="plate-swatch" style="background:#7A746C"></span>
+                  <span class="plate-swatch" style="background:#383B3D"></span>
+                  <span class="plate-swatch" style="background:#2C3135"></span>
+                </div>
+              </div>
+              <span class="card-media-badge mono">3D Shingled</span>
+            </a>
+            <div class="card-body">
+              <div>
+                <div class="card-meta mono"><span>01 / EXTERIORS</span><span>5-Buffer Metal</span></div>
+                <h3><a href="/architecture/cladding-stone-studio.html">Cladding &amp; Dry-Stack Stone Studio</a></h3>
+                <p>Inspect physically overlapping Western Red Cedar shakes, Central Otago dry-stack schist, Auckland volcanic basalt gabions, slate/terracotta roof tiles, Abodo Vulcan battens, and standing-seam Colorsteel.</p>
+                <ul class="specs">
+                  <li>2,103 Cedar Shakes</li>
+                  <li>1,167 Schist Blocks</li>
+                  <li>952 Basalt Stones</li>
+                </ul>
+              </div>
+              <div class="card-foot">
+                <a href="/architecture/cladding-stone-studio.html">Inspect Materials <span aria-hidden="true">↗</span></a>
+                <button type="button" class="stage-jump" data-jump-tab="tab-cladding">Preview 3D ↑</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <a class="card-media" href="/architecture/interior-textiles-studio.html">
+              <div class="card-media-plate">
+                <span class="mono" style="color:var(--rose)">KAJIYA-KAY TSL TEXTILES &amp; FLORA</span>
+                <div class="plate-swatch-row" aria-hidden="true">
+                  <span class="plate-swatch" style="background:#DFD7CC"></span>
+                  <span class="plate-swatch" style="background:#B8A894"></span>
+                  <span class="plate-swatch" style="background:#5B4A3E"></span>
+                  <span class="plate-swatch" style="background:#46613E"></span>
+                </div>
+              </div>
+              <span class="card-media-badge mono">Kajiya-Kay TSL</span>
+            </a>
+            <div class="card-body">
+              <div>
+                <div class="card-meta mono"><span>02 / TEXTILES &amp; FLORA</span><span>Micro-Tufted</span></div>
+                <h3><a href="/architecture/interior-textiles-studio.html">NZ Interior Textiles &amp; Botanical Trunks</a></h3>
+                <p>Micro-tufted NZ merino loop-pile rugs, bouclé upholstery, woven harakeke acoustic panels, shingled Ponga silver fern trunks, flaking Pōhutukawa bark plates, and wet-edge cushion moss.</p>
+                <ul class="specs">
+                  <li>3,600 Wool Loops</li>
+                  <li>3,088 Bouclé Loops</li>
+                  <li>2,200 Ponga Scales</li>
+                </ul>
+              </div>
+              <div class="card-foot">
+                <a href="/architecture/interior-textiles-studio.html">Inspect Textiles <span aria-hidden="true">↗</span></a>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <a class="card-media" href="/nz-planting-studio/assembl-pbr-material-lab.html">
+              <img src="/catalogue/shots/nz-planting-studio__assembl-pbr-material-lab.webp" width="800" height="514" loading="lazy" decoding="async" alt="4K WebGPU PBR Material Lab procedural material baker">
+              <span class="card-media-badge mono">4K PBR Export</span>
+            </a>
+            <div class="card-body">
+              <div>
+                <div class="card-meta mono"><span>03 / PBR FACTORY</span><span>JSON Bridge</span></div>
+                <h3><a href="/nz-planting-studio/assembl-pbr-material-lab.html">4K WebGPU PBR Material Lab</a></h3>
+                <p>Author procedural New Zealand stone, timber, concrete, and metal surfaces in real time and export 5-map 4K PNG packs plus portable <code>assembl-material-v1.json</code> presets for all configurators.</p>
+                <ul class="specs">
+                  <li>5-Map 4K Bake</li>
+                  <li>JSON Bridge</li>
+                  <li>Live UV Scale</li>
+                </ul>
+              </div>
+              <div class="card-foot">
+                <a href="/nz-planting-studio/assembl-pbr-material-lab.html">Open Material Lab <span aria-hidden="true">↗</span></a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 · Aotearoa Natural History & Live Civic 3D -->
+    <section id="taonga" class="section">
+      <div class="shell">
+        <div class="section-head">
+          <div>
+            <span class="mono" style="color:var(--ink-soft)">03 / AOTEAROA NATURAL HISTORY &amp; LIVE CIVIC 3D</span>
+            <h2>Fauna, Fur &amp; Real-Time Auckland</h2>
+          </div>
+          <p class="section-note">R&amp;D showcase plates pushing procedural feathers, micro-scales, iridescent nacre, silky fur, and live civic transport telemetry in WebGPU.</p>
+        </div>
+
+        <div class="grid">
+          <article class="card">
+            <a class="card-media" href="/manu/taonga-atlas.html">
+              <img src="/catalogue/shots/manu__taonga-atlas.webp" width="800" height="514" loading="lazy" decoding="async" alt="Aotearoa Taonga WebGPU Atlas v7 with procedural feathers and scales">
+              <span class="card-media-badge flagship mono">v7 · plumageMaterial TSL</span>
+            </a>
+            <div class="card-body">
+              <div>
+                <div class="card-meta mono"><span>01 / NATURAL HISTORY</span><span>10 Specimens</span></div>
+                <h3><a href="/manu/taonga-atlas.html">Aotearoa Taonga WebGPU Atlas</a></h3>
+                <p>Interactive 10-specimen natural history showcase featuring Kōtare, Tūī, Pīwakawaka, Kererū, Tāmure, Haku, Pāua, Tuatara, Pepetuna, and Kōura with procedural feathers, micro-scales, and nacre.</p>
+                <ul class="specs">
+                  <li>3,000+ Feathers</li>
+                  <li>Procedural Scales</li>
+                  <li>Pāua Nacre</li>
+                  <li>Rec 10s</li>
+                </ul>
+              </div>
+              <div class="card-foot">
+                <a href="/manu/taonga-atlas.html">Open Atlas <span aria-hidden="true">↗</span></a>
+                <button type="button" class="stage-jump" data-jump-tab="tab-taonga">Preview 3D ↑</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <a class="card-media" href="/manu/franklin-dachshund-fur.html">
+              <div class="card-media-plate">
+                <span class="mono" style="color:var(--rose)">4,681 SHINGLED SILKY HAIR LOCKS</span>
+                <div class="plate-swatch-row" aria-hidden="true">
+                  <span class="plate-swatch" style="background:#181414"></span>
+                  <span class="plate-swatch" style="background:#8F542E"></span>
+                  <span class="plate-swatch" style="background:#6B3820"></span>
+                  <span class="plate-swatch" style="background:#C9A255"></span>
+                </div>
+              </div>
+              <span class="card-media-badge mono">4,681 Locks</span>
+            </a>
+            <div class="card-body">
+              <div>
+                <div class="card-meta mono"><span>02 / FUR R&amp;D</span><span>Kajiya-Kay</span></div>
+                <h3><a href="/manu/franklin-dachshund-fur.html">Franklin — WebGPU Silky Fur Study</a></h3>
+                <p>Physically shingled 3D silky coat study of a long-haired black &amp; tan miniature dachshund with Kajiya-Kay anisotropic fur sheen, animated tail wag, head tilt, leather collar, and Dusk Studio lighting.</p>
+                <ul class="specs">
+                  <li>4,681 Hair Locks</li>
+                  <li>Anisotropic Fur</li>
+                  <li>Rigged Motion</li>
+                  <li>Rec 10s</li>
+                </ul>
+              </div>
+              <div class="card-foot">
+                <a href="/manu/franklin-dachshund-fur.html">Meet Franklin <span aria-hidden="true">↗</span></a>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <a class="card-media" href="/auckland/live/bus-live-3d.html">
+              <img src="/catalogue/shots/auckland__live__bus-live-3d.webp" width="800" height="514" loading="lazy" decoding="async" alt="Auckland Live 3D Bus Tracker along St Heliers to Waitematā corridor">
+              <span class="card-media-badge mono">Live AT Feed</span>
+            </a>
+            <div class="card-body">
+              <div>
+                <div class="card-meta mono"><span>03 / CIVIC TELEMETRY</span><span>Route 413</span></div>
+                <h3><a href="/auckland/live/bus-live-3d.html">Auckland Live 3D Bus Tracker</a></h3>
+                <p>Real-time Auckland Transport vehicle positions rendered in 3D along the St Heliers – Waitematā corridor with live stop ETAs and smooth interpolated motion.</p>
+                <ul class="specs">
+                  <li>Live AT API</li>
+                  <li>13 Corridor Stops</li>
+                  <li>3D Telemetry</li>
+                </ul>
+              </div>
+              <div class="card-foot">
+                <a href="/auckland/live/bus-live-3d.html">Track Live <span aria-hidden="true">↗</span></a>
+              </div>
+            </div>
+          </article>
+        </div>
       </div>
     </section>
   </main>
-  <footer id="start" class="shell site-footer">
-    <p>Built by <a href="https://www.assembl.co.nz/">assembl.</a> in <span lang="mi">Tāmaki Makaurau</span> Auckland.</p>
-    <nav aria-label="Footer navigation"><a href="https://www.assembl.co.nz/#contact">Discuss a tool for your business ↗</a><a href="https://www.assembl.co.nz/privacy/">Privacy</a><a href="https://www.assembl.co.nz/terms/">Terms</a></nav>
+
+  <footer class="shell footer">
+    <div>Built by <a href="https://www.assembl.co.nz/" style="text-decoration:underline">assembl.</a> in <span lang="mi">Tāmaki Makaurau</span> Auckland, New Zealand.</div>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="https://www.assembl.co.nz/">assembl.co.nz ↗</a>
+      <a href="https://www.assembl.co.nz/#contact">Discuss a custom 3D configurator ↗</a>
+      <a href="https://www.assembl.co.nz/privacy/">Privacy</a>
+      <a href="https://www.assembl.co.nz/terms/">Terms</a>
+    </nav>
   </footer>
+
+  <script>
+    (function () {
+      const stage = document.getElementById('hero-stage');
+      const poster = document.getElementById('hero-poster');
+      const frame = document.getElementById('hero-frame');
+      const statusText = document.getElementById('stage-status-text');
+      const fullLink = document.getElementById('hero-open-full');
+      const overlayFullLink = document.getElementById('hero-overlay-full');
+      const kicker = document.getElementById('hero-kicker');
+      const heading = document.getElementById('hero-heading');
+      const desc = document.getElementById('hero-desc');
+      const tablist = document.getElementById('hero-tablist');
+      const tabs = [...tablist.querySelectorAll('.stage-tab')];
+      const btnToggle = document.getElementById('btn-toggle-title');
+      const btnEnter = document.getElementById('btn-enter-3d');
+      const btnFs = document.getElementById('btn-stage-fs');
+
+      let activeTab = tabs[0];
+
+      function markHeroLive() {
+        stage.classList.add('is-live');
+        stage.classList.remove('is-switching');
+        statusText.textContent = activeTab?.dataset.status || 'Live WebGPU · Drag to Orbit';
+      }
+
+      // Listen for exact first-frame paint from our zero-chrome ?embed=hero studios
+      window.addEventListener('message', (e) => {
+        if (!e.data || e.data.type !== 'assembl-hero-ready') return;
+        if (e.source === frame.contentWindow) {
+          markHeroLive();
+        } else {
+          document.querySelectorAll('.spotlight-frame iframe').forEach((ifr) => {
+            if (e.source === ifr.contentWindow) {
+              ifr.parentElement.classList.add('is-ready');
+            }
+          });
+        }
+      });
+
+      function setExploring(on) {
+        stage.classList.toggle('is-exploring', on);
+        btnToggle.setAttribute('aria-pressed', String(on));
+        btnToggle.textContent = on ? 'Show Title' : 'Explore 3D';
+      }
+
+      function activateTab(tab, userTriggered, scrollIntoHero) {
+        if (!tab) return;
+        activeTab = tab;
+        tabs.forEach((t) => {
+          const active = t === tab;
+          t.setAttribute('aria-selected', String(active));
+          t.tabIndex = active ? 0 : -1;
+        });
+        tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+
+        const embedSrc = tab.dataset.embed;
+        const fullSrc = tab.dataset.full;
+        const title = tab.dataset.title || '';
+
+        if (tab.dataset.poster) poster.src = tab.dataset.poster;
+        if (frame.getAttribute('src') !== embedSrc) {
+          stage.classList.remove('is-live');
+          stage.classList.add('is-switching');
+          statusText.textContent = 'Warming ' + title + '…';
+          frame.setAttribute('src', embedSrc);
+          frame.title = title + ' — Live WebGPU 3D';
+        }
+
+        fullLink.href = fullSrc;
+        overlayFullLink.href = fullSrc;
+        kicker.textContent = tab.dataset.kicker || '';
+        heading.textContent = title;
+        desc.textContent = tab.dataset.desc || '';
+
+        if (userTriggered) setExploring(true);
+        if (scrollIntoHero) {
+          document.getElementById('live-stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+
+      tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => activateTab(tab, true, false));
+        tab.addEventListener('keydown', (e) => {
+          let next = -1;
+          if (e.key === 'ArrowRight') next = (index + 1) % tabs.length;
+          else if (e.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+          else if (e.key === 'Home') next = 0;
+          else if (e.key === 'End') next = tabs.length - 1;
+          if (next >= 0) {
+            e.preventDefault();
+            tabs[next].focus();
+            tabs[next].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          }
+        });
+      });
+
+      btnEnter.addEventListener('click', () => setExploring(true));
+      btnToggle.addEventListener('click', () => setExploring(!stage.classList.contains('is-exploring')));
+
+      document.querySelectorAll('[data-jump-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = document.getElementById(btn.dataset.jumpTab);
+          if (target) activateTab(target, true, true);
+        });
+      });
+
+      btnFs.addEventListener('click', () => {
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        } else if (stage.requestFullscreen) {
+          stage.requestFullscreen().catch(() => { window.open(fullLink.href, '_blank', 'noopener'); });
+        } else {
+          window.open(fullLink.href, '_blank', 'noopener');
+        }
+      });
+      document.addEventListener('fullscreenchange', () => {
+        btnFs.textContent = document.fullscreenElement ? 'Exit Fullscreen ✕' : 'Fullscreen ⛶';
+      });
+
+      // Click-to-hydrate zero-chrome Dusk Spotlights (max 1 inline spotlight live at once)
+      const spotlightFrames = [...document.querySelectorAll('.spotlight-frame')];
+      function disposeSpotlight(el) {
+        if (!el) return;
+        const existing = el.querySelector('iframe');
+        if (existing) existing.remove();
+        el.classList.remove('is-ready');
+        const exitBtn = el.querySelector('.spotlight-exit');
+        if (exitBtn) exitBtn.hidden = true;
+      }
+      function hydrateSpotlight(id) {
+        const el = document.getElementById(id);
+        if (!el || el.querySelector('iframe')) return;
+        spotlightFrames.forEach((other) => { if (other !== el) disposeSpotlight(other); });
+        const ifr = document.createElement('iframe');
+        ifr.src = el.dataset.liveSrc;
+        ifr.title = el.dataset.liveTitle || 'Live WebGPU 3D Studio';
+        ifr.allow = 'fullscreen; web-share';
+        el.appendChild(ifr);
+        const exitBtn = el.querySelector('.spotlight-exit');
+        if (exitBtn) exitBtn.hidden = false;
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      document.querySelectorAll('[data-hydrate-target]').forEach((btn) => {
+        btn.addEventListener('click', () => hydrateSpotlight(btn.dataset.hydrateTarget));
+      });
+      document.querySelectorAll('[data-dispose-target]').forEach((btn) => {
+        btn.addEventListener('click', () => disposeSpotlight(document.getElementById(btn.dataset.disposeTarget)));
+      });
+    })();
+  </script>
 </body>
 </html>

@@ -1,0 +1,505 @@
+{
+ "generated": "2026-12-02",
+ "excluded": [
+  {
+   "path": "agency-home/index.html",
+   "reason": "agency homepage files (served on www.assembl.co.nz)"
+  },
+  {
+   "path": "agency-home/pavilion/city-view.html",
+   "reason": "agency homepage files (served on www.assembl.co.nz)"
+  },
+  {
+   "path": "agency-home/pavilion/harbour-event.html",
+   "reason": "agency homepage files (served on www.assembl.co.nz)"
+  },
+  {
+   "path": "agency-home/preserved/404.html",
+   "reason": "agency homepage files (served on www.assembl.co.nz)"
+  },
+  {
+   "path": "agency-home/preserved/privacy/index.html",
+   "reason": "agency homepage files (served on www.assembl.co.nz)"
+  },
+  {
+   "path": "agency-home/preserved/terms/index.html",
+   "reason": "agency homepage files (served on www.assembl.co.nz)"
+  },
+  {
+   "path": "agency-home/preserved/work/index.html",
+   "reason": "agency homepage files (served on www.assembl.co.nz)"
+  },
+  {
+   "path": "agency-home/tools/scene-authoring/editor.html",
+   "reason": "agency homepage files (served on www.assembl.co.nz)"
+  },
+  {
+   "path": "ar/tools/embed-demo.html",
+   "reason": "role: internal"
+  },
+  {
+   "path": "ar/tools/export-worlds.html",
+   "reason": "role: internal"
+  },
+  {
+   "path": "ar/tools/world-poster.html",
+   "reason": "role: internal"
+  },
+  {
+   "path": "ar/v/index.html",
+   "reason": "viewer that needs an object link; empty when opened alone"
+  },
+  {
+   "path": "ar/w/index.html",
+   "reason": "viewer that needs a world link; empty when opened alone"
+  },
+  {
+   "path": "architecture/cladding-stone-studio.html",
+   "reason": "live status 404"
+  },
+  {
+   "path": "architecture/interior-textiles-studio.html",
+   "reason": "live status 404"
+  },
+  {
+   "path": "architecture/marine-luxury-studio.html",
+   "reason": "live status 404"
+  },
+  {
+   "path": "architecture/share/index.html",
+   "reason": "share view: shows a project only from a shared link"
+  },
+  {
+   "path": "cars/card.html",
+   "reason": "template fragment, not a page"
+  },
+  {
+   "path": "cars/dealer-twin/private/index.html",
+   "reason": "role: internal"
+  },
+  {
+   "path": "cars/privacy/index.html",
+   "reason": "role: legal"
+  },
+  {
+   "path": "cars/support/index.html",
+   "reason": "role: legal"
+  },
+  {
+   "path": "cars/terms/index.html",
+   "reason": "role: legal"
+  },
+  {
+   "path": "concepts/archipro/index.html",
+   "reason": "names a real organisation (job application sample)"
+  },
+  {
+   "path": "dairy/outage-pitch/index.html",
+   "reason": "pitch page, not a tool"
+  },
+  {
+   "path": "discover/index.html",
+   "reason": "role: stub"
+  },
+  {
+   "path": "ed/floor/tabletop/build.html",
+   "reason": "role: internal"
+  },
+  {
+   "path": "index.html",
+   "reason": "the lab home itself"
+  },
+  {
+   "path": "instruments/impossible-objects-3d/index.html",
+   "reason": "role: duplicate"
+  },
+  {
+   "path": "instruments/liquid-playground-3d/index.html",
+   "reason": "role: duplicate"
+  },
+  {
+   "path": "instruments/reality-remix-3d/index.html",
+   "reason": "role: duplicate"
+  },
+  {
+   "path": "instruments/soft-matter-3d/index.html",
+   "reason": "role: duplicate"
+  },
+  {
+   "path": "instruments/sonic-loom-3d/index.html",
+   "reason": "role: duplicate"
+  },
+  {
+   "path": "instruments/squishy-lab-3d/index.html",
+   "reason": "role: duplicate"
+  },
+  {
+   "path": "instruments/time-sculpture-3d/index.html",
+   "reason": "role: duplicate"
+  },
+  {
+   "path": "manu/webgpu-feathers.html",
+   "reason": "role: superseded"
+  },
+  {
+   "path": "next/index.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "nz-planting-studio/aotearoa-planting-studio-v2.html",
+   "reason": "role: duplicate"
+  },
+  {
+   "path": "nz-planting-studio/assembl-aotearoa-garden-sandbox-v2.html",
+   "reason": "role: superseded"
+  },
+  {
+   "path": "nz-planting-studio/assembl-aotearoa-garden-sandbox.html",
+   "reason": "role: superseded"
+  },
+  {
+   "path": "nz-planting-studio/assembl-landscape-pool-pro.html",
+   "reason": "becoming a redirect to the Landscape & Pool Studio (studio-v9.2), listed once there"
+  },
+  {
+   "path": "nz-planting-studio/classic.html",
+   "reason": "role: superseded"
+  },
+  {
+   "path": "nz-planting-studio/ikebana.html",
+   "reason": "role: superseded"
+  },
+  {
+   "path": "nz-planting-studio/index.html",
+   "reason": "role: stub"
+  },
+  {
+   "path": "nz-planting-studio/project/index.html",
+   "reason": "role: duplicate"
+  },
+  {
+   "path": "plan-studio/twins/16a/garden.html",
+   "reason": "role: duplicate"
+  },
+  {
+   "path": "plan-studio/twins/glenbrook/index.html",
+   "reason": "role: superseded"
+  },
+  {
+   "path": "plan-studio/twins/share/index.html",
+   "reason": "share view: shows a saved view only from a shared link"
+  },
+  {
+   "path": "progress/codex-pavilion/index.html",
+   "reason": "role: superseded"
+  },
+  {
+   "path": "study/ar/fly-source.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/ar/index.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/bedazzle/index.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/junior/index.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/kit/y9-english-turehu-hinewhaitiri.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/lessons/climate/embed/index.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/lessons/climate/index.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/ai.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/algebra.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/atoms.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/bike.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/bike/tex/texgen.html",
+   "reason": "role: internal"
+  },
+  {
+   "path": "study/m/civics.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/claims.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/claw.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/climate.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/data.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/earthspace.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/ecology.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/energy.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/engine.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/essay.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/fish.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/fly.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/genes.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/gradient.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/heart.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/house.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/inanga.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/kokopu.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/lines.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/maps.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/market.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/materials.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/particles.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/phone.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/pinball.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/plan.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/queue.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/quote.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/reactions.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/read.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/shaky/index.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/shapes.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/sky.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/slushie.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/socials.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/space.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/text.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/unseen.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/vend.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/vinyl.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/windtunnel.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/words.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/world.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/m/y9english.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/patterns/index.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/patterns/lessons.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/print/index.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/teacher.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/teardown/four-stroke/index.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/teardown/generator/index.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/teardown/pendulum/index.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/teardown/robot-octopus/index.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/teardown/slushie/index.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "study/year9/index.html",
+   "reason": "inside the Study app (listed once as the app)"
+  },
+  {
+   "path": "tools/archipro/sample.html",
+   "reason": "role: internal"
+  },
+  {
+   "path": "tools/archipro/still.html",
+   "reason": "role: internal"
+  },
+  {
+   "path": "tools/pointcloud/city-ar/export.html",
+   "reason": "role: internal"
+  },
+  {
+   "path": "tools/pointcloud/city-ar/review.html",
+   "reason": "role: internal"
+  },
+  {
+   "path": "tools/pointcloud/stills.html",
+   "reason": "role: internal"
+  },
+  {
+   "path": "tools/pointcloud/tabletop/export.html",
+   "reason": "role: internal"
+  },
+  {
+   "path": "tools/study-ar/export-assets.html",
+   "reason": "role: internal"
+  },
+  {
+   "path": "tools/study-ar/export-fly.html",
+   "reason": "role: internal"
+  },
+  {
+   "path": "tools/study-ar/export.html",
+   "reason": "role: internal"
+  },
+  {
+   "path": "tools/study-teardown/template/index.html",
+   "reason": "role: internal"
+  },
+  {
+   "path": "whaiao-story/index.html",
+   "reason": "client demonstrator not approved for public use (also in .vercelignore)"
+  }
+ ]
+}

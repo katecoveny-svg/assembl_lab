@@ -20,7 +20,7 @@
   <a class="crumb" href="/plan-studio/">Plan Studio</a>
   <span class="proj" id="projName">Tōtara Grove community hall</span>
   <span class="chip mono" id="truthChip" data-tone="sim">Demonstration · fictional building</span>
-  <div class="top-actions"><button class="btn ghost sm" id="btnRevision" type="button">Issue revision</button><a class="btn ghost sm" href="/">All of the lab</a></div>
+  <div class="top-actions"><button class="btn sm" type="button" data-open-landscape-pool>Open in Landscape &amp; Pool Pro ↗</button><button class="btn ghost sm" id="btnRevision" type="button">Issue revision</button><a class="btn ghost sm" href="/">All of the lab</a></div>
 </header>
 
 <section class="hero" aria-labelledby="h1">
@@ -139,8 +139,9 @@
           <g fill="#654a4e" font-size="3.6"><text x="54" y="-41">↑ N</text><text x="-57" y="44">20 m</text><path d="M-57 46h20" stroke="#654a4e" stroke-width=".55"/></g>
         </svg>
         <p class="hint">Rose: primary parcel. Plum: mapped roofs. Sourced from the LINZ Data Service, CC BY 4.0. Not a survey, measured building heights or a registered overlay on your model.</p>
+        <div class="row" data-linz-bridge-row hidden><button class="btn sm" type="button" data-open-landscape-pool>Open parcel + model in Landscape &amp; Pool Pro ↗</button><span class="hint">Passes Project JSON &amp; LINZ parcel polygon via #site-bridge</span></div>
       </details>
-      <div class="walk-handoff"><button id="prepareWalk" class="btn ghost sm" type="button">Prepare this model for a walkthrough</button> <a class="btn" id="walkLink" target="_blank" rel="noopener" hidden>Open walkthrough</a><span id="walkStatus" role="status" class="hint"></span></div>
+      <div class="walk-handoff"><button id="prepareWalk" class="btn ghost sm" type="button">Prepare this model for a walkthrough</button> <button class="btn sm" type="button" data-open-landscape-pool>Open in Landscape &amp; Pool Pro ↗</button> <a class="btn" id="walkLink" target="_blank" rel="noopener" hidden>Open walkthrough</a><span id="walkStatus" role="status" class="hint"></span></div>
       <section id="doorChange" class="card edit-desk" aria-labelledby="doorChangeTitle">
         <header><p class="mono" id="doorDraftRev">MODEL STUDY / LOCAL EDIT</p><h2 id="doorChangeTitle">Move a door</h2></header>
         <figure class="door-still" id="doorTheatre">
@@ -226,8 +227,8 @@
       <div class="cols">
         <div class="card"><h2>Client presentation</h2><p class="hint">A 16:9 deck from the model: the building, the plans, the materials board with real product data, the code pre-check summary and what happens next. Opens ready to print to PDF.</p>
           <div class="row"><button class="btn" id="btnDeck" type="button">Build the presentation</button></div></div>
-        <div class="card"><h2>Files</h2>
-          <div class="files"><button class="btn ghost" data-x="ifc" type="button">IFC4 model<small>Revit · ArchiCAD · Solibri</small></button><button class="btn ghost" data-x="glb" type="button">GLB<small>web and three.js</small></button><button class="btn ghost" data-x="usdz" type="button">USDZ<small>iPhone AR</small></button><button class="btn ghost" data-x="dxf" type="button">DXF plan<small>CAD layers</small></button><button class="btn ghost" data-x="json" type="button">Project JSON<small>the source of truth</small></button><button class="btn ghost" data-x="blend" type="button">Studio render pack<small>Blender hero stills</small></button></div></div>
+        <div class="card"><h2>Files &amp; live studio bridge</h2>
+          <div class="files"><button class="btn" type="button" data-open-landscape-pool>Open in Landscape &amp; Pool Pro ↗<small>Project JSON + LINZ parcel</small></button><button class="btn ghost" data-x="ifc" type="button">IFC4 model<small>Revit · ArchiCAD · Solibri</small></button><button class="btn ghost" data-x="glb" type="button">GLB<small>web and three.js</small></button><button class="btn ghost" data-x="usdz" type="button">USDZ<small>iPhone AR</small></button><button class="btn ghost" data-x="dxf" type="button">DXF plan<small>CAD layers</small></button><button class="btn ghost" data-x="json" type="button">Project JSON<small>the source of truth</small></button><button class="btn ghost" data-x="blend" type="button">Studio render pack<small>Blender hero stills</small></button></div></div>
       </div>
     </section>
   </div>

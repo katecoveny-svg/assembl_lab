@@ -289,7 +289,7 @@ html.agency-landing #pavilion.journey{height:auto;min-height:0}
 .garden-copy h3{font-size:clamp(29px,4vw,57px);line-height:1;letter-spacing:-.06em;font-weight:500;margin:0}
 .garden-copy p{max-width:31ch;margin:0}
 @media(max-width:680px){.garden-case{grid-template-columns:1fr}.garden-cover img{min-height:0;height:auto}.garden-copy{padding:22px}}
-</style><style>.agency-landing .agency-location{grid-column:1/-1;margin:0 0 .65rem;font:500 clamp(12px,1.1vw,16px)/1.3 Instrument,sans-serif}.agency-landing .agency-promise{grid-column:1/-1;max-width:23ch;font-size:clamp(36px,4.7vw,76px)}</style><style>.gemini-summary{grid-column:1/-1;max-width:57ch;margin-top:10px;font-size:clamp(14px,1.12vw,18px);line-height:1.4}.gemini-summary nav{display:flex;gap:24px;margin-top:7px}.gemini-summary a{color:inherit;pointer-events:auto;text-underline-offset:4px}.gemini-proof{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;padding:32px var(--pad)}.gemini-proof article{border-top:1px solid #e3d0d2;padding-top:12px}.gemini-proof h3{font-size:20px;font-weight:500}.gemini-proof p{margin-top:8px;line-height:1.5}@media(max-width:680px){.gemini-proof{grid-template-columns:1fr}.gemini-summary{font-size:14px}.gemini-summary a{display:inline-flex;align-items:center;min-height:44px}}</style><style>.opening>.gemini-summary{max-width:68ch;margin:0;padding:32px var(--pad);color:#654a4e}.opening>.gemini-summary nav{gap:1.5rem}.agency-landing .agency-lead{transition:opacity .8s}.agency-landing #pavilion[data-walking] .agency-lead{opacity:0;pointer-events:none}.agency-landing .agency-promise{font-size:clamp(35px,4.2vw,66px)}@media(prefers-reduced-motion:reduce){.agency-landing .agency-lead{transition:none}}</style><link rel="stylesheet" href="/pavilion/waterfront.css?v=01189317bc"><script type="module" src="/pavilion/waterfront.js?v=37e676fad3"></script><link rel="stylesheet" href="/pavilion/planting-entry.css?v=garden1"><script type="module" src="/pavilion/planting-entry.js?v=8842491842"></script>
+</style><style>.agency-landing .agency-location{grid-column:1/-1;margin:0 0 .65rem;font:500 clamp(12px,1.1vw,16px)/1.3 Instrument,sans-serif}.agency-landing .agency-promise{grid-column:1/-1;max-width:23ch;font-size:clamp(36px,4.7vw,76px)}</style><style>.gemini-summary{grid-column:1/-1;max-width:57ch;margin-top:10px;font-size:clamp(14px,1.12vw,18px);line-height:1.4}.gemini-summary nav{display:flex;gap:24px;margin-top:7px}.gemini-summary a{color:inherit;pointer-events:auto;text-underline-offset:4px}.gemini-proof{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;padding:32px var(--pad)}.gemini-proof article{border-top:1px solid #e3d0d2;padding-top:12px}.gemini-proof h3{font-size:20px;font-weight:500}.gemini-proof p{margin-top:8px;line-height:1.5}@media(max-width:680px){.gemini-proof{grid-template-columns:1fr}.gemini-summary{font-size:14px}.gemini-summary a{display:inline-flex;align-items:center;min-height:44px}}</style><style>.opening>.gemini-summary{max-width:68ch;margin:0;padding:32px var(--pad);color:#654a4e}.opening>.gemini-summary nav{gap:1.5rem}.agency-landing .agency-lead{transition:opacity .8s}.agency-landing #pavilion[data-walking] .agency-lead{opacity:0;pointer-events:none}.agency-landing .agency-promise{font-size:clamp(35px,4.2vw,66px)}@media(prefers-reduced-motion:reduce){.agency-landing .agency-lead{transition:none}}</style><link rel="stylesheet" href="/pavilion/waterfront.css?v=01189317bc"><script type="module" src="/pavilion/waterfront.js?v=37e676fad3"></script>
 <style>
 /* Opening project. Type sits on the same responsive surface as the live garden. */
 .agency-garden .garden-cover {
@@ -405,24 +405,591 @@ html.agency-landing #pavilion.journey{height:auto;min-height:0}
 .arrival-reading span,.arrival-follow{font-size:.94rem}
 @media(max-width:700px){.arrival-report{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:14px 20px}.arrival-name{grid-column:1}.arrival-reading{grid-column:1/-1;grid-row:2;line-height:1.5}.arrival-follow{grid-column:2;grid-row:1;display:inline-flex;align-items:center;min-height:44px}}
 </style>
-<noscript><style>.planting-rail [data-open-planting]{display:none}</style></noscript>
+<style id="flagship-landing-css">
+/* Immersive Flagship WebGPU Landing Theatre for www.assembl.co.nz */
+.flagship-hero {
+  background: #FFFDFB;
+  color: #240B21;
+}
+.flagship-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(460px, calc(100svh - 132px), 900px);
+  background: #171B16;
+  overflow: hidden;
+  isolation: isolate;
+  contain: layout style paint;
+}
+.flagship-stage picture,
+.flagship-stage picture img,
+.flagship-stage iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+.flagship-stage picture img {
+  object-fit: cover;
+  z-index: 1;
+  transition: opacity .45s ease;
+}
+.flagship-stage.is-live picture img { opacity: 0; pointer-events: none; }
+.flagship-stage iframe {
+  z-index: 2;
+  opacity: 0;
+  transition: opacity .45s ease;
+}
+.flagship-stage.is-live iframe { opacity: 1; }
+.flagship-stage.is-switching iframe { opacity: 0; }
+.flagship-statement {
+  position: absolute;
+  z-index: 4;
+  inset: auto 0 0 0;
+  width: 100%;
+  padding: clamp(56px, 8vh, 112px) var(--pad) clamp(26px, 3.2vw, 44px);
+  background: linear-gradient(
+    to top,
+    rgba(23, 27, 22, .86) 0%,
+    rgba(23, 27, 22, .54) 44%,
+    rgba(23, 27, 22, .14) 76%,
+    transparent 100%
+  );
+  color: #FFFDFB;
+  pointer-events: none;
+  transition: opacity .32s ease, transform .32s ease;
+}
+.flagship-statement-in {
+  max-width: var(--max);
+  margin: 0 auto;
+}
+.flagship-statement .agency-place {
+  font: 400 11.5px/1.4 PlexMono, ui-monospace, monospace;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: #D9BACB;
+  margin: 0 0 .75em;
+}
+.flagship-statement h1 {
+  font: 500 clamp(38px, 4.35vw, 76px)/1.01 Instrument, Arial, sans-serif;
+  letter-spacing: -.038em;
+  text-wrap: balance;
+  color: #FFFDFB;
+  max-width: 17ch;
+  margin: 0;
+}
+.flagship-statement-sub {
+  margin: 12px 0 0;
+  max-width: 46ch;
+  font-size: clamp(14px, 1.15vw, 17px);
+  line-height: 1.45;
+  color: rgba(255, 253, 251, .86);
+}
+.flagship-statement-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+  pointer-events: auto;
+}
+.flagship-stage.is-exploring .flagship-statement {
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+}
+.flagship-stage.is-exploring .flagship-statement-actions { pointer-events: none; }
+.flagship-btn-light {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  background: #FFFDFB;
+  color: #240B21;
+  border: 1px solid #FFFDFB;
+  font: 500 13.5px/1 Instrument, Arial, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity .15s ease;
+}
+.flagship-btn-light:hover { opacity: .9; background: #FFFDFB; }
+.flagship-btn-dark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  background: rgba(32, 38, 30, .82);
+  color: #F3EFE9;
+  border: 1px solid rgba(243, 239, 233, .28);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font: 500 13px/1 Instrument, Arial, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.flagship-btn-dark:hover { border-color: #D9BACB; background: rgba(32, 38, 30, .95); }
+
+.flagship-corner {
+  position: absolute;
+  top: clamp(12px, 1.8vw, 22px);
+  right: clamp(12px, 2vw, 28px);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.flagship-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 12px;
+  background: rgba(32, 38, 30, .84);
+  color: #F3EFE9;
+  border: 1px solid rgba(243, 239, 233, .22);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font: 400 11px/1 PlexMono, ui-monospace, monospace;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.flagship-pill:hover { border-color: #D9BACB; background: rgba(32, 38, 30, .95); }
+.flagship-pill i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #D9BACB;
+  display: inline-block;
+}
+
+/* Accessible Single-Row World Switcher Rail */
+.flagship-rail {
+  background: #F6F1ED;
+  border-block: 1px solid #E5DDD6;
+}
+.flagship-rail-in {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 var(--pad);
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 16px;
+}
+.flagship-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: inline proximity;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.flagship-tabs::-webkit-scrollbar { display: none; }
+.flagship-tab {
+  position: relative;
+  flex: none;
+  scroll-snap-align: start;
+  min-height: 52px;
+  padding: 0 18px;
+  border: 0;
+  border-right: 1px solid #E5DDD6;
+  background: transparent;
+  color: #5D4A57;
+  font: 400 11px/1 PlexMono, ui-monospace, monospace;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color .15s ease, background .15s ease;
+}
+.flagship-tab:first-child { border-left: 1px solid #E5DDD6; }
+.flagship-tab:hover { color: #240B21; background: #FFFDFB; }
+.flagship-tab[aria-selected="true"] {
+  color: #240B21;
+  background: #FFFDFB;
+  font-weight: 500;
+}
+.flagship-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 3px solid #240B21;
+}
+.flagship-rail-cta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  flex-shrink: 0;
+  margin-right: 176px;
+}
+@media (max-width: 1120px) {
+  .flagship-rail-cta { margin-right: 0; }
+}
+.flagship-rail-cta a {
+  min-height: 40px;
+  padding: 0 14px;
+  font: 500 13px/1 Instrument, Arial, sans-serif;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+}
+.flagship-rail-cta .cta-solid {
+  background: #240B21;
+  color: #FFFDFB;
+  border: 1px solid #240B21;
+}
+.flagship-rail-cta .cta-solid:hover { opacity: .88; }
+.flagship-rail-cta .cta-link {
+  color: #240B21;
+  border: 1px solid #D2C6BC;
+  background: #FFFDFB;
+}
+.flagship-rail-cta .cta-link:hover { border-color: #240B21; }
+
+/* Dusk Immersive Flagship Showcase Section */
+.flagship-dusk {
+  background: #20261E;
+  color: #F3EFE9;
+  padding: clamp(54px, 7vw, 108px) var(--pad);
+  border-block: 1px solid #3A4336;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1280px;
+}
+.flagship-dusk-in {
+  max-width: var(--max);
+  margin: 0 auto;
+}
+.flagship-dusk-head {
+  display: grid;
+  grid-template-columns: 1.2fr .8fr;
+  gap: 20px 48px;
+  align-items: end;
+  padding-bottom: clamp(24px, 3vw, 40px);
+  border-bottom: 1px solid #3A4336;
+}
+.flagship-dusk-head .mono-kicker {
+  display: block;
+  font: 400 11px/1.4 PlexMono, ui-monospace, monospace;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: #D9BACB;
+  margin-bottom: 10px;
+}
+.flagship-dusk-head h2 {
+  font: 500 clamp(32px, 4vw, 64px)/1.02 Instrument, Arial, sans-serif;
+  letter-spacing: -.04em;
+  color: #F3EFE9;
+  margin: 0;
+}
+.flagship-dusk-head p {
+  font-size: clamp(15px, 1.25vw, 18px);
+  line-height: 1.5;
+  color: #B9B2A8;
+  max-width: 44ch;
+  justify-self: end;
+}
+.dusk-spreads {
+  display: grid;
+  gap: clamp(32px, 4.5vw, 56px);
+  margin-top: clamp(28px, 3.8vw, 48px);
+}
+.dusk-spread {
+  display: grid;
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.42fr);
+  gap: clamp(22px, 4vw, 56px);
+  align-items: center;
+  padding-bottom: clamp(32px, 4.5vw, 56px);
+  border-bottom: 1px solid #3A4336;
+}
+.dusk-spread.is-alt {
+  grid-template-columns: minmax(0, 1.42fr) minmax(0, .92fr);
+}
+.dusk-spread-copy .mono-kicker {
+  display: block;
+  font: 400 11px/1.4 PlexMono, ui-monospace, monospace;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #D9BACB;
+  margin-bottom: 8px;
+}
+.dusk-spread-copy h3 {
+  font: 500 clamp(26px, 2.8vw, 42px)/1.06 Instrument, Arial, sans-serif;
+  letter-spacing: -.035em;
+  color: #F3EFE9;
+  margin: 0 0 12px;
+}
+.dusk-spread-copy p {
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: #B9B2A8;
+  max-width: 46ch;
+  margin: 0 0 16px;
+}
+.dusk-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  margin: 0 0 22px;
+  list-style: none;
+}
+.dusk-tags li {
+  font: 400 10.5px/1 PlexMono, ui-monospace, monospace;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 6px 9px;
+  border: 1px solid #3A4336;
+  background: #283026;
+  color: #F3EFE9;
+}
+.dusk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.dusk-btn-rose {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  background: #D9BACB;
+  color: #240B21;
+  border: 1px solid #D9BACB;
+  font: 600 13.5px/1 Instrument, Arial, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+.dusk-btn-rose:hover { opacity: .9; background: #D9BACB; }
+.dusk-btn-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 15px;
+  background: transparent;
+  color: #F3EFE9;
+  border: 1px solid #4A5546;
+  font: 500 13.5px/1 Instrument, Arial, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+.dusk-btn-line:hover { border-color: #D9BACB; background: rgba(243, 239, 233, .06); }
+
+.dusk-viewer {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  width: 100%;
+  background: #141813;
+  border: 1px solid #3A4336;
+  overflow: hidden;
+  contain: layout style paint;
+}
+.dusk-viewer img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .4s ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dusk-viewer:hover img { transform: scale(1.02); }
+}
+.dusk-viewer iframe {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  opacity: 0;
+  transition: opacity .4s ease;
+}
+.dusk-viewer.is-live iframe { opacity: 1; }
+.dusk-viewer.is-live img,
+.dusk-viewer.is-live .dusk-viewer-cta { opacity: 0; pointer-events: none; }
+.dusk-viewer-cta {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 18px;
+  background: linear-gradient(180deg, rgba(20, 24, 19, .05) 38%, rgba(20, 24, 19, .82) 100%);
+  transition: opacity .3s ease;
+}
+.dusk-viewer-exit {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 6;
+  min-height: 36px;
+  padding: 0 12px;
+  background: rgba(32, 38, 30, .92);
+  color: #F3EFE9;
+  border: 1px solid #D9BACB;
+  font: 400 11px/1 PlexMono, ui-monospace, monospace;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.dusk-viewer-exit[hidden] { display: none; }
+
+.dusk-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(18px, 2.5vw, 28px);
+}
+.dusk-mini {
+  display: grid;
+  grid-template-columns: 1fr;
+  border: 1px solid #3A4336;
+  background: #252C23;
+  overflow: hidden;
+}
+.dusk-mini-media {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #141813;
+  overflow: hidden;
+  border-bottom: 1px solid #3A4336;
+}
+.dusk-mini-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.dusk-mini-body {
+  padding: clamp(18px, 2.2vw, 26px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+.dusk-mini-body h3 {
+  font: 500 clamp(21px, 1.9vw, 28px)/1.12 Instrument, Arial, sans-serif;
+  letter-spacing: -.03em;
+  color: #F3EFE9;
+  margin: 6px 0 8px;
+}
+.dusk-mini-body p {
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: #B9B2A8;
+  margin: 0;
+}
+
+@media (max-width: 980px) {
+  .flagship-dusk-head,
+  .dusk-spread,
+  .dusk-spread.is-alt,
+  .dusk-mini-grid { grid-template-columns: 1fr; }
+  .flagship-dusk-head p { justify-self: start; }
+  .dusk-spread.is-alt .dusk-viewer { order: 2; }
+}
+@media (max-width: 680px) {
+  .flagship-stage { height: clamp(420px, calc(100svh - 120px), 760px); }
+  .flagship-statement { width: 100%; padding: 28px 18px 22px; }
+  .flagship-statement h1 { font-size: clamp(32px, 8.6vw, 48px); }
+  .flagship-statement-sub { font-size: 13.5px; }
+  .flagship-rail-in { flex-direction: column; gap: 0; padding: 0; }
+  .flagship-tabs { padding-inline: 12px; }
+  .flagship-tab { padding: 0 13px; min-height: 46px; font-size: 10px; }
+  .flagship-rail-cta { padding: 10px 16px; border-top: 1px solid #E5DDD6; justify-content: space-between; }
+  .flagship-corner .pill-telemetry { display: none; }
+}
+</style>
+<noscript><style>.flagship-corner,.flagship-rail-cta button{display:none}</style></noscript>
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
 
 <main id="main" tabindex="-1">
 <div id="studio"></div>
-<section class="agency-garden" id="garden" aria-labelledby="garden-title">
+<section class="agency-garden flagship-hero" id="garden" aria-labelledby="garden-title">
 
 <div class="planting-editor">
-<header id="top"><div class="head"><a class="brand" href="#garden" aria-label="assembl. home"><img src="/pavilion/assets/brand-wordmark.png" alt="assembl."></a><nav aria-label="Primary"><a href="#services">Services</a><a href="#work">Work</a><a href="#lab">Lab</a><a href="#contact">Start a project <span aria-hidden="true">↗</span></a></nav></div></header>
-<div class="garden-cover">
-  <div class="garden-statement agency-position">
-    <p class="agency-place">Full-service agency · Tāmaki Makaurau, Auckland</p>
-    <h1 id="garden-title">Business solutions assembled for the agentic era.</h1>
+<header id="top"><div class="head"><a class="brand" href="#garden" aria-label="assembl. home"><img src="/pavilion/assets/brand-wordmark.png" alt="assembl."></a><nav aria-label="Primary"><a href="#flagships">Flagships</a><a href="#services">Services</a><a href="#work">Work</a><a href="#lab">Lab</a><a href="#contact">Start a project <span aria-hidden="true">↗</span></a></nav></div></header>
+
+<div class="flagship-stage" id="agency-flagship-stage">
+  <picture>
+    <source media="(max-width:680px)" srcset="/pavilion/assets/garden-arrival-phone.webp">
+    <img id="agency-hero-poster" src="/pavilion/assets/garden-arrival-wide.webp" width="1440" height="794" fetchpriority="high" alt="Live WebGPU 3D Landscape, Garden and Pool Pro configurator by assembl.">
+  </picture>
+  <div class="flagship-corner">
+    <span class="flagship-pill pill-telemetry" id="agency-telemetry"><i aria-hidden="true"></i><span>Initialising WebGPU 3D…</span></span>
+    <button type="button" class="flagship-pill" id="agency-toggle-title" aria-pressed="false">Explore 3D</button>
+    <button type="button" class="flagship-pill" id="agency-stage-fs" aria-label="Toggle fullscreen 3D experience">Fullscreen ⛶</button>
   </div>
-  <div data-planting-stage="https://lab.assembl.co.nz/nz-planting-studio/studio-v9.2?embed=agency"><picture><source media="(max-width:680px)" srcset="/pavilion/assets/garden-arrival-phone.webp"><img src="/pavilion/assets/garden-arrival-wide.webp" width="1440" height="794" fetchpriority="high" alt="Dark-clad coastal house, glass-fronted living room and flowering garden in Planting Studio"></picture></div>
+  <div class="flagship-statement" id="agency-statement">
+    <div class="flagship-statement-in">
+      <p class="agency-place">Full-service agency · Tāmaki Makaurau, Auckland</p>
+      <h1 id="garden-title">Business solutions assembled for the agentic era.</h1>
+      <p class="flagship-statement-sub" id="agency-hero-sub">Live WebGPU 3D configurators, autonomous workflows, and real-time Aotearoa data — running straight in your browser at 60 FPS.</p>
+      <div class="flagship-statement-actions">
+        <button type="button" class="flagship-btn-light" id="agency-enter-3d">Step into Live 3D ▸</button>
+        <a class="flagship-btn-dark" href="#flagships">Explore Flagship Builds ↓</a>
+      </div>
+    </div>
+  </div>
 </div>
-<div class="planting-rail"><button data-open-planting type="button">Open interactive garden</button><span data-planting-status role="status">Aotearoa Planting Studio</span><div data-planting-controls hidden><label>Planting mix <select name="mix"><option value="coast">Coastal native</option><option value="fern">Fern glade</option><option value="flowers">Flower border</option></select></label><label>Season <select name="season"><option value="summer">Summer</option><option value="autumn">Autumn</option><option value="winter">Winter</option><option value="spring">Spring</option></select></label><label>Growth <select name="year"><option value="1">Year 1</option><option value="4" selected>Year 4</option><option value="7">Year 7</option><option value="12">Year 12</option></select></label><output data-supply-estimate hidden></output><button type="button" data-garden-action="plant">Plant a patch</button><button type="button" data-garden-action="undo">Undo</button></div><a href="https://lab.assembl.co.nz/architecture/#/planting">Full planting studio ↗</a></div>
+
+<div class="flagship-rail">
+  <div class="flagship-rail-in">
+    <div class="flagship-tabs" id="agency-flagship-tabs" role="tablist" aria-label="Switch live flagship 3D experience">
+      <button type="button" class="flagship-tab" role="tab" id="ag-tab-landscape" aria-selected="true" tabindex="0"
+        data-embed="https://lab.assembl.co.nz/nz-planting-studio/assembl-landscape-pool-pro.html?embed=hero"
+        data-full="https://lab.assembl.co.nz/nz-planting-studio/assembl-landscape-pool-pro.html"
+        data-poster="/pavilion/assets/garden-arrival-wide.webp"
+        data-title="Landscape, Garden &amp; Pool Pro"
+        data-telemetry="Live WebGPU · Drag to Orbit"
+        data-sub="5 architectural pool shapes, Beer–Lambert underwater optics, sloped terrain excavation, live NZBC Clause F9 &amp; LINZ HIRB compliance, iPhone AR, and 60fps Rec 10s.">
+        01 · Landscape &amp; Pool Pro
+      </button>
+      <button type="button" class="flagship-tab" role="tab" id="ag-tab-arch" aria-selected="false" tabindex="-1"
+        data-embed="https://lab.assembl.co.nz/architecture/nz-architecture-configurator.html?embed=hero"
+        data-full="https://lab.assembl.co.nz/architecture/nz-architecture-configurator.html"
+        data-poster="./img/flagship-arch.webp"
+        data-title="NZ Bush Architecture &amp; Interiors"
+        data-telemetry="Live WebGPU · Twilight Dusk · Drag to Orbit"
+        data-sub="Cantilevered New Zealand bush pavilion with Formhavn swatches, glowing twilight interiors, ported Pōhutukawa &amp; Ponga bush, live LINZ boundaries, and NZD proposals.">
+        02 · Bush Architecture
+      </button>
+      <button type="button" class="flagship-tab" role="tab" id="ag-tab-yacht" aria-selected="false" tabindex="-1"
+        data-embed="https://lab.assembl.co.nz/architecture/yacht-configurator.html?embed=hero"
+        data-full="https://lab.assembl.co.nz/architecture/yacht-configurator.html"
+        data-poster="./img/flagship-yacht.webp"
+        data-title="NZ Luxury Motor Yacht Fleet"
+        data-telemetry="Live WebGPU · Hauraki Gulf Sea · Drag to Orbit"
+        data-sub="Four unbranded Australasian hulls riding live Open-Meteo Hauraki Gulf 3D Gerstner swell with 4-point buoyancy, cutaway saloon interiors, and NZ cruising range math.">
+        03 · NZ Yacht Fleet
+      </button>
+      <button type="button" class="flagship-tab" role="tab" id="ag-tab-taonga" aria-selected="false" tabindex="-1"
+        data-embed="https://lab.assembl.co.nz/manu/taonga-atlas.html?embed=hero"
+        data-full="https://lab.assembl.co.nz/manu/taonga-atlas.html"
+        data-poster="./img/flagship-taonga.webp"
+        data-title="Aotearoa Taonga WebGPU Atlas v7"
+        data-telemetry="Live WebGPU · TSL Plumage · Drag to Orbit"
+        data-sub="Ten indigenous Aotearoa fauna specimens with procedural TSL barb-strand plumage, micro-scale fish &amp; Tuatara shaders, and iridescent Pāua nacre.">
+        04 · Taonga Atlas v7
+      </button>
+    </div>
+    <div class="flagship-rail-cta">
+      <a class="cta-solid" id="agency-open-full" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-landscape-pool-pro.html" target="_blank" rel="noopener">Open Full Configurator ↗</a>
+    </div>
+  </div>
+</div>
+
 <aside class="arrival-report" data-arrival-report aria-label="Auckland Live vehicle report">
   <a class="arrival-name" href="#transport">Auckland Live</a>
   <div class="arrival-reading"><strong data-vehicle-title>Bus, train and ferry positions</strong><span data-vehicle-fix>Auckland Transport vehicle reports</span></div>
@@ -430,11 +997,286 @@ html.agency-landing #pavilion.journey{height:auto;min-height:0}
 </aside>
 
 <div class="garden-outro">
-  <p>We build autonomous workflows, structured data layers, and browser-native 3D tools so your team and your clients can see, test, and decide in real time.</p>
-  <a href="https://lab.assembl.co.nz/">Explore assembl Lab <span aria-hidden="true">↗</span></a>
+  <p>We build autonomous workflows, structured data layers, and browser-native WebGPU 3D configurators so your team and your clients can see, test, and decide in real time.</p>
+  <a href="https://lab.assembl.co.nz/" target="_blank" rel="noopener">Explore assembl. Lab <span aria-hidden="true">↗</span></a>
 </div>
-<div class="project-purpose"><div><p class="agency-place">Landscape design · Planting Studio</p><h2>Show clients how their garden will grow.</h2></div><p>Plant a bed with New Zealand natives. Compare it in summer and winter, then see how it could fill out over twelve years. The estimated supply cost updates as you plant, using the studio’s indicative NZ rates. Open the full studio to change paving and finishes or prepare a planting schedule. <a href="#brief-landscape">Talk to us about a landscape tool ↗</a></p></div>
 </div></section>
+
+<!-- Immersive Dusk Flagship Showcase Band -->
+<section class="flagship-dusk" id="flagships" aria-labelledby="flagships-h">
+  <div class="flagship-dusk-in">
+    <div class="flagship-dusk-head">
+      <div>
+        <span class="mono-kicker">FLAGSHIP WEBGPU EXPERIENCES · LIVE IN YOUR BROWSER</span>
+        <h2 id="flagships-h">Show clients the finished build before a single invoice is signed.</h2>
+      </div>
+      <p>Every flagship below is engineered in true physical metres with Three.js r187 WebGPU + TSL, live Aotearoa data, and 60 FPS mobile performance. Click any spread to launch live 3D right here.</p>
+    </div>
+
+    <div class="dusk-spreads">
+      <!-- Flagship Spread 01: NZ Luxury Motor Yacht Fleet -->
+      <article class="dusk-spread">
+        <div class="dusk-spread-copy">
+          <span class="mono-kicker">01 / MARINE &amp; LUXURY MANUFACTURING</span>
+          <h3>NZ Luxury Motor Yacht Fleet</h3>
+          <p>Four unbranded Australasian hulls — <strong>Aotearoa 64 SMY</strong>, <strong>Waitematā 46 Express</strong>, <strong>Hauraki 850 Hardtop</strong>, and <strong>Bay of Islands 52 Cat</strong> — on a live Open-Meteo Hauraki Gulf 3D Gerstner ocean with 4-point buoyancy and cutaway interiors. Built as a white-label platform ready for factory Rhino or SolidWorks CAD.</p>
+          <ul class="dusk-tags">
+            <li>4 Unbranded NZ Hulls</li>
+            <li>Live Open-Meteo Swell</li>
+            <li>Cutaway Saloon</li>
+            <li>NZ Range Calculator</li>
+            <li>Rec 10s Export</li>
+          </ul>
+          <div class="dusk-actions">
+            <button type="button" class="dusk-btn-rose" data-dusk-hydrate="dusk-yacht">Enter Live 3D Ocean ▸</button>
+            <a class="dusk-btn-line" href="https://lab.assembl.co.nz/architecture/yacht-configurator.html" target="_blank" rel="noopener">Open Fullscreen ↗</a>
+            <a class="dusk-btn-line" href="#brief-marine">White-label for your yard →</a>
+          </div>
+        </div>
+        <div class="dusk-viewer" id="dusk-yacht" data-live-src="https://lab.assembl.co.nz/architecture/yacht-configurator.html?embed=hero" data-live-title="NZ Luxury Motor Yacht Fleet — Live WebGPU 3D">
+          <img src="./img/flagship-yacht.webp" width="800" height="514" loading="lazy" decoding="async" alt="NZ Luxury Motor Yacht Fleet 3D configurator riding live Hauraki Gulf waves">
+          <div class="dusk-viewer-cta">
+            <button type="button" class="dusk-btn-rose" data-dusk-hydrate="dusk-yacht">Launch Live 3D Yacht Fleet Here ▸</button>
+          </div>
+          <button type="button" class="dusk-viewer-exit" data-dusk-dispose="dusk-yacht" hidden>Exit 3D ✕</button>
+        </div>
+      </article>
+
+      <!-- Flagship Spread 02: NZ Bush Architecture & Interiors -->
+      <article class="dusk-spread is-alt">
+        <div class="dusk-viewer" id="dusk-arch" data-live-src="https://lab.assembl.co.nz/architecture/nz-architecture-configurator.html?embed=hero" data-live-title="NZ Bush Architecture &amp; Interiors — Live WebGPU 3D">
+          <img src="./img/flagship-arch.webp" width="800" height="514" loading="lazy" decoding="async" alt="Cantilevered 3-level New Zealand bush pavilion at twilight with glowing cutaway interiors">
+          <div class="dusk-viewer-cta">
+            <button type="button" class="dusk-btn-rose" data-dusk-hydrate="dusk-arch">Launch Live Bush Pavilion Here ▸</button>
+          </div>
+          <button type="button" class="dusk-viewer-exit" data-dusk-dispose="dusk-arch" hidden>Exit 3D ✕</button>
+        </div>
+        <div class="dusk-spread-copy">
+          <span class="mono-kicker">02 / ARCHITECTURE &amp; PROPERTY</span>
+          <h3>NZ Bush Architecture &amp; Interiors</h3>
+          <p>A 3-level cantilevered Aotearoa bush residence in glowing Twilight Dusk with Formhavn swatch selectors, shingled timber and stone cladding, native Pōhutukawa, Ponga and Nīkau planting, live LINZ parcel boundaries, Solstice sun path, and instant NZD proposals.</p>
+          <ul class="dusk-tags">
+            <li>Twilight + Daylight</li>
+            <li>Live LINZ &amp; HIRB</li>
+            <li>Cutaway Interiors</li>
+            <li>iPhone AR .usdz</li>
+            <li>NZD Proposal PDF</li>
+          </ul>
+          <div class="dusk-actions">
+            <button type="button" class="dusk-btn-rose" data-dusk-hydrate="dusk-arch">Enter Live 3D Pavilion ▸</button>
+            <a class="dusk-btn-line" href="https://lab.assembl.co.nz/architecture/nz-architecture-configurator.html" target="_blank" rel="noopener">Open Fullscreen ↗</a>
+            <a class="dusk-btn-line" href="#brief-architecture">Discuss an architectural twin →</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Companion Pair: Plan Studio 2D->3D + Taonga Atlas v7 -->
+      <div class="dusk-mini-grid">
+        <article class="dusk-mini">
+          <div class="dusk-mini-media">
+            <img src="./img/flagship-plan-studio.webp" width="800" height="514" loading="lazy" decoding="async" alt="Plan Studio converting a 2D architectural floor plan into a 3D twin with live NZBC checks">
+          </div>
+          <div class="dusk-mini-body">
+            <div>
+              <span class="mono-kicker" style="font:400 10.5px/1.4 PlexMono,ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#D9BACB">03 / 2D PLANS → 3D TWIN + POOL PRO BRIDGE</span>
+              <h3>Plan Studio</h3>
+              <p>Drop any 2D PDF, PNG, or IFC floor plan in the browser to measure linework, land it on LINZ 1 m LiDAR ground, pre-check NZ Building Code compliance, and send straight into Landscape &amp; Pool Pro with one click.</p>
+            </div>
+            <div class="dusk-actions">
+              <a class="dusk-btn-rose" href="https://lab.assembl.co.nz/plan-studio/studio/" target="_blank" rel="noopener">Open Plan Studio ↗</a>
+              <a class="dusk-btn-line" href="#brief-architecture">Use on your plans →</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="dusk-mini">
+          <div class="dusk-mini-media">
+            <img src="./img/flagship-taonga.webp" width="800" height="514" loading="lazy" decoding="async" alt="Aotearoa Taonga WebGPU Atlas showing native birds and marine fauna rendered in Three.js TSL">
+          </div>
+          <div class="dusk-mini-body">
+            <div>
+              <span class="mono-kicker" style="font:400 10.5px/1.4 PlexMono,ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#D9BACB">04 / PROCEDURAL SHADING &amp; NATURAL HISTORY</span>
+              <h3>Aotearoa Taonga WebGPU Atlas v7</h3>
+              <p>Ten indigenous fauna specimens — Kōtare, Tūī, Pīwakawaka, Kererū, Tāmure, Haku, Pāua, Tuatara, Pepetuna, and Kōura — demonstrating custom TSL plumage, micro-scales, and iridescent nacre within Apple Metal's 5-buffer budget.</p>
+            </div>
+            <div class="dusk-actions">
+              <a class="dusk-btn-rose" href="https://lab.assembl.co.nz/manu/taonga-atlas.html" target="_blank" rel="noopener">Open Taonga Atlas ↗</a>
+              <a class="dusk-btn-line" href="https://lab.assembl.co.nz/architecture/cladding-stone-studio.html" target="_blank" rel="noopener">Shingled Materials ↗</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  const stage = document.getElementById('agency-flagship-stage');
+  const poster = document.getElementById('agency-hero-poster');
+  const telemetry = document.getElementById('agency-telemetry');
+  const heroSub = document.getElementById('agency-hero-sub');
+  const fullLink = document.getElementById('agency-open-full');
+  const tablist = document.getElementById('agency-flagship-tabs');
+  const toggleBtn = document.getElementById('agency-toggle-title');
+  const enterBtn = document.getElementById('agency-enter-3d');
+  const fsBtn = document.getElementById('agency-stage-fs');
+  if (!stage || !tablist) return;
+
+  const tabs = [...tablist.querySelectorAll('.flagship-tab')];
+  let activeTab = tabs[0];
+  let frame = null;
+
+  function setStatus(text) {
+    const telSpan = telemetry?.querySelector('span');
+    if (telSpan) telSpan.textContent = text;
+  }
+
+  // Wait for exact first-frame paint from our zero-chrome ?embed=hero studio — never show an SVG placeholder!
+  window.addEventListener('message', (e) => {
+    if (!e.data || e.data.type !== 'assembl-hero-ready') return;
+    if (frame && e.source === frame.contentWindow) {
+      stage.classList.add('is-live');
+      stage.classList.remove('is-switching');
+      setStatus(activeTab?.dataset.telemetry || 'Live WebGPU · Drag to Orbit');
+    } else {
+      document.querySelectorAll('.dusk-viewer iframe').forEach((ifr) => {
+        if (e.source === ifr.contentWindow) {
+          ifr.parentElement.classList.add('is-live');
+        }
+      });
+    }
+  });
+
+  function ensureFrame(embedSrc, title) {
+    if (!frame) {
+      frame = document.createElement('iframe');
+      frame.allow = 'fullscreen; web-share';
+      frame.referrerPolicy = 'origin';
+      stage.appendChild(frame);
+    }
+    if (frame.getAttribute('src') !== embedSrc) {
+      stage.classList.remove('is-live');
+      stage.classList.add('is-switching');
+      setStatus('Warming ' + title + '…');
+      frame.title = title + ' — Live WebGPU 3D';
+      frame.setAttribute('src', embedSrc);
+    }
+  }
+
+  function setExploring(on) {
+    stage.classList.toggle('is-exploring', on);
+    toggleBtn.setAttribute('aria-pressed', String(on));
+    toggleBtn.textContent = on ? 'Show Title' : 'Explore 3D';
+  }
+
+  function activateTab(tab, userTriggered) {
+    if (!tab) return;
+    activeTab = tab;
+    tabs.forEach((t) => {
+      const active = t === tab;
+      t.setAttribute('aria-selected', String(active));
+      t.tabIndex = active ? 0 : -1;
+    });
+    tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+
+    const embedSrc = tab.dataset.embed;
+    const fullSrc = tab.dataset.full;
+    const title = tab.dataset.title || '';
+    if (poster && tab.dataset.poster) {
+      const pic = poster.closest('picture');
+      const mobileSrc = pic?.querySelector('source');
+      if (mobileSrc) mobileSrc.srcset = tab.dataset.poster;
+      poster.src = tab.dataset.poster;
+    }
+    fullLink.href = fullSrc;
+    heroSub.textContent = tab.dataset.sub || '';
+
+    ensureFrame(embedSrc, title);
+    if (userTriggered) setExploring(true);
+  }
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => activateTab(tab, true));
+    tab.addEventListener('keydown', (e) => {
+      let next = -1;
+      if (e.key === 'ArrowRight') next = (index + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = tabs.length - 1;
+      if (next >= 0) {
+        e.preventDefault();
+        tabs[next].focus();
+        tabs[next].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    });
+  });
+
+  enterBtn?.addEventListener('click', () => {
+    ensureFrame(activeTab.dataset.embed, activeTab.dataset.title || 'Live Studio');
+    setExploring(true);
+  });
+
+  toggleBtn?.addEventListener('click', () => {
+    const next = !stage.classList.contains('is-exploring');
+    if (next && !frame) {
+      ensureFrame(activeTab.dataset.embed, activeTab.dataset.title || 'Live Studio');
+    }
+    setExploring(next);
+  });
+
+  fsBtn?.addEventListener('click', () => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else if (stage.requestFullscreen) {
+      stage.requestFullscreen().catch(() => { window.open(fullLink.href, '_blank', 'noopener'); });
+    } else {
+      window.open(fullLink.href, '_blank', 'noopener');
+    }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    if (fsBtn) fsBtn.textContent = document.fullscreenElement ? 'Exit Fullscreen ✕' : 'Fullscreen ⛶';
+  });
+
+  // Auto-mount the primary flagship hero unless Save-Data / reduced-data / still mode is active
+  const limited = navigator.connection?.saveData
+    || matchMedia('(prefers-reduced-data: reduce)').matches
+    || new URLSearchParams(location.search).get('renderer') === 'still';
+  if (!limited && tabs[0]) {
+    ensureFrame(tabs[0].dataset.embed, tabs[0].dataset.title || 'Landscape & Pool Pro');
+  }
+
+  // Click-to-hydrate zero-chrome Dusk flagship spreads (max 1 inline spotlight active at a time)
+  const viewers = [...document.querySelectorAll('.dusk-viewer')];
+  function disposeViewer(el) {
+    if (!el) return;
+    const ifr = el.querySelector('iframe');
+    if (ifr) ifr.remove();
+    el.classList.remove('is-live');
+    const exitBtn = el.querySelector('.dusk-viewer-exit');
+    if (exitBtn) exitBtn.hidden = true;
+  }
+  function hydrateViewer(id) {
+    const el = document.getElementById(id);
+    if (!el || el.querySelector('iframe')) return;
+    viewers.forEach((other) => { if (other !== el) disposeViewer(other); });
+    const ifr = document.createElement('iframe');
+    ifr.src = el.dataset.liveSrc;
+    ifr.title = el.dataset.liveTitle || 'Live WebGPU 3D Experience';
+    ifr.allow = 'fullscreen; web-share';
+    el.appendChild(ifr);
+    const exitBtn = el.querySelector('.dusk-viewer-exit');
+    if (exitBtn) exitBtn.hidden = false;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  document.querySelectorAll('[data-dusk-hydrate]').forEach((btn) => {
+    btn.addEventListener('click', () => hydrateViewer(btn.dataset.duskHydrate));
+  });
+  document.querySelectorAll('[data-dusk-dispose]').forEach((btn) => {
+    btn.addEventListener('click', () => disposeViewer(document.getElementById(btn.dataset.duskDispose)));
+  });
+})();
+</script>
 <section id="work" class="pavilion-project" aria-labelledby="project-name"><div><p class="agency-place">Architectural visualisation · Waiheke Pavilion</p><h2 id="project-name">Let clients walk through your design before it’s built.</h2></div><div><p>We turn architectural drawings into a model you can share with a client. In the Waiheke Pavilion, walk from the deck to the kitchen, move the furniture and see whether the living room works for the way they live. <a href="#brief-architecture">Talk to us about your plans ↗</a></p><nav class="project-choices" aria-label="Walk to a room"><a href="/pavilion/assets/room-living-browser.webp" data-walk-to="living">Living room</a><a href="/pavilion/assets/room-kitchen.webp" data-walk-to="kitchen">Kitchen</a><a href="/pavilion/assets/room-bedroom.webp" data-walk-to="bedroom">Bedroom</a></nav></div></section><section class="journey" id="pavilion" aria-labelledby="project-name"><div class="pinned">
 <div class="vista" id="vista" tabindex="0" role="group" aria-label="Interactive pavilion. Use the view buttons or left and right arrow keys to move."><picture><source type="image/avif" media="(max-width:680px)" srcset="/pavilion/assets/pavilion-mobile.avif?v=02ae2cb158"><source media="(max-width:680px)" srcset="/pavilion/assets/pavilion-mobile.webp?v=d57ddad6b7"><source type="image/avif" srcset="/pavilion/assets/pavilion.avif?v=22113086ac"><img id="scene-poster" loading="lazy" decoding="async" src="/pavilion/assets/pavilion.webp?v=d69b7b9ae5" alt="An eye-level view across hillside planting to a long, timber-lined pavilion and its raised veranda."></picture><img id="journey-still" hidden aria-hidden="true" alt=""><img id="room-poster" hidden alt=""><span class="room-still-tag" aria-hidden="true">Still view</span><div id="gpu"></div><div class="room-lens" id="room-lens" aria-hidden="true"><img alt="" width="2100" height="1200"><i></i></div>
 <div class="scene-titles" aria-hidden="true"><div class="scene-title opening-title"><span>Marketing for</span> <span>the agentic era.</span></div><div class="scene-title roof-title"><span>From plans</span> <span>to places.</span></div></div>
@@ -483,7 +1325,7 @@ html.agency-landing #pavilion.journey{height:auto;min-height:0}
 <article id="transport" class="transport"><header class="transport-head"><p class="eyebrow">Transport / Tāmaki Makaurau</p><h3>Auckland Live</h3><p>Follow a bus, train or ferry at its last reported position. Switch vehicles or open your route before you leave.</p></header>
 <div class="city-window" id="auckland-city"><img src="/pavilion/assets/auckland-live.webp?v=f302d454c9" loading="lazy" alt="A modelled passenger ferry at a reported position on the Waitematā Harbour, with Auckland behind it."><div id="city-host"></div></div>
 <div class="transport-controls"><div class="fleet-modes" role="group" aria-label="Follow a reported vehicle"><button type="button" data-mode="bus" disabled>Bus</button><button type="button" data-mode="ferry" disabled>Ferry</button><button type="button" data-mode="train" disabled>Train</button></div><p id="ak-status" role="status">Auckland Transport vehicle positions</p><button type="button" id="ak-fly" hidden>Next vehicle</button><a id="ak-trip" href="https://lab.assembl.co.nz/auckland/live/?view=3d">Open Auckland Live ↗</a><form action="https://lab.assembl.co.nz/auckland/live/" method="get"><input type="hidden" name="view" value="3d"><label for="ak-route">Find a route</label><input id="ak-route" name="route" placeholder="e.g. 70 or NX1" required maxlength="16"><button>Find route ↗</button></form></div>
-<p class="survey-source">Vehicle models illustrate the fleet type. Locations come from the latest Auckland Transport reports. Landmark distances use Auckland Transport’s <a href="https://at.govt.nz/about-us/at-data-sources/general-transit-feed-specification">published stop locations</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). City model from LINZ terrain, Auckland Council aerial photography and OpenStreetMap buildings. Ferry façade and glazing textures adapted from <a href="https://commons.wikimedia.org/wiki/File:Auckland_Ferry_Terminal_from_Harbour.jpg">Alexander Klink’s harbour photograph</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>). <a href="https://www.openstreetmap.org/copyright">OpenStreetMap credits</a> · <a href="https://registry.opendata.aws/nz-imagery/">Aerial imagery source</a>.</p></article><div class="more-tools"><a class="tool" target="_blank" rel="noopener" href="https://lab.assembl.co.nz/reality/"><img loading="lazy" decoding="async" src="./img/preview-landscape-v6.jpg" alt="Photorealistic 3D Gaussian Splat reality capture combined with live architectural design."><noscript><img loading="lazy" decoding="async" src="./img/preview-landscape-v6.jpg" alt="Reality Capture 3DGS Showcase."></noscript><div><p class="eyebrow">Reality Capture · 3D Gaussian Splatting</p><h4>Walk real spaces in the browser ↗</h4><p>Turn a 2-minute iPhone scan into a 60 FPS photographic walkthrough—then test new gardens, pools and finishes live inside it.</p></div></a><a class="tool" target="_blank" rel="noopener" href="https://lab.assembl.co.nz/architecture/"><img loading="lazy" decoding="async" src="./img/preview-pavilion-os.jpg" alt="Sunlit New Zealand coastal pavilion with Blender Nīkau palms, Pōhutukawa and reflecting pool."><noscript><img loading="lazy" decoding="async" src="./img/preview-pavilion-os.jpg" alt="Architecture OS coastal pavilion walkthrough."></noscript><div><p class="eyebrow">Client Approvals · Virtual Walkthrough</p><h4>Approve the home before you build ↗</h4><p>Walk clients through rooms, daylight and material choices in one sitting — cutting sign-off delays and costly on-site changes.</p></div></a><a class="tool" target="_blank" rel="noopener" href="https://lab.assembl.co.nz/architecture/#/envelope"><img loading="lazy" decoding="async" src="./img/preview-live-envelope.jpg" alt="3D LINZ parcel with 1 m LiDAR contours, frosted HIRB daylight envelope, wind vectors and IoT sensors."><noscript><img loading="lazy" decoding="async" src="./img/preview-live-envelope.jpg" alt="Live Site, HIRB Envelope and IoT Twin."></noscript><div><p class="eyebrow">Site Feasibility · Instant Compliance</p><h4>Check any NZ section in seconds ↗</h4><p>Type any New Zealand address to test boundaries, sunlight envelopes and site constraints with clients before committing to full drawings.</p></div></a><nav class="project-index" aria-label="More projects"><a data-open-roof href="/?view=pavilion&amp;roof=lift#pavilion">Lift the Pavilion roof <span>↗</span></a><a id="architecture" href="https://lab.assembl.co.nz/plan-studio/twins/16a/">16A · Review a floor plan in 3D <span>↗</span></a><a href="/work/">Agency project archive <span>↗</span></a></nav></div></section>
+<p class="survey-source">Vehicle models illustrate the fleet type. Locations come from the latest Auckland Transport reports. Landmark distances use Auckland Transport’s <a href="https://at.govt.nz/about-us/at-data-sources/general-transit-feed-specification">published stop locations</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). City model from LINZ terrain, Auckland Council aerial photography and OpenStreetMap buildings. Ferry façade and glazing textures adapted from <a href="https://commons.wikimedia.org/wiki/File:Auckland_Ferry_Terminal_from_Harbour.jpg">Alexander Klink’s harbour photograph</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>). <a href="https://www.openstreetmap.org/copyright">OpenStreetMap credits</a> · <a href="https://registry.opendata.aws/nz-imagery/">Aerial imagery source</a>.</p></article><div class="more-tools"><a class="tool" target="_blank" rel="noopener" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-pool-configurator.html"><img loading="lazy" decoding="async" width="800" height="514" src="./img/flagship-pool.webp" alt="Standalone Architectural Pool Configurator with LINZ parcel boundary and 35,000 L Building Act consent check."><div><p class="eyebrow">Standalone Pool Studio · Clause F9 &amp; 35,000 L</p><h4>Fit a pool on any NZ section ↗</h4><p>Test 5 pool shapes including draggable freeform on real LINZ boundaries with instant 35,000 L consent checks and Rec 10s capture.</p></div></a><a class="tool" target="_blank" rel="noopener" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-pbr-material-lab.html"><img loading="lazy" decoding="async" width="800" height="514" src="./img/flagship-materials.webp" alt="4K WebGPU PBR Material Lab baking procedural New Zealand stone, timber and metal packs."><div><p class="eyebrow">4K PBR Material Lab · Procedural Surfaces</p><h4>Author and bake 4K NZ materials ↗</h4><p>Build procedural stone, cedar, concrete, and metal surfaces in WebGPU and export 5-map 4K packs plus portable JSON presets.</p></div></a><a class="tool" target="_blank" rel="noopener" href="https://lab.assembl.co.nz/auckland/live/bus-live-3d.html"><img loading="lazy" decoding="async" width="800" height="514" src="./img/flagship-bus.webp" alt="Auckland Live 3D Bus Tracker along St Heliers to Waitematā Route 413."><div><p class="eyebrow">Civic Telemetry · Live Auckland Transport</p><h4>Track Route 413 buses in real-time 3D ↗</h4><p>Live AT vehicle telemetry interpolated along the St Heliers – Waitematā corridor with 13 corridor stops and live ETAs.</p></div></a><a class="tool" target="_blank" rel="noopener" href="https://lab.assembl.co.nz/reality/"><img loading="lazy" decoding="async" src="./img/preview-landscape-v6.jpg" alt="Photorealistic 3D Gaussian Splat reality capture combined with live architectural design."><noscript><img loading="lazy" decoding="async" src="./img/preview-landscape-v6.jpg" alt="Reality Capture 3DGS Showcase."></noscript><div><p class="eyebrow">Reality Capture · 3D Gaussian Splatting</p><h4>Walk real spaces in the browser ↗</h4><p>Turn a 2-minute iPhone scan into a 60 FPS photographic walkthrough—then test new gardens, pools and finishes live inside it.</p></div></a><a class="tool" target="_blank" rel="noopener" href="https://lab.assembl.co.nz/architecture/"><img loading="lazy" decoding="async" src="./img/preview-pavilion-os.jpg" alt="Sunlit New Zealand coastal pavilion with Blender Nīkau palms, Pōhutukawa and reflecting pool."><noscript><img loading="lazy" decoding="async" src="./img/preview-pavilion-os.jpg" alt="Architecture OS coastal pavilion walkthrough."></noscript><div><p class="eyebrow">Client Approvals · Virtual Walkthrough</p><h4>Approve the home before you build ↗</h4><p>Walk clients through rooms, daylight and material choices in one sitting — cutting sign-off delays and costly on-site changes.</p></div></a><a class="tool" target="_blank" rel="noopener" href="https://lab.assembl.co.nz/architecture/#/envelope"><img loading="lazy" decoding="async" src="./img/preview-live-envelope.jpg" alt="3D LINZ parcel with 1 m LiDAR contours, frosted HIRB daylight envelope, wind vectors and IoT sensors."><noscript><img loading="lazy" decoding="async" src="./img/preview-live-envelope.jpg" alt="Live Site, HIRB Envelope and IoT Twin."></noscript><div><p class="eyebrow">Site Feasibility · Instant Compliance</p><h4>Check any NZ section in seconds ↗</h4><p>Type any New Zealand address to test boundaries, sunlight envelopes and site constraints with clients before committing to full drawings.</p></div></a><nav class="project-index" aria-label="More projects"><a data-open-roof href="/?view=pavilion&amp;roof=lift#pavilion">Lift the Pavilion roof <span>↗</span></a><a id="architecture" href="https://lab.assembl.co.nz/plan-studio/twins/16a/">16A · Review a floor plan in 3D <span>↗</span></a><a href="https://lab.assembl.co.nz/" target="_blank" rel="noopener">Explore assembl. Lab <span>↗</span></a><a href="/work/">Agency project archive <span>↗</span></a></nav></div></section>
 <div class="studio-info"><details id="studio-details"><summary>About the agency &amp; common questions</summary><div class="original-studio"><section class="band sec what" id="what" aria-labelledby="what-h">
   <div class="wrap">
     <h2 id="what-h">What we can build with you.</h2>
@@ -558,7 +1400,7 @@ html.agency-landing #pavilion.journey{height:auto;min-height:0}
       <details class="q"><summary><span class="qt">How do I start?</span><i class="plus" aria-hidden="true"></i></summary><p class="a">Use <a href="#contact">Start a project</a> to get in touch. Send a line about your business and what you'd like to do, and we'll reply to set up a conversation.</p></details>
     </div>
   </div>
-</section></div></details></div><section id="contact"><div class="contact-inner" id="start"><div><p class="eyebrow">Contact the studio</p><h2>What would you like to make?</h2></div><div id="contact-choices"><div class="brief" id="brief-16a"><p>Architecture enquiry · Two timber homes</p><p class="case-context" id="arch-context">Evening exterior</p><a href="mailto:assembl@assembl.co.nz?subject=A%20project%20like%2016A&amp;body=I%20was%20looking%20at%20the%2016A%20evening%20exterior%20study.">Start an email ↗</a><a class="back-case" href="#architecture">Return to 16A ↑</a></div><div class="brief" id="brief-tides"><p>Data enquiry · Waitematā Tides</p><p class="case-context" id="tides-context">25 November 2026</p><a href="mailto:assembl@assembl.co.nz?subject=A%20project%20like%20Waitemat%C4%81%20Tides&amp;body=I%20was%20looking%20at%20the%2025%20November%202026%20tide%20study.">Start an email ↗</a><a class="back-case" href="#tides">Return to the tide study ↑</a></div><div class="general"><p>Strategy, campaigns or a working model.</p><a href="mailto:assembl@assembl.co.nz?subject=assembl">Start a conversation ↗</a></div></div></div></section></main>
+</section></div></details></div><section id="contact"><div class="contact-inner" id="start"><div><p class="eyebrow">Contact the studio</p><h2>What would you like to make?</h2></div><div id="contact-choices"><div class="brief" id="brief-marine"><p>Marine configurator enquiry · White-label Yacht Fleet</p><p class="case-context">Factory Rhino / SolidWorks CAD in live WebGPU</p><a href="mailto:assembl@assembl.co.nz?subject=White-label%20NZ%20Marine%203D%20Configurator&amp;body=I%20was%20looking%20at%20the%20NZ%20Luxury%20Motor%20Yacht%20Fleet%20configurator%20and%20would%20like%20to%20discuss%20our%20vessels.">Start an email ↗</a><a class="back-case" href="#flagships">Return to Flagships ↑</a></div><div class="brief" id="brief-architecture"><p>Architecture enquiry · 3D Twin &amp; Configurator</p><p class="case-context">Bush Pavilion, Waiheke walkthrough, or Plan Studio</p><a href="mailto:assembl@assembl.co.nz?subject=Architectural%203D%20Configurator%20%2F%20Plan%20Twin&amp;body=I%20was%20looking%20at%20your%20architectural%203D%20studios%20and%20would%20like%20to%20discuss%20a%20project.">Start an email ↗</a><a class="back-case" href="#flagships">Return to Flagships ↑</a></div><div class="brief" id="brief-landscape"><p>Landscape &amp; Pool enquiry · Landscape &amp; Pool Pro</p><p class="case-context">Interactive pool, native planting &amp; Clause F9 compliance</p><a href="mailto:assembl@assembl.co.nz?subject=Landscape%20%26%20Pool%203D%20Configurator&amp;body=I%20was%20looking%20at%20Landscape%20%26%20Pool%20Pro%20and%20would%20like%20to%20discuss%20a%20custom%20tool.">Start an email ↗</a><a class="back-case" href="#garden">Return to top ↑</a></div><div class="brief" id="brief-16a"><p>Architecture enquiry · Two timber homes</p><p class="case-context" id="arch-context">Evening exterior</p><a href="mailto:assembl@assembl.co.nz?subject=A%20project%20like%2016A&amp;body=I%20was%20looking%20at%20the%2016A%20evening%20exterior%20study.">Start an email ↗</a><a class="back-case" href="#architecture">Return to 16A ↑</a></div><div class="brief" id="brief-tides"><p>Data enquiry · Waitematā Tides</p><p class="case-context" id="tides-context">25 November 2026</p><a href="mailto:assembl@assembl.co.nz?subject=A%20project%20like%20Waitemat%C4%81%20Tides&amp;body=I%20was%20looking%20at%20the%2025%20November%202026%20tide%20study.">Start an email ↗</a><a class="back-case" href="#tides">Return to the tide study ↑</a></div><div class="general"><p>Strategy, campaigns or a working model.</p><a href="mailto:assembl@assembl.co.nz?subject=assembl">Start a conversation ↗</a></div></div></div></section></main>
 <footer><div><img src="/pavilion/assets/mark.png" alt="">Tāmaki Makaurau Auckland, Aotearoa</div><nav aria-label="Footer"><a href="/work/">All agency work</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav><button id="sound" aria-pressed="false" aria-label="Enable interface click sound" hidden>Sound off</button></footer><style id="guide-inline-css">
 .guide-wrap .ask-fab{position:fixed;right:var(--pad);bottom:22px;z-index:60;display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:12px 18px;border:1px solid #FFFDFB;background:#654A4E;color:#FFFDFB;font:500 14px/1 Instrument,Arial,sans-serif;cursor:pointer;box-shadow:0 8px 26px rgba(36,11,33,.22)}
 .guide-wrap .ask-fab i{width:8px;height:8px;border-radius:50%;background:#E3D0D2;display:inline-block}

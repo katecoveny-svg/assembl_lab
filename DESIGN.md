@@ -3,6 +3,14 @@
 The design system for the Lab home (`/`, built by `scripts/build-lab-home.cjs`), the shared Lab chrome on every
 experiment page (`lab/navigation.js`), and anything new on this site.
 
+**Since 2 Dec 2026 the Lab home (`/`) is the catalogue of every working tool**, built from one shared list:
+`node tools/catalogue/build.mjs <inventory catalogue.json>` writes `catalogue/tools.json` (served), the stills in
+`catalogue/shots/`, and the static copy of the list inside `index.html` between the `<!-- catalogue:… -->` markers.
+Names, promises, flagships and exclusions live in `tools/catalogue/overrides.json`; the page wears
+`catalogue/catalogue.css` and `catalogue/catalogue.js` (search, group chips, Lenis and one rAF loop from
+`tools/scroll-kit`). `scripts/build-lab-home.cjs` and `scripts/check-lab-home.cjs` describe the older story page:
+do not run them against this `index.html`. Test: `node --test tests/catalogue/*.test.mjs`.
+
 **Since 13 Nov 2026 the Lab wears the standard of assembl.co.nz's new home page** (Kate: "I need the lab.assembl page
 brought up to the same standard"), layered on the site-v2 foundation of 8 Nov: an inky plum ground with warm ivory
 surfaces, Instrument Sans at 500 for display, IBM Plex Mono labels, a first screen that says what the Lab is, lift and

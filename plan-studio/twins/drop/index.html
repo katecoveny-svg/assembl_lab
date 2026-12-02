@@ -7,7 +7,7 @@
     <meta name="description" content="Drop a plan PDF, plan model, IFC or GLB and get a furnished, finished three.js r187 twin to render: live WebGPU view, path-traced stills, fly-through video and downloads." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="./assets/twin-BpICUfHW.js"></script>
+    <script type="module" crossorigin src="./assets/twin-AVUBZyAj.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/twin-ioCWeajc.css">
     <link rel="stylesheet" href="/plan-studio/twins/css/twin-fixes.css?v=1">
   </head>
@@ -36,6 +36,13 @@
           <div class="grid2">
             <label>Date <input type="date" id="sundate" /></label>
             <label>Time <output id="suntimeout" class="mono"></output><input type="range" id="suntime" min="5" max="23" step="0.5" /></label>
+          </div>
+          <div id="skybox" hidden>
+            <label class="slider">Sky <select id="skypreset" aria-label="Sky and sun look"></select></label>
+            <div id="skyfine" hidden>
+              <label class="slider">Sun bearing <output id="skyazout" class="mono"></output><input type="range" id="skyaz" min="0" max="359" step="1" /></label>
+              <label class="slider">Sun height <output id="skyelout" class="mono"></output><input type="range" id="skyel" min="2" max="70" step="1" /></label>
+            </div>
           </div>
           <div class="row wrap"><button class="pill" data-sunpreset="06-21 12">Midwinter noon</button><button class="pill" data-sunpreset="09-22 9">Equinox 9 am</button><button class="pill" data-sunpreset="12-21 17">Midsummer 5 pm</button></div>
           <p class="mono small" id="sunread"></p>

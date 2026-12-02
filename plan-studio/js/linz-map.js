@@ -24,6 +24,10 @@ if(pane){
         }
       }
       svg.toggleAttribute('hidden',!(context.parcels.features.length||context.buildings.features.length));
+      globalThis.__planStudioLinzContext={point,context};
+      globalThis.dispatchEvent?.(new CustomEvent('planstudio:linz-loaded',{detail:{point,context}}));
+      const bridgeRow=pane.querySelector('[data-linz-bridge-row]');
+      if(bridgeRow)bridgeRow.hidden=!(context.parcels.features.length||context.buildings.features.length);
       out.textContent=context.parcelStatus+' · '+context.buildingStatus+
         (context.capturedThrough?' · Latest outline imagery '+context.capturedThrough:'')+
         (context.parcelLayerDate?' · Parcel layer edited '+context.parcelLayerDate:'');
