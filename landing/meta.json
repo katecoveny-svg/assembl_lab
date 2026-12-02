@@ -1,0 +1,557 @@
+{
+ "about": "Baked by tools/lidar-landing (bake-heights.mjs, pack.py) from LINZ open LiDAR and aerial photos. Do not edit by hand.",
+ "crs": "EPSG:2193 NZTM2000, heights in metres above NZVD2016",
+ "sea": -1.14,
+ "grids": {
+  "ov": {
+   "w": 850,
+   "h": 850,
+   "cell": 4,
+   "west": 1756300,
+   "north": 5921801,
+   "east": 1759700,
+   "south": 5918401,
+   "min": -2.7,
+   "max": 337.3,
+   "photos": [
+    {
+     "file": "ov-1k.webp",
+     "px": 1024,
+     "metresPerPixel": 3.32,
+     "tiles": 48
+    },
+    {
+     "file": "ov-2k.webp",
+     "px": 2048,
+     "metresPerPixel": 1.66,
+     "tiles": 48
+    }
+   ]
+  },
+  "dt": {
+   "w": 650,
+   "h": 650,
+   "cell": 2,
+   "west": 1758000,
+   "north": 5920050,
+   "east": 1759300,
+   "south": 5918750,
+   "min": 3.1,
+   "max": 105.1,
+   "photos": [
+    {
+     "file": "dt.webp",
+     "px": 2048,
+     "metresPerPixel": 0.635,
+     "tiles": 6
+    }
+   ]
+  },
+  "ct": {
+   "w": 625,
+   "h": 625,
+   "cell": 2,
+   "west": 1756500,
+   "north": 5921150,
+   "east": 1757750,
+   "south": 5919900,
+   "min": -2.7,
+   "max": 352,
+   "photos": [
+    {
+     "file": "ct.webp",
+     "px": 2048,
+     "metresPerPixel": 0.61,
+     "tiles": 9
+    }
+   ]
+  },
+  "tr": {
+   "w": 240,
+   "h": 240,
+   "cell": 1,
+   "west": 1758286,
+   "north": 5919136,
+   "east": 1758526,
+   "south": 5918896,
+   "min": 64.2,
+   "max": 104,
+   "photos": [
+    {
+     "file": "tr.webp",
+     "px": 1600,
+     "metresPerPixel": 0.15,
+     "tiles": 2
+    }
+   ]
+  }
+ },
+ "bytes": {
+  "ov-grid": 1052759,
+  "ov-1k": 239592,
+  "ov-2k": 887126,
+  "dt-grid": 633770,
+  "dt": 749794,
+  "ct-grid": 577972,
+  "ct": 761682,
+  "tr-grid": 32548,
+  "tr": 248458
+ },
+ "tree": {
+  "height": 16.2,
+  "top": 88.8,
+  "ground": 72.6,
+  "crownCells": 365,
+  "crownWidth": 21.6
+ },
+ "places": {
+  "harbour": {
+   "e": 1757980,
+   "n": 5921560,
+   "ground": -1.1,
+   "top": -0.7,
+   "lat": -36.83867,
+   "lon": 174.77172
+  },
+  "city": {
+   "e": 1757109.5,
+   "n": 5920488.5,
+   "ground": 30.3,
+   "top": 354.7,
+   "lat": -36.84847,
+   "lon": 174.76218
+  },
+  "ferry": {
+   "e": 1757538,
+   "n": 5921085,
+   "ground": 3.2,
+   "top": 45,
+   "lat": -36.84302,
+   "lon": 174.76686
+  },
+  "bush": {
+   "e": 1758165,
+   "n": 5919640,
+   "ground": 27.2,
+   "top": 43.5,
+   "lat": -36.85593,
+   "lon": 174.77419
+  },
+  "museum": {
+   "e": 1758478,
+   "n": 5919150,
+   "ground": 78.1,
+   "top": 102,
+   "lat": -36.8603,
+   "lon": 174.7778
+  },
+  "section": {
+   "e": 1759035,
+   "n": 5919310,
+   "ground": 64.3,
+   "top": 88.4,
+   "lat": -36.85876,
+   "lon": 174.78401
+  },
+  "backyard": {
+   "e": 1759075,
+   "n": 5919511,
+   "ground": 48.9,
+   "top": 49,
+   "lat": -36.85694,
+   "lon": 174.78442
+  },
+  "tree": {
+   "e": 1758401.5,
+   "n": 5919012.5,
+   "ground": 72.6,
+   "top": 88.8,
+   "lat": -36.86155,
+   "lon": 174.77697
+  }
+ },
+ "totalBytes": 5183701,
+ "source": {
+  "heights": {
+   "dem": "New Zealand LiDAR 1m DEM",
+   "dsm": "New Zealand LiDAR 1m DSM",
+   "files": [
+    "https://nz-elevation.s3.ap-southeast-2.amazonaws.com/new-zealand/new-zealand/dem_1m/2193/BA32.tiff",
+    "https://nz-elevation.s3.ap-southeast-2.amazonaws.com/new-zealand/new-zealand/dsm_1m/2193/BA32.tiff"
+   ],
+   "read": "2026-12-02",
+   "surveys": {
+    "harbour": {
+     "at": {
+      "e": 1757600,
+      "n": 5921150,
+      "lat": -36.84242,
+      "lon": 174.76754
+     },
+     "ground": {
+      "sheetRecord": "https://nz-elevation.s3.ap-southeast-2.amazonaws.com/new-zealand/new-zealand/dem_1m/2193/BA32.json",
+      "sheetUpdated": "2026-01-19",
+      "tile": "BA32_10000_0401",
+      "surveys": [
+       {
+        "title": "Auckland North LiDAR 1m DEM (2016-2018)",
+        "licence": "CC-BY-4.0",
+        "licensors": [
+         "Auckland Council"
+        ],
+        "captured": {
+         "from": "2016-08-16",
+         "to": "2018-08-09"
+        },
+        "path": "auckland/auckland-north_2016-2018"
+       },
+       {
+        "title": "Auckland Part 1 LiDAR 1m DEM (2024)",
+        "licence": "CC-BY-4.0",
+        "licensors": [
+         "Regional Software Holdings Limited"
+        ],
+        "captured": {
+         "from": "2024-04-30",
+         "to": "2024-06-27"
+        },
+        "path": "auckland/auckland-part-1_2024"
+       }
+      ]
+     },
+     "surface": {
+      "sheetRecord": "https://nz-elevation.s3.ap-southeast-2.amazonaws.com/new-zealand/new-zealand/dsm_1m/2193/BA32.json",
+      "sheetUpdated": "2025-07-07",
+      "tile": "BA32_10000_0401",
+      "surveys": [
+       {
+        "title": "Auckland North LiDAR 1m DSM (2016-2018)",
+        "licence": "CC-BY-4.0",
+        "licensors": [
+         "Auckland Council"
+        ],
+        "captured": {
+         "from": "2016-08-16",
+         "to": "2018-08-09"
+        },
+        "path": "auckland/auckland-north_2016-2018"
+       },
+       {
+        "title": "Auckland Part 1 LiDAR 1m DSM (2024)",
+        "licence": "CC-BY-4.0",
+        "licensors": [
+         "Regional Software Holdings Limited"
+        ],
+        "captured": {
+         "from": "2024-04-30",
+         "to": "2024-06-27"
+        },
+        "path": "auckland/auckland-part-1_2024"
+       }
+      ]
+     }
+    },
+    "city": {
+     "at": {
+      "e": 1757111,
+      "n": 5920485,
+      "lat": -36.8485,
+      "lon": 174.7622
+     },
+     "ground": {
+      "sheetRecord": "https://nz-elevation.s3.ap-southeast-2.amazonaws.com/new-zealand/new-zealand/dem_1m/2193/BA32.json",
+      "sheetUpdated": "2026-01-19",
+      "tile": "BA32_10000_0401",
+      "surveys": [
+       {
+        "title": "Auckland North LiDAR 1m DEM (2016-2018)",
+        "licence": "CC-BY-4.0",
+        "licensors": [
+         "Auckland Council"
+        ],
+        "captured": {
+         "from": "2016-08-16",
+         "to": "2018-08-09"
+        },
+        "path": "auckland/auckland-north_2016-2018"
+       },
+       {
+        "title": "Auckland Part 1 LiDAR 1m DEM (2024)",
+        "licence": "CC-BY-4.0",
+        "licensors": [
+         "Regional Software Holdings Limited"
+        ],
+        "captured": {
+         "from": "2024-04-30",
+         "to": "2024-06-27"
+        },
+        "path": "auckland/auckland-part-1_2024"
+       }
+      ]
+     },
+     "surface": {
+      "sheetRecord": "https://nz-elevation.s3.ap-southeast-2.amazonaws.com/new-zealand/new-zealand/dsm_1m/2193/BA32.json",
+      "sheetUpdated": "2025-07-07",
+      "tile": "BA32_10000_0401",
+      "surveys": [
+       {
+        "title": "Auckland North LiDAR 1m DSM (2016-2018)",
+        "licence": "CC-BY-4.0",
+        "licensors": [
+         "Auckland Council"
+        ],
+        "captured": {
+         "from": "2016-08-16",
+         "to": "2018-08-09"
+        },
+        "path": "auckland/auckland-north_2016-2018"
+       },
+       {
+        "title": "Auckland Part 1 LiDAR 1m DSM (2024)",
+        "licence": "CC-BY-4.0",
+        "licensors": [
+         "Regional Software Holdings Limited"
+        ],
+        "captured": {
+         "from": "2024-04-30",
+         "to": "2024-06-27"
+        },
+        "path": "auckland/auckland-part-1_2024"
+       }
+      ]
+     }
+    },
+    "domain": {
+     "at": {
+      "e": 1758372,
+      "n": 5919218,
+      "lat": -36.8597,
+      "lon": 174.7766
+     },
+     "ground": {
+      "sheetRecord": "https://nz-elevation.s3.ap-southeast-2.amazonaws.com/new-zealand/new-zealand/dem_1m/2193/BA32.json",
+      "sheetUpdated": "2026-01-19",
+      "tile": "BA32_10000_0401",
+      "surveys": [
+       {
+        "title": "Auckland North LiDAR 1m DEM (2016-2018)",
+        "licence": "CC-BY-4.0",
+        "licensors": [
+         "Auckland Council"
+        ],
+        "captured": {
+         "from": "2016-08-16",
+         "to": "2018-08-09"
+        },
+        "path": "auckland/auckland-north_2016-2018"
+       },
+       {
+        "title": "Auckland Part 1 LiDAR 1m DEM (2024)",
+        "licence": "CC-BY-4.0",
+        "licensors": [
+         "Regional Software Holdings Limited"
+        ],
+        "captured": {
+         "from": "2024-04-30",
+         "to": "2024-06-27"
+        },
+        "path": "auckland/auckland-part-1_2024"
+       }
+      ]
+     },
+     "surface": {
+      "sheetRecord": "https://nz-elevation.s3.ap-southeast-2.amazonaws.com/new-zealand/new-zealand/dsm_1m/2193/BA32.json",
+      "sheetUpdated": "2025-07-07",
+      "tile": "BA32_10000_0401",
+      "surveys": [
+       {
+        "title": "Auckland North LiDAR 1m DSM (2016-2018)",
+        "licence": "CC-BY-4.0",
+        "licensors": [
+         "Auckland Council"
+        ],
+        "captured": {
+         "from": "2016-08-16",
+         "to": "2018-08-09"
+        },
+        "path": "auckland/auckland-north_2016-2018"
+       },
+       {
+        "title": "Auckland Part 1 LiDAR 1m DSM (2024)",
+        "licence": "CC-BY-4.0",
+        "licensors": [
+         "Regional Software Holdings Limited"
+        ],
+        "captured": {
+         "from": "2024-04-30",
+         "to": "2024-06-27"
+        },
+        "path": "auckland/auckland-part-1_2024"
+       }
+      ]
+     }
+    },
+    "parnell": {
+     "at": {
+      "e": 1758687,
+      "n": 5919845,
+      "lat": -36.854,
+      "lon": 174.78
+     },
+     "ground": {
+      "sheetRecord": "https://nz-elevation.s3.ap-southeast-2.amazonaws.com/new-zealand/new-zealand/dem_1m/2193/BA32.json",
+      "sheetUpdated": "2026-01-19",
+      "tile": "BA32_10000_0401",
+      "surveys": [
+       {
+        "title": "Auckland North LiDAR 1m DEM (2016-2018)",
+        "licence": "CC-BY-4.0",
+        "licensors": [
+         "Auckland Council"
+        ],
+        "captured": {
+         "from": "2016-08-16",
+         "to": "2018-08-09"
+        },
+        "path": "auckland/auckland-north_2016-2018"
+       },
+       {
+        "title": "Auckland Part 1 LiDAR 1m DEM (2024)",
+        "licence": "CC-BY-4.0",
+        "licensors": [
+         "Regional Software Holdings Limited"
+        ],
+        "captured": {
+         "from": "2024-04-30",
+         "to": "2024-06-27"
+        },
+        "path": "auckland/auckland-part-1_2024"
+       }
+      ]
+     },
+     "surface": {
+      "sheetRecord": "https://nz-elevation.s3.ap-southeast-2.amazonaws.com/new-zealand/new-zealand/dsm_1m/2193/BA32.json",
+      "sheetUpdated": "2025-07-07",
+      "tile": "BA32_10000_0401",
+      "surveys": [
+       {
+        "title": "Auckland North LiDAR 1m DSM (2016-2018)",
+        "licence": "CC-BY-4.0",
+        "licensors": [
+         "Auckland Council"
+        ],
+        "captured": {
+         "from": "2016-08-16",
+         "to": "2018-08-09"
+        },
+        "path": "auckland/auckland-north_2016-2018"
+       },
+       {
+        "title": "Auckland Part 1 LiDAR 1m DSM (2024)",
+        "licence": "CC-BY-4.0",
+        "licensors": [
+         "Regional Software Holdings Limited"
+        ],
+        "captured": {
+         "from": "2024-04-30",
+         "to": "2024-06-27"
+        },
+        "path": "auckland/auckland-part-1_2024"
+       }
+      ]
+     }
+    }
+   }
+  },
+  "photos": {
+   "title": "Auckland 0.075m Urban Aerial Photos (2024-2025)",
+   "collection": "https://nz-imagery.s3.ap-southeast-2.amazonaws.com/auckland/auckland_2024_0.075m/rgb/2193/collection.json",
+   "captured": "2024-02-01 to 2025-03-06 (NZ time)",
+   "licence": "CC-BY-4.0",
+   "licensor": "Auckland Council",
+   "producer": "Aerial Surveys"
+  },
+  "licence": "CC BY 4.0",
+  "attribution": "Sourced from Toitū Te Whenua LINZ and licensed by Auckland Council and Regional Software Holdings Limited for re-use under the Creative Commons Attribution 4.0 International licence."
+ },
+ "surveyAt": {
+  "tree": {
+   "surface": {
+    "title": "Auckland Part 1 LiDAR 1m DSM (2024)",
+    "captured": {
+     "from": "2024-04-30",
+     "to": "2024-06-27"
+    },
+    "licensors": [
+     "Regional Software Holdings Limited"
+    ],
+    "path": "auckland/auckland-part-1_2024",
+    "identified": "2 surveys overlap this map tile; this one's own file has the same height at the point"
+   },
+   "ground": {
+    "title": "Auckland Part 1 LiDAR 1m DEM (2024)",
+    "captured": {
+     "from": "2024-04-30",
+     "to": "2024-06-27"
+    },
+    "licensors": [
+     "Regional Software Holdings Limited"
+    ],
+    "path": "auckland/auckland-part-1_2024",
+    "identified": "2 surveys overlap this map tile; this one's own file has the same height at the point"
+   }
+  },
+  "city": {
+   "surface": {
+    "title": "Auckland Part 1 LiDAR 1m DSM (2024)",
+    "captured": {
+     "from": "2024-04-30",
+     "to": "2024-06-27"
+    },
+    "licensors": [
+     "Regional Software Holdings Limited"
+    ],
+    "path": "auckland/auckland-part-1_2024",
+    "identified": "2 surveys overlap this map tile; this one's own file has the same height at the point"
+   },
+   "ground": {
+    "title": "Auckland Part 1 LiDAR 1m DEM (2024)",
+    "captured": {
+     "from": "2024-04-30",
+     "to": "2024-06-27"
+    },
+    "licensors": [
+     "Regional Software Holdings Limited"
+    ],
+    "path": "auckland/auckland-part-1_2024",
+    "identified": "2 surveys overlap this map tile; this one's own file has the same height at the point"
+   }
+  },
+  "harbour": {
+   "surface": {
+    "title": "Auckland Part 1 LiDAR 1m DSM (2024)",
+    "captured": {
+     "from": "2024-04-30",
+     "to": "2024-06-27"
+    },
+    "licensors": [
+     "Regional Software Holdings Limited"
+    ],
+    "path": "auckland/auckland-part-1_2024",
+    "identified": "2 surveys overlap this map tile; this one's own file has the same height at the point"
+   },
+   "ground": {
+    "title": "Auckland Part 1 LiDAR 1m DEM (2024)",
+    "captured": {
+     "from": "2024-04-30",
+     "to": "2024-06-27"
+    },
+    "licensors": [
+     "Regional Software Holdings Limited"
+    ],
+    "path": "auckland/auckland-part-1_2024",
+    "identified": "2 surveys overlap this map tile; this one's own file has the same height at the point"
+   }
+  }
+ }
+}
