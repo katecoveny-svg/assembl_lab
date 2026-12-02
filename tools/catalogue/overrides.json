@@ -8,7 +8,8 @@
       "from": [
         "Architecture platform"
       ],
-      "status": "prototype"
+      "status": "prototype",
+      "alias": "tools"
     },
     {
       "id": "landscape",
@@ -35,7 +36,8 @@
       "from": [
         "Manu, birds & taonga"
       ],
-      "status": "live"
+      "status": "live",
+      "alias": "field-guides"
     },
     {
       "id": "live-data",

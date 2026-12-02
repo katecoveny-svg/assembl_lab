@@ -41,7 +41,9 @@ export function group(g, tools, n) {
   // an odd number of flagships: the first runs the full width, so the rest pair up
   const cards = [...flags, ...rest].map((t, i) => card(t, i, g.name, { feature: flags.length % 2 === 1 && i === 0, eager: n === 0 && i === 0 }));
   const num = String(n + 1).padStart(2, '0');
-  return `<section class="group" id="${esc(g.id)}" data-group-section="${esc(g.id)}" aria-labelledby="${esc(g.id)}-h">
+  // an alias keeps an older address of the home working (/#tools, /#field-guides)
+  const alias = g.alias ? `<span class="anchor" id="${esc(g.alias)}"></span>\n` : '';
+  return `${alias}<section class="group" id="${esc(g.id)}" data-group-section="${esc(g.id)}" aria-labelledby="${esc(g.id)}-h">
 <header class="group__head" data-reveal><p class="eyebrow"><span>${num}</span> ${tools.length} ${tools.length === 1 ? 'tool' : 'tools'}</p><h2 id="${esc(g.id)}-h">${esc(g.name)}</h2><p class="lede">${esc(g.lede)}</p></header>
 <ul class="grid" role="list">
 ${cards.join('\n')}
