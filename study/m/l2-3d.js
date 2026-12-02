@@ -29,8 +29,8 @@ html.l2v .s3-hint{font-size:10.5px}
   try{const st=document.createElement("style");st.id="l2v-css";st.textContent=css;document.head.appendChild(st)}catch(e){}
 
   // The brand pastels and inks, shared by every Level 2 bench
-  const C={paper:"#F8F4EF",ink:"#492B3E",plum:"#240B21",peach:"#F6B48E",lav:"#C7B4F0",mint:"#A7DEC7",pink:"#F3A5BE",butter:"#F2DC7C",sky:"#A9C9F2",
-    deepLav:"#6A50BE",deepMint:"#2A7D63",deepPink:"#B5466F",deepSky:"#3A6FB8",deepButter:"#8A6510",deepPeach:"#B2552D",muted:"#7A6672",line:"#E3DAE6"};
+  const C={paper:"#F8F4EF",ink:"#492B3E",plum:"#240B21",peach:"#F6B48E",lav:"#D9BACB",mint:"#A7DEC7",pink:"#F3A5BE",butter:"#F2DC7C",sky:"#A9C9F2",
+    deepLav:"#7E5570",deepMint:"#2A7D63",deepPink:"#B5466F",deepSky:"#3A6FB8",deepButter:"#8A6510",deepPeach:"#B2552D",muted:"#7A6672",line:"#E3DAE6"};
   const SANS='"Instrument Sans",system-ui,sans-serif',MONO='"IBM Plex Mono",ui-monospace,monospace';
 
   // Framing: a zone is a centre, a box size [w,h] seen from a direction. dist is worked out from the camera's fov and the canvas aspect,

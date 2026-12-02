@@ -33,10 +33,11 @@
 # Blender source for the generic vehicle set: editable scene and script, not served.
 /assets/models/vehicles/source/
 
-# Not for public serving (also redirected away in vercel.json): the sign-in-only dealer twin landing, and the
-# Whaiao conversation demonstrator, which the practice has not approved for public use.
+# Not for public serving (also redirected away in vercel.json): the sign-in-only dealer twin landing, the
+# Whaiao conversation demonstrator, and unpublished working models.
 /cars/dealer-twin/private/
 /whaiao-story/
+/plan-studio/twins/glenbrook/
 
 # Plan to twin: editable source, not served
 /plan-studio/twins/src/*
@@ -49,3 +50,9 @@
 /plan-studio/library/src/
 # Manu (birds teaching section): editable source and build scripts, not served
 /manu/src/
+
+# homepage Worker config: not for serving on the lab
+/agency-home/wrangler.jsonc
+
+# scroll kit: build tooling, not served
+/tools/scroll-kit/

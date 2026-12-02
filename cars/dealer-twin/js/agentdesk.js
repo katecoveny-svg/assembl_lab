@@ -6,7 +6,7 @@
 import { $, $$, esc, fmt, dollars, jsonHTML, reducedMQ, narrowMQ } from "./core.js";
 
 const DATA = window.AGENT_DESK;
-const CUBES = ["#F6B48E", "#C7B4F0", "#A7DEC7", "#F3A5BE", "#F2DC7C", "#A9C9F2"];
+const CUBES = ["#F6B48E", "#D9BACB", "#A7DEC7", "#F3A5BE", "#F2DC7C", "#A9C9F2"];
 const LEVELS = DATA.authority;
 const AUTH = { observe: 0, draft: 1, recommend: 2, "act with approval": 3 };
 const nowIso = () => new Date().toISOString();

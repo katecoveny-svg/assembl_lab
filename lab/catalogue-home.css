@@ -20,7 +20,7 @@
 .lab-home{--ink:#492B3E;--body:#654A4E;--muted:#7A6268;--paper:#faf8f5;--line:#e3dcdf;--lilac:#ECE4F0;--serif:"Instrument Serif",Georgia,serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
 body.lab-home{background:var(--paper);color:var(--ink)}
 .lab-home em{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.01em}
-.lab-home a:focus-visible,.lab-home button:focus-visible,.lab-home input:focus-visible{outline-color:#6A50BE}
+.lab-home a:focus-visible,.lab-home button:focus-visible,.lab-home input:focus-visible{outline-color:#7E5570}
 .kicker,.visual-card small,.intro-gallery small,.destination-strip span,.catalogue-search{font:400 10.5px/1.6 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .kicker{display:flex;align-items:center;gap:10px}
 .live{width:7px;height:7px;border-radius:50%;background:#87A494;box-shadow:0 0 0 4px #87A49422;flex:none}

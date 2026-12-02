@@ -54,7 +54,7 @@ export const FEEDS = {
 export async function runFeeds(ids, params) {
   const known = (id) => Object.prototype.hasOwnProperty.call(FEEDS, id); // not "constructor" or "__proto__"
   const want = [...new Set(ids)].filter(known).slice(0, 24);
-  const settled = await Promise.allSettled(want.map((id) => FEEDS[id].fetch(params)));
+  const settled = await Promise.allSettled(want.map((id) => Promise.resolve().then(() => FEEDS[id].fetch(params))));
   const feeds = {};
   settled.forEach((s, i) => { feeds[want[i]] = s.status === "fulfilled" ? withStatus(s.value) : { id: want[i], error: String(s.reason?.message || s.reason).slice(0, 200) }; });
   // the shortest cadence among feeds that succeeded sets how long the edge may cache the combined answer

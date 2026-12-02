@@ -124,7 +124,7 @@ export function createPhotoMeshController({ scene, camera, renderer, onAttributi
       const mod = await import('three/addons/loaders/DRACOLoader.js');
       dracoLoader = new mod.DRACOLoader();
     } catch {
-      const mod = await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/DRACOLoader.js');
+      const mod = await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/DRACOLoader.js?external=three');
       dracoLoader = new mod.DRACOLoader();
     }
     dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');

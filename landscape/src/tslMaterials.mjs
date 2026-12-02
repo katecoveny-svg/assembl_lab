@@ -18,6 +18,8 @@ export function createSharedUniforms() {
     uPhotoMode: uniform(0.0),      // 0.0 = 3D/Plan opaque terrain, 1.0 = Site Photo-Match transparent ground
     uPlanMix: uniform(0.0),        // 0.0 = 3D turf, 1.0 = crisp 2D architectural site plan on channel 0
     uContourMix: uniform(0.0),     // 0.0 = off, 1.0 = subtle 0.5m LINZ LiDAR contour lines
+    uSandMix: uniform(0.0),        // 0.0 = turf/loam, 1.0 = Mangawhai coastal wind-rippled dune sand
+    uSchistMix: uniform(0.0),      // 0.0 = default, 1.0 = Central Otago dry alpine schist bank
   };
 }
 
@@ -162,6 +164,39 @@ export function createBotanicalCardMaterial(plant, atlasTex, shared, speciesTint
   return mat;
 }
 
+// Pack all 11 NZ surface textures into a single 2048x2048 4x4 atlas so WebGPU & WebGL2
+// stay well under the 16-sampled-textures-per-fragment-stage limit even with PMREM IBL + shadows.
+function buildTerrainSurfaceAtlas(surfaceTextures) {
+  const keys = [
+    'lawn', 'mulch', 'pine_bark', 'woodchip',
+    'greywacke', 'limestone', 'pebbles', 'black_stones',
+    'pavers', 'schist', 'kwila'
+  ];
+  const cell = 512;
+  const atlasSize = cell * 4;
+  const canvas = document.createElement('canvas');
+  canvas.width = atlasSize;
+  canvas.height = atlasSize;
+  const ctx = canvas.getContext('2d');
+  for (let i = 0; i < keys.length; i++) {
+    const tex = surfaceTextures[keys[i]];
+    const img = tex?.image;
+    if (!img) continue;
+    const col = i % 4;
+    const row = Math.floor(i / 4);
+    ctx.drawImage(img, col * cell, row * cell, cell, cell);
+  }
+  const atlas = new THREE.CanvasTexture(canvas);
+  atlas.colorSpace = THREE.SRGBColorSpace;
+  atlas.wrapS = THREE.ClampToEdgeWrapping;
+  atlas.wrapT = THREE.ClampToEdgeWrapping;
+  atlas.generateMipmaps = false;
+  atlas.minFilter = THREE.LinearFilter;
+  atlas.magFilter = THREE.LinearFilter;
+  atlas.needsUpdate = true;
+  return atlas;
+}
+
 // ── DYNAMIC 11-MATERIAL NZ TERRAIN SPLATMAP + SITE PLAN + LIDAR CONTOURS + PHOTO MATCH ──
 export function createTerrainNodeMaterial(
   splatTexA,
@@ -172,6 +207,17 @@ export function createTerrainNodeMaterial(
   shared,
   planTex = null
 ) {
+  const surfaceAtlas = buildTerrainSurfaceAtlas(surfaceTextures);
+  const sampleAtlas = (uvNode, idx) => {
+    const col = idx % 4;
+    const row = Math.floor(idx / 4);
+    const pad = 4 / 2048;
+    const span = 504 / 2048;
+    const u = float(col * 0.25 + pad).add(fract(uvNode.x).mul(span));
+    const v = float(1.0 - (row + 1) * 0.25 + pad).add(fract(uvNode.y).mul(span));
+    return texture(surfaceAtlas, vec2(u, v)).rgb;
+  };
+
   const mat = new MeshStandardNodeMaterial({
     roughness: 0.90,
     metalness: 0.01,
@@ -200,25 +246,39 @@ export function createTerrainNodeMaterial(
     const cloverTint = vec3(1.06, 1.08, 0.94);
     const lushTint = vec3(0.90, 0.98, 0.86);
     const grassVar = mix(lushTint, cloverTint, clamp(grassMacro1.mul(0.6).add(grassMacro2.mul(0.4)).mul(0.5).add(0.5), 0.0, 1.0));
-    const c0Turf = texture(surfaceTextures.lawn, tiledUV).rgb.mul(grassVar);
+    const c0Turf = sampleAtlas(tiledUV, 0).mul(grassVar);
+
+    // Mangawhai wind-rippled coastal sand + damp foreshore & Central Otago dry schist bank
+    const ripplePhase = worldXZ.x.mul(14.5).add(worldXZ.y.mul(3.2)).add(mx_noise_float(worldXZ.mul(0.55)).mul(4.8));
+    const rippleShade = sin(ripplePhase).mul(0.5).add(0.5);
+    const sandDry = vec3(0.875, 0.816, 0.678);
+    const sandRipple = vec3(0.796, 0.725, 0.569);
+    const sandForeshore = vec3(0.710, 0.588, 0.408);
+    const sandGrain = mx_noise_float(worldXZ.mul(22.0)).mul(0.055);
+    const sandCrest = mix(sandRipple, sandDry, rippleShade).add(vec3(sandGrain));
+    const dampMask = float(1.0).sub(smoothstep(float(-0.25), float(0.18), positionWorld.y));
+    const mangawhaiSand = mix(sandCrest, sandForeshore, dampMask.mul(0.88));
+
+    const otagoBase = mix(vec3(0.55, 0.49, 0.39), vec3(0.42, 0.38, 0.32), clamp(grassMacro1.mul(0.5).add(0.5), 0.0, 1.0));
+    const c0Biome = mix(mix(c0Turf, otagoBase, shared.uSchistMix), mangawhaiSand, shared.uSandMix);
 
     // Optional crisp 2D Site Plan underlay mixed onto channel 0 (unpainted base)
     const c0 = planTex
-      ? mix(c0Turf, texture(planTex, st).rgb, shared.uPlanMix)
-      : c0Turf;
+      ? mix(c0Biome, texture(planTex, st).rgb, shared.uPlanMix)
+      : c0Biome;
 
-    const c1 = texture(surfaceTextures.mulch, tiledUV.mul(1.25)).rgb;
-    const c2 = texture(surfaceTextures.pine_bark, tiledUV.mul(1.15)).rgb;
-    const c3 = texture(surfaceTextures.woodchip, tiledUV.mul(1.25)).rgb;
+    const c1 = sampleAtlas(tiledUV.mul(1.25), 1);
+    const c2 = sampleAtlas(tiledUV.mul(1.15), 2);
+    const c3 = sampleAtlas(tiledUV.mul(1.25), 3);
 
-    const c4 = texture(surfaceTextures.greywacke, chipUV.mul(1.35)).rgb;
-    const c5 = texture(surfaceTextures.limestone, chipUV.mul(1.30)).rgb;
-    const c6 = texture(surfaceTextures.pebbles, tiledUV.mul(1.30)).rgb;
-    const c7 = texture(surfaceTextures.black_stones, tiledUV.mul(1.30)).rgb;
+    const c4 = sampleAtlas(chipUV.mul(1.35), 4);
+    const c5 = sampleAtlas(chipUV.mul(1.30), 5);
+    const c6 = sampleAtlas(tiledUV.mul(1.30), 6);
+    const c7 = sampleAtlas(tiledUV.mul(1.30), 7);
 
-    const c8 = texture(surfaceTextures.pavers, paverUV).rgb;
-    const c9 = texture(surfaceTextures.schist, paverUV.mul(0.85)).rgb;
-    const c10 = texture(surfaceTextures.kwila, paverUV.mul(0.90)).rgb;
+    const c8 = sampleAtlas(paverUV, 8);
+    const c9 = sampleAtlas(paverUV.mul(0.85), 9);
+    const c10 = sampleAtlas(paverUV.mul(0.90), 10);
 
     const nonZeroW = wA.g.add(wA.b).add(wA.a)
       .add(wB.r).add(wB.g).add(wB.b).add(wB.a)
@@ -243,7 +303,7 @@ export function createTerrainNodeMaterial(
 
     const macro = mx_noise_float(worldXZ.mul(0.14)).mul(0.07).mul(float(1.0).sub(shared.uPlanMix.mul(0.85)));
     const slopeBlend = clamp(float(1.0).sub(normalWorld.y), 0.0, 1.0);
-    const steepEarth = vec3(0.28, 0.25, 0.19);
+    const steepEarth = mix(vec3(0.28, 0.25, 0.19), vec3(0.76, 0.67, 0.51), shared.uSandMix);
     const sloped = mix(
       blended,
       steepEarth,
@@ -274,7 +334,8 @@ export function createTerrainNodeMaterial(
     const wLawnEff = wA.r.mul(float(1.0).sub(shared.uPhotoMode));
     const total = max(wLawnEff.add(nonZeroW), float(0.001));
 
-    return wLawnEff.mul(0.94)
+    const baseRough = mix(float(0.94), mix(float(0.84), float(0.42), float(1.0).sub(smoothstep(float(-0.25), float(0.18), positionWorld.y))), shared.uSandMix);
+    return wLawnEff.mul(baseRough)
       .add(wA.g.mul(0.95))
       .add(wA.b.mul(0.92))
       .add(wA.a.mul(0.93))
@@ -286,6 +347,19 @@ export function createTerrainNodeMaterial(
       .add(wC.g.mul(0.76))
       .add(wC.b.mul(0.56))
       .div(total);
+  })();
+
+  // Chermain stochastic microfacet sand glint on dry dune crests when uSandMix > 0
+  mat.emissiveNode = Fn(() => {
+    const st = uv();
+    const wA = texture(splatTexA, st);
+    const worldXZ = vec2(positionWorld.x, positionWorld.z);
+    const viewDir = normalize(cameraPosition.sub(positionWorld));
+    const grainCell = fract(sin(dot(worldXZ.mul(48.0).floor(), vec2(12.9898, 78.233))).mul(43758.5453));
+    const halfVec = normalize(shared.uSunDir.add(viewDir));
+    const spec = pow(clamp(dot(normalWorld, halfVec), 0.0, 1.0), float(24.0));
+    const glint = smoothstep(float(0.93), float(0.995), grainCell).mul(spec).mul(0.42);
+    return vec3(1.0, 0.94, 0.78).mul(glint).mul(wA.r).mul(shared.uSandMix).mul(float(1.0).sub(shared.uPhotoMode));
   })();
 
   // Photo-Match ground transparency: discard unpainted base pixels when shared.uPhotoMode > 0.5
@@ -343,16 +417,18 @@ export function createFoliageNodeMaterial(plant, shared) {
     return mix(mid, s1015, smoothstep(9.9, 10.1, y));
   });
 
-  // Southern Hemisphere seasonal bloom factor [0..1] (handles Dec→Jan wrap)
+  // Southern Hemisphere seasonal bloom factor [0..1] (handles Dec→Jan wrap + year-round plumes)
   const getBloomFactor = Fn(() => {
     const m = shared.uMonth;
+    const isYearRound = uBloomStart.lessThan(float(0.05)).and(uBloomEnd.greaterThan(float(11.95)));
     const wraps = uBloomStart.greaterThan(uBloomEnd);
     const inNormal = smoothstep(uBloomStart.sub(0.8), uBloomStart.add(0.4), m)
       .mul(float(1.0).sub(smoothstep(uBloomEnd.sub(0.4), uBloomEnd.add(0.8), m)));
     const inWrapA = smoothstep(uBloomStart.sub(0.8), uBloomStart.add(0.4), m);
     const inWrapB = float(1.0).sub(smoothstep(uBloomEnd.sub(0.4), uBloomEnd.add(0.8), m));
     const inWrap = clamp(inWrapA.add(inWrapB), 0.0, 1.0);
-    return uBloomStart.lessThan(float(12.5)).select(wraps.select(inWrap, inNormal), float(0.0));
+    const seasonal = uBloomStart.lessThan(float(12.5)).select(wraps.select(inWrap, inNormal), float(0.0));
+    return isYearRound.select(float(1.0), seasonal);
   });
 
   // Southern Hemisphere winter coolness factor (peaks in July = month 6.5)
@@ -443,17 +519,20 @@ export function createFoliageNodeMaterial(plant, shared) {
     return mix(r0, petalR, isFlower);
   })();
 
-  // ── RICHER GOLDEN BACKLIT SUBSURFACE SCATTERING (SSS) IN EMISSIVE NODE ─────
+  // ── RICHER GOLDEN BACKLIT SUBSURFACE SCATTERING (SSS) & VELVET RIM HALO ─────
   mat.emissiveNode = Fn(() => {
     const viewDir = normalize(cameraPosition.sub(positionWorld));
     const backLight = pow(clamp(dot(viewDir, shared.uSunDir.negate()), 0.0, 1.0), float(2.7));
     const wrapLight = clamp(dot(normalWorld, shared.uSunDir).mul(0.5).add(0.5), 0.0, 1.0);
+    const rimBase = pow(clamp(float(1.0).sub(dot(normalWorld, viewDir).abs()), 0.0, 1.0), float(2.8));
     const isSoft = smoothstep(0.5, 0.9, aPartType);
     const isFlower = smoothstep(1.5, 1.85, aPartType);
-    const sssStrength = backLight.mul(0.56).add(wrapLight.mul(0.09))
-      .mul(mix(aTipness, float(1.0), isFlower.mul(0.4)))
+    const sunAlign = dot(normalWorld, shared.uSunDir).mul(0.35).add(0.65);
+    const rimFuzz = rimBase.mul(mix(float(0.18), float(1.0), isFlower)).mul(clamp(uLeafRoughness, 0.25, 1.0)).mul(sunAlign);
+    const sssStrength = backLight.mul(0.58).add(wrapLight.mul(0.10)).add(rimFuzz.mul(0.32))
+      .mul(mix(aTipness, float(1.0), isFlower.mul(0.45)))
       .mul(isSoft);
-    const glowTint = vertexColor().rgb.mul(vec3(1.30, 1.18, 0.72));
+    const glowTint = vertexColor().rgb.mul(vec3(1.32, 1.20, 0.74));
     return glowTint.mul(sssStrength);
   })();
 

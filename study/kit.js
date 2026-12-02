@@ -13,8 +13,8 @@ try{if(!document.querySelector('script[type="importmap"]')){const im=document.cr
 const MID=(()=>{try{return (location.pathname.split("/").pop()||"").replace(/\.html?$/,"")}catch(e){return ""}})();
 // pastel family (refs/figure/README.md): every machine has one case tint; surfaces use the tint with navy ink on it,
 // and --acc is the tint's deep shade, used for lines, highlights and the few places that put white text on the accent
-const CASE={sky:"#BFDDF5",mint:"#BFE8D6",lavender:"#D9CBF2",blush:"#F3B8C8",butter:"#F7E7A6",peach:"#F9D2B8"};
-const DEEP={sky:"#3A6FB8",mint:"#2A7D63",lavender:"#6A50BE",blush:"#B5466F",butter:"#8A6510",peach:"#B2552D"};
+const CASE={sky:"#BFDDF5",mint:"#BFE8D6",lavender:"#EADCDF",blush:"#F3B8C8",butter:"#F7E7A6",peach:"#F9D2B8"};
+const DEEP={sky:"#3A6FB8",mint:"#2A7D63",lavender:"#7E5570",blush:"#B5466F",butter:"#8A6510",peach:"#B2552D"};
 const STINT={science:"sky",biochem:"mint",maths:"lavender",english:"blush",social:"peach",digital:"blush",tech:"butter"};
 const MTINT={engine:"peach",heart:"blush",slushie:"sky",space:"lavender",reactions:"peach",vend:"mint",phone:"sky",queue:"lavender",plan:"butter",bike:"peach",vinyl:"blush",pinball:"sky",shaky:"peach"};
 const SUBJ=Object.fromEntries(Object.entries(STINT).map(([k,t])=>[k,DEEP[t]]));
@@ -116,7 +116,7 @@ function sfx(name){if(muted)return;try{(SFX[name]||SFX.pop)()}catch(e){}}
 function setMuted(m){muted=m;try{localStorage.setItem("studysound",m?"off":"on")}catch(e){}}
 const calm=()=>{try{return matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){return false}};
 // ---- a small celebration when a challenge is passed
-function burst(el){if(!el||calm())return;const r=el.getBoundingClientRect(),cols=["#F7E7A6","#F3B8C8","#BFE8D6","#D9CBF2","#BFDDF5","#F9D2B8"];
+function burst(el){if(!el||calm())return;const r=el.getBoundingClientRect(),cols=["#F7E7A6","#F3B8C8","#BFE8D6","#EADCDF","#BFDDF5","#F9D2B8"];
   for(let i=0;i<26;i++){const p=document.createElement("i");p.className="kconf";const a=Math.random()*Math.PI*2,v=60+Math.random()*90;
     p.style.cssText=`left:${r.left+r.width*0.85}px;top:${r.top+r.height/2}px;background:${cols[i%cols.length]};--dx:${Math.cos(a)*v}px;--dy:${Math.sin(a)*v-40}px;--r:${Math.random()*540-270}deg`;
     document.body.appendChild(p);setTimeout(()=>p.remove(),1100)}}
@@ -171,13 +171,13 @@ const AL_PLACES={
 };
 // ---- the name tag: a small lavender pill with the name in ink (letters hidden below 64px by kit.css)
 function alPill(name,cx,cy){const nm=String(name||"").trim().slice(0,16)||"Allen",fs=Math.min(22,120/(nm.length*0.58)),w=Math.max(60,nm.length*0.58*fs+26);
-  return `<g transform="translate(${cx},${cy})"><rect x="${-w/2}" y="-17" width="${w}" height="34" rx="17" fill="#D9CBF2" stroke="${AL_INK}" stroke-width="4"/><text class="al-tx" x="0" y="${(fs*0.36).toFixed(1)}" text-anchor="middle" font-family="Fredoka,'Instrument Sans',system-ui,sans-serif" font-weight="600" font-size="${fs.toFixed(1)}" fill="${AL_INK}">${esc(nm)}</text></g>`}
+  return `<g transform="translate(${cx},${cy})"><rect x="${-w/2}" y="-17" width="${w}" height="34" rx="17" fill="#EADCDF" stroke="${AL_INK}" stroke-width="4"/><text class="al-tx" x="0" y="${(fs*0.36).toFixed(1)}" text-anchor="middle" font-family="Fredoka,'Instrument Sans',system-ui,sans-serif" font-weight="600" font-size="${fs.toFixed(1)}" fill="${AL_INK}">${esc(nm)}</text></g>`}
 let alUid=0;
 // ---- the mark itself. look: {coat, collar, gear:{head,eyes,neck,prop}, bg, name}; opt: {mood, scene}
-// The default look (Kate's pick, 25 Oct 2026): the pastel style on a mint disc. No sun ring, no gold tag, a thinner outline, no sheen
+// The default look (25 Oct 2026): the pastel style on a mint disc. No sun ring, no gold tag, a thinner outline, no sheen
 // strokes, tan softened toward peach. opt.disc picks another pastel ("none" for no disc); opt.style "badge" is the old plum badge, kept
 // only for comparison (it too has lost the ring and the yellow tag). With opt.scene the unlocked place fills the circle instead of the disc.
-const PASTEL_DISC={mint:"#BFE8D6",blush:"#F3B8C8",sky:"#BFDDF5",lavender:"#D9CBF2",butter:"#F7E7A6",peach:"#F9D2B8"};
+const PASTEL_DISC={mint:"#BFE8D6",blush:"#F3B8C8",sky:"#BFDDF5",lavender:"#EADCDF",butter:"#F7E7A6",peach:"#F9D2B8"};
 function alMark(look,opt){const P=opt.style!=="badge";const disc=opt.disc||"mint";let c=COATS[look.coat]||COATS.blacktan;if(P&&c.points)c=Object.assign({},c,{tan:"#E8B28C",tanDark:"#C98B63"});const col=hexOk(look.collar)?look.collar:COLLARS[0][0],g=look.gear||{},id="al"+(++alUid);
   const m=opt.mood==="puzzled"?"think":(opt.mood==="happy"||opt.mood==="think"?opt.mood:"");
   const S=`stroke="${AL_INK}" stroke-width="${P?6:10}" stroke-linejoin="round" stroke-linecap="round"`;
@@ -616,9 +616,9 @@ const FIG={
   rubber: {rough:0.92,metal:0,   rim:0.6, colour:"#3C4557",strokeK:0.5, hiK:0.25,shadeK:0.3},
   painted:{rough:0.3, metal:0.05,rim:0.55,colour:"#F4A6B8",strokeK:0.45,hiK:0.5, shadeK:0.26},
   wood:   {rough:0.7, metal:0,   rim:0.35,colour:"#C9A072",strokeK:0.45,hiK:0.35,shadeK:0.25}};
-// the settled palette (from Kate's two reference figures, see refs/figure/README.md): frosted pastel acrylic cases, saturated pastel products,
+// the settled palette (from two reference figures, see refs/figure/README.md): frosted pastel acrylic cases, saturated pastel products,
 // copper and brushed steel for the works, pale-mint plastic housings, a navy drop shadow on paper white
-const FIG_PALETTE={paper:"#F7F3EC",shadow:"#1B2452",case:{blush:"#F3B8C8",mint:"#BFE8D6",lavender:"#D9CBF2",butter:"#F7E7A6",sky:"#BFDDF5",peach:"#F9D2B8"},
+const FIG_PALETTE={paper:"#F7F3EC",shadow:"#1B2452",case:{blush:"#F3B8C8",mint:"#BFE8D6",lavender:"#EADCDF",butter:"#F7E7A6",sky:"#BFDDF5",peach:"#F9D2B8"},
   product:{strawberry:"#E8688A",blueberry:"#6FA3E8",lime:"#96C94E",butter:"#F2C83C",peach:"#F49A5E"},copper:"#C97A4A",steel:"#CBD3DD",steelDark:"#8F9BAA",mintPlastic:"#CFECDD",pcb:"#5FA87A",
   pill:{bg:"#FFFFFF",ink:"#4E4868",line:"#DCD6EA"}};
 const hex2=h=>{const m=String(h).replace("#","");const n=parseInt(m.length===3?m.split("").map(c=>c+c).join(""):m,16);return [(n>>16)&255,(n>>8)&255,n&255]};

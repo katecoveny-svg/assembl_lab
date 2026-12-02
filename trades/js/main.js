@@ -141,7 +141,7 @@ export const quoteOpts = () => ({ rates: S.rates, marginPct: S.markup, pgPct: S.
 export const currentPrice = (ms) => price(lines(ms), S.rates, S.markup);
 export const currentQuote = (ms) => quote({ lines: lines(ms), ...quoteOpts() });
 function renderTotals() {
-  const q = currentQuote(), mx = Math.max(1, ...q.byTrade.map((t) => t.cost)), cols = ["#F6B48E", "#C7B4F0", "#A7DEC7", "#F3A5BE", "#F2DC7C", "#A9C9F2", "#F6B48E"];
+  const q = currentQuote(), mx = Math.max(1, ...q.byTrade.map((t) => t.cost)), cols = ["#F6B48E", "#D9BACB", "#A7DEC7", "#F3A5BE", "#F2DC7C", "#A9C9F2", "#F6B48E"];
   $("#tradeBars").innerHTML = q.byTrade.length ? q.byTrade.map((t) => `<div style="--c:${cols[TRADES.indexOf(t.trade) % cols.length]}"><span>${esc(t.trade)}</span><span class="t"><i style="width:${(t.cost / mx * 100).toFixed(1)}%"></i></span><b>${nzd0(t.cost)}<small>${t.hours} h · ${t.wastePct ?? S.waste[t.trade]}% waste</small></b></div>`).join("") : `<p class="empty">Measure something, or ask the agent, and the trades fill in here.</p>`;
   const row = (dt, dd, cls = "") => `<div class="${cls}" style="display:contents"><dt>${dt}</dt><dd>${dd}</dd></div>`;
   $("#sums").innerHTML = row("Materials", nzd(q.material)) + row(`Waste <small>by trade</small>`, nzd(q.waste), "sub") + row(`Labour <small>${q.hours} h at trade rates</small>`, nzd(q.labour)) + row("Cost", nzd(q.cost)) + row(`P&amp;G ${q.pgPct}%`, nzd(q.pg)) + row(`Margin ${q.marginPct}%`, nzd(q.margin)) + (q.provisionalSums.length ? row(`Provisional sums <small>${q.provisionalSums.length} held</small>`, nzd(q.provisional)) : "") + row("Subtotal excl. GST", nzd(q.subtotal)) + row("GST 15%", nzd(q.gst)) + row("Total incl. GST", nzd(q.total), "big");
@@ -176,7 +176,7 @@ function renderCouncil() {
 function renderH1() { $("#h1Table").innerHTML = `<thead><tr><th>Element</th><th>Minimum R (zone ${S.zone})</th></tr></thead><tbody>${H1_SCHEDULE.map((r) => `<tr><td>${esc(r.element)}</td><td>R${r.r[S.zone - 1].toFixed(r.r[S.zone - 1] < 1 ? 2 : 1)}</td></tr>`).join("")}</tbody>`; }
 
 // ---------------------------------------------------------------- site diary (a stub: in this tab only)
-export function diary(what, detail, colour = "#C7B4F0") {
+export function diary(what, detail, colour = "#D9BACB") {
   S.diary.unshift({ at: new Date().toISOString(), what, detail, colour });
   $("#diaryCount").textContent = `${S.diary.length} entr${S.diary.length === 1 ? "y" : "ies"} · this tab only`;
   $("#diary").innerHTML = S.diary.slice(0, 40).map((d) => `<li><time datetime="${d.at}">${clock(d.at)}</time><span><b><i class="cube" style="--c:${d.colour};width:10px;height:10px;margin-right:6px"></i>${esc(d.what)}</b><small>${esc(d.detail)}</small></span></li>`).join("");
@@ -238,7 +238,7 @@ $("#readRooms").onclick = async () => {
     out.innerHTML = rec.rooms && rec.rooms.length
       ? `<p><b>${rec.rooms.length} rooms</b> read off ${esc(S.sheet ? S.sheet.id : "your PDF")} from ${items.length} text runs. <span class="pill tiny" data-tone="butter">As written · a person checks</span></p><div class="rooms">${rec.rooms.map((x) => `<span>${esc(x.name)}${x.areaM2 ? ` · ${x.dims.a} × ${x.dims.b} m = ${x.areaM2} m²` : ""}</span>`).join("")}</div><details><summary class="hint">find_rooms with labels · the call and the record</summary><pre>${esc(JSON.stringify({ request: { name: "find_rooms", arguments: { sheet: args.sheet, labels: `${labels.length} lines` } }, record: rec }, null, 1).slice(0, 8000))}</pre></details>`
       : `<p class="warn"><b>${items.length} text runs, but no room names matched.</b> Mark rooms by hand, or check the drawing labels its rooms (Lounge, Kitchen, Bed 1…).</p>`;
-    diary("Room names read off the drawing", `${(rec.rooms || []).length} rooms on ${S.sheet ? S.sheet.id : "an uploaded PDF"} · find_rooms with labels`, "#C7B4F0");
+    diary("Room names read off the drawing", `${(rec.rooms || []).length} rooms on ${S.sheet ? S.sheet.id : "an uploaded PDF"} · find_rooms with labels`, "#D9BACB");
   } catch (e) { out.innerHTML = `<p class="warn">Couldn't read the text layer: ${esc(String(e.message || e))}</p>`; }
   finally { b.disabled = false; }
 };

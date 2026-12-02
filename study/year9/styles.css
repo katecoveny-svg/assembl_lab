@@ -13,7 +13,7 @@ h2{margin:0;font:600 clamp(24px,3vw,32px)/1.1 var(--as-display);color:var(--as-i
 h3{margin:0;font:600 18px/1.2 var(--as-display);color:var(--as-ink)}
 h4{margin:0;font:600 13px var(--as-font);letter-spacing:.06em;text-transform:uppercase;color:var(--as-muted)}
 .y9-fine{margin:0;font-size:12.5px;color:var(--as-muted)}
-.mint{--tint:#BFE8D6;--tsoft:#E5F5EE}.sky{--tint:#BFDDF5;--tsoft:#E6F1FB}.lavender{--tint:#D9CBF2;--tsoft:#EFE8FA}.blush{--tint:#F3B8C8;--tsoft:#FBE6EC}.peach{--tint:#F9D2B8;--tsoft:#FCEDE3}
+.mint{--tint:#BFE8D6;--tsoft:#E5F5EE}.sky{--tint:#BFDDF5;--tsoft:#E6F1FB}.lavender{--tint:#EADCDF;--tsoft:#F1EAE9}.blush{--tint:#F3B8C8;--tsoft:#FBE6EC}.peach{--tint:#F9D2B8;--tsoft:#FCEDE3}
 
 /* hero, like the hub's */
 .y9-hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:22px;align-items:center;background:var(--as-card);border:1px solid var(--as-line);border-radius:32px;padding:clamp(18px,3.4vw,40px);box-shadow:var(--as-shadow)}
@@ -128,10 +128,10 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .y9-tests p{margin:0;font:600 13px var(--as-font);color:var(--as-muted)}
 
 /* 3 · vision detective (lavender) */
-#panel-vision{--tint:#D9CBF2;--tsoft:#EFE8FA;--case:#D9CBF2}
+#panel-vision{--tint:#EADCDF;--tsoft:#F1EAE9;--case:#EADCDF}
 .y9-vision{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
 .y9-samples button[aria-pressed="true"]{background:var(--tint);border-color:var(--as-ink);color:var(--as-ink)}
-.y9-canvas{--case-soft:#EFE8FA;--case-line:#C9B8EC;padding:14px;border-radius:24px}
+.y9-canvas{--case-soft:#F1EAE9;--case-line:#D4B6C7;padding:14px;border-radius:24px}
 .y9-canvas canvas{display:block;width:100%;height:auto;border-radius:12px;background:#fff}
 #scanLine{position:absolute;left:14px;right:14px;top:14px;height:3px;border-radius:3px;background:#D6466A;opacity:0;pointer-events:none}
 .y9-canvas.scanning #scanLine{animation:y9-scan .9s ease-out}

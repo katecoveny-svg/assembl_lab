@@ -6,7 +6,7 @@
 //   - DigitalNZ (DIA) carries every Gazette notice, with "rights": Crown copyright, metadata under CC BY 3.0 NZ, usage "Use commercially".
 //     Its Developer API terms (https://digitalnz.org/about/terms-of-use/developer-api-terms-of-use) allow keyless use for non-commercial
 //     purposes only; commercial use needs a (free) API key and the commercial terms, which also ask that each record's rights are followed.
-//     The lab is commercial, so this source stays off until Kate asks for a key and adds it as the Pages secret DIGITALNZ_API_KEY.
+//     The lab is commercial, so this source stays off until a key is added as the Pages secret DIGITALNZ_API_KEY.
 //     The key goes in the Authentication-Token header (DigitalNZ API v3 docs), never in the URL, and is never returned.
 //
 // Only these fields are asked for: id, title, date, landing_url, subject, rights. Never description or fulltext: a notice's text names the
@@ -35,7 +35,7 @@ export function gazetteUrl(q) {
   return `${DNZ}?${p}`;
 }
 
-export class NeedsKeyError extends Error { constructor() { super("needs a DigitalNZ API key for commercial use (free; Kate's decision). Not read."); this.needsKey = true; } }
+export class NeedsKeyError extends Error { constructor() { super("needs a DigitalNZ API key for commercial use. Not read."); this.needsKey = true; } }
 
 /**
  * The Gazette source for signals.js. Each search is held for six hours by a warm instance (the Gazette is published on weekdays).

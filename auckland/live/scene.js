@@ -77,14 +77,34 @@ export async function createWorld(canvas, { phone = false, capture = false, time
 
   // ---------------------------------------------------------------- sky, sun, light
   const sky = new Sky(); sky.scale.setScalar(150000); scene.add(sky);
-  // A camera-only upper-sky gradient. Keep the physical sun and the unfiltered sky used by scene lighting.
-  sky.material.fragmentShader = sky.material.fragmentShader.replace('#include <tonemapping_fragment>', `
-    float skyElevation = normalize(vWorldPosition-cameraPosition).y;
-    float gradient = smoothstep(0.01,0.58,skyElevation) * smoothstep(-.08,.14,vSunDirection.y);
-    gl_FragColor.rgb = mix(gl_FragColor.rgb,vec3(.22,.35,.54),gradient*.55);
+  const su = sky.material.uniforms;
+  su.turbidity.value = 3.2; su.rayleigh.value = 1.4; su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.8;
+  su.uTime = { value: 0 }; su.uCloud = { value: 0.25 }; su.uNight = { value: 0 };
+  // A camera-only coastal azure gradient + high-altitude maritime cirrus. Keep skyCopy unfiltered for PMREM.
+  sky.material.fragmentShader = sky.material.fragmentShader
+    .replace('void main() {', 'uniform float uTime;\nuniform float uCloud;\nuniform float uNight;\n' + NOISE + '\nvoid main() {')
+    .replace('#include <tonemapping_fragment>', `
+    vec3 skyViewDir = normalize(vWorldPosition - cameraPosition);
+    float skyElevation = skyViewDir.y;
+    float daySky = smoothstep(-0.08, 0.14, vSunDirection.y);
+    float gradient = smoothstep(-0.01, 0.09, skyElevation) * daySky;
+    vec3 nzCerulean = mix(vec3(0.14, 0.42, 0.82), vec3(0.24, 0.32, 0.40), uCloud * 0.65);
+    vec3 nzZenith = mix(vec3(0.05, 0.22, 0.66), vec3(0.18, 0.25, 0.33), uCloud * 0.65);
+    vec3 nzCobalt = mix(nzCerulean, nzZenith, smoothstep(0.04, 0.38, skyElevation));
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, nzCobalt, gradient * 0.86 * (1.0 - uCloud * 0.35));
+    if (skyElevation > 0.008 && daySky > 0.01 && uNight < 0.98) {
+      vec2 cloudPlane = skyViewDir.xz / max(0.05, skyElevation) * 1.05 + vec2(uTime * 0.0016, -uTime * 0.0007);
+      vec2 streakUv = vec2(cloudPlane.x * 0.55 + cloudPlane.y * 0.22, cloudPlane.y * 2.1);
+      float c1 = fbm(streakUv * 1.35 + vec2(fbm(streakUv * 0.7) * 0.9, 0.0));
+      float c2 = fbm(streakUv * 2.9 - vec2(uTime * 0.001, 0.4));
+      float cirrus = smoothstep(0.46, 0.74, c1 * 0.68 + c2 * 0.32);
+      float band = smoothstep(0.01, 0.08, skyElevation) * (1.0 - smoothstep(0.42, 0.88, skyElevation));
+      float goldenTint = 1.0 - smoothstep(0.04, 0.32, max(vSunDirection.y, 0.0));
+      vec3 cirrusCol = mix(vec3(0.93, 0.96, 1.0), vec3(1.0, 0.84, 0.68), goldenTint * 0.65);
+      float cirrusAlpha = cirrus * band * daySky * (1.0 - uNight) * (0.36 + 0.20 * uCloud);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, cirrusCol, clamp(cirrusAlpha, 0.0, 0.56));
+    }
     #include <tonemapping_fragment>`);
-
-  const su = sky.material.uniforms; su.turbidity.value = 3.2; su.rayleigh.value = 1.4; su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.8;
   // after dark the sky model drifts purple; a plain night gradient (navy to near-black) fades in over it
   const nightSky = new T.Mesh(new T.SphereGeometry(140000, 32, 16), new T.ShaderMaterial({ side: T.BackSide, transparent: true, depthWrite: false, fog: false,
     uniforms: { uA: { value: 0 } }, vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -162,10 +182,11 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     cloudDome.material.uniforms.uSunDir.value.copy(dir);
     cloudDome.material.uniforms.uDay.value = day;
     cloudDome.material.uniforms.uGolden.value = golden * day;
-    if (wMat?.userData?.uSunDir) { wMat.userData.uSunDir.value.copy(dir); wMat.userData.uDay.value = day; }
     if (envRT) envRT.dispose(); envRT = pmrem.fromScene(skyScene, 0, 1, 2000); scene.environment = envRT.texture;
     scene.environmentIntensity = 0.34 + twilight * 0.32 + day * 0.48;
-    fleet.setNight(night); bMat.userData.uNight.value = night; gMat.userData.uNight.value = night; wMat.userData.uNight.value = night;
+    fleet.setNight(night); bMat.userData.uNight.value = night; gMat.userData.uNight.value = night;
+    su.uCloud.value = cloud; su.uNight.value = night;
+    wMat.userData.uSunDir.value.copy(dir); wMat.userData.uDay.value = day; wMat.userData.uCloud.value = cloud; wMat.userData.uNight.value = night;
     return s;
   }
   function setLightPreset(preset, cloudPct = null) {
@@ -196,17 +217,32 @@ export async function createWorld(canvas, { phone = false, capture = false, time
         vec2 orthoUv = vec2((vWPos.x + 2336.0) / 1440.0, (vWPos.z + 816.0) / 1440.0);
         vec2 inset = min(orthoUv,vec2(1.0)-orthoUv);
         float feather = smoothstep(0.0,0.075,inset.x) * smoothstep(0.0,0.11,inset.y);
+        float blend = 0.0;
         diffuseColor.rgb *= 0.86 + 0.28 * dn;
         if (uHasWaterfront > 0.5 && feather > 0.0) {
         vec3 photo = texture2D(uWaterfront, clamp(vec2(orthoUv.x,1.0-orthoUv.y),0.0,1.0)).rgb;
         // No overlay if the tile is missing/nodata; preserve authoritative water alpha.
         float present = smoothstep(.004,.018,max(photo.r,max(photo.g,photo.b)));
-        float blend = feather * uHasWaterfront * present;
+        blend = feather * uHasWaterfront * present;
         diffuseColor.rgb = mix(diffuseColor.rgb, photo * (1.12 + 0.04 * dn), blend);
         }
         // street lights at night, from the OSM road map (ground-lights.webp); dimmer and patchy away from the road centre
         float road = texture2D(uLights, vMapUv).r;
+        float rockMask = (1.0 - smoothstep(0.65, 2.35, vWPos.y)) * (1.0 - blend) * (1.0 - road);
+        float rockTex = vnoise(vWPos.xz * 1.45) * 0.65 + vnoise(vWPos.xz * 4.2) * 0.35;
+        vec3 basalt = vec3(0.055, 0.052, 0.048) * (0.76 + 0.48 * rockTex);
+        diffuseColor.rgb = mix(diffuseColor.rgb, basalt, rockMask * 0.62);
         vec3 nightGlow = mix(vec3(1.0, 0.66, 0.34), vec3(0.95, 0.9, 0.82), step(0.8, road)) * road * (0.7 + 0.6 * vnoise(vWPos.xz / 18.0)) * uNight;`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        float gFade = 1.0 - smoothstep(420.0, 2100.0, length(vViewPosition));
+        if (gFade > 0.01) {
+          float gEps = 0.35;
+          float hC = vnoise(vWPos.xz * 0.45);
+          float hX = vnoise((vWPos.xz + vec2(gEps, 0.0)) * 0.45);
+          float hZ = vnoise((vWPos.xz + vec2(0.0, gEps)) * 0.45);
+          vec3 bumpW = vec3((hC - hX) / gEps, 0.0, (hC - hZ) / gEps) * 0.20 * gFade;
+          normal = normalize(normal + (viewMatrix * vec4(bumpW, 0.0)).xyz);
+        }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += nightGlow * 0.3 + diffuseColor.rgb * uNight * 0.04;');
   };
   // Auckland Council open orthophoto is a visual overlay only, not a height/shore/transit source.
@@ -228,11 +264,12 @@ export async function createWorld(canvas, { phone = false, capture = false, time
 
   // ---------------------------------------------------------------- the sea
   const wn = waterNormals(phone ? 128 : 192); wn.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const wMat = new T.MeshStandardMaterial({ color: '#1e4d5c', roughness: 0.13, metalness: 0.08, normalMap: wn, normalScale: new T.Vector2(0.42, 0.42), envMapIntensity: 1.55 });
+  const wMat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.16, metalness: 0.07, normalMap: wn, normalScale: new T.Vector2(0.32, 0.32), envMapIntensity: 1.4 });
   wMat.userData.t = { value: 0 };
   wMat.userData.uSunDir = { value: new T.Vector3(0.3, 0.7, -0.5).normalize() };
   wMat.userData.uDay = { value: 1.0 };
   wMat.userData.uNight = { value: 0 };
+  wMat.userData.uCloud = { value: 0.25 };
   // One quarter-resolution, throttled planar sampling pass; no extra pass on phones.
   const reflection = (phone || !renderer.extensions.has('EXT_color_buffer_float')) ? null : new Reflector(new T.PlaneGeometry(1, 1), { textureWidth: 720, textureHeight: 405, multisample: 0, clipBias: 0.002 });
   const reflected = { value: 0 };
@@ -245,74 +282,103 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     s.uniforms.uSunDir = wMat.userData.uSunDir;
     s.uniforms.uDay = wMat.userData.uDay;
     s.uniforms.uNight = wMat.userData.uNight;
+    s.uniforms.uCloud = wMat.userData.uCloud;
     s.uniforms.uShore = { value: tex };
     if (reflection) {
       s.uniforms.uMirror = { value: reflection.getRenderTarget().texture };
       s.uniforms.uReflect = reflected; s.uniforms.uMirrorMatrix = { value: reflectionMatrix };
     }
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nuniform float uT;\nuniform vec3 uSunDir;\nuniform float uDay;\nuniform float uNight;\nuniform sampler2D uShore;' + (reflection ? '\nuniform sampler2D uMirror; uniform float uReflect; uniform mat4 uMirrorMatrix;' : ''))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nuniform float uT;\nuniform vec3 uSunDir;\nuniform float uDay;\nuniform float uNight;\nuniform float uCloud;\nuniform sampler2D uShore;' + NOISE + (reflection ? '\nuniform sampler2D uMirror; uniform float uReflect; uniform mat4 uMirrorMatrix;' : ''))
       .replace('#include <normal_fragment_maps>', `
         vec2 drift = vec2(sin(vWPos.z * 0.019 + vWPos.x * 0.004), cos(vWPos.x * 0.017 - vWPos.z * 0.003));
-        vec2 wa = vWPos.xz / 32.7 + drift * 0.12 + vec2(uT * 0.013, uT * 0.003),
-          wb = mat2(0.97, -0.24, 0.24, 0.97) * vWPos.xz / 11.6 + drift.yx * 0.17 + vec2(-uT * 0.012, uT * 0.016),
-          wc = mat2(0.56, 0.83, -0.83, 0.56) * vWPos.xz / 181.1 + vec2(uT*0.002, -uT*0.003);
+        vec2 wa = vWPos.xz / 32.7 + drift * 0.14 + vec2(uT * 0.013, uT * 0.003),
+          wb = mat2(0.97, -0.24, 0.24, 0.97) * vWPos.xz / 11.6 + drift.yx * 0.19 + vec2(-uT * 0.012, uT * 0.016),
+          wc = mat2(0.56, 0.83, -0.83, 0.56) * vWPos.xz / 181.1 + drift * 0.22 + vec2(uT*0.002, -uT*0.003);
         vec3 n1 = texture2D(normalMap, wa).xyz * 2.0 - 1.0, n2 = texture2D(normalMap, wb).xyz * 2.0 - 1.0, n3 = texture2D(normalMap, wc).xyz * 2.0 - 1.0;
-        // The broad, directional swell reads separately from wind-driven capillary detail.
+        // 4-octave directional swell + crisp maritime capillary wind chop.
         vec2 p = vWPos.xz;
-        const vec2 ds = vec2(.88,.475), dc = vec2(-.31,.951), dr = vec2(.49,.872);
-        float shoreView = 1.0-smoothstep(330.0, 1900.0, length(vViewPosition));
-        float breakup = .75+.25*sin(dot(p,vec2(.0038,.0075))-uT*.071);
-        vec2 swell = ds * cos(dot(ds,p)*.16-uT*.89)*.028
-                   + dc * cos(dot(dc,p)*.31-uT*1.31)*.018
-                   + dr * cos(dot(dr,p)*.61-uT*1.94)*.011*breakup;
-        vec3 mapN = normalize(vec3((n1.xy*.72 + n2.xy*(.34+.23*shoreView) + n3.xy*.52) * normalScale + swell, 1.0));
-        float fadeN = 1.0 - smoothstep(570.0, 3900.0, length(vViewPosition));
-        mapN = normalize(mix(vec3(0.0, 0.0, 1.0), mapN, 0.08 + 0.92 * fadeN)); // far water calms to a mirror instead of shimmering stripes
+        const vec2 ds = vec2(.88,.475), dc = vec2(-.31,.951), dr = vec2(.49,.872), dk = vec2(-.76,.65);
+        float viewLen = length(vViewPosition);
+        float shoreView = 1.0 - smoothstep(330.0, 2100.0, viewLen);
+        float breakup = .75 + .25 * sin(dot(p, vec2(.0038,.0075)) - uT * .071);
+        vec2 swell = ds * cos(dot(ds,p)*.16 - uT*.89) * .026
+                   + dc * cos(dot(dc,p)*.31 - uT*1.31) * .018
+                   + dr * cos(dot(dr,p)*.61 - uT*1.94) * .013 * breakup
+                   + dk * cos(dot(dk,p)*1.24 + uT*2.65) * .010 * shoreView;
+        vec3 mapN = normalize(vec3((n1.xy*.82 + n2.xy*(.48+.30*shoreView) + n3.xy*.24) * normalScale + swell, 1.0));
+        float fadeN = 1.0 - smoothstep(450.0, 2600.0, viewLen);
+        mapN = normalize(mix(vec3(0.0, 0.0, 1.0), mapN, 0.02 + 0.98 * fadeN)); // far water calms to a mirror instead of shimmering stripes
         normal = normalize(tbn * mapN);`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        // Tint water alongside mapped wharves, not a claim about depth or tides.
+        // Multi-radius shoreline proximity proxy + Beer-Lambert coastal absorption + tight wharf/rock foam.
         vec2 uvLand = (vWPos.xz - vec2(${X0.toFixed(1)}, ${Z0.toFixed(1)})) / vec2(${WM.toFixed(1)},${HM.toFixed(1)});
-        float coast = 0.0;
-        if (all(greaterThan(uvLand, vec2(.004))) && all(lessThan(uvLand, vec2(.996))) && length(vViewPosition) < 3100.0) {
+        float shoreEdge = 0.0, shoreNear = 0.0, shoreMid = 0.0, shoreFar = 0.0;
+        float distV = length(vViewPosition);
+        if (all(greaterThan(uvLand, vec2(.006))) && all(lessThan(uvLand, vec2(.994))) && distV < 9500.0) {
           uvLand.y = 1.0 - uvLand.y;
-          vec2 d1 = vec2(16.0/${WM.toFixed(1)},16.0/${HM.toFixed(1)});
-          vec2 d2 = vec2(38.0/${WM.toFixed(1)},38.0/${HM.toFixed(1)});
-          float c1 = 0.25 * (texture2D(uShore,uvLand+vec2(d1.x,0.)).a + texture2D(uShore,uvLand-vec2(d1.x,0.)).a
-                           + texture2D(uShore,uvLand+vec2(0.,d1.y)).a + texture2D(uShore,uvLand-vec2(0.,d1.y)).a);
-          float c2 = 0.25 * (texture2D(uShore,uvLand+vec2(d2.x,d2.y)).a + texture2D(uShore,uvLand-vec2(d2.x,d2.y)).a
-                           + texture2D(uShore,uvLand+vec2(d2.x,-d2.y)).a + texture2D(uShore,uvLand-vec2(d2.x,-d2.y)).a);
-          coast = clamp(c1 * 0.72 + c2 * 0.48, 0.0, 1.0);
+          vec2 d0 = vec2(2.2/${WM.toFixed(1)}, 2.2/${HM.toFixed(1)});
+          vec2 d1 = vec2(12.0/${WM.toFixed(1)}, 12.0/${HM.toFixed(1)});
+          vec2 d2 = vec2(36.0/${WM.toFixed(1)}, 36.0/${HM.toFixed(1)});
+          vec2 d3 = vec2(96.0/${WM.toFixed(1)}, 96.0/${HM.toFixed(1)});
+          shoreEdge = max(max(texture2D(uShore, uvLand+vec2(d0.x,0.)).a, texture2D(uShore, uvLand-vec2(d0.x,0.)).a),
+                          max(texture2D(uShore, uvLand+vec2(0.,d0.y)).a, texture2D(uShore, uvLand-vec2(0.,d0.y)).a));
+          shoreNear = 0.25 * (texture2D(uShore, uvLand+vec2(d1.x,0.)).a + texture2D(uShore, uvLand-vec2(d1.x,0.)).a +
+                              texture2D(uShore, uvLand+vec2(0.,d1.y)).a + texture2D(uShore, uvLand-vec2(0.,d1.y)).a);
+          shoreMid = 0.25 * (texture2D(uShore, uvLand+vec2(d2.x,d2.y)).a + texture2D(uShore, uvLand+vec2(-d2.x,d2.y)).a +
+                             texture2D(uShore, uvLand+vec2(d2.x,-d2.y)).a + texture2D(uShore, uvLand+vec2(-d2.x,-d2.y)).a);
+          shoreFar = 0.25 * (texture2D(uShore, uvLand+vec2(d3.x,0.)).a + texture2D(uShore, uvLand-vec2(d3.x,0.)).a +
+                             texture2D(uShore, uvLand+vec2(0.,d3.y)).a + texture2D(uShore, uvLand-vec2(0.,d3.y)).a);
         }
+        float coast = shoreEdge;
+        float shoreProxy = clamp(shoreEdge * 0.35 + shoreNear * 0.32 + shoreMid * 0.21 + shoreFar * 0.12, 0.0, 1.0);
+        float depthProxy = clamp(1.0 - shoreProxy, 0.0, 1.0);
+        vec3 absorption = exp(-depthProxy * vec3(3.4, 1.15, 0.45));
+        vec3 shallowAqua = vec3(0.010, 0.138, 0.146);
+        vec3 deepCobalt = vec3(0.002, 0.022, 0.088);
+        vec3 waterBody = mix(deepCobalt, shallowAqua, absorption);
         float currentBand = sin(vWPos.x*.021 + vWPos.z*.014 + sin(vWPos.z*.008 + uT*.06)*1.2);
-        vec3 shallowTurq = vec3(0.16, 0.42, 0.46);
-        diffuseColor.rgb = mix(diffuseColor.rgb*(.93+.08*currentBand), shallowTurq, coast*.68);
-        // Soft animated coastal surf & seawall shimmer along Mission Bay, Tamaki Drive & wharves
-        float waveCrest = .5 + .5 * sin(vWPos.x * .34 + vWPos.z * .28 + uT * 1.35);
-        float foamNoise = .5 + .5 * sin(vWPos.x * .62 - uT * 1.1) * cos(vWPos.z * .58 + uT * .85);
-        float edgeFoam = smoothstep(0.32, 0.88, coast) * (0.45 + 0.55 * waveCrest * foamNoise) * 0.44 * uDay;
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.94, 0.97, 0.99), edgeFoam);
+        waterBody *= (0.95 + 0.06 * currentBand);
+        float fNoise1 = vnoise(vWPos.xz * 1.45 + vec2(uT * 0.22, -uT * 0.14));
+        float fNoise2 = vnoise(vWPos.xz * 3.8 - vec2(uT * 0.32, uT * 0.19));
+        float foamLap = 0.5 + 0.5 * sin(uT * 2.1 + vWPos.x * 0.85 + vWPos.z * 0.65 + fNoise1 * 4.2);
+        float foamFade = 1.0 - smoothstep(750.0, 2100.0, distV);
+        float foamMask = smoothstep(0.84, 0.99, shoreEdge) * smoothstep(0.56, 0.90, foamLap * (fNoise1 * 0.55 + fNoise2 * 0.45) * 1.45) * foamFade;
+        diffuseColor.rgb = mix(waterBody, vec3(0.76, 0.84, 0.86), foamMask * 0.36);
       `);
     s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       float waterVariability = .5+.5*sin(dot(vWPos.xz,vec2(.032,.016)) + sin(vWPos.z*.018)-uT*.29);
-      roughnessFactor = mix(.09,.20,waterVariability) + .05*smoothstep(650.,3200.,length(vViewPosition));
+      roughnessFactor = mix(.11,.23,waterVariability) + .05*smoothstep(650.,3200.,length(vViewPosition));
+      roughnessFactor = mix(roughnessFactor, 0.78, foamMask * 0.65);
     `);
-    if (reflection) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
-      vec4 mc = uMirrorMatrix * vec4(vWPos,1.0);
-      vec2 reflUV = mc.xy / max(0.00001, mc.w) + mapN.xy * vec2(0.24, 0.14);
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
       float viewNormal = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
       float fresnel = 0.020 + 0.98 * pow(1.0 - viewNormal, 5.0);
+      vec3 Nworld = normalize(vec3(mapN.x, mapN.z, -mapN.y));
+      vec3 Vworld = normalize(cameraPosition - vWPos);
+      vec3 Rworld = reflect(-Vworld, Nworld);
+      float rUp = clamp(Rworld.y, 0.0, 1.0);
+      vec3 horizonSky = mix(vec3(0.14, 0.30, 0.52), vec3(0.32, 0.37, 0.42), uCloud * 0.6);
+      vec3 zenithSky = mix(vec3(0.018, 0.095, 0.34), vec3(0.12, 0.18, 0.25), uCloud * 0.55);
+      float goldenWater = 1.0 - smoothstep(0.03, 0.30, max(uSunDir.y, 0.0));
+      horizonSky = mix(horizonSky, vec3(0.76, 0.46, 0.24), goldenWater * 0.48);
+      vec3 analyticSky = mix(horizonSky, zenithSky, pow(rUp, 0.50)) * (1.0 - uNight * 0.88);
+      outgoingLight = mix(outgoingLight, analyticSky, min(0.52, fresnel * 0.76) * (1.0 - uNight * 0.65) * (1.0 - foamMask * 0.75));
+      ${reflection ? `
+      vec4 mc = uMirrorMatrix * vec4(vWPos, 1.0);
+      vec2 reflUV = mc.xy / max(0.00001, mc.w) + mapN.xy * vec2(0.055, 0.038);
       float edge = smoothstep(0.0,0.035,reflUV.x) * (1.0-smoothstep(0.965,1.0,reflUV.x)) * smoothstep(0.0,0.035,reflUV.y) * (1.0-smoothstep(0.965,1.0,reflUV.y));
-      // Sunlit specular glitter path sparkling across the Waitematā ripples
-      vec3 wView = normalize(cameraPosition - vWPos);
-      vec3 wHalf = normalize(normalize(uSunDir) + wView);
-      vec3 worldN = normalize(vec3(mapN.x * 0.45, 1.0, mapN.y * 0.45));
-      float sunGlint = pow(max(dot(worldN, wHalf), 0.0), 190.0) * 1.35 * uDay * smoothstep(0.04, 0.22, uSunDir.y);
-      outgoingLight += vec3(1.0, 0.95, 0.84) * sunGlint;
       if (uReflect > 0.0 && edge > 0.0) {
         vec3 localReflection = texture2D(uMirror, clamp(reflUV,vec2(0.003),vec2(0.997))).rgb;
-        outgoingLight = mix(outgoingLight, localReflection * vec3(.68,.78,.76), min(.58,fresnel*.88) * uReflect * edge);
-      }
+        outgoingLight = mix(outgoingLight, localReflection * vec3(.64,.74,.73), min(.50,fresnel*.80) * uReflect * edge);
+      }` : ''}
+      // Sunlit specular glitter path sparkling across the Waitematā ripples
+      vec3 Lworld = normalize(uSunDir);
+      vec3 wHalf = normalize(Lworld + Vworld);
+      vec3 worldN = normalize(vec3(mapN.x * 0.45, 1.0, mapN.y * 0.45));
+      float sunGlint = pow(max(dot(worldN, wHalf), 0.0), 190.0) * 0.85 * uDay * smoothstep(0.04, 0.22, Lworld.y);
+      float sunSpec = pow(max(dot(Rworld, Lworld), 0.0), 96.0) * smoothstep(0.0, 0.08, Lworld.y) * (1.0 - uNight);
+      outgoingLight += vec3(1.0, 0.94, 0.82) * (sunSpec * 0.95 + sunGlint) * (1.0 - uCloud * 0.65) * (1.0 - foamMask * 0.8);
       if (uNight > 0.01) {
         float nightGlint = pow(clamp(dot(mapN, normalize(vec3(0.28, 0.55, 0.78))), 0.0, 1.0), 18.0);
         vec3 nightHarbour = mix(vec3(0.032, 0.068, 0.095), vec3(0.11, 0.19, 0.27), clamp(fresnel * 1.45, 0.0, 1.0));
@@ -383,8 +449,9 @@ export async function createWorld(canvas, { phone = false, capture = false, time
   bMat.userData.uNight = { value: 0 };
   bMat.onBeforeCompile = (s) => {
     s.uniforms.roofPhoto = aerial; s.uniforms.roofReady = hasAerial; s.uniforms.uNight = bMat.userData.uNight;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 roofXZ; attribute vec3 facade;\nvarying vec3 vFac;\nvarying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nroofXZ = position.xz; vFac = facade; vUp = normal.y;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFac;\nvarying float vUp;\nvarying vec2 roofXZ; uniform sampler2D roofPhoto; uniform float roofReady; uniform float uNight;' + NOISE)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 roofXZ; attribute vec3 facade;\nvarying vec3 vFac;\nvarying float vUp;\nvarying vec3 vTanU;\nvarying vec3 vTanV;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nroofXZ = position.xz; vFac = facade; vUp = normal.y;\nvec3 wTanU = abs(normal.y) > 0.5 ? vec3(1.0, 0.0, 0.0) : normalize(vec3(-normal.z, 0.0, normal.x));\nvec3 wTanV = abs(normal.y) > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);\nvTanU = normalize(normalMatrix * wTanU);\nvTanV = normalize(normalMatrix * wTanV);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFac;\nvarying float vUp;\nvarying vec2 roofXZ;\nvarying vec3 vTanU;\nvarying vec3 vTanV;\nuniform sampler2D roofPhoto; uniform float roofReady; uniform float uNight;' + NOISE)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float isWall = 1.0 - step(0.5, abs(vUp));
         float isFerry = step(300.0,vFac.z);
@@ -453,6 +520,15 @@ export async function createWorld(canvas, { phone = false, capture = false, time
         float pLit = mix(0.04, 0.42, tallB);
         float lit = mix(pLit * 0.6, step(1.0 - pLit, hash12(cell + bSeed * 113.0)), aa) * win;`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, mix(0.12,0.27,pane), win);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.36 * glassTower + 0.10 * (1.0 - glassTower), win);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        float bNormFade = 1.0 - smoothstep(320.0, 1250.0, length(vViewPosition));
+        if (isWall > 0.5 && aa > 0.01 && bNormFade > 0.01) {
+          float mullionSlope = (exp(-pow((f.x - margin) / 0.036, 2.0)) - exp(-pow((f.x - (1.0 - margin)) / 0.036, 2.0))) * wy;
+          float sillSlope = (exp(-pow((f.y - 0.27) / 0.036, 2.0)) - exp(-pow((f.y - 0.86) / 0.036, 2.0))) * wx;
+          float jointSlope = sin(vFac.y * 3.14159265) * (1.0 - smoothstep(0.015, 0.05, abs(fract(vFac.y * 0.5) - 0.5))) * (1.0 - glassTower);
+          normal = normalize(normal + (vTanU * mullionSlope * 0.22 + vTanV * (sillSlope * 0.22 + jointSlope * 0.14)) * aa * bNormFade);
+        }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += mix(vec3(1.0, 0.76, 0.48), vec3(0.85, 0.92, 1.0), step(0.7, hash12(cell * 1.7))) * lit * uNight * 1.1;');
   };
   const buildings = new T.Mesh(bGeo, bMat); buildings.castShadow = true; buildings.receiveShadow = true; buildings.name = 'buildings_OSM_render_height'; scene.add(buildings);
@@ -465,15 +541,21 @@ export async function createWorld(canvas, { phone = false, capture = false, time
       const shape = new T.Shape(b.points.map(([x, z]) => new T.Vector2(toM(x), -toM(z))));
       let g = new T.ExtrudeGeometry(shape, { depth: Math.max(0.5, b.height - b.minHeight), bevelEnabled: false, curveSegments: 6 }); g.rotateX(-Math.PI / 2); g.translate(0, g0 + b.minHeight, 0);
       if (b.roofShape === 'pyramidal') g.scale(1, 1, 1);
-      parts.push(g);
+      parts.push({ g, b });
     }
+    const shaftMat = new T.MeshStandardMaterial({ color: '#d4d2cc', roughness: 0.78, metalness: 0.04 });
+    const podGlassMat = new T.MeshStandardMaterial({ color: '#537286', roughness: 0.14, metalness: 0.42, envMapIntensity: 1.4 });
+    const collarMat = new T.MeshStandardMaterial({ color: '#cfd4d6', roughness: 0.36, metalness: 0.35 });
+    const mastMat = new T.MeshStandardMaterial({ color: '#dfe2e0', roughness: 0.32, metalness: 0.48 });
     const tower = new T.Group(); tower.name = 'Sky_Tower_OSM_parts_unverified_heights';
-    const concreteTowerMat = new T.MeshStandardMaterial({ color: '#d8d5ce', roughness: 0.70, metalness: 0.05 });
-    const glassPodMat = new T.MeshStandardMaterial({ color: '#537286', roughness: 0.10, metalness: 0.42, envMapIntensity: 1.4 });
-    parts.forEach((g, idx) => {
-      const m = new T.Mesh(g, idx >= 2 && idx <= 5 ? glassPodMat : concreteTowerMat);
+    for (const { g, b } of parts) {
+      const span = b.height - b.minHeight;
+      const isGlassPod = (b.minHeight >= 165 && b.minHeight <= 224 && span >= 4 && span <= 8 && b.points.length >= 30 && b.minHeight !== 179);
+      const isMast = b.minHeight >= 290 || (b.minHeight === 182 && b.height >= 285);
+      const isCollar = !isGlassPod && !isMast && b.minHeight >= 154;
+      const m = new T.Mesh(g, isGlassPod ? podGlassMat : isMast ? mastMat : isCollar ? collarMat : shaftMat);
       m.castShadow = m.receiveShadow = true; tower.add(m);
-    });
+    }
     scene.add(tower);
   } catch { /* the tower is a nicety; the page works without it */ }
 
@@ -641,7 +723,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     fly = { t0: performance.now(), dur: 1400, fromT: controls.target.clone(), fromP: camera.position.clone(), toT: to, toP };
   }
   let inset = 0;
-  function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; if (inset) camera.setViewOffset(w, h, 0, inset / 2, w, h); else camera.clearViewOffset(); camera.fov = w < h ? 55 : 42; camera.updateProjectionMatrix(); lineMat.resolution.set(w, h); beacons.material.uniforms.uPR.value = renderer.getPixelRatio(); }
+  function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; if (w <= 0 || h <= 0) return; renderer.setSize(w, h, false); camera.aspect = w / h; if (inset) camera.setViewOffset(w, h, 0, inset / 2, w, h); else camera.clearViewOffset(); camera.fov = w < h ? 55 : 42; camera.updateProjectionMatrix(); lineMat.resolution.set(w, h); beacons.material.uniforms.uPR.value = renderer.getPixelRatio(); }
   new ResizeObserver(resize).observe(canvas); resize(); setView(phone ? { t: [-1830, 12, -305], p: [-1520, 810, -775] } : views.harbour);
 
   // ---------------------------------------------------------------- live vehicle state with short tweens between real fixes
@@ -766,7 +848,9 @@ export async function createWorld(canvas, { phone = false, capture = false, time
       sun.shadow.bias = -T.MathUtils.lerp(.000075, .00032, T.MathUtils.smoothstep(span, 190, 1300));
     }
     sun.castShadow = dir.y > .055;
-    const animT = reducedMotion.matches ? 0 : t / 1000; wMat.userData.t.value = animT; cloudDome.material.uniforms.uTime.value = animT; cloudDome.position.copy(camera.position); haze.position.x = camera.position.x; haze.position.z = camera.position.z; nightSky.position.copy(camera.position);
+    const animT = reducedMotion.matches ? 0 : t / 1000;
+    wMat.userData.t.value = animT; su.uTime.value = animT; cloudDome.material.uniforms.uTime.value = animT;
+    cloudDome.position.copy(camera.position); haze.position.x = camera.position.x; haze.position.z = camera.position.z; nightSky.position.copy(camera.position);
     if (!photoMesh.isActive()) suburbDetail.update(controls.target, dist, t);
     if (reflection) {
       const enabled = dist < 4400;

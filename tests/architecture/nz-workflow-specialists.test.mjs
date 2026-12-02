@@ -119,7 +119,7 @@ test('Camera specialist: enforces 16:9, clean cuts on unverified openings, and m
   });
   assert.equal(mismatched.status, 'blocked');
 
-  const meta = buildCameraMetadata({ project: 'Te Weteriana', revision_sha256: REV_SHA, variant: 'banquet-420', duration_s: 6, frames: [{ frame: 0 }] });
+  const meta = buildCameraMetadata({ project: 'Aotearoa Pavilion', revision_sha256: REV_SHA, variant: 'banquet-420', duration_s: 6, frames: [{ frame: 0 }] });
   assert.equal(meta.track, 'A-exact-model');
   assert.equal(meta.resolution.aspect, '16:9');
 });

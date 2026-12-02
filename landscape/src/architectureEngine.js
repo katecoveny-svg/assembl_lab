@@ -1,6 +1,42 @@
 import * as THREE from 'three';
+import { MeshPhysicalNodeMaterial } from 'three/webgpu';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function bevelBox(w, h, d, r = 0.016, segs = 2) {
+  const safeR = Math.min(r, w * 0.35, h * 0.35, d * 0.35);
+  if (safeR <= 0.001) return new THREE.BoxGeometry(w, h, d);
+  return new RoundedBoxGeometry(w, h, d, segs, safeR);
+}
+
+function makeContactShadowTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 128, 128);
+  const g = ctx.createRadialGradient(64, 64, 22, 64, 64, 62);
+  g.addColorStop(0.0, 'rgba(24,26,28,0.34)');
+  g.addColorStop(0.62, 'rgba(24,26,28,0.16)');
+  g.addColorStop(1.0, 'rgba(24,26,28,0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
 
 export const ARCH_PRESETS = [
   {
@@ -44,75 +80,163 @@ export const CLADDING_FINISHES = {
   colorsteel: { name: 'Black Colorsteel Seam',       color: '#262b30', roughness: 0.42, metalness: 0.35 }
 };
 
-function makeArchitecturalTexture(type) {
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 512;
-  const ctx = c.getContext('2d');
+function makeArchitecturalPBR(type) {
+  const size = 512;
+  const cCol = document.createElement('canvas');
+  const cBump = document.createElement('canvas');
+  const cRough = document.createElement('canvas');
+  cCol.width = cCol.height = cBump.width = cBump.height = cRough.width = cRough.height = size;
+  const ctx = cCol.getContext('2d');
+  const bCtx = cBump.getContext('2d');
+  const rCtx = cRough.getContext('2d');
+  const rand = mulberry32(type.split('').reduce((a, ch) => a * 31 + ch.charCodeAt(0), 17));
+
+  bCtx.fillStyle = 'rgb(128,128,128)';
+  bCtx.fillRect(0, 0, size, size);
+  rCtx.fillStyle = 'rgb(190,190,190)';
+  rCtx.fillRect(0, 0, size, size);
 
   if (type === 'concrete') {
     ctx.fillStyle = '#bcb9b2';
-    ctx.fillRect(0, 0, 512, 512);
-    // Light architectural board-formed shuttering lines
+    ctx.fillRect(0, 0, size, size);
     const boards = 16;
-    const bh = 512 / boards;
+    const bh = size / boards;
     for (let i = 0; i < boards; i++) {
-      const shade = 186 + Math.floor(Math.sin(i * 2.1) * 11);
+      const shade = 184 + Math.floor(Math.sin(i * 2.1) * 12);
       ctx.fillStyle = `rgb(${shade},${shade - 2},${shade - 6})`;
-      ctx.fillRect(0, i * bh, 512, bh - 1.5);
-      ctx.fillStyle = 'rgba(72,70,65,0.34)';
-      ctx.fillRect(0, i * bh + bh - 1.5, 512, 1.5);
+      ctx.fillRect(0, i * bh, size, bh - 2);
+      ctx.fillStyle = 'rgba(68,66,62,0.38)';
+      ctx.fillRect(0, i * bh + bh - 2, size, 2);
+
+      const bVal = 132 + Math.floor(Math.sin(i * 2.1) * 18);
+      bCtx.fillStyle = `rgb(${bVal},${bVal},${bVal})`;
+      bCtx.fillRect(0, i * bh, size, bh - 2);
+      bCtx.fillStyle = 'rgb(52,52,52)';
+      bCtx.fillRect(0, i * bh + bh - 2, size, 2);
+
+      const rVal = 198 + Math.floor((rand() - 0.5) * 24);
+      rCtx.fillStyle = `rgb(${rVal},${rVal},${rVal})`;
+      rCtx.fillRect(0, i * bh, size, bh);
     }
-    for (let i = 0; i < 1800; i++) {
-      const x = Math.random() * 512, y = Math.random() * 512;
-      const v = 158 + Math.floor(Math.random() * 56);
+    for (let i = 0; i < 2400; i++) {
+      const x = rand() * size, y = rand() * size;
+      const v = 158 + Math.floor(rand() * 56);
       ctx.fillStyle = `rgba(${v},${v},${v - 4},0.16)`;
       ctx.fillRect(x, y, 2, 2);
+      const bv = 105 + Math.floor(rand() * 48);
+      bCtx.fillStyle = `rgba(${bv},${bv},${bv},0.35)`;
+      bCtx.fillRect(x, y, 2, 2);
     }
   } else if (type === 'cedar') {
     ctx.fillStyle = '#332a24';
-    ctx.fillRect(0, 0, 512, 512);
-    // Vertical cedar backing with subtle grain
+    ctx.fillRect(0, 0, size, size);
     const slats = 32;
-    const sw = 512 / slats;
+    const sw = size / slats;
     for (let i = 0; i < slats; i++) {
       const v = 54 + Math.floor((Math.sin(i * 3.7) * 0.5 + 0.5) * 20);
       ctx.fillStyle = `rgb(${v + 12},${v + 4},${v - 2})`;
-      ctx.fillRect(i * sw + 1, 0, sw - 2, 512);
-      ctx.fillStyle = 'rgba(18,14,12,0.58)';
-      ctx.fillRect(i * sw, 0, 1.5, 512);
+      ctx.fillRect(i * sw + 1.5, 0, sw - 2.5, size);
+      ctx.fillStyle = 'rgba(18,14,12,0.62)';
+      ctx.fillRect(i * sw, 0, 2, size);
+
+      bCtx.fillStyle = `rgb(${144 + (i % 3) * 8},${144 + (i % 3) * 8},${144 + (i % 3) * 8})`;
+      bCtx.fillRect(i * sw + 2, 0, sw - 2.5, size);
+      bCtx.fillStyle = 'rgb(34,34,34)';
+      bCtx.fillRect(i * sw, 0, 2, size);
+
+      rCtx.fillStyle = 'rgb(168,168,168)';
+      rCtx.fillRect(i * sw + 2, 0, sw - 2.5, size);
+      rCtx.fillStyle = 'rgb(235,235,235)';
+      rCtx.fillRect(i * sw, 0, 2, size);
+    }
+    for (let i = 0; i < 1400; i++) {
+      const x = rand() * size, y = rand() * size;
+      const h = 14 + rand() * 34;
+      ctx.fillStyle = rand() > 0.5 ? 'rgba(84,68,54,0.16)' : 'rgba(26,20,16,0.18)';
+      ctx.fillRect(x, y, 1.5, h);
+      bCtx.fillStyle = 'rgba(165,165,165,0.25)';
+      bCtx.fillRect(x, y, 1.5, h);
+    }
+  } else if (type === 'weatherboard') {
+    ctx.fillStyle = '#f2efe9';
+    ctx.fillRect(0, 0, size, size);
+    const boards = 14;
+    const bh = size / boards;
+    for (let i = 0; i < boards; i++) {
+      const g = ctx.createLinearGradient(0, i * bh, 0, (i + 1) * bh);
+      g.addColorStop(0, '#f4f1eb');
+      g.addColorStop(0.88, '#ebe7df');
+      g.addColorStop(1, '#c8c3b8');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, i * bh, size, bh);
+      const bg = bCtx.createLinearGradient(0, i * bh, 0, (i + 1) * bh);
+      bg.addColorStop(0, '#a8a8a8');
+      bg.addColorStop(0.86, '#909090');
+      bg.addColorStop(1, '#323232');
+      bCtx.fillStyle = bg;
+      bCtx.fillRect(0, i * bh, size, bh);
+      rCtx.fillStyle = 'rgb(172,172,172)';
+      rCtx.fillRect(0, i * bh, size, bh);
+    }
+  } else if (type === 'colorsteel') {
+    ctx.fillStyle = '#252a2f';
+    ctx.fillRect(0, 0, size, size);
+    const trays = 8;
+    const tw = size / trays;
+    for (let i = 0; i < trays; i++) {
+      ctx.fillStyle = '#262b30';
+      ctx.fillRect(i * tw, 0, tw, size);
+      ctx.fillStyle = '#383e45';
+      ctx.fillRect(i * tw, 0, 5, size);
+      ctx.fillStyle = '#171a1e';
+      ctx.fillRect(i * tw + 5, 0, 2, size);
+
+      bCtx.fillStyle = 'rgb(112,112,112)';
+      bCtx.fillRect(i * tw, 0, tw, size);
+      bCtx.fillStyle = 'rgb(235,235,235)';
+      bCtx.fillRect(i * tw, 0, 5, size);
+
+      rCtx.fillStyle = 'rgb(118,118,118)';
+      rCtx.fillRect(i * tw, 0, tw, size);
+      rCtx.fillStyle = 'rgb(88,88,88)';
+      rCtx.fillRect(i * tw, 0, 5, size);
     }
   } else if (type === 'oak_floor') {
     ctx.fillStyle = '#c89e6c';
-    ctx.fillRect(0, 0, 512, 512);
+    ctx.fillRect(0, 0, size, size);
     const planks = 12;
-    const ph = 512 / planks;
+    const ph = size / planks;
     for (let i = 0; i < planks; i++) {
       const v = Math.floor((Math.sin(i * 4.3) * 0.5 + 0.5) * 24);
       ctx.fillStyle = `rgb(${194 + v},${150 + Math.floor(v * 0.75)},${102 + Math.floor(v * 0.5)})`;
-      ctx.fillRect(0, i * ph + 1, 512, ph - 2);
+      ctx.fillRect(0, i * ph + 1, size, ph - 2);
       ctx.fillStyle = 'rgba(90,62,36,0.28)';
-      ctx.fillRect(0, i * ph, 512, 1.5);
+      ctx.fillRect(0, i * ph, size, 1.5);
+      bCtx.fillStyle = 'rgb(142,142,142)';
+      bCtx.fillRect(0, i * ph + 1, size, ph - 2);
+      bCtx.fillStyle = 'rgb(52,52,52)';
+      bCtx.fillRect(0, i * ph, size, 1.5);
+      rCtx.fillStyle = `rgb(${120 + (i % 3) * 14},${120 + (i % 3) * 14},${120 + (i % 3) * 14})`;
+      rCtx.fillRect(0, i * ph, size, ph);
     }
   } else if (type === 'cultural_glass') {
-    // Glazed gable facade with subtle Ngaru / cultural wave frit pattern
-    const grad = ctx.createLinearGradient(0, 0, 0, 512);
+    const grad = ctx.createLinearGradient(0, 0, 0, size);
     grad.addColorStop(0, '#5a8ab0');
     grad.addColorStop(0.55, '#7da2be');
     grad.addColorStop(1, '#e6b27d');
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 512, 512);
+    ctx.fillRect(0, 0, size, size);
     ctx.strokeStyle = 'rgba(28,32,36,0.72)';
     ctx.lineWidth = 4;
-    for (let x = 0; x <= 512; x += 48) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 512); ctx.stroke();
+    for (let x = 0; x <= size; x += 48) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, size); ctx.stroke();
     }
     ctx.strokeStyle = 'rgba(248,252,255,0.48)';
     ctx.lineWidth = 3;
     for (let row = 0; row < 4; row++) {
       const cy = 140 + row * 85;
       ctx.beginPath();
-      for (let x = 0; x <= 512; x += 8) {
+      for (let x = 0; x <= size; x += 8) {
         const y = cy + Math.sin(x * 0.04 + row) * 26;
         if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
@@ -120,12 +244,21 @@ function makeArchitecturalTexture(type) {
     }
   }
 
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.needsUpdate = true;
-  return tex;
+  const makeTex = (canvas, isColor) => {
+    const tex = new THREE.CanvasTexture(canvas);
+    if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.anisotropy = 8;
+    tex.needsUpdate = true;
+    return tex;
+  };
+
+  return {
+    map: makeTex(cCol, true),
+    bumpMap: makeTex(cBump, false),
+    roughnessMap: makeTex(cRough, false),
+  };
 }
 
 export class ArchitectureEngine {
@@ -146,10 +279,13 @@ export class ArchitectureEngine {
     this.customFootprintM2 = 0;
     this.customPlanName = '';
 
-    this.texConcrete = makeArchitecturalTexture('concrete');
-    this.texCedar = makeArchitecturalTexture('cedar');
-    this.texOakFloor = makeArchitecturalTexture('oak_floor');
-    this.texCulturalGlass = makeArchitecturalTexture('cultural_glass');
+    this.pbrConcrete = makeArchitecturalPBR('concrete');
+    this.pbrCedar = makeArchitecturalPBR('cedar');
+    this.pbrWeatherboard = makeArchitecturalPBR('weatherboard');
+    this.pbrColorsteel = makeArchitecturalPBR('colorsteel');
+    this.pbrOakFloor = makeArchitecturalPBR('oak_floor');
+    this.texCulturalGlass = makeArchitecturalPBR('cultural_glass').map;
+    this._contactShadowTex = makeContactShadowTexture();
 
     this.interiorGroup = new THREE.Group();
     this.scene.add(this.interiorGroup);
@@ -192,17 +328,38 @@ export class ArchitectureEngine {
     if (presetId === 'none') return;
 
     const cladSpec = CLADDING_FINISHES[this.claddingId] || CLADDING_FINISHES.dark_cedar;
+    const cladPBR = this.claddingId === 'dark_cedar'
+      ? this.pbrCedar
+      : this.claddingId === 'concrete'
+        ? this.pbrConcrete
+        : this.claddingId === 'weatherboard'
+          ? this.pbrWeatherboard
+          : this.pbrColorsteel;
     const cladMat = new THREE.MeshStandardMaterial({
       color: cladSpec.color,
-      map: this.claddingId === 'dark_cedar' ? this.texCedar : (this.claddingId === 'concrete' ? this.texConcrete : null),
+      map: cladPBR.map,
+      bumpMap: cladPBR.bumpMap,
+      bumpScale: 0.022,
+      roughnessMap: cladPBR.roughnessMap,
       roughness: cladSpec.roughness,
       metalness: cladSpec.metalness
     });
     const concreteMat = new THREE.MeshStandardMaterial({
-      map: this.texConcrete, roughness: 0.82, metalness: 0.02
+      map: this.pbrConcrete.map,
+      bumpMap: this.pbrConcrete.bumpMap,
+      bumpScale: 0.024,
+      roughnessMap: this.pbrConcrete.roughnessMap,
+      roughness: 0.82,
+      metalness: 0.02
     });
     const fasciaMat = new THREE.MeshStandardMaterial({
-      color: '#202327', roughness: 0.44, metalness: 0.38
+      color: '#202327',
+      map: this.pbrColorsteel.map,
+      bumpMap: this.pbrColorsteel.bumpMap,
+      bumpScale: 0.028,
+      roughnessMap: this.pbrColorsteel.roughnessMap,
+      roughness: 0.44,
+      metalness: 0.45
     });
     const soffitMat = new THREE.MeshStandardMaterial({
       color: '#f4f1ea', roughness: 0.82, metalness: 0.02
@@ -211,27 +368,39 @@ export class ArchitectureEngine {
       color: '#f8f5ef', roughness: 0.86, metalness: 0.01
     });
     const oakFloorMat = new THREE.MeshStandardMaterial({
-      map: this.texOakFloor, roughness: 0.48, metalness: 0.04
+      map: this.pbrOakFloor.map,
+      bumpMap: this.pbrOakFloor.bumpMap,
+      bumpScale: 0.016,
+      roughnessMap: this.pbrOakFloor.roughnessMap,
+      roughness: 0.48,
+      metalness: 0.04
     });
     const battenMat = new THREE.MeshStandardMaterial({
       color: this.claddingId === 'weatherboard' ? '#edeae2' : (this.claddingId === 'concrete' ? '#adaaa2' : '#4a382c'),
-      roughness: 0.74, metalness: 0.03
+      bumpMap: this.pbrCedar.bumpMap,
+      bumpScale: 0.014,
+      roughness: 0.72,
+      metalness: 0.03
     });
     const mullionMat = new THREE.MeshStandardMaterial({
-      color: '#1b1d20', roughness: 0.36, metalness: 0.55
+      color: '#1b1d20', roughness: 0.34, metalness: 0.58
     });
-    const lowIronGlassMat = new THREE.MeshStandardMaterial({
+    const lowIronGlassMat = new MeshPhysicalNodeMaterial({
       color: '#d4edf7',
-      roughness: 0.06,
-      metalness: 0.15,
+      roughness: 0.05,
+      metalness: 0.08,
+      clearcoat: 1.0,
+      envMapIntensity: 1.45,
       transparent: true,
-      opacity: 0.32,
+      opacity: 0.30,
       side: THREE.DoubleSide
     });
-    const balustradeGlassMat = new THREE.MeshStandardMaterial({
+    const balustradeGlassMat = new MeshPhysicalNodeMaterial({
       color: '#d6eef8',
-      roughness: 0.06,
-      metalness: 0.14,
+      roughness: 0.05,
+      metalness: 0.08,
+      clearcoat: 1.0,
+      envMapIntensity: 1.4,
       transparent: true,
       opacity: 0.24,
       side: THREE.DoubleSide
@@ -247,8 +416,16 @@ export class ArchitectureEngine {
     });
     const deckMat = new THREE.MeshStandardMaterial({
       map: this.surfaceTextures?.kwila || null,
+      bumpMap: this.pbrOakFloor.bumpMap,
+      bumpScale: 0.018,
       color: '#b0a394', // Sunlit weathered silvered hardwood deck
       roughness: 0.68, metalness: 0.02
+    });
+    const contactAoMat = new THREE.MeshBasicMaterial({
+      map: this._contactShadowTex,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false
     });
 
     if (presetId === 'coastal_pavilion') {
@@ -257,22 +434,28 @@ export class ArchitectureEngine {
       const gy = this._groundY(baseX, baseZ);
 
       // Foundation skirt extending 2.6m down so it never floats on sloped hills
-      const foundMat = new THREE.MeshStandardMaterial({ color: '#3b3e42', roughness: 0.9 });
-      const foundation = new THREE.Mesh(new THREE.BoxGeometry(15.2, 2.8, 5.4), foundMat);
+      const foundMat = new THREE.MeshStandardMaterial({ color: '#3b3e42', bumpMap: this.pbrConcrete.bumpMap, bumpScale: 0.015, roughness: 0.9 });
+      const foundation = new THREE.Mesh(bevelBox(15.2, 2.8, 5.4, 0.025, 2), foundMat);
       foundation.position.set(baseX, gy - 1.32, baseZ);
       foundation.receiveShadow = true;
       this.group.add(foundation);
 
+      // Soft contact-shadow / cavity AO ground skirt under pavilion & deck
+      const aoSkirt = new THREE.Mesh(new THREE.PlaneGeometry(17.4, 9.6), contactAoMat);
+      aoSkirt.rotation.x = -Math.PI * 0.5;
+      aoSkirt.position.set(baseX + 0.5, gy + 0.014, baseZ + 1.4);
+      this.group.add(aoSkirt);
+
       // ── 1. LEFT BEDROOM WING WITH REAL 3D VERTICAL CEDAR BATTENS ──
       const wingW = 5.8, wingH = 3.0, wingD = 4.4;
       const wingX = baseX - 4.4, wingZ = baseZ - 0.3;
-      const leftWing = new THREE.Mesh(new THREE.BoxGeometry(wingW, wingH, wingD), cladMat);
+      const leftWing = new THREE.Mesh(bevelBox(wingW, wingH, wingD, 0.022, 2), cladMat);
       leftWing.position.set(wingX, gy + 1.55, wingZ);
       leftWing.castShadow = true; leftWing.receiveShadow = true;
       this.group.add(leftWing);
 
       // Real 3D vertical cedar timber fins along front & west facades (catching real sunlight & micro-shadows)
-      const battenGeo = new THREE.BoxGeometry(0.055, wingH - 0.14, 0.065);
+      const battenGeo = bevelBox(0.055, wingH - 0.14, 0.065, 0.008, 2);
       const frontBattenCount = 26;
       for (let i = 0; i < frontBattenCount; i++) {
         const bx = wingX - wingW * 0.48 + (i / (frontBattenCount - 1)) * (wingW * 0.96);
@@ -281,27 +464,27 @@ export class ArchitectureEngine {
         fin.castShadow = true; fin.receiveShadow = true;
         this.group.add(fin);
       }
-      // Subtle architectural bedroom slot window on front of cedar wing
+      // Subtle architectural bedroom slot window with recessed perimeter aluminium jambs
       const bedGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 2.15), lowIronGlassMat);
       bedGlass.position.set(wingX - 1.1, gy + 1.55, wingZ + wingD * 0.5 + 0.075);
       this.group.add(bedGlass);
-      const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(1.65, 2.25, 0.08), mullionMat);
+      const bedFrame = new THREE.Mesh(bevelBox(1.65, 2.25, 0.08, 0.012, 2), mullionMat);
       bedFrame.position.set(wingX - 1.1, gy + 1.55, wingZ + wingD * 0.5 + 0.03);
       this.group.add(bedFrame);
 
       // ── 2. LIGHT BOARD-FORMED CONCRETE CHIMNEY WITH SHADOW-LINE REVEAL & BLACK STEEL FLUE ──
       const chimX = baseX - 0.5, chimZ = baseZ + 0.1;
-      const chimneyBase = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.32, 3.6), concreteMat);
+      const chimneyBase = new THREE.Mesh(bevelBox(3.2, 3.32, 3.6, 0.024, 2), concreteMat);
       chimneyBase.position.set(chimX, gy + 1.71, chimZ);
       chimneyBase.castShadow = true; chimneyBase.receiveShadow = true;
       this.group.add(chimneyBase);
 
       // Crisp recessed dark shadow-line reveal between base and upper chimney stack
-      const reveal = new THREE.Mesh(new THREE.BoxGeometry(2.52, 0.12, 1.32), fasciaMat);
+      const reveal = new THREE.Mesh(bevelBox(2.52, 0.12, 1.32, 0.010, 2), fasciaMat);
       reveal.position.set(chimX, gy + 3.42, baseZ - 0.2);
       this.group.add(reveal);
 
-      const chimneyTop = new THREE.Mesh(new THREE.BoxGeometry(2.64, 1.55, 1.44), concreteMat);
+      const chimneyTop = new THREE.Mesh(bevelBox(2.64, 1.55, 1.44, 0.022, 2), concreteMat);
       chimneyTop.position.set(chimX, gy + 4.24, baseZ - 0.2);
       chimneyTop.castShadow = true; chimneyTop.receiveShadow = true;
       this.group.add(chimneyTop);
@@ -321,12 +504,12 @@ export class ArchitectureEngine {
       const wallT = 0.24;
 
       // Exterior back wall & right end wall
-      const backWallExt = new THREE.Mesh(new THREE.BoxGeometry(livW, livH, wallT), cladMat);
+      const backWallExt = new THREE.Mesh(bevelBox(livW, livH, wallT, 0.018, 2), cladMat);
       backWallExt.position.set(livX, gy + 1.60, livZ - livD * 0.5 + wallT * 0.5);
       backWallExt.castShadow = true; backWallExt.receiveShadow = true;
       this.group.add(backWallExt);
 
-      const rightWallExt = new THREE.Mesh(new THREE.BoxGeometry(wallT, livH, livD), cladMat);
+      const rightWallExt = new THREE.Mesh(bevelBox(wallT, livH, livD, 0.018, 2), cladMat);
       rightWallExt.position.set(livX + livW * 0.5 - wallT * 0.5, gy + 1.60, livZ);
       rightWallExt.castShadow = true; rightWallExt.receiveShadow = true;
       this.group.add(rightWallExt);
@@ -348,22 +531,22 @@ export class ArchitectureEngine {
       this.group.add(ceilingPlaster);
 
       // Warm honey-oak floorboards inside the open living room
-      const oakFloor = new THREE.Mesh(new THREE.BoxGeometry(livW - 0.25, 0.16, livD - 0.15), oakFloorMat);
+      const oakFloor = new THREE.Mesh(bevelBox(livW - 0.25, 0.16, livD - 0.15, 0.014, 2), oakFloorMat);
       oakFloor.position.set(livX, gy + 0.12, livZ);
       oakFloor.receiveShadow = true;
       this.group.add(oakFloor);
 
       // Minimal architectural living furniture silhouettes (linen sofa + warm oak dining table)
       const sofaMat = new THREE.MeshStandardMaterial({ color: '#e6dfd5', roughness: 0.9 });
-      const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.42, 0.95), sofaMat);
+      const sofaBase = new THREE.Mesh(bevelBox(2.5, 0.42, 0.95, 0.035, 3), sofaMat);
       sofaBase.position.set(livX - 1.1, gy + 0.42, livZ - 0.65);
       sofaBase.castShadow = true; sofaBase.receiveShadow = true;
       this.group.add(sofaBase);
-      const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.48, 0.22), sofaMat);
+      const sofaBack = new THREE.Mesh(bevelBox(2.5, 0.48, 0.22, 0.035, 3), sofaMat);
       sofaBack.position.set(livX - 1.1, gy + 0.72, livZ - 1.02);
       this.group.add(sofaBack);
 
-      const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.07, 0.92), oakFloorMat);
+      const tableTop = new THREE.Mesh(bevelBox(1.9, 0.07, 0.92, 0.014, 2), oakFloorMat);
       tableTop.position.set(livX + 1.65, gy + 0.92, livZ - 0.25);
       tableTop.castShadow = true;
       this.group.add(tableTop);
@@ -389,7 +572,7 @@ export class ArchitectureEngine {
       this.group.add(frontGlass);
 
       // Top & bottom matte-black slider tracks
-      const trackGeo = new THREE.BoxGeometry(sliderW + 0.1, 0.07, 0.11);
+      const trackGeo = bevelBox(sliderW + 0.1, 0.07, 0.11, 0.010, 2);
       const topTrack = new THREE.Mesh(trackGeo, mullionMat);
       topTrack.position.set(livX + 0.42, gy + 3.04, sliderZ);
       this.group.add(topTrack);
@@ -398,7 +581,7 @@ export class ArchitectureEngine {
       this.group.add(botTrack);
 
       // Slim vertical matte-black aluminium mullions every 1.45m
-      const mullionGeo = new THREE.BoxGeometry(0.055, sliderH + 0.06, 0.09);
+      const mullionGeo = bevelBox(0.055, sliderH + 0.06, 0.09, 0.008, 2);
       const startMx = (livX + 0.42) - sliderW * 0.5;
       for (let mx = startMx; mx <= (livX + 0.42) + sliderW * 0.5 + 0.05; mx += 1.45) {
         const m = new THREE.Mesh(mullionGeo, mullionMat);
@@ -414,13 +597,22 @@ export class ArchitectureEngine {
       // ── 4. ARCHITECTURAL CANTILEVERED ROOF OVERHANG + BRIGHT WHITE SOFFIT + WARM EAVES DOWNLIGHTS ──
       const roofW = 11.8, roofD = 6.4;
       const roofX = baseX + 2.0, roofZ = baseZ + 0.45;
-      const roofFascia = new THREE.Mesh(new THREE.BoxGeometry(roofW, 0.34, roofD), fasciaMat);
+      const roofFascia = new THREE.Mesh(bevelBox(roofW, 0.34, roofD, 0.020, 2), fasciaMat);
       roofFascia.position.set(roofX, gy + 3.36, roofZ);
       roofFascia.castShadow = true; roofFascia.receiveShadow = true;
       this.group.add(roofFascia);
 
+      // Standing-seam Colorsteel roof tray ribs across main pavilion roof
+      const ribGeo = bevelBox(0.032, 0.045, roofD - 0.12, 0.006, 1);
+      for (let rx = roofX - roofW * 0.48; rx <= roofX + roofW * 0.48; rx += 0.55) {
+        const rib = new THREE.Mesh(ribGeo, fasciaMat);
+        rib.position.set(rx, gy + 3.55, roofZ);
+        rib.castShadow = true;
+        this.group.add(rib);
+      }
+
       // Bright off-white recessed soffit underside
-      const roofSoffit = new THREE.Mesh(new THREE.BoxGeometry(roofW - 0.24, 0.05, roofD - 0.24), soffitMat);
+      const roofSoffit = new THREE.Mesh(bevelBox(roofW - 0.24, 0.05, roofD - 0.24, 0.010, 2), soffitMat);
       roofSoffit.position.set(roofX, gy + 3.17, roofZ);
       this.group.add(roofSoffit);
 
@@ -432,41 +624,41 @@ export class ArchitectureEngine {
         this.group.add(dl);
       }
 
-      const leftRoof = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.28, 4.9), fasciaMat);
+      const leftRoof = new THREE.Mesh(bevelBox(6.2, 0.28, 4.9, 0.018, 2), fasciaMat);
       leftRoof.position.set(wingX, gy + 3.18, wingZ + 0.05);
       leftRoof.castShadow = true;
       this.group.add(leftRoof);
-      const leftSoffit = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.04, 4.7), soffitMat);
+      const leftSoffit = new THREE.Mesh(bevelBox(6.0, 0.04, 4.7, 0.008, 2), soffitMat);
       leftSoffit.position.set(wingX, gy + 3.03, wingZ + 0.05);
       this.group.add(leftSoffit);
 
       // ── 5. WEATHERED SILVERED HARDWOOD DECK + RECESSED STEP TREAD + FRAMELESS GLASS BALUSTRADE ──
       const deckW = 9.8, deckD = 3.2;
       const deckX = baseX + 2.6, deckZ = baseZ + 3.6;
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(deckW, 0.22, deckD), deckMat);
+      const deck = new THREE.Mesh(bevelBox(deckW, 0.22, deckD, 0.018, 2), deckMat);
       deck.position.set(deckX, gy + 0.14, deckZ);
       deck.castShadow = true; deck.receiveShadow = true;
       this.group.add(deck);
 
       // Recessed floating step tread along the front edge of the deck
-      const stepTread = new THREE.Mesh(new THREE.BoxGeometry(deckW - 0.4, 0.11, 0.52), deckMat);
+      const stepTread = new THREE.Mesh(bevelBox(deckW - 0.4, 0.11, 0.52, 0.014, 2), deckMat);
       stepTread.position.set(deckX, gy + 0.01, deckZ + deckD * 0.5 + 0.24);
       stepTread.castShadow = true; stepTread.receiveShadow = true;
       this.group.add(stepTread);
 
       // Subtle frameless glass balustrade along the pool-facing right edge of the deck
       const balX = deckX + deckW * 0.5 - 0.08;
-      const balGlass = new THREE.Mesh(new THREE.BoxGeometry(0.016, 1.05, deckD - 0.2), balustradeGlassMat);
+      const balGlass = new THREE.Mesh(bevelBox(0.018, 1.05, deckD - 0.2, 0.004, 1), balustradeGlassMat);
       balGlass.position.set(balX, gy + 0.78, deckZ);
       this.group.add(balGlass);
       for (const sz of [-1.1, 0.0, 1.1]) {
-        const sp = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.05), spigotMat);
+        const sp = new THREE.Mesh(bevelBox(0.05, 0.16, 0.05, 0.008, 2), spigotMat);
         sp.position.set(balX, gy + 0.30, deckZ + sz);
         this.group.add(sp);
       }
 
     } else if (presetId === 'aotearoa_gable') {
-      // Sculptural wide-gable Aotearoa Wide-Gable Pavilion pavilion
+      // Sculptural wide-gable Aotearoa Wide-Gable Pavilion
       const baseX = -1.5, baseZ = -10.8;
       const gy = this._groundY(baseX, baseZ);
 
@@ -479,7 +671,7 @@ export class ArchitectureEngine {
       shape.lineTo(-w * 0.5, eaveH);
       shape.closePath();
 
-      const bodyGeom = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
+      const bodyGeom = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: 0.022, bevelSize: 0.022, bevelSegments: 3 });
       bodyGeom.translate(0, 0, -depth * 0.5);
       const body = new THREE.Mesh(bodyGeom, cladMat);
       body.position.set(baseX, gy, baseZ);
@@ -494,24 +686,28 @@ export class ArchitectureEngine {
       roofShape.lineTo(0, ridgeH + 0.72);
       roofShape.lineTo(-w * 0.54, eaveH + 0.22);
       roofShape.closePath();
-      const roofGeom = new THREE.ExtrudeGeometry(roofShape, { depth: depth + 1.4, bevelEnabled: false });
+      const roofGeom = new THREE.ExtrudeGeometry(roofShape, { depth: depth + 1.4, bevelEnabled: true, bevelThickness: 0.022, bevelSize: 0.022, bevelSegments: 3 });
       roofGeom.translate(0, 0, -(depth + 1.4) * 0.5);
       const roofMesh = new THREE.Mesh(roofGeom, fasciaMat);
       roofMesh.position.set(baseX, gy, baseZ);
       roofMesh.castShadow = true;
       this.group.add(roofMesh);
 
-      const facadeMat = new THREE.MeshStandardMaterial({
+      const facadeMat = new MeshPhysicalNodeMaterial({
         map: this.texCulturalGlass,
-        roughness: 0.16, metalness: 0.22,
-        emissive: new THREE.Color('#6b4d2e'), emissiveIntensity: 0.22
+        roughness: 0.12,
+        metalness: 0.18,
+        clearcoat: 0.9,
+        envMapIntensity: 1.35,
+        emissive: new THREE.Color('#6b4d2e'),
+        emissiveIntensity: 0.22
       });
       const facadeGeom = new THREE.ShapeGeometry(shape);
       const facade = new THREE.Mesh(facadeGeom, facadeMat);
       facade.position.set(baseX, gy + 0.02, baseZ + depth * 0.5 + 0.04);
       this.group.add(facade);
 
-      const plinth = new THREE.Mesh(new THREE.BoxGeometry(w, 2.6, depth), new THREE.MeshStandardMaterial({ color: '#3b3e42', roughness: 0.9 }));
+      const plinth = new THREE.Mesh(bevelBox(w, 2.6, depth, 0.024, 2), new THREE.MeshStandardMaterial({ color: '#3b3e42', bumpMap: this.pbrConcrete.bumpMap, bumpScale: 0.015, roughness: 0.9 }));
       plinth.position.set(baseX, gy - 1.3, baseZ);
       this.group.add(plinth);
 
@@ -519,22 +715,22 @@ export class ArchitectureEngine {
       const baseX = -6.0, baseZ = -9.5;
       const gy = this._groundY(baseX, baseZ);
 
-      const wingA = new THREE.Mesh(new THREE.BoxGeometry(12.5, 3.1, 4.6), cladMat);
+      const wingA = new THREE.Mesh(bevelBox(12.5, 3.1, 4.6, 0.022, 2), cladMat);
       wingA.position.set(baseX + 2.0, gy + 1.55, baseZ);
       wingA.castShadow = true; wingA.receiveShadow = true;
       this.group.add(wingA);
 
-      const wingB = new THREE.Mesh(new THREE.BoxGeometry(4.6, 3.1, 8.8), cladMat);
+      const wingB = new THREE.Mesh(bevelBox(4.6, 3.1, 8.8, 0.022, 2), cladMat);
       wingB.position.set(baseX - 2.0, gy + 1.55, baseZ + 4.4);
       wingB.castShadow = true; wingB.receiveShadow = true;
       this.group.add(wingB);
 
-      const roofA = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.32, 5.2), fasciaMat);
+      const roofA = new THREE.Mesh(bevelBox(13.2, 0.32, 5.2, 0.020, 2), fasciaMat);
       roofA.position.set(baseX + 2.0, gy + 3.24, baseZ + 0.1);
       roofA.castShadow = true;
       this.group.add(roofA);
 
-      const roofB = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.32, 9.4), fasciaMat);
+      const roofB = new THREE.Mesh(bevelBox(5.2, 0.32, 9.4, 0.020, 2), fasciaMat);
       roofB.position.set(baseX - 2.0, gy + 3.24, baseZ + 4.4);
       roofB.castShadow = true;
       this.group.add(roofB);
@@ -543,7 +739,7 @@ export class ArchitectureEngine {
       glassA.position.set(baseX + 3.2, gy + 1.4, baseZ + 2.34);
       this.group.add(glassA);
 
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(8.0, 0.2, 3.0), deckMat);
+      const deck = new THREE.Mesh(bevelBox(8.0, 0.2, 3.0, 0.016, 2), deckMat);
       deck.position.set(baseX + 3.2, gy + 0.1, baseZ + 3.7);
       deck.receiveShadow = true;
       this.group.add(deck);
@@ -621,7 +817,7 @@ export class ArchitectureEngine {
       const gy = this._groundY(mx, mz);
       linePts.push(new THREE.Vector3(ax, gy + 0.06, az), new THREE.Vector3(bx, gy + 0.06, bz));
 
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(len, 2.7, 0.14), wallMat);
+      const wall = new THREE.Mesh(bevelBox(len, 2.7, 0.14, 0.014, 2), wallMat);
       wall.position.set(mx, gy + 1.35, mz);
       wall.rotation.y = -Math.atan2(bz - az, bx - ax);
       wall.castShadow = true; wall.receiveShadow = true;

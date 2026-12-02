@@ -76,7 +76,7 @@ function drawMain(st0,st){
   if(st.k==="ineq"||s.shade){o+=`<rect x="${GX0}" y="${GY0}" width="${GX1-GX0}" height="${gy(50)-GY0}" fill="${TINT}" opacity=".38"/><line x1="${GX0}" x2="${GX1}" y1="${gy(50)}" y2="${gy(50)}" stroke="#222A55" stroke-width="1.6" stroke-dasharray="4 3"/><text class="t-lab" x="${GX1-4}" y="${gy(50)-6}" text-anchor="end">L ≥ 50</text>`;
     // highlight times where A above 50
     let a=null,b=null;for(let t=0;t<=TMAX;t+=0.05){const v=lev(s.mA,s.cA,t);if(v>=50&&v<=100){if(a===null)a=t;b=t}}
-    if(a!==null)o+=`<line x1="${gx(a)}" x2="${gx(b)}" y1="${GY1-2}" y2="${GY1-2}" stroke="${TINT}" stroke-width="5"/><line x1="${gx(a)}" x2="${gx(b)}" y1="${GY1-2}" y2="${GY1-2}" stroke="#6A50BE" stroke-width="1"/>`}
+    if(a!==null)o+=`<line x1="${gx(a)}" x2="${gx(b)}" y1="${GY1-2}" y2="${GY1-2}" stroke="${TINT}" stroke-width="5"/><line x1="${gx(a)}" x2="${gx(b)}" y1="${GY1-2}" y2="${GY1-2}" stroke="#7E5570" stroke-width="1"/>`}
   const lines=[[s.mA,s.cA,COLA]];if(both)lines.push([s.mB,s.cB,COLB]);
   lines.forEach(([m,c,col])=>{o+=`<path d="${linePath(m,c,100,TMAX)}" fill="none" stroke="${DEEP[col]}" stroke-width="1.4" opacity=".35"/>`+series(linePath(m,c,100,s.t),col,2.6);
     const v=lev(m,c,s.t);if(v>=0&&v<=100)o+=`<circle cx="${gx(s.t)}" cy="${gy(v)}" r="5" fill="${col}" stroke="var(--ink)"/>`});
@@ -352,7 +352,7 @@ function lines3d(S){const {THREE,mat,PAL:P}=S;const V3=(x,y,z)=>new THREE.Vector
         if(a0!==null){const p=tb.at(a0,0),p2=tb.at(b0,0);bar(tAxis,p.x,p.y,p2.x,p2.y,.09,.07,.1);lBand.show().at(wp(tb,V3((p.x+p2.x)/2,p.y,0))).set(`<b>t ≥ ${fmtN(Math.round(a0*10)/10)} min</b>`)}else tAxis.visible=false}
       table.visible=k==="rule";if(k==="rule"){const key=s.mA+"|"+s.cA;if(key!==tKey){tKey=key;tpan.redraw((c,w,h)=>{c.fillStyle="rgba(255,255,255,.96)";c.beginPath();c.roundRect(4,4,w-8,h-8,20);c.fill();
         c.font="600 22px 'Instrument Sans',system-ui";c.fillStyle="#6E6A86";c.fillText("TIME",34,52);c.fillText("TANK A",160,52);c.fillText("CHANGE",286,52);
-        const rows=[0,1,2,3,4,5,10];rows.forEach((tt,j)=>{const y=100+j*56;if(j%2===0){c.fillStyle="#F4F1FA";c.fillRect(16,y-36,w-32,52)}c.font="500 30px 'IBM Plex Mono',monospace";c.fillStyle=tt===0?"#6A50BE":"#222A55";
+        const rows=[0,1,2,3,4,5,10];rows.forEach((tt,j)=>{const y=100+j*56;if(j%2===0){c.fillStyle="#F1EAE9";c.fillRect(16,y-36,w-32,52)}c.font="500 30px 'IBM Plex Mono',monospace";c.fillStyle=tt===0?"#7E5570":"#222A55";
           c.fillText(tt,40,y);c.fillText(fmtN(lev(s.mA,s.cA,tt)),160,y);if(j>0&&j<6){c.fillStyle="#2A7D63";c.fillText((s.mA>=0?"+":"−")+fmtN(Math.abs(s.mA)),286,y)}})})}}
       // ---- scooters
       const sc=k==="scooter"||k==="test";const tt=s.t;

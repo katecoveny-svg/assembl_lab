@@ -12,7 +12,7 @@ const PHONE=matchMedia("(max-width: 820px), (pointer: coarse)").matches;
 const WANT_GOOGLE=Q.get("google")==="1"||(!!GKEY&&Q.get("google")!=="0"&&!PHONE);
 const EXAG=1.5;   // vertical exaggeration on the LINZ terrain: the toy look wants hills you can read from a phone
 
-// ---------- LINZ Basemaps key: a free developer key if Kate has added one, else a per-visitor client key like the LINZ site mints
+// ---------- LINZ Basemaps key: a free developer key if configured, else a per-visitor client key like the LINZ site mints
 // (ULID with a "c" prefix, refreshed every 30 days; LINZ asks public apps to request a free developer key: basemaps@linz.govt.nz)
 function ulid(){const A="0123456789ABCDEFGHJKMNPQRSTVWXYZ";let t=Date.now(),s="";for(let i=0;i<10;i++){s=A[t%32]+s;t=Math.floor(t/32)}
   const r=new Uint8Array(16);(crypto.getRandomValues?crypto.getRandomValues(r):r.forEach((_,i)=>r[i]=Math.random()*256|0));for(let i=0;i<16;i++)s+=A[r[i]&31];return s}

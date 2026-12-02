@@ -5,7 +5,7 @@
   --paper: #FFFDFB; --chalk: #F5F1F2; --ink: #492B3E; --muted: #654A4E; --rose: #916A70;
   --on: rgba(255, 253, 251, .78); --glass: rgba(255, 253, 251, .07); --glass-line: rgba(255, 253, 251, .16);
   --line: rgba(73, 43, 62, .12);
-  --lilac: #C7B4F0; --pink: #F3A5BE;
+  --lilac: #D9BACB; --pink: #F3A5BE;
   --sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
   --gutter: clamp(16px, 4vw, 48px);
@@ -100,8 +100,8 @@ input[type="range"] { width: 100%; accent-color: var(--pink); min-height: 32px; 
 .check { display: flex; gap: 10px; align-items: center; font-size: 15px; min-height: 40px; cursor: pointer; }
 .check input { width: 20px; height: 20px; accent-color: var(--pink); }
 .legend { margin: -6px 0 0; font: 500 12px/1.5 var(--mono); color: var(--on); }
-.legend .bar-grad { display: inline-block; width: 90px; height: 8px; margin: 0 8px; vertical-align: middle; border-radius: 4px; background: linear-gradient(90deg, #D1C2FF, #C2566A); }
-.legend .near { color: #D1C2FF; } .legend .far { color: #F08A9C; }
+.legend .bar-grad { display: inline-block; width: 90px; height: 8px; margin: 0 8px; vertical-align: middle; border-radius: 4px; background: linear-gradient(90deg, #A9C9F2, #C2566A); }
+.legend .near { color: #A9C9F2; } .legend .far { color: #F08A9C; }
 .legend-note { font-family: var(--sans); font-size: 12.5px; }
 .row-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 

@@ -261,7 +261,7 @@ function particlesBench(S,asset){const {THREE,mat,PAL}=S;const V3=(x,y,z)=>new T
   let heatK=0;
   // ---------------------------------------------------------------- Aoraki, rising behind the bench for the mountain step
   const mtn=S.group();mtn.position.set(BX-1,0,BZ-9);
-  const rockM=mat("plastic","#C9C3D8",{rough:.7,coat:.1}),snowM=mat("plastic","#ffffff",{rough:.5});
+  const rockM=mat("plastic","#CFCAC4",{rough:.7,coat:.1}),snowM=mat("plastic","#ffffff",{rough:.5});
   const peak=(x,z,h,r,seg)=>{const g=new THREE.ConeGeometry(r,h,seg,4);const pos=g.attributes.position;for(let i=0;i<pos.count;i++){const y=pos.getY(i);if(y>-h/2+.01&&y<h/2-.01){pos.setX(i,pos.getX(i)*(1+.12*Math.sin(i*1.7)));pos.setZ(i,pos.getZ(i)*(1+.12*Math.cos(i*2.3)))}}g.computeVertexNormals();
     const m=S.mesh(g,rockM);m.position.set(x,h/2,z);mtn.add(m);const cap=S.mesh(new THREE.ConeGeometry(r*.36,h*.36,seg,1),snowM);cap.position.set(x,h-h*.18+.01,z);mtn.add(cap);return m};
   peak(0,0,6.5,3.2,7);peak(-3.6,1,4.2,2.4,6);peak(3.4,.8,4.8,2.6,6);peak(6.5,1.6,3,2,6);peak(-6.6,1.8,2.8,1.8,6);

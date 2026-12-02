@@ -30,8 +30,15 @@ export function parseClimatology(j) {
   return { ...out, grid: { lon: j.geometry?.coordinates?.[0] ?? null, lat: j.geometry?.coordinates?.[1] ?? null, elevationM: j.geometry?.coordinates?.[2] ?? null },
     period: j.header?.range || "25-year monthly climatology", version: j.header?.api?.version ? "v" + String(j.header.api.version).replace(/^v/, "") : null, sources: j.header?.sources || [], units: "kWh/m2/day, degrees C" };
 }
-export async function fetchClimatology(lat, lon, { fetch: f = fetch, signal } = {}) {
-  const r = await f(climatologyUrl(lat, lon), { signal });
+export async function fetchClimatology(lat, lon, { fetch: f = fetch, signal, timeoutMs = 15000 } = {}) {
+  const sig = signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs);
+  let r;
+  try {
+    r = await f(climatologyUrl(lat, lon), { signal: sig });
+  } catch (e) {
+    if (e?.name === "TimeoutError") throw new Error("NASA POWER sunlight data did not answer in time", { cause: e });
+    throw e;
+  }
   if (!r.ok) throw new Error(`NASA POWER answered HTTP ${r.status}`);
   const c = parseClimatology(await r.json());
   return { ...c, accessed: new Date().toISOString().slice(0, 10), url: climatologyUrl(lat, lon) };

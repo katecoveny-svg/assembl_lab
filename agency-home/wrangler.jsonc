@@ -1,0 +1,14 @@
+// www.assembl.co.nz: a Cloudflare Worker that only serves the homepage's static files (no script).
+// Connected to this repo with Workers Builds:
+//   Build command:  node agency-home/tools/cf-pages-build.mjs      (writes agency-home-dist at the repo root)
+//   Deploy command: npx wrangler deploy --config agency-home/wrangler.jsonc
+//   Preview command (other branches): npx wrangler versions upload --config agency-home/wrangler.jsonc
+// Only files in the reviewed allowlist (tools/public-files.json) are published.
+{
+  "name": "assembl-home-site",
+  "compatibility_date": "2026-11-30",
+  "assets": {
+    "directory": "../agency-home-dist",
+    "not_found_handling": "404-page"
+  }
+}

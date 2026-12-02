@@ -397,7 +397,7 @@ function data3d(S){const {THREE,mat,PAL:P}=S;const V3=(x,y,z)=>new THREE.Vector3
         for(let v=Math.ceil((ax+.001)/5)*5;v<=TOP;v+=5){g.fillRect(w-46,Y(v)-2,16,4);g.fillText(v+"%",w-54,Y(v)+12)}
         g.fillStyle=ax>0?"#C2410C":"#222A55";g.font="700 36px 'Instrument Sans',system-ui";g.fillText(ax+"%",w-54,Y(ax)+12);
         if(ax>0&&s.brk){g.strokeStyle="#C2410C";g.lineWidth=5;g.beginPath();for(const dy of [36,52]){g.moveTo(w-46,Y(ax)-dy+8);g.lineTo(w-30,Y(ax)-dy);g.lineTo(w-14,Y(ax)-dy+8)}g.stroke()}})}
-      const L=looks(ax),gk=L.toFixed(2);if(gk!==gKey){gKey=gk;gauge.redraw((g,w,h)=>{g.fillStyle="#fff";g.beginPath();g.roundRect(4,4,w-8,h-8,30);g.fill();g.strokeStyle="#D9CBF2";g.lineWidth=4;g.stroke();
+      const L=looks(ax),gk=L.toFixed(2);if(gk!==gKey){gKey=gk;gauge.redraw((g,w,h)=>{g.fillStyle="#fff";g.beginPath();g.roundRect(4,4,w-8,h-8,30);g.fill();g.strokeStyle="#EADCDF";g.lineWidth=4;g.stroke();
         g.fillStyle="#6E6A86";g.font="600 26px 'Instrument Sans',system-ui";g.fillText("BARS LOOK",36,70);g.fillText("REALLY",36,232);
         g.font="600 86px 'Instrument Sans',system-ui";g.fillStyle=L>1.25?"#C2410C":"#222A55";g.fillText(L.toFixed(L<10?1:0)+"×",36,160);g.fillStyle="#2A7D63";g.fillText(really.toFixed(2)+"×",36,322);
         g.fillStyle="#6E6A86";g.font="600 26px 'Instrument Sans',system-ui";g.fillText("52 ÷ 48",36,376)})}

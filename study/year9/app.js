@@ -96,7 +96,7 @@ const APP_INFO={
  trail:{name:'Trail Kai',title:'Ready for the trail?',prompt:'A simple way to pack food and essentials before a ride.',items:['Water bottle','Snack or sandwich','Phone and jacket'],done:'Trail check complete'},
  focus:{name:'Focus Ten',title:'One task. Ten minutes.',prompt:'A calm study sprint with a short list of things to do.',items:['Choose one task','Put distractions away','Write what I learned'],done:'Sprint planned'},
  nature:{name:'Taiao Notes',title:'Notice. Record. Check.',prompt:'A small log for noticing local nature.',items:['Sketch the shape','Record the kind of place','Check with a field guide'],done:'Observation noted'}};
-const ACCENTS={mint:['Mint','#BFE8D6'],sky:['Sky','#BFDDF5'],blush:['Blush','#F3B8C8'],butter:['Butter','#F7E7A6'],lavender:['Lavender','#D9CBF2']};
+const ACCENTS={mint:['Mint','#BFE8D6'],sky:['Sky','#BFDDF5'],blush:['Blush','#F3B8C8'],butter:['Butter','#F7E7A6'],lavender:['Lavender','#EADCDF']};
 $('accentPick').innerHTML=Object.entries(ACCENTS).map(([k,[n,c]],i)=>`<label><input type="radio" name="appColour" value="${k}"${i?'':' checked'}><span><i style="background:${c}"></i>${n}</span></label>`).join('');
 let appState={checks:[false,false,false],count:0,notes:''};
 function appConfig(){const type=$('appType').value,info=APP_INFO[type];return{type,info,name:$('appName').value.trim()||info.name,audience:document.querySelector('input[name="audience"]:checked').value,feature:document.querySelector('input[name="feature"]:checked').value,colour:document.querySelector('input[name="appColour"]:checked').value}}

@@ -59,7 +59,7 @@ test("exports keep the picture's shape", () => {
 });
 
 test("palettes include the assembl pastel cubes and valid colours", () => {
-  assert.deepEqual(PALETTES[0].colours, ["#F6B48E", "#C7B4F0", "#A7DEC7", "#F3A5BE", "#F2DC7C", "#A9C9F2"]);
+  assert.deepEqual(PALETTES[0].colours, ["#F6B48E", "#D9BACB", "#A7DEC7", "#F3A5BE", "#F2DC7C", "#A9C9F2"]);
   for (const p of PALETTES) for (const c of p.colours) assert.match(c, /^#[0-9A-F]{6}$/i);
   assert.equal(BACKGROUNDS[0].colour, "#F8F4EF");
   assert.equal(shade("#000000", 1), "#ffffff");

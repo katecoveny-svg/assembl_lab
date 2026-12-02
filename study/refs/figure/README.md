@@ -20,7 +20,7 @@ kinds: metal, plastic, glass, rubber, painted, wood; `figMat.palette` holds the 
 |---|---|---|
 | Paper-white ground | `#F7F3EC` | renderer clear colour and the drawing backdrops |
 | Drop shadow | `#1B2452` at 62 % | one long navy shadow to the lower right (key light upper-left-behind, soft front fill) |
-| Case tints | blush `#F3B8C8` · mint `#BFE8D6` · lavender `#D9CBF2` · butter `#F7E7A6` · sky `#BFDDF5` · peach `#F9D2B8` | frosted acrylic cases (glass kind, opacity 0.3, roughness 0.3); frame rails and corner balls in the case's second tint |
+| Case tints | blush `#F3B8C8` · mint `#BFE8D6` · lavender `#EADCDF` · butter `#F7E7A6` · sky `#BFDDF5` · peach `#F9D2B8` | frosted acrylic cases (glass kind, opacity 0.3, roughness 0.3); frame rails and corner balls in the case's second tint |
 | Products | strawberry `#EE8FA6` · blueberry `#8FB8EE` · lime `#AFD873` · butter `#F3D56E` · peach `#F6B384` | painted kind, roughness 0.28 for one clear highlight; a white label band on every product, no text or faces |
 | Copper | `#D59A6A` | coils, refrigerant lines (metal kind, metalness 0.9) |
 | Brushed steel | `#CBD3DD` (dark `#8F9BAA`) | trays, cash box, condenser fins, cooling unit |
@@ -51,7 +51,7 @@ The kit chrome around every machine now follows the figures, so the bench reads 
 - Every machine has a case tint even without `caseTint`: the table above, otherwise its subject's tint (science sky, chemistry and biology mint,
   maths lavender, English blush, social studies peach, digital technologies blush, technology butter). `StudyKit.tintFor(id)` returns it.
 - The tint is a surface colour with navy text on it: the app icon, the current step, the exam countdown, picked options and the canvas wash.
-- `--acc` (and `StudyKit.accentFor(id)`) is the tint's deep shade (sky `#3A6FB8`, mint `#2A7D63`, lavender `#6A50BE`, blush `#B5466F`,
+- `--acc` (and `StudyKit.accentFor(id)`) is the tint's deep shade (sky `#3A6FB8`, mint `#2A7D63`, lavender `#7E5570`, blush `#B5466F`,
   butter `#8A6510`, peach `#B2552D`), at least 4.5:1 on white, for lines, highlights and the places that put white text on the accent.
 - Primary and check buttons are navy on every machine. The yellow highlight (`--as-sun`) is the butter pastel.
 - The drawing palette (`--sun`, `--earth`, `--land`, `--hot`, `--cold`) uses the product pastels, slightly deepened so thin lines still read.

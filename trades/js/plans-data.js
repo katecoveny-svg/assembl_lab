@@ -73,22 +73,22 @@ export const PLANS = {
 export const TRADES = ["Carpentry", "Linings", "Flooring", "Painting", "Plumbing", "Electrical", "Joinery"];
 export const CONDITIONS = [
   { id: "floor-tiles", name: "Floor tiles 300×300 porcelain", trade: "Flooring", measure: "area", unit: "m²", material: 68, labour: 85, colour: "#A9C9F2" },
-  { id: "carpet", name: "Carpet and underlay", trade: "Flooring", measure: "area", unit: "m²", material: 52, labour: 18, colour: "#C7B4F0" },
+  { id: "carpet", name: "Carpet and underlay", trade: "Flooring", measure: "area", unit: "m²", material: 52, labour: 18, colour: "#D9BACB" },
   { id: "vinyl", name: "Vinyl plank", trade: "Flooring", measure: "area", unit: "m²", material: 58, labour: 32, colour: "#F2DC7C" },
   { id: "skirting", name: "Skirting 60×18 FJ pine", trade: "Carpentry", measure: "length", unit: "m", material: 6.5, labour: 9, colour: "#F6B48E" },
   { id: "gib-wall", name: "GIB 10 mm wall lining", trade: "Linings", measure: "length", unit: "m²", factor: 4.8, factorNote: "2.4 m stud, both faces", material: 14, labour: 22, colour: "#A7DEC7" },
   { id: "paint-walls", name: "Paint walls, two coats", trade: "Painting", measure: "length", unit: "m²", factor: 4.8, factorNote: "2.4 m stud, both faces", material: 4.5, labour: 12, colour: "#F3A5BE" },
   { id: "int-door", name: "Internal door 1980×810, hung", trade: "Joinery", measure: "count", unit: "EA", material: 420, labour: 180, colour: "#F6B48E" },
   { id: "window", name: "Aluminium window, installed", trade: "Joinery", measure: "count", unit: "EA", material: 1150, labour: 220, colour: "#A9C9F2" },
-  { id: "fixture", name: "Sanitary fixture (WC, basin, shower)", trade: "Plumbing", measure: "count", unit: "EA", material: 640, labour: 380, colour: "#C7B4F0" },
+  { id: "fixture", name: "Sanitary fixture (WC, basin, shower)", trade: "Plumbing", measure: "count", unit: "EA", material: 640, labour: 380, colour: "#D9BACB" },
   { id: "downlight", name: "LED downlight", trade: "Electrical", measure: "count", unit: "EA", material: 38, labour: 45, colour: "#F2DC7C" },
   { id: "power-point", name: "Double power point", trade: "Electrical", measure: "count", unit: "EA", material: 22, labour: 55, colour: "#A7DEC7" },
   { id: "decking", name: "Decking 140×32 pine H3.2, fixed", trade: "Carpentry", measure: "area", unit: "m²", material: 96, labour: 70, colour: "#F6B48E" },
   { id: "deck-joist", name: "Deck joists 140×45 H3.2", trade: "Carpentry", measure: "length", unit: "m", material: 11.8, labour: 9.5, colour: "#A7DEC7" },
-  { id: "bearer", name: "Bearers 190×45 H3.2", trade: "Carpentry", measure: "length", unit: "m", material: 16.4, labour: 11, colour: "#C7B4F0" },
+  { id: "bearer", name: "Bearers 190×45 H3.2", trade: "Carpentry", measure: "length", unit: "m", material: 16.4, labour: 11, colour: "#D9BACB" },
   { id: "post", name: "Post 125×125 H5, footing and fix", trade: "Carpentry", measure: "count", unit: "EA", material: 118, labour: 145, colour: "#F3A5BE" },
   { id: "handrail", name: "Handrail and balustrade 1.0 m", trade: "Carpentry", measure: "length", unit: "m", material: 210, labour: 95, colour: "#F2DC7C" },
   { id: "rafter", name: "Pergola rafters 140×45 H3.2", trade: "Carpentry", measure: "length", unit: "m", material: 11.8, labour: 10.5, colour: "#A9C9F2" },
-  { id: "beam", name: "Pergola beams 190×45 H3.2", trade: "Carpentry", measure: "length", unit: "m", material: 16.4, labour: 12, colour: "#C7B4F0" },
+  { id: "beam", name: "Pergola beams 190×45 H3.2", trade: "Carpentry", measure: "length", unit: "m", material: 16.4, labour: 12, colour: "#D9BACB" },
 ];
 export const GST = 0.15;

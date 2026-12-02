@@ -45,12 +45,26 @@ function ensureCss() {
   document.head.append(s);
 }
 
+function isLocalArchiveEnabled() {
+  if (globalThis.__ASSEMBL_LOCAL_ARCHIVE === true) return true;
+  try {
+    if (typeof location !== 'undefined' && typeof location.search === 'string') {
+      return new URLSearchParams(location.search).get('local-archive') === '1';
+    }
+  } catch {
+    // ignore invalid location/search in non-browser runtimes
+  }
+  return false;
+}
+
 let manifestPromise = null;
 async function loadLocalManifest() {
-  if (typeof fetch !== 'function') return null;
+  if (!isLocalArchiveEnabled() || typeof fetch !== 'function') {
+    return { works: [], projects: [] };
+  }
   manifestPromise ??= fetch('/local-archive/manifest.json', { headers: { accept: 'application/json' } })
-    .then((r) => (r.ok ? r.json() : null))
-    .catch(() => null);
+    .then((r) => (r.ok ? r.json() : { works: [], projects: [] }))
+    .catch(() => ({ works: [], projects: [] }));
   return manifestPromise;
 }
 

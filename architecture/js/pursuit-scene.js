@@ -83,9 +83,157 @@ export function webglOk() {
 
 // ---- the look ----------------------------------------------------------------------------------------------------------------
 export const LOOKS = {
-  assembl: { ground: '#FFFDFB', grid: '#654A4E', gridA: 0.09, fill: '#F6F0F1', onSite: '#EDE3E5', edge: '#654A4E', parcel: '#654A4E', parcelFill: '#E3D0D2', parcelA: 0.38, mass: '#E3D0D2', massEdge: '#240B21', massA: 0.94, ink: '#240B21', sun: 1.9, hemi: [0xffffff, 0xd9cfd1, 1.5] },
-  sketch: { ground: '#000000', grid: '#2C3452', gridA: 0.55, fill: '#0A0C14', onSite: '#121A3A', edge: '#8BA2FF', parcel: '#5076FF', parcelFill: '#5076FF', parcelA: 0.14, mass: '#1B2A6B', massEdge: '#FFFFFF', massA: 0.9, ink: '#FFFFFF', sun: 1.2, hemi: [0xbcc8ff, 0x05070f, 1.1] },
+  assembl: {
+    ground: '#e8e7e2', grid: '#8c887d', gridA: 0.10,
+    fill: '#ebe6dc', onSite: '#dfd5c7', edge: '#8d837a',
+    parcel: '#7d6e63', parcelFill: '#d9cfc2', parcelA: 0.34,
+    mass: '#c78c62', massEdge: '#593d2b', massA: 0.96,
+    plinth: '#c8c3b8', ink: '#240B21', sun: 2.1, hemi: [0xf4f8ff, 0xa8a396, 0.95],
+  },
+  sketch: { ground: '#000000', grid: '#2C3452', gridA: 0.55, fill: '#0A0C14', onSite: '#121A3A', edge: '#8BA2FF', parcel: '#5076FF', parcelFill: '#5076FF', parcelA: 0.14, mass: '#1B2A6B', massEdge: '#FFFFFF', massA: 0.9, plinth: '#121A3A', ink: '#FFFFFF', sun: 1.2, hemi: [0xbcc8ff, 0x05070f, 1.1] },
 };
+
+// Self-contained RoomEnvironment IBL builder using the loaded Three.js module (no bare 'three' importmap dependency).
+function buildRoomEnvironment(T) {
+  const env = new T.Scene();
+  const geometry = new T.BoxGeometry();
+  geometry.deleteAttribute('uv');
+  const roomMaterial = new T.MeshStandardMaterial({ side: T.BackSide });
+  const boxMaterial = new T.MeshStandardMaterial();
+  const mainLight = new T.PointLight(0xffffff, 900, 28, 2);
+  mainLight.position.set(0.418, 16.199, 0.3);
+  env.add(mainLight);
+  const addBox = (mat, pos, scale, rotY = 0) => {
+    const m = new T.Mesh(geometry, mat);
+    m.position.set(...pos);
+    m.scale.set(...scale);
+    if (rotY) m.rotation.y = rotY;
+    env.add(m);
+  };
+  addBox(roomMaterial, [-0.757, 13.219, 0.717], [31.713, 28.305, 28.591]);
+  addBox(boxMaterial, [-10.906, 2.009, 1.846], [2.328, 7.905, 4.651], -0.195);
+  addBox(boxMaterial, [-5.607, -0.754, -0.758], [1.97, 1.534, 3.955], 0.994);
+  addBox(boxMaterial, [6.167, 0.857, 7.803], [3.927, 6.285, 3.687], 0.561);
+  addBox(boxMaterial, [-2.017, 0.018, 6.124], [2.002, 4.566, 2.064], 0.333);
+  addBox(boxMaterial, [2.291, -0.756, -2.621], [1.546, 1.552, 1.496], -0.286);
+  addBox(boxMaterial, [-2.193, -0.369, -5.547], [3.875, 3.487, 2.986], 0.516);
+  const addLight = (intensity, pos, scale) => {
+    const mat = new T.MeshBasicMaterial();
+    mat.color.setScalar(intensity);
+    addBox(mat, pos, scale);
+  };
+  addLight(50, [-16.116, 14.37, 8.208], [0.1, 2.428, 2.739]);
+  addLight(50, [-16.109, 18.021, -8.207], [0.1, 2.425, 2.751]);
+  addLight(17, [14.904, 12.198, -1.832], [0.15, 4.265, 6.331]);
+  addLight(43, [-0.462, 8.89, 14.52], [4.38, 5.441, 0.088]);
+  addLight(20, [3.235, 11.486, -12.541], [2.5, 2.0, 0.1]);
+  addLight(100, [0, 20, 0], [1, 0.1, 1]);
+  return {
+    scene: env,
+    dispose() {
+      const seen = new Set();
+      env.traverse((o) => { if (o.isMesh) { seen.add(o.geometry); seen.add(o.material); } });
+      for (const r of seen) r.dispose();
+    },
+  };
+}
+
+// Chamfered/rounded architectural massing box using the loaded Three.js module (zero bare 'three' import).
+function buildRoundedBox(T, width, height, depth, segments = 3, radius = 0.12) {
+  const seg = Math.max(1, segments) * 2 + 1;
+  const r = Math.max(0.001, Math.min(width / 2, height / 2, depth / 2, radius));
+  const raw = new T.BoxGeometry(1, 1, 1, seg, seg, seg);
+  const geo = raw.toNonIndexed();
+  raw.dispose();
+  const pos = geo.attributes.position.array;
+  const norm = geo.attributes.normal.array;
+  const box = new T.Vector3(width, height, depth).divideScalar(2).subScalar(r);
+  const p = new T.Vector3(), n = new T.Vector3();
+  const halfSeg = 0.5 / seg;
+  for (let i = 0; i < pos.length; i += 3) {
+    p.fromArray(pos, i);
+    n.copy(p);
+    n.x -= Math.sign(n.x) * halfSeg;
+    n.y -= Math.sign(n.y) * halfSeg;
+    n.z -= Math.sign(n.z) * halfSeg;
+    if (n.lengthSq() > 0) n.normalize(); else n.set(0, 1, 0);
+    pos[i] = box.x * Math.sign(p.x) + n.x * r;
+    pos[i + 1] = box.y * Math.sign(p.y) + n.y * r;
+    pos[i + 2] = box.z * Math.sign(p.z) + n.z * r;
+    norm[i] = n.x; norm[i + 1] = n.y; norm[i + 2] = n.z;
+  }
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+function hash2(x, y) {
+  const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+function buildStudioGroundTextures(T, groundHex) {
+  const size = 512;
+  const cCan = document.createElement('canvas'), bCan = document.createElement('canvas');
+  cCan.width = bCan.width = size; cCan.height = bCan.height = size;
+  const cCtx = cCan.getContext('2d'), bCtx = bCan.getContext('2d');
+  const cImg = cCtx.createImageData(size, size), bImg = bCtx.createImageData(size, size);
+  const base = new T.Color(groundHex);
+  const br = Math.round(base.r * 255), bg = Math.round(base.g * 255), bb = Math.round(base.b * 255);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const idx = (y * size + x) * 4;
+      const fine = hash2(x * 0.5, y * 0.5) - 0.5;
+      const coarse = hash2(Math.floor(x / 8), Math.floor(y / 8)) - 0.5;
+      const tick = (x % 256 < 2 || y % 256 < 2) ? -6 : 0;
+      const d = fine * 8 + coarse * 6 + tick;
+      cImg.data[idx] = Math.max(0, Math.min(255, br + d));
+      cImg.data[idx + 1] = Math.max(0, Math.min(255, bg + d));
+      cImg.data[idx + 2] = Math.max(0, Math.min(255, bb + d - 1));
+      cImg.data[idx + 3] = 255;
+      const bv = Math.max(0, Math.min(255, 128 + fine * 36 + coarse * 20 + tick * 4));
+      bImg.data[idx] = bImg.data[idx + 1] = bImg.data[idx + 2] = bv;
+      bImg.data[idx + 3] = 255;
+    }
+  }
+  cCtx.putImageData(cImg, 0, 0); bCtx.putImageData(bImg, 0, 0);
+  const map = new T.CanvasTexture(cCan), bumpMap = new T.CanvasTexture(bCan);
+  map.wrapS = map.wrapT = bumpMap.wrapS = bumpMap.wrapT = T.RepeatWrapping;
+  map.colorSpace = T.SRGBColorSpace;
+  map.repeat.set(14, 14); bumpMap.repeat.set(14, 14);
+  return { map, bumpMap };
+}
+
+function buildCedarMassTextures(T) {
+  const size = 512;
+  const cCan = document.createElement('canvas'), bCan = document.createElement('canvas');
+  cCan.width = bCan.width = size; cCan.height = bCan.height = size;
+  const cCtx = cCan.getContext('2d'), bCtx = bCan.getContext('2d');
+  const cImg = cCtx.createImageData(size, size), bImg = bCtx.createImageData(size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const idx = (y * size + x) * 4;
+      const plank = Math.floor(y / 32);
+      const seam = (y % 32 < 2) ? -28 : 0;
+      const streak = Math.sin((y / size) * 140 + hash2(Math.floor(x / 12), plank) * 4.5) * 0.5 + 0.5;
+      const grain = hash2(x * 0.25 + plank * 7, y * 0.5) - 0.5;
+      const tone = ((plank % 3) - 1) * 5;
+      cImg.data[idx] = Math.max(0, Math.min(255, 196 + streak * 16 + grain * 18 + tone + seam));
+      cImg.data[idx + 1] = Math.max(0, Math.min(255, 138 + streak * 11 + grain * 12 + tone * 0.7 + seam));
+      cImg.data[idx + 2] = Math.max(0, Math.min(255, 96 + streak * 8 + grain * 9 + tone * 0.5 + seam));
+      cImg.data[idx + 3] = 255;
+      const bv = Math.max(0, Math.min(255, 128 + grain * 45 + (seam < 0 ? -70 : 0)));
+      bImg.data[idx] = bImg.data[idx + 1] = bImg.data[idx + 2] = bv;
+      bImg.data[idx + 3] = 255;
+    }
+  }
+  cCtx.putImageData(cImg, 0, 0); bCtx.putImageData(bImg, 0, 0);
+  const map = new T.CanvasTexture(cCan), bumpMap = new T.CanvasTexture(bCan);
+  map.wrapS = map.wrapT = bumpMap.wrapS = bumpMap.wrapT = T.RepeatWrapping;
+  map.colorSpace = T.SRGBColorSpace;
+  map.repeat.set(2, 2); bumpMap.repeat.set(2, 2);
+  return { map, bumpMap };
+}
 
 function textSprite(T, text, { colour, size = 64, weight = 500, width = 14, back = null } = {}) {
   const c = document.createElement('canvas'), g = c.getContext('2d'), font = `${weight} ${size}px "Instrument Sans", "Hanken Grotesk", system-ui, sans-serif`;
@@ -108,16 +256,32 @@ const niceBar = (r) => (r > 90 ? 50 : r > 45 ? 20 : 10);
  * Returns { setMassing(m), view(name), zoom(f), still(w, h) -> PNG data URL, stop() }.
  */
 export async function mountScene(host, { data, massing, look = 'assembl', label = 'Massing study, not a design', spin = false } = {}) {
-  const T = await loadThree(), L = LOOKS[look] ?? LOOKS.assembl, owned = [], R = data.radius;
+  const T = await loadThree(), isSketch = look === 'sketch', L = LOOKS[look] ?? LOOKS.assembl, owned = [], R = data.radius;
   // the part to frame: the parcel and the block, with a margin of street around them
   const F = Math.max(22, Math.min(R, Math.max((data.focus ?? 25) * 1.3, (Math.hypot(massing.w, massing.d) / 2 + Math.hypot(massing.x, massing.z)) * 1.35)));
   const s = new T.Scene(); s.background = new T.Color(L.ground);
+  if (!isSketch) s.fog = new T.Fog(L.ground, R * 1.8, R * 4.8);
   const keep = (...o) => { owned.push(...o); return o[0]; };
-  // ground, grid every 10 m
-  const ground = new T.Mesh(keep(new T.PlaneGeometry(R * 4, R * 4).rotateX(-Math.PI / 2)), keep(new T.MeshLambertMaterial({ color: L.ground })));
-  ground.receiveShadow = true; s.add(ground);
-  const grid = new T.GridHelper(Math.ceil((R * 2.6) / 10) * 10, Math.ceil((R * 2.6) / 10), new T.Color(L.grid), new T.Color(L.grid));
-  grid.material.transparent = true; grid.material.opacity = L.gridA; grid.position.y = 0.01; keep(grid.geometry, grid.material); s.add(grid);
+  // studio ground: procedural stone/plaster PBR + soft ShadowMaterial catcher (GridHelper kept only for sketch look)
+  if (isSketch) {
+    const ground = new T.Mesh(keep(new T.PlaneGeometry(R * 4, R * 4).rotateX(-Math.PI / 2)), keep(new T.MeshLambertMaterial({ color: L.ground })));
+    ground.receiveShadow = true; s.add(ground);
+    const grid = new T.GridHelper(Math.ceil((R * 2.6) / 10) * 10, Math.ceil((R * 2.6) / 10), new T.Color(L.grid), new T.Color(L.grid));
+    grid.material.transparent = true; grid.material.opacity = L.gridA; grid.position.y = 0.01; keep(grid.geometry, grid.material); s.add(grid);
+  } else {
+    const gTex = buildStudioGroundTextures(T, L.ground);
+    keep(gTex.map, gTex.bumpMap);
+    const ground = new T.Mesh(
+      keep(new T.PlaneGeometry(R * 4.5, R * 4.5).rotateX(-Math.PI / 2)),
+      keep(new T.MeshStandardMaterial({ map: gTex.map, bumpMap: gTex.bumpMap, bumpScale: 0.015, roughness: 0.90, metalness: 0.02 })),
+    );
+    ground.receiveShadow = true; s.add(ground);
+    const shadowCatcher = new T.Mesh(
+      keep(new T.PlaneGeometry(R * 3.2, R * 3.2).rotateX(-Math.PI / 2)),
+      keep(new T.ShadowMaterial({ opacity: 0.16 })),
+    );
+    shadowCatcher.position.y = 0.004; shadowCatcher.receiveShadow = true; s.add(shadowCatcher);
+  }
   // the parcel: a tinted fill and a dashed boundary
   if (data.parcel) {
     const shape = new T.Shape(data.parcel.map(([x, y]) => new T.Vector2(x, y)));
@@ -127,34 +291,55 @@ export async function mountScene(host, { data, massing, look = 'assembl', label 
     const line = new T.Line(keep(new T.BufferGeometry().setFromPoints(pts)), keep(new T.LineDashedMaterial({ color: L.parcel, dashSize: 1.4, gapSize: 0.9 })));
     line.computeLineDistances(); s.add(line);
   }
-  // the neighbours, extruded to the assumed height
+  // the neighbours, chamfered and extruded to the assumed height
   const hood = new T.Group(); s.add(hood);
-  const edgeMat = keep(new T.LineBasicMaterial({ color: L.edge, transparent: look === 'sketch', opacity: look === 'sketch' ? 0.9 : 1 }));
-  const fillMat = keep(new T.MeshLambertMaterial({ color: L.fill })), onSiteMat = keep(new T.MeshLambertMaterial({ color: L.onSite, transparent: true, opacity: 0.7 }));
+  const edgeMat = keep(new T.LineBasicMaterial({ color: L.edge, transparent: true, opacity: isSketch ? 0.9 : 0.22 }));
+  const fillMat = keep(new T.MeshStandardMaterial({ color: L.fill, roughness: 0.84, metalness: 0.04 }));
+  const onSiteMat = keep(new T.MeshStandardMaterial({ color: L.onSite, roughness: 0.82, metalness: 0.04, transparent: true, opacity: 0.78 }));
   let hoodGeoms = [];
   const buildHood = (h) => {
     for (const g of hoodGeoms) g.dispose(); hoodGeoms = []; hood.clear();
+    const doBevel = h >= 0.4;
     for (const b of data.buildings) {
       const shape = new T.Shape(b.ring.map(([x, y]) => new T.Vector2(x, y)));
-      const g = new T.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2);
+      const g = new T.ExtrudeGeometry(shape, { depth: h, bevelEnabled: doBevel, bevelThickness: doBevel ? 0.08 : 0, bevelSize: doBevel ? 0.06 : 0, bevelSegments: 2 }).rotateX(-Math.PI / 2);
       const e = new T.EdgesGeometry(g, 25);
       hoodGeoms.push(g, e);
       const m = new T.Mesh(g, b.onSite ? onSiteMat : fillMat); m.castShadow = true; m.receiveShadow = true;
       hood.add(m, new T.LineSegments(e, edgeMat));
     }
   };
-  // the massing block and its label
-  const massMat = keep(new T.MeshLambertMaterial({ color: L.mass, transparent: L.massA < 1, opacity: L.massA })), massEdge = keep(new T.LineBasicMaterial({ color: L.massEdge }));
+  // the massing block (bevelled timber/plaster mass + bevelled stone plinth) and its label
+  const mTex = isSketch ? null : buildCedarMassTextures(T);
+  if (mTex) keep(mTex.map, mTex.bumpMap);
+  const massMat = keep(new T.MeshStandardMaterial({
+    color: isSketch ? L.mass : 0xffffff,
+    map: mTex?.map ?? null,
+    bumpMap: mTex?.bumpMap ?? null,
+    bumpScale: 0.02,
+    roughness: isSketch ? 0.68 : 0.62,
+    metalness: 0.03,
+    transparent: L.massA < 1,
+    opacity: L.massA,
+  }));
+  const plinthMat = keep(new T.MeshStandardMaterial({ color: L.plinth, roughness: 0.88, metalness: 0.02 }));
+  const massEdge = keep(new T.LineBasicMaterial({ color: L.massEdge, transparent: true, opacity: isSketch ? 0.85 : 0.28 }));
   const mass = new T.Group(); s.add(mass);
   let massGeoms = [];
-  const tag = textSprite(T, label, { colour: L.ink, size: 64, weight: 500, width: Math.max(14, F * 0.62), back: look === 'sketch' ? 'rgba(0,0,0,0.72)' : 'rgba(255,253,251,0.86)' });
+  const tag = textSprite(T, label, { colour: L.ink, size: 64, weight: 500, width: Math.max(14, F * 0.62), back: isSketch ? 'rgba(0,0,0,0.72)' : 'rgba(232,231,226,0.88)' });
   owned.push({ dispose: tag.dispose }); s.add(tag.sprite);
   let M = { ...massing };
   const buildMass = (m) => {
     for (const g of massGeoms) g.dispose(); massGeoms = []; mass.clear();
-    const g = new T.BoxGeometry(m.w, m.h, m.d), e = new T.EdgesGeometry(g); massGeoms.push(g, e);
-    const mesh = new T.Mesh(g, massMat); mesh.castShadow = true;
-    mass.add(mesh, new T.LineSegments(e, massEdge));
+    const r = Math.min(0.18, m.w * 0.04, m.h * 0.04, m.d * 0.04);
+    const g = buildRoundedBox(T, m.w, m.h, m.d, 3, r);
+    const e = new T.EdgesGeometry(g, 25);
+    const plinthH = 0.22;
+    const pg = buildRoundedBox(T, m.w + 0.7, plinthH, m.d + 0.7, 2, 0.05);
+    massGeoms.push(g, e, pg);
+    const mesh = new T.Mesh(g, massMat); mesh.castShadow = true; mesh.receiveShadow = true;
+    const plinth = new T.Mesh(pg, plinthMat); plinth.position.y = plinthH / 2 - m.h / 2; plinth.castShadow = true; plinth.receiveShadow = true;
+    mass.add(plinth, mesh, new T.LineSegments(e, massEdge));
     mass.position.set(m.x, m.h / 2, -m.z); mass.rotation.y = (-m.turn * Math.PI) / 180;
     tag.sprite.position.set(m.x, m.h + Math.max(3, F * 0.12), -m.z);
   };
@@ -178,11 +363,12 @@ export async function mountScene(host, { data, massing, look = 'assembl', label 
   bar.add(outline);
   const bLab = textSprite(T, `${barLen} m`, { colour: L.ink, size: 72, width: Math.max(5, F * 0.2) }); owned.push({ dispose: bLab.dispose }); bLab.sprite.position.set(barLen / 2, 1.5, -bw * 2.6); bar.add(bLab.sprite);
   bar.position.set(-F * 0.62, 0, F * 0.98); s.add(bar);
-  // light: sky, and the sun from the north, as in New Zealand
+  // light: sky, sun from the north (as in New Zealand), and cool fill rim
   s.add(new T.HemisphereLight(...L.hemi));
-  const sun = new T.DirectionalLight(0xffffff, L.sun); sun.position.set(-R * 0.35, R * 1.25, -R * 0.9); sun.castShadow = true;
+  const sun = new T.DirectionalLight(isSketch ? 0xffffff : 0xfff7eb, L.sun); sun.position.set(-R * 0.35, R * 1.25, -R * 0.9); sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -R * 1.3, right: R * 1.3, top: R * 1.3, bottom: -R * 1.3, near: 1, far: R * 5 });
-  sun.shadow.bias = -0.0005; s.add(sun); s.add(sun.target);
+  sun.shadow.bias = -0.0005; sun.shadow.radius = 3.0; s.add(sun); s.add(sun.target);
+  const rim = new T.DirectionalLight(0xd5e6f7, isSketch ? 0.25 : 0.55); rim.position.set(R * 0.6, R * 0.7, R * 0.8); s.add(rim);
   buildHood(M.around); buildMass(M);
 
   const canvas = document.createElement('canvas');
@@ -194,6 +380,15 @@ export async function mountScene(host, { data, massing, look = 'assembl', label 
   renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  const pmrem = new T.PMREMGenerator(renderer);
+  const envScene = buildRoomEnvironment(T);
+  const envTex = pmrem.fromScene(envScene.scene, 0.04).texture;
+  envScene.dispose();
+  s.environment = envTex;
+  s.environmentIntensity = isSketch ? 0.35 : 0.55;
+  owned.push(pmrem, envTex);
   const cam = new T.PerspectiveCamera(34, 1, 0.5, R * 12);
   const V = { angle: { az: 0.72, el: 0.6, dist: 3.1 }, top: { az: 0.0001, el: 1.55, dist: 3.6 }, street: { az: 0.35, el: 0.14, dist: 1.9 } };
   let az = V.angle.az, el = V.angle.el, dist = F * V.angle.dist, alive = true, frame = 0, drag = null;

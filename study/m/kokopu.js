@@ -171,7 +171,7 @@ function drawClose(st0,st){const k=st.k;
     o+=txt(30,214,s.note||"Send a flood: the adults spawn in the flooded grass.",`font-size="10.5"`);return o}
   if(k==="maze"){const m=mazeStats();let o=`<rect x="20" y="20" width="380" height="200" fill="#fff" stroke="#DCD6EA"/>`+txt(30,38,"Where the whitebait went",`font-size="10" fill="${MUTED}"`);
     const mx=Math.max(10,s.mz.a,s.mz.b);const bar=(x,n,c,l)=>`<rect x="${x}" y="${180-130*n/mx}" width="70" height="${130*n/mx}" rx="6" fill="${c}"/>`+txt(x,198,l,`font-size="10"`)+txt(x+28,174-130*n/mx,String(n),`font-weight="600"`);
-    o+=bar(80,s.mz.a,"#D9CBF2","A: odour")+bar(230,s.mz.b,"#BFDDF5","B: plain");
+    o+=bar(80,s.mz.a,"#EADCDF","A: odour")+bar(230,s.mz.b,"#BFDDF5","B: plain");
     o+=txt(30,214,m.n?`${Math.round(m.pref*100)}% of ${m.n} chose arm A`:"Release some whitebait.",`font-size="10.5"`);return o}
   if(k==="ripples"){let o=`<rect x="20" y="20" width="380" height="200" fill="#fff" stroke="#DCD6EA"/>`+txt(30,38,"The lateral line: a canal of neuromasts along each side",`font-size="10" fill="${MUTED}"`);
     o+=`<path d="M40,120 Q210,96 380,120" stroke="${s.llBlock?"#C9C3D6":DEEP}" stroke-width="10" fill="none" stroke-linecap="round" opacity=".35"/>`;

@@ -35,7 +35,7 @@ let timers=[];function clearTimers(){timers.forEach(t=>clearInterval(t));timers=
 const KIND={poem:"Poem",story:"Short story"};
 const STATUS={pd:["Full text included","public domain","pd"],original:["Original text","written for assembly","og"],summary:["Summary only","bring your class copy","sum"]};
 function statusChip(st,small){const s=STATUS[st];return h("span",{class:"ye-st ye-st-"+s[2]},h("b",{text:s[0]}),small?null:h("span",{text:" · "+s[1]}))}
-const CUBE={poem:["#D9CBF2","#C3AFEA","#AE96DE"],story:["#BFE8D6","#A3DCC3","#86CFAF"],og:["#F7E7A6","#F0D97F","#E5C95E"],blush:["#F3B8C8","#EC9DB2","#E0839C"],sky:["#BFDDF5","#A3CBEE","#86B8E4"]};
+const CUBE={poem:["#EADCDF","#D4B6C7","#B889A3"],story:["#BFE8D6","#A3DCC3","#86CFAF"],og:["#F7E7A6","#F0D97F","#E5C95E"],blush:["#F3B8C8","#EC9DB2","#E0839C"],sky:["#BFDDF5","#A3CBEE","#86B8E4"]};
 // a small isometric pastel cube (the assembly bench look)
 function cube(x,y,s,c){const w=s*0.866,top=`${x},${y} ${x+w},${y+s/2} ${x},${y+s} ${x-w},${y+s/2}`,l=`${x-w},${y+s/2} ${x},${y+s} ${x},${y+2*s} ${x-w},${y+1.5*s}`,r=`${x+w},${y+s/2} ${x},${y+s} ${x},${y+2*s} ${x+w},${y+1.5*s}`;
   return `<polygon points="${top}" fill="${c[0]}"/><polygon points="${l}" fill="${c[1]}"/><polygon points="${r}" fill="${c[2]}"/><polyline points="${x-w},${y+s/2} ${x},${y} ${x+w},${y+s/2}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.2"/>`}
@@ -118,7 +118,7 @@ ol.ye-sum{margin:0;padding-left:1.3em;display:grid;gap:8px;font-size:16px;line-h
 .ye-facts{display:grid;grid-template-columns:1fr;gap:12px}
 @media (min-width:700px){.ye-facts{grid-template-columns:1fr 1fr}}
 .ye-fact{border-left:3px solid var(--acc-tint);padding:2px 0 2px 12px}
-.ye-fact.poem{border-left-color:#C3AFEA}.ye-fact.story{border-left-color:#A3DCC3}
+.ye-fact.poem{border-left-color:#D4B6C7}.ye-fact.story{border-left-color:#A3DCC3}
 .ye-fact h4{margin:0 0 3px;font:500 11.5px var(--as-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--as-muted)}
 .ye-fact p{font-size:15px;color:var(--as-ink)}
 .ye details{border:1px solid var(--as-line);border-radius:16px;background:var(--as-card);padding:0 14px}

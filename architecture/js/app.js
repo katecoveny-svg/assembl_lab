@@ -33,6 +33,7 @@ let shown = null; // [cloud] the project on screen, for wording that depends on 
 const handoff = { fp: '', pid: '', ok: false, why: '', told: false }; // whether the model on screen is ready to pass to the 3D page
 const HERO = '/plan-studio/twins/drop/hero.webp';
 let cleanups = []; // what the add-ons on screen asked to be run before the page is drawn again
+const pendingTabMounts = new Map(); // add-on tabs whose panel starts hidden, mounted when first shown
 const $mods = document.getElementById('mods');
 let browserLook = ''; // this browser's own choice of look (theme.js): used when no practice is in use
 let outlines = {}; // plan outlines this browser worked out from kept model files, by model fingerprint (a cache, kept as a setting)
@@ -669,6 +670,7 @@ let lastRoute = '', drawing = 0;
 async function render(fromLink = false) {
   const r = route(), key = JSON.stringify([r.view, r.pid, r.stage, r.name, r.rest]), mine = ++drawing; // a later call draws over this one, never the other way round
   for (const stop of cleanups.splice(0)) { try { stop(); } catch { /* an add-on that fails to tidy up does not stop the page */ } }
+  pendingTabMounts.clear();
   const moved = key !== lastRoute;
   if (moved) { ui.adding = ui.editing = ui.confirm = null; ui.addr = { chosen: null, change: false }; ui.factsError = ui.modelError = ''; ui.allActivity = false; ui.exporting = false; }
   showLook();
@@ -748,6 +750,12 @@ function selectTab(key, focus = false) {
   for (const pn of $app.querySelectorAll('[role="tabpanel"]')) pn.hidden = pn.id !== `tp-${key}`;
   const r = route();
   if (r.pid) { ui.tabs[r.pid] = key; try { history.replaceState(history.state, '', href(r.pid, 't', key)); } catch { /* the address keeps the old tab */ } }
+  const mountPending = pendingTabMounts.get(key);
+  if (mountPending) {
+    pendingTabMounts.delete(key);
+    void mountPending();
+  }
+  $app.querySelector(`#tp-${CSS.escape(key)}`)?.dispatchEvent(new CustomEvent('assembl:tab-shown', { detail: { key } }));
   window.dispatchEvent(new Event('resize')); // an add-on's view that was in a hidden tab can measure itself again
 }
 
@@ -762,8 +770,15 @@ async function drawAddons(r, project, alive = () => true) {
   }
   const ctx = { store, account, me, project: project ?? null, practice: account.state?.practice ?? null, navigate: (h) => { location.hash = h; }, redraw: (flash) => redraw(flash ?? ''), esc }; // an add-on's redraw clears the page's last message (it said "look saved" after money was saved)
   const mount = async (el, fn, ...args) => {
-    try { const stop = await fn(el, ctx, ...args); if (typeof stop === 'function') cleanups.push(stop); }
-    catch (err) { el.innerHTML = `<p class="small">□ This part could not open: ${esc(err.message)}</p>`; }
+    try {
+      const stop = await fn(el, ctx, ...args);
+      if (typeof stop === 'function') {
+        if (alive()) cleanups.push(stop);
+        else stop();
+      }
+    } catch (err) {
+      if (alive()) el.innerHTML = `<p class="small">□ This part could not open: ${esc(err.message)}</p>`;
+    }
   };
   if (r.view === 'module') {
     const mod = getRoute(r.name), el = $app.querySelector('[data-mod-screen]');
@@ -785,7 +800,13 @@ async function drawAddons(r, project, alive = () => true) {
   if (r.view !== 'dash' || !project) return;
   const heads = $app.querySelector('[data-mod-heads]');
   if (heads) for (const h of projectHeads()) await part(heads, h.id, h.render);
-  for (const t of projectTabs()) { const el = $app.querySelector(`[data-mod-tab="${CSS.escape(t.id)}"]`); if (el) await mount(el, t.render); }
+  for (const t of projectTabs()) {
+    const el = $app.querySelector(`[data-mod-tab="${CSS.escape(t.id)}"]`);
+    if (!el) continue;
+    const pane = el.closest('[role="tabpanel"]');
+    if (pane?.hidden) pendingTabMounts.set(t.id, () => (alive() ? mount(el, t.render) : undefined));
+    else await mount(el, t.render);
+  }
   const panels = projectPanels();
   if (!panels.length) return;
   const fallback = $app.querySelector('[data-mod-panels="model"]') ?? $app.querySelector('article') ?? $app.querySelector('.wrap') ?? $app;
@@ -1164,10 +1185,25 @@ async function start() {
   window.addEventListener('hashchange', () => render(true));
   // [cloud] wait a moment to learn whether someone is signed in, so the first screen shows the right records.
   // While signed in, "who" is the name on the account; otherwise it is the name typed in "Working as".
-  account.onChange(() => { me = account.who() ?? $me.value.trim(); return render(true); });
+  const accountViewKey = () => {
+    const s = account.state;
+    return `${s.phase === 'in' ? 'in' : 'out'}:${s.practice?.id ?? ''}:${s.practice?.role ?? ''}:${s.practice?.theme ?? ''}:${store.shared}:${account.who() ?? ''}`;
+  };
+  let booted = false, lastAcctKey = accountViewKey();
+  account.onChange(() => {
+    me = account.who() ?? $me.value.trim();
+    $truth.innerHTML = account.truthHtml(store.persistent);
+    if (!booted) return;
+    const nextKey = accountViewKey();
+    if (nextKey === lastAcctKey && route().name !== 'models') return;
+    lastAcctKey = nextKey;
+    return render(true);
+  });
   await account.ready;
   me = account.who() ?? me;
   await loadAddons(); // the add-ons that are there; a missing one is left out
+  booted = true;
+  lastAcctKey = accountViewKey();
   await render(true);
 }
 start().catch((err) => { $app.innerHTML = `<p class="opening">The page could not start: ${esc(err.message)}</p>`; });

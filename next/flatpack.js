@@ -11,7 +11,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 const PAL = { ink: "#222A55", shadow: "#1B2452", birch: "#EBD5B0", dowel: "#C8955F",
-  sky: "#BFDDF5", mint: "#BFE8D6", lavender: "#D9CBF2", blush: "#F3B8C8", peach: "#F9D2B8", butter: "#F7E7A6", peachDeep: "#B2552D" };
+  sky: "#BFDDF5", mint: "#BFE8D6", lavender: "#EADCDF", blush: "#F3B8C8", peach: "#F9D2B8", butter: "#F7E7A6", peachDeep: "#B2552D" };
 
 const EXAMPLE_MANUAL = [
   "1. Lay the base flat on your table.",

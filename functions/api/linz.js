@@ -164,8 +164,45 @@ export async function onRequestGet(context) {
     }
   }
 
-  // 2. Keyless public LINZ ArcGIS mirror fallback via shared live feeds
+  // 2. Keyless public LINZ ArcGIS mirror (multi-parcel envelope query for 50772, fallback to shared live feeds)
   try {
+    if (layer === '50772') {
+      try {
+        const arcParams = new URLSearchParams({
+          geometry: parsed.bbox4,
+          geometryType: 'esriGeometryEnvelope',
+          inSR: '4326',
+          outSR: '4326',
+          spatialRel: 'esriSpatialRelIntersects',
+          outFields: 'id,parcel_intent,land_district,survey_area,calc_area',
+          returnGeometry: 'true',
+          f: 'geojson',
+        });
+        const arcResp = await fetch(
+          `https://services.arcgis.com/xdsHIIxuCWByZiCB/arcgis/rest/services/LINZ_NZ_Primary_Parcels/FeatureServer/0/query?${arcParams}`,
+          { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(5500) }
+        );
+        if (arcResp.ok) {
+          const arcGeo = await arcResp.json();
+          if (arcGeo?.type === 'FeatureCollection' && Array.isArray(arcGeo.features) && !arcGeo.error) {
+            return jsonResponse(
+              {
+                type: 'FeatureCollection',
+                layer: '50772',
+                via: 'keyless-mirror-bbox',
+                live: true,
+                features: arcGeo.features,
+              },
+              200,
+              { 'Cache-Control': 'public, max-age=1800' }
+            );
+          }
+        }
+      } catch {
+        // Fall through to shared live feed envelope
+      }
+    }
+
     const feedId = layer === '50772' ? 'site' : 'footprint';
     const liveParams = new URLSearchParams({
       feeds: feedId,
@@ -183,11 +220,19 @@ export async function onRequestGet(context) {
         ? siteEnvelopeToGeoJSON(feedObj)
         : footprintEnvelopeToGeoJSON(feedObj);
 
-    return jsonResponse(fc, 200, { 'Cache-Control': 'public, max-age=1800' });
+    return jsonResponse({ ...fc, live: true }, 200, { 'Cache-Control': 'public, max-age=1800' });
   } catch (err) {
     return jsonResponse(
-      { error: `Failed to fetch LINZ layer ${layer}: ${err?.message || 'Unknown error'}` },
-      502
+      {
+        type: 'FeatureCollection',
+        layer,
+        via: 'fallback',
+        live: false,
+        features: [],
+        warning: err?.message || 'LINZ upstream temporarily unavailable',
+      },
+      200,
+      { 'Cache-Control': 'no-store' }
     );
   }
 }

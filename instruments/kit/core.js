@@ -1,13 +1,13 @@
 // Pure helpers shared by the art studios. No DOM here, so Node tests can import it.
 
 export const PALETTES = [
-  { id: "cubes", name: "Cubes", colours: ["#F6B48E", "#C7B4F0", "#A7DEC7", "#F3A5BE", "#F2DC7C", "#A9C9F2"] },
+  { id: "cubes", name: "Cubes", colours: ["#F6B48E", "#D9BACB", "#A7DEC7", "#F3A5BE", "#F2DC7C", "#A9C9F2"] },
   { id: "sherbet", name: "Sherbet", colours: ["#FF8FB1", "#FFB36B", "#FFE07A", "#9BE7C4", "#8EC5FF", "#B79CFF"] },
   { id: "pohutukawa", name: "Pōhutukawa", colours: ["#B3122E", "#E2453C", "#F59A6B", "#F6D27A", "#9CC79A", "#2F6B3A"] },
   { id: "moana", name: "Moana", colours: ["#0B3C5D", "#1D7A8C", "#38B6C9", "#A9E4EF", "#F2DC7C", "#F6B48E"] },
   { id: "neon", name: "Neon", colours: ["#FF3CAC", "#7B2FF7", "#2B86C5", "#00E0C6", "#FEE440", "#FF8A3D"] },
   { id: "kowhai", name: "Kōwhai", colours: ["#F7C531", "#F29E1F", "#E46A3B", "#6E8B3D", "#2E4A2A", "#FFF3C4"] },
-  { id: "plum", name: "Plum", colours: ["#240B21", "#492B3E", "#916A70", "#C7B4F0", "#F3A5BE", "#F8F4EF"] },
+  { id: "plum", name: "Plum", colours: ["#240B21", "#492B3E", "#916A70", "#D9BACB", "#F3A5BE", "#F8F4EF"] },
 ];
 
 export const BACKGROUNDS = [
