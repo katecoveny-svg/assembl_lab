@@ -75,13 +75,33 @@ export function initStudioExtras(ctx) {
     const chip = $('extras-chip');
     if (chip) chip.textContent = on.length ? on.join(' · ') : 'Off';
   };
-  $('chk-pond')?.addEventListener('change', e => { pond.setEnabled(e.target.checked); ctx.updateStatsUI(); });
+  // First time on: put the pond somewhere clear of features and planting beds.
+  const inside = (x, z, pts) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a.z > z) !== (b.z > z) && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; };
+  let pondPlaced = false;
+  function placePondClear() {
+    if (pondPlaced) return;
+    pondPlaced = true;
+    const { rx, rz } = pond.config;
+    const candidates = [[-6.4, 3.2], [-8.6, 6.4], [-3.4, 8.6], [-9.4, 0.4], [2.2, 8.8], [8.8, 6.6], [-9.6, -3.2], [6.6, 2.6]];
+    const clear = ([x, z]) => {
+      for (const p of propsEngine.props || []) if (Math.hypot(p.x - x, p.z - z) < Math.max(rx, rz) + 1.1) return false;
+      for (const bed of engine.beds || []) {
+        if (inside(x, z, bed.points)) return false;
+        for (const q of bed.points) if (Math.hypot(q.x - x, q.z - z) < Math.max(rx, rz) + 0.5) return false;
+      }
+      return true;
+    };
+    const pick = candidates.find(clear) || candidates[0];
+    pond.config.x = pick[0];
+    pond.config.z = pick[1];
+  }
+  $('chk-pond')?.addEventListener('change', e => { if (e.target.checked) placePondClear(); pond.setEnabled(e.target.checked); ctx.updateStatsUI(); });
   $('chk-hive')?.addEventListener('change', e => { hive.setEnabled(e.target.checked); ctx.updateStatsUI(); });
   $('btn-moss-tool')?.addEventListener('click', () => ctx.setTool('paint-moss'));
   const lookAt = (target, offset) => ctx.transitionCamera(new Vector3().copy(target).add(offset), target);
   const groundAt = (x, z) => terrainEngine.getHeight(x, z);
   $('btn-view-pond')?.addEventListener('click', () => {
-    if (!pond.config.enabled) { pond.setEnabled(true); $('chk-pond').checked = true; ctx.updateStatsUI(); }
+    if (!pond.config.enabled) { placePondClear(); pond.setEnabled(true); $('chk-pond').checked = true; ctx.updateStatsUI(); }
     const { x, z } = pond.config;
     lookAt(new Vector3(x, groundAt(x, z) + 0.3, z), new Vector3(1.9, 1.9, 2.3));
   });
@@ -306,6 +326,7 @@ export function initStudioExtras(ctx) {
       engine.pushUndoState();
       engine._restoreSnapshot({ plants: pl.plants, beds: pl.beds, props: pl.props, splatA: await unpackBytes(pl.splatA), splatB: await unpackBytes(pl.splatB), splatC: pl.splatC ? await unpackBytes(pl.splatC) : null });
     }
+    if (p.extras?.pond) pondPlaced = true;
     pond.setState(p.extras?.pond); $('chk-pond').checked = !!p.extras?.pond?.enabled;
     hive.setState(p.extras?.hive); $('chk-hive').checked = !!p.extras?.hive?.enabled;
     moss.setState(p.extras?.moss);

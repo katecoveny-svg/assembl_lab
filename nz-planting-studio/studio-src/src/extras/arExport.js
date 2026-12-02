@@ -5,9 +5,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // iPhone / iPad AR Quick Look export (.usdz) at true 1:1 metre scale.
 // Node and procedural materials are flattened to plain colours (no textures), which keeps
 // the file small and avoids canvas/texture conversion failures. Instanced plants are capped.
-// USDA is text (~110 bytes per vertex), so the budget keeps the file to roughly 10–15 MB.
+// USDA is text (~110 bytes per vertex), so the budget keeps the file to roughly 8 MB.
 const MAX_INSTANCES_PER_MESH = 40;
-const MAX_VERTICES = 130000;
+const MAX_VERTICES = 70000;
 
 function flatColor(mat, obj) {
   if (obj?.userData?.arColor) return new Color(obj.userData.arColor);
