@@ -109,7 +109,7 @@ const initial=new URLSearchParams(location.search).get('bird');update(data[initi
 async function start() {
   if(new URLSearchParams(location.search).get('renderer')==='still'||navigator.connection?.saveData){still();return;}
   try{
-    const {openPlate}=await import("/manu/assets/atlas-UGFuhsHe.js");
+    const {openPlate}=await import("/manu/assets/atlas-CYPGtDuz.js");
     viewer=await openPlate(el('stage').querySelector('canvas'),plate.querySelector('.scale-mark i'), value => toggle('detail',value));
     viewer.pause(paused);update(active);
     Object.defineProperty(plate,'specimenState',{get:()=>viewer?.state});

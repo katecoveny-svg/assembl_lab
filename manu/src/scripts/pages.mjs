@@ -22,6 +22,7 @@ const manifest = JSON.parse(readFileSync(join(root, 'build/js/.vite/manifest.jso
 const entry = (src) => BASE + Object.values(manifest).find((m) => m.src === src && m.isEntry).file;
 const PAGE_JS = entry('src/viewer/page.ts');
 const COMPARE_JS = entry('src/viewer/compare.ts');
+const HERO_JS = entry('src/viewer/hero.ts');
 cpSync(join(root, 'build/js/assets'), join(out, 'assets'), { recursive: true });
 // the binaries are made once, not on every build (see scripts/build.mjs): copied when present
 mkdirSync(join(out, 'models'), { recursive: true });
@@ -435,7 +436,57 @@ ${footer()}
   writeFileSync(join(out, 'compare', 'index.html'), html);
 }
 
+// --- coastal sanctuary hero (/manu/hero/) ------------------------------------------------------
+function heroPage() {
+  const html = `<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>assembl. — Aotearoa Coastal Sanctuary</title>
+<meta name="description" content="Real-time 3D Tūī perched on a flowering Pōhutukawa branch overlooking a sunlit Aotearoa coastal pavilion and infinity pool.">
+<meta name="theme-color" content="#F9F6F2">
+<link rel="icon" href="/lab/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#e8dfd8;font-family:'Instrument Sans',system-ui,sans-serif;color:#33212F;-webkit-font-smoothing:antialiased}
+  #hero-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  .topbar{position:fixed;top:0;left:0;right:0;z-index:20;height:52px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;background:rgba(249,246,242,.84);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(51,33,47,.12)}
+  .brand-wrap{display:flex;align-items:center;gap:14px}
+  .brand{font-weight:600;font-size:17px;letter-spacing:-.04em;color:#33212F;text-decoration:none}
+  .tool-title{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#6E5768}
+  .actions{display:flex;align-items:center;gap:8px}
+  .btn{min-height:34px;padding:0 13px;border:1px solid rgba(51,33,47,.22);background:#FFFDFB;color:#33212F;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:background .15s,border-color .15s}
+  .btn:hover{background:#F1E6EC;border-color:#7E5570}
+  #hero-status{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10;padding:10px 16px;background:rgba(249,246,242,.92);border:1px solid rgba(51,33,47,.16);font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#33212F}
+  html.embed-hero .topbar,html.embed-hero #hero-status{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="hero-canvas" aria-label="Interactive 3D Tūī perched on a mossy Pōhutukawa branch overlooking a sunlit Aotearoa coastal pavilion and infinity pool"></canvas>
+<div id="hero-status">Loading Aotearoa Coastal Sanctuary…</div>
+<header class="topbar">
+  <div class="brand-wrap">
+    <a class="brand" href="https://lab.assembl.co.nz/">assembl.</a>
+    <span class="tool-title">Aotearoa Coastal Sanctuary</span>
+  </div>
+  <div class="actions">
+    <button id="btn-mode" class="btn" type="button" aria-pressed="false">Morning</button>
+    <button id="btn-share" class="btn" type="button">Share</button>
+  </div>
+</header>
+<script type="module" src="${HERO_JS}"></script>
+</body>
+</html>
+`;
+  mkdirSync(join(out, 'hero'), { recursive: true });
+  writeFileSync(join(out, 'hero', 'index.html'), html);
+}
+
 ORDER.forEach(birdPage);
 indexPage();
 comparePage();
-console.log('wrote', ORDER.length + 2, 'pages to', out);
+heroPage();
+console.log('wrote', ORDER.length + 3, 'pages to', out);

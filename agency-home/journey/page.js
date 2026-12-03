@@ -126,6 +126,26 @@ function fallbackVideo() {
   host.append(v); v.play?.().catch(() => {});
 }
 async function bootWorld() {
+  const heroSrc = host.dataset.heroSrc || "/manu/hero/?embed=hero";
+  if (heroSrc) {
+    const heroFrame = document.createElement("iframe");
+    heroFrame.id = "hero-frame";
+    heroFrame.src = heroSrc;
+    heroFrame.title = "Aotearoa Coastal Sanctuary — live 3D Tūī and Pōhutukawa";
+    heroFrame.allow = "fullscreen";
+    heroFrame.referrerPolicy = "origin";
+    heroFrame.setAttribute("aria-hidden", "true");
+    host.append(heroFrame);
+    doorsEl.classList.add("is-list");
+    const reveal = () => host.classList.add("is-live");
+    addEventListener("message", (e) => {
+      if (e.data && e.data.type === "assembl-hero-ready") reveal();
+    });
+    heroFrame.addEventListener("load", () => setTimeout(reveal, 600), { once: true });
+    world = { resize() {}, setPointer() {}, frame() {}, doorways() { return []; } };
+    window.__journey = { frame: (t) => { renderOverlay(t); placeDoors(t); }, ready: true };
+    return;
+  }
   if (!webgl2()) return fallbackVideo();
   try {
     const { createJourney } = await import("./scene.js?v=1");
@@ -159,8 +179,8 @@ function placeDoors(t) {
     li.style.opacity = d.vis ? String(on) : "0";
   });
 }
-// phones: lay the labels out as a clean list where six would collide
-function doorsLayout() { doorsEl.classList.toggle("is-list", innerWidth < 760); }
+// phones (or iframe hero): lay the labels out as a clean list
+function doorsLayout() { doorsEl.classList.toggle("is-list", innerWidth < 760 || !!document.getElementById("hero-frame")); }
 
 if (fine && !reduce) addEventListener("pointermove", (e) => { pointer.x = e.clientX / innerWidth * 2 - 1; pointer.y = e.clientY / innerHeight * 2 - 1; }, { passive: true });
 
