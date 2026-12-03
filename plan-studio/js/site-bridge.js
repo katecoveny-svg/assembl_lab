@@ -5,7 +5,8 @@
 import { MATERIALS } from "./materials.js";
 
 export const SITE_BRIDGE_STORAGE_KEY = "assembl_plan_studio_site_bridge_v1";
-export const LANDSCAPE_POOL_PRO_URL = "/nz-planting-studio/assembl-landscape-pool-pro.html";
+// The merged Landscape & Pool Studio (Studio v9.2 base) reads this bridge on load.
+export const LANDSCAPE_POOL_PRO_URL = "/nz-planting-studio/studio-v9.2";
 
 function pointInRing(pt, ring) {
   let inside = false;
