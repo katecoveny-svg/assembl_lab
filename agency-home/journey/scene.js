@@ -330,8 +330,8 @@ const KEYS = [
   [0.71, [0, 1.75, -61.5], [0, 0.4, -80]],
   [0.77, [3.5, 2.6, -67], [-2, -0.8, -82]],
   [0.84, [-1.5, 3.4, -70], [1.5, -0.6, -88]],
-  [0.91, [0, 4.6, -66.5], [0, 1.4, -94]],
-  [1.00, [0, 5.0, -64.5], [0, 1.8, -95]],
+  [0.91, [0, 5.0, -66.0], [0, 1.0, -94]],
+  [1.00, [0, 5.6, -64.6], [0, 1.2, -95]],
 ];
 const posCurve = new THREE.CatmullRomCurve3(KEYS.map((k) => new THREE.Vector3(...k[1])), false, "centripetal");
 const lookCurve = new THREE.CatmullRomCurve3(KEYS.map((k) => new THREE.Vector3(...k[2])), false, "centripetal");
@@ -762,8 +762,8 @@ export async function createJourney(canvasEl, opts = {}) {
     const im = new THREE.InstancedMesh(sg, hm, list.length); list.forEach((m, i) => im.setMatrixAt(i, m)); im.castShadow = hi; im.frustumCulled = false; scene.add(im);
   }
   const DOORS = [
-    { id: "arch", x: -14, z: -89.5 }, { id: "studio", x: -8.6, z: -93.2 }, { id: "taonga", x: -2.9, z: -95.2 },
-    { id: "live", x: 2.9, z: -95.2 }, { id: "yacht", x: 8.6, z: -93.2 }, { id: "pbr", x: 14, z: -89.5 },
+    { id: "arch", x: -12.4, z: -90.5 }, { id: "studio", x: -7.5, z: -93.6 }, { id: "taonga", x: -2.5, z: -95.2 },
+    { id: "live", x: 2.5, z: -95.2 }, { id: "yacht", x: 7.5, z: -93.6 }, { id: "pbr", x: 12.4, z: -90.5 },
   ];
   const doorU = { uTime: G.uTime, uOn: { value: 0 } };
   {
@@ -778,10 +778,10 @@ export async function createJourney(canvasEl, opts = {}) {
           float core = (1.0 - smoothstep(0.0, 1.0, cx)) * smoothstep(0.0, 0.35, vUv.y) * (1.0 - smoothstep(0.75, 1.0, vUv.y) * 0.5);
           float sh = jfbm(vec2(vUv.x * 3.0 + uSeed, vUv.y * 2.5 - uTime * 0.1));
           vec3 ivory = vec3(1.0, 0.95, 0.88), rose = vec3(0.85, 0.62, 0.72), plum = vec3(0.40, 0.29, 0.31);
-          vec3 c = mix(plum * 0.6, rose, smoothstep(0.0, 0.5, core + sh * 0.25));
-          c = mix(c, ivory * 1.6, smoothstep(0.45, 1.0, core) * (0.7 + 0.3 * sh));
+          vec3 c = mix(plum * 0.9, rose * 1.15, smoothstep(0.0, 0.55, core + sh * 0.25));
+          c = mix(c, ivory * 1.5, smoothstep(0.6, 1.0, core) * (0.45 + 0.3 * sh));
           c += vec3(1.0, 0.85, 0.8) * smoothstep(0.1, 0.0, vUv.y) * 0.6;
-          gl_FragColor = vec4(c * (0.35 + uOn * 1.25), 0.92);
+          gl_FragColor = vec4(c * (0.3 + uOn * 0.75), 0.92);
         }`,
     });
     const beamMat = new THREE.ShaderMaterial({ uniforms: { uOn: doorU.uOn }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,

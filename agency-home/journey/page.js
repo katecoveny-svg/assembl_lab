@@ -148,11 +148,14 @@ function placeDoors(t) {
   if (!world || on < 0.02) return;
   if (doorsEl.classList.contains("is-list")) { doorLis.forEach((li) => (li.style.opacity = String(on))); return; }
   const ds = world.doorways();
-  ds.forEach((d) => {
+  // labels alternate above and below their doorways so neighbours never collide, and stay inside the screen
+  ds.forEach((d, i) => {
     const li = doorLis.find((l) => l.dataset.door === d.id); if (!li) return;
-    const stem = Math.max(8, d.fy - d.y - 70);
-    li.style.transform = `translate3d(${d.x.toFixed(1)}px, ${d.y.toFixed(1)}px, 0) translate(-50%, -100%)`;
-    li.style.setProperty("--stem", stem.toFixed(0) + "px");
+    const above = i % 2 === 0, w = li.offsetWidth || 180;
+    const x = clamp(d.x, w / 2 + 12, innerWidth - w / 2 - 12);
+    const y = above ? d.y - 6 : d.fy + 14;
+    li.classList.toggle("is-below", !above);
+    li.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, ${above ? "-100%" : "0"})`;
     li.style.opacity = d.vis ? String(on) : "0";
   });
 }
@@ -178,6 +181,8 @@ onFrame((time) => {
 });
 
 if (capture) document.documentElement.classList.add("is-capture");
+// for automated checks: settle the eased camera on the current scroll position at once
+window.__journeySettle = () => { tCur = progress(); lastDrawn = -1; return { t: tCur, live: !!world }; };
 // start drawing once the still is on screen, so the first paint is never held up by the 3D
 if (document.readyState === "complete") setTimeout(bootWorld, 30);
 else addEventListener("load", () => setTimeout(bootWorld, 30), { once: true });

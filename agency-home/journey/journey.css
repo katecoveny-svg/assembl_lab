@@ -68,16 +68,17 @@ a{color:inherit}
 .beat--intro .beat__sub,.beat--intro .acts,.beat--intro .kicker{animation:fade 1s ease both .9s}
 @keyframes rise{from{transform:translateY(105%)}to{transform:none}}
 @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.beat--tools{bottom:auto;top:clamp(84px,13vh,140px)}
+.beat--tools{bottom:auto;top:clamp(84px,12vh,120px)}
+.beat--tools .line{font-size:clamp(28px,3.4vw,58px);max-width:none}
 
 .doors{list-style:none;margin:0;padding:0;position:absolute;inset:0;pointer-events:none}
 .doors li{position:absolute;left:0;top:0;transform:translate(-50%,-100%);opacity:0;display:flex;flex-direction:column;align-items:center;gap:6px;white-space:nowrap}
-.doors a{pointer-events:auto;text-decoration:none;display:inline-flex;align-items:center;gap:8px;padding:9px 12px;font-size:14px;font-weight:500;color:var(--plum);background:rgba(255,253,251,.92);border:1px solid rgba(255,253,251,.9);box-shadow:0 0 28px rgba(217,186,203,.55)}
+.doors a{pointer-events:auto;text-decoration:none;display:inline-flex;align-items:center;gap:8px;padding:8px 11px;font-size:13.5px;font-weight:500;color:var(--plum);background:rgba(255,253,251,.92);border:1px solid rgba(255,253,251,.9);box-shadow:0 0 28px rgba(217,186,203,.55)}
 .doors a .mono{color:var(--rose)}
 .doors a i{font-style:normal;opacity:.7}
 .doors a:hover{background:var(--rose-p)}
 .doors .doors__alt{font-size:10.5px;padding:6px 8px;background:rgba(36,11,33,.6);color:var(--paper);border-color:rgba(255,253,251,.35);box-shadow:none}
-.doors li::after{content:"";width:1px;height:var(--stem,40px);background:linear-gradient(var(--rose-l),rgba(217,186,203,0))}
+.doors li.is-below{flex-direction:column}
 .doors.is-off li{opacity:0!important;pointer-events:none}
 .doors.is-off a{pointer-events:none}
 
@@ -216,5 +217,5 @@ a{color:inherit}
 /* phones: the six doorway links sit as a tidy grid above the strip instead of over the doorways */
 .doors.is-list{inset:auto var(--pad) 112px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .doors.is-list li{position:static;transform:none!important;align-items:stretch;white-space:normal}
-.doors.is-list li::after,.doors.is-list .doors__alt{display:none}
+.doors.is-list .doors__alt{display:none}
 .doors.is-list a{font-size:13px;padding:9px 10px;width:100%}
