@@ -928,13 +928,40 @@ html.scroll-journey #stage-pane{position:fixed}
 #journey-track{position:relative;z-index:1;pointer-events:none}
 #journey-track section{height:100vh}
 #journey-end{position:relative;z-index:13;min-height:100vh;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;background:#F9F6F2;color:#33212F;padding:72px 6vw;font-family:var(--font-sans);pointer-events:auto}
-#journey-end h2{font-weight:500;font-size:clamp(32px,5vw,64px);letter-spacing:-.04em;margin:0 0 16px}
-#journey-end a{display:inline-block;margin:8px 12px 0 0;padding:12px 20px;border:1px solid #33212F;color:#33212F;text-decoration:none;font-size:15px}
-#journey-end a.solid{background:#33212F;color:#F9F6F2}
+#journey-end h2{font-weight:500;font-size:clamp(32px,5vw,64px);letter-spacing:-.04em;margin:0 0 14px}
+#journey-end .end-lead{max-width:580px;font-size:18px;line-height:1.5;margin:0 0 32px;opacity:.88}
+#journey-end .tools-kicker{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.6;margin:0 0 14px}
+#journey-end .tools-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;max-width:1120px;margin:0 0 32px}
+#journey-end .tool-card{display:flex;flex-direction:column;gap:4px;margin:0;padding:14px 16px;border:1px solid rgba(51,33,47,.18);background:rgba(255,255,255,.55);color:#33212F;text-decoration:none;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+#journey-end .tool-card:hover{background:#FFFFFF;border-color:#33212F;transform:translateY(-1px)}
+#journey-end .tool-card strong{font-size:14px;font-weight:600;letter-spacing:-.01em}
+#journey-end .tool-card span{font-size:12.5px;line-height:1.4;opacity:.74}
+#journey-end .end-actions{display:flex;flex-wrap:wrap;gap:10px}
+#journey-end .end-actions a{display:inline-block;margin:0;padding:12px 20px;border:1px solid #33212F;color:#33212F;text-decoration:none;font-size:15px}
+#journey-end .end-actions a.solid{background:#33212F;color:#F9F6F2}
 html.embed-hero #journey-track,html.embed-hero #journey-end{display:none}
 </style>
 <div id="journey-track" aria-hidden="true"><section></section><section></section><section></section><section></section></div>
-<footer id="journey-end"><h2>assembl what&#8217;s possible.</h2><p style="max-width:560px;font-size:18px;line-height:1.5">Marketing for the agentic era. Strategy, creative and digital for Aotearoa, with live 3D at the centre.</p><div><a class="solid" href="https://lab.assembl.co.nz/">Open the tools</a><a href="/studio">Our work and services</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></div></footer>
+<footer id="journey-end">
+  <h2>assembl what&#8217;s possible.</h2>
+  <p class="end-lead">Marketing for the agentic era. Strategy, creative and digital for Aotearoa, with live 3D at the centre.</p>
+  <p class="tools-kicker">Latest live 3D tools</p>
+  <div class="tools-grid">
+    <a class="tool-card" href="https://lab.assembl.co.nz/nz-planting-studio/mangawhai-spit-dunes.html"><strong>Mangawhai Spit &amp; Tara iti</strong><span>Coastal dunes, fairy tern sanctuary and live WebGPU ocean.</span></a>
+    <a class="tool-card" href="https://lab.assembl.co.nz/architecture/nz-architecture-configurator.html"><strong>NZ Architectural House v5</strong><span>Interactive Aotearoa residential configurator in real-time 3D.</span></a>
+    <a class="tool-card" href="https://lab.assembl.co.nz/nz-planting-studio/studio-v9.2"><strong>Landscape &amp; Pool Studio</strong><span>Native Aotearoa planting, pools and outdoor living design.</span></a>
+    <a class="tool-card" href="https://lab.assembl.co.nz/nz-planting-studio/waitomo-glowworm-caves.html"><strong>Waitomo Glowworm Caves</strong><span>Bioluminescent limestone cavern and subterranean water study.</span></a>
+    <a class="tool-card" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-amano-aquarium-studio.html"><strong>Amano Nature Aquarium</strong><span>Interactive planted aquascape and freshwater lighting studio.</span></a>
+    <a class="tool-card" href="https://lab.assembl.co.nz/architecture/yacht-configurator.html"><strong>NZ Motor Yacht Fleet</strong><span>Bespoke marine configurator with live hull and finish controls.</span></a>
+    <a class="tool-card" href="https://lab.assembl.co.nz/manu/taonga-atlas.html"><strong>Taonga Atlas</strong><span>Shingled 3D plumage and Aotearoa native bird specimens.</span></a>
+    <a class="tool-card" href="https://lab.assembl.co.nz/auckland/live/"><strong>Auckland Live</strong><span>Real-time 3D digital twin of T&#257;maki Makaurau.</span></a>
+    <a class="tool-card" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-espresso-bar-playable.html"><strong>Aotearoa Espresso Bar</strong><span>Playable 3D cafe and craft coffee studio.</span></a>
+    <a class="tool-card" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-pbr-material-lab.html"><strong>PBR Material Lab</strong><span>Physically based shaders and tactile surface studies.</span></a>
+    <a class="tool-card" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-3d-asset-inventory.html"><strong>3D Asset Inventory</strong><span>Live catalogue of reusable Aotearoa 3D specimens and props.</span></a>
+    <a class="tool-card" href="https://lab.assembl.co.nz/plan-studio/studio/"><strong>Plan Studio</strong><span>Interactive spatial planning and architectural layout tool.</span></a>
+  </div>
+  <div class="end-actions"><a class="solid" href="https://lab.assembl.co.nz/">Open all tools</a><a href="/studio">Our work and services</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></div>
+</footer>
 <script>
 (function(){
  if(document.documentElement.classList.contains('embed-hero'))return;
