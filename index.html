@@ -787,15 +787,19 @@
       .spotlight.is-reversed .spotlight-frame { order: 2; }
     }
     @media (max-width: 720px) {
+      .brand-tag { display: none; }
       .nav a:not(.nav-cta) { display: none; }
+      .nav-cta { white-space: nowrap; font-size: 12px; padding: 6px 11px; }
       .grid { grid-template-columns: 1fr; }
-      .hero-stage { height: 68svh; min-height: 430px; }
+      .hero-stage { height: 74svh; min-height: 490px; }
+      .hero-overlay { padding: 36px 18px 22px; }
+      .hero-overlay h1 { font-size: 28px; }
+      .hero-overlay p { font-size: 13.5px; line-height: 1.42; margin-top: 8px; }
+      .hero-overlay-actions { gap: 8px; }
+      .btn-light, .btn-glass { min-height: 38px; padding: 0 13px; font-size: 12.5px; }
       .hero-bar-inner { flex-direction: column; gap: 0; }
       .hero-actions { padding: 10px 0; justify-content: flex-end; border-top: 1px solid var(--hairline); }
       .stage-tab { padding: 12px 14px; font-size: 10px; }
-      .metrics-bar { grid-template-columns: 1fr; }
-      .metric { border-right: 0; border-bottom: 1px solid var(--hairline); }
-      .metric:last-child { border-bottom: 0; }
       .stage-corner .pill-status { display: none; }
     }
   </style>
@@ -917,26 +921,6 @@
               Open Full Configurator <span aria-hidden="true">↗</span>
             </a>
           </div>
-        </div>
-      </div>
-
-      <!-- Engineering Credentials Strip -->
-      <div class="metrics-bar" aria-label="Technical specifications">
-        <div class="metric">
-          <b>Three.js r187 WebGPU + TSL</b>
-          <span>Automatic WebGL2 fallback · standalone browser delivery</span>
-        </div>
-        <div class="metric">
-          <b>Apple Metal ≤ 5 Vertex Buffers</b>
-          <span>Strict WGSL safety · frozen static shadows · 60 FPS</span>
-        </div>
-        <div class="metric">
-          <b>Live Aotearoa Data Feeds</b>
-          <span>LINZ 1 m LiDAR &amp; parcels · Open-Meteo marine · AT live</span>
-        </div>
-        <div class="metric">
-          <b>Built for Real Specification</b>
-          <span>F9/AS1 figures · AUP HIRB planes · indicative NZD · iPhone .usdz</span>
         </div>
       </div>
     </section>
