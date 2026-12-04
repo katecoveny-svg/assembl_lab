@@ -3,7 +3,7 @@ import { GLTFLoader } from '../pavilion/vendor/GLTFLoader.js';
 import { HDRLoader } from '../pavilion/vendor/HDRLoader.js';
 import { RoundedBoxGeometry } from '../pavilion/vendor/RoundedBoxGeometry.js';
 import { buildPhotorealAquarium } from './aquarium.js';
-import { buildManuTui } from './tui-manu.js';
+import { buildManuFlock } from './tui-manu.js';
 
 const {
   Fn, vec2, vec3, float, sin, cos, pow, mix, clamp, smoothstep, max, dot,
@@ -908,13 +908,110 @@ function buildFloorPlanLinework() {
   return { mesh: new THREE.LineSegments(geo, mat), mat };
 }
 
-// === GOLDEN-HOUR FLOATING MOTES (inspired by Akella 24-nest/src/motes.ts) ===
-function buildGoldenMotes(scene) {
+// === SCULPTURAL OUTDOOR ARCHITECTURAL FIRE PIT WITH REALISTIC TSL VOLUMETRIC FLAMES ===
+function buildOutdoorFirePit(parent, pos) {
+  const g = new THREE.Group(); g.position.copy(pos); parent.add(g);
+  const basaltMat = new THREE.MeshStandardMaterial({ color: 0x2d3034, roughness: 0.84, metalness: 0.08 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0x16181b, roughness: 0.42, metalness: 0.78 });
+  const logMat = new THREE.MeshStandardMaterial({ color: 0x221914, roughness: 0.96, emissive: 0x5c1404, emissiveIntensity: 0.45 });
+
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.82, 0.34, 32), basaltMat);
+  plinth.position.y = 0.17; plinth.castShadow = plinth.receiveShadow = true; g.add(plinth);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.055, 14, 32), steelMat);
+  rim.rotation.x = Math.PI / 2; rim.position.y = 0.34; g.add(rim);
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.42, 0.14, 24), steelMat);
+  bowl.position.y = 0.29; g.add(bowl);
+
+  const emberMat = new THREE.MeshBasicNodeMaterial();
+  emberMat.colorNode = Fn(() => {
+    const p = positionLocal.xz.mul(8.5);
+    const n = mx_noise_float(vec3(p.x, p.y, time.mul(1.2))).mul(0.5).add(0.5);
+    const pulse = sin(time.mul(3.4).add(n.mul(6.0))).mul(0.22).add(0.78);
+    const radial = clamp(float(1.0).sub(positionLocal.xz.length().div(0.46)), 0.0, 1.0);
+    return mix(vec3(0.22, 0.03, 0.01), vec3(1.85, 0.58, 0.08), n.mul(pulse).mul(radial));
+  })();
+  const embers = new THREE.Mesh(new THREE.CircleGeometry(0.46, 24), emberMat);
+  embers.rotation.x = -Math.PI / 2; embers.position.y = 0.365; g.add(embers);
+
+  for (const [rx, ry, rz, px, pz] of [[1.42, 0.4, 0.25, -0.06, 0.02], [1.46, 1.85, -0.22, 0.05, -0.04], [1.38, 3.1, 0.18, 0.0, 0.08], [1.5, 4.6, -0.15, -0.04, -0.06]]) {
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.054, 0.56, 9), logMat);
+    log.position.set(px, 0.42, pz); log.rotation.set(rx, ry, rz); log.castShadow = true; g.add(log);
+  }
+
+  const flameMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+  flameMat.positionNode = Fn(() => {
+    const h = clamp(positionLocal.y.div(0.95), 0.0, 1.0);
+    const n1 = mx_noise_float(vec3(positionLocal.x.mul(3.5), positionLocal.y.mul(2.8).sub(time.mul(4.8)), positionLocal.z.mul(3.5)));
+    const n2 = mx_noise_float(vec3(positionLocal.x.mul(7.0).add(3.1), positionLocal.y.mul(5.5).sub(time.mul(7.4)), positionLocal.z.mul(7.0)));
+    const sway = h.mul(h).mul(0.24);
+    return vec3(positionLocal.x.add(n1.mul(sway)).add(n2.mul(sway.mul(0.35))), positionLocal.y, positionLocal.z.add(n2.mul(sway)).sub(n1.mul(sway.mul(0.3))));
+  })();
+  flameMat.colorNode = Fn(() => {
+    const st = uv(), h = clamp(st.y, 0.0, 1.0);
+    const n = mx_noise_float(vec3(st.x.mul(4.5), st.y.mul(3.2).sub(time.mul(5.2)), float(1.7))).mul(0.5).add(0.5);
+    const core = mix(vec3(2.4, 1.85, 0.95), vec3(1.8, 0.62, 0.06), smoothstep(0.05, 0.58, h));
+    const tip = mix(core, vec3(0.95, 0.14, 0.02), smoothstep(0.50, 0.96, h));
+    return tip.mul(n.mul(0.75).add(0.45));
+  })();
+  flameMat.opacityNode = Fn(() => {
+    const st = uv(), h = clamp(st.y, 0.0, 1.0);
+    const edge = float(1.0).sub(st.x.sub(0.5).abs().mul(2.0)).clamp(0.0, 1.0);
+    const turb = mx_noise_float(vec3(st.x.mul(5.2), st.y.mul(4.0).sub(time.mul(6.1)), float(3.4))).mul(0.5).add(0.5);
+    const mask = smoothstep(0.0, 0.18, h).mul(float(1.0).sub(smoothstep(0.42, 0.98, h.add(turb.mul(0.28)))));
+    return clamp(mask.mul(pow(edge, 1.35)).mul(1.35), 0.0, 0.95);
+  })();
+
+  const flameGeo = new THREE.ConeGeometry(0.24, 0.92, 16, 18, true); flameGeo.translate(0, 0.46, 0);
+  for (const [fx, fz, sc, ry] of [[0, 0, 1.05, 0], [0.11, 0.06, 0.78, 1.3], [-0.10, 0.08, 0.82, 2.6], [0.05, -0.11, 0.72, 4.1], [-0.08, -0.07, 0.66, 5.2]]) {
+    const fm = new THREE.Mesh(flameGeo, flameMat); fm.position.set(fx, 0.36, fz); fm.scale.set(sc, sc * (0.9 + (ry % 1) * 0.25), sc); fm.rotation.y = ry; g.add(fm);
+  }
+
+  const sparkCount = 28, sparkGeo = new THREE.PlaneGeometry(0.018, 0.018);
+  const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffa638, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const sparks = new THREE.InstancedMesh(sparkGeo, sparkMat, sparkCount), rand = mulberry32(7719), spData = [], spDummy = new THREE.Object3D();
+  for (let i = 0; i < sparkCount; i++) spData.push({ a: rand() * 6.28, r: 0.05 + rand() * 0.22, ph: rand(), sp: 0.38 + rand() * 0.35 });
+  sparks.frustumCulled = false; g.add(sparks);
+
+  const fireLight = new THREE.PointLight(0xff7b24, 5.8, 10.5, 1.65);
+  fireLight.position.set(0, 0.88, 0); g.add(fireLight);
+
+  return (t, cam) => {
+    fireLight.intensity = 5.2 + Math.sin(t * 11.3) * 0.9 + Math.cos(t * 19.7) * 0.55;
+    fireLight.position.x = Math.sin(t * 7.2) * 0.04;
+    fireLight.position.z = Math.cos(t * 8.4) * 0.04;
+    for (let i = 0; i < sparkCount; i++) {
+      const s = spData[i], life = (s.ph + t * s.sp) % 1.0;
+      const rad = s.r + life * 0.26, ang = s.a + life * 2.4;
+      spDummy.position.set(Math.cos(ang) * rad, 0.42 + life * 1.65, Math.sin(ang) * rad);
+      spDummy.quaternion.copy(cam.quaternion);
+      spDummy.scale.setScalar((1.0 - life) * 1.2);
+      spDummy.updateMatrix(); sparks.setMatrixAt(i, spDummy.matrix);
+    }
+    sparks.instanceMatrix.needsUpdate = true;
+  };
+}
+
+// === GOLDEN-HOUR FLOATING MOTES & VOLUMETRIC LIGHT SHAFTS (inspired by Akella 24-nest) ===
+function buildGoldenAtmosphere(scene) {
   const count = 90, geo = new THREE.PlaneGeometry(0.032, 0.032);
   const mat = new THREE.MeshBasicMaterial({ color: 0xffe4b8, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
   const mesh = new THREE.InstancedMesh(geo, mat, count), rand = mulberry32(2409), seeds = [], dummy = new THREE.Object3D();
   for (let i = 0; i < count; i++) seeds.push({ x: -7 + rand() * 16, y: 0.5 + rand() * 3.8, z: -2 + rand() * 10, ph: rand() * 6.28, sp: 0.35 + rand() * 0.45 });
   mesh.frustumCulled = false; scene.add(mesh);
+
+  const shaftMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+  shaftMat.colorNode = vec3(1.0, 0.86, 0.62);
+  shaftMat.opacityNode = Fn(() => {
+    const st = uv();
+    const across = sin(st.x.mul(Math.PI));
+    const along = smoothstep(0.0, 0.25, st.y).mul(float(1.0).sub(smoothstep(0.45, 1.0, st.y)));
+    const shimmer = mx_noise_float(vec3(st.x.mul(3.5), st.y.mul(1.8), time.mul(0.18))).mul(0.35).add(0.65);
+    return pow(across, 2.2).mul(along).mul(shimmer).mul(0.075);
+  })();
+  for (const [sx, sy, sz, w, h, ry] of [[6.2, 4.2, 2.2, 3.6, 11.5, 0.38], [2.4, 4.5, 1.8, 3.2, 11.0, 0.42], [-5.2, 4.6, 1.5, 3.8, 11.5, 0.35]]) {
+    const sm = new THREE.Mesh(new THREE.PlaneGeometry(w, h), shaftMat);
+    sm.position.set(sx, sy, sz); sm.rotation.set(0.36, ry, 0.44); scene.add(sm);
+  }
   return (t, cam) => {
     for (let i = 0; i < count; i++) {
       const s = seeds[i];
@@ -960,24 +1057,40 @@ async function boot() {
   const rimLight = new THREE.DirectionalLight(0xffd29e, 0.72);
   rimLight.position.set(-10, 7, 12); scene.add(rimLight);
 
-  // Instant-first-frame Golden-Hour Sky Dome (replaced seamlessly by real photographic HDRI)
+  // === VOLUMETRIC MOVING CLOUDS GOLDEN-HOUR SKY DOME (TSL fBm clouds + silver-gold sun scattering) ===
   const skyMat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false });
-  const sd = normalize(positionLocal), sh = clamp(sd.y, 0.0, 1.0);
-  let skyCol = mix(vec3(0.92, 0.82, 0.72), vec3(0.46, 0.64, 0.84), pow(sh, 0.42));
-  skyCol = mix(skyCol, vec3(0.16, 0.36, 0.62), pow(sh, 0.86));
-  const sdot = max(dot(sd, sunVec), 0.0);
-  skyCol = skyCol.add(vec3(1.0, 0.78, 0.52).mul(pow(sdot, 10.0)).mul(0.38)).add(vec3(1.0, 0.96, 0.88).mul(smoothstep(0.9985, 0.9994, sdot)).mul(2.6));
-  skyMat.colorNode = skyCol;
-  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(320, 40, 24), skyMat);
+  skyMat.colorNode = Fn(() => {
+    const sd = normalize(positionLocal), sh = clamp(sd.y, 0.0, 1.0);
+    let skyCol = mix(vec3(0.96, 0.80, 0.66), vec3(0.42, 0.62, 0.82), pow(sh, 0.38));
+    skyCol = mix(skyCol, vec3(0.11, 0.27, 0.52), pow(sh, 0.82));
+    skyCol = mix(vec3(0.28, 0.36, 0.44), skyCol, smoothstep(float(-0.10), float(0.03), sd.y));
+    const sdot = max(dot(sd, sunVec), 0.0);
+    skyCol = skyCol.add(vec3(1.0, 0.68, 0.38).mul(pow(sdot, 7.0)).mul(0.48))
+      .add(vec3(1.0, 0.92, 0.78).mul(pow(sdot, 72.0)).mul(0.85))
+      .add(vec3(1.0, 0.98, 0.92).mul(smoothstep(0.9985, 0.9994, sdot)).mul(3.0));
+
+    const cPlane = sd.xz.div(max(sd.y, float(0.08))).mul(0.52);
+    const drift = vec2(time.mul(0.016), time.mul(0.007));
+    const n1 = mx_noise_float(vec3(cPlane.x.add(drift.x), cPlane.y.add(drift.y), float(0.4)));
+    const n2 = mx_noise_float(vec3(cPlane.x.mul(2.3).add(drift.x.mul(1.6)).add(4.1), cPlane.y.mul(2.3).sub(drift.y), float(1.9)));
+    const n3 = mx_noise_float(vec3(cPlane.x.mul(5.1).add(drift.x.mul(2.2)), cPlane.y.mul(5.1).add(7.3), float(3.2)));
+    const fbm = n1.mul(0.56).add(n2.mul(0.29)).add(n3.mul(0.15));
+    const horizonFade = smoothstep(0.02, 0.22, sd.y).mul(float(1.0).sub(smoothstep(0.75, 0.98, sd.y)).mul(0.35).add(0.65));
+    const cloudDens = smoothstep(0.04, 0.56, fbm).mul(horizonFade);
+    const litRim = pow(sdot, 4.0).mul(0.65).add(0.35);
+    const cloudShadow = vec3(0.42, 0.42, 0.52);
+    const cloudWarm = mix(vec3(0.95, 0.80, 0.74), vec3(1.0, 0.94, 0.84), litRim);
+    const cloudCol = mix(cloudShadow, cloudWarm, smoothstep(-0.15, 0.45, n2.add(litRim.mul(0.45))));
+    return mix(skyCol, cloudCol, clamp(cloudDens.mul(0.86), 0.0, 0.88));
+  })();
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(340, 48, 32), skyMat);
   scene.add(skyDome);
 
   new HDRLoader().loadAsync(ASSET_BASE + 'kloofendal_38d_partly_cloudy_puresky.hdr').then((hdr) => {
     hdr.mapping = THREE.EquirectangularReflectionMapping;
-    scene.background = hdr; scene.environment = hdr;
-    scene.backgroundIntensity = 0.96; scene.backgroundBlurriness = 0.0; scene.environmentIntensity = 0.92;
-    if (scene.backgroundRotation) scene.backgroundRotation.y = 0.52;
+    scene.environment = hdr;
+    scene.environmentIntensity = 0.94;
     if (scene.environmentRotation) scene.environmentRotation.y = 0.52;
-    skyDome.visible = false;
   }).catch(() => {});
 
   const texLoader = new THREE.TextureLoader();
@@ -1033,11 +1146,39 @@ async function boot() {
     land.material = vegMat; land.position.set(0, -0.35, -16); scene.add(land);
   }).catch(() => {});
 
-  const oceanNormalTex = loadTex('harbour-water-normals.jpg', 42, 42, false);
-  const seaPhotoTex = texLoader.load(ASSET_BASE + 'gulf-water.webp'); seaPhotoTex.colorSpace = THREE.SRGBColorSpace;
-  const seaGeom = new THREE.PlaneGeometry(760, 760, 1, 1); seaGeom.rotateX(-Math.PI / 2); addGeoUV(seaGeom, 40, -16);
-  const ocean = new THREE.Mesh(seaGeom, new THREE.MeshPhysicalMaterial({ color: 0x7aa4b5, map: seaPhotoTex, normalMap: oceanNormalTex, normalScale: new THREE.Vector2(0.34, 0.28), roughness: 0.15, metalness: 0.06, envMapIntensity: 1.2, clearcoat: 0.58, clearcoatRoughness: 0.14 }));
-  ocean.position.set(40, -5.05, -24); scene.add(ocean);
+  // === REALISTIC 3D ROLLING GERSTNER SEA (4-wave swells + harbour-water-normals + Fresnel + sun glitter + crest foam) ===
+  const oceanNormalTex = loadTex('harbour-water-normals.jpg', 48, 48, false);
+  const seaGeom = new THREE.PlaneGeometry(520, 520, 128, 128);
+  seaGeom.rotateX(-Math.PI / 2);
+  const oceanMat = new THREE.MeshBasicNodeMaterial();
+  const wpO = positionWorld;
+  const g1 = sin(wpO.x.mul(0.14).add(wpO.z.mul(0.11)).add(time.mul(1.05))).mul(0.34);
+  const g2 = cos(wpO.x.mul(0.23).sub(wpO.z.mul(0.19)).add(time.mul(1.42))).mul(0.20);
+  const g3 = sin(wpO.z.mul(0.38).add(wpO.x.mul(0.16)).sub(time.mul(1.85))).mul(0.10);
+  const g4 = cos(wpO.x.mul(0.55).add(wpO.z.mul(0.42)).add(time.mul(2.35))).mul(0.05);
+  const waveH = g1.add(g2).add(g3).add(g4);
+  oceanMat.positionNode = positionLocal.add(vec3(0, waveH, 0));
+  oceanMat.colorNode = Fn(() => {
+    const nUV1 = wpO.xz.mul(0.055).add(vec2(time.mul(0.018), time.mul(0.012)));
+    const nUV2 = wpO.xz.mul(0.095).sub(vec2(time.mul(0.014), time.mul(0.021)));
+    const nMap = texture(oceanNormalTex, nUV1).rgb.add(texture(oceanNormalTex, nUV2).rgb).sub(1.0);
+    const sx = cos(wpO.x.mul(0.14).add(wpO.z.mul(0.11)).add(time.mul(1.05))).mul(0.095).add(nMap.x.mul(0.26));
+    const sz = sin(wpO.z.mul(0.38).add(wpO.x.mul(0.16)).sub(time.mul(1.85))).mul(-0.085).add(nMap.y.mul(0.26));
+    const N = normalize(vec3(sx.negate(), float(1.0), sz.negate()));
+    const V = normalize(cameraPosition.sub(wpO));
+    const F = float(0.03).add(float(0.97).mul(pow(float(1.0).sub(max(dot(N, V), 0.0)), 4.6)));
+    const R = reflect(V.negate(), N);
+    const skyRefl = mix(vec3(0.94, 0.80, 0.68), vec3(0.16, 0.36, 0.60), clamp(R.y.mul(1.8), 0.0, 1.0));
+    const H = normalize(sunVec.add(V));
+    const spec = pow(max(dot(N, H), 0.0), 48.0).mul(0.58).add(pow(max(dot(N, H), 0.0), 380.0).mul(3.8));
+    const deepSea = mix(vec3(0.02, 0.11, 0.17), vec3(0.05, 0.22, 0.28), clamp(waveH.mul(0.8).add(0.45), 0.0, 1.0));
+    const foam = smoothstep(0.36, 0.62, waveH.add(nMap.x.mul(0.24))).mul(0.38);
+    const lit = mix(deepSea, skyRefl, clamp(F.mul(0.88), 0.10, 0.92)).add(vec3(1.0, 0.90, 0.72).mul(spec)).add(vec3(0.88, 0.92, 0.94).mul(foam));
+    const distFade = smoothstep(float(75.0), float(240.0), cameraPosition.sub(wpO).length()).mul(0.76);
+    return mix(lit, vec3(0.88, 0.82, 0.76), distFade);
+  })();
+  const ocean = new THREE.Mesh(seaGeom, oceanMat);
+  ocean.position.set(10, -5.05, -24); scene.add(ocean);
 
   // === PAVILION (Structured into Assembly Groups for House-Builds-Itself Scroll Choreography!) ===
   const pav = new THREE.Group(); scene.add(pav);
@@ -1062,29 +1203,44 @@ async function boot() {
   const addTo = (grp, geo, mat, x, y, z, cast = true, recv = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = recv; grp.add(m); return m; };
   const addBoxTo = (grp, w, h, d, mat, x, y, z) => addTo(grp, new THREE.BoxGeometry(w, h, d), mat, x, y, z);
 
-  // Base slabs & decks (always grounded)
-  addBoxTo(archBaseGroup, 12.2, 0.26, 6.2, oakFloorMat, -0.6, 0.0, -3.4);
-  addBoxTo(archBaseGroup, 12.8, 0.24, 3.2, deckMat, -0.4, -0.02, 1.35);
-  addBoxTo(archBaseGroup, 3.4, 0.26, 8.2, travertineMat, 4.9, -0.01, 2.2);
+  // === LUXURY NZ COASTAL PAVILION ARCHITECTURE (upgraded from architectureEngine.js) ===
+  const lowIronGlassMat = new THREE.MeshPhysicalMaterial({ color: 0xd4edf7, roughness: 0.05, metalness: 0.08, clearcoat: 1.0, envMapIntensity: 1.45, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide });
+  const downlightMat = new THREE.MeshStandardMaterial({ color: 0xfff4dc, emissive: new THREE.Color(0xffdfaa), emissiveIntensity: 2.0, roughness: 0.2 });
 
-  // Walls (assemble smoothly upward during House-Builds-Itself beat!)
+  addTo(archBaseGroup, new RoundedBoxGeometry(12.2, 0.26, 6.2, 2, 0.015), oakFloorMat, -0.6, 0.0, -3.4);
+  addTo(archBaseGroup, new RoundedBoxGeometry(12.8, 0.24, 3.2, 2, 0.015), deckMat, -0.4, -0.02, 1.35);
+  addTo(archBaseGroup, new RoundedBoxGeometry(12.2, 0.10, 0.48, 2, 0.012), deckMat, -0.4, -0.14, 3.05);
+  addTo(archBaseGroup, new RoundedBoxGeometry(3.5, 0.26, 8.6, 2, 0.015), travertineMat, 4.95, -0.01, 2.3);
+
   addBoxTo(archWallsGroup, 3.55, 3.3, 0.36, plasterMat, -4.92, 1.65, -6.28);
   addBoxTo(archWallsGroup, 5.68, 3.3, 0.36, plasterMat, 2.68, 1.65, -6.28);
   addBoxTo(archWallsGroup, 2.98, 1.08, 0.36, plasterMat, -1.65, 2.76, -6.28);
   addBoxTo(archWallsGroup, 2.98, 1.04, 0.38, concreteMat, -1.65, 0.52, -6.27);
   addBoxTo(archWallsGroup, 0.32, 3.3, 6.2, charredMat, -6.65, 1.65, -3.4);
   addBoxTo(archWallsGroup, 0.32, 3.3, 4.4, plasterMat, 5.45, 1.65, -4.3);
+  for (let i = 0; i < 20; i++) addBoxTo(archWallsGroup, 0.055, 3.16, 0.055, cedarMat, -6.83, 1.65, -6.2 + i * 0.30);
+  addTo(archWallsGroup, new RoundedBoxGeometry(1.95, 3.45, 1.45, 2, 0.02), concreteMat, -4.65, 1.72, -6.45);
+  addBoxTo(archRoofGroup, 1.85, 0.12, 1.35, blackSteelMat, -4.65, 3.50, -6.45);
+  addTo(archRoofGroup, new RoundedBoxGeometry(1.92, 1.38, 1.40, 2, 0.02), concreteMat, -4.65, 4.24, -6.45);
+  addTo(archRoofGroup, new THREE.CylinderGeometry(0.14, 0.14, 0.92, 16), blackSteelMat, -4.65, 5.32, -6.45);
+  addTo(archRoofGroup, new THREE.CylinderGeometry(0.24, 0.24, 0.05, 16), blackSteelMat, -4.65, 5.80, -6.45);
 
-  // Black steel mullions & glazing
-  for (const mx of [-6.45, -2.95, 1.85, 5.25]) addBoxTo(archGlassGroup, 0.065, 3.22, 0.085, blackSteelMat, mx, 1.72, -0.35);
-  addBoxTo(archGlassGroup, 11.9, 0.07, 0.09, blackSteelMat, -0.6, 3.28, -0.35);
+  for (const mx of [-6.45, -4.70, -2.95, 1.85, 3.55, 5.25]) addBoxTo(archGlassGroup, 0.06, 3.22, 0.085, blackSteelMat, mx, 1.72, -0.35);
+  addBoxTo(archGlassGroup, 11.9, 0.07, 0.10, blackSteelMat, -0.6, 3.28, -0.35);
+  addBoxTo(archGlassGroup, 11.9, 0.05, 0.10, blackSteelMat, -0.6, 0.15, -0.35);
+  addTo(archGlassGroup, new THREE.PlaneGeometry(3.48, 3.08), lowIronGlassMat, -4.70, 1.72, -0.35, false, false);
+  addTo(archGlassGroup, new THREE.PlaneGeometry(3.38, 3.08), lowIronGlassMat, 3.55, 1.72, -0.35, false, false);
 
-  // Roof & cedar soffit battens (lower cleanly into place!)
-  addBoxTo(archRoofGroup, 13.6, 0.16, 7.6, blackSteelMat, -0.4, 3.44, -2.9);
-  addBoxTo(archRoofGroup, 13.2, 0.06, 7.2, cedarMat, -0.4, 3.33, -2.9);
-  for (let i = 0; i < 18; i++) addBoxTo(archRoofGroup, 0.055, 0.075, 7.1, cedarMat, -6.5 + i * 0.72, 3.27, -2.9);
+  addTo(archRoofGroup, new RoundedBoxGeometry(14.2, 0.26, 8.2, 2, 0.02), blackSteelMat, -0.4, 3.48, -2.75);
+  for (let rx = -7.2; rx <= 6.4; rx += 0.55) addBoxTo(archRoofGroup, 0.032, 0.048, 8.05, blackSteelMat, rx, 3.63, -2.75);
+  addBoxTo(archRoofGroup, 13.6, 0.06, 7.6, cedarMat, -0.4, 3.33, -2.75);
+  for (let i = 0; i < 19; i++) addBoxTo(archRoofGroup, 0.055, 0.075, 7.45, cedarMat, -6.7 + i * 0.70, 3.27, -2.75);
+  const puckGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.02, 12);
+  for (let i = 0; i < 6; i++) addTo(archRoofGroup, puckGeo, downlightMat, -5.8 + i * 2.15, 3.24, 0.55, false, false);
   const coveMat = new THREE.MeshBasicMaterial({ color: 0xffe4be });
   addTo(archRoofGroup, new THREE.BoxGeometry(10.8, 0.025, 0.06), coveMat, -0.5, 3.24, -6.02, false, false);
+
+  const updateFire = buildOutdoorFirePit(archBaseGroup, new THREE.Vector3(4.95, 0.12, 5.15));
 
   const loungeWarmLight = new THREE.PointLight(0xffdfb2, 4.6, 12.0, 1.4); loungeWarmLight.position.set(-1.1, 2.92, -3.2); archInteriorGroup.add(loungeWarmLight);
   const kitchenWarmLight = new THREE.PointLight(0xffe2ba, 3.2, 10.0, 1.5); kitchenWarmLight.position.set(2.8, 2.85, -3.6); archInteriorGroup.add(kitchenWarmLight);
@@ -1234,18 +1390,13 @@ async function boot() {
   const barkMatStatic = new THREE.MeshStandardMaterial({ map: barkTex, normalMap: barkNorm, normalScale: new THREE.Vector2(1.25, 1.25), vertexColors: true, roughness: 0.94, side: THREE.DoubleSide });
   const sprayMatStatic = new THREE.MeshStandardMaterial({ map: spraysTex, alphaTest: 0.36, side: THREE.DoubleSide, roughness: 0.72, vertexColors: true });
 
-  const { group: perchGroup, perchPoint } = buildOrganicPerchBough(barkMatStatic);
-  bot.add(perchGroup);
-
-  const heroRootPos = new THREE.Vector3(6.85, -0.58, 4.82), heroRotY = 0.22, heroScale = new THREE.Vector3(1.10, 1.14, 1.10);
-  const toHeroLocal = (wp) => wp.clone().sub(heroRootPos).applyAxisAngle(new THREE.Vector3(0, 1, 0), -heroRotY).divide(heroScale);
-  const camSightCenter = perchPoint.clone().add(new THREE.Vector3(-0.08, 0.22, 0.72));
-  const heroClearZones = [[toHeroLocal(perchPoint), 0.78], [toHeroLocal(camSightCenter), 1.18]];
-
-  const heroTree = buildCoastalPohutukawa(257, barkMatStatic, sprayMatStatic, true, heroClearZones);
+  // Framing Coastal Pōhutukawa moved back to the flanks (NOT blocking the foreground!)
+  const heroRootPos = new THREE.Vector3(9.4, -0.54, 1.5), heroRotY = 0.28, heroScale = new THREE.Vector3(1.06, 1.10, 1.06);
+  const perchPoint = new THREE.Vector3(6.75, 2.18, 1.92);
+  const heroTree = buildCoastalPohutukawa(257, barkMatStatic, sprayMatStatic, true, []);
   heroTree.position.copy(heroRootPos); heroTree.rotation.y = heroRotY; heroTree.scale.copy(heroScale);
   const flankTree = buildCoastalPohutukawa(501, barkMatStatic, sprayMatStatic, false, []);
-  flankTree.position.set(-10.8, -0.78, 2.5); flankTree.rotation.y = 1.92; flankTree.scale.set(0.96, 1.0, 0.96);
+  flankTree.position.set(-10.8, -0.78, 2.2); flankTree.rotation.y = 1.92; flankTree.scale.set(0.96, 1.0, 0.96);
 
   const dynamicMats = new Map();
   for (const tree of [heroTree, flankTree]) {
@@ -1261,53 +1412,48 @@ async function boot() {
     bot.add(tree);
   }
 
-  // === KATE'S DESIGNED NZ NATIVE COASTAL PLANTING ENGINE (beds + clumping 0.72 + ponga/nīkau feature groups + grass + moss) ===
+  // === KATE'S DESIGNED NZ NATIVE COASTAL PLANTING ENGINE ===
   const planting = new CoastalPlantingEngine(scene, groundHeight, sunDir);
-  // 1. Odd-number feature groups: Ponga (3 east + 3 west) & Nīkau (3 coastal headland)
-  planting.addFeatureGroup('ponga', [[8.6, -2.4, 1.08], [9.4, -0.6, 0.94], [8.8, 1.2, 1.02], [-8.8, -2.2, 1.05], [-9.6, -0.4, 0.92], [-8.5, 1.4, 1.0]]);
+  planting.addFeatureGroup('ponga', [[8.6, -2.4, 1.08], [9.4, -0.6, 0.94], [8.8, 3.6, 1.02], [-8.8, -2.2, 1.05], [-9.6, -0.4, 0.92], [-8.5, 1.4, 1.0]]);
   planting.addFeatureGroup('nikau', [[9.6, -4.6, 1.06], [8.2, -5.8, 0.92], [-9.2, -5.2, 1.02]]);
-  // 2. Drawn planting beds around house, pool & coastal path (NEVER inside pool or on deck!)
   planting.createBed([{ x: 6.8, z: -5.4 }, { x: 12.2, z: -5.0 }, { x: 12.0, z: 7.4 }, { x: 6.9, z: 7.2 }], COASTAL_COMPOSITION, 1.0, 0.72, 19);
   planting.createBed([{ x: -12.4, z: -5.4 }, { x: -7.0, z: -5.2 }, { x: -7.0, z: 7.4 }, { x: -12.2, z: 7.2 }], COASTAL_COMPOSITION, 1.0, 0.72, 37);
   planting.createBed([{ x: -8.2, z: 7.5 }, { x: 7.4, z: 7.5 }, { x: 6.8, z: 10.6 }, { x: -7.6, z: 10.6 }], CLIFF_DRIFT_COMPOSITION, 1.15, 0.74, 53);
   planting.createBed([{ x: -8.0, z: -10.2 }, { x: 7.2, z: -10.2 }, { x: 7.0, z: -6.9 }, { x: -7.8, z: -6.9 }], COASTAL_COMPOSITION, 0.95, 0.72, 71);
   planting.syncInstances();
 
-  // 3. Dense fine TSL grass filling clearings & bed edges (strictly excluded from house, deck, terrace & pool!)
   const isGrassExcluded = (x, z) => {
-    if (x > -7.0 && x < 6.6 && z > -6.8 && z < 7.3) return true; // house + deck + terrace + pool
+    if (x > -7.0 && x < 6.7 && z > -6.8 && z < 7.3) return true;
     for (const b of planting.beds) if (pointInPolygon(x, z, b.points)) return true;
     return false;
   };
   buildFineGrassField(scene, groundHeight, isGrassExcluded, sunDir);
 
-  // 4. 3D Cushion Moss around rock outcrops, Pōhutukawa roots & terrace edges
   buildCushionMoss(scene, groundHeight, [
     [6.9, 4.9, 1.7, 36], [7.8, 3.8, 1.2, 24], [6.2, 6.2, 1.2, 24],
     [-10.6, 2.5, 1.8, 36], [-8.4, 5.2, 1.3, 26], [6.9, 1.5, 1.1, 20], [-7.2, 1.8, 1.1, 20]
   ]);
 
-  // Verbatim Manu Tūī (near-black with soft sheen, zero rainbow!)
-  let tui = { update: () => {} };
-  try { tui = buildManuTui(perchPoint); scene.add(tui.root); } catch (e) { console.warn('Tui init:', e); }
+  // Proper Meshed, Rigged Manu Birds (Tūī, Kōtare, Pīwakawaka) flying around the scene!
+  let flock = { update: () => {} };
+  try { flock = buildManuFlock(perchPoint); scene.add(flock.root); } catch (e) { console.warn('Flock init:', e); }
 
-  const updateMotes = buildGoldenMotes(scene);
+  const updateMotes = buildGoldenAtmosphere(scene);
 
-  // === SCROLL CHOREOGRAPHY: Sea & Coast Golden-Hour Opening -> Tūī & Pōhutukawa -> House Builds Itself -> Pool & Planting -> Interior & Aquarium ===
-  const p = perchPoint;
+  // === SCROLL CHOREOGRAPHY: Golden-Hour Sea Arrival -> Flying Manu & Coast -> House Builds Itself -> Fire Pit & Pool -> Interior & Aquarium ===
   const camPath = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-4.8, 4.9, 17.5),                 // 0.00: Golden-hour arrival over sea & coast looking toward headland
-    new THREE.Vector3(p.x - 0.12, p.y + 0.20, p.z + 1.15), // 0.24: Close-up Manu Tūī on gnarled Pōhutukawa bough
-    new THREE.Vector3(6.4, 4.6, 9.6),                   // 0.46: Architectural angle watching floor plan -> house build itself!
-    new THREE.Vector3(2.85, 2.55, 8.65),                // 0.68: Infinity pool v8 Worley caustics & layered NZ native garden
-    new THREE.Vector3(1.55, 1.55, -0.55)                // 0.94: Inside pavilion -> linen sofa, Franklin & deep-blue Nachat aquarium
+    new THREE.Vector3(-4.6, 4.6, 17.8),
+    new THREE.Vector3(6.8, 3.6, 11.4),
+    new THREE.Vector3(7.4, 5.2, 8.8),
+    new THREE.Vector3(4.6, 2.1, 9.2),
+    new THREE.Vector3(1.55, 1.55, -0.55)
   ], false, 'centripetal');
 
   const lookPath = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0.4, 1.4, -1.5),
-    new THREE.Vector3(p.x - 0.14, p.y + 0.16, p.z - 0.04),
-    new THREE.Vector3(-0.6, 1.2, -2.6),
-    new THREE.Vector3(-1.6, -0.35, 4.4),
+    new THREE.Vector3(0.2, 1.5, -1.2),
+    new THREE.Vector3(0.5, 2.2, 2.6),
+    new THREE.Vector3(-0.6, 1.3, -2.8),
+    new THREE.Vector3(0.8, 0.35, 4.6),
     new THREE.Vector3(-1.65, 1.28, -4.8)
   ], false, 'centripetal');
 
@@ -1365,10 +1511,9 @@ async function boot() {
     archRoofGroup.visible = roofT > 0.02;
     archInteriorGroup.visible = wallT > 0.45;
 
-    oceanNormalTex.offset.x = (t * 0.011) % 1;
-    oceanNormalTex.offset.y = (t * 0.007) % 1;
-    tui.update(dt, t);
+    flock.update(dt, t);
     aquarium.update(t);
+    updateFire(t, camera);
     updateMotes(t, camera);
 
     setBeat(heroOv, 1 - rng(s, 0.06, 0.15));
