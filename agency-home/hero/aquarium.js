@@ -10,8 +10,7 @@ const {
 const AQ_BASE = 'https://' + 'cda-social.github.io/aquarium/';
 const TAU = Math.PI * 2;
 
-// Akella (codevember-2026/17-kelp/src/web.ts) Physical Optical Hessian-Determinant Caustics!
-// Computes exact refractive light focusing: brightness = 1 / sqrt(det(I - d * H)^2 + eps)
+// Physical optical Hessian-determinant caustics (brightness = 1 / sqrt(det(I - d * H)^2 + eps))
 const CAUSTIC_WAVES = (() => {
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -47,8 +46,8 @@ function makeSwimmingFishMaterial(srcMat, lengthMeters, phaseVal, freqVal, ampVa
     normalMap: srcMat.normalMap || null,
     roughnessMap: srcMat.roughnessMap || null,
     color: srcMat.color ? srcMat.color.clone() : new THREE.Color(0xffffff),
-    roughness: 0.22,
-    metalness: 0.16,
+    roughness: 0.24,
+    metalness: 0.14,
     alphaTest: 0.08,
     side: THREE.DoubleSide
   });
@@ -81,7 +80,8 @@ export async function buildPhotorealAquarium(parentGroup, position) {
     return t;
   };
 
-  const frameMat = new THREE.MeshStandardMaterial({ color: 0x151618, roughness: 0.32, metalness: 0.78 });
+  // Architectural matte-black recessed rimless bezel
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x121316, roughness: 0.34, metalness: 0.80 });
   const bezelT = 0.055;
   const addFrame = (w, h, d, x, y, z) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), frameMat);
@@ -93,20 +93,20 @@ export async function buildPhotorealAquarium(parentGroup, position) {
   addFrame(bezelT, H, D + 0.08, -W / 2 - bezelT / 2, 0, 0);
   addFrame(bezelT, H, D + 0.08, W / 2 + bezelT / 2, 0, 0);
 
-  // Akella-inspired Beer-Lambert underwater depth backdrop + volumetric sun shafts
+  // Dark deep-blue Beer-Lambert underwater backdrop (NO cartoon cyan!)
   const backMat = new THREE.MeshBasicNodeMaterial();
   const buv = uv();
-  const waterDepth = float(1.0).sub(buv.y).mul(3.6);
-  const beer = exp(vec3(0.22, 0.08, 0.05).mul(waterDepth).negate());
-  const baseDepthCol = vec3(0.045, 0.14, 0.24).mul(beer).add(vec3(0.008, 0.018, 0.042));
-  const shaftWeb = opticalCausticNode(vec2(buv.x.mul(2.4), buv.y.mul(0.35)), 1.6, 0.65).div(5.5);
-  const shafts = shaftWeb.mul(smoothstep(0.15, 1.0, buv.y)).mul(0.24);
-  backMat.colorNode = baseDepthCol.add(vec3(0.20, 0.56, 0.74).mul(shafts));
+  const waterDepth = float(1.0).sub(buv.y).mul(4.2);
+  const beer = exp(vec3(0.38, 0.16, 0.07).mul(waterDepth).negate());
+  const baseDepthCol = vec3(0.018, 0.055, 0.135).mul(beer).add(vec3(0.004, 0.010, 0.026));
+  const shaftWeb = opticalCausticNode(vec2(buv.x.mul(2.3), buv.y.mul(0.32)), 1.55, 0.65).div(5.5);
+  const shafts = shaftWeb.mul(smoothstep(0.22, 1.0, buv.y)).mul(0.14);
+  backMat.colorNode = baseDepthCol.add(vec3(0.12, 0.28, 0.48).mul(shafts));
   const backPlane = new THREE.Mesh(new THREE.PlaneGeometry(W, H), backMat);
   backPlane.position.set(0, 0, -D / 2 + 0.015);
   group.add(backPlane);
 
-  const sideMat = new THREE.MeshBasicMaterial({ color: 0x040b18 });
+  const sideMat = new THREE.MeshBasicMaterial({ color: 0x030712 });
   for (const s of [-1, 1]) {
     const side = new THREE.Mesh(new THREE.PlaneGeometry(D, H), sideMat);
     side.position.set(s * (W / 2 - 0.008), 0, 0);
@@ -114,63 +114,62 @@ export async function buildPhotorealAquarium(parentGroup, position) {
     group.add(side);
   }
 
-  // Real Rippling Top Water Surface Meniscus driven by Akella's optical wave focusing
+  // Subtle dark-blue rippling water surface meniscus with silver-blue specular glint
   const surfMat = new THREE.MeshBasicNodeMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false });
   const spw = positionWorld;
-  const sCaust = opticalCausticNode(spw.xz, 0.75, 0.75).div(5.5);
-  surfMat.positionNode = positionLocal.add(vec3(0, 0, sin(spw.x.mul(16.0).add(time.mul(2.8))).mul(0.006)));
-  surfMat.colorNode = mix(vec3(0.06, 0.22, 0.34), vec3(0.75, 0.96, 1.0), sCaust);
-  surfMat.opacityNode = float(0.38).add(sCaust.mul(0.45));
+  const sCaust = opticalCausticNode(spw.xz, 0.72, 0.78).div(5.5);
+  surfMat.positionNode = positionLocal.add(vec3(0, 0, sin(spw.x.mul(16.0).add(time.mul(2.6))).mul(0.005)));
+  surfMat.colorNode = mix(vec3(0.03, 0.09, 0.19), vec3(0.55, 0.74, 0.92), sCaust);
+  surfMat.opacityNode = float(0.28).add(sCaust.mul(0.38));
   const waterTop = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.02, D - 0.02, 40, 14), surfMat);
   waterTop.rotation.x = Math.PI / 2;
-  waterTop.position.set(0, H / 2 - 0.045, 0);
+  waterTop.position.set(0, H / 2 - 0.042, 0);
   group.add(waterTop);
 
-  // Coral Sand Substrate + Akella Optical Hessian Caustics
+  // Fine Natural Sand Substrate with Subtle Realistic Sunlight Caustics
   const sandTex = loadTex('aquarium/sand_top.webp', true, 4, 2);
   const sandGeo = new THREE.PlaneGeometry(W - 0.02, D - 0.02, 42, 18);
   sandGeo.rotateX(-Math.PI / 2);
   const sp = sandGeo.attributes.position;
   for (let i = 0; i < sp.count; i++) {
     const x = sp.getX(i), z = sp.getZ(i);
-    sp.setY(i, Math.sin(x * 2.1 + 0.8) * 0.032 + Math.cos(z * 4.5) * 0.018 + (z < 0 ? -z * 0.12 : 0));
+    sp.setY(i, Math.sin(x * 2.1 + 0.8) * 0.028 + Math.cos(z * 4.5) * 0.016 + (z < 0 ? -z * 0.13 : 0));
   }
   sandGeo.computeVertexNormals();
-  const sandMat = new THREE.MeshStandardNodeMaterial({ map: sandTex, color: 0x7c766a, roughness: 0.92, envMapIntensity: 0.10 });
-  const sandCaust = opticalCausticNode(positionWorld.xz, 0.65, 0.88).sub(0.85).max(0.0).div(4.5);
-  sandMat.emissiveNode = vec3(0.28, 0.72, 0.88).mul(sandCaust).mul(0.95);
+  const sandMat = new THREE.MeshStandardNodeMaterial({ map: sandTex, color: 0x6c6860, roughness: 0.94, envMapIntensity: 0.08 });
+  const sandCaust = opticalCausticNode(positionWorld.xz, 0.65, 0.88).sub(0.85).max(0.0).div(4.8);
+  sandMat.emissiveNode = vec3(0.22, 0.38, 0.56).mul(sandCaust).mul(0.65);
   const sand = new THREE.Mesh(sandGeo, sandMat);
   sand.position.set(0, -H / 2 + 0.055, 0);
   group.add(sand);
 
-  // Akella (17-kelp/src/rock.ts) 4-Octave Procedural Volcanic Rock + Screen-Space Derivative Micro-Pitting + Top Algae Bloom!
-  const rockTopTex = loadTex('aquarium/rock_r0_top.webp', true, 1.8, 1.8);
-  const rockFrontTex = loadTex('aquarium/rock_r0_front.webp', true, 1.8, 1.8);
-  const rockMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.84, metalness: 0.05, envMapIntensity: 0.16 });
-  const at = positionLocal.mul(3.2);
+  // Porous Grey Hardscape Rock (4-octave micro-pitting + Nachat rock maps, natural grey stone)
+  const rockTopTex = loadTex('aquarium/rock_r0_top.webp', true, 2.0, 2.0);
+  const rockFrontTex = loadTex('aquarium/rock_r0_front.webp', true, 2.0, 2.0);
+  const rockMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.88, metalness: 0.04, envMapIntensity: 0.12 });
+  const at = positionLocal.mul(3.4);
   const broad = mx_noise_float(at.mul(2.4));
-  const mid = mx_noise_float(at.mul(9.0).add(11.0));
-  const fine = mx_noise_float(at.mul(26.0).add(23.0));
-  const grit = mx_noise_float(at.mul(70.0).add(5.0));
+  const mid = mx_noise_float(at.mul(9.2).add(11.0));
+  const fine = mx_noise_float(at.mul(28.0).add(23.0));
+  const grit = mx_noise_float(at.mul(72.0).add(5.0));
   const topW = smoothstep(0.28, 0.72, normalWorld.y);
-  const photoRock = mix(texture(rockFrontTex, positionWorld.xy.mul(1.45)).rgb, texture(rockTopTex, positionWorld.xz.mul(1.35)).rgb, topW);
-  const pitShade = smoothstep(-0.7, 0.15, mid.add(fine.mul(0.5))).mul(0.42).add(0.58).mul(grit.mul(0.14).add(1.0));
-  const stoneBase = mix(vec3(0.14, 0.14, 0.15), photoRock.mul(1.05), smoothstep(-0.55, 0.45, broad.add(mid.mul(0.35)))).mul(pitShade);
-  // Upward-facing subtle aquatic moss/algae bloom (exact Akella rock.ts technique!)
-  const algaeMask = smoothstep(0.18, 0.82, normalWorld.y.add(broad.mul(0.38))).mul(0.42);
-  rockMat.colorNode = mix(stoneBase, stoneBase.mul(vec3(0.52, 0.88, 0.38)), algaeMask);
-  const rockCaust = opticalCausticNode(positionWorld.xz, 0.65, 0.88).sub(0.85).max(0.0).div(4.5);
-  rockMat.emissiveNode = vec3(0.20, 0.56, 0.72).mul(rockCaust).mul(topW.mul(0.85).add(0.15));
+  const photoRock = mix(texture(rockFrontTex, positionWorld.xy.mul(1.5)).rgb, texture(rockTopTex, positionWorld.xz.mul(1.4)).rgb, topW);
+  const pitShade = smoothstep(-0.72, 0.18, mid.add(fine.mul(0.55))).mul(0.46).add(0.54).mul(grit.mul(0.16).add(1.0));
+  const greyStone = mix(vec3(0.18, 0.19, 0.21), photoRock.mul(vec3(0.88, 0.90, 0.94)), smoothstep(-0.52, 0.48, broad.add(mid.mul(0.35)))).mul(pitShade);
+  const creviceMoss = smoothstep(0.38, 0.88, normalWorld.y.add(broad.mul(0.32))).mul(0.18);
+  rockMat.colorNode = mix(greyStone, greyStone.mul(vec3(0.62, 0.80, 0.56)), creviceMoss);
+  const rockCaust = opticalCausticNode(positionWorld.xz, 0.65, 0.88).sub(0.85).max(0.0).div(5.2);
+  rockMat.emissiveNode = vec3(0.14, 0.28, 0.44).mul(rockCaust).mul(topW.mul(0.75).add(0.12));
 
-  function buildCraggyRock(rx, ry, rz, sx, sy, sz, seed) {
+  function buildPorousGreyRock(rx, ry, rz, sx, sy, sz, seed) {
     const geo = new THREE.SphereGeometry(1, 56, 38);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-      const n1 = Math.sin(x * 3.8 + seed) * Math.cos(y * 4.7 - seed) * Math.sin(z * 3.5 + seed * 0.7);
-      const n2 = Math.sin(x * 10.5 + y * 8.2 + seed) * 0.088;
-      const n3 = Math.cos(x * 19.0 - z * 16.0 + y * 13.0) * 0.036;
-      const strata = Math.sin(y * 14.0 + x * 5.0 + seed) * 0.062;
+      const n1 = Math.sin(x * 4.1 + seed) * Math.cos(y * 4.9 - seed) * Math.sin(z * 3.7 + seed * 0.7);
+      const n2 = Math.sin(x * 11.2 + y * 8.6 + seed) * 0.092;
+      const n3 = Math.cos(x * 21.0 - z * 17.5 + y * 14.0) * 0.042;
+      const strata = Math.sin(y * 15.0 + x * 5.2 + seed) * 0.058;
       const flatBot = y < -0.35 ? 0.50 : 1.0;
       const sc = 1.0 + n1 * 0.25 + n2 + n3 + strata;
       pos.setXYZ(i, x * sx * sc, y * sy * sc * flatBot, z * sz * sc);
@@ -180,24 +179,24 @@ export async function buildPhotorealAquarium(parentGroup, position) {
     m.position.set(rx, ry, rz);
     group.add(m);
   }
-  buildCraggyRock(-0.78, -H / 2 + 0.23, -0.04, 0.64, 0.35, 0.26, 1.7);
-  buildCraggyRock(-0.24, -H / 2 + 0.14, -0.14, 0.36, 0.22, 0.20, 4.3);
-  buildCraggyRock(1.02, -H / 2 + 0.16, -0.14, 0.38, 0.24, 0.21, 7.1);
+  buildPorousGreyRock(-0.78, -H / 2 + 0.24, -0.05, 0.62, 0.36, 0.26, 1.7);
+  buildPorousGreyRock(-0.24, -H / 2 + 0.14, -0.14, 0.36, 0.22, 0.20, 4.3);
+  buildPorousGreyRock(0.96, -H / 2 + 0.17, -0.12, 0.42, 0.25, 0.22, 7.1);
 
-  // Backlit Amazon Sword Plants with Akella Caustic Transmission
+  // Real Amazon Sword Plants (Echinodorus) with Organic Curved Blades & Caustic Transmission
   const swordTex = loadTex('plants/sword_leaf.webp', true, 1, 1);
   const swordNorm = loadTex('plants/sword_leaf_n.webp', false, 1, 1);
   swordTex.wrapS = swordTex.wrapT = THREE.ClampToEdgeWrapping;
   swordNorm.wrapS = swordNorm.wrapT = THREE.ClampToEdgeWrapping;
   const swordMat = new THREE.MeshStandardNodeMaterial({
-    map: swordTex, normalMap: swordNorm, normalScale: new THREE.Vector2(1.25, 1.25),
-    color: 0x4a9436, roughness: 0.38, metalness: 0.02, envMapIntensity: 0.14, side: THREE.DoubleSide
+    map: swordTex, normalMap: swordNorm, normalScale: new THREE.Vector2(1.3, 1.3),
+    color: 0x3b7d2c, roughness: 0.40, metalness: 0.02, envMapIntensity: 0.12, side: THREE.DoubleSide
   });
-  const leafSway = sin(time.mul(1.55).add(positionWorld.x.mul(3.4)).add(positionWorld.z.mul(2.4))).mul(positionLocal.y.max(0.0).mul(0.052));
+  const leafSway = sin(time.mul(1.45).add(positionWorld.x.mul(3.2)).add(positionWorld.z.mul(2.3))).mul(positionLocal.y.max(0.0).mul(0.048));
   swordMat.positionNode = positionLocal.add(vec3(leafSway, 0.0, leafSway.mul(0.5)));
   const leafTop = smoothstep(0.12, 0.45, positionLocal.y);
-  const leafCaust = opticalCausticNode(positionWorld.xz, 0.72, 0.8).sub(0.8).max(0.0).div(5.0);
-  swordMat.emissiveNode = vec3(0.08, 0.26, 0.04).mul(leafTop.mul(0.55).add(0.15)).add(vec3(0.16, 0.42, 0.14).mul(leafCaust));
+  const leafCaust = opticalCausticNode(positionWorld.xz, 0.72, 0.8).sub(0.8).max(0.0).div(5.5);
+  swordMat.emissiveNode = vec3(0.05, 0.18, 0.03).mul(leafTop.mul(0.45).add(0.12)).add(vec3(0.10, 0.28, 0.12).mul(leafCaust));
 
   function makeOrganicSwordLeaf(maxW, len, twistSign) {
     const geo = new THREE.PlaneGeometry(1, 1, 8, 20);
@@ -223,7 +222,7 @@ export async function buildPhotorealAquarium(parentGroup, position) {
     for (let i = 0; i < leafCount; i++) {
       const ring = i < leafCount * 0.4 ? 0 : 1;
       const ang = (i / leafCount) * Math.PI * 2 + ring * 0.42;
-      const lh = (0.38 + (i % 4) * 0.08 + ring * 0.08) * scale;
+      const lh = (0.40 + (i % 4) * 0.08 + ring * 0.08) * scale;
       const lw = lh * 0.22;
       const leaf = new THREE.Mesh(makeOrganicSwordLeaf(lw, lh, i % 2 ? 1 : -1), swordMat);
       leaf.rotation.y = ang;
@@ -232,34 +231,39 @@ export async function buildPhotorealAquarium(parentGroup, position) {
     }
     group.add(rGroup);
   }
-  addSwordRosette(0.52, 0.02, 1.05, 20);
-  addSwordRosette(0.96, -0.08, 0.86, 15);
-  addSwordRosette(-1.14, -0.14, 0.72, 11);
+  addSwordRosette(0.56, 0.02, 1.08, 22);
+  addSwordRosette(1.02, -0.08, 0.88, 16);
+  addSwordRosette(-1.14, -0.14, 0.78, 14);
 
-  // Drifting marine snow & rising micro-bubbles (inspired by Akella 17-kelp/src/snow.ts)
-  const bubGeo = new THREE.SphereGeometry(0.0042, 6, 5);
-  const bubMat = new THREE.MeshBasicMaterial({ color: 0xbef2ff, transparent: true, opacity: 0.45 });
+  // Fine drifting micro-bubbles
+  const bubGeo = new THREE.SphereGeometry(0.0036, 6, 5);
+  const bubMat = new THREE.MeshBasicMaterial({ color: 0xaad4f5, transparent: true, opacity: 0.34 });
   const bubbles = [];
-  for (let i = 0; i < 56; i++) {
+  for (let i = 0; i < 44; i++) {
     const b = new THREE.Mesh(bubGeo, bubMat);
     const bx = ((i * 73) % 100) / 100 * (W - 0.3) - (W - 0.3) / 2;
     const bz = ((i * 41) % 100) / 100 * (D - 0.2) - (D - 0.2) / 2;
     const by0 = ((i * 29) % 100) / 100;
-    const speed = 0.06 + (i % 5) * 0.016;
-    b.scale.setScalar(0.5 + (i % 4) * 0.26);
+    const speed = 0.055 + (i % 5) * 0.014;
+    b.scale.setScalar(0.45 + (i % 4) * 0.22);
     group.add(b);
     bubbles.push({ b, bx, bz, by0, speed, phase: i * 1.1 });
   }
 
-  const ledStrip = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.20, 0.06), new THREE.MeshBasicMaterial({ color: 0xdcf4ff }));
-  ledStrip.rotation.x = Math.PI / 2; ledStrip.position.set(0, H / 2 - 0.016, 0.04); group.add(ledStrip);
-  const tankLight = new THREE.PointLight(0x9ce2ff, 2.8, 3.6, 1.8); tankLight.position.set(-0.2, H / 2 - 0.12, 0.16); group.add(tankLight);
-  const tankPlantLight = new THREE.PointLight(0xb8f0d8, 2.2, 3.2, 1.8); tankPlantLight.position.set(0.65, H / 2 - 0.12, 0.14); group.add(tankPlantLight);
-  const frontGlass = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ color: 0xaad8f0, transparent: true, opacity: 0.04, depthWrite: false }));
+  // Crisp natural overhead aquascape lighting (neutral daylight + deep blue depth contrast)
+  const ledStrip = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.22, 0.055), new THREE.MeshBasicMaterial({ color: 0xd8ebff }));
+  ledStrip.rotation.x = Math.PI / 2; ledStrip.position.set(0, H / 2 - 0.015, 0.04); group.add(ledStrip);
+  const tankLight = new THREE.PointLight(0x9bc4f2, 2.4, 3.6, 1.8); tankLight.position.set(-0.2, H / 2 - 0.12, 0.16); group.add(tankLight);
+  const tankPlantLight = new THREE.PointLight(0xc2e6d4, 2.0, 3.2, 1.8); tankPlantLight.position.set(0.65, H / 2 - 0.12, 0.14); group.add(tankPlantLight);
+  const frontGlass = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ color: 0x8bb8de, transparent: true, opacity: 0.035, depthWrite: false }));
   frontGlass.position.set(0, 0, D / 2); group.add(frontGlass);
 
-  // Load Nachat's REAL CC0 3D Fish GLB Models
+  // Load Nachat's CC0 3D Fish GLB Models: Tight school of 112 Neon/Cardinal Tetras + Red & Blue Discus!
   const swimmers = [];
+  let tetraInst = null;
+  const tetraSchool = [];
+  const tetraDummy = new THREE.Object3D();
+
   const loadFishGLB = async (rel) => {
     const gltf = await gltfLoader.loadAsync(AQ_BASE + rel);
     let mesh = null;
@@ -267,41 +271,70 @@ export async function buildPhotorealAquarium(parentGroup, position) {
     return mesh;
   };
   try {
-    const [cardinalMesh, discusRedMesh, discusBlueMesh, madaiMesh] = await Promise.all([
+    const [cardinalMesh, discusRedMesh, discusBlueMesh] = await Promise.all([
       loadFishGLB('fish/v2/cardinal_lo.glb'),
       loadFishGLB('fish/v2/discus_red_lo.glb'),
-      loadFishGLB('fish/v2/discus_blue_lo.glb'),
-      loadFishGLB('fish/madai_lo.glb')
+      loadFishGLB('fish/v2/discus_blue_lo.glb')
     ]);
     if (cardinalMesh) {
-      const cardMat = makeSwimmingFishMaterial(cardinalMesh.material, 0.04, 0.0, 11.5, 0.0042);
-      for (let i = 0; i < 42; i++) {
-        const m = new THREE.Mesh(cardinalMesh.geometry, cardMat); m.scale.setScalar(1.95 + (i % 5) * 0.14);
-        const holder = new THREE.Group(); holder.add(m); group.add(holder);
-        swimmers.push({ holder, rx: 0.72 + (i % 7) * 0.075, rz: 0.14 + (i % 4) * 0.032, yBase: 0.16 + ((i * 37) % 100) / 100 * 0.34 - 0.08, angle0: (i / 42) * Math.PI * 2 + (i % 3) * 0.25, speed: 0.32 + (i % 5) * 0.025, dir: 1, bobAmp: 0.018, phase: i * 0.7 });
+      // Tight cohesive schooling ribbon of 112 Neon/Cardinal Tetras (single draw call via InstancedMesh!)
+      const cardMat = makeSwimmingFishMaterial(cardinalMesh.material, 0.04, 0.0, 12.5, 0.004);
+      const count = 112;
+      tetraInst = new THREE.InstancedMesh(cardinalMesh.geometry, cardMat, count);
+      tetraInst.frustumCulled = false;
+      group.add(tetraInst);
+      let sSeed = 9187;
+      const rnd = () => ((sSeed = (sSeed * 16807) % 2147483647) - 1) / 2147483646;
+      for (let i = 0; i < count; i++) {
+        // Cluster tightly along a flowing schooling arc with natural lateral/vertical spread
+        const lag = (i / count) * 1.45 + (rnd() - 0.5) * 0.12;
+        const spreadY = (rnd() - 0.5) * 0.17;
+        const spreadR = (rnd() - 0.5) * 0.11;
+        const spreadZ = (rnd() - 0.5) * 0.08;
+        const scale = 1.62 + rnd() * 0.34;
+        tetraSchool.push({ lag, spreadY, spreadR, spreadZ, scale, bobPhase: rnd() * TAU });
       }
     }
     if (discusRedMesh) {
       const mat = makeSwimmingFishMaterial(discusRedMesh.material, 0.15, 1.2, 4.2, 0.009);
-      const m = new THREE.Mesh(discusRedMesh.geometry, mat); m.scale.setScalar(1.85);
-      const holder = new THREE.Group(); holder.add(m); group.add(holder);
-      swimmers.push({ holder, cx: -0.64, cz: 0.08, rx: 0.28, rz: 0.09, yBase: -0.22, angle0: 0.4, speed: 0.16, dir: 1, bobAmp: 0.022, phase: 0.5 });
+      for (const [cx, cz, yB, a0, dir, sc] of [[-0.58, 0.08, -0.18, 0.4, 1, 1.88], [-0.18, -0.04, 0.06, 3.6, -1, 1.62]]) {
+        const m = new THREE.Mesh(discusRedMesh.geometry, mat); m.scale.setScalar(sc);
+        const holder = new THREE.Group(); holder.add(m); group.add(holder);
+        swimmers.push({ holder, cx, cz, rx: 0.30, rz: 0.09, yBase: yB, angle0: a0, speed: 0.14, dir, bobAmp: 0.022, phase: a0 });
+      }
     }
     if (discusBlueMesh) {
       const mat = makeSwimmingFishMaterial(discusBlueMesh.material, 0.16, 2.7, 4.0, 0.009);
-      const m = new THREE.Mesh(discusBlueMesh.geometry, mat); m.scale.setScalar(1.85);
-      const holder = new THREE.Group(); holder.add(m); group.add(holder);
-      swimmers.push({ holder, cx: 0.06, cz: 0.09, rx: 0.30, rz: 0.09, yBase: -0.18, angle0: 2.6, speed: 0.15, dir: -1, bobAmp: 0.020, phase: 2.1 });
-    }
-    if (madaiMesh) {
-      const mat = makeSwimmingFishMaterial(madaiMesh.material, 0.46, 0.8, 5.2, 0.018);
-      const m = new THREE.Mesh(madaiMesh.geometry, mat); m.scale.setScalar(0.84);
-      const holder = new THREE.Group(); holder.add(m); group.add(holder);
-      swimmers.push({ holder, cx: 0.12, cz: -0.02, rx: 0.78, rz: 0.12, yBase: 0.04, angle0: 0.95, speed: 0.22, dir: 1, bobAmp: 0.022, phase: 1.4 });
+      for (const [cx, cz, yB, a0, dir, sc] of [[0.14, 0.09, -0.14, 2.5, -1, 1.88], [0.48, -0.02, 0.10, 5.1, 1, 1.64]]) {
+        const m = new THREE.Mesh(discusBlueMesh.geometry, mat); m.scale.setScalar(sc);
+        const holder = new THREE.Group(); holder.add(m); group.add(holder);
+        swimmers.push({ holder, cx, cz, rx: 0.28, rz: 0.08, yBase: yB, angle0: a0, speed: 0.13, dir, bobAmp: 0.020, phase: a0 + 1.2 });
+      }
     }
   } catch (err) { console.warn('Aquarium fish GLB load issue:', err); }
 
   function update(t) {
+    // Update tight 112-fish Neon Tetra school
+    if (tetraInst && tetraSchool.length) {
+      const lead = t * 0.44;
+      for (let i = 0; i < tetraSchool.length; i++) {
+        const f = tetraSchool[i];
+        const a = lead - f.lag;
+        const rx = 0.88 + f.spreadR;
+        const rz = 0.15 + f.spreadZ;
+        const x = Math.cos(a) * rx;
+        const z = Math.sin(a) * rz + Math.sin(a * 2.0) * 0.04;
+        const y = 0.14 + Math.sin(a * 1.5) * 0.08 + f.spreadY + Math.sin(t * 2.6 + f.bobPhase) * 0.012;
+        const vx = -Math.sin(a) * rx;
+        const vz = Math.cos(a) * rz + Math.cos(a * 2.0) * 0.08;
+        tetraDummy.position.set(x, y, z);
+        tetraDummy.rotation.set(0, Math.atan2(-vz, vx), 0);
+        tetraDummy.scale.setScalar(f.scale);
+        tetraDummy.updateMatrix();
+        tetraInst.setMatrixAt(i, tetraDummy.matrix);
+      }
+      tetraInst.instanceMatrix.needsUpdate = true;
+    }
     for (const s of swimmers) {
       const a = s.angle0 + t * s.speed * s.dir;
       const cx = s.cx || 0, cz = s.cz || 0;
