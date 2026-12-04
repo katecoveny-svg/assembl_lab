@@ -45,6 +45,82 @@
       height: 100%;
     }
 
+    /* Interactive 3D Showcase Hotspot Layer */
+    #scene-hotspots {
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .scene-pin {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform: translate3d(-50%, -50%, 0);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px 6px 9px;
+      border-radius: 2px;
+      background: rgba(36, 11, 33, 0.78);
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      border: 1px solid rgba(246, 241, 237, 0.28);
+      color: var(--ivory);
+      text-decoration: none;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      pointer-events: auto;
+      cursor: pointer;
+      opacity: 0;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, opacity 0.25s ease;
+      box-shadow: 0 8px 24px rgba(14, 6, 13, 0.28);
+    }
+    .scene-pin::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--rose);
+      flex-shrink: 0;
+    }
+    .scene-pin:hover {
+      background: rgba(246, 241, 237, 0.94);
+      border-color: var(--plum);
+      color: var(--plum);
+    }
+    .scene-pin:hover::before {
+      background: var(--plum);
+    }
+    .scene-pin .pin-arrow {
+      opacity: 0.72;
+      font-size: 11px;
+    }
+
+    #scene-hover-tip {
+      position: fixed;
+      z-index: 35;
+      pointer-events: none;
+      padding: 7px 12px;
+      border-radius: 2px;
+      background: rgba(246, 241, 237, 0.94);
+      color: var(--plum);
+      border: 1px solid var(--hairline);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      box-shadow: 0 12px 28px rgba(24, 11, 21, 0.22);
+      opacity: 0;
+      transform: translate3d(14px, 14px, 0);
+      transition: opacity 0.14s ease;
+      white-space: nowrap;
+    }
+
     /* Editorial Translucent Ivory & Plum Plates (1px structural hairlines, zero neon) */
     .plate-ivory {
       background: rgba(246, 241, 237, 0.86);
@@ -416,6 +492,8 @@
       .nav-pill { padding: 3px 4px 3px 8px; }
       .nav-link { font-size: 12px; padding: 6px 9px; }
       .nav-cta { font-size: 12px; padding: 7px 12px; }
+      .scene-pin { font-size: 9px; padding: 5px 9px 5px 7px; }
+      #scene-hover-tip { display: none; }
       nav.chapter-rail {
         top: auto;
         bottom: max(12px, env(safe-area-inset-bottom));
@@ -451,6 +529,8 @@
   <div id="stage-wrap">
     <canvas id="stage-canvas"></canvas>
   </div>
+  <div id="scene-hotspots" aria-label="Interactive 3D showcase links"></div>
+  <div id="scene-hover-tip" aria-hidden="true"></div>
 
   <header class="topbar">
     <a class="brand-pill plate-plum" href="/">
@@ -474,35 +554,35 @@
   <section class="hero-card plate-ivory" id="hero-overlay">
     <div class="eyebrow">01 · Strategy · Aotearoa</div>
     <h1>assembl what’s possible.</h1>
-    <p>Marketing for the agentic era. Strategy, creative and digital for Aotearoa, with real-time 3D at the centre.</p>
-    <div class="live-badge">Drawn live in your browser · Real-time WebGPU</div>
+    <p>Marketing for the agentic era. Strategy, creative and digital for Aotearoa, with real-time 3D at the centre. Click any feature in the scene to open its live studio.</p>
+    <div class="live-badge">Drawn live in your browser · Interactive WebGPU Showcase</div>
   </section>
 
   <section class="story-beat plate-plum" id="beat-canopy">
-    <div class="eyebrow">02 · Creative · Living Coast</div>
-    <h2>Native flora, fauna &amp; golden-hour light.</h2>
-    <p>Gnarled pōhutukawa, a perched tūī with 2,500 individual feathers, and layered coastal drifts of harakeke, rengarenga, ponga and nīkau—drawn live.</p>
+    <div class="eyebrow">02 · Creative · Coastal Dunes &amp; Manu</div>
+    <h2>Native flora, rigged manu &amp; golden-hour dunes.</h2>
+    <p>Glide over coastal dunes planted in odd-number native drifts—oioi, toetoe, harakeke, rengarenga and delicate kōwhai—while rigged tūī, kōtare and pīwakawaka soar overhead.</p>
   </section>
 
   <section class="story-beat plate-ivory" id="beat-build">
     <div class="eyebrow">02 · Creative · From Plan to Place</div>
     <h2>Linework becomes architecture on scroll.</h2>
-    <p>Floor plan geometry rises into oak floors, plaster walls, steel mullions and cedar soffits—showing how a concept becomes a buildable home.</p>
+    <p>Floor plan geometry rises into board-formed concrete, vertical cedar fins, low-iron glazing and standing-seam roofing—showing how a concept becomes a buildable coastal home.</p>
   </section>
 
   <section class="story-beat plate-plum" id="beat-pool">
-    <div class="eyebrow">03 · Digital · Pools &amp; Planting</div>
-    <h2>Spaces clients can step straight into.</h2>
-    <p>Sunlit travertine pools with animated Worley caustics, odd-number native planting drifts and honest NZ compliance checks built for desktop and mobile.</p>
+    <div class="eyebrow">03 · Digital · Pools, Garden &amp; Marine</div>
+    <h2>Click straight into any live studio.</h2>
+    <p>Tap the sunlit infinity pool for the Pool Configurator, the native beds for Landscape &amp; Garden Pro, or the cruising motor yacht offshore for the Yacht Configurator.</p>
   </section>
 
   <section class="story-beat plate-plum" id="beat-interior">
     <div class="eyebrow">04 · 3D Tools · Inside the Pavilion</div>
-    <h2>Tailored craft &amp; living reef detail.</h2>
-    <p>Sewn linen upholstery, travertine stone and a deep-blue aquascape with 112 schooling neon tetras and discus—every finish holds up close.</p>
+    <h2>Hearth, piled wool &amp; nature aquascape.</h2>
+    <p>Step inside to a recessed architectural fire, plush piled wool rug, tailored linen seating and a deep-blue Seiryu stone aquascape with 112 schooling neon tetras and discus.</p>
   </section>
 
-  <div id="scroll-hint" class="plate-plum">Scroll to explore ↓</div>
+  <div id="scroll-hint" class="plate-plum">Scroll or click scene features ↓</div>
 
   <div class="scroll-journey" aria-hidden="true"></div>
 
@@ -514,8 +594,8 @@
       </div>
       <div class="tabs" role="tablist" aria-label="Filter tools">
         <button class="tab-btn active" role="tab" aria-selected="true" data-tab="all">All</button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="arch">Architecture &amp; Pools</button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="nature">Taonga &amp; Coast</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="arch">Landscape &amp; Pools</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="nature">Coast &amp; Manu</button>
         <button class="tab-btn" role="tab" aria-selected="false" data-tab="worlds">Marine &amp; Civic</button>
       </div>
     </div>
