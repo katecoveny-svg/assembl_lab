@@ -22,16 +22,72 @@ const Fu={kotare:{id:"kotare",name:"Kōtare",english:"NZ Kingfisher",scientific:
 
 export function buildManuTui(perchPoint) {
   const bird = new gE('tui', { scale: 0.235 });
-  // Ground the Tūī directly onto the natural mossy perch bough (toes wrap around perchPoint)
   bird.root.position.copy(perchPoint);
   bird.root.rotation.y = -0.58;
-  // Near-black feathers with a soft, natural emerald-indigo sheen (no rainbow!)
   bird.uniforms.uIriStrengthMult.value = 0.34;
   bird.uniforms.uAnisotropy.value = 0.58;
   bird.tick(0.016);
-  return {
-    root: bird.root,
-    bird,
-    update: (dt) => bird.tick(dt)
-  };
+  return { root: bird.root, bird, update: (dt) => bird.tick(dt) };
+}
+
+// Proper meshed, rigged Manu birds (Tūī, Kōtare, Pīwakawaka) flying gracefully around the scene!
+export function buildManuFlock(perchPoint) {
+  const group = new Hr();
+  const flyers = [];
+  const specs = [
+    { id: 'tui', scale: 0.26, cx: 0.2, cz: 4.4, rx: 6.4, rz: 4.5, yBase: 3.9, yAmp: 0.55, speed: 0.36, dir: 1, flapHz: 5.2, phase: 0.3, iri: 0.34 },
+    { id: 'kotare', scale: 0.23, cx: -1.6, cz: 5.8, rx: 5.4, rz: 3.4, yBase: 2.9, yAmp: 0.42, speed: 0.44, dir: -1, flapHz: 6.4, phase: 2.4, iri: 0.55 },
+    { id: 'piwakawaka', scale: 0.21, cx: 4.4, cz: 3.4, rx: 3.4, rz: 2.7, yBase: 2.35, yAmp: 0.38, speed: 0.58, dir: 1, flapHz: 7.8, phase: 4.1, iri: 0.18 }
+  ];
+
+  for (const cfg of specs) {
+    const bird = new gE(cfg.id, { scale: cfg.scale, phase: cfg.phase });
+    bird.uniforms.uIriStrengthMult.value = cfg.iri;
+    bird.uniforms.uAnisotropy.value = 0.56;
+    bird.setWingsSpread(1.0);
+    group.add(bird.root);
+    flyers.push({ bird, cfg });
+  }
+
+  const perched = buildManuTui(perchPoint);
+  group.add(perched.root);
+
+  function update(dt, t) {
+    perched.update(dt);
+    for (const { bird, cfg } of flyers) {
+      const a = cfg.phase + t * cfg.speed * cfg.dir;
+      const x = cfg.cx + Math.cos(a) * cfg.rx + Math.sin(a * 2.0) * 0.65;
+      const z = cfg.cz + Math.sin(a) * cfg.rz;
+      const y = cfg.yBase + Math.sin(a * 1.5 + cfg.phase) * cfg.yAmp;
+      const vx = (-Math.sin(a) * cfg.rx + Math.cos(a * 2.0) * 1.3) * cfg.dir;
+      const vz = Math.cos(a) * cfg.rz * cfg.dir;
+      const vy = Math.cos(a * 1.5 + cfg.phase) * cfg.yAmp * 1.5 * cfg.speed;
+
+      bird.root.position.set(x, y, z);
+      bird.root.rotation.y = Math.atan2(vx, vz);
+
+      // Realistic flap-and-glide rhythm (3 beats then brief soaring glide)
+      const glideEnv = 0.32 + 0.68 * Math.max(0, Math.sin(t * 1.15 + cfg.phase));
+      const flap = Math.sin(t * cfg.flapHz * Math.PI * 2 + cfg.phase) * 0.68 * glideEnv;
+      const sweep = Math.cos(t * cfg.flapHz * Math.PI * 2 + cfg.phase) * 0.28 * glideEnv;
+
+      bird.setWingsSpread(1.0);
+      bird.uniforms.uTime.value = t;
+      const r = bird.pose;
+      r.wing.L.spread = 1.0; r.wing.R.spread = 1.0;
+      r.wing.L.raise = flap; r.wing.R.raise = flap;
+      r.wing.L.sweep = sweep; r.wing.R.sweep = sweep;
+      r.bodyPitch = 0.24 - vy * 0.18;
+      r.bodyRoll = -0.34 * cfg.dir * (0.6 + 0.4 * Math.cos(a));
+      r.tailFan = cfg.id === 'piwakawaka' ? 1.15 : 0.72;
+      r.tailPitch = -0.06 + flap * 0.08;
+      r.grip = 0.0;
+      r.flying = 1.0;
+      r.headYaw = Math.sin(t * 1.4 + cfg.phase) * 0.14;
+      r.headPitch = -0.10;
+      bird.solvePose(r);
+    }
+  }
+  update(0.016, 0.5);
+  return { root: group, update };
 }
