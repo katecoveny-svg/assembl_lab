@@ -1,0 +1,209 @@
+import * as THREE from 'three';
+import { buildTerrain, heightTexture, FLOOR, height } from './terrain';
+import { createSky } from './sky';
+import { createOcean } from './ocean';
+import { buildCoastFlora, floraTime, pohutukawa, placeOnGround } from './flora';
+import { buildHouse, buildFurniture } from './house';
+import { buildTankShell, loadFish } from './aquarium';
+import { createPost } from './post';
+
+const q = new URLSearchParams(location.search);
+const stillParam = q.get('still');
+const STILL = stillParam !== null ? THREE.MathUtils.clamp(parseFloat(stillParam) || 0, 0, 1) : null;
+const lowQ = q.get('quality') === 'low' || (q.get('quality') !== 'high' && (matchMedia('(max-width: 700px)').matches || matchMedia('(pointer: coarse)').matches));
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const BASE = import.meta.env.BASE_URL;
+
+const canvas = document.getElementById('world') as HTMLCanvasElement;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: STILL !== null });
+renderer.setPixelRatio(Math.min(devicePixelRatio, lowQ ? 1.25 : 1.75));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(innerWidth < innerHeight ? 62 : 46, innerWidth / innerHeight, 0.08, 6000);
+
+const U = {
+  uTime: { value: 0 }, uSun: { value: new THREE.Vector3() }, uDusk: { value: 0 }, uFogD: { value: 0.0016 },
+};
+const sky = createSky(U); scene.add(sky);
+const hm = heightTexture();
+const ocean = createOcean(U, hm, lowQ); scene.add(ocean);
+const terrain = buildTerrain(lowQ); scene.add(terrain);
+scene.add(buildCoastFlora(lowQ));
+const env = { value: null as THREE.Texture | null };
+scene.add(buildHouse(U, env, lowQ));
+scene.add(buildFurniture());
+scene.add(buildTankShell(U));
+scene.fog = new THREE.FogExp2(0xe0b496, 0.0016);
+
+// the hero pōhutukawa the camera rises past, with a tūī in it
+const heroTree = pohutukawa(4242, 1.15, 0.7); heroTree.rotation.y = 2.2; placeOnGround(heroTree, 15, -19, 0.3); scene.add(heroTree);
+
+// sun + sky light
+const sun = new THREE.DirectionalLight(0xffd2a0, 2.6);
+sun.castShadow = true;
+sun.shadow.mapSize.setScalar(lowQ ? 1024 : 2048);
+Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 40, bottom: -40, near: 1, far: 400 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
+sun.target.position.set(2, FLOOR, -34);
+scene.add(sun, sun.target);
+const hemi = new THREE.HemisphereLight(0xb8c4e0, 0x5a4a3a, 0.9); scene.add(hemi);
+const interiorA = new THREE.PointLight(0xffc690, 2, 12, 1.4); interiorA.position.set(-8, FLOOR + 2.9, -43); scene.add(interiorA);
+const interiorB = new THREE.PointLight(0xffc690, 2, 12, 1.4); interiorB.position.set(14, FLOOR + 2.9, -43); scene.add(interiorB);
+
+// motes: dust and pollen drifting in the low sun (garden) and in the room
+const MOTES = lowQ ? 500 : 1400;
+const mg = new THREE.BufferGeometry(); const mp = new Float32Array(MOTES * 3); const mr = new Float32Array(MOTES);
+for (let i = 0; i < MOTES; i++) { const inside = i % 3 === 0; mp[i * 3] = inside ? -15 + Math.random() * 36 : -30 + Math.random() * 60; mp[i * 3 + 1] = inside ? FLOOR + 0.3 + Math.random() * 3 : 6 + Math.random() * 10; mp[i * 3 + 2] = inside ? -48 + Math.random() * 10 : -36 + Math.random() * 30; mr[i] = Math.random(); }
+mg.setAttribute('position', new THREE.BufferAttribute(mp, 3)); mg.setAttribute('aR', new THREE.BufferAttribute(mr, 1));
+const motes = new THREE.Points(mg, new THREE.ShaderMaterial({
+  uniforms: { uTime: U.uTime, uSun: U.uSun, uPx: { value: renderer.getPixelRatio() } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `uniform float uTime; uniform float uPx; attribute float aR; varying float vA; uniform vec3 uSun;
+  void main(){ vec3 p = position; p.x += sin(uTime*0.2 + aR*40.)*0.6; p.y += sin(uTime*0.13 + aR*17.)*0.4; p.z += cos(uTime*0.17 + aR*23.)*0.6;
+    vec4 mv = modelViewMatrix*vec4(p,1.); gl_Position = projectionMatrix*mv;
+    vec3 V = normalize(-(viewMatrix*vec4(p,1.)).xyz);
+    float fwd = pow(max(dot(normalize((viewMatrix*vec4(uSun,0.)).xyz), -V),0.), 2.);
+    vA = (0.25 + 1.4*fwd) * smoothstep(40., 2., -mv.z) * smoothstep(0.3, 1.5, -mv.z);
+    gl_PointSize = min(uPx * (1.2 + aR*2.2) * 22. / -mv.z, 5.*uPx); }`,
+  fragmentShader: `varying float vA; void main(){ float d = length(gl_PointCoord-0.5); gl_FragColor = vec4(vec3(1.,0.86,0.65)*vA*smoothstep(0.5,0.0,d), 1.); }`,
+}));
+motes.frustumCulled = false; scene.add(motes);
+
+// environment map from the sky alone, redrawn when the light changes
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envScene = new THREE.Scene(); const envSky = createSky(U); envScene.add(envSky);
+let envDusk = -1;
+function refreshEnv() {
+  if (Math.abs(U.uDusk.value - envDusk) < 0.08) return;
+  envDusk = U.uDusk.value;
+  const rt = pmrem.fromScene(envScene, 0, 1, 5000);
+  if (scene.environment) scene.environment.dispose();
+  scene.environment = rt.texture; env.value = rt.texture;
+}
+
+// the camera's one path
+const K: [number, number[], number[]][] = [
+  [0.00, [30, 3.4, 300], [-70, 9, 300]],
+  [0.12, [12, 4.2, 215], [-55, 9, 175]],
+  [0.24, [2, 6.0, 130], [-6, 8, 0]],
+  [0.36, [6, 6.6, 58], [0, 9, -30]],
+  [0.48, [12, 11.5, 3], [2, 10.5, -40]],
+  [0.58, [9, 12.4, -24], [-2, 10.6, -42]],
+  [0.68, [4, 11.6, -33.5], [-4, 11.2, -46]],
+  [0.78, [-1.5, 11.3, -41.5], [-6.5, 11.2, -48]],
+  [0.87, [3, 11.4, -40.6], [9.5, 11, -43.5]],
+  [1.00, [-6, 21, 6], [0, 11.2, -40]],
+];
+const posCurve = new THREE.CatmullRomCurve3(K.map((k) => new THREE.Vector3(...k[1])), false, 'centripetal');
+const lookCurve = new THREE.CatmullRomCurve3(K.map((k) => new THREE.Vector3(...k[2])), false, 'centripetal');
+// map scroll t to curve parameter u so each knot lands at its t
+function tToU(t: number) { for (let i = 0; i < K.length - 1; i++) { if (t <= K[i + 1][0]) { const f = (t - K[i][0]) / (K[i + 1][0] - K[i][0]); const e = f * f * (3 - 2 * f) * 0.35 + f * 0.65; return (i + e) / (K.length - 1); } } return 1; }
+const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+function placeCamera(t: number) {
+  const u = tToU(t);
+  posCurve.getPoint(u, camPos); lookCurve.getPoint(u, camLook);
+  // never under the ground or the sea
+  const g = height(camPos.x, camPos.z); camPos.y = Math.max(camPos.y, Math.max(g, 0) + 1.6);
+  camera.position.copy(camPos); camera.lookAt(camLook);
+}
+function lightFor(t: number) {
+  const dusk = THREE.MathUtils.smoothstep(t, 0.55, 1.0) * 0.85;
+  const elev = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(7.5, 1.2, THREE.MathUtils.smoothstep(t, 0.3, 1)));
+  const az = new THREE.Vector3(-0.88, 0, 0.47).normalize();
+  U.uSun.value.set(az.x * Math.cos(elev), Math.sin(elev), az.z * Math.cos(elev));
+  U.uDusk.value = dusk;
+  sun.position.copy(sun.target.position).addScaledVector(U.uSun.value, 200);
+  sun.intensity = 2.8 * (1 - dusk * 0.55);
+  sun.color.setRGB(1, 0.78 - dusk * 0.15, 0.55 - dusk * 0.2);
+  hemi.intensity = 0.85 - dusk * 0.35;
+  hemi.color.setRGB(0.72 - dusk * 0.2, 0.76 - dusk * 0.3, 0.88 - dusk * 0.2);
+  const inside = 2.2 + dusk * 5; interiorA.intensity = inside; interiorB.intensity = inside;
+  (scene.fog as THREE.FogExp2).color.setRGB(0.88 - dusk * 0.3, 0.70 - dusk * 0.3, 0.6 - dusk * 0.15);
+  (scene.fog as THREE.FogExp2).density = 0.0014 + dusk * 0.0006;
+  U.uFogD.value = (scene.fog as THREE.FogExp2).density;
+  renderer.toneMappingExposure = 1.0 + dusk * 0.25;
+}
+
+const post = createPost(renderer, scene, camera, lowQ);
+let birds: { update: (dt: number) => void } | null = null;
+let fish: { group: THREE.Group; step: (dt: number, t: number) => void } | null = null;
+
+// UI
+const rail = [...document.querySelectorAll('#rail li')];
+const cap = document.getElementById('cap')!; const hero = document.getElementById('hero')!; const hint = document.getElementById('hint')!;
+const CAPS: [number, string][] = [[0, 'golden hour · open water'], [0.2, 'the coast · pōhutukawa in flower, nīkau, harakeke'], [0.44, 'up the bluff · the house on the terrace'], [0.55, 'the pool · its far edge is the sea'], [0.66, 'through the glass · the aquarium wall'], [0.83, 'tidal chair · plinth table · halo light'], [0.93, 'dusk']];
+function ui(t: number) {
+  const ch = Math.min(3, Math.floor(t * 4 * 0.999));
+  rail.forEach((li, i) => li.classList.toggle('on', i === ch));
+  let c = CAPS[0][1]; for (const [k, s] of CAPS) if (t >= k) c = s; if (cap.textContent !== c) cap.textContent = c;
+  hero.classList.toggle('on', t > 0.93);
+  hint.style.opacity = t < 0.03 ? '1' : '0';
+}
+
+let target = STILL ?? 0, cur = target;
+function readScroll() { const max = document.documentElement.scrollHeight - innerHeight; target = max > 0 ? scrollY / max : 0; }
+if (STILL === null) addEventListener('scroll', readScroll, { passive: true });
+addEventListener('resize', () => {
+  renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth < innerHeight ? 62 : 46; camera.updateProjectionMatrix();
+  post.composer.setSize(innerWidth, innerHeight);
+});
+
+const sunNdc = new THREE.Vector3();
+function frame(dt: number, time: number) {
+  cur = reduced || STILL !== null ? target : cur + (target - cur) * Math.min(1, dt * 4);
+  U.uTime.value = time; floraTime.value = time;
+  lightFor(cur); placeCamera(cur); refreshEnv();
+  birds?.update(dt); fish?.step(dt, time);
+  // shafts toward the sun when it is in front of us
+  sunNdc.copy(camera.position).addScaledVector(U.uSun.value, 1000).project(camera);
+  const facing = sunNdc.z < 1 ? 1 : 0;
+  post.shafts.uniforms.uSunUV.value.set(sunNdc.x * 0.5 + 0.5, sunNdc.y * 0.5 + 0.5);
+  post.shafts.uniforms.uOn.value = facing * (1 - U.uDusk.value * 0.6);
+  post.grade.uniforms.uTime.value = time % 10;
+  ui(cur);
+  post.composer.render(dt);
+}
+
+async function lazyLoad() {
+  // the birds and the fish come after the first picture
+  try {
+    const { perchedBird } = await import('./birds');
+    const tui = perchedBird('tui', 0.32, lowQ, 3);
+    // on the hero pōhutukawa's seaward limb, facing the path
+    tui.holder.position.set(13.2, height(15, -19) + 3.35, -16.6); tui.holder.rotation.y = -0.6; scene.add(tui.holder);
+    const ker = perchedBird('kereru', 0.5, lowQ, 7);
+    ker.holder.position.set(-19.5, FLOOR + 1.7, -34.2); ker.holder.rotation.y = 0.9; scene.add(ker.holder);
+    tui.bird.setAttention(camera.position); ker.bird.setAttention(camera.position);
+    birds = { update: (dt) => { tui.bird.update(dt); ker.bird.update(dt); } };
+  } catch (e) { console.warn('birds', e); }
+  try { fish = await loadFish(U, lowQ, BASE); scene.add(fish.group); } catch (e) { console.warn('fish', e); }
+}
+
+const clock = new THREE.Timer();
+let time = STILL !== null ? 12 : 0;
+function loop() {
+  clock.update(); const dt = Math.min(clock.getDelta(), 0.1);
+  time += reduced ? dt * 0.2 : dt;
+  frame(dt, time);
+  requestAnimationFrame(loop);
+}
+(async () => {
+  if (STILL !== null) {
+    await lazyLoad();
+    for (let i = 0; i < 4; i++) { time += 1 / 30; frame(1 / 30, time); }
+    document.getElementById('loading')!.style.display = 'none';
+    document.querySelectorAll<HTMLElement>('.hero,.rail li,.hint').forEach((e) => (e.style.transition = 'none'));
+    ui(cur);
+    (window as any).__ready = true; document.body.dataset.ready = '1';
+    return;
+  }
+  frame(0, 0);
+  document.getElementById('loading')!.classList.add('done');
+  readScroll();
+  requestAnimationFrame(loop);
+  lazyLoad();
+})();
