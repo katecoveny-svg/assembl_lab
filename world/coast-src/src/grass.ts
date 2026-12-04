@@ -24,7 +24,7 @@ function createGrassBladeGeometry() {
   return geo;
 }
 export function buildGrass(uTime: THREE.IUniform, lowQ: boolean) {
-  const N = lowQ ? 40000 : 120000;
+  const N = lowQ ? 60000 : 160000;
   const geo = createGrassBladeGeometry();
   const mat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8, vertexColors: false });
   mat.onBeforeCompile = (s) => {
@@ -42,7 +42,7 @@ export function buildGrass(uTime: THREE.IUniform, lowQ: boolean) {
   const r = rng(77); const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color();
   let n = 0;
   for (let k = 0; k < N * 4 && n < N; k++) {
-    const x = (r() - 0.5) * 110, z = 4 - r() * 70;
+    const x = -32 + r() * 68, z = 2 - r() * 40;
     const d = coastZ(x) - z; if (d < 17) continue;
     // not on the house plinth, pool or under the roof
     if (x > -19 && x < 25 && z < -30.5 && z > -52) continue;
@@ -50,7 +50,7 @@ export function buildGrass(uTime: THREE.IUniform, lowQ: boolean) {
     const clump = fbm(x * 0.15, z * 0.15, 3); if (clump < 0.38 && r() < 0.7) continue;
     const y = height(x, z);
     e.set((r() - 0.5) * 0.35, r() * 6.28, (r() - 0.5) * 0.35); q.setFromEuler(e);
-    const s = 2.2 + r() * 2.4 * clump; sc.set(s * 1.3, s * (0.8 + r() * 0.7), s * 1.3);
+    const s = 0.9 + r() * 0.9 * clump; sc.set(s * 0.8, s * (1.0 + r() * 0.8), s * 0.8);
     m.compose(p.set(x, y - 0.02, z), q, sc); mesh.setMatrixAt(n, m);
     c.setHSL(0.20 + r() * 0.07, 0.38 + r() * 0.2, 0.22 + r() * 0.12); mesh.setColorAt(n, c);
     n++;
