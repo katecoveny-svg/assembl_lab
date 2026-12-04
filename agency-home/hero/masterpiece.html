@@ -6,23 +6,26 @@
   <title>assembl. — Aotearoa Real-Time 3D Studio & Agency</title>
   <meta name="description" content="Marketing for the agentic era. Strategy, creative and digital for Aotearoa, with real-time 3D at the centre." />
   <link rel="icon" type="image/png" href="/pavilion/assets/brand-favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --ink: #F9F6F2;
-      --ink-soft: rgba(249, 246, 242, 0.80);
-      --ink-muted: rgba(249, 246, 242, 0.62);
-      --rose: #D9BACB;
+      --ivory: #F6F1ED;
+      --paper: #FFFDFB;
       --plum: #240B21;
-      --glass-bg: rgba(24, 18, 22, 0.42);
-      --glass-border: rgba(255, 255, 255, 0.22);
+      --plum-soft: #5C4354;
+      --rose: #D9BACB;
+      --hairline: rgba(36, 11, 33, 0.14);
+      --hairline-light: rgba(246, 241, 237, 0.22);
       --sans: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
       --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
     }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%;
-      background: #141918;
-      color: var(--ink);
+      background: #171519;
+      color: var(--ivory);
       font-family: var(--sans);
       -webkit-font-smoothing: antialiased;
       overflow-x: clip;
@@ -34,30 +37,33 @@
       height: 100vh;
       height: 100svh;
       z-index: 1;
-      background: #1a2428;
+      background: #1b2228;
     }
     #stage-canvas {
       display: block;
       width: 100%;
       height: 100%;
     }
-    /* Apple Liquid Glass Pills & Cards */
-    .liquid-glass {
-      background: rgba(28, 22, 26, 0.44);
-      backdrop-filter: blur(22px) saturate(165%);
-      -webkit-backdrop-filter: blur(22px) saturate(165%);
-      border: 1px solid var(--glass-border);
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+
+    /* Editorial Translucent Ivory & Plum Plates (1px structural hairlines, zero neon) */
+    .plate-ivory {
+      background: rgba(246, 241, 237, 0.86);
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      border: 1px solid var(--hairline);
+      color: var(--plum);
+      box-shadow: 0 18px 44px rgba(24, 11, 21, 0.18);
     }
-    .liquid-glass-dark {
-      background: rgba(22, 16, 20, 0.64);
-      backdrop-filter: blur(24px) saturate(155%);
-      -webkit-backdrop-filter: blur(24px) saturate(155%);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    .plate-plum {
+      background: rgba(36, 11, 33, 0.72);
+      backdrop-filter: blur(20px) saturate(145%);
+      -webkit-backdrop-filter: blur(20px) saturate(145%);
+      border: 1px solid var(--hairline-light);
+      color: var(--ivory);
+      box-shadow: 0 18px 44px rgba(14, 6, 13, 0.34);
     }
 
-    /* Single-Row Top Header (Zero Wrapping on iPhone) */
+    /* Single-Row Top Header */
     header.topbar {
       position: fixed;
       top: max(14px, env(safe-area-inset-top));
@@ -74,11 +80,10 @@
     .brand-pill {
       display: inline-flex;
       align-items: baseline;
-      gap: 9px;
+      gap: 10px;
       padding: 9px 16px;
-      border-radius: 999px;
+      border-radius: 2px;
       text-decoration: none;
-      color: var(--ink);
       white-space: nowrap;
       flex-shrink: 0;
     }
@@ -86,45 +91,48 @@
       font-size: 16px;
       font-weight: 600;
       letter-spacing: -0.04em;
+      text-transform: lowercase;
     }
     .brand-sub {
-      font-size: 12px;
-      color: var(--ink-muted);
-      font-weight: 400;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.72;
     }
     .nav-pill {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 4px 5px 4px 12px;
-      border-radius: 999px;
+      padding: 4px 5px 4px 10px;
+      border-radius: 2px;
       flex-shrink: 0;
     }
     .nav-link {
-      color: var(--ink-soft);
+      color: var(--ivory);
       text-decoration: none;
       font-size: 13px;
       font-weight: 500;
       padding: 7px 11px;
-      border-radius: 999px;
       white-space: nowrap;
-      transition: background 0.16s ease, color 0.16s ease;
+      opacity: 0.86;
+      transition: opacity 0.16s ease, background 0.16s ease;
     }
-    .nav-link:hover { color: #fff; background: rgba(255, 255, 255, 0.10); }
+    .nav-link:hover { opacity: 1; background: rgba(246, 241, 237, 0.10); }
     .nav-cta {
-      background: #FFFDFB;
+      background: var(--ivory);
       color: var(--plum);
       text-decoration: none;
       font-size: 13px;
       font-weight: 600;
       padding: 8px 15px;
-      border-radius: 999px;
+      border-radius: 1px;
       white-space: nowrap;
-      transition: transform 0.16s ease, background 0.16s ease;
+      transition: background 0.16s ease;
     }
-    .nav-cta:hover { background: var(--rose); transform: translateY(-1px); }
+    .nav-cta:hover { background: var(--rose); }
 
-    /* Scroll Progress Bar */
+    /* Scroll Progress Hairline */
     .scroll-track {
       position: fixed;
       top: 0;
@@ -132,140 +140,183 @@
       right: 0;
       height: 2px;
       z-index: 40;
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(246, 241, 237, 0.12);
     }
     #scroll-progress-fill {
       width: 100%;
       height: 100%;
-      background: linear-gradient(90deg, var(--rose), #FFFDFB);
+      background: var(--rose);
       transform-origin: left;
       transform: scaleX(0.03);
     }
 
-    /* Fixed Editorial Scroll Beats over the Live 3D Stage */
-    .hero-card {
+    /* Strategy / Creative / Digital / 3D Tools Chapter Rail */
+    nav.chapter-rail {
       position: fixed;
-      left: clamp(18px, 4vw, 56px);
-      bottom: clamp(22px, 6vh, 64px);
+      right: clamp(14px, 3vw, 36px);
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px 14px;
+      border-radius: 2px;
+    }
+    .chapter-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: rgba(246, 241, 237, 0.62);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-align: right;
+      padding: 5px 0 5px 10px;
+      border-right: 2px solid transparent;
+      padding-right: 10px;
+      cursor: pointer;
+      transition: color 0.18s ease, border-color 0.18s ease;
+      white-space: nowrap;
+    }
+    .chapter-btn:hover { color: var(--ivory); }
+    .chapter-btn.active {
+      color: var(--paper);
+      border-right-color: var(--rose);
+      font-weight: 500;
+    }
+
+    /* Editorial Story Plates over the Live 3D Stage */
+    .hero-card, .story-beat {
+      position: fixed;
+      left: clamp(16px, 4vw, 52px);
+      bottom: clamp(20px, 6vh, 56px);
       z-index: 15;
       max-width: 440px;
-      padding: 26px 28px;
-      border-radius: 26px;
+      padding: 24px 26px;
+      border-radius: 2px;
       will-change: opacity, transform;
+    }
+    .story-beat {
+      opacity: 0;
+      pointer-events: none;
     }
     .eyebrow {
       font-family: var(--mono);
       font-size: 10.5px;
-      letter-spacing: 0.18em;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
       color: var(--rose);
       margin-bottom: 10px;
     }
+    .plate-ivory .eyebrow { color: var(--plum-soft); }
     .hero-card h1 {
-      font-size: clamp(32px, 4.4vw, 52px);
+      font-size: clamp(32px, 4.2vw, 50px);
       font-weight: 600;
       line-height: 1.03;
       letter-spacing: -0.04em;
       margin-bottom: 12px;
     }
-    .hero-card p {
-      font-size: 15px;
-      line-height: 1.5;
-      color: var(--ink-soft);
-    }
-
-    .story-beat {
-      position: fixed;
-      left: clamp(18px, 4vw, 56px);
-      bottom: clamp(26px, 7vh, 72px);
-      z-index: 14;
-      max-width: 410px;
-      padding: 22px 24px;
-      border-radius: 24px;
-      opacity: 0;
-      pointer-events: none;
-    }
     .story-beat h2 {
-      font-size: clamp(22px, 2.8vw, 30px);
+      font-size: clamp(22px, 2.7vw, 30px);
       font-weight: 600;
       letter-spacing: -0.03em;
       line-height: 1.12;
       margin-bottom: 8px;
     }
-    .story-beat p {
-      font-size: 14px;
-      line-height: 1.55;
-      color: var(--ink-soft);
+    .hero-card p, .story-beat p {
+      font-size: 14.5px;
+      line-height: 1.52;
+      opacity: 0.88;
+    }
+    .live-badge {
+      display: inline-block;
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid var(--hairline);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--plum-soft);
+      width: 100%;
     }
 
     #scroll-hint {
       position: fixed;
-      right: clamp(18px, 4vw, 48px);
-      bottom: clamp(24px, 5vh, 52px);
+      right: clamp(16px, 3vw, 36px);
+      bottom: clamp(20px, 5vh, 46px);
       z-index: 15;
-      padding: 9px 16px;
-      border-radius: 999px;
+      padding: 8px 14px;
+      border-radius: 2px;
       font-family: var(--mono);
       font-size: 10px;
-      letter-spacing: 0.14em;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: var(--ink-soft);
       pointer-events: none;
     }
 
     /* Scroll Journey Spacer */
     .scroll-journey {
       position: relative;
-      height: 420svh;
+      height: 520svh;
       z-index: 2;
       pointer-events: none;
     }
 
-    /* Live Tools Visual Showcase Section */
+    /* Editorial Ivory Tools Showcase Section */
     main#tools-showcase {
       position: relative;
       z-index: 20;
-      padding: 96px clamp(18px, 5vw, 68px) 84px;
-      background: linear-gradient(180deg, rgba(16, 18, 20, 0.0) 0%, rgba(16, 15, 19, 0.88) 12%, rgba(18, 13, 19, 0.96) 100%);
+      padding: 88px clamp(18px, 5vw, 68px) 76px;
+      background: var(--ivory);
+      color: var(--plum);
+      border-top: 1px solid var(--hairline);
     }
     .section-head {
       max-width: 1240px;
-      margin: 0 auto 28px;
+      margin: 0 auto 30px;
       display: flex;
       flex-wrap: wrap;
       align-items: flex-end;
       justify-content: space-between;
       gap: 18px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--hairline);
     }
+    .section-head .eyebrow { color: var(--plum-soft); }
     .section-head h2 {
       font-size: clamp(28px, 3.6vw, 44px);
       font-weight: 600;
       letter-spacing: -0.04em;
       line-height: 1.06;
-      margin-top: 6px;
+      margin-top: 4px;
     }
     .tabs {
       display: inline-flex;
-      gap: 6px;
-      padding: 5px;
-      border-radius: 999px;
+      gap: 4px;
+      padding: 4px;
+      border: 1px solid var(--hairline);
+      background: var(--paper);
+      border-radius: 2px;
     }
     .tab-btn {
       appearance: none;
       border: none;
       background: transparent;
-      color: var(--ink-muted);
-      font-family: var(--sans);
-      font-size: 13px;
-      font-weight: 500;
-      padding: 7px 14px;
-      border-radius: 999px;
+      color: var(--plum-soft);
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 7px 12px;
       cursor: pointer;
       transition: background 0.15s ease, color 0.15s ease;
     }
     .tab-btn.active {
-      background: #FFFDFB;
-      color: var(--plum);
+      background: var(--plum);
+      color: var(--paper);
     }
 
     .tools-grid {
@@ -278,48 +329,48 @@
     .tool-visual-card {
       display: flex;
       flex-direction: column;
-      border-radius: 22px;
+      background: var(--paper);
+      border: 1px solid var(--hairline);
+      border-radius: 2px;
       overflow: hidden;
       text-decoration: none;
-      color: var(--ink);
-      transition: transform 0.22s ease, border-color 0.22s ease;
+      color: var(--plum);
+      transition: transform 0.2s ease, border-color 0.2s ease;
     }
     .tool-visual-card:hover {
-      transform: translateY(-4px);
-      border-color: rgba(217, 186, 203, 0.55);
+      transform: translateY(-3px);
+      border-color: var(--plum);
     }
     .tool-thumb-wrap {
       position: relative;
       aspect-ratio: 16 / 10;
       overflow: hidden;
-      background: #1a181c;
+      background: #221c21;
+      border-bottom: 1px solid var(--hairline);
     }
     .tool-thumb-wrap img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
-      transition: transform 0.4s ease;
+      transition: transform 0.35s ease;
     }
-    .tool-visual-card:hover .tool-thumb-wrap img { transform: scale(1.04); }
+    .tool-visual-card:hover .tool-thumb-wrap img { transform: scale(1.03); }
     .tool-badge {
       position: absolute;
-      left: 12px;
-      bottom: 12px;
+      left: 10px;
+      bottom: 10px;
       font-family: var(--mono);
       font-size: 10px;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.07em;
       text-transform: uppercase;
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: rgba(20, 14, 20, 0.72);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: var(--rose);
+      padding: 4px 9px;
+      background: rgba(36, 11, 33, 0.82);
+      color: var(--ivory);
+      border: 1px solid rgba(217, 186, 203, 0.38);
     }
     .tool-body {
-      padding: 18px 20px 20px;
+      padding: 16px 18px 18px;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -332,43 +383,63 @@
     .tool-body span {
       font-size: 13.5px;
       line-height: 1.48;
-      color: var(--ink-muted);
+      color: var(--plum-soft);
     }
 
     footer.site-footer {
       max-width: 1240px;
-      margin: 64px auto 0;
-      padding-top: 28px;
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      margin: 56px auto 0;
+      padding-top: 24px;
+      border-top: 1px solid var(--hairline);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 14px;
-      font-size: 13px;
-      color: var(--ink-muted);
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      color: var(--plum-soft);
     }
     footer.site-footer a {
-      color: var(--ink-soft);
+      color: var(--plum);
       text-decoration: none;
       margin-left: 18px;
     }
-    footer.site-footer a:hover { color: var(--rose); }
+    footer.site-footer a:hover { text-decoration: underline; }
 
-    @media (max-width: 640px) {
+    @media (max-width: 760px) {
       header.topbar { left: 12px; right: 12px; }
       .brand-sub { display: none; }
       .nav-work { display: none; }
-      .brand-pill { padding: 8px 14px; }
+      .brand-pill { padding: 8px 13px; }
       .nav-pill { padding: 3px 4px 3px 8px; }
       .nav-link { font-size: 12px; padding: 6px 9px; }
       .nav-cta { font-size: 12px; padding: 7px 12px; }
-      .hero-card {
-        left: 14px;
-        right: 14px;
-        bottom: max(18px, env(safe-area-inset-bottom));
+      nav.chapter-rail {
+        top: auto;
+        bottom: max(12px, env(safe-area-inset-bottom));
+        left: 12px;
+        right: 12px;
+        transform: none;
+        flex-direction: row;
+        justify-content: space-between;
+        padding: 6px 10px;
+      }
+      .chapter-btn {
+        font-size: 9.5px;
+        text-align: center;
+        border-right: none;
+        border-bottom: 2px solid transparent;
+        padding: 4px 4px 5px;
+      }
+      .chapter-btn.active { border-bottom-color: var(--rose); }
+      .hero-card, .story-beat {
+        left: 12px;
+        right: 12px;
+        bottom: max(64px, calc(env(safe-area-inset-bottom) + 54px));
         max-width: none;
-        padding: 20px 22px;
+        padding: 18px 20px;
       }
       #scroll-hint { display: none; }
     }
@@ -382,52 +453,66 @@
   </div>
 
   <header class="topbar">
-    <a class="brand-pill liquid-glass" href="/">
+    <a class="brand-pill plate-plum" href="/">
       <span class="brand-word">assembl.</span>
       <span class="brand-sub">Aotearoa</span>
     </a>
-    <nav class="nav-pill liquid-glass" aria-label="Primary">
-      <a class="nav-link" id="nav-tools-btn" href="#tools-showcase">Live Tools</a>
+    <nav class="nav-pill plate-plum" aria-label="Primary">
+      <a class="nav-link" id="nav-tools-btn" href="#tools-showcase">3D Tools</a>
       <a class="nav-link nav-work" href="/work/">Work &amp; Services</a>
       <a class="nav-cta" id="open-lab-nav" href="#tools-showcase">Open Lab</a>
     </nav>
   </header>
 
-  <section class="hero-card liquid-glass" id="hero-overlay">
-    <div class="eyebrow">Aotearoa · Live 3D</div>
+  <nav class="chapter-rail plate-plum" aria-label="Chapters">
+    <button class="chapter-btn active" data-chapter="0" data-scroll="0.00">01 Strategy</button>
+    <button class="chapter-btn" data-chapter="1" data-scroll="0.28">02 Creative</button>
+    <button class="chapter-btn" data-chapter="2" data-scroll="0.54">03 Digital</button>
+    <button class="chapter-btn" data-chapter="3" data-scroll="0.78">04 3D Tools</button>
+  </nav>
+
+  <section class="hero-card plate-ivory" id="hero-overlay">
+    <div class="eyebrow">01 · Strategy · Aotearoa</div>
     <h1>assembl what’s possible.</h1>
     <p>Marketing for the agentic era. Strategy, creative and digital for Aotearoa, with real-time 3D at the centre.</p>
+    <div class="live-badge">Drawn live in your browser · Real-time WebGPU</div>
   </section>
 
-  <section class="story-beat liquid-glass" id="beat-canopy">
-    <div class="eyebrow">Living Detail · WebGPU</div>
-    <h2>Tactile flora, native fauna &amp; coastal light.</h2>
-    <p>Every feather, fluted Pōhutukawa bough and Hauraki Gulf wave renders live in the browser—built to run cleanly on desktop and iPhone.</p>
+  <section class="story-beat plate-plum" id="beat-canopy">
+    <div class="eyebrow">02 · Creative · Living Coast</div>
+    <h2>Native flora, fauna &amp; golden-hour light.</h2>
+    <p>Gnarled pōhutukawa, a perched tūī with 2,500 individual feathers, and layered coastal drifts of harakeke, rengarenga, ponga and nīkau—drawn live.</p>
   </section>
 
-  <section class="story-beat liquid-glass" id="beat-pool">
-    <div class="eyebrow">Architecture · Interiors · Water</div>
+  <section class="story-beat plate-ivory" id="beat-build">
+    <div class="eyebrow">02 · Creative · From Plan to Place</div>
+    <h2>Linework becomes architecture on scroll.</h2>
+    <p>Floor plan geometry rises into oak floors, plaster walls, steel mullions and cedar soffits—showing how a concept becomes a buildable home.</p>
+  </section>
+
+  <section class="story-beat plate-plum" id="beat-pool">
+    <div class="eyebrow">03 · Digital · Pools &amp; Planting</div>
     <h2>Spaces clients can step straight into.</h2>
-    <p>From sunlit travertine pools with physical Voronoi caustics to tailored linen interiors and living aquariums, every configurator sells the real finish.</p>
+    <p>Sunlit travertine pools with animated Worley caustics, odd-number native planting drifts and honest NZ compliance checks built for desktop and mobile.</p>
   </section>
 
-  <section class="story-beat liquid-glass" id="beat-interior">
-    <div class="eyebrow">Interiors · Living Aquarium</div>
-    <h2>Tailored craft inside, living reefs in the wall.</h2>
-    <p>From sewn linen upholstery and travertine tables to real-time underwater caustics and schooling fauna—every surface holds up close.</p>
+  <section class="story-beat plate-plum" id="beat-interior">
+    <div class="eyebrow">04 · 3D Tools · Inside the Pavilion</div>
+    <h2>Tailored craft &amp; living reef detail.</h2>
+    <p>Sewn linen upholstery, travertine stone and a deep-blue aquascape with 112 schooling neon tetras and discus—every finish holds up close.</p>
   </section>
 
-  <div id="scroll-hint" class="liquid-glass">Scroll to explore ↓</div>
+  <div id="scroll-hint" class="plate-plum">Scroll to explore ↓</div>
 
   <div class="scroll-journey" aria-hidden="true"></div>
 
   <main id="tools-showcase">
     <div class="section-head">
       <div>
-        <div class="eyebrow">Consolidated Flagship Suite</div>
-        <h2>Live 3D Configurators &amp; Digital Twins</h2>
+        <div class="eyebrow">04 · 3D Tools · Live in Browser</div>
+        <h2>Real-Time Configurators &amp; Digital Twins</h2>
       </div>
-      <div class="tabs liquid-glass-dark" role="tablist" aria-label="Filter tools">
+      <div class="tabs" role="tablist" aria-label="Filter tools">
         <button class="tab-btn active" role="tab" aria-selected="true" data-tab="all">All</button>
         <button class="tab-btn" role="tab" aria-selected="false" data-tab="arch">Architecture &amp; Pools</button>
         <button class="tab-btn" role="tab" aria-selected="false" data-tab="nature">Taonga &amp; Coast</button>
@@ -438,7 +523,7 @@
     <div class="tools-grid" id="tools-grid"></div>
 
     <footer class="site-footer">
-      <div>© 2026 assembl. · Tāmaki Makaurau, Aotearoa</div>
+      <div>© 2026 assembl. · Tāmaki Makaurau, Aotearoa · Drawn live in the browser</div>
       <div>
         <a href="/work/">Work &amp; Services</a>
         <a id="open-lab-foot" href="#tools-showcase">Open 3D Lab</a>

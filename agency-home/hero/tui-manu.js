@@ -22,12 +22,12 @@ const Fu={kotare:{id:"kotare",name:"Kōtare",english:"NZ Kingfisher",scientific:
 
 export function buildManuTui(perchPoint) {
   const bird = new gE('tui', { scale: 0.235 });
-  // Ground the Tūī directly onto the slender perch branch (toes wrap right around perchPoint!)
+  // Ground the Tūī directly onto the natural mossy perch bough (toes wrap around perchPoint)
   bird.root.position.copy(perchPoint);
   bird.root.rotation.y = -0.58;
-  // Tune plumage for glossy near-black with subtle emerald-indigo sheen
-  bird.uniforms.uIriStrengthMult.value = 0.85;
-  bird.uniforms.uAnisotropy.value = 0.92;
+  // Near-black feathers with a soft, natural emerald-indigo sheen (no rainbow!)
+  bird.uniforms.uIriStrengthMult.value = 0.34;
+  bird.uniforms.uAnisotropy.value = 0.58;
   bird.tick(0.016);
   return {
     root: bird.root,
