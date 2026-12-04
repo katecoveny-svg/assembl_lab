@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" href="data:," />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>{const e=new URLSearchParams(location.search).get('embed');if(e==='agency')document.documentElement.classList.add('agency-garden');if(e==='hero')document.documentElement.classList.add('hero-embed');}</script>
+  <style>.agency-garden body>:not(#canvas-wrap):not(script):not(style),.hero-embed body>:not(#canvas-wrap):not(script):not(style){display:none!important}.agency-garden #canvas-wrap,.agency-garden #canvas-wrap canvas{touch-action:pan-y!important}</style>
+  <title>assembl. Landscape &amp; Pool Studio</title>
+  <script>
+    if (new URLSearchParams(location.search).get('embed') !== 'agency' && (location.protocol === 'https:' || (location.protocol === 'http:' && !location.hostname.startsWith('127.')))) {
+      const l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500&display=swap';
+      document.head.appendChild(l);
+    }
+  </script>
+  <script type="module" src="/src/main.js"></script>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <!-- Full-bleed Site Photo-Match Backdrop directly behind transparent WebGPU canvas -->
+  <img id="photo-backdrop" class="photo-backdrop hidden" alt="Client Site Photo" />
+  <div id="canvas-wrap"></div>
+  <div id="photo-drop-overlay" class="photo-drop-overlay hidden">
+    <div class="drop-box">Drop client site photo (.jpg / .png / .webp) to enter Photo Match</div>
+  </div>
+
+  <!-- Unified Warm Ivory Floating Top Bar (v9.3 Minimal Gallery Chrome) -->
+  <header class="top-bar">
+    <div class="top-left">
+      <span class="assembl-wordmark">assembl<span class="assembl-dot">.</span></span>
+    </div>
+
+    <nav class="stage-nav" aria-label="Studio Stages">
+      <button class="stage-pill" data-stage="site" id="stage-btn-site">Site</button>
+      <button class="stage-pill" data-stage="house" id="stage-btn-house">House</button>
+      <button class="stage-pill" data-stage="pool" id="stage-btn-pool">Pool</button>
+      <button class="stage-pill" data-stage="garden" id="stage-btn-garden">Quote</button>
+    </nav>
+
+    <div class="top-right">
+      <div class="seg-group view-seg" role="group" aria-label="View Mode">
+        <button class="seg-btn" id="btn-plan">Plan</button>
+        <button class="seg-btn active" id="btn-3d">3D</button>
+        <button class="seg-btn" id="btn-model" title="White Architectural Scale-Model Studio View">Model</button>
+        <button class="seg-btn photo-seg-btn" id="btn-photo-match" title="Site Photo-Match Mode">Photo</button>
+      </div>
+      <button class="icon-btn" id="btn-focus" title="Focus / Fit Camera" aria-label="Focus camera"><svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+      <button class="pill-btn still-top-btn" id="btn-render-still" title="Render 2× Hi-Res Studio Still (PNG)"><svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg> Still</button>
+
+      <div class="sun-pill" title="NZ Sun Time">
+        <span class="sun-ico"><svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg></span>
+        <input type="range" id="sun-slider" min="6.5" max="20.5" step="0.1" value="15.75" />
+        <span class="mono-val" id="sun-time-lbl">15:45</span>
+      </div>
+
+      <button class="pill-btn mono-btn hirb-top-btn" id="btn-hirb" title="Toggle 3D HIRB Boundary Recession Planes">HIRB</button>
+      <button class="pill-btn mono-btn dusk-top-btn" id="btn-dusk" title="Dusk: pool lights, path lights and fire glow" aria-pressed="false">Dusk</button>
+
+      <div class="undo-group">
+        <button class="icon-btn" id="btn-undo" title="Undo (Ctrl+Z)">↶</button>
+        <button class="icon-btn" id="btn-redo" title="Redo (Ctrl+Y)">↷</button>
+      </div>
+
+      <button class="quote-pill" id="btn-quote-pill" title="Open Client Quote &amp; BOM">
+        <span class="mono-val" id="top-quote-val">$0 incl. GST</span>
+      </button>
+
+      <button class="icon-btn mobile-sheet-btn" id="btn-mobile-sheet" title="Open Site, House, Pool &amp; Quote Sheet" aria-label="Open Studio Controls">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="14" y2="17"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Whisper-quiet Telemetry Badge (Romain-style subtle readout) -->
+  <div class="telemetry-whisper">
+    <span id="backend-badge">WebGPU</span>
+    <span class="tw-dot">·</span>
+    <span id="fps-badge">60 fps</span>
+  </div>
+
+  <!-- Floating Hint Banner (shown while drawing polygon bed) -->
+  <div id="draw-hint" class="draw-hint hidden">
+    Click terrain to place bed vertices · <strong>Double-click</strong> or press <strong>Enter</strong> to close &amp; plant · <strong>Esc</strong> to cancel
+  </div>
+
+  <!-- Subtle 1-Line Floating 3D Navigation & Painting Hint Pill -->
+  <div id="nav-hint" class="nav-hint" aria-live="polite">
+    Left-drag terrain to paint · Right-drag, Space+drag or WASD to move
+  </div>
+
+  <!-- Right Floating Stage Panel (shows ONLY the active stage) -->
+  <aside class="stage-panel hidden" id="inspector-panel">
+    <div class="sheet-bar">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-bar-row">
+        <div class="sheet-stage-tabs" role="tablist" aria-label="Studio Inspector Stages">
+          <button class="stage-pill sheet-tab" data-stage="site">Site</button>
+          <button class="stage-pill sheet-tab" data-stage="house">House</button>
+          <button class="stage-pill sheet-tab" data-stage="pool">Pool</button>
+          <button class="stage-pill sheet-tab" data-stage="garden">Quote</button>
+        </div>
+        <button class="icon-btn sheet-close-btn" id="btn-close-panel" title="Close Panel" aria-label="Close Panel">✕</button>
+      </div>
+    </div>
+    <!-- STAGE 1: SITE -->
+    <div class="stage-pane" data-pane="site" id="pane-site">
+      <div class="pane-head">
+        <span class="eyebrow">01 · SITE &amp; TOPOGRAPHY</span>
+        <span class="mono-chip subtle" id="slope-readout">Avg 0.0°</span>
+      </div>
+
+      <div class="paper-card">
+        <label class="field-lbl" for="terrain-preset">NZ Topography Preset</label>
+        <select id="terrain-preset" class="nz-select"></select>
+
+        <div class="input-row">
+          <input type="text" id="nz-address" class="nz-input" placeholder="NZ address (e.g. Waiheke)…" />
+          <button class="action-btn primary compact" id="btn-load-address">Load</button>
+        </div>
+        <input type="password" id="linz-api-key" class="nz-input" placeholder="LINZ API Key (optional)" />
+
+        <button class="action-btn compact full" id="btn-import-geojson" title="Import LINZ Parcel GeoJSON (WGS84 or NZTM2000)">+ LINZ Parcel (.geojson)</button>
+        <input type="file" id="file-geojson" accept=".geojson,.json" class="hidden" />
+        <div id="site-status" class="site-status">Auckland Maunga Terrace (-36.85°S)</div>
+      </div>
+
+      <div class="paper-card">
+        <div class="card-head-row">
+          <span class="eyebrow">PHOTO MATCH</span>
+          <span class="mono-chip subtle" id="photo-status-badge">3D Sky</span>
+        </div>
+        <div class="btn-row">
+          <button class="action-btn primary compact" id="btn-load-photo">+ Load Photo</button>
+          <button class="action-btn compact" id="btn-auto-horizon">Auto-Align</button>
+        </div>
+        <input type="file" id="file-site-photo" accept="image/jpeg,image/png,image/webp" class="hidden" />
+
+        <div class="slider-group">
+          <label class="slider-row"><span>Eye Height</span><span class="mono-val" id="lbl-eye-height">1.55 m</span></label>
+          <input type="range" id="photo-eye-height" min="0.8" max="3.5" step="0.05" value="1.55" />
+
+          <label class="slider-row"><span>Horizon Pitch</span><span class="mono-val" id="lbl-horizon-pitch">0.0°</span></label>
+          <input type="range" id="photo-horizon-pitch" min="-15" max="15" step="0.5" value="0" />
+
+          <label class="slider-row"><span>Lens FOV</span><span class="mono-val" id="lbl-lens-fov">64°</span></label>
+          <input type="range" id="photo-lens-fov" min="35" max="85" step="1" value="64" />
+
+          <label class="slider-row"><span>Parcel Bearing</span><span class="mono-val" id="lbl-parcel-bearing">0°</span></label>
+          <input type="range" id="photo-parcel-bearing" min="0" max="360" step="1" value="0" />
+        </div>
+        <button class="action-btn compact subtle-danger full" id="btn-clear-photo">Clear Photo</button>
+      </div>
+    </div>
+
+    <!-- STAGE 2: HOUSE -->
+    <div class="stage-pane active" data-pane="house" id="pane-house">
+      <div class="pane-head">
+        <span class="eyebrow">02 · HOUSE &amp; PLANS</span>
+        <span class="mono-chip pass" id="imp-badge">Within the 60% figure — check this</span>
+      </div>
+
+      <div class="paper-card">
+        <label class="field-lbl" for="arch-preset">NZ Architecture Preset</label>
+        <select id="arch-preset" class="nz-select"></select>
+
+        <label class="field-lbl" for="cladding-select">Cladding Finish</label>
+        <select id="cladding-select" class="nz-select"></select>
+
+        <div class="btn-row">
+          <button class="action-btn compact" id="btn-import-plan">+ Plan (.dxf/.png)</button>
+          <button class="action-btn compact" id="btn-import-glb">+ Blender (.glb)</button>
+        </div>
+        <div class="btn-row">
+          <button class="action-btn primary compact" id="btn-export-glb" title="Export NZ Architecture, Pool, Terrain &amp; Edging as .glb for Blender / ArchiCAD / Revit">Export .glb</button>
+          <button class="action-btn compact" id="btn-render-still-stage2" title="Render 2× Hi-Res Studio Still (PNG)"><svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg> Still</button>
+        </div>
+        <input type="file" id="plan-file-input" accept=".dxf,.png,.jpg,.jpeg,.webp" class="hidden" />
+        <input type="file" id="file-glb" accept=".glb,.gltf" class="hidden" />
+      </div>
+
+      <div class="paper-card">
+        <div class="card-head-row">
+          <span class="eyebrow">AUP IMPERVIOUS (MAX 60%)</span>
+          <span class="mono-val" id="lbl-imp-pct">0%</span>
+        </div>
+        <div class="meter-track"><div id="imp-bar" class="meter-fill" style="width:20%"></div></div>
+        <div class="mono-metric" id="parcel-area-readout">Parcel 900 m² · 0.0% impervious (concept figure)</div>
+        <div class="meta-note" id="nzs3604-badge">Climate Zone 1 · Exposure C · High Wind</div>
+        <p class="meta-note signoff-note">Concept figures only. This tool gives no compliance sign-off.</p>
+        <button class="action-btn compact full" id="btn-toggle-hirb">◿ Toggle HIRB Planes</button>
+      </div>
+    </div>
+
+    <!-- STAGE 3: POOL & F9 -->
+    <div class="stage-pane" data-pane="pool" id="pane-pool">
+      <div class="pane-head">
+        <span class="eyebrow">03 · POOL &amp; CLAUSE F9</span>
+        <span class="mono-chip pass" id="f9-badge">Meets the F9/AS1 figure — check this</span>
+      </div>
+
+      <div class="paper-card">
+        <label class="field-lbl" for="pool-preset">NZ Pool Preset</label>
+        <select id="pool-preset" class="nz-select"></select>
+
+        <label class="field-lbl" for="pool-finish">Interior Finish</label>
+        <select id="pool-finish" class="nz-select"></select>
+
+        <label class="field-lbl" for="pool-fence">F9 Fence Type</label>
+        <select id="pool-fence" class="nz-select"></select>
+
+        <label class="slider-row"><span>Placement X / Z</span><span class="mono-val" id="lbl-pool-pos">5.8, -7.8 m</span></label>
+        <div class="btn-row">
+          <input type="range" id="pool-x" min="-11" max="11" step="0.2" value="5.8" />
+          <input type="range" id="pool-z" min="-11" max="10" step="0.2" value="-7.8" />
+        </div>
+
+        <div class="check-row">
+          <label><input type="checkbox" id="chk-f9-zone" checked /> Show 1.2m F9 NCZ</label>
+          <label><input type="checkbox" id="chk-heat-pump" checked /> Heat Pump</label>
+        </div>
+
+        <div class="btn-row">
+          <button class="action-btn primary compact" id="btn-inspect-pool" title="Glide camera down to pool edge to inspect procedural water &amp; ripples">◎ Inspect Pool</button>
+          <button class="action-btn compact" id="btn-solar-heatmap" title="Compute 07:00–19:00 NZ Summer Direct-Sun-Hours Heatmap over pool water"><svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg> Sun Hours</button>
+        </div>
+      </div>
+
+      <div class="paper-card">
+        <div class="card-head-row">
+          <span class="eyebrow">SOLAR WARMTH &amp; 35KL CONSENT</span>
+          <span class="mono-chip subtle" id="pool-consent-chip">35 KL OR LESS</span>
+        </div>
+        <div class="mono-metric" id="pool-solar-lbl">Click Sun Hours to analyse 07:00–19:00 direct sun</div>
+        <div class="solar-legend hidden" id="solar-legend">
+          <span>0h</span>
+          <div class="solar-bar"></div>
+          <span>12h</span>
+        </div>
+        <div class="meta-note" id="pool-metrics-lbl">15,188 L · Cut 22 m³</div>
+        <p class="meta-note signoff-note">Concept check against the F9/AS1 figures only. This tool gives no compliance sign-off.</p>
+      </div>
+    </div>
+
+    <!-- STAGE 4: GARDEN -->
+    <div class="stage-pane" data-pane="garden" id="pane-garden">
+      <div class="pane-head">
+        <span class="eyebrow">04 · GARDEN &amp; QUOTE</span>
+        <span class="mono-chip truth-chip" id="bom-total">$0</span>
+      </div>
+
+      <div class="paper-card">
+        <div class="card-head-row">
+          <span class="eyebrow">NATIVE BIRD NECTAR</span>
+          <span class="mono-chip pass" id="nectar-badge">12/12 MOS</span>
+        </div>
+        <div class="nectar-chart" id="nectar-chart" aria-label="12-Month NZ Native Bird Nectar Calendar"></div>
+        <div class="meta-note" id="nectar-summary">Feeds Tūī, Kererū &amp; Bellbirds year-round</div>
+        <div class="check-row" style="margin-top:8px;">
+          <label><input type="checkbox" id="chk-v8-grass" checked /> 3D Grass</label>
+          <label><input type="checkbox" id="chk-v8-trees" checked /> Hero Trees</label>
+          <label><input type="checkbox" id="chk-v8-birds" checked /> NZ Birds</label>
+        </div>
+        <div class="plant-style-row">
+          <span class="field-lbl">Plant Style</span>
+          <div class="seg-group compact-seg" role="group" aria-label="Plant Style">
+            <button class="seg-btn" id="btn-plants-photo" data-pstyle="photo">Photo</button>
+            <button class="seg-btn active" id="btn-plants-3d" data-pstyle="mesh3d">3D Mesh</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="paper-card" id="card-pond-fauna">
+        <div class="card-head-row">
+          <span class="eyebrow">POND, FAUNA &amp; MOSS</span>
+          <span class="mono-chip subtle" id="extras-chip">Off</span>
+        </div>
+        <div class="check-row">
+          <label><input type="checkbox" id="chk-pond" /> Pond with fish</label>
+          <label><input type="checkbox" id="chk-hive" /> Beehive</label>
+        </div>
+        <div class="btn-row view-row">
+          <button class="action-btn compact" id="btn-view-pond">Pond view</button>
+          <button class="action-btn compact" id="btn-view-hive">Hive view</button>
+          <button class="action-btn compact" id="btn-view-birds">Bird view</button>
+        </div>
+        <button class="action-btn compact full" id="btn-moss-tool">Paint cushion moss</button>
+        <p class="meta-note">Goldfish, not koi: koi carp are a restricted pest fish in New Zealand. Hives need registering under the AFB pest management plan — check this before installing.</p>
+      </div>
+
+      <div class="paper-card">
+        <div class="card-head-row">
+          <span class="eyebrow">CLIENT QUOTE &amp; 2D PLAN</span>
+        </div>
+        <div class="btn-row">
+          <button class="action-btn primary compact" id="btn-export-plan" title="Download an A3 2D planting and concept-check plan">Export 2D Plan</button>
+          <button class="action-btn compact" id="btn-export-quote" title="Download NZ GST Client Quote &amp; BOM">Export Quote</button>
+        </div>
+        <div class="share-grid" role="group" aria-label="Share and export">
+          <button class="action-btn primary compact" id="btn-proposal" title="A4 client proposal: render, concept checks and bill of materials">Proposal</button>
+          <button class="action-btn compact" id="btn-export-csv" title="Bill of materials as CSV">CSV</button>
+          <button class="action-btn compact" id="btn-export-usdz" title="iPhone / iPad AR Quick Look model (.usdz), true metre scale">iPhone AR</button>
+          <button class="action-btn compact" id="btn-rec" title="Record a 10 second branded walkthrough"><span class="rec-dot" aria-hidden="true"></span>Rec 10s</button>
+          <button class="action-btn compact" id="btn-save-project" title="Save the whole design as a project file">Save</button>
+          <button class="action-btn compact" id="btn-load-project" title="Open a saved project file">Load</button>
+        </div>
+        <input type="file" id="file-project" accept=".json,application/json" class="hidden" />
+        <div class="share-status mono-metric" id="share-status" role="status"></div>
+        <label class="labour-toggle">
+          <input type="checkbox" id="chk-include-labour" />
+          <span>Include Install Labour @ $85/hr</span>
+        </label>
+        <div id="quote-summary" class="quote-summary"></div>
+        <div id="bom-list" class="bom-list"></div>
+      </div>
+
+      <div class="paper-card" id="card-bom">
+        <div class="card-head-row">
+          <span class="eyebrow">BILL OF MATERIALS</span>
+          <span class="mono-chip subtle">INDICATIVE</span>
+        </div>
+        <p class="meta-note" id="bom-note">Indicative — edit to your supplier price book. Unit prices and suppliers are editable and saved in this browser. Prices exclude GST.</p>
+        <div id="bom-table" class="bom-table-wrap"></div>
+        <button class="action-btn compact subtle-danger full" id="btn-reset-prices">Reset prices</button>
+      </div>
+
+      <div class="paper-card" id="card-trade">
+        <div class="card-head-row"><span class="eyebrow">FOR LANDSCAPE &amp; POOL FIRMS</span></div>
+        <p class="meta-note">Pilot this studio with your own price book, pool range and branding. Email us and we will set up a time.</p>
+        <a class="action-btn compact full link-btn" id="btn-trade-pilot" href="mailto:hello@assembl.co.nz?subject=Landscape%20%26%20Pool%20Studio%20pilot">Email hello@assembl.co.nz</a>
+      </div>
+
+      <div class="paper-card">
+        <div class="slider-group">
+          <label class="slider-row"><span>Brush Size</span><span class="mono-val" id="lbl-brush">2.2 m</span></label>
+          <input type="range" id="brush-size" min="0.6" max="5.5" step="0.1" value="2.2" />
+
+          <label class="slider-row"><span>Density</span><span class="mono-val" id="lbl-density">1.0×</span></label>
+          <input type="range" id="density-mult" min="0.4" max="2.0" step="0.1" value="1.0" />
+
+          <label class="slider-row"><span>Drift Clumping</span><span class="mono-val" id="lbl-clump">72%</span></label>
+          <input type="range" id="clump-slider" min="0" max="1" step="0.05" value="0.72" />
+        </div>
+
+        <label class="field-lbl" for="edging-select">NZ Bed Edging</label>
+        <select id="edging-select" class="nz-select"></select>
+
+        <div class="btn-row">
+          <button class="action-btn primary compact" id="btn-regenerate">↻ Regenerate</button>
+          <button class="action-btn compact" id="btn-reshuffle">⇄ Reshuffle</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom Floating Warm Ivory Dock -->
+  <section class="bottom-dock">
+    <div class="dock-top-row">
+      <!-- Minimalist SVG Icon Tool Strip (Romain-inspired) -->
+      <div class="mode-strip" role="group" aria-label="Tools">
+        <button class="tool-btn active" data-tool="paint-mix" title="Paint Mix (1)" aria-label="Paint Mix">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
+        </button>
+        <button class="tool-btn" data-tool="paint-plant" title="Paint Plant (2)" aria-label="Paint Plant">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-9"/><path d="M12 13C12 8 16 4 21 4c0 5-4 9-9 9z"/><path d="M12 15C12 10.5 8 7 3 7c0 4.5 4 8 9 8z"/></svg>
+        </button>
+        <button class="tool-btn" data-tool="draw-bed" title="Draw Planting Bed (3)" aria-label="Draw Bed">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15c0-5 3.5-9 8.5-9S20 9.5 20 14c0 3.5-3 5.5-8 5.5S4 18.5 4 15z"/></svg>
+        </button>
+        <button class="tool-btn" data-tool="paint-surface" title="Paint Surface (4)" aria-label="Paint Surface">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>
+        </button>
+        <button class="tool-btn" data-tool="place-prop" title="Place Feature (5)" aria-label="Place Feature">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14l-1.5-7.5L12 6 6.5 9.5 5 17z"/><line x1="3" y1="20" x2="21" y2="20"/></svg>
+        </button>
+        <button class="tool-btn" data-tool="erase" title="Erase Plants (6)" aria-label="Erase">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H7L3 16a2 2 0 0 1 0-2.8l9.9-9.9a2 2 0 0 1 2.8 0L21 8.6a2 2 0 0 1 0 2.8L12.4 20"/><path d="M6 11l7 7"/></svg>
+        </button>
+        <button class="tool-btn" data-tool="paint-moss" title="Paint Cushion Moss (8)" aria-label="Paint Moss">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18c0-3 2.2-5 4.5-5S12 15 12 18"/><path d="M10 18c0-3.6 2.6-6 5.5-6S21 14.4 21 18"/><line x1="2" y1="18.5" x2="22" y2="18.5"/></svg>
+        </button>
+        <button class="tool-btn" data-tool="orbit" title="Orbit Camera (7)" aria-label="Orbit Camera">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+        </button>
+      </div>
+
+      <div class="tab-group">
+        <button class="tab-btn active" data-tab="compositions">Mixes</button>
+        <button class="tab-btn" data-tab="plants">Plants</button>
+        <button class="tab-btn" data-tab="surfaces">Surfaces</button>
+        <button class="tab-btn" data-tab="props">Props</button>
+      </div>
+
+      <!-- Southern Hemisphere J–D Seasonal Timeline -->
+      <div class="timeline-wrap">
+        <button class="play-btn" id="btn-play-season" title="Animate NZ Seasons">▶</button>
+        <div class="season-track">
+          <div class="month-ticks">
+            <span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span>
+            <span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span>D</span>
+          </div>
+          <input type="range" id="season-slider" min="0" max="11.95" step="0.05" value="11.4" />
+        </div>
+        <span class="season-label mono-val" id="season-label">Mid-Dec · Summer</span>
+      </div>
+      <button class="icon-btn dock-reshuffle-btn" id="btn-dock-reshuffle" title="Reshuffle Organic Planting Drifts" aria-label="Reshuffle planting"><svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4c5 0 5 10 10 10h4"/><path d="M3 17h4c2 0 3-1.5 4-3.3M13 10.3C14 8.5 15 7 17 7h4"/><path d="M18.5 4.5L21 7l-2.5 2.5M18.5 14.5L21 17l-2.5 2.5"/></svg></button>
+
+      <!-- Plant maturity: year 1 to 12 -->
+      <label class="year-group maturity-group" title="Plant maturity: years after planting">
+        <span class="yr-prefix">Grow</span>
+        <input type="range" id="maturity-slider" min="1" max="12" step="1" value="4" aria-label="Plant maturity in years" />
+        <span class="mono-val" id="maturity-label">Yr 4</span>
+      </label>
+    </div>
+
+    <!-- Category filter pills (NZ Plants tab) -->
+    <div class="cat-filter-row hidden" id="plant-cat-row">
+      <button class="cat-pill active" data-cat="all">All (23)</button>
+      <button class="cat-pill" data-cat="flowers">Flowers &amp; Groundcover</button>
+      <button class="cat-pill" data-cat="grasses">Native Tussocks &amp; Sedges</button>
+      <button class="cat-pill" data-cat="architectural">Flax, Ferns &amp; Lilies</button>
+      <button class="cat-pill" data-cat="shrubs">Flowering Shrubs</button>
+      <button class="cat-pill" data-cat="trees">Native Trees</button>
+    </div>
+
+    <!-- Surface category filter pills (NZ Surfaces tab) -->
+    <div class="cat-filter-row hidden" id="surface-cat-row">
+      <button class="surf-pill active" data-surfcat="all">All (11)</button>
+      <button class="surf-pill" data-surfcat="bark">Barks &amp; Mulch</button>
+      <button class="surf-pill" data-surfcat="chip">Chips &amp; Pebbles</button>
+      <button class="surf-pill" data-surfcat="paving">Pavers &amp; Timber</button>
+    </div>
+
+    <div class="cards-rail" id="cards-rail"></div>
+  </section>
+
+  <!-- Client proposal preview (A4) -->
+  <div class="studio-modal hidden" id="proposal-modal" role="dialog" aria-modal="true" aria-label="Client proposal">
+    <div class="studio-modal-card proposal-card">
+      <div class="modal-bar">
+        <span class="eyebrow">CLIENT PROPOSAL · A4 PREVIEW</span>
+        <div class="modal-actions">
+          <button class="action-btn compact" id="btn-proposal-refresh">Refresh render</button>
+          <button class="action-btn primary compact" id="btn-proposal-print">Print / save PDF</button>
+          <button class="icon-btn" id="btn-proposal-close" aria-label="Close proposal">✕</button>
+        </div>
+      </div>
+      <div class="proposal-fields">
+        <label><span class="field-lbl">Studio</span><input class="nz-input" id="prop-studio" placeholder="Your studio name" /></label>
+        <label><span class="field-lbl">Prepared for</span><input class="nz-input" id="prop-client" placeholder="Client name" /></label>
+        <label><span class="field-lbl">Site</span><input class="nz-input" id="prop-site" /></label>
+      </div>
+      <div class="proposal-page" id="proposal-page"></div>
+    </div>
+  </div>
+
+  <!-- 10 second walkthrough recorder -->
+  <div class="studio-modal hidden" id="rec-modal" role="dialog" aria-modal="true" aria-label="Walkthrough recorder">
+    <div class="studio-modal-card rec-card">
+      <div class="modal-bar">
+        <span class="eyebrow">10 SECOND WALKTHROUGH</span>
+        <button class="icon-btn" id="btn-rec-close" aria-label="Close recorder">✕</button>
+      </div>
+      <p class="meta-note">A slow orbit of the current design with the assembl. mark, site and indicative total. Recorded in this browser; nothing is uploaded.</p>
+      <div class="seg-group" role="group" aria-label="Video shape">
+        <button class="seg-btn active" data-aspect="16:9">16:9</button>
+        <button class="seg-btn" data-aspect="1:1">1:1</button>
+        <button class="seg-btn" data-aspect="9:16">9:16 Reels</button>
+      </div>
+      <button class="action-btn primary compact full" id="btn-rec-start"><span class="rec-dot" aria-hidden="true"></span><span id="rec-start-label">Start recording</span></button>
+      <div class="meter-track"><div class="meter-fill" id="rec-progress" style="width:0%"></div></div>
+      <div class="mono-metric" id="rec-status" role="status">Ready</div>
+      <video id="rec-preview" class="rec-preview hidden" controls muted playsinline loop></video>
+      <a class="action-btn compact full link-btn hidden" id="btn-rec-download" download="assembl-walkthrough.webm">Download video</a>
+    </div>
+  </div>
+</body>
+</html>

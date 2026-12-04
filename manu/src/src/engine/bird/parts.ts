@@ -296,32 +296,63 @@ export function buildParts(rig: Rig): Parts {
   const billB = new PartBuilder(rig);
   const B = sp.bill;
   const billCol = new THREE.Color(B.color);
-  // Two closed shells, upper on `bill`, lower on `jaw`, meeting along the cutting edge so
-  // that shut they read as one slightly decurved needle and open they come apart cleanly.
-  // The faces that meet are the mouth: dark, a little red. A web of skin joins them at the
-  // gape and stretches as the jaw drops. All authored in bill space.
+  const tipCol = B.tipColor !== undefined ? new THREE.Color(B.tipColor) : null;
+  const profile = B.profile ?? 'honeyeater';
+  // Two closed shells, upper on `bill`, lower on `jaw`, meeting along the cutting edge.
+  // Shaped per species profile (pigeon cere, broad flycatcher wedge, straight insectivore,
+  // or gently decurved honeyeater) instead of a single hummingbird needle.
   const mouthCol = new THREE.Color(0x260e10);
-  const taperAt = (tt: number) => lerp(1, 0.17, Math.pow(tt, 0.8)) * (tt > 0.95 ? lerp(1, 0.05, (tt - 0.95) / 0.05) : 1);
+  const taperAt = (tt: number) => {
+    if (profile === 'pigeon') {
+      const cere = Math.exp(-Math.pow((tt - 0.14) / 0.22, 2)) * 0.28;
+      const base = lerp(1.0, 0.26, Math.pow(tt, 1.15)) + cere;
+      return base * (tt > 0.88 ? lerp(1, 0.12, (tt - 0.88) / 0.12) : 1);
+    }
+    if (profile === 'flycatcher') {
+      return lerp(1.05, 0.10, Math.pow(tt, 0.68)) * (tt > 0.92 ? lerp(1, 0.05, (tt - 0.92) / 0.08) : 1);
+    }
+    if (profile === 'insectivore') {
+      return lerp(1.0, 0.12, Math.pow(tt, 0.85)) * (tt > 0.94 ? lerp(1, 0.05, (tt - 0.94) / 0.06) : 1);
+    }
+    return lerp(1, 0.17, Math.pow(tt, 0.8)) * (tt > 0.95 ? lerp(1, 0.05, (tt - 0.95) / 0.05) : 1);
+  };
+  const widthScale = profile === 'flycatcher' ? 1.38 : profile === 'pigeon' ? 1.08 : 1.0;
+  const heightScale = profile === 'flycatcher' ? 0.72 : profile === 'pigeon' ? 1.12 : 1.0;
+  const droopAt = (tt: number) => {
+    if (profile === 'pigeon') return B.droop * (tt * tt * 0.55 + Math.pow(Math.max(0, tt - 0.55) / 0.45, 2) * 0.85);
+    return B.droop * tt * tt;
+  };
   const mandible = (yOff: number, ry: number, rx: number, lenK: number) => {
     const pts: THREE.Vector3[] = [];
     const N = 26;
     for (let k = 0; k <= N; k++) {
       const z = lerp(-0.07, B.length * lenK, k / N);
       const tt = Math.max(z / B.length, 0);
-      pts.push(new THREE.Vector3(0, yOff * B.radius * taperAt(tt) - B.droop * tt * tt, z));
+      pts.push(new THREE.Vector3(0, yOff * B.radius * heightScale * taperAt(tt) - droopAt(tt), z));
     }
     return tube(pts, (t) => {
       const tt = Math.max((t * (B.length * lenK + 0.07) - 0.07) / B.length, 0);
-      return [B.radius * rx * taperAt(tt), B.radius * ry * taperAt(tt)];
+      return [B.radius * rx * widthScale * taperAt(tt), B.radius * ry * heightScale * taperAt(tt)];
     }, up, 12);
   };
   /** y of the cutting edge at z, in bill space */
   const seamY = (z: number) => {
     const tt = Math.max(z / B.length, 0);
-    return -B.droop * tt * tt;
+    return -droopAt(tt);
   };
-  billB.add(mandible(0.4, 0.58, 1, 1), 'bill', billCol, null, (p) => (p.y < seamY(p.z) + 0.1 * B.radius * taperAt(Math.max(p.z / B.length, 0)) ? mouthCol : null));
-  billB.add(mandible(-0.36, 0.5, 0.9, 0.985), 'bill', billCol, () => 'jaw', (p) => (p.y > seamY(p.z) - 0.1 * B.radius * taperAt(Math.max(p.z / B.length, 0)) ? mouthCol : null));
+  const billTint = (p: THREE.Vector3, isLower: boolean) => {
+    const tt = Math.max(p.z / B.length, 0);
+    const inMouth = isLower
+      ? p.y > seamY(p.z) - 0.1 * B.radius * taperAt(tt)
+      : p.y < seamY(p.z) + 0.1 * B.radius * taperAt(tt);
+    if (inMouth) return mouthCol;
+    if (tipCol && tt > 0.52) {
+      return billCol.clone().lerp(tipCol, smoothstep(0.52, 0.88, tt));
+    }
+    return null;
+  };
+  billB.add(mandible(0.4, 0.58, 1, 1), 'bill', billCol, null, (p) => billTint(p, false));
+  billB.add(mandible(-0.36, 0.5, 0.9, 0.985), 'bill', billCol, () => 'jaw', (p) => billTint(p, true));
   // gape web: one quad per side, top edge on the upper mandible, bottom edge on the lower
   for (const sx of [1, -1]) {
     const web = new THREE.BufferGeometry();

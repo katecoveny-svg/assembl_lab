@@ -172,7 +172,7 @@ function bird(s: Partial<Species> & Pick<Species, 'name' | 'looks' | 'tracts'> &
  * A bird whose body is its measured shell (./shell.ts). The wing, tail, legs, bill and eye take
  * their sizes from the same measurements, so they stay in proportion with the body.
  */
-type MeasuredSpec = Omit<Partial<Species>, 'eye' | 'bill'> & Pick<Species, 'name' | 'looks' | 'tracts'> & { eye: Omit<Species['eye'], 'radius'>; bill: Pick<Species['bill'], 'color'> };
+type MeasuredSpec = Omit<Partial<Species>, 'eye' | 'bill'> & Pick<Species, 'name' | 'looks' | 'tracts'> & { eye: Omit<Species['eye'], 'radius'>; bill: Pick<Species['bill'], 'color' | 'tipColor'> };
 
 function measured(key: string, def: ShellDef, s: MeasuredSpec): Species {
   const out = structuredClone(base) as Species;
@@ -260,14 +260,14 @@ const songbirdBehaviour = {
 // Proportions read off side-on photographs (see docs/manu/proportions.md): posture, torso depth
 // and width, head height, where the head sits, tail and heel angles. Lengths come from MEASURED.
 const SHELL: Record<string, ShellDef> = {
-  tui: { posture: 49, depth: 0.64, width: 0.8, headH: 0.72, headW: 0.85, headPitch: 8, neck: [0.1, 0.2], billDepth: 0.3, billDroop: 0.14, eye: 0.17, tailDroop: 53, tailShape: [1, 0.94], tailWidth: 0.19, heel: 25, cover: 0.45, toe: 0.7 },
-  korimako: { posture: 36, depth: 0.72, width: 0.82, headH: 0.8, headW: 0.85, headPitch: 4, neck: [0.15, 0.25], billDepth: 0.31, billDroop: 0.1, eye: 0.2, tailDroop: 23, tailShape: [0.96, 1], tailWidth: 0.2, heel: 30, cover: 0.5, toe: 0.7 },
-  piwakawaka: { posture: 22, depth: 0.95, width: 0.85, headH: 1.02, headW: 0.9, headPitch: 0, neck: [0.05, 0.2], billDepth: 0.45, billDroop: 0.03, eye: 0.25, tailDroop: -19, tailShape: [1, 0.85], tailWidth: 0.17, heel: 20, cover: 0.55, toe: 0.7, torso: 1.3 },
-  tauhou: { posture: 40, depth: 0.86, width: 0.85, headH: 0.9, headW: 0.9, headPitch: 2, neck: [0.1, 0.25], billDepth: 0.35, billDroop: 0.08, eye: 0.23, tailDroop: 35, tailShape: [1, 1], tailWidth: 0.2, heel: 25, cover: 0.5, toe: 0.7 },
-  miromiro: { posture: 35, depth: 0.8, width: 0.9, headH: 1.1, headW: 0.99, headPitch: 0, neck: [0.05, 0.3], billDepth: 0.4, billDroop: 0.04, eye: 0.22, tailDroop: 25, tailShape: [1, 1], tailWidth: 0.2, heel: 25, cover: 0.5, toe: 0.75 },
-  toutouwai: { posture: 60, depth: 0.73, width: 0.82, headH: 0.92, headW: 0.88, headPitch: 0, neck: [0.1, 0.4], billDepth: 0.33, billDroop: 0.04, eye: 0.22, tailDroop: 62, tailShape: [1, 0.97], tailWidth: 0.2, heel: 15, cover: 0.18, toe: 0.7 },
-  hihi: { posture: 31, depth: 0.82, width: 0.82, headH: 0.8, headW: 0.85, headPitch: 1, neck: [0.12, 0.25], billDepth: 0.3, billDroop: 0.12, eye: 0.18, tailDroop: 25, tailShape: [1, 0.95], tailWidth: 0.19, heel: 30, cover: 0.5, toe: 0.7 },
-  kereru: { posture: 44, depth: 0.73, width: 0.93, headH: 0.86, headW: 0.8, headPitch: 8, neck: [0.12, 0.56], billDepth: 0.42, billDroop: 0.1, eye: 0.14, tailDroop: 48, tailShape: [0.92, 1], tailWidth: 0.2, heel: 20, cover: 0.7, toe: 1.0, shoulder: 0.24 },
+  tui: { posture: 48, depth: 0.68, width: 0.84, headH: 0.78, headW: 0.86, headPitch: 7, neck: [0.08, 0.24], billDepth: 0.30, billDroop: 0.14, eye: 0.18, tailDroop: 50, tailShape: [1, 0.94], tailWidth: 0.19, heel: 24, cover: 0.42, toe: 0.72, crop: 1.12, crown: 1.18, neckPinch: 0.86, rumpTaper: 0.88, billProfile: 'honeyeater' },
+  korimako: { posture: 38, depth: 0.74, width: 0.84, headH: 0.84, headW: 0.86, headPitch: 4, neck: [0.12, 0.24], billDepth: 0.32, billDroop: 0.10, eye: 0.20, tailDroop: 24, tailShape: [0.96, 1], tailWidth: 0.20, heel: 28, cover: 0.48, toe: 0.70, crop: 1.12, crown: 1.18, neckPinch: 0.88, rumpTaper: 0.90, billProfile: 'honeyeater' },
+  piwakawaka: { posture: 24, depth: 1.02, width: 0.92, headH: 1.08, headW: 0.94, headPitch: 0, neck: [0.02, 0.16], billDepth: 0.44, billDroop: 0.02, eye: 0.26, tailDroop: -24, tailShape: [1, 0.88], tailWidth: 0.18, heel: 20, cover: 0.56, toe: 0.70, torso: 1.24, crop: 1.24, crown: 1.28, neckPinch: 0.94, rumpTaper: 1.08, billProfile: 'flycatcher' },
+  tauhou: { posture: 40, depth: 0.88, width: 0.88, headH: 0.94, headW: 0.90, headPitch: 2, neck: [0.08, 0.22], billDepth: 0.34, billDroop: 0.06, eye: 0.24, tailDroop: 34, tailShape: [1, 1], tailWidth: 0.20, heel: 24, cover: 0.50, toe: 0.70, crop: 1.16, crown: 1.20, neckPinch: 0.90, rumpTaper: 0.96, billProfile: 'insectivore' },
+  miromiro: { posture: 38, depth: 0.86, width: 0.94, headH: 1.14, headW: 0.98, headPitch: 0, neck: [0.04, 0.24], billDepth: 0.38, billDroop: 0.02, eye: 0.23, tailDroop: 26, tailShape: [1, 1], tailWidth: 0.20, heel: 24, cover: 0.48, toe: 0.75, crop: 1.22, crown: 1.28, neckPinch: 0.92, rumpTaper: 0.98, billProfile: 'insectivore' },
+  toutouwai: { posture: 56, depth: 0.78, width: 0.86, headH: 0.96, headW: 0.90, headPitch: 0, neck: [0.08, 0.34], billDepth: 0.33, billDroop: 0.02, eye: 0.23, tailDroop: 56, tailShape: [1, 0.97], tailWidth: 0.20, heel: 16, cover: 0.20, toe: 0.72, crop: 1.18, crown: 1.24, neckPinch: 0.88, rumpTaper: 0.92, billProfile: 'insectivore' },
+  hihi: { posture: 33, depth: 0.84, width: 0.86, headH: 0.86, headW: 0.88, headPitch: 1, neck: [0.10, 0.22], billDepth: 0.31, billDroop: 0.10, eye: 0.19, tailDroop: 24, tailShape: [1, 0.95], tailWidth: 0.19, heel: 28, cover: 0.48, toe: 0.70, crop: 1.16, crown: 1.20, neckPinch: 0.88, rumpTaper: 0.94, billProfile: 'honeyeater' },
+  kereru: { posture: 46, depth: 0.84, width: 1.02, headH: 0.88, headW: 0.84, headPitch: 6, neck: [0.10, 0.52], billDepth: 0.46, billDroop: 0.14, eye: 0.15, tailDroop: 48, tailShape: [0.94, 1], tailWidth: 0.22, heel: 20, cover: 0.68, toe: 1.0, shoulder: 0.34, crop: 1.38, crown: 1.14, neckPinch: 0.74, rumpTaper: 0.94, billProfile: 'pigeon' },
 };
 
 // ---------------------------------------------------------------------------------------
@@ -373,7 +373,7 @@ export const PIWAKAWAKA: Species = measured('piwakawaka', SHELL.piwakawaka, {
     { name: 'earSpot', look: 'stripe', region: { kind: 'blob', at: [7.2, 0.56], r: [0.22, 0.03] } },
   ]),
   wing: { ...base.wing, foldedDroop: 24, color: 0x1a1612, sheen: 0x3a3428, bar: { rows: [0.55, 0.8], v: [-1.02, 1.02], base: 0x9a8a6a, tip: 0xd8ccb0 } },
-  tail: { ...base.tail, rectrices: 6, restFan: 5.3, maxFan: 15, color: 0x121110, outer: { from: 0.75, color: 0xd8d4cc } },
+  tail: { ...base.tail, rectrices: 6, restFan: 16.5, maxFan: 28, color: 0x121110, outer: { from: 0.72, color: 0xeeebe4 } },
   legs: { ...base.legs, color: 0x1a1612 },
   behaviour: { ...songbirdBehaviour, breathHz: [3, 4.6], holdCalm: [0.25, 1.1], holdAlert: [0.15, 0.6], saccade: [0.035, 0.0004], tailEvery: [0.6, 2.2], wingEvery: [3, 8], billUp: 4 },
 });
@@ -531,7 +531,7 @@ export const KERERU: Species = measured('kereru', SHELL.kereru, {
   name: 'Hemiphaga novaeseelandiae',
   seed: 2208,
   eye: { s: 7.85, phi: 0.56, inset: 0.84, iris: 0xc0281e },
-  bill: { color: 0xb02a20 },
+  bill: { color: 0xb8261c, tipColor: 0xebd068 },
   skin: 0x2a1e1e,
   shading: { flank: 0.85, under: 0.92, patch: 0.2, gold: 0x7a5a20, goldAmount: 0.35 },
   looks: {

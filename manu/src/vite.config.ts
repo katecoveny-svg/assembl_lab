@@ -18,6 +18,7 @@ export default defineConfig({
         page: resolve(__dirname, 'src/viewer/page.ts'),
         atlas: resolve(__dirname, 'src/viewer/atlas.ts'),
         compare: resolve(__dirname, 'src/viewer/compare.ts'),
+        hero: resolve(__dirname, 'src/viewer/hero.ts'),
       },
       output: { entryFileNames: 'assets/[name]-[hash].js', chunkFileNames: 'assets/[name]-[hash].js', assetFileNames: 'assets/[name]-[hash][extname]' },
     },
