@@ -16,6 +16,7 @@ if (STILL !== null) document.body.classList.add('still');
 if (Q.get('dark') === '1') document.body.classList.add('dark');
 
 const canvas = document.getElementById('c');
+var basePitch = 0.07;
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: STILL !== null }); }
 catch (e) { document.getElementById('fallback').style.display = 'grid'; throw e; }
@@ -42,7 +43,7 @@ const path = new THREE.CatmullRomCurve3([
   [0, 0, 8], [0, 0, 0], [1.8, 0, -14], [-1.6, 0, -30], [1.2, 0, -46], [3.5, 0, -62], [0.5, 0, -80], [-2.5, 0, -96], [0, 0, -112], [2, 0, -128],
 ].map(p => new THREE.Vector3(...p)), false, 'catmullrom', 0.5);
 const LEN = path.getLength();
-const grotto = s => smooth(0.2, 0.36, s) * (1 - smooth(0.86, 0.97, s));
+const grotto = s => smooth(0.2, 0.36, s) * (1 - smooth(0.95, 1.0, s));
 function smooth(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
 const UP = new THREE.Vector3(0, 1, 0);
 function frame(s) {
@@ -101,10 +102,10 @@ function buildStalactites() {
   for (let n = 0; n < N; n++) {
     const s = 0.03 + rnd() * 0.94, th = Math.PI / 2 + (rnd() - 0.5) * 2.2, F = frame(s);
     const p = surface(s, th, F);
-    const big = rnd() < 0.12;
+    const big = rnd() < 0.12 * grotto(s);
     const len = big ? 0.8 + rnd() * 2.2 : 0.12 + rnd() * 0.7 * rnd();
     const rad = len * (0.09 + rnd() * 0.08) + (big ? 0.08 : 0.01);
-    const cone = new THREE.ConeGeometry(rad, len, 7, 4, true);
+    const cone = new THREE.ConeGeometry(rad, len, 11, 6, true);
     cone.rotateX(Math.PI); cone.translate(0, -len / 2 + 0.15, 0);
     const pa = cone.attributes.position;
     for (let v = 0; v < pa.count; v++) {
@@ -161,7 +162,7 @@ const rockMat = new THREE.ShaderMaterial({
       float wet = clamp(.35 + .9*smoothstep(.45,.7,streak) + wl, 0., 1.);
       vec3 V = normalize(cameraPosition - vP);
       float s = vCen.w;
-      float glow = smoothstep(.12,.34,s)*(1.-smoothstep(.88,.98,s))*.85 + .15;
+      float glow = smoothstep(.12,.34,s)*(1.-smoothstep(.95,1.,s))*.85 + .15;
       // light from the glow-worm field above the channel
       vec3 Lg = normalize(vCen.xyz - vP);
       float dg = length(vCen.xyz - vP);
@@ -171,7 +172,7 @@ const rockMat = new THREE.ShaderMaterial({
       col += uGlowCol * sp * wet * glow * .12 * (1.-.4*uDark);
       // daylight spilling in from the entrance
       vec3 Le = uEntr - vP; float de = length(Le); Le/=de;
-      float ent = 3.2 / (1. + de*de*.09) * exp(-de*.045);
+      float ent = 2.2 / (1. + de*de*.09) * exp(-de*.045);
       vec3 dayc = vec3(.85,.92,.86);
       col += lime * dayc * ent * (max(dot(n,Le),0.)*.85+.15) * (1.-uDark);
       vec3 He = normalize(Le+V); col += dayc * ent * pow(max(dot(n,He),0.), mix(20.,160.,wet)) * wet * .35 * (1.-uDark);
@@ -186,7 +187,7 @@ const rockMat = new THREE.ShaderMaterial({
 
 // ---------- glow-worms, threads and droplets ----------
 function buildGlow() {
-  const N = LOW ? 6000 : 20000;
+  const N = LOW ? 9000 : 20000;
   const P = [], A = [], TH = [], TA = [], BP = [], BA = [];
   let placed = 0, guard = 0;
   while (placed < N && guard++ < N * 20) {
@@ -259,7 +260,7 @@ const glowMat = new THREE.ShaderMaterial({
       vec2 c = gl_PointCoord*2.-1.; float r2 = dot(c,c); if(r2>1.) discard;
       float core = exp(-r2*14.); float halo = exp(-r2*3.5)*.25;
       vec3 col = mix(uGlowCol, vec3(.75,1.,.98), core*.5);
-      gl_FragColor = vec4(col*(core*16.0+halo*1.5)*vB*(1.+.9*uDark), 1.);
+      gl_FragColor = vec4(col*(core*16.0+halo*1.5*(1.-.6*uDark))*vB*(1.+.5*uDark), 1.);
     }`,
 });
 const glowPts = new THREE.Points(glowGeo, glowMat);
@@ -394,7 +395,7 @@ const finalMat = new THREE.ShaderMaterial({
       vec2 cc = vUv-.5; float r2 = dot(cc,cc);
       col.r = mix(col.r, texture2D(tC, vUv - cc*.004).r, .5);
       col.b = mix(col.b, texture2D(tC, vUv + cc*.004).b, .5);
-      col *= uExp * (1.+ .5*uDark);
+      col *= uExp * (1.+ .25*uDark);
       col = aces(col);
       col *= mix(1.-r2*1.25, 1.-r2*1.8, uDark);  // vignette
       col = pow(max(col,0.), vec3(1./2.2));
@@ -418,7 +419,7 @@ function resize() {
   const rs = LOW ? 0.4 : 0.6;
   water.getRenderTarget().setSize(Math.floor(pw * rs), Math.floor(ph * rs));
   camera.aspect = w / h;
-  camera.fov = w / h < 0.8 ? 72 : 58;
+  camera.fov = w / h < 0.8 ? 74 : 58; basePitch = w / h < 0.8 ? 0.24 : 0.07;
   camera.updateProjectionMatrix();
   glowMat.uniforms.uPx.value = ph / 1000 * (60 / camera.fov);
   finalMat.uniforms.uMax.value = (LOW ? 8 : 14) * DPR;
@@ -426,9 +427,9 @@ function resize() {
 addEventListener('resize', resize); resize();
 
 // ---------- motion and input ----------
-const S0 = 0.035, S1 = 0.9;
+const S0 = 0.035, S1 = 0.86;
 let sTarget = STILL !== null ? S0 + (S1 - S0) * STILL : S0, sNow = sTarget;
-let yaw = 0, pitch = 0.07, yawT = 0, pitchT = 0.07;
+let yaw = 0, pitch = basePitch, yawT = 0, pitchT = basePitch;
 let lastInput = performance.now();
 addEventListener('wheel', e => { sTarget += e.deltaY * 0.00012; lastInput = performance.now(); }, { passive: true });
 let drag = null;
@@ -440,7 +441,7 @@ canvas.addEventListener('pointermove', e => {
     if (e.pointerType === 'touch') sTarget -= dy * 0.03;
     drag.x = e.clientX; drag.y = e.clientY; lastInput = performance.now();
   } else if (e.pointerType === 'mouse') {
-    yawT = -(e.clientX / innerWidth - 0.5) * 0.9; pitchT = 0.07 - (e.clientY / innerHeight - 0.5) * 0.5;
+    yawT = -(e.clientX / innerWidth - 0.5) * 0.9; pitchT = basePitch - (e.clientY / innerHeight - 0.5) * 0.5;
   }
 });
 canvas.addEventListener('pointerup', e => {
@@ -551,7 +552,7 @@ function frameLoop(now) {
   const hit = ray.intersectObject(cave, false)[0];
   const fd = hit ? Math.min(4, Math.max(2.2, hit.distance * 0.5)) : 3;
   finalMat.uniforms.uFocus.value += (fd - finalMat.uniforms.uFocus.value) * (STILL !== null ? 1 : Math.min(1, dt * 2));
-  bloom.strength = 0.42 + 0.5 * darkK; bloom.radius = 0.45;
+  bloom.strength = 0.42 + 0.12 * darkK; bloom.radius = 0.45;
   finalMat.uniforms.uExp.value = 1.25;
 
   renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, camera);
