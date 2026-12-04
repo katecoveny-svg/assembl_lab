@@ -172,9 +172,9 @@ export function buildCoastFlora(lowQ: boolean) {
   }
   // nīkau groves either side of the house
   const nik: [number, number][] = [[-22, -38], [-24, -42], [-20, -45], [24, -50], [27, -46], [29, -52], [-31, -30], [36, -32], [40, -36]];
-  for (const [x, z] of nik) { const n = studioPlant('nikau'); n.scale.setScalar(1.3 + r() * 0.7); n.rotation.y = r() * 6; root.add(placeOnGround(n, x, z, 0.1)); }
+  for (const [x, z] of ([] as typeof nik)) { const n = studioPlant('nikau'); n.scale.setScalar(1.3 + r() * 0.7); n.rotation.y = r() * 6; root.add(placeOnGround(n, x, z, 0.1)); }
   // harakeke drifts on the bluff and at the beach head
-  const nH = lowQ ? 40 : 90;
+  const nH = 0;
   for (let i = 0; i < nH; i++) {
     const x = (r() - 0.5) * 120; const z = -6 - r() * 30;
     const d = coastZ(x) - z; if (d < 14 || d > 46) continue;
