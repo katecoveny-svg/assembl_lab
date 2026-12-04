@@ -6,3 +6,7 @@
 - Nīkau and harakeke geometry: the assembl Landscape & Pool Studio botanical builders.
 - Everything else (terrain, sea, sky, pōhutukawa, house, pool, furniture) modelled in code for this page.
 - three.js (MIT). Instrument Sans and IBM Plex Mono (SIL Open Font License).
+- Aquarium: Nachat's tetra tank (https://cda-social.github.io/aquarium/), his built page, models, textures and code, CC0 (three.js inside it: MIT, © three.js authors), vendored unchanged in vendor/nachat/ and drawn onto the aquarium wall.
+- Pōhutukawa, rengarenga, tailored cushions: Kate's own lab code (agency-home/hero/scene.js); textures from agency-home/pavilion/assets.
+- Grass blade: Kate's Landscape & Pool Studio grassField.js.
+- Sun colour and haze tint: Akella, Codevember 2026, 24-nest/src/look.ts.

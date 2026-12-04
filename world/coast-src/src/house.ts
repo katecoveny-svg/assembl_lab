@@ -3,7 +3,8 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FLOOR } from './terrain';
 import { SKY_GLSL } from './sky';
-import { cedar, concrete, schist, oak, travertine, tile } from './textures';
+import { schist, oak, tile } from './textures';
+import { tex } from './assets';
 // The house: one long, low pavilion on the bluff. A cedar-lined roof plane cantilevers well past a glass box and a
 // concrete plinth; the east end flies out over the gully. A schist wall anchors the west end and runs on into the
 // garden. In front, a dark infinity pool whose far edge is the sea.
@@ -26,16 +27,17 @@ function metricUV(mesh: THREE.Mesh, s = 1) {
 export const POOL = { x0: -14, x1: 12, z0: -35.3, z1: -31.0, water: F - 0.06, floor: F - 1.45 };
 export function buildHouse(uniforms: Record<string, THREE.IUniform>, env: { value: THREE.Texture | null }, lowQ: boolean) {
   const g = new THREE.Group();
-  const mConc = new THREE.MeshStandardMaterial({ map: concrete([1, 1]), roughness: 0.85, color: 0xd8d2c8 });
-  const mCedar = new THREE.MeshStandardMaterial({ map: cedar([1, 1]), roughness: 0.7, color: 0xffffff });
+  const mConc = new THREE.MeshStandardMaterial({ map: tex('concrete_wall_006.webp'), normalMap: tex('concrete_wall_006-n.webp', 1, 1, false), roughness: 0.8, color: 0xcfc8bd });
+  const mCedar = new THREE.MeshStandardMaterial({ map: tex('cedar.webp'), roughness: 0.66, color: 0xe2bc94 });
   const mFascia = new THREE.MeshStandardMaterial({ color: 0x2a2421, roughness: 0.45, metalness: 0.6 });
   const mSchist = new THREE.MeshStandardMaterial({ map: schist([1, 1]), roughness: 0.92 });
-  const mPlaster = new THREE.MeshStandardMaterial({ color: 0xe9e0d4, roughness: 0.95 });
-  const mOak = new THREE.MeshStandardMaterial({ map: oak([1, 1]), roughness: 0.55 });
+  const mPlaster = new THREE.MeshStandardMaterial({ map: tex('plastered_wall_04.webp'), normalMap: tex('plastered_wall_04-n.webp', 1, 1, false), color: 0xeae2d4, roughness: 0.9 });
+  (mPlaster.map as THREE.Texture).repeat.set(0.3, 0.3); (mPlaster.normalMap as THREE.Texture).repeat.set(0.3, 0.3);
+  const mOak = new THREE.MeshStandardMaterial({ map: tex('brown_planks_08.webp'), normalMap: tex('brown_planks_08-n.webp', 1, 1, false), color: 0xdccab4, roughness: 0.52 });
   const mBronze = new THREE.MeshStandardMaterial({ color: 0x3a3029, roughness: 0.35, metalness: 0.85 });
   const mGlass = new THREE.MeshStandardMaterial({ color: 0x8fa3a6, roughness: 0.02, metalness: 0.9, transparent: true, opacity: 0.16, depthWrite: false, envMapIntensity: 1.4 });
-  (mConc.map as THREE.Texture).repeat.set(0.25, 0.25); (mCedar.map as THREE.Texture).repeat.set(0.55, 0.3);
-  (mSchist.map as THREE.Texture).repeat.set(0.3, 0.3); (mOak.map as THREE.Texture).repeat.set(0.2, 0.8);
+  (mConc.map as THREE.Texture).repeat.set(0.3, 0.3); (mConc.normalMap as THREE.Texture).repeat.set(0.3, 0.3); (mCedar.map as THREE.Texture).repeat.set(0.4, 0.4);
+  (mSchist.map as THREE.Texture).repeat.set(0.3, 0.3); (mOak.map as THREE.Texture).repeat.set(0.3, 0.3); (mOak.normalMap as THREE.Texture).repeat.set(0.3, 0.3);
   // plinth + terrace
   g.add(metricUV(box(-18, 16, F - 0.8, F - 0.02, -50, -35.6, mConc)));
   g.add(metricUV(box(-16, 21, F - 0.02, F + 0.02, -48, -38, mOak)));
@@ -58,7 +60,7 @@ export function buildHouse(uniforms: Record<string, THREE.IUniform>, env: { valu
     const pz = open ? zf - 0.12 : zf;
     const px = open ? x - pw * 0.92 : x;
     const pane = box(px, px + pw, F + 0.02, F + 3.4, pz - 0.01, pz + 0.01, mGlass); pane.castShadow = false; gl.add(pane);
-    gl.add(box(x - 0.03, x + 0.03, F, F + 3.4, zf - 0.04, zf + 0.04, mBronze));
+    if (!open && !(x > -3.5 && x < 7)) gl.add(box(x - 0.03, x + 0.03, F, F + 3.4, zf - 0.04, zf + 0.04, mBronze));
   }
   for (let z = -48; z < -38; z += 2.5) {
     const pane = box(21.29, 21.31, F + 0.02, F + 3.4, z, z + 2.5, mGlass); pane.castShadow = false; gl.add(pane);
@@ -72,7 +74,7 @@ export function buildHouse(uniforms: Record<string, THREE.IUniform>, env: { valu
   const mLight = new THREE.MeshBasicMaterial({ color: 0xffd9a8 });
   for (const z of [-47, -42, -39.2, -36]) g.add(box(-15, 20, F + 3.385, F + 3.395, z - 0.03, z + 0.03, mLight));
   // interior: a rug, a kitchen bench in travertine at the east end
-  const mTrav = new THREE.MeshStandardMaterial({ map: travertine([1, 1]), roughness: 0.6 });
+  const mTrav = new THREE.MeshStandardMaterial({ map: tex('studio-limestone.webp'), color: 0xe6dfd2, roughness: 0.48 });
   (mTrav.map as THREE.Texture).repeat.set(0.4, 0.4);
   g.add(metricUV(box(13, 19.5, F, F + 0.92, -45.5, -44.4, mTrav)));
   const rug = box(-3, 6, F + 0.02, F + 0.035, -46, -39.5, new THREE.MeshStandardMaterial({ color: 0x8f7b6e, roughness: 1 })); rug.castShadow = false; g.add(rug);
@@ -107,7 +109,7 @@ float caustic(vec2 p){
 }`).replace('#include <map_fragment>', `#include <map_fragment>
   float c = caustic(vWp.xz) + 0.6*caustic(vWp.xz*1.37+3.1);
   diffuseColor.rgb *= vec3(0.45,0.62,0.66);
-  diffuseColor.rgb += vec3(0.75,0.92,0.95) * pow(max(c-1.05,0.),1.6) * 0.32 * smoothstep(-0.05,0.08,uSun.y);`);
+  diffuseColor.rgb += vec3(0.75,0.92,0.95) * pow(max(c-0.95,0.),1.4) * 0.95 * smoothstep(-0.05,0.08,uSun.y);`);
   };
   const pf = new THREE.Mesh(new THREE.PlaneGeometry(P.x1 - P.x0, P.z1 - P.z0 + 0.25), floorMat);
   pf.rotation.x = -Math.PI / 2; pf.position.set((P.x0 + P.x1) / 2, P.floor + 0.002, (P.z0 + P.z1 + 0.25) / 2); pf.receiveShadow = true; g.add(pf);
@@ -189,7 +191,7 @@ export function buildFurniture() {
   const c1 = chair(-2.4); c1.position.set(2.2, F, -41.2); g.add(c1);
   const c2 = chair(2.6); c2.position.set(-1.0, F, -41.6); g.add(c2);
   // low curved sofa facing the aquarium? no: the Plinth table and Halo pendant at the dining end
-  const trav = new THREE.MeshStandardMaterial({ map: travertine([1, 1]), roughness: 0.55 });
+  const trav = new THREE.MeshStandardMaterial({ map: tex('studio-limestone.webp'), color: 0xe6dfd2, roughness: 0.48 });
   (trav.map as THREE.Texture).repeat.set(1, 0.6);
   const slab = new THREE.Mesh(new RoundedBoxGeometry(3.2, 0.1, 1.05, 3, 0.02), trav); slab.position.set(9.5, F + 0.74, -43.2);
   const drum = (x: number, z: number, r: number) => { const d = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.04, 0.69, 48), trav); d.position.set(x, F + 0.345, z); return d; };
@@ -209,7 +211,7 @@ export function buildFurniture() {
   // "Shoal" sofa: a 6 m gently curved bouclé bench facing the aquarium, a low back rising along its outer edge
   const R0 = 6.3, R1 = 7.15, A0 = Math.PI * 1.36, A1 = Math.PI * 1.64;
   const sofaShape = new THREE.Shape(); sofaShape.absarc(0, 0, R1, A0, A1, false); sofaShape.absarc(0, 0, R0, A1, A0, true);
-  const boucle = new THREE.MeshStandardMaterial({ color: 0xeee6da, roughness: 1 });
+  const boucle = new THREE.MeshStandardMaterial({ map: tex('rough_linen.webp', 0.8, 0.8), normalMap: tex('rough_linen-n.webp', 0.8, 0.8, false), color: 0xe9dfcf, roughness: 0.95 });
   const sofa = new THREE.Mesh(new THREE.ExtrudeGeometry(sofaShape, { depth: 0.3, bevelEnabled: true, bevelThickness: 0.09, bevelSize: 0.09, bevelSegments: 6, curveSegments: 64 }), boucle);
   sofa.rotation.x = -Math.PI / 2; sofa.position.set(-6.5, F + 0.1, -52.6); sofa.castShadow = true; sofa.receiveShadow = true;
   const sofaBack = new THREE.Shape(); sofaBack.absarc(0, 0, R1, A0 + 0.02, A1 - 0.02, false); sofaBack.absarc(0, 0, R1 - 0.22, A1 - 0.02, A0 + 0.02, true);

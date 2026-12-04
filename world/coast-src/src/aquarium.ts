@@ -6,44 +6,41 @@ import { rng } from './flora';
 // (cda-social.github.io/aquarium); they school by boids and swim by a wave run down the body in the vertex shader.
 const F = FLOOR;
 export const TANK = { x0: -12, x1: -1, y0: F + 0.35, y1: F + 2.95, z0: -48.15, z1: -46.95 };
-export function buildTankShell(uniforms: Record<string, THREE.IUniform>) {
+// The aquarium is Nachat's own tank (cda-social.github.io/aquarium, CC0 models, textures and code): his built
+// tetra-tank page runs unchanged in a same-origin frame, and each picture it draws is copied onto the wall here.
+export function buildTankShell(_uniforms: Record<string, THREE.IUniform>, base: string, wantNow: boolean) {
   const g = new THREE.Group(); const T = TANK;
-  // the water volume: lit from above, bluer with depth and distance (back panel)
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(T.x1 - T.x0, T.y1 - T.y0), new THREE.ShaderMaterial({
-    uniforms: { uTime: uniforms.uTime },
-    vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `uniform float uTime; varying vec2 vUv;
-    void main(){ vec3 top = vec3(0.18,0.62,0.70), bot = vec3(0.02,0.16,0.24);
-      vec3 c = mix(bot, top, pow(vUv.y, 1.6));
-      float rays = 0.0; for (int i=0;i<5;i++){ float fi=float(i); rays += smoothstep(0.035,0.0,abs(fract(vUv.x*1.6 + vUv.y*0.18*(fi-2.) + fi*0.37 + sin(uTime*0.2+fi)*0.03)-0.5)) * vUv.y; }
-      c += vec3(0.25,0.45,0.45)*rays*0.35;
-      gl_FragColor = vec4(c*1.1,1.);
-      #include <colorspace_fragment>
-    }`,
-  }));
-  back.position.set((T.x0 + T.x1) / 2, (T.y0 + T.y1) / 2, T.z0 + 0.01); g.add(back);
-  // sand + stones + kelp ribbons
-  const sand = new THREE.Mesh(new THREE.BoxGeometry(T.x1 - T.x0, 0.18, T.z1 - T.z0), new THREE.MeshStandardMaterial({ color: 0xd9c7a3, roughness: 1, emissive: 0x2a3a3a }));
-  sand.position.set((T.x0 + T.x1) / 2, T.y0 + 0.09, (T.z0 + T.z1) / 2); g.add(sand);
-  const r = rng(5);
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x5f6a66, roughness: 0.9, emissive: 0x0d2226 });
-  for (let i = 0; i < 16; i++) { const s = new THREE.Mesh(new THREE.DodecahedronGeometry(0.1 + r() * 0.22, 1), stoneMat); s.scale.y = 0.6; s.position.set(T.x0 + 0.3 + r() * (T.x1 - T.x0 - 0.6), T.y0 + 0.2, T.z0 + 0.2 + r() * 0.5); g.add(s); }
-  const kelpMat = new THREE.MeshStandardMaterial({ color: 0x5f7a2a, roughness: 0.7, side: THREE.DoubleSide, emissive: 0x10240c });
-  kelpMat.onBeforeCompile = (s) => { s.uniforms.uTime = uniforms.uTime; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', '#include <begin_vertex>\n float hh = position.y + 1.2; transformed.x += sin(uTime*0.9 + hh*2.2 + instanceMatrix[3].x*3.) * 0.08 * hh*hh; transformed.z += cos(uTime*0.7 + hh*1.7) * 0.03*hh;'); };
-  const kg = new THREE.PlaneGeometry(0.09, 2.4, 1, 16);
-  const kelp = new THREE.InstancedMesh(kg, kelpMat, 40); const m = new THREE.Matrix4();
-  for (let i = 0; i < 40; i++) { const h = 0.5 + r() * 0.5; m.compose(new THREE.Vector3(T.x0 + 0.2 + r() * (T.x1 - T.x0 - 0.4), T.y0 + 0.18 + 1.2 * h, T.z0 + 0.15 + r() * 0.35), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r() * 3, 0)), new THREE.Vector3(1, h, 1)); kelp.setMatrixAt(i, m); }
-  g.add(kelp);
-  // front glass: a faint reflection and a bronze frame
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(T.x1 - T.x0, T.y1 - T.y0), new THREE.MeshStandardMaterial({ color: 0x9fd8dc, transparent: true, opacity: 0.08, roughness: 0.02, metalness: 0.9, depthWrite: false }));
+  const cv = document.createElement('canvas'); cv.width = 1100; cv.height = 340;
+  const cx = cv.getContext('2d')!; cx.fillStyle = '#06121c'; cx.fillRect(0, 0, cv.width, cv.height);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  // crop his tank's own frame off: the middle of his picture fills our glass
+  tex.repeat.set(0.86, 0.80); tex.offset.set(0.07, 0.12);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(T.x1 - T.x0, T.y1 - T.y0), new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.25, 1.25, 1.25) }));
+  screen.position.set((T.x0 + T.x1) / 2, (T.y0 + T.y1) / 2, T.z1 - 0.02); g.add(screen);
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(T.x1 - T.x0, T.y1 - T.y0), new THREE.MeshStandardMaterial({ color: 0x9fb8c0, transparent: true, opacity: 0.06, roughness: 0.02, metalness: 0.9, depthWrite: false }));
   glass.position.set((T.x0 + T.x1) / 2, (T.y0 + T.y1) / 2, T.z1); g.add(glass);
   const fr = new THREE.MeshStandardMaterial({ color: 0x2e2722, metalness: 0.8, roughness: 0.35 });
   const bar = (w: number, h: number, x: number, y: number) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.12), fr); b.position.set(x, y, T.z1 + 0.02); g.add(b); };
   bar(T.x1 - T.x0 + 0.2, 0.1, (T.x0 + T.x1) / 2, T.y0 - 0.05); bar(T.x1 - T.x0 + 0.2, 0.1, (T.x0 + T.x1) / 2, T.y1 + 0.05); bar(0.1, T.y1 - T.y0 + 0.2, T.x0 - 0.05, (T.y0 + T.y1) / 2); bar(0.1, T.y1 - T.y0 + 0.2, T.x1 + 0.05, (T.y0 + T.y1) / 2);
-  // tank glow onto the room
-  const l = new THREE.RectAreaLight ? null : null; void l;
-  const p1 = new THREE.PointLight(0x5fc8d0, 3.5, 6, 1.5); p1.position.set(-6.5, F + 1.6, -45.6); g.add(p1);
-  return g;
+  const p1 = new THREE.PointLight(0x3f7fb0, 2.5, 6, 1.5); p1.position.set(-6.5, F + 1.6, -45.6); g.add(p1);
+  let frames = 0; let started = false; let frameEl: HTMLIFrameElement | null = null;
+  function start() {
+    if (started) return; started = true;
+    const fr2 = document.createElement('iframe');
+    fr2.src = base + 'vendor/nachat/tetra-tank.html';
+    fr2.title = 'aquarium'; fr2.setAttribute('aria-hidden', 'true'); fr2.tabIndex = -1;
+    Object.assign(fr2.style, { position: 'fixed', left: '0', top: '0', width: cv.width + 'px', height: cv.height + 'px', border: '0', zIndex: '-1', pointerEvents: 'none' });
+    document.body.appendChild(fr2); frameEl = fr2;
+    const hook = () => {
+      const aq = (fr2.contentWindow as any)?.__aq;
+      if (!aq || !aq.composer) { setTimeout(hook, 200); return; }
+      const orig = aq.composer.render.bind(aq.composer);
+      aq.composer.render = (dt: number) => { orig(dt); cx.drawImage(aq.renderer.domElement, 0, 0, cv.width, cv.height); tex.needsUpdate = true; frames++; };
+    };
+    hook();
+  }
+  if (wantNow) start();
+  return { group: g, start, frames: () => frames, stop: () => { frameEl?.remove(); frameEl = null; } };
 }
 type School = { mesh: THREE.InstancedMesh; pos: THREE.Vector3[]; vel: THREE.Vector3[]; size: number; speed: number; axisLen: number };
 export async function loadFish(uniforms: Record<string, THREE.IUniform>, lowQ: boolean, base: string) {

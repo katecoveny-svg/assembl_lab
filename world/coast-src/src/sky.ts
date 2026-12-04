@@ -7,9 +7,9 @@ float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h
 float fbm2(vec2 p){ float s=0., a=.5; for(int i=0;i<5;i++){ s+=a*n2(p); p=p*2.03+vec2(1.7,9.2); a*=.5;} return s; }
 vec3 hazeCol(vec3 d){
   float s = max(dot(normalize(vec3(d.x,0.,d.z)), normalize(vec3(uSun.x,0.,uSun.z))), 0.);
-  vec3 gold = mix(vec3(1.0,0.62,0.34), vec3(0.95,0.46,0.38), uDusk);
-  vec3 away = mix(vec3(0.62,0.62,0.72), vec3(0.40,0.32,0.44), uDusk);
-  return mix(away, gold, pow(s, 2.5));
+  vec3 gold = mix(vec3(1.0,0.60,0.30), vec3(0.98,0.45,0.34), uDusk);
+  vec3 away = mix(vec3(0.78,0.66,0.62), vec3(0.46,0.34,0.44), uDusk);
+  return mix(away, gold, pow(s, 1.6));
 }
 vec3 skyCol(vec3 d){
   d = normalize(d);

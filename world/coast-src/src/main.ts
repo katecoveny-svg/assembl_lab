@@ -4,7 +4,11 @@ import { createSky } from './sky';
 import { createOcean } from './ocean';
 import { buildCoastFlora, floraTime, pohutukawa, placeOnGround } from './flora';
 import { buildHouse, buildFurniture } from './house';
-import { buildTankShell, loadFish } from './aquarium';
+import { buildTankShell } from './aquarium';
+import { buildGrass } from './grass';
+import { tex } from './assets';
+// @ts-ignore lifted JS
+import { buildCoastalPohutukawa, buildRengarengaDrifts } from './herobits.js';
 import { createPost } from './post';
 
 const q = new URLSearchParams(location.search);
@@ -24,6 +28,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const scene = new THREE.Scene();
+const camera0 = 0;
 const camera = new THREE.PerspectiveCamera(innerWidth < innerHeight ? 62 : 46, innerWidth / innerHeight, 0.08, 6000);
 
 const U = {
@@ -37,11 +42,28 @@ scene.add(buildCoastFlora(lowQ));
 const env = { value: null as THREE.Texture | null };
 scene.add(buildHouse(U, env, lowQ));
 scene.add(buildFurniture());
-scene.add(buildTankShell(U));
+const tank = buildTankShell(U, BASE, STILL !== null && STILL >= 0.55);
+scene.add(tank.group);
+scene.add(buildGrass(U.uTime, lowQ));
 scene.fog = new THREE.FogExp2(0xe0b496, 0.0016);
 
-// the hero pōhutukawa the camera rises past, with a tūī in it
-const heroTree = pohutukawa(4242, 1.15, 0.7); heroTree.rotation.y = 2.2; placeOnGround(heroTree, 15, -19, 0.3); scene.add(heroTree);
+// coastal pōhutukawa: the live hero's builder (agency-home/hero/scene.js) with its bark and flowering-spray textures
+const barkMat = new THREE.MeshStandardMaterial({ map: tex('pohutukawa-bark.webp'), normalMap: tex('pohutukawa-bark-n.webp', 1, 1, false), normalScale: new THREE.Vector2(1.15, 1.15), vertexColors: true, roughness: 0.94, side: THREE.DoubleSide });
+const sprayTex = tex('pohutukawa-sprays.webp');
+const sprayMat = new THREE.MeshStandardMaterial({ map: sprayTex, alphaTest: 0.36, side: THREE.DoubleSide, roughness: 0.72, vertexColors: true });
+const PERCH = new THREE.Vector3(13.4, height(14.5, -12) + 2.55, -11.0);
+const KPERCH = new THREE.Vector3(0.4, height(-0.8, -28) + 1.6, -28.4);
+const TREES: [number, number, number, number, number][] = [[14.8, -12.2, 1.1, 0.4, 257], [-0.9, -28.0, 0.66, 1.2, 311], [-28, -22, 1.5, 2.0, 501], [-14, -19, 1.3, 0.9, 77], [24, -20, 1.45, 2.6, 913], [33, -14, 1.4, 1.1, 41], [-40, -12, 1.5, 0.3, 66], [48, -4, 1.4, 2.2, 15], [-55, -6, 1.6, 1.5, 29], [62, 6, 1.4, 0.8, 88], [-70, 2, 1.5, 2.9, 99], [6, -18, 1.1, 3.0, 123]];
+for (const [x, z, s, ry, seed] of (lowQ ? TREES.slice(0, 8) : TREES)) {
+  const t = buildCoastalPohutukawa(seed, barkMat, sprayMat, seed === 257, []);
+  t.position.set(x, height(x, z) - 0.25, z); t.rotation.y = ry; t.scale.setScalar(s);
+  t.traverse((o: THREE.Object3D) => { (o as THREE.Mesh).castShadow = true; (o as THREE.Mesh).receiveShadow = true; });
+  scene.add(t);
+}
+// rengarenga drifts (the hero's builder) along the bluff top and the terrace edge
+const beds: number[][] = [];
+for (const [x, z, n] of [[-20, -33.5, 9], [-24, -30, 8], [16, -31, 8], [20, -28, 7], [10, -14, 8], [-8, -17, 8], [28, -24, 7], [-30, -26, 8], [12, -10, 6]]) beds.push([x, height(x, z) - 0.03, z, n]);
+const reng = new THREE.Group(); buildRengarengaDrifts(reng, beds); reng.children.forEach((c) => c.scale.setScalar(1)); scene.add(reng);
 
 // sun + sky light
 const sun = new THREE.DirectionalLight(0xffd2a0, 2.6);
@@ -90,14 +112,16 @@ const K: [number, number[], number[]][] = [
   [0.00, [30, 3.4, 300], [-70, 9, 300]],
   [0.12, [12, 4.2, 215], [-55, 9, 175]],
   [0.24, [2, 6.0, 130], [-6, 8, 0]],
-  [0.36, [6, 6.6, 58], [0, 9, -30]],
-  [0.48, [12, 11.5, 3], [2, 10.5, -40]],
-  [0.58, [9, 12.4, -24], [-2, 10.6, -42]],
+  [0.34, [6, 6.6, 40], [11, 6.5, -10]],
+  [0.45, [13.4 - 0.6, 0, -11.0 + 1.2], [13.4 + 0.1, 0, -11.0]],
+  [0.53, [9, 12.6, -21], [-2, 10.6, -42]],
+  [0.60, [5.5, 12.3, -26.0], [-2, 10.4, -40]],
   [0.68, [4, 11.6, -33.5], [-4, 11.2, -46]],
   [0.78, [-1.5, 11.3, -41.5], [-6.5, 11.2, -48]],
   [0.87, [3, 11.4, -40.6], [9.5, 11, -43.5]],
-  [1.00, [-6, 21, 6], [0, 11.2, -40]],
+  [1.00, [3, 15.5, -11], [0, 11.6, -42]],
 ];
+K[4][1][1] = PERCH.y + 0.14; K[4][2][1] = PERCH.y + 0.04;
 const posCurve = new THREE.CatmullRomCurve3(K.map((k) => new THREE.Vector3(...k[1])), false, 'centripetal');
 const lookCurve = new THREE.CatmullRomCurve3(K.map((k) => new THREE.Vector3(...k[2])), false, 'centripetal');
 // map scroll t to curve parameter u so each knot lands at its t
@@ -118,14 +142,14 @@ function lightFor(t: number) {
   U.uDusk.value = dusk;
   sun.position.copy(sun.target.position).addScaledVector(U.uSun.value, 200);
   sun.intensity = 2.8 * (1 - dusk * 0.55);
-  sun.color.setRGB(1, 0.78 - dusk * 0.15, 0.55 - dusk * 0.2);
+  sun.color.setRGB(1, 0.72 - dusk * 0.12, 0.42 - dusk * 0.12); // Akella 24-nest look.ts sun colour (1, .72, .42)
   hemi.intensity = 0.85 - dusk * 0.35;
   hemi.color.setRGB(0.72 - dusk * 0.2, 0.76 - dusk * 0.3, 0.88 - dusk * 0.2);
   const inside = 2.2 + dusk * 5; interiorA.intensity = inside; interiorB.intensity = inside;
   (scene.fog as THREE.FogExp2).color.setRGB(0.88 - dusk * 0.3, 0.70 - dusk * 0.3, 0.6 - dusk * 0.15);
   (scene.fog as THREE.FogExp2).density = 0.0014 + dusk * 0.0006;
   U.uFogD.value = (scene.fog as THREE.FogExp2).density;
-  renderer.toneMappingExposure = 1.0 + dusk * 0.25;
+  renderer.toneMappingExposure = 1.05 + dusk * 0.6;
 }
 
 const post = createPost(renderer, scene, camera, lowQ);
@@ -157,7 +181,7 @@ function frame(dt: number, time: number) {
   cur = reduced || STILL !== null ? target : cur + (target - cur) * Math.min(1, dt * 4);
   U.uTime.value = time; floraTime.value = time;
   lightFor(cur); placeCamera(cur); refreshEnv();
-  birds?.update(dt); fish?.step(dt, time);
+  birds?.update(dt); if (cur > 0.45) tank.start();
   // shafts toward the sun when it is in front of us
   sunNdc.copy(camera.position).addScaledVector(U.uSun.value, 1000).project(camera);
   const facing = sunNdc.z < 1 ? 1 : 0;
@@ -173,14 +197,14 @@ async function lazyLoad() {
   try {
     const { perchedBird } = await import('./birds');
     const tui = perchedBird('tui', 0.32, lowQ, 3);
-    // on the hero pōhutukawa's seaward limb, facing the path
-    tui.holder.position.set(13.2, height(15, -19) + 3.35, -16.6); tui.holder.rotation.y = -0.6; scene.add(tui.holder);
+    // on the hero pōhutukawa's seaward limb, right on the camera path (t ≈ 0.45)
+    tui.holder.position.copy(PERCH); tui.holder.rotation.y = 0.15; scene.add(tui.holder);
     const ker = perchedBird('kereru', 0.5, lowQ, 7);
-    ker.holder.position.set(-19.5, FLOOR + 1.7, -34.2); ker.holder.rotation.y = 0.9; scene.add(ker.holder);
+    ker.holder.position.copy(KPERCH); ker.holder.rotation.y = 0.5; scene.add(ker.holder);
     tui.bird.setAttention(camera.position); ker.bird.setAttention(camera.position);
     birds = { update: (dt) => { tui.bird.update(dt); ker.bird.update(dt); } };
   } catch (e) { console.warn('birds', e); }
-  try { fish = await loadFish(U, lowQ, BASE); scene.add(fish.group); } catch (e) { console.warn('fish', e); }
+
 }
 
 const clock = new THREE.Timer();
@@ -194,6 +218,7 @@ function loop() {
 (async () => {
   if (STILL !== null) {
     await lazyLoad();
+    if (STILL >= 0.55) { const t0 = performance.now(); while (tank.frames() < 8 && performance.now() - t0 < 90000) await new Promise((r) => setTimeout(r, 250)); tank.stop(); }
     for (let i = 0; i < 4; i++) { time += 1 / 30; frame(1 / 30, time); }
     document.getElementById('loading')!.style.display = 'none';
     document.querySelectorAll<HTMLElement>('.hero,.rail li,.hint').forEach((e) => (e.style.transition = 'none'));

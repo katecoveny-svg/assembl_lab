@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { tex } from './assets';
 // One analytic landform: a bay with a beach, a bluff up to a house terrace, headlands both sides.
 export const SEA = 0;
 export const FLOOR = 10; // house floor level
@@ -66,7 +67,8 @@ export function buildTerrain(lowQ: boolean) {
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, map: tex('aerial_grass_rock.webp', 160, 160), normalMap: tex('aerial_grass_rock-n.webp', 160, 160, false) });
+  m.color.setScalar(1.25);
   const mesh = new THREE.Mesh(g, m);
   mesh.receiveShadow = true;
   return mesh;

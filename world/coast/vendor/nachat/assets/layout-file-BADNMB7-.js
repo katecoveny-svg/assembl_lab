@@ -1,0 +1,1 @@
+var e=1,t=()=>`${Date.now().toString(36)}${(e++).toString(36)}`;async function n(e,t){try{let n=await fetch(`${e}layouts/${t}.json`,{cache:`no-store`});if(!n.ok)return null;let r=await n.json();return r&&typeof r==`object`?r:null}catch{return null}}export{t as n,n as t};

@@ -5,6 +5,7 @@ import { buildSpeciesGeometry } from '@plant/geometry/botanicalBuilders.js';
 // @ts-ignore
 import { NZ_PLANTS } from '@plant/data/nzPlants.js';
 import { height, coastZ, fbm } from './terrain';
+import { tex } from './assets';
 
 export function rng(seed: number) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const wind = { value: 0 };
@@ -154,7 +155,7 @@ export function rock(seed: number, size: number) {
     p.setXYZ(i, v.x, v.y, v.z);
   }
   g.computeVertexNormals();
-  if (!rockMat) rockMat = new THREE.MeshStandardMaterial({ color: 0x5d564f, roughness: 0.9, flatShading: false });
+  if (!rockMat) rockMat = new THREE.MeshStandardMaterial({ map: tex('rock_face_03.webp', 2, 2), normalMap: tex('rock_face_03-normal.webp', 2, 2, false), normalScale: new THREE.Vector2(1.2, 1.2), color: 0x8a8378, roughness: 0.92 });
   const mesh = new THREE.Mesh(g, rockMat); mesh.scale.setScalar(size); mesh.castShadow = true; mesh.receiveShadow = true;
   return mesh;
 }
@@ -164,7 +165,7 @@ export function buildCoastFlora(lowQ: boolean) {
   const r = rng(11);
   // pōhutukawa along the bluff top and clinging to the slope
   const pts: [number, number, number][] = [[-28, -22, 1.05], [-14, -19, 0.9], [20, -20, 1.1], [33, -14, 1.0], [-40, -12, 0.95], [48, -4, 1.0], [-55, -6, 1.1], [8, -16, 0.75], [62, 6, 0.9], [-70, 2, 1.0]];
-  for (const [x, z, s] of (lowQ ? pts.slice(0, 7) : pts)) {
+  for (const [x, z, s] of ([] as typeof pts)) {
     const t = pohutukawa(Math.floor(x * 13 + z * 7), s);
     t.rotation.y = r() * 0.6 - 0.3;
     root.add(placeOnGround(t, x, z, 0.3));
@@ -186,9 +187,10 @@ export function buildCoastFlora(lowQ: boolean) {
   for (let i = 0; i < nR; i++) {
     const side = r() < 0.5 ? 1 : -1;
     const x = side > 0 ? 55 + r() * 70 : -70 - r() * 70;
-    const z = coastZ(x) + (r() - 0.6) * 14;
-    const rr = rock(i * 17 + 3, 0.7 + r() * r() * 3.5); rr.rotation.y = r() * 6;
-    root.add(placeOnGround(rr, x, z, 0.3));
+    const z = coastZ(x) + (r() - 0.35) * 7;
+    const rr = rock(i * 17 + 3, 0.6 + r() * r() * 3.2); rr.rotation.y = r() * 6;
+    const gx = x, gz = z; rr.position.set(gx, Math.max(height(gx, gz), -1.2) - 0.35 * rr.scale.y, gz);
+    root.add(rr);
   }
   return root;
 }
