@@ -130,7 +130,7 @@ function buildFlutedLimb(points, r0, r1, rings, sides, phase) {
       const ridged = r * (1.0 + ridge + gnarl);
       const v = c.clone().addScaledVector(frames.normals[i], Math.cos(ang) * ridged).addScaledVector(frames.binormals[i], Math.sin(ang) * ridged);
       pos.push(v.x, v.y, v.z);
-      uvs.push((j / sides) * Math.max(0.85, r0 * 4.5), (f * len) / 0.85);
+      uvs.push((j / sides) * Math.max(1.2, r0 * 8.0), (f * len) / Math.max(0.28, r0 * 6.5));
       const patina = 0.92 - 0.34 * groove + 0.08 * Math.sin(4 * twist + f * 9);
       const moss = Math.max(0, Math.sin(ang) * 0.5 + 0.35) * 0.16;
       cols.push(patina * 0.92, patina * (0.94 + moss), patina * 0.86);
@@ -448,12 +448,13 @@ async function boot() {
   const trunk = buildFlutedLimb([new THREE.Vector3(6.8, -1.2, 4.9), new THREE.Vector3(6.2, 0.3, 4.5), new THREE.Vector3(5.6, 1.5, 4.1), new THREE.Vector3(5.1, 2.3, 3.8)], 0.42, 0.24, 34, 24, 0.4);
   bot.add(new THREE.Mesh(trunk.geo, barkMat));
 
-  const perchBough = buildFlutedLimb([new THREE.Vector3(5.55, 1.62, 4.08), new THREE.Vector3(4.55, 1.88, 3.92), new THREE.Vector3(3.45, 2.02, 3.72), new THREE.Vector3(2.35, 2.06, 3.55), new THREE.Vector3(1.35, 2.18, 3.38)], 0.165, 0.052, 42, 24, 1.8);
+  // Slender natural mossy-bark Pōhutukawa perch twig (real ~3.8 cm perch thickness, zero stretched log!)
+  const perchBough = buildFlutedLimb([new THREE.Vector3(5.55, 1.68, 4.08), new THREE.Vector3(4.55, 1.92, 3.92), new THREE.Vector3(3.45, 2.04, 3.72), new THREE.Vector3(2.35, 2.08, 3.55), new THREE.Vector3(1.35, 2.18, 3.38)], 0.044, 0.014, 48, 22, 1.8);
   bot.add(new THREE.Mesh(perchBough.geo, barkMat));
 
-  // Seat Tūī claws PHYSICALLY onto top bark surface (r at t=0.56 is ~0.095 -> +0.088 seats toes into bark, ZERO floating!)
+  // Seat verbatim Manu Tūī claws directly around the slender perch twig (ZERO floating!)
   const perchPoint = perchBough.curve.getPointAt(0.56).clone();
-  perchPoint.y += 0.088;
+  perchPoint.y += 0.012;
 
   const branches = [
     [[5.15, 2.25, 3.85], [4.45, 3.05, 3.25], [3.55, 3.45, 2.75], [2.55, 3.55, 2.55]],
@@ -531,7 +532,7 @@ async function boot() {
   // Scroll-Driven Cinematic Camera Spline (Tūī -> Canopy -> Pool Caustics -> Real Interior & Aquarium -> Gulf)
   const p = perchPoint;
   const camPath = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(p.x - 0.14, p.y + 0.28, p.z + 1.06),
+    new THREE.Vector3(p.x - 0.12, p.y + 0.21, p.z + 1.12),
     new THREE.Vector3(p.x + 1.05, p.y + 0.56, p.z + 3.05),
     new THREE.Vector3(2.85, 2.65, 8.85),
     new THREE.Vector3(1.65, 1.55, -0.45),
@@ -539,7 +540,7 @@ async function boot() {
   ], false, 'centripetal');
 
   const lookPath = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(p.x - 0.15, p.y + 0.19, p.z - 0.04),
+    new THREE.Vector3(p.x - 0.14, p.y + 0.16, p.z - 0.04),
     new THREE.Vector3(0.4, 1.3, 1.2),
     new THREE.Vector3(-1.6, -0.45, 4.4),
     new THREE.Vector3(-1.65, 1.22, -4.6),

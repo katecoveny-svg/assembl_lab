@@ -1,330 +1,37 @@
 import * as THREE from '../pavilion/vendor/three.webgpu.min.js';
 
 const {
-  vec3, float, sin, cos, pow, mix, max, dot, normalize,
-  normalWorld, positionWorld, cameraPosition, uniform, attribute
+  Bone: $f, Group: Hr, Skeleton: Nh, BufferGeometry: Qt, Vector3: T,
+  Float32BufferAttribute: Te, InstancedBufferAttribute: Xn,
+  MeshPhysicalMaterial: bc, Uint16BufferAttribute: bh, Mesh: dt,
+  SphereGeometry: eo, MeshPhysicalNodeMaterial: hy, Quaternion: it,
+  TorusGeometry: kh, Color: me, MeshStandardMaterial: pn, Euler: qs,
+  InstancedMesh: r_, Matrix4: re, SkinnedMesh: s_, DoubleSide: Ns
+} = THREE;
+
+const {
+  uniform: te, attribute: zt, uv: ur, abs: bi, fract: Hi, float: N,
+  instanceIndex: gn, exp: Uc, smoothstep: Oe, sin: Nt, cos: rs,
+  positionLocal: mt, normalLocal: js, mx_noise_float: sp, vec3: L,
+  clamp: Ct, mix: he, max: wt, normalize: kt, normalView: be,
+  tangentView: zd, positionViewDirection: Le, dot: Js, sqrt: xi, pow: nr
 } = THREE.TSL;
 
-// Museum-grade Aotearoa Tūī (Prosthemadera novaeseelandiae)
-// 11-section anatomical loft + 2,800+ shingled frayed feathers + 136 curled pōi + 110 collar filaments
-// Feet & toes grounded precisely at y = 0 in local space so claws physically wrap the bark surface!
+
+const Fu={kotare:{id:"kotare",name:"Kōtare",english:"NZ Kingfisher",scientific:"Todiramphus sanctus",scaleMeters:.105,seed:1207,sections:[{y:.04,z:-.34,a:44,w:.045,rd:.036,rv:.04},{y:.13,z:-.25,a:46,w:.175,rd:.125,rv:.155},{y:.24,z:-.15,a:50,w:.255,rd:.185,rv:.225},{y:.37,z:-.05,a:54,w:.295,rd:.21,rv:.268},{y:.51,z:.02,a:60,w:.305,rd:.215,rv:.265},{y:.64,z:.06,a:68,w:.278,rd:.205,rv:.228},{y:.74,z:.08,a:72,w:.232,rd:.19,rv:.195},{y:.85,z:.12,a:52,w:.205,rd:.192,rv:.175},{y:.9,z:.2,a:28,w:.165,rd:.165,rv:.145},{y:.9,z:.29,a:10,w:.105,rd:.112,rv:.092},{y:.88,z:.35,a:2,w:.055,rd:.055,rv:.048}],throat:[4.6,7.6],spine:{tail:.3,hips:1.9,spine:3.1,chest:4.3,neck1:5.5,neck2:6.2,head:6.9},eye:{s:8.15,phi:.55,radius:.042,inset:.82},bill:{length:.64,radius:.052,droop:.005,color:1053721,lowerBaseColor:14469028,dagger:!0},skin:1185820,looks:{body:{width:.049,aspect:2.05,rowStep:.38,spacing:.76,tilt:12,lift:1,cup:.28,base:332056,tip:665910,iriStrength:.96,thick:[340,470],rough:.42,iriTint:1099972},back:{width:.05,aspect:2.1,rowStep:.37,spacing:.73,tilt:11,lift:.9,cup:.3,base:331800,tip:600890,iriStrength:.98,thick:[345,480],rough:.38,iriTint:968396},rump:{width:.049,aspect:2.15,rowStep:.37,spacing:.73,tilt:10,lift:.85,cup:.28,base:398368,tip:930888,iriStrength:1,thick:[365,480],rough:.35,iriTint:1222888},crown:{width:.029,aspect:1.75,rowStep:.41,spacing:.76,tilt:10,lift:.5,cup:.34,base:266774,tip:601396,iriStrength:.98,thick:[340,455],rough:.36,iriTint:1362344,channel:2},mask:{width:.025,aspect:1.65,rowStep:.43,spacing:.77,tilt:8,lift:.25,cup:.28,base:395017,tip:1119256,iriStrength:.14,thick:[240,320],rough:.78,iriTint:1845812},lore:{width:.022,aspect:1.5,rowStep:.45,spacing:.77,tilt:7,lift:.2,cup:.25,base:12751968,tip:15915442,iriStrength:.02,thick:[180,220],rough:.82,iriTint:15125668},collar:{width:.04,aspect:1.85,rowStep:.38,spacing:.76,tilt:10,lift:.75,cup:.26,base:12620382,tip:15915700,iriStrength:.04,thick:[180,230],rough:.8,iriTint:15520942},belly:{width:.052,aspect:2.25,rowStep:.36,spacing:.73,tilt:11,lift:1.15,cup:.24,base:11960910,tip:15254932,iriStrength:.05,thick:[185,240],rough:.82,iriTint:14859402},flank:{width:.054,aspect:2.35,rowStep:.36,spacing:.73,tilt:12,lift:1.2,cup:.22,base:11039296,tip:14461042,iriStrength:.05,thick:[185,240],rough:.84,iriTint:14066798},wingCovert:{width:.047,aspect:2.1,rowStep:.42,spacing:.73,tilt:7,lift:.3,cup:.3,base:331802,tip:732228,iriStrength:.96,thick:[360,480],rough:.38,iriTint:1348316}},tracts:[{name:"belly",look:"belly",region:{kind:"band",s:[0,6.2],phi:[0,.46],soft:.4}},{name:"flank",look:"flank",region:{kind:"band",s:[1,4.6],phi:[.3,.54],soft:.4}},{name:"back",look:"back",region:{kind:"band",s:[1.6,6.2],phi:[.5,1]}},{name:"rump",look:"rump",region:{kind:"band",s:[0,2.1],phi:[.44,1],soft:.3}},{name:"collar",look:"collar",region:{kind:"band",s:[5.4,7],phi:[0,.92],soft:.35}},{name:"chin",look:"collar",region:{kind:"band",s:[6.8,10.3],phi:[0,.4],soft:.18}},{name:"crown",look:"crown",region:{kind:"band",s:[6.7,10.2],phi:[.6,1],soft:.25}},{name:"mask",look:"mask",region:{kind:"band",s:[6.8,9.6],phi:[.34,.64],soft:.15}},{name:"lore",look:"lore",region:{kind:"blob",at:[9.15,.52],r:[.55,.13]}}],wing:{shoulder:[.22,.58,-.02],upper:.12,fore:.15,hand:.19,primaries:9,secondaries:6,primaryLen:[.36,.72],secondaryLen:[.28,.22],primaryWidth:.064,secondaryWidth:.066,rest:{from:[5,92],to:[.65,144],width:[.065,.125,.048],height:.038,cross:[.65,-.02]},baseColor:397336,tipColor:664628,iriTint:1213644,iriStrength:.82,thick:[350,470]},tail:{rectrices:6,length:[.56,.5],width:.105,droop:36,restFan:1.2,maxFan:7.5,baseColor:397336,tipColor:730678,iriTint:1087180,iriStrength:.85,thick:[350,465]},legs:{spread:.082,hip:[.095,.18,-.06],toe:.09,perchRadius:.042,color:2499104},behaviour:{breathHz:[1.8,2.8],neckShare:[.2,.28],saccadeRange:[.85,.3,.28],saccadeInterval:[.9,1.9],tailBobAmp:.08,tailFanRest:.08}},tui:{id:"tui",name:"Tūī",english:"Parson Bird",scientific:"Prosthemadera novaeseelandiae",scaleMeters:.128,seed:2419,sections:[{y:-.04,z:-.38,a:49,w:.042,rd:.036,rv:.04},{y:.08,z:-.27,a:49,w:.155,rd:.115,rv:.145},{y:.22,z:-.16,a:51,w:.225,rd:.168,rv:.208},{y:.38,z:-.06,a:55,w:.258,rd:.192,rv:.242},{y:.54,z:.02,a:62,w:.256,rd:.192,rv:.238},{y:.69,z:.07,a:72,w:.222,rd:.178,rv:.202},{y:.82,z:.1,a:78,w:.175,rd:.162,rv:.168},{y:.94,z:.15,a:58,w:.152,rd:.162,rv:.15},{y:.99,z:.22,a:34,w:.124,rd:.136,rv:.124},{y:.99,z:.3,a:14,w:.074,rd:.086,rv:.072},{y:.97,z:.35,a:4,w:.034,rd:.036,rv:.032}],throat:[4.8,7.8],spine:{tail:.3,hips:1.9,spine:3.1,chest:4.3,neck1:5.5,neck2:6.3,head:7},eye:{s:8.15,phi:.54,radius:.036,inset:.84},bill:{length:.34,radius:.03,droop:.044,color:724242},skin:460812,hasPoi:!0,hasCollarFilaments:!0,hasWhiteWingBar:!0,looks:{body:{width:.047,aspect:2.15,rowStep:.37,spacing:.73,tilt:12,lift:1,cup:.28,base:526863,tip:1054754,iriStrength:.94,thick:[270,490],rough:.36,iriTint:1612948},chest:{width:.045,aspect:2.05,rowStep:.37,spacing:.73,tilt:11,lift:1,cup:.3,base:526863,tip:1184806,iriStrength:.98,thick:[260,460],rough:.34,iriTint:4741334,channel:1},back:{width:.048,aspect:2.15,rowStep:.37,spacing:.73,tilt:11,lift:.95,cup:.28,base:592397,tip:1840916,iriStrength:.95,thick:[360,520],rough:.36,iriTint:10908712},rump:{width:.047,aspect:2.2,rowStep:.37,spacing:.73,tilt:10,lift:.9,cup:.28,base:461071,tip:989480,iriStrength:.96,thick:[280,430],rough:.34,iriTint:1865928},head:{width:.026,aspect:1.8,rowStep:.41,spacing:.76,tilt:10,lift:.45,cup:.32,base:461326,tip:793884,iriStrength:1,thick:[290,440],rough:.32,iriTint:1357960,channel:2},belly:{width:.05,aspect:2.3,rowStep:.36,spacing:.73,tilt:12,lift:1.15,cup:.24,base:592398,tip:1709334,iriStrength:.72,thick:[320,510],rough:.48,iriTint:8149552},wingCovert:{width:.045,aspect:2.1,rowStep:.42,spacing:.73,tilt:7,lift:.3,cup:.3,base:461071,tip:924204,iriStrength:.96,thick:[285,445],rough:.34,iriTint:2123996},wingBar:{width:.045,aspect:1.95,rowStep:.42,spacing:.71,tilt:8,lift:.3,cup:.3,base:14341838,tip:16316144,iriStrength:.02,thick:[180,220],rough:.76,iriTint:16052972}},tracts:[{name:"belly",look:"belly",region:{kind:"band",s:[0,3.8],phi:[0,.52],soft:.5}},{name:"chest",look:"chest",region:{kind:"band",s:[3.4,6.8],phi:[0,.56],soft:.4}},{name:"back",look:"back",region:{kind:"band",s:[1.8,6.5],phi:[.48,1],soft:.4}},{name:"rump",look:"rump",region:{kind:"band",s:[0,2.2],phi:[.42,1],soft:.35}},{name:"head",look:"head",region:{kind:"band",s:[6.4,10.2],phi:[0,1],soft:.3}}],wing:{shoulder:[.2,.63,-.02],upper:.12,fore:.16,hand:.21,primaries:10,secondaries:6,primaryLen:[.4,.88],secondaryLen:[.32,.25],primaryWidth:.064,secondaryWidth:.066,rest:{from:[5.1,93],to:[.65,146],width:[.058,.118,.045],height:.036,cross:[.62,-.02]},baseColor:461071,tipColor:857894,iriTint:1990860,iriStrength:.9,thick:[280,450]},tail:{rectrices:6,length:[.86,.84],width:.105,droop:42,restFan:1,maxFan:8.5,baseColor:461071,tipColor:858662,iriTint:1737396,iriStrength:.92,thick:[280,460]},legs:{spread:.078,hip:[.09,.16,-.07],toe:.092,perchRadius:.042,color:1381399},behaviour:{breathHz:[2.2,3.4],neckShare:[.24,.32],saccadeRange:[.95,.36,.34],saccadeInterval:[.75,1.6],tailBobAmp:.12,tailFanRest:.12}},piwakawaka:{id:"piwakawaka",name:"Pīwakawaka",english:"NZ Fantail",scientific:"Rhipidura fuliginosa",scaleMeters:.078,seed:3791,sections:[{y:.18,z:-.28,a:22,w:.045,rd:.038,rv:.042},{y:.22,z:-.2,a:25,w:.165,rd:.13,rv:.155},{y:.28,z:-.11,a:32,w:.238,rd:.182,rv:.222},{y:.38,z:-.03,a:44,w:.268,rd:.202,rv:.248},{y:.5,z:.03,a:58,w:.258,rd:.194,rv:.235},{y:.62,z:.06,a:72,w:.215,rd:.175,rv:.195},{y:.71,z:.07,a:76,w:.182,rd:.168,rv:.17},{y:.81,z:.11,a:52,w:.168,rd:.168,rv:.155},{y:.85,z:.18,a:28,w:.135,rd:.14,rv:.125},{y:.85,z:.24,a:10,w:.078,rd:.085,rv:.072},{y:.83,z:.28,a:2,w:.03,rd:.032,rv:.028}],throat:[4.6,7.6],spine:{tail:.3,hips:1.9,spine:3.1,chest:4.3,neck1:5.5,neck2:6.2,head:6.9},eye:{s:8.1,phi:.54,radius:.04,inset:.82},bill:{length:.145,radius:.022,droop:.008,color:1316121},skin:2235674,piedFanTail:!0,looks:{body:{width:.045,aspect:2.15,rowStep:.37,spacing:.73,tilt:13,lift:1.1,cup:.26,base:3879204,tip:6048824,iriStrength:.22,thick:[185,240],rough:.72,iriTint:9073236},belly:{width:.049,aspect:2.35,rowStep:.35,spacing:.71,tilt:14,lift:1.25,cup:.24,base:10246696,tip:14192460,iriStrength:.16,thick:[180,235],rough:.76,iriTint:14194264},breastBand:{width:.04,aspect:1.85,rowStep:.37,spacing:.71,tilt:10,lift:.75,cup:.28,base:526862,tip:1448224,iriStrength:.18,thick:[190,240],rough:.68,iriTint:2764860,channel:1},throat:{width:.034,aspect:1.75,rowStep:.37,spacing:.71,tilt:9,lift:.65,cup:.26,base:14736854,tip:16381938,iriStrength:.04,thick:[180,220],rough:.78,iriTint:16052972},head:{width:.026,aspect:1.75,rowStep:.41,spacing:.74,tilt:10,lift:.5,cup:.3,base:2369582,tip:4541268,iriStrength:.18,thick:[185,235],rough:.7,iriTint:5923952,channel:2},eyebrow:{width:.021,aspect:1.65,rowStep:.4,spacing:.68,tilt:7,lift:.25,cup:.24,base:15131870,tip:16645369,iriStrength:.02,thick:[180,210],rough:.78,iriTint:16316144},wingCovert:{width:.043,aspect:2.05,rowStep:.42,spacing:.73,tilt:7,lift:.3,cup:.28,base:3353378,tip:5522998,iriStrength:.2,thick:[185,240],rough:.72,iriTint:8022096}},tracts:[{name:"belly",look:"belly",region:{kind:"band",s:[0,4.7],phi:[0,.54],soft:.35}},{name:"back",look:"body",region:{kind:"band",s:[0,6.4],phi:[.48,1],soft:.35}},{name:"breastBand",look:"breastBand",region:{kind:"band",s:[4.55,5.75],phi:[0,.52],soft:.14}},{name:"throat",look:"throat",region:{kind:"band",s:[5.65,10.3],phi:[0,.44],soft:.14}},{name:"head",look:"head",region:{kind:"band",s:[6.2,10.2],phi:[.42,1],soft:.2}},{name:"eyebrow",look:"eyebrow",region:{kind:"streak",from:[8.9,.67],to:[7,.65],r:[.22,.065]}}],wing:{shoulder:[.19,.56,-.02],upper:.1,fore:.13,hand:.17,primaries:9,secondaries:6,primaryLen:[.32,.64],secondaryLen:[.26,.2],primaryWidth:.058,secondaryWidth:.06,rest:{from:[5,94],to:[.7,145],width:[.055,.108,.042],height:.032,cross:[.38,-.02]},baseColor:2958878,tipColor:4997170,iriTint:7232584,iriStrength:.18,thick:[185,240]},tail:{rectrices:6,length:[.98,1.08],width:.145,droop:-18,restFan:4.8,maxFan:11.2,baseColor:2104602,tipColor:3551531,iriTint:6839374,iriStrength:.16,thick:[180,235]},legs:{spread:.068,hip:[.08,.22,-.05],toe:.075,perchRadius:.036,color:1709848},behaviour:{breathHz:[3.2,4.8],neckShare:[.24,.34],saccadeRange:[1.18,.42,.44],saccadeInterval:[.42,.95],tailBobAmp:.24,tailFanRest:.68}}},iE=["kotare","tui","piwakawaka"];function nE(o){let e=o>>>0;return()=>{e=e+1831565813>>>0;let t=e;return t=Math.imul(t^t>>>15,t|1),t^=t+Math.imul(t^t>>>7,t|61),((t^t>>>14)>>>0)/4294967296}}const Ye=(o,e,t)=>o<e?e:o>t?t:o,rE=o=>Ye(o,0,1),ne=(o,e,t)=>o+(e-o)*t,cs=Math.PI/180;function et(o,e,t){const s=rE((t-o)/(e-o));return s*s*(3-2*s)}function zs(o,e){const t=o.length,s=Ye(e,0,t-1),i=Math.min(Math.floor(s),t-2),n=s-i,r=o[Math.max(i-1,0)],a=o[i],l=o[i+1],c=o[Math.min(i+2,t-1)];return .5*(2*a+(-r+l)*n+(2*r-5*a+4*l-c)*n*n+(-r+3*a-3*l+c)*n*n*n)}function Vx(o,e){let t=o*374761393+e*668265263|0;return t=Math.imul(t^t>>>13,1274126177),((t^t>>>16)>>>0)/4294967296}function $x(o,e=0){const t=Math.floor(o),s=o-t,i=s*s*(3-2*s);return ne(Vx(t,e),Vx(t+1,e),i)*2-1}class Dn{constructor(e=6,t=.55,s=0){this.freq=e,this.zeta=t,this.x=s,this.v=0,this.target=s}step(e,t){const s=e!==void 0?e:this.target,i=this.freq*Math.PI*2,n=Math.min(t,.05),r=Math.max(1,Math.ceil(n*this.freq*8)),a=n/r;for(let l=0;l<r;l++)this.v+=(-i*i*(this.x-s)-2*this.zeta*i*this.v)*a,this.x+=this.v*a;return this.x}kick(e){this.v+=e}}const Pu=["tail","hips","spine","chest","neck1","neck2","head"];class aE{constructor(e){this.species=e;const t=e.sections;this.count=t.length,this.ys=t.map(s=>s.y),this.zs=t.map(s=>s.z),this.as=t.map(s=>s.a*cs),this.ws=t.map(s=>s.w),this.rds=t.map(s=>s.rd),this.rvs=t.map(s=>s.rv),this._a=new T,this._b=new T,this._c=new T,this._front=null}get sMax(){return this.count-1}center(e,t){return t.set(0,zs(this.ys,e),zs(this.zs,e))}axis(e,t){const s=zs(this.as,e);return t.set(0,Math.sin(s),Math.cos(s))}point(e,t,s){const i=zs(this.as,e),n=Math.max(zs(this.ws,e),.004),r=Math.max(zs(this.rds,e),.004),a=Math.max(zs(this.rvs,e),.004),l=Math.cos(t),c=Math.sin(t),u=1+.06*Math.sin(t*2)**2,h=-l*(l>0?a:r)*u,d=zs(this.ys,e),p=zs(this.zs,e);s.set(c*n*u,d+Math.cos(i)*h,p-Math.sin(i)*h);const f=this.wingBulge(e,t);if(f>0){const m=Math.hypot(s.x,s.y-d,s.z-p)||1,y=1+f/m;s.set(s.x*y,d+(s.y-d)*y,p+(s.z-p)*y)}return s}surface(e,t,s){const n=Ye(e,0,this.sMax);this.point(n,t,s.p);const r=Math.max(n-.01,0),a=Math.min(n+.01,this.sMax);return this.point(a,t,this._a).sub(this.point(r,t,this._b)),this.point(n,t+.01,this._b).sub(this.point(n,t-.01,this._c)),s.n.crossVectors(this._b,this._a).normalize(),s.t.copy(this._a).multiplyScalar(-1),s.t.addScaledVector(s.n,-s.t.dot(s.n)).normalize(),s}wingHalfWidth(e){const[t,s,i]=this.species.wing.rest.width;return e<.35?ne(t,s,et(0,.35,e)):ne(s,i,et(.35,1,e))}wingHalfAngle(e,t){const s=(zs(this.ws,e)+(zs(this.rds,e)+zs(this.rvs,e))/2)/2;return this.wingHalfWidth(t)/Math.max(s,.03)}wingUV(e,t){const s=this.species.wing.rest,i=Math.PI*2;let n=(t%i+i)%i;n>Math.PI&&(n=i-n);const r=(s.from[0]-e)/(s.from[0]-s.to[0]),a=Ye(r,0,1),l=ne(s.from[1],s.to[1],a)*cs;return{u:r,v:(n-l)/this.wingHalfAngle(Ye(e,0,this.sMax),a)}}wingAt(e,t,s){const i=this.species.wing.rest,n=ne(i.from[0],i.to[0],e),r=ne(i.from[1],i.to[1],Ye(e,0,1))*cs+t*this.wingHalfAngle(Ye(n,0,this.sMax),Ye(e,0,1));return{s:n,ang:s>0?r:Math.PI*2-r}}wingBulge(e,t){const{u:s,v:i}=this.wingUV(e,t);if(s<=0||s>=1||Math.abs(i)>=1)return 0;const n=1-i*i;return this.species.wing.rest.height*et(0,.1,s)*(1-et(.8,1,s))*n*n}frontLength(e){if(!this._front){this._front=[0];for(let n=1;n<=this.sMax*20;n++)this._front.push(this._front[n-1]+this.point(n/20,0,this._a).distanceTo(this.point((n-1)/20,0,this._b)))}const s=Ye(e,0,this.sMax)*20,i=Math.min(Math.floor(s),this._front.length-2);return ne(this._front[i],this._front[i+1],s-i)}frontAt(e){this.frontLength(0);const t=this._front;let s=0,i=t.length-1;if(e<=0)return 0;if(e>=t[i])return this.sMax;for(;i-s>1;){const n=s+i>>1;t[n]<=e?s=n:i=n}return(s+(e-t[s])/Math.max(t[i]-t[s],1e-9))/20}weights(e){const t=this.species.spine;for(let s=0;s<Pu.length-1;s++){const i=Pu[s],n=Pu[s+1];if(e<=t[n]||s===Pu.length-2){const r=et(t[i],t[n],e);return[i,1-r,n,r]}}return["head",1,"head",0]}skin(e,t){const s=this.species.spine,i=.5+.5*Math.cos(t),n=this.weights(e),a=.55*(et(s.hips-.4,s.spine,e)*(1-et(s.chest+.2,s.neck1+.3,e)))*(.35+.65*i),l=new Map,c=(d,p)=>l.set(d,(l.get(d)??0)+p);c(n[0],n[1]*(1-a)),c(n[2],n[3]*(1-a)),c("sternum",a);const u=[...l].sort((d,p)=>p[1]-d[1]).slice(0,4);for(;u.length<4;)u.push(["root",0]);const h=u.reduce((d,p)=>d+p[1],0)||1;return{bones:u.map(d=>d[0]),weights:u.map(d=>d[1]/h)}}dominantBone(e){const t=this.species.spine;return e<(t.hips+t.spine)*.5?"hips":e<(t.chest+t.neck1)*.5?"chest":e<(t.neck1+t.neck2)*.5?"neck1":e<(t.neck2+t.head)*.5?"neck2":"head"}bodyCoord(e){return 1-Ye(e/this.sMax,0,1)}}const Gs=["L","R"],br=o=>o==="L"?1:-1,oE=o=>new T(o[0],o[1],o[2]),Na=new T,Wx=new T,Du=new T,lE=new re;function _r(o,e,t=new it){return Du.copy(o).normalize(),Na.crossVectors(e,Du),Na.lengthSq()<1e-8&&Na.set(1,0,0),Na.normalize(),Wx.crossVectors(Du,Na).normalize(),t.setFromRotationMatrix(lE.makeBasis(Na,Wx,Du))}const Jo=(o,e)=>new T(o.x*e,o.y,o.z),Hx={upperOpen:62*cs,lowerOpen:-72*cs};function cE(o){const e=new aE(o),t={},s=[],i={};function n(w,C,B,E=new it){const P=new $f;P.name=w;const z={pos:new T,quat:new it,worldPos:B.clone(),worldQuat:E.clone(),worldMat:new re,worldMatInv:new re};if(z.worldMat.compose(z.worldPos,z.worldQuat,new T(1,1,1)),z.worldMatInv.copy(z.worldMat).invert(),C){const G=i[C],O=G.worldQuat.clone().invert();z.pos.copy(B).sub(G.worldPos).applyQuaternion(O),z.quat.copy(O).multiply(E),t[C].add(P)}else z.pos.copy(B),z.quat.copy(E);return P.position.copy(z.pos),P.quaternion.copy(z.quat),t[w]=P,i[w]=z,s.push(P),P}const r=w=>e.center(w,new T),a=o.spine,l=n("root",null,new T);n("hips","root",r(a.hips)),n("spine","hips",r(a.spine)),n("chest","spine",r(a.chest)),n("neck1","chest",r(a.neck1)),n("neck2","neck1",r(a.neck2)),n("head","neck2",r(a.head)),n("sternum","chest",e.point(a.spine+.4,0,new T));const c=r(e.sMax),u=e.axis(e.sMax,new T),h=_r(u,new T(0,1,0));n("bill","head",c,h),n("jaw","head",c.clone().add(new T(0,-.014,-.038)),h);const d={},p={p:new T,n:new T,t:new T};for(const w of Gs){const C=br(w);e.surface(o.eye.s,o.eye.phi*Math.PI,p);const B=p.n.clone().multiplyScalar(.72).add(new T(.28,.02,.05)).normalize(),E=p.p.clone().addScaledVector(B,-o.eye.radius*o.eye.inset);B.x*=C,E.x*=C;const P=_r(B,new T(0,1,0));d[w]={side:w,center:E,out:B,eye:n(`eye.${w}`,"head",E,P),lidUpper:n(`lidUpper.${w}`,"head",E,P),lidLower:n(`lidLower.${w}`,"head",E,P)}}const f=o.wing,m={};{const w=oE(f.shoulder),C=(Ae,ge,Me)=>{const Ie=e.wingAt(Ae,ge,1);return e.surface(Ye(Ie.s,.02,e.sMax),Ie.ang,p),p.p.clone().addScaledVector(p.n,-Me)},B=o.tail.droop*cs,E=new T(0,-Math.sin(B),-Math.cos(B)),P=new T(0,Math.cos(B),-Math.sin(B)),z=r(a.tail).addScaledVector(E,o.tail.length[1]*f.rest.cross[0]).addScaledVector(P,.03);z.x=f.rest.cross[1];const G=C(.03,.4,.015),O=C(.2,-.35,.012),U=p.n.clone(),k=z.clone().sub(O).normalize();U.addScaledVector(k,-U.dot(k)).normalize();const Y=new T().crossVectors(U,k),se=e.axis(a.spine,new T).multiplyScalar(-1),W=new T(0,-se.z,se.y);W.z>0&&W.multiplyScalar(-1),W.normalize();const ce=new T(1,0,0),gt=(Ae,ge,Me)=>Ae.clone().applyAxisAngle(ge,Me),Ke=[];Ke.push({name:"shoulder",parent:"chest",pos:w,dir:G.clone().sub(w),n:U,sDir:ce.clone().multiplyScalar(.85).addScaledVector(se,.45)}),Ke.push({name:"forearm",parent:"shoulder",pos:G,dir:O.clone().sub(G),n:U,sDir:ce.clone().multiplyScalar(.92).addScaledVector(se,-.25)}),Ke.push({name:"hand",parent:"forearm",pos:O,dir:k,n:U,sDir:ce.clone()});const nt=f.primaries;for(let Ae=0;Ae<nt;Ae++){const ge=Ae/Math.max(nt-1,1),Me=O.clone().addScaledVector(k,f.hand*(Ae+.4)/nt).addScaledVector(Y,(1-ge)*.035).addScaledVector(U,(1-ge)*.004),Ie=z.clone().addScaledVector(Y,(1-ge)*.045).sub(Me).normalize();Ke.push({name:`primary#${Ae+1}`,parent:"hand",pos:Me,dir:Ie,n:U,sDir:gt(ce,W,ne(56,-6,Math.pow(ge,.65))*cs)})}const Ft=f.secondaries;for(let Ae=0;Ae<Ft;Ae++){const ge=Ae/Math.max(Ft-1,1),Me=O.clone().lerp(G,(Ae+.7)/(Ft+.4)).addScaledVector(Y,.025+ge*.015);Ke.push({name:`secondary#${Ae+1}`,parent:"forearm",pos:Me,dir:gt(k,U,ne(7,16,ge)*cs),n:U,sDir:gt(ce,W,ne(78,95,ge)*cs)})}for(const Ae of Gs){const ge=br(Ae),Me=Qe=>Qe.includes("#")?Qe.replace("#",`.${Ae}.`):`${Qe}.${Ae}`,Ie={side:Ae,bones:[],folded:[],spread:[],primaries:[],secondaries:[]},vt={chest:new it};for(const Qe of Ke){const J=Me(Qe.name),fe=Qe.parent==="chest"?"chest":Me(Qe.parent),ie=_r(Jo(Qe.dir,ge),Jo(Qe.n,ge)),_e=n(J,fe,Jo(Qe.pos,ge),ie),ye=_r(Jo(Qe.sDir,ge),Jo(W,ge));vt[J]=ye,Ie.bones.push(_e),Ie.folded.push(i[J].quat.clone()),Ie.spread.push(vt[fe].clone().invert().multiply(ye)),Qe.name.startsWith("primary")&&Ie.primaries.push(_e),Qe.name.startsWith("secondary")&&Ie.secondaries.push(_e)}m[Ae]=Ie}}const y=o.tail,g=[];{const w=y.droop*cs,C=new T(0,-Math.sin(w),-Math.cos(w)),B=new T(0,Math.cos(w),-Math.sin(w)),E=_r(C,B),P=r(a.tail);n("tail","hips",P,E);const z=new T(1,0,0).applyQuaternion(E);for(const G of Gs)for(let O=0;O<y.rectrices;O++){const U=(O+.5)*(G==="L"?-1:1),k=P.clone().addScaledVector(z,U*.0065).addScaledVector(B,-O*.0038-(G==="L"?.0018:0)).addScaledVector(C,.015),Y=E.clone().multiply(new it().setFromAxisAngle(new T(0,1,0),U*y.restFan*cs));g.push({bone:n(`rectrix.${G}.${O+1}`,"tail",k,Y),k:U,side:G,i:O})}}const x=o.legs,b={},_={};let v=.12;for(const w of Gs){const C=br(w),B=new T(x.spread*C,0,0);n(`foot.${w}`,"root",B);const E=B.clone().add(new T(0,.016,-.012)),P=new T(x.hip[0]*C,x.hip[1],x.hip[2]);_[w]=E,b[w]=P.clone().sub(i.hips.worldPos),v=P.distanceTo(E),n(`tarsus.${w}`,`foot.${w}`,E,_r(P.clone().sub(E),new T(1,0,0)));for(let z=0;z<4;z++)n(`toe.${w}.${z+1}`,`foot.${w}`,B)}l.updateMatrixWorld(!0);const S=new Nh(s),M=new Map(s.map((w,C)=>[w.name,C]));return{species:o,loft:e,rootBone:l,bones:t,list:s,rest:i,skeleton:S,index:w=>{const C=M.get(w);if(C===void 0)throw new Error(`no bone ${w}`);return C},wings:m,rectrices:g,eyes:d,hipSocket:b,ankle:_,tarsusLength:v}}function uE(o){const{bones:e,rest:t,species:s}=o,i=new T(1,0,0),n=new T(0,1,0),r=new T(0,0,1),a=new it,l=new qs,c=new it,u=new it,h=new it,d=new it,p=new it,f=new it,m=new it,y=new it,g=new T,x=new T,[b,_]=s.behaviour.neckShare,v=t.sternum.worldPos.clone().sub(t.chest.worldPos).setX(0).normalize(),S=Gs.map(M=>({s:M,foot:e[`foot.${M}`],footRest:t[`foot.${M}`],toes:[1,2,3,4].map(w=>e[`toe.${M}.${w}`]),tarsus:e[`tarsus.${M}`]}));return function(w){l.set(w.bodyPitch,w.bodyYaw,w.bodyRoll,"YXZ"),c.setFromEuler(l),e.hips.quaternion.copy(c),e.hips.position.copy(t.hips.pos).add(w.bodyShift),u.setFromAxisAngle(i,w.chestPitch),e.chest.quaternion.copy(u),h.copy(c).multiply(u),e.sternum.position.copy(t.sternum.pos).addScaledVector(v,w.breath*.014),e.sternum.scale.set(1+w.breath*.032,1+w.breath*.02,1+w.breath*.018),e.chest.scale.set(1+w.breath*.018,1+w.breath*.012,1+w.breath*.016),l.set(-w.headPitch,w.headYaw,w.headRoll,"YXZ"),d.setFromEuler(l),p.copy(h).invert().multiply(d),f.copy(a).slerp(p,b),m.copy(a).slerp(p,_),e.neck1.quaternion.copy(f),e.neck2.quaternion.copy(m),y.copy(f).multiply(m).invert().multiply(p),e.head.quaternion.copy(y),e.jaw.quaternion.copy(t.jaw.quat).multiply(f.setFromAxisAngle(i,Ye(w.jaw,0,1)*.28));for(const E of Gs){const P=o.eyes[E],z=ne(Hx.upperOpen,0,et(0,1,w.blink)),G=ne(Hx.lowerOpen,0,et(0,1,w.blink));P.lidUpper.quaternion.copy(t[P.lidUpper.name].quat).multiply(f.setFromAxisAngle(i,-z)),P.lidLower.quaternion.copy(t[P.lidLower.name].quat).multiply(f.setFromAxisAngle(i,-G)),P.lidUpper.scale.setScalar(ne(.92,1,et(0,.4,w.blink))),P.lidLower.scale.setScalar(ne(.92,1,et(0,.4,w.blink)))}l.set(-w.tailPitch,w.tailYaw,w.tailRoll,"YXZ"),e.tail.quaternion.copy(t.tail.quat).multiply(f.setFromEuler(l));const C=ne(s.tail.restFan,s.tail.maxFan,Ye(w.tailFan,-.3,1.35))*cs;for(const E of o.rectrices)E.bone.quaternion.setFromAxisAngle(n,E.k*C);for(const E of Gs){const P=o.wings[E],z=w.wing[E],G=et(0,1,z.spread);for(let O=0;O<P.bones.length;O++)P.bones[O].quaternion.copy(P.folded[O]).slerp(P.spread[O],G);G>.01&&(z.sweep!==0||z.raise!==0)&&(f.setFromAxisAngle(n,-br(E)*z.sweep*G),m.setFromAxisAngle(r,br(E)*z.raise*G),P.bones[0].quaternion.premultiply(m).premultiply(f))}const B=(1-Ye(w.grip,0,1))*.55;for(const{s:E,foot:P,footRest:z,toes:G,tarsus:O}of S){w.flying>.05?P.position.copy(z.pos).lerp(new T(z.pos.x*.8,.06,-.08),w.flying):P.position.copy(z.pos);for(let k=0;k<4;k++)G[k].quaternion.setFromAxisAngle(i,k===3?B:-B);x.copy(o.ankle[E]).sub(z.worldPos).add(P.position),g.copy(o.hipSocket[E]).applyQuaternion(c).add(e.hips.position).sub(x);const U=Math.max(g.length(),.02);_r(g,i,O.quaternion),O.scale.set(1,1,Ye(U/o.tarsusLength,.4,1.8))}}}function hE(o=null){const e=o||{uClumping:te(.82),uAnisotropy:te(.95),uIriThicknessScale:te(1),uIriStrengthMult:te(1),uFluff:te(.06),uRufflePhase:te(-.5),uRuffleAmp:te(0),uGorget:te(0),uCrest:te(0),uTime:te(0),uKeyLightViewDir:te(new T(.45,.72,.52).normalize())},t=zt("aColorBase","vec3"),s=zt("aColorTip","vec3"),i=zt("aIriParams","vec4"),n=zt("aFeatherData","vec4"),r=zt("aIriTint","vec3"),a=ur(),l=a.x,c=a.y,u=bi(l.sub(.5)).mul(2),h=Hi(n.x.add(N(gn).mul(.01731))),d=n.y,p=n.z,f=n.w,m=d.sub(e.uRufflePhase).div(.18),y=Uc(m.mul(m).negate()).mul(e.uRuffleAmp),g=Oe(.5,.9,f).mul(N(1).sub(Oe(1.1,1.5,f))),x=Oe(1.5,1.9,f).mul(N(1).sub(Oe(2.1,2.5,f))),b=Oe(2.5,2.9,f),_=p.mul(e.uFluff.add(y)).mul(N(.65).add(h.mul(.7))).add(g.mul(e.uGorget).mul(.28)).add(x.mul(e.uCrest).mul(.35)),v=Nt(e.uTime.mul(4.8).add(h.mul(31.4)).add(d.mul(9))).mul(.0022).mul(N(1).sub(b.mul(.7))),S=c.mul(c),M=mt.add(js.mul(_.mul(.075).add(v).mul(S))),w=u.mul(1).sub(c.mul(.42)),C=h.mul(27.13),B=sp(L(w.mul(11).add(C),c.mul(3.4).add(C.mul(.3)),h.mul(4.7))),E=sp(L(w.mul(29).sub(C.mul(.7)),c.mul(7.5),h.mul(11.3))),P=sp(L(w.mul(72).add(C.mul(1.3)),c.mul(16),h.mul(19.7))),z=B.mul(.52).add(E.mul(.32)).add(P.mul(.16)),G=Ct(z.mul(.5).add(.5),0,1),O=w.mul(he(38,62,b)).add(B.mul(2.4).mul(e.uClumping)).add(h.mul(6.283)),U=Nt(O).mul(.5).add(.5),k=Oe(he(.18,.36,Ct(e.uClumping.mul(.65),0,1)),.84,he(U,G,.42)),Y=he(.055,.022,c),se=N(1).sub(Oe(Y.mul(.4),Y,u)),W=Oe(Y.mul(.8),Y.mul(1.5),u).mul(N(1).sub(Oe(Y.mul(1.5),Y.mul(2.8),u))),ce=he(.38,1,Oe(.02,.54,c)),gt=wt(u,Oe(.52,1,c)),Ke=he(.76,1.04,G).sub(Oe(.62,.95,E.mul(.5).add(.5)).mul(.18).mul(e.uClumping)),nt=N(1).sub(Oe(Ke.sub(.12),Ke.add(.04),gt)),Ft=he(N(1),he(.42,1,k),Oe(.42,.96,gt).mul(Ct(e.uClumping,0,1.2)).mul(N(1).sub(b.mul(.65)))),Ae=Ct(nt.mul(Ft),0,1),ge=he(t,s,Oe(.18,.92,c)),Me=he(N(1),he(.62,1.18,k),Ct(e.uClumping.mul(.72),0,1)),Ie=N(.88).add(h.mul(.24)),vt=N(1).sub(W.mul(.26)).add(se.mul(.08)),Qe=ge.mul(ce).mul(Me).mul(Ie).mul(vt),J=i.x,fe=i.y,ie=i.z,_e=i.w,ye=Ct(G.mul(.55).add(h.mul(.32)).add(N(1).sub(c).mul(.18)),0,1),Be=Ct(he(fe,ie,ye).mul(e.uIriThicknessScale),100,900),Pe=Oe(.14,.58,c).mul(he(.45,1.15,k)).mul(N(1).sub(se.mul(.45))),Ue=Ct(J.mul(Pe).mul(e.uIriStrengthMult),0,1),tt=kt(be),ot=kt(zd),Fe=kt(Le),De=kt(e.uKeyLightViewDir),Ge=kt(De.add(Fe)),We=G.sub(.5).mul(.42).mul(e.uClumping),Pt=kt(ot.add(tt.mul(We.add(.12)))),is=kt(ot.add(tt.mul(We.sub(.18)))),ni=Js(Pt,Ge),jo=Js(is,Ge),Vs=xi(wt(N(1e-4),N(1).sub(ni.mul(ni)))),In=xi(wt(N(1e-4),N(1).sub(jo.mul(jo)))),el=Oe(-.15,.65,Js(tt,De)),Sr=Ct(Js(tt,Fe),0,1),Vp=nr(Vs,28).mul(.22),ku=nr(In,9).mul(.42),$p=Be.mul(N(.0115)).mul(xi(wt(N(.08),N(1).sub(N(.52).mul(N(1).sub(Sr.mul(Sr))))))),TE=rs($p.sub(.35)).mul(.5).add(.5),SE=rs($p.sub(2.35)).mul(.5).add(.5),wE=rs($p.sub(4.35)).mul(.5).add(.5),ME=L(TE,SE,wE),Wp=he(r,ME.mul(r.mul(.65).add(.45)),.58),vE=he(L(.96,.94,.91),Wp,J.mul(.55)).mul(Vp).add(Wp.mul(ku).mul(N(.28).add(J.mul(1.05)))).mul(el).mul(e.uAnisotropy).mul(ce).mul(he(.45,1.2,k)),AE=nr(N(1).sub(Sr),2.4),RE=Wp.mul(Ue).mul(N(.14).add(AE.mul(.26))).mul(N(.45).add(el.mul(.55))),Un=new hy({side:Ns,roughness:.55,metalness:.04,iridescenceIOR:1.38,alphaTest:.34,alphaToCoverage:!0,envMapIntensity:1.15});return Un.positionNode=M,Un.colorNode=Qe,Un.roughnessNode=Ct(_e.add(N(1).sub(k).mul(.14)).sub(Ue.mul(.16)),.16,.96),Un.iridescenceNode=Ue,Un.iridescenceThicknessNode=Be,Un.opacityNode=Ae,Un.emissiveNode=vE.add(RE),{material:Un,uniforms:e}}function dE(o,e,t,s){if(o.kind==="band"){const p=e+(o.soft??0)*(s*2-1);return p>=o.s[0]&&p<=o.s[1]&&t>=o.phi[0]&&t<=o.phi[1]}if(o.kind==="blob"){const p=(e-o.at[0])/o.r[0],f=(t-o.at[1])/o.r[1],m=o.pow??2;return Math.pow(Math.abs(p),m)+Math.pow(Math.abs(f),m)<=1+(o.soft??0)*(s*2-1)}const i=o.from[0]/o.r[0],n=o.from[1]/o.r[1],r=o.to[0]/o.r[0],a=o.to[1]/o.r[1],l=e/o.r[0],c=t/o.r[1],u=r-i,h=a-n,d=Ye(((l-i)*u+(c-n)*h)/(u*u+h*h),0,1);return Math.hypot(l-i-u*d,c-n-h*d)<=1}function Pp(o,e,t,s=.5){let i="body";for(const n of o.tracts)dE(n.region,e,t,s)&&(i=n.look);return o.looks[i]}function qx(o=5,e=5,t=.26,s=.1,i=!1){const n=[],r=[],a=[],l=[],c=[];for(let h=0;h<e;h++){const d=h/(e-1);let p;if(i)p=ne(.32,1,et(0,.18,d))*(1-.58*Math.pow(et(.76,1,d),1.8));else{const f=ne(.42,1,et(0,.45,d)),m=Ye((d-.48)/.52,0,1),y=Math.pow(Math.max(1-Math.pow(m,1.85),0),.54);p=f*y}for(let f=0;f<o;f++){const m=f/(o-1),y=m*2-1,g=y*.5*p,x=d+(h===e-1?.04*(1-y*y):0),b=-t*.5*(y*p)*(y*p)-s*x*x;n.push(g,b,x);const _=t*y*p,v=1,S=2*s*x,M=Math.hypot(_,v,S)||1;r.push(_/M,v/M,S/M);const w=y*.35,C=-2*s*x,B=1,E=Math.hypot(w,C,B)||1;a.push(w/E,C/E,B/E,1),l.push(m,d)}}for(let h=0;h<e-1;h++)for(let d=0;d<o-1;d++){const p=h*o+d,f=p+o;c.push(p,f,p+1,f,f+1,p+1)}const u=new Qt;return u.setAttribute("position",new Te(n,3)),u.setAttribute("normal",new Te(r,3)),u.setAttribute("tangent",new Te(a,4)),u.setAttribute("uv",new Te(l,2)),u.setIndex(c),u}function Xx(o=!1){const s=[],i=[],n=[],r=[],a=[],l=o?1.05:2.35;for(let u=0;u<8;u++){const h=u/7,d=o?ne(.85,.12,Math.pow(h,.7)):ne(.45,1,et(0,.35,h))*(1-.35*h*h),p=h*l,f=Math.sin(p)/Math.max(l,.01),m=-(1-Math.cos(p))/Math.max(l,.01)*(o?.45:.78),y=Math.cos(p),g=-Math.sin(p)*(o?.45:.78),x=Math.hypot(g,y)||1,b=g/x,_=y/x;for(let v=0;v<3;v++){const S=v/2,M=S*2-1,w=M*.5*d;s.push(w,m-.1*M*M,f),i.push(M*.3,_,-b),n.push(0,b,_,1),r.push(S,h)}}for(let u=0;u<7;u++)for(let h=0;h<2;h++){const d=u*3+h,p=d+3;a.push(d,p,d+1,p,p+1,d+1)}const c=new Qt;return c.setAttribute("position",new Te(s,3)),c.setAttribute("normal",new Te(i,3)),c.setAttribute("tangent",new Te(n,4)),c.setAttribute("uv",new Te(r,2)),c.setIndex(a),c}class Ln{constructor(){this.matrices=[],this.cBase=[],this.cTip=[],this.iriParams=[],this.fData=[],this.iriTint=[]}add(e,t,s,i,n,r,a,l,c,u,h,d){this.matrices.push(e.clone()),this.cBase.push(t.r,t.g,t.b),this.cTip.push(s.r,s.g,s.b),this.iriParams.push(i,n,r,a),this.fData.push(l,c,u,h),this.iriTint.push(d.r,d.g,d.b)}build(e,t,s){const i=this.matrices.length;if(i===0)return null;const n=e.clone();n.setAttribute("aColorBase",new Xn(new Float32Array(this.cBase),3)),n.setAttribute("aColorTip",new Xn(new Float32Array(this.cTip),3)),n.setAttribute("aIriParams",new Xn(new Float32Array(this.iriParams),4)),n.setAttribute("aFeatherData",new Xn(new Float32Array(this.fData),4)),n.setAttribute("aIriTint",new Xn(new Float32Array(this.iriTint),3));const r=new r_(n,t,i);r.name=s;for(let a=0;a<i;a++)r.setMatrixAt(a,this.matrices[a]);return r.instanceMatrix.needsUpdate=!0,r.castShadow=!0,r.receiveShadow=!0,r.frustumCulled=!1,r}}const Ca=new T,Yx=new T,Lu=new T,Iu=new re,Kx=new re,us=new re;function Tr(o,e,t,s,i){return Lu.copy(e).normalize(),Ca.crossVectors(t,Lu),Ca.lengthSq()<1e-8&&Ca.set(1,0,0),Ca.normalize(),Yx.crossVectors(Lu,Ca).normalize(),Iu.makeBasis(Ca,Yx,Lu),Iu.setPosition(o),Kx.makeScale(s,s,i),Iu.multiply(Kx),Iu}function pE(o,e){const{loft:t,species:s,rest:i}=o,n=nE(s.seed),r=qx(5,5,.28,.12,!1),a=qx(5,9,.12,.03,!0),l={},c=J=>(l[J]||(l[J]=new Ln),l[J]),u={p:new T,n:new T,t:new T},h={p:new T,n:new T,t:new T},d=new T,p=new T,f=new T,m=new T,y=new T,g=new me,x=new me,b=new me,_=Math.PI*2,v=s.eye.radius,S=J=>{const fe=(J%_+_)%_;return fe<=Math.PI?fe/Math.PI:(_-fe)/Math.PI},M=180,w=36,C=new Float32Array(M).fill(1),B=new Uint16Array(M),E=[],P=new Float32Array(w+1),z=.0022;let G=t.sMax-.03;for(;G>.06;){let J=0;for(let ie=0;ie<=w;ie++){const _e=ie/w*_;P[ie]=t.point(Math.min(G+.01,t.sMax),_e,d).distanceTo(t.point(Math.max(G-.01,0),_e,p))/.02,J=Math.max(J,P[ie])}const fe=z/Math.max(J,.05);for(let ie=0;ie<M;ie++){const _e=ie/M*w,ye=Math.min(Math.floor(_e),w-1),Be=Pp(s,G,S(ie/M*_)),Pe=Be.width*Be.aspect*Be.rowStep;if(C[ie]+=ne(P[ye],P[ye+1],_e-ye)*fe,C[ie]>=Pe){C[ie]=Math.min(C[ie]-Pe,Pe*.5);const Ue=B[ie]++;E[Ue]||(E[Ue]=new Float32Array(M).fill(NaN)),E[Ue][ie]=G}}G-=fe}const O=(J,fe)=>{t.surface(J,fe,u);for(const ni of Gs)if(u.p.distanceTo(o.eyes[ni].center)<v*1.12)return;const ie=t.wingUV(J,fe);if(ie.u>.04&&ie.u<.96&&Math.abs(ie.v)<.88)return;const _e=S(fe),ye=Pp(s,J+(n()-.5)*.06,Ye(_e+(n()-.5)*.015,0,1),n()),Be=.86+n()*.28,Pe=ye.width*Be,Ue=Pe*ye.aspect,tt=$x(J*4.1+_e*15,21),ot=$x(J*3.3-_e*19,22),Fe=(ye.tilt+(n()-.5)*8+ot*4)*cs,De=(n()-.5)*.28+tt*.18,Ge=t.point(Math.min(J+.01,t.sMax),fe,d).distanceTo(t.point(Math.max(J-.01,0),fe,p))/.02;f.copy(u.p),t.surface(Math.max(J-Ue*.82/Math.max(Ge,.02),0),fe,h),m.copy(h.p).addScaledVector(h.n,Ue*Math.sin(Fe)).sub(f),m.lengthSq()<1e-8&&m.copy(u.t),m.normalize(),y.copy(u.n).add(h.n).addScaledVector(m,-u.n.dot(m)-h.n.dot(m)).normalize(),m.applyAxisAngle(y,De);const We=t.dominantBone(J),Pt=Tr(f,m,y,Pe,Ue);us.copy(i[We].worldMatInv).multiply(Pt);const is=.86+n()*.28;g.setHex(ye.base).multiplyScalar(is),x.setHex(ye.tip).multiplyScalar(is),b.setHex(ye.iriTint),c(We).add(us,g,x,ye.iriStrength,ye.thick[0],ye.thick[1],ye.rough,n(),t.bodyCoord(J)*.85,ye.lift,ye.channel??0,b)},U=new T,k=new T;for(let J=0;J<E.length;J++){const fe=E[J];for(const ie of[1,-1]){let _e=J&1?.5:ie>0?1:0,ye=!1;for(let Be=0;Be<M/2;Be++){const Pe=(ie*Be%M+M)%M,Ue=(ie*(Be+1)%M+M)%M,tt=fe[Pe],ot=fe[Ue];if(Number.isNaN(tt)||Number.isNaN(ot)){ye=!0;continue}ye&&(_e=n(),ye=!1);const Fe=ie*Be*_/M,De=ie*(Be+1)*_/M;t.point(tt,Fe,U),t.point(ot,De,k);const Ge=Pp(s,(tt+ot)/2,S((Fe+De)/2)),We=U.distanceTo(k)/(Ge.width*(Ge.spacing??.62));for(;_e+We>=1;){const Pt=(1-_e)/We;O(Ye(ne(tt,ot,Pt),.04,t.sMax),ne(Fe,De,Pt)),_e-=1}_e+=We}}}const Y=new Ln,se=new Ln,W=s.wing,ce=s.looks.wingCovert,gt=s.looks.wingBar||ce;for(const J of Gs){const fe=br(J),ie=(Fe,De,Ge)=>{const We=t.wingAt(Fe,De,fe);return t.surface(Ye(We.s,.02,t.sMax),We.ang,Ge),We};ie(0,0,u),ie(1,0,h);const _e=Math.max(u.p.distanceTo(h.p),.1);for(let Fe=0;Fe<7;Fe++){const De=Fe/6,Ge=ne(.03,.42,De),We=ne(.032,.056,De),Pt=We*ne(2.1,3,De),is=ne(W.rest.width[0],W.rest.width[1],et(0,.35,Ge)),ni=Math.max(4,Math.round(2*is/(We*.56))),Vs=s.hasWhiteWingBar&&(Fe===2||Fe===3)?gt:ce;for(let In=0;In<ni;In++){const el=Ye(-.96+2*(In+(Fe%2?.5:0))/ni,-1,1),Sr=.88+n()*.24;ie(Ge,el,u),ie(Ge+Pt*Sr/_e,el*.88,h),f.copy(u.p).addScaledVector(u.n,.005+De*.005),m.copy(h.p).addScaledVector(h.n,.005+De*.005+Pt*.12).sub(f).normalize(),y.copy(u.n).add(h.n).addScaledVector(m,-u.n.dot(m)-h.n.dot(m)).normalize();const Vp=Tr(f,m,y,We*Sr,Pt*Sr);us.copy(i.chest.worldMatInv).multiply(Vp);const ku=.88+n()*.24;g.setHex(Vs.base).multiplyScalar(ku),x.setHex(Vs.tip).multiplyScalar(ku),b.setHex(Vs.iriTint),Y.add(us,g,x,Vs.iriStrength,Vs.thick[0],Vs.thick[1],Vs.rough,n(),.48+De*.22,.35,0,b)}}const ye=s.tail,Be=ye.droop*cs,Pe=new T(0,-Math.sin(Be),-Math.cos(Be)),Ue=new T(0,Math.cos(Be),-Math.sin(Be)),tt=t.center(s.spine.tail,new T).addScaledVector(Pe,ye.length[1]*W.rest.cross[0]).addScaledVector(Ue,.036);tt.x=W.rest.cross[1]*fe,fe>0&&tt.addScaledVector(Ue,.012);const ot=W.primaries+W.secondaries;for(let Fe=0;Fe<ot;Fe++){const De=Fe<W.secondaries,Ge=De?Fe/Math.max(W.secondaries-1,1):(Fe-W.secondaries)/Math.max(W.primaries-1,1),We=De?ne(.24,.36,Ge):ne(.36,.48,Ge),Pt=De?ne(.8,.25,Ge):ne(.22,-.78,Ge);ie(We,Pt,u),f.copy(u.p).addScaledVector(u.n,.015-Fe*5e-4);let is;if(De)is=ne(W.secondaryLen[0],W.secondaryLen[1],Ge),ie(We+is/_e,Pt-.25,h),m.copy(h.p).addScaledVector(h.n,.018).sub(f).normalize();else{const In=tt.clone().addScaledVector(Ue,(1-Ge)*.045);is=f.distanceTo(In)*ne(.58,1,Math.pow(Ge,.78)),m.copy(In).sub(f).normalize()}y.copy(u.n).addScaledVector(m,-u.n.dot(m)).normalize();const ni=De?W.secondaryWidth:ne(W.primaryWidth*1.08,W.primaryWidth*.82,Ge),jo=Tr(f,m,y,ni,is);us.copy(i.chest.worldMatInv).multiply(jo);const Vs=.84+n()*.3;g.setHex(W.baseColor).multiplyScalar(Vs),x.setHex(W.tipColor).multiplyScalar(Vs),b.setHex(W.iriTint),se.add(us,g,x,W.iriStrength,W.thick[0],W.thick[1],.45,n(),.72,.15,3,b)}}const Ke=[];for(const J of Gs){const fe=o.wings[J],ie=new Ln,_e=new Ln,ye=new re,Be=new T,Pe=new T,Ue=new T;fe.primaries.forEach((Fe,De)=>{const Ge=De/Math.max(fe.primaries.length-1,1),We=i[Fe.name];ye.makeRotationFromQuaternion(We.worldQuat).extractBasis(Be,Pe,Ue);const Pt=ne(W.primaryLen[0],W.primaryLen[1],Math.pow(Ge,.75)),is=W.primaryWidth*ne(1.15,.82,Ge),ni=Tr(We.worldPos,Ue,Pe,is,Pt);us.copy(i[`hand.${J}`].worldMatInv).multiply(ni),g.setHex(W.baseColor),x.setHex(W.tipColor),b.setHex(W.iriTint),ie.add(us,g,x,W.iriStrength,W.thick[0],W.thick[1],.44,n(),.7,0,3,b)}),fe.secondaries.forEach((Fe,De)=>{const Ge=De/Math.max(fe.secondaries.length-1,1),We=i[Fe.name];ye.makeRotationFromQuaternion(We.worldQuat).extractBasis(Be,Pe,Ue);const Pt=ne(W.secondaryLen[0],W.secondaryLen[1],Ge),is=Tr(We.worldPos,Ue,Pe,W.secondaryWidth,Pt);us.copy(i[`forearm.${J}`].worldMatInv).multiply(is),g.setHex(W.baseColor),x.setHex(W.tipColor),b.setHex(W.iriTint),_e.add(us,g,x,W.iriStrength,W.thick[0],W.thick[1],.44,n(),.65,0,3,b)});const tt=ie.build(a,e,`spreadWing.hand.${J}`),ot=_e.build(a,e,`spreadWing.fore.${J}`);tt&&(tt.visible=!1,o.bones[`hand.${J}`].add(tt),Ke.push(tt)),ot&&(ot.visible=!1,o.bones[`forearm.${J}`].add(ot),Ke.push(ot))}const nt=s.tail,Ft=[];for(const J of o.rectrices){const fe=(Math.abs(J.k)-.5)/Math.max(nt.rectrices-1,1),ie=ne(nt.length[0],nt.length[1],Math.pow(fe,1.15)),_e=new Ln;let ye=nt.baseColor,Be=nt.tipColor,Pe=nt.iriStrength,Ue=nt.iriTint;s.piedFanTail&&Math.abs(J.k)>.9&&(ye=Math.abs(J.k)>4.2?6446165:14473940,Be=16447730,Pe=.04,Ue=16052972),g.setHex(ye),x.setHex(Be),b.setHex(Ue);const tt=new re().makeScale(nt.width,nt.width,ie);_e.add(tt,g,x,Pe,nt.thick[0],nt.thick[1],.46,n(),.96,.1,3,b);const ot=_e.build(a,e,`tail.${J.bone.name}`);ot&&(J.bone.add(ot),Ft.push(ot))}const Ae=[];if(s.hasPoi){const J=Xx(!1),fe=new Ln;for(const _e of[-1,1]){t.surface(6.85,_e*.24,u);const ye=u.p.clone().addScaledVector(u.n,.018);for(let Be=0;Be<68;Be++){const Pe=n()*_,Ue=Math.sqrt(n())*.042,tt=ye.clone().add(new T(Math.cos(Pe)*Ue,Math.sin(Pe)*Ue*.85,(n()-.3)*.032)),ot=new T(_e*(.28+n()*.35)+Math.cos(Pe)*.35,-.45+Math.sin(Pe)*.35,.72+n()*.25).normalize(),Fe=new T(Math.cos(Pe),.4,Math.sin(Pe)).normalize(),De=Tr(tt,ot,Fe,.022+n()*.012,.095+n()*.045);us.copy(i.head.worldMatInv).multiply(De),g.setHex(15263198),x.setHex(16710904),b.setHex(16447730),fe.add(us,g,x,.02,180,210,.72,n(),.25,.5,1,b)}}const ie=fe.build(J,e,"tui.poi");ie&&(o.bones.head.add(ie),Ae.push(ie))}if(s.hasCollarFilaments){const J=Xx(!0),fe=new Ln;for(let _e=0;_e<110;_e++){const ye=ne(5.75,6.95,n()),Be=ne(.32*Math.PI,1.68*Math.PI,n());t.surface(ye,Be,u),f.copy(u.p).addScaledVector(u.n,.008),m.copy(u.t).addScaledVector(u.n,.36+n()*.28).normalize(),y.copy(u.n);const Pe=Tr(f,m,y,.008+n()*.005,.11+n()*.065);us.copy(i.neck2.worldMatInv).multiply(Pe),g.setHex(13815752),x.setHex(16513524),b.setHex(16184558),fe.add(us,g,x,.05,180,220,.68,n(),.34,.6,1,b)}const ie=fe.build(J,e,"tui.collarFilaments");ie&&(o.bones.neck2.add(ie),Ae.push(ie))}const ge=[];let Me=0;for(const[J,fe]of Object.entries(l)){const ie=fe.build(r,e,`contour.${J}`);ie&&(o.bones[J].add(ie),ge.push(ie),Me+=ie.count)}const Ie=Y.build(r,e,"restWing.coverts"),vt=se.build(a,e,"restWing.blades"),Qe=[];Ie&&(o.bones.chest.add(Ie),Qe.push(Ie),ge.push(Ie),Me+=Ie.count),vt&&(o.bones.chest.add(vt),Qe.push(vt),ge.push(vt),Me+=vt.count);for(const J of Ft)ge.push(J),Me+=J.count;for(const J of Ae)ge.push(J),Me+=J.count;for(const J of Ke)ge.push(J);return r.dispose(),a.dispose(),{allInstancedMeshes:ge,restWingMeshes:Qe,spreadWingMeshes:Ke,totalFeathers:Me}}function Dp(o,e,t,s=10){const i=[],n=[],r=o.length,a=new T,l=new T,c=new T;for(let h=0;h<r;h++){a.copy(o[Math.min(h+1,r-1)]).sub(o[Math.max(h-1,0)]).normalize(),l.crossVectors(t,a),l.lengthSq()<1e-8&&l.set(1,0,0),l.normalize(),c.crossVectors(a,l);const[d,p]=e(h/(r-1));for(let f=0;f<=s;f++){const m=f/s*Math.PI*2;i.push(o[h].x+l.x*Math.cos(m)*d+c.x*Math.sin(m)*p,o[h].y+l.y*Math.cos(m)*d+c.y*Math.sin(m)*p,o[h].z+l.z*Math.cos(m)*d+c.z*Math.sin(m)*p)}}for(let h=0;h<r-1;h++)for(let d=0;d<s;d++){const p=h*(s+1)+d,f=p+s+1;n.push(p,p+1,f,f,p+1,f+1)}const u=new Qt;return u.setAttribute("position",new Te(i,3)),u.setIndex(n),u.computeVertexNormals(),u}function fE(o,e=48,t=28,s=.012){const i={p:new T,n:new T,t:new T},{loft:n}=o,r=[],a=[],l=[],c=[],u=new T;for(let d=0;d<=e;d++){const p=d/e*n.sMax;for(let f=0;f<=t;f++){const m=f/t*Math.PI*2,y=n.skin(p,m);n.surface(p,m,i),u.copy(i.p).addScaledVector(i.n,-s),r.push(u.x,u.y,u.z),a.push(...y.bones.map(g=>o.index(g))),l.push(...y.weights)}}for(let d=0;d<e;d++)for(let p=0;p<t;p++){const f=d*(t+1)+p,m=f+t+1;c.push(f,f+1,m,m,f+1,m+1)}const h=new Qt;return h.setAttribute("position",new Te(r,3)),h.setAttribute("skinIndex",new bh(a,4)),h.setAttribute("skinWeight",new Te(l,4)),h.setIndex(c),h.computeVertexNormals(),h}function mE(o){const e=o.species,t=new T(0,1,0),s=[],i=fE(o),n=new pn({color:new me(e.skin).multiplyScalar(.55),roughness:.96,metalness:0,side:Ns}),r=new s_(i,n);r.name="bird.loftSkin",r.frustumCulled=!1,r.bind(o.skeleton,new re),r.castShadow=!0,o.rootBone.add(r),s.push(i,n);const a=e.bill,l=E=>a.dagger?ne(1,.14,Math.pow(E,.85))*(E>.92?ne(1,.04,(E-.92)/.08):1):ne(1,.16,Math.pow(E,.82))*(E>.94?ne(1,.05,(E-.94)/.06):1),c=(E,P,z,G)=>{const O=[];for(let k=0;k<=22;k++){const Y=ne(-.06,a.length*G,k/22),se=Math.max(Y/a.length,0);O.push(new T(0,E*a.radius*l(se)-a.droop*se*se,Y))}return Dp(O,k=>{const Y=Math.max((k*(a.length*G+.06)-.06)/a.length,0);return[a.radius*z*l(Y),a.radius*P*l(Y)]},t,12)},u=c(.36,.6,.96,1),h=new bc({color:a.color,roughness:.36,metalness:.05,clearcoat:.35,clearcoatRoughness:.25}),d=new dt(u,h);d.castShadow=!0,o.bones.bill.add(d),s.push(u,h);const p=c(-.34,.48,.88,.97),f=new bc({color:a.lowerBaseColor??a.color,roughness:.42,metalness:.04,clearcoat:.28}),m=new dt(p,f);m.castShadow=!0,o.bones.jaw.add(m),s.push(p,f);const y=e.eye.radius,g=new eo(y,28,20);g.rotateX(Math.PI/2);const x=g.getAttribute("position");for(let E=0;E<x.count;E++){const P=x.getZ(E)/y,z=1+.032*et(.55,1,P);x.setXYZ(E,x.getX(E)*z,x.getY(E)*z,x.getZ(E)*z)}g.computeVertexNormals();const b=new bc({color:328968,roughness:.06,metalness:.02,clearcoat:1,clearcoatRoughness:.02,ior:1.44,envMapIntensity:1.85}),_=new kh(y*.96,y*.14,10,28),v=new pn({color:2237739,roughness:.85}),S=new eo(y*1.05,16,12,0,Math.PI*2,0,Math.PI*.48),M=new pn({color:1777188,roughness:.88,side:Ns});s.push(g,b,_,v,S,M);for(const E of Gs){const P=new dt(g,b);o.eyes[E].eye.add(P);const z=new dt(_,v);z.position.z=y*.25,o.eyes[E].eye.add(z);const G=new dt(S,M);o.eyes[E].lidUpper.add(G);const O=new dt(S,M);O.rotation.x=Math.PI,o.eyes[E].lidLower.add(O)}const w=new pn({color:e.legs.color,roughness:.82});s.push(w);const C=e.legs.perchRadius,B=.0085;for(const E of Gs){const P=br(E),z=o.tarsusLength,G=Dp([0,.25,.5,.75,1,1.12].map(Y=>new T(0,0,Y*z)),Y=>[ne(.011,.017,Y),ne(.011,.017,Y)],t,8);s.push(G);const O=new dt(G,w);O.castShadow=!0,o.bones[`tarsus.${E}`].add(O);const U=(Y,se,W,ce,gt)=>{const Ke=[];for(let ge=0;ge<=12;ge++){const Me=ge/12,Ie=ne(se,W,Me),vt=et(.76,1,Me)*.012,Qe=(1-et(0,.2,Me))*.012,J=C+B*.9-vt+Qe;Ke.push(new T(ne(ce,gt,Me),-C+J*Math.cos(Ie),J*Math.sin(Ie)))}const Ft=Dp(Ke,ge=>{const Me=ge>.78?ne(.75,.1,(ge-.78)/.22):1;return[B*Me,B*Me*.9]},new T(1,0,0),7);s.push(Ft);const Ae=new dt(Ft,w);Ae.castShadow=!0,o.bones[`toe.${E}.${Y}`].add(Ae)},k=e.legs.toe/(C+B);U(1,-.1,k*.92,0,-.028*P),U(2,-.1,k*1.08,0,.002*P),U(3,-.1,k*.95,0,.032*P),U(4,.05,-k*.78,0,-.006*P)}return{dispose(){for(const E of s)E.dispose()}}}class gE{constructor(e,t={}){const s=typeof e=="string"?Fu[e]:e;if(!s)throw new Error(`Unknown Aotearoa species: ${e}`);this.spec=s,this.root=new Hr,this.root.name=`aotearoa-bird-${s.id}`,this.baseScale=t.scale??s.scaleMeters,this.rig=cE(s),this.rig.rootBone.scale.setScalar(this.baseScale),this.root.add(this.rig.rootBone);const{material:i,uniforms:n}=hE(t.sharedUniforms||null);this.featherMaterial=i,this.uniforms=n,this.ownsMaterial=!t.sharedUniforms,this.parts=mE(this.rig),this.plumage=pE(this.rig,this.featherMaterial),this.featherCount=this.plumage.totalFeathers,this.solvePose=uE(this.rig),this.pose={bodyPitch:0,bodyYaw:0,bodyRoll:0,bodyShift:new T,chestPitch:0,breath:0,headYaw:0,headPitch:0,headRoll:0,jaw:0,blink:0,tailPitch:0,tailYaw:0,tailRoll:0,tailFan:s.behaviour.tailFanRest,grip:1,flying:0,wing:{L:{spread:0,sweep:0,raise:0},R:{spread:0,sweep:0,raise:0}}},this.springs={headYaw:new Dn(4.6,.62,0),headPitch:new Dn(4.4,.65,0),headRoll:new Dn(4,.62,0),tailBob:new Dn(5.2,.42,0),tailFan:new Dn(3.8,.52,s.behaviour.tailFanRest),bodyShake:new Dn(9.5,.28,0),crest:new Dn(4.5,.55,.04)},this.time=t.phase??Math.random()*10,this.nextSaccade=.6+Math.random()*.9,this.nextBlink=1.6+Math.random()*2.8,this.blinkTimer=0,this.ruffleTimer=0,this.ruffleDuration=1.65,this.flying=!1,this.flyTimer=0,this.flyDuration=t.flyDuration??4.8,this.flyRadius=t.flyRadius??1.45,this.flyHeight=t.flyHeight??.58,this.didLiftoffImpulse=!1,this.perchPos=new T,this.perchYaw=0,this.onPerchImpulse=t.onPerchImpulse||null,this.solvePose(this.pose),this.rig.rootBone.updateMatrixWorld(!0)}triggerRuffle(){this.ruffleTimer=this.ruffleDuration,this.springs.crest.target=.45,this.springs.bodyShake.kick(5.4*(Math.random()>.5?1:-1)),this.onPerchImpulse&&this.onPerchImpulse(-.22)}triggerFly(e=0){this.flying||(this.flying=!0,this.flyTimer=-e,this.didLiftoffImpulse=!1)}setWingsSpread(e){const t=e>.14;for(const s of this.plumage.restWingMeshes)s.visible=!t;for(const s of this.plumage.spreadWingMeshes)s.visible=t}tick(e){const t=Math.min(e,.05);this.time+=t;const s=this.time,i=this.spec.behaviour,n=this.spec.id==="piwakawaka",r=this.pose,a=this.springs,l=i.breathHz[0];if(r.breath=Math.sin(s*l*Math.PI*2),this.nextSaccade-=t,this.nextSaccade<=0){this.nextSaccade=ne(i.saccadeInterval[0],i.saccadeInterval[1],Math.random());const[f,m,y]=i.saccadeRange;a.headYaw.target=(Math.random()-.5)*2*f*.65,a.headPitch.target=(Math.random()-.45)*2*m*.7,a.headRoll.target=(Math.random()-.5)*2*y*.75,n?(a.tailFan.target=.72+Math.random()*.45,a.tailBob.kick((Math.random()-.5)*4.2)):(a.tailFan.target=i.tailFanRest+(Math.random()<.28?.35:0),a.tailBob.kick((Math.random()-.5)*1.8)),a.crest.target=Math.random()<.3?.22:.03}r.headYaw=a.headYaw.step(void 0,t),r.headPitch=a.headPitch.step(void 0,t),r.headRoll=a.headRoll.step(void 0,t),this.nextBlink-=t,this.nextBlink<=0&&(this.nextBlink=1.9+Math.random()*3.6,this.blinkTimer=.14),this.blinkTimer>0?(this.blinkTimer=Math.max(0,this.blinkTimer-t),r.blink=Math.sin(this.blinkTimer/.14*Math.PI)):r.blink=0;const c=this.uniforms;c.uTime.value=s;let u=0;if(this.ruffleTimer>0){this.ruffleTimer=Math.max(0,this.ruffleTimer-t);const f=1-this.ruffleTimer/this.ruffleDuration;c.uRufflePhase.value=-.15+f*1.45,c.uRuffleAmp.value=Math.sin(Ye(f,0,1)*Math.PI)*1.15,c.uFluff.value=.08+Math.sin(Ye(f,0,1)*Math.PI)*.42,c.uGorget.value=Math.sin(Ye(f,0,1)*Math.PI)*.52,u=Math.sin(this.ruffleTimer*36)*Math.min(1,this.ruffleTimer*1.5)*.14}else c.uRuffleAmp.value*=Math.exp(-t*6),c.uFluff.value=ne(c.uFluff.value,.06,1-Math.exp(-t*4)),c.uGorget.value*=Math.exp(-t*5),a.crest.target*=Math.exp(-t*.5);c.uCrest.value=a.crest.step(void 0,t);const h=a.bodyShake.step(void 0,t);r.bodyRoll=u+h*.045;const d=a.tailBob.step(void 0,t),p=n?Math.sin(s*5.2)*.18:Math.sin(s*2.1)*.04;if(r.tailPitch=(n?.14+Math.sin(s*4.4)*.12:Math.sin(s*1.9)*.04)+d*i.tailBobAmp,r.tailYaw=p,r.tailRoll=n?Math.sin(s*5.2)*.14:0,r.tailFan=a.tailFan.step(void 0,t)+(n?Math.sin(s*4.8)*.12:0),this.flying){this.flyTimer+=t;const f=this.flyDuration;if(this.flyTimer<0)this.setWingsSpread(0);else if(this.flyTimer<f){this.didLiftoffImpulse||(this.didLiftoffImpulse=!0,this.onPerchImpulse&&this.onPerchImpulse(-.68));const m=this.flyTimer/f,y=Math.sin(m*Math.PI),g=Ye(et(0,.12,m)*(1-et(.86,1,m)),0,1);this.setWingsSpread(g);const x=m*Math.PI*2,b=Math.sin(x)*this.flyRadius,_=(1-Math.cos(x))*(this.flyRadius*.65),v=Math.pow(y,.75)*this.flyHeight,S=Math.max(0,m-.015)*Math.PI*2,M=Math.sin(S)*this.flyRadius,w=(1-Math.cos(S))*(this.flyRadius*.65);this.root.position.set(this.perchPos.x+b,this.perchPos.y+v,this.perchPos.z+_);const C=Math.atan2(b-M,_-w);this.root.rotation.y=ne(this.perchYaw,C,et(.03,.15,m)*(1-et(.82,.98,m)));const B=n?14.5:10.5,P=Math.sin(this.flyTimer*B*Math.PI*2)*.72,z=Math.cos(this.flyTimer*B*Math.PI*2)*.34;r.wing.L.spread=g,r.wing.R.spread=g,r.wing.L.raise=P,r.wing.R.raise=P,r.wing.L.sweep=z,r.wing.R.sweep=z,r.bodyPitch=.28*g,r.bodyRoll+=Math.cos(x)*.22*g,r.tailFan=ne(r.tailFan,1.05,g),r.grip=1-g,r.flying=g}else this.flying=!1,this.root.position.copy(this.perchPos),this.root.rotation.y=this.perchYaw,this.setWingsSpread(0),r.wing.L.spread=0,r.wing.R.spread=0,r.wing.L.raise=0,r.wing.R.raise=0,r.wing.L.sweep=0,r.wing.R.sweep=0,r.bodyPitch=0,r.grip=1,r.flying=0,a.tailBob.kick(3.2),this.onPerchImpulse&&this.onPerchImpulse(-.55)}else r.bodyPitch=Math.sin(s*1.4)*.018,r.wing.L.spread=0,r.wing.R.spread=0,r.grip=1,r.flying=0,this.setWingsSpread(0);this.solvePose(r)}dispose(){this.parts.dispose();for(const e of this.plumage.allInstancedMeshes)e.geometry.dispose();this.ownsMaterial&&this.featherMaterial.dispose()}}
+
 export function buildManuTui(perchPoint) {
-  const root = new THREE.Group();
-  root.position.copy(perchPoint);
-  root.rotation.y = -0.58; // 3/4 profile facing toward camera & left-of-frame
-
-  const uTime = uniform(0);
-  const sunDir = normalize(vec3(0.55, 0.34, -0.76));
-
-  // Shared Kajiya-Kay iridescent dark-plumage TSL material (glossy near-black with emerald-indigo sheen)
-  function makePlumageMat(baseHex, sheenHex, rough = 0.34) {
-    const mat = new THREE.MeshStandardNodeMaterial({
-      roughness: rough,
-      metalness: 0.16,
-      side: THREE.DoubleSide
-    });
-    const N = normalize(normalWorld);
-    const V = normalize(cameraPosition.sub(positionWorld));
-    const H = normalize(sunDir.add(V));
-    const ndv = max(dot(N, V), 0.0);
-    const fres = pow(float(1.0).sub(ndv), 2.8);
-    const spec = pow(max(dot(N, H), 0.0), 28.0);
-    const base = new THREE.Color(baseHex);
-    const sheen = new THREE.Color(sheenHex);
-    const baseNode = vec3(base.r, base.g, base.b);
-    const sheenNode = vec3(sheen.r, sheen.g, sheen.b);
-    const irid = mix(vec3(0.02, 0.16, 0.14), sheenNode, pow(float(1.0).sub(ndv), 1.4));
-    mat.colorNode = baseNode.add(irid.mul(fres.mul(0.82))).add(vec3(0.32, 0.48, 0.56).mul(spec.mul(0.28)));
-    return mat;
-  }
-
-  const darkPlumageMat = makePlumageMat(0x090c14, 0x163854, 0.34);
-  const emeraldHeadMat = makePlumageMat(0x091616, 0x146458, 0.30);
-  const whitePoiMat = new THREE.MeshStandardMaterial({ color: 0xf4f2eb, roughness: 0.62, side: THREE.DoubleSide });
-  const silverCollarMat = new THREE.MeshStandardMaterial({ color: 0xdce4ea, roughness: 0.45, metalness: 0.15, side: THREE.DoubleSide });
-  const beakMat = new THREE.MeshStandardMaterial({ color: 0x121417, roughness: 0.24, metalness: 0.12 });
-  const clawMat = new THREE.MeshStandardMaterial({ color: 0x1a191b, roughness: 0.55 });
-  const eyeMat = new THREE.MeshPhysicalMaterial({ color: 0x050507, roughness: 0.04, clearcoat: 1.0, clearcoatRoughness: 0.02 });
-
-  // 1. Feet & Gripping Toes seated right at y = 0 (wrapping DOWN around the top curvature of the bark!)
-  const legsGroup = new THREE.Group();
-  root.add(legsGroup);
-  for (const sx of [-0.024, 0.024]) {
-    // Tarsus leg rising from y=0.004 up into belly at y=0.072
-    const tarsus = new THREE.Mesh(new THREE.CylinderGeometry(0.0042, 0.0036, 0.072, 8), clawMat);
-    tarsus.position.set(sx, 0.036, 0.006);
-    tarsus.rotation.x = 0.14;
-    legsGroup.add(tarsus);
-
-    // 3 forward toes curling downward onto the bark + 1 rear hallux toe
-    const toeAngles = [-0.34, 0.0, 0.34];
-    for (const ta of toeAngles) {
-      const toeCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(sx, 0.005, 0.010),
-        new THREE.Vector3(sx + Math.sin(ta) * 0.016, 0.001, 0.025),
-        new THREE.Vector3(sx + Math.sin(ta) * 0.022, -0.011, 0.036)
-      ]);
-      legsGroup.add(new THREE.Mesh(new THREE.TubeGeometry(toeCurve, 8, 0.0024, 6, false), clawMat));
-    }
-    const halluxCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(sx, 0.005, 0.008),
-      new THREE.Vector3(sx, -0.002, -0.012),
-      new THREE.Vector3(sx, -0.013, -0.022)
-    ]);
-    legsGroup.add(new THREE.Mesh(new THREE.TubeGeometry(halluxCurve, 6, 0.0024, 6, false), clawMat));
-  }
-
-  // 2. Hierarchical Body & Head Rig (seated snugly atop the tarsus legs)
-  const bodyPivot = new THREE.Group();
-  bodyPivot.position.set(0, 0.068, 0.0);
-  root.add(bodyPivot);
-
-  // 11-section anatomical avian body loft (upright proud Tūī posture)
-  const bodyCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, -0.015, -0.075), // rump
-    new THREE.Vector3(0, 0.025, -0.035),
-    new THREE.Vector3(0, 0.072, 0.005),  // breast core
-    new THREE.Vector3(0, 0.128, 0.022),  // upper chest
-    new THREE.Vector3(0, 0.178, 0.018),  // neck base
-    new THREE.Vector3(0, 0.212, 0.016)   // nape
-  ]);
-  const radii = [0.020, 0.044, 0.060, 0.058, 0.044, 0.030];
-  const segs = 22, radSegs = 20;
-  const bPos = [], bIdx = [];
-  for (let i = 0; i <= segs; i++) {
-    const t = i / segs;
-    const c = bodyCurve.getPointAt(t);
-    const rf = t * (radii.length - 1);
-    const r0 = radii[Math.floor(rf)], r1 = radii[Math.min(radii.length - 1, Math.ceil(rf))];
-    const r = THREE.MathUtils.lerp(r0, r1, rf - Math.floor(rf));
-    for (let j = 0; j <= radSegs; j++) {
-      const a = (j / radSegs) * Math.PI * 2;
-      const sx = Math.cos(a) * r * 0.90;
-      const sz = Math.sin(a) * r * (Math.sin(a) > 0 ? 1.12 : 0.95);
-      bPos.push(c.x + sx, c.y, c.z + sz);
-      if (i < segs && j < radSegs) {
-        const p0 = i * (radSegs + 1) + j, p1 = p0 + radSegs + 1;
-        bIdx.push(p0, p1 + 1, p1, p0, p0 + 1, p1 + 1);
-      }
-    }
-  }
-  const bodyGeo = new THREE.BufferGeometry();
-  bodyGeo.setAttribute('position', new THREE.Float32BufferAttribute(bPos, 3));
-  bodyGeo.setIndex(bIdx);
-  bodyGeo.computeVertexNormals();
-  const bodyMesh = new THREE.Mesh(bodyGeo, darkPlumageMat);
-  bodyMesh.castShadow = true;
-  bodyPivot.add(bodyMesh);
-
-  // 3. Shingled Micro-Feather Geometry (InstancedMesh: 2,400+ overlapping contour & covert feathers!)
-  const fShape = new THREE.PlaneGeometry(0.018, 0.034, 2, 4);
-  const fp = fShape.attributes.position;
-  for (let i = 0; i < fp.count; i++) {
-    const x = fp.getX(i), y = fp.getY(i);
-    const ny = (y + 0.017) / 0.034; // 0 bottom tip, 1 root
-    const taper = Math.sin(Math.min(1, ny * 1.15) * Math.PI * 0.85);
-    fp.setX(i, x * (0.25 + 0.85 * taper));
-    fp.setZ(i, -Math.pow(1 - ny, 2) * 0.0045 - Math.abs(x) * 0.14);
-  }
-  fShape.computeVertexNormals();
-
-  const totalFeathers = 2150;
-  const fInst = new THREE.InstancedMesh(fShape, darkPlumageMat, totalFeathers);
-  fInst.castShadow = true;
-  const dummy = new THREE.Object3D();
-  let fi = 0;
-  let seed = 9187;
-  const rnd = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);
-
-  // Shingle rows from rump up to neck so upper feathers overlap lower feathers naturally
-  for (let row = 0; row < 48 && fi < totalFeathers; row++) {
-    const t = 0.05 + (row / 48) * 0.90;
-    const c = bodyCurve.getPointAt(t);
-    const rf = t * (radii.length - 1);
-    const r = THREE.MathUtils.lerp(radii[Math.floor(rf)], radii[Math.min(radii.length - 1, Math.ceil(rf))], rf - Math.floor(rf));
-    const countInRow = Math.max(18, Math.round(28 + r * 360));
-    for (let k = 0; k < countInRow && fi < totalFeathers; k++) {
-      const a = ((k + (row % 2) * 0.5) / countInRow) * Math.PI * 2;
-      const sx = Math.cos(a) * r * 0.92;
-      const sz = Math.sin(a) * r * (Math.sin(a) > 0 ? 1.14 : 0.96);
-      dummy.position.set(c.x + sx, c.y + (rnd() - 0.5) * 0.006, c.z + sz);
-      dummy.lookAt(c.x + sx * 2.2, c.y - 0.04, c.z + sz * 2.2);
-      dummy.rotateX(0.32 + (rnd() - 0.5) * 0.12);
-      const sc = 0.72 + (1 - t) * 0.55 + (rnd() - 0.5) * 0.15;
-      dummy.scale.set(sc, sc * 1.1, sc);
-      dummy.updateMatrix();
-      fInst.setMatrixAt(fi++, dummy.matrix);
-    }
-  }
-  fInst.count = fi;
-  bodyPivot.add(fInst);
-
-  // 4. Folded Wings + Crisp White Wingbars (signature Tūī secondary covert patch!)
-  for (const side of [-1, 1]) {
-    const wing = new THREE.Group();
-    wing.position.set(side * 0.048, 0.105, -0.005);
-    wing.rotation.set(-0.34, side * 0.12, -side * 0.08);
-    bodyPivot.add(wing);
-
-    // Sculpted folded wing shell
-    const wGeo = new THREE.SphereGeometry(0.055, 16, 14);
-    wGeo.scale(0.34, 1.48, 0.72);
-    const wMesh = new THREE.Mesh(wGeo, darkPlumageMat);
-    wMesh.position.set(0, -0.032, -0.015);
-    wing.add(wMesh);
-
-    // Primary flight feather tips extending cleanly toward tail
-    for (let p = 0; p < 8; p++) {
-      const pf = new THREE.Mesh(new THREE.PlaneGeometry(0.016, 0.11 + p * 0.008), darkPlumageMat);
-      pf.position.set(side * 0.008, -0.075 - p * 0.008, -0.025 - p * 0.006);
-      pf.rotation.set(0.28, side * 0.35, -side * 0.05);
-      wing.add(pf);
-    }
-
-    // Crisp white wingbar feathers (18 shingled white coverts)
-    for (let wb = 0; wb < 18; wb++) {
-      const f = new THREE.Mesh(fShape, whitePoiMat);
-      f.position.set(side * 0.014, 0.018 - (wb % 3) * 0.008, 0.014 - Math.floor(wb / 3) * 0.009);
-      f.rotation.set(0.25, side * 1.25, -side * 0.15);
-      f.scale.set(0.75, 0.65, 0.75);
-      wing.add(f);
-    }
-  }
-
-  // 5. Long Squared-Off Glossy Tail Feathers (12 rectrices angling gracefully behind the branch)
-  const tailGroup = new THREE.Group();
-  tailGroup.position.set(0, -0.012, -0.072);
-  tailGroup.rotation.x = 0.68;
-  bodyPivot.add(tailGroup);
-  for (let i = 0; i < 12; i++) {
-    const f01 = (i / 11) - 0.5;
-    const tMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.020, 0.185), darkPlumageMat);
-    tMesh.position.set(f01 * 0.044, -0.088, -Math.abs(f01) * 0.012);
-    tMesh.rotation.z = f01 * 0.12;
-    tailGroup.add(tMesh);
-  }
-
-  // 6. Articulated Head, Curved Honeyeater Bill, Glossy Eyes, 136 Curled White Pōi & 110 Silver Collar Filaments
-  const headPivot = new THREE.Group();
-  headPivot.position.set(0, 0.214, 0.016);
-  bodyPivot.add(headPivot);
-
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.032, 20, 16), emeraldHeadMat);
-  skull.scale.set(0.92, 0.96, 1.14);
-  skull.position.set(0, 0.016, 0.008);
-  headPivot.add(skull);
-
-  // Shingled crown & cheek micro-feathers (emerald-bronze metallic sheen)
-  const headFeathers = new THREE.InstancedMesh(fShape, emeraldHeadMat, 220);
-  for (let i = 0; i < 220; i++) {
-    const phi = Math.acos(1 - 2 * ((i + 0.5) / 220));
-    const th = Math.PI * (1 + Math.sqrt(5)) * i;
-    const dx = Math.sin(phi) * Math.cos(th) * 0.030;
-    const dy = Math.cos(phi) * 0.031 + 0.016;
-    const dz = Math.sin(phi) * Math.sin(th) * 0.036 + 0.008;
-    dummy.position.set(dx, dy, dz);
-    dummy.lookAt(dx * 2, dy - 0.02, dz * 2);
-    dummy.scale.set(0.42, 0.42, 0.42);
-    dummy.updateMatrix();
-    headFeathers.setMatrixAt(i, dummy.matrix);
-  }
-  headPivot.add(headFeathers);
-
-  // Gracefully decurved black honeyeater bill
-  const upperBillCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0.017, 0.038),
-    new THREE.Vector3(0, 0.014, 0.064),
-    new THREE.Vector3(0, 0.005, 0.088)
-  ]);
-  const billGeo = new THREE.TubeGeometry(upperBillCurve, 14, 0.0062, 8, false);
-  const bp = billGeo.attributes.position;
-  for (let i = 0; i < bp.count; i++) {
-    const z = bp.getZ(i);
-    const t = THREE.MathUtils.clamp((z - 0.038) / 0.050, 0, 1);
-    const c = upperBillCurve.getPointAt(t);
-    const taper = 1 - t * 0.88;
-    bp.setX(i, c.x + (bp.getX(i) - c.x) * taper * 0.85);
-    bp.setY(i, c.y + (bp.getY(i) - c.y) * taper);
-  }
-  billGeo.computeVertexNormals();
-  headPivot.add(new THREE.Mesh(billGeo, beakMat));
-
-  // Glossy dark eyes with subtle warm orbital ring
-  for (const sx of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.0058, 12, 10), eyeMat);
-    eye.position.set(sx * 0.024, 0.022, 0.024);
-    headPivot.add(eye);
-  }
-
-  // Iconic double curled white throat Pōi (136 delicate curled feathers!)
-  const poiGeo = new THREE.PlaneGeometry(0.0065, 0.018, 2, 4);
-  const pp = poiGeo.attributes.position;
-  for (let i = 0; i < pp.count; i++) {
-    const y = (pp.getY(i) + 0.009) / 0.018;
-    pp.setZ(i, Math.sin(y * Math.PI * 1.35) * 0.006);
-  }
-  poiGeo.computeVertexNormals();
-  const poiInst = new THREE.InstancedMesh(poiGeo, whitePoiMat, 136);
-  for (let i = 0; i < 136; i++) {
-    const lobe = i < 68 ? -1 : 1;
-    const j = i % 68;
-    const phi = Math.acos(1 - 2 * ((j + 0.5) / 68));
-    const th = Math.PI * (1 + Math.sqrt(5)) * j;
-    const rad = 0.011 + (j % 3) * 0.0028;
-    const px = lobe * 0.0105 + Math.sin(phi) * Math.cos(th) * rad;
-    const py = -0.024 + Math.cos(phi) * rad * 0.92;
-    const pz = 0.032 + Math.sin(phi) * Math.sin(th) * rad * 0.85;
-    dummy.position.set(px, py, pz);
-    dummy.rotation.set(phi, th, lobe * 0.4);
-    dummy.scale.setScalar(0.85 + (j % 4) * 0.12);
-    dummy.updateMatrix();
-    poiInst.setMatrixAt(i, dummy.matrix);
-  }
-  headPivot.add(poiInst);
-
-  // 110 delicate curled silver-white neck collar filaments (real Tūī nape lace!)
-  const colGeo = new THREE.PlaneGeometry(0.0022, 0.032, 1, 5);
-  const cp = colGeo.attributes.position;
-  for (let i = 0; i < cp.count; i++) {
-    const y = (cp.getY(i) + 0.016) / 0.032;
-    cp.setZ(i, Math.pow(1 - y, 2) * 0.009);
-  }
-  colGeo.computeVertexNormals();
-  const colInst = new THREE.InstancedMesh(colGeo, silverCollarMat, 110);
-  for (let i = 0; i < 110; i++) {
-    const row = i % 3;
-    const ang = ((i / 110) - 0.5) * Math.PI * 1.45 + Math.PI; // wraps around back & sides of neck
-    const r = 0.033 + row * 0.004;
-    const cx = Math.sin(ang) * r;
-    const cz = Math.cos(ang) * r + 0.006;
-    const cy = -0.014 - row * 0.012;
-    dummy.position.set(cx, cy, cz);
-    dummy.lookAt(cx * 2, cy - 0.04, cz * 2);
-    dummy.rotateX(0.35);
-    dummy.scale.setScalar(0.85 + (i % 4) * 0.1);
-    dummy.updateMatrix();
-    colInst.setMatrixAt(i, dummy.matrix);
-  }
-  headPivot.add(colInst);
-
-  // Living breathing, head saccades & subtle tail balance animation
-  let saccadeTarget = 0, saccadeCur = 0, nextSaccade = 1.6;
-  function update(dt, t) {
-    uTime.value = t;
-    const breath = Math.sin(t * 2.4) * 0.014;
-    bodyPivot.scale.set(1 + breath * 0.45, 1 + breath * 0.35, 1 + breath * 0.65);
-    tailGroup.rotation.x = 0.68 + Math.sin(t * 1.7) * 0.03;
-
-    if (t > nextSaccade) {
-      saccadeTarget = (Math.sin(t * 7.3) * 0.5 + Math.cos(t * 3.1) * 0.5) * 0.34;
-      nextSaccade = t + 1.4 + Math.abs(Math.sin(t * 1.9)) * 2.2;
-    }
-    saccadeCur += (saccadeTarget - saccadeCur) * Math.min(1, dt * 8.5);
-    headPivot.rotation.y = saccadeCur;
-    headPivot.rotation.z = Math.sin(t * 0.9) * 0.05;
-    headPivot.rotation.x = Math.sin(t * 1.3) * 0.04;
-  }
-
-  update(0.016, 0.5);
-  return { root, update };
+  const bird = new gE('tui', { scale: 0.235 });
+  // Ground the Tūī directly onto the slender perch branch (toes wrap right around perchPoint!)
+  bird.root.position.copy(perchPoint);
+  bird.root.rotation.y = -0.58;
+  // Tune plumage for glossy near-black with subtle emerald-indigo sheen
+  bird.uniforms.uIriStrengthMult.value = 0.85;
+  bird.uniforms.uAnisotropy.value = 0.92;
+  bird.tick(0.016);
+  return {
+    root: bird.root,
+    bird,
+    update: (dt) => bird.tick(dt)
+  };
 }
