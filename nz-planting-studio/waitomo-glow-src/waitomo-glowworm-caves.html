@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Titiwai — Waitomo glow-worm caves · assembl lab</title>
+<meta name="description" content="Drift by boat under the glow-worms of a Waitomo cave. Drawn live in your browser with three.js — not a photograph." />
+<meta property="og:title" content="Titiwai — Waitomo glow-worm caves" />
+<meta property="og:description" content="Drift by boat under thousands of glow-worms. Drawn live in your browser — not a photograph." />
+<meta name="theme-color" content="#000000" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" />
+<style>
+  :root { --plum:#240B21; --muted:#654A4E; --rose:#916A70; --chalk:#F5F1F2; --paper:#FFFDFB;
+    --sans:'Instrument Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace; }
+  * { box-sizing:border-box; margin:0; padding:0 }
+  html,body { width:100%; height:100%; overflow:hidden; background:#000; color:var(--chalk); font-family:var(--sans); -webkit-font-smoothing:antialiased }
+  canvas#c { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab }
+  .ui { position:fixed; z-index:5; transition:opacity 1.6s ease }
+  body.dark .ui { opacity:0; pointer-events:none }
+  .top { top:0; left:0; right:0; display:flex; justify-content:space-between; align-items:center; padding:max(14px,env(safe-area-inset-top)) 18px 0 }
+  .mark { font-weight:600; letter-spacing:-0.04em; font-size:16px; color:var(--chalk); text-decoration:none; opacity:.85 }
+  .btns { display:flex; gap:8px }
+  button { font-family:var(--mono); font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--chalk);
+    background:rgba(36,11,33,.42); border:1px solid rgba(245,241,242,.18); border-radius:999px; padding:8px 13px; cursor:pointer;
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px) }
+  button:hover { border-color:rgba(245,241,242,.45) }
+  button[aria-pressed="true"] { background:rgba(145,106,112,.45) }
+  .title { left:18px; bottom:max(18px,env(safe-area-inset-bottom)); max-width:min(460px,calc(100vw - 36px)) }
+  .title h1 { font-weight:500; font-size:clamp(26px,4.4vw,44px); letter-spacing:-0.03em; line-height:1.02 }
+  .title p { margin-top:8px; font-size:14px; line-height:1.45; color:rgba(245,241,242,.72) }
+  .proof { margin-top:10px; font-family:var(--mono); font-size:10.5px; letter-spacing:.05em; text-transform:uppercase; color:rgba(245,241,242,.5) }
+  .hint { right:18px; bottom:max(18px,env(safe-area-inset-bottom)); font-family:var(--mono); font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:rgba(245,241,242,.45); text-align:right }
+  #info { position:fixed; z-index:6; right:18px; top:62px; width:min(360px,calc(100vw - 36px)); padding:16px 18px; border-radius:14px;
+    background:rgba(20,6,18,.78); border:1px solid rgba(245,241,242,.14); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    font-size:13.5px; line-height:1.5; color:rgba(245,241,242,.85); display:none }
+  #info.open { display:block }
+  #info p + p { margin-top:9px }
+  #info .proof { margin-top:12px }
+  #exitDark { position:fixed; z-index:7; top:max(12px,env(safe-area-inset-top)); right:14px; opacity:0; pointer-events:none; transition:opacity .8s;
+    background:transparent; border-color:rgba(245,241,242,.06); color:rgba(245,241,242,.16) }
+  body.dark #exitDark { opacity:1; pointer-events:auto }
+  body.still .hint, body.still #exitDark { display:none }
+  #fallback { position:fixed; inset:0; display:none; place-items:center; text-align:center; padding:24px; color:rgba(245,241,242,.7); font-size:14px }
+  @media (max-width:600px){ .hint{ display:none } .title p{ font-size:13px } }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="A boat drifting through a dark limestone cave under thousands of blue-green glow-worm lights, mirrored in still water"></canvas>
+<div class="ui top">
+  <a class="mark" href="../">assembl.</a>
+  <div class="btns">
+    <button id="bInfo" aria-expanded="false">About</button>
+    <button id="bSound" aria-pressed="false">Sound</button>
+    <button id="bDark" aria-pressed="false">Lights out</button>
+  </div>
+</div>
+<div id="info" class="ui" role="dialog" aria-label="About titiwai">
+  <p><b>Titiwai</b> (<i>Arachnocampa luminosa</i>) are the larvae of a fungus gnat found only in Aotearoa New Zealand.</p>
+  <p>Each larva hangs silk threads beaded with sticky droplets from the cave roof. Its blue-green light draws small insects up into the threads.</p>
+  <p>They dim when disturbed, then slowly brighten again. Tap the roof to see it. In the real caves, guides keep the grotto quiet and dark.</p>
+  <p>The Waitomo caves are on Ngāti Maniapoto whenua.</p>
+  <p class="proof">Drawn live in your browser with three.js — not a photograph. No real cave was scanned.</p>
+</div>
+<div class="ui title">
+  <h1>Titiwai</h1>
+  <p>Drift by boat under the glow-worms of a Waitomo cave. Scroll or swipe to drift; drag to look; tap the roof to disturb them.</p>
+  <p class="proof">Drawn live in your browser · not a photograph</p>
+</div>
+<div class="ui hint">Scroll to drift · Drag to look</div>
+<button id="exitDark">Lights on</button>
+<div id="fallback">This piece needs WebGL2. Try a recent browser.</div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
