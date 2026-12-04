@@ -209,12 +209,11 @@ async function boot() {
   skyMat.colorNode = skyCol;
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(260, 40, 24), skyMat));
 
-  try {
-    const hdr = await new HDRLoader().loadAsync(ASSET_BASE + 'kloofendal_38d_partly_cloudy_puresky.hdr');
+  new HDRLoader().loadAsync(ASSET_BASE + 'kloofendal_38d_partly_cloudy_puresky.hdr').then((hdr) => {
     hdr.mapping = THREE.EquirectangularReflectionMapping;
     scene.environment = hdr;
     scene.environmentIntensity = 0.74;
-  } catch (_) {}
+  }).catch(() => {});
 
   const texLoader = new THREE.TextureLoader();
   const gltfLoader = new GLTFLoader();
@@ -368,8 +367,7 @@ async function boot() {
   const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.34, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xf6ebd8, emissive: 0xffd298, emissiveIntensity: 0.45, roughness: 0.9, side: THREE.DoubleSide })); shade.position.y = 1.48; lampGroup.add(shade);
 
   // Real Photorealistic GLB Furniture + Franklin
-  try {
-    const [chairGltf, dogGltf] = await Promise.all([gltfLoader.loadAsync(ASSET_BASE + 'mid_century_lounge_chair.glb'), gltfLoader.loadAsync(ASSET_BASE + 'living-room-dog.glb')]);
+  Promise.all([gltfLoader.loadAsync(ASSET_BASE + 'mid_century_lounge_chair.glb'), gltfLoader.loadAsync(ASSET_BASE + 'living-room-dog.glb')]).then(([chairGltf, dogGltf]) => {
     const chair = chairGltf.scene, cbb = new THREE.Box3().setFromObject(chair), cScale = 0.84 / Math.max(0.01, cbb.getSize(new THREE.Vector3()).y);
     chair.traverse(n => { if (n.isMesh) { n.castShadow = n.receiveShadow = true; if (n.material) { n.material = n.material.clone(); n.material.roughness = n.material.metalness > 0.38 ? 0.32 : 0.52; } } });
     chair.scale.setScalar(cScale); chair.rotation.y = -2.18; chair.position.set(0.32, 0.145 - cbb.min.y * cScale, -2.62); pav.add(chair);
@@ -377,10 +375,11 @@ async function boot() {
     const dog = dogGltf.scene, dbb = new THREE.Box3().setFromObject(dog), dScale = 0.34 / Math.max(0.01, dbb.getSize(new THREE.Vector3()).y);
     dog.traverse(n => { if (n.isMesh) { n.castShadow = n.receiveShadow = true; } });
     dog.scale.setScalar(dScale); dog.rotation.y = 0.65; dog.position.set(-2.55, 0.155 - dbb.min.y * dScale, -2.35); pav.add(dog);
-  } catch (_) {}
+  }).catch(() => {});
 
-  // Nachat's Real Photorealistic Aquarium Recessed in Feature Wall
-  const aquarium = await buildPhotorealAquarium(pav, new THREE.Vector3(-1.65, 1.62, -6.04));
+  // Non-blocking Aquarium load (never blocks Frame 1!)
+  let aquarium = { update: () => {} };
+  buildPhotorealAquarium(pav, new THREE.Vector3(-1.65, 1.62, -6.04)).then((aq) => { aquarium = aq; }).catch((e) => console.warn('Aquarium load:', e));
 
   // === INFINITY POOL WITH BEER-LAMBERT DEPTH & CRISP VORONOI CAUSTICS ===
   const poolX = -1.65, poolZ = 4.65, poolW = 9.4, poolD = 4.5, poolDepth = 1.48;
@@ -498,12 +497,11 @@ async function boot() {
   for (const bp of blossomAnchors.slice(0, 14)) bot.add(buildPohutukawaBlossom(bp, 0.086));
 
   // Real 3D Ferns, Shrubs & Grasses — STRICTLY outside the pool basin & timber deck (zero clipping!)
-  try {
-    const [fernGltf, shrubGltf, grassGltf] = await Promise.all([
-      gltfLoader.loadAsync(ASSET_BASE + 'fern_02.glb'),
-      gltfLoader.loadAsync(ASSET_BASE + 'shrub_03.glb'),
-      gltfLoader.loadAsync(ASSET_BASE + 'grass_medium_01.glb')
-    ]);
+  Promise.all([
+    gltfLoader.loadAsync(ASSET_BASE + 'fern_02.glb'),
+    gltfLoader.loadAsync(ASSET_BASE + 'shrub_03.glb'),
+    gltfLoader.loadAsync(ASSET_BASE + 'grass_medium_01.glb')
+  ]).then(([fernGltf, shrubGltf, grassGltf]) => {
     const placeClones = (srcScene, spots) => {
       for (const [x, y, z, s, ry] of spots) {
         const o = srcScene.clone(true); o.position.set(x, y, z); o.scale.setScalar(s); o.rotation.y = ry;
@@ -511,7 +509,6 @@ async function boot() {
         bot.add(o);
       }
     };
-    // Strictly outside deck (x in [-6.8, 6.6], z in [-0.25, 2.95]) and pool (x in [-6.5, 3.2], z in [2.3, 7.1])!
     placeClones(fernGltf.scene, [
       [7.6, -0.35, 1.8, 2.6, 0.4], [7.8, -0.35, 4.2, 3.0, 1.5], [7.4, -0.35, 6.2, 2.8, 2.3],
       [-7.9, -0.35, 2.4, 2.8, 1.2], [-8.1, -0.35, 4.5, 3.2, 2.7], [-7.8, -0.35, 6.5, 2.8, 0.2],
@@ -525,11 +522,13 @@ async function boot() {
       [6.4, -0.35, 8.1, 8.5, 0.4], [5.0, -0.40, 8.3, 7.8, 1.8], [-6.4, -0.35, 8.1, 8.4, 0.9],
       [-4.8, -0.40, 8.4, 7.8, 2.5], [7.8, -0.35, 3.0, 7.4, 1.2], [-8.0, -0.35, 3.4, 7.6, 0.5]
     ]);
-  } catch (_) {}
+  }).catch(() => {});
 
-  // Grounded 2,800+ Feather Manu Tūī gripping the gnarled Pōhutukawa bough!
-  const tui = buildManuTui(perchPoint);
-  scene.add(tui.root);
+  let tui = { update: () => {} };
+  try {
+    tui = buildManuTui(perchPoint);
+    scene.add(tui.root);
+  } catch (e) { console.warn('Tui init warning:', e); }
 
   // Scroll-Driven Cinematic Camera Spline (Tūī -> Canopy -> Pool Caustics -> Real Interior & Aquarium -> Gulf)
   const p = perchPoint;

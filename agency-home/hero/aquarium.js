@@ -4,7 +4,7 @@ import { GLTFLoader } from '../pavilion/vendor/GLTFLoader.js';
 const {
   vec2, vec3, float, sin, cos, pow, mix, clamp, smoothstep, exp,
   positionLocal, positionWorld, normalWorld, mx_noise_float,
-  dFdx, dFdy, cross, dot, normalize, abs, sign, texture, uv, time
+  texture, uv, time
 } = THREE.TSL;
 
 const AQ_BASE = 'https://' + 'cda-social.github.io/aquarium/';
