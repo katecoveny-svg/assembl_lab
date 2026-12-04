@@ -126,12 +126,12 @@ function fallbackVideo() {
   host.append(v); v.play?.().catch(() => {});
 }
 async function bootWorld() {
-  const heroSrc = host.dataset.heroSrc || "/manu/hero/?embed=hero";
+  const heroSrc = host.dataset.heroSrc || "https://lab.assembl.co.nz/nz-planting-studio/studio-v9.2?embed=hero";
   if (heroSrc) {
     const heroFrame = document.createElement("iframe");
     heroFrame.id = "hero-frame";
     heroFrame.src = heroSrc;
-    heroFrame.title = "Aotearoa Coastal Sanctuary — live 3D Tūī and Pōhutukawa";
+    heroFrame.title = "assembl Landscape & Pool Studio, drawn live";
     heroFrame.allow = "fullscreen";
     heroFrame.referrerPolicy = "origin";
     heroFrame.setAttribute("aria-hidden", "true");
@@ -142,8 +142,13 @@ async function bootWorld() {
       if (e.data && e.data.type === "assembl-hero-ready") reveal();
     });
     heroFrame.addEventListener("load", () => setTimeout(reveal, 600), { once: true });
-    world = { resize() {}, setPointer() {}, frame() {}, doorways() { return []; } };
-    window.__journey = { frame: (t) => { renderOverlay(t); placeDoors(t); }, ready: true };
+    // the garden camera follows the scroll: send the eased progress to the studio inside the frame
+    const heroOrigin = new URL(heroSrc, location.href).origin;
+    let sent = -1;
+    const send = (t, snap) => { if (!heroFrame.contentWindow) return; heroFrame.contentWindow.postMessage({ type: "assembl-hero-scroll", t, snap: !!snap }, heroOrigin); sent = t; };
+    addEventListener("message", (e) => { if (e.origin === heroOrigin && e.data && e.data.type === "assembl-hero-ready") send(progress(), true); });
+    world = { resize() {}, setPointer() {}, frame(t) { if (Math.abs(t - sent) > 0.0004) send(t); }, doorways() { return []; } };
+    window.__journey = { frame: (t) => { send(t, true); renderOverlay(t); placeDoors(t); }, ready: true };
     return;
   }
   if (!webgl2()) return fallbackVideo();
