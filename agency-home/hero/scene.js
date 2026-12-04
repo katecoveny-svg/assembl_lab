@@ -353,6 +353,49 @@ function buildPerchTwig(points, r0, r1, rings, sides, phase) {
   return { geo, curve };
 }
 
+// Ponga / silver fern (Cyathea dealbata): fibrous trunk, arching fronds, silver-white undersides. Built in code.
+function buildPonga(seed, height) {
+  let sd = seed; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  const g = new THREE.Group();
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3a2a1e, roughness: 0.98 });
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, height, 10, 6), trunkMat);
+  const tp = trunk.geometry.attributes.position;
+  for (let i = 0; i < tp.count; i++) { const k = 1 + 0.06 * Math.sin(tp.getY(i) * 23 + Math.atan2(tp.getZ(i), tp.getX(i)) * 5); tp.setX(i, tp.getX(i) * k); tp.setZ(i, tp.getZ(i) * k); }
+  trunk.geometry.computeVertexNormals();
+  trunk.position.y = height / 2; trunk.castShadow = true; g.add(trunk);
+  const pos = [], col = [], idx = [];
+  const top = new THREE.Color(0x2c4a1f), under = new THREE.Color(0xc9d2c4), rach = new THREE.Color(0x4a3a22);
+  const quad = (a, b, c, d, cl) => { const i0 = pos.length / 3; for (const v of [a, b, c, d]) { pos.push(v.x, v.y, v.z); col.push(cl.r, cl.g, cl.b); } idx.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3); };
+  const fronds = 11 + Math.floor(rnd() * 4);
+  for (let f = 0; f < fronds; f++) {
+    const az = (f / fronds) * Math.PI * 2 + rnd() * 0.3;
+    const len = 1.7 + rnd() * 0.7, lift = 0.55 + rnd() * 0.35;
+    const dir = new THREE.Vector3(Math.cos(az), 0, Math.sin(az)), side = new THREE.Vector3(-dir.z, 0, dir.x);
+    const P = (t) => dir.clone().multiplyScalar(t * len).add(new THREE.Vector3(0, height + lift * Math.sin(t * Math.PI * 0.62) - t * t * 0.9, 0));
+    const N = 22;
+    for (let k = 0; k < N; k++) {
+      const t0 = k / N, t1 = (k + 1) / N, a = P(t0), b = P(t1);
+      quad(a.clone().addScaledVector(side, -0.012), b.clone().addScaledVector(side, -0.008), b.clone().addScaledVector(side, 0.008), a.clone().addScaledVector(side, 0.012), rach);
+      if (t0 < 0.08) continue;
+      const pl = 0.36 * Math.sin(Math.PI * Math.min(1, (t0 - 0.04) / 0.98)) + 0.03;
+      for (const sgn of [-1, 1]) {
+        const tip = a.clone().addScaledVector(side, sgn * pl).addScaledVector(dir, pl * 0.35); tip.y -= pl * 0.28;
+        const w = (b.clone().sub(a)).multiplyScalar(0.45);
+        quad(a, a.clone().add(w), tip, tip.clone().sub(w.clone().multiplyScalar(0.3)), top);
+        const ua = a.clone(), ub = a.clone().add(w), ut = tip.clone(); ua.y -= 0.004; ub.y -= 0.004; ut.y -= 0.004;
+        quad(ut, ub, ua, tip.clone().sub(w.clone().multiplyScalar(0.3)).add(new THREE.Vector3(0, -0.004, 0)), under);
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx); geo.computeVertexNormals();
+  const crown = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }));
+  crown.castShadow = crown.receiveShadow = true; g.add(crown);
+  return g;
+}
+
 // Sculpted 3D Rengarenga lily drifts (Arthropodium cirratum, from pavilion/landscape.js)
 function buildRengarengaDrifts(parent, beds) {
   const vertices = [], colors = [], indices = [];
@@ -765,12 +808,11 @@ async function boot() {
 
   // Natural mossy perch twig branching cleanly from the hero Pōhutukawa trunk into the hero frame
   const perchBough = buildPerchTwig([
-    new THREE.Vector3(6.25, 1.56, 4.55),
-    new THREE.Vector3(5.05, 1.84, 4.18),
+    new THREE.Vector3(4.10, 1.92, 3.92),
     new THREE.Vector3(3.75, 2.02, 3.82),
     new THREE.Vector3(2.48, 2.08, 3.58),
     new THREE.Vector3(1.38, 2.18, 3.38)
-  ], 0.052, 0.014, 48, 22, 1.8);
+  ], 0.024, 0.009, 40, 16, 1.8);
   const perchMesh = new THREE.Mesh(perchBough.geo, barkMatStatic);
   perchMesh.castShadow = perchMesh.receiveShadow = true;
   bot.add(perchMesh);
@@ -832,9 +874,14 @@ async function boot() {
     [-7.6, -0.40, 3.4, 8], [-7.8, -0.44, 6.1, 7]
   ]);
 
+  // NZ ponga (silver fern) on the headland edges, clear of the pool and deck
+  for (const [x, y, z, h, sd, ry] of [[9.6, -0.42, 2.2, 2.3, 11, 0.3], [10.4, -0.45, 6.0, 2.9, 23, 1.4], [-10.0, -0.42, 3.1, 2.6, 37, 2.2], [-9.4, -0.46, 7.4, 2.1, 51, 0.8]]) {
+    const pg = buildPonga(sd, h); pg.position.set(x, y, z); pg.rotation.y = ry; bot.add(pg);
+  }
+
   // Real 3D Ferns, Shrubs & Grasses — STRICTLY outside the pool basin & timber deck
   Promise.all([
-    gltfLoader.loadAsync(ASSET_BASE + 'fern_02.glb'),
+    Promise.resolve(null),
     gltfLoader.loadAsync(ASSET_BASE + 'shrub_03.glb'),
     gltfLoader.loadAsync(ASSET_BASE + 'grass_medium_01.glb')
   ]).then(([fernGltf, shrubGltf, grassGltf]) => {
@@ -845,11 +892,6 @@ async function boot() {
         bot.add(o);
       }
     };
-    placeClones(fernGltf.scene, [
-      [7.6, -0.35, 1.8, 2.6, 0.4], [7.8, -0.35, 4.2, 3.0, 1.5], [7.4, -0.35, 6.2, 2.8, 2.3],
-      [-7.9, -0.35, 2.4, 2.8, 1.2], [-8.1, -0.35, 4.5, 3.2, 2.7], [-7.8, -0.35, 6.5, 2.8, 0.2],
-      [4.5, -0.45, 8.2, 2.6, 1.9], [-5.2, -0.45, 8.2, 2.6, 0.6]
-    ]);
     placeClones(shrubGltf.scene, [
       [8.4, -0.40, 1.2, 3.4, 0.3], [8.6, -0.40, 4.8, 3.8, 1.7], [8.0, -0.45, 6.8, 3.3, 2.8],
       [-8.5, -0.38, 1.6, 3.4, 0.8], [-8.8, -0.42, 5.0, 3.8, 2.1], [-8.3, -0.45, 7.0, 3.1, 1.1]
@@ -869,7 +911,7 @@ async function boot() {
   // Scroll-Driven Cinematic Camera Spline (Tūī -> Pōhutukawa Canopy -> Pool Caustics -> Real Interior & Aquarium -> Gulf)
   const p = perchPoint;
   const camPath = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(p.x - 0.12, p.y + 0.20, p.z + 1.12),
+    new THREE.Vector3(p.x - 0.35, p.y + 0.34, p.z + 1.95),
     new THREE.Vector3(p.x + 1.15, p.y + 0.62, p.z + 3.25),
     new THREE.Vector3(2.85, 2.65, 8.85),
     new THREE.Vector3(1.65, 1.55, -0.45),

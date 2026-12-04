@@ -191,13 +191,13 @@ export async function buildPhotorealAquarium(parentGroup, position) {
   swordNorm.wrapS = swordNorm.wrapT = THREE.ClampToEdgeWrapping;
   const swordMat = new THREE.MeshStandardNodeMaterial({
     map: swordTex, normalMap: swordNorm, normalScale: new THREE.Vector2(1.25, 1.25),
-    color: 0x4a9436, roughness: 0.38, metalness: 0.02, envMapIntensity: 0.14, side: THREE.DoubleSide
+    color: 0x2f5e24, roughness: 0.52, metalness: 0.02, envMapIntensity: 0.14, side: THREE.DoubleSide
   });
   const leafSway = sin(time.mul(1.55).add(positionWorld.x.mul(3.4)).add(positionWorld.z.mul(2.4))).mul(positionLocal.y.max(0.0).mul(0.052));
   swordMat.positionNode = positionLocal.add(vec3(leafSway, 0.0, leafSway.mul(0.5)));
   const leafTop = smoothstep(0.12, 0.45, positionLocal.y);
   const leafCaust = opticalCausticNode(positionWorld.xz, 0.72, 0.8).sub(0.8).max(0.0).div(5.0);
-  swordMat.emissiveNode = vec3(0.08, 0.26, 0.04).mul(leafTop.mul(0.55).add(0.15)).add(vec3(0.16, 0.42, 0.14).mul(leafCaust));
+  swordMat.emissiveNode = vec3(0.02, 0.06, 0.015).mul(leafTop.mul(0.55).add(0.15)).add(vec3(0.08, 0.2, 0.07).mul(leafCaust));
 
   function makeOrganicSwordLeaf(maxW, len, twistSign) {
     const geo = new THREE.PlaneGeometry(1, 1, 8, 20);
@@ -232,9 +232,10 @@ export async function buildPhotorealAquarium(parentGroup, position) {
     }
     group.add(rGroup);
   }
-  addSwordRosette(0.52, 0.02, 1.05, 20);
-  addSwordRosette(0.96, -0.08, 0.86, 15);
-  addSwordRosette(-1.14, -0.14, 0.72, 11);
+  addSwordRosette(0.62, -0.18, 1.45, 24);
+  addSwordRosette(1.12, -0.22, 1.2, 18);
+  addSwordRosette(-1.18, -0.2, 1.05, 16);
+  addSwordRosette(-0.42, -0.24, 0.8, 12);
 
   // Drifting marine snow & rising micro-bubbles (inspired by Akella 17-kelp/src/snow.ts)
   const bubGeo = new THREE.SphereGeometry(0.0042, 6, 5);
@@ -254,7 +255,7 @@ export async function buildPhotorealAquarium(parentGroup, position) {
   const ledStrip = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.20, 0.06), new THREE.MeshBasicMaterial({ color: 0xdcf4ff }));
   ledStrip.rotation.x = Math.PI / 2; ledStrip.position.set(0, H / 2 - 0.016, 0.04); group.add(ledStrip);
   const tankLight = new THREE.PointLight(0x9ce2ff, 2.8, 3.6, 1.8); tankLight.position.set(-0.2, H / 2 - 0.12, 0.16); group.add(tankLight);
-  const tankPlantLight = new THREE.PointLight(0xb8f0d8, 2.2, 3.2, 1.8); tankPlantLight.position.set(0.65, H / 2 - 0.12, 0.14); group.add(tankPlantLight);
+  const tankPlantLight = new THREE.PointLight(0xb8f0d8, 1.1, 3.2, 1.8); tankPlantLight.position.set(0.65, H / 2 - 0.12, 0.14); group.add(tankPlantLight);
   const frontGlass = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ color: 0xaad8f0, transparent: true, opacity: 0.04, depthWrite: false }));
   frontGlass.position.set(0, 0, D / 2); group.add(frontGlass);
 
@@ -275,10 +276,10 @@ export async function buildPhotorealAquarium(parentGroup, position) {
     ]);
     if (cardinalMesh) {
       const cardMat = makeSwimmingFishMaterial(cardinalMesh.material, 0.04, 0.0, 11.5, 0.0042);
-      for (let i = 0; i < 42; i++) {
+      for (let i = 0; i < 90; i++) {
         const m = new THREE.Mesh(cardinalMesh.geometry, cardMat); m.scale.setScalar(1.95 + (i % 5) * 0.14);
         const holder = new THREE.Group(); holder.add(m); group.add(holder);
-        swimmers.push({ holder, rx: 0.72 + (i % 7) * 0.075, rz: 0.14 + (i % 4) * 0.032, yBase: 0.16 + ((i * 37) % 100) / 100 * 0.34 - 0.08, angle0: (i / 42) * Math.PI * 2 + (i % 3) * 0.25, speed: 0.32 + (i % 5) * 0.025, dir: 1, bobAmp: 0.018, phase: i * 0.7 });
+        swimmers.push({ holder, rx: 0.72 + (i % 7) * 0.075, rz: 0.14 + (i % 4) * 0.032, yBase: 0.16 + ((i * 37) % 100) / 100 * 0.34 - 0.08, angle0: (i / 90) * Math.PI * 2 + (i % 3) * 0.25, speed: 0.32 + (i % 5) * 0.025, dir: 1, bobAmp: 0.018, phase: i * 0.7 });
       }
     }
     if (discusRedMesh) {
