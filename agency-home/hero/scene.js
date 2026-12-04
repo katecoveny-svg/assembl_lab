@@ -2,7 +2,7 @@ import * as THREE from '../pavilion/vendor/three.webgpu.min.js';
 import { GLTFLoader } from '../pavilion/vendor/GLTFLoader.js';
 import { HDRLoader } from '../pavilion/vendor/HDRLoader.js';
 import { RoundedBoxGeometry } from '../pavilion/vendor/RoundedBoxGeometry.js';
-import { buildPhotorealAquarium } from './aquarium.js';
+import { buildPhotorealAquarium, opticalCausticNode } from './aquarium.js';
 import { buildManuTui } from './tui-manu.js';
 
 const {
@@ -389,9 +389,11 @@ async function boot() {
   const grout = sin(pw.x.mul(36.0)).abs().smoothstep(0.06, 0.16).mul(sin(pw.z.mul(36.0)).abs().smoothstep(0.06, 0.16));
   const depth = clamp(float(-0.08).sub(pw.y), 0.0, 1.6);
   const absorb = vec3(float(1.0).sub(depth.mul(0.42)).clamp(0.18, 1.0), float(1.0).sub(depth.mul(0.16)).clamp(0.55, 1.0), float(1.0).sub(depth.mul(0.06)).clamp(0.78, 1.0));
-  const caust = poolCausticNode(pw.xz.add(vec2(pw.y.mul(0.45), pw.y.mul(-0.35))));
+  // Akella (codevember-2026/17-kelp/src/web.ts) Physical Optical Hessian-Determinant Pool Caustics!
+  const caustRaw = opticalCausticNode(pw.xz.add(vec2(pw.y.mul(0.42), pw.y.mul(-0.32))), 1.45, 0.92);
+  const caust = clamp(caustRaw.sub(0.82).max(0.0).div(3.8), 0.0, 1.8);
   tileMat.colorNode = mix(vec3(0.015, 0.09, 0.13), vec3(0.04, 0.24, 0.32), grout).mul(absorb);
-  tileMat.emissiveNode = mix(vec3(0.02, 0.20, 0.28), vec3(0.58, 0.98, 1.0), clamp(caust.mul(0.8), 0.0, 1.0)).mul(caust.mul(1.15));
+  tileMat.emissiveNode = mix(vec3(0.02, 0.22, 0.30), vec3(0.68, 0.98, 1.0), clamp(caust.mul(0.9), 0.0, 1.0)).mul(caust.mul(1.25));
 
   const poolFloor = new THREE.Mesh(new THREE.PlaneGeometry(poolW, poolD), tileMat);
   poolFloor.rotation.x = -Math.PI / 2; poolFloor.position.set(poolX, -poolDepth, poolZ); pav.add(poolFloor);
@@ -553,8 +555,12 @@ async function boot() {
   window.addEventListener('pointermove', e => { px = (e.clientX / window.innerWidth - 0.5) * 2; py = (e.clientY / window.innerHeight - 0.5) * 2; }, { passive: true });
   window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.fov = isPortrait() ? 48 : 38; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
 
-  const heroOv = document.getElementById('hero-overlay'), beatCan = document.getElementById('beat-canopy'), beatPool = document.getElementById('beat-pool'), progFill = document.getElementById('scroll-progress-fill'), hint = document.getElementById('scroll-hint');
-  const setBeat = (el, v) => { if (!el) return; const c = Math.max(0, Math.min(1, v)); el.style.opacity = c.toFixed(3); el.style.transform = `translate3d(0,${(1 - c) * 18}px,0)`; el.style.pointerEvents = c > 0.35 ? 'auto' : 'none'; };
+  const heroOv = document.getElementById('hero-overlay'), beatCan = document.getElementById('beat-canopy'), beatPool = document.getElementById('beat-pool'), beatInt = document.getElementById('beat-interior'), progFill = document.getElementById('scroll-progress-fill'), hint = document.getElementById('scroll-hint');
+  // Scrolltide single-loop BEATS progress windows (patterns/engine.md)
+  const rng = (v, a, b) => Math.max(0, Math.min(1, (v - a) / (b - a)));
+  const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+  const beatWin = (v, inA, inB, outA, outB) => easeOut(rng(v, inA, inB)) * (1 - rng(v, outA, outB));
+  const setBeat = (el, v) => { if (!el) return; const c = Math.max(0, Math.min(1, v)); el.style.opacity = c.toFixed(3); el.style.transform = `translate3d(0,${((1 - c) * 20).toFixed(1)}px,0)`; el.style.pointerEvents = c > 0.35 ? 'auto' : 'none'; };
   const jump = document.getElementById('nav-tools-btn');
   if (jump) jump.addEventListener('click', e => { e.preventDefault(); document.getElementById('tools-showcase')?.scrollIntoView({ behavior: 'smooth' }); });
 
@@ -574,9 +580,10 @@ async function boot() {
     tui.update(dt, t);
     aquarium.update(t);
     const s = smoothScroll;
-    setBeat(heroOv, 1 - Math.max(0, (s - 0.06) / 0.14));
-    setBeat(beatCan, Math.min((s - 0.18) / 0.1, (0.46 - s) / 0.1));
-    setBeat(beatPool, Math.min((s - 0.48) / 0.1, (0.82 - s) / 0.1));
+    setBeat(heroOv, 1 - rng(s, 0.05, 0.16));
+    setBeat(beatCan, beatWin(s, 0.16, 0.24, 0.38, 0.46));
+    setBeat(beatPool, beatWin(s, 0.46, 0.54, 0.66, 0.74));
+    setBeat(beatInt, beatWin(s, 0.72, 0.80, 0.92, 0.99));
     if (hint) hint.style.opacity = String(Math.max(0, 1 - s * 10));
     if (progFill) progFill.style.transform = `scaleX(${Math.max(0.03, s).toFixed(4)})`;
     renderer.render(scene, camera);

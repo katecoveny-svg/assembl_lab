@@ -25,14 +25,14 @@
       color: var(--ink);
       font-family: var(--sans);
       -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
+      overflow-x: clip;
     }
     #stage-wrap {
       position: fixed;
       inset: 0;
       width: 100vw;
       height: 100vh;
-      height: 100dvh;
+      height: 100svh;
       z-index: 1;
       background: #1a2428;
     }
@@ -151,7 +151,7 @@
       max-width: 440px;
       padding: 26px 28px;
       border-radius: 26px;
-      transition: opacity 0.2s linear;
+      will-change: opacity, transform;
     }
     .eyebrow {
       font-family: var(--mono);
@@ -216,7 +216,7 @@
     /* Scroll Journey Spacer */
     .scroll-journey {
       position: relative;
-      height: 360vh;
+      height: 420svh;
       z-index: 2;
       pointer-events: none;
     }
@@ -409,6 +409,12 @@
     <div class="eyebrow">Architecture · Interiors · Water</div>
     <h2>Spaces clients can step straight into.</h2>
     <p>From sunlit travertine pools with physical Voronoi caustics to tailored linen interiors and living aquariums, every configurator sells the real finish.</p>
+  </section>
+
+  <section class="story-beat liquid-glass" id="beat-interior">
+    <div class="eyebrow">Interiors · Living Aquarium</div>
+    <h2>Tailored craft inside, living reefs in the wall.</h2>
+    <p>From sewn linen upholstery and travertine tables to real-time underwater caustics and schooling fauna—every surface holds up close.</p>
   </section>
 
   <div id="scroll-hint" class="liquid-glass">Scroll to explore ↓</div>
