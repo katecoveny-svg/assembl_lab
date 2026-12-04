@@ -2056,6 +2056,43 @@ async function init() {
     controls.autoRotate = !matchMedia("(prefers-reduced-motion: reduce)").matches;
     controls.autoRotateSpeed = 0.35;
     renderer.domElement.addEventListener("pointerdown", () => { controls.autoRotate = false; }, { once: true });
+    // Homepage scroll journey: the parent page sends {type:"assembl-hero-scroll", t} (0..1) and the
+    // camera travels a fixed path through this garden: arrival, down to the pool, along the planting,
+    // then up to the plan view the tool works in. Pointer drag still turns the view between messages.
+    const HERO_KEYS = [
+      [0.00, [16.5, 11.0, 16.5], [0.2, 0.8, -1.8]],
+      [0.22, [9.0, 4.2, 10.5], [0.0, 0.7, -1.4]],
+      [0.45, [3.2, 1.25, 6.2], [-1.2, 0.6, -2.2]],
+      [0.68, [-6.0, 1.9, 3.6], [-1.6, 0.9, -3.0]],
+      [0.86, [-9.5, 7.5, -6.5], [0.0, 0.5, -2.0]],
+      [1.00, [0.0, 24.5, 0.05], [0.0, 0.0, -2.5]]
+    ];
+    const heroGoal = { pos: new Vector3(), tgt: new Vector3() };
+    let heroScroll = null;
+    const heroEase = x => x * x * (3 - 2 * x);
+    function heroPose(t) {
+      t = Math.min(1, Math.max(0, t));
+      let i = 0;
+      while (i < HERO_KEYS.length - 2 && t > HERO_KEYS[i + 1][0]) i++;
+      const [ta, pa, ga] = HERO_KEYS[i], [tb, pb, gb] = HERO_KEYS[i + 1];
+      const k = heroEase((t - ta) / (tb - ta || 1));
+      heroGoal.pos.set(pa[0] + (pb[0] - pa[0]) * k, pa[1] + (pb[1] - pa[1]) * k, pa[2] + (pb[2] - pa[2]) * k);
+      heroGoal.tgt.set(ga[0] + (gb[0] - ga[0]) * k, ga[1] + (gb[1] - ga[1]) * k, ga[2] + (gb[2] - ga[2]) * k);
+    }
+    const heroParentOk = o => /^https:\/\/([a-z0-9-]+\.)*assembl\.co\.nz$/.test(o) || /^https:\/\/[a-z0-9-]+\.(assembl-lab\.pages\.dev|workers\.dev)$/.test(o) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(o);
+    window.addEventListener("message", e => {
+      if (!heroParentOk(e.origin) || !e.data || e.data.type !== "assembl-hero-scroll") return;
+      const t = Number(e.data.t);
+      if (!Number.isFinite(t)) return;
+      heroPose(t);
+      if (!heroScroll) { controls.autoRotate = false; heroScroll = { snap: !!e.data.snap }; }
+      if (e.data.snap) { camera.position.copy(heroGoal.pos); controls.target.copy(heroGoal.tgt); controls.update(); }
+    });
+    hooks.afterRender.push(() => {
+      if (!heroScroll) return;
+      camera.position.lerp(heroGoal.pos, 0.08);
+      controls.target.lerp(heroGoal.tgt, 0.08);
+    });
     let heroReady = false;
     hooks.afterRender.push(() => {
       if (heroReady) return;
