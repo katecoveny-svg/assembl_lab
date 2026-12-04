@@ -7,7 +7,7 @@ import { buildManuTui } from './tui-manu.js';
 
 const {
   vec2, vec3, float, sin, cos, pow, mix, clamp, smoothstep, max, dot,
-  normalize, reflect, length, positionLocal, positionWorld, cameraPosition, time, uv
+  normalize, reflect, positionLocal, positionWorld, cameraPosition, time, uv, texture
 } = THREE.TSL;
 
 const ASSET_BASE = '/pavilion/assets/';
@@ -49,7 +49,7 @@ function initTools() {
   }));
 }
 
-// Tailored sewn-panel linen cushion with piped welt & natural corner creases (from upholstery.js)
+// Tailored sewn-panel linen cushion with piped welt & natural corner creases
 function makeTailoredCushion(width, height, depth, seed) {
   const vertices = [], uvs = [], indices = [], seam = [];
   const rings = 16, longitude = 72;
@@ -102,20 +102,226 @@ function makeTailoredCushion(width, height, depth, seed) {
   return { geo, welt };
 }
 
-function poolCausticNode(xz) {
-  const a = xz.mul(3.2).add(vec2(time.mul(0.45), time.mul(-0.35)));
-  const b = xz.mul(4.9).add(vec2(time.mul(-0.38), time.mul(0.52)));
-  const c = xz.mul(7.1).add(vec2(time.mul(0.62), time.mul(0.44)));
-  const f1 = sin(a.x.add(sin(a.y.mul(1.4).add(time.mul(0.8))))).abs();
-  const f2 = sin(a.y.sub(cos(a.x.mul(1.3).sub(time.mul(0.7))))).abs();
-  const f3 = sin(b.x.add(b.y).mul(0.85).add(sin(b.x.sub(b.y).mul(0.95).add(time.mul(1.1))))).abs();
-  const f4 = cos(c.x.sub(c.y).mul(0.75).add(sin(c.x.add(c.y).mul(0.65).sub(time.mul(1.3))))).abs();
-  const web1 = pow(float(1.0).sub(f1.min(f2)), 5.5);
-  const web2 = pow(float(1.0).sub(f3.min(f4)), 6.0);
-  return clamp(web1.mul(1.65).add(web2.mul(1.25)), 0.0, 2.2);
+// === REAL COASTAL PŌHUTUKAWA SPECIMEN (from pavilion/pohutukawa.js + coastal-finish.js + Akella 05-moss patina) ===
+function buildFloweringSprays(sites) {
+  const verts = [], col = [], idx = [], silhouettes = [], uvArr = [];
+  let seed = 2331;
+  const rnd = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
+  const red = new THREE.Color(0xbc241b), warm = new THREE.Color(0xd53420), anther = new THREE.Color(0xd1a45b), base = new THREE.Color(0x652923);
+  function tri(a, b, c, t) {
+    const k = verts.length / 3;
+    for (const p of [a, b, c]) { verts.push(...p); col.push(t.r, t.g, t.b); }
+    idx.push(k, k + 1, k + 2);
+  }
+  for (const site of sites) {
+    if (rnd() > 0.34) continue;
+    const [px, py, pz] = site;
+    const tilt = rnd() * Math.PI, span = 0.105 + rnd() * 0.04;
+    for (let k = 0; k < 2; k++) {
+      const a = tilt + k * Math.PI / 2, dx = Math.cos(a) * span, dz = Math.sin(a) * span;
+      const quad = [[px - dx, py - 0.015, pz - dz], [px + dx, py - 0.015, pz + dz], [px + dx, py + span * 1.4, pz + dz], [px - dx, py + span * 1.4, pz - dz]];
+      for (const i of [0, 1, 2, 0, 2, 3]) { silhouettes.push(...quad[i]); uvArr.push(...[[0, 0], [1, 0], [1, 1], [0, 1]][i]); }
+    }
+    const clump = 4 + Math.floor(rnd() * 3);
+    for (let fl = 0; fl < clump; fl++) {
+      const dir = rnd() * 6.283, reach = rnd() * 0.09, x = px + Math.cos(dir) * reach, y = py + rnd() * 0.028, z = pz + Math.sin(dir) * reach, sp = 0.034 + rnd() * 0.025;
+      for (let k = 0; k < 21; k++) {
+        const a = k * 2.3999 + rnd() * 0.26, r = sp * Math.sqrt((k + 0.5) / 21), dx = Math.cos(a) * r, dz = Math.sin(a) * r, up = 0.025 + 0.032 * (1 - r / sp) + rnd() * 0.010;
+        const w = 0.0024, sx = -Math.sin(a) * w, sz = Math.cos(a) * w;
+        const root = [x + dx * 0.08, y, z + dz * 0.08], mid = [x + dx * 0.49, y + up * 0.72, z + dz * 0.49], end = [x + dx, y + up, z + dz];
+        tri(root, [mid[0] + sx, mid[1], mid[2] + sz], [mid[0] - sx, mid[1], mid[2] - sz], base);
+        tri([mid[0] + sx, mid[1], mid[2] + sz], [mid[0] - sx, mid[1], mid[2] - sz], end, k % 3 ? red : warm);
+        if (k % 4 === 0) tri([end[0] - sx, end[1], end[2] - sz], [end[0] + sx, end[1], end[2] + sz], [end[0], end[1] + 0.0027, end[2]], anther);
+      }
+    }
+  }
+  const group = new THREE.Group();
+  if (idx.length) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    group.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, side: THREE.DoubleSide })));
+  }
+  if (silhouettes.length) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 192; const ctx = c.getContext('2d');
+    for (const [ox, oy, rad] of [[88, 145, 66], [154, 122, 84], [55, 124, 47], [185, 145, 54]]) {
+      for (let k = 0; k < 94; k++) {
+        const a = -Math.PI * 0.99 + rnd() * Math.PI * 0.99, l = rad * (0.41 + 0.59 * Math.sqrt(rnd())), x = ox + Math.cos(a) * l, y = oy + Math.sin(a) * l;
+        const t = rnd(); ctx.strokeStyle = t < 0.26 ? '#81251f' : t < 0.74 ? '#bf2421' : '#de4031';
+        ctx.lineWidth = 1.8 + rnd() * 1.5; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.quadraticCurveTo(ox + (x - ox) * 0.34, oy + (y - oy) * 0.90, x, y); ctx.stroke();
+        if (k % 3 === 0) { ctx.fillStyle = '#d78f58'; ctx.fillRect(x, y, 1.55, 1.45); }
+      }
+    }
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const fans = new THREE.BufferGeometry();
+    fans.setAttribute('position', new THREE.Float32BufferAttribute(silhouettes, 3));
+    fans.setAttribute('uv', new THREE.Float32BufferAttribute(uvArr, 2));
+    fans.computeVertexNormals();
+    group.add(new THREE.Mesh(fans, new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.26, side: THREE.DoubleSide, roughness: 0.78 })));
+  }
+  return group;
 }
 
-function buildFlutedLimb(points, r0, r1, rings, sides, phase) {
+function buildCoastalPohutukawa(seed, woodMat, sprayMat, foreground = false, clearZones = []) {
+  let state = seed;
+  const random = () => ((state = Math.imul(1664525, state) + 1013904223 >>> 0) / 4294967296);
+  const between = (a, b) => a + (b - a) * random();
+  const pt = (x, y, z) => new THREE.Vector3(x, y, z);
+  const upVec = pt(0, 1, 0);
+  const terminals = [], woodTones = [], trunk = [], woodUV = [], woodIndex = [];
+  const blades = [], leafUV = [], leafIndex = [], tones = [];
+  const lamina = [], laminaColor = [], laminaUV = [], laminaIndex = [];
+
+  function isBlocked(p) {
+    for (const [center, rad] of clearZones) {
+      if (p.distanceTo(center) < rad) return true;
+    }
+    return false;
+  }
+
+  function makeGeo(v, u, idx, c) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2));
+    if (c) g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+    g.setIndex(idx); g.computeVertexNormals(); return g;
+  }
+
+  function limb(points, r0, r1) {
+    const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal');
+    const rings = r0 < 0.011 ? 1 : r0 > 0.16 ? 25 : 6;
+    const sides = r0 < 0.011 ? 3 : r0 > 0.16 ? 23 : 6;
+    const frames = curve.computeFrenetFrames(rings, false);
+    const start = trunk.length / 3, len = curve.getLength(), phase = between(0, 6.28);
+    for (let i = 0; i <= rings; i++) {
+      const f = i / rings, c = curve.getPointAt(f), r = THREE.MathUtils.lerp(r0, r1, f);
+      for (let j = 0; j <= sides; j++) {
+        const ang = (j / sides) * 2 * Math.PI, twist = ang + phase + f * 0.48;
+        const groove = Math.pow(0.5 + 0.5 * Math.cos(twist * 7 + 0.9 * Math.sin(5 * f + phase)), 6);
+        const ridge = 0.105 * Math.cos(3 * twist) + 0.079 * Math.sin(5 * twist - f * 0.35) - 0.1 * groove;
+        const ridged = r * (1 + ridge);
+        const radial = frames.normals[i].clone().multiplyScalar(Math.cos(ang)).addScaledVector(frames.binormals[i], Math.sin(ang));
+        const v = c.clone().addScaledVector(radial, ridged);
+        trunk.push(v.x, v.y, v.z);
+        woodUV.push((j / sides) * Math.max(0.45, r0 * 2.15), (f * len) / 1.7);
+        // Subtle Akella 05-moss upward-facing coastal lichen/moss patina on sheltered bark surfaces
+        const patina = 0.95 - 0.25 * groove + 0.07 * Math.sin(4 * twist + f * 9);
+        const upMoss = Math.max(0, radial.y - 0.22) * (0.14 + 0.08 * Math.sin(twist * 3 + f * 7));
+        woodTones.push(patina * (0.96 - upMoss * 0.35), patina * (0.99 + upMoss * 0.28), patina * (0.94 - upMoss * 0.42));
+        if (i < rings && j < sides) {
+          const a = start + i * (sides + 1) + j, b = a + sides + 1;
+          woodIndex.push(a, b + 1, b, a, a + 1, b + 1);
+        }
+      }
+    }
+    return curve;
+  }
+
+  function leafPair(root, heading) {
+    if (isBlocked(root)) return;
+    const tangent = pt(Math.cos(heading), 0.36, Math.sin(heading)).normalize();
+    const cross = pt(-tangent.z, 0, tangent.x).normalize();
+    for (const side of [-1, 1]) {
+      const tip = tangent.clone().addScaledVector(cross, side * 0.82).normalize();
+      const across = pt(-tip.z, 0.24 * side, tip.x).normalize();
+      const length = between(0.075, 0.115), width = length * 0.23, start = lamina.length / 3;
+      for (const [along, apart, ridge] of [[0, 0, 0], [0.44, -1, 0], [0.48, 0, 0.006], [0.51, 1, 0], [1, 0, -0.012]]) {
+        const position = root.clone().addScaledVector(tip, length * along).addScaledVector(across, width * apart);
+        lamina.push(position.x, position.y + ridge, position.z);
+        laminaUV.push(along, (apart + 1) / 2);
+        const tint = 0.70 + 0.42 * along + 0.08 * Math.cos(heading);
+        laminaColor.push(0.10 * tint, 0.19 * tint, 0.095 * tint);
+      }
+      for (const n of [0, 1, 2, 0, 2, 3, 1, 4, 2, 2, 4, 3]) laminaIndex.push(start + n);
+    }
+  }
+
+  function spray(root, direction, size) {
+    if (isBlocked(root)) return;
+    const F = direction.normalize();
+    const right = pt(1, 0, 0).cross(F).normalize().applyAxisAngle(F, between(-1.45, 1.45));
+    const normal = F.clone().cross(right).normalize();
+    const col = Math.floor(random() * 4), u = (col % 2) * 0.5, v = Math.floor(col / 2) * 0.5, k = blades.length / 3;
+    const shade = between(0.74, 1.18);
+    for (const [x, y] of [[-0.5, 0], [0.5, 0], [-0.5, 0.52], [0.5, 0.52], [-0.5, 1], [0.5, 1]]) {
+      const pos = root.clone().addScaledVector(F, y * size).addScaledVector(right, x * size).addScaledVector(normal, 0.085 * Math.sin(y * Math.PI) * size);
+      blades.push(pos.x, pos.y, pos.z);
+      leafUV.push(u + (x + 0.5) * 0.497 + 0.001, v + y * 0.497 + 0.001);
+      const a = shade * (0.69 + y * 0.31); tones.push(a, a, a);
+    }
+    leafIndex.push(k, k + 1, k + 2, k + 2, k + 1, k + 3, k + 2, k + 3, k + 4, k + 4, k + 3, k + 5);
+  }
+
+  function twigs(start, heading, length, radius, level) {
+    const axis = pt(Math.cos(heading), 0, Math.sin(heading)), side = pt(-axis.z, 0, axis.x);
+    const rise = length * between(0.37, 0.94), end = start.clone().addScaledVector(axis, length).addScaledVector(upVec, rise);
+    const mid = start.clone().lerp(end, 0.48).addScaledVector(side, between(-0.32, 0.32) * length).addScaledVector(upVec, between(-0.22, 0.17) * length);
+    const curve = limb([start, mid, end], radius, radius * 0.49);
+    if (level > 0) {
+      const count = level === 2 ? 3 : 2;
+      for (let i = 0; i < count; i++) {
+        const t = i === 0 ? 0.99 : between(0.5, 0.88);
+        twigs(curve.getPoint(t), heading + (i === 0 ? between(-0.45, 0.45) : (i === 1 ? 1 : -1) * between(0.54, 1.52)), length * between(0.62, 0.83), radius * between(0.44, 0.62), level - 1);
+      }
+    } else {
+      for (let j = 0; j < 13; j++) {
+        const t = between(0.22, 1), p = curve.getPoint(t), az = heading + between(-2.1, 2.1);
+        const shoot = pt(Math.cos(az), between(0.15, 1.24), Math.sin(az)).normalize();
+        if (foreground) {
+          const size = between(0.36, 0.63);
+          const tip = p.clone().addScaledVector(shoot, size);
+          if (!isBlocked(tip)) {
+            limb([p, p.clone().lerp(tip, 0.5), tip], 0.008, 0.0025);
+            if (j % 3 === 0) terminals.push(tip.toArray());
+            for (let n = 1; n <= 6; n++) leafPair(p.clone().addScaledVector(shoot, (size * n) / 6), az + n * 0.57);
+            if (j % 3 === 0) spray(p, shoot, size * 0.83);
+          }
+        } else {
+          const tPos = p.clone().addScaledVector(shoot, 0.23);
+          if (j % 3 === 0 && !isBlocked(tPos)) terminals.push(tPos.toArray());
+          spray(p, shoot, between(0.46, 0.82));
+          spray(p.clone().addScaledVector(shoot, 0.27), pt(shoot.x + 0.45, between(0.15, 1.1), shoot.z - 0.35), between(0.44, 0.70));
+        }
+      }
+    }
+  }
+
+  // Sculptural gnarled trunk + 7 anchoring coastal buttress roots
+  const base = pt(0, -0.22, 0), joint = pt(-0.27, 1.18, 0.04);
+  limb([base, pt(-0.04, 0.38, 0.08), joint], 0.54, 0.39);
+  for (let j = 0; j < 7; j++) {
+    const h = j * 0.9 + between(-0.22, 0.22), d = pt(Math.cos(h), 0, Math.sin(h));
+    limb([pt(0, 0.36, 0), d.clone().multiplyScalar(0.62).add(pt(0, 0.06, 0)), d.clone().multiplyScalar(between(0.92, 1.23)).add(pt(0, -0.22, 0))], 0.23, 0.045);
+  }
+  // 5 unequal low coastal forks (sweeping seaward arm + high sheltered crown)
+  for (const [x, y, z, spread, girth] of [[-2.75, 2.50, 0.24, 1.86, 0.34], [0.68, 3.48, -0.59, 1.34, 0.31], [1.95, 2.68, 1.05, 1.66, 0.30], [-1.21, 3.07, -1.64, 1.37, 0.25], [-0.63, 2.26, 1.92, 1.58, 0.24]]) {
+    const end = pt(x + between(-0.25, 0.2), y + between(-0.16, 0.28), z);
+    const start = joint.clone().add(pt(between(-0.15, 0.08), between(-0.61, 0.05), between(-0.1, 0.1)));
+    const curve = limb([start, start.clone().add(pt(x * 0.31, 0.32, z * 0.17)), start.clone().lerp(end, 0.61).add(pt(-0.25, 0.14, 0.26)), end.clone().add(pt(-0.18, -0.52, 0.16)), end], girth, girth * 0.49);
+    const h = Math.atan2(z, x);
+    for (const d of [-0.86, 0.26, 1.12]) {
+      twigs(curve.getPoint(d === 0.26 ? 1 : between(0.62, 0.88)), h + d + between(-0.22, 0.22), spread * between(0.82, 1.17), girth * 0.49, 2);
+    }
+  }
+
+  const group = new THREE.Group();
+  const trunkMesh = new THREE.Mesh(makeGeo(trunk, woodUV, woodIndex, woodTones), woodMat);
+  trunkMesh.castShadow = trunkMesh.receiveShadow = true; group.add(trunkMesh);
+  if (leafIndex.length) {
+    const sprayMesh = new THREE.Mesh(makeGeo(blades, leafUV, leafIndex, tones), sprayMat);
+    sprayMesh.castShadow = sprayMesh.receiveShadow = true; group.add(sprayMesh);
+  }
+  if (laminaIndex.length) {
+    const lamMesh = new THREE.Mesh(makeGeo(lamina, laminaUV, laminaIndex, laminaColor), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.56 }));
+    lamMesh.castShadow = lamMesh.receiveShadow = true; group.add(lamMesh);
+  }
+  group.add(buildFloweringSprays(terminals));
+  return group;
+}
+
+// Slender natural mossy perch twig branching off the seaward Pōhutukawa arm
+function buildPerchTwig(points, r0, r1, rings, sides, phase) {
   const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal');
   const frames = curve.computeFrenetFrames(rings, false);
   const len = curve.getLength();
@@ -125,15 +331,14 @@ function buildFlutedLimb(points, r0, r1, rings, sides, phase) {
     for (let j = 0; j <= sides; j++) {
       const ang = (j / sides) * Math.PI * 2, twist = ang + phase + f * 0.65;
       const groove = Math.pow(0.5 + 0.5 * Math.cos(twist * 7 + 0.9 * Math.sin(5 * f + phase)), 5);
-      const ridge = 0.125 * Math.cos(3 * twist) + 0.088 * Math.sin(5 * twist - f * 0.45) - 0.13 * groove;
-      const gnarl = 0.045 * Math.sin(f * 14.0 + ang * 2.0 + phase);
-      const ridged = r * (1.0 + ridge + gnarl);
-      const v = c.clone().addScaledVector(frames.normals[i], Math.cos(ang) * ridged).addScaledVector(frames.binormals[i], Math.sin(ang) * ridged);
+      const ridge = 0.11 * Math.cos(3 * twist) + 0.08 * Math.sin(5 * twist - f * 0.45) - 0.12 * groove;
+      const radial = frames.normals[i].clone().multiplyScalar(Math.cos(ang)).addScaledVector(frames.binormals[i], Math.sin(ang));
+      const v = c.clone().addScaledVector(radial, r * (1.0 + ridge));
       pos.push(v.x, v.y, v.z);
-      uvs.push((j / sides) * Math.max(1.2, r0 * 8.0), (f * len) / Math.max(0.28, r0 * 6.5));
-      const patina = 0.92 - 0.34 * groove + 0.08 * Math.sin(4 * twist + f * 9);
-      const moss = Math.max(0, Math.sin(ang) * 0.5 + 0.35) * 0.16;
-      cols.push(patina * 0.92, patina * (0.94 + moss), patina * 0.86);
+      uvs.push((j / sides) * 1.4, (f * len) / 0.34);
+      const patina = 0.90 - 0.32 * groove + 0.08 * Math.sin(4 * twist + f * 9);
+      const upMoss = Math.max(0, radial.y - 0.15) * 0.22;
+      cols.push(patina * (0.94 - upMoss * 0.3), patina * (0.97 + upMoss * 0.32), patina * (0.88 - upMoss * 0.35));
       if (i < rings && j < sides) {
         const a = i * (sides + 1) + j, b = a + sides + 1;
         idx.push(a, b + 1, b, a, a + 1, b + 1);
@@ -148,25 +353,64 @@ function buildFlutedLimb(points, r0, r1, rings, sides, phase) {
   return { geo, curve };
 }
 
-function buildPohutukawaBlossom(pos, radius = 0.086) {
-  const g = new THREE.Group(); g.position.copy(pos);
-  g.add(new THREE.Mesh(new THREE.SphereGeometry(radius * 0.36, 8, 6), new THREE.MeshStandardMaterial({ color: 0x7a0d16, roughness: 0.72 })));
-  const stamMat = new THREE.MeshStandardMaterial({ color: 0xd91c2b, emissive: 0x3b0409, emissiveIntensity: 0.28, roughness: 0.45 });
-  const tipMat = new THREE.MeshStandardMaterial({ color: 0xf4c842, roughness: 0.4 });
-  for (let i = 0; i < 24; i++) {
-    const phi = Math.acos(1 - 2 * ((i + 0.5) / 24)), theta = Math.PI * (1 + Math.sqrt(5)) * i;
-    const dir = new THREE.Vector3(Math.sin(phi) * Math.cos(theta), Math.cos(phi) * 0.75 + 0.25, Math.sin(phi) * Math.sin(theta)).normalize();
-    const len = radius * (0.85 + (i % 3) * 0.18);
-    const fil = new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.0028, len, 4), stamMat);
-    fil.position.copy(dir).multiplyScalar(len * 0.5);
-    fil.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-    g.add(fil);
-    if (i % 2 === 0) {
-      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.0042, 4, 4), tipMat);
-      tip.position.copy(dir).multiplyScalar(len); g.add(tip);
+// Sculpted 3D Rengarenga lily drifts (Arthropodium cirratum, from pavilion/landscape.js)
+function buildRengarengaDrifts(parent, beds) {
+  const vertices = [], colors = [], indices = [];
+  const v = (x, y, z) => new THREE.Vector3(x, y, z);
+  function addPt(p, c) { vertices.push(p.x, p.y, p.z); colors.push(...c); return vertices.length / 3 - 1; }
+  const green = [0.11, 0.28, 0.115], light = [0.20, 0.37, 0.16], white = [0.94, 0.90, 0.79], pollen = [0.81, 0.56, 0.12];
+  function stalk(a, b, r) {
+    const d = b.clone().sub(a).normalize(), u = d.clone().cross(v(0.31, 0.05, 0.91)).normalize(), w = d.clone().cross(u);
+    const start = vertices.length / 3;
+    for (const p of [a, b]) for (let i = 0; i < 5; i++) {
+      const t = (i * 2 * Math.PI) / 5;
+      addPt(p.clone().addScaledVector(u, r * Math.cos(t)).addScaledVector(w, r * Math.sin(t)), green);
+    }
+    for (let i = 0; i < 5; i++) { const j = (i + 1) % 5; indices.push(start + i, start + j, start + 5 + i, start + j, start + 5 + j, start + 5 + i); }
+  }
+  for (let i = 0; i < 15; i++) {
+    const angle = i * 2.39996, len = 0.34 + 0.24 * (0.5 + 0.5 * Math.sin(i * 1.73)), dx = Math.cos(angle), dz = Math.sin(angle);
+    const base = vertices.length / 3;
+    for (let j = 0; j <= 9; j++) {
+      const t = j / 9, reach = len * Math.pow(t, 1.42), width = 0.037 * Math.pow(Math.sin(Math.PI * (0.05 + 0.95 * t)), 0.65);
+      for (const k of [-1, 0, 1]) addPt(v(dx * reach + dz * width * k, len * (1.57 * t - 1.09 * t * t) + width * (k === 0 ? 0.42 : 0), dz * reach - dx * width * k), k === 0 ? light : green);
+      if (j) { const n = base + j * 3; indices.push(n - 3, n - 2, n, n - 2, n + 1, n, n - 2, n - 1, n + 1, n - 1, n + 2, n + 1); }
     }
   }
-  return g;
+  for (let stem = 0; stem < 3; stem++) {
+    const a = stem * 2.39996, tip = v(0.15 * Math.cos(a), 0.66 + 0.085 * Math.cos(stem), 0.15 * Math.sin(a));
+    stalk(v(0, -0.025, 0), tip, 0.0038);
+    for (let i = 0; i < 9; i++) {
+      const t = 0.54 + 0.048 * i, ang = i * 2.4 + a, root = tip.clone().multiplyScalar(t);
+      const end = root.clone().add(v(0.13 * Math.cos(ang) * (1 - 0.55 * i / 9), 0.07, 0.13 * Math.sin(ang) * (1 - 0.55 * i / 9)));
+      stalk(root, end, 0.0016);
+      for (let petal = 0; petal < 6; petal++) {
+        const d = ang + (petal * Math.PI) / 3, dx = Math.cos(d), dz = Math.sin(d);
+        const start = addPt(end, pollen);
+        addPt(end.clone().add(v(0.010 * dx + 0.004 * dz, -0.003, 0.010 * dz - 0.004 * dx)), white);
+        addPt(end.clone().add(v(0.021 * dx, -0.010, 0.021 * dz)), white);
+        addPt(end.clone().add(v(0.010 * dx - 0.004 * dz, -0.003, 0.010 * dz + 0.004 * dx)), white);
+        indices.push(start, start + 1, start + 2, start, start + 2, start + 3);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  g.setIndex(indices); g.computeVertexNormals();
+  const total = beds.reduce((n, b) => n + b[3], 0);
+  const mesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, vertexColors: true, roughness: 0.65 }), total);
+  const obj = new THREE.Object3D(); let idxM = 0;
+  for (const [cx, cy, cz, count] of beds) {
+    for (let i = 0; i < count; i++) {
+      const a = i * 2.39996 + cx * 0.64, r = 0.42 * Math.sqrt(i);
+      obj.position.set(cx + Math.cos(a) * r, cy, cz + 0.65 * Math.sin(a) * r);
+      obj.rotation.y = a; obj.scale.setScalar(0.85 + 0.28 * Math.sin(i * 3.63 + cx));
+      obj.updateMatrix(); mesh.setMatrixAt(idxM++, obj.matrix);
+    }
+  }
+  mesh.castShadow = mesh.receiveShadow = true;
+  parent.add(mesh);
 }
 
 async function boot() {
@@ -176,43 +420,61 @@ async function boot() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.04;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   await renderer.init();
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0xe2ceb8, 0.0032);
+  // Crisp coastal daylight aerial perspective matching kloofendal_38d_partly_cloudy_puresky.hdr
+  scene.fog = new THREE.FogExp2(0xcbd9e4, 0.0021);
   const isPortrait = () => window.innerWidth / window.innerHeight < 0.85;
-  const camera = new THREE.PerspectiveCamera(isPortrait() ? 48 : 38, window.innerWidth / window.innerHeight, 0.05, 360);
+  const camera = new THREE.PerspectiveCamera(isPortrait() ? 48 : 38, window.innerWidth / window.innerHeight, 0.05, 420);
 
-  const sunDir = new THREE.Vector3(0.55, 0.34, -0.76).normalize();
+  const sunDir = new THREE.Vector3(0.56, 0.44, -0.70).normalize();
   const sunVec = vec3(sunDir.x, sunDir.y, sunDir.z);
 
-  const sunLight = new THREE.DirectionalLight(0xffe0b5, 2.4);
-  sunLight.position.set(22, 16, -24); sunLight.castShadow = true; sunLight.shadow.mapSize.set(2048, 2048);
+  const sunLight = new THREE.DirectionalLight(0xfff1dc, 2.85);
+  sunLight.position.set(24, 19, -22);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.set(2048, 2048);
+  sunLight.shadow.camera.left = -15;
+  sunLight.shadow.camera.right = 15;
+  sunLight.shadow.camera.top = 15;
+  sunLight.shadow.camera.bottom = -15;
+  sunLight.shadow.camera.near = 2;
+  sunLight.shadow.camera.far = 68;
+  sunLight.shadow.bias = -0.0004;
+  sunLight.shadow.normalBias = 0.025;
   scene.add(sunLight);
-  scene.add(new THREE.HemisphereLight(0x98c2e6, 0x524436, 0.88));
-  const rimLight = new THREE.DirectionalLight(0xffcf94, 1.05);
-  rimLight.position.set(-8, 6, 12); scene.add(rimLight);
+  scene.add(new THREE.HemisphereLight(0xb6d6f2, 0x4c483d, 0.82));
+  const rimLight = new THREE.DirectionalLight(0xffe4c2, 0.65);
+  rimLight.position.set(-10, 7, 12); scene.add(rimLight);
 
-  // Sky Dome + Real Polyhaven HDRI IBL
+  // Instant-first-frame Rayleigh daylight sky (automatically replaced by real photographic Polyhaven HDRI on load!)
   const skyMat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false });
   const sd = normalize(positionLocal), sh = clamp(sd.y, 0.0, 1.0);
-  let skyCol = mix(vec3(0.95, 0.78, 0.58), vec3(0.48, 0.66, 0.82), pow(sh, 0.38));
-  skyCol = mix(skyCol, vec3(0.14, 0.36, 0.62), pow(sh, 0.84));
-  skyCol = mix(vec3(0.12, 0.22, 0.30), skyCol, smoothstep(float(-0.18), float(0.02), sd.y));
+  let skyCol = mix(vec3(0.82, 0.88, 0.93), vec3(0.42, 0.64, 0.86), pow(sh, 0.42));
+  skyCol = mix(skyCol, vec3(0.14, 0.36, 0.66), pow(sh, 0.85));
+  skyCol = mix(vec3(0.45, 0.56, 0.65), skyCol, smoothstep(float(-0.12), float(0.02), sd.y));
   const sdot = max(dot(sd, sunVec), 0.0);
-  skyCol = skyCol.add(vec3(1.0, 0.66, 0.32).mul(pow(sdot, 9.0)).mul(0.45))
-    .add(vec3(1.0, 0.90, 0.72).mul(pow(sdot, 88.0)).mul(0.90))
-    .add(vec3(1.0, 0.98, 0.90).mul(smoothstep(0.9986, 0.9994, sdot)).mul(3.2));
+  skyCol = skyCol.add(vec3(1.0, 0.92, 0.80).mul(pow(sdot, 14.0)).mul(0.32))
+    .add(vec3(1.0, 0.97, 0.90).mul(smoothstep(0.9985, 0.9994, sdot)).mul(2.4));
   skyMat.colorNode = skyCol;
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(260, 40, 24), skyMat));
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(320, 40, 24), skyMat);
+  scene.add(skyDome);
 
+  // REAL Photographic Partly-Cloudy Sky HDRI (background + physical IBL reflections!)
   new HDRLoader().loadAsync(ASSET_BASE + 'kloofendal_38d_partly_cloudy_puresky.hdr').then((hdr) => {
     hdr.mapping = THREE.EquirectangularReflectionMapping;
+    scene.background = hdr;
     scene.environment = hdr;
-    scene.environmentIntensity = 0.74;
+    scene.backgroundIntensity = 1.0;
+    scene.backgroundBlurriness = 0.0;
+    scene.environmentIntensity = 0.92;
+    if (scene.backgroundRotation) scene.backgroundRotation.y = 0.52;
+    if (scene.environmentRotation) scene.environmentRotation.y = 0.52;
+    skyDome.visible = false;
   }).catch(() => {});
 
   const texLoader = new THREE.TextureLoader();
@@ -225,50 +487,97 @@ async function boot() {
   };
 
   // Headland terrain cleanly excavated underneath pool basin
-  const hGeo = new THREE.PlaneGeometry(60, 46, 64, 48); hGeo.rotateX(-Math.PI / 2);
+  const hGeo = new THREE.PlaneGeometry(66, 52, 72, 56); hGeo.rotateX(-Math.PI / 2);
   const hp = hGeo.attributes.position;
   for (let i = 0; i < hp.count; i++) {
     const x = hp.getX(i), z = hp.getZ(i);
     if (x > -7.2 && x < 3.9 && z > 1.8 && z < 7.6) { hp.setY(i, -3.2); continue; }
-    const dC = Math.hypot(x * 0.75, (z + 1.5) * 0.95);
-    let y = -0.35 - Math.max(0, (z - 6.8) * 0.65) - Math.max(0, (dC - 10.5) * 0.38);
+    const dC = Math.hypot(x * 0.72, (z + 1.5) * 0.92);
+    let y = -0.35 - Math.max(0, (z - 6.8) * 0.62) - Math.max(0, (dC - 11.2) * 0.36);
+    y += 0.14 * Math.sin(x * 0.42 + z * 0.31) * Math.min(1, Math.max(0, (dC - 7.5) * 0.25));
     if (x > -7.5 && x < 6.5 && z > -7.2 && z < 2.2) y = Math.min(y, -0.35);
     hp.setY(i, y);
   }
   hGeo.computeVertexNormals();
   const headland = new THREE.Mesh(hGeo, new THREE.MeshStandardMaterial({
-    map: loadTex('rock_face_03.webp', 8, 8, true), normalMap: loadTex('rock_face_03-normal.webp', 8, 8, false),
-    normalScale: new THREE.Vector2(1.2, 1.2), color: 0x4d5844, roughness: 0.94
+    map: loadTex('rock_face_03.webp', 9, 9, true), normalMap: loadTex('rock_face_03-normal.webp', 9, 9, false),
+    normalScale: new THREE.Vector2(1.25, 1.25), color: 0x56604d, roughness: 0.94
   }));
   headland.receiveShadow = true; scene.add(headland);
 
-  // Rangitoto + Hauraki Gulf Gerstner Ocean
-  const rGeo = new THREE.ConeGeometry(46, 13.5, 48, 8);
-  const rp = rGeo.attributes.position;
-  for (let i = 0; i < rp.count; i++) {
-    const nr = Math.hypot(rp.getX(i), rp.getZ(i)) / 46;
-    let ny = (1 - Math.pow(nr, 1.35)) * 11.8; if (nr < 0.08) ny -= (0.08 - nr) * 14.0;
-    rp.setY(i, Math.max(-2, ny));
+  // Coastal basalt rock outcrops anchoring the Pōhutukawa roots
+  const outcropMat = new THREE.MeshStandardMaterial({
+    map: loadTex('rock_face_03.webp', 2, 2, true), normalMap: loadTex('rock_face_03-normal.webp', 2, 2, false),
+    normalScale: new THREE.Vector2(1.1, 1.1), color: 0x676b62, roughness: 0.92
+  });
+  const rockGeo = new THREE.IcosahedronGeometry(1, 2);
+  const rPos = rockGeo.attributes.position;
+  for (let i = 0; i < rPos.count; i++) {
+    const vx = rPos.getX(i), vy = rPos.getY(i), vz = rPos.getZ(i);
+    const n = 1 + 0.16 * Math.sin(vx * 3.1 + vy * 2.4) * Math.cos(vz * 2.9 - vx * 1.7);
+    rPos.setXYZ(i, vx * n, vy * n, vz * n);
   }
-  rGeo.computeVertexNormals();
-  const rangi = new THREE.Mesh(rGeo, new THREE.MeshStandardMaterial({ color: 0x2a3942, roughness: 0.95 }));
-  rangi.position.set(18, -5.8, -118); rangi.scale.set(1.6, 1.0, 0.9); scene.add(rangi);
+  rockGeo.computeVertexNormals();
+  for (const [rx, ry, rz, sx, sy, sz, rot] of [
+    [6.9, -0.52, 4.9, 1.45, 0.58, 1.25, 0.4], [7.8, -0.58, 3.8, 0.95, 0.42, 0.85, 1.7],
+    [6.1, -0.55, 5.9, 0.88, 0.36, 0.78, 2.5], [-10.6, -0.68, 2.5, 1.65, 0.64, 1.35, 0.9],
+    [-8.4, -0.48, 5.2, 1.05, 0.44, 0.92, 2.1]
+  ]) {
+    const rm = new THREE.Mesh(rockGeo, outcropMat);
+    rm.position.set(rx, ry, rz); rm.scale.set(sx, sy, sz); rm.rotation.y = rot;
+    rm.castShadow = rm.receiveShadow = true; scene.add(rm);
+  }
 
-  const oceanMat = new THREE.MeshBasicNodeMaterial();
-  const wp = positionWorld;
-  const ow1 = sin(wp.x.mul(0.16).add(wp.z.mul(0.12)).add(time.mul(0.95))).mul(0.24);
-  const ow2 = cos(wp.x.mul(0.28).sub(wp.z.mul(0.22)).add(time.mul(1.35))).mul(0.12);
-  oceanMat.positionNode = positionLocal.add(vec3(0, 0, ow1.add(ow2)));
-  const odx = cos(wp.x.mul(0.22).add(wp.z.mul(0.14)).add(time.mul(1.1))).mul(0.07).add(cos(wp.x.mul(0.85).sub(wp.z.mul(0.62)).add(time.mul(2.1))).mul(0.045));
-  const odz = sin(wp.z.mul(0.24).sub(wp.x.mul(0.12)).add(time.mul(0.95))).mul(-0.07).add(sin(wp.z.mul(0.92).add(wp.x.mul(0.55)).sub(time.mul(1.8))).mul(0.045));
-  const oN = normalize(vec3(odx.negate(), float(1.0), odz.negate())), oV = normalize(cameraPosition.sub(wp));
-  const oF = float(0.03).add(float(0.97).mul(pow(float(1.0).sub(max(dot(oN, oV), 0.0)), 4.6)));
-  const oR = reflect(oV.negate(), oN), oSky = mix(vec3(0.96, 0.78, 0.58), vec3(0.22, 0.46, 0.70), clamp(oR.y.mul(1.7), 0.0, 1.0));
-  const oH = normalize(sunVec.add(oV)), oSpec = pow(max(dot(oN, oH), 0.0), 42.0).mul(0.52).add(pow(max(dot(oN, oH), 0.0), 320.0).mul(3.4));
-  const oBase = mix(vec3(0.025, 0.15, 0.22), vec3(0.05, 0.28, 0.34), clamp(float(1.0).sub(length(vec2(wp.x, wp.z)).div(95.0)), 0.0, 1.0));
-  oceanMat.colorNode = mix(mix(oBase, oSky, clamp(oF.mul(0.86), 0.08, 0.90)).add(vec3(1.0, 0.88, 0.66).mul(oSpec)), vec3(0.94, 0.82, 0.68), smoothstep(float(55.0), float(210.0), length(cameraPosition.sub(wp))).mul(0.76));
-  const ocean = new THREE.Mesh(new THREE.PlaneGeometry(460, 460, 110, 110), oceanMat);
-  ocean.rotation.x = -Math.PI / 2; ocean.position.set(0, -5.2, -30); scene.add(ocean);
+  // === REAL HAURAKI GULF TERRAIN (gulf-terrain.glb + gulf-landcover.webp) & REAL HARBOUR WATER ===
+  const addGeoUV = (g, ox = 0, oz = 0) => {
+    const a = g.attributes.position, uvBuf = new Float32Array(a.count * 2);
+    for (let i = 0; i < a.count; i++) {
+      uvBuf[2 * i] = ((a.getX(i) + ox) * 17 + 9800) / 27700;
+      uvBuf[2 * i + 1] = 1 - ((a.getZ(i) + oz) * 17 + 11500) / 22100;
+    }
+    g.setAttribute('uv', new THREE.BufferAttribute(uvBuf, 2));
+  };
+
+  const landcoverTex = texLoader.load(ASSET_BASE + 'gulf-landcover.webp');
+  landcoverTex.colorSpace = THREE.SRGBColorSpace;
+  gltfLoader.loadAsync(ASSET_BASE + 'gulf-terrain.glb').then((terrain) => {
+    const land = terrain.scene.children[0];
+    if (!land || !land.geometry) return;
+    land.geometry.computeVertexNormals();
+    addGeoUV(land.geometry);
+    const vegMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.98 });
+    const W = positionWorld;
+    const cover = texture(landcoverTex).rgb;
+    const crown = W.x.mul(0.97).add(W.z.mul(0.62)).sin().mul(W.z.mul(0.77).sub(W.x.mul(0.29)).sin()).mul(0.052);
+    const patch = W.x.mul(0.24).add(W.z.mul(0.105).sin().mul(2.1)).sin().mul(W.z.mul(0.43).sin()).mul(0.079);
+    vegMat.colorNode = cover.mul(vec3(0.84, 0.88, 0.82)).mul(crown.add(patch).add(1.0));
+    land.material = vegMat;
+    land.position.set(0, -0.35, -16);
+    land.castShadow = false; land.receiveShadow = false;
+    scene.add(land);
+  }).catch(() => {});
+
+  // Real Hauraki Gulf Ocean with harbour-water-normals.jpg + HDRI sky Fresnel reflections
+  const oceanNormalTex = loadTex('harbour-water-normals.jpg', 42, 42, false);
+  const seaPhotoTex = texLoader.load(ASSET_BASE + 'gulf-water.webp');
+  seaPhotoTex.colorSpace = THREE.SRGBColorSpace;
+  const seaGeom = new THREE.PlaneGeometry(760, 760, 1, 1);
+  seaGeom.rotateX(-Math.PI / 2);
+  addGeoUV(seaGeom, 40, -16);
+  const oceanMat = new THREE.MeshPhysicalMaterial({
+    color: 0x7fa9b8,
+    map: seaPhotoTex,
+    normalMap: oceanNormalTex,
+    normalScale: new THREE.Vector2(0.32, 0.26),
+    roughness: 0.16,
+    metalness: 0.06,
+    envMapIntensity: 1.18,
+    clearcoat: 0.55,
+    clearcoatRoughness: 0.14
+  });
+  const ocean = new THREE.Mesh(seaGeom, oceanMat);
+  ocean.position.set(40, -5.05, -24);
+  scene.add(ocean);
 
   // === PAVILION & REAL INTERIOR ===
   const pav = new THREE.Group(); scene.add(pav);
@@ -381,14 +690,13 @@ async function boot() {
   let aquarium = { update: () => {} };
   buildPhotorealAquarium(pav, new THREE.Vector3(-1.65, 1.62, -6.04)).then((aq) => { aquarium = aq; }).catch((e) => console.warn('Aquarium load:', e));
 
-  // === INFINITY POOL WITH BEER-LAMBERT DEPTH & CRISP VORONOI CAUSTICS ===
+  // === INFINITY POOL WITH BEER-LAMBERT DEPTH & AKELLA OPTICAL HESSIAN CAUSTICS ===
   const poolX = -1.65, poolZ = 4.65, poolW = 9.4, poolD = 4.5, poolDepth = 1.48;
   const tileMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.32, metalness: 0.08 });
   const pw = positionWorld;
   const grout = sin(pw.x.mul(36.0)).abs().smoothstep(0.06, 0.16).mul(sin(pw.z.mul(36.0)).abs().smoothstep(0.06, 0.16));
   const depth = clamp(float(-0.08).sub(pw.y), 0.0, 1.6);
   const absorb = vec3(float(1.0).sub(depth.mul(0.42)).clamp(0.18, 1.0), float(1.0).sub(depth.mul(0.16)).clamp(0.55, 1.0), float(1.0).sub(depth.mul(0.06)).clamp(0.78, 1.0));
-  // Akella (codevember-2026/17-kelp/src/web.ts) Physical Optical Hessian-Determinant Pool Caustics!
   const caustRaw = opticalCausticNode(pw.xz.add(vec2(pw.y.mul(0.42), pw.y.mul(-0.32))), 1.45, 0.92);
   const caust = clamp(caustRaw.sub(0.82).max(0.0).div(3.8), 0.0, 1.8);
   tileMat.colorNode = mix(vec3(0.015, 0.09, 0.13), vec3(0.04, 0.24, 0.32), grout).mul(absorb);
@@ -416,9 +724,9 @@ async function boot() {
   const wdz = sin(pw.z.mul(4.1).sub(pw.x.mul(2.7)).add(time.mul(1.75))).mul(-0.042).add(cos(pw.x.mul(6.2).add(pw.z.mul(5.1)).sub(time.mul(2.4))).mul(0.028));
   const wN = normalize(vec3(wdx.negate(), float(1.0), wdz.negate())), wV = normalize(cameraPosition.sub(pw));
   const wF = float(0.04).add(float(0.96).mul(pow(float(1.0).sub(max(dot(wN, wV), 0.0)), 4.2)));
-  const wR = reflect(wV.negate(), wN), wSky = mix(vec3(0.95, 0.80, 0.62), vec3(0.24, 0.56, 0.82), clamp(wR.y.mul(1.6), 0.0, 1.0));
+  const wR = reflect(wV.negate(), wN), wSky = mix(vec3(0.84, 0.90, 0.95), vec3(0.24, 0.56, 0.84), clamp(wR.y.mul(1.6), 0.0, 1.0));
   const wH = normalize(sunVec.add(wV)), wSpec = pow(max(dot(wN, wH), 0.0), 180.0).mul(2.8);
-  waterMat.colorNode = mix(vec3(0.04, 0.42, 0.50), wSky, clamp(wF.mul(0.88), 0.06, 0.88)).add(vec3(1.0, 0.94, 0.82).mul(wSpec));
+  waterMat.colorNode = mix(vec3(0.04, 0.42, 0.50), wSky, clamp(wF.mul(0.88), 0.06, 0.88)).add(vec3(1.0, 0.96, 0.88).mul(wSpec));
   waterMat.opacityNode = clamp(float(0.16).add(wF.mul(0.62)).add(wSpec.mul(0.25)), 0.16, 0.86);
   const waterMesh = new THREE.Mesh(new THREE.PlaneGeometry(poolW, poolD, 64, 36), waterMat);
   waterMesh.rotation.x = -Math.PI / 2; waterMesh.position.set(poolX, -0.09, poolZ); pav.add(waterMesh);
@@ -438,65 +746,93 @@ async function boot() {
     const backL = new THREE.Mesh(new RoundedBoxGeometry(0.70, 0.09, 0.62, 4, 0.03), linenMat); backL.position.set(0, 0.24, -0.64); backL.rotation.x = 0.52; lg.add(backL);
   }
 
-  // === GNARLED PŌHUTUKAWA & STRICTLY OFF-POOL NATIVE BOTANICALS ===
+  // === FULL SCULPTURAL COASTAL PŌHUTUKAWA SPECIMENS + NATIVE COASTAL GARDEN ===
   const bot = new THREE.Group(); scene.add(bot);
-  const barkMat = new THREE.MeshStandardMaterial({ map: loadTex('pohutukawa-bark.webp', 1, 1, true), normalMap: loadTex('pohutukawa-bark-n.webp', 1, 1, false), normalScale: new THREE.Vector2(1.85, 1.85), vertexColors: true, roughness: 0.94, metalness: 0.02 });
-  const spraysTex = texLoader.load(ASSET_BASE + 'pohutukawa-sprays.webp'); spraysTex.colorSpace = THREE.SRGBColorSpace; spraysTex.anisotropy = 6;
-  const sprayMat = new THREE.MeshStandardNodeMaterial({ map: spraysTex, alphaTest: 0.34, side: THREE.DoubleSide, roughness: 0.68, vertexColors: true });
-  const pLoc = positionLocal, breeze = time.mul(1.15).add(pLoc.x.mul(0.8)).add(pLoc.z.mul(0.6)).sin().mul(0.012);
-  sprayMat.positionNode = pLoc.add(vec3(breeze, breeze.mul(0.25), breeze.mul(0.6)));
+  const barkTex = loadTex('pohutukawa-bark.webp', 1, 1, true);
+  const barkNorm = loadTex('pohutukawa-bark-n.webp', 1, 1, false);
+  const spraysTex = texLoader.load(ASSET_BASE + 'pohutukawa-sprays.webp');
+  spraysTex.colorSpace = THREE.SRGBColorSpace; spraysTex.anisotropy = 6;
 
-  const trunk = buildFlutedLimb([new THREE.Vector3(6.8, -1.2, 4.9), new THREE.Vector3(6.2, 0.3, 4.5), new THREE.Vector3(5.6, 1.5, 4.1), new THREE.Vector3(5.1, 2.3, 3.8)], 0.42, 0.24, 34, 24, 0.4);
-  bot.add(new THREE.Mesh(trunk.geo, barkMat));
+  // Continuous TSL wind sway anchored at roots (exact pavilion/pohutukawa.js physics)
+  const localPos = positionLocal;
+  const wHeight = localPos.y.sub(0.48).max(0.0);
+  const wPhase = time.mul(0.88).add(localPos.x.mul(0.37)).add(localPos.z.mul(0.24));
+  const wSway = wHeight.mul(wHeight).mul(0.0024).mul(wPhase.sin().add(wPhase.mul(1.79).sin().mul(0.23)));
+  const windBend = localPos.add(vec3(wSway, wSway.mul(0.035), wSway.mul(0.43)));
 
-  // Slender natural mossy-bark Pōhutukawa perch twig (real ~3.8 cm perch thickness, zero stretched log!)
-  const perchBough = buildFlutedLimb([new THREE.Vector3(5.55, 1.68, 4.08), new THREE.Vector3(4.55, 1.92, 3.92), new THREE.Vector3(3.45, 2.04, 3.72), new THREE.Vector3(2.35, 2.08, 3.55), new THREE.Vector3(1.35, 2.18, 3.38)], 0.044, 0.014, 48, 22, 1.8);
-  bot.add(new THREE.Mesh(perchBough.geo, barkMat));
+  const barkMatStatic = new THREE.MeshStandardMaterial({ map: barkTex, normalMap: barkNorm, normalScale: new THREE.Vector2(1.15, 1.15), vertexColors: true, roughness: 0.94, side: THREE.DoubleSide });
+  const sprayMatStatic = new THREE.MeshStandardMaterial({ map: spraysTex, alphaTest: 0.36, side: THREE.DoubleSide, roughness: 0.72, vertexColors: true });
 
-  // Seat verbatim Manu Tūī claws directly around the slender perch twig (ZERO floating!)
-  const perchPoint = perchBough.curve.getPointAt(0.56).clone();
+  // Natural mossy perch twig branching cleanly from the hero Pōhutukawa trunk into the hero frame
+  const perchBough = buildPerchTwig([
+    new THREE.Vector3(6.25, 1.56, 4.55),
+    new THREE.Vector3(5.05, 1.84, 4.18),
+    new THREE.Vector3(3.75, 2.02, 3.82),
+    new THREE.Vector3(2.48, 2.08, 3.58),
+    new THREE.Vector3(1.38, 2.18, 3.38)
+  ], 0.052, 0.014, 48, 22, 1.8);
+  const perchMesh = new THREE.Mesh(perchBough.geo, barkMatStatic);
+  perchMesh.castShadow = perchMesh.receiveShadow = true;
+  bot.add(perchMesh);
+
+  // Seat verbatim 2,500-feather Manu Tūī directly around the perch twig (ZERO floating!)
+  const perchPoint = perchBough.curve.getPointAt(0.57).clone();
   perchPoint.y += 0.012;
 
-  const branches = [
-    [[5.15, 2.25, 3.85], [4.45, 3.05, 3.25], [3.55, 3.45, 2.75], [2.55, 3.55, 2.55]],
-    [[5.20, 2.22, 3.82], [5.85, 3.05, 3.15], [6.65, 3.48, 2.45]],
-    [[2.10, 2.09, 3.50], [1.55, 2.48, 3.25], [1.05, 2.78, 3.05]]
+  // Convert hero clear zones into hero-tree local space so ZERO foliage pokes through the Tūī or camera lens
+  const heroRootPos = new THREE.Vector3(6.75, -0.58, 4.82);
+  const heroRotY = 0.22;
+  const heroScale = new THREE.Vector3(1.08, 1.12, 1.08);
+  const toHeroLocal = (worldPt) => {
+    const v = worldPt.clone().sub(heroRootPos);
+    v.applyAxisAngle(new THREE.Vector3(0, 1, 0), -heroRotY);
+    v.divide(heroScale);
+    return v;
+  };
+  const camSightCenter = perchPoint.clone().add(new THREE.Vector3(-0.08, 0.22, 0.72));
+  const heroClearZones = [
+    [toHeroLocal(perchPoint), 0.78],
+    [toHeroLocal(camSightCenter), 1.18]
   ];
-  const sprayAnchors = [], blossomAnchors = [];
-  for (const [bi, pts] of branches.entries()) {
-    const br = buildFlutedLimb(pts.map(p => new THREE.Vector3(...p)), 0.12 - bi * 0.015, 0.025, 22, 16, bi * 2.1);
-    bot.add(new THREE.Mesh(br.geo, barkMat));
-    for (let s = 0; s < 12; s++) { const p = br.curve.getPointAt(0.35 + (s / 12) * 0.65); sprayAnchors.push(p); if (s % 4 === 1) blossomAnchors.push(p.clone().add(new THREE.Vector3((s % 3 - 1) * 0.16, 0.12, -0.10))); }
-  }
-  for (const t of [0.22, 0.82, 0.94]) { const p = perchBough.curve.getPointAt(t); sprayAnchors.push(p.clone().add(new THREE.Vector3(0, 0.04, -0.18))); blossomAnchors.push(p.clone().add(new THREE.Vector3(0, 0.13, -0.06))); }
 
-  const camSightCenter = perchPoint.clone().add(new THREE.Vector3(-0.08, 0.25, 0.62));
-  const bPos = [], bUV = [], bCol = [], bIdx = [];
-  let seed = 4219; const rand = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);
-  for (const anchor of sprayAnchors) {
-    for (let k = 0; k < 4; k++) {
-      const root = anchor.clone().add(new THREE.Vector3((rand() - 0.5) * 0.22, (rand() - 0.5) * 0.14, (rand() - 0.5) * 0.22));
-      if (root.distanceTo(camSightCenter) < 1.15 || root.distanceTo(perchPoint) < 0.72) continue;
-      const az = rand() * Math.PI * 2, dir = new THREE.Vector3(Math.cos(az), 0.22 + rand() * 0.85, Math.sin(az)).normalize();
-      const right = new THREE.Vector3(1, 0, 0).cross(dir).normalize().applyAxisAngle(dir, (rand() - 0.5) * 2.0), norm = dir.clone().cross(right).normalize();
-      const size = 0.38 + rand() * 0.30, col = Math.floor(rand() * 4), u0 = (col % 2) * 0.5, v0 = Math.floor(col / 2) * 0.5, shade = 0.74 + rand() * 0.36, baseV = bPos.length / 3;
-      for (const [x, y] of [[-0.5, 0], [0.5, 0], [-0.5, 0.52], [0.5, 0.52], [-0.5, 1], [0.5, 1]]) {
-        const pt = root.clone().addScaledVector(dir, y * size).addScaledVector(right, x * size).addScaledVector(norm, 0.085 * Math.sin(y * Math.PI) * size);
-        bPos.push(pt.x, pt.y, pt.z); bUV.push(u0 + (x + 0.5) * 0.496 + 0.002, v0 + y * 0.496 + 0.002);
-        const a = shade * (0.72 + y * 0.28); bCol.push(a, a, a);
+  // Hero Coastal Pōhutukawa (full multi-forked gnarled tree with 3D leaves + crimson bottlebrush umbels!)
+  const heroTree = buildCoastalPohutukawa(257, barkMatStatic, sprayMatStatic, true, heroClearZones);
+  heroTree.position.copy(heroRootPos);
+  heroTree.rotation.y = heroRotY;
+  heroTree.scale.copy(heroScale);
+
+  // Second Coastal Pōhutukawa flanking the far-left rocky headland
+  const flankTree = buildCoastalPohutukawa(501, barkMatStatic, sprayMatStatic, false, []);
+  flankTree.position.set(-10.8, -0.78, 2.5);
+  flankTree.rotation.y = 1.92;
+  flankTree.scale.set(0.94, 0.98, 0.94);
+
+  // Upgrade all Pōhutukawa tree materials (wood, 3D lamina, sprays, crimson flowers) to shared continuous TSL wind sway
+  const dynamicMats = new Map();
+  for (const tree of [heroTree, flankTree]) {
+    tree.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      if (!dynamicMats.has(o.material)) {
+        const src = o.material;
+        const m = new THREE.MeshStandardNodeMaterial({
+          color: src.color, map: src.map, normalMap: src.normalMap, normalScale: src.normalScale,
+          alphaTest: src.alphaTest, roughness: src.roughness, vertexColors: src.vertexColors, side: src.side
+        });
+        m.positionNode = windBend;
+        dynamicMats.set(o.material, m);
       }
-      bIdx.push(baseV, baseV + 1, baseV + 2, baseV + 2, baseV + 1, baseV + 3, baseV + 2, baseV + 3, baseV + 4, baseV + 4, baseV + 3, baseV + 5);
-    }
+      o.material = dynamicMats.get(o.material);
+    });
+    bot.add(tree);
   }
-  const sprayGeo = new THREE.BufferGeometry();
-  sprayGeo.setAttribute('position', new THREE.Float32BufferAttribute(bPos, 3));
-  sprayGeo.setAttribute('uv', new THREE.Float32BufferAttribute(bUV, 2));
-  sprayGeo.setAttribute('color', new THREE.Float32BufferAttribute(bCol, 3));
-  sprayGeo.setIndex(bIdx); sprayGeo.computeVertexNormals();
-  bot.add(new THREE.Mesh(sprayGeo, sprayMat));
-  for (const bp of blossomAnchors.slice(0, 14)) bot.add(buildPohutukawaBlossom(bp, 0.086));
 
-  // Real 3D Ferns, Shrubs & Grasses — STRICTLY outside the pool basin & timber deck (zero clipping!)
+  // Real 3D Rengarenga coastal lily drifts along rocky borders outside the pool
+  buildRengarengaDrifts(bot, [
+    [7.4, -0.40, 3.1, 8], [7.3, -0.42, 5.7, 7],
+    [-7.6, -0.40, 3.4, 8], [-7.8, -0.44, 6.1, 7]
+  ]);
+
+  // Real 3D Ferns, Shrubs & Grasses — STRICTLY outside the pool basin & timber deck
   Promise.all([
     gltfLoader.loadAsync(ASSET_BASE + 'fern_02.glb'),
     gltfLoader.loadAsync(ASSET_BASE + 'shrub_03.glb'),
@@ -530,11 +866,11 @@ async function boot() {
     scene.add(tui.root);
   } catch (e) { console.warn('Tui init warning:', e); }
 
-  // Scroll-Driven Cinematic Camera Spline (Tūī -> Canopy -> Pool Caustics -> Real Interior & Aquarium -> Gulf)
+  // Scroll-Driven Cinematic Camera Spline (Tūī -> Pōhutukawa Canopy -> Pool Caustics -> Real Interior & Aquarium -> Gulf)
   const p = perchPoint;
   const camPath = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(p.x - 0.12, p.y + 0.21, p.z + 1.12),
-    new THREE.Vector3(p.x + 1.05, p.y + 0.56, p.z + 3.05),
+    new THREE.Vector3(p.x - 0.12, p.y + 0.20, p.z + 1.12),
+    new THREE.Vector3(p.x + 1.15, p.y + 0.62, p.z + 3.25),
     new THREE.Vector3(2.85, 2.65, 8.85),
     new THREE.Vector3(1.65, 1.55, -0.45),
     new THREE.Vector3(-1.4, 5.8, 14.5)
@@ -542,7 +878,7 @@ async function boot() {
 
   const lookPath = new THREE.CatmullRomCurve3([
     new THREE.Vector3(p.x - 0.14, p.y + 0.16, p.z - 0.04),
-    new THREE.Vector3(0.4, 1.3, 1.2),
+    new THREE.Vector3(1.2, 1.65, 1.8),
     new THREE.Vector3(-1.6, -0.45, 4.4),
     new THREE.Vector3(-1.65, 1.22, -4.6),
     new THREE.Vector3(2.0, 0.2, -32.0)
@@ -555,7 +891,7 @@ async function boot() {
   window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.fov = isPortrait() ? 48 : 38; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
 
   const heroOv = document.getElementById('hero-overlay'), beatCan = document.getElementById('beat-canopy'), beatPool = document.getElementById('beat-pool'), beatInt = document.getElementById('beat-interior'), progFill = document.getElementById('scroll-progress-fill'), hint = document.getElementById('scroll-hint');
-  // Scrolltide single-loop BEATS progress windows (patterns/engine.md)
+  // Scrolltide single-loop BEATS progress windows
   const rng = (v, a, b) => Math.max(0, Math.min(1, (v - a) / (b - a)));
   const easeOut = (t) => 1 - Math.pow(1 - t, 3);
   const beatWin = (v, inA, inB, outA, outB) => easeOut(rng(v, inA, inB)) * (1 - rng(v, outA, outB));
@@ -575,6 +911,10 @@ async function boot() {
     const par = 0.05 + smoothScroll * 0.2;
     camPos.x += spx * par; camPos.y -= spy * par * 0.45;
     camera.position.copy(camPos); camera.lookAt(lookPos);
+
+    // Gentle Hauraki Gulf surface ripple drift
+    oceanNormalTex.offset.x = (t * 0.011) % 1;
+    oceanNormalTex.offset.y = (t * 0.007) % 1;
 
     tui.update(dt, t);
     aquarium.update(t);
