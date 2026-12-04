@@ -76,7 +76,7 @@ onFrame(() => {
 const pin = stage.querySelector(".journey__pin"), host = document.getElementById("journey-gl");
 const doorsEl = document.getElementById("doors"), doorLis = [...doorsEl.querySelectorAll("li")];
 const railNow = stage.querySelector(".rail__now"), railK = stage.querySelector(".rail__track i"), cue = stage.querySelector(".cue");
-const NAMES = [[0, "01 · Strategy"], [0.25, "02 · Creative"], [0.5, "03 · Digital"], [0.75, "04 · 3D tools"]];
+const NAMES = [[0, "01 · Strategy"], [0.12, "02 · Creative"], [0.32, "03 · Digital"], [0.5, "04 · 3D tools"]];
 const beats = [...stage.querySelectorAll(".beat")].map((el) => {
   const [a, b] = el.dataset.beat.split(",").map(Number);
   const t = el.querySelector("[data-words]");
