@@ -8,13 +8,13 @@ float fbm2(vec2 p){ float s=0., a=.5; for(int i=0;i<5;i++){ s+=a*n2(p); p=p*2.03
 vec3 hazeCol(vec3 d){
   float s = max(dot(normalize(vec3(d.x,0.,d.z)), normalize(vec3(uSun.x,0.,uSun.z))), 0.);
   vec3 gold = mix(vec3(1.0,0.60,0.30), vec3(0.98,0.45,0.34), uDusk);
-  vec3 away = mix(vec3(0.78,0.66,0.62), vec3(0.46,0.34,0.44), uDusk);
+  vec3 away = mix(vec3(0.86,0.70,0.56), vec3(0.50,0.36,0.44), uDusk);
   return mix(away, gold, pow(s, 1.6));
 }
 vec3 skyCol(vec3 d){
   d = normalize(d);
   float y = max(d.y, 0.0);
-  vec3 zen = mix(vec3(0.16,0.30,0.56), vec3(0.10,0.10,0.26), uDusk);
+  vec3 zen = mix(vec3(0.24,0.40,0.62), vec3(0.14,0.12,0.30), uDusk);
   vec3 hz = hazeCol(d);
   vec3 c = mix(hz, zen, pow(y, 0.55));
   float sd = max(dot(d, uSun), 0.);

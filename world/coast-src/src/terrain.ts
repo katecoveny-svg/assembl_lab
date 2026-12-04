@@ -68,7 +68,7 @@ export function buildTerrain(lowQ: boolean) {
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, map: tex('aerial_grass_rock.webp', 160, 160), normalMap: tex('aerial_grass_rock-n.webp', 160, 160, false) });
-  m.color.setScalar(1.25);
+  m.color.setScalar(1.7);
   const mesh = new THREE.Mesh(g, m);
   mesh.receiveShadow = true;
   return mesh;

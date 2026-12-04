@@ -6,6 +6,7 @@ import { buildCoastFlora, floraTime, pohutukawa, placeOnGround } from './flora';
 import { buildHouse, buildFurniture } from './house';
 import { buildTankShell } from './aquarium';
 import { buildGrass } from './grass';
+import { createAssembly } from './assemble';
 import { tex } from './assets';
 // @ts-ignore lifted JS
 import { buildCoastalPohutukawa, buildRengarengaDrifts } from './herobits.js';
@@ -40,10 +41,11 @@ const ocean = createOcean(U, hm, lowQ); scene.add(ocean);
 const terrain = buildTerrain(lowQ); scene.add(terrain);
 scene.add(buildCoastFlora(lowQ));
 const env = { value: null as THREE.Texture | null };
-scene.add(buildHouse(U, env, lowQ));
-scene.add(buildFurniture());
+const houseG = buildHouse(U, env, lowQ); scene.add(houseG);
+const furnG = buildFurniture(); scene.add(furnG);
 const tank = buildTankShell(U, BASE, STILL !== null && STILL >= 0.55);
 scene.add(tank.group);
+const assembly = createAssembly(houseG, [furnG, tank.group], scene);
 scene.add(buildGrass(U.uTime, lowQ));
 scene.fog = new THREE.FogExp2(0xe0b496, 0.0016);
 
@@ -53,7 +55,7 @@ const sprayTex = tex('pohutukawa-sprays.webp');
 const sprayMat = new THREE.MeshStandardMaterial({ map: sprayTex, alphaTest: 0.36, side: THREE.DoubleSide, roughness: 0.72, vertexColors: true });
 const PERCH = new THREE.Vector3(13.4, height(14.5, -12) + 2.55, -11.0);
 const KPERCH = new THREE.Vector3(0.4, height(-0.8, -28) + 1.6, -28.4);
-const TREES: [number, number, number, number, number][] = [[14.8, -12.2, 1.1, 0.4, 257], [-0.9, -28.0, 0.66, 1.2, 311], [-28, -22, 1.5, 2.0, 501], [-14, -19, 1.3, 0.9, 77], [24, -20, 1.45, 2.6, 913], [33, -14, 1.4, 1.1, 41], [-40, -12, 1.5, 0.3, 66], [48, -4, 1.4, 2.2, 15], [-55, -6, 1.6, 1.5, 29], [62, 6, 1.4, 0.8, 88], [-70, 2, 1.5, 2.9, 99], [6, -18, 1.1, 3.0, 123]];
+const TREES: [number, number, number, number, number][] = [[-0.9, -28.0, 0.66, 1.2, 311], [-28, -22, 1.5, 2.0, 501], [-14, -19, 1.3, 0.9, 77], [24, -20, 1.45, 2.6, 913], [33, -14, 1.4, 1.1, 41], [-40, -12, 1.5, 0.3, 66], [48, -4, 1.4, 2.2, 15], [-55, -6, 1.6, 1.5, 29], [62, 6, 1.4, 0.8, 88], [-70, 2, 1.5, 2.9, 99], [6, -18, 1.1, 3.0, 123]];
 for (const [x, z, s, ry, seed] of (lowQ ? TREES.slice(0, 8) : TREES)) {
   const t = buildCoastalPohutukawa(seed, barkMat, sprayMat, seed === 257, []);
   t.position.set(x, height(x, z) - 0.25, z); t.rotation.y = ry; t.scale.setScalar(s);
@@ -114,7 +116,7 @@ const K: [number, number[], number[]][] = [
   [0.24, [2, 6.0, 130], [-6, 8, 0]],
   [0.34, [6, 6.6, 40], [11, 6.5, -10]],
   [0.45, [13.4 - 0.6, 0, -11.0 + 1.2], [13.4 + 0.1, 0, -11.0]],
-  [0.53, [9, 12.6, -21], [-2, 10.6, -42]],
+  [0.53, [9, 13.4, -19], [-1, 10.2, -42]],
   [0.60, [5.5, 12.3, -26.0], [-2, 10.4, -40]],
   [0.68, [4, 11.6, -33.5], [-4, 11.2, -46]],
   [0.78, [-1.5, 11.3, -41.5], [-6.5, 11.2, -48]],
@@ -180,7 +182,7 @@ const sunNdc = new THREE.Vector3();
 function frame(dt: number, time: number) {
   cur = reduced || STILL !== null ? target : cur + (target - cur) * Math.min(1, dt * 4);
   U.uTime.value = time; floraTime.value = time;
-  lightFor(cur); placeCamera(cur); refreshEnv();
+  lightFor(cur); placeCamera(cur); assembly.update(cur); refreshEnv();
   birds?.update(dt); if (cur > 0.45) tank.start();
   // shafts toward the sun when it is in front of us
   sunNdc.copy(camera.position).addScaledVector(U.uSun.value, 1000).project(camera);

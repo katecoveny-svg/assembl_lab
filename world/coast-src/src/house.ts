@@ -92,24 +92,31 @@ export function buildHouse(uniforms: Record<string, THREE.IUniform>, env: { valu
   // the floor: tile lit through moving water. Caustics by the method in Akella's Codevember "10-caustic": light
   // landing on the floor is brightened by 1/det(I + depth·curvature) of the surface above it (here in closed form).
   const floorMat = new THREE.MeshStandardMaterial({ map: mTile.map, roughness: 0.5, color: 0x8c9692 });
+  // Floor shading lifted from Kate's Landscape & Pool Studio (nz-planting-studio/studio-src/src/engine/poolEngine.js):
+  // Beer-Lambert shell colour by depth, and two drifting Worley fields raised to a power for the caustic web.
   floorMat.onBeforeCompile = (s) => {
     s.uniforms.uTime = uniforms.uTime; s.uniforms.uSun = uniforms.uSun;
+    s.uniforms.uDeck = { value: F - 0.06 }; s.uniforms.uCtr = { value: new THREE.Vector2((P.x0 + P.x1) / 2, (P.z0 + P.z1) / 2) };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp = (modelMatrix*vec4(transformed,1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-uniform float uTime; uniform vec3 uSun; varying vec3 vWp;
-float caustic(vec2 p){
-  mat2 H = mat2(0.);
-  vec3 W[6];
-  W[0]=vec3(0.8,0.6,2.1); W[1]=vec3(-0.6,0.8,2.6); W[2]=vec3(0.95,-0.3,3.3); W[3]=vec3(-0.2,-0.98,3.9); W[4]=vec3(0.45,0.89,4.7); W[5]=vec3(-0.9,0.44,5.6);
-  for(int i=0;i<6;i++){ vec2 d=W[i].xy; float k=W[i].z; float a=0.03/k; float ph=k*dot(d,p) - sqrt(9.8*k)*uTime*0.35 + float(i)*1.7;
-    H += -a*k*k*sin(ph)*mat2(d.x*d.x,d.x*d.y,d.x*d.y,d.y*d.y); }
-  mat2 J = mat2(1.) + 1.45*0.75*H*3.2;
-  float det = J[0][0]*J[1][1]-J[0][1]*J[1][0];
-  return 1.0/(abs(det)+0.18);
-}`).replace('#include <map_fragment>', `#include <map_fragment>
-  float c = caustic(vWp.xz) + 0.6*caustic(vWp.xz*1.37+3.1);
-  diffuseColor.rgb *= vec3(0.45,0.62,0.66);
-  diffuseColor.rgb += vec3(0.75,0.92,0.95) * pow(max(c-0.95,0.),1.4) * 0.95 * smoothstep(-0.05,0.08,uSun.y);`);
+uniform float uTime; uniform vec3 uSun; uniform float uDeck; uniform vec2 uCtr; varying vec3 vWp;
+vec2 h22(vec2 p){ p = vec2(dot(p,vec2(127.1,311.7)), dot(p,vec2(269.5,183.3))); return fract(sin(p)*43758.5453); }
+float worley(vec2 p){ vec2 i=floor(p), f=fract(p); float d=8.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y); vec2 o=h22(i+g); d=min(d, length(g+o-f)); } return d; }`)
+    .replace('#include <map_fragment>', `#include <map_fragment>
+  float depthM = clamp(uDeck - vWp.y, 0.05, 2.4);
+  vec3 beerTrans = vec3(exp(-depthM*0.62), exp(-depthM*0.2), exp(-depthM*0.1));
+  float basePool = smoothstep(0.15, 1.45, depthM);
+  vec3 shell = vec3(0.16,0.20,0.21), shallowC = vec3(0.10,0.42,0.46), deepC = vec3(0.02,0.13,0.18);
+  vec3 st = shell*beerTrans*0.72 + mix(shallowC, deepC, basePool)*0.42;
+  vec2 p1 = uSun.xz * depthM * 0.38;
+  vec2 st2 = vWp.xz - uCtr + p1 + vec2(vWp.y*0.35, -vWp.y*0.28);
+  float w12 = worley(st2*1.85 + vec2(uTime*0.36, uTime*0.24));
+  float w22 = worley(st2*2.85 - vec2(uTime*0.28, -uTime*0.33));
+  float caustic = pow(clamp(w12*0.56 + w22*0.54, 0., 1.), 2.65);
+  float Cn = pow(clamp(w12*w22*1.65, 0., 1.), 1.8);
+  float En = (caustic*0.85 + Cn*0.75) * exp(-depthM*0.28) * 1.25;
+  diffuseColor.rgb = st*1.6 + vec3(0.74,0.99,1.)*En*0.9;`)
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(0.74,0.99,1.)*En*0.35*smoothstep(-0.05,0.08,uSun.y);');
   };
   const pf = new THREE.Mesh(new THREE.PlaneGeometry(P.x1 - P.x0, P.z1 - P.z0 + 0.25), floorMat);
   pf.rotation.x = -Math.PI / 2; pf.position.set((P.x0 + P.x1) / 2, P.floor + 0.002, (P.z0 + P.z1 + 0.25) / 2); pf.receiveShadow = true; g.add(pf);
@@ -132,7 +139,7 @@ float caustic(vec2 p){
       vec3 refl = skyCol(R);
       float g = pow(max(dot(R,uSun),0.), 400.)*20.;
       vec3 col = refl*fr + vec3(1.,0.8,0.55)*g*smoothstep(-0.02,0.05,uSun.y);
-      float a = clamp(0.22 + fr*0.9, 0., 1.);
+      float a = clamp(0.06 + fr*0.75, 0., 1.);
       gl_FragColor = vec4(col/a* (a>0.?1.:0.), a);
       gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(8.));
       #include <tonemapping_fragment>
@@ -142,7 +149,7 @@ float caustic(vec2 p){
   const water = new THREE.Mesh(new THREE.PlaneGeometry(P.x1 - P.x0, P.z1 - P.z0 + 0.25), wMat);
   water.rotation.x = -Math.PI / 2; water.position.set((P.x0 + P.x1) / 2, P.water, (P.z0 + P.z1 + 0.25) / 2); water.renderOrder = 2; g.add(water);
   // basin tint: a dark volume under the water surface (cheap absorption)
-  const tint = box(P.x0, P.x1, P.floor + 0.01, P.water - 0.02, P.z0, P.z1 + 0.25, new THREE.MeshBasicMaterial({ color: 0x0a2a30, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.BackSide }));
+  const tint = box(P.x0, P.x1, P.floor + 0.01, P.water - 0.02, P.z0, P.z1 + 0.25, new THREE.MeshBasicMaterial({ color: 0x0a2a30, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.BackSide }));
   tint.castShadow = false; tint.receiveShadow = false; tint.renderOrder = 1; g.add(tint);
   // the spill sheet over the infinity edge
   const spill = box(P.x0, P.x1, P.water - 0.6, P.water, P.z1 + 0.4, P.z1 + 0.42, new THREE.MeshStandardMaterial({ color: 0x5a7a80, roughness: 0.1, metalness: 0.4, transparent: true, opacity: 0.55 }));
