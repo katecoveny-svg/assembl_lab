@@ -6,6 +6,7 @@ import { buildCoastFlora, floraTime, pohutukawa, placeOnGround } from './flora';
 import { buildHouse, buildFurniture } from './house';
 import { buildTankShell } from './aquarium';
 import { buildGrass } from './grass';
+import { buildGarden } from './garden';
 import { createAssembly } from './assemble';
 import { tex } from './assets';
 // @ts-ignore lifted JS
@@ -47,6 +48,7 @@ const tank = buildTankShell(U, BASE, STILL !== null && STILL >= 0.55);
 scene.add(tank.group);
 const assembly = createAssembly(houseG, [furnG, tank.group], scene);
 scene.add(buildGrass(U.uTime, lowQ));
+const garden = buildGarden(lowQ); scene.add(garden.group); (window as any).__garden = garden.species;
 scene.fog = new THREE.FogExp2(0xe0b496, 0.0016);
 
 // coastal pōhutukawa: the live hero's builder (agency-home/hero/scene.js) with its bark and flowering-spray textures
