@@ -25,7 +25,7 @@
   },
   {
    "id": "manu",
-   "name": "Manu, birds & taonga",
+   "name": "Native NZ birds & taonga",
    "lede": "Birds and specimens of Aotearoa, modelled in code and cited.",
    "alias": "field-guides"
   },
@@ -375,7 +375,7 @@
   },
   {
    "slug": "manu",
-   "title": "Manu, birds of Aotearoa",
+   "title": "Native NZ birds",
    "promise": "Eight native birds at the same scale. Turn each one to see its bill, feet and tail, then check how to tell it apart.",
    "group": "manu",
    "url": "/manu/",
@@ -387,7 +387,7 @@
    "still": "/catalogue/shots/manu.webp",
    "still_w": 800,
    "still_h": 640,
-   "still_alt": "Manu, birds of Aotearoa, the 3D model"
+   "still_alt": "Native NZ birds, the 3D field guide"
   },
   {
    "slug": "manu__taonga-atlas",

@@ -31,7 +31,7 @@
     },
     {
       "id": "manu",
-      "name": "Manu, birds & taonga",
+      "name": "Native NZ birds & taonga",
       "lede": "Birds and specimens of Aotearoa, modelled in code and cited.",
       "from": [
         "Manu, birds & taonga"
@@ -187,7 +187,7 @@
       "promise": "Paint plants onto a photo of your own garden and see what the planting would cost."
     },
     "manu/index.html": {
-      "title": "Manu, birds of Aotearoa",
+      "title": "Native NZ birds",
       "promise": "Eight native birds at the same scale. Turn each one to see its bill, feet and tail, then check how to tell it apart.",
       "flagship": true,
       "still": "manu/stills/piwakawaka-1200.webp",
