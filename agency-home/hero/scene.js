@@ -2,8 +2,8 @@ import * as THREE from '../pavilion/vendor/three.webgpu.min.js';
 import { GLTFLoader } from '../pavilion/vendor/GLTFLoader.js';
 import { HDRLoader } from '../pavilion/vendor/HDRLoader.js';
 import { RoundedBoxGeometry } from '../pavilion/vendor/RoundedBoxGeometry.js';
-import { buildPhotorealAquarium } from './aquarium.js';
-import { buildManuFlock } from './tui-manu.js';
+import { buildPhotorealAquarium } from './aquarium.js?v=20261205a';
+import { buildManuFlock } from './tui-manu.js?v=20261205a';
 
 const {
   Fn, vec2, vec3, float, sin, cos, pow, mix, clamp, smoothstep, max, dot,
@@ -19,7 +19,7 @@ const LIVE_TOOLS = [
   { cat: 'arch', badge: 'Outdoor living', title: 'Landscape, Garden & Pool Pro', desc: 'Place pools, decks and NZ native planting on real sites with F9/AS1, HIRB and indicative NZD pricing.', img: '/pavilion/assets/garden-arrival-wide.webp', path: '/nz-planting-studio/assembl-landscape-pool-pro.html' },
   { cat: 'worlds', badge: 'Marine fleet', title: 'NZ Luxury Motor Yacht Fleet', desc: 'Four Australasian hulls on live Hauraki Gulf 3D ocean waves with cutaway interiors.', img: '/img/flagship-yacht.webp', path: '/architecture/yacht-configurator.html' },
   { cat: 'nature', badge: 'Coastal sanctuary', title: 'Mangawhai Spit & Tara iti', desc: 'Coastal sand dunes, fairy tern sanctuary and live browser ocean waves.', img: '/pavilion/assets/gemini-coastal-wide.webp', path: '/nz-planting-studio/mangawhai-spit-dunes.html' },
-  { cat: 'nature', badge: 'Rigged plumage', title: 'Manu: Aotearoa Native Birds', desc: 'Rigged Tūī, Kōtare and Pīwakawaka with 2,500+ shingled feathers and iridescent plumage.', img: '/img/flagship-taonga.webp', path: '/manu/' },
+  { cat: 'nature', badge: 'Rigged plumage', title: 'Native NZ birds', desc: 'Rigged Tūī, Kōtare and Pīwakawaka with 2,500+ shingled feathers and iridescent plumage.', img: '/img/flagship-taonga.webp', path: '/manu/' },
   { cat: 'worlds', badge: 'Live civic twin', title: 'Auckland Live', desc: 'Real-time 3D digital twin of Tāmaki Makaurau harbour, ferries and Auckland Transport telemetry.', img: '/pavilion/assets/auckland-live.webp', path: '/auckland/live/' }
 ];
 
@@ -54,7 +54,9 @@ function initTools() {
 
 // === NZ NATIVE SPECIES DATA & COASTAL/DUNE COMPOSITIONS (from nz-planting-studio/studio-src/src/data/nzPlants.js) ===
 const NZ_NATIVE_SPECIES = {
-  kowhai: { id: 'kowhai', archetype: 'kowhaiTree', matureHeight: 4.2, matureSpread: 3.1, foliageColor: '#3f6a34', foliageTipColor: '#7ea852', flowerColor: '#e8b61e', flowerColor2: '#ffdf5e', trunkColor: '#5c4e3e', radius: 1.25, layer: 'canopy' },
+  kowhai: { id: 'kowhai', archetype: 'kowhaiTree', matureHeight: 4.2, matureSpread: 3.1, foliageColor: '#3f6a34', foliageTipColor: '#7ea852', flowerColor: '#e8b61e', flowerColor2: '#ffdf5e', trunkColor: '#4e463d', radius: 1.25, layer: 'canopy' },
+  pohutukawa: { id: 'pohutukawa', archetype: 'pohutukawaTree', matureHeight: 4.4, matureSpread: 5.0, foliageColor: '#3a5236', foliageTipColor: '#7b8f6a', flowerColor: '#b3121e', flowerColor2: '#e0303a', trunkColor: '#5a4c40', radius: 2.1, layer: 'canopy' },
+  tikouka: { id: 'tikouka', archetype: 'cabbageTree', matureHeight: 4.0, matureSpread: 2.0, foliageColor: '#5d7a35', foliageTipColor: '#a9b866', flowerColor: '#f2eee0', flowerColor2: '#e8e2cc', trunkColor: '#6b5a46', radius: 0.9, layer: 'canopy' },
   nikau: { id: 'nikau', archetype: 'nikauPalm', matureHeight: 4.0, matureSpread: 2.1, foliageColor: '#1d471d', foliageTipColor: '#48883c', flowerColor: '#d99bc4', flowerColor2: '#c92e2e', trunkColor: '#546b47', radius: 1.05, layer: 'canopy' },
   ponga: { id: 'ponga', archetype: 'treeFern', matureHeight: 2.75, matureSpread: 2.25, foliageColor: '#275721', foliageTipColor: '#669943', flowerColor: '#e8efe9', flowerColor2: '#dce6de', trunkColor: '#3f2f23', radius: 1.0, layer: 'structure' },
   harakeke: { id: 'harakeke', archetype: 'flaxTall', matureHeight: 1.85, matureSpread: 1.55, foliageColor: '#315223', foliageTipColor: '#699142', midribColor: '#6b2f20', flowerColor: '#c23a1a', flowerColor2: '#eb7824', trunkColor: '#3a2d24', radius: 0.70, layer: 'structure' },
@@ -453,6 +455,333 @@ class CardGeometryBuilder {
   }
 }
 
+function makeSeededRand(seedInit) { let seed = seedInit >>> 0; return () => { seed = seed * 16807 % 2147483647; return (seed - 1) / 2147483646; }; }
+function createBotanicalSprayTexture(species = "pohutukawa", withFlowers = false) {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, 512, 512);
+  const rand2 = makeSeededRand(species === "pohutukawa" ? withFlowers ? 7711 : 7701 : withFlowers ? 8811 : 8801);
+  const drawLeaf = (x, y, len, wid, ang, colDark, colMid, colLight, aoFactor) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.fillStyle = "rgba(8, 16, 8, 0.28)";
+    ctx.beginPath();
+    ctx.ellipse(len * 0.48 + 3, 4, len * 0.52, wid * 0.54, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const grad = ctx.createLinearGradient(0, -wid * 0.5, len, wid * 0.5);
+    grad.addColorStop(0, colDark);
+    grad.addColorStop(0.55, colMid);
+    grad.addColorStop(1, colLight);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(len * 0.25, -wid * 0.65, len * 0.78, -wid * 0.52, len, 0);
+    ctx.bezierCurveTo(len * 0.78, wid * 0.52, len * 0.25, wid * 0.65, 0, 0);
+    ctx.closePath();
+    ctx.fill();
+    if (aoFactor > 0.05) {
+      const aoGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, len * 0.65);
+      aoGrad.addColorStop(0, `rgba(10, 18, 9, ${aoFactor})`);
+      aoGrad.addColorStop(1, "rgba(10, 18, 9, 0)");
+      ctx.fillStyle = aoGrad;
+      ctx.fill();
+    }
+    ctx.strokeStyle = "rgba(155, 178, 118, 0.38)";
+    ctx.lineWidth = Math.max(1, wid * 0.065);
+    ctx.beginPath();
+    ctx.moveTo(len * 0.06, 0);
+    ctx.lineTo(len * 0.88, 0);
+    ctx.stroke();
+    ctx.restore();
+  };
+  const drawPohutukawaBloom = (cx, cy, radius) => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    const core = ctx.createRadialGradient(0, 0, 2, 0, 0, radius * 0.52);
+    core.addColorStop(0, "rgba(110, 12, 18, 0.96)");
+    core.addColorStop(1, "rgba(175, 22, 30, 0.0)");
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.52, 0, Math.PI * 2);
+    ctx.fill();
+    const count = 46;
+    for (let i = 0; i < count; i++) {
+      const a = i / count * Math.PI * 2 + (rand2() - 0.5) * 0.14;
+      const r = radius * (0.58 + rand2() * 0.44);
+      const ex = Math.cos(a) * r;
+      const ey = Math.sin(a) * r;
+      const cr = 175 + Math.floor(rand2() * 52);
+      const cg = 18 + Math.floor(rand2() * 24);
+      const cb = 24 + Math.floor(rand2() * 22);
+      ctx.strokeStyle = `rgba(${cr},${cg},${cb},0.94)`;
+      ctx.lineWidth = 1.6 + rand2() * 1.1;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 4, Math.sin(a) * 4);
+      ctx.quadraticCurveTo(ex * 0.5 + (rand2() - 0.5) * 8, ey * 0.5 + (rand2() - 0.5) * 8, ex, ey);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(242, 198, 78, 0.92)";
+      ctx.beginPath();
+      ctx.arc(ex, ey, 1.5 + rand2() * 0.9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  };
+  const drawKowhaiRaceme = (cx, cy, scale2) => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    for (let i = 0; i < 6; i++) {
+      const ox = (rand2() - 0.5) * 28 * scale2;
+      const oy = i * 9 * scale2 + rand2() * 6;
+      const ang = Math.PI * 0.5 + (rand2() - 0.5) * 0.55;
+      ctx.save();
+      ctx.translate(ox, oy);
+      ctx.rotate(ang);
+      const grad = ctx.createLinearGradient(0, scale2 * -7, scale2 * 26, scale2 * 7);
+      grad.addColorStop(0, "#9a6b08");
+      grad.addColorStop(0.35, "#d89f12");
+      grad.addColorStop(0.85, "#f2c629");
+      grad.addColorStop(1, "#ffe168");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, scale2 * -4);
+      ctx.bezierCurveTo(scale2 * 10, scale2 * -8, scale2 * 22, scale2 * -6, scale2 * 28, 0);
+      ctx.bezierCurveTo(scale2 * 22, scale2 * 7, scale2 * 10, scale2 * 6, 0, scale2 * 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  };
+  const twigs = [{
+    x0: 256,
+    y0: 472,
+    x1: 256,
+    y1: 112,
+    cx: 244,
+    cy: 290
+  }, {
+    x0: 254,
+    y0: 410,
+    x1: 108,
+    y1: 196,
+    cx: 170,
+    cy: 315
+  }, {
+    x0: 258,
+    y0: 398,
+    x1: 406,
+    y1: 186,
+    cx: 342,
+    cy: 302
+  }, {
+    x0: 250,
+    y0: 305,
+    x1: 122,
+    y1: 118,
+    cx: 180,
+    cy: 205
+  }, {
+    x0: 262,
+    y0: 292,
+    x1: 392,
+    y1: 112,
+    cx: 332,
+    cy: 196
+  }, {
+    x0: 256,
+    y0: 448,
+    x1: 164,
+    y1: 326,
+    cx: 204,
+    cy: 392
+  }, {
+    x0: 256,
+    y0: 444,
+    x1: 354,
+    y1: 322,
+    cx: 312,
+    cy: 388
+  }];
+  ctx.lineCap = "round";
+  for (let t = 0; t < twigs.length; t++) {
+    const tw = twigs[t];
+    ctx.strokeStyle = species === "pohutukawa" ? "#3d3025" : "#4a3d2d";
+    ctx.lineWidth = t === 0 ? 7.5 : 4.5;
+    ctx.beginPath();
+    ctx.moveTo(tw.x0, tw.y0);
+    ctx.quadraticCurveTo(tw.cx, tw.cy, tw.x1, tw.y1);
+    ctx.stroke();
+  }
+  if (species === "pohutukawa") {
+    for (let layer = 0; layer < 2; layer++) {
+      for (const tw of twigs) {
+        const pairs = layer === 0 ? 7 : 5;
+        for (let i = 1; i <= pairs; i++) {
+          const u = i / (pairs + 0.35);
+          const inv = 1 - u;
+          const px2 = inv * inv * tw.x0 + inv * 2 * u * tw.cx + u * u * tw.x1;
+          const py2 = inv * inv * tw.y0 + inv * 2 * u * tw.cy + u * u * tw.y1;
+          const tx = inv * 2 * (tw.cx - tw.x0) + u * 2 * (tw.x1 - tw.cx);
+          const ty = inv * 2 * (tw.cy - tw.y0) + u * 2 * (tw.y1 - tw.cy);
+          const baseAng = Math.atan2(ty, tx);
+          for (const side of [-1, 1]) {
+            const ang = baseAng + side * (0.62 + rand2() * 0.45) + (rand2() - 0.5) * 0.18;
+            const len = (layer === 0 ? 54 : 44) + rand2() * 24;
+            const wid = len * (0.42 + rand2() * 0.1);
+            const shade = layer === 0 ? 0 : 0.25 + rand2() * 0.25;
+            const dCol = layer === 0 ? "#142614" : "#1d341a";
+            const mCol = layer === 0 ? "#223b1e" : shade > 0.38 ? "#365429" : "#2a4622";
+            drawLeaf(px2, py2, len, wid, ang, dCol, mCol, layer === 0 ? "#314e27" : "#496836", layer === 0 ? 0.45 : 0.22);
+          }
+        }
+        const tipAng = Math.atan2(tw.y1 - tw.cy, tw.x1 - tw.cx);
+        drawLeaf(tw.x1, tw.y1, 46 + rand2() * 14, 21, tipAng + (rand2() - 0.5) * 0.35, "#1e361b", "#335228", "#4c6d38", 0.15);
+      }
+    }
+    if (withFlowers) {
+      const bloomAnchors = [[256, 128, 52], [134, 178, 46], [380, 172, 48], [182, 126, 42], [336, 124, 44], [256, 224, 40]];
+      for (const [bx, by, br] of bloomAnchors) {
+        drawPohutukawaBloom(bx + (rand2() - 0.5) * 18, by + (rand2() - 0.5) * 18, br * (0.88 + rand2() * 0.24));
+      }
+    }
+  } else {
+    for (let layer = 0; layer < 2; layer++) {
+      for (const tw of twigs) {
+        const rachisCount = layer === 0 ? 8 : 6;
+        for (let i = 1; i <= rachisCount; i++) {
+          const u = i / (rachisCount + 0.3);
+          const inv = 1 - u;
+          const px2 = inv * inv * tw.x0 + inv * 2 * u * tw.cx + u * u * tw.x1;
+          const py2 = inv * inv * tw.y0 + inv * 2 * u * tw.cy + u * u * tw.y1;
+          const baseAng = Math.atan2(tw.y1 - tw.y0, tw.x1 - tw.x0);
+          for (const side of [-1, 1]) {
+            const rAng = baseAng + side * (0.75 + rand2() * 0.35);
+            const rLen = 46 + rand2() * 24;
+            for (let k = 1; k <= 5; k++) {
+              const f = k / 5.4;
+              const lx = px2 + Math.cos(rAng) * rLen * f;
+              const ly = py2 + Math.sin(rAng) * rLen * f;
+              for (const ls of [-1, 1]) {
+                const lAng = rAng + ls * 1.15;
+                drawLeaf(lx, ly, 15 + rand2() * 6, 8.5 + rand2() * 3, lAng, layer === 0 ? "#1b3012" : "#264218", layer === 0 ? "#2b491c" : "#3d6124", layer === 0 ? "#3f6327" : "#567d31", layer === 0 ? 0.36 : 0.16);
+              }
+            }
+          }
+        }
+      }
+    }
+    if (withFlowers) {
+      const racemeAnchors = [[254, 150, 1.05], [148, 198, 0.95], [362, 192, 0.98], [195, 134, 0.9], [320, 138, 0.92]];
+      for (const [bx, by, bs] of racemeAnchors) {
+        drawKowhaiRaceme(bx + (rand2() - 0.5) * 16, by + (rand2() - 0.5) * 16, bs);
+      }
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// === REAL BRANCHING NZ TREES (recursive limbs + layered leaf-spray clusters, studio spray textures) ===
+// Spray textures are Kate's studio leaf sprays (nz-planting-studio/studio-src/src/engine/heroTree.js).
+function addSprayCard(cards, at, outDir, size, tipVal, rand) {
+  // A spray card hinges at its twig and fans outward + upward, rolled to a random angle so clusters read in 3D
+  const dir = outDir.clone().add(new THREE.Vector3((rand() - 0.5) * 0.7, 0.35 + rand() * 0.5, (rand() - 0.5) * 0.7)).normalize();
+  const ref = Math.abs(dir.y) > 0.92 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+  const side0 = new THREE.Vector3().crossVectors(dir, ref).normalize();
+  const up0 = new THREE.Vector3().crossVectors(side0, dir).normalize();
+  const roll = (rand() - 0.5) * 1.8;
+  const side = side0.clone().multiplyScalar(Math.cos(roll)).addScaledVector(up0, Math.sin(roll));
+  const up = new THREE.Vector3().crossVectors(side, dir).normalize();
+  cards.addCurvedCard({ origin: at.clone().addScaledVector(dir, -size * 0.06), dir, side, up, length: size, width: size * 0.92, arch: 0.10, droop: 0.22 + rand() * 0.12, segs: 3, tipBase: tipVal * 0.8, tipEnd: Math.min(1, tipVal + 0.15) });
+  // atlas: left half = leaves only, right half = flowering spray
+  const half = rand() < (cards.flowerShare ?? 0.35) ? 0.5 : 0.0;
+  for (let i = cards.uvs.length - 16; i < cards.uvs.length; i += 2) cards.uvs[i] = cards.uvs[i] * 0.5 + half;
+}
+function makeSprayAtlas(species) {
+  const a = createBotanicalSprayTexture(species, false).image, b = createBotanicalSprayTexture(species, true).image;
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+  const ctx = c.getContext('2d'); ctx.drawImage(a, 0, 0); ctx.drawImage(b, 512, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+function growTree(b, cards, P, rand) {
+  const crownC = new THREE.Vector3(0, P.H * P.crownMid, 0);
+  const grow = (p, dir, len, r, depth, tip0) => {
+    const bend = new THREE.Vector3((rand() - 0.5) * P.gnarl, (rand() - 0.5) * P.gnarl * 0.5, (rand() - 0.5) * P.gnarl);
+    const d2 = dir.clone().add(bend).add(new THREE.Vector3(0, -P.droop * (1 - depth / P.depth), 0)).normalize();
+    const mid = p.clone().addScaledVector(dir, len * 0.5).addScaledVector(bend, len * 0.15);
+    const end = mid.clone().addScaledVector(d2, len * 0.5);
+    const tip1 = Math.min(0.98, tip0 + 0.18);
+    b.addBranch({ points: [p, mid, end], rStart: r, rEnd: r * 0.62, radialSegs: depth >= P.depth - 1 ? 8 : depth > 1 ? 5 : 4, color: P.bark, part: 0, tipStart: tip0, tipEnd: tip1 });
+    if (depth <= 0) {
+      const out = end.clone().sub(crownC).setY(0).normalize();
+      for (let k = 0; k < P.spraysPerTip; k++) addSprayCard(cards, end, out, P.spray * (0.8 + rand() * 0.45), tip1, rand);
+      return;
+    }
+    if (depth <= 1) { const out = mid.clone().sub(crownC).setY(0).normalize(); addSprayCard(cards, mid, out, P.spray * 0.85, tip0 + 0.1, rand); }
+    const n = P.kids + (rand() < 0.4 ? 1 : 0);
+    const base = rand() * Math.PI * 2;
+    for (let i = 0; i < n; i++) {
+      const az = base + (i / n) * Math.PI * 2 + (rand() - 0.5) * 0.6;
+      const perp = new THREE.Vector3(Math.cos(az), 0, Math.sin(az));
+      const cd = d2.clone().multiplyScalar(Math.cos(P.spread)).addScaledVector(perp, Math.sin(P.spread)).add(new THREE.Vector3(0, P.rise, 0)).normalize();
+      // keep limbs heading out of the crown, never back through the trunk
+      const radial = end.clone().setY(0); if (radial.lengthSq() > 0.01) cd.addScaledVector(radial.normalize(), P.outward).normalize();
+      grow(end, cd, len * P.lenRatio * (0.85 + rand() * 0.3), r * P.rRatio, depth - 1, tip1);
+    }
+  };
+  for (let s = 0; s < P.stems; s++) {
+    const az = (s / P.stems) * Math.PI * 2 + rand() * 0.8;
+    const d = new THREE.Vector3(Math.cos(az) * P.stemLean, 1, Math.sin(az) * P.stemLean).normalize();
+    grow(new THREE.Vector3(Math.cos(az) * 0.05, -0.05, Math.sin(az) * 0.05), d, P.H * P.trunkFrac, P.r0, P.depth, 0);
+  }
+}
+function buildCabbageTree(b, H, rand) {
+  const bark = new THREE.Color('#6b5a46'), leafB = new THREE.Color('#5d7a35'), leafT = new THREE.Color('#a9b866'), dead = new THREE.Color('#9c8a5e');
+  const fork = new THREE.Vector3(0.05, H * 0.5, -0.03);
+  b.addBranch({ points: [new THREE.Vector3(0, -0.05, 0), new THREE.Vector3(0.03, H * 0.25, 0), fork], rStart: 0.13, rEnd: 0.085, radialSegs: 8, color: bark, part: 0, tipStart: 0, tipEnd: 0.2 });
+  const heads = 3;
+  for (let i = 0; i < heads; i++) {
+    const az = (i / heads) * Math.PI * 2 + rand() * 0.5, reach = 0.45 + rand() * 0.3, hh = H * (0.82 + rand() * 0.14);
+    const head = new THREE.Vector3(fork.x + Math.cos(az) * reach, hh, fork.z + Math.sin(az) * reach);
+    b.addBranch({ points: [fork, fork.clone().lerp(head, 0.5).add(new THREE.Vector3(0, 0.1, 0)), head], rStart: 0.07, rEnd: 0.045, radialSegs: 6, color: bark, part: 0, tipStart: 0.2, tipEnd: 0.4 });
+    // skirt of dead leaves under each head
+    for (let k = 0; k < 14; k++) b.addBlade({ origin: head.clone().add(new THREE.Vector3(0, -0.04, 0)), yaw: rand() * Math.PI * 2, tilt: 2.3 + rand() * 0.4, arch: 0.15, length: 0.42 + rand() * 0.1, baseWidth: 0.022, keel: 0.004, segments: 3, baseColor: dead, tipColor: dead, part: 1, tipBase: 0.4, tipScale: 0.4, minY: -10 });
+    for (let k = 0; k < 46; k++) {
+      const ring = k / 46, yaw = k * 2.39996;
+      b.addBlade({ origin: head, yaw, tilt: 0.05 + ring * 1.65, arch: 0.25 + ring * 0.5, length: 0.62 + rand() * 0.22, baseWidth: 0.026, keel: 0.006, segments: 4, baseColor: leafB, tipColor: leafT, part: 1, tipBase: 0.45, tipScale: 0.5, minY: -10 });
+    }
+  }
+}
+function buildFernFrond(b, crown, yaw, fl, lift, colTop, colTip, colUnder, rand) {
+  const cosY = Math.cos(yaw), sinY = Math.sin(yaw), rx = -sinY, rz = cosY;
+  const rPts = [];
+  for (let r = 0; r <= 8; r++) { const t = r / 8, ang = lift + 1.15 * Math.pow(t, 1.6); rPts.push(new THREE.Vector3(crown.x + cosY * Math.sin(ang) * fl * t, crown.y + Math.cos(ang) * fl * t * 0.9, crown.z + sinY * Math.sin(ang) * fl * t)); }
+  b.addProfileTube({ points: rPts, radii: rPts.map((_, i) => 0.022 * (1 - i / 9)), colors: rPts.map(() => new THREE.Color('#4a3b2a')), radialSegs: 4, part: 0, tipStart: 0.4, tipEnd: 0.95 });
+  for (let k = 1; k <= 22; k++) {
+    const t = k / 23, fi = t * 8, i0 = Math.min(7, Math.floor(fi)), pB = rPts[i0].clone().lerp(rPts[i0 + 1], fi - i0);
+    const tang = rPts[i0 + 1].clone().sub(rPts[i0]).normalize();
+    const env = Math.sin(Math.pow(t, 0.8) * Math.PI * 0.92 + 0.1), pLen = fl * 0.30 * env, pWid = 0.05 + env * 0.03, tv = 0.5 + t * 0.5;
+    for (const side of [-1, 1]) {
+      const outD = new THREE.Vector3(rx * side * 0.9 + tang.x * 0.35, 0.12 + tang.y * 0.3, rz * side * 0.9 + tang.z * 0.35).normalize();
+      const nrm = new THREE.Vector3().crossVectors(outD, tang).multiplyScalar(side).normalize(); if (nrm.y < 0) nrm.negate();
+      for (const layer of [0, 1]) {
+        const off = layer ? -0.012 : 0, c0 = layer ? colUnder : colTop, c1 = layer ? colUnder : colTip;
+        const o = (v) => v.clone().addScaledVector(nrm, off);
+        const pM = o(pB.clone().addScaledVector(outD, pLen * 0.5)), pE = o(pB.clone().addScaledVector(outD, pLen).add(new THREE.Vector3(0, -pLen * 0.12, 0))), w = tang.clone().multiplyScalar(pWid * 0.5), p0 = o(pB);
+        const n = layer ? nrm.clone().negate() : nrm;
+        const i0v = b.addVertex(p0.x, p0.y, p0.z, n.x, n.y, n.z, c0, tv * 0.9, 1), i1 = b.addVertex(pM.x + w.x, pM.y + w.y, pM.z + w.z, n.x, n.y, n.z, c1, tv, 1), i2 = b.addVertex(pM.x - w.x, pM.y - w.y, pM.z - w.z, n.x, n.y, n.z, c0, tv, 1), i3 = b.addVertex(pE.x, pE.y, pE.z, n.x, n.y, n.z, c1, Math.min(1, tv + 0.08), 1);
+        b.addTri(i0v, i1, i3); b.addTri(i0v, i3, i2);
+      }
+    }
+  }
+}
+
 function buildSpeciesGeometry(plant) {
   const b = new BotanicalMeshBuilder();
   const rand = mulberry32(plant.id.split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7));
@@ -462,35 +791,17 @@ function buildSpeciesGeometry(plant) {
   const colFlw1 = new THREE.Color(plant.flowerColor), colFlw2 = new THREE.Color(plant.flowerColor2), colTrunk = new THREE.Color(plant.trunkColor);
   const extras = { cardGeo: null, underCardGeo: null, useBarkTex: false };
 
-  if (plant.archetype === 'kowhaiTree') {
-    // Delicate NZ Kōwhai (Sophora microphylla): real bark-textured trunks & limbs + dense alpha-cut compound pinnate leaf & golden bell cards!
+  if (plant.archetype === 'kowhaiTree' || plant.archetype === 'pohutukawaTree') {
     extras.useBarkTex = true;
     const cards = new CardGeometryBuilder();
-    for (let t = 0; t < 2; t++) {
-      const a = t * Math.PI + 0.55 + (rand() - 0.5) * 0.4;
-      const lean = W * 0.14;
-      const p0 = new THREE.Vector3(0, -0.05, 0);
-      const pMid = new THREE.Vector3(Math.cos(a) * lean * 0.45, H * 0.32, Math.sin(a) * lean * 0.45);
-      const pFork = new THREE.Vector3(Math.cos(a) * lean, H * 0.58, Math.sin(a) * lean);
-      b.addBranch({ points: [p0, pMid, pFork], rStart: 0.088, rEnd: 0.044, radialSegs: 7, color: colTrunk, part: 0, tipStart: 0, tipEnd: 0.28 });
-      for (let l = 0; l < 4; l++) {
-        const la = a + (l / 4 - 0.5) * 2.5 + (rand() - 0.5) * 0.35;
-        const dist = W * (0.26 + rand() * 0.22);
-        const pEnd = new THREE.Vector3(pFork.x + Math.cos(la) * dist, H * (0.76 + rand() * 0.22), pFork.z + Math.sin(la) * dist);
-        const pM = pFork.clone().lerp(pEnd, 0.52).add(new THREE.Vector3(0, 0.16, 0));
-        b.addBranch({ points: [pFork, pM, pEnd], rStart: 0.040, rEnd: 0.013, radialSegs: 6, color: colTrunk, part: 0, tipStart: 0.28, tipEnd: 0.62 });
-        for (let tw = 0; tw < 2; tw++) {
-          const twA = la + (tw === 0 ? 0.55 : -0.55);
-          const twBase = pM.clone().lerp(pEnd, 0.55 + tw * 0.35);
-          const twTip = twBase.clone().add(new THREE.Vector3(Math.cos(twA) * 0.52, 0.22 + rand() * 0.16, Math.sin(twA) * 0.52));
-          b.addBranch({ points: [twBase, twBase.clone().lerp(twTip, 0.5).add(new THREE.Vector3(0, 0.06, 0)), twTip], rStart: 0.014, rEnd: 0.005, radialSegs: 4, color: colTrunk, part: 0, tipStart: 0.55, tipEnd: 0.82 });
-          cards.addCrossedCanopyCard(twTip, 0.78 + rand() * 0.24, 0.82, rand);
-          cards.addCrossedCanopyCard(twBase.clone().lerp(twTip, 0.58), 0.66 + rand() * 0.20, 0.74, rand);
-        }
-        cards.addCrossedCanopyCard(pEnd, 0.88 + rand() * 0.26, 0.88, rand);
-      }
-    }
+    cards.flowerShare = plant.archetype === 'pohutukawaTree' ? 0.28 : 0.4;
+    const isPohu = plant.archetype === 'pohutukawaTree';
+    growTree(b, cards, isPohu
+      ? { H, stems: 3, stemLean: 0.75, trunkFrac: 0.30, r0: 0.15, depth: 5, kids: 2, spread: 0.60, rise: 0.10, outward: 0.45, lenRatio: 0.72, rRatio: 0.60, gnarl: 0.55, droop: 0.05, crownMid: 0.62, spray: 0.46, spraysPerTip: 5, bark: colTrunk }
+      : { H, stems: 2, stemLean: 0.22, trunkFrac: 0.36, r0: 0.085, depth: 5, kids: 2, spread: 0.55, rise: 0.22, outward: 0.25, lenRatio: 0.72, rRatio: 0.60, gnarl: 0.35, droop: 0.22, crownMid: 0.72, spray: 0.36, spraysPerTip: 4, bark: colTrunk }, rand);
     extras.cardGeo = cards.build(true);
+  } else if (plant.archetype === 'cabbageTree') {
+    buildCabbageTree(b, H, rand);
   } else if (plant.archetype === 'treeFern') {
     // Ponga (Cyathea dealbata): real bark-textured fibrous trunk + 15 arching alpha-cut frond cards (emerald top + velvety silvery-white underside)
     extras.useBarkTex = true;
@@ -498,15 +809,11 @@ function buildSpeciesGeometry(plant) {
     for (let i = 0; i <= 14; i++) { const t = i / 14; pts.push(new THREE.Vector3(Math.sin(t * Math.PI) * 0.06, t * trunkH, Math.sin(t * Math.PI * 0.8) * -0.04)); rads.push((1 - t * 0.3) * 0.16 + (t < 0.12 ? (0.12 - t) * 0.24 : 0)); cols.push(i % 2 === 0 ? colTrunk : darkT); }
     b.addProfileTube({ points: pts, radii: rads, colors: cols, radialSegs: 9, part: 0, tipStart: 0, tipEnd: 0.26, barkDisplacement: (i, a) => { const v = Math.sin(a * 6 + i * 1.45) * Math.cos(i * 2.2 - a * 3); return { dr: v * 0.015, shade: v < -0.15 ? 0.68 : 1.12 }; } });
     const crown = pts[pts.length - 1];
-    const topCards = new CardGeometryBuilder(), underCards = new CardGeometryBuilder();
-    for (let f = 0; f < 15; f++) {
-      const yaw = (f / 15) * Math.PI * 2 + (rand() - 0.5) * 0.18, fl = W * 0.66 * (0.88 + rand() * 0.22), lift = 0.26 + (f % 2) * 0.22;
-      const dir = new THREE.Vector3(Math.cos(yaw), 0, Math.sin(yaw)), side = new THREE.Vector3(-Math.sin(yaw), 0, Math.cos(yaw)), up = new THREE.Vector3(0, 1, 0);
-      topCards.addCurvedCard({ origin: crown, dir, side, up, length: fl, width: fl * 0.44, arch: lift, droop: 0.24, segs: 6, tipBase: 0.28, tipEnd: 0.98, normalOffset: 0.005 });
-      underCards.addCurvedCard({ origin: crown, dir, side, up, length: fl, width: fl * 0.44, arch: lift, droop: 0.24, segs: 6, tipBase: 0.28, tipEnd: 0.98, normalOffset: -0.005 });
+    const cTop = new THREE.Color('#244f1f'), cTip = new THREE.Color('#5f9440'), cUnder = new THREE.Color('#c9d3cc');
+    for (let f = 0; f < 16; f++) {
+      const yaw = (f / 16) * Math.PI * 2 + (rand() - 0.5) * 0.2, fl = W * 0.62 * (0.85 + rand() * 0.25);
+      buildFernFrond(b, crown, yaw, fl, 0.35 + (f % 3) * 0.18, cTop, cTip, cUnder, rand);
     }
-    extras.cardGeo = topCards.build(false);
-    extras.underCardGeo = underCards.build(false);
   } else if (plant.archetype === 'nikauPalm') {
     const trunkH = H * 0.46, tPts = [], tR = [], tC = [];
     const cScar = new THREE.Color('#4f4940'), cBark = new THREE.Color('#7c7669'), cLich = new THREE.Color('#8e8f7b');
@@ -665,7 +972,8 @@ class CoastalPlantingEngine {
     const MAX_INST = 340;
 
     const cardTextures = {
-      kowhai: makeKowhaiSprayCardTex(),
+      kowhai: makeSprayAtlas('kowhai'),
+      pohutukawa: makeSprayAtlas('pohutukawa'),
       ponga: makePongaFrondCardTex(false),
       pongaUnder: makePongaFrondCardTex(true),
       toetoe: makeToetoePlumeCardTex()
@@ -1314,7 +1622,11 @@ async function boot() {
   initTools();
   const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 820;
   const canvas = document.getElementById('stage-canvas');
-  const renderer = new THREE.WebGPURenderer({ canvas, antialias: !isMobile, powerPreference: 'high-performance' });
+  const QS = new URLSearchParams(location.search);
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: !isMobile, powerPreference: 'high-performance', forceWebGL: QS.has('webgl') });
+  // If the GPU device is lost, fall back to the poster rather than leaving a dark stage
+  renderer.onDeviceLost = () => { document.getElementById('hero-poster')?.classList.remove('is-live'); };
+  if (QS.has('clean')) document.documentElement.classList.add('shot-clean');
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1765,9 +2077,12 @@ async function boot() {
   const barkTex = loadTex('pohutukawa-bark.webp', 2, 2, true);
   const barkNorm = loadTex('pohutukawa-bark-n.webp', 2, 2, false);
   const planting = new CoastalPlantingEngine(gardenGroup, groundHeight, sunDir, barkTex, barkNorm, !isMobile);
-  planting.addFeatureGroup('kowhai', [[9.8, -1.8, 1.05], [10.6, 3.2, 0.88], [-10.2, -2.4, 1.02], [-9.4, 2.8, 0.86]]);
-  planting.addFeatureGroup('ponga', [[8.4, -3.2, 1.04], [9.0, 0.8, 0.92], [-8.6, -2.8, 1.02], [-9.2, 0.2, 0.90]]);
-  planting.addFeatureGroup('nikau', [[9.4, -5.2, 1.04], [8.0, -6.2, 0.92], [-9.0, -5.4, 1.00]]);
+  // Back layer: broad pōhutukawa and nīkau; mid layer: kōwhai, tī kōuka, ponga; the beds below fill the front with low drifts
+  planting.addFeatureGroup('pohutukawa', [[11.0, -3.6, 1.0], [-10.6, -4.2, 0.95], [3.8, -9.0, 0.85]]);
+  planting.addFeatureGroup('kowhai', [[9.7, 1.8, 1.0], [-9.7, -0.6, 0.95], [10.9, 5.4, 0.82]]);
+  planting.addFeatureGroup('tikouka', [[8.0, -1.0, 1.0], [-8.3, 3.8, 0.9], [-4.6, -8.6, 0.95]]);
+  planting.addFeatureGroup('ponga', [[8.3, -4.2, 1.0], [-8.4, -2.6, 0.98], [8.9, 3.9, 0.9]]);
+  planting.addFeatureGroup('nikau', [[9.6, -6.0, 1.04], [7.6, -6.6, 0.92], [-9.0, -6.0, 1.00]]);
   // Coastal sanctuary beds framing house flanks & rear
   planting.createBed([{ x: 6.8, z: -5.4 }, { x: 12.2, z: -5.0 }, { x: 12.0, z: 7.4 }, { x: 6.9, z: 7.2 }], COASTAL_COMPOSITION, 1.0, 0.72, 19);
   planting.createBed([{ x: -11.6, z: -5.4 }, { x: -7.0, z: -5.2 }, { x: -7.0, z: 7.4 }, { x: -11.4, z: 7.2 }], COASTAL_COMPOSITION, 1.0, 0.72, 37);
@@ -1789,7 +2104,7 @@ async function boot() {
 
   // Proper Meshed, Rigged Manu Birds (Tūī, Kōtare, Pīwakawaka) flying gracefully over the coastal dunes & pavilion!
   const perchPoint = new THREE.Vector3(8.5, 2.55, 2.2);
-  const manuHit = { label: 'Manu: Rigged NZ Native Birds', path: '/manu/' };
+  const manuHit = { label: 'Native NZ birds', path: '/manu/' };
   let flock = { update: () => {} };
   try {
     flock = buildManuFlock(perchPoint);
@@ -1804,7 +2119,6 @@ async function boot() {
   const hoverTip = document.getElementById('scene-hover-tip');
   const HOTSPOTS = [
     { label: 'Coastal Dunes', path: '/nz-planting-studio/mangawhai-spit-dunes.html', pos: new THREE.Vector3(-1.5, 1.2, 14.5), minS: 0.0, maxS: 0.28 },
-    { label: 'Native Manu', path: '/manu/', pos: new THREE.Vector3(1.8, 3.9, 5.2), minS: 0.04, maxS: 0.40 },
     { label: 'Garden & Planting', path: '/nz-planting-studio/assembl-landscape-pool-pro.html', pos: new THREE.Vector3(8.6, 1.4, 2.8), minS: 0.14, maxS: 0.74 },
     { label: 'Pool Configurator', path: '/nz-planting-studio/assembl-pool-configurator.html', pos: new THREE.Vector3(-1.65, 0.45, 4.65), minS: 0.36, maxS: 0.78 },
     { label: 'Yacht Configurator', path: '/architecture/yacht-configurator.html', pos: new THREE.Vector3(-26.5, -1.8, 6.5), minS: 0.0, maxS: 0.72 },
@@ -1870,6 +2184,9 @@ async function boot() {
     new THREE.Vector3(-2.15, 1.22, -4.8)
   ], false, 'centripetal');
 
+  // Review-only camera override: ?shot=x,y,z,lx,ly,lz (used by the still-capture harness)
+  const SHOT_CAM = (() => { const v = new URLSearchParams(location.search).get('shot'); if (!v) return null; const n = v.split(',').map(Number); return n.length === 6 && n.every(Number.isFinite) ? [n.slice(0, 3), n.slice(3)] : null; })();
+  if (SHOT_CAM) { ensureAquariumLoaded(); }
   let targetScroll = 0, smoothScroll = 0, px = 0, py = 0, spx = 0, spy = 0;
   const readScroll = () => Math.max(0, Math.min(1, (window.scrollY / Math.max(1, document.documentElement.scrollHeight - window.innerHeight)) / 0.80));
   window.addEventListener('scroll', () => { targetScroll = readScroll(); }, { passive: true });
@@ -1907,6 +2224,7 @@ async function boot() {
     }
     const par = 0.05 + smoothScroll * 0.16;
     camPos.x += spx * par; camPos.y -= spy * par * 0.40;
+    if (SHOT_CAM) { camPos.fromArray(SHOT_CAM[0]); lookPos.fromArray(SHOT_CAM[1]); }
     camera.position.copy(camPos); camera.lookAt(lookPos);
 
     // Trigger lazy loads for interior aquarium and Franklin as user scrolls toward the house

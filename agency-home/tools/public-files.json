@@ -238,6 +238,8 @@
     "world/tools/roof-solar.webp": "agency-home/world/tools/roof-solar.webp",
     "world/tools/studio.webp": "agency-home/world/tools/studio.webp",
     "world/world.css": "agency-home/world/world.css",
-    "world/world.js": "agency-home/world/world.js"
+    "world/world.js": "agency-home/world/world.js",
+    "_headers": "agency-home/hero/_headers",
+    "hero/poster-v2.webp": "agency-home/hero/poster-v2.webp"
   }
 }
