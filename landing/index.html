@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en-NZ" class="embed">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>assembl lab · Tāmaki Makaurau LiDAR flight (embed)</title>
+  <meta name="robots" content="noindex">
+  <link rel="preload" href="/landing/still-wide.webp" as="image" media="(min-width: 760px)">
+  <link rel="preload" href="/landing/still-tall.webp" as="image" media="(max-width: 759px)">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/landing/landing.css">
+  <style>
+    html.embed, html.embed body { background: #0a1626; margin: 0; height: 100%; overflow: hidden; }
+    .embed .fl { height: 100svh; }
+    .embed .fl__pin::before { display: none; }
+    .embed .fl__src { left: 12px; right: auto; bottom: 8px; text-align: left; max-width: 90vw; font-size: 9.5px; }
+  </style>
+  <script type="importmap">{ "imports": { "three": "/assets/vendor/three/three.module.min.js" } }</script>
+  <script>document.documentElement.classList.add('js');setTimeout(function(){if(!window.flightReady)document.documentElement.classList.remove('js')},4000)</script>
+  <script src="/landing/flight.js" type="module"></script>
+</head>
+<body>
+  <section class="fl" id="flight" aria-label="Auckland from LINZ open LiDAR, flown to one tree in Auckland Domain">
+    <div class="fl__pin">
+      <picture>
+        <source media="(max-width: 759px)" srcset="/landing/still-tall.webp" width="390" height="844">
+        <img class="fl__still" src="/landing/still-wide.webp" width="1440" height="900" fetchpriority="high" decoding="async" alt="Central Auckland from LINZ LiDAR: trees as points coloured by height, buildings in relief">
+      </picture>
+      <canvas class="fl__canvas" aria-hidden="true"></canvas>
+      <svg class="fl__lines" aria-hidden="true"></svg>
+      <p class="fl__src mono">LINZ open LiDAR 1 m DSM/DEM · Auckland Part 1, 2024 · Photos: Auckland 0.075 m, 2024–25 · Toitū Te Whenua LINZ, CC BY 4.0</p>
+    </div>
+  </section>
+</body>
+</html>

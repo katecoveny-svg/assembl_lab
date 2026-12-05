@@ -34,7 +34,13 @@ function startScroll() {
     if (!el || !lenis) return; e.preventDefault(); lenis.scrollTo(el, { duration: 1.4 }); history.replaceState(null, '', id);
   }));
 }
-const pinProgress = (el) => { const r = el.getBoundingClientRect(), vh = innerHeight; return { p: clamp(-r.top / Math.max(1, r.height - vh)), r, vh }; };
+// embed mode (/landing/?embed=hero): the parent page drives the flight with postMessage; see landing/EMBED.md
+const EMBED = new URLSearchParams(location.search).get('embed') === 'hero';
+let embedT = 0;
+const ORIGIN_OK = (o) => { try { const h = new URL(o).hostname; return h === 'localhost' || h === '127.0.0.1' || h === 'assembl.co.nz' || h.endsWith('.assembl.co.nz') || h.endsWith('.pages.dev'); } catch { return false; } };
+if (EMBED) addEventListener('message', (e) => { if (!ORIGIN_OK(e.origin) || !e.data || e.data.type !== 'assembl-hero-scroll') return; const t = Number(e.data.t); if (Number.isFinite(t)) embedT = clamp(t); });
+const pinProgress = (el) => { if (EMBED) return { p: embedT, r: { top: 0, bottom: innerHeight }, vh: innerHeight };
+  const r = el.getBoundingClientRect(), vh = innerHeight; return { p: clamp(-r.top / Math.max(1, r.height - vh)), r, vh }; };
 
 // ── the beats ─────────────────────────────────────────────────────────────────────────────────────────────────────
 // Each beat: where the camera looks (scene metres: x east, z south, y up, from NZTM 1758000 E, 5920100 N), how far,
@@ -43,7 +49,7 @@ const pinProgress = (el) => { const r = el.getBoundingClientRect(), vh = innerHe
 const E0 = 1758000, N0 = 5920100;
 const BEATS = [
   { id: 'open', look: [-150, 30, 250], dist: 4300, az: 192, el: 36, frame: ['10v', '3w', '8v', '37w'], mframe: ['64', '0', '40v', '0'] },
-  { id: 'harbour', look: [-60, 0, -1260], dist: 1150, az: 168, el: 19, frame: ['14v', '36w', '10v', '3w'], mframe: ['64', '0', '44v', '0'] },
+  { id: 'harbour', look: [-330, 4, -1060], dist: 900, az: 160, el: 44, frame: ['14v', '36w', '10v', '3w'], mframe: ['64', '0', '44v', '0'] },
   { id: 'ferry', look: [-470, 20, -1010], dist: 820, az: 150, el: 33, frame: ['5v', '3w', '5v', '47w'], mframe: ['64', '0', '42v', '0'] },
   { id: 'city', look: [-890, 150, -388], dist: 1750, az: 218, el: 17, frame: ['18v', '40w', '7v', '6w'], mframe: ['64', '0', '42v', '0'] },
   { id: 'bush', look: [150, 35, 420], dist: 950, az: 196, el: 23, frame: ['8v', '6w', '14v', '42w'], mframe: ['64', '0', '42v', '0'] },
@@ -136,16 +142,34 @@ const FOG_GLSL = `
 const CLIP_GLSL = `bool clipped(vec3 w){ return (uClip.z > uClip.x && w.x > uClip.x && w.x < uClip.z && w.z > uClip.y && w.z < uClip.w) || (uClip2.z > uClip2.x && w.x > uClip2.x && w.x < uClip2.z && w.z > uClip2.y && w.z < uClip2.w); }`;
 
 // which cells are trees: tall enough, green in the photo, and rough on top (a flat green roof is a roof)
+// hand mask: roofs the photo sees as green (Auckland Museum's copper roof), NZTM centre and half-width in metres
+const ROOFS = [[1758462, 5919175, 112]];
+const inRoofMask = (ex, nx) => ROOFS.some(([e, n, r]) => Math.abs(ex - e) < r && Math.abs(nx - n) < r);
 function classify(g, px) {
-  const m = new Uint8Array(g.w * g.h), H = g.hgt, W = g.w;
+  const m = new Uint8Array(g.w * g.h), H = g.hgt, W = g.w, G = new Float32Array(g.w * g.h);
+  for (let j = 0; j < g.h; j++) for (let i = 0; i < W; i++) {
+    const pxI = Math.min(px.w - 1, Math.floor(((i + 0.5) / W) * px.w)), pxJ = Math.min(px.w - 1, Math.floor((1 - (j + 0.5) / g.h) * px.w));
+    const q = (pxJ * px.w + pxI) * 4; G[j * W + i] = px.d[q + 1] / 255 - Math.max(px.d[q], px.d[q + 2]) / 255 * 0.92;
+  }
   for (let j = 1; j < g.h - 1; j++) for (let i = 1; i < W - 1; i++) {
     const k = j * W + i, o = g.obj[k]; if (o < 2) continue;
     const hc = (o - 2) / 4; if (hc < 1.5 || hc > 45) continue;
-    const pxI = Math.min(px.w - 1, Math.floor(((i + 0.5) / W) * px.w)), pxJ = Math.min(px.w - 1, Math.floor((1 - (j + 0.5) / g.h) * px.w));
-    const q = (pxJ * px.w + pxI) * 4, r = px.d[q] / 255, gg = px.d[q + 1] / 255, b = px.d[q + 2] / 255;
-    const green = gg - Math.max(r, b) * 0.92;
+    const ex = g.west + (i + 0.5) * g.cell, nx = g.north - (j + 0.5) * g.cell;
+    if (inRoofMask(ex, nx)) continue;
+    // standing on the water (moored boats, wharf sheds over the sea): not trees, drawn apart
+    if (H[k] - hc < 1.2 && g.obj[k] >= 10) { m[k] = 2; continue; }
+    // the one tree's own crown, as baked (bake-heights.mjs found its crown cells)
+    const T = meta.places.tree; if (Math.hypot(ex - T.e, nx - T.n) < meta.tree.crownWidth * 0.55) { m[k] = 1; continue; }
+    const green = G[k];
+    if (hc > 20 && green < 0.04) continue;
+    let higherRoof = 0, water = 0;
+    for (const d of [-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1]) {
+      if (g.obj[k + d] === 0) water++;
+      if (H[k + d] - H[k] > 6 && g.obj[k + d] > 40 && G[k + d] < -0.02) higherRoof++;
+    }
+    if (green < 0.05 && (higherRoof > 0 || water > 0)) continue;
     const rough = Math.max(Math.abs(H[k] - H[k - 1]), Math.abs(H[k] - H[k + 1]), Math.abs(H[k] - H[k - W]), Math.abs(H[k] - H[k + W])) / g.cell;
-    if ((green > 0.018 && rough > 0.22) || (green > -0.01 && rough > 0.45 && gg > 0.08)) m[k] = 1;
+    if ((green > 0.018 && rough > 0.22) || (green > -0.01 && rough > 0.45 && green > -0.01)) m[k] = 1;
   }
   return m;
 }
@@ -165,8 +189,8 @@ function terrainMaterial(tex) {
         if (clipped(vW)) discard;
         vec3 ph = texture2D(map, vUv).rgb;
         vec3 N = normalize(vN);
-        float h = vObj < 1.5 ? 0.0 : (vObj - 2.0) / 4.0;
-        float green = smoothstep(0.0, 0.03, ph.g - max(ph.r, ph.b) * 0.92);
+        float h = vObj < -1.5 ? (-vObj - 2.0) / 4.0 : vObj < 1.5 ? 0.0 : (vObj - 2.0) / 4.0;
+        float green = vObj < -1.5 ? 0.0 : smoothstep(0.0, 0.03, ph.g - max(ph.r, ph.b) * 0.92);
         float tree = smoothstep(1.5, 3.0, h) * green;
         float built = smoothstep(2.5, 4.5, h) * (1.0 - green);
         // hillshade: a low light from the north-west, a softer one from the north-east, sky from above
@@ -191,6 +215,9 @@ function terrainMaterial(tex) {
         float major = 1.0 - step(0.5, abs(fract(vW.y / (stepH * 5.0) + 0.5 / 5.0) - 0.5) * 5.0);
         ground += vec3(0.20, 0.42, 0.50) * contour * (0.16 + 0.22 * major) * (1.0 - steep) * (1.0 - smoothstep(-0.5, 0.5, -vW.y));
         vec3 lidar = mix(ground, roof, built);
+        // wharf and sea-wall edges: where the ground stands up out of the water, a fine cold line
+        float quay = smoothstep(0.0, 1.0, vW.y + 0.6) * (1.0 - smoothstep(1.5, 4.0, vW.y)) * smoothstep(0.15, 0.6, 1.0 - N.y);
+        lidar += vec3(0.30, 0.75, 0.85) * quay * 0.55;
         lidar = mix(lidar, vec3(0.006, 0.02, 0.03), tree * 0.9);
         // the photo, before the curtain passes
         vec3 photo = ph * (0.62 + 0.5 * sh);
@@ -214,9 +241,9 @@ function buildTerrain(g, tex, stride) {
   const pos = new Float32Array(w * h * 3), uv = new Float32Array(w * h * 2), ob = new Float32Array(w * h);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const gi = Math.min(g.w - 1, i * stride), gj = Math.min(g.h - 1, j * stride), k = j * w + i, src = gj * g.w + gi;
-    const isTree = g.tree && g.tree[src];
+    const isTree = g.tree && g.tree[src] === 1;
     pos[k * 3] = g.west + (gi + 0.5) * g.cell - E0; pos[k * 3 + 1] = isTree ? g.hgt[src] - (g.obj[src] - 2) / 4 : g.hgt[src]; pos[k * 3 + 2] = N0 - (g.north - (gj + 0.5) * g.cell);
-    uv[k * 2] = (gi + 0.5) / g.w; uv[k * 2 + 1] = 1 - (gj + 0.5) / g.h; ob[k] = isTree ? 1 : g.obj[src];
+    uv[k * 2] = (gi + 0.5) / g.w; uv[k * 2 + 1] = 1 - (gj + 0.5) / g.h; ob[k] = isTree ? 1 : inRoofMask(g.west + (gi + 0.5) * g.cell, g.north - (gj + 0.5) * g.cell) ? -g.obj[src] : g.obj[src];
   }
   const idx = new Uint32Array((w - 1) * (h - 1) * 6);
   let n = 0;
@@ -233,13 +260,14 @@ function buildCanopy(g, clipFrom, layers, stride = 1) {
   const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
   const P = [], A = [];
   for (let j = 0; j < g.h; j += stride) for (let i = 0; i < g.w; i += stride) {
-    if (!g.tree[j * g.w + i]) continue;
+    const cls = g.tree[j * g.w + i]; if (!cls) continue;
     const hc = (g.obj[j * g.w + i] - 2) / 4;
     const top = g.hgt[j * g.w + i], x0 = g.west + (i + 0.5) * g.cell - E0, z0 = N0 - (g.north - (j + 0.5) * g.cell);
     for (let L = 0; L < layers; L++) {
       const f = L === 0 ? 1 : 1 - Math.min(0.7, (L / layers) * 0.55 + 0.35 * hash(i + L, j)) * Math.min(1, 6 / hc + 0.35);
       const jx = (hash(i, j + L * 7) - 0.5) * g.cell * stride * 0.9, jz = (hash(j, i + L * 13) - 0.5) * g.cell * stride * 0.9;
-      P.push(x0 + jx, top - hc * (1 - f), z0 + jz); A.push(hc * f, hc, L === 0 ? 1 : 0.55, hash(i * 3 + L, j * 5));
+      if (cls === 2 && L > 0) continue;
+      P.push(x0 + jx, top - hc * (1 - f), z0 + jz); A.push(hc * f, cls === 2 ? -1 : hc, L === 0 ? 1 : 0.55, hash(i * 3 + L, j * 5));
     }
   }
   const geo = new THREE.BufferGeometry();
@@ -264,12 +292,20 @@ function buildCanopy(g, clipFrom, layers, stride = 1) {
         float rise = 1.0 - smoothstep(-160.0, 0.0, p.z - uCurtain);
         p.y -= aH.x * (1.0 - rise);
         float dT = length(p.xz - uTree.xy);
+        // lower points of the one tree draw in toward its trunk, in uneven lobes, so the crown reads as a crown
+        float selw = (1.0 - smoothstep(uTree.z * 0.8, uTree.z, dT)) * uTree.w;
+        float ang = atan(p.z - uTree.y, p.x - uTree.x);
+        float lobe = 0.75 + 0.25 * sin(ang * 5.0 + 1.3) * sin(ang * 3.0 - 0.4);
+        float pull = selw * (1.0 - aH.x / max(aH.y, 1.0)) * 0.55 * (2.0 - lobe);
+        p.xz = mix(p.xz, uTree.xy, clamp(pull, 0.0, 0.8));
+        p.xz = uTree.xy + (p.xz - uTree.xy) * mix(1.0, lobe, selw * 0.6);
+        dT = length(p.xz - uTree.xy);
         vSel = (1.0 - smoothstep(uTree.z * 0.8, uTree.z, dT)) * uTree.w;
-        vC = ramp(aH.y) * mix(0.42, 1.0, aH.z) * mix(0.85, 1.12, aH.w);
+        vC = aH.y < 0.0 ? vec3(0.62, 0.78, 0.86) : ramp(aH.y) * mix(0.42, 1.0, aH.z) * mix(0.85, 1.12, aH.w);
         // the one tree: its own points lit from within, rose at the crown; everything else steps back a little
         float fr = aH.x / max(aH.y, 1.0);
-        vec3 lit = mix(mix(ramp(aH.x), ramp(aH.y), 0.4) * 1.6 + 0.06, vec3(0.98, 0.80, 0.89), smoothstep(0.55, 1.0, fr) * 0.8);
-        vC = mix(vC * (1.0 - uTree.w * 0.45), lit, vSel);
+        // its colour stays the key's colour for its height; only the rest of the scene steps back
+        vC = mix(vC * (1.0 - uTree.w * 0.5), ramp(aH.y) * mix(0.55, 1.0, fr), vSel);
         vec4 mv = viewMatrix * vec4(p, 1.0); vW = p;
         gl_Position = projectionMatrix * mv;
         float sz = uCell * 0.95 * uScale / -mv.z * mix(0.75, 1.0, aH.z) * mix(1.0, 0.62, smoothstep(300.0, 60.0, -mv.z));
@@ -288,6 +324,22 @@ function buildCanopy(g, clipFrom, layers, stride = 1) {
       }`,
   });
   const pts = new THREE.Points(geo, mat); pts.frustumCulled = false;
+  return pts;
+}
+
+// a hint of trunk and limbs inside the one crown: drawn, not measured (the laser saw the crown from above), so muted
+function buildTrunk() {
+  const t = meta.tree, pl = meta.places.tree, cx = pl.e - E0, cz = N0 - pl.n, g0 = t.ground, top = t.top;
+  const base = g0 + (top - g0) * 0.32, P = [];
+  const rnd = (k) => { const s = Math.sin(k * 91.7) * 43758.5; return s - Math.floor(s); };
+  for (let y = g0; y < base; y += 0.18) for (let a = 0; a < 6; a++) P.push(cx + Math.cos(a) * 0.35, y, cz + Math.sin(a) * 0.35);
+  for (let b = 0; b < 9; b++) {
+    const ang = rnd(b) * 6.283, r = t.crownWidth * (0.22 + 0.18 * rnd(b + 5)), y1 = g0 + (top - g0) * (0.62 + 0.2 * rnd(b + 9));
+    for (let s = 0; s <= 1; s += 0.025) { const q = s * s; P.push(cx + Math.cos(ang) * r * s, base + (y1 - base) * Math.sqrt(s), cz + Math.sin(ang) * r * s); }
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  const m = new THREE.PointsMaterial({ color: 0x8a7680, size: 0.42, sizeAttenuation: true, transparent: true, opacity: 0 });
+  const pts = new THREE.Points(geo, m); pts.frustumCulled = false; pts.onBeforeRender = () => { m.opacity = shared.uTree.value.w * 0.85; };
   return pts;
 }
 
@@ -318,7 +370,8 @@ function buildWater() {
         // a faint survey grid on the water, 100 m squares, once the curtain has passed
         vec2 gq = abs(fract(p / 100.0) - 0.5);
         float line = (1.0 - smoothstep(0.0, 0.004 * max(1.0, dist / 400.0), min(gq.x, gq.y))) * (1.0 - smoothstep(-2.0, 2.0, vW.z - uCurtain));
-        col += vec3(0.12, 0.30, 0.38) * line * 0.35 * k;
+        col += vec3(0.12, 0.30, 0.38) * line * 0.5 * k;
+        float rip = hgt(p * 0.6); col += vec3(0.05, 0.12, 0.16) * smoothstep(0.55, 0.75, rip) * k * 0.8;
         float a = clamp(mix(0.78, 0.98, fr) + spec, 0.0, 1.0);
         float haze = 1.0 - exp(-dist * uFogD);
         float inside = step(abs(vW.x), uBox.z) * step(abs(vW.z), uBox.w);
@@ -398,8 +451,10 @@ async function start() {
     const [gt, pt] = await Promise.all([loadGrid('tr'), loadPhoto('tr.webp', true)]);
     gt.tree = classify(gt, pt.px);
     terrain.tr = buildTerrain(gt, pt.tex, 1); scene.add(terrain.tr); terrain.dt.material.userData.clip.value.copy(rectOf(gt));
-    points.tr = buildCanopy(gt, null, 10, 1); scene.add(points.tr); dirty = true;
+    points.tr = buildCanopy(gt, null, 10, 1); scene.add(points.tr);
+    points.trunk = buildTrunk(); scene.add(points.trunk); dirty = true;
     stage.dataset.detail = 'loaded';
+    if (EMBED && parent !== window) parent.postMessage({ type: 'assembl-hero-ready' }, '*');
   })();
   detail.catch((e) => console.warn('detail tiles', e));
   if (STILL !== null) await detail;
@@ -421,7 +476,7 @@ const callouts = [...stage.querySelectorAll('.co')];
 const rail = [...stage.querySelectorAll('.fl__rail li')];
 const readout = $('.fl__readout', stage);
 const title = $('.fl__title', stage);
-const titleWords = words(title);
+const titleWords = title ? words(title) : [];
 const tail = $('.fl__tail', stage);
 const tailWords = tail ? words(tail) : [];
 const lat = (x, z) => { const a = meta.places.tree, b = meta.places.city; return a.lat + ((N0 - z - a.n) * (b.lat - a.lat)) / (b.n - a.n); };
@@ -460,7 +515,7 @@ function update(time) {
     // title: words rise in on arrival, leave as the first travel starts
     const out = range(u, 0.25, 0.55);
     titleWords.forEach((w, k) => { const s = reduced ? 1 : ease(range(u, -0.12 + k * 0.012, 0.02 + k * 0.012)) ; w.style.transform = `translate3d(0, ${(1 - s) * 105 + out * -105}%, 0)`; });
-    title.style.opacity = String(1 - out);
+    if (title) title.style.opacity = String(1 - out);
     // callouts: one per beat, in its hold window
     const { i, hold, tail: tl } = beatAt(u);
     callouts.forEach((c, k) => {
@@ -510,7 +565,7 @@ function update(time) {
   if (!stage.classList.contains('is-live')) { stage.classList.add('is-live'); }
   // leader lines from each place to its callout
   drawLines(W, H);
-  readout.textContent = `${Math.abs(lat(c.look[0], c.look[2])).toFixed(4)}° S  ${lon(c.look[0], c.look[2]).toFixed(4)}° E  ·  ${Math.round(camera.position.y)} m up  ·  heading ${String(Math.round((360 - c.az + 360) % 360)).padStart(3, '0')}°`;
+  if (readout) readout.textContent = `${Math.abs(lat(c.look[0], c.look[2])).toFixed(4)}° S  ${lon(c.look[0], c.look[2]).toFixed(4)}° E  ·  ${Math.round(camera.position.y)} m up  ·  heading ${String(Math.round((360 - c.az + 360) % 360)).padStart(3, '0')}°`;
 }
 
 function drawLines(W, H) {
@@ -545,7 +600,7 @@ if (STILL !== null) {
   start().then(() => { place(); lastKey = ''; dirty = true; setTimeout(() => { window.stillReady = true; }, 900); })
     .catch((e) => { console.warn('LiDAR flight fell back to its still:', e); stage.classList.add('is-still'); window.stillReady = true; });
 } else {
-  startScroll();
+  if (!EMBED) startScroll(); else { const loop = (t) => { subs.forEach((f) => f(t)); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
   subs.add(update);
   new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; }, { rootMargin: '100px' }).observe(stage);
   stage.classList.add('is-js'); window.flightReady = true; document.documentElement.classList.add('js');
