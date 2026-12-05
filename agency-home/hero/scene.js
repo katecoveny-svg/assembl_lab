@@ -7,7 +7,7 @@ import { buildManuFlock } from './tui-manu.js';
 
 const {
   Fn, vec2, vec3, float, sin, cos, pow, mix, clamp, smoothstep, max, dot,
-  normalize, reflect, positionLocal, positionWorld, normalWorld, cameraPosition,
+  normalize, reflect, positionLocal, positionWorld, normalLocal, normalWorld, cameraPosition,
   time, uv, texture, attribute, uniform, mx_noise_float, mx_worley_noise_float
 } = THREE.TSL;
 
@@ -16,19 +16,23 @@ const LAB_ORIGIN = 'https://' + 'lab.assembl.co.nz';
 
 // Curated flagship live tools (only showcase-ready builds)
 const LIVE_TOOLS = [
-  { cat: 'arch', badge: 'Flagship · Outdoor Living', title: 'Landscape, Garden & Pool Pro', desc: 'Place pools, decks and sculpted NZ native planting on real sites with F9/AS1, HIRB & 2026 NZD pricing.', img: '/pavilion/assets/garden-arrival-wide.webp', path: '/nz-planting-studio/assembl-landscape-pool-pro.html' },
-  { cat: 'worlds', badge: 'Marine Fleet', title: 'NZ Luxury Motor Yacht Fleet', desc: '4 Australasian hulls on live Open-Meteo Hauraki Gulf 3D Gerstner waves with cutaway interiors.', img: '/img/flagship-yacht.webp', path: '/architecture/yacht-configurator.html' },
-  { cat: 'nature', badge: 'Coastal Sanctuary', title: 'Mangawhai Spit & Tara iti', desc: 'Coastal sand dunes, fairy tern sanctuary and live WebGPU ocean waves.', img: '/pavilion/assets/gemini-coastal-wide.webp', path: '/nz-planting-studio/mangawhai-spit-dunes.html' },
-  { cat: 'nature', badge: 'Rigged Plumage · WebGPU', title: 'Manu — Aotearoa Native Birds', desc: 'Rigged Tūī, Kōtare and Pīwakawaka with 2,500+ shingled feathers and iridescent TSL plumage.', img: '/img/flagship-taonga.webp', path: '/manu/' },
-  { cat: 'worlds', badge: 'Live Civic Twin · Upgrading', title: 'Auckland Live', desc: 'Real-time 3D digital twin of Tāmaki Makaurau harbour, ferries and Auckland Transport telemetry (active upgrade).', img: '/pavilion/assets/auckland-live.webp', path: '/auckland/live/' }
+  { cat: 'arch', badge: 'Outdoor living', title: 'Landscape, Garden & Pool Pro', desc: 'Place pools, decks and NZ native planting on real sites with F9/AS1, HIRB and indicative NZD pricing.', img: '/pavilion/assets/garden-arrival-wide.webp', path: '/nz-planting-studio/assembl-landscape-pool-pro.html' },
+  { cat: 'worlds', badge: 'Marine fleet', title: 'NZ Luxury Motor Yacht Fleet', desc: 'Four Australasian hulls on live Hauraki Gulf 3D ocean waves with cutaway interiors.', img: '/img/flagship-yacht.webp', path: '/architecture/yacht-configurator.html' },
+  { cat: 'nature', badge: 'Coastal sanctuary', title: 'Mangawhai Spit & Tara iti', desc: 'Coastal sand dunes, fairy tern sanctuary and live browser ocean waves.', img: '/pavilion/assets/gemini-coastal-wide.webp', path: '/nz-planting-studio/mangawhai-spit-dunes.html' },
+  { cat: 'nature', badge: 'Rigged plumage', title: 'Manu: Aotearoa Native Birds', desc: 'Rigged Tūī, Kōtare and Pīwakawaka with 2,500+ shingled feathers and iridescent plumage.', img: '/img/flagship-taonga.webp', path: '/manu/' },
+  { cat: 'worlds', badge: 'Live civic twin', title: 'Auckland Live', desc: 'Real-time 3D digital twin of Tāmaki Makaurau harbour, ferries and Auckland Transport telemetry.', img: '/pavilion/assets/auckland-live.webp', path: '/auckland/live/' }
 ];
 
 function initTools() {
   const grid = document.getElementById('tools-grid');
   const openNav = document.getElementById('open-lab-nav');
   const openFoot = document.getElementById('open-lab-foot');
+  const openClose = document.getElementById('open-lab-close');
+  const seeWork = document.getElementById('hero-see-work');
   if (openNav) openNav.href = LAB_ORIGIN + '/';
   if (openFoot) openFoot.href = LAB_ORIGIN + '/';
+  if (openClose) openClose.addEventListener('click', (e) => { e.preventDefault(); document.getElementById('tools-showcase')?.scrollIntoView({ behavior: 'smooth' }); });
+  if (seeWork) seeWork.addEventListener('click', (e) => { e.preventDefault(); document.getElementById('what-we-do')?.scrollIntoView({ behavior: 'smooth' }); });
   if (!grid) return;
   grid.innerHTML = '';
   for (const item of LIVE_TOOLS) {
@@ -278,6 +282,177 @@ class BotanicalMeshBuilder {
   }
 }
 
+// === HIGH-RES 512x512 ALPHA-CUT BOTANICAL CARD TEXTURE GENERATORS (ZERO FLAT TRIANGLES) ===
+function makeToetoePlumeCardTex() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d'); ctx.clearRect(0, 0, 512, 512);
+  const rand = mulberry32(9041);
+  // Delicate arching central rachis
+  ctx.strokeStyle = 'rgba(218, 198, 148, 0.88)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(256, 504); ctx.quadraticCurveTo(258, 280, 312, 42); ctx.stroke();
+  // Hundreds of soft feathery translucent cream-gold silky strands
+  for (let i = 0; i < 420; i++) {
+    const t = Math.pow(rand(), 0.88);
+    const sx = 256 + t * t * 56, sy = 480 - t * 432;
+    const env = Math.sin(Math.pow(t, 0.62) * Math.PI);
+    const side = rand() > 0.5 ? 1 : -1;
+    const spread = (32 + rand() * 118) * (0.28 + env * 0.92);
+    const rise = 28 + rand() * 68;
+    const ex = sx + side * spread + t * 28, ey = sy - rise + t * 18;
+    const cx1 = sx + side * spread * 0.45, cy1 = sy - rise * 0.88;
+    const warm = rand();
+    const r = Math.round(238 + warm * 16), g = Math.round(224 + warm * 20), b = Math.round(182 + warm * 34);
+    ctx.strokeStyle = `rgba(${r},${g},${b},${(0.24 + env * 0.46 * rand()).toFixed(3)})`;
+    ctx.lineWidth = 1.1 + rand() * 2.1;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(cx1, cy1, ex, ey); ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; return tex;
+}
+
+function makePongaFrondCardTex(underside = false) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d'); ctx.clearRect(0, 0, 512, 512);
+  // Central frond rachis
+  ctx.strokeStyle = underside ? '#9ea89e' : '#2a3d1c'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(256, 508); ctx.lineTo(256, 18); ctx.stroke();
+  // 28 pairs of finely serrated bipinnate ponga pinnae tapering smoothly to the tip
+  const pairs = 28;
+  for (let i = 0; i < pairs; i++) {
+    const t = i / (pairs - 1);
+    const y = 486 - t * 452;
+    const env = Math.sin(Math.pow(t, 0.64) * Math.PI * 0.95 + 0.14);
+    const pinnaLen = (26 + env * 202) * (1 - t * 0.12);
+    const pinnaW = 8 + env * 13;
+    for (const side of [-1, 1]) {
+      const ex = 256 + side * pinnaLen, ey = y - pinnaLen * (0.14 + t * 0.22);
+      ctx.strokeStyle = underside ? '#b7c2b9' : '#355423'; ctx.lineWidth = Math.max(1.2, 2.4 * (1 - t * 0.6));
+      ctx.beginPath(); ctx.moveTo(256, y); ctx.quadraticCurveTo(256 + side * pinnaLen * 0.5, y - pinnaLen * 0.05, ex, ey); ctx.stroke();
+      const segs = Math.max(5, Math.round(pinnaLen / 13));
+      for (let s = 0; s < segs; s++) {
+        const st = s / segs;
+        const lx = 256 + side * pinnaLen * st, ly = y - pinnaLen * (0.14 + t * 0.22) * st;
+        const lw = pinnaW * (1 - st * 0.72) * 0.48, lh = 5.5 + (1 - st) * 5.2;
+        const shade = 0.85 + 0.24 * Math.sin(i * 0.7 + s * 0.4);
+        if (underside) {
+          const g = Math.round(224 * shade), b = Math.round(228 * shade);
+          ctx.fillStyle = `rgb(${Math.min(255, g - 4)},${Math.min(255, g + 6)},${Math.min(255, b)})`;
+        } else {
+          const r = Math.round((36 + t * 34) * shade), g = Math.round((86 + t * 48) * shade), b = Math.round((28 + t * 18) * shade);
+          ctx.fillStyle = `rgb(${r},${g},${b})`;
+        }
+        for (const sub of [-1, 1]) {
+          ctx.beginPath();
+          ctx.ellipse(lx + side * 4, ly + sub * lw * 0.75, lh * 0.65, lw * 0.58, side * sub * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; return tex;
+}
+
+function makeKowhaiSprayCardTex() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d'); ctx.clearRect(0, 0, 512, 512);
+  const rand = mulberry32(4117);
+  // Fine central branching twigs + 10 compound pinnate stems with tiny rounded NZ kōwhai leaflets
+  const stems = 10;
+  for (let s = 0; s < stems; s++) {
+    const a = (s / stems) * Math.PI * 2 + (rand() - 0.5) * 0.35;
+    const len = 138 + rand() * 88;
+    const sx = 256 + Math.cos(a) * 14, sy = 266 + Math.sin(a) * 14;
+    const ex = sx + Math.cos(a) * len, ey = sy + Math.sin(a) * len + 18;
+    ctx.strokeStyle = '#5a4d3c'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo((sx + ex) * 0.5, (sy + ey) * 0.5 - 14, ex, ey); ctx.stroke();
+    const pairs = 9;
+    for (let k = 1; k <= pairs; k++) {
+      const t = k / (pairs + 0.5);
+      const px = sx + (ex - sx) * t, py = sy + (ey - sy) * t - Math.sin(t * Math.PI) * 8;
+      const nx = -Math.sin(a), ny = Math.cos(a);
+      const lSize = (11 + (1 - Math.abs(t - 0.45)) * 7) * (0.85 + rand() * 0.3);
+      for (const side of [-1, 1]) {
+        const lx = px + nx * side * lSize * 0.95, ly = py + ny * side * lSize * 0.95;
+        const g = Math.round(106 + t * 44 + rand() * 22);
+        const r = Math.round(58 + t * 34 + rand() * 14);
+        const b = Math.round(42 + rand() * 16);
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+        ctx.beginPath();
+        ctx.ellipse(lx, ly, lSize * 0.78, lSize * 0.48, a + side * 1.05, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  // Hanging golden tubular NZ kōwhai bell blossoms
+  for (let fl = 0; fl < 6; fl++) {
+    const fx = 155 + rand() * 202, fy = 175 + rand() * 195;
+    const grad = ctx.createLinearGradient(fx, fy - 12, fx, fy + 38);
+    grad.addColorStop(0, '#c69a18'); grad.addColorStop(0.55, '#f2c422'); grad.addColorStop(1, '#ffe468');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(fx - 5, fy - 10);
+    ctx.quadraticCurveTo(fx - 15, fy + 12, fx - 10, fy + 34);
+    ctx.quadraticCurveTo(fx, fy + 40, fx + 10, fy + 32);
+    ctx.quadraticCurveTo(fx + 14, fy + 10, fx + 5, fy - 10);
+    ctx.closePath(); ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; return tex;
+}
+
+class CardGeometryBuilder {
+  constructor() { this.positions = []; this.normals = []; this.uvs = []; this.tipness = []; this.indices = []; }
+  addCurvedCard({ origin, dir, side, up, length, width, arch = 0.22, droop = 0.16, segs = 4, tipBase = 0.35, tipEnd = 1.0, normalOffset = 0 }) {
+    const baseIdx = this.positions.length / 3;
+    for (let s = 0; s <= segs; s++) {
+      const t = s / segs;
+      const fwdDist = t * length;
+      const yArc = Math.sin(t * Math.PI * 0.84) * length * arch - t * t * length * droop;
+      const cx = origin.x + dir.x * fwdDist + up.x * (yArc + normalOffset);
+      const cy = origin.y + dir.y * fwdDist + up.y * (yArc + normalOffset);
+      const cz = origin.z + dir.z * fwdDist + up.z * (yArc + normalOffset);
+      const hw = width * 0.5;
+      const tv = tipBase + (tipEnd - tipBase) * t;
+      this.positions.push(cx - side.x * hw, cy - side.y * hw, cz - side.z * hw, cx + side.x * hw, cy + side.y * hw, cz + side.z * hw);
+      this.normals.push(up.x, up.y, up.z, up.x, up.y, up.z);
+      this.uvs.push(0, t, 1, t);
+      this.tipness.push(tv, tv);
+    }
+    for (let s = 0; s < segs; s++) {
+      const i0 = baseIdx + s * 2, i1 = i0 + 1, i2 = i0 + 2, i3 = i0 + 3;
+      this.indices.push(i0, i1, i2, i1, i3, i2);
+    }
+  }
+  addCrossedCanopyCard(center, size, tipVal, rand) {
+    for (let k = 0; k < 2; k++) {
+      const yaw = rand() * Math.PI * 2 + k * Math.PI * 0.5;
+      const pitch = (rand() - 0.5) * 0.52;
+      const dir = new THREE.Vector3(Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), Math.sin(yaw) * Math.cos(pitch)).normalize();
+      const side = new THREE.Vector3(-Math.sin(yaw), 0, Math.cos(yaw)).normalize();
+      const up = new THREE.Vector3().crossVectors(side, dir).normalize();
+      const orig = center.clone().addScaledVector(dir, -size * 0.5);
+      this.addCurvedCard({ origin: orig, dir, side, up, length: size, width: size, arch: 0.14, droop: 0.14, segs: 2, tipBase: tipVal * 0.85, tipEnd: Math.min(1, tipVal + 0.12) });
+    }
+  }
+  build(sphericalNormals = true) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.normals, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uvs, 2));
+    g.setAttribute('aTipness', new THREE.Float32BufferAttribute(this.tipness, 1));
+    g.setIndex(this.indices);
+    if (sphericalNormals) {
+      g.computeBoundingBox();
+      const midY = (g.boundingBox.min.y + g.boundingBox.max.y) * 0.45;
+      const pos = g.attributes.position, norm = g.attributes.normal, v = new THREE.Vector3();
+      for (let i = 0; i < pos.count; i++) {
+        v.set(pos.getX(i), Math.max(0.08, pos.getY(i) - midY), pos.getZ(i)).normalize();
+        norm.setXYZ(i, v.x, v.y, v.z);
+      }
+      norm.needsUpdate = true;
+    }
+    g.computeBoundingSphere(); return g;
+  }
+}
+
 function buildSpeciesGeometry(plant) {
   const b = new BotanicalMeshBuilder();
   const rand = mulberry32(plant.id.split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7));
@@ -285,9 +460,12 @@ function buildSpeciesGeometry(plant) {
   const colLeaf = new THREE.Color(plant.foliageColor), colTip = new THREE.Color(plant.foliageTipColor);
   const colMid = plant.midribColor ? new THREE.Color(plant.midribColor) : null;
   const colFlw1 = new THREE.Color(plant.flowerColor), colFlw2 = new THREE.Color(plant.flowerColor2), colTrunk = new THREE.Color(plant.trunkColor);
+  const extras = { cardGeo: null, underCardGeo: null, useBarkTex: false };
 
   if (plant.archetype === 'kowhaiTree') {
-    // Delicate, finely branched NZ Kōwhai (Sophora microphylla) — cleanly connected trunks, graceful limbs, airy fine foliage & golden bells!
+    // Delicate NZ Kōwhai (Sophora microphylla): real bark-textured trunks & limbs + dense alpha-cut compound pinnate leaf & golden bell cards!
+    extras.useBarkTex = true;
+    const cards = new CardGeometryBuilder();
     for (let t = 0; t < 2; t++) {
       const a = t * Math.PI + 0.55 + (rand() - 0.5) * 0.4;
       const lean = W * 0.14;
@@ -301,47 +479,34 @@ function buildSpeciesGeometry(plant) {
         const pEnd = new THREE.Vector3(pFork.x + Math.cos(la) * dist, H * (0.76 + rand() * 0.22), pFork.z + Math.sin(la) * dist);
         const pM = pFork.clone().lerp(pEnd, 0.52).add(new THREE.Vector3(0, 0.16, 0));
         b.addBranch({ points: [pFork, pM, pEnd], rStart: 0.040, rEnd: 0.013, radialSegs: 6, color: colTrunk, part: 0, tipStart: 0.28, tipEnd: 0.62 });
-        // Connected delicate secondary twigs
         for (let tw = 0; tw < 2; tw++) {
           const twA = la + (tw === 0 ? 0.55 : -0.55);
           const twBase = pM.clone().lerp(pEnd, 0.55 + tw * 0.35);
           const twTip = twBase.clone().add(new THREE.Vector3(Math.cos(twA) * 0.52, 0.22 + rand() * 0.16, Math.sin(twA) * 0.52));
           b.addBranch({ points: [twBase, twBase.clone().lerp(twTip, 0.5).add(new THREE.Vector3(0, 0.06, 0)), twTip], rStart: 0.014, rEnd: 0.005, radialSegs: 4, color: colTrunk, part: 0, tipStart: 0.55, tipEnd: 0.82 });
-          b.addLeafSpray({ center: twTip, count: 16, leafLen: 0.22, leafWidth: 0.068, baseColor: colLeaf, tipColor: colTip, part: 1, tipVal: 0.80, rand, droop: 0.38 });
-          if (tw === 0) b.addBellCluster(twTip.clone().add(new THREE.Vector3(0, -0.07, 0)), 0.15, 10, colFlw1, colFlw2, 0.94, rand);
+          cards.addCrossedCanopyCard(twTip, 0.78 + rand() * 0.24, 0.82, rand);
+          cards.addCrossedCanopyCard(twBase.clone().lerp(twTip, 0.58), 0.66 + rand() * 0.20, 0.74, rand);
         }
-        b.addLeafSpray({ center: pEnd, count: 18, leafLen: 0.24, leafWidth: 0.072, baseColor: colLeaf, tipColor: colTip, part: 1, tipVal: 0.84, rand, droop: 0.42 });
-        b.addBellCluster(pEnd.clone().add(new THREE.Vector3(0, -0.08, 0)), 0.17, 12, colFlw1, colFlw2, 0.96, rand);
+        cards.addCrossedCanopyCard(pEnd, 0.88 + rand() * 0.26, 0.88, rand);
       }
     }
+    extras.cardGeo = cards.build(true);
   } else if (plant.archetype === 'treeFern') {
+    // Ponga (Cyathea dealbata): real bark-textured fibrous trunk + 15 arching alpha-cut frond cards (emerald top + velvety silvery-white underside)
+    extras.useBarkTex = true;
     const trunkH = H * 0.70, pts = [], rads = [], cols = [], darkT = colTrunk.clone().multiplyScalar(0.75);
     for (let i = 0; i <= 14; i++) { const t = i / 14; pts.push(new THREE.Vector3(Math.sin(t * Math.PI) * 0.06, t * trunkH, Math.sin(t * Math.PI * 0.8) * -0.04)); rads.push((1 - t * 0.3) * 0.16 + (t < 0.12 ? (0.12 - t) * 0.24 : 0)); cols.push(i % 2 === 0 ? colTrunk : darkT); }
     b.addProfileTube({ points: pts, radii: rads, colors: cols, radialSegs: 9, part: 0, tipStart: 0, tipEnd: 0.26, barkDisplacement: (i, a) => { const v = Math.sin(a * 6 + i * 1.45) * Math.cos(i * 2.2 - a * 3); return { dr: v * 0.015, shade: v < -0.15 ? 0.68 : 1.12 }; } });
-    const crown = pts[pts.length - 1], silverUnder = new THREE.Color('#e8efe9');
+    const crown = pts[pts.length - 1];
+    const topCards = new CardGeometryBuilder(), underCards = new CardGeometryBuilder();
     for (let f = 0; f < 15; f++) {
-      const yaw = (f / 15) * Math.PI * 2 + (rand() - 0.5) * 0.18, fl = W * 0.62 * (0.88 + rand() * 0.22), lift = 0.26 + (f % 2) * 0.24;
-      const cosY = Math.cos(yaw), sinY = Math.sin(yaw), rx = -sinY, rz = cosY, rPts = [];
-      for (let r = 0; r <= 5; r++) { const t = r / 5; rPts.push(new THREE.Vector3(crown.x + cosY * t * fl, crown.y + Math.sin(t * Math.PI * 0.78) * fl * lift - t * t * fl * 0.24, crown.z + sinY * t * fl)); }
-      b.addBranch({ points: rPts, rStart: 0.019, rEnd: 0.004, radialSegs: 4, color: colTrunk, part: 1, tipStart: 0.25, tipEnd: 0.95 });
-      for (let k = 1; k <= 14; k++) {
-        const t = k / 14, dist = t * fl, yOff = Math.sin(t * Math.PI * 0.78) * fl * lift - t * t * fl * 0.24;
-        const cx = crown.x + cosY * dist, cy = crown.y + yOff, cz = crown.z + sinY * dist;
-        const pLen = fl * 0.28 * Math.sin(t * Math.PI * 0.92 + 0.16), cTop = colLeaf.clone().lerp(colTip, t * 0.82), tv = 0.35 + t * 0.65;
-        for (const side of [-1, 1]) {
-          const pT = new THREE.Vector3(cx + rx * side * pLen + cosY * pLen * 0.26, cy - pLen * 0.12, cz + rz * side * pLen + sinY * pLen * 0.26);
-          const pF = new THREE.Vector3(cx + cosY * (fl / 14) * 0.86, cy + 0.014, cz + sinY * (fl / 14) * 0.86);
-          const i0 = b.addVertex(cx, cy + 0.004, cz, 0, 1, 0, colLeaf, tv * 0.9, 1);
-          const i1 = b.addVertex(pT.x, pT.y + 0.004, pT.z, rx * side * 0.3, 0.92, rz * side * 0.3, cTop, tv, 1);
-          const i2 = b.addVertex(pF.x, pF.y + 0.004, pF.z, 0, 1, 0, colTip, tv, 1);
-          b.addTri(i0, i1, i2);
-          const u0 = b.addVertex(cx, cy - 0.004, cz, 0, -1, 0, silverUnder, tv * 0.9, 1);
-          const u1 = b.addVertex(pT.x, pT.y - 0.004, pT.z, rx * side * 0.2, -0.95, rz * side * 0.2, silverUnder, tv, 1);
-          const u2 = b.addVertex(pF.x, pF.y - 0.004, pF.z, 0, -1, 0, silverUnder, tv, 1);
-          b.addTri(u0, u2, u1);
-        }
-      }
+      const yaw = (f / 15) * Math.PI * 2 + (rand() - 0.5) * 0.18, fl = W * 0.66 * (0.88 + rand() * 0.22), lift = 0.26 + (f % 2) * 0.22;
+      const dir = new THREE.Vector3(Math.cos(yaw), 0, Math.sin(yaw)), side = new THREE.Vector3(-Math.sin(yaw), 0, Math.cos(yaw)), up = new THREE.Vector3(0, 1, 0);
+      topCards.addCurvedCard({ origin: crown, dir, side, up, length: fl, width: fl * 0.44, arch: lift, droop: 0.24, segs: 6, tipBase: 0.28, tipEnd: 0.98, normalOffset: 0.005 });
+      underCards.addCurvedCard({ origin: crown, dir, side, up, length: fl, width: fl * 0.44, arch: lift, droop: 0.24, segs: 6, tipBase: 0.28, tipEnd: 0.98, normalOffset: -0.005 });
     }
+    extras.cardGeo = topCards.build(false);
+    extras.underCardGeo = underCards.build(false);
   } else if (plant.archetype === 'nikauPalm') {
     const trunkH = H * 0.46, tPts = [], tR = [], tC = [];
     const cScar = new THREE.Color('#4f4940'), cBark = new THREE.Color('#7c7669'), cLich = new THREE.Color('#8e8f7b');
@@ -416,12 +581,22 @@ function buildSpeciesGeometry(plant) {
       b.addBlade({ origin: new THREE.Vector3(Math.cos(yaw) * W * 0.07 * ring, 0, Math.sin(yaw) * W * 0.07 * ring), yaw, tilt: 0.14 + ring * (isPlume ? 0.94 : 1.18), arch: isPlume ? 1.12 : 1.42, length: H * (0.78 + rand() * 0.34) * (isPlume ? 1.05 : 1.25), baseWidth: isPlume ? 0.030 : 0.017, keel: isPlume ? 0.005 : 0, segments: 5, baseColor: colLeaf, tipColor: colTip, part: 1 });
     }
     if (isPlume) {
+      // Soft feathery alpha-cut toetoe plume cards (crossed curved quads, zero flat triangles)
+      const plumeCards = new CardGeometryBuilder();
       for (let p = 0; p < 6; p++) {
-        const a = (p / 6) * Math.PI * 2 + rand() * 0.4, pH = H * (1.2 + rand() * 0.25);
+        const a = (p / 6) * Math.PI * 2 + rand() * 0.4, pH = H * (1.18 + rand() * 0.24);
         const pts = [new THREE.Vector3(), new THREE.Vector3(Math.cos(a) * W * 0.14, pH * 0.55, Math.sin(a) * W * 0.14), new THREE.Vector3(Math.cos(a) * W * 0.38, pH, Math.sin(a) * W * 0.38)];
         b.addBranch({ points: pts, rStart: 0.008, rEnd: 0.0035, radialSegs: 4, color: colTip, part: 2, tipStart: 0.15, tipEnd: 0.92 });
-        b.addPlume(pts[2], 0.11, colFlw1, colFlw2, 1.0, rand);
+        const tip = pts[2], plLen = 0.58 + rand() * 0.16, plWid = 0.26 + rand() * 0.06;
+        for (let k = 0; k < 2; k++) {
+          const ca = a + k * Math.PI * 0.5;
+          const dir = new THREE.Vector3(Math.cos(a) * 0.34, 0.94, Math.sin(a) * 0.34).normalize();
+          const side = new THREE.Vector3(-Math.sin(ca), 0, Math.cos(ca)).normalize();
+          const up = new THREE.Vector3().crossVectors(side, dir).normalize();
+          plumeCards.addCurvedCard({ origin: tip.clone().add(new THREE.Vector3(0, -0.05, 0)), dir, side, up, length: plLen, width: plWid, arch: 0.12, droop: 0.24, segs: 4, tipBase: 0.84, tipEnd: 1.0 });
+        }
       }
+      extras.cardGeo = plumeCards.build(true);
     }
   } else if (plant.archetype === 'oioiRush') {
     const cG = new THREE.Color('#52704b'), cM = new THREE.Color('#6b8552'), cC = new THREE.Color('#d4752c'), cN = new THREE.Color('#301e14');
@@ -446,7 +621,7 @@ function buildSpeciesGeometry(plant) {
       if (i % 2 === 0) b.addStarFlower(cPos.clone().add(new THREE.Vector3(0, 0.036, 0)), new THREE.Vector3(0, 1, 0), 0.022, 3, colFlw1, colFlw2, 0.52, 2);
     }
   }
-  return b.build(0.52);
+  return { geom: b.build(0.52), ...extras };
 }
 
 // === KATE'S PLANTING ENGINE (createBed + _pickDriftSpecies at clumping ~0.72 + height layering) ===
@@ -478,7 +653,7 @@ function distToPolyEdge(x, z, poly) {
 }
 
 class CoastalPlantingEngine {
-  constructor(parent, groundFn, sunDirVec) {
+  constructor(parent, groundFn, sunDirVec, barkTex = null, barkNorm = null, enableShadows = true) {
     this.parent = parent;
     this.groundFn = groundFn;
     this.plants = [];
@@ -489,28 +664,62 @@ class CoastalPlantingEngine {
     this.speciesMeshes = new Map();
     const MAX_INST = 340;
 
+    const cardTextures = {
+      kowhai: makeKowhaiSprayCardTex(),
+      ponga: makePongaFrondCardTex(false),
+      pongaUnder: makePongaFrondCardTex(true),
+      toetoe: makeToetoePlumeCardTex()
+    };
+
+    const makeWindPosNode = (aTip, aVar) => Fn(() => {
+      const flex = aTip.mul(aTip).mul(0.75);
+      const ph = aVar.z.mul(6.2831);
+      const xz = vec2(aVar.x, aVar.y);
+      const gust = mx_noise_float(xz.mul(0.18).sub(windDir.mul(time.mul(0.55)))).mul(0.5).add(0.5);
+      const primary = sin(time.mul(1.75).add(ph).add(xz.x.mul(0.45))).mul(0.05);
+      const dx = windDir.x.mul(gust.mul(0.07).add(primary)).mul(flex);
+      const dz = windDir.y.mul(gust.mul(0.07).add(primary)).mul(flex);
+      return vec3(positionLocal.x.add(dx), max(float(-0.015), positionLocal.y.sub(dx.mul(dx).add(dz.mul(dz)).mul(0.22))), positionLocal.z.add(dz));
+    })();
+
+    const makeAlphaCardMat = (cardTex, alphaCutoff, backGlow, sideMode = THREE.DoubleSide) => {
+      const cMat = new THREE.MeshStandardNodeMaterial({ map: cardTex, roughness: 0.72, metalness: 0.0, envMapIntensity: 0.18, alphaTest: alphaCutoff, side: sideMode });
+      const aTip = attribute('aTipness', 'float'), aVar = attribute('aInstVar', 'vec4');
+      cMat.positionNode = makeWindPosNode(aTip, aVar);
+      cMat.colorNode = Fn(() => {
+        const hue = aVar.w;
+        const shift = vec3(float(1).add(hue.mul(0.05)), float(1).add(hue.mul(0.03)), float(1).sub(hue.mul(0.04)));
+        return texture(cardTex, uv()).rgb.mul(shift);
+      })();
+      cMat.emissiveNode = Fn(() => {
+        const vDir = normalize(cameraPosition.sub(positionWorld));
+        const back = pow(clamp(dot(vDir, sunDirU.negate()), 0.0, 1.0), float(2.4));
+        const wrap = clamp(dot(normalWorld, sunDirU).mul(0.45).add(0.45), 0.0, 1.0);
+        return texture(cardTex, uv()).rgb.mul(vec3(0.95, 0.98, 0.72)).mul(back.mul(backGlow).add(wrap.mul(0.04)));
+      })();
+      return cMat;
+    };
+
     for (const plant of Object.values(NZ_NATIVE_SPECIES)) {
-      const geom = buildSpeciesGeometry(plant);
+      const built = buildSpeciesGeometry(plant);
+      const geom = built.geom;
       const instVarArr = new Float32Array(MAX_INST * 4);
       const instVarAttr = new THREE.InstancedBufferAttribute(instVarArr, 4);
       geom.setAttribute('aInstVar', instVarAttr);
 
-      const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.78, metalness: 0.0, envMapIntensity: 0.14, side: THREE.DoubleSide });
+      const mat = new THREE.MeshStandardNodeMaterial({ roughness: built.useBarkTex ? 0.90 : 0.78, metalness: 0.0, envMapIntensity: 0.14, side: THREE.DoubleSide });
+      if (built.useBarkTex && barkNorm) { mat.normalMap = barkNorm; mat.normalScale = new THREE.Vector2(0.85, 0.85); }
       const aColor = attribute('color', 'vec3'), aTip = attribute('aTipness', 'float'), aPart = attribute('aPartType', 'float'), aVar = attribute('aInstVar', 'vec4');
-      mat.positionNode = Fn(() => {
-        const flex = aTip.mul(aTip).mul(0.75);
-        const ph = aVar.z.mul(6.2831);
-        const xz = vec2(aVar.x, aVar.y);
-        const gust = mx_noise_float(xz.mul(0.18).sub(windDir.mul(time.mul(0.55)))).mul(0.5).add(0.5);
-        const primary = sin(time.mul(1.75).add(ph).add(xz.x.mul(0.45))).mul(0.05);
-        const dx = windDir.x.mul(gust.mul(0.07).add(primary)).mul(flex);
-        const dz = windDir.y.mul(gust.mul(0.07).add(primary)).mul(flex);
-        return vec3(positionLocal.x.add(dx), max(float(-0.015), positionLocal.y.sub(dx.mul(dx).add(dz.mul(dz)).mul(0.22))), positionLocal.z.add(dz));
-      })();
+      mat.positionNode = makeWindPosNode(aTip, aVar);
       mat.colorNode = Fn(() => {
         const hue = aVar.w;
         const shift = vec3(float(1).add(hue.mul(0.06)), float(1).add(hue.mul(0.03)), float(1).sub(hue.mul(0.05)));
         const baseAO = mix(float(0.48), float(1.0), smoothstep(0.0, 0.42, aTip));
+        if (built.useBarkTex && barkTex) {
+          const bUV = vec2(positionLocal.x.add(positionLocal.z).mul(2.4), positionLocal.y.mul(1.6));
+          const barkSample = texture(barkTex, bUV).rgb;
+          return aColor.mul(barkSample.mul(0.85).add(0.32)).mul(baseAO);
+        }
         return aColor.mul(shift).mul(baseAO);
       })();
       mat.emissiveNode = Fn(() => {
@@ -522,9 +731,27 @@ class CoastalPlantingEngine {
       })();
 
       const mesh = new THREE.InstancedMesh(geom, mat, MAX_INST);
-      mesh.count = 0; mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
+      mesh.count = 0; mesh.castShadow = enableShadows; mesh.receiveShadow = true; mesh.frustumCulled = false;
       parent.add(mesh);
-      this.speciesMeshes.set(plant.id, { mesh, instVarArr, instVarAttr });
+
+      const extraMeshes = [];
+      if (built.cardGeo && cardTextures[plant.id]) {
+        built.cardGeo.setAttribute('aInstVar', instVarAttr);
+        const isPonga = plant.id === 'ponga';
+        const isToetoe = plant.id === 'toetoe';
+        const cMat = makeAlphaCardMat(cardTextures[plant.id], isToetoe ? 0.24 : 0.36, isToetoe ? 0.30 : 0.18, isPonga ? THREE.FrontSide : THREE.DoubleSide);
+        const cMesh = new THREE.InstancedMesh(built.cardGeo, cMat, MAX_INST);
+        cMesh.count = 0; cMesh.castShadow = enableShadows && !isToetoe; cMesh.receiveShadow = true; cMesh.frustumCulled = false;
+        parent.add(cMesh); extraMeshes.push(cMesh);
+      }
+      if (built.underCardGeo && plant.id === 'ponga') {
+        built.underCardGeo.setAttribute('aInstVar', instVarAttr);
+        const uMat = makeAlphaCardMat(cardTextures.pongaUnder, 0.36, 0.10, THREE.BackSide);
+        const uMesh = new THREE.InstancedMesh(built.underCardGeo, uMat, MAX_INST);
+        uMesh.count = 0; uMesh.castShadow = false; uMesh.receiveShadow = true; uMesh.frustumCulled = false;
+        parent.add(uMesh); extraMeshes.push(uMesh);
+      }
+      this.speciesMeshes.set(plant.id, { mesh, extraMeshes, instVarArr, instVarAttr });
     }
   }
   _hasCollision(x, z, r, factor = 0.60) {
@@ -596,19 +823,22 @@ class CoastalPlantingEngine {
       const gy = this.groundFn(p.x, p.z);
       dummy.position.set(p.x, gy - 0.03, p.z); dummy.rotation.set(0, p.rotY, 0); dummy.scale.setScalar(p.scale); dummy.updateMatrix();
       pool.mesh.setMatrixAt(idx, dummy.matrix);
+      for (const em of pool.extraMeshes) em.setMatrixAt(idx, dummy.matrix);
       const o4 = idx * 4; pool.instVarArr[o4] = p.x; pool.instVarArr[o4 + 1] = p.z; pool.instVarArr[o4 + 2] = p.phase; pool.instVarArr[o4 + 3] = p.hue;
       counts.set(p.speciesId, idx + 1);
     }
     for (const [id, pool] of this.speciesMeshes.entries()) {
-      pool.mesh.count = counts.get(id) || 0;
+      const cnt = counts.get(id) || 0;
+      pool.mesh.count = cnt;
       pool.mesh.instanceMatrix.needsUpdate = true;
+      for (const em of pool.extraMeshes) { em.count = cnt; em.instanceMatrix.needsUpdate = true; }
       pool.instVarAttr.needsUpdate = true;
     }
   }
 }
 
 // === KATE'S FINE DENSE GRASS FIELD (from nz-planting-studio/studio-src/src/engine/grassField.js) ===
-function buildFineGrassField(parent, groundFn, isExcluded, sunDirVec) {
+function buildFineGrassField(parent, groundFn, isExcluded, sunDirVec, maxBlades = 4200) {
   const pos = [-0.024, 0, 0, 0.024, 0, 0, -0.015, 0.075, 0.018, 0.015, 0.075, 0.018, 0, 0.145, 0.052];
   const nrm = [-0.26, 0.76, 0.6, 0.26, 0.76, 0.6, -0.26, 0.76, 0.6, 0.26, 0.76, 0.6, 0, 0.58, 0.81];
   const tip = [0, 0, 0.55, 0.55, 1];
@@ -639,7 +869,7 @@ function buildFineGrassField(parent, groundFn, isExcluded, sunDirVec) {
     return vec3(0.34, 0.44, 0.19).mul(aTip.mul(aTip).mul(back.mul(0.075)));
   })();
 
-  const rand = mulberry32(48271), mats = [], vars = [], dummy = new THREE.Object3D(), MAX_BLADES = 4200;
+  const rand = mulberry32(48271), mats = [], vars = [], dummy = new THREE.Object3D(), MAX_BLADES = maxBlades;
   for (let i = 0; i < 12000 && mats.length < MAX_BLADES; i++) {
     const x = -14.5 + rand() * 29.0, z = -11.5 + rand() * 20.0;
     if (isExcluded(x, z)) continue;
@@ -942,16 +1172,153 @@ function buildGoldenLightShafts(scene) {
   }
 }
 
+// === MANGAWHAI OFFSHORE SEA STACK + BREACHING NZ BOTTLENOSE DOLPHIN ===
+function buildMangawhaiStackAndDolphin(scene, rockTex, rockNorm) {
+  // Pale striated offshore volcanic sea stack topped with dark olive coastal canopy
+  const stack = new THREE.Group(); stack.position.set(-48, -5.2, -28); scene.add(stack);
+  const cliffGeo = new THREE.IcosahedronGeometry(1, 3), cp = cliffGeo.attributes.position;
+  for (let i = 0; i < cp.count; i++) {
+    const x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i);
+    const strata = 1 + 0.14 * Math.sin(x * 8.5 + z * 6.2) + 0.08 * Math.cos(y * 12.0);
+    cp.setXYZ(i, x * 5.8 * strata, y * 4.4 * (y < 0 ? 0.6 : 1.0), z * 4.6 * strata);
+  }
+  cliffGeo.computeVertexNormals();
+  const cliffMat = new THREE.MeshStandardMaterial({ map: rockTex, normalMap: rockNorm, color: 0xb2aea4, roughness: 0.92 });
+  const cliff = new THREE.Mesh(cliffGeo, cliffMat); cliff.position.y = 2.0; stack.add(cliff);
+  const capGeo = new THREE.IcosahedronGeometry(4.4, 2); capGeo.scale(1.18, 0.52, 0.96);
+  const cap = new THREE.Mesh(capGeo, new THREE.MeshStandardMaterial({ color: 0x263822, roughness: 0.96 }));
+  cap.position.y = 5.4; stack.add(cap);
+
+  // Sculpted breaching NZ Bottlenose Dolphin arcing through the cobalt swell near the yacht
+  const dolGroup = new THREE.Group(); scene.add(dolGroup);
+  const bodyPts = [[0, -1.05], [0.05, -0.82], [0.14, -0.45], [0.22, 0.05], [0.20, 0.48], [0.13, 0.80], [0.06, 0.98], [0.0, 1.12]].map(([r, y]) => new THREE.Vector2(r, y));
+  const bodyGeo = new THREE.LatheGeometry(bodyPts, 16); bodyGeo.rotateX(Math.PI / 2);
+  const dolMat = new THREE.MeshPhysicalMaterial({ color: 0x4c5f70, roughness: 0.16, metalness: 0.06, clearcoat: 1.0, clearcoatRoughness: 0.08 });
+  const dolMesh = new THREE.Mesh(bodyGeo, dolMat); dolGroup.add(dolMesh);
+  const fin = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.34, 6), dolMat); fin.position.set(0, 0.24, -0.05); fin.rotation.x = -0.45; fin.scale.set(0.35, 1, 1.2); dolGroup.add(fin);
+  const fluke = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.03, 0.22), dolMat); fluke.position.set(0, 0, -1.02); dolGroup.add(fluke);
+
+  const splashMat = new THREE.MeshBasicMaterial({ color: 0xe6f6ff, transparent: true, opacity: 0.52, depthWrite: false, side: THREE.DoubleSide });
+  const splash = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.95, 24), splashMat); splash.rotation.x = -Math.PI / 2; scene.add(splash);
+
+  return (t) => {
+    const cycle = (t * 0.22) % 1.0;
+    const arc = Math.sin(cycle * Math.PI);
+    const active = cycle < 0.42;
+    const u = active ? cycle / 0.42 : 0;
+    const jumpY = active ? Math.sin(u * Math.PI) * 1.35 - 0.55 : -1.8;
+    const px = -19.2 + (u - 0.5) * 4.8;
+    const pz = 11.4 - (u - 0.5) * 2.6;
+    dolGroup.visible = active;
+    dolGroup.position.set(px, -4.95 + jumpY, pz);
+    dolGroup.rotation.set((0.5 - u) * 1.15, 2.08, 0);
+    splash.visible = active && (u < 0.22 || u > 0.78);
+    splash.position.set(px, -4.92, pz);
+    splash.scale.setScalar(0.75 + Math.sin(u * Math.PI * 4) * 0.35);
+    splashMat.opacity = active ? (1.0 - Math.abs(arc)) * 0.45 : 0;
+  };
+}
+
+// === ORIGINAL AOTEAROA SCULPTURAL OAK & LINEN LOUNGE CHAIR (modelled cleanly in code, replaces external GLB) ===
+function buildOriginalLoungeChair(timberMat, linenMat, weltMat, brassMat, hit) {
+  const g = new THREE.Group();
+  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z); m.rotation.set(rx, ry, rz);
+    m.castShadow = m.receiveShadow = true; m.userData.showcase = hit; g.add(m); return m;
+  };
+  // Sculpted solid-oak side frames with splayed legs & boomerang armrests
+  for (const s of [-1, 1]) {
+    const sx = s * 0.34;
+    add(new THREE.CylinderGeometry(0.024, 0.017, 0.56, 12), timberMat, sx, 0.28, 0.24, -0.10, 0, s * 0.04);
+    add(new THREE.CylinderGeometry(0.024, 0.017, 0.52, 12), timberMat, sx, 0.25, -0.28, 0.24, 0, s * 0.04);
+    add(new RoundedBoxGeometry(0.042, 0.036, 0.62, 3, 0.010), timberMat, sx, 0.31, -0.02, 0.14);
+    const armCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(sx, 0.55, 0.28), new THREE.Vector3(sx, 0.56, 0.06),
+      new THREE.Vector3(sx, 0.52, -0.18), new THREE.Vector3(sx, 0.44, -0.34)
+    ]);
+    add(new THREE.TubeGeometry(armCurve, 18, 0.022, 10, false), timberMat, 0, 0, 0);
+    add(new THREE.CylinderGeometry(0.008, 0.008, 0.05, 8), brassMat, sx, 0.32, 0.23, 0, 0, Math.PI / 2);
+  }
+  // Cross-rails and raked timber backrest slats
+  add(new RoundedBoxGeometry(0.66, 0.042, 0.045, 2, 0.008), timberMat, 0, 0.34, 0.23);
+  add(new RoundedBoxGeometry(0.66, 0.042, 0.045, 2, 0.008), timberMat, 0, 0.26, -0.27);
+  for (let i = -2; i <= 2; i++) {
+    add(new RoundedBoxGeometry(0.055, 0.48, 0.016, 2, 0.005), timberMat, i * 0.125, 0.54, -0.29, -0.28);
+  }
+  // Tailored natural linen seat & raked back cushions
+  const seatPad = makeTailoredCushion(0.62, 0.60, 0.135, 31);
+  const cMat = linenMat.clone(); cMat.color.setHex(0xe5d8c4);
+  add(seatPad.geo, cMat, 0, 0.37, 0.02, -Math.PI / 2 + 0.14, 0, 0);
+  add(seatPad.welt, weltMat, 0, 0.37, 0.02, -Math.PI / 2 + 0.14, 0, 0);
+  const backPad = makeTailoredCushion(0.60, 0.44, 0.13, 47);
+  add(backPad.geo, cMat, 0, 0.60, -0.21, -0.28, 0, 0);
+  add(backPad.welt, weltMat, 0, 0.60, -0.21, -0.28, 0, 0);
+  return g;
+}
+
+// === VOLUMETRIC TSL PROCEDURAL FUR ON FRANKLIN (normal-extruded strands + comb droop + silky sheen) ===
+function applyFranklinVolumetricFur(dogRoot, sunVec, shells = 10) {
+  const furLen = 0.024;
+  const meshes = [];
+  dogRoot.traverse((n) => { if (n.isMesh && n.geometry) meshes.push(n); });
+  for (const baseMesh of meshes) {
+    const baseCol = baseMesh.material?.color ? baseMesh.material.color.clone() : new THREE.Color(0x2a1d17);
+    const baseMap = baseMesh.material?.map || null;
+    for (let s = 1; s <= shells; s++) {
+      const h = s / shells;
+      const fMat = new THREE.MeshStandardNodeMaterial({
+        map: baseMap,
+        roughness: 0.72 - h * 0.22,
+        metalness: 0.04,
+        alphaTest: 0.24,
+        side: THREE.DoubleSide
+      });
+      const hF = float(h);
+      const comb = vec3(float(0), hF.mul(hF).mul(-0.0085), float(0));
+      const rustle = sin(time.mul(2.4).add(positionLocal.x.mul(18.0))).mul(0.0008).mul(hF);
+      fMat.positionNode = positionLocal.add(normalLocal.mul(hF.mul(furLen))).add(comb).add(vec3(rustle, float(0), float(0)));
+      fMat.colorNode = Fn(() => {
+        const p = positionLocal.mul(95.0);
+        const strand = mx_noise_float(p).mul(0.5).add(0.5);
+        const ao = mix(float(0.32), float(1.06), pow(hF, 0.65));
+        const src = baseMap ? texture(baseMap, uv()).rgb : vec3(baseCol.r, baseCol.g, baseCol.b);
+        return src.mul(ao).mul(strand.mul(0.28).add(0.86));
+      })();
+      fMat.opacityNode = Fn(() => {
+        const p1 = positionLocal.mul(110.0);
+        const p2 = positionLocal.mul(240.0).add(vec3(3.1, 7.4, 2.2));
+        const n = mx_noise_float(p1).mul(0.62).add(mx_noise_float(p2).mul(0.38)).mul(0.5).add(0.5);
+        const taper = float(1.0).sub(hF.mul(0.76));
+        return smoothstep(hF.mul(0.58), hF.mul(0.58).add(0.28), n.mul(taper).add(0.18));
+      })();
+      fMat.emissiveNode = Fn(() => {
+        const V = normalize(cameraPosition.sub(positionWorld));
+        const rim = pow(float(1.0).sub(max(dot(normalWorld, V), 0.0)), 3.2);
+        const back = pow(clamp(dot(V, sunVec.negate()), 0.0, 1.0), 3.0);
+        return vec3(0.46, 0.30, 0.18).mul(rim.mul(0.26).add(back.mul(0.16))).mul(hF);
+      })();
+      const shellMesh = new THREE.Mesh(baseMesh.geometry, fMat);
+      shellMesh.position.copy(baseMesh.position);
+      shellMesh.rotation.copy(baseMesh.rotation);
+      shellMesh.scale.copy(baseMesh.scale);
+      shellMesh.userData.showcase = baseMesh.userData.showcase;
+      if (baseMesh.parent) baseMesh.parent.add(shellMesh);
+    }
+  }
+}
+
 async function boot() {
   initTools();
+  const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 820;
   const canvas = document.getElementById('stage-canvas');
-  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: !isMobile, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !isMobile;
   await renderer.init();
 
   const scene = new THREE.Scene();
@@ -964,7 +1331,7 @@ async function boot() {
 
   const sunLight = new THREE.DirectionalLight(0xffdfb0, 2.95);
   sunLight.position.set(24, 16, -24);
-  sunLight.castShadow = true; sunLight.shadow.mapSize.set(2048, 2048);
+  sunLight.castShadow = !isMobile; sunLight.shadow.mapSize.set(2048, 2048);
   sunLight.shadow.camera.left = -18; sunLight.shadow.camera.right = 18; sunLight.shadow.camera.top = 18; sunLight.shadow.camera.bottom = -18;
   sunLight.shadow.camera.near = 2; sunLight.shadow.camera.far = 75;
   sunLight.shadow.bias = -0.0004; sunLight.shadow.normalBias = 0.025;
@@ -1001,12 +1368,17 @@ async function boot() {
   })();
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(340, 48, 32), skyMat));
 
-  new HDRLoader().loadAsync(ASSET_BASE + 'kloofendal_38d_partly_cloudy_puresky.hdr').then((hdr) => {
-    hdr.mapping = THREE.EquirectangularReflectionMapping;
-    scene.environment = hdr;
-    scene.environmentIntensity = 0.94;
-    if (scene.environmentRotation) scene.environmentRotation.y = 0.52;
-  }).catch(() => {});
+  // Skip 1.37 MB HDRI on mobile; lazy-load on desktop after first paint so arrival is instant
+  if (!isMobile) {
+    setTimeout(() => {
+      new HDRLoader().loadAsync(ASSET_BASE + 'kloofendal_38d_partly_cloudy_puresky.hdr').then((hdr) => {
+        hdr.mapping = THREE.EquirectangularReflectionMapping;
+        scene.environment = hdr;
+        scene.environmentIntensity = 0.94;
+        if (scene.environmentRotation) scene.environmentRotation.y = 0.52;
+      }).catch(() => {});
+    }, 1200);
+  }
 
   const texLoader = new THREE.TextureLoader();
   const gltfLoader = new GLTFLoader();
@@ -1015,29 +1387,28 @@ async function boot() {
     if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
   };
 
-  // === SCULPTED AOTEAROA COASTAL SAND DUNES + PAVILION HEADLAND TERRAIN ===
-  // Foreground (z = 8..28) rolls gently in golden wind-sculpted coastal sand dunes; slopes down to sea on the far left (x < -14)
+  // === SHARP WIND-SCULPTED MANGAWHAI SAND DUNES + PALE STRIATED HEADLAND TERRAIN ===
   const groundHeight = (x, z) => {
     if (x > -7.2 && x < 3.9 && z > 1.8 && z < 7.6) return -3.2; // Pool basin
     if (x > -7.5 && x < 6.5 && z > -7.2 && z < 2.2) return -0.35; // House pad
     let y = -0.35;
-    // Rolling coastal sand dune ridges across the foreground approach (z > 8.5)
+    // Crisp Akella-style asymmetric wind-sculpted coastal sand dune crests (z > 7.8)
     if (z > 7.8) {
-      const duneZone = Math.min(1, (z - 7.8) / 5.5);
-      const ridge1 = Math.sin(x * 0.18 + z * 0.24) * 0.95 + Math.cos(x * 0.11 - z * 0.16) * 0.62;
-      const ridge2 = Math.sin(x * 0.42 - z * 0.35) * 0.22;
-      y += duneZone * (ridge1 + ridge2 - 0.15);
-      // Gentle descent far past z > 27
+      const duneZone = Math.min(1, (z - 7.8) / 5.2);
+      const ph1 = x * 0.16 + z * 0.28 + Math.sin(x * 0.09) * 1.4;
+      const crest1 = Math.pow(1.0 - Math.abs(Math.sin(ph1)), 1.55) * 1.85;
+      const ph2 = x * 0.11 - z * 0.19 + Math.cos(z * 0.12) * 1.1;
+      const crest2 = Math.pow(1.0 - Math.abs(Math.sin(ph2)), 1.45) * 1.05;
+      y += duneZone * (crest1 + crest2 - 0.85);
       y -= Math.max(0, (z - 27.0) * 0.42);
     }
-    // Sea cove drops off smoothly on the west flank (x < -12.5) so the cruising yacht is framed in the bay
-    if (x < -12.5) y -= Math.min(5.2, (-12.5 - x) * 0.46);
+    if (x < -12.5) y -= Math.min(5.2, (-12.5 - x) * 0.48);
     if (x > 16.5) y -= Math.max(0, (x - 16.5) * 0.32);
     if (z < -11.5) y -= Math.max(0, (-11.5 - z) * 0.38);
     return y;
   };
 
-  const hGeo = new THREE.PlaneGeometry(84, 72, 96, 84); hGeo.rotateX(-Math.PI / 2);
+  const hGeo = new THREE.PlaneGeometry(84, 72, 112, 96); hGeo.rotateX(-Math.PI / 2);
   const hp = hGeo.attributes.position;
   for (let i = 0; i < hp.count; i++) {
     const gx = hp.getX(i), gz = hp.getZ(i) + 6.0;
@@ -1045,28 +1416,33 @@ async function boot() {
   }
   hGeo.computeVertexNormals();
 
-  // TSL terrain material: wind-rippled golden coastal sand on dunes blending smoothly into mossy coastal turf near house
+  // TSL terrain: golden sunlit Mangawhai dunes with wind ripples + pale striated coastal cliff face + olive headland turf
   const rockTex = loadTex('rock_face_03.webp', 12, 12, true);
   const rockNorm = loadTex('rock_face_03-normal.webp', 12, 12, false);
-  const terrainMat = new THREE.MeshStandardNodeMaterial({ normalMap: rockNorm, normalScale: new THREE.Vector2(0.85, 0.85), roughness: 0.94 });
+  const terrainMat = new THREE.MeshStandardNodeMaterial({ normalMap: rockNorm, normalScale: new THREE.Vector2(0.75, 0.75), roughness: 0.92 });
   terrainMat.colorNode = Fn(() => {
-    const wp = positionWorld;
+    const wp = positionWorld, nW = normalWorld;
     const baseRock = texture(rockTex, wp.xz.mul(0.18)).rgb;
-    const turf = baseRock.mul(vec3(0.42, 0.49, 0.34));
-    const ripple = sin(wp.x.mul(3.8).add(wp.z.mul(6.4)).add(mx_noise_float(wp.xz.mul(0.5)).mul(2.5))).mul(0.045);
-    const grain = mx_noise_float(wp.xz.mul(4.5)).mul(0.05);
-    const duneSand = vec3(0.76, 0.69, 0.56).add(vec3(ripple, ripple.mul(0.9), ripple.mul(0.7))).add(grain);
-    const sandBlend = smoothstep(float(7.2), float(12.2), wp.z.add(mx_noise_float(wp.xz.mul(0.22)).mul(2.2)));
-    const wetEdge = smoothstep(float(-4.6), float(-2.2), wp.y);
-    return mix(vec3(0.32, 0.31, 0.28), mix(turf, duneSand, sandBlend), wetEdge);
+    const turf = baseRock.mul(vec3(0.36, 0.45, 0.28));
+    const strata = sin(wp.x.mul(2.4).add(wp.z.mul(1.8)).add(mx_noise_float(wp.xz.mul(0.8)).mul(2.0))).mul(0.08);
+    const paleCliff = baseRock.mul(vec3(0.86, 0.85, 0.80)).add(strata);
+    const cliffMask = smoothstep(float(0.88), float(0.64), nW.y);
+    const ripple = sin(wp.x.mul(4.2).add(wp.z.mul(7.2)).add(mx_noise_float(wp.xz.mul(0.55)).mul(2.4))).mul(0.042);
+    const grain = mx_noise_float(wp.xz.mul(5.2)).mul(0.04);
+    const sunFace = clamp(dot(nW, sunVec).mul(0.55).add(0.55), 0.0, 1.0);
+    const duneSand = mix(vec3(0.54, 0.50, 0.48), vec3(0.86, 0.76, 0.58), sunFace).add(vec3(ripple, ripple.mul(0.88), ripple.mul(0.68))).add(grain);
+    const sandBlend = smoothstep(float(7.2), float(11.8), wp.z.add(mx_noise_float(wp.xz.mul(0.22)).mul(2.0)));
+    const landCol = mix(mix(turf, paleCliff, cliffMask), duneSand, sandBlend);
+    const wetEdge = smoothstep(float(-4.8), float(-2.8), wp.y);
+    return mix(vec3(0.42, 0.44, 0.42), landCol, wetEdge);
   })();
   const headland = new THREE.Mesh(hGeo, terrainMat);
   headland.receiveShadow = true;
   headland.userData.showcase = { label: 'Mangawhai Spit & Coastal Dunes', path: '/nz-planting-studio/mangawhai-spit-dunes.html' };
   scene.add(headland);
 
-  // Coastal volcanic rock outcrops
-  const outcropMat = new THREE.MeshStandardMaterial({ map: loadTex('rock_face_03.webp', 2, 2, true), normalMap: loadTex('rock_face_03-normal.webp', 2, 2, false), normalScale: new THREE.Vector2(1.1, 1.1), color: 0x62665e, roughness: 0.92 });
+  // Pale striated Mangawhai coastal rock outcrops
+  const outcropMat = new THREE.MeshStandardMaterial({ map: loadTex('rock_face_03.webp', 2, 2, true), normalMap: loadTex('rock_face_03-normal.webp', 2, 2, false), normalScale: new THREE.Vector2(1.15, 1.15), color: 0xa6a298, roughness: 0.90 });
   const rockGeo = new THREE.IcosahedronGeometry(1, 2), rPos = rockGeo.attributes.position;
   for (let i = 0; i < rPos.count; i++) { const vx = rPos.getX(i), vy = rPos.getY(i), vz = rPos.getZ(i), n = 1 + 0.16 * Math.sin(vx * 3.1 + vy * 2.4) * Math.cos(vz * 2.9 - vx * 1.7); rPos.setXYZ(i, vx * n, vy * n, vz * n); }
   rockGeo.computeVertexNormals();
@@ -1091,7 +1467,7 @@ async function boot() {
     land.material = vegMat; land.position.set(0, -0.35, -18); scene.add(land);
   }).catch(() => {});
 
-  // === REALISTIC 3D ROLLING GERSTNER SEA (scenic coastal vista with cruising Luxury Motor Yacht) ===
+  // === REAL MANGAWHAI PACIFIC COBALT-TO-TURQUOISE 3D GERSTNER SEA + SHORELINE SURF FOAM ===
   const oceanNormalTex = loadTex('harbour-water-normals.jpg', 48, 48, false);
   const seaGeom = new THREE.PlaneGeometry(520, 520, 128, 128);
   seaGeom.rotateX(-Math.PI / 2);
@@ -1104,26 +1480,32 @@ async function boot() {
   const waveH = g1.add(g2).add(g3).add(g4);
   oceanMat.positionNode = positionLocal.add(vec3(0, waveH, 0));
   oceanMat.colorNode = Fn(() => {
-    const nUV1 = wpO.xz.mul(0.055).add(vec2(time.mul(0.018), time.mul(0.012)));
-    const nUV2 = wpO.xz.mul(0.095).sub(vec2(time.mul(0.014), time.mul(0.021)));
+    const nUV1 = wpO.xz.mul(0.06).add(vec2(time.mul(0.018), time.mul(0.012)));
+    const nUV2 = wpO.xz.mul(0.11).sub(vec2(time.mul(0.014), time.mul(0.022)));
     const nMap = texture(oceanNormalTex, nUV1).rgb.add(texture(oceanNormalTex, nUV2).rgb).sub(1.0);
-    const sx = cos(wpO.x.mul(0.14).add(wpO.z.mul(0.11)).add(time.mul(1.05))).mul(0.095).add(nMap.x.mul(0.26));
-    const sz = sin(wpO.z.mul(0.38).add(wpO.x.mul(0.16)).sub(time.mul(1.85))).mul(-0.085).add(nMap.y.mul(0.26));
+    const sx = cos(wpO.x.mul(0.14).add(wpO.z.mul(0.11)).add(time.mul(1.05))).mul(0.095).add(nMap.x.mul(0.28));
+    const sz = sin(wpO.z.mul(0.38).add(wpO.x.mul(0.16)).sub(time.mul(1.85))).mul(-0.085).add(nMap.y.mul(0.28));
     const N = normalize(vec3(sx.negate(), float(1.0), sz.negate()));
     const V = normalize(cameraPosition.sub(wpO));
     const F = float(0.03).add(float(0.97).mul(pow(float(1.0).sub(max(dot(N, V), 0.0)), 4.6)));
     const R = reflect(V.negate(), N);
-    const skyRefl = mix(vec3(0.94, 0.80, 0.68), vec3(0.16, 0.36, 0.60), clamp(R.y.mul(1.8), 0.0, 1.0));
+    const skyRefl = mix(vec3(0.92, 0.82, 0.72), vec3(0.14, 0.44, 0.78), clamp(R.y.mul(1.8), 0.0, 1.0));
     const H = normalize(sunVec.add(V));
-    const spec = pow(max(dot(N, H), 0.0), 48.0).mul(0.58).add(pow(max(dot(N, H), 0.0), 380.0).mul(3.8));
-    const deepSea = mix(vec3(0.02, 0.11, 0.17), vec3(0.05, 0.22, 0.28), clamp(waveH.mul(0.8).add(0.45), 0.0, 1.0));
-    const foam = smoothstep(0.34, 0.60, waveH.add(nMap.x.mul(0.24))).mul(0.35);
-    const lit = mix(deepSea, skyRefl, clamp(F.mul(0.88), 0.10, 0.92)).add(vec3(1.0, 0.90, 0.72).mul(spec)).add(vec3(0.88, 0.92, 0.94).mul(foam));
-    const distFade = smoothstep(float(85.0), float(250.0), cameraPosition.sub(wpO).length()).mul(0.76);
-    return mix(lit, vec3(0.88, 0.82, 0.76), distFade);
+    const spec = pow(max(dot(N, H), 0.0), 48.0).mul(0.55).add(pow(max(dot(N, H), 0.0), 360.0).mul(3.6));
+    const shallow = smoothstep(float(-32.0), float(-15.5), wpO.x).mul(smoothstep(float(-18.0), float(14.0), wpO.z));
+    const cobalt = mix(vec3(0.016, 0.22, 0.50), vec3(0.03, 0.34, 0.62), clamp(waveH.mul(0.8).add(0.45), 0.0, 1.0));
+    const turquoise = vec3(0.06, 0.48, 0.54);
+    const waterCol = mix(cobalt, turquoise, shallow);
+    const surfBand = smoothstep(float(-22.5), float(-18.5), wpO.x).mul(float(1.0).sub(smoothstep(float(-18.5), float(-14.5), wpO.x)));
+    const surfWave = sin(wpO.x.mul(1.4).add(time.mul(2.4)).add(nMap.x.mul(3.0))).mul(0.5).add(0.5);
+    const foam = smoothstep(0.36, 0.62, waveH.add(nMap.x.mul(0.24))).mul(0.32).add(surfBand.mul(pow(surfWave, 2.2)).mul(0.58));
+    const lit = mix(waterCol, skyRefl, clamp(F.mul(0.82), 0.08, 0.88)).add(vec3(1.0, 0.92, 0.76).mul(spec)).add(vec3(0.92, 0.96, 0.98).mul(clamp(foam, 0.0, 0.85)));
+    const distFade = smoothstep(float(95.0), float(260.0), cameraPosition.sub(wpO).length()).mul(0.72);
+    return mix(lit, vec3(0.86, 0.83, 0.80), distFade);
   })();
   const ocean = new THREE.Mesh(seaGeom, oceanMat);
   ocean.position.set(-18, -5.05, -16); scene.add(ocean);
+  const updateStackDolphin = buildMangawhaiStackAndDolphin(scene, rockTex, rockNorm);
 
   // === LUXURY MOTOR YACHT IN THE BAY (clickable -> Yacht Configurator!) ===
   const yacht = buildLuxuryMotorYacht(scene, new THREE.Vector3(-26.5, -5.0, 6.5), 0.58);
@@ -1274,26 +1656,40 @@ async function boot() {
   const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 1.52, 12), brushedBrassMat); stem.position.y = 0.76; lampGroup.add(stem);
   const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.34, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xf6ebd8, emissive: 0xffd298, emissiveIntensity: 0.45, roughness: 0.9, side: THREE.DoubleSide })); shade.position.y = 1.48; lampGroup.add(shade);
 
-  let franklinGroup = null, franklinBaseScale = 1, franklinBaseY = 0.16;
-  Promise.all([gltfLoader.loadAsync(ASSET_BASE + 'mid_century_lounge_chair.glb'), gltfLoader.loadAsync(ASSET_BASE + 'living-room-dog.glb')]).then(([chairGltf, dogGltf]) => {
-    const chair = chairGltf.scene, cbb = new THREE.Box3().setFromObject(chair), cScale = 0.84 / Math.max(0.01, cbb.getSize(new THREE.Vector3()).y);
-    chair.traverse(n => { if (n.isMesh) { n.castShadow = n.receiveShadow = true; n.userData.showcase = interiorHit; if (n.material) { n.material = n.material.clone(); n.material.roughness = n.material.metalness > 0.38 ? 0.32 : 0.52; } } });
-    chair.scale.setScalar(cScale); chair.rotation.y = -2.18; chair.position.set(0.32, 0.155 - cbb.min.y * cScale, -2.62); archInteriorGroup.add(chair);
-    const dog = dogGltf.scene, dbb = new THREE.Box3().setFromObject(dog), dScale = 0.34 / Math.max(0.01, dbb.getSize(new THREE.Vector3()).y);
-    const franklinHit = { label: 'Franklin · WebGPU Fur Showcase', path: '/manu/franklin-dachshund-fur.html' };
-    dog.traverse(n => { if (n.isMesh) { n.castShadow = n.receiveShadow = true; n.userData.showcase = franklinHit; } });
-    dog.scale.setScalar(dScale); dog.rotation.y = 0.65; franklinBaseY = 0.165 - dbb.min.y * dScale;
-    dog.position.set(-2.55, franklinBaseY, -2.35); archInteriorGroup.add(dog);
-    franklinGroup = dog; franklinBaseScale = dScale;
-  }).catch(() => {});
+  // Original sculpted NZ oak & natural linen lounge chair (zero external GLB)
+  const originalChair = buildOriginalLoungeChair(sofaTimber, linenMat, weltMat, brushedBrassMat, interiorHit);
+  originalChair.position.set(0.32, 0.145, -2.62);
+  originalChair.rotation.y = -2.18;
+  archInteriorGroup.add(originalChair);
 
-  // Hyper-Realistic Nature Aquascape (clickable -> Amano Aquarium Studio!)
-  let aquarium = { update: () => {} };
+  // Lazy-load Franklin (3.6 MB) only when the camera nears the pavilion interior
+  let franklinGroup = null, franklinBaseScale = 1, franklinBaseY = 0.16, franklinLoading = false;
+  const ensureFranklinLoaded = () => {
+    if (franklinLoading) return;
+    franklinLoading = true;
+    gltfLoader.loadAsync(ASSET_BASE + 'living-room-dog.glb').then((dogGltf) => {
+      const dog = dogGltf.scene, dbb = new THREE.Box3().setFromObject(dog), dScale = 0.34 / Math.max(0.01, dbb.getSize(new THREE.Vector3()).y);
+      const franklinHit = { label: 'Franklin · WebGPU Fur Showcase', path: '/manu/franklin-dachshund-fur.html' };
+      dog.traverse(n => { if (n.isMesh) { n.castShadow = !isMobile; n.receiveShadow = true; n.userData.showcase = franklinHit; } });
+      applyFranklinVolumetricFur(dog, sunVec, isMobile ? 4 : 10);
+      dog.scale.setScalar(dScale); dog.rotation.y = 0.65; franklinBaseY = 0.165 - dbb.min.y * dScale;
+      dog.position.set(-2.55, franklinBaseY, -2.35); archInteriorGroup.add(dog);
+      franklinGroup = dog; franklinBaseScale = dScale;
+    }).catch(() => {});
+  };
+
+  // Lazy-load Hyper-Realistic Nature Aquascape after Frame 1 (or when scrolling toward pavilion)
+  let aquarium = { update: () => {} }, aquariumLoading = false;
   const aqHit = { label: 'Nature Aquascape Studio', path: '/nz-planting-studio/assembl-amano-aquarium-studio.html' };
-  buildPhotorealAquarium(archWallsGroup, new THREE.Vector3(-1.65, 1.62, -6.04)).then((aq) => {
-    aquarium = aq;
-    aq.group.traverse(n => { if (n.isMesh) n.userData.showcase = aqHit; });
-  }).catch((e) => console.warn('Aquarium load:', e));
+  const ensureAquariumLoaded = () => {
+    if (aquariumLoading) return;
+    aquariumLoading = true;
+    buildPhotorealAquarium(archWallsGroup, new THREE.Vector3(-1.65, 1.62, -6.04)).then((aq) => {
+      aquarium = aq;
+      aq.group.traverse(n => { if (n.isMesh) n.userData.showcase = aqHit; });
+    }).catch((e) => console.warn('Aquarium load:', e));
+  };
+  if (!isMobile) setTimeout(ensureAquariumLoaded, 2200);
 
   // === INFINITY POOL WITH KATE'S WORLEY CAUSTICS (clickable -> Pool Configurator!) ===
   const poolHit = { label: 'Architectural Pool Configurator', path: '/nz-planting-studio/assembl-pool-configurator.html' };
@@ -1364,7 +1760,9 @@ async function boot() {
   // Delicate Kōwhai framing trees + Nīkau + Ponga (big foreground Pōhutukawa REMOVED!)
   const gardenGroup = new THREE.Group(); scene.add(gardenGroup);
   const gardenHit = { label: 'Landscape, Garden & Pool Pro', path: '/nz-planting-studio/assembl-landscape-pool-pro.html' };
-  const planting = new CoastalPlantingEngine(gardenGroup, groundHeight, sunDir);
+  const barkTex = loadTex('pohutukawa-bark.webp', 2, 2, true);
+  const barkNorm = loadTex('pohutukawa-bark-n.webp', 2, 2, false);
+  const planting = new CoastalPlantingEngine(gardenGroup, groundHeight, sunDir, barkTex, barkNorm, !isMobile);
   planting.addFeatureGroup('kowhai', [[9.8, -1.8, 1.05], [10.6, 3.2, 0.88], [-10.2, -2.4, 1.02], [-9.4, 2.8, 0.86]]);
   planting.addFeatureGroup('ponga', [[8.4, -3.2, 1.04], [9.0, 0.8, 0.92], [-8.6, -2.8, 1.02], [-9.2, 0.2, 0.90]]);
   planting.addFeatureGroup('nikau', [[9.4, -5.2, 1.04], [8.0, -6.2, 0.92], [-9.0, -5.4, 1.00]]);
@@ -1384,12 +1782,12 @@ async function boot() {
     for (const b of planting.beds) if (pointInPolygon(x, z, b.points)) return true;
     return false;
   };
-  buildFineGrassField(gardenGroup, groundHeight, isGrassExcluded, sunDir);
+  buildFineGrassField(gardenGroup, groundHeight, isGrassExcluded, sunDir, isMobile ? 1600 : 4200);
   buildCushionMoss(gardenGroup, groundHeight, [[7.2, 4.9, 1.5, 30], [8.1, 3.6, 1.1, 20], [-9.8, 2.5, 1.6, 30], [-8.2, 5.4, 1.2, 22]]);
 
   // Proper Meshed, Rigged Manu Birds (Tūī, Kōtare, Pīwakawaka) flying gracefully over the coastal dunes & pavilion!
   const perchPoint = new THREE.Vector3(8.5, 2.55, 2.2);
-  const manuHit = { label: 'Manu — Rigged NZ Native Birds', path: '/manu/' };
+  const manuHit = { label: 'Manu: Rigged NZ Native Birds', path: '/manu/' };
   let flock = { update: () => {} };
   try {
     flock = buildManuFlock(perchPoint);
@@ -1491,10 +1889,14 @@ async function boot() {
   const setBeat = (el, v) => { if (!el) return; const c = Math.max(0, Math.min(1, v)); el.style.opacity = c.toFixed(3); el.style.transform = `translate3d(0,${((1 - c) * 18).toFixed(1)}px,0)`; el.style.pointerEvents = c > 0.35 ? 'auto' : 'none'; };
 
   const clock = new THREE.Clock(), camPos = new THREE.Vector3(), lookPos = new THREE.Vector3(), projV = new THREE.Vector3();
+  const heroPoster = document.getElementById('hero-poster');
+  let firstFramePainted = false;
   targetScroll = readScroll(); smoothScroll = targetScroll;
 
   renderer.setAnimationLoop(() => {
     const dt = Math.min(0.05, clock.getDelta()), t = clock.getElapsedTime();
+    // Pause live 3D rendering when tab is hidden or hero is scrolled off screen
+    if (document.hidden || window.scrollY > window.innerHeight * 5.2) return;
     smoothScroll += (targetScroll - smoothScroll) * (1 - Math.exp(-6.5 * dt));
     spx += (px - spx) * (1 - Math.exp(-4 * dt)); spy += (py - spy) * (1 - Math.exp(-4 * dt));
     camPath.getPointAt(smoothScroll, camPos); lookPath.getPointAt(smoothScroll, lookPos);
@@ -1505,8 +1907,10 @@ async function boot() {
     camPos.x += spx * par; camPos.y -= spy * par * 0.40;
     camera.position.copy(camPos); camera.lookAt(lookPos);
 
-    // House-builds-itself sequence across scroll 0.30..0.52
+    // Trigger lazy loads for interior aquarium and Franklin as user scrolls toward the house
     const s = smoothScroll;
+    if (s > 0.30) ensureAquariumLoaded();
+    if (s > 0.56) ensureFranklinLoaded();
     const planAlpha = beatWin(s, 0.28, 0.34, 0.48, 0.54);
     floorPlan.mat.opacity = planAlpha * 0.92;
     floorPlan.mesh.visible = planAlpha > 0.01;
@@ -1530,6 +1934,7 @@ async function boot() {
     flock.update(dt, t);
     aquarium.update(t);
     yacht.update(t);
+    updateStackDolphin(t);
     updateOutdoorFire(t);
     updateIndoorFire(t);
 
@@ -1561,6 +1966,10 @@ async function boot() {
     if (hint) hint.style.opacity = String(Math.max(0, 1 - s * 10));
     if (progFill) progFill.style.transform = `scaleX(${Math.max(0.03, s).toFixed(4)})`;
     renderer.render(scene, camera);
+    if (!firstFramePainted) {
+      firstFramePainted = true;
+      if (heroPoster) heroPoster.classList.add('is-live');
+    }
   });
 }
 
