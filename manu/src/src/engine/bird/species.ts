@@ -117,6 +117,8 @@ export interface TailDef {
   /** direction the folded tail points, degrees below horizontal (toward -Z) */
   droop: number;
   restFan: number; // degrees per feather, folded
+  /** extra roof (V) roll per rectrix pair when folded, degrees; gives the closed tail depth in side view (default 0) */
+  vee?: number;
   maxFan: number; // degrees per feather, fully fanned
   color: number;
   /** outer rectrices in another colour: from = 0 (central pair) … 1 (outermost) */
