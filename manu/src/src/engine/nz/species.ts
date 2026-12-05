@@ -260,7 +260,10 @@ const songbirdBehaviour = {
 // Proportions read off side-on photographs (see docs/manu/proportions.md): posture, torso depth
 // and width, head height, where the head sits, tail and heel angles. Lengths come from MEASURED.
 const SHELL: Record<string, ShellDef> = {
-  tui: { posture: 48, depth: 0.68, width: 0.84, headH: 0.78, headW: 0.86, headPitch: 7, neck: [0.08, 0.24], billDepth: 0.30, billDroop: 0.14, eye: 0.18, tailDroop: 50, tailShape: [1, 0.94], tailWidth: 0.19, heel: 24, cover: 0.42, toe: 0.72, crop: 1.12, crown: 1.18, neckPinch: 0.86, rumpTaper: 0.88, billProfile: 'honeyeater' },
+  // tūī: its own profile, not a stretched hummingbird. Sleek and deep-chested but longer than
+  // deep (blackbird-like torso, depth about 0.55 of its length), a small rounded head on a short
+  // visible neck, body held at about 44 degrees with the broad tail carried on in line below it.
+  tui: { posture: 44, depth: 0.55, width: 0.8, headH: 0.74, headW: 0.84, headPitch: 6, neck: [0.1, 0.3], billDepth: 0.34, billDroop: 0.13, eye: 0.17, tailDroop: 52, tailShape: [1, 0.95], tailWidth: 0.25, heel: 22, cover: 0.34, toe: 0.74, torso: 1.06, crop: 1.04, crown: 1.06, neckPinch: 0.8, rumpTaper: 0.8, shoulder: 0.3, billProfile: 'honeyeater' },
   korimako: { posture: 38, depth: 0.74, width: 0.84, headH: 0.84, headW: 0.86, headPitch: 4, neck: [0.12, 0.24], billDepth: 0.32, billDroop: 0.10, eye: 0.20, tailDroop: 24, tailShape: [0.96, 1], tailWidth: 0.20, heel: 28, cover: 0.48, toe: 0.70, crop: 1.12, crown: 1.18, neckPinch: 0.88, rumpTaper: 0.90, billProfile: 'honeyeater' },
   piwakawaka: { posture: 24, depth: 1.02, width: 0.92, headH: 1.08, headW: 0.94, headPitch: 0, neck: [0.02, 0.16], billDepth: 0.44, billDroop: 0.02, eye: 0.26, tailDroop: -24, tailShape: [1, 0.88], tailWidth: 0.18, heel: 20, cover: 0.56, toe: 0.70, torso: 1.24, crop: 1.24, crown: 1.28, neckPinch: 0.94, rumpTaper: 1.08, billProfile: 'flycatcher' },
   tauhou: { posture: 40, depth: 0.88, width: 0.88, headH: 0.94, headW: 0.90, headPitch: 2, neck: [0.08, 0.22], billDepth: 0.34, billDroop: 0.06, eye: 0.24, tailDroop: 34, tailShape: [1, 1], tailWidth: 0.20, heel: 24, cover: 0.50, toe: 0.70, crop: 1.16, crown: 1.20, neckPinch: 0.90, rumpTaper: 0.96, billProfile: 'insectivore' },
@@ -281,30 +284,32 @@ export const TUI: Species = measured('tui', SHELL.tui, {
   skin: 0x141110,
   shading: { flank: 0.75, under: 0.7, patch: 0.25, gold: 0x5a3c14, goldAmount: 0.3 },
   looks: {
-    body: look({ width: 0.0252, base: 0x0b0c10, tip: 0x181b21, iri: 0x2a5a96, iriGraze: 0x5a2a86, iriStrength: 0.2, iriPower: 6, sparkle: 0.5 }),
-    belly: look({ width: 0.0277, aspect: 2.5, rowStep: 0.24, lift: 0.95, loose: 0.5, base: 0x120e0b, tip: 0x261e17, iri: 0x2a4a5a, iriGraze: 0x3a2a4a, iriStrength: 0.07, sparkle: 0.6 }),
-    flank: look({ width: 0.0302, aspect: 2.8, rowStep: 0.24, lift: 1.0, loose: 0.61, base: 0x160f09, tip: 0x2f2216, iri: 0x3a4a3a, iriGraze: 0x4a3a2a, iriStrength: 0.04 }),
-    down: look({ width: 0.04, aspect: 2.6, tilt: 26, lift: 1.4, loose: 1, base: 0x161210, tip: 0x302824 }),
-    back: look({ width: 0.0252, base: 0x140f0a, tip: 0x302416, iri: 0x3a7a3a, iriGraze: 0x8a5a1a, iriStrength: 0.19, iriPower: 7, loose: 0.32, sparkle: 0.45 }),
-    scapular: look({ width: 0.0353, aspect: 3.3, rowStep: 0.24, tilt: 18, lift: 0.8, base: 0x130f0b, tip: 0x2c2318, iri: 0x3a8a4a, iriGraze: 0x7a5a1a, iriStrength: 0.18, iriPower: 6 }),
-    breast: look({ width: 0.0252, aspect: 2.0, rowStep: 0.3, loose: 0.29, base: 0x0a0b0e, tip: 0x15171d, iri: 0x2a64a6, iriGraze: 0x6a3ab0, iriStrength: 0.21, iriPower: 6, iriAlign: 0.2, iriAim: [0, -0.2, 1], sparkle: 0.5 }),
-    throat: look({ width: 0.022, aspect: 1.9, rowStep: 0.32, loose: 0.35, base: 0x08090c, tip: 0x13151b, iri: 0x2a70b6, iriGraze: 0x7a3ad0, iriStrength: 0.28, iriPower: 7, iriAlign: 0.3, iriAim: [0, -0.3, 1], sparkle: 0.45 }),
-    head: look({ width: 0.018, aspect: 1.8, rowStep: 0.34, lift: 0.45, loose: 0.27, fuzz: 0.2, base: 0x08090d, tip: 0x13161c, iri: 0x2a8a9a, iriGraze: 0x6a3aa0, iriStrength: 0.25, iriPower: 7, sparkle: 0.4 }),
-    face: look({ width: 0.014, aspect: 1.6, rowStep: 0.3, tilt: 7, lift: 0.2, loose: 0.43, fuzz: 0.5, base: 0x060607, tip: 0x0e0f12, iri: 0x2a5a8a, iriGraze: 0x3a2a6a, iriStrength: 0.1 }),
+    body: look({ width: 0.0252, lift: 0.5, loose: 0.14, fuzz: 0.04, tilt: 8, base: 0x0b0c10, tip: 0x181b21, iri: 0x2a5a96, iriGraze: 0x5a2a86, iriStrength: 0.2, iriPower: 6, sparkle: 0.5 }),
+    belly: look({ width: 0.0277, aspect: 2.6, rowStep: 0.24, tilt: 8, lift: 0.5, loose: 0.16, fuzz: 0.05, base: 0x0d0b0a, tip: 0x1c1712, iri: 0x2a4a5a, iriGraze: 0x3a2a4a, iriStrength: 0.07, sparkle: 0.6 }),
+    flank: look({ width: 0.0302, aspect: 2.9, rowStep: 0.24, tilt: 8, lift: 0.5, loose: 0.18, fuzz: 0.05, base: 0x120d09, tip: 0x2a1e13, iri: 0x3a4a3a, iriGraze: 0x4a3a2a, iriStrength: 0.04 }),
+    down: look({ width: 0.03, aspect: 2.6, tilt: 12, lift: 0.5, loose: 0.3, base: 0x161210, tip: 0x302824 }),
+    back: look({ width: 0.0252, lift: 0.45, fuzz: 0.04, tilt: 8, base: 0x150f09, tip: 0x3a2a17, iri: 0x3a7a3a, iriGraze: 0x8a5a1a, iriStrength: 0.19, iriPower: 7, loose: 0.12, sparkle: 0.45 }),
+    scapular: look({ width: 0.0353, aspect: 3.3, rowStep: 0.24, tilt: 10, lift: 0.45, loose: 0.12, fuzz: 0.04, base: 0x130f0b, tip: 0x2c2318, iri: 0x3a8a4a, iriGraze: 0x7a5a1a, iriStrength: 0.18, iriPower: 6 }),
+    breast: look({ width: 0.0252, aspect: 2.1, rowStep: 0.3, tilt: 8, lift: 0.5, loose: 0.12, fuzz: 0.04, base: 0x0a0b0e, tip: 0x15171d, iri: 0x2a64a6, iriGraze: 0x6a3ab0, iriStrength: 0.21, iriPower: 6, iriAlign: 0.2, iriAim: [0, -0.2, 1], sparkle: 0.5 }),
+    throat: look({ width: 0.022, aspect: 1.9, rowStep: 0.32, tilt: 8, lift: 0.5, loose: 0.14, fuzz: 0.05, base: 0x08090c, tip: 0x13151b, iri: 0x2a70b6, iriGraze: 0x7a3ad0, iriStrength: 0.28, iriPower: 7, iriAlign: 0.3, iriAim: [0, -0.3, 1], sparkle: 0.45 }),
+    head: look({ width: 0.018, aspect: 1.8, rowStep: 0.34, tilt: 8, lift: 0.3, loose: 0.12, fuzz: 0.06, base: 0x08090d, tip: 0x13161c, iri: 0x2a8a9a, iriGraze: 0x6a3aa0, iriStrength: 0.25, iriPower: 7, sparkle: 0.4 }),
+    face: look({ width: 0.014, aspect: 1.6, rowStep: 0.3, tilt: 7, lift: 0.15, loose: 0.2, fuzz: 0.15, base: 0x060607, tip: 0x0e0f12, iri: 0x2a5a8a, iriGraze: 0x3a2a6a, iriStrength: 0.1 }),
     // the lacy collar: fine filaments, dark with pale grey-white shafts showing through
     lace: look({ width: 0.0045, aspect: 8, rowStep: 0.2, tilt: 10, lift: 0.7, cup: 0.05, round: 0.15, loose: 1, fuzz: 0.6, base: 0x0b0c0f, tip: 0x6e706e, jitter: 1 }),
     // poi: two round, curled white tufts at the throat
-    poi: look({ width: 0.02, aspect: 2.6, rowStep: 0.1, tilt: 72, lift: 2, cup: 1, round: 0.4, loose: 1, fuzz: 1, base: 0xc8c7c0, tip: 0xfdfcf7, jitter: 1.1 }),
-    covert: look({ width: 0.0386, aspect: 2.6, rowStep: 0.33, tilt: 9, lift: 0.7, loose: 0.29, base: 0x130f0b, tip: 0x2a2014, iri: 0x3a7a4a, iriGraze: 0x6a5a2a, iriStrength: 0.14, iriPower: 6 }),
-    undertail: look({ width: 0.04, aspect: 2.9, rowStep: 0.26, tilt: 10, lift: 0.8, loose: 0.5, base: 0x100e0d, tip: 0x221e1a }),
+    poi: look({ width: 0.011, aspect: 1.25, rowStep: 0.07, tilt: 38, lift: 1.1, cup: 1, round: 0.9, loose: 0.8, fuzz: 1, base: 0xc8c7c0, tip: 0xfdfcf7, jitter: 1.1 }),
+    covert: look({ width: 0.0386, aspect: 2.6, rowStep: 0.33, tilt: 7, lift: 0.45, loose: 0.14, base: 0x130f0b, tip: 0x2a2014, iri: 0x3a7a4a, iriGraze: 0x6a5a2a, iriStrength: 0.14, iriPower: 6 }),
+    undertail: look({ width: 0.04, aspect: 2.9, rowStep: 0.26, tilt: 7, lift: 0.45, loose: 0.16, base: 0x100e0d, tip: 0x221e1a }),
     wingCovert: look({ width: 0.03, aspect: 2.3, rowStep: 0.4, tilt: 7, lift: 0, round: 0.8, loose: 0.22, fuzz: 0, base: 0x101012, tip: 0x202026, iri: 0x3a5a8a, iriGraze: 0x4a3a6a, iriStrength: 0.16, iriPower: 6, sparkle: 0.5 }),
   },
   tracts: coat([
     { name: 'lace', look: 'lace', region: { kind: 'band', s: [5.5, 6.4], phi: [0.66, 0.97], soft: 0.9 } },
-    { name: 'poi', look: 'poi', region: { kind: 'blob', at: [6.68, 0.112], r: [0.30, 0.059], soft: 0.25 } },
+    { name: 'poi', look: 'poi', region: { kind: 'blob', at: [6.9, 0.12], r: [0.3, 0.06], soft: 0.25 } },
   ]),
   wing: { ...base.wing, rest: { ...base.wing.rest, from: [5.05, 96], to: [0.58, 146], width: [0.055, 0.116, 0.032], height: 0.029 }, color: 0x151412, sheen: 0x3a3c52, bar: { rows: [0.66, 1], v: [-0.1, 0.7], base: 0xc8c8c2, tip: 0xf4f4ee } },
-  tail: { ...base.tail, rectrices: 6, color: 0x121418 },
+  tail: { ...base.tail, rectrices: 6, restFan: 2.2, color: 0x121418 },
+  // sleek, glossy contour feathers lying flat: one thin fuzz shell, not a downy halo
+  plumage: { fuzzLayers: 1 },
   legs: { ...base.legs, color: 0x141110 },
   behaviour: { ...songbirdBehaviour, billUp: 8 },
 });
