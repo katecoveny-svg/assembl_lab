@@ -206,11 +206,11 @@ function buildGlow() {
   while (placed < N && guard++ < N * 20) {
     if (!crack || crack.left <= 0) {
       let s0; do { s0 = 0.06 + rnd() * 0.94; } while (rnd() > 0.05 + grotto(s0) + 0.3 * smooth(0.3, 0.5, s0) + 0.4 * smooth(0.7, 0.9, s0));
-      crack = { s: s0, th: Math.PI / 2 + (rnd() - 0.5) * 2.7, a: rnd() * 6.2832, left: 6 + Math.floor(rnd() * 30) };
+      crack = { s: s0, th: Math.PI / 2 + (rnd() - 0.5) * 2.7, a: rnd() * 6.2832, left: 3 + Math.floor(rnd() * 8) };
     }
     crack.left--;
-    crack.a += (rnd() - 0.5) * 0.9;
-    const step = 0.18 + rnd() * 0.3;
+    crack.a += (rnd() - 0.5) * 2.4;
+    const step = 0.08 + rnd() * 0.2;
     crack.s += Math.cos(crack.a) * step / LEN; crack.th += Math.sin(crack.a) * step / 7;
     if (crack.s < 0.05 || crack.s > 0.999 || crack.th < 0.25 || crack.th > Math.PI - 0.25) { crack.left = 0; continue; }
     if (rnd() < 0.2) continue; // gaps along the crack
@@ -278,7 +278,7 @@ const glowMat = new THREE.ShaderMaterial({
       float d = -mv.z;
       d = max(d, 0.05); float sz0 = uPx * (0.05*400.) / d; float sz = min(sz0, uCap);
       vSz = sz;
-      vB *= exp(-d*.028) * smoothstep(.5, 2.0, d) * min(1., pow(uCap/sz0, 1.2));
+      vB *= exp(-d*.028) * smoothstep(.5, 2.0, d) * mix(.55, 1., smoothstep(3., 10., d)) * min(1., pow(uCap/sz0, 1.2));
       vB = clamp(vB, 0., 4.);
       gl_PointSize = max(sz, 2.8);
       vB *= min(1., sz*sz/(1.6*1.6) + .0) ;       // energy-conserving when sub-pixel
@@ -290,7 +290,7 @@ const glowMat = new THREE.ShaderMaterial({
     void main(){
       vec2 c = gl_PointCoord*2.-1.; float r2 = dot(c,c); if(r2>1.) discard;
       float core = exp(-r2*12.); float halo = exp(-r2*4.)*.16;
-      vec3 col = mix(uGlowCol, vec3(.75,.95,1.), core*.4);
+      vec3 col = mix(uGlowCol, vec3(.55,.9,1.), core*.25);
       gl_FragColor = vec4(min(col*(core*150.0+halo*1.6*2.*(1.-.5*uDark))*vB*(1.+.5*uDark), vec3(GLOWCLAMP)), 1.);
     }`,
 });
@@ -417,7 +417,7 @@ function buildRope() {
   const m = new THREE.Mesh(g, darkMat); m.frustumCulled = false; return m;
 }
 const rope = buildRope();
-const shaft = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 1.2, 16, 32, 1, true), new THREE.ShaderMaterial({
+const shaft = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 1.6, 18, 32, 1, true), new THREE.ShaderMaterial({
   uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   vertexShader: `varying vec3 vP; varying vec2 vUv; varying vec3 vN; void main(){ vUv=uv; vP=(modelMatrix*vec4(position,1.)).xyz; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
   fragmentShader: `uniform float uTime, uDark; varying vec3 vP; varying vec2 vUv; varying vec3 vN;
@@ -425,7 +425,7 @@ const shaft = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 1.2, 16, 32, 1, tru
     void main(){ vec3 V=normalize(cameraPosition-vP); float edge=pow(abs(dot(normalize(vN),V)),1.5);
       float n=fbm(vec3(vP.x*1.2, vP.y*.3+uTime*.03, vP.z*.25));
       float a = edge * smoothstep(0.,.35,vUv.y) * (.4+.9*n) * (1.-uDark);
-      gl_FragColor=vec4(vec3(1.,.98,.9)*a*.5,1.); }`,
+      gl_FragColor=vec4(vec3(1.,.98,.9)*a*.9,1.); }`,
 }));
 shaft.rotation.x = -Math.PI / 2 - 0.32; shaft.position.set(0.6, 2.6, 2.0); shaft.frustumCulled = false;
 scene.add(boat, rope, shaft);
@@ -527,7 +527,7 @@ const waterShader = {
       vec3 V = normalize(cameraPosition - vW);
       vec3 nW = normalize(vec3(-g.x*.6, 1., -g.y*.6));
       float fres = .02 + .98*pow(1.-max(dot(V,nW),0.),5.); fres = .6 + .4*fres;
-      vec3 col = refl*fres*.92 + uGlowCol*crest*.025;
+      vec3 col = refl*fres*.92*mix(.45, 1., smoothstep(2., 12., length(cameraPosition - vW))) + uGlowCol*crest*.025;
       gl_FragColor = vec4(col,1.);
     }`,
 };
@@ -581,8 +581,8 @@ const finalMat = new THREE.ShaderMaterial({
       #endif
       // chromatic fringe toward the edges
       vec2 cc = vUv-.5; float r2 = dot(cc,cc);
-      col.r = mix(col.r, texture2D(tC, vUv - cc*.0012).r, .5);
-      col.b = mix(col.b, texture2D(tC, vUv + cc*.0012).b, .5);
+      
+      
       col *= uExp * (1.+ .25*uDark);
       col = aces(col);
       col *= mix(1.-r2*1.25, 1.-r2*1.8, uDark);  // vignette
