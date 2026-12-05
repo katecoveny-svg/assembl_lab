@@ -1,6 +1,7 @@
 # Titiwai — Waitomo glow-worm caves: code sources
 
 - three.js r187 (MIT, (c) 2010-2026 three.js authors) — bundled. Includes the Reflector, UnrealBloomPass, FullScreenQuad and BufferGeometryUtils addons.
+- Water slope-normal + Schlick Fresnel approach: after Kate's `configure/pool/water.js`.
 - Thin-lens gather (golden-angle spiral with per-pixel spin; a farther sample may reach no further than the pixel's own disc): ported from TSL to GLSL from Akella's codevember 2026, `24-nest/src/lens.ts` (reused with permission, no licence file).
 - Cave shape, limestone shading, glow-worm / silk-thread / droplet shaders, drip ripples and synthesised sound: written for assembl lab.
 
