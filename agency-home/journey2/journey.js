@@ -38,7 +38,7 @@ const CAPTIONS = [
 const SCENES = {
   cave: { layer: $('layer-cave'), origin: LAB, src: () => `${LAB}/nz-planting-studio/waitomo-glowworm-caves?embed=hero&path=exit${phone ? '&quality=low' : ''}`, msg: (t) => ({ type: 'assembl-hero-scroll', t }), readyType: 'assembl-hero-ready', showOnLoad: 2200, title: 'Glow-worms in a cave, drawn live in your browser' },
   city: { layer: $('layer-city'), origin: LAB, src: () => `${LAB}/landing/?embed=hero`, msg: (t) => ({ type: 'assembl-hero-scroll', t }), readyType: 'assembl-hero-ready', showOnLoad: 900, title: 'Auckland from LINZ LiDAR, drawn live' },
-  house: { layer: $('layer-house'), origin: location.origin, src: (t) => `/journey2/house.html?embed=journey&t=${t.toFixed(3)}`, msg: (t) => ({ type: 'assembl-house-t', t }), readyType: 'assembl-house-ready', showOnLoad: 0, title: 'The pavilion house, drawn live' }
+  house: { layer: $('layer-house'), origin: location.origin, src: (t) => `/journey2/house?embed=journey&t=${t.toFixed(3)}`, msg: (t) => ({ type: 'assembl-house-t', t }), readyType: 'assembl-house-ready', showOnLoad: 0, title: 'The pavilion house, drawn live' }
 };
 let live = null;          // name of the scene that should be live
 let switchTimer = 0;
