@@ -691,6 +691,8 @@ class CoastalPlantingEngine {
         const shift = vec3(float(1).add(hue.mul(0.05)), float(1).add(hue.mul(0.03)), float(1).sub(hue.mul(0.04)));
         return texture(cardTex, uv()).rgb.mul(shift);
       })();
+      // colorNode returns rgb only, so feed the card's alpha back in, or alphaTest sees 1 and the cut-out area renders black
+      cMat.opacityNode = texture(cardTex, uv()).a;
       cMat.emissiveNode = Fn(() => {
         const vDir = normalize(cameraPosition.sub(positionWorld));
         const back = pow(clamp(dot(vDir, sunDirU.negate()), 0.0, 1.0), float(2.4));
