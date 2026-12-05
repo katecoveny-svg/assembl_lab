@@ -133,7 +133,7 @@ float fbm(vec3 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*noise(p); p*=2.07
 
 const U = {
   uTime: { value: 0 }, uEntr: { value: new THREE.Vector3(0, 2.5, 9) }, uDark: { value: 0 },
-  uGlowCol: { value: new THREE.Color(0.30, 0.95, 0.88) }, uDist: { value: new THREE.Vector4(0, -99, 0, -99) },
+  uGlowCol: { value: new THREE.Color(0.22, 0.80, 1.0) }, uDist: { value: new THREE.Vector4(0, -99, 0, -99) },
 };
 const rockMat = new THREE.ShaderMaterial({
   uniforms: U,
@@ -167,19 +167,21 @@ const rockMat = new THREE.ShaderMaterial({
       vec3 Lg = normalize(vCen.xyz - vP);
       float dg = length(vCen.xyz - vP);
       float diff = max(dot(n,Lg),0.)*.75 + .25*max(-n.y,0.);
-      vec3 col = lime * uGlowCol * diff * glow * (0.085 / (1. + dg*.08)) * (1.-.55*uDark);
+      vec3 col = lime * uGlowCol * diff * glow * (0.05 / (1. + dg*.08)) * (1.-.5*uDark);
       vec3 Hh = normalize(Lg+V); float sp = pow(max(dot(n,Hh),0.), mix(18.,140.,wet));
-      col += uGlowCol * sp * wet * glow * .12 * (1.-.4*uDark);
+      col += uGlowCol * sp * wet * glow * .10;
+      float rim = pow(1.-max(dot(n,V),0.), 4.) * smoothstep(-.2,.6,dot(n,Lg));
+      col += uGlowCol * rim * glow * wet * .05;
       // daylight spilling in from the entrance
       vec3 Le = uEntr - vP; float de = length(Le); Le/=de;
-      float ent = 2.2 / (1. + de*de*.09) * exp(-de*.045);
+      float ent = 0.7 / (1. + de*de*.09) * exp(-de*.045);
       vec3 dayc = vec3(.85,.92,.86);
       col += lime * dayc * ent * (max(dot(n,Le),0.)*.85+.15) * (1.-uDark);
       vec3 He = normalize(Le+V); col += dayc * ent * pow(max(dot(n,He),0.), mix(20.,160.,wet)) * wet * .35 * (1.-uDark);
       // dark haze: blue-green where the glow is, falling to black with distance
       float d = length(cameraPosition - vP);
       float fog = 1. - exp(-d*.065);
-      vec3 haze = uGlowCol*.0012*glow + dayc*ent*.002;
+      vec3 haze = uGlowCol*.00025*glow + dayc*ent*.003;
       col = mix(col, haze, fog);
       gl_FragColor = vec4(col, 1.);
     }`,
@@ -191,8 +193,8 @@ function buildGlow() {
   const P = [], A = [], TH = [], TA = [], BP = [], BA = [];
   let placed = 0, guard = 0;
   while (placed < N && guard++ < N * 20) {
-    const s = 0.08 + rnd() * 0.9;
-    const dens = 0.06 + grotto(s);
+    const s = 0.06 + rnd() * 0.94;
+    const dens = 0.05 + grotto(s) + 0.3 * smooth(0.3, 0.5, s);
     if (rnd() > dens) continue;
     // clusters: sample a cluster centre then scatter
     const th = Math.PI / 2 + (rnd() - 0.5) * (2.5 + rnd() * 0.5);
@@ -247,7 +249,7 @@ const glowMat = new THREE.ShaderMaterial({
       vec4 mv = viewMatrix*modelMatrix*vec4(position,1.);
       vB = worm((modelMatrix*vec4(position,1.)).xyz, aA);
       float d = -mv.z;
-      float sz = uPx * (0.075*400.) / d;          // ~5.5 cm halo
+      float sz = min(uPx * (0.035*400.) / d, 9.*uPx);
       vSz = sz;
       gl_PointSize = max(sz, 2.2);
       vB *= min(1., sz*sz/(1.6*1.6) + .0) ;       // energy-conserving when sub-pixel
@@ -258,24 +260,36 @@ const glowMat = new THREE.ShaderMaterial({
     uniform vec3 uGlowCol; uniform float uDark; varying float vB; varying float vSz;
     void main(){
       vec2 c = gl_PointCoord*2.-1.; float r2 = dot(c,c); if(r2>1.) discard;
-      float core = exp(-r2*14.); float halo = exp(-r2*3.5)*.25;
-      vec3 col = mix(uGlowCol, vec3(.75,1.,.98), core*.5);
-      gl_FragColor = vec4(col*(core*16.0+halo*1.5*(1.-.6*uDark))*vB*(1.+.5*uDark), 1.);
+      float core = exp(-r2*22.); float halo = exp(-r2*5.)*.08;
+      vec3 col = mix(uGlowCol, vec3(.8,.97,1.), core*.55);
+      gl_FragColor = vec4(col*(core*55.0+halo*2.*(1.-.5*uDark))*vB*(1.+.5*uDark), 1.);
     }`,
 });
 const glowPts = new THREE.Points(glowGeo, glowMat);
 glowPts.frustumCulled = false;
 
+// silk threads as soft camera-facing ribbons (at least ~1.8 px wide, so they blur instead of aliasing)
+const thrPos = [], thrA = [], thrIdx = [];
+for (let i = 0, q = 0; i < G.TH.length; i += 6, q++) {
+  const br = G.TA[q * 4 + 1];
+  for (const [o, f] of [[0, 0], [3, 1]]) for (const side of [-1, 1]) { thrPos.push(G.TH[i + o], G.TH[i + o + 1], G.TH[i + o + 2]); thrA.push(f, br, side); }
+  const k = q * 4; thrIdx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3);
+}
 const thrGeo = new THREE.BufferGeometry();
-thrGeo.setAttribute('position', new THREE.Float32BufferAttribute(G.TH, 3));
-thrGeo.setAttribute('aT', new THREE.Float32BufferAttribute(G.TA, 2));
+thrGeo.setAttribute('position', new THREE.Float32BufferAttribute(thrPos, 3));
+thrGeo.setAttribute('aT', new THREE.Float32BufferAttribute(thrA, 3));
+thrGeo.setIndex(thrIdx);
 const thrMat = new THREE.ShaderMaterial({
-  uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  vertexShader: `attribute vec2 aT; varying vec2 vT; varying float vD; void main(){ vT=aT; vec4 mv=viewMatrix*modelMatrix*vec4(position,1.); vD=-mv.z; gl_Position=projectionMatrix*mv; }`,
-  fragmentShader: `uniform vec3 uGlowCol; uniform float uDark; varying vec2 vT; varying float vD;
-    void main(){ float a = (1.-vT.x); a = a*a*.9+.1; gl_FragColor = vec4(uGlowCol*a*vT.y*.035*clamp(6./vD,0.,1.)*(1.+.6*uDark),1.); }`,
+  uniforms: { ...U, uPx: glowMat.uniforms.uPx }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  vertexShader: `attribute vec3 aT; uniform float uPx; varying vec3 vT; varying float vD; varying float vW;
+    void main(){ vT=aT; vec4 mv=viewMatrix*modelMatrix*vec4(position,1.); vD=-mv.z;
+      float pxPerM = uPx*400./vD; float wPx = max(1.8, 0.0012*pxPerM); vW = 1.8/wPx;
+      mv.x += aT.z * 0.5 * wPx / pxPerM; gl_Position=projectionMatrix*mv; }`,
+  fragmentShader: `uniform vec3 uGlowCol; uniform float uDark; varying vec3 vT; varying float vD; varying float vW;
+    void main(){ float a = 1.-vT.x; a = a*a*.85+.15; float prof = exp(-vT.z*vT.z*2.5);
+      gl_FragColor = vec4(uGlowCol*a*vT.y*prof*min(1.,vW*1.4)*.055*clamp(7./vD,0.,1.)*(1.+.5*uDark),1.); }`,
 });
-const threads = new THREE.LineSegments(thrGeo, thrMat); threads.frustumCulled = false;
+const threads = new THREE.Mesh(thrGeo, thrMat); threads.frustumCulled = false;
 
 const beadGeo = new THREE.BufferGeometry();
 beadGeo.setAttribute('position', new THREE.Float32BufferAttribute(G.BP, 3));
@@ -284,14 +298,14 @@ const beadMat = new THREE.ShaderMaterial({
   uniforms: { ...U, uPx: glowMat.uniforms.uPx }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: `attribute vec3 aB; uniform float uPx, uTime; varying float vB;
     void main(){ vec4 mv=viewMatrix*modelMatrix*vec4(position,1.); float d=-mv.z;
-      float sz = uPx*(0.012*400.)/d; gl_PointSize=max(sz,1.2);
+      float sz = uPx*(0.014*400.)/d; gl_PointSize=max(sz,1.8);
       // droplets catch the larva's light above them, and glint as the eye moves
-      float glint = .55+.45*sin(aB.z*60. + d*3.0 + uTime*.3);
+      float glint = .35+.65*pow(.5+.5*sin(aB.z*60. + d*3.0 + uTime*.3), 6.);
       vB = aB.y*(1.-aB.x*.75)*glint*clamp(sz/1.2,.2,1.)*clamp(8./d,0.,1.);
       gl_Position=projectionMatrix*mv; }`,
   fragmentShader: `uniform vec3 uGlowCol; uniform float uDark; varying float vB;
     void main(){ vec2 c=gl_PointCoord*2.-1.; float r2=dot(c,c); if(r2>1.) discard;
-      gl_FragColor=vec4(mix(uGlowCol,vec3(.8,1.,1.),.4)*exp(-r2*5.)*vB*1.6*(1.+.6*uDark),1.); }`,
+      gl_FragColor=vec4(mix(uGlowCol,vec3(.8,1.,1.),.4)*exp(-r2*7.)*vB*3.0*(1.+.6*uDark),1.); }`,
 });
 const beads = new THREE.Points(beadGeo, beadMat); beads.frustumCulled = false;
 
@@ -317,8 +331,72 @@ const cave = new THREE.Mesh(buildCave(), rockMat); cave.frustumCulled = false;
 const stal = new THREE.Mesh(buildStalactites(), rockMat); stal.frustumCulled = false;
 scene.add(cave, stal, glowPts, threads, beads, motes);
 // entrance: a soft daylight opening behind the boat at the start
-const entr = new THREE.Mesh(new THREE.CircleGeometry(4.6, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 1.0, 0.92).multiplyScalar(2.2) }));
-entr.position.set(0, 2.2, 9.5); entr.scale.y = 0.75; entr.rotation.y = Math.PI; scene.add(entr);
+const entr = new THREE.Mesh(new THREE.PlaneGeometry(40, 24), new THREE.ShaderMaterial({
+  uniforms: U, depthWrite: true,
+  vertexShader: `varying vec2 vUv; varying vec3 vP; void main(){ vUv=uv; vP=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
+  fragmentShader: `uniform float uDark; varying vec2 vUv; varying vec3 vP;
+    ${NOISE_GLSL}
+    void main(){ // daylight beyond the mouth: bright overcast sky over dark, soft bush
+      float bush = smoothstep(.5,.62, vUv.y + .12*fbm(vec3(vP.x*.35, vP.y*.35, 1.)));
+      vec3 sky = vec3(1.0,1.04,1.0)*1.3; vec3 leaf = vec3(.16,.24,.14)*(.5+.9*fbm(vec3(vP.xy*1.3,2.)));
+      gl_FragColor = vec4(mix(leaf, sky, bush)*(1.-uDark),1.); }`,
+}));
+entr.position.set(0, 4, 24); entr.rotation.y = Math.PI; scene.add(entr);
+
+// ---------- boat bow, guide rope, daylight shaft ----------
+const darkMat = new THREE.ShaderMaterial({
+  uniforms: U,
+  vertexShader: `varying vec3 vP; varying vec3 vN; void main(){ vP=(modelMatrix*vec4(position,1.)).xyz; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
+  fragmentShader: `uniform vec3 uGlowCol, uEntr; uniform float uDark; varying vec3 vP; varying vec3 vN;
+    void main(){ vec3 n=normalize(vN); vec3 V=normalize(cameraPosition-vP); if(dot(n,V)<0.) n=-n;
+      vec3 L=normalize(vec3(0.,1.,0.)+n*.2); float up=max(n.y,0.);
+      float sp=pow(max(dot(reflect(-V,n),vec3(0.,1.,0.)),0.),30.);
+      float rim=pow(1.-max(dot(n,V),0.),3.);
+      vec3 Le=uEntr-vP; float de=length(Le); float ent=1.3/(1.+de*de*.09)*exp(-de*.045)*(1.-uDark);
+      vec3 col = vec3(.5,.45,.4)*uGlowCol*(up*.08+.01) + uGlowCol*(sp*.25+rim*.08) + vec3(.06,.055,.05)*ent*max(dot(n,normalize(Le)),0.)*.6;
+      gl_FragColor=vec4(col,1.); }`,
+});
+function buildBoat() {
+  // the open bow of a punt-like boat: two gunwales meeting at the prow, hull sides down to the water
+  const pts = [[-0.62, 0.5], [-0.6, -0.3], [-0.5, -1.1], [-0.28, -1.75], [0, -2.1], [0.28, -1.75], [0.5, -1.1], [0.6, -0.3], [0.62, 0.5]].map(([x, z]) => new THREE.Vector3(x, 0.36, z));
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const rail = new THREE.TubeGeometry(curve, 80, 0.035, 8, false); rail.scale(1, 0.7, 1);
+  const N = 80, pos = [], idx = [];
+  for (let i = 0; i <= N; i++) { const p = curve.getPointAt(i / N); pos.push(p.x, 0.34, p.z, p.x * 0.88, -0.05, p.z * 0.97); }
+  for (let i = 0; i < N; i++) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); }
+  const hull = new THREE.BufferGeometry(); hull.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); hull.setIndex(idx);
+  rail.deleteAttribute('uv'); hull.computeVertexNormals();
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(rail, darkMat), new THREE.Mesh(hull, darkMat));
+  // a thwart (seat) across the bow
+  const th = new THREE.BoxGeometry(1.1, 0.04, 0.22); th.translate(0, 0.25, -0.35); g.add(new THREE.Mesh(th, darkMat));
+  g.traverse(o => (o.frustumCulled = false));
+  return g;
+}
+const boat = buildBoat();
+// guide rope strung along the channel, sagging between anchors
+function buildRope() {
+  const pts = [];
+  for (let s = 0.02; s <= 0.99; s += 0.0015) {
+    const F = frame(s), seg = (s * LEN) / 7, f = seg - Math.floor(seg);
+    pts.push(F.c.clone().addScaledVector(F.r, 1.15).addScaledVector(UP, 2.15 + 0.6 * grotto(s) - 0.28 * Math.sin(Math.PI * f)));
+  }
+  const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length, 0.011, 5, false); g.deleteAttribute('uv');
+  const m = new THREE.Mesh(g, darkMat); m.frustumCulled = false; return m;
+}
+const rope = buildRope();
+const shaft = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 1.2, 16, 32, 1, true), new THREE.ShaderMaterial({
+  uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  vertexShader: `varying vec3 vP; varying vec2 vUv; varying vec3 vN; void main(){ vUv=uv; vP=(modelMatrix*vec4(position,1.)).xyz; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
+  fragmentShader: `uniform float uTime, uDark; varying vec3 vP; varying vec2 vUv; varying vec3 vN;
+    ${NOISE_GLSL}
+    void main(){ vec3 V=normalize(cameraPosition-vP); float edge=pow(abs(dot(normalize(vN),V)),1.5);
+      float n=fbm(vec3(vP.x*1.2, vP.y*.3+uTime*.03, vP.z*.25));
+      float a = edge * smoothstep(0.,.35,vUv.y) * (.4+.9*n) * (1.-uDark);
+      gl_FragColor=vec4(vec3(.9,.97,.92)*a*.025,1.); }`,
+}));
+shaft.rotation.x = -Math.PI / 2 - 0.12; shaft.position.set(0, 2.4, 1.5); shaft.frustumCulled = false;
+scene.add(boat, rope, shaft);
 
 // ---------- still black water: planar mirror with drip rings ----------
 const DRIPS = 6;
@@ -343,7 +421,8 @@ const waterShader = {
       vec4 uv = vUv; uv.xy += (g*.028 + m*.003)*uv.w;
       vec3 refl = texture2DProj(tDiffuse, uv).rgb;
       vec3 V = normalize(cameraPosition - vW);
-      float fres = .55 + .4*pow(1.-max(V.y,0.),4.);
+      vec3 nW = normalize(vec3(-g.x*.6, 1., -g.y*.6));
+      float fres = .02 + .98*pow(1.-max(dot(V,nW),0.),5.); fres = .6 + .4*fres;
       vec3 col = refl*fres*.92 + uGlowCol*crest*.025;
       gl_FragColor = vec4(col,1.);
     }`,
@@ -359,11 +438,11 @@ scene.add(water);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 200);
 // ---------- post: HDR target -> bloom -> lens + grade ----------
 const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(4, 4), samples: LOW ? 0 : 0 });
-const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.4, 0.05);
+const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.3, 0.35);
 const finalMat = new THREE.ShaderMaterial({
   defines: { TAPS: LOW ? 0 : 28 },
   uniforms: { tC: { value: rt.texture }, tD: { value: rt.depthTexture }, uRes: { value: new THREE.Vector2() },
-    uNear: { value: camera.near }, uFar: { value: camera.far }, uFocus: { value: 3 }, uAp: { value: 7 }, uMax: { value: 14 },
+    uNear: { value: camera.near }, uFar: { value: camera.far }, uFocus: { value: 3 }, uAp: { value: 2.5 }, uMax: { value: 14 },
     uExp: { value: 1.6 }, uTime: { value: 0 }, uDark: U.uDark },
   vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`,
   fragmentShader: /* glsl */`
@@ -399,9 +478,9 @@ const finalMat = new THREE.ShaderMaterial({
       col = aces(col);
       col *= mix(1.-r2*1.25, 1.-r2*1.8, uDark);  // vignette
       col = pow(max(col,0.), vec3(1./2.2));
-      col = max(col - vec3(.028), 0.) / .972;
+      col = max(col - vec3(.035), 0.) / .965;
       float gr = h12(gl_FragCoord.xy + fract(uTime*7.3)*917.) - .5;
-      col += gr * (.035 + .02*uDark) * (1. - col*.6);
+      col += gr * (.022 + .012*uDark) * (.35 + col);
       gl_FragColor = vec4(max(col,0.),1.);
     }`,
   depthTest: false, depthWrite: false,
@@ -421,8 +500,8 @@ function resize() {
   camera.aspect = w / h;
   camera.fov = w / h < 0.8 ? 74 : 58; basePitch = w / h < 0.8 ? 0.24 : 0.07;
   camera.updateProjectionMatrix();
-  glowMat.uniforms.uPx.value = ph / 1000 * (60 / camera.fov);
-  finalMat.uniforms.uMax.value = (LOW ? 8 : 14) * DPR;
+  glowMat.uniforms.uPx.value = ph / 1000 * (60 / camera.fov) * (w / h < 0.8 ? 1.7 : 1);
+  finalMat.uniforms.uMax.value = (LOW ? 5 : 8) * DPR;
 }
 addEventListener('resize', resize); resize();
 
@@ -539,10 +618,13 @@ function frameLoop(now) {
   const F = frame(sNow);
   const bob = REDUCED ? 0 : Math.sin(clock * 0.6) * 0.012;
   camera.position.copy(F.c).addScaledVector(UP, 1.05 + bob);
-  const fwd = F.t.clone().applyAxisAngle(UP, yaw);
+  const back = Math.PI * (1 - smooth(S0, 0.1, sNow));
+  const fwd = F.t.clone().applyAxisAngle(UP, yaw + back);
   look.copy(camera.position).add(fwd).addScaledVector(UP, Math.tan(pitch));
   camera.lookAt(look);
   camera.rotateZ(REDUCED ? 0 : Math.sin(clock * 0.4) * 0.006);
+  boat.position.copy(F.c).addScaledVector(UP, 0.0).addScaledVector(F.t, 0.5);
+  boat.lookAt(boat.position.clone().sub(F.t)); boat.position.y += bob * 0.6;
   moteMat.uniforms.uEye.value.copy(camera.position);
 
   darkK += ((document.body.classList.contains('dark') ? 1 : 0) - darkK) * Math.min(1, dt * 1.2 + (STILL !== null ? 1 : 0));
@@ -552,8 +634,10 @@ function frameLoop(now) {
   const hit = ray.intersectObject(cave, false)[0];
   const fd = hit ? Math.min(4, Math.max(2.2, hit.distance * 0.5)) : 3;
   finalMat.uniforms.uFocus.value += (fd - finalMat.uniforms.uFocus.value) * (STILL !== null ? 1 : Math.min(1, dt * 2));
-  bloom.strength = 0.42 + 0.12 * darkK; bloom.radius = 0.45;
-  finalMat.uniforms.uExp.value = 1.25;
+  bloom.strength = 0.55 + 0.25 * darkK; bloom.radius = 0.3;
+  const adapt = smooth(S0, 0.11, sNow); // eye adapting from daylight to the dark
+  finalMat.uniforms.uExp.value = 1.25 * (0.3 + 1.2 * adapt);
+  bloom.strength *= 0.25 + 0.75 * adapt;
 
   renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, camera);
   bloom.render(renderer, null, rt, dt, false);
