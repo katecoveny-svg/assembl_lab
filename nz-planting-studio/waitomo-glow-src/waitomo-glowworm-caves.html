@@ -41,6 +41,12 @@
     background:transparent; border-color:rgba(245,241,242,.06); color:rgba(245,241,242,.16) }
   body.dark #exitDark { opacity:1; pointer-events:auto }
   body.still .hint, body.still #exitDark { display:none }
+  body { background:#000 url(./waitomo-glow-poster.jpg) center/cover no-repeat }
+  canvas#c { opacity:0; transition:opacity .9s ease }
+  body.live canvas#c, body.still canvas#c { opacity:1 }
+  body.embed .top, body.embed #info, body.embed .hint, body.embed .title h1, body.embed .title p:not(.proof), body.embed #exitDark { display:none }
+  body.embed .title { bottom:10px; left:12px }
+  body.embed .proof { font-size:9.5px; opacity:.7 }
   #fallback { position:fixed; inset:0; display:none; place-items:center; text-align:center; padding:24px; color:rgba(245,241,242,.7); font-size:14px }
   @media (max-width:600px){ .hint{ display:none } .title p{ font-size:13px } }
 </style>
