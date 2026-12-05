@@ -38,5 +38,5 @@ Other params: `?still=<0..1>` freezes a frame (for tests), `dark=1` starts in Li
 Add `&path=exit`: `?embed=hero&path=exit`.
 - `t=0` starts deep in the grotto (dark, glow-worm roof).
 - As `t` rises the boat drifts back toward the entrance; from about t≈0.7 the view turns to face the mouth.
-- `t=1` ends at the mouth facing out: ponga and hanging ferns silhouetted against bright overcast daylight, mirrored in the water. Exposure is held up on this path (no dark-adaptation dip), so the last frame is bright enough to cross-fade into the house scene.
+- `t=1` ends just inside the mouth (held back from the lip) facing out: ponga and hanging ferns silhouetted against bright overcast daylight, mirrored in the water. Exposure is held up on this path (no dark-adaptation dip), so the last frame is bright enough to cross-fade into the house scene.
 - Same messages (`assembl-hero-scroll`, `assembl-hero-ready`), same allowed origins, same poster (a grotto frame).

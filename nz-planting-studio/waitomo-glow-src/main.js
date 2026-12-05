@@ -198,7 +198,7 @@ const rockMat = new THREE.ShaderMaterial({
 
 // ---------- glow-worms, threads and droplets ----------
 function buildGlow() {
-  const N = LOW ? 20000 : 30000;
+  const N = LOW ? 26000 : 40000;
   const P = [], A = [], TH = [], TA = [], BP = [], BA = [];
   let placed = 0, guard = 0;
   // fractures in the roof: short random-walk cracks; larvae cluster along them
@@ -228,7 +228,7 @@ function buildGlow() {
       const br = 0.35 + 0.65 * Math.pow(rnd(), 1.6);
       P.push(p.x, p.y, p.z); A.push(br, (cl % 97) / 97, rnd(), s2);
       // threads: a few per larva, hanging straight down
-      const nt = rnd() < (LOW ? 0.35 : 0.6) ? 1 + Math.floor(rnd() * (LOW ? 2 : 3)) : 0;
+      const nt = rnd() < (LOW ? 0.15 : 0.3) ? 1 : 0;
       for (let t = 0; t < nt; t++) {
         const ox = (rnd() - 0.5) * 0.05, oz = (rnd() - 0.5) * 0.05, L = 0.03 + 0.22 * Math.pow(rnd(), 2.2);
         const x = p.x + ox, z = p.z + oz;
@@ -276,11 +276,11 @@ const glowMat = new THREE.ShaderMaterial({
       vec4 mv = viewMatrix*modelMatrix*vec4(position,1.);
       vB = worm((modelMatrix*vec4(position,1.)).xyz, aA);
       float d = -mv.z;
-      d = max(d, 0.05); float sz0 = uPx * (0.035*400.) / d; float sz = min(sz0, uCap);
+      d = max(d, 0.05); float sz0 = uPx * (0.05*400.) / d; float sz = min(sz0, uCap);
       vSz = sz;
       vB *= exp(-d*.028) * smoothstep(.5, 2.0, d) * min(1., pow(uCap/sz0, 1.2));
       vB = clamp(vB, 0., 4.);
-      gl_PointSize = max(sz, 2.2);
+      gl_PointSize = max(sz, 2.8);
       vB *= min(1., sz*sz/(1.6*1.6) + .0) ;       // energy-conserving when sub-pixel
       vB *= clamp(sz/2.2, .3, 1.);
       gl_Position = projectionMatrix*mv;
@@ -289,7 +289,7 @@ const glowMat = new THREE.ShaderMaterial({
     uniform vec3 uGlowCol; uniform float uDark; varying float vB; varying float vSz;
     void main(){
       vec2 c = gl_PointCoord*2.-1.; float r2 = dot(c,c); if(r2>1.) discard;
-      float core = exp(-r2*26.); float halo = exp(-r2*4.)*.16;
+      float core = exp(-r2*12.); float halo = exp(-r2*4.)*.16;
       vec3 col = mix(uGlowCol, vec3(.75,.95,1.), core*.4);
       gl_FragColor = vec4(min(col*(core*150.0+halo*1.6*2.*(1.-.5*uDark))*vB*(1.+.5*uDark), vec3(GLOWCLAMP)), 1.);
     }`,
@@ -316,7 +316,7 @@ const thrMat = new THREE.ShaderMaterial({
       mv.x += aT.z * 0.5 * wPx / pxPerM; gl_Position=projectionMatrix*mv; }`,
   fragmentShader: `uniform vec3 uGlowCol; uniform float uDark; varying vec3 vT; varying float vD; varying float vW;
     void main(){ float a = 1.-vT.x; a = a*a*.85+.15; float prof = exp(-vT.z*vT.z*2.5);
-      gl_FragColor = vec4(uGlowCol*a*vT.y*prof*min(1.,vW*1.4)*.10*smoothstep(12.,3.,vD)*(1.+.5*uDark),1.); }`,
+      gl_FragColor = vec4(uGlowCol*a*vT.y*prof*min(1.,vW*1.4)*.06*smoothstep(8.,2.,vD)*(1.+.5*uDark),1.); }`,
 });
 const threads = new THREE.Mesh(thrGeo, thrMat); threads.frustumCulled = false;
 
@@ -425,7 +425,7 @@ const shaft = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 1.2, 16, 32, 1, tru
     void main(){ vec3 V=normalize(cameraPosition-vP); float edge=pow(abs(dot(normalize(vN),V)),1.5);
       float n=fbm(vec3(vP.x*1.2, vP.y*.3+uTime*.03, vP.z*.25));
       float a = edge * smoothstep(0.,.35,vUv.y) * (.4+.9*n) * (1.-uDark);
-      gl_FragColor=vec4(vec3(.9,.97,.92)*a*.22,1.); }`,
+      gl_FragColor=vec4(vec3(1.,.98,.9)*a*.5,1.); }`,
 }));
 shaft.rotation.x = -Math.PI / 2 - 0.32; shaft.position.set(0.6, 2.6, 2.0); shaft.frustumCulled = false;
 scene.add(boat, rope, shaft);
@@ -436,7 +436,7 @@ const silMat = new THREE.ShaderMaterial({
   vertexShader: `varying vec3 vC; varying vec3 vP; void main(){ vC=color; vP=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
   fragmentShader: `uniform float uDark; varying vec3 vC; varying vec3 vP;
     void main(){ float d=length(cameraPosition-vP); float f=1.-exp(-max(d-11.,0.)*.03);
-      vec3 sil = vC*.45; gl_FragColor=vec4(mix(sil, vec3(.92,.97,.93)*1.3, f)*(1.-uDark),1.); }`,
+      vec3 sil = vC*.45 * (.6 + .8*fract(sin(dot(floor(vP*vec3(40.,9.,40.)),vec3(12.9,78.2,37.7)))*43758.5)); gl_FragColor=vec4(mix(sil, vec3(.92,.97,.93)*1.3, f)*(1.-uDark),1.); }`,
 });
 function buildPonga(seed, height) {
   let sd = seed; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
@@ -478,9 +478,9 @@ function buildDrapes() {
   for (let n = 0; n < 34; n++) {
     const side = rnd() < 0.5 ? 0 : 1, th = side ? Math.PI - 0.3 - Math.pow(rnd(), 1.6) * 1.2 : 0.3 + Math.pow(rnd(), 1.6) * 1.2;
     const top = surface(0.0, th, F0); top.z += 0.6 + rnd() * 0.8;
-    const L = 0.4 + 2.2 * Math.pow(rnd(), 1.8), sway = (rnd() - 0.5) * 0.4;
+    const L = 0.2 + 3.0 * Math.pow(rnd(), 2.5), sway = (rnd() - 0.5) * 0.4;
     let prev = top.clone();
-    const segs = 14;
+    const segs = 6 + Math.floor(rnd() * 12);
     for (let k = 1; k <= segs; k++) {
       const t = k / segs, p = top.clone().add(new THREE.Vector3(sway * t * t, -L * t, 0.15 * Math.sin(t * 3 + n)));
       quad(prev.clone().add(new THREE.Vector3(-0.008, 0, 0)), p.clone().add(new THREE.Vector3(-0.006, 0, 0)), p.clone().add(new THREE.Vector3(0.006, 0, 0)), prev.clone().add(new THREE.Vector3(0.008, 0, 0)));
@@ -610,7 +610,7 @@ function resize() {
   camera.fov = w / h < 0.8 ? 74 : 58; basePitch = w / h < 0.8 ? 0.36 : 0.2;
   camera.updateProjectionMatrix();
   glowMat.uniforms.uPx.value = ph / 1000 * (60 / camera.fov) * (w / h < 0.8 ? 1.5 : 1);
-  glowMat.uniforms.uCap.value = 4.5 * DPR;
+  glowMat.uniforms.uCap.value = 5.5 * DPR;
   finalMat.uniforms.uMax.value = (LOW ? 5 : 8) * DPR;
 }
 addEventListener('resize', resize); resize();
@@ -734,6 +734,7 @@ function frameLoop(now) {
   const F = frame(sNow);
   const bob = REDUCED ? 0 : Math.sin(clock * 0.6) * 0.012;
   camera.position.copy(F.c).addScaledVector(UP, 1.05 + bob);
+  if (EXIT) sNow = Math.max(sNow, 0.075);
   const back = EXIT ? Math.PI * (1 - smooth(S0 + 0.02, 0.32, sNow)) : Math.PI * (1 - smooth(S0, 0.1, sNow));
   const fwd = F.t.clone().applyAxisAngle(UP, yaw + back);
   look.copy(camera.position).add(fwd).addScaledVector(UP, Math.tan(pitch));
