@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>House, pool and garden studio · assembl</title>
+<meta name="description" content="Paint native NZ planting around a house and pool, so a client sees garden, pool and house together, with an indicative cost.">
+<link rel="stylesheet" href="./studio.css">
+<script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
+</head>
+<body>
+<script type="module">
+import { Studio, nzd } from './core.mjs';
+import { shell, landscapeController } from './ui.mjs';
+import { paintExample } from './example.mjs';
+import { buildHouse, buildPool, POOL_PRESETS, POOL_FINISHES, FENCE, CONSENT } from './house.mjs';
+
+const ui = shell({ studio: 'combined', title: 'House, pool and garden' });
+const pool = { preset: 'family_fibreglass', finish: 'aqua_quartzon', x: 7.5, z: 3.2, obj: null };
+let st;
+const house = buildHouse({ x: -3, z: -9.2 });
+function placePool() {
+  if (pool.obj) st.scene.remove(pool.obj.group);
+  const pr = POOL_PRESETS.find(p => p.id === pool.preset), fin = POOL_FINISHES.find(f => f.id === pool.finish);
+  pool.obj = buildPool(pr, fin, st.shared); pool.obj.group.position.set(pool.x, st.groundY(pool.x, pool.z) + 0.02, pool.z); st.scene.add(pool.obj.group);
+  const r = pool.obj.rect;
+  st.blocked = [house.footprint, { x0: pool.x - r.hx, x1: pool.x + r.hx, z0: pool.z - r.hz, z1: pool.z + r.hz }];
+  st.plants = st.plants.filter(p => !st.isBlocked(p.x, p.z));
+  st.rebuildPlants(); st.emit();
+}
+st = new Studio({
+  canvasWrap: ui.stage, camera: [10, 24, 36], cameraMobile: [5, 38, 26], target: [0, 0, -2],
+  flat: [{ x0: -20, x1: 20, z0: -15, z1: 6.5, h: 0 }],
+  priceSources: 'poolEngine.js',
+  costRows: () => {
+    const pr = POOL_PRESETS.find(p => p.id === pool.preset), fin = POOL_FINISHES.find(f => f.id === pool.finish), o = pool.obj;
+    if (!o) return [];
+    return [
+      { label: pr.name + ' pool', note: pr.size + ' · shell and install, from poolEngine.js', cost: pr.cost },
+      { label: fin.name, note: 'Finish upgrade', cost: fin.cost },
+      { label: 'Pool fence', note: FENCE.name + ' · ' + nzd(FENCE.ratePerM) + '/m + one gate', qty: o.fenceM.toFixed(0) + ' m', cost: o.fenceM * FENCE.ratePerM + FENCE.gateCost },
+      { label: 'Building consent', note: (o.volL / 1000).toFixed(0) + ' kL pool', cost: o.volL > 35000 ? CONSENT.over35kL : CONSENT.upTo35kL },
+      { label: 'House', note: 'Shown for context. Price it in the architecture studio.', cost: null },
+    ];
+  },
+});
+st.scene.add(house.group);
+placePool();
+const poolTool = {
+  id: 'pool', label: 'Pool', hint: 'Tap the lawn to move the pool. Choose a shell and finish.',
+  tool: () => ({ id: 'pool', paints: true, radius: 1, onDown: p => { if (p.z > 6 || p.z < -1 || Math.abs(p.x) > 14) return; st.snapshot(); pool.x = p.x; pool.z = p.z; placePool(); } }),
+  panel: () => `<h2>Pool shell</h2><div class="chips col">${POOL_PRESETS.map(p => `<button class="chip" data-pool="${p.id}" aria-pressed="${p.id === pool.preset}"><span>${p.name}<small>${p.size} · ${nzd(p.cost)}</small></span></button>`).join('')}</div>
+    <h2>Finish</h2><div class="chips">${POOL_FINISHES.map(f => `<button class="chip" data-fin="${f.id}" aria-pressed="${f.id === pool.finish}"><i style="background:${f.water}"></i><span>${f.name}<small>+${nzd(f.cost)}</small></span></button>`).join('')}</div>`,
+  bind: (p, s, re) => { p.querySelectorAll('[data-pool]').forEach(b => b.onclick = () => { pool.preset = b.dataset.pool; placePool(); re(); }); p.querySelectorAll('[data-fin]').forEach(b => b.onclick = () => { pool.finish = b.dataset.fin; placePool(); re(); }); },
+};
+st.opts.snapshot = () => ({ ...pool, obj: null });
+st.opts.restore = h => { if (h) { Object.assign(pool, h, { obj: pool.obj }); placePool(); } };
+const ctl = landscapeController(st, ui, [poolTool]);
+if (new URLSearchParams(location.search).get('blank') == null) {
+  const skip = st.blocked.slice();
+  const R = (x0, x1, z0, z1) => ({ x0, x1, z0, z1 });
+  const mix = id => ctl.mixes.find(m => m.id === id)?.mix;
+  const d = (t, pts, r, o = {}) => { for (const [x, z] of pts) if (!st.isBlocked(x, z)) st.dab(t, x, z, r, o); };
+  const line = (x0, z0, x1, z1, n) => Array.from({ length: n + 1 }, (_, k) => [x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n]);
+  d('lawn', [...line(-16, 9, 16, 9, 18), ...line(-16, 12, 16, 12, 18), ...line(-14, 3.5, 1, 3.5, 9)], 2.3);
+  d('path', line(-3, -1.5, -3, 14.5, 18), 0.7);
+  d('mix', line(-18.5, -13, -18.5, 13, 16), 1.6, { mix: mix('bush_understory') });
+  d('mix', line(18.4, -13, 18.4, 13, 16), 1.6, { mix: mix('arch_subtropical') });
+  d('mix', [...line(-15, -1.2, -7, -1.2, 6), ...line(2, -1.2, 11, -1.2, 6)], 0.95, { mix: mix('coastal_native') });
+  d('mix', line(-16, 14.2, 16, 14.2, 18), 1.0, { mix: mix('otago_tussock') });
+  for (const [id, x, z] of [['pohutukawa', -15, 7], ['pohutukawa', 14.5, 12], ['tikouka', 2, 12], ['nikau', 17.6, -6], ['nikau', 17.4, -2.5], ['ponga', -18.3, -8], ['kowhai', -10, 13.5], ['manuka', 16, 6]]) if (!st.isBlocked(x, z)) st.dab('tree', x, z, 1.2, { species: id });
+  st.rebuildAll();
+}
+document.getElementById('clear').onclick = () => { st.snapshot(); st.grid.fill(0); st.plants = []; st.ctx.fillStyle = st.patterns.existing; st.ctx.fillRect(0, 0, st.texW, st.texH); st.wctx.fillStyle = '#000'; st.wctx.fillRect(0, 0, 9999, 9999); st.groundTex.needsUpdate = st.waterTex.needsUpdate = true; st.rebuildAll(); };
+window.studio = st; window.studioUI = ctl;
+</script>
+</body>
+</html>
