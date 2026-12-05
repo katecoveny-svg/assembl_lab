@@ -165,21 +165,24 @@ export function buildParts(rig: Rig): Parts {
     for (const sign of [-1, 1]) {
       const throat = {p:new THREE.Vector3(), n:new THREE.Vector3(), t:new THREE.Vector3()};
       rig.loft.surface(6.72, sign * .37, throat);
-      for (let i = 0; i < 16; i++) {
+      // each vane curls out, down and back up on itself, so the pair read as two round
+      // curled pompoms at the throat rather than two hanging flags
+      for (let i = 0; i < 22; i++) {
         const angle = i * 2.39996;
+        const r = .016 + .006 * (((i * 5) % 11) / 10);
         const paths: THREE.Vector3[] = [];
         for (let step = 0; step <= 14; step++) {
           const t = step / 14;
-          const arc = .8 * Math.PI * t;
-          const width = .027 * Math.sin(arc);
-          const vane = throat.p.clone().addScaledVector(throat.n,.018 + Math.sin(arc) * .042);
-          vane.x += Math.cos(angle + t * .5) * width;
-          vane.y -= .066 * t + Math.sin(angle) * width;
-          vane.z += Math.sin(angle) * width;
+          const arc = 1.45 * Math.PI * t;
+          const spread = .012 * Math.sin(Math.min(arc, Math.PI));
+          const vane = throat.p.clone().addScaledVector(throat.n, .006 + r * Math.sin(arc) * 1.1);
+          vane.x += Math.cos(angle) * spread + sign * .004 * t;
+          vane.y -= r * (1 - Math.cos(arc)) * .8 + Math.sin(angle) * spread * .6;
+          vane.z += Math.sin(angle) * spread;
           paths.push(vane.sub(neck.worldPos).applyQuaternion(inverse));
         }
         const tint = new THREE.Color().setScalar(.68 + .26 * ((i * 7) % 16) / 15);
-        skinB.add(tube(paths, t => [.002 + .009 * Math.sin(Math.PI*t),.001 + .002 * Math.sin(Math.PI*t)], up, 6), 'neck2', tint);
+        skinB.add(tube(paths, t => [.002 + .006 * Math.sin(Math.PI*t),.001 + .002 * Math.sin(Math.PI*t)], up, 6), 'neck2', tint);
       }
     }
   }
