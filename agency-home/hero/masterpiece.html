@@ -3,9 +3,11 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>assembl. — Aotearoa Real-Time 3D Studio & Agency</title>
-  <meta name="description" content="Marketing for the agentic era. Strategy, creative and digital for Aotearoa, with real-time 3D at the centre." />
+  <title>assembl. Aotearoa strategy, creative, digital and live 3D</title>
+  <meta name="description" content="Marketing for the agentic era. Strategy, creative and digital for Aotearoa businesses, with live 3D at the centre." />
   <link rel="icon" type="image/png" href="/pavilion/assets/brand-favicon.png" />
+  <link rel="preload" as="image" href="/pavilion/assets/garden-arrival-wide.webp" fetchpriority="high" />
+  <link rel="modulepreload" href="/pavilion/vendor/three.webgpu.min.js" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -39,10 +41,26 @@
       z-index: 1;
       background: #1b2228;
     }
+    /* Instant First-Paint Poster: visible in <1s while WebGPU boots, fades out on Frame 1 */
+    #hero-poster {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 2;
+      transition: opacity 0.65s ease;
+      pointer-events: none;
+    }
+    #hero-poster.is-live {
+      opacity: 0;
+    }
     #stage-canvas {
       display: block;
       width: 100%;
       height: 100%;
+      position: relative;
+      z-index: 1;
     }
 
     /* Interactive 3D Showcase Hotspot Layer */
@@ -93,13 +111,8 @@
       border-color: var(--plum);
       color: var(--plum);
     }
-    .scene-pin:hover::before {
-      background: var(--plum);
-    }
-    .scene-pin .pin-arrow {
-      opacity: 0.72;
-      font-size: 11px;
-    }
+    .scene-pin:hover::before { background: var(--plum); }
+    .scene-pin .pin-arrow { opacity: 0.72; font-size: 11px; }
 
     #scene-hover-tip {
       position: fixed;
@@ -121,9 +134,9 @@
       white-space: nowrap;
     }
 
-    /* Editorial Translucent Ivory & Plum Plates (1px structural hairlines, zero neon) */
+    /* Editorial Translucent Ivory & Plum Plates (1px structural hairlines) */
     .plate-ivory {
-      background: rgba(246, 241, 237, 0.86);
+      background: rgba(246, 241, 237, 0.90);
       backdrop-filter: blur(20px) saturate(140%);
       -webkit-backdrop-filter: blur(20px) saturate(140%);
       border: 1px solid var(--hairline);
@@ -131,7 +144,7 @@
       box-shadow: 0 18px 44px rgba(24, 11, 21, 0.18);
     }
     .plate-plum {
-      background: rgba(36, 11, 33, 0.72);
+      background: rgba(36, 11, 33, 0.76);
       backdrop-filter: blur(20px) saturate(145%);
       -webkit-backdrop-filter: blur(20px) saturate(145%);
       border: 1px solid var(--hairline-light);
@@ -249,9 +262,8 @@
       letter-spacing: 0.08em;
       text-transform: uppercase;
       text-align: right;
-      padding: 5px 0 5px 10px;
+      padding: 5px 10px 5px 10px;
       border-right: 2px solid transparent;
-      padding-right: 10px;
       cursor: pointer;
       transition: color 0.18s ease, border-color 0.18s ease;
       white-space: nowrap;
@@ -269,7 +281,7 @@
       left: clamp(16px, 4vw, 52px);
       bottom: clamp(20px, 6vh, 56px);
       z-index: 15;
-      max-width: 440px;
+      max-width: 460px;
       padding: 24px 26px;
       border-radius: 2px;
       will-change: opacity, transform;
@@ -303,9 +315,43 @@
     }
     .hero-card p, .story-beat p {
       font-size: 14.5px;
-      line-height: 1.52;
-      opacity: 0.88;
+      line-height: 1.54;
+      opacity: 0.90;
     }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      padding: 10px 16px;
+      background: var(--plum);
+      color: var(--paper);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 1px;
+      border: 1px solid var(--plum);
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+    .btn-primary:hover { background: var(--plum-soft); border-color: var(--plum-soft); }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      padding: 10px 16px;
+      background: transparent;
+      color: var(--plum);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 1px;
+      border: 1px solid var(--hairline);
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .btn-secondary:hover { border-color: var(--plum); background: rgba(36, 11, 33, 0.05); }
     .live-badge {
       display: inline-block;
       margin-top: 14px;
@@ -313,7 +359,7 @@
       border-top: 1px solid var(--hairline);
       font-family: var(--mono);
       font-size: 10px;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.07em;
       text-transform: uppercase;
       color: var(--plum-soft);
       width: 100%;
@@ -341,15 +387,57 @@
       pointer-events: none;
     }
 
-    /* Editorial Ivory Tools Showcase Section */
+    /* Editorial Ivory Showcase & Business Sections */
     main#tools-showcase {
       position: relative;
       z-index: 20;
-      padding: 88px clamp(18px, 5vw, 68px) 76px;
+      padding: 80px clamp(18px, 5vw, 68px) 76px;
       background: var(--ivory);
       color: var(--plum);
       border-top: 1px solid var(--hairline);
     }
+    .scene-caption {
+      max-width: 1240px;
+      margin: 0 auto 48px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--hairline);
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--plum-soft);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .pillars-grid {
+      max-width: 1240px;
+      margin: 0 auto 64px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 18px;
+    }
+    .pillar-card {
+      background: var(--paper);
+      border: 1px solid var(--hairline);
+      border-radius: 2px;
+      padding: 22px 22px 24px;
+    }
+    .pillar-card .eyebrow { color: var(--plum-soft); margin-bottom: 8px; }
+    .pillar-card h3 {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.18;
+      margin-bottom: 10px;
+    }
+    .pillar-card p {
+      font-size: 14px;
+      line-height: 1.56;
+      color: var(--plum-soft);
+    }
+
     .section-head {
       max-width: 1240px;
       margin: 0 auto 30px;
@@ -390,10 +478,7 @@
       cursor: pointer;
       transition: background 0.15s ease, color 0.15s ease;
     }
-    .tab-btn.active {
-      background: var(--plum);
-      color: var(--paper);
-    }
+    .tab-btn.active { background: var(--plum); color: var(--paper); }
 
     .tools-grid {
       max-width: 1240px;
@@ -413,10 +498,7 @@
       color: var(--plum);
       transition: transform 0.2s ease, border-color 0.2s ease;
     }
-    .tool-visual-card:hover {
-      transform: translateY(-3px);
-      border-color: var(--plum);
-    }
+    .tool-visual-card:hover { transform: translateY(-3px); border-color: var(--plum); }
     .tool-thumb-wrap {
       position: relative;
       aspect-ratio: 16 / 10;
@@ -451,16 +533,46 @@
       flex-direction: column;
       gap: 6px;
     }
-    .tool-body strong {
-      font-size: 16px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
+    .tool-body strong { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
+    .tool-body span { font-size: 13.5px; line-height: 1.48; color: var(--plum-soft); }
+
+    .who-close-wrap {
+      max-width: 1240px;
+      margin: 64px auto 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
     }
-    .tool-body span {
-      font-size: 13.5px;
-      line-height: 1.48;
+    .info-band {
+      background: var(--paper);
+      border: 1px solid var(--hairline);
+      border-radius: 2px;
+      padding: 28px;
+    }
+    .info-band .eyebrow { color: var(--plum-soft); }
+    .info-band h2 {
+      font-size: clamp(22px, 2.6vw, 30px);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 10px;
+    }
+    .info-band p {
+      font-size: 15px;
+      line-height: 1.56;
       color: var(--plum-soft);
     }
+    .close-band {
+      background: var(--plum);
+      color: var(--ivory);
+      border: 1px solid var(--plum);
+    }
+    .close-band .eyebrow { color: var(--rose); }
+    .close-band p { color: rgba(246, 241, 237, 0.84); }
+    .close-band .btn-primary { background: var(--ivory); color: var(--plum); border-color: var(--ivory); }
+    .close-band .btn-primary:hover { background: var(--rose); border-color: var(--rose); }
+    .close-band .btn-secondary { color: var(--ivory); border-color: var(--hairline-light); }
+    .close-band .btn-secondary:hover { border-color: var(--ivory); background: rgba(246, 241, 237, 0.08); }
 
     footer.site-footer {
       max-width: 1240px;
@@ -527,6 +639,7 @@
   <div class="scroll-track"><div id="scroll-progress-fill"></div></div>
 
   <div id="stage-wrap">
+    <img id="hero-poster" src="/pavilion/assets/garden-arrival-wide.webp" alt="assembl Aotearoa coastal pavilion and native garden showcase" fetchpriority="high" decoding="async" />
     <canvas id="stage-canvas"></canvas>
   </div>
   <div id="scene-hotspots" aria-label="Interactive 3D showcase links"></div>
@@ -538,9 +651,9 @@
       <span class="brand-sub">Aotearoa</span>
     </a>
     <nav class="nav-pill plate-plum" aria-label="Primary">
-      <a class="nav-link" id="nav-tools-btn" href="#tools-showcase">3D Tools</a>
-      <a class="nav-link nav-work" href="/work/">Work &amp; Services</a>
-      <a class="nav-cta" id="open-lab-nav" href="#tools-showcase">Open Lab</a>
+      <a class="nav-link" id="nav-tools-btn" href="#tools-showcase">3D tools</a>
+      <a class="nav-link nav-work" href="/work/">What we do</a>
+      <a class="nav-cta" href="/work/#contact">Start a project</a>
     </nav>
   </header>
 
@@ -548,65 +661,114 @@
     <button class="chapter-btn active" data-chapter="0" data-scroll="0.00">01 Strategy</button>
     <button class="chapter-btn" data-chapter="1" data-scroll="0.28">02 Creative</button>
     <button class="chapter-btn" data-chapter="2" data-scroll="0.54">03 Digital</button>
-    <button class="chapter-btn" data-chapter="3" data-scroll="0.78">04 3D Tools</button>
+    <button class="chapter-btn" data-chapter="3" data-scroll="0.78">04 3D tools</button>
   </nav>
 
   <section class="hero-card plate-ivory" id="hero-overlay">
-    <div class="eyebrow">01 · Strategy · Aotearoa</div>
+    <div class="eyebrow">Aotearoa · Strategy, creative, digital and live 3D</div>
     <h1>assembl what’s possible.</h1>
-    <p>Marketing for the agentic era. Strategy, creative and digital for Aotearoa, with real-time 3D at the centre. Click any feature in the scene to open its live studio.</p>
-    <div class="live-badge">Drawn live in your browser · Interactive WebGPU Showcase</div>
+    <p>Marketing for the agentic era. Strategy, creative and digital for Aotearoa businesses, with live 3D at the centre.</p>
+    <div class="hero-actions">
+      <a class="btn-primary" id="hero-see-work" href="#what-we-do">See what we do</a>
+      <a class="btn-secondary" href="/work/#contact">Start a project</a>
+    </div>
+    <div class="live-badge">Drawn live in your browser. Not a photograph.</div>
   </section>
 
   <section class="story-beat plate-plum" id="beat-canopy">
-    <div class="eyebrow">02 · Creative · Coastal Dunes &amp; Manu</div>
-    <h2>Native flora, rigged manu &amp; golden-hour dunes.</h2>
-    <p>Glide over coastal dunes planted in odd-number native drifts—oioi, toetoe, harakeke, rengarenga and delicate kōwhai—while rigged tūī, kōtare and pīwakawaka soar overhead.</p>
+    <div class="eyebrow">01 · Strategy</div>
+    <h2>Know where you win.</h2>
+    <p>We map how your customers find, choose and come back to you, and where they drop off. Then we plan the moves that matter, including how your business shows up when customers ask an assistant for help.</p>
   </section>
 
   <section class="story-beat plate-ivory" id="beat-build">
-    <div class="eyebrow">02 · Creative · From Plan to Place</div>
-    <h2>Linework becomes architecture on scroll.</h2>
-    <p>Floor plan geometry rises into board-formed concrete, vertical cedar fins, low-iron glazing and standing-seam roofing—showing how a concept becomes a buildable coastal home.</p>
+    <div class="eyebrow">02 · Creative</div>
+    <h2>Work people stop for.</h2>
+    <p>Campaigns, brand, film and imagery, made for New Zealand audiences and every channel they use.</p>
   </section>
 
   <section class="story-beat plate-plum" id="beat-pool">
-    <div class="eyebrow">03 · Digital · Pools, Garden &amp; Marine</div>
-    <h2>Click straight into any live studio.</h2>
-    <p>Tap the sunlit infinity pool for the Pool Configurator, the native beds for Landscape &amp; Garden Pro, or the cruising motor yacht offshore for the Yacht Configurator.</p>
+    <div class="eyebrow">03 · Digital</div>
+    <h2>Sites and journeys that do the work.</h2>
+    <p>Websites, booking and enquiry flows, and agent-ready product information, so customers and their assistants can find you, understand you and act.</p>
   </section>
 
   <section class="story-beat plate-plum" id="beat-interior">
-    <div class="eyebrow">04 · 3D Tools · Inside the Pavilion</div>
-    <h2>Hearth, piled wool &amp; nature aquascape.</h2>
-    <p>Step inside to a recessed architectural fire, plush piled wool rug, tailored linen seating and a deep-blue Seiryu stone aquascape with 112 schooling neon tetras and discus.</p>
+    <div class="eyebrow">04 · 3D tools</div>
+    <h2>Show it before it’s built.</h2>
+    <p>Interactive 3D your customers can use in the browser: landscape and pool design with indicative NZ pricing, house and interior configurators, product and place showcases. Every scene on this page is one of our tools. Click it to open it.</p>
   </section>
 
-  <div id="scroll-hint" class="plate-plum">Scroll or click scene features ↓</div>
+  <div id="scroll-hint" class="plate-plum">Scroll or click the scene ↓</div>
 
   <div class="scroll-journey" aria-hidden="true"></div>
 
   <main id="tools-showcase">
+    <div class="scene-caption">
+      <span>Drawn live in your browser. Not a photograph.</span>
+      <span>Every feature in the scene opens its live tool.</span>
+    </div>
+
+    <section id="what-we-do" class="pillars-grid" aria-label="What assembl does">
+      <article class="pillar-card">
+        <div class="eyebrow">01 · Strategy</div>
+        <h3>Know where you win.</h3>
+        <p>We map how your customers find, choose and come back to you, and where they drop off. Then we plan the moves that matter, including how your business shows up when customers ask an assistant for help.</p>
+      </article>
+      <article class="pillar-card">
+        <div class="eyebrow">02 · Creative</div>
+        <h3>Work people stop for.</h3>
+        <p>Campaigns, brand, film and imagery, made for New Zealand audiences and every channel they use.</p>
+      </article>
+      <article class="pillar-card">
+        <div class="eyebrow">03 · Digital</div>
+        <h3>Sites and journeys that do the work.</h3>
+        <p>Websites, booking and enquiry flows, and agent-ready product information, so customers and their assistants can find you, understand you and act.</p>
+      </article>
+      <article class="pillar-card">
+        <div class="eyebrow">04 · 3D tools</div>
+        <h3>Show it before it’s built.</h3>
+        <p>Interactive 3D your customers can use in the browser: landscape and pool design with indicative NZ pricing, house and interior configurators, product and place showcases.</p>
+      </article>
+    </section>
+
     <div class="section-head">
       <div>
-        <div class="eyebrow">04 · 3D Tools · Live in Browser</div>
-        <h2>Real-Time Configurators &amp; Digital Twins</h2>
+        <div class="eyebrow">04 · 3D tools · Live in browser</div>
+        <h2>Show it before it’s built.</h2>
       </div>
       <div class="tabs" role="tablist" aria-label="Filter tools">
         <button class="tab-btn active" role="tab" aria-selected="true" data-tab="all">All</button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="arch">Landscape &amp; Pools</button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="nature">Coast &amp; Manu</button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="worlds">Marine &amp; Civic</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="arch">Landscape &amp; pools</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="nature">Coast &amp; manu</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="worlds">Marine &amp; civic</button>
       </div>
     </div>
 
     <div class="tools-grid" id="tools-grid"></div>
 
+    <section class="who-close-wrap" aria-label="Who it is for and next steps">
+      <div class="info-band">
+        <div class="eyebrow">Who it’s for</div>
+        <h2>Built for Aotearoa businesses.</h2>
+        <p>Builders and architects, landscapers and pool companies, retailers, tourism and hospitality, and service businesses across Aotearoa.</p>
+      </div>
+      <div class="info-band close-band">
+        <div class="eyebrow">Next step</div>
+        <h2>Tell us what you want to make possible.</h2>
+        <p>Talk with assembl about strategy, creative, digital or a live 3D tool for your customers.</p>
+        <div class="hero-actions">
+          <a class="btn-primary" href="/work/#contact">Start a project</a>
+          <a class="btn-secondary" id="open-lab-close" href="#tools-showcase">Explore the 3D tools</a>
+        </div>
+      </div>
+    </section>
+
     <footer class="site-footer">
-      <div>© 2026 assembl. · Tāmaki Makaurau, Aotearoa · Drawn live in the browser</div>
+      <div>© 2026 assembl. · Tāmaki Makaurau, Aotearoa · Drawn live in your browser. Not a photograph.</div>
       <div>
-        <a href="/work/">Work &amp; Services</a>
-        <a id="open-lab-foot" href="#tools-showcase">Open 3D Lab</a>
+        <a href="/work/">What we do</a>
+        <a id="open-lab-foot" href="#tools-showcase">3D tools</a>
         <a href="/privacy/">Privacy</a>
       </div>
     </footer>
