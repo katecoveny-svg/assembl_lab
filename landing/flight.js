@@ -76,9 +76,21 @@ for (const el of stage.querySelectorAll('[data-words]')) {
 const words = (el) => [...el.querySelectorAll('.w > span')];
 
 // ── renderer ──────────────────────────────────────────────────────────────────────────────────────────────────────
-let renderer, scene, camera, sun, sky, water, terrain = {}, meta, dirty = true, ready = false, onScreen = true;
-const U = { rose: new THREE.Color('#D9BACB'), haze: new THREE.Color('#dde5ea') };
-const shared = { uTime: { value: 0 }, uTree: { value: new THREE.Vector4(0, 0, 13, 0) }, uRose: { value: U.rose.clone() }, uHaze: { value: U.haze.clone() }, uBox: { value: new THREE.Vector4(-1700, -1700, 1700, 1700) } };
+// The look: a LiDAR night. Bare relief in navy and slate, lit like a hillshade; roofs pale; every tree the laser found
+// stands up as a field of points coloured by its height (deep teal low, yellow-green tall), the way NASA's GEDI canopy maps
+// read. A light curtain sweeps the photo away to show what the laser saw.
+const Q = new URLSearchParams(location.search);
+const STILL = Q.has('still') ? clamp(parseFloat(Q.get('still')) || 0) : null;
+const POSTER = Q.has('poster');
+let renderer, scene, camera, sky, water, curtainMesh, terrain = {}, points = {}, meta, dirty = true, ready = false, onScreen = true;
+const NAVY = new THREE.Color('#0a1626');
+const shared = {
+  uTime: { value: 0 }, uTree: { value: new THREE.Vector4(0, 0, 13, 0) }, uRose: { value: new THREE.Color('#F4CFE0') },
+  uFog: { value: NAVY.clone() }, uFogD: { value: 0.00022 }, uBox: { value: new THREE.Vector4(-1700, -1700, 1700, 1700) },
+  uCurtain: { value: -2200 }, uScale: { value: 600 },
+};
+let curtainT0 = 0, curtain = 0;
+const CURTAIN_FROM = -1950, CURTAIN_TO = 1950;
 
 function frameRect(beat, W, H) {
   const f = phone() ? beat.mframe : beat.frame;
@@ -99,58 +111,112 @@ async function loadGrid(name) {
   for (let j = 0; j < g.h; j++) { let v = 0; for (let i = 0; i < g.w; i++) { v += d[j * g.w + i]; h[j * g.w + i] = v / 10 - 5; } }
   return { ...g, name, hgt: h, obj: ob };
 }
-const texLoader = new THREE.TextureLoader();
-const loadTex = (file) => new Promise((ok, no) => texLoader.load(`/landing/${file}`, (t) => {
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; ok(t);
-}, undefined, no));
+// a photo, as a texture for the ground and as pixels to tell trees (green) from roofs
+async function loadPhoto(file, wantPixels) {
+  const blob = await (await fetch(`/landing/${file}`)).blob();
+  const bmp = await createImageBitmap(blob, { imageOrientation: 'flipY' });
+  const t = new THREE.Texture(bmp); t.flipY = false; t.needsUpdate = true;
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+  let px = null;
+  if (wantPixels) {
+    const S = Math.min(2048, bmp.width), c = new OffscreenCanvas(S, S), x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(bmp, 0, 0, S, S); px = { w: S, d: x.getImageData(0, 0, S, S).data };
+  }
+  return { tex: t, px };
+}
 
-function terrainMaterial(tex, clip) {
-  const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.93, metalness: 0 });
-  m.userData.clip = { value: clip || new THREE.Vector4(0, 0, 0, 0) }; m.userData.clip2 = { value: new THREE.Vector4(0, 0, 0, 0) };
-  m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, shared, { uClip: m.userData.clip, uClip2: m.userData.clip2 });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aObj;\nvarying float vObj;\nvarying vec3 vW;\nvarying vec3 vWN;')
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvObj = aObj;\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvWN = normalize(mat3(modelMatrix) * objectNormal);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying float vObj; varying vec3 vW; varying vec3 vWN; uniform vec4 uClip; uniform vec4 uClip2; uniform vec4 uTree; uniform vec3 uRose; uniform vec3 uHaze; uniform vec4 uBox;`)
-      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-      if (uClip.z > uClip.x && vW.x > uClip.x && vW.x < uClip.z && vW.z > uClip.y && vW.z < uClip.w) discard;
-      if (uClip2.z > uClip2.x && vW.x > uClip2.x && vW.x < uClip2.z && vW.z > uClip2.y && vW.z < uClip2.w) discard;`)
-      .replace('#include <map_fragment>', `#include <map_fragment>
-      float hObj = vObj < 1.5 ? 0.0 : (vObj - 2.0) / 4.0;
-      vec3 c0 = diffuseColor.rgb;
-      float green = smoothstep(0.0, 0.035, c0.g - max(c0.r, c0.b) * 0.9);
-      float isTree = smoothstep(1.5, 4.0, hObj) * green;
-      vec3 ramp = mix(vec3(0.035, 0.075, 0.03), vec3(0.11, 0.17, 0.05), smoothstep(3.0, 28.0, hObj));
-      diffuseColor.rgb = mix(c0, mix(c0, ramp, 0.45) * 1.05, isTree * 0.55);
-      // walls: an aerial photo only sees roofs, so a steep face gets a quiet facade tone with floor lines, not a smear
-      float steep = 1.0 - smoothstep(0.32, 0.72, vWN.y);
-      float built = smoothstep(2.5, 5.0, hObj) * (1.0 - green);
-      float lum = dot(c0, vec3(0.299, 0.587, 0.114));
-      vec3 facade = mix(vec3(lum) * 0.9 + vec3(0.05, 0.045, 0.04), vec3(0.42, 0.41, 0.39), 0.55);
-      float floors = smoothstep(0.08, 0.16, abs(fract(vW.y / 3.6) - 0.5)) ;
-      facade *= mix(0.72, 1.0, floors);
-      diffuseColor.rgb = mix(diffuseColor.rgb, facade, steep * built * 0.85);
-      diffuseColor.rgb *= mix(1.0, 0.9, steep * (1.0 - built) * isTree);
-      float dT = length(vW.xz - uTree.xy);
-      float sel = (1.0 - smoothstep(uTree.z * 0.75, uTree.z, dT)) * smoothstep(1.5, 3.0, hObj) * uTree.w;
-      float lumT = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-      diffuseColor.rgb = mix(diffuseColor.rgb, uRose * (0.35 + lumT * 2.6), sel * 0.7);`)
-      .replace('#include <fog_fragment>', `#include <fog_fragment>
-      vec2 e2 = min(vW.xz - uBox.xy, uBox.zw - vW.xz);
-      float edge = 1.0 - smoothstep(0.0, 420.0, min(e2.x, e2.y));
-      gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, edge * 0.92);`);
-  };
+const FOG_GLSL = `
+  vec3 fogit(vec3 col, vec3 w) {
+    float dist = length(cameraPosition - w);
+    float f = 1.0 - exp(-dist * uFogD);
+    vec2 e2 = min(w.xz - uBox.xy, uBox.zw - w.xz);
+    float edge = 1.0 - smoothstep(0.0, 380.0, min(e2.x, e2.y));
+    return mix(col, uFog, clamp(max(f * 0.92, edge), 0.0, 1.0));
+  }`;
+const CLIP_GLSL = `bool clipped(vec3 w){ return (uClip.z > uClip.x && w.x > uClip.x && w.x < uClip.z && w.z > uClip.y && w.z < uClip.w) || (uClip2.z > uClip2.x && w.x > uClip2.x && w.x < uClip2.z && w.z > uClip2.y && w.z < uClip2.w); }`;
+
+// which cells are trees: tall enough, green in the photo, and rough on top (a flat green roof is a roof)
+function classify(g, px) {
+  const m = new Uint8Array(g.w * g.h), H = g.hgt, W = g.w;
+  for (let j = 1; j < g.h - 1; j++) for (let i = 1; i < W - 1; i++) {
+    const k = j * W + i, o = g.obj[k]; if (o < 2) continue;
+    const hc = (o - 2) / 4; if (hc < 1.5 || hc > 45) continue;
+    const pxI = Math.min(px.w - 1, Math.floor(((i + 0.5) / W) * px.w)), pxJ = Math.min(px.w - 1, Math.floor((1 - (j + 0.5) / g.h) * px.w));
+    const q = (pxJ * px.w + pxI) * 4, r = px.d[q] / 255, gg = px.d[q + 1] / 255, b = px.d[q + 2] / 255;
+    const green = gg - Math.max(r, b) * 0.92;
+    const rough = Math.max(Math.abs(H[k] - H[k - 1]), Math.abs(H[k] - H[k + 1]), Math.abs(H[k] - H[k - W]), Math.abs(H[k] - H[k + W])) / g.cell;
+    if ((green > 0.018 && rough > 0.22) || (green > -0.01 && rough > 0.45 && gg > 0.08)) m[k] = 1;
+  }
   return m;
 }
 
-function buildTerrain(g, tex, stride, clip) {
+function terrainMaterial(tex) {
+  const clip = new THREE.Vector4(0, 0, 0, 0), clip2 = new THREE.Vector4(0, 0, 0, 0);
+  const m = new THREE.ShaderMaterial({
+    uniforms: { ...shared, map: { value: tex }, uClip: { value: clip }, uClip2: { value: clip2 } },
+    vertexShader: `attribute float aObj; varying float vObj; varying vec3 vW; varying vec3 vN; varying vec2 vUv;
+      void main(){ vUv = uv; vObj = aObj; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform sampler2D map; uniform vec4 uClip, uClip2, uBox, uTree; uniform vec3 uFog, uRose; uniform float uFogD, uCurtain, uTime;
+      varying float vObj; varying vec3 vW; varying vec3 vN; varying vec2 vUv;
+      ${FOG_GLSL}
+      ${CLIP_GLSL}
+      void main(){
+        if (clipped(vW)) discard;
+        vec3 ph = texture2D(map, vUv).rgb;
+        vec3 N = normalize(vN);
+        float h = vObj < 1.5 ? 0.0 : (vObj - 2.0) / 4.0;
+        float green = smoothstep(0.0, 0.03, ph.g - max(ph.r, ph.b) * 0.92);
+        float tree = smoothstep(1.5, 3.0, h) * green;
+        float built = smoothstep(2.5, 4.5, h) * (1.0 - green);
+        // hillshade: a low light from the north-west, a softer one from the north-east, sky from above
+        float hs = max(dot(N, normalize(vec3(-0.55, 0.62, -0.56))), 0.0);
+        float hs2 = max(dot(N, normalize(vec3(0.6, 0.7, -0.4))), 0.0);
+        float sh = clamp(hs * 0.85 + hs2 * 0.25 + N.y * 0.12, 0.0, 1.4);
+        float lum = dot(ph, vec3(0.2126, 0.7152, 0.0722));
+        // bare ground: slate relief, the photo's light and dark carried as texture only
+        vec3 ground = mix(vec3(0.010, 0.022, 0.045), vec3(0.15, 0.22, 0.31), pow(sh, 1.35)) * (0.5 + 1.15 * sqrt(lum));
+        ground += vec3(0.0, 0.012, 0.016) * smoothstep(60.0, 0.0, vW.y);
+        // roofs and walls: pale, cool, catching the hillshade light
+        float steep = 1.0 - smoothstep(0.35, 0.75, N.y);
+        vec3 roof = mix(vec3(0.05, 0.07, 0.11), vec3(0.62, 0.67, 0.75), pow(sh, 1.2)) * (0.7 + 0.6 * lum);
+        roof = mix(roof, roof * vec3(0.55, 0.62, 0.78), steep);
+        // contours on the bare ground: 1 m close in, 5 m from height, the survey's own grain
+        float dist0 = length(cameraPosition - vW);
+        float stepH = dist0 < 500.0 ? 1.0 : 5.0;
+        float cl = abs(fract(vW.y / stepH) - 0.5) * stepH;
+        float wdt = fwidth(vW.y) * 0.9;
+        float contour = (1.0 - smoothstep(0.0, wdt, cl - (0.5 * stepH - wdt))) ;
+        contour = (1.0 - smoothstep(wdt * 0.5, wdt * 1.5, 0.5 * stepH - cl)) * (1.0 - smoothstep(900.0, 2600.0, dist0));
+        float major = 1.0 - step(0.5, abs(fract(vW.y / (stepH * 5.0) + 0.5 / 5.0) - 0.5) * 5.0);
+        ground += vec3(0.20, 0.42, 0.50) * contour * (0.16 + 0.22 * major) * (1.0 - steep) * (1.0 - smoothstep(-0.5, 0.5, -vW.y));
+        vec3 lidar = mix(ground, roof, built);
+        lidar = mix(lidar, vec3(0.006, 0.02, 0.03), tree * 0.9);
+        // the photo, before the curtain passes
+        vec3 photo = ph * (0.62 + 0.5 * sh);
+        float s = vW.z - uCurtain;
+        float rev = 1.0 - smoothstep(-2.0, 2.0, s);
+        vec3 col = mix(photo, lidar, rev);
+        col = fogit(col, vW);
+        // the light curtain where it meets the ground
+        col += vec3(0.55, 0.95, 1.0) * (exp(-abs(s) / 3.0) * 0.9 + exp(-max(s, 0.0) / 40.0) * step(0.0, s) * 0.10) * step(abs(s), 400.0);
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  m.userData.clip = { value: clip }; m.userData.clip2 = { value: clip2 };
+  return m;
+}
+
+function buildTerrain(g, tex, stride) {
   const w = Math.floor((g.w - 1) / stride) + 1, h = Math.floor((g.h - 1) / stride) + 1;
   const pos = new Float32Array(w * h * 3), uv = new Float32Array(w * h * 2), ob = new Float32Array(w * h);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const gi = Math.min(g.w - 1, i * stride), gj = Math.min(g.h - 1, j * stride), k = j * w + i, src = gj * g.w + gi;
-    pos[k * 3] = g.west + (gi + 0.5) * g.cell - E0; pos[k * 3 + 1] = g.hgt[src]; pos[k * 3 + 2] = N0 - (g.north - (gj + 0.5) * g.cell);
-    uv[k * 2] = (gi + 0.5) / g.w; uv[k * 2 + 1] = 1 - (gj + 0.5) / g.h; ob[k] = g.obj[src];
+    const isTree = g.tree && g.tree[src];
+    pos[k * 3] = g.west + (gi + 0.5) * g.cell - E0; pos[k * 3 + 1] = isTree ? g.hgt[src] - (g.obj[src] - 2) / 4 : g.hgt[src]; pos[k * 3 + 2] = N0 - (g.north - (gj + 0.5) * g.cell);
+    uv[k * 2] = (gi + 0.5) / g.w; uv[k * 2 + 1] = 1 - (gj + 0.5) / g.h; ob[k] = isTree ? 1 : g.obj[src];
   }
   const idx = new Uint32Array((w - 1) * (h - 1) * 6);
   let n = 0;
@@ -158,19 +224,80 @@ function buildTerrain(g, tex, stride, clip) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('aObj', new THREE.BufferAttribute(ob, 1));
   geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeVertexNormals(); geo.computeBoundingSphere();
-  const mesh = new THREE.Mesh(geo, terrainMaterial(tex, clip));
-  mesh.castShadow = true; mesh.receiveShadow = true;
-  return mesh;
+  return new THREE.Mesh(geo, terrainMaterial(tex));
 }
 const rectOf = (g) => new THREE.Vector4(g.west - E0 + g.cell, N0 - g.north + g.cell, g.east - E0 - g.cell, N0 - g.south - g.cell);
+
+// the canopy: one point at the top of every tree cell the laser returned, and a few below it for depth
+function buildCanopy(g, clipFrom, layers, stride = 1) {
+  const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const P = [], A = [];
+  for (let j = 0; j < g.h; j += stride) for (let i = 0; i < g.w; i += stride) {
+    if (!g.tree[j * g.w + i]) continue;
+    const hc = (g.obj[j * g.w + i] - 2) / 4;
+    const top = g.hgt[j * g.w + i], x0 = g.west + (i + 0.5) * g.cell - E0, z0 = N0 - (g.north - (j + 0.5) * g.cell);
+    for (let L = 0; L < layers; L++) {
+      const f = L === 0 ? 1 : 1 - Math.min(0.7, (L / layers) * 0.55 + 0.35 * hash(i + L, j)) * Math.min(1, 6 / hc + 0.35);
+      const jx = (hash(i, j + L * 7) - 0.5) * g.cell * stride * 0.9, jz = (hash(j, i + L * 13) - 0.5) * g.cell * stride * 0.9;
+      P.push(x0 + jx, top - hc * (1 - f), z0 + jz); A.push(hc * f, hc, L === 0 ? 1 : 0.55, hash(i * 3 + L, j * 5));
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('aH', new THREE.Float32BufferAttribute(A, 4));
+  geo.computeBoundingSphere();
+  const mat = new THREE.ShaderMaterial({
+    transparent: false, depthWrite: true,
+    uniforms: { ...shared, uClip: clipFrom ? clipFrom.userData.clip : { value: new THREE.Vector4() }, uClip2: clipFrom ? clipFrom.userData.clip2 : { value: new THREE.Vector4() }, uCell: { value: g.cell * stride } },
+    vertexShader: `attribute vec4 aH; uniform vec4 uClip, uClip2, uTree; uniform float uCurtain, uScale, uCell, uTime;
+      varying vec3 vC; varying vec3 vW; varying float vSel;
+      ${CLIP_GLSL}
+      vec3 ramp(float h){
+        vec3 c = mix(vec3(0.02, 0.17, 0.27), vec3(0.03, 0.42, 0.47), smoothstep(1.5, 8.0, h));
+        c = mix(c, vec3(0.13, 0.62, 0.48), smoothstep(7.0, 15.0, h));
+        c = mix(c, vec3(0.55, 0.80, 0.27), smoothstep(14.0, 23.0, h));
+        return mix(c, vec3(0.93, 0.95, 0.45), smoothstep(22.0, 32.0, h));
+      }
+      void main(){
+        vec3 p = position;
+        if (clipped(p)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
+        // the curtain raises each tree from the ground as it passes
+        float rise = 1.0 - smoothstep(-160.0, 0.0, p.z - uCurtain);
+        p.y -= aH.x * (1.0 - rise);
+        float dT = length(p.xz - uTree.xy);
+        vSel = (1.0 - smoothstep(uTree.z * 0.8, uTree.z, dT)) * uTree.w;
+        vC = ramp(aH.y) * mix(0.42, 1.0, aH.z) * mix(0.85, 1.12, aH.w);
+        // the one tree: its own points lit from within, rose at the crown; everything else steps back a little
+        float fr = aH.x / max(aH.y, 1.0);
+        vec3 lit = mix(mix(ramp(aH.x), ramp(aH.y), 0.4) * 1.6 + 0.06, vec3(0.98, 0.80, 0.89), smoothstep(0.55, 1.0, fr) * 0.8);
+        vC = mix(vC * (1.0 - uTree.w * 0.45), lit, vSel);
+        vec4 mv = viewMatrix * vec4(p, 1.0); vW = p;
+        gl_Position = projectionMatrix * mv;
+        float sz = uCell * 0.95 * uScale / -mv.z * mix(0.75, 1.0, aH.z) * mix(1.0, 0.62, smoothstep(300.0, 60.0, -mv.z));
+        gl_PointSize = rise < 0.01 ? 0.0 : clamp(sz, 1.6, 22.0);
+      }`,
+    fragmentShader: `uniform vec3 uFog; uniform float uFogD; uniform vec4 uBox; varying vec3 vC; varying vec3 vW; varying float vSel;
+      ${FOG_GLSL}
+      void main(){
+        vec2 d = gl_PointCoord - 0.5; float r = dot(d, d);
+        if (r > 0.25) discard;
+        vec3 col = vC * (1.12 - r * 1.6);
+        col = fogit(col, vW);
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false;
+  return pts;
+}
 
 function buildWater() {
   const geo = new THREE.PlaneGeometry(60000, 60000, 1, 1); geo.rotateX(-Math.PI / 2);
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { ...shared, uSun: { value: new THREE.Vector3() }, uDeep: { value: new THREE.Color('#123c44') }, uSky: { value: new THREE.Color('#a9c6e0') } },
+    uniforms: { ...shared, uDeep: { value: new THREE.Color('#04101d') }, uSky: { value: new THREE.Color('#1d3d58') } },
     vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform float uTime; uniform vec3 uSun; uniform vec3 uDeep; uniform vec3 uSky; uniform vec3 uHaze; uniform vec4 uBox; varying vec3 vW;
+    fragmentShader: `uniform float uTime, uCurtain, uFogD; uniform vec3 uDeep, uSky, uFog; uniform vec4 uBox; varying vec3 vW;
       float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
         return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), u.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), u.x), u.y); }
@@ -185,18 +312,18 @@ function buildWater() {
         vec3 V = normalize(cameraPosition - vW);
         float fr = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
         vec3 R = reflect(-V, N);
-        vec3 skyc = mix(uHaze, uSky, clamp(R.y * 2.0, 0.0, 1.0));
-        float spec = pow(max(dot(R, normalize(uSun)), 0.0), 380.0) * 5.0 + pow(max(dot(R, normalize(uSun)), 0.0), 40.0) * 0.12;
-        vec3 col = mix(uDeep, skyc, fr) + vec3(1.0, 0.97, 0.9) * spec;
-        float a = clamp(mix(0.42, 0.96, fr) + spec, 0.0, 1.0);
-        float haze = 1.0 - exp(-dist * 0.00018);
-        // the harbour runs on past the square to the north, east and west; south of the square's top half is land
-        float south = smoothstep(-900.0, -400.0, vW.z) * (1.0 - step(abs(vW.x), uBox.z) * step(vW.z, uBox.w));
-        haze = max(haze, south);
-        // outside the baked square there is no sea floor under the surface: the water is opaque there
+        vec3 skyc = mix(uFog, uSky, clamp(R.y * 2.0, 0.0, 1.0));
+        float spec = pow(max(dot(R, normalize(vec3(0.3, 0.35, -1.0))), 0.0), 200.0) * 0.5;
+        vec3 col = mix(uDeep, skyc, fr * 0.8) + vec3(0.6, 0.9, 1.0) * spec;
+        // a faint survey grid on the water, 100 m squares, once the curtain has passed
+        vec2 gq = abs(fract(p / 100.0) - 0.5);
+        float line = (1.0 - smoothstep(0.0, 0.004 * max(1.0, dist / 400.0), min(gq.x, gq.y))) * (1.0 - smoothstep(-2.0, 2.0, vW.z - uCurtain));
+        col += vec3(0.12, 0.30, 0.38) * line * 0.35 * k;
+        float a = clamp(mix(0.78, 0.98, fr) + spec, 0.0, 1.0);
+        float haze = 1.0 - exp(-dist * uFogD);
         float inside = step(abs(vW.x), uBox.z) * step(abs(vW.z), uBox.w);
-        col = mix(mix(uDeep * 1.15, col, 0.55 + 0.45 * inside), col, inside); a = mix(1.0, a, inside);
-        col = mix(col, uHaze, haze); a = mix(a, 1.0, haze);
+        a = mix(1.0, a, inside);
+        col = mix(col, uFog, clamp(haze * 0.95, 0.0, 1.0)); a = mix(a, 1.0, haze);
         gl_FragColor = vec4(col, a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -206,66 +333,84 @@ function buildWater() {
   return m;
 }
 
+// the curtain itself: a sheet of light standing on the line, brightest at the ground
+function buildCurtain() {
+  const geo = new THREE.PlaneGeometry(3600, 520, 1, 1); geo.translate(0, 260, 0);
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { uA: { value: 1 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float uA; varying vec2 vUv;
+      void main(){ float y = vUv.y; float a = pow(1.0 - y, 3.0) * 0.55 + exp(-y * 40.0) * 0.6;
+        float side = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
+        gl_FragColor = vec4(vec3(0.45, 0.88, 1.0) * a * side * uA, 1.0); }`,
+  });
+  const m = new THREE.Mesh(geo, mat); m.renderOrder = 3; m.frustumCulled = false;
+  return m;
+}
+
 async function start() {
   meta = await (await fetch('/landing/meta.json')).json();
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false, preserveDrawingBuffer: STILL !== null });
   } catch (e) { throw new Error('WebGL unavailable'); }
   if (!renderer.capabilities.isWebGL2) throw new Error('WebGL 2 unavailable');
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.setClearColor(NAVY);
   scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(U.haze.getHex(), 0.00016);
   camera = new THREE.PerspectiveCamera(30, 1, 1, 60000);
 
-  // sun from the north-north-west, as in the photos (taken around midday in summer); soft sky fill from above
-  const sunDir = new THREE.Vector3(-0.32, 0.78, -0.54).normalize();
-  sun = new THREE.DirectionalLight(0xfff4e6, 2.1); sun.castShadow = true;
-  sun.shadow.mapSize.set(phone() ? 1024 : 2048, phone() ? 1024 : 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6;
-  scene.add(sun, sun.target);
-  scene.add(new THREE.HemisphereLight(0xdfe9f3, 0x6b6a58, 1.05));
-  // the sky: a clear Auckland day, deep blue overhead, pale and warm at the horizon, a soft glow round the sun
+  // the night sky over the survey: deep navy overhead, a cold glow along the horizon
   sky = new THREE.Mesh(new THREE.SphereGeometry(40000, 48, 24), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { uSun: { value: sunDir }, uZen: { value: new THREE.Color('#5f8fc4') }, uMid: { value: new THREE.Color('#a9c6e0') }, uHor: { value: U.haze.clone() } },
+    uniforms: { uZen: { value: new THREE.Color('#040912') }, uMid: { value: new THREE.Color('#0a1626') }, uHor: { value: new THREE.Color('#163650') } },
     vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
-    fragmentShader: `uniform vec3 uSun, uZen, uMid, uHor; varying vec3 vD;
-      void main(){ float y = max(vD.y, 0.0); vec3 c = mix(uHor, uMid, smoothstep(0.0, 0.1, y)); c = mix(c, uZen, smoothstep(0.08, 0.6, y));
-        float g = max(dot(normalize(vD), normalize(uSun)), 0.0); c += vec3(1.0, 0.93, 0.8) * (pow(g, 10.0) * 0.18 + pow(g, 600.0) * 1.5);
-        if (vD.y < 0.0) c = uHor;
+    fragmentShader: `uniform vec3 uZen, uMid, uHor; varying vec3 vD;
+      void main(){ float y = max(vD.y, 0.0); vec3 c = mix(uHor, uMid, smoothstep(0.0, 0.06, y)); c = mix(c, uZen, smoothstep(0.05, 0.5, y));
+        if (vD.y < 0.0) c = uMid;
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` }));
   sky.frustumCulled = false; sky.renderOrder = -1;
   scene.add(sky);
-  sun.userData.dir = sunDir;
 
   const g0 = await loadGrid('ov');
-  const t0 = await loadTex('ov-1k.webp');
-  terrain.ov = buildTerrain(g0, t0, phone() ? 2 : 1);
+  const p0 = await loadPhoto('ov-2k.webp', true);
+  g0.tree = classify(g0, p0.px);
+  terrain.ov = buildTerrain(g0, p0.tex, phone() ? 2 : 1);
   scene.add(terrain.ov);
-  water = buildWater(); water.material.uniforms.uSun.value.copy(sunDir); scene.add(water);
-  resize(); ready = true; dirty = true;
-  // the rest streams in behind the first picture: sharper photo, then the Domain and Parnell at 2 m, then the tree at 1 m
-  (async () => {
-    const t2 = await loadTex('ov-2k.webp'); terrain.ov.material.map = t2; terrain.ov.material.needsUpdate = true; t0.dispose(); dirty = true;
-    const [gd, td] = await Promise.all([loadGrid('dt'), loadTex('dt.webp')]);
-    terrain.dt = buildTerrain(gd, td, phone() ? 2 : 1); scene.add(terrain.dt); terrain.ov.material.userData.clip.value.copy(rectOf(gd)); dirty = true;
-    const [gc, tc] = await Promise.all([loadGrid('ct'), loadTex('ct.webp')]);
-    terrain.ct = buildTerrain(gc, tc, phone() ? 2 : 1); scene.add(terrain.ct); terrain.ov.material.userData.clip2.value.copy(rectOf(gc)); dirty = true;
-    const [gt, tt] = await Promise.all([loadGrid('tr'), loadTex('tr.webp')]);
-    terrain.tr = buildTerrain(gt, tt, 1); scene.add(terrain.tr); terrain.dt.material.userData.clip.value.copy(rectOf(gt)); dirty = true;
+  points.ov = buildCanopy(g0, terrain.ov.material, 2, phone() ? 2 : 1); scene.add(points.ov);
+  water = buildWater(); scene.add(water);
+  curtainMesh = buildCurtain(); scene.add(curtainMesh);
+  resize(); ready = true; dirty = true; curtainT0 = performance.now();
+  // the rest streams in behind the first picture: the Domain and Parnell, the city at 2 m, then the tree at 1 m
+  const detail = (async () => {
+    const [gd, pd] = await Promise.all([loadGrid('dt'), loadPhoto('dt.webp', true)]);
+    gd.tree = classify(gd, pd.px);
+    terrain.dt = buildTerrain(gd, pd.tex, phone() ? 2 : 1); scene.add(terrain.dt); terrain.ov.material.userData.clip.value.copy(rectOf(gd));
+    points.dt = buildCanopy(gd, terrain.dt.material, 4, phone() ? 2 : 1); scene.add(points.dt); dirty = true;
+    const [gc, pc] = await Promise.all([loadGrid('ct'), loadPhoto('ct.webp', true)]);
+    gc.tree = classify(gc, pc.px);
+    terrain.ct = buildTerrain(gc, pc.tex, phone() ? 2 : 1); scene.add(terrain.ct); terrain.ov.material.userData.clip2.value.copy(rectOf(gc));
+    points.ct = buildCanopy(gc, null, 3, phone() ? 2 : 1); scene.add(points.ct); dirty = true;
+    const [gt, pt] = await Promise.all([loadGrid('tr'), loadPhoto('tr.webp', true)]);
+    gt.tree = classify(gt, pt.px);
+    terrain.tr = buildTerrain(gt, pt.tex, 1); scene.add(terrain.tr); terrain.dt.material.userData.clip.value.copy(rectOf(gt));
+    points.tr = buildCanopy(gt, null, 10, 1); scene.add(points.tr); dirty = true;
     stage.dataset.detail = 'loaded';
-  })().catch((e) => console.warn('detail tiles', e));
+  })();
+  detail.catch((e) => console.warn('detail tiles', e));
+  if (STILL !== null) await detail;
 }
 
 function resize() {
   if (!renderer) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, phone() ? 1 : 1.5);
+  const dpr = STILL !== null ? 1 : Math.min(window.devicePixelRatio || 1, phone() ? 1.5 : 1.5);
   renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); dirty = true;
+  shared.uScale.value = (innerHeight * dpr) / (2 * Math.tan((camera.fov * Math.PI) / 360));
 }
 
 // ── per frame ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -302,6 +447,7 @@ function frameAt(u, W, H) {
 function update(time) {
   const { p, r, vh } = pinProgress(stage);
   const visible = r.bottom > 0 && r.top < vh;
+  document.documentElement.classList.toggle('past-flight', r.bottom < 70);
   if (!visible) return;
   const W = innerWidth, H = innerHeight, u = p * SPAN;
   const key = `${u.toFixed(5)}|${W}|${H}`;
@@ -322,15 +468,18 @@ function update(time) {
       c.style.opacity = String(on); c.style.visibility = on > 0.02 ? 'visible' : 'hidden';
       c.style.transform = `translate3d(0, ${(1 - on) * 18}px, 0)`;
       c.classList.toggle('is-on', on > 0.5);
+      if (on > 0.5) stage.dataset.side = c.classList.contains('co--l') ? 'l' : 'r';
     });
+    if (u < 0.6 || u > LAST - 0.2) stage.dataset.side = 'l';
     if (tail) { const s = range(u, LAST - 0.15, LAST + 0.5); tail.style.opacity = String(s > 0 ? 1 : 0); tail.style.visibility = s > 0 ? 'visible' : 'hidden'; tailWords.forEach((w, k) => { const q = reduced ? (s > 0 ? 1 : 0) : ease(range(s, k * 0.05, 0.4 + k * 0.05)); w.style.transform = `translate3d(0, ${(1 - q) * 105}%, 0)`; }); }
     const bi = Math.round(Math.min(u, LAST));
     if (bi !== curBeat) { curBeat = bi; rail.forEach((li, k) => li.classList.toggle('is-on', k === bi)); stage.dataset.beat = BEATS[bi].id; }
   }
   if (!ready) return;
-  const animate = !reduced && onScreen && !slow;
+  if (window.stillReady) return;
+  const animate = STILL === null && ((!reduced && onScreen && !slow) || (curtain > 0 && curtain < 1));
   if (!moved && !animate && !dirty) return;
-  shared.uTime.value = time / 1000;
+  shared.uTime.value = STILL !== null ? 12 : time / 1000;
   const c = camState(u);
   const azr = (c.az * Math.PI) / 180, elr = (c.el * Math.PI) / 180;
   camera.position.set(c.look[0] + Math.sin(azr) * Math.cos(elr) * c.dist, c.look[1] + Math.sin(elr) * c.dist, c.look[2] + Math.cos(azr) * Math.cos(elr) * c.dist);
@@ -341,12 +490,15 @@ function update(time) {
   camera.setViewOffset(W, H, W / 2 - cx, H / 2 - cy, W, H);
   camera.updateProjectionMatrix();
   // haze thins as we come down
-  scene.fog.density = 0.00028 * clamp(900 / (c.dist + 400), 0.18, 1);
-  // shadows follow the focus
-  const sd = sun.userData.dir, half = clamp(c.dist * 0.9, 50, 2600);
-  sun.target.position.set(c.look[0], c.look[1], c.look[2]);
-  sun.position.copy(sun.target.position).addScaledVector(sd, half * 2.5 + 400);
-  const sc = sun.shadow.camera; sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.near = 1; sc.far = half * 5 + 1200; sc.updateProjectionMatrix();
+  shared.uFogD.value = 0.00034 * clamp(900 / (c.dist + 400), 0.16, 1);
+  // the light curtain: it sweeps the photo away once, north to south, a few seconds after the city appears
+  const ct = STILL !== null ? (STILL === 0 ? (Q.has('curtain') ? parseFloat(Q.get('curtain')) : 0.58) : 1)
+    : reduced ? 1 : Math.max(clamp((performance.now() - curtainT0 - 600) / 5200), range(u, 0.15, 0.6));
+  if (ct !== curtain) { curtain = ct; dirty = true; }
+  const cz = lerp(CURTAIN_FROM, CURTAIN_TO, smooth(curtain));
+  shared.uCurtain.value = curtain >= 1 ? 99999 : cz;
+  curtainMesh.position.set(0, 0, cz); curtainMesh.visible = curtain > 0 && curtain < 1;
+  curtainMesh.material.uniforms.uA.value = Math.sin(Math.PI * clamp(curtain * 1.15)) ** 0.5;
   // the tree, in rose, once we are on our way down to it
   const tw = clamp(range(u, LAST - 0.35, LAST)); shared.uTree.value.set(meta.places.tree.e - E0, N0 - meta.places.tree.n, meta.tree.crownWidth * 0.62, tw);
   const r0 = performance.now();
@@ -375,15 +527,28 @@ function drawLines(W, H) {
     const box = c.getBoundingClientRect();
     const ex = box.left > x ? box.left - 14 : box.right + 14, ey = clamp(yy, box.top + 18, box.top + 40);
     const o = c.style.opacity;
-    html += `<g opacity="${o}"><path d="M${x.toFixed(1)} ${yy.toFixed(1)} L${(ex + (box.left > x ? -40 : 40)).toFixed(1)} ${ey.toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="#7E5570" stroke-width="1"/><circle cx="${x.toFixed(1)}" cy="${yy.toFixed(1)}" r="9" fill="none" stroke="#FFFDFB" stroke-width="1.5"/><circle cx="${x.toFixed(1)}" cy="${yy.toFixed(1)}" r="4.5" fill="#D9BACB" stroke="#7E5570" stroke-width="1"/></g>`;
+    html += `<g opacity="${o}"><path d="M${x.toFixed(1)} ${yy.toFixed(1)} L${(ex + (box.left > x ? -40 : 40)).toFixed(1)} ${ey.toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="rgba(245,241,242,.55)" stroke-width="1"/><circle cx="${x.toFixed(1)}" cy="${yy.toFixed(1)}" r="10" fill="none" stroke="rgba(245,241,242,.85)" stroke-width="1"/><circle cx="${x.toFixed(1)}" cy="${yy.toFixed(1)}" r="3.5" fill="#F5F1F2"/></g>`;
   }
   svg.innerHTML = html;
 }
 
 // ── go ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-startScroll();
-subs.add(update);
+// ?still=<0..1> holds the flight at that point, with every tile loaded, for checks and posters (?poster hides the words)
+if (STILL !== null) {
+  document.documentElement.classList.add('is-stillshot'); if (POSTER) document.documentElement.classList.add('is-poster');
+  history.scrollRestoration = 'manual';
+  subs.add(update);
+  const loop = (t) => { subs.forEach((f) => f(t)); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+  const place = () => { const top = stage.getBoundingClientRect().top + scrollY; scrollTo(0, top + STILL * (stage.offsetHeight - innerHeight)); };
+  stage.classList.add('is-js'); window.flightReady = true; document.documentElement.classList.add('js');
+  place();
+  start().then(() => { place(); lastKey = ''; dirty = true; setTimeout(() => { window.stillReady = true; }, 900); })
+    .catch((e) => { console.warn('LiDAR flight fell back to its still:', e); stage.classList.add('is-still'); window.stillReady = true; });
+} else {
+  startScroll();
+  subs.add(update);
+  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; }, { rootMargin: '100px' }).observe(stage);
+  stage.classList.add('is-js'); window.flightReady = true; document.documentElement.classList.add('js');
+  start().catch((e) => { console.warn('LiDAR flight fell back to its still:', e); stage.classList.add('is-still'); ready = false; });
+}
 addEventListener('resize', () => { resize(); lastKey = ''; });
-new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; }, { rootMargin: '100px' }).observe(stage);
-stage.classList.add('is-js'); window.flightReady = true; document.documentElement.classList.add('js');
-start().catch((e) => { console.warn('LiDAR flight fell back to its still:', e); stage.classList.add('is-still'); ready = false; });
