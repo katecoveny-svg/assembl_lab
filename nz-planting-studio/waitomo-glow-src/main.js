@@ -13,6 +13,11 @@ const coarse = matchMedia('(pointer:coarse)').matches;
 const LOW = Q.get('quality') === 'low' || (Q.get('quality') !== 'high' && coarse && Math.min(innerWidth, innerHeight) < 820);
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (STILL !== null) document.body.classList.add('still');
+const EMBED = Q.get('embed') === 'hero';
+if (EMBED) document.body.classList.add('embed');
+const ORIGIN_OK = o => /^https:\/\/([a-z0-9-]+\.)*assembl\.co\.nz$/.test(o) || /^https:\/\/([a-z0-9-]+\.)*pages\.dev$/.test(o) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
+let parentOrigin = null;
+try { const ro = document.referrer ? new URL(document.referrer).origin : null; if (ro && ORIGIN_OK(ro)) parentOrigin = ro; } catch (e) {}
 if (Q.get('dark') === '1') document.body.classList.add('dark');
 
 const canvas = document.getElementById('c');
@@ -36,7 +41,7 @@ function vnoise(x, y, z) {
            l(l(h3(xi, yi, zi + 1), h3(xi + 1, yi, zi + 1), xf), l(h3(xi, yi + 1, zi + 1), h3(xi + 1, yi + 1, zi + 1), xf), yf), zf) * 2 - 1;
 }
 function fbm(x, y, z, o = 4) { let a = 0.5, s = 0; for (let i = 0; i < o; i++) { s += a * vnoise(x, y, z); x *= 2.03; y *= 2.03; z *= 2.03; a *= 0.5; } return s; }
-let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+let seed = 0x9e3779b9; const rnd = () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; // mulberry32
 
 // ---------- the cave path ----------
 const path = new THREE.CatmullRomCurve3([
@@ -55,17 +60,17 @@ function frame(s) {
 function surface(s, th, F) {
   F = F || frame(s);
   const g = grotto(s);
-  const W = 3.2 + 4.6 * g + 1.2 * fbm(s * 9, 1.3, 0.2, 2);
-  const H = 3.0 + 4.2 * g + 1.0 * fbm(s * 7, 4.1, 2.2, 2);
+  const W = 3.2 + 8.5 * g + 1.2 * fbm(s * 9, 1.3, 0.2, 2);
+  const H = 3.0 + 2.6 * g + 1.0 * fbm(s * 7, 4.1, 2.2, 2);
   const cs = Math.cos(th), sn = Math.sin(th);
   const x = W * Math.sign(cs) * Math.pow(Math.abs(cs), 0.55);
   const y = sn > 0 ? H * Math.pow(sn, 0.7) : 1.8 * sn;
   const p = F.c.clone().addScaledVector(F.r, x).addScaledVector(UP, y);
   const out = new THREE.Vector3().addScaledVector(F.r, x / W).addScaledVector(UP, Math.max(y, -1) / H).normalize();
-  let d = 1.25 * fbm(p.x * 0.22, p.y * 0.3, p.z * 0.22, 4) + 0.35 * fbm(p.x * 1.1, p.y * 1.3, p.z * 1.1, 3);
+  let d = 1.25 * fbm(p.x * 0.22, p.y * 0.3, p.z * 0.22, 4) + 1.4 * fbm(p.x * 0.07 + th * 0.8, p.y * 0.1, p.z * 0.07, 3) + 0.35 * fbm(p.x * 1.1, p.y * 1.3, p.z * 1.1, 3);
   // flowstone flutes: vertical ridges on the walls
   const wall = Math.abs(cs);
-  d += wall * 0.12 * Math.sin(th * 3 + p.z * 2.4 + 3 * fbm(p.x * 0.5, p.y * 0.2, p.z * 0.5, 2)) ;
+  d += wall * 0.10 * Math.sin(p.x * 3.1 + p.z * 1.7 + 4 * fbm(p.x * 0.5, p.y * 0.15, p.z * 0.5, 2));
   // scalloped roof pockets
   d += Math.max(0, sn) * 0.4 * Math.abs(fbm(p.x * 0.6, 0, p.z * 0.6, 3));
   return p.addScaledVector(out, d);
@@ -152,7 +157,7 @@ const rockMat = new THREE.ShaderMaterial({
       float b0 = fbm(q); vec3 gr = vec3(fbm(q+vec3(e,0,0))-b0, fbm(q+vec3(0,e,0))-b0, fbm(q+vec3(0,0,e))-b0)/e;
       n = normalize(n - gr*.09);
       // limestone albedo: pale strata, flowstone streaks, dark mud at the waterline
-      float strata = .5+.5*sin(vP.y*7.0 + fbm(vP*.7)*6.0);
+      float strata = .5+.5*sin(vP.y*5.0 + fbm(vP*.45)*11.0); strata = mix(.5, strata, .45);
       float streak = fbm(vec3(vP.x*4., vP.y*.35, vP.z*4.));
       vec3 lime = mix(vec3(.50,.47,.42), vec3(.66,.62,.55), strata);
       lime = mix(lime, vec3(.78,.70,.58), smoothstep(.55,.75,streak)*.6);     // calcite flowstone
@@ -167,11 +172,11 @@ const rockMat = new THREE.ShaderMaterial({
       vec3 Lg = normalize(vCen.xyz - vP);
       float dg = length(vCen.xyz - vP);
       float diff = max(dot(n,Lg),0.)*.75 + .25*max(-n.y,0.);
-      vec3 col = lime * uGlowCol * diff * glow * (0.05 / (1. + dg*.08)) * (1.-.5*uDark);
+      vec3 col = lime * uGlowCol * diff * glow * (0.075 / (1. + dg*.08)) * (1.-.5*uDark);
       vec3 Hh = normalize(Lg+V); float sp = pow(max(dot(n,Hh),0.), mix(18.,140.,wet));
       col += uGlowCol * sp * wet * glow * .10;
       float rim = pow(1.-max(dot(n,V),0.), 4.) * smoothstep(-.2,.6,dot(n,Lg));
-      col += uGlowCol * rim * glow * wet * .05;
+      col += uGlowCol * rim * glow * (.3+wet) * .09;
       // daylight spilling in from the entrance
       vec3 Le = uEntr - vP; float de = length(Le); Le/=de;
       float ent = 0.7 / (1. + de*de*.09) * exp(-de*.045);
@@ -189,20 +194,26 @@ const rockMat = new THREE.ShaderMaterial({
 
 // ---------- glow-worms, threads and droplets ----------
 function buildGlow() {
-  const N = LOW ? 9000 : 20000;
+  const N = LOW ? 13000 : 24000;
   const P = [], A = [], TH = [], TA = [], BP = [], BA = [];
   let placed = 0, guard = 0;
   while (placed < N && guard++ < N * 20) {
     const s = 0.06 + rnd() * 0.94;
-    const dens = 0.05 + grotto(s) + 0.3 * smooth(0.3, 0.5, s);
+    const dens = 0.05 + grotto(s) + 0.3 * smooth(0.3, 0.5, s) + 0.4 * smooth(0.7, 0.9, s);
     if (rnd() > dens) continue;
     // clusters: sample a cluster centre then scatter
     const th = Math.PI / 2 + (rnd() - 0.5) * (2.5 + rnd() * 0.5);
     const F = frame(s);
-    const cl = Math.floor(s * 300) * 31 + Math.floor(th * 9);
-    const k = 1 + Math.floor(rnd() * 6);
+    const pc = surface(s, th, F);
+    // clusters gather along cracks in the roof
+    const crack = 1 - smooth(0.0, 0.14, Math.abs(fbm(pc.x * 0.45, pc.y * 0.45, pc.z * 0.45, 3)));
+    const patch = smooth(-0.15, 0.25, fbm(pc.x * 0.12 + 5, pc.y * 0.12, pc.z * 0.12, 3));
+    if (rnd() > (0.06 + 0.94 * crack) * (0.15 + 0.85 * patch)) continue;
+    const cl = Math.floor(rnd() * 97);
+    const k = 2 + Math.floor(rnd() * 10);
     for (let c = 0; c < k && placed < N; c++) {
-      const s2 = s + (rnd() - 0.5) * 0.004, th2 = th + (rnd() - 0.5) * 0.12;
+      const gr = Math.sqrt(-2 * Math.log(1 - rnd() * 0.999)) * 0.22, ga = rnd() * 6.2832;
+      const s2 = s + Math.cos(ga) * gr / LEN, th2 = th + Math.sin(ga) * gr / 6;
       const p = surface(s2, th2, F);
       if (p.y < 1.2) continue;
       // nudge out of the rock a little toward the channel
@@ -240,17 +251,18 @@ const GLOW_FN = /* glsl */`
     return a.x * br * (1. - .93*near*clamp(dim*1.4,0.,1.));
   }`;
 const glowMat = new THREE.ShaderMaterial({
-  uniforms: { ...U, uPx: { value: 1 } },
+  uniforms: { ...U, uPx: { value: 1 }, uCap: { value: 9 } },
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: /* glsl */`
-    attribute vec4 aA; uniform float uPx; varying float vB; varying float vSz;
+    attribute vec4 aA; uniform float uPx, uCap; varying float vB; varying float vSz;
     ${GLOW_FN}
     void main(){
       vec4 mv = viewMatrix*modelMatrix*vec4(position,1.);
       vB = worm((modelMatrix*vec4(position,1.)).xyz, aA);
       float d = -mv.z;
-      float sz = min(uPx * (0.035*400.) / d, 9.*uPx);
+      float sz = min(uPx * (0.035*400.) / d, uCap);
       vSz = sz;
+      vB *= exp(-d*.035);
       gl_PointSize = max(sz, 2.2);
       vB *= min(1., sz*sz/(1.6*1.6) + .0) ;       // energy-conserving when sub-pixel
       vB *= clamp(sz/2.2, .3, 1.);
@@ -287,7 +299,7 @@ const thrMat = new THREE.ShaderMaterial({
       mv.x += aT.z * 0.5 * wPx / pxPerM; gl_Position=projectionMatrix*mv; }`,
   fragmentShader: `uniform vec3 uGlowCol; uniform float uDark; varying vec3 vT; varying float vD; varying float vW;
     void main(){ float a = 1.-vT.x; a = a*a*.85+.15; float prof = exp(-vT.z*vT.z*2.5);
-      gl_FragColor = vec4(uGlowCol*a*vT.y*prof*min(1.,vW*1.4)*.055*clamp(7./vD,0.,1.)*(1.+.5*uDark),1.); }`,
+      gl_FragColor = vec4(uGlowCol*a*vT.y*prof*min(1.,vW*1.4)*.08*clamp(9./vD,0.,1.)*(1.+.5*uDark),1.); }`,
 });
 const threads = new THREE.Mesh(thrGeo, thrMat); threads.frustumCulled = false;
 
@@ -295,17 +307,17 @@ const beadGeo = new THREE.BufferGeometry();
 beadGeo.setAttribute('position', new THREE.Float32BufferAttribute(G.BP, 3));
 beadGeo.setAttribute('aB', new THREE.Float32BufferAttribute(G.BA, 3));
 const beadMat = new THREE.ShaderMaterial({
-  uniforms: { ...U, uPx: glowMat.uniforms.uPx }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  vertexShader: `attribute vec3 aB; uniform float uPx, uTime; varying float vB;
+  uniforms: { ...U, uPx: glowMat.uniforms.uPx, uCap: glowMat.uniforms.uCap }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `attribute vec3 aB; uniform float uPx, uTime, uCap; varying float vB;
     void main(){ vec4 mv=viewMatrix*modelMatrix*vec4(position,1.); float d=-mv.z;
-      float sz = uPx*(0.014*400.)/d; gl_PointSize=max(sz,1.8);
+      float sz = min(uPx*(0.014*400.)/d, uCap*.6); gl_PointSize=max(sz,1.8);
       // droplets catch the larva's light above them, and glint as the eye moves
       float glint = .35+.65*pow(.5+.5*sin(aB.z*60. + d*3.0 + uTime*.3), 6.);
-      vB = aB.y*(1.-aB.x*.75)*glint*clamp(sz/1.2,.2,1.)*clamp(8./d,0.,1.);
+      vB = aB.y*(1.-aB.x*.75)*glint*clamp(sz/1.2,.2,1.)*clamp(11./d,0.,1.);
       gl_Position=projectionMatrix*mv; }`,
   fragmentShader: `uniform vec3 uGlowCol; uniform float uDark; varying float vB;
     void main(){ vec2 c=gl_PointCoord*2.-1.; float r2=dot(c,c); if(r2>1.) discard;
-      gl_FragColor=vec4(mix(uGlowCol,vec3(.8,1.,1.),.4)*exp(-r2*7.)*vB*3.0*(1.+.6*uDark),1.); }`,
+      gl_FragColor=vec4(mix(uGlowCol,vec3(.8,1.,1.),.4)*exp(-r2*7.)*vB*4.5*(1.+.6*uDark),1.); }`,
 });
 const beads = new THREE.Points(beadGeo, beadMat); beads.frustumCulled = false;
 
@@ -336,10 +348,21 @@ const entr = new THREE.Mesh(new THREE.PlaneGeometry(40, 24), new THREE.ShaderMat
   vertexShader: `varying vec2 vUv; varying vec3 vP; void main(){ vUv=uv; vP=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
   fragmentShader: `uniform float uDark; varying vec2 vUv; varying vec3 vP;
     ${NOISE_GLSL}
-    void main(){ // daylight beyond the mouth: bright overcast sky over dark, soft bush
-      float bush = smoothstep(.5,.62, vUv.y + .12*fbm(vec3(vP.x*.35, vP.y*.35, 1.)));
-      vec3 sky = vec3(1.0,1.04,1.0)*1.3; vec3 leaf = vec3(.16,.24,.14)*(.5+.9*fbm(vec3(vP.xy*1.3,2.)));
-      gl_FragColor = vec4(mix(leaf, sky, bush)*(1.-uDark),1.); }`,
+    void main(){ // daylight beyond the mouth: overcast sky, layered bush, fronds hanging over the lip
+      vec2 q = vP.xy;
+      float sky = smoothstep(4.0, 8.5, q.y + 2.2*fbm(vec3(q*.22, 1.)) - 1.);
+      vec3 skyc = vec3(1.0,1.04,1.0)*1.35;
+      float leafy = fbm(vec3(q*3.1, 2.)) * .6 + fbm(vec3(q*9., 5.)) * .4;
+      vec3 far = mix(vec3(.24,.31,.22), vec3(.62,.70,.60), smoothstep(.35,.75,leafy));
+      far = mix(far, skyc*.8, smoothstep(2.,7.,q.y)*.35);       // aerial haze with height
+      vec3 col = mix(far, skyc, sky);
+      // mid clumps: darker, crisper
+      float clump = smoothstep(.52,.6, fbm(vec3(q.x*1.4, q.y*1.1, 7.)) + .25*fbm(vec3(q*8.,8.)) - .12*q.y + .3);
+      col = mix(col, vec3(.07,.11,.06)*(.6+.8*fbm(vec3(q*12.,9.))), clump*.85);
+      // fronds drooping over the top: vertically stretched noise
+      float drape = smoothstep(.55,.62, fbm(vec3(q.x*2.2, q.y*.35, 3.)) + .18*fbm(vec3(q*14.,6.)) + (q.y-8.)*.12);
+      col = mix(col, vec3(.02,.03,.02), drape);
+      gl_FragColor = vec4(col*(1.-uDark),1.); }`,
 }));
 entr.position.set(0, 4, 24); entr.rotation.y = Math.PI; scene.add(entr);
 
@@ -393,7 +416,7 @@ const shaft = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 1.2, 16, 32, 1, tru
     void main(){ vec3 V=normalize(cameraPosition-vP); float edge=pow(abs(dot(normalize(vN),V)),1.5);
       float n=fbm(vec3(vP.x*1.2, vP.y*.3+uTime*.03, vP.z*.25));
       float a = edge * smoothstep(0.,.35,vUv.y) * (.4+.9*n) * (1.-uDark);
-      gl_FragColor=vec4(vec3(.9,.97,.92)*a*.025,1.); }`,
+      gl_FragColor=vec4(vec3(.9,.97,.92)*a*.09,1.); }`,
 }));
 shaft.rotation.x = -Math.PI / 2 - 0.12; shaft.position.set(0, 2.4, 1.5); shaft.frustumCulled = false;
 scene.add(boat, rope, shaft);
@@ -472,8 +495,8 @@ const finalMat = new THREE.ShaderMaterial({
       #endif
       // chromatic fringe toward the edges
       vec2 cc = vUv-.5; float r2 = dot(cc,cc);
-      col.r = mix(col.r, texture2D(tC, vUv - cc*.004).r, .5);
-      col.b = mix(col.b, texture2D(tC, vUv + cc*.004).b, .5);
+      col.r = mix(col.r, texture2D(tC, vUv - cc*.0012).r, .5);
+      col.b = mix(col.b, texture2D(tC, vUv + cc*.0012).b, .5);
       col *= uExp * (1.+ .25*uDark);
       col = aces(col);
       col *= mix(1.-r2*1.25, 1.-r2*1.8, uDark);  // vignette
@@ -500,7 +523,8 @@ function resize() {
   camera.aspect = w / h;
   camera.fov = w / h < 0.8 ? 74 : 58; basePitch = w / h < 0.8 ? 0.24 : 0.07;
   camera.updateProjectionMatrix();
-  glowMat.uniforms.uPx.value = ph / 1000 * (60 / camera.fov) * (w / h < 0.8 ? 1.7 : 1);
+  glowMat.uniforms.uPx.value = ph / 1000 * (60 / camera.fov) * (w / h < 0.8 ? 1.5 : 1);
+  glowMat.uniforms.uCap.value = 4.5 * DPR;
   finalMat.uniforms.uMax.value = (LOW ? 5 : 8) * DPR;
 }
 addEventListener('resize', resize); resize();
@@ -510,14 +534,20 @@ const S0 = 0.035, S1 = 0.86;
 let sTarget = STILL !== null ? S0 + (S1 - S0) * STILL : S0, sNow = sTarget;
 let yaw = 0, pitch = basePitch, yawT = 0, pitchT = basePitch;
 let lastInput = performance.now();
-addEventListener('wheel', e => { sTarget += e.deltaY * 0.00012; lastInput = performance.now(); }, { passive: true });
+if (!EMBED) addEventListener('wheel', e => { sTarget += e.deltaY * 0.00012; lastInput = performance.now(); }, { passive: true });
+addEventListener('message', e => {
+  if (!ORIGIN_OK(e.origin) || !e.data || e.data.type !== 'assembl-hero-scroll') return;
+  parentOrigin = e.origin;
+  const t = Math.min(1, Math.max(0, +e.data.t || 0));
+  sTarget = S0 + (S1 - S0) * t; lastInput = performance.now() + 1e9;
+});
 let drag = null;
 canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), yaw: yawT, pitch: pitchT }; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', e => {
   if (drag) {
     const dx = (e.clientX - drag.x) / innerWidth, dy = (e.clientY - drag.y) / innerHeight;
     yawT += dx * 2.2; pitchT += dy * 1.4;
-    if (e.pointerType === 'touch') sTarget -= dy * 0.03;
+    if (e.pointerType === 'touch' && !EMBED) sTarget -= dy * 0.03;
     drag.x = e.clientX; drag.y = e.clientY; lastInput = performance.now();
   } else if (e.pointerType === 'mouse') {
     yawT = -(e.clientX / innerWidth - 0.5) * 0.9; pitchT = basePitch - (e.clientY / innerHeight - 0.5) * 0.5;
@@ -608,7 +638,7 @@ function frameLoop(now) {
   const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
   if (STILL === null) {
     clock += dt;
-    if (!REDUCED && now - lastInput > 2500) sTarget += dt * 0.0016;
+    if (!REDUCED && !EMBED && now - lastInput > 2500) sTarget += dt * 0.0016;
     if (clock > nextDrip) { addDrip(clock); nextDrip = clock + 0.8 + Math.random() * 2.2; }
   }
   sTarget = Math.min(S1, Math.max(S0, sTarget));
@@ -642,6 +672,10 @@ function frameLoop(now) {
   renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, camera);
   bloom.render(renderer, null, rt, dt, false);
   renderer.setRenderTarget(null); fsq.render(renderer);
+  if (!window.__shown && (window.__f2 = (window.__f2 || 0) + 1) > 2) {
+    window.__shown = true; document.body.classList.add('live');
+    if (EMBED && window.parent !== window && parentOrigin) window.parent.postMessage({ type: 'assembl-hero-ready' }, parentOrigin);
+  }
   if (STILL !== null) { window.__frames = (window.__frames || 0) + 1; if (window.__frames > 2) window.__ready = true; }
   requestAnimationFrame(frameLoop);
 }
