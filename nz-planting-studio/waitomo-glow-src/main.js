@@ -165,8 +165,8 @@ const rockMat = new THREE.ShaderMaterial({
       lime *= .65+.5*fbm(vP*1.7);
       float wl = smoothstep(1.1, .0, vP.y);
       lime = mix(lime, vec3(.07,.065,.055), wl*.85);
-      float mossy = smoothstep(14., 2., length(vP - uEntr)) * smoothstep(.45,.65,fbm(vP*2.3));
-      lime = mix(lime, vec3(.16,.26,.08), mossy*.8);                          // mud and tide mark
+      float mossy = smoothstep(16., 3., length(vP - uEntr)) * smoothstep(.35,.6,fbm(vP*2.3));
+      lime = mix(lime, vec3(.12,.30,.05), mossy*.95);                          // mud and tide mark
       float wet = clamp(.35 + .9*smoothstep(.45,.7,streak) + wl, 0., 1.);
       vec3 V = normalize(cameraPosition - vP);
       float s = vCen.w;
@@ -215,12 +215,16 @@ function buildGlow() {
     if (crack.s < 0.05 || crack.s > 0.999 || crack.th < 0.25 || crack.th > Math.PI - 0.25) { crack.left = 0; continue; }
     if (rnd() < 0.2) continue; // gaps along the crack
     const s = crack.s, th = crack.th, F = frame(s);
+    crack.pc = null;
     const cl = Math.floor(rnd() * 97);
     const k = 1 + Math.floor(Math.pow(rnd(), 2) * 7);
     for (let c = 0; c < k && placed < N; c++) {
       const gr = Math.sqrt(-2 * Math.log(1 - rnd() * 0.999)) * 0.14, ga = rnd() * 6.2832;
-      const s2 = s + Math.cos(ga) * gr / LEN, th2 = th + Math.sin(ga) * gr / 6;
-      const p = surface(s2, th2, F);
+      // isotropic 3D scatter around the cluster centre (no surface-parameter stretching)
+      const s2 = s;
+      const p = (c === 0 || !crack.pc) ? (crack.pc = surface(s, th, F)).clone() : crack.pc.clone();
+      const u = rnd() * 2 - 1, phi = rnd() * 6.2832, sq = Math.sqrt(1 - u * u);
+      p.x += sq * Math.cos(phi) * gr; p.y += u * gr * 0.5; p.z += sq * Math.sin(phi) * gr;
       if (p.y < 1.2) continue;
       // nudge out of the rock a little toward the channel
       const inward = new THREE.Vector3(F.c.x, p.y - 0.5, F.c.z).sub(p).normalize();
@@ -367,10 +371,10 @@ const entr = new THREE.Mesh(new THREE.PlaneGeometry(40, 24), new THREE.ShaderMat
     ${NOISE_GLSL}
     void main(){ // soft overcast daylight; a hazy, distant treeline
       vec2 q = vP.xy;
-      vec3 skyc = mix(vec3(1.0,1.03,.92), vec3(1.06,1.08,1.0), smoothstep(2.,12.,q.y))*1.35;
+      vec3 skyc = mix(vec3(1.08,1.04,.88), vec3(.92,1.0,1.08), smoothstep(2.,12.,q.y))*1.35;
       float tl = 2.6 + 1.6*fbm(vec3(q.x*.18, 0., 1.)) + .5*fbm(vec3(q.x*.9, 0., 2.));
       float tree = smoothstep(tl+.25, tl-.25, q.y);
-      vec3 col = mix(skyc, vec3(.36,.48,.30), tree*.85);
+      vec3 col = mix(skyc, vec3(.20,.36,.14)*(.8+.5*fbm(vec3(q*1.5,3.))), tree*.95);
       gl_FragColor = vec4(col*(1.-uDark),1.); }`,
 }));
 entr.position.set(0, 4, 24); entr.rotation.y = Math.PI; scene.add(entr);
@@ -435,13 +439,13 @@ const silMat = new THREE.ShaderMaterial({
   uniforms: U, vertexColors: true, side: THREE.DoubleSide,
   vertexShader: `varying vec3 vC; varying vec3 vP; void main(){ vC=color; vP=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
   fragmentShader: `uniform float uDark; varying vec3 vC; varying vec3 vP;
-    void main(){ float d=length(cameraPosition-vP); float f=1.-exp(-max(d-11.,0.)*.03);
-      vec3 sil = vC*.45 * (.6 + .8*fract(sin(dot(floor(vP*vec3(40.,9.,40.)),vec3(12.9,78.2,37.7)))*43758.5)); gl_FragColor=vec4(mix(sil, vec3(.92,.97,.93)*1.3, f)*(1.-uDark),1.); }`,
+    void main(){ float d=length(cameraPosition-vP); float f=(1.-exp(-max(d-11.,0.)*.03))*.6;
+      vec3 sil = vC*1.1 * (.6 + .8*fract(sin(dot(floor(vP*vec3(40.,9.,40.)),vec3(12.9,78.2,37.7)))*43758.5)); gl_FragColor=vec4(mix(sil, vec3(.92,.97,.93)*1.3, f)*(1.-uDark),1.); }`,
 });
 function buildPonga(seed, height) {
   let sd = seed; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
   const pos = [], col = [], idx = [];
-  const top = new THREE.Color(0x2c4a1f), under = new THREE.Color(0x6a7a62), rach = new THREE.Color(0x4a3a22), bark = new THREE.Color(0x3a2a1e);
+  const top = new THREE.Color(0x3f7a24), under = new THREE.Color(0x8aa870), rach = new THREE.Color(0x5a4426), bark = new THREE.Color(0x4a3220);
   const quad = (a, b, c, d, cl) => { const i0 = pos.length / 3; for (const v of [a, b, c, d]) { pos.push(v.x, v.y, v.z); col.push(cl.r, cl.g, cl.b); } idx.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3); };
   // trunk as a ribbon pair
   for (const [sx, sz] of [[1, 0], [0, 1]]) quad(new THREE.Vector3(-0.26 * sx, 0, -0.26 * sz), new THREE.Vector3(-0.17 * sx, height, -0.17 * sz), new THREE.Vector3(0.17 * sx, height, 0.17 * sz), new THREE.Vector3(0.26 * sx, 0, 0.26 * sz), bark);
@@ -549,7 +553,7 @@ bloom.materialHighPassFilter.needsUpdate = true;
 // keep bloom tight: only the small mips, so single bright points never become wide soft orbs
 bloom.compositeMaterial.uniforms.bloomFactors.value = [1.0, 0.55, 0.15, 0.0, 0.0];
 const finalMat = new THREE.ShaderMaterial({
-  defines: { TAPS: LOW ? 0 : 28 },
+  defines: { TAPS: (LOW || Q.has('nodof')) ? 0 : 28 },
   uniforms: { tC: { value: rt.texture }, tD: { value: rt.depthTexture }, uRes: { value: new THREE.Vector2() },
     uNear: { value: camera.near }, uFar: { value: camera.far }, uFocus: { value: 3 }, uAp: { value: 1.5 }, uMax: { value: 14 },
     uExp: { value: 1.6 }, uTime: { value: 0 }, uDark: U.uDark },
