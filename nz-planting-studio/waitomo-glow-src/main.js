@@ -194,7 +194,7 @@ const rockMat = new THREE.ShaderMaterial({
 
 // ---------- glow-worms, threads and droplets ----------
 function buildGlow() {
-  const N = LOW ? 13000 : 24000;
+  const N = LOW ? 15000 : 22000;
   const P = [], A = [], TH = [], TA = [], BP = [], BA = [];
   let placed = 0, guard = 0;
   while (placed < N && guard++ < N * 20) {
@@ -208,11 +208,13 @@ function buildGlow() {
     // clusters gather along cracks in the roof
     const crack = 1 - smooth(0.0, 0.14, Math.abs(fbm(pc.x * 0.45, pc.y * 0.45, pc.z * 0.45, 3)));
     const patch = smooth(-0.15, 0.25, fbm(pc.x * 0.12 + 5, pc.y * 0.12, pc.z * 0.12, 3));
-    if (rnd() > (0.06 + 0.94 * crack) * (0.15 + 0.85 * patch)) continue;
+    const hgt = Math.sin(th); // 1 at the crown, ~0 at the waterline
+    const band = 0.45 + 0.55 * Math.abs(Math.sin(hgt * 5.0 + fbm(pc.x * 0.2, 0, pc.z * 0.2, 2) * 6));
+    if (rnd() > (0.06 + 0.94 * crack) * (0.15 + 0.85 * patch) * band) continue;
     const cl = Math.floor(rnd() * 97);
-    const k = 2 + Math.floor(rnd() * 10);
+    const k = 1 + Math.floor(rnd() * 6);
     for (let c = 0; c < k && placed < N; c++) {
-      const gr = Math.sqrt(-2 * Math.log(1 - rnd() * 0.999)) * 0.22, ga = rnd() * 6.2832;
+      const gr = Math.sqrt(-2 * Math.log(1 - rnd() * 0.999)) * 0.38, ga = rnd() * 6.2832;
       const s2 = s + Math.cos(ga) * gr / LEN, th2 = th + Math.sin(ga) * gr / 6;
       const p = surface(s2, th2, F);
       if (p.y < 1.2) continue;
@@ -224,7 +226,7 @@ function buildGlow() {
       // threads: a few per larva, hanging straight down
       const nt = rnd() < (LOW ? 0.35 : 0.6) ? 1 + Math.floor(rnd() * (LOW ? 2 : 3)) : 0;
       for (let t = 0; t < nt; t++) {
-        const ox = (rnd() - 0.5) * 0.05, oz = (rnd() - 0.5) * 0.05, L = 0.06 + 0.42 * Math.pow(rnd(), 1.5);
+        const ox = (rnd() - 0.5) * 0.05, oz = (rnd() - 0.5) * 0.05, L = 0.03 + 0.22 * Math.pow(rnd(), 2.2);
         const x = p.x + ox, z = p.z + oz;
         TH.push(x, p.y, z, x, p.y - L, z); TA.push(0, br, 1, br);
         const nb = 1 + Math.floor(L * 14);
@@ -232,6 +234,15 @@ function buildGlow() {
       }
       placed++;
     }
+  }
+  // scattered singles between the clusters, anywhere on the roof and upper walls
+  const NS1 = Math.floor(N * 0.35);
+  for (let n = 0, g2 = 0; n < NS1 && g2 < NS1 * 20; g2++) {
+    const s = 0.12 + rnd() * 0.88; if (rnd() > 0.1 + grotto(s)) continue;
+    const th = Math.PI / 2 + (rnd() - 0.5) * 2.9, F = frame(s), p = surface(s, th, F);
+    if (p.y < 1.0) continue;
+    const inward = new THREE.Vector3(F.c.x, p.y - 0.5, F.c.z).sub(p).normalize(); p.addScaledVector(inward, 0.06);
+    P.push(p.x, p.y, p.z); A.push(0.25 + 0.6 * rnd(), rnd(), rnd(), s); n++; placed++;
   }
   return { P, A, TH, TA, BP, BA, placed };
 }
@@ -260,9 +271,9 @@ const glowMat = new THREE.ShaderMaterial({
       vec4 mv = viewMatrix*modelMatrix*vec4(position,1.);
       vB = worm((modelMatrix*vec4(position,1.)).xyz, aA);
       float d = -mv.z;
-      float sz = min(uPx * (0.035*400.) / d, uCap);
+      float sz0 = uPx * (0.035*400.) / d; float sz = min(sz0, uCap);
       vSz = sz;
-      vB *= exp(-d*.035);
+      vB *= exp(-d*.035) * smoothstep(.7, 4.5, d) * min(1., pow(uCap/sz0, 1.5)) * min(1., d/6.);
       gl_PointSize = max(sz, 2.2);
       vB *= min(1., sz*sz/(1.6*1.6) + .0) ;       // energy-conserving when sub-pixel
       vB *= clamp(sz/2.2, .3, 1.);
@@ -274,7 +285,7 @@ const glowMat = new THREE.ShaderMaterial({
       vec2 c = gl_PointCoord*2.-1.; float r2 = dot(c,c); if(r2>1.) discard;
       float core = exp(-r2*22.); float halo = exp(-r2*5.)*.08;
       vec3 col = mix(uGlowCol, vec3(.8,.97,1.), core*.55);
-      gl_FragColor = vec4(col*(core*55.0+halo*2.*(1.-.5*uDark))*vB*(1.+.5*uDark), 1.);
+      gl_FragColor = vec4(min(col*(core*55.0+halo*2.*(1.-.5*uDark))*vB*(1.+.5*uDark), vec3(2.6)), 1.);
     }`,
 });
 const glowPts = new THREE.Points(glowGeo, glowMat);
@@ -310,10 +321,10 @@ const beadMat = new THREE.ShaderMaterial({
   uniforms: { ...U, uPx: glowMat.uniforms.uPx, uCap: glowMat.uniforms.uCap }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: `attribute vec3 aB; uniform float uPx, uTime, uCap; varying float vB;
     void main(){ vec4 mv=viewMatrix*modelMatrix*vec4(position,1.); float d=-mv.z;
-      float sz = min(uPx*(0.014*400.)/d, uCap*.6); gl_PointSize=max(sz,1.8);
+      float sz = min(uPx*(0.014*400.)/d, uCap*.6); gl_PointSize=max(sz,1.8); 
       // droplets catch the larva's light above them, and glint as the eye moves
       float glint = .35+.65*pow(.5+.5*sin(aB.z*60. + d*3.0 + uTime*.3), 6.);
-      vB = aB.y*(1.-aB.x*.75)*glint*clamp(sz/1.2,.2,1.)*clamp(11./d,0.,1.);
+      vB = smoothstep(.6,1.8,d)*aB.y*(1.-aB.x*.75)*glint*clamp(sz/1.2,.2,1.)*clamp(11./d,0.,1.);
       gl_Position=projectionMatrix*mv; }`,
   fragmentShader: `uniform vec3 uGlowCol; uniform float uDark; varying float vB;
     void main(){ vec2 c=gl_PointCoord*2.-1.; float r2=dot(c,c); if(r2>1.) discard;
@@ -348,20 +359,12 @@ const entr = new THREE.Mesh(new THREE.PlaneGeometry(40, 24), new THREE.ShaderMat
   vertexShader: `varying vec2 vUv; varying vec3 vP; void main(){ vUv=uv; vP=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
   fragmentShader: `uniform float uDark; varying vec2 vUv; varying vec3 vP;
     ${NOISE_GLSL}
-    void main(){ // daylight beyond the mouth: overcast sky, layered bush, fronds hanging over the lip
+    void main(){ // soft overcast daylight; a hazy, distant treeline
       vec2 q = vP.xy;
-      float sky = smoothstep(4.0, 8.5, q.y + 2.2*fbm(vec3(q*.22, 1.)) - 1.);
-      vec3 skyc = vec3(1.0,1.04,1.0)*1.35;
-      float leafy = fbm(vec3(q*3.1, 2.)) * .6 + fbm(vec3(q*9., 5.)) * .4;
-      vec3 far = mix(vec3(.24,.31,.22), vec3(.62,.70,.60), smoothstep(.35,.75,leafy));
-      far = mix(far, skyc*.8, smoothstep(2.,7.,q.y)*.35);       // aerial haze with height
-      vec3 col = mix(far, skyc, sky);
-      // mid clumps: darker, crisper
-      float clump = smoothstep(.52,.6, fbm(vec3(q.x*1.4, q.y*1.1, 7.)) + .25*fbm(vec3(q*8.,8.)) - .12*q.y + .3);
-      col = mix(col, vec3(.07,.11,.06)*(.6+.8*fbm(vec3(q*12.,9.))), clump*.85);
-      // fronds drooping over the top: vertically stretched noise
-      float drape = smoothstep(.55,.62, fbm(vec3(q.x*2.2, q.y*.35, 3.)) + .18*fbm(vec3(q*14.,6.)) + (q.y-8.)*.12);
-      col = mix(col, vec3(.02,.03,.02), drape);
+      vec3 skyc = mix(vec3(.95,1.0,.97), vec3(1.05,1.08,1.06), smoothstep(2.,12.,q.y))*1.35;
+      float tl = 2.6 + 1.6*fbm(vec3(q.x*.18, 0., 1.)) + .5*fbm(vec3(q.x*.9, 0., 2.));
+      float tree = smoothstep(tl+.25, tl-.25, q.y);
+      vec3 col = mix(skyc, vec3(.42,.50,.44), tree*.8);
       gl_FragColor = vec4(col*(1.-uDark),1.); }`,
 }));
 entr.position.set(0, 4, 24); entr.rotation.y = Math.PI; scene.add(entr);
@@ -416,11 +419,83 @@ const shaft = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 1.2, 16, 32, 1, tru
     void main(){ vec3 V=normalize(cameraPosition-vP); float edge=pow(abs(dot(normalize(vN),V)),1.5);
       float n=fbm(vec3(vP.x*1.2, vP.y*.3+uTime*.03, vP.z*.25));
       float a = edge * smoothstep(0.,.35,vUv.y) * (.4+.9*n) * (1.-uDark);
-      gl_FragColor=vec4(vec3(.9,.97,.92)*a*.09,1.); }`,
+      gl_FragColor=vec4(vec3(.9,.97,.92)*a*.22,1.); }`,
 }));
-shaft.rotation.x = -Math.PI / 2 - 0.12; shaft.position.set(0, 2.4, 1.5); shaft.frustumCulled = false;
+shaft.rotation.x = -Math.PI / 2 - 0.32; shaft.position.set(0.6, 2.6, 2.0); shaft.frustumCulled = false;
 scene.add(boat, rope, shaft);
 
+// ---------- ponga and hanging ferns at the cave mouth (ponga builder from Kate's agency-home/hero/scene.js) ----------
+const silMat = new THREE.ShaderMaterial({
+  uniforms: U, vertexColors: true, side: THREE.DoubleSide,
+  vertexShader: `varying vec3 vC; varying vec3 vP; void main(){ vC=color; vP=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
+  fragmentShader: `uniform float uDark; varying vec3 vC; varying vec3 vP;
+    void main(){ float d=length(cameraPosition-vP); float f=1.-exp(-max(d-11.,0.)*.03);
+      vec3 sil = vC*.10; gl_FragColor=vec4(mix(sil, vec3(.92,.97,.93)*1.3, f)*(1.-uDark),1.); }`,
+});
+function buildPonga(seed, height) {
+  let sd = seed; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  const pos = [], col = [], idx = [];
+  const top = new THREE.Color(0x2c4a1f), under = new THREE.Color(0x6a7a62), rach = new THREE.Color(0x4a3a22), bark = new THREE.Color(0x3a2a1e);
+  const quad = (a, b, c, d, cl) => { const i0 = pos.length / 3; for (const v of [a, b, c, d]) { pos.push(v.x, v.y, v.z); col.push(cl.r, cl.g, cl.b); } idx.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3); };
+  // trunk as a ribbon pair
+  for (const [sx, sz] of [[1, 0], [0, 1]]) quad(new THREE.Vector3(-0.26 * sx, 0, -0.26 * sz), new THREE.Vector3(-0.17 * sx, height, -0.17 * sz), new THREE.Vector3(0.17 * sx, height, 0.17 * sz), new THREE.Vector3(0.26 * sx, 0, 0.26 * sz), bark);
+  const fronds = 11 + Math.floor(rnd() * 4);
+  for (let f = 0; f < fronds; f++) {
+    const az = (f / fronds) * Math.PI * 2 + rnd() * 0.3;
+    const len = 1.7 + rnd() * 0.7, lift = 0.55 + rnd() * 0.35;
+    const dir = new THREE.Vector3(Math.cos(az), 0, Math.sin(az)), side = new THREE.Vector3(-dir.z, 0, dir.x);
+    const P = (t) => dir.clone().multiplyScalar(t * len).add(new THREE.Vector3(0, height + lift * Math.sin(t * Math.PI * 0.62) - t * t * 0.9, 0));
+    const N = 22;
+    for (let k = 0; k < N; k++) {
+      const t0 = k / N, t1 = (k + 1) / N, a = P(t0), b = P(t1);
+      quad(a.clone().addScaledVector(side, -0.012), b.clone().addScaledVector(side, -0.008), b.clone().addScaledVector(side, 0.008), a.clone().addScaledVector(side, 0.012), rach);
+      if (t0 < 0.08) continue;
+      const pl = 0.36 * Math.sin(Math.PI * Math.min(1, (t0 - 0.04) / 0.98)) + 0.03;
+      for (const sgn of [-1, 1]) {
+        const tip = a.clone().addScaledVector(side, sgn * pl).addScaledVector(dir, pl * 0.35); tip.y -= pl * 0.28;
+        const w = (b.clone().sub(a)).multiplyScalar(0.45);
+        quad(a, a.clone().add(w), tip, tip.clone().sub(w.clone().multiplyScalar(0.3)), sgn > 0 ? top : under);
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  const m = new THREE.Mesh(geo, silMat); m.frustumCulled = false; return m;
+}
+// hanging vines and small ferns over the lip: drooping strands with leaflets
+function buildDrapes() {
+  const pos = [], col = [], idx = [], c0 = new THREE.Color(0x24331c);
+  const quad = (a, b, c, d) => { const i0 = pos.length / 3; for (const v of [a, b, c, d]) { pos.push(v.x, v.y, v.z); col.push(c0.r, c0.g, c0.b); } idx.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3); };
+  const F0 = frame(0.0);
+  for (let n = 0; n < 34; n++) {
+    const side = rnd() < 0.5 ? 0 : 1, th = side ? Math.PI - 0.3 - Math.pow(rnd(), 1.6) * 1.2 : 0.3 + Math.pow(rnd(), 1.6) * 1.2;
+    const top = surface(0.0, th, F0); top.z += 0.6 + rnd() * 0.8;
+    const L = 0.4 + 2.2 * Math.pow(rnd(), 1.8), sway = (rnd() - 0.5) * 0.4;
+    let prev = top.clone();
+    const segs = 14;
+    for (let k = 1; k <= segs; k++) {
+      const t = k / segs, p = top.clone().add(new THREE.Vector3(sway * t * t, -L * t, 0.15 * Math.sin(t * 3 + n)));
+      quad(prev.clone().add(new THREE.Vector3(-0.008, 0, 0)), p.clone().add(new THREE.Vector3(-0.006, 0, 0)), p.clone().add(new THREE.Vector3(0.006, 0, 0)), prev.clone().add(new THREE.Vector3(0.008, 0, 0)));
+      // leaflets
+      for (const sg of [-1, 1]) {
+        if (rnd() < 0.3) continue; const lw = 0.04 + 0.14 * (1 - t) * rnd();
+        const tip = p.clone().add(new THREE.Vector3(sg * lw, -lw * 0.6, 0));
+        quad(p, p.clone().add(new THREE.Vector3(0, -0.04, 0)), tip, tip.clone().add(new THREE.Vector3(0, 0.03, 0)));
+      }
+      prev = p;
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx);
+  const m = new THREE.Mesh(geo, silMat); m.frustumCulled = false; return m;
+}
+const mouth = new THREE.Group();
+[[-4.2, 0, 11.5, 4.2, 11], [3.6, 0, 12.5, 5.0, 23], [-1.5, 0, 17, 5.6, 37], [5.8, 0, 16, 4.4, 51], [-6.5, 0, 15, 5.2, 67], [1.2, 0, 21, 6, 79]]
+  .forEach(([x, y, z, h, sd]) => { const pg = buildPonga(sd, h); pg.position.set(x, y - 0.3, z); pg.rotation.y = sd; mouth.add(pg); });
+mouth.add(buildDrapes()); scene.add(mouth);
 // ---------- still black water: planar mirror with drip rings ----------
 const DRIPS = 6;
 const waterShader = {
@@ -656,6 +731,7 @@ function frameLoop(now) {
   boat.position.copy(F.c).addScaledVector(UP, 0.0).addScaledVector(F.t, 0.5);
   boat.lookAt(boat.position.clone().sub(F.t)); boat.position.y += bob * 0.6;
   moteMat.uniforms.uEye.value.copy(camera.position);
+  shaft.visible = mouth.visible = entr.visible = sNow < 0.2;
 
   darkK += ((document.body.classList.contains('dark') ? 1 : 0) - darkK) * Math.min(1, dt * 1.2 + (STILL !== null ? 1 : 0));
   U.uDark.value = darkK; U.uTime.value = clock; finalMat.uniforms.uTime.value = clock;
@@ -681,3 +757,4 @@ function frameLoop(now) {
 }
 requestAnimationFrame(frameLoop);
 window.__glow = { count: G.placed, low: LOW };
+(Q.get('hide') || '').split(',').forEach(k => { const o = { glow: glowPts, beads, threads, motes, rope, boat, stal, mouth, shaft }[k]; if (o) o.visible = false; });
