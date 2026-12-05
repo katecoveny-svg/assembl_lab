@@ -130,20 +130,29 @@ html:not(.js) .fl .fl__rail, html:not(.js) .fl .fl__readout, html:not(.js) .fl .
 @media (max-width: 759px) {
   .fl { height: 1100svh; }
   .fl__pin::before, .fl[data-side="r"] .fl__pin::before { background: linear-gradient(0deg, rgba(7,16,32,.92) 0, rgba(7,16,32,.6) 34%, rgba(7,16,32,0) 52%); }
-  .fl__title { top: auto; bottom: 7svh; left: 16px; right: 16px; width: auto; }
   .fl__title h1 { font-size: clamp(42px, 12.5vw, 64px); margin-bottom: 14px; }
   .fl__lede { margin: 0; font-size: 14px; max-width: none; }
   .fl__cue { display: none; }
   .fl__rail { display: none; }
   .fl__key { display: none; }
   .fl__readout { right: 16px; top: 62px; font-size: 9.5px; }
-  .fl__src { left: 16px; right: 16px; bottom: 1.2svh; max-width: none; text-align: left; font-size: 9px; }
-  .co, .co[data-place] { top: auto; bottom: 4.5svh; left: 16px; right: 16px; width: auto; }
+  .fl__src { left: 14px; right: 14px; bottom: calc(6px + env(safe-area-inset-bottom)); max-width: none; text-align: left; font-size: 7.5px; line-height: 1.35; letter-spacing: .02em; color: rgba(245,241,242,.5); }
+  /* phone: each chapter in its own glass card, clear of the credit */
+  .co, .co[data-place], .fl__tail, .fl__title { top: auto; bottom: calc(34px + env(safe-area-inset-bottom)); left: 12px; right: 12px; width: auto; padding: 16px 16px 15px; border-radius: 20px;
+    background: linear-gradient(180deg, rgba(20,34,56,.62), rgba(10,22,38,.74)); border: 1px solid rgba(245,241,242,.14);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); box-shadow: 0 18px 50px -20px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08); }
+  .fl__pin::before, .fl[data-side="r"] .fl__pin::before { background: linear-gradient(0deg, rgba(7,16,32,.55) 0, rgba(7,16,32,0) 30%); }
+  .co__h em { padding-left: .6em; }
+  .co__go { gap: 8px 14px; }
+  .fl .co__go a.co__open, .fl .co__open { font-size: 14px; padding: 9px 15px; }
   .co__geo { margin-bottom: 10px; }
-  .co__h { font-size: 34px; margin-bottom: 10px; }
+  .co__h { font-size: 30px; margin-bottom: 8px; }
+  .co__geo { display: none; }
   .co__p { font-size: 14.5px; margin-bottom: 12px; }
-  .fl__tail { left: 16px; right: 16px; top: auto; bottom: 4svh; width: auto; }
-  .fl__tailh { font-size: 38px; }
+  .fl__tailh { font-size: 30px; }
+  .fl__tailp { margin-bottom: 14px; }
+  .fl__title h1 { margin-bottom: 10px !important; }
+  .fl .kicker { margin-bottom: 8px; }
   .fl__tailp { font-size: 14.5px; }
   html:not(.js) .fl .fl__title { position: relative; bottom: auto; padding: 4vh 0; }
 }

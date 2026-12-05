@@ -88,12 +88,12 @@ const words = (el) => [...el.querySelectorAll('.w > span')];
 const Q = new URLSearchParams(location.search);
 const STILL = Q.has('still') ? clamp(parseFloat(Q.get('still')) || 0) : null;
 const POSTER = Q.has('poster');
-let renderer, scene, camera, sky, water, curtainMesh, terrain = {}, points = {}, meta, dirty = true, ready = false, onScreen = true;
+let renderer, scene, camera, sky, water, curtainMesh, terrain = {}, points = {}, blocks = {}, meta, dirty = true, ready = false, onScreen = true;
 const NAVY = new THREE.Color('#0a1626');
 const shared = {
   uTime: { value: 0 }, uTree: { value: new THREE.Vector4(0, 0, 13, 0) }, uRose: { value: new THREE.Color('#F4CFE0') },
   uFog: { value: NAVY.clone() }, uFogD: { value: 0.00022 }, uBox: { value: new THREE.Vector4(-1700, -1700, 1700, 1700) },
-  uCurtain: { value: -2200 }, uScale: { value: 600 },
+  uCurtain: { value: -2200 }, uScale: { value: 600 }, uDpr: { value: 1 },
 };
 let curtainT0 = 0, curtain = 0;
 const CURTAIN_FROM = -1950, CURTAIN_TO = 1950;
@@ -171,6 +171,16 @@ function classify(g, px) {
     const rough = Math.max(Math.abs(H[k] - H[k - 1]), Math.abs(H[k] - H[k + 1]), Math.abs(H[k] - H[k - W]), Math.abs(H[k] - H[k + W])) / g.cell;
     if ((green > 0.018 && rough > 0.22) || (green > -0.01 && rough > 0.45 && green > -0.01)) m[k] = 1;
   }
+  // tall, rough, not obviously a roof: a tree the photo missed (shade, autumn colour). Flat tall cells stay buildings.
+  for (let j = 2; j < g.h - 2; j++) for (let i = 2; i < W - 2; i++) {
+    const k = j * W + i; if (m[k] || g.obj[k] < 12) continue;
+    if (inRoofMask(g.west + (i + 0.5) * g.cell, g.north - (j + 0.5) * g.cell)) continue;
+    let dev = 0, n = 0, mean = 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { mean += H[k + dj * W + di]; n++; }
+    mean /= n; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) dev += Math.abs(H[k + dj * W + di] - mean);
+    dev /= n;
+    if (dev > 0.55 * g.cell && G[k] > -0.03 && (g.obj[k] - 2) / 4 < 30) m[k] = 1;
+  }
   return m;
 }
 
@@ -241,7 +251,7 @@ function buildTerrain(g, tex, stride) {
   const pos = new Float32Array(w * h * 3), uv = new Float32Array(w * h * 2), ob = new Float32Array(w * h);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const gi = Math.min(g.w - 1, i * stride), gj = Math.min(g.h - 1, j * stride), k = j * w + i, src = gj * g.w + gi;
-    const isTree = g.tree && g.tree[src] === 1;
+    const isTree = g.tree && (g.tree[src] === 1 || (g.built && g.built[src]));
     pos[k * 3] = g.west + (gi + 0.5) * g.cell - E0; pos[k * 3 + 1] = isTree ? g.hgt[src] - (g.obj[src] - 2) / 4 : g.hgt[src]; pos[k * 3 + 2] = N0 - (g.north - (gj + 0.5) * g.cell);
     uv[k * 2] = (gi + 0.5) / g.w; uv[k * 2 + 1] = 1 - (gj + 0.5) / g.h; ob[k] = isTree ? 1 : inRoofMask(g.west + (gi + 0.5) * g.cell, g.north - (gj + 0.5) * g.cell) ? -g.obj[src] : g.obj[src];
   }
@@ -253,21 +263,96 @@ function buildTerrain(g, tex, stride) {
   geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeVertexNormals(); geo.computeBoundingSphere();
   return new THREE.Mesh(geo, terrainMaterial(tex));
 }
+// buildings: the surface heights over built cells, as flat-topped blocks with clean vertical walls, instead of the
+// sloped curtains a single height mesh draws between a roof and the street. Same LiDAR heights, cut honestly at the edges.
+function markBuilt(g, skip = []) {
+  const b = new Uint8Array(g.w * g.h);
+  for (let k = 0; k < b.length; k++) { const o = g.obj[k]; if (o >= 12 && g.tree[k] === 0) b[k] = 1; }
+  // cells a finer grid will draw anyway
+  for (const r of skip) for (let j = 0; j < g.h; j++) for (let i = 0; i < g.w; i++) { const e = g.west + (i + 0.5) * g.cell, n = g.north - (j + 0.5) * g.cell; if (e > r.west && e < r.east && n > r.south && n < r.north) b[j * g.w + i] = 0; }
+  return b;
+}
+function buildBlocks(g, tex, clipFrom) {
+  const W = g.w, Hh = g.h, H = g.hgt, B = g.built, P = [], U = [], E = [], I = [];
+  const X = (i) => g.west + i * g.cell - E0, Z = (j) => N0 - (g.north - j * g.cell);
+  const ground = (k) => H[k] - (g.obj[k] - 2) / 4;
+  let v = 0;
+  const quad = (a, b, c, d, e) => { for (const p of [a, b, c, d]) { P.push(p[0], p[1], p[2]); U.push(p[3], p[4]); E.push(p[5] ?? e); } I.push(v, v + 2, v + 1, v + 1, v + 2, v + 3); v += 4; };
+  for (let j = 0; j < Hh; j++) for (let i = 0; i < W; i++) {
+    const k = j * W + i; if (!B[k]) continue;
+    const y = H[k], x0 = X(i), x1 = X(i + 1), z0 = Z(j), z1 = Z(j + 1), u0 = i / W, u1 = (i + 1) / W, v0 = 1 - j / Hh, v1 = 1 - (j + 1) / Hh;
+    quad([x0, y, z0, u0, v0], [x1, y, z0, u1, v0], [x0, y, z1, u0, v1], [x1, y, z1, u1, v1], 0);
+    // a wall on each side where the neighbour is lower: down to its roof, or to the ground
+    const side = (nk, ax, az, bx, bz, ua, va, ub, vb) => {
+      const ny = nk < 0 ? -1e9 : B[nk] ? H[nk] : ground(nk), base = Math.max(ny, ground(k));
+      if (y - base < 0.6) return;
+      quad([ax, y, az, ua, va, 1], [bx, y, bz, ub, vb, 1], [ax, base, az, ua, va, 0.02], [bx, base, bz, ub, vb, 0.02]);
+    };
+    side(j > 0 ? k - W : -1, x1, z0, x0, z0, u1, v0, u0, v0);
+    side(j < Hh - 1 ? k + W : -1, x0, z1, x1, z1, u0, v1, u1, v1);
+    side(i > 0 ? k - 1 : -1, x0, z0, x0, z1, u0, v0, u0, v1);
+    side(i < W - 1 ? k + 1 : -1, x1, z1, x1, z0, u1, v1, u1, v0);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setAttribute('aE', new THREE.Float32BufferAttribute(E, 1));
+  geo.setIndex(I); geo.computeVertexNormals(); geo.computeBoundingSphere();
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: { ...shared, map: { value: tex }, uClip: clipFrom ? clipFrom.userData.clip : { value: new THREE.Vector4() }, uClip2: clipFrom ? clipFrom.userData.clip2 : { value: new THREE.Vector4() } },
+    vertexShader: `attribute float aE; varying float vE; varying vec3 vW; varying vec3 vN; varying vec2 vUv;
+      void main(){ vUv = uv; vE = aE; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform sampler2D map; uniform vec4 uClip, uClip2, uBox; uniform vec3 uFog; uniform float uFogD, uCurtain;
+      varying float vE; varying vec3 vW; varying vec3 vN; varying vec2 vUv;
+      ${FOG_GLSL}
+      ${CLIP_GLSL}
+      void main(){
+        if (clipped(vW)) discard;
+        vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
+        vec3 ph = texture2D(map, vUv).rgb; float lum = dot(ph, vec3(0.2126, 0.7152, 0.0722));
+        float hs = max(dot(N, normalize(vec3(-0.55, 0.62, -0.56))), 0.0), hs2 = max(dot(N, normalize(vec3(0.6, 0.7, -0.4))), 0.0);
+        float sh = clamp(hs * 0.85 + hs2 * 0.3 + N.y * 0.1, 0.0, 1.4);
+        bool wall = abs(N.y) < 0.5;
+        vec3 roof = mix(vec3(0.07, 0.09, 0.13), vec3(0.66, 0.70, 0.78), pow(sh, 1.1)) * (0.72 + 0.55 * lum);
+        // walls: cool and darker, a touch lighter toward the top, a fine bright line where wall meets roof
+        vec3 wallc = mix(vec3(0.05, 0.07, 0.11), vec3(0.34, 0.39, 0.48), sh) * mix(0.75, 1.0, vE);
+        float wd = fwidth(vE);
+        float lip = wall ? 1.0 - smoothstep(0.0, wd * 1.5, 1.0 - vE) : 0.0;
+        vec3 lidar = wall ? wallc : roof;
+        lidar += vec3(0.55, 0.80, 0.92) * lip * 0.45;
+        vec3 photo = (wall ? ph * 0.45 : ph) * (0.62 + 0.5 * sh);
+        float s = vW.z - uCurtain;
+        float rev = 1.0 - smoothstep(-2.0, 2.0, s);
+        vec3 col = fogit(mix(photo, lidar, rev), vW);
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  return new THREE.Mesh(geo, mat);
+}
 const rectOf = (g) => new THREE.Vector4(g.west - E0 + g.cell, N0 - g.north + g.cell, g.east - E0 - g.cell, N0 - g.south - g.cell);
 
-// the canopy: one point at the top of every tree cell the laser returned, and a few below it for depth
-function buildCanopy(g, clipFrom, layers, stride = 1) {
+// the canopy: fine points through every tree cell the laser returned, many small ones rather than few big ones. Each
+// point is shaded by the slope of the crown surface under it against the sun, so crowns read as textured 3D canopy.
+const SUN = [-0.55, 0.62, -0.56];
+function buildCanopy(g, clipFrom, per, size) {
   const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
-  const P = [], A = [];
-  for (let j = 0; j < g.h; j += stride) for (let i = 0; i < g.w; i += stride) {
-    const cls = g.tree[j * g.w + i]; if (!cls) continue;
-    const hc = (g.obj[j * g.w + i] - 2) / 4;
-    const top = g.hgt[j * g.w + i], x0 = g.west + (i + 0.5) * g.cell - E0, z0 = N0 - (g.north - (j + 0.5) * g.cell);
-    for (let L = 0; L < layers; L++) {
-      const f = L === 0 ? 1 : 1 - Math.min(0.7, (L / layers) * 0.55 + 0.35 * hash(i + L, j)) * Math.min(1, 6 / hc + 0.35);
-      const jx = (hash(i, j + L * 7) - 0.5) * g.cell * stride * 0.9, jz = (hash(j, i + L * 13) - 0.5) * g.cell * stride * 0.9;
-      if (cls === 2 && L > 0) continue;
-      P.push(x0 + jx, top - hc * (1 - f), z0 + jz); A.push(hc * f, cls === 2 ? -1 : hc, L === 0 ? 1 : 0.55, hash(i * 3 + L, j * 5));
+  const P = [], A = [], W = g.w, H = g.hgt, sl = Math.hypot(...SUN);
+  for (let j = 1; j < g.h - 1; j++) for (let i = 1; i < W - 1; i++) {
+    const k = j * W + i, cls = g.tree[k]; if (!cls) continue;
+    const hc = (g.obj[k] - 2) / 4;
+    const top = H[k], x0 = g.west + (i + 0.5) * g.cell - E0, z0 = N0 - (g.north - (j + 0.5) * g.cell);
+    // crown surface normal from the surface heights around it
+    const nx = -(H[k + 1] - H[k - 1]) / (2 * g.cell), nz = -(H[k + W] - H[k - W]) / (2 * g.cell), nl = Math.hypot(nx, 1, nz);
+    const lam = Math.max(0, (nx * SUN[0] + SUN[1] + nz * SUN[2]) / (nl * sl));
+    const n = cls === 2 ? 2 : per;
+    for (let L = 0; L < n; L++) {
+      const r1 = hash(i * 7 + L, j * 3 - L), r2 = hash(j * 5 + L * 11, i + L * 3), r3 = hash(i + L * 17, j * 13 + L);
+      // most points sit in the top metre or two of the crown; a few go deeper for depth
+      const depth = cls === 2 ? 0 : Math.min(hc * 0.7, r3 < 0.6 ? r3 * 2.2 : (r3 - 0.6) * hc * 1.6);
+      const f = 1 - depth / Math.max(hc, 1);
+      P.push(x0 + (r1 - 0.5) * g.cell * 1.05, top - depth, z0 + (r2 - 0.5) * g.cell * 1.05);
+      A.push(hc * f, cls === 2 ? -1 : hc, f, lam * (0.75 + 0.5 * hash(i * 3 + L, j * 5)));
     }
   }
   const geo = new THREE.BufferGeometry();
@@ -275,9 +360,9 @@ function buildCanopy(g, clipFrom, layers, stride = 1) {
   geo.computeBoundingSphere();
   const mat = new THREE.ShaderMaterial({
     transparent: false, depthWrite: true,
-    uniforms: { ...shared, uClip: clipFrom ? clipFrom.userData.clip : { value: new THREE.Vector4() }, uClip2: clipFrom ? clipFrom.userData.clip2 : { value: new THREE.Vector4() }, uCell: { value: g.cell * stride } },
-    vertexShader: `attribute vec4 aH; uniform vec4 uClip, uClip2, uTree; uniform float uCurtain, uScale, uCell, uTime;
-      varying vec3 vC; varying vec3 vW; varying float vSel;
+    uniforms: { ...shared, uClip: clipFrom ? clipFrom.userData.clip : { value: new THREE.Vector4() }, uClip2: clipFrom ? clipFrom.userData.clip2 : { value: new THREE.Vector4() }, uCell: { value: size } },
+    vertexShader: `attribute vec4 aH; uniform vec4 uClip, uClip2, uTree; uniform float uCurtain, uScale, uCell, uTime, uDpr;
+      varying vec3 vC; varying vec3 vW; varying float vSel; varying float vRot;
       ${CLIP_GLSL}
       vec3 ramp(float h){
         vec3 c = mix(vec3(0.02, 0.17, 0.27), vec3(0.03, 0.42, 0.47), smoothstep(1.5, 8.0, h));
@@ -301,22 +386,29 @@ function buildCanopy(g, clipFrom, layers, stride = 1) {
         p.xz = uTree.xy + (p.xz - uTree.xy) * mix(1.0, lobe, selw * 0.6);
         dT = length(p.xz - uTree.xy);
         vSel = (1.0 - smoothstep(uTree.z * 0.8, uTree.z, dT)) * uTree.w;
-        vC = aH.y < 0.0 ? vec3(0.62, 0.78, 0.86) : ramp(aH.y) * mix(0.42, 1.0, aH.z) * mix(0.85, 1.12, aH.w);
+        // the key's colour for the tree's height, lit by the crown's slope to the sun, darker deeper in
+        float lit = 0.72 + 0.68 * aH.w;
+        vC = aH.y < 0.0 ? vec3(0.62, 0.78, 0.86) : ramp(aH.y) * mix(0.38, 1.0, aH.z * aH.z) * lit;
+        vC += ramp(aH.y) * smoothstep(0.93, 1.0, aH.z) * smoothstep(0.7, 1.1, aH.w) * 0.25;
+        vRot = fract(aH.w * 17.0);
         // the one tree: its own points lit from within, rose at the crown; everything else steps back a little
         float fr = aH.x / max(aH.y, 1.0);
         // its colour stays the key's colour for its height; only the rest of the scene steps back
-        vC = mix(vC * (1.0 - uTree.w * 0.5), ramp(aH.y) * mix(0.55, 1.0, fr), vSel);
+        vC = mix(vC * (1.0 - uTree.w * 0.5), ramp(aH.y) * mix(0.45, 1.0, fr) * lit, vSel);
         vec4 mv = viewMatrix * vec4(p, 1.0); vW = p;
         gl_Position = projectionMatrix * mv;
-        float sz = uCell * 0.95 * uScale / -mv.z * mix(0.75, 1.0, aH.z) * mix(1.0, 0.62, smoothstep(300.0, 60.0, -mv.z));
-        gl_PointSize = rise < 0.01 ? 0.0 : clamp(sz, 1.6, 22.0);
+        // a small, nearly constant world size, held between 1 and 3.2 CSS pixels whatever the screen's density
+        float sz = uCell * uScale / -mv.z * mix(0.8, 1.0, aH.z);
+        gl_PointSize = rise < 0.01 ? 0.0 : clamp(sz, 1.35 * uDpr, 3.2 * uDpr);
       }`,
-    fragmentShader: `uniform vec3 uFog; uniform float uFogD; uniform vec4 uBox; varying vec3 vC; varying vec3 vW; varying float vSel;
+    fragmentShader: `uniform vec3 uFog; uniform float uFogD; uniform vec4 uBox; varying vec3 vC; varying vec3 vW; varying float vSel; varying float vRot;
       ${FOG_GLSL}
       void main(){
-        vec2 d = gl_PointCoord - 0.5; float r = dot(d, d);
-        if (r > 0.25) discard;
-        vec3 col = vC * (1.12 - r * 1.6);
+        // a square-ish speck, turned a little per point, soft at its edge
+        vec2 d = gl_PointCoord - 0.5; float c = cos(vRot * 1.2), s = sin(vRot * 1.2); d = vec2(c * d.x - s * d.y, s * d.x + c * d.y);
+        float q = max(abs(d.x), abs(d.y)) * 0.75 + length(d) * 0.25;
+        if (q > 0.5) discard;
+        vec3 col = vC * (1.05 - smoothstep(0.3, 0.5, q) * 0.35);
         col = fogit(col, vW);
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -431,27 +523,27 @@ async function start() {
 
   const g0 = await loadGrid('ov');
   const p0 = await loadPhoto('ov-2k.webp', true);
-  g0.tree = classify(g0, p0.px);
+  g0.tree = classify(g0, p0.px); g0.built = markBuilt(g0, [meta.grids.dt, meta.grids.ct]);
   terrain.ov = buildTerrain(g0, p0.tex, phone() ? 2 : 1);
-  scene.add(terrain.ov);
-  points.ov = buildCanopy(g0, terrain.ov.material, 2, phone() ? 2 : 1); scene.add(points.ov);
+  scene.add(terrain.ov); blocks.ov = buildBlocks(g0, p0.tex, terrain.ov.material); scene.add(blocks.ov);
+  points.ov = buildCanopy(g0, terrain.ov.material, phone() ? 3 : 4, 1.9); scene.add(points.ov);
   water = buildWater(); scene.add(water);
   curtainMesh = buildCurtain(); scene.add(curtainMesh);
   resize(); ready = true; dirty = true; curtainT0 = performance.now();
   // the rest streams in behind the first picture: the Domain and Parnell, the city at 2 m, then the tree at 1 m
   const detail = (async () => {
     const [gd, pd] = await Promise.all([loadGrid('dt'), loadPhoto('dt.webp', true)]);
-    gd.tree = classify(gd, pd.px);
-    terrain.dt = buildTerrain(gd, pd.tex, phone() ? 2 : 1); scene.add(terrain.dt); terrain.ov.material.userData.clip.value.copy(rectOf(gd));
-    points.dt = buildCanopy(gd, terrain.dt.material, 4, phone() ? 2 : 1); scene.add(points.dt); dirty = true;
+    gd.tree = classify(gd, pd.px); gd.built = markBuilt(gd, [meta.grids.tr]);
+    terrain.dt = buildTerrain(gd, pd.tex, phone() ? 2 : 1); scene.add(terrain.dt); blocks.dt = buildBlocks(gd, pd.tex, terrain.dt.material); scene.add(blocks.dt); terrain.ov.material.userData.clip.value.copy(rectOf(gd));
+    points.dt = buildCanopy(gd, terrain.dt.material, phone() ? 3 : 4, 1.1); scene.add(points.dt); dirty = true;
     const [gc, pc] = await Promise.all([loadGrid('ct'), loadPhoto('ct.webp', true)]);
-    gc.tree = classify(gc, pc.px);
-    terrain.ct = buildTerrain(gc, pc.tex, phone() ? 2 : 1); scene.add(terrain.ct); terrain.ov.material.userData.clip2.value.copy(rectOf(gc));
-    points.ct = buildCanopy(gc, null, 3, phone() ? 2 : 1); scene.add(points.ct); dirty = true;
+    gc.tree = classify(gc, pc.px); gc.built = markBuilt(gc);
+    terrain.ct = buildTerrain(gc, pc.tex, phone() ? 2 : 1); scene.add(terrain.ct); blocks.ct = buildBlocks(gc, pc.tex, terrain.ct.material); scene.add(blocks.ct); terrain.ov.material.userData.clip2.value.copy(rectOf(gc));
+    points.ct = buildCanopy(gc, null, phone() ? 3 : 4, 1.1); scene.add(points.ct); dirty = true;
     const [gt, pt] = await Promise.all([loadGrid('tr'), loadPhoto('tr.webp', true)]);
-    gt.tree = classify(gt, pt.px);
-    terrain.tr = buildTerrain(gt, pt.tex, 1); scene.add(terrain.tr); terrain.dt.material.userData.clip.value.copy(rectOf(gt));
-    points.tr = buildCanopy(gt, null, 10, 1); scene.add(points.tr);
+    gt.tree = classify(gt, pt.px); gt.built = markBuilt(gt);
+    terrain.tr = buildTerrain(gt, pt.tex, 1); scene.add(terrain.tr); blocks.tr = buildBlocks(gt, pt.tex, terrain.tr.material); scene.add(blocks.tr); terrain.dt.material.userData.clip.value.copy(rectOf(gt));
+    points.tr = buildCanopy(gt, null, 14, 0.42); scene.add(points.tr);
     points.trunk = buildTrunk(); scene.add(points.trunk); dirty = true;
     stage.dataset.detail = 'loaded';
     if (EMBED && parent !== window) parent.postMessage({ type: 'assembl-hero-ready' }, '*');
@@ -462,7 +554,8 @@ async function start() {
 
 function resize() {
   if (!renderer) return;
-  const dpr = STILL !== null ? 1 : Math.min(window.devicePixelRatio || 1, phone() ? 1.5 : 1.5);
+  const dpr = Math.min(window.devicePixelRatio || 1, phone() ? 2 : 1.75);
+  shared.uDpr.value = dpr;
   renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); dirty = true;
   shared.uScale.value = (innerHeight * dpr) / (2 * Math.tan((camera.fov * Math.PI) / 360));
