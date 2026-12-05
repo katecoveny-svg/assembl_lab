@@ -9,6 +9,8 @@ const {
 
 const AQ_BASE = 'https://' + 'cda-social.github.io/aquarium/';
 const TAU = Math.PI * 2;
+// Underwater light loss: the tank sits in a sunlit room, so everything inside is tinted and dimmed like real water
+const WATER_TINT = [0.34, 0.47, 0.46];
 
 // Physical optical Hessian-determinant caustics (brightness = 1 / sqrt(det(I - d * H)^2 + eps))
 const CAUSTIC_WAVES = (() => {
@@ -106,12 +108,12 @@ export async function buildPhotorealAquarium(parentGroup, position) {
     const buv = uv();
     const waterDepth = float(1.0).sub(buv.y).mul(4.5);
     const beer = exp(vec3(0.46, 0.20, 0.08).mul(waterDepth).negate());
-    const baseDepthCol = vec3(0.014, 0.048, 0.115).mul(beer).add(vec3(0.003, 0.009, 0.022));
+    const baseDepthCol = mix(vec3(0.02, 0.07, 0.08), vec3(0.10, 0.26, 0.27), smoothstep(0.05, 0.95, buv.y)).mul(beer.mul(0.5).add(0.5));
     // Soft ADA backlit mist glow behind the scape horizon
     const glow = exp(buv.y.sub(0.58).mul(buv.y.sub(0.58)).mul(-7.5)).mul(0.08);
     const shaftWeb = opticalCausticNode(vec2(buv.x.mul(2.4), buv.y.mul(0.30)), 1.48, 0.70).div(5.5);
     const shafts = shaftWeb.mul(smoothstep(0.18, 1.0, buv.y)).mul(0.18);
-    return baseDepthCol.add(vec3(0.10, 0.24, 0.42).mul(shafts.add(glow)));
+    return baseDepthCol.add(vec3(0.16, 0.30, 0.28).mul(shafts.add(glow)));
   })();
   const backPlane = new THREE.Mesh(new THREE.PlaneGeometry(W, H), backMat);
   backPlane.position.set(0, 0, -D / 2 + 0.015);
@@ -159,183 +161,166 @@ export async function buildPhotorealAquarium(parentGroup, position) {
   const sp = sandGeo.attributes.position;
   for (let i = 0; i < sp.count; i++) sp.setY(i, sandHeight(sp.getX(i), sp.getZ(i)));
   sandGeo.computeVertexNormals();
-  const sandMat = new THREE.MeshStandardNodeMaterial({ map: sandTex, color: 0x6a645a, roughness: 0.94, envMapIntensity: 0.08 });
+  const sandMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.94, envMapIntensity: 0.08 });
+  {
+    const pz = positionLocal.z, px = positionLocal.x;
+    const centre = sin(pz.mul(4.0).add(0.6)).mul(0.13).add(0.06);
+    const half = clamp(pz.add(0.30).div(0.62), 0.0, 1.0).mul(0.10).add(0.05);
+    const pathM = float(1.0).sub(smoothstep(half.mul(0.75), half.mul(1.12), px.sub(centre).abs()));
+    const grain = texture(sandTex, uv()).rgb;
+    const soil = vec3(0.09, 0.07, 0.05).mul(mx_noise_float(positionLocal.mul(120.0)).mul(0.3).add(0.85));
+    const white = vec3(0.70, 0.68, 0.62).mul(grain.r.mul(0.25).add(0.80));
+    sandMat.colorNode = mix(soil, white, pathM).mul(vec3(...WATER_TINT)).mul(1.4);
+  }
   const sandCaust = opticalCausticNode(positionWorld.xz, 0.62, 0.90).sub(0.82).max(0.0).div(4.4);
-  sandMat.emissiveNode = vec3(0.24, 0.42, 0.62).mul(sandCaust).mul(0.75);
+  sandMat.emissiveNode = vec3(0.24, 0.42, 0.50).mul(sandCaust).mul(0.30);
   const sand = new THREE.Mesh(sandGeo, sandMat);
   sand.position.set(0, -H / 2 + 0.048, 0);
   group.add(sand);
 
-  // === HYPER-REALISTIC FACETED SEIRYU STONE HARDSCAPE (Sharp strata + quartz veins + 4-octave micro-pitting + crevice moss) ===
-  const rockTopTex = loadTex('aquarium/rock_r0_top.webp', true, 2.2, 2.2);
-  const rockFrontTex = loadTex('aquarium/rock_r0_front.webp', true, 2.2, 2.2);
-  const rockMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.86, metalness: 0.05, envMapIntensity: 0.14 });
-  const at = positionLocal.mul(3.8);
-  const broad = mx_noise_float(at.mul(2.2));
-  const mid = mx_noise_float(at.mul(9.6).add(11.0));
-  const fine = mx_noise_float(at.mul(30.0).add(23.0));
-  const grit = mx_noise_float(at.mul(78.0).add(5.0));
-  const topW = smoothstep(0.26, 0.74, normalWorld.y);
-  const photoRock = mix(texture(rockFrontTex, positionWorld.xy.mul(1.6)).rgb, texture(rockTopTex, positionWorld.xz.mul(1.5)).rgb, topW);
-  const pitShade = smoothstep(-0.74, 0.22, mid.add(fine.mul(0.55))).mul(0.48).add(0.52).mul(grit.mul(0.18).add(1.0));
-  // Subtle pale calcite/quartz veins characteristic of real Amano Seiryu stone
-  const vein = smoothstep(0.86, 0.97, sin(positionLocal.x.mul(18.0).add(positionLocal.y.mul(12.0)).add(broad.mul(4.5))).abs());
-  const greyStone = mix(vec3(0.14, 0.16, 0.18), photoRock.mul(vec3(0.82, 0.86, 0.90)), smoothstep(-0.55, 0.45, broad.add(mid.mul(0.35)))).mul(pitShade);
-  const veinedStone = mix(greyStone, vec3(0.68, 0.71, 0.74), vein.mul(0.26));
-  const creviceMoss = smoothstep(0.42, 0.88, normalWorld.y.add(broad.mul(0.30))).mul(0.24);
-  rockMat.colorNode = mix(veinedStone, vec3(0.14, 0.28, 0.12), creviceMoss);
-  const rockCaust = opticalCausticNode(positionWorld.xz, 0.62, 0.90).sub(0.82).max(0.0).div(4.8);
-  rockMat.emissiveNode = vec3(0.16, 0.30, 0.46).mul(rockCaust).mul(topW.mul(0.82).add(0.10));
-
+  // === IWAGUMI HARDSCAPE: tall layered Seiryu stones (Amano style) ===
+  const hash3 = (x, y, z) => { const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - Math.floor(n); };
+  const vnoise = (x, y, z) => {
+    const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = x - ix, fy = y - iy, fz = z - iz;
+    const sm = (t) => t * t * (3 - 2 * t), ux = sm(fx), uy = sm(fy), uz = sm(fz);
+    const l = (a, b, t) => a + (b - a) * t;
+    return l(l(l(hash3(ix, iy, iz), hash3(ix + 1, iy, iz), ux), l(hash3(ix, iy + 1, iz), hash3(ix + 1, iy + 1, iz), ux), uy),
+             l(l(hash3(ix, iy, iz + 1), hash3(ix + 1, iy, iz + 1), ux), l(hash3(ix, iy + 1, iz + 1), hash3(ix + 1, iy + 1, iz + 1), ux), uy), uz) * 2 - 1;
+  };
+  const rockMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0.0, envMapIntensity: 0.12 });
+  {
+    const pl = positionLocal;
+    const strata = sin(pl.y.mul(90.0).add(mx_noise_float(pl.mul(6.0)).mul(3.0))).mul(0.5).add(0.5);
+    const blotch = mx_noise_float(pl.mul(9.0)).mul(0.5).add(0.5);
+    const grit = mx_noise_float(pl.mul(70.0)).mul(0.5).add(0.5);
+    const baseGrey = mix(vec3(0.11, 0.12, 0.13), vec3(0.30, 0.31, 0.31), blotch);
+    const layered = baseGrey.mul(mix(float(0.84), float(1.04), smoothstep(0.2, 0.8, strata))).mul(grit.mul(0.22).add(0.86));
+    const topW = smoothstep(0.55, 0.95, normalWorld.y);
+    // faint algae/moss film collects on upward faces near the base
+    const film = topW.mul(smoothstep(0.35, 0.0, pl.y)).mul(0.45);
+    rockMat.colorNode = mix(layered, vec3(0.16, 0.26, 0.12), film).mul(vec3(...WATER_TINT));
+    const rc = opticalCausticNode(positionWorld.xz, 0.55, 0.90).sub(0.82).max(0.0).div(4.6);
+    rockMat.emissiveNode = vec3(0.20, 0.34, 0.40).mul(rc).mul(topW.mul(0.9).add(0.12));
+  }
   const rockObstacles = [];
-  function buildSeiryuStone(rx, ry, rz, sx, sy, sz, rotY, tiltZ, seed) {
-    // Faceted angular rock geometry with diagonal cleavage planes (zero blobby potatoes!)
-    const geo = new THREE.IcosahedronGeometry(1, 4);
+  function buildSeiryuStone(rx, rz, height, width, depth, rotY, lean, seed) {
+    const geo = new THREE.SphereGeometry(1, 40, 28);
     const pos = geo.attributes.position;
+    // cleavage planes: random tilted cuts give the crisp broken faces of real seiryu
+    const cuts = [];
+    for (let c = 0; c < 4; c++) { const a = seed * 2.3 + c * 1.9; cuts.push({ n: new THREE.Vector3(Math.cos(a), 0.35 + 0.5 * Math.sin(seed + c), Math.sin(a)).normalize(), d: 0.32 + 0.28 * Math.abs(Math.sin(seed * 3.1 + c)) }); }
+    const tv = new THREE.Vector3();
     for (let i = 0; i < pos.count; i++) {
       let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-      // Angular ridge & cleavage stratification
-      const ridge = 1.0 - Math.abs(Math.sin(x * 3.6 + y * 2.4 + seed)) * 0.24;
-      const strata = Math.sin(y * 14.0 + x * 6.5 - z * 4.0 + seed) * 0.068;
-      const chisel = Math.abs(Math.cos(x * 7.2 - z * 6.8 + seed * 1.4)) * 0.11;
-      const micro = Math.sin(x * 22.0 + y * 19.0 + z * 17.0) * 0.025;
-      // Taper slightly toward summit for authentic Iwagumi Oyaishi / Fukuishi peak silhouette
-      const taper = y > 0 ? 1.0 - y * 0.28 : 1.0;
-      const flatBot = y < -0.32 ? 0.42 : 1.0;
-      const sc = ridge + strata - chisel + micro;
-      pos.setXYZ(i, x * sx * sc * taper, y * sy * sc * flatBot, z * sz * sc * taper);
+      const h = (y + 1) * 0.5;                                   // 0 base .. 1 summit
+      const taper = Math.pow(1 - h, 0.55) * 0.92 + 0.08;          // pointed, jagged summit
+      const facets = 1 + 0.38 * vnoise(x * 1.3 + seed, y * 1.1, z * 1.3) + 0.12 * vnoise(x * 3.5, y * 3 + seed, z * 3.5) + 0.08 * Math.sign(vnoise(x * 4 + seed, y * 3, z * 4)) * Math.abs(vnoise(x * 6, y * 5 + seed, z * 6));
+      const ledge = 1 - 0.07 * Math.abs(Math.sin(h * 19 + vnoise(x * 3, seed, z * 3) * 2.5));   // horizontal strata ledges
+      const r = taper * facets * ledge;
+      tv.set(x * r, y, z * r);
+      for (const c of cuts) { const k = tv.dot(c.n) - c.d; if (k > 0) tv.addScaledVector(c.n, -k); }
+      const hh = Math.max(0, (tv.y + 1) * 0.5), yy = hh * height;
+      // peak pulled off-centre for an asymmetric, wind-carved silhouette
+      pos.setXYZ(i, tv.x * width + yy * lean + hh * hh * width * 0.35 * Math.sin(seed), yy, tv.z * depth + hh * hh * depth * 0.3 * Math.cos(seed));
     }
     geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, rockMat);
-    m.position.set(rx, ry, rz);
-    m.rotation.set(0, rotY, tiltZ);
+    m.position.set(rx, -H / 2 + 0.03 + sandHeight(rx, rz), rz);
+    m.rotation.y = rotY;
     group.add(m);
-    rockObstacles.push({ x: rx, y: ry, z: rz, r: Math.max(sx, sy, sz) * 0.85 });
+    rockObstacles.push({ x: rx, y: -H / 2 + height * 0.5, z: rz, r: Math.max(width, depth) * 1.1, top: height });
   }
-  // Golden-ratio Iwagumi composition: Oyaishi primary stone + Fukuishi secondary + Soeishi accents
-  buildSeiryuStone(-0.74, -H / 2 + 0.25, -0.08, 0.56, 0.44, 0.24, 0.28, -0.22, 1.7);
-  buildSeiryuStone(-0.24, -H / 2 + 0.15, -0.14, 0.34, 0.24, 0.19, -0.45, 0.18, 4.3);
-  buildSeiryuStone(-1.08, -H / 2 + 0.13, 0.06, 0.26, 0.17, 0.15, 0.65, -0.14, 8.9);
-  buildSeiryuStone(0.88, -H / 2 + 0.21, -0.12, 0.44, 0.32, 0.22, -0.32, 0.26, 7.1);
-  buildSeiryuStone(0.46, -H / 2 + 0.11, 0.04, 0.22, 0.14, 0.14, 0.52, -0.10, 11.4);
+  // Oyaishi (main), Fukuishi, Soeishi and Suteishi on the golden third, tall back to front
+  buildSeiryuStone(-0.62, -0.10, 0.78, 0.26, 0.17, 0.3, 0.10, 1.7);
+  buildSeiryuStone(-0.24, -0.02, 0.46, 0.18, 0.13, -0.5, -0.05, 4.3);
+  buildSeiryuStone(-0.94, 0.06, 0.32, 0.16, 0.12, 0.9, 0.12, 8.9);
+  buildSeiryuStone(0.62, -0.14, 0.56, 0.20, 0.15, -0.3, -0.12, 7.1);
+  buildSeiryuStone(0.90, 0.02, 0.28, 0.14, 0.11, 0.6, 0.05, 11.4);
+  buildSeiryuStone(0.30, 0.14, 0.12, 0.10, 0.08, 1.4, 0.0, 13.2);
+  buildSeiryuStone(-0.44, 0.20, 0.10, 0.09, 0.07, 2.1, 0.0, 17.5);
 
-  // === ORGANIC BRANCHING MANZANITA / SPIDER DRIFTWOOD (arching naturally from the Seiryu stone) ===
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0x3b281c, roughness: 0.86, metalness: 0.02 });
+  // Fine spider-wood twigs reaching from behind the main stone
+  const woodMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0.0 });
+  woodMat.colorNode = mix(vec3(0.10, 0.07, 0.05), vec3(0.26, 0.19, 0.13), mx_noise_float(positionLocal.mul(vec3(40.0, 6.0, 40.0))).mul(0.5).add(0.5)).mul(vec3(...WATER_TINT));
   function addDriftwoodBranch(pts, r0, r1) {
     const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-    const rings = 20, sides = 8, frames = curve.computeFrenetFrames(rings, false);
-    const pos = [], idx = [];
-    for (let i = 0; i <= rings; i++) {
-      const f = i / rings, c = curve.getPointAt(f), r = THREE.MathUtils.lerp(r0, r1, Math.pow(f, 0.8));
-      for (let j = 0; j <= sides; j++) {
-        const a = (j / sides) * TAU;
-        const rad = frames.normals[i].clone().multiplyScalar(Math.cos(a)).addScaledVector(frames.binormals[i], Math.sin(a));
-        const v = c.clone().addScaledVector(rad, r * (1 + 0.12 * Math.sin(a * 3 + f * 8)));
-        pos.push(v.x, v.y, v.z);
-        if (i < rings && j < sides) { const a0 = i * (sides + 1) + j, b0 = a0 + sides + 1; idx.push(a0, b0 + 1, b0, a0, a0 + 1, b0 + 1); }
+    group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, (r0 + r1) * 0.4, 6, false), woodMat));
+  }
+  const by = -H / 2 + 0.10;
+  let wSeed = 77; const wr = () => ((wSeed = (wSeed * 16807) % 2147483647) - 1) / 2147483646;
+  for (let i = 0; i < 7; i++) {
+    const x0 = -0.75 + wr() * 0.25, z0 = -0.24;
+    const ang = -0.9 + i * 0.32 + (wr() - 0.5) * 0.2, len = 0.45 + wr() * 0.35;
+    const p1 = new THREE.Vector3(x0 + Math.sin(ang) * len * 0.25 + (wr() - 0.5) * 0.12, by + Math.cos(ang) * len * 0.5, z0 + (wr() - 0.5) * 0.08);
+    const p2 = new THREE.Vector3(x0 + Math.sin(ang) * len, by + Math.cos(ang) * len * 0.95 + 0.1, z0 + (wr() - 0.5) * 0.12);
+    const pm = new THREE.Vector3().lerpVectors(p1, p2, 0.5).add(new THREE.Vector3((wr() - 0.5) * 0.1, 0.03, (wr() - 0.5) * 0.06));
+    addDriftwoodBranch([new THREE.Vector3(x0, by, z0), p1, pm, p2], 0.012, 0.003);
+  }
+
+  // === PLANTS: dense carpet, white sand path, red rotala accent, green stem background ===
+  const vD = new THREE.Object3D(), tmpC = new THREE.Color();
+  let pSeed = 4021; const vrnd = () => ((pSeed = (pSeed * 16807) % 2147483647) - 1) / 2147483646;
+  const pathCentre = (z) => 0.06 + 0.13 * Math.sin(z * 4.0 + 0.6);
+  const pathHalf = (z) => 0.05 + 0.10 * THREE.MathUtils.clamp((z + 0.30) / 0.62, 0, 1);
+  const onPath = (x, z) => Math.abs(x - pathCentre(z)) < pathHalf(z);
+  const underRock = (x, z) => rockObstacles.some(r => Math.hypot(x - r.x, z - r.z) < r.r * 0.75);
+  const sway = (amp) => Fn(() => {
+    const h = positionLocal.y.max(0.0);
+    const s = sin(time.mul(1.3).add(positionWorld.x.mul(4.0)).add(positionWorld.z.mul(2.5))).mul(h).mul(amp);
+    return positionLocal.add(vec3(s, 0.0, s.mul(0.5)));
+  })();
+
+  // Carpet: thousands of short glossy blades (dwarf hairgrass / Monte Carlo mix)
+  const bladeGeo = new THREE.PlaneGeometry(0.0055, 0.032, 1, 2); bladeGeo.translate(0, 0.016, 0);
+  { const bp = bladeGeo.attributes.position; for (let i = 0; i < bp.count; i++) if (bp.getY(i) > 0.03) bp.setX(i, 0); }
+  const carpetMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.55, side: THREE.DoubleSide });
+  carpetMat.positionNode = sway(0.25);
+  carpetMat.colorNode = vec3(...WATER_TINT).mul(1.15);
+  const cc = opticalCausticNode(positionWorld.xz, 0.62, 0.90).sub(0.82).max(0.0).div(4.4);
+  carpetMat.emissiveNode = vec3(0.10, 0.22, 0.08).mul(cc).add(vec3(0.02, 0.05, 0.01).mul(smoothstep(0.0, 0.045, positionLocal.y)));
+  const carpetN = 14000, carpet = new THREE.InstancedMesh(bladeGeo, carpetMat, carpetN);
+  let cn = 0;
+  for (let tries = 0; tries < carpetN * 4 && cn < carpetN; tries++) {
+    const x = (vrnd() - 0.5) * (W - 0.08), z = (vrnd() - 0.5) * (D - 0.10);
+    if (onPath(x, z) || underRock(x, z)) continue;
+    vD.position.set(x, -H / 2 + 0.045 + sandHeight(x, z), z);
+    vD.rotation.set((vrnd() - 0.5) * 0.7, vrnd() * TAU, (vrnd() - 0.5) * 0.7);
+    const back = (0.36 - z) / 0.72; vD.scale.set(1, 0.45 + vrnd() * 0.5 + back * 0.5, 1);
+    vD.updateMatrix(); carpet.setMatrixAt(cn, vD.matrix);
+    carpet.setColorAt(cn, tmpC.setHSL(0.28 + vrnd() * 0.05, 0.50 + vrnd() * 0.2, 0.10 + vrnd() * 0.10));
+    cn++;
+  }
+  carpet.count = cn; carpet.instanceMatrix.needsUpdate = true; if (carpet.instanceColor) carpet.instanceColor.needsUpdate = true; group.add(carpet);
+
+  // Stem plants: whorls of small leaves up thin stems; colour graded by height (green -> red for rotala)
+  const leafGeo = new THREE.PlaneGeometry(0.016, 0.032, 1, 1); leafGeo.translate(0, 0.016, 0);
+  const stemMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.5, side: THREE.DoubleSide });
+  stemMat.positionNode = sway(0.10);
+  stemMat.colorNode = vec3(...WATER_TINT).mul(1.5);
+  function stemBush(cx, cz, spreadX, stems, hMin, hMax, colBase, colTop, maxLeaves) {
+    const inst = new THREE.InstancedMesh(leafGeo, stemMat, maxLeaves);
+    let n = 0;
+    for (let s = 0; s < stems && n < maxLeaves; s++) {
+      const sx = cx + (vrnd() - 0.5) * spreadX, sz = cz + (vrnd() - 0.5) * 0.10, sh = hMin + vrnd() * (hMax - hMin);
+      const lean = (vrnd() - 0.5) * 0.12, y0 = -H / 2 + 0.04 + sandHeight(sx, sz);
+      for (let k = 0; k < 26 && n < maxLeaves; k++) {
+        const t = k / 25, y = y0 + t * sh;
+        for (let w = 0; w < 3 && n < maxLeaves; w++) {
+          const a = w * TAU / 3 + k * 0.9;
+          vD.position.set(sx + lean * t, y, sz);
+          vD.rotation.set(1.25 + (1 - t) * 0.3, a, 0);
+          const sc = 0.7 + 0.5 * Math.sin(t * Math.PI * 0.9 + 0.2); vD.scale.set(sc, sc, sc);
+          vD.updateMatrix(); inst.setMatrixAt(n, vD.matrix);
+          inst.setColorAt(n, tmpC.copy(colBase).lerp(colTop, Math.pow(t, 1.4)).multiplyScalar(0.85 + vrnd() * 0.3));
+          n++;
+        }
       }
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setIndex(idx); geo.computeVertexNormals();
-    group.add(new THREE.Mesh(geo, woodMat));
+    inst.count = n; inst.instanceMatrix.needsUpdate = true; if (inst.instanceColor) inst.instanceColor.needsUpdate = true; group.add(inst);
   }
-  const baseY = -H / 2 + 0.12;
-  addDriftwoodBranch([new THREE.Vector3(-0.92, baseY, -0.14), new THREE.Vector3(-0.56, baseY + 0.34, -0.06), new THREE.Vector3(-0.08, baseY + 0.54, -0.02), new THREE.Vector3(0.36, baseY + 0.64, -0.08)], 0.042, 0.008);
-  addDriftwoodBranch([new THREE.Vector3(-0.52, baseY + 0.32, -0.06), new THREE.Vector3(-0.22, baseY + 0.56, 0.04), new THREE.Vector3(0.08, baseY + 0.72, 0.08)], 0.026, 0.006);
-  addDriftwoodBranch([new THREE.Vector3(-0.74, baseY + 0.24, -0.10), new THREE.Vector3(-0.98, baseY + 0.48, -0.04), new THREE.Vector3(-1.18, baseY + 0.66, 0.02)], 0.024, 0.006);
-  addDriftwoodBranch([new THREE.Vector3(0.92, baseY + 0.08, -0.16), new THREE.Vector3(0.68, baseY + 0.34, -0.10), new THREE.Vector3(0.42, baseY + 0.48, -0.05)], 0.030, 0.007);
-
-  // === REAL AQUASCAPE FLORA: Amazon Swords + Undulating Vallisneria + Hairgrass Carpet ===
-  const swordTex = loadTex('plants/sword_leaf.webp', true, 1, 1);
-  const swordNorm = loadTex('plants/sword_leaf_n.webp', false, 1, 1);
-  swordTex.wrapS = swordTex.wrapT = THREE.ClampToEdgeWrapping;
-  swordNorm.wrapS = swordNorm.wrapT = THREE.ClampToEdgeWrapping;
-  const swordMat = new THREE.MeshStandardNodeMaterial({
-    map: swordTex, normalMap: swordNorm, normalScale: new THREE.Vector2(1.4, 1.4),
-    color: 0x2f6a24, roughness: 0.42, metalness: 0.02, envMapIntensity: 0.14, side: THREE.DoubleSide
-  });
-  const leafSway = sin(time.mul(1.35).add(positionWorld.x.mul(3.0)).add(positionWorld.z.mul(2.1))).mul(positionLocal.y.max(0.0).mul(0.042));
-  swordMat.positionNode = positionLocal.add(vec3(leafSway, 0.0, leafSway.mul(0.45)));
-  const leafTop = smoothstep(0.10, 0.45, positionLocal.y);
-  const leafCaust = opticalCausticNode(positionWorld.xz, 0.68, 0.82).sub(0.82).max(0.0).div(5.2);
-  swordMat.emissiveNode = vec3(0.04, 0.15, 0.025).mul(leafTop.mul(0.42).add(0.10)).add(vec3(0.09, 0.25, 0.10).mul(leafCaust));
-
-  function makeOrganicSwordLeaf(maxW, len, twistSign) {
-    const geo = new THREE.PlaneGeometry(1, 1, 8, 20);
-    const lp = geo.attributes.position, luv = geo.attributes.uv;
-    for (let k = 0; k < lp.count; k++) {
-      const u = luv.getX(k), v = luv.getY(k);
-      const widthEnv = v < 0.24 ? 0.05 + (v / 0.24) * 0.045 : Math.pow(Math.sin(((v - 0.18) / 0.82) * Math.PI), 0.78);
-      const x = (u - 0.5) * maxW * Math.max(0.022, widthEnv);
-      const y = v * len * 0.88;
-      const archZ = Math.pow(v, 1.75) * len * 0.46;
-      const midrib = Math.abs(u - 0.5) * maxW * 0.22 * widthEnv;
-      const waveEdge = Math.sin(v * 16.0 + u * 2.5) * 0.010 * Math.abs(u - 0.5) * widthEnv;
-      const twistX = twistSign * Math.sin(v * 2.4) * 0.028 * v;
-      lp.setXYZ(k, x + twistX, y, archZ + midrib + waveEdge);
-    }
-    geo.computeVertexNormals();
-    return geo;
-  }
-
-  function addSwordRosette(cx, cz, scale, leafCount) {
-    const rGroup = new THREE.Group();
-    rGroup.position.set(cx, -H / 2 + 0.04 + sandHeight(cx, cz), cz);
-    for (let i = 0; i < leafCount; i++) {
-      const ring = i < leafCount * 0.42 ? 0 : 1;
-      const ang = (i / leafCount) * TAU + ring * 0.42;
-      const lh = (0.38 + (i % 4) * 0.075 + ring * 0.075) * scale;
-      const lw = lh * 0.21;
-      const leaf = new THREE.Mesh(makeOrganicSwordLeaf(lw, lh, i % 2 ? 1 : -1), swordMat);
-      leaf.rotation.y = ang;
-      leaf.rotation.x = ring === 0 ? 0.10 + (i % 3) * 0.08 : 0.25 + (i % 3) * 0.13;
-      rGroup.add(leaf);
-    }
-    group.add(rGroup);
-  }
-  addSwordRosette(0.58, -0.06, 1.04, 20);
-  addSwordRosette(1.06, -0.14, 0.86, 16);
-  addSwordRosette(-1.14, -0.18, 0.80, 14);
-
-  // Undulating background Vallisneria ribbons + foreground Dwarf Hairgrass (Eleocharis) tufts
-  const valGeo = new THREE.PlaneGeometry(0.018, 0.62, 1, 10);
-  valGeo.translate(0, 0.31, 0);
-  const valMat = new THREE.MeshStandardNodeMaterial({ color: 0x265c26, roughness: 0.46, side: THREE.DoubleSide });
-  valMat.positionNode = Fn(() => {
-    const h = clamp(positionLocal.y.div(0.62), 0.0, 1.0);
-    const sway = sin(time.mul(1.8).add(positionWorld.x.mul(5.5)).sub(h.mul(3.2))).mul(h.mul(h).mul(0.085));
-    return positionLocal.add(vec3(sway, float(0), sway.mul(0.35)));
-  })();
-  const valCount = 46;
-  const valInst = new THREE.InstancedMesh(valGeo, valMat, valCount);
-  const vDummy = new THREE.Object3D();
-  let vSeed = 4021; const vrnd = () => ((vSeed = (vSeed * 16807) % 2147483647) - 1) / 2147483646;
-  for (let i = 0; i < valCount; i++) {
-    const vx = i < 26 ? (-1.28 + vrnd() * 0.95) : (0.38 + vrnd() * 0.92);
-    const vz = -0.27 + vrnd() * 0.11;
-    vDummy.position.set(vx, -H / 2 + 0.04 + sandHeight(vx, vz), vz);
-    vDummy.rotation.set((vrnd() - 0.5) * 0.15, vrnd() * TAU, (vrnd() - 0.5) * 0.18);
-    vDummy.scale.set(0.8 + vrnd() * 0.5, 0.65 + vrnd() * 0.65, 1);
-    vDummy.updateMatrix(); valInst.setMatrixAt(i, vDummy.matrix);
-  }
-  valInst.instanceMatrix.needsUpdate = true; group.add(valInst);
-
-  // Fine foreground Dwarf Hairgrass tufts hugging the Seiryu stone bases
-  const grassGeo = new THREE.ConeGeometry(0.004, 0.085, 3); grassGeo.translate(0, 0.042, 0);
-  const grassMat = new THREE.MeshStandardMaterial({ color: 0x3a7a28, roughness: 0.72 });
-  const gCount = 180, gInst = new THREE.InstancedMesh(grassGeo, grassMat, gCount);
-  const tuftCenters = [[-0.95, 0.12], [-0.46, 0.08], [-0.14, 0.02], [0.42, 0.10], [0.76, 0.06], [1.14, 0.04]];
-  for (let i = 0; i < gCount; i++) {
-    const tc = tuftCenters[i % tuftCenters.length];
-    const a = vrnd() * TAU, r = Math.sqrt(vrnd()) * 0.16;
-    const gx = tc[0] + Math.cos(a) * r, gz = tc[1] + Math.sin(a) * r;
-    vDummy.position.set(gx, -H / 2 + 0.045 + sandHeight(gx, gz), gz);
-    vDummy.rotation.set((vrnd() - 0.5) * 0.55, vrnd() * TAU, (vrnd() - 0.5) * 0.55);
-    vDummy.scale.set(1, 0.55 + vrnd() * 0.95, 1);
-    vDummy.updateMatrix(); gInst.setMatrixAt(i, vDummy.matrix);
-  }
-  gInst.instanceMatrix.needsUpdate = true; group.add(gInst);
+  stemBush(0.98, -0.24, 0.38, 40, 0.38, 0.62, new THREE.Color('#2f5a22'), new THREE.Color('#a8382a'), 3200);   // Rotala rotundifolia red accent
+  stemBush(-1.08, -0.25, 0.42, 40, 0.45, 0.72, new THREE.Color('#1f441a'), new THREE.Color('#5c9a34'), 3200);  // green stem background
+  stemBush(0.18, -0.29, 0.50, 26, 0.30, 0.50, new THREE.Color('#20461a'), new THREE.Color('#6fa53c'), 2100);   // soft mid-back fill
 
   // === REAL GLASS CO2 DIFFUSER & PEARLING MICRO-BUBBLE STREAM (from Amano Aquarium Studio) ===
   const diffGlass = new THREE.MeshPhysicalMaterial({ color: 0xdff2ff, roughness: 0.06, transparent: true, opacity: 0.35, clearcoat: 1.0 });
@@ -344,6 +329,7 @@ export async function buildPhotorealAquarium(parentGroup, position) {
   const diffDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.008, 16), new THREE.MeshStandardMaterial({ color: 0xedeae2, roughness: 0.9 }));
   diffDisc.position.set(1.24, -H / 2 + 0.172, -0.06); group.add(diffDisc);
 
+  const vDummy = vD;
   const bubGeo = new THREE.SphereGeometry(0.0028, 6, 5);
   const bubMat = new THREE.MeshBasicMaterial({ color: 0xd4ecff, transparent: true, opacity: 0.42 });
   const bubCount = 68;
@@ -360,10 +346,35 @@ export async function buildPhotorealAquarium(parentGroup, position) {
   // Crisp 6500K ADA overhead aquascape LED lightbar + low-iron Starphire front glass
   const ledStrip = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.20, 0.055), new THREE.MeshBasicMaterial({ color: 0xe2f0ff }));
   ledStrip.rotation.x = Math.PI / 2; ledStrip.position.set(0, H / 2 - 0.014, 0.04); group.add(ledStrip);
-  const tankLight = new THREE.PointLight(0xa4cdf5, 2.6, 3.8, 1.7); tankLight.position.set(-0.25, H / 2 - 0.12, 0.16); group.add(tankLight);
-  const tankPlantLight = new THREE.PointLight(0xc8ebd8, 2.2, 3.4, 1.7); tankPlantLight.position.set(0.68, H / 2 - 0.12, 0.14); group.add(tankPlantLight);
-  const frontGlass = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshPhysicalMaterial({ color: 0x9ec6e8, transparent: true, opacity: 0.045, roughness: 0.04, clearcoat: 1.0, depthWrite: false }));
+  const tankLight = new THREE.PointLight(0xcfe6ee, 1.0, 3.8, 1.7); tankLight.position.set(-0.25, H / 2 - 0.12, 0.16); group.add(tankLight);
+  const tankPlantLight = new THREE.PointLight(0xd8efe0, 0.8, 3.4, 1.7); tankPlantLight.position.set(0.68, H / 2 - 0.12, 0.14); group.add(tankPlantLight);
+  // Low-iron front glass: faint room reflection streaks + brighter edges (fresnel at the bezel)
+  const glassMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+  glassMat.colorNode = vec3(0.92, 0.96, 1.0);
+  glassMat.opacityNode = Fn(() => {
+    const g = uv();
+    const diag = g.x.mul(0.8).add(g.y);
+    const streak = smoothstep(0.0, 0.05, diag.sub(0.95)).mul(float(1).sub(smoothstep(0.05, 0.16, diag.sub(0.95)))).mul(0.10);
+    const streak2 = smoothstep(0.0, 0.02, diag.sub(1.22)).mul(float(1).sub(smoothstep(0.02, 0.06, diag.sub(1.22)))).mul(0.06);
+    const edge = smoothstep(0.03, 0.0, g.x.min(g.y).min(float(1).sub(g.x)).min(float(1).sub(g.y))).mul(0.18);
+    return streak.add(streak2).add(edge).add(0.015);
+  })();
+  const frontGlass = new THREE.Mesh(new THREE.PlaneGeometry(W, H), glassMat);
   frontGlass.position.set(0, 0, D / 2); group.add(frontGlass);
+  // Soft god rays from the light bar, drifting slowly
+  const rayMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  rayMat.colorNode = vec3(0.55, 0.78, 0.72);
+  rayMat.opacityNode = Fn(() => {
+    const g = uv();
+    const across = sin(g.x.mul(3.1416)).mul(sin(g.x.mul(9.0).add(time.mul(0.25))).mul(0.3).add(0.7));
+    return across.mul(smoothstep(0.0, 0.9, g.y)).mul(0.07);
+  })();
+  for (let i = 0; i < 5; i++) {
+    const ray = new THREE.Mesh(new THREE.PlaneGeometry(0.22 + i * 0.03, H * 0.95), rayMat);
+    ray.position.set(-1.0 + i * 0.5, 0.0, -0.05 + (i % 2) * 0.1);
+    ray.rotation.z = 0.22; ray.rotation.y = (i % 2 ? 0.3 : -0.2);
+    group.add(ray);
+  }
 
   // === REALISTIC SCHOOLING FISH (112 Cardinal/Neon Tetras + 4 Natural Wild-Type Blue/Red-Turquoise Discus — ZERO toy orange!) ===
   const swimmers = [];
@@ -378,67 +389,44 @@ export async function buildPhotorealAquarium(parentGroup, position) {
     return mesh;
   };
   try {
-    const [cardinalMesh, discusRedMesh, discusBlueMesh] = await Promise.all([
-      loadFishGLB('fish/v2/cardinal_lo.glb'),
-      loadFishGLB('fish/v2/discus_red_lo.glb'),
-      loadFishGLB('fish/v2/discus_blue_lo.glb')
-    ]);
+    const [cardinalMesh] = await Promise.all([loadFishGLB('fish/v2/cardinal_lo.glb')]);
     if (cardinalMesh) {
       const cardMat = makeSwimmingFishMaterial(cardinalMesh.material, 0.04, 0.0, 12.5, 0.004, 0xeef6ff, [0.10, 0.65, 1.0]);
-      const count = 112;
+      const count = 150;
       tetraInst = new THREE.InstancedMesh(cardinalMesh.geometry, cardMat, count);
       tetraInst.frustumCulled = false;
       group.add(tetraInst);
       let sSeed = 9187;
       const rnd = () => ((sSeed = (sSeed * 16807) % 2147483647) - 1) / 2147483646;
       for (let i = 0; i < count; i++) {
-        const lag = (i / count) * 1.48 + (rnd() - 0.5) * 0.10;
-        const spreadY = (rnd() - 0.5) * 0.16;
-        const spreadR = (rnd() - 0.5) * 0.10;
-        const spreadZ = (rnd() - 0.5) * 0.08;
-        const scale = 1.58 + rnd() * 0.30;
+        const lag = rnd() * 0.8;
+        // gaussian-ish ellipsoid cloud: dense core, loose edges, like a real tetra school
+        const g = () => (rnd() + rnd() + rnd() - 1.5) / 1.5;
+        const spreadY = g() * 0.09;
+        const spreadR = g() * 0.14;
+        const spreadZ = g() * 0.09;
+        const scale = 1.7 + rnd() * 0.3;
         tetraSchool.push({ lag, spreadY, spreadR, spreadZ, scale, bobPhase: rnd() * TAU });
-      }
-    }
-    if (discusRedMesh) {
-      // Muted wild-type Heckel / Red-Turquoise tone (NO garish cartoon orange!)
-      const mat = makeSwimmingFishMaterial(discusRedMesh.material, 0.15, 1.2, 4.0, 0.0085, 0xc8b4a6, [0.18, 0.42, 0.62]);
-      for (const [cx, cz, yB, a0, dir, sc] of [[-0.52, 0.08, -0.10, 0.4, 1, 1.72], [-0.12, -0.04, 0.10, 3.6, -1, 1.54]]) {
-        const m = new THREE.Mesh(discusRedMesh.geometry, mat); m.scale.setScalar(sc);
-        const holder = new THREE.Group(); holder.add(m); group.add(holder);
-        swimmers.push({ holder, cx, cz, rx: 0.28, rz: 0.085, yBase: yB, angle0: a0, speed: 0.12, dir, bobAmp: 0.020, phase: a0 });
-      }
-    }
-    if (discusBlueMesh) {
-      const mat = makeSwimmingFishMaterial(discusBlueMesh.material, 0.16, 2.7, 3.8, 0.0085, 0xd4e2ee, [0.12, 0.48, 0.78]);
-      for (const [cx, cz, yB, a0, dir, sc] of [[0.18, 0.08, -0.08, 2.5, -1, 1.74], [0.52, -0.02, 0.12, 5.1, 1, 1.56]]) {
-        const m = new THREE.Mesh(discusBlueMesh.geometry, mat); m.scale.setScalar(sc);
-        const holder = new THREE.Group(); holder.add(m); group.add(holder);
-        swimmers.push({ holder, cx, cz, rx: 0.26, rz: 0.08, yBase: yB, angle0: a0, speed: 0.11, dir, bobAmp: 0.018, phase: a0 + 1.2 });
       }
     }
   } catch (err) { console.warn('Aquarium fish GLB load issue:', err); }
 
   function update(t) {
     if (tetraInst && tetraSchool.length) {
-      const lead = t * 0.42;
+      // One tight school following a slow wandering leader through the open water above the carpet
+      const lead = (tt) => [Math.sin(tt * 0.19) * 0.78 + Math.sin(tt * 0.07) * 0.18, 0.06 + Math.sin(tt * 0.31 + 1.0) * 0.09, Math.sin(tt * 0.27) * 0.10];
       for (let i = 0; i < tetraSchool.length; i++) {
         const f = tetraSchool[i];
-        const a = lead - f.lag;
-        const rx = 0.86 + f.spreadR;
-        const rz = 0.14 + f.spreadZ;
-        let x = Math.cos(a) * rx;
-        let z = Math.sin(a) * rz + Math.sin(a * 2.0) * 0.035;
-        let y = 0.16 + Math.sin(a * 1.5) * 0.075 + f.spreadY + Math.sin(t * 2.5 + f.bobPhase) * 0.010;
-        // Subtle obstacle lift over Seiryu peaks
+        const tt = t - f.lag * 0.9;
+        const p0 = lead(tt), p1 = lead(tt + 0.05);
+        let x = p0[0] + f.spreadR * 1.6, y = p0[1] + f.spreadY * 1.1 + Math.sin(t * 2.5 + f.bobPhase) * 0.006, z = p0[2] + f.spreadZ * 1.6;
         for (const ro of rockObstacles) {
-          const d = Math.hypot(x - ro.x, y - ro.y, z - ro.z);
-          if (d < ro.r + 0.06) y += (ro.r + 0.06 - d) * 0.65;
+          const top = -H / 2 + ro.top + 0.06;
+          if (Math.hypot(x - ro.x, z - ro.z) < ro.r && y < top) y += (top - y) * 0.8;
         }
-        const vx = -Math.sin(a) * rx;
-        const vz = Math.cos(a) * rz + Math.cos(a * 2.0) * 0.07;
+        const vx = p1[0] - p0[0], vz = p1[2] - p0[2], vy = p1[1] - p0[1];
         tetraDummy.position.set(x, y, z);
-        tetraDummy.rotation.set(0, Math.atan2(-vz, vx), 0);
+        tetraDummy.rotation.set(0, Math.atan2(-vz, vx), Math.atan2(vy, Math.hypot(vx, vz)) * 0.6);
         tetraDummy.scale.setScalar(f.scale);
         tetraDummy.updateMatrix();
         tetraInst.setMatrixAt(i, tetraDummy.matrix);

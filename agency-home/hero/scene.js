@@ -2,8 +2,8 @@ import * as THREE from '../pavilion/vendor/three.webgpu.min.js';
 import { GLTFLoader } from '../pavilion/vendor/GLTFLoader.js';
 import { HDRLoader } from '../pavilion/vendor/HDRLoader.js';
 import { RoundedBoxGeometry } from '../pavilion/vendor/RoundedBoxGeometry.js';
-import { buildPhotorealAquarium } from './aquarium.js?v=20261205a';
-import { buildManuFlock } from './tui-manu.js?v=20261205a';
+import { buildPhotorealAquarium } from './aquarium.js?v=20261206a';
+import { buildManuFlock } from './tui-manu.js?v=20261206a';
 
 const {
   Fn, vec2, vec3, float, sin, cos, pow, mix, clamp, smoothstep, max, dot,
@@ -650,7 +650,7 @@ function createBotanicalSprayTexture(species = "pohutukawa", withFlowers = false
   } else {
     for (let layer = 0; layer < 2; layer++) {
       for (const tw of twigs) {
-        const rachisCount = layer === 0 ? 8 : 6;
+        const rachisCount = layer === 0 ? 5 : 3;
         for (let i = 1; i <= rachisCount; i++) {
           const u = i / (rachisCount + 0.3);
           const inv = 1 - u;
@@ -660,13 +660,13 @@ function createBotanicalSprayTexture(species = "pohutukawa", withFlowers = false
           for (const side of [-1, 1]) {
             const rAng = baseAng + side * (0.75 + rand2() * 0.35);
             const rLen = 46 + rand2() * 24;
-            for (let k = 1; k <= 5; k++) {
-              const f = k / 5.4;
+            for (let k = 1; k <= 8; k++) {
+              const f = k / 8.4;
               const lx = px2 + Math.cos(rAng) * rLen * f;
               const ly = py2 + Math.sin(rAng) * rLen * f;
               for (const ls of [-1, 1]) {
                 const lAng = rAng + ls * 1.15;
-                drawLeaf(lx, ly, 15 + rand2() * 6, 8.5 + rand2() * 3, lAng, layer === 0 ? "#1b3012" : "#264218", layer === 0 ? "#2b491c" : "#3d6124", layer === 0 ? "#3f6327" : "#567d31", layer === 0 ? 0.36 : 0.16);
+                drawLeaf(lx, ly, 9 + rand2() * 4, 4.8 + rand2() * 1.8, lAng, layer === 0 ? "#1b3012" : "#264218", layer === 0 ? "#2b491c" : "#3d6124", layer === 0 ? "#3f6327" : "#567d31", layer === 0 ? 0.36 : 0.16);
               }
             }
           }
@@ -742,9 +742,12 @@ function growTree(b, cards, P, rand) {
   }
 }
 function buildCabbageTree(b, H, rand) {
-  const bark = new THREE.Color('#6b5a46'), leafB = new THREE.Color('#5d7a35'), leafT = new THREE.Color('#a9b866'), dead = new THREE.Color('#9c8a5e');
+  const bark = new THREE.Color('#463a2e'), leafB = new THREE.Color('#5d7a35'), leafT = new THREE.Color('#a9b866'), dead = new THREE.Color('#9c8a5e');
   const fork = new THREE.Vector3(0.05, H * 0.5, -0.03);
-  b.addBranch({ points: [new THREE.Vector3(0, -0.05, 0), new THREE.Vector3(0.03, H * 0.25, 0), fork], rStart: 0.13, rEnd: 0.085, radialSegs: 8, color: bark, part: 0, tipStart: 0, tipEnd: 0.2 });
+  // fibrous, corky tī kōuka trunk: vertical fissures, flared base, dark furrows
+  { const pts = [], rads = [], cols = [], dark = bark.clone().multiplyScalar(0.55), pale = new THREE.Color('#665845');
+    for (let i = 0; i <= 18; i++) { const t = i / 18; pts.push(new THREE.Vector3(0.05 * t * t, -0.05 + t * (fork.y + 0.05), -0.03 * t)); rads.push(0.115 - t * 0.035 + (t < 0.1 ? (0.1 - t) * 0.6 : 0)); cols.push(i % 3 === 0 ? pale : bark); }
+    b.addProfileTube({ points: pts, radii: rads, colors: cols, radialSegs: 16, part: 0, tipStart: 0, tipEnd: 0.2, barkDisplacement: (i, a) => { const v = Math.sin(a * 11 + Math.sin(i * 0.7) * 0.8); return { dr: v * 0.012 + Math.sin(a * 29 + i) * 0.004, shade: v < -0.3 ? 0.5 : 1.08 }; } }); }
   const heads = 3;
   for (let i = 0; i < heads; i++) {
     const az = (i / heads) * Math.PI * 2 + rand() * 0.5, reach = 0.45 + rand() * 0.3, hh = H * (0.82 + rand() * 0.14);
@@ -798,7 +801,7 @@ function buildSpeciesGeometry(plant) {
     const isPohu = plant.archetype === 'pohutukawaTree';
     growTree(b, cards, isPohu
       ? { H, stems: 3, stemLean: 0.75, trunkFrac: 0.30, r0: 0.15, depth: 5, kids: 2, spread: 0.60, rise: 0.10, outward: 0.45, lenRatio: 0.72, rRatio: 0.60, gnarl: 0.55, droop: 0.05, crownMid: 0.62, spray: 0.46, spraysPerTip: 5, bark: colTrunk }
-      : { H, stems: 2, stemLean: 0.22, trunkFrac: 0.36, r0: 0.085, depth: 5, kids: 2, spread: 0.55, rise: 0.22, outward: 0.25, lenRatio: 0.72, rRatio: 0.60, gnarl: 0.35, droop: 0.22, crownMid: 0.72, spray: 0.36, spraysPerTip: 4, bark: colTrunk }, rand);
+      : { H, stems: 2, stemLean: 0.22, trunkFrac: 0.36, r0: 0.085, depth: 5, kids: 2, spread: 0.55, rise: 0.22, outward: 0.25, lenRatio: 0.72, rRatio: 0.60, gnarl: 0.35, droop: 0.22, crownMid: 0.72, spray: 0.22, spraysPerTip: 7, bark: colTrunk }, rand);
     extras.cardGeo = cards.build(true);
   } else if (plant.archetype === 'cabbageTree') {
     buildCabbageTree(b, H, rand);
@@ -1658,8 +1661,8 @@ async function boot() {
   const skyMat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false });
   skyMat.colorNode = Fn(() => {
     const sd = normalize(positionLocal), sh = clamp(sd.y, 0.0, 1.0);
-    let skyCol = mix(vec3(0.96, 0.82, 0.68), vec3(0.42, 0.62, 0.82), pow(sh, 0.38));
-    skyCol = mix(skyCol, vec3(0.11, 0.27, 0.52), pow(sh, 0.82));
+    let skyCol = mix(vec3(0.94, 0.84, 0.74), vec3(0.46, 0.66, 0.86), pow(sh, 0.22));
+    skyCol = mix(skyCol, vec3(0.16, 0.36, 0.66), pow(sh, 0.55));
     skyCol = mix(vec3(0.28, 0.36, 0.44), skyCol, smoothstep(float(-0.10), float(0.03), sd.y));
     const sdot = max(dot(sd, sunVec), 0.0);
     skyCol = skyCol.add(vec3(1.0, 0.68, 0.38).mul(pow(sdot, 7.0)).mul(0.48))
@@ -1673,14 +1676,64 @@ async function boot() {
     const n3 = mx_noise_float(vec3(cPlane.x.mul(5.1).add(drift.x.mul(2.2)), cPlane.y.mul(5.1).add(7.3), float(3.2)));
     const fbm = n1.mul(0.56).add(n2.mul(0.29)).add(n3.mul(0.15));
     const horizonFade = smoothstep(0.02, 0.22, sd.y).mul(float(1.0).sub(smoothstep(0.75, 0.98, sd.y)).mul(0.35).add(0.65));
-    const cloudDens = smoothstep(0.04, 0.56, fbm).mul(horizonFade);
+    // two cloud decks: high wispy cirrus + lower cumulus banks, so the sky has depth instead of a flat grey lid
+    const cirrus = smoothstep(0.25, 0.7, mx_noise_float(vec3(cPlane.x.mul(0.6).add(drift.x.mul(3.0)), cPlane.y.mul(3.2), float(5.5)))).mul(0.35);
+    const cumulus = smoothstep(0.30, 0.72, fbm.add(n3.mul(0.12)));
+    const cloudDens = max(cumulus, cirrus).mul(horizonFade);
     const litRim = pow(sdot, 4.0).mul(0.65).add(0.35);
     const cloudShadow = vec3(0.42, 0.42, 0.52);
     const cloudWarm = mix(vec3(0.95, 0.80, 0.74), vec3(1.0, 0.94, 0.84), litRim);
     const cloudCol = mix(cloudShadow, cloudWarm, smoothstep(-0.15, 0.45, n2.add(litRim.mul(0.45))));
-    return mix(skyCol, cloudCol, clamp(cloudDens.mul(0.86), 0.0, 0.88));
+    const withClouds = mix(skyCol, cloudCol, clamp(cloudDens.mul(0.8), 0.0, 0.82));
+    // warm atmospheric haze band hugging the horizon, brightest toward the sun
+    const haze = float(1.0).sub(smoothstep(0.0, 0.07, sd.y.abs())).mul(0.5);
+    const hazeCol = mix(vec3(0.86, 0.84, 0.82), vec3(1.0, 0.86, 0.68), pow(sdot, 3.0));
+    return mix(withClouds, hazeCol, haze);
   })();
+  skyMat.fog = false;
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(340, 48, 32), skyMat));
+
+  // === DISTANT NATIVE BUSH RIDGES: layered canopy silhouettes with aerial perspective ===
+  {
+    const hazeTop = vec3(0.80, 0.82, 0.84);
+    const ridgeLayers = [
+      { r: 135, h: 9, base: -1.5, haze: 0.30, seed: 3.1, freq: 9 },
+      { r: 185, h: 15, base: -2.5, haze: 0.52, seed: 7.7, freq: 6 },
+      { r: 250, h: 22, base: -3.5, haze: 0.72, seed: 12.4, freq: 4 }
+    ];
+    for (const L of ridgeLayers) {
+      const seg = 260, a0 = -Math.PI * 0.95, a1 = Math.PI * 0.15; // arc behind and to the sides of the pavilion
+      const pos = [], uvs = [], idx = [];
+      for (let i = 0; i <= seg; i++) {
+        const f = i / seg, a = a0 + (a1 - a0) * f;
+        const n = Math.sin(f * L.freq * 6.283 + L.seed) * 0.35 + Math.sin(f * L.freq * 17.1 + L.seed * 2.0) * 0.18 + Math.sin(f * 61.0 + L.seed) * 0.05 + 0.55;
+        const top = L.base + L.h * Math.max(0.15, n);
+        const x = Math.cos(a) * L.r, z = Math.sin(a) * L.r;
+        pos.push(x, L.base - 6, z, x, top, z);
+        uvs.push(f, 0, f, 1);
+        if (i < seg) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      g.setIndex(idx);
+      const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
+      m.fog = false;
+      m.colorNode = Fn(() => {
+        const g2 = uv();
+        // canopy crowns: bumpy lit tops with dark gaps, like rolling native bush seen from afar
+        const crowns = mx_noise_float(vec3(positionWorld.x.mul(0.35), positionWorld.y.mul(0.55), positionWorld.z.mul(0.35))).mul(0.5).add(0.5);
+        const fine = mx_noise_float(positionWorld.mul(1.6)).mul(0.5).add(0.5);
+        const bush = mix(vec3(0.07, 0.12, 0.07), vec3(0.22, 0.30, 0.16), crowns.mul(0.7).add(fine.mul(0.3)));
+        const lit = bush.mul(smoothstep(0.0, 1.0, g2.y).mul(0.5).add(0.75));
+        const hz = float(L.haze).add(float(1.0).sub(g2.y).mul(0.12));
+        return mix(lit, hazeTop, clamp(hz, 0.0, 0.92));
+      })();
+      const mesh = new THREE.Mesh(g, m);
+      mesh.renderOrder = -1;
+      scene.add(mesh);
+    }
+  }
 
   // Skip 1.37 MB HDRI on mobile; lazy-load on desktop after first paint so arrival is instant
   if (!isMobile) {
