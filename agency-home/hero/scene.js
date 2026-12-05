@@ -12,6 +12,8 @@ const {
 } = THREE.TSL;
 
 const ASSET_BASE = '/pavilion/assets/';
+// Journey embed (/journey2/house.html?embed=journey): the parent page drives progress with postMessage (same origin only).
+const EMBED = new URLSearchParams(location.search).get('embed') === 'journey';
 const LAB_ORIGIN = 'https://' + 'lab.assembl.co.nz';
 
 // Curated flagship live tools (only showcase-ready builds)
@@ -1697,9 +1699,9 @@ async function boot() {
   {
     const hazeTop = vec3(0.80, 0.82, 0.84);
     const ridgeLayers = [
-      { r: 135, h: 9, base: -1.5, haze: 0.30, seed: 3.1, freq: 9 },
-      { r: 185, h: 15, base: -2.5, haze: 0.52, seed: 7.7, freq: 6 },
-      { r: 250, h: 22, base: -3.5, haze: 0.72, seed: 12.4, freq: 4 }
+      { r: 135, h: 9, base: -1.5, haze: 0.58, seed: 3.1, freq: 9 },
+      { r: 185, h: 15, base: -2.5, haze: 0.72, seed: 7.7, freq: 6 },
+      { r: 250, h: 22, base: -3.5, haze: 0.84, seed: 12.4, freq: 4 }
     ];
     for (const L of ridgeLayers) {
       const seg = 260, a0 = -Math.PI * 0.95, a1 = Math.PI * 0.15; // arc behind and to the sides of the pavilion
@@ -1830,7 +1832,12 @@ async function boot() {
     const vegMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.98 }), W = positionWorld, cover = texture(landcoverTex).rgb;
     const crown = W.x.mul(0.97).add(W.z.mul(0.62)).sin().mul(W.z.mul(0.77).sub(W.x.mul(0.29)).sin()).mul(0.052);
     const patch = W.x.mul(0.24).add(W.z.mul(0.105).sin().mul(2.1)).sin().mul(W.z.mul(0.43).sin()).mul(0.079);
-    vegMat.colorNode = cover.mul(vec3(0.84, 0.88, 0.82)).mul(crown.add(patch).add(1.0));
+    const vegBase = cover.mul(vec3(0.84, 0.88, 0.82)).mul(crown.add(patch).add(1.0));
+    // aerial perspective: distant land fades to a soft cool haze (it read as brown blobs at full colour)
+    const vegLum = dot(vegBase, vec3(0.3, 0.59, 0.11));
+    const vegSoft = mix(vec3(vegLum, vegLum, vegLum).mul(vec3(0.86, 0.95, 0.88)), vegBase, 0.45);
+    const vegHaze = smoothstep(float(10.0), float(90.0), cameraPosition.sub(W).length()).mul(0.45).add(0.22);
+    vegMat.colorNode = mix(vegSoft, vec3(0.30, 0.35, 0.37), clamp(vegHaze, 0.0, 0.6));
     land.material = vegMat; land.position.set(0, -0.35, -18); scene.add(land);
   }).catch(() => {});
 
@@ -1884,7 +1891,8 @@ async function boot() {
   const archBaseGroup = new THREE.Group(), archWallsGroup = new THREE.Group(), archGlassGroup = new THREE.Group(), archRoofGroup = new THREE.Group(), archInteriorGroup = new THREE.Group();
   pav.add(archBaseGroup, archWallsGroup, archGlassGroup, archRoofGroup, archInteriorGroup);
   const floorPlan = buildFloorPlanLinework();
-  pav.add(floorPlan.mesh);
+  // Floor-plan linework is no longer added to the scene: it drew through the deck and pool as stray white lines.
+  // The homepage shows the plan as a clean drawing beside the model instead.
 
   const oakFloorMat = new THREE.MeshStandardMaterial({ map: loadTex('brown_planks_08.webp', 3.5, 3.5, true), normalMap: loadTex('brown_planks_08-n.webp', 3.5, 3.5, false), normalScale: new THREE.Vector2(0.85, 0.85), color: 0xdccab4, roughness: 0.52, metalness: 0.04 });
   const plasterMat = new THREE.MeshStandardMaterial({ map: loadTex('plastered_wall_04.webp', 3, 2, true), normalMap: loadTex('plastered_wall_04-n.webp', 3, 2, false), normalScale: new THREE.Vector2(0.65, 0.65), color: 0xeae2d4, roughness: 0.90 });
@@ -2093,6 +2101,16 @@ async function boot() {
   addBoxTo(archBaseGroup, 0.36, 0.14, poolD + 0.36, travertineMat, poolX - poolW / 2 - 0.18, -0.02, poolZ).userData.showcase = poolHit;
   addBoxTo(archBaseGroup, 0.36, 0.14, poolD + 0.36, travertineMat, poolX + poolW / 2 + 0.18, -0.02, poolZ).userData.showcase = poolHit;
   addBoxTo(archBaseGroup, poolW + 0.32, 1.55, 0.18, concreteMat, poolX, -0.88, poolZ + poolD / 2 + 0.08).userData.showcase = poolHit;
+  // Fill the gap between the pool shell and the terrain cut (groundHeight drops to -3.2 over a wider rectangle than the pool).
+  // Without these the strips around the pool showed as a deep black void beside the deck and coping.
+  {
+    const x0 = -7.3, x1 = 3.95, z0 = 1.7, z1 = 7.7, top = -0.04, hgt = 3.3, cy = top - hgt / 2;
+    const px0 = poolX - poolW / 2 - 0.01, px1 = poolX + poolW / 2 + 0.01, pz0 = poolZ - poolD / 2 - 0.01, pz1 = poolZ + poolD / 2 + 0.01;
+    addBoxTo(archBaseGroup, px0 - x0, hgt, z1 - z0, travertineMat, (x0 + px0) / 2, cy, (z0 + z1) / 2);
+    addBoxTo(archBaseGroup, x1 - px1, hgt, z1 - z0, travertineMat, (px1 + x1) / 2, cy, (z0 + z1) / 2);
+    addBoxTo(archBaseGroup, px1 - px0, hgt, pz0 - z0, travertineMat, poolX, cy, (z0 + pz0) / 2);
+    addBoxTo(archBaseGroup, px1 - px0, hgt, z1 - pz1, travertineMat, poolX, cy, (pz1 + z1) / 2);
+  }
 
   const waterMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
   const rip1 = sin(pw.x.mul(3.4).add(pw.z.mul(2.2)).add(time.mul(2.1))).mul(0.011);
@@ -2242,7 +2260,14 @@ async function boot() {
   if (SHOT_CAM) { ensureAquariumLoaded(); }
   let targetScroll = 0, smoothScroll = 0, px = 0, py = 0, spx = 0, spy = 0;
   const readScroll = () => Math.max(0, Math.min(1, (window.scrollY / Math.max(1, document.documentElement.scrollHeight - window.innerHeight)) / 0.80));
-  window.addEventListener('scroll', () => { targetScroll = readScroll(); }, { passive: true });
+  let embedPaused = false;
+  if (EMBED) {
+    window.addEventListener('message', (e) => {
+      if (e.origin !== location.origin || !e.data) return;
+      if (e.data.type === 'assembl-house-t') { const v = Number(e.data.t); if (Number.isFinite(v)) targetScroll = Math.max(0, Math.min(1, v)); if (e.data.jump) smoothScroll = targetScroll; }
+      if (e.data.type === 'assembl-house-pause') embedPaused = !!e.data.paused;
+    });
+  } else window.addEventListener('scroll', () => { targetScroll = readScroll(); }, { passive: true });
   window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.fov = isPortrait() ? 48 : 38; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
 
   const heroOv = document.getElementById('hero-overlay'), beatCan = document.getElementById('beat-canopy'), beatBuild = document.getElementById('beat-build'), beatPool = document.getElementById('beat-pool'), beatInt = document.getElementById('beat-interior'), progFill = document.getElementById('scroll-progress-fill'), hint = document.getElementById('scroll-hint');
@@ -2263,12 +2288,12 @@ async function boot() {
   const clock = new THREE.Clock(), camPos = new THREE.Vector3(), lookPos = new THREE.Vector3(), projV = new THREE.Vector3();
   const heroPoster = document.getElementById('hero-poster');
   let firstFramePainted = false;
-  targetScroll = readScroll(); smoothScroll = targetScroll;
+  targetScroll = EMBED ? Math.max(0, Math.min(1, Number(new URLSearchParams(location.search).get('t')) || 0)) : readScroll(); smoothScroll = targetScroll;
 
   renderer.setAnimationLoop(() => {
     const dt = Math.min(0.05, clock.getDelta()), t = clock.getElapsedTime();
     // Pause live 3D rendering when tab is hidden or hero is scrolled off screen
-    if (document.hidden || window.scrollY > window.innerHeight * 5.2) return;
+    if (document.hidden || (EMBED ? embedPaused : window.scrollY > window.innerHeight * 5.2)) return;
     smoothScroll += (targetScroll - smoothScroll) * (1 - Math.exp(-6.5 * dt));
     spx += (px - spx) * (1 - Math.exp(-4 * dt)); spy += (py - spy) * (1 - Math.exp(-4 * dt));
     camPath.getPointAt(smoothScroll, camPos); lookPath.getPointAt(smoothScroll, lookPos);
@@ -2342,6 +2367,7 @@ async function boot() {
     if (!firstFramePainted) {
       firstFramePainted = true;
       if (heroPoster) heroPoster.classList.add('is-live');
+      if (EMBED && window.parent !== window) window.parent.postMessage({ type: 'assembl-house-ready' }, location.origin);
     }
   });
 }

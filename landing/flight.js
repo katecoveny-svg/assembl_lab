@@ -37,7 +37,7 @@ function startScroll() {
 // embed mode (/landing/?embed=hero): the parent page drives the flight with postMessage; see landing/EMBED.md
 const EMBED = new URLSearchParams(location.search).get('embed') === 'hero';
 let embedT = 0;
-const ORIGIN_OK = (o) => { try { const h = new URL(o).hostname; return h === 'localhost' || h === '127.0.0.1' || h === 'assembl.co.nz' || h.endsWith('.assembl.co.nz') || h.endsWith('.pages.dev'); } catch { return false; } };
+const ORIGIN_OK = (o) => { try { const h = new URL(o).hostname; return h === 'localhost' || h === '127.0.0.1' || h === 'assembl.co.nz' || h.endsWith('.assembl.co.nz') || h.endsWith('.pages.dev') || h.endsWith('.assembl-studio.workers.dev'); } catch { return false; } };
 if (EMBED) addEventListener('message', (e) => { if (!ORIGIN_OK(e.origin) || !e.data || e.data.type !== 'assembl-hero-scroll') return; const t = Number(e.data.t); if (Number.isFinite(t)) embedT = clamp(t); });
 const pinProgress = (el) => { if (EMBED) return { p: embedT, r: { top: 0, bottom: innerHeight }, vh: innerHeight };
   const r = el.getBoundingClientRect(), vh = innerHeight; return { p: clamp(-r.top / Math.max(1, r.height - vh)), r, vh }; };

@@ -16,7 +16,7 @@ if (STILL !== null) document.body.classList.add('still');
 const EMBED = Q.get('embed') === 'hero';
 const EXIT = Q.get('path') === 'exit';
 if (EMBED) document.body.classList.add('embed');
-const ORIGIN_OK = o => /^https:\/\/([a-z0-9-]+\.)*assembl\.co\.nz$/.test(o) || /^https:\/\/([a-z0-9-]+\.)*pages\.dev$/.test(o) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
+const ORIGIN_OK = o => /^https:\/\/([a-z0-9-]+\.)*assembl\.co\.nz$/.test(o) || /^https:\/\/([a-z0-9-]+\.)*pages\.dev$/.test(o) || /^https:\/\/([a-z0-9-]+\.)*assembl-studio\.workers\.dev$/.test(o) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
 let parentOrigin = null;
 try { const ro = document.referrer ? new URL(document.referrer).origin : null; if (ro && ORIGIN_OK(ro)) parentOrigin = ro; } catch (e) {}
 if (Q.get('dark') === '1') document.body.classList.add('dark');

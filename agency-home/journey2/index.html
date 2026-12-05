@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>assembl. Strategy, creative, digital and live 3D for Aotearoa</title>
+  <meta name="description" content="Marketing for the agentic era. Strategy, creative, digital and live 3D for Aotearoa businesses, including plans to walkable 3D models for New Zealand architects." />
+  <meta name="theme-color" content="#0b0609" />
+  <link rel="icon" type="image/png" href="/pavilion/assets/brand-favicon.png" />
+  <meta property="og:image" content="/img/og.jpg" />
+  <link rel="preload" as="image" href="/journey2/cave.jpg" fetchpriority="high" />
+  <link rel="preconnect" href="https://lab.assembl.co.nz" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="/journey2/journey.css?v=20261206j" />
+</head>
+<body>
+  <a class="skip" href="#tools">Skip to the tools</a>
+
+  <header class="topbar">
+    <a class="brand glass" href="/" aria-label="assembl home">assembl</a>
+    <nav class="nav glass" aria-label="Primary">
+      <a href="#architecture">Architecture</a>
+      <a class="nav-hide" href="#tools">3D tools</a>
+      <a class="nav-cta" href="/work/#contact">Start a project</a>
+    </nav>
+  </header>
+
+  <!-- One fixed stage. Each layer is poster-first; only the current chapter loads its live scene. -->
+  <div class="stage" id="stage" aria-hidden="true">
+    <div class="layer" id="layer-cave" data-layer="cave">
+      <img class="poster" src="/journey2/cave.jpg" alt="" fetchpriority="high" decoding="async" />
+      <img class="poster poster-alt" data-show-from="0.9" src="/journey2/cave-mouth.webp" alt="" loading="lazy" decoding="async" />
+    </div>
+    <div class="layer" id="layer-city" data-layer="city">
+      <picture>
+        <source media="(max-aspect-ratio: 4/5)" srcset="/journey2/city-tall.webp" />
+        <img class="poster" src="/journey2/city-wide.webp" alt="" loading="lazy" decoding="async" />
+      </picture>
+    </div>
+    <div class="layer" id="layer-house" data-layer="house">
+      <img class="poster" src="/journey2/house-plan.webp" alt="" loading="lazy" decoding="async" />
+      <img class="poster poster-alt" data-show-from="0.32" src="/journey2/house-outside.webp" alt="" loading="lazy" decoding="async" />
+      <img class="poster poster-alt" data-show-from="0.66" src="/journey2/house-inside.webp" alt="" loading="lazy" decoding="async" />
+    </div>
+    <div class="wash" id="wash"></div>
+    <div class="shade" id="shade"></div>
+  </div>
+
+  <!-- Chapter 1: the dark -->
+  <section class="opening" id="opening">
+    <h1 class="headline">assembl <span>what’s possible.</span></h1>
+    <p class="lede">Marketing for the agentic era. Strategy, creative, digital and live 3D for Aotearoa businesses.</p>
+    <p class="hint mono">Scroll</p>
+  </section>
+
+  <!-- Chapter 4 headline (shown over the top edge, never a card over the picture) -->
+  <div class="arch-head" id="arch-head">
+    <p class="mono">04 · Architecture</p>
+    <h2>From plans to a place you can walk through.</h2>
+  </div>
+
+  <!-- Plan drawing: the pavilion's own plan, drawn as clean linework -->
+  <figure class="plan-card glass-light" id="plan-card" aria-hidden="true">
+    <svg viewBox="-8.2 -7.6 17.4 15.2" role="img" aria-label="Floor plan linework of the pavilion">
+      <g class="plan-lines" fill="none" stroke-linecap="square">
+        <path pathLength="1" d="M-6.7 -6.5 H5.5 V-0.3 H-6.7 Z" />
+        <path pathLength="1" d="M-6.8 -0.25 H6.0 V2.95 H-6.8 Z" />
+        <path pathLength="1" d="M3.2 -1.9 H6.6 V6.3 H3.2 Z" />
+        <path pathLength="1" d="M-6.35 2.4 H3.05 V6.9 H-6.35 Z" class="water" />
+        <path pathLength="1" d="M-2.95 -6.5 V-0.3 M1.85 -6.5 V-0.3" class="thin" />
+        <path pathLength="1" d="M-2.99 -4.67 H-0.51 V-3.82 H-2.99 Z M-2.39 -3.16 H-0.91 V-2.40 H-2.39 Z M1.17 -4.08 H4.13 V-3.02 H1.17 Z" class="thin" />
+        <path pathLength="1" d="M-6.7 -7.1 V-6.9 M5.5 -7.1 V-6.9 M-6.7 -7.0 H5.5" class="dim" />
+      </g>
+      <g class="plan-labels">
+        <text x="-4.8" y="-3.3">LIVING</text>
+        <text x="3.7" y="4.4">TERRACE</text>
+        <text x="-3.6" y="1.55">DECK</text>
+        <text x="-2.4" y="4.9">POOL</text>
+        <text x="-0.9" y="-7.25" class="dimtxt">12.2 m</text>
+      </g>
+    </svg>
+    <figcaption class="mono">Plan · the pavilion · drawn in-house</figcaption>
+  </figure>
+
+  <!-- Slim liquid-glass caption at the edge. Content swaps with the journey. -->
+  <aside class="caption glass" id="caption" aria-live="polite">
+    <p class="mono cap-k" id="cap-k"></p>
+    <h3 id="cap-h"></h3>
+    <p id="cap-p"></p>
+    <div class="cap-actions" id="cap-actions" hidden>
+      <a class="btn btn-light" id="cap-studio" href="https://lab.assembl.co.nz/plan-studio/twins/drop/">Open the plan-to-3D studio</a>
+      <a class="btn btn-ghost" href="/work/#contact">Start a project</a>
+    </div>
+  </aside>
+  <p class="live-label mono" id="live-label">Drawn live in your browser. Not a photograph.</p>
+  <div class="progress" aria-hidden="true"><i id="progress"></i></div>
+
+  <!-- Scroll track for chapters 1 to 4. Each anchor marks where a chapter starts. -->
+  <div class="track" id="track">
+    <span class="anchor" id="into-the-light" style="top:19%"></span>
+    <span class="anchor" id="city" style="top:23%"></span>
+    <span class="anchor" id="architecture" style="top:51%"></span>
+  </div>
+
+  <!-- Copy for screen readers and no-script readers; the same words appear in the captions. -->
+  <div class="sr-only">
+    <h2>Strategy. Know where you win.</h2>
+    <p>We map how your customers find, choose and come back to you, and where they drop off. Then we plan the moves that matter, including how you show up when customers ask an assistant for help.</p>
+    <h2>Creative. Work people stop for.</h2>
+    <p>Campaigns, brand, film and imagery, made for New Zealand audiences and every channel they use.</p>
+    <h2>Digital. Sites and journeys that do the work.</h2>
+    <p>Websites, booking and enquiry flows, and product information that customers and their assistants can find, understand and act on.</p>
+    <h2>Architecture. From plans to a place you can walk through.</h2>
+    <p>Send plans, a Revit model or an IFC file. We turn it into a 3D model on its site that your clients can walk through in a browser, plus fly-through video and a shared project space.</p>
+  </div>
+
+  <main class="paper">
+    <section class="tools" id="tools" aria-labelledby="tools-h">
+      <div class="section-head">
+        <p class="mono">05 · Live 3D tools</p>
+        <h2 id="tools-h">Show it before it’s built.</h2>
+        <p class="section-sub">Each of these runs in the browser. Open one and try it.</p>
+      </div>
+      <div class="grid">
+        <a class="card card-lead" href="https://lab.assembl.co.nz/plan-studio/twins/drop/">
+          <span class="thumb" style="--c:#4c5744"><img src="/journey2/arch-thumb.webp" alt="A house model on its site, made from a plan" loading="lazy" decoding="async" width="800" height="538" /></span>
+          <span class="body"><span class="mono tag">Architecture</span><strong>Plans to a walkable 3D model</strong><span>Drop a plan PDF, IFC or GLB. Get a furnished model on its site, stills and a fly-through.</span></span>
+        </a>
+        <a class="card" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-landscape-pool-pro.html">
+          <span class="thumb" style="--c:#636057"><img src="/pavilion/assets/garden-arrival-wide.webp" alt="Garden, deck and pool around a house" loading="lazy" decoding="async" width="1440" height="794" /></span>
+          <span class="body"><span class="mono tag">Outdoor living</span><strong>Landscape, garden and pool</strong><span>Place pools, decks and native planting on a real site, with indicative NZ pricing.</span></span>
+        </a>
+        <a class="card" href="https://lab.assembl.co.nz/manu/">
+          <span class="thumb" style="--c:#eee9e4"><img src="/img/flagship-taonga.webp" alt="Tūī, kōtare and pīwakawaka models" loading="lazy" decoding="async" width="800" height="514" /></span>
+          <span class="body"><span class="mono tag">Manu</span><strong>Native NZ birds</strong><span>Tūī, kōtare and pīwakawaka, modelled feather by feather.</span></span>
+        </a>
+        <a class="card" href="https://lab.assembl.co.nz/architecture/yacht-configurator.html">
+          <span class="thumb" style="--c:#c1d1d9"><img src="/img/flagship-yacht.webp" alt="Motor yacht on open water" loading="lazy" decoding="async" width="800" height="514" /></span>
+          <span class="body"><span class="mono tag">Marine</span><strong>Motor yacht configurator</strong><span>Four hulls on moving Hauraki Gulf water, with cutaway interiors.</span></span>
+        </a>
+        <a class="card" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-pool-configurator.html">
+          <span class="thumb" style="--c:#dad7d3"><img src="/img/flagship-pool.webp" alt="Pool configurator with a tiled pool in 3D" loading="lazy" decoding="async" width="800" height="514" /></span>
+          <span class="body"><span class="mono tag">Pools</span><strong>Pool configurator</strong><span>Shape a pool and its surrounds in 3D, and see it in place.</span></span>
+        </a>
+        <a class="card" href="https://lab.assembl.co.nz/auckland/live/">
+          <span class="thumb" style="--c:#9ca7aa"><img src="/pavilion/assets/auckland-live.webp" alt="Ferry cabin view of Auckland harbour" loading="lazy" decoding="async" width="960" height="600" /></span>
+          <span class="body"><span class="mono tag">Civic</span><strong>Auckland Live</strong><span>Tāmaki Makaurau harbour and ferries in 3D, fed by live transport data.</span></span>
+        </a>
+      </div>
+    </section>
+
+    <section class="close" id="start" aria-labelledby="start-h">
+      <div class="close-inner">
+        <p class="mono">06 · Start a project</p>
+        <h2 id="start-h">Tell us what you want to make possible.</h2>
+        <p>Strategy, creative, digital, or a live 3D tool for your clients. Architects: send a plan set or model and we’ll show you what it looks like to walk through.</p>
+        <div class="actions">
+          <a class="btn btn-light" href="/work/#contact">Start a project</a>
+          <a class="btn btn-ghost" href="https://lab.assembl.co.nz/plan-studio/twins/drop/">Open the plan-to-3D studio</a>
+        </div>
+      </div>
+      <footer class="foot mono">
+        <span>© 2026 assembl · Tāmaki Makaurau, Aotearoa</span>
+        <span><a href="/work/">What we do</a><a href="/privacy/">Privacy</a></span>
+      </footer>
+    </section>
+  </main>
+
+  <script type="module" src="/journey2/journey.js?v=20261206j"></script>
+</body>
+</html>
