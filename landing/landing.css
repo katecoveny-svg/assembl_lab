@@ -149,7 +149,7 @@ html:not(.js) .fl .fl__rail, html:not(.js) .fl .fl__readout, html:not(.js) .fl .
 }
 
 /* ── the live studios: Gemini's theatre, restyled white and editorial ─────────── */
-.studios-open { padding: 22vh var(--gut) 8vh; display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--gut); }
+.studios-open { position: relative; padding: 46vh var(--gut) 8vh; background: linear-gradient(180deg, #0a1626 0, #1d1a2c 12vh, #6d5a66 24vh, #e9e2df 36vh, var(--paper) 44vh); display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--gut); }
 .studios-open .kicker { grid-column: 2 / 6; }
 .studios-open h2 { grid-column: 2 / 12; font-size: clamp(56px, 9vw, 160px); line-height: .88; letter-spacing: -.055em; font-weight: 400; font-stretch: 80%; margin: 0 0 4vh; }
 .studios-open h2 .o { font-style: italic; font-stretch: 100%; -webkit-text-stroke-width: 1.4px; }
