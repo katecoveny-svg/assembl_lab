@@ -22,7 +22,7 @@ window.addEventListener('message', e => { if (e.data?.type === 'assembl-hero-rea
 ```
 `ready` is posted to the referrer's origin (or the origin of the first accepted scroll message), and only if that origin is allowed.
 
-Allowed parent origins: `https://*.assembl.co.nz` (incl. apex), `https://*.pages.dev`, `http(s)://localhost[:port]`, `http(s)://127.0.0.1[:port]`. Messages from other origins are ignored.
+Allowed parent origins: `https://*.assembl.co.nz` (incl. apex), `https://*.pages.dev`, `https://*.assembl-studio.workers.dev` (homepage branch previews), `http(s)://localhost[:port]`, `http(s)://127.0.0.1[:port]`. Messages from other origins are ignored.
 
 ## Suggested iframe
 ```html

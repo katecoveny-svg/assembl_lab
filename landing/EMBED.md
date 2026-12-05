@@ -20,7 +20,7 @@ iframe.contentWindow.postMessage({ type: 'assembl-hero-scroll', t: 0.42 }, 'http
 - `t` is flight progress, 0 to 1. 0 is above the harbour (with the light-curtain reveal, which plays once on load),
   and 1 is down at the one tree in Auckland Domain. Values outside 0..1 are clamped.
 - The iframe has no scroll of its own. Send `t` whenever your page scrolls; it renders only when `t` changes.
-- It only accepts messages from these origins: `assembl.co.nz`, `*.assembl.co.nz`, `*.pages.dev`, `localhost`, `127.0.0.1`.
+- It only accepts messages from these origins: `assembl.co.nz`, `*.assembl.co.nz`, `*.pages.dev`, `*.assembl-studio.workers.dev` (homepage branch previews), `localhost`, `127.0.0.1`.
 
 Iframe → parent:
 

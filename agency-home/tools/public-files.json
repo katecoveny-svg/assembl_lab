@@ -29,7 +29,7 @@
     "img/preview-landscape-v6.jpg": "agency-home/img/preview-landscape-v6.jpg",
     "img/preview-live-envelope.jpg": "agency-home/img/preview-live-envelope.jpg",
     "img/preview-pavilion-os.jpg": "agency-home/img/preview-pavilion-os.jpg",
-    "index.html": "agency-home/hero/masterpiece.html",
+    "index.html": "agency-home/journey2/index.html",
     "journey/journey.css": "agency-home/journey/journey.css",
     "journey/page.js": "agency-home/journey/page.js",
     "journey/poster-phone.webp": "agency-home/journey/poster-phone.webp",
@@ -240,6 +240,17 @@
     "world/world.css": "agency-home/world/world.css",
     "world/world.js": "agency-home/world/world.js",
     "_headers": "agency-home/hero/_headers",
-    "hero/poster-v2.webp": "agency-home/hero/poster-v2.webp"
+    "hero/poster-v2.webp": "agency-home/hero/poster-v2.webp",
+    "journey2/house.html": "agency-home/journey2/house.html",
+    "journey2/journey.css": "agency-home/journey2/journey.css",
+    "journey2/journey.js": "agency-home/journey2/journey.js",
+    "journey2/arch-thumb.webp": "agency-home/journey2/arch-thumb.webp",
+    "journey2/cave-mouth.webp": "agency-home/journey2/cave-mouth.webp",
+    "journey2/house-plan.webp": "agency-home/journey2/house-plan.webp",
+    "journey2/house-outside.webp": "agency-home/journey2/house-outside.webp",
+    "journey2/house-inside.webp": "agency-home/journey2/house-inside.webp",
+    "journey2/cave.jpg": "nz-planting-studio/waitomo-glow/waitomo-glow-poster-D7h3zIhG.jpg",
+    "journey2/city-wide.webp": "landing/still-wide.webp",
+    "journey2/city-tall.webp": "landing/still-tall.webp"
   }
 }
