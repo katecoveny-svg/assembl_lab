@@ -68,3 +68,28 @@ export function jumps(data) {
   return data.groups.filter((g) => data.tools.some((t) => t.group === g.id))
     .map((g) => `<a class="chip" href="#${esc(g.id)}">${esc(g.name)} <span>${data.tools.filter((t) => t.group === g.id).length}</span></a>`).join('');
 }
+
+// ── the editorial index on the lab home (/), under the LiDAR flight ─────────────────────────────────────────────────
+// Not cards: one typographic line per tool (number, name, promise, status) with a small still, grouped into chapters.
+// Flagships set larger. tools/catalogue/build.mjs writes it between <!-- index:start --> and <!-- index:end -->.
+function thumb(t) {
+  if (!t.still) return '<span class="ix__thumb ix__thumb--none" aria-hidden="true"></span>';
+  return `<span class="ix__thumb"><img src="${esc(t.still)}" width="${t.still_w}" height="${t.still_h}" loading="lazy" decoding="async" alt="${esc(t.still_alt)}"></span>`;
+}
+export function indexRow(t, n) {
+  const also = (t.also || []).length ? `<span class="ix__also">${t.also.map((a) => `<a href="${esc(a.url)}">${esc(a.label)}</a>`).join('')}</span>` : '';
+  return `<li class="ix__row${t.flagship ? ' ix__row--flag' : ''}"><a class="ix__link" href="${esc(t.url)}"><span class="ix__n">${String(n).padStart(2, '0')}</span>${thumb(t)}<span class="ix__t">${esc(t.title)}</span><span class="ix__p">${esc(t.promise)}</span><span class="ix__s" data-status="${esc(t.status)}">${STATUS[t.status]} · ${NETWORK[t.network]}</span></a>${also}</li>`;
+}
+export function editorial(data) {
+  let n = 0;
+  return data.groups.map((g) => ({ g, tools: data.tools.filter((t) => t.group === g.id) })).filter((x) => x.tools.length).map(({ g, tools }, k) => {
+    const flags = tools.filter((t) => t.flagship), rest = tools.filter((t) => !t.flagship);
+    const alias = g.alias ? `<span class="anchor" id="${esc(g.alias)}"></span>\n` : '';
+    return `${alias}<section class="ix__group ix__group--${k % 3}" id="ix-${esc(g.id)}" aria-labelledby="ix-${esc(g.id)}-h">
+<header class="ix__ghead"><p class="ix__gnum">${String(k + 1).padStart(2, '0')} · ${tools.length} ${tools.length === 1 ? 'tool' : 'tools'}</p><h3 id="ix-${esc(g.id)}-h">${esc(g.name)}</h3><p class="ix__lede">${esc(g.lede)}</p></header>
+<ol class="ix__list" role="list">
+${[...flags, ...rest].map((t) => indexRow(t, ++n)).join('\n')}
+</ol>
+</section>`;
+  }).join('\n');
+}

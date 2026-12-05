@@ -4,6 +4,7 @@
 // catalogue marker comments) so the page is complete without script.
 //
 //   node tools/catalogue/build.mjs <inventory catalogue.json> [--shots <dir>] [--root <repo>] [--out <dir>] [--overrides <file>] [--no-images]
+//   node tools/catalogue/build.mjs --pages-only     refill index.html and catalogue/index.html from the committed tools.json
 //
 // The inventory says what exists (path, group, role, live status, offline class, screenshot). Curation (names,
 // one-line promises, flagships, exclusions with reasons, cleaner renders) lives in tools/catalogue/overrides.json.
@@ -190,6 +191,38 @@ function between(html, name, content) {
   return html.replace(re, `$1\n${content}\n$2`);
 }
 
+
+/** Write the static copies of the list into the lab home (/) and the catalogue page (/catalogue/). */
+export async function writePages(root, outDir, data) {
+  const out = data.tools, a = { root, out: outDir };
+  // the static copies of the list: the lab home (/) carries the editorial index under the LiDAR flight (index markers);
+  // the catalogue page (/catalogue/) carries the cards (catalogue, chips, count and hero markers). A page that still has
+  // the older card markers at the root is filled the old way.
+  const R = await import(pathToFileURL(join(a.root, 'catalogue', 'render.mjs')).href);
+  const cards = (html) => {
+    html = between(html, 'catalogue', R.catalogue(data));
+    html = between(html, 'chips', R.jumps(data));
+    html = between(html, 'count', String(out.length));
+    const hero = HERO_SLUGS.map((s) => out.find((t) => t.slug === s && t.still)).filter(Boolean);
+    return between(html, 'hero', hero.map((t, i) => `<a class="hero__plate hero__plate--${i + 1}" href="${t.url}" data-drift="${[0.06, -0.04, 0.1][i]}"><img src="${t.still}" width="${t.still_w}" height="${t.still_h}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" alt="${t.still_alt}"></a>`.replace('</a>', `<span>${t.title}</span></a>`)).join('\n'));
+  };
+  const indexFile = join(a.out, 'index.html');
+  if (existsSync(indexFile)) {
+    let html = readFileSync(indexFile, 'utf8');
+    if (html.includes('<!-- index:start -->')) {
+      html = between(html, 'index', R.editorial(data));
+      if (html.includes('<!-- count:start -->')) html = between(html, 'count', String(out.length));
+    } else html = cards(html);
+    writeFileSync(indexFile, html);
+  }
+  const catFile = join(a.out, 'catalogue', 'index.html');
+  if (existsSync(catFile)) {
+    const html = readFileSync(catFile, 'utf8');
+    if (html.includes('<!-- catalogue:start -->')) writeFileSync(catFile, cards(html));
+  }
+
+}
+
 export async function build(argv) {
   const a = parseArgs(argv);
   const inventory = JSON.parse(readFileSync(a.inventory, 'utf8'));
@@ -215,18 +248,7 @@ export async function build(argv) {
   mkdirSync(join(a.out, 'tools', 'catalogue'), { recursive: true });
   writeFileSync(join(a.out, 'tools', 'catalogue', 'excluded.json'), JSON.stringify({ generated: data.generated, excluded: excluded.sort((x, y) => x.path.localeCompare(y.path)) }, null, 1) + '\n');
 
-  // the static copy inside the home page
-  const indexFile = join(a.out, 'index.html');
-  if (existsSync(indexFile)) {
-    const R = await import(pathToFileURL(join(a.root, 'catalogue', 'render.mjs')).href);
-    let html = readFileSync(indexFile, 'utf8');
-    html = between(html, 'catalogue', R.catalogue(data));
-    html = between(html, 'chips', R.jumps(data));
-    html = between(html, 'count', String(out.length));
-    const hero = HERO_SLUGS.map((s) => out.find((t) => t.slug === s && t.still)).filter(Boolean);
-    html = between(html, 'hero', hero.map((t, i) => `<a class="hero__plate hero__plate--${i + 1}" href="${t.url}" data-drift="${[0.06, -0.04, 0.1][i]}"><img src="${t.still}" width="${t.still_w}" height="${t.still_h}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" alt="${t.still_alt}"><span>${t.title}</span></a>`).join('\n'));
-    writeFileSync(indexFile, html);
-  }
+  await writePages(a.root, a.out, data);
 
   const per = {};
   for (const t of out) per[t.group] = (per[t.group] || 0) + 1;
@@ -239,6 +261,10 @@ export async function build(argv) {
   return report;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url) && process.argv[2] === '--pages-only') {
+  // refill the pages from the committed list (catalogue/tools.json) without the inventory: after a page's markup changes
+  const root = resolve(HERE, '..', '..');
+  writePages(root, root, JSON.parse(readFileSync(join(root, 'catalogue', 'tools.json'), 'utf8'))).then(() => console.log('pages refilled')).catch((e) => { console.error(e.message); process.exit(1); });
+} else if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   build(process.argv.slice(2)).then((r) => console.log(JSON.stringify(r, null, 1))).catch((e) => { console.error(e.message); process.exit(1); });
 }

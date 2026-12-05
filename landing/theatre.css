@@ -1,0 +1,716 @@
+/* Gemini's live flagship theatre (index.html on main at d665129), moved here unchanged except that every rule is scoped
+   to .theatre and the page chrome (top bar, nav, footer, skip link) is dropped: the LiDAR home owns those. The premium
+   editorial restyle sits on top of this in landing.css. */
+.theatre {
+      --paper: #F6F1ED;
+      --paper-elev: #FFFDFB;
+      --paper-hover: #FAF5F0;
+      --ink: #240B21;
+      --ink-soft: #5D4A57;
+      --hairline: #E5DDD6;
+      --hairline-strong: #D2C6BC;
+      --rose: #D9BACB;
+      --dusk: #20261E;
+      --dusk-elev: #283026;
+      --dusk-ink: #F3EFE9;
+      --dusk-soft: #B9B2A8;
+      --dusk-line: #3A4336;
+      --stage-bg: #171B16;
+}
+.theatre *, .theatre *::before, .theatre *::after { box-sizing: border-box;
+}
+.theatre {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+}
+.theatre a { color: inherit; text-decoration: none;
+}
+.theatre button { font: inherit; color: inherit;
+}
+.theatre img { display: block; max-width: 100%;
+}
+.theatre :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px;
+}
+.theatre .dusk-band :focus-visible { outline-color: var(--rose);
+}
+.theatre .mono {
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+}
+.theatre .shell {
+      width: 100%;
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 0 clamp(18px, 3.2vw, 48px);
+}
+.theatre .hero {
+      background: var(--paper-elev);
+      border-bottom: 1px solid var(--hairline);
+}
+.theatre .hero-stage {
+      position: relative;
+      width: 100%;
+      height: clamp(500px, calc(100svh - 116px), 880px);
+      background: var(--stage-bg);
+      overflow: hidden;
+      isolation: isolate;
+      contain: layout style paint;
+}
+.theatre .hero-poster {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+      transition: opacity 0.45s ease;
+}
+.theatre .hero-stage.is-live .hero-poster { opacity: 0; pointer-events: none;
+}
+.theatre .hero-stage iframe {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: transparent;
+      opacity: 0;
+      transition: opacity 0.45s ease;
+}
+.theatre .hero-stage.is-live iframe { opacity: 1;
+}
+.theatre .hero-stage.is-switching iframe { opacity: 0;
+}
+.theatre .hero-overlay {
+      position: absolute;
+      inset: auto 0 0 0;
+      z-index: 4;
+      padding: clamp(68px, 9.5vh, 128px) clamp(18px, 3.2vw, 48px) clamp(24px, 3vw, 38px);
+      background: linear-gradient(
+        to top,
+        rgba(23, 27, 22, 0.88) 0%,
+        rgba(23, 27, 22, 0.62) 48%,
+        rgba(23, 27, 22, 0.24) 78%,
+        transparent 100%
+      );
+      color: var(--paper-elev);
+      pointer-events: none;
+      transition: opacity 0.32s ease, transform 0.32s ease;
+}
+.theatre .hero-stage.is-exploring .hero-overlay {
+      opacity: 0;
+      transform: translateY(12px);
+}
+.theatre .hero-overlay-in {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px 36px;
+}
+.theatre .hero-overlay-copy {
+      max-width: 720px;
+}
+.theatre .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--paper-elev);
+      text-shadow: 0 1px 12px rgba(23, 27, 22, 0.85);
+      margin-bottom: 10px;
+}
+.theatre .hero-kicker i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--rose);
+      display: inline-block;
+}
+.theatre .hero-overlay h1, .theatre .hero-overlay h2 {
+      margin: 0;
+      font-size: clamp(34px, 4.4vw, 62px);
+      font-weight: 500;
+      letter-spacing: -0.042em;
+      line-height: 1.01;
+      text-wrap: balance;
+      color: var(--paper-elev);
+}
+.theatre .hero-overlay p {
+      margin: 12px 0 0;
+      font-size: clamp(14.5px, 1.15vw, 17px);
+      line-height: 1.48;
+      color: rgba(255, 253, 251, 0.84);
+      max-width: 58ch;
+}
+.theatre .hero-overlay-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+}
+.theatre .hero-stage.is-exploring .hero-overlay-actions { pointer-events: none;
+}
+.theatre .stage-corner {
+      position: absolute;
+      top: clamp(14px, 2vw, 22px);
+      right: clamp(16px, 2.6vw, 32px);
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+}
+.theatre .corner-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 36px;
+      padding: 0 12px;
+      background: rgba(23, 27, 22, 0.72);
+      color: var(--dusk-ink);
+      border: 1px solid rgba(243, 239, 233, 0.2);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+}
+.theatre .corner-pill:hover { border-color: var(--rose); background: rgba(23, 27, 22, 0.9);
+}
+.theatre .corner-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--rose);
+      flex-shrink: 0;
+}
+.theatre .btn-light {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 18px;
+      background: var(--paper-elev);
+      color: var(--ink);
+      border: 1px solid var(--paper-elev);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.15s ease;
+}
+.theatre .btn-light:hover { opacity: 0.9;
+}
+.theatre .btn-glass {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 16px;
+      background: rgba(23, 27, 22, 0.62);
+      color: var(--paper-elev);
+      border: 1px solid rgba(255, 253, 251, 0.3);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.15s ease, background 0.15s ease;
+}
+.theatre .btn-glass:hover { border-color: var(--rose); background: rgba(23, 27, 22, 0.85);
+}
+.theatre .hero-bar {
+      background: var(--paper);
+      border-bottom: 1px solid var(--hairline);
+}
+.theatre .hero-bar-inner {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 16px;
+}
+.theatre .hero-switcher {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      overflow-x: auto;
+      scrollbar-width: none;
+      scroll-snap-type: inline proximity;
+      min-width: 0;
+      flex: 1 1 auto;
+}
+.theatre .hero-switcher::-webkit-scrollbar { display: none;
+}
+.theatre .stage-tab {
+      position: relative;
+      flex: none;
+      scroll-snap-align: start;
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-right: 1px solid var(--hairline);
+      color: var(--ink-soft);
+      padding: 16px 20px;
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s ease, background 0.15s ease;
+}
+.theatre .stage-tab:first-child { border-left: 1px solid var(--hairline);
+}
+.theatre .stage-tab:hover { color: var(--ink); background: var(--paper-elev);
+}
+.theatre .stage-tab[aria-selected="true"] {
+      color: var(--ink);
+      background: var(--paper-elev);
+      font-weight: 500;
+}
+.theatre .stage-tab[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 3px solid var(--ink);
+}
+.theatre .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      flex-shrink: 0;
+}
+.theatre .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--ink);
+      color: var(--paper-elev);
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--ink);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.15s ease;
+}
+.theatre .btn-primary:hover { opacity: 0.88;
+}
+.theatre .metrics-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      background: var(--paper-elev);
+}
+.theatre .metric {
+      padding: 20px clamp(16px, 2.2vw, 28px);
+      border-right: 1px solid var(--hairline);
+}
+.theatre .metric:last-child { border-right: 0;
+}
+.theatre .metric b {
+      display: block;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+}
+.theatre .metric span {
+      display: block;
+      margin-top: 3px;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+}
+.theatre .dusk-band {
+      background: var(--dusk);
+      color: var(--dusk-ink);
+      border-bottom: 1px solid var(--dusk-line);
+      content-visibility: auto;
+      contain-intrinsic-size: auto 1100px;
+}
+.theatre .dusk-inner {
+      padding: clamp(56px, 6.5vw, 96px) 0;
+}
+.theatre .dusk-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px 36px;
+      padding-bottom: 26px;
+      border-bottom: 1px solid var(--dusk-line);
+      margin-bottom: clamp(32px, 4vw, 52px);
+}
+.theatre .dusk-head h2 {
+      margin: 8px 0 0;
+      font-size: clamp(28px, 3.4vw, 48px);
+      font-weight: 500;
+      letter-spacing: -0.038em;
+      line-height: 1.04;
+}
+.theatre .dusk-head p {
+      margin: 0;
+      max-width: 46ch;
+      font-size: 15px;
+      color: var(--dusk-soft);
+}
+.theatre .spotlight {
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.45fr);
+      gap: clamp(24px, 4vw, 60px);
+      align-items: center;
+      padding: clamp(26px, 3.5vw, 48px) 0;
+      border-bottom: 1px solid var(--dusk-line);
+}
+.theatre .spotlight:last-child { border-bottom: 0; padding-bottom: 0;
+}
+.theatre .spotlight.is-reversed {
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.95fr);
+}
+.theatre .spotlight-copy h3 {
+      margin: 10px 0 12px;
+      font-size: clamp(24px, 2.7vw, 38px);
+      font-weight: 500;
+      letter-spacing: -0.034em;
+      line-height: 1.06;
+}
+.theatre .spotlight-copy p {
+      margin: 0 0 18px;
+      color: var(--dusk-soft);
+      font-size: 15px;
+      max-width: 46ch;
+}
+.theatre .dusk-specs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 0;
+      margin: 0 0 22px;
+      list-style: none;
+}
+.theatre .dusk-specs li {
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 5px 9px;
+      border: 1px solid var(--dusk-line);
+      background: var(--dusk-elev);
+      color: var(--dusk-ink);
+}
+.theatre .spotlight-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+}
+.theatre .btn-dusk-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 18px;
+      background: var(--rose);
+      color: var(--ink);
+      border: 1px solid var(--rose);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+}
+.theatre .btn-dusk-primary:hover { opacity: 0.9;
+}
+.theatre .btn-dusk-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 15px;
+      background: transparent;
+      color: var(--dusk-ink);
+      border: 1px solid var(--dusk-line);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+}
+.theatre .btn-dusk-ghost:hover { border-color: var(--rose); background: rgba(243, 239, 233, 0.06);
+}
+.theatre .spotlight-frame {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      width: 100%;
+      background: var(--stage-bg);
+      border: 1px solid var(--dusk-line);
+      overflow: hidden;
+      contain: layout style paint;
+}
+.theatre .spotlight-frame img {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.4s ease, opacity 0.35s ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+.theatre .spotlight-frame:hover img { transform: scale(1.02);
+}
+}
+.theatre .spotlight-frame iframe {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+}
+.theatre .spotlight-frame.is-ready iframe { opacity: 1;
+}
+.theatre .spotlight-frame.is-ready img, .theatre .spotlight-frame.is-ready .spotlight-launch { opacity: 0; pointer-events: none;
+}
+.theatre .spotlight-launch {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 20px;
+      background: linear-gradient(180deg, transparent 42%, rgba(23, 27, 22, 0.78) 100%);
+      transition: opacity 0.3s ease;
+}
+.theatre .spotlight-exit {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 6;
+      padding: 6px 12px;
+      background: rgba(23, 27, 22, 0.88);
+      color: var(--dusk-ink);
+      border: 1px solid var(--rose);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+}
+.theatre .spotlight-exit[hidden] { display: none;
+}
+.theatre .section {
+      padding: clamp(52px, 6vw, 88px) 0;
+      border-bottom: 1px solid var(--hairline);
+      content-visibility: auto;
+      contain-intrinsic-size: auto 720px;
+}
+.theatre .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px 28px;
+      margin-bottom: 30px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--hairline);
+}
+.theatre .section-head h2 {
+      margin: 6px 0 0;
+      font-size: clamp(26px, 2.9vw, 38px);
+      font-weight: 500;
+      letter-spacing: -0.034em;
+      line-height: 1.06;
+}
+.theatre .section-note {
+      color: var(--ink-soft);
+      font-size: 14.5px;
+      max-width: 50ch;
+      margin: 0;
+}
+.theatre .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--hairline);
+      border-left: 1px solid var(--hairline);
+      background: var(--paper-elev);
+}
+.theatre .card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-right: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+      background: var(--paper-elev);
+      transition: background 0.16s ease;
+}
+.theatre .card:hover { background: var(--paper-hover);
+}
+.theatre .card-media {
+      position: relative;
+      display: block;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      background: var(--dusk);
+      border-bottom: 1px solid var(--hairline);
+}
+.theatre .card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.35s ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+.theatre .card:hover .card-media img { transform: scale(1.03);
+}
+}
+.theatre .card-media-plate {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px;
+      background:
+        linear-gradient(135deg, rgba(217, 186, 203, 0.14), transparent 55%),
+        repeating-linear-gradient(90deg, rgba(243, 239, 233, 0.04) 0 1px, transparent 1px 28px),
+        var(--dusk);
+      color: var(--dusk-ink);
+}
+.theatre .plate-swatch-row { display: flex; gap: 6px;
+}
+.theatre .plate-swatch { width: 28px; height: 28px; border: 1px solid rgba(243, 239, 233, 0.25);
+}
+.theatre .card-media-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 8px;
+      background: rgba(23, 27, 22, 0.84);
+      color: var(--dusk-ink);
+      border: 1px solid rgba(243, 239, 233, 0.16);
+      backdrop-filter: blur(6px);
+}
+.theatre .card-media-badge.flagship {
+      background: var(--rose);
+      border-color: var(--rose);
+      color: var(--ink);
+}
+.theatre .card-body {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1 1 auto;
+      padding: 22px 24px 24px;
+}
+.theatre .card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      color: var(--ink-soft);
+}
+.theatre .card h3 {
+      margin: 0 0 8px;
+      font-size: 19px;
+      font-weight: 500;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+}
+.theatre .card p {
+      margin: 0 0 16px;
+      font-size: 14px;
+      color: var(--ink-soft);
+}
+.theatre .specs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin: 0 0 18px;
+      padding: 0;
+      list-style: none;
+}
+.theatre .specs li {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.05em;
+      color: var(--ink-soft);
+      padding: 3px 7px;
+      border: 1px solid var(--hairline);
+      background: var(--paper);
+}
+.theatre .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 13px;
+      border-top: 1px solid var(--hairline);
+      font-size: 13px;
+      font-weight: 500;
+}
+.theatre .card-foot a { display: inline-flex; align-items: center; gap: 6px;
+}
+.theatre .card-foot a:hover { text-decoration: underline; text-underline-offset: 3px;
+}
+.theatre .stage-jump {
+      appearance: none;
+      background: transparent;
+      border: 1px solid var(--hairline-strong);
+      color: var(--ink-soft);
+      padding: 5px 9px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease;
+}
+.theatre .stage-jump:hover { border-color: var(--ink); color: var(--ink);
+}
+@media (max-width: 1100px) {
+.theatre .grid { grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.theatre .metrics-bar { grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.theatre .metric:nth-child(2) { border-right: 0;
+}
+.theatre .metric:nth-child(1), .theatre .metric:nth-child(2) { border-bottom: 1px solid var(--hairline);
+}
+.theatre .spotlight, .theatre .spotlight.is-reversed { grid-template-columns: 1fr;
+}
+.theatre .spotlight.is-reversed .spotlight-frame { order: 2;
+}
+}
+@media (max-width: 720px) {
+.theatre .grid { grid-template-columns: 1fr;
+}
+.theatre .hero-stage { height: 68svh; min-height: 430px;
+}
+.theatre .hero-bar-inner { flex-direction: column; gap: 0;
+}
+.theatre .hero-actions { padding: 10px 0; justify-content: flex-end; border-top: 1px solid var(--hairline);
+}
+.theatre .stage-tab { padding: 12px 14px; font-size: 10px;
+}
+.theatre .metrics-bar { grid-template-columns: 1fr;
+}
+.theatre .metric { border-right: 0; border-bottom: 1px solid var(--hairline);
+}
+.theatre .metric:last-child { border-bottom: 0;
+}
+.theatre .stage-corner .pill-status { display: none;
+}
+}
