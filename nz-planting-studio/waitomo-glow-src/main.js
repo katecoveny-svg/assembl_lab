@@ -14,7 +14,9 @@ const LOW = Q.get('quality') === 'low' || (Q.get('quality') !== 'high' && coarse
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (STILL !== null) document.body.classList.add('still');
 const EMBED = Q.get('embed') === 'hero';
-const EXIT = Q.get('path') === 'exit';
+// path=ride (homepage): first-person boat ride out of the grotto, facing forward over the bow, through the mouth
+const RIDE = Q.get('path') === 'ride';
+const EXIT = Q.get('path') === 'exit' || RIDE;
 if (EMBED) document.body.classList.add('embed');
 const ORIGIN_OK = o => /^https:\/\/([a-z0-9-]+\.)*assembl\.co\.nz$/.test(o) || /^https:\/\/([a-z0-9-]+\.)*pages\.dev$/.test(o) || /^https:\/\/([a-z0-9-]+\.)*assembl-studio\.workers\.dev$/.test(o) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
 let parentOrigin = null;
@@ -390,6 +392,7 @@ const darkMat = new THREE.ShaderMaterial({
       float rim=pow(1.-max(dot(n,V),0.),3.);
       vec3 Le=uEntr-vP; float de=length(Le); float ent=1.3/(1.+de*de*.09)*exp(-de*.045)*(1.-uDark);
       vec3 col = vec3(.5,.45,.4)*uGlowCol*(up*.08+.01) + uGlowCol*(sp*.25+rim*.08) + vec3(.06,.055,.05)*ent*max(dot(n,normalize(Le)),0.)*.6;
+      ${RIDE ? 'float grain = .72 + .28*sin(vP.x*37.+vP.z*2.3+sin(vP.z*9.)); col = col*.3 + vec3(.34,.21,.12)*grain*(vec3(.16,.2,.2)*(.3+up*.7) + vec3(1.,.9,.75)*ent*1.4 + uGlowCol*rim*.15);' : ''}
       if (any(isnan(col))) col = vec3(0.); gl_FragColor=vec4(col,1.); }`,
 });
 function buildBoat() {
@@ -621,7 +624,10 @@ addEventListener('resize', resize); resize();
 
 // ---------- motion and input ----------
 const S0 = 0.035, S1 = 0.86;
-let sTarget = STILL !== null ? (EXIT ? S1 - (S1 - S0) * STILL : S0 + (S1 - S0) * STILL) : (EXIT ? S1 : S0), sNow = sTarget;
+const R0 = 0.56; // ride starts here, in the glow-worm grotto
+const R1 = 0.075; // ride ends just inside the lip, the bright mouth filling the view ahead (the homepage cuts to the garden from here)
+const rideS = (t) => R0 - (R0 - R1) * t;
+let sTarget = STILL !== null ? (RIDE ? rideS(STILL) : EXIT ? S1 - (S1 - S0) * STILL : S0 + (S1 - S0) * STILL) : (RIDE ? R0 : EXIT ? S1 : S0), sNow = sTarget;
 let yaw = 0, pitch = basePitch, yawT = 0, pitchT = basePitch;
 let lastInput = performance.now();
 if (!EMBED) addEventListener('wheel', e => { sTarget += e.deltaY * 0.00012; lastInput = performance.now(); }, { passive: true });
@@ -629,7 +635,7 @@ addEventListener('message', e => {
   if (!ORIGIN_OK(e.origin) || !e.data || e.data.type !== 'assembl-hero-scroll') return;
   parentOrigin = e.origin;
   const t = Math.min(1, Math.max(0, +e.data.t || 0));
-  sTarget = EXIT ? S1 - (S1 - S0) * t : S0 + (S1 - S0) * t; lastInput = performance.now() + 1e9;
+  sTarget = RIDE ? rideS(t) : EXIT ? S1 - (S1 - S0) * t : S0 + (S1 - S0) * t; lastInput = performance.now() + 1e9;
 });
 let drag = null;
 canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), yaw: yawT, pitch: pitchT }; canvas.setPointerCapture(e.pointerId); });
@@ -736,16 +742,23 @@ function frameLoop(now) {
   yaw += (yawT - yaw) * Math.min(1, dt * 3); pitch += (pitchT - pitch) * Math.min(1, dt * 3);
   pitchT = Math.max(-0.4, Math.min(0.9, pitchT)); yawT = Math.max(-1.6, Math.min(1.6, yawT));
   const F = frame(sNow);
-  const bob = REDUCED ? 0 : Math.sin(clock * 0.6) * 0.012;
+  const bob = REDUCED ? 0 : Math.sin(clock * 0.6) * (RIDE ? 0.02 : 0.012);
   camera.position.copy(F.c).addScaledVector(UP, 1.05 + bob);
-  if (EXIT) sNow = Math.max(sNow, 0.075);
-  const back = EXIT ? Math.PI * (1 - smooth(S0 + 0.02, 0.32, sNow)) : Math.PI * (1 - smooth(S0, 0.1, sNow));
+  if (EXIT && !RIDE) sNow = Math.max(sNow, 0.075);
+  const back = RIDE ? Math.PI : EXIT ? Math.PI * (1 - smooth(S0 + 0.02, 0.32, sNow)) : Math.PI * (1 - smooth(S0, 0.1, sNow));
   const fwd = F.t.clone().applyAxisAngle(UP, yaw + back);
-  look.copy(camera.position).add(fwd).addScaledVector(UP, Math.tan(pitch));
+  look.copy(camera.position).add(fwd).addScaledVector(UP, Math.tan(pitch) - (RIDE ? 0.2 : 0));
   camera.lookAt(look);
-  camera.rotateZ(REDUCED ? 0 : Math.sin(clock * 0.4) * 0.006);
+  camera.rotateZ(REDUCED ? 0 : Math.sin(clock * 0.4) * (RIDE ? 0.014 : 0.006));
+  if (RIDE) {
+    // the bow sits ahead of the camera, prow toward the mouth, rocking gently with the water
+    boat.position.copy(F.c).addScaledVector(F.t, -0.15);
+    boat.lookAt(boat.position.clone().add(F.t)); boat.position.y += bob * 0.8;
+    boat.rotateZ(REDUCED ? 0 : Math.sin(clock * 0.4 + 0.6) * 0.02); boat.rotateX(REDUCED ? 0 : Math.sin(clock * 0.6) * 0.008);
+  } else {
   boat.position.copy(F.c).addScaledVector(UP, 0.0).addScaledVector(F.t, 0.5);
   boat.lookAt(boat.position.clone().sub(F.t)); boat.position.y += bob * 0.6;
+  }
   moteMat.uniforms.uEye.value.copy(camera.position);
   shaft.visible = mouth.visible = entr.visible = sNow < 0.2;
 

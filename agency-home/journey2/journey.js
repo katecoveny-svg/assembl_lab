@@ -17,26 +17,28 @@ const phone = matchMedia('(max-width: 640px)').matches;
 // ---- chapter map (p = progress through the scroll track, 0..1) ----
 // cave 0 -> 0.15, out of the mouth 0.13 -> 0.2 (cross-fade, no white flash), then one house scene for garden, assembly and inside
 const CAVE_END = 0.2, HOUSE_START = 0.165;
-const caveT = (p) => ramp(p, 0.0, 0.16) * 0.9;   // held back from the brightest last metres of the mouth
+const caveT = (p) => ramp(p, 0.0, 0.16);
 const houseU = (p) => ramp(p, HOUSE_START, 1.0);
 // the house scene's own choreography: garden in bloom, plan lines, assembly, outside, inside
-const HOUSE_KEYS = [[0, 0], [0.27, 0.2], [0.62, 0.575], [0.73, 0.78], [1, 1]];
+const HOUSE_KEYS = [[0, 0], [0.25, 0.2], [0.57, 0.575], [0.67, 0.78], [0.82, 0.9], [0.9, 1], [1, 1]];
 const houseS = (u) => { for (let i = 1; i < HOUSE_KEYS.length; i++) { const [u0, s0] = HOUSE_KEYS[i - 1], [u1, s1] = HOUSE_KEYS[i]; if (u <= u1) return s0 + (s1 - s0) * ramp(u, u0, u1); } return 1; };
 
 const CAPTIONS = [
   { a: 0.035, b: 0.11, side: 'right', k: '01 · Strategy', h: 'Know where you win.', p: 'We map how customers find, choose and come back to you, and where they drop off. Then we plan the moves that matter, including how you show up when they ask an assistant for help.' },
   { a: 0.11, b: 0.18, side: 'right', k: '02 · Creative', h: 'Work people stop for.', p: 'Campaigns, brand, film and imagery, made for New Zealand audiences and every channel they use.' },
   { a: 0.18, b: 0.255, side: 'right', k: '03 · Digital', h: 'Sites and journeys that do the work.', p: 'Websites, booking and enquiry flows, and product information that customers and their assistants can find, understand and act on.' },
-  { a: 0.28, b: 0.4, k: '04 · The drawings', h: 'Start from what you already have.', p: 'Plan PDFs, elevations, a Revit model or an IFC file. We read the levels, walls, openings and rooms.' },
-  { a: 0.4, b: 0.62, k: '04 · The model', h: 'The building assembles on its site.', p: 'Slab, walls, glazing and roof go up from the plan in daylight, so you can judge mass, light and outlook.' },
-  { a: 0.63, b: 0.735, k: 'Outside as well', h: 'Decks, pool and planting.', p: 'Landscape and outdoor living sit in the same model, so the whole place reads as one.' },
-  { a: 0.75, b: 1.01, k: '04 · Walk through it', h: 'Step inside before it’s built.', p: 'Clients walk the rooms in a browser, with nothing to install. Stills and a fly-through come from the same model.', cta: true }
+  { a: 0.26, b: 0.37, k: '04 · The drawings', h: 'Start from what you already have.', p: 'Plan PDFs, elevations, a Revit model or an IFC file. We read the levels, walls, openings and rooms.' },
+  { a: 0.37, b: 0.57, k: '04 · The model', h: 'The building assembles on its site.', p: 'Slab, walls, glazing and roof go up from the plan in daylight, so you can judge mass, light and outlook.' },
+  { a: 0.58, b: 0.67, k: 'Outside as well', h: 'Decks, pool and planting.', p: 'Landscape and outdoor living sit in the same model, so the whole place reads as one.' },
+  { a: 0.69, b: 0.83, k: '04 · Walk through it', h: 'Step inside before it’s built.', p: 'Clients walk the rooms in a browser, with nothing to install. Stills and a fly-through come from the same model.', cta: true },
+  { a: 0.86, b: 1.01, side: 'right', k: '04 · Design detail', h: 'Down to the finishes.', p: 'Joinery, lighting and materials, even a planted aquarium set into the wall. Clients see each room as it will be lived in.', cta: true }
 ];
 
 // ---- live scenes ----
 const SCENES = {
-  cave: { layer: $('layer-cave'), origin: LAB, src: () => `${LAB}/nz-planting-studio/waitomo-glowworm-caves?embed=hero&path=exit${phone ? '&quality=low' : ''}`, msg: (t) => ({ type: 'assembl-hero-scroll', t }), readyType: 'assembl-hero-ready', showOnLoad: 2200, title: 'Glow-worms in a cave, drawn live in your browser' },
-  house: { layer: $('layer-house'), origin: location.origin, src: (t) => `/journey2/house?embed=journey&t=${t.toFixed(3)}`, msg: (t) => ({ type: 'assembl-house-t', t }), readyType: 'assembl-house-ready', showOnLoad: 0, title: 'A garden and a house, drawn live' }
+  cave: { layer: $('layer-cave'), origin: LAB, src: () => `${LAB}/nz-planting-studio/waitomo-glowworm-caves?embed=hero&path=ride${phone ? '&quality=low' : ''}`, msg: (t) => ({ type: 'assembl-hero-scroll', t }), readyType: 'assembl-hero-ready', showOnLoad: 2200, title: 'Glow-worms in a cave, drawn live in your browser' },
+  house: { layer: $('layer-house'), origin: location.origin, src: (t) => `/journey2/house?embed=journey&t=${t.toFixed(3)}`, msg: (t) => ({ type: 'assembl-house-t', t }), readyType: 'assembl-house-ready', showOnLoad: 0, title: 'A garden and a house, drawn live' },
+  tank: { layer: $('layer-tank'), origin: location.origin, src: () => `/aquarium/?rec${phone ? '&low=1' : ''}`, msg: () => null, readyType: 'none', showOnLoad: 2600, title: 'A planted aquarium, drawn live' }
 };
 let live = null;          // name of the scene that should be live (rendering)
 const lastT = { cave: -1, house: -1 };
@@ -68,7 +70,8 @@ function send(name, t, force) {
   if (!S.frame || !S.frame.contentWindow) return;
   if (!force && Math.abs(lastT[name] - t) < 0.0005) return;
   lastT[name] = t;
-  try { S.frame.contentWindow.postMessage(S.msg(t), S.origin); } catch { /* frame navigating */ }
+  const m = S.msg(t); if (!m) return;
+  try { S.frame.contentWindow.postMessage(m, S.origin); } catch { /* frame navigating */ }
 }
 // the house scene is prewarmed while the visitor is in the cave: it loads, draws one frame (shaders compiled), then pauses
 let housePaused = null;
@@ -92,7 +95,8 @@ addEventListener('message', (e) => {
 const track = $('track'), warm = $('warm'), shade = $('shade'), opening = $('opening'), archHead = $('arch-head');
 const caption = $('caption'), capK = $('cap-k'), capH = $('cap-h'), capP = $('cap-p'), capActions = $('cap-actions');
 const liveLabel = $('live-label'), progress = $('progress'), caveLabel = $('cave-label');
-const layers = { cave: SCENES.cave.layer, house: SCENES.house.layer };
+const layers = { cave: SCENES.cave.layer, house: SCENES.house.layer, tank: SCENES.tank.layer };
+const tankCredit = $('tank-credit');
 let capIdx = -2;
 
 function setCaption(i) {
@@ -162,19 +166,27 @@ function frame() {
 
   // which scene should be live: cave until the cross-fade is done, then the house
   let want = null;
-  if (LIVE && liveAllowed && !pastTrack) want = p < 0.17 ? 'cave' : 'house';
+  // the aquarium: the house camera pushes in to the wall tank, then the live tank takes over (matched zoom)
+  const tankMix = ease(ramp(u, 0.875, 0.93));
+  layers.tank.style.opacity = tankMix.toFixed(3);
+  layers.tank.classList.toggle('on', tankMix > 0 || !!SCENES.tank.frame);
+  layers.tank.style.transform = reduced ? '' : `scale(${(1.12 - 0.12 * ease(ramp(u, 0.875, 0.96))).toFixed(4)})`;
+  if (mix >= 1) layers.house.style.transform = reduced ? '' : `scale(${(1 + 0.1 * tankMix).toFixed(4)})`;
+  tankCredit.classList.toggle('on', tankMix > 0.9 && !pastTrack);
+  if (LIVE && liveAllowed && !pastTrack) want = p < 0.17 ? 'cave' : u > 0.9 ? 'tank' : 'house';
   if (want !== live) live = want;
   if (LIVE && liveAllowed) {
     if (live === 'cave' || (p < CAVE_END && !pastTrack)) mount('cave', ct);
     else if (SCENES.house.ready || !LIVE) unmount('cave');
     if (live === 'house' || prewarm) mount('house', houseS(u));
     if (pastTrack && !prewarm) unmount('house');
+    if (u > 0.8 && !pastTrack) mount('tank', 0); else unmount('tank');
   }
   pauseHouse(live !== 'house');
   if (SCENES.cave.frame) send('cave', ct);
   if (SCENES.house.frame) send('house', houseS(u));
 
-  const liveOn = (live === 'house' && SCENES.house.ready && mix >= 1);
+  const liveOn = ((live === 'house' && SCENES.house.ready && mix >= 1) || (live === 'tank' && SCENES.tank.ready));
   liveLabel.classList.toggle('on', liveOn && !pastTrack);
   document.body.dataset.scene = mix < 0.5 ? 'cave' : 'house';
 }

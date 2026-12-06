@@ -101,7 +101,7 @@ a { color: inherit; }
 .btn-ghost:hover { border-color: var(--chalk); background: rgba(245, 241, 242, 0.08); }
 
 /* the scroll track that drives chapters 1 to 4 */
-.track { position: relative; height: 1300vh; z-index: 1; pointer-events: none; }
+.track { position: relative; height: 1500vh; z-index: 1; pointer-events: none; }
 .anchor { position: absolute; left: 0; width: 1px; height: 1px; }
 
 /* paper: tools and close */
@@ -159,3 +159,10 @@ a { color: inherit; }
   .poster-alt, .caption, .layer iframe, .thumb img, .live-label { transition: none; }
   .glow { display: none; }
 }
+
+/* aquarium credit (Nachat's CC0 tank) */
+.tank-credit { position: fixed; z-index: 12; left: 50%; top: calc(max(14px, env(safe-area-inset-top)) + 58px); transform: translateX(-50%); margin: 0; font-size: 9.5px; color: rgba(214, 228, 255, 0.7); opacity: 0; transition: opacity 0.4s ease; pointer-events: none; white-space: nowrap; }
+.tank-credit.on { opacity: 1; }
+
+/* round 3: the cave is a boat ride with only the headline over it */
+.cave-label, .glow { display: none !important; }
