@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>assembl. Te Whai Sanctuary · Aotearoa Luxury Overwater Resort (WebGL2)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ivory: #F6F1ED;
+      --paper: #FFFDFB;
+      --plum: #240B21;
+      --plum-soft: #5C4354;
+      --rose: #D9BACB;
+      --hairline: rgba(36, 11, 33, 0.16);
+      --hairline-light: rgba(246, 241, 237, 0.22);
+      --sans: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+      --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0a2232; color: var(--ivory); font-family: var(--sans);
+      -webkit-font-smoothing: antialiased; user-select: none;
+    }
+    #canvas-wrap { position: fixed; inset: 0; width: 100%; height: 100%; }
+    canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+
+    /* Interactive Split-Wipe Divider (Clay vs Photoreal) */
+    #wipe-handle {
+      position: fixed; top: 0; bottom: 0; left: 50%; width: 2px; z-index: 18;
+      background: rgba(246, 241, 237, 0.92);
+      box-shadow: 0 0 18px rgba(10, 6, 14, 0.55);
+      cursor: ew-resize; display: none;
+    }
+    #wipe-handle.active { display: block; }
+    #wipe-knob {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 38px; height: 38px; border-radius: 50%;
+      background: var(--ivory); color: var(--plum);
+      border: 1px solid var(--plum);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--mono); font-size: 12px; font-weight: 600;
+      box-shadow: 0 6px 20px rgba(14, 6, 13, 0.35);
+    }
+    .wipe-tag {
+      position: absolute; top: 72px; padding: 4px 8px; border-radius: 2px;
+      font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase;
+      background: rgba(36, 11, 33, 0.80); color: var(--ivory); border: 1px solid var(--hairline-light);
+      white-space: nowrap; pointer-events: none;
+    }
+    .wipe-tag.left { right: 12px; }
+    .wipe-tag.right { left: 12px; }
+
+    .plate-plum {
+      background: rgba(36, 11, 33, 0.78);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border: 1px solid var(--hairline-light);
+      color: var(--ivory);
+      box-shadow: 0 14px 36px rgba(14, 6, 13, 0.28);
+    }
+    .plate-ivory {
+      background: rgba(246, 241, 237, 0.90);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border: 1px solid var(--hairline);
+      color: var(--plum);
+      box-shadow: 0 14px 36px rgba(24, 11, 21, 0.16);
+    }
+
+    header.topbar {
+      position: fixed; top: max(14px, env(safe-area-inset-top)); left: 16px; right: 16px;
+      z-index: 25; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; pointer-events: none;
+    }
+    header.topbar > * { pointer-events: auto; }
+    .brand-plate { display: inline-flex; align-items: baseline; gap: 10px; padding: 8px 14px; border-radius: 2px; white-space: nowrap; }
+    .brand-word { font-size: 15px; font-weight: 600; letter-spacing: -0.04em; text-transform: lowercase; }
+    .brand-meta { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.78; }
+
+    .stage-switcher { display: inline-flex; padding: 3px; gap: 3px; border-radius: 2px; }
+    .stage-btn {
+      appearance: none; border: none; background: transparent;
+      color: rgba(246, 241, 237, 0.74); font-family: var(--mono); font-size: 10.5px;
+      letter-spacing: 0.06em; text-transform: uppercase; padding: 7px 11px;
+      border-radius: 1px; cursor: pointer; transition: background 0.16s ease, color 0.16s ease; white-space: nowrap;
+    }
+    .stage-btn:hover { color: var(--paper); background: rgba(246, 241, 237, 0.10); }
+    .stage-btn.active { background: var(--ivory); color: var(--plum); font-weight: 500; }
+
+    .hint-pill {
+      position: fixed; top: max(60px, calc(env(safe-area-inset-top) + 46px)); left: 16px; z-index: 20;
+      font-family: var(--mono); font-size: 10px; letter-spacing: 0.07em; text-transform: uppercase;
+      padding: 5px 10px; border-radius: 2px; opacity: 0.90; pointer-events: none;
+    }
+
+    .info-plate {
+      position: fixed; left: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 20;
+      width: min(368px, calc(100vw - 32px)); padding: 16px 18px; border-radius: 2px;
+    }
+    .info-eyebrow {
+      font-family: var(--mono); font-size: 10px; letter-spacing: 0.10em; text-transform: uppercase;
+      color: var(--plum-soft); margin-bottom: 5px; display: flex; justify-content: space-between;
+    }
+    .info-plate h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; margin-bottom: 6px; }
+    .info-plate p { font-size: 13px; line-height: 1.48; color: var(--plum-soft); margin-bottom: 12px; }
+    .specs-row {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      padding-top: 10px; border-top: 1px solid var(--hairline); font-family: var(--mono);
+    }
+    .spec-item span { display: block; font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--plum-soft); }
+    .spec-item strong { display: block; font-size: 12px; font-weight: 500; color: var(--plum); margin-top: 2px; }
+
+    .controls-dock {
+      position: fixed; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 20;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+    }
+    .cam-strip { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px; padding: 3px; border-radius: 2px; }
+    .cam-btn {
+      appearance: none; border: none; background: transparent; color: rgba(246, 241, 237, 0.78);
+      font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase;
+      padding: 6px 10px; border-radius: 1px; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; white-space: nowrap;
+    }
+    .cam-btn:hover { color: var(--paper); background: rgba(246, 241, 237, 0.12); }
+    .cam-btn.active { background: var(--rose); color: var(--plum); font-weight: 500; }
+
+    .sliders-panel { width: 280px; padding: 12px 14px; border-radius: 2px; display: flex; flex-direction: column; gap: 10px; }
+    .sliders-panel.collapsed { display: none; }
+    .slider-row { display: flex; flex-direction: column; gap: 4px; }
+    .slider-label {
+      display: flex; justify-content: space-between; font-family: var(--mono);
+      font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(246, 241, 237, 0.88);
+    }
+    input[type="range"] { width: 100%; accent-color: var(--rose); cursor: pointer; height: 4px; }
+    .mood-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .mood-btn {
+      appearance: none; border: 1px solid var(--hairline-light); background: transparent;
+      color: rgba(246, 241, 237, 0.82); font-family: var(--mono); font-size: 9.5px;
+      letter-spacing: 0.05em; text-transform: uppercase; padding: 5px 6px; border-radius: 1px; cursor: pointer;
+    }
+    .mood-btn.active { background: var(--ivory); color: var(--plum); border-color: var(--ivory); }
+
+    .dock-actions { display: flex; gap: 6px; }
+    .mini-btn {
+      appearance: none; border: 1px solid var(--hairline-light); background: rgba(36, 11, 33, 0.78);
+      backdrop-filter: blur(14px); color: var(--ivory); font-family: var(--mono); font-size: 10px;
+      letter-spacing: 0.07em; text-transform: uppercase; padding: 7px 11px; border-radius: 2px;
+      cursor: pointer; transition: background 0.15s ease, color 0.15s ease;
+    }
+    .mini-btn:hover { background: var(--ivory); color: var(--plum); }
+    .mini-btn.active { background: var(--rose); color: var(--plum); border-color: var(--rose); }
+
+    @media (max-width: 780px) {
+      header.topbar { flex-wrap: wrap; gap: 6px; left: 10px; right: 10px; }
+      .brand-meta, .info-plate, .hint-pill { display: none; }
+      .stage-btn { padding: 6px 8px; font-size: 9.5px; }
+      .controls-dock { left: 10px; right: 10px; align-items: stretch; }
+      .cam-strip { justify-content: center; }
+      .sliders-panel { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"><canvas id="gl-canvas"></canvas></div>
+
+  <div id="wipe-handle" aria-label="Drag to compare clay model and photoreal render">
+    <div class="wipe-tag left">01 Clay Massing</div>
+    <div class="wipe-tag right">03 Photoreal Cove</div>
+    <div id="wipe-knob">↔</div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand-plate plate-plum">
+      <span class="brand-word">assembl.</span>
+      <span class="brand-meta">Te Whai Sanctuary · Bay of Islands, Aotearoa</span>
+    </div>
+    <div class="stage-switcher plate-plum" role="tablist" aria-label="Render pipeline stage">
+      <button class="stage-btn" data-stage="clay" role="tab" aria-selected="false">01 Clay</button>
+      <button class="stage-btn" data-stage="render" role="tab" aria-selected="false">02 3D</button>
+      <button class="stage-btn active" data-stage="photo" role="tab" aria-selected="true">03 Photoreal</button>
+      <button class="stage-btn" data-stage="split" role="tab" aria-selected="false">Split Wipe</button>
+    </div>
+  </header>
+
+  <div class="hint-pill plate-plum" id="stage-caption">WebGL2 · Refracted turquoise reef, sculpted whai suites &amp; volcanic Northland cove</div>
+
+  <aside class="info-plate plate-ivory">
+    <div class="info-eyebrow">
+      <span>NZ Luxury Coastal Tourism</span>
+      <span>35.22°S 174.16°E</span>
+    </div>
+    <h1>Te Whai Sanctuary</h1>
+    <p>Sculpted titanium-zinc and NZ cedar eagle-ray villas cantilevered over a living Northland marine reef. Toggle Split Wipe above to drag between clay massing and photoreal lighting on the live 3D camera.</p>
+    <div class="specs-row">
+      <div class="spec-item"><span>Overwater</span><strong>18 Whai Suites</strong></div>
+      <div class="spec-item"><span>Boardwalk</span><strong>640 m Kwila Arc</strong></div>
+      <div class="spec-item"><span>Engine</span><strong id="gpu-badge">WebGL2 PBR</strong></div>
+    </div>
+  </aside>
+
+  <div class="controls-dock">
+    <div class="sliders-panel plate-plum collapsed" id="sliders-panel">
+      <div class="mood-row">
+        <button class="mood-btn active" data-mood="day">Northland Day</button>
+        <button class="mood-btn" data-mood="golden">Golden Hour</button>
+        <button class="mood-btn" data-mood="dusk">Twilight</button>
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span>Sun Altitude</span><span id="val-sun">34°</span></div>
+        <input type="range" id="slider-sun" min="6" max="65" value="34" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span>Reef Clarity</span><span id="val-clarity">92%</span></div>
+        <input type="range" id="slider-clarity" min="35" max="100" value="92" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span>Swell &amp; Ripple</span><span id="val-swell">28%</span></div>
+        <input type="range" id="slider-swell" min="5" max="100" value="28" />
+      </div>
+    </div>
+    <div class="dock-actions">
+      <button class="mini-btn" id="btn-fly">Flythrough</button>
+      <button class="mini-btn" id="btn-tune">Light &amp; Water</button>
+      <button class="mini-btn" id="btn-reset">Reset</button>
+    </div>
+    <div class="cam-strip plate-plum" role="group" aria-label="Camera presets">
+      <button class="cam-btn active" data-cam="hero">Hero Villa</button>
+      <button class="cam-btn" data-cam="bridge">Bridge Entry</button>
+      <button class="cam-btn" data-cam="aerial">Reef Masterplan</button>
+      <button class="cam-btn" data-cam="pavilion">Dining Pavilion</button>
+      <button class="cam-btn" data-cam="cove">Volcanic Cove</button>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script>
+  (() => {
+    'use strict';
+
+    // === WEBGL2 RENDERER ===
+    const canvas = document.getElementById('gl-canvas');
+    const gl = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance', alpha: false });
+    const renderer = new THREE.WebGLRenderer({ canvas, context: gl || undefined, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.setScissorTest(false);
+    document.getElementById('gpu-badge').textContent = renderer.capabilities.isWebGL2 ? 'WebGL2 PBR' : 'WebGL PBR';
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0xc8e0ea, 0.00165);
+    const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.2, 1200);
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return () => {
+        a |= 0; a = (a + 1831565813) | 0;
+        let t = Math.imul(a ^ (a >>> 15), a | 1);
+        t = (t + Math.imul(t ^ (t >>> 7), t | 61)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // === HIGH-RES 1024px PROCEDURAL PBR MAPS (KWILA TIMBER, TITANIUM-ZINC, CEDAR SLATS, PŌHUTUKAWA FOLIAGE CARDS) ===
+    function makeKwilaTextures() {
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+      const b = document.createElement('canvas'); b.width = 1024; b.height = 1024;
+      const ctx = c.getContext('2d'), bctx = b.getContext('2d'), rand = mulberry32(2026);
+      ctx.fillStyle = '#8b5a34'; ctx.fillRect(0, 0, 1024, 1024);
+      bctx.fillStyle = '#909090'; bctx.fillRect(0, 0, 1024, 1024);
+      const pH = 42;
+      for (let y = 0; y < 1024; y += pH) {
+        const s = 0.80 + rand() * 0.34;
+        ctx.fillStyle = `rgb(${Math.round(154 * s)},${Math.round(98 * s)},${Math.round(58 * s)})`;
+        ctx.fillRect(0, y + 2, 1024, pH - 3);
+        const bv = Math.round(138 + rand() * 42);
+        bctx.fillStyle = `rgb(${bv},${bv},${bv})`;
+        bctx.fillRect(0, y + 2, 1024, pH - 3);
+        for (let g = 0; g < 18; g++) {
+          const gy = y + 3 + rand() * (pH - 6);
+          ctx.strokeStyle = rand() > 0.5 ? 'rgba(38,18,7,0.18)' : 'rgba(218,166,112,0.14)';
+          ctx.lineWidth = 0.9 + rand() * 1.4;
+          ctx.beginPath(); ctx.moveTo(0, gy);
+          ctx.bezierCurveTo(340, gy + (rand() - 0.5) * 3.5, 680, gy + (rand() - 0.5) * 3.5, 1024, gy);
+          ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(20, 10, 4, 0.78)'; ctx.fillRect(0, y, 1024, 3);
+        bctx.fillStyle = '#121212'; bctx.fillRect(0, y, 1024, 3);
+        const bx = Math.floor(rand() * 880) + 70;
+        ctx.fillRect(bx, y, 2, pH); bctx.fillRect(bx, y, 2, pH);
+      }
+      const map = new THREE.CanvasTexture(c); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.encoding = THREE.sRGBEncoding; map.anisotropy = 8;
+      const bump = new THREE.CanvasTexture(b); bump.wrapS = bump.wrapT = THREE.RepeatWrapping; bump.anisotropy = 8;
+      return { map, bump };
+    }
+
+    function makeTitaniumRoofTextures() {
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+      const b = document.createElement('canvas'); b.width = 1024; b.height = 1024;
+      const r = document.createElement('canvas'); r.width = 1024; r.height = 1024;
+      const ctx = c.getContext('2d'), bctx = b.getContext('2d'), rctx = r.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 1024, 1024);
+      grad.addColorStop(0, '#cfd8e0'); grad.addColorStop(0.45, '#e8eef2'); grad.addColorStop(1, '#b6c4cf');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, 1024, 1024);
+      bctx.fillStyle = '#808080'; bctx.fillRect(0, 0, 1024, 1024);
+      rctx.fillStyle = '#484848'; rctx.fillRect(0, 0, 1024, 1024);
+      // Architectural standing-seam zinc panels radiating across the wings
+      for (let x = 0; x < 1024; x += 28) {
+        const panelTone = (x / 28) % 2 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(20,34,48,0.05)';
+        ctx.fillStyle = panelTone; ctx.fillRect(x, 0, 28, 1024);
+        ctx.fillStyle = 'rgba(34, 48, 62, 0.26)'; ctx.fillRect(x, 0, 2, 1024);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.42)'; ctx.fillRect(x + 2, 0, 2, 1024);
+        bctx.fillStyle = '#f2f2f2'; bctx.fillRect(x, 0, 3, 1024);
+        bctx.fillStyle = '#383838'; bctx.fillRect(x + 3, 0, 2, 1024);
+        rctx.fillStyle = '#707070'; rctx.fillRect(x, 0, 4, 1024);
+      }
+      const map = new THREE.CanvasTexture(c); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(3, 2); map.encoding = THREE.sRGBEncoding; map.anisotropy = 8;
+      const bump = new THREE.CanvasTexture(b); bump.wrapS = bump.wrapT = THREE.RepeatWrapping; bump.repeat.set(3, 2); bump.anisotropy = 8;
+      const rough = new THREE.CanvasTexture(r); rough.wrapS = rough.wrapT = THREE.RepeatWrapping; rough.repeat.set(3, 2); rough.anisotropy = 8;
+      return { map, bump, rough };
+    }
+
+    function makeCedarSlatTex() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#472814'; ctx.fillRect(0, 0, 512, 512);
+      for (let x = 0; x < 512; x += 14) {
+        ctx.fillStyle = x % 28 === 0 ? '#be824e' : '#aa6f3e';
+        ctx.fillRect(x + 2, 0, 10, 512);
+      }
+      const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 3); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+      return t;
+    }
+
+    // High-res 512x512 alpha-cut Pōhutukawa foliage + crimson blossom card (ZERO icosahedron tree blobs!)
+    function makePohutukawaCardTex() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d'), rand = mulberry32(9181);
+      ctx.clearRect(0, 0, 512, 512);
+      // Dark woody twigs
+      for (let s = 0; s < 14; s++) {
+        const a = (s / 14) * Math.PI * 2 + (rand() - 0.5) * 0.35;
+        const len = 115 + rand() * 105;
+        ctx.strokeStyle = '#3d332a'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(256, 256); ctx.lineTo(256 + Math.cos(a) * len, 256 + Math.sin(a) * len); ctx.stroke();
+      }
+      // Dense oval leathery dark-olive pōhutukawa leaves
+      for (let i = 0; i < 240; i++) {
+        const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * 212;
+        const x = 256 + Math.cos(a) * r, y = 256 + Math.sin(a) * r;
+        const shade = 0.72 + (1 - r / 230) * 0.45 + rand() * 0.18;
+        ctx.fillStyle = `rgb(${Math.round(38 * shade)},${Math.round(72 * shade)},${Math.round(34 * shade)})`;
+        ctx.beginPath();
+        ctx.ellipse(x, y, 16 + rand() * 10, 8 + rand() * 5, a + (rand() - 0.5) * 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Crimson summer pōhutukawa stamen tufts
+      for (let b = 0; b < 18; b++) {
+        const a = rand() * Math.PI * 2, r = 55 + rand() * 145;
+        const bx = 256 + Math.cos(a) * r, by = 256 + Math.sin(a) * r;
+        for (let st = 0; st < 16; st++) {
+          const sa = (st / 16) * Math.PI * 2 + rand() * 0.3, sl = 10 + rand() * 11;
+          ctx.strokeStyle = st % 3 === 0 ? '#d8382c' : '#a61c1a'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(sa) * sl, by + Math.sin(sa) * sl); ctx.stroke();
+        }
+      }
+      const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4; return tex;
+    }
+
+    const kwila = makeKwilaTextures();
+    const zinc = makeTitaniumRoofTextures();
+    const cedarSlat = makeCedarSlatTex();
+    const pohutukawaTex = makePohutukawaCardTex();
+
+    // === WEBGL2-SAFE EQUIRECTANGULAR HDRI ENVIRONMENT (PMREM) ===
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    pmrem.compileEquirectangularShader();
+
+    function buildEnvMap(mode, sunElevDeg) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      const isClay = mode === 'clay', isPhoto = mode === 'photo';
+      const golden = 1.0 - THREE.MathUtils.clamp((sunElevDeg - 8) / 36, 0, 1);
+
+      const grad = ctx.createLinearGradient(0, 0, 0, 256);
+      if (isClay) {
+        grad.addColorStop(0.0, '#f4f4f2');
+        grad.addColorStop(0.48, '#fbfbfa');
+        grad.addColorStop(0.52, '#e4e4e2');
+        grad.addColorStop(1.0, '#cfcfcd');
+      } else if (isPhoto) {
+        const topR = Math.round(28 + golden * 44), topG = Math.round(98 - golden * 22), topB = Math.round(182 - golden * 36);
+        const horR = 248, horG = Math.round(228 - golden * 34), horB = Math.round(206 - golden * 58);
+        grad.addColorStop(0.0, `rgb(${topR},${topG},${topB})`);
+        grad.addColorStop(0.32, `rgb(${Math.round((topR + horR) * 0.52)},${Math.round((topG + horG) * 0.56)},${Math.round((topB + horB) * 0.58)})`);
+        grad.addColorStop(0.50, `rgb(${horR},${horG},${horB})`);
+        grad.addColorStop(0.56, '#36a8b2');
+        grad.addColorStop(1.0, '#166878');
+      } else {
+        grad.addColorStop(0.0, '#4692cc');
+        grad.addColorStop(0.46, '#d8ecf4');
+        grad.addColorStop(0.52, '#42b0b8');
+        grad.addColorStop(1.0, '#1e7688');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 256);
+
+      if (!isClay) {
+        // Soft Pacific cloud bands for crisp titanium-zinc roof reflections
+        const rand = mulberry32(isPhoto ? 771 : 331);
+        const cloudAlpha = isPhoto ? 0.34 : 0.16;
+        for (let i = 0; i < 42; i++) {
+          const cx = rand() * 512, cy = 22 + rand() * 88;
+          const rx = 26 + rand() * 64, ry = 5 + rand() * 14;
+          const cg = ctx.createRadialGradient(cx, cy, 1, cx, cy, rx);
+          cg.addColorStop(0, `rgba(255, 252, 246, ${cloudAlpha})`);
+          cg.addColorStop(1, 'rgba(255, 252, 246, 0)');
+          ctx.fillStyle = cg;
+          ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ry / rx); ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        }
+        // Glowing Pacific sun disc
+        const sunX = 330;
+        const sunY = THREE.MathUtils.clamp(128 - (sunElevDeg / 90) * 118, 18, 118);
+        const sg = ctx.createRadialGradient(sunX, sunY, 2, sunX, sunY, 56);
+        sg.addColorStop(0.0, 'rgba(255, 252, 240, 1.0)');
+        sg.addColorStop(0.16, 'rgba(255, 236, 196, 0.85)');
+        sg.addColorStop(0.48, 'rgba(255, 210, 150, 0.25)');
+        sg.addColorStop(1.0, 'rgba(255, 200, 140, 0.0)');
+        ctx.fillStyle = sg;
+        ctx.fillRect(sunX - 60, sunY - 60, 120, 120);
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      const rt = pmrem.fromEquirectangular(tex);
+      tex.dispose();
+      return rt;
+    }
+
+    // === PBR MATERIALS ===
+    const mats = {
+      zincTop: new THREE.MeshPhysicalMaterial({ map: zinc.map, bumpMap: zinc.bump, bumpScale: 0.045, roughnessMap: zinc.rough, color: 0xe4ebf0, roughness: 0.24, metalness: 0.82, clearcoat: 0.45, clearcoatRoughness: 0.18 }),
+      cedarSoffit: new THREE.MeshStandardMaterial({ map: cedarSlat, color: 0xc98b52, roughness: 0.62, metalness: 0.04 }),
+      rib: new THREE.MeshPhysicalMaterial({ color: 0xf0eee9, roughness: 0.26, metalness: 0.16, clearcoat: 0.35 }),
+      deck: new THREE.MeshStandardMaterial({ map: kwila.map, bumpMap: kwila.bump, bumpScale: 0.038, color: 0xc68e5c, roughness: 0.62, metalness: 0.04 }),
+      deckEdge: new THREE.MeshStandardMaterial({ color: 0xece6dc, roughness: 0.38, metalness: 0.08 }),
+      piling: new THREE.MeshStandardMaterial({ color: 0x352e28, roughness: 0.92, metalness: 0.04 }),
+      mullion: new THREE.MeshStandardMaterial({ color: 0x1d1c1b, roughness: 0.35, metalness: 0.78 }),
+      glass: new THREE.MeshPhysicalMaterial({ color: 0x102c3a, roughness: 0.04, metalness: 0.12, transparent: true, opacity: 0.26, clearcoat: 1.0, clearcoatRoughness: 0.02, side: THREE.DoubleSide }),
+      balustrade: new THREE.MeshPhysicalMaterial({ color: 0xdaf2f8, roughness: 0.04, metalness: 0.10, transparent: true, opacity: 0.18, clearcoat: 1.0, side: THREE.DoubleSide }),
+      oakFloor: new THREE.MeshStandardMaterial({ map: kwila.map, color: 0xe0cba8, roughness: 0.46, metalness: 0.04 }),
+      travertine: new THREE.MeshStandardMaterial({ color: 0xede5d8, roughness: 0.44, metalness: 0.02 }),
+      linen: new THREE.MeshStandardMaterial({ color: 0xf7f1e7, roughness: 0.94, metalness: 0.0 }),
+      terracotta: new THREE.MeshStandardMaterial({ color: 0x9e593d, roughness: 0.90 }),
+      warmEmit: new THREE.MeshStandardMaterial({ color: 0xfff2d8, emissive: 0xffc472, emissiveIntensity: 2.6, roughness: 0.3 }),
+      poolWater: new THREE.MeshPhysicalMaterial({ color: 0x1cbcd0, roughness: 0.08, metalness: 0.04, clearcoat: 1.0, transparent: true, opacity: 0.82 }),
+      bollardGlow: new THREE.MeshBasicMaterial({ color: 0xffe6ba }),
+      clayPlinth: new THREE.MeshStandardMaterial({ color: 0xeeeeec, roughness: 0.92, metalness: 0.0 })
+    };
+
+    const clayMat = new THREE.MeshStandardMaterial({ color: 0xdad8d4, roughness: 0.86, metalness: 0.02, side: THREE.DoubleSide });
+    const clayDarkMat = new THREE.MeshStandardMaterial({ color: 0xbcbab5, roughness: 0.90, metalness: 0.02, side: THREE.DoubleSide });
+    const clayGlassMat = new THREE.MeshStandardMaterial({ color: 0x8f9295, roughness: 0.48, metalness: 0.08, side: THREE.DoubleSide });
+
+    const stageSwitchables = [];
+    function registerMesh(mesh, photoMat, clayOverride = clayMat) {
+      stageSwitchables.push({ mesh, photoMat, clayMat: clayOverride });
+      return mesh;
+    }
+
+    // === LIGHTS ===
+    const sunLight = new THREE.DirectionalLight(0xfff0d4, 3.1);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.left = -95; sunLight.shadow.camera.right = 95;
+    sunLight.shadow.camera.top = 95; sunLight.shadow.camera.bottom = -95;
+    sunLight.shadow.camera.near = 5; sunLight.shadow.camera.far = 290;
+    sunLight.shadow.bias = -0.0004;
+    scene.add(sunLight);
+
+    const hemiLight = new THREE.HemisphereLight(0xaad6f2, 0x1e6b76, 0.95);
+    scene.add(hemiLight);
+    const ambientLight = new THREE.AmbientLight(0xd8ecf6, 0.42);
+    scene.add(ambientLight);
+    const bounceLight = new THREE.DirectionalLight(0x6ad6dc, 0.62);
+    bounceLight.position.set(-48, 16, 42);
+    scene.add(bounceLight);
+
+    // === ATMOSPHERIC SKY DOME WITH LAYERED CUMULUS CLOUDS ===
+    const skyUniforms = {
+      uSunDir: { value: new THREE.Vector3(0.55, 0.54, -0.64).normalize() },
+      uTop: { value: new THREE.Color(0x0f4d92) },
+      uMid: { value: new THREE.Color(0x5da4d4) },
+      uHorizon: { value: new THREE.Color(0xf2e4d4) },
+      uTime: { value: 0 },
+      uCloudOpacity: { value: 0.68 }
+    };
+    const skyDomeMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: skyUniforms,
+      vertexShader: `varying vec3 vPos; void main(){ vPos = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+      fragmentShader: `
+        varying vec3 vPos; uniform vec3 uSunDir, uTop, uMid, uHorizon; uniform float uTime, uCloudOpacity;
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+        float noise(vec2 p){
+          vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+          return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
+        }
+        float fbm(vec2 p){ float v=0.0, a=0.5; for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.03; a*=0.5; } return v; }
+        void main() {
+          float y = clamp(vPos.y, 0.0, 1.0);
+          vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.28, y));
+          col = mix(col, uTop, smoothstep(0.18, 0.88, y));
+          float sd = max(dot(vPos, uSunDir), 0.0);
+          col += vec3(1.0, 0.78, 0.50) * pow(sd, 7.0) * 0.45;
+          col += vec3(1.0, 0.96, 0.86) * pow(sd, 190.0) * 1.8;
+          if (vPos.y > 0.012 && uCloudOpacity > 0.01) {
+            vec2 cUv = vPos.xz / (vPos.y + 0.14) * 1.05 + vec2(uTime * 0.009, uTime * 0.004);
+            float c1 = fbm(cUv);
+            float c2 = fbm(cUv * 2.2 - vec2(uTime * 0.005, 0.0));
+            float mask = smoothstep(0.45, 0.76, c1 * 0.74 + c2 * 0.26) * smoothstep(0.012, 0.14, vPos.y) * (1.0 - smoothstep(0.65, 0.98, vPos.y) * 0.35);
+            vec3 cShadow = vec3(0.66, 0.75, 0.84);
+            vec3 cLit = mix(vec3(0.96, 0.95, 0.93), vec3(1.0, 0.94, 0.84), pow(sd, 2.2));
+            col = mix(col, mix(cShadow, cLit, smoothstep(0.32, 0.74, c2 + pow(sd, 2.8) * 0.45)), mask * uCloudOpacity);
+          }
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    const skyDome = new THREE.Mesh(new THREE.SphereGeometry(840, 48, 24), skyDomeMat);
+    scene.add(skyDome);
+
+    // === UNIFIED REFRACTED TURQUOISE REEF WATER SHADER (RENDERING REFRACTED SAND CHANNELS, REEF PATCHES, CAUSTICS, FOAM & SHARP DROP-OFF!) ===
+    const waterUniforms = {
+      uTime: { value: 0 },
+      uSunDir: { value: skyUniforms.uSunDir.value },
+      uClarity: { value: 0.92 },
+      uSwell: { value: 0.28 },
+      uSkyHorizon: { value: new THREE.Color(0xf2e4d4) },
+      uSkyZenith: { value: new THREE.Color(0x0f4d92) },
+      uMode: { value: 2.0 } // 1.0 = 3D render, 2.0 = Photoreal reef
+    };
+
+    const waterGeo = new THREE.PlaneGeometry(980, 980, 180, 180);
+    waterGeo.rotateX(-Math.PI / 2);
+    const waterMat = new THREE.ShaderMaterial({
+      uniforms: waterUniforms,
+      vertexShader: `
+        uniform float uTime, uSwell;
+        varying vec3 vWorld;
+        varying float vWave;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          float w = sin(wp.x * 0.15 + wp.z * 0.11 + uTime * 1.1) * 0.09 * uSwell
+                  + cos(wp.x * 0.27 - wp.z * 0.21 + uTime * 1.45) * 0.055 * uSwell
+                  + sin(wp.z * 0.45 + wp.x * 0.18 - uTime * 1.8) * 0.025 * uSwell;
+          wp.y += w;
+          vWorld = wp.xyz;
+          vWave = w;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vWorld;
+        varying float vWave;
+        uniform float uTime, uClarity, uSwell, uMode;
+        uniform vec3 uSunDir, uSkyHorizon, uSkyZenith;
+
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+        float noise(vec2 p){
+          vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+          return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
+        }
+        float fbm(vec2 p){
+          float v = 0.0, a = 0.5;
+          for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.04 + vec2(3.1, 1.7); a *= 0.5; }
+          return v;
+        }
+        float voronoiCaustic(vec2 p, float t) {
+          vec2 n = floor(p), f = fract(p);
+          float md = 8.0;
+          for (int j = -1; j <= 1; j++) {
+            for (int i = -1; i <= 1; i++) {
+              vec2 g = vec2(float(i), float(j));
+              vec2 o = vec2(hash(n + g), hash(n + g + vec2(17.3, 31.7)));
+              o = 0.5 + 0.45 * sin(t * 1.25 + 6.2831 * o);
+              vec2 r = g + o - f;
+              md = min(md, dot(r, r));
+            }
+          }
+          return pow(clamp(sqrt(md), 0.0, 1.0), 3.0);
+        }
+
+        void main() {
+          vec2 p = vWorld.xz;
+          // 4-octave capillary wave normals for razor-sharp Pacific sun sparkle
+          float n1 = noise(p * 0.34 + vec2(uTime * 0.20, uTime * 0.13));
+          float n2 = noise(p * 0.88 - vec2(uTime * 0.16, uTime * 0.24));
+          float n3 = noise(p * 2.25 + vec2(uTime * 0.32, -uTime * 0.26));
+          float n4 = noise(p * 4.80 - vec2(uTime * 0.40, uTime * 0.34));
+          float dx = (n1 - 0.5) * 0.17 + (n2 - 0.5) * 0.12 + (n3 - 0.5) * 0.09 + (n4 - 0.5) * 0.06;
+          float dz = (n2 - 0.5) * 0.17 - (n1 - 0.5) * 0.12 + (n4 - 0.5) * 0.09 - (n3 - 0.5) * 0.06;
+          float sF = 0.38 + uSwell * 1.15;
+          vec3 N = normalize(vec3(-dx * sF, 1.0, -dz * sF));
+          vec3 V = normalize(cameraPosition - vWorld);
+
+          // True reef shelf bathymetry + refracted seabed UV!
+          vec2 refrP = p + N.xz * 1.85;
+          float shelfDist = length(vec2(refrP.x * 0.78, (refrP.y + 42.0) * 0.62));
+          // Distinct Red-Sea / Bay of Islands reef wall drop-off at shelfDist ~ 64m!
+          float reefWall = smoothstep(56.0, 74.0, shelfDist + (fbm(refrP * 0.03) - 0.5) * 16.0);
+          float localDepth = mix(1.3 + fbm(refrP * 0.055) * 2.4, 18.0, reefWall);
+
+          // Seabed composition: bright coral/shell sand channels + dark volcanic kelp/reef outcrops
+          float reefPatch = smoothstep(0.46, 0.66, fbm(refrP * 0.085));
+          float fineSand = sin(refrP.x * 2.4 + refrP.y * 1.5 + n2 * 3.0) * 0.025;
+          vec3 sandCol = vec3(0.92, 0.89, 0.78) + fineSand;
+          vec3 reefRockCol = mix(vec3(0.14, 0.28, 0.26), vec3(0.24, 0.35, 0.25), n2);
+          vec3 bedAlbedo = mix(sandCol, reefRockCol, reefPatch * (1.0 - reefWall));
+
+          // Dual-layer animated Voronoi caustics projected onto the refracted seabed
+          float c1 = voronoiCaustic(refrP * 0.36 + vec2(uTime * 0.07, -uTime * 0.05), uTime);
+          float c2 = voronoiCaustic(refrP * 0.54 - vec2(uTime * 0.05, uTime * 0.08), uTime * 1.15 + 1.7);
+          float caustics = (c1 + c2) * 0.72 * exp(-localDepth * 0.22) * uClarity;
+
+          // Physical Beer-Lambert optical absorption (shallow pale aquamarine -> emerald turquoise -> deep cobalt)
+          vec3 absorb = exp(-vec3(0.42, 0.11, 0.08) * localDepth * (1.35 - uClarity * 0.52));
+          vec3 refractedCol = bedAlbedo * absorb + vec3(0.38, 0.90, 0.88) * caustics * 0.88;
+
+          // In Stage 02 (3D Architectural), smooth out reef patches to clean turquoise lagoon
+          vec3 cleanLagoon = mix(vec3(0.22, 0.78, 0.78), vec3(0.06, 0.38, 0.60), reefWall);
+          vec3 bodyCol = mix(cleanLagoon, refractedCol, clamp(uMode - 1.0, 0.0, 1.0));
+          bodyCol = mix(bodyCol, vec3(0.02, 0.14, 0.38), smoothstep(0.45, 0.98, reefWall));
+
+          // Subtle warm villa reflection glow on the water right beneath the hero villa!
+          float heroGlow = exp(-dot(p - vec2(0.0, 0.5), p - vec2(0.0, 0.5)) / 58.0) * 0.22 * clamp(uMode - 1.0, 0.0, 1.0);
+          bodyCol += vec3(1.0, 0.76, 0.44) * heroGlow;
+
+          // Soft shadow darkening directly beneath the hero villa wings & deck
+          float heroShadow = exp(-pow(p.x / 8.5, 2.0) - pow((p.y + 0.2) / 5.5, 2.0)) * 0.36;
+          bodyCol *= (1.0 - heroShadow);
+
+          // Schlick Fresnel sky reflection + crisp Pacific sun specular glitter
+          float fresnel = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 4.8);
+          vec3 R = reflect(-V, N);
+          vec3 skyRefl = mix(uSkyHorizon, uSkyZenith, pow(clamp(R.y, 0.0, 1.0), 0.55));
+          vec3 H = normalize(uSunDir + V);
+          float specBroad = pow(max(dot(N, H), 0.0), 42.0) * 0.32;
+          float specGlint = pow(max(dot(N, H), 0.0), 340.0) * 3.8;
+
+          // Crisp white surf & breaker foam line right along the outer reef drop-off!
+          float breakerBand = smoothstep(0.25, 0.52, reefWall) * (1.0 - smoothstep(0.52, 0.78, reefWall));
+          float breakerWave = sin(shelfDist * 0.9 - uTime * 1.9 + n2 * 4.5) * 0.5 + 0.5;
+          float foam = breakerBand * pow(breakerWave, 2.6) * smoothstep(0.32, 0.72, n2 * 0.6 + n3 * 0.4) * 0.62 * clamp(uMode - 1.0, 0.0, 1.0);
+
+          vec3 col = mix(bodyCol, skyRefl, clamp(fresnel * 0.84, 0.05, 0.88))
+                   + vec3(1.0, 0.96, 0.86) * (specBroad + specGlint)
+                   + vec3(0.95, 0.98, 1.0) * foam;
+
+          // Atmospheric Pacific horizon mist
+          float distFade = smoothstep(160.0, 460.0, length(cameraPosition - vWorld));
+          col = mix(col, uSkyHorizon, distFade * 0.78);
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+    scene.add(waterMesh);
+
+    const clayFloor = new THREE.Mesh(new THREE.PlaneGeometry(980, 980), mats.clayPlinth);
+    clayFloor.rotation.x = -Math.PI / 2; clayFloor.position.y = -0.02;
+    clayFloor.receiveShadow = true; clayFloor.visible = false;
+    scene.add(clayFloor);
+
+    // === ULTRA-SLEEK SCULPTED WHAI (MANTA-RAY) ROOF SHELL (20m DRAMATIC WINGSPAN!) ===
+    function createWhaiShellLayer(spanX, depthZ, yOffsetFn, flipWinding) {
+      const segU = 48, segV = 28;
+      const positions = [], uvs = [], indices = [];
+      for (let iv = 0; iv <= segV; iv++) {
+        const v = (iv / segV) * 2 - 1;
+        for (let iu = 0; iu <= segU; iu++) {
+          const u = (iu / segU) * 2 - 1;
+          const absU = Math.abs(u);
+          // Graceful sweeping manta-ray wing planform with sharp forward-curving outer tips
+          const wingPinch = Math.pow(absU, 1.85);
+          const localDepth = (1.0 - wingPinch * 0.78) * (depthZ * 0.5);
+          const zSweep = Math.pow(absU, 1.65) * 2.95;
+          const x = u * (spanX * 0.5);
+          const z = v * localDepth - zSweep * 0.42;
+
+          // Sculpted dorsal spine + billowing central dome + dramatic upturned aerodynamic wingtips + arched entry eyebrow!
+          const spineRidge = Math.exp(-absU * 5.2) * (1.0 - v * v * 0.65) * 0.72;
+          const dome = Math.cos(u * Math.PI * 0.5) * Math.cos(v * Math.PI * 0.45) * 2.15;
+          const tipLift = Math.pow(absU, 2.25) * 2.75;
+          const entryBrow = Math.exp(-u * u * 8.5) * Math.max(0, -v) * 0.92;
+          const rearTailDip = Math.max(0, v) * (1.0 - absU * 0.55) * 0.42;
+          const edgeThin = 1.0 - Math.pow(Math.min(1, Math.hypot(u * 0.95, v * 0.95)), 2.2);
+          const y = 3.25 + dome + spineRidge + tipLift + entryBrow - rearTailDip + yOffsetFn(edgeThin);
+          positions.push(x, y, z);
+          uvs.push((u + 1) * 0.5, (v + 1) * 0.5);
+        }
+      }
+      const stride = segU + 1;
+      for (let iv = 0; iv < segV; iv++) {
+        for (let iu = 0; iu < segU; iu++) {
+          const a = iv * stride + iu, b = a + 1, c = a + stride, d = c + 1;
+          if (!flipWinding) indices.push(a, c, b, b, c, d);
+          else indices.push(a, b, c, b, d, c);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    const sharedZincTopGeo = createWhaiShellLayer(19.6, 11.4, () => 0, false);
+    const sharedCedarSoffitGeo = createWhaiShellLayer(19.52, 11.32, (p) => -Math.max(0.05, 0.30 * (0.28 + p * 0.95)), true);
+
+    const deckShape = new THREE.Shape();
+    deckShape.absellipse(0, 0, 8.6, 5.35, 0, Math.PI * 2, false, 0);
+    const sharedDeckGeo = new THREE.ExtrudeGeometry(deckShape, { depth: 0.28, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.07, bevelSegments: 3, curveSegments: 48 });
+    sharedDeckGeo.rotateX(Math.PI / 2);
+
+    const sharedGlassGeo = new THREE.CylinderGeometry(5.35, 5.35, 2.88, 42, 1, true);
+    sharedGlassGeo.scale(1.16, 1, 0.72);
+    const sharedPilingGeo = new THREE.CylinderGeometry(0.18, 0.23, 4.6, 8);
+
+    // Sculpted fluid wishbone entrance arches framing the timber bridge entry (signature silhouette!)
+    function createWishboneArchGeo(side) {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(side * 1.42, 5.55, -2.55),
+        new THREE.Vector3(side * 2.25, 4.35, -3.75),
+        new THREE.Vector3(side * 2.18, 2.52, -4.55),
+        new THREE.Vector3(side * 1.68, 1.25, -4.75)
+      ]);
+      return new THREE.TubeGeometry(curve, 24, 0.20, 12, false);
+    }
+    const leftArchGeo = createWishboneArchGeo(-1), rightArchGeo = createWishboneArchGeo(1);
+
+    function createWingStrutGeo(side) {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(side * 7.2, 4.95, -0.45),
+        new THREE.Vector3(side * 6.6, 3.15, -0.2),
+        new THREE.Vector3(side * 5.8, 1.32, 0.1)
+      ]);
+      return new THREE.TubeGeometry(curve, 16, 0.14, 10, false);
+    }
+    const leftStrutGeo = createWingStrutGeo(-1), rightStrutGeo = createWingStrutGeo(1);
+
+    // === PHOTOREAL TE WHAI VILLA BUILDER ===
+    function buildWhaiVilla(isHero = false) {
+      const g = new THREE.Group();
+
+      const roofTop = registerMesh(new THREE.Mesh(sharedZincTopGeo, mats.zincTop), mats.zincTop, clayMat);
+      roofTop.castShadow = true; roofTop.receiveShadow = true; g.add(roofTop);
+
+      const soffit = registerMesh(new THREE.Mesh(sharedCedarSoffitGeo, mats.cedarSoffit), mats.cedarSoffit, clayDarkMat);
+      soffit.receiveShadow = true; g.add(soffit);
+
+      for (const rGeo of [leftArchGeo, rightArchGeo, leftStrutGeo, rightStrutGeo]) {
+        const rib = registerMesh(new THREE.Mesh(rGeo, mats.rib), mats.rib, clayMat);
+        rib.castShadow = true; g.add(rib);
+      }
+
+      // Cantilevered oval kwila deck + sculpted white architectural edge rim
+      const deck = registerMesh(new THREE.Mesh(sharedDeckGeo, mats.deck), mats.deck, clayDarkMat);
+      deck.position.y = 1.46; deck.castShadow = true; deck.receiveShadow = true; g.add(deck);
+
+      const rimGeo = new THREE.TorusGeometry(5.38, 0.12, 10, 48);
+      rimGeo.rotateX(Math.PI / 2); rimGeo.scale(1.60, 1, 1.0);
+      const rim = registerMesh(new THREE.Mesh(rimGeo, mats.deckEdge), mats.deckEdge, clayMat);
+      rim.position.y = 1.33; g.add(rim);
+
+      // Curved floor-to-ceiling low-iron glass + slim dark bronze mullions
+      const glass = registerMesh(new THREE.Mesh(sharedGlassGeo, mats.glass), mats.glass, clayGlassMat);
+      glass.position.set(0, 2.86, 0.12); g.add(glass);
+
+      const floorDisk = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(5.15, 5.15, 0.08, 32), mats.oakFloor), mats.oakFloor, clayDarkMat);
+      floorDisk.scale.set(1.14, 1, 0.70); floorDisk.position.set(0, 1.50, 0.12); g.add(floorDisk);
+
+      // Slatted cedar core partition + warm recessed ceiling halo ring
+      const coreWall = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(4.0, 2.65, 0.26), mats.cedarSoffit), mats.cedarSoffit, clayDarkMat);
+      coreWall.position.set(0, 2.84, -0.45); g.add(coreWall);
+
+      const haloRing = registerMesh(new THREE.Mesh(new THREE.TorusGeometry(2.85, 0.055, 10, 36), mats.warmEmit), mats.warmEmit, clayMat);
+      haloRing.rotation.x = Math.PI / 2; haloRing.position.set(0, 4.12, 0.35); g.add(haloRing);
+
+      // Rear infinity plunge pool with travertine coping
+      const poolCoping = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.18, 2.35), mats.travertine), mats.travertine, clayMat);
+      poolCoping.position.set(0, 1.44, 3.65); g.add(poolCoping);
+      const poolWater = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(4.75, 0.20, 1.92), mats.poolWater), mats.poolWater, clayDarkMat);
+      poolWater.position.set(0, 1.46, 3.65); g.add(poolWater);
+
+      if (isHero) {
+        // Slimline architectural glass mullions around the curved facade
+        for (let m = 0; m < 12; m++) {
+          const a = (m / 12) * Math.PI * 2;
+          const mul = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.86, 0.06), mats.mullion), mats.mullion, clayDarkMat);
+          mul.position.set(Math.cos(a) * 6.20, 2.86, Math.sin(a) * 3.85 + 0.12);
+          g.add(mul);
+        }
+        // Sculpted curved bouclé lounge sofa + round travertine coffee table
+        const sofaCurve = new THREE.TorusGeometry(1.55, 0.36, 12, 24, Math.PI * 0.72);
+        sofaCurve.rotateX(Math.PI / 2);
+        const sofa = registerMesh(new THREE.Mesh(sofaCurve, mats.linen), mats.linen, clayMat);
+        sofa.position.set(0, 1.78, 0.45); sofa.rotation.z = Math.PI * 0.14; g.add(sofa);
+        const cTable = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.62, 0.34, 24), mats.travertine), mats.travertine, clayMat);
+        cTable.position.set(0, 1.68, 1.55); g.add(cTable);
+
+        // Twin sculpted round sun daybeds on the wing terraces (like the reference!)
+        for (const sx of [-5.5, 5.5]) {
+          const dbBase = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(1.05, 0.96, 0.24, 24), mats.deck), mats.deck, clayDarkMat);
+          dbBase.position.set(sx, 1.58, 0.55); dbBase.castShadow = true; g.add(dbBase);
+          const dbPad = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.98, 1.0, 0.16, 24), mats.linen), mats.linen, clayMat);
+          dbPad.position.set(sx, 1.74, 0.55); g.add(dbPad);
+          const pil = registerMesh(new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 8), mats.terracotta), mats.terracotta, clayMat);
+          pil.scale.set(1.2, 0.6, 1.0); pil.position.set(sx * 0.96, 1.88, 0.18); g.add(pil);
+        }
+        // Frameless glass terrace balustrade along outer wing curve
+        const balGeo = new THREE.CylinderGeometry(5.22, 5.22, 0.85, 36, 1, true, Math.PI * 0.18, Math.PI * 0.64);
+        balGeo.scale(1.58, 1, 1.0);
+        const bal = registerMesh(new THREE.Mesh(balGeo, mats.balustrade), mats.balustrade, clayGlassMat);
+        bal.position.y = 1.88; g.add(bal);
+
+        const warmLamp = new THREE.PointLight(0xffca82, 4.2, 20, 1.5);
+        warmLamp.position.set(0, 3.25, 0.65); g.add(warmLamp);
+      }
+
+      for (const [px, pz] of [[-5.4, -2.0], [5.4, -2.0], [-4.8, 2.3], [4.8, 2.3], [0, -3.1], [0, 3.3]]) {
+        const pile = registerMesh(new THREE.Mesh(sharedPilingGeo, mats.piling), mats.piling, clayDarkMat);
+        pile.position.set(px, -0.95, pz); g.add(pile);
+      }
+      return g;
+    }
+
+    // === MASTERPLAN: BOARDWALK, 18 WHAI VILLAS & SUNSET DINING PAVILION ===
+    const resortGroup = new THREE.Group();
+    scene.add(resortGroup);
+
+    const heroVilla = buildWhaiVilla(true);
+    heroVilla.rotation.y = Math.PI;
+    resortGroup.add(heroVilla);
+
+    // Load Hollywood-grade Blender 5.1 Catmull-Clark Sub-D Hero Whai Villa (.glb) when served over HTTP/HTTPS
+    if (typeof THREE.GLTFLoader === 'function') {
+      const gltfLoader = new THREE.GLTFLoader();
+      const blenderMatMap = {
+        Mat_TitaniumZinc: { photo: mats.zincTop, clay: clayMat },
+        Mat_CedarSoffit: { photo: mats.cedarSoffit, clay: clayDarkMat },
+        Mat_ArchWhite: { photo: mats.rib, clay: clayMat },
+        Mat_KwilaDeck: { photo: mats.deck, clay: clayDarkMat },
+        Mat_DeckEdge: { photo: mats.deckEdge, clay: clayMat },
+        Mat_DarkBronze: { photo: mats.mullion, clay: clayDarkMat },
+        Mat_LowIronGlass: { photo: mats.glass, clay: clayGlassMat },
+        Mat_Balustrade: { photo: mats.balustrade, clay: clayGlassMat },
+        Mat_OakFloor: { photo: mats.oakFloor, clay: clayDarkMat },
+        Mat_Travertine: { photo: mats.travertine, clay: clayMat },
+        Mat_BoucleLinen: { photo: mats.linen, clay: clayMat },
+        Mat_Terracotta: { photo: mats.terracotta, clay: clayMat },
+        Mat_WarmGlow: { photo: mats.warmEmit, clay: clayMat },
+        Mat_PoolWater: { photo: mats.poolWater, clay: clayDarkMat },
+        Mat_Piling: { photo: mats.piling, clay: clayDarkMat }
+      };
+      gltfLoader.load('./assets/whai-villa-hero.glb', (gltf) => {
+        const subD = gltf.scene;
+        subD.traverse((child) => {
+          if (!child.isMesh) return;
+          const rawName = (child.material && child.material.name) ? child.material.name.split('.')[0] : '';
+          const mapped = blenderMatMap[rawName];
+          const photoMat = mapped ? mapped.photo : mats.rib;
+          const clayM = mapped ? mapped.clay : clayMat;
+          child.material = photoMat;
+          const isTransparent = photoMat === mats.glass || photoMat === mats.balustrade || photoMat === mats.poolWater;
+          child.castShadow = !isTransparent;
+          child.receiveShadow = true;
+          registerMesh(child, photoMat, clayM);
+        });
+        const warmLamp = new THREE.PointLight(0xffca82, 4.2, 20, 1.5);
+        warmLamp.position.set(0, 3.25, -0.45);
+        subD.add(warmLamp);
+        heroVilla.visible = false;
+        resortGroup.add(subD);
+        document.getElementById('gpu-badge').textContent = renderer.capabilities.isWebGL2 ? 'WebGL2 · Sub-D' : 'WebGL · Sub-D';
+        if (currentStage !== 'split') applyVisualState(currentStage);
+      }, undefined, () => {
+        // Graceful fallback to procedural hero villa on file:// or offline
+      });
+    }
+
+    function addTimberBridge(p1, p2, width = 2.65) {
+      const dir = new THREE.Vector3().subVectors(p2, p1);
+      const len = dir.length();
+      const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+      const bridge = new THREE.Group();
+      bridge.position.copy(mid); bridge.rotation.y = Math.atan2(dir.x, dir.z);
+
+      const plank = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(width, 0.16, len), mats.deck), mats.deck, clayDarkMat);
+      plank.position.y = 1.38; plank.castShadow = true; plank.receiveShadow = true; bridge.add(plank);
+
+      for (const side of [-1, 1]) {
+        const kerb = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.28, len), mats.deckEdge), mats.deckEdge, clayMat);
+        kerb.position.set(side * (width * 0.5 + 0.09), 1.44, 0); kerb.castShadow = true; bridge.add(kerb);
+      }
+
+      const posts = Math.max(2, Math.floor(len / 5.5));
+      for (let i = 0; i <= posts; i++) {
+        const z = -len * 0.5 + (i / posts) * len;
+        for (const side of [-1, 1]) {
+          const post = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 4.0, 6), mats.piling), mats.piling, clayDarkMat);
+          post.position.set(side * (width * 0.44), -0.65, z); bridge.add(post);
+        }
+        if (i % 2 === 1) {
+          const glow = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.12), mats.bollardGlow);
+          glow.position.set((i % 4 === 1 ? 1 : -1) * (width * 0.5 + 0.09), 1.66, z); bridge.add(glow);
+        }
+      }
+      resortGroup.add(bridge);
+    }
+
+    const spineCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 30),
+      new THREE.Vector3(0, 0, 12),
+      new THREE.Vector3(-4, 0, -15),
+      new THREE.Vector3(-12, 0, -45),
+      new THREE.Vector3(-4, 0, -78),
+      new THREE.Vector3(10, 0, -110),
+      new THREE.Vector3(6, 0, -146)
+    ]);
+
+    addTimberBridge(new THREE.Vector3(0, 0, 15.2), new THREE.Vector3(0, 0, -4.7), 2.75);
+
+    const spineSegs = 30;
+    for (let i = 0; i < spineSegs; i++) {
+      addTimberBridge(spineCurve.getPoint(i / spineSegs), spineCurve.getPoint((i + 1) / spineSegs), 3.25);
+    }
+
+    const villaFracs = [0.22, 0.28, 0.34, 0.40, 0.46, 0.52, 0.58, 0.64, 0.70, 0.76, 0.82, 0.88];
+    let villaCount = 1;
+    villaFracs.forEach((t, idx) => {
+      const pt = spineCurve.getPoint(t);
+      const tang = spineCurve.getTangent(t).normalize();
+      const perp = new THREE.Vector3(-tang.z, 0, tang.x).normalize();
+      const sides = idx % 3 === 0 ? [-1, 1] : [idx % 2 === 0 ? 1 : -1];
+      for (const side of sides) {
+        if (villaCount >= 18) break;
+        const offsetDist = 19.5 + (idx % 2) * 2.5;
+        const vPos = pt.clone().addScaledVector(perp, side * offsetDist);
+        const villa = buildWhaiVilla(false);
+        villa.position.copy(vPos);
+        villa.rotation.y = Math.atan2(pt.x - vPos.x, pt.z - vPos.z) + Math.PI;
+        resortGroup.add(villa);
+        addTimberBridge(pt, vPos.clone().addScaledVector(perp, -side * 4.8), 2.35);
+        villaCount++;
+      }
+    });
+
+    // === GRAND CIRCULAR SUNSET DINING PAVILION ===
+    const pavPos = spineCurve.getPoint(1.0).clone().add(new THREE.Vector3(0, 0, -15));
+    addTimberBridge(spineCurve.getPoint(1.0), pavPos.clone().add(new THREE.Vector3(0, 0, 12.2)), 3.7);
+    const pavilion = new THREE.Group(); pavilion.position.copy(pavPos); resortGroup.add(pavilion);
+
+    const pavDeck = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(13.0, 13.4, 0.44, 48), mats.deck), mats.deck, clayDarkMat);
+    pavDeck.position.y = 1.46; pavDeck.castShadow = pavDeck.receiveShadow = true; pavilion.add(pavDeck);
+
+    const pavRoofGeo = new THREE.ConeGeometry(16.0, 3.9, 44, 8, true);
+    const prp = pavRoofGeo.attributes.position;
+    for (let i = 0; i < prp.count; i++) {
+      const x = prp.getX(i), y = prp.getY(i), z = prp.getZ(i), r = Math.hypot(x, z), a = Math.atan2(z, x);
+      prp.setY(i, y + Math.pow(r / 16.0, 2.0) * 1.65 + Math.cos(a * 6.0) * (r / 16.0) * 0.72);
+    }
+    pavRoofGeo.computeVertexNormals();
+    const pavRoof = registerMesh(new THREE.Mesh(pavRoofGeo, mats.zincTop), mats.zincTop, clayMat);
+    pavRoof.position.y = 5.6; pavRoof.castShadow = true; pavilion.add(pavRoof);
+
+    const pavGlass = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(9.8, 9.8, 3.3, 36, 1, true), mats.glass), mats.glass, clayGlassMat);
+    pavGlass.position.y = 3.25; pavilion.add(pavGlass);
+
+    const hearthPlinth = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.5, 0.56, 24), mats.travertine), mats.travertine, clayMat);
+    hearthPlinth.position.y = 1.94; pavilion.add(hearthPlinth);
+    const hearthFlame = new THREE.Mesh(new THREE.ConeGeometry(0.78, 1.65, 14), mats.warmEmit);
+    hearthFlame.position.y = 3.0; pavilion.add(hearthFlame);
+    const pavLight = new THREE.PointLight(0xffa44c, 4.8, 30, 1.5);
+    pavLight.position.set(0, 3.9, 0); pavilion.add(pavLight);
+
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const col = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 4.6, 8), mats.rib), mats.rib, clayMat);
+      col.position.set(Math.cos(a) * 11.2, 3.5, Math.sin(a) * 11.2); pavilion.add(col);
+      const pile = registerMesh(new THREE.Mesh(sharedPilingGeo, mats.piling), mats.piling, clayDarkMat);
+      pile.position.set(Math.cos(a) * 11.8, -0.95, Math.sin(a) * 11.8); pavilion.add(pile);
+    }
+
+    // === VOLCANIC NORTHLAND CLIFFS + ALPHA-CUT PŌHUTUKAWA CANOPY CARDS (ZERO BLOB TREES!) ===
+    const coastGroup = new THREE.Group();
+    scene.add(coastGroup);
+
+    const volcanicCliffMat = new THREE.ShaderMaterial({
+      uniforms: { uSunDir: { value: skyUniforms.uSunDir.value }, uSkyHorizon: { value: skyUniforms.uHorizon.value } },
+      vertexShader: `
+        varying vec3 vWorld; varying vec3 vNormal;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorld = wp.xyz;
+          vNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vWorld; varying vec3 vNormal; uniform vec3 uSunDir, uSkyHorizon;
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float noise(vec2 p){
+          vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+          return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
+        }
+        float fbm(vec2 p){
+          float v = 0.0, a = 0.5;
+          for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.08 + vec2(5.2, 1.3); a *= 0.5; }
+          return v;
+        }
+        void main() {
+          vec3 N = normalize(vNormal);
+          // Natural weathered Northland greywacke & basalt rock (zero zebra stripes!)
+          float rCoarse = fbm(vWorld.xz * 0.055 + vec2(vWorld.y * 0.08, -vWorld.y * 0.05));
+          float rFine = fbm(vWorld.xz * 0.28 + vec2(vWorld.y * 0.35, 0.0));
+          vec3 darkGreywacke = vec3(0.24, 0.25, 0.24);
+          vec3 warmOchreRock = vec3(0.48, 0.44, 0.37);
+          vec3 rock = mix(darkGreywacke, warmOchreRock, smoothstep(0.28, 0.78, rCoarse * 0.65 + rFine * 0.35));
+
+          // Damp tidal splash zone along the water's edge
+          float wetSplash = 1.0 - smoothstep(0.0, 1.8, vWorld.y);
+          rock = mix(rock, rock * 0.48, wetSplash);
+
+          // Golden Northland cove sand on gentle shoreline shelves
+          float sandMask = (1.0 - smoothstep(0.2, 2.4, vWorld.y)) * smoothstep(0.68, 0.90, N.y);
+          vec3 coveSand = vec3(0.84, 0.76, 0.60);
+
+          // Lush mottled Aotearoa coastal forest canopy (deep olive, fern, mānuka green)
+          float canopyVar = fbm(vWorld.xz * 0.09);
+          float canopyMicro = fbm(vWorld.xz * 0.42);
+          vec3 deepOlive = vec3(0.14, 0.24, 0.12);
+          vec3 coastalFern = vec3(0.24, 0.36, 0.17);
+          vec3 sunlitCanopy = vec3(0.32, 0.43, 0.21);
+          vec3 foliage = mix(deepOlive, coastalFern, smoothstep(0.25, 0.72, canopyVar));
+          foliage = mix(foliage, sunlitCanopy, smoothstep(0.55, 0.85, canopyMicro) * 0.55);
+          float turfMask = smoothstep(0.46, 0.74, N.y) * smoothstep(1.8, 5.2, vWorld.y);
+
+          vec3 albedo = mix(mix(rock, coveSand, sandMask), foliage, turfMask);
+          float ndl = max(dot(N, uSunDir), 0.0);
+          float hemi = N.y * 0.5 + 0.5;
+          vec3 lit = albedo * (vec3(0.34, 0.42, 0.50) * hemi + vec3(1.04, 0.94, 0.82) * ndl * 1.12);
+          float fogF = smoothstep(130.0, 420.0, length(cameraPosition - vWorld));
+          lit = mix(lit, uSkyHorizon, fogF * 0.74);
+          gl_FragColor = vec4(lit, 1.0);
+        }
+      `
+    });
+
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x52453b, roughness: 0.94 });
+    const leafCardMat = new THREE.MeshStandardMaterial({ map: pohutukawaTex, alphaTest: 0.36, roughness: 0.84, metalness: 0.0, side: THREE.DoubleSide });
+    const cardPlacements = [];
+
+    function evalHeadlandHeight(x, z, rx, ry, rz, seed) {
+      const nx = x / rx, nz = z / rz;
+      // Asymmetrical dual-shoulder coastal headland ridge (no pointy cones!)
+      const r1 = Math.hypot(nx * 0.95 - 0.12, nz * 1.05);
+      const r2 = Math.hypot(nx * 1.15 + 0.36, nz * 0.90 - 0.14);
+      const b1 = Math.max(0, 1.0 - Math.pow(r1, 2.2));
+      const b2 = Math.max(0, 1.0 - Math.pow(r2, 2.0)) * 0.68;
+      const base = Math.max(b1, b2);
+      if (base <= 0.005) return -3.8;
+      const ridge = Math.sin(x * 0.065 + seed) * Math.cos(z * 0.055 - seed) * 0.14
+                  + Math.sin(x * 0.15 - z * 0.12 + seed * 1.7) * 0.06;
+      return Math.pow(base, 0.82) * ry * (1.0 + ridge);
+    }
+
+    function addVolcanicHeadland(cx, cz, rx, ry, rz, rotY, seed) {
+      const rand = mulberry32(seed);
+      const g = new THREE.Group();
+      g.position.set(cx, -2.0, cz); g.rotation.y = rotY;
+
+      const geo = new THREE.PlaneGeometry(rx * 2.4, rz * 2.4, 68, 68);
+      geo.rotateX(-Math.PI / 2);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), z = pos.getZ(i);
+        pos.setY(i, evalHeadlandHeight(x, z, rx, ry, rz, seed));
+      }
+      geo.computeVertexNormals();
+      const cliff = new THREE.Mesh(geo, volcanicCliffMat);
+      cliff.receiveShadow = true; g.add(cliff);
+      coastGroup.add(g);
+
+      // Wind-swept coastal pōhutukawa nestled along lower coastal ledges & headland shoulders (never giant hilltop lollipops!)
+      const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
+      for (let t = 0; t < 22; t++) {
+        const a = t * 2.39996 + rand() * 0.4;
+        const rad = 0.38 + rand() * 0.42;
+        const lx = Math.cos(a) * rx * rad, lz = Math.sin(a) * rz * rad;
+        const h = evalHeadlandHeight(lx, lz, rx, ry, rz, seed);
+        if (h < 2.2 || h > ry * 0.72) continue;
+        const ly = h - 2.15;
+        const wx = cx + lx * cosR + lz * sinR, wz = cz - lx * sinR + lz * cosR;
+        const sc = 0.55 + rand() * 0.42;
+
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.10 * sc, 0.22 * sc, 2.2 * sc, 6), trunkMat);
+        trunk.position.set(wx, ly + 0.95 * sc, wz);
+        trunk.rotation.set((rand() - 0.5) * 0.45, rand() * 6.28, (rand() - 0.5) * 0.45);
+        coastGroup.add(trunk);
+
+        for (let k = 0; k < 4; k++) {
+          cardPlacements.push({
+            x: wx + (rand() - 0.5) * 2.6 * sc,
+            y: ly + (1.9 + rand() * 0.85) * sc,
+            z: wz + (rand() - 0.5) * 2.6 * sc,
+            rx: (rand() - 0.5) * 0.65, ry: rand() * Math.PI * 2, rz: (rand() - 0.5) * 0.45,
+            s: (2.8 + rand() * 1.4) * sc
+          });
+        }
+      }
+    }
+
+    addVolcanicHeadland(-128, -142, 98, 22, 62, 0.32, 101);
+    addVolcanicHeadland(148, -182, 118, 26, 68, -0.28, 202);
+    addVolcanicHeadland(-18, 104, 88, 17, 46, 0.14, 303);
+    addVolcanicHeadland(-188, -32, 82, 19, 54, 0.72, 404);
+
+    // Build single InstancedMesh for all alpha-cut Pōhutukawa foliage cards (1 draw call!)
+    const cardGeo = new THREE.PlaneGeometry(1, 1);
+    const leafInst = new THREE.InstancedMesh(cardGeo, leafCardMat, cardPlacements.length);
+    const dummy = new THREE.Object3D();
+    cardPlacements.forEach((c, i) => {
+      dummy.position.set(c.x, c.y, c.z); dummy.rotation.set(c.rx, c.ry, c.rz); dummy.scale.setScalar(c.s); dummy.updateMatrix();
+      leafInst.setMatrixAt(i, dummy.matrix);
+    });
+    leafInst.instanceMatrix.needsUpdate = true;
+    coastGroup.add(leafInst);
+
+    // === ANIMATED UNDERWATER WHAI (EAGLE RAY) & SOARING COASTAL SEABIRDS ===
+    const wildlifeGroup = new THREE.Group();
+    scene.add(wildlifeGroup);
+
+    const rayGroup = new THREE.Group();
+    const rayMesh = new THREE.Mesh(createWhaiShellLayer(3.1, 2.0, () => 0, false), new THREE.MeshStandardMaterial({ color: 0x0f2432, roughness: 0.30, side: THREE.DoubleSide }));
+    rayMesh.scale.set(1, 0.30, 1); rayMesh.position.y = -1.1; rayGroup.add(rayMesh);
+    const rayTail = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.04, 2.5, 6), new THREE.MeshStandardMaterial({ color: 0x0f2432 }));
+    rayTail.rotation.x = Math.PI / 2; rayTail.position.set(0, -0.05, 1.9); rayGroup.add(rayTail);
+    wildlifeGroup.add(rayGroup);
+
+    const birds = [];
+    const birdMat = new THREE.MeshBasicMaterial({ color: 0xfaf7f2, side: THREE.DoubleSide });
+    for (let b = 0; b < 9; b++) {
+      const bg = new THREE.Group();
+      const lWing = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.22), birdMat); lWing.position.x = -0.39; lWing.rotation.x = Math.PI / 2;
+      const rWing = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.22), birdMat); rWing.position.x = 0.39; rWing.rotation.x = Math.PI / 2;
+      bg.add(lWing, rWing); wildlifeGroup.add(bg);
+      birds.push({ g: bg, lw: lWing, rw: rWing, rad: 18 + b * 8.5, y: 12 + (b % 3) * 4.5, speed: 0.16 + (b % 4) * 0.04, ph: b * 1.1 });
+    }
+
+    // === CAMERA PRESETS & DAMPED ORBIT + FLYTHROUGH ===
+    const CAM_PRESETS = {
+      hero: { pos: new THREE.Vector3(0.0, 8.8, 25.5), target: new THREE.Vector3(0.0, 2.9, -1.0) },
+      bridge: { pos: new THREE.Vector3(0.0, 3.25, 14.5), target: new THREE.Vector3(0.0, 2.85, -4.0) },
+      aerial: { pos: new THREE.Vector3(56.0, 48.0, 40.0), target: new THREE.Vector3(-2.0, 1.5, -56.0) },
+      pavilion: { pos: new THREE.Vector3(32.0, 14.0, -118.0), target: new THREE.Vector3(6.0, 3.0, -156.0) },
+      cove: { pos: new THREE.Vector3(-32.0, 7.2, 16.0), target: new THREE.Vector3(-12.0, 5.2, -58.0) }
+    };
+
+    const flyPath = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.0, 8.5, 24.0),
+      new THREE.Vector3(-20.0, 12.5, 4.0),
+      new THREE.Vector3(-32.0, 19.0, -50.0),
+      new THREE.Vector3(30.0, 16.5, -122.0),
+      new THREE.Vector3(38.0, 28.0, -42.0)
+    ], true, 'centripetal');
+
+    let camTarget = CAM_PRESETS.hero.target.clone(), desiredTarget = CAM_PRESETS.hero.target.clone();
+    let sphRadius = 24.0, desiredRadius = 24.0, sphTheta = 0.0, desiredTheta = 0.0, sphPhi = 1.30, desiredPhi = 1.30;
+    let flyActive = false, flyT = 0;
+
+    function applyCameraPreset(key) {
+      const p = CAM_PRESETS[key]; if (!p) return;
+      flyActive = false; document.getElementById('btn-fly').classList.remove('active');
+      desiredTarget.copy(p.target);
+      const off = new THREE.Vector3().subVectors(p.pos, p.target);
+      desiredRadius = off.length();
+      desiredTheta = Math.atan2(off.x, off.z);
+      desiredPhi = Math.acos(THREE.MathUtils.clamp(off.y / desiredRadius, -0.98, 0.98));
+      document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === key));
+    }
+
+    applyCameraPreset('hero');
+    camTarget.copy(desiredTarget); sphRadius = desiredRadius; sphTheta = desiredTheta; sphPhi = desiredPhi;
+
+    // Pointer orbit & zoom
+    let dragging = false, lastX = 0, lastY = 0;
+    canvas.addEventListener('pointerdown', (e) => {
+      dragging = true; lastX = e.clientX; lastY = e.clientY;
+      flyActive = false; document.getElementById('btn-fly').classList.remove('active');
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (draggingWipe) {
+        splitX = THREE.MathUtils.clamp(e.clientX / window.innerWidth, 0.08, 0.92);
+        wipeHandle.style.left = `${(splitX * 100).toFixed(2)}%`;
+        return;
+      }
+      if (!dragging) return;
+      const dx = e.clientX - lastX, dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY;
+      desiredTheta -= dx * 0.0055;
+      desiredPhi = THREE.MathUtils.clamp(desiredPhi - dy * 0.0045, 0.16, 1.48);
+    });
+    window.addEventListener('pointerup', () => { dragging = false; draggingWipe = false; });
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      desiredRadius = THREE.MathUtils.clamp(desiredRadius * (1 + e.deltaY * 0.001), 7.5, 185.0);
+    }, { passive: false });
+
+    // Interactive Split Wipe Handle
+    const wipeHandle = document.getElementById('wipe-handle');
+    let splitX = 0.5, draggingWipe = false;
+    wipeHandle.addEventListener('pointerdown', (e) => { e.stopPropagation(); draggingWipe = true; });
+
+    // === 3-STAGE PIPELINE + SPLIT WIPE CONTROLLER ===
+    let currentStage = 'photo', sunElev = 34;
+    let envClayRT = null, envRenderRT = null, envPhotoRT = null;
+
+    function rebuildEnvs() {
+      if (envClayRT) envClayRT.dispose();
+      if (envRenderRT) envRenderRT.dispose();
+      if (envPhotoRT) envPhotoRT.dispose();
+      envClayRT = buildEnvMap('clay', sunElev);
+      envRenderRT = buildEnvMap('render', sunElev);
+      envPhotoRT = buildEnvMap('photo', sunElev);
+    }
+
+    function applyVisualState(mode) {
+      const isClay = mode === 'clay';
+      const isPhoto = mode === 'photo';
+      const rad = THREE.MathUtils.degToRad(sunElev);
+      const sx = Math.cos(rad) * 0.62, sy = Math.sin(rad), sz = -Math.cos(rad) * 0.78;
+      sunLight.position.set(sx * 120, sy * 120, sz * 120);
+      skyUniforms.uSunDir.value.set(sx, sy, sz).normalize();
+
+      for (const item of stageSwitchables) item.mesh.material = isClay ? item.clayMat : item.photoMat;
+      clayFloor.visible = isClay;
+      waterMesh.visible = !isClay;
+      coastGroup.visible = !isClay;
+      wildlifeGroup.visible = isPhoto;
+      skyDome.visible = !isClay;
+      waterUniforms.uMode.value = isPhoto ? 2.0 : 1.0;
+
+      const golden = 1.0 - THREE.MathUtils.clamp((sunElev - 8) / 36, 0, 1);
+      if (isClay) {
+        sunLight.color.setHex(0xffffff); sunLight.intensity = 1.65;
+        hemiLight.color.setHex(0xffffff); hemiLight.groundColor.setHex(0xc8c8cc); hemiLight.intensity = 1.20;
+        scene.background = new THREE.Color(0xeaeae8); scene.fog.color.setHex(0xeaeae8); scene.fog.density = 0.0014;
+        scene.environment = envClayRT ? envClayRT.texture : null;
+      } else if (mode === 'render') {
+        sunLight.color.setHex(0xfff8ec); sunLight.intensity = 2.45;
+        hemiLight.color.setHex(0xc2e2f2); hemiLight.groundColor.setHex(0x2c8c94); hemiLight.intensity = 1.05;
+        skyUniforms.uTop.value.setHex(0x3a86c2); skyUniforms.uMid.value.setHex(0x94cae2); skyUniforms.uHorizon.value.setHex(0xe0eff4);
+        skyUniforms.uCloudOpacity.value = 0.16;
+        waterUniforms.uSkyHorizon.value.setHex(0xe0eff4); waterUniforms.uSkyZenith.value.setHex(0x3a86c2);
+        scene.background = null; scene.fog.color.setHex(0xd6eaf0); scene.fog.density = 0.0017;
+        scene.environment = envRenderRT ? envRenderRT.texture : null;
+      } else {
+        sunLight.color.setRGB(1.0, 0.95 - golden * 0.18, 0.86 - golden * 0.34); sunLight.intensity = 3.15 - golden * 0.45;
+        hemiLight.color.setHex(0xa8d4f0); hemiLight.groundColor.setHex(0x18606c); hemiLight.intensity = 0.92;
+        skyUniforms.uTop.value.setRGB(0.06 + golden * 0.10, 0.30 - golden * 0.10, 0.66 - golden * 0.18);
+        skyUniforms.uMid.value.setRGB(0.36 + golden * 0.28, 0.64 - golden * 0.08, 0.84 - golden * 0.22);
+        skyUniforms.uHorizon.value.setRGB(0.95, 0.88 - golden * 0.18, 0.80 - golden * 0.30);
+        skyUniforms.uCloudOpacity.value = 0.68;
+        waterUniforms.uSkyHorizon.value.copy(skyUniforms.uHorizon.value);
+        waterUniforms.uSkyZenith.value.copy(skyUniforms.uTop.value);
+        scene.background = null; scene.fog.color.copy(skyUniforms.uHorizon.value); scene.fog.density = 0.00165;
+        scene.environment = envPhotoRT ? envPhotoRT.texture : null;
+      }
+    }
+
+    function setStage(stage) {
+      currentStage = stage;
+      wipeHandle.classList.toggle('active', stage === 'split');
+      document.querySelectorAll('.stage-btn').forEach(b => {
+        const active = b.dataset.stage === stage;
+        b.classList.toggle('active', active); b.setAttribute('aria-selected', String(active));
+      });
+      const captions = {
+        clay: 'Stage 01 · Pure architectural grey clay massing model (exact same camera)',
+        render: 'Stage 02 · 3D architectural materials over calm turquoise lagoon',
+        photo: 'WebGL2 · Refracted turquoise reef, sculpted whai suites & volcanic Northland cove',
+        split: 'Live Split Wipe · Drag the centre divider to compare Clay Massing vs Photoreal Cove'
+      };
+      document.getElementById('stage-caption').textContent = captions[stage];
+      if (stage !== 'split') applyVisualState(stage);
+    }
+
+    // Wire UI
+    document.querySelectorAll('.stage-btn').forEach(btn => btn.addEventListener('click', () => setStage(btn.dataset.stage)));
+    document.querySelectorAll('.cam-btn').forEach(btn => btn.addEventListener('click', () => applyCameraPreset(btn.dataset.cam)));
+
+    const btnFly = document.getElementById('btn-fly');
+    btnFly.addEventListener('click', () => {
+      flyActive = !flyActive; btnFly.classList.toggle('active', flyActive);
+      if (flyActive) document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('active'));
+    });
+
+    const btnTune = document.getElementById('btn-tune');
+    const slidersPanel = document.getElementById('sliders-panel');
+    btnTune.addEventListener('click', () => {
+      const collapsed = slidersPanel.classList.toggle('collapsed');
+      btnTune.classList.toggle('active', !collapsed);
+    });
+
+    document.querySelectorAll('.mood-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mood-btn').forEach(b => b.classList.toggle('active', b === btn));
+        const m = btn.dataset.mood;
+        sunElev = m === 'day' ? 34 : m === 'golden' ? 14 : 7;
+        document.getElementById('slider-sun').value = String(sunElev);
+        document.getElementById('val-sun').textContent = `${sunElev}°`;
+        rebuildEnvs();
+        if (currentStage !== 'split') applyVisualState(currentStage);
+      });
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      sunElev = 34;
+      document.getElementById('slider-sun').value = '34'; document.getElementById('val-sun').textContent = '34°';
+      document.getElementById('slider-clarity').value = '92'; document.getElementById('val-clarity').textContent = '92%';
+      document.getElementById('slider-swell').value = '28'; document.getElementById('val-swell').textContent = '28%';
+      waterUniforms.uClarity.value = 0.92; waterUniforms.uSwell.value = 0.28;
+      document.querySelectorAll('.mood-btn').forEach(b => b.classList.toggle('active', b.dataset.mood === 'day'));
+      rebuildEnvs();
+      setStage('photo');
+      applyCameraPreset('hero');
+    });
+
+    document.getElementById('slider-sun').addEventListener('input', (e) => {
+      sunElev = parseFloat(e.target.value); document.getElementById('val-sun').textContent = `${Math.round(sunElev)}°`;
+      rebuildEnvs(); if (currentStage !== 'split') applyVisualState(currentStage);
+    });
+    document.getElementById('slider-clarity').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value) / 100; document.getElementById('val-clarity').textContent = `${Math.round(v * 100)}%`;
+      waterUniforms.uClarity.value = v;
+    });
+    document.getElementById('slider-swell').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value) / 100; document.getElementById('val-swell').textContent = `${Math.round(v * 100)}%`;
+      waterUniforms.uSwell.value = v;
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === '1') setStage('clay');
+      else if (e.key === '2') setStage('render');
+      else if (e.key === '3') setStage('photo');
+      else if (e.key === '4') setStage('split');
+      else if (e.key === ' ') { e.preventDefault(); btnFly.click(); }
+      else if (e.key.toLowerCase() === 'r') document.getElementById('btn-reset').click();
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    rebuildEnvs();
+    setStage('photo');
+
+    // === MAIN ANIMATION LOOP (SUPPORTS LIVE DUAL-PASS SPLIT WIPE!) ===
+    const clock = new THREE.Clock(), tmpPos = new THREE.Vector3();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta()), t = clock.getElapsedTime();
+      waterUniforms.uTime.value = t; skyUniforms.uTime.value = t;
+
+      hearthFlame.scale.set(1 + Math.sin(t * 9.2) * 0.08, 1 + Math.cos(t * 11.4) * 0.14, 1 + Math.sin(t * 8.1) * 0.08);
+      pavLight.intensity = 4.4 + Math.sin(t * 10.5) * 0.55;
+
+      const rayA = t * 0.21;
+      rayGroup.position.set(Math.cos(rayA) * 9.8 + 3.0, -0.50 + Math.sin(t * 1.4) * 0.09, Math.sin(rayA) * 7.8 + 6.8);
+      rayGroup.rotation.y = -rayA + Math.PI;
+      rayMesh.scale.y = 0.28 + Math.sin(t * 3.8) * 0.08;
+
+      for (const b of birds) {
+        const a = t * b.speed + b.ph;
+        b.g.position.set(Math.cos(a) * b.rad, b.y + Math.sin(t * 1.2 + b.ph) * 1.1, Math.sin(a) * b.rad - 24);
+        b.g.rotation.y = -a;
+        const flap = Math.sin(t * 6.5 + b.ph * 2.0) * 0.42;
+        b.lw.rotation.z = flap; b.rw.rotation.z = -flap;
+      }
+
+      if (flyActive) {
+        flyT = (flyT + dt * 0.025) % 1.0;
+        flyPath.getPointAt(flyT, tmpPos);
+        camera.position.lerp(tmpPos, 1 - Math.exp(-3.5 * dt));
+        camTarget.lerp(new THREE.Vector3(0, 2.8, -44), 1 - Math.exp(-2.5 * dt));
+        camera.lookAt(camTarget);
+      } else {
+        const damp = 1 - Math.exp(-6.5 * dt);
+        sphRadius += (desiredRadius - sphRadius) * damp;
+        sphTheta += (desiredTheta - sphTheta) * damp;
+        sphPhi += (desiredPhi - sphPhi) * damp;
+        camTarget.lerp(desiredTarget, damp);
+        camera.position.set(
+          camTarget.x + sphRadius * Math.sin(sphPhi) * Math.sin(sphTheta),
+          camTarget.y + sphRadius * Math.cos(sphPhi),
+          camTarget.z + sphRadius * Math.sin(sphPhi) * Math.cos(sphTheta)
+        );
+        camera.lookAt(camTarget);
+      }
+
+      if (currentStage === 'split') {
+        const w = window.innerWidth, h = window.innerHeight;
+        const splitPx = Math.round(w * splitX);
+        renderer.setScissorTest(true);
+        // Left half: 01 Clay Massing
+        applyVisualState('clay');
+        renderer.setScissor(0, 0, splitPx, h);
+        renderer.render(scene, camera);
+        // Right half: 03 Photoreal Cove
+        applyVisualState('photo');
+        renderer.setScissor(splitPx, 0, w - splitPx, h);
+        renderer.render(scene, camera);
+        renderer.setScissorTest(false);
+      } else {
+        renderer.setScissorTest(false);
+        renderer.render(scene, camera);
+      }
+    }
+    animate();
+  })();
+  </script>
+</body>
+</html>
