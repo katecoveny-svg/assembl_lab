@@ -48,6 +48,8 @@ em { font-style: normal; }
 .fl.is-live .fl__canvas { opacity: 1; }
 .fl.is-live .fl__still { visibility: hidden; transition: visibility 0s 1.2s; }
 /* scrims: just enough night behind the words */
+.fl__title::before { content: ''; position: absolute; inset: -18vh -12vw -14vh -8vw; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(7,16,32,.82), rgba(7,16,32,.5) 55%, rgba(7,16,32,0)); }
 .fl__pin::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
   background: linear-gradient(180deg, rgba(7,16,32,.72) 0, rgba(7,16,32,0) 18%), linear-gradient(0deg, rgba(7,16,32,.8) 0, rgba(7,16,32,0) 22%); }
 .fl[data-side="l"] .fl__pin::before, .fl:not([data-side]) .fl__pin::before { opacity: 1; }
@@ -60,12 +62,12 @@ em { font-style: normal; }
 .fl .o { -webkit-text-stroke-color: var(--chalk); }
 
 .fl__title { position: absolute; left: var(--gut); top: 16vh; width: min(46vw, 700px); z-index: 4; }
-.fl__title h1 { font-size: clamp(54px, 7.4vw, 128px); line-height: .9; font-weight: 400; font-stretch: 82%; letter-spacing: -.045em; margin: 0 0 4vh; color: var(--chalk); }
-.fl__title h1 .o { -webkit-text-stroke-width: 1.2px; font-style: italic; font-stretch: 100%; }
+.fl__title h1 { font-size: clamp(50px, 6.2vw, 110px); line-height: 1.0; font-weight: 400; font-stretch: 100%; letter-spacing: -.035em; margin: 0 0 4vh; color: var(--chalk); }
+.fl__title h1 .o { display: block; color: var(--chalk-2); -webkit-text-stroke: 0; font-style: italic; font-weight: 400; font-stretch: 100%; font-size: .62em; letter-spacing: -.02em; margin: .08em 0 .02em; }
 .fl__title h1 .r { display: block; font-weight: 500; font-stretch: 75%; }
 .fl__lede { max-width: 34ch; font-size: clamp(15px, 1.15vw, 18px); color: var(--chalk-2); margin: 0 0 0 clamp(0px, 7vw, 120px); }
 .fl__cue { margin: 5vh 0 0 clamp(0px, 7vw, 120px); color: var(--rose-n); }
-.w { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: .08em; margin-bottom: -.08em; }
+.w { display: inline-block; overflow: hidden; vertical-align: bottom; padding: .16em .04em .24em; margin: -.16em -.04em -.24em; }
 .w > span { display: inline-block; will-change: transform; }
 
 .fl__rail { position: absolute; left: var(--gut); bottom: 2.4vh; align-items: center; margin: 0; padding: 0; list-style: none; display: flex; gap: 14px; z-index: 4; color: var(--chalk-3); font-size: 10.5px; }
@@ -75,9 +77,9 @@ em { font-style: normal; }
 .fl__rail li.is-on { opacity: 1; color: var(--chalk); }
 .fl__rail li.is-on::before { background: var(--rose-n); border-color: var(--rose-n); }
 .fl__readout { position: absolute; right: var(--gut); top: 84px; z-index: 4; margin: 0; padding: 0; color: var(--chalk-2); font-size: 10.5px; white-space: pre; text-align: right; }
-.fl__src { position: absolute; right: var(--gut); bottom: 2.4vh; margin: 0; z-index: 4; color: var(--chalk-3); font-size: 10px; max-width: 46vw; text-align: right; }
+.fl__src { position: absolute; right: var(--gut); bottom: 14px; margin: 0; z-index: 4; color: var(--chalk-3); font-size: 9px; letter-spacing: .02em; white-space: nowrap; text-align: right; }
 /* the height key, as on a canopy map */
-.fl__key { position: absolute; right: var(--gut); bottom: calc(2.4vh + 26px); z-index: 4; margin: 0; display: grid; grid-template-columns: auto 160px; gap: 4px 12px; align-items: center; color: var(--chalk-2); font-size: 10px; }
+.fl__key { position: absolute; right: var(--gut); bottom: 44px; z-index: 4; margin: 0; display: grid; grid-template-columns: auto 160px; gap: 4px 12px; align-items: center; color: var(--chalk-2); font-size: 10px; }
 .fl__key b { font-weight: 400; color: var(--chalk); }
 .fl__ramp { display: block; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #052b45, #087078 22%, #22a07c 45%, #8cca46 70%, #edf173); }
 .fl__ticks { grid-column: 2; display: flex; justify-content: space-between; color: var(--chalk-3); font-size: 9.5px; }
@@ -136,7 +138,7 @@ html:not(.js) .fl .fl__rail, html:not(.js) .fl .fl__readout, html:not(.js) .fl .
   .fl__rail { display: none; }
   .fl__key { display: none; }
   .fl__readout { right: 16px; top: 62px; font-size: 9.5px; }
-  .fl__src { left: 14px; right: 14px; bottom: calc(6px + env(safe-area-inset-bottom)); max-width: none; text-align: left; font-size: 7.5px; line-height: 1.35; letter-spacing: .02em; color: rgba(245,241,242,.5); }
+  .fl__src { white-space: normal; left: 14px; right: 14px; bottom: calc(6px + env(safe-area-inset-bottom)); max-width: none; text-align: left; font-size: 7.5px; line-height: 1.35; letter-spacing: .02em; color: rgba(245,241,242,.5); }
   /* phone: each chapter in its own glass card, clear of the credit */
   .co, .co[data-place], .fl__tail, .fl__title { top: auto; bottom: calc(34px + env(safe-area-inset-bottom)); left: 12px; right: 12px; width: auto; padding: 16px 16px 15px; border-radius: 20px;
     background: linear-gradient(180deg, rgba(20,34,56,.62), rgba(10,22,38,.74)); border: 1px solid rgba(245,241,242,.14);
@@ -283,3 +285,5 @@ html:not(.js) .fl .fl__rail, html:not(.js) .fl .fl__readout, html:not(.js) .fl .
   .fl__canvas { transition: none; }
   .w > span { transform: none !important; }
 }
+/* T + ā: kerning tucks the ā under the T's arm and its macron collides with the crossbar */
+.fl__title h1 [lang="mi"], .fl__title h1 [lang="mi"] * { font-kerning: none; font-feature-settings: "kern" 0; }
