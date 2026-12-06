@@ -78,7 +78,7 @@ function thumb(t) {
 }
 export function indexRow(t, n) {
   const also = (t.also || []).length ? `<span class="ix__also">${t.also.map((a) => `<a href="${esc(a.url)}">${esc(a.label)}</a>`).join('')}</span>` : '';
-  return `<li class="ix__row${t.flagship ? ' ix__row--flag' : ''}"><a class="ix__link" href="${esc(t.url)}"><span class="ix__n">${String(n).padStart(2, '0')}</span>${thumb(t)}<span class="ix__t">${esc(t.title)}</span><span class="ix__p">${esc(t.promise)}</span><span class="ix__s" data-status="${esc(t.status)}">${STATUS[t.status]} · ${NETWORK[t.network]}</span></a>${also}</li>`;
+  return `<li class="ix__row"><a class="ix__link" href="${esc(t.url)}"><span class="ix__n">${String(n).padStart(2, '0')}</span>${thumb(t)}<span class="ix__t">${esc(t.title)}</span><span class="ix__p">${esc(t.promise)}</span><span class="ix__s" data-status="${esc(t.status)}">${STATUS[t.status]}</span></a>${also}</li>`;
 }
 export function editorial(data) {
   let n = 0;
@@ -92,4 +92,20 @@ ${[...flags, ...rest].map((t) => indexRow(t, ++n)).join('\n')}
 </ol>
 </section>`;
   }).join('\n');
+}
+
+// highlights on the lab home (#studios): the flagships, as plain cards in one even grid
+export function highlights(data) {
+  const first = ['waitomo-glowworm-caves', 'paint-studio__combined', 'manu'];
+  const rank = (t) => { const i = first.indexOf(t.slug); return i < 0 ? 9 : i; };
+  return data.tools.filter((t) => t.flagship && t.still && t.url !== '/#flight').sort((a, b) => rank(a) - rank(b)).slice(0, 6).map((t) => `<li class="hl__card"><a href="${esc(t.url)}"><span class="hl__img"><img src="${esc(t.still)}" width="${t.still_w}" height="${t.still_h}" loading="lazy" decoding="async" alt="${esc(t.still_alt)}"></span><span class="hl__meta mono" data-status="${esc(t.status)}">${STATUS[t.status]}</span><span class="hl__t">${esc(t.title)}</span><span class="hl__p">${esc(t.promise)}</span></a></li>`).join('\n');
+}
+
+// the archive on /catalogue/: pages kept reachable but off the listings until they are upgraded
+export function archive(data) {
+  const list = data.archive || [];
+  return `<details class="archive__box"><summary><h2 id="archive-h">Archive</h2><span>${list.length} older or unfinished pages, kept reachable while they wait for an upgrade</span></summary>
+<ul class="archive__list" role="list">
+${list.map((a) => `<li><a href="${esc(a.url)}">${esc(a.title)}</a><span class="mono">${esc(a.was)}</span></li>`).join('\n')}
+</ul></details>`;
 }

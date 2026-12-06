@@ -215,3 +215,20 @@ html.lenis,html.lenis body{height:auto}
   .hero__plate span{font-size:12px}
   .legend{flex-direction:column;gap:8px}
 }
+
+/* curated set: anchors clear the sticky finder; archive collapsed at the foot */
+html{scroll-padding-top:120px}
+.group,.anchor,#archive{scroll-margin-top:120px}
+.group__head h2{font-size:clamp(30px,3.2vw,48px)}
+.archive{padding-top:clamp(56px,7vw,110px);padding-bottom:40px}
+.archive__box summary h2,.archive__list a{color:inherit}
+.archive__box{border-top:1px solid #33212F1f;padding-top:24px}
+.archive__box summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;list-style:none}
+.archive__box summary::-webkit-details-marker{display:none}
+.archive__box summary h2{font-size:clamp(26px,2.6vw,36px);font-weight:500;letter-spacing:-.04em}
+.archive__box summary h2::after{content:" +";color:var(--mauve)}
+.archive__box[open] summary h2::after{content:" −"}
+.archive__box summary span{color:var(--mauve);font-size:15px}
+.archive__list{list-style:none;padding:0;margin:24px 0 0;columns:3 260px;column-gap:32px}
+.archive__list li{break-inside:avoid;display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #33212F12;font-size:15px}
+.archive__list .mono{font-family:var(--mono,'IBM Plex Mono',monospace);font-size:11px;color:var(--mauve);text-align:right}
