@@ -237,6 +237,7 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script>
   (() => {
     'use strict';
@@ -380,52 +381,70 @@
     const cedarSlat = makeCedarSlatTex();
     const pohutukawaTex = makePohutukawaCardTex();
 
-    // === PROCEDURAL HDRI ENVIRONMENT (PMREM) WITH CLOUDS & PACIFIC SUN ===
+    // === WEBGL2-SAFE EQUIRECTANGULAR HDRI ENVIRONMENT (PMREM) ===
     const pmrem = new THREE.PMREMGenerator(renderer);
     pmrem.compileEquirectangularShader();
 
     function buildEnvMap(mode, sunElevDeg) {
-      const envScene = new THREE.Scene();
-      const skyGeo = new THREE.SphereGeometry(140, 40, 24);
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
       const isClay = mode === 'clay', isPhoto = mode === 'photo';
-      const rad = THREE.MathUtils.degToRad(sunElevDeg);
-      const sunDir = new THREE.Vector3(Math.cos(rad) * 0.62, Math.sin(rad), -Math.cos(rad) * 0.78).normalize();
       const golden = 1.0 - THREE.MathUtils.clamp((sunElevDeg - 8) / 36, 0, 1);
 
-      const skyMat = new THREE.ShaderMaterial({
-        side: THREE.BackSide,
-        uniforms: {
-          uSunDir: { value: sunDir },
-          uTop: { value: new THREE.Color(isClay ? 0xebebec : isPhoto ? new THREE.Color().setRGB(0.06 + golden * 0.08, 0.32 - golden * 0.10, 0.68 - golden * 0.18) : 0x3b84c2) },
-          uHorizon: { value: new THREE.Color(isClay ? 0xf6f6f5 : isPhoto ? new THREE.Color().setRGB(0.95, 0.87 - golden * 0.16, 0.80 - golden * 0.28) : 0xd8eaf2) },
-          uGround: { value: new THREE.Color(isClay ? 0xd2d2d4 : isPhoto ? 0x167880 : 0x268690) },
-          uSunIntensity: { value: isClay ? 0.45 : isPhoto ? 7.2 : 3.2 },
-          uClouds: { value: isClay ? 0.0 : isPhoto ? 0.72 : 0.22 }
-        },
-        vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-        fragmentShader: `
-          varying vec3 vDir; uniform vec3 uSunDir, uTop, uHorizon, uGround; uniform float uSunIntensity, uClouds;
-          float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
-          float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
-          void main() {
-            float y = vDir.y;
-            vec3 col = y > 0.0 ? mix(uHorizon, uTop, pow(y, 0.46)) : mix(uHorizon, uGround, pow(-y, 0.40));
-            float sd = max(dot(normalize(vDir), uSunDir), 0.0);
-            if (y > 0.04 && uClouds > 0.01) {
-              vec2 uv = vDir.xz / (y + 0.15) * 1.4;
-              float c = n(uv) * 0.65 + n(uv * 2.4) * 0.35;
-              col = mix(col, vec3(1.0, 0.98, 0.94), smoothstep(0.52, 0.78, c) * uClouds);
-            }
-            col += vec3(1.0, 0.80, 0.56) * pow(sd, 10.0) * 0.45 * (uSunIntensity / 4.5);
-            col += vec3(1.0, 0.96, 0.88) * pow(sd, 220.0) * uSunIntensity;
-            gl_FragColor = vec4(col, 1.0);
-          }
-        `
-      });
-      envScene.add(new THREE.Mesh(skyGeo, skyMat));
-      const rt = pmrem.fromScene(envScene, 0.025);
-      skyGeo.dispose(); skyMat.dispose();
-      return rt.texture;
+      const grad = ctx.createLinearGradient(0, 0, 0, 256);
+      if (isClay) {
+        grad.addColorStop(0.0, '#f4f4f2');
+        grad.addColorStop(0.48, '#fbfbfa');
+        grad.addColorStop(0.52, '#e4e4e2');
+        grad.addColorStop(1.0, '#cfcfcd');
+      } else if (isPhoto) {
+        const topR = Math.round(28 + golden * 44), topG = Math.round(98 - golden * 22), topB = Math.round(182 - golden * 36);
+        const horR = 248, horG = Math.round(228 - golden * 34), horB = Math.round(206 - golden * 58);
+        grad.addColorStop(0.0, `rgb(${topR},${topG},${topB})`);
+        grad.addColorStop(0.32, `rgb(${Math.round((topR + horR) * 0.52)},${Math.round((topG + horG) * 0.56)},${Math.round((topB + horB) * 0.58)})`);
+        grad.addColorStop(0.50, `rgb(${horR},${horG},${horB})`);
+        grad.addColorStop(0.56, '#36a8b2');
+        grad.addColorStop(1.0, '#166878');
+      } else {
+        grad.addColorStop(0.0, '#4692cc');
+        grad.addColorStop(0.46, '#d8ecf4');
+        grad.addColorStop(0.52, '#42b0b8');
+        grad.addColorStop(1.0, '#1e7688');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 256);
+
+      if (!isClay) {
+        // Soft Pacific cloud bands for crisp titanium-zinc roof reflections
+        const rand = mulberry32(isPhoto ? 771 : 331);
+        const cloudAlpha = isPhoto ? 0.34 : 0.16;
+        for (let i = 0; i < 42; i++) {
+          const cx = rand() * 512, cy = 22 + rand() * 88;
+          const rx = 26 + rand() * 64, ry = 5 + rand() * 14;
+          const cg = ctx.createRadialGradient(cx, cy, 1, cx, cy, rx);
+          cg.addColorStop(0, `rgba(255, 252, 246, ${cloudAlpha})`);
+          cg.addColorStop(1, 'rgba(255, 252, 246, 0)');
+          ctx.fillStyle = cg;
+          ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ry / rx); ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        }
+        // Glowing Pacific sun disc
+        const sunX = 330;
+        const sunY = THREE.MathUtils.clamp(128 - (sunElevDeg / 90) * 118, 18, 118);
+        const sg = ctx.createRadialGradient(sunX, sunY, 2, sunX, sunY, 56);
+        sg.addColorStop(0.0, 'rgba(255, 252, 240, 1.0)');
+        sg.addColorStop(0.16, 'rgba(255, 236, 196, 0.85)');
+        sg.addColorStop(0.48, 'rgba(255, 210, 150, 0.25)');
+        sg.addColorStop(1.0, 'rgba(255, 200, 140, 0.0)');
+        ctx.fillStyle = sg;
+        ctx.fillRect(sunX - 60, sunY - 60, 120, 120);
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      const rt = pmrem.fromEquirectangular(tex);
+      tex.dispose();
+      return rt;
     }
 
     // === PBR MATERIALS ===
@@ -471,6 +490,8 @@
 
     const hemiLight = new THREE.HemisphereLight(0xaad6f2, 0x1e6b76, 0.95);
     scene.add(hemiLight);
+    const ambientLight = new THREE.AmbientLight(0xd8ecf6, 0.42);
+    scene.add(ambientLight);
     const bounceLight = new THREE.DirectionalLight(0x6ad6dc, 0.62);
     bounceLight.position.set(-48, 16, 42);
     scene.add(bounceLight);
@@ -831,7 +852,54 @@
     scene.add(resortGroup);
 
     const heroVilla = buildWhaiVilla(true);
+    heroVilla.rotation.y = Math.PI;
     resortGroup.add(heroVilla);
+
+    // Load Hollywood-grade Blender 5.1 Catmull-Clark Sub-D Hero Whai Villa (.glb) when served over HTTP/HTTPS
+    if (typeof THREE.GLTFLoader === 'function') {
+      const gltfLoader = new THREE.GLTFLoader();
+      const blenderMatMap = {
+        Mat_TitaniumZinc: { photo: mats.zincTop, clay: clayMat },
+        Mat_CedarSoffit: { photo: mats.cedarSoffit, clay: clayDarkMat },
+        Mat_ArchWhite: { photo: mats.rib, clay: clayMat },
+        Mat_KwilaDeck: { photo: mats.deck, clay: clayDarkMat },
+        Mat_DeckEdge: { photo: mats.deckEdge, clay: clayMat },
+        Mat_DarkBronze: { photo: mats.mullion, clay: clayDarkMat },
+        Mat_LowIronGlass: { photo: mats.glass, clay: clayGlassMat },
+        Mat_Balustrade: { photo: mats.balustrade, clay: clayGlassMat },
+        Mat_OakFloor: { photo: mats.oakFloor, clay: clayDarkMat },
+        Mat_Travertine: { photo: mats.travertine, clay: clayMat },
+        Mat_BoucleLinen: { photo: mats.linen, clay: clayMat },
+        Mat_Terracotta: { photo: mats.terracotta, clay: clayMat },
+        Mat_WarmGlow: { photo: mats.warmEmit, clay: clayMat },
+        Mat_PoolWater: { photo: mats.poolWater, clay: clayDarkMat },
+        Mat_Piling: { photo: mats.piling, clay: clayDarkMat }
+      };
+      gltfLoader.load('./assets/whai-villa-hero.glb', (gltf) => {
+        const subD = gltf.scene;
+        subD.traverse((child) => {
+          if (!child.isMesh) return;
+          const rawName = (child.material && child.material.name) ? child.material.name.split('.')[0] : '';
+          const mapped = blenderMatMap[rawName];
+          const photoMat = mapped ? mapped.photo : mats.rib;
+          const clayM = mapped ? mapped.clay : clayMat;
+          child.material = photoMat;
+          const isTransparent = photoMat === mats.glass || photoMat === mats.balustrade || photoMat === mats.poolWater;
+          child.castShadow = !isTransparent;
+          child.receiveShadow = true;
+          registerMesh(child, photoMat, clayM);
+        });
+        const warmLamp = new THREE.PointLight(0xffca82, 4.2, 20, 1.5);
+        warmLamp.position.set(0, 3.25, -0.45);
+        subD.add(warmLamp);
+        heroVilla.visible = false;
+        resortGroup.add(subD);
+        document.getElementById('gpu-badge').textContent = renderer.capabilities.isWebGL2 ? 'WebGL2 · Sub-D' : 'WebGL · Sub-D';
+        if (currentStage !== 'split') applyVisualState(currentStage);
+      }, undefined, () => {
+        // Graceful fallback to procedural hero villa on file:// or offline
+      });
+    }
 
     function addTimberBridge(p1, p2, width = 2.65) {
       const dir = new THREE.Vector3().subVectors(p2, p1);
@@ -958,89 +1026,117 @@
           vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
           return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
         }
+        float fbm(vec2 p){
+          float v = 0.0, a = 0.5;
+          for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.08 + vec2(5.2, 1.3); a *= 0.5; }
+          return v;
+        }
         void main() {
           vec3 N = normalize(vNormal);
-          float joint = sin(vWorld.x * 0.92 + vWorld.z * 0.68 + noise(vWorld.xz * 0.24) * 3.2) * 0.5 + 0.5;
-          float strata = noise(vec2(vWorld.y * 0.62, (vWorld.x + vWorld.z) * 0.14));
-          vec3 basalt = vec3(0.22, 0.23, 0.24);
-          vec3 paleCliff = vec3(0.76, 0.74, 0.68);
-          vec3 rock = mix(basalt, paleCliff, smoothstep(0.26, 0.78, strata * 0.68 + joint * 0.32));
+          // Natural weathered Northland greywacke & basalt rock (zero zebra stripes!)
+          float rCoarse = fbm(vWorld.xz * 0.055 + vec2(vWorld.y * 0.08, -vWorld.y * 0.05));
+          float rFine = fbm(vWorld.xz * 0.28 + vec2(vWorld.y * 0.35, 0.0));
+          vec3 darkGreywacke = vec3(0.24, 0.25, 0.24);
+          vec3 warmOchreRock = vec3(0.48, 0.44, 0.37);
+          vec3 rock = mix(darkGreywacke, warmOchreRock, smoothstep(0.28, 0.78, rCoarse * 0.65 + rFine * 0.35));
 
-          float wetSplash = 1.0 - smoothstep(0.0, 2.4, vWorld.y);
-          rock = mix(rock, rock * 0.42, wetSplash);
-          float sandMask = (1.0 - smoothstep(0.4, 2.8, vWorld.y)) * smoothstep(0.60, 0.84, N.y);
-          vec3 coveSand = vec3(0.88, 0.80, 0.64);
-          float turfMask = smoothstep(0.54, 0.78, N.y) * smoothstep(3.2, 9.0, vWorld.y);
-          vec3 turf = mix(vec3(0.18, 0.30, 0.15), vec3(0.30, 0.42, 0.20), noise(vWorld.xz * 0.16));
+          // Damp tidal splash zone along the water's edge
+          float wetSplash = 1.0 - smoothstep(0.0, 1.8, vWorld.y);
+          rock = mix(rock, rock * 0.48, wetSplash);
 
-          vec3 albedo = mix(mix(rock, coveSand, sandMask), turf, turfMask);
+          // Golden Northland cove sand on gentle shoreline shelves
+          float sandMask = (1.0 - smoothstep(0.2, 2.4, vWorld.y)) * smoothstep(0.68, 0.90, N.y);
+          vec3 coveSand = vec3(0.84, 0.76, 0.60);
+
+          // Lush mottled Aotearoa coastal forest canopy (deep olive, fern, mānuka green)
+          float canopyVar = fbm(vWorld.xz * 0.09);
+          float canopyMicro = fbm(vWorld.xz * 0.42);
+          vec3 deepOlive = vec3(0.14, 0.24, 0.12);
+          vec3 coastalFern = vec3(0.24, 0.36, 0.17);
+          vec3 sunlitCanopy = vec3(0.32, 0.43, 0.21);
+          vec3 foliage = mix(deepOlive, coastalFern, smoothstep(0.25, 0.72, canopyVar));
+          foliage = mix(foliage, sunlitCanopy, smoothstep(0.55, 0.85, canopyMicro) * 0.55);
+          float turfMask = smoothstep(0.46, 0.74, N.y) * smoothstep(1.8, 5.2, vWorld.y);
+
+          vec3 albedo = mix(mix(rock, coveSand, sandMask), foliage, turfMask);
           float ndl = max(dot(N, uSunDir), 0.0);
           float hemi = N.y * 0.5 + 0.5;
-          vec3 lit = albedo * (vec3(0.28, 0.36, 0.46) * hemi + vec3(1.06, 0.95, 0.80) * ndl * 1.18);
-          float fogF = smoothstep(145.0, 440.0, length(cameraPosition - vWorld));
-          lit = mix(lit, uSkyHorizon, fogF * 0.72);
+          vec3 lit = albedo * (vec3(0.34, 0.42, 0.50) * hemi + vec3(1.04, 0.94, 0.82) * ndl * 1.12);
+          float fogF = smoothstep(130.0, 420.0, length(cameraPosition - vWorld));
+          lit = mix(lit, uSkyHorizon, fogF * 0.74);
           gl_FragColor = vec4(lit, 1.0);
         }
       `
     });
 
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x483d35, roughness: 0.96 });
-    const leafCardMat = new THREE.MeshStandardMaterial({ map: pohutukawaTex, alphaTest: 0.38, roughness: 0.86, side: THREE.DoubleSide });
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x52453b, roughness: 0.94 });
+    const leafCardMat = new THREE.MeshStandardMaterial({ map: pohutukawaTex, alphaTest: 0.36, roughness: 0.84, metalness: 0.0, side: THREE.DoubleSide });
     const cardPlacements = [];
+
+    function evalHeadlandHeight(x, z, rx, ry, rz, seed) {
+      const nx = x / rx, nz = z / rz;
+      // Asymmetrical dual-shoulder coastal headland ridge (no pointy cones!)
+      const r1 = Math.hypot(nx * 0.95 - 0.12, nz * 1.05);
+      const r2 = Math.hypot(nx * 1.15 + 0.36, nz * 0.90 - 0.14);
+      const b1 = Math.max(0, 1.0 - Math.pow(r1, 2.2));
+      const b2 = Math.max(0, 1.0 - Math.pow(r2, 2.0)) * 0.68;
+      const base = Math.max(b1, b2);
+      if (base <= 0.005) return -3.8;
+      const ridge = Math.sin(x * 0.065 + seed) * Math.cos(z * 0.055 - seed) * 0.14
+                  + Math.sin(x * 0.15 - z * 0.12 + seed * 1.7) * 0.06;
+      return Math.pow(base, 0.82) * ry * (1.0 + ridge);
+    }
 
     function addVolcanicHeadland(cx, cz, rx, ry, rz, rotY, seed) {
       const rand = mulberry32(seed);
       const g = new THREE.Group();
-      g.position.set(cx, -2.5, cz); g.rotation.y = rotY;
+      g.position.set(cx, -2.0, cz); g.rotation.y = rotY;
 
-      const geo = new THREE.PlaneGeometry(rx * 2.3, rz * 2.3, 56, 56);
+      const geo = new THREE.PlaneGeometry(rx * 2.4, rz * 2.4, 68, 68);
       geo.rotateX(-Math.PI / 2);
       const pos = geo.attributes.position;
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i), z = pos.getZ(i);
-        const r = Math.hypot(x / rx, z / rz);
-        const base = Math.max(0, 1.0 - Math.pow(r, 1.55));
-        const crag = Math.sin(x * 0.14 + z * 0.10) * 0.18 + Math.cos(x * 0.28 - z * 0.22) * 0.11;
-        const terrace = Math.sin(base * Math.PI * 3.0) * 0.04;
-        pos.setY(i, base > 0.01 ? (Math.pow(base, 0.74) + terrace) * ry * (1.0 + crag) : -3.8);
+        pos.setY(i, evalHeadlandHeight(x, z, rx, ry, rz, seed));
       }
       geo.computeVertexNormals();
       const cliff = new THREE.Mesh(geo, volcanicCliffMat);
       cliff.receiveShadow = true; g.add(cliff);
       coastGroup.add(g);
 
-      // Compute world-space gnarled pōhutukawa trunks & alpha-cut foliage cards along the ridge
+      // Wind-swept coastal pōhutukawa nestled along lower coastal ledges & headland shoulders (never giant hilltop lollipops!)
       const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
-      for (let t = 0; t < 16; t++) {
-        const a = t * 2.39996, rad = Math.sqrt(t / 16) * 0.65;
+      for (let t = 0; t < 22; t++) {
+        const a = t * 2.39996 + rand() * 0.4;
+        const rad = 0.38 + rand() * 0.42;
         const lx = Math.cos(a) * rx * rad, lz = Math.sin(a) * rz * rad;
-        const rNorm = Math.hypot(lx / rx, lz / rz);
-        const ly = Math.pow(Math.max(0.05, 1.0 - Math.pow(rNorm, 1.55)), 0.74) * ry - 2.6;
+        const h = evalHeadlandHeight(lx, lz, rx, ry, rz, seed);
+        if (h < 2.2 || h > ry * 0.72) continue;
+        const ly = h - 2.15;
         const wx = cx + lx * cosR + lz * sinR, wz = cz - lx * sinR + lz * cosR;
-        const sc = 1.6 + rand() * 1.1;
+        const sc = 0.55 + rand() * 0.42;
 
-        // Branching trunk
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24 * sc, 0.42 * sc, 2.8 * sc, 6), trunkMat);
-        trunk.position.set(wx, ly + 1.1 * sc, wz); trunk.rotation.set((rand() - 0.5) * 0.35, rand() * 6.28, (rand() - 0.5) * 0.35);
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.10 * sc, 0.22 * sc, 2.2 * sc, 6), trunkMat);
+        trunk.position.set(wx, ly + 0.95 * sc, wz);
+        trunk.rotation.set((rand() - 0.5) * 0.45, rand() * 6.28, (rand() - 0.5) * 0.45);
         coastGroup.add(trunk);
 
-        // 5 crossed alpha-cut pōhutukawa foliage + crimson blossom cards per tree
-        for (let k = 0; k < 5; k++) {
+        for (let k = 0; k < 4; k++) {
           cardPlacements.push({
-            x: wx + (rand() - 0.5) * 3.2 * sc,
-            y: ly + (2.3 + rand() * 1.2) * sc,
-            z: wz + (rand() - 0.5) * 3.2 * sc,
-            rx: (rand() - 0.5) * 0.7, ry: rand() * Math.PI * 2, rz: (rand() - 0.5) * 0.5,
-            s: (3.2 + rand() * 1.6) * sc
+            x: wx + (rand() - 0.5) * 2.6 * sc,
+            y: ly + (1.9 + rand() * 0.85) * sc,
+            z: wz + (rand() - 0.5) * 2.6 * sc,
+            rx: (rand() - 0.5) * 0.65, ry: rand() * Math.PI * 2, rz: (rand() - 0.5) * 0.45,
+            s: (2.8 + rand() * 1.4) * sc
           });
         }
       }
     }
 
-    addVolcanicHeadland(-104, -118, 58, 36, 44, 0.42, 101);
-    addVolcanicHeadland(130, -162, 72, 42, 50, -0.35, 202);
-    addVolcanicHeadland(-14, 90, 66, 26, 36, 0.12, 303);
-    addVolcanicHeadland(-162, -26, 46, 28, 38, 0.85, 404);
+    addVolcanicHeadland(-128, -142, 98, 22, 62, 0.32, 101);
+    addVolcanicHeadland(148, -182, 118, 26, 68, -0.28, 202);
+    addVolcanicHeadland(-18, 104, 88, 17, 46, 0.14, 303);
+    addVolcanicHeadland(-188, -32, 82, 19, 54, 0.72, 404);
 
     // Build single InstancedMesh for all alpha-cut Pōhutukawa foliage cards (1 draw call!)
     const cardGeo = new THREE.PlaneGeometry(1, 1);
@@ -1076,7 +1172,7 @@
 
     // === CAMERA PRESETS & DAMPED ORBIT + FLYTHROUGH ===
     const CAM_PRESETS = {
-      hero: { pos: new THREE.Vector3(0.0, 8.2, 23.0), target: new THREE.Vector3(0.0, 2.9, -1.0) },
+      hero: { pos: new THREE.Vector3(0.0, 8.8, 25.5), target: new THREE.Vector3(0.0, 2.9, -1.0) },
       bridge: { pos: new THREE.Vector3(0.0, 3.25, 14.5), target: new THREE.Vector3(0.0, 2.85, -4.0) },
       aerial: { pos: new THREE.Vector3(56.0, 48.0, 40.0), target: new THREE.Vector3(-2.0, 1.5, -56.0) },
       pavilion: { pos: new THREE.Vector3(32.0, 14.0, -118.0), target: new THREE.Vector3(6.0, 3.0, -156.0) },
@@ -1139,15 +1235,15 @@
 
     // === 3-STAGE PIPELINE + SPLIT WIPE CONTROLLER ===
     let currentStage = 'photo', sunElev = 34;
-    let envClay = null, envRender = null, envPhoto = null;
+    let envClayRT = null, envRenderRT = null, envPhotoRT = null;
 
     function rebuildEnvs() {
-      if (envClay) envClay.dispose();
-      if (envRender) envRender.dispose();
-      if (envPhoto) envPhoto.dispose();
-      envClay = buildEnvMap('clay', sunElev);
-      envRender = buildEnvMap('render', sunElev);
-      envPhoto = buildEnvMap('photo', sunElev);
+      if (envClayRT) envClayRT.dispose();
+      if (envRenderRT) envRenderRT.dispose();
+      if (envPhotoRT) envPhotoRT.dispose();
+      envClayRT = buildEnvMap('clay', sunElev);
+      envRenderRT = buildEnvMap('render', sunElev);
+      envPhotoRT = buildEnvMap('photo', sunElev);
     }
 
     function applyVisualState(mode) {
@@ -1171,7 +1267,7 @@
         sunLight.color.setHex(0xffffff); sunLight.intensity = 1.65;
         hemiLight.color.setHex(0xffffff); hemiLight.groundColor.setHex(0xc8c8cc); hemiLight.intensity = 1.20;
         scene.background = new THREE.Color(0xeaeae8); scene.fog.color.setHex(0xeaeae8); scene.fog.density = 0.0014;
-        scene.environment = envClay;
+        scene.environment = envClayRT ? envClayRT.texture : null;
       } else if (mode === 'render') {
         sunLight.color.setHex(0xfff8ec); sunLight.intensity = 2.45;
         hemiLight.color.setHex(0xc2e2f2); hemiLight.groundColor.setHex(0x2c8c94); hemiLight.intensity = 1.05;
@@ -1179,7 +1275,7 @@
         skyUniforms.uCloudOpacity.value = 0.16;
         waterUniforms.uSkyHorizon.value.setHex(0xe0eff4); waterUniforms.uSkyZenith.value.setHex(0x3a86c2);
         scene.background = null; scene.fog.color.setHex(0xd6eaf0); scene.fog.density = 0.0017;
-        scene.environment = envRender;
+        scene.environment = envRenderRT ? envRenderRT.texture : null;
       } else {
         sunLight.color.setRGB(1.0, 0.95 - golden * 0.18, 0.86 - golden * 0.34); sunLight.intensity = 3.15 - golden * 0.45;
         hemiLight.color.setHex(0xa8d4f0); hemiLight.groundColor.setHex(0x18606c); hemiLight.intensity = 0.92;
@@ -1190,7 +1286,7 @@
         waterUniforms.uSkyHorizon.value.copy(skyUniforms.uHorizon.value);
         waterUniforms.uSkyZenith.value.copy(skyUniforms.uTop.value);
         scene.background = null; scene.fog.color.copy(skyUniforms.uHorizon.value); scene.fog.density = 0.00165;
-        scene.environment = envPhoto;
+        scene.environment = envPhotoRT ? envPhotoRT.texture : null;
       }
     }
 
