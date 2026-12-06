@@ -57,6 +57,19 @@
  ],
  "tools": [
   {
+   "slug": "architecture-paint",
+   "title": "Architecture studio",
+   "promise": "Sketch rooms, upper floors, cladding, roof, glazing, deck and fittings on a site, with indicative quantities and cost.",
+   "group": "architecture",
+   "url": "/paint-studio/architecture.html",
+   "status": "prototype",
+   "network": "works-offline",
+   "flagship": true,
+   "also": [],
+   "still_fit": "cover",
+   "still": null
+  },
+  {
    "slug": "architecture",
    "title": "Architecture operations",
    "promise": "Run a practice's projects from first site visit to completion, with every stage, task and document in one place.",
@@ -257,6 +270,32 @@
    "status": "prototype",
    "network": "works-offline",
    "flagship": false,
+   "also": [],
+   "still_fit": "cover",
+   "still": null
+  },
+  {
+   "slug": "landscape-paint",
+   "title": "Landscape paint studio",
+   "promise": "Paint native planting, lawn, paths and a pond onto a site, scroll through the year, and see an indicative NZ plant list and cost.",
+   "group": "landscape",
+   "url": "/nz-planting-studio/paint-studio.html?studio=landscape",
+   "status": "prototype",
+   "network": "works-offline",
+   "flagship": true,
+   "also": [],
+   "still_fit": "cover",
+   "still": null
+  },
+  {
+   "slug": "landscape-combined",
+   "title": "House, pool and garden",
+   "promise": "Paint the garden around a house and pool so a client sees all three together, with pool and planting costs.",
+   "group": "landscape",
+   "url": "/nz-planting-studio/paint-studio.html?studio=combined",
+   "status": "prototype",
+   "network": "works-offline",
+   "flagship": true,
    "also": [],
    "still_fit": "cover",
    "still": null

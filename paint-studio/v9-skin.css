@@ -1,0 +1,52 @@
+/* Calm paint UI over the v9.2 engine. Old chrome stays in the DOM (the engine drives it) but is hidden. */
+:root{--plum:#240B21;--muted:#654A4E;--rose:#916A70;--chalk:#F5F1F2;--paper:#FFFDFB;--line:rgba(36,11,33,.12);--sans:'Instrument Sans',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace}
+html.pui body>:not(#canvas-wrap):not(#photo-backdrop):not(script):not(style):not(#pui):not(.modal-backdrop){position:absolute!important;left:-99999px!important;top:0!important;visibility:hidden!important}
+#pui{font-family:var(--sans);color:var(--plum);-webkit-font-smoothing:antialiased}
+#pui button{font:inherit;color:inherit}
+#pui .bar{position:fixed;top:0;left:0;right:0;height:56px;display:flex;align-items:center;gap:16px;padding:0 18px;background:rgba(255,253,251,.94);border-bottom:1px solid var(--line);z-index:50;backdrop-filter:blur(8px)}
+#pui .brand{font-weight:600;font-size:19px;text-decoration:none;color:var(--plum)}
+#pui .ttl{font-size:15px;color:var(--muted)}
+@media (max-width:1200px){#pui .ttl{display:none}}
+#pui nav{margin-left:auto;display:flex;gap:4px;background:var(--chalk);border-radius:999px;padding:4px}
+#pui nav a{font-size:14px;text-decoration:none;color:var(--muted);padding:7px 14px;border-radius:999px;white-space:nowrap}
+#pui nav a[aria-current]{background:var(--plum);color:var(--paper)}
+#pui .rail{position:fixed;top:68px;left:12px;bottom:12px;width:78px;display:flex;flex-direction:column;gap:2px;padding:8px 6px;background:rgba(255,253,251,.94);border-radius:18px;box-shadow:0 6px 24px rgba(36,11,33,.12);overflow:auto;z-index:50}
+#pui .tool{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:60px;padding:7px 2px;border:0;border-radius:13px;background:none;cursor:pointer;font-size:11.5px;line-height:1.15;color:var(--muted);text-align:center}
+#pui .tool svg{width:24px;height:24px}
+#pui .tool:hover{background:var(--chalk)}
+#pui .tool[aria-pressed=true]{background:var(--plum);color:var(--paper)}
+#pui .rail hr{border:0;border-top:1px solid var(--line);margin:4px 8px}
+#pui .panel{position:fixed;top:68px;right:12px;bottom:12px;width:286px;padding:16px 16px 24px;background:rgba(255,253,251,.96);border-radius:18px;box-shadow:0 6px 24px rgba(36,11,33,.12);overflow:auto;z-index:50}
+#pui h2{font-size:13px;font-weight:600;margin:18px 0 9px}
+#pui h2:first-child{margin-top:0}
+#pui .chips{display:flex;flex-wrap:wrap;gap:6px}
+#pui .chips.col{flex-direction:column}
+#pui .chip{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:8px 10px;min-height:44px;cursor:pointer;font-size:13.5px;text-align:left}
+#pui .chips.col .chip{width:100%}
+#pui .chip i{width:14px;height:14px;border-radius:50%;flex:none}
+#pui .chip small{display:block;color:var(--muted);font-size:11.5px}
+#pui .chip[aria-pressed=true]{border-color:var(--plum);box-shadow:inset 0 0 0 1px var(--plum);background:var(--chalk)}
+#pui label.sl{display:block;font-size:13.5px;margin:8px 0}
+#pui label.sl span{float:right;color:var(--muted)}
+#pui input[type=range]{width:100%;accent-color:var(--plum);height:30px}
+#pui .bloom,#pui .empty{font-size:13px;color:var(--muted)}
+#pui table{width:100%;border-collapse:collapse;font-size:13px}
+#pui td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+#pui td.n,#pui td.c{text-align:right;white-space:nowrap;padding-left:8px}
+#pui td small{color:var(--rose);display:block;font-size:11.5px}
+#pui tr.total td{font-weight:600;border-bottom:0;padding-top:10px}
+#pui .mono{font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.45}
+#pui .hint{position:fixed;top:68px;left:50%;transform:translateX(-50%);background:rgba(255,253,251,.94);border-radius:999px;padding:9px 16px;font-size:14px;box-shadow:0 4px 18px rgba(36,11,33,.1);z-index:49;white-space:nowrap;pointer-events:none}
+#pui .note{position:fixed;left:102px;bottom:14px;font-family:var(--mono);font-size:11px;color:var(--paper);background:rgba(36,11,33,.55);padding:5px 9px;border-radius:6px;z-index:49;pointer-events:none}
+#pui .acts{position:fixed;right:310px;bottom:14px;display:flex;gap:8px;z-index:49}
+#pui .pill{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:10px 16px;font-size:14px;cursor:pointer;min-height:44px}
+#pui nav a .s{display:none}
+@media (max-width:760px){
+ #pui .bar{height:52px;padding:0 12px;gap:10px}#pui .ttl{display:none}#pui nav a .l{display:none}#pui nav a .s{display:inline}#pui nav a{padding:6px 10px;font-size:13px}
+ #pui .rail{top:auto;left:0;right:0;bottom:30vh;width:auto;height:76px;flex-direction:row;border-radius:0;overflow-x:auto;padding:6px}
+ #pui .rail hr{display:none}#pui .tool{min-width:66px;min-height:60px;font-size:11.5px}
+ #pui .panel{top:auto;left:0;right:0;bottom:0;width:auto;height:30vh;border-radius:0}
+ #pui .hint{top:60px;font-size:12.5px;white-space:normal;width:max-content;max-width:88%;text-align:center}
+ #pui .acts{right:10px;bottom:auto;top:104px}#pui .pill{padding:8px 12px;min-height:40px;font-size:13px}
+ #pui .note{left:10px;bottom:calc(30vh + 84px);font-size:10px}
+}

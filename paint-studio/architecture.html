@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Architecture studio · assembl</title>
+<meta name="description" content="Sketch a NZ house on a site: rooms, upper floor, cladding, roof, glazing, deck and fittings, with indicative quantities and cost.">
+<link rel="stylesheet" href="./studio.css">
+<script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
+</head>
+<body>
+<script type="module">
+import { Studio, THREE, nzd, NZ_SURFACES } from './core.mjs';
+import { shell, railButtons } from './ui.mjs';
+import { CLADDING, ROOFING, FITTINGS, buildModule, buildDeck, buildFitting, moduleQuantities } from './arch.mjs';
+
+const ui = shell({ studio: 'architecture', title: 'Architecture studio' });
+const KWILA = NZ_SURFACES.find(s => s.id === 'kwila');
+const S = { tool: 'room', clad: 'cedar-shakes', roof: 'standing-seam', form: 'gable', fit: 'pergola', mods: [], decks: [], fits: [] };
+const group = new THREE.Group();
+let st, ghost = null, dragFrom = null;
+const snap = v => Math.round(v * 2) / 2;
+function rebuild() {
+  st.scene.remove(group); group.clear();
+  S.mods.forEach((m, i) => { const g = buildModule(m, st); g.traverse(o => { o.userData.mod = i; }); group.add(g); });
+  S.decks.forEach((d, i) => { const g = buildDeck(d, st); g.traverse(o => { o.userData.deck = i; }); group.add(g); });
+  S.fits.forEach((f, i) => { const g = buildFitting(f, st); g.traverse(o => { o.userData.fit = i; }); group.add(g); });
+  st.scene.add(group);
+  st.blocked = [...S.mods, ...S.decks].map(r => ({ x0: Math.min(r.x0, r.x1), x1: Math.max(r.x0, r.x1), z0: Math.min(r.z0, r.z1), z1: Math.max(r.z0, r.z1) }));
+  renderCost();
+}
+function pickObject(e) {
+  const ray = st.hitFrom(e); const h = ray.intersectObject(group, true)[0];
+  return h ? { ...h.object.userData, face: h.face, point: h.point, n: h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : null } : null;
+}
+function rectTool(kind) {
+  return {
+    id: kind, paints: true, radius: 0.4,
+    onDown: p => { dragFrom = { x: snap(p.x), z: snap(p.z) }; ghost = new THREE.Mesh(new THREE.BoxGeometry(1, kind === 'deck' ? 0.2 : 2.7, 1), new THREE.MeshBasicMaterial({ color: '#916A70', transparent: true, opacity: 0.35 })); st.scene.add(ghost); },
+    onMove: p => { const x0 = dragFrom.x, z0 = dragFrom.z, x1 = snap(p.x), z1 = snap(p.z); const w = Math.max(0.5, Math.abs(x1 - x0)), d = Math.max(0.5, Math.abs(z1 - z0)); const hh = kind === 'deck' ? 0.2 : 2.7; ghost.scale.set(w, 1, d); ghost.position.set((x0 + x1) / 2, st.groundY((x0 + x1) / 2, (z0 + z1) / 2) + hh / 2, (z0 + z1) / 2); },
+    onUp: p => {
+      st.scene.remove(ghost); ghost = null; if (!p) return;
+      const r = { x0: Math.min(dragFrom.x, snap(p.x)), x1: Math.max(dragFrom.x, snap(p.x)), z0: Math.min(dragFrom.z, snap(p.z)), z1: Math.max(dragFrom.z, snap(p.z)) };
+      if (r.x1 - r.x0 < 2 || r.z1 - r.z0 < 2) return;   // ignore taps and slivers
+      st.snapshot();
+      if (kind === 'room') S.mods.push({ ...r, storeys: 1, clad: S.clad, roof: S.roof, form: S.form, glaze: {} }); else S.decks.push(r);
+      st.plants = st.plants.filter(q => !(q.x > r.x0 && q.x < r.x1 && q.z > r.z0 && q.z < r.z1)); st.rebuildPlants();
+      rebuild();
+    },
+  };
+}
+const TOOLS = {
+  look: { id: 'look', paints: false },
+  room: rectTool('room'), deck: rectTool('deck'),
+  storey: { id: 'storey', paints: true, radius: 0.3, onDown: (p, e) => { const h = pickObject(e); if (h?.mod == null) return; st.snapshot(); const m = S.mods[h.mod]; m.storeys = m.storeys === 1 ? 2 : 1; rebuild(); } },
+  clad: { id: 'clad', paints: true, radius: 0.3, onDown: (p, e) => { const h = pickObject(e); if (h?.mod == null) return; st.snapshot(); S.mods[h.mod].clad = S.clad; rebuild(); } },
+  roof: { id: 'roof', paints: true, radius: 0.3, onDown: (p, e) => { const h = pickObject(e); if (h?.mod == null) return; st.snapshot(); Object.assign(S.mods[h.mod], { roof: S.roof, form: S.form }); rebuild(); } },
+  glass: { id: 'glass', paints: true, radius: 0.3, onDown: (p, e) => { const h = pickObject(e); if (h?.mod == null || !h.n) return; const n = h.n; if (Math.abs(n.y) > 0.5) return; const f = Math.abs(n.x) > Math.abs(n.z) ? (n.x > 0 ? 'e' : 'w') : (n.z > 0 ? 's' : 'n'); st.snapshot(); const m = S.mods[h.mod]; m.glaze[f] = !m.glaze[f]; rebuild(); } },
+  fitting: { id: 'fitting', paints: true, radius: 0.6, onDown: p => { st.snapshot(); S.fits.push({ id: S.fit, x: p.x, z: p.z, rot: 0 }); rebuild(); } },
+  erase: { id: 'erase', paints: true, radius: 0.4, onDown: (p, e) => { const h = pickObject(e); if (!h) return; st.snapshot(); if (h.fit != null) S.fits.splice(h.fit, 1); else if (h.deck != null) S.decks.splice(h.deck, 1); else if (h.mod != null) S.mods.splice(h.mod, 1); rebuild(); } },
+};
+const HINTS = { look: 'Drag to turn the view. Pinch or scroll to zoom.', room: 'Drag a rectangle on the ground to add a room.', storey: 'Tap a room to add or remove an upper floor.', clad: 'Choose a cladding, then tap a room.', roof: 'Choose a roof, then tap a room.', glass: 'Tap a wall to glaze it. Tap again to close it up.', deck: 'Drag a rectangle to add a deck.', fitting: 'Choose a fitting, then tap where it goes.', erase: 'Tap a room, deck or fitting to remove it.' };
+
+st = new Studio({
+  canvasWrap: ui.stage, camera: [14, 20, 30], cameraMobile: [13, 27, 23], target: [0, 1, -2], month: 0,
+  flat: [{ x0: -14, x1: 14, z0: -13, z1: 6, h: 0 }],
+  snapshot: () => JSON.stringify({ mods: S.mods, decks: S.decks, fits: S.fits }),
+  restore: h => { if (h) { Object.assign(S, JSON.parse(h)); rebuild(); } },
+});
+const press = railButtons(ui.rail, [{ id: 'look', label: 'Look around' }, '-', { id: 'room', label: 'Add room' }, { id: 'storey', label: 'Upper floor' }, { id: 'clad', label: 'Cladding' }, { id: 'roof', label: 'Roof' }, { id: 'glass', label: 'Glazing' }, { id: 'deck', label: 'Deck' }, { id: 'fitting', label: 'Fittings' }, '-', { id: 'erase', label: 'Remove' }], id => pick(id));
+function pick(id) { S.tool = id; press(id); st.setPaintMode(id !== 'look'); ui.hint.textContent = HINTS[id]; renderPanel(); }
+st.bindPointer(() => TOOLS[S.tool]);
+document.getElementById('undo').onclick = () => st.undo();
+document.getElementById('clear').onclick = () => { st.snapshot(); S.mods = []; S.decks = []; S.fits = []; rebuild(); };
+
+function chips(list, key, sub) { return `<div class="chips col">${list.map(c => `<button class="chip" data-${key}="${c.id}" aria-pressed="${S[key] === c.id}"><i style="background:${c.swatch}"></i><span>${c.name}<small>${sub(c)}</small></span></button>`).join('')}</div>`; }
+function renderPanel() {
+  const t = S.tool; let h = '';
+  if (t === 'clad' || t === 'room') h += `<h2>Cladding</h2>` + chips(CLADDING, 'clad', c => c.rate ? nzd(c.rate) + '/m² installed' : 'no rate yet');
+  if (t === 'roof' || t === 'room') h += `<h2>Roof</h2>` + chips(ROOFING, 'roof', c => c.rate ? nzd(c.rate) + '/m² installed' : 'no rate yet') + `<div class="chips" style="margin-top:8px">${['gable', 'mono', 'flat'].map(f => `<button class="chip" data-form="${f}" aria-pressed="${S.form === f}">${{ gable: 'Gable', mono: 'Mono pitch', flat: 'Flat' }[f]}</button>`).join('')}</div>`;
+  if (t === 'fitting') h += `<h2>Fitting</h2>` + chips(FITTINGS, 'fit', c => nzd(c.price) + ' each');
+  if (t === 'deck') h += `<h2>Deck</h2><p class="empty">${KWILA.name}, ${nzd(KWILA.pricePerM2)}/m² from the planting studio price book.</p>`;
+  if (t === 'glass') h += `<h2>Glazing</h2><p class="empty">Glazed area is counted. There is no glazing rate in the price book yet, so it shows as no rate.</p>`;
+  ui.panel.innerHTML = h + `<h2>Quantities and cost</h2><div id="cost"></div>`;
+  ui.panel.querySelectorAll('[data-clad]').forEach(b => b.onclick = () => { S.clad = b.dataset.clad; renderPanel(); });
+  ui.panel.querySelectorAll('[data-roof]').forEach(b => b.onclick = () => { S.roof = b.dataset.roof; renderPanel(); });
+  ui.panel.querySelectorAll('[data-form]').forEach(b => b.onclick = () => { S.form = b.dataset.form; renderPanel(); });
+  ui.panel.querySelectorAll('[data-fit]').forEach(b => b.onclick = () => { S.fit = b.dataset.fit; renderPanel(); });
+  renderCost();
+}
+function renderCost() {
+  const el = document.getElementById('cost'); if (!el) return;
+  const q = moduleQuantities(S.mods);
+  const rows = [];
+  let floor = 0; for (const m of S.mods) floor += (m.x1 - m.x0) * (m.z1 - m.z0) * m.storeys;
+  for (const [id, a] of Object.entries(q.clad)) { const c = CLADDING.find(x => x.id === id); rows.push([c.name, c.src, a, c.rate]); }
+  for (const [id, a] of Object.entries(q.roof)) { const c = ROOFING.find(x => x.id === id); rows.push([c.name + ' roof', c.src, a, c.rate]); }
+  if (q.glass > 0) rows.push(['Glazing', 'Area of glazed walls', q.glass, null]);
+  let deck = 0; for (const d of S.decks) deck += (d.x1 - d.x0) * (d.z1 - d.z0);
+  if (deck) rows.push(['Deck', KWILA.name + ' · nzPlants.js', deck, KWILA.pricePerM2]);
+  const fitCount = {}; for (const f of S.fits) fitCount[f.id] = (fitCount[f.id] || 0) + 1;
+  if (!rows.length && !S.fits.length) { el.innerHTML = '<p class="empty">Drag on the ground to add your first room.</p>'; return; }
+  let total = 0, html = `<p class="empty" style="margin:0 0 8px">Floor area ${floor.toFixed(0)} m² across ${S.mods.length} room${S.mods.length === 1 ? '' : 's'}.</p><table>`;
+  for (const [n, src, a, rate] of rows) { const c = rate ? a * rate : null; if (c) total += c; html += `<tr><td>${n}<small>${src}${rate ? ' · ' + nzd(rate) + '/m²' : ''}</small></td><td class="n">${a.toFixed(0)} m²</td><td class="c">${c ? nzd(c) : 'no rate yet'}</td></tr>`; }
+  for (const [id, n] of Object.entries(fitCount)) { const f = FITTINGS.find(x => x.id === id); total += n * f.price; html += `<tr><td>${f.name}<small>gardenProps.js</small></td><td class="n">${n}</td><td class="c">${nzd(n * f.price)}</td></tr>`; }
+  html += `<tr class="total"><td>Indicative total</td><td></td><td class="c">${nzd(total)}</td></tr></table>
+  <p class="mono">Indicative envelope items only, excluding GST, structure, joinery, services and fees. Cladding and roof rates from the cladding and stone studio; deck and fittings from the planting studio price book. Not a quote and not a design sign-off.</p>`;
+  el.innerHTML = html;
+}
+// worked example
+Object.assign(S, {
+  mods: [
+    { x0: -9, x1: 1, z0: -10, z1: -3, storeys: 1, clad: 'cedar-shakes', roof: 'standing-seam', form: 'gable', glaze: { s: true } },
+    { x0: 1, x1: 7, z0: -10, z1: -1, storeys: 2, clad: 'abodo-battens', roof: 'standing-seam', form: 'mono', glaze: { s: true, e: true } },
+  ],
+  decks: [{ x0: -9, x1: 1, z0: -3, z1: 0.5 }],
+  fits: [{ id: 'pergola', x: -6.5, z: -1.2 }, { id: 'fireplace', x: -1.5, z: 2.6 }, { id: 'bollard', x: -10, z: 2 }, { id: 'bollard', x: 2.5, z: 4 }, { id: 'bollard', x: 9, z: 1 }],
+});
+rebuild();
+for (let z = 1.5; z <= 12; z += 2) for (let x = -15; x <= 15; x += 2.2) if (!st.isBlocked(x, z)) st.dab('lawn', x, z, 2.2);
+for (let x = -14; x <= 14; x += 1.2) st.dab('mix', x, 13.4, 1.2, { mix: [{ id: 'carex_testacea', w: 2 }, { id: 'harakeke', w: 1 }, { id: 'libertia', w: 2 }, { id: 'poa_cita', w: 1 }] });
+for (const [id, x, z] of [['pohutukawa', 12, 9], ['tikouka', -13, 6], ['nikau', 10, -9], ['nikau', 11.5, -6.5]]) st.dab('tree', x, z, 1.2, { species: id });
+st.rebuildAll();
+pick('room');
+window.studio = st; window.archState = S;
+</script>
+</body>
+</html>
