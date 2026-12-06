@@ -3,6 +3,8 @@ import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, Cyl
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { Fn, attribute, cameraPosition, clamp, cos, dot, float, mix, normalize, positionLocal, positionWorld, pow, sin, smoothstep as smoothstep$1, texture, time, uv as uv$1, vec3 } from 'three/tsl';
 import { coastalSpray } from './coastal-spray.mjs';
+import { buildPlant, builtHeight } from '../geometry/nzFlora.js';
+import { PLANT_MAP } from '../data/nzPlants.js';
 
 function makeSeededRand(seedInit) {
   let seed = seedInit >>> 0;
@@ -607,12 +609,58 @@ function buildBoundaryFenceAndBush(sharedUniforms, normalTextures, foliageTex) {
   bushMesh.instanceMatrix.needsUpdate = true;
   bushMesh.castShadow = true;
   bushMesh.receiveShadow = true;
-  group.add(bushMesh);
+  // Code-built native bush along the boundary (replaces the flat leaf-card hedge, which read as cardboard).
+  const bushGroup = buildNativeBushBackdrop(bushAnchors, rand2);
+  group.add(bushGroup);
   return {
     group: group,
     fenceSegments: fenceSegments,
-    bushMesh: bushMesh
+    bushMesh: bushGroup,
+    cardHedge: bushMesh
   };
+}
+// Layered native bush: tall canopy at the back, shrubs and flax in front, varied heights.
+// Plants come from geometry/nzFlora.js (ez-tree method, MIT, see paint-studio/CREDIT.md).
+function buildNativeBushBackdrop(anchors, rnd) {
+  const g = new Group();
+  const back = ["pohutukawa", "kowhai", "tikouka", "manuka", "pohutukawa", "ponga", "nikau"];
+  const front = ["koromiko", "harakeke", "manuka", "platts_black", "tororaro", "toetoe", "koromiko"];
+  const per = {};
+  const add = (id, x, z, h) => (per[id] ??= []).push([x, z, h, rnd() * 6.283]);
+  for (const a of anchors) {
+    const tall = a.h > 2.9;
+    const id = (tall ? back : front)[Math.floor(rnd() * 7)];
+    add(id, a.x, a.z, tall ? a.h * 1.35 : a.h * 0.75);
+    if (rnd() < 0.5) add(front[Math.floor(rnd() * 7)], a.x + (rnd() - 0.5) * 1.2, a.z + (rnd() - 0.5) * 1.2, 0.8 + rnd() * 0.9);
+  }
+  const o = new Object3D();
+  for (const id in per) {
+    const spec = PLANT_MAP[id]; if (!spec) continue;
+    const { body, flowers } = buildPlant(spec, 11);
+    for (const geo of [body, flowers]) { if (!geo) continue; const c = geo.attributes.color.array; for (let k = 0; k < c.length; k++) c[k] = Math.pow(c[k], 2.2); } // sRGB data → linear
+    const h0 = builtHeight(body);
+    const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: DoubleSide });
+    const parts = [new InstancedMesh(body, mat, per[id].length)];
+    if (flowers) parts.push(new InstancedMesh(flowers, new MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: DoubleSide }), per[id].length));
+    per[id].forEach(([x, z, h, r], i) => {
+      const sc = Math.max(0.4, h) / h0;
+      o.position.set(x, 0, z); o.rotation.set(0, r, 0); o.scale.set(sc, sc, sc); o.updateMatrix();
+      for (const m of parts) m.setMatrixAt(i, o.matrix);
+    });
+    for (const m of parts) { m.castShadow = true; m.receiveShadow = true; m.instanceMatrix.needsUpdate = true; g.add(m); }
+  }
+  // soft bush-clad hills beyond the neighbours
+  const hg = new CylinderGeometry(125, 125, 1, 96, 4, true);
+  const hp = hg.attributes.position;
+  for (let i = 0; i < hp.count; i++) {
+    const x = hp.getX(i), z = hp.getZ(i), a = Math.atan2(z, x), t = hp.getY(i) + 0.5;
+    hp.setY(i, t * (9 + 6 * Math.sin(a * 3 + 1) + 3 * Math.sin(a * 7 + 2) + 1.2 * Math.sin(a * 19)));
+  }
+  hg.computeVertexNormals();
+  const hills = new Mesh(hg, new MeshStandardMaterial({ color: "#4f6145", roughness: 1, side: DoubleSide }));
+  hills.position.y = -0.6;
+  g.add(hills);
+  return g;
 }
 function buildCoastalHorizonRidge() {
   const horizonGroup = new Group();

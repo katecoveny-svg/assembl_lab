@@ -3,7 +3,7 @@
 // replaces the controls. It drives the v9.2 page through its own (hidden) buttons, sliders and cards,
 // and reads cost from window.__nzStudio.getQuote(), so prices stay those in nzPlants.js / poolEngine.js.
 const Q = new URLSearchParams(location.search);
-const STUDIO = Q.get('studio') === 'combined' ? 'combined' : 'landscape';
+const STUDIO = ['combined', 'architecture'].includes(Q.get('studio')) ? Q.get('studio') : 'landscape';
 const $ = id => document.getElementById(id);
 const nzd = v => '$' + Math.round(v).toLocaleString('en-NZ');
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -18,9 +18,23 @@ const ICON = {
   feature: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
   erase: '<path d="m4 15 9-9 7 7-6 6H8l-4-4Zm5 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
   pool: '<path d="M4 8h16v9H4zM4 13c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1 4 .5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+  clad: '<path d="M5 4h14v16H5zM9 4v16M13 4v16M17 4v16" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+  fit: '<path d="M3 15h18M3 18h18M5 15v5M19 15v5M7 12V6h10v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  plan: '<path d="M4 4h16v16H4zM4 12h9V4M13 16v4" fill="none" stroke="currentColor" stroke-width="1.5"/>',
   house: '<path d="M4 10 12 4l8 6v10H4V10Zm6 10v-6h4v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
 };
-const TOOLS = [
+// Envelope rates (installed, per m², indicative) copied from architecture/cladding-stone-studio.html.
+const CLAD_RATES = { dark_cedar: { rate: 195, name: 'Western red cedar rate' }, colorsteel: { rate: 165, name: 'Standing seam Colorsteel rate' } };
+const ROOF_RATE = 165, KWILA = 195, DECK_M2 = 9.5 * 3.6, WALL_H = 2.8;
+const ARCH_TOOLS = [
+  { id: 'look', label: 'Look around', v9: 'orbit', hint: 'Drag to turn the view. Pinch or scroll to zoom.' }, '-',
+  { id: 'design', icon: 'house', label: 'House design', v9: 'orbit', hint: 'Choose a house design. Walls, doors and glazing come with it.' },
+  { id: 'clad', label: 'Cladding', v9: 'orbit', hint: 'Choose the cladding.' },
+  { id: 'fit', label: 'Deck and fittings', v9: 'place-prop', tab: 'props', hint: 'Choose a fitting, then tap where it goes.' },
+  { id: 'plan', label: 'Bring in a plan', v9: 'orbit', hint: 'Load a floor plan image or DXF to sit under the model.' },
+  '-', { id: 'erase', label: 'Rub out', v9: 'erase', hint: 'Drag to rub out planting and fittings.' },
+];
+const LAND_TOOLS = [
   { id: 'look', label: 'Look around', v9: 'orbit', hint: 'Drag to turn the view. Pinch or scroll to zoom.' }, '-',
   { id: 'mix', label: 'Native planting', v9: 'paint-mix', tab: 'compositions', hint: 'Drag across the ground to plant a native mix.' },
   { id: 'tree', label: 'Trees', v9: 'paint-plant', tab: 'plants', hint: 'Tap or drag to plant the chosen tree.' },
@@ -30,6 +44,7 @@ const TOOLS = [
   ...(STUDIO === 'combined' ? [{ id: 'pool', label: 'Pool', v9: 'orbit', hint: 'Choose a pool shell, finish and fence.' }, { id: 'house', label: 'House', v9: 'orbit', hint: 'Choose a house design and cladding.' }] : []),
   '-', { id: 'erase', label: 'Rub out', v9: 'erase', hint: 'Drag to rub out planting.' },
 ];
+const TOOLS = STUDIO === 'architecture' ? ARCH_TOOLS : LAND_TOOLS;
 
 function v9tool(t) { document.querySelector(`.tool-btn[data-tool="${t}"]`)?.click(); }
 function v9tab(t) { document.querySelector(`.tab-btn[data-tab="${t}"]`)?.click(); }
@@ -41,9 +56,9 @@ const S = { tool: 'mix' };
 let ui;
 
 function shell() {
-  const links = [['landscape', 'Landscape', '/nz-planting-studio/paint-studio.html?studio=landscape', 'Landscape'], ['combined', 'House, pool and garden', '/nz-planting-studio/paint-studio.html?studio=combined', 'Combined'], ['architecture', 'Architecture', '/paint-studio/architecture.html', 'Building']];
+  const links = [['landscape', 'Landscape', '/nz-planting-studio/paint-studio.html?studio=landscape', 'Landscape'], ['combined', 'House, pool and garden', '/nz-planting-studio/paint-studio.html?studio=combined', 'Combined'], ['architecture', 'Architecture', '/nz-planting-studio/paint-studio.html?studio=architecture', 'Building']];
   const root = document.createElement('div'); root.id = 'pui';
-  root.innerHTML = `<div class="bar"><a class="brand" href="/">assembl</a><span class="ttl">${STUDIO === 'combined' ? 'House, pool and garden' : 'Landscape paint studio'}</span>
+  root.innerHTML = `<div class="bar"><a class="brand" href="/">assembl</a><span class="ttl">${{ combined: 'House, pool and garden', architecture: 'Architecture studio', landscape: 'Landscape paint studio' }[STUDIO]}</span>
     <nav aria-label="Studios">${links.map(([id, t, h, s]) => `<a href="${h}" ${id === STUDIO ? 'aria-current="page"' : ''}><span class="l">${t}</span><span class="s">${s}</span></a>`).join('')}</nav></div>
     <div class="rail" role="toolbar" aria-label="Tools"></div><div class="hint" id="pui-hint"></div>
     <div class="note">Drawn live in your browser. Not a photograph.</div>
@@ -98,6 +113,18 @@ function renderPanel() {
       p.appendChild(chipList([...sel.options].map(o => ({ title: o.textContent, value: o.value, active: sel.value === o.value })), it => setSelect(id, it.value)));
     }
   }
+  if (t === 'design' || t === 'clad') {
+    const [id, title] = t === 'design' ? ['arch-preset', 'House design'] : ['cladding-select', 'Cladding'];
+    const sel = $(id); h(title);
+    p.appendChild(chipList([...sel.options].filter(o => o.value !== 'none').map(o => ({ title: o.textContent, sub: t === 'clad' ? (CLAD_RATES[o.value] ? nzd(CLAD_RATES[o.value].rate) + '/m² installed' : 'no rate yet') : '', value: o.value, active: sel.value === o.value })), it => { setSelect(id, it.value); setTimeout(() => cost(true), 300); }));
+  }
+  if (t === 'plan') {
+    h('Bring in a plan'); const b = document.createElement('button'); b.className = 'chip'; b.textContent = 'Choose a plan image or DXF'; b.onclick = () => $('btn-import-plan')?.click(); p.appendChild(b);
+  }
+  if (t === 'fit') {
+    h('Fitting');
+    p.appendChild(chipList(cards().map(c => ({ ...c, sub: c.sub.slice(0, 70) })), it => it.el.click()));
+  }
   if (t === 'house') {
     for (const [id, title] of [['arch-preset', 'House design'], ['cladding-select', 'Cladding']]) {
       const sel = $(id); if (!sel) continue; h(title);
@@ -105,6 +132,7 @@ function renderPanel() {
     }
     const e = document.createElement('p'); e.className = 'empty'; e.textContent = 'For rooms, roofs, glazing and envelope pricing, open the architecture studio.'; p.appendChild(e);
   }
+  if (STUDIO === 'architecture') { h('Quantities and cost'); const c = document.createElement('div'); c.id = 'pui-cost'; p.appendChild(c); cost(true); return; }
   if (['mix', 'tree', 'plant', 'surface', 'erase'].includes(t)) {
     const br = $('brush-size');
     if (br) { const l = document.createElement('label'); l.className = 'sl'; l.innerHTML = `Brush size <span>${(+br.value).toFixed(1)} m</span><input type="range" min="${br.min}" max="${br.max}" step="${br.step}" value="${br.value}">`; l.querySelector('input').oninput = e => { setRange('brush-size', e.target.value); l.querySelector('span').textContent = (+e.target.value).toFixed(1) + ' m'; }; p.appendChild(l); }
@@ -133,8 +161,26 @@ function bloom() {
 }
 
 let lastSig = '';
+function archCost(el) {
+  const s = window.__nzStudio, m = s.archEngine.getMetrics(), q = s.getQuote();
+  const clad = $('cladding-select').value, cr = CLAD_RATES[clad];
+  const wall = 4 * Math.sqrt(m.footprintM2) * WALL_H;
+  const rows = [
+    ['Floor area', m.preset.name, m.footprintM2.toFixed(0) + ' m²', undefined],
+    ['Walls, ' + $('cladding-select').selectedOptions[0].textContent, 'Wall area estimated from the footprint at ' + WALL_H + ' m high' + (cr ? ' · ' + cr.name + ' ' + nzd(cr.rate) + '/m²' : ''), wall.toFixed(0) + ' m²', cr ? wall * cr.rate : null],
+    ['Roof', 'Standing seam Colorsteel, assumed · ' + nzd(ROOF_RATE) + '/m²', m.roofAreaM2.toFixed(0) + ' m²', m.roofAreaM2 * ROOF_RATE],
+    ['Glazing and joinery', 'Part of the house design; no glazing rate in the price book yet', '', null],
+    ['Terrace deck', 'Weathered kwila · ' + nzd(KWILA) + '/m² (nzPlants.js)', DECK_M2.toFixed(0) + ' m²', DECK_M2 * KWILA],
+  ];
+  let total = 0, html = '<table>';
+  for (const [a, sub, n, c] of rows) { if (c) total += c; html += `<tr><td>${a}<small>${sub}</small></td><td class="n">${n}</td><td class="c">${c === undefined ? '' : c == null ? 'no rate yet' : nzd(c)}</td></tr>`; }
+  for (const i of q.featureItems) { total += i.subtotal; html += `<tr><td>${i.prop.name}<small>gardenProps.js</small></td><td class="n">${i.count}</td><td class="c">${nzd(i.subtotal)}</td></tr>`; }
+  html += `<tr class="total"><td>Indicative envelope total</td><td></td><td class="c">${nzd(total)}</td></tr></table><p class="mono">Indicative, excluding GST, structure, services and fees. Cladding and roof rates from the cladding and stone studio. Not a quote and not a design sign-off.</p>`;
+  el.innerHTML = html;
+}
 function cost(force) {
   const el = $('pui-cost'); if (!el) return;
+  if (STUDIO === 'architecture') return archCost(el);
   const q = window.__nzStudio.getQuote();
   const sig = [q.totalPlants, Math.round(q.subtotalExclGst)].join('|');
   if (sig === lastSig && !force && el.childElementCount) return; lastSig = sig;
@@ -157,9 +203,10 @@ function cost(force) {
 function tidyScene(s) {
   $('btn-plants-3d')?.click();
   const b = s.heroEnv?.boundary;
-  if (b?.bushMesh) b.bushMesh.visible = false;
+  if (b && !b.cardHedge && b.bushMesh) b.bushMesh.visible = false; // older v9.2 builds only
   if (b?.fenceSegments) for (const seg of b.fenceSegments) seg.mesh.position.y -= 0.22;
   if (STUDIO === 'combined') { try { s.setCamera(15, 13, 21, 1, 0.5, -3); } catch {} }
+  else if (STUDIO === 'architecture') { try { s.setCamera(4, 9, 12, -2, 1.5, -8); } catch {} }
   else { try { s.setCamera(13, 15, 22, 0, 0, -1); } catch {} }
 }
 
@@ -171,9 +218,12 @@ async function boot() {
   if (STUDIO === 'landscape') {
     setSelect('pool-preset', 'none');
     try { s.archEngine.setVisible(false); } catch {}
+    // the terrace pavers in front of the house become lawn when there is no house
+    try { s.engine.paintSurfacePolygon([{ x: -11.9, z: -10.4 }, { x: -1.1, z: -10.4 }, { x: -1.1, z: -5 }, { x: -11.9, z: -5 }], 0, 0.3); s.updateStatsUI?.(); } catch {}
   }
+  if (STUDIO === 'architecture') setSelect('pool-preset', 'none');
   tidyScene(s);
-  pick('mix');
+  pick(STUDIO === 'architecture' ? 'design' : 'mix');
   setInterval(() => { cost(); }, 1500);
   ui.panel.addEventListener('pointerdown', () => setTimeout(() => cost(true), 400));
   document.documentElement.classList.add('pui-ready');
