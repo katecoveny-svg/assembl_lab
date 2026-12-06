@@ -131,6 +131,7 @@ export function createPhotoMeshController({ scene, camera, renderer, onAttributi
 
     const { TilesRenderer } = tilesMod;
     tiles = new TilesRenderer(rootUrl);
+    if (new URLSearchParams(location.search).has('debug')) window.__aklTiles = tiles;
 
     // Attach Draco decoder for compressed Google 3D Tiles glTF meshes
     if (tiles.manager) {
@@ -138,9 +139,20 @@ export function createPhotoMeshController({ scene, camera, renderer, onAttributi
       if (gltfMod?.GLTFLoader) {
         const loader = new gltfMod.GLTFLoader(tiles.manager);
         loader.setDRACOLoader(draco);
-        tiles.manager.addHandler(/\.(gltf|glb)$/i, loader);
+        tiles.manager.addHandler(/\.(gltf|glb)(\?|$)/i, loader); // tile URLs carry ?session=, so no bare $
       }
     }
+
+    // Google hands out a session token once (in the root's child URL); every later tile request must carry it, or
+    // Google answers 400. Carry it forward on our relay URLs. The session is not a secret; the key stays on the server.
+    let session = '';
+    tiles.preprocessURL = (uri) => {
+      const u = new URL(uri, location.origin);
+      if (u.origin !== location.origin || !u.pathname.startsWith('/api/google-tiles/')) return uri;
+      const s = u.searchParams.get('session');
+      if (s) session = s; else if (session && !u.pathname.endsWith('/root.json')) u.searchParams.set('session', session);
+      return u.pathname + u.search;
+    };
 
     tiles.errorTarget = 8; // Crisp photogrammetry detail without overloading mobile GPUs
     tiles.maxDepth = 22;
