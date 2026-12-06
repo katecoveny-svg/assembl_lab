@@ -236,7 +236,7 @@ class BotanicalMeshBuilder {
   addStarFlower(center, faceDir, radius, petals, petalCol, centerCol, tipVal, part) {
     const fwd = faceDir.clone().normalize(), ref = Math.abs(fwd.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
     const u = new THREE.Vector3().crossVectors(fwd, ref).normalize(), v = new THREE.Vector3().crossVectors(fwd, u).normalize();
-    const blush = new THREE.Color('#f7e8ed');
+    const blush = this.blushOverride || new THREE.Color('#f7e8ed');
     for (let p = 0; p < petals; p++) {
       const a = (p / petals) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
       const pDir = u.clone().multiplyScalar(ca).addScaledVector(v, sa), pSide = u.clone().multiplyScalar(-sa).addScaledVector(v, ca);
@@ -741,6 +741,37 @@ function makeSprayAtlas(species) {
   const ctx = c.getContext('2d'); ctx.drawImage(a, 0, 0); ctx.drawImage(b, 512, 0);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
+// Individual leaves (ez-tree method, dgreenheck/ez-tree, MIT): small real leaf meshes clustered at twig ends, with
+// normals bent outward from the crown centre so the canopy shades as one soft rounded mass (no black cores).
+function addLeaf(b, at, dir, len, wid, col, colTip, crownC, tipVal) {
+  const d = dir.clone().normalize(), ref = Math.abs(d.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+  const side = new THREE.Vector3().crossVectors(d, ref).normalize();
+  const n = at.clone().sub(crownC).normalize().multiplyScalar(0.65).add(new THREE.Vector3(0, 0.45, 0)).normalize();
+  const tip = at.clone().addScaledVector(d, len), mid = at.clone().addScaledVector(d, len * 0.45);
+  const fold = n.clone().multiplyScalar(len * 0.06);
+  const i0 = b.addVertex(at.x, at.y, at.z, n.x, n.y, n.z, col, tipVal, 1);
+  const i1 = b.addVertex(mid.x + side.x * wid + fold.x, mid.y + side.y * wid + fold.y, mid.z + side.z * wid + fold.z, n.x, n.y, n.z, col, tipVal, 1);
+  const i2 = b.addVertex(mid.x - side.x * wid + fold.x, mid.y - side.y * wid + fold.y, mid.z - side.z * wid + fold.z, n.x, n.y, n.z, col, tipVal, 1);
+  const i3 = b.addVertex(mid.x + fold.x * 2.0, mid.y + fold.y * 2.0, mid.z + fold.z * 2.0, n.x, n.y, n.z, colTip, tipVal, 1);
+  const i4 = b.addVertex(tip.x, tip.y, tip.z, n.x, n.y, n.z, colTip, Math.min(1, tipVal + 0.05), 1);
+  b.addTri(i0, i1, i3); b.addTri(i0, i3, i2); b.addTri(i1, i4, i3); b.addTri(i3, i4, i2);
+}
+function addLeafCluster(b, at, out, P, rand, crownC, tipVal) {
+  const L = P.leaf, cA = new THREE.Color(), cB = new THREE.Color();
+  for (let k = 0; k < P.leavesPerTip; k++) {
+    const off = new THREE.Vector3((rand() - 0.5), (rand() - 0.35) * 0.8, (rand() - 0.5)).multiplyScalar(P.clusterR);
+    const p = at.clone().add(off);
+    const dir = out.clone().multiplyScalar(0.6).add(new THREE.Vector3((rand() - 0.5) * 1.6, 0.3 - P.weep * rand() * 1.6, (rand() - 0.5) * 1.6)).normalize();
+    const v = 0.82 + rand() * 0.3;
+    cA.copy(P.leafCol).multiplyScalar(v); cB.copy(P.leafTip).multiplyScalar(v);
+    addLeaf(b, p, dir, L * (0.75 + rand() * 0.5), L * P.leafW, cA, cB, crownC, tipVal);
+  }
+  // flowers at the tips: pōhutukawa crimson brushes, kōwhai yellow bells
+  if (rand() < P.flowerP) for (let f = 0; f < P.flowersPerTip; f++) {
+    const q = at.clone().add(new THREE.Vector3((rand() - 0.5), rand() * 0.6, (rand() - 0.5)).multiplyScalar(P.clusterR * 0.9));
+    b.blushOverride = P.flowerCol; b.addStarFlower(q, out.clone().add(new THREE.Vector3(0, P.weep ? -0.8 : 0.9, 0)).normalize(), P.flowerR, P.flowerPetals, P.flowerCol, P.flowerCol2, Math.min(1, tipVal + 0.08), 2); b.blushOverride = null;
+  }
+}
 function growTree(b, cards, P, rand) {
   const crownC = new THREE.Vector3(0, P.H * P.crownMid, 0);
   const grow = (p, dir, len, r, depth, tip0) => {
@@ -752,10 +783,12 @@ function growTree(b, cards, P, rand) {
     b.addBranch({ points: [p, mid, end], rStart: r, rEnd: r * 0.62, radialSegs: depth >= P.depth - 1 ? 8 : depth > 1 ? 5 : 4, color: P.bark, part: 0, tipStart: tip0, tipEnd: tip1 });
     if (depth <= 0) {
       const out = end.clone().sub(crownC).setY(0).normalize();
+      if (P.leafMode) { addLeafCluster(b, end, out, P, rand, crownC, tip1); return; }
       for (let k = 0; k < P.spraysPerTip; k++) addSprayCard(cards, end, out, P.spray * (0.8 + rand() * 0.45), tip1, rand);
       return;
     }
-    if (depth <= 2) { const out = mid.clone().sub(crownC).setY(0).normalize(); for (let k = 0; k < (depth <= 1 ? 2 : 1); k++) addSprayCard(cards, mid, out, P.spray * 0.9, tip0 + 0.1, rand); }
+    if (P.leafMode) { if (depth <= 1) addLeafCluster(b, mid, mid.clone().sub(crownC).setY(0).normalize(), { ...P, leavesPerTip: Math.round(P.leavesPerTip * 0.6), flowerP: 0 }, rand, crownC, tip0 + 0.1); }
+    else if (depth <= 2) { const out = mid.clone().sub(crownC).setY(0).normalize(); for (let k = 0; k < (depth <= 1 ? 2 : 1); k++) addSprayCard(cards, mid, out, P.spray * 0.9, tip0 + 0.1, rand); }
     const n = P.kids + (rand() < 0.4 ? 1 : 0);
     const base = rand() * Math.PI * 2;
     for (let i = 0; i < n; i++) {
@@ -768,12 +801,13 @@ function growTree(b, cards, P, rand) {
     }
   };
   // fill the crown volume so the canopy reads as one dense mass, not separate sprays on sticks
-  const fills = Math.round(P.H * 14);
+  const fills = Math.round(P.H * (P.leafMode ? 22 : 14));
   for (let k = 0; k < fills; k++) {
     const u = rand() * Math.PI * 2, v = Math.acos(2 * rand() - 1) * 0.75, rr = Math.pow(rand(), 0.4);
     const out = new THREE.Vector3(Math.sin(v) * Math.cos(u), Math.cos(v) * 0.6, Math.sin(v) * Math.sin(u));
     const at = crownC.clone().add(new THREE.Vector3(out.x * P.H * 0.55 * rr, out.y * P.H * 0.32 * rr, out.z * P.H * 0.55 * rr));
-    addSprayCard(cards, at, out.clone().setY(0).normalize(), P.spray * (0.85 + rand() * 0.4), 0.7 + rr * 0.25, rand);
+    if (P.leafMode) addLeafCluster(b, at, out.clone().setY(0).normalize(), P, rand, crownC, 0.7 + rr * 0.25);
+    else addSprayCard(cards, at, out.clone().setY(0).normalize(), P.spray * (0.85 + rand() * 0.4), 0.7 + rr * 0.25, rand);
   }
   for (let s = 0; s < P.stems; s++) {
     const az = (s / P.stems) * Math.PI * 2 + rand() * 0.8;
@@ -839,10 +873,13 @@ function buildSpeciesGeometry(plant) {
     const cards = new CardGeometryBuilder();
     cards.flowerShare = plant.archetype === 'pohutukawaTree' ? 0.62 : 0.7;
     const isPohu = plant.archetype === 'pohutukawaTree';
+    const leafP = EMBED ? (isPohu
+      ? { leafMode: true, leaf: 0.15, leafW: 0.22, leavesPerTip: 60, clusterR: 0.55, weep: 0, leafCol: new THREE.Color('#2a4a24'), leafTip: new THREE.Color('#4f6e3c'), flowerP: 0.6, flowersPerTip: 6, flowerR: 0.085, flowerPetals: 14, flowerCol: new THREE.Color('#c8121e'), flowerCol2: new THREE.Color('#ff3b3b') }
+      : { leafMode: true, leaf: 0.075, leafW: 0.3, leavesPerTip: 70, clusterR: 0.45, weep: 0.9, leafCol: new THREE.Color('#4a7a33'), leafTip: new THREE.Color('#8fb253'), flowerP: 0.6, flowersPerTip: 5, flowerR: 0.04, flowerPetals: 4, flowerCol: new THREE.Color('#f2bf16'), flowerCol2: new THREE.Color('#ffe066') }) : {};
     growTree(b, cards, isPohu
-      ? { H, stems: 3, stemLean: 0.5, trunkFrac: 0.32, r0: 0.15, depth: 5, kids: 2, spread: 0.60, rise: 0.10, outward: 0.45, lenRatio: 0.72, rRatio: 0.60, gnarl: 0.45, droop: 0.05, crownMid: 0.62, spray: 0.58, spraysPerTip: 7, bark: colTrunk }
-      : { H, stems: 2, stemLean: 0.22, trunkFrac: 0.36, r0: 0.085, depth: 5, kids: 2, spread: 0.55, rise: 0.22, outward: 0.25, lenRatio: 0.72, rRatio: 0.60, gnarl: 0.3, droop: 0.2, crownMid: 0.72, spray: 0.32, spraysPerTip: 9, bark: colTrunk }, rand);
-    extras.cardGeo = cards.build(true);
+      ? { ...leafP, H, stems: 3, stemLean: 0.5, trunkFrac: 0.32, r0: 0.15, depth: 5, kids: 2, spread: 0.60, rise: 0.10, outward: 0.45, lenRatio: 0.72, rRatio: 0.60, gnarl: 0.45, droop: 0.05, crownMid: 0.62, spray: 0.58, spraysPerTip: 7, bark: colTrunk }
+      : { ...leafP, H, stems: 2, stemLean: 0.22, trunkFrac: 0.36, r0: 0.085, depth: 5, kids: 2, spread: 0.55, rise: 0.22, outward: 0.25, lenRatio: 0.72, rRatio: 0.60, gnarl: 0.3, droop: 0.2, crownMid: 0.72, spray: 0.32, spraysPerTip: 9, bark: colTrunk }, rand);
+    extras.cardGeo = EMBED ? null : cards.build(true);
   } else if (plant.archetype === 'cabbageTree') {
     buildCabbageTree(b, H, rand);
   } else if (plant.archetype === 'treeFern') {
