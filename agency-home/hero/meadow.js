@@ -1,262 +1,249 @@
-// Instanced Dahlia & Wildflower Coastal Meadow for the assembl homepage garden.
-// One InstancedMesh (one draw call) per species: lush green basal foliage + slender curving stems +
-// sculpted 3D dahlia pompon rosettes & airy wildflower heads painted in a high-res procedural botanical atlas.
-// Rooted wind sway and smooth distance LOD run in the vertex stage for silky 60fps on desktop and phone.
+// Real 3D Sculpted Dahlia, Wildflower & Aotearoa Coastal Meadow (ZERO flat crossed alpha-card cutouts!).
+// Every dahlia, cosmos, poppy, delphinium spire and forget-me-not is built from real 3D cupped petal geometry
+// with botanical phyllotaxis, lush green foliage anchors, and vertex-colour shading.
+// Opaque instanced geometry (no alpha-test discard overhead) = smoother 60fps on desktop and mobile GPUs!
 import * as THREE from '../pavilion/vendor/three.webgpu.min.js';
 
-const { Fn, vec3, float, sin, mix, clamp, smoothstep, dot, pow, normalize, positionLocal, positionWorld, cameraPosition, time, uv, texture, attribute, max } = THREE.TSL;
+const { Fn, vec3, float, sin, mix, clamp, smoothstep, dot, pow, normalize, positionLocal, positionWorld, cameraPosition, time, attribute, max } = THREE.TSL;
 
-// 12-species jewel-toned Dahlia, Wildflower & Aotearoa Coastal Palette
-// Atlas cells (0..7): 0=Dahlia rosette, 1=Hebe/Salvia spire, 2=Forget-me-not cluster, 3=Cosmos saucer,
-//                     4=Poppy cup, 5=Rengarenga/star spray, 6=Harakeke spike, 7=Carex sedge tuft
+// Balanced editorial garden palette — rich jewel tones & soft pastels anchored in deep emerald-olive foliage
 const SPECIES = [
-  // Sculptural Coloured Dahlias (luminous jewel & summer cutting-garden tones, full 3D multi-plane rosette heads)
-  { id: 'dahlia-crimson', cell: 0, dahlia: true, head: '#d91e48', centre: '#6e0b22', stem: '#2c5422', h: [0.44, 0.72], heads: 2, size: 0.135, leaf: 0.42 },
-  { id: 'dahlia-coral',   cell: 0, dahlia: true, head: '#ff8a6b', centre: '#d9482e', stem: '#325c26', h: [0.42, 0.70], heads: 2, size: 0.132, leaf: 0.42 },
-  { id: 'dahlia-magenta', cell: 0, dahlia: true, head: '#eb3d96', centre: '#85124e', stem: '#2d5623', h: [0.42, 0.70], heads: 2, size: 0.132, leaf: 0.40 },
-  { id: 'dahlia-gold',    cell: 0, dahlia: true, head: '#ffbe26', centre: '#d46212', stem: '#355f27', h: [0.42, 0.68], heads: 2, size: 0.128, leaf: 0.40 },
-  // Painterly Wildflowers (airy swaying stems & varied heights)
-  { id: 'cosmos-pink',    cell: 3, dahlia: false, head: '#f599c2', centre: '#f2c738', stem: '#3c6b2d', h: [0.44, 0.76], heads: 3, size: 0.105, leaf: 0.34 },
-  { id: 'cosmos-cream',   cell: 3, dahlia: false, head: '#faf6eb', centre: '#edb932', stem: '#3e6e2e', h: [0.38, 0.66], heads: 3, size: 0.098, leaf: 0.34 },
-  { id: 'poppy-scarlet',  cell: 4, dahlia: false, head: '#e43d26', centre: '#1f1614', stem: '#3b662b', h: [0.34, 0.58], heads: 2, size: 0.102, leaf: 0.30 },
-  { id: 'delphinium',     cell: 1, dahlia: false, head: '#5d56cf', centre: '#b6b0fa', stem: '#305626', h: [0.54, 0.88], heads: 3, size: 0.115, leaf: 0.32 },
-  // Aotearoa Coastal Heartbeat
-  { id: 'hebe-lavender',  cell: 1, dahlia: false, head: '#936ec9', centre: '#d5c3f2', stem: '#2f5625', h: [0.34, 0.54], heads: 3, size: 0.100, leaf: 0.32 },
-  { id: 'rengarenga',     cell: 5, dahlia: false, head: '#f4f0e4', centre: '#e5c158', stem: '#386428', h: [0.34, 0.52], heads: 3, size: 0.102, leaf: 0.46 },
-  { id: 'forgetmenot',    cell: 2, dahlia: false, head: '#5c91e0', centre: '#f0d668', stem: '#3d6b2d', h: [0.18, 0.30], heads: 3, size: 0.088, leaf: 0.24 },
-  { id: 'carex-bronze',   cell: 7, dahlia: false, head: '#8e5a2b', centre: '#5c3919', stem: '#4a4c22', h: [0.22, 0.36], heads: 2, size: 0.108, leaf: 0.36 }
+  // Real 3D multi-tier sculpted Dahlias
+  { id: 'dahlia-burgundy', kind: 'dahlia', colA: '#7a0c28', colB: '#c9264d', centre: '#2e040e', stem: '#294d20', h: [0.44, 0.70], r: 0.056, blooms: 2, leaves: 4 },
+  { id: 'dahlia-blush',    kind: 'dahlia', colA: '#d98f7c', colB: '#f6d8cb', centre: '#9c4e3e', stem: '#2f5424', h: [0.42, 0.68], r: 0.054, blooms: 2, leaves: 4 },
+  { id: 'dahlia-berry',    kind: 'dahlia', colA: '#9e1c62', colB: '#e364a2', centre: '#420926', stem: '#2a5022', h: [0.42, 0.66], r: 0.052, blooms: 2, leaves: 4 },
+  { id: 'dahlia-apricot',  kind: 'dahlia', colA: '#cf741d', colB: '#f4bc58', centre: '#7a310a', stem: '#315826', h: [0.40, 0.64], r: 0.050, blooms: 2, leaves: 4 },
+  // Real 3D cupped Wildflowers
+  { id: 'cosmos-blush',    kind: 'cosmos', colA: '#df78a8', colB: '#f9c8de', centre: '#eab82c', stem: '#335f27', h: [0.46, 0.78], r: 0.040, blooms: 3, leaves: 3 },
+  { id: 'cosmos-white',    kind: 'cosmos', colA: '#ded9cc', colB: '#faf8f2', centre: '#e8b428', stem: '#366329', h: [0.40, 0.68], r: 0.036, blooms: 3, leaves: 3 },
+  { id: 'poppy-scarlet',   kind: 'poppy',  colA: '#b81d18', colB: '#eb4930', centre: '#1a1214', stem: '#335c26', h: [0.36, 0.60], r: 0.042, blooms: 2, leaves: 3 },
+  { id: 'delphinium',      kind: 'spire',  colA: '#3d3c9e', colB: '#8584e8', centre: '#d8d8ff', stem: '#2c5222', h: [0.56, 0.90], r: 0.032, blooms: 1, leaves: 3 },
+  // Aotearoa Coastal Companions & Foliage Anchors
+  { id: 'hebe-lavender',   kind: 'spire',  colA: '#7052a6', colB: '#b99fe6', centre: '#ede4fa', stem: '#2b5023', h: [0.34, 0.54], r: 0.026, blooms: 2, leaves: 4 },
+  { id: 'rengarenga',      kind: 'spray',  colA: '#e2ded2', colB: '#fcfaf4', centre: '#e2bd4a', stem: '#335f26', h: [0.34, 0.52], r: 0.022, blooms: 4, leaves: 5 },
+  { id: 'forgetmenot',     kind: 'spray',  colA: '#4379cc', colB: '#88b6f5', centre: '#f2d862', stem: '#366229', h: [0.18, 0.30], r: 0.018, blooms: 4, leaves: 3 },
+  { id: 'foliage-sedge',   kind: 'sedge',  colA: '#2a4f20', colB: '#6a8f3e', centre: '#9c6832', stem: '#355c25', h: [0.28, 0.48], r: 0.040, blooms: 0, leaves: 7 }
 ];
 
-const CELLS = 8;
-
-function makeAtlas() {
-  const S = 256, c = document.createElement('canvas'); c.width = S * CELLS; c.height = S;
-  const g = c.getContext('2d');
-  const disc = (cx, cy, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(cx, cy, r, 0, 6.283); g.fill(); };
-
-  // 0: Sculpted Decorative / Pompon Dahlia Rosette (4 concentric rings of shaded scalloped petals)
-  {
-    const cx = S * 0.5, cy = S * 0.5;
-    const rings = [
-      { n: 16, r: 78, rx: 32, ry: 17, shade: '#ffffff' },
-      { n: 14, r: 58, rx: 28, ry: 15, shade: '#e0e0e0' },
-      { n: 11, r: 38, rx: 22, ry: 13, shade: '#b5b5b5' },
-      { n: 8,  r: 20, rx: 15, ry: 10, shade: '#686868' },
-    ];
-    for (let ri = 0; ri < rings.length; ri++) {
-      const R = rings[ri];
-      for (let p = 0; p < R.n; p++) {
-        const a = (p / R.n) * Math.PI * 2 + ri * 0.27;
-        const px = cx + Math.cos(a) * R.r, py = cy + Math.sin(a) * R.r;
-        const gr = g.createRadialGradient(px - Math.cos(a) * 10, py - Math.sin(a) * 10, 2, px, py, R.rx);
-        gr.addColorStop(0, ri >= 2 ? '#5a5a5a' : '#d2d2d2');
-        gr.addColorStop(0.65, R.shade);
-        gr.addColorStop(1, '#ffffff');
-        g.fillStyle = gr;
-        g.beginPath();
-        g.ellipse(px, py, R.rx, R.ry, a, 0, 6.283);
-        g.fill();
-      }
-    }
-    disc(cx, cy, 14, '#181818');
-  }
-
-  // 1: Delphinium / Salvia / Hebe floral spire — tapered stack of delicate florets
-  {
-    const ox = S * 1;
-    for (let k = 0; k < 17; k++) {
-      const t = k / 16, y = S * 0.92 - t * S * 0.84, w = 58 * (1 - t * 0.72);
-      for (let j = -2; j <= 2; j++) {
-        if ((k + j) % 2 === 0 && Math.abs(j) === 2) continue;
-        const fx = ox + S * 0.5 + j * w * 0.27 + Math.sin(k * 3.1) * 5, fy = y + (j & 1) * 5;
-        disc(fx, fy, 11.5 * (1 - t * 0.38), '#ffffff');
-        disc(fx, fy, 4.2 * (1 - t * 0.35), '#555555');
-      }
-    }
-  }
-
-  // 2: Chatham Forget-Me-Not clusters — airy spray of five-lobed small blossoms
-  {
-    const ox = S * 2;
-    for (let k = 0; k < 10; k++) {
-      const a = k * 2.4, rr = Math.sqrt(k) * 33, cx = ox + S * 0.5 + Math.cos(a) * rr, cy = S * 0.5 + Math.sin(a) * rr;
-      for (let p = 0; p < 5; p++) disc(cx + Math.cos(p * 1.2566) * 9.5, cy + Math.sin(p * 1.2566) * 9.5, 8.5, '#ffffff');
-      disc(cx, cy, 4.8, '#000000');
-    }
-  }
-
-  // 3: Cosmos / Wildflower Saucer (8 delicate notched petals around a warm golden button)
-  {
-    const ox = S * 3, cx = ox + S * 0.5, cy = S * 0.5;
-    for (let p = 0; p < 8; p++) {
-      const a = (p / 8) * Math.PI * 2 + 0.15;
-      const px = cx + Math.cos(a) * 54, py = cy + Math.sin(a) * 54;
-      const gr = g.createRadialGradient(cx, cy, 16, px, py, 52);
-      gr.addColorStop(0, '#c8c8c8');
-      gr.addColorStop(0.5, '#ffffff');
-      gr.addColorStop(1, '#f4f4f4');
-      g.fillStyle = gr;
-      g.beginPath();
-      g.ellipse(px, py, 44, 24, a, 0, 6.283);
-      g.fill();
-    }
-    disc(cx, cy, 24, '#080808');
-  }
-
-  // 4: Silky Meadow Poppy Cup (4 broad overlapping tissue-like petals + dark stamen heart)
-  {
-    const ox = S * 4, cx = ox + S * 0.5, cy = S * 0.5;
-    for (let p = 0; p < 5; p++) {
-      const a = (p / 5) * Math.PI * 2 + 0.3;
-      const px = cx + Math.cos(a) * 44, py = cy + Math.sin(a) * 44;
-      const gr = g.createRadialGradient(cx, cy, 12, px, py, 58);
-      gr.addColorStop(0, '#444444');
-      gr.addColorStop(0.35, '#d8d8d8');
-      gr.addColorStop(1, '#ffffff');
-      g.fillStyle = gr;
-      g.beginPath();
-      g.ellipse(px, py, 48, 38, a, 0, 6.283);
-      g.fill();
-    }
-    disc(cx, cy, 22, '#000000');
-  }
-
-  // 5: Rengarenga Lily Star Spray (airy branching spray of six-petal stars)
-  {
-    const ox = S * 5;
-    g.strokeStyle = 'rgba(130,150,110,0.45)'; g.lineWidth = 3;
-    for (let k = 0; k < 6; k++) {
-      const a = k * 2.4, rr = k ? 66 : 0, cx = ox + S * 0.5 + Math.cos(a) * rr, cy = S * 0.5 + Math.sin(a) * rr * 0.78, R = 26;
-      if (k) { g.beginPath(); g.moveTo(ox + S * 0.5, S * 0.85); g.quadraticCurveTo(ox + S * 0.5 + Math.cos(a) * rr * 0.3, S * 0.55, cx, cy); g.stroke(); }
-      for (let p = 0; p < 5; p++) { const pa = p * 1.2566 + k; g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(cx + Math.cos(pa) * R * 0.56, cy + Math.sin(pa) * R * 0.56, R * 0.48, R * 0.24, pa, 0, 6.283); g.fill(); }
-      disc(cx, cy, 6.5, '#000000');
-    }
-  }
-
-  // 6: Harakeke flower stalk
-  {
-    const ox = S * 6;
-    for (let k = 0; k < 11; k++) {
-      const y = 34 + k * 17, x = ox + S * 0.5 + (k & 1 ? 18 : -18);
-      g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(x, y, 8, 19, (k & 1 ? 0.58 : -0.58), 0, 6.283); g.fill();
-    }
-  }
-
-  // 7: Arching Carex / Sedge tuft
-  {
-    const ox = S * 7;
-    g.strokeStyle = '#ffffff'; g.lineCap = 'round';
-    for (let k = 0; k < 36; k++) {
-      const bx = ox + S * 0.5 + (k - 18) * 2.6, a = (k - 18) * 0.065;
-      g.lineWidth = 4.5; g.beginPath(); g.moveTo(bx, S); g.quadraticCurveTo(bx + Math.sin(a) * 115, S * 0.36, bx + Math.sin(a) * 205, S * 0.14 + Math.abs(a) * 115); g.stroke();
-    }
-  }
-
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
-  return t;
-}
-
-function flowerGeometry(sp, rand) {
-  const pos = [], uvs = [], col = [], idx = [];
+function build3DFlowerGeometry(sp, rand) {
+  const pos = [], col = [], idx = [];
   const stemC = new THREE.Color(sp.stem);
-  const leafTipC = stemC.clone().lerp(new THREE.Color('#6f9b42'), 0.42);
-  const v = (x, y, z, u, w, c, kind) => { pos.push(x, y, z); uvs.push(u, w); col.push(c.r, c.g, c.b, kind); return pos.length / 3 - 1; };
+  const leafDark = stemC.clone().multiplyScalar(0.84);
+  const leafTip = stemC.clone().lerp(new THREE.Color('#6f9640'), 0.46);
+  const cA = new THREE.Color(sp.colA), cB = new THREE.Color(sp.colB), cC = new THREE.Color(sp.centre);
 
-  // slender organic stem
-  const R = sp.dahlia ? 0.011 : 0.0085, segs = 3, lean = 0.065;
-  for (let s = 0; s <= segs; s++) {
-    const y = s / segs, bend = y * y * lean;
-    for (let k = 0; k < 3; k++) {
-      const a = k * 2.094;
-      v(Math.cos(a) * R * (1 - y * 0.5) + bend, y * 0.90, Math.sin(a) * R * (1 - y * 0.5), 0.99, 0.99, stemC, 0);
+  // kind: 0 = foliage/stem, 1 = petal/bloom
+  const addV = (x, y, z, c, k) => { pos.push(x, y, z); col.push(c.r, c.g, c.b, k); return pos.length / 3 - 1; };
+
+  // Helper: add a curved 3D cupped petal oriented in local flower space (origin, forward dir, up dir, length, width, cup)
+  const addPetal = (cx, cy, cz, fwd, side, up, len, wid, cup, baseCol, tipCol, droop = 0.0) => {
+    const p0x = cx, p0y = cy, p0z = cz;
+    const mid = 0.52;
+    const mLift = cup * len, tLift = (cup * 0.45 - droop) * len;
+    const mx = cx + fwd.x * len * mid + up.x * mLift;
+    const my = cy + fwd.y * len * mid + up.y * mLift;
+    const mz = cz + fwd.z * len * mid + up.z * mLift;
+    const tx = cx + fwd.x * len + up.x * tLift;
+    const ty = cy + fwd.y * len + up.y * tLift;
+    const tz = cz + fwd.z * len + up.z * tLift;
+    const hw = wid * 0.5, cupEdge = cup * len * 0.45;
+    const i0 = addV(p0x, p0y, p0z, baseCol, 1);
+    const i1 = addV(mx - side.x * hw + up.x * cupEdge, my - side.y * hw + up.y * cupEdge, mz - side.z * hw + up.z * cupEdge, tipCol, 1);
+    const i2 = addV(mx + side.x * hw + up.x * cupEdge, my + side.y * hw + up.y * cupEdge, mz + side.z * hw + up.z * cupEdge, tipCol, 1);
+    const i3 = addV(tx, ty, tz, tipCol, 1);
+    idx.push(i0, i1, i3, i0, i3, i2);
+  };
+
+  // Helper: add a slender curved stem from (0,0,0) to (ex, ey, ez)
+  const addStem = (ex, ey, ez, r0) => {
+    const segs = 3, base = pos.length / 3;
+    for (let s = 0; s <= segs; s++) {
+      const t = s / segs, bx = ex * t + Math.sin(t * Math.PI) * ex * 0.14, by = ey * t, bz = ez * t + Math.sin(t * Math.PI) * ez * 0.14;
+      const r = r0 * (1 - t * 0.45);
+      for (let k = 0; k < 3; k++) {
+        const a = k * 2.094;
+        addV(bx + Math.cos(a) * r, by, bz + Math.sin(a) * r, stemC, 0);
+      }
     }
-  }
-  for (let s = 0; s < segs; s++) for (let k = 0; k < 3; k++) { const a = s * 3 + k, b = s * 3 + (k + 1) % 3; idx.push(a, b, a + 3, b, b + 3, a + 3); }
+    for (let s = 0; s < segs; s++) for (let k = 0; k < 3; k++) {
+      const a = base + s * 3 + k, b = base + s * 3 + (k + 1) % 3;
+      idx.push(a, b, a + 3, b, b + 3, a + 3);
+    }
+  };
 
-  // lush 3-blade arching green basal foliage anchoring every bloom
-  if (sp.leaf > 0) for (let l = 0; l < 3; l++) {
-    const yaw = l * 2.094 + rand() * 0.7, L = sp.leaf * 1.95, W = sp.dahlia ? 0.078 : 0.060, base = pos.length / 3;
+  // Lush basal arching green leaves (visual botanical anchor beneath every bloom)
+  const leafCount = sp.leaves || 4;
+  for (let l = 0; l < leafCount; l++) {
+    const yaw = (l / leafCount) * Math.PI * 2 + (rand() - 0.5) * 0.55;
+    const isSedge = sp.kind === 'sedge';
+    const L = isSedge ? (0.85 + rand() * 0.35) : (0.42 + rand() * 0.24);
+    const W = isSedge ? 0.032 : (sp.kind === 'dahlia' ? 0.068 : 0.048);
+    const base = pos.length / 3;
+    const cTipUse = isSedge && rand() < 0.35 ? cC : leafTip;
     for (let s = 0; s <= 3; s++) {
-      const t = s / 3, out = Math.sin(t * 1.35) * L * 0.84, up = t * L * 0.58 - t * t * L * 0.26;
-      const cx = Math.cos(yaw) * out, cz = Math.sin(yaw) * out, w = W * Math.sin(Math.PI * (0.14 + t * 0.84));
+      const t = s / 3;
+      const out = Math.sin(t * 1.42) * L * (isSedge ? 0.92 : 0.78);
+      const up = t * L * (isSedge ? 0.72 : 0.62) - t * t * L * (isSedge ? 0.38 : 0.26);
+      const cx = Math.cos(yaw) * out, cz = Math.sin(yaw) * out;
+      const w = W * Math.sin(Math.PI * (0.12 + t * 0.86));
       const px = -Math.sin(yaw) * w, pz = Math.cos(yaw) * w;
-      const lc = s >= 2 ? leafTipC : stemC;
-      v(cx + px, up, cz + pz, 0.99, 0.99, lc, 0); v(cx - px, up, cz - pz, 0.99, 0.99, lc, 0);
+      const lc = s === 0 ? leafDark : s === 1 ? stemC : cTipUse;
+      addV(cx + px, up, cz + pz, lc, 0);
+      addV(cx - px, up, cz - pz, lc, 0);
     }
     for (let s = 0; s < 3; s++) { const a = base + s * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   }
 
-  const u0 = sp.cell / CELLS, u1 = (sp.cell + 1) / CELLS, hc = new THREE.Color(1, 1, 1);
-  for (let hI = 0; hI < sp.heads; hI++) {
-    const hy = 0.88 - hI * 0.14, hx = (rand() - 0.5) * 0.18 + lean * 0.75, hz = (rand() - 0.5) * 0.18;
-    const s = sp.size * (1 - hI * 0.14) / Math.max(0.28, sp.h[1]);
-    if (sp.dahlia || sp.cell === 3 || sp.cell === 4) {
-      // Sculpted 3-plane 3D blossom (angled top rosette + two tilted cupping planes so blooms look round from eye-level AND overhead!)
-      const tilt = (rand() - 0.5) * 0.45, yaw0 = rand() * Math.PI * 2;
-      const addDisc = (rx, ry, rz, scaleM, dy) => {
-        const base = pos.length / 3, r = s * scaleM;
-        const e = new THREE.Euler(rx, ry, rz), q = new THREE.Quaternion().setFromEuler(e);
-        const corners = [[-r, 0, -r, u0, 0], [r, 0, -r, u1, 0], [-r, 0, r, u0, 1], [r, 0, r, u1, 1]];
-        const tmp = new THREE.Vector3();
-        for (const [cx, cy, cz, uu, vv] of corners) {
-          tmp.set(cx, cy, cz).applyQuaternion(q);
-          v(hx + tmp.x, hy + dy + tmp.y, hz + tmp.z, uu, vv, hc, 1);
+  // Helper: build an oriented 3D blossom frame facing mostly upward + slight organic tilt
+  const makeBloomFrame = (tiltX, tiltZ) => {
+    const up = new THREE.Vector3(tiltX, 1, tiltZ).normalize();
+    const ref = Math.abs(up.x) < 0.8 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
+    const tU = new THREE.Vector3().crossVectors(up, ref).normalize();
+    const tV = new THREE.Vector3().crossVectors(up, tU).normalize();
+    return { up, tU, tV };
+  };
+
+  // Scale radius relative to unit height so instance scaling keeps blooms at exact real botanical size!
+  const unitR = sp.r / Math.max(0.30, (sp.h[0] + sp.h[1]) * 0.5);
+
+  if (sp.kind === 'dahlia') {
+    for (let bI = 0; bI < sp.blooms; bI++) {
+      const bx = bI === 0 ? 0.04 : (rand() - 0.5) * 0.24;
+      const bz = bI === 0 ? 0.02 : (rand() - 0.5) * 0.24;
+      const by = 0.94 - bI * 0.14;
+      const br = unitR * (1 - bI * 0.14);
+      addStem(bx, by - br * 0.15, bz, 0.011);
+      const { up, tU, tV } = makeBloomFrame((rand() - 0.5) * 0.55 + bx * 1.1, (rand() - 0.5) * 0.55 + bz * 1.1);
+      // 3 concentric sculpted 3D petal tiers (outer recurved, mid cupped, inner tight heart)
+      const tiers = [
+        { n: 10, len: br * 1.05, wid: br * 0.48, elev: 0.14, cup: 0.10, droop: 0.18, c0: cA, c1: cB, dy: 0.0 },
+        { n: 8,  len: br * 0.78, wid: br * 0.42, elev: 0.48, cup: 0.22, droop: 0.02, c0: cA.clone().lerp(cC, 0.28), c1: cA.clone().lerp(cB, 0.72), dy: br * 0.14 },
+        { n: 6,  len: br * 0.48, wid: br * 0.34, elev: 0.88, cup: 0.32, droop: -0.10, c0: cC, c1: cA.clone().lerp(cB, 0.35), dy: br * 0.24 }
+      ];
+      for (let ti = 0; ti < tiers.length; ti++) {
+        const T = tiers[ti];
+        for (let p = 0; p < T.n; p++) {
+          const a = (p / T.n) * Math.PI * 2 + ti * 0.34;
+          const rad = tU.clone().multiplyScalar(Math.cos(a)).addScaledVector(tV, Math.sin(a));
+          const fwd = rad.clone().addScaledVector(up, T.elev).normalize();
+          const side = new THREE.Vector3().crossVectors(up, rad).normalize();
+          const pUp = new THREE.Vector3().crossVectors(side, fwd).normalize();
+          addPetal(bx + up.x * T.dy, by + up.y * T.dy, bz + up.z * T.dy, fwd, side, pUp, T.len, T.wid, T.cup, T.c0, T.c1, T.droop);
         }
-        idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
-      };
-      // primary upward-facing sunlit bloom face
-      addDisc(0.28 + tilt * 0.4, yaw0, tilt * 0.4, 1.12, s * 0.35);
-      // two angled side-cupping planes give full sculptural pompon volume from low camera angles
-      addDisc(Math.PI * 0.44, yaw0, 0, sp.dahlia ? 0.98 : 0.82, s * 0.24);
-      addDisc(Math.PI * 0.44, yaw0 + Math.PI * 0.5, 0, sp.dahlia ? 0.98 : 0.82, s * 0.24);
-    } else {
-      const tall = sp.cell === 1 || sp.cell === 6 || sp.cell === 7 ? 1.38 : 0.96;
-      for (let q = 0; q < 2; q++) {
-        const a = q * Math.PI / 2 + rand(), dx = Math.cos(a) * s, dz = Math.sin(a) * s, base = pos.length / 3;
-        v(hx - dx, hy - s * 0.38 * tall, hz - dz, u0, 0, hc, 1); v(hx + dx, hy - s * 0.38 * tall, hz + dz, u1, 0, hc, 1);
-        v(hx - dx, hy + s * 1.45 * tall, hz - dz, u0, 1, hc, 1); v(hx + dx, hy + s * 1.45 * tall, hz + dz, u1, 1, hc, 1);
-        idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+      }
+      // Velvety dark centre heart bud (small 4-sided pyramid cap)
+      const hTop = addV(bx + up.x * br * 0.36, by + up.y * br * 0.36, bz + up.z * br * 0.36, cC, 1);
+      const hr = br * 0.18, hBase = [];
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2;
+        const rV = tU.clone().multiplyScalar(Math.cos(a) * hr).addScaledVector(tV, Math.sin(a) * hr);
+        hBase.push(addV(bx + up.x * br * 0.24 + rV.x, by + up.y * br * 0.24 + rV.y, bz + up.z * br * 0.24 + rV.z, cC, 1));
+      }
+      for (let k = 0; k < 5; k++) idx.push(hTop, hBase[k], hBase[(k + 1) % 5]);
+    }
+  } else if (sp.kind === 'cosmos' || sp.kind === 'poppy') {
+    const isPoppy = sp.kind === 'poppy';
+    for (let bI = 0; bI < sp.blooms; bI++) {
+      const bx = (rand() - 0.5) * 0.28, bz = (rand() - 0.5) * 0.28, by = 0.94 - bI * 0.12;
+      const br = unitR * (0.9 + rand() * 0.22);
+      addStem(bx, by - br * 0.1, bz, 0.008);
+      const { up, tU, tV } = makeBloomFrame((rand() - 0.5) * 0.65, (rand() - 0.5) * 0.65);
+      const nP = isPoppy ? 5 : 8;
+      for (let p = 0; p < nP; p++) {
+        const a = (p / nP) * Math.PI * 2 + (isPoppy ? 0.2 : 0);
+        const rad = tU.clone().multiplyScalar(Math.cos(a)).addScaledVector(tV, Math.sin(a));
+        const fwd = rad.clone().addScaledVector(up, isPoppy ? 0.65 : 0.22).normalize();
+        const side = new THREE.Vector3().crossVectors(up, rad).normalize();
+        const pUp = new THREE.Vector3().crossVectors(side, fwd).normalize();
+        addPetal(bx, by, bz, fwd, side, pUp, br, br * (isPoppy ? 0.85 : 0.44), isPoppy ? 0.28 : 0.10, cA, cB, isPoppy ? -0.05 : 0.06);
+      }
+      // Raised pollen cushion
+      const cr = br * (isPoppy ? 0.26 : 0.24);
+      const cTop = addV(bx + up.x * cr * 0.65, by + up.y * cr * 0.65, bz + up.z * cr * 0.65, cC, 1);
+      const cRing = [];
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2;
+        const rV = tU.clone().multiplyScalar(Math.cos(a) * cr).addScaledVector(tV, Math.sin(a) * cr);
+        cRing.push(addV(bx + up.x * cr * 0.15 + rV.x, by + up.y * cr * 0.15 + rV.y, bz + up.z * cr * 0.15 + rV.z, cC, 1));
+      }
+      for (let k = 0; k < 5; k++) idx.push(cTop, cRing[k], cRing[(k + 1) % 5]);
+    }
+  } else if (sp.kind === 'spire') {
+    for (let sI = 0; sI < sp.blooms; sI++) {
+      const ox = sI === 0 ? 0.02 : (rand() - 0.5) * 0.18, oz = sI === 0 ? 0.02 : (rand() - 0.5) * 0.18;
+      const topY = 0.98 - sI * 0.14;
+      addStem(ox, topY, oz, 0.009);
+      // 16 spiralling 3D florets tapering up the spike
+      for (let f = 0; f < 16; f++) {
+        const ft = f / 15, fy = topY * (0.48 + ft * 0.50);
+        const a = f * 2.39996;
+        const fLen = unitR * (1.15 - ft * 0.55), fWid = fLen * 0.72;
+        const rad = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+        const fwd = rad.clone().add(new THREE.Vector3(0, 0.35 + ft * 0.45, 0)).normalize();
+        const side = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a));
+        const pUp = new THREE.Vector3().crossVectors(side, fwd).normalize();
+        const fc = cA.clone().lerp(cB, ft * 0.75 + 0.15);
+        addPetal(ox * (fy / topY), fy, oz * (fy / topY), fwd, side, pUp, fLen, fWid, 0.20, cA, fc, 0.04);
+      }
+    }
+  } else if (sp.kind === 'spray') {
+    for (let bI = 0; bI < sp.blooms; bI++) {
+      const bx = (rand() - 0.5) * 0.34, bz = (rand() - 0.5) * 0.34, by = 0.76 + rand() * 0.22;
+      const br = unitR * (0.85 + rand() * 0.3);
+      addStem(bx, by, bz, 0.006);
+      const { up, tU, tV } = makeBloomFrame((rand() - 0.5) * 0.5, (rand() - 0.5) * 0.5);
+      for (let p = 0; p < 5; p++) {
+        const a = (p / 5) * Math.PI * 2;
+        const rad = tU.clone().multiplyScalar(Math.cos(a)).addScaledVector(tV, Math.sin(a));
+        const fwd = rad.clone().addScaledVector(up, 0.25).normalize();
+        const side = new THREE.Vector3().crossVectors(up, rad).normalize();
+        const pUp = new THREE.Vector3().crossVectors(side, fwd).normalize();
+        addPetal(bx, by, bz, fwd, side, pUp, br, br * 0.55, 0.10, cC, cB, 0.02);
       }
     }
   }
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setAttribute('aPart', new THREE.Float32BufferAttribute(col, 4));
-  geo.setIndex(idx); geo.computeVertexNormals();
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  // Soften normals slightly upward so blooms shade like velvety sunlit petals rather than sharp facets
   const n = geo.attributes.normal;
-  for (let i = 0; i < n.count; i++) { const y = n.getY(i) * 0.35 + 0.65; n.setXYZ(i, n.getX(i) * 0.55, y, n.getZ(i) * 0.55); }
+  for (let i = 0; i < n.count; i++) {
+    const nx = n.getX(i) * 0.68, ny = n.getY(i) * 0.55 + 0.45, nz = n.getZ(i) * 0.68;
+    const il = 1 / Math.hypot(nx, ny, nz);
+    n.setXYZ(i, nx * il, ny * il, nz * il);
+  }
   return geo;
 }
 
 function mulberry(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function vnoise(x, z) { const s = Math.sin(x * 0.61 + Math.sin(z * 0.37) * 1.7) + Math.sin(z * 0.53 + Math.cos(x * 0.29) * 2.1) + Math.sin((x + z) * 0.23) * 0.8; return s / 3.6; }
 
-export function buildMeadow({ region, groundFn, keep, count = 25000, sunDir, seed = 7 }) {
-  const rand = mulberry(seed), atlas = makeAtlas(), group = new THREE.Group();
+export function buildMeadow({ region, groundFn, keep, count = 16000, sunDir, seed = 7 }) {
+  const rand = mulberry(seed), group = new THREE.Group();
   const buckets = SPECIES.map(() => []);
   const sunU = sunDir ? vec3(sunDir.x, sunDir.y, sunDir.z) : vec3(0.6, 0.35, 0.4);
   const pathCenter = (z) => 0.35 + Math.sin(z * 0.16) * 0.72;
 
-  // Painterly colour-drift map: low wildflowers & forget-me-nots along the stone path verge,
-  // stepping up into jewel-toned dahlia drifts (crimson, coral, magenta, sunset gold), pink/white cosmos,
-  // scarlet poppies, indigo delphiniums, and Aotearoa rengarenga & lavender hebe.
+  // Painterly Chelsea/Waiheke planting drift map: generous lush green foliage cushion + natural drifts of
+  // burgundy, blush, berry & apricot 3D dahlias, delicate pink/white cosmos, indigo delphiniums & coastal natives
   const drift = (x, z) => {
-    const along = z * 0.20 + vnoise(x * 0.34, z * 0.34) * 1.9, side = Math.abs(x - pathCenter(z));
+    const along = z * 0.19 + vnoise(x * 0.34, z * 0.34) * 1.8, side = Math.abs(x - pathCenter(z));
     if (side < 2.9) {
-      const r = (vnoise(x * 0.9 + 9, z * 0.9) + 1) / 2;
-      if (r < 0.17) return 10; // forget-me-not blue
-      if (r < 0.33) return 4;  // blush-pink cosmos
-      if (r < 0.47) return 2;  // vibrant berry-magenta dahlia
-      if (r < 0.60) return 0;  // velvet crimson dahlia
-      if (r < 0.72) return 1;  // luminous coral-peach dahlia
-      if (r < 0.84) return 3;  // golden marigold dahlia
-      if (r < 0.93) return 6;  // scarlet meadow poppy
-      return 5;                // white cosmos
+      const r = (vnoise(x * 0.92 + 9, z * 0.92) + 1) / 2;
+      if (r < 0.22) return 11; // lush green/bronze foliage cushion framing the path
+      if (r < 0.36) return 10; // sky-blue Chatham forget-me-nots
+      if (r < 0.49) return 4;  // delicate blush cosmos
+      if (r < 0.61) return 1;  // soft café-au-lait peach dahlia
+      if (r < 0.73) return 0;  // velvet burgundy dahlia
+      if (r < 0.84) return 2;  // berry-rose dahlia
+      if (r < 0.92) return 9;  // creamy rengarenga star sprays
+      return 5;                // crisp white cosmos
     }
     const band = Math.floor(along + side * 0.24 + 60) % 12;
-    return [0, 4, 7, 1, 5, 2, 8, 3, 6, 0, 9, 2][band];
+    return [0, 11, 7, 1, 4, 2, 11, 8, 3, 6, 9, 5][band];
   };
 
   let placed = 0, tries = 0;
@@ -269,57 +256,54 @@ export function buildMeadow({ region, groundFn, keep, count = 25000, sunDir, see
       if (edge < 0.85 && rand() > Math.max(0.08, edge / 0.85)) continue;
     }
     let si = drift(x + (rand() - 0.5) * 3.0, z + (rand() - 0.5) * 3.0);
-    // Natural wildflower interweaving so every drift feels hand-planted rather than monochrome blocks
     const r2 = rand();
-    if (r2 < 0.08) si = 10;      // sky-blue forget-me-nots threaded low
-    else if (r2 < 0.15) si = 4;  // airy pink cosmos dancing through drifts
-    else if (r2 < 0.21) si = 6;  // scarlet poppy flecks
-    else if (r2 < 0.27) si = 11; // warm bronze carex grass weaver
-    else if (r2 < 0.33) si = 3;  // sunlit golden dahlia pops
+    if (r2 < 0.24) si = 11;      // lush botanical greenery weaves through every drift so blooms breathe naturally!
+    else if (r2 < 0.32) si = 10; // low sky-blue forget-me-not understorey
+    else if (r2 < 0.39) si = 4;  // airy blush cosmos
+    else if (r2 < 0.44) si = 6;  // occasional scarlet poppy flecks
     buckets[si].push(x, z); placed++;
   }
 
   const meshes = [];
   SPECIES.forEach((sp, si) => {
     const pts = buckets[si], n = pts.length / 2; if (!n) return;
-    const geo = flowerGeometry(sp, mulberry(seed + si * 31));
+    const geo = build3DFlowerGeometry(sp, mulberry(seed + si * 31));
     const inst = new Float32Array(n * 4);
     const mesh = new THREE.InstancedMesh(geo, null, n);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), p = new THREE.Vector3();
     for (let i = 0; i < n; i++) {
       const x = pts[i * 2], z = pts[i * 2 + 1];
-      const verge = z > 8.4 ? Math.min(1, Math.max(0.62, (Math.abs(x - pathCenter(z)) - 0.9) / 2.0)) : 1.0;
+      const verge = z > 8.4 ? Math.min(1, Math.max(0.58, (Math.abs(x - pathCenter(z)) - 0.9) / 2.1)) : 1.0;
       const h = (sp.h[0] + rand() * (sp.h[1] - sp.h[0])) * verge;
-      e.set((rand() - 0.5) * 0.28, rand() * 6.283, (rand() - 0.5) * 0.28); q.setFromEuler(e);
-      sc.set(h * (0.86 + rand() * 0.34), h, h * (0.86 + rand() * 0.34));
+      e.set((rand() - 0.5) * 0.24, rand() * 6.283, (rand() - 0.5) * 0.24); q.setFromEuler(e);
+      sc.set(h * (0.85 + rand() * 0.32), h, h * (0.85 + rand() * 0.32));
       m.compose(p.set(x, groundFn(x, z) - 0.025, z), q, sc); mesh.setMatrixAt(i, m);
       inst[i * 4] = x; inst[i * 4 + 1] = z; inst[i * 4 + 2] = rand(); inst[i * 4 + 3] = rand() * 2 - 1;
     }
     geo.setAttribute('aInst', new THREE.InstancedBufferAttribute(inst, 4));
     const aInst = attribute('aInst', 'vec4'), aPart = attribute('aPart', 'vec4');
-    const head = new THREE.Color(sp.head), centre = new THREE.Color(sp.centre);
-    const mat = new THREE.MeshStandardNodeMaterial({ roughness: sp.dahlia ? 0.74 : 0.82, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.42 });
-    mat.alphaToCoverage = true;
+    // Opaque PBR material: zero alpha-test discard overhead on mobile GPUs!
+    const mat = new THREE.MeshStandardNodeMaterial({ roughness: sp.kind === 'dahlia' ? 0.66 : 0.78, metalness: 0.0, side: THREE.DoubleSide });
     mat.positionNode = Fn(() => {
       const y = positionLocal.y, ph = aInst.z.mul(6.283);
       const gust = sin(time.mul(0.85).sub(aInst.x.mul(0.32)).sub(aInst.y.mul(0.20))).mul(0.5).add(0.5);
-      const sway = sin(time.mul(1.85).add(ph)).mul(0.030).add(gust.mul(0.052)).mul(y.mul(y));
+      const sway = sin(time.mul(1.85).add(ph)).mul(0.028).add(gust.mul(0.048)).mul(y.mul(y));
       const d = positionWorld.sub(cameraPosition).length();
-      const fade = float(1).sub(smoothstep(float(46), float(62), d));
+      const fade = float(1).sub(smoothstep(float(44), float(60), d));
       return vec3(positionLocal.x.add(sway), y.mul(max(fade, float(0.001))), positionLocal.z.add(sway.mul(0.6)));
     })();
     mat.colorNode = Fn(() => {
-      const isHead = aPart.w, tex = texture(atlas, uv());
-      const jitter = aInst.w.mul(0.09);
-      const baseAO = mix(float(0.64), float(1.0), smoothstep(float(0.0), float(0.55), positionLocal.y));
-      const hc = mix(vec3(centre.r, centre.g, centre.b), vec3(head.r, head.g, head.b), tex.r).mul(vec3(float(1).add(jitter), float(1), float(1).sub(jitter)));
-      return mix(aPart.xyz.mul(baseAO), hc.mul(1.02), isHead);
+      const isBloom = aPart.w;
+      const jitter = aInst.w.mul(0.08);
+      const baseAO = mix(float(0.56), float(1.0), smoothstep(float(0.0), float(0.52), positionLocal.y));
+      const tint = vec3(float(1).add(jitter), float(1).add(jitter.mul(0.4)), float(1).sub(jitter));
+      return mix(aPart.xyz.mul(baseAO), aPart.xyz.mul(tint), isBloom);
     })();
-    mat.opacityNode = Fn(() => mix(float(1), texture(atlas, uv()).a, aPart.w))();
+    // Velvety sunlit petal translucency when backlit by the golden-hour sun
     mat.emissiveNode = Fn(() => {
       const vDir = normalize(cameraPosition.sub(positionWorld));
-      const back = pow(clamp(dot(vDir, sunU.negate()), 0.0, 1.0), float(2.8));
-      return vec3(head.r, head.g, head.b).mul(aPart.w).mul(back.mul(0.14).add(0.035));
+      const back = pow(clamp(dot(vDir, sunU.negate()), 0.0, 1.0), float(2.6));
+      return aPart.xyz.mul(aPart.w).mul(back.mul(0.16).add(0.025));
     })();
     mesh.material = mat;
     mesh.frustumCulled = false; mesh.receiveShadow = true;

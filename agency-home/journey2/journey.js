@@ -24,14 +24,14 @@ const HOUSE_KEYS = [[0, 0], [0.25, 0.2], [0.57, 0.575], [0.67, 0.78], [0.82, 0.9
 const houseS = (u) => { for (let i = 1; i < HOUSE_KEYS.length; i++) { const [u0, s0] = HOUSE_KEYS[i - 1], [u1, s1] = HOUSE_KEYS[i]; if (u <= u1) return s0 + (s1 - s0) * ramp(u, u0, u1); } return 1; };
 
 const CAPTIONS = [
-  { a: 0.035, b: 0.11, side: 'right', k: '01 · Strategy', h: 'Know where you win.', p: 'We map how customers find, choose and come back to you, and where they drop off. Then we plan the moves that matter, including how you show up when they ask an assistant for help.' },
-  { a: 0.11, b: 0.18, side: 'right', k: '02 · Creative', h: 'Work people stop for.', p: 'Campaigns, brand, film and imagery, made for New Zealand audiences and every channel they use.' },
-  { a: 0.18, b: 0.255, side: 'right', k: '03 · Digital', h: 'Sites and journeys that do the work.', p: 'Websites, booking and enquiry flows, and product information that customers and their assistants can find, understand and act on.' },
-  { a: 0.26, b: 0.37, k: '04 · The drawings', h: 'Start from what you already have.', p: 'Plan PDFs, elevations, a Revit model or an IFC file. We read the levels, walls, openings and rooms.' },
-  { a: 0.37, b: 0.57, k: '04 · The model', h: 'The building assembles on its site.', p: 'Slab, walls, glazing and roof go up from the plan in daylight, so you can judge mass, light and outlook.' },
-  { a: 0.58, b: 0.67, k: 'Outside as well', h: 'Decks, pool and planting.', p: 'Landscape and outdoor living sit in the same model, so the whole place reads as one.' },
-  { a: 0.69, b: 0.83, k: '04 · Walk through it', h: 'Step inside before it’s built.', p: 'Clients walk the rooms in a browser, with nothing to install. Stills and a fly-through come from the same model.', cta: true },
-  { a: 0.86, b: 1.01, side: 'right', k: '04 · Design detail', h: 'Down to the finishes.', p: 'Joinery, lighting and materials, even a planted aquarium set into the wall. Clients see each room as it will be lived in.', cta: true }
+  { a: 0.035, b: 0.11, side: 'right', k: '01 · Tangible AI & Strategy', h: 'Business solutions you can actually see.', p: 'We turn AI into working tools for your team and clients — from agent-ready digital journeys and automated workflows to live 3D tools that help customers decide faster.' },
+  { a: 0.11, b: 0.185, side: 'right', k: '02 · Landscape & Planting', h: 'Gardens, planting and pools in live 3D.', p: 'Built for landscape designers, growers and pool builders: lay out native planting, seasonal bloom, decks and pools on the real site, with indicative NZ pricing as you design.', cta: 'landscape' },
+  { a: 0.185, b: 0.255, side: 'right', k: '03 · Agent-Ready Digital', h: 'Found by customers — and their AI.', p: 'Fast websites, structured product data and clear enquiry flows so people — and ChatGPT, Claude or Google — understand your business and recommend you.' },
+  { a: 0.26, b: 0.37, k: '04 · Architecture · Plans to 3D', h: 'Start from the drawings you already have.', p: 'Drop a floor plan PDF, Revit export or IFC model. Our AI reads the levels, walls, openings and rooms and places the building on its real New Zealand site.', cta: 'arch' },
+  { a: 0.37, b: 0.57, k: '04 · Architecture · On site', h: 'Judge mass, sunlight and outlook early.', p: 'Slab, walls, glazing and roof assemble in real daylight so architects, builders and clients align faster with fewer costly variations.' },
+  { a: 0.58, b: 0.67, k: '05 · Landscape & Outdoor Living', h: 'Architecture, decks, pool and planting as one.', p: 'House, pool, terraces and coastal planting live in the same interactive model — helping architects and landscapers sell the complete place together.', cta: 'landscape' },
+  { a: 0.69, b: 0.83, k: '06 · Walk Through It', h: 'Step inside before a single nail is driven.', p: 'Clients walk the rooms on any browser or phone, with nothing to install. Share one link for live walkthroughs, stills and fly-throughs.', cta: 'arch' },
+  { a: 0.86, b: 1.01, side: 'right', k: '07 · Tangible AI · Craft', h: 'Every finish, workflow and data feed — assembled.', p: 'From bespoke interiors and living aquascapes to live civic data and custom AI business tools, built for Aotearoa teams ready to move faster.', cta: 'arch' }
 ];
 
 // ---- live scenes ----
@@ -93,7 +93,7 @@ addEventListener('message', (e) => {
 
 // ---- DOM ----
 const track = $('track'), warm = $('warm'), shade = $('shade'), opening = $('opening'), archHead = $('arch-head');
-const caption = $('caption'), capK = $('cap-k'), capH = $('cap-h'), capP = $('cap-p'), capActions = $('cap-actions');
+const caption = $('caption'), capK = $('cap-k'), capH = $('cap-h'), capP = $('cap-p'), capActions = $('cap-actions'), capStudio = $('cap-studio');
 const liveLabel = $('live-label'), progress = $('progress'), caveLabel = $('cave-label');
 const chaptersNav = $('chapters');
 const chapterBtns = chaptersNav ? [...chaptersNav.querySelectorAll('button')] : [];
@@ -117,6 +117,15 @@ function setCaption(i) {
     if (capIdx !== i) return;
     capK.textContent = c.k; capH.textContent = c.h; capP.textContent = c.p;
     capActions.hidden = !c.cta;
+    if (capStudio && c.cta) {
+      if (c.cta === 'landscape') {
+        capStudio.textContent = 'Open Landscape & Pool Studio';
+        capStudio.href = `${LAB}/nz-planting-studio/assembl-landscape-pool-pro.html`;
+      } else {
+        capStudio.textContent = 'Open Plan-to-3D Studio';
+        capStudio.href = `${LAB}/plan-studio/twins/drop/`;
+      }
+    }
     caption.dataset.side = c.side || 'left';
     caption.classList.add('on');
   }, 160);
@@ -160,8 +169,11 @@ function frame() {
   opening.style.visibility = openA > 0.001 ? 'visible' : 'hidden';
   caveLabel.style.opacity = (1 - ramp(p, 0.1, 0.13)).toFixed(3);
   glowAlpha = 1 - ramp(ct, 0.62, 0.8);
-  // extra glow only while it is dark: the lift eases off before the bright cave mouth, so the mouth never blows out to white
-  if (SCENES.cave.frame) { const lift = 1 - ramp(ct, 0.5, 0.72), tame = ramp(ct, 0.72, 0.86); SCENES.cave.frame.style.filter = `brightness(${(1 + 0.3 * lift - 0.2 * tame).toFixed(3)}) saturate(${(1 + 0.2 * lift).toFixed(3)})`; }
+  // Bioluminescent Waitomo lift: dreamy cyan-turquoise glow while in the dark cave, easing smoothly into daylight
+  if (SCENES.cave.frame) {
+    const lift = 1 - ramp(ct, 0.55, 0.78), tame = ramp(ct, 0.78, 0.92);
+    SCENES.cave.frame.style.filter = `brightness(${(1.16 + 0.24 * lift - 0.16 * tame).toFixed(3)}) saturate(${(1.36 + 0.22 * lift).toFixed(3)}) contrast(1.06)`;
+  }
 
   // architecture heading
   const headA = win(u, 0.255, 0.29, 0.38, 0.42);
@@ -204,19 +216,36 @@ function frame() {
   }
 }
 
-// glow-worm foreground: a few silk threads with glowing droplets hanging close to the camera, plus soft out-of-focus glows.
-// Drawn on a 2D canvas over the cave so it reads unmistakably as glow-worms, even on the poster.
+// Waitomo Arachnocampa luminosa bioluminescent atmosphere (lightweight 2D canvas, paused automatically past the cave):
+// soft cyan cavern-dome halation, Milky-Way ceiling glow-worm constellations, swaying beaded silk snare threads,
+// and silky subterranean black-river light reflections.
 const glowCanvas = $('glow');
 let glowAlpha = 1;
-const THREADS = Array.from({ length: phone ? 7 : 11 }, (_, i) => {
-  const r = (k) => { const x = Math.sin((i + 1) * 9301 + k * 4973) * 10000; return x - Math.floor(x); };
-  return { x: 0.04 + 0.92 * ((i + r(1) * 0.6) / (phone ? 7 : 11)), len: 0.12 + r(2) * 0.34, depth: 0.4 + r(3) * 0.6, ph: r(4) * 6.28, drops: 5 + Math.floor(r(5) * 7) };
+const pr = (seed) => { const x = Math.sin(seed * 9301 + 49297) * 10000; return x - Math.floor(x); };
+const THREADS = Array.from({ length: phone ? 9 : 15 }, (_, i) => ({
+  x: 0.03 + 0.94 * ((i + pr(i * 7 + 1) * 0.65) / (phone ? 9 : 15)),
+  len: 0.11 + pr(i * 7 + 2) * 0.30,
+  depth: 0.42 + pr(i * 7 + 3) * 0.58,
+  ph: pr(i * 7 + 4) * 6.28,
+  drops: 6 + Math.floor(pr(i * 7 + 5) * 7)
+}));
+// Organic curving ceiling constellations (clustered along limestone arch bands like real Waitomo grotto)
+const WORMS = Array.from({ length: phone ? 58 : 118 }, (_, i) => {
+  const band = (i % 3) * 0.14;
+  const x = pr(i * 11 + 3);
+  const arch = 0.06 + band + Math.sin(x * Math.PI) * 0.10 + (pr(i * 11 + 5) - 0.5) * 0.16;
+  return { x, y: clamp(arch, 0.02, 0.48), s: 0.55 + pr(i * 11 + 7) * 1.45, ph: pr(i * 11 + 9) * 6.28, sp: 0.0007 + pr(i * 11 + 13) * 0.0010 };
 });
-const BOKEH = Array.from({ length: phone ? 14 : 26 }, (_, i) => { const r = (k) => { const x = Math.sin((i + 3) * 7919 + k * 3331) * 10000; return x - Math.floor(x); }; return { x: r(1), y: r(2) * 0.42, s: 0.6 + r(3) * 1.4, ph: r(4) * 6.28 }; });
+// Shimmering vertical water reflection streaks across the subterranean river
+const REFLS = Array.from({ length: phone ? 18 : 34 }, (_, i) => ({
+  x: pr(i * 13 + 2), y: 0.66 + pr(i * 13 + 4) * 0.28, w: 12 + pr(i * 13 + 6) * 34, ph: pr(i * 13 + 8) * 6.28
+}));
 function drawGlow(time) {
   if (!glowCanvas) return;
-  const dpr = Math.min(devicePixelRatio || 1, 2), w = glowCanvas.clientWidth, h = glowCanvas.clientHeight;
-  if (glowCanvas.width !== Math.round(w * dpr)) { glowCanvas.width = Math.round(w * dpr); glowCanvas.height = Math.round(h * dpr); }
+  const dpr = Math.min(devicePixelRatio || 1, phone ? 1.5 : 2), w = glowCanvas.clientWidth, h = glowCanvas.clientHeight;
+  if (glowCanvas.width !== Math.round(w * dpr) || glowCanvas.height !== Math.round(h * dpr)) {
+    glowCanvas.width = Math.round(w * dpr); glowCanvas.height = Math.round(h * dpr);
+  }
   const g = glowCanvas.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, w, h);
@@ -224,25 +253,66 @@ function drawGlow(time) {
   if (glowAlpha <= 0.001) return;
   const drift = caveTNow * h * 0.18, scale = Math.min(w, h) / 900;
   g.globalCompositeOperation = 'lighter';
-  for (const b of BOKEH) {
-    const x = b.x * w, y = b.y * h - drift * 0.4, r = (10 + 16 * b.s) * scale, a = 0.16 + 0.1 * Math.sin(time * 0.0007 + b.ph);
-    const gr = g.createRadialGradient(x, y, 0, x, y, r);
-    gr.addColorStop(0, `rgba(170,250,255,${a})`); gr.addColorStop(0.5, `rgba(110,220,240,${a * 0.35})`); gr.addColorStop(1, 'rgba(80,200,230,0)');
-    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
+
+  // 1) Dreamy bioluminescent cavern dome nebula haze (deep electric cyan-turquoise bloom overhead)
+  const dome = g.createRadialGradient(w * 0.5, h * 0.14 - drift * 0.3, 0, w * 0.5, h * 0.18 - drift * 0.3, Math.max(w, h) * 0.62);
+  dome.addColorStop(0, 'rgba(72, 224, 255, 0.24)');
+  dome.addColorStop(0.42, 'rgba(34, 178, 228, 0.14)');
+  dome.addColorStop(0.78, 'rgba(18, 96, 152, 0.05)');
+  dome.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  g.fillStyle = dome; g.fillRect(0, 0, w, h * 0.68);
+
+  // 2) Bioluminescent ceiling glow-worm constellations (bright white-cyan core + soft turquoise optical halo)
+  for (const b of WORMS) {
+    const x = b.x * w + (caveTNow - 0.2) * (b.x - 0.5) * 90 * b.s;
+    const y = b.y * h - drift * (0.25 + b.s * 0.12);
+    const pulse = 0.62 + 0.38 * Math.sin(time * b.sp + b.ph);
+    const haloR = (10 + 18 * b.s) * scale;
+    const gr = g.createRadialGradient(x, y, 0, x, y, haloR);
+    gr.addColorStop(0, `rgba(235, 255, 255, ${(0.88 * pulse).toFixed(3)})`);
+    gr.addColorStop(0.16, `rgba(115, 240, 255, ${(0.52 * pulse).toFixed(3)})`);
+    gr.addColorStop(0.48, `rgba(42, 185, 232, ${(0.18 * pulse).toFixed(3)})`);
+    gr.addColorStop(1, 'rgba(20, 120, 180, 0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, haloR, 0, 6.283); g.fill();
   }
+
+  // 3) Hanging beaded silk snare threads catching cyan bioluminescence
   for (const t of THREADS) {
-    const sway = Math.sin(time * 0.0006 + t.ph) * 6 * t.depth * scale;
-    const x0 = t.x * w + (caveTNow - 0.3) * 60 * t.depth, len = t.len * h * (0.7 + t.depth * 0.5), y0 = -4 - drift * t.depth;
-    g.strokeStyle = `rgba(190,240,250,${0.18 * t.depth})`; g.lineWidth = Math.max(0.6, 1.1 * t.depth * scale);
+    const sway = Math.sin(time * 0.00055 + t.ph) * 6.5 * t.depth * scale;
+    const x0 = t.x * w + (caveTNow - 0.3) * 70 * t.depth;
+    const len = t.len * h * (0.72 + t.depth * 0.48), y0 = -6 - drift * t.depth;
+    g.strokeStyle = `rgba(165, 240, 255, ${(0.20 * t.depth).toFixed(3)})`;
+    g.lineWidth = Math.max(0.6, 1.05 * t.depth * scale);
     g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + sway * 0.5, y0 + len * 0.5, x0 + sway, y0 + len); g.stroke();
-    for (let d = 1; d <= t.drops; d++) {
+    // Glowing top larva anchor + beaded dew-droplets along the snare line
+    for (let d = 0; d <= t.drops; d++) {
       const f = d / t.drops, yy = y0 + len * f, xx = x0 + sway * f * f;
-      const core = (1.3 + 2.2 * t.depth * (0.5 + 0.5 * f)) * scale, halo = core * 4.2;
-      const a = 0.55 + 0.45 * Math.sin(time * 0.0011 + t.ph + d);
+      const isLarva = d === 0;
+      const core = (isLarva ? 3.2 : (1.1 + 1.9 * t.depth * (0.45 + 0.55 * f))) * scale;
+      const halo = core * (isLarva ? 6.0 : 4.5);
+      const a = 0.55 + 0.45 * Math.sin(time * 0.0011 + t.ph + d * 0.9);
       const gr = g.createRadialGradient(xx, yy, 0, xx, yy, halo);
-      gr.addColorStop(0, `rgba(235,255,255,${0.95 * a})`); gr.addColorStop(0.22, `rgba(150,245,255,${0.55 * a})`); gr.addColorStop(1, 'rgba(90,220,240,0)');
+      gr.addColorStop(0, `rgba(240, 255, 255, ${(0.95 * a).toFixed(3)})`);
+      gr.addColorStop(0.24, `rgba(110, 240, 255, ${(0.55 * a).toFixed(3)})`);
+      gr.addColorStop(1, 'rgba(40, 185, 225, 0)');
       g.fillStyle = gr; g.beginPath(); g.arc(xx, yy, halo, 0, 6.283); g.fill();
     }
+  }
+
+  // 4) Silky cyan-blue bioluminescent ripples reflected on the dark subterranean river below
+  for (const r of REFLS) {
+    const rx = r.x * w + Math.sin(time * 0.0009 + r.ph) * 10 * scale;
+    const ry = r.y * h + drift * 0.14;
+    const rw = r.w * scale * (0.85 + 0.3 * Math.sin(time * 0.0014 + r.ph));
+    const a = 0.11 + 0.08 * Math.sin(time * 0.0012 + r.ph);
+    const gr = g.createRadialGradient(rx, ry, 0, rx, ry, rw);
+    gr.addColorStop(0, `rgba(120, 238, 255, ${a.toFixed(3)})`);
+    gr.addColorStop(0.5, `rgba(38, 172, 220, ${(a * 0.42).toFixed(3)})`);
+    gr.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    g.fillStyle = gr;
+    g.save(); g.translate(rx, ry); g.scale(1.6, 0.24);
+    g.beginPath(); g.arc(0, 0, rw, 0, 6.283); g.fill();
+    g.restore();
   }
   g.globalCompositeOperation = 'source-over';
 }

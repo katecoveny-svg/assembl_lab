@@ -4,7 +4,7 @@ import { HDRLoader } from '../pavilion/vendor/HDRLoader.js';
 import { RoundedBoxGeometry } from '../pavilion/vendor/RoundedBoxGeometry.js';
 import { buildPhotorealAquarium } from './aquarium.js?v=20261206a';
 import { buildManuFlock } from './tui-manu.js?v=20261206a';
-import { buildMeadow } from './meadow.js?v=20261207d';
+import { buildMeadow } from './meadow.js?v=20261207e';
 
 const {
   Fn, vec2, vec3, float, sin, cos, pow, mix, clamp, smoothstep, max, dot,
@@ -2692,7 +2692,7 @@ async function boot() {
   if (EMBED) {
     // instanced dahlia & wildflower coastal meadow along the curving stone path, optimised counts for silky 60fps
     const pathX = (z) => 0.35 + Math.sin(z * 0.16) * 0.72;
-    const md = buildMeadow({ region: { x0: -13, x1: 13.5, z0: -9.5, z1: 27.0 }, groundFn: groundHeight, sunDir, seed: 11, count: isMobile ? 9500 : 25000,
+    const md = buildMeadow({ region: { x0: -13, x1: 13.5, z0: -9.5, z1: 27.0 }, groundFn: groundHeight, sunDir, seed: 11, count: isMobile ? 6200 : 15500,
       keep: (x, z) => !(x > -8.0 && x < 7.2 && z > -7.6 && z < 8.6) && !(Math.abs(x - pathX(z)) < 1.15 && z > 8.4) && groundHeight(x, z) > -0.5 });
     gardenGroup.add(md.group);
   }
