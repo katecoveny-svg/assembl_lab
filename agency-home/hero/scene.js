@@ -4,6 +4,7 @@ import { HDRLoader } from '../pavilion/vendor/HDRLoader.js';
 import { RoundedBoxGeometry } from '../pavilion/vendor/RoundedBoxGeometry.js';
 import { buildPhotorealAquarium } from './aquarium.js?v=20261206a';
 import { buildManuFlock } from './tui-manu.js?v=20261206a';
+import { buildMeadow } from './meadow.js?v=20261207a';
 
 const {
   Fn, vec2, vec3, float, sin, cos, pow, mix, clamp, smoothstep, max, dot,
@@ -98,9 +99,9 @@ const BLOOM_COMPOSITION = {
   density: 3.4,
   species: [
     { id: 'manuka', weight: 0.10, layer: 'shrub' },
-    { id: 'hebe', weight: 0.16, layer: 'shrub' },
-    { id: 'koromiko', weight: 0.08, layer: 'shrub' },
-    { id: 'harakeke', weight: 0.12, layer: 'structure' },
+    { id: 'hebe', weight: 0.05, layer: 'shrub' },
+    { id: 'koromiko', weight: 0.03, layer: 'shrub' },
+    { id: 'harakeke', weight: 0.24, layer: 'structure' },
     { id: 'rengarenga', weight: 0.20, layer: 'matrix' },
     { id: 'toetoe', weight: 0.07, layer: 'matrix' },
     { id: 'libertia', weight: 0.09, layer: 'matrix' },
@@ -766,6 +767,14 @@ function growTree(b, cards, P, rand) {
       grow(end, cd, len * P.lenRatio * (0.85 + rand() * 0.3), r * P.rRatio, depth - 1, tip1);
     }
   };
+  // fill the crown volume so the canopy reads as one dense mass, not separate sprays on sticks
+  const fills = Math.round(P.H * 14);
+  for (let k = 0; k < fills; k++) {
+    const u = rand() * Math.PI * 2, v = Math.acos(2 * rand() - 1) * 0.75, rr = Math.pow(rand(), 0.4);
+    const out = new THREE.Vector3(Math.sin(v) * Math.cos(u), Math.cos(v) * 0.6, Math.sin(v) * Math.sin(u));
+    const at = crownC.clone().add(new THREE.Vector3(out.x * P.H * 0.55 * rr, out.y * P.H * 0.32 * rr, out.z * P.H * 0.55 * rr));
+    addSprayCard(cards, at, out.clone().setY(0).normalize(), P.spray * (0.85 + rand() * 0.4), 0.7 + rr * 0.25, rand);
+  }
   for (let s = 0; s < P.stems; s++) {
     const az = (s / P.stems) * Math.PI * 2 + rand() * 0.8;
     const d = new THREE.Vector3(Math.cos(az) * P.stemLean, 1, Math.sin(az) * P.stemLean).normalize();
@@ -1031,6 +1040,7 @@ class CoastalPlantingEngine {
 
     const makeAlphaCardMat = (cardTex, alphaCutoff, backGlow, sideMode = THREE.DoubleSide) => {
       const cMat = new THREE.MeshStandardNodeMaterial({ map: cardTex, roughness: 0.72, metalness: 0.0, envMapIntensity: 0.18, alphaTest: alphaCutoff, side: sideMode });
+      cMat.alphaToCoverage = true;
       const aTip = attribute('aTipness', 'float'), aVar = attribute('aInstVar', 'vec4');
       cMat.positionNode = makeWindPosNode(aTip, aVar);
       cMat.colorNode = Fn(() => {
@@ -1044,7 +1054,8 @@ class CoastalPlantingEngine {
         const vDir = normalize(cameraPosition.sub(positionWorld));
         const back = pow(clamp(dot(vDir, sunDirU.negate()), 0.0, 1.0), float(2.4));
         const wrap = clamp(dot(normalWorld, sunDirU).mul(0.45).add(0.45), 0.0, 1.0);
-        return texture(cardTex, uv()).rgb.mul(vec3(0.95, 0.98, 0.72)).mul(back.mul(backGlow).add(wrap.mul(0.04)));
+        const under = clamp(normalWorld.y.negate(), 0.0, 1.0).mul(0.05).add(0.015); // lighter canopy undersides, sky-filled
+        return texture(cardTex, uv()).rgb.mul(vec3(0.95, 0.98, 0.72)).mul(back.mul(backGlow).add(wrap.mul(0.04)).add(under));
       })();
       return cMat;
     };
@@ -1317,7 +1328,7 @@ function makeVolumetricFlameMaterial() {
   flameMat.colorNode = Fn(() => {
     const st = uv(), h = clamp(st.y, 0.0, 1.0);
     const n = mx_noise_float(vec3(st.x.mul(4.5), st.y.mul(3.2).sub(time.mul(5.2)), float(1.7))).mul(0.5).add(0.5);
-    const core = mix(vec3(2.4, 1.85, 0.95), vec3(1.8, 0.62, 0.06), smoothstep(0.05, 0.58, h));
+    const core = mix(vec3(1.3, 0.78, 0.26), vec3(1.05, 0.34, 0.04), smoothstep(0.05, 0.58, h));
     const tip = mix(core, vec3(0.95, 0.14, 0.02), smoothstep(0.50, 0.96, h));
     return tip.mul(n.mul(0.75).add(0.45));
   })();
@@ -1326,7 +1337,7 @@ function makeVolumetricFlameMaterial() {
     const edge = float(1.0).sub(st.x.sub(0.5).abs().mul(2.0)).clamp(0.0, 1.0);
     const turb = mx_noise_float(vec3(st.x.mul(5.2), st.y.mul(4.0).sub(time.mul(6.1)), float(3.4))).mul(0.5).add(0.5);
     const mask = smoothstep(0.0, 0.18, h).mul(float(1.0).sub(smoothstep(0.42, 0.98, h.add(turb.mul(0.28)))));
-    return clamp(mask.mul(pow(edge, 1.35)).mul(1.35), 0.0, 0.95);
+    return clamp(mask.mul(pow(edge, 1.35)).mul(0.7), 0.0, 0.6);
   })();
   return flameMat;
 }
@@ -1675,21 +1686,21 @@ async function boot() {
   await renderer.init();
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0xdccfc0, 0.0020);
+  scene.fog = new THREE.FogExp2(EMBED ? 0xe8d2b4 : 0xdccfc0, EMBED ? 0.0009 : 0.0020);
   const isPortrait = () => window.innerWidth / window.innerHeight < 0.85;
   const camera = new THREE.PerspectiveCamera(isPortrait() ? 48 : 38, window.innerWidth / window.innerHeight, 0.05, 420);
 
   const sunDir = new THREE.Vector3(0.58, 0.34, -0.74).normalize();
   const sunVec = vec3(sunDir.x, sunDir.y, sunDir.z);
 
-  const sunLight = new THREE.DirectionalLight(0xffdfb0, 2.95);
+  const sunLight = new THREE.DirectionalLight(EMBED ? 0xffc98a : 0xffdfb0, EMBED ? 3.3 : 2.95);
   sunLight.position.set(24, 16, -24);
   sunLight.castShadow = !isMobile; sunLight.shadow.mapSize.set(2048, 2048);
   sunLight.shadow.camera.left = -18; sunLight.shadow.camera.right = 18; sunLight.shadow.camera.top = 18; sunLight.shadow.camera.bottom = -18;
   sunLight.shadow.camera.near = 2; sunLight.shadow.camera.far = 75;
   sunLight.shadow.bias = -0.0004; sunLight.shadow.normalBias = 0.025;
   scene.add(sunLight);
-  scene.add(new THREE.HemisphereLight(0xb8cfe6, 0x5c4f3e, 0.88));
+  scene.add(new THREE.HemisphereLight(EMBED ? 0x9fc4ee : 0xb8cfe6, EMBED ? 0x6a5236 : 0x5c4f3e, 0.88));
   const rimLight = new THREE.DirectionalLight(0xffd29e, 0.72);
   rimLight.position.set(-10, 7, 12); scene.add(rimLight);
 
@@ -1697,8 +1708,8 @@ async function boot() {
   const skyMat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false });
   skyMat.colorNode = Fn(() => {
     const sd = normalize(positionLocal), sh = clamp(sd.y, 0.0, 1.0);
-    let skyCol = mix(vec3(0.94, 0.84, 0.74), vec3(0.46, 0.66, 0.86), pow(sh, 0.22));
-    skyCol = mix(skyCol, vec3(0.16, 0.36, 0.66), pow(sh, 0.55));
+    let skyCol = EMBED ? mix(vec3(1.0, 0.80, 0.58), vec3(0.40, 0.62, 0.90), pow(sh, 0.3)) : mix(vec3(0.94, 0.84, 0.74), vec3(0.46, 0.66, 0.86), pow(sh, 0.22));
+    skyCol = mix(skyCol, EMBED ? vec3(0.10, 0.30, 0.66) : vec3(0.16, 0.36, 0.66), pow(sh, 0.55));
     skyCol = mix(vec3(0.28, 0.36, 0.44), skyCol, smoothstep(float(-0.10), float(0.03), sd.y));
     const sdot = max(dot(sd, sunVec), 0.0);
     skyCol = skyCol.add(vec3(1.0, 0.68, 0.38).mul(pow(sdot, 7.0)).mul(0.48))
@@ -1731,7 +1742,7 @@ async function boot() {
 
   // === DISTANT NATIVE BUSH RIDGES: layered canopy silhouettes with aerial perspective ===
   {
-    const hazeTop = vec3(0.80, 0.82, 0.84);
+    const hazeTop = EMBED ? vec3(0.62, 0.70, 0.80) : vec3(0.80, 0.82, 0.84);
     const ridgeLayers = [
       { r: 135, h: 9, base: -1.5, haze: 0.58, seed: 3.1, freq: 9 },
       { r: 185, h: 15, base: -2.5, haze: 0.72, seed: 7.7, freq: 6 },
@@ -1841,7 +1852,16 @@ async function boot() {
     const duneSand = mix(vec3(0.54, 0.50, 0.48), vec3(0.86, 0.76, 0.58), sunFace).add(vec3(ripple, ripple.mul(0.88), ripple.mul(0.68))).add(grain);
     const sandBlend = smoothstep(float(7.2), float(11.8), wp.z.add(mx_noise_float(wp.xz.mul(0.22)).mul(2.0)));
     const lawn = mix(vec3(0.07, 0.15, 0.03), vec3(0.17, 0.30, 0.07), sunFace).add(grain.mul(0.6)).mul(mx_noise_float(wp.xz.mul(0.9)).mul(0.12).add(0.94));
-    const landCol = mix(mix(turf, paleCliff, cliffMask), EMBED ? lawn : duneSand, sandBlend);
+    let landCol = mix(mix(turf, paleCliff, cliffMask), EMBED ? lawn : duneSand, sandBlend);
+    if (EMBED) {
+      // the house site: mown turf with a pale crushed-gravel pad where the house will stand (no bare dirt)
+      const inX = smoothstep(float(-8.1), float(-7.6), wp.x).mul(float(1.0).sub(smoothstep(float(6.6), float(7.1), wp.x)));
+      const inZ = smoothstep(float(-7.8), float(-7.3), wp.z).mul(float(1.0).sub(smoothstep(float(8.0), float(8.5), wp.z)));
+      const speck = mx_noise_float(wp.xz.mul(38.0)).mul(0.09).add(mx_noise_float(wp.xz.mul(7.0)).mul(0.04));
+      const gravel = mix(vec3(0.11, 0.22, 0.06), vec3(0.22, 0.36, 0.10), sunFace).mul(sin(wp.x.mul(1.6)).mul(0.05).add(0.97)).add(speck.mul(0.25)); // mown lawn with stripes
+      const siteLawn = mix(vec3(0.09, 0.19, 0.05), vec3(0.20, 0.34, 0.09), sunFace);
+      landCol = mix(mix(landCol, siteLawn, smoothstep(float(9.5), float(7.5), wp.z).mul(float(1.0).sub(cliffMask))), gravel, inX.mul(inZ));
+    }
     const wetEdge = smoothstep(float(-4.8), float(-2.8), wp.y);
     return mix(vec3(0.42, 0.44, 0.42), landCol, wetEdge);
   })();
@@ -1990,9 +2010,31 @@ async function boot() {
   addTo(archRoofGroup, new THREE.BoxGeometry(10.8, 0.025, 0.06), coveMat, -0.5, 3.24, -6.02, false, false);
 
   const sharedFlameMat = makeVolumetricFlameMaterial();
+  // journey start: the boat comes out of the cave onto still water at the foot of the garden, then you step off at the bank
+  let rideBoat = null, rideWater = null;
+  if (EMBED) {
+    const wg = new THREE.PlaneGeometry(70, 26); wg.rotateX(-Math.PI / 2);
+    rideWater = new THREE.Mesh(wg, new THREE.MeshPhysicalMaterial({ color: 0x14302c, roughness: 0.07, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.05 }));
+    rideWater.position.set(0, -0.56, 40.5); scene.add(rideWater);
+    // the same punt bow as the cave scene (nz-planting-studio/waitomo-glow-src buildBoat), in daylight timber
+    const pts = [[-0.62, 0.5], [-0.6, -0.3], [-0.5, -1.1], [-0.28, -1.75], [0, -2.1], [0.28, -1.75], [0.5, -1.1], [0.6, -0.3], [0.62, 0.5]].map(([x, z]) => new THREE.Vector3(x, 0.36, z));
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const wood = new THREE.MeshStandardMaterial({ map: loadTex('deck.webp', 1, 3, true), color: 0x8a6446, roughness: 0.72, side: THREE.DoubleSide });
+    const rail = new THREE.TubeGeometry(curve, 80, 0.035, 8, false); rail.scale(1, 0.7, 1);
+    const N = 80, pos = [], idx = [], uvs = [];
+    for (let i = 0; i <= N; i++) { const q = curve.getPointAt(i / N); pos.push(q.x, 0.34, q.z, q.x * 0.88, -0.05, q.z * 0.97); uvs.push(i / N * 4, 0, i / N * 4, 1); }
+    for (let i = 0; i < N; i++) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); }
+    const hull = new THREE.BufferGeometry(); hull.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); hull.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); hull.setIndex(idx); hull.computeVertexNormals();
+    rideBoat = new THREE.Group();
+    rideBoat.add(new THREE.Mesh(rail, wood), new THREE.Mesh(hull, wood));
+    const th = new THREE.BoxGeometry(1.1, 0.04, 0.22); th.translate(0, 0.25, -0.35); rideBoat.add(new THREE.Mesh(th, wood));
+    rideBoat.traverse((o) => { o.frustumCulled = false; if (o.isMesh) o.castShadow = true; });
+    rideBoat.position.set(1.2, -0.56, 28.75); rideBoat.lookAt(1.2, -0.56, 29.75); // beached at the bank until the ride places it
+    scene.add(rideBoat);
+  }
   // pool basin lid: bare site turf over the pool cut until the base assembles (journey embed only)
   let poolLid = null;
-  if (EMBED) { const lg = new THREE.PlaneGeometry(11.6, 6.4); lg.rotateX(-Math.PI / 2); poolLid = new THREE.Mesh(lg, terrainMat); poolLid.position.set(-1.68, -0.352, 4.7); poolLid.receiveShadow = true; scene.add(poolLid); }
+  if (EMBED) { const lg = new THREE.PlaneGeometry(12.6, 7.4); lg.rotateX(-Math.PI / 2); poolLid = new THREE.Mesh(lg, terrainMat); poolLid.position.set(-1.68, -0.338, 4.7); poolLid.receiveShadow = true; scene.add(poolLid); }
   const updateOutdoorFire = buildOutdoorFirePit(archBaseGroup, new THREE.Vector3(4.95, 0.12, 5.15), sharedFlameMat);
   const updateIndoorFire = buildIndoorFireplace(archWallsGroup, new THREE.Vector3(-4.65, 0.13, -5.72), travertineMat, blackSteelMat, sharedFlameMat);
 
@@ -2104,6 +2146,19 @@ async function boot() {
   const ensureAquariumLoaded = () => {
     if (aquariumLoading) return;
     aquariumLoading = true;
+    if (EMBED) {
+      // journey: the wall tank shows a still of the planted aquarium; the page hands over to the live tank as the camera pushes in
+      const g = new THREE.Group(); g.position.set(-1.65, 1.62, -6.04);
+      const W = 2.85, H = 1.18, tex = new THREE.TextureLoader().load('/journey2/tank.webp'); tex.colorSpace = THREE.SRGBColorSpace;
+      const pic = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: tex, color: 0xf2f6ff }));
+      pic.position.z = 0.36; g.add(pic);
+      const trim = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.4, metalness: 0.8 });
+      for (const [w, h, x, y] of [[W + 0.08, 0.04, 0, H / 2 + 0.02], [W + 0.08, 0.04, 0, -H / 2 - 0.02], [0.04, H, -W / 2 - 0.02, 0], [0.04, H, W / 2 + 0.02, 0]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), trim); b.position.set(x, y, 0.37); g.add(b); }
+      const sheen = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshPhysicalMaterial({ color: 0xdff2ff, transparent: true, opacity: 0.08, roughness: 0.03, metalness: 0.1, depthWrite: false }));
+      sheen.position.z = 0.385; g.add(sheen);
+      archWallsGroup.add(g); g.traverse(n => { if (n.isMesh) n.userData.showcase = aqHit; });
+      return;
+    }
     buildPhotorealAquarium(archWallsGroup, new THREE.Vector3(-1.65, 1.62, -6.04)).then((aq) => {
       aquarium = aq;
       aq.group.traverse(n => { if (n.isMesh) n.userData.showcase = aqHit; });
@@ -2209,15 +2264,20 @@ async function boot() {
     planting.addFeatureGroup('kowhai', [[5.4, 10.4, 1.0], [-4.8, 16.6, 0.95], [6.6, 21.8, 0.92], [-5.6, 9.6, 0.85]]);
     planting.addFeatureGroup('tikouka', [[4.4, 19.2, 0.9]]);
     planting.addFeatureGroup('ponga', [[-9.6, 15.2, 0.95], [10.4, 12.0, 0.9]]);
-    planting.createBed([{ x: -11.2, z: 8.4 }, { x: -1.9, z: 8.4 }, { x: -1.6, z: 23.5 }, { x: -11.0, z: 23.5 }], BLOOM_COMPOSITION, 1.0, 0.7, 53);
+    planting.createBed([{ x: -11.2, z: 8.4 }, { x: -1.9, z: 8.4 }, { x: -1.6, z: 23.5 }, { x: -11.0, z: 23.5 }], BLOOM_COMPOSITION, 0.55, 0.7, 53);
     // low flowering drift across the middle of the lawn, below eye height, so narrow (phone) views are full of flower too
-    planting.createBed([{ x: -2.2, z: 9.0 }, { x: 3.4, z: 9.0 }, { x: 3.0, z: 13.6 }, { x: -1.8, z: 13.6 }], LOW_BLOOM_COMPOSITION, 1.0, 0.65, 131);
-    planting.createBed([{ x: 3.1, z: 8.4 }, { x: 12.6, z: 8.4 }, { x: 12.4, z: 23.5 }, { x: 3.4, z: 23.5 }], BLOOM_COMPOSITION, 1.0, 0.7, 89);
+    planting.createBed([{ x: 3.1, z: 8.4 }, { x: 12.6, z: 8.4 }, { x: 12.4, z: 23.5 }, { x: 3.4, z: 23.5 }], BLOOM_COMPOSITION, 0.55, 0.7, 89);
   } else {
   planting.createBed([{ x: -10.5, z: 8.2 }, { x: 11.5, z: 8.2 }, { x: 12.0, z: 14.5 }, { x: -10.0, z: 14.5 }], DUNE_DRIFT_COMPOSITION, 1.05, 0.75, 53);
   planting.createBed([{ x: -9.5, z: 15.2 }, { x: 10.5, z: 15.2 }, { x: 10.0, z: 22.5 }, { x: -9.0, z: 22.5 }], DUNE_DRIFT_COMPOSITION, 0.82, 0.78, 89);
   }
   planting.syncInstances();
+  if (EMBED) {
+    // instanced flower meadow: painted drifts along the path and around the house site, one draw call per species
+    const md = buildMeadow({ region: { x0: -13, x1: 13.5, z0: -9.5, z1: 27.4 }, groundFn: groundHeight, sunDir, seed: 11, count: isMobile ? 16000 : 42000,
+      keep: (x, z) => !(x > -8.0 && x < 7.0 && z > -7.6 && z < 8.4) && !(Math.abs(x - 0.4) < 0.85 && z > 8.4) && groundHeight(x, z) > -0.5 });
+    gardenGroup.add(md.group);
+  }
   gardenGroup.traverse(n => { if (n.isMesh) n.userData.showcase = gardenHit; });
 
   const isGrassExcluded = (x, z) => {
@@ -2234,9 +2294,8 @@ async function boot() {
   const manuHit = { label: 'Native NZ birds', path: '/manu/' };
   let flock = { update: () => {} };
   try {
-    flock = buildManuFlock(perchPoint);
-    flock.root.traverse(n => { if (n.isMesh) n.userData.showcase = manuHit; });
-    scene.add(flock.root);
+    if (!EMBED) flock = buildManuFlock(perchPoint);
+    if (flock.root) { flock.root.traverse(n => { if (n.isMesh) n.userData.showcase = manuHit; }); scene.add(flock.root); }
   } catch (e) { console.warn('Flock init:', e); }
 
   buildGoldenLightShafts(scene);
@@ -2368,7 +2427,8 @@ async function boot() {
     inside: makeAssembly(archInteriorGroup, 'grow', 0, (m) => m.position.x, 0.5)
   });
 
-  const buildPos = new THREE.Vector3(), buildLook = new THREE.Vector3();
+  const waterPos = new THREE.Vector3(), waterLook = new THREE.Vector3(), fwdH = new THREE.Vector3();
+  const buildPos = new THREE.Vector3(), buildLook = new THREE.Vector3(), tankPos = new THREE.Vector3(-1.65, 1.62, isPortrait() ? -2.2 : -4.0), tankLook = new THREE.Vector3(-1.65, 1.62, -6.04);
   const clock = new THREE.Clock(), camPos = new THREE.Vector3(), lookPos = new THREE.Vector3(), projV = new THREE.Vector3();
   const heroPoster = document.getElementById('hero-poster');
   let firstFramePainted = false;
@@ -2397,6 +2457,24 @@ async function boot() {
     }
     const par = 0.05 + smoothScroll * 0.16;
     camPos.x += spx * par; camPos.y -= spy * par * 0.40;
+    if (EMBED) {
+      // on the water: same eye height and downward look as the cave ride, so the cut from the cave mouth matches
+      const ww = 1 - easeIO(rng(smoothScroll, 0.02, 0.12));
+      if (ww > 0) {
+        const bob = Math.sin(t * 0.6) * 0.02 * ww;
+        waterPos.set(1.2, -0.56 + 1.05 + bob, 32.0 - (1 - ww) * 2.0); waterLook.set(0.2, -0.56 + 1.05 - 0.2 * 28 * ww, 4.0);
+        camPos.lerp(waterPos, ww); lookPos.lerp(waterLook, Math.min(1, ww * 1.2));
+      }
+      const fov = (isPortrait() ? 48 : 38) + (60 - (isPortrait() ? 48 : 38)) * ww; // the cave's lens on the water, easing to the garden lens
+      if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+      if (rideBoat) {
+        // the boat carries you to the bank (z 28.6) and stays there when you step off
+        fwdH.set(lookPos.x - camPos.x, 0, lookPos.z - camPos.z).normalize();
+        if (camPos.z > 28.6 && ww > 0.02) { rideBoat.position.set(camPos.x, -0.56, camPos.z).addScaledVector(fwdH, 0.15); rideBoat.lookAt(rideBoat.position.clone().sub(fwdH)); rideBoat.rotateZ(Math.sin(t * 0.4 + 0.6) * 0.02 * ww); rideBoat.position.y += Math.sin(t * 0.6) * 0.016 * ww; }
+        rideBoat.visible = smoothScroll < 0.16;
+      }
+    }
+    if (EMBED) { const tp = easeIO(rng(smoothScroll, 0.9, 1.0)); if (tp > 0) { camPos.lerp(tankPos, tp); lookPos.lerp(tankLook, tp); } }
     if (SHOT_CAM) { camPos.fromArray(SHOT_CAM[0]); lookPos.fromArray(SHOT_CAM[1]); }
     camera.position.copy(camPos); camera.lookAt(lookPos);
 
