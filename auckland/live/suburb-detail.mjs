@@ -6,6 +6,7 @@ import * as T from 'three';
 import { ORIGIN, fromNZTM, toWorld } from './transit.js';
 
 const DEG = Math.PI / 180;
+const ESRI_AERIALS = false;
 const RAD = 180 / Math.PI;
 
 function lonLatToTile(lon, lat, z) {
@@ -364,6 +365,9 @@ export function createSuburbDetailManager(scene, renderer, { groundAt, isLand, b
   let lastCheck = 0;
 
   function loadAerialTile(tx, ty, z) {
+    // Esri World Imagery was used here without the attribution and account its terms require. Removed (Dec 2026):
+    // close-up photography now comes only from LINZ / Auckland Council open aerials baked into the ground shader.
+    if (!ESRI_AERIALS) return;
     const key = `${z}/${tx}/${ty}`;
     if (aerialTiles.has(key)) {
       aerialTiles.get(key).lastUsed = performance.now();

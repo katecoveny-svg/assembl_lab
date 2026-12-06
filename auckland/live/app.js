@@ -48,7 +48,7 @@ switchView.href = alternate.href;
 switchView.textContent = listOnly ? 'Open 3D city' : 'Use list view';
 document.body.classList.toggle('list-only', listOnly);
 if (!listOnly) try {
-  const { createWorld } = await import('./scene.js?v=20261206a');
+  const { createWorld } = await import('./scene.js?v=20261206b');
   S.world = await createWorld(canvas, { phone, capture: qs.has('capture'), timeMs: skyMs });
   window.liveWorld = S.world;
 } catch (e) { console.error(e); document.body.classList.add('list-only'); switchView.textContent = 'Retry 3D city'; alternate.searchParams.set('view', '3d'); switchView.href = alternate.href; $('#detail').innerHTML = `<p class="note warn">The 3D city could not start in this browser (${esc(e.message)}). The search and lists below still work.</p>`; }
@@ -577,12 +577,12 @@ if (aklStillBtn) {
   async function setGoogle(on) {
     if (!w) return;
     try {
-      w.setPhotoCallbacks({ onAttribution: (txt) => { if (gAttr) { gAttr.querySelector('span').textContent = txt || 'Google'; gAttr.hidden = !txt; } } });
+      w.setPhotoCallbacks({ onAttribution: (txt) => { if (gAttr) gAttr.querySelector('span').textContent = txt && txt !== 'Google' ? txt : ''; } });
       await w.setPhotoMesh(on);
       googleOn = on;
     } catch (e) { console.warn('Google 3D tiles unavailable, staying on the free city:', e?.message || e); googleOn = false; await w.setPhotoMesh(false).catch(() => {}); }
     if (btn) { btn.setAttribute('aria-pressed', String(googleOn)); btn.textContent = googleOn ? 'Google 3D' : 'Open-data city'; }
-    if (gAttr && !googleOn) gAttr.hidden = true;
+    if (gAttr) gAttr.hidden = !googleOn; // Google's mark shows whenever its tiles are drawn
   }
   if (btn) { btn.hidden = true; btn.onclick = () => setGoogle(!googleOn); }
   const googleReady = (w && !EMBED && qs.get('google') !== '0') ? checkCloudflareTilesProxy().then((st) => !!st?.configured) : Promise.resolve(false);
