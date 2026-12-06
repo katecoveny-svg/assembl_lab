@@ -56,7 +56,7 @@ vec4 linzPhoto(vec2 xz) {
 export async function createWorld(canvas, { phone = false, capture = false, timeMs = null } = {}) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: capture, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.5 : 1.75));
-  renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.AgXToneMapping; renderer.toneMappingExposure = 0.97;
+  renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.AgXToneMapping; renderer.toneMappingExposure = 0.93;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
 
   const scene = new T.Scene();
@@ -485,7 +485,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
         // city reads as concrete, sandstone, brick and glass rather than one white; buildings outside the photos keep theirs
         vec4 rp = linzPhoto(roofXZ);
         float rl = dot(rp.rgb, vec3(.299,.587,.114));
-        vec3 wallTone = mix(vec3(rl), rp.rgb, .7) * .74 + vec3(.04,.034,.03);
+        vec3 wallTone = mix(vec3(rl), rp.rgb, .75) * .62 + vec3(.04,.034,.03);
         diffuseColor.rgb = mix(diffuseColor.rgb, wallTone, isWall * rp.a * .9);
         float isFerry = step(300.0,vFac.z);
         float bH = floor(vFac.z) - 300.0 * isFerry, bSeed = fract(vFac.z);
@@ -814,7 +814,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
       buildings.visible = false;
       if (detailedFerry) detailedFerry.visible = false;
       if (suburbDetail?.group) suburbDetail.group.visible = false;
-      sea.position.y = -0.35;
+      sea.position.y = -3; // Google's own photogrammetry carries the harbour surface; keep ours just under it
     } else {
       photoMesh.disable();
       ground.visible = true;
