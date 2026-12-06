@@ -22,7 +22,7 @@ export const ICONS = {
 };
 
 export function shell({ studio, title }) {
-  const links = [['landscape', 'Landscape', './', 'Landscape'], ['combined', 'House, pool and garden', './combined.html', 'Combined'], ['architecture', 'Architecture', './architecture.html', 'Building']];
+  const links = [['landscape', 'Landscape', '/nz-planting-studio/paint-studio.html?studio=landscape', 'Landscape'], ['combined', 'House, pool and garden', '/nz-planting-studio/paint-studio.html?studio=combined', 'Combined'], ['architecture', 'Architecture', './architecture.html', 'Building']];
   document.body.innerHTML = `<div id="app">
   <header><a class="brand" href="/">assembl</a><span class="title">${title}</span>
    <nav class="studios" aria-label="Studios">${links.map(([id, t, h, sh]) => `<a href="${h}" ${id === studio ? 'aria-current="page"' : ''}><span class="long">${t}</span><span class="short">${sh}</span></a>`).join('')}</nav></header>

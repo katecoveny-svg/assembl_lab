@@ -1,25 +1,4 @@
-<!doctype html>
-<html lang="en-NZ">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Landscape paint studio · assembl</title>
-<meta name="description" content="Paint native NZ planting, lawn, paths and water onto a site, watch it change through the year, and see an indicative plant list and cost.">
-<link rel="stylesheet" href="./studio.css">
-<script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
-</head>
-<body>
-<script type="module">
-import { Studio } from './core.mjs';
-import { shell, landscapeController } from './ui.mjs';
-import { paintExample } from './example.mjs';
-const ui = shell({ studio: 'landscape', title: 'Landscape paint studio' });
-const st = new Studio({ canvasWrap: ui.stage });
-const ctl = landscapeController(st, ui);
-const q = new URLSearchParams(location.search);
-if (q.get('blank') == null) paintExample(st, ctl.mixes);
-document.getElementById('clear').onclick = () => { st.snapshot(); st.grid.fill(0); st.plants = []; st.ctx.fillStyle = st.patterns.existing; st.ctx.fillRect(0, 0, st.texW, st.texH); st.wctx.fillStyle = '#000'; st.wctx.fillRect(0, 0, 9999, 9999); st.groundTex.needsUpdate = st.waterTex.needsUpdate = true; st.rebuildAll(); };
-window.studio = st; window.studioUI = ctl;
-</script>
-</body>
-</html>
+<!doctype html><html lang="en-NZ"><head><meta charset="utf-8"><title>assembl paint studio</title>
+<meta http-equiv="refresh" content="0; url=/nz-planting-studio/paint-studio.html?studio=landscape">
+<link rel="canonical" href="/nz-planting-studio/paint-studio.html?studio=landscape"></head>
+<body><a href="/nz-planting-studio/paint-studio.html?studio=landscape">Open the studio</a></body></html>
