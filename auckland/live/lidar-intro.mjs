@@ -50,8 +50,8 @@ export function createLidarIntro({ scene, camera, ground, buildings, phone = fal
         float leave = smoothstep(r * 0.8, r * 0.8 + 0.2, uMix);
         float h = clamp(position.y / 160.0, 0.0, 1.0);
         vC = mix(vec3(0.57,0.42,0.44), mix(vec3(0.96,0.94,0.95), vec3(1.0,0.86,0.9), h), isB); // dusty rose ground, chalk towers
-        vA = (1.0 - leave) * mix(0.55, 0.9, isB) * clamp(2400.0 / d, 0.35, 1.0);
-        gl_PointSize = clamp(1.4 * uDpr * (900.0 / d), 0.9 * uDpr, 2.4 * uDpr);
+        vA = (1.0 - leave) * mix(0.75, 0.95, isB) * clamp(2400.0 / d, 0.35, 1.0);
+        gl_PointSize = clamp(1.7 * uDpr * (900.0 / d), 1.0 * uDpr, 2.6 * uDpr);
       }`,
     fragmentShader: `varying float vA; varying vec3 vC; void main(){ vec2 q = gl_PointCoord - .5; if (dot(q,q) > .25) discard; gl_FragColor = vec4(vC * vA, vA); }`,
   });
