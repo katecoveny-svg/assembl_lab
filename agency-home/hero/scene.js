@@ -4,6 +4,7 @@ import { HDRLoader } from '../pavilion/vendor/HDRLoader.js';
 import { RoundedBoxGeometry } from '../pavilion/vendor/RoundedBoxGeometry.js';
 import { buildPhotorealAquarium } from './aquarium.js?v=20261206a';
 import { buildManuFlock } from './tui-manu.js?v=20261206a';
+import { buildMeadow } from './meadow.js?v=20261207a';
 
 const {
   Fn, vec2, vec3, float, sin, cos, pow, mix, clamp, smoothstep, max, dot,
@@ -98,9 +99,9 @@ const BLOOM_COMPOSITION = {
   density: 3.4,
   species: [
     { id: 'manuka', weight: 0.10, layer: 'shrub' },
-    { id: 'hebe', weight: 0.16, layer: 'shrub' },
-    { id: 'koromiko', weight: 0.08, layer: 'shrub' },
-    { id: 'harakeke', weight: 0.12, layer: 'structure' },
+    { id: 'hebe', weight: 0.05, layer: 'shrub' },
+    { id: 'koromiko', weight: 0.03, layer: 'shrub' },
+    { id: 'harakeke', weight: 0.24, layer: 'structure' },
     { id: 'rengarenga', weight: 0.20, layer: 'matrix' },
     { id: 'toetoe', weight: 0.07, layer: 'matrix' },
     { id: 'libertia', weight: 0.09, layer: 'matrix' },
@@ -1039,6 +1040,7 @@ class CoastalPlantingEngine {
 
     const makeAlphaCardMat = (cardTex, alphaCutoff, backGlow, sideMode = THREE.DoubleSide) => {
       const cMat = new THREE.MeshStandardNodeMaterial({ map: cardTex, roughness: 0.72, metalness: 0.0, envMapIntensity: 0.18, alphaTest: alphaCutoff, side: sideMode });
+      cMat.alphaToCoverage = true;
       const aTip = attribute('aTipness', 'float'), aVar = attribute('aInstVar', 'vec4');
       cMat.positionNode = makeWindPosNode(aTip, aVar);
       cMat.colorNode = Fn(() => {
@@ -1052,7 +1054,8 @@ class CoastalPlantingEngine {
         const vDir = normalize(cameraPosition.sub(positionWorld));
         const back = pow(clamp(dot(vDir, sunDirU.negate()), 0.0, 1.0), float(2.4));
         const wrap = clamp(dot(normalWorld, sunDirU).mul(0.45).add(0.45), 0.0, 1.0);
-        return texture(cardTex, uv()).rgb.mul(vec3(0.95, 0.98, 0.72)).mul(back.mul(backGlow).add(wrap.mul(0.04)));
+        const under = clamp(normalWorld.y.negate(), 0.0, 1.0).mul(0.05).add(0.015); // lighter canopy undersides, sky-filled
+        return texture(cardTex, uv()).rgb.mul(vec3(0.95, 0.98, 0.72)).mul(back.mul(backGlow).add(wrap.mul(0.04)).add(under));
       })();
       return cMat;
     };
@@ -2026,6 +2029,7 @@ async function boot() {
     rideBoat.add(new THREE.Mesh(rail, wood), new THREE.Mesh(hull, wood));
     const th = new THREE.BoxGeometry(1.1, 0.04, 0.22); th.translate(0, 0.25, -0.35); rideBoat.add(new THREE.Mesh(th, wood));
     rideBoat.traverse((o) => { o.frustumCulled = false; if (o.isMesh) o.castShadow = true; });
+    rideBoat.position.set(1.2, -0.56, 28.75); rideBoat.lookAt(1.2, -0.56, 29.75); // beached at the bank until the ride places it
     scene.add(rideBoat);
   }
   // pool basin lid: bare site turf over the pool cut until the base assembles (journey embed only)
@@ -2260,15 +2264,20 @@ async function boot() {
     planting.addFeatureGroup('kowhai', [[5.4, 10.4, 1.0], [-4.8, 16.6, 0.95], [6.6, 21.8, 0.92], [-5.6, 9.6, 0.85]]);
     planting.addFeatureGroup('tikouka', [[4.4, 19.2, 0.9]]);
     planting.addFeatureGroup('ponga', [[-9.6, 15.2, 0.95], [10.4, 12.0, 0.9]]);
-    planting.createBed([{ x: -11.2, z: 8.4 }, { x: -1.9, z: 8.4 }, { x: -1.6, z: 23.5 }, { x: -11.0, z: 23.5 }], BLOOM_COMPOSITION, 1.0, 0.7, 53);
+    planting.createBed([{ x: -11.2, z: 8.4 }, { x: -1.9, z: 8.4 }, { x: -1.6, z: 23.5 }, { x: -11.0, z: 23.5 }], BLOOM_COMPOSITION, 0.55, 0.7, 53);
     // low flowering drift across the middle of the lawn, below eye height, so narrow (phone) views are full of flower too
-    planting.createBed([{ x: -2.2, z: 9.0 }, { x: 3.4, z: 9.0 }, { x: 3.0, z: 13.6 }, { x: -1.8, z: 13.6 }], LOW_BLOOM_COMPOSITION, 1.0, 0.65, 131);
-    planting.createBed([{ x: 3.1, z: 8.4 }, { x: 12.6, z: 8.4 }, { x: 12.4, z: 23.5 }, { x: 3.4, z: 23.5 }], BLOOM_COMPOSITION, 1.0, 0.7, 89);
+    planting.createBed([{ x: 3.1, z: 8.4 }, { x: 12.6, z: 8.4 }, { x: 12.4, z: 23.5 }, { x: 3.4, z: 23.5 }], BLOOM_COMPOSITION, 0.55, 0.7, 89);
   } else {
   planting.createBed([{ x: -10.5, z: 8.2 }, { x: 11.5, z: 8.2 }, { x: 12.0, z: 14.5 }, { x: -10.0, z: 14.5 }], DUNE_DRIFT_COMPOSITION, 1.05, 0.75, 53);
   planting.createBed([{ x: -9.5, z: 15.2 }, { x: 10.5, z: 15.2 }, { x: 10.0, z: 22.5 }, { x: -9.0, z: 22.5 }], DUNE_DRIFT_COMPOSITION, 0.82, 0.78, 89);
   }
   planting.syncInstances();
+  if (EMBED) {
+    // instanced flower meadow: painted drifts along the path and around the house site, one draw call per species
+    const md = buildMeadow({ region: { x0: -13, x1: 13.5, z0: -9.5, z1: 27.4 }, groundFn: groundHeight, sunDir, seed: 11, count: isMobile ? 16000 : 42000,
+      keep: (x, z) => !(x > -8.0 && x < 7.0 && z > -7.6 && z < 8.4) && !(Math.abs(x - 0.4) < 0.85 && z > 8.4) && groundHeight(x, z) > -0.5 });
+    gardenGroup.add(md.group);
+  }
   gardenGroup.traverse(n => { if (n.isMesh) n.userData.showcase = gardenHit; });
 
   const isGrassExcluded = (x, z) => {
@@ -2462,7 +2471,7 @@ async function boot() {
         // the boat carries you to the bank (z 28.6) and stays there when you step off
         fwdH.set(lookPos.x - camPos.x, 0, lookPos.z - camPos.z).normalize();
         if (camPos.z > 28.6 && ww > 0.02) { rideBoat.position.set(camPos.x, -0.56, camPos.z).addScaledVector(fwdH, 0.15); rideBoat.lookAt(rideBoat.position.clone().sub(fwdH)); rideBoat.rotateZ(Math.sin(t * 0.4 + 0.6) * 0.02 * ww); rideBoat.position.y += Math.sin(t * 0.6) * 0.016 * ww; }
-        rideBoat.visible = smoothScroll < 0.3;
+        rideBoat.visible = smoothScroll < 0.16;
       }
     }
     if (EMBED) { const tp = easeIO(rng(smoothScroll, 0.9, 1.0)); if (tp > 0) { camPos.lerp(tankPos, tp); lookPos.lerp(tankLook, tp); } }

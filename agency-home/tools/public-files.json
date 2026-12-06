@@ -377,6 +377,7 @@
     "aquarium/fish/discus_red_bump.webp": "world/coast/vendor/nachat/fish/discus_red_bump.webp",
     "aquarium/fish/discus_blue_mask.webp": "world/coast/vendor/nachat/fish/discus_blue_mask.webp",
     "journey2/tank.webp": "agency-home/journey2/tank.webp",
-    "journey2/tank-full.webp": "agency-home/journey2/tank-full.webp"
+    "journey2/tank-full.webp": "agency-home/journey2/tank-full.webp",
+    "hero/meadow.js": "agency-home/hero/meadow.js"
   }
 }
