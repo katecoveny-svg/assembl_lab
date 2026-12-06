@@ -21,19 +21,18 @@
   <link rel="preload" href="/landing/still-wide.webp" as="image" media="(min-width: 760px)">
   <link rel="preload" href="/landing/still-tall.webp" as="image" media="(max-width: 759px)">
   <link rel="preload" href="/landing/meta.json" as="fetch" crossorigin>
-  <link rel="stylesheet" href="/landing/theatre.css">
   <link rel="stylesheet" href="/landing/landing.css">
   <script type="importmap">{ "imports": { "three": "/assets/vendor/three/three.module.min.js" } }</script>
   <script src="https://unpkg.com/lenis@1.3.11/dist/lenis.min.js" integrity="sha384-kdY9hFBPoAPpxcrLihsO3APivFOxtQwSeYdzFD5CIIfLurwhdMrEHhkQxZJDkxgk" crossorigin="anonymous" defer></script>
   <script src="/landing/flight.js" type="module"></script>
 </head>
 <body>
-  <a class="skip" href="#index">Skip to every tool</a>
+  <a class="skip" href="#index">Skip to the index</a>
   <header class="top">
     <a class="brand" href="/" aria-label="assembl lab home">assembl<span class="dot">.</span> <span class="brand__lab">lab</span></a>
     <nav aria-label="Main navigation">
       <a href="#flight">The flight</a>
-      <a href="#studios">Live studios</a>
+      <a href="#studios">Studios</a>
       <a href="#index">Index</a>
       <a href="/catalogue/">Every tool</a>
       <a class="top__out" href="https://www.assembl.co.nz/">assembl.co.nz <span aria-hidden="true">↗</span></a>
@@ -87,7 +86,7 @@
           <p class="co__geo mono">36.8559° S 174.7742° E · canopy 16 m above the ground</p>
           <h2 class="co__h">Who is <em>singing in there?</em></h2>
           <p class="co__p">Native NZ birds: eight native birds at the same scale. Turn each one to see its bill, feet and tail.</p>
-          <p class="co__go"><a class="co__open" href="/manu/">Open Native NZ birds <span aria-hidden="true">↗</span></a><a href="/manu/taonga-atlas.html">Taonga atlas</a></p>
+          <p class="co__go"><a class="co__open" href="/manu/">Open Native NZ birds <span aria-hidden="true">↗</span></a><a href="/manu/compare/">Compare two birds</a></p>
         </article>
         <article class="co co--r" data-place="section" data-anchor="top">
           <p class="co__n mono">05 / 07 · A section in Parnell</p>
@@ -100,8 +99,8 @@
           <p class="co__n mono">06 / 07 · A backyard</p>
           <p class="co__geo mono">−36.86 174.78 · pool at 49 m NZVD2016</p>
           <h2 class="co__h">The garden, <em>before it's dug.</em></h2>
-          <p class="co__p">Landscape &amp; Pool Studio: match a site photo, load the LINZ boundary, shape the pool and planting, make client renders.</p>
-          <p class="co__go"><a class="co__open" href="/nz-planting-studio/studio-v9.2">Open Landscape &amp; Pool Studio <span aria-hidden="true">↗</span></a><a href="/nz-planting-studio/">Planting studio</a><a href="/architecture/#/planting">Full planting studio</a></p>
+          <p class="co__p">House, pool and garden: paint native planting, a pool and a house onto a site and see the plant list and cost.</p>
+          <p class="co__go"><a class="co__open" href="/nz-planting-studio/paint-studio.html?studio=combined">Open the paint studio <span aria-hidden="true">↗</span></a><a href="/nz-planting-studio/paint-studio.html?studio=landscape">Garden only</a></p>
         </article>
         <article class="co co--r" data-place="museum" data-anchor="top">
           <p class="co__n mono">07 / 07 · A roof with panels already on it</p>
@@ -115,7 +114,7 @@
           <p class="kicker mono">36.8616° S 174.7770° E · Auckland Domain</p>
           <h2 class="fl__tailh" data-words>One tree, <em class="r">16.2 m</em> from the lawn to its crown.</h2>
           <p class="fl__tailp">21.6 m across, on the slope of Pukekawa. The ground under it sits 72.6 m above sea level; the top of its crown, 88.8 m. LINZ's surface model minus its bare ground, one metre at a time.</p>
-          <p class="fl__taillinks"><a class="co__open" href="#studios">Into the live studios <span aria-hidden="true">↓</span></a><a href="/catalogue/">Every tool</a></p>
+          <p class="fl__taillinks"><a class="co__open" href="#studios">Into the studios <span aria-hidden="true">↓</span></a><a href="/catalogue/">Every tool</a></p>
         </div>
 
         <p class="fl__readout mono" aria-hidden="true"></p>
@@ -124,573 +123,64 @@
       </div>
     </section>
 
-    <section class="studios-open" id="studios" aria-labelledby="studios-h">
-      <p class="kicker mono">Live studios · three.js in your browser</p>
-      <h2 id="studios-h">Then step <em class="o">inside</em> one.</h2>
-      <p>Four live 3D studios, running in the page. Pick one, drag to orbit, or open it full size with indicative pricing, code-figure checks (no sign-off) and AR.</p>
+    <section class="hl" id="studios" aria-labelledby="studios-h">
+      <header class="hl__head">
+        <p class="kicker mono">Studios · running in your browser</p>
+        <h2 id="studios-h">Then step <em class="r">inside</em> one.</h2>
+        <p class="hl__intro">Paint a garden, a pool or a house onto a site, drift through a glow-worm cave, or turn a native bird in your hand. Each one opens full size.</p>
+      </header>
+      <ul class="hl__grid" role="list">
+<!-- highlights:start -->
+<li class="hl__card"><a href="/nz-planting-studio/waitomo-glowworm-caves"><span class="hl__img"><img src="/catalogue/shots/waitomo-glowworm-caves.webp" width="800" height="514" loading="lazy" decoding="async" alt="Glow-worm caves open in the browser"></span><span class="hl__meta mono" data-status="prototype">Prototype</span><span class="hl__t">Glow-worm caves</span><span class="hl__p">Drift by boat through a Waitomo-style cave lit only by glow-worms.</span></a></li>
+<li class="hl__card"><a href="/nz-planting-studio/paint-studio.html?studio=combined"><span class="hl__img"><img src="/catalogue/shots/paint-studio__combined.webp" width="800" height="514" loading="lazy" decoding="async" alt="House, pool and garden open in the browser"></span><span class="hl__meta mono" data-status="prototype">Prototype</span><span class="hl__t">House, pool and garden</span><span class="hl__p">Paint the garden around a house and pool so a client sees all three together, with pool and planting costs.</span></a></li>
+<li class="hl__card"><a href="/manu/"><span class="hl__img"><img src="/catalogue/shots/manu.webp" width="800" height="640" loading="lazy" decoding="async" alt="Native NZ birds, the 3D field guide"></span><span class="hl__meta mono" data-status="live">Live</span><span class="hl__t">Native NZ birds</span><span class="hl__p">Eight native birds at the same scale, each with its own page. Turn one to see its bill, feet and tail.</span></a></li>
+<li class="hl__card"><a href="/nz-planting-studio/paint-studio.html?studio=architecture"><span class="hl__img"><img src="/catalogue/shots/paint-studio__architecture.webp" width="800" height="514" loading="lazy" decoding="async" alt="Architecture paint studio open in the browser"></span><span class="hl__meta mono" data-status="prototype">Prototype</span><span class="hl__t">Architecture paint studio</span><span class="hl__p">Sketch rooms, cladding, roof, glazing and deck on a site, with indicative quantities and cost.</span></a></li>
+<li class="hl__card"><a href="/plan-studio/twins/drop/"><span class="hl__img"><img src="/catalogue/shots/plan-studio__twins__drop.webp" width="800" height="514" loading="lazy" decoding="async" alt="Drop a plan, get a twin open in the browser"></span><span class="hl__meta mono" data-status="prototype">Prototype</span><span class="hl__t">Drop a plan, get a twin</span><span class="hl__p">Drop a plan PDF, IFC or GLB and get a furnished 3D house on real ground.</span></a></li>
+<li class="hl__card"><a href="/nz-planting-studio/paint-studio.html?studio=landscape"><span class="hl__img"><img src="/catalogue/shots/paint-studio__landscape.webp" width="800" height="514" loading="lazy" decoding="async" alt="Landscape paint studio open in the browser"></span><span class="hl__meta mono" data-status="prototype">Prototype</span><span class="hl__t">Landscape paint studio</span><span class="hl__p">Paint native planting, lawn, paths and a pond onto a site, scroll through the year, and see an indicative NZ plant list and cost.</span></a></li>
+<!-- highlights:end -->
+      </ul>
     </section>
-
-    <div class="theatre">
-    <!-- Pure Full-Bleed Zero-Chrome WebGPU Flagship Theatre -->
-    <section class="hero" id="live-stage" aria-label="Interactive WebGPU Flagship Theatre">
-      <div class="hero-stage" id="hero-stage">
-        <img
-          class="hero-poster"
-          id="hero-poster"
-          src="/lab/v3/img/tiles/garden-walk-wide.webp"
-          width="1440"
-          height="794"
-          loading="lazy"
-          alt="Live WebGPU 3D Landscape, Garden and Pool Pro studio by assembl."
-        >
-        <iframe
-          id="hero-frame"
-          data-src="/nz-planting-studio/assembl-landscape-pool-pro.html?embed=hero"
-          title="assembl. Landscape, Garden and Pool Pro — Live WebGPU 3D Studio"
-          allow="fullscreen; web-share"
-        ></iframe>
-
-        <div class="stage-corner">
-          <span class="corner-pill pill-status mono" id="stage-status">
-            <span class="corner-dot" aria-hidden="true"></span>
-            <span id="stage-status-text">Initialising WebGPU 3D…</span>
-          </span>
-          <button type="button" class="corner-pill mono" id="btn-toggle-title" aria-pressed="false">
-            Explore 3D
-          </button>
-          <button type="button" class="corner-pill mono" id="btn-stage-fs" aria-label="Toggle fullscreen 3D stage">
-            Fullscreen ⛶
-          </button>
-        </div>
-
-        <div class="hero-overlay" id="hero-overlay">
-          <div class="hero-overlay-in">
-            <div class="hero-overlay-copy">
-              <span class="hero-kicker mono"><i aria-hidden="true"></i><span id="hero-kicker">01 / FLAGSHIP WEBGPU STUDIO</span></span>
-              <h2 id="hero-heading">Landscape, Garden &amp; Pool Pro</h2>
-              <p id="hero-desc">Place pools, decks, and native planting on real NZ sites — test pool fencing against the F9/AS1 figures, Auckland HIRB daylight planes, solstice sun shadows, and indicative NZD quotes.</p>
-            </div>
-            <div class="hero-overlay-actions">
-              <button type="button" class="btn-light" id="btn-enter-3d">Orbit Live 3D ▸</button>
-              <a class="btn-glass" id="hero-overlay-full" href="/nz-planting-studio/assembl-landscape-pool-pro.html">Open Full Configurator ↗</a>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Accessible Single-Row 5-Studio Switcher -->
-      <div class="hero-bar">
-        <div class="shell hero-bar-inner">
-          <div class="hero-switcher" id="hero-tablist" role="tablist" aria-label="Switch live flagship WebGPU world">
-            <button type="button" class="stage-tab" role="tab" id="tab-landscape" aria-selected="true" tabindex="0"
-              data-embed="/nz-planting-studio/assembl-landscape-pool-pro.html?embed=hero"
-              data-full="/nz-planting-studio/assembl-landscape-pool-pro.html"
-              data-poster="/lab/v3/img/tiles/garden-walk-wide.webp"
-              data-kicker="01 / LANDSCAPE &amp; POOL PLANNING"
-              data-title="Landscape, Garden &amp; Pool Pro"
-              data-status="Live WebGPU · F9 &amp; HIRB figures · Drag to Orbit"
-              data-desc="Place pools, decks, and native planting on real NZ sites — test pool fencing against the F9/AS1 figures, Auckland HIRB daylight planes, solstice sun shadows, and indicative NZD quotes.">
-              01 · Landscape &amp; Pool Pro
-            </button>
-            <button type="button" class="stage-tab" role="tab" id="tab-architecture" aria-selected="false" tabindex="-1"
-              data-embed="/architecture/nz-architecture-configurator.html?embed=hero"
-              data-full="/architecture/nz-architecture-configurator.html"
-              data-poster="/catalogue/shots/architecture__nz-architecture-configurator.webp"
-              data-kicker="02 / ARCHITECTURAL SPECIFICATION"
-              data-title="NZ Architectural House &amp; Interiors"
-              data-status="Live WebGPU · Sunlit Interior v3 · Drag to Orbit"
-              data-desc="Test cladding, roof profiles, sunlit room views, and sloped-site framing with live LINZ parcel boundaries, AUP HIRB recession planes, and indicative NZD finish schedules.">
-              02 · Architectural House
-            </button>
-            <button type="button" class="stage-tab" role="tab" id="tab-yacht" aria-selected="false" tabindex="-1"
-              data-embed="/architecture/yacht-configurator.html?embed=hero"
-              data-full="/architecture/yacht-configurator.html"
-              data-poster="/catalogue/shots/architecture__yacht-configurator.webp"
-              data-kicker="03 / MARINE SALES CONFIGURATOR"
-              data-title="NZ Luxury Motor Yacht Fleet"
-              data-status="Live WebGPU · Open-Meteo Sea · Drag to Orbit"
-              data-desc="Configure hull colours, teak decks, and walk-in cabins across 4 Australasian vessels on live Hauraki Gulf sea conditions with cruising range and fuel calculations.">
-              03 · NZ Yacht Fleet
-            </button>
-            <button type="button" class="stage-tab" role="tab" id="tab-taonga" aria-selected="false" tabindex="-1"
-              data-embed="/manu/taonga-atlas.html?embed=hero"
-              data-full="/manu/taonga-atlas.html"
-              data-poster="/catalogue/shots/manu__taonga-atlas.webp"
-              data-kicker="04 / AOTEAROA FAUNA ATLAS"
-              data-title="Aotearoa Taonga WebGPU Atlas"
-              data-status="Live WebGPU · 10 Native Specimens · Drag to Orbit"
-              data-desc="Explore 10 indigenous Aotearoa fauna specimens with physically shingled plumage, procedural micro-scales, and iridescent Pāua nacre in Three.js TSL.">
-              04 · Taonga Atlas
-            </button>
-          </div>
-          <div class="hero-actions">
-            <a id="hero-open-full" class="btn-primary" href="/nz-planting-studio/assembl-landscape-pool-pro.html">
-              Open Full Configurator <span aria-hidden="true">↗</span>
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Dusk Immersive Interactive Spotlights -->
-    <section class="dusk-band" id="spotlights" aria-labelledby="spotlights-h">
-      <div class="shell dusk-inner">
-        <div class="dusk-head">
-          <div>
-            <span class="mono" style="color:var(--rose)">IMMERSIVE LANDING EXPERIENCES · ZERO-CHROME 3D</span>
-            <h2 id="spotlights-h">Flagship Worlds Built to Win Specification</h2>
-          </div>
-          <p>Step straight into uncluttered live WebGPU 3D below, or launch any full configurator with indicative pricing, code-figure checks (no sign-off), iPhone AR, and Rec 10s export.</p>
-        </div>
-
-        <!-- Spotlight 01: NZ Yacht Fleet -->
-        <article class="spotlight">
-          <div class="spotlight-copy">
-            <span class="mono" style="color:var(--rose)">01 / WHITE-LABEL MARINE SHOWCASE</span>
-            <h3>NZ Luxury Motor Yacht Fleet</h3>
-            <p>Four unbranded Australasian hulls — <strong>Aotearoa 64 SMY</strong>, <strong>Waitematā 46 Express</strong>, <strong>Hauraki 850 Hardtop</strong>, and <strong>Bay of Islands 52 Cat</strong> — floating on live Open-Meteo Hauraki Gulf swell with 4-point buoyancy, cutaway saloon interiors, and NZ cruising range math. Ready for factory Rhino or SolidWorks CAD.</p>
-            <ul class="dusk-specs">
-              <li>Live Open-Meteo Marine</li>
-              <li>3D Gerstner Waves</li>
-              <li>4-Point Buoyancy</li>
-              <li>Cutaway Interiors</li>
-              <li>Rec 10s Export</li>
-            </ul>
-            <div class="spotlight-actions">
-              <button type="button" class="btn-dusk-primary" data-hydrate-target="spot-yacht">
-                Enter Live 3D Ocean ▸
-              </button>
-              <a class="btn-dusk-ghost" href="/architecture/yacht-configurator.html">
-                Open Full Configurator ↗
-              </a>
-            </div>
-          </div>
-          <div class="spotlight-frame" id="spot-yacht" data-live-src="/architecture/yacht-configurator.html?embed=hero" data-live-title="NZ Luxury Motor Yacht Fleet — Live WebGPU 3D">
-            <img src="/catalogue/shots/architecture__yacht-configurator.webp" width="800" height="514" loading="lazy" decoding="async" alt="NZ Luxury Motor Yacht Fleet configurator riding Hauraki Gulf 3D Gerstner waves">
-            <div class="spotlight-launch">
-              <button type="button" class="btn-dusk-primary" data-hydrate-target="spot-yacht">
-                Enter Live 3D Ocean ▸
-              </button>
-            </div>
-            <button type="button" class="spotlight-exit" data-dispose-target="spot-yacht" hidden>Exit 3D ✕</button>
-          </div>
-        </article>
-
-        <!-- Spotlight 02: Taonga Atlas v7 -->
-        <article class="spotlight is-reversed">
-          <div class="spotlight-frame" id="spot-taonga" data-live-src="/manu/taonga-atlas.html?embed=hero" data-live-title="Aotearoa Taonga WebGPU Atlas v7 — Live WebGPU 3D">
-            <img src="/catalogue/shots/manu__taonga-atlas.webp" width="800" height="514" loading="lazy" decoding="async" alt="Aotearoa Taonga WebGPU Atlas showing native New Zealand birds and marine fauna with procedural feathers and scales">
-            <div class="spotlight-launch">
-              <button type="button" class="btn-dusk-primary" data-hydrate-target="spot-taonga">
-                Enter Live Taonga Atlas v7 ▸
-              </button>
-            </div>
-            <button type="button" class="spotlight-exit" data-dispose-target="spot-taonga" hidden>Exit 3D ✕</button>
-          </div>
-          <div class="spotlight-copy">
-            <span class="mono" style="color:var(--rose)">02 / PROCEDURAL SHADING R&amp;D</span>
-            <h3>Aotearoa Taonga WebGPU Atlas v7</h3>
-            <p>Ten indigenous fauna specimens rendered in Three.js TSL: <strong>Kōtare, Tūī, Pīwakawaka</strong> and <strong>Kererū</strong> with fan-splayed barb strands, matte downy rim scatter, and hue-preserving iridescence — alongside seamless procedural micro-scale <strong>Tāmure, Haku, Tuatara</strong>, iridescent <strong>Pāua</strong> nacre, <strong>Pepetuna</strong>, and <strong>Kōura</strong>.</p>
-            <ul class="dusk-specs">
-              <li>plumageMaterial TSL</li>
-              <li>24 Nest Micro-Scales</li>
-              <li>Seamless Pāua Nacre</li>
-              <li>10 NZ Specimens</li>
-              <li>Apple Metal Safe</li>
-            </ul>
-            <div class="spotlight-actions">
-              <button type="button" class="btn-dusk-primary" data-hydrate-target="spot-taonga">
-                Enter Live 3D Atlas ▸
-              </button>
-              <a class="btn-dusk-ghost" href="/manu/taonga-atlas.html">
-                Open Full Atlas ↗
-              </a>
-            </div>
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <!-- 01 · Flagship Commercial Configurators -->
-    <section id="flagships" class="section">
-      <div class="shell">
-        <div class="section-head">
-          <div>
-            <span class="mono" style="color:var(--ink-soft)">01 / COMMERCIAL CONFIGURATORS</span>
-            <h2>Architecture, Landscape &amp; Marine</h2>
-          </div>
-          <p class="section-note">Production WebGPU 3D studios built in true physical metres with live NZ data, code-figure checks (no sign-off), indicative NZD estimating, iPhone AR, and branded social capture.</p>
-        </div>
-
-        <div class="grid">
-          <article class="card">
-            <a class="card-media" href="/nz-planting-studio/assembl-landscape-pool-pro.html">
-              <img src="/lab/v3/img/tiles/garden-walk-wide.webp" width="1440" height="794" loading="lazy" decoding="async" alt="Landscape, Garden and Pool Pro 3D studio with architectural pool and native New Zealand planting">
-              <span class="card-media-badge flagship mono">Flagship v8 · 66 Draw Calls</span>
-            </a>
-            <div class="card-body">
-              <div>
-                <div class="card-meta mono"><span>01 / OUTDOOR LIVING</span><span>WebGPU TSL</span></div>
-                <h3><a href="/nz-planting-studio/assembl-landscape-pool-pro.html">Landscape, Garden &amp; Pool Pro</a></h3>
-                <p>Place pools, decks, and sculpted NZ native planting (with rigged Tūī, Pīwakawaka, Kererū &amp; wildlife pond) on real NZ sites — test pool fencing against the F9/AS1 figures, AUP HIRB, solstice sun, and indicative NZD pricing.</p>
-                <ul class="specs">
-                  <li>F9/AS1 figure check</li>
-                  <li>LINZ + HIRB</li>
-                  <li>Plan Studio Bridge</li>
-                  <li>iPhone AR .usdz</li>
-                </ul>
-              </div>
-              <div class="card-foot">
-                <a href="/nz-planting-studio/assembl-landscape-pool-pro.html">Launch Studio <span aria-hidden="true">↗</span></a>
-                <button type="button" class="stage-jump" data-jump-tab="tab-landscape">Preview 3D ↑</button>
-              </div>
-            </div>
-          </article>
-
-          <article class="card">
-            <a class="card-media" href="/architecture/nz-architecture-configurator.html">
-              <img src="/catalogue/shots/architecture__nz-architecture-configurator.webp" width="800" height="514" loading="lazy" decoding="async" alt="NZ Architectural House and Interiors cantilevered 3-level pavilion on a sloped site">
-              <span class="card-media-badge mono">v3 · Sunlit Interior</span>
-            </a>
-            <div class="card-body">
-              <div>
-                <div class="card-meta mono"><span>02 / ARCHITECTURE</span><span>52 Meshes</span></div>
-                <h3><a href="/architecture/nz-architecture-configurator.html">NZ Architectural House &amp; Interiors</a></h3>
-                <p>Test cladding, roof profiles, sunlit room views (Inside Looking Out + Golden Hour), and sloped-site framing with live LINZ parcel boundaries, AUP HIRB planes, and indicative NZD finish schedules.</p>
-                <ul class="specs">
-                  <li>Inside Looking Out</li>
-                  <li>Golden Hour + Dusk</li>
-                  <li>LINZ + HIRB</li>
-                  <li>NZD Proposal PDF</li>
-                </ul>
-              </div>
-              <div class="card-foot">
-                <a href="/architecture/nz-architecture-configurator.html">Launch Configurator <span aria-hidden="true">↗</span></a>
-                <button type="button" class="stage-jump" data-jump-tab="tab-architecture">Preview 3D ↑</button>
-              </div>
-            </div>
-          </article>
-
-          <article class="card">
-            <a class="card-media" href="/architecture/yacht-configurator.html">
-              <img src="/catalogue/shots/architecture__yacht-configurator.webp" width="800" height="514" loading="lazy" decoding="async" alt="NZ Luxury Motor Yacht Fleet 3D configurator on live Hauraki Gulf waves">
-              <span class="card-media-badge mono">v2 · Live Sea Data</span>
-            </a>
-            <div class="card-body">
-              <div>
-                <div class="card-meta mono"><span>03 / MARINE FLEET</span><span>4 NZ Hulls</span></div>
-                <h3><a href="/architecture/yacht-configurator.html">NZ Luxury Motor Yacht Fleet</a></h3>
-                <p>Switch live between 4 Australasian hulls (64 ft enclosed flybridge, 46 ft express, 8.5 m hardtop sportfisher, 52 ft power cat) on live Open-Meteo Hauraki Gulf 3D Gerstner waves with cutaway interiors.</p>
-                <ul class="specs">
-                  <li>Open-Meteo Marine</li>
-                  <li>4-Point Buoyancy</li>
-                  <li>NZ Range Calc</li>
-                  <li>White-Label CAD</li>
-                </ul>
-              </div>
-              <div class="card-foot">
-                <a href="/architecture/yacht-configurator.html">Launch Fleet Studio <span aria-hidden="true">↗</span></a>
-                <button type="button" class="stage-jump" data-jump-tab="tab-yacht">Preview 3D ↑</button>
-              </div>
-            </div>
-          </article>
-
-          <article class="card">
-            <a class="card-media" href="/plan-studio/studio/">
-              <img src="/catalogue/shots/plan-studio__studio.webp" width="800" height="514" loading="lazy" decoding="async" alt="Plan Studio converting 2D architectural drawings into a 3D model with live NZ Building Code checks">
-              <span class="card-media-badge mono">2D → 3D · LINZ 1 m LiDAR</span>
-            </a>
-            <div class="card-body">
-              <div>
-                <div class="card-meta mono"><span>04 / PLAN TO 3D</span><span>1-Click Bridge</span></div>
-                <h3><a href="/plan-studio/studio/">Plan Studio</a></h3>
-                <p>Drop a 2D PDF, PNG, or IFC floor plan to measure linework in the browser, land the 3D twin on LINZ 1 m LiDAR ground, run cited NZBC pre-checks, export IFC4/DXF/GLB/USDZ, or send straight to Landscape &amp; Pool Pro.</p>
-                <ul class="specs">
-                  <li>PDF / IFC Reader</li>
-                  <li>NZVD2016 LiDAR</li>
-                  <li>NZBC Pre-Check</li>
-                  <li>Pool Pro Bridge</li>
-                </ul>
-              </div>
-              <div class="card-foot">
-                <a href="/plan-studio/studio/">Open Plan Studio <span aria-hidden="true">↗</span></a>
-              </div>
-            </div>
-          </article>
-
-          <article class="card">
-            <a class="card-media" href="/nz-planting-studio/assembl-pool-configurator.html">
-              <img src="/catalogue/shots/nz-planting-studio__assembl-pool-configurator.webp" width="800" height="514" loading="lazy" decoding="async" alt="Architectural Pool Configurator with LINZ parcel boundary and pool shell options">
-              <span class="card-media-badge mono">v2 · 35,000 L Check</span>
-            </a>
-            <div class="card-body">
-              <div>
-                <div class="card-meta mono"><span>05 / STANDALONE POOL</span><span>Clause F9</span></div>
-                <h3><a href="/nz-planting-studio/assembl-pool-configurator.html">Architectural Pool Configurator</a></h3>
-                <p>Dedicated standalone pool shell &amp; land-fit studio with live LINZ parcel lookup, 5 shapes including draggable freeform, 35,000 L Building Act consent cliff indicator, and Material Lab JSON import.</p>
-                <ul class="specs">
-                  <li>LINZ Land-Fit</li>
-                  <li>Freeform Editor</li>
-                  <li>35,000 L Cliff</li>
-                  <li>Rec 10s</li>
-                </ul>
-              </div>
-              <div class="card-foot">
-                <a href="/nz-planting-studio/assembl-pool-configurator.html">Open Pool Studio <span aria-hidden="true">↗</span></a>
-              </div>
-            </div>
-          </article>
-
-          <article class="card">
-            <a class="card-media" href="/architecture/">
-              <img src="/catalogue/shots/architecture.webp" width="800" height="514" loading="lazy" decoding="async" alt="Architecture Operations workspace across 7 NZIA stages">
-              <span class="card-media-badge mono">7 NZIA Stages</span>
-            </a>
-            <div class="card-body">
-              <div>
-                <div class="card-meta mono"><span>06 / PRACTICE OS</span><span>Browser-Local</span></div>
-                <h3><a href="/architecture/">Architecture Operations</a></h3>
-                <p>End-to-end New Zealand architecture practice workspace covering site brief, LINZ overlays, finish selections, model review, and seven NZIA delivery stages in one browser-local flow.</p>
-                <ul class="specs">
-                  <li>NZIA Workflow</li>
-                  <li>Finish Schedule</li>
-                  <li>Live Envelope</li>
-                  <li>Browser-Local</li>
-                </ul>
-              </div>
-              <div class="card-foot">
-                <a href="/architecture/">Open Operations <span aria-hidden="true">↗</span></a>
-              </div>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- 03 · Aotearoa Natural History & Live Civic 3D -->
-    <section id="taonga" class="section">
-      <div class="shell">
-        <div class="section-head">
-          <div>
-            <span class="mono" style="color:var(--ink-soft)">02 / AOTEAROA NATURAL HISTORY &amp; LIVE CIVIC 3D</span>
-            <h2>Fauna, Coast &amp; Real-Time Auckland</h2>
-          </div>
-          <p class="section-note">R&amp;D showcase plates pushing procedural feathers, micro-scales, iridescent nacre, silky fur, and live civic transport telemetry in WebGPU.</p>
-        </div>
-
-        <div class="grid">
-          <article class="card">
-            <a class="card-media" href="/manu/taonga-atlas.html">
-              <img src="/catalogue/shots/manu__taonga-atlas.webp" width="800" height="514" loading="lazy" decoding="async" alt="Aotearoa Taonga WebGPU Atlas v7 with procedural feathers and scales">
-              <span class="card-media-badge flagship mono">v7 · plumageMaterial TSL</span>
-            </a>
-            <div class="card-body">
-              <div>
-                <div class="card-meta mono"><span>01 / NATURAL HISTORY</span><span>10 Specimens</span></div>
-                <h3><a href="/manu/taonga-atlas.html">Aotearoa Taonga WebGPU Atlas</a></h3>
-                <p>Interactive 10-specimen natural history showcase featuring Kōtare, Tūī, Pīwakawaka, Kererū, Tāmure, Haku, Pāua, Tuatara, Pepetuna, and Kōura with procedural feathers, micro-scales, and nacre.</p>
-                <ul class="specs">
-                  <li>3,000+ Feathers</li>
-                  <li>Procedural Scales</li>
-                  <li>Pāua Nacre</li>
-                  <li>Rec 10s</li>
-                </ul>
-              </div>
-              <div class="card-foot">
-                <a href="/manu/taonga-atlas.html">Open Atlas <span aria-hidden="true">↗</span></a>
-              </div>
-            </div>
-          </article>
-          <article class="card">
-            <a class="card-media" href="/nz-planting-studio/mangawhai-spit-dunes.html">
-              <img src="/lab/v3/img/tiles/gemini-coastal-wide.webp" width="1440" height="794" loading="lazy" decoding="async" alt="Mangawhai Spit coastal dunes and Tara iti fairy tern sanctuary in live WebGPU 3D">
-              <span class="card-media-badge flagship mono">v2 · Coastal WebGPU</span>
-            </a>
-            <div class="card-body">
-              <div>
-                <div class="card-meta mono"><span>02 / COASTAL SANCTUARY</span><span>WebGPU Ocean</span></div>
-                <h3><a href="/nz-planting-studio/mangawhai-spit-dunes.html">Mangawhai Spit &amp; Tara iti</a></h3>
-                <p>Interactive Aotearoa coastal dune ecosystem with endangered Tara iti (NZ fairy terns), sculpted pīngao and spinifex, and live Gerstner ocean waves.</p>
-                <ul class="specs">
-                  <li>Tara iti Colony</li>
-                  <li>Gerstner Ocean</li>
-                  <li>Dune Flora</li>
-                  <li>WebGPU TSL</li>
-                </ul>
-              </div>
-              <div class="card-foot">
-                <a href="/nz-planting-studio/mangawhai-spit-dunes.html">Open Sanctuary <span aria-hidden="true">↗</span></a>
-              </div>
-            </div>
-          </article>
-
-          <article class="card">
-            <a class="card-media" href="/auckland/live/bus-live-3d.html">
-              <img src="/catalogue/shots/auckland__live__bus-live-3d.webp" width="800" height="514" loading="lazy" decoding="async" alt="Auckland Live 3D Bus Tracker along St Heliers to Waitematā corridor">
-              <span class="card-media-badge mono">Live AT Feed</span>
-            </a>
-            <div class="card-body">
-              <div>
-                <div class="card-meta mono"><span>03 / CIVIC TELEMETRY</span><span>Route 413</span></div>
-                <h3><a href="/auckland/live/bus-live-3d.html">Auckland Live 3D Bus Tracker</a></h3>
-                <p>Real-time Auckland Transport vehicle positions rendered in 3D along the St Heliers – Waitematā corridor with live stop ETAs and smooth interpolated motion.</p>
-                <ul class="specs">
-                  <li>Live AT API</li>
-                  <li>13 Corridor Stops</li>
-                  <li>3D Telemetry</li>
-                </ul>
-              </div>
-              <div class="card-foot">
-                <a href="/auckland/live/bus-live-3d.html">Track Live <span aria-hidden="true">↗</span></a>
-              </div>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-    </div>
 
     <section class="ix" id="index" tabindex="-1" aria-labelledby="ix-h">
       <header class="ix__head">
         <p class="kicker mono">Index · <!-- count:start -->
-84
-<!-- count:end --> working tools</p>
-        <h2 id="ix-h">Everything in the lab, <em class="o">one line</em> each.</h2>
-        <p class="ix__intro">Read from the lab's one shared list. Live means real data or your own input; prototype means working and still being shaped; simulation means a model with example data. <a href="/catalogue/">See every tool as a catalogue, with search <span aria-hidden="true">→</span></a></p>
+11
+<!-- count:end --> tools</p>
+        <h2 id="ix-h">The lab, <em class="r">one line</em> each.</h2>
+        <p class="ix__intro">Live means real data or your own input; prototype means working and still being shaped. Older pages wait in the <a href="/catalogue/#archive">archive</a> until they are upgraded. <a href="/catalogue/">See them as cards, with search <span aria-hidden="true">→</span></a></p>
       </header>
 <!-- index:start -->
 <span class="anchor" id="tools"></span>
 <section class="ix__group ix__group--0" id="ix-architecture" aria-labelledby="ix-architecture-h">
-<header class="ix__ghead"><p class="ix__gnum">01 · 13 tools</p><h3 id="ix-architecture-h">Architecture</h3><p class="ix__lede">Plans in, a model you can walk, check and share.</p></header>
+<header class="ix__ghead"><p class="ix__gnum">01 · 3 tools</p><h3 id="ix-architecture-h">Architecture</h3><p class="ix__lede">A plan in, a house you can walk on its real ground.</p></header>
 <ol class="ix__list" role="list">
-<li class="ix__row ix__row--flag"><a class="ix__link" href="/paint-studio/architecture.html"><span class="ix__n">01</span><span class="ix__thumb ix__thumb--none" aria-hidden="true"></span><span class="ix__t">Architecture studio</span><span class="ix__p">Sketch rooms, upper floors, cladding, roof, glazing, deck and fittings on a site, with indicative quantities and cost.</span><span class="ix__s" data-status="prototype">Prototype · Works offline</span></a></li>
-<li class="ix__row ix__row--flag"><a class="ix__link" href="/architecture/"><span class="ix__n">02</span><span class="ix__thumb"><img src="/catalogue/shots/architecture.webp" width="800" height="514" loading="lazy" decoding="async" alt="Architecture operations open in the browser"></span><span class="ix__t">Architecture operations</span><span class="ix__p">Run a practice's projects from first site visit to completion, with every stage, task and document in one place.</span><span class="ix__s" data-status="prototype">Prototype · Needs network</span></a></li>
-<li class="ix__row ix__row--flag"><a class="ix__link" href="/plan-studio/twins/16a/"><span class="ix__n">03</span><span class="ix__thumb"><img src="/catalogue/shots/plan-studio__twins__16a.webp" width="800" height="500" loading="lazy" decoding="async" alt="Two timber homes, plan to twin open in the browser"></span><span class="ix__t">Two timber homes, plan to twin</span><span class="ix__p">Walk two furnished timber homes built from their plans, check clearances and try finishes.</span><span class="ix__s" data-status="prototype">Prototype · Needs network</span></a></li>
-<li class="ix__row ix__row--flag"><a class="ix__link" href="/plan-studio/twins/drop/"><span class="ix__n">04</span><span class="ix__thumb"><img src="/catalogue/shots/plan-studio__twins__drop.webp" width="800" height="514" loading="lazy" decoding="async" alt="Drop a plan, get a twin open in the browser"></span><span class="ix__t">Drop a plan, get a twin</span><span class="ix__p">Drop a plan PDF, IFC or GLB and get a furnished 3D house on real ground.</span><span class="ix__s" data-status="prototype">Prototype · Needs network</span></a></li>
-<li class="ix__row ix__row--flag"><a class="ix__link" href="/architecture/nz-architecture-configurator"><span class="ix__n">05</span><span class="ix__thumb"><img src="/catalogue/shots/architecture__nz-architecture-configurator.webp" width="800" height="514" loading="lazy" decoding="async" alt="House configurator open in the browser"></span><span class="ix__t">House configurator</span><span class="ix__p">Choose cladding, roofing and joinery for a New Zealand pavilion, then look through the kitchen, bathroom and courtyard in 3D.</span><span class="ix__s" data-status="prototype">Prototype · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/architecture/yacht-configurator"><span class="ix__n">06</span><span class="ix__thumb"><img src="/catalogue/shots/architecture__yacht-configurator.webp" width="800" height="514" loading="lazy" decoding="async" alt="Motor yacht configurator open in the browser"></span><span class="ix__t">Motor yacht configurator</span><span class="ix__p">Pick the hull colour, teak and glass for a motor yacht, then look around the cockpit, saloon and flybridge.</span><span class="ix__s" data-status="prototype">Prototype · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/plan-studio/studio/"><span class="ix__n">07</span><span class="ix__thumb"><img src="/catalogue/shots/plan-studio__studio.webp" width="800" height="514" loading="lazy" decoding="async" alt="Plan Studio open in the browser"></span><span class="ix__t">Plan Studio</span><span class="ix__p">Drop a plan PDF and get a measured 3D model with a Building Code pre-check you can trust.</span><span class="ix__s" data-status="prototype">Prototype · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/plan-studio/"><span class="ix__n">08</span><span class="ix__thumb"><img src="/catalogue/shots/plan-studio.webp" width="800" height="514" loading="lazy" decoding="async" alt="Plan Studio, the overview open in the browser"></span><span class="ix__t">Plan Studio, the overview</span><span class="ix__p">See how a 2D plan becomes a measured, checked 3D model, step by step.</span><span class="ix__s" data-status="prototype">Prototype · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/plan-studio/twins/services/"><span class="ix__n">09</span><span class="ix__thumb"><img src="/catalogue/shots/plan-studio__twins__services.webp" width="800" height="514" loading="lazy" decoding="async" alt="Services from a plan open in the browser"></span><span class="ix__t">Services from a plan</span><span class="ix__p">Lay out heating, ventilation, drainage, water and power from a plan, then step through the build.</span><span class="ix__s" data-status="prototype">Prototype · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/plan-studio/points/"><span class="ix__n">10</span><span class="ix__thumb"><img src="/catalogue/shots/plan-studio__points.webp" width="800" height="514" loading="lazy" decoding="async" alt="Plan as a point cloud open in the browser"></span><span class="ix__t">Plan as a point cloud</span><span class="ix__p">See a plan model as points, coloured by material or by Building Code check.</span><span class="ix__s" data-status="prototype">Prototype · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/plan-studio/library/"><span class="ix__n">11</span><span class="ix__thumb"><img src="/catalogue/shots/plan-studio__library.webp" width="800" height="514" loading="lazy" decoding="async" alt="Design inventory open in the browser"></span><span class="ix__t">Design inventory</span><span class="ix__p">Browse 78 real 3D furniture, fixture and planting pieces that the plan tools can place.</span><span class="ix__s" data-status="prototype">Prototype · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/trades/"><span class="ix__n">12</span><span class="ix__thumb"><img src="/catalogue/shots/trades.webp" width="800" height="514" loading="lazy" decoding="async" alt="Trades twin open in the browser"></span><span class="ix__t">Trades twin</span><span class="ix__p">Turn a plan into a draft quote from confirmed measurements, your rates, waste and GST. A person signs it off.</span><span class="ix__s" data-status="prototype">Prototype · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/render-review/"><span class="ix__n">13</span><span class="ix__thumb"><img src="/catalogue/shots/render-review.webp" width="800" height="514" loading="lazy" decoding="async" alt="Render review open in the browser"></span><span class="ix__t">Render review</span><span class="ix__p">Put a model render beside a look study and agree what changes before anyone re-renders.</span><span class="ix__s" data-status="prototype">Prototype · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/waiheke-hero/"><span class="ix__n">14</span><span class="ix__thumb ix__thumb--none" aria-hidden="true"></span><span class="ix__t">Coastal pavilion</span><span class="ix__p">A full-screen coastal pavilion in 3D, lit from twilight to daylight.</span><span class="ix__s" data-status="prototype">Prototype · Works offline</span></a></li>
+<li class="ix__row"><a class="ix__link" href="/nz-planting-studio/paint-studio.html?studio=architecture"><span class="ix__n">01</span><span class="ix__thumb"><img src="/catalogue/shots/paint-studio__architecture.webp" width="800" height="514" loading="lazy" decoding="async" alt="Architecture paint studio open in the browser"></span><span class="ix__t">Architecture paint studio</span><span class="ix__p">Sketch rooms, cladding, roof, glazing and deck on a site, with indicative quantities and cost.</span><span class="ix__s" data-status="prototype">Prototype</span></a></li>
+<li class="ix__row"><a class="ix__link" href="/plan-studio/twins/drop/"><span class="ix__n">02</span><span class="ix__thumb"><img src="/catalogue/shots/plan-studio__twins__drop.webp" width="800" height="514" loading="lazy" decoding="async" alt="Drop a plan, get a twin open in the browser"></span><span class="ix__t">Drop a plan, get a twin</span><span class="ix__p">Drop a plan PDF, IFC or GLB and get a furnished 3D house on real ground.</span><span class="ix__s" data-status="prototype">Prototype</span></a></li>
+<li class="ix__row"><a class="ix__link" href="/plan-studio/twins/16a/"><span class="ix__n">03</span><span class="ix__thumb"><img src="/catalogue/shots/plan-studio__twins__16a.webp" width="800" height="500" loading="lazy" decoding="async" alt="Two timber homes, plan to twin open in the browser"></span><span class="ix__t">Two timber homes, plan to twin</span><span class="ix__p">Walk two furnished timber homes built from their plans, check clearances and try finishes.</span><span class="ix__s" data-status="prototype">Prototype</span></a></li>
 </ol>
 </section>
 <section class="ix__group ix__group--1" id="ix-landscape" aria-labelledby="ix-landscape-h">
-<header class="ix__ghead"><p class="ix__gnum">02 · 4 tools</p><h3 id="ix-landscape-h">Landscape &amp; pool</h3><p class="ix__lede">Fit a pool and a landscape to a real New Zealand site.</p></header>
+<header class="ix__ghead"><p class="ix__gnum">02 · 2 tools</p><h3 id="ix-landscape-h">Landscape, pool &amp; garden</h3><p class="ix__lede">Paint a garden, pool and house onto a site and see the plant list and cost.</p></header>
 <ol class="ix__list" role="list">
-<li class="ix__row ix__row--flag"><a class="ix__link" href="/nz-planting-studio/paint-studio.html?studio=landscape"><span class="ix__n">15</span><span class="ix__thumb ix__thumb--none" aria-hidden="true"></span><span class="ix__t">Landscape paint studio</span><span class="ix__p">Paint native planting, lawn, paths and a pond onto a site, scroll through the year, and see an indicative NZ plant list and cost.</span><span class="ix__s" data-status="prototype">Prototype · Works offline</span></a></li>
-<li class="ix__row ix__row--flag"><a class="ix__link" href="/nz-planting-studio/paint-studio.html?studio=combined"><span class="ix__n">16</span><span class="ix__thumb ix__thumb--none" aria-hidden="true"></span><span class="ix__t">House, pool and garden</span><span class="ix__p">Paint the garden around a house and pool so a client sees all three together, with pool and planting costs.</span><span class="ix__s" data-status="prototype">Prototype · Works offline</span></a></li>
-<li class="ix__row ix__row--flag"><a class="ix__link" href="/nz-planting-studio/studio-v9.2"><span class="ix__n">17</span><span class="ix__thumb"><img src="/catalogue/shots/nz-planting-studio__studio-v9.2.webp" width="800" height="514" loading="lazy" decoding="async" alt="assembl. Landscape &amp; Pool Studio open in the browser"></span><span class="ix__t">assembl. Landscape &amp; Pool Studio</span><span class="ix__p">Match a site photo, load the LINZ boundary, shape the pool and planting, and make client renders in one studio.</span><span class="ix__s" data-status="prototype">Prototype · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/landscape/"><span class="ix__n">18</span><span class="ix__thumb"><img src="/catalogue/shots/landscape.webp" width="800" height="514" loading="lazy" decoding="async" alt="Earlier landscape studio open in the browser"></span><span class="ix__t">Earlier landscape studio</span><span class="ix__p">The first landscape studio: a site photo and LINZ parcel, with house, pool and native planting laid out in 3D.</span><span class="ix__s" data-status="prototype">Prototype · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/nz-planting-studio/assembl-pool-configurator"><span class="ix__n">19</span><span class="ix__thumb"><img src="/catalogue/shots/nz-planting-studio__assembl-pool-configurator.webp" width="800" height="514" loading="lazy" decoding="async" alt="Pool configurator open in the browser"></span><span class="ix__t">Pool configurator</span><span class="ix__p">Fit one of five pool shapes to real land and get a design and compliance summary.</span><span class="ix__s" data-status="prototype">Prototype · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/nz-planting-studio/assembl-pbr-material-lab"><span class="ix__n">20</span><span class="ix__thumb"><img src="/catalogue/shots/nz-planting-studio__assembl-pbr-material-lab.webp" width="800" height="514" loading="lazy" decoding="async" alt="Material lab open in the browser"></span><span class="ix__t">Material lab</span><span class="ix__p">Make stone, timber, water and other surfaces in code and see them under real light.</span><span class="ix__s" data-status="prototype">Prototype · Works offline</span></a></li>
+<li class="ix__row"><a class="ix__link" href="/nz-planting-studio/paint-studio.html?studio=landscape"><span class="ix__n">04</span><span class="ix__thumb"><img src="/catalogue/shots/paint-studio__landscape.webp" width="800" height="514" loading="lazy" decoding="async" alt="Landscape paint studio open in the browser"></span><span class="ix__t">Landscape paint studio</span><span class="ix__p">Paint native planting, lawn, paths and a pond onto a site, scroll through the year, and see an indicative NZ plant list and cost.</span><span class="ix__s" data-status="prototype">Prototype</span></a></li>
+<li class="ix__row"><a class="ix__link" href="/nz-planting-studio/paint-studio.html?studio=combined"><span class="ix__n">05</span><span class="ix__thumb"><img src="/catalogue/shots/paint-studio__combined.webp" width="800" height="514" loading="lazy" decoding="async" alt="House, pool and garden open in the browser"></span><span class="ix__t">House, pool and garden</span><span class="ix__p">Paint the garden around a house and pool so a client sees all three together, with pool and planting costs.</span><span class="ix__s" data-status="prototype">Prototype</span></a></li>
 </ol>
 </section>
-<section class="ix__group ix__group--2" id="ix-planting" aria-labelledby="ix-planting-h">
-<header class="ix__ghead"><p class="ix__gnum">03 · 3 tools</p><h3 id="ix-planting-h">Planting &amp; garden</h3><p class="ix__lede">Native planting you can paint, grow and price.</p></header>
+<section class="ix__group ix__group--2" id="ix-live-data" aria-labelledby="ix-live-data-h">
+<header class="ix__ghead"><p class="ix__gnum">03 · 4 tools</p><h3 id="ix-live-data-h">Live NZ data</h3><p class="ix__lede">Public New Zealand data, drawn in 3D.</p></header>
 <ol class="ix__list" role="list">
-<li class="ix__row ix__row--flag"><a class="ix__link" href="/nz-planting-studio/assembl-aotearoa-garden-sandbox-v3"><span class="ix__n">21</span><span class="ix__thumb"><img src="/catalogue/shots/nz-planting-studio__assembl-aotearoa-garden-sandbox-v3.webp" width="800" height="514" loading="lazy" decoding="async" alt="Aotearoa garden sandbox open in the browser"></span><span class="ix__t">Aotearoa garden sandbox</span><span class="ix__p">Paint a native garden in plan or 3D on your own site, then take a finished still.</span><span class="ix__s" data-status="prototype">Prototype · Needs network</span></a></li>
-<li class="ix__row ix__row--flag"><a class="ix__link" href="/nz-planting-studio/assembl-aotearoa-ikebana-photoreal"><span class="ix__n">22</span><span class="ix__thumb"><img src="/catalogue/shots/nz-planting-studio__assembl-aotearoa-ikebana-photoreal.webp" width="800" height="514" loading="lazy" decoding="async" alt="Botanical ikebana open in the browser"></span><span class="ix__t">Botanical ikebana</span><span class="ix__p">Arrange bush and cliff blossoms in a stoneware bowl, lit like a studio photograph.</span><span class="ix__s" data-status="prototype">Prototype · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/nz-planting-studio/photo"><span class="ix__n">23</span><span class="ix__thumb"><img src="/catalogue/shots/nz-planting-studio__photo.webp" width="800" height="514" loading="lazy" decoding="async" alt="Plant on a photo open in the browser"></span><span class="ix__t">Plant on a photo</span><span class="ix__p">Paint plants onto a photo of your own garden and see what the planting would cost.</span><span class="ix__s" data-status="prototype">Prototype · Works offline</span></a></li>
+<li class="ix__row"><a class="ix__link" href="/#flight"><span class="ix__n">06</span><span class="ix__thumb"><img src="/catalogue/shots/flight.webp" width="800" height="514" loading="lazy" decoding="async" alt="Tāmaki Makaurau from the air open in the browser"></span><span class="ix__t">Tāmaki Makaurau from the air</span><span class="ix__p">Fly from the harbour down to a single tree over 11.6 million LiDAR heights from LINZ.</span><span class="ix__s" data-status="live">Live</span></a></li>
+<li class="ix__row"><a class="ix__link" href="/auckland/live/"><span class="ix__n">07</span><span class="ix__thumb"><img src="/catalogue/shots/auckland__live.webp" width="800" height="514" loading="lazy" decoding="async" alt="Auckland Live open in the browser"></span><span class="ix__t">Auckland Live</span><span class="ix__p">Find your bus, train or ferry and see where it last reported, in 3D, before you leave.</span><span class="ix__s" data-status="live">Live</span></a><span class="ix__also"><a href="/auckland/live/?view=3d">Straight to 3D</a></span></li>
+<li class="ix__row"><a class="ix__link" href="/waitemata-tides/"><span class="ix__n">08</span><span class="ix__thumb"><img src="/catalogue/shots/waitemata-tides.webp" width="800" height="514" loading="lazy" decoding="async" alt="Waitematā tides open in the browser"></span><span class="ix__t">Waitematā tides</span><span class="ix__p">See when the harbour's tide turns, then sail a boat across the water at that height.</span><span class="ix__s" data-status="live">Live</span></a><span class="ix__also"><a href="/waitemata-tides/tables/">Monthly tide tables</a></span></li>
+<li class="ix__row"><a class="ix__link" href="/roof-solar/"><span class="ix__n">09</span><span class="ix__thumb"><img src="/catalogue/shots/roof-solar.webp" width="800" height="452" loading="lazy" decoding="async" alt="Roof solar open in the browser"></span><span class="ix__t">Roof solar</span><span class="ix__p">Move the sun across a mapped roof, see where shade falls and estimate what panels would make.</span><span class="ix__s" data-status="live">Live</span></a></li>
 </ol>
 </section>
 <span class="anchor" id="field-guides"></span>
-<section class="ix__group ix__group--0" id="ix-manu" aria-labelledby="ix-manu-h">
-<header class="ix__ghead"><p class="ix__gnum">04 · 13 tools</p><h3 id="ix-manu-h">Manu, birds &amp; taonga</h3><p class="ix__lede">Birds and specimens of Aotearoa, modelled in code and cited.</p></header>
+<section class="ix__group ix__group--0" id="ix-showpieces" aria-labelledby="ix-showpieces-h">
+<header class="ix__ghead"><p class="ix__gnum">04 · 2 tools</p><h3 id="ix-showpieces-h">Showpieces</h3><p class="ix__lede">Places and taonga of Aotearoa, modelled in code.</p></header>
 <ol class="ix__list" role="list">
-<li class="ix__row ix__row--flag"><a class="ix__link" href="/manu/"><span class="ix__n">24</span><span class="ix__thumb"><img src="/catalogue/shots/manu.webp" width="800" height="640" loading="lazy" decoding="async" alt="Manu, birds of Aotearoa, the 3D model"></span><span class="ix__t">Manu, birds of Aotearoa</span><span class="ix__p">Eight native birds at the same scale. Turn each one to see its bill, feet and tail, then check how to tell it apart.</span><span class="ix__s" data-status="live">Live · Works offline</span></a></li>
-<li class="ix__row ix__row--flag"><a class="ix__link" href="/manu/taonga-atlas"><span class="ix__n">25</span><span class="ix__thumb"><img src="/catalogue/shots/manu__taonga-atlas.webp" width="800" height="514" loading="lazy" decoding="async" alt="Taonga specimen atlas open in the browser"></span><span class="ix__t">Taonga specimen atlas</span><span class="ix__p">A natural-history atlas of Aotearoa, beginning with the kōtare, its feathers lit in real time.</span><span class="ix__s" data-status="live">Live · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/manu/compare/"><span class="ix__n">26</span><span class="ix__thumb"><img src="/catalogue/shots/manu__compare.webp" width="800" height="514" loading="lazy" decoding="async" alt="Compare two birds open in the browser"></span><span class="ix__t">Compare two birds</span><span class="ix__p">Put two birds side by side: length, weight, bill, diet and conservation status, every fact cited.</span><span class="ix__s" data-status="live">Live · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/manu/tui/"><span class="ix__n">27</span><span class="ix__thumb"><img src="/catalogue/shots/manu__tui.webp" width="800" height="640" loading="lazy" decoding="async" alt="Tūī, the 3D model"></span><span class="ix__t">Tūī</span><span class="ix__p">The tūī up close: a 3D bird with labelled anatomy, range, diet and status.</span><span class="ix__s" data-status="live">Live · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/manu/kereru/"><span class="ix__n">28</span><span class="ix__thumb"><img src="/catalogue/shots/manu__kereru.webp" width="800" height="640" loading="lazy" decoding="async" alt="Kererū, the 3D model"></span><span class="ix__t">Kererū</span><span class="ix__p">The kererū up close: the pigeon that carries the forest's big seeds.</span><span class="ix__s" data-status="live">Live · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/manu/piwakawaka/"><span class="ix__n">29</span><span class="ix__thumb"><img src="/catalogue/shots/manu__piwakawaka.webp" width="800" height="640" loading="lazy" decoding="async" alt="Pīwakawaka, the 3D model"></span><span class="ix__t">Pīwakawaka</span><span class="ix__p">The pīwakawaka up close: the fantail and the tail it steers with.</span><span class="ix__s" data-status="live">Live · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/manu/korimako/"><span class="ix__n">30</span><span class="ix__thumb"><img src="/catalogue/shots/manu__korimako.webp" width="800" height="640" loading="lazy" decoding="async" alt="Korimako, the 3D model"></span><span class="ix__t">Korimako</span><span class="ix__p">The korimako up close: the bellbird and the song that changes from place to place.</span><span class="ix__s" data-status="live">Live · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/manu/hihi/"><span class="ix__n">31</span><span class="ix__thumb"><img src="/catalogue/shots/manu__hihi.webp" width="800" height="640" loading="lazy" decoding="async" alt="Hihi, the 3D model"></span><span class="ix__t">Hihi</span><span class="ix__p">The hihi up close: a rare stitchbird that survived on one island.</span><span class="ix__s" data-status="live">Live · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/manu/toutouwai/"><span class="ix__n">32</span><span class="ix__thumb"><img src="/catalogue/shots/manu__toutouwai.webp" width="800" height="640" loading="lazy" decoding="async" alt="Toutouwai, the 3D model"></span><span class="ix__t">Toutouwai</span><span class="ix__p">The toutouwai up close: the North Island robin that feeds on the forest floor.</span><span class="ix__s" data-status="live">Live · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/manu/miromiro/"><span class="ix__n">33</span><span class="ix__thumb"><img src="/catalogue/shots/manu__miromiro.webp" width="800" height="640" loading="lazy" decoding="async" alt="Miromiro, the 3D model"></span><span class="ix__t">Miromiro</span><span class="ix__p">The miromiro up close: the tomtit, small, bold and black and white or yellow.</span><span class="ix__s" data-status="live">Live · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/manu/tauhou/"><span class="ix__n">34</span><span class="ix__thumb"><img src="/catalogue/shots/manu__tauhou.webp" width="800" height="640" loading="lazy" decoding="async" alt="Tauhou, the 3D model"></span><span class="ix__t">Tauhou</span><span class="ix__p">The tauhou up close: the silvereye that flew here on its own.</span><span class="ix__s" data-status="live">Live · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/matariki-sky/"><span class="ix__n">35</span><span class="ix__thumb"><img src="/catalogue/shots/matariki-sky.webp" width="800" height="514" loading="lazy" decoding="async" alt="Matariki sky open in the browser"></span><span class="ix__t">Matariki sky</span><span class="ix__p">Fly into the Matariki cluster, drawn in 3D from real star data.</span><span class="ix__s" data-status="live">Live · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/moss-and-rain/"><span class="ix__n">36</span><span class="ix__thumb"><img src="/catalogue/shots/moss-and-rain.webp" width="800" height="396" loading="lazy" decoding="async" alt="Why does moss turn green in the rain? open in the browser"></span><span class="ix__t">Why does moss turn green in the rain?</span><span class="ix__p">Wet one patch of silvery moss, leave another dry and compare the leaf tips.</span><span class="ix__s" data-status="simulation">Simulation · Works offline</span></a></li>
-</ol>
-</section>
-<section class="ix__group ix__group--1" id="ix-live-data" aria-labelledby="ix-live-data-h">
-<header class="ix__ghead"><p class="ix__gnum">05 · 10 tools</p><h3 id="ix-live-data-h">Live NZ data</h3><p class="ix__lede">Public New Zealand data, drawn in 3D as it updates.</p></header>
-<ol class="ix__list" role="list">
-<li class="ix__row ix__row--flag"><a class="ix__link" href="/auckland/live/"><span class="ix__n">37</span><span class="ix__thumb"><img src="/catalogue/shots/auckland__live.webp" width="800" height="514" loading="lazy" decoding="async" alt="Auckland Live open in the browser"></span><span class="ix__t">Auckland Live</span><span class="ix__p">Find your bus, train or ferry and see where it last reported, in 3D, before you leave.</span><span class="ix__s" data-status="live">Live · Needs network</span></a></li>
-<li class="ix__row ix__row--flag"><a class="ix__link" href="/waitemata-tides/"><span class="ix__n">38</span><span class="ix__thumb"><img src="/catalogue/shots/waitemata-tides.webp" width="800" height="514" loading="lazy" decoding="async" alt="Waitematā tides open in the browser"></span><span class="ix__t">Waitematā tides</span><span class="ix__p">See when the harbour's tide turns, then sail a boat across the water at that height.</span><span class="ix__s" data-status="live">Live · Needs network</span></a></li>
-<li class="ix__row ix__row--flag"><a class="ix__link" href="/roof-solar/"><span class="ix__n">39</span><span class="ix__thumb"><img src="/catalogue/shots/roof-solar.webp" width="800" height="452" loading="lazy" decoding="async" alt="Roof solar open in the browser"></span><span class="ix__t">Roof solar</span><span class="ix__p">Move the sun across a mapped roof, see where shade falls and estimate what panels would make.</span><span class="ix__s" data-status="live">Live · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/auckland/"><span class="ix__n">40</span><span class="ix__thumb"><img src="/catalogue/shots/auckland.webp" width="800" height="514" loading="lazy" decoding="async" alt="Auckland, understood open in the browser"></span><span class="ix__t">Auckland, understood</span><span class="ix__p">A learning map of Tāmaki Makaurau from real coastline, streets and building footprints.</span><span class="ix__s" data-status="live">Live · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/auckland/3d/"><span class="ix__n">41</span><span class="ix__thumb"><img src="/catalogue/shots/auckland__3d.webp" width="800" height="514" loading="lazy" decoding="async" alt="Auckland in 3D open in the browser"></span><span class="ix__t">Auckland in 3D</span><span class="ix__p">The city centre's buildings at true height, with recent earthquakes from GeoNet.</span><span class="ix__s" data-status="live">Live · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/auckland/live/bus-live-3d"><span class="ix__n">42</span><span class="ix__thumb"><img src="/catalogue/shots/auckland__live__bus-live-3d.webp" width="800" height="514" loading="lazy" decoding="async" alt="Follow a bus in 3D open in the browser"></span><span class="ix__t">Follow a bus in 3D</span><span class="ix__p">Ride along one Auckland route and follow a bus as it reports its position.</span><span class="ix__s" data-status="live">Live · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/tourism/"><span class="ix__n">43</span><span class="ix__thumb"><img src="/catalogue/shots/tourism.webp" width="800" height="514" loading="lazy" decoding="async" alt="Tourism flows open in the browser"></span><span class="ix__t">Tourism flows</span><span class="ix__p">Guest nights, rooms and visitor spend by region, month by month, on a 3D map of the country.</span><span class="ix__s" data-status="live">Live · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/waitemata-tides/tables/"><span class="ix__n">44</span><span class="ix__thumb"><img src="/catalogue/shots/waitemata-tides__tables.webp" width="800" height="514" loading="lazy" decoding="async" alt="Auckland tide tables open in the browser"></span><span class="ix__t">Auckland tide tables</span><span class="ix__p">Plain monthly tide tables for Auckland, 2025 to 2029, from LINZ predictions.</span><span class="ix__s" data-status="live">Live · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/evidence/"><span class="ix__n">45</span><span class="ix__thumb"><img src="/catalogue/shots/evidence.webp" width="800" height="514" loading="lazy" decoding="async" alt="Public evidence open in the browser"></span><span class="ix__t">Public evidence</span><span class="ix__p">Every public record behind the lab's models, with its source, licence and how fresh it is.</span><span class="ix__s" data-status="live">Live · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/sea/"><span class="ix__n">46</span><span class="ix__thumb"><img src="/catalogue/shots/sea.webp" width="800" height="514" loading="lazy" decoding="async" alt="Sea state open in the browser"></span><span class="ix__t">Sea state</span><span class="ix__p">Set the wind, fetch and swell and watch a water taxi and ferry ride the sea it makes.</span><span class="ix__s" data-status="simulation">Simulation · Works offline</span></a></li>
-</ol>
-</section>
-<section class="ix__group ix__group--2" id="ix-reality" aria-labelledby="ix-reality-h">
-<header class="ix__ghead"><p class="ix__gnum">06 · 3 tools</p><h3 id="ix-reality-h">Reality capture</h3><p class="ix__lede">Real places and objects as Gaussian splats in the browser.</p></header>
-<ol class="ix__list" role="list">
-<li class="ix__row ix__row--flag"><a class="ix__link" href="/reality/"><span class="ix__n">47</span><span class="ix__thumb"><img src="/catalogue/shots/reality.webp" width="800" height="514" loading="lazy" decoding="async" alt="Reality capture open in the browser"></span><span class="ix__t">Reality capture</span><span class="ix__p">Walk a real place as a 3D Gaussian splat, right in your browser.</span><span class="ix__s" data-status="prototype">Prototype · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/capture/"><span class="ix__n">48</span><span class="ix__thumb"><img src="/catalogue/shots/capture.webp" width="800" height="514" loading="lazy" decoding="async" alt="Capture open in the browser"></span><span class="ix__t">Capture</span><span class="ix__p">Film a car or object with your phone, guided step by step, for a 3D walkaround. Nothing is uploaded.</span><span class="ix__s" data-status="prototype">Prototype · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/capture/train/"><span class="ix__n">49</span><span class="ix__thumb"><img src="/catalogue/shots/capture__train.webp" width="800" height="514" loading="lazy" decoding="async" alt="Train a splat open in the browser"></span><span class="ix__t">Train a splat</span><span class="ix__p">Turn your capture into a 3D splat on your own computer, in the browser.</span><span class="ix__s" data-status="prototype">Prototype · Needs network</span></a></li>
-</ol>
-</section>
-<section class="ix__group ix__group--0" id="ix-instruments" aria-labelledby="ix-instruments-h">
-<header class="ix__ghead"><p class="ix__gnum">07 · 13 tools</p><h3 id="ix-instruments-h">Instruments &amp; music</h3><p class="ix__lede">Instruments and toys built in code. Play them in the browser.</p></header>
-<ol class="ix__list" role="list">
-<li class="ix__row ix__row--flag"><a class="ix__link" href="/music/"><span class="ix__n">50</span><span class="ix__thumb"><img src="/catalogue/shots/music.webp" width="800" height="514" loading="lazy" decoding="async" alt="Instrument studies open in the browser"></span><span class="ix__t">Instrument studies</span><span class="ix__p">Take a guitar, a snare and a piano action apart in 3D and see how each one makes its sound.</span><span class="ix__s" data-status="live">Live · Works offline</span></a></li>
-<li class="ix__row ix__row--flag"><a class="ix__link" href="/instruments/particle-studio/"><span class="ix__n">51</span><span class="ix__thumb"><img src="/catalogue/shots/instruments__particle-studio.webp" width="800" height="514" loading="lazy" decoding="async" alt="Particle studio open in the browser"></span><span class="ix__t">Particle studio</span><span class="ix__p">Design a million-point particle system three ways: with blocks, by dragging in the scene, or in code.</span><span class="ix__s" data-status="live">Live · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/music/play/"><span class="ix__n">52</span><span class="ix__thumb"><img src="/catalogue/shots/music__play.webp" width="800" height="514" loading="lazy" decoding="async" alt="Play guitar open in the browser"></span><span class="ix__t">Play guitar</span><span class="ix__p">Pick a chord and strum a guitar in your browser.</span><span class="ix__s" data-status="live">Live · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/music/play/piano/"><span class="ix__n">53</span><span class="ix__thumb"><img src="/catalogue/shots/music__play__piano.webp" width="800" height="514" loading="lazy" decoding="async" alt="Play piano open in the browser"></span><span class="ix__t">Play piano</span><span class="ix__p">Play a white baby grand from your keyboard or with a tap.</span><span class="ix__s" data-status="live">Live · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/music/play/amp/"><span class="ix__n">54</span><span class="ix__thumb"><img src="/catalogue/shots/music__play__amp.webp" width="800" height="514" loading="lazy" decoding="async" alt="Turn it up open in the browser"></span><span class="ix__t">Turn it up</span><span class="ix__p">A valve amp on a 4×12 cabinet. Turn the knobs and hear the tone change.</span><span class="ix__s" data-status="live">Live · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/instruments/time-sculpture/"><span class="ix__n">55</span><span class="ix__thumb"><img src="/catalogue/shots/instruments__time-sculpture.webp" width="800" height="514" loading="lazy" decoding="async" alt="Time sculpture open in the browser"></span><span class="ix__t">Time sculpture</span><span class="ix__p">Draw one stroke and watch it echo into a sculpture of time.</span><span class="ix__s" data-status="live">Live · Works offline</span></a><span class="ix__also"><a href="/instruments/time-sculpture-3d/">3D version</a></span></li>
-<li class="ix__row"><a class="ix__link" href="/instruments/sonic-loom/"><span class="ix__n">56</span><span class="ix__thumb"><img src="/catalogue/shots/instruments__sonic-loom.webp" width="800" height="514" loading="lazy" decoding="async" alt="Sonic loom open in the browser"></span><span class="ix__t">Sonic loom</span><span class="ix__p">Weave strings across a loom and hear the picture play.</span><span class="ix__s" data-status="live">Live · Works offline</span></a><span class="ix__also"><a href="/instruments/sonic-loom-3d/">3D version</a></span></li>
-<li class="ix__row"><a class="ix__link" href="/instruments/impossible-objects/"><span class="ix__n">57</span><span class="ix__thumb"><img src="/catalogue/shots/instruments__impossible-objects.webp" width="800" height="514" loading="lazy" decoding="async" alt="Impossible objects open in the browser"></span><span class="ix__t">Impossible objects</span><span class="ix__p">Stack isometric blocks and flip the drawing order to make shapes that can't exist.</span><span class="ix__s" data-status="live">Live · Works offline</span></a><span class="ix__also"><a href="/instruments/impossible-objects-3d/">3D version</a></span></li>
-<li class="ix__row"><a class="ix__link" href="/instruments/reality-remix/"><span class="ix__n">58</span><span class="ix__thumb"><img src="/catalogue/shots/instruments__reality-remix.webp" width="800" height="514" loading="lazy" decoding="async" alt="Reality remix open in the browser"></span><span class="ix__t">Reality remix</span><span class="ix__p">Push, swirl and paint soft colour splats into your own artwork.</span><span class="ix__s" data-status="live">Live · Works offline</span></a><span class="ix__also"><a href="/instruments/reality-remix-3d/">3D version</a></span></li>
-<li class="ix__row"><a class="ix__link" href="/instruments/liquid-playground/"><span class="ix__n">59</span><span class="ix__thumb"><img src="/catalogue/shots/instruments__liquid-playground.webp" width="800" height="514" loading="lazy" decoding="async" alt="Liquid playground open in the browser"></span><span class="ix__t">Liquid playground</span><span class="ix__p">Pour, stir and marble coloured liquid made of drops.</span><span class="ix__s" data-status="live">Live · Works offline</span></a><span class="ix__also"><a href="/instruments/liquid-playground-3d/">3D version</a></span></li>
-<li class="ix__row"><a class="ix__link" href="/instruments/soft-matter/"><span class="ix__n">60</span><span class="ix__thumb ix__thumb--none" aria-hidden="true"></span><span class="ix__t">Soft matter</span><span class="ix__p">Drop wobbly jelly shapes, then squish and pop them.</span><span class="ix__s" data-status="live">Live · Works offline</span></a><span class="ix__also"><a href="/instruments/soft-matter-3d/">3D version</a></span></li>
-<li class="ix__row"><a class="ix__link" href="/instruments/squishy-lab/"><span class="ix__n">61</span><span class="ix__thumb ix__thumb--none" aria-hidden="true"></span><span class="ix__t">Squishy lab</span><span class="ix__p">Design a squishy, squeeze it and stamp a sticker sheet.</span><span class="ix__s" data-status="live">Live · Works offline</span></a><span class="ix__also"><a href="/instruments/squishy-lab-3d/">3D version</a></span></li>
-<li class="ix__row"><a class="ix__link" href="/ar/"><span class="ix__n">62</span><span class="ix__thumb"><img src="/catalogue/shots/ar.webp" width="800" height="514" loading="lazy" decoding="async" alt="assembl AR open in the browser"></span><span class="ix__t">assembl AR</span><span class="ix__p">Place a scale model in your room with your phone, on the table or full size.</span><span class="ix__s" data-status="live">Live · Needs network</span></a></li>
-</ol>
-</section>
-<section class="ix__group ix__group--1" id="ix-twins" aria-labelledby="ix-twins-h">
-<header class="ix__ghead"><p class="ix__gnum">08 · 24 tools</p><h3 id="ix-twins-h">Industry twins</h3><p class="ix__lede">Change one thing in a working model of a business and watch what moves.</p></header>
-<ol class="ix__list" role="list">
-<li class="ix__row ix__row--flag"><a class="ix__link" href="/cafe/"><span class="ix__n">63</span><span class="ix__thumb"><img src="/catalogue/shots/cafe.webp" width="800" height="514" loading="lazy" decoding="async" alt="Café twin open in the browser"></span><span class="ix__t">Café twin</span><span class="ix__p">Try a different roster in a fictional café and compare the queue, food waste and weekly takings.</span><span class="ix__s" data-status="simulation">Simulation · Needs network</span></a></li>
-<li class="ix__row ix__row--flag"><a class="ix__link" href="/dairy/plant/"><span class="ix__n">64</span><span class="ix__thumb"><img src="/catalogue/shots/dairy__plant.webp" width="800" height="514" loading="lazy" decoding="async" alt="Dairy plant floor open in the browser"></span><span class="ix__t">Dairy plant floor</span><span class="ix__p">Run a day in a milk powder plant: tankers, silos, evaporator and dryer.</span><span class="ix__s" data-status="simulation">Simulation · Needs network</span></a></li>
-<li class="ix__row ix__row--flag"><a class="ix__link" href="/store/dc/"><span class="ix__n">65</span><span class="ix__thumb"><img src="/catalogue/shots/store__dc.webp" width="800" height="514" loading="lazy" decoding="async" alt="Grocery distribution centre open in the browser"></span><span class="ix__t">Grocery distribution centre</span><span class="ix__p">A grocery distribution centre built from SimReady 3D assets. Follow the pallets through a shift.</span><span class="ix__s" data-status="simulation">Simulation · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/ed/"><span class="ix__n">66</span><span class="ix__thumb"><img src="/catalogue/shots/ed.webp" width="800" height="514" loading="lazy" decoding="async" alt="Emergency department twin open in the browser"></span><span class="ix__t">Emergency department twin</span><span class="ix__p">Change staffing or discharge timing and watch where the bottleneck moves.</span><span class="ix__s" data-status="simulation">Simulation · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/ed/floor/"><span class="ix__n">67</span><span class="ix__thumb"><img src="/catalogue/shots/ed__floor.webp" width="800" height="514" loading="lazy" decoding="async" alt="Emergency department floor open in the browser"></span><span class="ix__t">Emergency department floor</span><span class="ix__p">The simulated emergency department as a 3D floor you can move through.</span><span class="ix__s" data-status="simulation">Simulation · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/ed/floor/tabletop/"><span class="ix__n">68</span><span class="ix__thumb"><img src="/catalogue/shots/ed__floor__tabletop.webp" width="800" height="514" loading="lazy" decoding="async" alt="Emergency department tabletop open in the browser"></span><span class="ix__t">Emergency department tabletop</span><span class="ix__p">A closer 3D look at the department floor, on a tabletop.</span><span class="ix__s" data-status="prototype">Prototype · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/store/"><span class="ix__n">69</span><span class="ix__thumb"><img src="/catalogue/shots/store.webp" width="800" height="514" loading="lazy" decoding="async" alt="Supermarket twin open in the browser"></span><span class="ix__t">Supermarket twin</span><span class="ix__p">Open another checkout or mark food down earlier, then compare queues and waste.</span><span class="ix__s" data-status="simulation">Simulation · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/delivery/"><span class="ix__n">70</span><span class="ix__thumb"><img src="/catalogue/shots/delivery.webp" width="800" height="514" loading="lazy" decoding="async" alt="Order to doorstep open in the browser"></span><span class="ix__t">Order to doorstep</span><span class="ix__p">Trace one grocery order across Auckland and see how a missing item changes the delivery.</span><span class="ix__s" data-status="simulation">Simulation · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/retail/"><span class="ix__n">71</span><span class="ix__thumb"><img src="/catalogue/shots/retail.webp" width="800" height="514" loading="lazy" decoding="async" alt="Retail twin open in the browser"></span><span class="ix__t">Retail twin</span><span class="ix__p">Follow a hardware store from early trade orders to weekend DIY and see where stock runs out.</span><span class="ix__s" data-status="simulation">Simulation · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/dairy/"><span class="ix__n">72</span><span class="ix__thumb"><img src="/catalogue/shots/dairy.webp" width="800" height="514" loading="lazy" decoding="async" alt="Dairy plant twin open in the browser"></span><span class="ix__t">Dairy plant twin</span><span class="ix__p">At peak milk intake, can the dryer keep up? Compare two maintenance responses over 48 hours.</span><span class="ix__s" data-status="simulation">Simulation · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/energy/"><span class="ix__n">73</span><span class="ix__thumb"><img src="/catalogue/shots/energy.webp" width="800" height="514" loading="lazy" decoding="async" alt="Energy retailer journeys open in the browser"></span><span class="ix__t">Energy retailer journeys</span><span class="ix__p">Follow four households switching retailer or querying a bill, step by step.</span><span class="ix__s" data-status="simulation">Simulation · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/home/"><span class="ix__n">74</span><span class="ix__thumb"><img src="/catalogue/shots/home.webp" width="800" height="514" loading="lazy" decoding="async" alt="Kiwi home energy open in the browser"></span><span class="ix__t">Kiwi home energy</span><span class="ix__p">Change insulation, heating and household size, then compare room temperatures and bills.</span><span class="ix__s" data-status="simulation">Simulation · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/office/"><span class="ix__n">75</span><span class="ix__thumb"><img src="/catalogue/shots/office.webp" width="800" height="514" loading="lazy" decoding="async" alt="Office twin open in the browser"></span><span class="ix__t">Office twin</span><span class="ix__p">Change how many people come in and compare the building's energy with the commute.</span><span class="ix__s" data-status="simulation">Simulation · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/stay/"><span class="ix__n">76</span><span class="ix__thumb"><img src="/catalogue/shots/stay.webp" width="800" height="514" loading="lazy" decoding="async" alt="Accommodation twin open in the browser"></span><span class="ix__t">Accommodation twin</span><span class="ix__p">A twelve-room lodge across a whole year: bookings, cleaning and channel commissions.</span><span class="ix__s" data-status="simulation">Simulation · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/viaduct/"><span class="ix__n">77</span><span class="ix__thumb"><img src="/catalogue/shots/viaduct.webp" width="800" height="514" loading="lazy" decoding="async" alt="Friday night on the Viaduct open in the browser"></span><span class="ix__t">Friday night on the Viaduct</span><span class="ix__p">A shower hits the deck mid-service. See how a fictional restaurant copes.</span><span class="ix__s" data-status="simulation">Simulation · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/cars/"><span class="ix__n">78</span><span class="ix__thumb"><img src="/catalogue/shots/cars.webp" width="800" height="514" loading="lazy" decoding="async" alt="Agent-ready cars open in the browser"></span><span class="ix__t">Agent-ready cars</span><span class="ix__p">Read one simulated used-car listing as a buyer and as an AI search assistant would.</span><span class="ix__s" data-status="simulation">Simulation · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/cars/check/"><span class="ix__n">79</span><span class="ix__thumb"><img src="/catalogue/shots/cars__check.webp" width="800" height="514" loading="lazy" decoding="async" alt="Is this car a good buy? open in the browser"></span><span class="ix__t">Is this car a good buy?</span><span class="ix__p">Check what a NZ dealer must show you, spot red flags and see the running costs.</span><span class="ix__s" data-status="prototype">Prototype · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/cars/dealer-twin/"><span class="ix__n">80</span><span class="ix__thumb"><img src="/catalogue/shots/cars__dealer-twin.webp" width="800" height="514" loading="lazy" decoding="async" alt="Dealer twin open in the browser"></span><span class="ix__t">Dealer twin</span><span class="ix__p">An agent desk for a fictional dealer group: every site, every car, running live in the model.</span><span class="ix__s" data-status="simulation">Simulation · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/household/"><span class="ix__n">81</span><span class="ix__thumb"><img src="/catalogue/shots/household.webp" width="800" height="514" loading="lazy" decoding="async" alt="Household edit open in the browser"></span><span class="ix__t">Household edit</span><span class="ix__p">Start from your power bill, see what your household costs and try one change.</span><span class="ix__s" data-status="prototype">Prototype · Works offline</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/kitchen/"><span class="ix__n">82</span><span class="ix__thumb"><img src="/catalogue/shots/kitchen.webp" width="800" height="514" loading="lazy" decoding="async" alt="The kitchen machine open in the browser"></span><span class="ix__t">The kitchen machine</span><span class="ix__p">List what's in the fridge, plan the nights at home and see what to use first.</span><span class="ix__s" data-status="prototype">Prototype · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/food/"><span class="ix__n">83</span><span class="ix__thumb"><img src="/catalogue/shots/food.webp" width="800" height="514" loading="lazy" decoding="async" alt="Food flow open in the browser"></span><span class="ix__t">Food flow</span><span class="ix__p">Follow a household shop from groceries to meals to waste.</span><span class="ix__s" data-status="simulation">Simulation · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/everyday/"><span class="ix__n">84</span><span class="ix__thumb"><img src="/catalogue/shots/everyday.webp" width="800" height="514" loading="lazy" decoding="async" alt="Every day counts open in the browser"></span><span class="ix__t">Every day counts</span><span class="ix__p">See how a few days off school, or a change of routine, adds up over a term.</span><span class="ix__s" data-status="simulation">Simulation · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/moving/"><span class="ix__n">85</span><span class="ix__thumb"><img src="/catalogue/shots/moving.webp" width="800" height="514" loading="lazy" decoding="async" alt="Moving house open in the browser"></span><span class="ix__t">Moving house</span><span class="ix__p">Follow a fictional tenant through an Auckland move and see which tasks wait on which.</span><span class="ix__s" data-status="simulation">Simulation · Needs network</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/audience-studio/"><span class="ix__n">86</span><span class="ix__thumb"><img src="/catalogue/shots/audience-studio.webp" width="800" height="514" loading="lazy" decoding="async" alt="Audience Studio open in the browser"></span><span class="ix__t">Audience Studio</span><span class="ix__p">Plan campaign ideas and shape content in a private workspace. The preview is fictional.</span><span class="ix__s" data-status="prototype">Prototype · Works offline</span></a></li>
-</ol>
-</section>
-<section class="ix__group ix__group--2" id="ix-other" aria-labelledby="ix-other-h">
-<header class="ix__ghead"><p class="ix__gnum">09 · 1 tool</p><h3 id="ix-other-h">Other</h3><p class="ix__lede">More from the lab.</p></header>
-<ol class="ix__list" role="list">
-<li class="ix__row ix__row--flag"><a class="ix__link" href="/study/"><span class="ix__n">87</span><span class="ix__thumb"><img src="/catalogue/shots/study.webp" width="800" height="514" loading="lazy" decoding="async" alt="assembly, the study app open in the browser"></span><span class="ix__t">assembly, the study app</span><span class="ix__p">Study machines for Years 9 to 13: pick a subject and practise on a working model.</span><span class="ix__s" data-status="live">Live · Needs network</span></a></li>
+<li class="ix__row"><a class="ix__link" href="/nz-planting-studio/waitomo-glowworm-caves"><span class="ix__n">10</span><span class="ix__thumb"><img src="/catalogue/shots/waitomo-glowworm-caves.webp" width="800" height="514" loading="lazy" decoding="async" alt="Glow-worm caves open in the browser"></span><span class="ix__t">Glow-worm caves</span><span class="ix__p">Drift by boat through a Waitomo-style cave lit only by glow-worms.</span><span class="ix__s" data-status="prototype">Prototype</span></a></li>
+<li class="ix__row"><a class="ix__link" href="/manu/"><span class="ix__n">11</span><span class="ix__thumb"><img src="/catalogue/shots/manu.webp" width="800" height="640" loading="lazy" decoding="async" alt="Native NZ birds, the 3D field guide"></span><span class="ix__t">Native NZ birds</span><span class="ix__p">Eight native birds at the same scale, each with its own page. Turn one to see its bill, feet and tail.</span><span class="ix__s" data-status="live">Live</span></a><span class="ix__also"><a href="/manu/compare/">Compare two birds</a><a href="/manu/taonga-atlas">Taonga atlas</a></span></li>
 </ol>
 </section>
 <!-- index:end -->
@@ -703,11 +193,13 @@
       <nav aria-label="More from the lab">
         <p class="mono">More from the lab</p>
         <a href="/catalogue/">Every tool, with search</a>
+        <a href="/auckland/live/?view=3d">Auckland Live in 3D</a>
         <a href="/nz-planting-studio/">Planting studio</a>
         <a href="/architecture/#/planting">Full planting studio</a>
         <a href="/waitemata-tides/tables/">Monthly tide tables</a>
         <a href="https://assembl-waitemata-tides.pages.dev/">Waitematā tides, first edition</a>
         <a href="/evidence/">Public evidence behind the models</a>
+        <a href="/catalogue/#archive">Archive: older and unfinished pages</a>
       </nav>
       <nav aria-label="assembl">
         <p class="mono">assembl</p>
@@ -720,6 +212,5 @@
     <p class="foot__note">The flight is built from Toitū Te Whenua LINZ open data: <a href="https://github.com/linz/elevation">New Zealand LiDAR 1 m DSM and DEM</a> (Auckland Part 1 LiDAR, captured 30 April to 27 June 2024, licensed by Regional Software Holdings Limited) and <a href="https://nz-imagery.s3.ap-southeast-2.amazonaws.com/auckland/auckland_2024_0.075m/rgb/2193/collection.json">Auckland 0.075 m Urban Aerial Photos (2024–2025)</a> (licensed by Auckland Council). Sourced from Toitū Te Whenua LINZ and licensed by Regional Software Holdings Limited and Auckland Council for re-use under the <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International licence</a>. Heights are reduced to 4 m and 2 m away from the tree, and coloured from the photos. A survey from the air, not a site survey. Tide heights are LINZ predictions, CC BY 4.0. Simulations use fictional or example data.</p>
     <p class="foot__base mono">Built by assembl in <span lang="mi">Tāmaki Makaurau</span> Auckland.</p>
   </footer>
-  <script src="/landing/theatre.js"></script>
 </body>
 </html>

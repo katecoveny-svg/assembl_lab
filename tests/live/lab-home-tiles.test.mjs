@@ -32,7 +32,21 @@ test('navigation, flight callouts and the index point to valid destinations', ()
   // one index row per tool in the shared list, in its order
   const rows = [...mainHtml.matchAll(/<a class="ix__link" href="([^"]+)"/g)].map(match => match[1]);
   assert.deepEqual(rows, data.tools.map(tool => tool.url));
-  assert.ok(rows.length >= 40, `the index lists the lab's tools (${rows.length})`);
+  // curated: only the best, ready tools are listed; the rest wait in the archive on /catalogue/
+  assert.ok(rows.length >= 8 && rows.length <= 25, `the index lists a short curated set (${rows.length})`);
+  assert.equal(new Set(rows).size, rows.length, 'no tool is listed twice');
+  assert.ok(Array.isArray(data.archive) && data.archive.length > 0, 'archived pages are recorded');
+  for (const a of data.archive) assert.ok(!rows.includes(a.url), `archived page not listed: ${a.url}`);
+  const cat = fs.readFileSync(new URL('catalogue/index.html', root), 'utf8');
+  for (const a of data.archive) assert.ok(cat.includes(`href="${a.url}"`), `archive keeps ${a.url} reachable`);
+  // one bird card, one Auckland Live, one yacht at most
+  assert.equal(rows.filter((u) => u.startsWith('/manu/')).length, 1, 'native birds listed once');
+  assert.ok(!rows.includes('/auckland/live/bus-live-3d'), 'one Auckland Live entry');
+  // the home's studios grid is built from the same list
+  const hl = [...mainHtml.matchAll(/<li class="hl__card"><a href="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(hl.length >= 3 && hl.length <= 6, 'a few highlights');
+  for (const u of hl) assert.ok(rows.includes(u), `highlight is a listed tool: ${u}`);
+  assert.ok(!html.includes('theatre.js'), 'the old four-tab theatre is gone');
   // every flight callout names a place baked into meta.json and opens a tool
   const places = [...html.matchAll(/<article class="co[^"]*" data-place="([^"]+)"/g)].map(m => m[1]);
   assert.ok(places.length >= 5);

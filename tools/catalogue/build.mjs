@@ -24,7 +24,7 @@ const STILL_MAX_BYTES = 100 * 1024;
 // a screenshot that encodes this small for its size (bytes per pixel) is an empty page, a scene that never drew;
 // it gets the type plate instead (an 800 x 514 still under ~4 KB)
 const STILL_BLANK_BPP = 0.01;
-const HERO_SLUGS = ['plan-studio__twins__drop', 'auckland__live', 'manu'];
+const HERO_SLUGS = ['paint-studio__combined', 'waitomo-glowworm-caves', 'manu'];
 
 export function parseArgs(argv) {
   const a = { inventory: null, shots: null, root: resolve(HERE, '..', '..'), images: true, out: null, overrides: join(HERE, 'overrides.json') };
@@ -65,10 +65,10 @@ export function select(inventory, overrides) {
   for (const [path, o] of Object.entries(overrides.tools)) {
     if (o.add && !entries.some((e) => e.path === path)) entries.push({ path, group: null, groupId: o.add.group, role: 'keep', live_status: 200, offline_class: o.add.offline_class || 'needs-network', title: o.title, description: o.promise, added: true });
   }
-  const tools = [], excluded = [], uncurated = [];
+  const tools = [], excluded = [], uncurated = [], archive = [];
   for (const e of entries) {
     const o = overrides.tools[e.path] || {};
-    const gid = e.groupId || groupOf(e.group);
+    const gid = o.group || e.groupId || groupOf(e.group);
     let why = null;
     if (o.exclude) why = o.exclude;
     else if (e.path.startsWith('agency-home/')) why = 'agency homepage files (served on www.assembl.co.nz)';
@@ -78,6 +78,8 @@ export function select(inventory, overrides) {
     if (why) { excluded.push({ path: e.path, reason: why }); continue; }
     if (!overrides.tools[e.path]) uncurated.push(e.path);
     const g = groups.find((x) => x.id === gid);
+    // kept reachable but off the listings until upgraded: one collapsed Archive list on /catalogue/
+    if (o.archive) { archive.push({ title: o.title || cleanTitle(e.title), url: urlFor(e.path), was: e.group || gid, status: o.status || g?.status || 'prototype' }); continue; }
     tools.push({
       path: e.path,
       slug: e.slug || slugFor(e.path),
@@ -96,7 +98,7 @@ export function select(inventory, overrides) {
   const gi = (t) => groups.findIndex((g) => g.id === t.group);
   const oi = (t) => { const i = order.indexOf(t.path); return i < 0 ? 1e6 : i; };
   tools.sort((a, b) => gi(a) - gi(b) || Number(b.flagship) - Number(a.flagship) || oi(a) - oi(b) || a.title.localeCompare(b.title));
-  return { tools, excluded, uncurated };
+  return { tools, excluded, uncurated, archive };
 }
 
 // ── images ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -211,6 +213,7 @@ export async function writePages(root, outDir, data) {
     let html = readFileSync(indexFile, 'utf8');
     if (html.includes('<!-- index:start -->')) {
       html = between(html, 'index', R.editorial(data));
+      if (html.includes('<!-- highlights:start -->')) html = between(html, 'highlights', R.highlights(data));
       if (html.includes('<!-- count:start -->')) html = between(html, 'count', String(out.length));
     } else html = cards(html);
     writeFileSync(indexFile, html);
@@ -218,7 +221,11 @@ export async function writePages(root, outDir, data) {
   const catFile = join(a.out, 'catalogue', 'index.html');
   if (existsSync(catFile)) {
     const html = readFileSync(catFile, 'utf8');
-    if (html.includes('<!-- catalogue:start -->')) writeFileSync(catFile, cards(html));
+    if (html.includes('<!-- catalogue:start -->')) {
+      let h = cards(html);
+      if (h.includes('<!-- archive:start -->')) h = between(h, 'archive', R.archive(data));
+      writeFileSync(catFile, h);
+    }
   }
 
 }
@@ -227,7 +234,7 @@ export async function build(argv) {
   const a = parseArgs(argv);
   const inventory = JSON.parse(readFileSync(a.inventory, 'utf8'));
   const overrides = JSON.parse(readFileSync(a.overrides, 'utf8'));
-  const { tools, excluded, uncurated } = select(inventory, overrides);
+  const { tools, excluded, uncurated, archive } = select(inventory, overrides);
   const log = { encoded: 0, removed: [], missing: [], blank: [] };
   if (a.images) stills(tools, a, log);
   else for (const t of tools) {
@@ -241,6 +248,7 @@ export async function build(argv) {
     status: { live: 'Ready to use, on real data or your own input', prototype: 'Working, still being shaped', simulation: 'A model with fictional or example data' },
     groups: overrides.groups.map(({ id, name, lede, alias }) => ({ id, name, lede, ...(alias ? { alias } : {}) })),
     tools: out,
+    archive,
   };
   mkdirSync(join(a.out, 'catalogue'), { recursive: true });
   writeFileSync(join(a.out, 'catalogue', 'tools.json'), JSON.stringify(data, null, 1) + '\n');
