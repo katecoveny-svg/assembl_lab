@@ -66,7 +66,9 @@ const NZ_NATIVE_SPECIES = {
   silver_spear: { id: 'silver_spear', archetype: 'flaxBroad', matureHeight: 1.10, matureSpread: 1.20, foliageColor: '#7b9088', foliageTipColor: '#cfdcd5', flowerColor: '#e87c1e', flowerColor2: '#f5a13b', trunkColor: '#525e59', radius: 0.56, layer: 'structure' },
   rengarenga: { id: 'rengarenga', archetype: 'rengarengaLily', matureHeight: 0.72, matureSpread: 0.70, foliageColor: '#487835', foliageTipColor: '#8bbd64', flowerColor: '#ffffff', flowerColor2: '#f5e487', trunkColor: '#3d5d2c', radius: 0.36, layer: 'matrix' },
   libertia: { id: 'libertia', archetype: 'irisFan', matureHeight: 0.54, matureSpread: 0.48, foliageColor: '#9e5318', foliageTipColor: '#e68c28', midribColor: '#c96518', flowerColor: '#ffffff', flowerColor2: '#fff4cc', trunkColor: '#703d12', radius: 0.28, layer: 'matrix' },
-  koromiko: { id: 'koromiko', archetype: 'floweringShrub', matureHeight: 0.66, matureSpread: 0.90, foliageColor: '#2c5b29', foliageTipColor: '#639954', flowerColor: '#faf8ff', flowerColor2: '#d5c7f7', trunkColor: '#544637', radius: 0.46, layer: 'shrub' },
+  manuka: { id: 'manuka', archetype: 'floweringShrub', bloom: 3, matureHeight: 1.7, matureSpread: 1.5, foliageColor: '#2f4a26', foliageTipColor: '#5f7c45', flowerColor: '#fbf8f2', flowerColor2: '#9a5a3c', trunkColor: '#5a4636', radius: 0.7, layer: 'shrub' },
+  hebe: { id: 'hebe', archetype: 'floweringShrub', bloom: 2, spike: true, matureHeight: 0.95, matureSpread: 1.1, foliageColor: '#2f5a2b', foliageTipColor: '#6a9a50', flowerColor: '#b48ad8', flowerColor2: '#e4d4f6', trunkColor: '#544637', radius: 0.55, layer: 'shrub' },
+  koromiko: { id: 'koromiko', archetype: 'floweringShrub', bloom: 2, spike: true, matureHeight: 0.66, matureSpread: 0.90, foliageColor: '#2c5b29', foliageTipColor: '#639954', flowerColor: '#faf8ff', flowerColor2: '#d5c7f7', trunkColor: '#544637', radius: 0.46, layer: 'shrub' },
   toetoe: { id: 'toetoe', archetype: 'tussockPlume', matureHeight: 1.15, matureSpread: 1.12, foliageColor: '#3d5e27', foliageTipColor: '#96b358', flowerColor: '#f7eed2', flowerColor2: '#e6d093', trunkColor: '#4c422e', radius: 0.52, layer: 'matrix' },
   carex_testacea: { id: 'carex_testacea', archetype: 'sedgeCascading', matureHeight: 0.48, matureSpread: 0.58, foliageColor: '#526128', foliageTipColor: '#d97222', flowerColor: '#b88342', flowerColor2: '#b88342', trunkColor: '#523b20', radius: 0.30, layer: 'ground' },
   oioi: { id: 'oioi', archetype: 'oioiRush', matureHeight: 0.90, matureSpread: 0.80, foliageColor: '#52704b', foliageTipColor: '#d4752c', flowerColor: '#964f26', flowerColor2: '#c77b42', trunkColor: '#301e14', radius: 0.40, layer: 'matrix' },
@@ -87,6 +89,33 @@ const COASTAL_COMPOSITION = {
     { id: 'carex_testacea', weight: 0.10, layer: 'ground' },
     { id: 'libertia', weight: 0.08, layer: 'matrix' },
     { id: 'panakenake', weight: 0.14, layer: 'ground' }
+  ]
+};
+
+// Garden in bloom (homepage journey): layered flowering natives either side of a lawn path
+const BLOOM_COMPOSITION = {
+  id: 'aotearoa_garden_in_bloom',
+  density: 3.4,
+  species: [
+    { id: 'manuka', weight: 0.10, layer: 'shrub' },
+    { id: 'hebe', weight: 0.16, layer: 'shrub' },
+    { id: 'koromiko', weight: 0.08, layer: 'shrub' },
+    { id: 'harakeke', weight: 0.12, layer: 'structure' },
+    { id: 'rengarenga', weight: 0.20, layer: 'matrix' },
+    { id: 'toetoe', weight: 0.07, layer: 'matrix' },
+    { id: 'libertia', weight: 0.09, layer: 'matrix' },
+    { id: 'panakenake', weight: 0.18, layer: 'ground' }
+  ]
+};
+
+const LOW_BLOOM_COMPOSITION = {
+  id: 'aotearoa_low_bloom',
+  density: 3.6,
+  species: [
+    { id: 'rengarenga', weight: 0.32, layer: 'matrix' },
+    { id: 'hebe', weight: 0.2, layer: 'shrub' },
+    { id: 'libertia', weight: 0.16, layer: 'matrix' },
+    { id: 'panakenake', weight: 0.32, layer: 'ground' }
   ]
 };
 
@@ -725,7 +754,7 @@ function growTree(b, cards, P, rand) {
       for (let k = 0; k < P.spraysPerTip; k++) addSprayCard(cards, end, out, P.spray * (0.8 + rand() * 0.45), tip1, rand);
       return;
     }
-    if (depth <= 1) { const out = mid.clone().sub(crownC).setY(0).normalize(); addSprayCard(cards, mid, out, P.spray * 0.85, tip0 + 0.1, rand); }
+    if (depth <= 2) { const out = mid.clone().sub(crownC).setY(0).normalize(); for (let k = 0; k < (depth <= 1 ? 2 : 1); k++) addSprayCard(cards, mid, out, P.spray * 0.9, tip0 + 0.1, rand); }
     const n = P.kids + (rand() < 0.4 ? 1 : 0);
     const base = rand() * Math.PI * 2;
     for (let i = 0; i < n; i++) {
@@ -799,11 +828,11 @@ function buildSpeciesGeometry(plant) {
   if (plant.archetype === 'kowhaiTree' || plant.archetype === 'pohutukawaTree') {
     extras.useBarkTex = true;
     const cards = new CardGeometryBuilder();
-    cards.flowerShare = plant.archetype === 'pohutukawaTree' ? 0.28 : 0.4;
+    cards.flowerShare = plant.archetype === 'pohutukawaTree' ? 0.62 : 0.7;
     const isPohu = plant.archetype === 'pohutukawaTree';
     growTree(b, cards, isPohu
-      ? { H, stems: 3, stemLean: 0.75, trunkFrac: 0.30, r0: 0.15, depth: 5, kids: 2, spread: 0.60, rise: 0.10, outward: 0.45, lenRatio: 0.72, rRatio: 0.60, gnarl: 0.55, droop: 0.05, crownMid: 0.62, spray: 0.46, spraysPerTip: 5, bark: colTrunk }
-      : { H, stems: 2, stemLean: 0.22, trunkFrac: 0.36, r0: 0.085, depth: 5, kids: 2, spread: 0.55, rise: 0.22, outward: 0.25, lenRatio: 0.72, rRatio: 0.60, gnarl: 0.35, droop: 0.22, crownMid: 0.72, spray: 0.22, spraysPerTip: 7, bark: colTrunk }, rand);
+      ? { H, stems: 3, stemLean: 0.5, trunkFrac: 0.32, r0: 0.15, depth: 5, kids: 2, spread: 0.60, rise: 0.10, outward: 0.45, lenRatio: 0.72, rRatio: 0.60, gnarl: 0.45, droop: 0.05, crownMid: 0.62, spray: 0.58, spraysPerTip: 7, bark: colTrunk }
+      : { H, stems: 2, stemLean: 0.22, trunkFrac: 0.36, r0: 0.085, depth: 5, kids: 2, spread: 0.55, rise: 0.22, outward: 0.25, lenRatio: 0.72, rRatio: 0.60, gnarl: 0.3, droop: 0.2, crownMid: 0.72, spray: 0.32, spraysPerTip: 9, bark: colTrunk }, rand);
     extras.cardGeo = cards.build(true);
   } else if (plant.archetype === 'cabbageTree') {
     buildCabbageTree(b, H, rand);
@@ -860,6 +889,7 @@ function buildSpeciesGeometry(plant) {
       const sy = s * 2.75 + 0.55, sH = s === 0 ? 1.85 : 1.55, lean = 0.24 + s * 0.08, pts = [], rads = [], cols = [];
       for (let k = 0; k <= 7; k++) { const t = k / 7; pts.push(new THREE.Vector3(Math.cos(sy) * lean * Math.pow(t, 1.45), sH * t, Math.sin(sy) * lean * Math.pow(t, 1.45))); rads.push((1 - t * 0.62) * 0.018); cols.push(sDark.clone().lerp(sMah, t)); }
       b.addProfileTube({ points: pts, radii: rads, colors: cols, radialSegs: 5, part: 0, tipStart: 0.22, tipEnd: 0.92 });
+      for (let k = 4; k <= 7; k++) for (let j = 0; j < 3; j++) { const q = pts[k].clone().add(new THREE.Vector3((rand() - 0.5) * 0.09, (rand() - 0.5) * 0.05, (rand() - 0.5) * 0.09)); b.addStarFlower(q, new THREE.Vector3(rand() - 0.5, 0.2, rand() - 0.5).normalize(), 0.05, 4, colFlw1, colFlw2, 0.96, 2); }
     }
   } else if (plant.archetype === 'flaxArching' || plant.archetype === 'flaxBroad' || plant.archetype === 'irisFan') {
     const isIris = plant.archetype === 'irisFan', isBroad = plant.archetype === 'flaxBroad', fans = isIris ? 5 : isBroad ? 6 : 7;
@@ -919,12 +949,16 @@ function buildSpeciesGeometry(plant) {
       b.addProfileTube({ points: pts, radii: rads, colors: cols, radialSegs: 4, part: 1, tipStart: 0.12, tipEnd: 0.98, capEnd: true });
     }
   } else if (plant.archetype === 'floweringShrub') {
-    for (let i = 0; i < 16; i++) {
+    const bloom = plant.bloom || 1, stems = Math.round(16 * (bloom > 2 ? 1.6 : 1));
+    for (let i = 0; i < stems; i++) {
       const a = (i / 16) * Math.PI * 2 + (rand() - 0.5) * 0.35, ring = 0.35 + (i % 3) * 0.28, r = W * 0.45 * ring, h = H * (0.62 + (1 - ring * 0.35) * 0.38);
       const tip = new THREE.Vector3(Math.cos(a) * r, h, Math.sin(a) * r);
       b.addBranch({ points: [new THREE.Vector3(), tip.clone().multiplyScalar(0.55), tip], rStart: 0.016, rEnd: 0.006, radialSegs: 4, color: colTrunk, part: 0, tipStart: 0, tipEnd: 0.45 });
       b.addLeafSpray({ center: tip.clone().multiplyScalar(0.88), count: 12, leafLen: 0.16, leafWidth: 0.068, baseColor: colLeaf, tipColor: colTip, part: 1, tipVal: 0.72, rand, droop: 0.14 });
       b.addStarFlower(tip.clone().add(new THREE.Vector3(0, 0.05, 0)), new THREE.Vector3(0, 1, 0), 0.036, 5, colFlw1, colFlw2, 0.94, 2);
+      if (plant.spike) for (let k = 1; k <= 4; k++) b.addStarFlower(tip.clone().add(new THREE.Vector3(0, 0.05 + k * 0.032, 0)), new THREE.Vector3(Math.cos(a), 0.6, Math.sin(a)), 0.045 * (1 - k * 0.12), 5, k % 2 ? colFlw1 : colFlw2, colFlw1, 0.96, 2);
+      // mānuka: small white flowers scattered right through the foliage, so the whole shrub reads as blossom
+      if (bloom > 2) for (let k = 0; k < 7; k++) { const q = tip.clone().multiplyScalar(0.55 + rand() * 0.45).add(new THREE.Vector3((rand() - 0.5) * 0.22, (rand() - 0.2) * 0.12, (rand() - 0.5) * 0.22)); b.addStarFlower(q, new THREE.Vector3((rand() - 0.5), 1, (rand() - 0.5)).normalize(), 0.032, 5, colFlw1, colFlw2, 0.9, 2); }
     }
   } else {
     for (let i = 0; i < 20; i++) {
@@ -1267,7 +1301,7 @@ function buildFloorPlanLinework() {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(segs, 3));
   const mat = new THREE.LineBasicMaterial({ color: 0xf6e6ee, transparent: true, opacity: 0.92, depthWrite: false });
-  return { mesh: new THREE.LineSegments(geo, mat), mat };
+  return { mesh: new THREE.LineSegments(geo, mat), mat, geo, count: segs.length / 3 };
 }
 
 // === SHARED REALISTIC VOLUMETRIC TSL FLAME MATERIAL ===
@@ -1490,7 +1524,7 @@ function buildGoldenLightShafts(scene) {
 // === MANGAWHAI OFFSHORE SEA STACK + BREACHING NZ BOTTLENOSE DOLPHIN ===
 function buildMangawhaiStackAndDolphin(scene, rockTex, rockNorm) {
   // Pale striated offshore volcanic sea stack topped with dark olive coastal canopy
-  const stack = new THREE.Group(); stack.position.set(-48, -5.2, -28); scene.add(stack);
+  const stack = new THREE.Group(); stack.position.set(-48, -5.2, -28); if (!EMBED) scene.add(stack); // reads as a floating rock from the journey's build vantage
   const cliffGeo = new THREE.IcosahedronGeometry(1, 3), cp = cliffGeo.attributes.position;
   for (let i = 0; i < cp.count; i++) {
     const x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i);
@@ -1762,7 +1796,12 @@ async function boot() {
     if (x > -7.5 && x < 6.5 && z > -7.2 && z < 2.2) return -0.35; // House pad
     let y = -0.35;
     // Crisp Akella-style asymmetric wind-sculpted coastal sand dune crests (z > 7.8)
-    if (z > 7.8) {
+    if (z > 7.8 && EMBED) {
+      // garden in bloom: soft lawn swales instead of dunes
+      const gz = Math.min(1, (z - 7.8) / 5.2);
+      y += gz * (Math.sin(x * 0.35 + z * 0.21) * 0.12 + Math.cos(z * 0.27 - x * 0.12) * 0.1);
+      y -= Math.max(0, (z - 27.0) * 0.42);
+    } else if (z > 7.8) {
       const duneZone = Math.min(1, (z - 7.8) / 5.2);
       const ph1 = x * 0.16 + z * 0.28 + Math.sin(x * 0.09) * 1.4;
       const crest1 = Math.pow(1.0 - Math.abs(Math.sin(ph1)), 1.55) * 1.85;
@@ -1801,7 +1840,8 @@ async function boot() {
     const sunFace = clamp(dot(nW, sunVec).mul(0.55).add(0.55), 0.0, 1.0);
     const duneSand = mix(vec3(0.54, 0.50, 0.48), vec3(0.86, 0.76, 0.58), sunFace).add(vec3(ripple, ripple.mul(0.88), ripple.mul(0.68))).add(grain);
     const sandBlend = smoothstep(float(7.2), float(11.8), wp.z.add(mx_noise_float(wp.xz.mul(0.22)).mul(2.0)));
-    const landCol = mix(mix(turf, paleCliff, cliffMask), duneSand, sandBlend);
+    const lawn = mix(vec3(0.07, 0.15, 0.03), vec3(0.17, 0.30, 0.07), sunFace).add(grain.mul(0.6)).mul(mx_noise_float(wp.xz.mul(0.9)).mul(0.12).add(0.94));
+    const landCol = mix(mix(turf, paleCliff, cliffMask), EMBED ? lawn : duneSand, sandBlend);
     const wetEdge = smoothstep(float(-4.8), float(-2.8), wp.y);
     return mix(vec3(0.42, 0.44, 0.42), landCol, wetEdge);
   })();
@@ -1893,6 +1933,8 @@ async function boot() {
   const floorPlan = buildFloorPlanLinework();
   // Floor-plan linework is no longer added to the scene: it drew through the deck and pool as stray white lines.
   // The homepage shows the plan as a clean drawing beside the model instead.
+  // Journey embed: the plan draws itself on the bare site first (nothing else is there yet), then the house assembles over it.
+  if (EMBED) { floorPlan.mesh.position.y = -0.47; floorPlan.mesh.renderOrder = 3; floorPlan.mat.color.setHex(0xfffdfb); scene.add(floorPlan.mesh); }
 
   const oakFloorMat = new THREE.MeshStandardMaterial({ map: loadTex('brown_planks_08.webp', 3.5, 3.5, true), normalMap: loadTex('brown_planks_08-n.webp', 3.5, 3.5, false), normalScale: new THREE.Vector2(0.85, 0.85), color: 0xdccab4, roughness: 0.52, metalness: 0.04 });
   const plasterMat = new THREE.MeshStandardMaterial({ map: loadTex('plastered_wall_04.webp', 3, 2, true), normalMap: loadTex('plastered_wall_04-n.webp', 3, 2, false), normalScale: new THREE.Vector2(0.65, 0.65), color: 0xeae2d4, roughness: 0.90 });
@@ -1948,6 +1990,9 @@ async function boot() {
   addTo(archRoofGroup, new THREE.BoxGeometry(10.8, 0.025, 0.06), coveMat, -0.5, 3.24, -6.02, false, false);
 
   const sharedFlameMat = makeVolumetricFlameMaterial();
+  // pool basin lid: bare site turf over the pool cut until the base assembles (journey embed only)
+  let poolLid = null;
+  if (EMBED) { const lg = new THREE.PlaneGeometry(11.6, 6.4); lg.rotateX(-Math.PI / 2); poolLid = new THREE.Mesh(lg, terrainMat); poolLid.position.set(-1.68, -0.352, 4.7); poolLid.receiveShadow = true; scene.add(poolLid); }
   const updateOutdoorFire = buildOutdoorFirePit(archBaseGroup, new THREE.Vector3(4.95, 0.12, 5.15), sharedFlameMat);
   const updateIndoorFire = buildIndoorFireplace(archWallsGroup, new THREE.Vector3(-4.65, 0.13, -5.72), travertineMat, blackSteelMat, sharedFlameMat);
 
@@ -2158,19 +2203,30 @@ async function boot() {
   planting.createBed([{ x: 6.8, z: -5.4 }, { x: 12.2, z: -5.0 }, { x: 12.0, z: 7.4 }, { x: 6.9, z: 7.2 }], COASTAL_COMPOSITION, 1.0, 0.72, 19);
   planting.createBed([{ x: -11.6, z: -5.4 }, { x: -7.0, z: -5.2 }, { x: -7.0, z: 7.4 }, { x: -11.4, z: 7.2 }], COASTAL_COMPOSITION, 1.0, 0.72, 37);
   planting.createBed([{ x: -8.0, z: -10.2 }, { x: 7.2, z: -10.2 }, { x: 7.0, z: -6.9 }, { x: -7.8, z: -6.9 }], COASTAL_COMPOSITION, 0.95, 0.72, 71);
-  // Coastal sand dune drifts along the fly-in approach (z = 8.0 .. 22.0)
+  if (EMBED) {
+    // Garden in bloom along the approach: pōhutukawa and kōwhai in flower over layered flowering beds, lawn path to the house
+    planting.addFeatureGroup('pohutukawa', [[-7.2, 12.6, 1.05], [8.6, 16.4, 1.1], [-8.4, 20.8, 0.95]]);
+    planting.addFeatureGroup('kowhai', [[5.4, 10.4, 1.0], [-4.8, 16.6, 0.95], [6.6, 21.8, 0.92], [-5.6, 9.6, 0.85]]);
+    planting.addFeatureGroup('tikouka', [[4.4, 19.2, 0.9]]);
+    planting.addFeatureGroup('ponga', [[-9.6, 15.2, 0.95], [10.4, 12.0, 0.9]]);
+    planting.createBed([{ x: -11.2, z: 8.4 }, { x: -1.9, z: 8.4 }, { x: -1.6, z: 23.5 }, { x: -11.0, z: 23.5 }], BLOOM_COMPOSITION, 1.0, 0.7, 53);
+    // low flowering drift across the middle of the lawn, below eye height, so narrow (phone) views are full of flower too
+    planting.createBed([{ x: -2.2, z: 9.0 }, { x: 3.4, z: 9.0 }, { x: 3.0, z: 13.6 }, { x: -1.8, z: 13.6 }], LOW_BLOOM_COMPOSITION, 1.0, 0.65, 131);
+    planting.createBed([{ x: 3.1, z: 8.4 }, { x: 12.6, z: 8.4 }, { x: 12.4, z: 23.5 }, { x: 3.4, z: 23.5 }], BLOOM_COMPOSITION, 1.0, 0.7, 89);
+  } else {
   planting.createBed([{ x: -10.5, z: 8.2 }, { x: 11.5, z: 8.2 }, { x: 12.0, z: 14.5 }, { x: -10.0, z: 14.5 }], DUNE_DRIFT_COMPOSITION, 1.05, 0.75, 53);
   planting.createBed([{ x: -9.5, z: 15.2 }, { x: 10.5, z: 15.2 }, { x: 10.0, z: 22.5 }, { x: -9.0, z: 22.5 }], DUNE_DRIFT_COMPOSITION, 0.82, 0.78, 89);
+  }
   planting.syncInstances();
   gardenGroup.traverse(n => { if (n.isMesh) n.userData.showcase = gardenHit; });
 
   const isGrassExcluded = (x, z) => {
     if (x > -7.0 && x < 6.7 && z > -6.8 && z < 7.3) return true;
-    if (z > 9.5) return true; // Keep foreground coastal dunes pure golden sand + native dune drifts!
+    if (z > 9.5 && !EMBED) return true; // Keep foreground coastal dunes pure golden sand + native dune drifts!
     for (const b of planting.beds) if (pointInPolygon(x, z, b.points)) return true;
     return false;
   };
-  buildFineGrassField(gardenGroup, groundHeight, isGrassExcluded, sunDir, isMobile ? 1600 : 4200);
+  buildFineGrassField(gardenGroup, groundHeight, isGrassExcluded, sunDir, isMobile ? (EMBED ? 2600 : 1600) : (EMBED ? 7000 : 4200));
   buildCushionMoss(gardenGroup, groundHeight, [[7.2, 4.9, 1.5, 30], [8.1, 3.6, 1.1, 20], [-9.8, 2.5, 1.6, 30], [-8.2, 5.4, 1.2, 22]]);
 
   // Proper Meshed, Rigged Manu Birds (Tūī, Kōtare, Pīwakawaka) flying gracefully over the coastal dunes & pavilion!
@@ -2285,6 +2341,34 @@ async function boot() {
   const beatWin = (v, inA, inB, outA, outB) => easeOut(rng(v, inA, inB)) * (1 - rng(v, outA, outB));
   const setBeat = (el, v) => { if (!el) return; const c = Math.max(0, Math.min(1, v)); el.style.opacity = c.toFixed(3); el.style.transform = `translate3d(0,${((1 - c) * 18).toFixed(1)}px,0)`; el.style.pointerEvents = c > 0.35 ? 'auto' : 'none'; };
 
+  // === ASSEMBLY (journey embed): every piece of the house has its own staggered, eased move into place ===
+  const easeIO = (t) => t * t * (3 - 2 * t);
+  let assembly = null;
+  const makeAssembly = (group, mode, dist, key, spread = 0.62) => {
+    const kids = group.children.filter((c) => !c.isLight).map((c) => ({ o: c, p: c.position.clone(), sc: c.scale.clone(), k: key(c) }));
+    kids.sort((a, b) => a.k - b.k);
+    const known = new Set(kids.map((c) => c.o));
+    kids.forEach((c, i) => { c.i = kids.length > 1 ? i / (kids.length - 1) : 0; });
+    return (T) => {
+      for (const c of kids) {
+        const e = easeIO(rng(T, c.i * spread, c.i * spread + (1 - spread)));
+        c.o.visible = e > 0.004;
+        if (mode === 'grow') c.o.scale.copy(c.sc).multiplyScalar(Math.max(0.001, 0.35 + 0.65 * e));
+        else c.o.position.y = c.p.y + (mode === 'below' ? -1 : 1) * dist * (1 - e);
+      }
+      // pieces that load later (aquarium, Franklin) appear with the finished house
+      for (const o of group.children) if (!known.has(o) && !o.isLight) o.visible = T > 0.85;
+    };
+  };
+  const makeAssemblies = () => ({
+    base: makeAssembly(archBaseGroup, 'below', 1.4, (m) => m.position.z * -1, 0.5),
+    walls: makeAssembly(archWallsGroup, 'below', 3.6, (m) => m.position.x + m.position.z * 0.15),
+    glass: makeAssembly(archGlassGroup, 'below', 3.4, (m) => m.position.x),
+    roof: makeAssembly(archRoofGroup, 'above', 2.6, (m) => m.position.x + m.position.y * 0.4),
+    inside: makeAssembly(archInteriorGroup, 'grow', 0, (m) => m.position.x, 0.5)
+  });
+
+  const buildPos = new THREE.Vector3(), buildLook = new THREE.Vector3();
   const clock = new THREE.Clock(), camPos = new THREE.Vector3(), lookPos = new THREE.Vector3(), projV = new THREE.Vector3();
   const heroPoster = document.getElementById('hero-poster');
   let firstFramePainted = false;
@@ -2293,12 +2377,23 @@ async function boot() {
   renderer.setAnimationLoop(() => {
     const dt = Math.min(0.05, clock.getDelta()), t = clock.getElapsedTime();
     // Pause live 3D rendering when tab is hidden or hero is scrolled off screen
-    if (document.hidden || (EMBED ? embedPaused : window.scrollY > window.innerHeight * 5.2)) return;
+    if ((document.hidden && firstFramePainted) || (EMBED ? (embedPaused && firstFramePainted) : window.scrollY > window.innerHeight * 5.2)) return;
     smoothScroll += (targetScroll - smoothScroll) * (1 - Math.exp(-6.5 * dt));
     spx += (px - spx) * (1 - Math.exp(-4 * dt)); spy += (py - spy) * (1 - Math.exp(-4 * dt));
     camPath.getPointAt(smoothScroll, camPos); lookPath.getPointAt(smoothScroll, lookPos);
     if (isPortrait()) {
       camPos.z += 0.45;
+    }
+    if (EMBED) {
+      const low = 1 - rng(smoothScroll, 0.08, 0.24); camPos.y -= low * 1.55; lookPos.y += low * 0.25;
+      // assembly vantage: an elevated three-quarter view that holds the whole house and pool while it goes up, drifting slowly
+      const bw = easeIO(rng(smoothScroll, 0.15, 0.25)) * (1 - easeIO(rng(smoothScroll, 0.55, 0.66)));
+      if (bw > 0) {
+        const k = rng(smoothScroll, 0.2, 0.56), far = isPortrait() ? 13 : 0;
+        buildPos.set(11.5 - k * 3.2, 7.4 - k * 1.2 + far * 0.4, 15.5 - k * 1.5 + far);
+        buildLook.set(-1.0, 0.9, -1.2);
+        camPos.lerp(buildPos, bw); lookPos.lerp(buildLook, bw);
+      }
     }
     const par = 0.05 + smoothScroll * 0.16;
     camPos.x += spx * par; camPos.y -= spy * par * 0.40;
@@ -2309,6 +2404,17 @@ async function boot() {
     const s = smoothScroll;
     if (s > 0.30) ensureAquariumLoaded();
     if (s > 0.56) ensureFranklinLoaded();
+    if (EMBED) {
+      if (!assembly) assembly = makeAssemblies();
+      // plan lines draw on the site, the slab and deck rise, walls rise one by one, glazing slides in, the roof lands in a wave
+      const planDraw = rng(s, 0.2, 0.29);
+      floorPlan.geo.setDrawRange(0, Math.floor(floorPlan.count * planDraw / 2) * 2);
+      floorPlan.mat.opacity = 0.95 * (1 - rng(s, 0.40, 0.48));
+      floorPlan.mesh.visible = planDraw > 0.001 && s < 0.48;
+      const baseT = rng(s, 0.27, 0.35);
+      assembly.base(baseT); assembly.walls(rng(s, 0.32, 0.45)); assembly.glass(rng(s, 0.41, 0.49)); assembly.roof(rng(s, 0.45, 0.55)); assembly.inside(rng(s, 0.50, 0.57));
+      if (poolLid) poolLid.visible = baseT < 0.97;
+    } else {
     const planAlpha = beatWin(s, 0.28, 0.34, 0.48, 0.54);
     floorPlan.mat.opacity = planAlpha * 0.92;
     floorPlan.mesh.visible = planAlpha > 0.01;
@@ -2321,6 +2427,7 @@ async function boot() {
     archRoofGroup.position.y = (1 - roofT) * 2.2;
     archRoofGroup.visible = roofT > 0.02;
     archInteriorGroup.visible = wallT > 0.45;
+    }
 
     // Gentle living idle animation on Franklin (breathing + soft head/body sway)
     if (franklinGroup) {
