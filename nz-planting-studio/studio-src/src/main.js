@@ -211,6 +211,14 @@ async function init() {
     c.visible = false;
   });
   const archEngine = new ArchitectureEngine(scene, terrainEngine, surfaceTextures, normalTextures);
+  // The terrace deck belongs to the house: hide it with the house, and when there is no house.
+  {
+    const syncDeck = () => { deckContext.group.visible = archEngine.group.visible && archEngine.presetId !== "none"; };
+    const sv = archEngine.setVisible.bind(archEngine), bp = archEngine.buildPreset.bind(archEngine);
+    archEngine.setVisible = v => { sv(v); syncDeck(); };
+    archEngine.buildPreset = id => { const r = bp(id); syncDeck(); return r; };
+    syncDeck();
+  }
   const poolEngine = new PoolEngine(scene, terrainEngine, sharedUniforms, normalTextures);
   const complianceEngine = new ComplianceEngine(scene, terrainEngine, 30);
   poolEngine.updateConfig({
@@ -2284,7 +2292,7 @@ function createArchitecturalDeckContext(scene, surfaceTextures, terrainEngine, n
     metalness: 0.04
   });
   const plinthMat = new MeshStandardMaterial({
-    color: 2500908,
+    color: 0x4a4540,
     roughness: 0.88
   });
   const deckMesh = new Mesh(new BoxGeometry(9.5, 0.16, 3.6), deckMat);
@@ -2295,7 +2303,7 @@ function createArchitecturalDeckContext(scene, surfaceTextures, terrainEngine, n
   plinthMesh.receiveShadow = true;
   plinthMesh.castShadow = true;
   deckGroup.add(plinthMesh);
-  const wallMesh = new Mesh(new BoxGeometry(9.6, 1.8, 0.24), plinthMat);
+  const wallMesh = new Mesh(new BoxGeometry(9.6, 0.5, 0.24), plinthMat);
   wallMesh.castShadow = true;
   wallMesh.receiveShadow = true;
   deckGroup.add(wallMesh);
@@ -2332,7 +2340,7 @@ function createArchitecturalDeckContext(scene, surfaceTextures, terrainEngine, n
     const deckY = maxY + 0.1;
     deckMesh.position.set(-6.5, deckY, -7.8);
     plinthMesh.position.set(-6.5, deckY - 1.66, -7.8);
-    wallMesh.position.set(-6.5, deckY + 0.85, -9.65);
+    wallMesh.position.set(-6.5, deckY + 0.2, -9.65);
     const n = new Vector3();
     for (const p of pavers) {
       const py2 = terrainEngine.getHeight(p.x, p.z);

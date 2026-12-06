@@ -122,7 +122,7 @@ export function createPhotoMeshController({ scene, camera, renderer, onAttributi
     disable();
     onStatus?.('Connecting to Google Photorealistic 3D Tiles…');
 
-    const rootUrl = '/api/google-tiles?path=/v1/3dtiles/root.json';
+    const rootUrl = '/api/google-tiles/v1/3dtiles/root.json';
 
     const [tilesMod, draco] = await Promise.all([
       import('https://esm.sh/3d-tiles-renderer@0.4.11?external=three'),

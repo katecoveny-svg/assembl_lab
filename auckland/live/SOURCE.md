@@ -79,3 +79,18 @@ Contains Auckland Transport data, [CC BY 4.0](https://creativecommons.org/licens
   surfaces). It is a style, not a separate laser survey; nothing extra is downloaded.
 - Google Photorealistic 3D Tiles are optional and only switch on when the site owner has put `GOOGLE_MAPS_API_KEY` in
   Cloudflare. The page never asks for or stores a key. See `GOOGLE-TILES.md`.
+
+## Round 2 (Dec 2026): wider photos, real LiDAR, no Esri
+
+- **Wider ground photos:** the ground and roofs now drape two more layers from the lab's LiDAR flight (`/landing/ov-2k.webp`, 3.4 km
+  square at 1.66 m/px; `/landing/ct.webp`, city centre 1.25 km at 0.61 m/px), baked from the same Auckland Council 0.075 m
+  aerial photos via LINZ (CC BY 4.0). Walls take a muted tone from their own roof in the photo. Outside those 3.4 km the
+  ground is still OSM colour.
+- **LiDAR look:** the intro points are now the real LINZ Auckland Part 1 2024 LiDAR surface heights (`/landing/ov-h.bin`,
+  4 m cells; `/landing/ct-h.bin`, 2 m cells), CC BY 4.0, not points sampled from our meshes.
+- **LINZ Basemaps** was considered for wider tiles: its XYZ service returned 400 without a key, and developer keys are
+  issued by email (basemaps@linz.govt.nz). Not used; no key in the page.
+- **Esri World Imagery removed** from close-up suburb detail. It was drawn without the attribution and ArcGIS account its
+  terms require. Close-ups now use only the LINZ / Auckland Council layers above.
+- **Google logo:** `img/google-maps-logo.svg` is Google's own "Google Maps logo with light outline" from the Map Tiles
+  attribution assets zip, unaltered, shown at 18 px with the required clear space only while Google tiles are drawn.

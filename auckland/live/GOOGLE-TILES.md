@@ -30,7 +30,7 @@ The quota cap in step 1 is the safety net.
 
 ## How it is kept safe and within Google's terms
 
-- The key lives only in Cloudflare. `functions/api/google-tiles.js` adds it on the server and relays the tiles; responses
+- The key lives only in Cloudflare. `functions/api/_google-tiles.js` adds it on the server and relays the tiles; responses
   and errors are scrubbed so the key can't leak, and it is never logged.
 - Only our own sites (lab.assembl.co.nz, *.assembl.co.nz, *.pages.dev previews, localhost) may use the relay from a
   browser. This is a light guard, not a lock: the quota cap is the real limit.

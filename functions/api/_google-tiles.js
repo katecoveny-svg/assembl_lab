@@ -13,8 +13,12 @@
 //
 // Usage:
 //   GET /api/google-tiles?status=1                              → { configured: true|false }
-//   GET /api/google-tiles?path=/v1/3dtiles/root.json
-//   GET /api/google-tiles?path=/v1/3dtiles/datasets/...&session=...
+//   GET /api/google-tiles/v1/3dtiles/root.json
+//   GET /api/google-tiles/v1/3dtiles/datasets/.../x.glb?session=...
+// Tile URLs keep their real path and file extension (.json / .glb): 3d-tiles-renderer picks its loader from the
+// extension, so the old ?path= form loaded the tileset JSON but never a single mesh (fixed Dec 2026).
+// ?path= is still accepted for old links.
+// Served by functions/api/google-tiles/[[path]].js.
 
 const GOOGLE_ORIGIN = 'https://tile.googleapis.com';
 const PATH_OK = /^\/v1\/3dtiles\/[A-Za-z0-9_\-./]+$/;
@@ -47,9 +51,9 @@ export function rewriteTileUris(node) {
     if (raw.startsWith('/v1/3dtiles/') || raw.startsWith(GOOGLE_ORIGIN + '/v1/3dtiles/')) {
       const u = new URL(raw.replace(GOOGLE_ORIGIN, ''), GOOGLE_ORIGIN);
       const q = new URLSearchParams();
-      q.set('path', u.pathname);
       for (const [k, v] of u.searchParams.entries()) if (k.toLowerCase() !== 'key') q.set(k, v);
-      node.uri = `/api/google-tiles?${q.toString()}`;
+      const qs = q.toString();
+      node.uri = `/api/google-tiles${u.pathname}${qs ? '?' + qs : ''}`;
     }
   }
   for (const val of Object.values(node)) if (val && typeof val === 'object') rewriteTileUris(val);
@@ -77,7 +81,8 @@ export async function onRequest({ request, env }) {
   }
   if (!apiKey) return json({ error: 'Google 3D tiles are not set up on this site.' }, 503, CORS);
 
-  const tilePath = url.searchParams.get('path') || '/v1/3dtiles/root.json';
+  const sub = url.pathname.replace(/^\/api\/google-tiles/, '');
+  const tilePath = (sub && sub !== '/' ? sub : url.searchParams.get('path')) || '/v1/3dtiles/root.json';
   if (!PATH_OK.test(tilePath) || tilePath.includes('..')) return json({ error: 'Invalid tile path' }, 400, CORS);
 
   const upstream = new URL(tilePath, GOOGLE_ORIGIN);

@@ -55,7 +55,12 @@ a { color: inherit; }
 .poster-alt.show { opacity: 1; }
 .layer iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; opacity: 0; transition: opacity 0.7s ease; background: transparent; }
 .layer iframe.ready { opacity: 1; }
-.wash { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 45%, #fffdfb 0%, #f5f1f2 55%, #e9dfe1 100%); opacity: 0; pointer-events: none; }
+.warm { position: absolute; inset: 0; background: radial-gradient(70% 60% at 50% 48%, rgba(255, 226, 170, 0.9) 0%, rgba(240, 196, 150, 0.45) 45%, rgba(145, 106, 112, 0) 100%); opacity: 0; pointer-events: none; mix-blend-mode: screen; }
+.layer { transform-origin: 50% 46%; will-change: opacity, transform; }
+.glow { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* glow-worms: lift the live cave so the points and their halos read clearly (the poster gets the same lift) */
+#layer-cave > .poster:first-child { filter: brightness(1.3) saturate(1.2) contrast(1.04); }
+.cave-label { position: fixed; z-index: 10; left: 50%; bottom: max(26px, calc(env(safe-area-inset-bottom) + 14px)); transform: translateX(-50%); margin: 0; font-size: 10.5px; color: rgba(214, 248, 255, 0.82); text-shadow: 0 0 12px rgba(120, 220, 255, 0.5); pointer-events: none; white-space: nowrap; }
 .shade { position: absolute; inset: 0; pointer-events: none; opacity: 1;
   background: linear-gradient(180deg, rgba(11, 6, 9, 0.45) 0%, rgba(11, 6, 9, 0) 26%), linear-gradient(0deg, rgba(11, 6, 9, 0.38) 0%, rgba(11, 6, 9, 0) 30%); }
 
@@ -65,7 +70,7 @@ a { color: inherit; }
   text-shadow: 0 0 24px rgba(160, 230, 255, 0.28), 0 0 70px rgba(120, 210, 255, 0.18), 0 2px 18px rgba(0, 0, 0, 0.5); }
 .headline span { display: block; color: #e9f7ff; }
 .lede { margin: 22px auto 0; max-width: 36ch; font-size: clamp(16px, 1.6vw, 20px); line-height: 1.45; color: rgba(245, 241, 242, 0.9); text-shadow: 0 1px 14px rgba(0, 0, 0, 0.7); }
-.hint { position: absolute; bottom: max(64px, calc(env(safe-area-inset-bottom) + 40px)); left: 50%; transform: translateX(-50%); margin: 0; color: rgba(245, 241, 242, 0.7); }
+.hint { position: absolute; bottom: max(74px, calc(env(safe-area-inset-bottom) + 40px)); left: 50%; transform: translateX(-50%); margin: 0; color: rgba(245, 241, 242, 0.7); }
 .hint::after { content: ''; display: block; width: 1px; height: 28px; margin: 10px auto 0; background: linear-gradient(rgba(245, 241, 242, 0.7), transparent); }
 
 /* chapter 4 heading at the top edge */
@@ -75,16 +80,6 @@ a { color: inherit; }
 /* daylight scrim behind the chapter heading so it reads on a bright sky */
 .arch-head::before { content: ''; position: absolute; z-index: -1; left: calc(-1 * var(--edge)); top: -140px; width: calc(100% + 40vw); height: calc(100% + 220px); background: radial-gradient(60% 60% at 25% 55%, rgba(255, 253, 251, 0.7), rgba(255, 253, 251, 0) 70%); pointer-events: none; }
 
-/* plan drawing */
-.plan-card { position: fixed; z-index: 11; right: var(--edge); top: 50%; width: min(400px, 34vw); margin: 0; padding: 16px 16px 12px; border-radius: 20px; opacity: 0; transform: translate3d(0, -50%, 0); pointer-events: none; }
-.plan-card svg { display: block; width: 100%; height: auto; }
-.plan-lines path { stroke: var(--plum); stroke-width: 0.09; stroke-dasharray: 1; stroke-dashoffset: var(--draw, 1); }
-.plan-lines .thin { stroke-width: 0.05; stroke: var(--plum-2); }
-.plan-lines .water { stroke: var(--rose); stroke-dasharray: 1; }
-.plan-lines .dim { stroke-width: 0.04; stroke: var(--rose); }
-.plan-labels text { font-family: var(--mono); font-size: 0.48px; letter-spacing: 0.08em; fill: var(--plum-2); opacity: var(--labels, 0); }
-.plan-labels .dimtxt { fill: var(--rose); font-size: 0.42px; }
-.plan-card figcaption { margin-top: 6px; color: var(--plum-2); font-size: 10px; }
 
 /* the slim caption */
 .caption { position: fixed; z-index: 12; left: var(--edge); bottom: clamp(22px, 5vh, 48px); width: min(360px, calc(100vw - 2 * var(--edge))); padding: 14px 18px 15px; border-radius: 18px; opacity: 0; transform: translate3d(0, 10px, 0); transition: opacity 0.35s ease, transform 0.35s ease; pointer-events: none; text-shadow: 0 1px 2px rgba(11, 6, 9, 0.35); }
@@ -106,7 +101,7 @@ a { color: inherit; }
 .btn-ghost:hover { border-color: var(--chalk); background: rgba(245, 241, 242, 0.08); }
 
 /* the scroll track that drives chapters 1 to 4 */
-.track { position: relative; height: 1500vh; z-index: 1; pointer-events: none; }
+.track { position: relative; height: 1300vh; z-index: 1; pointer-events: none; }
 .anchor { position: absolute; left: 0; width: 1px; height: 1px; }
 
 /* paper: tools and close */
@@ -140,9 +135,8 @@ a { color: inherit; }
 .foot a { margin-left: 18px; text-decoration: none; }
 .foot a:hover { text-decoration: underline; }
 
-/* in the city the LiDAR licence line sits bottom-left inside the flight, so the caption moves to the right edge */
-@media (min-width: 641px) { .caption[data-side="right"] { left: auto; right: var(--edge); } }
-@media (max-width: 640px) { body[data-scene="city"] .caption { bottom: max(44px, calc(env(safe-area-inset-bottom) + 34px)); } }
+/* garden captions sit on the right edge; the architecture captions on the left */
+@media (min-width: 641px) { .caption[data-side="right"] { left: auto; right: var(--edge); } .caption[data-side="right"] ~ .live-label { left: var(--edge); right: auto; } }
 
 @media (max-width: 900px) {
   .grid { grid-template-columns: 1fr 1fr; }
@@ -158,10 +152,10 @@ a { color: inherit; }
   .caption h3 { font-size: 18px; }
   .caption p:not(.cap-k) { font-size: 13.5px; }
   .live-label { left: 12px; right: auto; bottom: auto; top: calc(max(14px, env(safe-area-inset-top)) + 54px); }
-  .plan-card { left: 50%; right: auto; top: calc(max(14px, env(safe-area-inset-top)) + 200px); width: min(300px, 76vw); transform: translate3d(-50%, 0, 0); padding: 12px 12px 8px; }
   .arch-head { top: calc(max(14px, env(safe-area-inset-top)) + 60px); }
   .arch-head h2 { font-size: 30px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .poster-alt, .caption, .layer iframe, .thumb img, .live-label { transition: none; }
+  .glow { display: none; }
 }

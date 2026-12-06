@@ -40,10 +40,23 @@ function waterNormals(size = 256) { // tileable normal map from summed waves, bu
   return t;
 }
 
+const LINZ_GLSL = `
+uniform sampler2D uOv; uniform float uHasOv; uniform sampler2D uCt; uniform float uHasCt;
+float linzEdge(vec2 uv, float f) { vec2 e = min(uv, 1.0 - uv); return smoothstep(0.0, f, min(e.x, e.y)); }
+// best open LINZ / Auckland Council aerial at a world xz: rgb and how much to trust it (0 outside every layer)
+vec4 linzPhoto(vec2 xz) {
+  vec4 o = vec4(0.0);
+  vec2 ou = vec2((xz.x + 2996.0) / 3400.0, (xz.y + 1097.0) / 3400.0);
+  if (uHasOv > 0.5 && min(ou.x, ou.y) > 0.0 && max(ou.x, ou.y) < 1.0) { o = vec4(texture2D(uOv, vec2(ou.x, 1.0 - ou.y)).rgb, linzEdge(ou, 0.06)); }
+  vec2 cu = vec2((xz.x + 2796.0) / 1250.0, (xz.y + 446.0) / 1250.0);
+  if (uHasCt > 0.5 && min(cu.x, cu.y) > 0.0 && max(cu.x, cu.y) < 1.0) { float w = linzEdge(cu, 0.08); o = vec4(mix(o.rgb, texture2D(uCt, vec2(cu.x, 1.0 - cu.y)).rgb, w), max(o.a, w)); }
+  float present = smoothstep(.004, .018, max(o.r, max(o.g, o.b)));
+  return vec4(o.rgb, o.a * present);
+}`;
 export async function createWorld(canvas, { phone = false, capture = false, timeMs = null } = {}) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: capture, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.5 : 1.75));
-  renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.AgXToneMapping; renderer.toneMappingExposure = 1.04;
+  renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.AgXToneMapping; renderer.toneMappingExposure = 0.97;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
 
   const scene = new T.Scene();
@@ -208,8 +221,9 @@ export async function createWorld(canvas, { phone = false, capture = false, time
   gMat.onBeforeCompile = (s) => {
     s.uniforms.uNight = gMat.userData.uNight; s.uniforms.uLights = { value: lightsTex };
     s.uniforms.uWaterfront = aerial; s.uniforms.uHasWaterfront = hasAerial;
+    s.uniforms.uOv = ovPhoto; s.uniforms.uHasOv = hasOv; s.uniforms.uCt = ctPhoto; s.uniforms.uHasCt = hasCt;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nuniform float uNight;\nuniform sampler2D uLights;\nuniform sampler2D uWaterfront;\nuniform float uHasWaterfront;' + NOISE)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nuniform float uNight;\nuniform sampler2D uLights;\nuniform sampler2D uWaterfront;\nuniform float uHasWaterfront;' + NOISE + LINZ_GLSL)
       .replace('#include <map_fragment>', `#include <map_fragment>
         float dn = fbm(vWPos.xz / 3.5) * 0.6 + fbm(vWPos.xz / 40.0) * 0.4;
         // GeoTIFF crop bounds in NZTM: 1756960–1758400 E, 5920080–5921520 N.
@@ -217,14 +231,18 @@ export async function createWorld(canvas, { phone = false, capture = false, time
         vec2 orthoUv = vec2((vWPos.x + 2336.0) / 1440.0, (vWPos.z + 816.0) / 1440.0);
         vec2 inset = min(orthoUv,vec2(1.0)-orthoUv);
         float feather = smoothstep(0.0,0.075,inset.x) * smoothstep(0.0,0.11,inset.y);
-        float blend = 0.0;
+        float blend;
         diffuseColor.rgb *= 0.86 + 0.28 * dn;
+        vec4 wide = linzPhoto(vWPos.xz);
+        diffuseColor.rgb = mix(diffuseColor.rgb, wide.rgb * (1.08 + 0.04 * dn), wide.a);
+        blend = wide.a;
         if (uHasWaterfront > 0.5 && feather > 0.0) {
         vec3 photo = texture2D(uWaterfront, clamp(vec2(orthoUv.x,1.0-orthoUv.y),0.0,1.0)).rgb;
         // No overlay if the tile is missing/nodata; preserve authoritative water alpha.
         float present = smoothstep(.004,.018,max(photo.r,max(photo.g,photo.b)));
-        blend = feather * uHasWaterfront * present;
-        diffuseColor.rgb = mix(diffuseColor.rgb, photo * (1.12 + 0.04 * dn), blend);
+        float wf = feather * uHasWaterfront * present;
+        diffuseColor.rgb = mix(diffuseColor.rgb, photo * (1.12 + 0.04 * dn), wf);
+        blend = max(blend, wf);
         }
         // street lights at night, from the OSM road map (ground-lights.webp); dimmer and patchy away from the road centre
         float road = texture2D(uLights, vMapUv).r;
@@ -247,6 +265,14 @@ export async function createWorld(canvas, { phone = false, capture = false, time
   };
   // Auckland Council open orthophoto is a visual overlay only, not a height/shore/transit source.
   const aerial = { value: null }, hasAerial = { value: 0 };
+  // Wider LINZ photo layers, shared with the lab's LiDAR flight (/landing/, baked from LINZ open aerials, CC BY 4.0):
+  // ov = 3.4 km square at 1.66 m/px around the CBD, ct = city centre 1.25 km at 0.61 m/px. World x = E - 1759296, z = 5920704 - N.
+  const ovPhoto = { value: null }, hasOv = { value: 0 }, ctPhoto = { value: null }, hasCt = { value: 0 };
+  function loadLinz(url, slot, flag) {
+    new T.TextureLoader().load(url, (t) => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = Math.min(phone ? 4 : 12, renderer.capabilities.getMaxAnisotropy()); slot.value = t; flag.value = 1; }, undefined, () => {});
+  }
+  loadLinz('/landing/' + (phone ? 'ov-1k.webp' : 'ov-2k.webp'), ovPhoto, hasOv);
+  loadLinz('/landing/ct.webp', ctPhoto, hasCt);
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let aerialDetailRequested = false;
   let aerialDetailReady = false;
@@ -449,11 +475,18 @@ export async function createWorld(canvas, { phone = false, capture = false, time
   bMat.userData.uNight = { value: 0 };
   bMat.onBeforeCompile = (s) => {
     s.uniforms.roofPhoto = aerial; s.uniforms.roofReady = hasAerial; s.uniforms.uNight = bMat.userData.uNight;
+    s.uniforms.uOv = ovPhoto; s.uniforms.uHasOv = hasOv; s.uniforms.uCt = ctPhoto; s.uniforms.uHasCt = hasCt;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 roofXZ; attribute vec3 facade;\nvarying vec3 vFac;\nvarying float vUp;\nvarying vec3 vTanU;\nvarying vec3 vTanV;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nroofXZ = position.xz; vFac = facade; vUp = normal.y;\nvec3 wTanU = abs(normal.y) > 0.5 ? vec3(1.0, 0.0, 0.0) : normalize(vec3(-normal.z, 0.0, normal.x));\nvec3 wTanV = abs(normal.y) > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);\nvTanU = normalize(normalMatrix * wTanU);\nvTanV = normalize(normalMatrix * wTanV);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFac;\nvarying float vUp;\nvarying vec2 roofXZ;\nvarying vec3 vTanU;\nvarying vec3 vTanV;\nuniform sampler2D roofPhoto; uniform float roofReady; uniform float uNight;' + NOISE)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFac;\nvarying float vUp;\nvarying vec2 roofXZ;\nvarying vec3 vTanU;\nvarying vec3 vTanV;\nuniform sampler2D roofPhoto; uniform float roofReady; uniform float uNight;' + NOISE + LINZ_GLSL)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float isWall = 1.0 - step(0.5, abs(vUp));
+        // walls take their base colour from their own roof in the LINZ aerial (desaturated, a touch darker), so the
+        // city reads as concrete, sandstone, brick and glass rather than one white; buildings outside the photos keep theirs
+        vec4 rp = linzPhoto(roofXZ);
+        float rl = dot(rp.rgb, vec3(.299,.587,.114));
+        vec3 wallTone = mix(vec3(rl), rp.rgb, .7) * .74 + vec3(.04,.034,.03);
+        diffuseColor.rgb = mix(diffuseColor.rgb, wallTone, isWall * rp.a * .9);
         float isFerry = step(300.0,vFac.z);
         float bH = floor(vFac.z) - 300.0 * isFerry, bSeed = fract(vFac.z);
         float ribbon = step(0.58, bSeed) * step(18.0, bH);
@@ -499,6 +532,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
         diffuseColor.rgb = mix(diffuseColor.rgb, paneColor + diffuseColor.rgb * 0.08, win * 0.92);
         vec2 roofUV = (roofXZ + vec2(2336.,816.))/1440.;
         vec2 edge = min(roofUV,1.-roofUV);
+        if (vUp > .5) diffuseColor.rgb = mix(diffuseColor.rgb, rp.rgb * 1.05, rp.a);
         if(vUp>.5 && roofReady>.5 && min(edge.x,edge.y)>0.){
           vec3 sampleRoof=texture2D(roofPhoto,vec2(roofUV.x,1.-roofUV.y)).rgb;
           diffuseColor.rgb=mix(diffuseColor.rgb,sampleRoof,smoothstep(0.,.05,min(edge.x,edge.y)));
