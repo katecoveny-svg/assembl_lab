@@ -64,8 +64,8 @@ const SPAN = LAST + 0.9; // the final 0.9 descends to the crown
 function beatAt(u) {
   if (u >= LAST) return { i: LAST, j: LAST, t: 0, hold: 1, tail: clamp((u - LAST) / (SPAN - LAST)) };
   const i = Math.floor(u), f = u - i;
-  const t = reduced ? (f < 0.7 ? 0 : 1) : smooth(range(f, 0.42, 1));
-  return { i, j: i + 1, t, hold: 1 - range(f, 0.34, 0.5), tail: 0 };
+  const x = range(f, 0.18, 1), t = reduced ? (f < 0.7 ? 0 : 1) : x * x * x * (x * (x * 6 - 15) + 10);
+  return { i, j: i + 1, t, hold: 1 - range(f, 0.3, 0.5), tail: 0 };
 }
 
 // ── text: words that unmask ──────────────────────────────────────────────────────────────────────────────────────
@@ -137,13 +137,15 @@ const FOG_GLSL = `
     float f = 1.0 - exp(-dist * uFogD);
     vec2 e2 = min(w.xz - uBox.xy, uBox.zw - w.xz);
     float edge = 1.0 - smoothstep(0.0, 380.0, min(e2.x, e2.y));
-    return mix(col, uFog, clamp(max(f * 0.92, edge), 0.0, 1.0));
+    vec3 haze = vec3(0.105, 0.19, 0.26);
+    col = mix(col, haze, clamp(f * 1.35, 0.0, 0.55));
+    return mix(col, uFog, clamp(max((f - 0.35) * 1.3, edge), 0.0, 1.0));
   }`;
 const CLIP_GLSL = `bool clipped(vec3 w){ return (uClip.z > uClip.x && w.x > uClip.x && w.x < uClip.z && w.z > uClip.y && w.z < uClip.w) || (uClip2.z > uClip2.x && w.x > uClip2.x && w.x < uClip2.z && w.z > uClip2.y && w.z < uClip2.w); }`;
 
 // which cells are trees: tall enough, green in the photo, and rough on top (a flat green roof is a roof)
 // hand mask: roofs the photo sees as green (Auckland Museum's copper roof), NZTM centre and half-width in metres
-const ROOFS = [[1758462, 5919175, 112]];
+const ROOFS = [[1758462, 5919185, 128]];
 const inRoofMask = (ex, nx) => ROOFS.some(([e, n, r]) => Math.abs(ex - e) < r && Math.abs(nx - n) < r);
 function classify(g, px) {
   const m = new Uint8Array(g.w * g.h), H = g.hgt, W = g.w, G = new Float32Array(g.w * g.h);
@@ -179,7 +181,7 @@ function classify(g, px) {
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { mean += H[k + dj * W + di]; n++; }
     mean /= n; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) dev += Math.abs(H[k + dj * W + di] - mean);
     dev /= n;
-    if (dev > 0.55 * g.cell && G[k] > -0.03 && (g.obj[k] - 2) / 4 < 30) m[k] = 1;
+    if (dev > 0.3 * g.cell && G[k] > -0.07 && (g.obj[k] - 2) / 4 < 30) m[k] = 1;
   }
   return m;
 }
@@ -209,7 +211,11 @@ function terrainMaterial(tex) {
         float sh = clamp(hs * 0.85 + hs2 * 0.25 + N.y * 0.12, 0.0, 1.4);
         float lum = dot(ph, vec3(0.2126, 0.7152, 0.0722));
         // bare ground: slate relief, the photo's light and dark carried as texture only
-        vec3 ground = mix(vec3(0.010, 0.022, 0.045), vec3(0.15, 0.22, 0.31), pow(sh, 1.35)) * (0.5 + 1.15 * sqrt(lum));
+        vec3 sunC = vec3(1.0, 0.90, 0.76), skyC = vec3(0.36, 0.48, 0.62);
+        vec3 light = sunC * hs * 0.8 + skyC * (0.30 + 0.25 * N.y);
+        // ground: the photo's own colour, quietened and cooled, lit by sun and sky
+        vec3 quiet = mix(vec3(lum), ph, 0.45) * vec3(0.78, 0.9, 1.0);
+        vec3 ground = (vec3(0.06, 0.09, 0.13) + quiet * 0.55) * light;
         ground += vec3(0.0, 0.012, 0.016) * smoothstep(60.0, 0.0, vW.y);
         // roofs and walls: pale, cool, catching the hillshade light
         float steep = 1.0 - smoothstep(0.35, 0.75, N.y);
@@ -268,14 +274,37 @@ function buildTerrain(g, tex, stride) {
 function markBuilt(g, skip = []) {
   const b = new Uint8Array(g.w * g.h);
   for (let k = 0; k < b.length; k++) { const o = g.obj[k]; if (o >= 12 && g.tree[k] === 0) b[k] = 1; }
+  // trees: a lone cell, or a cell leaning on a roof at about the roof's height, is not a crown
+  const T = g.tree, W0 = g.w;
+  for (let j = 1; j < g.h - 1; j++) for (let i = 1; i < W0 - 1; i++) {
+    const k = j * W0 + i; if (T[k] !== 1) continue;
+    let nt = 0, roofs = 0;
+    for (const d of [-1, 1, -W0, W0, -W0 - 1, -W0 + 1, W0 - 1, W0 + 1]) { if (T[k + d] === 1) nt++; if (b[k + d] && Math.abs(g.hgt[k + d] - g.hgt[k]) < 2) roofs++; }
+    if (roofs >= 5) { T[k] = 0; b[k] = 1; continue; }
+    if (nt < 2) T[k] = 3;
+  }
+  // roofs: cells joined where their heights differ by under 1.6 m become one roof at the group's median height,
+  // so a pitched or noisy roof reads as one flat footprint and walls only stand where the height really steps
+  const R = new Float32Array(g.w * g.h), seen = new Uint8Array(g.w * g.h), W = g.w;
+  for (let s0 = 0; s0 < b.length; s0++) {
+    if (!b[s0] || seen[s0]) continue;
+    const stack = [s0], comp = []; seen[s0] = 1;
+    while (stack.length) { const k = stack.pop(); comp.push(k); const i = k % W;
+      for (const d of [-1, 1, -W, W]) { const n = k + d; if (n < 0 || n >= b.length || seen[n] || !b[n]) continue; if ((d === -1 && i === 0) || (d === 1 && i === W - 1)) continue;
+        if (Math.abs(g.hgt[n] - g.hgt[k]) < 1.6) { seen[n] = 1; stack.push(n); } } }
+    const hs = comp.map((k) => g.hgt[k]).sort((a, c) => a - c), med = hs[hs.length >> 1];
+    for (const k of comp) R[k] = comp.length >= 3 ? med : g.hgt[k];
+    if (comp.length < 3 && Math.max(...hs) - g.hgt[comp[0]] < 99) for (const k of comp) if ((g.obj[k] - 2) / 4 < 4) b[k] = 0; // specks: sheds, cars, noise
+  }
+  g.roofH = R;
   // cells a finer grid will draw anyway
   for (const r of skip) for (let j = 0; j < g.h; j++) for (let i = 0; i < g.w; i++) { const e = g.west + (i + 0.5) * g.cell, n = g.north - (j + 0.5) * g.cell; if (e > r.west && e < r.east && n > r.south && n < r.north) b[j * g.w + i] = 0; }
   return b;
 }
 function buildBlocks(g, tex, clipFrom) {
-  const W = g.w, Hh = g.h, H = g.hgt, B = g.built, P = [], U = [], E = [], I = [];
+  const W = g.w, Hh = g.h, H = g.roofH, B = g.built, P = [], U = [], E = [], I = [];
   const X = (i) => g.west + i * g.cell - E0, Z = (j) => N0 - (g.north - j * g.cell);
-  const ground = (k) => H[k] - (g.obj[k] - 2) / 4;
+  const ground = (k) => g.hgt[k] - (g.obj[k] - 2) / 4;
   let v = 0;
   const quad = (a, b, c, d, e) => { for (const p of [a, b, c, d]) { P.push(p[0], p[1], p[2]); U.push(p[3], p[4]); E.push(p[5] ?? e); } I.push(v, v + 2, v + 1, v + 1, v + 2, v + 3); v += 4; };
   for (let j = 0; j < Hh; j++) for (let i = 0; i < W; i++) {
@@ -285,8 +314,8 @@ function buildBlocks(g, tex, clipFrom) {
     // a wall on each side where the neighbour is lower: down to its roof, or to the ground
     const side = (nk, ax, az, bx, bz, ua, va, ub, vb) => {
       const ny = nk < 0 ? -1e9 : B[nk] ? H[nk] : ground(nk), base = Math.max(ny, ground(k));
-      if (y - base < 0.6) return;
-      quad([ax, y, az, ua, va, 1], [bx, y, bz, ub, vb, 1], [ax, base, az, ua, va, 0.02], [bx, base, bz, ub, vb, 0.02]);
+      if (y - base < 0.3) return;
+      quad([ax, y, az, ua, va, y - base], [bx, y, bz, ub, vb, y - base], [ax, base, az, ua, va, 0], [bx, base, bz, ub, vb, 0]);
     };
     side(j > 0 ? k - W : -1, x1, z0, x0, z0, u1, v0, u0, v0);
     side(j < Hh - 1 ? k + W : -1, x0, z1, x1, z1, u0, v1, u1, v1);
@@ -312,13 +341,12 @@ function buildBlocks(g, tex, clipFrom) {
         float hs = max(dot(N, normalize(vec3(-0.55, 0.62, -0.56))), 0.0), hs2 = max(dot(N, normalize(vec3(0.6, 0.7, -0.4))), 0.0);
         float sh = clamp(hs * 0.85 + hs2 * 0.3 + N.y * 0.1, 0.0, 1.4);
         bool wall = abs(N.y) < 0.5;
-        vec3 roof = mix(vec3(0.07, 0.09, 0.13), vec3(0.66, 0.70, 0.78), pow(sh, 1.1)) * (0.72 + 0.55 * lum);
-        // walls: cool and darker, a touch lighter toward the top, a fine bright line where wall meets roof
-        vec3 wallc = mix(vec3(0.05, 0.07, 0.11), vec3(0.34, 0.39, 0.48), sh) * mix(0.75, 1.0, vE);
-        float wd = fwidth(vE);
-        float lip = wall ? 1.0 - smoothstep(0.0, wd * 1.5, 1.0 - vE) : 0.0;
-        vec3 lidar = wall ? wallc : roof;
-        lidar += vec3(0.55, 0.80, 0.92) * lip * 0.45;
+        // soft sun from the north-west, warm; cool sky fill from above; walls darken toward their feet
+        vec3 sunC = vec3(1.0, 0.90, 0.76), skyC = vec3(0.42, 0.55, 0.70);
+        vec3 light = sunC * hs * 0.95 + skyC * (0.35 + 0.35 * max(N.y, 0.0)) + vec3(0.25, 0.32, 0.42) * hs2 * 0.3;
+        float ao = wall ? mix(0.55, 1.0, smoothstep(0.0, 5.0, vE)) : 1.0;
+        vec3 base = wall ? vec3(0.36, 0.40, 0.47) : mix(vec3(0.52, 0.55, 0.60), vec3(0.75, 0.76, 0.78), lum);
+        vec3 lidar = base * light * ao * 0.82;
         vec3 photo = (wall ? ph * 0.45 : ph) * (0.62 + 0.5 * sh);
         float s = vW.z - uCurtain;
         float rev = 1.0 - smoothstep(-2.0, 2.0, s);
@@ -339,7 +367,7 @@ function buildCanopy(g, clipFrom, per, size) {
   const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
   const P = [], A = [], W = g.w, H = g.hgt, sl = Math.hypot(...SUN);
   for (let j = 1; j < g.h - 1; j++) for (let i = 1; i < W - 1; i++) {
-    const k = j * W + i, cls = g.tree[k]; if (!cls) continue;
+    const k = j * W + i, cls = g.tree[k]; if (!cls || cls === 3) continue;
     const hc = (g.obj[k] - 2) / 4;
     const top = H[k], x0 = g.west + (i + 0.5) * g.cell - E0, z0 = N0 - (g.north - (j + 0.5) * g.cell);
     // crown surface normal from the surface heights around it
@@ -352,7 +380,7 @@ function buildCanopy(g, clipFrom, per, size) {
       const depth = cls === 2 ? 0 : Math.min(hc * 0.7, r3 < 0.6 ? r3 * 2.2 : (r3 - 0.6) * hc * 1.6);
       const f = 1 - depth / Math.max(hc, 1);
       P.push(x0 + (r1 - 0.5) * g.cell * 1.05, top - depth, z0 + (r2 - 0.5) * g.cell * 1.05);
-      A.push(hc * f, cls === 2 ? -1 : hc, f, lam * (0.75 + 0.5 * hash(i * 3 + L, j * 5)));
+      A.push(hc * f, cls === 2 ? -1 : hc, f, lam * (0.9 + 0.2 * hash(i * 3 + L, j * 5)));
     }
   }
   const geo = new THREE.BufferGeometry();
@@ -389,7 +417,7 @@ function buildCanopy(g, clipFrom, per, size) {
         // the key's colour for the tree's height, lit by the crown's slope to the sun, darker deeper in
         float lit = 0.72 + 0.68 * aH.w;
         vC = aH.y < 0.0 ? vec3(0.62, 0.78, 0.86) : ramp(aH.y) * mix(0.38, 1.0, aH.z * aH.z) * lit;
-        vC += ramp(aH.y) * smoothstep(0.93, 1.0, aH.z) * smoothstep(0.7, 1.1, aH.w) * 0.25;
+        vC += ramp(aH.y) * smoothstep(0.93, 1.0, aH.z) * smoothstep(0.7, 1.1, aH.w) * 0.12;
         vRot = fract(aH.w * 17.0);
         // the one tree: its own points lit from within, rose at the crown; everything else steps back a little
         float fr = aH.x / max(aH.y, 1.0);
@@ -399,7 +427,7 @@ function buildCanopy(g, clipFrom, per, size) {
         gl_Position = projectionMatrix * mv;
         // a small, nearly constant world size, held between 1 and 3.2 CSS pixels whatever the screen's density
         float sz = uCell * uScale / -mv.z * mix(0.8, 1.0, aH.z);
-        gl_PointSize = rise < 0.01 ? 0.0 : clamp(sz, 1.35 * uDpr, 3.2 * uDpr);
+        gl_PointSize = rise < 0.01 ? 0.0 : clamp(sz, 1.8 * uDpr, 3.4 * uDpr);
       }`,
     fragmentShader: `uniform vec3 uFog; uniform float uFogD; uniform vec4 uBox; varying vec3 vC; varying vec3 vW; varying float vSel; varying float vRot;
       ${FOG_GLSL}
@@ -589,7 +617,7 @@ function camState(u) {
 function frameAt(u, W, H) {
   const { i, j, t } = beatAt(u);
   const a = frameRect(BEATS[i], W, H), b = frameRect(BEATS[j], W, H);
-  return a.map((v, k) => lerp(v, b[k], ease(t)));
+  return a.map((v, k) => lerp(v, b[k], t));
 }
 
 function update(time) {
@@ -607,7 +635,7 @@ function update(time) {
     pin.style.setProperty('--ft', `${T}px`); pin.style.setProperty('--fr', `${R}px`); pin.style.setProperty('--fb', `${B}px`); pin.style.setProperty('--fl', `${L}px`);
     // title: words rise in on arrival, leave as the first travel starts
     const out = range(u, 0.25, 0.55);
-    titleWords.forEach((w, k) => { const s = reduced ? 1 : ease(range(u, -0.12 + k * 0.012, 0.02 + k * 0.012)) ; w.style.transform = `translate3d(0, ${(1 - s) * 105 + out * -105}%, 0)`; });
+    titleWords.forEach((w, k) => { const s = 1; w.style.transform = `translate3d(0, ${(1 - s) * 105 + out * -105}%, 0)`; });
     if (title) title.style.opacity = String(1 - out);
     // callouts: one per beat, in its hold window
     const { i, hold, tail: tl } = beatAt(u);
