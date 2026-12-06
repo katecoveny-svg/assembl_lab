@@ -95,6 +95,14 @@ addEventListener('message', (e) => {
 const track = $('track'), warm = $('warm'), shade = $('shade'), opening = $('opening'), archHead = $('arch-head');
 const caption = $('caption'), capK = $('cap-k'), capH = $('cap-h'), capP = $('cap-p'), capActions = $('cap-actions');
 const liveLabel = $('live-label'), progress = $('progress'), caveLabel = $('cave-label');
+const chaptersNav = $('chapters');
+const chapterBtns = chaptersNav ? [...chaptersNav.querySelectorAll('button')] : [];
+chapterBtns.forEach((btn) => btn.addEventListener('click', () => {
+  if (btn.dataset.tools) { document.getElementById('tools')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); return; }
+  const targetP = parseFloat(btn.dataset.p || '0');
+  const maxY = Math.max(1, track.offsetHeight - innerHeight);
+  window.scrollTo({ top: Math.round(targetP * maxY), behavior: reduced ? 'auto' : 'smooth' });
+}));
 const layers = { cave: SCENES.cave.layer, house: SCENES.house.layer, tank: SCENES.tank.layer };
 const tankCredit = $('tank-credit');
 let capIdx = -2;
@@ -189,6 +197,11 @@ function frame() {
   const liveOn = ((live === 'house' && SCENES.house.ready && mix >= 1) || (live === 'tank' && SCENES.tank.ready));
   liveLabel.classList.toggle('on', liveOn && !pastTrack);
   document.body.dataset.scene = mix < 0.5 ? 'cave' : 'house';
+  if (chaptersNav) {
+    chaptersNav.classList.toggle('off', pastTrack);
+    const active = p < 0.16 ? 0 : u < 0.26 ? 1 : u < 0.58 ? 2 : u < 0.69 ? 3 : u < 0.87 ? 4 : 5;
+    chapterBtns.forEach((b, i) => b.classList.toggle('on', i === active));
+  }
 }
 
 // glow-worm foreground: a few silk threads with glowing droplets hanging close to the camera, plus soft out-of-focus glows.

@@ -4,7 +4,7 @@ import { HDRLoader } from '../pavilion/vendor/HDRLoader.js';
 import { RoundedBoxGeometry } from '../pavilion/vendor/RoundedBoxGeometry.js';
 import { buildPhotorealAquarium } from './aquarium.js?v=20261206a';
 import { buildManuFlock } from './tui-manu.js?v=20261206a';
-import { buildMeadow } from './meadow.js?v=20261207a';
+import { buildMeadow } from './meadow.js?v=20261207b';
 
 const {
   Fn, vec2, vec3, float, sin, cos, pow, mix, clamp, smoothstep, max, dot,
@@ -741,35 +741,63 @@ function makeSprayAtlas(species) {
   const ctx = c.getContext('2d'); ctx.drawImage(a, 0, 0); ctx.drawImage(b, 512, 0);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
-// Individual leaves (ez-tree method, dgreenheck/ez-tree, MIT): small real leaf meshes clustered at twig ends, with
-// normals bent outward from the crown centre so the canopy shades as one soft rounded mass (no black cores).
+// Individual botanical leaves (ovate/elliptic silhouette with crown-interior AO & rounded outward normals)
 function addLeaf(b, at, dir, len, wid, col, colTip, crownC, tipVal) {
   const d = dir.clone().normalize(), ref = Math.abs(d.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
   const side = new THREE.Vector3().crossVectors(d, ref).normalize();
-  const n = at.clone().sub(crownC).normalize().multiplyScalar(0.65).add(new THREE.Vector3(0, 0.45, 0)).normalize();
-  const tip = at.clone().addScaledVector(d, len), mid = at.clone().addScaledVector(d, len * 0.45);
-  const fold = n.clone().multiplyScalar(len * 0.06);
-  const i0 = b.addVertex(at.x, at.y, at.z, n.x, n.y, n.z, col, tipVal, 1);
-  const i1 = b.addVertex(mid.x + side.x * wid + fold.x, mid.y + side.y * wid + fold.y, mid.z + side.z * wid + fold.z, n.x, n.y, n.z, col, tipVal, 1);
-  const i2 = b.addVertex(mid.x - side.x * wid + fold.x, mid.y - side.y * wid + fold.y, mid.z - side.z * wid + fold.z, n.x, n.y, n.z, col, tipVal, 1);
-  const i3 = b.addVertex(mid.x + fold.x * 2.0, mid.y + fold.y * 2.0, mid.z + fold.z * 2.0, n.x, n.y, n.z, colTip, tipVal, 1);
-  const i4 = b.addVertex(tip.x, tip.y, tip.z, n.x, n.y, n.z, colTip, Math.min(1, tipVal + 0.05), 1);
-  b.addTri(i0, i1, i3); b.addTri(i0, i3, i2); b.addTri(i1, i4, i3); b.addTri(i3, i4, i2);
+  const fromC = at.clone().sub(crownC);
+  const n = fromC.clone().normalize().multiplyScalar(0.68).add(new THREE.Vector3(0, 0.42, 0)).normalize();
+  // subtle crown-interior AO: deeper shade inside the crown, sunlit outer tips
+  const crownAO = 0.62 + 0.38 * Math.min(1, fromC.length() / 2.2);
+  const c0 = col.clone().multiplyScalar(crownAO * 0.92), c1 = colTip.clone().multiplyScalar(crownAO * 1.04);
+  const pLow = at.clone().addScaledVector(d, len * 0.32), pHigh = at.clone().addScaledVector(d, len * 0.72), tip = at.clone().addScaledVector(d, len);
+  const arch = n.clone().multiplyScalar(len * 0.09), w1 = wid * 0.92, w2 = wid * 0.74;
+  const i0 = b.addVertex(at.x, at.y, at.z, n.x, n.y, n.z, c0, tipVal, 1);
+  const i1 = b.addVertex(pLow.x + side.x * w1 + arch.x, pLow.y + side.y * w1 + arch.y, pLow.z + side.z * w1 + arch.z, n.x, n.y, n.z, c0, tipVal, 1);
+  const i2 = b.addVertex(pLow.x - side.x * w1 + arch.x, pLow.y - side.y * w1 + arch.y, pLow.z - side.z * w1 + arch.z, n.x, n.y, n.z, c0, tipVal, 1);
+  const i3 = b.addVertex(pHigh.x + side.x * w2 + arch.x * 0.8, pHigh.y + side.y * w2 + arch.y * 0.8, pHigh.z + side.z * w2 + arch.z * 0.8, n.x, n.y, n.z, c1, tipVal, 1);
+  const i4 = b.addVertex(pHigh.x - side.x * w2 + arch.x * 0.8, pHigh.y - side.y * w2 + arch.y * 0.8, pHigh.z - side.z * w2 + arch.z * 0.8, n.x, n.y, n.z, c1, tipVal, 1);
+  const i5 = b.addVertex(tip.x, tip.y, tip.z, n.x, n.y, n.z, c1, Math.min(1, tipVal + 0.05), 1);
+  b.addTri(i0, i1, i2); b.addTri(i1, i3, i2); b.addTri(i2, i3, i4); b.addTri(i3, i5, i4);
+}
+// Drooping tubular kōwhai bell blossom (soft pendulous bell instead of spiky flat star-triangles)
+function addBellFlower(b, at, dir, len, rad, colA, colB, tipVal) {
+  const d = dir.clone().normalize(), ref = Math.abs(d.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+  const u = new THREE.Vector3().crossVectors(d, ref).normalize(), v = new THREE.Vector3().crossVectors(d, u).normalize();
+  const iTop = b.addVertex(at.x, at.y, at.z, 0, 1, 0, colA, tipVal, 2);
+  const mid = at.clone().addScaledVector(d, len * 0.55), mouth = at.clone().addScaledVector(d, len);
+  const mIdx = [], eIdx = [];
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+    const nx = u.x * ca + v.x * sa, ny = u.y * ca + v.y * sa, nz = u.z * ca + v.z * sa;
+    mIdx.push(b.addVertex(mid.x + nx * rad, mid.y + ny * rad, mid.z + nz * rad, nx, ny + 0.3, nz, colA, tipVal, 2));
+    eIdx.push(b.addVertex(mouth.x + nx * rad * 1.18, mouth.y + ny * rad * 1.18, mouth.z + nz * rad * 1.18, nx, ny - 0.2, nz, colB, Math.min(1, tipVal + 0.06), 2));
+  }
+  for (let k = 0; k < 5; k++) {
+    const k2 = (k + 1) % 5;
+    b.addTri(iTop, mIdx[k], mIdx[k2]);
+    b.addTri(mIdx[k], eIdx[k], mIdx[k2]);
+    b.addTri(mIdx[k2], eIdx[k], eIdx[k2]);
+  }
 }
 function addLeafCluster(b, at, out, P, rand, crownC, tipVal) {
   const L = P.leaf, cA = new THREE.Color(), cB = new THREE.Color();
   for (let k = 0; k < P.leavesPerTip; k++) {
     const off = new THREE.Vector3((rand() - 0.5), (rand() - 0.35) * 0.8, (rand() - 0.5)).multiplyScalar(P.clusterR);
     const p = at.clone().add(off);
-    const dir = out.clone().multiplyScalar(0.6).add(new THREE.Vector3((rand() - 0.5) * 1.6, 0.3 - P.weep * rand() * 1.6, (rand() - 0.5) * 1.6)).normalize();
-    const v = 0.82 + rand() * 0.3;
+    const dir = out.clone().multiplyScalar(0.6).add(new THREE.Vector3((rand() - 0.5) * 1.55, 0.28 - P.weep * rand() * 1.55, (rand() - 0.5) * 1.55)).normalize();
+    const v = 0.80 + rand() * 0.34;
     cA.copy(P.leafCol).multiplyScalar(v); cB.copy(P.leafTip).multiplyScalar(v);
-    addLeaf(b, p, dir, L * (0.75 + rand() * 0.5), L * P.leafW, cA, cB, crownC, tipVal);
+    addLeaf(b, p, dir, L * (0.75 + rand() * 0.45), L * P.leafW, cA, cB, crownC, tipVal);
   }
-  // flowers at the tips: pōhutukawa crimson brushes, kōwhai yellow bells
+  // flowers at the tips: pōhutukawa crimson brushes, kōwhai drooping golden bells
   if (rand() < P.flowerP) for (let f = 0; f < P.flowersPerTip; f++) {
-    const q = at.clone().add(new THREE.Vector3((rand() - 0.5), P.bells ? -0.4 - rand() * 0.6 : rand() * 0.6, (rand() - 0.5)).multiplyScalar(P.clusterR * 0.9));
-    b.blushOverride = P.flowerCol; b.addStarFlower(q, (P.bells ? new THREE.Vector3((rand() - 0.5) * 0.3, -1, (rand() - 0.5) * 0.3) : out.clone().add(new THREE.Vector3(0, 0.9, 0))).normalize(), P.flowerR, P.flowerPetals, P.flowerCol, P.flowerCol2, Math.min(1, tipVal + 0.08), 2); b.blushOverride = null;
+    const q = at.clone().add(new THREE.Vector3((rand() - 0.5), P.bells ? -0.35 - rand() * 0.55 : rand() * 0.55, (rand() - 0.5)).multiplyScalar(P.clusterR * 0.88));
+    if (P.bells) {
+      addBellFlower(b, q, new THREE.Vector3((rand() - 0.5) * 0.35, -1, (rand() - 0.5) * 0.35), P.flowerR * 1.05, P.flowerR * 0.32, P.flowerCol, P.flowerCol2, Math.min(1, tipVal + 0.08));
+    } else {
+      b.blushOverride = P.flowerCol; b.addStarFlower(q, out.clone().add(new THREE.Vector3(0, 0.9, 0)).normalize(), P.flowerR, P.flowerPetals, P.flowerCol, P.flowerCol2, Math.min(1, tipVal + 0.08), 2); b.blushOverride = null;
+    }
   }
 }
 function growTree(b, cards, P, rand) {
@@ -873,10 +901,10 @@ function buildSpeciesGeometry(plant) {
     const cards = new CardGeometryBuilder();
     cards.flowerShare = plant.archetype === 'pohutukawaTree' ? 0.62 : 0.7;
     const isPohu = plant.archetype === 'pohutukawaTree';
-    const lite = matchMedia('(max-width: 820px)').matches ? 0.6 : 1; // fewer leaves on small screens
+    const lite = matchMedia('(max-width: 820px)').matches ? 0.55 : 0.88; // lighter leaf count on small screens
     const leafP = (isPohu
-      ? { leafMode: true, crownW: 0.85, leaf: 0.15, leafW: 0.22, leavesPerTip: Math.round(60 * lite), clusterR: 0.6, weep: 0, leafCol: new THREE.Color('#2a4a24'), leafTip: new THREE.Color('#4f6e3c'), flowerP: 0.7, flowersPerTip: 7, flowerR: 0.09, flowerPetals: 16, flowerCol: new THREE.Color('#b00d18'), flowerCol2: new THREE.Color('#e3202a') }
-      : { leafMode: true, crownW: 0.55, leaf: 0.075, leafW: 0.3, leavesPerTip: Math.round(70 * lite), clusterR: 0.45, weep: 0.9, leafCol: new THREE.Color('#4a7a33'), leafTip: new THREE.Color('#8fb253'), flowerP: 0.7, flowersPerTip: 6, flowerR: 0.055, flowerPetals: 3, bells: true, flowerCol: new THREE.Color('#f2bf16'), flowerCol2: new THREE.Color('#ffe066') });
+      ? { leafMode: true, crownW: 0.85, leaf: 0.105, leafW: 0.28, leavesPerTip: Math.round(52 * lite), clusterR: 0.56, weep: 0, leafCol: new THREE.Color('#23421f'), leafTip: new THREE.Color('#4f6f3b'), flowerP: 0.72, flowersPerTip: 6, flowerR: 0.085, flowerPetals: 16, flowerCol: new THREE.Color('#b0101c'), flowerCol2: new THREE.Color('#e62934') }
+      : { leafMode: true, crownW: 0.52, leaf: 0.052, leafW: 0.25, leavesPerTip: Math.round(58 * lite), clusterR: 0.42, weep: 0.9, leafCol: new THREE.Color('#3c692a'), leafTip: new THREE.Color('#80a84b'), flowerP: 0.68, flowersPerTip: 5, flowerR: 0.048, flowerPetals: 5, bells: true, flowerCol: new THREE.Color('#eab414'), flowerCol2: new THREE.Color('#ffdf62') });
     growTree(b, cards, isPohu
       ? { ...leafP, H, stems: 4, stemLean: 0.85, trunkFrac: 0.22, r0: 0.16, depth: 5, kids: 2, spread: 0.78, rise: 0.0, outward: 0.45, lenRatio: 0.72, rRatio: 0.60, gnarl: 0.45, droop: 0.05, crownMid: 0.48, spray: 0.58, spraysPerTip: 7, bark: colTrunk }
       : { ...leafP, H, stems: 2, stemLean: 0.22, trunkFrac: 0.36, r0: 0.085, depth: 5, kids: 2, spread: 0.55, rise: 0.22, outward: 0.25, lenRatio: 0.72, rRatio: 0.60, gnarl: 0.3, droop: 0.2, crownMid: 0.72, spray: 0.32, spraysPerTip: 9, bark: colTrunk }, rand);
@@ -1239,8 +1267,8 @@ class CoastalPlantingEngine {
 
 // === KATE'S FINE DENSE GRASS FIELD (from nz-planting-studio/studio-src/src/engine/grassField.js) ===
 function buildFineGrassField(parent, groundFn, isExcluded, sunDirVec, maxBlades = 4200) {
-  const pos = [-0.024, 0, 0, 0.024, 0, 0, -0.015, 0.075, 0.018, 0.015, 0.075, 0.018, 0, 0.145, 0.052];
-  const nrm = [-0.26, 0.76, 0.6, 0.26, 0.76, 0.6, -0.26, 0.76, 0.6, 0.26, 0.76, 0.6, 0, 0.58, 0.81];
+  const pos = [-0.011, 0, 0, 0.011, 0, 0, -0.007, 0.06, 0.014, 0.007, 0.06, 0.014, 0, 0.115, 0.038];
+  const nrm = [-0.24, 0.78, 0.58, 0.24, 0.78, 0.58, -0.24, 0.78, 0.58, 0.24, 0.78, 0.58, 0, 0.60, 0.80];
   const tip = [0, 0, 0.55, 0.55, 1];
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -1250,18 +1278,18 @@ function buildFineGrassField(parent, groundFn, isExcluded, sunDirVec, maxBlades 
 
   const windDir = uniform(new THREE.Vector2(0.82, 0.57)), sunU = uniform(sunDirVec.clone());
   const aTip = attribute('aBladeTip', 'float'), aVar = attribute('aGrassVar', 'vec4');
-  const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.84, metalness: 0, envMapIntensity: 0.04, side: THREE.DoubleSide });
+  const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.86, metalness: 0, envMapIntensity: 0.03, side: THREE.DoubleSide });
   mat.positionNode = Fn(() => {
     const flex = aTip.mul(aTip).mul(0.85), ph = aVar.z.mul(6.2831), xz = vec2(aVar.x, aVar.y);
     const gust = mx_noise_float(xz.mul(0.22).sub(windDir.mul(time.mul(0.82)))).mul(0.5).add(0.5);
-    const wave = sin(time.mul(2.2).add(xz.x.mul(0.55)).add(xz.y.mul(0.35)).add(ph)).mul(0.032);
-    const bend = gust.mul(0.07).add(wave).mul(flex);
+    const wave = sin(time.mul(2.2).add(xz.x.mul(0.55)).add(xz.y.mul(0.35)).add(ph)).mul(0.026);
+    const bend = gust.mul(0.055).add(wave).mul(flex);
     return vec3(positionLocal.x.add(windDir.x.mul(bend)), positionLocal.y.sub(bend.mul(bend).mul(0.45)), positionLocal.z.add(windDir.y.mul(bend)));
   })();
   mat.colorNode = Fn(() => {
     const patch = mx_noise_float(vec2(aVar.x, aVar.y).mul(0.18)).mul(0.5).add(0.5);
-    const low = mix(vec3(0.095, 0.16, 0.06), mix(vec3(0.17, 0.26, 0.10), vec3(0.21, 0.30, 0.12), patch), smoothstep(0.0, 0.48, aTip));
-    return mix(low, mix(vec3(0.26, 0.36, 0.15), vec3(0.33, 0.42, 0.19), clamp(aVar.w.add(0.5), 0, 1)), smoothstep(0.45, 1.0, aTip));
+    const low = mix(vec3(0.055, 0.115, 0.032), mix(vec3(0.11, 0.20, 0.055), vec3(0.145, 0.24, 0.07), patch), smoothstep(0.0, 0.5, aTip));
+    return mix(low, mix(vec3(0.19, 0.30, 0.095), vec3(0.25, 0.35, 0.12), clamp(aVar.w.add(0.5), 0, 1)), smoothstep(0.48, 1.0, aTip));
   })();
   mat.emissiveNode = Fn(() => {
     const vDir = normalize(cameraPosition.sub(positionWorld));
@@ -1270,11 +1298,12 @@ function buildFineGrassField(parent, groundFn, isExcluded, sunDirVec, maxBlades 
   })();
 
   const rand = mulberry32(48271), mats = [], vars = [], dummy = new THREE.Object3D(), MAX_BLADES = maxBlades;
-  for (let i = 0; i < 12000 && mats.length < MAX_BLADES; i++) {
-    const x = -14.5 + rand() * 29.0, z = -11.5 + rand() * 20.0;
+  const zSpan = EMBED ? 38.5 : 20.0;
+  for (let i = 0; i < MAX_BLADES * 3.5 && mats.length < MAX_BLADES; i++) {
+    const x = -14.5 + rand() * 29.0, z = -11.5 + rand() * zSpan;
     if (isExcluded(x, z)) continue;
     const y = groundFn(x, z);
-    if (y < -2.2) continue;
+    if (y < -1.2) continue;
     dummy.position.set(x, y - 0.015, z);
     dummy.rotation.set((rand() - 0.5) * 0.25, rand() * Math.PI * 2, (rand() - 0.5) * 0.25);
     dummy.scale.set(0.8 + rand() * 0.5, 0.72 + rand() * 0.78, 0.8 + rand() * 0.5);
@@ -1717,39 +1746,40 @@ async function boot() {
   // If the GPU device is lost, fall back to the poster rather than leaving a dark stage
   renderer.onDeviceLost = () => { document.getElementById('hero-poster')?.classList.remove('is-live'); };
   if (QS.has('clean')) document.documentElement.classList.add('shot-clean');
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 1.75));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.02;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = !isMobile;
   await renderer.init();
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(EMBED ? 0xe8d2b4 : 0xdccfc0, EMBED ? 0.0009 : 0.0020);
+  scene.fog = new THREE.FogExp2(EMBED ? 0xdecbb5 : 0xdccfc0, EMBED ? 0.0011 : 0.0020);
   const isPortrait = () => window.innerWidth / window.innerHeight < 0.85;
   const camera = new THREE.PerspectiveCamera(isPortrait() ? 48 : 38, window.innerWidth / window.innerHeight, 0.05, 420);
 
-  const sunDir = new THREE.Vector3(0.58, 0.34, -0.74).normalize();
+  // Raking late-afternoon Aotearoa golden-hour sun: warm cross-light across deck, pool, canopy & interior while glowing in the sky behind
+  const sunDir = (EMBED ? new THREE.Vector3(0.76, 0.34, -0.55) : new THREE.Vector3(0.58, 0.34, -0.74)).normalize();
   const sunVec = vec3(sunDir.x, sunDir.y, sunDir.z);
 
-  const sunLight = new THREE.DirectionalLight(EMBED ? 0xffc98a : 0xffdfb0, EMBED ? 3.3 : 2.95);
-  sunLight.position.set(24, 16, -24);
+  const sunLight = new THREE.DirectionalLight(EMBED ? 0xffcf96 : 0xffdfb0, EMBED ? 3.45 : 2.95);
+  sunLight.position.set(EMBED ? 28 : 24, EMBED ? 15 : 16, EMBED ? -19 : -24);
   sunLight.castShadow = !isMobile; sunLight.shadow.mapSize.set(2048, 2048);
   sunLight.shadow.camera.left = -18; sunLight.shadow.camera.right = 18; sunLight.shadow.camera.top = 18; sunLight.shadow.camera.bottom = -18;
   sunLight.shadow.camera.near = 2; sunLight.shadow.camera.far = 75;
   sunLight.shadow.bias = -0.0004; sunLight.shadow.normalBias = 0.025;
   scene.add(sunLight);
-  scene.add(new THREE.HemisphereLight(EMBED ? 0x9fc4ee : 0xb8cfe6, EMBED ? 0x6a5236 : 0x5c4f3e, 0.88));
-  const rimLight = new THREE.DirectionalLight(0xffd29e, 0.72);
-  rimLight.position.set(-10, 7, 12); scene.add(rimLight);
+  scene.add(new THREE.HemisphereLight(EMBED ? 0x99bfe8 : 0xb8cfe6, EMBED ? 0x5c4732 : 0x5c4f3e, EMBED ? 0.78 : 0.88));
+  const rimLight = new THREE.DirectionalLight(EMBED ? 0xffe4c2 : 0xffd29e, EMBED ? 0.78 : 0.72);
+  rimLight.position.set(-12, 8, 14); scene.add(rimLight);
 
   // === VOLUMETRIC MOVING CLOUDS GOLDEN-HOUR SKY DOME ===
   const skyMat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false });
   skyMat.colorNode = Fn(() => {
     const sd = normalize(positionLocal), sh = clamp(sd.y, 0.0, 1.0);
-    let skyCol = EMBED ? mix(vec3(1.0, 0.80, 0.58), vec3(0.40, 0.62, 0.90), pow(sh, 0.3)) : mix(vec3(0.94, 0.84, 0.74), vec3(0.46, 0.66, 0.86), pow(sh, 0.22));
-    skyCol = mix(skyCol, EMBED ? vec3(0.10, 0.30, 0.66) : vec3(0.16, 0.36, 0.66), pow(sh, 0.55));
+    let skyCol = EMBED ? mix(vec3(1.0, 0.84, 0.62), vec3(0.34, 0.58, 0.88), pow(sh, 0.28)) : mix(vec3(0.94, 0.84, 0.74), vec3(0.46, 0.66, 0.86), pow(sh, 0.22));
+    skyCol = mix(skyCol, EMBED ? vec3(0.11, 0.33, 0.70) : vec3(0.16, 0.36, 0.66), pow(sh, 0.55));
     skyCol = mix(vec3(0.28, 0.36, 0.44), skyCol, smoothstep(float(-0.10), float(0.03), sd.y));
     const sdot = max(dot(sd, sunVec), 0.0);
     skyCol = skyCol.add(vec3(1.0, 0.68, 0.38).mul(pow(sdot, 7.0)).mul(0.48))
@@ -1780,13 +1810,13 @@ async function boot() {
   skyMat.fog = false;
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(340, 48, 32), skyMat));
 
-  // === DISTANT NATIVE BUSH RIDGES: layered canopy silhouettes with aerial perspective ===
+  // === DISTANT NATIVE BUSH RIDGES: layered canopy silhouettes with coastal aerial perspective ===
   {
-    const hazeTop = EMBED ? vec3(0.62, 0.70, 0.80) : vec3(0.80, 0.82, 0.84);
+    const hazeTop = EMBED ? vec3(0.54, 0.66, 0.78) : vec3(0.80, 0.82, 0.84);
     const ridgeLayers = [
-      { r: 135, h: 9, base: -1.5, haze: 0.58, seed: 3.1, freq: 9 },
-      { r: 185, h: 15, base: -2.5, haze: 0.72, seed: 7.7, freq: 6 },
-      { r: 250, h: 22, base: -3.5, haze: 0.84, seed: 12.4, freq: 4 }
+      { r: 150, h: 10, base: -3.2, haze: 0.44, seed: 3.1, freq: 9 },
+      { r: 205, h: 16, base: -3.8, haze: 0.62, seed: 7.7, freq: 6 },
+      { r: 265, h: 24, base: -4.2, haze: 0.78, seed: 12.4, freq: 4 }
     ];
     for (const L of ridgeLayers) {
       const seg = 260, a0 = -Math.PI * 0.95, a1 = Math.PI * 0.15; // arc behind and to the sides of the pavilion
@@ -1808,13 +1838,12 @@ async function boot() {
       m.fog = false;
       m.colorNode = Fn(() => {
         const g2 = uv();
-        // canopy crowns: bumpy lit tops with dark gaps, like rolling native bush seen from afar
-        const crowns = mx_noise_float(vec3(positionWorld.x.mul(0.35), positionWorld.y.mul(0.55), positionWorld.z.mul(0.35))).mul(0.5).add(0.5);
-        const fine = mx_noise_float(positionWorld.mul(1.6)).mul(0.5).add(0.5);
-        const bush = mix(vec3(0.07, 0.12, 0.07), vec3(0.22, 0.30, 0.16), crowns.mul(0.7).add(fine.mul(0.3)));
-        const lit = bush.mul(smoothstep(0.0, 1.0, g2.y).mul(0.5).add(0.75));
-        const hz = float(L.haze).add(float(1.0).sub(g2.y).mul(0.12));
-        return mix(lit, hazeTop, clamp(hz, 0.0, 0.92));
+        const crowns = mx_noise_float(vec3(positionWorld.x.mul(0.32), positionWorld.y.mul(0.55), positionWorld.z.mul(0.32))).mul(0.5).add(0.5);
+        const fine = mx_noise_float(positionWorld.mul(1.5)).mul(0.5).add(0.5);
+        const bush = mix(vec3(0.05, 0.11, 0.06), vec3(0.18, 0.28, 0.14), crowns.mul(0.7).add(fine.mul(0.3)));
+        const lit = bush.mul(smoothstep(0.0, 1.0, g2.y).mul(0.55).add(0.72));
+        const hz = float(L.haze).add(float(1.0).sub(g2.y).mul(0.10));
+        return mix(lit, hazeTop, clamp(hz, 0.0, 0.88));
       })();
       const mesh = new THREE.Mesh(g, m);
       mesh.renderOrder = -1;
@@ -1891,19 +1920,26 @@ async function boot() {
     const sunFace = clamp(dot(nW, sunVec).mul(0.55).add(0.55), 0.0, 1.0);
     const duneSand = mix(vec3(0.54, 0.50, 0.48), vec3(0.86, 0.76, 0.58), sunFace).add(vec3(ripple, ripple.mul(0.88), ripple.mul(0.68))).add(grain);
     const sandBlend = smoothstep(float(7.2), float(11.8), wp.z.add(mx_noise_float(wp.xz.mul(0.22)).mul(2.0)));
-    const lawn = mix(vec3(0.07, 0.15, 0.03), vec3(0.17, 0.30, 0.07), sunFace).add(grain.mul(0.6)).mul(mx_noise_float(wp.xz.mul(0.9)).mul(0.12).add(0.94));
+    const lawn = mix(vec3(0.055, 0.125, 0.032), vec3(0.145, 0.255, 0.068), sunFace)
+      .mul(mx_noise_float(wp.xz.mul(1.2)).mul(0.14).add(0.93))
+      .mul(mx_noise_float(wp.xz.mul(14.0)).mul(0.09).add(0.96));
     let landCol = mix(mix(turf, paleCliff, cliffMask), EMBED ? lawn : duneSand, sandBlend);
     if (EMBED) {
-      // the house site: mown turf with a pale crushed-gravel pad where the house will stand (no bare dirt)
+      // the house site: rich coastal turf with subtle mown stripes on the pad and dark organic mulch under flanking beds
       const inX = smoothstep(float(-8.1), float(-7.6), wp.x).mul(float(1.0).sub(smoothstep(float(6.6), float(7.1), wp.x)));
       const inZ = smoothstep(float(-7.8), float(-7.3), wp.z).mul(float(1.0).sub(smoothstep(float(8.0), float(8.5), wp.z)));
-      const speck = mx_noise_float(wp.xz.mul(38.0)).mul(0.09).add(mx_noise_float(wp.xz.mul(7.0)).mul(0.04));
-      const gravel = mix(vec3(0.11, 0.22, 0.06), vec3(0.22, 0.36, 0.10), sunFace).mul(sin(wp.x.mul(1.6)).mul(0.05).add(0.97)).add(speck.mul(0.25)); // mown lawn with stripes
-      const siteLawn = mix(vec3(0.09, 0.19, 0.05), vec3(0.20, 0.34, 0.09), sunFace);
-      landCol = mix(mix(landCol, siteLawn, smoothstep(float(9.5), float(7.5), wp.z).mul(float(1.0).sub(cliffMask))), gravel, inX.mul(inZ));
+      const speck = mx_noise_float(wp.xz.mul(36.0)).mul(0.08).add(mx_noise_float(wp.xz.mul(6.5)).mul(0.05));
+      const padLawn = mix(vec3(0.085, 0.185, 0.052), vec3(0.175, 0.305, 0.085), sunFace).mul(sin(wp.x.mul(1.8)).mul(0.045).add(0.975)).add(speck.mul(0.22));
+      const siteLawn = mix(vec3(0.068, 0.155, 0.042), vec3(0.155, 0.275, 0.075), sunFace).mul(mx_noise_float(wp.xz.mul(8.0)).mul(0.10).add(0.95));
+      landCol = mix(mix(landCol, siteLawn, smoothstep(float(9.5), float(7.5), wp.z).mul(float(1.0).sub(cliffMask))), padLawn, inX.mul(inZ));
+      // dark rich soil/mulch grounding beneath the planting beds away from the curved central lawn path
+      const pathX = float(0.35).add(sin(wp.z.mul(0.16)).mul(0.72));
+      const inBedZone = smoothstep(float(1.3), float(2.5), wp.x.sub(pathX).abs()).mul(smoothstep(float(7.6), float(9.2), wp.z));
+      const mulch = vec3(0.065, 0.052, 0.036).mul(mx_noise_float(wp.xz.mul(11.0)).mul(0.22).add(0.88));
+      landCol = mix(landCol, mulch, inBedZone.mul(0.55));
     }
     const wetEdge = smoothstep(float(-4.8), float(-2.8), wp.y);
-    return mix(vec3(0.42, 0.44, 0.42), landCol, wetEdge);
+    return mix(vec3(0.36, 0.39, 0.36), landCol, wetEdge);
   })();
   const headland = new THREE.Mesh(hGeo, terrainMat);
   headland.receiveShadow = true;
@@ -1919,7 +1955,7 @@ async function boot() {
     const rm = new THREE.Mesh(rockGeo, outcropMat); rm.position.set(rx, groundHeight(rx, rz) - 0.12, rz); rm.scale.set(sx, sy, sz); rm.rotation.y = rot; rm.castShadow = rm.receiveShadow = true; scene.add(rm);
   }
 
-  // Real Hauraki Gulf Distant Landforms
+  // Real Hauraki Gulf Distant Landforms (pulled back across the bay in EMBED so sparkling sea & lush coastal bush frame the pavilion)
   const addGeoUV = (g, ox = 0, oz = 0) => {
     const a = g.attributes.position, uvBuf = new Float32Array(a.count * 2);
     for (let i = 0; i < a.count; i++) { uvBuf[2 * i] = ((a.getX(i) + ox) * 17 + 9800) / 27700; uvBuf[2 * i + 1] = 1 - ((a.getZ(i) + oz) * 17 + 11500) / 22100; }
@@ -1929,16 +1965,19 @@ async function boot() {
   gltfLoader.loadAsync(ASSET_BASE + 'gulf-terrain.glb').then((terrain) => {
     const land = terrain.scene.children[0]; if (!land || !land.geometry) return;
     land.geometry.computeVertexNormals(); addGeoUV(land.geometry);
-    const vegMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.98 }), W = positionWorld, cover = texture(landcoverTex).rgb;
-    const crown = W.x.mul(0.97).add(W.z.mul(0.62)).sin().mul(W.z.mul(0.77).sub(W.x.mul(0.29)).sin()).mul(0.052);
-    const patch = W.x.mul(0.24).add(W.z.mul(0.105).sin().mul(2.1)).sin().mul(W.z.mul(0.43).sin()).mul(0.079);
-    const vegBase = cover.mul(vec3(0.84, 0.88, 0.82)).mul(crown.add(patch).add(1.0));
-    // aerial perspective: distant land fades to a soft cool haze (it read as brown blobs at full colour)
-    const vegLum = dot(vegBase, vec3(0.3, 0.59, 0.11));
-    const vegSoft = mix(vec3(vegLum, vegLum, vegLum).mul(vec3(0.86, 0.95, 0.88)), vegBase, 0.45);
-    const vegHaze = smoothstep(float(10.0), float(90.0), cameraPosition.sub(W).length()).mul(0.45).add(0.22);
-    vegMat.colorNode = mix(vegSoft, vec3(0.30, 0.35, 0.37), clamp(vegHaze, 0.0, 0.6));
-    land.material = vegMat; land.position.set(0, -0.35, -18); scene.add(land);
+    const vegMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.96 }), W = positionWorld, cover = texture(landcoverTex).rgb;
+    const crown = mx_noise_float(vec3(W.x.mul(0.28), W.y.mul(0.42), W.z.mul(0.28))).mul(0.5).add(0.5);
+    const patch = mx_noise_float(W.xz.mul(0.08)).mul(0.5).add(0.5);
+    const bushCol = mix(vec3(0.055, 0.115, 0.055), vec3(0.18, 0.27, 0.12), crown.mul(0.65).add(patch.mul(0.35)));
+    const vegBase = mix(bushCol, cover.mul(vec3(0.55, 0.68, 0.48)), 0.35);
+    const cliffFace = smoothstep(float(0.86), float(0.62), normalWorld.y);
+    const coastalSlope = mix(vegBase, vec3(0.42, 0.39, 0.33), cliffFace.mul(0.65));
+    const vegHaze = smoothstep(float(28.0), float(145.0), cameraPosition.sub(W).length()).mul(0.55);
+    vegMat.colorNode = mix(coastalSlope, EMBED ? vec3(0.36, 0.48, 0.60) : vec3(0.32, 0.38, 0.42), clamp(vegHaze, 0.0, 0.62));
+    land.material = vegMat;
+    if (EMBED) land.position.set(-28, -9.2, -92);
+    else land.position.set(0, -0.35, -18);
+    scene.add(land);
   }).catch(() => {});
 
   // === REAL MANGAWHAI PACIFIC COBALT-TO-TURQUOISE 3D GERSTNER SEA + SHORELINE SURF FOAM ===
@@ -1970,7 +2009,7 @@ async function boot() {
     const cobalt = mix(vec3(0.016, 0.22, 0.50), vec3(0.03, 0.34, 0.62), clamp(waveH.mul(0.8).add(0.45), 0.0, 1.0));
     const turquoise = vec3(0.06, 0.48, 0.54);
     const waterCol = mix(cobalt, turquoise, shallow);
-    const surfBand = smoothstep(float(-22.5), float(-18.5), wpO.x).mul(float(1.0).sub(smoothstep(float(-18.5), float(-14.5), wpO.x)));
+    const surfBand = smoothstep(float(-22.5), float(-18.5), wpO.x).mul(float(1.0).sub(smoothstep(float(-18.5), float(-14.5), wpO.x))).mul(smoothstep(float(-12.0), float(2.0), wpO.z));
     const surfWave = sin(wpO.x.mul(1.4).add(time.mul(2.4)).add(nMap.x.mul(3.0))).mul(0.5).add(0.5);
     const foam = smoothstep(0.36, 0.62, waveH.add(nMap.x.mul(0.24))).mul(0.32).add(surfBand.mul(pow(surfWave, 2.2)).mul(0.58));
     const lit = mix(waterCol, skyRefl, clamp(F.mul(0.82), 0.08, 0.88)).add(vec3(1.0, 0.92, 0.76).mul(spec)).add(vec3(0.92, 0.96, 0.98).mul(clamp(foam, 0.0, 0.85)));
@@ -2001,7 +2040,7 @@ async function boot() {
   const concreteMat = new THREE.MeshStandardMaterial({ map: loadTex('concrete_wall_006.webp', 2.5, 2, true), normalMap: loadTex('concrete_wall_006-n.webp', 2.5, 2, false), normalScale: new THREE.Vector2(0.95, 0.95), color: 0xb7b1a6, roughness: 0.78 });
   const travertineMat = new THREE.MeshStandardMaterial({ map: loadTex('studio-limestone.webp', 2.5, 2.5, true), color: 0xe6dfd2, roughness: 0.48, metalness: 0.04 });
   const cedarMat = new THREE.MeshStandardMaterial({ map: loadTex('cedar.webp', 3.2, 2.0, true), color: 0xd6b08a, roughness: 0.68 });
-  const charredMat = new THREE.MeshStandardMaterial({ map: loadTex('charred.webp', 2.4, 2.4, true), color: 0x3b3531, roughness: 0.86 });
+  const charredMat = new THREE.MeshStandardMaterial({ map: loadTex('charred.webp', 2.4, 2.4, true), color: 0x4c4038, roughness: 0.84 });
   const deckMat = new THREE.MeshStandardMaterial({ map: loadTex('deck.webp', 4.5, 2.8, true), color: 0xb48c66, roughness: 0.68 });
   const linenNorm = loadTex('rough_linen-n.webp', 3, 3, false);
   const linenMat = new THREE.MeshStandardMaterial({ map: loadTex('rough_linen.webp', 3, 3, true), normalMap: linenNorm, normalScale: new THREE.Vector2(0.75, 0.75), color: 0xefe6d6, roughness: 0.94 });
@@ -2012,8 +2051,37 @@ async function boot() {
   const addTo = (grp, geo, mat, x, y, z, cast = true, recv = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = recv; grp.add(m); return m; };
   const addBoxTo = (grp, w, h, d, mat, x, y, z) => addTo(grp, new THREE.BoxGeometry(w, h, d), mat, x, y, z);
 
-  const lowIronGlassMat = new THREE.MeshPhysicalMaterial({ color: 0xd4edf7, roughness: 0.05, metalness: 0.08, clearcoat: 1.0, envMapIntensity: 1.45, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide });
+  // Directional Fresnel architectural low-iron glazing (Room at Dawn: clear head-on, warm sky reflection at grazing angles)
+  const lowIronGlassMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  lowIronGlassMat.colorNode = Fn(() => {
+    const V = normalize(cameraPosition.sub(positionWorld));
+    const N = normalWorld;
+    const ndv = dot(N, V).abs();
+    const fres = pow(float(1.0).sub(clamp(ndv, 0.0, 1.0)), float(3.4));
+    const skyTint = mix(vec3(0.56, 0.72, 0.84), vec3(0.96, 0.86, 0.72), fres);
+    const glint = pow(clamp(dot(reflect(V.negate(), N), sunVec), 0.0, 1.0), float(48.0)).mul(0.85);
+    return skyTint.add(vec3(1.0, 0.94, 0.82).mul(glint));
+  })();
+  lowIronGlassMat.opacityNode = Fn(() => {
+    const V = normalize(cameraPosition.sub(positionWorld));
+    const ndv = dot(normalWorld, V).abs();
+    const fres = pow(float(1.0).sub(clamp(ndv, 0.0, 1.0)), float(3.2));
+    return clamp(float(0.06).add(fres.mul(0.36)), 0.06, 0.42);
+  })();
   const downlightMat = new THREE.MeshStandardMaterial({ color: 0xfff4dc, emissive: new THREE.Color(0xffdfaa), emissiveIntensity: 2.0, roughness: 0.2 });
+
+  // Soft Room-at-Dawn contact-shadow helper (zero shadow-map cost, grounds furniture, firepit & loungers cleanly)
+  const contactMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+  contactMat.colorNode = vec3(0.05, 0.04, 0.035);
+  contactMat.opacityNode = Fn(() => {
+    const q = uv().sub(0.5).mul(2.0);
+    const d = q.x.mul(q.x).add(q.y.mul(q.y)).clamp(0.0, 1.0);
+    return float(1.0).sub(smoothstep(float(0.12), float(1.0), d)).mul(0.34);
+  })();
+  const addContactShadow = (grp, w, d, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), contactMat);
+    m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.renderOrder = 1; grp.add(m); return m;
+  };
 
   addTo(archBaseGroup, new RoundedBoxGeometry(12.2, 0.26, 6.2, 2, 0.015), oakFloorMat, -0.6, 0.0, -3.4);
   addTo(archBaseGroup, new RoundedBoxGeometry(12.8, 0.24, 3.2, 2, 0.015), deckMat, -0.4, -0.02, 1.35);
@@ -2029,10 +2097,11 @@ async function boot() {
   for (let i = 0; i < 20; i++) addBoxTo(archWallsGroup, 0.055, 3.16, 0.055, cedarMat, -6.83, 1.65, -6.2 + i * 0.30);
   // Board-formed concrete chimney breast (anchors the indoor architectural fireplace!)
   addTo(archWallsGroup, new RoundedBoxGeometry(1.95, 3.45, 1.45, 2, 0.02), concreteMat, -4.65, 1.72, -6.45);
-  addBoxTo(archRoofGroup, 1.85, 0.12, 1.35, blackSteelMat, -4.65, 3.50, -6.45);
+  addBoxTo(archRoofGroup, 2.04, 0.14, 1.54, blackSteelMat, -4.65, 3.50, -6.45);
   addTo(archRoofGroup, new RoundedBoxGeometry(1.92, 1.38, 1.40, 2, 0.02), concreteMat, -4.65, 4.24, -6.45);
-  addTo(archRoofGroup, new THREE.CylinderGeometry(0.14, 0.14, 0.92, 16), blackSteelMat, -4.65, 5.32, -6.45);
-  addTo(archRoofGroup, new THREE.CylinderGeometry(0.24, 0.24, 0.05, 16), blackSteelMat, -4.65, 5.80, -6.45);
+  addBoxTo(archRoofGroup, 2.02, 0.09, 1.50, blackSteelMat, -4.65, 4.94, -6.45);
+  addTo(archRoofGroup, new THREE.CylinderGeometry(0.14, 0.14, 0.92, 16), blackSteelMat, -4.65, 5.36, -6.45);
+  addTo(archRoofGroup, new THREE.CylinderGeometry(0.24, 0.24, 0.05, 16), blackSteelMat, -4.65, 5.84, -6.45);
 
   for (const mx of [-6.45, -4.70, -2.95, 1.85, 3.55, 5.25]) addBoxTo(archGlassGroup, 0.06, 3.22, 0.085, blackSteelMat, mx, 1.72, -0.35);
   addBoxTo(archGlassGroup, 11.9, 0.07, 0.10, blackSteelMat, -0.6, 3.28, -0.35);
@@ -2050,12 +2119,36 @@ async function boot() {
   addTo(archRoofGroup, new THREE.BoxGeometry(10.8, 0.025, 0.06), coveMat, -0.5, 3.24, -6.02, false, false);
 
   const sharedFlameMat = makeVolumetricFlameMaterial();
-  // journey start: the boat comes out of the cave onto still water at the foot of the garden, then you step off at the bank
+  // journey start: the boat comes out of the cave onto living garden water at the foot of the garden, then you step off at the bank
   let rideBoat = null, rideWater = null;
   if (EMBED) {
     const wg = new THREE.PlaneGeometry(70, 26); wg.rotateX(-Math.PI / 2);
-    rideWater = new THREE.Mesh(wg, new THREE.MeshPhysicalMaterial({ color: 0x14302c, roughness: 0.07, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.05 }));
+    const rwMat = new THREE.MeshBasicNodeMaterial();
+    rwMat.colorNode = Fn(() => {
+      const p = positionWorld;
+      const r1 = sin(p.x.mul(2.1).add(p.z.mul(1.7)).add(time.mul(1.35))).mul(0.035);
+      const r2 = cos(p.z.mul(3.2).sub(p.x.mul(1.9)).add(time.mul(1.05))).mul(0.025);
+      const N = normalize(vec3(r1.negate(), float(1.0), r2.negate()));
+      const V = normalize(cameraPosition.sub(p));
+      const F = float(0.05).add(float(0.95).mul(pow(float(1.0).sub(max(dot(N, V), 0.0)), 4.2)));
+      const deep = vec3(0.035, 0.095, 0.09);
+      const refl = mix(vec3(0.18, 0.30, 0.24), vec3(0.76, 0.72, 0.64), clamp(F.mul(1.2), 0.0, 1.0));
+      const H = normalize(sunVec.add(V));
+      const spec = pow(max(dot(N, H), 0.0), 120.0).mul(1.4);
+      return mix(deep, refl, clamp(F.mul(0.78), 0.12, 0.84)).add(vec3(1.0, 0.90, 0.74).mul(spec));
+    })();
+    rideWater = new THREE.Mesh(wg, rwMat);
     rideWater.position.set(0, -0.56, 40.5); scene.add(rideWater);
+    // Warm honed stone stepping pads curving organically from the water bank up to the pool terrace
+    const stepGeo = new RoundedBoxGeometry(0.92, 0.05, 0.56, 2, 0.015);
+    for (let z = 25.2; z >= 9.6; z -= 1.35) {
+      const sx = 0.35 + Math.sin(z * 0.16) * 0.72;
+      const st = new THREE.Mesh(stepGeo, travertineMat);
+      st.position.set(sx, groundHeight(sx, z) + 0.01, z);
+      st.rotation.y = Math.cos(z * 0.16) * -0.14;
+      st.receiveShadow = true;
+      scene.add(st);
+    }
     // the same punt bow as the cave scene (nz-planting-studio/waitomo-glow-src buildBoat), in daylight timber
     const pts = [[-0.62, 0.5], [-0.6, -0.3], [-0.5, -1.1], [-0.28, -1.75], [0, -2.1], [0.28, -1.75], [0.5, -1.1], [0.6, -0.3], [0.62, 0.5]].map(([x, z]) => new THREE.Vector3(x, 0.36, z));
     const curve = new THREE.CatmullRomCurve3(pts);
@@ -2076,10 +2169,12 @@ async function boot() {
   let poolLid = null;
   if (EMBED) { const lg = new THREE.PlaneGeometry(12.6, 7.4); lg.rotateX(-Math.PI / 2); poolLid = new THREE.Mesh(lg, terrainMat); poolLid.position.set(-1.68, -0.338, 4.7); poolLid.receiveShadow = true; scene.add(poolLid); }
   const updateOutdoorFire = buildOutdoorFirePit(archBaseGroup, new THREE.Vector3(4.95, 0.12, 5.15), sharedFlameMat);
+  addContactShadow(archBaseGroup, 2.25, 2.25, 4.95, 0.126, 5.15);
   const updateIndoorFire = buildIndoorFireplace(archWallsGroup, new THREE.Vector3(-4.65, 0.13, -5.72), travertineMat, blackSteelMat, sharedFlameMat);
 
-  const loungeWarmLight = new THREE.PointLight(0xffdfb2, 4.4, 12.0, 1.4); loungeWarmLight.position.set(-1.1, 2.92, -3.2); archInteriorGroup.add(loungeWarmLight);
-  const kitchenWarmLight = new THREE.PointLight(0xffe2ba, 3.2, 10.0, 1.5); kitchenWarmLight.position.set(2.8, 2.85, -3.6); archInteriorGroup.add(kitchenWarmLight);
+  const loungeWarmLight = new THREE.PointLight(0xffdfb2, 4.0, 12.0, 1.45); loungeWarmLight.position.set(-1.1, 2.92, -3.2); archInteriorGroup.add(loungeWarmLight);
+  const cedarWashLight = new THREE.PointLight(0xffd6a6, 2.2, 7.5, 1.6); cedarWashLight.position.set(-4.8, 2.55, -2.8); archInteriorGroup.add(cedarWashLight);
+  const kitchenWarmLight = new THREE.PointLight(0xffddb0, 2.4, 9.5, 1.6); kitchenWarmLight.position.set(2.65, 2.75, -3.55); archInteriorGroup.add(kitchenWarmLight);
 
   // === REAL PLUSH PILED WOOL RUG (multi-shell tufted wool pile + double-line architectural border, matching pavilion/interior.js) ===
   const interiorHit = { label: 'Interior & Textiles Studio', path: '/architecture/interior-textiles-studio.html' };
@@ -2163,6 +2258,11 @@ async function boot() {
   originalChair.position.set(0.32, 0.145, -2.62);
   originalChair.rotation.y = -2.18;
   archInteriorGroup.add(originalChair);
+  // Subtle Room-at-Dawn contact grounding beneath primary interior pieces
+  addContactShadow(archInteriorGroup, 2.95, 1.35, -1.75, 0.168, -4.25);
+  addContactShadow(archInteriorGroup, 1.65, 1.02, -1.65, 0.168, -2.78);
+  addContactShadow(archInteriorGroup, 1.15, 1.15, 0.32, 0.168, -2.62);
+  addContactShadow(archInteriorGroup, 3.35, 1.45, 2.65, 0.136, -3.55);
 
   // Lazy-load Franklin (3.6 MB) only when the camera nears the pavilion interior
   let franklinGroup = null, franklinBaseScale = 1, franklinBaseY = 0.16, franklinLoading = false;
@@ -2279,10 +2379,11 @@ async function boot() {
     lg.add(new THREE.Mesh(new RoundedBoxGeometry(0.76, 0.08, 1.92, 3, 0.02), sofaTimber));
     const matL = new THREE.Mesh(new RoundedBoxGeometry(0.70, 0.09, 1.32, 4, 0.03), linenMat); matL.position.set(0, 0.08, 0.26); lg.add(matL);
     const backL = new THREE.Mesh(new RoundedBoxGeometry(0.70, 0.09, 0.62, 4, 0.03), linenMat); backL.position.set(0, 0.24, -0.64); backL.rotation.x = 0.52; lg.add(backL);
+    addContactShadow(archInteriorGroup, 2.25, 1.05, 4.85, 0.126, lz);
   }
 
   // === KATE'S DESIGNED NZ NATIVE COASTAL & DUNE PLANTING (clickable -> Landscape, Garden & Pool Pro!) ===
-  // Delicate Kōwhai framing trees + Nīkau + Ponga (big foreground Pōhutukawa REMOVED!)
+  // Delicate Kōwhai framing trees + Nīkau + Ponga (kept cleanly outside camera & pool sightline corridors!)
   const gardenGroup = new THREE.Group(); scene.add(gardenGroup);
   const gardenHit = { label: 'Landscape, Garden & Pool Pro', path: '/nz-planting-studio/assembl-landscape-pool-pro.html' };
   const barkTex = loadTex('pohutukawa-bark.webp', 2, 2, true);
@@ -2299,34 +2400,39 @@ async function boot() {
   planting.createBed([{ x: -11.6, z: -5.4 }, { x: -7.0, z: -5.2 }, { x: -7.0, z: 7.4 }, { x: -11.4, z: 7.2 }], COASTAL_COMPOSITION, 1.0, 0.72, 37);
   planting.createBed([{ x: -8.0, z: -10.2 }, { x: 7.2, z: -10.2 }, { x: 7.0, z: -6.9 }, { x: -7.8, z: -6.9 }], COASTAL_COMPOSITION, 0.95, 0.72, 71);
   if (EMBED) {
-    // Garden in bloom along the approach: pōhutukawa and kōwhai in flower over layered flowering beds, lawn path to the house
-    planting.addFeatureGroup('pohutukawa', [[-7.2, 12.6, 1.05], [8.6, 16.4, 1.1], [-8.4, 20.8, 0.95]]);
-    planting.addFeatureGroup('kowhai', [[5.4, 10.4, 1.0], [-4.8, 16.6, 0.95], [6.6, 21.8, 0.92], [-5.6, 9.6, 0.85]]);
-    planting.addFeatureGroup('tikouka', [[4.4, 19.2, 0.9]]);
-    planting.addFeatureGroup('ponga', [[-9.6, 15.2, 0.95], [10.4, 12.0, 0.9]]);
-    planting.createBed([{ x: -11.2, z: 8.4 }, { x: -1.9, z: 8.4 }, { x: -1.6, z: 23.5 }, { x: -11.0, z: 23.5 }], BLOOM_COMPOSITION, 0.55, 0.7, 53);
-    // low flowering drift across the middle of the lawn, below eye height, so narrow (phone) views are full of flower too
-    planting.createBed([{ x: 3.1, z: 8.4 }, { x: 12.6, z: 8.4 }, { x: 12.4, z: 23.5 }, { x: 3.4, z: 23.5 }], BLOOM_COMPOSITION, 0.55, 0.7, 89);
+    // Garden in bloom along the approach: pōhutukawa and kōwhai framing both flanks cleanly clear of the pool & camera path
+    planting.addFeatureGroup('pohutukawa', [[-7.6, 12.8, 1.02], [11.2, 17.6, 1.05], [-8.6, 21.0, 0.95]]);
+    planting.addFeatureGroup('kowhai', [[10.6, 10.2, 0.90], [-6.6, 17.0, 0.92], [7.2, 22.0, 0.92], [-7.4, 10.4, 0.88]]);
+    planting.addFeatureGroup('tikouka', [[5.6, 20.2, 0.9]]);
+    planting.addFeatureGroup('ponga', [[-9.8, 15.2, 0.95], [10.6, 12.6, 0.9]]);
+    planting.createBed([{ x: -11.2, z: 8.6 }, { x: -2.2, z: 8.6 }, { x: -1.8, z: 23.5 }, { x: -11.0, z: 23.5 }], BLOOM_COMPOSITION, 0.52, 0.72, 53);
+    planting.createBed([{ x: 3.4, z: 8.8 }, { x: 12.6, z: 8.8 }, { x: 12.4, z: 23.5 }, { x: 3.6, z: 23.5 }], BLOOM_COMPOSITION, 0.52, 0.72, 89);
   } else {
   planting.createBed([{ x: -10.5, z: 8.2 }, { x: 11.5, z: 8.2 }, { x: 12.0, z: 14.5 }, { x: -10.0, z: 14.5 }], DUNE_DRIFT_COMPOSITION, 1.05, 0.75, 53);
   planting.createBed([{ x: -9.5, z: 15.2 }, { x: 10.5, z: 15.2 }, { x: 10.0, z: 22.5 }, { x: -9.0, z: 22.5 }], DUNE_DRIFT_COMPOSITION, 0.82, 0.78, 89);
   }
   planting.syncInstances();
   if (EMBED) {
-    // instanced flower meadow: painted drifts along the path and around the house site, one draw call per species
-    const md = buildMeadow({ region: { x0: -13, x1: 13.5, z0: -9.5, z1: 27.4 }, groundFn: groundHeight, sunDir, seed: 11, count: isMobile ? 16000 : 42000,
-      keep: (x, z) => !(x > -8.0 && x < 7.0 && z > -7.6 && z < 8.4) && !(Math.abs(x - 0.4) < 0.85 && z > 8.4) && groundHeight(x, z) > -0.5 });
+    // instanced flower meadow: painted coastal drifts along the curving stone path, optimised counts for silky 60fps
+    const pathX = (z) => 0.35 + Math.sin(z * 0.16) * 0.72;
+    const md = buildMeadow({ region: { x0: -13, x1: 13.5, z0: -9.5, z1: 27.0 }, groundFn: groundHeight, sunDir, seed: 11, count: isMobile ? 8500 : 22000,
+      keep: (x, z) => !(x > -8.0 && x < 7.2 && z > -7.6 && z < 8.6) && !(Math.abs(x - pathX(z)) < 1.15 && z > 8.4) && groundHeight(x, z) > -0.5 });
     gardenGroup.add(md.group);
   }
   gardenGroup.traverse(n => { if (n.isMesh) n.userData.showcase = gardenHit; });
 
+  // Exclude grass directly on stepping pads so blades never poke through the honed stone
+  const stepPads = [];
+  if (EMBED) { for (let z = 25.2; z >= 9.6; z -= 1.35) stepPads.push([0.35 + Math.sin(z * 0.16) * 0.72, z]); }
   const isGrassExcluded = (x, z) => {
-    if (x > -7.0 && x < 6.7 && z > -6.8 && z < 7.3) return true;
+    if (x > -7.0 && x < 6.9 && z > -6.8 && z < 7.6) return true;
     if (z > 9.5 && !EMBED) return true; // Keep foreground coastal dunes pure golden sand + native dune drifts!
+    if (EMBED && z > 8.2 && Math.abs(x - (0.35 + Math.sin(z * 0.16) * 0.72)) > 2.4) return true;
+    for (const [sx, sz] of stepPads) if (Math.abs(x - sx) < 0.56 && Math.abs(z - sz) < 0.36) return true;
     for (const b of planting.beds) if (pointInPolygon(x, z, b.points)) return true;
     return false;
   };
-  buildFineGrassField(gardenGroup, groundHeight, isGrassExcluded, sunDir, isMobile ? (EMBED ? 2600 : 1600) : (EMBED ? 7000 : 4200));
+  buildFineGrassField(gardenGroup, groundHeight, isGrassExcluded, sunDir, isMobile ? (EMBED ? 2400 : 1600) : (EMBED ? 6400 : 4200));
   buildCushionMoss(gardenGroup, groundHeight, [[7.2, 4.9, 1.5, 30], [8.1, 3.6, 1.1, 20], [-9.8, 2.5, 1.6, 30], [-8.2, 5.4, 1.2, 22]]);
 
   // Proper Meshed, Rigged Manu Birds (Tūī, Kōtare, Pīwakawaka) flying gracefully over the coastal dunes & pavilion!
@@ -2395,18 +2501,18 @@ async function boot() {
 
   // === SCROLL CHOREOGRAPHY: Coastal Sand Dunes Fly-In -> Flying Manu & Delicate Kōwhai -> House Builds Itself -> Pool, Garden & Yacht -> Interior, Fireplace & Aquascape ===
   const camPath = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(2.8, 3.3, 24.5),    // Opening low over golden coastal sand dunes, arriving toward the pavilion!
-    new THREE.Vector3(-2.4, 3.8, 15.2),   // Gliding past dune drifts & flying Manu, bay + luxury yacht visible to left
-    new THREE.Vector3(6.8, 5.0, 9.6),     // Elevated architectural reveal (house builds itself from floor plan)
-    new THREE.Vector3(4.8, 2.2, 9.4),     // Infinity pool, fire pit, native beds & yacht vista
-    new THREE.Vector3(1.55, 1.55, -0.45)  // Inside the pavilion: indoor fireplace, piled wool rug, Franklin & hyper-real aquascape
+    new THREE.Vector3(2.8, 3.3, 24.5),    // Opening low over golden coastal sand dunes / garden approach
+    new THREE.Vector3(-2.4, 3.8, 15.2),   // Gliding past coastal drifts & framing kōwhai/pōhutukawa
+    new THREE.Vector3(6.6, 4.9, 9.8),     // Elevated architectural reveal (house builds itself from floor plan)
+    new THREE.Vector3(5.6, 2.35, 9.2),    // Clean hero angle: fire pit terrace, turquoise caustic pool, deck & pavilion
+    new THREE.Vector3(1.55, 1.55, -0.45)  // Inside the pavilion: indoor fireplace, piled wool rug, Franklin & aquascape
   ], false, 'centripetal');
 
   const lookPath = new THREE.CatmullRomCurve3([
     new THREE.Vector3(-0.4, 1.5, 3.5),
     new THREE.Vector3(-1.4, 2.0, 1.2),
     new THREE.Vector3(-0.6, 1.3, -2.8),
-    new THREE.Vector3(-1.2, 0.35, 4.4),
+    new THREE.Vector3(-1.1, 0.95, 2.4),
     new THREE.Vector3(-2.15, 1.22, -4.8)
   ], false, 'centripetal');
 
@@ -2467,7 +2573,7 @@ async function boot() {
     inside: makeAssembly(archInteriorGroup, 'grow', 0, (m) => m.position.x, 0.5)
   });
 
-  const waterPos = new THREE.Vector3(), waterLook = new THREE.Vector3(), fwdH = new THREE.Vector3();
+  const waterPos = new THREE.Vector3(), waterLook = new THREE.Vector3(), fwdH = new THREE.Vector3(), boatLookV = new THREE.Vector3();
   const buildPos = new THREE.Vector3(), buildLook = new THREE.Vector3(), tankPos = new THREE.Vector3(-1.65, 1.62, isPortrait() ? -2.2 : -4.0), tankLook = new THREE.Vector3(-1.65, 1.62, -6.04);
   const clock = new THREE.Clock(), camPos = new THREE.Vector3(), lookPos = new THREE.Vector3(), projV = new THREE.Vector3();
   const heroPoster = document.getElementById('hero-poster');
@@ -2510,7 +2616,7 @@ async function boot() {
       if (rideBoat) {
         // the boat carries you to the bank (z 28.6) and stays there when you step off
         fwdH.set(lookPos.x - camPos.x, 0, lookPos.z - camPos.z).normalize();
-        if (camPos.z > 28.6 && ww > 0.02) { rideBoat.position.set(camPos.x, -0.56, camPos.z).addScaledVector(fwdH, 0.15); rideBoat.lookAt(rideBoat.position.clone().sub(fwdH)); rideBoat.rotateZ(Math.sin(t * 0.4 + 0.6) * 0.02 * ww); rideBoat.position.y += Math.sin(t * 0.6) * 0.016 * ww; }
+        if (camPos.z > 28.6 && ww > 0.02) { rideBoat.position.set(camPos.x, -0.56, camPos.z).addScaledVector(fwdH, 0.15); boatLookV.copy(rideBoat.position).sub(fwdH); rideBoat.lookAt(boatLookV); rideBoat.rotateZ(Math.sin(t * 0.4 + 0.6) * 0.02 * ww); rideBoat.position.y += Math.sin(t * 0.6) * 0.016 * ww; }
         rideBoat.visible = smoothScroll < 0.16;
       }
     }

@@ -18,11 +18,12 @@ a { color: inherit; }
 
 /* liquid glass: dark and light */
 .glass {
-  background: linear-gradient(180deg, rgba(58, 26, 52, 0.46), rgba(36, 11, 33, 0.40));
+  background: linear-gradient(180deg, rgba(42, 18, 38, 0.58), rgba(24, 9, 22, 0.52));
   -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
-  border: 1px solid rgba(245, 241, 242, 0.22);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 14px 36px rgba(11, 6, 9, 0.28);
+  border: 1px solid rgba(245, 241, 242, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 14px 36px rgba(11, 6, 9, 0.32);
 }
+a:focus-visible, button:focus-visible { outline: 2px solid #f5dbe4; outline-offset: 2px; }
 .glass-light {
   background: linear-gradient(180deg, rgba(255, 253, 251, 0.80), rgba(245, 241, 242, 0.70));
   -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%);
@@ -101,8 +102,27 @@ a { color: inherit; }
 .btn-ghost:hover { border-color: var(--chalk); background: rgba(245, 241, 242, 0.08); }
 
 /* the scroll track that drives chapters 1 to 4 */
-.track { position: relative; height: 1500vh; z-index: 1; pointer-events: none; }
+.track { position: relative; height: 1200vh; z-index: 1; pointer-events: none; }
 .anchor { position: absolute; left: 0; width: 1px; height: 1px; }
+
+/* discreet chapter jump rail (desktop) */
+.chapters {
+  position: fixed; z-index: 14; right: clamp(12px, 1.8vw, 24px); top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 1px; padding: 5px; border-radius: 14px;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.chapters.off { opacity: 0; pointer-events: none; transform: translateY(-50%) translateX(12px); }
+.chapters button {
+  appearance: none; border: 0; background: transparent; color: rgba(245, 241, 242, 0.66);
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase;
+  display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 9px;
+  cursor: pointer; text-align: left; white-space: nowrap; transition: background 0.16s ease, color 0.16s ease;
+}
+.chapters button span { opacity: 0.50; }
+.chapters button:hover { color: #fff; background: rgba(245, 241, 242, 0.10); }
+.chapters button.on { background: rgba(245, 241, 242, 0.18); color: #fff; }
+.chapters button.on span { color: #e8cfd5; opacity: 1; }
+@media (max-width: 980px) { .chapters { display: none; } }
 
 /* paper: tools and close */
 .paper { position: relative; z-index: 20; background: var(--paper); color: var(--plum); }
