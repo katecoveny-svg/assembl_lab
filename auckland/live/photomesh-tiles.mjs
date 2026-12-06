@@ -6,7 +6,7 @@
 import * as T from 'three';
 import { ORIGIN, fromNZTM } from './transit.js';
 
-const STORAGE_KEY = 'assembl_google_tiles_key';
+// No API key ever lives in this file, the URL or browser storage: every request goes through /api/google-tiles.
 // NZGeoid2016 undulation in Auckland (~+34.2 m above WGS84 ellipsoid) so harbour sea level sits flush at y = 0.
 const AUCKLAND_GEOID_OFFSET_M = 34.2;
 
@@ -91,19 +91,6 @@ export async function checkCloudflareTilesProxy() {
   }
 }
 
-export function getSavedGoogleTilesKey() {
-  const qKey = new URLSearchParams(location.search).get('gkey');
-  if (qKey && qKey.trim()) return qKey.trim();
-  try { return (localStorage.getItem(STORAGE_KEY) || '').trim(); } catch { return ''; }
-}
-
-export function saveGoogleTilesKey(key) {
-  try {
-    if (key && key.trim()) localStorage.setItem(STORAGE_KEY, key.trim());
-    else localStorage.removeItem(STORAGE_KEY);
-  } catch {}
-}
-
 export function createPhotoMeshController({ scene, camera, renderer, onAttribution, onStatus }) {
   const wrapper = new T.Group();
   wrapper.name = 'google_photorealistic_3d_tiles';
@@ -131,13 +118,11 @@ export function createPhotoMeshController({ scene, camera, renderer, onAttributi
     return dracoLoader;
   }
 
-  async function enable({ useProxy = false, apiKey = '' } = {}) {
+  async function enable() {
     disable();
     onStatus?.('Connecting to Google Photorealistic 3D Tiles…');
 
-    const rootUrl = useProxy
-      ? '/api/google-tiles?path=/v1/3dtiles/root.json'
-      : `https://tile.googleapis.com/v1/3dtiles/root.json?key=${encodeURIComponent(apiKey)}`;
+    const rootUrl = '/api/google-tiles?path=/v1/3dtiles/root.json';
 
     const [tilesMod, draco] = await Promise.all([
       import('https://esm.sh/3d-tiles-renderer@0.4.11?external=three'),
@@ -155,15 +140,6 @@ export function createPhotoMeshController({ scene, camera, renderer, onAttributi
         loader.setDRACOLoader(draco);
         tiles.manager.addHandler(/\.(gltf|glb)$/i, loader);
       }
-    }
-
-    // If calling Google directly with a user-supplied browser key, propagate ?key= onto sub-requests
-    if (!useProxy && apiKey) {
-      tiles.preprocessURL = (uri) => {
-        const u = new URL(uri, 'https://tile.googleapis.com');
-        if (!u.searchParams.has('key')) u.searchParams.set('key', apiKey);
-        return u.toString();
-      };
     }
 
     tiles.errorTarget = 8; // Crisp photogrammetry detail without overloading mobile GPUs
@@ -208,7 +184,7 @@ export function createPhotoMeshController({ scene, camera, renderer, onAttributi
       const text = attrs.map((a) => a?.value || '').filter(Boolean).join(' · ');
       if (text !== lastAttr) {
         lastAttr = text;
-        onAttribution?.(text || '© Google');
+        onAttribution?.(text || 'Google');
       }
     }
   }

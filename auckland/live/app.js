@@ -4,12 +4,17 @@ import * as X from './transit.js';
 import { nearbyStops, readSavedStops } from './passenger.js';
 import { SCHOOL_ROUTES, AT_SCHOOL_TIMETABLE } from './at-school-routes.js';
 import { statusColour } from './status.js';
-import { checkCloudflareTilesProxy, getSavedGoogleTilesKey, saveGoogleTilesKey } from './photomesh-tiles.mjs';
+import { checkCloudflareTilesProxy } from './photomesh-tiles.mjs';
+import { createLidarIntro } from './lidar-intro.mjs';
+import { heroPose, HERO_EMBED_ORIGIN_OK } from './hero-path.mjs';
 
 const POSITIONS_URL = 'https://wurwcrgxjjwqdaxqceey.supabase.co/functions/v1/bus-positions';
 const AT_LIVE_URL = 'https://wurwcrgxjjwqdaxqceey.supabase.co/functions/v1/at-live';
 const DATA = new URL('./data/', import.meta.url).href;
 const qs = new URLSearchParams(location.search);
+// ?embed=hero: homepage hero mode. No chrome, poster first, the parent page drives the camera (see landing/EMBED.md).
+const EMBED = qs.get('embed') === 'hero';
+if (EMBED) document.body.classList.add('embed');
 const phone = matchMedia('(max-width: 899px)').matches || matchMedia('(pointer: coarse)').matches;
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -35,7 +40,7 @@ const canvas = $('#scene');
 const [routesJson, stopsJson] = await Promise.all([fetch(DATA + 'routes.json').then((r) => r.json()), fetch(DATA + 'stops.json').then((r) => r.json())]);
 S.index = X.buildIndex(routesJson, stopsJson, SCHOOL_ROUTES); S.gtfs = routesJson;
 const mode = qs.get('view');
-const listOnly = mode === 'list' || (mode !== '3d' && (phone || matchMedia('(prefers-reduced-motion: reduce)').matches));
+const listOnly = !EMBED && (mode === 'list' || (mode !== '3d' && (phone || matchMedia('(prefers-reduced-motion: reduce)').matches)));
 const switchView = $('#switch-view');
 const alternate = new URL(location.href);
 alternate.searchParams.set('view', listOnly ? '3d' : 'list');
@@ -43,7 +48,7 @@ switchView.href = alternate.href;
 switchView.textContent = listOnly ? 'Open 3D city' : 'Use list view';
 document.body.classList.toggle('list-only', listOnly);
 if (!listOnly) try {
-  const { createWorld } = await import('./scene.js?v=20261130a');
+  const { createWorld } = await import('./scene.js?v=20261206a');
   S.world = await createWorld(canvas, { phone, capture: qs.has('capture'), timeMs: skyMs });
   window.liveWorld = S.world;
 } catch (e) { console.error(e); document.body.classList.add('list-only'); switchView.textContent = 'Retry 3D city'; alternate.searchParams.set('view', '3d'); switchView.href = alternate.href; $('#detail').innerHTML = `<p class="note warn">The 3D city could not start in this browser (${esc(e.message)}). The search and lists below still work.</p>`; }
@@ -555,79 +560,71 @@ if (aklStillBtn) {
   });
 }
 
-// ── Google Photorealistic 3D Tiles toggle wiring (Cloudflare /api/google-tiles or user Map Tiles key)
+// ── The look: LiDAR points first, then the free photo city (LINZ aerial on LINZ heights), then Google 3D only when the
+// site has a server-side key. No key is ever asked for, stored or sent by this page.
 {
+  const w = S.world;
   const btn = document.getElementById('photo-3d-btn');
-  const pop = document.getElementById('photo-3d-popover');
-  const closeBtn = document.getElementById('p3d-close');
-  const keyInput = document.getElementById('p3d-key');
-  const connectBtn = document.getElementById('p3d-connect');
-  const msgEl = document.getElementById('p3d-msg');
-
-  let proxyReady = null;
-
-  async function activatePhoto3D(worldObj, { useProxy = false, apiKey = '' } = {}) {
-    if (!worldObj || typeof worldObj.setPhotoMesh !== 'function') return;
-    worldObj.setPhotoCallbacks({
-      onStatus: (s) => { if (msgEl) msgEl.textContent = s; },
-      onAttribution: (attr) => {
-        const t = document.getElementById('truth-live');
-        if (t && attr && !t.textContent.includes('Google')) {
-          t.textContent = `${t.textContent} · 3D Tiles ${attr}`;
-        }
-      }
-    });
-    await worldObj.setPhotoMesh(true, { useProxy, apiKey });
-    if (btn) btn.setAttribute('aria-pressed', 'true');
-    if (pop) pop.hidden = true;
+  const gAttr = document.getElementById('g-attr');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lookParam = qs.get('look'); // ?look=0..1 holds the LiDAR → photo mix (for stills)
+  let intro = null;
+  if (w && qs.get('intro') !== '0') {
+    try { intro = createLidarIntro({ scene: w.scene, camera: w.camera, ground: w.ground, buildings: w.buildings, phone }); w.addTick((t) => intro.tick(t)); }
+    catch (e) { console.warn('LiDAR look skipped:', e); }
   }
-
-  if (closeBtn && pop) closeBtn.addEventListener('click', () => { pop.hidden = true; });
-
-  if (btn) {
-    btn.addEventListener('click', async () => {
-      const worldObj = S.world || window.liveWorld;
-      if (!worldObj || typeof worldObj.setPhotoMesh !== 'function') return;
-
-      if (worldObj.photoMeshActive) {
-        await worldObj.setPhotoMesh(false);
-        btn.setAttribute('aria-pressed', 'false');
-        if (pop) pop.hidden = true;
-        return;
-      }
-
-      if (proxyReady === null) {
-        const st = await checkCloudflareTilesProxy();
-        proxyReady = Boolean(st && st.configured);
-      }
-      if (proxyReady) {
-        try { await activatePhoto3D(worldObj, { useProxy: true }); return; }
-        catch (err) { if (msgEl) msgEl.textContent = String(err?.message || err); }
-      }
-
-      const saved = getSavedGoogleTilesKey();
-      if (saved) {
-        try { await activatePhoto3D(worldObj, { useProxy: false, apiKey: saved }); return; }
-        catch (err) { if (msgEl) msgEl.textContent = String(err?.message || err); }
-      }
-
-      if (pop) {
-        pop.hidden = false;
-        if (keyInput) keyInput.focus();
-      }
-    });
+  let googleOn = false;
+  async function setGoogle(on) {
+    if (!w) return;
+    try {
+      w.setPhotoCallbacks({ onAttribution: (txt) => { if (gAttr) { gAttr.querySelector('span').textContent = txt || 'Google'; gAttr.hidden = !txt; } } });
+      await w.setPhotoMesh(on);
+      googleOn = on;
+    } catch (e) { console.warn('Google 3D tiles unavailable, staying on the free city:', e?.message || e); googleOn = false; await w.setPhotoMesh(false).catch(() => {}); }
+    if (btn) { btn.setAttribute('aria-pressed', String(googleOn)); btn.textContent = googleOn ? 'Google 3D' : 'Open-data city'; }
+    if (gAttr && !googleOn) gAttr.hidden = true;
   }
+  if (btn) { btn.hidden = true; btn.onclick = () => setGoogle(!googleOn); }
+  const googleReady = (w && !EMBED && qs.get('google') !== '0') ? checkCloudflareTilesProxy().then((st) => !!st?.configured) : Promise.resolve(false);
 
-  if (connectBtn && keyInput) {
-    connectBtn.addEventListener('click', async () => {
-      const k = keyInput.value.trim();
-      if (!k) { if (msgEl) msgEl.textContent = 'Paste a Google Maps Map Tiles API key first.'; return; }
-      saveGoogleTilesKey(k);
-      if (msgEl) msgEl.textContent = 'Streaming Google 3D Tiles…';
-      try {
-        await activatePhoto3D(S.world || window.liveWorld, { useProxy: false, apiKey: k });
-      } catch (err) {
-        if (msgEl) msgEl.textContent = `Could not load tiles: ${err?.message || err}`;
+  if (w && intro) {
+    if (lookParam != null && Number.isFinite(+lookParam)) intro.set(+lookParam);
+    else if (EMBED) intro.set(0);
+    else if (reduced) intro.set(1);
+    else { w.setView(w.views.overview); w.flyCinematic(w.views.waterfront); intro.play({ delay: 700, ms: 2600 }); }
+    // Fly in replays the LiDAR look on its way down
+    const flyIn = document.getElementById('fly-in');
+    const old = flyIn?.onclick;
+    if (flyIn) flyIn.onclick = (e) => { if (!w.flying && !flightSelected() && !reduced) { intro.set(0); intro.play({ delay: 500, ms: 2400 }); w.setView(w.views.overview); } old?.call(flyIn, e); };
+  }
+  function flightSelected() { return S.sel?.kind === 'stop' || S.sel?.kind === 'vehicle'; }
+  // Google 3D, if the owner has added the key in Cloudflare: switched on after the intro, never in the hero embed
+  googleReady.then(async (ok) => {
+    if (!ok || !btn) return;
+    btn.hidden = false;
+    const wait = () => new Promise((r) => { const f = () => (!intro || intro.done ? r() : setTimeout(f, 300)); f(); });
+    await wait(); await setGoogle(true);
+  });
+
+  // ── homepage hero embed
+  if (EMBED && w) {
+    w.controls.enabled = false;
+    let heroT = Number(qs.get('t') ?? 0) || 0, dirty = true;
+    addEventListener('message', (e) => {
+      if (!HERO_EMBED_ORIGIN_OK(e.origin) || !e.data || e.data.type !== 'assembl-hero-scroll') return;
+      const t = Number(e.data.t); if (Number.isFinite(t)) { heroT = Math.min(1, Math.max(0, t)); dirty = true; }
+    });
+    w.addTick(() => {
+      if (!dirty) return; dirty = false;
+      const pose = heroPose(heroT, w.views);
+      w.controls.target.set(...pose.t); w.camera.position.set(...pose.p); w.camera.lookAt(...pose.t);
+      if (intro && lookParam == null) intro.set(pose.look);
+    });
+    let n = 0; const un = w.addTick(() => {
+      if (++n === 4) {
+        document.body.classList.add('ready');
+        if (parent !== window) parent.postMessage({ type: 'assembl-hero-ready' }, '*');
+        un();
       }
     });
   }

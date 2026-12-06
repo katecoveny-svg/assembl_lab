@@ -72,3 +72,10 @@ Route and stop links open independently of weather, trip updates, and the planne
 The Lab ferry cover is a cropped browser capture from Auckland Live on 27 November 2026 NZDT. Auckland Transport reported vehicle 512000532 on the MTIA route five seconds before the captured detail view. The hull and interior are original representative geometry drawn by assembl. The picture records one report. Open the tool for current positions.
 
 Contains Auckland Transport data, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). City and harbour geography uses [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), LINZ terrain and Auckland Council aerial imagery credited above. The distant Ferry Building includes the façade texture adapted from [Alexander Klink’s harbour photograph](https://commons.wikimedia.org/wiki/File:Auckland_Ferry_Terminal_from_Harbour.jpg), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+
+## LiDAR look and Google 3D tiles (Dec 2026)
+
+- The opening LiDAR look is drawn from the same ground and building meshes as the city (random points on their
+  surfaces). It is a style, not a separate laser survey; nothing extra is downloaded.
+- Google Photorealistic 3D Tiles are optional and only switch on when the site owner has put `GOOGLE_MAPS_API_KEY` in
+  Cloudflare. The page never asks for or stores a key. See `GOOGLE-TILES.md`.

@@ -191,3 +191,27 @@ button.row { width: 100%; background: transparent; text-align: left; border: 0; 
 .p3d-row input { flex: 1; min-width: 0; border: 1px solid rgba(36, 11, 33, 0.18); border-radius: 10px; padding: 8px 10px; background: #FFFDFB; font-size: 13px; }
 .p3d-row button { border: 0; border-radius: 10px; padding: 8px 14px; background: #240B21; color: #FFFDFB; font-weight: 500; cursor: pointer; font-size: 13px; }
 .p3d-msg { margin-top: 7px; font: 400 11.5px/1.35 var(--mono); color: #654A4E; }
+
+/* ── Dec 2026: assembl brand glass (deep plum, chalk), credit lines, homepage hero embed ───────────────────────────── */
+:root { --ink: #240B21; --ink-2: #654A4E; --muted: #654A4E; --glass: rgba(245, 241, 242, 0.78); --glass-dark: rgba(36, 11, 33, 0.72); --line: rgba(36, 11, 33, 0.12); --accent: #916A70; }
+html, body { background: #240B21; }
+.modes button, .views button { background: var(--glass); color: var(--ink); border: 1px solid rgba(255,255,255,.55); box-shadow: 0 6px 22px rgba(36,11,33,.16), inset 0 1px 0 rgba(255,255,255,.7); backdrop-filter: blur(16px) saturate(1.25); -webkit-backdrop-filter: blur(16px) saturate(1.25); }
+.modes button[aria-pressed="true"], .views button[aria-pressed="true"] { background: #240B21; color: #F5F1F2; border-color: rgba(36,11,33,.6); }
+.panel { background: var(--glass); border: 1px solid rgba(255,255,255,.5); box-shadow: 0 18px 50px rgba(36,11,33,.22), inset 0 1px 0 rgba(255,255,255,.65); }
+.truth { background: rgba(36, 11, 33, .88); color: #F5F1F2; }
+#q:focus-visible { box-shadow: 0 0 0 3px rgba(145,106,112,.5), 0 6px 24px rgba(36,11,33,.18); }
+.credit, .g-attr { position: fixed; z-index: 6; margin: 0; padding: 3px 8px; border-radius: 6px; font: 10px/1.3 var(--mono); color: #F5F1F2; background: rgba(36,11,33,.55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); pointer-events: auto; }
+.credit { left: 10px; bottom: calc(34px + var(--safe-b)); max-width: calc(100vw - 20px); }
+.credit a { color: #F5F1F2; }
+.g-attr { right: 10px; bottom: calc(58px + var(--safe-b)); max-width: 60vw; }
+.g-logo { font: 600 12px/1 'Instrument Sans', Arial, sans-serif; letter-spacing: -.01em; color: #fff; margin-right: 4px; }
+.poster { display: none; }
+@media (min-width: 900px) { .credit { left: auto; right: 16px; bottom: 40px; } .g-attr { bottom: 62px; } .views { bottom: 84px; } .panel.small ~ .views { bottom: 84px; } }
+body.list-only .credit, body.list-only .g-attr { display: none; }
+
+/* hero embed: the city only, poster first, the licence credit stays */
+body.embed .top, body.embed .panel, body.embed .views, body.embed .status-key, body.embed .truth, body.embed #weather, body.embed #label, body.embed .g-attr { display: none !important; }
+body.embed .credit { left: 10px; right: auto; bottom: 10px; }
+body.embed #scene { pointer-events: none; }
+body.embed .poster { display: block; position: fixed; inset: 0; z-index: 2; background: #240B21 url('/catalogue/shots/auckland__live.webp') center / cover no-repeat; transition: opacity .9s ease; }
+body.embed.ready .poster { opacity: 0; pointer-events: none; }
