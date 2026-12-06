@@ -793,7 +793,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
   }
 
   // ---------------------------------------------------------------- loop
-  let running = true, last = 0, frames = 0, onFrame = null;
+  let running = true, last = 0, frames = 0, onFrame = null; const ticks = new Set();
   let lastReflect = -Infinity;
   const reflectedAt = new T.Vector3(Infinity, 0, 0), reflectedTarget = new T.Vector3(Infinity, 0, 0);
   const loop = (t) => {
@@ -866,6 +866,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
       }
     }
     photoMesh.update();
+    for (const f of ticks) f(t);
     renderer.render(scene, camera); onFrame?.();
   };
   requestAnimationFrame(loop);
@@ -885,7 +886,8 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     renderer, scene, camera, controls, heightAt, isLand, setTime, setLightPreset, setVehicles, pick, screenOf, showRoute, showStop, flyTo, flyCinematic, stopFlight, views, setView,
     get flying() { return !!cinematic; },
     get sun() { return sunState; }, get frames() { return frames; }, set onFrame(f) { onFrame = f; },
-    setPhotoMesh,
+    setPhotoMesh, ground, buildings, phone,
+    addTick(f) { ticks.add(f); return () => ticks.delete(f); },
     get photoMeshActive() { return photoMesh.isActive(); },
     setPhotoCallbacks({ onAttribution, onStatus } = {}) { photoAttrCallback = onAttribution || null; photoStatusCallback = onStatus || null; },
     select(id) { selectedId = id; follow = id; busFollow = false; },

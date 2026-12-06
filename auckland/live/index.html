@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1d2730">
+<meta name="theme-color" content="#240B21">
 <title>Auckland Live · find your bus, train or ferry · assembl Lab</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232f4838'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23e8e7e2'/%3E%3C/svg%3E" />
 <meta name="description" content="Find your bus, train or ferry in Tāmaki Makaurau Auckland and see where it is in 3D right now, from Auckland Transport's live data.">
@@ -54,26 +54,18 @@
 </details>
 
 <div class="views" role="group" aria-label="Camera">
-  <button id="fly-in" type="button" title="Cinematic camera move to the waterfront or selected stop">Fly in</button><button data-view="harbour">Harbour</button><button data-view="city">City</button><button data-view="ferry-building">Ferry Building</button><button data-view="overview">Central</button><button data-view="region" title="Zoom out across Greater Auckland to see all live buses">All Auckland</button><button id="light-mode" type="button" title="Cycle between live Auckland sun, Golden Hour, and crisp Daylight">☀ Light: Live</button><button id="photo-3d-btn" type="button" aria-pressed="false" title="Stream real Google Photorealistic 3D Tiles across Auckland">Photo 3D</button><button id="akl-still" type="button" title="Save clean PNG still of Auckland live">📷 Still</button>
+  <button id="fly-in" type="button" title="Cinematic camera move to the waterfront or selected stop">Fly in</button><button data-view="harbour">Harbour</button><button data-view="city">City</button><button data-view="ferry-building">Ferry Building</button><button data-view="overview">Central</button><button data-view="region" title="Zoom out across Greater Auckland to see all live buses">All Auckland</button><button id="light-mode" type="button" title="Cycle between live Auckland sun, Golden Hour, and crisp Daylight">☀ Light: Live</button><button id="photo-3d-btn" type="button" aria-pressed="false" hidden title="Switch between Google Photorealistic 3D Tiles and the open-data photo city">Google 3D</button><button id="akl-still" type="button" title="Save clean PNG still of Auckland live">📷 Still</button>
 </div>
 <div id="weather" class="chip weather" hidden></div>
 
-<div id="photo-3d-popover" class="p3d-pop" hidden role="dialog" aria-label="Google Photorealistic 3D Tiles setup">
-  <div class="p3d-head">
-    <strong>Photo 3D · Google 3D Tiles</strong>
-    <button type="button" id="p3d-close" aria-label="Close">×</button>
-  </div>
-  <p class="p3d-copy">Streams real photogrammetric 3D buildings &amp; terrain across Auckland under the live buses, trains and ferries. Add <code>GOOGLE_MAPS_API_KEY</code> in Cloudflare Pages, or paste a Google Map Tiles API key below to test now:</p>
-  <div class="p3d-row">
-    <input id="p3d-key" type="password" autocomplete="off" placeholder="AIza… (Google Map Tiles API key)">
-    <button type="button" id="p3d-connect">Enable</button>
-  </div>
-  <div id="p3d-msg" class="p3d-msg"></div>
-</div>
+
+<div id="poster" class="poster" aria-hidden="true"></div>
+<p id="credit" class="credit">Aerial photos: Auckland Council 0.075 m (2024–25) · heights: LINZ LiDAR and DEM · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
+<p id="g-attr" class="g-attr" hidden><b class="g-logo" aria-label="Google">Google</b> <span></span></p>
 
 <footer id="truth" class="truth" role="contentinfo"><span id="truth-live">Positions: loading…</span><details class="data-sources"><summary>Data sources</summary><div id="source-detail"></div></details></footer>
 
 <noscript><p class="noscript">This page needs JavaScript and WebGL to show the city.</p></noscript>
-<script type="module" src="./app.js?v=20261130a"></script>
+<script type="module" src="./app.js?v=20261206a"></script>
 </body>
 </html>

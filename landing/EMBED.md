@@ -57,3 +57,34 @@ Iframe → parent:
 ```
 
 Checks: `/landing/?embed=hero&still=0.5` holds the flight at t = 0.5 with every tile loaded (it's for stills).
+
+---
+
+# Auckland Live: hero embed contract
+
+Page: `/auckland/live/?embed=hero` (or `https://lab.assembl.co.nz/auckland/live/?embed=hero`).
+
+What it shows: the Auckland Live city only: the open-data photo city (Auckland Council 0.075 m aerial photos on LINZ
+heights, 3D buildings, harbour water) with the live buses, trains and ferries moving on it. No search, panels, buttons or
+status bar. The small CC BY 4.0 credit line stays bottom left (licence requirement; don't cover or crop it). Google 3D
+tiles are never used in this mode, so it costs nothing.
+
+Loading: a poster (`/catalogue/shots/auckland__live.webp`) paints first; the 3D city fades in over it once a few frames
+have drawn. If WebGL fails the poster stays.
+
+## Messages
+
+Parent → iframe: `{ type: 'assembl-hero-scroll', t }`, `t` from 0 to 1 (clamped). Same allowed origins as the LiDAR
+flight: `assembl.co.nz`, `*.assembl.co.nz`, `*.pages.dev`, `*.assembl-studio.workers.dev`, `localhost`, `127.0.0.1`.
+
+Iframe → parent: `{ type: 'assembl-hero-ready' }` once the city has drawn (sent once, target `'*'`).
+
+| t | camera |
+|---|---|
+| 0.00 | Harbour, in the LiDAR look (fine points over deep plum) |
+| 0.00–0.18 | the points thin out and the photo city comes up underneath |
+| 0.50 | City (Sky Tower and the CBD) |
+| 1.00 | Ferry Building, close in |
+
+Checks: `?embed=hero&t=0.5` holds the camera at that point without any messages; `&look=0` or `&look=1` pins the LiDAR /
+photo mix (for stills).
