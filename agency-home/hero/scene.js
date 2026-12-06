@@ -768,8 +768,8 @@ function addLeafCluster(b, at, out, P, rand, crownC, tipVal) {
   }
   // flowers at the tips: pōhutukawa crimson brushes, kōwhai yellow bells
   if (rand() < P.flowerP) for (let f = 0; f < P.flowersPerTip; f++) {
-    const q = at.clone().add(new THREE.Vector3((rand() - 0.5), rand() * 0.6, (rand() - 0.5)).multiplyScalar(P.clusterR * 0.9));
-    b.blushOverride = P.flowerCol; b.addStarFlower(q, out.clone().add(new THREE.Vector3(0, P.weep ? -0.8 : 0.9, 0)).normalize(), P.flowerR, P.flowerPetals, P.flowerCol, P.flowerCol2, Math.min(1, tipVal + 0.08), 2); b.blushOverride = null;
+    const q = at.clone().add(new THREE.Vector3((rand() - 0.5), P.bells ? -0.4 - rand() * 0.6 : rand() * 0.6, (rand() - 0.5)).multiplyScalar(P.clusterR * 0.9));
+    b.blushOverride = P.flowerCol; b.addStarFlower(q, (P.bells ? new THREE.Vector3((rand() - 0.5) * 0.3, -1, (rand() - 0.5) * 0.3) : out.clone().add(new THREE.Vector3(0, 0.9, 0))).normalize(), P.flowerR, P.flowerPetals, P.flowerCol, P.flowerCol2, Math.min(1, tipVal + 0.08), 2); b.blushOverride = null;
   }
 }
 function growTree(b, cards, P, rand) {
@@ -805,7 +805,7 @@ function growTree(b, cards, P, rand) {
   for (let k = 0; k < fills; k++) {
     const u = rand() * Math.PI * 2, v = Math.acos(2 * rand() - 1) * 0.75, rr = Math.pow(rand(), 0.4);
     const out = new THREE.Vector3(Math.sin(v) * Math.cos(u), Math.cos(v) * 0.6, Math.sin(v) * Math.sin(u));
-    const at = crownC.clone().add(new THREE.Vector3(out.x * P.H * 0.55 * rr, out.y * P.H * 0.32 * rr, out.z * P.H * 0.55 * rr));
+    const cw = P.crownW || 0.55, at = crownC.clone().add(new THREE.Vector3(out.x * P.H * cw * rr, out.y * P.H * 0.3 * rr, out.z * P.H * cw * rr));
     if (P.leafMode) addLeafCluster(b, at, out.clone().setY(0).normalize(), P, rand, crownC, 0.7 + rr * 0.25);
     else addSprayCard(cards, at, out.clone().setY(0).normalize(), P.spray * (0.85 + rand() * 0.4), 0.7 + rr * 0.25, rand);
   }
@@ -873,13 +873,14 @@ function buildSpeciesGeometry(plant) {
     const cards = new CardGeometryBuilder();
     cards.flowerShare = plant.archetype === 'pohutukawaTree' ? 0.62 : 0.7;
     const isPohu = plant.archetype === 'pohutukawaTree';
-    const leafP = EMBED ? (isPohu
-      ? { leafMode: true, leaf: 0.15, leafW: 0.22, leavesPerTip: 60, clusterR: 0.55, weep: 0, leafCol: new THREE.Color('#2a4a24'), leafTip: new THREE.Color('#4f6e3c'), flowerP: 0.6, flowersPerTip: 6, flowerR: 0.085, flowerPetals: 14, flowerCol: new THREE.Color('#c8121e'), flowerCol2: new THREE.Color('#ff3b3b') }
-      : { leafMode: true, leaf: 0.075, leafW: 0.3, leavesPerTip: 70, clusterR: 0.45, weep: 0.9, leafCol: new THREE.Color('#4a7a33'), leafTip: new THREE.Color('#8fb253'), flowerP: 0.6, flowersPerTip: 5, flowerR: 0.04, flowerPetals: 4, flowerCol: new THREE.Color('#f2bf16'), flowerCol2: new THREE.Color('#ffe066') }) : {};
+    const lite = matchMedia('(max-width: 820px)').matches ? 0.6 : 1; // fewer leaves on small screens
+    const leafP = (isPohu
+      ? { leafMode: true, crownW: 0.85, leaf: 0.15, leafW: 0.22, leavesPerTip: Math.round(60 * lite), clusterR: 0.6, weep: 0, leafCol: new THREE.Color('#2a4a24'), leafTip: new THREE.Color('#4f6e3c'), flowerP: 0.7, flowersPerTip: 7, flowerR: 0.09, flowerPetals: 16, flowerCol: new THREE.Color('#b00d18'), flowerCol2: new THREE.Color('#e3202a') }
+      : { leafMode: true, crownW: 0.55, leaf: 0.075, leafW: 0.3, leavesPerTip: Math.round(70 * lite), clusterR: 0.45, weep: 0.9, leafCol: new THREE.Color('#4a7a33'), leafTip: new THREE.Color('#8fb253'), flowerP: 0.7, flowersPerTip: 6, flowerR: 0.055, flowerPetals: 3, bells: true, flowerCol: new THREE.Color('#f2bf16'), flowerCol2: new THREE.Color('#ffe066') });
     growTree(b, cards, isPohu
-      ? { ...leafP, H, stems: 3, stemLean: 0.5, trunkFrac: 0.32, r0: 0.15, depth: 5, kids: 2, spread: 0.60, rise: 0.10, outward: 0.45, lenRatio: 0.72, rRatio: 0.60, gnarl: 0.45, droop: 0.05, crownMid: 0.62, spray: 0.58, spraysPerTip: 7, bark: colTrunk }
+      ? { ...leafP, H, stems: 4, stemLean: 0.85, trunkFrac: 0.22, r0: 0.16, depth: 5, kids: 2, spread: 0.78, rise: 0.0, outward: 0.45, lenRatio: 0.72, rRatio: 0.60, gnarl: 0.45, droop: 0.05, crownMid: 0.48, spray: 0.58, spraysPerTip: 7, bark: colTrunk }
       : { ...leafP, H, stems: 2, stemLean: 0.22, trunkFrac: 0.36, r0: 0.085, depth: 5, kids: 2, spread: 0.55, rise: 0.22, outward: 0.25, lenRatio: 0.72, rRatio: 0.60, gnarl: 0.3, droop: 0.2, crownMid: 0.72, spray: 0.32, spraysPerTip: 9, bark: colTrunk }, rand);
-    extras.cardGeo = EMBED ? null : cards.build(true);
+    extras.cardGeo = null; // individual leaves now everywhere (homepage and lab scene)
   } else if (plant.archetype === 'cabbageTree') {
     buildCabbageTree(b, H, rand);
   } else if (plant.archetype === 'treeFern') {
@@ -1105,7 +1106,7 @@ class CoastalPlantingEngine {
       geom.setAttribute('aInstVar', instVarAttr);
 
       const mat = new THREE.MeshStandardNodeMaterial({ roughness: built.useBarkTex ? 0.90 : 0.78, metalness: 0.0, envMapIntensity: 0.14, side: THREE.DoubleSide });
-      if (built.useBarkTex && barkNorm) { mat.normalMap = barkNorm; mat.normalScale = new THREE.Vector2(0.85, 0.85); }
+      // (no normal map: these geometries carry no uv; bark relief comes from the bark colour below)
       const aColor = attribute('color', 'vec3'), aTip = attribute('aTipness', 'float'), aPart = attribute('aPartType', 'float'), aVar = attribute('aInstVar', 'vec4');
       mat.positionNode = makeWindPosNode(aTip, aVar);
       mat.colorNode = Fn(() => {
@@ -1115,7 +1116,9 @@ class CoastalPlantingEngine {
         if (built.useBarkTex && barkTex) {
           const bUV = vec2(positionLocal.x.add(positionLocal.z).mul(2.4), positionLocal.y.mul(1.6));
           const barkSample = texture(barkTex, bUV).rgb;
-          return aColor.mul(barkSample.mul(0.85).add(0.32)).mul(baseAO);
+          // bark only on the wood (part 0); leaves and flowers keep their own colour
+          const bark = aColor.mul(barkSample.mul(1.1).add(0.5));
+          return mix(bark, aColor.mul(shift), smoothstep(0.4, 0.6, aPart)).mul(baseAO);
         }
         return aColor.mul(shift).mul(baseAO);
       })();
