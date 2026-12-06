@@ -814,7 +814,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
       buildings.visible = false;
       if (detailedFerry) detailedFerry.visible = false;
       if (suburbDetail?.group) suburbDetail.group.visible = false;
-      sea.position.y = -0.35;
+      sea.position.y = -3; // Google's own photogrammetry carries the harbour surface; keep ours just under it
     } else {
       photoMesh.disable();
       ground.visible = true;
