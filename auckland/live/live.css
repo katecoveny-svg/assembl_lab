@@ -215,3 +215,8 @@ body.embed .credit { left: 10px; right: auto; bottom: 10px; }
 body.embed #scene { pointer-events: none; }
 body.embed .poster { display: block; position: fixed; inset: 0; z-index: 2; background: #240B21 url('/catalogue/shots/auckland__live.webp') center / cover no-repeat; transition: opacity .9s ease; }
 body.embed.ready .poster { opacity: 0; pointer-events: none; }
+/* round 2: Google's own logo with its clear space; phone credit kept clear of the Status key */
+.g-attr { padding: 10px 10px 5px; display: flex; align-items: center; gap: 8px; }
+.g-attr img.g-logo { height: 18px; width: auto; display: block; flex: none; }
+@media (max-width: 899px) { .credit { max-width: calc(100vw - 132px); } body.embed .credit { max-width: calc(100vw - 20px); } }
+.g-attr[hidden] { display: none; }

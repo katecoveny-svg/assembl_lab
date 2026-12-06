@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { onRequest, scrub, originAllowed, rewriteTileUris } from '../../functions/api/google-tiles.js';
+import { onRequest, scrub, originAllowed, rewriteTileUris } from '../../functions/api/_google-tiles.js';
 import { heroPose, HERO_EMBED_ORIGIN_OK, LOOK_END } from '../../auckland/live/hero-path.mjs';
 
 const KEY = 'AIzaSyFAKE_TEST_KEY_000000000000000000';
@@ -24,7 +24,7 @@ test('tileset JSON is relayed with the key removed and Google cache headers kept
     const body = await r.text();
     assert.ok(asked.includes('key='), 'server adds the key upstream');
     assert.ok(!body.includes(KEY) && !body.includes('AIza'), 'key never in the response');
-    assert.match(body, /\/api\/google-tiles\?path=%2Fv1%2F3dtiles%2Fdatasets%2Fx%2Ffiles%2Fa.json&session=S1/);
+    assert.match(body, /"\/api\/google-tiles\/v1\/3dtiles\/datasets\/x\/files\/a.json\?session=S1"/);
     assert.equal(r.headers.get('cache-control'), 'private, max-age=60');
     assert.equal(r.headers.get('etag'), '"e1"');
     assert.equal(r.headers.get('access-control-allow-origin'), 'https://lab.assembl.co.nz');
@@ -39,6 +39,7 @@ test('upstream errors are scrubbed; bad paths and foreign origins are refused', 
     assert.ok(!(await r.text()).includes(KEY));
   } finally { globalThis.fetch = real; }
   assert.equal((await onRequest({ request: req('?path=/v1/../x'), env: { GOOGLE_MAPS_API_KEY: KEY } })).status, 400);
+  assert.equal((await onRequest({ request: req('/maps/api/x.json'), env: { GOOGLE_MAPS_API_KEY: KEY } })).status, 400);
   assert.equal((await onRequest({ request: req('?path=/maps/api/geocode/json'), env: { GOOGLE_MAPS_API_KEY: KEY } })).status, 400);
   assert.equal((await onRequest({ request: req('?status=1', 'https://evil.example'), env: {} })).status, 403);
   assert.ok(originAllowed('https://feat-x.assembl-lab.pages.dev') && !originAllowed('https://assembl.co.nz.evil.com'));
@@ -63,4 +64,29 @@ test('hero path: harbour → city → ferry building, LiDAR look only at the sta
   assert.deepEqual(heroPose(7, views).p, [20, 10, 0]);
   assert.equal(heroPose(0, views).look, 0); assert.equal(heroPose(LOOK_END, views).look, 1);
   assert.ok(HERO_EMBED_ORIGIN_OK('https://assembl.co.nz') && HERO_EMBED_ORIGIN_OK('http://localhost:3000') && !HERO_EMBED_ORIGIN_OK('https://example.com'));
+});
+
+test('round 2: no Esri imagery requests, Google logo is the official asset, LiDAR grid decodes', async () => {
+  const sub = readFileSync(new URL('../../auckland/live/suburb-detail.mjs', import.meta.url), 'utf8');
+  assert.match(sub, /const ESRI_AERIALS = false;/);
+  const logo = readFileSync(new URL('../../auckland/live/img/google-maps-logo.svg', import.meta.url), 'utf8');
+  assert.match(logo, /<svg/); assert.ok(!/<script/i.test(logo));
+  const html = readFileSync(new URL('../../auckland/live/index.html', import.meta.url), 'utf8');
+  assert.match(html, /img\/google-maps-logo\.svg" alt="Google Maps"/);
+  // delta-coded decimetres with a +5 m offset, rows cumulative (same format as landing/flight.js)
+  const src = readFileSync(new URL('../../auckland/live/lidar-intro.mjs', import.meta.url), 'utf8');
+  const body = src.slice(src.indexOf('export function decodeGrid'), src.indexOf('async function lidarPoints'));
+  const decodeGrid = new Function(body.replace('export ', '') + '; return decodeGrid;')();
+  const raw = new Int16Array([50, 10, -20, 100, 0, 5]);
+  assert.deepEqual([...decodeGrid(new Uint8Array(raw.buffer), 3, 2)].map((v) => +v.toFixed(2)), [0, 1, -1, 5, 5, 5.5]);
+});
+
+test('path-style tile URLs keep their extension, so the 3D tiles loader can pick its glb loader', async () => {
+  const real = globalThis.fetch; let asked = '';
+  globalThis.fetch = async (u) => { asked = String(u); return new Response(new Uint8Array([103, 108, 84, 70]), { headers: { 'content-type': 'model/gltf-binary' } }); };
+  try {
+    const r = await onRequest({ request: req('/v1/3dtiles/datasets/x/files/b.glb?session=S1'), env: { GOOGLE_MAPS_API_KEY: KEY } });
+    assert.equal(r.status, 200);
+    assert.ok(asked.startsWith('https://tile.googleapis.com/v1/3dtiles/datasets/x/files/b.glb?session=S1&key='));
+  } finally { globalThis.fetch = real; }
 });
