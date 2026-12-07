@@ -829,7 +829,8 @@ function growTree(b, cards, P, rand) {
     }
   };
   // fill the crown volume so the canopy reads as one dense mass, not separate sprays on sticks
-  const fills = Math.round(P.H * (P.leafMode ? 22 : 14));
+  // r9: a denser crown fill on wide screens (phones keep the lighter count)
+  const fills = Math.round(P.H * (P.leafMode ? (matchMedia('(max-width: 820px)').matches ? 22 : 28) : 14));
   for (let k = 0; k < fills; k++) {
     const u = rand() * Math.PI * 2, v = Math.acos(2 * rand() - 1) * 0.75, rr = Math.pow(rand(), 0.4);
     const out = new THREE.Vector3(Math.sin(v) * Math.cos(u), Math.cos(v) * 0.6, Math.sin(v) * Math.sin(u));
@@ -848,18 +849,18 @@ function buildCabbageTree(b, H, rand) {
   const fork = new THREE.Vector3(0.05, H * 0.5, -0.03);
   // fibrous, corky tī kōuka trunk: vertical fissures, flared base, dark furrows
   { const pts = [], rads = [], cols = [], dark = bark.clone().multiplyScalar(0.55), pale = new THREE.Color('#665845');
-    for (let i = 0; i <= 18; i++) { const t = i / 18; pts.push(new THREE.Vector3(0.05 * t * t, -0.05 + t * (fork.y + 0.05), -0.03 * t)); rads.push(0.115 - t * 0.035 + (t < 0.1 ? (0.1 - t) * 0.6 : 0)); cols.push(i % 3 === 0 ? pale : bark); }
+    for (let i = 0; i <= 18; i++) { const t = i / 18; pts.push(new THREE.Vector3(0.05 * t * t, -0.05 + t * (fork.y + 0.05), -0.03 * t)); rads.push(0.15 - t * 0.04 + (t < 0.1 ? (0.1 - t) * 0.7 : 0)); cols.push(i % 3 === 0 ? pale : bark); }
     b.addProfileTube({ points: pts, radii: rads, colors: cols, radialSegs: 16, part: 0, tipStart: 0, tipEnd: 0.2, barkDisplacement: (i, a) => { const v = Math.sin(a * 11 + Math.sin(i * 0.7) * 0.8); return { dr: v * 0.012 + Math.sin(a * 29 + i) * 0.004, shade: v < -0.3 ? 0.5 : 1.08 }; } }); }
-  const heads = 3;
+  const heads = 4;
   for (let i = 0; i < heads; i++) {
     const az = (i / heads) * Math.PI * 2 + rand() * 0.5, reach = 0.45 + rand() * 0.3, hh = H * (0.82 + rand() * 0.14);
     const head = new THREE.Vector3(fork.x + Math.cos(az) * reach, hh, fork.z + Math.sin(az) * reach);
-    b.addBranch({ points: [fork, fork.clone().lerp(head, 0.5).add(new THREE.Vector3(0, 0.1, 0)), head], rStart: 0.07, rEnd: 0.045, radialSegs: 6, color: bark, part: 0, tipStart: 0.2, tipEnd: 0.4 });
+    b.addBranch({ points: [fork, fork.clone().lerp(head, 0.5).add(new THREE.Vector3(0, 0.1, 0)), head], rStart: 0.095, rEnd: 0.06, radialSegs: 6, color: bark, part: 0, tipStart: 0.2, tipEnd: 0.4 });
     // skirt of dead leaves under each head
     for (let k = 0; k < 14; k++) b.addBlade({ origin: head.clone().add(new THREE.Vector3(0, -0.04, 0)), yaw: rand() * Math.PI * 2, tilt: 2.3 + rand() * 0.4, arch: 0.15, length: 0.42 + rand() * 0.1, baseWidth: 0.022, keel: 0.004, segments: 3, baseColor: dead, tipColor: dead, part: 1, tipBase: 0.4, tipScale: 0.4, minY: -10 });
-    for (let k = 0; k < 46; k++) {
-      const ring = k / 46, yaw = k * 2.39996;
-      b.addBlade({ origin: head, yaw, tilt: 0.05 + ring * 1.65, arch: 0.25 + ring * 0.5, length: 0.62 + rand() * 0.22, baseWidth: 0.026, keel: 0.006, segments: 4, baseColor: leafB, tipColor: leafT, part: 1, tipBase: 0.45, tipScale: 0.5, minY: -10 });
+    for (let k = 0; k < 54; k++) {
+      const ring = k / 54, yaw = k * 2.39996;
+      b.addBlade({ origin: head, yaw, tilt: 0.05 + ring * 1.65, arch: 0.25 + ring * 0.5, length: 0.84 + rand() * 0.26, baseWidth: 0.044, keel: 0.006, segments: 4, baseColor: leafB, tipColor: leafT, part: 1, tipBase: 0.45, tipScale: 0.5, minY: -10 });
     }
   }
 }
@@ -903,11 +904,11 @@ function buildSpeciesGeometry(plant) {
     const isPohu = plant.archetype === 'pohutukawaTree';
     const lite = matchMedia('(max-width: 820px)').matches ? 0.55 : 0.88; // lighter leaf count on small screens
     const leafP = (isPohu
-      ? { leafMode: true, crownW: 0.85, leaf: 0.105, leafW: 0.28, leavesPerTip: Math.round(52 * lite), clusterR: 0.56, weep: 0, leafCol: new THREE.Color('#23421f'), leafTip: new THREE.Color('#4f6f3b'), flowerP: 0.72, flowersPerTip: 6, flowerR: 0.085, flowerPetals: 16, flowerCol: new THREE.Color('#b0101c'), flowerCol2: new THREE.Color('#e62934') }
-      : { leafMode: true, crownW: 0.52, leaf: 0.052, leafW: 0.25, leavesPerTip: Math.round(58 * lite), clusterR: 0.42, weep: 0.9, leafCol: new THREE.Color('#3c692a'), leafTip: new THREE.Color('#80a84b'), flowerP: 0.68, flowersPerTip: 5, flowerR: 0.048, flowerPetals: 5, bells: true, flowerCol: new THREE.Color('#eab414'), flowerCol2: new THREE.Color('#ffdf62') });
+      ? { leafMode: true, crownW: 0.88, leaf: 0.118, leafW: 0.29, leavesPerTip: Math.round(52 * lite), clusterR: 0.56, weep: 0, leafCol: new THREE.Color('#23421f'), leafTip: new THREE.Color('#4f6f3b'), flowerP: 0.72, flowersPerTip: 6, flowerR: 0.085, flowerPetals: 16, flowerCol: new THREE.Color('#b0101c'), flowerCol2: new THREE.Color('#e62934') }
+      : { leafMode: true, crownW: 0.62, leaf: 0.072, leafW: 0.27, leavesPerTip: Math.round(58 * lite), clusterR: 0.50, weep: 0.9, leafCol: new THREE.Color('#3c692a'), leafTip: new THREE.Color('#80a84b'), flowerP: 0.68, flowersPerTip: 5, flowerR: 0.048, flowerPetals: 5, bells: true, flowerCol: new THREE.Color('#eab414'), flowerCol2: new THREE.Color('#ffdf62') });
     growTree(b, cards, isPohu
-      ? { ...leafP, H, stems: 4, stemLean: 0.85, trunkFrac: 0.22, r0: 0.16, depth: 5, kids: 2, spread: 0.78, rise: 0.0, outward: 0.45, lenRatio: 0.72, rRatio: 0.60, gnarl: 0.45, droop: 0.05, crownMid: 0.48, spray: 0.58, spraysPerTip: 7, bark: colTrunk }
-      : { ...leafP, H, stems: 2, stemLean: 0.22, trunkFrac: 0.36, r0: 0.085, depth: 5, kids: 2, spread: 0.55, rise: 0.22, outward: 0.25, lenRatio: 0.72, rRatio: 0.60, gnarl: 0.3, droop: 0.2, crownMid: 0.72, spray: 0.32, spraysPerTip: 9, bark: colTrunk }, rand);
+      ? { ...leafP, H, stems: 4, stemLean: 0.85, trunkFrac: 0.22, r0: 0.20, depth: 5, kids: 2, spread: 0.78, rise: 0.0, outward: 0.45, lenRatio: 0.72, rRatio: 0.60, gnarl: 0.45, droop: 0.05, crownMid: 0.48, spray: 0.58, spraysPerTip: 7, bark: colTrunk }
+      : { ...leafP, H, stems: 2, stemLean: 0.22, trunkFrac: 0.36, r0: 0.115, depth: 5, kids: 2, spread: 0.55, rise: 0.22, outward: 0.25, lenRatio: 0.72, rRatio: 0.60, gnarl: 0.3, droop: 0.2, crownMid: 0.72, spray: 0.32, spraysPerTip: 9, bark: colTrunk }, rand);
     extras.cardGeo = null; // individual leaves now everywhere (homepage and lab scene)
   } else if (plant.archetype === 'cabbageTree') {
     buildCabbageTree(b, H, rand);
@@ -2241,40 +2242,45 @@ async function boot() {
     scene.add(land);
   }).catch(() => {});
 
-  // === REAL MANGAWHAI PACIFIC COBALT-TO-TURQUOISE 3D GERSTNER SEA + SHORELINE SURF FOAM ===
+  // === CALM HARBOUR WATER: low rolling swell, sky reflection, fine sparkle, soft surf only at the shore ===
+  // (r9: the tall regular swell and crest foam read as hard white stripes from the garden; both are gone)
   const oceanNormalTex = loadTex('harbour-water-normals.jpg', 48, 48, false);
   const seaGeom = new THREE.PlaneGeometry(520, 520, 128, 128);
   seaGeom.rotateX(-Math.PI / 2);
   const oceanMat = new THREE.MeshBasicNodeMaterial();
   const wpO = positionWorld;
-  const g1 = sin(wpO.x.mul(0.14).add(wpO.z.mul(0.11)).add(time.mul(1.05))).mul(0.32);
-  const g2 = cos(wpO.x.mul(0.23).sub(wpO.z.mul(0.19)).add(time.mul(1.42))).mul(0.18);
-  const g3 = sin(wpO.z.mul(0.38).add(wpO.x.mul(0.16)).sub(time.mul(1.85))).mul(0.09);
-  const g4 = cos(wpO.x.mul(0.55).add(wpO.z.mul(0.42)).add(time.mul(2.35))).mul(0.04);
+  const g1 = sin(wpO.x.mul(0.14).add(wpO.z.mul(0.11)).add(time.mul(0.62))).mul(0.085);
+  const g2 = cos(wpO.x.mul(0.23).sub(wpO.z.mul(0.19)).add(time.mul(0.80))).mul(0.05);
+  const g3 = sin(wpO.z.mul(0.38).add(wpO.x.mul(0.16)).sub(time.mul(1.05))).mul(0.03);
+  const g4 = cos(wpO.x.mul(0.55).add(wpO.z.mul(0.42)).add(time.mul(1.30))).mul(0.014);
   const waveH = g1.add(g2).add(g3).add(g4);
   oceanMat.positionNode = positionLocal.add(vec3(0, waveH, 0));
   oceanMat.colorNode = Fn(() => {
     const nUV1 = wpO.xz.mul(0.06).add(vec2(time.mul(0.018), time.mul(0.012)));
     const nUV2 = wpO.xz.mul(0.11).sub(vec2(time.mul(0.014), time.mul(0.022)));
     const nMap = texture(oceanNormalTex, nUV1).rgb.add(texture(oceanNormalTex, nUV2).rgb).sub(1.0);
-    const sx = cos(wpO.x.mul(0.14).add(wpO.z.mul(0.11)).add(time.mul(1.05))).mul(0.095).add(nMap.x.mul(0.28));
-    const sz = sin(wpO.z.mul(0.38).add(wpO.x.mul(0.16)).sub(time.mul(1.85))).mul(-0.085).add(nMap.y.mul(0.28));
+    const camDist = cameraPosition.sub(wpO).length();
+    // ripple strength eases off with distance so far water stays smooth (no moire, no banding at the horizon)
+    const ripple = mix(float(0.20), float(0.035), smoothstep(float(18.0), float(150.0), camDist));
+    const sx = cos(wpO.x.mul(0.14).add(wpO.z.mul(0.11)).add(time.mul(0.62))).mul(0.022).add(nMap.x.mul(ripple));
+    const sz = sin(wpO.z.mul(0.38).add(wpO.x.mul(0.16)).sub(time.mul(1.05))).mul(-0.020).add(nMap.y.mul(ripple));
     const N = normalize(vec3(sx.negate(), float(1.0), sz.negate()));
     const V = normalize(cameraPosition.sub(wpO));
     const F = float(0.03).add(float(0.97).mul(pow(float(1.0).sub(max(dot(N, V), 0.0)), 4.6)));
     const R = reflect(V.negate(), N);
-    const skyRefl = mix(skyHorizU, skyMidU, clamp(R.y.mul(1.8), 0.0, 1.0));
+    const skyRefl = mix(mix(skyHorizU, skyMidU, clamp(R.y.mul(2.4), 0.0, 1.0)), skyZenithU, clamp(R.y.sub(0.45).mul(1.4), 0.0, 0.6));
     const H = normalize(sunVec.add(V));
-    const spec = pow(max(dot(N, H), 0.0), 48.0).mul(0.55).add(pow(max(dot(N, H), 0.0), 360.0).mul(3.6));
+    const ndh = max(dot(N, H), 0.0);
+    const spec = pow(ndh, 64.0).mul(0.16).add(pow(ndh, 420.0).mul(1.5));
     const shallow = smoothstep(float(-32.0), float(-15.5), wpO.x).mul(smoothstep(float(-18.0), float(14.0), wpO.z));
-    const cobalt = mix(vec3(0.016, 0.22, 0.50), vec3(0.03, 0.34, 0.62), clamp(waveH.mul(0.8).add(0.45), 0.0, 1.0));
+    const cobalt = mix(vec3(0.020, 0.235, 0.50), vec3(0.03, 0.30, 0.58), clamp(waveH.mul(3.0).add(0.5), 0.0, 1.0));
     const turquoise = vec3(0.06, 0.48, 0.54);
     const waterCol = mix(cobalt, turquoise, shallow).mul(float(1.0).sub(duskU.mul(0.58)));
     const surfBand = smoothstep(float(-22.5), float(-18.5), wpO.x).mul(float(1.0).sub(smoothstep(float(-18.5), float(-14.5), wpO.x))).mul(smoothstep(float(-12.0), float(2.0), wpO.z));
-    const surfWave = sin(wpO.x.mul(1.4).add(time.mul(2.4)).add(nMap.x.mul(3.0))).mul(0.5).add(0.5);
-    const foam = smoothstep(0.36, 0.62, waveH.add(nMap.x.mul(0.24))).mul(0.32).add(surfBand.mul(pow(surfWave, 2.2)).mul(0.58));
-    const lit = mix(waterCol, skyRefl, clamp(F.mul(0.82), 0.08, 0.88)).add(cloudWarmU.mul(spec)).add(mix(vec3(0.92, 0.96, 0.98), skyHorizU, duskU.mul(0.55)).mul(clamp(foam, 0.0, 0.85)));
-    const distFade = smoothstep(float(95.0), float(260.0), cameraPosition.sub(wpO).length()).mul(0.72);
+    const surfWave = sin(wpO.x.mul(1.4).add(time.mul(1.6)).add(nMap.x.mul(3.0))).mul(0.5).add(0.5);
+    const foam = surfBand.mul(pow(surfWave, 2.2)).mul(0.34);
+    const lit = mix(waterCol, skyRefl, clamp(F.mul(0.80), 0.10, 0.80)).add(cloudWarmU.mul(spec)).add(mix(vec3(0.92, 0.96, 0.98), skyHorizU, duskU.mul(0.55)).mul(clamp(foam, 0.0, 0.6)));
+    const distFade = smoothstep(float(95.0), float(260.0), camDist).mul(0.72);
     return mix(lit, hazeColU, distFade);
   })();
   const ocean = new THREE.Mesh(seaGeom, oceanMat);
@@ -2297,6 +2303,49 @@ async function boot() {
   // The homepage shows the plan as a clean drawing beside the model instead.
   // Journey embed: the plan draws itself on the bare site first (nothing else is there yet), then the house assembles over it.
   if (EMBED) { floorPlan.mesh.position.y = -0.47; floorPlan.mesh.renderOrder = 3; floorPlan.mat.color.setHex(0xfffdfb); scene.add(floorPlan.mesh); }
+
+  // r9 · Site set-out (journey embed): before the plan draws, the bare site is pegged out the way a builder would:
+  // corner profile boards, string lines along the building lines, level bands on the pegs, a staff and a dumpy level.
+  // It stands up as the camera rises (s 0.145-0.195) and is struck as the slab comes up (s 0.262-0.312).
+  let setout = null;
+  if (EMBED) {
+    const g = new THREE.Group(), GY = -0.35, o3 = new THREE.Object3D();
+    const timberMat = new THREE.MeshStandardMaterial({ color: 0xd2b184, roughness: 0.86 });
+    const bandMat = new THREE.MeshStandardMaterial({ color: 0x916a70, roughness: 0.7 });
+    const pegAt = [], bandAt = [], railAt = [];
+    const peg = (x, z, h = 0.78) => { pegAt.push([x, z, h]); bandAt.push([x, z, h]); };
+    const X0 = -6.7, X1 = 5.5, Z0 = -6.5, Z1 = -0.3, OFF = 0.9, TOP = 0.62;
+    for (const [cx, cz, dx, dz] of [[X0, Z0, -1, -1], [X1, Z0, 1, -1], [X0, Z1, -1, 1], [X1, Z1, 1, 1]]) {
+      const bx = cx + dx * OFF, bz = cz + dz * OFF;
+      railAt.push([cx + dx * 0.15, bz, 0], [bx, cz + dz * 0.15, Math.PI / 2]);
+      peg(bx, bz); peg(cx - dx * 0.55, bz); peg(bx, cz - dz * 0.55);
+    }
+    // low pegs at the corners of the pool and terrace
+    for (const [x, z] of [[-6.35, 2.4], [3.05, 2.4], [-6.35, 6.9], [3.05, 6.9], [6.6, 6.3], [6.6, -1.9]]) peg(x, z, 0.46);
+    const inst = (geo, mat, list, place) => { const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((it, i) => { place(it); o3.updateMatrix(); m.setMatrixAt(i, o3.matrix); }); m.castShadow = true; g.add(m); return m; };
+    inst(new THREE.BoxGeometry(0.075, 1, 0.075), timberMat, pegAt, ([x, z, h]) => { o3.position.set(x, h / 2 - 0.08, z); o3.rotation.set(0, 0.3, 0); o3.scale.set(1, h + 0.16, 1); });
+    inst(new THREE.BoxGeometry(0.086, 0.07, 0.086), bandMat, bandAt, ([x, z, h]) => { o3.position.set(x, h - 0.07, z); o3.rotation.set(0, 0.3, 0); o3.scale.set(1, 1, 1); });
+    inst(new THREE.BoxGeometry(1.6, 0.14, 0.035), timberMat, railAt, ([x, z, ry]) => { o3.position.set(x, TOP - 0.07, z); o3.rotation.set(0, ry, 0); o3.scale.set(1, 1, 1); });
+    // string lines: the four building lines run out to the profile boards, plus the low pool and terrace lines
+    const sp = [], str = (x1, y1, z1, x2, y2, z2) => sp.push(x1, y1, z1, x2, y2, z2);
+    str(X0 - OFF, TOP, Z0, X1 + OFF, TOP, Z0); str(X0 - OFF, TOP, Z1, X1 + OFF, TOP, Z1);
+    str(X0, TOP, Z0 - OFF, X0, TOP, Z1 + OFF); str(X1, TOP, Z0 - OFF, X1, TOP, Z1 + OFF);
+    str(-6.35, 0.34, 2.4, 3.05, 0.34, 2.4); str(3.05, 0.34, 2.4, 3.05, 0.34, 6.9); str(3.05, 0.34, 6.9, -6.35, 0.34, 6.9); str(-6.35, 0.34, 6.9, -6.35, 0.34, 2.4);
+    str(6.6, 0.34, -1.9, 6.6, 0.34, 6.3); str(6.6, 0.34, 6.3, 3.05, 0.34, 6.9);
+    const strGeo = new THREE.BufferGeometry(); strGeo.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+    const strMat = new THREE.LineBasicMaterial({ color: 0xffd9e6, transparent: true, opacity: 0.95 });
+    const strings = new THREE.LineSegments(strGeo, strMat); g.add(strings);
+    // surveyor's staff (banded) by the house corner, and a dumpy level on its tripod on the front lawn
+    const staffA = new THREE.MeshStandardMaterial({ color: 0xf5f1f2, roughness: 0.6 }), staffB = new THREE.MeshStandardMaterial({ color: 0x654a4e, roughness: 0.6 });
+    for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.25, 0.03), i % 2 ? staffA : staffB); m.position.set(-7.05, 0.125 + i * 0.25, 0.75); m.castShadow = true; g.add(m); }
+    const tri = new THREE.Group(), legMat = new THREE.MeshStandardMaterial({ color: 0xd2b184, roughness: 0.8 }), kitMat = new THREE.MeshStandardMaterial({ color: 0x240b21, roughness: 0.45, metalness: 0.2 });
+    for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.4, leg = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, 1.5, 6), legMat); leg.position.set(Math.cos(a) * 0.27, 0.7, Math.sin(a) * 0.27); leg.rotation.set(-Math.sin(a) * 0.36, 0, Math.cos(a) * 0.36); leg.castShadow = true; tri.add(leg); }
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.07, 12), kitMat); head.position.y = 1.42; tri.add(head);
+    const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.34, 12), new THREE.MeshStandardMaterial({ color: 0xf5f1f2, roughness: 0.5 })); scope.rotation.z = Math.PI / 2; scope.rotation.y = 0.9; scope.position.y = 1.53; scope.castShadow = true; tri.add(scope);
+    tri.position.set(2.4, 0, -2.3); g.add(tri);
+    g.position.y = GY; g.visible = false; scene.add(g);
+    setout = { group: g, strings, strGeo, strMat, count: sp.length / 3 };
+  }
 
   const oakFloorMat = new THREE.MeshStandardMaterial({ map: loadTex('brown_planks_08.webp', 3.5, 3.5, true), normalMap: loadTex('brown_planks_08-n.webp', 3.5, 3.5, false), normalScale: new THREE.Vector2(0.85, 0.85), color: 0xdccab4, roughness: 0.52, metalness: 0.04 });
   const plasterMat = new THREE.MeshStandardMaterial({ map: loadTex('plastered_wall_04.webp', 3, 2, true), normalMap: loadTex('plastered_wall_04-n.webp', 3, 2, false), normalScale: new THREE.Vector2(0.65, 0.65), color: 0xeae2d4, roughness: 0.90 });
@@ -2573,7 +2622,7 @@ async function boot() {
   }
   // pool basin lid: bare site turf over the pool cut until the base assembles (journey embed only)
   let poolLid = null;
-  if (EMBED) { const lg = new THREE.PlaneGeometry(12.6, 7.4); lg.rotateX(-Math.PI / 2); poolLid = new THREE.Mesh(lg, terrainMat); poolLid.position.set(-1.68, -0.338, 4.7); poolLid.receiveShadow = true; scene.add(poolLid); }
+  if (EMBED) { const lg = new THREE.PlaneGeometry(14.4, 8.2); lg.rotateX(-Math.PI / 2); poolLid = new THREE.Mesh(lg, terrainMat); poolLid.position.set(-1.68, -0.338, 5.0); poolLid.receiveShadow = true; scene.add(poolLid); }
   const updateOutdoorFire = buildOutdoorFirePit(archBaseGroup, new THREE.Vector3(4.95, 0.12, 5.15), sharedFlameMat);
   addContactShadow(archBaseGroup, 2.25, 2.25, 4.95, 0.126, 5.15);
   const updateIndoorFire = buildIndoorFireplace(archWallsGroup, new THREE.Vector3(-4.65, 0.13, -5.72), travertineMat, blackSteelMat, sharedFlameMat);
@@ -2799,9 +2848,9 @@ async function boot() {
   const barkNorm = loadTex('pohutukawa-bark-n.webp', 2, 2, false);
   const planting = new CoastalPlantingEngine(gardenGroup, groundHeight, sunDir, barkTex, barkNorm, !isMobile);
   // Back layer: broad pōhutukawa and nīkau; mid layer: kōwhai, tī kōuka, ponga; the beds below fill the front with low drifts
-  planting.addFeatureGroup('pohutukawa', [[11.0, -3.6, 1.0], [-10.6, -4.2, 0.95], [3.8, -9.0, 0.85]]);
-  planting.addFeatureGroup('kowhai', [[9.7, 1.8, 1.0], [-9.7, -0.6, 0.95], [10.9, 5.4, 0.82]]);
-  planting.addFeatureGroup('tikouka', [[8.0, -1.0, 1.0], [-8.3, 3.8, 0.9], [-4.6, -8.6, 0.95]]);
+  planting.addFeatureGroup('pohutukawa', [[11.0, -3.6, 1.12], [-10.6, -4.2, 1.08], [3.8, -9.0, 0.98]]);
+  planting.addFeatureGroup('kowhai', [[9.7, 1.8, 1.12], [-9.7, -0.6, 1.08], [10.9, 5.4, 0.96]]);
+  planting.addFeatureGroup('tikouka', [[8.0, -1.0, 1.05], [-8.3, 3.8, 0.98], [-4.6, -8.6, 1.02], [-0.6, -9.2, 0.9], [6.4, -8.4, 0.95]]);
   planting.addFeatureGroup('ponga', [[8.3, -4.2, 1.0], [-8.4, -2.6, 0.98], [8.9, 3.9, 0.9]]);
   planting.addFeatureGroup('nikau', [[9.6, -6.0, 1.04], [7.6, -6.6, 0.92], [-9.0, -6.0, 1.00]]);
   // Coastal sanctuary beds framing house flanks & rear
@@ -2810,10 +2859,19 @@ async function boot() {
   planting.createBed([{ x: -8.0, z: -10.2 }, { x: 7.2, z: -10.2 }, { x: 7.0, z: -6.9 }, { x: -7.8, z: -6.9 }], COASTAL_COMPOSITION, 0.95, 0.72, 71);
   if (EMBED) {
     // Garden in bloom along the approach: pōhutukawa and kōwhai framing both flanks cleanly clear of the pool & camera path
-    planting.addFeatureGroup('pohutukawa', [[-7.6, 12.8, 1.02], [11.2, 17.6, 1.05], [-8.6, 21.0, 0.95]]);
-    planting.addFeatureGroup('kowhai', [[10.6, 10.2, 0.90], [-6.6, 17.0, 0.92], [7.2, 22.0, 0.92], [-7.4, 10.4, 0.88]]);
-    planting.addFeatureGroup('tikouka', [[5.6, 20.2, 0.9]]);
-    planting.addFeatureGroup('ponga', [[-9.8, 15.2, 0.95], [10.6, 12.6, 0.9]]);
+    planting.addFeatureGroup('pohutukawa', [[-7.6, 12.8, 1.14], [11.2, 17.6, 1.16], [-8.6, 21.0, 1.06]]);
+    planting.addFeatureGroup('kowhai', [[10.6, 10.2, 0.92], [-6.6, 17.0, 1.08], [7.2, 22.0, 1.06], [-7.4, 10.4, 1.02]]);
+    planting.addFeatureGroup('tikouka', [[5.6, 20.2, 1.0]]);
+    planting.addFeatureGroup('ponga', [[-9.8, 15.2, 1.05], [10.6, 12.6, 1.0]]);
+    // r9: more trees framing the view. The light species (tī kōuka, nīkau, ponga) go everywhere;
+    // the leaf-heavy pōhutukawa and kōwhai extras are for wide screens only, so phones stay light.
+    planting.addFeatureGroup('tikouka', [[-4.2, 19.6, 1.08], [-5.1, 20.7, 0.86], [6.7, 18.8, 0.84], [8.6, 14.6, 1.02], [-10.4, 9.4, 0.95]]);
+    planting.addFeatureGroup('nikau', [[-10.2, 18.2, 1.02], [9.4, 20.6, 0.96], [-10.6, 12.2, 0.92], [12.0, 14.8, 0.98]]);
+    planting.addFeatureGroup('ponga', [[6.2, 15.8, 0.92], [-4.8, 14.4, 0.88], [-3.6, 22.4, 0.9]]);
+    if (!isMobile) {
+      planting.addFeatureGroup('kowhai', [[-10.6, 23.0, 1.06], [11.8, 22.6, 1.0]]);
+      planting.addFeatureGroup('pohutukawa', [[12.2, 11.8, 0.98]]);
+    }
     planting.createBed([{ x: -11.2, z: 8.6 }, { x: -2.2, z: 8.6 }, { x: -1.8, z: 23.5 }, { x: -11.0, z: 23.5 }], BLOOM_COMPOSITION, 0.52, 0.72, 53);
     planting.createBed([{ x: 3.4, z: 8.8 }, { x: 12.6, z: 8.8 }, { x: 12.4, z: 23.5 }, { x: 3.6, z: 23.5 }], BLOOM_COMPOSITION, 0.52, 0.72, 89);
   } else {
@@ -2994,7 +3052,7 @@ async function boot() {
   });
 
   const waterPos = new THREE.Vector3(), waterLook = new THREE.Vector3(), fwdH = new THREE.Vector3(), boatLookV = new THREE.Vector3();
-  const buildPos = new THREE.Vector3(), buildLook = new THREE.Vector3(), tankPos = new THREE.Vector3(-1.65, 1.62, isPortrait() ? -2.2 : -4.0), tankLook = new THREE.Vector3(-1.65, 1.62, -6.04);
+  const buildPos = new THREE.Vector3(), buildLook = new THREE.Vector3(), gardenLook = new THREE.Vector3(), tankPos = new THREE.Vector3(-1.65, 1.62, isPortrait() ? -2.2 : -4.0), tankLook = new THREE.Vector3(-1.65, 1.62, -6.04);
   const clock = new THREE.Clock(), camPos = new THREE.Vector3(), lookPos = new THREE.Vector3(), projV = new THREE.Vector3();
   const heroPoster = document.getElementById('hero-poster');
   let firstFramePainted = false;
@@ -3071,7 +3129,12 @@ async function boot() {
         waterPos.set(1.2, -0.56 + 1.05 + bob, 32.0 - (1 - ww) * 2.0); waterLook.set(0.2, -0.56 + 1.05 - 0.2 * 28 * ww, 4.0);
         camPos.lerp(waterPos, ww); lookPos.lerp(waterLook, Math.min(1, ww * 1.2));
       }
-      const fov = (isPortrait() ? 48 : 38) + (60 - (isPortrait() ? 48 : 38)) * ww; // the cave's lens on the water, easing to the garden lens
+      // r9 · portrait: straight ahead is the bare house site and the frame is too narrow to hold the planting either side,
+      // so through the garden chapter the phone view turns across the bloom bed to the pōhutukawa and kōwhai, on a wider lens
+      const gp = isPortrait() ? easeIO(rng(smoothScroll, 0.05, 0.115)) * (1 - easeIO(rng(smoothScroll, 0.175, 0.245))) : 0;
+      if (gp > 0) { gardenLook.set(-7.2, 1.8, 12.6); lookPos.lerp(gardenLook, gp * 0.9); camPos.x += gp * 1.6; camPos.y += gp * 0.25; }
+      const baseFov = isPortrait() ? 48 + 12 * gp : 38;
+      const fov = baseFov + (60 - baseFov) * ww; // the cave's lens on the water, easing to the garden lens
       if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
       if (rideBoat) {
         // the boat carries you to the bank (z 28.6) and stays there when you step off
@@ -3091,6 +3154,13 @@ async function boot() {
     if (EMBED) {
       if (!assembly) assembly = makeAssemblies();
       // plan lines draw on the site, the slab and deck rise, walls rise one by one, glazing slides in, the roof lands in a wave
+      if (setout) {
+        const up = easeIO(rng(s, 0.145, 0.195)), down = easeIO(rng(s, 0.262, 0.312)), v = up * (1 - down);
+        setout.group.visible = v > 0.003;
+        setout.group.scale.y = Math.max(0.001, v);
+        setout.strGeo.setDrawRange(0, Math.floor(setout.count * rng(s, 0.17, 0.225) / 2) * 2);
+        setout.strMat.opacity = 0.95 * (1 - down);
+      }
       const planDraw = rng(s, 0.2, 0.29);
       floorPlan.geo.setDrawRange(0, Math.floor(floorPlan.count * planDraw / 2) * 2);
       floorPlan.mat.opacity = 0.95 * (1 - rng(s, 0.40, 0.48));
