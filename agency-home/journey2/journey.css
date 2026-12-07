@@ -70,7 +70,9 @@ a:focus-visible, button:focus-visible { outline: 2px solid #f5dbe4; outline-offs
 .headline { margin: 0; font-weight: 600; font-size: clamp(44px, 8.4vw, 118px); line-height: 0.96; letter-spacing: -0.055em; color: #fbf6f8;
   text-shadow: 0 0 24px rgba(160, 230, 255, 0.28), 0 0 70px rgba(120, 210, 255, 0.18), 0 2px 18px rgba(0, 0, 0, 0.5); }
 .headline span { display: block; color: #e9f7ff; }
-.lede { margin: 22px auto 0; max-width: 36ch; font-size: clamp(16px, 1.6vw, 20px); line-height: 1.45; color: rgba(245, 241, 242, 0.9); text-shadow: 0 1px 14px rgba(0, 0, 0, 0.7); }
+.lede { margin: 22px auto 0; max-width: 36ch; font-size: clamp(16px, 1.6vw, 20px); line-height: 1.45; color: rgba(245, 241, 242, 0.97); text-shadow: 0 1px 3px rgba(2, 8, 12, 0.9), 0 0 16px rgba(2, 8, 12, 0.85); }
+/* a soft dark pool behind the opening words so they read over the brightest glow-worms */
+.opening::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: min(96vw, 900px); height: min(74vh, 600px); transform: translate(-50%, -48%); background: radial-gradient(closest-side, rgba(3, 10, 16, 0.66), rgba(3, 10, 16, 0.4) 58%, rgba(3, 10, 16, 0)); pointer-events: none; }
 .hint { position: absolute; bottom: max(74px, calc(env(safe-area-inset-bottom) + 40px)); left: 50%; transform: translateX(-50%); margin: 0; color: rgba(245, 241, 242, 0.7); }
 .hint::after { content: ''; display: block; width: 1px; height: 28px; margin: 10px auto 0; background: linear-gradient(rgba(245, 241, 242, 0.7), transparent); }
 
@@ -283,6 +285,8 @@ a:focus-visible, button:focus-visible { outline: 2px solid #f5dbe4; outline-offs
   .caption h3 { font-size: 18px; }
   .caption p:not(.cap-k) { font-size: 13.5px; }
   .live-label { display: none; }
+  /* the cave scene prints its own small credit along the bottom edge: keep the place name clear of it */
+  .cave-label { bottom: max(40px, calc(env(safe-area-inset-bottom) + 30px)); }
   .arch-head { top: calc(max(14px, env(safe-area-inset-top)) + 98px); }
   .arch-head h2 { font-size: 28px; }
 }
