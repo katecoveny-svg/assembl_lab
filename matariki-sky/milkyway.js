@@ -48,7 +48,7 @@ export function milkyWay(n, seed = 20270627) {
   const r = mulberry(seed);
   const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), aux = new Float32Array(n * 2);
   let i = 0;
-  const nLMC = Math.round(n * 0.014), nSMC = Math.round(n * 0.004), nBulge = Math.round(n * 0.075);
+  const nLMC = Math.round(n * 0.014), nSMC = Math.round(n * 0.004), nBulge = Math.round(n * 0.05);
   const nBand = n - nLMC - nSMC - nBulge;
   const put = (l, b, bright, warm) => {
     const e = galToEq(l, b);
@@ -95,7 +95,7 @@ export function milkyWay(n, seed = 20270627) {
   };
   const bulgeOne = () => {
     for (let tries = 0; tries < 60; tries++) {
-      const l = gauss(r) * 13, b = gauss(r) * 7.5;
+      const l = gauss(r) * 15, b = gauss(r) * 8.5;
       if (r() < dust(l, b)) { put(l, b, 0.35 + 0.35 * r(), 1); return; }
     }
     put(gauss(r) * 11, gauss(r) * 6.5, 0.5, 1);

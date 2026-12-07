@@ -260,7 +260,7 @@ function bandPose() {
   let best = null;
   for (let l = 0; l < 360; l += 10) { const e = galToEq(l, 0), h = eq2hor(sky, new THREE.Vector3(e[0], e[1], e[2])); const wl = ((l + 180) % 360) - 180, score = (0.4 + Math.exp(-((wl / 78) ** 2))) * smooth(8, 30, h.alt) * smooth(85, 60, h.alt); if (!best || score > best.score) best = { score, h }; }
   if (!best || best.score < 0.1) return widePose();
-  return { az: best.h.az, alt: Math.max(best.h.alt * 0.8, 20), fov: portrait() ? 88 : 78 };
+  return { az: best.h.az, alt: Math.max(best.h.alt + 4, 24), fov: portrait() ? 88 : 78 };
 }
 const lerpAz = (a, b, t) => a + ((((b - a) % 360) + 540) % 360 - 180) * t;
 function mixPose(a, b, t, zoomT = t) {
@@ -1124,7 +1124,7 @@ function render() {
   // the band is made of points: keep them from thinning out as the view narrows
   G.mwMat.uniforms.uFovK.value = Math.min(2.2, Math.max(1, Math.sqrt(pxPerDeg / 15)));
   // nebulosity comes up as you move in, or once you are out at the cluster
-  G.neb.material.uniforms.uNeb.value = (inSky && S.mode !== 'flying' ? smooth(22, 120, pxPerDeg) * smooth(3.5, 5.5, S.skyLimit ?? 6.5) : smooth(60, 20, camera.position.distanceTo(C))) * (SU.uAsm.value > 0.9 ? 1 : 0);
+  G.neb.material.uniforms.uNeb.value = (inSky && S.mode !== 'flying' ? (0.42 + 0.58 * smooth(22, 120, pxPerDeg)) * smooth(3.5, 5.5, S.skyLimit ?? 6.5) : smooth(60, 20, camera.position.distanceTo(C))) * (SU.uAsm.value > 0.9 ? 1 : 0);
   const moonPx = 0.52 * pxPerDeg * 3 * G.dpr;
   G.moon.material.uniforms.uSize.value = Math.max(18 * G.dpr, Math.min(moonPx, 700));
   if (sky) G.moon.material.uniforms.uL.value.copy(sky.sunDir).sub(v3.copy(G.moonPos).normalize()).transformDirection(camera.matrixWorldInverse);
@@ -1176,7 +1176,7 @@ function frame(now) {
       meteorFrame(now / 1000);
     }
     needs = true;
-  } else { SU.uAsm.value = 1; SU.uTwinkle.value = 0; if (still) SU.uTime.value = 12.5; }
+  } else { SU.uAsm.value = still && Q.has('asm') ? Math.min(1, Math.max(0, +Q.get('asm') || 0)) : 1; SU.uTwinkle.value = 0; if (still) SU.uTime.value = 12.5; }
   if (flight) { flightFrame(now); needs = true; }
   else if (!needs) return;
   if (!flight) {
@@ -1244,7 +1244,8 @@ async function start() {
   if (reduced() || STILL != null) { S.auto = false; }
   tourUi();
   // stills and checks: ?view=space opens at the cluster, ?view=side from the side; ?still=<t> holds the tour at t
-  // (0 wide, about 0.44 close on the nine stars, 0.83 on Tautoru) with the sky fully drawn; az, alt, fov set a view
+  // (0 wide, about 0.44 close on the nine stars, 0.78 on Tautoru, 0.9 on Te Ikaroa) with the sky fully drawn;
+  // asm=<0..1> holds the gathering intro part-way; az, alt, fov set a view
   const q = Q.get('view');
   if (ok && (q === 'space' || q === 'side')) { S.auto = false; tourUi(); if (sky) setBasis(sky.zen); S.th = q === 'side' ? 70 * DEG : 0; finishFlightTo('space'); }
   else if (ok && STILL != null && sky) { const p = EMBED ? scrollPose(STILL) : tourPose(STILL); S.az = (p.az + 360) % 360; S.alt = p.alt; S.fov = p.fov; }
