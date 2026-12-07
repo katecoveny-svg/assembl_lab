@@ -39,7 +39,10 @@ let currentMood = ['morning', 'golden', 'dusk'].includes(QS.get('mood')) ? QS.ge
 const SCENES = {
   cave: { layer: $('layer-cave'), origin: LAB, src: () => `${LAB}/nz-planting-studio/waitomo-glowworm-caves?embed=hero&path=ride${phone ? '&quality=low' : ''}`, msg: (t) => ({ type: 'assembl-hero-scroll', t }), readyType: 'assembl-hero-ready', showOnLoad: 2200, title: 'Glow-worms in a cave, drawn live in your browser' },
   house: { layer: $('layer-house'), origin: location.origin, src: (t) => `/journey2/house?embed=journey&t=${t.toFixed(3)}&mood=${currentMood}`, msg: (t) => ({ type: 'assembl-house-t', t }), readyType: 'assembl-house-ready', showOnLoad: 0, title: 'A garden and a house, drawn live' },
-  tank: { layer: $('layer-tank'), origin: location.origin, src: () => `/aquarium/?rec${phone ? '&low=1' : ''}`, msg: () => null, readyType: 'none', showOnLoad: 2600, title: 'A planted aquarium, drawn live' }
+  // the tank has no ready message, so the page watches it (same origin): its own loading panel is taken down only once the
+  // tank has drawn a few frames. Until then the still of the tank stays up, so the chapter is never a black screen.
+  tank: { layer: $('layer-tank'), origin: location.origin, src: () => `/aquarium/?rec${phone ? '&low=1' : ''}`, msg: () => null, readyType: 'none', showOnLoad: 0, title: 'A planted aquarium, drawn live',
+    readyWhen: (f) => { const d = f.contentDocument; if (!d || !d.querySelector('canvas')) return false; const l = d.getElementById('loading'); return !l || l.classList.contains('out'); } }
 };
 let live = null;          // name of the scene that should be live (rendering)
 const lastT = { cave: -1, house: -1 };
@@ -56,6 +59,16 @@ function mount(name, t) {
     if (S.frame !== f) return;
     send(name, t, true);
     if (S.showOnLoad) setTimeout(() => { if (S.frame === f) { f.classList.add('ready'); S.ready = true; } }, S.showOnLoad);
+    if (S.readyWhen) {
+      const t0 = performance.now();
+      const poll = () => {
+        if (S.frame !== f) return;
+        let ok = false; try { ok = S.readyWhen(f); } catch { /* frame navigating */ }
+        if (ok) { f.classList.add('ready'); S.ready = true; request(); }
+        else if (performance.now() - t0 < 180000) setTimeout(poll, 250);   // never ready: the still stays
+      };
+      poll();
+    }
   });
   S.layer.appendChild(f);
 }
