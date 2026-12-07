@@ -20,6 +20,15 @@ const EMBED = Q.get('embed') === 'hero';
 const STILL = Q.has('still') ? Math.min(1, Math.max(0, parseFloat(Q.get('still')) || 0)) : null;
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PHONE = Math.min(screen.width, screen.height) < 700 || matchMedia('(pointer: coarse)').matches;
+// THE CULTURAL HOLD. Which name belongs to which star is held back until cultural advisers have reviewed it, and
+// lifting that hold is Kate's decision. While this is false the cluster is named as a whole, the nine names are shown
+// as a list (as Te Papa publishes them) and no name or association is tied to an individual star. Set it to true, or
+// open the page with ?matching=1 to preview, to show the star-by-star matching from the published sources.
+const SHOW_STAR_MATCHING = false;
+const MATCHING = SHOW_STAR_MATCHING || Q.get('matching') === '1';
+document.documentElement.classList.add(MATCHING ? 'matching-on' : 'matching-off');
+// the nine names as Te Papa Tongarewa lists them (used for the list shown while the hold is on)
+const TE_PAPA_NINE = ['Matariki', 'Pōhutukawa', 'Tupuānuku', 'Tupuārangi', 'Waitī', 'Waitā', 'Ururangi', 'Waipunarangi', 'Hiwa-i-te-Rangi'];
 const LOW = Q.get('quality') === 'low' || (PHONE && Q.get('quality') !== 'high');
 
 const PLACES = [
@@ -155,7 +164,17 @@ function matariki(f) {
 }
 
 /* ── controls ────────────────────────────────────────────────────────────── */
+function setupMatching() {
+  if (MATCHING) {
+    const tpl = $('matching-tpl'), held = $('nine-held');
+    if (tpl && held) held.replaceWith(tpl.content.cloneNode(true));
+    $('bright-title').textContent = 'The nine stars';
+  } else {
+    $('legend-names').innerHTML = TE_PAPA_NINE.map(n => `<li>${esc(n)}</li>`).join('');
+  }
+}
 function setupControls() {
+  setupMatching();
   const sel = $('place');
   for (const p of PLACES) sel.add(new Option(p.name, p.id));
   sel.value = S.place.id; $('date').value = S.date; $('time').value = String(Math.round(S.minutes));
@@ -228,7 +247,7 @@ function closeUp() {
   if (!S.mat) return;
   if (S.mat.now.altitude < 1) { announce('Matariki is below the horizon at this time. Move the time on to see it rise.'); return; }
   glideTo(closePose(), 2600);
-  announce('Moving in on Matariki. The nine stars are named.');
+  announce(MATCHING ? 'Moving in on Matariki. The nine stars are named.' : 'Moving in on Matariki. The nine names of its stars are listed; the bright stars carry their catalogue names.');
 }
 let glide = null;
 function glideTo(p, ms) { if (reduced()) { S.az = p.az; S.alt = p.alt; S.fov = p.fov; needs = true; return; } glide = { from: { az: S.az, alt: S.alt, fov: S.fov }, to: p, t0: performance.now(), ms }; }
@@ -377,6 +396,8 @@ void main() {
   // one point in eight is a wide, very soft one: together they make the glow the fine grain sits in
   float big = step(fract(aux.y * 91.3), 0.125);
   vAlpha = uMwAlpha * (0.35 + 0.65 * aux.x) * wash * ext * mix(0.5, 1.0, e) * uGain * mix(1.0, 0.2, big);
+  // the warm inner galaxy is where points pile deepest: hold it under white
+  vAlpha *= mix(0.36, 1.0, smoothstep(0.66, 0.9, color.b));
   vColor = color;
   gl_PointSize = mix(1.3 + 1.6 * aux.x + 0.9 * fract(aux.y * 37.0), 13.0 + 12.0 * aux.x, big) * uPx * uFovK * mix(1.8, 1.0, e);
   gl_Position = projectionMatrix * mv;
@@ -601,7 +622,7 @@ function noGL() { $('nogl').hidden = false; document.body.classList.add('no-gl')
 
 function rebuildLand() {
   if (!G.far) return;
-  const L = buildLand({ rangitoto: S.place.id === 'akl' });
+  const L = buildLand({ rangitoto: S.place.id === 'akl' }); G.nearH = L.nearH;
   for (const [m, a] of [[G.far, L.far], [G.mid, L.mid], [G.near, L.near]]) { m.geometry.dispose(); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); m.geometry = g; }
   needs = true;
 }
@@ -833,7 +854,9 @@ function makeLabels() {
   for (const def of NINE) {
     const flat = D.members.findIndex(m => m.iau === def.iau); if (flat < 0) continue;
     const el = document.createElement('button'); el.type = 'button'; el.className = 'callout'; el.tabIndex = -1;
-    el.innerHTML = `<span class="co-name" lang="mi">${esc(def.name)}</span><span class="co-sub">${esc(def.shown || def.iau)} · mag ${fx(D.members[flat].v ?? D.members[flat].g, 1)}</span>`;
+    const mm = D.members[flat], magTxt = `mag ${fx(mm.v ?? mm.g, 1)}`;
+    el.innerHTML = MATCHING ? `<span class="co-name" lang="mi">${esc(def.name)}</span><span class="co-sub">${esc(def.shown || def.iau)} · ${magTxt}</span>`
+      : `<span class="co-name">${esc(def.shown || def.iau)}</span><span class="co-sub">${esc(mm.bf.split(' · ').pop())} · ${magTxt}</span>`;
     el.addEventListener('click', () => select(flat, { focusPanel: false }));
     box.append(el); nine.push({ def, flat, el, w: 0 });
   }
@@ -882,7 +905,7 @@ function drawLabels() {
     cols.forEach((col, side) => {
       col.sort((a, b) => a.p.y - b.p.y);
       const span = Math.max(rowH * (col.length - 1), Math.min(spread * 1.7, h * 0.62));
-      const y0 = Math.min(Math.max(cy - span / 2, 64), h - 70 - span);
+      const y0 = Math.min(Math.max(cy - span / 2, !MATCHING && w < 560 ? 170 : 64), h - 70 - span);
       col.forEach((q, i) => {
         const n = q.n; if (!n.w) n.w = n.el.offsetWidth || 150;
         const ly = y0 + (col.length > 1 ? (i * span) / (col.length - 1) : span / 2);
@@ -905,6 +928,7 @@ function drawLabels() {
     let p = null;
     if (show && inSky && sky) {
       const compassLike = l.mode === 'rise' || l.el.classList.contains('compass');
+      if (l.el.classList.contains('compass') && G.nearH && G.nearH(l.az) > -2) show = false;      // not over dark land
       if (!compassLike && eq2hor(sky, l.pos).alt < (l.mode === 'far' ? 0.5 : 1.5)) show = false;
       if (l.mode === 'rise' && S.mat && S.mat.now.altitude > 4) show = false;
       if (l.mode === 'body') { const m = l.body < 0 ? -10 : G.planets.geometry.getAttribute('absMag').getX(l.body) + 5; if (m > limit - 1) show = false; }
@@ -936,7 +960,7 @@ function drawLabels() {
 const ptrs = new Map(); let down = null, pinch = null;
 function touched() { stopTour(); glide = null; document.body.classList.add('touched'); }
 function setupPointer() {
-  view.addEventListener('pointerdown', e => { if (e.target.closest('.callout')) return; view.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); down = { x: e.clientX, y: e.clientY, moved: 0 }; if (ptrs.size === 2) pinch = gap(); });
+  view.addEventListener('pointerdown', e => { if (e.target.closest('.callout, .nine-legend')) return; view.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); down = { x: e.clientX, y: e.clientY, moved: 0 }; if (ptrs.size === 2) pinch = gap(); });
   view.addEventListener('pointermove', e => {
     if (!ptrs.has(e.pointerId)) return;
     const p = ptrs.get(e.pointerId), dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
@@ -1019,7 +1043,8 @@ function currentLimit() {
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fx = (v, n = 2) => (v == null ? '—' : (v < 0 ? '−' : '') + Math.abs(v).toFixed(n));
 let brightList = [];
-const nineOf = m => NINE.find(n => n.iau === m.iau);
+const nineOf = m => (MATCHING ? NINE.find(n => n.iau === m.iau) : undefined);
+const shownName = m => { const n = NINE.find(x => x.iau === m.iau); return (n && n.shown) || m.iau; };
 const navOf = name => NAV.find(n => n.star === name) || (['Alnitak', 'Mintaka'].includes(name) ? NAV[0] : null);
 function select(flat, opts = {}) {
   if (flat == null) { S.sel = null; $('info').hidden = true; markList(); needs = true; return; }
@@ -1027,13 +1052,13 @@ function select(flat, opts = {}) {
   const m = s.kind === 'member' ? D.members[s.i] : null, nd = m && nineOf(m);
   const html = m ? memberHTML(m) : skyHTML(s.i);
   const nv = !m && navOf(D.sky.name[s.i]);
-  $('info-title').textContent = nd ? nd.name : m ? (m.bf || `Gaia DR3 ${m.gaia}`) : nv ? nv.name : (D.sky.name[s.i] || D.sky.bf[s.i] || (D.sky.hip[s.i] ? `HIP ${D.sky.hip[s.i]}` : 'Star'));
+  $('info-title').textContent = nd ? nd.name : m ? (m.iau ? shownName(m) : m.bf || `Gaia DR3 ${m.gaia}`) : nv ? nv.name : (D.sky.name[s.i] || D.sky.bf[s.i] || (D.sky.hip[s.i] ? `HIP ${D.sky.hip[s.i]}` : 'Star'));
   $('info-title').lang = nd || nv ? 'mi' : '';
   $('info-body').innerHTML = html; $('info').hidden = false;
   setDock(true);
   S.focusIdx = brightList.indexOf(flat);
   markList();
-  announce(`${$('info-title').textContent}${m && m.iau ? ', also known as ' + (nd && nd.shown || m.iau) : ''}. ${m ? 'In Matariki. ' : ''}Details shown.`);
+  announce(`${$('info-title').textContent}${nd ? ', also known as ' + (nd.shown || m.iau) : ''}. ${m ? 'In Matariki. ' : ''}Details shown.`);
   if (opts.focusPanel) $('info').focus({ preventScroll: true });
   needs = true;
 }
@@ -1044,7 +1069,7 @@ function memberHTML(m) {
   const rows = [
     nd ? ['In te reo Māori', `<strong lang="mi">${esc(nd.name)}</strong><span class="note">${esc(nd.about)} <a href="#matariki">Source and other kōrero</a></span>`] : null,
     ['In', 'Matariki · Pleiades (M45)<span class="note">Picked by position, parallax and motion.</span>'],
-    m.iau ? ['Also known as', esc(nd && nd.shown ? `${nd.shown} (IAU name ${m.iau})` : m.iau) + (m.bf ? `<span class="note">${esc(m.bf)}</span>` : '')] : (m.bf ? ['Designation', esc(m.bf)] : null),
+    m.iau ? [nd ? 'Also known as' : 'Name', esc(shownName(m) !== m.iau ? `${shownName(m)} (IAU name ${m.iau})` : m.iau) + (m.bf ? `<span class="note">${esc(m.bf)}</span>` : '')] : (m.bf ? ['Designation', esc(m.bf)] : null),
     ['Catalogue', [`Gaia DR3 <span class="num">${esc(m.gaia)}</span>`, m.hip ? `HIP <span class="num">${esc(m.hip)}</span>` : '', m.hd ? `HD <span class="num">${esc(m.hd)}</span>` : ''].filter(Boolean).join('<br>')],
     ['Magnitude', `G <span class="num">${fx(m.g)}</span> (Gaia)${m.v != null ? `<br>V <span class="num">${fx(m.v)}</span> (HYG)` : ''}`],
     ['Distance', own
@@ -1074,8 +1099,8 @@ function buildList() {
   const named = NINE.map(n => D.members.findIndex(m => m.iau === n.iau)).filter(i => i >= 0);
   brightList = named;
   $('star-list').innerHTML = named.map((i, n) => {
-    const m = D.members[i], nd = nineOf(m);
-    return `<li><button type="button" data-flat="${i}" data-n="${n}"><span lang="mi">${esc(nd.name)}</span><span class="mag">mag ${fx(m.v ?? m.g, 1)}</span><span class="sub">${esc(nd.shown || m.iau)} · ${esc(m.bf.split(' · ').pop())}</span></button></li>`;
+    const m = D.members[i], nd = nineOf(m), des = esc(m.bf.split(' · ').pop());
+    return `<li><button type="button" data-flat="${i}" data-n="${n}">${nd ? `<span lang="mi">${esc(nd.name)}</span>` : `<span>${esc(shownName(m))}</span>`}<span class="mag">mag ${fx(m.v ?? m.g, 1)}</span><span class="sub">${nd ? esc(nd.shown || m.iau) + ' · ' : ''}${des}</span></button></li>`;
   }).join('');
   $('star-list').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { select(+b.dataset.flat, { focusPanel: true }); } });
 }

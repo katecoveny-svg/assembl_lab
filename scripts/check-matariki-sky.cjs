@@ -9,15 +9,18 @@ async (page) => {
  // labels and the cultural boundary
  check(await page.locator('h1').count()===1,'one h1');
  check(await page.getByText('Drawn live in your browser. Not a photograph.').count()>=1,'truth label: drawn live, not a photograph');
- check(await page.getByText(/cultural review still to come/i).count()>=2,'cultural layer marked as not yet reviewed');
+ check(await page.getByText(/Cultural layer: draft, pending cultural review/i).count()>=2,'cultural layer marked draft, pending cultural review');
  check(await page.locator('meta[name="robots"][content*="noindex"]').count()===1,'not indexed until the cultural layer is reviewed');
  const lede=await page.locator('.lede').innerText();check(lede.indexOf('Matariki')<lede.indexOf('Pleiades'),'Matariki named before the Pleiades');
- const names=await page.locator('.nine tbody th').allInnerTexts();
+ // the cultural hold is the default: the nine names as Te Papa lists them, no name or meaning tied to a star
+ const tepapa=['Matariki','Pōhutukawa','Tupuānuku','Tupuārangi','Waitī','Waitā','Ururangi','Waipunarangi','Hiwa-i-te-Rangi'];
  const nine=['Matariki','Pōhutukawa','Tupuānuku','Tupuārangi','Waitī','Waitā','Waipuna-ā-rangi','Ururangi','Hiwa-i-te-rangi'];
- check(JSON.stringify(names.map(n=>n.normalize('NFC')))===JSON.stringify(nine.map(n=>n.normalize('NFC'))),'the nine names, with macrons, in the published order');
- const western=await page.locator('.nine tbody td:nth-child(2)').allInnerTexts();
- check(western.join(',')==='Alcyone,Sterope,Pleione,Atlas,Maia,Taygeta,Electra,Merope,Celaeno','each name matched to its catalogued star as published');
- check(await page.locator('.cite a[href*="sciencelearn.org.nz"]').count()>=1&&await page.locator('.cite a[href*="tepapa.govt.nz"]').count()>=1&&await page.locator('.cite a[href*="teara.govt.nz"]').count()>=1,'sources for the names are cited');
+ const nfc=a=>JSON.stringify(a.map(n=>n.normalize('NFC')));
+ check(nfc(await page.locator('.names li').allInnerTexts())===nfc(tepapa),'the nine names are listed in Te Papa’s spellings');
+ check(await page.locator('table.nine').count()===0,'default: no star-by-star matching table');
+ check(await page.evaluate(()=>!/health and wellbeing|passed on|attainment of goals|Connected to/i.test(document.body.innerText)),'default: no per-star associations shown');
+ check(await page.getByText(/Which name belongs to which star is not shown/).count()===1,'the hold is stated on the page');
+ check(await page.locator('.cite a[href*="tepapa.govt.nz"]').count()>=1&&await page.locator('.cite a[href*="teara.govt.nz"]').count()>=1,'sources for the names are cited');
  check(await page.evaluate(()=>!/karakia|whaikōrero|mihimihi|pepeha|waiata/i.test(document.body.innerText)),'no karakia, whaikōrero, mihimihi, pepeha or waiata on the page');
  // sky from here: Auckland, 27 June 2027, pre-dawn
  const r=await page.locator('#readout').evaluate(e=>e.textContent);
@@ -28,12 +31,24 @@ async (page) => {
  await page.evaluate(()=>window.__sky.select(0));
  const info=await page.locator('#info').innerText();
  check(/Gaia DR3/.test(info)&&/HIP 17702/.test(info)&&/B7III/.test(info)&&/light-years/.test(info),'Alcyone shows catalogue ids, spectral type and distance');
- check(/health and wellbeing/.test(info)&&(await page.locator('#info-title').innerText())==='Matariki','Alcyone is shown as Matariki, with its published association');
- // moving in on the cluster brings up the nine names as callouts
- await page.evaluate(()=>{window.__sky.select(null);const S=window.__sky.S;S.auto=false;const m=S.mat.now;S.az=m.azimuth;S.alt=m.altitude;S.fov=3.7});await page.waitForTimeout(1500);
+ check(!/te reo Māori|health and wellbeing/.test(info)&&(await page.locator('#info-title').innerText())==='Alcyone','default: Alcyone keeps its catalogue name, with no Māori name or association assigned');
+ // moving in: catalogue-name callouts, and the nine names as a list for the cluster as a whole
+ const moveIn=()=>page.evaluate(()=>{window.__sky.select(null);const S=window.__sky.S;S.auto=false;const m=S.mat.now;S.az=m.azimuth;S.alt=m.altitude;S.fov=3.7});
+ await moveIn();await page.waitForTimeout(1500);
  check(await page.locator('.callout:visible').count()===9,'nine callouts when moved in on the cluster');
- check((await page.locator('.callout .co-name').allInnerTexts()).map(n=>n.normalize('NFC')).sort().join()===nine.map(n=>n.normalize('NFC')).sort().join(),'callouts carry the nine names');
+ check((await page.locator('.callout .co-name').allInnerTexts()).sort().join()==='Alcyone,Atlas,Celaeno,Electra,Maia,Merope,Pleione,Sterope,Taygeta','default: callouts carry catalogue names only');
+ check(await page.locator('#nine-legend').isVisible()&&nfc(await page.locator('#legend-names li').allInnerTexts())===nfc(tepapa),'default: the nine names show as a list, not tied to stars');
  await page.evaluate(()=>{const S=window.__sky.S;S.fov=60;S.alt=13});await page.waitForTimeout(600);
+ // the preview switch (?matching=1) shows the star-by-star matching from the published sources, marked not yet reviewed
+ await open('?matching=1');
+ check(nfc(await page.locator('.nine tbody th').allInnerTexts())===nfc(nine),'preview: the nine names, with macrons');
+ check((await page.locator('.nine tbody td:nth-child(2)').allInnerTexts()).join(',')==='Alcyone,Sterope,Pleione,Atlas,Maia,Taygeta,Electra,Merope,Celaeno','preview: each name matched to its catalogued star as published');
+ check(await page.getByText(/not yet reviewed by cultural advisers/i).count()>=1&&await page.locator('.cite a[href*="sciencelearn.org.nz"]').count()>=1,'preview: marked not yet reviewed, source cited');
+ await page.evaluate(()=>window.__sky.select(0));
+ check(/health and wellbeing/.test(await page.locator('#info').innerText())&&(await page.locator('#info-title').innerText())==='Matariki','preview: Alcyone is shown as Matariki, with its published association');
+ await moveIn();await page.waitForTimeout(1500);
+ check(nfc((await page.locator('.callout .co-name').allInnerTexts()).sort())===nfc([...nine].sort())&&!(await page.locator('#nine-legend').isVisible()),'preview: callouts carry the nine names');
+ await open();
  // keyboard
  await page.evaluate(()=>{window.__sky.select(null);scrollTo(0,0)});await page.keyboard.press('Tab');
  check(await page.evaluate(()=>document.activeElement.className)==='skip','skip link is the first tab stop');

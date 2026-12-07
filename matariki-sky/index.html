@@ -33,7 +33,12 @@
    <canvas id="sky" aria-hidden="true"></canvas>
    <canvas id="lines" aria-hidden="true"></canvas>
    <div class="labels" id="labels" aria-hidden="true"></div>
-   <div class="callouts" id="callouts" aria-label="The nine stars of Matariki"></div>
+   <div class="callouts" id="callouts" aria-label="Bright stars of the cluster"></div>
+   <aside class="nine-legend" id="nine-legend" aria-labelledby="legend-title">
+    <h2 id="legend-title">The nine stars of Matariki</h2>
+    <ol id="legend-names" lang="mi"></ol>
+    <p>Names as listed by <a href="https://tepapa.govt.nz/digital-museum/explore-digital-museum/matariki-maori-new-year/matariki-regional-variations/matariki" rel="noopener">Te Papa</a>. Which name belongs to which star is held for cultural review.</p>
+   </aside>
    <div class="ring" id="ring" aria-hidden="true" hidden></div>
    <div class="flying" id="flying" hidden>
     <p class="flying-note" id="flying-note">Flying out to Matariki</p>
@@ -45,8 +50,9 @@
 
   <div class="title-card">
    <p class="lab-flag"><span class="dot" aria-hidden="true"></span>Drawn live in your browser. Not a photograph.</p>
+   <p class="lab-flag draft"><a href="#matariki">Cultural layer: draft, pending cultural review</a></p>
    <h1 id="title">Matariki, from Aotearoa to the cluster.</h1>
-   <p class="lede">Matariki, also known as the Pleiades (M45), rising before dawn. Every star sits where the catalogues put it for the place and time you choose. Move in to meet the nine stars, or fly about 444 light-years out to the cluster.</p>
+   <p class="lede">Matariki, also known as the Pleiades (M45), rising before dawn. Every star sits where the catalogues put it for the place and time you choose. Move in on the cluster, or fly about 444 light-years out to the cluster.</p>
   </div>
 
   <div class="stage-foot">
@@ -89,7 +95,7 @@
      <div class="readout" id="readout" aria-live="polite"></div>
      <div class="row-btns">
       <button type="button" class="btn glass" id="look">Wide sky</button>
-      <button type="button" class="btn glass" id="close-up">Meet the nine stars</button>
+      <button type="button" class="btn glass" id="close-up">Move in on Matariki</button>
      </div>
     </div>
 
@@ -114,21 +120,32 @@
    </aside>
 
    <details class="panel stars">
-    <summary class="h-panel" id="bright-title">The nine stars</summary>
+    <summary class="h-panel" id="bright-title">Bright stars of the cluster</summary>
     <ol class="star-list" id="star-list" aria-labelledby="bright-title"></ol>
    </details>
    <p class="sr-only" id="announce" aria-live="polite"></p>
    </div>
   </div>
  </section>
- <p class="help" id="view-help">Drag to look around, scroll or pinch to move in. Keyboard: arrow keys to look or turn, plus and minus to zoom, [ and ] to step through the nine stars, Enter to show a star, F to fly, Escape to close. The round button at the lower left pauses the motion.</p>
+ <p class="help" id="view-help">Drag to look around, scroll or pinch to move in. Keyboard: arrow keys to look or turn, plus and minus to zoom, [ and ] to step through the bright stars, Enter to show a star, F to fly, Escape to close. The round button at the lower left pauses the motion.</p>
 
  <div class="sheet">
   <section class="block" id="matariki" aria-labelledby="matariki-title">
-   <p class="draft-flag">Names from published sources · cultural review still to come</p>
+   <p class="draft-flag">Cultural layer: draft, pending cultural review</p>
    <h2 id="matariki-title">Matariki</h2>
    <p class="lede-s">Matariki is the Māori name for this star cluster, and for its brightest star. It is also known as the Pleiades, and in Messier’s catalogue as M45. This page puts Matariki first and shows both names.</p>
 
+   <div id="nine-held">
+   <h3>The nine stars of Matariki</h3>
+   <p>Te Papa lists the stars of Matariki as:</p>
+   <ul class="names" lang="mi">
+    <li>Matariki</li><li>Pōhutukawa</li><li>Tupuānuku</li><li>Tupuārangi</li><li>Waitī</li><li>Waitā</li><li>Ururangi</li><li>Waipunarangi</li><li>Hiwa-i-te-Rangi</li>
+   </ul>
+   <p class="cite">Spellings as published by Te Papa Tongarewa in <a href="https://tepapa.govt.nz/digital-museum/explore-digital-museum/matariki-maori-new-year/matariki-regional-variations/matariki" rel="noopener">“The Matariki star cluster – are there seven or nine stars?”</a>, checked 7 December 2026. Te Papa notes that “different iwi share different kōrero regarding Matariki.”</p>
+   <p>Which name belongs to which star is <strong>not shown</strong> on this page yet. That matching, and what each star stands for, is held for cultural advisers to confirm. In the sky above, the cluster is named as a whole and its bright stars carry their catalogue names only.</p>
+   </div>
+   <template id="matching-tpl">
+   <p class="preview-note">Preview of the star-by-star matching. Not yet reviewed by cultural advisers.</p>
    <h3>The nine stars</h3>
    <p>Each name below is matched to a catalogued star of the cluster, with the association published for it. The matching and the associations are as published by Stardome Observatory &amp; Planetarium on the Science Learning Hub.</p>
    <table class="nine">
@@ -147,6 +164,8 @@
    </table>
    <p class="cite">Matching and associations: Stardome Observatory &amp; Planetarium, <a href="https://www.sciencelearn.org.nz/resources/2322-the-matariki-star-cluster" rel="noopener">“The Matariki star cluster”</a>, Science Learning Hub – Pokapū Akoranga Pūtaiao, University of Waikato, checked 7 December 2026. Te Papa Tongarewa lists the same nine stars in <a href="https://tepapa.govt.nz/digital-museum/explore-digital-museum/matariki-maori-new-year/matariki-regional-variations/matariki" rel="noopener">“The Matariki star cluster – are there seven or nine stars?”</a>.</p>
    <p>Spellings differ between iwi and hapū, and between sources: Te Papa writes Waipunarangi and Hiwa-i-te-Rangi, and the Science Learning Hub writes Tupu-ā-nuku and Tupu-ā-rangi. Some iwi name seven stars, and some mark the new year by Puanga. Te Papa notes that “different iwi share different kōrero regarding Matariki.” This page follows one published account. It has not yet been reviewed by cultural advisers, and nothing here is written by assembl beyond those published one-line associations.</p>
+
+   </template>
 
    <h3>Other names in this sky</h3>
    <p>A few other stars carry their names in te reo Māori here, as given by Te Ara, the Encyclopedia of New Zealand: Tautoru (Orion’s Belt), Puanga (Rigel), Takurua (Sirius), Taumata-kuku (Aldebaran), Atutahi (Canopus), Rehua (Antares), Whānui (Vega) and Te Ikaroa (the Milky Way). Te Ara’s guide to finding Matariki starts at Tautoru, goes left to Taumata-kuku and on to the cluster. Stars without a name confirmed in those sources keep their international names.</p>
@@ -185,14 +204,14 @@
     <li><strong>Our star files</strong>, <a href="/matariki-sky/data/stars.json">stars.json</a> and <a href="/matariki-sky/data/faint.bin">faint.bin</a>, are derived from these and shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA 4.0</a>.</li>
     <li><strong>Cluster distance.</strong> C. Melis, M. J. Reid, A. J. Mioduszewski, J. R. Stauffer and G. C. Bower (2014), “A VLBI resolution of the Pleiades distance controversy”, <em>Science</em> 345, 1029, <a href="https://doi.org/10.1126/science.1256101" rel="noopener">doi:10.1126/science.1256101</a>.</li>
     <li><strong>Astronomy Engine</strong> 2.1.19 by Don Cross, <a href="https://github.com/cosinekitty/astronomy" rel="noopener">MIT licence</a>. <strong>three.js</strong> r170, MIT licence.</li>
-    <li><strong>Names of the stars</strong>: Stardome via the Science Learning Hub, Te Papa Tongarewa and Te Ara (above). <strong>Dates</strong>: Matariki Advisory Group via MBIE (above). <strong>Almanac check</strong>: US Naval Observatory Astronomical Applications API (public domain).</li>
+    <li><strong>Names of the stars</strong>: Te Papa Tongarewa and Te Ara (above). <strong>Dates</strong>: Matariki Advisory Group via MBIE (above). <strong>Almanac check</strong>: US Naval Observatory Astronomical Applications API (public domain).</li>
    </ul>
   </section>
  </div>
 </main>
 
 <footer class="foot">
- <p><a href="/">Back to the lab</a> · Drawn live in your browser. Not a photograph. · Names from published sources; cultural review still to come</p>
+ <p><a href="/">Back to the lab</a> · Drawn live in your browser. Not a photograph. · Cultural layer: draft, pending cultural review</p>
 </footer>
 </body>
 </html>

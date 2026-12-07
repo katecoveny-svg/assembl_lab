@@ -7,6 +7,14 @@ true places for the place and time chosen; the glow, the Milky Way band, the hor
 
 ### The nine stars of Matariki
 
+**The cultural hold (default).** `SHOW_STAR_MATCHING` in `sky.js` is `false`. While it is, the page names the
+cluster as a whole, lists the nine names as Te Papa publishes them (Matariki, Pōhutukawa, Tupuānuku, Tupuārangi,
+Waitī, Waitā, Ururangi, Waipunarangi, Hiwa-i-te-Rangi), and ties no name or association to an individual star;
+bright stars carry catalogue names only. Lifting the hold is Kate's decision after cultural review. To preview
+the matching below without lifting it, open the page with `?matching=1`.
+
+The table below is what the preview shows:
+
 | Name on the page | Catalogued star | One-line association on the page |
 |---|---|---|
 | Matariki | Alcyone (η Tau) | People's health and wellbeing |
@@ -34,7 +42,7 @@ true places for the place and time chosen; the glow, the Milky Way band, the hor
 - **Not consulted directly:** Professor Rangi Mātāmua, *Matariki: The Star of the Year* (Huia, 2017). The
   nine-star account above is the one his work has made widely known, but this page was checked against the two
   web sources above, not the book. A cultural adviser should confirm the matching and spellings against it.
-- **Status.** The cultural layer has not been reviewed by cultural advisers. The page says so, and stays
+- **Status.** The cultural layer is a draft, pending cultural review. The page says so, and stays
   `noindex` until it has been. Different iwi hold different kōrero about Matariki (some name seven stars; some
   mark the new year by Puanga). The page holds no karakia, whaikōrero, mihimihi, pepeha or waiata, and no
   kōrero beyond the published one-line associations.

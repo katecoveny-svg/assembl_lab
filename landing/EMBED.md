@@ -110,7 +110,7 @@ after midnight, NZ time>`.
 ## Messages
 
 Parent → iframe: `{ type: 'assembl-hero-scroll', t }`, `t` from 0 to 1 (clamped). 0 is the wide sky over the
-water; 1 is in among the nine stars of Matariki, with their names shown. Until the first message arrives the sky
+water; 1 is in among the bright stars of Matariki, with a list of the nine names (which name belongs to which star is held for cultural review). Until the first message arrives the sky
 plays its own slow tour. Same allowed origins as the LiDAR flight: `assembl.co.nz`, `*.assembl.co.nz`,
 `*.pages.dev`, `*.assembl-studio.workers.dev`, `localhost`, `127.0.0.1`.
 

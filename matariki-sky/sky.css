@@ -232,3 +232,24 @@ input[type="range"] { width: 100%; accent-color: var(--pink); min-height: 32px; 
 @media (max-width: 520px) { .nine { font-size: 14px; } .nine td:nth-child(2) { font-size: 11.5px; } .nine th, .nine td { padding-right: 8px; } }
 .info strong { color: var(--deep); font-size: 16px; }
 @media (prefers-reduced-motion: reduce) { #sky, .lbl, .callout, .title-card, .dock-body, .hint { transition: none; } }
+
+/* the cultural hold: while name-to-star matching is held, the nine names are a list for the cluster as a whole */
+.lab-flag.draft { display: flex; width: max-content; max-width: 100%; margin-top: -6px; border-color: rgba(243, 165, 190, .55); pointer-events: auto; }
+.lab-flag.draft a { text-decoration: none; }
+.lab-flag.draft a:hover { text-decoration: underline; }
+.nine-legend { position: absolute; z-index: 2; left: var(--gutter); top: clamp(18px, 4.5vh, 44px); width: min(300px, 40vw); padding: 14px 16px; border-radius: 18px; border: 1px solid rgba(255, 253, 251, .16); background: rgba(36, 11, 33, .5); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); box-shadow: inset 0 1px 0 rgba(255, 253, 251, .12); opacity: 0; visibility: hidden; transition: opacity .7s ease, visibility 0s linear .7s; cursor: default; }
+.matching-off .nine-on .nine-legend { opacity: 1; visibility: visible; transition: opacity .7s ease, visibility 0s; }
+.matching-on .nine-legend { display: none; }
+.nine-legend h2 { margin: 0 0 8px; font: 600 15px/1.2 var(--sans); letter-spacing: -.01em; }
+.nine-legend ol { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 5px 6px; }
+.nine-legend li { font: 600 13.5px/1.2 var(--sans); padding: 5px 10px; border-radius: 999px; background: rgba(255, 253, 251, .09); border: 1px solid rgba(255, 253, 251, .12); }
+.nine-legend p { margin: 0; font-size: 12px; line-height: 1.4; color: var(--on); }
+.preview-note { display: inline-block; font: 500 12px/1.3 var(--mono); color: var(--deep) !important; background: rgba(243, 165, 190, .4); border-radius: 10px; padding: 6px 12px; margin: 18px 0 0; }
+@media (max-width: 899px) {
+  .lab-flag.draft { font-size: 10.5px; }
+  .nine-legend { left: 10px; right: 10px; top: 10px; width: auto; padding: 10px 12px; border-radius: 14px; }
+  .nine-legend h2 { font-size: 13.5px; margin-bottom: 6px; }
+  .nine-legend li { font-size: 12px; padding: 4px 8px; }
+  .nine-legend p { font-size: 11px; }
+}
+.embed .lab-flag.draft { display: none; }

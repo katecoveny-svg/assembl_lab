@@ -138,5 +138,5 @@ export function buildLand(opts = {}) {
   // inland: bush skyline with ferns and cabbage trees standing proud of it here and there
   for (let az = 132; az < 352; az += 5 + r() * 9) { const k = r(); stand(k < 0.42 ? ponga : k < 0.75 ? tiKouka : harakeke, az, k < 0.75 ? 8 + r() * 12 : 5 + r() * 4); }
   for (let az = 112; az < 130; az += 5) stand(harakeke, az + r() * 2, 5 + r() * 3);
-  return { far: far.array(), mid: mid.array(), near: near.array() };
+  return { far: far.array(), mid: mid.array(), near: near.array(), nearH };
 }
