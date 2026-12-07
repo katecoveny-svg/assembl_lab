@@ -352,10 +352,12 @@ void main() {
   vAlpha = clamp(rel / 1.35 + 0.48, 0.0, 1.0) * tw * mix(0.55, 1.0, e) * uGain;
   if (depthT < -2.5) vAlpha *= uSky;                              // planets belong to the sky from here only
   float isBg = step(depthT, -1.5);
-  float rs = max(rel, 0.0) * mix(mix(0.44, 0.22, isBg), 0.94, uSky); // crisp cluster jewels in 3D, fine background pinpoints
+  float rs = max(rel, 0.0) * mix(mix(0.68, 0.22, isBg), 0.96, uSky); // radiant hero cluster stars in 3D, razor-sharp background pinpoints
   vRel = min(rel, rs);
-  float r = mix(1.5, 1.15, isBg * (1.0 - uSky)) + 1.45 * rs + 0.12 * rs * rs;
-  r = min(r, mix(40.0, 5.5, isBg * (1.0 - uSky))) * mix(1.3, 1.0, e);
+  float rCluster = 2.0 + 2.35 * rs + 0.22 * rs * rs;
+  float rBg = 1.15 + 1.35 * rs + 0.08 * rs * rs;
+  float r = mix(rCluster, rBg, isBg * (1.0 - uSky));
+  r = min(r, mix(62.0, 5.5, isBg * (1.0 - uSky))) * mix(1.3, 1.0, e);
   vR = r * uPx;
   gl_PointSize = rel < -0.6 ? 0.0 : 2.0 * vR;
   vec3 c = color;
@@ -374,14 +376,14 @@ void main() {
   vec2 p = gl_PointCoord * 2.0 - 1.0; float r = length(p); if (r > 1.0) discard;
   float px = r * vR;                                              // distance from the star in pixels
   float b = max(vRel, 0.0);
-  float sig = 0.58 + 0.13 * b + 0.014 * b * b;
-  float core = 1.35 * exp(-px * px / (2.0 * sig * sig));
-  float glow = smoothstep(1.3, 4.2, vRel);
-  float halo = glow * 0.34 * exp(-px / (0.14 * vR)) + glow * 0.10 * exp(-px / (0.40 * vR));
-  // four needle-fine diffraction spikes on the brightest stars
-  float sp = smoothstep(2.6, 5.8, vRel) * 0.52 * (exp(-abs(p.y) * vR / 0.65) * exp(-abs(p.x) * 3.0) + exp(-abs(p.x) * vR / 0.65) * exp(-abs(p.y) * 3.0));
-  float a = (core + halo + sp) * vAlpha * smoothstep(1.0, 0.72, r);
-  gl_FragColor = vec4(mix(vColor, vec3(1.0), clamp(core * 0.42, 0.0, 0.78)) * a, 1.0);
+  float sig = 0.68 + 0.19 * b + 0.020 * b * b;
+  float core = 1.65 * exp(-px * px / (2.0 * sig * sig));
+  float glow = smoothstep(0.9, 3.8, vRel);
+  float halo = glow * 0.62 * exp(-px / (0.19 * vR)) + glow * 0.22 * exp(-px / (0.48 * vR));
+  // crisp, luminous 4-point diffraction spikes on the brightest stars
+  float sp = smoothstep(2.2, 5.5, vRel) * 1.05 * (exp(-abs(p.y) * vR / 0.72) * exp(-abs(p.x) * 2.1) + exp(-abs(p.x) * vR / 0.72) * exp(-abs(p.y) * 2.1));
+  float a = (core + halo + sp) * vAlpha * smoothstep(1.0, 0.70, r);
+  gl_FragColor = vec4(mix(vColor, vec3(1.0), clamp(core * 0.48, 0.0, 0.85)) * a, 1.0);
 }`;
 const mwVS = `
 attribute vec3 color; attribute vec2 aux;
@@ -490,9 +492,9 @@ void main(){
   vec2 wq = q + 0.22 * vec2(fbm(q * 2.4 + 4.0), fbm(q * 2.4 + 11.0));
   float w = fbm(wq * vec2(2.2, 11.0) + vInfo.x * 31.0);
   float w2 = fbm(wq * vec2(5.0, 23.0) + vInfo.x * 57.0);
-  float fall = pow(1.0 - r, 2.8);
-  float v = fall * (0.16 + 0.52 * smoothstep(0.30, 0.82, w) + 0.28 * smoothstep(0.38, 0.82, w2)) * vInfo.y * uNeb * 0.24;
-  gl_FragColor = vec4(vec3(0.28, 0.56, 1.0) * v + vec3(0.52, 0.78, 1.0) * v * v * 0.4, 1.0);
+  float fall = pow(1.0 - r, 2.5);
+  float v = fall * (0.18 + 0.56 * smoothstep(0.28, 0.82, w) + 0.30 * smoothstep(0.36, 0.82, w2)) * vInfo.y * uNeb * 0.46;
+  gl_FragColor = vec4(vec3(0.26, 0.56, 1.0) * v + vec3(0.54, 0.82, 1.0) * v * v * 0.5, 1.0);
 }`;
 const moonVS = `
 uniform float uSize; ${PLACE}
@@ -715,7 +717,7 @@ function applyPose(p) {
 let flight = null;
 const TICKS = [125, 130, 135, 140, 145];
 const FLY_MS = 6200, ORBIT_MS = 3800;
-const nearR = () => (portrait() ? 11.5 : 9.8);
+const nearR = () => (portrait() ? 10.6 : 8.6);
 function flyOut() {
   if (S.mode !== 'sky') return;
   stopTour(); stopPlay(); glide = null;
