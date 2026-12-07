@@ -382,7 +382,7 @@ if (document.readyState === 'complete') allowLive(); else addEventListener('load
 let queued = false, lastTick = 0;
 const tick = (now) => {
   queued = false;
-  const dt = Math.min(0.05, Math.max(0.001, (now - lastTick) / 1000)); lastTick = now;
+  const dt = Math.min(0.25, Math.max(0.001, (now - lastTick) / 1000)); lastTick = now;   // slow frames still settle in a few steps
   const target = scrollY;
   ys = reduced ? target : ys + (target - ys) * (1 - Math.exp(-11 * dt));
   if (Math.abs(target - ys) < 0.4) ys = target;

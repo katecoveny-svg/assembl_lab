@@ -252,3 +252,5 @@ html:not(.js) .track, html:not(.js) .chapters, html:not(.js) .build { display: n
 .tank-credit.on { opacity: 1; }
 /* chapter panels sit on a bright world: a denser plum glass keeps the words readable */
 .chap.glass { background: linear-gradient(180deg, rgba(42, 18, 38, 0.80), rgba(24, 9, 22, 0.76)); }
+.lede, .chap h2, .band h2, .close h2, .chap-p, .band-p { text-wrap: balance; }
+html:not(.js) .thumb img { opacity: 1; }
