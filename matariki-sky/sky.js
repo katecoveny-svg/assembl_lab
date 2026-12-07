@@ -109,7 +109,7 @@ const S = {
   date: /^\d{4}-\d\d-\d\d$/.test(Q.get('date') || '') ? Q.get('date') : '2027-06-27',
   minutes: Q.has('time') ? Math.min(1439, Math.max(0, +Q.get('time') || 0)) : 375,
   az: 55, alt: 18, fov: 72,  // sky view
-  th: 0.24, ph: 0.08, r: 7.2, // orbit around the cluster (radians, radians, pc)
+  th: 0.22, ph: 0.06, r: 9.8, // orbit around the cluster (radians, radians, pc)
   depth: false, sel: null, focusIdx: -1,
   auto: true, tourT: 0, blend: null, playing: false,
 };
@@ -343,20 +343,21 @@ void main() {
   float s; float am = airmassOf(normalize(position - cameraPosition), s);
   float x = clamp((am - 1.0) / 9.0, 0.0, 1.0) * uSky;
   m += uSky * 0.20 * (am - 1.0);                                  // atmospheric extinction near the horizon
-  if (depthT < -1.5) m += 1.45 * (1.0 - uSky);                    // out in space the cluster leads while rich background stars remain visible
+  if (depthT < -1.5) m += 4.6 * (1.0 - uSky);                     // out in space the cluster leads; background stays sharp pinpoints
   float rel = uLimit - m;
   float e = gather(seed);
   // scintillation: stronger and faster low in the sky, where the light crosses more air
   float amp = uSky * uTwinkle * (0.07 + 0.55 * x);
   float tw = 1.0 + amp * (sin(uTime * (4.0 + seed * 6.0) + seed * 40.0) * 0.6 + sin(uTime * (9.7 + seed * 5.0) + seed * 91.0) * 0.4);
-  vAlpha = clamp(rel / 1.15 + 0.68, 0.0, 1.0) * tw * mix(0.6, 1.0, e) * uGain;
+  vAlpha = clamp(rel / 1.35 + 0.48, 0.0, 1.0) * tw * mix(0.55, 1.0, e) * uGain;
   if (depthT < -2.5) vAlpha *= uSky;                              // planets belong to the sky from here only
-  float rs = max(rel, 0.0) * mix(0.64, 1.06, uSky);               // big, crisp stars in 3D cluster and wide sky
+  float isBg = step(depthT, -1.5);
+  float rs = max(rel, 0.0) * mix(mix(0.44, 0.22, isBg), 0.94, uSky); // crisp cluster jewels in 3D, fine background pinpoints
   vRel = min(rel, rs);
-  float r = 2.8 + 2.35 * rs + 0.21 * rs * rs;
-  r = min(r, 62.0) * mix(1.4, 1.0, e);
+  float r = mix(1.5, 1.15, isBg * (1.0 - uSky)) + 1.45 * rs + 0.12 * rs * rs;
+  r = min(r, mix(40.0, 5.5, isBg * (1.0 - uSky))) * mix(1.3, 1.0, e);
   vR = r * uPx;
-  gl_PointSize = rel < -1.0 ? 0.0 : 2.0 * vR;
+  gl_PointSize = rel < -0.6 ? 0.0 : 2.0 * vR;
   vec3 c = color;
   c *= vec3(1.0, 1.0 - 0.10 * x * x, 1.0 - 0.26 * x * x);         // reddening near the horizon
   c += amp * 0.35 * vec3(sin(uTime * 7.0 + seed * 30.0), 0.0, -sin(uTime * 7.0 + seed * 30.0));
@@ -373,14 +374,14 @@ void main() {
   vec2 p = gl_PointCoord * 2.0 - 1.0; float r = length(p); if (r > 1.0) discard;
   float px = r * vR;                                              // distance from the star in pixels
   float b = max(vRel, 0.0);
-  float sig = 0.94 + 0.24 * b + 0.025 * b * b;
-  float core = 1.55 * exp(-px * px / (2.0 * sig * sig));
-  float glow = smoothstep(0.15, 2.8, vRel);
-  float halo = glow * 0.78 * exp(-px / (0.22 * vR)) + glow * 0.28 * exp(-px / (0.52 * vR));
-  // four fine diffraction spikes on the brightest stars
-  float sp = smoothstep(2.2, 5.8, vRel) * 0.68 * (exp(-abs(p.y) * vR / 0.85) * exp(-abs(p.x) * 2.4) + exp(-abs(p.x) * vR / 0.85) * exp(-abs(p.y) * 2.4));
-  float a = (core + halo + sp) * vAlpha * smoothstep(1.0, 0.70, r);
-  gl_FragColor = vec4(mix(vColor, vec3(1.0), clamp(core * 0.46, 0.0, 0.84)) * a, 1.0);
+  float sig = 0.58 + 0.13 * b + 0.014 * b * b;
+  float core = 1.35 * exp(-px * px / (2.0 * sig * sig));
+  float glow = smoothstep(1.3, 4.2, vRel);
+  float halo = glow * 0.34 * exp(-px / (0.14 * vR)) + glow * 0.10 * exp(-px / (0.40 * vR));
+  // four needle-fine diffraction spikes on the brightest stars
+  float sp = smoothstep(2.6, 5.8, vRel) * 0.52 * (exp(-abs(p.y) * vR / 0.65) * exp(-abs(p.x) * 3.0) + exp(-abs(p.x) * vR / 0.65) * exp(-abs(p.y) * 3.0));
+  float a = (core + halo + sp) * vAlpha * smoothstep(1.0, 0.72, r);
+  gl_FragColor = vec4(mix(vColor, vec3(1.0), clamp(core * 0.42, 0.0, 0.78)) * a, 1.0);
 }`;
 const mwVS = `
 attribute vec3 color; attribute vec2 aux;
@@ -392,15 +393,16 @@ void main() {
   vec4 mv = viewMatrix * vec4(p, 1.0);
   float s; float am = airmassOf(normalize(position - cameraPosition), s);
   float e = gather(aux.y);
-  float wash = clamp((uLimit - 2.2) / 3.2, 0.0, 1.0);             // keep Te Ikaroa luminous through pre-dawn
+  float wash = clamp((uLimit - 2.4) / 3.2, 0.0, 1.0);             // keep Te Ikaroa luminous through pre-dawn
   float ext = mix(1.0, exp(-0.14 * (am - 1.0)), uSky);
+  float spaceDim = mix(0.24, 1.0, uSky);                          // bright in wide Aotearoa sky, quiet deep backdrop in 3D cluster view
   // one point in eight is a wide, very soft one: together they make the glow the fine grain sits in
   float big = step(fract(aux.y * 91.3), 0.125);
-  vAlpha = uMwAlpha * (0.42 + 0.58 * aux.x) * wash * ext * mix(0.5, 1.0, e) * uGain * mix(1.0, 0.24, big);
+  vAlpha = uMwAlpha * spaceDim * (0.38 + 0.62 * aux.x) * wash * ext * mix(0.5, 1.0, e) * uGain * mix(1.0, 0.20, big);
   // the warm inner galaxy is where points pile deepest: hold it under white
-  vAlpha *= mix(0.42, 1.0, smoothstep(0.66, 0.9, color.b));
+  vAlpha *= mix(0.40, 1.0, smoothstep(0.66, 0.9, color.b));
   vColor = color;
-  gl_PointSize = mix(1.4 + 1.8 * aux.x + 1.0 * fract(aux.y * 37.0), 15.0 + 14.0 * aux.x, big) * uPx * uFovK * mix(1.8, 1.0, e);
+  gl_PointSize = mix(1.2 + 1.5 * aux.x + 0.8 * fract(aux.y * 37.0), 12.0 + 11.0 * aux.x, big) * uPx * uFovK * mix(1.5, 1.0, e);
   gl_Position = projectionMatrix * mv;
 }`;
 const mwFS = `
@@ -488,9 +490,9 @@ void main(){
   vec2 wq = q + 0.22 * vec2(fbm(q * 2.4 + 4.0), fbm(q * 2.4 + 11.0));
   float w = fbm(wq * vec2(2.2, 11.0) + vInfo.x * 31.0);
   float w2 = fbm(wq * vec2(5.0, 23.0) + vInfo.x * 57.0);
-  float fall = pow(1.0 - r, 2.3);
-  float v = fall * (0.24 + 0.55 * smoothstep(0.25, 0.80, w) + 0.3 * smoothstep(0.35, 0.8, w2)) * vInfo.y * uNeb * 0.86;
-  gl_FragColor = vec4(vec3(0.32, 0.58, 1.0) * v + vec3(0.58, 0.80, 1.0) * v * v * 0.55, 1.0);
+  float fall = pow(1.0 - r, 2.8);
+  float v = fall * (0.16 + 0.52 * smoothstep(0.30, 0.82, w) + 0.28 * smoothstep(0.38, 0.82, w2)) * vInfo.y * uNeb * 0.24;
+  gl_FragColor = vec4(vec3(0.28, 0.56, 1.0) * v + vec3(0.52, 0.78, 1.0) * v * v * 0.4, 1.0);
 }`;
 const moonVS = `
 uniform float uSize; ${PLACE}
@@ -670,7 +672,7 @@ function applySkyUniforms() {
   G.far.material.uniforms.uColor.value.set(...lift([0.036, 0.054, 0.082], 0.14 * tw + 0.5 * day));
   G.mid.material.uniforms.uColor.value.set(...lift([0.020, 0.032, 0.052], 0.07 * tw + 0.36 * day));
   G.near.material.uniforms.uColor.value.set(...lift([0.009, 0.015, 0.025], 0.03 * tw + 0.2 * day));
-  S.skyLimit = 7.8 - 5.2 * smooth(-18, -3, sky.sunAlt);
+  S.skyLimit = 7.2 - 5.2 * smooth(-18, -3, sky.sunAlt);
   S.tw = tw;
 }
 // the Moon and planets for the chosen time: directions from Earth's centre (the Moon can sit up to a degree off
@@ -701,7 +703,7 @@ function orbitPose(th = S.th, ph = S.ph, r = S.r) {
   const fwd = W.clone().multiplyScalar(Math.cos(th)).addScaledVector(E1, Math.sin(th));
   const off = fwd.clone().multiplyScalar(Math.cos(ph) * r).addScaledVector(E2, Math.sin(ph) * r);
   const up = fwd.clone().multiplyScalar(-Math.sin(ph)).addScaledVector(E2, Math.cos(ph));
-  return { pos: C.clone().add(off), target: C.clone(), up, fov: portrait() ? 52 : 46 };
+  return { pos: C.clone().add(off), target: C.clone(), up, fov: portrait() ? 54 : 48 };
 }
 function applyPose(p) {
   camera.position.copy(p.pos); camera.up.copy(p.up); camera.lookAt(p.target);
@@ -713,7 +715,7 @@ function applyPose(p) {
 let flight = null;
 const TICKS = [125, 130, 135, 140, 145];
 const FLY_MS = 6200, ORBIT_MS = 3800;
-const nearR = () => (portrait() ? 9.2 : 7.2);
+const nearR = () => (portrait() ? 11.5 : 9.8);
 function flyOut() {
   if (S.mode !== 'sky') return;
   stopTour(); stopPlay(); glide = null;
@@ -749,7 +751,7 @@ function finishFlightTo(mode) {
 }
 function setMode(mode) {
   S.mode = mode; uiForMode();
-  if (renderer) setTransit(mode === 'sky' ? 1 : 0, mode === 'sky' ? 7.8 : 13.2);
+  if (renderer) setTransit(mode === 'sky' ? 1 : 0, mode === 'sky' ? 7.2 : 11.2);
   needs = true;
 }
 function uiForMode() {
@@ -777,7 +779,7 @@ function flightFrame(now) {
     const up = f.from.up.clone().lerp(end.up, smooth(0.22, 0.6, t)).normalize();
     const fade = 1 - smooth(0.02, 0.2, t);
     applyPose({ pos, target: tb > 0 ? C.clone() : look, up, fov: f.from.fov + (end.fov - f.from.fov) * Math.max(ta * 0.5, tb) });
-    setTransit(fade, 7.8 + 5.4 * tb);
+    setTransit(fade, 7.2 + 4.0 * tb);
     if (t >= 1) {
       if (f.orbit) { flight = { dir: 2, t0: now }; S.th = 0; S.ph = 0.08; S.r = nearR(); setMode('space'); S.mode = 'flying'; uiForMode(); $('flying-note').textContent = 'Turning the cluster to show its depth'; }
       else finishFlightTo('space');
@@ -785,7 +787,7 @@ function flightFrame(now) {
   } else if (f.dir === 2) {
     const t = Math.min(1, el / ORBIT_MS);
     S.th = 42 * DEG * ease(t);
-    applyPose(orbitPose()); setTransit(0, 13.2);
+    applyPose(orbitPose()); setTransit(0, 11.2);
     if (t >= 1) { finishFlightTo('space'); if (!reduced()) { S.auto = true; tourUi(); } announce('At the cluster, 444 light-years away. Arrow keys turn the cluster.'); }
   } else {
     // swing round to Earth's side of the cluster, travel home along the line of sight, then turn to the sky
@@ -793,16 +795,16 @@ function flightFrame(now) {
     const front = orbitPose(0, 0, nearR());
     if (t < 0.18) {
       const e = ease(t / 0.18);
-      applyPose(orbitPose(f.th0 * (1 - e), f.ph0 * (1 - e), f.r0 + (nearR() - f.r0) * e)); setTransit(0, 13.2);
+      applyPose(orbitPose(f.th0 * (1 - e), f.ph0 * (1 - e), f.r0 + (nearR() - f.r0) * e)); setTransit(0, 11.2);
     } else if (t < 0.8) {
       const tt = 1 - ease((t - 0.18) / 0.62), D0 = front.pos.length(), k = 5;
       const dist = D0 * (Math.exp(k * tt) - 1) / (Math.exp(k) - 1);
       applyPose({ pos: U.clone().multiplyScalar(dist), target: C.clone(), up: front.up, fov: front.fov + (f.to.fov - front.fov) * smooth(0.3, 0.8, t) });
-      setTransit(0, 7.8 + 5.4 * tt);
+      setTransit(0, 7.2 + 4.0 * tt);
     } else {
       const e = smooth(0.8, 1, t);
       applyPose({ pos: new THREE.Vector3(), target: U.clone().lerp(f.to.target, e).normalize(), up: front.up.clone().lerp(f.to.up, e).normalize(), fov: f.to.fov });
-      setTransit(smooth(0.8, 0.95, t), 7.8);
+      setTransit(smooth(0.8, 0.95, t), 7.2);
     }
     if (t >= 1) { finishFlightTo('sky'); announce(`Back under the sky from ${S.place.name}.`); }
   }
@@ -897,8 +899,8 @@ function drawLabels() {
   if (pts.length === nine.length && pts.length) { cx /= pts.length; cy /= pts.length; for (const q of pts) spread = Math.max(spread, Math.hypot(q.p.x - cx, q.p.y - cy)); }
   const upNow = !(inSky && sky && eq2hor(sky, C).alt < 0.5);
   const need = w < 560 ? 44 : 70;
-  // keep the 3D close-up cluster uncluttered; show star callout lines only when zoomed in close in sky mode
-  const showNine = inSky && asm && upNow && S.mode !== 'flying' && spread > need && cx > -80 && cx < w + 80 && cy > -80 && cy < h + 80 && (S.skyLimit ?? 7.8) > 4.2;
+  // show the nine bright star callout rings and leader lines both in the 3D cluster and when zoomed in from Aotearoa
+  const showNine = asm && upNow && S.mode !== 'flying' && spread > need && cx > -80 && cx < w + 80 && cy > -80 && cy < h + 80 && (inSky ? (S.skyLimit ?? 7.2) > 4.2 : near);
   const lc = $('lines'), g = lc.getContext('2d');
   g.setTransform(G.dpr, 0, 0, G.dpr, 0, 0); g.clearRect(0, 0, w, h);
   document.body.classList.toggle('nine-on', showNine);
@@ -1041,7 +1043,7 @@ function pick(cx, cy) {
 }
 function currentLimit() {
   const zoomBoost = S.mode === 'sky' ? 4.2 * Math.log10(Math.max(1, (portrait() ? 84 : 72) / S.fov)) : 0;
-  return (S.mode === 'sky' ? S.skyLimit ?? 7.8 : S.mode === 'space' ? 13.2 : S.transitLimit ?? 7.8) + zoomBoost;
+  return (S.mode === 'sky' ? S.skyLimit ?? 7.2 : S.mode === 'space' ? 11.2 : S.transitLimit ?? 7.2) + zoomBoost;
 }
 
 /* ── star details ────────────────────────────────────────────────────────── */
