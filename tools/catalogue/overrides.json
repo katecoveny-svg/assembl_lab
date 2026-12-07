@@ -253,8 +253,10 @@
     },
     "matariki-sky/index.html": {
       "title": "Matariki sky",
-      "promise": "Fly into the Matariki cluster, drawn in 3D from real star data.",
-      "archive": true
+      "promise": "Watch Matariki rise before dawn over still water, move in on its stars, then fly out to the cluster.",
+      "group": "showpieces",
+      "status": "prototype",
+      "still": "matariki-sky/still-card.webp"
     },
     "moss-and-rain/index.html": {
       "title": "Why does moss turn green in the rain?",
