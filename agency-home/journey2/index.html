@@ -11,11 +11,12 @@
   <link rel="preload" as="image" href="/journey2/cave.jpg" fetchpriority="high" />
   <link rel="dns-prefetch" href="https://lab.assembl.co.nz" />
   <link rel="preconnect" href="https://lab.assembl.co.nz" />
-  <link rel="modulepreload" href="/journey2/journey.js?v=20261207r9" />
+  <link rel="modulepreload" href="/journey2/journey.js?v=20261208r10" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" />
-  <link rel="stylesheet" href="/journey2/journey.css?v=20261207r9" />
+  <link rel="stylesheet" href="/journey2/journey.css?v=20261208r10" />
+  <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
   <a class="skip" href="#tools">Skip to the tools</a>
@@ -24,9 +25,9 @@
     <a class="brand glass" href="/" aria-label="assembl home">assembl</a>
     <nav class="nav glass" aria-label="Primary">
       <a class="nav-hide-xs" href="#garden">Landscape</a>
-      <a href="#architecture">Architecture</a>
-      <a class="nav-hide" href="#tools">AI &amp; 3D tools</a>
-      <a class="nav-cta" href="/work/#contact">Start a project</a>
+      <a class="nav-hide-xs" href="#architecture">Architecture</a>
+      <a class="nav-hide" href="#tools">Tools</a>
+      <a class="nav-cta" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a>
     </nav>
   </header>
 
@@ -49,268 +50,187 @@
     <div class="shade" id="shade"></div>
   </div>
 
-  <!-- Live interactive 3D tool hotspots projected from the active scene -->
-  <div class="hotspots off" id="hotspots" aria-label="Interactive 3D tool links"></div>
-
-  <!-- Live scene lighting switcher (Morning / Golden Hour / Dusk) -->
+  <!-- Live scene lighting switcher (Morning / Golden Hour / Dusk), desktop only -->
   <div class="mood-bar glass off" id="mood-bar" role="group" aria-label="Scene lighting">
     <button type="button" data-mood="morning">Morning</button>
     <button type="button" data-mood="golden" class="on">Golden Hour</button>
     <button type="button" data-mood="dusk">Dusk</button>
   </div>
 
-  <!-- Chapter 1: the dark -->
-  <section class="opening" id="opening">
-    <h1 class="headline">assembl <span>what’s possible.</span></h1>
-    <p class="lede">Tangible AI business solutions, strategy and interactive 3D tools for Aotearoa — built to show what you sell before it’s built.</p>
-    <p class="hint mono">Scroll to travel</p>
-  </section>
-  <p class="cave-label mono" id="cave-label">Titiwai · Waitomo Glowworm Caves</p>
+  <!-- The journey. One world, one offer, one panel: number + offer, one headline, one sentence, one button.
+       Each panel eases in and out with its chapter, tied to scroll position. -->
+  <div class="chaps" id="chaps">
+    <section class="opening" id="opening" data-chap="cave">
+      <p class="mono chap-k"><span>01</span> Interactive 3D</p>
+      <h1 class="headline">assembl <span>what’s possible.</span></h1>
+      <p class="lede">Strategy, digital journeys and interactive 3D tools for Aotearoa businesses, built to show what you sell before it’s built.</p>
+      <div class="chap-actions"><a class="btn btn-light" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a></div>
+      <p class="hint mono">Scroll to travel</p>
+    </section>
 
-  <!-- Chapter 4 headline (shown over the top edge, never a card over the picture) -->
-  <div class="arch-head" id="arch-head">
-    <p class="mono">04 · Architecture</p>
-    <h2>From plans to a place you can walk through.</h2>
+    <article class="chap glass" data-chap="garden">
+      <p class="mono chap-k"><span>02</span> Landscape, planting &amp; pools</p>
+      <h2>Gardens, planting and pools in live 3D.</h2>
+      <p class="chap-p">Lay out native planting, decks and pools on the real site, with indicative NZ pricing as you design.</p>
+      <div class="chap-actions">
+        <a class="btn btn-light" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a>
+        <a class="quiet" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-landscape-pool-pro.html">Open the studio <span aria-hidden="true">↗</span></a>
+      </div>
+    </article>
+
+    <article class="chap glass" data-chap="arch">
+      <p class="mono chap-k"><span>03</span> Architecture</p>
+      <h2>From plans to a place you can walk through.</h2>
+      <p class="chap-p">Send a floor-plan PDF, Revit export or IFC file and we place the building on its real New Zealand site.</p>
+      <p class="build mono" id="build" aria-hidden="true"><span class="build-bar"><i id="build-bar"></i></span><span id="build-step">Set-out</span><span id="build-pct">0%</span></p>
+      <div class="chap-actions">
+        <a class="btn btn-light" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a>
+        <a class="quiet" href="https://lab.assembl.co.nz/plan-studio/twins/drop/">Open the studio <span aria-hidden="true">↗</span></a>
+      </div>
+    </article>
+
+    <article class="chap glass" data-chap="inside">
+      <p class="mono chap-k"><span>04</span> Interiors &amp; walk-throughs</p>
+      <h2>Step inside before a single nail is driven.</h2>
+      <p class="chap-p">Clients walk the rooms in any browser or phone, from one link you share.</p>
+      <div class="chap-actions"><a class="btn btn-light" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a></div>
+    </article>
+
+    <article class="chap glass" data-chap="tank">
+      <p class="mono chap-k"><span>05</span> Craft &amp; live detail</p>
+      <h2>Every finish and living detail, assembled.</h2>
+      <p class="chap-p">From bespoke interiors to a living aquascape, each detail is modelled and moving.</p>
+      <div class="chap-actions"><a class="btn btn-light" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a></div>
+    </article>
   </div>
 
-  <!-- Slim liquid-glass caption at the edge. Content swaps with the journey. -->
-  <aside class="caption glass" id="caption" aria-live="polite">
-    <p class="mono cap-k" id="cap-k"></p>
-    <h3 id="cap-h"></h3>
-    <p id="cap-p"></p>
-    <div class="cap-actions" id="cap-actions" hidden>
-      <a class="btn btn-light" id="cap-studio" href="https://lab.assembl.co.nz/plan-studio/twins/drop/">Open the plan-to-3D studio</a>
-      <a class="btn btn-ghost" href="/work/#contact">Start a project</a>
-    </div>
-  </aside>
+  <p class="cave-label mono" id="cave-label">Titiwai · Waitomo Glowworm Caves</p>
   <p class="tank-credit mono" id="tank-credit">Aquarium: Nachat’s Cardinal Tetra Tank, CC0</p>
   <p class="live-label mono" id="live-label">Drawn live in your browser. Not a photograph.</p>
-  <nav class="chapters glass" id="chapters" aria-label="Journey chapters">
-    <button type="button" data-p="0.00" class="on"><span>01</span>Cave</button>
-    <button type="button" data-p="0.22"><span>02</span>Garden</button>
-    <button type="button" data-p="0.54"><span>03</span>Build</button>
-    <button type="button" data-p="0.69"><span>04</span>Outdoor</button>
-    <button type="button" data-p="0.80"><span>05</span>Inside</button>
-    <button type="button" data-p="0.95"><span>06</span>Aquarium</button>
-    <button type="button" data-tools="1"><span>07</span>Tools</button>
+
+  <!-- Quiet chapter rail: the labels are the offers -->
+  <nav class="chapters glass" id="chapters" aria-label="What assembl offers">
+    <button type="button" data-go="cave" class="on"><span>01</span><em>Interactive 3D</em></button>
+    <button type="button" data-go="garden"><span>02</span><em>Landscape &amp; pools</em></button>
+    <button type="button" data-go="arch"><span>03</span><em>Architecture</em></button>
+    <button type="button" data-go="inside"><span>04</span><em>Walk-throughs</em></button>
+    <button type="button" data-go="tank"><span>05</span><em>Craft &amp; detail</em></button>
+    <button type="button" data-go="#live"><span>06</span><em>Live data</em></button>
+    <button type="button" data-go="#business"><span>07</span><em>Strategy &amp; digital</em></button>
+    <button type="button" data-go="#tools"><span>08</span><em>Tools</em></button>
   </nav>
   <div class="progress" aria-hidden="true"><i id="progress"></i></div>
 
-  <!-- Scroll track for chapters 1 to 4. Each anchor marks where a chapter starts. -->
+  <!-- Scroll track for chapters 01 to 05. The anchors are placed by the script at each chapter's start. -->
   <div class="track" id="track">
-    <span class="anchor" id="garden" style="top:18%"></span>
-    <span class="anchor" id="architecture" style="top:39%"></span>
-  </div>
-
-  <!-- Copy for screen readers and no-script readers; the same words appear in the captions. -->
-  <div class="sr-only">
-    <h2>Strategy. Know where you win.</h2>
-    <p>We map how your customers find, choose and come back to you, and where they drop off. Then we plan the moves that matter, including how you show up when customers ask an assistant for help.</p>
-    <h2>Creative. Work people stop for.</h2>
-    <p>Campaigns, brand, film and imagery, made for New Zealand audiences and every channel they use.</p>
-    <h2>Digital. Sites and journeys that do the work.</h2>
-    <p>Websites, booking and enquiry flows, and product information that customers and their assistants can find, understand and act on.</p>
-    <h2>Architecture. From plans to a place you can walk through.</h2>
-    <p>Send plans, a Revit model or an IFC file. We turn it into a 3D model on its site that your clients can walk through in a browser, plus fly-through video and a shared project space.</p>
+    <span class="anchor" id="garden" data-anchor="garden" style="top:20%"></span>
+    <span class="anchor" id="architecture" data-anchor="arch" style="top:34%"></span>
   </div>
 
   <main class="paper">
-    <section class="tools" id="tools" aria-labelledby="tools-h">
-      <div class="section-head">
-        <div class="section-head-row">
-          <div>
-            <p class="mono">05 · Tangible AI &amp; Live 3D Solutions</p>
-            <h2 id="tools-h">Show it before it’s built.</h2>
-            <p class="section-sub">Interactive 3D configurators, architecture walkthroughs and live civic twins for Aotearoa businesses — every one runs live in a browser or phone, with nothing to install.</p>
-          </div>
-          <div class="tool-filters" role="group" aria-label="Filter live tools by sector">
-            <button type="button" data-cat="all" class="on" aria-pressed="true">All</button>
-            <button type="button" data-cat="arch" aria-pressed="false">Architecture</button>
-            <button type="button" data-cat="landscape" aria-pressed="false">Landscape &amp; Pools</button>
-            <button type="button" data-cat="marine" aria-pressed="false">Marine &amp; Spatial</button>
-            <button type="button" data-cat="data" aria-pressed="false">AI &amp; Live Data</button>
-          </div>
+    <section class="band live" id="live" aria-labelledby="live-h">
+      <div class="band-inner split">
+        <div class="band-copy asm">
+          <p class="mono chap-k"><span>06</span> Live data</p>
+          <h2 id="live-h">Real data, live in 3D.</h2>
+          <p class="band-p">Tāmaki Makaurau’s harbour, buses and ferries move from live transport feeds, in a browser.</p>
+          <div class="chap-actions"><a class="btn btn-plum" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a></div>
+        </div>
+        <div class="live-pair">
+          <a class="card card-mini asm" style="--i:1" href="https://lab.assembl.co.nz/auckland/live/">
+            <span class="thumb" style="--c:#9ca7aa"><img src="/pavilion/assets/auckland-live.webp" alt="Ferry cabin view of Auckland harbour" loading="lazy" decoding="async" width="960" height="600" /></span>
+            <span class="body"><strong>Auckland Live</strong><span class="desc">Harbour, buses and ferries from live transport feeds.</span><span class="card-foot mono">Open <span>↗</span></span></span>
+          </a>
+          <a class="card card-mini asm" style="--i:2" href="https://lab.assembl.co.nz/waitemata-tides/">
+            <span class="thumb" style="--c:#8397a0"><img src="/pavilion/assets/harbour-study.webp" alt="Waitematā Harbour coastal waters and tidal study" loading="lazy" decoding="async" width="960" height="600" /></span>
+            <span class="body"><strong>Waitematā Tides &amp; Harbour</strong><span class="desc">Tidal height and harbour conditions for marine and tourism operators.</span><span class="card-foot mono">Open <span>↗</span></span></span>
+          </a>
         </div>
       </div>
+    </section>
 
-      <div class="grid grid-flagship">
-        <a class="card card-flagship" data-cat="arch data" href="https://lab.assembl.co.nz/plan-studio/twins/drop/">
-          <span class="thumb" style="--c:#4c5744">
-            <img src="/journey2/arch-thumb.webp" alt="A house model on its site, made from a plan" loading="lazy" decoding="async" width="800" height="538" />
-            <span class="badge mono"><i></i>Live 3D · AI Intake</span>
-          </span>
-          <span class="body">
-            <span class="mono tag">Flagship · Architecture</span>
-            <strong>Plans to a walkable 3D model</strong>
-            <span class="desc">Drop a floor-plan PDF, Revit export or IFC file. Our AI reads levels, walls and glazing to assemble a furnished walkthrough on its real New Zealand site.</span>
-            <span class="chips"><em class="mono">PDF / Revit / IFC</em><em class="mono">Real NZ site</em><em class="mono">Shareable link</em></span>
-            <span class="card-foot mono">Launch Plan-to-3D Studio <span>↗</span></span>
-          </span>
-        </a>
-        <a class="card card-flagship" data-cat="landscape arch" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-landscape-pool-pro.html">
-          <span class="thumb" style="--c:#636057">
-            <img src="/journey2/house-outside.webp" alt="Architecture, decks, pool and coastal planting in live 3D" loading="lazy" decoding="async" width="1400" height="900" />
-            <span class="badge mono"><i></i>Live 3D · Instant Pricing</span>
-          </span>
-          <span class="body">
-            <span class="mono tag">Flagship · Landscape &amp; Pools</span>
-            <strong>Landscape, garden &amp; pool studio</strong>
-            <span class="desc">Compose native Aotearoa planting, seasonal bloom, timber decks and pools in one interactive model — with live indicative NZ pricing as clients decide.</span>
-            <span class="chips"><em class="mono">NZ native species</em><em class="mono">Pools &amp; decks</em><em class="mono">Live estimate</em></span>
-            <span class="card-foot mono">Launch Landscape Studio <span>↗</span></span>
-          </span>
-        </a>
-      </div>
-
-      <div class="grid grid-tools">
-        <a class="card" data-cat="arch" href="https://lab.assembl.co.nz/architecture/nz-architecture-configurator.html">
-          <span class="thumb" style="--c:#cfd4d0">
-            <img src="/img/flagship-arch.webp" alt="Interactive New Zealand residential architecture configurator" loading="lazy" decoding="async" width="800" height="514" />
-            <span class="badge mono"><i></i>Configurator</span>
-          </span>
-          <span class="body">
-            <span class="mono tag">Architecture · Sales</span>
-            <strong>NZ Architecture Configurator</strong>
-            <span class="desc">Compare cladding, roof pitch, glazing and real solar orientation live with clients before consent.</span>
-            <span class="card-foot mono">Open tool <span>↗</span></span>
-          </span>
-        </a>
-        <a class="card" data-cat="marine" href="https://lab.assembl.co.nz/architecture/yacht-configurator.html">
-          <span class="thumb" style="--c:#c1d1d9">
-            <img src="/img/flagship-yacht.webp" alt="Aotearoa 64 SMY motor yacht on open Hauraki Gulf water" loading="lazy" decoding="async" width="800" height="514" />
-            <span class="badge mono"><i></i>Luxury Marine</span>
-          </span>
-          <span class="body">
-            <span class="mono tag">Marine · Bespoke</span>
-            <strong>Aotearoa 64 SMY Yacht Configurator</strong>
-            <span class="desc">Four bespoke hulls on moving Hauraki Gulf water, with tailored hull paints, teak finishes and cutaway interiors.</span>
-            <span class="card-foot mono">Open configurator <span>↗</span></span>
-          </span>
-        </a>
-        <a class="card" data-cat="landscape" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-pool-configurator.html">
-          <span class="thumb" style="--c:#dad7d3">
-            <img src="/img/flagship-pool.webp" alt="Pool configurator with a tiled pool in 3D" loading="lazy" decoding="async" width="800" height="514" />
-            <span class="badge mono"><i></i>Configurator</span>
-          </span>
-          <span class="body">
-            <span class="mono tag">Pools &amp; Surrounds</span>
-            <strong>Pool &amp; Surrounds Configurator</strong>
-            <span class="desc">Shape shell geometry, stone coping, lighting and live water caustics for instant client approvals.</span>
-            <span class="card-foot mono">Open tool <span>↗</span></span>
-          </span>
-        </a>
-        <a class="card" data-cat="arch landscape" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-pbr-material-lab.html">
-          <span class="thumb" style="--c:#c8c1b8">
-            <img src="/img/flagship-materials.webp" alt="Physically based NZ architectural materials in live daylight" loading="lazy" decoding="async" width="800" height="514" />
-            <span class="badge mono"><i></i>PBR Finishes</span>
-          </span>
-          <span class="body">
-            <span class="mono tag">Materials · Spec</span>
-            <strong>PBR Material &amp; Cladding Lab</strong>
-            <span class="desc">Inspect New Zealand cedar, honed stone, concrete and architectural metals under real changing daylight.</span>
-            <span class="card-foot mono">Open lab <span>↗</span></span>
-          </span>
-        </a>
-        <a class="card" data-cat="data marine" href="https://lab.assembl.co.nz/auckland/live/">
-          <span class="thumb" style="--c:#9ca7aa">
-            <img src="/pavilion/assets/auckland-live.webp" alt="Ferry cabin view of Auckland harbour" loading="lazy" decoding="async" width="960" height="600" />
-            <span class="badge mono"><i></i>Live Telemetry</span>
-          </span>
-          <span class="body">
-            <span class="mono tag">Live Business Data</span>
-            <strong>Auckland Live · Civic Twin</strong>
-            <span class="desc">Tāmaki Makaurau harbour, buses and ferries moving in real-time 3D from live transport feeds.</span>
-            <span class="card-foot mono">Open live twin <span>↗</span></span>
-          </span>
-        </a>
-        <a class="card" data-cat="marine data" href="https://lab.assembl.co.nz/waitemata-tides/">
-          <span class="thumb" style="--c:#8397a0">
-            <img src="/pavilion/assets/harbour-study.webp" alt="Waitemata Harbour coastal waters and tidal study" loading="lazy" decoding="async" width="960" height="600" />
-            <span class="badge mono"><i></i>LINZ &amp; Marine</span>
-          </span>
-          <span class="body">
-            <span class="mono tag">Coastal · Telemetry</span>
-            <strong>Waitematā Tides &amp; Harbour</strong>
-            <span class="desc">Real-time tidal height, coastal currents and harbour conditions built for marine and tourism operators.</span>
-            <span class="card-foot mono">Open harbour tool <span>↗</span></span>
-          </span>
-        </a>
-        <a class="card" data-cat="marine arch" href="https://lab.assembl.co.nz/landing/">
-          <span class="thumb" style="--c:#8f9aa3">
-            <img src="/journey2/city-wide.webp" alt="Auckland city and harbour drawn from LiDAR points" loading="lazy" decoding="async" width="1440" height="900" />
-            <span class="badge mono"><i></i>LINZ LiDAR</span>
-          </span>
-          <span class="body">
-            <span class="mono tag">Spatial &amp; Context</span>
-            <strong>Fly over Tāmaki Makaurau</strong>
-            <span class="desc">Auckland’s skyline, maunga and waterfront drawn directly from LINZ LiDAR survey points in the browser.</span>
-            <span class="card-foot mono">Open spatial view <span>↗</span></span>
-          </span>
-        </a>
-        <a class="card" data-cat="data" href="https://lab.assembl.co.nz/nz-planting-studio/waitomo-glowworm-caves.html">
-          <span class="thumb" style="--c:#0e1d26">
-            <img src="/journey2/cave.jpg" alt="Bioluminescent Waitomo glowworm cave in live 3D" loading="lazy" decoding="async" width="1280" height="720" />
-            <span class="badge mono"><i></i>Tourism · WebGPU</span>
-          </span>
-          <span class="body">
-            <span class="mono tag">Experiential · Tourism</span>
-            <strong>Waitomo Glowworm Caves 3D</strong>
-            <span class="desc">Bioluminescent subterranean boat ride showcasing how interactive 3D elevates Aotearoa tourism brands.</span>
-            <span class="card-foot mono">Enter live cave <span>↗</span></span>
-          </span>
-        </a>
-        <a class="card" data-cat="data" href="https://lab.assembl.co.nz/manu/">
-          <span class="thumb" style="--c:#eee9e4">
-            <img src="/img/flagship-taonga.webp" alt="Tūī, kōtare and pīwakawaka models" loading="lazy" decoding="async" width="800" height="514" />
-            <span class="badge mono"><i></i>Taonga · Education</span>
-          </span>
-          <span class="body">
-            <span class="mono tag">Natural History</span>
-            <strong>Manu · Native NZ Birds</strong>
-            <span class="desc">Interactive 3D Aotearoa bird field guide with plumage inspection, scale comparisons and cited ecology.</span>
-            <span class="card-foot mono">Open field guide <span>↗</span></span>
-          </span>
-        </a>
-      </div>
-
-      <div class="lab-banner">
-        <div>
-          <p class="mono">assembl Lab · Full Index</p>
-          <h3>Want to explore every prototype, configurator &amp; live dataset?</h3>
-          <p>Browse our complete R&amp;D lab including Roof Solar simulators, mechanical teardowns, Gaussian Splat captures and NZ data feeds.</p>
+    <section class="band business" id="business" aria-labelledby="business-h">
+      <div class="band-inner">
+        <div class="band-copy asm">
+          <p class="mono chap-k"><span>07</span> Strategy, creative &amp; digital</p>
+          <h2 id="business-h">How assembl works with your business.</h2>
         </div>
-        <a class="btn btn-plum" href="https://lab.assembl.co.nz/" target="_blank" rel="noopener">Explore lab.assembl.co.nz ↗</a>
+        <div class="trio">
+          <div class="trio-item asm" style="--i:1">
+            <h3><span class="mono">Strategy</span>Know where you win.</h3>
+            <p>We map how your customers find, choose and come back to you, then plan the moves that matter.</p>
+          </div>
+          <div class="trio-item asm" style="--i:2">
+            <h3><span class="mono">Creative</span>Work people stop for.</h3>
+            <p>Campaigns, brand, film and imagery, made for New Zealand audiences.</p>
+          </div>
+          <div class="trio-item asm" style="--i:3">
+            <h3><span class="mono">Digital</span>Sites and journeys that do the work.</h3>
+            <p>Websites, enquiry flows and product information that customers and their AI assistants can find and act on.</p>
+          </div>
+        </div>
+        <div class="chap-actions asm" style="--i:4"><a class="btn btn-plum" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a><a class="quiet quiet-plum" href="/work/">What we do <span aria-hidden="true">→</span></a></div>
       </div>
+    </section>
 
-      <div class="pillars" aria-label="How assembl builds tangible AI business solutions">
-        <article class="pillar">
-          <p class="mono">01 · Tangible AI &amp; Workflows</p>
-          <h3>AI that delivers real commercial output.</h3>
-          <p>Instead of abstract AI decks, we assemble practical agents, automated quote and proposal pipelines, and interactive client tools your team uses every day.</p>
-        </article>
-        <article class="pillar">
-          <p class="mono">02 · Architecture &amp; Landscape 3D</p>
-          <h3>Sell the whole place before consent.</h3>
-          <p>Turn CAD, Revit, IFC or site photos into fast browser walkthroughs combining architecture, decks, pools and Aotearoa planting — on desktop and phone.</p>
-        </article>
-        <article class="pillar">
-          <p class="mono">03 · Agent-Ready Digital</p>
-          <h3>Found by customers and AI assistants.</h3>
-          <p>Clear positioning, structured schema and high-trust product information so buyers — and ChatGPT, Claude and Google — find, understand and choose you.</p>
-        </article>
+    <section class="band tools" id="tools" aria-labelledby="tools-h">
+      <div class="band-inner">
+        <div class="band-copy asm">
+          <p class="mono chap-k"><span>08</span> Tools</p>
+          <h2 id="tools-h">Try the tools.</h2>
+          <p class="band-p">Every one runs live in a browser or phone, with nothing to install.</p>
+        </div>
+
+        <div class="grid grid-flagship">
+          <a class="card card-flagship asm" style="--i:1" href="https://lab.assembl.co.nz/plan-studio/twins/drop/">
+            <span class="thumb" style="--c:#4c5744"><img src="/journey2/arch-thumb.webp" alt="A house model on its site, made from a plan" loading="lazy" decoding="async" width="800" height="538" /></span>
+            <span class="body">
+              <span class="mono tag">Architecture</span>
+              <strong>Plan-to-3D Studio</strong>
+              <span class="desc">Drop a floor-plan PDF, Revit export or IFC file and walk through it on its real New Zealand site.</span>
+              <span class="card-foot mono">Open <span>↗</span></span>
+            </span>
+          </a>
+          <a class="card card-flagship asm" style="--i:2" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-landscape-pool-pro.html">
+            <span class="thumb" style="--c:#636057"><img src="/journey2/house-outside.webp" alt="Architecture, decks, pool and coastal planting in live 3D" loading="lazy" decoding="async" width="1400" height="900" /></span>
+            <span class="body">
+              <span class="mono tag">Landscape &amp; pools</span>
+              <strong>Landscape &amp; Pool Studio</strong>
+              <span class="desc">Compose native planting, decks and pools in one model, with live indicative NZ pricing.</span>
+              <span class="card-foot mono">Open <span>↗</span></span>
+            </span>
+          </a>
+        </div>
+
+        <div class="grid grid-tools">
+          <a class="card card-mini asm" style="--i:1" href="https://lab.assembl.co.nz/architecture/nz-architecture-configurator.html">
+            <span class="thumb" style="--c:#cfd4d0"><img src="/img/flagship-arch.webp" alt="Interactive New Zealand residential architecture configurator" loading="lazy" decoding="async" width="800" height="514" /></span>
+            <span class="body"><strong>NZ Architecture Configurator</strong><span class="desc">Compare cladding, roof pitch, glazing and solar orientation.</span><span class="card-foot mono">Open <span>↗</span></span></span>
+          </a>
+          <a class="card card-mini asm" style="--i:2" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-pool-configurator.html">
+            <span class="thumb" style="--c:#dad7d3"><img src="/img/flagship-pool.webp" alt="Pool configurator with a tiled pool in 3D" loading="lazy" decoding="async" width="800" height="514" /></span>
+            <span class="body"><strong>Pool &amp; Surrounds Configurator</strong><span class="desc">Shape the shell, stone coping, lighting and water.</span><span class="card-foot mono">Open <span>↗</span></span></span>
+          </a>
+          <a class="card card-mini asm" style="--i:3" href="https://lab.assembl.co.nz/architecture/yacht-configurator.html">
+            <span class="thumb" style="--c:#c1d1d9"><img src="/img/flagship-yacht.webp" alt="Aotearoa 64 SMY motor yacht on open Hauraki Gulf water" loading="lazy" decoding="async" width="800" height="514" /></span>
+            <span class="body"><strong>Aotearoa 64 SMY Yacht Configurator</strong><span class="desc">Hulls, paints, teak finishes and cutaway interiors on Hauraki Gulf water.</span><span class="card-foot mono">Open <span>↗</span></span></span>
+          </a>
+          <a class="card card-mini asm" style="--i:4" href="https://lab.assembl.co.nz/manu/">
+            <span class="thumb" style="--c:#eee9e4"><img src="/img/flagship-taonga.webp" alt="Tūī, kōtare and pīwakawaka models" loading="lazy" decoding="async" width="800" height="514" /></span>
+            <span class="body"><strong>Manu · Native NZ Birds</strong><span class="desc">A 3D field guide to Aotearoa’s birds, with cited ecology.</span><span class="card-foot mono">Open <span>↗</span></span></span>
+          </a>
+        </div>
+
+        <p class="shelf-more asm"><a class="quiet quiet-plum" href="https://lab.assembl.co.nz/">See every tool in the lab <span aria-hidden="true">→</span></a></p>
       </div>
     </section>
 
     <section class="close" id="start" aria-labelledby="start-h">
-      <div class="close-inner">
-        <p class="mono">06 · Start a project</p>
+      <div class="close-inner asm">
+        <p class="mono chap-k">Start a project</p>
         <h2 id="start-h">Tell us what you want to make possible.</h2>
-        <p>Tangible AI workflows, agent-ready digital, or a custom 3D tool for your clients. Architects and landscape designers: send a plan set or site brief and we’ll show you how it feels live in the browser.</p>
-        <div class="actions">
-          <a class="btn btn-light" href="/work/#contact">Start a project</a>
-          <a class="btn btn-ghost" href="https://lab.assembl.co.nz/plan-studio/twins/drop/">Open Plan-to-3D Studio</a>
-          <a class="btn btn-ghost" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-landscape-pool-pro.html">Open Landscape &amp; Pool Studio</a>
-        </div>
+        <p>Send a plan set or site brief and we’ll show you how it feels live in the browser.</p>
+        <div class="chap-actions"><a class="btn btn-light" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a><a class="quiet" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">assembl@assembl.co.nz</a></div>
       </div>
       <footer class="foot mono">
         <span>© 2026 assembl · Tāmaki Makaurau, Aotearoa</span>
@@ -319,6 +239,6 @@
     </section>
   </main>
 
-  <script type="module" src="/journey2/journey.js?v=20261207r9"></script>
+  <script type="module" src="/journey2/journey.js?v=20261208r10"></script>
 </body>
 </html>
