@@ -241,6 +241,22 @@
    "still_w": 800,
    "still_h": 640,
    "still_alt": "Native NZ birds, the 3D field guide"
+  },
+  {
+   "slug": "matariki-sky",
+   "title": "Matariki sky",
+   "promise": "Watch Matariki rise before dawn over still water, move in on its stars, then fly out to the cluster.",
+   "group": "showpieces",
+   "url": "/matariki-sky/",
+   "status": "prototype",
+   "network": "needs-network",
+   "flagship": false,
+   "also": [],
+   "still_fit": "cover",
+   "still": "/catalogue/shots/matariki-sky.webp",
+   "still_w": 800,
+   "still_h": 514,
+   "still_alt": "Matariki sky open in the browser"
   }
  ],
  "archive": [
@@ -409,12 +425,6 @@
   {
    "title": "Tauhou",
    "url": "/manu/tauhou/",
-   "was": "Native NZ birds & taonga",
-   "status": "live"
-  },
-  {
-   "title": "Matariki sky",
-   "url": "/matariki-sky/",
    "was": "Native NZ birds & taonga",
    "status": "live"
   },
