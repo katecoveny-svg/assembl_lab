@@ -21,6 +21,7 @@
   <link rel="preload" href="/landing/still-wide.webp" as="image" media="(min-width: 760px)">
   <link rel="preload" href="/landing/still-tall.webp" as="image" media="(max-width: 759px)">
   <link rel="preload" href="/landing/meta.json" as="fetch" crossorigin>
+  <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
   <link rel="stylesheet" href="/landing/landing.css">
   <script type="importmap">{ "imports": { "three": "/assets/vendor/three/three.module.min.js" } }</script>
   <script src="/landing/flight.js" type="module"></script>
@@ -46,15 +47,15 @@
         </picture>
         <canvas class="fl__canvas" aria-hidden="true"></canvas>
 
-        <div class="fl__title glass">
-          <p class="kicker mono">assembl lab · <span lang="mi">Tāmaki Makaurau</span></p>
+        <div class="fl__title panel glass glass-dense">
+          <p class="mono chap-k"><span>01</span> assembl lab · <span lang="mi">Tāmaki Makaurau</span></p>
           <h1 id="fl-h">The working tools behind assembl.</h1>
-          <p class="fl__lede">Open any of them in your browser. The city behind is real: LINZ's 2024 LiDAR survey of <span lang="mi">Tāmaki Makaurau</span>, flown down to one tree as you scroll.</p>
-          <p class="fl__go"><a class="btn btn--light" href="#index">See the tools <span aria-hidden="true">↓</span></a><a class="fl__back" href="https://www.assembl.co.nz/">Back to assembl.co.nz <span aria-hidden="true">↗</span></a></p>
+          <p class="chap-p">Open any of them in your browser, over real <span lang="mi">Tāmaki Makaurau</span> from LINZ's 2024 LiDAR survey.</p>
+          <div class="chap-actions"><a class="btn btn-light" href="#index">See the tools</a><a class="quiet" href="https://www.assembl.co.nz/">assembl.co.nz <span aria-hidden="true">↗</span></a></div>
         </div>
 
-        <div class="fl__tail glass" aria-hidden="true">
-          <p class="mono">Auckland Domain · 36.8616° S 174.7770° E</p>
+        <div class="fl__tail glass glass-dense" aria-hidden="true">
+          <p class="mono chap-k">Auckland Domain · 36.8616° S 174.7770° E</p>
           <p class="fl__tailh">One tree, 16.2 m from the lawn to its crown.</p>
         </div>
 
@@ -67,7 +68,7 @@
 
     <section class="ix" id="index" tabindex="-1" aria-labelledby="ix-h">
       <header class="ix__head">
-        <p class="kicker mono">Index · <!-- count:start -->
+        <p class="kicker mono chap-k"><span>02</span> The lab · <!-- count:start -->
 12
 <!-- count:end --> tools</p>
         <h2 id="ix-h">Open one.</h2>
@@ -115,10 +116,10 @@
 
   <footer class="close">
     <div class="close__in">
-      <p class="mono close__k">assembl lab · built in <span lang="mi">Tāmaki Makaurau</span></p>
+      <p class="mono chap-k">Start a project</p>
       <h2>A tool like these, made for your business.</h2>
       <p class="close__p">Tell us what you want your clients to see before it is built.</p>
-      <p class="close__go"><a class="btn btn--light" href="https://www.assembl.co.nz/#start">Start a project</a></p>
+      <div class="chap-actions close__go"><a class="btn btn-light" href="https://assembl.co.nz/#start">Start a project</a></div>
       <details class="fold">
         <summary class="mono">Data sources</summary>
         <p class="foot__note">The flight is built from Toitū Te Whenua LINZ open data: <a href="https://github.com/linz/elevation">New Zealand LiDAR 1 m DSM and DEM</a> (Auckland Part 1 LiDAR, captured 30 April to 27 June 2024, licensed by Regional Software Holdings Limited) and <a href="https://nz-imagery.s3.ap-southeast-2.amazonaws.com/auckland/auckland_2024_0.075m/rgb/2193/collection.json">Auckland 0.075 m Urban Aerial Photos (2024–2025)</a> (licensed by Auckland Council). Sourced from Toitū Te Whenua LINZ and licensed by Regional Software Holdings Limited and Auckland Council for re-use under the <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International licence</a>. Heights are reduced to 4 m and 2 m away from the tree, and coloured from the photos. A survey from the air, not a site survey. Tide heights are LINZ predictions, CC BY 4.0. Simulations use fictional or example data.</p>
@@ -137,7 +138,7 @@
         </nav>
       </details>
     </div>
-    <p class="foot mono"><span>© 2026 assembl · <span lang="mi">Tāmaki Makaurau</span>, Aotearoa</span><span><a href="https://www.assembl.co.nz/#services">What we do</a><a href="https://www.assembl.co.nz/privacy/">Privacy</a><a href="https://www.assembl.co.nz/terms/">Terms</a></span></p>
+    <p class="foot mono"><span>© 2026 assembl · <span lang="mi">Tāmaki Makaurau</span>, Aotearoa</span><span><a href="https://www.assembl.co.nz/work/">What we do</a><a href="https://www.assembl.co.nz/privacy/">Privacy</a><a href="https://www.assembl.co.nz/terms/">Terms</a></span></p>
   </footer>
 </body>
 </html>

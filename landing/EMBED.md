@@ -17,7 +17,7 @@ Parent → iframe:
 iframe.contentWindow.postMessage({ type: 'assembl-hero-scroll', t: 0.42 }, 'https://lab.assembl.co.nz');
 ```
 
-- `t` is flight progress, 0 to 1. 0 is above the harbour (with the light-curtain reveal, which plays once on load),
+- `t` is flight progress, 0 to 1. 0 is above the harbour (the canopy rises once on load),
   and 1 is down at the one tree in Auckland Domain. Values outside 0..1 are clamped.
 - The iframe has no scroll of its own. Send `t` whenever your page scrolls; it renders only when `t` changes.
 - It only accepts messages from these origins: `assembl.co.nz`, `*.assembl.co.nz`, `*.pages.dev`, `*.assembl-studio.workers.dev` (homepage branch previews), `localhost`, `127.0.0.1`.
@@ -28,19 +28,14 @@ Iframe → parent:
 { type: 'assembl-hero-ready' }   // all detail tiles loaded (sent once, target '*')
 ```
 
-## Beats (t at the middle of each hold)
+## Path (one short descent; since the Dec 2026 lab home rebuild the look is daylight, not the earlier navy night)
 
 | t | place |
 |---|---|
-| 0.00 | above the harbour, curtain reveal |
-| 0.13 | Waitematā wharves |
-| 0.25 | Ferry Building |
-| 0.36 | city centre / Sky Tower |
-| 0.47 | Auckland Domain bush |
-| 0.58 | a section in Parnell |
-| 0.70 | a backyard |
-| 0.81 | Auckland Museum roof |
-| 0.90–1.00 | descent to the one tree (16.2 m) |
+| 0.00 | above the Waitematā, the whole city centre in view (the canopy rises once on load) |
+| 0.46 | over Auckland Domain |
+| 0.80 | the one tree, from a distance |
+| 1.00 | down at the one tree's crown (16.2 m) |
 
 ## Example
 

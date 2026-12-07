@@ -41,10 +41,10 @@ const pinProgress = (el) => { if (EMBED) return { p: embedT, r: { top: 0, bottom
 // how high (el), and the frame the picture sits in (inset from top, right, bottom, left: v = viewport height, w = width).
 const E0 = 1758000, N0 = 5920100;
 const KEYS = [
-  { id: 'harbour', p: 0, look: [-230, 30, -120], dist: 4200, az: 190, el: 33, frame: ['6v', '0w', '0v', '24w'], mframe: ['56', '0', '40v', '0'] },
-  { id: 'domain', p: 0.46, look: [170, 40, 560], dist: 1500, az: 200, el: 29, frame: ['4v', '0w', '0v', '24w'], mframe: ['56', '0', '40v', '0'] },
-  { id: 'tree', p: 0.8, look: [401.5, 80, 1087.5], dist: 250, az: 214, el: 30, frame: ['0v', '0w', '0v', '26w'], mframe: ['56', '0', '42v', '0'] },
-  { id: 'crown', p: 1, look: [401.5, 82.5, 1087.5], dist: 84, az: 238, el: 20, frame: ['0v', '0w', '0v', '26w'], mframe: ['56', '0', '42v', '0'] },
+  { id: 'harbour', p: 0, look: [-230, 30, -400], dist: 3900, az: 190, el: 32, frame: ['4v', '0w', '0v', '16w'], mframe: ['96', '0', '26v', '0'] },
+  { id: 'domain', p: 0.46, look: [170, 40, 560], dist: 1500, az: 200, el: 29, frame: ['4v', '0w', '0v', '16w'], mframe: ['96', '0', '26v', '0'] },
+  { id: 'tree', p: 0.8, look: [401.5, 80, 1087.5], dist: 250, az: 214, el: 30, frame: ['0v', '0w', '0v', '12w'], mframe: ['96', '0', '26v', '0'] },
+  { id: 'crown', p: 1, look: [401.5, 82.5, 1087.5], dist: 84, az: 238, el: 20, frame: ['0v', '0w', '0v', '12w'], mframe: ['96', '0', '26v', '0'] },
 ];
 // progress p (0..1) → the two keys around it and the travel between them, eased a little so the keys are not stops
 function keyAt(p) {
@@ -567,6 +567,7 @@ function update(time) {
     curFrame = frameAt(p, W, H);
     // words: the cue leaves as soon as the flight starts; the tree's own caption arrives at the end
     if (cue) cue.style.opacity = String(1 - range(p, 0.02, 0.12));
+    if (readout) readout.style.opacity = String(1 - range(p, 0.5, 0.7));
     if (tail) { const s = smooth(range(p, 0.8, 0.94)); tail.style.opacity = String(s); tail.style.visibility = s > 0.01 ? 'visible' : 'hidden'; tail.style.transform = `translate3d(0, ${(1 - s) * 14}px, 0)`; }
     const k = keyAt(Math.min(p + 0.12, 1)).A.id;
     if (k !== curKey) { curKey = k; stage.dataset.beat = k; }

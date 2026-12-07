@@ -51,7 +51,7 @@ test('navigation and the tool cards point to valid destinations', () => {
   // the hero offers one primary button to the tools and one way back to assembl.co.nz; the close has one button
   const hero = html.match(/<div class="fl__title[^"]*">([\s\S]*?)<\/div>/)?.[1] ?? '';
   assert.deepEqual(hrefs(hero), ['#index', 'https://www.assembl.co.nz/']);
-  assert.deepEqual(hrefs(html.match(/<p class="close__go">([\s\S]*?)<\/p>/)?.[1] ?? ''), ['https://www.assembl.co.nz/#start']);
+  assert.deepEqual(hrefs(html.match(/<div class="chap-actions close__go">([\s\S]*?)<\/div>/)?.[1] ?? ''), ['https://assembl.co.nz/#start']);
   // the flight ends at the one tree baked into meta.json
   assert.ok(meta.places.tree && meta.tree, 'the tree is baked');
   for (const door of legacyDoors) assert.ok(hrefs(html).includes(door), `old front page door kept: ${door}`);
@@ -88,6 +88,8 @@ test('images in main have dimensions and alternatives; the posters and baked fil
     if (src.startsWith('/')) assert.ok(fs.statSync(new URL('.' + src, root)).size > 2000, src);
     assert.match(image, /width="\d+"/); assert.match(image, /height="\d+"/); assert.match(image, /alt="[^"]+"/);
   }
+  assert.ok(html.indexOf('/lab/ui/assembl-lab.css') > 0 && html.indexOf('/lab/ui/assembl-lab.css') < html.indexOf('/landing/landing.css'), 'the shared lab stylesheet loads first');
+  assert.ok(fs.statSync(new URL('lab/ui/assembl-lab.css', root)).size > 2000);
   for (const f of ['still-wide.webp', 'still-tall.webp', 'flight.js', 'cards.js', 'landing.css']) assert.ok(fs.statSync(new URL('landing/' + f, root)).size > 2000, f);
   for (const g of Object.keys(meta.grids)) for (const part of ['-h.bin', '-o.bin']) assert.ok(fs.existsSync(new URL(`landing/${g}${part}`, root)), g + part);
   assert.match(html, /<a class="brand[^"]*" href="\/"[^>]*>assembl<span class="dot">\.<\/span>/, 'the lowercase wordmark heads the page');

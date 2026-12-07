@@ -11,7 +11,7 @@
   bar();
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !index) { addEventListener('scroll', bar, { passive: true }); return; }
 
-  var els = [].slice.call(document.querySelectorAll('.ix__head, .ix__ghead, .ix__row, .ix__more, .close__in > h2, .close__in > .close__p, .close__in > .close__go'));
+  var els = [].slice.call(document.querySelectorAll('.ix__head, .ix__ghead, .ix__row, .ix__more, .close__in > .chap-k, .close__in > h2, .close__in > .close__p, .close__in > .close__go'));
   var items = els.map(function (el) { el.setAttribute('data-rise', ''); return { el: el, y: 0, col: 0, q: -1, to: 0 }; });
   var vh = innerHeight, running = false, last = 0;
 
@@ -42,8 +42,9 @@
     for (var i = 0; i < items.length; i++) {
       var it = items[i];
       // 0 as its top edge meets the bottom of the viewport (a little later for each column), 1 about a quarter-screen on
-      var edge = it.y - y0 - vh + it.col * vh * 0.045;
-      var to = Math.min(1, Math.max(0, -edge / (vh * 0.26)));
+      // (the homepage's own numbers, so the two pages move alike)
+      var x = Math.min(1, Math.max(0, (y0 + vh * 0.97 - it.y - it.col * vh * 0.04) / (vh * 0.3)));
+      var to = x * x * (3 - 2 * x);
       if (it.q < 0) it.q = to; else it.q += (to - it.q) * k;
       if (Math.abs(to - it.q) < 0.002) it.q = to; else moving = true;
       if (it.q !== it.set) { it.set = it.q; it.el.style.setProperty('--q', it.q.toFixed(3)); }
