@@ -1,6 +1,6 @@
 {
  "about": "The one list of public assembl lab tools. Built by tools/catalogue/build.mjs from the tool inventory and tools/catalogue/overrides.json. Do not edit by hand.",
- "generated": "2026-12-06",
+ "generated": "2026-12-07",
  "status": {
   "live": "Ready to use, on real data or your own input",
   "prototype": "Working, still being shaped",
@@ -147,6 +147,22 @@
    "still_w": 800,
    "still_h": 514,
    "still_alt": "Auckland Live open in the browser"
+  },
+  {
+   "slug": "auckland__fireworks",
+   "title": "Auckland fireworks: where to watch",
+   "promise": "Stand at ten real spots around the Waitematā and see a simulated Sky Tower New Year show, the sound delay and where tonight's wind takes the smoke.",
+   "group": "live-data",
+   "url": "/auckland/fireworks/",
+   "status": "simulation",
+   "network": "needs-network",
+   "flagship": true,
+   "also": [],
+   "still_fit": "cover",
+   "still": "/catalogue/shots/auckland__fireworks.webp",
+   "still_w": 800,
+   "still_h": 514,
+   "still_alt": "Auckland fireworks: where to watch open in the browser"
   },
   {
    "slug": "waitemata-tides",

@@ -11,7 +11,7 @@ export function parseWeather(j, p) {
     id: "weather", label: `Weather now, ${p.name}`, value: round(c.temperature_2m, 1), unit: "°C", asOf: c.time, period: "now",
     values: {
       place: p.name, at: c.time, tempC: c.temperature_2m, feelsC: c.apparent_temperature, humidity: c.relative_humidity_2m,
-      windKmh: c.wind_speed_10m, cloudPct: c.cloud_cover, solarWm2: c.shortwave_radiation, isDay: !!c.is_day, rainMm: c.precipitation,
+      windKmh: c.wind_speed_10m, gustKmh: c.wind_gusts_10m ?? null, windFromDeg: c.wind_direction_10m ?? null, cloudPct: c.cloud_cover, solarWm2: c.shortwave_radiation, isDay: !!c.is_day, rainMm: c.precipitation,
       today: { maxC: d.temperature_2m_max?.[0], minC: d.temperature_2m_min?.[0], rainMm: d.precipitation_sum?.[0], rainChancePct: d.precipitation_probability_max?.[0] },
       hourly: { time: j.hourly?.time || [], tempC: j.hourly?.temperature_2m || [], solarWm2: j.hourly?.shortwave_radiation || [] },
     },
@@ -20,7 +20,7 @@ export function parseWeather(j, p) {
 }
 export function fetchWeather({ place }) {
   const p = placeOf(place);
-  const u = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,cloud_cover,shortwave_radiation,precipitation,is_day&hourly=temperature_2m,shortwave_radiation&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=1&timezone=Pacific%2FAuckland`;
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover,shortwave_radiation,precipitation,is_day&hourly=temperature_2m,shortwave_radiation&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=1&timezone=Pacific%2FAuckland`;
   return memo("weather:" + place, 10 * 60e3, async () => parseWeather(await getJSON(u), p));
 }
 

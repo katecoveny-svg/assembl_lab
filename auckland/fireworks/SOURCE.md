@@ -1,0 +1,56 @@
+# Auckland fireworks: where to watch. Sources, sums and limits
+
+`/auckland/fireworks/` is a **simulation** of New Year fireworks from the Sky Tower, drawn on the lab's 3D Auckland. It is
+not the official show programme, and nobody who runs the real show has seen or checked it. The three harbour barges are
+imagined (a switch in the page turns them off, leaving the tower alone).
+
+## What each part comes from
+
+| What | Source | Licence |
+|---|---|---|
+| Ground heights | `auckland/live/data/ground-height.bin`: LINZ 8 m DEM via AWS Terrain Tiles, 32 m grid (see `../live/SOURCE.md`) | CC BY 4.0, Toitū Te Whenua LINZ; underlying data © Regional Software Holdings Ltd |
+| Roofs, trees and towers in the central city (for line of sight) | `/landing/ov-h.bin`: LINZ Auckland Part 1 LiDAR 1 m DSM (2024), resampled to 4 m, 3.4 km square | CC BY 4.0, Auckland Council via LINZ |
+| Ground photos (seen when a burst lights the city) | `/landing/ov-2k.webp`, `ct.webp`: Auckland Council 0.075 m aerial photos via LINZ | CC BY 4.0 |
+| Building outlines and heights, street map for the lights, land and sea mask | OpenStreetMap via OpenFreeMap tiles, baked in `auckland/live/data/` | ODbL 1.0, © OpenStreetMap contributors |
+| Sky Tower shape | `auckland/3d/skytower-parts.json` (OSM parts; heights unverified) | ODbL 1.0 |
+| Wind and cloud | Open-Meteo forecast API through the lab's `/api/live/?feeds=weather&place=auckland` | CC BY 4.0, "Weather data by Open-Meteo.com". The key-less service is for non-commercial use |
+| Viewing spots | Ten public places, WGS84 coordinates in `spots.mjs` | our own list |
+| Fireworks, smoke, sound | Made in code in the browser. No recordings, photos or third-party effects code | assembl |
+
+On screen: the LINZ / Auckland Council CC BY 4.0 line is always visible. OpenStreetMap and Open-Meteo are credited in the
+"Data sources" fold of the spots panel, because their licences ask for credit too. No Google tiles and no keys are used.
+
+The look and the idea of "where it looks best" follow Re:Earth's Sumida River fireworks demo (Eukarya). Nothing was copied
+from it: the demo page could not be fetched from the build machine, so its code and licence were never read.
+
+## The sums
+
+- **Distance** is the straight line from the viewer's eyes (ground + 1.7 m) to the tower's main pod (190 m up).
+- **Sound delay** = distance ÷ 343 m/s (air at about 20 °C). In the page each lift, break and crackle is heard that much
+  late from wherever you stand, quieter with distance (1/distance) and duller (a low-pass that falls with distance).
+- **Line of sight** walks the ray from your eyes to points up the tower and checks it against the ground grid, every
+  mapped building outline at its mapped height, and the LiDAR surface where it covers the ray. The first 25 m around you
+  is skipped. The list says how much of the tower's top shows.
+- **Wind** is the 10 m wind. Smoke and sparks drift with it scaled by 1.57 (power law, exponent 0.14, to about 250 m).
+  If the feed cannot be reached the page says so and uses a typical Auckland south-westerly, 15 km/h.
+- **Smoke** is a rule of thumb: each burst leaves a puff that travels downwind, widens and thins; it counts against a
+  spot while it sits across that spot's sight line. The same rule dims the fireworks in 3D when you stand downwind.
+- **"How good from here" (0–100)** = view × (0.5 × distance + 0.35 × clear of smoke + 0.15 × height). View is the share
+  of the tower between 180 m and its tip that you can see. Distance is best between 0.8 and 3 km. It is our rule of
+  thumb, not a measurement, and it knows nothing about crowds, road closures, trees or where you may legally stand.
+
+## Limits, said plainly
+
+- The 32 m ground grid rounds off summits and cliffs: Maungawhau reads about 186 m here against 196 m surveyed, and
+  Takaparawhau's cliff top reads low. Outside the central 3.4 km there is no LiDAR, so trees and small buildings near a
+  spot are not in the sight-line check.
+- OSM building heights are mapped heights or a 5 m default, not surveyed. Queens Wharf's result (most of the tower hidden
+  behind downtown towers) depends on them and on the LiDAR grid; a few steps along the wharf can change it.
+- Shell sizes, colours and timings are plausible, not taken from any real firing plan. Sound is synthesised.
+- Cloud cover from the feed thins the stars; rain is not drawn.
+- Checked in headless Chromium with software rendering only. Not yet checked on a real GPU, a phone or Safari.
+
+## Checks
+
+`node --test tests/live/auckland-fireworks.test.mjs`. For stills: `?still=<seconds>&spot=<id>&ui=0`,
+`?wind=<from°>,<km/h>` (labelled "set for checking"), `?barges=0`, `?quality=low`.
