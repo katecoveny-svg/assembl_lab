@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Matariki sky · assembl lab</title>
-<meta name="description" content="The pre-dawn sky over Aotearoa as Matariki rises, drawn live in your browser from real star catalogues: the nine stars named, Te Ikaroa, a shoreline in silhouette and still water. A stylised sky, not a photograph.">
+<meta name="description" content="The Matariki star cluster (Pleiades, M45) drawn live in 3D from real star catalogues, with the pre-dawn sky over Aotearoa. Drawn live in your browser. Not a photograph.">
 <!-- Not indexed until the cultural layer has been reviewed. -->
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#240B21">
+<meta name="theme-color" content="#050914">
 <link rel="icon" href="/lab/favicon.svg" type="image/svg+xml">
 <link rel="preload" as="image" href="/matariki-sky/still-wide.webp" media="(min-aspect-ratio: 1/1)">
 <link rel="preload" as="image" href="/matariki-sky/still-tall.webp" media="(max-aspect-ratio: 1/1)">
@@ -21,7 +21,7 @@
 <script src="/assets/vendor/astronomy-engine/astronomy.browser.min.js" defer></script>
 <script type="module" src="/matariki-sky/sky.js"></script>
 </head>
-<body class="touring dock-closed">
+<body class="touring dock-closed" data-mode="space">
 <a class="skip" href="#controls">Skip to the controls</a>
 
 <main id="main">
@@ -34,100 +34,106 @@
    <canvas id="lines" aria-hidden="true"></canvas>
    <div class="labels" id="labels" aria-hidden="true"></div>
    <div class="callouts" id="callouts" aria-label="Bright stars of the cluster"></div>
-   <aside class="nine-legend" id="nine-legend" aria-labelledby="legend-title">
-    <h2 id="legend-title">The nine stars of Matariki</h2>
-    <ol id="legend-names" lang="mi"></ol>
-    <p>Names as listed by <a href="https://tepapa.govt.nz/digital-museum/explore-digital-museum/matariki-maori-new-year/matariki-regional-variations/matariki" rel="noopener">Te Papa</a>. Which name belongs to which star is held for cultural review.</p>
-   </aside>
    <div class="ring" id="ring" aria-hidden="true" hidden></div>
    <div class="flying" id="flying" hidden>
-    <p class="flying-note" id="flying-note">Flying out to Matariki</p>
-    <button type="button" class="btn glass small" id="skip">Skip to the cluster</button>
+    <p class="flying-note" id="flying-note">Flying to Aotearoa</p>
+    <button type="button" class="btn plum small" id="skip">Skip</button>
    </div>
    <noscript><p class="nojs">This sky needs JavaScript and WebGL. The picture is a still from it; the names, dates and sources below still apply.</p></noscript>
    <p class="nogl" id="nogl" hidden>This device could not start WebGL, so you are seeing a still of the sky. The rise times, the nine stars and the sources still work.</p>
   </div>
 
   <div class="title-card">
-   <p class="lab-flag"><span class="dot" aria-hidden="true"></span>Drawn live in your browser. Not a photograph.</p>
-   <p class="lab-flag draft"><a href="#matariki">Cultural layer: draft, pending cultural review</a></p>
-   <h1 id="title">Matariki, from Aotearoa to the cluster.</h1>
-   <p class="lede">Matariki, also known as the Pleiades (M45), rising before dawn. Every star sits where the catalogues put it for the place and time you choose. Move in on the cluster, or fly about 444 light-years out to the cluster.</p>
+   <h1 id="title">Matariki</h1>
+   <p class="scene-sub" id="scene-sub">Pleiades (M45) · 444 light-years in 3D</p>
   </div>
 
-  <div class="stage-foot">
-   <p class="hud" id="hud" aria-hidden="true"></p>
-   <p class="credit">Stars: HYG v4.4 and Gaia DR3, CC BY-SA. Milky Way band, horizon and water are drawn.</p>
+  <aside class="nine-legend" id="nine-legend" aria-labelledby="legend-title">
+   <div class="nine-head">
+    <h2 id="legend-title">Nine names</h2>
+    <a class="draft-link" href="#matariki">Pending cultural review</a>
+   </div>
+   <ol id="legend-names" lang="mi"></ol>
+  </aside>
+
+  <div class="stage-bar" role="region" aria-label="Sky controls">
+   <div class="bar-actions">
+    <button type="button" class="tour-btn is-playing" id="tour" aria-pressed="true" aria-label="Pause motion"><span class="ico" aria-hidden="true"></span></button>
+    <button type="button" class="btn plum primary-switch" id="fly">See it rise from Aotearoa</button>
+    <button type="button" class="btn plum dock-toggle" id="dock-toggle" aria-expanded="false" aria-controls="dock-body">Place, date and time</button>
+    <a class="about-link" href="#matariki">About this sky</a>
+   </div>
+   <div class="stage-meta">
+    <p class="hud" id="hud" aria-hidden="true"></p>
+    <p class="credit">Drawn live in your browser. Not a photograph. · Stars: HYG v4.4 and Gaia DR3, CC BY-SA.</p>
+   </div>
   </div>
-  <button type="button" class="tour-btn is-playing" id="tour" aria-pressed="true" aria-label="Pause motion"><span class="ico" aria-hidden="true"></span></button>
-  <p class="hint" aria-hidden="true">Drag to look around · scroll or pinch to move in</p>
 
   <div class="dock" id="dock">
-   <button type="button" class="dock-toggle" id="dock-toggle" aria-expanded="false" aria-controls="dock-body">Place, date and time</button>
    <div class="dock-body" id="dock-body">
-   <div class="panel" id="controls" tabindex="-1">
-    <div class="modes" role="group" aria-label="View">
-     <button type="button" class="mode" id="mode-sky" aria-pressed="true">Sky from here</button>
-     <button type="button" class="mode" id="mode-space" aria-pressed="false">The cluster in 3D</button>
-    </div>
+    <div class="panel" id="controls" tabindex="-1">
+     <div class="panel-top">
+      <div class="modes" role="group" aria-label="View">
+       <button type="button" class="mode" id="mode-space" aria-pressed="true">Cluster in 3D</button>
+       <button type="button" class="mode" id="mode-sky" aria-pressed="false">Sky from Aotearoa</button>
+      </div>
+      <button type="button" class="close-dock" id="dock-close" aria-label="Close controls">×</button>
+     </div>
 
-    <div class="group" id="sky-controls">
-     <div class="pair">
-      <label class="field"><span>Place</span>
-       <select id="place"></select>
+     <div class="group" id="sky-controls" hidden>
+      <div class="pair">
+       <label class="field"><span>Place</span>
+        <select id="place"></select>
+       </label>
+       <label class="field"><span>Date</span>
+        <input type="date" id="date" value="2027-06-27" min="2022-01-01" max="2052-12-31">
+       </label>
+      </div>
+      <div class="quick" role="group" aria-label="Matariki 2027 dates">
+       <button type="button" data-date="2027-06-25">25 June <small>holiday</small></button>
+       <button type="button" data-date="2027-06-27">27</button>
+       <button type="button" data-date="2027-06-28">28</button>
+       <button type="button" data-date="2027-06-29">29</button>
+       <button type="button" data-date="2027-06-30">30 June</button>
+      </div>
+      <p class="quick-note">Matariki 2027: public holiday Friday 25 June; Tangaroa lunar period 27–30 June (<a href="#src-mbie">source</a>).</p>
+      <label class="field"><span>Time (NZ) <output id="time-out" for="time">06:15</output></span>
+       <input type="range" id="time" min="0" max="1439" step="5" value="375">
       </label>
-      <label class="field"><span>Date</span>
-       <input type="date" id="date" value="2027-06-27" min="2022-01-01" max="2052-12-31">
-      </label>
+      <button type="button" class="btn plum play" id="play" aria-pressed="false"><i class="ico" aria-hidden="true"></i><span>Play the morning</span></button>
+      <div class="readout" id="readout" aria-live="polite"></div>
+      <div class="row-btns">
+       <button type="button" class="btn plum" id="look">Wide sky</button>
+       <button type="button" class="btn plum" id="close-up">Move in on Matariki</button>
+      </div>
      </div>
-     <div class="quick" role="group" aria-label="Matariki 2027 dates">
-      <button type="button" data-date="2027-06-25">25 June <small>holiday</small></button>
-      <button type="button" data-date="2027-06-27">27</button>
-      <button type="button" data-date="2027-06-28">28</button>
-      <button type="button" data-date="2027-06-29">29</button>
-      <button type="button" data-date="2027-06-30">30 June</button>
-     </div>
-     <p class="quick-note">Matariki 2027: public holiday Friday 25 June; Tangaroa lunar period 27–30 June (<a href="#src-mbie">source</a>).</p>
-     <label class="field"><span>Time (NZ) <output id="time-out" for="time">06:15</output></span>
-      <input type="range" id="time" min="0" max="1439" step="5" value="375">
-     </label>
-     <button type="button" class="btn glass play" id="play" aria-pressed="false"><i class="ico" aria-hidden="true"></i><span>Play the morning</span></button>
-     <div class="readout" id="readout" aria-live="polite"></div>
-     <div class="row-btns">
-      <button type="button" class="btn glass" id="look">Wide sky</button>
-      <button type="button" class="btn glass" id="close-up">Move in on Matariki</button>
+
+     <div class="group" id="space-controls">
+      <label class="check"><input type="checkbox" id="depth"> <span>Colour by distance</span></label>
+      <p class="legend" id="legend" hidden><span class="near">nearer</span><span class="bar-grad" aria-hidden="true"></span><span class="far">farther</span><br><span class="legend-note">Grey: no individual distance (drawn at the cluster distance). Background stars dimmed.</span></p>
+      <div class="row-btns">
+       <button type="button" class="btn plum" id="side">View from the side</button>
+       <button type="button" class="btn plum" id="front">View from Earth’s side</button>
+      </div>
      </div>
     </div>
 
-    <div class="group" id="space-controls" hidden>
-     <label class="check"><input type="checkbox" id="depth"> <span>Colour by distance</span></label>
-     <p class="legend" id="legend" hidden><span class="near">nearer</span><span class="bar-grad" aria-hidden="true"></span><span class="far">farther</span><br><span class="legend-note">Grey: no individual distance (drawn at the cluster distance). Background stars dimmed.</span></p>
-     <div class="row-btns">
-      <button type="button" class="btn glass" id="side">View from the side</button>
-      <button type="button" class="btn glass" id="front">View from Earth’s side</button>
+    <aside class="panel info" id="info" aria-labelledby="info-title" hidden tabindex="-1">
+     <div class="info-head">
+      <h2 class="h-panel" id="info-title">Star</h2>
+      <button type="button" class="close" id="info-close" aria-label="Close star details">×</button>
      </div>
-    </div>
+     <div id="info-body"></div>
+    </aside>
 
-    <button type="button" class="btn paper" id="fly">Fly to Matariki</button>
-   </div>
-
-   <aside class="panel info" id="info" aria-labelledby="info-title" hidden tabindex="-1">
-    <div class="info-head">
-     <h2 class="h-panel" id="info-title">Star</h2>
-     <button type="button" class="close" id="info-close" aria-label="Close star details">×</button>
-    </div>
-    <div id="info-body"></div>
-   </aside>
-
-   <details class="panel stars">
-    <summary class="h-panel" id="bright-title">Bright stars of the cluster</summary>
-    <ol class="star-list" id="star-list" aria-labelledby="bright-title"></ol>
-   </details>
-   <p class="sr-only" id="announce" aria-live="polite"></p>
+    <details class="panel stars">
+     <summary class="h-panel" id="bright-title">Bright stars of the cluster</summary>
+     <ol class="star-list" id="star-list" aria-labelledby="bright-title"></ol>
+    </details>
+    <p class="sr-only" id="announce" aria-live="polite"></p>
    </div>
   </div>
  </section>
- <p class="help" id="view-help">Drag to look around, scroll or pinch to move in. Keyboard: arrow keys to look or turn, plus and minus to zoom, [ and ] to step through the bright stars, Enter to show a star, F to fly, Escape to close. The round button at the lower left pauses the motion.</p>
 
  <div class="sheet">
   <section class="block" id="matariki" aria-labelledby="matariki-title">
@@ -164,7 +170,6 @@
    </table>
    <p class="cite">Matching and associations: Stardome Observatory &amp; Planetarium, <a href="https://www.sciencelearn.org.nz/resources/2322-the-matariki-star-cluster" rel="noopener">“The Matariki star cluster”</a>, Science Learning Hub – Pokapū Akoranga Pūtaiao, University of Waikato, checked 7 December 2026. Te Papa Tongarewa lists the same nine stars in <a href="https://tepapa.govt.nz/digital-museum/explore-digital-museum/matariki-maori-new-year/matariki-regional-variations/matariki" rel="noopener">“The Matariki star cluster – are there seven or nine stars?”</a>.</p>
    <p>Spellings differ between iwi and hapū, and between sources: Te Papa writes Waipunarangi and Hiwa-i-te-Rangi, and the Science Learning Hub writes Tupu-ā-nuku and Tupu-ā-rangi. Some iwi name seven stars, and some mark the new year by Puanga. Te Papa notes that “different iwi share different kōrero regarding Matariki.” This page follows one published account. It has not yet been reviewed by cultural advisers, and nothing here is written by assembl beyond those published one-line associations.</p>
-
    </template>
 
    <h3>Other names in this sky</h3>
@@ -179,9 +184,10 @@
    <p class="cite" id="src-mbie">From the Matariki Advisory Group’s <a href="https://www.mbie.govt.nz/assets/matariki-dates-2022-to-2052-matariki-advisory-group.pdf" rel="noopener">Matariki dates 2022 to 2052</a> (MBIE).</p>
   </section>
 
- <section class="block" id="how" aria-labelledby="how-title">
+  <section class="block" id="how" aria-labelledby="how-title">
    <h2 id="how-title">How this is made.</h2>
    <p class="lede-s">A stylised sky drawn from catalogue data. The stars are real and in their true places; the glow, the band of the Milky Way, the horizon and the water are drawn to carry them.</p>
+   <p class="help" id="view-help">Drag to look around or turn the cluster, scroll or pinch to zoom. Keyboard: arrow keys to look or turn, plus and minus to zoom, [ and ] to step through the bright stars, Enter to show a star, F to switch between the cluster and Aotearoa, Escape to close.</p>
    <ul class="plain">
     <li><strong>Cluster stars.</strong> <span id="n-members">About 450</span> stars brighter than Gaia magnitude 15, picked from Gaia DR3 by where they are, how far away they are (parallax) and how they move across the sky (proper motion). It is a simple selection, not a published membership list, so a few field stars may be in it and some members are missed.</li>
     <li><strong>Depth.</strong> A star is placed at its own Gaia DR3 distance when its parallax is better than 2% and its astrometry is clean. Otherwise, including the brightest stars, it is drawn at the cluster distance along its own line of sight: 136.2 ± 1.2 parsecs, about 444 light-years (Melis et al. 2014). Individual distances still carry about a parsec of parallax noise, so part of the depth you see is measurement.</li>
