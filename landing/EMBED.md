@@ -88,3 +88,34 @@ Iframe → parent: `{ type: 'assembl-hero-ready' }` once the city has drawn (sen
 
 Checks: `?embed=hero&t=0.5` holds the camera at that point without any messages; `&look=0` or `&look=1` pins the LiDAR /
 photo mix (for stills).
+
+---
+
+# Matariki sky: hero embed contract
+
+Page: `/matariki-sky/?embed=hero` (or `https://lab.assembl.co.nz/matariki-sky/?embed=hero`).
+
+What it shows: the sky only: the pre-dawn north-east from Tāmaki Makaurau on 27 June 2027 at 06:15 NZST, with the
+horizon in silhouette and still water. No lab header, title, controls, hints or footer. The small credit line
+stays bottom left ("Stars: HYG v4.4 and Gaia DR3, CC BY-SA. Milky Way band, horizon and water are drawn."). The
+star data licence asks for it, so don't cover or crop it. It is a stylised sky drawn from catalogue data, not a
+photograph; say so near it if the page around it does not.
+
+Loading: a poster (`/matariki-sky/still-wide.webp` or `still-tall.webp`, about 25–40 KB) paints first; the WebGL
+sky fades in over it on the first frame, the points gather into place, and the Milky Way band fills in over the
+next second or two. About 1.9 MB all up, mostly three.js and the star files, all static. If WebGL fails the poster
+stays. Other places, dates and times: add `place=akl|tga|hlz|rot|wlg|chc|dud`, `date=YYYY-MM-DD`, `time=<minutes
+after midnight, NZ time>`.
+
+## Messages
+
+Parent → iframe: `{ type: 'assembl-hero-scroll', t }`, `t` from 0 to 1 (clamped). 0 is the wide sky over the
+water; 1 is in among the nine stars of Matariki, with their names shown. Until the first message arrives the sky
+plays its own slow tour. Same allowed origins as the LiDAR flight: `assembl.co.nz`, `*.assembl.co.nz`,
+`*.pages.dev`, `*.assembl-studio.workers.dev`, `localhost`, `127.0.0.1`.
+
+Iframe → parent: `{ type: 'assembl-hero-ready' }` once the sky is fully drawn (sent once, target `'*'`).
+
+The iframe takes no pointer input in this mode, so the page behind it scrolls normally.
+
+Checks: `/matariki-sky/?embed=hero&still=0.5` holds the move-in at t = 0.5 with everything drawn and no motion.

@@ -3,57 +3,62 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Matariki sky explorer · assembl lab</title>
-<meta name="description" content="A Lab experiment: the Matariki star cluster, also known as the Pleiades (M45), drawn in 3D from Gaia DR3 and the HYG star database, with the pre-dawn sky from a place in Aotearoa. Educational, not production. Cultural layer is a draft pending cultural review.">
-<!-- Unlisted and not indexed until the cultural layer has been reviewed. -->
+<title>Matariki sky · assembl lab</title>
+<meta name="description" content="The pre-dawn sky over Aotearoa as Matariki rises, drawn live in your browser from real star catalogues: the nine stars named, Te Ikaroa, a shoreline in silhouette and still water. A stylised sky, not a photograph.">
+<!-- Not indexed until the cultural layer has been reviewed. -->
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#240B21">
 <link rel="icon" href="/lab/favicon.svg" type="image/svg+xml">
+<link rel="preload" as="image" href="/matariki-sky/still-wide.webp" media="(min-aspect-ratio: 1/1)">
+<link rel="preload" as="image" href="/matariki-sky/still-tall.webp" media="(max-aspect-ratio: 1/1)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/matariki-sky/sky.css">
+<script>if(new URLSearchParams(location.search).get('embed')==='hero'){window.__labEmbed=true;document.documentElement.classList.add('embed')}</script>
 <script src="/lab/navigation.js" defer></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js"}}</script>
 <script src="/assets/vendor/astronomy-engine/astronomy.browser.min.js" defer></script>
 <script type="module" src="/matariki-sky/sky.js"></script>
 </head>
-<body>
+<body class="touring dock-closed">
 <a class="skip" href="#controls">Skip to the controls</a>
 
-<header class="bar">
- <p class="lab-flag"><span class="dot" aria-hidden="true"></span>Lab experiment, educational, not production</p>
-</header>
-
 <main id="main">
- <section class="intro" aria-labelledby="title">
-  <h1 id="title">Matariki, from Aotearoa to the cluster.</h1>
-  <p class="lede">Matariki, also known as the Pleiades (M45), drawn from real star catalogues. Start under the pre-dawn sky from a place in Aotearoa, then fly about 444 light-years out to the cluster and turn it to see its depth.</p>
-  <p class="chips">
-   <span class="chip" data-k="data">Real catalogue positions</span>
-   <span class="chip" data-k="draft"><a href="#matariki">Cultural layer: draft, pending cultural review</a></span>
-  </p>
- </section>
-
- <section class="explorer" aria-label="Sky explorer">
+ <section class="stage" aria-label="Matariki sky">
   <div class="view" id="view" tabindex="0" role="application"
        aria-roledescription="3D star view"
        aria-label="3D star view of Matariki"
        aria-describedby="view-help">
    <canvas id="sky" aria-hidden="true"></canvas>
+   <canvas id="lines" aria-hidden="true"></canvas>
    <div class="labels" id="labels" aria-hidden="true"></div>
+   <div class="callouts" id="callouts" aria-label="The nine stars of Matariki"></div>
    <div class="ring" id="ring" aria-hidden="true" hidden></div>
-   <p class="hud" id="hud" aria-hidden="true"></p>
    <div class="flying" id="flying" hidden>
     <p class="flying-note" id="flying-note">Flying out to Matariki</p>
     <button type="button" class="btn glass small" id="skip">Skip to the cluster</button>
    </div>
-   <noscript><p class="nojs">This explorer needs JavaScript and WebGL. The sources and dates below still apply.</p></noscript>
-   <p class="nogl" id="nogl" hidden>This device could not start WebGL, so the 3D view is not available. The rise times, star list and sources still work.</p>
+   <noscript><p class="nojs">This sky needs JavaScript and WebGL. The picture is a still from it; the names, dates and sources below still apply.</p></noscript>
+   <p class="nogl" id="nogl" hidden>This device could not start WebGL, so you are seeing a still of the sky. The rise times, the nine stars and the sources still work.</p>
   </div>
-  <p class="help" id="view-help">Drag to look around, scroll or pinch to zoom. Keyboard: arrow keys to look or turn, plus and minus to zoom, [ and ] to step through the bright stars, Enter to show a star, F to fly, Escape to close.</p>
 
-  <div class="side">
+  <div class="title-card">
+   <p class="lab-flag"><span class="dot" aria-hidden="true"></span>Drawn live in your browser. Not a photograph.</p>
+   <h1 id="title">Matariki, from Aotearoa to the cluster.</h1>
+   <p class="lede">Matariki, also known as the Pleiades (M45), rising before dawn. Every star sits where the catalogues put it for the place and time you choose. Move in to meet the nine stars, or fly about 444 light-years out to the cluster.</p>
+  </div>
+
+  <div class="stage-foot">
+   <p class="hud" id="hud" aria-hidden="true"></p>
+   <p class="credit">Stars: HYG v4.4 and Gaia DR3, CC BY-SA. Milky Way band, horizon and water are drawn.</p>
+  </div>
+  <button type="button" class="tour-btn is-playing" id="tour" aria-pressed="true" aria-label="Pause motion"><span class="ico" aria-hidden="true"></span></button>
+  <p class="hint" aria-hidden="true">Drag to look around · scroll or pinch to move in</p>
+
+  <div class="dock" id="dock">
+   <button type="button" class="dock-toggle" id="dock-toggle" aria-expanded="false" aria-controls="dock-body">Place, date and time</button>
+   <div class="dock-body" id="dock-body">
    <div class="panel" id="controls" tabindex="-1">
     <div class="modes" role="group" aria-label="View">
      <button type="button" class="mode" id="mode-sky" aria-pressed="true">Sky from here</button>
@@ -61,12 +66,14 @@
     </div>
 
     <div class="group" id="sky-controls">
-     <label class="field"><span>Place</span>
-      <select id="place"></select>
-     </label>
-     <label class="field"><span>Date</span>
-      <input type="date" id="date" value="2027-06-27" min="2022-01-01" max="2052-12-31">
-     </label>
+     <div class="pair">
+      <label class="field"><span>Place</span>
+       <select id="place"></select>
+      </label>
+      <label class="field"><span>Date</span>
+       <input type="date" id="date" value="2027-06-27" min="2022-01-01" max="2052-12-31">
+      </label>
+     </div>
      <div class="quick" role="group" aria-label="Matariki 2027 dates">
       <button type="button" data-date="2027-06-25">25 June <small>holiday</small></button>
       <button type="button" data-date="2027-06-27">27</button>
@@ -78,8 +85,12 @@
      <label class="field"><span>Time (NZ) <output id="time-out" for="time">06:15</output></span>
       <input type="range" id="time" min="0" max="1439" step="5" value="375">
      </label>
+     <button type="button" class="btn glass play" id="play" aria-pressed="false"><i class="ico" aria-hidden="true"></i><span>Play the morning</span></button>
      <div class="readout" id="readout" aria-live="polite"></div>
-     <button type="button" class="btn glass" id="look">Look at Matariki</button>
+     <div class="row-btns">
+      <button type="button" class="btn glass" id="look">Wide sky</button>
+      <button type="button" class="btn glass" id="close-up">Meet the nine stars</button>
+     </div>
     </div>
 
     <div class="group" id="space-controls" hidden>
@@ -94,11 +105,6 @@
     <button type="button" class="btn paper" id="fly">Fly to Matariki</button>
    </div>
 
-   <div class="panel stars">
-    <h2 class="h-panel" id="bright-title">Bright stars of the cluster</h2>
-    <ol class="star-list" id="star-list" aria-labelledby="bright-title"></ol>
-   </div>
-
    <aside class="panel info" id="info" aria-labelledby="info-title" hidden tabindex="-1">
     <div class="info-head">
      <h2 class="h-panel" id="info-title">Star</h2>
@@ -106,28 +112,45 @@
     </div>
     <div id="info-body"></div>
    </aside>
+
+   <details class="panel stars">
+    <summary class="h-panel" id="bright-title">The nine stars</summary>
+    <ol class="star-list" id="star-list" aria-labelledby="bright-title"></ol>
+   </details>
    <p class="sr-only" id="announce" aria-live="polite"></p>
+   </div>
   </div>
  </section>
+ <p class="help" id="view-help">Drag to look around, scroll or pinch to move in. Keyboard: arrow keys to look or turn, plus and minus to zoom, [ and ] to step through the nine stars, Enter to show a star, F to fly, Escape to close. The round button at the lower left pauses the motion.</p>
 
  <div class="sheet">
   <section class="block" id="matariki" aria-labelledby="matariki-title">
-   <p class="draft-flag">Draft, pending cultural review</p>
+   <p class="draft-flag">Names from published sources · cultural review still to come</p>
    <h2 id="matariki-title">Matariki</h2>
-   <p class="lede-s">Matariki is the Māori name for this star cluster. It is also known as the Pleiades, and in Messier’s catalogue as M45. This page puts Matariki first and shows both names.</p>
+   <p class="lede-s">Matariki is the Māori name for this star cluster, and for its brightest star. It is also known as the Pleiades, and in Messier’s catalogue as M45. This page puts Matariki first and shows both names.</p>
 
-   <h3>The names of the stars</h3>
-   <p>Te Papa lists the stars of Matariki as:</p>
-   <ul class="names" lang="mi">
-    <li>Matariki</li><li>Pōhutukawa</li><li>Tupuānuku</li><li>Tupuārangi</li><li>Waitī</li><li>Waitā</li><li>Ururangi</li><li>Waipunarangi</li><li>Hiwa-i-te-Rangi</li>
-   </ul>
-   <p class="cite">Spellings as published by Te Papa Tongarewa in <a href="https://tepapa.govt.nz/digital-museum/explore-digital-museum/matariki-maori-new-year/matariki-regional-variations/matariki" rel="noopener">“The Matariki star cluster – are there seven or nine stars?”</a>, checked 7 November 2026. Te Papa notes that “the information that you will find on this website and in other sources will differ because different iwi share different kōrero regarding Matariki.”</p>
-   <p>Which name belongs to which star is <strong>not shown</strong> in this draft. Te Papa’s page does not match the names to individual stars, and other sources spell some names differently, so the matching and the spellings are left for the cultural advisers to confirm.</p>
+   <h3>The nine stars</h3>
+   <p>Each name below is matched to a catalogued star of the cluster, with the association published for it. The matching and the associations are as published by Stardome Observatory &amp; Planetarium on the Science Learning Hub.</p>
+   <table class="nine">
+    <thead><tr><th scope="col">Star</th><th scope="col">Also known as</th><th scope="col">Connected to</th></tr></thead>
+    <tbody>
+     <tr><th scope="row" lang="mi">Matariki</th><td>Alcyone</td><td>People’s health and wellbeing</td></tr>
+     <tr><th scope="row" lang="mi">Pōhutukawa</th><td>Sterope</td><td>Those who have passed on</td></tr>
+     <tr><th scope="row" lang="mi">Tupuānuku</th><td>Pleione</td><td>Food gathered or harvested from the soil</td></tr>
+     <tr><th scope="row" lang="mi">Tupuārangi</th><td>Atlas</td><td>Things that grow up in the trees: fruits, berries and birds</td></tr>
+     <tr><th scope="row" lang="mi">Waitī</th><td>Maia</td><td>Freshwater and the foods that come from it</td></tr>
+     <tr><th scope="row" lang="mi">Waitā</th><td>Taygeta</td><td>The ocean and the foods that come from it</td></tr>
+     <tr><th scope="row" lang="mi">Waipuna-ā-rangi</th><td>Electra</td><td>Rainfall</td></tr>
+     <tr><th scope="row" lang="mi">Ururangi</th><td>Merope</td><td>The winds</td></tr>
+     <tr><th scope="row" lang="mi">Hiwa-i-te-rangi</th><td>Celaeno</td><td>The attainment of goals</td></tr>
+    </tbody>
+   </table>
+   <p class="cite">Matching and associations: Stardome Observatory &amp; Planetarium, <a href="https://www.sciencelearn.org.nz/resources/2322-the-matariki-star-cluster" rel="noopener">“The Matariki star cluster”</a>, Science Learning Hub – Pokapū Akoranga Pūtaiao, University of Waikato, checked 7 December 2026. Te Papa Tongarewa lists the same nine stars in <a href="https://tepapa.govt.nz/digital-museum/explore-digital-museum/matariki-maori-new-year/matariki-regional-variations/matariki" rel="noopener">“The Matariki star cluster – are there seven or nine stars?”</a>.</p>
+   <p>Spellings differ between iwi and hapū, and between sources: Te Papa writes Waipunarangi and Hiwa-i-te-Rangi, and the Science Learning Hub writes Tupu-ā-nuku and Tupu-ā-rangi. Some iwi name seven stars, and some mark the new year by Puanga. Te Papa notes that “different iwi share different kōrero regarding Matariki.” This page follows one published account. It has not yet been reviewed by cultural advisers, and nothing here is written by assembl beyond those published one-line associations.</p>
 
-   <div class="slot" role="note" aria-label="Placeholder for kōrero">
-    <p class="slot-title">Kōrero to be provided by cultural advisers.</p>
-    <p>Nothing here describes what each star represents. That kōrero is not written by assembl.</p>
-   </div>
+   <h3>Other names in this sky</h3>
+   <p>A few other stars carry their names in te reo Māori here, as given by Te Ara, the Encyclopedia of New Zealand: Tautoru (Orion’s Belt), Puanga (Rigel), Takurua (Sirius), Taumata-kuku (Aldebaran), Atutahi (Canopus), Rehua (Antares), Whānui (Vega) and Te Ikaroa (the Milky Way). Te Ara’s guide to finding Matariki starts at Tautoru, goes left to Taumata-kuku and on to the cluster. Stars without a name confirmed in those sources keep their international names.</p>
+   <p class="cite">Te Ara: <a href="https://teara.govt.nz/en/diagram/5159/matariki-in-the-night-sky" rel="noopener">“Matariki in the night sky”</a> and <a href="https://teara.govt.nz/en/ranginui-the-sky/page-4" rel="noopener">“Ranginui – the sky: origin of the celestial bodies”</a>, checked 7 December 2026.</p>
 
    <h3 id="dates">Matariki 2027</h3>
    <dl class="facts">
@@ -137,14 +160,20 @@
    <p class="cite" id="src-mbie">From the Matariki Advisory Group’s <a href="https://www.mbie.govt.nz/assets/matariki-dates-2022-to-2052-matariki-advisory-group.pdf" rel="noopener">Matariki dates 2022 to 2052</a> (MBIE).</p>
   </section>
 
-  <section class="block" id="how" aria-labelledby="how-title">
+ <section class="block" id="how" aria-labelledby="how-title">
    <h2 id="how-title">How this is made.</h2>
+   <p class="lede-s">A stylised sky drawn from catalogue data. The stars are real and in their true places; the glow, the band of the Milky Way, the horizon and the water are drawn to carry them.</p>
    <ul class="plain">
     <li><strong>Cluster stars.</strong> <span id="n-members">About 450</span> stars brighter than Gaia magnitude 15, picked from Gaia DR3 by where they are, how far away they are (parallax) and how they move across the sky (proper motion). It is a simple selection, not a published membership list, so a few field stars may be in it and some members are missed.</li>
     <li><strong>Depth.</strong> A star is placed at its own Gaia DR3 distance when its parallax is better than 2% and its astrometry is clean. Otherwise, including the brightest stars, it is drawn at the cluster distance along its own line of sight: 136.2 ± 1.2 parsecs, about 444 light-years (Melis et al. 2014). Individual distances still carry about a parsec of parallax noise, so part of the depth you see is measurement.</li>
     <li><strong>The sky behind.</strong> <span id="n-sky">About 8,900</span> stars to magnitude 6.5 from the HYG database, at their catalogue distances. Brightness changes with your distance from each star as you fly.</li>
+    <li><strong>Fainter stars.</strong> <span id="n-faint">About 74,500</span> more real stars from magnitude 6.5 to 9 (HYG), which come up as you move in.</li>
+    <li><strong>Te Ikaroa, the Milky Way.</strong> A drawn band of a few hundred thousand points, placed by a simple model in galactic coordinates: brighter towards the galactic centre, with dust lanes, the Coalsack and the two Magellanic Clouds where they belong. The points are not catalogued stars.</li>
+    <li><strong>Horizon and water.</strong> Drawn, not surveyed: a stylised shoreline with tī kōuka, ponga and harakeke in silhouette, and from Tāmaki Makaurau a low volcanic outline in the manner of Rangitoto. The water mirrors the sky above it.</li>
+    <li><strong>Glow and twinkle.</strong> The glow around bright stars, their fine spikes, the twinkling low in the sky and the blue haze around the cluster are drawn effects. The blue haze stands for the dust the cluster is passing through; its shape is not measured.</li>
+    <li><strong>Moon and planets.</strong> Placed by Astronomy Engine as seen from Earth’s centre, so the Moon can sit up to a degree from where you would see it. The Moon’s light does not wash out the stars here as it would outside.</li>
     <li><strong>Colour.</strong> Approximate, from each star’s colour index (B−V or Gaia BP−RP) converted to a temperature. Dust is ignored.</li>
-    <li><strong>Sky from here.</strong> Rise times, twilight and positions come from Astronomy Engine for the place and NZ time you choose, at sea level with a flat horizon. Rise times include atmospheric refraction; the star field does not.</li>
+    <li><strong>Sky from here.</strong> Rise times, twilight and positions come from Astronomy Engine for the place and NZ time you choose, at sea level with a flat horizon. Rise times include atmospheric refraction; the star field does not. Stars dim and redden towards the horizon as they do through more air. Positions are checked against the US Naval Observatory’s almanac: see <a href="/matariki-sky/SOURCE.md">SOURCE.md</a>.</li>
    </ul>
   </section>
 
@@ -153,17 +182,17 @@
    <ul class="plain sources">
     <li><strong>Gaia DR3.</strong> This work has made use of data from the European Space Agency (ESA) mission <a href="https://www.cosmos.esa.int/gaia" rel="noopener">Gaia</a>, processed by the Gaia Data Processing and Analysis Consortium (<a href="https://www.cosmos.esa.int/web/gaia/dpac/consortium" rel="noopener">DPAC</a>). Funding for the DPAC has been provided by national institutions, in particular the institutions participating in the Gaia Multilateral Agreement. Gaia data: ESA/Gaia/DPAC, <a href="https://creativecommons.org/licenses/by-sa/3.0/igo/" rel="noopener">CC BY-SA 3.0 IGO</a>.</li>
     <li><strong>HYG database v4.4</strong> by David Nash (astronexus), <a href="https://codeberg.org/astronexus/hyg" rel="noopener">codeberg.org/astronexus/hyg</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA 4.0</a>. Background stars, HIP and HD numbers, IAU names and spectral types.</li>
-    <li><strong>Our star file</strong>, <a href="/matariki-sky/data/stars.json">stars.json</a>, is derived from both and shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA 4.0</a>.</li>
+    <li><strong>Our star files</strong>, <a href="/matariki-sky/data/stars.json">stars.json</a> and <a href="/matariki-sky/data/faint.bin">faint.bin</a>, are derived from these and shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA 4.0</a>.</li>
     <li><strong>Cluster distance.</strong> C. Melis, M. J. Reid, A. J. Mioduszewski, J. R. Stauffer and G. C. Bower (2014), “A VLBI resolution of the Pleiades distance controversy”, <em>Science</em> 345, 1029, <a href="https://doi.org/10.1126/science.1256101" rel="noopener">doi:10.1126/science.1256101</a>.</li>
     <li><strong>Astronomy Engine</strong> 2.1.19 by Don Cross, <a href="https://github.com/cosinekitty/astronomy" rel="noopener">MIT licence</a>. <strong>three.js</strong> r170, MIT licence.</li>
-    <li><strong>Star names</strong>: Te Papa Tongarewa (above). <strong>Dates</strong>: Matariki Advisory Group via MBIE (above).</li>
+    <li><strong>Names of the stars</strong>: Stardome via the Science Learning Hub, Te Papa Tongarewa and Te Ara (above). <strong>Dates</strong>: Matariki Advisory Group via MBIE (above). <strong>Almanac check</strong>: US Naval Observatory Astronomical Applications API (public domain).</li>
    </ul>
   </section>
  </div>
 </main>
 
 <footer class="foot">
- <p><a href="/">Back to the Lab</a> · Lab experiment, educational, not production · Cultural layer: draft, pending cultural review</p>
+ <p><a href="/">Back to the lab</a> · Drawn live in your browser. Not a photograph. · Names from published sources; cultural review still to come</p>
 </footer>
 </body>
 </html>
