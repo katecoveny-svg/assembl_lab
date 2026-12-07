@@ -35,9 +35,10 @@ const CAPTIONS = [
 ];
 
 // ---- live scenes ----
+let currentMood = ['morning', 'golden', 'dusk'].includes(QS.get('mood')) ? QS.get('mood') : 'golden';
 const SCENES = {
   cave: { layer: $('layer-cave'), origin: LAB, src: () => `${LAB}/nz-planting-studio/waitomo-glowworm-caves?embed=hero&path=ride${phone ? '&quality=low' : ''}`, msg: (t) => ({ type: 'assembl-hero-scroll', t }), readyType: 'assembl-hero-ready', showOnLoad: 2200, title: 'Glow-worms in a cave, drawn live in your browser' },
-  house: { layer: $('layer-house'), origin: location.origin, src: (t) => `/journey2/house?embed=journey&t=${t.toFixed(3)}`, msg: (t) => ({ type: 'assembl-house-t', t }), readyType: 'assembl-house-ready', showOnLoad: 0, title: 'A garden and a house, drawn live' },
+  house: { layer: $('layer-house'), origin: location.origin, src: (t) => `/journey2/house?embed=journey&t=${t.toFixed(3)}&mood=${currentMood}`, msg: (t) => ({ type: 'assembl-house-t', t }), readyType: 'assembl-house-ready', showOnLoad: 0, title: 'A garden and a house, drawn live' },
   tank: { layer: $('layer-tank'), origin: location.origin, src: () => `/aquarium/?rec${phone ? '&low=1' : ''}`, msg: () => null, readyType: 'none', showOnLoad: 2600, title: 'A planted aquarium, drawn live' }
 };
 let live = null;          // name of the scene that should be live (rendering)
@@ -81,12 +82,87 @@ function pauseHouse(paused) {
   housePaused = paused;
   S.frame.contentWindow.postMessage({ type: 'assembl-house-pause', paused }, location.origin);
 }
+function sendMood(mood, jump = false) {
+  currentMood = mood;
+  if (moodBtns.length) moodBtns.forEach((b) => b.classList.toggle('on', b.dataset.mood === mood));
+  const S = SCENES.house;
+  if (S.frame && S.frame.contentWindow) {
+    try { S.frame.contentWindow.postMessage({ type: 'assembl-house-mood', mood, jump }, location.origin); } catch { /* frame navigating */ }
+  }
+}
+const hotspotEls = new Map();
+function updateHotspots(pins) {
+  if (!hotspotsEl || !Array.isArray(pins)) return;
+  const maxPins = phone ? 2 : 4;
+  const minX = phone ? 12 : 8, maxX = phone ? 88 : 83;
+  const minY = phone ? 20 : 14, maxY = phone ? 56 : 74;
+  const capOn = caption.classList.contains('on');
+  const capSide = caption.dataset.side || 'left';
+  const kept = [];
+  for (const p of pins) {
+    if (kept.length >= maxPins) break;
+    if (!p || !p.id || !p.url) continue;
+    const rawX = Number(p.x), rawY = Number(p.y);
+    if (!Number.isFinite(rawX) || !Number.isFinite(rawY)) continue;
+    // Skip pins that project outside the safe viewport instead of falsely clamping them onto unrelated objects
+    if (rawX < minX || rawX > maxX || rawY < minY || rawY > maxY) continue;
+    // Skip pins that would hide behind the active caption card
+    if (capOn && !phone) {
+      if (capSide === 'left' && rawX < 36 && rawY > 56) continue;
+      if (capSide === 'right' && rawX > 64 && rawY > 56) continue;
+    }
+    const x = rawX;
+    let y = rawY;
+    for (const prev of kept) {
+      if (Math.abs(prev.x - x) < (phone ? 28 : 16) && Math.abs(prev.y - y) < 8.5) {
+        y = clamp(y - 9.5, minY, maxY);
+      }
+    }
+    kept.push({ id: p.id, label: p.label, url: p.url, x, y });
+  }
+  const activeIds = new Set(kept.map((p) => p.id));
+  for (const [id, el] of hotspotEls) {
+    if (!activeIds.has(id)) { el.style.opacity = '0'; el.style.pointerEvents = 'none'; }
+  }
+  for (const p of kept) {
+    let el = hotspotEls.get(p.id);
+    if (!el) {
+      el = document.createElement('a');
+      el.className = 'hotspot';
+      el.target = '_blank';
+      el.rel = 'noopener';
+      const lbl = document.createElement('span');
+      lbl.textContent = p.label;
+      const arr = document.createElement('span');
+      arr.className = 'hs-arr';
+      arr.setAttribute('aria-hidden', 'true');
+      arr.textContent = '↗';
+      el.append(lbl, arr);
+      hotspotsEl.appendChild(el);
+      hotspotEls.set(p.id, el);
+    }
+    el.href = p.url;
+    el.style.left = `${p.x.toFixed(2)}%`;
+    el.style.top = `${p.y.toFixed(2)}%`;
+    el.style.opacity = '1';
+    el.style.pointerEvents = '';
+  }
+}
 addEventListener('message', (e) => {
+  if (SCENES.house.frame && e.source === SCENES.house.frame.contentWindow && e.data && e.data.type === 'assembl-house-pins') {
+    updateHotspots(e.data.pins);
+    return;
+  }
   for (const name in SCENES) {
     const S = SCENES[name];
     if (S.frame && e.source === S.frame.contentWindow && e.data && e.data.type === S.readyType) {
       S.frame.classList.add('ready'); S.ready = true;
-      if (name === 'house') { housePaused = null; pauseHouse(live !== 'house' || document.hidden); }
+      if (name === 'house') {
+        housePaused = null;
+        sendMood(currentMood, true);
+        pauseHouse(live !== 'house' || document.hidden);
+        request();
+      }
     }
   }
 });
@@ -95,6 +171,12 @@ addEventListener('message', (e) => {
 const track = $('track'), warm = $('warm'), shade = $('shade'), opening = $('opening'), archHead = $('arch-head');
 const caption = $('caption'), capK = $('cap-k'), capH = $('cap-h'), capP = $('cap-p'), capActions = $('cap-actions'), capStudio = $('cap-studio');
 const liveLabel = $('live-label'), progress = $('progress'), caveLabel = $('cave-label');
+const hotspotsEl = $('hotspots'), moodBar = $('mood-bar');
+const moodBtns = moodBar ? [...moodBar.querySelectorAll('button')] : [];
+moodBtns.forEach((b) => {
+  b.classList.toggle('on', b.dataset.mood === currentMood);
+  b.addEventListener('click', () => sendMood(b.dataset.mood, false));
+});
 const chaptersNav = $('chapters');
 const chapterBtns = chaptersNav ? [...chaptersNav.querySelectorAll('button')] : [];
 chapterBtns.forEach((btn) => btn.addEventListener('click', () => {
@@ -208,6 +290,9 @@ function frame() {
 
   const liveOn = ((live === 'house' && SCENES.house.ready && mix >= 1) || (live === 'tank' && SCENES.tank.ready));
   liveLabel.classList.toggle('on', liveOn && !pastTrack);
+  const houseControlsOn = (live === 'house' && SCENES.house.ready && mix >= 0.94 && u <= 0.86 && !pastTrack);
+  if (moodBar) moodBar.classList.toggle('off', !houseControlsOn);
+  if (hotspotsEl) hotspotsEl.classList.toggle('off', !(houseControlsOn && u >= 0.04));
   document.body.dataset.scene = mix < 0.5 ? 'cave' : 'house';
   if (chaptersNav) {
     chaptersNav.classList.toggle('off', pastTrack);
@@ -334,6 +419,7 @@ if (document.readyState === 'complete') allowLive(); else addEventListener('load
 let queued = false;
 const request = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; frame(); }); } };
 addEventListener('scroll', () => { request(); kickGlow(); }, { passive: true });
+if (!reduced) drawGlow(performance.now());
 kickGlow();
 addEventListener('resize', request);
 frame();
@@ -343,6 +429,20 @@ document.fonts && document.fonts.ready.then(request);
 for (const img of document.querySelectorAll('.thumb img')) {
   const done = () => img.classList.add('in');
   if (img.complete && img.naturalWidth) done(); else { img.addEventListener('load', done, { once: true }); img.addEventListener('error', () => img.remove(), { once: true }); }
+}
+
+// interactive category filter for the live tools showcase
+const toolFilterBtns = [...document.querySelectorAll('.tool-filters button')];
+const toolCards = [...document.querySelectorAll('#tools .card[data-cat]')];
+if (toolFilterBtns.length && toolCards.length) {
+  toolFilterBtns.forEach((btn) => btn.addEventListener('click', () => {
+    const cat = btn.dataset.cat || 'all';
+    toolFilterBtns.forEach((b) => { b.classList.toggle('on', b === btn); b.setAttribute('aria-pressed', String(b === btn)); });
+    toolCards.forEach((card) => {
+      const cats = (card.dataset.cat || '').split(' ');
+      card.hidden = cat !== 'all' && !cats.includes(cat);
+    });
+  }));
 }
 
 // hidden tab: stop the live scene quietly

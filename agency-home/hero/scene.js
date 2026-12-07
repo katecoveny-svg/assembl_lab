@@ -1607,7 +1607,7 @@ function makeMahoganyDeckTexture() {
   return t;
 }
 
-// === SCULPTED 20M NZ LUXURY MOTOR YACHT ON THE HAURAKI GULF SEA (clickable -> yacht-configurator.html!) ===
+// === SCULPTED 20M AOTEAROA 64 SMY LUXURY MOTOR YACHT ON THE HAURAKI GULF (clickable -> yacht-configurator.html!) ===
 function buildLuxuryMotorYacht(scene, pos, yaw) {
   const root = new THREE.Group();
   root.name = 'showcase-yacht';
@@ -1618,82 +1618,169 @@ function buildLuxuryMotorYacht(scene, pos, yaw) {
   const yacht = new THREE.Group();
   root.add(yacht);
 
-  const hullPearl = new THREE.MeshPhysicalMaterial({ color: 0xf4f1ea, roughness: 0.12, metalness: 0.06, clearcoat: 1.0, clearcoatRoughness: 0.08 });
-  const hullNavy = new THREE.MeshPhysicalMaterial({ color: 0x162436, roughness: 0.16, metalness: 0.24, clearcoat: 1.0, clearcoatRoughness: 0.09 });
-  const carbonMat = new THREE.MeshPhysicalMaterial({ color: 0x22252a, roughness: 0.28, metalness: 0.35, clearcoat: 0.6 });
-  const glassTinted = new THREE.MeshPhysicalMaterial({ color: 0x0b1620, roughness: 0.04, metalness: 0.18, clearcoat: 1.0, envMapIntensity: 1.9, transparent: true, opacity: 0.58 });
-  const teakMat = new THREE.MeshStandardMaterial({ map: makeTeakDeckTexture(2, 6), color: 0xd8b48c, roughness: 0.56 });
-  const walnutMat = new THREE.MeshStandardMaterial({ color: 0x5c3822, roughness: 0.42 });
-  const leatherCream = new THREE.MeshStandardMaterial({ color: 0xf3ece0, roughness: 0.62 });
-  const cognacTrim = new THREE.MeshStandardMaterial({ color: 0x9b5a34, roughness: 0.55 });
-  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe6ecf2, roughness: 0.12, metalness: 0.96 });
-  const warmCoveMat = new THREE.MeshBasicMaterial({ color: 0xffdfad });
+  const hullPearl = new THREE.MeshPhysicalMaterial({ color: 0xf6f3ec, roughness: 0.11, metalness: 0.06, clearcoat: 1.0, clearcoatRoughness: 0.06 });
+  const hullNavy = new THREE.MeshPhysicalMaterial({ color: 0x122134, roughness: 0.14, metalness: 0.28, clearcoat: 1.0, clearcoatRoughness: 0.07 });
+  const champagneAccent = new THREE.MeshPhysicalMaterial({ color: 0xcab99b, roughness: 0.22, metalness: 0.65, clearcoat: 0.8 });
+  const carbonMat = new THREE.MeshPhysicalMaterial({ color: 0x1e2126, roughness: 0.26, metalness: 0.38, clearcoat: 0.65 });
+  const glassTinted = new THREE.MeshPhysicalMaterial({ color: 0x162636, roughness: 0.04, metalness: 0.16, clearcoat: 1.0, envMapIntensity: 1.8, transparent: true, opacity: 0.34, depthWrite: false });
+  const teakMat = new THREE.MeshStandardMaterial({ map: makeTeakDeckTexture(2, 6), color: 0xdab68c, roughness: 0.54 });
+  const walnutMat = new THREE.MeshStandardMaterial({ color: 0x6b3f24, roughness: 0.38 });
+  const oakLightMat = new THREE.MeshStandardMaterial({ color: 0xd4b68c, roughness: 0.45 });
+  const leatherCream = new THREE.MeshStandardMaterial({ color: 0xf7f2e8, roughness: 0.52 });
+  const cognacTrim = new THREE.MeshStandardMaterial({ color: 0x9b5a34, roughness: 0.50 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xedf2f8, roughness: 0.10, metalness: 0.96 });
+  const warmCoveMat = new THREE.MeshStandardMaterial({ color: 0xffe4b5, emissive: new THREE.Color(0xffc878), emissiveIntensity: 1.5, roughness: 0.2 });
+  const navScreenMat = new THREE.MeshStandardMaterial({ color: 0x1a3848, emissive: new THREE.Color(0x45d2ff), emissiveIntensity: 1.1, roughness: 0.15 });
+  const portlightMat = new THREE.MeshStandardMaterial({ color: 0xffe6ba, emissive: new THREE.Color(0xffba64), emissiveIntensity: 1.2, roughness: 0.15 });
+  const uwGlowMat = new THREE.MeshBasicMaterial({ color: 0x38e2ff, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending });
 
-  // Sculpted flared two-tone motor yacht hull (19m length)
-  const hullPts = [
-    new THREE.Vector2(0.0, 9.6), new THREE.Vector2(1.18, 6.4), new THREE.Vector2(2.10, 2.2),
-    new THREE.Vector2(2.30, -3.2), new THREE.Vector2(2.08, -8.4), new THREE.Vector2(0.0, -8.8)
+  // True multi-station lofted flared V-hull (Waitematā Navy lower hull + sculpted bow flare + hydrodynamic chine)
+  // Stations from sharp raked bow (z=+10.0) to wide beach-club transom (z=-9.0)
+  const stations = [
+    { z: 10.0, wKeel: 0.00, yKeel: -0.15, wChine: 0.02, yChine: 0.55, wSheer: 0.04, ySheer: 2.05 },
+    { z:  8.2, wKeel: 0.04, yKeel: -0.58, wChine: 0.62, yChine: 0.34, wSheer: 1.08, ySheer: 1.94 },
+    { z:  5.6, wKeel: 0.08, yKeel: -0.68, wChine: 1.42, yChine: 0.24, wSheer: 1.92, ySheer: 1.82 },
+    { z:  2.2, wKeel: 0.10, yKeel: -0.70, wChine: 2.02, yChine: 0.18, wSheer: 2.38, ySheer: 1.72 },
+    { z: -2.6, wKeel: 0.10, yKeel: -0.68, wChine: 2.18, yChine: 0.16, wSheer: 2.44, ySheer: 1.66 },
+    { z: -6.8, wKeel: 0.10, yKeel: -0.62, wChine: 2.10, yChine: 0.18, wSheer: 2.32, ySheer: 1.64 },
+    { z: -9.0, wKeel: 0.08, yKeel: -0.55, wChine: 1.96, yChine: 0.22, wSheer: 2.16, ySheer: 1.62 }
   ];
-  const hullShape = new THREE.Shape();
-  hullShape.moveTo(0, 9.6);
-  for (let i = 1; i < hullPts.length; i++) hullShape.lineTo(hullPts[i].x, hullPts[i].y);
-  for (let i = hullPts.length - 2; i >= 0; i--) hullShape.lineTo(-hullPts[i].x, hullPts[i].y);
-  const hullGeo = new THREE.ExtrudeGeometry(hullShape, { depth: 1.55, bevelEnabled: true, bevelThickness: 0.24, bevelSize: 0.18, bevelSegments: 4 });
-  hullGeo.rotateX(Math.PI / 2);
-  const hull = new THREE.Mesh(hullGeo, hullNavy); hull.position.y = 1.48; hull.castShadow = true; yacht.add(hull);
+  const hPos = [], hIdx = [];
+  // 5 cross-section points per station: port sheer, port chine, keel, stbd chine, stbd sheer
+  for (const st of stations) {
+    hPos.push(
+      -st.wSheer, st.ySheer, st.z,
+      -st.wChine, st.yChine, st.z,
+       0,         st.yKeel,  st.z,
+       st.wChine, st.yChine, st.z,
+       st.wSheer, st.ySheer, st.z
+    );
+  }
+  for (let i = 0; i < stations.length - 1; i++) {
+    const a = i * 5, b = (i + 1) * 5;
+    for (let k = 0; k < 4; k++) {
+      hIdx.push(a + k, b + k, a + k + 1, a + k + 1, b + k, b + k + 1);
+    }
+  }
+  // Close transom cleanly
+  const last = (stations.length - 1) * 5;
+  hIdx.push(last, last + 1, last + 2, last, last + 2, last + 4, last + 2, last + 3, last + 4);
+  const loftHullGeo = new THREE.BufferGeometry();
+  loftHullGeo.setAttribute('position', new THREE.Float32BufferAttribute(hPos, 3));
+  loftHullGeo.setIndex(hIdx);
+  loftHullGeo.computeVertexNormals();
+  const hullMesh = new THREE.Mesh(loftHullGeo, hullNavy);
+  hullMesh.castShadow = true; hullMesh.receiveShadow = true;
+  yacht.add(hullMesh);
 
-  // Upper sheer bulwark & flush hull-contoured teak deck (zero square overhang past the pointed bow!)
-  const sheerGeo = new THREE.ExtrudeGeometry(hullShape, { depth: 0.34, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 2 });
-  sheerGeo.rotateX(Math.PI / 2);
-  const sheer = new THREE.Mesh(sheerGeo, hullPearl); sheer.position.y = 1.72; sheer.scale.set(1.01, 1, 1.01); yacht.add(sheer);
-  const teakDeckGeo = new THREE.ExtrudeGeometry(hullShape, { depth: 0.06, bevelEnabled: false });
+  // Flush hull-contoured deck & pearl-white sheer cap (following the exact lofted sheer stations!)
+  const deckShape = new THREE.Shape();
+  deckShape.moveTo(0, 9.92);
+  for (let i = 1; i < stations.length; i++) deckShape.lineTo(stations[i].wSheer, stations[i].z);
+  for (let i = stations.length - 1; i >= 0; i--) deckShape.lineTo(-stations[i].wSheer, stations[i].z);
+  const sheerCapGeo = new THREE.ExtrudeGeometry(deckShape, { depth: 0.24, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 3 });
+  sheerCapGeo.rotateX(Math.PI / 2);
+  const sheerCap = new THREE.Mesh(sheerCapGeo, hullPearl); sheerCap.position.y = 1.88; yacht.add(sheerCap);
+
+  const teakDeckGeo = new THREE.ExtrudeGeometry(deckShape, { depth: 0.05, bevelEnabled: false });
   teakDeckGeo.rotateX(Math.PI / 2);
-  // Planar UVs so hand-laid teak planks run straight fore-to-aft cleanly
   { const p = teakDeckGeo.attributes.position, uvA = teakDeckGeo.attributes.uv;
-    for (let i = 0; i < p.count; i++) uvA.setXY(i, (p.getX(i) + 2.5) / 5.0, (p.getZ(i) + 9.6) / 19.0); }
-  const teakDeck = new THREE.Mesh(teakDeckGeo, teakMat); teakDeck.position.set(0, 1.815, 0); teakDeck.scale.set(0.92, 1, 0.94); yacht.add(teakDeck);
-  const swimPlat = new THREE.Mesh(new RoundedBoxGeometry(3.95, 0.18, 1.85, 2, 0.05), teakMat); swimPlat.position.set(0, 0.44, -9.2); yacht.add(swimPlat);
-  // Foredeck stitched cream sun-loungers + tapered stainless bow pulpit with vertical stanchions
-  const forePad = new THREE.Mesh(new RoundedBoxGeometry(1.95, 0.16, 2.35, 3, 0.06), leatherCream); forePad.position.set(0, 1.86, 4.7); yacht.add(forePad);
-  const forePillow = new THREE.Mesh(new RoundedBoxGeometry(1.88, 0.18, 0.40, 3, 0.07), cognacTrim); forePillow.position.set(0, 1.98, 3.7); forePillow.rotation.x = 0.28; yacht.add(forePillow);
+    for (let i = 0; i < p.count; i++) uvA.setXY(i, (p.getX(i) + 2.5) / 5.0, (p.getZ(i) + 9.5) / 19.5); }
+  // Sit cleanly proud of the sheerCap top bevel (1.88 + 0.06 = 1.94) so zero z-fighting ever occurs
+  const teakDeck = new THREE.Mesh(teakDeckGeo, teakMat); teakDeck.position.set(0, 1.985, 0); teakDeck.scale.set(0.91, 1, 0.93); yacht.add(teakDeck);
+
+  // Helper to sample exact lofted hull half-beam & flare angle at any (z, y) so portlights sit 100% flush
+  const sampleHull = (z, y) => {
+    let i = 0;
+    while (i < stations.length - 2 && stations[i + 1].z > z) i++;
+    const a = stations[i], b = stations[i + 1];
+    const t = Math.max(0, Math.min(1, (a.z - z) / Math.max(0.001, a.z - b.z)));
+    const wC = a.wChine + (b.wChine - a.wChine) * t, yC = a.yChine + (b.yChine - a.yChine) * t;
+    const wS = a.wSheer + (b.wSheer - a.wSheer) * t, yS = a.ySheer + (b.ySheer - a.ySheer) * t;
+    const f = Math.max(0, Math.min(1, (y - yC) / Math.max(0.001, yS - yC)));
+    return { w: wC + (wS - wC) * f, flare: Math.atan2(wS - wC, yS - yC) };
+  };
+
+  // Metallic champagne waterline stripe & flush recessed hull-side cabin portlights (port & starboard)
   for (const s of [-1, 1]) {
-    const ptsR = [new THREE.Vector3(s * 0.16, 2.36, 9.0), new THREE.Vector3(s * 1.10, 2.30, 6.2), new THREE.Vector3(s * 1.96, 2.24, 2.4)];
-    const railCurve = new THREE.CatmullRomCurve3(ptsR);
-    yacht.add(new THREE.Mesh(new THREE.TubeGeometry(railCurve, 20, 0.026, 8, false), chromeMat));
-    for (const pt of ptsR) {
-      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.56, 8), chromeMat);
-      st.position.set(pt.x, pt.y - 0.28, pt.z); yacht.add(st);
+    const stripeCurve = new THREE.CatmullRomCurve3(stations.map(st => new THREE.Vector3(s * (st.wChine + 0.03), st.yChine + 0.14, st.z)));
+    yacht.add(new THREE.Mesh(new THREE.TubeGeometry(stripeCurve, 32, 0.045, 8, false), champagneAccent));
+    const rubCurve = new THREE.CatmullRomCurve3(stations.map(st => new THREE.Vector3(s * (st.wSheer + 0.04), st.ySheer + 0.04, st.z)));
+    yacht.add(new THREE.Mesh(new THREE.TubeGeometry(rubCurve, 32, 0.032, 8, false), chromeMat));
+    // 3 flush sculpted lower-deck master/guest cabin hull windows hugging the lofted hull curvature
+    for (const [wz, wl] of [[2.8, 1.30], [-0.8, 2.20], [-4.6, 1.35]]) {
+      const hs = sampleHull(wz, 1.05);
+      const wFrm = new THREE.Mesh(new RoundedBoxGeometry(0.08, 0.40, wl + 0.12, 2, 0.02), carbonMat);
+      wFrm.position.set(s * (hs.w - 0.01), 1.05, wz); wFrm.rotation.z = -s * hs.flare; yacht.add(wFrm);
+      const wGlw = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.27, wl), portlightMat);
+      wGlw.position.set(s * (hs.w - 0.005), 1.05, wz); wGlw.rotation.z = -s * hs.flare; yacht.add(wGlw);
     }
   }
 
-  // Swept saloon superstructure + visible backlit luxury walnut & cream leather interior
-  const saloonBase = new THREE.Mesh(new RoundedBoxGeometry(3.45, 0.48, 8.6, 3, 0.12), hullPearl); saloonBase.position.set(0, 1.94, -1.6); yacht.add(saloonBase);
-  const saloonRoof = new THREE.Mesh(new RoundedBoxGeometry(3.38, 0.24, 8.4, 3, 0.10), hullPearl); saloonRoof.position.set(0, 3.04, -1.7); saloonRoof.castShadow = true; yacht.add(saloonRoof);
-  // Interior saloon visible through translucent tinted glass: walnut aft/fwd bulkheads, cream U-sofa, travertine table & warm ceiling cove
-  const intFloor = new THREE.Mesh(new THREE.BoxGeometry(2.95, 0.06, 6.8), teakMat); intFloor.position.set(0, 2.02, -1.6); yacht.add(intFloor);
-  const intWall = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.92, 0.16), walnutMat); intWall.position.set(0, 2.48, 1.5); yacht.add(intWall);
-  const intSofaL = new THREE.Mesh(new RoundedBoxGeometry(0.68, 0.44, 3.6, 2, 0.08), leatherCream); intSofaL.position.set(-1.05, 2.26, -1.8); yacht.add(intSofaL);
-  const intSofaR = new THREE.Mesh(new RoundedBoxGeometry(0.68, 0.44, 3.2, 2, 0.08), leatherCream); intSofaR.position.set(1.05, 2.26, -1.6); yacht.add(intSofaR);
-  const intTable = new THREE.Mesh(new RoundedBoxGeometry(0.88, 0.34, 1.45, 2, 0.04), walnutMat); intTable.position.set(0, 2.20, -1.8); yacht.add(intTable);
-  const intCove = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.04, 5.8), warmCoveMat); intCove.position.set(0, 2.91, -1.6); yacht.add(intCove);
-  // Translucent dark tinted panoramic glazing wrapping the saloon
-  const saloonGlass = new THREE.Mesh(new RoundedBoxGeometry(3.40, 0.92, 7.2, 2, 0.08), glassTinted); saloonGlass.position.set(0, 2.52, -1.3); yacht.add(saloonGlass);
-  const windshield = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.86, 1.55), glassTinted); windshield.position.set(0, 2.48, 2.65); windshield.rotation.x = 0.62; yacht.add(windshield);
-  // Aft cockpit teak dining lounge
-  const aftSofa = new THREE.Mesh(new RoundedBoxGeometry(2.65, 0.46, 0.68, 2, 0.08), leatherCream); aftSofa.position.set(0, 2.02, -7.2); yacht.add(aftSofa);
-  const aftTable = new THREE.Mesh(new RoundedBoxGeometry(1.35, 0.06, 0.68, 2, 0.02), teakMat); aftTable.position.set(0, 2.24, -6.3); yacht.add(aftTable);
+  // Hydraulic teak beach-club swim platform + fold-down teak side terraces
+  const swimPlat = new THREE.Mesh(new RoundedBoxGeometry(4.35, 0.18, 2.05, 2, 0.05), teakMat); swimPlat.position.set(0, 0.48, -9.85); yacht.add(swimPlat);
+  const transomSteps = new THREE.Mesh(new RoundedBoxGeometry(1.15, 0.85, 0.72, 2, 0.04), hullPearl); transomSteps.position.set(1.55, 1.05, -8.85); yacht.add(transomSteps);
+  const uwGlow = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 3.6), uwGlowMat); uwGlow.rotation.x = -Math.PI / 2; uwGlow.position.set(0, 0.08, -10.8); yacht.add(uwGlow);
 
-  // Flybridge deck, helm seating, swept carbon-accented hardtop & radar mast
-  const flyDeck = new THREE.Mesh(new RoundedBoxGeometry(2.85, 0.32, 5.6, 2, 0.10), hullPearl); flyDeck.position.set(0, 3.26, -2.0); yacht.add(flyDeck);
-  const flySofa = new THREE.Mesh(new RoundedBoxGeometry(2.15, 0.38, 1.9, 2, 0.07), leatherCream); flySofa.position.set(0, 3.55, -3.4); yacht.add(flySofa);
-  const flyGlass = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.44, 0.88), glassTinted); flyGlass.position.set(0, 3.56, 0.45); flyGlass.rotation.x = 0.56; yacht.add(flyGlass);
-  const hardtop = new THREE.Mesh(new RoundedBoxGeometry(2.92, 0.16, 4.9, 2, 0.06), hullPearl); hardtop.position.set(0, 4.56, -2.2); yacht.add(hardtop);
-  const hardtopTrim = new THREE.Mesh(new RoundedBoxGeometry(2.70, 0.06, 4.4, 2, 0.03), carbonMat); hardtopTrim.position.set(0, 4.65, -2.2); yacht.add(hardtopTrim);
-  for (const sx of [-1.24, 1.24]) {
-    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.28, 0.36), carbonMat); pillar.position.set(sx, 3.92, -3.5); pillar.rotation.x = -0.35; yacht.add(pillar);
+  // Foredeck luxury sunpad, cognac bolster, low teak table & tapered stainless bow pulpit with vertical stanchions
+  const forePad = new THREE.Mesh(new RoundedBoxGeometry(2.15, 0.18, 2.65, 3, 0.06), leatherCream); forePad.position.set(0, 2.04, 4.9); yacht.add(forePad);
+  const forePillow = new THREE.Mesh(new RoundedBoxGeometry(2.08, 0.20, 0.44, 3, 0.07), cognacTrim); forePillow.position.set(0, 2.18, 3.78); forePillow.rotation.x = 0.28; yacht.add(forePillow);
+  const bowTable = new THREE.Mesh(new RoundedBoxGeometry(0.95, 0.05, 0.56, 2, 0.02), teakMat); bowTable.position.set(0, 2.28, 6.75); yacht.add(bowTable);
+  for (const s of [-1, 1]) {
+    const ptsR = [new THREE.Vector3(s * 0.18, 2.58, 9.35), new THREE.Vector3(s * 1.18, 2.48, 6.4), new THREE.Vector3(s * 2.16, 2.38, 2.2)];
+    yacht.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ptsR), 24, 0.028, 8, false), chromeMat));
+    for (const pt of ptsR) {
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.58, 8), chromeMat);
+      st.position.set(pt.x, pt.y - 0.29, pt.z); yacht.add(st);
+    }
   }
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 1.25, 10), chromeMat); mast.position.set(0, 5.18, -2.6); mast.rotation.x = -0.25; yacht.add(mast);
-  const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.22, 16), hullPearl); dome.position.set(0, 4.78, -2.0); yacht.add(dome);
+
+  // Swept architectural saloon superstructure + open, sunlit luxury interior visible right through panoramic glass
+  const saloonBase = new THREE.Mesh(new RoundedBoxGeometry(3.75, 0.44, 9.0, 3, 0.14), hullPearl); saloonBase.position.set(0, 2.15, -1.6); yacht.add(saloonBase);
+  const saloonRoof = new THREE.Mesh(new RoundedBoxGeometry(3.72, 0.24, 8.9, 3, 0.12), hullPearl); saloonRoof.position.set(0, 3.32, -1.7); saloonRoof.castShadow = true; yacht.add(saloonRoof);
+  // Visible luxury interior: light oak floor, low helm console with glowing twin navigation MFDs, cream leather lounge sofas, walnut table, aft gallery bar & glowing LED ceiling cove
+  const intFloor = new THREE.Mesh(new THREE.BoxGeometry(3.30, 0.06, 7.6), oakLightMat); intFloor.position.set(0, 2.38, -1.6); yacht.add(intFloor);
+  const helmDash = new THREE.Mesh(new RoundedBoxGeometry(2.15, 0.34, 0.58, 3, 0.08), walnutMat); helmDash.position.set(0, 2.58, 1.45); yacht.add(helmDash);
+  for (const sx of [-0.42, 0.42]) {
+    const mfd = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.24, 0.05), navScreenMat); mfd.position.set(sx, 2.74, 1.40); mfd.rotation.x = -0.35; yacht.add(mfd);
+  }
+  const intHelmSeat = new THREE.Mesh(new RoundedBoxGeometry(1.15, 0.50, 0.52, 3, 0.09), cognacTrim); intHelmSeat.position.set(0, 2.66, 0.65); yacht.add(intHelmSeat);
+  const intSofaL = new THREE.Mesh(new RoundedBoxGeometry(0.78, 0.44, 4.1, 3, 0.09), leatherCream); intSofaL.position.set(-1.18, 2.60, -2.0); yacht.add(intSofaL);
+  const intSofaR = new THREE.Mesh(new RoundedBoxGeometry(0.78, 0.44, 3.6, 3, 0.09), leatherCream); intSofaR.position.set(1.18, 2.60, -1.8); yacht.add(intSofaR);
+  const intTable = new THREE.Mesh(new RoundedBoxGeometry(0.95, 0.32, 1.65, 2, 0.04), walnutMat); intTable.position.set(0, 2.55, -2.0); yacht.add(intTable);
+  const intAftBar = new THREE.Mesh(new RoundedBoxGeometry(2.2, 0.52, 0.42, 2, 0.05), oakLightMat); intAftBar.position.set(0, 2.66, -4.4); yacht.add(intAftBar);
+  const intCove = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.05, 6.4), warmCoveMat); intCove.position.set(0, 3.19, -1.6); yacht.add(intCove);
+  // Slender carbon architectural mullions framing the panoramic saloon
+  for (const sx of [-1.72, 1.72]) {
+    for (const mz of [2.1, -0.4, -3.0, -5.2]) {
+      const mul = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.94, 0.14), carbonMat);
+      mul.position.set(sx, 2.78, mz); if (mz === 2.1) mul.rotation.x = 0.32; yacht.add(mul);
+    }
+  }
+  // Crystal-smoke panoramic glazing wrapping the saloon
+  const saloonGlass = new THREE.Mesh(new RoundedBoxGeometry(3.66, 0.94, 7.5, 2, 0.08), glassTinted); saloonGlass.position.set(0, 2.78, -1.4); yacht.add(saloonGlass);
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(3.32, 0.96, 0.06), glassTinted); windshield.position.set(0, 2.80, 2.38); windshield.rotation.x = -0.54; yacht.add(windshield);
+  // Aft cockpit teak dining lounge + glass transom balustrade
+  const aftSofa = new THREE.Mesh(new RoundedBoxGeometry(2.90, 0.48, 0.72, 3, 0.08), leatherCream); aftSofa.position.set(0, 2.22, -7.45); yacht.add(aftSofa);
+  const aftTable = new THREE.Mesh(new RoundedBoxGeometry(1.55, 0.07, 0.76, 2, 0.02), teakMat); aftTable.position.set(0, 2.44, -6.5); yacht.add(aftTable);
+
+  // Swept flybridge deck, twin helm chairs, lounge sofa, carbon-trimmed hardtop, twin radar domes & navigation mast
+  const flyDeck = new THREE.Mesh(new RoundedBoxGeometry(3.05, 0.34, 6.0, 3, 0.12), hullPearl); flyDeck.position.set(0, 3.52, -2.0); yacht.add(flyDeck);
+  const flySofa = new THREE.Mesh(new RoundedBoxGeometry(2.35, 0.40, 2.1, 3, 0.08), leatherCream); flySofa.position.set(0, 3.82, -3.5); yacht.add(flySofa);
+  for (const hx of [-0.52, 0.52]) {
+    const hChair = new THREE.Mesh(new RoundedBoxGeometry(0.52, 0.56, 0.48, 3, 0.08), cognacTrim); hChair.position.set(hx, 3.92, -0.75); yacht.add(hChair);
+  }
+  const flyGlass = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.46, 0.92), glassTinted); flyGlass.position.set(0, 3.84, 0.65); flyGlass.rotation.x = 0.56; yacht.add(flyGlass);
+  const hardtop = new THREE.Mesh(new RoundedBoxGeometry(3.15, 0.16, 5.2, 3, 0.07), hullPearl); hardtop.position.set(0, 4.86, -2.2); yacht.add(hardtop);
+  const hardtopTrim = new THREE.Mesh(new RoundedBoxGeometry(2.88, 0.06, 4.6, 2, 0.03), carbonMat); hardtopTrim.position.set(0, 4.96, -2.2); yacht.add(hardtopTrim);
+  const flyCove = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.03, 3.6), warmCoveMat); flyCove.position.set(0, 4.76, -2.2); yacht.add(flyCove);
+  for (const sx of [-1.34, 1.34]) {
+    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.32, 0.42), carbonMat); pillar.position.set(sx, 4.20, -3.6); pillar.rotation.x = -0.35; yacht.add(pillar);
+  }
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 1.32, 10), chromeMat); mast.position.set(0, 5.52, -2.6); mast.rotation.x = -0.25; yacht.add(mast);
+  for (const dx of [-0.46, 0.46]) {
+    const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.24, 16), hullPearl); dome.position.set(dx, 5.10, -2.0); yacht.add(dome);
+  }
 
   // Subtle animated foam V-wake behind transom
   const wakeMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
@@ -1705,11 +1792,16 @@ function buildLuxuryMotorYacht(scene, pos, yaw) {
     const ripple = mx_noise_float(vec3(st.x.mul(10.0), st.y.mul(8.0).add(time.mul(2.4)), float(1.0))).mul(0.5).add(0.5);
     return float(1.0).sub(smoothstep(0.05, 0.55, centerD.sub(st.y.mul(0.42)).abs())).mul(float(1.0).sub(vEdge)).mul(ripple).mul(0.38);
   })();
-  const wake = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 18.0), wakeMat);
-  wake.rotation.x = -Math.PI / 2; wake.position.set(0, 0.05, -17.5); root.add(wake);
+  const wake = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 19.0), wakeMat);
+  wake.rotation.x = -Math.PI / 2; wake.position.set(0, 0.05, -18.5); root.add(wake);
 
   return {
     root,
+    setDusk: (duskAmt) => {
+      warmCoveMat.emissiveIntensity = 1.2 + duskAmt * 2.6;
+      portlightMat.emissiveIntensity = 0.8 + duskAmt * 2.4;
+      uwGlowMat.opacity = duskAmt * 0.52;
+    },
     update: (t) => {
       yacht.position.y = Math.sin(t * 1.15) * 0.14;
       yacht.rotation.z = Math.sin(t * 0.92 + 0.8) * 0.028;
@@ -1893,32 +1985,72 @@ async function boot() {
   const isPortrait = () => window.innerWidth / window.innerHeight < 0.85;
   const camera = new THREE.PerspectiveCamera(isPortrait() ? 48 : 38, window.innerWidth / window.innerHeight, 0.05, 420);
 
-  // Raking late-afternoon Aotearoa golden-hour sun: warm cross-light across deck, pool, canopy & interior while glowing in the sky behind
-  const sunDir = (EMBED ? new THREE.Vector3(0.76, 0.34, -0.55) : new THREE.Vector3(0.58, 0.34, -0.74)).normalize();
-  const sunVec = vec3(sunDir.x, sunDir.y, sunDir.z);
+  // Reactive lighting mood uniforms (Morning / Golden Hour / Dusk — smoothly interpolated in the render loop with zero shader recompiles!)
+  const MOODS = {
+    morning: {
+      sun: new THREE.Vector3(0.46, 0.58, 0.67).normalize(), sunCol: new THREE.Color(0xfff4e0), sunInt: 3.15,
+      hemiSky: new THREE.Color(0xaed4ff), hemiGnd: new THREE.Color(0x645b48), hemiInt: 0.92,
+      rimCol: new THREE.Color(0xdceeff), rimInt: 0.65, fog: new THREE.Color(0xd6e2ec), exp: 1.06,
+      skyH: new THREE.Color(0.96, 0.93, 0.88), skyM: new THREE.Color(0.32, 0.62, 0.94), skyZ: new THREE.Color(0.12, 0.38, 0.78),
+      haze: new THREE.Color(0.86, 0.90, 0.94), cldW: new THREE.Color(1.0, 0.98, 0.95), cldS: new THREE.Color(0.54, 0.60, 0.68),
+      dusk: 0.0
+    },
+    golden: {
+      sun: (EMBED ? new THREE.Vector3(0.76, 0.34, -0.55) : new THREE.Vector3(0.58, 0.34, -0.74)).normalize(), sunCol: new THREE.Color(EMBED ? 0xffcf96 : 0xffdfb0), sunInt: EMBED ? 3.45 : 2.95,
+      hemiSky: new THREE.Color(EMBED ? 0x99bfe8 : 0xb8cfe6), hemiGnd: new THREE.Color(EMBED ? 0x5c4732 : 0x5c4f3e), hemiInt: EMBED ? 0.78 : 0.88,
+      rimCol: new THREE.Color(EMBED ? 0xffe4c2 : 0xffd29e), rimInt: EMBED ? 0.78 : 0.72, fog: new THREE.Color(EMBED ? 0xdecbb5 : 0xdccfc0), exp: 1.02,
+      skyH: new THREE.Color(1.0, 0.84, 0.62), skyM: new THREE.Color(0.34, 0.58, 0.88), skyZ: new THREE.Color(0.11, 0.33, 0.70),
+      haze: new THREE.Color(0.92, 0.85, 0.76), cldW: new THREE.Color(1.0, 0.93, 0.82), cldS: new THREE.Color(0.42, 0.42, 0.52),
+      dusk: 0.0
+    },
+    dusk: {
+      sun: new THREE.Vector3(0.84, 0.09, -0.53).normalize(), sunCol: new THREE.Color(0xff8c5a), sunInt: 1.35,
+      hemiSky: new THREE.Color(0x4a5e8f), hemiGnd: new THREE.Color(0x231a24), hemiInt: 0.52,
+      rimCol: new THREE.Color(0x7c8cb8), rimInt: 0.42, fog: new THREE.Color(0x2a2434), exp: 1.08,
+      skyH: new THREE.Color(0.94, 0.44, 0.36), skyM: new THREE.Color(0.20, 0.24, 0.48), skyZ: new THREE.Color(0.05, 0.08, 0.22),
+      haze: new THREE.Color(0.68, 0.38, 0.42), cldW: new THREE.Color(0.98, 0.56, 0.48), cldS: new THREE.Color(0.16, 0.14, 0.26),
+      dusk: 1.0
+    }
+  };
+  const initMoodParam = new URLSearchParams(location.search).get('mood');
+  let targetMood = (initMoodParam && MOODS[initMoodParam]) ? initMoodParam : 'golden';
+  const initM = MOODS[targetMood];
+  const curMood = {
+    sun: initM.sun.clone(), sunCol: initM.sunCol.clone(), sunInt: initM.sunInt,
+    hemiSky: initM.hemiSky.clone(), hemiGnd: initM.hemiGnd.clone(), hemiInt: initM.hemiInt,
+    rimCol: initM.rimCol.clone(), rimInt: initM.rimInt, fog: initM.fog.clone(), exp: initM.exp,
+    skyH: initM.skyH.clone(), skyM: initM.skyM.clone(), skyZ: initM.skyZ.clone(),
+    haze: initM.haze.clone(), cldW: initM.cldW.clone(), cldS: initM.cldS.clone(), dusk: initM.dusk
+  };
+  const sunDir = curMood.sun.clone();
+  const sunVec = uniform(curMood.sun.clone());
+  const skyHorizU = uniform(curMood.skyH.clone()), skyMidU = uniform(curMood.skyM.clone()), skyZenithU = uniform(curMood.skyZ.clone());
+  const hazeColU = uniform(curMood.haze.clone()), cloudWarmU = uniform(curMood.cldW.clone()), cloudShadowU = uniform(curMood.cldS.clone());
+  const duskU = uniform(curMood.dusk);
 
-  const sunLight = new THREE.DirectionalLight(EMBED ? 0xffcf96 : 0xffdfb0, EMBED ? 3.45 : 2.95);
-  sunLight.position.set(EMBED ? 28 : 24, EMBED ? 15 : 16, EMBED ? -19 : -24);
+  const sunLight = new THREE.DirectionalLight(curMood.sunCol.getHex(), curMood.sunInt);
+  sunLight.position.copy(curMood.sun).multiplyScalar(36);
   sunLight.castShadow = !isMobile; sunLight.shadow.mapSize.set(2048, 2048);
   sunLight.shadow.camera.left = -18; sunLight.shadow.camera.right = 18; sunLight.shadow.camera.top = 18; sunLight.shadow.camera.bottom = -18;
   sunLight.shadow.camera.near = 2; sunLight.shadow.camera.far = 75;
   sunLight.shadow.bias = -0.0004; sunLight.shadow.normalBias = 0.025;
   scene.add(sunLight);
-  scene.add(new THREE.HemisphereLight(EMBED ? 0x99bfe8 : 0xb8cfe6, EMBED ? 0x5c4732 : 0x5c4f3e, EMBED ? 0.78 : 0.88));
-  const rimLight = new THREE.DirectionalLight(EMBED ? 0xffe4c2 : 0xffd29e, EMBED ? 0.78 : 0.72);
+  const hemiLight = new THREE.HemisphereLight(curMood.hemiSky.getHex(), curMood.hemiGnd.getHex(), curMood.hemiInt);
+  scene.add(hemiLight);
+  const rimLight = new THREE.DirectionalLight(curMood.rimCol.getHex(), curMood.rimInt);
   rimLight.position.set(-12, 8, 14); scene.add(rimLight);
 
-  // === VOLUMETRIC MOVING CLOUDS GOLDEN-HOUR SKY DOME ===
+  // === VOLUMETRIC MOVING CLOUDS SKY DOME (reactive to Morning / Golden Hour / Dusk) ===
   const skyMat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false });
   skyMat.colorNode = Fn(() => {
     const sd = normalize(positionLocal), sh = clamp(sd.y, 0.0, 1.0);
-    let skyCol = EMBED ? mix(vec3(1.0, 0.84, 0.62), vec3(0.34, 0.58, 0.88), pow(sh, 0.28)) : mix(vec3(0.94, 0.84, 0.74), vec3(0.46, 0.66, 0.86), pow(sh, 0.22));
-    skyCol = mix(skyCol, EMBED ? vec3(0.11, 0.33, 0.70) : vec3(0.16, 0.36, 0.66), pow(sh, 0.55));
-    skyCol = mix(vec3(0.28, 0.36, 0.44), skyCol, smoothstep(float(-0.10), float(0.03), sd.y));
+    let skyCol = mix(skyHorizU, skyMidU, pow(sh, 0.28));
+    skyCol = mix(skyCol, skyZenithU, pow(sh, 0.55));
+    skyCol = mix(vec3(0.22, 0.28, 0.36), skyCol, smoothstep(float(-0.10), float(0.03), sd.y));
     const sdot = max(dot(sd, sunVec), 0.0);
-    skyCol = skyCol.add(vec3(1.0, 0.68, 0.38).mul(pow(sdot, 7.0)).mul(0.48))
-      .add(vec3(1.0, 0.92, 0.78).mul(pow(sdot, 72.0)).mul(0.85))
-      .add(vec3(1.0, 0.98, 0.92).mul(smoothstep(0.9985, 0.9994, sdot)).mul(3.0));
+    skyCol = skyCol.add(vec3(1.0, 0.68, 0.38).mul(pow(sdot, 7.0)).mul(0.46))
+      .add(vec3(1.0, 0.92, 0.78).mul(pow(sdot, 72.0)).mul(0.82))
+      .add(vec3(1.0, 0.98, 0.92).mul(smoothstep(0.9985, 0.9994, sdot)).mul(2.8));
 
     const cPlane = sd.xz.div(max(sd.y, float(0.08))).mul(0.52);
     const drift = vec2(time.mul(0.016), time.mul(0.007));
@@ -1927,19 +2059,14 @@ async function boot() {
     const n3 = mx_noise_float(vec3(cPlane.x.mul(5.1).add(drift.x.mul(2.2)), cPlane.y.mul(5.1).add(7.3), float(3.2)));
     const fbm = n1.mul(0.56).add(n2.mul(0.29)).add(n3.mul(0.15));
     const horizonFade = smoothstep(0.02, 0.22, sd.y).mul(float(1.0).sub(smoothstep(0.75, 0.98, sd.y)).mul(0.35).add(0.65));
-    // two cloud decks: high wispy cirrus + lower cumulus banks, so the sky has depth instead of a flat grey lid
     const cirrus = smoothstep(0.25, 0.7, mx_noise_float(vec3(cPlane.x.mul(0.6).add(drift.x.mul(3.0)), cPlane.y.mul(3.2), float(5.5)))).mul(0.35);
     const cumulus = smoothstep(0.30, 0.72, fbm.add(n3.mul(0.12)));
     const cloudDens = max(cumulus, cirrus).mul(horizonFade);
     const litRim = pow(sdot, 4.0).mul(0.65).add(0.35);
-    const cloudShadow = vec3(0.42, 0.42, 0.52);
-    const cloudWarm = mix(vec3(0.95, 0.80, 0.74), vec3(1.0, 0.94, 0.84), litRim);
-    const cloudCol = mix(cloudShadow, cloudWarm, smoothstep(-0.15, 0.45, n2.add(litRim.mul(0.45))));
+    const cloudCol = mix(cloudShadowU, cloudWarmU, smoothstep(-0.15, 0.45, n2.add(litRim.mul(0.45))));
     const withClouds = mix(skyCol, cloudCol, clamp(cloudDens.mul(0.8), 0.0, 0.82));
-    // warm atmospheric haze band hugging the horizon, brightest toward the sun
-    const haze = float(1.0).sub(smoothstep(0.0, 0.07, sd.y.abs())).mul(0.5);
-    const hazeCol = mix(vec3(0.86, 0.84, 0.82), vec3(1.0, 0.86, 0.68), pow(sdot, 3.0));
-    return mix(withClouds, hazeCol, haze);
+    const haze = float(1.0).sub(smoothstep(0.0, 0.07, sd.y.abs())).mul(0.48);
+    return mix(withClouds, hazeColU, haze);
   })();
   skyMat.fog = false;
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(340, 48, 32), skyMat));
@@ -2136,27 +2263,29 @@ async function boot() {
     const V = normalize(cameraPosition.sub(wpO));
     const F = float(0.03).add(float(0.97).mul(pow(float(1.0).sub(max(dot(N, V), 0.0)), 4.6)));
     const R = reflect(V.negate(), N);
-    const skyRefl = mix(vec3(0.92, 0.82, 0.72), vec3(0.14, 0.44, 0.78), clamp(R.y.mul(1.8), 0.0, 1.0));
+    const skyRefl = mix(skyHorizU, skyMidU, clamp(R.y.mul(1.8), 0.0, 1.0));
     const H = normalize(sunVec.add(V));
     const spec = pow(max(dot(N, H), 0.0), 48.0).mul(0.55).add(pow(max(dot(N, H), 0.0), 360.0).mul(3.6));
     const shallow = smoothstep(float(-32.0), float(-15.5), wpO.x).mul(smoothstep(float(-18.0), float(14.0), wpO.z));
     const cobalt = mix(vec3(0.016, 0.22, 0.50), vec3(0.03, 0.34, 0.62), clamp(waveH.mul(0.8).add(0.45), 0.0, 1.0));
     const turquoise = vec3(0.06, 0.48, 0.54);
-    const waterCol = mix(cobalt, turquoise, shallow);
+    const waterCol = mix(cobalt, turquoise, shallow).mul(float(1.0).sub(duskU.mul(0.58)));
     const surfBand = smoothstep(float(-22.5), float(-18.5), wpO.x).mul(float(1.0).sub(smoothstep(float(-18.5), float(-14.5), wpO.x))).mul(smoothstep(float(-12.0), float(2.0), wpO.z));
     const surfWave = sin(wpO.x.mul(1.4).add(time.mul(2.4)).add(nMap.x.mul(3.0))).mul(0.5).add(0.5);
     const foam = smoothstep(0.36, 0.62, waveH.add(nMap.x.mul(0.24))).mul(0.32).add(surfBand.mul(pow(surfWave, 2.2)).mul(0.58));
-    const lit = mix(waterCol, skyRefl, clamp(F.mul(0.82), 0.08, 0.88)).add(vec3(1.0, 0.92, 0.76).mul(spec)).add(vec3(0.92, 0.96, 0.98).mul(clamp(foam, 0.0, 0.85)));
+    const lit = mix(waterCol, skyRefl, clamp(F.mul(0.82), 0.08, 0.88)).add(cloudWarmU.mul(spec)).add(mix(vec3(0.92, 0.96, 0.98), skyHorizU, duskU.mul(0.55)).mul(clamp(foam, 0.0, 0.85)));
     const distFade = smoothstep(float(95.0), float(260.0), cameraPosition.sub(wpO).length()).mul(0.72);
-    return mix(lit, vec3(0.86, 0.83, 0.80), distFade);
+    return mix(lit, hazeColU, distFade);
   })();
   const ocean = new THREE.Mesh(seaGeom, oceanMat);
   ocean.position.set(-18, -5.05, -16); scene.add(ocean);
   const updateStackDolphin = buildMangawhaiStackAndDolphin(scene, rockTex, rockNorm);
 
-  // === LUXURY MOTOR YACHT IN THE BAY (clickable -> Yacht Configurator!) ===
-  const yacht = buildLuxuryMotorYacht(scene, new THREE.Vector3(-26.5, -5.0, 6.5), 0.58);
-  const yachtHit = { label: 'NZ Luxury Motor Yacht Fleet', path: '/architecture/yacht-configurator.html' };
+  // === AOTEAROA 64 SMY LUXURY MOTOR YACHT IN THE BAY (framed in the open Hauraki Gulf bay left of the pavilion -> Yacht Configurator!) ===
+  const yachtPos = EMBED ? new THREE.Vector3(-38.5, -5.0, -13.0) : new THREE.Vector3(-26.5, -5.0, 6.5);
+  const yacht = buildLuxuryMotorYacht(scene, yachtPos, EMBED ? 0.62 : 0.58);
+  if (EMBED) yacht.root.scale.setScalar(1.22);
+  const yachtHit = { label: 'Aotearoa 64 SMY · Yacht Configurator', path: '/architecture/yacht-configurator.html' };
   yacht.root.traverse(n => { if (n.isMesh) n.userData.showcase = yachtHit; });
 
   // === PAVILION ARCHITECTURE ===
@@ -2452,6 +2581,8 @@ async function boot() {
   const loungeWarmLight = new THREE.PointLight(0xffdfb2, 4.0, 12.0, 1.45); loungeWarmLight.position.set(-1.1, 2.92, -3.2); archInteriorGroup.add(loungeWarmLight);
   const cedarWashLight = new THREE.PointLight(0xffd6a6, 2.2, 7.5, 1.6); cedarWashLight.position.set(-4.8, 2.55, -2.8); archInteriorGroup.add(cedarWashLight);
   const kitchenWarmLight = new THREE.PointLight(0xffddb0, 2.4, 9.5, 1.6); kitchenWarmLight.position.set(2.65, 2.75, -3.55); archInteriorGroup.add(kitchenWarmLight);
+  const deckWarmLight = new THREE.PointLight(0xffd49e, 0.4, 11.0, 1.5); deckWarmLight.position.set(-0.5, 3.05, 1.2); archRoofGroup.add(deckWarmLight);
+  const poolGlowLight = new THREE.PointLight(0x3ce0f0, 0.2, 11.0, 1.4); poolGlowLight.position.set(-1.65, -0.55, 4.65); archBaseGroup.add(poolGlowLight);
 
   // === REAL PLUSH PILED WOOL RUG (multi-shell tufted wool pile + double-line architectural border, matching pavilion/interior.js) ===
   const interiorHit = { label: 'Interior & Textiles Studio', path: '/architecture/interior-textiles-studio.html' };
@@ -2637,9 +2768,10 @@ async function boot() {
   const wdz = sin(pw.z.mul(4.1).sub(pw.x.mul(2.7)).add(time.mul(1.75))).mul(-0.04).add(cos(pw.x.mul(6.2).add(pw.z.mul(5.1)).sub(time.mul(2.4))).mul(0.026));
   const wN = normalize(vec3(wdx.negate(), float(1.0), wdz.negate())), wV = normalize(cameraPosition.sub(pw));
   const wF = float(0.04).add(float(0.96).mul(pow(float(1.0).sub(max(dot(wN, wV), 0.0)), 4.2)));
-  const wR = reflect(wV.negate(), wN), wSky = mix(vec3(0.88, 0.86, 0.84), vec3(0.24, 0.56, 0.84), clamp(wR.y.mul(1.6), 0.0, 1.0));
+  const wR = reflect(wV.negate(), wN), wSky = mix(skyHorizU, skyMidU, clamp(wR.y.mul(1.6), 0.0, 1.0));
   const wH = normalize(sunVec.add(wV)), wSpec = pow(max(dot(wN, wH), 0.0), 180.0).mul(2.8);
-  waterMat.colorNode = mix(vec3(0.04, 0.40, 0.48), wSky, clamp(wF.mul(0.86), 0.06, 0.88)).add(vec3(1.0, 0.94, 0.84).mul(wSpec));
+  const poolBase = mix(vec3(0.04, 0.40, 0.48), vec3(0.08, 0.62, 0.76), duskU);
+  waterMat.colorNode = mix(poolBase, wSky, clamp(wF.mul(0.86), 0.06, 0.88)).add(cloudWarmU.mul(wSpec)).add(vec3(0.10, 0.68, 0.82).mul(duskU.mul(0.32)));
   waterMat.opacityNode = clamp(float(0.16).add(wF.mul(0.60)).add(wSpec.mul(0.24)), 0.16, 0.84);
   const waterMesh = new THREE.Mesh(new THREE.PlaneGeometry(poolW, poolD, 64, 36), waterMat);
   waterMesh.rotation.x = -Math.PI / 2; waterMesh.position.set(poolX, -0.09, poolZ); waterMesh.userData.showcase = poolHit; archBaseGroup.add(waterMesh);
@@ -2804,6 +2936,17 @@ async function boot() {
       if (e.origin !== location.origin || !e.data) return;
       if (e.data.type === 'assembl-house-t') { const v = Number(e.data.t); if (Number.isFinite(v)) targetScroll = Math.max(0, Math.min(1, v)); if (e.data.jump) smoothScroll = targetScroll; }
       if (e.data.type === 'assembl-house-pause') embedPaused = !!e.data.paused;
+      if (e.data.type === 'assembl-house-mood' && MOODS[e.data.mood]) {
+        targetMood = e.data.mood;
+        if (e.data.jump) {
+          const Mj = MOODS[targetMood];
+          curMood.sun.copy(Mj.sun); curMood.sunCol.copy(Mj.sunCol); curMood.sunInt = Mj.sunInt;
+          curMood.hemiSky.copy(Mj.hemiSky); curMood.hemiGnd.copy(Mj.hemiGnd); curMood.hemiInt = Mj.hemiInt;
+          curMood.rimCol.copy(Mj.rimCol); curMood.rimInt = Mj.rimInt; curMood.fog.copy(Mj.fog); curMood.exp = Mj.exp;
+          curMood.skyH.copy(Mj.skyH); curMood.skyM.copy(Mj.skyM); curMood.skyZ.copy(Mj.skyZ);
+          curMood.haze.copy(Mj.haze); curMood.cldW.copy(Mj.cldW); curMood.cldS.copy(Mj.cldS); curMood.dusk = Mj.dusk;
+        }
+      }
     });
   } else window.addEventListener('scroll', () => { targetScroll = readScroll(); }, { passive: true });
   window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.fov = isPortrait() ? 48 : 38; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
@@ -2857,10 +3000,50 @@ async function boot() {
   let firstFramePainted = false;
   targetScroll = EMBED ? Math.max(0, Math.min(1, Number(new URLSearchParams(location.search).get('t')) || 0)) : readScroll(); smoothScroll = targetScroll;
 
+  const embedHotspots = EMBED ? [
+    { id: 'garden', label: 'Landscape & Pool Studio', url: LAB_ORIGIN + '/nz-planting-studio/assembl-landscape-pool-pro.html', pos: new THREE.Vector3(-4.2, 1.0, 15.0), minS: 0.04, maxS: 0.22 },
+    { id: 'yacht', label: 'Aotearoa 64 SMY · Yacht', url: LAB_ORIGIN + '/architecture/yacht-configurator.html', pos: new THREE.Vector3(-38.5, -0.2, -13.0), minS: 0.25, maxS: 0.72 },
+    { id: 'pool', label: 'Pool Configurator', url: LAB_ORIGIN + '/nz-planting-studio/assembl-pool-configurator.html', pos: new THREE.Vector3(0.4, 0.25, 5.2), minS: 0.44, maxS: 0.74 },
+    { id: 'arch', label: 'Plan-to-3D Architecture', url: LAB_ORIGIN + '/plan-studio/twins/drop/', pos: new THREE.Vector3(-0.6, 2.35, -2.5), minS: 0.38, maxS: 0.86 },
+    { id: 'tank', label: 'Nature Aquascape', url: LAB_ORIGIN + '/nz-planting-studio/assembl-amano-aquarium-studio.html', pos: new THREE.Vector3(-1.65, 1.62, -5.6), minS: 0.74, maxS: 0.90 }
+  ] : [];
+  let lastPinSent = 0;
+
   renderer.setAnimationLoop(() => {
     const dt = Math.min(0.05, clock.getDelta()), t = clock.getElapsedTime();
     // Pause live 3D rendering when tab is hidden or hero is scrolled off screen
     if ((document.hidden && firstFramePainted) || (EMBED ? (embedPaused && firstFramePainted) : window.scrollY > window.innerHeight * 5.2)) return;
+    // Smoothly interpolate live lighting mood (Morning / Golden Hour / Dusk)
+    const M = MOODS[targetMood] || MOODS.golden;
+    const ml = 1 - Math.exp(-3.4 * dt);
+    curMood.sun.lerp(M.sun, ml).normalize();
+    curMood.sunCol.lerp(M.sunCol, ml); curMood.sunInt += (M.sunInt - curMood.sunInt) * ml;
+    curMood.hemiSky.lerp(M.hemiSky, ml); curMood.hemiGnd.lerp(M.hemiGnd, ml); curMood.hemiInt += (M.hemiInt - curMood.hemiInt) * ml;
+    curMood.rimCol.lerp(M.rimCol, ml); curMood.rimInt += (M.rimInt - curMood.rimInt) * ml;
+    curMood.fog.lerp(M.fog, ml); curMood.exp += (M.exp - curMood.exp) * ml;
+    curMood.skyH.lerp(M.skyH, ml); curMood.skyM.lerp(M.skyM, ml); curMood.skyZ.lerp(M.skyZ, ml);
+    curMood.haze.lerp(M.haze, ml); curMood.cldW.lerp(M.cldW, ml); curMood.cldS.lerp(M.cldS, ml);
+    curMood.dusk += (M.dusk - curMood.dusk) * ml;
+    sunVec.value.copy(curMood.sun);
+    skyHorizU.value.copy(curMood.skyH); skyMidU.value.copy(curMood.skyM); skyZenithU.value.copy(curMood.skyZ);
+    hazeColU.value.copy(curMood.haze); cloudWarmU.value.copy(curMood.cldW); cloudShadowU.value.copy(curMood.cldS);
+    duskU.value = curMood.dusk;
+    sunLight.position.copy(curMood.sun).multiplyScalar(36);
+    sunLight.color.copy(curMood.sunCol); sunLight.intensity = curMood.sunInt;
+    hemiLight.color.copy(curMood.hemiSky); hemiLight.groundColor.copy(curMood.hemiGnd); hemiLight.intensity = curMood.hemiInt;
+    rimLight.color.copy(curMood.rimCol); rimLight.intensity = curMood.rimInt;
+    if (scene.fog) scene.fog.color.copy(curMood.fog);
+    renderer.toneMappingExposure = curMood.exp;
+    // Dusk architectural glow: warm interior lights, timber soffit wash, underwater turquoise pool illumination & superyacht saloon glow!
+    const dAmt = curMood.dusk;
+    loungeWarmLight.intensity = 4.0 + dAmt * 6.5;
+    cedarWashLight.intensity = 2.2 + dAmt * 4.2;
+    kitchenWarmLight.intensity = 2.4 + dAmt * 4.8;
+    deckWarmLight.intensity = 0.4 + dAmt * 5.2;
+    poolGlowLight.intensity = 0.2 + dAmt * 9.5;
+    downlightMat.emissiveIntensity = 2.0 + dAmt * 3.5;
+    if (yacht.setDusk) yacht.setDusk(dAmt);
+
     smoothScroll += (targetScroll - smoothScroll) * (1 - Math.exp(-6.5 * dt));
     spx += (px - spx) * (1 - Math.exp(-4 * dt)); spy += (py - spy) * (1 - Math.exp(-4 * dt));
     camPath.getPointAt(smoothScroll, camPos); lookPath.getPointAt(smoothScroll, lookPos);
@@ -2971,6 +3154,20 @@ async function boot() {
     chapterBtns.forEach((b, i) => b.classList.toggle('active', i === activeCh));
     if (hint) hint.style.opacity = String(Math.max(0, 1 - s * 10));
     if (progFill) progFill.style.transform = `scaleX(${Math.max(0.03, s).toFixed(4)})`;
+    // Send projected interactive 3D tool hotspots to the parent homepage (at ~20Hz to stay ultra-lightweight)
+    if (EMBED && window.parent !== window && t - lastPinSent > 0.05) {
+      lastPinSent = t;
+      const outPins = [];
+      for (const hp of embedHotspots) {
+        if (s < hp.minS || s > hp.maxS) continue;
+        projV.copy(hp.pos).project(camera);
+        if (projV.z < 1.0 && Math.abs(projV.x) < 0.84 && Math.abs(projV.y) < 0.78) {
+          outPins.push({ id: hp.id, label: hp.label, url: hp.url, x: (projV.x * 0.5 + 0.5) * 100, y: (-projV.y * 0.5 + 0.5) * 100 });
+        }
+      }
+      window.parent.postMessage({ type: 'assembl-house-pins', pins: outPins }, location.origin);
+    }
+
     renderer.render(scene, camera);
     if (!firstFramePainted) {
       firstFramePainted = true;
