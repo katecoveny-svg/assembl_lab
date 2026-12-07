@@ -16,7 +16,8 @@ const hasWebGL = (() => { try { const c = document.createElement('canvas'); retu
 
 // ---------------------------------------------------------------------------------------------- state
 const TYPICAL = { fromDeg: 225, kmh: 15 }; // Auckland's prevailing wind is from the south-west
-const state = { wind: { ...TYPICAL, label: 'typical, not live' }, cloud: 25, spots: [], current: null, barges: q.get('barges') !== '0', t: STILL ?? 0, playing: false, terrain: null };
+const PREVIEW_T = 286.8; // opening frame: mid-finale wide shot across the Waitematā with reflections on the water
+const state = { wind: { ...TYPICAL, label: 'typical, not live' }, cloud: 25, spots: [], current: null, barges: q.get('barges') !== '0', t: STILL ?? PREVIEW_T, preview: STILL == null && !EMBED, playing: false, terrain: null };
 let three = null; // filled when the 3D scene is up
 
 // ---------------------------------------------------------------------------------------------- wind (live, with a stated fallback)
@@ -91,17 +92,18 @@ function setPlaying(p) {
 }
 function seek(t) { state.t = Math.min(DURATION, Math.max(0, t)); if (three) three.audio.seek(state.t, three.ear()); showClock(); }
 function wireUI() {
-  $('play').addEventListener('click', () => { dismissStart(); setPlaying(!state.playing); });
+  const startFromZero = () => { if (state.preview) { state.preview = false; seek(0); } };
+  $('play').addEventListener('click', () => { dismissStart(); startFromZero(); setPlaying(!state.playing); });
   const s = $('scrub');
-  s.addEventListener('input', () => { scrubbing = true; seek(Number(s.value)); }); s.addEventListener('change', () => { scrubbing = false; });
+  s.addEventListener('input', () => { state.preview = false; scrubbing = true; seek(Number(s.value)); }); s.addEventListener('change', () => { scrubbing = false; });
   $('sound').addEventListener('click', async () => { if (!three) return; const on = !three.audio.on; if (on) await three.audio.enable(); else three.audio.disable(); soundLabel(); three.audio.seek(state.t, three.ear()); });
   $('barges').addEventListener('click', () => { state.barges = !state.barges; $('barges').setAttribute('aria-pressed', String(state.barges)); three?.rebuildShow(); });
   $('barges').setAttribute('aria-pressed', String(state.barges));
   $('wide').addEventListener('click', () => goWide());
-  $('go-sound').addEventListener('click', async () => { await ensure3D(); if (three) { await three.audio.enable(); soundLabel(); } dismissStart(); setPlaying(true); });
-  $('go-quiet').addEventListener('click', async () => { await ensure3D(); dismissStart(); setPlaying(true); });
+  $('go-sound').addEventListener('click', async () => { await ensure3D(); if (three) { await three.audio.enable(); soundLabel(); } dismissStart(); startFromZero(); setPlaying(true); });
+  $('go-quiet').addEventListener('click', async () => { await ensure3D(); dismissStart(); startFromZero(); setPlaying(true); });
   const grip = $('spots-grip'), panel = $('spots');
-  const open = (o) => { panel.dataset.open = String(o); grip.setAttribute('aria-expanded', String(o)); };
+  const open = (o) => { panel.dataset.open = String(o); grip.setAttribute('aria-expanded', String(o)); three?.updateFraming?.(); };
   open(!matchMedia('(max-width: 760px)').matches); grip.addEventListener('click', () => open(panel.dataset.open !== 'true'));
   addEventListener('keydown', (e) => { if (e.target.closest?.('input, button, a, summary')) return; if (e.code === 'Space') { e.preventDefault(); $('play').click(); } });
 }
@@ -135,25 +137,37 @@ async function start3D() {
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(42, 1, 2, 200000);
   const city = createCity({ renderer, scene, terrain, phone, reflect: true });
-  const density = phone ? 0.55 : 1.5, trail = phone ? 5 : 8;
+  const density = phone ? 0.55 : 1.45, trail = phone ? 6 : 10;
   let show = buildShow({ barges: state.barges, density }), fw = createFireworks(show, { scene, cityFlash: city.flash, trail }), audio = createAudio(show);
 
   const size = new T.Vector2(), composer = new EffectComposer(renderer, new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: phone ? 0 : 4 }));
   composer.addPass(new RenderPass(scene, camera));
-  // many stars stacked on one pixel add up to thousands; cap the light before the glow so it stays a soft round halo
+  // soft hue-preserving highlight rolloff so overlapping streaks never clip to flat white discs
   composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); float m = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c.rgb * (m > 9.0 ? 9.0 / m : 1.0), 1.0); }' }));
-  const bloom = new UnrealBloomPass(new T.Vector2(256, 256), 0.6, 0.55, 0.95); composer.addPass(bloom); composer.addPass(new OutputPass());
+    fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); float m = max(c.r, max(c.g, c.b)); float cap = m > 1.8 ? 1.8 + 1.4 * (1.0 - exp(-(m - 1.8) * 0.35)) : m; gl_FragColor = vec4(c.rgb * (m > 0.0001 ? cap / m : 1.0), 1.0); }' }));
+  // subtle halo bloom: halos bright heads without filling bursts into glowing balls
+  const bloom = new UnrealBloomPass(new T.Vector2(256, 256), 0.28, 0.42, 1.08); composer.addPass(bloom); composer.addPass(new OutputPass());
 
   // -------- camera: stand (look around from one place) or orbit (circle a point). One set of gestures for both.
   const cam = { mode: 'orbit', pos: new T.Vector3(), yaw: 0, pitch: 0, fov: 42, target: new T.Vector3(TOWER.x, TOWER.ground + 215, TOWER.z), dist: 3000, fly: null };
   const dirOf = (yaw, pitch) => new T.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)); // yaw 0 = north
   const poseOrbit = () => { cam.pos.copy(cam.target).addScaledVector(dirOf(cam.yaw, cam.pitch), -cam.dist); const g = terrain.heightAt(cam.pos.x, cam.pos.z) + 3; if (cam.pos.y < g) cam.pos.y = g; };
+  function updateFraming() {
+    const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
+    if (EMBED || BARE) { camera.clearViewOffset(); camera.updateProjectionMatrix(); return; }
+    const mobile = w <= 760;
+    const spotsOpen = $('spots')?.dataset.open !== 'false';
+    // frame the Sky Tower in the unobstructed region: right of the spots panel on desktop, upper canvas on phone
+    const ox = !mobile && spotsOpen ? -Math.min(185, w * 0.13) : 0;
+    const oy = mobile ? Math.round(h * 0.09) : 26;
+    camera.setViewOffset(w, h, ox, oy, w, h);
+    camera.updateProjectionMatrix();
+  }
   function apply() {
     if (cam.mode === 'orbit') poseOrbit();
     camera.position.copy(cam.pos); camera.fov = cam.fov;
     if (cam.mode === 'orbit') camera.lookAt(cam.target); else camera.lookAt(cam.pos.clone().add(dirOf(cam.yaw, cam.pitch)));
-    const d = camera.position.distanceTo(cam.target); camera.near = cam.mode === 'stand' ? 0.6 : Math.max(2, d * 0.004); camera.far = 200000; camera.updateProjectionMatrix();
+    const d = camera.position.distanceTo(cam.target); camera.near = cam.mode === 'stand' ? 0.6 : Math.max(2, d * 0.004); camera.far = 200000; updateFraming();
   }
   const portrait = () => canvas.clientWidth < canvas.clientHeight;
   const WIDE = () => portrait() ? { yaw: Math.PI * 1.02, pitch: 0.045, dist: 3300, fov: 48 } : { yaw: Math.PI * 1.04, pitch: 0.042, dist: 3050, fov: 38 };
@@ -224,7 +238,7 @@ async function start3D() {
 
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
-    renderer.setSize(w, h, false); renderer.getDrawingBufferSize(size); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false); renderer.getDrawingBufferSize(size); composer.setSize(w, h); camera.aspect = w / h; updateFraming();
     bloom.resolution.set(size.x / 2, size.y / 2); fw.uniforms.uPx.value = dpr;
   }
   addEventListener('resize', resize); resize();
@@ -257,7 +271,7 @@ async function start3D() {
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { running = false; } else if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } });
 
-  three = { audio, ear, standAt, wide,
+  three = { audio, ear, standAt, wide, updateFraming,
     rebuildShow() { const hold = fw.uniforms.uHaze.value; scene.remove(fw.group); fw.group.traverse((o) => { o.geometry?.dispose(); }); show = buildShow({ barges: state.barges, density }); fw = createFireworks(show, { scene, cityFlash: city.flash, trail }); fw.uniforms.uPx.value = dpr;
       const on = audio.on; audio = createAudio(show); three.audio = audio; if (on) audio.enable(); const s = state.spots.find((x) => x.id === state.current); fw.setViewer(s || null); audio.seek(state.t, ear()); },
     counts: () => show.counts, cam, camera, renderer };

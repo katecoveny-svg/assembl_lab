@@ -112,13 +112,13 @@ export function createCity({ renderer, scene, terrain, phone = false, reflect = 
         vec3 lamp = mix(vec3(1.0, 0.58, 0.24), vec3(0.95, 0.86, 0.72), step(0.55, hash12(floor(vW.xz / 160.0))));
         // lamps are points along the road, not a painted line
         float bead = smoothstep(0.55, 1.0, vnoise(vW.xz / 9.0)); float hsharp0 = clamp(1.2 - (fwidth(vW.x) + fwidth(vW.z)) / 9.0, 0.0, 1.0);
-        lit += lamp * road * mix(0.34, 0.25 + 1.6 * bead, hsharp0) * 0.5;
-        lit += col * lamp * pool * 0.34 + lamp * pool * 0.012;
-        // houses: sparse warm windows where streets are close
+        lit += lamp * road * mix(0.46, 0.34 + 1.9 * bead, hsharp0) * 0.64;
+        lit += col * lamp * pool * 0.44 + lamp * pool * 0.018;
+        // houses: warm New Year windows where streets are close
         vec2 hc = floor(vW.xz / 11.0); float hh = hash12(hc);
         vec2 hf = fract(vW.xz / 11.0) - 0.5 - (vec2(hash12(hc + 5.0), hash12(hc + 9.0)) - 0.5) * 0.6;
         float hpx = fwidth(vW.x / 11.0) + fwidth(vW.z / 11.0); float hsharp = clamp(1.2 - hpx * 1.4, 0.0, 1.0);
-        lit += vec3(1.0, 0.7, 0.4) * mix(wide * 0.035, step(1.0 - wide * 0.5, hh) * (1.0 - smoothstep(0.02, 0.16, length(hf))) * 1.3, hsharp) * (1.0 - road);
+        lit += vec3(1.0, 0.72, 0.42) * mix(wide * 0.055, step(1.0 - wide * 0.68, hh) * (1.0 - smoothstep(0.02, 0.18, length(hf))) * 1.55, hsharp) * (1.0 - road);
         gl_FragColor = vec4(lit, 1.0);
       }` }));
   ground.name = 'ground_LINZ_heights'; scene.add(ground);
@@ -166,22 +166,22 @@ export function createCity({ renderer, scene, terrain, phone = false, reflect = 
         // windows: 3.4 m bays, 3.6 m floors (offices) or 3 m (low buildings); some floors and some whole buildings are dark
         float bayW = hgt > 40.0 ? 3.2 : 3.6, flH = hgt > 40.0 ? 3.8 : 3.0;
         vec2 g = vec2(vF.x / bayW, vF.y / flH), cell = floor(g), f = fract(g);
-        float occupied = mix(0.03, 0.3, pow(hash12(vec2(seed * 91.0, 3.0)), 1.5));          // share of lit windows in this building
-        occupied *= hgt > 40.0 ? 1.0 : 0.55;
+        float occupied = mix(0.14, 0.56, pow(hash12(vec2(seed * 91.0, 3.0)), 1.2));         // lively New Year night skyline
+        occupied *= hgt > 40.0 ? 1.15 : 0.72;
         float fh = hash12(vec2(cell.y, seed * 57.0));
-        float on = max(step(1.0 - occupied, hash12(cell + seed * 113.0)) * step(0.25, fh), step(0.94, fh) * step(40.0, hgt)); // a few floors lit end to end
-        float win = smoothstep(0.08, 0.16, f.x) * (1.0 - smoothstep(0.84, 0.92, f.x)) * smoothstep(0.2, 0.3, f.y) * (1.0 - smoothstep(0.76, 0.86, f.y));
+        float on = max(step(1.0 - occupied, hash12(cell + seed * 113.0)) * step(0.16, fh), step(0.88, fh) * step(35.0, hgt)); // lit office & apartment floors
+        float win = smoothstep(0.07, 0.15, f.x) * (1.0 - smoothstep(0.85, 0.93, f.x)) * smoothstep(0.18, 0.28, f.y) * (1.0 - smoothstep(0.78, 0.88, f.y));
         // far away a window is smaller than a pixel: fade to the wall's average glow instead of shimmering
         float px = fwidth(g.x) + fwidth(g.y); float aa = clamp(1.5 - px * 1.25, 0.0, 1.0);
-        float lit = mix(occupied * 0.11, on * win, aa) * step(1.5, vF.y) * step(vF.y, hgt - 0.6);
-        float warm = hash12(vec2(seed * 31.0, 7.0)); vec3 wc = mix(vec3(1.0, 0.72, 0.42), vec3(0.82, 0.9, 1.0), step(0.55, warm));
-        wc *= 0.45 + 0.9 * hash12(cell * 1.7 + seed);
-        vec3 wall = vC * 0.8;
+        float lit = mix(occupied * 0.18, on * win, aa) * step(1.5, vF.y) * step(vF.y, hgt - 0.6);
+        float warm = hash12(vec2(seed * 31.0, 7.0)); vec3 wc = mix(vec3(1.0, 0.74, 0.42), vec3(0.82, 0.92, 1.0), step(0.58, warm));
+        wc *= 0.55 + 0.95 * hash12(cell * 1.7 + seed);
+        vec3 wall = vC * 0.85;
         // a crown light on the tallest roofs' edges
-        float top = smoothstep(hgt - 2.2, hgt - 0.4, vF.y) * step(70.0, hgt) * step(0.5, hash12(vec2(seed, 2.0)));
-        vec3 col = wall * (vec3(0.012, 0.013, 0.02) + fl * 0.3) + wc * lit * 1.15 + vec3(0.9, 0.85, 1.0) * top * 0.35;
+        float top = smoothstep(hgt - 2.4, hgt - 0.4, vF.y) * step(60.0, hgt) * step(0.38, hash12(vec2(seed, 2.0)));
+        vec3 col = wall * (vec3(0.018, 0.022, 0.032) + fl * 0.36) + wc * lit * 1.65 + vec3(0.92, 0.88, 1.0) * top * 0.55;
         // glass towers pick up the bursts as a sheen
-        col += fl * 0.12 * step(40.0, hgt) * (1.0 - lit);
+        col += fl * 0.18 * step(35.0, hgt) * (1.0 - lit);
         gl_FragColor = vec4(col, 1.0);
       }` }));
   buildings.name = 'buildings_OSM'; scene.add(buildings);
@@ -294,16 +294,16 @@ export function createCity({ renderer, scene, terrain, phone = false, reflect = 
           // neighbouring facets a metre or so apart: together they draw the streak instead of a speckle
           float k = float(i) - 2.0; vec2 sj = slope(vW.xz + vh * k * (1.1 + dist * 0.002) + vec2(k * 0.7, -k * 0.4), uTime, fine);
           float al = dot(sj, vh), ac = dot(sj, vec2(-vh.y, vh.x));
-          vec4 uv = vUv; uv.y += al * 2.0 / uFov * uv.w; uv.x += ac * 0.7 / uFov * uv.w;
+          vec4 uv = vUv; uv.y += al * 2.9 / uFov * uv.w; uv.x += ac * 0.75 / uFov * uv.w;
           vec2 p = uv.xy / uv.w; float inside = step(0.0, p.x) * step(p.x, 1.0) * step(0.0, p.y) * step(p.y, 1.0);
           refl += texture2D(tDiffuse, clamp(p, 0.001, 0.999)).rgb * mix(0.3, 1.0, inside); wsum += 1.0;
         }
         refl /= wsum;
-        // deep water: almost black, with the faint spill of the bursts on the surface
+        // deep water: dark Waitemata blue-black with long shimmering reflections and burst spill
         vec3 deep = color * (1.0 + 2.0 * vnoise(vW.xz * 0.02));
         vec3 spill = vec3(0.0);
-        for (int i = 0; i < ${FLASHES}; i++) { vec3 d = uFlashPos[i] - vW; spill += uFlashCol[i] * 30000.0 / (dot(d, d) + 30000.0); }
-        vec3 col = deep + spill * 0.012 + refl * fres * uMirror * 1.15;
+        for (int i = 0; i < ${FLASHES}; i++) { vec3 d = uFlashPos[i] - vW; spill += uFlashCol[i] * 34000.0 / (dot(d, d) + 34000.0); }
+        vec3 col = deep + spill * 0.024 + refl * fres * uMirror * 1.42;
         // a touch of sky sheen where the mirror is off (phones)
         col += (1.0 - uMirror) * (vec3(0.02, 0.02, 0.03) * fres + spill * 0.06 * fres);
         gl_FragColor = vec4(col, 1.0);
