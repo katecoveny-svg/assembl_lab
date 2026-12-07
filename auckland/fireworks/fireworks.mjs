@@ -27,37 +27,41 @@ void main(){
   vec3 p = aOrigin + carried + (aVel - vt) * e + vt * age;
   float x = clamp(age / life, 0.0, 1.0);
   float tr = 1.0 - aTrail / uTrail;                         // 1 at the head, falling along the trail
-  vec3 col = mix(aCol1, aCol2, smoothstep(0.25, 1.0, x));
-  float b = 1.0 - pow(x, 4.0);                              // stars burn evenly, then go out quickly
-  b *= (1.0 + 0.7 * exp(-age * 9.0)) * smoothstep(0.0, 0.14, age + aParent.x * 0.0 + step(4.5, kind) * 0.2); // lit a moment after the break, so a fresh shell is not one white dot
+  vec3 baseCol = mix(aCol1, aCol2, smoothstep(0.28, 1.0, x));
+  // white-hot at the break, then quickly settling into strong pyrotechnic colour
+  float hot = exp(-age * 9.5) * step(aTrail, 0.5) * (1.0 - step(3.5, kind));
+  float peak = max(baseCol.r, max(baseCol.g, baseCol.b));
+  vec3 col = mix(baseCol, vec3(1.0, 0.97, 0.92) * max(peak, 1.0), hot * 0.65);
+  float b = 1.0 - pow(x, 3.6);                              // stars burn crisply, then fade cleanly
+  b *= (1.0 + 0.45 * exp(-age * 10.0)) * smoothstep(0.0, 0.09, age + step(4.5, kind) * 0.18);
   float size = aPhys.z;
   if (kind > 4.5) { b *= 0.85 + 0.3 * hash(seed * 91.0 + floor(uT * 40.0)); }                                     // comet: a restless head
-  else if (kind > 3.5) { b = exp(-age * 22.0); size *= 1.0 + age * 5.0; }                                         // flash
-  else if (kind > 2.5) { b = exp(-x * 3.2) * (0.55 + 0.45 * hash(seed * 17.0 + floor(uT * 24.0))); }              // ember
-  else if (kind > 1.5) { float ph = fract(uT * (5.0 + seed * 3.0) + seed * 7.0); b = (1.0 - x * x) * smoothstep(0.82, 0.9, ph); size *= 1.25; } // strobe
-  else if (kind > 0.5) { float g = hash(seed * 53.0 + floor(uT * 26.0 + seed * 9.0)); b = (1.0 - x * x) * step(0.62, g) * 1.9; } // glitter
-  b *= tr * tr * mix(1.0, 0.55, step(0.5, aTrail));
-  size *= mix(0.55, 1.0, tr);
+  else if (kind > 3.5) { b = exp(-age * 28.0) * 0.65; size *= 0.75 + age * 2.2; }                                 // brief spark flash, never a flat white disc
+  else if (kind > 2.5) { b = exp(-x * 3.0) * (0.55 + 0.45 * hash(seed * 17.0 + floor(uT * 24.0))); }              // ember
+  else if (kind > 1.5) { float ph = fract(uT * (5.0 + seed * 3.0) + seed * 7.0); b = (1.0 - x * x) * smoothstep(0.80, 0.90, ph); size *= 1.1; } // strobe
+  else if (kind > 0.5) { float g = hash(seed * 53.0 + floor(uT * 26.0 + seed * 9.0)); b = (1.0 - x * x) * step(0.60, g) * 1.45; } // glitter
+  b *= pow(tr, 2.2) * mix(1.0, 0.44, step(0.5, aTrail));
+  size *= mix(0.45, 0.88, tr);
   vec4 mv = viewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   float d = max(1.0, -mv.z);
   // seen through smoke: dimmer, warmer, spread into a halo
   float haze = uHaze;
-  col = mix(col, vec3(dot(col, vec3(0.3, 0.5, 0.2))) * vec3(1.0, 0.82, 0.66), haze * 0.6) * (1.0 - haze * 0.86);
-  float px = size * uScale / d * (1.0 + haze * 0.7);
-  float lo = 1.25 * uPx;
+  col = mix(col, vec3(dot(col, vec3(0.3, 0.5, 0.2))) * vec3(1.0, 0.82, 0.66), haze * 0.6) * (1.0 - haze * 0.82);
+  float px = size * uScale / d * (1.0 + haze * 0.6);
+  float lo = 1.0 * uPx;
   // a star smaller than a pixel keeps its total light: draw it one pixel wide and dimmer
-  b *= min(1.0, pow(px / lo, 1.3));
-  // close up a star is not a dinner plate: its glare grows more slowly than its disc
-  float hi = 14.0 * uPx; if (px > hi) { b *= (hi * hi) / (px * px) * (px / hi); px = hi + (px - hi) * 0.25; }
-  gl_PointSize = clamp(px, lo, 64.0 * uPx);
-  vCol = col * b * 1.15; vSoft = kind > 3.5 && kind < 4.5 ? 1.0 : 0.0;
+  b *= min(1.0, pow(px / lo, 1.25));
+  // keep every star a sharp fine point rather than a blown-out disc
+  float hi = 5.5 * uPx; if (px > hi) { b *= (hi / px); px = hi + (px - hi) * 0.18; }
+  gl_PointSize = clamp(px, lo, 16.0 * uPx);
+  vCol = col * b * 0.92; vSoft = kind > 3.5 && kind < 4.5 ? 1.0 : 0.0;
 }`;
 const FRAG = `
 varying vec3 vCol; varying float vSoft;
 void main(){
   vec2 q = gl_PointCoord - 0.5; float r2 = dot(q, q) * 4.0; if (r2 > 1.0) discard;
-  float a = mix(exp(-r2 * 5.5), exp(-r2 * 2.6) * (1.0 - r2), vSoft);
+  float a = mix(exp(-r2 * 8.5), exp(-r2 * 3.0) * (1.0 - r2), vSoft);
   gl_FragColor = vec4(vCol * a, 1.0);
 }`;
 
@@ -71,14 +75,14 @@ void main(){
   if (age < 0.0 || age > life) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float x = age / life, seed = aInfo.w;
   // carried by the wind, rising a little, wandering
-  vec3 p = aPos + uWind * age + vec3(sin(seed * 40.0 + age * 0.21) * 6.0, age * (0.5 + seed * 0.7), cos(seed * 31.0 + age * 0.17) * 6.0);
-  float size = aInfo.z * (0.55 + 1.9 * sqrt(x)) + age * 1.1;
+  vec3 p = aPos + uWind * age + vec3(sin(seed * 40.0 + age * 0.21) * 6.0, age * (0.6 + seed * 0.8), cos(seed * 31.0 + age * 0.17) * 6.0);
+  float size = aInfo.z * (0.65 + 2.1 * sqrt(x)) + age * 1.25;
   vec4 mv = viewMatrix * vec4(p, 1.0); mv.xy += position.xy * size;
   gl_Position = projectionMatrix * mv; vUv = position.xy; vSeed = seed;
-  vA = smoothstep(0.0, 0.03, x) * (1.0 - smoothstep(0.35, 1.0, x)) * mix(0.2, 0.12, x);
-  vec3 l = vec3(0.05, 0.042, 0.046); // the city's glow on the underside
-  for (int i = 0; i < ${FLASHES}; i++) { vec3 d = uFlashPos[i] - p; l += uFlashCol[i] * 0.05 * 12000.0 / (dot(d, d) + 12000.0); }
-  vLight = min(l, vec3(0.26));
+  vA = smoothstep(0.0, 0.04, x) * (1.0 - smoothstep(0.42, 1.0, x)) * mix(0.34, 0.18, x);
+  vec3 l = vec3(0.085, 0.095, 0.125); // city glow on the underside of the drifting plume
+  for (int i = 0; i < ${FLASHES}; i++) { vec3 d = uFlashPos[i] - p; l += uFlashCol[i] * 0.14 * 24000.0 / (dot(d, d) + 24000.0); }
+  vLight = min(l, vec3(0.68));
 }`;
 const SMOKE_FRAG = `
 varying vec2 vUv; varying vec3 vLight; varying float vA; varying float vSeed;
@@ -88,8 +92,8 @@ void main(){
   float r = length(vUv); if (r > 1.0) discard;
   vec2 q = vUv * 2.2 + vSeed * 37.0;
   float n = vnoise(q) * 0.6 + vnoise(q * 2.3) * 0.3 + vnoise(q * 5.1) * 0.1;
-  float a = (1.0 - smoothstep(0.15, 1.0, r + (n - 0.5) * 0.7)) * vA;
-  gl_FragColor = vec4(vec3(0.62, 0.58, 0.56) * vLight * (0.7 + 0.6 * n), a);
+  float a = (1.0 - smoothstep(0.12, 1.0, r + (n - 0.5) * 0.72)) * vA;
+  gl_FragColor = vec4(vec3(0.68, 0.70, 0.74) * vLight * (0.72 + 0.58 * n), a);
 }`;
 
 export function createFireworks(show, { scene, cityFlash, trail = 8 }) {
