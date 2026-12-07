@@ -1,6 +1,8 @@
-// assembl homepage journey. One continuous scroll: glow-worm cave (dark) -> out of the cave mouth into a garden in bloom
-// (strategy, creative, digital) -> through the garden to the house, which assembles from its plan (architecture) -> inside
-// -> tools -> start. Rules: posters first; one live scene renders at a time; the next one is prewarmed (loaded, paused).
+// assembl homepage journey (r10). One scroll-tied spine, one offer per world:
+// 01 cave (interactive 3D) -> 02 garden (landscape, planting, pools) -> 03 the house assembles from its plan (architecture)
+// -> 04 inside (walk-throughs) -> 05 aquarium (craft and live detail) -> paper: 06 live data, 07 strategy/creative/digital, 08 tools, start.
+// Everything on screen is a function of scroll position (damped, reversible; native scroll, no scroll-jacking).
+// Rules: posters first; one live scene renders at a time; the next one is prewarmed (loaded, paused).
 const LAB = 'https://' + 'lab.assembl.co.nz';
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -23,16 +25,18 @@ const houseU = (p) => ramp(p, HOUSE_START, 1.0);
 const HOUSE_KEYS = [[0, 0], [0.25, 0.2], [0.57, 0.575], [0.67, 0.78], [0.82, 0.9], [0.9, 1], [1, 1]];
 const houseS = (u) => { for (let i = 1; i < HOUSE_KEYS.length; i++) { const [u0, s0] = HOUSE_KEYS[i - 1], [u1, s1] = HOUSE_KEYS[i]; if (u <= u1) return s0 + (s1 - s0) * ramp(u, u0, u1); } return 1; };
 
-const CAPTIONS = [
-  { a: 0.035, b: 0.11, side: 'right', k: '01 · Tangible AI & Strategy', h: 'Business solutions you can actually see.', p: 'We turn AI into working tools for your team and clients — from agent-ready digital journeys and automated workflows to live 3D tools that help customers decide faster.' },
-  { a: 0.11, b: 0.185, side: 'right', k: '02 · Landscape & Planting', h: 'Gardens, planting and pools in live 3D.', p: 'Built for landscape designers, growers and pool builders: lay out native planting, seasonal bloom, decks and pools on the real site, with indicative NZ pricing as you design.', cta: 'landscape' },
-  { a: 0.185, b: 0.255, side: 'right', k: '03 · Agent-Ready Digital', h: 'Found by customers — and their AI.', p: 'Fast websites, structured product data and clear enquiry flows so people — and ChatGPT, Claude or Google — understand your business and recommend you.' },
-  { a: 0.26, b: 0.37, k: '04 · Architecture · Plans to 3D', h: 'Start from the drawings you already have.', p: 'Drop a floor plan PDF, Revit export or IFC model. Our AI reads the levels, walls, openings and rooms and places the building on its real New Zealand site.', cta: 'arch' },
-  { a: 0.37, b: 0.57, k: '04 · Architecture · On site', h: 'Judge mass, sunlight and outlook early.', p: 'Slab, walls, glazing and roof assemble in real daylight so architects, builders and clients align faster with fewer costly variations.' },
-  { a: 0.58, b: 0.67, k: '05 · Landscape & Outdoor Living', h: 'Architecture, decks, pool and planting as one.', p: 'House, pool, terraces and coastal planting live in the same interactive model — helping architects and landscapers sell the complete place together.', cta: 'landscape' },
-  { a: 0.69, b: 0.83, k: '06 · Walk Through It', h: 'Step inside before a single nail is driven.', p: 'Clients walk the rooms on any browser or phone, with nothing to install. Share one link for live walkthroughs, stills and fly-throughs.', cta: 'arch' },
-  { a: 0.86, b: 1.01, side: 'right', k: '07 · Tangible AI · Craft', h: 'Every finish, workflow and data feed — assembled.', p: 'From bespoke interiors and living aquascapes to live civic data and custom AI business tools, built for Aotearoa teams ready to move faster.', cta: 'arch' }
+// chapters in page progress p. Panels ease in over FADE after a and out over FADE before b.
+const uToP = (u) => HOUSE_START + u * (1 - HOUSE_START);
+const FADE = 0.03;
+const CHAPS = [
+  { id: 'cave', a: 0, b: 0.115 },
+  { id: 'garden', a: uToP(0.035), b: uToP(0.176) },
+  { id: 'arch', a: uToP(0.192), b: uToP(0.672) },
+  { id: 'inside', a: uToP(0.695), b: uToP(0.866) },
+  { id: 'tank', a: uToP(0.89), b: 2 }
 ];
+// the build meter: stage names against the house scene's own assembly timings
+const BUILD = [[0.2, 'Set-out'], [0.27, 'Plan'], [0.32, 'Slab'], [0.41, 'Walls'], [0.45, 'Glazing'], [0.5, 'Roof'], [0.57, 'Fit-out'], [9, 'Built']];
 
 // ---- live scenes ----
 let currentMood = ['morning', 'golden', 'dusk'].includes(QS.get('mood')) ? QS.get('mood') : 'golden';
@@ -103,69 +107,7 @@ function sendMood(mood, jump = false) {
     try { S.frame.contentWindow.postMessage({ type: 'assembl-house-mood', mood, jump }, location.origin); } catch { /* frame navigating */ }
   }
 }
-const hotspotEls = new Map();
-function updateHotspots(pins) {
-  if (!hotspotsEl || !Array.isArray(pins)) return;
-  const maxPins = phone ? 2 : 4;
-  const minX = phone ? 12 : 8, maxX = phone ? 88 : 83;
-  const minY = phone ? 20 : 14, maxY = phone ? 56 : 74;
-  const capOn = caption.classList.contains('on');
-  const capSide = caption.dataset.side || 'left';
-  const kept = [];
-  for (const p of pins) {
-    if (kept.length >= maxPins) break;
-    if (!p || !p.id || !p.url) continue;
-    const rawX = Number(p.x), rawY = Number(p.y);
-    if (!Number.isFinite(rawX) || !Number.isFinite(rawY)) continue;
-    // Skip pins that project outside the safe viewport instead of falsely clamping them onto unrelated objects
-    if (rawX < minX || rawX > maxX || rawY < minY || rawY > maxY) continue;
-    // Skip pins that would hide behind the active caption card
-    if (capOn && !phone) {
-      if (capSide === 'left' && rawX < 36 && rawY > 56) continue;
-      if (capSide === 'right' && rawX > 64 && rawY > 56) continue;
-    }
-    const x = rawX;
-    let y = rawY;
-    for (const prev of kept) {
-      if (Math.abs(prev.x - x) < (phone ? 28 : 16) && Math.abs(prev.y - y) < 8.5) {
-        y = clamp(y - 9.5, minY, maxY);
-      }
-    }
-    kept.push({ id: p.id, label: p.label, url: p.url, x, y });
-  }
-  const activeIds = new Set(kept.map((p) => p.id));
-  for (const [id, el] of hotspotEls) {
-    if (!activeIds.has(id)) { el.style.opacity = '0'; el.style.pointerEvents = 'none'; }
-  }
-  for (const p of kept) {
-    let el = hotspotEls.get(p.id);
-    if (!el) {
-      el = document.createElement('a');
-      el.className = 'hotspot';
-      el.target = '_blank';
-      el.rel = 'noopener';
-      const lbl = document.createElement('span');
-      lbl.textContent = p.label;
-      const arr = document.createElement('span');
-      arr.className = 'hs-arr';
-      arr.setAttribute('aria-hidden', 'true');
-      arr.textContent = '↗';
-      el.append(lbl, arr);
-      hotspotsEl.appendChild(el);
-      hotspotEls.set(p.id, el);
-    }
-    el.href = p.url;
-    el.style.left = `${p.x.toFixed(2)}%`;
-    el.style.top = `${p.y.toFixed(2)}%`;
-    el.style.opacity = '1';
-    el.style.pointerEvents = '';
-  }
-}
 addEventListener('message', (e) => {
-  if (SCENES.house.frame && e.source === SCENES.house.frame.contentWindow && e.data && e.data.type === 'assembl-house-pins') {
-    updateHotspots(e.data.pins);
-    return;
-  }
   for (const name in SCENES) {
     const S = SCENES[name];
     if (S.frame && e.source === S.frame.contentWindow && e.data && e.data.type === S.readyType) {
@@ -181,62 +123,51 @@ addEventListener('message', (e) => {
 });
 
 // ---- DOM ----
-const track = $('track'), warm = $('warm'), shade = $('shade'), opening = $('opening'), archHead = $('arch-head');
-const caption = $('caption'), capK = $('cap-k'), capH = $('cap-h'), capP = $('cap-p'), capActions = $('cap-actions'), capStudio = $('cap-studio');
+const track = $('track'), warm = $('warm'), shade = $('shade'), opening = $('opening');
 const liveLabel = $('live-label'), progress = $('progress'), caveLabel = $('cave-label');
-const hotspotsEl = $('hotspots'), moodBar = $('mood-bar');
+const buildBar = $('build-bar'), buildStep = $('build-step'), buildPct = $('build-pct');
+const moodBar = $('mood-bar');
 const moodBtns = moodBar ? [...moodBar.querySelectorAll('button')] : [];
 moodBtns.forEach((b) => {
   b.classList.toggle('on', b.dataset.mood === currentMood);
   b.addEventListener('click', () => sendMood(b.dataset.mood, false));
 });
+const panels = CHAPS.map((c) => ({ ...c, el: document.querySelector(`[data-chap="${c.id}"]`), o: -1 }));
+const paperSecs = ['live', 'business', 'tools'].map((id) => ({ el: $(id), top: 1e9 }));
 const chaptersNav = $('chapters');
 const chapterBtns = chaptersNav ? [...chaptersNav.querySelectorAll('button')] : [];
+const trackMax = () => Math.max(1, track.offsetHeight - innerHeight);
+const goTo = (y) => window.scrollTo({ top: Math.round(y), behavior: reduced ? 'auto' : 'smooth' });
 chapterBtns.forEach((btn) => btn.addEventListener('click', () => {
-  if (btn.dataset.tools) { document.getElementById('tools')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); return; }
-  const targetP = parseFloat(btn.dataset.p || '0');
-  const maxY = Math.max(1, track.offsetHeight - innerHeight);
-  window.scrollTo({ top: Math.round(targetP * maxY), behavior: reduced ? 'auto' : 'smooth' });
+  const go = btn.dataset.go || '';
+  if (go[0] === '#') { const el = $(go.slice(1)); if (el) goTo(el.getBoundingClientRect().top + scrollY); return; }
+  const c = CHAPS.find((x) => x.id === go);
+  if (c) goTo(c.a === 0 ? 0 : (c.a + FADE * 1.3) * trackMax());
 }));
 const layers = { cave: SCENES.cave.layer, house: SCENES.house.layer, tank: SCENES.tank.layer };
 const tankCredit = $('tank-credit');
-let capIdx = -2;
 
-function setCaption(i) {
-  if (i === capIdx) return;
-  capIdx = i;
-  if (i < 0) { caption.classList.remove('on'); return; }
-  const c = CAPTIONS[i];
-  caption.classList.remove('on');
-  setTimeout(() => {
-    if (capIdx !== i) return;
-    capK.textContent = c.k; capH.textContent = c.h; capP.textContent = c.p;
-    capActions.hidden = !c.cta;
-    if (capStudio && c.cta) {
-      if (c.cta === 'landscape') {
-        capStudio.textContent = 'Open Landscape & Pool Studio';
-        capStudio.href = `${LAB}/nz-planting-studio/assembl-landscape-pool-pro.html`;
-      } else {
-        capStudio.textContent = 'Open Plan-to-3D Studio';
-        capStudio.href = `${LAB}/plan-studio/twins/drop/`;
-      }
-    }
-    caption.dataset.side = c.side || 'left';
-    caption.classList.add('on');
-  }, 160);
+// scroll-assembled pieces of the paper sections (cards, columns): each eases into place as it rises into view
+const asm = [...document.querySelectorAll('.asm')].map((el) => ({ el, i: parseFloat(el.style.getPropertyValue('--i')) || 0, top: 0, k: -1 }));
+function measure() {
+  for (const s of paperSecs) if (s.el) s.top = s.el.getBoundingClientRect().top + scrollY;
+  for (const a of asm) { const tf = a.el.style.transform; a.el.style.transform = ''; a.top = a.el.getBoundingClientRect().top + scrollY; a.el.style.transform = tf; a.k = -1; }
+  // the nav anchors sit where their chapter's panel is fully in
+  for (const el of track.querySelectorAll('[data-anchor]')) { const c = CHAPS.find((x) => x.id === el.dataset.anchor); if (c) el.style.top = `${Math.round((c.a + FADE * 1.3) * trackMax())}px`; }
 }
 
 const ease = (t) => t * t * (3 - 2 * t);
 let caveTNow = 0;
+let ys = scrollY;        // damped scroll position: every DOM effect reads this, so motion is fluid and reverses exactly
 function frame() {
   const vh = innerHeight;
   const trackH = track.offsetHeight;
-  const y = scrollY;
-  const p = clamp(y / Math.max(1, trackH - vh));
-  const pastTrack = y > trackH - vh * 0.35;        // tools section mostly on screen
-  progress.style.transform = `scaleX(${clamp(y / Math.max(1, document.documentElement.scrollHeight - vh)).toFixed(4)})`;
+  const p = clamp(ys / Math.max(1, trackH - vh));
+  const pRaw = clamp(scrollY / Math.max(1, trackH - vh));      // live scenes damp themselves, so they get the raw position
+  const pastTrack = scrollY > trackH - vh * 0.35;        // paper sections mostly on screen
+  progress.style.transform = `scaleX(${clamp(ys / Math.max(1, document.documentElement.scrollHeight - vh)).toFixed(4)})`;
 
-  const ct = caveT(p), u = houseU(p);
+  const ct = caveT(p), u = houseU(p), uRaw = houseU(pRaw);
   caveTNow = ct;
   // out of the mouth: the house layer (a garden in daylight) cross-fades in over the bright cave mouth.
   // A warm, low-opacity glow (never white) rides the cross-fade like eyes adjusting to daylight.
@@ -254,14 +185,29 @@ function frame() {
   layers.house.style.transform = reduced ? '' : `scale(${(1.05 - 0.05 * ease(ramp(p, 0.14, 0.21))).toFixed(4)})`;
   shade.style.opacity = (0.75 + 0.25 * mix).toFixed(3);
 
-  for (const img of layers.cave.querySelectorAll('[data-show-from]')) img.classList.toggle('show', ct >= +img.dataset.showFrom);
   for (const img of layers.house.querySelectorAll('[data-show-from]')) img.classList.toggle('show', u >= +img.dataset.showFrom);
 
-  // chapter 1 words in the glow
-  const openA = 1 - ramp(p, 0.035, 0.085);
-  opening.style.opacity = openA.toFixed(3);
-  opening.style.transform = `translate3d(0, ${(-30 * (1 - openA)).toFixed(1)}px, 0)`;
-  opening.style.visibility = openA > 0.001 ? 'visible' : 'hidden';
+  // chapter panels: opacity and offset are pure functions of scroll position (in from below, out upwards)
+  for (const c of panels) {
+    if (!c.el) continue;
+    const kin = c.a === 0 ? 1 : ease(ramp(p, c.a, c.a + FADE)), kout = ease(ramp(p, c.b - FADE * (c.a === 0 ? 2.4 : 1), c.b));
+    const o = Math.round(kin * (1 - kout) * 1000) / 1000;
+    if (o === c.o) continue;
+    c.o = o;
+    c.el.style.opacity = o;
+    c.el.style.transform = reduced ? '' : `translate3d(0, ${((1 - kin) * 18 - kout * (c.a === 0 ? 34 : 18)).toFixed(1)}px, 0)`;
+    c.el.style.visibility = o > 0.004 ? 'visible' : 'hidden';
+    c.el.style.pointerEvents = c.a === 0 ? 'none' : o > 0.5 ? 'auto' : 'none';
+    if (c.a === 0) { const act = c.el.querySelector('.chap-actions'); if (act) act.style.pointerEvents = o > 0.5 ? 'auto' : 'none'; }
+  }
+  // the build meter ticks with the house going up
+  if (buildBar) {
+    const s = houseS(u), k = ramp(s, 0.2, 0.57);
+    buildBar.style.transform = `scaleX(${k.toFixed(3)})`;
+    const pct = `${Math.round(k * 100)}%`, step = BUILD.find((b) => s < b[0])[1];
+    if (buildPct.textContent !== pct) buildPct.textContent = pct;
+    if (buildStep.textContent !== step) buildStep.textContent = step;
+  }
   caveLabel.style.opacity = (1 - ramp(p, 0.1, 0.13)).toFixed(3);
   glowAlpha = 1 - ramp(ct, 0.62, 0.8);
   // Bioluminescent Waitomo lift: dreamy cyan-turquoise glow while in the dark cave, easing smoothly into daylight
@@ -269,15 +215,6 @@ function frame() {
     const lift = 1 - ramp(ct, 0.55, 0.78), tame = ramp(ct, 0.78, 0.92);
     SCENES.cave.frame.style.filter = `brightness(${(1.16 + 0.24 * lift - 0.16 * tame).toFixed(3)}) saturate(${(1.36 + 0.22 * lift).toFixed(3)}) contrast(1.06)`;
   }
-
-  // architecture heading
-  const headA = win(u, 0.255, 0.29, 0.38, 0.42);
-  archHead.style.opacity = headA.toFixed(3);
-
-  // caption
-  let ci = -1;
-  if (!pastTrack && mix >= 1) CAPTIONS.forEach((c, i) => { if (u >= c.a && u < c.b) ci = i; });
-  setCaption(ci);
 
   // which scene should be live: cave until the cross-fade is done, then the house
   let want = null;
@@ -288,28 +225,40 @@ function frame() {
   layers.tank.style.transform = reduced ? '' : `scale(${(1.12 - 0.12 * ease(ramp(u, 0.875, 0.96))).toFixed(4)})`;
   if (mix >= 1) layers.house.style.transform = reduced ? '' : `scale(${(1 + 0.1 * tankMix).toFixed(4)})`;
   tankCredit.classList.toggle('on', tankMix > 0.9 && !pastTrack);
-  if (LIVE && liveAllowed && !pastTrack) want = p < 0.17 ? 'cave' : u > 0.9 ? 'tank' : 'house';
+  if (LIVE && liveAllowed && !pastTrack) want = pRaw < 0.17 ? 'cave' : uRaw > 0.9 ? 'tank' : 'house';
   if (want !== live) live = want;
   if (LIVE && liveAllowed) {
-    if (live === 'cave' || (p < CAVE_END && !pastTrack)) mount('cave', ct);
+    if (live === 'cave' || (pRaw < CAVE_END && !pastTrack)) mount('cave', ct);
     else if (SCENES.house.ready || !LIVE) unmount('cave');
-    if (live === 'house' || prewarm) mount('house', houseS(u));
+    if (live === 'house' || prewarm) mount('house', houseS(uRaw));
     if (pastTrack && !prewarm) unmount('house');
-    if (u > 0.8 && !pastTrack) mount('tank', 0); else unmount('tank');
+    if (uRaw > 0.8 && !pastTrack) mount('tank', 0); else unmount('tank');
   }
   pauseHouse(live !== 'house');
-  if (SCENES.cave.frame) send('cave', ct);
-  if (SCENES.house.frame) send('house', houseS(u));
+  if (SCENES.cave.frame) send('cave', caveT(pRaw));
+  if (SCENES.house.frame) send('house', houseS(uRaw));
 
   const liveOn = ((live === 'house' && SCENES.house.ready && mix >= 1) || (live === 'tank' && SCENES.tank.ready));
   liveLabel.classList.toggle('on', liveOn && !pastTrack);
   const houseControlsOn = (live === 'house' && SCENES.house.ready && mix >= 0.94 && u <= 0.86 && !pastTrack);
   if (moodBar) moodBar.classList.toggle('off', !houseControlsOn);
-  if (hotspotsEl) hotspotsEl.classList.toggle('off', !(houseControlsOn && u >= 0.04));
   document.body.dataset.scene = mix < 0.5 ? 'cave' : 'house';
+
+  // paper sections: cards and columns assemble as they rise into view (reversible)
+  if (!reduced) for (const a of asm) {
+    const k = Math.round(ease(clamp((ys + vh * 0.97 - a.top - a.i * vh * 0.04) / (vh * 0.3))) * 1000) / 1000;
+    if (k === a.k) continue;
+    a.k = k;
+    a.el.style.opacity = k;
+    a.el.style.transform = k >= 1 ? '' : `translate3d(0, ${((1 - k) * 46).toFixed(1)}px, 0) scale(${(0.965 + 0.035 * k).toFixed(4)})`;
+  }
+
+  // rail: which offer is on screen
   if (chaptersNav) {
-    chaptersNav.classList.toggle('off', pastTrack);
-    const active = p < 0.16 ? 0 : u < 0.26 ? 1 : u < 0.58 ? 2 : u < 0.69 ? 3 : u < 0.87 ? 4 : 5;
+    let active = p < 0.14 ? 0 : 1;
+    panels.forEach((c, i) => { if (i > 0 && p >= c.a - 0.01) active = i; });
+    paperSecs.forEach((s, i) => { if (ys + vh * 0.5 >= s.top) active = panels.length + i; });
+    chaptersNav.classList.toggle('compact', scrollY > trackH - vh * 0.75);
     chapterBtns.forEach((b, i) => b.classList.toggle('on', i === active));
   }
 }
@@ -429,33 +378,31 @@ const allowLive = () => setTimeout(() => {
 }, 250);
 if (document.readyState === 'complete') allowLive(); else addEventListener('load', allowLive, { once: true });
 
-let queued = false;
-const request = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; frame(); }); } };
+// damped scroll: native scroll sets the target; each frame eases toward it until it settles
+let queued = false, lastTick = 0;
+const tick = (now) => {
+  queued = false;
+  const dt = Math.min(0.25, Math.max(0.001, (now - lastTick) / 1000)); lastTick = now;   // slow frames still settle in a few steps
+  const target = scrollY;
+  ys = reduced ? target : ys + (target - ys) * (1 - Math.exp(-11 * dt));
+  if (Math.abs(target - ys) < 0.4) ys = target;
+  frame();
+  if (ys !== target) request();
+};
+const request = () => { if (!queued) { queued = true; requestAnimationFrame(tick); } };
 addEventListener('scroll', () => { request(); kickGlow(); }, { passive: true });
 if (!reduced) drawGlow(performance.now());
 kickGlow();
-addEventListener('resize', request);
+addEventListener('resize', () => { measure(); request(); });
+measure();
 frame();
-document.fonts && document.fonts.ready.then(request);
+document.fonts && document.fonts.ready.then(() => { measure(); request(); });
+if ('ResizeObserver' in window) new ResizeObserver(() => { measure(); request(); }).observe(document.querySelector('.paper'));
 
 // tool thumbnails: dominant-colour block first, image fades in once decoded (never an empty black box)
 for (const img of document.querySelectorAll('.thumb img')) {
   const done = () => img.classList.add('in');
   if (img.complete && img.naturalWidth) done(); else { img.addEventListener('load', done, { once: true }); img.addEventListener('error', () => img.remove(), { once: true }); }
-}
-
-// interactive category filter for the live tools showcase
-const toolFilterBtns = [...document.querySelectorAll('.tool-filters button')];
-const toolCards = [...document.querySelectorAll('#tools .card[data-cat]')];
-if (toolFilterBtns.length && toolCards.length) {
-  toolFilterBtns.forEach((btn) => btn.addEventListener('click', () => {
-    const cat = btn.dataset.cat || 'all';
-    toolFilterBtns.forEach((b) => { b.classList.toggle('on', b === btn); b.setAttribute('aria-pressed', String(b === btn)); });
-    toolCards.forEach((card) => {
-      const cats = (card.dataset.cat || '').split(' ');
-      card.hidden = cat !== 'all' && !cats.includes(cat);
-    });
-  }));
 }
 
 // hidden tab: stop the live scene quietly
