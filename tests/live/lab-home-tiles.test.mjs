@@ -1,7 +1,8 @@
 // Homepage review. These checks also run with no browser or network connection.
-// Since Dec 2026 the home opens with the LiDAR flight (landing/flight.js over static files baked into /landing/), keeps the
-// live studios theatre below it, then an editorial index of every tool built from catalogue/tools.json by
-// tools/catalogue/build.mjs. The checks keep the earlier intent: every link valid, a working skip link, usable without
+// Since Dec 2026 the home is one short page: the LiDAR flight as a one-screen daylight hero (landing/flight.js over static
+// files baked into /landing/), then ONE set of tool cards built from catalogue/tools.json by tools/catalogue/build.mjs
+// (the generated rows between the index markers, given their card look by landing/landing.css), then a plum close with
+// the credits folded away. The checks keep the earlier intent: every link valid, a working skip link, usable without
 // JavaScript, every image with dimensions and an alternative, the Manu entry, the LINZ attribution the licence requires,
 // and the old front page's doors kept open.
 import test from 'node:test';
@@ -25,9 +26,9 @@ const resolves = pathname => {
   return candidates.some(rel => fs.existsSync(new URL(rel, root)) && fs.statSync(new URL(rel, root)).isFile());
 };
 
-test('navigation, flight callouts and the index point to valid destinations', () => {
-  const nav = html.match(/<nav aria-label="Main navigation">([\s\S]*?)<\/nav>/)?.[1];
-  assert.deepEqual(hrefs(nav), ['#flight', '#studios', '#index', '/catalogue/', 'https://www.assembl.co.nz/']);
+test('navigation and the tool cards point to valid destinations', () => {
+  const nav = html.match(/<nav\b[^>]*aria-label="Main navigation"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+  assert.deepEqual(hrefs(nav), ['#index', '/catalogue/', 'https://www.assembl.co.nz/']);
   for (const href of hrefs(html).filter(url => url.startsWith('#'))) assert.ok(ids.has(href.slice(1)), `in-page target ${href}`);
   // one index row per tool in the shared list, in its order
   const rows = [...mainHtml.matchAll(/<a class="ix__link" href="([^"]+)"/g)].map(match => match[1]);
@@ -42,15 +43,17 @@ test('navigation, flight callouts and the index point to valid destinations', ()
   // one bird card, one Auckland Live, one yacht at most
   assert.equal(rows.filter((u) => u.startsWith('/manu/')).length, 1, 'native birds listed once');
   assert.ok(!rows.includes('/auckland/live/bus-live-3d'), 'one Auckland Live entry');
-  // the home's studios grid is built from the same list
-  const hl = [...mainHtml.matchAll(/<li class="hl__card"><a href="([^"]+)"/g)].map((m) => m[1]);
-  assert.ok(hl.length >= 3 && hl.length <= 6, 'a few highlights');
-  for (const u of hl) assert.ok(rows.includes(u), `highlight is a listed tool: ${u}`);
+  // one tool section only: the separate studios grid and the flight's tool callouts are gone, so nothing is shown twice
+  assert.ok(!mainHtml.includes('hl__card') && !html.includes('highlights:start'), 'no second listing of the tools');
+  assert.ok(!/<article class="co\b/.test(html), 'no tool callouts inside the flight');
+  for (const u of new Set(hrefs(mainHtml).filter((h) => rows.includes(h)))) assert.equal(hrefs(mainHtml).filter((h) => h === u).length, 1, `one door to ${u} in main`);
   assert.ok(!html.includes('theatre.js'), 'the old four-tab theatre is gone');
-  // every flight callout names a place baked into meta.json and opens a tool
-  const places = [...html.matchAll(/<article class="co[^"]*" data-place="([^"]+)"/g)].map(m => m[1]);
-  assert.ok(places.length >= 5);
-  for (const p of places) assert.ok(meta.places[p], `place ${p} is baked`);
+  // the hero offers one primary button to the tools and one way back to assembl.co.nz; the close has one button
+  const hero = html.match(/<div class="fl__title[^"]*">([\s\S]*?)<\/div>/)?.[1] ?? '';
+  assert.deepEqual(hrefs(hero), ['#index', 'https://www.assembl.co.nz/']);
+  assert.deepEqual(hrefs(html.match(/<p class="close__go">([\s\S]*?)<\/p>/)?.[1] ?? ''), ['https://www.assembl.co.nz/#start']);
+  // the flight ends at the one tree baked into meta.json
+  assert.ok(meta.places.tree && meta.tree, 'the tree is baked');
   for (const door of legacyDoors) assert.ok(hrefs(html).includes(door), `old front page door kept: ${door}`);
   for (const href of hrefs(html).filter(url => url.startsWith('/'))) {
     assert.ok(resolves(new URL(href, 'http://localhost/').pathname), href);
@@ -62,13 +65,18 @@ test('the skip target and the flight stay usable without JavaScript', () => {
   assert.ok(skip && html.indexOf('class="skip"') < html.indexOf('<header'));
   assert.match(html, new RegExp(`<[a-z]+\\b[^>]*id="${skip}"[^>]*tabindex="-1"`));
   assert.match(html, /<main\b[^>]*id="main"/);
-  for (const id of ['tools', 'field-guides', 'flight', 'studios', 'index']) assert.ok(ids.has(id), `#${id}`);
+  for (const id of ['tools', 'field-guides', 'flight', 'index']) assert.ok(ids.has(id), `#${id}`);
   // the flight is enhanced only under .js, and a timer gives the page back if the module never runs
   assert.match(html, /classList\.add\('js'\)[^<]*flightReady[^<]*classList\.remove\('js'\)/);
   const css = fs.readFileSync(new URL('landing/landing.css', root), 'utf8');
   assert.match(css, /html:not\(\.js\) \.fl \{ height: auto; \}/);
   const start = html.indexOf('<!-- index:start -->'), end = html.indexOf('<!-- index:end -->');
   assert.ok(start > 0 && end > start, 'the static index is built into the page');
+  // motion is scroll-tied on native scroll: no smooth-scroll library takes the wheel, and reduced motion gets one still screen
+  assert.ok(!/lenis/i.test(html), 'native scroll only');
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.fl \{ height: 100svh; \}/);
+  const cards = fs.readFileSync(new URL('landing/cards.js', root), 'utf8');
+  assert.match(cards, /prefers-reduced-motion: reduce/);
 });
 
 test('images in main have dimensions and alternatives; the posters and baked files exist', () => {
@@ -80,16 +88,18 @@ test('images in main have dimensions and alternatives; the posters and baked fil
     if (src.startsWith('/')) assert.ok(fs.statSync(new URL('.' + src, root)).size > 2000, src);
     assert.match(image, /width="\d+"/); assert.match(image, /height="\d+"/); assert.match(image, /alt="[^"]+"/);
   }
-  for (const f of ['still-wide.webp', 'still-tall.webp', 'flight.js', 'landing.css']) assert.ok(fs.statSync(new URL('landing/' + f, root)).size > 2000, f);
+  for (const f of ['still-wide.webp', 'still-tall.webp', 'flight.js', 'cards.js', 'landing.css']) assert.ok(fs.statSync(new URL('landing/' + f, root)).size > 2000, f);
   for (const g of Object.keys(meta.grids)) for (const part of ['-h.bin', '-o.bin']) assert.ok(fs.existsSync(new URL(`landing/${g}${part}`, root)), g + part);
-  assert.match(html, /<a class="brand" href="\/"[^>]*>assembl<span class="dot">\.<\/span>/, 'the lowercase wordmark heads the page');
+  assert.match(html, /<a class="brand[^"]*" href="\/"[^>]*>assembl<span class="dot">\.<\/span>/, 'the lowercase wordmark heads the page');
 });
 
 test('LINZ attribution (CC BY 4.0) is on the page, and Manu stays on the front page', () => {
   assert.match(html, /class="fl__src[^"]*">[^<]*LINZ[^<]*CC BY 4\.0/);
   assert.match(html, /Creative Commons Attribution 4\.0/);
   assert.match(html, /Toitū Te Whenua LINZ/);
-  assert.match(html, /src="https:\/\/unpkg\.com\/lenis@\d+\.\d+\.\d+\/dist\/lenis\.min\.js" integrity="sha384-[^"]+" crossorigin="anonymous"/);
+  assert.match(html, /Drawn live in your browser\. Not a photograph\./);
+  // the full credits sit in a collapsed "Data sources" fold in the close
+  assert.match(html, /<details class="fold">\s*<summary[^>]*>Data sources<\/summary>[\s\S]*?Creative Commons Attribution 4\.0[\s\S]*?<\/details>/);
   assert.ok(hrefs(html).includes('/manu/'));
   assert.ok(data.tools.some(tool => tool.url === '/manu/' && tool.flagship));
 });

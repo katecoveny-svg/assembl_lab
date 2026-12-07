@@ -2,16 +2,16 @@
 <html lang="en-NZ">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <script>document.documentElement.classList.add('js');setTimeout(function(){if(!window.flightReady)document.documentElement.classList.remove('js')},4000)</script>
-  <title>assembl lab | Tāmaki Makaurau, down to a single tree</title>
-  <meta name="description" content="Fly real Auckland, built from LINZ open LiDAR and aerial photos, down to one tree in Auckland Domain. On the way: assembl lab's working tools, where they belong, then the live 3D studios and every tool in one list.">
+  <title>assembl lab | The working tools behind assembl</title>
+  <meta name="description" content="The working tools behind assembl, open in your browser: architecture, landscape, live New Zealand data and showpieces. Behind them, real Tāmaki Makaurau from LINZ open LiDAR and aerial photos, flown down to one tree in Auckland Domain.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="assembl lab | Tāmaki Makaurau, down to a single tree">
-  <meta property="og:description" content="Real Auckland from LINZ LiDAR, every roof and tree standing off the ground, and the lab's tools where they belong.">
+  <meta property="og:title" content="assembl lab | The working tools behind assembl">
+  <meta property="og:description" content="Open any of the lab's tools in your browser, over real Tāmaki Makaurau drawn from LINZ LiDAR and aerial photos.">
   <meta property="og:image" content="https://lab.assembl.co.nz/landing/still-wide.webp">
   <meta property="og:url" content="https://lab.assembl.co.nz/">
-  <meta name="theme-color" content="#0a1626">
+  <meta name="theme-color" content="#240B21">
   <link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
   <link rel="canonical" href="https://lab.assembl.co.nz/">
@@ -23,18 +23,16 @@
   <link rel="preload" href="/landing/meta.json" as="fetch" crossorigin>
   <link rel="stylesheet" href="/landing/landing.css">
   <script type="importmap">{ "imports": { "three": "/assets/vendor/three/three.module.min.js" } }</script>
-  <script src="https://unpkg.com/lenis@1.3.11/dist/lenis.min.js" integrity="sha384-kdY9hFBPoAPpxcrLihsO3APivFOxtQwSeYdzFD5CIIfLurwhdMrEHhkQxZJDkxgk" crossorigin="anonymous" defer></script>
   <script src="/landing/flight.js" type="module"></script>
+  <script src="/landing/cards.js" defer></script>
 </head>
 <body>
-  <a class="skip" href="#index">Skip to the index</a>
+  <a class="skip" href="#index">Skip to the tools</a>
   <header class="top">
-    <a class="brand" href="/" aria-label="assembl lab home">assembl<span class="dot">.</span> <span class="brand__lab">lab</span></a>
-    <nav aria-label="Main navigation">
-      <a href="#flight">The flight</a>
-      <a href="#studios">Studios</a>
-      <a href="#index">Index</a>
-      <a href="/catalogue/">Every tool</a>
+    <a class="brand glass" href="/" aria-label="assembl lab home">assembl<span class="dot">.</span> <span class="brand__lab">lab</span></a>
+    <nav class="glass" aria-label="Main navigation">
+      <a href="#index">Tools</a>
+      <a class="top__hide" href="/catalogue/">Every tool</a>
       <a class="top__out" href="https://www.assembl.co.nz/">assembl.co.nz <span aria-hidden="true">↗</span></a>
     </nav>
   </header>
@@ -44,102 +42,27 @@
       <div class="fl__pin">
         <picture>
           <source media="(max-width: 759px)" srcset="/landing/still-tall.webp" width="390" height="844">
-          <img class="fl__still" src="/landing/still-wide.webp" width="1440" height="900" fetchpriority="high" decoding="async" alt="Auckland from above the Waitematā Harbour: the wharves, the city centre, Auckland Domain and Parnell, every roof and tree standing off the ground, built from LINZ LiDAR and aerial photos">
+          <img class="fl__still" src="/landing/still-wide.webp" width="1440" height="900" fetchpriority="high" decoding="async" alt="Auckland in daylight from above the Waitematā Harbour: the wharves, the city centre, Auckland Domain and Parnell, every roof and tree standing off the ground, built from LINZ LiDAR and aerial photos">
         </picture>
         <canvas class="fl__canvas" aria-hidden="true"></canvas>
-        <svg class="fl__lines" aria-hidden="true"></svg>
-        <a class="fl__skip" href="#studios">Skip to the tools <span aria-hidden="true">↓</span></a>
 
-        <div class="fl__title">
-          <p class="kicker">assembl<span class="dot">.</span> lab · <span lang="mi">Tāmaki Makaurau</span></p>
-          <h1 id="fl-h" data-words><span lang="mi">Tāmaki Makaurau,</span> <em class="o">down to</em> <span class="r">a single tree.</span></h1>
-          <p class="fl__lede">Every roof and tree here is real: 11.6 million one-metre heights from LINZ's 2024 LiDAR survey. Each tree stands as points, coloured by how tall the laser found it. Scroll, and the lab's tools appear where they belong.</p>
-          <p class="fl__cue mono">Scroll to fly <span aria-hidden="true">↓</span></p>
+        <div class="fl__title glass">
+          <p class="kicker mono">assembl lab · <span lang="mi">Tāmaki Makaurau</span></p>
+          <h1 id="fl-h">The working tools behind assembl.</h1>
+          <p class="fl__lede">Open any of them in your browser. The city behind is real: LINZ's 2024 LiDAR survey of <span lang="mi">Tāmaki Makaurau</span>, flown down to one tree as you scroll.</p>
+          <p class="fl__go"><a class="btn btn--light" href="#index">See the tools <span aria-hidden="true">↓</span></a><a class="fl__back" href="https://www.assembl.co.nz/">Back to assembl.co.nz <span aria-hidden="true">↗</span></a></p>
         </div>
 
-        <ol class="fl__rail mono" aria-hidden="true">
-          <li>Above the harbour</li><li>Waitematā</li><li>Ferry Building</li><li>City</li><li>Domain bush</li><li>A section</li><li>A backyard</li><li>A roof</li><li>One tree</li>
-        </ol>
-
-        <article class="co co--r" data-place="harbour" data-anchor="top">
-          <p class="co__n mono">01 / 07 · Waitematā Harbour</p>
-          <p class="co__geo mono">36.8387° S 174.7717° E · water surface −1.1 m NZVD2016</p>
-          <h2 class="co__h">See when the tide <em>turns.</em></h2>
-          <p class="co__p">Waitematā tides: when the harbour's tide turns, from LINZ predictions, then sail a boat across the water at that height.</p>
-          <p class="co__go"><a class="co__open" href="/waitemata-tides/">Open Waitematā tides <span aria-hidden="true">↗</span></a><a href="/waitemata-tides/tables/">Monthly tide tables</a></p>
-        </article>
-        <article class="co co--l" data-place="ferry" data-anchor="top">
-          <p class="co__n mono">02 / 07 · The Ferry Building</p>
-          <p class="co__geo mono">36.8430° S 174.7669° E · clock tower 42 m above Quay Street</p>
-          <h2 class="co__h">A real place, <em>to walk through.</em></h2>
-          <p class="co__p">Reality capture: walk a real place as a 3D Gaussian splat, right in your browser.</p>
-          <p class="co__go"><a class="co__open" href="/reality/">Open Reality capture <span aria-hidden="true">↗</span></a></p>
-        </article>
-        <article class="co co--r" data-place="city" data-anchor="top">
-          <p class="co__n mono">03 / 07 · City centre</p>
-          <p class="co__geo mono">36.8485° S 174.7622° E · the laser met Sky Tower's mast 324 m above the street</p>
-          <h2 class="co__h">The city, <em>moving.</em></h2>
-          <p class="co__p">Auckland Live: find your bus, train or ferry and see where it last reported, in 3D, before you leave.</p>
-          <p class="co__go"><a class="co__open" href="/auckland/live/">Open Auckland Live <span aria-hidden="true">↗</span></a><a href="/auckland/live/?view=3d">Straight to 3D</a></p>
-        </article>
-        <article class="co co--l" data-place="bush" data-anchor="top">
-          <p class="co__n mono">04 / 07 · Auckland Domain bush</p>
-          <p class="co__geo mono">36.8559° S 174.7742° E · canopy 16 m above the ground</p>
-          <h2 class="co__h">Who is <em>singing in there?</em></h2>
-          <p class="co__p">Native NZ birds: eight native birds at the same scale. Turn each one to see its bill, feet and tail.</p>
-          <p class="co__go"><a class="co__open" href="/manu/">Open Native NZ birds <span aria-hidden="true">↗</span></a><a href="/manu/compare/">Compare two birds</a></p>
-        </article>
-        <article class="co co--r" data-place="section" data-anchor="top">
-          <p class="co__n mono">05 / 07 · A section in Parnell</p>
-          <p class="co__geo mono">−36.86 174.78 · ground 64 m NZVD2016, read from the same LiDAR</p>
-          <h2 class="co__h">A plan, <em>on real ground.</em></h2>
-          <p class="co__p">Drop a plan PDF, IFC or GLB and get a furnished 3D house on its real ground, from this same LINZ LiDAR.</p>
-          <p class="co__go"><a class="co__open" href="/plan-studio/twins/drop/">Open plan to twin <span aria-hidden="true">↗</span></a><a href="/plan-studio/twins/16a/">Two timber homes</a></p>
-        </article>
-        <article class="co co--l" data-place="backyard" data-anchor="ground">
-          <p class="co__n mono">06 / 07 · A backyard</p>
-          <p class="co__geo mono">−36.86 174.78 · pool at 49 m NZVD2016</p>
-          <h2 class="co__h">The garden, <em>before it's dug.</em></h2>
-          <p class="co__p">House, pool and garden: paint native planting, a pool and a house onto a site and see the plant list and cost.</p>
-          <p class="co__go"><a class="co__open" href="/nz-planting-studio/paint-studio.html?studio=combined">Open the paint studio <span aria-hidden="true">↗</span></a><a href="/nz-planting-studio/paint-studio.html?studio=landscape">Garden only</a></p>
-        </article>
-        <article class="co co--r" data-place="museum" data-anchor="top">
-          <p class="co__n mono">07 / 07 · A roof with panels already on it</p>
-          <p class="co__geo mono">36.8603° S 174.7778° E · roof 24 m above Pukekawa</p>
-          <h2 class="co__h">Where the sun <em>falls.</em></h2>
-          <p class="co__p">Roof solar: move the sun across a mapped roof, see where shade falls and estimate what panels would make.</p>
-          <p class="co__go"><a class="co__open" href="/roof-solar/">Open Roof solar <span aria-hidden="true">↗</span></a></p>
-        </article>
-
-        <div class="fl__tail">
-          <p class="kicker mono">36.8616° S 174.7770° E · Auckland Domain</p>
-          <h2 class="fl__tailh" data-words>One tree, <em class="r">16.2 m</em> from the lawn to its crown.</h2>
-          <p class="fl__tailp">21.6 m across, on the slope of Pukekawa. The ground under it sits 72.6 m above sea level; the top of its crown, 88.8 m. LINZ's surface model minus its bare ground, one metre at a time.</p>
-          <p class="fl__taillinks"><a class="co__open" href="#studios">Into the studios <span aria-hidden="true">↓</span></a><a href="/catalogue/">Every tool</a></p>
+        <div class="fl__tail glass" aria-hidden="true">
+          <p class="mono">Auckland Domain · 36.8616° S 174.7770° E</p>
+          <p class="fl__tailh">One tree, 16.2 m from the lawn to its crown.</p>
         </div>
 
+        <p class="fl__cue mono" aria-hidden="true">Scroll to fly <span>↓</span></p>
         <p class="fl__readout mono" aria-hidden="true"></p>
-        <div class="fl__key mono" aria-hidden="true"><b>Tree height</b><span class="fl__ramp"></span><span class="fl__ticks"><span>2</span><span>10</span><span>20</span><span>30 m</span></span></div>
+        <p class="fl__live mono">Drawn live in your browser. Not a photograph.</p>
         <p class="fl__src mono">LINZ open LiDAR 1 m DSM/DEM · Auckland Part 1, Apr–Jun 2024 · Photos: Auckland 0.075 m, 2024–25 · Toitū Te Whenua LINZ, CC BY 4.0</p>
       </div>
-    </section>
-
-    <section class="hl" id="studios" aria-labelledby="studios-h">
-      <header class="hl__head">
-        <p class="kicker mono">Studios · running in your browser</p>
-        <h2 id="studios-h">Then step <em class="r">inside</em> one.</h2>
-        <p class="hl__intro">Paint a garden, a pool or a house onto a site, drift through a glow-worm cave, or turn a native bird in your hand. Each one opens full size.</p>
-      </header>
-      <ul class="hl__grid" role="list">
-<!-- highlights:start -->
-<li class="hl__card"><a href="/nz-planting-studio/waitomo-glowworm-caves"><span class="hl__img"><img src="/catalogue/shots/waitomo-glowworm-caves.webp" width="800" height="514" loading="lazy" decoding="async" alt="Glow-worm caves open in the browser"></span><span class="hl__meta mono" data-status="prototype">Prototype</span><span class="hl__t">Glow-worm caves</span><span class="hl__p">Drift by boat through a Waitomo-style cave lit only by glow-worms.</span></a></li>
-<li class="hl__card"><a href="/nz-planting-studio/paint-studio.html?studio=combined"><span class="hl__img"><img src="/catalogue/shots/paint-studio__combined.webp" width="800" height="514" loading="lazy" decoding="async" alt="House, pool and garden open in the browser"></span><span class="hl__meta mono" data-status="prototype">Prototype</span><span class="hl__t">House, pool and garden</span><span class="hl__p">Paint the garden around a house and pool so a client sees all three together, with pool and planting costs.</span></a></li>
-<li class="hl__card"><a href="/manu/"><span class="hl__img"><img src="/catalogue/shots/manu.webp" width="800" height="640" loading="lazy" decoding="async" alt="Native NZ birds, the 3D field guide"></span><span class="hl__meta mono" data-status="live">Live</span><span class="hl__t">Native NZ birds</span><span class="hl__p">Eight native birds at the same scale, each with its own page. Turn one to see its bill, feet and tail.</span></a></li>
-<li class="hl__card"><a href="/nz-planting-studio/paint-studio.html?studio=architecture"><span class="hl__img"><img src="/catalogue/shots/paint-studio__architecture.webp" width="800" height="514" loading="lazy" decoding="async" alt="Architecture paint studio open in the browser"></span><span class="hl__meta mono" data-status="prototype">Prototype</span><span class="hl__t">Architecture paint studio</span><span class="hl__p">Sketch rooms, cladding, roof, glazing and deck on a site, with indicative quantities and cost.</span></a></li>
-<li class="hl__card"><a href="/plan-studio/twins/drop/"><span class="hl__img"><img src="/catalogue/shots/plan-studio__twins__drop.webp" width="800" height="514" loading="lazy" decoding="async" alt="Drop a plan, get a twin open in the browser"></span><span class="hl__meta mono" data-status="prototype">Prototype</span><span class="hl__t">Drop a plan, get a twin</span><span class="hl__p">Drop a plan PDF, IFC or GLB and get a furnished 3D house on real ground.</span></a></li>
-<li class="hl__card"><a href="/nz-planting-studio/paint-studio.html?studio=landscape"><span class="hl__img"><img src="/catalogue/shots/paint-studio__landscape.webp" width="800" height="514" loading="lazy" decoding="async" alt="Landscape paint studio open in the browser"></span><span class="hl__meta mono" data-status="prototype">Prototype</span><span class="hl__t">Landscape paint studio</span><span class="hl__p">Paint native planting, lawn, paths and a pond onto a site, scroll through the year, and see an indicative NZ plant list and cost.</span></a></li>
-<!-- highlights:end -->
-      </ul>
     </section>
 
     <section class="ix" id="index" tabindex="-1" aria-labelledby="ix-h">
@@ -147,8 +70,8 @@
         <p class="kicker mono">Index · <!-- count:start -->
 12
 <!-- count:end --> tools</p>
-        <h2 id="ix-h">The lab, <em class="r">one line</em> each.</h2>
-        <p class="ix__intro">Live means real data or your own input; prototype means working and still being shaped. Older pages wait in the <a href="/catalogue/#archive">archive</a> until they are upgraded. <a href="/catalogue/">See them as cards, with search <span aria-hidden="true">→</span></a></p>
+        <h2 id="ix-h">Open one.</h2>
+        <p class="ix__intro">Each tool opens full size in your browser. Live means real data or your own input; prototype means working and still being shaped.</p>
       </header>
 <!-- index:start -->
 <span class="anchor" id="tools"></span>
@@ -186,33 +109,35 @@
 </ol>
 </section>
 <!-- index:end -->
+      <p class="ix__more">Older pages wait in the <a href="/catalogue/#archive">archive</a> until they are upgraded. <a href="/catalogue/">See every tool as cards, with search <span aria-hidden="true">→</span></a></p>
     </section>
   </main>
 
-  <footer class="foot">
-    <p class="foot__mark" aria-hidden="true">assembl<span class="dot">.</span> <span class="foot__lab">lab</span></p>
-    <div class="foot__cols">
-      <nav aria-label="More from the lab">
-        <p class="mono">More from the lab</p>
-        <a href="/catalogue/">Every tool, with search</a>
-        <a href="/auckland/live/?view=3d">Auckland Live in 3D</a>
-        <a href="/nz-planting-studio/">Planting studio</a>
-        <a href="/architecture/#/planting">Full planting studio</a>
-        <a href="/waitemata-tides/tables/">Monthly tide tables</a>
-        <a href="https://assembl-waitemata-tides.pages.dev/">Waitematā tides, first edition</a>
-        <a href="/evidence/">Public evidence behind the models</a>
-        <a href="/catalogue/#archive">Archive: older and unfinished pages</a>
-      </nav>
-      <nav aria-label="assembl">
-        <p class="mono">assembl</p>
-        <a href="https://www.assembl.co.nz/#services">What we do</a>
-        <a href="https://www.assembl.co.nz/#contact">Discuss a tool for your business</a>
-        <a href="https://www.assembl.co.nz/privacy/">Privacy</a>
-        <a href="https://www.assembl.co.nz/terms/">Terms</a>
-      </nav>
+  <footer class="close">
+    <div class="close__in">
+      <p class="mono close__k">assembl lab · built in <span lang="mi">Tāmaki Makaurau</span></p>
+      <h2>A tool like these, made for your business.</h2>
+      <p class="close__p">Tell us what you want your clients to see before it is built.</p>
+      <p class="close__go"><a class="btn btn--light" href="https://www.assembl.co.nz/#start">Start a project</a></p>
+      <details class="fold">
+        <summary class="mono">Data sources</summary>
+        <p class="foot__note">The flight is built from Toitū Te Whenua LINZ open data: <a href="https://github.com/linz/elevation">New Zealand LiDAR 1 m DSM and DEM</a> (Auckland Part 1 LiDAR, captured 30 April to 27 June 2024, licensed by Regional Software Holdings Limited) and <a href="https://nz-imagery.s3.ap-southeast-2.amazonaws.com/auckland/auckland_2024_0.075m/rgb/2193/collection.json">Auckland 0.075 m Urban Aerial Photos (2024–2025)</a> (licensed by Auckland Council). Sourced from Toitū Te Whenua LINZ and licensed by Regional Software Holdings Limited and Auckland Council for re-use under the <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International licence</a>. Heights are reduced to 4 m and 2 m away from the tree, and coloured from the photos. A survey from the air, not a site survey. Tide heights are LINZ predictions, CC BY 4.0. Simulations use fictional or example data.</p>
+      </details>
+      <details class="fold">
+        <summary class="mono">More from the lab</summary>
+        <nav class="fold__links" aria-label="More from the lab">
+          <a href="/catalogue/">Every tool, with search</a>
+          <a href="/auckland/live/?view=3d">Auckland Live in 3D</a>
+          <a href="/nz-planting-studio/">Planting studio</a>
+          <a href="/architecture/#/planting">Full planting studio</a>
+          <a href="/waitemata-tides/tables/">Monthly tide tables</a>
+          <a href="https://assembl-waitemata-tides.pages.dev/">Waitematā tides, first edition</a>
+          <a href="/evidence/">Public evidence behind the models</a>
+          <a href="/catalogue/#archive">Archive: older and unfinished pages</a>
+        </nav>
+      </details>
     </div>
-    <p class="foot__note">The flight is built from Toitū Te Whenua LINZ open data: <a href="https://github.com/linz/elevation">New Zealand LiDAR 1 m DSM and DEM</a> (Auckland Part 1 LiDAR, captured 30 April to 27 June 2024, licensed by Regional Software Holdings Limited) and <a href="https://nz-imagery.s3.ap-southeast-2.amazonaws.com/auckland/auckland_2024_0.075m/rgb/2193/collection.json">Auckland 0.075 m Urban Aerial Photos (2024–2025)</a> (licensed by Auckland Council). Sourced from Toitū Te Whenua LINZ and licensed by Regional Software Holdings Limited and Auckland Council for re-use under the <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International licence</a>. Heights are reduced to 4 m and 2 m away from the tree, and coloured from the photos. A survey from the air, not a site survey. Tide heights are LINZ predictions, CC BY 4.0. Simulations use fictional or example data.</p>
-    <p class="foot__base mono">Built by assembl in <span lang="mi">Tāmaki Makaurau</span> Auckland.</p>
+    <p class="foot mono"><span>© 2026 assembl · <span lang="mi">Tāmaki Makaurau</span>, Aotearoa</span><span><a href="https://www.assembl.co.nz/#services">What we do</a><a href="https://www.assembl.co.nz/privacy/">Privacy</a><a href="https://www.assembl.co.nz/terms/">Terms</a></span></p>
   </footer>
 </body>
 </html>
