@@ -20,9 +20,9 @@ const G = 9.81;
 // pyrotechnic colours, linear RGB at unit brightness (metal salts: strontium red, barium green, copper blue, sodium
 // gold, titanium/magnesium white). Kept slightly dirty, the way real stars are.
 export const COL = {
-  white: [1.0, 0.95, 0.86], silver: [0.86, 0.92, 1.0], gold: [1.0, 0.62, 0.22], amber: [1.0, 0.48, 0.12], char: [1.0, 0.36, 0.08],
-  red: [1.0, 0.09, 0.06], green: [0.18, 1.0, 0.28], blue: [0.16, 0.32, 1.0], purple: [0.62, 0.16, 1.0], pink: [1.0, 0.26, 0.5],
-  aqua: [0.2, 0.9, 0.85], lemon: [1.0, 0.9, 0.3], orange: [1.0, 0.36, 0.08], rose: [0.93, 0.5, 0.56],
+  white: [1.0, 0.93, 0.8], silver: [0.78, 0.88, 1.0], gold: [1.0, 0.58, 0.16], amber: [1.0, 0.44, 0.09], char: [1.0, 0.3, 0.05],
+  red: [1.0, 0.05, 0.07], green: [0.05, 1.0, 0.26], blue: [0.1, 0.28, 1.0], purple: [0.5, 0.1, 1.0], pink: [1.0, 0.16, 0.5],
+  aqua: [0.08, 0.86, 1.0], lemon: [1.0, 0.86, 0.2], orange: [1.0, 0.3, 0.04], rose: [0.93, 0.42, 0.5],
 };
 const mul = (c, s) => [c[0] * s, c[1] * s, c[2] * s];
 
@@ -60,7 +60,7 @@ export function buildShow({ barges = true, density = 1, seed = 20261231 } = {}) 
   const base = TOWER.ground, tx = TOWER.x, tz = TOWER.z;
   const star = (o, v, t, life, c1, c2, drag, grav, size, trail, kind = KIND.star, pAge = 0, pDrag = 1) => bank(stars, t).push(o, v, t, life, c1, c2, drag, grav, size, trail, kind, r(), pAge, pDrag);
   const mote = (o, v, t, life, c1, c2, drag, grav, size, kind = KIND.ember, pAge = 0, pDrag = 1) => bank(dust, t).push(o, v, t, life, c1, c2, drag, grav, size, 0, kind, r(), pAge, pDrag);
-  const flash = (o, t, c, power) => { bank(dust, t).push(o, [0, 0, 0], t, 0.16, mul(c, 3.5 * power), mul(c, 1.5), 1, 0, 30 * Math.sqrt(power), 0, KIND.flash, r()); bursts.push({ t, x: o[0], y: o[1], z: o[2], c, power }); };
+  const flash = (o, t, c, power) => { bursts.push({ t, x: o[0], y: o[1], z: o[2], c, power }); }; // the break lights the city, the smoke and the water
   const puff = (o, t, size, n = 2) => { for (let i = 0; i < n; i++) smoke.push({ t: t + r() * 0.4, x: o[0] + (r() - 0.5) * size, y: o[1] + (r() - 0.5) * size * 0.6, z: o[2] + (r() - 0.5) * size, size: size * (0.7 + r() * 0.6), life: 26 + r() * 22, seed: r() }); };
   const sound = (kind, t, o, size) => sounds.push({ kind, t, x: o[0], y: o[1], z: o[2], size });
 
@@ -94,7 +94,7 @@ export function buildShow({ barges = true, density = 1, seed = 20261231 } = {}) 
         tail(o, v, t, lf, drag * 0.92, 0.42, col, kam ? 0.17 : 0.2, 1.5, kam ? 2.4 : 1.7, KIND.glitter, 0.25);
       }
     } else if (style === 'ring') {
-      const n = N(84 * big), tilt = opt.tilt ?? r() * 1.2 - 0.6, yaw = opt.yaw ?? r() * 6.28, ct = Math.cos(tilt), stl = Math.sin(tilt), cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const n = N(84 * big), tilt = opt.tilt ?? 0.95 + r() * 0.3, yaw = opt.yaw ?? -0.5 + r() * 1.0, ct = Math.cos(tilt), stl = Math.sin(tilt), cy = Math.cos(yaw), sy = Math.sin(yaw);
       for (let i = 0; i < n; i++) {
         const a = i / n * 6.2832, x = Math.cos(a), z = Math.sin(a), y = z * stl, z2 = z * ct, s = v0 * (0.99 + r() * 0.02);
         star(o, [(x * cy - z2 * sy) * s, y * s, (x * sy + z2 * cy) * s], t, 2.6 + big * 0.6, mul(c, 10), mul(c2, 2.5), drag, 0.5, 2.8, 0.024);
@@ -201,7 +201,7 @@ export function buildShow({ barges = true, density = 1, seed = 20261231 } = {}) 
     for (let i = 0; i < n; i++) { const lv = ['pod', 'deck', 'crown', 'mast1', 'mast2', 'mast3'][i % 6], o = at(lv, r() * 6.2832); o[1] += (r() - 0.5) * 16; star(o, [0, 0, 0], t + r() * dur * 0.4, dur * (0.5 + r() * 0.5), mul(c, 5), mul(c, 4), 1, 0.004, 2.0, 0, KIND.strobe); }
   }
   // a small shell thrown up from the mast tip
-  function towerShell(t, style, c, R = 62, up = 110, opt) { const o = [tx + (r() - 0.5) * 70, base + 328 + up * 0.9 + r() * 50, tz + (r() - 0.5) * 70]; shell(t, o, style, c, R * 1.35, opt); }
+  function towerShell(t, style, c, R = 62, up = 110, opt, spread = 70) { const o = [tx + (r() - 0.5) * spread, base + 328 + up * 0.9 + r() * 50, tz + (r() - 0.5) * spread]; shell(t, o, style, c, R * 1.35, opt); }
 
   // ------------------------------------------------------------------------------------------ barges (imagined)
   // Three barges on the Waitematā north of the wharves. Not part of the real New Year show; an option in the page.
@@ -211,6 +211,26 @@ export function buildShow({ barges = true, density = 1, seed = 20261231 } = {}) 
 
   // ------------------------------------------------------------------------------------------ the programme
   const pick = (a) => a[Math.floor(r() * a.length)];
+  // keep the sky busy: a steady run of shells at mixed heights with tower comets between them
+  function fill(t0, t1, every, palette, styles) {
+    let n = 0;
+    for (let t = t0; t < t1; t += every * (0.7 + r() * 0.6), n++) {
+      const c = pick(palette), d = pick(palette), st = pick(styles), opt = { core: COL.white, c2: d };
+      if (barges) { const b = n % 3, o = [BARGES[b][0] + (r() - 0.5) * 460, 140 + r() * 250, BARGES[b][2] + (r() - 0.5) * 180]; lifted(t, BARGES[b], o, st, c, 62 + r() * 62, opt); }
+      else towerShell(t, st, c, 46 + r() * 26, -40 + r() * 230, opt, 330);
+      if (n % 3 === 1) fan(t + 0.35, pick(['mast1', 'mast2', 'mast3']), r() * 6.28, { c: d, n: 5 + Math.floor(r() * 4), spread: 1.4 + r() });
+      else if (n % 3 === 2) ringShot(t + 0.35, pick(['pod', 'deck', 'crown']), { n: 10 + Math.floor(r() * 8), speed: 80 + r() * 30, c: d, elev: r() * 0.6, phase: r() });
+    }
+  }
+  // a run of shells marching across the harbour (or stacked over the tower), with the tower answering
+  function salvo(t, palette, style = 'peony') {
+    for (let i = 0; i < 9; i++) {
+      const c = palette[i % palette.length], tt = t + i * 0.16;
+      if (barges) lifted(tt, BARGES[Math.min(2, Math.floor(i / 3))], [-2620 + i * 190, 190 + 110 * Math.sin(i / 8 * Math.PI), -1050 + (r() - 0.5) * 80], i % 3 === 1 ? 'pistil' : style, c, 92, { core: COL.white, c2: c });
+      else towerShell(tt, i % 3 === 1 ? 'pistil' : style, c, 56, -20 + i * 26, { core: COL.white, c2: c }, 420);
+    }
+    midnight(t + 0.9, palette[0], palette[1 % palette.length]);
+  }
   // countdown: one ring a second, climbing the tower, 10 down to 1
   const climb = ['pod', 'pod', 'deck', 'pod', 'deck', 'crown', 'deck', 'crown', 'mast1', 'mast2'];
   for (let i = 0; i < 10; i++) ringShot(i + 0.02, climb[i], { n: 8 + i, speed: 62 + i * 5, c: i % 2 ? COL.silver : COL.white, phase: i * 0.4, life: 1.1, elev: 0.1 + i * 0.03 });
@@ -233,7 +253,7 @@ export function buildShow({ barges = true, density = 1, seed = 20261231 } = {}) 
     else if (k === 3) { mine(t, 'crown', COL.gold, { c2: COL.white }); towerShell(t + 1.1, 'chrys', COL.silver, 66); }
     else if (k === 4) { ringShot(t, 'pod', { n: 14, speed: 88, c: COL.white }); ringShot(t + 0.5, 'deck', { n: 14, speed: 88, c: COL.gold, elev: 0.3, phase: 0.22 }); ringShot(t + 1.0, 'crown', { n: 14, speed: 88, c: COL.white, elev: 0.6 }); }
     else { fan(t, 'mast2', 1.0, { n: 9, spread: 2.4, c: COL.gold, stagger: 0.07 }); towerShell(t + 0.9, 'brocade', COL.gold, 70); }
-    harbour(t + 0.6, k % 3, pick(['chrys', 'peony', 'brocade']), pick([COL.gold, COL.silver, COL.white]), 96 + r() * 30, 240);
+    harbour(t + 0.6, k % 3, pick(['chrys', 'peony', 'brocade']), pick([COL.gold, COL.silver, COL.amber]), 96 + r() * 30, 240);
     harbour(t + 2.3, (k + 1) % 3, pick(['chrys', 'pistil']), pick([COL.silver, COL.gold]), 90 + r() * 30, 260, { core: COL.gold });
     harbour(t + 1.4, (k + 2) % 3, pick(['peony', 'crackle', 'palm']), pick([COL.gold, COL.white]), 85 + r() * 30, 220);
     if (k % 2) towerShell(t + 2.8, pick(['peony', 'chrys']), pick([COL.gold, COL.silver]), 60, 90);
@@ -274,7 +294,7 @@ export function buildShow({ barges = true, density = 1, seed = 20261231 } = {}) 
   sparkle(183, 9); sparkle(214, 8, COL.silver);
   t = 182.5;
   while (t < 241) {
-    const k = Math.floor((t - 182) / 3) % 6, c = pick([COL.white, COL.lemon, COL.pink, COL.aqua, COL.green, COL.red]);
+    const k = Math.floor((t - 182) / 3) % 6, c = pick([COL.purple, COL.lemon, COL.pink, COL.aqua, COL.green, COL.red]);
     if (k === 0) ringShot(t, 'pod', { n: 24, speed: 110, c: COL.white, breakC: c, glit: true });
     else if (k === 1) towerShell(t, 'crackle', COL.gold, 74, 110);
     else if (k === 2) { ringShot(t, 'deck', { n: 16, speed: 95, c, elev: 0.25, sweep: 0.8 }); ringShot(t + 0.9, 'crown', { n: 16, speed: 95, c: COL.white, elev: 0.6, sweep: -0.8 }); }
@@ -305,6 +325,14 @@ export function buildShow({ barges = true, density = 1, seed = 20261231 } = {}) 
     towerShell(tt + 0.4, 'kamuro', COL.gold, 92, 150);
   }
   towerShell(288.6, 'pistil', COL.white, 100, 170, { core: COL.gold }); sparkle(288, 7);
+
+  // the steady run under every act, and a salvo where each act turns over
+  fill(13.5, 61, 1.25, [COL.gold, COL.silver, COL.amber, COL.lemon], ['chrys', 'peony', 'brocade', 'palm', 'pistil']);
+  fill(63, 121, 1.1, [COL.red, COL.green, COL.purple, COL.aqua, COL.pink, COL.blue, COL.lemon], ['peony', 'pistil', 'ring', 'chrys', 'peony']);
+  fill(123, 181, 1.5, [COL.gold, COL.amber], ['willow', 'brocade', 'palm', 'chrys']);
+  fill(183, 241, 1.05, [COL.aqua, COL.pink, COL.green, COL.red, COL.purple, COL.lemon, COL.silver], ['crackle', 'crossette', 'peony', 'ring', 'pistil', 'strobe']);
+  fill(242, 284, 0.6, [COL.red, COL.green, COL.purple, COL.aqua, COL.pink, COL.gold, COL.lemon], ['peony', 'pistil', 'chrys', 'ring', 'crackle']);
+  salvo(60.6, [COL.gold, COL.silver]); salvo(120.6, [COL.red, COL.pink, COL.purple, COL.aqua, COL.green]); salvo(181, [COL.gold, COL.amber], 'chrys'); salvo(240.4, [COL.aqua, COL.pink, COL.lemon, COL.green]);
 
   // ------------------------------------------------------------------------------------------ pack
   const pack = (set) => set.map((b, i) => b && b.n ? { t0: i * CHUNK, t1: (i + 1) * CHUNK + b.maxLife, count: b.n, data: b.a.subarray(0, b.n * STRIDE) } : null).filter(Boolean);

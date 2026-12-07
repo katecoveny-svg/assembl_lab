@@ -23,6 +23,8 @@ On screen: the LINZ / Auckland Council CC BY 4.0 line is always visible. OpenStr
 The look and the idea of "where it looks best" follow Re:Earth's Sumida River fireworks demo (Eukarya). Nothing was copied
 from it: the demo page could not be fetched from the build machine, so its code and licence were never read.
 
+**For Kate to decide:** Open-Meteo's key-less service is free for non-commercial use only. The lab is a free demonstration today, so the page uses it as the other lab pages do. If this page is ever used commercially (a paid product, a sponsor's event page), it needs a paid Open-Meteo plan or another wind source first. Until then nothing breaks if the feed is switched off: the page says so and uses the typical south-westerly.
+
 ## The sums
 
 - **Distance** is the straight line from the viewer's eyes (ground + 1.7 m) to the tower's main pod (190 m up).
@@ -44,8 +46,10 @@ from it: the demo page could not be fetched from the build machine, so its code 
 - The 32 m ground grid rounds off summits and cliffs: Maungawhau reads about 186 m here against 196 m surveyed, and
   Takaparawhau's cliff top reads low. Outside the central 3.4 km there is no LiDAR, so trees and small buildings near a
   spot are not in the sight-line check.
-- OSM building heights are mapped heights or a 5 m default, not surveyed. Queens Wharf's result (most of the tower hidden
-  behind downtown towers) depends on them and on the LiDAR grid; a few steps along the wharf can change it.
+- OSM building heights are mapped heights or a 5 m default, not surveyed. The Queens Wharf spot is the open north end of
+  the wharf, about 1.1 km from the tower. From there a downtown tower about 710 m along the sight line (144 m in the LiDAR
+  grid) hides the tower below about 220 m; the crown, the mast and the upper shots show. A few steps along the wharf can
+  change it.
 - Shell sizes, colours and timings are plausible, not taken from any real firing plan. Sound is synthesised.
 - Cloud cover from the feed thins the stars; rain is not drawn.
 - Checked in headless Chromium with software rendering only. Not yet checked on a real GPU, a phone or Safari.
