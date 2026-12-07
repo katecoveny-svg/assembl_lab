@@ -239,7 +239,7 @@ function widePose() {
   const fov = portrait() ? 76 : 60, n = S.mat ? S.mat.now : { altitude: 12, azimuth: 55 };
   const up = n.altitude > -2;
   const az = up ? n.azimuth + (portrait() ? 0 : 5) : (S.mat && S.mat.riseAz != null ? S.mat.riseAz : 58);
-  const low = portrait() ? 0.32 : 0.22;                          // how far up the frame the horizon sits
+  const low = portrait() ? 0.27 : 0.22;                          // how far up the frame the horizon sits
   const alt = up ? Math.max(low * fov, n.altitude - 0.2 * fov) : low * fov;
   return { az, alt, fov };
 }
@@ -1151,7 +1151,8 @@ function frame(now) {
   const still = STILL != null, anim = !reduced() && !still;
   // fill the Milky Way a slice at a time
   if (G.mwGen && G.mwDone < G.mwGen.n) {
-    const done = G.mwGen.next(still ? 400 : 7), filled = G.mwGen.filled, pos = G.mw.geometry.getAttribute('position');
+    const done = G.mwGen.next(still ? 400 : Math.max(7, dt * 350)),   // a slow device gives each slice longer, so the band still arrives
+     filled = G.mwGen.filled, pos = G.mw.geometry.getAttribute('position');
     for (let i = G.mwDone * 3; i < filled * 3; i++) pos.array[i] = G.mwGen.pos[i] * 20000;
     pos.needsUpdate = true; G.mw.geometry.getAttribute('color').needsUpdate = true; G.mw.geometry.getAttribute('aux').needsUpdate = true;
     G.mwDone = filled; G.mw.geometry.setDrawRange(0, filled); needs = true;
