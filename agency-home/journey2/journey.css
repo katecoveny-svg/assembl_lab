@@ -1,4 +1,4 @@
-/* assembl homepage journey (r11): one scroll-tied spine. cave -> garden -> architecture -> inside -> aquarium -> business -> start.
+/* assembl homepage journey (r12): one scroll-tied spine. cave -> garden -> architecture -> inside -> aquarium -> business -> Matariki sky -> start.
    Palette: deep plum #240B21, muted plum #654A4E, dusty rose #916A70, chalk #F5F1F2, paper #FFFDFB. */
 :root {
   --plum: #240B21; --plum-2: #654A4E; --rose: #916A70; --chalk: #F5F1F2; --paper: #FFFDFB;
@@ -211,3 +211,32 @@ html:not(.js) .track, html:not(.js) .chapters, html:not(.js) .build { display: n
 /* chapter panels sit on a bright world: a denser plum glass keeps the words readable */
 .chap.glass { background: linear-gradient(180deg, rgba(42, 18, 38, 0.80), rgba(24, 9, 22, 0.76)); }
 .lede, .chap h2, .band h2, .close h2, .chap-p, .band-p { text-wrap: balance; }
+
+/* 07 the ending at night (r12): the lab's own Matariki sky, pinned while scroll drives it from the wide pre-dawn sky over
+   the water in to the cluster in 3D. The veil darkens the day into it from the band above; the plum veil fades it into the
+   close below. Veils, panel and the sky's t are all set from scroll position by the script (no timers), so they reverse. */
+.sky-chap { position: relative; height: 420vh; color: var(--chalk);
+  background: linear-gradient(180deg, var(--ink) 0, var(--ink) calc(100% - 90vh), var(--plum) calc(100% - 40vh)); }
+/* svh: the whole sky, its credit line included, stays above a phone's browser bar */
+.sky-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.sky-layer { position: absolute; inset: 0; background: #0b0609; }
+.sky-layer iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; opacity: 0; transition: opacity 0.9s ease; background: transparent; }
+.sky-layer iframe.ready { opacity: 1; }
+.sky-veil, .sky-plum { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
+.sky-veil { background: var(--chalk); }
+.sky-plum { background: var(--plum); opacity: 0; }
+/* the panel sits in the pin, raised clear of the sky's own credit line along the bottom edge (a licence requirement) */
+.chap.sky-panel { position: absolute; z-index: 3; bottom: clamp(44px, 6.5vh, 64px); }
+/* the star-data credit for the still; the live sky prints its own in the same place, so this one goes once it is up */
+.sky-credit { position: absolute; z-index: 1; left: 12px; right: 12px; bottom: 10px; margin: 0; font-size: 9.5px; line-height: 1.35; letter-spacing: 0.02em; text-transform: none; color: rgba(214, 222, 240, 0.72); text-shadow: 0 1px 4px rgba(3, 6, 15, 0.95); pointer-events: none; transition: opacity 0.6s ease; }
+.sky-credit.off { opacity: 0; }
+html:not(.js) .sky-chap { height: auto; }
+html:not(.js) .sky-pin { position: relative; }
+html:not(.js) .sky-veil { display: none; }
+html:not(.js) .chap.sky-panel { opacity: 1; visibility: visible; }
+@media (max-width: 640px) {
+  .sky-chap { height: 360vh; }
+  .chap.sky-panel { left: 12px; right: 12px; bottom: max(46px, calc(env(safe-area-inset-bottom) + 36px)); }
+  .sky-credit { font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) { .sky-layer iframe, .sky-credit { transition: none; } }
