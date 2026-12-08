@@ -1271,7 +1271,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
     cladding: 'cedar',
     joinery: 'bronze',
     layout: 'lounge',
-    sunHour: 17.4, // Golden hour raking diagonal cedar brise-soleil bars across travertine & mirror pool
+    sunHour: 14.2, // opens in calm early-afternoon daylight (the lab's bright look); the slider still reaches golden hour and dusk
     sectionPct: 0,
     lidar: false,
     raytrace: false,
@@ -1291,24 +1291,11 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
         </div>
         <div class="arch-stage-scrim"></div>
 
-        <!-- Whisper-minimal top bar -->
-        <div class="arch-stage-top">
-          <div class="arch-stage-brand">
-            <p class="arch-stage-eyebrow">Aotearoa 3D Studio</p>
-            <h1 class="arch-stage-title">Walk the architecture.</h1>
-          </div>
-          <div class="arch-stage-actions">
-            <label class="arch-pill" tabindex="0" title="Drop or choose a 2D Plan, Multi-Sheet PDF, IFC or GLB">
-              <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.ifc,.glb,.gltf,.json" hidden data-stage-file />
-              <span>+ Drop Plan / IFC / GLB</span>
-            </label>
-            <a class="arch-pill" href="/landscape/" title="Paint photorealistic 3D Aotearoa native planting beds on studio or real LINZ land">Native Landscape ↗</a>
-            <a class="arch-pill is-primary" href="${DROP_URL}?from=ops" data-stage-open-studio>Open 3D Studio ↗</a>
-            <button type="button" class="arch-pill arch-icon-pill" data-stage-fs aria-pressed="${opts.fullPage ? 'true' : 'false'}" title="Toggle fullscreen 3D">${opts.fullPage ? 'Exit' : '⛶'}</button>
-          </div>
-        </div>
+        <!-- the scene's chrome: plum glass, the lab's look (immersive-stage.css). One panel, one bar, the rest under Options -->
+        <button type="button" class="arch-fs" data-stage-fs aria-pressed="${opts.fullPage ? 'true' : 'false'}" title="Full screen 3D">${opts.fullPage ? 'Exit' : '<span aria-hidden="true">⛶</span><span class="vh">Full screen</span>'}</button>
+        <p class="arch-credit">Drawn live in your browser. Not a photograph.</p>
 
-        <div class="arch-walk-hint" aria-live="polite">1.68 m Walk · WASD / Arrows to move · Drag to look · Esc to orbit</div>
+        <div class="arch-walk-hint" aria-live="polite">Walk at 1.68 m · WASD or arrows to move · drag to look · Esc to orbit</div>
 
         <div class="arch-rt-badge" data-raytrace-badge hidden role="status" aria-live="polite">
           <span class="arch-rt-dot" aria-hidden="true"></span>
@@ -1316,50 +1303,66 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
           <button type="button" class="arch-rt-save" data-raytrace-save title="Save current path-traced render as PNG">Save PNG</button>
         </div>
 
-        <!-- Compact tactile bottom instrument bar -->
+        <div class="arch-stage-panel">
+          <p class="arch-stage-eyebrow"><span>Aotearoa 3D studio</span> A sample coastal pavilion</p>
+          <h1 class="arch-stage-title">Walk the architecture.</h1>
+          <p class="arch-stage-lede">Turn round the pavilion, step inside and move the sun. Bring your own plan, IFC or GLB and it is built in 3D.</p>
+          <div class="arch-stage-actions">
+            <a class="arch-pill is-primary" href="${DROP_URL}?from=ops" data-stage-open-studio>Open 3D Studio ↗</a>
+            <label class="arch-pill" tabindex="0" title="Drop or choose a plan image, PDF set, IFC or GLB">
+              <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.ifc,.glb,.gltf,.json" hidden data-stage-file />
+              <span>+ Drop a plan, IFC or GLB</span>
+            </label>
+            <a class="arch-quiet" href="/landscape/" title="Paint Aotearoa native planting beds on studio or real LINZ land">Native landscape ↗</a>
+          </div>
+        </div>
+
         <div class="arch-stage-bar-wrap">
-          <div class="arch-stage-bar" role="toolbar" aria-label="3D architectural controls">
-            <div class="arch-bar-cluster" role="group" aria-label="Camera views">
+          <div class="arch-stage-bar" role="toolbar" aria-label="3D view controls">
+            <div class="arch-bar-cluster arch-views" role="group" aria-label="Camera views">
               ${SHOTS.map((s, i) => `<button type="button" class="arch-shot-btn" data-shot="${s.id}" aria-pressed="${i === 0 ? 'true' : 'false'}">${s.label}</button>`).join('')}
-              <button type="button" class="arch-walk-btn" data-walk-btn aria-pressed="false" title="Toggle 1.68 m collision-aware first-person walkthrough (WASD / Arrows + drag to look)">Walk</button>
+              <button type="button" class="arch-walk-btn" data-walk-btn aria-pressed="false" title="Walk through at 1.68 m eye height (WASD or arrows, drag to look)">Walk</button>
             </div>
 
-            <span class="arch-bar-sep" aria-hidden="true"></span>
-
-            <div class="arch-bar-cluster arch-swatch-group" role="group" aria-label="Exterior material palette">
-              ${Object.entries(STAGE_SPECS.cladding)
-                .map(([k, v]) => `<button type="button" class="arch-swatch-btn" data-cladding="${k}" style="background:${v.swatch}" aria-label="${v.label}" title="${v.label}" aria-pressed="${k === state.cladding ? 'true' : 'false'}"></button>`)
-                .join('')}
-            </div>
-
-            <div class="arch-bar-cluster" role="group" aria-label="Interior programme">
-              ${Object.entries(STAGE_SPECS.layout)
-                .map(([k, v]) => `<button type="button" class="arch-mode-btn" data-layout="${k}" title="${v.label}" aria-pressed="${k === state.layout ? 'true' : 'false'}">${v.short}</button>`)
-                .join('')}
-            </div>
-
-            <span class="arch-bar-sep" aria-hidden="true"></span>
-
-            <label class="arch-slider-ctl" for="archSunSlider" title="Scrub New Zealand solar path (06:30 to 20:30)">
-              <span data-sun-lbl>${fmtHour(state.sunHour)}</span>
+            <label class="arch-slider-ctl arch-sun" for="archSunSlider" title="Move the sun through a New Zealand summer day (06:30 to 20:30)">
+              <span class="arch-k">Sun</span><span data-sun-lbl>${fmtHour(state.sunHour)}</span>
               <input type="range" id="archSunSlider" min="6.5" max="20.5" step="0.1" value="${state.sunHour}" data-sun-slider />
             </label>
 
-            <label class="arch-slider-ctl" for="archSecSlider" title="Slice live 3D architectural section plane">
-              <span>Section</span>
-              <input type="range" id="archSecSlider" min="0" max="100" step="1" value="0" data-sec-slider />
-            </label>
-
-            <button type="button" class="arch-mode-btn" data-lidar-btn aria-pressed="false" title="Toggle 1 m LINZ LiDAR elevation contours & parcel boundary">LiDAR</button>
-            <button type="button" class="arch-mode-btn arch-raytrace-btn" data-raytrace-btn aria-pressed="false" title="Toggle progressive GPU path tracing (Cycles-style global illumination & reflections)">✦ Raytrace</button>
-
-            <button type="button" class="arch-delta-pill" popovertarget="archSpecPopover" data-delta-pill title="View live NZD cost, joinery & lead-time breakdown">${tel0.compactText}</button>
+            <details class="arch-more">
+              <summary>Options</summary>
+              <div class="arch-more-in">
+                <p class="arch-k">Cladding</p>
+                <div class="arch-bar-cluster arch-swatch-group" role="group" aria-label="Exterior cladding">
+                  ${Object.entries(STAGE_SPECS.cladding)
+                    .map(([k, v]) => `<button type="button" class="arch-swatch-btn" data-cladding="${k}" style="background:${v.swatch}" aria-label="${v.label}" title="${v.label}" aria-pressed="${k === state.cladding ? 'true' : 'false'}"></button>`)
+                    .join('')}
+                </div>
+                <p class="arch-k">Inside</p>
+                <div class="arch-bar-cluster" role="group" aria-label="Interior layout">
+                  ${Object.entries(STAGE_SPECS.layout)
+                    .map(([k, v]) => `<button type="button" class="arch-mode-btn" data-layout="${k}" title="${v.label}" aria-pressed="${k === state.layout ? 'true' : 'false'}">${v.short}</button>`)
+                    .join('')}
+                </div>
+                <label class="arch-slider-ctl" for="archSecSlider" title="Cut a live section through the model">
+                  <span class="arch-k">Section</span>
+                  <input type="range" id="archSecSlider" min="0" max="100" step="1" value="0" data-sec-slider />
+                </label>
+                <div class="arch-bar-cluster" role="group" aria-label="Layers and rendering">
+                  <button type="button" class="arch-mode-btn" data-lidar-btn aria-pressed="false" title="Show contour lines and a parcel edge: a drawn effect on this sample, not survey data">Contours</button>
+                  <button type="button" class="arch-mode-btn arch-raytrace-btn" data-raytrace-btn aria-pressed="false" title="Progressive GPU path tracing: global light and reflections, slower">✦ Raytrace</button>
+                </div>
+                <p class="arch-k">Sample figures</p>
+                <button type="button" class="arch-delta-pill" popovertarget="archSpecPopover" data-delta-pill title="Sample cost and lead-time differences for these choices: illustrative, not a price">${tel0.compactText}</button>
+                <p class="arch-fine">Illustrative sample figures for comparing choices. Not a price, quote or programme.</p>
+              </div>
+            </details>
           </div>
         </div>
 
         <!-- On-demand specification & programme popover -->
         <div id="archSpecPopover" class="arch-spec-popover" popover>
-          <div class="arch-pop-kicker">Illustrative NZ Spec &amp; Programme</div>
+          <div class="arch-pop-kicker">Sample figures · illustrative, not a price</div>
           <div class="arch-pop-grid">
             <div>
               <div class="arch-pop-val" data-pop-cost>${tel0.deltaText}</div>
@@ -1443,7 +1446,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
     state.fullscreen = !state.fullscreen;
     root.classList.toggle('is-fullscreen', state.fullscreen);
     e.currentTarget.setAttribute('aria-pressed', String(state.fullscreen));
-    e.currentTarget.textContent = state.fullscreen ? 'Exit' : '⛶';
+    e.currentTarget.innerHTML = state.fullscreen ? 'Exit full screen' : '<span aria-hidden="true">⛶</span><span class="vh">Full screen</span>';
     setTimeout(onResize, 30);
   });
 
@@ -2914,8 +2917,11 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
       }
 
       // Camera, Orbit & True 1.68 m First-Person Walk Controller
-      const camCur = { eye: new THREE.Vector3(...SHOTS[0].eye), look: new THREE.Vector3(...SHOTS[0].look) };
-      const camGoal = { eye: new THREE.Vector3(...SHOTS[0].eye), look: new THREE.Vector3(...SHOTS[0].look) };
+      // a tall or square frame (a phone) stands further back for the outside shots, so the whole pavilion is in view
+      const narrowFrame = () => { const p = canvas.parentElement; return !!p && p.clientWidth / Math.max(1, p.clientHeight) < 1.2; };
+      const shotEye = (s) => { const e = new THREE.Vector3(...s.eye); if (s.id !== 'interior' && narrowFrame()) { const l = new THREE.Vector3(...s.look); e.sub(l).multiplyScalar(1.55).add(l); } return e; };
+      const camCur = { eye: shotEye(SHOTS[0]), look: new THREE.Vector3(...SHOTS[0].look) };
+      const camGoal = { eye: shotEye(SHOTS[0]), look: new THREE.Vector3(...SHOTS[0].look) };
       const walkState = {
         x: 6.4,
         z: 7.4,
@@ -3055,6 +3061,10 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
         const h = Math.max(1, canvas.parentElement.clientHeight);
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
+        // wide screens: shift the picture (not the orbit) so the house sits right of the panel, bottom left
+        const panel = root.querySelector('.arch-stage-panel');
+        const free = w > 1100 && panel && !state.fullscreen ? Math.min(0.09, (panel.getBoundingClientRect().right - root.getBoundingClientRect().left) / w / 3.4) : 0;
+        camera.filmOffset = free ? -free * camera.aspect * 2 * Math.tan((camera.fov * Math.PI) / 360) * camera.getFilmWidth() : 0;
         camera.updateProjectionMatrix();
         if (ptCtrl) {
           ptCtrl.resize?.(w, h);
@@ -3369,7 +3379,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
           const s = SHOTS.find((x) => x.id === id) ?? SHOTS[0];
           state.shot = s.id;
           if (state.walking) sceneApi.setWalk(false);
-          camGoal.eye.set(...s.eye);
+          camGoal.eye.copy(shotEye(s));
           camGoal.look.set(...s.look);
           root.querySelectorAll('[data-shot]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.shot === s.id)));
         },

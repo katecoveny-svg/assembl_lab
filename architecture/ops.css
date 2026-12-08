@@ -810,3 +810,41 @@ select[data-status]:disabled { opacity: .6; cursor: default; }
   .pcomp-act { justify-content: flex-start; }
   .pslim-n { gap: 14px; }
 }
+
+/* ---- design pass (Dec 2026): the header and the truth line in the lab's look (/lab/ui/assembl-lab.css values) --------
+   Calm paper, deep plum words, the workspace links as pills (the current one filled plum), one scrolling row on a
+   phone so no label breaks inside a word. The sketch look keeps its own rules. */
+html:not([data-theme="sketch"]) .top { background: var(--paper); border-bottom: 1px solid rgba(36, 11, 33, .08); }
+html:not([data-theme="sketch"]) .word { color: #240B21; font-weight: 600; letter-spacing: -.045em; }
+html:not([data-theme="sketch"]) .kick { color: #916A70; }
+html:not([data-theme="sketch"]) .me input { border-radius: 999px; padding: 0 14px; border: 1px solid rgba(36, 11, 33, .18); background: #fff; color: #240B21; }
+.top-in { padding-bottom: 8px; }
+.bar { border-top: 0; gap: 4px; }
+html:not([data-theme="sketch"]) .bar a { border-radius: 999px; color: #654A4E; font-weight: 500; }
+html:not([data-theme="sketch"]) .bar a:hover { background: #F5F1F2; color: #240B21; }
+html:not([data-theme="sketch"]) .bar a[aria-current="page"] { background: #240B21; color: #F5F1F2; box-shadow: none; }
+.bar a .nav-ic { color: inherit; }
+html:not([data-theme="sketch"]) .truth { background: #F5F1F2; color: #654A4E; border-bottom: 1px solid rgba(36, 11, 33, .06); font-size: 10.5px; letter-spacing: .04em; padding: 6px var(--pad); }
+@media (min-width: 761px) {
+  .bar { margin: 8px 0 0; padding: 0; }
+  .bar a { min-height: 38px; padding: 0 14px 0 11px; font-size: 14px; }
+  .bar a .nav-ic, .bar a .nav-ic > svg { width: 18px; height: 18px; }
+}
+@media (max-width: 760px) {
+  .top-in { grid-template-columns: minmax(0, 1fr) auto; }
+  .me input { width: 132px; }
+  .bar { display: flex; overflow-x: auto; scrollbar-width: none; margin: 8px calc(-1 * var(--pad)) 0; padding: 0 var(--pad) 2px; -webkit-overflow-scrolling: touch; }
+  .bar::-webkit-scrollbar { display: none; }
+  .bar a { flex: 0 0 auto; flex-direction: row; gap: 6px; min-height: 40px; padding: 0 13px 0 10px; font-size: 13.5px; white-space: nowrap; overflow-wrap: normal; }
+  .bar a .nav-ic, .bar a .nav-ic > svg { width: 18px; height: 18px; }
+}
+/* design pass: the projects page in the lab's paper look: plain paper, the one rounded white card, plum buttons */
+html:not([data-theme="sketch"]) body { background-image: none; }
+html:not([data-theme="sketch"]) .ptile { border: 1px solid rgba(36, 11, 33, .09); border-radius: 18px; background: #fff; box-shadow: 0 4px 18px rgba(36, 11, 33, .04); overflow: hidden; }
+html:not([data-theme="sketch"]) .ptile.new { border-style: dashed; border-color: rgba(36, 11, 33, .2); background: transparent; box-shadow: none; }
+html:not([data-theme="sketch"]) .ptile input, html:not([data-theme="sketch"]) .ptile .btn { border-radius: 12px; }
+html:not([data-theme="sketch"]) .ptile .btn.solid { background: #240B21; border-color: #240B21; color: #F5F1F2; border-radius: 999px; }
+html:not([data-theme="sketch"]) .hero h1 { color: #240B21; letter-spacing: -.045em; }
+html:not([data-theme="sketch"]) .hero > .label { color: #916A70; }
+html:not([data-theme="sketch"]) .bignums dd { color: #240B21; }
+html:not([data-theme="sketch"]) .pm { border: 1px solid rgba(36, 11, 33, .09); border-radius: 18px; background: #fff; box-shadow: 0 4px 18px rgba(36, 11, 33, .04); padding: 18px 20px; }
