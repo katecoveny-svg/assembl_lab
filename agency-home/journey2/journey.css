@@ -1,4 +1,4 @@
-/* assembl homepage journey (r12): one scroll-tied spine. cave -> garden -> architecture -> inside -> aquarium -> business -> Matariki sky -> start.
+/* assembl homepage journey (r13): one scroll-tied spine. cave -> garden -> architecture -> inside -> aquarium -> business -> Matariki sky -> start.
    Palette: deep plum #240B21, muted plum #654A4E, dusty rose #916A70, chalk #F5F1F2, paper #FFFDFB. */
 :root {
   --plum: #240B21; --plum-2: #654A4E; --rose: #916A70; --chalk: #F5F1F2; --paper: #FFFDFB;
@@ -156,7 +156,7 @@ html:not(.js) .track, html:not(.js) .chapters, html:not(.js) .build { display: n
 @media (max-width: 1020px) { .mood-bar { display: none; } }
 
 /* paper: the business layer and the close */
-.paper { position: relative; z-index: 20; background: var(--paper); color: var(--plum); }
+.paper { position: relative; z-index: 20; background: transparent; color: var(--plum); }
 .band { padding: clamp(56px, 8vw, 104px) var(--edge); }
 .band-inner { max-width: 1180px; margin: 0 auto; }
 @media (min-width: 981px) { .band, .close { padding-left: max(var(--edge), 68px); padding-right: max(var(--edge), 68px); } }
@@ -179,6 +179,11 @@ html:not(.js) .track, html:not(.js) .chapters, html:not(.js) .build { display: n
 .close h2 { margin: 0; max-width: 18ch; font-size: clamp(34px, 5vw, 64px); line-height: 1.02; letter-spacing: -0.045em; font-weight: 600; }
 .close-inner > p:not(.mono):not(.chap-k) { max-width: 56ch; margin: 18px 0 0; font-size: 17px; line-height: 1.55; color: rgba(245, 241, 242, 0.86); }
 .close .chap-actions { margin-top: 26px; }
+.pick { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; max-width: 720px; }
+.pick-chip { font: inherit; font-size: 16px; color: var(--chalk); background: rgba(245, 241, 242, 0.08); border: 1px solid rgba(245, 241, 242, 0.28); border-radius: 999px; padding: 12px 18px; min-height: 44px; cursor: pointer; transition: background 0.2s, color 0.2s, border-color 0.2s; }
+.pick-chip:hover { border-color: rgba(245, 241, 242, 0.6); }
+.pick-chip[aria-pressed="true"] { background: var(--chalk); color: var(--plum); border-color: var(--chalk); }
+.pick-chip:focus-visible { outline: 2px solid var(--chalk); outline-offset: 3px; }
 .foot { max-width: 1240px; margin: clamp(56px, 8vw, 100px) auto 0; padding-top: 18px; border-top: 1px solid rgba(245, 241, 242, 0.16); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 10.5px; color: rgba(245, 241, 242, 0.7); }
 .foot a { margin-left: 18px; text-decoration: none; }
 .foot a:hover { text-decoration: underline; }
@@ -215,6 +220,7 @@ html:not(.js) .track, html:not(.js) .chapters, html:not(.js) .build { display: n
 /* 07 the ending at night (r12): the lab's own Matariki sky, pinned while scroll drives it from the wide pre-dawn sky over
    the water in to the cluster in 3D. The veil darkens the day into it from the band above; the plum veil fades it into the
    close below. Veils, panel and the sky's t are all set from scroll position by the script (no timers), so they reverse. */
+.sky-chap { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 38vh); mask-image: linear-gradient(to bottom, transparent 0, #000 38vh); }
 .sky-chap { position: relative; height: 420vh; color: var(--chalk);
   background: linear-gradient(180deg, var(--ink) 0, var(--ink) calc(100% - 90vh), var(--plum) calc(100% - 40vh)); }
 /* svh: the whole sky, its credit line included, stays above a phone's browser bar */
@@ -223,7 +229,7 @@ html:not(.js) .track, html:not(.js) .chapters, html:not(.js) .build { display: n
 .sky-layer iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; opacity: 0; transition: opacity 0.9s ease; background: transparent; }
 .sky-layer iframe.ready { opacity: 1; }
 .sky-veil, .sky-plum { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
-.sky-veil { background: var(--chalk); }
+.sky-veil { background: #0d1a1c; }
 .sky-plum { background: var(--plum); opacity: 0; }
 /* the panel sits in the pin, raised clear of the sky's own credit line along the bottom edge (a licence requirement) */
 .chap.sky-panel { position: absolute; z-index: 3; bottom: clamp(44px, 6.5vh, 64px); }

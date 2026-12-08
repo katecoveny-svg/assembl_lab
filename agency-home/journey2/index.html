@@ -11,15 +11,15 @@
   <link rel="preload" as="image" href="/journey2/cave.jpg" fetchpriority="high" />
   <link rel="dns-prefetch" href="https://lab.assembl.co.nz" />
   <link rel="preconnect" href="https://lab.assembl.co.nz" />
-  <link rel="modulepreload" href="/journey2/journey.js?v=20261208r12" />
+  <link rel="modulepreload" href="/journey2/journey.js?v=20261208r13" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" />
-  <link rel="stylesheet" href="/journey2/journey.css?v=20261208r12" />
+  <link rel="stylesheet" href="/journey2/journey.css?v=20261208r13" />
   <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
-  <a class="skip" href="#business">Skip the 3D journey</a>
+  <a class="skip" href="#start">Skip the 3D journey</a>
 
   <header class="topbar">
     <a class="brand glass" href="/" aria-label="assembl home">assembl</a>
@@ -117,33 +117,8 @@
   </div>
 
   <main class="paper">
-    <section class="band business" id="business" data-rail="Strategy &amp; digital" aria-labelledby="business-h">
-      <div class="band-inner">
-        <div class="band-copy asm">
-          <p class="mono chap-k"><span>06</span> Strategy, creative &amp; digital</p>
-          <h2 id="business-h">How assembl works with your business.</h2>
-          <p class="band-p">Tangible AI for Aotearoa businesses: practical agents, quote and proposal pipelines, and client tools your team uses every day.</p>
-        </div>
-        <div class="trio">
-          <div class="trio-item asm" style="--i:1">
-            <h3><span class="mono">Strategy</span>Know where you win.</h3>
-            <p>We map how your customers find, choose and come back to you, then plan the moves that matter.</p>
-          </div>
-          <div class="trio-item asm" style="--i:2">
-            <h3><span class="mono">Creative</span>Work people stop for.</h3>
-            <p>Campaigns, brand, film and imagery, made for New Zealand audiences.</p>
-          </div>
-          <div class="trio-item asm" style="--i:3">
-            <h3><span class="mono">Digital</span>Sites and journeys that do the work.</h3>
-            <p>Websites, enquiry flows and product information that customers and their AI assistants can find and act on.</p>
-          </div>
-        </div>
-        <div class="chap-actions asm" style="--i:4"><a class="btn btn-plum" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a><a class="quiet quiet-plum" href="/work/">What we do <span aria-hidden="true">→</span></a></div>
-      </div>
-    </section>
-
     <!-- The ending at night: the lab's own Matariki sky (lab.assembl.co.nz/matariki-sky, ?embed=hero&path=fly), driven by
-         scroll like the cave. The day darkens into it from the band above and it fades into the plum close below.
+         scroll like the cave. The aquarium sinks straight into night (no text section between) and the sky fades into the plum close below.
          Poster first (the sky's own still); the live sky is mounted by the script while the visitor is still above. -->
     <section class="sky-chap" id="matariki" data-rail="Showpieces" data-rail-at="0.2" aria-labelledby="sky-h">
       <div class="sky-pin">
@@ -157,7 +132,7 @@
         <div class="sky-veil" id="sky-veil" aria-hidden="true"></div>
         <div class="sky-plum" id="sky-plum" aria-hidden="true"></div>
         <article class="chap glass sky-panel" id="sky-panel">
-          <p class="mono chap-k"><span>07</span> Showpieces</p>
+          <p class="mono chap-k"><span>06</span> Showpieces</p>
           <h2 id="sky-h">Matariki, rising over Aotearoa.</h2>
           <p class="chap-p">Real star catalogues, drawn live in your browser, for places and nights across Aotearoa.</p>
           <div class="chap-actions"><a class="btn btn-light" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a><a class="quiet" href="https://lab.assembl.co.nz/matariki-sky/">Open the Matariki sky <span aria-hidden="true">→</span></a></div>
@@ -167,10 +142,15 @@
 
     <section class="close" id="start" aria-labelledby="start-h">
       <div class="close-inner asm">
-        <p class="mono chap-k">Start a project</p>
-        <h2 id="start-h">Tell us what you want to make possible.</h2>
-        <p>Send a plan set or site brief and we’ll show you how it feels live in the browser.</p>
-        <div class="chap-actions"><a class="btn btn-light" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a><a class="quiet" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">assembl@assembl.co.nz</a></div>
+        <h2 id="start-h">What should we assembl?</h2>
+        <div class="pick" role="group" aria-label="What should we assembl?">
+          <button type="button" class="pick-chip" aria-pressed="false">A garden</button>
+          <button type="button" class="pick-chip" aria-pressed="false">A house</button>
+          <button type="button" class="pick-chip" aria-pressed="false">A configurator</button>
+          <button type="button" class="pick-chip" aria-pressed="false">A showpiece</button>
+          <button type="button" class="pick-chip" aria-pressed="false">Something else</button>
+        </div>
+        <div class="chap-actions"><a class="btn btn-light" id="start-btn" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a><a class="quiet" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">assembl@assembl.co.nz</a></div>
       </div>
       <footer class="foot mono">
         <span>© 2026 assembl · Tāmaki Makaurau, Aotearoa</span>
@@ -179,6 +159,6 @@
     </section>
   </main>
 
-  <script type="module" src="/journey2/journey.js?v=20261208r12"></script>
+  <script type="module" src="/journey2/journey.js?v=20261208r13"></script>
 </body>
 </html>
