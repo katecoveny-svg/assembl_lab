@@ -240,8 +240,9 @@ export function buildCave({ low = false } = {}) {
   // ---------- silk threads (1 px lines, additive) and droplets ----------
   const thrGeo = new THREE.BufferGeometry();
   thrGeo.setAttribute('position', new THREE.Float32BufferAttribute(G.TH, 3));
-  const thrAttr = []; for (let i = 0; i < G.TA.length; i += 4) thrAttr.push(G.TA[i], G.TA[i + 1]);
-  thrGeo.setAttribute('aT', new THREE.Float32BufferAttribute(thrAttr, 2));
+  // G.TA is already one (along, brightness) pair per thread end, the same count as the positions. Halving it made the
+  // draw read past the buffer: WebGPU (iPhones) then drops the whole frame, so the cave went black.
+  thrGeo.setAttribute('aT', new THREE.Float32BufferAttribute(G.TA, 2));
   const thrMat = new THREE.LineBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   thrMat.colorNode = Fn(() => {
     const a = attribute('aT', 'vec2'), d = length(U.cam.sub(positionLocal));

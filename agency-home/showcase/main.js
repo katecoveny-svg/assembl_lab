@@ -3,9 +3,9 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, FLY, ramp, sm } from './world/journey.js?v=20261209a';
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, FLY, ramp, sm } from './world/journey.js?v=20261209b';
 
-const V = '20261209a';
+const V = '20261209b';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -62,7 +62,7 @@ function updateDOM(p) {
   labels.place.classList.toggle('on', p < 0.1);
   labels.tank.classList.toggle('on', p > 0.748 && p < 0.795);
   labels.sky.classList.toggle('on', p > 0.86);
-  labels.live.classList.toggle('on', document.documentElement.classList.contains('live') && p > 0.03 && p < 0.955);
+  labels.live.classList.toggle('on', document.documentElement.classList.contains('live') && p > 0.1 && p < 0.955);   // after the cave's place name, never on top of it
   progress.style.transform = `scaleX(${p.toFixed(4)})`;
 }
 
@@ -98,12 +98,19 @@ async function boot() {
     import(`./world/rig.js?v=${V}`), import(`./world/cave.js?v=${V}`), import(`./world/inlet.js?v=${V}`), import(`./world/yacht-finish.js?v=${V}`), import(`./world/garden-bloom.js?v=${V}`)]);
 
   const canvas = $('world');
-  const renderer = new THREE.WebGPURenderer({ canvas, antialias: !LOW, powerPreference: 'high-performance', forceWebGL: QS.has('webgl') });
+  // WebGL 2 everywhere unless ?webgpu: it is the path every check runs on. (On iPhones WebGPU is on, and a draw WebGL
+  // shrugs off makes WebGPU drop the whole frame.) Antialiasing stays on for phones: on their tile GPUs it is nearly free,
+  // and without it the planting turns to speckle.
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance', forceWebGL: !QS.has('webgpu') });
   await renderer.init();
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = !LOW;
-  const DPR_DAY = Math.min(devicePixelRatio || 1, LOW ? 1.5 : 1.75), DPR_NIGHT = Math.min(devicePixelRatio || 1, 2);
+  // phones draw at up to 2x; if frames run slow the scale steps down (see tick), never below 1.25x
+  let dprScale = 1;
+  const DPR_DAY0 = Math.min(devicePixelRatio || 1, LOW ? 2 : 1.75), DPR_NIGHT0 = Math.min(devicePixelRatio || 1, 2);
+  const dprWant = (night) => Math.max(Math.min(devicePixelRatio || 1, 1.25), (night ? DPR_NIGHT0 : DPR_DAY0) * dprScale);
+  const DPR_DAY = dprWant(false);
   let dpr = DPR_DAY;
   renderer.setPixelRatio(dpr);
   renderer.setSize(innerWidth, innerHeight, false);
@@ -339,7 +346,7 @@ async function boot() {
     if (sky) sky.update(p, camera, rig, { dpr, flying });
 
     // the stars are drawn at devicePixelRatio up to 2 once night falls
-    const want = p > 0.8 ? DPR_NIGHT : DPR_DAY;
+    const want = dprWant(p > 0.8);
     if (want !== dpr) { dpr = want; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); }
 
     renderer.render(scene, camera);
@@ -348,10 +355,12 @@ async function boot() {
     if (!firstFrame) { firstFrame = true; window.__showcaseFirstFrameT = performance.now(); requestAnimationFrame(() => document.documentElement.classList.add('live')); }
   }
 
-  let queued = false;
+  let queued = false; const perf = { n: 0, t: 0 };
   function tick(now) {
     queued = false;
     const dt = Math.min(0.1, Math.max(0.001, (now - lastT) / 1000)); lastT = now;
+    // slow frames: step the drawing resolution down (measured over 90 frames, after the first two seconds)
+    if (now > 2000 && dprScale > 0.66) { perf.n++; perf.t += dt; if (perf.n >= 90) { if (perf.t / perf.n > 0.027) { dprScale = Math.max(0.66, dprScale - 0.17); stats.dprScale = dprScale; } perf.n = 0; perf.t = 0; } }
     const target = scrollY;
     ys = reduced || CAPTURE ? target : ys + (target - ys) * (1 - Math.exp(-9 * dt));
     if (Math.abs(target - ys) < 0.4) ys = target;

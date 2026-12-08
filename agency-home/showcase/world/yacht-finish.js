@@ -48,7 +48,7 @@ export function applyFinish(mats, st) {
   const { a, b, e } = st;
   const ha = HULLS[a.hull], hb = HULLS[b.hull];
   lerpHex(mats.hullNavy.color, ha.hex, hb.hex, e);
-  mats.hullNavy.metalness = 0.12 + 0.35 * (ha.metallic + (hb.metallic - ha.metallic) * e);
+  mats.hullNavy.metalness = 0.04 + 0.26 * (ha.metallic + (hb.metallic - ha.metallic) * e);   // gelcoat: mostly paint under the clear coat
   lerpHex(mats.champagneAccent.color, STRIPES[a.stripe].hex, STRIPES[b.stripe].hex, e);
   lerpHex(mats.teakMat.color, TEAKS[a.teak].hex, TEAKS[b.teak].hex, e);
 }

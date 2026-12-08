@@ -30,7 +30,8 @@ export const BEATS = [
 ];
 
 // time of day: 0 pre-dawn, 1 dawn, 2 morning, 3 midday, 4 golden, 5 dusk, 6 night
-export const tod = curve([[0, 0.25], [0.1, 0.5], [0.135, 0.95], [0.16, 1.0], [0.29, 1.5], [0.36, 2.0], [0.43, 2.45], [0.47, 3.0], [0.6, 3.15], [0.665, 3.85], [0.7, 4.0], [0.79, 4.25], [0.83, 4.95], [0.865, 5.6], [0.885, 6.0]]);
+// the sun is well up by the configurator beat, so each hull finish reads as its own colour (dawn light turned them all peach)
+export const tod = curve([[0, 0.25], [0.1, 0.5], [0.135, 0.95], [0.165, 1.3], [0.195, 1.8], [0.29, 1.95], [0.36, 2.05], [0.43, 2.45], [0.47, 3.0], [0.6, 3.15], [0.665, 3.85], [0.7, 4.0], [0.79, 4.25], [0.83, 4.95], [0.865, 5.6], [0.885, 6.0]]);
 // exposure lift while the eye is in the dark cave
 export const expMul = curve([[0, 1.0], [1, 1.0]]);   // the cave lifts its own glow (cave.js U.gain); exposure stays one
 // the house scene's own build clock (hero/scene.js BUILD_T is in these units): pegs and plan as the garden chapter ends,
@@ -49,8 +50,9 @@ export const OUT_KEYS = [
   [0.195, [-3.6, W + 1.15, 55.0], [9.0, W + 2.1, 45.0], 48, 66],
   [0.240, [-4.4, W + 1.2, 48.6], [9.6, W + 2.4, 42.0], 46, 64],
   [0.280, [-3.6, W + 1.15, 41.6], [7.6, W + 2.0, 36.0], 48, 64],
-  [0.308, [1.2, W + 1.1, 37.0], [-0.4, W + 1.4, 24.0], 50, 64],
-  [0.328, [-0.3, W + 1.05, 35.4], [-0.3, W + 1.6, 22.0], 50, 64],
+  // the punt comes in on the jetty's open side (the launch is moored on the other), clear of its end piles
+  [0.308, [-2.5, W + 1.15, 36.6], [0.2, W + 1.5, 24.0], 50, 64],
+  [0.328, [-0.3, W + 1.05, 36.1], [-0.3, W + 1.6, 22.0], 50, 64],
   [0.350, [-0.3, 1.80, 32.6], [0.0, 1.40, 18.0], 50, 62],
   [0.380, [-0.2, 1.75, 27.6], [0.2, 1.20, 14.0], 50, 62],
   [0.410, [0.5, 1.70, 22.4], [-0.2, 1.10, 8.0], 48, 62],

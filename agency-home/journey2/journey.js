@@ -428,7 +428,7 @@ const kickGlow = () => { if (!glowRaf) glowRaf = requestAnimationFrame(glowLoop)
 
 // live scenes wait until the page and its poster have painted
 let liveAllowed = false, prewarm = false;
-const HOUSE_CODE = '/hero/scene.js?v=20261208r11';   // the same address house.html asks for, so the fetch is shared
+const HOUSE_CODE = '/hero/scene.js?v=20261209t';   // the same address house.html asks for, so the fetch is shared
 const allowLive = () => setTimeout(() => {
   liveAllowed = true; request();
   // the house scene's code is fetched straight away (network only, nothing runs yet), so mounting it later is quick

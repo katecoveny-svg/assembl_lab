@@ -1,4 +1,4 @@
-// GENERATED from agency-home/hero/scene.js (sha256 14d5a45cf29043f4) by agency-home/showcase/tools/derive-house.mjs.
+// GENERATED from agency-home/hero/scene.js (sha256 2b6098c649bdcfbc) by agency-home/showcase/tools/derive-house.mjs.
 // Do not edit by hand: change scene.js or the patch list, then re-run the script. 37 patches.
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 import { GLTFLoader } from '/pavilion/vendor/GLTFLoader.js';
@@ -847,23 +847,38 @@ function growTree(b, cards, P, rand) {
     grow(new THREE.Vector3(Math.cos(az) * 0.05, -0.05, Math.sin(az) * 0.05), d, P.H * P.trunkFrac, P.r0, P.depth, 0);
   }
 }
+// Tī kōuka (Cordyline australis), mature: one pale, corky grey-brown trunk to under half height, then repeated forking
+// into a broad rounded crown of separate heads. Each head is a dense burst of long, narrow, arching leaves (upright in
+// the middle, bending outward and down at the edge) over a short skirt of dry straw-coloured leaves.
 function buildCabbageTree(b, H, rand) {
-  const bark = new THREE.Color('#463a2e'), leafB = new THREE.Color('#5d7a35'), leafT = new THREE.Color('#a9b866'), dead = new THREE.Color('#9c8a5e');
-  const fork = new THREE.Vector3(0.05, H * 0.5, -0.03);
-  // fibrous, corky tī kōuka trunk: vertical fissures, flared base, dark furrows
-  { const pts = [], rads = [], cols = [], dark = bark.clone().multiplyScalar(0.55), pale = new THREE.Color('#665845');
-    for (let i = 0; i <= 18; i++) { const t = i / 18; pts.push(new THREE.Vector3(0.05 * t * t, -0.05 + t * (fork.y + 0.05), -0.03 * t)); rads.push(0.15 - t * 0.04 + (t < 0.1 ? (0.1 - t) * 0.7 : 0)); cols.push(i % 3 === 0 ? pale : bark); }
-    b.addProfileTube({ points: pts, radii: rads, colors: cols, radialSegs: 16, part: 0, tipStart: 0, tipEnd: 0.2, barkDisplacement: (i, a) => { const v = Math.sin(a * 11 + Math.sin(i * 0.7) * 0.8); return { dr: v * 0.012 + Math.sin(a * 29 + i) * 0.004, shade: v < -0.3 ? 0.5 : 1.08 }; } }); }
-  const heads = 4;
-  for (let i = 0; i < heads; i++) {
-    const az = (i / heads) * Math.PI * 2 + rand() * 0.5, reach = 0.45 + rand() * 0.3, hh = H * (0.82 + rand() * 0.14);
-    const head = new THREE.Vector3(fork.x + Math.cos(az) * reach, hh, fork.z + Math.sin(az) * reach);
-    b.addBranch({ points: [fork, fork.clone().lerp(head, 0.5).add(new THREE.Vector3(0, 0.1, 0)), head], rStart: 0.095, rEnd: 0.06, radialSegs: 6, color: bark, part: 0, tipStart: 0.2, tipEnd: 0.4 });
-    // skirt of dead leaves under each head
-    for (let k = 0; k < 14; k++) b.addBlade({ origin: head.clone().add(new THREE.Vector3(0, -0.04, 0)), yaw: rand() * Math.PI * 2, tilt: 2.3 + rand() * 0.4, arch: 0.15, length: 0.42 + rand() * 0.1, baseWidth: 0.022, keel: 0.004, segments: 3, baseColor: dead, tipColor: dead, part: 1, tipBase: 0.4, tipScale: 0.4, minY: -10 });
-    for (let k = 0; k < 54; k++) {
-      const ring = k / 54, yaw = k * 2.39996;
-      b.addBlade({ origin: head, yaw, tilt: 0.05 + ring * 1.65, arch: 0.25 + ring * 0.5, length: 0.84 + rand() * 0.26, baseWidth: 0.044, keel: 0.006, segments: 4, baseColor: leafB, tipColor: leafT, part: 1, tipBase: 0.45, tipScale: 0.5, minY: -10 });
+  const bark = new THREE.Color('#8c806d'), pale = new THREE.Color('#a89c88');
+  const leafB = new THREE.Color('#4f6e2c'), leafT = new THREE.Color('#a7b86a'), dead = new THREE.Color('#b3a074'), deadT = new THREE.Color('#8f7b52');
+  const fork = new THREE.Vector3(0.04, H * 0.42, -0.02);
+  { const pts = [], rads = [], cols = [];
+    for (let i = 0; i <= 18; i++) { const t = i / 18; pts.push(new THREE.Vector3(0.04 * t * t, -0.05 + t * (fork.y + 0.05), -0.02 * t)); rads.push(0.16 - t * 0.04 + (t < 0.1 ? (0.1 - t) * 0.8 : 0)); cols.push(i % 3 === 0 ? pale : bark); }
+    b.addProfileTube({ points: pts, radii: rads, colors: cols, radialSegs: 14, part: 0, tipStart: 0, tipEnd: 0.18, barkDisplacement: (i, a) => { const v = Math.sin(a * 11 + Math.sin(i * 0.7) * 0.8); return { dr: v * 0.013 + Math.sin(a * 29 + i) * 0.004, shade: v < -0.3 ? 0.72 : 1.06 }; } }); }
+  // three limbs from the fork, each forking again: five to seven heads in a crown about half the height across
+  const heads = [], limbs = 3, crownR = H * 0.27;
+  for (let i = 0; i < limbs; i++) {
+    const az = (i / limbs) * Math.PI * 2 + (rand() - 0.5) * 0.6;
+    const knee = new THREE.Vector3(fork.x + Math.cos(az) * crownR * 0.42, H * (0.6 + rand() * 0.05), fork.z + Math.sin(az) * crownR * 0.42);
+    b.addBranch({ points: [fork, fork.clone().lerp(knee, 0.55).add(new THREE.Vector3(0, 0.06, 0)), knee], rStart: 0.105, rEnd: 0.085, radialSegs: 7, color: bark, part: 0, tipStart: 0.18, tipEnd: 0.3 });
+    const n = i === 0 || rand() < 0.6 ? 2 : 1;
+    for (let j = 0; j < n; j++) {
+      const a2 = az + (n === 1 ? 0 : (j ? 0.55 : -0.55)) + (rand() - 0.5) * 0.25, r2 = crownR * (0.82 + rand() * 0.28);
+      const head = new THREE.Vector3(fork.x + Math.cos(a2) * r2, H * (0.8 + rand() * 0.1), fork.z + Math.sin(a2) * r2);
+      b.addBranch({ points: [knee, knee.clone().lerp(head, 0.5).add(new THREE.Vector3(0, 0.08, 0)), head], rStart: 0.08, rEnd: 0.06, radialSegs: 6, color: bark, part: 0, tipStart: 0.3, tipEnd: 0.42 });
+      heads.push(head);
+    }
+  }
+  for (const head of heads) {
+    // dry skirt, hanging close under the head
+    for (let k = 0; k < 12; k++) b.addBlade({ origin: head.clone().add(new THREE.Vector3(0, -0.03, 0)), yaw: rand() * Math.PI * 2, tilt: 2.55 + rand() * 0.35, arch: 0.1, length: 0.34 + rand() * 0.12, baseWidth: 0.04, keel: 0.004, segments: 3, baseColor: dead, tipColor: deadT, part: 1, tipBase: 0.35, tipScale: 0.35, minY: -10 });
+    // the living head: a dense round burst, spaced on a golden spiral from upright to drooping
+    const N = 92, lean = 0.06;
+    for (let k = 0; k < N; k++) {
+      const ring = Math.sqrt((k + 0.5) / N), yaw = k * 2.39996 + rand() * 0.2;
+      b.addBlade({ origin: head, yaw, tilt: lean + ring * 1.55, arch: 0.18 + ring * 0.55, length: 0.74 + rand() * 0.26 - ring * 0.06, baseWidth: 0.066, keel: 0.008, segments: 4, baseColor: leafB, tipColor: leafT, part: 1, tipBase: 0.45, tipScale: 0.5, minY: -10 });
     }
   }
 }
