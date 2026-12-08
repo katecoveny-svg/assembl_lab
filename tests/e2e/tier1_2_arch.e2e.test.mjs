@@ -269,8 +269,8 @@ describe('Tier 1 & Tier 2 — assembl-nz-arch (F7–F10)', { timeout: 600000 }, 
       return ctx;
     }
 
-    it('T1-F8-01 Default 16A study boots ready with non-uniform 3D canvas', async () => {
-      const ctx = await openRoofSolar();
+    it('T1-F8-01 Timber pavilion study boots ready with non-uniform 3D canvas', async () => {
+      const ctx = await openRoofSolar('?study=pavilion');
       try {
         assert.equal(await ctx.page.evaluate(() => document.documentElement.dataset.ready), '1');
         const badge = await ctx.page.locator('#badge').innerText();
@@ -285,7 +285,7 @@ describe('Tier 1 & Tier 2 — assembl-nz-arch (F7–F10)', { timeout: 600000 }, 
     });
 
     it('T1-F8-02 Study camera & sun controls update study sun readout', async () => {
-      const ctx = await openRoofSolar();
+      const ctx = await openRoofSolar('?study=pavilion');
       try {
         await ctx.page.locator('#twinControls').waitFor({ state: 'visible' });
         await ctx.page.locator('#roofView').click();

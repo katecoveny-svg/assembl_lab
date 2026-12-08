@@ -96,7 +96,7 @@ async function work(site, building, run) {
   S.sc.setSite(site, plan); S.sc.setPropertyVisible($("#propertyLayer").checked); S.sc.setHeat($("#heat").checked); S.sc.setPaths($("#paths").checked); S.sc.setClay($("#clay").checked); $("#legend").hidden = !$("#heat").checked || !plan.panels.length;
   badge(site.label || "Chosen roof"); sunChanged(); render(site, plan); $("#measuredControls").hidden = false; $("#roofs").hidden = false; setLive(true); S.ready = true; document.documentElement.dataset.ready = "1";
 }
-/** Default for the bare entry route: a plan study; address and map still use measured LiDAR. */
+/** The timber pavilion design study: opened by its button, ?study=pavilion, ?studyHour or the homepage plate. The bare route opens the measured landmark so the estimate shows first. */
 // PostMessage bridge for embedded solar plate view.
 const plateOrigin=(()=>{
  if(!document.documentElement.classList.contains('roof-plate')||parent===window||!document.referrer)return null;
@@ -251,7 +251,7 @@ $("#landmark").addEventListener("click", () => { choose(LANDMARK.lat, LANDMARK.l
   const now = new Date(), start = q.get("d") ? +q.get("d") : Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0)) / 864e5);
   $("#day").value = Math.max(1, Math.min(365, start)); $("#min").value = q.get("m") ? +q.get("m") : 15 * 60 + 30; sunChanged();
   const lat = parseFloat(q.get("lat")), lon = parseFloat(q.get("lon"));
-  if (inNZ(lat, lon)) choose(lat, lon, "The point in the link"); else if(q.get("study")==="landmark") choose(LANDMARK.lat, LANDMARK.lon, LANDMARK.name); else showSampleStudy(linkedStudyHour());
+  if (inNZ(lat, lon)) choose(lat, lon, "The point in the link"); else if(q.get("study")==="pavilion"||q.has("studyHour")||q.get("view")==="plate") showSampleStudy(linkedStudyHour()); else choose(LANDMARK.lat, LANDMARK.lon, LANDMARK.name);
 }
 
 addEventListener('message',event=>{

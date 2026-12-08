@@ -177,7 +177,7 @@ describe('Tier 3 & Tier 4 — Cross-Feature Workflows, Real-World Scenarios & Sc
     it('T3-05 /roof-solar/ 16A Study -> Measured LiDAR Landmark -> Heat/Paths/Play -> Back to Study', async () => {
       const ctx = await openTrackedPage(browser);
       try {
-        await ctx.page.goto(`${archServer.baseUrl}/roof-solar/`, { waitUntil: 'domcontentloaded' });
+        await ctx.page.goto(`${archServer.baseUrl}/roof-solar/?study=pavilion`, { waitUntil: 'domcontentloaded' });
         await ctx.page.waitForFunction(() => document.documentElement.dataset.ready === '1', { timeout: 30000 });
         await ctx.page.locator('#landmark').click();
         await ctx.page.waitForFunction(
@@ -301,7 +301,7 @@ describe('Tier 3 & Tier 4 — Cross-Feature Workflows, Real-World Scenarios & Sc
       // 3. /roof-solar/ study & measured screenshots
       const solarCtx = await openTrackedPage(browser);
       try {
-        await solarCtx.page.goto(`${archServer.baseUrl}/roof-solar/`, { waitUntil: 'domcontentloaded' });
+        await solarCtx.page.goto(`${archServer.baseUrl}/roof-solar/?study=pavilion`, { waitUntil: 'domcontentloaded' });
         await solarCtx.page.waitForFunction(() => document.documentElement.dataset.ready === '1', { timeout: 30000 });
         await waitAnimationFrames(solarCtx.page, 6);
         await captureManifestScreenshot(solarCtx.page, 'arch-roof-solar-study.png');
