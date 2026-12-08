@@ -809,7 +809,7 @@ export async function createScene(holder, opts = {}) {
       const asp = w / h;
       // wide: the bay, the board and Rangitoto across the frame. Tall: in closer on the board and the water.
       if (asp >= 1.15) { camBase.pos.set(5.5, 4.75, 9); camBase.look.set(10.5, 1.3, -70); camera.fov = 31; }
-      else if (asp >= 0.7) { camBase.pos.set(7, 4.85, 10.5); camBase.look.set(13, 2.4, -70); camera.fov = 46; }
+      else if (asp >= 0.7) { camBase.pos.set(7, 4.85, 10.5); camBase.look.set(12.5, 2.3, -70); camera.fov = 42; }
       else { camBase.pos.set(7.5, 4.9, 11.5); camBase.look.set(13.5, 2.2, -70); camera.fov = 54; }
       if (opts.cam) { const c = opts.cam; camBase.pos.set(c[0], c[1], c[2]); camBase.look.set(c[3], c[4], c[5]); if (c[6]) camera.fov = c[6]; }
       camera.aspect = asp; camera.updateProjectionMatrix();

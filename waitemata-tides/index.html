@@ -19,7 +19,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
   <link rel="preload" href="media/still-wide.webp" as="image" media="(min-width: 761px)">
   <link rel="preload" href="media/still-tall.webp" as="image" media="(max-width: 760px)">
-  <link rel="preload" href="data/events.json" as="fetch" crossorigin>
   <link rel="modulepreload" href="tide.js">
   <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
   <link rel="stylesheet" href="style.css">
@@ -48,6 +47,7 @@
 
     <div class="panel glass glass-dense" id="panel">
       <h1 id="title" class="chap-k mono"><span>Waitematā tides</span> Auckland · LINZ station 070</h1>
+      <noscript><style>.panel .next,.panel .day,.now-line{display:none}</style><p class="noscript">The live answer needs JavaScript. The <a href="tables/">monthly tide tables</a> work without it.</p></noscript>
       <div class="next">
         <button type="button" class="nx" id="nextHigh"><span class="mono">Next high</span><strong>--:--</strong><span class="h"></span><span class="when"></span></button>
         <button type="button" class="nx" id="nextLow"><span class="mono">Next low</span><strong>--:--</strong><span class="h"></span><span class="when"></span></button>
@@ -124,6 +124,5 @@
     <div class="foot"><span>Independent assembl study. Not affiliated with LINZ or Coastguard. Not a navigation service.</span><span><a href="https://www.linz.govt.nz/products-services/tides-and-tidal-streams/tide-predictions">LINZ, CC BY 4.0</a></span></div>
   </div>
 </footer>
-<noscript><style>.panel .next,.panel .day,.now-line{display:none}</style><p class="noscript">The live answer needs JavaScript. The <a href="tables/">monthly tide tables</a> work without it.</p></noscript>
 </body>
 </html>
