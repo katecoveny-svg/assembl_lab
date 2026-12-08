@@ -4,7 +4,7 @@ import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 import { GLTFLoader } from '/pavilion/vendor/GLTFLoader.js';
 import { HDRLoader } from '/pavilion/vendor/HDRLoader.js';
 import { RoundedBoxGeometry } from '/pavilion/vendor/RoundedBoxGeometry.js';
-import { buildPhotorealAquarium } from '/hero/aquarium.js?v=20261209a';
+import { buildPhotorealAquarium } from '/hero/aquarium.js?v=20261209k';
 import { buildManuFlock } from '/hero/tui-manu.js?v=20261206a';
 import { buildMeadow } from '/hero/meadow.js?v=20261207e';
 

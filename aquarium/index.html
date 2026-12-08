@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en-NZ" data-light="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aquarium · assembl lab</title>
+<meta name="description" content="A planted Iwagumi nature aquarium, 120 cm long, with a school of rummy-nose tetras. Change the light, feed the fish, or just watch. Drawn live in your browser. Not a photograph.">
+<meta name="theme-color" content="#0d1114">
+<link rel="icon" href="/lab/favicon.svg" type="image/svg+xml">
+<link rel="preload" as="image" href="/aquarium/still-wide.webp" media="(min-aspect-ratio: 1/1)">
+<link rel="preload" as="image" href="/aquarium/still-tall.webp" media="(max-aspect-ratio: 1/1)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/lab/ui/assembl-lab.css">
+<link rel="stylesheet" href="/aquarium/aquarium.css?v=20261209a">
+<!-- three.js r180, vendored and pinned (the same build as the homepage); WebGL 2 by default, ?webgpu to try WebGPU -->
+<script type="importmap">{ "imports": { "three": "/aquarium/vendor/three.webgpu.min.js", "three/webgpu": "/aquarium/vendor/three.webgpu.min.js", "three/tsl": "/aquarium/vendor/three.tsl.min.js" } }</script>
+<script type="module" src="/aquarium/app.js?v=20261209a"></script>
+</head>
+<body>
+<a class="skip" href="#controls">Skip to the controls</a>
+<main class="stage" id="stage" aria-label="A planted aquarium, drawn live">
+  <picture class="still" id="still">
+    <source media="(max-aspect-ratio: 1/1)" srcset="/aquarium/still-tall.webp">
+    <img src="/aquarium/still-wide.webp" width="1600" height="1029" alt="A long planted aquarium: dark Seiryu stones rising from a carpet of plants, tall stem plants against a pale back screen, and a school of small silver tetras with red noses.">
+  </picture>
+  <noscript><p class="note glass glass-dense">This aquarium needs JavaScript and WebGL to move. The picture is a still from it.</p></noscript>
+  <div class="note glass glass-dense" id="note" hidden>
+    <p id="note-text"></p>
+    <button type="button" class="btn btn-light" id="note-go" hidden>Start the live aquarium</button>
+  </div>
+</main>
+
+<a class="brand glass" href="/" aria-label="assembl lab home"><b>assembl</b><i aria-hidden="true"></i><span>Aquarium</span></a>
+
+<div class="bar glass" id="controls" role="group" aria-label="Aquarium controls" tabindex="-1">
+  <div class="seg" role="radiogroup" aria-label="Light">
+    <button type="button" role="radio" aria-checked="true" data-light="day">Day</button>
+    <button type="button" role="radio" aria-checked="false" data-light="dusk">Dusk</button>
+    <button type="button" role="radio" aria-checked="false" data-light="moon">Moonlight</button>
+  </div>
+  <span class="div" aria-hidden="true"></span>
+  <button type="button" id="feed" aria-label="Feed the fish"><i class="ico ico-feed" aria-hidden="true"></i><span class="lbl">Feed</span></button>
+  <button type="button" id="pause" aria-pressed="false" aria-label="Pause"><i class="ico ico-pause" aria-hidden="true"></i><span class="lbl">Pause</span></button>
+</div>
+
+<p class="hint glass mono" id="hint" aria-hidden="true">Drag to look around · tap the water to call the fish</p>
+<p class="credit mono">Drawn live in your browser. Not a photograph.<span class="more"> Stones, plants and fish are modelled in code.</span></p>
+</body>
+</html>

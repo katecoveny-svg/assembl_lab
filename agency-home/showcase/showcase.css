@@ -107,6 +107,11 @@ a { color: inherit; }
   .panel, .panel[data-side="left"], .panel[data-side="right"] { left: 12px; right: 12px; width: auto; bottom: calc(12px + env(safe-area-inset-bottom)); padding: 16px 16px 16px; border-radius: 18px; }
   .panel h2 { font-size: 22px; }
   .panel p { font-size: 14px; margin-bottom: 12px; }
+  /* the aquarium beat: a compact panel (label and headline) so the tank keeps the screen */
+  .panel.compact { padding: 13px 15px 14px; }
+  .panel.compact h2 { font-size: 19px; margin: 0; }
+  .panel.compact .k { margin-bottom: 8px; }
+  .panel.compact > p:not(.k), .panel.compact .acts { display: none; }
   .opening { left: 18px; right: 18px; bottom: calc(26px + env(safe-area-inset-bottom)); }
   .opening h1 { font-size: clamp(44px, 13vw, 64px); }
   .rail { display: none; }

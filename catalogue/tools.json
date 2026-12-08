@@ -257,6 +257,22 @@
    "still_w": 800,
    "still_h": 514,
    "still_alt": "Matariki sky open in the browser"
+  },
+  {
+   "slug": "aquarium",
+   "title": "Aquarium",
+   "promise": "A planted Iwagumi aquarium with a school of rummy-nose tetras: change the light, feed the fish, or just watch.",
+   "group": "showpieces",
+   "url": "/aquarium/",
+   "status": "prototype",
+   "network": "works-offline",
+   "flagship": false,
+   "also": [],
+   "still_fit": "cover",
+   "still": "/catalogue/shots/aquarium.webp",
+   "still_w": 800,
+   "still_h": 514,
+   "still_alt": "Aquarium open in the browser"
   }
  ],
  "archive": [

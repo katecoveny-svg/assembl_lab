@@ -1,0 +1,282 @@
+// /aquarium/ · runs Kate's aquarium (tank.js) full screen with three controls: light, feed, pause.
+// WebGL 2 by default (three.js WebGPURenderer with forceWebGL, antialias on): WebGPU on iPhones dropped whole frames
+// elsewhere in the lab, so it is opt-in here with ?webgpu. Reduced motion and no WebGL 2 get a still instead.
+import * as THREE from 'three/webgpu';
+import { OrbitControls } from '/aquarium/vendor/OrbitControls.js';
+import {
+  TANK, STATE, uTime, uRippleCenter, uRippleTime, uSunTint, uDuskMix, uMoonMix, clampVal, getSubstrateHeight,
+  createStudioEnvironment, buildTankAndStudio, buildSubstrate, buildHardscape, buildAquaticFlora,
+  buildWaterAndParticles, buildFishSystem
+} from '/aquarium/tank.js?v=20261209a';
+
+const QS = new URLSearchParams(location.search);
+const $ = (id) => document.getElementById(id);
+const root = document.documentElement;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches && !QS.has('motion');
+const hasGL = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
+const coarse = matchMedia('(pointer: coarse)').matches;
+const phone = () => Math.min(innerWidth, innerHeight) < 600 || (coarse && Math.min(screen.width, screen.height) < 820);
+if (QS.has('clean')) root.classList.add('clean');
+const AQ = (window.__aq = { ready: false, err: null, info: () => ({ ready: AQ.ready, err: AQ.err }) });
+
+// the three lights: Kate's day and dusk, and a moonlight beside them
+const LIGHTS = {
+  day:  { key: 3.2, keyCol: 0xfffaf0, hemi: 0.45, env: 0.78, sun: 0xfffaf0, dusk: 0, moon: 0, led: 0xfff8ec, bg: 0x0d1114, exp: 1.05 },
+  dusk: { key: 1.8, keyCol: 0xaad4ff, hemi: 0.30, env: 0.38, sun: 0x99ccff, dusk: 1, moon: 0, led: 0x9fb4c8, bg: 0x0a1016, exp: 1.0 },
+  moon: { key: 0.55, keyCol: 0x8ea6ff, hemi: 0.10, env: 0.14, sun: 0x5f7fd0, dusk: 1, moon: 1, led: 0x1a2030, bg: 0x04060b, exp: 0.95 },
+};
+
+function note(text, withGo) {
+  $('note-text').textContent = text;
+  $('note-go').hidden = !withGo;
+  $('note').hidden = false;
+  $('hint').hidden = true;
+  for (const b of document.querySelectorAll('.bar button')) b.disabled = true;
+}
+
+if (!hasGL) note('This device could not start WebGL 2, so you are seeing a still of the aquarium.', false);
+else if (reduced && !QS.has('capture')) {
+  note('Your device asks for less motion, so this is a still of the aquarium.', true);
+  $('note-go').addEventListener('click', () => { $('note').hidden = true; $('hint').hidden = false; for (const b of document.querySelectorAll('.bar button')) b.disabled = false; start(true).catch(fail); }, { once: true });
+} else start(false).catch(fail);
+
+function fail(e) {
+  console.error(e);
+  AQ.err = String(e && e.message || e);
+  root.classList.remove('live');
+  note('The live aquarium could not start on this device, so you are seeing a still of it.', false);
+}
+
+async function start(startPaused) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(LIGHTS.day.bg);
+  const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.02, 25);
+  const renderer = new THREE.WebGPURenderer({ antialias: true, powerPreference: 'high-performance', forceWebGL: !QS.has('webgpu') });
+  const PR = Math.min(devicePixelRatio || 1, phone() ? 1.6 : 2);
+  renderer.setPixelRatio(PR);
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = LIGHTS.day.exp;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.domElement.setAttribute('aria-hidden', 'true');
+  $('stage').prepend(renderer.domElement);
+  await renderer.init();
+  const backend = renderer.backend && renderer.backend.isWebGPUBackend ? 'webgpu' : 'webgl2';
+
+  scene.environment = createStudioEnvironment(renderer);
+  scene.environmentIntensity = LIGHTS.day.env;
+  const keyLight = new THREE.DirectionalLight(LIGHTS.day.keyCol, LIGHTS.day.key);
+  keyLight.position.set(0.10, 1.65, 0.30);
+  keyLight.castShadow = true;
+  const sm = phone() ? 1024 : 2048;
+  keyLight.shadow.mapSize.set(sm, sm);
+  Object.assign(keyLight.shadow.camera, { near: 0.3, far: 3.2, left: -0.75, right: 0.75, top: 0.75, bottom: -0.75 });
+  keyLight.shadow.bias = -0.0004;
+  scene.add(keyLight);
+  const hemiLight = new THREE.HemisphereLight(0xdaf0f4, 0x162b2c, LIGHTS.day.hemi);
+  scene.add(hemiLight);
+
+  const studio = buildTankAndStudio(scene);
+  buildSubstrate(scene);
+  buildHardscape(scene);
+  buildAquaticFlora(scene);
+  const { waterMesh, updateParticles } = buildWaterAndParticles(scene);
+  const fish = buildFishSystem(scene);
+  const food = buildFood(scene);
+
+  // ---------------------------------------------------------------- camera: the tank fills the frame, calm drift on phones
+  const controls = new OrbitControls(camera, renderer.domElement);
+  Object.assign(controls, { enableDamping: true, dampingFactor: 0.06, minDistance: 0.36, maxDistance: 3.2, maxPolarAngle: Math.PI * 0.53, enablePan: false });
+  const home = { pos: new THREE.Vector3(), target: new THREE.Vector3() };
+  function frameHome() {
+    const aspect = innerWidth / innerHeight;
+    const v = THREE.MathUtils.degToRad(camera.fov) / 2, h = Math.atan(Math.tan(v) * aspect);
+    // the front glass (z = D/2) is what must fit: 92 % of the width on wide screens, the tank's height on tall ones
+    const byW = (TANK.W / 2) / 0.92 / Math.tan(h);
+    const byH = (TANK.H / 2 + 0.03) / (aspect < 0.9 ? 0.9 : 0.74) / Math.tan(v);
+    const d = aspect < 0.9 ? Math.max(byH, 0.62) : Math.max(byW, byH);
+    home.target.set(0, TANK.H * 0.5, 0);
+    home.pos.set(0, TANK.H * 0.56, TANK.D / 2 + d);
+  }
+  frameHome();
+  camera.position.copy(home.pos); controls.target.copy(home.target); controls.update();
+  let userAt = -1e9;
+  controls.addEventListener('start', () => { userAt = performance.now(); });
+  controls.addEventListener('end', () => { userAt = performance.now(); });
+
+  // ---------------------------------------------------------------- light
+  const cur = { ...LIGHTS.day }, from = { ...LIGHTS.day };
+  let to = LIGHTS.day, lt = 1;
+  const cA = new THREE.Color(), cB = new THREE.Color();
+  const lerpHex = (a, b, t, out) => out.copy(cA.setHex(a)).lerp(cB.setHex(b), t);
+  function setLight(name) {
+    if (!LIGHTS[name]) return;
+    Object.assign(from, cur); to = LIGHTS[name]; lt = 0; STATE.light = name; root.dataset.light = name;
+    STATE.dusk = name !== 'day';
+    for (const b of document.querySelectorAll('[data-light]')) if (b.tagName === 'BUTTON') b.setAttribute('aria-checked', String(b.dataset.light === name));
+  }
+  function stepLight(dt) {
+    if (lt >= 1) return;
+    lt = Math.min(1, lt + dt / 1.4);
+    const t = lt * lt * (3 - 2 * lt);
+    for (const k of ['key', 'hemi', 'env', 'dusk', 'moon', 'exp']) cur[k] = from[k] + (to[k] - from[k]) * t;
+    keyLight.intensity = cur.key; hemiLight.intensity = cur.hemi; scene.environmentIntensity = cur.env;
+    uDuskMix.value = cur.dusk; uMoonMix.value = cur.moon; renderer.toneMappingExposure = cur.exp;
+    lerpHex(from.keyCol, to.keyCol, t, keyLight.color);
+    lerpHex(from.sun, to.sun, t, uSunTint.value);
+    lerpHex(from.led, to.led, t, studio.ledMat.color);
+    lerpHex(from.bg, to.bg, t, scene.background);
+  }
+  // remember the colours mid-transition as hex, so a second press starts from where the light is now
+  const snap = () => { cur.keyCol = keyLight.color.getHex(); cur.sun = uSunTint.value.getHex(); cur.led = studio.ledMat.color.getHex(); cur.bg = scene.background.getHex(); };
+  for (const b of document.querySelectorAll('button[data-light]')) b.addEventListener('click', () => { snap(); setLight(b.dataset.light); });
+
+  // ---------------------------------------------------------------- pause
+  let paused = false;
+  function setPaused(v) {
+    paused = v;
+    const b = $('pause');
+    b.setAttribute('aria-pressed', String(v));
+    b.setAttribute('aria-label', v ? 'Play' : 'Pause');
+    b.querySelector('.ico').className = 'ico ' + (v ? 'ico-play' : 'ico-pause');
+    b.querySelector('.lbl').textContent = v ? 'Play' : 'Pause';
+  }
+  $('pause').addEventListener('click', () => setPaused(!paused));
+
+  // ---------------------------------------------------------------- feed: flakes land on the water, sink, and the school comes up for them
+  const ripple = (x, z) => { uRippleCenter.value.set(clampVal(x, -0.53, 0.53), clampVal(z, -0.20, 0.20)); uRippleTime.value = STATE.elapsed; };
+  function feed(x = (Math.random() - 0.5) * 0.6, z = 0.02 + (Math.random() - 0.5) * 0.12) {
+    food.drop(x, z);
+    ripple(x, z);
+    fish.attractor.pos.set(clampVal(x, -0.5, 0.5), TANK.WATER_Y - 0.06, clampVal(z, -0.18, 0.18));
+    fish.attractor.strength = 1.0;
+    if (paused) setPaused(false);
+  }
+  $('feed').addEventListener('click', () => feed());
+  // Kate's tap: a ripple where you touch the water, and the school comes to look
+  const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+  let down = { x: 0, y: 0 };
+  renderer.domElement.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
+  renderer.domElement.addEventListener('pointerup', (e) => {
+    if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
+    ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    ray.setFromCamera(ptr, camera);
+    const hit = ray.intersectObject(waterMesh, false)[0];
+    if (!hit) return;
+    ripple(hit.point.x, hit.point.z);
+    fish.attractor.pos.set(clampVal(hit.point.x, -0.5, 0.5), 0.33, clampVal(hit.point.z, -0.18, 0.18));
+    fish.attractor.strength = 1.0;
+  });
+  addEventListener('keydown', (e) => {
+    if (e.target.closest && e.target.closest('input, textarea')) return;
+    if (e.key === ' ' && e.target === document.body) { e.preventDefault(); setPaused(!paused); }
+    else if (e.key === 'f' || e.key === 'F') feed();
+  });
+
+  addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    frameHome();
+  });
+
+  // ---------------------------------------------------------------- loop
+  let last = performance.now(), first = true, frames = 0;
+  const drift = new THREE.Vector3();
+  function frame(now) {
+    const raw = Math.min((now - last) / 1000, 0.5), dt = Math.min(raw, 0.05);
+    last = now;
+    if (!paused) {
+      STATE.elapsed += dt;
+      uTime.value = STATE.elapsed;
+      updateParticles(STATE.elapsed);
+      food.update(dt, fish);
+      fish.updateBoids(dt);
+    }
+    stepLight(raw);   // the light change takes 1.4 s of real time, however slow the frames
+    // when nobody is steering, the camera eases back to its place in front of the glass; on a tall screen it also
+    // drifts slowly along the tank so the whole scape passes by
+    if (now - userAt > 7000 && !QS.has('clean')) {
+      const portrait = innerWidth / innerHeight < 0.9;
+      const sway = portrait ? Math.sin(STATE.elapsed * 0.05) * TANK.W * 0.26 : Math.sin(STATE.elapsed * 0.04) * 0.03;
+      drift.set(sway, 0, 0);
+      const k = 1 - Math.exp(-dt * 0.8);
+      camera.position.lerp(drift.clone().add(home.pos), k);
+      controls.target.lerp(drift.clone().multiplyScalar(0.92).add(home.target), k);
+    }
+    controls.update();
+    renderer.render(scene, camera);
+    frames++;
+    if (first) {
+      first = false;
+      root.classList.add('live');
+      AQ.ready = true;
+      setTimeout(() => $('hint').classList.add('gone'), 6500);
+    }
+    if (frames === 3) {
+      const info = renderer.info.render;
+      AQ.budget = { calls: info.drawCalls ?? info.calls, triangles: info.triangles, pixelRatio: PR, shadowMap: sm };
+    }
+  }
+  renderer.setAnimationLoop(frame);
+  if (startPaused) setPaused(true);
+
+  AQ.info = () => ({ ready: AQ.ready, err: AQ.err, backend, light: STATE.light || 'day', paused, fish: fish.boids.length, food: food.count(), budget: AQ.budget, frames });
+  AQ.setLight = (n) => { snap(); setLight(n); lt = 0.999; };
+  AQ.feed = feed;
+  // the triangles each part hands the GPU (instances counted), for the frame-budget notes
+  AQ.inst = () => { const out = []; scene.traverseVisible((o) => { if (o.isInstancedMesh) { const g = o.geometry; out.push([o.material.name || o.material.type, Math.round((g.index ? g.index.count : g.attributes.position.count) / 3), o.count]); } }); return out; };
+  AQ.probe = () => { const rows = {}; scene.traverseVisible((o) => { if (!o.isMesh || !o.geometry) return; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); const k = (o.isInstancedMesh ? 'inst:' : '') + g.type + ':' + (o.material.type || ''); rows[k] = rows[k] || [0, 0]; rows[k][0] += Math.round(n); rows[k][1]++; }); return Object.entries(rows).sort((a, b) => b[1][0] - a[1][0]).slice(0, 18); };
+  AQ.pause = setPaused;
+  AQ.advance = (sec) => { for (let i = 0; i < Math.round(sec * 30); i++) { STATE.elapsed += 1 / 30; uTime.value = STATE.elapsed; food.update(1 / 30, fish); fish.updateBoids(1 / 30); updateParticles(STATE.elapsed); } };
+}
+
+// Food flakes: small warm flakes that float a moment, sink with a little drift, and are eaten when a fish reaches them.
+function buildFood(scene) {
+  const N = 28;
+  const geo = new THREE.BoxGeometry(0.0042, 0.0008, 0.0034);
+  const mat = new THREE.MeshStandardNodeMaterial({ color: 0xc8743c, roughness: 0.7 });
+  const mesh = new THREE.InstancedMesh(geo, mat, N);
+  mesh.frustumCulled = false;
+  mesh.count = 0;
+  scene.add(mesh);
+  const flakes = [];
+  const m = new THREE.Object3D(), c = new THREE.Vector3(), tint = new THREE.Color();
+  function drop(x, z) {
+    flakes.length = 0;
+    for (let i = 0; i < N; i++) {
+      flakes.push({ x: x + (Math.random() - 0.5) * 0.07, y: TANK.WATER_Y - 0.002, z: z + (Math.random() - 0.5) * 0.05, vy: 0, wait: Math.random() * 1.2, spin: Math.random() * 6, rest: 0, alive: true, ph: Math.random() * 6 });
+      mesh.setColorAt(i, tint.setHSL(0.05 + Math.random() * 0.05, 0.62, 0.38 + Math.random() * 0.16));
+    }
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }
+  function update(dt, fish) {
+    let n = 0, live = 0;
+    c.set(0, 0, 0);
+    for (const f of flakes) {
+      if (!f.alive) continue;
+      if (f.wait > 0) f.wait -= dt;
+      else {
+        const floor = getSubstrateHeight(f.x, f.z) + 0.004;
+        if (f.y > floor) { f.vy = Math.min(f.vy + dt * 0.02, 0.018); f.y = Math.max(floor, f.y - f.vy * dt); f.x += Math.sin(f.ph + f.y * 40) * dt * 0.006; f.spin += dt * 1.6; }
+        else if ((f.rest += dt) > 9) f.alive = false;
+      }
+      for (const b of fish.boids) if (b.pos.distanceToSquared(c.set(f.x, f.y, f.z)) < 0.00028) { f.alive = false; break; }
+      if (!f.alive) continue;
+      m.position.set(f.x, f.y, f.z); m.rotation.set(Math.sin(f.spin) * 0.6, f.spin, Math.cos(f.spin * 0.7) * 0.5); m.updateMatrix();
+      mesh.setMatrixAt(n, m.matrix);
+      n++;
+      if (f.y > getSubstrateHeight(f.x, f.z) + 0.02) { live++; c.set(f.x, f.y, f.z); }
+    }
+    mesh.count = n;
+    mesh.instanceMatrix.needsUpdate = true;
+    // the school keeps coming while there is food in the water
+    if (live > 0) {
+      let sx = 0, sy = 0, sz = 0, k = 0;
+      for (const f of flakes) if (f.alive && f.wait <= 0 && f.y > getSubstrateHeight(f.x, f.z) + 0.02) { sx += f.x; sy += f.y; sz += f.z; k++; }
+      if (k) { fish.attractor.pos.set(sx / k, Math.min(sy / k, 0.40), sz / k); fish.attractor.strength = Math.max(fish.attractor.strength, 0.85); }
+    }
+  }
+  return { drop, update, count: () => flakes.filter((f) => f.alive).length };
+}

@@ -7,6 +7,7 @@
     "auckland/3d/skytower-parts.json": "agency-home/pavilion/assets/skytower-parts.json",
     "guide.js": "agency-home/guide.js",
     "hero.js": "agency-home/hero.js",
+    "hero/amano-parts.js": "agency-home/hero/amano-parts.js",
     "hero/aquarium.js": "agency-home/hero/aquarium.js",
     "hero/scene.js": "agency-home/hero/scene.js",
     "hero/tui-manu.js": "agency-home/hero/tui-manu.js",
