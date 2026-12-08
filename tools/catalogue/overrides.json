@@ -282,8 +282,9 @@
     },
     "waitemata-tides/index.html": {
       "title": "Waitematā tides",
-      "promise": "See when the harbour's tide turns, then sail a boat across the water at that height.",
-      "flagship": true
+      "promise": "The next high and low tide on the Waitematā, from LINZ predictions, with the bay drawn live at that height.",
+      "flagship": true,
+      "still": "waitemata-tides/media/still-card.webp"
     },
     "roof-solar/index.html": {
       "title": "Roof solar",

@@ -167,7 +167,7 @@
   {
    "slug": "waitemata-tides",
    "title": "Waitematā tides",
-   "promise": "See when the harbour's tide turns, then sail a boat across the water at that height.",
+   "promise": "The next high and low tide on the Waitematā, from LINZ predictions, with the bay drawn live at that height.",
    "group": "live-data",
    "url": "/waitemata-tides/",
    "status": "live",
