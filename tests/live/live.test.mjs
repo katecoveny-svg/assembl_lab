@@ -240,3 +240,22 @@ test('snapshots: each .js copy matches its .json, and nothing the functions impo
   // Cloudflare Pages builds functions with an older bundler that stops on `import x from "./x.json" with { type: "json" }`.
   for (const f of files) if (f.endsWith('.js')) assert.doesNotMatch(fs.readFileSync(f, 'utf8'), /from\s*["'][^"']+\.json["']/, path.relative(ROOT, f) + ' imports a .json file');
 });
+
+test('weather feed carries wind speed and the direction it blows from, and null when the source omits it', async () => {
+  await withFetch(routes(), async () => {
+    const { body } = await get(BASE + '?feeds=weather&place=auckland');
+    const v = body.feeds.weather.values;
+    assert.equal(v.windKmh, 17.7); assert.equal(v.windFromDeg, 220);
+  });
+  clearMemo();
+  await withFetch(routes({ weather: () => { const j = fx('weather'); delete j.current.wind_direction_10m; return json(j); } }), async () => {
+    const { body } = await get(BASE + '?feeds=weather&place=auckland');
+    assert.equal(body.feeds.weather.values.windFromDeg, null); assert.equal(body.feeds.weather.values.windKmh, 17.7);
+  });
+});
+
+test('weather feed asks Open-Meteo for wind_direction_10m', async () => {
+  const seen = [];
+  await withFetch([[host('api.open-meteo.com'), (u) => { seen.push(String(u)); return json(fx('weather')); }]], async () => { await get(BASE + '?feeds=weather&place=auckland'); });
+  assert.ok(seen.length && seen.every((u) => /current=[^&]*wind_direction_10m/.test(u)));
+});

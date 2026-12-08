@@ -37,6 +37,8 @@ const S = { index: null, shapes: null, positions: null, posSource: 'live', posEr
 
 // ------------------------------------------------------------------------------------------------ start
 const canvas = $('#scene');
+// The credits, Google's attribution and the footer share one bottom stack on phones; its height drives what sits above it, so they can never overlap.
+{ const stack = document.getElementById('bstack'); if (stack) { const sync = () => document.documentElement.style.setProperty('--stack-h', stack.offsetHeight + 'px'); sync(); if (window.ResizeObserver) new ResizeObserver(sync).observe(stack); addEventListener('resize', sync); } }
 const [routesJson, stopsJson] = await Promise.all([fetch(DATA + 'routes.json').then((r) => r.json()), fetch(DATA + 'stops.json').then((r) => r.json())]);
 S.index = X.buildIndex(routesJson, stopsJson, SCHOOL_ROUTES); S.gtfs = routesJson;
 const mode = qs.get('view');
