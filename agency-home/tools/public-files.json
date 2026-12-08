@@ -419,6 +419,10 @@
     "showcase/stills/cluster-wide.webp": "agency-home/showcase/stills/cluster-wide.webp",
     "showcase/stills/cluster-tall.webp": "agency-home/showcase/stills/cluster-tall.webp",
     "aquarium/nachat/aquarium/sand_top.webp": "world/coast/vendor/nachat/aquarium/sand_top.webp",
-    "aquarium/nachat/fish/v2/cardinal_lo.glb": "agency-home/aquarium/nachat/fish/v2/cardinal_lo.glb"
+    "aquarium/nachat/fish/v2/cardinal_lo.glb": "agency-home/aquarium/nachat/fish/v2/cardinal_lo.glb",
+    "pavilion/vendor/BloomNode.js": "agency-home/pavilion/vendor/BloomNode.js",
+    "showcase/tex/limestone-col.webp": "agency-home/showcase/tex/limestone-col.webp",
+    "showcase/tex/limestone-nrm.webp": "agency-home/showcase/tex/limestone-nrm.webp",
+    "showcase/tex/mossrock-col.webp": "agency-home/showcase/tex/mossrock-col.webp"
   }
 }

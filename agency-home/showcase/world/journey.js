@@ -19,8 +19,9 @@ export function curve(pairs) {
 // Beats: where each panel is fully in (a..b); panels ease in and out over FADE around them.
 export const FADE = 0.016;
 export const BEATS = [
-  { id: 'cave', a: 0.0, b: 0.095, side: 'left' },
-  { id: 'config', a: 0.178, b: 0.282, side: 'left' },
+  { id: 'cave', a: 0.0, b: 0.012, side: 'center' },        // the title: centred, it lifts away from p 0 to 0.06 (main.js)
+  { id: 'titiwai', a: 0.072, b: 0.112, side: 'left' },
+  { id: 'daylight', a: 0.205, b: 0.262, side: 'center' },
   { id: 'garden', a: 0.352, b: 0.432, side: 'left' },
   { id: 'arch', a: 0.47, b: 0.605, side: 'left' },
   { id: 'inside', a: 0.69, b: 0.727, side: 'right' },
@@ -33,7 +34,7 @@ export const BEATS = [
 
 // time of day: 0 pre-dawn, 1 dawn, 2 morning, 3 midday, 4 golden, 5 dusk, 6 night
 // the sun is well up by the configurator beat, so each hull finish reads as its own colour (dawn light turned them all peach)
-export const tod = curve([[0, 0.25], [0.1, 0.5], [0.135, 0.95], [0.165, 1.3], [0.195, 1.8], [0.29, 1.95], [0.36, 2.05], [0.43, 2.45], [0.47, 3.0], [0.6, 3.15], [0.665, 3.85], [0.7, 4.0], [0.815, 4.3], [0.846, 4.95], [0.868, 5.6], [0.887, 6.0]]);
+export const tod = curve([[0, 1.2], [0.1, 1.35], [0.135, 1.65], [0.165, 1.85], [0.195, 1.92], [0.29, 1.95], [0.36, 2.05], [0.43, 2.45], [0.47, 3.0], [0.6, 3.15], [0.665, 3.85], [0.7, 4.0], [0.815, 4.3], [0.846, 4.95], [0.868, 5.6], [0.887, 6.0]]);
 // exposure lift while the eye is in the dark cave
 export const expMul = curve([[0, 1.0], [1, 1.0]]);   // the cave lifts its own glow (cave.js U.gain); exposure stays one
 // the house scene's own build clock (hero/scene.js BUILD_T is in these units): pegs and plan as the garden chapter ends,
@@ -48,13 +49,11 @@ export const bloomFront = curve([[0.27, 42], [0.31, 34], [0.44, -14]]);
 const W = WL;
 export const OUT_KEYS = [
   [0.160, [0.6, W + 1.12, 63.0], [-1.6, W + 1.7, 40.0], 54, 70],
-  // the punt passes the yacht on its sunlit side (the dawn sun is low in the east, world -x), so every finish reads
-  [0.195, [-3.6, W + 1.15, 55.0], [9.0, W + 2.1, 45.0], 48, 66],
-  [0.240, [-4.4, W + 1.2, 48.6], [9.6, W + 2.4, 42.0], 46, 64],
-  [0.280, [-3.6, W + 1.15, 41.6], [7.6, W + 2.0, 36.0], 48, 64],
-  // the punt comes in on the jetty's open side (the launch is moored on the other), clear of its end piles
-  [0.308, [-2.5, W + 1.15, 36.6], [0.2, W + 1.5, 24.0], 50, 64],
-  [0.328, [-0.3, W + 1.05, 36.1], [-0.3, W + 1.6, 22.0], 50, 64],
+  // out of the mouth the eye glides low down the middle of the inlet toward the garden, rising as it reaches the bank
+  [0.200, [-0.9, W + 1.25, 55.5], [-0.2, W + 2.0, 30.0], 52, 68],
+  [0.245, [-1.4, W + 1.35, 48.5], [0.2, W + 2.1, 22.0], 52, 66],
+  [0.290, [-1.0, W + 1.45, 41.5], [0.2, W + 1.9, 16.0], 50, 64],
+  [0.322, [-0.6, W + 1.75, 36.4], [0.0, 1.5, 16.0], 50, 64],
   [0.350, [-0.3, 1.80, 32.6], [0.0, 1.40, 18.0], 50, 62],
   [0.380, [-0.2, 1.75, 27.6], [0.2, 1.20, 14.0], 50, 62],
   [0.410, [0.5, 1.70, 22.4], [-0.2, 1.10, 8.0], 48, 62],
