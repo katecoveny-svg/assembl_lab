@@ -19,6 +19,9 @@ const LOW = QS.get('quality') === 'low' || (QS.get('quality') !== 'high' && (pho
 const hasGL = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
 const LIVE = hasGL && !reduced && !QS.has('stills');
 const track = $('track');
+// longest main-thread tasks (Long Tasks API), kept for the checks: window.__showcaseLong
+const LONG = (window.__showcaseLong = []);
+try { new PerformanceObserver((l) => { for (const e of l.getEntries()) LONG.push({ t: Math.round(e.startTime), ms: Math.round(e.duration) }); }).observe({ type: 'longtask', buffered: true }); } catch { /* not supported */ }
 const trackMax = () => Math.max(1, track.offsetHeight - innerHeight);
 
 // ---------------------------------------------------------------- panels, rail, labels (live or stills)
@@ -124,6 +127,26 @@ async function boot() {
   const toWorld = (v) => new THREE.Vector3(-v.x, v.y + WL, ZC - v.z);
   const toCave = (v, out) => out.set(-v.x, v.y - WL, ZC - v.z);
 
+  // ---- phones: free and rebuild the cave interior (rock, stalactites, glow-worms, threads, beads and their mirror)
+  function freeCave() {
+    for (const g of [cave.real, cave.mirror]) {
+      for (const o of [...g.children]) {
+        if (o.material) o.material.dispose();
+        if (o.geometry && !o.isSprite) o.geometry.dispose();   // sprites share three's one quad: not theirs to free
+        g.remove(o);
+      }
+    }
+    cave.freed = true; stats.caveFreed = (stats.caveFreed || 0) + 1;
+  }
+  function rebuildCave() {
+    const t0 = performance.now(), fresh = buildCave({ low: LOW });
+    for (const [from, to] of [[fresh.real, cave.real], [fresh.mirror, cave.mirror]]) for (const o of [...from.children]) { from.remove(o); to.add(o); }
+    fresh.mouth.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    fresh.punt.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    cave.U = fresh.U;                                         // the rebuilt materials read the fresh uniforms
+    cave.freed = false; stats.caveRebuiltMs = Math.round(performance.now() - t0);
+  }
+
   // ---- the camera path: the lab cave's own ride (eye 1.05 m over the water), then the keys in journey.js
   const KEYS = [];
   const UPV = new THREE.Vector3(0, 1, 0);
@@ -173,7 +196,14 @@ async function boot() {
   // ---- the house world (hero/scene.js through house-kit.js), built while the visitor is in the cave
   const houseRoot = new THREE.Group(); houseRoot.name = 'house-world'; houseRoot.visible = false; scene.add(houseRoot);
   let H = null, houseUpdate = null, bloom = null, houseState = 'idle', dome = null;
-  const HOST = { renderer, scene, root: houseRoot, camera, isMobile: LOW, eventTarget: document.createElement('div'), rig, birds: false, houseS: 0,
+  // the house is built in chunks: between its sections the browser gets the main thread back (the cave keeps drawing)
+  const sections = (window.__houseSections = []);
+  let secT = 0, secLabel = 'start';
+  const yieldTo = (label) => {
+    const now = performance.now(); if (secT) sections.push([secLabel, Math.round(now - secT)]); secLabel = label;
+    return new Promise((r) => { const go = () => { secT = performance.now(); r(); }; if (CAPTURE || !window.requestIdleCallback) setTimeout(go, 0); else requestIdleCallback(go, { timeout: 120 }); });
+  };
+  const HOST = { renderer, scene, root: houseRoot, camera, isMobile: LOW, eventTarget: document.createElement('div'), rig, birds: false, houseS: 0, yield: yieldTo,
     onMoods: (M) => rig.setMoods(M), expose: (o) => { H = o; }, setUpdate: (f) => { houseUpdate = f; } };
   // the inlet banks get the same native planting as the garden (the house scene's planting engine), standing on the banks
   function plantBanks() {
@@ -199,16 +229,20 @@ async function boot() {
     if (houseState !== 'idle') return; houseState = 'loading';
     const t0 = performance.now();
     const kit = await import(`./world/house-kit.js?v=${V}`);
+    secT = performance.now();
     await kit.boot(HOST);
     // the r12 garden water and the harbour yacht berth give way to the inlet; the launch ties up at the jetty
+    if (CAPTURE) window.__H = H;
     H.rideWater.visible = false;
     H.rideBoat.position.set(jetty.x + 1.75, WL, jetty.z0 + 4.6); H.rideBoat.rotation.set(0, 0.06, 0); H.rideBoat.visible = true;
-    H.yacht.root.position.set(-10.5, WL + 0.05, 44.5); H.yacht.root.rotation.y = Math.PI + 0.42; H.yacht.root.scale.setScalar(1.0);
+    H.yacht.root.position.set(10.5, WL + 0.05, 44.5); H.yacht.root.rotation.y = Math.PI - 0.42; H.yacht.root.scale.setScalar(1.0);
     H.yacht.root.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.type === 'PlaneGeometry' && o.geometry.parameters.height === 19) o.visible = false; });   // no wake: she is at anchor
     houseRoot.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.type === 'SphereGeometry' && o.geometry.parameters.radius === 340) dome = o; });
     if (dome) dome.renderOrder = -10;
-    plantBanks();
-    bloom = makeBloom(H.gardenGroup, { width: 7, inGarden: (x, z) => z < 27.5 });
+    await yieldTo('bank planting'); plantBanks();
+    await yieldTo('planting budget');
+    bloom = await makeBloom(H.gardenGroup, { width: 7, inGarden: (x, z) => z < 27.5, low: LOW, yieldTo });
+    await yieldTo('done');
     houseState = 'ready';
     stats.houseMs = Math.round(performance.now() - t0); stats.bloom = bloom.stats();
     request();
@@ -256,11 +290,14 @@ async function boot() {
     // cave and inlet
     const inCave = 1 - ramp(p, 0.125, 0.155);
     cave.group.visible = p < 0.36;
+    // phones: once the cave is well behind, its interior is freed; it is built again if the visitor scrolls back
+    if (LOW && !cave.freed && p > 0.5) freeCave();
+    else if (LOW && cave.freed && p < 0.42) rebuildCave();
     cave.mirror.visible = p < 0.2;
     cave.real.visible = p < 0.24;
     toCave(camera.position, camLocal); cave.U.cam.value.copy(camLocal);
     cave.U.day.value.copy(rig.cur.haze).multiplyScalar(1.15);
-    cave.U.dayK.value = 1.0; cave.U.gain.value = 2.3;
+    cave.U.dayK.value = 1.0; cave.U.gain.value = 2.7;
     cave.U.px.value = (innerHeight * dpr) / 1000 * (60 / camera.fov) * (portrait() ? 1.5 : 1);
     cave.U.cap.value = 5.5 * dpr; cave.U.dpr.value = dpr;
     inlet.group.visible = p < 0.47;
@@ -285,7 +322,7 @@ async function boot() {
       const q = ramp(p, 0.19, 0.272), st = YF.finishAt(q);
       YF.applyFinish(H.yacht.materials, st);
       const txt = YF.label(st); if (finishChip.textContent !== txt) finishChip.textContent = txt;
-      bloom.update(bloomFront(p));
+      bloom.update(bloomFront(p), camera);
       // facing the tank wall from inside, the garden is out of sight: it is not drawn (frame budget)
       H.gardenGroup.visible = !(p > 0.735 && p < 0.795);
       if (p > 0.5) H.ensureAquariumLoaded();
@@ -366,6 +403,14 @@ async function boot() {
         list.sort((a, b) => b[0] - a[0]);
         return { info, top: list.slice(0, 12) };
       },
+      // debug: meshes whose world bounds the ray through a screen point crosses (whatever their shaders do)
+      raybox(x, y) {
+        const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(x * 2 - 1, 1 - y * 2), camera);
+        const out = [], b = new THREE.Box3(); let id = 0; window.__dbg = new Map();
+        scene.traverseVisible((o) => { if (!(o.isMesh || o.isSprite) || !o.geometry) return; b.setFromObject(o); if (b.isEmpty() || !rc.ray.intersectsBox(b)) return; id++; window.__dbg.set(id, o); let c = o, n = []; while (c && n.length < 4) { n.push((c.name || c.type) + (c.geometry ? ':' + c.geometry.type : '')); c = c.parent; } out.push({ id, name: n.join('<') }); });
+        return out;
+      },
+      toggle(id, v) { const o = window.__dbg.get(id); if (o) o.visible = v; },
       // debug: what is under a screen point (fractions of the viewport)
       pick(x, y) {
         const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(x * 2 - 1, 1 - y * 2), camera);

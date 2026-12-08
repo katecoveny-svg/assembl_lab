@@ -20,7 +20,7 @@ export function curve(pairs) {
 export const FADE = 0.016;
 export const BEATS = [
   { id: 'cave', a: 0.0, b: 0.095, side: 'left' },
-  { id: 'config', a: 0.178, b: 0.282, side: 'right' },
+  { id: 'config', a: 0.178, b: 0.282, side: 'left' },
   { id: 'garden', a: 0.352, b: 0.432, side: 'left' },
   { id: 'arch', a: 0.47, b: 0.605, side: 'left' },
   { id: 'inside', a: 0.69, b: 0.727, side: 'right' },
@@ -45,9 +45,10 @@ export const bloomFront = curve([[0.27, 42], [0.31, 34], [0.44, -14]]);
 const W = WL;
 export const OUT_KEYS = [
   [0.160, [0.6, W + 1.12, 63.0], [-1.6, W + 1.7, 40.0], 54, 70],
-  [0.195, [3.6, W + 1.15, 55.0], [-9.0, W + 2.1, 45.0], 48, 66],
-  [0.240, [4.4, W + 1.2, 48.6], [-9.6, W + 2.4, 42.0], 46, 64],
-  [0.280, [3.6, W + 1.15, 41.6], [-7.6, W + 2.0, 36.0], 48, 64],
+  // the punt passes the yacht on its sunlit side (the dawn sun is low in the east, world -x), so every finish reads
+  [0.195, [-3.6, W + 1.15, 55.0], [9.0, W + 2.1, 45.0], 48, 66],
+  [0.240, [-4.4, W + 1.2, 48.6], [9.6, W + 2.4, 42.0], 46, 64],
+  [0.280, [-3.6, W + 1.15, 41.6], [7.6, W + 2.0, 36.0], 48, 64],
   [0.308, [1.2, W + 1.1, 37.0], [-0.4, W + 1.4, 24.0], 50, 64],
   [0.328, [-0.3, W + 1.05, 35.4], [-0.3, W + 1.6, 22.0], 50, 64],
   [0.350, [-0.3, 1.80, 32.6], [0.0, 1.40, 18.0], 50, 62],

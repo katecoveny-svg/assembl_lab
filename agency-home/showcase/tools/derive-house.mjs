@@ -17,7 +17,7 @@ const PATCHES = [
   ["import { GLTFLoader } from '../pavilion/vendor/GLTFLoader.js';", "import { GLTFLoader } from '/pavilion/vendor/GLTFLoader.js';"],
   ["import { HDRLoader } from '../pavilion/vendor/HDRLoader.js';", "import { HDRLoader } from '/pavilion/vendor/HDRLoader.js';"],
   ["import { RoundedBoxGeometry } from '../pavilion/vendor/RoundedBoxGeometry.js';", "import { RoundedBoxGeometry } from '/pavilion/vendor/RoundedBoxGeometry.js';"],
-  [/import \{ buildPhotorealAquarium \} from '\.\/aquarium\.js(\?v=[\w]+)?';/, "import { buildPhotorealAquarium } from '/hero/aquarium.js?v=20261206a';"],
+  [/import \{ buildPhotorealAquarium \} from '\.\/aquarium\.js(\?v=[\w]+)?';/, "import { buildPhotorealAquarium } from '/hero/aquarium.js?v=20261209a';"],
   [/import \{ buildManuFlock \} from '\.\/tui-manu\.js(\?v=[\w]+)?';/, "import { buildManuFlock } from '/hero/tui-manu.js?v=20261206a';"],
   [/import \{ buildMeadow \} from '\.\/meadow\.js(\?v=[\w]+)?';/, "import { buildMeadow } from '/hero/meadow.js?v=20261207e';"],
   // the journey layout (garden approach, set-out, assembly) is the one the showcase walks through
@@ -48,6 +48,12 @@ const PATCHES = [
   // compile the whole house from the build vantage with a private camera (the host keeps drawing its own view meanwhile)
   [["    const cp = camera.position.clone(), cq = camera.quaternion.clone();\n", "    camera.position.copy(cp); camera.quaternion.copy(cq); camera.updateMatrixWorld();\n"],
    "    const cc = camera.clone(); cc.aspect = 1.6; cc.updateProjectionMatrix();\n    cc.position.set(11.5, 7.4, 15.5); cc.lookAt(-1.0, 0.9, -1.2); cc.updateMatrixWorld();\n    try { await renderer.compileAsync(HOST.scene, cc); } catch { /* falls back to preparing each piece on first sight */ }\n    for (const [o, v] of was) o.visible = v;\n"],
+  // species geometry is built ahead, one species per chunk, instead of all at once inside the planting engine
+  ["const LAB_ORIGIN = 'https://' + 'lab.assembl.co.nz';", "const LAB_ORIGIN = 'https://' + 'lab.assembl.co.nz';\nconst SPECIES_CACHE = new Map();   // showcase: species built ahead in chunks"],
+  ["      const built = buildSpeciesGeometry(plant);", "      const built = SPECIES_CACHE.get(plant.id) || buildSpeciesGeometry(plant);"],
+  ["  const planting = new CoastalPlantingEngine(gardenGroup, groundHeight, sunDir, barkTex, barkNorm, !isMobile);", "  for (const plant of Object.values(NZ_NATIVE_SPECIES)) { SPECIES_CACHE.set(plant.id, buildSpeciesGeometry(plant)); await HOST.yield('species ' + plant.id); }\n  const planting = new CoastalPlantingEngine(gardenGroup, groundHeight, sunDir, barkTex, barkNorm, !isMobile);"],
+  // the house is compiled a group at a time (each call only prepares what is visible), not in one long call
+  ["    try { await renderer.compileAsync(HOST.scene, cc); } catch { /* falls back to preparing each piece on first sight */ }", "    const parts = [archBaseGroup, archWallsGroup, archGlassGroup, archRoofGroup, archInteriorGroup];\n    for (let k = -2; k < parts.length; k++) {\n      parts.forEach((g, j) => { g.visible = j === k; }); gardenGroup.visible = k === -1;\n      try { await renderer.compileAsync(HOST.scene, cc); } catch { /* falls back to preparing each piece on first sight */ }\n      await HOST.yield('compile ' + k);\n    }\n    parts.forEach((g) => { g.visible = true; }); gardenGroup.visible = true;"],
   // hand the host what it drives, then give it the per-frame update instead of an animation loop
   ["  renderer.setAnimationLoop(() => {", "  HOST.expose({ yacht, rideBoat, rideWater, gardenGroup, planting, pav, archBaseGroup, archWallsGroup, archGlassGroup, archRoofGroup, archInteriorGroup, groundHeight, headland, ocean, sunLight, hemiLight, rimLight, setout, floorPlan, BUILD_T, ensureAquariumLoaded, ensureFranklinLoaded, sunVec, duskU, skyHorizU, skyMidU, skyZenithU, hazeColU, cloudWarmU, cloudShadowU });\n  HOST.setUpdate(() => {"],
   ["    if ((document.hidden && firstFramePainted) || (EMBED ? (embedPaused && firstFramePainted) : window.scrollY > window.innerHeight * 5.2)) return;\n", ""],
@@ -77,6 +83,21 @@ for (const [find, replace] of PATCHES) {
     if (a < 0 || a2 >= 0) throw new Error(`patch ${n}: found ${a < 0 ? 0 : '2+'} times: ${find.slice(0, 80)}`);
     out = out.slice(0, a) + replace + out.slice(a + find.length);
   }
+}
+// Split the build into chunks: the host yields to the browser between the scene's sections, so the cave keeps drawing
+// while the house is built (no single long task). Yields go before each top-level section of boot().
+{
+  const a = out.indexOf('export async function boot(HOST) {'), b = out.indexOf('  HOST.setUpdate(() => {');
+  if (a < 0 || b < 0) throw new Error('yield pass: boot() bounds not found');
+  const marks = [/^  \/\/ === /, /^  const planting = new CoastalPlantingEngine/, /^  planting\.syncInstances\(\);/, /^  buildFineGrassField\(/, /^  if \(EMBED\) \{$/, /^  const updateOutdoorFire/, /^  buildCushionMoss\(/];
+  let n = 0;
+  const body = out.slice(a, b).split('\n').map((line, i) => {
+    if (i === 0 || !marks.some((m) => m.test(line))) return line;
+    n++; return `  await HOST.yield(${JSON.stringify(line.trim().slice(0, 48))});\n` + line;
+  }).join('\n');
+  if (n < 12) throw new Error(`yield pass: only ${n} section marks found`);
+  out = out.slice(0, a) + body + out.slice(b);
+  PATCHES.push(['(yield pass)', `${n} yields`]);
 }
 const sha = createHash('sha256').update(src).digest('hex').slice(0, 16);
 const header = `// GENERATED from agency-home/hero/scene.js (sha256 ${sha}) by agency-home/showcase/tools/derive-house.mjs.\n// Do not edit by hand: change scene.js or the patch list, then re-run the script. ${PATCHES.length} patches.\n`;

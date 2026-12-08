@@ -7,7 +7,8 @@ const {
   mx_noise_float, texture, uv, time
 } = THREE.TSL;
 
-const AQ_BASE = 'https://' + 'cda-social.github.io/aquarium/';
+// Nachat's CC0 aquarium assets, vendored on the homepage (agency-home/aquarium/nachat/CREDIT.md)
+const AQ_BASE = '/aquarium/nachat/';
 const TAU = Math.PI * 2;
 // Underwater light loss: the tank sits in a sunlit room, so everything inside is tinted and dimmed like real water
 const WATER_TINT = [0.34, 0.47, 0.46];

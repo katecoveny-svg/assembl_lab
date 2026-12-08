@@ -1,10 +1,10 @@
 // GENERATED from agency-home/hero/scene.js (sha256 14d5a45cf29043f4) by agency-home/showcase/tools/derive-house.mjs.
-// Do not edit by hand: change scene.js or the patch list, then re-run the script. 32 patches.
+// Do not edit by hand: change scene.js or the patch list, then re-run the script. 37 patches.
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 import { GLTFLoader } from '/pavilion/vendor/GLTFLoader.js';
 import { HDRLoader } from '/pavilion/vendor/HDRLoader.js';
 import { RoundedBoxGeometry } from '/pavilion/vendor/RoundedBoxGeometry.js';
-import { buildPhotorealAquarium } from '/hero/aquarium.js?v=20261206a';
+import { buildPhotorealAquarium } from '/hero/aquarium.js?v=20261209a';
 import { buildManuFlock } from '/hero/tui-manu.js?v=20261206a';
 import { buildMeadow } from '/hero/meadow.js?v=20261207e';
 
@@ -18,6 +18,7 @@ const ASSET_BASE = '/pavilion/assets/';
 // Journey embed (/journey2/house.html?embed=journey): the parent page drives progress with postMessage (same origin only).
 const EMBED = true;
 const LAB_ORIGIN = 'https://' + 'lab.assembl.co.nz';
+const SPECIES_CACHE = new Map();   // showcase: species built ahead in chunks
 
 // Curated flagship live tools (only showcase-ready builds)
 const LIVE_TOOLS = [
@@ -1130,7 +1131,7 @@ class CoastalPlantingEngine {
     };
 
     for (const plant of Object.values(NZ_NATIVE_SPECIES)) {
-      const built = buildSpeciesGeometry(plant);
+      const built = SPECIES_CACHE.get(plant.id) || buildSpeciesGeometry(plant);
       const geom = built.geom;
       const instVarArr = new Float32Array(MAX_INST * 4);
       const instVarAttr = new THREE.InstancedBufferAttribute(instVarArr, 4);
@@ -2033,6 +2034,7 @@ export async function boot(HOST) {
   const rimLight = new THREE.DirectionalLight(curMood.rimCol.getHex(), curMood.rimInt);
   rimLight.position.set(-12, 8, 14); scene.add(rimLight);
 
+  await HOST.yield("// === VOLUMETRIC MOVING CLOUDS SKY DOME (reacti");
   // === VOLUMETRIC MOVING CLOUDS SKY DOME (reactive to Morning / Golden Hour / Dusk) ===
   const skyMat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false });
   skyMat.colorNode = Fn(() => {
@@ -2064,6 +2066,7 @@ export async function boot(HOST) {
   skyMat.fog = false;
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(340, 48, 32), skyMat));
 
+  await HOST.yield("// === DISTANT NATIVE BUSH RIDGES: layered canop");
   // === DISTANT NATIVE BUSH RIDGES: layered canopy silhouettes with coastal aerial perspective ===
   {
     const hazeTop = hazeColU.mul(vec3(0.68, 0.76, 0.84));
@@ -2124,6 +2127,7 @@ export async function boot(HOST) {
     if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
   };
 
+  await HOST.yield("// === SHARP WIND-SCULPTED MANGAWHAI SAND DUNES ");
   // === SHARP WIND-SCULPTED MANGAWHAI SAND DUNES + PALE STRIATED HEADLAND TERRAIN ===
   const groundHeight = (x, z) => {
     if (x > -7.2 && x < 3.9 && z > 1.8 && z < 7.6) return -3.2; // Pool basin
@@ -2234,6 +2238,7 @@ export async function boot(HOST) {
     scene.add(land);
   }).catch(() => {});
 
+  await HOST.yield("// === CALM HARBOUR WATER: low rolling swell, sk");
   // === CALM HARBOUR WATER: low rolling swell, sky reflection, fine sparkle, soft surf only at the shore ===
   // (r9: the tall regular swell and crest foam read as hard white stripes from the garden; both are gone)
   const oceanNormalTex = loadTex('harbour-water-normals.jpg', 48, 48, false);
@@ -2279,6 +2284,7 @@ export async function boot(HOST) {
   ocean.position.set(-18, -5.05, -16); scene.add(ocean);
   const updateStackDolphin = buildMangawhaiStackAndDolphin(scene, rockTex, rockNorm);
 
+  await HOST.yield("// === AOTEAROA 64 SMY LUXURY MOTOR YACHT IN THE");
   // === AOTEAROA 64 SMY LUXURY MOTOR YACHT IN THE BAY (framed in the open Hauraki Gulf bay left of the pavilion -> Yacht Configurator!) ===
   const yachtPos = EMBED ? new THREE.Vector3(-38.5, -5.0, -13.0) : new THREE.Vector3(-26.5, -5.0, 6.5);
   const yacht = buildLuxuryMotorYacht(scene, yachtPos, EMBED ? 0.62 : 0.58);
@@ -2286,6 +2292,7 @@ export async function boot(HOST) {
   const yachtHit = { label: 'Aotearoa 64 SMY · Yacht Configurator', path: '/architecture/yacht-configurator.html' };
   yacht.root.traverse(n => { if (n.isMesh) n.userData.showcase = yachtHit; });
 
+  await HOST.yield("// === PAVILION ARCHITECTURE ===");
   // === PAVILION ARCHITECTURE ===
   const pav = new THREE.Group(); scene.add(pav);
   const archBaseGroup = new THREE.Group(), archWallsGroup = new THREE.Group(), archGlassGroup = new THREE.Group(), archRoofGroup = new THREE.Group(), archInteriorGroup = new THREE.Group();
@@ -2301,6 +2308,7 @@ export async function boot(HOST) {
   // It stands up as the garden chapter ends, so the architecture chapter never opens on bare lawn, and is struck
   // once the walls are up. Timings live in BUILD_T below.
   let setout = null;
+  await HOST.yield("if (EMBED) {");
   if (EMBED) {
     const g = new THREE.Group(), GY = -0.35, o3 = new THREE.Object3D();
     const timberMat = new THREE.MeshStandardMaterial({ color: 0xd2b184, roughness: 0.86 });
@@ -2426,6 +2434,7 @@ export async function boot(HOST) {
   const sharedFlameMat = makeVolumetricFlameMaterial();
   // journey start: the boat comes out of the cave onto glassy rippled garden water, then you step off at the mossy stone bank
   let rideBoat = null, rideWater = null;
+  await HOST.yield("if (EMBED) {");
   if (EMBED) {
     const wg = new THREE.PlaneGeometry(70, 26); wg.rotateX(-Math.PI / 2);
     const rwMat = new THREE.MeshBasicNodeMaterial();
@@ -2616,6 +2625,7 @@ export async function boot(HOST) {
   // pool basin lid: bare site turf over the pool cut until the base assembles (journey embed only)
   let poolLid = null;
   if (EMBED) { const lg = new THREE.PlaneGeometry(14.4, 8.2); lg.rotateX(-Math.PI / 2); poolLid = new THREE.Mesh(lg, terrainMat); poolLid.position.set(-1.68, -0.338, 5.0); poolLid.receiveShadow = true; scene.add(poolLid); }
+  await HOST.yield("const updateOutdoorFire = buildOutdoorFirePit(ar");
   const updateOutdoorFire = buildOutdoorFirePit(archBaseGroup, new THREE.Vector3(4.95, 0.12, 5.15), sharedFlameMat);
   addContactShadow(archBaseGroup, 2.25, 2.25, 4.95, 0.126, 5.15);
   const updateIndoorFire = buildIndoorFireplace(archWallsGroup, new THREE.Vector3(-4.65, 0.13, -5.72), travertineMat, blackSteelMat, sharedFlameMat);
@@ -2626,6 +2636,7 @@ export async function boot(HOST) {
   const deckWarmLight = new THREE.PointLight(0xffd49e, 0.4, 11.0, 1.5); deckWarmLight.position.set(-0.5, 3.05, 1.2); archRoofGroup.add(deckWarmLight);
   const poolGlowLight = new THREE.PointLight(0x3ce0f0, 0.2, 11.0, 1.4); poolGlowLight.position.set(-1.65, -0.55, 4.65); archBaseGroup.add(poolGlowLight);
 
+  await HOST.yield("// === REAL PLUSH PILED WOOL RUG (multi-shell tu");
   // === REAL PLUSH PILED WOOL RUG (multi-shell tufted wool pile + double-line architectural border, matching pavilion/interior.js) ===
   const interiorHit = { label: 'Interior & Textiles Studio', path: '/architecture/interior-textiles-studio.html' };
   const rugBaseMat = new THREE.MeshStandardNodeMaterial({ normalMap: linenNorm, normalScale: new THREE.Vector2(0.58, 0.58), roughness: 0.98 });
@@ -2756,6 +2767,7 @@ export async function boot(HOST) {
   };
   if (!isMobile) setTimeout(ensureAquariumLoaded, 2200);
 
+  await HOST.yield("// === INFINITY POOL WITH KATE'S WORLEY CAUSTICS");
   // === INFINITY POOL WITH KATE'S WORLEY CAUSTICS (clickable -> Pool Configurator!) ===
   const poolHit = { label: 'Architectural Pool Configurator', path: '/nz-planting-studio/assembl-pool-configurator.html' };
   const poolX = -1.65, poolZ = 4.65, poolW = 9.4, poolD = 4.5, poolDepth = 1.48;
@@ -2833,12 +2845,15 @@ export async function boot(HOST) {
     addContactShadow(archInteriorGroup, 2.25, 1.05, 4.85, 0.126, lz);
   }
 
+  await HOST.yield("// === KATE'S DESIGNED NZ NATIVE COASTAL & DUNE ");
   // === KATE'S DESIGNED NZ NATIVE COASTAL & DUNE PLANTING (clickable -> Landscape, Garden & Pool Pro!) ===
   // Delicate Kōwhai framing trees + Nīkau + Ponga (kept cleanly outside camera & pool sightline corridors!)
   const gardenGroup = new THREE.Group(); scene.add(gardenGroup);
   const gardenHit = { label: 'Landscape, Garden & Pool Pro', path: '/nz-planting-studio/assembl-landscape-pool-pro.html' };
   const barkTex = loadTex('pohutukawa-bark.webp', 2, 2, true);
   const barkNorm = loadTex('pohutukawa-bark-n.webp', 2, 2, false);
+  for (const plant of Object.values(NZ_NATIVE_SPECIES)) { SPECIES_CACHE.set(plant.id, buildSpeciesGeometry(plant)); await HOST.yield('species ' + plant.id); }
+  await HOST.yield("const planting = new CoastalPlantingEngine(garde");
   const planting = new CoastalPlantingEngine(gardenGroup, groundHeight, sunDir, barkTex, barkNorm, !isMobile);
   // Back layer: broad pōhutukawa and nīkau; mid layer: kōwhai, tī kōuka, ponga; the beds below fill the front with low drifts
   planting.addFeatureGroup('pohutukawa', [[11.0, -3.6, 1.12], [-10.6, -4.2, 1.08], [3.8, -9.0, 0.98]]);
@@ -2850,6 +2865,7 @@ export async function boot(HOST) {
   planting.createBed([{ x: 6.8, z: -5.4 }, { x: 12.2, z: -5.0 }, { x: 12.0, z: 7.4 }, { x: 6.9, z: 7.2 }], COASTAL_COMPOSITION, 1.0, 0.72, 19);
   planting.createBed([{ x: -11.6, z: -5.4 }, { x: -7.0, z: -5.2 }, { x: -7.0, z: 7.4 }, { x: -11.4, z: 7.2 }], COASTAL_COMPOSITION, 1.0, 0.72, 37);
   planting.createBed([{ x: -8.0, z: -10.2 }, { x: 7.2, z: -10.2 }, { x: 7.0, z: -6.9 }, { x: -7.8, z: -6.9 }], COASTAL_COMPOSITION, 0.95, 0.72, 71);
+  await HOST.yield("if (EMBED) {");
   if (EMBED) {
     // Garden in bloom along the approach: pōhutukawa and kōwhai framing both flanks cleanly clear of the pool & camera path
     planting.addFeatureGroup('pohutukawa', [[-7.6, 12.8, 1.14], [11.2, 17.6, 1.16], [-8.6, 21.0, 1.06]]);
@@ -2871,7 +2887,9 @@ export async function boot(HOST) {
   planting.createBed([{ x: -10.5, z: 8.2 }, { x: 11.5, z: 8.2 }, { x: 12.0, z: 14.5 }, { x: -10.0, z: 14.5 }], DUNE_DRIFT_COMPOSITION, 1.05, 0.75, 53);
   planting.createBed([{ x: -9.5, z: 15.2 }, { x: 10.5, z: 15.2 }, { x: 10.0, z: 22.5 }, { x: -9.0, z: 22.5 }], DUNE_DRIFT_COMPOSITION, 0.82, 0.78, 89);
   }
+  await HOST.yield("planting.syncInstances();");
   planting.syncInstances();
+  await HOST.yield("if (EMBED) {");
   if (EMBED) {
     // instanced dahlia & wildflower coastal meadow along the curving stone path, optimised counts for silky 60fps
     const pathX = (z) => 0.35 + Math.sin(z * 0.16) * 0.72;
@@ -2892,7 +2910,9 @@ export async function boot(HOST) {
     for (const b of planting.beds) if (pointInPolygon(x, z, b.points)) return true;
     return false;
   };
+  await HOST.yield("buildFineGrassField(gardenGroup, groundHeight, i");
   buildFineGrassField(gardenGroup, groundHeight, isGrassExcluded, sunDir, isMobile ? (EMBED ? 2600 : 1200) : (EMBED ? 4800 : 2400));
+  await HOST.yield("buildCushionMoss(gardenGroup, groundHeight, [[7.");
   buildCushionMoss(gardenGroup, groundHeight, [[7.2, 4.9, 1.5, 30], [8.1, 3.6, 1.1, 20], [-9.8, 2.5, 1.6, 30], [-8.2, 5.4, 1.2, 22]]);
 
   // Proper Meshed, Rigged Manu Birds (Tūī, Kōtare, Pīwakawaka) flying gracefully over the coastal dunes & pavilion!
@@ -2906,6 +2926,7 @@ export async function boot(HOST) {
 
   buildGoldenLightShafts(scene);
 
+  await HOST.yield("// === INTERACTIVE 3D SHOWCASE HOTSPOT PINS + RA");
   // === INTERACTIVE 3D SHOWCASE HOTSPOT PINS + RAYCASTING ===
   const hotspotLayer = document.getElementById('scene-hotspots');
   const hoverTip = document.getElementById('scene-hover-tip');
@@ -2959,6 +2980,7 @@ export async function boot(HOST) {
     if (hoveredShowcase) window.open(LAB_ORIGIN + hoveredShowcase.path, '_blank', 'noopener');
   });
 
+  await HOST.yield("// === SCROLL CHOREOGRAPHY: Coastal Sand Dunes F");
   // === SCROLL CHOREOGRAPHY: Coastal Sand Dunes Fly-In -> Flying Manu & Delicate Kōwhai -> House Builds Itself -> Pool, Garden & Yacht -> Interior, Fireplace & Aquascape ===
   const camPath = new THREE.CatmullRomCurve3([
     new THREE.Vector3(2.8, 3.3, 24.5),    // Opening low over golden coastal sand dunes / garden approach
@@ -2982,6 +3004,7 @@ export async function boot(HOST) {
   let targetScroll = 0, smoothScroll = 0, px = 0, py = 0, spx = 0, spy = 0;
   const readScroll = () => Math.max(0, Math.min(1, (window.scrollY / Math.max(1, document.documentElement.scrollHeight - window.innerHeight)) / 0.80));
   let embedPaused = false;
+  await HOST.yield("if (EMBED) {");
   if (EMBED) {
     window.addEventListener('message', (e) => {
       if (e.origin !== location.origin || !e.data) return;
@@ -3017,6 +3040,7 @@ export async function boot(HOST) {
   const beatWin = (v, inA, inB, outA, outB) => easeOut(rng(v, inA, inB)) * (1 - rng(v, outA, outB));
   const setBeat = (el, v) => { if (!el) return; const c = Math.max(0, Math.min(1, v)); el.style.opacity = c.toFixed(3); el.style.transform = `translate3d(0,${((1 - c) * 18).toFixed(1)}px,0)`; el.style.pointerEvents = c > 0.35 ? 'auto' : 'none'; };
 
+  await HOST.yield("// === ASSEMBLY (journey embed): every piece of ");
   // === ASSEMBLY (journey embed): every piece of the house has its own staggered, eased move into place ===
   // Everything here is a pure function of s (the page's scroll position), so it runs backwards exactly as it runs forwards.
   // BUILD_T is the one timetable, in s. The page's build meter (journey2/journey.js, BUILD) reads the same numbers: change both.
@@ -3076,6 +3100,7 @@ export async function boot(HOST) {
   // Journey embed: compile and upload every piece of the house, the set-out and the plan before the first frame. The page prewarms
   // this scene while the visitor is still in the cave, so walls, glazing, roof and fit-out do not stall the build the
   // first time each one comes into view. Compiled from the build vantage; visibility and camera are put back after.
+  await HOST.yield("if (EMBED) {");
   if (EMBED) {
     const was = [];
     for (const g of [archBaseGroup, archWallsGroup, archGlassGroup, archRoofGroup, archInteriorGroup]) g.traverse((o) => { was.push([o, o.visible]); o.visible = true; });
@@ -3083,7 +3108,13 @@ export async function boot(HOST) {
     was.push([floorPlan.mesh, floorPlan.mesh.visible]); floorPlan.mesh.visible = true;
     const cc = camera.clone(); cc.aspect = 1.6; cc.updateProjectionMatrix();
     cc.position.set(11.5, 7.4, 15.5); cc.lookAt(-1.0, 0.9, -1.2); cc.updateMatrixWorld();
-    try { await renderer.compileAsync(HOST.scene, cc); } catch { /* falls back to preparing each piece on first sight */ }
+    const parts = [archBaseGroup, archWallsGroup, archGlassGroup, archRoofGroup, archInteriorGroup];
+    for (let k = -2; k < parts.length; k++) {
+      parts.forEach((g, j) => { g.visible = j === k; }); gardenGroup.visible = k === -1;
+      try { await renderer.compileAsync(HOST.scene, cc); } catch { /* falls back to preparing each piece on first sight */ }
+      await HOST.yield('compile ' + k);
+    }
+    parts.forEach((g) => { g.visible = true; }); gardenGroup.visible = true;
     for (const [o, v] of was) o.visible = v;
   }
 

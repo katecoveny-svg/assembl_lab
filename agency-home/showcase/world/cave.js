@@ -232,7 +232,7 @@ export function buildCave({ low = false } = {}) {
     const d = max(length(wpos.sub(U.cam)), 0.05);
     m.sizeNode = clamp(U.px.mul(110.0).div(d), 6.0, 70.0).div(U.dpr);
     const vB = ia.x.mul(exp(d.mul(-0.03))).mul(smoothstep(1.0, 4.0, d));
-    m.colorNode = Fn(() => { const c = uv().mul(2.0).sub(1.0), r2 = dot(c, c); return U.glow.mul(exp(r2.mul(-3.2))).mul(smoothstep(1.0, 0.6, r2)).mul(vB).mul(0.11).mul(U.fade).mul(U.gain).mul(mirror ? 0.7 : 1.0); })();
+    m.colorNode = Fn(() => { const c = uv().mul(2.0).sub(1.0), r2 = dot(c, c); return U.glow.mul(exp(r2.mul(-3.2))).mul(smoothstep(1.0, 0.6, r2)).mul(vB).mul(0.17).mul(U.fade).mul(U.gain).mul(mirror ? 0.7 : 1.0); })();
     const sp = new THREE.Sprite(m); sp.count = Math.floor(G.placed / 3); sp.frustumCulled = false;
     return sp;
   };
