@@ -3063,7 +3063,7 @@ export async function mountImmersiveStage(host, ctx = {}, opts = { fullPage: fal
         camera.aspect = w / h;
         // wide screens: shift the picture (not the orbit) so the house sits right of the panel, bottom left
         const panel = root.querySelector('.arch-stage-panel');
-        const free = w > 1100 && panel && !state.fullscreen ? Math.min(0.12, (panel.getBoundingClientRect().right - root.getBoundingClientRect().left) / w / 2.4) : 0;
+        const free = w > 1100 && panel && !state.fullscreen ? Math.min(0.09, (panel.getBoundingClientRect().right - root.getBoundingClientRect().left) / w / 3.4) : 0;
         camera.filmOffset = free ? -free * camera.aspect * 2 * Math.tan((camera.fov * Math.PI) / 360) * camera.getFilmWidth() : 0;
         camera.updateProjectionMatrix();
         if (ptCtrl) {

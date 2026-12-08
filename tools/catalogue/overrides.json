@@ -290,7 +290,7 @@
       "title": "Roof solar",
       "promise": "Move the sun across a mapped roof, see where shade falls and estimate what panels would make.",
       "flagship": true,
-      "still": "lab/v3/img/tiles/solar-plate.webp"
+      "still": "roof-solar/media/still-card.webp"
     },
     "auckland/index.html": {
       "title": "Auckland, understood",
