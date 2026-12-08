@@ -67,15 +67,18 @@
       "archive": true
     },
     "plan-studio/twins/16a/index.html": {
-      "title": "Two timber homes, plan to twin",
-      "promise": "Walk two furnished timber homes built from their plans, check clearances and try finishes.",
-      "flagship": true,
-      "still": "lab/v3/img/tiles/16a-cutaway-r2.webp"
+      "exclude": "shown as the worked example inside Drop a plan, get a twin"
     },
     "plan-studio/twins/drop/index.html": {
       "title": "Drop a plan, get a twin",
       "promise": "Drop a plan PDF, IFC or GLB and get a furnished 3D house on real ground.",
-      "flagship": true
+      "flagship": true,
+      "also": [
+        {
+          "label": "See an example: two timber homes",
+          "path": "plan-studio/twins/16a/index.html"
+        }
+      ]
     },
     "architecture/nz-architecture-configurator.html": {
       "add": {
