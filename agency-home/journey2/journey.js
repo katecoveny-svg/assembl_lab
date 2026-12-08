@@ -1,8 +1,13 @@
-// assembl homepage journey (r10). One scroll-tied spine, one offer per world:
-// 01 cave (interactive 3D) -> 02 garden (landscape, planting, pools) -> 03 the house assembles from its plan (architecture)
-// -> 04 inside (walk-throughs) -> 05 aquarium (craft and live detail) -> paper: 06 live data, 07 strategy/creative/digital, 08 tools, start.
+// assembl homepage journey (r11). One scroll-tied spine, one offer per world:
+// 01 cave (interactive 3D) -> 02 garden (landscape, planting, pools) -> 03 the house assembles from its set-out (architecture)
+// -> 04 inside (walk-throughs) -> 05 aquarium (craft and live detail) -> paper: 06 strategy/creative/digital, start.
 // Everything on screen is a function of scroll position (damped, reversible; native scroll, no scroll-jacking).
 // Rules: posters first; one live scene renders at a time; the next one is prewarmed (loaded, paused).
+//
+// Adding a chapter:
+//  - on the paper (below the scroll track): add a section with data-rail="Label". The rail and the numbers follow.
+//  - on the stage (a world on the scroll track): add its panel ([data-chap] + data-rail), a CHAPS entry for where it sits
+//    on the track, a layer in #stage and, if it is live, a SCENES entry. The rail and the numbers follow.
 const LAB = 'https://' + 'lab.assembl.co.nz';
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -21,22 +26,27 @@ const phone = matchMedia('(max-width: 640px)').matches;
 const CAVE_END = 0.2, HOUSE_START = 0.165;
 const caveT = (p) => ramp(p, 0.0, 0.16);
 const houseU = (p) => ramp(p, HOUSE_START, 1.0);
-// the house scene's own choreography: garden in bloom, plan lines, assembly, outside, inside
-const HOUSE_KEYS = [[0, 0], [0.25, 0.2], [0.57, 0.575], [0.67, 0.78], [0.82, 0.9], [0.9, 1], [1, 1]];
+// the house scene's own choreography (s): garden in bloom, set-out, assembly, outside, inside
+// [u, s] pairs. The architecture chapter is u 0.192 -> 0.672: the slab is half down and the first wall starting as it opens (s 0.16), the house is
+// built 60% of the way through (u 0.48, s 0.50), holds there, then the camera comes down to the outdoor view and goes inside.
+const HOUSE_KEYS = [[0, 0], [0.192, 0.16], [0.48, 0.5], [0.57, 0.56], [0.67, 0.78], [0.82, 0.9], [0.9, 1], [1, 1]];
 const houseS = (u) => { for (let i = 1; i < HOUSE_KEYS.length; i++) { const [u0, s0] = HOUSE_KEYS[i - 1], [u1, s1] = HOUSE_KEYS[i]; if (u <= u1) return s0 + (s1 - s0) * ramp(u, u0, u1); } return 1; };
 
 // chapters in page progress p. Panels ease in over FADE after a and out over FADE before b.
 const uToP = (u) => HOUSE_START + u * (1 - HOUSE_START);
 const FADE = 0.03;
+// rail: where the rail starts to show the chapter as current (default: just before a)
 const CHAPS = [
   { id: 'cave', a: 0, b: 0.115 },
-  { id: 'garden', a: uToP(0.035), b: uToP(0.176) },
+  { id: 'garden', a: uToP(0.035), b: uToP(0.176), rail: 0.14 },
   { id: 'arch', a: uToP(0.192), b: uToP(0.672) },
   { id: 'inside', a: uToP(0.695), b: uToP(0.866) },
   { id: 'tank', a: uToP(0.89), b: 2 }
 ];
-// the build meter: stage names against the house scene's own assembly timings
-const BUILD = [[0.2, 'Set-out'], [0.27, 'Plan'], [0.32, 'Slab'], [0.41, 'Walls'], [0.45, 'Glazing'], [0.5, 'Roof'], [0.57, 'Fit-out'], [9, 'Built']];
+// the build meter: stage names against the house scene's own assembly timetable (hero/scene.js, BUILD_T: change both).
+// Each name shows until its s (a stage is named once its first pieces are visibly moving); the bar runs from the slab starting (BUILD_FROM) to the last piece settling (BUILD_TO).
+const BUILD = [[0.115, 'Set-out'], [0.175, 'Slab'], [0.3, 'Walls'], [0.36, 'Glazing'], [0.43, 'Roof'], [0.5, 'Fit-out'], [9, 'Built']];
+const BUILD_FROM = 0.115, BUILD_TO = 0.5;
 
 // ---- live scenes ----
 let currentMood = ['morning', 'golden', 'dusk'].includes(QS.get('mood')) ? QS.get('mood') : 'golden';
@@ -91,7 +101,8 @@ function send(name, t, force) {
   const m = S.msg(t); if (!m) return;
   try { S.frame.contentWindow.postMessage(m, S.origin); } catch { /* frame navigating */ }
 }
-// the house scene is prewarmed while the visitor is in the cave: it loads, draws one frame (shaders compiled), then pauses
+// the house scene is prewarmed while the visitor is in the cave: it loads, draws one frame (shaders compiled), then pauses.
+// Until it has drawn, the stills in its layer stand in: the garden, then the finished house from the build vantage.
 let housePaused = null;
 function pauseHouse(paused) {
   const S = SCENES.house;
@@ -125,7 +136,7 @@ addEventListener('message', (e) => {
 // ---- DOM ----
 const track = $('track'), warm = $('warm'), shade = $('shade'), opening = $('opening');
 const liveLabel = $('live-label'), progress = $('progress'), caveLabel = $('cave-label');
-const buildBar = $('build-bar'), buildStep = $('build-step'), buildPct = $('build-pct');
+const buildEl = $('build'), buildBar = $('build-bar'), buildStep = $('build-step'), buildPct = $('build-pct');
 const moodBar = $('mood-bar');
 const moodBtns = moodBar ? [...moodBar.querySelectorAll('button')] : [];
 moodBtns.forEach((b) => {
@@ -133,24 +144,27 @@ moodBtns.forEach((b) => {
   b.addEventListener('click', () => sendMood(b.dataset.mood, false));
 });
 const panels = CHAPS.map((c) => ({ ...c, el: document.querySelector(`[data-chap="${c.id}"]`), o: -1 }));
-const paperSecs = ['live', 'business', 'tools'].map((id) => ({ el: $(id), top: 1e9 }));
-const chaptersNav = $('chapters');
-const chapterBtns = chaptersNav ? [...chaptersNav.querySelectorAll('button')] : [];
 const trackMax = () => Math.max(1, track.offsetHeight - innerHeight);
 const goTo = (y) => window.scrollTo({ top: Math.round(y), behavior: reduced ? 'auto' : 'smooth' });
-chapterBtns.forEach((btn) => btn.addEventListener('click', () => {
-  const go = btn.dataset.go || '';
-  if (go[0] === '#') { const el = $(go.slice(1)); if (el) goTo(el.getBoundingClientRect().top + scrollY); return; }
-  const c = CHAPS.find((x) => x.id === go);
-  if (c) goTo(c.a === 0 ? 0 : (c.a + FADE * 1.3) * trackMax());
-}));
+// The rail. One list, in page order: every [data-rail] element is an entry, numbered as it comes. An entry with a
+// data-chap is a stage chapter (placed on the scroll track by CHAPS); any other is a paper section, found by where it sits.
+const chaptersNav = $('chapters');
+const RAIL = [...document.querySelectorAll('[data-rail]')].map((el, i) => {
+  const num = String(i + 1).padStart(2, '0'), chap = CHAPS.find((c) => c.id === el.dataset.chap) || null;
+  const k = el.querySelector('.chap-k span'); if (k) k.textContent = num;
+  const btn = document.createElement('button'), n = document.createElement('span'), label = document.createElement('em');
+  btn.type = 'button'; n.textContent = num; label.textContent = el.dataset.rail; btn.append(n, label);
+  btn.addEventListener('click', () => goTo(chap ? (chap.a === 0 ? 0 : (chap.a + FADE * 1.3) * trackMax()) : el.getBoundingClientRect().top + scrollY));
+  if (chaptersNav) chaptersNav.appendChild(btn);
+  return { el, chap, btn, top: 1e9 };
+});
 const layers = { cave: SCENES.cave.layer, house: SCENES.house.layer, tank: SCENES.tank.layer };
 const tankCredit = $('tank-credit');
 
-// scroll-assembled pieces of the paper sections (cards, columns): each eases into place as it rises into view
+// scroll-assembled pieces of the paper sections (headings, columns): each eases into place as it rises into view
 const asm = [...document.querySelectorAll('.asm')].map((el) => ({ el, i: parseFloat(el.style.getPropertyValue('--i')) || 0, top: 0, k: -1 }));
 function measure() {
-  for (const s of paperSecs) if (s.el) s.top = s.el.getBoundingClientRect().top + scrollY;
+  for (const r of RAIL) if (!r.chap) r.top = r.el.getBoundingClientRect().top + scrollY;
   for (const a of asm) { const tf = a.el.style.transform; a.el.style.transform = ''; a.top = a.el.getBoundingClientRect().top + scrollY; a.el.style.transform = tf; a.k = -1; }
   // the nav anchors sit where their chapter's panel is fully in
   for (const el of track.querySelectorAll('[data-anchor]')) { const c = CHAPS.find((x) => x.id === el.dataset.anchor); if (c) el.style.top = `${Math.round((c.a + FADE * 1.3) * trackMax())}px`; }
@@ -202,7 +216,7 @@ function frame() {
   }
   // the build meter ticks with the house going up
   if (buildBar) {
-    const s = houseS(u), k = ramp(s, 0.2, 0.57);
+    const s = houseS(u), k = ramp(s, BUILD_FROM, BUILD_TO);
     buildBar.style.transform = `scaleX(${k.toFixed(3)})`;
     const pct = `${Math.round(k * 100)}%`, step = BUILD.find((b) => s < b[0])[1];
     if (buildPct.textContent !== pct) buildPct.textContent = pct;
@@ -234,17 +248,19 @@ function frame() {
     if (pastTrack && !prewarm) unmount('house');
     if (uRaw > 0.8 && !pastTrack) mount('tank', 0); else unmount('tank');
   }
-  pauseHouse(live !== 'house');
   if (SCENES.cave.frame) send('cave', caveT(pRaw));
   if (SCENES.house.frame) send('house', houseS(uRaw));
+  pauseHouse(live !== 'house');   // after the position: a scene coming back from a pause starts where the page is
 
   const liveOn = ((live === 'house' && SCENES.house.ready && mix >= 1) || (live === 'tank' && SCENES.tank.ready));
   liveLabel.classList.toggle('on', liveOn && !pastTrack);
   const houseControlsOn = (live === 'house' && SCENES.house.ready && mix >= 0.94 && u <= 0.86 && !pastTrack);
+  // the build meter reads out the live build, so it shows only while the live house is on screen (a still is the finished house)
+  if (buildEl) buildEl.classList.toggle('off', !(live === 'house' && SCENES.house.ready));
   if (moodBar) moodBar.classList.toggle('off', !houseControlsOn);
   document.body.dataset.scene = mix < 0.5 ? 'cave' : 'house';
 
-  // paper sections: cards and columns assemble as they rise into view (reversible)
+  // paper sections: headings and columns assemble as they rise into view (reversible)
   if (!reduced) for (const a of asm) {
     const k = Math.round(ease(clamp((ys + vh * 0.97 - a.top - a.i * vh * 0.04) / (vh * 0.3))) * 1000) / 1000;
     if (k === a.k) continue;
@@ -255,11 +271,10 @@ function frame() {
 
   // rail: which offer is on screen
   if (chaptersNav) {
-    let active = p < 0.14 ? 0 : 1;
-    panels.forEach((c, i) => { if (i > 0 && p >= c.a - 0.01) active = i; });
-    paperSecs.forEach((s, i) => { if (ys + vh * 0.5 >= s.top) active = panels.length + i; });
+    let active = 0;
+    RAIL.forEach((r, i) => { if (r.chap ? p >= (r.chap.rail ?? r.chap.a - 0.01) : ys + vh * 0.5 >= r.top) active = i; });
     chaptersNav.classList.toggle('compact', scrollY > trackH - vh * 0.75);
-    chapterBtns.forEach((b, i) => b.classList.toggle('on', i === active));
+    RAIL.forEach((r, i) => r.btn.classList.toggle('on', i === active));
   }
 }
 
@@ -369,12 +384,20 @@ const kickGlow = () => { if (!glowRaf) glowRaf = requestAnimationFrame(glowLoop)
 
 // live scenes wait until the page and its poster have painted
 let liveAllowed = false, prewarm = false;
+const HOUSE_CODE = '/hero/scene.js?v=20261208r11';   // the same address house.html asks for, so the fetch is shared
 const allowLive = () => setTimeout(() => {
   liveAllowed = true; request();
-  // prewarm the house scene in idle time while the visitor is still in the cave
-  // phones: wait until the visitor is on their way through the cave, so two scenes never compete during first load
-  const go = () => { if (phone && scrollY < track.offsetHeight * 0.06) { setTimeout(go, 700); return; } prewarm = true; request(); };
-  if ('requestIdleCallback' in window) requestIdleCallback(() => setTimeout(go, phone ? 2500 : 900), { timeout: 4000 }); else setTimeout(go, 2000);
+  // the house scene's code is fetched straight away (network only, nothing runs yet), so mounting it later is quick
+  const link = document.createElement('link'); link.rel = 'modulepreload'; link.href = HOUSE_CODE; document.head.appendChild(link);
+  // then the scene itself is prewarmed in idle time, while the visitor is still in the cave.
+  // Phones: two scenes never compete during first load, so the house waits until the cave has drawn (or the visitor has
+  // set off, or 6 s have passed), rather than waiting for the visitor to be most of the way through the cave.
+  const t0 = performance.now();
+  const go = () => {
+    if (phone && !SCENES.cave.ready && scrollY < track.offsetHeight * 0.015 && performance.now() - t0 < 6000) { setTimeout(go, 300); return; }
+    prewarm = true; request();
+  };
+  if ('requestIdleCallback' in window) requestIdleCallback(() => setTimeout(go, phone ? 1500 : 900), { timeout: 4000 }); else setTimeout(go, 2000);
 }, 250);
 if (document.readyState === 'complete') allowLive(); else addEventListener('load', allowLive, { once: true });
 
@@ -398,12 +421,6 @@ measure();
 frame();
 document.fonts && document.fonts.ready.then(() => { measure(); request(); });
 if ('ResizeObserver' in window) new ResizeObserver(() => { measure(); request(); }).observe(document.querySelector('.paper'));
-
-// tool thumbnails: dominant-colour block first, image fades in once decoded (never an empty black box)
-for (const img of document.querySelectorAll('.thumb img')) {
-  const done = () => img.classList.add('in');
-  if (img.complete && img.naturalWidth) done(); else { img.addEventListener('load', done, { once: true }); img.addEventListener('error', () => img.remove(), { once: true }); }
-}
 
 // hidden tab: stop the live scene quietly
 document.addEventListener('visibilitychange', () => { housePaused = null; pauseHouse(document.hidden || live !== 'house'); kickGlow(); });

@@ -1,4 +1,4 @@
-/* assembl homepage journey (r10): one scroll-tied spine. cave -> garden -> architecture -> inside -> aquarium -> live data -> business -> tools -> start.
+/* assembl homepage journey (r11): one scroll-tied spine. cave -> garden -> architecture -> inside -> aquarium -> business -> start.
    Palette: deep plum #240B21, muted plum #654A4E, dusty rose #916A70, chalk #F5F1F2, paper #FFFDFB. */
 :root {
   --plum: #240B21; --plum-2: #654A4E; --rose: #916A70; --chalk: #F5F1F2; --paper: #FFFDFB;
@@ -91,7 +91,8 @@ a:focus-visible, button:focus-visible { outline: 2px solid #f5dbe4; outline-offs
 .quiet-plum { color: var(--plum-2); border-color: rgba(36, 11, 33, 0.28); }
 .quiet-plum:hover { color: var(--plum); border-color: var(--plum); }
 /* the build meter in the architecture panel ticks with the house as it assembles */
-.build { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; font-size: 10px; color: #e8cfd5; }
+.build { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; font-size: 10px; color: #e8cfd5; transition: opacity 0.3s ease; }
+.build.off { opacity: 0; }
 .build-bar { flex: 1; height: 2px; border-radius: 2px; background: rgba(245, 241, 242, 0.2); overflow: hidden; }
 .build-bar i { display: block; height: 100%; background: var(--chalk); transform-origin: left; transform: scaleX(0); }
 #build-step { min-width: 7ch; }
@@ -112,7 +113,7 @@ html:not(.js) .track, html:not(.js) .chapters, html:not(.js) .build { display: n
 .btn-plum { background: var(--plum); color: var(--chalk); }
 .btn-plum:hover { background: #3a1936; }
 
-/* the scroll track that drives chapters 1 to 4 */
+/* the scroll track that drives the stage chapters */
 .track { position: relative; height: 780vh; z-index: 1; pointer-events: none; }
 .anchor { position: absolute; left: 0; width: 1px; height: 1px; }
 
@@ -154,7 +155,7 @@ html:not(.js) .track, html:not(.js) .chapters, html:not(.js) .build { display: n
 
 @media (max-width: 1020px) { .mood-bar { display: none; } }
 
-/* paper: live data, the business layer, the tool shelf and the close */
+/* paper: the business layer and the close */
 .paper { position: relative; z-index: 20; background: var(--paper); color: var(--plum); }
 .band { padding: clamp(56px, 8vw, 104px) var(--edge); }
 .band-inner { max-width: 1180px; margin: 0 auto; }
@@ -163,8 +164,6 @@ html:not(.js) .track, html:not(.js) .chapters, html:not(.js) .build { display: n
 .band h2 { margin: 0; font-size: clamp(30px, 4vw, 52px); line-height: 1.03; letter-spacing: -0.045em; font-weight: 600; }
 .band-p { margin: 14px 0 0; max-width: 46ch; color: var(--plum-2); font-size: 16px; line-height: 1.5; }
 .band .chap-actions { margin-top: 22px; }
-.split { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: clamp(24px, 4vw, 60px); align-items: center; }
-.live-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .business { background: var(--chalk); }
 .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 30px; }
 .trio-item { border-top: 1px solid rgba(36, 11, 33, 0.18); padding-top: 16px; }
@@ -173,36 +172,6 @@ html:not(.js) .track, html:not(.js) .chapters, html:not(.js) .build { display: n
 .trio p { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--plum-2); }
 /* scroll-assembled pieces: the script sets opacity and transform from scroll position */
 .js .asm { will-change: opacity, transform; }
-
-.grid { display: grid; gap: 20px; }
-.grid-flagship { grid-template-columns: repeat(2, 1fr); gap: 22px; margin: 30px 0 22px; }
-.grid-tools { grid-template-columns: repeat(4, 1fr); gap: 18px; }
-.card {
-  display: flex; flex-direction: column; text-decoration: none; color: var(--plum);
-  background: #fff; border-radius: 18px; padding: 12px 12px 16px;
-  border: 1px solid rgba(36, 11, 33, 0.09);
-  box-shadow: 0 4px 18px rgba(36, 11, 33, 0.04);
-  transition: box-shadow 0.25s ease, border-color 0.25s ease;
-}
-.card:hover { border-color: rgba(145, 106, 112, 0.5); box-shadow: 0 18px 40px rgba(36, 11, 33, 0.11); }
-.card-flagship { padding: 14px 14px 18px; border-color: rgba(36, 11, 33, 0.12); }
-.thumb { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 12px; background: var(--c, #e9e1e3); }
-.thumb::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(36, 11, 33, 0.08); pointer-events: none; }
-.thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.5s ease, transform 0.55s ease; }
-.thumb img.in { opacity: 1; }
-.card:hover .thumb img { transform: scale(1.035); }
-.body { display: flex; flex-direction: column; flex: 1; gap: 5px; padding: 13px 6px 0; }
-.tag { color: var(--rose); font-size: 10px; }
-.body strong { font-size: 16px; letter-spacing: -0.02em; font-weight: 600; line-height: 1.2; }
-.card-flagship .body strong { font-size: 24px; letter-spacing: -0.03em; }
-.body .desc { font-size: 13.5px; line-height: 1.48; color: var(--plum-2); }
-.card-flagship .body .desc { font-size: 14.5px; max-width: 46ch; }
-.card-foot { margin-top: auto; padding-top: 12px; display: flex; align-items: center; justify-content: space-between; font-size: 10px; color: var(--plum); opacity: 0.74; }
-.card:hover .card-foot { opacity: 1; }
-.card-foot span { transition: transform 0.2s ease; }
-.card:hover .card-foot span { transform: translate(2px, -2px); }
-.shelf-more { margin: 30px 0 0; text-align: center; }
-.shelf-more .quiet { font-size: 14px; }
 
 .close { background: var(--plum); color: var(--chalk); padding: clamp(64px, 9vw, 120px) var(--edge) 28px; }
 .close-inner { max-width: 1240px; margin: 0 auto; }
@@ -214,23 +183,12 @@ html:not(.js) .track, html:not(.js) .chapters, html:not(.js) .build { display: n
 .foot a { margin-left: 18px; text-decoration: none; }
 .foot a:hover { text-decoration: underline; }
 
-@media (max-width: 900px) {
-  .split { grid-template-columns: 1fr; }
-  .grid-tools { grid-template-columns: 1fr 1fr; }
-}
 @media (max-width: 640px) {
   .track { height: 640vh; }
-  .nav-hide, .nav-hide-xs { display: none; }
+  .nav-hide-xs { display: none; }
   .nav a { font-size: 12.5px; padding: 7px 10px; }
-  .grid-flagship, .trio { grid-template-columns: 1fr; }
+  .trio { grid-template-columns: 1fr; }
   .trio { gap: 18px; margin-top: 22px; }
-  .live-pair, .grid-tools { gap: 12px; }
-  .card-mini { padding: 8px 8px 12px; border-radius: 14px; }
-  .card-mini .body { padding: 10px 4px 0; }
-  .card-mini .body strong { font-size: 14.5px; }
-  .grid-tools .card-mini .desc { display: none; }
-  .card-mini .desc { font-size: 12.5px; }
-  .card-flagship .body strong { font-size: 21px; }
   .chap { left: 12px; right: 12px; width: auto; bottom: max(14px, env(safe-area-inset-bottom)); padding: 13px 15px 14px; }
   .chap h2 { font-size: 19px; }
   .chap-p { font-size: 13.5px; }
@@ -243,7 +201,7 @@ html:not(.js) .track, html:not(.js) .chapters, html:not(.js) .build { display: n
   .hint { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .poster-alt, .layer iframe, .thumb img, .live-label, .mood-bar { transition: none; }
+  .poster-alt, .layer iframe, .live-label, .mood-bar { transition: none; }
   .glow { display: none; }
 }
 
@@ -253,4 +211,3 @@ html:not(.js) .track, html:not(.js) .chapters, html:not(.js) .build { display: n
 /* chapter panels sit on a bright world: a denser plum glass keeps the words readable */
 .chap.glass { background: linear-gradient(180deg, rgba(42, 18, 38, 0.80), rgba(24, 9, 22, 0.76)); }
 .lede, .chap h2, .band h2, .close h2, .chap-p, .band-p { text-wrap: balance; }
-html:not(.js) .thumb img { opacity: 1; }
