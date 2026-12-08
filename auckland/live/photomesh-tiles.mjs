@@ -199,6 +199,22 @@ export function createPhotoMeshController({ scene, camera, renderer, onAttributi
     onAttribution?.('');
   }
 
+  // Tiles the camera can really see: loaded, in view, small enough, and inside the camera's far plane. The first tiles to
+  // become "visible" are Earth-sized hulls thousands of km away that the 160 km far plane clips, so counting every visible tile
+  // would reveal Google over the open-data city while nothing of Google is drawn (seen in testing, 9 Dec 2026).
+  const _sph = new T.Sphere(), _cam = new T.Vector3(), _inv = new T.Matrix4();
+  function drawableTiles() {
+    if (!tiles?.visibleTiles?.size) return 0;
+    _inv.copy(tiles.group.matrixWorld).invert(); _cam.copy(camera.position).applyMatrix4(_inv);
+    let n = 0;
+    for (const t of tiles.visibleTiles) {
+      const bv = t.cached?.boundingVolume; if (!bv || !t.cached.scene) continue;
+      bv.getSphere(_sph);
+      if (_sph.radius < camera.far * 0.5 && _sph.distanceToPoint(_cam) < camera.far * 0.95) n++;
+    }
+    return n;
+  }
+
   function update() {
     if (!active || !tiles) return;
     tiles.setResolutionFromRenderer(camera, renderer);
@@ -206,7 +222,7 @@ export function createPhotoMeshController({ scene, camera, renderer, onAttributi
     tiles.update();
     // Reveal once tiles are really drawn AND mostly loaded (so we never swap a good city for a blurry coarse hull), or after a
     // 12 s grace with whatever is drawn, since it only sharpens from there.
-    if (readyResolve && tiles.visibleTiles && tiles.visibleTiles.size >= readyNeed &&
+    if (readyResolve && drawableTiles() >= readyNeed &&
         (tiles.loadProgress >= 0.85 || performance.now() - readySince > 12000)) settle();
 
     if (typeof tiles.getAttributions === 'function') {
