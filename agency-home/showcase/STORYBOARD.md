@@ -59,8 +59,10 @@ Written 8 Dec 2026, before the build; updated as built (see "As built" at the en
    visibility. Every chapter reads it; nothing sets its own light.
 8. **Progressive loading.** The cave is built first (poster until it draws). The house world is built in idle time while
    the visitor is in the cave (on phones, a little later, once the cave has drawn). The star data and astronomy engine
-   load during the house chapters. Chapters behind the camera are hidden (no draw calls) and shown again on the way back;
-   their buffers stay in memory (rebuilding the cave on a phone would stall scrolling for about a second).
+   load during the house chapters. Chapters behind the camera are hidden (no draw calls) and shown again on the way back.
+   On phones the cave interior is freed (geometry and materials disposed) once it is well behind (p 0.5) and built again
+   if the visitor scrolls back (p 0.42). The house is built in chunks: the scene yields between its sections, builds its
+   plant species one per chunk and compiles a group at a time, so the cave keeps drawing (see Performance pass).
 9. **Phones are first-class**: same story and camera; portrait lens and framings are set per beat so the subject sits in
    the upper part of the screen and the panel sits at the bottom. Lower densities: cave glow-worms 14k (desktop 40k),
    house world's own mobile counts, Milky Way 40k points (desktop 90k), no faint stars.
@@ -107,7 +109,7 @@ Files: `showcase/index.html`, `showcase.css`, `main.js` (renderer, camera, scrol
 | # | p (panel fully in) | Time of day | What is on screen | Real code |
 |---|---|---|---|---|
 | 1 | 0 to 0.095 | pre-dawn outside | punt ride through the grotto, glow-worms and their reflection, the mouth ahead | cave.js: lab cave path, `surface()`, cave mesh, stalactites, crack-cluster glow placement, threads, beads, punt, drapes |
-| 2 | 0.178 to 0.282 | dawn | out of the mouth, past the Aotearoa 64 at anchor; hull, boot stripe and teak step through five whole configurations, the chip names the gelcoat | `buildLuxuryMotorYacht` (scene.js) + configurator option lists |
+| 2 | 0.178 to 0.282 | dawn | out of the mouth, past the Aotearoa 64 at anchor on its sunlit side; hull, boot stripe and teak step through five whole configurations, the chip names the gelcoat | `buildLuxuryMotorYacht` (scene.js) + configurator option lists |
 | 3 | 0.352 to 0.432 | morning | tie up at the jetty beside the launch, walk the stepping pads; the garden grows in ahead; pegs and string lines stand up at the end | scene.js planting engine, species, meadow (`hero/meadow.js`), grass, moss, launch; bank planting uses the same engine |
 | 4 | 0.47 to 0.605 | midday | three-quarter vantage: plan draws, slab, walls, glazing, roof, fit-out (p 0.462 to 0.585), held built | scene.js set-out, floor plan, `makeAssembly`, `BUILD_T`; the panel's meter reads the same timetable |
 | 5 | 0.69 to 0.735, then 0.752 to 0.79 | golden hour | down to the terrace, through the glass, the living room, in to the wall aquarium | scene.js pavilion and interior, Franklin, `hero/aquarium.js` (Nachat CC0 models and textures, loaded from the Nachat site) |
