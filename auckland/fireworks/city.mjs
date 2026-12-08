@@ -76,13 +76,14 @@ export function createCity({ renderer, scene, terrain, phone = false, reflect = 
       void main(){
         vec3 d = normalize(vD); float h = d.y;
         // deep night: near-black blue-plum overhead, a warm sodium-and-LED glow low over the city
-        vec3 zen = vec3(0.0025, 0.004, 0.009), hor = vec3(0.016, 0.013, 0.02);
-        vec3 c = mix(hor, zen, pow(clamp(h, 0.0, 1.0), 0.42));
-        c += vec3(0.034, 0.02, 0.014) * exp(-max(h, 0.0) * 11.0);
+        // a long-exposure night: deep blue overhead, a clear blue-grey band low over the harbour, no brown haze
+        vec3 zen = vec3(0.0018, 0.0036, 0.011), hor = vec3(0.012, 0.022, 0.045);
+        vec3 c = mix(hor, zen, pow(clamp(h, 0.0, 1.0), 0.38));
+        c += vec3(0.02, 0.028, 0.045) * exp(-max(h, 0.0) * 9.0);
         // the city centre's own dome of light, seen from wherever you stand
         vec3 toCity = uCity - cameraPosition; float cd = length(toCity.xz); vec2 cdir = toCity.xz / max(cd, 1.0);
         float az = max(0.0, dot(normalize(d.xz + vec2(0.0001)), cdir)); float dome = pow(az, 6.0 + cd * 0.004) * exp(-max(h, 0.0) * (5.0 + cd * 0.0012)) * (4000.0 / (cd + 4000.0));
-        c += vec3(0.16, 0.1, 0.075) * dome;
+        c += vec3(0.07, 0.065, 0.075) * dome;
         float st = starLayer(d, 70.0, 0.16) * 0.8 + starLayer(d, 170.0, 0.14) * 0.35;
         // the Milky Way: a soft band, high in the summer sky
         float band = exp(-pow(dot(d, normalize(vec3(0.42, 0.55, -0.72))), 2.0) * 9.0);
@@ -93,7 +94,7 @@ export function createCity({ renderer, scene, terrain, phone = false, reflect = 
         float cl = smoothstep(1.0 - uCloud * 0.95, 1.25 - uCloud * 0.55, fbm(cp) * 0.75 + fbm(cp * 2.7) * 0.4) * smoothstep(0.0, 0.12, h);
         vec3 cloudCol = vec3(0.028, 0.022, 0.025) * (0.5 + exp(-h * 3.0)) + uGlow * 0.05 * (0.4 + exp(-h * 2.0));
         c = mix(c + vec3(0.92, 0.95, 1.0) * st * smoothstep(-0.01, 0.1, h), cloudCol, cl * 0.92);
-        c += uGlow * 0.006 * (1.0 - cl);
+        c += uGlow * 0.004 * (1.0 - cl) * exp(-max(h, 0.0) * 2.0);
         gl_FragColor = vec4(c, 1.0);
       }` }));
   sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
@@ -185,13 +186,13 @@ export function createCity({ renderer, scene, terrain, phone = false, reflect = 
         wc *= 0.45 + 0.9 * hash12(cell * 1.7 + seed);
         vec3 wall = vC * 0.8;
         // a crown light on the tallest roofs' edges
-        float top = smoothstep(hgt - 2.6, hgt - 0.5, vF.y) * step(55.0, hgt) * step(0.35, hash12(vec2(seed, 2.0)));
-        float ch = hash12(vec2(seed * 7.0, 5.0)); vec3 crown = ch < 0.3 ? vec3(0.95, 0.9, 1.0) : ch < 0.5 ? vec3(0.2, 0.5, 1.0) : ch < 0.68 ? vec3(1.0, 0.2, 0.45) : ch < 0.84 ? vec3(0.1, 0.9, 0.7) : vec3(1.0, 0.62, 0.15);
+        float top = smoothstep(hgt - 1.6, hgt - 0.5, vF.y) * step(70.0, hgt) * step(0.6, hash12(vec2(seed, 2.0)));
+        float ch = hash12(vec2(seed * 7.0, 5.0)); vec3 crown = ch < 0.6 ? vec3(0.95, 0.92, 0.88) : vec3(1.0, 0.72, 0.42);
         // street light climbing the lowest floors
         float foot = exp(-max(vF.y, 0.0) / 9.0);
-        vec3 col = wall * (vec3(0.02, 0.022, 0.034) + vec3(0.16, 0.1, 0.05) * foot + fl * 0.3) + wc * lit * 1.7 + crown * top * 0.9;
+        vec3 col = wall * (vec3(0.022, 0.026, 0.04) + vec3(0.14, 0.09, 0.05) * foot + fl * 0.75) + wc * lit * 1.05 + crown * top * 0.45;
         // glass towers pick up the bursts as a sheen
-        col += fl * 0.12 * step(40.0, hgt) * (1.0 - lit);
+        col += fl * 0.3 * step(40.0, hgt) * (1.0 - lit);
         gl_FragColor = vec4(col, 1.0);
       }` }));
   buildings.name = 'buildings_OSM'; scene.add(buildings);
@@ -306,8 +307,8 @@ export function createCity({ renderer, scene, terrain, phone = false, reflect = 
         vec2 w = normalize(uWind + vec2(0.001, 0.0)), c = vec2(-w.y, w.x);
         vec2 s = (texture2D(uWaves, p / 190.0 + w * t * 0.012).xy - 0.5) * 0.05;
         s += (texture2D(uWaves, p / 61.0 + (w + c * 0.3) * t * 0.03).xy - 0.5) * 0.07;
-        s += (texture2D(uWaves, p.yx / 17.0 + (w - c * 0.4) * t * 0.07).xy - 0.5) * 0.08 * mix(0.35, 1.0, fine);
-        s += (texture2D(uWaves, p / 4.3 - w * t * 0.16).xy - 0.5) * 0.07 * fine;
+        s += (texture2D(uWaves, p.yx / 17.0 + (w - c * 0.4) * t * 0.07).xy - 0.5) * 0.06 * mix(0.35, 1.0, fine);
+        s += (texture2D(uWaves, p / 4.3 - w * t * 0.16).xy - 0.5) * 0.03 * fine;
         return s * uRough;
       }
       void main(){
@@ -323,7 +324,7 @@ export function createCity({ renderer, scene, terrain, phone = false, reflect = 
           // neighbouring facets a metre or so apart: together they draw the streak instead of a speckle
           float k = float(i) - 2.0; vec2 sj = slope(vW.xz + vh * k * (1.1 + dist * 0.002) + vec2(k * 0.7, -k * 0.4), uTime, fine);
           float al = dot(sj, vh), ac = dot(sj, vec2(-vh.y, vh.x));
-          vec4 uv = vUv; uv.y += al * 2.0 / uFov * uv.w; uv.x += ac * 0.7 / uFov * uv.w;
+          vec4 uv = vUv; uv.y += al * 2.4 / uFov * uv.w; uv.x += ac * 0.35 / uFov * uv.w;
           vec2 p = uv.xy / uv.w; float inside = step(0.0, p.x) * step(p.x, 1.0) * step(0.0, p.y) * step(p.y, 1.0);
           refl += texture2D(tDiffuse, clamp(p, 0.001, 0.999)).rgb * mix(0.3, 1.0, inside); wsum += 1.0;
         }
@@ -339,7 +340,7 @@ export function createCity({ renderer, scene, terrain, phone = false, reflect = 
           vec3 L = uGladePos[i] - vW; float dl = length(L) + 1.0; vec3 H = normalize(L / dl + V);
           glit += uGladeCol[i] * pow(max(dot(n, H), 0.0), 420.0) * 2.2e6 / (dl * dl + 2.2e6);
         }
-        vec3 col = deep + spill * 0.014 + refl * max(fres, 0.06) * uMirror * 1.6 + glit * (0.35 + fres);
+        vec3 col = deep + spill * 0.03 + refl * max(fres, 0.08) * uMirror * 1.7 + glit * (0.5 + fres) * 1.4;
         // a touch of sky sheen where the mirror is off (phones)
         col += (1.0 - uMirror) * (vec3(0.02, 0.02, 0.03) * fres + spill * 0.06 * fres);
         gl_FragColor = vec4(col, 1.0);

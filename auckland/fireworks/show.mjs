@@ -61,7 +61,7 @@ export function buildShow({ barges = true, density = 1, seed = 20261231 } = {}) 
   const base = TOWER.ground, tx = TOWER.x, tz = TOWER.z;
   const star = (o, v, t, life, c1, c2, drag, grav, size, trail, kind = KIND.star, pAge = 0, pDrag = 1) => bank(stars, t).push(o, v, t, life, c1, c2, drag, grav, size, trail, kind, r(), pAge, pDrag);
   const mote = (o, v, t, life, c1, c2, drag, grav, size, kind = KIND.ember, pAge = 0, pDrag = 1) => bank(dust, t).push(o, v, t, life, c1, c2, drag, grav, size, 0, kind, r(), pAge, pDrag);
-  const flash = (o, t, c, power) => { bursts.push({ t, x: o[0], y: o[1], z: o[2], c, power }); }; // the break lights the city, the smoke and the water
+  const flash = (o, t, c, power, style = null) => { bursts.push({ t, x: o[0], y: o[1], z: o[2], c, power, style }); }; // the break lights the city, the smoke and the water
   const puff = (o, t, size, n = 2) => { for (let i = 0; i < n; i++) smoke.push({ t: t + r() * 0.4, x: o[0] + (r() - 0.5) * size, y: o[1] + (r() - 0.5) * size * 0.6, z: o[2] + (r() - 0.5) * size, size: size * (0.7 + r() * 0.6), life: 26 + r() * 22, seed: r() }); };
   const sound = (kind, t, o, size) => sounds.push({ kind, t, x: o[0], y: o[1], z: o[2], size });
 
@@ -77,22 +77,22 @@ export function buildShow({ barges = true, density = 1, seed = 20261231 } = {}) 
   // style: peony | chrys | willow | kamuro | ring | crackle | strobe | palm | crossette | pistil | brocade
   function shell(t, o, style, c, R = 100, opt = {}) {
     const c2 = opt.c2 || c, big = R / 100;
-    flash(o, t, style === 'willow' || style === 'kamuro' || style === 'brocade' ? COL.gold : c, 0.5 + big * 0.7);
+    flash(o, t, style === 'willow' || style === 'kamuro' || style === 'brocade' ? COL.gold : c, 0.5 + big * 0.7, style);
     puff(o, t, R * 0.55, style === 'kamuro' ? 3 : 2); sound('boom', t, o, big);
     const drag = 1.15, v0 = R * drag;
     if (style === 'peony' || style === 'chrys' || style === 'pistil') {
-      const n = N(style === 'chrys' ? 150 * big : 190 * big), life = 2.3 + big * 0.9;
+      const n = N(style === 'chrys' ? 170 * big : 230 * big), life = 2.3 + big * 0.9;
       for (let i = 0; i < n; i++) {
         const d = fib(i, n, r), s = v0 * (0.97 + r() * 0.06);
-        star(o, [d[0] * s, d[1] * s, d[2] * s], t, life * (0.86 + r() * 0.2), mul(c, 9), mul(c2, opt.fadeTo ?? 2.2), drag, 0.55, 3.4, style === 'chrys' ? 0.055 : 0.034);
+        star(o, [d[0] * s, d[1] * s, d[2] * s], t, life * (0.86 + r() * 0.2), mul(c, 9), mul(c2, opt.fadeTo ?? 2.2), drag, style === 'chrys' ? 0.75 : 0.55, 3.4, style === 'chrys' ? 0.075 : 0.03);
       }
       if (style === 'pistil') { const m = N(70); for (let i = 0; i < m; i++) { const d = fib(i, m, r), s = v0 * 0.42; star(o, [d[0] * s, d[1] * s, d[2] * s], t, life * 0.8, mul(opt.core || COL.white, 10), mul(opt.core || COL.white, 2), drag, 0.5, 2.4, 0.02); } }
     } else if (style === 'willow' || style === 'kamuro' || style === 'brocade') {
       const kam = style === 'kamuro', n = N(kam ? 150 * big : 105 * big), life = kam ? 6.2 : 4.6, col = kam ? COL.gold : style === 'brocade' ? COL.amber : COL.gold;
       for (let i = 0; i < n; i++) {
         const d = fib(i, n, r), s = v0 * (0.92 + r() * 0.12), v = [d[0] * s, d[1] * s, d[2] * s], lf = life * (0.75 + r() * 0.3);
-        star(o, v, t, lf, mul(col, 5.5), mul(COL.char, 0.9), drag * 0.92, 0.42, 2.2, 0.06, KIND.comet);
-        tail(o, v, t, lf, drag * 0.92, 0.42, col, kam ? 0.17 : 0.2, 1.5, kam ? 2.4 : 1.7, KIND.glitter, 0.25);
+        star(o, v, t, lf, mul(col, 5.5), mul(COL.char, 0.9), drag * 0.92, 0.85, 2.2, 0.085, KIND.comet);
+        tail(o, v, t, lf, drag * 0.92, 0.85, col, kam ? 0.17 : 0.2, 1.5, kam ? 2.4 : 1.7, KIND.glitter, 0.25);
       }
     } else if (style === 'ring') {
       const n = N(84 * big), tilt = opt.tilt ?? 0.95 + r() * 0.3, yaw = opt.yaw ?? -0.5 + r() * 1.0, ct = Math.cos(tilt), stl = Math.sin(tilt), cy = Math.cos(yaw), sy = Math.sin(yaw);

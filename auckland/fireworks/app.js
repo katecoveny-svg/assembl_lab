@@ -64,13 +64,13 @@ function renderList() {
       `<span class="spot__meta">${fmtKm(s.distance)} · sound +${fmtDelay(s.delay)} · ${smoke}<br>${sightText(s)}</span>`;
     b.addEventListener('click', () => goSpot(s.id)); li.append(b); ol.append(li);
   }
-  const best = state.spots[0]; $('spots-best').textContent = best ? best.name.split(' / ')[0] : '';
+  const best = state.spots[0]; $('spots-best').textContent = best ? `best: ${best.name.split(' / ')[0]}` : '';
   windText();
 }
 function hereText() {
   const s = state.spots.find((x) => x.id === state.current), el = $('here');
   if (!s || EMBED || BARE) { el.hidden = true; return; }
-  el.hidden = false; el.innerHTML = `<b>${s.name}</b><span class="mono">${fmtKm(s.distance)} · sound +${fmtDelay(s.delay)} · ${s.smokeWord}</span>`;
+  el.hidden = false; el.innerHTML = `<b>From ${s.name}</b><span class="mono">${fmtKm(s.distance)} · sound +${fmtDelay(s.delay)} · ${s.smokeWord}</span>`;
 }
 
 // ---------------------------------------------------------------------------------------------- timeline UI
@@ -103,17 +103,62 @@ function wireUI() {
   $('barges').addEventListener('change', () => { state.barges = $('barges').checked; bargeLabel(); three?.rebuildShow(); });
   $('barges').checked = state.barges; bargeLabel();
   $('wide').addEventListener('click', () => goWide());
-  const grip = $('spots-grip'), panel = $('spots');
-  const open = (o) => { panel.dataset.open = String(o); grip.setAttribute('aria-expanded', String(o)); };
-  open(q.get('list') === '1'); grip.addEventListener('click', () => { open(panel.dataset.open !== 'true'); three?.reframe(); }); // closed until asked for: the scene is the page
+  const grip = $('spots-grip');
+  openList(q.get('list') === '1'); grip.addEventListener('click', () => { openList($('spots').dataset.open !== 'true'); three?.reframe(); }); // closed until asked for: the scene is the page
+  $('spots-close').addEventListener('click', () => { openList(false); three?.reframe(); grip.focus(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('spots').dataset.open === 'true') { openList(false); three?.reframe(); } });
   addEventListener('keydown', (e) => { if (e.target.closest?.('input, button, a, summary, label')) return; if (e.code === 'Space') { e.preventDefault(); $('play').click(); } });
 }
+function openList(o) { $('spots').dataset.open = String(o); $('spots-grip').setAttribute('aria-expanded', String(o)); document.body.classList.toggle('spots-open', o); }
 const soundLabel = () => { const on = !!three?.audio.on; $('sound').setAttribute('aria-pressed', String(on)); $('sound').setAttribute('aria-label', on ? 'Sound on' : 'Sound off'); };
+
+// ---------------------------------------------------------------------------------------------- kinetic words
+// Words come in over the sky and leave again, in time with the show. Each beat is worked out from the show time alone
+// (so a scrub or a still lands on the same words), and every word comes from the same state that draws the picture:
+// the shell that just broke, the countdown, the spot you stand at, the spot that scores best right now.
+const SHELLS = {
+  peony: ['Peony', 'A ball of stars that burn without trails.'], chrys: ['Chrysanthemum', 'Like a peony, but every star leaves a trail.'],
+  willow: ['Willow', 'Gold stars that hang in the air, then droop.'], kamuro: ['Kamuro', 'A heavy gold crown that falls slowly.'],
+  ring: ['Ring', 'Stars packed flat in the shell, so they open as a circle.'], crossette: ['Crossette', 'Each star splits into four as it flies.'],
+  palm: ['Palm', 'A few thick comets that arc out like fronds.'], pistil: ['Pistil', 'A peony with a bright core of another colour.'],
+  crackle: ['Crackle', 'Every star ends in a sharp little pop.'], strobe: ['Strobe', 'Stars that blink on and off as they fall.'],
+  brocade: ['Brocade', 'Dense, glittering trails that hang.'],
+};
+let kinetic = null, kinId = null, kinTimer = 0;
+function kinSay(id, k, h, sub) {
+  if (id === kinId) return; kinId = id; const box = $('kin'); if (!box || EMBED || BARE) return;
+  const words = (el, txt, html) => { el.textContent = ''; if (!txt) return; let i = 0; for (const w of txt.split(/(\s+)/)) { if (!w) continue; const sp = document.createElement('span'); sp.className = 'w'; sp.style.setProperty('--i', i++); if (html && /^\d+$/.test(w)) sp.classList.add('num'); sp.textContent = w; el.append(sp); } };
+  clearTimeout(kinTimer); box.classList.remove('in'); box.classList.add('out');
+  kinTimer = setTimeout(() => {
+    box.classList.remove('out'); words($('kin-k'), k); words($('kin-h'), h, true); words($('kin-s'), sub);
+    if (!id) return; void box.offsetWidth; box.classList.add('in');
+  }, kinId == null || reduced ? 0 : 420);
+}
+function spotBeat() {
+  const here = state.spots.find((x) => x.id === state.current);
+  if (here) return { id: 'here:' + here.id, k: 'Where you stand', h: here.name.split(' / ')[0], s: `${fmtKm(here.distance)} from the tower. The bang reaches you ${fmtDelay(here.delay)} after the flash.` };
+  const best = state.spots[0]; if (!best) return null;
+  return { id: 'best:' + best.id + best.score, k: 'Best seat right now', h: best.name.split(' / ')[0], s: `${best.score} out of 100 on our rule of thumb · ${fmtKm(best.distance)} · sound +${fmtDelay(best.delay)} · ${best.smokeWord}.` };
+}
+function makeKinetic(getBursts) {
+  return (t) => {
+    if (t < MIDNIGHT) { const n = 10 - Math.floor(t); return kinSay('c' + n, 'Countdown · simulated', String(n), ''); }
+    if (t < MIDNIGHT + 5) return kinSay('midnight', 'Simulation', 'Midnight', 'Fired from the Sky Tower over Tāmaki Makaurau, from the main pod to the top of the mast.');
+    // nine-second windows: two for the shells as they break, the third for the places to watch from
+    const w = Math.floor((t - 15) / 9), w0 = 15 + w * 9;
+    if (t < 15) return kinSay(null);
+    if (w % 3 === 2) { const b = spotBeat(); return t - w0 > 0.6 && t - w0 < 8 && b ? kinSay(b.id, b.k, b.h, b.s) : kinSay(null); }
+    const bursts = getBursts(); let hit = null;
+    for (const b of bursts) { if (b.t < w0 - 0.5) continue; if (b.t > w0 + 5) break; if (b.style && SHELLS[b.style] && b.power >= 0.8) { hit = b; break; } }
+    if (hit && t >= hit.t && t < w0 + 8) { const [name, say] = SHELLS[hit.style]; return kinSay('s' + w, 'Shell · as drawn here', name, say); }
+    return kinSay(null);
+  };
+}
 
 // ---------------------------------------------------------------------------------------------- camera moves
 function goSpot(id) {
   state.current = id; for (const b of document.querySelectorAll('.spot')) b.toggleAttribute('aria-current', false), b.dataset.id === id && b.setAttribute('aria-current', 'true');
-  hereText(); if (matchMedia('(max-width: 760px)').matches) { $('spots').dataset.open = 'false'; $('spots-grip').setAttribute('aria-expanded', 'false'); }
+  hereText(); if (matchMedia('(max-width: 760px)').matches) openList(false);
   $('wide').hidden = false;
   const s = state.spots.find((x) => x.id === id); if (three && s) three.standAt(s);
 }
@@ -124,7 +169,7 @@ let starting = null;
 function ensure3D() { return starting || (starting = start3D().catch((e) => { console.error(e); fallback('The 3D picture could not start on this device. The list still works.'); })); }
 function fallback(msg) {
   document.body.classList.add('still', 'nogl');
-  $('spots').dataset.open = 'true'; $('spots-grip').setAttribute('aria-expanded', 'true');
+  openList(true);
   if (msg) { $('fallback').textContent = msg; $('fallback').hidden = false; }
 }
 
@@ -134,31 +179,38 @@ async function start3D() {
     import('three/addons/postprocessing/EffectComposer.js'), import('three/addons/postprocessing/RenderPass.js'), import('three/addons/postprocessing/UnrealBloomPass.js'), import('three/addons/postprocessing/OutputPass.js'), import('three/addons/postprocessing/ShaderPass.js'),
     import('./city.mjs'), import('./fireworks.mjs'), import('./audio.mjs')]);
   const canvas = $('scene'), terrain = state.terrain;
-  // plain WebGL 2 (not the WebGPU renderer): the path that headless checks can prove, and the one iPhones draw reliably
-  const renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: STILL != null });
-  const dpr = Math.min(devicePixelRatio || 1, phone ? 1.5 : 1.75); renderer.setPixelRatio(dpr);
+  // plain WebGL 2 (not the WebGPU renderer): the path that headless checks can prove, and the one iPhones draw reliably.
+  // The shaders here are GLSL, so there is no WebGPU path to opt into; ?webgpu is ignored on purpose.
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: STILL != null });
+  // pixel ratio: capped (phones 1.5, desktops 1.75), then stepped down by a quarter at a time if frames run slow
+  const dpr = Math.min(devicePixelRatio || 1, phone ? 1.5 : 1.75); let dprNow = dpr; renderer.setPixelRatio(dpr);
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   renderer.info.autoReset = false; // the post chain renders several times a frame; count the whole frame
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1, 2, 200000);
   const city = createCity({ renderer, scene, terrain, phone, reflect: true });
-  const density = phone ? 0.6 : 1.2, trail = 1;
+  const density = phone ? 0.5 : 1.2, trail = 1; // phones: a particle budget of about half the desktop show
   let show = buildShow({ barges: state.barges, density }), fw = createFireworks(show, { scene, cityFlash: city.flash, glade: city.glade, trail }), audio = createAudio(show);
 
   // the scene is drawn into a half-float buffer, multisampled (phones too: tile GPUs resolve it nearly free)
   const size = new T.Vector2(), composer = new EffectComposer(renderer, new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 }));
   composer.addPass(new RenderPass(scene, camera));
-  // many stars stacked on one pixel add up to thousands: cap the light before the glow so it stays a soft round halo.
+  // Many stars stacked on one pixel add up to thousands. Before the glow, bright light is rolled off along its own hue
+  // (scale all three channels by one factor), so a dense red peony stays red instead of clipping to a white disc.
   // Any NaN or infinite pixel is zeroed here, before the bloom can spread it over the whole frame (see fireworks.mjs).
   composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb; float m = max(c.r, max(c.g, c.b)); bool bad = !(m >= 0.0 && m < 60000.0) || any(isnan(c)) || any(isinf(c)); c = bad ? vec3(0.0) : max(c, vec3(0.0)); m = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * (m > 5.0 ? 5.0 / m : 1.0), 1.0); }' }));
-  const bloom = new UnrealBloomPass(new T.Vector2(256, 256), 0.42, 0.42, 1.0); composer.addPass(bloom); composer.addPass(new OutputPass());
+    fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb; float m = max(c.r, max(c.g, c.b)); bool bad = !(m >= 0.0 && m < 60000.0) || any(isnan(c)) || any(isinf(c)); c = bad ? vec3(0.0) : max(c, vec3(0.0)); m = max(c.r, max(c.g, c.b)); float k = 1.6; float f = m > k ? (k + log(1.0 + (m - k) * 0.6) / 0.6 * 0.35) / m : 1.0; gl_FragColor = vec4(c * f, 1.0); }' }));
+  // the glow: tight and HDR-driven (small radius, high threshold), so a star reads as a sharp point with a close halo
+  const bloom = new UnrealBloomPass(new T.Vector2(256, 256), 0.62, 0.05, 0.95); composer.addPass(bloom); composer.addPass(new OutputPass());
 
   // -------- camera: stand (look around from one place) or orbit (circle a point). One set of gestures for both.
   const cam = { mode: 'orbit', pos: new T.Vector3(), yaw: 0, pitch: 0, fov: 36, target: new T.Vector3(TOWER.x, TOWER.ground + 215, TOWER.z), dist: 3000, fly: null };
   let moved = false; // the viewer has dragged or zoomed: leave their view alone
   canvas.addEventListener('pointerdown', () => { moved = true; }); canvas.addEventListener('wheel', () => { moved = true; }, { passive: true });
   const dirOf = (yaw, pitch) => new T.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)); // yaw 0 = north
-  const poseOrbit = () => { cam.pos.copy(cam.target).addScaledVector(dirOf(cam.yaw, cam.pitch), -cam.dist); const g = terrain.heightAt(cam.pos.x, cam.pos.z) + 3; if (cam.pos.y < g) cam.pos.y = g; };
+  // parallax: the harbour view leans a little with the pointer and drifts slowly on its own, until the viewer takes over
+  const sway = { x: 0, y: 0, tx: 0, ty: 0, drift: 0 };
+  if (STILL == null && !reduced) addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; sway.tx = e.clientX / innerWidth - 0.5; sway.ty = e.clientY / innerHeight - 0.5; }, { passive: true });
+  const poseOrbit = () => { const k = moved ? 0 : 1, y = cam.yaw + (sway.x * 0.07 + sway.drift) * k, p = cam.pitch + sway.y * 0.025 * k; cam.pos.copy(cam.target).addScaledVector(dirOf(y, p), -cam.dist); const g = terrain.heightAt(cam.pos.x, cam.pos.z) + 3; if (cam.pos.y < g) cam.pos.y = g; };
   function apply() {
     if (cam.mode === 'orbit') poseOrbit();
     camera.position.copy(cam.pos); camera.fov = cam.fov;
@@ -170,10 +222,11 @@ async function start3D() {
   function freeArea() {
     const W = canvas.clientWidth, H = canvas.clientHeight; let l = 0, t = 0, r = W, b = H;
     if (!EMBED && !BARE) {
-      const bar = $('bar').getBoundingClientRect(), sp = $('spots').getBoundingClientRect(), here = $('here');
+      const bar = $('bar').getBoundingClientRect(), sp = $('spots'), here = $('here');
       if (bar.height) b = Math.min(b, bar.top);
       t = Math.max(t, $('top').getBoundingClientRect().bottom);
-      if (sp.height > 120 && sp.width < W * 0.6) l = sp.right; else if (sp.height > 120) b = Math.min(b, sp.top); else t = Math.max(t, sp.bottom);
+      if (sp.dataset.open === 'true') { if (W > 760) r = Math.min(r, W - sp.offsetWidth * 0.8); else b = Math.min(b, H - sp.offsetHeight * 0.85); }
+      else if (W > 900) l = Math.max(l, W * 0.16); // the kinetic words sit on the left: the show leans right of centre
       if (!here.hidden && W < 761) t = Math.max(t, here.getBoundingClientRect().bottom);
     }
     return { W, H, w: Math.max(80, r - l), h: Math.max(80, b - t), dx: (l + r) / 2 - W / 2, dy: (t + b) / 2 - H / 2 };
@@ -185,7 +238,8 @@ async function start3D() {
     const fa = freeArea(), tall = portrait();
     // yaw: from the camera to the tower (0 = north); dist: metres from the aim point; camH: the camera's height above the
     // water; up: the aim point's height above the tower's base
-    let o = state.barges ? { yaw: Math.PI * 0.915, dist: 3300, camH: 60, up: 170, fov: tall ? 58 : 36 } : (tall ? { yaw: 2.92, dist: 2300, camH: 18, up: 150, fov: 38 } : { yaw: 2.92, dist: 2200, camH: 18, up: 200, fov: 25 });
+    // close: the tower and its bursts fill the frame, the Waitematā takes the lower third and carries their light
+    let o = state.barges ? { yaw: Math.PI * 0.915, dist: 2700, camH: 40, up: 200, fov: tall ? 60 : 38 } : (tall ? { yaw: 2.95, dist: 2100, camH: 22, up: 310, fov: 42 } : { yaw: 2.95, dist: 2000, camH: 22, up: 290, fov: 27 });
     if (camArg.length === 5 && camArg.every(Number.isFinite)) o = { yaw: camArg[0], dist: camArg[1], camH: camArg[2], up: camArg[3], fov: camArg[4] };
     // a narrow or short free area (the list open beside or under the show) needs more distance to keep the bursts whole
     const squeeze = Math.min(1.9, Math.max(1, Math.max(fa.W / fa.w, fa.H / fa.h) * 0.85)), dist = o.dist * squeeze;
@@ -261,14 +315,15 @@ async function start3D() {
 
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
-    renderer.setSize(w, h, false); renderer.getDrawingBufferSize(size); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
-    bloom.resolution.set(size.x / 2, size.y / 2); fw.uniforms.uPx.value = dpr; fw.uniforms.uRes.value.copy(size);
+    renderer.setSize(w, h, false); renderer.getDrawingBufferSize(size); composer.setPixelRatio?.(dprNow); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+    bloom.resolution.set(size.x / 2, size.y / 2); fw.uniforms.uPx.value = dprNow; fw.uniforms.uRes.value.copy(size);
     if (!state.current && cam.mode === 'orbit' && !cam.fly && !EMBED) Object.assign(cam, orbitPose(WIDE()));
   }
   addEventListener('resize', resize); resize();
 
   // the tower's floodlighting follows the show: rose before midnight, then gold, violet, amber, blue and rose
-  const towerCol = (t) => { const c = t < MIDNIGHT ? [0.95, 0.42, 0.58] : t < 62 ? [1, 0.78, 0.42] : t < 122 ? [0.75, 0.3, 1.0] : t < 182 ? [1, 0.6, 0.2] : t < 242 ? [0.2, 0.75, 1] : [1, 0.5, 0.62]; return c; };
+  // kept soft: the floodlight takes a hint of the act's colour over a warm white, never a purple wash
+  const towerCol = (t) => { const c = t < MIDNIGHT ? [0.95, 0.72, 0.74] : t < 62 ? [1, 0.84, 0.62] : t < 122 ? [0.86, 0.74, 0.95] : t < 182 ? [1, 0.74, 0.5] : t < 242 ? [0.7, 0.84, 1] : [1, 0.76, 0.78]; return c; };
   const tc = new T.Vector3(...towerCol(state.t));
 
   // -------- hero embed path: t 0 → 1, wide over the harbour → low on the water → close on the tower
@@ -278,12 +333,16 @@ async function start3D() {
     cam.mode = 'orbit'; cam.fly = null; for (const key of ['yaw', 'pitch', 'dist', 'fov']) cam[key] = a[key] + (b[key] - a[key]) * s; if (portrait()) { cam.dist *= 1.35; cam.fov += 10; }
   }
 
-  let last = performance.now(), frames = 0, ready = false, running = true, lastT = state.t;
+  let last = performance.now(), frames = 0, ready = false, running = true, lastT = state.t, slowMs = 16, lastStep = performance.now();
   const stats = { calls: 0, triangles: 0, points: 0, frameMs: 0 };
   function frame(now) {
     if (!running) return; requestAnimationFrame(frame);
     // a frame's timestamp can be earlier than the moment the loop was set up, so the first step is never negative
-    const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now;
+    const raw = Math.max(0, now - last), dt = Math.min(0.1, raw / 1000); last = now;
+    sway.x += (sway.tx - sway.x) * 0.04; sway.y += (sway.ty - sway.y) * 0.04; if (STILL == null && !reduced) sway.drift = Math.sin(now / 1000 * 0.07) * 0.035;
+    // adaptive resolution: if frames run slow for a couple of seconds, drop the pixel ratio a quarter step (never below 1)
+    if (STILL == null && raw > 0 && raw < 1000) { slowMs = slowMs * 0.95 + raw * 0.05; if (slowMs > 26 && dprNow > 1.01 && now - lastStep > 2500) { lastStep = now; dprNow = Math.max(1, dprNow - 0.25); renderer.setPixelRatio(dprNow); resize(); } }
+    kinetic?.(state.t);
     if (state.playing) { state.t = wrap(state.t + dt); showClock(); }
     if (state.t < lastT - 1) audio.seek(state.t, ear()); // the show came round again (or was scrubbed back)
     lastT = state.t; if (state.playing) audio.tick(state.t);
@@ -301,12 +360,13 @@ async function start3D() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) { running = false; } else if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } });
 
   // the list opening or closing changes the free part of the screen: reframe the harbour view if that is what is shown
+  kinetic = makeKinetic(() => show.bursts);
   const reframe = () => { if (!state.current && !moved && !EMBED) requestAnimationFrame(() => flyTo(orbitPose(WIDE()), 700)); };
   three = { audio, ear, standAt, wide, reframe,
-    rebuildShow() { scene.remove(fw.group); fw.group.traverse((o) => { o.geometry?.dispose(); }); show = buildShow({ barges: state.barges, density }); fw = createFireworks(show, { scene, cityFlash: city.flash, glade: city.glade, trail }); fw.uniforms.uPx.value = dpr; fw.uniforms.uRes.value.copy(size);
+    rebuildShow() { scene.remove(fw.group); fw.group.traverse((o) => { o.geometry?.dispose(); }); show = buildShow({ barges: state.barges, density }); fw = createFireworks(show, { scene, cityFlash: city.flash, glade: city.glade, trail }); fw.uniforms.uPx.value = dprNow; fw.uniforms.uRes.value.copy(size);
       const on = audio.on; audio = createAudio(show); three.audio = audio; if (on) audio.enable(); const s = state.spots.find((x) => x.id === state.current); fw.setViewer(s || null); audio.seek(state.t, ear());
       if (!s) wide(); else standAt(s); },
-    counts: () => show.counts, cam, camera, renderer };
+    counts: () => show.counts, bursts: () => show.bursts, cam, camera, renderer };
   // first view
   if (EMBED) {
     heroPose(q.has('t') ? q.get('t') : 0); state.t = STILL != null ? wrap(STILL) : START_T; state.playing = STILL == null;
@@ -317,7 +377,7 @@ async function start3D() {
   }
   apply(); requestAnimationFrame(frame);
   window.__fireworks = { state, three, seek, goSpot, goWide };
-  window.__fwStats = () => ({ ...stats, counts: show.counts, t: +state.t.toFixed(2), dpr, size: [size.x, size.y], cam: { mode: cam.mode, x: Math.round(camera.position.x), y: Math.round(camera.position.y), z: Math.round(camera.position.z), fov: +camera.fov.toFixed(1) }, water: terrain.isLand(camera.position.x, camera.position.z) ? 'land' : 'water' });
+  window.__fwStats = () => ({ ...stats, counts: show.counts, t: +state.t.toFixed(2), dpr: dprNow, dprCap: dpr, size: [size.x, size.y], cam: { mode: cam.mode, x: Math.round(camera.position.x), y: Math.round(camera.position.y), z: Math.round(camera.position.z), fov: +camera.fov.toFixed(1) }, water: terrain.isLand(camera.position.x, camera.position.z) ? 'land' : 'water' });
 }
 
 // ---------------------------------------------------------------------------------------------- boot
@@ -332,7 +392,8 @@ async function start3D() {
   } catch (e) { console.error(e); $('wind-line').textContent = 'The map data could not be loaded.'; return; }
   if (!hasWebGL) return fallback('This browser cannot draw the 3D picture (no WebGL 2). The picture is a still from the simulation; the list is worked out the same way.');
   if (reduced) { // reduced motion: the still and the list; the moving picture only if asked for (the play button)
-    document.body.classList.add('still'); $('spots').dataset.open = 'true'; $('spots-grip').setAttribute('aria-expanded', 'true');
+    document.body.classList.add('still'); openList(true);
+    const b = spotBeat(); if (b) kinSay(b.id, b.k, b.h, b.s);
     return;
   }
   await ensure3D();
