@@ -55,11 +55,14 @@ html:not(.js) .fl .fl__canvas, html:not(.js) .fl .fl__readout, html:not(.js) .fl
   .fl { height: 190svh; }
   .fl__title { left: 12px; right: 12px; width: auto; bottom: max(14px, env(safe-area-inset-bottom)); }
   .fl__cue, .fl__readout { display: none; }
-  .fl__pin::after { display: none; }
+  /* phone: the mist sits at the top instead, behind the top bar and the small credits, so they read on the picture */
+  .fl__pin::after { inset: 0 0 auto 0; height: 168px; background: linear-gradient(180deg, rgba(255, 253, 251, .9) 0, rgba(255, 253, 251, .78) 58%, rgba(255, 253, 251, 0)); }
   /* phone: the small credits sit under the top bar, clear of the panel (as on the homepage) */
   .fl__live { left: 14px; right: 14px; bottom: auto; top: calc(max(14px, env(safe-area-inset-top)) + 52px); font-size: 8.5px; }
   .fl__src { left: 14px; right: 14px; bottom: auto; top: calc(max(14px, env(safe-area-inset-top)) + 68px); white-space: normal; text-align: left; font-size: 7.5px; line-height: 1.4; }
-  .fl__tail { top: calc(max(14px, env(safe-area-inset-top)) + 100px); left: 12px; right: auto; max-width: calc(100vw - 24px); }
+  .fl__src { color: rgba(36, 11, 33, .86); }
+  /* the tree's caption sits just above the panel, so it never slides under the top bar as the hero leaves */
+  .fl__tail { top: auto; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 178px); left: 12px; right: auto; max-width: calc(100vw - 24px); }
 }
 
 /* ── the tools: one paper section, the homepage's cards in their groups ──────────────────────────────────────────── */
