@@ -116,27 +116,27 @@ export function buildLand(opts = {}) {
   const n1 = ridgeNoise(11, 40), n2 = ridgeNoise(23, 90), n3 = ridgeNoise(37, 200), n4 = ridgeNoise(51, 26), n5 = ridgeNoise(67, 120);
   const seaward = az => 1 - smooth(92, 128, Math.abs(dAz(az, 52)));       // 1 over the water (north to east), 0 inland
   // a low shield volcano with a small summit cone and two shoulders, centred a little left of where Matariki rises
-  const shield = az => { if (!opts.rangitoto) return 0; const x = dAz(az, 41) / 15; if (Math.abs(x) >= 1) return 0; return 2.5 * (0.6 * Math.pow(1 - Math.abs(x), 1.25) + 0.3 * Math.exp(-((x / 0.11) ** 2)) + 0.1 * Math.exp(-(((Math.abs(x) - 0.2) / 0.07) ** 2))); };
-  const farH = az => 0.55 + 2.2 * n1(az) * (0.4 + 0.6 * n4(az + 40)) + 0.5 * n2(az) + 0.12 * n3(az);
-  const midH = az => Math.max(0.25 + 1.3 * n4(az) * n1(az + 170) + 0.35 * n2(az + 90) + 0.1 * n3(az + 30), shield(az));
+  const shield = az => { if (!opts.rangitoto) return 0; const x = dAz(az, 41) / 14; if (Math.abs(x) >= 1) return 0; return 1.55 * (0.6 * Math.pow(1 - Math.abs(x), 1.25) + 0.3 * Math.exp(-((x / 0.11) ** 2)) + 0.1 * Math.exp(-(((Math.abs(x) - 0.2) / 0.07) ** 2))); };
+  const farH = az => 0.32 + 1.25 * n1(az) * (0.4 + 0.6 * n4(az + 40)) + 0.28 * n2(az) + 0.07 * n3(az);
+  const midH = az => Math.max(0.14 + 0.72 * n4(az) * n1(az + 170) + 0.20 * n2(az + 90) + 0.06 * n3(az + 30), shield(az));
   const strip = (T, h, lo, step) => { for (let a = 0; a < 360; a += step) T.quad([a, lo], [a + step, lo], [a + step, h(a + step)], [a, h(a)]); };
   strip(far, farH, -0.4, 0.25);
   strip(mid, midH, -0.4, 0.2);
-  // the near ground: the beach below the water line of sight, rising into headlands either side and bush inland
-  const bush = az => 5.5 + 4.5 * n4(az + 200) + 1.8 * n2(az + 10) + 0.9 * Math.abs(Math.sin(az * 2.3)) * n3(az) + 0.5 * n5(az);
-  const headland = az => 9 * Math.exp(-((dAz(az, 2) / 13) ** 2)) + 6.5 * Math.exp(-((dAz(az, 108) / 12) ** 2));
-  const shore = az => -10.5 + 1.4 * n2(az + 60) + 0.5 * n5(az + 5);
-  const nearH = az => { const s = seaward(az); const land = bush(az), sea = shore(az) + headland(az) * (0.7 + 0.5 * n2(az)); return sea * s + land * (1 - s) + (1 - s) * s * 4; };
+  // the near ground: kept low along the shoreline so the wide sky, Milky Way and dawn stay open
+  const bush = az => 3.1 + 2.4 * n4(az + 200) + 1.0 * n2(az + 10) + 0.5 * Math.abs(Math.sin(az * 2.3)) * n3(az) + 0.3 * n5(az);
+  const headland = az => 4.6 * Math.exp(-((dAz(az, 2) / 12) ** 2)) + 3.4 * Math.exp(-((dAz(az, 108) / 11) ** 2));
+  const shore = az => -13.2 + 0.9 * n2(az + 60) + 0.35 * n5(az + 5);
+  const nearH = az => { const s = seaward(az); const land = bush(az), sea = shore(az) + headland(az) * (0.7 + 0.5 * n2(az)); return sea * s + land * (1 - s) + (1 - s) * s * 2.2; };
   strip(near, nearH, -89, 0.2);
-  // foreground plants, placed by hand around the north-east view and scattered elsewhere
+  // foreground plants, scaled smaller and lower around the north-east view and scattered elsewhere
   const r = rng(opts.seed || 2027);
-  const stand = (fn, az, H) => fn(near, az, nearH(az) - 0.2, H, r);
+  const stand = (fn, az, H) => fn(near, az, nearH(az) - 0.15, H, r);
   // cabbage trees on the left headland, ferns on the right, flax along the beach
-  stand(tiKouka, 24.5, 21); stand(tiKouka, 31.5, 15.5); stand(tiKouka, 15, 25); stand(tiKouka, 37.5, 9.5);
-  stand(ponga, 86.5, 19); stand(ponga, 96, 24); stand(ponga, 78.5, 11); stand(ponga, 8, 17);
-  for (const [az, H] of [[40.5, 6.8], [46, 5.2], [63.5, 5.8], [69, 7.6], [73.5, 5], [56, 3.8], [33, 6], [82, 7], [90, 6], [20, 7.5], [102, 8]]) stand(harakeke, az, H);
+  stand(tiKouka, 24.5, 11.5); stand(tiKouka, 31.5, 8.8); stand(tiKouka, 15, 13.5); stand(tiKouka, 37.5, 5.8);
+  stand(ponga, 86.5, 10.5); stand(ponga, 96, 13.0); stand(ponga, 78.5, 6.4); stand(ponga, 8, 9.5);
+  for (const [az, H] of [[40.5, 4.0], [46, 3.1], [63.5, 3.4], [69, 4.4], [73.5, 3.0], [56, 2.4], [33, 3.6], [82, 4.1], [90, 3.5], [20, 4.4], [102, 4.6]]) stand(harakeke, az, H);
   // inland: bush skyline with ferns and cabbage trees standing proud of it here and there
-  for (let az = 132; az < 352; az += 5 + r() * 9) { const k = r(); stand(k < 0.42 ? ponga : k < 0.75 ? tiKouka : harakeke, az, k < 0.75 ? 8 + r() * 12 : 5 + r() * 4); }
-  for (let az = 112; az < 130; az += 5) stand(harakeke, az + r() * 2, 5 + r() * 3);
+  for (let az = 132; az < 352; az += 5 + r() * 9) { const k = r(); stand(k < 0.42 ? ponga : k < 0.75 ? tiKouka : harakeke, az, k < 0.75 ? 4.8 + r() * 6.5 : 3.0 + r() * 2.4); }
+  for (let az = 112; az < 130; az += 5) stand(harakeke, az + r() * 2, 3.0 + r() * 1.8);
   return { far: far.array(), mid: mid.array(), near: near.array(), nearH };
 }

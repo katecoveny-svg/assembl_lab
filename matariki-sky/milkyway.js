@@ -53,12 +53,12 @@ export function milkyWay(n, seed = 20270627) {
   const put = (l, b, bright, warm) => {
     const e = galToEq(l, b);
     pos[i * 3] = e[0]; pos[i * 3 + 1] = e[1]; pos[i * 3 + 2] = e[2];
-    // ivory and soft rose, warmer (peach) towards the galactic centre, a few cooler blue-white points in the arms
+    // natural night-sky Milky Way: cool blue-white star clouds, silver-ivory, and warm gold towards the galactic centre
     const k = r(); let R, G, B;
-    if (k < 0.16 * (1 - warm)) { R = 0.74; G = 0.84; B = 1.0; }
-    else if (k < 0.55) { R = 1.0; G = 0.93 - 0.1 * warm; B = 0.90 - 0.26 * warm; }
-    else if (k < 0.82) { R = 0.98; G = 0.80; B = 0.88 - 0.14 * warm; }
-    else { R = 0.96; G = 0.90; B = 0.96; }
+    if (k < 0.24 * (1 - warm * 0.5)) { R = 0.72; G = 0.85; B = 1.0; }
+    else if (k < 0.62) { R = 0.94 + 0.06 * warm; G = 0.95 - 0.05 * warm; B = 1.0 - 0.26 * warm; }
+    else if (k < 0.88) { R = 0.98; G = 0.89 - 0.06 * warm; B = 0.78 - 0.16 * warm; }
+    else { R = 0.86; G = 0.92; B = 1.0; }
     col[i * 3] = R; col[i * 3 + 1] = G; col[i * 3 + 2] = B;
     aux[i * 2] = bright; aux[i * 2 + 1] = r();
     i++;
