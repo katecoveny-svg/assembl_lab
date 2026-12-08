@@ -3081,6 +3081,22 @@ async function boot() {
   ] : [];
   let lastPinSent = 0;
 
+  // Journey embed: compile and upload every piece of the house, the set-out and the plan before the first frame. The page prewarms
+  // this scene while the visitor is still in the cave, so walls, glazing, roof and fit-out do not stall the build the
+  // first time each one comes into view. Compiled from the build vantage; visibility and camera are put back after.
+  if (EMBED) {
+    const was = [];
+    for (const g of [archBaseGroup, archWallsGroup, archGlassGroup, archRoofGroup, archInteriorGroup]) g.traverse((o) => { was.push([o, o.visible]); o.visible = true; });
+    if (setout) { was.push([setout.group, setout.group.visible]); setout.group.visible = true; }
+    was.push([floorPlan.mesh, floorPlan.mesh.visible]); floorPlan.mesh.visible = true;
+    const cp = camera.position.clone(), cq = camera.quaternion.clone();
+    camera.position.set(11.5, 7.4, 15.5 + (isPortrait() ? 13 : 0)); camera.lookAt(-1.0, 0.9, -1.2); camera.updateMatrixWorld();
+    // compile, then draw once (hidden: the page shows this frame only after the first real one) so textures and buffers upload too
+    try { await renderer.compileAsync(scene, camera); renderer.render(scene, camera); } catch { /* falls back to preparing each piece on first sight */ }
+    for (const [o, v] of was) o.visible = v;
+    camera.position.copy(cp); camera.quaternion.copy(cq); camera.updateMatrixWorld();
+  }
+
   renderer.setAnimationLoop(() => {
     const rawDt = clock.getDelta(), dt = Math.min(0.05, rawDt), t = clock.getElapsedTime();
     // Pause live 3D rendering when tab is hidden or hero is scrolled off screen
