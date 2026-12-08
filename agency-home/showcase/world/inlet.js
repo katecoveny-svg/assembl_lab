@@ -143,7 +143,7 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
   // ---------- the banks either side of the inlet (world space) ----------
   {
     // from the garden arrival's far edge (its ground mesh shares this first row) to the cliff
-    const NX = low ? 150 : 230, NZ = low ? 22 : 33, pos = [], idx = [];
+    const NX = low ? 116 : 230, NZ = low ? 22 : 33, pos = [], idx = [];
     const X1 = 120, Z0 = Z1, ZE = 74;
     for (let iz = 0; iz <= NZ; iz++) {
       const z = Z0 + (ZE - Z0) * iz / NZ;

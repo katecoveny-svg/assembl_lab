@@ -41,7 +41,9 @@ export const expMul = curve([[0, 1.0], [1, 1.0]]);   // the cave lifts its own g
 // slab to fit-out through the architecture chapter, then held finished
 export const houseS = curve([[0.395, 0.0], [0.462, 0.118], [0.585, 0.5], [0.62, 0.5]]);
 // the garden grows in ahead of the walker: the front of the bloom, in world z
-export const bloomFront = curve([[0.27, 42], [0.31, 34], [0.44, -14]]);
+export const bloomFront = curve([[0.22, 44], [0.3, 16], [0.4, -14]]);   // grown by the time the walker sees it from the landing
+// phones (0.7 M triangle budget): the house garden's own beds grow in a little later, just ahead of the walker
+export const bloomFrontLow = curve([[0.24, 44], [0.32, 24], [0.44, -14]]);
 
 // ---------- camera keys (world space) ----------
 // The cave part is generated from the lab cave's own path (cave.frame), eye 1.05 m over the water, as its path=ride.

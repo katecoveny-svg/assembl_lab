@@ -67,7 +67,7 @@ const PATCHES = [
   // instead of the straight drop into the water), the headland ducks under the arrival's ground mesh from z 11, and its
   // colour turns into the arrival's garden colour there so the two grounds meet unseen; finer rows so z 11 is one of them
   ["  const groundHeight = (x, z) => {", "  const groundHeight = (x, z) => (HOST.ground ? HOST.ground(x, z, groundHeight0(x, z)) : groundHeight0(x, z));\n  const groundHeight0 = (x, z) => {"],
-  ["  const hGeo = new THREE.PlaneGeometry(84, 72, 112, 96); hGeo.rotateX(-Math.PI / 2);", "  const hGeo = new THREE.PlaneGeometry(84, 72, 112, HOST.ground ? 144 : 96); hGeo.rotateX(-Math.PI / 2);"],
+  ["  const hGeo = new THREE.PlaneGeometry(84, 72, 112, 96); hGeo.rotateX(-Math.PI / 2);", "  const hGeo = new THREE.PlaneGeometry(84, 72, 112, HOST.headRows || 96); hGeo.rotateX(-Math.PI / 2);"],
   ["    hp.setXYZ(i, gx, groundHeight(gx, gz), gz);", "    hp.setXYZ(i, gx, HOST.headY ? HOST.headY(gx, gz, groundHeight(gx, gz)) : groundHeight(gx, gz), gz);"],
   ["    const wetEdge = smoothstep(float(-4.8), float(-2.8), wp.y);\n    return mix(vec3(0.36, 0.39, 0.36), landCol, wetEdge);",
    "    const wetEdge = smoothstep(float(-4.8), float(-2.8), wp.y);\n    if (HOST.groundColor) return HOST.groundColor(mix(vec3(0.36, 0.39, 0.36), landCol, wetEdge), wp, nW);\n    return mix(vec3(0.36, 0.39, 0.36), landCol, wetEdge);"],

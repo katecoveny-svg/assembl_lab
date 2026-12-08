@@ -107,10 +107,12 @@ export function makeGardenColor(ru) {
     }
     // under the water: the sand seen through clear water, the sun's caustics on it (lab pool studio caustics)
     const depth = float(WL).sub(p.y);
-    const st = p.xz.mul(0.9);
+    // the pool studio's two drifting Worley layers (studio-src/src/extras/caustics.js), read as the bright net along the
+    // cell edges at a finer, real-pool scale, so the sand carries thin moving lines rather than blobs; faded with distance
+    const st = p.xz.mul(1.9);
     const a = mx_worley_noise_float(vec3(st.x, st.y, time.mul(0.32))), b = mx_worley_noise_float(vec3(st.x.mul(1.37).add(3.1), st.y.mul(1.37).sub(1.7), time.mul(0.41).add(5.0)));
-    const ca = pow(float(1.0).sub(a), 5.0), cb = pow(float(1.0).sub(b), 5.0);
-    const caust = ca.add(cb).mul(0.55).add(ca.mul(cb).mul(1.6));
+    const ca = smoothstep(0.32, 0.78, a), cb = smoothstep(0.32, 0.78, b);
+    const caust = pow(ca.mul(cb), 1.6).mul(1.5).add(ca.add(cb).mul(0.12)).mul(smoothstep(26.0, 7.0, cameraPosition.sub(p).length()));
     const att = exp(depth.mul(-0.6));
     const uw = mix(vec3(0.018, 0.06, 0.06), sand.mul(vec3(0.36, 0.56, 0.5)).add(vec3(0.72, 0.93, 1.0).mul(caust).mul(0.5).mul(ru.day).mul(smoothstep(0.0, 0.2, depth))), att);
     return mix(land, uw, smoothstep(0.0, 0.05, depth));
@@ -121,8 +123,8 @@ export function makeGardenColor(ru) {
 export function buildArrivalGround({ rig, low, stone, bankRaw }) {
   const ru = rig.u, gardenColor = makeGardenColor(ru);
   // same x spacing as the inlet banks (world/inlet.js) so the two meshes share their seam row at Z1
-  const NX = low ? 150 : 230, X1 = 120, PX = 1.9;
-  const zs = []; for (let z = Z0; z < Z1 - 1e-6; z += low ? 0.42 : 0.3) zs.push(z); zs.push(Z1);
+  const NX = low ? 116 : 230, X1 = 120, PX = 1.9;
+  const zs = []; for (let z = Z0; z < Z1 - 1e-6; z += low ? 0.6 : 0.3) zs.push(z); zs.push(Z1);
   const pos = [], gw = [], sh = [], idx = [];
   for (const z of zs) for (let ix = 0; ix <= NX; ix++) {
     const u = ix / NX * 2 - 1, x = Math.sign(u) * Math.pow(Math.abs(u), PX) * X1;
@@ -188,7 +190,7 @@ export function plantArrival({ group, groundFn, rig, low }) {
     return true;
   };
   const put = (sp, x, z, scale) => {
-    const f = FLORA[sp], rad = f.s * 0.42 * scale;
+    const f = FLORA[sp], rad = f.s * 0.3 * scale;
     if (!free(x, z, rad)) return false;
     const k = key(x, z); if (!grid.has(k)) grid.set(k, []); grid.get(k).push([x, z, rad]);
     if (!spots.has(sp)) spots.set(sp, []);
@@ -200,7 +202,7 @@ export function plantArrival({ group, groundFn, rig, low }) {
     const j = r() < 0.22 ? r() : v;
     return list[Math.min(list.length - 1, Math.floor(j * list.length))];
   };
-  const tries = low ? 2000 : 4800, cap = low ? 200 : 560;
+  const tries = low ? 2000 : 5200, cap = low ? 92 : 520;
   // 1. along the water: rushes and flax right at the waterline, some standing in the shallows; the landing stays open
   for (let t = 0; t < tries && taken.length < cap * 0.4; t++) {
     const x = -12.5 + r() * 25, zsh = shoreZ(x), d = -0.7 + r() * 2.4, z = zsh - d;
@@ -217,8 +219,16 @@ export function plantArrival({ group, groundFn, rig, low }) {
     const y = groundFn(x, z); if (y > 1.4) continue;
     const layer = off < 2.9 ? LAYERS.front : off < 5.2 ? LAYERS.mid : LAYERS.back;
     const sp = drift(layer, x, z, layer === LAYERS.front ? 4.1 : layer === LAYERS.mid ? 8.7 : 13.3);
-    if (low && (sp === 'kowhai' || sp === 'pohutukawa') && r() < 0.6) continue;
+    // phones (0.7 M triangle budget): the lighter species only at the back
+    if (low && ['kowhai', 'pohutukawa', 'manuka', 'kakabeak', 'puka', 'nikau'].includes(sp)) continue;
     put(sp, x, z, (layer === LAYERS.back ? 1.15 : 1.0) + r() * 0.35);
+  }
+  // 3. low groundcover between them, so the bark mulch shows only in glimpses (desktop)
+  if (!low) for (let t = 0; t < tries && taken.length < cap + 160; t++) {
+    const z = 21 + r() * 13, x = -11.5 + r() * 23, zsh = shoreZ(x);
+    if (z > zsh - 0.9 || Math.abs(x - pathX(z)) < 1.6) continue;
+    if (groundFn(x, z) > 1.2) continue;
+    put(drift(['carex', 'chatham-fmn', 'libertia', 'rengarenga', 'dianella'], x, z, 21.7), x, z, 0.85 + r() * 0.3);
   }
   // build: per species, two sandbox variants, foliage and bloom as instanced meshes sharing one set of matrices
   const folMat = floraMaterial(rig.u, false), blmMat = floraMaterial(rig.u, true);
@@ -232,7 +242,7 @@ export function plantArrival({ group, groundFn, rig, low }) {
       // the sandbox draws a seven-year garden at about the size of its sheet; mature homepage planting stands a little taller
       const grow = Math.min(1.5, Math.max(1.0, f.h / Math.max(0.2, fg.boundingBox.max.y)));
       const meshes = [new THREE.InstancedMesh(fg, folMat, mine.length)];
-      if (f.dec > 0.04) {
+      if (f.dec > (low ? 0.5 : 0.04)) {
         const l = Math.pow(f.dec, 0.65), bg = vars[v].bloomGeo.clone();
         bg.scale(0.45 + 0.55 * l, 0.25 + 0.75 * l, 0.45 + 0.55 * l); bg.computeBoundingSphere();
         meshes.push(new THREE.InstancedMesh(bg, blmMat, mine.length));

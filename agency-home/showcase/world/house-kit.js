@@ -2438,7 +2438,7 @@ export async function boot(HOST) {
     return y;
   };
 
-  const hGeo = new THREE.PlaneGeometry(84, 72, 112, HOST.ground ? 144 : 96); hGeo.rotateX(-Math.PI / 2);
+  const hGeo = new THREE.PlaneGeometry(84, 72, 112, HOST.headRows || 96); hGeo.rotateX(-Math.PI / 2);
   const hp = hGeo.attributes.position;
   for (let i = 0; i < hp.count; i++) {
     const gx = hp.getX(i), gz = hp.getZ(i) + 6.0;
