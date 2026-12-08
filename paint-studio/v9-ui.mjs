@@ -82,7 +82,11 @@ function shell() {
   bar.insertAdjacentHTML('beforeend', `<i class="sep"></i><button class="tool sm" id="pui-undo" aria-label="Undo">${ico('undo')}<span>Undo</span></button><button class="tool sm" id="pui-redo" aria-label="Redo">${ico('redo')}<span>Redo</span></button><button class="tool sm" id="pui-reset" aria-label="Reset to the starting design">${ico('reset')}<span>Reset</span></button>`);
   $('pui-undo').onclick = () => { $('btn-undo')?.click(); refresh(); };
   $('pui-redo').onclick = () => { $('btn-redo')?.click(); refresh(); };
-  $('pui-reset').onclick = () => { api.showpiece?.reset(); toast('Back to the starting design. Undo brings your changes back.'); refresh(); };
+  $('pui-reset').onclick = () => {
+    // the house, cladding and pool go back to the opening design too (they are not in the planting undo history)
+    for (const [id, v] of Object.entries(S.initial || {})) if ($(id) && $(id).value !== v) setSelect(id, v);
+    api.showpiece?.reset(); toast('Back to the starting design. Undo brings your planting changes back.'); renderTray(); refresh();
+  };
   $('pui-est').onclick = () => { const sh = $('pui-sheet'), open = sh.hidden; sh.hidden = !open; $('pui-est').setAttribute('aria-expanded', String(open)); if (open) cost(true); };
   return { bar, tray: $('pui-tray') };
 }
@@ -301,6 +305,7 @@ async function boot() {
   if (EMBED) { api.showpiece?.start(); return; }
   ui = shell();
   api.showpiece?.start();
+  S.initial = Object.fromEntries(['arch-preset', 'cladding-select', 'pool-preset', 'pool-finish', 'pool-fence'].filter($).map(id => [id, $(id).value]));
   // open on the finished design with nothing in the way; a tool's tray opens when it is chosen
   pick('look', false); S.open = false; ui.tray.hidden = true;
   if (!Q.has('still')) setTimeout(() => toast('Choose a tool below to change the design.'), 900);
