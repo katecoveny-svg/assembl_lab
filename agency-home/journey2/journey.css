@@ -222,13 +222,13 @@ html:not(.js) .track, html:not(.js) .chapters, html:not(.js) .build { display: n
 .sky-layer { position: absolute; inset: 0; background: #0b0609; }
 .sky-layer iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; opacity: 0; transition: opacity 0.9s ease; background: transparent; }
 .sky-layer iframe.ready { opacity: 1; }
-.sky-veil, .sky-plum { position: absolute; inset: 0; pointer-events: none; }
+.sky-veil, .sky-plum { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
 .sky-veil { background: var(--chalk); }
 .sky-plum { background: var(--plum); opacity: 0; }
 /* the panel sits in the pin, raised clear of the sky's own credit line along the bottom edge (a licence requirement) */
 .chap.sky-panel { position: absolute; z-index: 3; bottom: clamp(44px, 6.5vh, 64px); }
 /* the star-data credit for the still; the live sky prints its own in the same place, so this one goes once it is up */
-.sky-credit { position: absolute; z-index: 2; left: 12px; right: 12px; bottom: 10px; margin: 0; font-size: 9.5px; line-height: 1.35; letter-spacing: 0.02em; text-transform: none; color: rgba(214, 222, 240, 0.72); text-shadow: 0 1px 4px rgba(3, 6, 15, 0.95); pointer-events: none; transition: opacity 0.6s ease; }
+.sky-credit { position: absolute; z-index: 1; left: 12px; right: 12px; bottom: 10px; margin: 0; font-size: 9.5px; line-height: 1.35; letter-spacing: 0.02em; text-transform: none; color: rgba(214, 222, 240, 0.72); text-shadow: 0 1px 4px rgba(3, 6, 15, 0.95); pointer-events: none; transition: opacity 0.6s ease; }
 .sky-credit.off { opacity: 0; }
 html:not(.js) .sky-chap { height: auto; }
 html:not(.js) .sky-pin { position: relative; }
