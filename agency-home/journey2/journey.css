@@ -91,7 +91,8 @@ a:focus-visible, button:focus-visible { outline: 2px solid #f5dbe4; outline-offs
 .quiet-plum { color: var(--plum-2); border-color: rgba(36, 11, 33, 0.28); }
 .quiet-plum:hover { color: var(--plum); border-color: var(--plum); }
 /* the build meter in the architecture panel ticks with the house as it assembles */
-.build { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; font-size: 10px; color: #e8cfd5; }
+.build { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; font-size: 10px; color: #e8cfd5; transition: opacity 0.3s ease; }
+.build.off { opacity: 0; }
 .build-bar { flex: 1; height: 2px; border-radius: 2px; background: rgba(245, 241, 242, 0.2); overflow: hidden; }
 .build-bar i { display: block; height: 100%; background: var(--chalk); transform-origin: left; transform: scaleX(0); }
 #build-step { min-width: 7ch; }

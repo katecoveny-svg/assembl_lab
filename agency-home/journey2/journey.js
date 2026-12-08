@@ -136,7 +136,7 @@ addEventListener('message', (e) => {
 // ---- DOM ----
 const track = $('track'), warm = $('warm'), shade = $('shade'), opening = $('opening');
 const liveLabel = $('live-label'), progress = $('progress'), caveLabel = $('cave-label');
-const buildBar = $('build-bar'), buildStep = $('build-step'), buildPct = $('build-pct');
+const buildEl = $('build'), buildBar = $('build-bar'), buildStep = $('build-step'), buildPct = $('build-pct');
 const moodBar = $('mood-bar');
 const moodBtns = moodBar ? [...moodBar.querySelectorAll('button')] : [];
 moodBtns.forEach((b) => {
@@ -255,6 +255,8 @@ function frame() {
   const liveOn = ((live === 'house' && SCENES.house.ready && mix >= 1) || (live === 'tank' && SCENES.tank.ready));
   liveLabel.classList.toggle('on', liveOn && !pastTrack);
   const houseControlsOn = (live === 'house' && SCENES.house.ready && mix >= 0.94 && u <= 0.86 && !pastTrack);
+  // the build meter reads out the live build, so it shows only while the live house is on screen (a still is the finished house)
+  if (buildEl) buildEl.classList.toggle('off', !(live === 'house' && SCENES.house.ready));
   if (moodBar) moodBar.classList.toggle('off', !houseControlsOn);
   document.body.dataset.scene = mix < 0.5 ? 'cave' : 'house';
 
