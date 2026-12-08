@@ -22,7 +22,7 @@ Nothing was pushed, merged or deployed in making this.
 
 | Feed | What it is | Source | Status |
 |---|---|---|---|
-| weather | Weather now, Auckland, Wellington, Hamilton, Christchurch | Open-Meteo | Verified |
+| weather | Weather now, Auckland, Wellington, Hamilton, Christchurch. Since Dec 2026 also wind direction (`windFromDeg`) and gusts (`gustKmh`), used by `/auckland/fireworks/` for smoke drift | Open-Meteo | Verified offline against the saved answer; connected-unverified on Cloudflare until the branch preview is checked |
 | air | Air quality | Open-Meteo (modelled) | Verified |
 | power | Wholesale power price, yesterday | Electricity Authority | Verified |
 | genmix | Generation by fuel, latest month | Electricity Authority | Verified |

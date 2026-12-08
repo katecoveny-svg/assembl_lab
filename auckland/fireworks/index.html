@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#240B21">
+<title>Auckland fireworks · where to watch · assembl lab</title>
+<meta name="description" content="A simulation of New Year fireworks from the Sky Tower on a 3D Tāmaki Makaurau Auckland. Stand at ten real viewing spots and see how far, how late the sound arrives, and where the smoke will drift in tonight's wind.">
+<link rel="icon" type="image/svg+xml" href="/lab/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="./fireworks.css?v=20261207a">
+<script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
+</head>
+<body>
+<div id="poster" class="poster" aria-hidden="true"></div>
+<canvas id="scene" tabindex="0" aria-label="Auckland at night in 3D with fireworks from the Sky Tower. Drag to look around, pinch or scroll to zoom."></canvas>
+
+<header class="top">
+  <a class="brand" href="/">assembl <span>lab</span></a>
+  <h1>Auckland fireworks <span>where to watch</span></h1>
+</header>
+
+<div id="count" class="count" aria-hidden="true"></div>
+
+<section id="start" class="glass start" aria-labelledby="start-h">
+  <h2 id="start-h">New Year over the Waitematā</h2>
+  <p>Pick a viewing spot for live wind, smoke drift and sound delay.</p>
+  <div class="start__go">
+    <button id="go-sound" class="btn btn--main" type="button">Play with sound</button>
+    <button id="go-quiet" class="btn" type="button">Play without sound</button>
+  </div>
+  <p class="fine">A simulation, not the official show programme.</p>
+</section>
+
+<aside id="spots" class="glass spots" aria-label="Viewing spots">
+  <button id="spots-grip" class="grip" type="button" aria-expanded="true" aria-controls="spots-body"><span>Where to watch</span><b id="spots-best"></b></button>
+  <div id="spots-body">
+    <p id="wind" class="wind" role="status"><span class="mono" id="wind-line">Wind: checking…</span><span id="wind-say"></span></p>
+    <ol id="spot-list" class="spot-list"></ol>
+    <p class="fine">Scores are our rule of thumb from distance, height, what blocks the view and the smoke. Distances are to the tower's main pod. “Sound +9.6 s” means you hear each burst 9.6 seconds after you see it (343 m/s).</p>
+    <details class="sources"><summary>Data sources</summary>
+      <p>Ground heights and LiDAR: Toitū Te Whenua LINZ. Aerial photos: Auckland Council via LINZ. Both <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Building outlines, heights and street map: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, ODbL. <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>, CC BY 4.0, a model, not a station reading. <a href="./SOURCE.md">How it is worked out</a>.</p>
+    </details>
+  </div>
+</aside>
+
+<p id="here" class="glass here" hidden></p>
+
+<div id="bar" class="glass bar" role="group" aria-label="Show controls">
+  <button id="play" class="icon" type="button" aria-label="Play"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path id="play-ico" d="M7 4.5v15l12-7.5z"/></svg></button>
+  <span id="clock" class="mono clock">0:00 / 5:00</span>
+  <label class="vh" for="scrub">Show time</label>
+  <input id="scrub" type="range" min="0" max="300" step="0.1" value="0" aria-valuetext="0 minutes 0 seconds">
+  <button id="sound" class="chip" type="button" aria-pressed="false">Sound off</button>
+  <button id="barges" class="chip" type="button" aria-pressed="true" title="Three imagined barges on the harbour. Not part of the real New Year show.">Harbour barges</button>
+  <button id="wide" class="chip" type="button">Harbour view</button>
+  <p class="truth">A simulation, not the official show programme. The harbour barges are imagined.</p>
+</div>
+
+<p id="note" class="note">Drawn live in your browser. Not a photograph.</p>
+<p id="credit" class="credit">Heights, LiDAR and aerial photos: LINZ and Auckland Council · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
+
+<noscript><p class="noscript">This page needs JavaScript to run the show. The picture behind is a still from it.</p></noscript>
+<script type="module" src="./app.js?v=20261207a"></script>
+</body>
+</html>

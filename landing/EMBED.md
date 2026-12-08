@@ -114,3 +114,27 @@ Iframe → parent: `{ type: 'assembl-hero-ready' }` once the sky is fully drawn 
 The iframe takes no pointer input in this mode, so the page behind it scrolls normally.
 
 Checks: `/matariki-sky/?embed=hero&still=0.5` holds the move-in at t = 0.5 with everything drawn and no motion.
+
+---
+
+# Auckland fireworks: hero embed contract
+
+Page: `/auckland/fireworks/?embed=hero` (or `https://lab.assembl.co.nz/auckland/fireworks/?embed=hero`).
+
+What it shows: the night city and the fireworks only, looping, silent. No panels, timeline, countdown or buttons. The
+small LINZ CC BY 4.0 credit line stays bottom left (licence requirement; don't cover or crop it). It is a simulation, not
+the official show programme: say so beside the frame if you add words. No Google tiles, no keys, no sound.
+
+Loading: a poster (`poster-wide.webp` / `poster-tall.webp`) paints first; the 3D picture fades in after three frames.
+If WebGL 2 fails the poster stays.
+
+Parent → iframe: `{ type: 'assembl-hero-scroll', t }`, `t` from 0 to 1 (clamped). Same allowed origins as the other embeds.
+Iframe → parent: `{ type: 'assembl-hero-ready' }` once it has drawn (sent once, target `'*'`).
+
+| t | camera |
+|---|---|
+| 0.00 | wide, across the Waitematā to the city |
+| 0.50 | low over the water, reflections in front |
+| 1.00 | close on the Sky Tower's pod and mast |
+
+Checks: `?embed=hero&t=0.5` holds the camera; `&show=137` holds the show at that second (for stills).
