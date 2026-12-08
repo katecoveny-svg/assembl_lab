@@ -116,3 +116,30 @@ Files: `showcase/index.html`, `showcase.css`, `main.js` (renderer, camera, scrol
 
 Not as first planned: the cave's ponga stood on dry ground at the lab cave's mouth; here the mouth opens onto water, so
 only the hanging ferns were kept. The bank and cliff shapes, the water, the mist and the jetty are new code (inlet.js).
+
+## Checks (9 Dec 2026, software rendering)
+
+- 24 evenly spaced scroll positions down the whole journey and back up, at 1400x900 and 390x844, against the built
+  bundle (`cf-pages-build`) served as the site root. Contact sheet: `/home/claude/shots-showcase/contact.jpg` (on the
+  build machine). Down and up frames match apart from live water, flame and twinkle (largest mean difference 6 of 255).
+  Positions 17 to 23 were re-shot after the last two fixes (camera held on the tank; sky glow and soft points).
+- Stars: at devicePixelRatio 2 every star is a few device pixels with a sharp core (`stars-crop-3x.png`, nearest
+  neighbour). No still of the sky is used in the live page.
+- Console: no errors. Known warnings only: WebGPU unavailable in the headless browser (WebGL 2 is used), a GPU-stall
+  note from the screenshot read-back, and one three.js "normal attribute not found" warning from a sprite material.
+- The real page (not the capture mode) goes live from the bundle, builds the house in idle time and scrolls to three
+  positions without errors.
+
+Frame budget per beat (1400x900, objects that pass three's frustum test; instanced meshes count every instance):
+
+| Beat | Draw calls | Triangles | Sprites |
+|---|---|---|---|
+| cave | 48 | 0.24 M | 150 k (glow-worms, haze, beads, their mirror) |
+| inlet and yacht | 130 to 210 | 2.9 to 3.2 M | cave sprites until the mouth |
+| garden | 115 to 140 | 6.0 to 6.2 M (instanced planting; the pōhutukawa alone is about 2.5 M) | 0 |
+| house build, built | 145 to 395 | 6.2 to 6.7 M | 0 |
+| inside, aquarium | 150 to 200 | 0.3 M (garden not drawn while facing the tank) | 99 k (sky loaded) |
+| dusk, night | 210 to 380 | 6.6 M | 99 k (Te Ikaroa 90 k, stars 9 k, cluster 454) |
+| flight, ending | 3 | 0 | 99 k |
+
+Software rendering cannot show frame rate or smoothness; these numbers are what a real GPU would be handed.
