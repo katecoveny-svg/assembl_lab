@@ -113,7 +113,19 @@ Iframe → parent: `{ type: 'assembl-hero-ready' }` once the sky is fully drawn 
 
 The iframe takes no pointer input in this mode, so the page behind it scrolls normally.
 
-Checks: `/matariki-sky/?embed=hero&still=0.5` holds the move-in at t = 0.5 with everything drawn and no motion.
+With `&path=fly` (the assembl homepage's closing chapter) the scroll goes further, into the cluster in 3D:
+
+| t | view |
+|---|---|
+| 0.00–0.50 | the same move in: wide sky over the water to the bright stars of the cluster |
+| 0.50–0.72 | out along the line of sight to the cluster as the ground and sky fade (the page's Cluster in 3D flight) |
+| 0.72–1.00 | at the cluster, turning slowly to show its depth (56°) |
+
+Every pose is a function of t alone, so scrolling back runs it in reverse. The star callouts carry catalogue names
+only; which Māori name belongs to which star stays held for cultural review (`SHOW_STAR_MATCHING = false`).
+
+Checks: `/matariki-sky/?embed=hero&still=0.5` holds the move-in at t = 0.5 with everything drawn and no motion
+(`&path=fly&still=0.9` holds the 3D turn).
 
 ---
 

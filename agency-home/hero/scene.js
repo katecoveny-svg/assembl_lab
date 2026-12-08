@@ -2306,7 +2306,8 @@ async function boot() {
 
   // r9 · Site set-out (journey embed): before the plan draws, the bare site is pegged out the way a builder would:
   // corner profile boards, string lines along the building lines, level bands on the pegs, a staff and a dumpy level.
-  // It stands up as the camera rises (s 0.145-0.195) and is struck as the slab comes up (s 0.262-0.312).
+  // It stands up as the garden chapter ends, so the architecture chapter never opens on bare lawn, and is struck
+  // once the walls are up. Timings live in BUILD_T below.
   let setout = null;
   if (EMBED) {
     const g = new THREE.Group(), GY = -0.35, o3 = new THREE.Object3D();
@@ -2993,7 +2994,7 @@ async function boot() {
     window.addEventListener('message', (e) => {
       if (e.origin !== location.origin || !e.data) return;
       if (e.data.type === 'assembl-house-t') { const v = Number(e.data.t); if (Number.isFinite(v)) targetScroll = Math.max(0, Math.min(1, v)); if (e.data.jump) smoothScroll = targetScroll; }
-      if (e.data.type === 'assembl-house-pause') embedPaused = !!e.data.paused;
+      if (e.data.type === 'assembl-house-pause') { const was = embedPaused; embedPaused = !!e.data.paused; if (was && !embedPaused) smoothScroll = targetScroll; }   // back from a pause: start where the page is, no catching up
       if (e.data.type === 'assembl-house-mood' && MOODS[e.data.mood]) {
         targetMood = e.data.mood;
         if (e.data.jump) {
@@ -3025,26 +3026,39 @@ async function boot() {
   const setBeat = (el, v) => { if (!el) return; const c = Math.max(0, Math.min(1, v)); el.style.opacity = c.toFixed(3); el.style.transform = `translate3d(0,${((1 - c) * 18).toFixed(1)}px,0)`; el.style.pointerEvents = c > 0.35 ? 'auto' : 'none'; };
 
   // === ASSEMBLY (journey embed): every piece of the house has its own staggered, eased move into place ===
+  // Everything here is a pure function of s (the page's scroll position), so it runs backwards exactly as it runs forwards.
+  // BUILD_T is the one timetable, in s. The page's build meter (journey2/journey.js, BUILD) reads the same numbers: change both.
+  // The stages overlap, so something is always moving: slab half down as the chapter opens (s 0.16), built by s 0.50.
+  const BUILD_T = { pegs: [0.075, 0.115], strings: [0.09, 0.13], plan: [0.10, 0.155], base: [0.115, 0.20], walls: [0.16, 0.35], strike: [0.28, 0.34], planOut: [0.31, 0.39], glass: [0.29, 0.41], roof: [0.35, 0.48], inside: [0.42, 0.50] };
   const easeIO = (t) => t * t * (3 - 2 * t);
+  const settle = (t) => 1 - Math.pow(1 - t, 3);   // glide in fast, settle slowly
   let assembly = null;
-  const makeAssembly = (group, mode, dist, key, spread = 0.62) => {
-    const kids = group.children.filter((c) => !c.isLight).map((c) => ({ o: c, p: c.position.clone(), sc: c.scale.clone(), k: key(c) }));
+  // spread: how far the pieces' starts are staggered across the stage (each piece then takes the remaining 1 - spread,
+  // so neighbours overlap). Pieces grow from nothing as they start to move, so none pops in whole.
+  const makeAssembly = (group, mode, dist, key, spread = 0.55) => {
+    const kids = [], known = new Set();
+    const add = (c, k) => { known.add(c); kids.push({ o: c, p: c.position.clone(), sc: c.scale.clone(), k, i: 1 }); };
+    for (const c of group.children) if (!c.isLight) add(c, key(c));
     kids.sort((a, b) => a.k - b.k);
-    const known = new Set(kids.map((c) => c.o));
     kids.forEach((c, i) => { c.i = kids.length > 1 ? i / (kids.length - 1) : 0; });
     return (T) => {
+      // pieces that load later (aquarium, Franklin) join as the last pieces of their stage
+      if (group.children.length > known.size) for (const o of group.children) if (!known.has(o) && !o.isLight) add(o, 1e9);
       for (const c of kids) {
-        const e = easeIO(rng(T, c.i * spread, c.i * spread + (1 - spread)));
-        c.o.visible = e > 0.004;
-        if (mode === 'grow') c.o.scale.copy(c.sc).multiplyScalar(Math.max(0.001, 0.35 + 0.65 * e));
-        else c.o.position.y = c.p.y + (mode === 'below' ? -1 : 1) * dist * (1 - e);
+        const x = rng(T, c.i * spread, c.i * spread + (1 - spread)), e = settle(x);
+        c.o.visible = x > 0.002;
+        if (!c.o.visible) continue;
+        if (mode === 'grow') c.o.scale.copy(c.sc).multiplyScalar(Math.max(0.001, e));
+        else {
+          c.o.position.y = c.p.y + (mode === 'below' ? -1 : 1) * dist * (1 - e);
+          // rising from under the ground hides itself; a piece landing from above grows as it comes down
+          if (mode === 'above') c.o.scale.copy(c.sc).multiplyScalar(Math.max(0.001, easeIO(rng(x, 0, 0.5))));
+        }
       }
-      // pieces that load later (aquarium, Franklin) appear with the finished house
-      for (const o of group.children) if (!known.has(o) && !o.isLight) o.visible = T > 0.85;
     };
   };
   const makeAssemblies = () => ({
-    base: makeAssembly(archBaseGroup, 'below', 1.4, (m) => m.position.z * -1, 0.5),
+    base: makeAssembly(archBaseGroup, 'below', 1.4, (m) => m.position.z * -1, 0.45),
     walls: makeAssembly(archWallsGroup, 'below', 3.6, (m) => m.position.x + m.position.z * 0.15),
     glass: makeAssembly(archGlassGroup, 'below', 3.4, (m) => m.position.x),
     roof: makeAssembly(archRoofGroup, 'above', 2.6, (m) => m.position.x + m.position.y * 0.4),
@@ -3067,8 +3081,24 @@ async function boot() {
   ] : [];
   let lastPinSent = 0;
 
+  // Journey embed: compile and upload every piece of the house, the set-out and the plan before the first frame. The page prewarms
+  // this scene while the visitor is still in the cave, so walls, glazing, roof and fit-out do not stall the build the
+  // first time each one comes into view. Compiled from the build vantage; visibility and camera are put back after.
+  if (EMBED) {
+    const was = [];
+    for (const g of [archBaseGroup, archWallsGroup, archGlassGroup, archRoofGroup, archInteriorGroup]) g.traverse((o) => { was.push([o, o.visible]); o.visible = true; });
+    if (setout) { was.push([setout.group, setout.group.visible]); setout.group.visible = true; }
+    was.push([floorPlan.mesh, floorPlan.mesh.visible]); floorPlan.mesh.visible = true;
+    const cp = camera.position.clone(), cq = camera.quaternion.clone();
+    camera.position.set(11.5, 7.4, 15.5 + (isPortrait() ? 13 : 0)); camera.lookAt(-1.0, 0.9, -1.2); camera.updateMatrixWorld();
+    // compile, then draw once (hidden: the page shows this frame only after the first real one) so textures and buffers upload too
+    try { await renderer.compileAsync(scene, camera); renderer.render(scene, camera); } catch { /* falls back to preparing each piece on first sight */ }
+    for (const [o, v] of was) o.visible = v;
+    camera.position.copy(cp); camera.quaternion.copy(cq); camera.updateMatrixWorld();
+  }
+
   renderer.setAnimationLoop(() => {
-    const dt = Math.min(0.05, clock.getDelta()), t = clock.getElapsedTime();
+    const rawDt = clock.getDelta(), dt = Math.min(0.05, rawDt), t = clock.getElapsedTime();
     // Pause live 3D rendering when tab is hidden or hero is scrolled off screen
     if ((document.hidden && firstFramePainted) || (EMBED ? (embedPaused && firstFramePainted) : window.scrollY > window.innerHeight * 5.2)) return;
     // Smoothly interpolate live lighting mood (Morning / Golden Hour / Dusk)
@@ -3102,18 +3132,21 @@ async function boot() {
     downlightMat.emissiveIntensity = 2.0 + dAmt * 3.5;
     if (yacht.setDusk) yacht.setDusk(dAmt);
 
-    smoothScroll += (targetScroll - smoothScroll) * (1 - Math.exp(-6.5 * dt));
+    // journey embed: follow the page's scroll closely and in real time (a slow frame still lands where the scroll is),
+    // so the build is tied to the scroll rather than trailing it; each piece's own easing gives the glide
+    smoothScroll += (targetScroll - smoothScroll) * (EMBED ? 1 - Math.exp(-10 * Math.min(0.25, rawDt)) : 1 - Math.exp(-6.5 * dt));
+    if (EMBED && Math.abs(targetScroll - smoothScroll) < 0.0004) smoothScroll = targetScroll;
     spx += (px - spx) * (1 - Math.exp(-4 * dt)); spy += (py - spy) * (1 - Math.exp(-4 * dt));
     camPath.getPointAt(smoothScroll, camPos); lookPath.getPointAt(smoothScroll, lookPos);
     if (isPortrait()) {
       camPos.z += 0.45;
     }
     if (EMBED) {
-      const low = 1 - rng(smoothScroll, 0.08, 0.24); camPos.y -= low * 1.55; lookPos.y += low * 0.25;
+      const low = 1 - rng(smoothScroll, 0.07, 0.20); camPos.y -= low * 1.55; lookPos.y += low * 0.25;
       // assembly vantage: an elevated three-quarter view that holds the whole house and pool while it goes up, drifting slowly
-      const bw = easeIO(rng(smoothScroll, 0.15, 0.25)) * (1 - easeIO(rng(smoothScroll, 0.55, 0.66)));
+      const bw = easeIO(rng(smoothScroll, 0.125, 0.215)) * (1 - easeIO(rng(smoothScroll, 0.55, 0.66)));
       if (bw > 0) {
-        const k = rng(smoothScroll, 0.2, 0.56), far = isPortrait() ? 13 : 0;
+        const k = rng(smoothScroll, 0.17, 0.56), far = isPortrait() ? 13 : 0;
         buildPos.set(11.5 - k * 3.2, 7.4 - k * 1.2 + far * 0.4, 15.5 - k * 1.5 + far);
         buildLook.set(-1.0, 0.9, -1.2);
         camPos.lerp(buildPos, bw); lookPos.lerp(buildLook, bw);
@@ -3131,7 +3164,7 @@ async function boot() {
       }
       // r9 · portrait: straight ahead is the bare house site and the frame is too narrow to hold the planting either side,
       // so through the garden chapter the phone view turns across the bloom bed to the pōhutukawa and kōwhai, on a wider lens
-      const gp = isPortrait() ? easeIO(rng(smoothScroll, 0.05, 0.115)) * (1 - easeIO(rng(smoothScroll, 0.175, 0.245))) : 0;
+      const gp = isPortrait() ? easeIO(rng(smoothScroll, 0.05, 0.115)) * (1 - easeIO(rng(smoothScroll, 0.115, 0.165))) : 0;
       if (gp > 0) { gardenLook.set(-7.2, 1.8, 12.6); lookPos.lerp(gardenLook, gp * 0.9); camPos.x += gp * 1.6; camPos.y += gp * 0.25; }
       const baseFov = isPortrait() ? 48 + 12 * gp : 38;
       const fov = baseFov + (60 - baseFov) * ww; // the cave's lens on the water, easing to the garden lens
@@ -3153,20 +3186,21 @@ async function boot() {
     if (s > 0.56) ensureFranklinLoaded();
     if (EMBED) {
       if (!assembly) assembly = makeAssemblies();
-      // plan lines draw on the site, the slab and deck rise, walls rise one by one, glazing slides in, the roof lands in a wave
+      // the site is pegged and strung, plan lines draw, the slab and deck rise, walls rise one by one, glazing slides in, the roof lands in a wave
+      const B = BUILD_T, st = (w) => rng(s, w[0], w[1]);
       if (setout) {
-        const up = easeIO(rng(s, 0.145, 0.195)), down = easeIO(rng(s, 0.262, 0.312)), v = up * (1 - down);
+        const up = easeIO(st(B.pegs)), down = easeIO(st(B.strike)), v = up * (1 - down);
         setout.group.visible = v > 0.003;
         setout.group.scale.y = Math.max(0.001, v);
-        setout.strGeo.setDrawRange(0, Math.floor(setout.count * rng(s, 0.17, 0.225) / 2) * 2);
+        setout.strGeo.setDrawRange(0, Math.floor(setout.count * st(B.strings) / 2) * 2);
         setout.strMat.opacity = 0.95 * (1 - down);
       }
-      const planDraw = rng(s, 0.2, 0.29);
+      const planDraw = st(B.plan), planOut = st(B.planOut);
       floorPlan.geo.setDrawRange(0, Math.floor(floorPlan.count * planDraw / 2) * 2);
-      floorPlan.mat.opacity = 0.95 * (1 - rng(s, 0.40, 0.48));
-      floorPlan.mesh.visible = planDraw > 0.001 && s < 0.48;
-      const baseT = rng(s, 0.27, 0.35);
-      assembly.base(baseT); assembly.walls(rng(s, 0.32, 0.45)); assembly.glass(rng(s, 0.41, 0.49)); assembly.roof(rng(s, 0.45, 0.55)); assembly.inside(rng(s, 0.50, 0.57));
+      floorPlan.mat.opacity = 0.95 * (1 - planOut);
+      floorPlan.mesh.visible = planDraw > 0.001 && planOut < 1;
+      const baseT = st(B.base);
+      assembly.base(baseT); assembly.walls(st(B.walls)); assembly.glass(st(B.glass)); assembly.roof(st(B.roof)); assembly.inside(st(B.inside));
       if (poolLid) poolLid.visible = baseT < 0.97;
     } else {
     const planAlpha = beatWin(s, 0.28, 0.34, 0.48, 0.54);
