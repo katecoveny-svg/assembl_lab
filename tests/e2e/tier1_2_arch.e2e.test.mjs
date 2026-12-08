@@ -291,6 +291,7 @@ describe('Tier 1 & Tier 2 — assembl-nz-arch (F7–F10)', { timeout: 600000 }, 
         await ctx.page.locator('#roofView').click();
         await ctx.page.locator('#houseView').click();
         await ctx.page.locator('#siteView').click();
+        await ctx.page.locator('#twinControls .opts summary').click(); // layers sit under Options
         await ctx.page.locator('#showSolar').click();
         await ctx.page.locator('#showSolar').click();
         await setRangeValue(ctx.page, '#studySun', 10);
@@ -327,6 +328,7 @@ describe('Tier 1 & Tier 2 — assembl-nz-arch (F7–F10)', { timeout: 600000 }, 
           { timeout: 45000 }
         );
         await ctx.page.locator('#measuredControls').waitFor({ state: 'visible', timeout: 15000 });
+        await ctx.page.locator('#opts summary').click(); // days and layers sit under Options
         await ctx.page.locator('[data-doy="355"]').click();
         const r1 = await ctx.page.locator('#readout').innerText();
         await ctx.page.locator('[data-doy="172"]').click();

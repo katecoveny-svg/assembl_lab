@@ -185,6 +185,7 @@ describe('Tier 3 & Tier 4 — Cross-Feature Workflows, Real-World Scenarios & Sc
           { timeout: 45000 }
         );
 
+        await ctx.page.locator('#opts summary').click(); // layers sit under Options
         await ctx.page.locator('#heat').click();
         await ctx.page.locator('#paths').click();
         await ctx.page.locator('#clay').click();

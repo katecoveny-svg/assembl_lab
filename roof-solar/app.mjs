@@ -31,12 +31,14 @@ function sunChanged() {
   const d = sunInstant(); $("#dayOut").textContent = nzDayLabel(d); $("#minOut").textContent = hhmm(+$("#min").value) + " NZ time";
   if (!S.sc) return; S.sc.setSun(d); const p = S.sc.sunPos; let line = p.elevation > 0 ? `Sun ${p.elevation.toFixed(0)}° up, bearing ${p.azimuth.toFixed(0)}° (${compass(p.azimuth)})` : "Sun below the horizon";
   if (S.plan?.panels.length && p.elevation > 0) { const v = sunVector(p); let lit = 0; for (const pn of S.plan.panels) { const cos = v[0] * pn.normal[0] + v[1] * pn.normal[1] + v[2] * pn.normal[2]; if (cos > 0 && panelPoints(pn).filter((pt, i) => i % 2 === 0).some((pt) => !blocked(S.site.dsm, pt[0], pt[1], pt[2], v))) lit++; }
-    line += `<br>${lit} of ${S.plan.panels.length} panels in direct sun`; }
-  $("#readout").innerHTML = line + (S.study ? "<br>Auckland-region sun · design study" : "");
+    line += ` · ${lit} of ${S.plan.panels.length} panels in direct sun`; }
+  $("#readout").textContent = line;
 }
 for (const id of ["day", "min"]) $("#" + id).addEventListener("input", sunChanged);
 for (const b of document.querySelectorAll("[data-doy]")) b.addEventListener("click", () => { $("#day").value = b.dataset.doy; $("#min").value = 12 * 60 + 40 + (+b.dataset.doy > 300 || +b.dataset.doy < 40 ? 60 : 0); sunChanged(); });
 $("#heat").addEventListener("change", (e) => { S.sc?.setHeat(e.target.checked); $("#legend").hidden = !e.target.checked || !S.plan?.panels.length; });
+// the options popover closes on a tap outside it or Escape
+for (const d of document.querySelectorAll("details.opts")) { document.addEventListener("pointerdown", (e) => { if (d.open && !d.contains(e.target)) d.open = false; }); d.addEventListener("keydown", (e) => { if (e.key === "Escape") { d.open = false; d.querySelector("summary").focus(); } }); }
 $("#paths").addEventListener("change", (e) => S.sc?.setPaths(e.target.checked));
 $("#propertyLayer").addEventListener("change",(e)=>S.sc?.setPropertyVisible(e.target.checked));
 function clearProperty(){
@@ -60,18 +62,21 @@ async function getProperty(lat,lon,signal){
   return null;
 }
 $("#clay").addEventListener("change", (e) => S.sc?.setClay(e.target.checked));
+const setPlay = (on) => { S.playing = on; $("#play").setAttribute("aria-pressed", String(on)); $("#play .sr").textContent = on ? "Pause" : "Play the day"; };
 $("#play").addEventListener("click", () => {
-  S.playing = !S.playing; $("#play").textContent = S.playing ? "Pause" : "Play the day"; if (!S.playing) return cancelAnimationFrame(S.raf);
+  setPlay(!S.playing); if (!S.playing) return cancelAnimationFrame(S.raf);
   let last = performance.now(); const step = (t) => { const dt = t - last; last = t; let m = +$("#min").value + dt * 0.09; if (m > 1439) m = 0; $("#min").value = m; sunChanged(); S.raf = requestAnimationFrame(step); }; S.raf = requestAnimationFrame(step);
 });
 
 // ---- loading a place --------------------------------------------------------------------------------------------------------------------
-const badge = (t, load) => { $("#badge").innerHTML = (load ? '<i class="rs-load"></i>' : "") + esc(t); };
+const badge = (t, load) => { $("#badge").innerHTML = (load ? '<i class="ld" aria-hidden="true"></i>' : "") + esc(t); };
+const setLive = (on) => document.documentElement.classList.toggle("live", on);
+const MONTH_EMPTY = '<p class="band-p">Choose a New Zealand roof to see its months. The timber pavilion study is a design view: it has no measured place, so no yield is worked out for it.</p>';
 export async function choose(lat, lon, label) {
   clearProperty(); S.study = false; S.twin = null; $("#twinView").replaceChildren(); $("#twinView").hidden = $("#twinControls").hidden = true; $("#gl").hidden = false; $("#measuredControls").hidden = true;
-  S.playing=false; cancelAnimationFrame(S.raf); $("#play").textContent="Play the day"; $("#clay").disabled = $("#heat").disabled = false; $("#sampleStudy").setAttribute("aria-pressed","false");
+  setPlay(false); cancelAnimationFrame(S.raf); $("#clay").disabled = $("#heat").disabled = false; $("#sampleStudy").setAttribute("aria-pressed","false"); document.documentElement.classList.remove("poster-on");
   S.abort?.abort(); const ctl = (S.abort = new AbortController()), run = ++S.run; badge("Reading LINZ's LiDAR", true);
-  $("#result").innerHTML = `<h2>Likely generation</h2><p class="rs-msg"><i class="rs-load"></i>Reading the roof and the sun for this place. About 2 MB from LINZ.</p>`; $("#roofs").hidden = true;
+  $("#kind").textContent = "Likely generation"; $("#result").innerHTML = `<p class="place">${esc(label || "Your point")}</p><p class="rs-msg">Reading the roof and the sun for this place: about 2 MB from LINZ, in your browser.</p>`; $("#roofs").hidden = true; $("#monthBody").innerHTML = MONTH_EMPTY;
   const propertyRead=getProperty(lat,lon,ctl.signal);
   try {
     const site = await loadSite(lat, lon, { signal: ctl.signal, onStage: (t) => run === S.run && badge(t, true) }); if (run !== S.run) return;
@@ -81,15 +86,15 @@ export async function choose(lat, lon, label) {
       if(S.site!==site||S.study||ctl.signal.aborted)return;
       site.property=property;showProperty(property);S.sc?.buildProperty(property);S.sc?.setPropertyVisible($("#propertyLayer").checked);
     });
-  } catch (e) { if (run !== S.run || e?.name === "AbortError") return; $("#measuredControls").hidden = true; badge("Could not read this place"); $("#result").innerHTML = `<h2>Likely generation</h2><p class="rs-msg" role="alert">${esc(e.message || e)}</p><p class="rs-msg">Nothing is estimated in its place.</p>`; }
+  } catch (e) { if (run !== S.run || e?.name === "AbortError") return; $("#measuredControls").hidden = true; badge("Could not read this place"); $("#result").innerHTML = `<p class="place">${esc(label || "Your point")}</p><p class="rs-msg" role="alert">${esc(e.message || e)}</p><p class="rs-msg">Nothing is estimated in its place.</p>`; }
 }
 async function work(site, building, run) {
   badge("Reading the roof planes", true); await new Promise((r) => setTimeout(r, 30));
   site.chosen = building; const plan = await analyse({ dsm: site.dsm, point: site.point, climate: site.climate, rings: building.rings }, { onProgress: (t) => run === S.run && badge(t, true) }); if (run !== S.run) return;
   S.plan = plan;
-  if (!S.sc) { S.sc = new RoofScene($("#gl"), { tier: matchMedia("(max-width:700px)").matches ? "low" : "high" }); S.sc.canvas.addEventListener("pointerdown", pd); S.sc.canvas.addEventListener("pointerup", pu); }
+  if (!S.sc) { S.sc = new RoofScene($("#gl"), { tier: matchMedia("(max-width:700px)").matches ? "low" : "high", frame: frameShift }); S.sc.canvas.addEventListener("pointerdown", pd); S.sc.canvas.addEventListener("pointerup", pu); }
   S.sc.setSite(site, plan); S.sc.setPropertyVisible($("#propertyLayer").checked); S.sc.setHeat($("#heat").checked); S.sc.setPaths($("#paths").checked); S.sc.setClay($("#clay").checked); $("#legend").hidden = !$("#heat").checked || !plan.panels.length;
-  badge(site.label || "Chosen roof"); sunChanged(); render(site, plan); $("#measuredControls").hidden = false; $("#roofs").hidden = false; S.ready = true; document.documentElement.dataset.ready = "1";
+  badge(site.label || "Chosen roof"); sunChanged(); render(site, plan); $("#measuredControls").hidden = false; $("#roofs").hidden = false; setLive(true); S.ready = true; document.documentElement.dataset.ready = "1";
 }
 /** Default for the bare entry route: a plan study; address and map still use measured LiDAR. */
 // PostMessage bridge for embedded solar plate view.
@@ -100,6 +105,8 @@ const plateOrigin=(()=>{
  if(url.protocol==='https:'&&(/^(www\.)?assembl\.co\.nz$/.test(url.hostname)||/^[a-z0-9-]+\.assembl-home\.pages\.dev$/.test(url.hostname)))return url.origin;
  return null;
 })();
+// Where the subject should sit: right of the answer panel on wide screens, centred on phones (the panel is below the scene there).
+function frameShift() { if (innerWidth <= 760) return 0; const p = $("#panel").getBoundingClientRect(), right = p.width ? p.right : Math.min(44, Math.max(16, innerWidth * 0.032)) + 408, free = (right + innerWidth) / 2; return Math.max(0, Math.min(0.22, (free - innerWidth / 2) / innerWidth)); }
 const studySun = $("#studySun");
 function linkedStudyHour() {
   const values = q.getAll("studyHour");
@@ -113,15 +120,15 @@ async function showSampleStudy(initialHour=null){
  if(S.sc){ S.sc.canvas.removeEventListener("pointerdown",pd); S.sc.canvas.removeEventListener("pointerup",pu); S.sc.dispose(); S.sc=null; }
  delete document.documentElement.dataset.ready;
  $("#clay").checked=$("#heat").checked=false; $("#clay").disabled=$("#heat").disabled=true;
- $("#sampleStudy").setAttribute("aria-pressed","true"); $("#legend").hidden=$("#roofs").hidden=true;
- badge("Preparing the timber pavilion study",true);
- $("#result").innerHTML='<h2>Timber pavilion · solar design study</h2><p class="rs-msg">Preparing the proposed timber homes.</p>';
+ $("#sampleStudy").setAttribute("aria-pressed","true"); $("#legend").hidden=$("#roofs").hidden=true; setLive(false); setPlay(false); cancelAnimationFrame(S.raf);
+ badge("Preparing the timber pavilion study",true); $("#kind").textContent="Design study"; $("#monthBody").innerHTML=MONTH_EMPTY;
+ $("#result").innerHTML='<p class="place">Two timber pavilions</p><p class="rs-msg">Preparing the proposed timber homes.</p>';
  try{
   $("#gl").hidden=$("#measuredControls").hidden=true;
   $("#twinControls").hidden=true;
   $("#readout").textContent="";
   const m=await import('./twin16a.mjs');
-  S.twin=await m.mountTwin16a($("#twinView"),()=>run===S.run);if(run!==S.run)return;
+  S.twin=await m.mountTwin16a($("#twinView"),()=>run===S.run,frameShift);if(run!==S.run)return;
   const panels=Object.values(S.twin.units).reduce((a,b)=>a+b,0);
   $("#twinControls").hidden=false; $("#showSolar").checked=true;
   if(initialHour!==null){
@@ -131,20 +138,22 @@ async function showSampleStudy(initialHour=null){
     studySun.value=new Intl.DateTimeFormat("en-NZ",{timeZone:"Pacific/Auckland",hour:"numeric",hourCycle:"h23"}).format(S.twin.app.when);
     $("#studySunTime").textContent=studySun.value.padStart(2,"0")+":00";
   }
-  badge("Timber pavilion · solar design study");
-  $("#result").innerHTML='<h2>Timber pavilion · solar design study</h2><p><strong>'+panels+' illustrative solar panels</strong> on the two north-facing pavilion roofs.</p><p class="rs-msg">Roof shapes and true-north orientation follow architectural study drawings and traced survey geometry. The building forms, terrain and plant placements are preserved, while roof, decking and landscape finishes are illustrative. The study has no verified geographic anchor in this tool; no yield or measured shade is calculated.</p><p class="rs-msg">For measured roof data and a generation estimate, choose a New Zealand address, map point or the public landmark.</p>';
-  $("#methodBody").textContent="Design view only: illustrative panels on the north-facing slope of each roof; local geometry on traced survey terrain. Visual shade includes the geometry shown, not measured surroundings.";
-  $("#sourcesBody").textContent="Illustrative timber pavilion design study; traced survey terrain and architectural massing. Approximate Auckland-region sun; no new address or parcel location is included.";
-  S.ready=true;document.documentElement.dataset.ready="1";
+  badge("Timber pavilion study · design view");
+  $("#result").innerHTML='<p class="place">Two timber pavilions, north-facing roofs</p><p class="big"><b>'+panels+'</b><span>illustrative panels</span></p><p class="sub">Slide the sun to compare morning and afternoon shade across the two roofs.</p><div class="tags"><span class="rs-chip a">Design study</span><span class="rs-chip">No yield worked out</span></div><details class="priv"><summary class="mono">What this study is</summary><p>Roof shapes and true north follow architectural study drawings and traced survey geometry. Building forms, terrain and plant placements are kept; roof, decking and landscape finishes are illustrative. The study has no verified place in this tool, so no yield or measured shade is worked out. For that, check a New Zealand address, a map point or the public landmark.</p></details>';
+  $("#methodBody").innerHTML="<p>Design view only: illustrative panels on the north-facing slope of each roof, on traced survey terrain. The shade you see comes from the geometry shown, not from measured surroundings. Check a New Zealand roof above for the measured method.</p>";
+  $("#sourcesBody").innerHTML="<p>Illustrative timber pavilion design study: traced survey terrain and architectural massing. Approximate Auckland-region sun. No address or parcel location is included.</p>";
+  for (const b of ["#houseView","#roofView","#siteView"]) $(b).setAttribute("aria-pressed", String(b==="#houseView"));
+  setLive(true); S.ready=true;document.documentElement.dataset.ready="1";
   if(document.documentElement.classList.contains('roof-plate')){
    if(plateOrigin)parent.postMessage({type:'assembl:plate-ready',hour:Number($('#studySun').value)},plateOrigin);
   }
- }catch(e){if(run!==S.run)return;$("#twinView").replaceChildren();badge("Could not open the design study");$("#result").innerHTML='<p role="alert">'+esc(e.message)+'</p><p class="rs-msg">Use the address search, map picker or public landmark for a measured solar estimate.</p>';}
+ }catch(e){if(run!==S.run)return;$("#twinView").replaceChildren();badge("Could not open the design study");$("#result").innerHTML='<p class="place">Two timber pavilions</p><p class="rs-msg" role="alert">'+esc(e.message)+'</p><p class="rs-msg">Use the address search, the map or the public landmark for a measured estimate.</p>';}
 }
 $("#sampleStudy").addEventListener('click',()=>{if(!S.study||!S.ready)showSampleStudy();});
-$("#roofView").addEventListener("click",()=>S.twin?.reset());
-$("#siteView").addEventListener("click",()=>S.twin?.reset('overview'));
-$("#houseView").addEventListener("click",()=>S.twin?.reset('home'));
+const seg=(id)=>{for(const b of ["#houseView","#roofView","#siteView"])$(b).setAttribute("aria-pressed",String(b===id));};
+$("#roofView").addEventListener("click",()=>{seg("#roofView");S.twin?.reset();});
+$("#siteView").addEventListener("click",()=>{seg("#siteView");S.twin?.reset('overview');});
+$("#houseView").addEventListener("click",()=>{seg("#houseView");S.twin?.reset('home');});
 $("#studySun").addEventListener("input",e=>{if(!S.twin)return;const hour=+e.target.value;
  const m=S.twin.app.when;
  const d=new Date(m); const dateParts=new Intl.DateTimeFormat("en-NZ",{timeZone:"Pacific/Auckland",year:"numeric",month:"numeric",day:"numeric"}).formatToParts(d);
@@ -160,29 +169,36 @@ const pu = async (e) => { if (!pdown || Math.hypot(e.clientX - pdown.x, e.client
 
 // ---- the answer ---------------------------------------------------------------------------------------------------------------------------
 function chart(plan) {
-  const W = 340, H = 130, pad = 18, max = Math.max(...plan.monthlyClear, 1), bw = (W - pad * 2) / 12;
+  const W = 560, H = 210, pad = 26, base = H - 24, max = Math.max(...plan.monthlyClear, 1), bw = (W - pad * 2) / 12, top = 14;
+  const nice = (() => { const raw = max / 3, p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; })();
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly generation in kWh, with and without the shade of neighbours and trees">`;
-  plan.monthly.forEach((v, m) => { const x = pad + m * bw + 3, h = ((H - 34) * v) / max, hc = ((H - 34) * plan.monthlyClear[m]) / max;
-    s += `<rect x="${x}" y="${H - 20 - hc}" width="${bw - 6}" height="${hc}" fill="none" stroke="#6a756c" stroke-dasharray="2 2"/><rect x="${x}" y="${H - 20 - h}" width="${bw - 6}" height="${h}" rx="2" fill="#2f6b4a"/><text x="${x + (bw - 6) / 2}" y="${H - 6}" text-anchor="middle">${MONTHS[m][0]}</text>`; });
-  s += `</svg><p class="rs-msg">kWh a month. Solid: with the real shade of neighbours, trees and the roof's own parts. Dashed: a clear horizon.</p>`;
+  for (let v = nice; v <= max; v += nice) { const y = base - ((base - top) * v) / max; s += `<line x1="${pad}" x2="${W - 4}" y1="${y}" y2="${y}" stroke="rgba(36,11,33,.08)"/><text x="${pad - 6}" y="${y + 3}" text-anchor="end">${nf(v)}</text>`; }
+  plan.monthly.forEach((v, m) => { const x = pad + m * bw + 4, h = ((base - top) * v) / max, hc = ((base - top) * plan.monthlyClear[m]) / max;
+    s += `<rect x="${x}" y="${base - hc}" width="${bw - 8}" height="${hc}" rx="3" fill="none" stroke="#916A70" stroke-width="1.2" stroke-dasharray="3 2.5"/><rect x="${x + 2}" y="${base - h}" width="${bw - 12}" height="${h}" rx="3" fill="#240B21"/><text x="${x + (bw - 8) / 2}" y="${H - 6}" text-anchor="middle">${MONTHS[m].slice(0, 3)}</text>`; });
+  s += `<line x1="${pad}" x2="${W - 4}" y1="${base}" y2="${base}" stroke="rgba(36,11,33,.25)"/></svg>`;
+  return `<div class="chartcard">${s}<p class="key"><span><i class="k1"></i>With the real shade of neighbours, trees and the roof's own parts</span><span><i class="k2"></i>A clear horizon</span></p></div>`;
+}
+function monthTable(plan) {
   const rows = plan.monthly.map((v, m) => `<tr><td>${MONTHS[m]}</td><td>${nf(v)}</td><td>${nf(plan.monthlyClear[m])}</td></tr>`).join("");
-  return `<div class="rs-chart">${s}<details><summary>Monthly numbers</summary><div class="rs-scroll"><table class="rs-tbl"><tr><th>Month</th><th>With shade, kWh</th><th>Clear horizon, kWh</th></tr>${rows}</table></div></details></div>`;
+  return `<details><summary>Monthly numbers, kWh</summary><div class="rs-scroll"><table class="rs-tbl"><thead><tr><th>Month</th><th>With shade</th><th>Clear horizon</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
 }
 function render(site, plan) {
-  const t = plan.totals;
+  const t = plan.totals, place = esc(site.label || "Chosen roof");
   if (!t.panels) {
-    $("#result").innerHTML = `<h2>Likely generation</h2><p class="rs-msg" role="status">No panels fit on this roof under the rules used: ${plan.planes.length ? "each plane is too small, too steep or gets too little sun" : "LiDAR shows no flat plane big enough"}. The planes found are listed below. Nothing is estimated in their place.</p>`;
+    $("#result").innerHTML = `<p class="place">${place}</p><p class="sub" role="status">No panels fit on this roof under the rules used: ${plan.planes.length ? "each plane is too small, too steep or gets too little sun" : "LiDAR shows no flat plane big enough"}. Nothing is estimated in their place.</p><div class="tags"><span class="rs-chip m">Roof and shade: measured</span></div>`;
+    $("#monthBody").innerHTML = `<p class="band-p">No panels fit on this roof under the rules used, so there are no months to show. The planes found are listed below.</p>`;
   } else {
-    $("#result").innerHTML = `<h2>Likely generation</h2>
-      <p><span class="rs-chip e">Estimate</span><span class="rs-chip m">Roof and shade: measured</span></p>
-      <div class="rs-big"><b>about ${nf(round(t.annualKwh, 50))} kWh</b><span>a year from ${t.panels} panels (${nf(t.kwp, 1)} kW), on average weather</span></div>
-      <div class="rs-stats"><div><b>${nf(t.kwhPerKwp, 0)}</b><span>kWh per kW</span></div><div><b>${nf(t.shadeLossShare * 100, 0)} %</b><span>lost to shade</span></div><div><b>${nf(t.areaM2, 0)} m²</b><span>of panel</span></div></div>
-      ${chart(plan)}<p class="rs-msg">A range of years would vary. NASA's page gives no uncertainty figure for its sunlight data, so none is invented here.</p>`;
+    const kwh = `about ${nf(round(t.annualKwh, 50))} kWh`;
+    $("#result").innerHTML = `<p class="place">${place}</p>
+      <p class="big"><b id="kwh">${kwh}</b><span>a year</span></p>
+      <p class="sub">From ${t.panels} panels (${nf(t.kwp, 1)} kW) on average weather.</p>
+      <div class="stats"><div><b>${nf(t.kwhPerKwp, 0)}</b><span>kWh per kW</span></div><div><b>${nf(t.shadeLossShare * 100, 0)} %</b><span>lost to shade</span></div><div><b>${nf(t.areaM2, 0)} m²</b><span>of panel</span></div></div>
+      <div class="tags"><span class="rs-chip e">Estimate</span><span class="rs-chip m">Roof and shade: measured</span></div>`;
+    $("#monthBody").innerHTML = `<div class="month-grid">${chart(plan)}<div class="totals"><div class="bigline"><b>${kwh}</b><span>a year from ${t.panels} panels, ${nf(t.kwp, 1)} kW, on average weather</span></div><p>Shade from neighbours, trees and the roof's own parts takes about ${nf(t.shadeLossShare * 100, 0)} % of what a clear horizon would give. A run of real years would vary: NASA's page gives no uncertainty figure for its sunlight data, so none is invented here.</p>${monthTable(plan)}<p><span class="rs-chip e">Estimate</span> <span class="rs-chip m">Roof and shade: measured</span> <span class="rs-chip p">Sunlight: published</span></p></div></div>`;
   }
-  const rows = plan.planes.map((p) => `<tr><td>${p.id + 1}</td><td>${compass(p.azimuth)}<small>${p.azimuth.toFixed(0)}° bearing</small></td><td>${p.pitch.toFixed(0)}°</td><td>${nf(p.areaRoofM2, 0)} m²</td><td>${nf(p.yearShare * 100, 0)} %<small>of the best roof here</small></td><td>${p.usable ? `<b>${p.panels.length} panels</b>` : `not used<small>${esc(p.why)}</small>`}</td></tr>`).join("");
-  $("#roofTable").innerHTML = `<p>${plan.planes.length} flat patches found in LINZ's cells inside ${site.chosen.name ? esc(site.chosen.name) + "'s" : "the"} outline (${site.chosen.areaM2} m² on the ground, ${site.how}). ${nf((plan.cellsInPlanes / Math.max(1, plan.insideCells)) * 100, 0)} % of the outline's cells belong to a plane; ridges, edges, chimneys and trees over the roof do not, and panels keep clear of them.</p>
-    <div class="rs-scroll"><table class="rs-tbl"><tr><th>#</th><th>Faces</th><th>Pitch</th><th>Roof area</th><th>Sunlight</th><th>Panels</th></tr>${rows}</table></div>
-    <p class="rs-msg">Click another building in the 3D view to work on it instead. A person confirms every plane before it is trusted.</p>`;
+  const rows = plan.planes.map((p) => `<tr class="${p.usable ? "used" : ""}"><td>${p.id + 1}</td><td data-k="Faces">${compass(p.azimuth)}<small>${p.azimuth.toFixed(0)}° bearing</small></td><td data-k="Pitch">${p.pitch.toFixed(0)}°</td><td data-k="Roof area">${nf(p.areaRoofM2, 0)} m²</td><td data-k="Sunlight">${nf(p.yearShare * 100, 0)} %<small>of the best roof here</small></td><td data-k="Panels">${p.usable ? `<b>${p.panels.length} panels</b>` : `not used<small>${esc(p.why)}</small>`}</td></tr>`).join("");
+  $("#roofTable").innerHTML = `<p class="planes-intro">${plan.planes.length} flat patches found in LINZ's cells inside ${site.chosen.name ? esc(site.chosen.name) + "'s" : "the"} outline (${site.chosen.areaM2} m² on the ground, ${site.how}). ${nf((plan.cellsInPlanes / Math.max(1, plan.insideCells)) * 100, 0)} % of the outline's cells belong to a plane; ridges, edges, chimneys and trees over the roof do not, and panels keep clear of them. Tap another building in the 3D view to work on it instead. A person confirms every plane before it is trusted.</p>
+    <div class="tablecard planes"><div class="rs-scroll"><table class="rs-tbl"><thead><tr><th>#</th><th>Faces</th><th>Pitch</th><th>Roof area</th><th>Sunlight</th><th>Panels</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
   method(site, plan); sources(site);
 }
 function method(site, plan) {
@@ -199,7 +215,7 @@ function method(site, plan) {
       <li>A plane is used if it gets at least ${(ASSUME.usableShare * 100).toFixed(0)} % of the yearly power of the best possible roof here (north-facing, ${plan.best.tilt}° tilt, no shade) and is under 70° steep. Panels sit in rows, ${0.25} m clear of the plane's edge, on cells that belong to the plane.</li>
       <li>Flat roofs get panels lying flat on the roof, not tilted on frames.</li>
       <li>The month's sunlight is spread over a typical day by a clear-sky shape (Meinel and Meinel) and scaled to NASA's monthly total. That puts average sunlight where a clear day would put it; it carries no real hour-by-hour cloud.</li></ul>
-    <h3>How the 3D view is drawn</h3><ul><li>Buildings are LINZ outlines raised from the LiDAR ground model to the roof read from the surface: fitted planes where the roof is planar, the surface itself where it is not. Trees are grown from the canopy height (surface minus ground): each top is the measured top and each crown is as wide as the canopy stays above half that height; where the crown starts is assumed. Roof finishes, cladding, grass and paving are drawn for looks: LINZ's heights carry no materials. The sums do not use the drawing; they walk the measured surface. Tick "Measured LiDAR surface" to see it.</li></ul>
+    <h3>How the 3D view is drawn</h3><ul><li>Buildings are LINZ outlines raised from the LiDAR ground model to the roof read from the surface: fitted planes where the roof is planar, the surface itself where it is not. Trees are grown from the canopy height (surface minus ground): each top is the measured top and each crown is as wide as the canopy stays above half that height; where the crown starts is assumed. Roof finishes, cladding, grass and paving are drawn for looks: LINZ's heights carry no materials. The sums do not use the drawing; they walk the measured surface. Turn on "Measured LiDAR surface" under Options to see it.</li></ul>
     <h3>What it cannot see</h3><ul><li>Anything LINZ's survey does not hold: trees grown or felled since it was flown, new buildings, roof fittings under about 1 m, glass, or dirt. Hills beyond ${ASSUME.reach} m, or beyond the square read (${site.dsm.n} m wide), are ignored. Roof materials, structure, wiring, consents and the meter are not checked.</li></ul></div></div>`;
 }
 function sources(site) {
@@ -262,13 +278,13 @@ function exportSolarStill() {
       const ctx = out.getContext('2d');
       ctx.drawImage(cv, 0, 0);
       const barH = Math.max(40, Math.round(out.height * 0.048));
-      ctx.fillStyle = 'rgba(244, 242, 237, 0.94)';
+      ctx.fillStyle = 'rgba(36, 11, 33, 0.9)';
       ctx.fillRect(0, out.height - barH, out.width, barH);
-      ctx.fillStyle = '#1c201e';
-      ctx.font = `500 ${Math.round(barH * 0.42)}px "Instrument Sans", system-ui, sans-serif`;
-      const place = S.site?.label || 'Sample Timber Pavilion';
-      const kwh = $('#kwh')?.textContent ? ` · ${$('#kwh').textContent}` : '';
-      ctx.fillText(`assembl. Solar · ${place}${kwh} · ${new Date().toISOString().slice(0, 10)}`, 18, out.height - Math.round(barH * 0.34));
+      ctx.fillStyle = '#F5F1F2';
+      ctx.font = `600 ${Math.round(barH * 0.4)}px "Instrument Sans", system-ui, sans-serif`;
+      const place = S.study ? 'Timber pavilion study (design view)' : (S.site?.label || 'Chosen roof');
+      const kwh = !S.study && $('#kwh')?.textContent ? ` · ${$('#kwh').textContent} a year (estimate)` : '';
+      ctx.fillText(`assembl lab · Roof solar · ${place}${kwh} · ${new Date().toISOString().slice(0, 10)}`, 18, out.height - Math.round(barH * 0.34));
       const a = document.createElement('a');
       a.download = `assembl-roof-solar-${new Date().toISOString().slice(0, 10)}.png`;
       a.href = out.toDataURL('image/png');
