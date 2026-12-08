@@ -324,10 +324,17 @@ function flyEmbed(t) {
     const k = (t - FLY_IN) / (FLY_OUT - FLY_IN), c = closePose();
     const from = { target: hor2eq(sky, c.az, c.alt), up: sky.zen.clone(), fov: c.fov }, end = orbitPose(0, 0.08, nearR());
     const ta = smooth(0, 0.22, k), tb = ease(Math.min(1, Math.max(0, (k - 0.22) / 0.78)));
-    const D0 = end.pos.length(), dist = D0 * (Math.exp(5 * tb) - 1) / (Math.exp(5) - 1);
+    // the distance to the cluster shrinks evenly in proportion (136 pc to 8.6 pc), so the stars brighten steadily as you
+    // scroll rather than all at once on arrival. And a dolly zoom: the field opens as the camera travels, so the cluster
+    // holds its size on screen from the close-up in the sky to the close-up in 3D while its depth opens up.
+    const Cd = C.length(), D0 = end.pos.length(), rr = Cd * Math.pow((Cd - D0) / Cd, tb), dist = Cd - rr;
+    const half = x => Math.tan(x * DEG / 2), K = half(from.fov) * Cd * (1 - tb) + half(end.fov) * (Cd - D0) * tb;
+    const fov = 2 * Math.atan(K / Math.max(1e-3, rr)) / DEG;
     applyPose({ pos: U.clone().multiplyScalar(dist), target: tb > 0 ? C.clone() : from.target.clone().lerp(U, ta).normalize(),
-      up: from.up.clone().lerp(end.up, smooth(0.22, 0.6, k)).normalize(), fov: from.fov + (end.fov - from.fov) * Math.max(ta * 0.5, tb) });
-    setTransit(1 - smooth(0.02, 0.2, k), 7.2 + 4.0 * tb);
+      up: from.up.clone().lerp(end.up, smooth(0.22, 0.6, k)).normalize(), fov });
+    // and the star limit carries on from the zoomed-in sky's, so the faint stars do not drop out as the flight starts
+    const L0 = (S.skyLimit ?? 7.2) + 4.2 * Math.log10(Math.max(1, (portrait() ? 84 : 72) / c.fov));
+    setTransit(1 - smooth(0.02, 0.4, k), L0 + (11.2 - L0) * tb);
     return;
   }
   embedMode('space'); if (S.fade !== 0) setTransit(0, 11.2);
