@@ -145,3 +145,34 @@ Frame budget per beat (1400x900, objects that pass three's frustum test; instanc
 | flight, ending | 3 | 0 | 99 k |
 
 Software rendering cannot show frame rate or smoothness; these numbers are what a real GPU would be handed.
+
+## Performance pass (9 Dec 2026)
+
+- **Planting LOD and culling** (`world/garden-bloom.js`). Planting not yet grown, or outside the camera's view, is not
+  drawn. Pōhutukawa (194k triangles) and kōwhai (82k) switch to lighter copies past 9 m and 22 m (phones 7 m and 16 m):
+  every branch stays, 30 % then 12 % of leaves and blossoms stay (phones 16 % and 7 %), each enlarged 1.6x then 2.4x
+  about its own centre so the canopy keeps its cover. Dense meadow keeps everything within 12 m and thins to half,
+  then a fifth, further out. The scene's species meshes skipped frustum culling; this does it per plant.
+- **No long stall in the cave.** The house build yields to the browser between its sections, builds its plant species
+  one per chunk and compiles a group at a time. Longest main-thread task while the cave is on screen (after its first
+  frame), measured in this headless software renderer on 2 CPUs: desktop 1394 ms before, 383 ms after; phone 1131 ms
+  before, 252 ms after. (Before the first frame, while the poster still shows, the page build and the first software
+  frame take about 1.5 s and 0.9 s; on a real GPU the second is far shorter.)
+- **Phones free the cave** interior (geometry and materials disposed) at p 0.5 and rebuild it at p 0.42 on the way
+  back; the down and up frames match.
+- **Aquarium assets vendored**: the cardinal tetra model (Nachat, CC0, confirmed on the Nachat site) is in
+  `agency-home/aquarium/nachat/`; `hero/aquarium.js` loads from `/aquarium/nachat/`, nothing from another host.
+- The yacht is passed on its sunlit side so every finish reads; glow-worm haze brighter; the pale "island" in the night
+  harbour was a gulf landform lit by the old fixed haze colour and is now dark.
+
+Frame budget per beat after the pass (objects passing the frustum test; instanced meshes count every drawn instance):
+
+| Beat | Draw calls desktop | Triangles desktop | Triangles phone |
+|---|---|---|---|
+| cave | 48 | 0.24 M | 0.09 M |
+| inlet and yacht | 130 to 212 | 0.3 to 0.5 M | 0.13 to 0.21 M |
+| garden walk | 113 to 136 | 0.8 to 2.0 M | 0.25 to 0.61 M |
+| house build, built | 145 to 391 | 1.3 to 1.6 M | 0.45 to 0.66 M |
+| inside, aquarium | 159 to 330 | 0.33 to 1.1 M | 0.34 to 0.55 M |
+| dusk, night | 209 to 367 | 1.1 to 1.2 M | 0.66 M |
+| flight, ending | 3 | 0 | 0 |
