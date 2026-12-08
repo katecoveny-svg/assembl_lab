@@ -200,7 +200,7 @@ async function boot() {
   const sections = (window.__houseSections = []);
   let secT = 0, secLabel = 'start';
   const yieldTo = (label) => {
-    const now = performance.now(); if (secT) sections.push([secLabel, Math.round(now - secT)]); secLabel = label;
+    const now = performance.now(); if (secT) sections.push([secLabel, Math.round(now - secT), Math.round(secT)]); secLabel = label;
     return new Promise((r) => { const go = () => { secT = performance.now(); r(); }; if (CAPTURE || !window.requestIdleCallback) setTimeout(go, 0); else requestIdleCallback(go, { timeout: 120 }); });
   };
   const HOST = { renderer, scene, root: houseRoot, camera, isMobile: LOW, eventTarget: document.createElement('div'), rig, birds: false, houseS: 0, yield: yieldTo,
@@ -228,7 +228,9 @@ async function boot() {
   async function loadHouse() {
     if (houseState !== 'idle') return; houseState = 'loading';
     const t0 = performance.now();
+    stats.importStart = Math.round(performance.now());
     const kit = await import(`./world/house-kit.js?v=${V}`);
+    stats.importEnd = Math.round(performance.now());
     secT = performance.now();
     await kit.boot(HOST);
     // the r12 garden water and the harbour yacht berth give way to the inlet; the launch ties up at the jetty
@@ -343,7 +345,7 @@ async function boot() {
     renderer.render(scene, camera);
     stats.frames++;
     if (QS.has('stats')) { stats.calls = renderer.info.render.calls; stats.triangles = renderer.info.render.triangles; stats.points = renderer.info.render.points; }
-    if (!firstFrame) { firstFrame = true; requestAnimationFrame(() => document.documentElement.classList.add('live')); }
+    if (!firstFrame) { firstFrame = true; window.__showcaseFirstFrameT = performance.now(); requestAnimationFrame(() => document.documentElement.classList.add('live')); }
   }
 
   let queued = false;
