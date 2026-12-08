@@ -948,7 +948,7 @@ function stamenBrush(b, at, up, rad, n, cBase, cTip, cAnther, tip, rand, wk = 0.
     const dir = up.clone().multiplyScalar(Math.cos(el)).addScaledVector(u, Math.sin(el) * Math.cos(a)).addScaledVector(v, Math.sin(el) * Math.sin(a)).normalize();
     const [s] = basis(dir), len = rad * (0.75 + rand() * 0.4), w = rad * wk;
     const end = at.clone().addScaledVector(dir, len);
-    const i1 = b.addVertex(end.x + s.x * w, end.y + s.y * w, end.z + s.z * w, dir.x, dir.y, dir.z, k % 5 === 0 ? cAnther : cTip, tip, 2);
+    const i1 = b.addVertex(end.x + s.x * w, end.y + s.y * w, end.z + s.z * w, dir.x, dir.y, dir.z, k % 6 === 0 ? cAnther : cTip, tip, 2);
     const i2 = b.addVertex(end.x - s.x * w, end.y - s.y * w, end.z - s.z * w, dir.x, dir.y, dir.z, cTip, tip, 2);
     b.addTri(i0, i1, i2);
   }
@@ -1002,7 +1002,7 @@ function buildPohutukawa(b, H, W, rand, lod = 0) {
     bark: new THREE.Color('#8f8376'), bark2: new THREE.Color('#786b5f')
   };
   const leaf0 = new THREE.Color('#2f4f28'), leaf1 = new THREE.Color('#66874a'), under = new THREE.Color('#b3bba8');
-  const red0 = new THREE.Color('#930914'), red1 = new THREE.Color('#d81a28'), anther = new THREE.Color('#e3a845');
+  const red0 = new THREE.Color('#8e0813'), red1 = new THREE.Color('#cc1121'), anther = new THREE.Color('#e3a845');
   const rx = W * 0.66, ry = H * 0.52, cy = H * 0.44;
   // crown points on a lumpy dome shell, densest over the top and outer face
   const N = far ? 120 : 190, targets = [];
@@ -1021,7 +1021,7 @@ function buildPohutukawa(b, H, W, rand, lod = 0) {
   // each twig end carries a leafy spray about 0.8 m across: leaves fanned over a half dome facing out of the crown
   const onTip = (at, dir, tip) => {
     const out = at.clone().sub(crownC).normalize(), [u, v] = basis(out);
-    const n = far ? 9 : 16, len = far ? 0.34 : 0.25;
+    const n = far ? 9 : 16, len = far ? 0.32 : 0.22;
     for (let k = 0; k < n; k++) {
       const a = k * 2.39996 + rand() * 0.5, el = Math.acos(1 - (k + 0.5) / n * 1.1);
       const ld = out.clone().multiplyScalar(Math.cos(el)).addScaledVector(u, Math.sin(el) * Math.cos(a)).addScaledVector(v, Math.sin(el) * Math.sin(a)).add(V3(0, 0.25, 0)).normalize();
@@ -1030,12 +1030,13 @@ function buildPohutukawa(b, H, W, rand, lod = 0) {
       const at2 = at.clone().addScaledVector(ld, 0.06 + rand() * 0.12);
       nzLeaf(b, at2, ld, len * (0.8 + rand() * 0.4), len * 0.22, c0, c1, tip, far);
     }
-    if (rand() < 0.72) {
-      const fl = far ? 2 : 3;
+    // December: most twig ends carry several brushes, so the outer canopy reads crimson from across the garden
+    if (rand() < 0.86) {
+      const fl = far ? 3 : 4;
       for (let f = 0; f < fl; f++) {
         const a = rand() * Math.PI * 2, r = 0.12 + rand() * 0.22;
         const at2 = at.clone().addScaledVector(out, 0.07 + rand() * 0.08).addScaledVector(u, Math.cos(a) * r).addScaledVector(v, Math.sin(a) * r);
-        stamenBrush(b, at2, out.clone().add(V3(0, 0.9, 0)).normalize(), far ? 0.21 : 0.15, far ? 7 : 14, red0, red1, anther, Math.min(0.7, tip + 0.04), rand, far ? 0.3 : 0.17);
+        stamenBrush(b, at2, out.clone().add(V3(0, 0.9, 0)).normalize(), far ? 0.22 : 0.165, far ? 7 : 14, red0, red1, anther, Math.min(0.7, tip + 0.04), rand, far ? 0.32 : 0.18);
       }
     }
   };
