@@ -8,6 +8,7 @@ import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, FLY, ramp, sm }
 const V = '20261209a';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
+if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches && !QS.has('motion');
@@ -90,7 +91,7 @@ else boot().catch((e) => { console.error('showcase: live scene failed, showing s
 // ---------------------------------------------------------------- the live world
 async function boot() {
   const THREE = await import('/pavilion/vendor/three.webgpu.min.js');
-  const [{ createRig }, { buildCave }, { buildInlet, WL, ZC }, YF, { makeBloom }] = await Promise.all([
+  const [{ createRig }, { buildCave }, { buildInlet, WL, ZC, bankHeight, channelW }, YF, { makeBloom }] = await Promise.all([
     import(`./world/rig.js?v=${V}`), import(`./world/cave.js?v=${V}`), import(`./world/inlet.js?v=${V}`), import(`./world/yacht-finish.js?v=${V}`), import(`./world/garden-bloom.js?v=${V}`)]);
 
   const canvas = $('world');
@@ -145,7 +146,7 @@ async function boot() {
     pathCache = { keys, pos: new THREE.CatmullRomCurve3(keys.map((k) => k.pos), false, 'centripetal'), look: new THREE.CatmullRomCurve3(keys.map((k) => k.look), false, 'centripetal') };
   }
   buildPath();
-  const pose = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 58 };
+  const pose = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 58 }, gardenLookP = new THREE.Vector3(-4.6, 0.5, 15.0);
   function poseAt(p, out = pose) {
     const K = pathCache.keys, n = K.length;
     let idx = n - 1;
@@ -153,6 +154,7 @@ async function boot() {
     else for (let i = 1; i < n; i++) if (p <= K[i].p) { idx = i - 1 + (p - K[i - 1].p) / (K[i].p - K[i - 1].p); break; }
     const u = idx / (n - 1);
     pathCache.pos.getPoint(u, out.pos); pathCache.look.getPoint(u, out.look);
+    if (portrait()) { const gp = sm(ramp(p, 0.335, 0.37)) * (1 - sm(ramp(p, 0.41, 0.44))); if (gp > 0) out.look.lerp(gardenLookP, gp * 0.6); }
     const i0 = Math.floor(idx), f = sm(idx - i0), i1 = Math.min(n - 1, i0 + 1);
     out.fov = K[i0].fov + (K[i1].fov - K[i0].fov) * f;
     return out;
@@ -173,6 +175,23 @@ async function boot() {
   let H = null, houseUpdate = null, bloom = null, houseState = 'idle', dome = null;
   const HOST = { renderer, scene, root: houseRoot, camera, isMobile: LOW, eventTarget: document.createElement('div'), rig, birds: false, houseS: 0,
     onMoods: (M) => rig.setMoods(M), expose: (o) => { H = o; }, setUpdate: (f) => { houseUpdate = f; } };
+  // the inlet banks get the same native planting as the garden (the house scene's planting engine), standing on the banks
+  function plantBanks() {
+    const P = H.planting, gf = P.groundFn;
+    P.groundFn = (x, z) => (z > 25.5 && Math.abs(x) > 6 ? Math.max(gf(x, z), bankHeight(x, z)) : gf(x, z));
+    let h = 7; const r = () => ((h = (h * 16807) % 2147483647) / 2147483647);
+    const spots = { pohutukawa: [], ponga: [], tikouka: [], nikau: [], kowhai: [] };
+    const pickFrom = ['pohutukawa', 'pohutukawa', 'pohutukawa', 'ponga', 'tikouka', 'nikau', 'kowhai'];
+    for (let z = 30; z <= 70; z += LOW ? 4.4 : 2.9) for (const side of [-1, 1]) for (let row = 0; row < (LOW ? 1 : 2); row++) {
+      const x = side * (channelW(z) + 3.2 + row * 6 + r() * 4.5), y = bankHeight(x, z + r());
+      if (y < WL + 0.8) continue;
+      const sp = row === 0 && r() < 0.62 ? 'pohutukawa' : pickFrom[Math.floor(r() * pickFrom.length)];
+      spots[sp].push([x, z + r() * 1.5, (sp === 'pohutukawa' ? 1.15 : 1.0) + r() * 0.5]);
+    }
+    for (const [sp, list] of Object.entries(spots)) if (list.length) P.addFeatureGroup(sp, list);
+    P.syncInstances();
+    stats.bankPlants = Object.values(spots).reduce((a, b) => a + b.length, 0);
+  }
   async function loadHouse() {
     if (houseState !== 'idle') return; houseState = 'loading';
     const t0 = performance.now();
@@ -185,7 +204,8 @@ async function boot() {
     H.yacht.root.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.type === 'PlaneGeometry' && o.geometry.parameters.height === 19) o.visible = false; });   // no wake: she is at anchor
     houseRoot.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.type === 'SphereGeometry' && o.geometry.parameters.radius === 340) dome = o; });
     if (dome) dome.renderOrder = -10;
-    bloom = makeBloom(H.gardenGroup, { width: 7 });
+    plantBanks();
+    bloom = makeBloom(H.gardenGroup, { width: 7, inGarden: (x, z) => z < 27.5 });
     houseState = 'ready';
     stats.houseMs = Math.round(performance.now() - t0); stats.bloom = bloom.stats();
     request();
@@ -206,13 +226,17 @@ async function boot() {
   // ---- per frame
   const stats = { frames: 0 };
   window.__showcaseStats = stats;
-  const camLocal = new THREE.Vector3(), puntPose = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 0 }, fwd = new THREE.Vector3();
+  const lookC = new THREE.Vector3(), camLocal = new THREE.Vector3(), puntPose = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 0 }, fwd = new THREE.Vector3();
   let ys = scrollY, lastT = performance.now(), firstFrame = false, clockT = 0;
   function render(p, dt) {
     clockT += dt;
     // camera
     poseAt(p);
     let flying = false;
+    if (sky && p > 0.862) {
+      // as the camera tilts up over the harbour it settles on Matariki, low in the east-north-east
+      const w = sm(ramp(p, 0.866, 0.9)); sky.lookAtCluster(pose.pos, lookC); pose.look.lerp(lookC, w * 0.92);
+    }
     if (sky && p > FLY.a) { flying = sky.flyPose(p, pose); }
     camera.position.copy(pose.pos); camera.lookAt(pose.look);
     if (!reduced && p < 0.33) camera.rotateZ(Math.sin(clockT * 0.4) * 0.012 * (1 - ramp(p, 0.3, 0.33)));   // the punt rocks
@@ -223,6 +247,8 @@ async function boot() {
     // light
     const t = tod(p);
     rig.set(t); rig.apply(scene, renderer, expMul(p));
+    // deep in the cave the far mouth is a soft glow, not a picture: the outside is fogged until the punt nears the lip
+    if (p < 0.125) scene.fog.density = rig.cur.fogD + (0.045 - rig.cur.fogD) * (1 - sm(ramp(p, 0.06, 0.125)));
 
     // cave and inlet
     const inCave = 1 - ramp(p, 0.125, 0.155);
@@ -231,12 +257,12 @@ async function boot() {
     cave.real.visible = p < 0.24;
     toCave(camera.position, camLocal); cave.U.cam.value.copy(camLocal);
     cave.U.day.value.copy(rig.cur.haze).multiplyScalar(1.15);
-    cave.U.dayK.value = 1.0; cave.U.gain.value = 1.65;
+    cave.U.dayK.value = 1.0; cave.U.gain.value = 2.3;
     cave.U.px.value = (innerHeight * dpr) / 1000 * (60 / camera.fov) * (portrait() ? 1.5 : 1);
     cave.U.cap.value = 5.5 * dpr; cave.U.dpr.value = dpr;
     inlet.group.visible = p < 0.47;
     inlet.uCave.value = inCave;
-    inlet.uMist.value = (1 - ramp(p, 0.3, 0.42)) * (1 - ramp(t, 1.6, 2.2) * 0.8);
+    inlet.uMist.value = ramp(p, 0.1, 0.135) * (1 - ramp(p, 0.3, 0.42)) * (1 - ramp(t, 1.6, 2.2) * 0.8);
     // the punt carries the eye to the jetty and stays there when the walker steps off
     poseAt(Math.min(p, 0.328), puntPose);
     fwd.set(puntPose.look.x - puntPose.pos.x, 0, puntPose.look.z - puntPose.pos.z).normalize();

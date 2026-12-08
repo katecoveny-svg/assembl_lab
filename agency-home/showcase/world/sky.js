@@ -60,7 +60,7 @@ export async function buildSky({ THREE, low, rig }) {
 
   const U = {
     rot: uniform(new THREE.Matrix3()), O: uniform(new THREE.Vector3()), k: uniform(K), sky: uniform(1), limit: uniform(7.2), gain: uniform(1),
-    vis: uniform(0), dpr: uniform(1), twinkle: uniform(1), mwAlpha: uniform(low ? 0.56 : 0.44), fovK: uniform(1), Rs: uniform(R_SKY),
+    vis: uniform(0), dpr: uniform(1), close: uniform(0), capNear: uniform(46), ground: uniform(1), calm: uniform(1), twinkle: uniform(1), mwAlpha: uniform(low ? 0.56 : 0.44), fovK: uniform(1), Rs: uniform(R_SKY),
   };
 
   // shared star shading (matariki-sky/sky.js starVS / starFS)
@@ -76,20 +76,21 @@ export async function buildSky({ THREE, low, rig }) {
     let mag = isBg ? im : im.add(log(dpc.div(10.0)).mul(5.0 / Math.LN10));
     const s = dir.y, altD = clamp(s, -1.0, 1.0).asin().mul(180 / Math.PI);
     const am = min(float(1.0).div(max(s, 0.0).add(pow(max(altD, 0.0).add(6.07995), -1.6364).mul(0.50572))), 38.0);
-    const x = clamp(am.sub(1.0).div(9.0), 0.0, 1.0).mul(U.sky);
-    mag = mag.add(U.sky.mul(0.2).mul(am.sub(1.0)));
+    const skyK = U.sky.mul(U.ground);
+    const x = clamp(am.sub(1.0).div(9.0), 0.0, 1.0).mul(skyK);
+    mag = mag.add(skyK.mul(0.2).mul(am.sub(1.0)));
     if (isBg) mag = mag.add(float(4.6).mul(float(1.0).sub(U.sky)));
     const rel = U.limit.sub(mag);
-    const amp = U.sky.mul(U.twinkle).mul(x.mul(0.55).add(0.07));
+    const amp = skyK.mul(U.twinkle).mul(x.mul(0.55).add(0.07));
     const tw = sin(time.mul(is.mul(6.0).add(4.0)).add(is.mul(40.0))).mul(0.6).add(sin(time.mul(is.mul(5.0).add(9.7)).add(is.mul(91.0))).mul(0.4)).mul(amp).add(1.0);
-    const horizon = smoothstep(-0.012, 0.02, s).mul(U.sky).add(float(1.0).sub(U.sky));
-    const vAlpha = clamp(rel.div(1.35).add(0.48), 0.0, 1.0).mul(tw).mul(U.gain).mul(horizon).mul(U.vis);
+    const horizon = smoothstep(-0.012, 0.02, s).mul(U.ground).add(float(1.0).sub(U.ground));   // once the ground is gone, the whole sphere
+    const vAlpha = clamp(rel.div(1.35).add(0.48), 0.0, 1.0).mul(tw).mul(isBg ? U.gain : U.gain.mul(U.calm)).mul(horizon).mul(U.vis);
     const bg = isBg ? 1.0 : 0.0;
     const rs = max(rel, 0.0).mul(mix(float(mix(0.68, 0.22, bg)), float(0.96), U.sky));
     const vRel = min(rel, rs);
     const rCluster = rs.mul(2.35).add(2.0).add(rs.mul(rs).mul(0.22)), rBg = rs.mul(1.35).add(1.15).add(rs.mul(rs).mul(0.08));
     const kb = float(bg).mul(float(1.0).sub(U.sky));
-    const r = min(mix(rCluster, rBg, kb), mix(float(62.0), float(5.5), kb));
+    const r = min(mix(rCluster, rBg, kb), mix(mix(float(9.0), U.capNear, U.close), float(5.5), kb));
     const vR = r.mul(U.dpr);                                    // radius in device pixels
     m.sizeNode = step(-0.6, rel).mul(r).mul(2.0);              // diameter in CSS px (the renderer multiplies by DPR)
     let c = ic.mul(vec3(1.0, float(1.0).sub(x.mul(x).mul(0.10)), float(1.0).sub(x.mul(x).mul(0.26))));
@@ -133,10 +134,10 @@ export async function buildSky({ THREE, low, rig }) {
     const s = dir.y, altD = clamp(s, -1.0, 1.0).asin().mul(180 / Math.PI);
     const am = min(float(1.0).div(max(s, 0.0).add(pow(max(altD, 0.0).add(6.07995), -1.6364).mul(0.50572))), 38.0);
     const wash = clamp(U.limit.sub(2.4).div(3.2), 0.0, 1.0);
-    const ext = mix(float(1.0), exp(am.sub(1.0).mul(-0.14)), U.sky);
+    const ext = mix(float(1.0), exp(am.sub(1.0).mul(-0.14)), U.sky.mul(U.ground));
     const spaceDim = mix(float(0.24), float(1.0), U.sky);
     const big = step(fract(ia.y.mul(91.3)), 0.125);
-    const horizon = smoothstep(-0.01, 0.03, s).mul(U.sky).add(float(1.0).sub(U.sky));
+    const horizon = smoothstep(-0.01, 0.03, s).mul(U.ground).add(float(1.0).sub(U.ground));
     const vAlpha = U.mwAlpha.mul(spaceDim).mul(ia.x.mul(0.62).add(0.38)).mul(wash).mul(ext).mul(U.gain).mul(mix(float(1.0), float(0.2), big))
       .mul(mix(float(0.4), float(1.0), smoothstep(0.66, 0.9, ic.z))).mul(horizon).mul(U.vis);
     mwMat.sizeNode = mix(ia.x.mul(1.5).add(1.2).add(fract(ia.y.mul(37.0)).mul(0.8)), ia.x.mul(11.0).add(12.0), big).mul(U.fovK);
@@ -158,6 +159,7 @@ export async function buildSky({ THREE, low, rig }) {
 
   return {
     group, stats: { members: nM, background: nB, milkyWay: nMW, rise: mEnd },
+    lookAtCluster(from, out, dist = 20) { clusterWorld(C); return out.copy(C).sub(from).normalize().multiplyScalar(dist).add(from); },
     // camera during the flight: out along the line of sight from the deck, then a slow turn among the stars
     flyPose(p, pose) {
       if (!haveO || p <= FLY[0]) return false;
@@ -186,7 +188,10 @@ export async function buildSky({ THREE, low, rig }) {
       U.sky.value = 1 - sm(ramp(q, 0.05, 0.7));
       U.limit.value = mix1(7.2, 11.2, sm(ramp(q, 0.1, 0.9))) - 2.4 * (1 - vis);
       U.vis.value = Math.max(vis, sm(ramp(p, 0.86, 0.9)));
-      U.dpr.value = dpr;
+      U.ground.value = flying ? 0 : 1;
+      U.calm.value = 1 - 0.45 * sm(ramp(p, 0.95, 0.975));
+      U.dpr.value = dpr; U.capNear.value = Math.min(46, 10 + 36 * Math.min(1, innerWidth / 1100));
+      clusterWorld(C); const dC = camera.position.distanceTo(C) / K; U.close.value = Math.min(1, Math.max(0, (60 - dC) / 45)) ** 1.5;
       const pxPerDeg = innerHeight / camera.fov;
       U.fovK.value = Math.min(2.2, Math.max(1, Math.sqrt(pxPerDeg / 15)));
     },

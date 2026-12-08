@@ -5,14 +5,15 @@
 // The lawn (anything broader than a few metres) is left as it is.
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 
-export function makeBloom(root, { width = 7, skip = () => false } = {}) {
+export function makeBloom(root, { width = 7, skip = () => false, inGarden = () => true } = {}) {
   const inst = [], singles = [], m4 = new THREE.Matrix4(), v = new THREE.Vector3(), box = new THREE.Box3();
   root.updateMatrixWorld(true);
   root.traverse((o) => {
     if (!o.isMesh || skip(o)) return;
     if (o.isInstancedMesh) {
       const n = o.count, base = new Float32Array(o.instanceMatrix.array.subarray(0, n * 16)), z = new Float32Array(n);
-      for (let i = 0; i < n; i++) { m4.fromArray(base, i * 16); v.setFromMatrixPosition(m4).applyMatrix4(o.matrixWorld); z[i] = v.z; }
+      // planting outside the garden (the inlet banks) is always grown: it gets a z the front never reaches
+      for (let i = 0; i < n; i++) { m4.fromArray(base, i * 16); v.setFromMatrixPosition(m4).applyMatrix4(o.matrixWorld); z[i] = inGarden(v.x, v.z) ? v.z : 1e6; }
       inst.push({ o, n, base, z, prev: new Float32Array(n).fill(-1) });
       return;
     }

@@ -1,5 +1,5 @@
 // GENERATED from agency-home/hero/scene.js (sha256 14d5a45cf29043f4) by agency-home/showcase/tools/derive-house.mjs.
-// Do not edit by hand: change scene.js or the patch list, then re-run the script. 29 patches.
+// Do not edit by hand: change scene.js or the patch list, then re-run the script. 32 patches.
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 import { GLTFLoader } from '/pavilion/vendor/GLTFLoader.js';
 import { HDRLoader } from '/pavilion/vendor/HDRLoader.js';
@@ -2066,7 +2066,7 @@ export async function boot(HOST) {
 
   // === DISTANT NATIVE BUSH RIDGES: layered canopy silhouettes with coastal aerial perspective ===
   {
-    const hazeTop = EMBED ? vec3(0.54, 0.66, 0.78) : vec3(0.80, 0.82, 0.84);
+    const hazeTop = hazeColU.mul(vec3(0.68, 0.76, 0.84));
     const ridgeLayers = [
       { r: 150, h: 10, base: -3.2, haze: 0.44, seed: 3.1, freq: 9 },
       { r: 205, h: 16, base: -3.8, haze: 0.62, seed: 7.7, freq: 6 },
@@ -2095,7 +2095,7 @@ export async function boot(HOST) {
         const crowns = mx_noise_float(vec3(positionWorld.x.mul(0.32), positionWorld.y.mul(0.55), positionWorld.z.mul(0.32))).mul(0.5).add(0.5);
         const fine = mx_noise_float(positionWorld.mul(1.5)).mul(0.5).add(0.5);
         const bush = mix(vec3(0.05, 0.11, 0.06), vec3(0.18, 0.28, 0.14), crowns.mul(0.7).add(fine.mul(0.3)));
-        const lit = bush.mul(smoothstep(0.0, 1.0, g2.y).mul(0.55).add(0.72));
+        const lit = bush.mul(smoothstep(0.0, 1.0, g2.y).mul(0.55).add(0.72)).mul(HOST.rig.u.day.mul(0.85).add(0.15));
         const hz = float(L.haze).add(float(1.0).sub(g2.y).mul(0.10));
         return mix(lit, hazeTop, clamp(hz, 0.0, 0.88));
       })();
@@ -2227,7 +2227,7 @@ export async function boot(HOST) {
     const cliffFace = smoothstep(float(0.86), float(0.62), normalWorld.y);
     const coastalSlope = mix(vegBase, vec3(0.42, 0.39, 0.33), cliffFace.mul(0.65));
     const vegHaze = smoothstep(float(28.0), float(145.0), cameraPosition.sub(W).length()).mul(0.55);
-    vegMat.colorNode = mix(coastalSlope, EMBED ? vec3(0.36, 0.48, 0.60) : vec3(0.32, 0.38, 0.42), clamp(vegHaze, 0.0, 0.62));
+    vegMat.colorNode = mix(coastalSlope, hazeColU.mul(vec3(0.43, 0.54, 0.64)), clamp(vegHaze, 0.0, 0.62));
     land.material = vegMat;
     if (EMBED) land.position.set(-28, -9.2, -92);
     else land.position.set(0, -0.35, -18);

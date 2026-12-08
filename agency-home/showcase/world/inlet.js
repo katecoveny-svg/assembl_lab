@@ -28,6 +28,16 @@ function vnoise(x, z) {
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const fbm2 = (x, z, o = 4) => { let a = 0.5, s = 0; for (let i = 0; i < o; i++) { s += a * vnoise(x, z); x *= 2.03; z *= 2.03; a *= 0.5; } return s; };
 
+// height of the banks either side of the channel (world space)
+export function bankHeight(x, z) {
+  const W = channelW(z), ax = Math.abs(x);
+  const bankUp = sstep(W - 2, W + 9, ax);
+  let y = -3.2 + bankUp * (8.2 + 5.5 * fbm2(x * 0.05, z * 0.05, 4) + 1.6 * fbm2(x * 0.2, z * 0.2, 3));
+  y -= Math.max(0, ax - 78) * 0.35;                                        // falls away to the coast far out
+  y -= (1 - sstep(25, 34, z)) * (ax > 13 ? 7 : 0);                          // tucks under the garden's headland
+  return y;
+}
+
 export function buildInlet({ rig, cave, low = false, loadTex }) {
   const group = new THREE.Group(); group.name = 'inlet';
   const ru = rig.u;
@@ -94,18 +104,13 @@ export function buildInlet({ rig, cave, low = false, loadTex }) {
   // ---------- the banks either side of the inlet (world space) ----------
   {
     const NX = low ? 70 : 120, NZ = low ? 30 : 48, pos = [], idx = [];
-    const X0 = -120, X1 = 120, Z0 = 24, Z1 = 76;
+    const X1 = 120, Z0 = 24, Z1 = 74;
     for (let iz = 0; iz <= NZ; iz++) {
-      const z = Z0 + (Z1 - Z0) * iz / NZ, W = channelW(z);
+      const z = Z0 + (Z1 - Z0) * iz / NZ;
       for (let ix = 0; ix <= NX; ix++) {
         // denser near the channel edge
         const u = ix / NX * 2 - 1, x = Math.sign(u) * (Math.pow(Math.abs(u), 1.6)) * X1;
-        const ax = Math.abs(x);
-        const bankUp = sstep(W - 2, W + 9, ax);
-        let y = -3.2 + bankUp * (8.2 + 5.5 * fbm2(x * 0.05, z * 0.05, 4) + 1.6 * fbm2(x * 0.2, z * 0.2, 3));
-        y -= Math.max(0, ax - 78) * 0.35;                                         // falls away to the coast far out
-        y -= (1 - sstep(25, 34, z)) * (ax > 13 ? 7 : 0) * (1 - sstep(13, 18, ax) * 0);   // tucks under the garden's headland
-        if (z > 70) y += sstep(70, 76, z) * 10;                               // rises into the cliff wall
+        const y = bankHeight(x, z);
         pos.push(x, y, z);
       }
     }
@@ -185,7 +190,7 @@ export function buildInlet({ rig, cave, low = false, loadTex }) {
     const L = 8.4, Wd = 1.9, Y = WL + 0.78, z0 = 26.4;
     const deck = new THREE.Mesh(new THREE.BoxGeometry(Wd, 0.1, L), deckMat); deck.position.set(jx, Y, z0 + L / 2); deck.castShadow = deck.receiveShadow = true; j.add(deck);
     for (let k = 0; k <= 4; k++) for (const s of [-1, 1]) {
-      const z = z0 + 0.4 + k * (L - 0.8) / 4, tall = k === 4, h = tall ? 3.3 : 2.75, pile = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, h, 10), postMat);
+      const z = z0 + 0.4 + k * (L - 0.8) / 4, tall = false, h = 2.75, pile = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, h, 10), postMat);
       pile.position.set(jx + s * (Wd / 2 + 0.05), Y - 2.75 / 2 + (tall ? 0.55 / 2 + 0.28 : 0.02), z); pile.castShadow = true; j.add(pile);
     }
     const bearer = new THREE.Mesh(new THREE.BoxGeometry(Wd + 0.3, 0.14, 0.16), postMat);

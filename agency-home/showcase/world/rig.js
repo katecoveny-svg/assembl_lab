@@ -22,7 +22,7 @@ const KEYS = [
   null,   // 4 golden: scene.js MOODS.golden
   null,   // 5 dusk: scene.js MOODS.dusk
   { name: 'night', sun: V(-0.62, -0.26, -0.74), sunCol: C(0x8090c0), sunInt: 0.0, hemiSky: C(0x22325a), hemiGnd: C(0x0b0a12), hemiInt: 0.22, rimCol: C(0x5a6c9c), rimInt: 0.16,
-    fog: C(0x0c1020), fogD: 0.0016, exp: 1.12, skyH: L(0.035, 0.05, 0.10), skyM: L(0.012, 0.022, 0.06), skyZ: L(0.004, 0.008, 0.028), haze: L(0.03, 0.04, 0.08), cldW: L(0.05, 0.06, 0.10), cldS: L(0.01, 0.012, 0.03), dusk: 1.0, stars: 1.0 },
+    fog: C(0x0c1020), fogD: 0.0016, exp: 1.12, skyH: L(0.035, 0.05, 0.10), skyM: L(0.012, 0.022, 0.06), skyZ: L(0.004, 0.008, 0.028), haze: L(0.03, 0.04, 0.08), cldW: L(0.05, 0.06, 0.10), cldS: L(0.01, 0.012, 0.03), dusk: 1.6, stars: 1.0 },   // dusk past 1 darkens the harbour (scene.js water) and lifts the house lights
 ];
 
 const fromMood = (m, name, extra) => ({ name, sun: m.sun.clone(), sunCol: m.sunCol.clone(), sunInt: m.sunInt, hemiSky: m.hemiSky.clone(), hemiGnd: m.hemiGnd.clone(), hemiInt: m.hemiInt,

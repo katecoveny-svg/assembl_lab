@@ -172,7 +172,7 @@ export function buildCave({ low = false } = {}) {
     const wl = smoothstep(1.1, 0.0, P.y);
     lime = mix(lime, vec3(0.07, 0.065, 0.055), wl.mul(0.85));
     const mossy = smoothstep(16.0, 3.0, length(P.sub(U.entr))).mul(smoothstep(0.35, 0.6, f01(mx_noise_float(P.mul(2.3)))));
-    lime = mix(lime, vec3(0.12, 0.30, 0.05), mossy.mul(0.95));
+    lime = mix(lime, vec3(0.06, 0.105, 0.04), mossy.mul(0.7));
     const wet = clamp(smoothstep(0.45, 0.7, streak).mul(0.9).add(0.35).add(wl), 0.0, 1.0);
     const V = normalize(cam.sub(P));
     const s = cen.w;
@@ -217,7 +217,7 @@ export function buildCave({ low = false } = {}) {
       const c = uv().mul(2.0).sub(1.0), r2 = dot(c, c);
       const core = exp(r2.mul(-10.0)), halo = exp(r2.mul(-3.0)).mul(0.22);
       const col = mix(U.glow, vec3(0.62, 0.95, 1.0), core.mul(0.35));
-      return min(col.mul(core.mul(9.0).add(halo.mul(2.6))).mul(vB), vec3(2.6)).mul(smoothstep(1.0, 0.8, r2)).mul(U.fade).mul(U.gain).mul(mirror ? 0.72 : 1.0);
+      return min(col.mul(core.mul(14.0).add(halo.mul(3.6))).mul(vB), vec3(4.0)).mul(smoothstep(1.0, 0.8, r2)).mul(U.fade).mul(U.gain).mul(mirror ? 0.72 : 1.0);
     })();
     const sp = new THREE.Sprite(m); sp.count = G.placed; sp.frustumCulled = false;
     return sp;
@@ -232,7 +232,7 @@ export function buildCave({ low = false } = {}) {
     const d = max(length(wpos.sub(U.cam)), 0.05);
     m.sizeNode = clamp(U.px.mul(110.0).div(d), 6.0, 70.0).div(U.dpr);
     const vB = ia.x.mul(exp(d.mul(-0.03))).mul(smoothstep(1.0, 4.0, d));
-    m.colorNode = Fn(() => { const c = uv().mul(2.0).sub(1.0), r2 = dot(c, c); return U.glow.mul(exp(r2.mul(-3.2))).mul(smoothstep(1.0, 0.6, r2)).mul(vB).mul(0.05).mul(U.fade).mul(U.gain).mul(mirror ? 0.7 : 1.0); })();
+    m.colorNode = Fn(() => { const c = uv().mul(2.0).sub(1.0), r2 = dot(c, c); return U.glow.mul(exp(r2.mul(-3.2))).mul(smoothstep(1.0, 0.6, r2)).mul(vB).mul(0.11).mul(U.fade).mul(U.gain).mul(mirror ? 0.7 : 1.0); })();
     const sp = new THREE.Sprite(m); sp.count = Math.floor(G.placed / 3); sp.frustumCulled = false;
     return sp;
   };

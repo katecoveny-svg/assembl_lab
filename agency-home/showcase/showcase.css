@@ -114,6 +114,9 @@ a { color: inherit; }
   .credit { left: 18px; right: auto; top: calc(var(--pad) + 68px); bottom: auto; }
   .place { top: calc(var(--pad) + 52px); }
   .ask h2 { font-size: 44px; }
+  .ask::before { inset: -14% -8%; background: radial-gradient(closest-side, rgba(11, 6, 9, .86), rgba(11, 6, 9, .62) 60%, transparent); }
   .chip-btn { min-height: 38px; padding: 0 13px; font-size: 13px; }
 }
+/* clean frames for the reduced-motion stills */
+.clean .panels, .clean .topbar, .clean .small, .clean .rail, .clean .progress, .clean .vignette, .clean .skip { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .still, .stills, #world, .small { transition: none; } }

@@ -30,7 +30,7 @@ export const BEATS = [
 ];
 
 // time of day: 0 pre-dawn, 1 dawn, 2 morning, 3 midday, 4 golden, 5 dusk, 6 night
-export const tod = curve([[0, 0.45], [0.11, 0.8], [0.15, 1.0], [0.29, 1.5], [0.36, 2.0], [0.43, 2.45], [0.47, 3.0], [0.6, 3.15], [0.665, 3.85], [0.7, 4.0], [0.79, 4.25], [0.83, 4.95], [0.865, 5.6], [0.885, 6.0]]);
+export const tod = curve([[0, 0.25], [0.1, 0.5], [0.135, 0.95], [0.16, 1.0], [0.29, 1.5], [0.36, 2.0], [0.43, 2.45], [0.47, 3.0], [0.6, 3.15], [0.665, 3.85], [0.7, 4.0], [0.79, 4.25], [0.83, 4.95], [0.865, 5.6], [0.885, 6.0]]);
 // exposure lift while the eye is in the dark cave
 export const expMul = curve([[0, 1.0], [1, 1.0]]);   // the cave lifts its own glow (cave.js U.gain); exposure stays one
 // the house scene's own build clock (hero/scene.js BUILD_T is in these units): pegs and plan as the garden chapter ends,
@@ -64,8 +64,8 @@ export const OUT_KEYS = [
   [0.776, [-1.65, 1.62, -4.0], [-1.65, 1.62, -6.04], 44, 58],
   [0.802, [-0.3, 1.62, -2.2], [2.5, 1.45, 2.0], 50, 62],
   [0.832, [5.6, 1.75, 9.6], [-3.0, 1.70, -1.2], 48, 62],
-  [0.862, [2.2, 1.80, 11.6], [-8.0, 3.20, 2.0], 52, 64],
-  [0.895, [0.6, 1.85, 12.0], [-6.6, 5.90, 5.1], 56, 68],
+  [0.862, [1.6, 3.40, 11.2], [-8.0, 3.60, 2.0], 52, 64],
+  [0.895, [-1.2, 7.40, 10.2], [-8.4, 9.20, 3.3], 56, 68],
 ];
 // the flight into the cluster starts here (sky.js takes the camera from this point)
 export const FLY = { a: 0.905, b: 0.966 };
