@@ -631,7 +631,7 @@ function buildBoundaryFenceAndBush(sharedUniforms, normalTextures, foliageTex) {
 function buildPaintBushBackdrop(anchors, rnd, shared) {
   const g = new Group();
   const back = ["pohutukawa", "kowhai", "tikouka", "manuka", "pohutukawa", "ponga", "nikau"];
-  const front = ["koromiko", "harakeke", "manuka", "platts_black", "toetoe", "harakeke", "koromiko"];
+  const front = ["koromiko", "harakeke", "manuka", "platts_black", "kakabeak", "harakeke", "koromiko"];
   const per = {};
   const add = (id, x, z, h) => (per[id] ??= []).push([x, z, h, rnd() * 6.283]);
   for (const a of anchors) {

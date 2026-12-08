@@ -49,15 +49,15 @@ const DESIGN = {
     },
     beds: [
       [[[-14.3, -14.2], [-6, -14.2], [2, -14.2], [14.2, -14.2], [14.2, -11.6], [8, -10.6], [3, -11.8], [-2.5, -10.8], [-8, -11.2], [-14.3, -10.9]], 'tui_sanctuary', 'Back border, bird garden',
-        { focal: [['kowhai', -9.2, -12.8], ['pohutukawa', 2.2, -12.6], ['kowhai', 9.8, -12.7]], back: ['harakeke', 'kakabeak', 'manuka'], mid: ['toetoe', 'koromiko', 'rengarenga'], front: ['libertia', 'carex_testacea'], edge: 'carex_testacea', drift: 2.3 }],
+        { focal: [['kowhai', -9.2, -12.8], ['pohutukawa', 2.2, -12.6], ['kowhai', 9.8, -12.7]], back: ['harakeke', 'kakabeak', 'manuka'], mid: ['koromiko', 'rengarenga', 'red_tussock'], front: ['libertia', 'carex_testacea'], edge: 'carex_testacea', drift: 2.3 }],
       [[[-14.3, -9.6], [-11.4, -9.6], [-11.2, -5.4], [-12.2, 0.2], [-11.4, 5.6], [-14.3, 6.2]], 'bush_understory', 'West border, fern glade',
         { focal: [['nikau', -13.0, -7.0], ['ponga', -13.1, -3.4], ['nikau', -12.9, 0.4], ['ponga', -13.0, 3.8]], back: ['silver_spear', 'harakeke'], mid: ['rengarenga'], front: ['panakenake'], edge: 'panakenake', drift: 1.9 }],
       [[[7.6, 3.6], [11.4, 2.4], [14.2, 4.6], [13.8, 9.6], [10.2, 10.6], [7.2, 8.2]], 'coastal_native', 'Front border, coastal',
-        { focal: [['tikouka', 13.3, 4.7], ['tikouka', 12.2, 3.6], ['tikouka', 13.7, 6.5]], back: ['harakeke', 'oioi'], mid: ['koromiko', 'rengarenga', 'libertia'], front: ['carex_testacea', 'panakenake'], edge: 'carex_testacea', drift: 1.9 }],
+        { focal: [['tikouka', 13.3, 4.7], ['tikouka', 12.2, 3.6], ['tikouka', 13.7, 6.5]], back: ['harakeke', 'oioi'], mid: ['koromiko', 'rengarenga', 'libertia'], front: ['carex_testacea', 'panakenake'], edge: 'carex_testacea', drift: 1.9, fill: 0.72 }],
       [[[-10.4, 5.2], [-6.6, 5.6], [-5.8, 8.8], [-8.6, 10.6], [-11, 8.6]], 'pollinator_border', 'Front bed, flowers',
         { focal: [['kowhai', -8.9, 8.2]], back: ['hydrangea', 'manuka'], mid: ['echinacea', 'lavender', 'agapanthus'], front: ['poa_cita'], edge: 'lavender', drift: 1.6 }],
       [[[6.2, -9.2], [10.8, -10], [13.6, -8.4], [13, -4.6], [9.2, -4.4], [6.6, -6.2]], 'otago_tussock', 'Tussock and grasses',
-        { focal: [['pohutukawa', 10.6, -7.6]], back: ['toetoe'], mid: ['red_tussock', 'platts_black'], front: ['poa_cita', 'carex_testacea'], edge: 'carex_testacea', drift: 1.8 }]
+        { focal: [['pohutukawa', 10.6, -7.6]], back: ['oioi', 'red_tussock'], mid: ['platts_black', 'red_tussock'], front: ['poa_cita', 'carex_testacea'], edge: 'carex_testacea', drift: 1.8 }]
     ]
   },
   combined: {
@@ -68,7 +68,7 @@ const DESIGN = {
     },
     beds: [
       [[[3.2, -14.2], [8, -14.2], [14.2, -14.2], [14.2, -11.2], [9, -11], [3.6, -11.4]], 'tui_sanctuary', 'Back border, bird garden',
-        { focal: [['pohutukawa', 11.8, -12.7]], back: ['harakeke', 'kakabeak'], mid: ['koromiko', 'toetoe'], front: ['carex_testacea'], edge: 'carex_testacea', drift: 2.2 }],
+        { focal: [['pohutukawa', 11.8, -12.7]], back: ['harakeke', 'kakabeak'], mid: ['koromiko', 'red_tussock'], front: ['carex_testacea'], edge: 'carex_testacea', drift: 2.2 }],
       [[[10.2, -10.4], [14.2, -10.6], [14.2, -3.2], [11.2, -2.6], [10, -5.6]], 'arch_subtropical', 'Pool planting',
         { focal: [['nikau', 12.7, -9.2], ['nikau', 13.3, -6.4], ['nikau', 12.4, -4.2]], back: ['silver_spear', 'platts_black'], mid: ['rengarenga'], front: ['carex_testacea'], edge: 'rengarenga', drift: 1.8 }],
       [[[-14.3, -3.6], [-12.2, -3.6], [-11.6, 0], [-12.4, 4.6], [-14.3, 5.4]], 'bush_understory', 'West border, fern glade',
@@ -87,7 +87,7 @@ const DESIGN = {
     },
     beds: [
       [[[3.2, -14.2], [8, -14.2], [14.2, -14.2], [14.2, -10.8], [8, -9.8], [3.4, -10.6]], 'tui_sanctuary', 'Back border, bird garden',
-        { focal: [['pohutukawa', 9.6, -12.4]], back: ['harakeke', 'kakabeak'], mid: ['koromiko', 'toetoe'], front: ['carex_testacea'], edge: 'carex_testacea', drift: 2.2 }],
+        { focal: [['pohutukawa', 9.6, -12.4]], back: ['harakeke', 'kakabeak'], mid: ['koromiko', 'red_tussock'], front: ['carex_testacea'], edge: 'carex_testacea', drift: 2.2 }],
       [[[4.6, -8.6], [9.6, -9.2], [12.6, -6.4], [10.6, -3], [6.4, -3.6]], 'coastal_native', 'Coastal planting',
         { focal: [['tikouka', 8.8, -5.8], ['tikouka', 10.2, -7.0]], back: ['harakeke', 'oioi'], mid: ['koromiko', 'rengarenga'], front: ['libertia'], edge: 'carex_testacea', drift: 1.8 }],
       [[[-14.3, -3.6], [-12.2, -3.6], [-11.6, 0], [-12.4, 4.6], [-14.3, 5.4]], 'bush_understory', 'West border, fern glade',
@@ -127,20 +127,24 @@ export function initPaintShowpiece(ctx) {
   const bushSets = ctx.heroEnv?.boundary?.lod || [];
   engine.lodListeners = [(f, p, k) => { carpet.updateLOD(f, p, k); for (const s of bushSets) s.update(f, p, k); }];
   const fenceRoot = ctx.heroEnv?.boundary?.group;
-  const mergeFence = () => { if (fenceRoot) mergeByMaterial(fenceRoot, { keep: o => o.isInstancedMesh || o.name === 'paint-hills' || !!o.parent?.userData?.lod }); };
+  // phones: only trees, the house and the bigger features cast shadows
+  const shadowMin = small ? 1.2 : 0.22;
+  const mergeFence = () => { if (fenceRoot) mergeByMaterial(fenceRoot, { minShadowRadius: small ? 1e9 : 0.22, keep: o => o.isInstancedMesh || o.name === 'paint-hills' || !!o.parent?.userData?.lod }); };
+  if (small) { const edging = engine.rebuildEdgingMeshes.bind(engine); engine.rebuildEdgingMeshes = (...a) => { const r = edging(...a); engine.edgingGroup.traverse(o => { o.castShadow = false; }); return r; }; }
   // the house and deck: hundreds of parts, a handful of materials
-  const mergeHouse = () => { mergeByMaterial(archEngine.group); if (deckContext?.group) mergeByMaterial(deckContext.group); };
+  const mergeHouse = () => { mergeByMaterial(archEngine.group, { minShadowRadius: small ? 1.5 : 0.22 }); if (deckContext?.group) mergeByMaterial(deckContext.group, { minShadowRadius: shadowMin }); };
   const build = archEngine.buildPreset.bind(archEngine);
   archEngine.buildPreset = id => { const r = build(id); mergeHouse(); return r; };
   // the pool: coping, tiles and the glass fence (the water surface stays its own mesh: it is picked and rippled)
-  const mergePool = () => mergeByMaterial(poolEngine.group, { keep: o => o === poolEngine.waterMesh });
+  const mergePool = () => mergeByMaterial(poolEngine.group, { minShadowRadius: shadowMin, keep: o => o === poolEngine.waterMesh });
   const rebuildPool = poolEngine.rebuild.bind(poolEngine);
   poolEngine.rebuild = (...a) => { const r = rebuildPool(...a); mergePool(); return r; };
   const mount = propsEngine._mountProp.bind(propsEngine);
   propsEngine._mountProp = item => {
     mount(item);
     const g = propsEngine._meshes.get(item.id);
-    if (g && item.typeId !== 'bollard_light') mergeByMaterial(g);
+    if (g && item.typeId !== 'bollard_light') mergeByMaterial(g, { minShadowRadius: shadowMin });
+    else if (g && small) g.traverse(o => { o.castShadow = false; });
   };
 
   // ---- bloom layer, derived from the planted list so undo / rub out / reset stay in step

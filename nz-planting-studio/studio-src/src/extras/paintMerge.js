@@ -4,6 +4,14 @@ import { Matrix4, Mesh } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const sig = (g) => Object.keys(g.attributes).sort().join(',') + (g.index ? '|i' : '|n');
+// two plain materials with the same settings draw the same: merge across them (node materials: only themselves)
+const hex = (c) => (c && c.isColor ? c.getHexString() : '');
+const id = (t) => (t ? t.uuid : '');
+function matKey(m) {
+  if (m.isNodeMaterial || m.onBeforeCompile?.toString().length > 20) return m.uuid;
+  return [m.type, hex(m.color), m.roughness, m.metalness, id(m.map), id(m.normalMap), id(m.roughnessMap), id(m.emissiveMap), hex(m.emissive), m.emissiveIntensity,
+    m.transparent, m.opacity, m.side, m.vertexColors, m.envMapIntensity, m.alphaTest, m.depthWrite, m.polygonOffset, m.normalScale?.x, m.wireframe].join('|');
+}
 
 // Merge the meshes under `root` (relative to root) by material. Meshes with array materials, instanced meshes and
 // anything in `keep` are left alone. Returns the number of meshes removed.
@@ -24,7 +32,7 @@ export function mergeByMaterial(root, { keep = () => false, minShadowRadius = 0.
     }
   });
   for (const pc of pieces) {
-    const k = pc.mat.uuid + '|' + sig(pc.geo) + '|' + pc.o.castShadow + pc.o.receiveShadow;
+    const k = matKey(pc.mat) + '|' + sig(pc.geo) + '|' + pc.o.castShadow + pc.o.receiveShadow;
     (buckets.get(k) || buckets.set(k, []).get(k)).push(pc);
   }
   let removed = 0;

@@ -1,4 +1,4 @@
-// GENERATED from agency-home/hero/scene.js (sha256 da1e0388c4e5ee1b) by agency-home/showcase/tools/derive-house.mjs.
+// GENERATED from agency-home/hero/scene.js (sha256 aa041f652508b188) by agency-home/showcase/tools/derive-house.mjs.
 // Do not edit by hand: change scene.js or the patch list, then re-run the script. 37 patches.
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 import { GLTFLoader } from '/pavilion/vendor/GLTFLoader.js';
@@ -943,15 +943,15 @@ function nzLeaf(b, at, dir, len, wid, c0, c1, tip, far) {
 
 // A pōhutukawa flower head: a dome of crimson stamens (thin radiating blades with paler tips), the brush that
 // reads as a red pom-pom from across the garden.
-function stamenBrush(b, at, up, rad, n, cBase, cTip, cAnther, tip, rand) {
+function stamenBrush(b, at, up, rad, n, cBase, cTip, cAnther, tip, rand, wk = 0.3) {
   const [u, v] = basis(up);
   const i0 = b.addVertex(at.x, at.y, at.z, up.x, up.y, up.z, cBase, tip, 2);
   for (let k = 0; k < n; k++) {
     const a = k * 2.39996 + rand() * 0.4, el = Math.acos(1 - (k + 0.5) / n * 0.95);
     const dir = up.clone().multiplyScalar(Math.cos(el)).addScaledVector(u, Math.sin(el) * Math.cos(a)).addScaledVector(v, Math.sin(el) * Math.sin(a)).normalize();
-    const [s] = basis(dir), len = rad * (0.75 + rand() * 0.4), w = rad * 0.3;
+    const [s] = basis(dir), len = rad * (0.75 + rand() * 0.4), w = rad * wk;
     const end = at.clone().addScaledVector(dir, len);
-    const i1 = b.addVertex(end.x + s.x * w, end.y + s.y * w, end.z + s.z * w, dir.x, dir.y, dir.z, k % 3 === 0 ? cAnther : cTip, tip, 2);
+    const i1 = b.addVertex(end.x + s.x * w, end.y + s.y * w, end.z + s.z * w, dir.x, dir.y, dir.z, k % 4 === 0 ? cAnther : cTip, tip, 2);
     const i2 = b.addVertex(end.x - s.x * w, end.y - s.y * w, end.z - s.z * w, dir.x, dir.y, dir.z, cTip, tip, 2);
     b.addTri(i0, i1, i2);
   }
@@ -1024,21 +1024,21 @@ function buildPohutukawa(b, H, W, rand, lod = 0) {
   // each twig end carries a leafy spray about 0.8 m across: leaves fanned over a half dome facing out of the crown
   const onTip = (at, dir, tip) => {
     const out = at.clone().sub(crownC).normalize(), [u, v] = basis(out);
-    const n = far ? 9 : 20, len = far ? 0.34 : 0.27;
+    const n = far ? 9 : 16, len = far ? 0.34 : 0.25;
     for (let k = 0; k < n; k++) {
       const a = k * 2.39996 + rand() * 0.5, el = Math.acos(1 - (k + 0.5) / n * 1.1);
       const ld = out.clone().multiplyScalar(Math.cos(el)).addScaledVector(u, Math.sin(el) * Math.cos(a)).addScaledVector(v, Math.sin(el) * Math.sin(a)).add(V3(0, 0.25, 0)).normalize();
       const shade = 0.84 + rand() * 0.3, down = Math.max(0, -ld.y);
       const c0 = leaf0.clone().multiplyScalar(shade), c1 = leaf1.clone().multiplyScalar(shade).lerp(under, Math.min(1, down * 1.1 + (rand() < 0.18 ? 0.45 : 0)));
       const at2 = at.clone().addScaledVector(ld, 0.06 + rand() * 0.12);
-      nzLeaf(b, at2, ld, len * (0.8 + rand() * 0.4), len * 0.22, c0, c1, tip, true);
+      nzLeaf(b, at2, ld, len * (0.8 + rand() * 0.4), len * 0.22, c0, c1, tip, far);
     }
     if (rand() < 0.72) {
       const fl = far ? 2 : 3;
       for (let f = 0; f < fl; f++) {
         const a = rand() * Math.PI * 2, r = 0.12 + rand() * 0.22;
         const at2 = at.clone().addScaledVector(out, 0.07 + rand() * 0.08).addScaledVector(u, Math.cos(a) * r).addScaledVector(v, Math.sin(a) * r);
-        stamenBrush(b, at2, out.clone().add(V3(0, 0.9, 0)).normalize(), far ? 0.21 : 0.16, far ? 7 : 10, red0, red1, anther, Math.min(0.7, tip + 0.04), rand);
+        stamenBrush(b, at2, out.clone().add(V3(0, 0.9, 0)).normalize(), far ? 0.21 : 0.15, far ? 7 : 14, red0, red1, anther, Math.min(0.7, tip + 0.04), rand, far ? 0.3 : 0.17);
       }
     }
   };

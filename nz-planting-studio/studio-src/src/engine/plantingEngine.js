@@ -222,7 +222,8 @@ class PlantingEngine {
         pool.far = far;
         pool.lod = new LodSet(mesh, far, ["aInstVar", "aInstRoot"], MAX_PER_SPECIES);
         // near detail out to a distance that grows with the plant
-        pool.nearDist = Math.min(30, Math.max(6, plant.matureHeight * 3.4 + 5));
+        pool.nearDist = Math.min(24, Math.max(6, plant.matureHeight * 2.4 + 5));
+        if (compact && plant.matureHeight < 1) pool.nearDist = 0; // phones: low plants only ever need the light shape
         pool.radius = Math.max(plant.matureSpread * 0.65, plant.matureHeight * 0.75);
       }
       this.speciesMeshes.set(plant.id, pool);
