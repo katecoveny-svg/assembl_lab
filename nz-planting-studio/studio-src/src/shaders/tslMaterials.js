@@ -11,7 +11,9 @@ function createSharedUniforms() {
     uWindDir: uniform(new Vector2(0.82, 0.57)),
     uSunDir: uniform(new Vector3(0.45, 0.72, -0.52).normalize()),
     uPhotoMode: uniform(0),
-    uModelMode: uniform(0)
+    uModelMode: uniform(0),
+    // paint studios: mown stripes and broad tonal drift on the lawn (0 keeps the plain v9.2 lawn)
+    uLawnRich: uniform(document.documentElement.classList.contains('pui') ? 1 : 0)
   };
 }
 function createBotanicalCardMaterial(plant, atlasTex, shared, speciesTintHex = "#ffffff") {
@@ -230,7 +232,16 @@ function createTerrainNodeMaterial(splatTexA, splatTexB, splatTexC, surfaceTextu
     const wA = texture(splatTexA, st);
     const wB = texture(splatTexB, st);
     const wC = texture(splatTexC, st);
-    const c0Lawn = texture(surfaceTextures.lawn, tiledUV).rgb;
+    const c0LawnBase = texture(surfaceTextures.lawn, tiledUV).rgb;
+    const lawnRich = shared && shared.uLawnRich ? shared.uLawnRich : float(0);
+    const lawnXZ = vec2(positionWorld.x, positionWorld.z);
+    const stripe = smoothstep$1(float(-0.3), float(0.3), sin(positionWorld.x.add(positionWorld.z.mul(0.22)).mul(2.4))).mul(2).sub(1);
+    const lawnN1 = mx_noise_float(lawnXZ.mul(0.33));
+    const lawnN2 = mx_noise_float(lawnXZ.mul(0.07)).mul(0.5).add(0.5);
+    const lawnTone = mix(vec3(0.88, 0.98, 0.95), vec3(1.07, 1.03, 0.84), lawnN2).mul(float(1).add(stripe.mul(0.065)).add(lawnN1.mul(0.08)));
+    const lawnCol = c0LawnBase.mul(lawnTone);
+    const lawnLum = dot(lawnCol, vec3(0.3, 0.59, 0.11));
+    const c0Lawn = mix(c0LawnBase, mix(vec3(lawnLum), lawnCol, 0.82), lawnRich);
     const uModelIvory = uniform(new Color(16250354));
     const uModelGrid = uniform(new Color(14209996));
     const uModelMajor = uniform(new Color(12959670));

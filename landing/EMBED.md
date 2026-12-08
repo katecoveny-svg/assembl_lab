@@ -126,3 +126,50 @@ only; which Māori name belongs to which star stays held for cultural review (`S
 
 Checks: `/matariki-sky/?embed=hero&still=0.5` holds the move-in at t = 0.5 with everything drawn and no motion
 (`&path=fly&still=0.9` holds the 3D turn).
+
+---
+
+# Paint studios (landscape, house pool and garden, architecture): hero embed contract
+
+Pages, one per studio (the real tools, not a homepage-only scene):
+
+- `/nz-planting-studio/paint-studio.html?studio=landscape&embed=hero`: a native garden in bloom
+- `/nz-planting-studio/paint-studio.html?studio=combined&embed=hero`: house, pool and garden
+- `/nz-planting-studio/paint-studio.html?studio=architecture&embed=hero`: a house on its site
+
+(or the same paths on `https://lab.assembl.co.nz`). Add `&quality=low` on phones: lower pixel ratio, smaller
+shadow map, fewer groundcover flowers.
+
+What it shows: the studio's own opening design, picture only. No toolbar, panels, estimate, words or footer, and no
+credit line (everything is drawn in code; the sky is a CC0 Poly Haven derivative that needs no on-screen credit). It
+is drawn live, not a photograph; say so near it if the page around it does not. The frame fills whatever box you give
+it (no scroll of its own, `overflow:hidden`); the page background is transparent behind the poster.
+
+Loading: a poster (`/paint-studio/posters/<studio>-wide.webp`, or `-tall.webp` when the frame is 4:5 or taller, about
+40 to 120 KB) paints first as the page background; the WebGL scene fades in over it once three frames have drawn. All
+up about 3.2 MB (the studio page with three.js inlined, about 1.45 MB, plus the plant photo atlases), all static and
+same-origin. If WebGL fails the poster stays. Load the iframe lazily or just before it scrolls into view.
+
+## Messages
+
+Parent → iframe: `{ type: 'assembl-hero-scroll', t }`, `t` from 0 to 1 (clamped). The scene eases towards the newest
+`t` (so a fast flick still reads as one slow, smooth camera move), and every part of it is a pure function of `t`, so
+scrolling back runs it backwards. Add `snap: true` to jump straight to `t` (for stills). Same allowed origins as the
+LiDAR flight: `assembl.co.nz`, `*.assembl.co.nz`, `*.pages.dev`, `*.assembl-studio.workers.dev`, `localhost`,
+`127.0.0.1`.
+
+Iframe → parent: `{ type: 'assembl-hero-ready', app: 'paint-studio', studio }` once the scene has drawn (sent once,
+target `'*'`).
+
+The iframe takes no pointer input in this mode, so the page behind it scrolls normally. Rendering pauses while the
+iframe's document is hidden.
+
+| t | landscape | combined (house, pool and garden) | architecture |
+|---|---|---|---|
+| 0.00 | high over the bare beds, plants just planted, early spring | high over the site, no house yet | high over the cleared site |
+| 0.00–0.60 | the garden grows in: plants mature, the groundcover and flowers open, the month runs to December | the house assembles (floor and deck first, walls and glazing, roof last) by about t = 0.36, then the garden grows in | the house assembles piece by piece: floor and deck, walls, glazing and interior, roof last; finished by t ≈ 0.56 |
+| 0.60 | the finished garden, the studio's opening design | the finished design | the finished house in its garden |
+| 1.00 | down at eye level among the beds | down by the pool | at the terrace, close to the glass |
+
+Checks: `?studio=<studio>&embed=hero&still=0.5` holds `t = 0.5` with no wind or birds (for stills); `&t=0.5` holds the
+same pose but keeps the wind.

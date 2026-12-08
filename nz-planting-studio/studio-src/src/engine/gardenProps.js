@@ -1,4 +1,5 @@
 // Regenerated from the live studio-v9.2 bundle (see studio-src/README.md).
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BoxGeometry, BufferAttribute, CircleGeometry, Color, CylinderGeometry, DodecahedronGeometry, DoubleSide, Group, IcosahedronGeometry, LatheGeometry, Mesh, MeshStandardMaterial, PointLight, RingGeometry, TorusGeometry, Vector2 } from 'three';
 
 const NZ_GARDEN_PROPS = [{
@@ -74,7 +75,11 @@ function seededRand(seed) {
 }
 function createSculptedBoulder(radius, seed) {
   const rand2 = seededRand(seed);
-  const geo = new IcosahedronGeometry(radius, 3);
+  // indexed, so the normals come out smooth (the plain icosahedron is faceted and read low-poly)
+  let geo = new IcosahedronGeometry(radius, 4);
+  geo.deleteAttribute("normal");
+  geo.deleteAttribute("uv");
+  geo = mergeVertices(geo);
   const pos = geo.attributes.position;
   const col = new Float32Array(pos.count * 3);
   const baseCol = new Color("#464a4c");

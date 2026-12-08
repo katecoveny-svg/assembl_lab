@@ -11,3 +11,14 @@ Round 2: the landscape and combined studios now run on the Landscape & Pool Stud
 paint-studio/make-v9-page.mjs from studio-v9.2.html; the calm UI is paint-studio/v9-ui.mjs + v9-skin.css.
 
 Round 3: studio-v9.2.html is rebuilt from studio-src (Vite, three r187). The boundary hedge is now code-built native bush (nzFlora.js) with soft hills; the architecture studio is paint-studio.html?studio=architecture on the v9.2 house.
+
+Round 4 (feat/paint-studios-r4): calm UI and showpiece pass.
+- UI tokens, plum glass and type from the lab's shared sheet /lab/ui/assembl-lab.css (assembl, the homepage's own values).
+- Swatch pictures reuse the studio's existing plant photo atlases (nz-planting-studio/study-assets/plant-atlas-*.webp),
+  its procedural surface textures (studio-src/src/textures/proceduralTextures.js) and cedar.webp; features, pools,
+  fences and house designs are simple SVG drawings written for this page. No new third-party assets.
+- Groundcover and flower layer (studio-src/src/extras/bloomCarpet.js): flower geometry lifted from the assembl homepage
+  meadow (agency-home/hero/meadow.js, assembl's own code), re-coloured to a NZ palette. Visual only; not in the plant list or cost.
+- Sky: the studio's existing coastal-sky.webp (a tone-mapped derivative of Kloofendal 38d Partly Cloudy Pure Sky,
+  Poly Haven, CC0; see nz-planting-studio/FOLIAGE-NOTES.md), re-graded in the page to a clearer blue.
+- Boulders: the same sculpted method, now on an indexed mesh (three.js BufferGeometryUtils.mergeVertices, MIT) so they shade smooth.
