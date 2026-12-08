@@ -213,7 +213,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 30px
 /* embed (?embed=hero): sky only, keep credit line */
 .embed body { overflow: hidden; }
 .embed .stage { height: 100svh; max-height: none; min-height: 0; }
-.embed .title-card, .embed .nine-legend, .embed .bar-actions, .embed .dock, .embed .sheet, .embed .foot, .embed .skip, .embed .hud, .embed .flying { display: none !important; }
+.embed .title-card, .embed .nine-legend, .embed .bar-actions, .embed .dock, .embed .sheet, .embed .foot, .embed .skip, .embed .hud, .embed .flying, .embed .hint { display: none !important; }
 .embed .stage-bar { left: 12px; right: 12px; bottom: 10px; }
 .embed .stage-meta { text-align: left; }
 .embed .credit { display: block; font-size: 10px; }

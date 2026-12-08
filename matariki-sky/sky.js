@@ -308,6 +308,31 @@ function tourPose(t) {
 }
 // embed scroll: 0 the wide sky, 1 in among the nine stars
 function scrollPose(t) { const w = widePose(); return S.mat && S.mat.now.altitude > 3 ? zoomIn(w, closePose(), t) : w; }
+// embed scroll with &path=fly (the assembl homepage): the same move in (t 0 to 0.5), then out along the line of sight
+// to the cluster as the ground and sky fade (the Cluster in 3D flight, t 0.5 to 0.72), then a slow turn to show its
+// depth (t 0.72 to 1). Every pose is a function of t alone, so scrolling back runs it in reverse.
+const FLY = EMBED && Q.get('path') === 'fly', FLY_IN = 0.5, FLY_OUT = 0.72, FLY_TURN = 56 * DEG;
+function embedMode(m) { if (S.mode !== m) { S.mode = m; document.body.dataset.mode = m; } }
+function flyEmbed(t) {
+  if (!sky || !S.mat || S.mat.now.altitude <= 3 || t <= FLY_IN) {
+    embedMode('sky'); if (S.fade !== 1) setTransit(1, 7.2);
+    const p = scrollPose(Math.min(1, t / FLY_IN)); S.az = (p.az + 360) % 360; S.alt = p.alt; S.fov = p.fov;
+    return;
+  }
+  if (t < FLY_OUT) {
+    embedMode('flying');
+    const k = (t - FLY_IN) / (FLY_OUT - FLY_IN), c = closePose();
+    const from = { target: hor2eq(sky, c.az, c.alt), up: sky.zen.clone(), fov: c.fov }, end = orbitPose(0, 0.08, nearR());
+    const ta = smooth(0, 0.22, k), tb = ease(Math.min(1, Math.max(0, (k - 0.22) / 0.78)));
+    const D0 = end.pos.length(), dist = D0 * (Math.exp(5 * tb) - 1) / (Math.exp(5) - 1);
+    applyPose({ pos: U.clone().multiplyScalar(dist), target: tb > 0 ? C.clone() : from.target.clone().lerp(U, ta).normalize(),
+      up: from.up.clone().lerp(end.up, smooth(0.22, 0.6, k)).normalize(), fov: from.fov + (end.fov - from.fov) * Math.max(ta * 0.5, tb) });
+    setTransit(1 - smooth(0.02, 0.2, k), 7.2 + 4.0 * tb);
+    return;
+  }
+  embedMode('space'); if (S.fade !== 0) setTransit(0, 11.2);
+  S.th = FLY_TURN * ease((t - FLY_OUT) / (1 - FLY_OUT)); S.ph = 0.08; S.r = nearR();
+}
 
 /* ── shaders ─────────────────────────────────────────────────────────────── */
 const SU = {       // uniforms shared by every sky layer
@@ -1201,7 +1226,7 @@ function frame(now) {
       S.ph = 0.08 + Math.sin(now * 0.00022) * 0.14;
     }
     if (S.mode === 'sky' && sky) {
-      if (S.scrollT != null) { const p = scrollPose(S.scrollT); S.az = p.az; S.alt = p.alt; S.fov = p.fov; }
+      if (S.scrollT != null) { if (!FLY) { const p = scrollPose(S.scrollT); S.az = p.az; S.alt = p.alt; S.fov = p.fov; } }
       else if (S.auto) {
         S.tourT = (S.tourT + dt / TOUR_S) % 1;
         let p = tourPose(S.tourT);
@@ -1215,6 +1240,7 @@ function frame(now) {
     }
     needs = true;
   } else { SU.uAsm.value = still && Q.has('asm') ? Math.min(1, Math.max(0, +Q.get('asm') || 0)) : 1; SU.uTwinkle.value = 0; if (still) SU.uTime.value = 12.5; }
+  if (FLY && S.scrollT != null && S.flyT !== S.scrollT) { S.flyT = S.scrollT; flyEmbed(S.scrollT); needs = true; }
   if (flight) { flightFrame(now); needs = true; }
   else if (!needs) return;
   if (!flight) {
@@ -1248,7 +1274,7 @@ function setupEmbed() {
     if (!ORIGIN_OK(e.origin) || !e.data || e.data.type !== 'assembl-hero-scroll') return;
     const t = Math.min(1, Math.max(0, +e.data.t || 0));
     S.auto = false; S.scrollT = t; needs = true;
-    if (reduced() && sky) { const p = scrollPose(t); S.az = p.az; S.alt = p.alt; S.fov = p.fov; }
+    if (reduced() && sky && !FLY) { const p = scrollPose(t); S.az = p.az; S.alt = p.alt; S.fov = p.fov; }
   });
 }
 
@@ -1288,6 +1314,7 @@ async function start() {
     if (wantSky) {
       setMode('sky');
       if (STILL != null && sky) { const p = EMBED ? scrollPose(STILL) : tourPose(STILL); S.az = (p.az + 360) % 360; S.alt = p.alt; S.fov = p.fov; }
+      if (FLY && STILL != null) { S.auto = false; S.scrollT = STILL; }
       for (const k of ['az', 'alt', 'fov']) if (Q.has(k) && isFinite(+Q.get(k))) { S[k] = +Q.get(k); S.auto = false; }
     } else {
       S.r = nearR();

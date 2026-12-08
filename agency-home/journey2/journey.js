@@ -1,6 +1,7 @@
-// assembl homepage journey (r11). One scroll-tied spine, one offer per world:
+// assembl homepage journey (r12). One scroll-tied spine, one offer per world:
 // 01 cave (interactive 3D) -> 02 garden (landscape, planting, pools) -> 03 the house assembles from its set-out (architecture)
-// -> 04 inside (walk-throughs) -> 05 aquarium (craft and live detail) -> paper: 06 strategy/creative/digital, start.
+// -> 04 inside (walk-throughs) -> 05 aquarium (craft and live detail) -> paper: 06 strategy/creative/digital
+// -> 07 the ending at night: the lab's Matariki sky, pinned on the paper and driven by scroll like the cave -> start.
 // Everything on screen is a function of scroll position (damped, reversible; native scroll, no scroll-jacking).
 // Rules: posters first; one live scene renders at a time; the next one is prewarmed (loaded, paused).
 //
@@ -15,6 +16,8 @@ const ramp = (v, a, b) => clamp((v - a) / (b - a));
 const win = (v, a, b, c, d) => ramp(v, a, b) * (1 - ramp(v, c, d));
 
 const QS = new URLSearchParams(location.search);
+// the Matariki sky comes from the lab. For local checks only, ?labsky=http://127.0.0.1:<port> points it at a local copy.
+const SKY_LAB = /^http:\/\/(localhost|127\.0\.0\.1):\d{2,5}$/.test(QS.get('labsky') || '') ? QS.get('labsky') : LAB;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const saveData = !!(navigator.connection && navigator.connection.saveData);
 const hasGL = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
@@ -56,10 +59,13 @@ const SCENES = {
   // the tank has no ready message, so the page watches it (same origin): its own loading panel is taken down only once the
   // tank has drawn a few frames. Until then the still of the tank stays up, so the chapter is never a black screen.
   tank: { layer: $('layer-tank'), origin: location.origin, src: () => `/aquarium/?rec${phone ? '&low=1' : ''}`, msg: () => null, readyType: 'none', showOnLoad: 0, title: 'A planted aquarium, drawn live',
-    readyWhen: (f) => { const d = f.contentDocument; if (!d || !d.querySelector('canvas')) return false; const l = d.getElementById('loading'); return !l || l.classList.contains('out'); } }
+    readyWhen: (f) => { const d = f.contentDocument; if (!d || !d.querySelector('canvas')) return false; const l = d.getElementById('loading'); return !l || l.classList.contains('out'); } },
+  // 07: the lab's Matariki sky. path=fly: t 0 to 0.5 moves in from the wide sky over the water, 0.5 to 0.8 flies out to the
+  // cluster, 0.8 to 1 turns it (landing/EMBED.md). It paints its own still first, so it may show before its ready message.
+  sky: { layer: $('layer-sky'), origin: SKY_LAB, src: () => `${SKY_LAB}/matariki-sky/?embed=hero&path=fly`, msg: (t) => ({ type: 'assembl-hero-scroll', t }), readyType: 'assembl-hero-ready', showOnLoad: 4000, title: 'The Matariki star cluster, drawn live in your browser' }
 };
 let live = null;          // name of the scene that should be live (rendering)
-const lastT = { cave: -1, house: -1 };
+const lastT = { cave: -1, house: -1, sky: -1 };
 
 function mount(name, t) {
   const S = SCENES[name];
@@ -71,7 +77,7 @@ function mount(name, t) {
   S.frame = f; S.ready = false; lastT[name] = -1;
   f.addEventListener('load', () => {
     if (S.frame !== f) return;
-    send(name, t, true);
+    send(name, t, true); request();   // and the next frame sends where the page is now
     if (S.showOnLoad) setTimeout(() => { if (S.frame === f) { f.classList.add('ready'); S.ready = true; } }, S.showOnLoad);
     if (S.readyWhen) {
       const t0 = performance.now();
@@ -154,17 +160,25 @@ const RAIL = [...document.querySelectorAll('[data-rail]')].map((el, i) => {
   const k = el.querySelector('.chap-k span'); if (k) k.textContent = num;
   const btn = document.createElement('button'), n = document.createElement('span'), label = document.createElement('em');
   btn.type = 'button'; n.textContent = num; label.textContent = el.dataset.rail; btn.append(n, label);
-  btn.addEventListener('click', () => goTo(chap ? (chap.a === 0 ? 0 : (chap.a + FADE * 1.3) * trackMax()) : el.getBoundingClientRect().top + scrollY));
+  btn.addEventListener('click', () => goTo(chap ? (chap.a === 0 ? 0 : (chap.a + FADE * 1.3) * trackMax()) : el.getBoundingClientRect().top + scrollY + (+el.dataset.railAt || 0) * Math.max(0, el.offsetHeight - innerHeight)));
   if (chaptersNav) chaptersNav.appendChild(btn);
   return { el, chap, btn, top: 1e9 };
 });
 const layers = { cave: SCENES.cave.layer, house: SCENES.house.layer, tank: SCENES.tank.layer };
 const tankCredit = $('tank-credit');
+// 07 the Matariki sky (on the paper): its section, the two veils, the panel and the still's credit line
+const skySec = $('matariki'), skyVeil = $('sky-veil'), skyPlum = $('sky-plum'), skyPanel = $('sky-panel'), skyCredit = $('sky-credit');
+let skyTop = 1e9, skyH = 1;
+// day into night: chalk (the band above) through rose and plum to ink
+const DUSK = ['#F5F1F2', '#d9c3c8', '#916A70', '#654A4E', '#240B21', '#0b0609'].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+const dusk = (k) => { const x = clamp(k) * (DUSK.length - 1), i = Math.min(DUSK.length - 2, Math.floor(x)), f = x - i, a = DUSK[i], b = DUSK[i + 1]; return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * f)).join(',')})`; };
+let skyVeilBg = '', skyO = { veil: -1, plum: -1, panel: -1 };
 
 // scroll-assembled pieces of the paper sections (headings, columns): each eases into place as it rises into view
 const asm = [...document.querySelectorAll('.asm')].map((el) => ({ el, i: parseFloat(el.style.getPropertyValue('--i')) || 0, top: 0, k: -1 }));
 function measure() {
   for (const r of RAIL) if (!r.chap) r.top = r.el.getBoundingClientRect().top + scrollY;
+  if (skySec) { skyTop = skySec.getBoundingClientRect().top + scrollY; skyH = skySec.offsetHeight; }
   for (const a of asm) { const tf = a.el.style.transform; a.el.style.transform = ''; a.top = a.el.getBoundingClientRect().top + scrollY; a.el.style.transform = tf; a.k = -1; }
   // the nav anchors sit where their chapter's panel is fully in
   for (const el of track.querySelectorAll('[data-anchor]')) { const c = CHAPS.find((x) => x.id === el.dataset.anchor); if (c) el.style.top = `${Math.round((c.a + FADE * 1.3) * trackMax())}px`; }
@@ -251,6 +265,35 @@ function frame() {
   if (SCENES.cave.frame) send('cave', caveT(pRaw));
   if (SCENES.house.frame) send('house', houseS(uRaw));
   pauseHouse(live !== 'house');   // after the position: a scene coming back from a pause starts where the page is
+
+  // 07 the ending at night. z counts viewport heights from the moment the section's top comes up at the bottom of the
+  // screen; the pin sticks at z = 1 and holds for L more. The day darkens into night (z 0 to 1.25), the stars come
+  // through (1.2 to 1.5), the sky moves in, flies out and turns (t), and plum rises over it into the close (last 12%).
+  if (skySec) {
+    const z = (ys + vh - skyTop) / vh, L = Math.max(0.5, skyH / vh - 1), q = clamp((z - 1) / L);
+    const e = clamp(z), k2 = ramp(z, 1, 1.25);
+    const bg = `linear-gradient(180deg, ${dusk(k2)} 0px, ${dusk(0.92 * e + 0.08 * k2)} ${Math.max(1, Math.round(e * vh))}px)`;
+    if (bg !== skyVeilBg) { skyVeilBg = bg; skyVeil.style.background = bg; }
+    const vo = Math.round((1 - ease(ramp(z, 1.2, 1.5))) * 1000) / 1000;
+    if (vo !== skyO.veil) { skyO.veil = vo; skyVeil.style.opacity = vo; skyVeil.style.visibility = vo > 0 ? 'visible' : 'hidden'; }
+    const po = Math.round(ease(ramp(q, 0.88, 1)) * 1000) / 1000;
+    if (po !== skyO.plum) { skyO.plum = po; skyPlum.style.opacity = po; }
+    // the panel comes in as the stars come through and goes before the plum
+    const kin = ease(ramp(z, 1.35, 1.6)), kout = ease(ramp(q, 0.8, 0.88)), o = Math.round(kin * (1 - kout) * 1000) / 1000;
+    if (o !== skyO.panel) {
+      skyO.panel = o; skyPanel.style.opacity = o; skyPanel.style.visibility = o > 0.004 ? 'visible' : 'hidden'; skyPanel.style.pointerEvents = o > 0.5 ? 'auto' : 'none';
+      skyPanel.style.transform = reduced ? '' : `translate3d(0, ${((1 - kin) * 18 - kout * 18).toFixed(1)}px, 0)`;
+    }
+    const skyT = ramp(z, 1.3, 1 + L * 0.9);
+    // the live sky is mounted while the visitor is still above it (desktop: during the aquarium; phone: once the stage is
+    // behind, so two scenes never load together). It loads, and draws behind the veil, before the stars come through.
+    if (LIVE && liveAllowed) {
+      if (scrollY > trackH - vh * (phone ? 0.35 : 1.4)) mount('sky', skyT);
+      else if (scrollY < trackH - vh * 2.2) unmount('sky');
+    }
+    if (SCENES.sky.frame) send('sky', skyT);
+    skyCredit.classList.toggle('off', !!SCENES.sky.ready);
+  }
 
   const liveOn = ((live === 'house' && SCENES.house.ready && mix >= 1) || (live === 'tank' && SCENES.tank.ready));
   liveLabel.classList.toggle('on', liveOn && !pastTrack);

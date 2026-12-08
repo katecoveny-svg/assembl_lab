@@ -11,11 +11,11 @@
   <link rel="preload" as="image" href="/journey2/cave.jpg" fetchpriority="high" />
   <link rel="dns-prefetch" href="https://lab.assembl.co.nz" />
   <link rel="preconnect" href="https://lab.assembl.co.nz" />
-  <link rel="modulepreload" href="/journey2/journey.js?v=20261208r11" />
+  <link rel="modulepreload" href="/journey2/journey.js?v=20261208r12" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" />
-  <link rel="stylesheet" href="/journey2/journey.css?v=20261208r11" />
+  <link rel="stylesheet" href="/journey2/journey.css?v=20261208r12" />
   <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
@@ -142,6 +142,29 @@
       </div>
     </section>
 
+    <!-- The ending at night: the lab's own Matariki sky (lab.assembl.co.nz/matariki-sky, ?embed=hero&path=fly), driven by
+         scroll like the cave. The day darkens into it from the band above and it fades into the plum close below.
+         Poster first (the sky's own still); the live sky is mounted by the script while the visitor is still above. -->
+    <section class="sky-chap" id="matariki" data-rail="Showpieces" data-rail-at="0.2" aria-labelledby="sky-h">
+      <div class="sky-pin">
+        <div class="sky-layer" id="layer-sky" aria-hidden="true">
+          <picture>
+            <source media="(max-aspect-ratio: 1/1)" srcset="/journey2/sky-tall.webp" />
+            <img class="poster" src="/journey2/sky-wide.webp" alt="" loading="lazy" decoding="async" />
+          </picture>
+        </div>
+        <p class="sky-credit mono" id="sky-credit">A still of the live sky. Not a photograph. · Stars: HYG v4.4 and Gaia DR3, CC BY-SA.</p>
+        <div class="sky-veil" id="sky-veil" aria-hidden="true"></div>
+        <div class="sky-plum" id="sky-plum" aria-hidden="true"></div>
+        <article class="chap glass sky-panel" id="sky-panel">
+          <p class="mono chap-k"><span>07</span> Showpieces</p>
+          <h2 id="sky-h">Matariki, rising over Aotearoa.</h2>
+          <p class="chap-p">Real star catalogues, drawn live in your browser, for places and nights across Aotearoa.</p>
+          <div class="chap-actions"><a class="btn btn-light" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a><a class="quiet" href="https://lab.assembl.co.nz/matariki-sky/">Open the Matariki sky <span aria-hidden="true">→</span></a></div>
+        </article>
+      </div>
+    </section>
+
     <section class="close" id="start" aria-labelledby="start-h">
       <div class="close-inner asm">
         <p class="mono chap-k">Start a project</p>
@@ -156,6 +179,6 @@
     </section>
   </main>
 
-  <script type="module" src="/journey2/journey.js?v=20261208r11"></script>
+  <script type="module" src="/journey2/journey.js?v=20261208r12"></script>
 </body>
 </html>
