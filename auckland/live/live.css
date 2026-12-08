@@ -223,3 +223,26 @@ body.embed.ready .poster { opacity: 0; pointer-events: none; }
 .g-attr img.g-logo { height: 18px; width: auto; display: block; flex: none; }
 @media (max-width: 899px) { .credit { max-width: calc(100vw - 132px); } body.embed .credit { max-width: calc(100vw - 20px); } }
 .g-attr[hidden] { display: none; }
+
+/* Dec 2026 (follow-up): phones stack credit, Google attribution and footer in one flow box so they cannot overlap; --stack-h (set from app.js) lifts the controls above it. Desktop keeps its fixed corners (display: contents). */
+:root { --stack-h: 36px; }
+.bstack { display: contents; }
+@media (max-width: 899px) {
+  .bstack { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; position: fixed; z-index: 6; left: 10px; right: 10px; bottom: calc(8px + var(--safe-b)); pointer-events: none; }
+  .bstack > .credit, .bstack > .g-attr, .bstack > .truth { position: static; inset: auto; margin: 0; max-width: 100%; box-sizing: border-box; }
+  .bstack > .truth { align-self: stretch; }
+  .bstack > .g-attr { padding: 6px 10px; }
+  .bstack > .g-attr[hidden], .bstack > .credit[hidden] { display: none; }
+  .panel { bottom: calc(var(--stack-h) + 10px + var(--safe-b)); }
+  .status-key { bottom: calc(var(--stack-h) + 9px + var(--safe-b)); }
+  .views, .panel.small ~ .views { bottom: calc(var(--stack-h) + 50px + var(--safe-b)); }
+  .panel:not([hidden]) ~ .views { bottom: calc(min(39dvh, 380px) + var(--stack-h) + 16px + var(--safe-b)); }
+  .panel.small:not([hidden]) ~ .views { bottom: calc(var(--stack-h) + 57px + var(--safe-b)); }
+  .list-only .panel { bottom: calc(var(--stack-h) + 11px + var(--safe-b)); }
+  body.embed .bstack { left: 10px; bottom: 10px; }
+}
+@media (min-width: 900px) {
+  /* desktop: Google's attribution sits left of the Status key, and the camera buttons clear both */
+  .g-attr { right: 116px; bottom: 62px; max-width: min(60vw, calc(100vw - 560px)); }
+  .views, .panel.small ~ .views, .panel:not([hidden]) ~ .views, .panel.small:not([hidden]) ~ .views { bottom: 100px; }
+}
