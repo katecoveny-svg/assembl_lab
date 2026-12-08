@@ -54,7 +54,10 @@ const state = {
 };
 async function init() {
   const agency = document.documentElement.classList.contains("agency-garden");
-  const forceWebGL = new URLSearchParams(location.search).get("renderer") === "webgl";
+  // Paint studios: WebGL 2 unless ?renderer=webgpu (on iPhones WebGPU drops a whole frame where WebGL skips one
+  // draw, and that path cannot be proved headless here)
+  const rendererParam = new URLSearchParams(location.search).get("renderer");
+  const forceWebGL = rendererParam === "webgl" || (document.documentElement.classList.contains("pui") && rendererParam !== "webgpu");
   let maxSamples = 16;
   if (!forceWebGL && navigator.gpu) {
     try {

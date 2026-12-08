@@ -128,11 +128,11 @@ export function initPaintShowpiece(ctx) {
   engine.lodListeners = [(f, p, k) => { carpet.updateLOD(f, p, k); for (const s of bushSets) s.update(f, p, k); }];
   const fenceRoot = ctx.heroEnv?.boundary?.group;
   // phones: only trees, the house and the bigger features cast shadows
-  const shadowMin = small ? 1.2 : 0.22;
+  const shadowMin = small ? 1.2 : 0.35;
   const mergeFence = () => { if (fenceRoot) mergeByMaterial(fenceRoot, { minShadowRadius: small ? 1e9 : 0.22, keep: o => o.isInstancedMesh || o.name === 'paint-hills' || !!o.parent?.userData?.lod }); };
   if (small) { const edging = engine.rebuildEdgingMeshes.bind(engine); engine.rebuildEdgingMeshes = (...a) => { const r = edging(...a); engine.edgingGroup.traverse(o => { o.castShadow = false; }); return r; }; }
   // the house and deck: hundreds of parts, a handful of materials
-  const mergeHouse = () => { mergeByMaterial(archEngine.group, { minShadowRadius: small ? 1.5 : 0.22 }); if (deckContext?.group) mergeByMaterial(deckContext.group, { minShadowRadius: shadowMin }); };
+  const mergeHouse = () => { mergeByMaterial(archEngine.group, { minShadowRadius: small ? 1.5 : 0.6 }); if (deckContext?.group) mergeByMaterial(deckContext.group, { minShadowRadius: shadowMin }); };
   const build = archEngine.buildPreset.bind(archEngine);
   archEngine.buildPreset = id => { const r = build(id); mergeHouse(); return r; };
   // the pool: coping, tiles and the glass fence (the water surface stays its own mesh: it is picked and rippled)

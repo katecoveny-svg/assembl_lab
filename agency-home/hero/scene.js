@@ -948,7 +948,7 @@ function stamenBrush(b, at, up, rad, n, cBase, cTip, cAnther, tip, rand, wk = 0.
     const dir = up.clone().multiplyScalar(Math.cos(el)).addScaledVector(u, Math.sin(el) * Math.cos(a)).addScaledVector(v, Math.sin(el) * Math.sin(a)).normalize();
     const [s] = basis(dir), len = rad * (0.75 + rand() * 0.4), w = rad * wk;
     const end = at.clone().addScaledVector(dir, len);
-    const i1 = b.addVertex(end.x + s.x * w, end.y + s.y * w, end.z + s.z * w, dir.x, dir.y, dir.z, k % 4 === 0 ? cAnther : cTip, tip, 2);
+    const i1 = b.addVertex(end.x + s.x * w, end.y + s.y * w, end.z + s.z * w, dir.x, dir.y, dir.z, k % 5 === 0 ? cAnther : cTip, tip, 2);
     const i2 = b.addVertex(end.x - s.x * w, end.y - s.y * w, end.z - s.z * w, dir.x, dir.y, dir.z, cTip, tip, 2);
     b.addTri(i0, i1, i2);
   }
@@ -1002,7 +1002,7 @@ function buildPohutukawa(b, H, W, rand, lod = 0) {
     bark: new THREE.Color('#8f8376'), bark2: new THREE.Color('#786b5f')
   };
   const leaf0 = new THREE.Color('#2f4f28'), leaf1 = new THREE.Color('#66874a'), under = new THREE.Color('#b3bba8');
-  const red0 = new THREE.Color('#a50d1a'), red1 = new THREE.Color('#f2303a'), anther = new THREE.Color('#f4c45a');
+  const red0 = new THREE.Color('#930914'), red1 = new THREE.Color('#d81a28'), anther = new THREE.Color('#e3a845');
   const rx = W * 0.66, ry = H * 0.52, cy = H * 0.44;
   // crown points on a lumpy dome shell, densest over the top and outer face
   const N = far ? 120 : 190, targets = [];
@@ -1428,7 +1428,8 @@ class CoastalPlantingEngine {
         return aColor.mul(shift).mul(baseAO);
       })();
       mat.emissiveNode = Fn(() => {
-        const isFol = smoothstep(0.4, 0.85, aPart);
+        // feature natives: the glow is for leaves only (on the crimson brushes it read as salmon)
+        const isFol = built.canopy ? smoothstep(0.4, 0.85, aPart).mul(float(1).sub(smoothstep(1.5, 1.9, aPart))) : smoothstep(0.4, 0.85, aPart);
         const vDir = normalize(cameraPosition.sub(positionWorld));
         const back = pow(clamp(dot(vDir, sunDirU.negate()), 0.0, 1.0), float(2.8));
         const wrap = clamp(dot(normalWorld, sunDirU).mul(0.45).add(0.45), 0.0, 1.0);
