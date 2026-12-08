@@ -334,6 +334,21 @@ async function boot() {
       },
       async loadAll() { await loadHouse(); await loadSky(); return { house: houseState, sky: skyState, houseMs: stats.houseMs, bloom: stats.bloom }; },
       stats,
+      // frame budget at this position: draw calls as the renderer counts them, and the triangles and sprites handed to it
+      // (an upper bound: every visible object, before frustum culling)
+      budget() {
+        let tris = 0, sprites = 0, objs = 0;
+        scene.traverseVisible((o) => {
+          if (!o.geometry || !(o.isMesh || o.isSprite || o.isLine)) return;
+          objs++;
+          if (o.isSprite) { sprites += o.count || 1; return; }
+          if (o.isLine) return;
+          const g = o.geometry, n = g.index ? g.index.count : g.attributes.position.count;
+          tris += (n / 3) * (o.isInstancedMesh ? o.count : 1);
+        });
+        const r = renderer.info.render;
+        return { drawCalls: r.drawCalls ?? r.calls, calls: r.calls, objects: objs, triangles: Math.round(tris), sprites, infoTriangles: r.triangles };
+      },
       // debug: what is under a screen point (fractions of the viewport)
       pick(x, y) {
         const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(x * 2 - 1, 1 - y * 2), camera);
