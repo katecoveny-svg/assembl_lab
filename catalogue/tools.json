@@ -57,28 +57,17 @@
    "status": "prototype",
    "network": "needs-network",
    "flagship": true,
-   "also": [],
+   "also": [
+    {
+     "label": "See an example: two timber homes",
+     "url": "/plan-studio/twins/16a/"
+    }
+   ],
    "still_fit": "cover",
    "still": "/catalogue/shots/plan-studio__twins__drop.webp",
    "still_w": 800,
    "still_h": 514,
    "still_alt": "Drop a plan, get a twin open in the browser"
-  },
-  {
-   "slug": "plan-studio__twins__16a",
-   "title": "Two timber homes, plan to twin",
-   "promise": "Walk two furnished timber homes built from their plans, check clearances and try finishes.",
-   "group": "architecture",
-   "url": "/plan-studio/twins/16a/",
-   "status": "prototype",
-   "network": "needs-network",
-   "flagship": false,
-   "also": [],
-   "still_fit": "cover",
-   "still": "/catalogue/shots/plan-studio__twins__16a.webp",
-   "still_w": 800,
-   "still_h": 500,
-   "still_alt": "Two timber homes, plan to twin open in the browser"
   },
   {
    "slug": "concepts__te-whai-sanctuary",

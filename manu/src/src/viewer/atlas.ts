@@ -9,7 +9,11 @@ import { createBranch, GRIP_X, loadBranch, perchFrames } from '../engine/env/bra
 
 import { dressBranch } from '../engine/nz/flora';
 
-export async function openPlate(canvas: HTMLCanvasElement, scaleMark: HTMLElement, showDetail: (on:boolean)=>void) {
+/** Where the bird should sit on a full-bleed stage: a shift of its centre in CSS px (positive x moves it right,
+ *  positive y moves it up), so the chrome over the scene (a panel, a dock) never covers it. */
+export interface PlateFrame { x:number; y:number; fill?:number }
+
+export async function openPlate(canvas: HTMLCanvasElement, scaleMark: HTMLElement, showDetail: (on:boolean)=>void, framing?: ()=>PlateFrame) {
   const stage = canvas.parentElement!;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true, powerPreference:'low-power'});
@@ -68,8 +72,11 @@ export async function openPlate(canvas: HTMLCanvasElement, scaleMark: HTMLElemen
     const physical=shared?MEASURED[current].length/500:1;
     spin.scale.setScalar(physical);holder.position.copy(normalCentre).multiplyScalar(-1);
     if(close){head.copy(bird.rig.rest.head.worldPos).add(bird.root.position);holder.position.lerp(head.negate(),.78);}
-    const span=(shared?2.1:baseSpan)/magnification;
+    const f=framing?.()??{x:0,y:0,fill:1};
+    const span=(shared?2.1:baseSpan)/magnification/(f.fill??1);
     const aspect=width/height,half=span/2/Math.min(1,aspect);camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;
+    // shift the frustum, not the bird: the specimen keeps its pose and scale, the stage just frames it off-centre
+    const perPx=2*half/height,ox=f.x*perPx,oy=f.y*perPx;camera.left-=ox;camera.right-=ox;camera.top-=oy;camera.bottom-=oy;
     camera.position.set(0,0,6);camera.lookAt(target);camera.updateProjectionMatrix();
     const pixels=height/(2*half)*physical*LM*50/MEASURED[current].length;
     scaleMark.style.width=pixels+'px';
@@ -117,5 +124,5 @@ export async function openPlate(canvas: HTMLCanvasElement, scaleMark: HTMLElemen
   document.addEventListener('visibilitychange',wake);reduced.addEventListener('change',wake);measure();
   return {select,zoom:adjustZoom,turn(n:number){if(reduced.matches)rotate(n,0);else turn+=n;wake();},reset(){resetZoom();wake();},
     detail(){close=zoom<=2.2;zoom=close?2.35:1;wake();return close;},scale(on:boolean){shared=on;resetZoom();wake();},
-    dusk(on:boolean){dusk=on;wake();},pause(on:boolean){paused=on;wake();},get state(){return {bird:current,zoom,shared,close,dusk,paused,rotation:spin.quaternion.toArray(),width,height,scale:spin.scale.x,draws:renderer.info.render.calls};}};
+    dusk(on:boolean){dusk=on;wake();},pause(on:boolean){paused=on;wake();},refresh(){wake();},get state(){return {bird:current,zoom,shared,close,dusk,paused,rotation:spin.quaternion.toArray(),width,height,scale:spin.scale.x,draws:renderer.info.render.calls};}};
 }

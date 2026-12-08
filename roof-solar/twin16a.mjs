@@ -161,7 +161,7 @@ function raycastDown(T, tris, origin) {
   return bestY > -Infinity ? new T.Vector3(qx, bestY, qz) : null;
 }
 
-export async function mountTwin16a(host, active) {
+export async function mountTwin16a(host, active, frameShift = () => 0) {
   const frame = document.createElement('iframe');
   frame.title = 'Two timber pavilions: interactive solar design study';
   frame.style.visibility = 'hidden';
@@ -319,12 +319,13 @@ export async function mountTwin16a(host, active) {
   const close = roofCenters[STUDY_UNITS[1]].multiplyScalar(1 / units[STUDY_UNITS[1]]);
   const eyeOffset = new T.Vector3(-19, 31, -17);
   const priorFog = a.scene.fog;
-  const haze = { isFog: true, color: a.sun.color.clone().setHex(0xabb7b2), near: 22, far: 90 };
+  // a light daylight haze for the garden shot: depth without greying the scene (the lab's haze, #E3E8EB, a touch warmer)
+  const haze = { isFog: true, color: a.sun.color.clone().setHex(0xe1e7e8), near: 60, far: 260 };
   let travel = 0, placed = false;
   d.addEventListener('pointerdown', () => travel++, { capture: true });
   d.addEventListener('wheel', () => travel++, { capture: true, passive: true });
 
-  function reset(view = 'detail') {
+  function reset(view = 'detail', ms = 1900) {
     const aspect = host.clientWidth / Math.max(1, host.clientHeight);
     const overview = view === 'overview', house = view === 'home';
     const target = overview ? look : house ? close.clone().add(new T.Vector3(-.28, -1.1, -.8)) : close;
@@ -332,7 +333,7 @@ export async function mountTwin16a(host, active) {
     // Photographic depth only for the ground-oriented shot. The survey overview
     // stays clear, with its original surroundings and subject extents visible.
     a.scene.fog = house ? haze : priorFog;
-    const destination = target.clone().addScaledVector(offset, aspect < 1 ? (overview ? 1.36 : house ? 1.28 : 1.31) : 1);
+    const destination = target.clone().addScaledVector(offset, aspect < 1 ? (overview ? 1.36 : house ? 1.28 : 1.31) : house ? 1.24 : 1);
     const ticket = ++travel;
     if (!placed || matchMedia('(prefers-reduced-motion:reduce)').matches) {
       placed = true;
@@ -345,7 +346,7 @@ export async function mountTwin16a(host, active) {
     const arc = Math.min(3, start.distanceTo(destination) * .14);
     function drift(now) {
       if (ticket !== travel || !active() || !frame.isConnected) return;
-      const u = Math.min(1, (now - since) / 1900), f = u * u * (3 - 2 * u);
+      const u = Math.min(1, (now - since) / ms), f = u * u * (3 - 2 * u);
       a.camera.position.copy(start).lerp(destination, f);
       a.camera.position.y += Math.sin(Math.PI * f) * arc;
       a.controls.target.copy(pivot).lerp(target, f);
@@ -358,8 +359,16 @@ export async function mountTwin16a(host, active) {
   // Use the twin’s own summer design-study date, never a live observation.
   const date = new Intl.DateTimeFormat('en-NZ', { timeZone: 'Pacific/Auckland', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(a.when);
   const part = (k) => +date.find((i) => i.type === k).value;
-  a.setSun(a.constructor.nzToUTC(part('year'), part('month'), part('day'), 17));
-  reset();
+  // open at 1 pm: the summer sun high over both roofs, the calm daylight look; the slider still runs 8 am to 8 pm
+  a.setSun(a.constructor.nzToUTC(part('year'), part('month'), part('day'), 13));
+  // the opening shot: from the survey overview, drift down to the home and garden (a still under reduced motion)
+  const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  reset(still ? 'home' : 'overview');
   frame.style.visibility = 'visible';
+  // keep the houses in the free part of the screen, beside the answer panel on wide screens (picture shift, not orbit)
+  const shift = () => { const c = a.camera, f = frameShift(); if (!c?.isPerspectiveCamera) return; c.filmOffset = f ? -f * c.aspect * 2 * Math.tan((c.fov * Math.PI) / 360) * c.getFilmWidth() : 0; c.updateProjectionMatrix(); };
+  shift(); new ResizeObserver(() => requestAnimationFrame(shift)).observe(host);
+  const opened = travel;
+  if (!still) setTimeout(() => { if (active() && travel === opened) reset('home', 2600); }, 450);
   return { app: a, frame, overlay: roofPoints, units, reset, siteFinish };
 }
