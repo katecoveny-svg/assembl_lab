@@ -12,7 +12,8 @@
 | Ground colours, water, street lights (`data/ground-colour.webp`, `ground-lights.webp`) | OpenStreetMap via OpenFreeMap vector tiles (zoom 14), painted by `tools/transit/paint-ground.py` | ODbL 1.0, © OpenStreetMap contributors; tiles © OpenMapTiles | Static |
 | Waterfront ground photography (`data/waterfront-aerial.webp`) | [Auckland 0.075 m Urban Aerial Photos (2024–2025)](https://data.linz.govt.nz/layer/121852-auckland-0075m-urban-aerial-photos-index-tiles-2024-2025/); six RGB COGs from [New Zealand Imagery](https://registry.opendata.aws/nz-imagery/) | Licensed by Auckland Council for re-use under CC BY 4.0; imagery captured by Aerial Surveys Ltd | Static; survey capture range Feb 2024 to Mar 2025. Accessed 25 Nov 2026. See bounds below. |
 | Buildings (`data/buildings.bin`) | The same tiles' building outlines and `render_height` | ODbL 1.0 | Static |
-| Sky Tower | `auckland/3d/skytower-parts.json` (OSM parts, heights unverified) | ODbL 1.0 | Static |
+| Harbour Bridge and Sky Tower models (`data/landmarks/*.glb`) | Simplified models built in code for Kate Hudson's "Auckland Live Landmarks" prototype (3 Dec 2026), published here with her confirmation; placed on OSM positions (see "Landmark models" below) | Models: assembl's own. Positions: ODbL 1.0, © OpenStreetMap contributors | Static |
+| Sky Tower fallback | `auckland/3d/skytower-parts.json` (OSM parts, heights unverified), drawn only if the model cannot load | ODbL 1.0 | Static |
 | Weather chip, cloud in the sky | Open-Meteo via the lab's `/api/live/?feeds=weather` (modelled) | Open-Meteo free tier, non-commercial | Hourly |
 | Sun position | Computed in the browser (NOAA formula) for the real time in Auckland | n/a | Live; `?time=HH:MM` sets it for checking, and the page says so |
 
@@ -24,7 +25,7 @@
 - **The 3D area** is the lab's LINZ box (central isthmus, about 21 × 19 km). Vehicles outside it are listed, not drawn.
 - **Vehicles** are built in code at typical sizes (12 m bus, three-car 72 m train, 34 m catamaran). No operator liveries or logos.
 - **Buildings** use OSM height or levels where mapped, otherwise a 5 m default; courtyards are filled. Low buildings are drawn only within 2.5 km of the city centre, with phones additionally retaining the low buildings immediately around the downtown wharves.
-- **Ground** colour is about 5 m a pixel and heights 32 m apart: fine from the air, soft at street level. The water shader varies wave direction, shoreline tint and reflections for presentation only; it does not model tidal depth or safety conditions. Bridges are not modelled; a vehicle over water stays at the ground line.
+- **Ground** colour is about 5 m a pixel and heights 32 m apart: fine from the air, soft at street level. The water shader varies wave direction, shoreline tint and reflections for presentation only; it does not model tidal depth or safety conditions. The Harbour Bridge is a model (below); a bus reported on its footprint is drawn on the model's roadway. Other bridges are not modelled; a vehicle over water stays at the ground line.
 - `data/sample-positions.json` is a saved copy of a real `bus-positions` answer (23 Nov 2026, 1:10 pm). The page uses it only if the live feed cannot be reached, and labels it "saved sample, not live".
 
 ## Waterfront inset
@@ -48,6 +49,30 @@ node tools/transit/bake-ground.mjs /tmp/assembl-tiles && python3 tools/transit/p
 The downtown Ferry Building’s original handcrafted mesh is positioned on the existing mapped OSM long block and tower footprints (ODbL 1.0). [Heritage New Zealand Listing 102](https://www.heritage.org.nz/list-details/102/Listing) and [Engineering New Zealand](https://www.engineeringnz.org/programmes/heritage/engineering-heritage-records/buildings/auckland-ferry-terminal-building/) ground the architecture and materials. Façades, roof profile and clock are approximate, not a measured scan. The time on the model clock is decorative, not a live clock. The small repeating brick and terracotta textures are cropped, mirror-seamed, colour-adjusted and rescaled from [Auckland Ferry Terminal from Harbour, 17 March 2006](https://commons.wikimedia.org/wiki/File:Auckland_Ferry_Terminal_from_Harbour.jpg) by Alexander Klink, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). [Paora’s 12 December 2025 photo](https://commons.wikimedia.org/wiki/File:Auckland_Ferry_Building_PA02.jpg), CC0, was used only as a visual reference. No city-wide 3D scan was used.
 
 Height check: Auckland Part 1 1 m DSM (2024), NZTM 2000 EPSG:2193, NZVD2016 vertical; [registry object](https://nz-elevation.s3.ap-southeast-2.amazonaws.com/auckland/auckland-part-1_2024/dsm_1m/2193/BA32_10000_0401.tiff), accessed 25 Nov 2026. Sourced from the LINZ Data Service and licensed by Auckland Council for re-use under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), per [LINZ attribution guidance](https://www.linz.govt.nz/products-services/data/licensing-and-using-data/attributing-elevation-or-aerial-imagery-data). Samples in the OSM-aligned local frame: pavement ~3.1 m, eave band ~24.9 m, ridge band ~27.6 m, upper tower ~48.8 m (1 m cells, rounded). Only these summary dimensions inform the mesh; no raster duplicated here. DSM does not provide wall profiles, overhangs or glazing. Keep the RSHL notice above for the separate regional base DEM.
+
+## Landmark models (Dec 2026)
+
+The Auckland Harbour Bridge and the Sky Tower in the open-data city are simplified 3D models, not photographs, scans or
+surveys. They come from Kate Hudson's Gemini-built prototype "Auckland Live Landmarks" (3 Dec 2026), which she confirmed is
+hers to publish. Its three embedded GLBs were made by code (generator `assembl-auckland-landmark-builder`): flat colours with
+baked vertex-colour shading, no textures, no photographs and no third-party meshes. They are re-packed here with
+`gltf-transform meshopt` (EXT_meshopt_compression, decoded by the vendored `meshopt_decoder.module.js`); geometry unchanged.
+
+| Model | Size in the model | Placement | Draw cost |
+|---|---|---|---|
+| Harbour Bridge (`auckland-harbour-bridge.glb`, 287 KB) | 1,020 m long, 34.5 m wide; roadway 43.75 m above the harbour at mid-span; piers either side of a 244 m navigation span; truss top 66 m | Axis fitted to the 42 nodes of the OSM motorway ways tagged `bridge=yes` (77452175, 77452184, 623894433, 1278461702–1278463579). That mapped run is 1,100 m including the abutments; the 1,020 m model is centred on it, so each end may sit up to about 40 m off. Checked top-down: both ends land on the St Marys Bay and Northcote Point headlands of the page's own LINZ/OSM ground | 6 meshes, 11,140 triangles |
+| Sky Tower (`sky-tower.glb`, 110 KB) | 328 m to the mast tip; 12 m shaft; pod about 180–230 m | Centre of the mapped OSM Sky Tower parts (relation 19745928), on the mapped ground (27.6 m). The OSM tower extrusions are left out of the building mesh so the tower is drawn once | 6 meshes, 4,008 triangles |
+
+Published figures used as the check: bridge 1,020 m long, 243.8 m main span, about 43 m clearance at high water; Sky Tower
+328 m. The models' girders, clip-on boxes, piers, pod and mast are approximate and symmetric; they are not engineering
+drawings. When Google Photorealistic 3D Tiles are drawn, the models are hidden (Google's photo city has the real ones), and
+the credit's "3D models, not photographs" note hides with them. The old box-segment bridge (about 100 draw calls, aligned
+due north) was removed; the model is 6 draw calls and follows the mapped alignment.
+
+Left out of the prototype: its Commercial Bay tower (good model, but the mapped OSM building already stands there, and the
+prototype placed it by eye, not on the footprint), its box Ferry Building (the page's existing Ferry Building model is more
+detailed and sits about 4 m from the OSM footprint centroid, way 23904427), its CBD box massing, cone headlands and tide
+panel (placeholders or illustrative only).
 
 ## Next visual pass: Quay Street, not the entire city
 

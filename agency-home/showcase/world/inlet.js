@@ -5,7 +5,7 @@
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 const {
   Fn, uniform, float, vec2, vec3, positionWorld, positionLocal, normalWorld, cameraPosition, mix, max, min, clamp, smoothstep, exp, pow,
-  length, normalize, dot, reflect, sin, cos, abs, mx_noise_float, mx_noise_vec3, time, texture, uv
+  length, normalize, dot, reflect, sin, cos, abs, mx_noise_float, mx_noise_vec3, mx_worley_noise_float, time, texture, uv, vec4, transformNormalToView
 } = THREE.TSL;
 
 export const WL = -0.56;          // water level of the inlet (the house scene's garden water)
@@ -13,10 +13,11 @@ export const ZC = 80;             // the cave group's origin: cave space z = 8 (
 export const MOUTH_Z = 72;
 // path of the stone stepping pads in the house garden (hero/scene.js), so the jetty lines up with them
 export const pathX = (z) => 0.35 + Math.sin(z * 0.16) * 0.72;
-// half-width of the open water channel at world z (narrow at the garden, wide where the yacht lies, narrow at the cave)
+// half-width of the open water channel at world z
 export const channelW = (z) => {
   const t = Math.min(1, Math.max(0, (z - 27) / 10)), u = Math.min(1, Math.max(0, (z - 58) / 12));
-  return 12 + 18 * t * t * (3 - 2 * t) - 14 * u * u * (3 - 2 * u) + 1.6 * Math.sin(z * 0.21);
+  // a narrow bush-lined inlet (it was opened wide for the yacht, which left the banks out of the view)
+  return 8.5 + 0.5 * t * t * (3 - 2 * t) - 2.0 * u * u * (3 - 2 * u) + 0.9 * Math.sin(z * 0.21);
 };
 
 function hash(x, z) { const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return n - Math.floor(n); }
@@ -31,33 +32,68 @@ const fbm2 = (x, z, o = 4) => { let a = 0.5, s = 0; for (let i = 0; i < o; i++) 
 // height of the banks either side of the channel (world space)
 export function bankHeight(x, z) {
   const W = channelW(z), ax = Math.abs(x);
-  const bankUp = sstep(W - 2, W + 9, ax);
+  const bankUp = sstep(W - 1.5, W + 7, ax);
   let y = -3.2 + bankUp * (8.2 + 5.5 * fbm2(x * 0.05, z * 0.05, 4) + 1.6 * fbm2(x * 0.2, z * 0.2, 3));
   y -= Math.max(0, ax - 78) * 0.35;                                        // falls away to the coast far out
-  y -= (1 - sstep(25, 34, z)) * (ax > 13 ? 7 : 0);                          // tucks under the garden's headland
+  y = y + (Math.min(y, WL + 0.5 + 0.4 * fbm2(x * 0.3, z * 0.3, 2)) - y) * (1 - sstep(26, 37, z));   // a low shore where it meets the garden
   return y;
 }
 
-export function buildInlet({ rig, cave, low = false, loadTex }) {
+export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss = null }) {
   const group = new THREE.Group(); group.name = 'inlet';
   const ru = rig.u;
 
-  // ---------- stone (cliff, banks, hill): pale limestone with moss on the flats, lit by the rig ----------
-  const stone = new THREE.MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0.0 });
+  // ---------- stone (cliff, banks, hill) ----------
+  // CC0 rock textures (ambientCG Rock023 limestone on the faces, Rock051 mossy rock low and on ledges), triplanar, with
+  // their normal maps; native bush on the gentler slopes (layered canopy clumps); sunlit caustics on the rock under the
+  // shallows (the Worley caustics of the lab's pool studio, studio-src/src/extras/caustics.js).
+  const stone = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0.0 });
+  const f01 = (v) => v.mul(0.5).add(0.5);
+  const triW = (n) => { const w0 = pow(abs(n), vec3(4.0)); return w0.div(w0.x.add(w0.y).add(w0.z)); };
+  const tri = (t, p, w, S) => texture(t, p.zy.mul(S)).rgb.mul(w.x).add(texture(t, p.xz.mul(S)).rgb.mul(w.y)).add(texture(t, p.xy.mul(S)).rgb.mul(w.z));
+  const triN = (t, p, n, w, S) => {
+    const tX = texture(t, p.zy.mul(S)).rgb.mul(2.0).sub(1.0), tY = texture(t, p.xz.mul(S)).rgb.mul(2.0).sub(1.0), tZ = texture(t, p.xy.mul(S)).rgb.mul(2.0).sub(1.0);
+    return normalize(n.add(vec3(0.0, tX.y, tX.x).mul(w.x).add(vec3(tY.x, 0.0, tY.y).mul(w.y)).add(vec3(tZ.x, tZ.y, 0.0).mul(w.z))));
+  };
+  // how much of a point is bush (gentle slopes above the tide line), with a ragged edge
+  const bushK = (p, n) => smoothstep(0.22, 0.55, n.y.add(mx_noise_float(p.mul(0.3)).mul(0.18))).mul(smoothstep(WL + 1.1, WL + 2.4, p.y.add(mx_noise_float(p.mul(0.5)).mul(0.8))));
   stone.colorNode = Fn(() => {
-    const p = positionWorld, n = normalWorld;
-    const f01 = (v) => v.mul(0.5).add(0.5);
-    const strata = sin(p.y.mul(3.1).add(f01(mx_noise_float(p.mul(0.25))).mul(7.0))).mul(0.5).add(0.5);
-    let lime = mix(vec3(0.36, 0.34, 0.31), vec3(0.58, 0.55, 0.49), mix(0.5, strata, 0.5));
-    lime = lime.mul(f01(mx_noise_float(p.mul(0.9))).mul(0.45).add(0.72));
-    const flat = smoothstep(0.55, 0.85, n.y), mossN = f01(mx_noise_float(p.mul(0.35)));
-    const moss = mix(vec3(0.05, 0.11, 0.035), vec3(0.13, 0.2, 0.06), f01(mx_noise_float(p.mul(2.2))));
-    const bush = mix(vec3(0.035, 0.075, 0.03), vec3(0.08, 0.13, 0.05), mossN);
-    let col = mix(lime, moss, flat.mul(smoothstep(0.3, 0.6, mossN)).mul(0.9));
-    col = mix(col, bush, smoothstep(0.62, 0.9, n.y).mul(smoothstep(2.0, 5.0, p.y)));
-    const wet = smoothstep(WL + 0.9, WL - 0.1, p.y);
-    return mix(col, vec3(0.05, 0.05, 0.045), wet.mul(0.8));
+    const p = positionWorld, n = normalWorld, w = triW(n);
+    const lime = rock ? tri(rock.col, p, w, 0.16).mul(1.15) : vec3(0.5, 0.48, 0.44);
+    const mossy = moss ? tri(moss.col, p, w, 0.22) : vec3(0.2, 0.24, 0.12);
+    const strata = sin(p.y.mul(2.3).add(f01(mx_noise_float(p.mul(0.2))).mul(6.0))).mul(0.5).add(0.5);
+    let col = lime.mul(mix(0.82, 1.08, strata)).mul(f01(mx_noise_float(p.mul(0.6))).mul(0.3).add(0.85));
+    // moss and lichen on ledges and low on the faces
+    col = mix(col, mossy.mul(vec3(0.8, 0.95, 0.7)), smoothstep(0.35, 0.75, n.y).mul(smoothstep(0.35, 0.65, f01(mx_noise_float(p.mul(0.35))))).mul(0.85));
+    // native bush: three scales of canopy clumps, dark under-canopy between them, lighter new growth on top
+    const c1 = f01(mx_noise_float(p.mul(0.55))), c2 = f01(mx_noise_float(p.mul(1.9))), c3 = f01(mx_noise_float(p.mul(6.0)));
+    const canopy = c1.mul(0.5).add(c2.mul(0.35)).add(c3.mul(0.15));
+    let bush = mix(vec3(0.018, 0.04, 0.016), vec3(0.075, 0.13, 0.045), smoothstep(0.32, 0.7, canopy));
+    bush = mix(bush, vec3(0.16, 0.22, 0.07), smoothstep(0.68, 0.86, canopy).mul(0.6));
+    bush = mix(bush, vec3(0.09, 0.12, 0.08), smoothstep(0.62, 0.8, c2).mul(smoothstep(0.5, 0.8, c1)).mul(0.35));   // silver-fern undersides and kānuka grey
+    col = mix(col, bush, bushK(p, n));
+    // wet dark band at the waterline, then under water: the rock seen through clear water, with sun caustics
+    const depth = float(WL).sub(p.y);
+    const wetBand = smoothstep(WL + 0.7, WL + 0.02, p.y);
+    col = mix(col, col.mul(0.38), wetBand);
+    const st = p.xz.mul(0.9);
+    const a = mx_worley_noise_float(vec3(st.x, st.y, time.mul(0.32))), b = mx_worley_noise_float(vec3(st.x.mul(1.37).add(3.1), st.y.mul(1.37).sub(1.7), time.mul(0.41).add(5.0)));
+    const ca = pow(float(1.0).sub(a), 5.0), cb = pow(float(1.0).sub(b), 5.0);
+    const caust = ca.add(cb).mul(0.55).add(ca.mul(cb).mul(1.6));
+    const under = smoothstep(0.0, 0.06, depth);
+    const att = exp(depth.mul(-0.55));
+    const uw = mix(vec3(0.02, 0.07, 0.07), col.mul(vec3(0.62, 0.86, 0.8)).add(vec3(0.72, 0.93, 1.0).mul(caust).mul(0.55).mul(ru.day)), att);
+    return mix(col, uw, under);
   })();
+  stone.normalNode = Fn(() => {
+    const p = positionWorld, n = normalWorld, w = triW(n);
+    let nn = rock ? triN(rock.nrm, p, n, w, 0.16) : n;
+    // bush canopy: lumpy, so the low sun picks out each crown
+    const bk = bushK(p, n);
+    nn = normalize(mix(nn, normalize(n.add(mx_noise_vec3(p.mul(1.4)).mul(0.55)).add(mx_noise_vec3(p.mul(4.0)).mul(0.25))), bk));
+    return transformNormalToView(nn);
+  })();
+  stone.roughnessNode = Fn(() => { const p = positionWorld; return mix(float(0.92), float(0.35), smoothstep(WL + 0.6, WL, p.y)); })();
 
   // ---------- the cliff face around the cave mouth, in cave space (it joins the tunnel's first ring) ----------
   {
@@ -124,7 +160,7 @@ export function buildInlet({ rig, cave, low = false, loadTex }) {
   const normTex = loadTex('harbour-water-normals.jpg', 1, 1, false);
   normTex.wrapS = normTex.wrapT = THREE.RepeatWrapping;
   const uCave = uniform(1);   // 1 while the camera is in the cave: the inlet water nearest the mouth darkens with it
-  const waterCol = (inside) => Fn(() => {
+  const waterCol = (inside, refl = null) => Fn(() => {
     const p = positionWorld;
     const nm = texture(normTex, p.xz.mul(0.09).add(vec2(time.mul(0.012), time.mul(0.008)))).rgb.add(texture(normTex, p.xz.mul(0.21).sub(vec2(time.mul(0.009), time.mul(0.015)))).rgb).sub(1.0);
     const N = normalize(vec3(nm.x.mul(inside ? 0.05 : 0.14), 1.0, nm.y.mul(inside ? 0.05 : 0.14)));
@@ -134,8 +170,14 @@ export function buildInlet({ rig, cave, low = false, loadTex }) {
     const sky = mix(mix(ru.skyH, ru.skyM, clamp(R.y.mul(2.6), 0.0, 1.0)), ru.skyZ, clamp(R.y.sub(0.4).mul(1.4), 0.0, 0.7));
     const H = normalize(ru.sunDir.add(V));
     const spec = pow(max(dot(N, H), 0.0), 180.0).mul(2.2).mul(ru.day).add(pow(max(dot(N, H), 0.0), 24.0).mul(0.08).mul(ru.day));
-    const deep = mix(vec3(0.012, 0.05, 0.06), vec3(0.03, 0.12, 0.12), ru.day);
-    const lit = mix(deep, sky, clamp(F.mul(0.85), 0.08, 0.86)).add(ru.sunCol.mul(spec));
+    const deep = mix(vec3(0.01, 0.045, 0.06), vec3(0.02, 0.13, 0.15), ru.day);
+    let mirror = sky;
+    if (refl) {
+      // planar reflection of the banks, trees and sky (TSL reflector), rippled by the water normals
+      refl.uvNode = refl.uvNode.add(nm.xy.mul(0.018));
+      mirror = mix(sky, refl.rgb, 0.92);
+    }
+    const lit = mix(deep, mirror, clamp(F.mul(refl ? 0.95 : 0.85).add(refl ? 0.12 : 0.0), 0.08, 0.92)).add(ru.sunCol.mul(spec));
     if (inside) return vec3(0.0);   // the cave water itself is a black mirror: what shows is the mirrored cave under it
     const nearMouth = smoothstep(MOUTH_Z - 16, MOUTH_Z - 1, p.z);
     return mix(lit, lit.mul(0.25), nearMouth.mul(uCave).mul(0.7));
@@ -146,6 +188,14 @@ export function buildInlet({ rig, cave, low = false, loadTex }) {
   const cwGeo = new THREE.PlaneGeometry(70, 150); cwGeo.rotateX(-Math.PI / 2);
   const caveWater = new THREE.Mesh(cwGeo, caveWaterMat); caveWater.position.set(0, WL, MOUTH_Z + 1 + 75); caveWater.renderOrder = -3; caveWater.name = 'caveWater';
   group.add(caveWater);
+  // water depth under the inlet (from the bank shape), so the shallows are clear over the rock and the deep water dark
+  const DX0 = -64, DX1 = 64, DZ0 = 24, DZ1 = 76, DW = 160, DH = 80, dd = new Uint8Array(DW * DH * 4);
+  for (let j = 0; j < DH; j++) for (let i = 0; i < DW; i++) {
+    const x = DX0 + (DX1 - DX0) * (i + 0.5) / DW, z = DZ0 + (DZ1 - DZ0) * (j + 0.5) / DH;
+    dd[(j * DW + i) * 4] = Math.round(255 * Math.min(1, Math.max(0, (WL - bankHeight(x, z)) / 4))); dd[(j * DW + i) * 4 + 3] = 255;
+  }
+  const depthTex = new THREE.DataTexture(dd, DW, DH, THREE.RGBAFormat); depthTex.magFilter = depthTex.minFilter = THREE.LinearFilter; depthTex.needsUpdate = true;
+  const depthAt = (p) => texture(depthTex, vec2(p.x.sub(DX0).div(DX1 - DX0), p.z.sub(DZ0).div(DZ1 - DZ0))).r.mul(4.0);
   // outside: one channel-shaped sheet from the garden bank to the cliff (its edges tuck under the banks)
   {
     const NZ = 60, pos = [], idx = [];
@@ -155,7 +205,16 @@ export function buildInlet({ rig, cave, low = false, loadTex }) {
     }
     for (let i = 0; i < NZ; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const m = new THREE.MeshBasicNodeMaterial(); m.colorNode = waterCol(false);
+    let refl = null;
+    { refl = THREE.TSL.reflector({ resolutionScale: low ? 0.3 : 0.45 }); refl.target.rotateX(-Math.PI / 2); refl.target.position.y = WL; group.add(refl.target); }
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: true }); m.colorNode = waterCol(false, refl);
+    // clear in the shallows (the rock and its caustics show through), deep water dark and mirror-like
+    m.opacityNode = Fn(() => {
+      const p = positionWorld, V = normalize(cameraPosition.sub(p));
+      const F = pow(float(1.0).sub(max(V.y, 0.0)), 3.0);
+      const nearMouth = smoothstep(MOUTH_Z - 9, MOUTH_Z - 2, p.z).mul(uCave);   // from inside the cave the water is dark
+      return clamp(mix(float(0.22), float(0.97), smoothstep(0.05, 2.2, depthAt(p))).add(F.mul(0.6)).add(nearMouth), 0.0, 1.0);
+    })();
     const water = new THREE.Mesh(g, m); water.position.y = WL; water.name = 'inletWater';
     group.add(water);
   }
@@ -170,7 +229,7 @@ export function buildInlet({ rig, cave, low = false, loadTex }) {
       const n = mx_noise_float(vec3(p.x.mul(0.08).add(time.mul(0.02)), p.y.mul(0.25), p.z.mul(0.05))).mul(0.5).add(0.5);
       const band = smoothstep(0.0, 0.35, q.y).mul(smoothstep(1.0, 0.3, q.y)).mul(smoothstep(0.0, 0.3, q.x)).mul(smoothstep(1.0, 0.7, q.x));
       const dc = length(cameraPosition.sub(p));
-      return band.mul(n.mul(n)).mul(smoothstep(3.0, 14.0, dc)).mul(0.2).mul(uMist);
+      return band.mul(n.mul(n)).mul(smoothstep(3.0, 14.0, dc)).mul(0.09).mul(uMist);
     })();
     const sheets = low ? 6 : 10;
     for (let i = 0; i < sheets; i++) {
@@ -179,24 +238,6 @@ export function buildInlet({ rig, cave, low = false, loadTex }) {
       const m = new THREE.Mesh(g, mistMat); m.position.set((hash(i, 9) - 0.5) * 6, WL + 1.6 + hash(i, 11) * 0.6, z); m.renderOrder = 2;
       group.add(m);
     }
-  }
-
-  // ---------- the jetty at the garden bank, on the line of the stepping pads ----------
-  {
-    const jx = pathX(27.0), j = new THREE.Group(); j.name = 'jetty';
-    const planks = loadTex('brown_planks_08.webp', 1, 6, true);
-    const deckMat = new THREE.MeshStandardMaterial({ map: planks, color: 0xb59a7c, roughness: 0.82 });
-    const postMat = new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 0.9 });
-    const L = 8.4, Wd = 1.9, Y = WL + 0.78, z0 = 26.4;
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(Wd, 0.1, L), deckMat); deck.position.set(jx, Y, z0 + L / 2); deck.castShadow = deck.receiveShadow = true; j.add(deck);
-    for (let k = 0; k <= 4; k++) for (const s of [-1, 1]) {
-      const z = z0 + 0.4 + k * (L - 0.8) / 4, tall = false, h = 2.75, pile = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, h, 10), postMat);
-      pile.position.set(jx + s * (Wd / 2 + 0.05), Y - 2.75 / 2 + (tall ? 0.55 / 2 + 0.28 : 0.02), z); pile.castShadow = true; j.add(pile);
-    }
-    const bearer = new THREE.Mesh(new THREE.BoxGeometry(Wd + 0.3, 0.14, 0.16), postMat);
-    for (let k = 0; k <= 4; k++) { const b = bearer.clone(); b.position.set(jx, Y - 0.12, z0 + 0.4 + k * (L - 0.8) / 4); j.add(b); }
-    group.add(j);
-    group.userData.jetty = { x: jx, y: Y + 0.05, z0, z1: z0 + L };
   }
 
   return {
