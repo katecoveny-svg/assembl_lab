@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#240B21">
+<title>Mangawhai coast · dunes and tara iti · assembl lab</title>
+<meta name="description" content="An illustrative 3D model of a sand spit like Mangawhai's: surf beach, harbour, dunes held by pīngao and spinifex, and a roped-off nesting area with tara iti. Shaped in code, not measured.">
+<link rel="icon" type="image/svg+xml" href="/lab/favicon.svg">
+<link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/lab/ui/assembl-lab.css">
+<link rel="stylesheet" href="./coast.css?v=20261209a">
+<script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
+</head>
+<body>
+<div id="poster" class="poster" aria-hidden="true"></div>
+<canvas id="scene" tabindex="0" aria-label="An illustrative 3D sand spit with dunes, dune plants, a roped-off nesting area and tara iti. Drag to look around, pinch or scroll to zoom."></canvas>
+
+<header class="top">
+  <a class="brand" href="/">assembl <span>lab</span></a>
+  <h1>Mangawhai coast</h1>
+  <p class="sim glass mono" title="Shaped in code to read like the spit. Not measured, not a hazard map.">Illustrative<span class="sim__more"> · not measured</span></p>
+</header>
+
+<section id="panel" class="glass glass-dense card-panel" aria-live="polite">
+  <button type="button" class="more" id="more" aria-expanded="false" aria-controls="panel-body"><span class="chap-k mono" id="p-k">The spit</span><span class="more__h" id="p-h">Sand between surf and harbour</span></button>
+  <div id="panel-body" class="panel-body">
+  <p class="chap-p" id="p-p">Dunes held by pīngao and spinifex shelter the estuary behind them. Drag to look around.</p>
+  <p class="storm-say mono" id="storm-say" hidden>Storm view: higher water and surf, drawn for illustration. Not a forecast or a hazard map.</p>
+  <details class="sources">
+    <summary>What is real here</summary>
+    <p>The ground, dunes, plants and birds are shaped in code to read like Mangawhai's spit and heads. Nothing is measured: no LiDAR or survey data is used, and the page models no erosion rates, dates or hazard lines. For coastal hazard information, go to <a href="https://www.nrc.govt.nz/" target="_blank" rel="noopener">Northland Regional Council</a>.</p>
+    <p>Tara iti facts: <a href="https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/nz-fairy-tern-tara-iti/" target="_blank" rel="noopener">Department of Conservation</a>. The birds and the fenced area here are illustrative, not a real nest site. <a href="./SOURCE.md">How it is made</a>.</p>
+  </details>
+  </div>
+</section>
+
+<nav id="bar" class="glass bar" aria-label="Views and settings">
+  <div class="chips" role="group" aria-label="Views">
+    <button type="button" class="chip" data-view="spit" aria-pressed="true"><span class="lg">The spit</span><span class="sm">Spit</span></button>
+    <button type="button" class="chip" data-view="dunes" aria-pressed="false"><span class="lg">Dune grass</span><span class="sm">Dunes</span></button>
+    <button type="button" class="chip" data-view="tara" aria-pressed="false">Tara iti</button>
+  </div>
+  <span class="sep" aria-hidden="true"></span>
+  <div class="chips" role="group" aria-label="Weather">
+    <button type="button" class="chip chip--t" id="wind" aria-pressed="true">Wind</button>
+    <button type="button" class="chip chip--t" id="storm" aria-pressed="false">Storm</button>
+  </div>
+</nav>
+
+<p class="note">Drawn live in your browser. Not a photograph.</p>
+<noscript><p class="noscript glass">This page needs JavaScript for the 3D model. The picture behind is a still from it.</p></noscript>
+<script type="module" src="./app.js?v=20261209a"></script>
+</body>
+</html>

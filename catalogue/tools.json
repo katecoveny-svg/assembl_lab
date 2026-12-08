@@ -4,7 +4,8 @@
  "status": {
   "live": "Ready to use, on real data or your own input",
   "prototype": "Working, still being shaped",
-  "simulation": "A model with fictional or example data"
+  "simulation": "A model with fictional or example data",
+  "concept": "An imagined design, not a real place or product"
  },
  "groups": [
   {
@@ -56,7 +57,12 @@
    "status": "prototype",
    "network": "needs-network",
    "flagship": true,
-   "also": [],
+   "also": [
+    {
+     "label": "See an example: two timber homes",
+     "url": "/plan-studio/twins/16a/"
+    }
+   ],
    "still_fit": "cover",
    "still": "/catalogue/shots/plan-studio__twins__drop.webp",
    "still_w": 800,
@@ -64,20 +70,20 @@
    "still_alt": "Drop a plan, get a twin open in the browser"
   },
   {
-   "slug": "plan-studio__twins__16a",
-   "title": "Two timber homes, plan to twin",
-   "promise": "Walk two furnished timber homes built from their plans, check clearances and try finishes.",
+   "slug": "concepts__te-whai-sanctuary",
+   "title": "Te Whai Sanctuary (design concept)",
+   "promise": "An imagined overwater retreat in a Pēwhairangi cove: villas on a curved kwila boardwalk, in daylight or golden hour. Not a real resort.",
    "group": "architecture",
-   "url": "/plan-studio/twins/16a/",
-   "status": "prototype",
+   "url": "/concepts/te-whai-sanctuary/",
+   "status": "concept",
    "network": "needs-network",
    "flagship": false,
    "also": [],
    "still_fit": "cover",
-   "still": "/catalogue/shots/plan-studio__twins__16a.webp",
+   "still": "/catalogue/shots/concepts__te-whai-sanctuary.webp",
    "still_w": 800,
    "still_h": 500,
-   "still_alt": "Two timber homes, plan to twin open in the browser"
+   "still_alt": "Te Whai Sanctuary (design concept) open in the browser"
   },
   {
    "slug": "paint-studio__landscape",
@@ -273,6 +279,22 @@
    "still_w": 800,
    "still_h": 514,
    "still_alt": "Aquarium open in the browser"
+  },
+  {
+   "slug": "coast__mangawhai",
+   "title": "Mangawhai coast: dunes and tara iti",
+   "promise": "An illustrative sand spit between surf and harbour: pīngao and spinifex dunes, wind and storm views, and tara iti behind a roped-off nesting area.",
+   "group": "showpieces",
+   "url": "/coast/mangawhai/",
+   "status": "simulation",
+   "network": "needs-network",
+   "flagship": false,
+   "also": [],
+   "still_fit": "cover",
+   "still": "/catalogue/shots/coast__mangawhai.webp",
+   "still_w": 800,
+   "still_h": 500,
+   "still_alt": "Mangawhai coast: dunes and tara iti open in the browser"
   }
  ],
  "archive": [

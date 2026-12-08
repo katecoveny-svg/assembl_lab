@@ -18,7 +18,7 @@ const PATCHES = [
   ["import { HDRLoader } from '../pavilion/vendor/HDRLoader.js';", "import { HDRLoader } from '/pavilion/vendor/HDRLoader.js';"],
   ["import { RoundedBoxGeometry } from '../pavilion/vendor/RoundedBoxGeometry.js';", "import { RoundedBoxGeometry } from '/pavilion/vendor/RoundedBoxGeometry.js';"],
   [/import \{ buildPhotorealAquarium \} from '\.\/aquarium\.js(\?v=[\w]+)?';/, "import { buildPhotorealAquarium } from '/hero/aquarium.js?v=20261209k';"],
-  [/import \{ buildManuFlock \} from '\.\/tui-manu\.js(\?v=[\w]+)?';/, "import { buildManuFlock } from '/hero/tui-manu.js?v=20261206a';"],
+  [/import \{ buildManuFlock \} from '\.\/tui-manu\.js(\?v=[\w]+)?';/, "import { buildManuFlock } from '/hero/tui-manu.js?v=20261209b';"],
   [/import \{ buildMeadow \} from '\.\/meadow\.js(\?v=[\w]+)?';/, "import { buildMeadow } from '/hero/meadow.js?v=20261207e';"],
   // the journey layout (garden approach, set-out, assembly) is the one the showcase walks through
   ["const EMBED = new URLSearchParams(location.search).get('embed') === 'journey';", "const EMBED = true;"],

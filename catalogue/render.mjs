@@ -6,6 +6,7 @@ export const STATUS = {
   live: 'Live',
   prototype: 'Prototype',
   simulation: 'Simulation',
+  concept: 'Design concept',
 };
 export const NETWORK = { 'works-offline': 'Works offline', 'needs-network': 'Needs network' };
 

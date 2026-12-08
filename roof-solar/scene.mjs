@@ -72,17 +72,17 @@ function blurGrid(g, r) {
 const nearB = (e, n, build, bb, d) => { for (let q = 0; q < build.length; q++) { const t = bb[q]; if (e < t[0] || e > t[2] || n < t[1] || n > t[3]) continue; for (const r of build[q].rings) for (let i = 0; i < r.length - 1; i++) { const [x1, y1] = r[i], [x2, y2] = r[i + 1], dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy, u = L ? Math.max(0, Math.min(1, ((e - x1) * dx + (n - y1) * dy) / L)) : 0; if (Math.hypot(e - (x1 + u * dx), n - (y1 + u * dy)) <= d) return true; } } return false; };
 
 export class RoofScene {
-  constructor(canvas, { tier = "high" } = {}) {
-    this.canvas = canvas; this.tier = tier; this.site = null; this.sunDate = new Date(); this.heat = false; this.pathsOn = true; this.clayOn = false;
+  constructor(canvas, { tier = "high", frame = null } = {}) {
+    this.canvas = canvas; this.tier = tier; this.frame = frame; this.site = null; this.sunDate = new Date(); this.heat = false; this.pathsOn = true; this.clayOn = false;
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }));
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, tier === "high" ? 2 : 1.5));
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.96; r.outputColorSpace = THREE.SRGBColorSpace;
-    this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog(0xd8dfe3, 180, 900);
+    this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog(0xe6ebec, 70, 520);
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.5, 9000);
     this.controls = new OrbitControls(this.camera, canvas); this.controls.enableDamping = true; this.controls.dampingFactor = 0.08; this.controls.maxPolarAngle = Math.PI * 0.485; this.controls.minDistance = 6; this.controls.maxDistance = 320;
     this.root = new THREE.Group(); this.scene.add(this.root); this.look = new THREE.Group(); this.root.add(this.look);
     // sky and light
-    this.sky = new Sky(); this.sky.scale.setScalar(5000); this.scene.add(this.sky); this.sky.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("gl_FragColor = vec4( retColor, 1.0 );", "gl_FragColor = vec4( retColor * 0.76, 1.0 );"); };
+    this.sky = new Sky(); this.sky.scale.setScalar(5000); this.scene.add(this.sky); this.sky.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("gl_FragColor = vec4( retColor, 1.0 );", "gl_FragColor = vec4( retColor * 0.9, 1.0 );"); };
     const u = this.sky.material.uniforms; u.turbidity.value = 2.1; u.rayleigh.value = 1.45; u.mieCoefficient.value = 0.004; u.mieDirectionalG.value = 0.8;
     this.sun = new THREE.DirectionalLight(0xfff4e6, 3.0); this.sun.castShadow = true; const S = tier === "high" ? 4096 : 2048; this.sun.shadow.mapSize.set(S, S);
     Object.assign(this.sun.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 1, far: 900 }); this.sun.shadow.bias = -0.0003; this.sun.shadow.normalBias = 0.05;
@@ -117,7 +117,9 @@ export class RoofScene {
     }
     this.pickables = []; this.ray = new THREE.Raycaster(); this.needs = true; this.resize();
     const reduceMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.controls.addEventListener("start", () => { this.intro = null; });
     r.setAnimationLoop((now) => {
+      if (this.intro) this.stepIntro(now || performance.now());
       this.controls.update();
       const fu = this.foliageGroup?.userData?.uniforms;
       if (fu && this.trees?.length && !this.clayOn && !reduceMotion && !document.hidden) {
@@ -131,7 +133,9 @@ export class RoofScene {
     this.observer = new ResizeObserver(() => this.resize()); this.observer.observe(canvas.parentElement);
   }
   draw() { if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera); }
-  resize() { const p = this.canvas.parentElement, w = Math.max(200, p.clientWidth), h = Math.max(200, p.clientHeight); this.renderer.setSize(w, h, false); this.composer?.setPixelRatio(this.renderer.getPixelRatio()); this.composer?.setSize(w, h); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.needs = true; }
+  resize() { const p = this.canvas.parentElement, w = Math.max(200, p.clientWidth), h = Math.max(200, p.clientHeight); this.renderer.setSize(w, h, false); this.composer?.setPixelRatio(this.renderer.getPixelRatio()); this.composer?.setSize(w, h); this.camera.aspect = w / h; this.applyFrame(); this.needs = true; }
+  // shift the picture (not the orbit) so the roof sits beside the answer panel: a fraction of the width, to the right
+  applyFrame() { const c = this.camera, f = typeof this.frame === "function" ? this.frame() : 0; c.filmOffset = f ? -f * c.aspect * 2 * Math.tan((c.fov * Math.PI) / 360) * c.getFilmWidth() : 0; c.updateProjectionMatrix(); }
   // map (east, north, height) to scene
   toScene(e, n, z) { const s = this.site; return new THREE.Vector3(e - s.e0, z - s.z0, -(n - s.n0)); }
   fromScene(v) { const s = this.site; return { e: v.x + s.e0, n: -v.z + s.n0, z: v.y + s.z0 }; }
@@ -149,9 +153,25 @@ export class RoofScene {
     this.stats = { ms: Math.round(performance.now() - t0), trees: this.trees?.length ?? 0, buildings: this.drawnBuildings ?? 0 };
     if (this.clayOn) this.setClay(true);
     const b = plan.bounds || { cx: 0, cz: 0, r: 14, top: 8 }, c = this.toScene(b.e, b.n, b.z);
-    const dist = Math.max(30, b.r * 3.3), best = plan.planes.filter((p) => p.usable).sort((a, b2) => b2.panels.length - a.panels.length)[0], az = ((best ? best.azimuth : 0) + 22) * Math.PI / 180, dx = Math.sin(az), dz = -Math.cos(az); // the plane faces `az`; the camera stands out in front of it
-    this.controls.target.copy(c); this.camera.position.set(c.x + dx * dist, c.y + dist * 0.55, c.z + dz * dist); this.controls.update();
+    const dist = Math.max(30, b.r * 3.25), best = plan.planes.filter((p) => p.usable).sort((a, b2) => b2.panels.length - a.panels.length)[0], az = ((best ? best.azimuth : 0) + 22) * Math.PI / 180, dx = Math.sin(az), dz = -Math.cos(az); // the plane faces `az`; the camera stands out in front of it
+    this.controls.target.copy(c); this.camera.position.set(c.x + dx * dist, c.y + dist * 0.5, c.z + dz * dist); this.controls.update();
+    // the opening shot: a slow drift down and round to the framed roof (a still under reduced motion)
+    const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduce) {
+      const to = this.camera.position.clone(), off = to.clone().sub(c), a0 = -0.62, ca = Math.cos(a0), sa = Math.sin(a0);
+      const from = new THREE.Vector3(c.x + (off.x * ca - off.z * sa) * 1.55, c.y + off.y * 2.1, c.z + (off.x * sa + off.z * ca) * 1.55);
+      this.intro = { from, to, c: c.clone(), t0: performance.now(), dur: 3400 }; this.stepIntro(this.intro.t0);
+    }
     this.setSun(this.sunDate, true); this.needs = true;
+  }
+  stepIntro(now) {
+    const it = this.intro, u = Math.min(1, (now - it.t0) / it.dur), f = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+    // swing round the roof on a circle, easing in height and distance, so the move reads as one camera
+    const a = it.from.clone().sub(it.c), b = it.to.clone().sub(it.c), ra = Math.hypot(a.x, a.z), rb = Math.hypot(b.x, b.z);
+    let aa = Math.atan2(a.z, a.x), ab = Math.atan2(b.z, b.x); if (ab - aa > Math.PI) aa += 2 * Math.PI; if (aa - ab > Math.PI) ab += 2 * Math.PI;
+    const ang = aa + (ab - aa) * f, rr = ra + (rb - ra) * f;
+    this.camera.position.set(it.c.x + Math.cos(ang) * rr, it.c.y + a.y + (b.y - a.y) * f, it.c.z + Math.sin(ang) * rr);
+    this.controls.target.copy(it.c); this.needs = true; if (u >= 1) this.intro = null;
   }
 
   buildProperty(property) {
@@ -239,6 +259,10 @@ export class RoofScene {
         .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + BUMP_GLSL);
     };
     const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; mesh.renderOrder = -1; this.ground = mesh; this.look.add(mesh); this.lookPickables = [mesh]; this.pickables = this.lookPickables;
+    // beyond the drawn circle the land carries on as plain grass into the haze: drawn for looks only, never read or summed
+    let edge = Infinity; for (let a = 0; a < 48; a++) { const t = (a / 48) * Math.PI * 2, z = groundAt(e0 + Math.cos(t) * (R_DRAW - 20), n0 + Math.sin(t) * (R_DRAW - 20)); if (z < edge) edge = z; }
+    const far = new THREE.Mesh(new THREE.RingGeometry(R_DRAW - 30, 2600, 96, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8a956c, roughness: 1, metalness: 0 }));
+    far.position.y = (isFinite(edge) ? edge : z0) - z0 - 0.6; far.receiveShadow = true; far.renderOrder = -2; this.look.add(far);
   }
 
   // ---- buildings: LINZ outlines raised to roofs read from the LiDAR surface -------------------------------------------------------------------
@@ -507,7 +531,7 @@ export class RoofScene {
     for (const [R, chosen] of [[roofs, false], [mine, true]]) {
       if (!R.p.length) continue;
       const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(R.p, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(R.c, 3)); g.setAttribute("aDir", new THREE.Float32BufferAttribute(R.d, 2)); g.setAttribute("aKind", new THREE.Float32BufferAttribute(R.k, 1)); g.computeVertexNormals(); sanitizeNormals(g);
-      const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.52, side: THREE.DoubleSide, shadowSide: THREE.BackSide, envMapIntensity: 1.05 });
+      const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.36, side: THREE.DoubleSide, shadowSide: THREE.BackSide, envMapIntensity: 0.9 });
       m.onBeforeCompile = (sh) => {
         sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 aDir; attribute float aKind; varying vec2 vDir; varying float vKind; varying vec3 vW;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvDir = aDir; vKind = aKind; vW = (modelMatrix * vec4(position,1.)).xyz;");
         sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vDir; varying float vKind; varying vec3 vW; float rSlope; float kTile; float kFlat; float kIron; float rNoise;\n" + NOISE_GLSL)
@@ -523,8 +547,8 @@ export class RoofScene {
             rc = mix(rc, diffuseColor.rgb * (0.78 + 0.26*fbm3(vW*2.0)), kFlat);
             rc *= 1.0 + kIron * 0.06 * corr * fadeC;
             diffuseColor.rgb = rc; rSlope = kIron * cos(s * 6.2832 / 0.076) * 1.05 * fadeC + kTile * fadeTile * (-1.35 * (1.0 - smoothstep(.04,.14,row)) + .14);`)
-          .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(0.40 + 0.09 * rNoise, 0.86, kTile + kFlat);")
-          .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(0.52, 0.0, kTile + kFlat);")
+          .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(0.48 + 0.09 * rNoise, 0.86, kTile + kFlat);")
+          .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(0.36, 0.0, kTile + kFlat);")
           .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
             { vec3 acV = normalize((viewMatrix * vec4(ac.x, 0., ac.y, 0.)).xyz), dnV = normalize((viewMatrix * vec4(dn.x, 0., dn.y, 0.)).xyz);
               vec3 rN = normal + (kIron * acV + kTile * dnV) * rSlope * 0.36;
@@ -548,12 +572,12 @@ export class RoofScene {
     if (!n) { this.panelMesh = this.frameMesh = this.heatMesh = this.railMesh = null; return; }
     const W = PANEL.w, L = PANEL.l, T = 0.035, F = 0.028;
     // the cell face: 6 x 18 half-cut mono cells with bus bars on a white back sheet, drawn once (the common 430 W layout; an assumption)
-    const cv = document.createElement("canvas"); cv.width = 512; cv.height = 800; const x = cv.getContext("2d"); x.fillStyle = "#d9dce0"; x.fillRect(0, 0, 512, 800);
+    const cv = document.createElement("canvas"); cv.width = 512; cv.height = 800; const x = cv.getContext("2d"); x.fillStyle = "#1b2029"; x.fillRect(0, 0, 512, 800);
     const cw = (512 - 16) / 6, ch = (800 - 16) / 18;
     for (let cx = 0; cx < 6; cx++) for (let cy = 0; cy < 18; cy++) {
       const px = 8 + cx * cw + 1.5, py = 8 + cy * ch + (cy === 9 ? 3 : 1), w = cw - 3, h = ch - 2.5, g = x.createLinearGradient(px, py, px + w, py + h); g.addColorStop(0, "#151a24"); g.addColorStop(1, "#0b0f17");
       x.fillStyle = g; x.beginPath(); x.roundRect(px, py, w, h, cy % 2 ? [0, 0, 6, 6] : [6, 6, 0, 0]); x.fill();
-      x.strokeStyle = "rgba(205,210,220,.42)"; x.lineWidth = 1; for (let f = 1; f < 10; f++) { x.beginPath(); x.moveTo(px + (w * f) / 10, py); x.lineTo(px + (w * f) / 10, py + h); x.stroke(); }
+      x.strokeStyle = "rgba(150,160,178,.22)"; x.lineWidth = 1; for (let f = 1; f < 10; f++) { x.beginPath(); x.moveTo(px + (w * f) / 10, py); x.lineTo(px + (w * f) / 10, py + h); x.stroke(); }
       x.strokeStyle = "rgba(160,170,190,.08)"; for (let f = 0.15; f < 1; f += 0.15) { x.beginPath(); x.moveTo(px, py + h * f); x.lineTo(px + w, py + h * f); x.stroke(); }
     }
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
@@ -612,7 +636,7 @@ export class RoofScene {
     this.sun.color.copy(warm); this.sun.intensity = up ? 3.2 * Math.pow(k, 0.6) : 0; this.sun.castShadow = up && k > 0.01;
     for (const s of [this.sky, this.skySky]) { s.material.uniforms.sunPosition.value.copy(dir); s.material.uniforms.rayleigh.value = 1.45 + (p.elevation < 8 ? 1.2 : 0); s.material.uniforms.turbidity.value = 2.1; }
     const dusk = Math.max(0, Math.min(1, (p.elevation + 6) / 12)); this.renderer.toneMappingExposure = 0.36 + 0.62 * dusk; this.hemi.intensity = 0.16 + 0.56 * dusk;
-    this.scene.fog.color.setRGB(0.68 * dusk + 0.04, 0.73 * dusk + 0.05, 0.79 * dusk + 0.08);
+    this.scene.fog.color.setRGB(0.86 * dusk + 0.04, 0.87 * dusk + 0.05, 0.86 * dusk + 0.08);
     if (this.foliageGroup?.userData?.uniforms) {
       this.foliageGroup.userData.uniforms.uSunDir.value.copy(dir);
       this.foliageGroup.userData.uniforms.uSunWarmth.value = up ? Math.min(1.1, 0.4 + 0.7 * k) : 0.08;
