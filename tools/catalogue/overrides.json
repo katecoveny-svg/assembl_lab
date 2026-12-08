@@ -1,5 +1,5 @@
 {
-  "_about": "Curation for the lab catalogue (tools/catalogue/build.mjs). The inventory says what exists; this file says how each public tool is named and promised, in plain NZ English, and which pages stay off the front page and why. Keys are inventory paths. Order inside a group follows the order here. 'still' is a repo image used instead of the inventory screenshot (a cleaner render); 'still_fallback' is used only when the inventory has no screenshot yet. Status: live (ready to use, on real data or your own input), prototype (working, still being shaped), simulation (a model with fictional or example data).",
+  "_about": "Curation for the lab catalogue (tools/catalogue/build.mjs). The inventory says what exists; this file says how each public tool is named and promised, in plain NZ English, and which pages stay off the front page and why. Keys are inventory paths. Order inside a group follows the order here. 'still' is a repo image used instead of the inventory screenshot (a cleaner render); 'still_fallback' is used only when the inventory has no screenshot yet. Status: live (ready to use, on real data or your own input), prototype (working, still being shaped), simulation (a model with fictional or example data), concept (an imagined design, not a real place or product).",
   "groups": [
     {
       "id": "architecture",
@@ -257,6 +257,17 @@
       "group": "showpieces",
       "status": "prototype",
       "still": "matariki-sky/still-card.webp"
+    },
+    "coast/mangawhai/index.html": {
+      "add": {
+        "group": "showpieces",
+        "offline_class": "needs-network"
+      },
+      "title": "Mangawhai coast: dunes and tara iti",
+      "promise": "An illustrative sand spit between surf and harbour: pīngao and spinifex dunes, wind and storm views, and tara iti behind a roped-off nesting area.",
+      "group": "showpieces",
+      "status": "simulation",
+      "still": "coast/mangawhai/card.webp"
     },
     "moss-and-rain/index.html": {
       "title": "Why does moss turn green in the rain?",
@@ -619,6 +630,17 @@
     },
     "nz-planting-studio/assembl-landscape-pool-pro.html": {
       "exclude": "becoming a redirect to the Landscape & Pool Studio (studio-v9.2), listed once there"
+    },
+    "concepts/te-whai-sanctuary/index.html": {
+      "add": {
+        "group": "architecture",
+        "offline_class": "needs-network"
+      },
+      "title": "Te Whai Sanctuary (design concept)",
+      "promise": "An imagined overwater retreat in a Pēwhairangi cove: villas on a curved kwila boardwalk, in daylight or golden hour. Not a real resort.",
+      "group": "architecture",
+      "status": "concept",
+      "still": "concepts/te-whai-sanctuary/card.webp"
     }
   }
 }
