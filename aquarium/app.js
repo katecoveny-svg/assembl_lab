@@ -7,7 +7,7 @@ import {
   TANK, STATE, uTime, uRippleCenter, uRippleTime, uSunTint, uDuskMix, uMoonMix, clampVal, getSubstrateHeight,
   createStudioEnvironment, buildTankAndStudio, buildSubstrate, buildHardscape, buildAquaticFlora,
   buildWaterAndParticles, buildFishSystem
-} from '/aquarium/tank.js?v=20261209a';
+} from '/aquarium/tank.js?v=20261209b';
 
 const QS = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);

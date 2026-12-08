@@ -8,7 +8,7 @@ import {
   setDensity, TANK, uTime, uOrigin, uScale, hardscapeColliders, clampVal, mulberry32, getSubstrateHeight, computeCaustics,
   uSunTint, createFishTextures, createAnatomicalBody, createForkedTailGeo, createFinGeo, buildSubstrate, buildHardscape,
   buildAquaticFlora, buildWaterAndParticles
-} from './amano-parts.js?v=20261209k';
+} from './amano-parts.js?v=20261209l';
 
 const { Fn, vec3, float, sin, clamp, pow, max, normalize, uv, mix, smoothstep, abs, positionLocal, positionWorld, normalWorld } = THREE.TSL;
 

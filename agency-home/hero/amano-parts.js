@@ -16,7 +16,8 @@ const uScale = uniform(new THREE.Vector3(1, 1, 1));
 // Ported from her 7 Dec 2026 file (amano_nature_aquarium_120p, "Amano Nature Aquarium — 120P | assembl.") with as little
 // change as possible: the scene, plants, stones, fish and boids are hers. Changes for the lab: a stale duplicate
 // createFinGeo removed (it stopped the page loading), the GLB importer and recorder dropped, a moonlight state added
-// beside her dusk, and the module exports its builders so /aquarium/app.js can run it.
+// beside her dusk, the water's unused 'reflectivity' (three.js warned) dropped, and the module exports its builders
+// so /aquarium/app.js can run it.
 
 // =========================================================================
 // 1. CONSTANTS, STATE & SHARED TSL UNIFORMS (ADA 120P: 1.20m x 0.50m x 0.50m)
@@ -1346,7 +1347,6 @@ function buildWaterAndParticles(scene) {
     transparent: true,
     opacity: 0.45,
     ior: 1.333,
-    reflectivity: 1.0,
     clearcoat: 1.0,
     clearcoatRoughness: 0.02,
     side: THREE.DoubleSide,
