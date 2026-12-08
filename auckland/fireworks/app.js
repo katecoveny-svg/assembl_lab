@@ -16,7 +16,7 @@ const hasWebGL = (() => { try { const c = document.createElement('canvas'); retu
 
 // ---------------------------------------------------------------------------------------------- state
 const TYPICAL = { fromDeg: 225, kmh: 15 }; // Auckland's prevailing wind is from the south-west
-const PREVIEW_T = 286.8; // opening frame: mid-finale wide shot across the Waitematā with reflections on the water
+const PREVIEW_T = 285.1; // opening frame: crisp mid-finale wide shot across the Waitematā with vibrant streaks and water reflections
 const state = { wind: { ...TYPICAL, label: 'typical, not live' }, cloud: 25, spots: [], current: null, barges: q.get('barges') !== '0', t: STILL ?? PREVIEW_T, preview: STILL == null && !EMBED, playing: false, terrain: null };
 let three = null; // filled when the 3D scene is up
 
@@ -239,7 +239,7 @@ async function start3D() {
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
     renderer.setSize(w, h, false); renderer.getDrawingBufferSize(size); composer.setSize(w, h); camera.aspect = w / h; updateFraming();
-    bloom.resolution.set(size.x / 2, size.y / 2); fw.uniforms.uPx.value = dpr;
+    bloom.resolution.set(size.x / 2, size.y / 2); fw.uniforms.uPx.value = dpr; fw.uniforms.uRes.value.copy(size);
   }
   addEventListener('resize', resize); resize();
 
@@ -272,7 +272,7 @@ async function start3D() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) { running = false; } else if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } });
 
   three = { audio, ear, standAt, wide, updateFraming,
-    rebuildShow() { const hold = fw.uniforms.uHaze.value; scene.remove(fw.group); fw.group.traverse((o) => { o.geometry?.dispose(); }); show = buildShow({ barges: state.barges, density }); fw = createFireworks(show, { scene, cityFlash: city.flash, trail }); fw.uniforms.uPx.value = dpr;
+    rebuildShow() { const hold = fw.uniforms.uHaze.value; scene.remove(fw.group); fw.group.traverse((o) => { o.geometry?.dispose(); }); show = buildShow({ barges: state.barges, density }); fw = createFireworks(show, { scene, cityFlash: city.flash, trail }); fw.uniforms.uPx.value = dpr; fw.uniforms.uRes.value.copy(size);
       const on = audio.on; audio = createAudio(show); three.audio = audio; if (on) audio.enable(); const s = state.spots.find((x) => x.id === state.current); fw.setViewer(s || null); audio.seek(state.t, ear()); },
     counts: () => show.counts, cam, camera, renderer };
   // first view
