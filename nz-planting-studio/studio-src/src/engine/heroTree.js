@@ -5,6 +5,12 @@ import { Fn, attribute, cameraPosition, clamp, cos, dot, float, mix, normalize, 
 import { coastalSpray } from './coastal-spray.mjs';
 import { buildPlant, builtHeight } from '../geometry/nzFlora.js';
 import { PLANT_MAP } from '../data/nzPlants.js';
+import { FEATURE, paintSpeciesGeometry } from '../geometry/paintSpecies.js';
+import { createProceduralBotanicalMaterial } from '../shaders/tslMaterials.js';
+import { LodSet } from '../extras/lodInstances.js';
+
+const PAINT = typeof document !== "undefined" && document.documentElement.classList.contains("pui");
+const SMALL = PAINT && matchMedia("(pointer: coarse), (max-width: 740px)").matches;
 
 function makeSeededRand(seedInit) {
   let seed = seedInit >>> 0;
@@ -610,14 +616,62 @@ function buildBoundaryFenceAndBush(sharedUniforms, normalTextures, foliageTex) {
   bushMesh.castShadow = true;
   bushMesh.receiveShadow = true;
   // Code-built native bush along the boundary (replaces the flat leaf-card hedge, which read as cardboard).
-  const bushGroup = buildNativeBushBackdrop(bushAnchors, rand2);
+  const bushGroup = PAINT ? buildPaintBushBackdrop(bushAnchors, rand2, sharedUniforms) : buildNativeBushBackdrop(bushAnchors, rand2);
   group.add(bushGroup);
   return {
     group: group,
     fenceSegments: fenceSegments,
     bushMesh: bushGroup,
-    cardHedge: bushMesh
+    cardHedge: bushMesh,
+    lod: bushGroup.userData.lod || []
   };
+}
+// Paint studios: the same layered bush, grown from the studio's own species at far detail (the pōhutukawa in it now
+// flower crimson instead of reading as dark masses), culled per plant against the view.
+function buildPaintBushBackdrop(anchors, rnd, shared) {
+  const g = new Group();
+  const back = ["pohutukawa", "kowhai", "tikouka", "manuka", "pohutukawa", "ponga", "nikau"];
+  const front = ["koromiko", "harakeke", "manuka", "platts_black", "toetoe", "harakeke", "koromiko"];
+  const per = {};
+  const add = (id, x, z, h) => (per[id] ??= []).push([x, z, h, rnd() * 6.283]);
+  for (const a of anchors) {
+    const tall = a.h > 2.9;
+    const id = (tall ? back : front)[Math.floor(rnd() * 7)];
+    add(id, a.x, a.z, tall ? a.h * 1.25 : a.h * 0.7);
+    if (rnd() < 0.3 && !SMALL) add(front[Math.floor(rnd() * 7)], a.x + (rnd() - 0.5) * 1.2, a.z + (rnd() - 0.5) * 1.2, 0.8 + rnd() * 0.9);
+  }
+  const o = new Object3D(), sets = [];
+  for (const id in per) {
+    const spec = PLANT_MAP[id]; if (!spec) continue;
+    const [, geo] = paintSpeciesGeometry(spec, true, true);
+    const n = per[id].length;
+    geo.setAttribute("aInstVar", new InstancedBufferAttribute(new Float32Array(n * 4), 4));
+    geo.setAttribute("aInstRoot", new InstancedBufferAttribute(new Float32Array(n * 3), 3));
+    const mesh = new InstancedMesh(geo, createProceduralBotanicalMaterial(spec, shared, geo.hasAttribute("aPetalOffset"), FEATURE[id] ? "canopy" : true), n);
+    mesh.castShadow = !SMALL && spec.matureHeight > 1.5; mesh.receiveShadow = true; mesh.frustumCulled = false;
+    const set = new LodSet(mesh, null, ["aInstVar", "aInstRoot"], n);
+    per[id].forEach(([x, z, h, r], i) => {
+      const sc = Math.max(0.4, h) / spec.matureHeight;
+      o.position.set(x, 0, z); o.rotation.set(0, r, 0); o.scale.setScalar(sc); o.updateMatrix();
+      set.push(o.matrix, [[x, z, (i * 0.618) % 1, (rnd() - 0.5) * 2], [x, 0, z]], x, h * 0.5, z, Math.max(spec.matureSpread, h) * sc * 0.75, 0);
+    });
+    set.update(null, null, 1);
+    g.add(mesh); sets.push(set);
+  }
+  // soft bush-clad hills beyond the neighbours
+  const hg = new CylinderGeometry(125, 125, 1, 96, 4, true);
+  const hp = hg.attributes.position;
+  for (let i = 0; i < hp.count; i++) {
+    const x = hp.getX(i), z = hp.getZ(i), a = Math.atan2(z, x), t = hp.getY(i) + 0.5;
+    hp.setY(i, t * (9 + 6 * Math.sin(a * 3 + 1) + 3 * Math.sin(a * 7 + 2) + 1.2 * Math.sin(a * 19)));
+  }
+  hg.computeVertexNormals();
+  const hills = new Mesh(hg, new MeshStandardMaterial({ color: "#4f6145", roughness: 1, side: DoubleSide }));
+  hills.position.y = -0.6;
+  hills.name = "paint-hills";
+  g.add(hills);
+  g.userData.lod = sets;
+  return g;
 }
 // Layered native bush: tall canopy at the back, shrubs and flax in front, varied heights.
 // Plants come from geometry/nzFlora.js (ez-tree method, MIT, see paint-studio/CREDIT.md).
@@ -742,6 +796,7 @@ class HeroEnvironmentEngine {
     this.scene.add(this.group);
   }
   _buildDefaultHeroTrees() {
+    if (PAINT) return;
     const barkNorm = this.normalTextures && (this.normalTextures.mulch || this.normalTextures.cedar) || null;
     const pohutukawa = buildProceduralNZTree("pohutukawa", 1337, 1.18, this.sharedUniforms, barkNorm, this.pohutukawaLeafTex, this.pohutukawaBloomTex);
     this.trees.push({

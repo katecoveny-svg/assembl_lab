@@ -1,7 +1,7 @@
 // Regenerated from the live studio-v9.2 bundle (see studio-src/README.md).
 import { Color, DoubleSide, FrontSide, Vector2, Vector3, Vector4 } from 'three';
 import { MeshPhysicalNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
-import { Fn, abs, attribute, cameraPosition, clamp, cos, dot, float, fract, max, min, mix, mx_noise_float, normalMap as of_, normalWorld, normalize, positionLocal, positionWorld, pow, sin, smoothstep as smoothstep$1, texture, time, uniform, uv as uv$1, vec2, vec3 } from 'three/tsl';
+import { Fn, abs, attribute, cameraPosition, clamp, cos, dot, float, fract, max, min, mix, mx_noise_float, normalMap as of_, normalViewGeometry, normalWorld, normalize, positionLocal, positionWorld, pow, sin, smoothstep as smoothstep$1, texture, time, uniform, uv as uv$1, vec2, vec3 } from 'three/tsl';
 
 function createSharedUniforms() {
   return {
@@ -116,7 +116,7 @@ function createBotanicalCardMaterial(plant, atlasTex, shared, speciesTintHex = "
   })();
   return mat;
 }
-function createProceduralBotanicalMaterial(plant, shared, petalAttachment) {
+function createProceduralBotanicalMaterial(plant, shared, petalAttachment, paint = false) {
   const mat = new MeshStandardNodeMaterial({
     roughness: 0.8,
     metalness: 0,
@@ -193,8 +193,13 @@ function createProceduralBotanicalMaterial(plant, shared, petalAttachment) {
     col = col.mul(mix(float(1), float(0.95).add(bloom.mul(0.16)), isFlower));
     col = mix(col, col.mul(uWinterTint.add(vec3(0.42, 0.42, 0.42))), winter.mul(isFoliage_2).mul(0.12));
     const baseAO = mix(float(0.5), float(1), smoothstep$1(0, 0.4, aTipness));
+    // paint studios: bark keeps its own colour (the deep root shading turned trunks black)
+    if (paint) return col.mul(mix(baseAO, mix(float(0.8), float(1), smoothstep$1(0, 0.25, aTipness)), float(1).sub(smoothstep$1(0.2, 0.6, aPartType))));
     return col.mul(baseAO);
   })();
+  // paint studios, feature trees ('canopy'): leaves are lit from whichever side faces the camera (soft, translucent
+  // canopies, no black backs). The geometry normals are already bent outward from the crown.
+  if (paint === 'canopy') mat.normalNode = normalViewGeometry;
   mat.roughnessNode = Fn(() => {
     const isBark = float(1).sub(smoothstep$1(0.2, 0.6, aPartType));
     const leafR = clamp(float(0.86).sub(aTipness.mul(0.14)), 0.72, 0.86);

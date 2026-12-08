@@ -2,11 +2,15 @@
 import { BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, DataTexture, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedMesh, LinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, RGBAFormat, SRGBColorSpace, SphereGeometry, Vector3 } from 'three';
 import { NZ_EDGINGS, NZ_PLANTS, PLANT_MAP } from '../data/nzPlants.js';
 import { buildSpeciesGeometry } from '../geometry/botanicalBuilders.js';
+import { FEATURE, paintSpeciesGeometry } from '../geometry/paintSpecies.js';
+import { LodSet, cameraFrustum, cameraMoved } from '../extras/lodInstances.js';
 import { SPECIES_ATLAS_MAP, buildPhotorealPlantGeometry, loadBotanicalAtlases } from '../geometry/photorealCards.js';
 import { createBotanicalCardMaterial, createProceduralBotanicalMaterial } from '../shaders/tslMaterials.js';
 import { makeNativeFoliage } from './native-foliage.mjs?v=coastal-bloom1';
 
 const MAX_PER_SPECIES = 900;
+// Paint studios (html.pui): feature natives, near and far detail, per-plant culling (geometry/paintSpecies.js).
+const PAINT = typeof document !== "undefined" && document.documentElement.classList.contains("pui");
 const MAX_CONTACT_SHADOWS = 1400;
 function createContactShadowTexture() {
   const c = document.createElement("canvas");
@@ -178,42 +182,75 @@ class PlantingEngine {
     if (!use3DMesh && !this.atlases.length) {
       this.atlases = loadBotanicalAtlases();
     }
+    this._lod = PAINT && use3DMesh;
+    const compact = matchMedia("(pointer: coarse), (max-width: 740px)").matches || !navigator.gpu;
     for (const plant of NZ_PLANTS) {
       const spec = SPECIES_ATLAS_MAP[plant.id] || SPECIES_ATLAS_MAP.harakeke;
       const atlasTex = this.atlases[spec.atlas];
-      const geom = use3DMesh ? makeNativeFoliage(plant, {
+      const [geom, farGeom] = this._lod ? paintSpeciesGeometry(plant, compact) : [use3DMesh ? makeNativeFoliage(plant, {
         Geometry: BufferGeometry,
         Attribute: Float32BufferAttribute,
         Color: Color
       }, {
-        compact: matchMedia("(pointer: coarse), (max-width: 740px)").matches || !navigator.gpu
-      }) || buildSpeciesGeometry(plant) : buildPhotorealPlantGeometry(plant);
-      const instVarArr = new Float32Array(MAX_PER_SPECIES * 4);
-      const instVarAttr = new InstancedBufferAttribute(instVarArr, 4);
-      geom.setAttribute("aInstVar", instVarAttr);
-      const instRootArr = new Float32Array(MAX_PER_SPECIES * 3);
-      const instRootAttr = new InstancedBufferAttribute(instRootArr, 3);
-      geom.setAttribute("aInstRoot", instRootAttr);
-      const mat = use3DMesh ? createProceduralBotanicalMaterial(plant, this.sharedUniforms, geom.hasAttribute("aPetalOffset")) : createBotanicalCardMaterial(plant, atlasTex, this.sharedUniforms, spec.tint);
+        compact
+      }) || buildSpeciesGeometry(plant) : buildPhotorealPlantGeometry(plant), null];
+      const pool = { mesh: null, far: null, lod: null };
+      for (const g of farGeom ? [geom, farGeom] : [geom]) {
+        const instVarArr = new Float32Array(MAX_PER_SPECIES * 4);
+        const instVarAttr = new InstancedBufferAttribute(instVarArr, 4);
+        g.setAttribute("aInstVar", instVarAttr);
+        const instRootArr = new Float32Array(MAX_PER_SPECIES * 3);
+        const instRootAttr = new InstancedBufferAttribute(instRootArr, 3);
+        g.setAttribute("aInstRoot", instRootAttr);
+        if (!pool.mesh) Object.assign(pool, { instVarAttr, instVarArr, instRootAttr, instRootArr });
+      }
+      const mat = use3DMesh ? createProceduralBotanicalMaterial(plant, this.sharedUniforms, geom.hasAttribute("aPetalOffset"), PAINT && (FEATURE[plant.id] ? "canopy" : true)) : createBotanicalCardMaterial(plant, atlasTex, this.sharedUniforms, spec.tint);
       const mesh = new InstancedMesh(geom, mat, MAX_PER_SPECIES);
       mesh.count = 0;
       mesh.castShadow = true;
       mesh.receiveShadow = use3DMesh;
       mesh.frustumCulled = false;
       this.scene.add(mesh);
-      this.speciesMeshes.set(plant.id, {
-        mesh: mesh,
-        instVarAttr: instVarAttr,
-        instVarArr: instVarArr,
-        instRootAttr: instRootAttr,
-        instRootArr: instRootArr
-      });
+      pool.mesh = mesh;
+      if (farGeom) {
+        // shadows: small plants rely on the contact shadows under them; far away only the tall ones cast
+        mesh.castShadow = plant.matureHeight >= (compact ? 1.5 : 0.5);
+        const far = new InstancedMesh(farGeom, mat, MAX_PER_SPECIES);
+        far.count = 0; far.visible = false; far.frustumCulled = false; far.receiveShadow = true;
+        far.castShadow = plant.matureHeight >= (compact ? 2.5 : 0.9);
+        this.scene.add(far);
+        pool.far = far;
+        pool.lod = new LodSet(mesh, far, ["aInstVar", "aInstRoot"], MAX_PER_SPECIES);
+        // near detail out to a distance that grows with the plant
+        pool.nearDist = Math.min(30, Math.max(6, plant.matureHeight * 3.4 + 5));
+        pool.radius = Math.max(plant.matureSpread * 0.65, plant.matureHeight * 0.75);
+      }
+      this.speciesMeshes.set(plant.id, pool);
     }
+  }
+  // Paint studios: every plant at full detail, whatever the view (exports); the next frame sorts them again.
+  showAllPlants() {
+    for (const pool of this.speciesMeshes.values()) if (pool.lod) pool.lod.update(null, null, 1);
+    this._lodHold = true; // until releasePlants()
+  }
+  releasePlants() { this._lodHold = false; this._lodDirty = true; }
+  // Paint studios: re-sort near / far / culled plants when the camera moves (called every frame before render).
+  updateLOD(camera, force = false) {
+    if (!this._lod || this._lodHold) return;
+    this._lodCamera = true;
+    const moved = cameraMoved(camera);
+    if (!moved && !force && !this._lodDirty) return;
+    this._lodDirty = false;
+    const frustum = cameraFrustum(camera, 2.5);
+    const scale = this.lodScale ?? 1;
+    for (const pool of this.speciesMeshes.values()) if (pool.lod) pool.lod.update(frustum, camera.position, scale);
+    for (const fn of this.lodListeners || []) fn(frustum, camera.position, scale);
   }
   setPlantStyle(style) {
     const next = style === "mesh3d" ? "mesh3d" : "photo";
     if (next !== this.plantStyle) {
       for (const pool of this.speciesMeshes.values()) {
+        if (pool.far) { this.scene.remove(pool.far); pool.far.geometry.dispose(); }
         this.scene.remove(pool.mesh);
         if (pool.mesh.geometry) {
           pool.mesh.geometry.dispose();
@@ -715,6 +752,11 @@ class PlantingEngine {
       dummy.rotation.set(0, p.rotY, 0);
       dummy.scale.setScalar(p.scale);
       dummy.updateMatrix();
+      if (pool.lod) {
+        if (idx === 0) pool.lod.clear();
+        const spec0 = PLANT_MAP[p.speciesId];
+        pool.lod.push(dummy.matrix, [[p.x, p.z, p.phase, p.hue], [p.x, rootY, p.z]], p.x, rootY + spec0.matureHeight * 0.5 * p.scale, p.z, pool.radius * p.scale, pool.nearDist);
+      }
       pool.mesh.setMatrixAt(idx, dummy.matrix);
       const off4 = idx * 4;
       pool.instVarArr[off4] = p.x;
@@ -744,6 +786,12 @@ class PlantingEngine {
     }
     for (const [spId, pool] of this.speciesMeshes.entries()) {
       const c = counts.get(spId) || 0;
+      if (pool.lod) {
+        if (!c) pool.lod.clear();
+        this._lodDirty = true;
+        if (!this._lodCamera) { pool.mesh.count = c; pool.mesh.visible = true; pool.mesh.instanceMatrix.needsUpdate = true; pool.instVarAttr.needsUpdate = true; pool.instRootAttr.needsUpdate = true; }
+        continue;
+      }
       pool.mesh.count = c;
       pool.mesh.instanceMatrix.needsUpdate = true;
       pool.instVarAttr.needsUpdate = true;

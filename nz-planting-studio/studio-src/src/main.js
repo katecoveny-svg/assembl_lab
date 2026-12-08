@@ -1893,6 +1893,7 @@ async function init() {
       renderer.setSize(se_, Be_, false);
       camera.aspect = se_ / Be_;
       camera.updateProjectionMatrix();
+      engine.updateLOD(camera, true);
       renderer.render(scene, camera);
       const ht_ = document.createElement("canvas");
       ht_.width = se_;
@@ -2088,7 +2089,7 @@ async function init() {
       cv.width = skyImg.width; cv.height = skyImg.height;
       const cx = cv.getContext("2d"), H = cv.height;
       const gr = cx.createLinearGradient(0, 0, 0, H);
-      gr.addColorStop(0, "#2f62a8"); gr.addColorStop(0.3, "#4d86c8"); gr.addColorStop(0.43, "#6b9fd6"); gr.addColorStop(0.468, "#8fb8e0"); gr.addColorStop(0.488, "#bcd3e6"); gr.addColorStop(0.5, "#e9ece6"); gr.addColorStop(0.53, "#cfd8d2"); gr.addColorStop(1, "#aeb8b0");
+      gr.addColorStop(0, "#2a5ea6"); gr.addColorStop(0.3, "#4a85c9"); gr.addColorStop(0.43, "#5e98d6"); gr.addColorStop(0.468, "#76a9dc"); gr.addColorStop(0.488, "#90b9df"); gr.addColorStop(0.5, "#a9c6de"); gr.addColorStop(0.53, "#9db6ae"); gr.addColorStop(1, "#8ba496");
       cx.fillStyle = gr; cx.fillRect(0, 0, cv.width, H);
       try {
         const tmp = document.createElement("canvas"); tmp.width = cv.width; tmp.height = H;
@@ -2097,7 +2098,7 @@ async function init() {
         const d = dst.data;
         for (let i = 0; i < d.length; i += 4) {
           const r = src[i], g = src[i + 1], b = src[i + 2], lum = (0.3 * r + 0.59 * g + 0.11 * b) / 255, sat = (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
-          const k = Math.min(1, Math.max(0, (lum - 0.68) / 0.2)) * Math.min(1, Math.max(0, 1 - sat * 2.2)) * 0.9;
+          const k = Math.min(1, Math.max(0, (lum - 0.7) / 0.2)) * Math.min(1, Math.max(0, 1 - sat * 2.2)) * 0.6;
           d[i] += (250 - d[i]) * k; d[i + 1] += (247 - d[i + 1]) * k; d[i + 2] += (242 - d[i + 2]) * k;
         }
         cx.putImageData(dst, 0, 0);
@@ -2128,7 +2129,7 @@ async function init() {
       hemiLight.intensity = 0.62;
       fillLight.color.setRGB(1, 0.93, 0.86);
       fillLight.intensity = 0.28;
-      if (scene.fog) { scene.fog.color.setRGB(0.7, 0.79, 0.87); scene.fog.near = 60; scene.fog.far = 260; }
+      if (scene.fog) { scene.fog.color.setRGB(0.64, 0.76, 0.87); scene.fog.near = 70; scene.fog.far = 300; }
     });
     document.getElementById("sun-slider").value = 9.8;
     updateNZSun(9.8, false);
@@ -2356,6 +2357,7 @@ async function init() {
     birdFlock.update(dt);
     for (const fn of hooks.update) fn(dt);
     controls.update();
+    engine.updateLOD(camera);
     renderer.render(scene, camera);
     for (const fn of hooks.afterRender) fn();
   });

@@ -164,11 +164,13 @@ target `'*'`).
 The iframe takes no pointer input in this mode, so the page behind it scrolls normally. Rendering pauses while the
 iframe's document is hidden.
 
+The finished design shows from `t = 0` (since Dec 2026, planting r5: it no longer starts from bare beds or an
+unbuilt house). The planting is at maturity in December, pōhutukawa in flower; the scroll is one camera move.
+
 | t | landscape | combined (house, pool and garden) | architecture |
 |---|---|---|---|
-| 0.00 | high over the bare beds, plants just planted, early spring | high over the site, no house yet | high over the cleared site |
-| 0.00–0.60 | the garden grows in: plants mature, the groundcover and flowers open, the month runs to December | the house assembles (floor and deck first, walls and glazing, roof last) by about t = 0.36, then the garden grows in | the house assembles piece by piece: floor and deck, walls, glazing and interior, roof last; finished by t ≈ 0.56 |
-| 0.60 | the finished garden, the studio's opening design | the finished design | the finished house in its garden |
+| 0.00 | above the whole finished garden | above the finished house, pool and garden | above the finished house in its garden |
+| 0.60 | the studio's opening view | the opening view | the opening view, down the garden path to the house |
 | 1.00 | down at eye level among the beds | down by the pool | at the terrace, close to the glass |
 
 Checks: `?studio=<studio>&embed=hero&still=0.5` holds `t = 0.5` with no wind or birds (for stills); `&t=0.5` holds the
