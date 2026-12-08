@@ -1,136 +1,310 @@
-const el = id => document.getElementById(id);
-const dateFormat = new Intl.DateTimeFormat('en-NZ', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-const localFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Auckland', year:'numeric', month:'2-digit', day:'2-digit' });
-const inAuckland = () => {
-  const parts = Object.fromEntries(localFormat.formatToParts(new Date()).map(p => [p.type,p.value]));
-  return [parts.year, parts.month, parts.day].join('-');
+// Waitematā tides: the page. Published LINZ values are shown exactly as published; anything between a high and a low
+// is computed and says so. All times are New Zealand time (Pacific/Auckland), daylight saving included.
+import * as T from './tide.js';
+
+const $ = (id) => document.getElementById(id);
+const QS = new URLSearchParams(location.search);
+const root = document.documentElement;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EMBED = QS.get('view') === 'harbour';
+const STILL = QS.has('still');
+const LOW = QS.get('quality') === 'low';
+const phone = () => matchMedia('(max-width: 760px)').matches;
+if (EMBED) root.classList.add('embed');
+if (STILL) root.classList.add('still');
+if (QS.has('clean')) root.classList.add('clean');
+
+let events = [], days = null, first = '', lastDay = '';
+let date = '';          // the selected Auckland date
+let at = 0;             // the playhead, seconds
+let followNow = true;   // the playhead follows the clock
+let scene = null, playing = null, sweep = null;
+const nowS = () => Date.now() / 1000;
+
+// ---- formatting ----
+const dayWord = (d) => {
+  const today = T.dateOf(nowS());
+  if (d === today) return 'Today';
+  if (d === T.addDays(today, 1)) return 'Tomorrow';
+  if (d === T.addDays(today, -1)) return 'Yesterday';
+  return T.shortDate(d);
 };
-const dateText = date => dateFormat.format(new Date(date + 'T12:00:00Z'));
-const stepDay = (day, n) => new Date(Date.parse(day+'T12:00:00Z') + n*86400000).toISOString().slice(0,10);
-const wave = '<svg class="icon" aria-hidden="true" viewBox="0 0 64 32" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1 14Q9 5 17 14T33 14T49 14T65 14M1 21Q9 12 17 21T33 21T49 21T65 21"/></svg>';
-let days, dates, all, selectedDate, selectedIndex = 0, scene, sceneTask, sceneOpen = false;
-let settledDay = inAuckland();
+const m1 = (h) => h.toFixed(1);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+// ---- the glanceable answer: next high and low from the real clock ----
 function showNext() {
-  const now = Date.now()/1000;
-  if (now < all[0].epoch && inAuckland() < dates[0] || now >= all.at(-1).epoch) {
-    el('nextcards').innerHTML = '<p>No upcoming predictions in the published coverage. <a href="tables/">Browse the archive</a> or check the original LINZ tables.</p>';
-    return;
+  const t = nowS();
+  for (const [kind, id] of [['High', 'nextHigh'], ['Low', 'nextLow']]) {
+    const e = T.nextOf(events, t, kind), box = $(id);
+    if (!e) { box.querySelector('strong').textContent = '—'; box.querySelector('.h').textContent = ''; box.querySelector('.when').textContent = 'Past the published tables'; continue; }
+    box.querySelector('strong').textContent = e.clock;
+    box.querySelector('.h').textContent = e.height + ' m';
+    box.querySelector('.when').textContent = dayWord(e.date) + ' · ' + e.zone;
+    box.dataset.t = e.t;
   }
-  el('nextcards').innerHTML = ['High','Low'].map(kind => {
-    const next = all.find(event => event.kind === kind && event.epoch > now);
-    if (!next) return '<article class="card"><strong>Next '+kind.toLowerCase()+'</strong><p>No further published event.</p></article>';
-    return '<article class="card '+kind.toLowerCase()+'">'+wave+'<span class="dir">Next '+kind.toLowerCase()+' tide</span><div class="cardtime"><span class="clock">'+next.clock+'</span><small>'+next.zone+'</small></div><p class="cardline"><b>'+next.height+' m</b> '+dateText(next.date)+'</p></article>';
-  }).join('');
+  const now = T.heightAt(events, t);
+  $('nowLine').textContent = now ? `Now about ${m1(now.h)} m and ${now.rising ? 'rising' : 'falling'}` : 'Outside the published predictions (2025 to 2029)';
 }
-function drawGraph(records) {
-  const x = clock => { const [h,m] = clock.split(':').map(Number); return 40+(h+m/60)*24; };
-  const y = height => 143 - Number(height)*28;
-  const points = records.map(([clock,height])=>[x(clock),y(height)]);
-  const grid = [0,1,2,3,4].map(m => '<path d="M40 '+y(m)+'h576" stroke="#dce5df"/><text x="25" y="'+(y(m)+4)+'" text-anchor="end">'+m+'</text>').join('');
-  const axis = [0,6,12,18,24].map(h=>'<text x="'+(40+h*24)+'" y="167" text-anchor="middle">'+String(h).padStart(2,'0')+'</text>').join('');
-  let curve = 'M'+points[0].join(' ');
-  for (let i=1; i<points.length; i++) {
-    const [x0,y0]=points[i-1], [x1,y1]=points[i], half=(x1-x0)/2;
-    curve+=' C'+(x0+half)+' '+y0+' '+(x1-half)+' '+y1+' '+x1+' '+y1;
+
+// ---- the day: the curve, the published events and the playhead ----
+const VB = { w: 640, h: 150, l: 26, r: 8, t: 10, b: 24 };
+const HMAX = 4;
+let dayT0 = 0, dayT1 = 0;
+const xOf = (t) => VB.l + (t - dayT0) / (dayT1 - dayT0) * (VB.w - VB.l - VB.r);
+const yOf = (h) => VB.t + (1 - h / HMAX) * (VB.h - VB.t - VB.b);
+const tOfX = (x) => dayT0 + clamp01((x - VB.l) / (VB.w - VB.l - VB.r)) * (dayT1 - dayT0);
+function clamp01(v) { return Math.min(1, Math.max(0, v)); }
+
+function sunTimes(d) {
+  const [a, b] = T.dayRange(d); let prev = T.sunPosition(a).alt, rise = null, set = null;
+  for (let t = a + 300; t <= b; t += 300) { const s = T.sunPosition(t).alt; if (prev < -0.833 && s >= -0.833) rise = t; if (prev >= -0.833 && s < -0.833) set = t; prev = s; }
+  return { rise, set };
+}
+
+function drawDay() {
+  [dayT0, dayT1] = T.dayRange(date);
+  const svg = $('curve');
+  const parts = [];
+  // night, from the sun's real times for this day
+  const { rise, set } = sunTimes(date);
+  const y0 = VB.t, y1 = VB.h - VB.b;
+  if (rise) parts.push(`<rect class="night" x="${VB.l}" y="${y0}" width="${xOf(rise) - VB.l}" height="${y1 - y0}"/>`);
+  if (set) parts.push(`<rect class="night" x="${xOf(set)}" y="${y0}" width="${VB.w - VB.r - xOf(set)}" height="${y1 - y0}"/>`);
+  for (let m = 0; m <= HMAX; m++) parts.push(`<line class="grid" x1="${VB.l}" x2="${VB.w - VB.r}" y1="${yOf(m)}" y2="${yOf(m)}"/><text class="ax" x="${VB.l - 7}" y="${yOf(m) + 3.5}" text-anchor="end">${m}</text>`);
+  for (let hr = 0; hr <= 24; hr += 6) {
+    const t = Math.min(dayT1, dayT0 + hr * 3600 + (hr === 24 ? 0 : 0));
+    const x = hr === 24 ? VB.w - VB.r : xOf(t);
+    parts.push(`<text class="ax" x="${x}" y="${VB.h - 7}" text-anchor="${hr === 0 ? 'start' : hr === 24 ? 'end' : 'middle'}">${String(hr).padStart(2, '0')}</text>`);
   }
-  el('chart').innerHTML = '<g fill="#48636b" font-family="Arial,sans-serif" font-size="15">'+grid+axis+'</g><path fill="#dcece6" opacity=".65" d="'+curve+' L'+points.at(-1)[0]+' 143 L'+points[0][0]+' 143 Z"/><path fill="none" stroke="#187665" stroke-width="2.5" stroke-dasharray="5 4" d="'+curve+'"/>'+points.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="5" fill="#00685c" stroke="white" stroke-width="1.5"/>').join('');
-}
-function updateScene() {
-  const event = days[selectedDate]?.[selectedIndex];
-  if (!event) return;
-  el('helperEvent').textContent = dateText(selectedDate)+' · '+event[4]+' tide at '+event[0]+' '+event[3]+' · '+event[1]+' m above Auckland chart datum.';
-  if (!scene || !sceneOpen) return;
-  scene.setHeight(Number(event[1]));
-  el('sceneNote').textContent = dateText(selectedDate)+' · Predicted '+event[4].toLowerCase()+' tide · '+event[0]+' '+event[3]+' · '+event[1]+' m above Auckland chart datum. LINZ station 070 · not an observation.';
-}
-function showDay(day) {
-  if (!days[day]) {
-    el('status').textContent = 'Choose a date between '+dates[0]+' and '+dates.at(-1)+'.';
-    el('day').value = selectedDate || dates.at(-1);
-    return;
+  // the computed line: sampled every ten minutes from the published highs and lows either side of this day
+  const pts = [];
+  for (let t = dayT0; t <= dayT1; t += 600) { const r = T.heightAt(events, t); if (r) pts.push([xOf(t), yOf(r.h)]); }
+  if (pts.length > 1) {
+    const d = 'M' + pts.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L');
+    parts.push(`<path class="fill" d="${d}L${pts.at(-1)[0].toFixed(1)} ${y1}L${pts[0][0].toFixed(1)} ${y1}Z"/><path class="line" d="${d}"/>`);
   }
-  const records = days[day];
-  selectedDate = day;
-  selectedIndex = 0;
-  el('day').value = day;
-  el('prev').disabled = day === dates[0];
-  el('next').disabled = day === dates.at(-1);
-  el('today').disabled = !days[inAuckland()];
-  el('dateLabel').textContent = dateText(day);
-  el('rows').innerHTML = records.map(([t,h,_,zone,kind])=>'<tr><td>'+kind+'</td><td>'+t+' '+zone+'</td><td class="num">'+h+' m</td></tr>').join('');
-  el('eventChoice').innerHTML = records.map(([t,h,_,zone,kind],i)=>'<option value="'+i+'">'+kind+' · '+t+' '+zone+' · '+h+' m</option>').join('');
-  el('status').textContent = dateText(day)+', '+records.length+' published events.';
-  drawGraph(records);
-  updateScene();
+  // the published events
+  const todays = events.filter((e) => e.date === date);
+  for (const e of todays) parts.push(`<circle class="ev ${e.kind.toLowerCase()}" cx="${xOf(e.t).toFixed(1)}" cy="${yOf(e.h).toFixed(1)}" r="4.2"><title>${e.kind} ${e.clock} ${e.zone}, ${e.height} m (LINZ)</title></circle>`);
+  // now, if this is today
+  const t = nowS();
+  if (t >= dayT0 && t < dayT1) parts.push(`<line class="nowtick" x1="${xOf(t)}" x2="${xOf(t)}" y1="${y0}" y2="${y1}"/>`);
+  parts.push(`<g id="head"><line class="head" y1="${y0}" y2="${y1}"/><circle class="headdot" r="5.5"/></g>`);
+  svg.innerHTML = parts.join('');
+  $('events').innerHTML = todays.length ? todays.map((e) => `<li class="${e.kind.toLowerCase()}"><button type="button" data-t="${e.t}"><span class="k mono">${e.kind}</span><span class="c">${e.clock}</span><span class="v">${e.height} m</span></button></li>`).join('') : '<li class="none">No published tides for this day.</li>';
+  $('dayLabel').textContent = (date === T.dateOf(nowS()) ? 'Today, ' : '') + T.shortDate(date) + ' ' + date.slice(0, 4);
+  $('day').value = date;
+  $('prev').disabled = date <= first; $('next').disabled = date >= lastDay;
+  svg.setAttribute('aria-valuemin', '0'); svg.setAttribute('aria-valuemax', String(Math.round((dayT1 - dayT0) / 60)));
 }
-function pick(day) {
-  if (days[day]) {
+
+function setPlayhead(t, { fromUser = false } = {}) {
+  at = Math.min(dayT1 - 1, Math.max(dayT0, t));
+  const r = T.heightAt(events, at);
+  const head = $('head');
+  if (head && r) {
+    const x = xOf(at), y = yOf(r.h);
+    head.querySelector('line').setAttribute('x1', x); head.querySelector('line').setAttribute('x2', x);
+    head.querySelector('circle').setAttribute('cx', x); head.querySelector('circle').setAttribute('cy', y);
+  }
+  // published value at this minute, if the playhead is on one
+  const exact = events.find((e) => Math.abs(e.t - at) < 30);
+  const zone = T.zoneName(at);
+  let text;
+  if (!r) text = 'No published prediction for this time.';
+  else if (exact) text = `${exact.kind} tide ${exact.clock} ${exact.zone} · ${exact.height} m · LINZ`;
+  else text = `${T.clockOf(at)} ${zone} · about ${m1(r.h)} m, ${r.rising ? 'rising' : 'falling'} · computed`;
+  $('reading').textContent = text;
+  const svg = $('curve');
+  svg.setAttribute('aria-valuenow', String(Math.round((at - dayT0) / 60)));
+  svg.setAttribute('aria-valuetext', text);
+  if (fromUser) { followNow = false; root.classList.toggle('off-now', true); }
+  pushScene();
+}
+
+// sand stays wet down from the last high water for a few hours after it
+function wetLine(t, h) {
+  const hi = T.lastHigh(events, t); if (!hi) return h;
+  const age = (t - hi.t) / 3600;
+  return h + Math.max(0, hi.h - h) * Math.exp(-age / 2.5);
+}
+function pushScene() {
+  if (!scene) return;
+  const r = T.heightAt(events, at);
+  if (!r) return;
+  const hi = T.lastHigh(events, at);
+  scene.set(at, r.h, wetLine(at, r.h), hi ? hi.h : 3);
+  placeChip();
+}
+function placeChip() {
+  const chip = $('chip');
+  if (!scene || !chip) return;
+  const r = T.heightAt(events, at);
+  const p = scene.board();
+  const stage = $('stage');
+  const ok = r && p && !p.behind && p.x > 30 && p.x < stage.clientWidth - 30 && p.y > 40 && p.y < stage.clientHeight - 20;
+  chip.hidden = !ok;
+  if (!ok) return;
+  chip.textContent = m1(r.h) + ' m';
+  chip.style.transform = `translate(${Math.round(p.x + 20)}px, ${Math.round(p.y - 13)}px)`;
+}
+
+function pick(d, opts = {}) {
+  if (!days[d]) { d = d < first ? first : lastDay; }
+  date = d;
+  drawDay();
+  const t = nowS();
+  const today = T.dateOf(t);
+  if (opts.t != null) setPlayhead(opts.t, { fromUser: !!opts.fromUser });
+  else if (d === today) { followNow = true; root.classList.remove('off-now'); setPlayhead(t); }
+  else { followNow = false; root.classList.add('off-now'); const hi = events.find((e) => e.date === d && e.kind === 'High'); setPlayhead(hi ? hi.t : dayT0 + 12 * 3600); }
+  if (!EMBED) {
     const url = new URL(location.href);
-    url.searchParams.set('date',day);url.searchParams.delete('event');
-    history.replaceState(null,'',url);
+    if (d === today && followNow) url.searchParams.delete('date'); else url.searchParams.set('date', d);
+    url.searchParams.delete('event');
+    history.replaceState(null, '', url);
   }
-  showDay(day);
 }
-async function toggleScene() {
-  sceneOpen = !sceneOpen;
-  el('toggle').setAttribute('aria-expanded', String(sceneOpen));
-  el('toggle').textContent = sceneOpen ? 'Use no-GPU view' : 'Open harbour view ↗';
-  el('sceneBox').hidden = !sceneOpen;
-  scene?.setActive(sceneOpen);
-  if (!sceneOpen) { const url=new URL(location.href);url.searchParams.set('view','table');history.replaceState(null,'',url);return; }
-  const viewUrl=new URL(location.href);if(!document.documentElement.classList.contains('harbour-embed'))viewUrl.searchParams.delete('view');history.replaceState(null,'',viewUrl);
-  el('sceneNote').textContent = 'Opening harbour view…';
+
+// ---- play the day ----
+function stopPlay() { if (playing) { cancelAnimationFrame(playing.raf); playing = null; } $('play').setAttribute('aria-pressed', 'false'); $('play').querySelector('span').textContent = 'Play the day'; }
+function play() {
+  if (playing) { stopPlay(); return; }
+  stopSweep();
+  followNow = false; root.classList.add('off-now');
+  const span = dayT1 - dayT0, dur = 20000;
+  let start = performance.now() - (at - dayT0) / span * dur;
+  if (at >= dayT1 - 120) start = performance.now();
+  $('play').setAttribute('aria-pressed', 'true'); $('play').querySelector('span').textContent = 'Pause';
+  const step = () => {
+    const f = (performance.now() - start) / dur;
+    if (f >= 1) { setPlayhead(dayT1 - 60); stopPlay(); return; }
+    setPlayhead(dayT0 + f * span);
+    playing.raf = requestAnimationFrame(step);
+  };
+  playing = { raf: requestAnimationFrame(step) };
+}
+// on arrival, the water runs in from earlier in the day to now, so the tide is seen moving
+function stopSweep() { if (sweep) { cancelAnimationFrame(sweep); sweep = null; } }
+function arrive() {
+  if (reduced || STILL || !followNow) return;
+  const end = nowS(), from = Math.max(dayT0, end - 5 * 3600), t0 = performance.now(), dur = 3200;
+  const step = () => {
+    const f = Math.min(1, (performance.now() - t0) / dur), e = 1 - Math.pow(1 - f, 3);
+    setPlayhead(from + (nowS() - from) * e);
+    if (f < 1) sweep = requestAnimationFrame(step); else sweep = null;
+  };
+  sweep = requestAnimationFrame(step);
+}
+
+// ---- the week ahead ----
+function showWeek() {
+  const today = T.dateOf(nowS());
+  const start = days[today] ? today : first;
+  const rows = [];
+  for (let i = 0; i < 7; i++) {
+    const d = T.addDays(start, i); if (!days[d]) break;
+    const ev = events.filter((e) => e.date === d);
+    const cells = ev.map((e) => `<td class="${e.kind.toLowerCase()}"><span class="k mono">${e.kind}</span> ${e.clock} <span class="v">${e.height}</span></td>`).join('') + '<td></td>'.repeat(4 - ev.length);
+    rows.push(`<tr${d === today ? ' class="today"' : ''}><th scope="row"><a href="?date=${d}" data-day="${d}">${esc(dayWord(d))}<span class="mono"> ${T.shortDate(d)}</span></a></th>${cells}<td class="zone mono">${ev[0]?.zone || ''}</td></tr>`);
+  }
+  $('weekRows').innerHTML = rows.join('');
+  const [y, mo] = start.split('-');
+  $('monthLink').href = `tables/${y}-${mo}.html`;
+}
+
+// ---- the scene ----
+function hasWebGL2() { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } }
+async function startScene() {
+  const stage = $('stage');
+  if (!hasWebGL2() || QS.has('poster')) { root.classList.add('no3d'); return; }
   try {
-    sceneTask ??= import('./harbour.js').then(mod => mod.createHarbour(el('canvasHolder')));
-    scene = await sceneTask;
-    scene.setActive(sceneOpen);
-    if(document.documentElement.classList.contains('harbour-plate')&&document.referrer){
-      parent.postMessage({type:'assembl:plate-ready'},new URL(document.referrer).origin);
-    }
-    updateScene();
+    const { createScene } = await import('./scene.js');
+    scene = await createScene($('gl'), {
+      low: LOW, phone: phone(), reduced, still: STILL, capture: QS.has('capture'), debug: QS.get('debug') || '', cam: QS.get('cam') ? QS.get('cam').split(',').map(Number) : null,
+      onReady() { root.classList.add('live'); window.__tidesReady = true; pushScene(); arrive(); if (EMBED && document.referrer) try { parent.postMessage({ type: 'assembl:plate-ready' }, new URL(document.referrer).origin); } catch { /* not framed */ } },
+      onFrame: placeChip,
+      onLost() { root.classList.remove('live'); root.classList.add('no3d'); $('chip').hidden = true; },
+    });
+    pushScene();
+    window.__tides = { scene, set: (t) => { followNow = false; pick(T.dateOf(t), { t }); }, stats: () => scene.stats() };
+  } catch (err) {
+    console.warn('3D view unavailable:', err?.message || err);
+    root.classList.add('no3d'); window.__tidesErr = String(err?.message || err);
+  }
+  stage.dataset.state = scene ? 'live' : 'poster';
+}
+
+// ---- wiring ----
+function curveInput() {
+  const svg = $('curve');
+  const toT = (e) => { const r = svg.getBoundingClientRect(); return tOfX((e.clientX - r.left) / r.width * VB.w); };
+  let dragging = false;
+  svg.addEventListener('pointerdown', (e) => { dragging = true; svg.setPointerCapture(e.pointerId); stopPlay(); stopSweep(); setPlayhead(toT(e), { fromUser: true }); });
+  svg.addEventListener('pointermove', (e) => { if (dragging) setPlayhead(toT(e), { fromUser: true }); });
+  svg.addEventListener('pointerup', () => { dragging = false; });
+  svg.addEventListener('pointercancel', () => { dragging = false; });
+  svg.addEventListener('keydown', (e) => {
+    const step = e.shiftKey ? 3600 : 900;
+    const map = { ArrowLeft: -step, ArrowDown: -step, ArrowRight: step, ArrowUp: step };
+    if (e.key in map) { e.preventDefault(); stopPlay(); stopSweep(); setPlayhead(at + map[e.key], { fromUser: true }); }
+    if (e.key === 'Home') { e.preventDefault(); setPlayhead(dayT0, { fromUser: true }); }
+    if (e.key === 'End') { e.preventDefault(); setPlayhead(dayT1 - 60, { fromUser: true }); }
+  });
+}
+
+async function main() {
+  try {
+    const res = await fetch('data/events.json');
+    if (!res.ok) throw new Error('data ' + res.status);
+    days = await res.json();
   } catch {
-    sceneTask = null;
-    el('sceneNote').textContent = 'Photo view: 3D is unavailable in this browser. The tide tables still work.';
+    $('nowLine').textContent = 'The predictions could not load. The monthly tables still work.';
+    root.classList.add('nodata');
+    return;
   }
-}
-try {
-  const response = await fetch('./data/events.json');
-  if (!response.ok) throw new Error();
-  days = await response.json();
-  dates = Object.keys(days);
-  all = dates.flatMap(date => days[date].map(([clock,height,epoch,zone,kind])=>({date,clock,height,epoch,zone,kind})));
-  const requested = new URL(location.href).searchParams.get('date');
-  const initial = days[requested] ? requested : days[settledDay] ? settledDay : settledDay < dates[0] ? dates[0] : dates.at(-1);
-  showDay(initial);
-  const requestedEvent=Number(new URL(location.href).searchParams.get('event'));
-  if(Number.isInteger(requestedEvent)&&days[initial][requestedEvent]){
-    selectedIndex=requestedEvent;el('eventChoice').value=String(selectedIndex);updateScene();
-  }
+  events = T.flatten(days);
+  const keys = Object.keys(days).sort(); first = keys[0]; lastDay = keys.at(-1);
+  $('day').min = first; $('day').max = lastDay;
+
+  const atParam = QS.get('at');
+  const req = QS.get('date');
+  if (atParam) {
+    const t = /^\d+$/.test(atParam) ? Number(atParam) : Date.parse(atParam) / 1000;
+    pick(T.dateOf(t), { t, fromUser: true });
+  } else if (req && days[req]) {
+    const evi = Number(QS.get('event'));
+    const list = events.filter((e) => e.date === req);
+    pick(req, Number.isInteger(evi) && list[evi] ? { t: list[evi].t, fromUser: true } : {});
+  } else pick(T.dateOf(nowS()));
   showNext();
-  el('prev').onclick = ()=>pick(stepDay(selectedDate,-1));
-  el('next').onclick = ()=>pick(stepDay(selectedDate,1));
-  el('today').onclick = ()=>pick(inAuckland());
-  el('day').onchange = event=>pick(event.target.value);
-  el('toggle').onclick = toggleScene;
-  el('eventChoice').onchange = event=>{selectedIndex=Number(event.target.value);const url=new URL(location.href);url.searchParams.set('event',String(selectedIndex));history.replaceState(null,'',url);updateScene();};
-  let motionPaused=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  el('motion').textContent=motionPaused?'Animate water':'Pause water';
-  el('motion').onclick=()=>{motionPaused=!motionPaused;scene?.pause(motionPaused);el('motion').textContent=motionPaused?'Animate water':'Pause water';};
-  let reverse=false;el('bearingBtn').onclick=()=>{reverse=!reverse;scene?.setView(reverse);el('bearingBtn').setAttribute('aria-pressed',String(reverse));el('bearingBtn').textContent=reverse?'Face the city':'Face Devonport';el('bearing').textContent=reverse?'QUEENS WHARF / LOOKING NORTHEAST':'WAITEMATĀ / LOOKING TOWARD THE CITY';};
-  el('zoomIn').onclick=()=>scene?.zoom(.85);
-  el('zoomOut').onclick=()=>scene?.zoom(1.15);
-  el('resetView').onclick=()=>scene?.reset();
-  if(new URL(location.href).searchParams.get('view')!=='table') toggleScene();
-  function refresh() {
-    const today = inAuckland();
-    if (today !== settledDay && !new URL(location.href).searchParams.has('date') && days[today]) showDay(today);
-    settledDay = today;
+  showWeek();
+  curveInput();
+
+  $('prev').onclick = () => { stopPlay(); pick(T.addDays(date, -1)); };
+  $('next').onclick = () => { stopPlay(); pick(T.addDays(date, 1)); };
+  $('day').onchange = (e) => { stopPlay(); if (e.target.value) pick(e.target.value); };
+  $('day').addEventListener('click', (e) => { try { e.target.showPicker(); } catch { /* the browser opens its own picker */ } });
+  $('now').onclick = () => { stopPlay(); stopSweep(); pick(T.dateOf(nowS())); };
+  $('play').onclick = play;
+  $('events').addEventListener('click', (e) => { const b = e.target.closest('button[data-t]'); if (b) { stopPlay(); stopSweep(); setPlayhead(Number(b.dataset.t), { fromUser: true }); } });
+  for (const id of ['nextHigh', 'nextLow']) $(id).addEventListener('click', () => { const t = Number($(id).dataset.t); if (t) { stopPlay(); stopSweep(); pick(T.dateOf(t), { t, fromUser: true }); } });
+  $('weekRows').addEventListener('click', (e) => { const a = e.target.closest('a[data-day]'); if (!a) return; e.preventDefault(); stopPlay(); pick(a.dataset.day); $('panel').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'end' }); });
+
+  // keep the answer current: the clock moves on, and the day turns over at midnight in Auckland
+  let lastToday = T.dateOf(nowS());
+  const tick = () => {
+    const t = nowS(), today = T.dateOf(t);
     showNext();
-  }
-  setInterval(refresh, 15000);
-  document.addEventListener('visibilitychange',()=>{ if (!document.hidden) refresh(); });
-} catch {
-  el('nextcards').innerHTML = '<p>Daily predictions could not load. <a href="tables/">Open the monthly tide tables</a>.</p>';
-  document.querySelector('.datectrl').hidden = true;
-  el('toggle').disabled = true;
+    if (today !== lastToday) { lastToday = today; showWeek(); if (followNow) pick(today); }
+    else if (followNow && !playing && !sweep) setPlayhead(t);
+  };
+  setInterval(tick, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+  addEventListener('resize', () => placeChip());
+
+  window.__tidesData = { events: events.length, first, lastDay };
+  startScene();
 }
+main();

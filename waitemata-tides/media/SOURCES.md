@@ -1,6 +1,12 @@
-Queens Wharf photographic shore plate: “Devonport, Auckland PA01”, photographed by Paora on 14 March 2026, viewing Devonport/Takarunga with Rangitoto beyond. Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Devonport,_Auckland_PA01.jpg . CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/ . Resized and re-encoded as WebP, metadata stripped, and optically cropped/composited at render time with Assembl's original three-dimensional boat and water. It is an archival plate, not live imagery, a surveyed 3D land mesh, or the historic conditions of a selected tide.
+# Waitematā tides: pictures and sources
 
-
-Main panorama: “Auckland skyline from harbour”, WBPchur, 28 May 2019, https://commons.wikimedia.org/wiki/File:Auckland_skyline_from_harbour.png . CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ . Resized and cropped photo, real-time reflected imagery, and composite imagery incorporating this photo are shared under the same CC BY-SA 4.0 licence. No endorsement implied.
-
-Current primary panorama: Chiara Coetzee, Auckland skyline from Viaduct Harbour (Wynyard Quarter), Wikimedia Commons, CC0. Cropped and encoded locally.
+- `still-wide.webp`, `still-tall.webp`: stills of this page's own harbour scene (scene.js), rendered in a browser by
+  `waitemata-tides-tools/stills.mjs` for 11:30 NZDT on 9 December 2026 (2.0 m, falling). Shown before the live scene
+  draws and in browsers without WebGL 2. No photographs are used.
+- `../vendor/waternormals.jpg`: the water normal map from the three.js examples (MIT, see `../vendor/THREE-LICENSE.txt`).
+- `../vendor/three.module.min.js`: three.js r170 (MIT).
+- The pōhutukawa builder in scene.js comes from assembl's homepage house scene (agency-home/hero/scene.js); the water
+  and caustics follow assembl's pool water (configure/pool/water.js); the mirror maths follows three.js Reflector (MIT).
+- Tide data: LINZ tide predictions for Auckland (station 070), Crown copyright, CC BY 4.0. See `../data/` and the page.
+- Rangitoto, Motutapu and the North Shore are placed at their real bearings and distances from the eastern bays
+  (approximate, for the picture only). The bay, piles, tide board and boats are made up.

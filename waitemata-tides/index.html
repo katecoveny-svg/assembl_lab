@@ -1,17 +1,129 @@
 <!doctype html>
 <html lang="en-NZ">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102e36"><meta name="description" content="Auckland station tide predictions from LINZ for Waitematā Harbour. Explore daily high and low tides in New Zealand local time."><script>if(new URLSearchParams(location.search).get("view")==="harbour")document.documentElement.classList.add("harbour-embed");if(new URLSearchParams(location.search).get("plate")==="1")document.documentElement.classList.add("harbour-plate");</script><title>Waitematā tides · assembl Lab</title><link rel="stylesheet" href="style.css"><script type="module" src="app.js"></script></head>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Waitematā tides | assembl lab</title>
+  <meta name="description" content="The next high and low tide on the Waitematā, from LINZ predictions for Auckland, with the harbour drawn live at that height. Times in New Zealand time, heights in metres above chart datum.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Waitematā tides | assembl lab">
+  <meta property="og:description" content="The next high and low tide on the Waitematā, from LINZ predictions, with the harbour drawn live at that height.">
+  <meta property="og:image" content="https://lab.assembl.co.nz/waitemata-tides/media/still-wide.webp">
+  <meta property="og:url" content="https://lab.assembl.co.nz/waitemata-tides/">
+  <meta name="theme-color" content="#240B21">
+  <link rel="canonical" href="https://lab.assembl.co.nz/waitemata-tides/">
+  <link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="preload" href="media/still-wide.webp" as="image" media="(min-width: 761px)">
+  <link rel="preload" href="media/still-tall.webp" as="image" media="(max-width: 760px)">
+  <link rel="preload" href="data/events.json" as="fetch" crossorigin>
+  <link rel="modulepreload" href="tide.js">
+  <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
+  <link rel="stylesheet" href="style.css">
+  <script>document.documentElement.classList.add('js')</script>
+  <script type="module" src="app.js"></script>
+</head>
 <body>
-<a class="skip" href="#events">Skip to tide table</a>
-<header><div class="wrap brand"><span class="brandmark" aria-hidden="true">≋</span><strong>assembl Lab</strong><span class="division"></span>Coastal studies</div></header>
-<main class="wrap">
-<section class="intro"><p class="eyebrow"><span class="dot"></span> AUCKLAND STATION 070</p><h1>Waitematā tides</h1><p class="introtext">See when the tide turns on the Auckland waterfront.</p></section>
-<section class="harbour" aria-label="Interactive harbour"><div class="harbour-title"><p class="eyebrow"><span id="bearing">WAITEMATĀ / LOOKING TOWARD THE CITY</span></p><h2>Across the Waitematā</h2></div><button id="toggle" aria-controls="sceneBox" aria-expanded="false">Open harbour view ↗</button><div id="sceneBox" hidden><div class="scene-toolbar"><label for="eventChoice">Selected prediction</label><select id="eventChoice"></select><a href="#events">Change date ↓</a></div><div id="canvasHolder"></div><div class="scene-actions"><span>Drag to look around</span><button id="zoomIn" aria-label="Zoom in">＋</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="resetView">Reset view</button><button id="bearingBtn" aria-pressed="false">Face Devonport</button><button id="motion">Pause water</button></div><a class="embed-link" href="./" target="_blank" rel="noopener">Open tide tables ↗</a><p id="sceneNote" role="status"></p></div><p class="scene-disclosure">Archive shore photography: <a href="https://commons.wikimedia.org/wiki/File:Auckland_skyline_from_Viaduct_Harbour.jpg">Chiara Coetzee, Viaduct Harbour</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>; <a href="https://commons.wikimedia.org/wiki/File:Devonport,_Auckland_PA01.jpg" target="_blank" rel="noopener">Paora, 2026 (Devonport)</a>. Boat and waves are illustrative, not live conditions. Not for navigation.</p></section>
-<noscript><p class="fallback">Choose a month in the <a href="tables/">Auckland tide tables</a> to see all local times and heights.</p><style>.next,#events,.harbour{display:none}</style></noscript><section class="next" aria-labelledby="upcoming"><div class="sectionline"><h2 id="upcoming">Upcoming tides</h2><span class="muted">Predictions · Not for navigation</span></div><div id="nextcards"><p>Consult the <a href="tables/">published monthly tables</a> for Auckland station.</p></div></section>
-<section id="events" aria-labelledby="daily"><div class="sectionline datebar"><h2 id="daily">Daily tide table</h2><div class="datectrl"><button id="prev" aria-label="Previous day">‹</button><label class="sr" for="day">Tide date in Auckland</label><input type="date" id="day" min="2025-01-01" max="2029-12-31"><button id="next" aria-label="Next day">›</button><button id="today">Today</button></div></div>
-<p class="sr" id="status" role="status"></p>
-<div class="dailygrid"><div class="plot"><h3 id="dateLabel">Tide profile</h3><p>Metres above Auckland chart datum</p><svg id="chart" viewBox="0 0 640 175" role="img" aria-label="Plot of the daily tide events listed alongside"></svg><small>Dots mark published events. The connecting curve is illustrative.</small></div>
-<div class="list"><table><caption class="sr">Published predictions for the selected date</caption><thead><tr><th scope="col">Tide</th><th scope="col">Local time</th><th scope="col" class="num">Height</th></tr></thead><tbody id="rows"></tbody></table><a href="tables/">Browse all monthly tables ↗</a></div></div></section>
-<section class="context"><div><p class="eyebrow">THE REAL SHORE</p><h2>Find your bearings</h2><p>Auckland station sits on the city waterfront. This separate map shows mapped coastline, not depths, flood extents or the location of the illustrative boat above.</p><iframe title="Mapped Auckland shoreline and tide station" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=174.72%2C-36.87%2C174.91%2C-36.78&amp;layer=mapnik&amp;marker=-36.85%2C174.766667"></iframe><p class="mapcredit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · interactive map · <a href="https://www.openstreetmap.org/?mlat=-36.85&amp;mlon=174.766667#map=13/-36.825/174.815">Open shoreline map ↗</a> · no depths or flood extents</p></div><div class="helper"><p class="eyebrow">A LITTLE LOCAL CONTEXT</p><h2>Understand this tide</h2><p>Source-grounded notes, using the published LINZ predictions.</p><details><summary>What am I looking at?</summary><p id="helperEvent">Choose a date to see its published tide events.</p><p>These are predictions. No verified live water-level observation feed is connected. <a href="https://www.linz.govt.nz/products-services/tides-and-tidal-streams/tide-predictions">LINZ prediction guidance ↗</a></p></details><details><summary>Can I use this height at my beach?</summary><p>These heights apply to Auckland station 070 and its chart datum. They do not provide a measured level at another shoreline or a safe depth for a vessel. <a href="https://www.linz.govt.nz/guidance/marine-information/tide-prediction-guidance/standard-port-datum-descriptions">Auckland datum ↗</a></p></details><details><summary>Why can the actual water differ?</summary><p>Wind and air pressure affect water levels. The animation does not show current weather or currents. Check the <a href="https://www.metservice.com/marine/recreational/locations/waitemata">Waitematā marine forecast</a>.</p></details></div></section><section class="notes"><div><h2>Reading these predictions</h2><p>Times are local to Auckland, including daylight saving. Heights are metres above Auckland chart datum. Its zero is 5.233 m below benchmark DD1N at Captain Cook Wharf. These predictions cover the Auckland station only.</p><p><strong>Not for navigation.</strong> Actual water levels can differ with wind, air pressure and other conditions.</p><a href="https://www.linz.govt.nz/guidance/marine-information/tide-prediction-guidance/standard-port-datum-descriptions">Station datum ↗</a></div><div><h2>Before going on the water</h2><p><a href="https://www.metservice.com/marine/recreational/locations/waitemata">Waitematā marine forecast ↗</a><br><a href="https://www.coastguard.nz/boating-essentials/safety-on-the-water/safety-articles/skippers-checklist">Coastguard skipper’s checklist ↗</a></p><p>In an emergency, use VHF channel 16 or call 111 and ask for Police. <a href="https://www.coastguard.nz/boating-essentials/safety-on-the-water/safety-articles/what-to-do-in-an-emergency">Emergency guidance ↗</a></p></div></section>
-</main><footer><div class="wrap"><strong>assembl Lab</strong><p>Independent assembl harbour study, with no Coastguard affiliation. Not a navigation or emergency service. LINZ source files checked 24 November 2026; prediction coverage 2025–2029. No live observations connected. Contains Crown copyright tide predictions from Toitū Te Whenua Land Information New Zealand, licensed for reuse under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. assembl created the graph, sea surface and sailing boat. <a href="https://www.linz.govt.nz/products-services/tides-and-tidal-streams/tide-predictions/tide-predictions-list-view">Original LINZ tables ↗</a></p></div></footer>
-</body></html>
+<a class="skip" href="#week">Skip to the week's tides</a>
+
+<header class="top">
+  <a class="pill glass" href="/" aria-label="assembl lab home">assembl <span>lab</span></a>
+  <nav class="pill glass" aria-label="This tool"><a href="tables/">Tide tables</a><a href="#about">About the data</a></nav>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="title">
+    <div class="stage" id="stage" data-state="poster">
+      <picture class="poster">
+        <source media="(max-width: 760px)" srcset="media/still-tall.webp">
+        <img src="media/still-wide.webp" width="1600" height="900" alt="A sandy Waitematā bay with a pōhutukawa in flower on the rocky point, a jetty with a tide board and moored boats, looking out to Rangitoto.">
+      </picture>
+      <div class="gl" id="gl"></div>
+      <span class="chip glass" id="chip" hidden aria-hidden="true"></span>
+      <p class="credit mono" id="credit"><span class="live-only">Drawn live in your browser. Not a photograph.</span><span class="poster-only">A still of the harbour scene. The tide times are live.</span></p>
+    </div>
+
+    <div class="panel glass glass-dense" id="panel">
+      <h1 id="title" class="chap-k mono"><span>Waitematā tides</span> Auckland · LINZ station 070</h1>
+      <div class="next">
+        <button type="button" class="nx" id="nextHigh"><span class="mono">Next high</span><strong>--:--</strong><span class="h"></span><span class="when"></span></button>
+        <button type="button" class="nx" id="nextLow"><span class="mono">Next low</span><strong>--:--</strong><span class="h"></span><span class="when"></span></button>
+      </div>
+      <p class="now-line" id="nowLine" aria-live="polite">Loading the predictions…</p>
+      <p class="unit mono">Metres above chart datum · NZ time</p>
+
+      <div class="day">
+        <div class="dayhead">
+          <button type="button" class="ib" id="prev" aria-label="Previous day">‹</button>
+          <label class="date"><span class="datebtn" id="dayLabel" aria-hidden="true">Today</span><input type="date" id="day" aria-label="Choose a date"></label>
+          <button type="button" class="ib" id="next" aria-label="Next day">›</button>
+          <button type="button" class="tb" id="now">Now</button>
+        </div>
+        <svg id="curve" class="curve" viewBox="0 0 640 150" preserveAspectRatio="none" role="slider" tabindex="0" aria-label="Time of day on the tide curve. Drag, or use the arrow keys."></svg>
+        <ol class="events" id="events" aria-label="Published highs and lows for this day"></ol>
+        <div class="readrow"><p class="reading mono" id="reading" aria-live="polite"></p><button type="button" class="tb play" id="play" aria-pressed="false"><svg viewBox="0 0 12 12" aria-hidden="true"><path class="i-play" d="M3 1.8v8.4L10 6z"/><path class="i-pause" d="M2.5 1.5h2.6v9H2.5zM6.9 1.5h2.6v9H6.9z"/></svg><span>Play the day</span></button></div>
+      </div>
+      <p class="fine mono">Dots: LINZ predictions · line between them: computed · not for navigation</p>
+    </div>
+  </section>
+
+  <section class="band week" id="week" aria-labelledby="weekTitle">
+    <div class="band-inner">
+      <p class="chap-k mono">The week ahead</p>
+      <h2 id="weekTitle">Seven days of tides</h2>
+      <p class="band-p">Published highs and lows for Auckland, in New Zealand time. Choose a day to see it on the water.</p>
+      <div class="tablewrap">
+        <table class="tides">
+          <thead><tr><th scope="col">Day</th><th scope="col" colspan="4">Tides, in order (time, height in metres)</th><th scope="col" class="zone">Zone</th></tr></thead>
+          <tbody id="weekRows"><tr><td colspan="6"><a href="tables/">Open the monthly tide tables</a></td></tr></tbody>
+        </table>
+      </div>
+      <p class="chap-actions"><a class="btn btn-plum" id="monthLink" href="tables/">This month's table</a><a class="quiet quiet-plum" href="tables/">All months, 2025 to 2029</a></p>
+    </div>
+  </section>
+
+  <section class="band about" id="about" aria-labelledby="aboutTitle">
+    <div class="band-inner">
+      <p class="chap-k mono">About the data</p>
+      <h2 id="aboutTitle">Where the numbers come from</h2>
+      <div class="cols">
+        <div>
+          <h3>The source</h3>
+          <p>Tide times and heights are predictions from Toitū Te Whenua Land Information New Zealand (LINZ) for Auckland, station 070, the standard port for the Waitematā. LINZ publishes them to the minute and to 0.1 m. This page carries 2025 to 2029; the files were checked against LINZ on 24 November 2026.</p>
+          <p class="mono src">Contains Crown copyright data from LINZ, licensed for reuse under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <a href="https://www.linz.govt.nz/products-services/tides-and-tidal-streams/tide-predictions">LINZ tide predictions ↗</a></p>
+        </div>
+        <div>
+          <h3>Reading the heights</h3>
+          <p>Heights are metres above Auckland chart datum, the zero LINZ uses for this port: 5.233 m below benchmark DD1N at Captain Cook Wharf. <a href="https://www.linz.govt.nz/guidance/marine-information/tide-prediction-guidance/standard-port-datum-descriptions">Datum details ↗</a></p>
+          <p>Times are New Zealand time, NZST or NZDT, as LINZ publishes them. Between a high and a low, the line on the chart and the “about” height are worked out by us with a cosine curve. They are not LINZ values.</p>
+        </div>
+        <div>
+          <h3>Before you go out</h3>
+          <p>These are predictions, not measurements. Wind and air pressure can raise or lower the water. Not for navigation.</p>
+          <p><a href="https://www.metservice.com/marine/recreational/locations/waitemata">Waitematā marine forecast ↗</a><br><a href="https://www.coastguard.nz/boating-essentials/safety-on-the-water/safety-articles/skippers-checklist">Coastguard skipper’s checklist ↗</a></p>
+          <p>In an emergency, call 111 or use VHF channel 16.</p>
+        </div>
+        <div>
+          <h3>The picture</h3>
+          <p>The bay, jetty and boats are made up for this page. Rangitoto, Motutapu and the North Shore sit at their real bearings and distances from the eastern bays. The water height, the sun and the moon are set for the time you choose.</p>
+          <p>Drawn live in your browser. Not a photograph.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="close">
+  <div class="band-inner">
+    <p class="chap-k mono">assembl lab</p>
+    <h2>Real New Zealand data, made easy to read.</h2>
+    <p class="chap-actions"><a class="btn btn-light" href="/">More from the lab</a><a class="quiet" href="tables/">Tide tables</a></p>
+    <div class="foot"><span>Independent assembl study. Not affiliated with LINZ or Coastguard. Not a navigation service.</span><span><a href="https://www.linz.govt.nz/products-services/tides-and-tidal-streams/tide-predictions">LINZ, CC BY 4.0</a></span></div>
+  </div>
+</footer>
+<noscript><style>.panel .next,.panel .day,.now-line{display:none}</style><p class="noscript">The live answer needs JavaScript. The <a href="tables/">monthly tide tables</a> work without it.</p></noscript>
+</body>
+</html>
