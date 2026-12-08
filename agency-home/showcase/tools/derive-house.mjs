@@ -1,0 +1,87 @@
+// Derives showcase/world/house-kit.js from the homepage's real house scene, agency-home/hero/scene.js.
+// The scene's builders (planting engine, species, meadow, grass, moss, pool, pavilion, set-out, assembly, interior,
+// fireplace, Franklin, yacht, launch) run unchanged. The patches below only hand it the showcase's renderer, scene and
+// camera, take the showcase's time-of-day rig instead of the mood buttons, and drop its own camera path, loop and DOM.
+// Every patch must match exactly once, so a change to scene.js that breaks one fails here instead of on the page.
+//   node agency-home/showcase/tools/derive-house.mjs          (writes the file)
+//   node agency-home/showcase/tools/derive-house.mjs --check  (fails if the committed file is out of date)
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+const SRC = new URL('../../hero/scene.js', import.meta.url), OUT = new URL('../world/house-kit.js', import.meta.url);
+const src = readFileSync(SRC, 'utf8');
+
+// [find, replace]: exact text, must occur once.  [[from, to], replace]: the block from `from` through `to` (inclusive).
+const PATCHES = [
+  // paths: the kit lives in /showcase/world/, so its imports are made absolute (same module instances as the page's)
+  ["import * as THREE from '../pavilion/vendor/three.webgpu.min.js';", "import * as THREE from '/pavilion/vendor/three.webgpu.min.js';"],
+  ["import { GLTFLoader } from '../pavilion/vendor/GLTFLoader.js';", "import { GLTFLoader } from '/pavilion/vendor/GLTFLoader.js';"],
+  ["import { HDRLoader } from '../pavilion/vendor/HDRLoader.js';", "import { HDRLoader } from '/pavilion/vendor/HDRLoader.js';"],
+  ["import { RoundedBoxGeometry } from '../pavilion/vendor/RoundedBoxGeometry.js';", "import { RoundedBoxGeometry } from '/pavilion/vendor/RoundedBoxGeometry.js';"],
+  [/import \{ buildPhotorealAquarium \} from '\.\/aquarium\.js(\?v=[\w]+)?';/, "import { buildPhotorealAquarium } from '/hero/aquarium.js?v=20261206a';"],
+  [/import \{ buildManuFlock \} from '\.\/tui-manu\.js(\?v=[\w]+)?';/, "import { buildManuFlock } from '/hero/tui-manu.js?v=20261206a';"],
+  [/import \{ buildMeadow \} from '\.\/meadow\.js(\?v=[\w]+)?';/, "import { buildMeadow } from '/hero/meadow.js?v=20261207e';"],
+  // the journey layout (garden approach, set-out, assembly) is the one the showcase walks through
+  ["const EMBED = new URLSearchParams(location.search).get('embed') === 'journey';", "const EMBED = true;"],
+  // the host owns renderer, scene, camera and the canvas; the house world goes into its own group so it can be hidden
+  ["async function boot() {", "export async function boot(HOST) {"],
+  ["  const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 820;", "  const isMobile = HOST.isMobile;"],
+  ["  const canvas = document.getElementById('stage-canvas');", "  const canvas = HOST.eventTarget;   // detached: the scene's hover and click picking stays off on the homepage"],
+  [["  const renderer = new THREE.WebGPURenderer(", "  await renderer.init();\n"], "  const renderer = HOST.renderer;\n"],
+  [["  const scene = new THREE.Scene();\n", "  scene.fog = new THREE.FogExp2(EMBED ? 0xdecbb5 : 0xdccfc0, EMBED ? 0.0011 : 0.0020);\n"], "  const scene = HOST.root;\n"],
+  ["  const camera = new THREE.PerspectiveCamera(isPortrait() ? 48 : 38, window.innerWidth / window.innerHeight, 0.05, 420);", "  const camera = HOST.camera;"],
+  // the rig reads the scene's own three moods as the base of its seven keys
+  ["  const initMoodParam = new URLSearchParams(location.search).get('mood');", "  if (HOST.onMoods) HOST.onMoods(MOODS);\n  const initMoodParam = null;"],
+  ["        scene.environment = hdr;\n        scene.environmentIntensity = 0.94;\n        if (scene.environmentRotation) scene.environmentRotation.y = 0.52;",
+   "        HOST.scene.environment = hdr;\n        HOST.scene.environmentIntensity = 0.94;\n        if (HOST.scene.environmentRotation) HOST.scene.environmentRotation.y = 0.52;"],
+  // the wall tank is the live in-scene aquarium (hero/aquarium.js), not the still the r12 page handed over from
+  ["    if (EMBED) {\n      // journey: the wall tank shows a still", "    if (false) {\n      // journey: the wall tank shows a still"],
+  // tūī over the garden when the host asks for them (off by default, as in the r12 journey)
+  ["    if (!EMBED) flock = buildManuFlock(perchPoint);", "    if (HOST.birds) flock = buildManuFlock(perchPoint);"],
+  // the yacht exposes its finishes so the configurator beat can dress it
+  ["  return {\n    root,\n    setDusk: (duskAmt) => {", "  return {\n    root, materials: { hullPearl, hullNavy, champagneAccent, carbonMat, teakMat, glassTinted },\n    setDusk: (duskAmt) => {"],
+  // the host resizes; its camera is the only camera
+  ["  window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.fov = isPortrait() ? 48 : 38; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });", ""],
+  // compile the whole house from the build vantage with a private camera (the host keeps drawing its own view meanwhile)
+  [["    const cp = camera.position.clone(), cq = camera.quaternion.clone();\n", "    camera.position.copy(cp); camera.quaternion.copy(cq); camera.updateMatrixWorld();\n"],
+   "    const cc = camera.clone(); cc.aspect = 1.6; cc.updateProjectionMatrix();\n    cc.position.set(11.5, 7.4, 15.5); cc.lookAt(-1.0, 0.9, -1.2); cc.updateMatrixWorld();\n    try { await renderer.compileAsync(HOST.scene, cc); } catch { /* falls back to preparing each piece on first sight */ }\n    for (const [o, v] of was) o.visible = v;\n"],
+  // hand the host what it drives, then give it the per-frame update instead of an animation loop
+  ["  renderer.setAnimationLoop(() => {", "  HOST.expose({ yacht, rideBoat, rideWater, gardenGroup, planting, pav, archBaseGroup, archWallsGroup, archGlassGroup, archRoofGroup, archInteriorGroup, groundHeight, headland, ocean, sunLight, hemiLight, rimLight, setout, floorPlan, BUILD_T, ensureAquariumLoaded, ensureFranklinLoaded, sunVec, duskU, skyHorizU, skyMidU, skyZenithU, hazeColU, cloudWarmU, cloudShadowU });\n  HOST.setUpdate(() => {"],
+  ["    if ((document.hidden && firstFramePainted) || (EMBED ? (embedPaused && firstFramePainted) : window.scrollY > window.innerHeight * 5.2)) return;\n", ""],
+  [["    const M = MOODS[targetMood] || MOODS.golden;\n", "    curMood.dusk += (M.dusk - curMood.dusk) * ml;\n"], "    HOST.rig.fill(curMood);\n"],
+  ["    if (scene.fog) scene.fog.color.copy(curMood.fog);\n    renderer.toneMappingExposure = curMood.exp;\n", ""],
+  [["    smoothScroll += (targetScroll - smoothScroll) * (EMBED ?", "    if (EMBED && Math.abs(targetScroll - smoothScroll) < 0.0004) smoothScroll = targetScroll;\n"], "    smoothScroll = HOST.houseS;\n"],
+  [["    camPath.getPointAt(smoothScroll, camPos); lookPath.getPointAt(smoothScroll, lookPos);\n", "    camera.position.copy(camPos); camera.lookAt(lookPos);\n"], ""],
+  ["    renderer.render(scene, camera);\n    if (!firstFramePainted) {", "    if (!firstFramePainted) {"],
+  ["\nboot();\n", "\n"],
+];
+
+let out = src, n = 0;
+for (const [find, replace] of PATCHES) {
+  n++;
+  if (Array.isArray(find)) {
+    const [from, to] = find, a = out.indexOf(from), a2 = out.indexOf(from, a + 1);
+    if (a < 0 || a2 >= 0) throw new Error(`patch ${n}: block start found ${a < 0 ? 0 : 2}+ times: ${from.slice(0, 80)}`);
+    const b = out.indexOf(to, a);
+    if (b < 0) throw new Error(`patch ${n}: block end not found: ${to.slice(0, 80)}`);
+    out = out.slice(0, a) + replace + out.slice(b + to.length);
+  } else if (find instanceof RegExp) {
+    const m = out.match(new RegExp(find.source, 'g'));
+    if (!m || m.length !== 1) throw new Error(`patch ${n}: regex matched ${m ? m.length : 0} times: ${find}`);
+    out = out.replace(find, replace);
+  } else {
+    const a = out.indexOf(find), a2 = out.indexOf(find, a + 1);
+    if (a < 0 || a2 >= 0) throw new Error(`patch ${n}: found ${a < 0 ? 0 : '2+'} times: ${find.slice(0, 80)}`);
+    out = out.slice(0, a) + replace + out.slice(a + find.length);
+  }
+}
+const sha = createHash('sha256').update(src).digest('hex').slice(0, 16);
+const header = `// GENERATED from agency-home/hero/scene.js (sha256 ${sha}) by agency-home/showcase/tools/derive-house.mjs.\n// Do not edit by hand: change scene.js or the patch list, then re-run the script. ${PATCHES.length} patches.\n`;
+out = header + out;
+if (process.argv.includes('--check')) {
+  const cur = readFileSync(OUT, 'utf8');
+  if (cur !== out) { console.error('house-kit.js is out of date with hero/scene.js: run node agency-home/showcase/tools/derive-house.mjs'); process.exit(1); }
+  console.log('house-kit.js matches hero/scene.js');
+} else {
+  writeFileSync(OUT, out);
+  console.log(`wrote ${OUT.pathname} (${PATCHES.length} patches, ${out.length} bytes)`);
+}

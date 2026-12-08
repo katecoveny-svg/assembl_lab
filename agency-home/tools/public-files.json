@@ -379,6 +379,22 @@
     "aquarium/fish/discus_blue_mask.webp": "world/coast/vendor/nachat/fish/discus_blue_mask.webp",
     "journey2/tank.webp": "agency-home/journey2/tank.webp",
     "journey2/tank-full.webp": "agency-home/journey2/tank-full.webp",
-    "hero/meadow.js": "agency-home/hero/meadow.js"
+    "hero/meadow.js": "agency-home/hero/meadow.js",
+    "showcase/index.html": "agency-home/showcase/index.html",
+    "showcase/showcase.css": "agency-home/showcase/showcase.css",
+    "showcase/main.js": "agency-home/showcase/main.js",
+    "showcase/world/rig.js": "agency-home/showcase/world/rig.js",
+    "showcase/world/journey.js": "agency-home/showcase/world/journey.js",
+    "showcase/world/cave.js": "agency-home/showcase/world/cave.js",
+    "showcase/world/inlet.js": "agency-home/showcase/world/inlet.js",
+    "showcase/world/house-kit.js": "agency-home/showcase/world/house-kit.js",
+    "showcase/world/yacht-finish.js": "agency-home/showcase/world/yacht-finish.js",
+    "showcase/world/garden-bloom.js": "agency-home/showcase/world/garden-bloom.js",
+    "showcase/world/sky.js": "agency-home/showcase/world/sky.js",
+    "matariki-sky/astro.js": "matariki-sky/astro.js",
+    "matariki-sky/milkyway.js": "matariki-sky/milkyway.js",
+    "matariki-sky/data/stars.json": "matariki-sky/data/stars.json",
+    "assets/vendor/astronomy-engine/astronomy.browser.min.js": "assets/vendor/astronomy-engine/astronomy.browser.min.js",
+    "assets/vendor/astronomy-engine/LICENSE": "assets/vendor/astronomy-engine/LICENSE"
   }
 }
