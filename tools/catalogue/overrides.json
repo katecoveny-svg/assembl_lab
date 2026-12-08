@@ -270,6 +270,16 @@
       "promise": "Find your bus, train or ferry and see where it last reported, in 3D, before you leave.",
       "flagship": true
     },
+    "auckland/fireworks/index.html": {
+      "add": {
+        "group": "live-data",
+        "offline_class": "needs-network"
+      },
+      "title": "Auckland fireworks: where to watch",
+      "promise": "A simulated Sky Tower New Year show on the 3D city, and ten real places around the Waitematā to watch it from.",
+      "status": "simulation",
+      "still": "auckland/fireworks/card.webp"
+    },
     "waitemata-tides/index.html": {
       "title": "Waitematā tides",
       "promise": "See when the harbour's tide turns, then sail a boat across the water at that height.",
