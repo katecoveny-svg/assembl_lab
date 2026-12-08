@@ -3,7 +3,7 @@ import { GLTFLoader } from '../pavilion/vendor/GLTFLoader.js';
 import { HDRLoader } from '../pavilion/vendor/HDRLoader.js';
 import { RoundedBoxGeometry } from '../pavilion/vendor/RoundedBoxGeometry.js';
 import { buildPhotorealAquarium } from './aquarium.js?v=20261206a';
-import { buildManuFlock } from './tui-manu.js?v=20261206a';
+import { buildManuFlock } from './tui-manu.js?v=20261209b';
 import { buildMeadow } from './meadow.js?v=20261207e';
 
 const {
