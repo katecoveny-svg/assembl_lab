@@ -248,7 +248,7 @@
         /* the picture keeps its middle clear: the name is in the sheet below, the actions sit at the sheet's top */
         .canvas-stage { position: relative; inset: auto; height: 64vh; height: 64svh; min-height: 420px; max-height: 660px; overflow: visible; }
         .plate-caption { display: none; }
-        .stage-credit { left: auto; right: 10px; top: auto; bottom: 30px; font-size: 8px; }
+        .stage-credit { left: auto; right: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 106px); bottom: auto; font-size: 8px; }
         .action-bar {
           left: 0; right: 0; top: calc(100% - 18px); bottom: auto; transform: none; max-width: none; z-index: 11;
           border-radius: 22px 22px 0 0; padding: 12px 10px 4px; gap: 4px;

@@ -168,7 +168,7 @@ function birdPage(k, i) {
     .join('\n');
 
   const html = `${head({
-    title: `${b.reo} · ${b.englishShort} · Manu · assembl lab`,
+    title: `${b.reo} · ${enName(b)} · Native NZ birds · assembl lab`,
     description: `Learn the ${b.reo} (${b.englishShort}, ${b.scientific}) up close: a 3D model with labelled anatomy, where it lives, what it eats, its adaptations and conservation status, with every fact cited.`,
     path: `${BASE}${k}/`,
     image: `${BASE}stills/${k}-1200.webp`,

@@ -78,6 +78,10 @@ function render() {
   }
   stillA.src = `${data.base}stills/${a}-640.webp`;
   stillB.src = `${data.base}stills/${b}-640.webp`;
+  // the stills (no 3D) follow the scale choice too: each drawn by its real length against the longer bird
+  stillA.style.transform = real ? `scale(${(data.birds[a].len / longest).toFixed(3)})` : '';
+  stillB.style.transform = real ? `scale(${(data.birds[b].len / longest).toFixed(3)})` : '';
+  stillA.alt = '';
   stage.setAttribute('aria-label', `${data.birds[a].reo} and ${data.birds[b].reo} as 3D models, side by side${real ? ', drawn to the same scale' : ', drawn the same size'}. Drag to turn them. Arrow keys turn; zero resets.`);
   const u = new URL(location.href);
   u.searchParams.set('a', a);

@@ -30,6 +30,10 @@ body.mt { margin: 0; background: var(--ivory); color: var(--ink); font: 400 17px
 .mt *, .mt *::before, .mt *::after { box-sizing: border-box; }
 .mt a { color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .mt a:hover { color: var(--plum); text-decoration-color: var(--rose-lt); }
+.mt .btn-plum, .mt .btn-plum:hover { color: var(--chalk); }
+.mt .btn-light { color: var(--plum); }
+.mt .quiet-plum { color: var(--plum-2); }
+.mt .quiet-plum:hover { color: var(--plum); }
 .mt :focus-visible { outline: 2px solid var(--plum); outline-offset: 3px; border-radius: 6px; }
 .mt .v2-brand { text-transform: none; letter-spacing: -0.01em; }
 .mt img { max-width: 100%; height: auto; }
