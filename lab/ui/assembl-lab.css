@@ -1,0 +1,119 @@
+/* assembl lab UI · the small shared stylesheet for lab pages.
+   One look for the lab home and, next, the tool pages: the assembl homepage's own values (agency-home/journey2/journey.css),
+   so the lab and assembl.co.nz read as one place. Bright picture or paper ground; deep plum only for words, buttons and
+   glass panels; Instrument Sans for everything read; IBM Plex Mono only for small labels (chapter labels, status, credits).
+
+   Use: <link rel="stylesheet" href="/lab/ui/assembl-lab.css"> before the page's own stylesheet, plus the two fonts:
+   Instrument Sans (400 to 700) and IBM Plex Mono (400, 500). The lab home (/, landing/landing.css) is the first user.
+
+   Tokens
+     --plum #240B21        words, buttons, glass panels, the close       --plum-2 #654A4E   secondary words on paper
+     --rose #916A70        small labels on paper, quiet accents          --rose-soft #e8cfd5 small labels on plum glass
+     --chalk #F5F1F2       light buttons, words on plum, soft bands      --paper #FFFDFB    the page ground
+     --line                hairlines on paper                            --haze #E3E8EB     daylight mist behind 3D
+     --gut                 page edge, 16 to 44 px                        --inner 1180px     widest text and card column
+     --card-*              the one card: radius 18, pad 12/12/16, white, hairline border, soft shadow
+     --sans / --mono       the two type families
+
+   Pieces (class → what it is)
+     .mono                 a small uppercase label (10.5 px, tracked)
+     .glass                plum glass for pills and panels over a picture; .glass-dense for panels on a bright picture
+     .panel                the small bottom-left panel: label (.chap-k), one headline, one sentence (.chap-p), .chap-actions
+     .btn .btn-light / .btn-plum   the one button (light on plum or pictures, plum on paper); .quiet / .quiet-plum beside it
+     .band                 a paper section: .chap-k, h2, .band-p, then content, inside .band-inner
+     .card                 a picture card: .thumb (16:10 still), .body with .tag, strong, .desc and .card-foot ("Open ↗")
+     .grid .grid-tools     card grids (four across, two on tablets and phones)
+     .close                the plum close: label, h2, one sentence, one button, then .foot
+   Motion is the page's own business; this file only sets transitions for hover. */
+:root {
+  --plum: #240B21; --plum-2: #654A4E; --rose: #916A70; --chalk: #F5F1F2; --paper: #FFFDFB;
+  --line: rgba(36, 11, 33, .1); --rose-soft: #e8cfd5; --haze: #E3E8EB;
+  --sans: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --gut: clamp(16px, 3.2vw, 44px); --inner: 1180px;
+  --card-radius: 18px; --card-pad: 12px 12px 16px; --card-bg: #fff; --card-border: 1px solid rgba(36, 11, 33, .09); --card-border-hover: rgba(145, 106, 112, .5);
+  --card-shadow: 0 4px 18px rgba(36, 11, 33, .04); --card-shadow-hover: 0 18px 40px rgba(36, 11, 33, .11);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--paper); color: var(--plum); overflow-x: clip; scroll-padding-top: 84px; }
+body { margin: 0; overflow-x: clip; font-family: var(--sans); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+a { color: inherit; }
+img { display: block; max-width: 100%; height: auto; }
+.mono { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; line-height: 1.55; text-transform: uppercase; }
+.dot { color: var(--rose-soft); }
+.skip { position: absolute; left: -9999px; top: 10px; z-index: 100; padding: 10px 14px; background: var(--paper); color: var(--plum); font-size: 14px; }
+.skip:focus { left: 12px; }
+
+/* plum glass, buttons, labels and quiet links: the homepage's own values (agency-home/journey2/journey.css) */
+.glass {
+  background: linear-gradient(180deg, rgba(42, 18, 38, .58), rgba(24, 9, 22, .52)); color: var(--chalk);
+  -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
+  border: 1px solid rgba(245, 241, 242, .24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 14px 36px rgba(11, 6, 9, .32);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glass { background: rgba(36, 11, 33, .9); } }
+a:focus-visible, summary:focus-visible { outline: 2px solid #f5dbe4; outline-offset: 2px; }
+.btn { display: inline-flex; align-items: center; text-decoration: none; font-size: 13px; font-weight: 600; padding: 10px 16px; border-radius: 999px; border: 1px solid transparent; white-space: nowrap; }
+.btn-light { background: var(--chalk); color: var(--plum); }
+.btn-light:hover { background: #fff; }
+.chap-k { margin: 0 0 8px; font-size: 10.5px; color: var(--rose-soft); }
+.chap-k > span:first-child { opacity: .66; margin-right: 8px; }
+.chap-p { margin: 0; font-size: 14px; line-height: 1.46; color: rgba(245, 241, 242, .92); }
+.chap-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 14px; }
+.quiet { font-size: 12.5px; font-weight: 500; text-decoration: none; color: rgba(245, 241, 242, .88); border-bottom: 1px solid rgba(245, 241, 242, .36); padding-bottom: 1px; white-space: nowrap; }
+.quiet:hover { color: #fff; border-color: #fff; }
+
+.btn-plum { background: var(--plum); color: var(--chalk); }
+.btn-plum:hover { background: #3a1936; }
+.quiet-plum { color: var(--plum-2); border-color: rgba(36, 11, 33, .28); }
+.quiet-plum:hover { color: var(--plum); border-color: var(--plum); }
+/* panels on a bright picture: a denser plum glass keeps the words readable */
+.glass-dense { background: linear-gradient(180deg, rgba(42, 18, 38, .8), rgba(24, 9, 22, .76)); }
+.panel { width: min(348px, calc(100vw - 2 * var(--gut))); padding: 16px 18px 17px; border-radius: 18px; text-shadow: 0 1px 2px rgba(11, 6, 9, .35); }
+.panel h1, .panel h2 { margin: 0 0 6px; font-size: 21px; line-height: 1.14; letter-spacing: -.03em; font-weight: 600; }
+h1, h2, .chap-p, .band-p { text-wrap: balance; }
+
+/* paper sections */
+.band { background: var(--paper); color: var(--plum); padding: clamp(56px, 8vw, 104px) var(--gut); }
+.band-inner { max-width: var(--inner); margin: 0 auto; }
+.band .chap-k { color: var(--rose); margin-bottom: 12px; }
+.band h2 { margin: 0; font-size: clamp(30px, 4vw, 52px); line-height: 1.03; letter-spacing: -.045em; font-weight: 600; }
+.band-p { margin: 14px 0 0; max-width: 46ch; color: var(--plum-2); font-size: 16px; line-height: 1.5; }
+
+/* the card */
+.grid { display: grid; gap: 20px; }
+.grid-tools { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.card { display: flex; flex-direction: column; text-decoration: none; color: var(--plum); background: var(--card-bg); border-radius: var(--card-radius); padding: var(--card-pad); border: var(--card-border); box-shadow: var(--card-shadow); transition: box-shadow .25s ease, border-color .25s ease; }
+.card:hover { border-color: var(--card-border-hover); box-shadow: var(--card-shadow-hover); }
+.thumb { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 12px; background: var(--c, #e9e1e3); }
+.thumb::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(36, 11, 33, .08); pointer-events: none; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .55s ease; }
+.card:hover .thumb img { transform: scale(1.035); }
+.body { display: flex; flex-direction: column; flex: 1; gap: 5px; padding: 13px 6px 0; }
+.tag { color: var(--rose); font-size: 10px; }
+.body strong { font-size: 16px; letter-spacing: -.02em; font-weight: 600; line-height: 1.2; }
+.body .desc { font-size: 13.5px; line-height: 1.48; color: var(--plum-2); }
+.card-foot { margin-top: auto; padding-top: 12px; display: flex; align-items: center; justify-content: space-between; font-size: 10px; color: var(--plum); opacity: .74; }
+.card:hover .card-foot { opacity: 1; }
+
+/* the plum close */
+.close { background: var(--plum); color: var(--chalk); padding: clamp(64px, 9vw, 120px) var(--gut) 28px; }
+.close .chap-k { color: #c9a9b0; margin-bottom: 12px; }
+.close h2 { margin: 0; max-width: 18ch; font-size: clamp(34px, 5vw, 64px); line-height: 1.02; letter-spacing: -.045em; font-weight: 600; }
+.close .chap-actions { margin-top: 26px; }
+.foot { max-width: var(--inner); margin: 0 auto; padding-top: 18px; border-top: 1px solid rgba(245, 241, 242, .16); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 10.5px; color: rgba(245, 241, 242, .7); }
+.foot a { margin-left: 18px; text-decoration: none; }
+.foot a:hover { text-decoration: underline; }
+
+@media (max-width: 900px) { .grid-tools { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) {
+  .grid-tools { gap: 12px; }
+  .panel { width: auto; padding: 13px 15px 14px; }
+  .panel h1, .panel h2 { font-size: 19px; }
+  .chap-p { font-size: 13.5px; }
+  .chap-actions { margin-top: 12px; }
+  /* touch: the button and the quiet link are at least 44 px tall */
+  .btn { min-height: 44px; padding: 10px 18px; }
+  .quiet { padding: 12px 0 11px; }
+}
+@media (prefers-reduced-motion: reduce) { .card, .thumb img, .btn { transition: none; } }
