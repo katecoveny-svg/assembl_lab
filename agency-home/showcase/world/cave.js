@@ -331,7 +331,7 @@ export function buildCave({ low = false } = {}) {
     const quad = (a, b, c, d) => { const i0 = pos.length / 3; for (const v of [a, b, c, d]) { pos.push(v.x, v.y, v.z); col.push(c0.r, c0.g, c0.b); } idx.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3); };
     const F0 = frame(0.0);
     for (let n = 0; n < 34; n++) {
-      const side = rnd() < 0.5 ? 0 : 1, th = side ? Math.PI - 0.3 - Math.pow(rnd(), 1.6) * 1.2 : 0.3 + Math.pow(rnd(), 1.6) * 1.2;
+      const side = rnd() < 0.5 ? 0 : 1, th = side ? Math.PI - 0.3 - Math.pow(rnd(), 1.6) * 0.75 : 0.3 + Math.pow(rnd(), 1.6) * 0.75;   // ferns hang from the sides of the lip, clear of the punt's line
       const top = surface(0.0, th, F0); top.z += 0.6 + rnd() * 0.8;
       const L = 0.2 + 3.0 * Math.pow(rnd(), 2.5), sway = (rnd() - 0.5) * 0.4;
       let prev = top.clone();

@@ -181,11 +181,14 @@ async function boot() {
     P.groundFn = (x, z) => (z > 25.5 && Math.abs(x) > 6 ? Math.max(gf(x, z), bankHeight(x, z)) : gf(x, z));
     let h = 7; const r = () => ((h = (h * 16807) % 2147483647) / 2147483647);
     const spots = { pohutukawa: [], ponga: [], tikouka: [], nikau: [], kowhai: [] };
-    const pickFrom = ['pohutukawa', 'pohutukawa', 'pohutukawa', 'ponga', 'tikouka', 'nikau', 'kowhai'];
+    const pickFrom = ['pohutukawa', 'pohutukawa', 'ponga', 'tikouka', 'tikouka', 'nikau', 'ponga'];
+    let pohu = 0;
     for (let z = 30; z <= 70; z += LOW ? 4.4 : 2.9) for (const side of [-1, 1]) for (let row = 0; row < (LOW ? 1 : 2); row++) {
       const x = side * (channelW(z) + 3.2 + row * 6 + r() * 4.5), y = bankHeight(x, z + r());
       if (y < WL + 0.8) continue;
-      const sp = row === 0 && r() < 0.62 ? 'pohutukawa' : pickFrom[Math.floor(r() * pickFrom.length)];
+      let sp = pickFrom[Math.floor(r() * pickFrom.length)];
+      if (sp === 'pohutukawa' && (pohu >= (LOW ? 2 : 6) || row > 0)) sp = ['ponga', 'tikouka', 'nikau'][Math.floor(r() * 3)];
+      if (sp === 'pohutukawa') pohu++;
       spots[sp].push([x, z + r() * 1.5, (sp === 'pohutukawa' ? 1.15 : 1.0) + r() * 0.5]);
     }
     for (const [sp, list] of Object.entries(spots)) if (list.length) P.addFeatureGroup(sp, list);
@@ -283,6 +286,8 @@ async function boot() {
       YF.applyFinish(H.yacht.materials, st);
       const txt = YF.label(st); if (finishChip.textContent !== txt) finishChip.textContent = txt;
       bloom.update(bloomFront(p));
+      // facing the tank wall from inside, the garden is out of sight: it is not drawn (frame budget)
+      H.gardenGroup.visible = !(p > 0.735 && p < 0.795);
       if (p > 0.5) H.ensureAquariumLoaded();
       if (p > 0.58) H.ensureFranklinLoaded();
       if (dome) dome.visible = !flying;
@@ -334,20 +339,32 @@ async function boot() {
       },
       async loadAll() { await loadHouse(); await loadSky(); return { house: houseState, sky: skyState, houseMs: stats.houseMs, bloom: stats.bloom }; },
       stats,
-      // frame budget at this position: draw calls as the renderer counts them, and the triangles and sprites handed to it
-      // (an upper bound: every visible object, before frustum culling)
+      // frame budget at this position: draw calls (objects passing three's frustum test) and the triangles and sprites
+      // those draws hand the GPU (instanced meshes count every instance)
       budget() {
-        let tris = 0, sprites = 0, objs = 0;
+        let tris = 0, sprites = 0, objs = 0, draws = 0;
+        const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
         scene.traverseVisible((o) => {
           if (!o.geometry || !(o.isMesh || o.isSprite || o.isLine)) return;
           objs++;
+          let inView = true;
+          if (o.frustumCulled && !o.isSprite) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); inView = fr.intersectsObject(o); }
+          if (!inView) return;
+          draws += Array.isArray(o.material) ? o.material.length : 1;
           if (o.isSprite) { sprites += o.count || 1; return; }
           if (o.isLine) return;
           const g = o.geometry, n = g.index ? g.index.count : g.attributes.position.count;
           tris += (n / 3) * (o.isInstancedMesh ? o.count : 1);
         });
         const r = renderer.info.render;
-        return { drawCalls: r.drawCalls ?? r.calls, calls: r.calls, objects: objs, triangles: Math.round(tris), sprites, infoTriangles: r.triangles };
+        return { drawCalls: draws, objects: objs, triangles: Math.round(tris), sprites };
+      },
+      probe() {
+        const info = {}; for (const [k, v] of Object.entries(renderer.info.render)) if (typeof v === 'number') info[k] = v;
+        const list = [];
+        scene.traverseVisible((o) => { if (!o.isMesh || !o.geometry) return; const g = o.geometry, n = g.index ? g.index.count : g.attributes.position.count; const t = (n / 3) * (o.isInstancedMesh ? o.count : 1); let c = o, path = []; while (c && path.length < 3) { path.push(c.name || c.type); c = c.parent; } list.push([Math.round(t), path.join('<'), o.isInstancedMesh ? o.count : 1]); });
+        list.sort((a, b) => b[0] - a[0]);
+        return { info, top: list.slice(0, 12) };
       },
       // debug: what is under a screen point (fractions of the viewport)
       pick(x, y) {

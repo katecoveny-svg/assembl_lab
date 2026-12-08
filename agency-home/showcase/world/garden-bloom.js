@@ -43,7 +43,7 @@ export function makeBloom(root, { width = 7, skip = () => false, inGarden = () =
           const k = i * 16;
           for (const j of [0, 1, 2, 4, 5, 6, 8, 9, 10]) arr[k + j] = e.base[k + j] * g;
         }
-        if (changed) e.o.instanceMatrix.needsUpdate = true;
+        if (changed) { e.o.instanceMatrix.needsUpdate = true; let any = false; for (let i = 0; i < e.n && !any; i++) any = e.prev[i] > 0.002; e.o.visible = any; }
       }
       for (const e of singles) {
         const g = Math.max(0.0001, grow(e.z, F));
