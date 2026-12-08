@@ -4,7 +4,8 @@
  "status": {
   "live": "Ready to use, on real data or your own input",
   "prototype": "Working, still being shaped",
-  "simulation": "A model with fictional or example data"
+  "simulation": "A model with fictional or example data",
+  "concept": "An imagined design, not a real place or product"
  },
  "groups": [
   {
@@ -67,6 +68,22 @@
    "still_w": 800,
    "still_h": 514,
    "still_alt": "Drop a plan, get a twin open in the browser"
+  },
+  {
+   "slug": "concepts__te-whai-sanctuary",
+   "title": "Te Whai Sanctuary (design concept)",
+   "promise": "An imagined overwater retreat in a Pēwhairangi cove: villas on a curved kwila boardwalk, in daylight or golden hour. Not a real resort.",
+   "group": "architecture",
+   "url": "/concepts/te-whai-sanctuary/",
+   "status": "concept",
+   "network": "needs-network",
+   "flagship": false,
+   "also": [],
+   "still_fit": "cover",
+   "still": "/catalogue/shots/concepts__te-whai-sanctuary.webp",
+   "still_w": 800,
+   "still_h": 500,
+   "still_alt": "Te Whai Sanctuary (design concept) open in the browser"
   },
   {
    "slug": "paint-studio__landscape",
@@ -246,6 +263,22 @@
    "still_w": 800,
    "still_h": 514,
    "still_alt": "Matariki sky open in the browser"
+  },
+  {
+   "slug": "coast__mangawhai",
+   "title": "Mangawhai coast: dunes and tara iti",
+   "promise": "An illustrative sand spit between surf and harbour: pīngao and spinifex dunes, wind and storm views, and tara iti behind a roped-off nesting area.",
+   "group": "showpieces",
+   "url": "/coast/mangawhai/",
+   "status": "simulation",
+   "network": "needs-network",
+   "flagship": false,
+   "also": [],
+   "still_fit": "cover",
+   "still": "/catalogue/shots/coast__mangawhai.webp",
+   "still_w": 800,
+   "still_h": 500,
+   "still_alt": "Mangawhai coast: dunes and tara iti open in the browser"
   }
  ],
  "archive": [
