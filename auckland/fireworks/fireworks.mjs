@@ -57,13 +57,13 @@ void main(){
   // close up a star is not a dinner plate: its glare grows more slowly than its disc
   float hi = 3.2 * uPx; if (px > hi) { b *= (hi * hi) / (px * px) * (px / hi); px = hi + (px - hi) * 0.25; }
   gl_PointSize = clamp(px, lo, 64.0 * uPx);
-  vCol = col * b * mix(0.42, 0.3, step(3.5, kind) * step(kind, 4.5)); vSoft = kind > 3.5 && kind < 4.5 ? 1.0 : 0.0;
+  vCol = col * b * mix(mix(0.42, 0.75, step(0.5, kind) * step(kind, 3.5)), 0.3, step(3.5, kind) * step(kind, 4.5)); // glitter and embers: the hanging sparkle of a willow's tail vSoft = kind > 3.5 && kind < 4.5 ? 1.0 : 0.0;
 }`;
 const FRAG = `
 varying vec3 vCol; varying float vSoft;
 void main(){
   vec2 q = gl_PointCoord - 0.5; float r2 = dot(q, q) * 4.0; if (r2 > 1.0) discard;
-  float a = mix(exp(-r2 * 5.5), exp(-r2 * 2.6) * max(0.0, 1.0 - r2), clamp(vSoft, 0.0, 1.0));
+  float a = mix(exp(-r2 * 7.5), exp(-r2 * 2.6) * max(0.0, 1.0 - r2), clamp(vSoft, 0.0, 1.0)); // crisp points
   gl_FragColor = vec4(vCol * a, 1.0);
 }`;
 
@@ -76,19 +76,19 @@ export const SEG = 8;
 const STREAK_VERT = `
 attribute vec3 aOrigin; attribute vec3 aVel; attribute vec2 aTime; attribute vec3 aCol1; attribute vec3 aCol2; attribute vec4 aPhys; attribute vec2 aKind; attribute vec2 aParent;
 uniform float uT; uniform float uScale; uniform vec3 uWind; uniform float uHaze; uniform float uPx; uniform vec2 uRes; uniform float uLoop; uniform float uTrailK;
-varying vec3 vCol; varying float vAlong; varying float vAcross; varying float vTaper; varying float vLen; varying float vCore; varying float vSeed; varying float vKind;
+varying vec3 vCol; varying float vAlong; varying float vAcross; varying float vTaper; varying float vLen; varying float vCore; varying float vSeed; varying float vKind; varying float vTW;
 float hash(float n){ return fract(sin(n) * 43758.5453123); }
 vec3 place(float age, float k, vec3 vt, vec3 carried) { float e = (1.0 - exp(-k * age)) / k; return aOrigin + carried + (aVel - vt) * e + vt * age; }
 vec2 scr(vec4 c) { return c.xy / c.w * uRes * 0.5; }
 void main(){
   float kind = aKind.x, seed = aKind.y, life = aTime.y, age = uT - aTime.x;
   if (age < 0.0) age += uLoop;                                // born near the end of the previous run
-  vCol = vec3(0.0); vAlong = 0.0; vAcross = 0.0; vTaper = 1.0; vLen = 1.0; vCore = 1.0; vSeed = seed; vKind = kind;
+  vCol = vec3(0.0); vAlong = 0.0; vAcross = 0.0; vTaper = 1.0; vLen = 1.0; vCore = 1.0; vSeed = seed; vKind = kind; vTW = 0.0;
   if (age < 0.0 || age > life) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float k = aPhys.x; vec3 vt = uWind + vec3(0.0, -9.81 * aPhys.y / k, 0.0);
   vec3 carried = uWind * (aParent.x - (1.0 - exp(-aParent.y * aParent.x)) / aParent.y);
   mat4 pv = projectionMatrix * viewMatrix;
-  float back = min(age, aPhys.w * uTrailK);                   // how far back in time the trail reaches
+  float back = min(age * 0.62, aPhys.w * uTrailK);            // how far back in time the trail reaches (never back to the break: a shell opens hollow)
   vec4 cH = pv * vec4(place(age, k, vt, carried), 1.0), cT = pv * vec4(place(age - back, k, vt, carried), 1.0);
   if (cH.w < 1.0 || cT.w < 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vec2 sH = scr(cH), sT = scr(cT); float len = max(length(sH - sT), 0.001);
@@ -103,7 +103,9 @@ void main(){
   float peak = max(aCol1.r, max(aCol1.g, aCol1.b));
   vec3 col = mix(mix(aCol1, vec3(1.0, 0.95, 0.86) * peak, 0.3), aCol1, smoothstep(0.03, 0.2, age));
   col = mix(col, aCol2, smoothstep(0.5, 1.0, x));
-  float b = (1.0 - x * x * x) * smoothstep(0.0, 0.16, age + step(4.5, kind) * 0.2); // lit as the shell opens: no white disc at the break
+  float b = (1.0 - x * x * x) * smoothstep(0.04, 0.32, age + step(4.5, kind) * 0.3); // lit as the shell opens: no white disc at the break
+  // a fresh shell's stars all sit in one small ball: hold them back until they have spread, so a break never reads as a disc
+  float spreadF = 1.0 - exp(-k * age); b *= mix(1.0, smoothstep(0.16, 0.62, spreadF), step(kind, 0.5) * step(30.0, length(aVel)));
   b *= 0.62 + 0.76 * hash(seed * 7.31);                       // no two stars burn alike
   b *= 0.84 + 0.32 * hash(seed * 31.0 + floor(uT * 30.0));    // and each one flickers
   if (kind > 4.5) { b *= 0.8 + 0.4 * hash(seed * 91.0 + floor(uT * 40.0)); }
@@ -115,6 +117,7 @@ void main(){
   float taper = w * (0.28 + 0.72 * s * s), hw = cap > 0.5 || s > 0.999 ? w * 2.6 : max(taper * 1.6, w * 0.9 * s);
   vec2 p = p0 + nrm * position.y * hw + dir * cap * w * 2.6;
   vAlong = (1.0 - s) * len - cap * w * 2.6; vAcross = position.y * hw; vTaper = taper; vLen = len; vCore = w * 0.95;
+  vTW = clamp((len - w) / (w * 3.0), 0.0, 1.0); // a star barely moving has no trail to draw: only its core (no box of ribbon)
   float cw = mix(cT.w, cH.w, s), cz = c0.z / c0.w;
   gl_Position = vec4(p / (uRes * 0.5) * cw, cz * cw, cw);
   // the same light spread along a long trail: a long trail is fainter per pixel
@@ -122,14 +125,14 @@ void main(){
 }`;
 const STREAK_FRAG = `
 uniform float uT;
-varying vec3 vCol; varying float vAlong; varying float vAcross; varying float vTaper; varying float vLen; varying float vCore; varying float vSeed; varying float vKind;
+varying vec3 vCol; varying float vAlong; varying float vAcross; varying float vTaper; varying float vLen; varying float vCore; varying float vSeed; varying float vKind; varying float vTW;
 float hash(float n){ return fract(sin(n) * 43758.5453123); }
 void main(){
   // every value fed to pow() is clamped first (see the shader rule at the top)
   float tail01 = clamp(1.0 - vAlong / max(vLen, 0.001), 0.0, 1.0);
   float across = clamp(abs(vAcross) / max(vTaper, 0.05), 0.0, 8.0);
   float ahead = step(0.0, vAlong);
-  float trail = ahead * exp(-across * across * 2.2) * pow(tail01, 1.6);
+  float trail = ahead * exp(-across * across * 2.2) * pow(tail01, 1.6) * clamp(vTW, 0.0, 1.0);
   // sparkle: bright grains that run down the trail (stronger on glitter and comet tails)
   float g = hash(floor(vAlong / 2.6) + floor(vSeed * 997.0) + floor(uT * 22.0) * 13.0);
   float spark = mix(0.7, 0.35 + 1.5 * step(0.62, g), clamp(step(0.5, vKind) + 0.35, 0.0, 1.0));

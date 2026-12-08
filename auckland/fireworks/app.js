@@ -200,7 +200,11 @@ async function start3D() {
   composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb; float m = max(c.r, max(c.g, c.b)); bool bad = !(m >= 0.0 && m < 60000.0) || any(isnan(c)) || any(isinf(c)); c = bad ? vec3(0.0) : max(c, vec3(0.0)); m = max(c.r, max(c.g, c.b)); float k = 1.6; float f = m > k ? (k + log(1.0 + (m - k) * 0.6) / 0.6 * 0.35) / m : 1.0; gl_FragColor = vec4(c * f, 1.0); }' }));
   // the glow: tight and HDR-driven (small radius, high threshold), so a star reads as a sharp point with a close halo
-  const bloom = new UnrealBloomPass(new T.Vector2(256, 256), 0.62, 0.05, 0.95); composer.addPass(bloom); composer.addPass(new OutputPass());
+  const bloom = new UnrealBloomPass(new T.Vector2(256, 256), 0.5, 0.04, 1.25); composer.addPass(bloom);
+  // after the glow, roll the brightest light off along its hue once more, so the tone curve keeps gold gold and red red
+  composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec3 c = max(texture2D(tDiffuse, vUv).rgb, vec3(0.0)); float m = max(c.r, max(c.g, c.b)); float k = 1.4; c *= m > k ? (k + (1.0 - exp(-(m - k) * 0.8)) * 1.2) / m : 1.0; gl_FragColor = vec4(c, 1.0); }' }));
+  composer.addPass(new OutputPass());
 
   // -------- camera: stand (look around from one place) or orbit (circle a point). One set of gestures for both.
   const cam = { mode: 'orbit', pos: new T.Vector3(), yaw: 0, pitch: 0, fov: 36, target: new T.Vector3(TOWER.x, TOWER.ground + 215, TOWER.z), dist: 3000, fly: null };
@@ -239,7 +243,7 @@ async function start3D() {
     // yaw: from the camera to the tower (0 = north); dist: metres from the aim point; camH: the camera's height above the
     // water; up: the aim point's height above the tower's base
     // close: the tower and its bursts fill the frame, the Waitematā takes the lower third and carries their light
-    let o = state.barges ? { yaw: Math.PI * 0.915, dist: 2700, camH: 40, up: 200, fov: tall ? 60 : 38 } : (tall ? { yaw: 2.95, dist: 2100, camH: 22, up: 310, fov: 42 } : { yaw: 2.95, dist: 2000, camH: 22, up: 290, fov: 27 });
+    let o = state.barges ? { yaw: Math.PI * 0.915, dist: 2700, camH: 40, up: 200, fov: tall ? 60 : 38 } : (tall ? { yaw: 2.95, dist: 1450, camH: 16, up: 340, fov: 50 } : { yaw: 2.95, dist: 2000, camH: 22, up: 290, fov: 27 });
     if (camArg.length === 5 && camArg.every(Number.isFinite)) o = { yaw: camArg[0], dist: camArg[1], camH: camArg[2], up: camArg[3], fov: camArg[4] };
     // a narrow or short free area (the list open beside or under the show) needs more distance to keep the bursts whole
     const squeeze = Math.min(1.9, Math.max(1, Math.max(fa.W / fa.w, fa.H / fa.h) * 0.85)), dist = o.dist * squeeze;
@@ -366,7 +370,7 @@ async function start3D() {
     rebuildShow() { scene.remove(fw.group); fw.group.traverse((o) => { o.geometry?.dispose(); }); show = buildShow({ barges: state.barges, density }); fw = createFireworks(show, { scene, cityFlash: city.flash, glade: city.glade, trail }); fw.uniforms.uPx.value = dprNow; fw.uniforms.uRes.value.copy(size);
       const on = audio.on; audio = createAudio(show); three.audio = audio; if (on) audio.enable(); const s = state.spots.find((x) => x.id === state.current); fw.setViewer(s || null); audio.seek(state.t, ear());
       if (!s) wide(); else standAt(s); },
-    counts: () => show.counts, bursts: () => show.bursts, cam, camera, renderer };
+    counts: () => show.counts, bursts: () => show.bursts, fw: () => fw, scene, cam, camera, renderer };
   // first view
   if (EMBED) {
     heroPose(q.has('t') ? q.get('t') : 0); state.t = STILL != null ? wrap(STILL) : START_T; state.playing = STILL == null;
@@ -377,7 +381,7 @@ async function start3D() {
   }
   apply(); requestAnimationFrame(frame);
   window.__fireworks = { state, three, seek, goSpot, goWide };
-  window.__fwStats = () => ({ ...stats, counts: show.counts, t: +state.t.toFixed(2), dpr: dprNow, dprCap: dpr, size: [size.x, size.y], cam: { mode: cam.mode, x: Math.round(camera.position.x), y: Math.round(camera.position.y), z: Math.round(camera.position.z), fov: +camera.fov.toFixed(1) }, water: terrain.isLand(camera.position.x, camera.position.z) ? 'land' : 'water' });
+  window.__fwStats = () => ({ ...stats, counts: show.counts, t: +state.t.toFixed(2), dpr: dprNow, dprCap: dpr, size: [size.x, size.y], cam: { mode: cam.mode, x: Math.round(camera.position.x), y: Math.round(camera.position.y), z: Math.round(camera.position.z), fov: +camera.fov.toFixed(1) }, water: terrain.isLand(camera.position.x, camera.position.z) ? 'land' : 'water', landmarks: city.landmarks });
 }
 
 // ---------------------------------------------------------------------------------------------- boot

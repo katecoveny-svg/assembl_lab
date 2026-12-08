@@ -81,12 +81,12 @@ export function buildShow({ barges = true, density = 1, seed = 20261231 } = {}) 
     puff(o, t, R * 0.55, style === 'kamuro' ? 3 : 2); sound('boom', t, o, big);
     const drag = 1.15, v0 = R * drag;
     if (style === 'peony' || style === 'chrys' || style === 'pistil') {
-      const n = N(style === 'chrys' ? 170 * big : 230 * big), life = 2.3 + big * 0.9;
+      const n = N(style === 'chrys' ? 170 * big : 210 * big), life = 2.3 + big * 0.9;
       for (let i = 0; i < n; i++) {
         const d = fib(i, n, r), s = v0 * (0.97 + r() * 0.06);
-        star(o, [d[0] * s, d[1] * s, d[2] * s], t, life * (0.86 + r() * 0.2), mul(c, 9), mul(c2, opt.fadeTo ?? 2.2), drag, style === 'chrys' ? 0.75 : 0.55, 3.4, style === 'chrys' ? 0.075 : 0.03);
+        star(o, [d[0] * s, d[1] * s, d[2] * s], t, life * (0.86 + r() * 0.2), mul(c, 6.5), mul(c2, opt.fadeTo ?? 2.2), drag, style === 'chrys' ? 0.75 : 0.55, 3.4, style === 'chrys' ? 0.07 : 0.018);
       }
-      if (style === 'pistil') { const m = N(70); for (let i = 0; i < m; i++) { const d = fib(i, m, r), s = v0 * 0.42; star(o, [d[0] * s, d[1] * s, d[2] * s], t, life * 0.8, mul(opt.core || COL.white, 10), mul(opt.core || COL.white, 2), drag, 0.5, 2.4, 0.02); } }
+      if (style === 'pistil') { const m = N(70); for (let i = 0; i < m; i++) { const d = fib(i, m, r), s = v0 * 0.42; star(o, [d[0] * s, d[1] * s, d[2] * s], t, life * 0.8, mul(opt.core || COL.white, 6), mul(opt.core || COL.white, 2), drag, 0.5, 2.4, 0.012); } }
     } else if (style === 'willow' || style === 'kamuro' || style === 'brocade') {
       const kam = style === 'kamuro', n = N(kam ? 150 * big : 105 * big), life = kam ? 6.2 : 4.6, col = kam ? COL.gold : style === 'brocade' ? COL.amber : COL.gold;
       for (let i = 0; i < n; i++) {
@@ -98,7 +98,7 @@ export function buildShow({ barges = true, density = 1, seed = 20261231 } = {}) 
       const n = N(84 * big), tilt = opt.tilt ?? 0.95 + r() * 0.3, yaw = opt.yaw ?? -0.5 + r() * 1.0, ct = Math.cos(tilt), stl = Math.sin(tilt), cy = Math.cos(yaw), sy = Math.sin(yaw);
       for (let i = 0; i < n; i++) {
         const a = i / n * 6.2832, x = Math.cos(a), z = Math.sin(a), y = z * stl, z2 = z * ct, s = v0 * (0.99 + r() * 0.02);
-        star(o, [(x * cy - z2 * sy) * s, y * s, (x * sy + z2 * cy) * s], t, 2.6 + big * 0.6, mul(c, 10), mul(c2, 2.5), drag, 0.5, 2.8, 0.024);
+        star(o, [(x * cy - z2 * sy) * s, y * s, (x * sy + z2 * cy) * s], t, 2.6 + big * 0.6, mul(c, 10), mul(c2, 2.5), drag, 0.5, 2.8, 0.05);
       }
       const m = N(34); for (let i = 0; i < m; i++) { const d = fib(i, m, r), s = v0 * 0.3; star(o, [d[0] * s, d[1] * s, d[2] * s], t, 1.9, mul(opt.core || COL.white, 9), mul(COL.gold, 1.5), drag, 0.5, 2.2, 0.02); }
     } else if (style === 'crackle') {
@@ -181,7 +181,7 @@ export function buildShow({ barges = true, density = 1, seed = 20261231 } = {}) 
     const o = at(level, 0); o[0] = tx; o[2] = tz; const m = N(n);
     for (let i = 0; i < m; i++) {
       const a = r() * 6.2832, el = Math.sqrt(r()) * cone, s = speed * (0.45 + r() * 0.6);
-      star(o, [Math.sin(el) * Math.cos(a) * s, Math.cos(el) * s, Math.sin(el) * Math.sin(a) * s], t, 1.7 + r() * 1.0, mul(c, 9), mul(c2 || c, 2), 0.95, 0.75, 3.6, 0.035);
+      star(o, [Math.sin(el) * Math.cos(a) * s, Math.cos(el) * s, Math.sin(el) * Math.sin(a) * s], t, 1.7 + r() * 1.0, mul(c, 3), mul(c2 || c, 1.6), 0.95, 0.75, 2.8, 0.07); // a mine is a fountain of streaks, not a ball
     }
     flash(o, t, c, 0.8); puff(o, t, 30, 2); sound('boom', t, o, 0.8);
   }
