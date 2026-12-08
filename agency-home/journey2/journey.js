@@ -1,4 +1,4 @@
-// assembl homepage journey (r12). One scroll-tied spine, one offer per world:
+// assembl homepage journey (r13). One scroll-tied spine, one offer per world:
 // 01 cave (interactive 3D) -> 02 garden (landscape, planting, pools) -> 03 the house assembles from its set-out (architecture)
 // -> 04 inside (walk-throughs) -> 05 aquarium (craft and live detail) -> paper: 06 strategy/creative/digital
 // -> 07 the ending at night: the lab's Matariki sky, pinned on the paper and driven by scroll like the cave -> start.
@@ -54,7 +54,7 @@ const BUILD_FROM = 0.115, BUILD_TO = 0.5;
 // ---- live scenes ----
 let currentMood = ['morning', 'golden', 'dusk'].includes(QS.get('mood')) ? QS.get('mood') : 'golden';
 const SCENES = {
-  cave: { layer: $('layer-cave'), origin: LAB, src: () => `${LAB}/nz-planting-studio/waitomo-glowworm-caves?embed=hero&path=ride${phone ? '&quality=low' : ''}`, msg: (t) => ({ type: 'assembl-hero-scroll', t }), readyType: 'assembl-hero-ready', showOnLoad: 2200, title: 'Glow-worms in a cave, drawn live in your browser' },
+  cave: { layer: $('layer-cave'), origin: LAB, src: () => `${LAB}/nz-planting-studio/waitomo-glowworm-caves?embed=hero&path=ride`, msg: (t) => ({ type: 'assembl-hero-scroll', t }), readyType: 'assembl-hero-ready', showOnLoad: 2200, title: 'Glow-worms in a cave, drawn live in your browser' },
   house: { layer: $('layer-house'), origin: location.origin, src: (t) => `/journey2/house?embed=journey&t=${t.toFixed(3)}&mood=${currentMood}`, msg: (t) => ({ type: 'assembl-house-t', t }), readyType: 'assembl-house-ready', showOnLoad: 0, title: 'A garden and a house, drawn live' },
   // the tank has no ready message, so the page watches it (same origin): its own loading panel is taken down only once the
   // tank has drawn a few frames. Until then the still of the tank stays up, so the chapter is never a black screen.
@@ -169,8 +169,8 @@ const tankCredit = $('tank-credit');
 // 07 the Matariki sky (on the paper): its section, the two veils, the panel and the still's credit line
 const skySec = $('matariki'), skyVeil = $('sky-veil'), skyPlum = $('sky-plum'), skyPanel = $('sky-panel'), skyCredit = $('sky-credit');
 let skyTop = 1e9, skyH = 1;
-// day into night: chalk (the band above) through rose and plum to ink
-const DUSK = ['#F5F1F2', '#d9c3c8', '#916A70', '#654A4E', '#240B21', '#0b0609'].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+// the aquarium sinks into night: deep tank water through plum-black to ink (no light band between)
+const DUSK = ['#0d1a1c', '#0c1216', '#120b14', '#0b0609'].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
 const dusk = (k) => { const x = clamp(k) * (DUSK.length - 1), i = Math.min(DUSK.length - 2, Math.floor(x)), f = x - i, a = DUSK[i], b = DUSK[i + 1]; return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * f)).join(',')})`; };
 let skyVeilBg = '', skyO = { veil: -1, plum: -1, panel: -1 };
 
@@ -272,19 +272,20 @@ function frame() {
   if (skySec) {
     const z = (ys + vh - skyTop) / vh, L = Math.max(0.5, skyH / vh - 1), q = clamp((z - 1) / L);
     const e = clamp(z), k2 = ramp(z, 1, 1.25);
-    const bg = `linear-gradient(180deg, ${dusk(k2)} 0px, ${dusk(0.92 * e + 0.08 * k2)} ${Math.max(1, Math.round(e * vh))}px)`;
+    const soft = Math.round(vh * 0.32);   // a soft top edge: the tank above melts into the night, no hard line
+    const bg = `linear-gradient(180deg, rgba(13,26,28,0) 0px, ${dusk(k2)} ${soft}px, ${dusk(0.92 * e + 0.08 * k2)} ${Math.max(soft + 1, Math.round(e * vh))}px)`;
     if (bg !== skyVeilBg) { skyVeilBg = bg; skyVeil.style.background = bg; }
-    const vo = Math.round((1 - ease(ramp(z, 1.2, 1.5))) * 1000) / 1000;
+    const vo = Math.round((1 - ease(ramp(z, 1.0, 1.3))) * 1000) / 1000;
     if (vo !== skyO.veil) { skyO.veil = vo; skyVeil.style.opacity = vo; skyVeil.style.visibility = vo > 0 ? 'visible' : 'hidden'; }
     const po = Math.round(ease(ramp(q, 0.88, 1)) * 1000) / 1000;
     if (po !== skyO.plum) { skyO.plum = po; skyPlum.style.opacity = po; }
     // the panel comes in as the stars come through and goes before the plum
-    const kin = ease(ramp(z, 1.35, 1.6)), kout = ease(ramp(q, 0.8, 0.88)), o = Math.round(kin * (1 - kout) * 1000) / 1000;
+    const kin = ease(ramp(z, 1.15, 1.4)), kout = ease(ramp(q, 0.8, 0.88)), o = Math.round(kin * (1 - kout) * 1000) / 1000;
     if (o !== skyO.panel) {
       skyO.panel = o; skyPanel.style.opacity = o; skyPanel.style.visibility = o > 0.004 ? 'visible' : 'hidden'; skyPanel.style.pointerEvents = o > 0.5 ? 'auto' : 'none';
       skyPanel.style.transform = reduced ? '' : `translate3d(0, ${((1 - kin) * 18 - kout * 18).toFixed(1)}px, 0)`;
     }
-    const skyT = ramp(z, 1.3, 1 + L * 0.9);
+    const skyT = ramp(z, 1.1, 1 + L * 0.9);
     // the live sky is mounted while the visitor is still above it (desktop: during the aquarium; phone: once the stage is
     // behind, so two scenes never load together). It loads, and draws behind the veil, before the stars come through.
     if (LIVE && liveAllowed) {
@@ -467,3 +468,14 @@ if ('ResizeObserver' in window) new ResizeObserver(() => { measure(); request();
 
 // hidden tab: stop the live scene quietly
 document.addEventListener('visibilitychange', () => { housePaused = null; pauseHouse(document.hidden || live !== 'house'); kickGlow(); });
+
+// the close: "What should we assembl?" — the chosen chips go into the email the button opens
+{
+  const chips = [...document.querySelectorAll('.pick-chip')], btn = document.getElementById('start-btn');
+  const base = 'mailto:assembl@assembl.co.nz?subject=Start%20a%20project';
+  const sync = () => {
+    const picked = chips.filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => c.textContent.trim());
+    btn.href = picked.length ? `${base}&body=${encodeURIComponent(`We'd like you to assembl: ${picked.join(', ')}.\n\n`)}` : base;
+  };
+  for (const c of chips) c.addEventListener('click', () => { c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); sync(); });
+}
