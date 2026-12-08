@@ -91,7 +91,7 @@ button:focus-visible, input:focus-visible, label:focus-within, .spot:focus-visib
 .pill-btn { all: unset; box-sizing: border-box; flex: none; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 999px; cursor: pointer; font-size: .84rem; font-weight: 600; color: var(--paper); background: rgba(245, 241, 242, .1); border: 1px solid rgba(245, 241, 242, .18); transition: background .2s; white-space: nowrap; }
 .pill-btn:hover, .pill-btn[aria-expanded="true"] { background: rgba(245, 241, 242, .2); }
 .pill-btn b { font-weight: 400; font-size: .7rem; color: var(--soft); max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
-.still-say { display: none; font-size: .86rem; font-weight: 500; padding-right: 12px; }
+.still-say { display: none; font-size: .86rem; font-weight: 500; padding-right: 12px; white-space: nowrap; }
 
 .note, .credit { position: fixed; z-index: 4; bottom: max(8px, env(safe-area-inset-bottom)); margin: 0; font-size: .66rem; color: rgba(245, 241, 242, .7); text-shadow: 0 1px 6px rgba(0, 0, 0, .9); }
 .note { right: max(20px, env(safe-area-inset-right)); }
@@ -103,6 +103,7 @@ button:focus-visible, input:focus-visible, label:focus-within, .spot:focus-visib
 body.still #scene, body.still .here, body.still #scrub, body.still .clock, body.still #sound, body.still #wide { display: none; }
 body.still .still-say { display: inline; }
 body.still .bar { width: auto; }
+body.still .kin .w { opacity: 1; transform: none; }
 body.nogl .bar { display: none; }
 
 /* the homepage hero embed and ?ui=0: the picture only, plus the licence line */
@@ -115,6 +116,9 @@ body.bare .top, body.bare .spots, body.bare .bar, body.bare .here, body.bare .ki
   .kin { top: auto; bottom: calc(max(26px, env(safe-area-inset-bottom) + 18px) + 70px); width: calc(100vw - 40px); }
   .kin__h { font-size: clamp(38px, 11.5vw, 56px); }
   .kin__s { font-size: 14px; }
+  /* over the bright harbour a soft shade sits behind the words so they stay readable; no box, no edge */
+  .kin::before { content: ''; position: absolute; z-index: -1; left: -40px; right: -30px; top: -40px; bottom: -36px; background: radial-gradient(closest-side, rgba(4, 4, 10, .62), rgba(4, 4, 10, 0)); }
+  .here { right: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .here { top: calc(max(16px, env(safe-area-inset-top)) + 26px); font-size: .8rem; }
   .spots { top: auto; left: 0; width: auto; height: min(64vh, 560px); padding: 46px 12px calc(max(26px, env(safe-area-inset-bottom) + 18px) + 64px); background: linear-gradient(0deg, rgba(5, 4, 10, .9) 0%, rgba(5, 4, 10, .8) 72%, rgba(5, 4, 10, 0) 100%); transform: translateY(104%); }
   .spots__head { margin-left: 8px; }
