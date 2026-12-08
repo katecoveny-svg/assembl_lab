@@ -4,7 +4,7 @@ import * as X from './transit.js';
 import { nearbyStops, readSavedStops } from './passenger.js';
 import { SCHOOL_ROUTES, AT_SCHOOL_TIMETABLE } from './at-school-routes.js';
 import { statusColour } from './status.js';
-import { checkCloudflareTilesProxy } from './photomesh-tiles.mjs';
+import { checkCloudflareTilesProxy } from './photomesh-tiles.mjs?v=20261209a';
 import { createLidarIntro } from './lidar-intro.mjs';
 import { heroPose, HERO_EMBED_ORIGIN_OK } from './hero-path.mjs';
 
@@ -48,7 +48,7 @@ switchView.href = alternate.href;
 switchView.textContent = listOnly ? 'Open 3D city' : 'Use list view';
 document.body.classList.toggle('list-only', listOnly);
 if (!listOnly) try {
-  const { createWorld } = await import('./scene.js?v=20261206b');
+  const { createWorld } = await import('./scene.js?v=20261209a');
   S.world = await createWorld(canvas, { phone, capture: qs.has('capture'), timeMs: skyMs });
   window.liveWorld = S.world;
 } catch (e) { console.error(e); document.body.classList.add('list-only'); switchView.textContent = 'Retry 3D city'; alternate.searchParams.set('view', '3d'); switchView.href = alternate.href; $('#detail').innerHTML = `<p class="note warn">The 3D city could not start in this browser (${esc(e.message)}). The search and lists below still work.</p>`; }
@@ -566,6 +566,7 @@ if (aklStillBtn) {
   const w = S.world;
   const btn = document.getElementById('photo-3d-btn');
   const gAttr = document.getElementById('g-attr');
+  const gNote = document.getElementById('g-note');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const lookParam = qs.get('look'); // ?look=0..1 holds the LiDAR → photo mix (for stills)
   let intro = null;
@@ -573,19 +574,26 @@ if (aklStillBtn) {
     try { intro = createLidarIntro({ scene: w.scene, camera: w.camera, ground: w.ground, buildings: w.buildings, phone }); w.addTick((t) => intro.tick(t)); }
     catch (e) { console.warn('LiDAR look skipped:', e); }
   }
+  const gTimeoutMs = Math.min(600, Math.max(5, Number(qs.get('gtimeout')) || 25)) * 1000; // how long Google's tiles get to draw before we stay on the open-data city
   let googleOn = false;
   async function setGoogle(on) {
     if (!w) return;
     try {
-      w.setPhotoCallbacks({ onAttribution: (txt) => { if (gAttr) gAttr.querySelector('span').textContent = txt && txt !== 'Google' ? txt : ''; } });
-      await w.setPhotoMesh(on);
+      w.setPhotoCallbacks({ onAttribution: (txt) => { window.__aklAttr = txt || ''; if (gAttr) gAttr.querySelector('span').textContent = txt || ''; } });
+      await w.setPhotoMesh(on, on ? { timeoutMs: gTimeoutMs } : {});
       googleOn = on;
-    } catch (e) { console.warn('Google 3D tiles unavailable, staying on the free city:', e?.message || e); googleOn = false; await w.setPhotoMesh(false).catch(() => {}); }
+      if (gNote) gNote.hidden = true;
+    } catch (e) {
+      // Google's tiles failed or timed out: the open-data city never went away (it is only hidden once Google is drawn), so say so calmly.
+      console.warn('Google 3D tiles unavailable, staying on the open-data city:', e?.message || e);
+      googleOn = false; await w.setPhotoMesh(false).catch(() => {});
+      if (gNote && on) { gNote.textContent = 'Google 3D did not load. Open-data city shown.'; gNote.hidden = false; }
+    }
     if (btn) { btn.setAttribute('aria-pressed', String(googleOn)); btn.textContent = googleOn ? 'Google 3D' : 'Open-data city'; }
     if (gAttr) gAttr.hidden = !googleOn; // Google's mark shows whenever its tiles are drawn
   }
   if (btn) { btn.hidden = true; btn.onclick = () => setGoogle(!googleOn); }
-  const googleReady = (w && !EMBED && qs.get('google') !== '0') ? checkCloudflareTilesProxy().then((st) => !!st?.configured) : Promise.resolve(false);
+  const googleReady = (w && !EMBED && qs.get('google') !== '0') ? checkCloudflareTilesProxy(gTimeoutMs).then((st) => !!st?.configured) : Promise.resolve(false);
 
   if (w && intro) {
     if (lookParam != null && Number.isFinite(+lookParam)) intro.set(+lookParam);
