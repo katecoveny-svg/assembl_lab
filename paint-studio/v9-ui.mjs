@@ -182,7 +182,7 @@ function renderTray() {
   const T = TOOLS[t];
   tr.insertAdjacentHTML('beforeend', `<div class="th"><h2>${esc(T.title)}</h2><p>${esc(T.hint)}</p></div>`);
   const ctl = document.createElement('div'); ctl.className = 'ctl';
-  if (t === 'mix') row(tr, '', D.NZ_COMPOSITIONS.map(m => ({ pic: mixPic(m), photo: 1, name: m.name, price: m.species.length + ' kinds of plant', active: st.selectedCompositionId === m.id, onPick: () => { st.selectedCompositionId = m.id; } })));
+  if (t === 'mix') row(tr, '', D.NZ_COMPOSITIONS.map(m => ({ pic: mixPic(m), photo: 1, name: m.name, price: m.species.length + ' kinds', active: st.selectedCompositionId === m.id, onPick: () => { st.selectedCompositionId = m.id; } })));
   if (t === 'tree' || t === 'plant') {
     const list = D.NZ_PLANTS.filter(p => (t === 'tree') === TREE_IDS.includes(p.id));
     row(tr, '', list.map(p => ({ pic: plantPic(p.id), photo: 1, name: p.maori, price: nzd(p.priceNZD) + ' · ' + p.grade, active: st.selectedPlantId === p.id, onPick: () => { st.selectedPlantId = p.id; } })));

@@ -231,7 +231,7 @@ async function init() {
     fenceType: "frameless_glass"
   });
   const heroEnv = new HeroEnvironmentEngine(scene, terrainEngine, sharedUniforms, normalTextures);
-  const grassField = new GrassFieldEngine(scene, terrainEngine, sharedUniforms, agency ? innerWidth < 640 ? 1600 : 3200 : 5500);
+  const grassField = new GrassFieldEngine(scene, terrainEngine, sharedUniforms, agency ? innerWidth < 640 ? 1600 : 3200 : document.documentElement.classList.contains("pui") ? (new URLSearchParams(location.search).get("quality") === "low" ? 6000 : 11000) : 5500);
   const birdFlock = new BirdFlockEngine(scene, agency ? 4 : 12);
   const stagePanel = document.getElementById("inspector-panel");
   function syncStageUI() {
@@ -2065,6 +2065,7 @@ async function init() {
   if (paintUI) {
     // Paint studios (paint-studio.html): calm look, finished opening designs, bloom layer, ?embed=hero.
     window.__nzStudio.scene = scene;
+    window.__nzStudio.renderer = renderer;
     window.__nzStudio.sharedUniforms = sharedUniforms;
     window.__nzStudio.swatch = (kind, id) => {
       const tex = kind === "surface" ? surfaceTextures[id] : kind === "arch" ? archEngine[id] : null;
@@ -2087,7 +2088,7 @@ async function init() {
       cv.width = skyImg.width; cv.height = skyImg.height;
       const cx = cv.getContext("2d"), H = cv.height;
       const gr = cx.createLinearGradient(0, 0, 0, H);
-      gr.addColorStop(0, "#4a7fc0"); gr.addColorStop(0.3, "#6a9ed6"); gr.addColorStop(0.43, "#8ab5e0"); gr.addColorStop(0.468, "#abcbe8"); gr.addColorStop(0.488, "#cfe0ec"); gr.addColorStop(0.5, "#e9ece6"); gr.addColorStop(0.53, "#cfd8d2"); gr.addColorStop(1, "#aeb8b0");
+      gr.addColorStop(0, "#2f62a8"); gr.addColorStop(0.3, "#4d86c8"); gr.addColorStop(0.43, "#6b9fd6"); gr.addColorStop(0.468, "#8fb8e0"); gr.addColorStop(0.488, "#bcd3e6"); gr.addColorStop(0.5, "#e9ece6"); gr.addColorStop(0.53, "#cfd8d2"); gr.addColorStop(1, "#aeb8b0");
       cx.fillStyle = gr; cx.fillRect(0, 0, cv.width, H);
       try {
         const tmp = document.createElement("canvas"); tmp.width = cv.width; tmp.height = H;
@@ -2108,7 +2109,7 @@ async function init() {
       pano.needsUpdate = true;
       sky.visible = false;
       scene.background = pano;
-      scene.backgroundIntensity = 1.12;
+      scene.backgroundIntensity = 0.92;
       const env = pmremGenerator.fromEquirectangular(pano);
       if (currentEnvRT) currentEnvRT.dispose();
       currentEnvRT = env;

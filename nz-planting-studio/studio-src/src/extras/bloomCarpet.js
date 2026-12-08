@@ -159,9 +159,9 @@ export function createBloomCarpet(scene, shared, { max: cap = 2600, perPlant = 7
       const tree = spec.category === 'trees';
       const n = tree ? 3 : perPlant;
       const rand = mulberry(pl.id * 7919 + 13);
-      const reach = Math.min(0.85, Math.max(0.38, (spec.radius || 0.4) * (tree ? 0.8 : 1.15)));
+      const reach = Math.min(1.15, Math.max(0.55, (spec.radius || 0.4) * (tree ? 0.9 : 1.5)));
       for (let k = 0; k < n; k++) {
-        const a = rand() * Math.PI * 2, r = (0.35 + Math.sqrt(rand()) * 0.75) * reach;
+        const a = rand() * Math.PI * 2, r = (0.3 + Math.sqrt(rand()) * 0.8) * reach;
         const x = pl.x + Math.cos(a) * r, z = pl.z + Math.sin(a) * r;
         if (!keep(x, z)) continue;
         // bias the mix by what the bed holds: flowers near flowers, sedges near grasses

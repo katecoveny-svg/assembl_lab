@@ -49,7 +49,7 @@ export function initPaintShowpiece(ctx) {
   ctx.heroEnv?.ridgeMesh?.traverse(o => { if (o.isMesh && o.material?.vertexColors) o.material.color.setRGB(0.52, 0.74, 0.52); });
 
   // ---- bloom layer, derived from the planted list so undo / rub out / reset stay in step
-  const carpet = createBloomCarpet(scene, sharedUniforms, { max: Q.get('quality') === 'low' ? 1400 : 2600, perPlant: Q.get('quality') === 'low' ? 5 : 7 });
+  const carpet = createBloomCarpet(scene, sharedUniforms, { max: Q.get('quality') === 'low' ? 1600 : 3000, perPlant: Q.get('quality') === 'low' ? 7 : 11 });
   const S = engine.splatRes, half = engine.terrainSize / 2;
   const soft = (x, z) => {
     const u = Math.floor((x + half) / engine.terrainSize * S), v = Math.floor((1 - (z + half) / engine.terrainSize) * S);
@@ -63,8 +63,11 @@ export function initPaintShowpiece(ctx) {
   engine.syncInstances = (...a) => { const r = sync(...a); if (!carpetQueued) { carpetQueued = true; queueMicrotask(rebuildCarpet); } return r; };
 
   // ---- the finished opening designs
+  // Bed density is kept moderate (the groundcover layer fills between plants far more cheaply than more plants):
+  // the opening designs stay around 500 to 700 plants so phones keep up.
+  const DENS = Q.get('quality') === 'low' ? 0.2 : 0.3;
   function bed(ctrl, mixId, name, density = 1.15, edging = 'none', trees = 0) {
-    return engine.createBed(blob(ctrl), trees === 1 ? MIX(mixId) : LOW(mixId, trees), edging, density, 0.74, name);
+    return engine.createBed(blob(ctrl), trees === 1 ? MIX(mixId) : LOW(mixId, trees), edging, density * DENS, 0.74, name);
   }
   function dress() {
     if (studio === 'landscape') {
