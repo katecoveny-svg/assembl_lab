@@ -11,27 +11,26 @@
   <link rel="preload" as="image" href="/journey2/cave.jpg" fetchpriority="high" />
   <link rel="dns-prefetch" href="https://lab.assembl.co.nz" />
   <link rel="preconnect" href="https://lab.assembl.co.nz" />
-  <link rel="modulepreload" href="/journey2/journey.js?v=20261208r10" />
+  <link rel="modulepreload" href="/journey2/journey.js?v=20261208r11" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" />
-  <link rel="stylesheet" href="/journey2/journey.css?v=20261208r10" />
+  <link rel="stylesheet" href="/journey2/journey.css?v=20261208r11" />
   <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
-  <a class="skip" href="#tools">Skip to the tools</a>
+  <a class="skip" href="#business">Skip the 3D journey</a>
 
   <header class="topbar">
     <a class="brand glass" href="/" aria-label="assembl home">assembl</a>
     <nav class="nav glass" aria-label="Primary">
       <a class="nav-hide-xs" href="#garden">Landscape</a>
       <a class="nav-hide-xs" href="#architecture">Architecture</a>
-      <a class="nav-hide" href="#tools">Tools</a>
       <a class="nav-cta" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a>
     </nav>
   </header>
 
-  <!-- One fixed stage. Each layer is poster-first; only the current chapter loads its live scene. -->
+  <!-- One fixed stage. Each layer is poster-first: a still stands in until its live scene has drawn. -->
   <div class="stage" id="stage" aria-hidden="true">
     <div class="layer" id="layer-cave" data-layer="cave">
       <img class="poster" src="/journey2/cave.jpg" alt="" fetchpriority="high" decoding="async" />
@@ -39,8 +38,8 @@
     </div>
     <div class="layer" id="layer-house" data-layer="house">
       <img class="poster" src="/journey2/garden.webp" alt="" loading="lazy" decoding="async" />
-      <img class="poster poster-alt" data-show-from="0.27" src="/journey2/house-plan.webp" alt="" loading="lazy" decoding="async" />
-      <img class="poster poster-alt" data-show-from="0.46" src="/journey2/house-outside.webp" alt="" loading="lazy" decoding="async" />
+      <img class="poster poster-alt" data-show-from="0.18" src="/journey2/house-built.webp" alt="" loading="lazy" decoding="async" />
+      <img class="poster poster-alt" data-show-from="0.57" src="/journey2/house-outside.webp" alt="" loading="lazy" decoding="async" />
       <img class="poster poster-alt" data-show-from="0.8" src="/journey2/house-inside.webp" alt="" loading="lazy" decoding="async" />
     </div>
     <div class="layer" id="layer-tank" data-layer="tank">
@@ -60,7 +59,7 @@
   <!-- The journey. One world, one offer, one panel: number + offer, one headline, one sentence, one button.
        Each panel eases in and out with its chapter, tied to scroll position. -->
   <div class="chaps" id="chaps">
-    <section class="opening" id="opening" data-chap="cave">
+    <section class="opening" id="opening" data-chap="cave" data-rail="Interactive 3D">
       <p class="mono chap-k"><span>01</span> Interactive 3D</p>
       <h1 class="headline">assembl <span>what’s possible.</span></h1>
       <p class="lede">Strategy, digital journeys and interactive 3D tools for Aotearoa businesses, built to show what you sell before it’s built.</p>
@@ -68,35 +67,33 @@
       <p class="hint mono">Scroll to travel</p>
     </section>
 
-    <article class="chap glass" data-chap="garden">
+    <article class="chap glass" data-chap="garden" data-rail="Landscape &amp; pools">
       <p class="mono chap-k"><span>02</span> Landscape, planting &amp; pools</p>
       <h2>Gardens, planting and pools in live 3D.</h2>
       <p class="chap-p">Lay out native planting, decks and pools on the real site, with indicative NZ pricing as you design.</p>
       <div class="chap-actions">
         <a class="btn btn-light" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a>
-        <a class="quiet" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-landscape-pool-pro.html">Open the studio <span aria-hidden="true">↗</span></a>
       </div>
     </article>
 
-    <article class="chap glass" data-chap="arch">
+    <article class="chap glass" data-chap="arch" data-rail="Architecture">
       <p class="mono chap-k"><span>03</span> Architecture</p>
       <h2>From plans to a place you can walk through.</h2>
       <p class="chap-p">Send a floor-plan PDF, Revit export or IFC file and we place the building on its real New Zealand site.</p>
       <p class="build mono" id="build" aria-hidden="true"><span class="build-bar"><i id="build-bar"></i></span><span id="build-step">Set-out</span><span id="build-pct">0%</span></p>
       <div class="chap-actions">
         <a class="btn btn-light" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a>
-        <a class="quiet" href="https://lab.assembl.co.nz/plan-studio/twins/drop/">Open the studio <span aria-hidden="true">↗</span></a>
       </div>
     </article>
 
-    <article class="chap glass" data-chap="inside">
+    <article class="chap glass" data-chap="inside" data-rail="Walk-throughs">
       <p class="mono chap-k"><span>04</span> Interiors &amp; walk-throughs</p>
       <h2>Step inside before a single nail is driven.</h2>
       <p class="chap-p">Clients walk the rooms in any browser or phone, from one link you share.</p>
       <div class="chap-actions"><a class="btn btn-light" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a></div>
     </article>
 
-    <article class="chap glass" data-chap="tank">
+    <article class="chap glass" data-chap="tank" data-rail="Craft &amp; detail">
       <p class="mono chap-k"><span>05</span> Craft &amp; live detail</p>
       <h2>Every finish and living detail, assembled.</h2>
       <p class="chap-p">From bespoke interiors to a living aquascape, each detail is modelled and moving.</p>
@@ -108,17 +105,9 @@
   <p class="tank-credit mono" id="tank-credit">Aquarium: Nachat’s Cardinal Tetra Tank, CC0</p>
   <p class="live-label mono" id="live-label">Drawn live in your browser. Not a photograph.</p>
 
-  <!-- Quiet chapter rail: the labels are the offers -->
-  <nav class="chapters glass" id="chapters" aria-label="What assembl offers">
-    <button type="button" data-go="cave" class="on"><span>01</span><em>Interactive 3D</em></button>
-    <button type="button" data-go="garden"><span>02</span><em>Landscape &amp; pools</em></button>
-    <button type="button" data-go="arch"><span>03</span><em>Architecture</em></button>
-    <button type="button" data-go="inside"><span>04</span><em>Walk-throughs</em></button>
-    <button type="button" data-go="tank"><span>05</span><em>Craft &amp; detail</em></button>
-    <button type="button" data-go="#live"><span>06</span><em>Live data</em></button>
-    <button type="button" data-go="#business"><span>07</span><em>Strategy &amp; digital</em></button>
-    <button type="button" data-go="#tools"><span>08</span><em>Tools</em></button>
-  </nav>
+  <!-- Quiet chapter rail: the labels are the offers. The script builds it from every [data-rail] element, in page order,
+       and numbers the chapters to match, so a new chapter is one new element with a data-rail label. -->
+  <nav class="chapters glass" id="chapters" aria-label="What assembl offers"></nav>
   <div class="progress" aria-hidden="true"><i id="progress"></i></div>
 
   <!-- Scroll track for chapters 01 to 05. The anchors are placed by the script at each chapter's start. -->
@@ -128,31 +117,10 @@
   </div>
 
   <main class="paper">
-    <section class="band live" id="live" aria-labelledby="live-h">
-      <div class="band-inner split">
-        <div class="band-copy asm">
-          <p class="mono chap-k"><span>06</span> Live data</p>
-          <h2 id="live-h">Real data, live in 3D.</h2>
-          <p class="band-p">Tāmaki Makaurau’s harbour, buses and ferries move from live transport feeds, in a browser.</p>
-          <div class="chap-actions"><a class="btn btn-plum" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a></div>
-        </div>
-        <div class="live-pair">
-          <a class="card card-mini asm" style="--i:1" href="https://lab.assembl.co.nz/auckland/live/">
-            <span class="thumb" style="--c:#9ca7aa"><img src="/pavilion/assets/auckland-live.webp" alt="Ferry cabin view of Auckland harbour" loading="lazy" decoding="async" width="960" height="600" /></span>
-            <span class="body"><strong>Auckland Live</strong><span class="desc">Harbour, buses and ferries from live transport feeds.</span><span class="card-foot mono">Open <span>↗</span></span></span>
-          </a>
-          <a class="card card-mini asm" style="--i:2" href="https://lab.assembl.co.nz/waitemata-tides/">
-            <span class="thumb" style="--c:#8397a0"><img src="/pavilion/assets/harbour-study.webp" alt="Waitematā Harbour coastal waters and tidal study" loading="lazy" decoding="async" width="960" height="600" /></span>
-            <span class="body"><strong>Waitematā Tides &amp; Harbour</strong><span class="desc">Tidal height and harbour conditions for marine and tourism operators.</span><span class="card-foot mono">Open <span>↗</span></span></span>
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <section class="band business" id="business" aria-labelledby="business-h">
+    <section class="band business" id="business" data-rail="Strategy &amp; digital" aria-labelledby="business-h">
       <div class="band-inner">
         <div class="band-copy asm">
-          <p class="mono chap-k"><span>07</span> Strategy, creative &amp; digital</p>
+          <p class="mono chap-k"><span>06</span> Strategy, creative &amp; digital</p>
           <h2 id="business-h">How assembl works with your business.</h2>
           <p class="band-p">Tangible AI for Aotearoa businesses: practical agents, quote and proposal pipelines, and client tools your team uses every day.</p>
         </div>
@@ -174,58 +142,6 @@
       </div>
     </section>
 
-    <section class="band tools" id="tools" aria-labelledby="tools-h">
-      <div class="band-inner">
-        <div class="band-copy asm">
-          <p class="mono chap-k"><span>08</span> Tools</p>
-          <h2 id="tools-h">Try the tools.</h2>
-          <p class="band-p">Every one runs live in a browser or phone, with nothing to install.</p>
-        </div>
-
-        <div class="grid grid-flagship">
-          <a class="card card-flagship asm" style="--i:1" href="https://lab.assembl.co.nz/plan-studio/twins/drop/">
-            <span class="thumb" style="--c:#4c5744"><img src="/journey2/arch-thumb.webp" alt="A house model on its site, made from a plan" loading="lazy" decoding="async" width="800" height="538" /></span>
-            <span class="body">
-              <span class="mono tag">Architecture</span>
-              <strong>Plan-to-3D Studio</strong>
-              <span class="desc">Drop a floor-plan PDF, Revit export or IFC file and walk through it on its real New Zealand site.</span>
-              <span class="card-foot mono">Open <span>↗</span></span>
-            </span>
-          </a>
-          <a class="card card-flagship asm" style="--i:2" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-landscape-pool-pro.html">
-            <span class="thumb" style="--c:#636057"><img src="/journey2/house-outside.webp" alt="Architecture, decks, pool and coastal planting in live 3D" loading="lazy" decoding="async" width="1400" height="900" /></span>
-            <span class="body">
-              <span class="mono tag">Landscape &amp; pools</span>
-              <strong>Landscape &amp; Pool Studio</strong>
-              <span class="desc">Compose native planting, decks and pools in one model, with live indicative NZ pricing.</span>
-              <span class="card-foot mono">Open <span>↗</span></span>
-            </span>
-          </a>
-        </div>
-
-        <div class="grid grid-tools">
-          <a class="card card-mini asm" style="--i:1" href="https://lab.assembl.co.nz/architecture/nz-architecture-configurator.html">
-            <span class="thumb" style="--c:#cfd4d0"><img src="/img/flagship-arch.webp" alt="Interactive New Zealand residential architecture configurator" loading="lazy" decoding="async" width="800" height="514" /></span>
-            <span class="body"><strong>NZ Architecture Configurator</strong><span class="desc">Compare cladding, roof pitch, glazing and solar orientation.</span><span class="card-foot mono">Open <span>↗</span></span></span>
-          </a>
-          <a class="card card-mini asm" style="--i:2" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-pool-configurator.html">
-            <span class="thumb" style="--c:#dad7d3"><img src="/img/flagship-pool.webp" alt="Pool configurator with a tiled pool in 3D" loading="lazy" decoding="async" width="800" height="514" /></span>
-            <span class="body"><strong>Pool &amp; Surrounds Configurator</strong><span class="desc">Shape the shell, stone coping, lighting and water.</span><span class="card-foot mono">Open <span>↗</span></span></span>
-          </a>
-          <a class="card card-mini asm" style="--i:3" href="https://lab.assembl.co.nz/architecture/yacht-configurator.html">
-            <span class="thumb" style="--c:#c1d1d9"><img src="/img/flagship-yacht.webp" alt="Aotearoa 64 SMY motor yacht on open Hauraki Gulf water" loading="lazy" decoding="async" width="800" height="514" /></span>
-            <span class="body"><strong>Aotearoa 64 SMY Yacht Configurator</strong><span class="desc">Hulls, paints, teak finishes and cutaway interiors on Hauraki Gulf water.</span><span class="card-foot mono">Open <span>↗</span></span></span>
-          </a>
-          <a class="card card-mini asm" style="--i:4" href="https://lab.assembl.co.nz/manu/">
-            <span class="thumb" style="--c:#eee9e4"><img src="/img/flagship-taonga.webp" alt="Tūī, kōtare and pīwakawaka models" loading="lazy" decoding="async" width="800" height="514" /></span>
-            <span class="body"><strong>Manu · Native NZ Birds</strong><span class="desc">A 3D field guide to Aotearoa’s birds, with cited ecology.</span><span class="card-foot mono">Open <span>↗</span></span></span>
-          </a>
-        </div>
-
-        <p class="shelf-more asm"><a class="quiet quiet-plum" href="https://lab.assembl.co.nz/">See every tool in the lab <span aria-hidden="true">→</span></a></p>
-      </div>
-    </section>
-
     <section class="close" id="start" aria-labelledby="start-h">
       <div class="close-inner asm">
         <p class="mono chap-k">Start a project</p>
@@ -240,6 +156,6 @@
     </section>
   </main>
 
-  <script type="module" src="/journey2/journey.js?v=20261208r10"></script>
+  <script type="module" src="/journey2/journey.js?v=20261208r11"></script>
 </body>
 </html>
