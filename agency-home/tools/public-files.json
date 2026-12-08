@@ -7,6 +7,7 @@
     "auckland/3d/skytower-parts.json": "agency-home/pavilion/assets/skytower-parts.json",
     "guide.js": "agency-home/guide.js",
     "hero.js": "agency-home/hero.js",
+    "hero/amano-parts.js": "agency-home/hero/amano-parts.js",
     "hero/aquarium.js": "agency-home/hero/aquarium.js",
     "hero/scene.js": "agency-home/hero/scene.js",
     "hero/tui-manu.js": "agency-home/hero/tui-manu.js",
@@ -418,6 +419,10 @@
     "showcase/stills/cluster-wide.webp": "agency-home/showcase/stills/cluster-wide.webp",
     "showcase/stills/cluster-tall.webp": "agency-home/showcase/stills/cluster-tall.webp",
     "aquarium/nachat/aquarium/sand_top.webp": "world/coast/vendor/nachat/aquarium/sand_top.webp",
-    "aquarium/nachat/fish/v2/cardinal_lo.glb": "agency-home/aquarium/nachat/fish/v2/cardinal_lo.glb"
+    "aquarium/nachat/fish/v2/cardinal_lo.glb": "agency-home/aquarium/nachat/fish/v2/cardinal_lo.glb",
+    "pavilion/vendor/BloomNode.js": "agency-home/pavilion/vendor/BloomNode.js",
+    "showcase/tex/limestone-col.webp": "agency-home/showcase/tex/limestone-col.webp",
+    "showcase/tex/limestone-nrm.webp": "agency-home/showcase/tex/limestone-nrm.webp",
+    "showcase/tex/mossrock-col.webp": "agency-home/showcase/tex/mossrock-col.webp"
   }
 }

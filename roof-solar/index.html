@@ -1,64 +1,143 @@
-<!doctype html><html lang="en-NZ"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f4f2ed">
-<title>Roof solar twin · assembl lab</title>
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Roof solar · assembl lab</title>
 <meta name="description" content="A New Zealand roof from LINZ's open LiDAR, panels laid on it, the real sun for a year, and a likely yearly generation with the method and sources stated. An estimate, not a quote.">
-<link rel="icon" href="/site-v2/mark-a-32.png">
-<link rel="stylesheet" href="../site-v2/site-v2.css"><link rel="stylesheet" href="../site-v2/lab.css"><link rel="stylesheet" href="../site-v2/standard.css"><link rel="stylesheet" href="./style.css">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Roof solar · assembl lab">
+<meta property="og:description" content="Move the sun across a mapped New Zealand roof, see where shade falls and estimate what panels would make. An estimate from open data, not a quote.">
+<meta property="og:image" content="https://lab.assembl.co.nz/roof-solar/media/still-wide.webp">
+<meta property="og:url" content="https://lab.assembl.co.nz/roof-solar/">
+<meta name="theme-color" content="#240B21">
+<link rel="canonical" href="https://lab.assembl.co.nz/roof-solar/">
+<link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/lab/ui/assembl-lab.css">
+<link rel="stylesheet" href="./style.css?v=dp1">
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
-<script>if(new URLSearchParams(location.search).get('view')==='plate')document.documentElement.classList.add('roof-plate')</script></head>
-<body class="site-v2 lab-std v2-tone-ivory rs">
-<a class="skip" href="#stage">Skip to the roof</a>
-<header class="solar-mast"><a href="https://www.assembl.co.nz/" aria-label="assembl agency"><img src="/lab/v3/wordmark.png" alt="assembl."></a><a href="/">assembl Lab</a></header><main>
-  <header class="rs-head">
-    <p class="v2-eyebrow">assembl Lab / Solar</p>
-    <h1 class="v2-display">Is this roof worth a solar quote?</h1>
-    <p class="v2-lede">Compare morning and afternoon shade on a sample Aotearoa timber pavilion study. To estimate generation for your own project, choose a mapped New Zealand roof and check the panel assumptions.</p>
-  </header>
+<script>{const q=new URLSearchParams(location.search),c=document.documentElement.classList;c.add('js');if(q.get('view')==='plate')c.add('roof-plate');if(q.has('clean'))c.add('clean');if(!q.has('lat')&&(q.get('study')==='pavilion'||q.has('studyHour'))&&q.get('view')!=='plate'){c.add('poster-on');const l=document.createElement('link');l.rel='preload';l.as='image';l.href=matchMedia('(max-width: 760px)').matches?'media/still-tall.webp':'media/still-wide.webp';document.head.append(l)}}</script>
+</head>
+<body class="rs">
+<a class="skip" href="#find">Skip to choosing a roof</a>
 
-  <div class="rs-grid">
-    <section class="rs-stage" aria-label="3D roof and sun">
-      <div id="stage" class="rs-canvas" tabindex="-1"><canvas id="gl" aria-label="3D view of the roof, its neighbours and the sun. Drag to turn, scroll to zoom."></canvas>
-        <div id="twinView" class="rs-twin" hidden></div>
-        <div class="rs-badge" id="badge" role="status" aria-live="polite">Starting</div>
-        <div class="rs-readout" id="readout" aria-live="off"></div>
-        <div class="rs-legend" id="legend" hidden><span>Yearly sun on each panel</span><i></i><span class="rs-leg-lo">less</span><span class="rs-leg-hi">best roof</span></div>
-      </div>
-      <div id="twinControls" class="rs-ctl rs-study-controls" hidden><button type="button" id="roofView" class="rs-btn rs-ghost">Roof detail</button><button type="button" id="houseView" class="rs-btn rs-ghost">Home &amp; garden</button><button type="button" id="siteView" class="rs-btn rs-ghost">Both roofs</button><label class="rs-tg"><input id="showSolar" type="checkbox" checked> Show panels</label><button type="button" id="stillBtnStudy" class="rs-btn rs-ghost" title="Save clean PNG still">📷 Still</button><label class="rs-sl rs-study-sun"><span>Sun time <output id="studySunTime"></output></span><input id="studySun" type="range" min="8" max="20" step="1" value="14"></label></div>
-      <div id="measuredControls" class="rs-ctl" role="group" aria-label="Sun controls">
-        <label class="rs-sl"><span>Day <output id="dayOut"></output></span><input id="day" type="range" min="1" max="365" step="1" value="1"></label>
-        <label class="rs-sl"><span>Time <output id="minOut"></output></span><input id="min" type="range" min="0" max="1439" step="5" value="900"></label>
-        <div class="rs-btns">
-          <button type="button" id="play" class="rs-btn">Play the day</button>
-          <button type="button" data-doy="355" class="rs-btn rs-ghost">Longest day</button>
-          <button type="button" data-doy="80" class="rs-btn rs-ghost">Equinox</button>
-          <button type="button" data-doy="172" class="rs-btn rs-ghost">Shortest day</button>
-          <label class="rs-tg"><input id="heat" type="checkbox"> Yearly sun on each panel</label>
-          <label class="rs-tg"><input id="paths" type="checkbox" checked> Sun paths</label>
-          <label class="rs-tg" id="propertyControl" hidden><input id="propertyLayer" type="checkbox" checked> Property boundary</label>
-          <label class="rs-tg"><input id="clay" type="checkbox"> Measured LiDAR surface</label>
-          <button type="button" id="stillBtn" class="rs-btn rs-ghost" title="Save clean PNG still of this solar study">📷 Studio Still</button>
-        </div>
-      </div>
-    </section>
+<header class="top">
+  <a class="pill glass" href="/" aria-label="assembl lab home">assembl <span>lab</span></a>
+  <nav class="pill glass" aria-label="This tool"><a href="#month">Month by month</a><a href="#roofs" class="hide-s">The roof</a><a href="#method">How it works</a></nav>
+</header>
 
-    <aside class="rs-side" aria-label="Choose a place and read the result">
-      <section class="rs-card rs-find">
-        <h2>Which roof?</h2>
-        <div class="sa"><label for="addr" id="addrLab">New Zealand address</label>
+<main>
+  <section class="hero" aria-labelledby="title">
+    <div class="stage" id="stage" tabindex="-1">
+      <picture class="poster" aria-hidden="true">
+        <source media="(max-width: 760px)" srcset="media/still-tall.webp">
+        <img src="media/still-wide.webp" width="1600" height="900" alt="">
+      </picture>
+      <canvas id="gl" aria-label="3D view of the roof, its neighbours and the sun. Drag to turn, pinch or scroll to zoom. Tap another building to work on it."></canvas>
+      <div id="twinView" class="rs-twin" hidden></div>
+      <p class="badge glass" id="badge" role="status" aria-live="polite">Starting</p>
+      <div class="legend glass" id="legend" hidden><span>Yearly sun on each panel</span><i></i><span>less</span><span class="hi">best roof here</span></div>
+      <p class="credit mono" id="credit">Drawn live in your browser. Not a photograph.</p>
+    </div>
+
+    <div class="panel glass glass-dense" id="panel">
+      <h1 id="title" class="chap-k mono"><span>Roof solar</span> <em id="kind">Is this roof worth a quote?</em></h1>
+      <div id="result" aria-live="polite"><p class="rs-msg">Loading.</p></div>
+
+      <div class="find" id="find">
+        <div class="sa"><label for="addr" id="addrLab" class="mono">Check a New Zealand roof</label>
           <div class="sa-f"><input id="addr" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addrList" aria-labelledby="addrLab" aria-describedby="addrMsg" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="Number, street, suburb"><ul id="addrList" role="listbox" aria-labelledby="addrLab" hidden></ul></div>
           <p id="addrMsg" class="rs-msg" role="status" aria-live="polite"></p></div>
-        <div class="rs-row"><button type="button" class="rs-btn rs-ghost" id="sampleStudy" aria-pressed="false">Sample timber study</button><button type="button" class="rs-btn" id="mapBtn" aria-expanded="false" aria-controls="mapWrap">Pick on the map</button><button type="button" class="rs-btn rs-ghost" id="landmark">Public landmark</button></div>
-        <div id="mapWrap" hidden><div id="map" class="rs-map" aria-label="Map. Click a place to choose it."></div><p class="rs-msg">Click a building. Drag to move, + and − to zoom.</p></div>
+        <div class="rs-row" role="group" aria-label="Other ways to choose">
+          <button type="button" class="rs-chipbtn" id="mapBtn" aria-expanded="false" aria-controls="mapWrap">Pick on the map</button>
+          <button type="button" class="rs-chipbtn" id="landmark">Public landmark</button>
+          <button type="button" class="rs-chipbtn" id="sampleStudy" aria-pressed="false">Timber pavilion study</button>
+        </div>
+        <div id="mapWrap" hidden><div id="map" class="rs-map" aria-label="Map. Tap a building to choose it."></div><p class="rs-msg">Tap a building. Drag to move, + and − to zoom.</p></div>
         <p class="rs-msg" id="propertyInfo" hidden></p>
-        <p class="rs-priv">Where your choice goes: LINZ gets the point, to read heights and outlines. NASA gets it rounded to half a degree. An address you type goes to the lab's address search and is not kept. Nothing is saved.</p>
-      </section>
-      <section class="rs-card" id="result" aria-live="polite"><h2>Likely generation</h2><p class="rs-msg">Loading.</p></section>
-    </aside>
-  </div>
+        <details class="priv"><summary class="mono">Where your choice goes</summary><p>LINZ gets the point, to read heights and outlines. NASA gets it rounded to half a degree. An address you type goes to the lab's address search and is not kept. Nothing is saved.</p></details>
+      </div>
+    </div>
 
-  <section class="rs-card rs-wide" id="roofs" hidden><h2>The roof, plane by plane</h2><div id="roofTable"></div></section>
-  <section class="rs-card rs-wide" id="method"><h2>How this is worked out</h2><div id="methodBody"></div></section>
-  <section class="rs-card rs-wide" id="sources"><h2>Sources and dates</h2><div id="sourcesBody"></div></section>
-  <p class="rs-note">Independent assembl concept. An estimate from open data, not a quote, a design or a structural, electrical or consent check. A person confirms the roof, the panels and the numbers before anything is bought.</p>
+    <div class="sunbar glass" id="measuredControls" role="group" aria-label="Sun controls" hidden>
+      <button type="button" id="play" class="play" aria-pressed="false"><svg viewBox="0 0 12 12" aria-hidden="true"><path class="i-play" d="M3 1.8v8.4L10 6z"/><path class="i-pause" d="M2.5 1.5h2.6v9H2.5zM6.9 1.5h2.6v9H6.9z"/></svg><span class="sr">Play the day</span></button>
+      <label class="sl"><span class="mono">Day <output id="dayOut"></output></span><input id="day" type="range" min="1" max="365" step="1" value="1"></label>
+      <label class="sl"><span class="mono">Time <output id="minOut"></output></span><input id="min" type="range" min="0" max="1439" step="5" value="900"></label>
+      <details class="opts" id="opts">
+        <summary>Options</summary>
+        <div class="opts-in glass glass-dense">
+          <p class="mono">Jump to</p>
+          <div class="rs-row"><button type="button" data-doy="355" class="rs-chipbtn">Longest day</button><button type="button" data-doy="80" class="rs-chipbtn">Equinox</button><button type="button" data-doy="172" class="rs-chipbtn">Shortest day</button></div>
+          <p class="mono">Show</p>
+          <label class="tg"><input id="heat" type="checkbox"> Yearly sun on each panel</label>
+          <label class="tg"><input id="paths" type="checkbox" checked> Sun paths</label>
+          <label class="tg" id="propertyControl" hidden><input id="propertyLayer" type="checkbox" checked> Property boundary</label>
+          <label class="tg"><input id="clay" type="checkbox"> Measured LiDAR surface</label>
+          <button type="button" id="stillBtn" class="rs-chipbtn">Save a still (PNG)</button>
+        </div>
+      </details>
+      <p class="readout mono" id="readout" aria-live="off"></p>
+    </div>
+
+    <div class="sunbar glass" id="twinControls" role="group" aria-label="Study controls" hidden>
+      <div class="views" role="group" aria-label="Camera"><button type="button" id="houseView" class="seg">Home &amp; garden</button><button type="button" id="roofView" class="seg">Roof detail</button><button type="button" id="siteView" class="seg">Both roofs</button></div>
+      <label class="sl"><span class="mono">Sun <output id="studySunTime"></output></span><input id="studySun" type="range" min="8" max="20" step="1" value="14"></label>
+      <details class="opts">
+        <summary>Options</summary>
+        <div class="opts-in glass glass-dense">
+          <label class="tg"><input id="showSolar" type="checkbox" checked> Show panels</label>
+          <button type="button" id="stillBtnStudy" class="rs-chipbtn">Save a still (PNG)</button>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="band" id="month" aria-labelledby="monthTitle">
+    <div class="band-inner">
+      <p class="chap-k mono">Month by month</p>
+      <h2 id="monthTitle">What the panels would make</h2>
+      <div id="monthBody"><p class="band-p">Choose a New Zealand roof to see its months. The timber pavilion study is a design view: it has no measured place, so no yield is worked out for it.</p></div>
+    </div>
+  </section>
+
+  <section class="band" id="roofs" aria-labelledby="roofsTitle" hidden>
+    <div class="band-inner">
+      <p class="chap-k mono">Measured</p>
+      <h2 id="roofsTitle">The roof, plane by plane</h2>
+      <div id="roofTable"></div>
+    </div>
+  </section>
+
+  <section class="band" id="method" aria-labelledby="methodTitle">
+    <div class="band-inner">
+      <p class="chap-k mono">The working</p>
+      <h2 id="methodTitle">How this is worked out</h2>
+      <div id="methodBody" class="prose"></div>
+    </div>
+  </section>
+
+  <section class="band" id="sources" aria-labelledby="sourcesTitle">
+    <div class="band-inner">
+      <p class="chap-k mono">Sources and dates</p>
+      <h2 id="sourcesTitle">Where every number comes from</h2>
+      <div id="sourcesBody" class="prose"></div>
+    </div>
+  </section>
+
+  <section class="close" aria-labelledby="closeTitle">
+    <div class="band-inner">
+      <p class="chap-k mono">An estimate, not a quote</p>
+      <h2 id="closeTitle">A person confirms the roof before anything is bought.</h2>
+      <p class="chap-p">Independent assembl concept. An estimate from open data, not a quote, a design or a structural, electrical or consent check.</p>
+      <div class="chap-actions"><a class="btn btn-light" href="https://www.assembl.co.nz/#contact">Work with assembl ↗</a><a class="quiet" href="/">Back to the lab</a></div>
+      <div class="foot"><span>assembl lab · roof solar</span><span>LiDAR, outlines and addresses: Toitū Te Whenua LINZ, CC BY 4.0 · Sunlight: NASA POWER · Map: © OpenStreetMap contributors</span></div>
+    </div>
+  </section>
 </main>
-<footer class="solar-footer"><a href="/">Back to assembl Lab</a><a href="https://www.assembl.co.nz/#contact">Work with assembl ↗</a></footer>
-<script type="module" src="./app.mjs?v=f778484956"></script></body></html>
+<script type="module" src="./app.mjs?v=dp1"></script>
+</body>
+</html>

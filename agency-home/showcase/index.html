@@ -10,12 +10,12 @@
   <meta property="og:image" content="/img/og.jpg" />
   <link rel="canonical" href="https://www.assembl.co.nz/" />
   <link rel="preload" as="image" href="/journey2/cave.jpg" fetchpriority="high" />
-  <link rel="modulepreload" href="/showcase/main.js?v=20261209pl" />
+  <link rel="modulepreload" href="/showcase/main.js?v=20261209op" />
   <link rel="modulepreload" href="/pavilion/vendor/three.webgpu.min.js" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" />
-  <link rel="stylesheet" href="/showcase/showcase.css?v=20261209pl" />
+  <link rel="stylesheet" href="/showcase/showcase.css?v=20261209op" />
   <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
@@ -34,56 +34,56 @@
       <img class="still on" data-from="0" src="/journey2/cave.jpg" alt="" fetchpriority="high" decoding="async" />
     </div>
     <div class="vignette" id="vignette"></div>
+    <div class="scrim" id="scrim"></div>
   </div>
 
-  <!-- The journey: one offer per beat, one small panel each (mono label, one headline, one sentence, one button).
-       Each panel's opacity is a function of scroll position (world/journey.js BEATS). -->
+  <!-- The journey's words. No cards: the title is centred over the opening and clears as the camera moves in; each
+       chapter is a few lines of kinetic type in a quiet corner, its words moving in and out with the scroll
+       (world/journey.js BEATS sets where; main.js sets how), and a small link to the working lab tool it came from. -->
   <div class="panels" id="panels">
-    <section class="panel opening" data-beat="cave" data-rail="Interactive 3D">
-      <p class="mono k"><span>01</span> Interactive 3D</p>
-      <h1>assembl <span>what’s possible.</span></h1>
-      <p class="lede">Strategy, digital journeys and interactive 3D tools for Aotearoa businesses, built to show what you sell before it’s built.</p>
-      <div class="acts"><a class="btn" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a></div>
-      <p class="hint mono">Scroll to travel</p>
+    <section class="hero" data-beat="cave" data-rail="Glow-worm caves">
+      <h1 class="title" aria-label="assembl what’s possible."><span class="t1" data-split>assembl</span><span class="t2" data-split>what’s possible.</span></h1>
+      <p class="sub">Strategy, digital journeys and interactive 3D tools for Aotearoa businesses, built to show what you sell before it’s built.</p>
+      <p class="sub-acts"><a class="tlink" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a><span class="mono hint">Scroll to travel</span></p>
     </section>
-    <article class="panel glass" data-beat="config" data-rail="Configurators">
-      <p class="mono k"><span>02</span> Product configurators</p>
-      <h2>Shape it, dress it, see it.</h2>
-      <p>Shape, finish and light a real object in 3D, see the quantities update, and share the exact configuration by link.</p>
-      <p class="chip mono" id="finish" aria-live="off">Hull gelcoat · Whisper White</p>
-      <div class="acts"><a class="btn" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a></div>
-    </article>
-    <article class="panel glass" data-beat="garden" data-rail="Landscape &amp; pools">
-      <p class="mono k"><span>03</span> Landscape, planting &amp; pools</p>
-      <h2>Gardens, planting and pools in live 3D.</h2>
-      <p>Lay out native planting, decks and pools on the real site, with indicative NZ pricing as you design.</p>
-      <div class="acts"><a class="btn" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a></div>
-    </article>
-    <article class="panel glass" data-beat="arch" data-rail="Architecture">
-      <p class="mono k"><span>04</span> Architecture</p>
-      <h2>From plans to a place you can walk through.</h2>
-      <p>Send a floor-plan PDF, Revit export or IFC file and we place the building on its real New Zealand site.</p>
+    <section class="kin" data-beat="titiwai">
+      <p class="mono k"><span>01</span> Showpieces</p>
+      <h2 class="lines"><span class="ln" data-split>Titiwai, lit only</span><span class="ln" data-split>by glow-worms.</span></h2>
+      <a class="tool mono" href="https://lab.assembl.co.nz/nz-planting-studio/waitomo-glowworm-caves">Open the glow-worm cave <i>→</i></a>
+    </section>
+    <section class="kin wide" data-beat="daylight">
+      <h2 class="lines big"><span class="ln" data-split>Show what you sell</span><span class="ln" data-split>before it’s built.</span></h2>
+    </section>
+    <section class="kin" data-beat="garden" data-rail="Landscape &amp; pools">
+      <p class="mono k"><span>02</span> Landscape, planting &amp; pools</p>
+      <h2 class="lines"><span class="ln" data-split>Gardens, planting and</span><span class="ln" data-split>pools in live 3D.</span></h2>
+      <p class="say">Lay out native planting, decks and pools on the real site, with indicative NZ pricing as you design.</p>
+      <a class="tool mono" href="https://lab.assembl.co.nz/nz-planting-studio/paint-studio.html?studio=combined">Open the garden studio <i>→</i></a>
+    </section>
+    <section class="kin" data-beat="arch" data-rail="Architecture">
+      <p class="mono k"><span>03</span> Architecture</p>
+      <h2 class="lines"><span class="ln" data-split>From plans to a place</span><span class="ln" data-split>you can walk through.</span></h2>
+      <p class="say">Send a floor-plan PDF, Revit export or IFC file and we place the building on its real New Zealand site.</p>
       <p class="build mono" aria-hidden="true"><span class="bar"><i id="build-bar"></i></span><span id="build-step">Set-out</span><span id="build-pct">0%</span></p>
-      <div class="acts"><a class="btn" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a></div>
-    </article>
-    <article class="panel glass" data-beat="inside" data-rail="Walk-throughs">
-      <p class="mono k"><span>05</span> Interiors &amp; walk-throughs</p>
-      <h2>Step inside before a single nail is driven.</h2>
-      <p>Clients walk the rooms in any browser or phone, from one link you share.</p>
-      <div class="acts"><a class="btn" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a></div>
-    </article>
-    <article class="panel glass" data-beat="detail" data-rail="Craft &amp; detail">
-      <p class="mono k"><span>06</span> Craft &amp; live detail</p>
-      <h2>Every finish and living detail, assembled.</h2>
-      <p>From bespoke interiors to a living aquascape, each detail is modelled and moving.</p>
-      <div class="acts"><a class="btn" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a></div>
-    </article>
-    <article class="panel glass" data-beat="sky" data-rail="Showpieces">
-      <p class="mono k"><span>07</span> Showpieces</p>
-      <h2>Matariki, rising over Aotearoa.</h2>
-      <p>Real star catalogues, drawn live in your browser, for places and nights across Aotearoa.</p>
-      <div class="acts"><a class="btn" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a></div>
-    </article>
+      <a class="tool mono" href="https://lab.assembl.co.nz/plan-studio/twins/drop/">Drop a plan, get a twin <i>→</i></a>
+    </section>
+    <section class="kin right" data-beat="inside" data-rail="Walk-throughs">
+      <p class="mono k"><span>04</span> Interiors &amp; walk-throughs</p>
+      <h2 class="lines"><span class="ln" data-split>Step inside before</span><span class="ln" data-split>a nail is driven.</span></h2>
+      <p class="say">Clients walk the rooms in any browser or phone, from one link you share.</p>
+      <a class="tool mono" href="https://lab.assembl.co.nz/nz-planting-studio/paint-studio.html?studio=architecture">Open the architecture studio <i>→</i></a>
+    </section>
+    <section class="kin compact" data-beat="detail" data-rail="Craft &amp; detail">
+      <p class="mono k"><span>05</span> Craft &amp; live detail</p>
+      <h2 class="lines"><span class="ln" data-split>Every finish and living</span><span class="ln" data-split>detail, assembled.</span></h2>
+      <p class="say">From bespoke interiors to a living aquascape, each detail is modelled and moving.</p>
+    </section>
+    <section class="kin" data-beat="sky" data-rail="Matariki">
+      <p class="mono k"><span>06</span> Showpieces</p>
+      <h2 class="lines"><span class="ln" data-split>Matariki, rising</span><span class="ln" data-split>over Aotearoa.</span></h2>
+      <p class="say">Real star catalogues, drawn live in your browser, for places and nights across Aotearoa.</p>
+      <a class="tool mono" href="https://lab.assembl.co.nz/matariki-sky/">Open the Matariki sky <i>→</i></a>
+    </section>
 
     <!-- The landing: what should we assembl? (Kate, 8 Dec 2026). The chips and the words go into the email. -->
     <form class="ask" id="ask" data-beat="ask" action="mailto:assembl@assembl.co.nz" method="get" aria-labelledby="ask-h">
@@ -102,11 +102,10 @@
   </div>
 
   <p class="small mono live-label" id="live-label">Drawn live in your browser. Not a photograph.</p>
-  <p class="small mono credit" id="credit-tank">Aquarium: Nachat’s Cardinal Tetra Tank assets, CC0</p>
+  <p class="small mono credit" id="credit-tank">Aquarium: stones, plants and fish modelled in code</p>
   <p class="small mono credit" id="credit-sky">Stars: HYG v4.4 and Gaia DR3, CC BY-SA</p>
-  <p class="small mono place" id="place-label">Titiwai · Waitomo Glowworm Caves</p>
 
-  <nav class="rail glass" id="rail" aria-label="What assembl offers"></nav>
+  <nav class="rail" id="rail" aria-label="What assembl offers"></nav>
   <div class="progress" aria-hidden="true"><i id="progress"></i></div>
 
   <!-- the scroll track: the journey is a function of how far down this the page is -->
@@ -116,6 +115,6 @@
     <span><a href="/work/">What we do</a><a href="/privacy/">Privacy</a></span>
   </footer>
 
-  <script type="module" src="/showcase/main.js?v=20261209pl"></script>
+  <script type="module" src="/showcase/main.js?v=20261209op"></script>
 </body>
 </html>

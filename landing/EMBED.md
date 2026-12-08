@@ -2,8 +2,15 @@
 
 Page: `/landing/?embed=hero` (same origin as the lab, or via `https://lab.assembl.co.nz/landing/?embed=hero`).
 
-What it shows: the LiDAR flight only. No lab header, words, callouts or footer. The small LINZ CC BY 4.0
+What it shows: the LiDAR flight only. No lab header, words, callouts or footer, and none of the lab home's "What is
+LiDAR?" explainer (the pulse at the tree, its tags and captions stay on the lab home). The small LINZ CC BY 4.0
 credit line stays (bottom left). It's a licence requirement, so don't cover or crop it.
+
+The look (Dec 2026, "glowing points"): trees over 2 m above the ground (LINZ DSM − DEM, sorted from buildings by a
+labelled rule: green in the aerial photo and uneven on top) glow as soft green-gold points, warmer the taller; roofs
+carry quieter, cooler points; bare ground has fine faint returns; the water stays as it was. On load a scan line sweeps
+the survey north to south and reveals the points; after that a soft band of light passes over the canopy every 14 s
+(off for reduced motion).
 
 Loading: the poster (`still-wide.webp` / `still-tall.webp`, about 100–250 KB) paints first, and the WebGL picture fades
 in over it once the overview tile is ready. Detail tiles stream in after that. Total about 5.5 MB, all static.
@@ -35,7 +42,7 @@ Iframe → parent:
 | 0.00 | above the Waitematā, the whole city centre in view (the canopy rises once on load) |
 | 0.46 | over Auckland Domain |
 | 0.80 | the one tree, from a distance |
-| 1.00 | down at the one tree's crown (16.2 m) |
+| 0.92–1.00 | down at the one tree's crown (16.2 m), held |
 
 ## Example
 
@@ -52,6 +59,8 @@ Iframe → parent:
 ```
 
 Checks: `/landing/?embed=hero&still=0.5` holds the flight at t = 0.5 with every tile loaded (it's for stills).
+On the lab home, `?still=<t>` also takes `&curtain=<0..1>` (the reveal sweep), `&scan=<0..1>` (an idle scan pass) and
+`&pulse=<seconds>` (the explainer's pulse; default: landed). `tools/lidar-landing/stills.mjs` renders the posters.
 
 ---
 

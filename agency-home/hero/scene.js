@@ -3,7 +3,7 @@ import { GLTFLoader } from '../pavilion/vendor/GLTFLoader.js';
 import { HDRLoader } from '../pavilion/vendor/HDRLoader.js';
 import { RoundedBoxGeometry } from '../pavilion/vendor/RoundedBoxGeometry.js';
 import { buildPhotorealAquarium } from './aquarium.js?v=20261206a';
-import { buildManuFlock } from './tui-manu.js?v=20261206a';
+import { buildManuFlock } from './tui-manu.js?v=20261209b';
 import { buildMeadow } from './meadow.js?v=20261207e';
 
 const {
@@ -2357,9 +2357,9 @@ async function boot() {
   {
     const hazeTop = EMBED ? vec3(0.54, 0.66, 0.78) : vec3(0.80, 0.82, 0.84);
     const ridgeLayers = [
-      { r: 150, h: 10, base: -3.2, haze: 0.44, seed: 3.1, freq: 9 },
-      { r: 205, h: 16, base: -3.8, haze: 0.62, seed: 7.7, freq: 6 },
-      { r: 265, h: 24, base: -4.2, haze: 0.78, seed: 12.4, freq: 4 }
+      { r: 150, h: 10, base: -3.2, haze: 0.24, seed: 3.1, freq: 9 },
+      { r: 205, h: 16, base: -3.8, haze: 0.42, seed: 7.7, freq: 6 },
+      { r: 265, h: 24, base: -4.2, haze: 0.6, seed: 12.4, freq: 4 }
     ];
     for (const L of ridgeLayers) {
       const seg = 260, a0 = -Math.PI * 0.95, a1 = Math.PI * 0.15; // arc behind and to the sides of the pavilion
@@ -2383,7 +2383,7 @@ async function boot() {
         const g2 = uv();
         const crowns = mx_noise_float(vec3(positionWorld.x.mul(0.32), positionWorld.y.mul(0.55), positionWorld.z.mul(0.32))).mul(0.5).add(0.5);
         const fine = mx_noise_float(positionWorld.mul(1.5)).mul(0.5).add(0.5);
-        const bush = mix(vec3(0.05, 0.11, 0.06), vec3(0.18, 0.28, 0.14), crowns.mul(0.7).add(fine.mul(0.3)));
+        const bush = mix(vec3(0.03, 0.08, 0.035), vec3(0.15, 0.25, 0.1), crowns.mul(0.7).add(fine.mul(0.3)));   // deeper native-bush greens, less haze (9 Dec 2026)
         const lit = bush.mul(smoothstep(0.0, 1.0, g2.y).mul(0.55).add(0.72));
         const hz = float(L.haze).add(float(1.0).sub(g2.y).mul(0.10));
         return mix(lit, hazeTop, clamp(hz, 0.0, 0.88));
