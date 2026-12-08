@@ -149,6 +149,22 @@
    "still_alt": "Auckland Live open in the browser"
   },
   {
+   "slug": "auckland__fireworks",
+   "title": "Auckland fireworks: where to watch",
+   "promise": "A simulated Sky Tower New Year show on the 3D city, and ten real places around the Waitematā to watch it from.",
+   "group": "live-data",
+   "url": "/auckland/fireworks/",
+   "status": "simulation",
+   "network": "needs-network",
+   "flagship": false,
+   "also": [],
+   "still_fit": "cover",
+   "still": "/catalogue/shots/auckland__fireworks.webp",
+   "still_w": 800,
+   "still_h": 514,
+   "still_alt": "Auckland fireworks: where to watch open in the browser"
+  },
+  {
    "slug": "waitemata-tides",
    "title": "Waitematā tides",
    "promise": "The next high and low tide on the Waitematā, from LINZ predictions, with the bay drawn live at that height.",
