@@ -7,6 +7,7 @@ const {
   Fn, uniform, float, vec2, vec3, positionWorld, positionLocal, normalWorld, cameraPosition, mix, max, min, clamp, smoothstep, exp, pow,
   length, normalize, dot, reflect, sin, cos, abs, mx_noise_float, mx_noise_vec3, mx_worley_noise_float, time, texture, uv, vec4, transformNormalToView
 } = THREE.TSL;
+import { arrivalGround, Z1 } from './garden-arrival.js?v=20261210ga';
 
 export const WL = -0.56;          // water level of the inlet (the house scene's garden water)
 export const ZC = 80;             // the cave group's origin: cave space z = 8 (the mouth) lands at world z = 72
@@ -29,15 +30,17 @@ function vnoise(x, z) {
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const fbm2 = (x, z, o = 4) => { let a = 0.5, s = 0; for (let i = 0; i < o; i++) { s += a * vnoise(x, z); x *= 2.03; z *= 2.03; a *= 0.5; } return s; };
 
-// height of the banks either side of the channel (world space)
-export function bankHeight(x, z) {
+// height of the banks either side of the channel (world space), before they meet the garden
+export function bankRaw(x, z) {
   const W = channelW(z), ax = Math.abs(x);
   const bankUp = sstep(W - 1.5, W + 7, ax);
   let y = -3.2 + bankUp * (8.2 + 5.5 * fbm2(x * 0.05, z * 0.05, 4) + 1.6 * fbm2(x * 0.2, z * 0.2, 3));
   y -= Math.max(0, ax - 78) * 0.35;                                        // falls away to the coast far out
-  y = y + (Math.min(y, WL + 0.5 + 0.4 * fbm2(x * 0.3, z * 0.3, 2)) - y) * (1 - sstep(26, 37, z));   // a low shore where it meets the garden
   return y;
 }
+// the ground of the inlet and the garden arrival together: the banks ease down into the garden's shore and beach
+// (world/garden-arrival.js), one landform the water, the planting and the house world all read
+export const bankHeight = (x, z) => arrivalGround(x, z, bankRaw);
 
 export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss = null }) {
   const group = new THREE.Group(); group.name = 'inlet';
@@ -139,13 +142,14 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
 
   // ---------- the banks either side of the inlet (world space) ----------
   {
-    const NX = low ? 70 : 120, NZ = low ? 30 : 48, pos = [], idx = [];
-    const X1 = 120, Z0 = 24, Z1 = 74;
+    // from the garden arrival's far edge (its ground mesh shares this first row) to the cliff
+    const NX = low ? 150 : 230, NZ = low ? 22 : 33, pos = [], idx = [];
+    const X1 = 120, Z0 = Z1, ZE = 74;
     for (let iz = 0; iz <= NZ; iz++) {
-      const z = Z0 + (Z1 - Z0) * iz / NZ;
+      const z = Z0 + (ZE - Z0) * iz / NZ;
       for (let ix = 0; ix <= NX; ix++) {
-        // denser near the channel edge
-        const u = ix / NX * 2 - 1, x = Math.sign(u) * (Math.pow(Math.abs(u), 1.6)) * X1;
+        // denser near the channel edge (same spacing as world/garden-arrival.js)
+        const u = ix / NX * 2 - 1, x = Math.sign(u) * (Math.pow(Math.abs(u), 1.9)) * X1;
         const y = bankHeight(x, z);
         pos.push(x, y, z);
       }
@@ -189,7 +193,7 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
   const caveWater = new THREE.Mesh(cwGeo, caveWaterMat); caveWater.position.set(0, WL, MOUTH_Z + 1 + 75); caveWater.renderOrder = -3; caveWater.name = 'caveWater';
   group.add(caveWater);
   // water depth under the inlet (from the bank shape), so the shallows are clear over the rock and the deep water dark
-  const DX0 = -64, DX1 = 64, DZ0 = 24, DZ1 = 76, DW = 160, DH = 80, dd = new Uint8Array(DW * DH * 4);
+  const DX0 = -64, DX1 = 64, DZ0 = 24, DZ1 = 76, DW = 256, DH = 128, dd = new Uint8Array(DW * DH * 4);
   for (let j = 0; j < DH; j++) for (let i = 0; i < DW; i++) {
     const x = DX0 + (DX1 - DX0) * (i + 0.5) / DW, z = DZ0 + (DZ1 - DZ0) * (j + 0.5) / DH;
     dd[(j * DW + i) * 4] = Math.round(255 * Math.min(1, Math.max(0, (WL - bankHeight(x, z)) / 4))); dd[(j * DW + i) * 4 + 3] = 255;
@@ -200,7 +204,7 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
   {
     const NZ = 60, pos = [], idx = [];
     for (let i = 0; i <= NZ; i++) {
-      const z = 25 + (MOUTH_Z + 1.2 - 25) * i / NZ, W = channelW(z) + 6;
+      const z = 25 + (MOUTH_Z + 1.2 - 25) * i / NZ, W = channelW(z) + 9;
       pos.push(-W, 0, z, W, 0, z);
     }
     for (let i = 0; i < NZ; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
@@ -233,7 +237,7 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     })();
     const sheets = low ? 6 : 10;
     for (let i = 0; i < sheets; i++) {
-      const z = 33 + i * (26 / sheets) + (hash(i, 3) - 0.5) * 3, W = channelW(z) + 10;
+      const z = 39 + i * (21 / sheets) + (hash(i, 3) - 0.5) * 3, W = channelW(z) + 10;   // clear of the garden's shore
       const g = new THREE.PlaneGeometry(W * 2, 4.5 + hash(i, 7) * 3);
       const m = new THREE.Mesh(g, mistMat); m.position.set((hash(i, 9) - 0.5) * 6, WL + 1.6 + hash(i, 11) * 0.6, z); m.renderOrder = 2;
       group.add(m);

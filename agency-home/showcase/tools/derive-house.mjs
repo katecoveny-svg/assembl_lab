@@ -63,6 +63,28 @@ const PATCHES = [
   [["    camPath.getPointAt(smoothScroll, camPos); lookPath.getPointAt(smoothScroll, lookPos);\n", "    camera.position.copy(camPos); camera.lookAt(lookPos);\n"], ""],
   ["    renderer.render(scene, camera);\n    if (!firstFramePainted) {", "    if (!firstFramePainted) {"],
   ["\nboot();\n", "\n"],
+  // the garden arrival (showcase/world/garden-arrival.js): the garden ground follows the arrival's landform (a soft shore
+  // instead of the straight drop into the water), the headland ducks under the arrival's ground mesh from z 11, and its
+  // colour turns into the arrival's garden colour there so the two grounds meet unseen; finer rows so z 11 is one of them
+  ["  const groundHeight = (x, z) => {", "  const groundHeight = (x, z) => (HOST.ground ? HOST.ground(x, z, groundHeight0(x, z)) : groundHeight0(x, z));\n  const groundHeight0 = (x, z) => {"],
+  ["  const hGeo = new THREE.PlaneGeometry(84, 72, 112, 96); hGeo.rotateX(-Math.PI / 2);", "  const hGeo = new THREE.PlaneGeometry(84, 72, 112, HOST.ground ? 144 : 96); hGeo.rotateX(-Math.PI / 2);"],
+  ["    hp.setXYZ(i, gx, groundHeight(gx, gz), gz);", "    hp.setXYZ(i, gx, HOST.headY ? HOST.headY(gx, gz, groundHeight(gx, gz)) : groundHeight(gx, gz), gz);"],
+  ["    const wetEdge = smoothstep(float(-4.8), float(-2.8), wp.y);\n    return mix(vec3(0.36, 0.39, 0.36), landCol, wetEdge);",
+   "    const wetEdge = smoothstep(float(-4.8), float(-2.8), wp.y);\n    if (HOST.groundColor) return HOST.groundColor(mix(vec3(0.36, 0.39, 0.36), landCol, wetEdge), wp, nW);\n    return mix(vec3(0.36, 0.39, 0.36), landCol, wetEdge);"],
+  // the shore boulders and the stone stepping pads stood on the old flat lawn; the arrival has a beach and a mown path
+  ["    for (const [bx, bz, sx, sy, sz, ry] of [[-2.6, 27.6", "    if (!HOST.garden) for (const [bx, bz, sx, sy, sz, ry] of [[-2.6, 27.6"],
+  ["    for (let z = 25.2; z >= 9.6; z -= 1.35) {", "    if (!HOST.garden) for (let z = 25.2; z >= 9.6; z -= 1.35) {"],
+  ["  if (EMBED) { for (let z = 25.2; z >= 9.6; z -= 1.35) stepPads.push", "  if (EMBED && !HOST.garden) { for (let z = 25.2; z >= 9.6; z -= 1.35) stepPads.push"],
+  // the dahlia and cosmos meadow stays by the house; the garden down to the water is native planting (the sandbox's)
+  ["      keep: (x, z) => !(x > -8.0", "      keep: (x, z) => !(HOST.garden && z > 8.6) && !(x > -8.0"],
+  // the mown path runs on to the landing, and the lawn tufts keep off the sand
+  ["const SPECIES_CACHE = new Map();   // showcase: species built ahead in chunks", "const SPECIES_CACHE = new Map();   // showcase: species built ahead in chunks\nlet PATH_Z = 20.0;   // showcase: how far the lawn path's tufts run from z 7.4"],
+  ["  const isMobile = HOST.isMobile;", "  const isMobile = HOST.isMobile;\n  if (HOST.garden) PATH_Z = HOST.garden.pathZ;"],
+  ["    const z = 7.4 + rand() * 20.0;", "    const z = 7.4 + rand() * PATH_Z;"],
+  // the four lone outcrops by the house (and their moss) stood on open lawn; the garden is planted to the water now
+  ["  for (const [rx, rz, sx, sy, sz, rot] of [[7.2, 4.9,", "  if (!HOST.garden) for (const [rx, rz, sx, sy, sz, rot] of [[7.2, 4.9,"],
+  ["  buildCushionMoss(gardenGroup, groundHeight, [[7.2, 4.9, 1.5, 30]", "  buildCushionMoss(gardenGroup, groundHeight, HOST.garden ? [] : [[7.2, 4.9, 1.5, 30]"],
+  ["    if (z > 9.5 && !EMBED) return true;", "    if (z > 9.5 && !EMBED) return true;\n    if (HOST.garden && HOST.garden.noGrass(x, z)) return true;"],
 ];
 
 let out = src, n = 0;
