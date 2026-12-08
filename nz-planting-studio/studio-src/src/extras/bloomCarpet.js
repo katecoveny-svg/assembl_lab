@@ -136,7 +136,8 @@ export function createBloomCarpet(scene, shared, { max: cap = 2600, perPlant = 7
       const k = grow.mul(rev).mul(bloomK);
       const gust = sin(time.mul(0.85).sub(aInst.x.mul(0.32)).sub(aInst.y.mul(0.2))).mul(0.5).add(0.5);
       const sway = sin(time.mul(1.85).add(ph)).mul(0.03).add(gust.mul(0.05)).mul(y.mul(y)).mul(shared.uWindStrength);
-      return vec3(positionLocal.x.mul(k).add(sway), y.mul(max(k, float(0.001))), positionLocal.z.mul(k).add(sway.mul(0.6)));
+      // instanced already (three r187): scale about this flower's own spot, not the scene origin
+      return vec3(positionLocal.x.sub(aInst.x).mul(k).add(aInst.x).add(sway), y.mul(max(k, float(0.001))), positionLocal.z.sub(aInst.y).mul(k).add(aInst.y).add(sway.mul(0.6)));
     })();
     mat.colorNode = Fn(() => {
       const j = aInst.w.mul(0.08), ao = mix(float(0.5), float(1), smoothstep(float(0), float(0.5), positionLocal.y));

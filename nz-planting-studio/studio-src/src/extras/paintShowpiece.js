@@ -144,7 +144,7 @@ export function initPaintShowpiece(ctx) {
     mount(item);
     const g = propsEngine._meshes.get(item.id);
     if (g && item.typeId !== 'bollard_light') mergeByMaterial(g, { minShadowRadius: shadowMin });
-    else if (g && small) g.traverse(o => { o.castShadow = false; });
+    else if (g) g.traverse(o => { o.castShadow = false; }); // bollard lights: too slim to need a shadow pass
   };
 
   // ---- bloom layer, derived from the planted list so undo / rub out / reset stay in step
@@ -247,6 +247,9 @@ export function initPaintShowpiece(ctx) {
   let started = false;
   function start() {
     if (started) return; started = true;
+    // the opening design is an established garden: seven years' growth (the Growth slider still goes 1 to 12)
+    const ms = document.getElementById('maturity-slider');
+    if (ms) { ms.value = 7; ms.dispatchEvent(new Event('input', { bubbles: true })); } else sharedUniforms.uYear.value = 7;
     dress();
     mergeFence();
     mergeHouse();

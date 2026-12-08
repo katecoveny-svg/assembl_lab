@@ -162,7 +162,12 @@ function createProceduralBotanicalMaterial(plant, shared, petalAttachment, paint
     const isFlower = smoothstep$1(1.5, 1.9, aPartType);
     const flowerScale = mix(float(1), float(0.62).add(bloom.mul(0.44)), isFlower);
     const winterShrink = float(1).sub(winter.mul(uDeciduous).mul(0.28));
-    const rel = (petalAttachment ? positionLocal.add(attribute("aPetalOffset", "vec3").mul(flowerScale.sub(1))) : positionLocal.mul(flowerScale)).mul(yearScale).mul(winterShrink);
+    // three r187 applies the instance matrix before positionNode, so positionLocal is already placed: grow and
+    // shrink about the plant's own root (aInstRoot), not the scene origin (that pulled every plant towards the
+    // middle of the garden by up to 40% of its distance at the default growth)
+    const aInstRoot = attribute("aInstRoot", "vec3");
+    const local = positionLocal.sub(aInstRoot);
+    const rel = (petalAttachment ? local.add(attribute("aPetalOffset", "vec3").mul(flowerScale.sub(1))) : local.mul(flowerScale)).mul(yearScale).mul(winterShrink);
     const flex = aTipness.mul(aTipness).mul(shared.uWindStrength);
     const phase = aInstVar.z.mul(6.2831);
     const anchorXZ = vec2(aInstVar.x, aInstVar.y);
@@ -174,7 +179,7 @@ function createProceduralBotanicalMaterial(plant, shared, petalAttachment, paint
     const dispX_2 = shared.uWindDir.x.mul(gust.mul(0.085).add(primary).add(dispX)).sub(shared.uWindDir.y.mul(crossOsc)).mul(flex);
     const dispZ = shared.uWindDir.y.mul(gust.mul(0.085).add(primary).add(dispX)).add(shared.uWindDir.x.mul(crossOsc)).mul(flex);
     const bendSq = dispX_2.mul(dispX_2).add(dispZ.mul(dispZ));
-    return vec3(rel.x.add(dispX_2), max(float(-0.015), rel.y.sub(bendSq.mul(0.22))), rel.z.add(dispZ));
+    return vec3(rel.x.add(dispX_2), max(float(-0.015), rel.y.sub(bendSq.mul(0.22))), rel.z.add(dispZ)).add(aInstRoot);
   })();
   mat.colorNode = Fn(() => {
     const winter = getWinterFactor();
