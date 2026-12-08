@@ -3,9 +3,9 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, FLY, ramp, sm } from './world/journey.js?v=20261209op';
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261210ga';
 
-const V = '20261209op';
+const V = '20261210ga';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -145,8 +145,9 @@ else boot().catch((e) => { console.error('showcase: live scene failed, showing s
 // ---------------------------------------------------------------- the live world
 async function boot() {
   const THREE = await import('/pavilion/vendor/three.webgpu.min.js');
-  const [{ createRig }, { buildCave }, { buildInlet, WL, ZC, bankHeight, channelW }, YF, { makeBloom }] = await Promise.all([
+  const [{ createRig }, { buildCave }, { buildInlet, WL, ZC, bankHeight, bankRaw, channelW }, YF, { makeBloom }] = await Promise.all([
     import(`./world/rig.js?v=${V}`), import(`./world/cave.js?v=${V}`), import(`./world/inlet.js?v=${V}`), import(`./world/yacht-finish.js?v=${V}`), import(`./world/garden-bloom.js?v=${V}`)]);
+  const GA = await import(`./world/garden-arrival.js?v=${V}`);
 
   const canvas = $('world');
   // WebGL 2 everywhere unless ?webgpu: it is the path every check runs on. (On iPhones WebGPU is on, and a draw WebGL
@@ -194,6 +195,10 @@ async function boot() {
   scene.add(cave.punt);
   const inlet = buildInlet({ rig, cave, low: LOW, loadTex, rock: ROCK, moss: MOSS });
   scene.add(inlet.group);
+  // ---- the garden arrival: the shore, beach and garden ground from the inlet to the house (always drawn: the house
+  // world's garden planting stands on it in every later chapter)
+  const arrival = GA.buildArrivalGround({ rig, low: LOW, stone: inlet.stone, bankRaw });
+  scene.add(arrival.ground);
   const toWorld = (v) => new THREE.Vector3(-v.x, v.y + WL, ZC - v.z);
   const toCave = (v, out) => out.set(-v.x, v.y - WL, ZC - v.z);
 
@@ -268,6 +273,7 @@ async function boot() {
 
   // ---- the house world (hero/scene.js through house-kit.js), built while the visitor is in the cave
   const houseRoot = new THREE.Group(); houseRoot.name = 'house-world'; houseRoot.visible = false; scene.add(houseRoot);
+  const arrivalMeshes = [];
   let H = null, houseUpdate = null, bloom = null, houseState = 'idle', dome = null;
   // the house is built in chunks: between its sections the browser gets the main thread back (the cave keeps drawing)
   const sections = (window.__houseSections = []);
@@ -277,7 +283,14 @@ async function boot() {
     return new Promise((r) => { const go = () => { secT = performance.now(); r(); }; if (CAPTURE || !window.requestIdleCallback) setTimeout(go, 0); else requestIdleCallback(go, { timeout: 120 }); });
   };
   const HOST = { renderer, scene, root: houseRoot, camera, isMobile: LOW, eventTarget: document.createElement('div'), rig, birds: false, houseS: 0, yield: yieldTo,
-    onMoods: (M) => rig.setMoods(M), expose: (o) => { H = o; }, setUpdate: (f) => { houseUpdate = f; } };
+    onMoods: (M) => rig.setMoods(M), expose: (o) => { H = o; }, setUpdate: (f) => { houseUpdate = f; },
+    // the garden arrival (world/garden-arrival.js): the house world's ground follows its landform from z 10, ducks under
+    // its ground mesh from z 11 and takes its garden colour, so there is one ground from the house to the water
+    ground: (x, z, base) => (z <= 10 ? base : base + (bankHeight(x, z) - base) * sm(ramp(z, 10, 11))),
+    headRows: LOW ? 72 : 144,
+    headY: (x, z, y) => y - 0.6 * sm(ramp(z, GA.Z0, GA.Z0 + 0.5)) - 3 * sm(ramp(z, GA.Z0 + 0.5, GA.Z0 + 2.5)),
+    groundColor: (col, wp, nW) => THREE.TSL.mix(col, arrival.gardenColor(wp, nW), THREE.TSL.smoothstep(9.0, 10.8, wp.z)),
+    garden: { pathZ: 26.0, noGrass: (x, z) => z > GA.shoreZ(x) - 1.4 || bankHeight(x, z) < WL + 0.36 } };
   // the inlet banks get the same native planting as the garden (the house scene's planting engine), standing on the banks
   function plantBanks() {
     const P = H.planting, gf = P.groundFn;
@@ -296,7 +309,7 @@ async function boot() {
     }
     // the water's edge: harakeke, toetoe, rengarenga and carex where the bank meets the water
     const shore = { harakeke: [], toetoe: [], rengarenga: [], carex_testacea: [] }, shoreSp = Object.keys(shore);
-    for (let z = 27; z <= 69; z += LOW ? 1.7 : 1.05) for (const side of [-1, 1]) {
+    for (let z = 36; z <= 69; z += LOW ? 1.7 : 1.05) for (const side of [-1, 1]) {   // nearer the garden: the arrival's own shore planting
       for (let t = 0; t < 4; t++) {
         const x = side * (channelW(z) - 1.4 + t * 0.9 + r() * 0.8), y = bankHeight(x, z);
         if (y < WL + 0.06 || y > WL + 2.2) continue;
@@ -328,6 +341,9 @@ async function boot() {
     houseRoot.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.type === 'SphereGeometry' && o.geometry.parameters.radius === 340) dome = o; });
     if (dome) dome.renderOrder = -10;
     await yieldTo('bank planting'); plantBanks();
+    await yieldTo('garden arrival planting');
+    stats.arrival = GA.plantArrival({ group: H.gardenGroup, groundFn: H.groundHeight, rig, low: LOW });
+    H.gardenGroup.traverse((o) => { if (o.isInstancedMesh && /^sandbox-/.test(o.name)) arrivalMeshes.push(o); });
     await yieldTo('planting budget');
     bloom = await makeBloom(H.gardenGroup, { width: 7, inGarden: (x, z) => z < 27.5, low: LOW, yieldTo });
     await yieldTo('done');
@@ -349,7 +365,7 @@ async function boot() {
   }
 
   // ---- per frame
-  const stats = { frames: 0 };
+  const stats = { frames: 0, arrivalGroundTris: arrival.tris };
   window.__showcaseStats = stats;
   const DAYGLOW = new THREE.Color(1.6, 1.75, 1.65), BLACK = new THREE.Color(0, 0, 0);
   const lookC = new THREE.Vector3(), camLocal = new THREE.Vector3(), puntPose = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 0 }, fwd = new THREE.Vector3();
@@ -414,7 +430,9 @@ async function boot() {
       houseRoot.visible = p > 0.085 && !flying;
       H.ocean.visible = p > 0.15;
       if (houseUpdate) houseUpdate();
-      bloom.update(bloomFront(p), camera);
+      bloom.update((LOW ? bloomFrontLow : bloomFront)(p), camera);
+      // phones: the arrival's shore planting is behind the camera from the build vantage to dusk (frame budget)
+      if (LOW && p > 0.47 && p < 0.83) for (const m of arrivalMeshes) m.visible = false;
       // facing the tank wall from inside, the garden is out of sight: it is not drawn (frame budget)
       H.gardenGroup.visible = !(p > 0.735 && p < 0.814);
       if (p > 0.5) H.ensureAquariumLoaded();
