@@ -572,25 +572,25 @@
       spotsByYear: {}
     };
 
-    // --- assembl-threejs-master: ACES Filmic + Procedural HDR PMREM Studio Renderer ---
+    // --- assembl-threejs-master: High-Contrast Sculpted Rose-Porcelain & Velvet Optical Chamber ---
     var stage = document.getElementById('stage');
     var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.05;
     renderer.outputEncoding = THREE.sRGBEncoding;
     stage.appendChild(renderer.domElement);
 
     var scene = new THREE.Scene();
     var camera = new THREE.PerspectiveCamera(28, window.innerWidth / window.innerHeight, 0.1, 50);
 
-    // Procedural Studio HDR Environment via PMREMGenerator (real glass & rose-porcelain reflections)
+    // High-Contrast Studio HDR Environment (dark plum-rose shadows + crisp white softbox highlights so 3D form POPS!)
     (function buildStudioPMREM() {
       var pmrem = new THREE.PMREMGenerator(renderer);
       pmrem.compileEquirectangularShader();
       var envScene = new THREE.Scene();
-      envScene.background = new THREE.Color('#fdf2f7');
+      envScene.background = new THREE.Color('#4a2035');
 
       var dome = new THREE.Mesh(
         new THREE.SphereGeometry(18, 32, 24),
@@ -602,14 +602,14 @@
             'void main(){',
             '  vec3 d = normalize(vPos);',
             '  float h = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);',
-            '  vec3 ground = vec3(0.95, 0.84, 0.90);',
-            '  vec3 horizon = vec3(1.00, 0.97, 0.98);',
+            '  vec3 ground = vec3(0.32, 0.14, 0.24);',
+            '  vec3 horizon = vec3(0.88, 0.72, 0.80);',
             '  vec3 zenith = vec3(0.98, 0.92, 0.96);',
-            '  vec3 col = mix(ground, horizon, smoothstep(0.15, 0.52, h));',
-            '  col = mix(col, zenith, smoothstep(0.52, 0.95, h));',
-            '  float key = pow(max(dot(d, normalize(vec3(0.55, 0.72, 0.55))), 0.0), 18.0);',
-            '  float rim = pow(max(dot(d, normalize(vec3(-0.7, 0.45, -0.55))), 0.0), 14.0);',
-            '  col += vec3(3.2, 3.0, 3.1) * key + vec3(2.4, 1.5, 1.9) * rim;',
+            '  vec3 col = mix(ground, horizon, smoothstep(0.12, 0.52, h));',
+            '  col = mix(col, zenith, smoothstep(0.52, 0.94, h));',
+            '  float key = pow(max(dot(d, normalize(vec3(0.60, 0.72, 0.55))), 0.0), 16.0);',
+            '  float rim = pow(max(dot(d, normalize(vec3(-0.72, 0.42, -0.55))), 0.0), 12.0);',
+            '  col += vec3(3.4, 3.2, 3.3) * key + vec3(2.8, 1.3, 2.0) * rim;',
             '  gl_FragColor = vec4(col, 1.0);',
             '}'
           ].join('\n')
@@ -617,30 +617,28 @@
       );
       envScene.add(dome);
 
-      // Luminous studio softbox panels for crisp crystal highlights
-      var sb1 = new THREE.Mesh(new THREE.PlaneGeometry(7, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.8, 2.75, 2.85), side: THREE.DoubleSide }));
-      sb1.position.set(7.5, 4.5, 6.5); sb1.lookAt(0, 0, 0); envScene.add(sb1);
-      var sb2 = new THREE.Mesh(new THREE.PlaneGeometry(6, 9), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.65, 1.95), side: THREE.DoubleSide }));
-      sb2.position.set(-8.0, 2.0, 4.5); sb2.lookAt(0, 0, 0); envScene.add(sb2);
-      var sb3 = new THREE.Mesh(new THREE.PlaneGeometry(9, 4), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.5, 2.35, 2.45), side: THREE.DoubleSide }));
-      sb3.position.set(0, 9.5, -2.5); sb3.lookAt(0, 0, 0); envScene.add(sb3);
+      var sb1 = new THREE.Mesh(new THREE.PlaneGeometry(6, 9), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 3.1, 3.15), side: THREE.DoubleSide }));
+      sb1.position.set(7.5, 4.8, 6.0); sb1.lookAt(0, 0, 0); envScene.add(sb1);
+      var sb2 = new THREE.Mesh(new THREE.PlaneGeometry(5, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 0.85, 1.35), side: THREE.DoubleSide }));
+      sb2.position.set(-8.0, 1.5, 3.5); sb2.lookAt(0, 0, 0); envScene.add(sb2);
 
       scene.environment = pmrem.fromScene(envScene, 0.035).texture;
       pmrem.dispose();
     })();
 
-    // Sculpted Gallery Three-Point Lighting
-    var keyLight = new THREE.DirectionalLight('#fffdfb', 1.65); keyLight.position.set(4.5, 6.2, 6.0); scene.add(keyLight);
-    var fillLight = new THREE.DirectionalLight('#fbcfe8', 0.95); fillLight.position.set(-5.5, 2.2, 4.5); scene.add(fillLight);
-    var rimLight = new THREE.DirectionalLight('#f472b6', 1.15); rimLight.position.set(-1.2, 4.0, -5.8); scene.add(rimLight);
-    scene.add(new THREE.HemisphereLight('#ffffff', '#f5d0e2', 0.72));
+    // Dramatic Gallery Chiaroscuro Lighting (creates unmistakable sculpted 3D volume on blush-white studio!)
+    var keyLight = new THREE.DirectionalLight('#ffffff', 2.1); keyLight.position.set(4.8, 6.2, 5.5); scene.add(keyLight);
+    var fillLight = new THREE.DirectionalLight('#f4a8c8', 0.85); fillLight.position.set(-5.8, 1.5, 3.5); scene.add(fillLight);
+    var rimLight = new THREE.DirectionalLight('#be185d', 1.45); rimLight.position.set(-2.0, 3.5, -5.5); scene.add(rimLight);
+    scene.add(new THREE.HemisphereLight('#fff5f9', '#8c3b62', 0.65));
 
     var rootGroup = new THREE.Group();
     scene.add(rootGroup);
 
     // =========================================================================
-    // 1. GALLERY-GRADE SCULPTED ROSE-PORCELAIN & CRYSTAL GLASS ANATOMICAL BUST
-    //    (Closed sculptural form, true PBR clearcoat + iridescence, ZERO implant in 2020 right breast!)
+    // 1. SCULPTED ROSE-PORCELAIN 3D ANATOMICAL BUST WITH CRYSTAL CUTAWAY WINDOW
+    //    Solid museum-grade shading (depthWrite: true) + deep rose rim contour +
+    //    clear inspection portal over the active breast so the 3D form NEVER washes out!
     // =========================================================================
     function buildPinkCrystalBust(scaleFactor) {
       var sf = scaleFactor || 1.0;
@@ -649,7 +647,6 @@
 
       for (var iy = 0; iy <= segY; iy++) {
         var v = iy / segY;
-        // Smooth sculptural cap taper at very top (neck) and very bottom (ribcage plinth cut)
         var capBot = ss(0.0, 0.045, v);
         var capTop = 1.0 - ss(0.955, 1.0, v);
         var capPinch = Math.pow(capBot * capTop, 0.35);
@@ -667,11 +664,9 @@
           var ct = Math.cos(th), st = Math.sin(th);
           var x = ct * rx, z = st * rz;
 
-          // Subtle dorsal spine contour & clavicle collarbones
           if (st < 0) z += 0.12 * Math.exp(-Math.pow(x / 0.32, 2.0)) * (-st) * capPinch;
-          if (st > 0.08) z += 0.07 * Math.exp(-Math.pow((y - 1.24) / 0.12, 2.0)) * Math.exp(-Math.pow((Math.abs(x) - 0.78) / 0.48, 2.0)) * st * capPinch;
+          if (st > 0.08) z += 0.075 * Math.exp(-Math.pow((y - 1.24) / 0.12, 2.0)) * Math.exp(-Math.pow((Math.abs(x) - 0.78) / 0.48, 2.0)) * st * capPinch;
 
-          // Natural teardrop anatomical breast contours
           if (st > 0.05) {
             var fw = ss(0.05, 0.38, st) * capPinch;
             for (var side = -1; side <= 1; side += 2) {
@@ -687,7 +682,6 @@
                 z += 0.055 * Math.exp(-r2 * 30.0) * fw;
               }
             }
-            // Soft sternum cleavage valley
             z -= 0.095 * Math.exp(-Math.pow(x / 0.22, 2.0)) * Math.exp(-Math.pow((y - 0.14) / 0.50, 2.0)) * fw;
           }
           pos.push(x * sf, y * sf, z * sf); uvs.push(u, v);
@@ -704,46 +698,64 @@
       g.setIndex(idx); g.computeVertexNormals(); return g;
     }
 
-    // Inner Rose-Porcelain Sculptural Volume (gives unmistakable 3D form & soft blush shading)
-    var innerBustMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#fce7f3'),
-      roughness: 0.36,
-      metalness: 0.02,
-      clearcoat: 0.4,
-      clearcoatRoughness: 0.25,
-      sheen: 0.65,
-      sheenRoughness: 0.5,
-      sheenColor: new THREE.Color('#f472b6'),
+    // Custom Sculpted Rose-Porcelain Shader with Studio Chiaroscuro + Active-Breast Crystal Cutaway Window!
+    var bustMat = new THREE.ShaderMaterial({
       transparent: true,
-      opacity: 0.32,
-      depthWrite: false,
+      depthWrite: true,
       side: THREE.FrontSide,
-      envMapIntensity: 1.15
-    });
-    var innerBustMesh = new THREE.Mesh(buildPinkCrystalBust(0.965), innerBustMat);
-    innerBustMesh.renderOrder = 3;
-    rootGroup.add(innerBustMesh);
-
-    // Outer Crystal-Glass Iridescent Skin (linked to Crystal Skin slider)
-    var bustMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#fff5f9'),
-      roughness: 0.08,
-      metalness: 0.02,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.05,
-      iridescence: 0.62,
-      iridescenceIOR: 1.32,
-      iridescenceThicknessRange: [170, 400],
-      sheen: 0.5,
-      sheenColor: new THREE.Color('#ec4899'),
-      transparent: true,
-      opacity: 0.14 + state.skinOpacity * 0.44,
-      depthWrite: false,
-      side: THREE.FrontSide,
-      envMapIntensity: 1.65
+      uniforms: {
+        uActiveSide: { value: -1.0 }, // -1 = Right (2020), +1 = Left (2021-2026)
+        uSkinOpacity: { value: state.skinOpacity },
+        uPorcelainLight: { value: new THREE.Color('#fff4f8') },
+        uPorcelainMid:   { value: new THREE.Color('#e6b3c8') },
+        uPorcelainDark:  { value: new THREE.Color('#8f4265') },
+        uRimCol:         { value: new THREE.Color('#be185d') }
+      },
+      vertexShader: [
+        'varying vec3 vN, vV, vLocalPos;',
+        'void main() {',
+        '  vLocalPos = position;',
+        '  vN = normalize(normalMatrix * normal);',
+        '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+        '  vV = -mv.xyz;',
+        '  gl_Position = projectionMatrix * mv;',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform float uActiveSide, uSkinOpacity;',
+        'uniform vec3 uPorcelainLight, uPorcelainMid, uPorcelainDark, uRimCol;',
+        'varying vec3 vN, vV, vLocalPos;',
+        'void main() {',
+        '  vec3 N = normalize(vN);',
+        '  vec3 V = normalize(vV);',
+        '  vec3 Lkey = normalize(vec3(0.55, 0.70, 0.65));',
+        '  vec3 Lfill = normalize(vec3(-0.70, 0.25, 0.45));',
+        '  float ndl = dot(N, Lkey) * 0.5 + 0.5;',
+        '  float fill = max(dot(N, Lfill), 0.0) * 0.28;',
+        '  float ndv = max(dot(N, V), 0.0);',
+        '  float fres = pow(1.0 - ndv, 2.4);',
+        '  float spec = pow(max(dot(reflect(-Lkey, N), V), 0.0), 42.0) * 0.85;',
+        '  // Rich satin rose-porcelain chiaroscuro shading (deep mauve shadow -> warm blush -> crisp pearl highlight)',
+        '  vec3 baseCol = mix(uPorcelainDark, uPorcelainMid, smoothstep(0.12, 0.55, ndl + fill));',
+        '  baseCol = mix(baseCol, uPorcelainLight, smoothstep(0.52, 0.92, ndl));',
+        '  baseCol = mix(baseCol, uRimCol, fres * 0.42);',
+        '  baseCol += vec3(1.0, 0.98, 0.99) * spec;',
+        '  // Smooth crystal cutaway portal over the active breast so the high-contrast mammogram & 3D beacons shine clearly!',
+        '  vec2 dWin = vec2(vLocalPos.x - uActiveSide * 0.72, vLocalPos.y - 0.06);',
+        '  float rWin = length(dWin);',
+        '  float frontMask = smoothstep(0.15, 0.65, vLocalPos.z);',
+        '  float inPortal = (1.0 - smoothstep(0.62, 0.90, rWin)) * frontMask;',
+        '  float portalEdge = smoothstep(0.66, 0.76, rWin) * (1.0 - smoothstep(0.76, 0.88, rWin)) * frontMask;',
+        '  baseCol = mix(baseCol, vec3(0.88, 0.42, 0.62), portalEdge * 0.65);',
+        '  // Solid sculpted porcelain everywhere else; adjustable crystal transparency inside the active breast portal',
+        '  float bodyAlpha = mix(0.94, 0.14 + uSkinOpacity * 0.45, inPortal);',
+        '  if (inPortal > 0.65 && uSkinOpacity < 0.05) discard;',
+        '  gl_FragColor = vec4(baseCol, clamp(bodyAlpha + fres * 0.22 * inPortal, 0.0, 0.98));',
+        '}'
+      ].join('\n')
     });
     var bustMesh = new THREE.Mesh(buildPinkCrystalBust(1.0), bustMat);
-    bustMesh.renderOrder = 12;
+    bustMesh.renderOrder = 4;
     rootGroup.add(bustMesh);
 
     function makeSoftTex(c0, c1) {
@@ -754,21 +766,20 @@
       ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
       return new THREE.CanvasTexture(c);
     }
-    var softGlowTex = makeSoftTex('rgba(236,72,153,0.92)', 'rgba(236,72,153,0.28)');
-    var denseCloudTex = makeSoftTex('rgba(244,114,182,0.24)', 'rgba(251,207,232,0.08)');
+    var softGlowTex = makeSoftTex('rgba(255,42,133,0.96)', 'rgba(255,42,133,0.30)');
 
-    // Minimalist Gallery Plinth Ring & Soft Studio Contact Shadow
+    // Sculpted Gallery Pedestal Ring & Grounded Shadow
     var plinthGroup = new THREE.Group();
-    plinthGroup.position.set(0, -1.94, 0.18);
+    plinthGroup.position.set(0, -1.86, 0.12);
     var floorShadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(5.6, 4.0),
-      new THREE.MeshBasicMaterial({ map: makeSoftTex('rgba(190,24,93,0.14)', 'rgba(219,39,119,0.04)'), transparent: true, depthWrite: false })
+      new THREE.PlaneGeometry(5.8, 4.2),
+      new THREE.MeshBasicMaterial({ map: makeSoftTex('rgba(110,25,65,0.28)', 'rgba(150,45,95,0.08)'), transparent: true, depthWrite: false })
     );
     floorShadow.rotation.x = -Math.PI * 0.5;
     plinthGroup.add(floorShadow);
     var plinthRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.52, 0.008, 12, 96),
-      new THREE.MeshPhysicalMaterial({ color: '#d6a4b4', metalness: 0.72, roughness: 0.24, clearcoat: 0.8, transparent: true, opacity: 0.55 })
+      new THREE.TorusGeometry(1.48, 0.012, 14, 96),
+      new THREE.MeshPhysicalMaterial({ color: '#c06c8f', metalness: 0.78, roughness: 0.22, clearcoat: 0.9 })
     );
     plinthRing.rotation.x = Math.PI * 0.5;
     plinthRing.position.y = 0.02;
@@ -776,80 +787,158 @@
     rootGroup.add(plinthGroup);
 
     // Separate anatomical anchors: Right = -0.72 (2020 cancer breast, NEVER has an implant!), Left = +0.72 (2021-2026 surveillance)
-    var rightAnchor = new THREE.Group(); rightAnchor.position.set(-0.72, 0.04, 0.80); rootGroup.add(rightAnchor);
-    var leftAnchor  = new THREE.Group(); leftAnchor.position.set(0.72, 0.04, 0.80); rootGroup.add(leftAnchor);
+    var rightAnchor = new THREE.Group(); rightAnchor.position.set(-0.72, 0.06, 0.86); rootGroup.add(rightAnchor);
+    var leftAnchor  = new THREE.Group(); leftAnchor.position.set(0.72, 0.06, 0.86); rootGroup.add(leftAnchor);
 
-    // Anatomically Accurate Left-Only Cohesive Implant Contour (2021-2026 Left breast ONLY — NEVER on 2020 Right breast!)
+    // Subtle Left-Only Cohesive Implant Contour (2021-2026 Left breast ONLY — NEVER on 2020 Right breast!)
     var leftImplant = new THREE.Mesh(
       new THREE.SphereGeometry(0.46, 36, 28),
       new THREE.MeshPhysicalMaterial({
-        color: '#ffffff', roughness: 0.12, metalness: 0.02, clearcoat: 1.0, iridescence: 0.45,
-        transparent: true, opacity: 0.22, depthWrite: false, envMapIntensity: 1.4
+        color: '#f8d7e6', roughness: 0.14, metalness: 0.05, clearcoat: 1.0, iridescence: 0.45,
+        transparent: true, opacity: 0.20, depthWrite: false
       })
     );
-    leftImplant.scale.set(1.06, 0.96, 0.62);
-    leftImplant.position.set(0.02, -0.02, -0.04);
-    leftImplant.renderOrder = 4;
+    leftImplant.scale.set(1.06, 0.96, 0.58);
+    leftImplant.position.set(0.02, -0.02, -0.10);
+    leftImplant.renderOrder = 5;
     leftAnchor.add(leftImplant);
 
-    // Framed Circular 3D Holographic Mammogram Lens + Volpara D Dense Tissue Veil inside the Active Breast
+    // =========================================================================
+    // 1B. TRUE 3D GPU-DISPLACED VOLUMETRIC MAMMOGRAM RELIEF + LIVE YoY DIFF SHADER
+    //     Samples your REAL mammogram pixels on the GPU to physically sculpt dense
+    //     fibroglandular tissue & microcalcifications in 3D relief with specular lighting,
+    //     while pulsing real year-over-year shifts in luminous rose-magenta!
+    // =========================================================================
     var sliceGroup = new THREE.Group();
     rightAnchor.add(sliceGroup);
 
-    // Subtle Volumetric Dense-Tissue Veil (visualizes Volpara D dense tissue inside the breast)
-    var veilGroup = new THREE.Group();
-    [
-      [0.08, 0.14, 0.18, 0.92],
-      [-0.14, -0.08, 0.22, 0.78],
-      [0.16, -0.14, 0.15, 0.72]
-    ].forEach(function(p) {
-      var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: denseCloudTex, transparent: true, opacity: 0.55, depthWrite: false }));
-      sp.position.set(p[0], p[1], p[2]);
-      sp.scale.set(p[3], p[3], 1);
-      sp.renderOrder = 5;
-      veilGroup.add(sp);
-    });
-    sliceGroup.add(veilGroup);
+    // Deep velvet-plum anatomical cavity dome behind the 3D tissue relief (gives dramatic studio contrast!)
+    var cavityDome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.75, 48, 32, 0, Math.PI * 2, 0, Math.PI * 0.5),
+      new THREE.MeshPhysicalMaterial({
+        color: '#1f0815', roughness: 0.45, metalness: 0.1, clearcoat: 0.6,
+        side: THREE.BackSide, transparent: true, opacity: 0.94, depthWrite: false
+      })
+    );
+    cavityDome.rotation.x = -Math.PI * 0.5;
+    cavityDome.position.z = 0.22;
+    cavityDome.renderOrder = 5;
+    sliceGroup.add(cavityDome);
 
+    // High-resolution 128x128 circularly masked 3D tissue relief mesh (vertex-displaced on GPU!)
+    var reliefGeo = new THREE.PlaneGeometry(1.48, 1.48, 128, 128);
     var sliceMat = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      uniforms: { uTex: { value: null }, uOpacity: { value: 0.82 } },
-      vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+      transparent: true,
+      depthWrite: true,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uTex:     { value: null },
+        uPrevTex: { value: null },
+        uHasPrev: { value: 0.0 },
+        uTime:    { value: 0.0 },
+        uOpacity: { value: 0.98 }
+      },
+      vertexShader: [
+        'uniform sampler2D uTex;',
+        'varying vec2 vUv;',
+        'varying float vLum, vRad;',
+        'varying vec3 vNorm, vViewDir;',
+        'float sampleLum(vec2 uv) {',
+        '  vec4 c = texture2D(uTex, clamp(uv, 0.01, 0.99));',
+        '  return dot(c.rgb, vec3(0.299, 0.587, 0.114));',
+        '}',
+        'void main() {',
+        '  vUv = uv;',
+        '  vec2 p = (uv - 0.5) * 2.0;',
+        '  float r = length(p);',
+        '  vRad = r;',
+        '  float dome = sqrt(max(0.0, 1.0 - min(1.0, r * r))) * 0.34;',
+        '  float l0 = sampleLum(uv);',
+        '  float eps = 0.012;',
+        '  float lx = sampleLum(uv + vec2(eps, 0.0)) - sampleLum(uv - vec2(eps, 0.0));',
+        '  float ly = sampleLum(uv + vec2(0.0, eps)) - sampleLum(uv - vec2(0.0, eps));',
+        '  // Physically sculpt dense fibroglandular tissue & microcalcifications in 3D!',
+        '  float mask = 1.0 - smoothstep(0.78, 0.98, r);',
+        '  float disp = (dome + pow(max(0.0, l0 - 0.06), 1.15) * 0.42) * mask;',
+        '  vec3 displaced = position + vec3(0.0, 0.0, disp);',
+        '  // Compute real 3D surface normal from tissue height gradient + breast dome curvature',
+        '  vec3 nLocal = normalize(vec3(-lx * 3.8 - p.x * 0.55, -ly * 3.8 - p.y * 0.55, 1.0));',
+        '  vNorm = normalize(normalMatrix * nLocal);',
+        '  vLum = l0;',
+        '  vec4 mv = modelViewMatrix * vec4(displaced, 1.0);',
+        '  vViewDir = -mv.xyz;',
+        '  gl_Position = projectionMatrix * mv;',
+        '}'
+      ].join('\n'),
       fragmentShader: [
-        'uniform sampler2D uTex; uniform float uOpacity; varying vec2 vUv;',
-        'void main(){',
-        '  vec4 t = texture2D(uTex, vUv);',
-        '  float lum = dot(t.rgb, vec3(0.299, 0.587, 0.114));',
-        '  float mask = smoothstep(0.06, 0.24, lum);',
-        '  float d = length((vUv - 0.5) * 2.0);',
-        '  float vig = 1.0 - smoothstep(0.76, 0.99, d);',
-        '  vec3 col = mix(vec3(0.95, 0.66, 0.79), vec3(1.0, 0.985, 0.992), pow(lum, 0.85));',
-        '  float rim = smoothstep(0.88, 0.96, d) * (1.0 - smoothstep(0.96, 1.0, d)) * 0.35;',
-        '  gl_FragColor = vec4(col, (mask * vig * uOpacity) + rim);',
+        'uniform sampler2D uTex, uPrevTex;',
+        'uniform float uHasPrev, uTime, uOpacity;',
+        'varying vec2 vUv;',
+        'varying float vLum, vRad;',
+        'varying vec3 vNorm, vViewDir;',
+        'void main() {',
+        '  if (vRad > 0.995) discard;',
+        '  vec4 cur = texture2D(uTex, vUv);',
+        '  float lum = dot(cur.rgb, vec3(0.299, 0.587, 0.114));',
+        '  float c = smoothstep(0.05, 0.92, pow(lum, 0.86));',
+        '  vec3 N = normalize(vNorm);',
+        '  vec3 V = normalize(vViewDir);',
+        '  vec3 L1 = normalize(vec3(0.55, 0.72, 0.65));',
+        '  vec3 L2 = normalize(vec3(-0.65, 0.25, 0.55));',
+        '  float diff1 = max(dot(N, L1), 0.0);',
+        '  float diff2 = max(dot(N, L2), 0.0) * 0.35;',
+        '  float spec = pow(max(dot(reflect(-L1, N), V), 0.0), 36.0) * 0.65;',
+        '  float fres = pow(1.0 - max(dot(N, V), 0.0), 2.6);',
+        '  // Sculpted 3D tissue palette: deep plum cavity -> rose-quartz parenchyma -> luminous pearl dense cores',
+        '  vec3 col = mix(vec3(0.11, 0.03, 0.08), vec3(0.84, 0.42, 0.64), smoothstep(0.06, 0.48, c));',
+        '  col = mix(col, vec3(1.0, 0.96, 0.98), smoothstep(0.42, 0.92, c));',
+        '  col *= (0.62 + 0.58 * (diff1 + diff2));',
+        '  col += vec3(1.0, 0.92, 0.96) * spec * smoothstep(0.12, 0.5, c);',
+        '  col += vec3(0.95, 0.35, 0.65) * fres * 0.28;',
+        '  // LIVE GPU YEAR-OVER-YEAR DIFFERENCE PULSE (2021-2026 vs Prior Year!)',
+        '  if (uHasPrev > 0.5) {',
+        '    vec4 prv = texture2D(uPrevTex, vUv);',
+        '    float pLum = dot(prv.rgb, vec3(0.299, 0.587, 0.114));',
+        '    float delta = smoothstep(0.11, 0.34, lum - pLum) * smoothstep(0.22, 0.50, lum);',
+        '    float pulse = 0.65 + 0.35 * sin(uTime * 3.8);',
+        '    col = mix(col, vec3(1.0, 0.12, 0.52), delta * 0.72 * pulse);',
+        '    col += vec3(1.0, 0.45, 0.75) * delta * 0.35 * pulse;',
+        '  }',
+        '  float vig = 1.0 - smoothstep(0.86, 0.995, vRad);',
+        '  gl_FragColor = vec4(col, vig * uOpacity);',
         '}'
       ].join('\n')
     });
-    var slicePlane = new THREE.Mesh(new THREE.CircleGeometry(0.72, 64), sliceMat);
-    slicePlane.position.z = 0.28;
+    var slicePlane = new THREE.Mesh(reliefGeo, sliceMat);
+    slicePlane.position.z = 0.22;
     slicePlane.renderOrder = 6;
     sliceGroup.add(slicePlane);
 
-    // Rose-Gold 1px Editorial Optical Calibration Ring + Clock-Face Ticks around the Mammogram Lens
-    var lensBezel = new THREE.Mesh(
-      new THREE.TorusGeometry(0.728, 0.0075, 16, 96),
-      new THREE.MeshPhysicalMaterial({ color: '#d487a4', metalness: 0.78, roughness: 0.22, clearcoat: 0.9, transparent: true, opacity: 0.68 })
-    );
-    lensBezel.position.z = 0.28;
+    // Multi-Depth Floating Glass Tomosynthesis Parallax Rings (gives unmistakable 3D depth as you orbit!)
+    var bezelMat = new THREE.MeshPhysicalMaterial({ color: '#d87a9e', metalness: 0.84, roughness: 0.16, clearcoat: 1.0 });
+    var lensBezel = new THREE.Mesh(new THREE.TorusGeometry(0.745, 0.015, 16, 96), bezelMat);
+    lensBezel.position.z = 0.24;
     lensBezel.renderOrder = 7;
     sliceGroup.add(lensBezel);
 
-    var tickMat = new THREE.MeshBasicMaterial({ color: '#be185d', transparent: true, opacity: 0.38 });
+    [0.42, 0.58].forEach(function(zOff, idx) {
+      var depthRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.68 - idx * 0.14, 0.0045, 10, 84),
+        new THREE.MeshBasicMaterial({ color: '#f472b6', transparent: true, opacity: 0.32 - idx * 0.08, depthWrite: false })
+      );
+      depthRing.position.z = zOff;
+      depthRing.renderOrder = 7;
+      sliceGroup.add(depthRing);
+    });
+
+    // 12 Crisp Clock-Face Calibration Ticks
+    var tickMat = new THREE.MeshBasicMaterial({ color: '#9d174d', transparent: true, opacity: 0.75 });
     for (var ti = 0; ti < 12; ti++) {
       var ta = (ti / 12) * Math.PI * 2;
       var isMajor = (ti % 3 === 0);
-      var tick = new THREE.Mesh(new THREE.PlaneGeometry(isMajor ? 0.010 : 0.006, isMajor ? 0.055 : 0.028), tickMat);
-      var tr = 0.768;
-      tick.position.set(Math.sin(ta) * tr, Math.cos(ta) * tr, 0.28);
+      var tick = new THREE.Mesh(new THREE.PlaneGeometry(isMajor ? 0.014 : 0.007, isMajor ? 0.068 : 0.034), tickMat);
+      var tr = 0.805;
+      tick.position.set(Math.sin(ta) * tr, Math.cos(ta) * tr, 0.24);
       tick.rotation.z = -ta;
       tick.renderOrder = 7;
       sliceGroup.add(tick);
@@ -1076,6 +1165,7 @@
       document.querySelectorAll('.yr-btn').forEach(function(b, i) { b.classList.toggle('active', i === yearIdx); });
 
       // Move 3D scan plane & beacons to the exact breast (Right for 2020 cancer, Left for 2021-2026 surveillance)
+      bustMat.uniforms.uActiveSide.value = isRight ? -1.0 : 1.0;
       if (sliceGroup.parent !== anchor) anchor.add(sliceGroup);
       if (spotsGroup.parent !== anchor) anchor.add(spotsGroup);
 
@@ -1084,6 +1174,17 @@
         texCache[yObj.mlo].minFilter = THREE.LinearFilter;
       }
       sliceMat.uniforms.uTex.value = texCache[yObj.mlo];
+      var prevTexSrc = (yearIdx === 0) ? null : ((yearIdx === 1) ? YEARS[0].baselineLeftMlo : YEARS[yearIdx - 1].mlo);
+      if (prevTexSrc) {
+        if (!texCache[prevTexSrc]) {
+          texCache[prevTexSrc] = texLoader.load(prevTexSrc);
+          texCache[prevTexSrc].minFilter = THREE.LinearFilter;
+        }
+        sliceMat.uniforms.uPrevTex.value = texCache[prevTexSrc];
+        sliceMat.uniforms.uHasPrev.value = 1.0;
+      } else {
+        sliceMat.uniforms.uHasPrev.value = 0.0;
+      }
       sliceGroup.visible = state.showSlice;
 
       // Smoothly frame the sculpted bust centered on the active breast
@@ -1129,9 +1230,16 @@
 
           var ring = new THREE.Mesh(
             new THREE.TorusGeometry(0.118, 0.0065, 12, 48),
-            new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.92, depthWrite: false })
+            new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.95, depthWrite: false })
           );
           ring.renderOrder = 9; g.add(ring);
+          var ring2 = new THREE.Mesh(
+            new THREE.TorusGeometry(0.165, 0.004, 10, 48),
+            new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.65, depthWrite: false })
+          );
+          ring2.rotation.x = Math.PI * 0.32;
+          ring2.rotation.y = Math.PI * 0.25;
+          ring2.renderOrder = 9; g.add(ring2);
 
           var pick = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), new THREE.MeshBasicMaterial({ visible: false }));
           pick.userData.spotId = sp.id; g.add(pick);
@@ -1615,8 +1723,7 @@
     // Controls
     document.getElementById('sl-skin').addEventListener('input', function(e) {
       state.skinOpacity = Number(e.target.value) / 100;
-      bustMat.opacity = 0.14 + state.skinOpacity * 0.44;
-      innerBustMat.opacity = 0.18 + state.skinOpacity * 0.36;
+      bustMat.uniforms.uSkinOpacity.value = state.skinOpacity;
     });
     document.getElementById('chk-slice').addEventListener('change', function(e) {
       state.showSlice = e.target.checked; sliceGroup.visible = state.showSlice;
@@ -1710,6 +1817,7 @@
       requestAnimationFrame(animate);
       if (paused) return;
       var dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
+      sliceMat.uniforms.uTime.value = t;
       var damp = 1.0 - Math.exp(-7.0 * dt);
 
       camState.theta += (camState.goalTheta - camState.theta) * damp;
