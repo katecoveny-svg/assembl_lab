@@ -182,6 +182,10 @@
    "reason": "role: duplicate"
   },
   {
+   "path": "plan-studio/twins/16a/index.html",
+   "reason": "curated: shown as the worked example inside Drop a plan, get a twin"
+  },
+  {
    "path": "plan-studio/twins/glenbrook/index.html",
    "reason": "role: superseded"
   },
