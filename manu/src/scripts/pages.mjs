@@ -31,6 +31,10 @@ if (existsSync(join(root, 'public/stills'))) cpSync(join(root, 'public/stills'),
 const css = readFileSync(join(root, 'src/styles/manu.css'), 'utf8');
 const cssHash = createHash('sha1').update(css).digest('hex').slice(0, 8);
 writeFileSync(join(out, 'manu.css'), css);
+// the live stage at the top of /manu/ and /manu/compare/ (glass chrome over the bird)
+const stageCss = readFileSync(join(root, 'src/styles/stage.css'), 'utf8');
+const stageHash = createHash('sha1').update(stageCss).digest('hex').slice(0, 8);
+writeFileSync(join(out, 'stage.css'), stageCss);
 cpSync(join(root, 'LICENSE-manu'), join(out, 'LICENSE.txt'));
 const STILLS = JSON.parse(readFileSync(join(root, 'content/stills.json'), 'utf8'));
 
@@ -72,7 +76,7 @@ function pageSources(b) {
   return list;
 }
 
-function head({ title, description, path, image }) {
+function head({ title, description, path, image, stage = false }) {
   return `<!doctype html>
 <html lang="en-NZ">
 <head>
@@ -80,7 +84,7 @@ function head({ title, description, path, image }) {
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
-<meta name="theme-color" content="#21121F">
+<meta name="theme-color" content="#240B21">
 <link rel="canonical" href="https://lab.assembl.co.nz${path}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="assembl lab">
@@ -89,18 +93,19 @@ function head({ title, description, path, image }) {
 <meta property="og:image" content="https://lab.assembl.co.nz${image ?? `${BASE}stills/og.jpg`}">
 <link rel="icon" href="/lab/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="${BASE}manu.css?v=${cssHash}">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/lab/ui/assembl-lab.css">
+<link rel="stylesheet" href="${BASE}manu.css?v=${cssHash}">${stage ? `\n<link rel="stylesheet" href="${BASE}stage.css?v=${stageHash}">` : ''}
 </head>`;
 }
 
 function footer() {
-  return `<footer class="mt-foot">
-<div class="mt-wrap mt-foot-in">
-<p class="mt-foot-brand">Manu · <span class="v2-brand">assembl</span> lab</p>
-<p>The models are stylised procedural reconstructions, not scans. Facts on these pages come from the Department of Conservation, New Zealand Birds Online, Te Ara and the New Zealand Threat Classification System, and each one says which.</p>
-<p>3D: the manu library, on the <a href="https://github.com/ttillberg/codevember-2026/tree/main/12">Feather engine and perch model by Theo Tillberg</a> (MIT). Aotearoa species, flora and these pages by <span class="v2-brand">assembl</span> (MIT; <a href="${BASE}LICENSE.txt">licence</a>). No bird recordings are copied here.</p>
-<p class="mt-foot-links"><a href="${BASE}">All eight birds</a><a href="${BASE}compare/">Compare two birds</a><a href="/">assembl lab</a></p>
+  return `<footer class="close mt-foot">
+<div class="band-inner">
+<p class="chap-k mono">Native NZ birds · <span class="v2-brand">assembl</span> lab</p>
+<p class="mt-foot-p">The models are stylised procedural reconstructions, not scans. Facts on these pages come from the Department of Conservation, New Zealand Birds Online, Te Ara and the New Zealand Threat Classification System, and each one says which.</p>
+<p class="mt-foot-p">3D: the manu library, on the <a href="https://github.com/ttillberg/codevember-2026/tree/main/12">Feather engine and perch model by Theo Tillberg</a> (MIT). Aotearoa species, flora and these pages by <span class="v2-brand">assembl</span> (MIT; <a href="${BASE}LICENSE.txt">licence</a>). No bird recordings are copied here.</p>
+<nav class="foot mono mt-foot-links" aria-label="Native NZ birds"><a href="${BASE}">All eight birds</a><a href="${BASE}compare/">Compare two birds</a><a href="${BASE}taonga-atlas">Taonga atlas</a><a href="/">assembl lab</a></nav>
 </div>
 </footer>`;
 }
@@ -292,41 +297,40 @@ ${footer()}
 }
 
 // --- the section's front page ------------------------------------------------------------------
+const FAMILY = { tui: 'Honeyeaters', korimako: 'Honeyeaters', piwakawaka: 'Fantails', tauhou: 'White-eyes', miromiro: 'Australasian robins', toutouwai: 'Australasian robins', hihi: 'Stitchbirds', kereru: 'Pigeons' };
 function indexPage() {
   const maxLen = 50;
   const html = `${head({
-    title: 'Manu · birds of Aotearoa, up close · assembl lab',
+    title: 'Native NZ birds · manu of Aotearoa, up close · assembl lab',
     description: 'Eight birds of Aotearoa as 3D models you can turn and label, with where each lives, what it eats, its adaptations and conservation status. Every fact cited from DOC, NZ Birds Online, Te Ara and the NZ Threat Classification System.',
     path: BASE,
+    stage: true,
   })}
 <body class="mt mt-index">
 <a class="skip" href="#main">Skip to the birds</a>
 <main id="main">
 ${fieldPlate(entry('src/viewer/atlas.ts'))}
 
-<section class="mt-sec-wide mt-wrap" aria-labelledby="birds-title">
-<h2 id="birds-title" class="mt-h2">The eight birds</h2>
-<ul class="mt-cards">
+<section class="band mt-birds" aria-labelledby="birds-title">
+<div class="band-inner">
+<p class="chap-k mono">The field guide</p>
+<h2 id="birds-title">The eight birds</h2>
+<p class="band-p">Each has its own page: the model with labelled anatomy, where it lives, what it eats, its status and three questions.</p>
+<ul class="grid grid-tools mt-cards">
 ${ORDER.map((k) => {
   const b = BIRDS[k];
-  return `<li class="mt-card"><a href="${BASE}${k}/">${stillImg(k, 'mt-card-img', '(min-width: 1000px) 25vw, (min-width: 600px) 50vw, 100vw', '')}<span class="mt-card-name" lang="mi">${esc(b.reo)}</span><span class="mt-card-en">${esc(enName(b))} · <i lang="la">${esc(b.scientific)}</i></span><span class="mt-status-pill ${statusTone(b)}">${esc(statusLine(b))}</span></a></li>`;
+  return `<li><a class="card" href="${BASE}${k}/"><span class="thumb">${stillImg(k, 'mt-card-img', '(min-width: 1000px) 25vw, 50vw', '')}</span><span class="body"><span class="tag mono">${esc(FAMILY[k])}</span><strong lang="mi">${esc(b.reo)}</strong><span class="desc">${esc(enName(b))} · <i lang="la">${esc(b.scientific)}</i></span><span class="card-foot"><span class="mt-status-pill ${statusTone(b)}">${esc(statusLine(b))}</span><span class="mono" aria-hidden="true">Open ↗</span></span></span></a></li>`;
 }).join('\n')}
 </ul>
 <p class="mt-note">Statuses: New Zealand Threat Classification System, 2021 (the latest published bird assessment). <a href="${SOURCES['nztcs-2021'].url}">Read the report</a>.</p>
+</div>
 </section>
 
-<section class="mt-sec-wide mt-wrap mt-how" aria-labelledby="how-title">
-<h2 id="how-title" class="mt-h2">How each page works</h2>
-<ol class="mt-steps">
-<li><span class="mt-step-k">Look</span><p>Turn the model, view it from the front, side or back, and switch on the labels. Each number points to a feature and says what it’s for.</p></li>
-<li><span class="mt-step-k">Read</span><p>Where it lives, what it eats, its adaptations and its conservation status. Every fact names its source, and the full list is at the foot of the page.</p></li>
-<li><span class="mt-step-k">Check</span><p>Three questions per bird. The answers come from the cited sources, so you can always go back and see why.</p></li>
-</ol>
-</section>
-
-<section class="mt-sec-wide mt-wrap mt-size" aria-labelledby="size-title">
-<h2 id="size-title" class="mt-h2">How big are these birds?</h2>
-<p class="mt-lead">Select “Compare at the same scale” in the viewer to see the difference. These are typical adult lengths from bill tip to tail tip.</p>
+<section class="band mt-size" aria-labelledby="size-title">
+<div class="band-inner">
+<p class="chap-k mono">To scale</p>
+<h2 id="size-title">How big are these birds?</h2>
+<p class="band-p">Select “Compare at the same scale” in the viewer to see the difference. These are typical adult lengths from bill tip to tail tip.</p>
 <ol class="mt-bars">
 ${[...ORDER].sort((a, b) => BIRDS[a].lengthCm - BIRDS[b].lengthCm).map((k) => {
   const b = BIRDS[k];
@@ -334,10 +338,26 @@ ${[...ORDER].sort((a, b) => BIRDS[a].lengthCm - BIRDS[b].lengthCm).map((k) => {
   return `<li><span class="mt-bar-name"><a href="${BASE}${k}/" lang="mi">${esc(b.reo)}</a></span><span class="mt-bar" style="--w:${((b.lengthCm / maxLen) * 100).toFixed(1)}%"><span class="mt-bar-fill"></span></span><span class="mt-bar-v">${b.lengthCm} cm <span class="mt-bar-src">${esc(src.map(shortName).join(', '))}</span></span></li>`;
 }).join('\n')}
 </ol>
+<p class="chap-actions"><a class="btn btn-plum" href="${BASE}compare/">Compare two birds</a><a class="quiet quiet-plum" href="#field-guide">Back to the field guide</a></p>
+</div>
 </section>
 
-<section class="mt-sec-wide mt-wrap mt-about" aria-labelledby="about-title">
-<h2 id="about-title" class="mt-h2">About the models</h2>
+<section class="band mt-how" aria-labelledby="how-title">
+<div class="band-inner">
+<p class="chap-k mono">On each bird’s page</p>
+<h2 id="how-title">How each page works</h2>
+<ol class="mt-steps">
+<li><span class="mt-step-k">Look</span><p>Turn the model, view it from the front, side or back, and switch on the labels. Each number points to a feature and says what it’s for.</p></li>
+<li><span class="mt-step-k">Read</span><p>Where it lives, what it eats, its adaptations and its conservation status. Every fact names its source, and the full list is at the foot of the page.</p></li>
+<li><span class="mt-step-k">Check</span><p>Three questions per bird. The answers come from the cited sources, so you can always go back and see why.</p></li>
+</ol>
+</div>
+</section>
+
+<section class="band mt-about" aria-labelledby="about-title">
+<div class="band-inner">
+<p class="chap-k mono">The models</p>
+<h2 id="about-title">About the models</h2>
 <div class="mt-about-cols">
 <div>
 <h3 class="mt-h3">What they are</h3>
@@ -359,6 +379,7 @@ ${[...ORDER].sort((a, b) => BIRDS[a].lengthCm - BIRDS[b].lengthCm).map((k) => {
 <p>Bird calls aren’t copied here. Each page links to the recordings on New Zealand Birds Online.</p>
 </div>
 </div>
+</div>
 </section>
 </main>
 ${footer()}
@@ -376,37 +397,63 @@ function comparePage() {
   const data = Object.fromEntries(
     ORDER.map((k) => {
       const b = BIRDS[k];
-      return [k, { reo: b.reo, mid: NAME_MID[k], en: enName(b), sci: b.scientific, len: b.lengthCm, lenSrc: b.glance[0].src, weight: b.glance[1].v, weightSrc: b.glance[1].src, found: b.glance[2].v, foundSrc: b.glance[2].src, bill: b.compare.bill, diet: b.compare.diet, status: statusLine(b), tone: statusTone(b), quals: b.status.qualifiers.map((q) => QUALIFIERS[q]), form: b.form, flora: FLORA[b.flora].reo }];
+      return [k, { reo: b.reo, mid: NAME_MID[k], en: enName(b), sci: b.scientific, len: b.lengthCm, lenSrc: b.glance[0].src, weight: b.glance[1].v, weightSrc: b.glance[1].src, found: b.glance[2].v, foundSrc: b.glance[2].src, bill: b.compare.bill, diet: b.compare.diet, status: statusLine(b), tone: statusTone(b), quals: b.status.qualifiers.map((q) => QUALIFIERS[q]), form: b.form, flora: FLORA[b.flora].reo, floraKey: b.flora }];
     }),
   );
   const refsData = Object.fromEntries(order.map((id, n) => [id, { n: n + 1, short: shortName(id), org: SOURCES[id].org }]));
   const opts = (sel) => ORDER.map((k) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(BIRDS[k].reo)}${BIRDS[k].englishShort === BIRDS[k].reo ? ' · parson bird' : ` · ${esc(BIRDS[k].englishShort)}`}</option>`).join('');
+  const PAUSE = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 5v14m8-14v14"/></svg>';
+  const RESET = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>';
   const html = `${head({
-    title: 'Compare two birds · Manu · assembl lab',
+    title: 'Compare two birds · Native NZ birds · assembl lab',
     description: 'Put two birds of Aotearoa side by side: real length, weight, bill, diet and conservation status, with every fact cited.',
     path: `${BASE}compare/`,
+    stage: true,
   })}
 <body class="mt mt-compare">
 <a class="skip" href="#main">Skip to the comparison</a>
-${birdSwitcher('compare')}
 <main id="main">
-<section class="mt-wrap mt-compare-head" aria-labelledby="cmp-title">
-<p class="mt-eyebrow"><a href="${BASE}">Manu · birds of Aotearoa</a></p>
-<h1 id="cmp-title">Compare two birds</h1>
-<p class="mt-summary">Pick two. Look at their bills and what they eat, then at their size and status. What do the nectar feeders have in common? How is an insect-catcher different?</p>
-${truthChips()}
-</section>
-
-<section class="mt-wrap mt-pick" aria-label="Pick two birds" hidden>
-<div class="mt-pick-row">
-<label>First bird <select id="cmp-a">${opts('tui')}</select></label>
-<label>Second bird <select id="cmp-b">${opts('kereru')}</select></label>
+<section class="cmp-hero" aria-labelledby="cmp-title" data-real>
+<div class="fg-stage">
+<div class="cmp-stills" aria-hidden="true"><img id="cmp-still-a" src="${BASE}stills/tui-640.webp" width="640" height="512" alt="" fetchpriority="high"><img id="cmp-still-b" src="${BASE}stills/kereru-640.webp" width="640" height="512" alt=""></div>
+<div class="fg-gl" id="cmp-stage" tabindex="0" role="img" aria-label="The two birds as 3D models, side by side. Drag to turn them. Arrow keys turn; zero resets."><canvas aria-hidden="true"></canvas></div>
+<div class="cmp-labels" aria-hidden="true"><span class="cmp-tag glass" data-side="0"><b lang="mi">Tūī</b><span class="mono">30 cm</span></span><span class="cmp-tag glass" data-side="1"><b lang="mi">Kererū</b><span class="mono">50 cm</span></span></div>
+<div class="cmp-ruler glass" aria-hidden="true"><i></i><span class="mono">10 cm</span></div>
+<p class="fg-credit mono"><span class="live-only">Drawn live in your browser. Not a photograph.</span><span class="still-only">Stills of the 3D models.</span></p>
 </div>
-<div class="mt-pair" aria-live="polite"></div>
+<header class="fg-top">
+<a class="pill glass" href="/" aria-label="assembl lab home">assembl <span>lab</span></a>
+<nav class="pill glass" aria-label="Native NZ birds"><a class="nav-all" href="${BASE}#birds-title">All eight birds</a><a href="${BASE}compare/" aria-current="page">Compare</a><a href="${BASE}taonga-atlas">Taonga atlas</a></nav>
+</header>
+<div class="cmp-panel panel glass glass-dense">
+<p class="chap-k mono"><a class="cmp-home" href="${BASE}">Native NZ birds</a></p>
+<h1 id="cmp-title">Compare two birds</h1>
+<p class="chap-p">Pick two. Look at their bills and what they eat, then at their size and status. What do the nectar feeders have in common? How is an insect-catcher different?</p>
+<p class="cmp-size" aria-live="polite"></p>
+<ul class="cmp-truth mono" aria-label="How to read this page"><li>Stylised model, not a scan</li><li>Every fact cited</li></ul>
+</div>
+<div class="cmp-bar glass mt-pick" role="group" aria-label="Pick two birds" hidden>
+<label><span class="mono">First bird</span><select id="cmp-a">${opts('tui')}</select></label>
+<span class="cmp-vs mono" aria-hidden="true">and</span>
+<label><span class="mono">Second bird</span><select id="cmp-b">${opts('kereru')}</select></label>
+<span class="sep" aria-hidden="true"></span>
+<div class="seg" role="group" aria-label="Size on screen"><button type="button" data-scale="real" aria-pressed="true">Real scale</button><button type="button" data-scale="same" aria-pressed="false">Same size</button></div>
+<button type="button" class="ib" id="cmp-pause" aria-pressed="false" aria-label="Pause the birds" title="Pause the birds">${PAUSE}</button>
+<button type="button" class="ib" id="cmp-reset" aria-label="Reset the view" title="Reset the view">${RESET}</button>
+</div>
 </section>
 
-<section class="mt-wrap mt-table-wrap" aria-labelledby="all-title">
-<h2 id="all-title" class="mt-h2">All eight at a glance</h2>
+<section class="band cmp-pair-band" aria-label="The two birds, side by side">
+<div class="band-inner">
+<p class="chap-k mono">Side by side</p>
+<div class="mt-pair" aria-live="polite"><noscript><p class="band-p">The pair view needs JavaScript. The table below has all eight.</p></noscript></div>
+</div>
+</section>
+
+<section class="band mt-table-wrap" aria-labelledby="all-title">
+<div class="band-inner">
+<p class="chap-k mono">All eight</p>
+<h2 id="all-title">All eight at a glance</h2>
 <div class="mt-table-scroll" tabindex="0" role="region" aria-label="Table of all eight birds (scrolls sideways on small screens)">
 <table class="mt-table">
 <thead><tr><th scope="col">Bird</th><th scope="col">Length</th><th scope="col">Weight</th><th scope="col">Bill</th><th scope="col">Diet</th><th scope="col">Status (2021)</th></tr></thead>
@@ -418,17 +465,21 @@ ${ORDER.map((k) => {
 </tbody>
 </table>
 </div>
+</div>
 </section>
 
-<div class="mt-wrap"><section class="mt-sec mt-sources" id="sources"><h2>Sources</h2>
-<p class="mt-lead">Checked 17 November 2026. The models are drawn at the same size; lengths are the real birds’.</p>
+<section class="band mt-sources-band" id="sources" aria-labelledby="sources-title">
+<div class="band-inner mt-sources">
+<p class="chap-k mono">Sources</p>
+<h2 id="sources-title">Sources</h2>
+<p class="mt-lead">Checked 17 November 2026. Lengths are the real birds’. “Real scale” draws the two models to those lengths; “Same size” draws them the same size.</p>
 <ol>${order.map((id, n) => `<li id="src-${n + 1}"><span class="mt-src-org">${esc(SOURCES[id].org)}</span> ${esc(SOURCES[id].cite)} <a href="${esc(SOURCES[id].url)}">${esc(SOURCES[id].url.replace(/^https:\/\//, ''))}</a></li>`).join('\n')}</ol>
-</section></div>
+</div>
+</section>
 </main>
 ${footer()}
 <script id="cmp-data" type="application/json">${JSON.stringify({ birds: data, refs: refsData, base: BASE }).replace(/</g, '\\u003c')}</script>
 <script type="module" src="${COMPARE_JS}"></script>
-<script src="/lab/navigation.js" defer></script>
 </body>
 </html>
 `;
