@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
 <link rel="stylesheet" href="./style.css?v=dp1">
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
-<script>{const q=new URLSearchParams(location.search),c=document.documentElement.classList;c.add('js');if(q.get('view')==='plate')c.add('roof-plate');if(q.has('clean'))c.add('clean');if(!q.has('lat')&&q.get('study')!=='landmark'&&q.get('view')!=='plate'){c.add('poster-on');const l=document.createElement('link');l.rel='preload';l.as='image';l.href=matchMedia('(max-width: 760px)').matches?'media/still-tall.webp':'media/still-wide.webp';document.head.append(l)}}</script>
+<script>{const q=new URLSearchParams(location.search),c=document.documentElement.classList;c.add('js');if(q.get('view')==='plate')c.add('roof-plate');if(q.has('clean'))c.add('clean');if(!q.has('lat')&&(q.get('study')==='pavilion'||q.has('studyHour'))&&q.get('view')!=='plate'){c.add('poster-on');const l=document.createElement('link');l.rel='preload';l.as='image';l.href=matchMedia('(max-width: 760px)').matches?'media/still-tall.webp':'media/still-wide.webp';document.head.append(l)}}</script>
 </head>
 <body class="rs">
 <a class="skip" href="#find">Skip to choosing a roof</a>
