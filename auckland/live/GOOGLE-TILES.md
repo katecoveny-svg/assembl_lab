@@ -58,3 +58,10 @@ Checks, in order (none of them show the key):
 
 Google's tiles are baked photographs with no surface normals. The page used to swap their unlit material for a lit one, and a
 lit material with no normals draws every pixel black. The tiles now keep Google's own unlit material.
+
+### Data attributions
+Each Google tile's glTF carries `asset.copyright`. The page counts these for the tiles in view, drops them when tiles leave
+view, and shows the de-duplicated list, most frequent first, beside the Google logo (per Google's attribution guidelines).
+It is empty and hidden in open-data mode. 3d-tiles-renderer's own plugin does this but needs the API key in the browser, so
+the same counting is done in `photomesh-tiles.mjs`. `3d-tiles-renderer` is imported at the exact version 0.4.11 and has no
+runtime dependencies besides three (served by our own copy), so it cannot drift; vendoring it later would remove the esm.sh dependency.

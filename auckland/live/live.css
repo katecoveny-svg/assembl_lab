@@ -203,6 +203,7 @@ html, body { background: #240B21; }
 .credit, .g-attr { position: fixed; z-index: 6; margin: 0; padding: 3px 8px; border-radius: 6px; font: 10px/1.3 var(--mono); color: #F5F1F2; background: rgba(36,11,33,.55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); pointer-events: auto; }
 .credit { left: 10px; bottom: calc(34px + var(--safe-b)); max-width: calc(100vw - 20px); }
 .credit a { color: #F5F1F2; }
+.g-attr span { min-width: 0; overflow-wrap: anywhere; }
 .g-attr { right: 10px; bottom: calc(58px + var(--safe-b)); max-width: 60vw; }
 .g-note { display: block; margin: 0 0 3px; font: 500 11px/1.35 var(--sans, 'Instrument Sans', system-ui, sans-serif); color: #F5F1F2; }
 .g-note[hidden] { display: none; }

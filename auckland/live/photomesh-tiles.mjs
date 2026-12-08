@@ -97,6 +97,21 @@ export function createPhotoMeshController({ scene, camera, renderer, onAttributi
   let tiles = null;
   let active = false;
   let lastAttr = '';
+  // Google's data attributions: each loaded tile's glTF carries asset.copyright ("Data SIO, NOAA; Maxar ..."). Google's policy
+  // wants the strings from the tiles in view, de-duplicated and sorted by how often they occur, shown beside the Google logo.
+  // 3d-tiles-renderer's own GoogleCloudAuthPlugin does this, but it insists on holding the API key in the browser, so we
+  // do the same counting here (same rules) and keep the key on the server.
+  let credits = {};
+  function adjustCredits(line, add) {
+    for (const t0 of String(line || '').split(';')) {
+      const t = t0.trim(); if (!t) continue;
+      credits[t] = (credits[t] || 0) + (add ? 1 : -1);
+      if (credits[t] <= 0) delete credits[t];
+    }
+  }
+  function attributionText() {
+    return Object.entries(credits).sort((a, b) => b[1] - a[1]).map(([t]) => t).join('; ');
+  }
   let dracoLoader = null;
 
   async function ensureDracoLoader() {
@@ -176,6 +191,7 @@ export function createPhotoMeshController({ scene, camera, renderer, onAttributi
     tiles.addEventListener('load-model', (e) => {
       if (e && e.scene) prepareTileMaterials(e.scene);
     });
+    tiles.addEventListener('tile-visibility-change', (e) => adjustCredits(e.tile?.cached?.metadata?.asset?.copyright, !!e.visible));
     tiles.addEventListener('load-error', (e) => {
       console.warn('3D Tiles load warning:', e?.error || e);
       if (e?.tile == null) settle(Object.assign(new Error('Google 3D tileset could not be loaded'), { reason: 'root' })); // the root tileset itself failed
@@ -195,7 +211,7 @@ export function createPhotoMeshController({ scene, camera, renderer, onAttributi
       try { tiles.dispose(); } catch {}
       tiles = null;
     }
-    lastAttr = '';
+    lastAttr = ''; credits = {};
     onAttribution?.('');
   }
 
@@ -225,15 +241,8 @@ export function createPhotoMeshController({ scene, camera, renderer, onAttributi
     if (readyResolve && drawableTiles() >= readyNeed &&
         (tiles.loadProgress >= 0.85 || performance.now() - readySince > 12000)) settle();
 
-    if (typeof tiles.getAttributions === 'function') {
-      const attrs = [];
-      tiles.getAttributions(attrs);
-      const text = attrs.map((a) => a?.value || '').filter(Boolean).join(' · ');
-      if (text !== lastAttr) {
-        lastAttr = text;
-        onAttribution?.(text || 'Google');
-      }
-    }
+    const text = attributionText();
+    if (text !== lastAttr) { lastAttr = text; onAttribution?.(text); }
   }
 
   return {

@@ -579,7 +579,7 @@ if (aklStillBtn) {
   async function setGoogle(on) {
     if (!w) return;
     try {
-      w.setPhotoCallbacks({ onAttribution: (txt) => { if (gAttr) gAttr.querySelector('span').textContent = txt && txt !== 'Google' ? txt : ''; } });
+      w.setPhotoCallbacks({ onAttribution: (txt) => { window.__aklAttr = txt || ''; if (gAttr) gAttr.querySelector('span').textContent = txt || ''; } });
       await w.setPhotoMesh(on, on ? { timeoutMs: gTimeoutMs } : {});
       googleOn = on;
       if (gNote) gNote.hidden = true;
