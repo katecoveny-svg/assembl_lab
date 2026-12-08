@@ -192,7 +192,11 @@ function renderTray() {
     const short = { lawn: 'Lawn', mulch: 'Black bark mulch', pine_bark: 'Pine bark nuggets', woodchip: 'Arborist woodchip', greywacke: 'Greywacke chip', limestone: 'White limestone chip', pebbles: 'Waikato river pebbles', black_stones: 'Black river stones', pavers: 'Firth Piazza pavers', schist: 'Central Otago schist', kwila: 'Weathered kwila deck' };
     row(tr, '', ch.map(c => D.NZ_SURFACES.find(s => s.channel === c)).filter(Boolean).map(s => ({ pic: surfPic(s.id), name: short[s.id] || s.name, price: s.pricePerM2 ? nzd(s.pricePerM2) + '/m²' : s.pricePerM3 ? nzd(s.pricePerM3) + '/m³' : '', active: st.selectedSurfaceChannel === s.channel, onPick: () => { st.selectedSurfaceChannel = s.channel; } })));
   }
-  if (t === 'feature') row(tr, '', D.NZ_GARDEN_PROPS.map(p => ({ pic: PROP_SVG[p.id] || '', name: p.name.replace(/ \/ .*/, ''), price: nzd(p.priceNZD), active: st.selectedPropId === p.id, onPick: () => { st.selectedPropId = p.id; } })));
+  if (t === 'feature') {
+    const r = row(tr, '', D.NZ_GARDEN_PROPS.map(p => ({ pic: PROP_SVG[p.id] || '', name: p.name.replace(/ \/ .*/, ''), price: nzd(p.priceNZD), active: st.selectedPropId === p.id, onPick: () => { st.selectedPropId = p.id; } })));
+    const pond = $('chk-pond');
+    if (pond && STUDIO !== 'architecture') r.prepend(tile({ pic: svgTile('#7d9a5c', '<ellipse cx="48" cy="54" rx="34" ry="17" fill="#2f5d6b"/><ellipse cx="48" cy="52" rx="29" ry="13" fill="#4f8c9c"/><circle cx="36" cy="50" r="5" fill="#6f9a4a"/><circle cx="58" cy="56" r="4" fill="#6f9a4a"/><circle cx="37" cy="49" r="1.6" fill="#f6d6e2"/><path d="M52 47c3-1 5 0 7 2" stroke="#f08a3a" stroke-width="2.4" stroke-linecap="round"/>'), name: pond.checked ? 'Pond (on)' : 'Pond with lilies', price: pond.checked ? 'tap to remove' : 'goldfish and lilies', active: pond.checked, onPick: () => pond.click() }));
+  }
   if (t === 'pool') {
     const sel = id => $(id)?.value;
     row(tr, 'Pool', D.NZ_POOL_PRESETS.map(p => ({ pic: poolSvg(p.id), name: p.id === 'none' ? 'No pool' : p.name.replace(/\s*\(.*\)/, ''), price: p.id === 'none' ? '' : `${p.length} × ${p.width} m`, active: sel('pool-preset') === p.id, onPick: () => setSelect('pool-preset', p.id) })));

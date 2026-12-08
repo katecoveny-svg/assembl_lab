@@ -47,6 +47,8 @@ export function initPaintShowpiece(ctx) {
   // ---- look: hide edit handles (they read as debug dots); far ridges read as bush-clad hills, not grey card
   engine.handleGroup.visible = false;
   ctx.heroEnv?.ridgeMesh?.traverse(o => { if (o.isMesh && o.material?.vertexColors) o.material.color.setRGB(0.52, 0.74, 0.52); });
+  // the boundary bush read as dark blobs: lift it towards the daylight greens of the beds
+  ctx.heroEnv?.boundary?.bushMesh?.traverse(o => { if (o.isMesh && o.material?.vertexColors && !o.geometry?.parameters?.radiusTop) { o.material.color.setRGB(1.5, 1.6, 1.35); o.material.roughness = 0.74; } });
 
   // ---- bloom layer, derived from the planted list so undo / rub out / reset stay in step
   const carpet = createBloomCarpet(scene, sharedUniforms, { max: Q.get('quality') === 'low' ? 1600 : 3000, perPlant: Q.get('quality') === 'low' ? 7 : 11 });
