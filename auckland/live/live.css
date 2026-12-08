@@ -204,6 +204,8 @@ html, body { background: #240B21; }
 .credit { left: 10px; bottom: calc(34px + var(--safe-b)); max-width: calc(100vw - 20px); }
 .credit a { color: #F5F1F2; }
 .g-attr { right: 10px; bottom: calc(58px + var(--safe-b)); max-width: 60vw; }
+.g-note { display: block; margin: 0 0 3px; font: 500 11px/1.35 var(--sans, 'Instrument Sans', system-ui, sans-serif); color: #F5F1F2; }
+.g-note[hidden] { display: none; }
 .g-logo { font: 600 12px/1 'Instrument Sans', Arial, sans-serif; letter-spacing: -.01em; color: #fff; margin-right: 4px; }
 .poster { display: none; }
 @media (min-width: 900px) { .credit { left: auto; right: 16px; bottom: 40px; } .g-attr { bottom: 62px; } .views { bottom: 84px; } .panel.small ~ .views { bottom: 84px; } }

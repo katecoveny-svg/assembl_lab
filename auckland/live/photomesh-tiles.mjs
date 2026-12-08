@@ -53,37 +53,31 @@ function buildECEFToAucklandMatrix(geoidOffset = AUCKLAND_GEOID_OFFSET_M) {
   return rot.multiply(trans);
 }
 
-// Relight unlit photogrammetry meshes so buildings respond to Auckland's live sun, shadows & golden hour
-function upgradeTileMaterials(scene) {
+// Google's tiles are baked photographs (glTF KHR_materials_unlit, so three.js builds MeshBasicMaterial) and their
+// meshes carry only position + uv: no normals. The old code swapped them for MeshStandardMaterial "to respond to the
+// sun", but a lit material with no normals shades every pixel black. That made the whole city black (found 9 Dec 2026).
+// So we keep the unlit material as Google ships it. toneMapped is off so the photograph is not dimmed by the scene's
+// AgX tone mapping; fog stays on so distant tiles melt into the same haze as our own city.
+function prepareTileMaterials(scene) {
   scene.traverse((obj) => {
     if (!obj.isMesh || !obj.material) return;
     const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-    const upgraded = mats.map((m) => {
-      if (m.isMeshBasicMaterial && m.map) {
-        const std = new T.MeshStandardMaterial({
-          map: m.map,
-          color: m.color ? m.color.clone() : new T.Color(0xffffff),
-          roughness: 0.90,
-          metalness: 0.02,
-          side: m.side
-        });
+    for (const m of mats) {
+      if (m.isMeshBasicMaterial) { m.toneMapped = false; m.fog = true; }
+      else if (m.isMeshStandardMaterial && !obj.geometry?.attributes?.normal) {
+        // Never let a lit material draw a mesh that has no normals (it would be black).
+        const basic = new T.MeshBasicMaterial({ map: m.map, color: m.color ? m.color.clone() : 0xffffff, side: m.side, toneMapped: false });
         m.dispose();
-        return std;
+        obj.material = Array.isArray(obj.material) ? mats.map((x) => (x === m ? basic : x)) : basic;
       }
-      if (m.isMeshStandardMaterial) {
-        m.roughness = Math.max(0.75, m.roughness ?? 0.9);
-        m.metalness = Math.min(0.1, m.metalness ?? 0.02);
-      }
-      return m;
-    });
-    obj.material = Array.isArray(obj.material) ? upgraded : upgraded[0];
-    obj.receiveShadow = true;
+    }
+    obj.receiveShadow = false;
   });
 }
 
-export async function checkCloudflareTilesProxy() {
+export async function checkCloudflareTilesProxy(timeoutMs = 15000) {
   try {
-    const r = await fetch('/api/google-tiles?status=1', { cache: 'no-store' });
+    const r = await fetch('/api/google-tiles?status=1', { cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) });
     if (!r.ok) return { configured: false };
     return await r.json();
   } catch {
@@ -118,8 +112,28 @@ export function createPhotoMeshController({ scene, camera, renderer, onAttributi
     return dracoLoader;
   }
 
-  async function enable() {
+  // Resolves only once Google's tiles are really drawn (at least `minVisible` tiles in view), so the caller can keep the
+  // free city on screen until then. Rejects (and cleans up) on a root-tileset error or after `timeoutMs`.
+  let readyResolve = null, readyReject = null, readyNeed = 2, readySince = 0;
+  function settle(err) {
+    const [res, rej] = [readyResolve, readyReject]; readyResolve = readyReject = null;
+    if (err) { disable(); rej?.(err); } else res?.();
+  }
+
+  async function enable({ timeoutMs = 25000, minVisible = 2 } = {}) {
     disable();
+    readyNeed = minVisible; readySince = performance.now();
+    const ready = new Promise((res, rej) => { readyResolve = res; readyReject = rej; });
+    ready.catch(() => {}); // the real awaiter below sees it; this just stops an unhandled-rejection warning if load() throws first
+    const timer = setTimeout(() => settle(Object.assign(new Error(`Google 3D tiles did not draw within ${Math.round(timeoutMs / 1000)} s`), { reason: 'timeout' })), timeoutMs);
+    try { await load(); await ready; }
+    catch (e) { disable(); throw e; }
+    finally { clearTimeout(timer); }
+    wrapper.visible = true;
+    onStatus?.('Photo 3D streaming · Google 3D Tiles');
+  }
+
+  async function load() {
     onStatus?.('Connecting to Google Photorealistic 3D Tiles…');
 
     const rootUrl = '/api/google-tiles/v1/3dtiles/root.json';
@@ -160,19 +174,20 @@ export function createPhotoMeshController({ scene, camera, renderer, onAttributi
     tiles.setResolutionFromRenderer(camera, renderer);
 
     tiles.addEventListener('load-model', (e) => {
-      if (e && e.scene) upgradeTileMaterials(e.scene);
+      if (e && e.scene) prepareTileMaterials(e.scene);
     });
     tiles.addEventListener('load-error', (e) => {
       console.warn('3D Tiles load warning:', e?.error || e);
+      if (e?.tile == null) settle(Object.assign(new Error('Google 3D tileset could not be loaded'), { reason: 'root' })); // the root tileset itself failed
     });
 
     wrapper.add(tiles.group);
-    wrapper.visible = true;
+    wrapper.visible = false; // stays hidden until tiles are really drawn, so nothing covers the free city meanwhile
     active = true;
-    onStatus?.('Photo 3D streaming · Google 3D Tiles');
   }
 
   function disable() {
+    if (readyReject) { const rej = readyReject; readyResolve = readyReject = null; rej(Object.assign(new Error('Google 3D tiles switched off'), { reason: 'disabled' })); }
     active = false;
     wrapper.visible = false;
     if (tiles) {
@@ -189,6 +204,10 @@ export function createPhotoMeshController({ scene, camera, renderer, onAttributi
     tiles.setResolutionFromRenderer(camera, renderer);
     camera.updateMatrixWorld();
     tiles.update();
+    // Reveal once tiles are really drawn AND mostly loaded (so we never swap a good city for a blurry coarse hull), or after a
+    // 12 s grace with whatever is drawn, since it only sharpens from there.
+    if (readyResolve && tiles.visibleTiles && tiles.visibleTiles.size >= readyNeed &&
+        (tiles.loadProgress >= 0.85 || performance.now() - readySince > 12000)) settle();
 
     if (typeof tiles.getAttributions === 'function') {
       const attrs = [];

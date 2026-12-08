@@ -39,3 +39,22 @@ The quota cap in step 1 is the safety net.
 - Google's attribution (the Google mark and the combined copyright line from the tiles on screen) shows at the bottom
   right whenever their tiles are drawn. Don't hide it.
 - The hero embed (`?embed=hero`) never uses Google tiles, so the homepage never spends quota.
+
+## If the page shows the open-data city instead of Google 3D
+
+The page never waits on a black screen. Google's tiles are only drawn over the open-data city once they have really loaded
+(at least two tiles in view). If they do not load within 25 seconds, or the tileset itself is refused, the open-data city
+stays on screen and a small note says "Google 3D did not load. Open-data city shown." The "Open-data city / Google 3D"
+button then lets a visitor try again. Add `?gtimeout=60` to the page address to give slow connections longer (5 to 600 seconds).
+
+Checks, in order (none of them show the key):
+1. `https://lab.assembl.co.nz/api/google-tiles?status=1` says `"configured": true`. If false, the secret is not on this deployment.
+2. `https://lab.assembl.co.nz/api/google-tiles/v1/3dtiles/root.json` returns JSON (status 200). A 403 from Google means the key is
+   restricted to a referrer or does not have **Map Tiles API** enabled: the relay calls Google from Cloudflare, so use an
+   API restriction (Map Tiles API only), not an HTTP-referrer restriction.
+3. Open the page with `?debug` and look in the browser console for "3D Tiles load warning".
+
+### Fixed 9 Dec 2026: black city when Google was on
+
+Google's tiles are baked photographs with no surface normals. The page used to swap their unlit material for a lit one, and a
+lit material with no normals draws every pixel black. The tiles now keep Google's own unlit material.
