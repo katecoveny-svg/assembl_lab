@@ -43,6 +43,8 @@ from `../study-assets/plant-atlas-*.webp`. The lab modules beside the page (`coa
 | Quote, nectar calendar, quote/plan HTML exports | `src/engine/quoteEngine.js` |
 | Photo match | `src/engine/photoMatchEngine.js` |
 | Procedural textures | `src/textures/proceduralTextures.js` |
+| Paint studios: feature natives (pōhutukawa, kōwhai, ponga, tī kōuka), near and far detail; shared with the homepage (`agency-home/hero/scene.js` holds a copy) | `src/geometry/nativeTrees.js` |
+| Paint studios: which geometry each species uses, near and far | `src/geometry/paintSpecies.js` |
 
 Extras merged from Landscape & Pool Pro v6–v8 live in `src/extras/` and join the core through `src/extras/hooks.js`
 (quote sources, per-frame update, after-render, sun, brush and erase hooks):
@@ -59,6 +61,10 @@ Extras merged from Landscape & Pool Pro v6–v8 live in `src/extras/` and join t
 | iPhone AR (.usdz) | `arExport.js` |
 | 10 s walkthrough (16:9, 1:1, 9:16) | `recorder.js` |
 | Plan Studio bridge reader (`assembl-site-v1`) | `siteBridge.js` |
+| Paint studios: opening designs, look, bloom layer, homepage embed | `paintShowpiece.js`, `bloomCarpet.js` |
+| Paint studios: bed layout by design (focal trees, drifts by depth, edge ribbons) | `paintDesign.js` |
+| Paint studios: near/far detail and per-plant culling for instanced plants | `lodInstances.js` |
+| Paint studios: merge static meshes by material (fence, props, house) | `paintMerge.js` |
 
 ## URL modes
 

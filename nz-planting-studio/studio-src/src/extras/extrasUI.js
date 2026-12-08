@@ -217,17 +217,21 @@ export function initStudioExtras(ctx) {
   $('btn-export-usdz')?.addEventListener('click', async () => {
     status('Building AR model…');
     try {
-      const plantMeshes = [...(engine.speciesMeshes?.entries() || [])].map(([id, rec]) => {
-        rec.mesh.userData.arColor = PLANT_MAP[id]?.swatch || '#5d7a45';
-        return rec.mesh;
+      // paint studios split each species into near and far meshes: send both (all plants, whatever the view)
+      engine.showAllPlants?.();
+      const plantMeshes = [...(engine.speciesMeshes?.entries() || [])].flatMap(([id, rec]) => {
+        for (const m of [rec.mesh, rec.far]) if (m) m.userData.arColor = PLANT_MAP[id]?.swatch || '#5d7a45';
+        return rec.far ? [rec.mesh, rec.far] : [rec.mesh];
       });
       // Order sets priority under the vertex budget: ground, house, pool and features first, then planting.
       const res = await exportSceneUSDZ([ctx.terrainMesh, archEngine.group, poolEngine.group, propsEngine.group, pond.group, hive.group, ...plantMeshes, moss.mesh, window.__nzStudio?.heroEnv?.group]);
+      engine.releasePlants?.();
       api.lastUsdz = { bytes: res.blob.size, meshes: res.meshes, vertices: res.vertices, skipped: res.skipped };
       downloadBlob(res.blob, 'assembl-landscape-pool.usdz');
       status(`AR model saved · ${(res.blob.size / 1048576).toFixed(1)} MB · open it on an iPhone or iPad`);
     } catch (err) {
       console.warn('USDZ export failed', err);
+      engine.releasePlants?.();
       api.lastUsdz = { error: String(err) };
       status('AR export failed in this browser.');
     }
