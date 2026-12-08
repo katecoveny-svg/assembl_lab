@@ -187,7 +187,7 @@ async function boot() {
   // CC0 rock (ambientCG Rock023 limestone, Rock051 mossy rock): see tex/CREDIT.md
   const loadShow = (name, srgb = true) => { const t = texLoader.load(`/showcase/tex/${name}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   const ROCK = { col: loadShow('limestone-col'), nrm: loadShow('limestone-nrm', false) };
-  const MOSS = { col: loadShow('mossrock-col'), nrm: loadShow('mossrock-nrm', false) };
+  const MOSS = { col: loadShow('mossrock-col') };
   const cave = buildCave({ low: LOW, tex: ROCK });
   cave.group.rotation.y = Math.PI; cave.group.position.set(0, WL, ZC);
   scene.add(cave.group);
