@@ -146,7 +146,7 @@ is drawn live, not a photograph; say so near it if the page around it does not. 
 it (no scroll of its own, `overflow:hidden`); the page background is transparent behind the poster.
 
 Loading: a poster (`/paint-studio/posters/<studio>-wide.webp`, or `-tall.webp` when the frame is 4:5 or taller, about
-40 to 120 KB) paints first as the page background; the WebGL scene fades in over it once three frames have drawn. All
+40 to 200 KB) paints first as the page background; the WebGL scene fades in over it once three frames have drawn. All
 up about 3.2 MB (the studio page with three.js inlined, about 1.45 MB, plus the plant photo atlases), all static and
 same-origin. If WebGL fails the poster stays. Load the iframe lazily or just before it scrolls into view.
 
