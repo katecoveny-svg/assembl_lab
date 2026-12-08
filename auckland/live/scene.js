@@ -13,7 +13,7 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { sunPosition, AREA, ORIGIN, toWorld } from './transit.js';
 import { createFleet, createBeacons } from './vehicles.js?v=5e5a5ccf6f';
 import { createSuburbDetailManager } from './suburb-detail.mjs';
-import { createPhotoMeshController } from './photomesh-tiles.mjs';
+import { createPhotoMeshController } from './photomesh-tiles.mjs?v=20261209a';
 
 const DATA = new URL('./data/', import.meta.url).href;
 const WM = AREA.maxX - AREA.minX, HM = AREA.maxY - AREA.minY, X0 = AREA.minX - ORIGIN.E, Z0 = ORIGIN.N - AREA.maxY; // world x, z of the north-west corner
@@ -809,7 +809,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
 
   async function setPhotoMesh(enabled, opts = {}) {
     if (enabled) {
-      await photoMesh.enable(opts);
+      await photoMesh.enable(opts); // resolves only once Google's tiles are drawn (rejects on error/timeout), so our own city stays up until then
       ground.visible = false;
       buildings.visible = false;
       if (detailedFerry) detailedFerry.visible = false;

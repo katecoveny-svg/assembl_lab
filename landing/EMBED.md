@@ -146,7 +146,7 @@ is drawn live, not a photograph; say so near it if the page around it does not. 
 it (no scroll of its own, `overflow:hidden`); the page background is transparent behind the poster.
 
 Loading: a poster (`/paint-studio/posters/<studio>-wide.webp`, or `-tall.webp` when the frame is 4:5 or taller, about
-40 to 120 KB) paints first as the page background; the WebGL scene fades in over it once three frames have drawn. All
+40 to 200 KB) paints first as the page background; the WebGL scene fades in over it once three frames have drawn. All
 up about 3.2 MB (the studio page with three.js inlined, about 1.45 MB, plus the plant photo atlases), all static and
 same-origin. If WebGL fails the poster stays. Load the iframe lazily or just before it scrolls into view.
 
@@ -164,12 +164,30 @@ target `'*'`).
 The iframe takes no pointer input in this mode, so the page behind it scrolls normally. Rendering pauses while the
 iframe's document is hidden.
 
+The finished design shows from `t = 0` (since Dec 2026, planting r5: it no longer starts from bare beds or an
+unbuilt house). The planting is at maturity in December, pōhutukawa in flower; the scroll is one camera move.
+
 | t | landscape | combined (house, pool and garden) | architecture |
 |---|---|---|---|
-| 0.00 | high over the bare beds, plants just planted, early spring | high over the site, no house yet | high over the cleared site |
-| 0.00–0.60 | the garden grows in: plants mature, the groundcover and flowers open, the month runs to December | the house assembles (floor and deck first, walls and glazing, roof last) by about t = 0.36, then the garden grows in | the house assembles piece by piece: floor and deck, walls, glazing and interior, roof last; finished by t ≈ 0.56 |
-| 0.60 | the finished garden, the studio's opening design | the finished design | the finished house in its garden |
+| 0.00 | above the whole finished garden | above the finished house, pool and garden | above the finished house in its garden |
+| 0.60 | the studio's opening view | the opening view | the opening view, down the garden path to the house |
 | 1.00 | down at eye level among the beds | down by the pool | at the terrace, close to the glass |
 
 Checks: `?studio=<studio>&embed=hero&still=0.5` holds `t = 0.5` with no wind or birds (for stills); `&t=0.5` holds the
 same pose but keeps the wind.
+
+---
+
+# Auckland fireworks: hero embed contract
+
+Page: `/auckland/fireworks/?embed=hero`. Shows the night city and the simulated show only, looping and silent: no
+panels, timeline or buttons. The LINZ CC BY 4.0 credit line stays bottom left (licence; don't cover or crop it). It is
+a simulation, not the official show programme: say so beside the frame if you add words. No Google tiles, no keys.
+
+Loading: `poster-wide.webp` / `poster-tall.webp` paints first; the 3D picture fades in after three frames. If WebGL 2
+fails the poster stays.
+
+Parent → iframe: `{ type: 'assembl-hero-scroll', t }`, `t` from 0 to 1 (clamped), same allowed origins as the other
+embeds. Iframe → parent: `{ type: 'assembl-hero-ready' }` once it has drawn (sent once, target `'*'`).
+`t` 0 is wide across the Waitematā, 0.5 low over the water, 1 close on the tower. Checks: `&t=0.5` holds the camera;
+`&show=<seconds>` holds the show.

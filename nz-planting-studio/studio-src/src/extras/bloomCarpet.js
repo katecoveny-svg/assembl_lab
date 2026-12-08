@@ -6,6 +6,7 @@
 // The layer is visual only. It is derived from engine.plants (so undo, rub out and reset keep it in step)
 // and it is not part of the plant list or the cost.
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Euler, Vector3, Group } from 'three';
+import { LodSet } from './lodInstances.js';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { Fn, attribute, cameraPosition, clamp, dot, float, max, mix, normalize, positionLocal, positionWorld, pow, sin, smoothstep, time, uniform, vec3 } from 'three/tsl';
 
@@ -24,7 +25,7 @@ const SPECIES = [
 function mulberry(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 // Geometry: from agency-home/hero/meadow.js (assembl), unchanged in method.
-function buildFlower(sp, rand) {
+function buildFlower(sp, rand, lite = false) {
   const pos = [], col = [], idx = [];
   const stemC = new Color(sp.stem), leafDark = stemC.clone().multiplyScalar(0.84), leafTip = stemC.clone().lerp(new Color('#6f9640'), 0.46);
   const cA = new Color(sp.colA), cB = new Color(sp.colB), cC = new Color(sp.centre);
@@ -41,7 +42,7 @@ function buildFlower(sp, rand) {
     idx.push(i0, i1, i3, i0, i3, i2);
   };
   const addStem = (ex, ey, ez, r0) => {
-    const segs = 3, base = pos.length / 3;
+    const segs = lite ? 2 : 3, base = pos.length / 3;
     for (let s = 0; s <= segs; s++) {
       const t = s / segs, bx = ex * t + Math.sin(t * Math.PI) * ex * 0.14, by = ey * t, bz = ez * t + Math.sin(t * Math.PI) * ez * 0.14, r = r0 * (1 - t * 0.45);
       for (let k = 0; k < 3; k++) { const a = k * 2.094; addV(bx + Math.cos(a) * r, by, bz + Math.sin(a) * r, stemC, 0); }
@@ -49,9 +50,10 @@ function buildFlower(sp, rand) {
     for (let s = 0; s < segs; s++) for (let k = 0; k < 3; k++) { const a = base + s * 3 + k, b = base + s * 3 + (k + 1) % 3; idx.push(a, b, a + 3, b, b + 3, a + 3); }
   };
   const isSedge = sp.kind === 'sedge';
-  for (let l = 0; l < sp.leaves; l++) {
-    const yaw = (l / sp.leaves) * Math.PI * 2 + (rand() - 0.5) * 0.55;
-    const L = isSedge ? 0.85 + rand() * 0.35 : 0.42 + rand() * 0.24, W = isSedge ? 0.034 : 0.05;
+  const nLeaves = lite ? Math.ceil(sp.leaves * 0.5) : sp.leaves;
+  for (let l = 0; l < nLeaves; l++) {
+    const yaw = (l / nLeaves) * Math.PI * 2 + (rand() - 0.5) * 0.55;
+    const L = isSedge ? 0.85 + rand() * 0.35 : 0.42 + rand() * 0.24, W = (isSedge ? 0.034 : 0.05) * (lite ? 1.6 : 1);
     const base = pos.length / 3, tip = isSedge && rand() < 0.35 ? cC : leafTip;
     for (let s = 0; s <= 3; s++) {
       const t = s / 3, out = Math.sin(t * 1.42) * L * (isSedge ? 0.92 : 0.78), up = t * L * (isSedge ? 0.72 : 0.62) - t * t * L * (isSedge ? 0.38 : 0.26);
@@ -82,8 +84,9 @@ function buildFlower(sp, rand) {
     for (let s = 0; s < sp.blooms; s++) {
       const ox = s === 0 ? 0.02 : (rand() - 0.5) * 0.3, oz = s === 0 ? 0.02 : (rand() - 0.5) * 0.3, topY = 0.98 - s * 0.14;
       addStem(ox, topY, oz, 0.009);
-      for (let f = 0; f < 14; f++) {
-        const ft = f / 13, fy = topY * (0.55 + ft * 0.43), a = f * 2.39996, fl = unitR * (1.1 - ft * 0.55);
+      const nf = lite ? 7 : 14;
+      for (let f = 0; f < nf; f++) {
+        const ft = f / (nf - 1), fy = topY * (0.55 + ft * 0.43), a = f * 2.39996, fl = unitR * (1.1 - ft * 0.55) * (lite ? 1.3 : 1);
         const rad = new Vector3(Math.cos(a), 0, Math.sin(a)), fwd = rad.clone().add(new Vector3(0, 0.35 + ft * 0.45, 0)).normalize(), side = new Vector3(-Math.sin(a), 0, Math.cos(a)), pUp = new Vector3().crossVectors(side, fwd).normalize();
         addPetal(ox * (fy / topY), fy, oz * (fy / topY), fwd, side, pUp, fl, fl * 0.72, 0.2, cA, cA.clone().lerp(cB, ft * 0.75 + 0.15), 0.04);
       }
@@ -93,10 +96,11 @@ function buildFlower(sp, rand) {
       const bx = (rand() - 0.5) * 0.38, bz = (rand() - 0.5) * 0.38, by = 0.7 + rand() * 0.28, br = unitR * (0.85 + rand() * 0.3);
       addStem(bx, by, bz, 0.006);
       const { up, tU, tV } = frame((rand() - 0.5) * 0.5, (rand() - 0.5) * 0.5);
-      for (let p = 0; p < 5; p++) {
-        const a = (p / 5) * Math.PI * 2, rad = tU.clone().multiplyScalar(Math.cos(a)).addScaledVector(tV, Math.sin(a));
+      const np = lite ? 4 : 5;
+      for (let p = 0; p < np; p++) {
+        const a = (p / np) * Math.PI * 2, rad = tU.clone().multiplyScalar(Math.cos(a)).addScaledVector(tV, Math.sin(a));
         const fwd = rad.clone().addScaledVector(up, 0.25).normalize(), side = new Vector3().crossVectors(up, rad).normalize(), pUp = new Vector3().crossVectors(side, fwd).normalize();
-        addPetal(bx, by, bz, fwd, side, pUp, br, br * 0.55, 0.1, cC, cB, 0.02);
+        addPetal(bx, by, bz, fwd, side, pUp, br, br * (lite ? 0.75 : 0.55), 0.1, cC, cB, 0.02);
       }
     }
   }
@@ -111,13 +115,15 @@ function buildFlower(sp, rand) {
 }
 
 // shared: the studio's shared uniforms (uMonth, uYear, uSunDir, uWindStrength). opts.max: instances per species.
-export function createBloomCarpet(scene, shared, { max: cap = 2600, perPlant = 7 } = {}) {
+export function createBloomCarpet(scene, shared, { max: cap = 2600, perPlant = 7, nearMesh = true } = {}) {
   const group = new Group(); group.name = 'paint-bloom-carpet';
   const uReveal = uniform(1); // 0..1, the homepage embed grows the layer in
   const meshes = SPECIES.map((sp, si) => {
     const geo = buildFlower(sp, mulberry(31 + si * 31));
     const inst = new InstancedBufferAttribute(new Float32Array(cap * 4), 4);
     geo.setAttribute('aInst', inst);
+    const farGeo = buildFlower(sp, mulberry(31 + si * 31), true);
+    farGeo.setAttribute('aInst', new InstancedBufferAttribute(new Float32Array(cap * 4), 4));
     const aInst = attribute('aInst', 'vec4'), aPart = attribute('aPart', 'vec4');
     const mat = new MeshStandardNodeMaterial({ roughness: 0.74, metalness: 0, side: DoubleSide });
     mat.positionNode = Fn(() => {
@@ -130,7 +136,8 @@ export function createBloomCarpet(scene, shared, { max: cap = 2600, perPlant = 7
       const k = grow.mul(rev).mul(bloomK);
       const gust = sin(time.mul(0.85).sub(aInst.x.mul(0.32)).sub(aInst.y.mul(0.2))).mul(0.5).add(0.5);
       const sway = sin(time.mul(1.85).add(ph)).mul(0.03).add(gust.mul(0.05)).mul(y.mul(y)).mul(shared.uWindStrength);
-      return vec3(positionLocal.x.mul(k).add(sway), y.mul(max(k, float(0.001))), positionLocal.z.mul(k).add(sway.mul(0.6)));
+      // instanced already (three r187): scale about this flower's own spot, not the scene origin
+      return vec3(positionLocal.x.sub(aInst.x).mul(k).add(aInst.x).add(sway), y.mul(max(k, float(0.001))), positionLocal.z.sub(aInst.y).mul(k).add(aInst.y).add(sway.mul(0.6)));
     })();
     mat.colorNode = Fn(() => {
       const j = aInst.w.mul(0.08), ao = mix(float(0.5), float(1), smoothstep(float(0), float(0.5), positionLocal.y));
@@ -143,7 +150,11 @@ export function createBloomCarpet(scene, shared, { max: cap = 2600, perPlant = 7
     const mesh = new InstancedMesh(geo, mat, cap);
     mesh.count = 0; mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.castShadow = false;
     group.add(mesh);
-    return { sp, mesh, inst };
+    const far = new InstancedMesh(farGeo, mat, cap);
+    far.count = 0; far.visible = false; far.frustumCulled = false; far.receiveShadow = true; far.castShadow = false;
+    group.add(far);
+    if (!nearMesh) { mesh.visible = false; group.remove(mesh); }
+    return { sp, mesh, inst, lod: nearMesh ? new LodSet(mesh, far, ['aInst'], cap) : new LodSet(far, null, ['aInst'], cap) };
   });
   const totalW = SPECIES.reduce((a, s) => a + s.w, 0);
   const pickSpecies = r => { let acc = 0; for (let i = 0; i < SPECIES.length; i++) { acc += SPECIES[i].w / totalW; if (r < acc) return i; } return SPECIES.length - 1; };
@@ -153,11 +164,13 @@ export function createBloomCarpet(scene, shared, { max: cap = 2600, perPlant = 7
   // plants: engine.plants; plantMap: PLANT_MAP; groundY(x,z); keep(x,z) → false where nothing should grow (paving, water)
   function rebuild(plants, plantMap, groundY, keep = () => true) {
     const counts = new Array(SPECIES.length).fill(0);
+    for (const s of meshes) s.lod.clear();
+    const v4 = [0, 0, 0, 0];
     for (const pl of plants) {
       const spec = plantMap[pl.speciesId];
       if (!spec) continue;
       const tree = spec.category === 'trees';
-      const n = tree ? 3 : perPlant;
+      const n = tree ? Math.min(3, perPlant) : perPlant;
       const rand = mulberry(pl.id * 7919 + 13);
       const reach = Math.min(1.15, Math.max(0.55, (spec.radius || 0.4) * (tree ? 0.9 : 1.5)));
       for (let k = 0; k < n; k++) {
@@ -174,13 +187,18 @@ export function createBloomCarpet(scene, shared, { max: cap = 2600, perPlant = 7
         const h = slot.sp.h[0] + rand() * (slot.sp.h[1] - slot.sp.h[0]);
         e.set((rand() - 0.5) * 0.24, rand() * 6.283, (rand() - 0.5) * 0.24); q.setFromEuler(e);
         sc.set(h * (0.85 + rand() * 0.32), h, h * (0.85 + rand() * 0.32));
-        m4.compose(p.set(x, groundY(x, z) - 0.02, z), q, sc);
-        slot.mesh.setMatrixAt(i, m4);
-        slot.inst.array.set([x, z, rand(), rand() * 2 - 1], i * 4);
+        const gy = groundY(x, z) - 0.02;
+        m4.compose(p.set(x, gy, z), q, sc);
+        v4[0] = x; v4[1] = z; v4[2] = rand(); v4[3] = rand() * 2 - 1;
+        slot.lod.push(m4, [v4], x, gy + h * 0.5, z, h * 0.8, nearDist);
       }
     }
-    meshes.forEach((s, i) => { s.mesh.count = counts[i]; s.mesh.instanceMatrix.needsUpdate = true; s.inst.needsUpdate = true; });
+    // until the first camera pass, everything shows at full detail
+    meshes.forEach((s) => s.lod.update(null, null, 1));
     return counts.reduce((a, b) => a + b, 0);
   }
-  return { group, rebuild, uReveal, setVisible: v => { group.visible = !!v; } };
+  // full detail within a few metres, the lighter shape beyond; anything outside the view is skipped
+  const nearDist = 7.5;
+  function updateLOD(frustum, camPos, scale = 1) { for (const s of meshes) s.lod.update(frustum, camPos, scale); }
+  return { group, rebuild, updateLOD, uReveal, setVisible: v => { group.visible = !!v; } };
 }

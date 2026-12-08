@@ -2101,4 +2101,4 @@ function buildSpeciesGeometry(plant) {
   return b.build(0.52);
 }
 
-export { buildSpeciesGeometry };
+export { buildSpeciesGeometry, BotanicalMeshBuilder, mulberry32 };

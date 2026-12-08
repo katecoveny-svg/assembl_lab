@@ -4,8 +4,8 @@
 // without knowing how that planting was made.
 //
 // It also owns the planting's frame budget. Whenever the camera or the bloom front has moved, each instanced plant is
-// placed again: plants not yet grown, or outside the camera's view, are not drawn at all; heavy trees (pōhutukawa about
-// 190k triangles, kōwhai about 80k) switch to lighter copies with distance; dense meadow thins out with distance. The
+// placed again: plants not yet grown, or outside the camera's view, are not drawn at all; trees (pōhutukawa about 17k
+// triangles, kōwhai about 10k, since the paint studios' feature natives) switch to lighter copies with distance; dense meadow thins out with distance. The
 // lighter trees keep every branch and a share of the leaves and blossoms, each kept one enlarged a little about its own
 // centre so the canopy keeps its cover (stochastic leaf LOD).
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
@@ -78,7 +78,7 @@ export async function makeBloom(root, { width = 7, skip = () => false, inGarden 
     }
     const tris = (g.index ? g.index.count : g.attributes.position.count) / 3;
     // a heavy tree gets lighter copies; a dense small plant thins with distance; a plant sharing data with its cards keeps its order
-    const kind = shared ? 'fixed' : tris > 20000 && g.index ? 'tree' : (n > 400 && tris < 600) ? 'meadow' : 'plain';
+    const kind = shared ? 'fixed' : tris > 9000 && g.index ? 'tree' : (n > 400 && tris < 600) ? 'meadow' : 'plain';
     const tiers = [o];
     if (kind === 'tree') {
       for (const [k, s] of low ? [[0.16, 2.1], [0.07, 2.9]] : [[0.3, 1.6], [0.12, 2.4]]) {

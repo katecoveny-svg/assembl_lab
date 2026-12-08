@@ -4,14 +4,14 @@
 // html.pui class this page adds (studio-src/src/extras/paintShowpiece.js), so studio-v9.2.html itself is unchanged.
 import { readFileSync, writeFileSync } from 'node:fs';
 const root = new URL('../', import.meta.url);
-const V = 4;
+const V = 5;
 let html = readFileSync(new URL('nz-planting-studio/studio-v9.2.html', root), 'utf8');
 html = html.replace(/<title>[^<]*<\/title>/, '<title>Landscape paint studio · assembl</title>');
 // Homepage embed: poster first (body background), WebGL fades in over it once drawn.
 const head = `<title>Landscape paint studio · assembl</title>
 <script>(function(){var d=document.documentElement,q=new URLSearchParams(location.search),s=q.get('studio');s=s==='combined'||s==='architecture'?s:'landscape';d.classList.add('pui');d.dataset.studio=s;
 document.title={landscape:'Landscape studio',combined:'House, pool and garden studio',architecture:'Architecture studio'}[s]+' · assembl';
-if(q.get('embed')==='hero'){d.style.setProperty('--poster-w','url(/paint-studio/posters/'+s+'-wide.webp)');d.style.setProperty('--poster-t','url(/paint-studio/posters/'+s+'-tall.webp)');}})()</script>
+if(q.get('embed')==='hero'){d.style.setProperty('--poster-w','url(/paint-studio/posters/'+s+'-wide.webp?v=${V})');d.style.setProperty('--poster-t','url(/paint-studio/posters/'+s+'-tall.webp?v=${V})');}})()</script>
 <link rel="stylesheet" href="/lab/ui/assembl-lab.css?v=${V}">
 <link rel="stylesheet" href="/paint-studio/v9-skin.css?v=${V}">
 <script type="module" src="/paint-studio/v9-ui.mjs?v=${V}"></script>`;
