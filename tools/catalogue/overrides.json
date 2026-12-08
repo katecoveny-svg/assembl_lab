@@ -261,6 +261,17 @@
       "status": "prototype",
       "still": "matariki-sky/still-card.webp"
     },
+    "aquarium/index.html": {
+      "add": {
+        "group": "showpieces",
+        "offline_class": "bundleable"
+      },
+      "title": "Aquarium",
+      "promise": "A planted Iwagumi aquarium with a school of rummy-nose tetras: change the light, feed the fish, or just watch.",
+      "group": "showpieces",
+      "status": "prototype",
+      "still": "aquarium/still-card.webp"
+    },
     "coast/mangawhai/index.html": {
       "add": {
         "group": "showpieces",

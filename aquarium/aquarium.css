@@ -1,0 +1,57 @@
+/* /aquarium/ · the living aquarium. Lab tokens come from /lab/ui/assembl-lab.css (plum glass, chalk, Instrument Sans,
+   IBM Plex Mono for the small labels). The scene is the picture; the chrome stays small and out of the tank. */
+html, body { height: 100%; }
+html { background: #0d1114; }
+body { overflow: hidden; color: var(--chalk); }
+.stage { position: fixed; inset: 0; }
+.stage canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
+.still { position: absolute; inset: 0; margin: 0; opacity: 1; transition: opacity .7s ease; }
+.still img { width: 100%; height: 100%; object-fit: cover; }
+html.live .still { opacity: 0; pointer-events: none; }
+
+/* top: the mark and the name, one small glass pill */
+.brand { position: fixed; z-index: 5; top: max(14px, env(safe-area-inset-top)); left: var(--gut); display: inline-flex; align-items: center; gap: 10px; padding: 9px 15px 9px 14px; border-radius: 999px; text-decoration: none; }
+.brand b { font-size: 16px; font-weight: 600; letter-spacing: -.04em; }
+.brand span { font-size: 13.5px; font-weight: 500; color: rgba(245, 241, 242, .9); }
+.brand i { width: 1px; height: 14px; background: rgba(245, 241, 242, .3); }
+
+/* bottom: three honest controls */
+.bar { position: fixed; z-index: 5; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 999px; max-width: calc(100vw - 2 * var(--gut)); }
+.seg { display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(11, 6, 9, .22); }
+.bar button { appearance: none; border: 0; margin: 0; font: inherit; font-size: 13px; font-weight: 600; color: rgba(245, 241, 242, .86); background: transparent; border-radius: 999px; padding: 9px 14px; min-height: 38px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; }
+.bar button:hover { color: #fff; background: rgba(245, 241, 242, .08); }
+.bar button[aria-pressed="true"], .seg button[aria-checked="true"] { background: var(--chalk); color: var(--plum); }
+.bar button:focus-visible { outline: 2px solid #f5dbe4; outline-offset: 2px; }
+.bar button:disabled { opacity: .45; cursor: default; }
+.bar .div { width: 1px; height: 20px; background: rgba(245, 241, 242, .2); margin: 0 2px; }
+.ico { width: 12px; height: 12px; display: inline-block; position: relative; flex: none; }
+.ico-pause::before, .ico-pause::after { content: ''; position: absolute; top: 1px; width: 3px; height: 10px; border-radius: 1px; background: currentColor; }
+.ico-pause::before { left: 2px; } .ico-pause::after { right: 2px; }
+.ico-play::before { content: ''; position: absolute; left: 3px; top: 1px; border-style: solid; border-width: 5px 0 5px 8px; border-color: transparent transparent transparent currentColor; }
+.ico-feed::before { content: ''; position: absolute; inset: 2px; border-radius: 50%; background: radial-gradient(circle at 30% 35%, currentColor 1.4px, transparent 1.6px), radial-gradient(circle at 70% 40%, currentColor 1.4px, transparent 1.6px), radial-gradient(circle at 48% 75%, currentColor 1.4px, transparent 1.6px); }
+
+/* credit and hint: small, quiet, never over the tank's middle */
+.credit { position: fixed; z-index: 4; right: var(--gut); bottom: max(16px, env(safe-area-inset-bottom)); margin: 0; max-width: 30ch; text-align: right; font-size: 9.5px; color: rgba(245, 241, 242, .62); text-transform: none; letter-spacing: .04em; }
+.hint { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 66px); margin: 0; padding: 6px 12px; border-radius: 999px; font-size: 10px; white-space: nowrap; transition: opacity .8s ease; }
+.hint.gone { opacity: 0; }
+.note { position: fixed; z-index: 6; left: var(--gut); right: var(--gut); top: 50%; transform: translateY(-50%); margin: 0 auto; max-width: 360px; padding: 16px 18px; border-radius: 18px; text-align: center; }
+.note p { margin: 0 0 12px; font-size: 14px; line-height: 1.45; }
+.note .btn { border: 0; cursor: pointer; font-family: inherit; }
+[hidden] { display: none !important; }
+
+/* light states tint the page ground under the canvas (seen only while loading) */
+html[data-light="dusk"] { background: #0a1016; }
+html[data-light="moon"] { background: #04060b; }
+
+@media (max-width: 760px) {
+  .credit { left: var(--gut); right: auto; top: calc(max(14px, env(safe-area-inset-top)) + 50px); bottom: auto; text-align: left; max-width: 24ch; font-size: 9px; }
+  .credit .more { display: none; }
+  .bar { gap: 3px; padding: 5px; }
+  .bar button { padding: 9px 11px; min-height: 44px; font-size: 12.5px; }
+  .bar .lbl { display: none; }
+  .hint { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 70px); }
+}
+@media (max-width: 380px) { .bar button { padding: 9px 9px; } }
+@media (prefers-reduced-motion: reduce) { .still, .hint { transition: none; } }
+/* ?clean: the picture alone, for the stills */
+html.clean .brand, html.clean .bar, html.clean .hint, html.clean .credit, html.clean .skip { display: none !important; }

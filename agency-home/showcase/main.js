@@ -3,9 +3,9 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, FLY, ramp, sm } from './world/journey.js?v=20261209bd';
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, FLY, ramp, sm } from './world/journey.js?v=20261209ar';
 
-const V = '20261209bd';
+const V = '20261209ar';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -60,7 +60,7 @@ function updateDOM(p) {
   railBtns.forEach((r, i) => r.btn.classList.toggle('on', i === active));
   rail.classList.toggle('off', p > 0.955 || p < 0.06);
   labels.place.classList.toggle('on', p < 0.1);
-  labels.tank.classList.toggle('on', p > 0.748 && p < 0.795);
+  labels.tank.classList.toggle('on', p > 0.75 && p < 0.814);
   labels.sky.classList.toggle('on', p > 0.86);
   labels.live.classList.toggle('on', document.documentElement.classList.contains('live') && p > 0.1 && p < 0.955);   // after the cave's place name, never on top of it
   progress.style.transform = `scaleX(${p.toFixed(4)})`;
@@ -172,7 +172,7 @@ async function boot() {
   function buildPath() {
     const P = portrait(), keys = [];
     for (const [p, pos, look] of caveKeys(P ? 0.36 : 0.2)) keys.push({ p, pos, look, fov: P ? 74 : 58 });
-    for (const [p, pos, look, fl, fp] of OUT_KEYS) keys.push({ p, pos: new THREE.Vector3(...pos), look: new THREE.Vector3(...look), fov: P ? fp : fl });
+    for (const [p, pos, look, fl, fp, por] of OUT_KEYS) keys.push({ p, pos: new THREE.Vector3(...(P && por ? por[0] : pos)), look: new THREE.Vector3(...(P && por ? por[1] : look)), fov: P ? fp : fl });
     pathCache = { keys, pos: new THREE.CatmullRomCurve3(keys.map((k) => k.pos), false, 'centripetal'), look: new THREE.CatmullRomCurve3(keys.map((k) => k.look), false, 'centripetal') };
   }
   buildPath();
@@ -195,7 +195,7 @@ async function boot() {
     for (const b of BEATS) {
       if (b.side === 'center') continue;
       const w = sm(ramp(p, b.a - FADE * 2, b.a)) * (1 - sm(ramp(p, b.b, b.b + FADE * 2)));
-      if (phoneUI()) y += w * 0.13; else x += w * (b.side === 'left' ? -0.11 : 0.11);
+      if (phoneUI()) y += w * (b.py ?? 0.13); else { x += w * (b.dx ?? (b.side === 'left' ? -0.11 : 0.11)); y += w * (b.dy ?? 0); }
     }
     return [x, y];
   };
@@ -333,7 +333,7 @@ async function boot() {
       const txt = YF.label(st); if (finishChip.textContent !== txt) finishChip.textContent = txt;
       bloom.update(bloomFront(p), camera);
       // facing the tank wall from inside, the garden is out of sight: it is not drawn (frame budget)
-      H.gardenGroup.visible = !(p > 0.735 && p < 0.795);
+      H.gardenGroup.visible = !(p > 0.735 && p < 0.814);
       if (p > 0.5) H.ensureAquariumLoaded();
       if (p > 0.58) H.ensureFranklinLoaded();
       if (dome) dome.visible = !flying;
