@@ -138,9 +138,9 @@ export async function buildSky({ THREE, low, rig }) {
     const spaceDim = mix(float(0.24), float(1.0), U.sky);
     const big = step(fract(ia.y.mul(91.3)), 0.125);
     const horizon = smoothstep(-0.01, 0.03, s).mul(U.ground).add(float(1.0).sub(U.ground));
-    const vAlpha = U.mwAlpha.mul(spaceDim).mul(ia.x.mul(0.62).add(0.38)).mul(wash).mul(ext).mul(U.gain).mul(mix(float(1.0), float(0.2), big))
+    const vAlpha = U.mwAlpha.mul(spaceDim).mul(ia.x.mul(0.62).add(0.38)).mul(wash).mul(ext).mul(U.gain).mul(mix(float(1.0), float(0.09), big))
       .mul(mix(float(0.4), float(1.0), smoothstep(0.66, 0.9, ic.z))).mul(horizon).mul(U.vis);
-    mwMat.sizeNode = mix(ia.x.mul(1.5).add(1.2).add(fract(ia.y.mul(37.0)).mul(0.8)), ia.x.mul(11.0).add(12.0), big).mul(U.fovK);
+    mwMat.sizeNode = mix(ia.x.mul(1.5).add(1.2).add(fract(ia.y.mul(37.0)).mul(0.8)), ia.x.mul(6.0).add(7.0), big).mul(U.fovK);
     mwMat.colorNode = Fn(() => { const p = uv().mul(2.0).sub(1.0), r2 = dot(p, p); return ic.mul(exp(r2.mul(-2.4))).mul(vAlpha).mul(smoothstep(1.0, 0.8, r2)); })();
   }
   const mw = makeSprites(nMW, mwMat); mw.renderOrder = 4;
