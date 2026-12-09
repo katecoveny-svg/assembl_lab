@@ -12,3 +12,11 @@
   Cache-Control: public, max-age=0, must-revalidate
 /showcase/*
   Cache-Control: public, max-age=3600, must-revalidate
+/agents
+  X-Robots-Tag: noindex, nofollow
+/agents/*
+  X-Robots-Tag: noindex, nofollow
+/concept-studio
+  X-Robots-Tag: noindex, nofollow
+/concept-studio/*
+  X-Robots-Tag: noindex, nofollow

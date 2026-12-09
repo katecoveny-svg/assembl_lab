@@ -152,6 +152,96 @@ moodBtns.forEach((b) => {
 const panels = CHAPS.map((c) => ({ ...c, el: document.querySelector(`[data-chap="${c.id}"]`), o: -1 }));
 const trackMax = () => Math.max(1, track.offsetHeight - innerHeight);
 const goTo = (y) => window.scrollTo({ top: Math.round(y), behavior: reduced ? 'auto' : 'smooth' });
+// Mount full-bleed Marine luxury yacht chapter, Horizontal 3D Gallery scroll, and full-bleed footer backdrop
+// right before RAIL is collected so the chapter rail numbers 06 Marine, 07 3D Gallery, 08 Matariki sky automatically.
+{
+  const paper = document.querySelector('.paper');
+  const sky = $('matariki');
+  if (paper && sky && !$('marine')) {
+    const marine = document.createElement('section');
+    marine.className = 'marine-chap';
+    marine.id = 'marine';
+    marine.dataset.rail = 'Marine & yachts';
+    marine.dataset.railAt = '0.18';
+    marine.setAttribute('aria-labelledby', 'marine-h');
+    marine.innerHTML = `
+      <div class="marine-pin">
+        <div class="marine-media" id="marine-media" aria-hidden="true">
+          <img src="${LAB}/catalogue/shots/architecture__yacht-configurator.webp" alt="Aotearoa 64 SMY luxury motor yacht on Hauraki Gulf water" loading="lazy" decoding="async" width="1600" height="1028" />
+        </div>
+        <div class="marine-veil" aria-hidden="true"></div>
+        <article class="chap glass marine-panel" id="marine-panel">
+          <p class="mono chap-k"><span>06</span> Marine &amp; luxury yachts</p>
+          <h2 id="marine-h">The boat is the order form.</h2>
+          <p class="chap-p">Configure four New Zealand vessels, hull gelcoat, Burmese teak or U-Dek, cutaway interiors, live Waitematā swell and iPhone AR (.usdz).</p>
+          <div class="vessel-pills" id="vessel-pills" role="group" aria-label="Preview vessel in fleet">
+            <button type="button" class="v-pill on" data-vessel="aotearoa64" data-spec="LOA 20.4 m · Beam 5.5 m · Twin Volvo IPS · Est. NZD $5.85M indicative">Aotearoa 64 SMY</button>
+            <button type="button" class="v-pill" data-vessel="waitemata46" data-spec="LOA 14.2 m · Beam 4.3 m · Hydraulic beach-club wings · Est. NZD $2.15M indicative">Waitematā 46</button>
+            <button type="button" class="v-pill" data-vessel="hauraki850" data-spec="LOA 8.5 m · Hardtop alloy fisher · Twin outboards · Est. NZD $345k indicative">Hauraki 850 HT</button>
+            <button type="button" class="v-pill" data-vessel="boi52cat" data-spec="LOA 15.8 m · Beam 7.4 m · Long-range power cat · Est. NZD $3.40M indicative">BOI 52 Cat</button>
+          </div>
+          <p class="mono vessel-spec" id="vessel-spec">LOA 20.4 m · Beam 5.5 m · Twin Volvo IPS · Est. NZD $5.85M indicative</p>
+          <div class="chap-actions">
+            <a class="btn btn-light" id="marine-cta" href="${LAB}/architecture/yacht-configurator.html">Configure live in 3D <span aria-hidden="true">↗</span></a>
+            <a class="quiet" href="#start">Put this on your site <span aria-hidden="true">→</span></a>
+          </div>
+        </article>
+      </div>`;
+    const gal = document.createElement('section');
+    gal.className = 'gal-chap';
+    gal.id = 'tools';
+    gal.dataset.rail = '3D Gallery';
+    gal.dataset.railAt = '0.08';
+    gal.setAttribute('aria-labelledby', 'gal-h');
+    const slides = [
+      { href: '/architecture/nz-architecture-configurator.html', shot: 'architecture__nz-architecture-configurator.webp', tag: 'Architecture · Soft NZ understorey + Nano Banana 3', title: 'NZ Architecture Configurator', desc: 'Cladding, roof pitch, glazing, flowing ponga & tussock understorey, and 1-click HEX-locked photo studies.', go: 'Open live 3D ↗' },
+      { href: '/architecture/yacht-configurator.html', shot: 'architecture__yacht-configurator.webp', tag: 'Marine · 4 NZ vessels + iPhone AR', title: 'NZ Motor Yacht Fleet', desc: 'Swap vessels, hull paints, teak decking, cutaway interiors and live Waitematā swell telemetry.', go: 'Configure fleet ↗' },
+      { href: '/nz-planting-studio/assembl-pbr-material-lab.html', shot: 'nz-planting-studio__assembl-pbr-material-lab.webp', tag: 'Materials · Colorsteel, Abodo & basalt', title: 'NZ PBR Material Lab', desc: 'Inspect real New Zealand cladding, charred timber and stone finishes under live coastal sun angles.', go: 'Inspect materials ↗' },
+      { href: '/plan-studio/twins/drop/', shot: 'plan-studio__twins__drop.webp', tag: 'Local-first · PDF, IFC & GLB stay in browser', title: 'Plan-to-3D Studio', desc: 'Drop a floor plan and walk a furnished 3D home placed on real New Zealand ground.', go: 'Drop a plan ↗' },
+      { href: '/auckland/fireworks/', shot: 'auckland__fireworks.webp', tag: 'Live NZ city · 10 Waitematā vantage points', title: 'Auckland Fireworks: Where to Watch', desc: 'Simulated Sky Tower New Year show over the 3D city from ten real harbour viewpoints.', go: 'Explore viewpoints ↗' },
+      { href: '/auckland/live/', shot: 'auckland__live.webp', tag: 'Live telemetry · AT buses, trains & ferries', title: 'Auckland Live', desc: 'Tāmaki Makaurau’s harbour and public transport moving from live feeds in your browser.', go: 'Watch live ↗' }
+    ];
+    gal.innerHTML = `
+      <div class="gal-pin">
+        <header class="gal-head">
+          <div>
+            <p class="mono chap-k"><span>07</span> The 3D library · Local-first &amp; Privacy Act 2020 native</p>
+            <h2 id="gal-h">Scroll the live worlds.</h2>
+          </div>
+          <div class="gal-head-r">
+            <span class="mono gal-count" id="gal-count">01 / 06</span>
+            <a class="quiet" href="${LAB}/">All 18 tools in the lab <span aria-hidden="true">↗</span></a>
+          </div>
+        </header>
+        <div class="gal-viewport">
+          <div class="gal-track" id="gal-track">${slides.map((s) => `
+            <a class="gal-slide" href="${LAB}${s.href}">
+              <div class="gal-img"><img src="${LAB}/catalogue/shots/${s.shot}" alt="${s.title}" loading="lazy" decoding="async" width="1200" height="770" /></div>
+              <div class="gal-cap glass">
+                <span class="mono gal-tag">${s.tag}</span>
+                <h3>${s.title}</h3>
+                <p>${s.desc}</p>
+                <span class="mono gal-go">${s.go}</span>
+              </div>
+            </a>`).join('')}
+          </div>
+        </div>
+        <div class="gal-bar" aria-hidden="true"><i id="gal-bar"></i></div>
+      </div>`;
+    paper.insertBefore(marine, sky);
+    paper.insertBefore(gal, sky);
+  }
+  const closeSecEl = $('start');
+  if (closeSecEl && !$('close-bg')) {
+    const bg = document.createElement('div');
+    bg.className = 'close-bg';
+    bg.id = 'close-bg';
+    bg.setAttribute('aria-hidden', 'true');
+    bg.innerHTML = '<img src="/journey2/house-outside.webp" alt="" loading="lazy" decoding="async" />';
+    closeSecEl.insertBefore(bg, closeSecEl.firstChild);
+  }
+}
+
 // The rail. One list, in page order: every [data-rail] element is an entry, numbered as it comes. An entry with a
 // data-chap is a stage chapter (placed on the scroll track by CHAPS); any other is a paper section, found by where it sits.
 const chaptersNav = $('chapters');
@@ -346,9 +436,26 @@ const WORMS = Array.from({ length: phone ? 58 : 118 }, (_, i) => {
 const REFLS = Array.from({ length: phone ? 18 : 34 }, (_, i) => ({
   x: pr(i * 13 + 2), y: 0.66 + pr(i * 13 + 4) * 0.28, w: 12 + pr(i * 13 + 6) * 34, ph: pr(i * 13 + 8) * 6.28
 }));
+// Pre-baked 64x64 radial glow sprite: avoids ~300 per-frame createRadialGradient allocations on scroll
+const glowSprite = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const ctx = c.getContext('2d');
+  const gr = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(240, 255, 255, 1)');
+  gr.addColorStop(0.22, 'rgba(115, 240, 255, 0.58)');
+  gr.addColorStop(0.54, 'rgba(42, 185, 232, 0.18)');
+  gr.addColorStop(1, 'rgba(20, 120, 180, 0)');
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, 64, 64);
+  return c;
+})();
+let lastGlowDraw = 0, scrollingUntil = 0;
 function drawGlow(time) {
   if (!glowCanvas) return;
-  const dpr = Math.min(devicePixelRatio || 1, phone ? 1.5 : 2), w = glowCanvas.clientWidth, h = glowCanvas.clientHeight;
+  if (time - lastGlowDraw < 33) return;
+  lastGlowDraw = time;
+  const isScrolling = time < scrollingUntil;
+  const dpr = Math.min(devicePixelRatio || 1, isScrolling ? 1.0 : (phone ? 1.15 : 1.25));
+  const w = glowCanvas.clientWidth, h = glowCanvas.clientHeight;
   if (glowCanvas.width !== Math.round(w * dpr) || glowCanvas.height !== Math.round(h * dpr)) {
     glowCanvas.width = Math.round(w * dpr); glowCanvas.height = Math.round(h * dpr);
   }
@@ -360,7 +467,6 @@ function drawGlow(time) {
   const drift = caveTNow * h * 0.18, scale = Math.min(w, h) / 900;
   g.globalCompositeOperation = 'lighter';
 
-  // 1) Dreamy bioluminescent cavern dome nebula haze (deep electric cyan-turquoise bloom overhead)
   const dome = g.createRadialGradient(w * 0.5, h * 0.14 - drift * 0.3, 0, w * 0.5, h * 0.18 - drift * 0.3, Math.max(w, h) * 0.62);
   dome.addColorStop(0, 'rgba(72, 224, 255, 0.24)');
   dome.addColorStop(0.42, 'rgba(34, 178, 228, 0.14)');
@@ -368,74 +474,95 @@ function drawGlow(time) {
   dome.addColorStop(1, 'rgba(0, 0, 0, 0)');
   g.fillStyle = dome; g.fillRect(0, 0, w, h * 0.68);
 
-  // 2) Bioluminescent ceiling glow-worm constellations (bright white-cyan core + soft turquoise optical halo)
   for (const b of WORMS) {
     const x = b.x * w + (caveTNow - 0.2) * (b.x - 0.5) * 90 * b.s;
     const y = b.y * h - drift * (0.25 + b.s * 0.12);
     const pulse = 0.62 + 0.38 * Math.sin(time * b.sp + b.ph);
     const haloR = (10 + 18 * b.s) * scale;
-    const gr = g.createRadialGradient(x, y, 0, x, y, haloR);
-    gr.addColorStop(0, `rgba(235, 255, 255, ${(0.88 * pulse).toFixed(3)})`);
-    gr.addColorStop(0.16, `rgba(115, 240, 255, ${(0.52 * pulse).toFixed(3)})`);
-    gr.addColorStop(0.48, `rgba(42, 185, 232, ${(0.18 * pulse).toFixed(3)})`);
-    gr.addColorStop(1, 'rgba(20, 120, 180, 0)');
-    g.fillStyle = gr; g.beginPath(); g.arc(x, y, haloR, 0, 6.283); g.fill();
+    g.globalAlpha = 0.88 * pulse;
+    g.drawImage(glowSprite, x - haloR, y - haloR, haloR * 2, haloR * 2);
   }
 
-  // 3) Hanging beaded silk snare threads catching cyan bioluminescence
   for (const t of THREADS) {
     const sway = Math.sin(time * 0.00055 + t.ph) * 6.5 * t.depth * scale;
     const x0 = t.x * w + (caveTNow - 0.3) * 70 * t.depth;
     const len = t.len * h * (0.72 + t.depth * 0.48), y0 = -6 - drift * t.depth;
+    g.globalAlpha = 1;
     g.strokeStyle = `rgba(165, 240, 255, ${(0.20 * t.depth).toFixed(3)})`;
     g.lineWidth = Math.max(0.6, 1.05 * t.depth * scale);
     g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + sway * 0.5, y0 + len * 0.5, x0 + sway, y0 + len); g.stroke();
-    // Glowing top larva anchor + beaded dew-droplets along the snare line
     for (let d = 0; d <= t.drops; d++) {
       const f = d / t.drops, yy = y0 + len * f, xx = x0 + sway * f * f;
       const isLarva = d === 0;
       const core = (isLarva ? 3.2 : (1.1 + 1.9 * t.depth * (0.45 + 0.55 * f))) * scale;
       const halo = core * (isLarva ? 6.0 : 4.5);
       const a = 0.55 + 0.45 * Math.sin(time * 0.0011 + t.ph + d * 0.9);
-      const gr = g.createRadialGradient(xx, yy, 0, xx, yy, halo);
-      gr.addColorStop(0, `rgba(240, 255, 255, ${(0.95 * a).toFixed(3)})`);
-      gr.addColorStop(0.24, `rgba(110, 240, 255, ${(0.55 * a).toFixed(3)})`);
-      gr.addColorStop(1, 'rgba(40, 185, 225, 0)');
-      g.fillStyle = gr; g.beginPath(); g.arc(xx, yy, halo, 0, 6.283); g.fill();
+      g.globalAlpha = 0.95 * a;
+      g.drawImage(glowSprite, xx - halo, yy - halo, halo * 2, halo * 2);
     }
   }
 
-  // 4) Silky cyan-blue bioluminescent ripples reflected on the dark subterranean river below
   for (const r of REFLS) {
     const rx = r.x * w + Math.sin(time * 0.0009 + r.ph) * 10 * scale;
     const ry = r.y * h + drift * 0.14;
     const rw = r.w * scale * (0.85 + 0.3 * Math.sin(time * 0.0014 + r.ph));
-    const a = 0.11 + 0.08 * Math.sin(time * 0.0012 + r.ph);
-    const gr = g.createRadialGradient(rx, ry, 0, rx, ry, rw);
-    gr.addColorStop(0, `rgba(120, 238, 255, ${a.toFixed(3)})`);
-    gr.addColorStop(0.5, `rgba(38, 172, 220, ${(a * 0.42).toFixed(3)})`);
-    gr.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    g.fillStyle = gr;
-    g.save(); g.translate(rx, ry); g.scale(1.6, 0.24);
-    g.beginPath(); g.arc(0, 0, rw, 0, 6.283); g.fill();
-    g.restore();
+    const a = 0.14 + 0.09 * Math.sin(time * 0.0012 + r.ph);
+    g.globalAlpha = a;
+    g.drawImage(glowSprite, rx - rw * 1.6, ry - rw * 0.24, rw * 3.2, rw * 0.48);
   }
+  g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
 }
 let glowRaf = 0;
 function glowLoop(time) { glowRaf = 0; if (scrollY < track.offsetHeight * 0.2 && !document.hidden) { drawGlow(time); if (!reduced) glowRaf = requestAnimationFrame(glowLoop); } }
 const kickGlow = () => { if (!glowRaf) glowRaf = requestAnimationFrame(glowLoop); };
 
+// Full-bleed Marine parallax + Horizontal 3D Gallery scroll + Footer parallax backdrop
+const marineSec = $('marine'), marineMedia = $('marine-media');
+const galSec = $('tools'), galTrack = $('gal-track'), galBar = $('gal-bar'), galCount = $('gal-count');
+const galSlides = galTrack ? [...galTrack.querySelectorAll('.gal-slide')] : [];
+const closeSec = $('start'), closeBg = $('close-bg');
+function updateGalleryAndParallax() {
+  const vh = innerHeight;
+  if (marineSec && marineMedia && !reduced) {
+    const r = marineSec.getBoundingClientRect();
+    const prog = clamp((vh - r.top) / (r.height + vh));
+    const scale = 1.0 + prog * 0.11;
+    const ty = (prog - 0.5) * -54;
+    marineMedia.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+  }
+  if (galSec && galTrack) {
+    const r = galSec.getBoundingClientRect();
+    const span = Math.max(1, r.height - vh);
+    const prog = clamp(-r.top / span);
+    const maxShift = Math.max(0, galTrack.scrollWidth - innerWidth);
+    galTrack.style.transform = `translate3d(${(-prog * maxShift).toFixed(1)}px, 0, 0)`;
+    if (galBar) galBar.style.transform = `scaleX(${prog.toFixed(4)})`;
+    if (galCount && galSlides.length) {
+      const idx = Math.min(galSlides.length, Math.max(1, Math.round(prog * (galSlides.length - 1)) + 1));
+      galCount.textContent = `${String(idx).padStart(2, '0')} / ${String(galSlides.length).padStart(2, '0')}`;
+    }
+    if (!reduced) {
+      for (const s of galSlides) {
+        const sr = s.getBoundingClientRect();
+        const centerOffset = ((sr.left + sr.width * 0.5) - innerWidth * 0.5) / innerWidth;
+        s.style.setProperty('--px', `${clamp(centerOffset * -48, -56, 56).toFixed(1)}px`);
+      }
+    }
+  }
+  if (closeSec && closeBg && !reduced) {
+    const cr = closeSec.getBoundingClientRect();
+    const p = clamp((vh - cr.top) / (cr.height + vh));
+    closeBg.style.transform = `translate3d(0, ${((p - 0.5) * -64).toFixed(1)}px, 0) scale(${(1.02 + p * 0.06).toFixed(4)})`;
+  }
+}
+
 // live scenes wait until the page and its poster have painted
 let liveAllowed = false, prewarm = false;
-const HOUSE_CODE = '/hero/scene.js?v=20261209pl';   // the same address house.html asks for, so the fetch is shared
+const HOUSE_CODE = '/hero/scene.js?v=20261209pl';
 const allowLive = () => setTimeout(() => {
   liveAllowed = true; request();
-  // the house scene's code is fetched straight away (network only, nothing runs yet), so mounting it later is quick
   const link = document.createElement('link'); link.rel = 'modulepreload'; link.href = HOUSE_CODE; document.head.appendChild(link);
-  // then the scene itself is prewarmed in idle time, while the visitor is still in the cave.
-  // Phones: two scenes never compete during first load, so the house waits until the cave has drawn (or the visitor has
-  // set off, or 6 s have passed), rather than waiting for the visitor to be most of the way through the cave.
   const t0 = performance.now();
   const go = () => {
     if (phone && !SCENES.cave.ready && scrollY < track.offsetHeight * 0.015 && performance.now() - t0 < 6000) { setTimeout(go, 300); return; }
@@ -449,25 +576,46 @@ if (document.readyState === 'complete') allowLive(); else addEventListener('load
 let queued = false, lastTick = 0;
 const tick = (now) => {
   queued = false;
-  const dt = Math.min(0.25, Math.max(0.001, (now - lastTick) / 1000)); lastTick = now;   // slow frames still settle in a few steps
+  const dt = Math.min(0.25, Math.max(0.001, (now - lastTick) / 1000)); lastTick = now;
   const target = scrollY;
   ys = reduced ? target : ys + (target - ys) * (1 - Math.exp(-11 * dt));
   if (Math.abs(target - ys) < 0.4) ys = target;
   frame();
+  updateGalleryAndParallax();
   if (ys !== target) request();
 };
 const request = () => { if (!queued) { queued = true; requestAnimationFrame(tick); } };
-addEventListener('scroll', () => { request(); kickGlow(); }, { passive: true });
+addEventListener('scroll', () => { scrollingUntil = performance.now() + 180; request(); kickGlow(); }, { passive: true });
 if (!reduced) drawGlow(performance.now());
 kickGlow();
-addEventListener('resize', () => { measure(); request(); });
+addEventListener('resize', () => { measure(); updateGalleryAndParallax(); request(); });
 measure();
 frame();
-document.fonts && document.fonts.ready.then(() => { measure(); request(); });
-if ('ResizeObserver' in window) new ResizeObserver(() => { measure(); request(); }).observe(document.querySelector('.paper'));
+updateGalleryAndParallax();
+document.fonts && document.fonts.ready.then(() => { measure(); updateGalleryAndParallax(); request(); });
+if ('ResizeObserver' in window) new ResizeObserver(() => { measure(); updateGalleryAndParallax(); request(); }).observe(document.querySelector('.paper'));
 
 // hidden tab: stop the live scene quietly
 document.addEventListener('visibilitychange', () => { housePaused = null; pauseHouse(document.hidden || live !== 'house'); kickGlow(); });
+
+// Hydrate full-bleed Marine & 3D Gallery shots from lab.assembl.co.nz
+for (const img of document.querySelectorAll('img[data-shot]')) {
+  img.src = `${LAB}/catalogue/shots/${img.dataset.shot}`;
+}
+
+// Marine fleet vessel quick-preview pills (?vessel= deep-link)
+{
+  const pills = [...document.querySelectorAll('#vessel-pills .v-pill')];
+  const specEl = document.getElementById('vessel-spec');
+  const cta = document.getElementById('marine-cta');
+  for (const p of pills) {
+    p.addEventListener('click', () => {
+      pills.forEach((b) => b.classList.toggle('on', b === p));
+      if (specEl) specEl.textContent = p.dataset.spec || '';
+      if (cta) cta.href = `${LAB}/architecture/yacht-configurator.html?vessel=${encodeURIComponent(p.dataset.vessel || 'aotearoa64')}`;
+    });
+  }
+}
 
 // the close: "What should we assembl?" — the chosen chips go into the email the button opens
 {
