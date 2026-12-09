@@ -302,29 +302,14 @@ function showToast(msg) {
   toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
 }
 
-/* ---------- 1. THREE.JS WEBGL2 3D VOLUMETRIC STAGE ---------- */
+/* ---------- 1. THREE.JS STUDIO 3D SCULPTURAL STAGE ---------- */
 const stageEl = document.getElementById("gl-stage");
 const overlaySvg = document.getElementById("overlay-svg");
 const telemetryEl = document.getElementById("telemetry");
 const capMonoEl = document.getElementById("cap-mono");
 const capTitleEl = document.getElementById("cap-title");
 
-const glCanvas = document.createElement("canvas");
-glCanvas.style.width = "100%";
-glCanvas.style.height = "100%";
-glCanvas.style.display = "block";
-stageEl.appendChild(glCanvas);
-
-const glCtx = glCanvas.getContext("webgl2", {
-  antialias: true,
-  alpha: true,
-  premultipliedAlpha: false,
-  preserveDrawingBuffer: true
-});
-
 const renderer = new THREE.WebGLRenderer({
-  canvas: glCanvas,
-  context: glCtx || undefined,
   antialias: true,
   alpha: true,
   preserveDrawingBuffer: true
@@ -332,18 +317,21 @@ const renderer = new THREE.WebGLRenderer({
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.18;
+stageEl.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 40);
-camera.position.set(0.0, 0.05, 3.65);
+camera.position.set(0.0, 0.06, 3.45);
 
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.065;
 controls.enablePan = false;
-controls.enableZoom = false; // Enabled only with Ctrl/Cmd+Wheel in Chapter 5 so page scroll never traps
-controls.minDistance = 1.8;
-controls.maxDistance = 6.5;
+controls.enableZoom = false; // Ctrl/Cmd+Wheel in Chapter 5 so page scroll never traps
+controls.minDistance = 1.75;
+controls.maxDistance = 6.2;
 controls.enabled = false;
 
 renderer.domElement.addEventListener("wheel", (e) => {
@@ -358,13 +346,29 @@ renderer.domElement.addEventListener("wheel", (e) => {
   }
 }, { passive: false });
 
+/* 3-Point Studio Lighting Rig for Iridescent Glass & Rose-Quartz */
+const hemiLight = new THREE.HemisphereLight(0xfaf2f4, 0x26142b, 0.95);
+scene.add(hemiLight);
+
+const keyLight = new THREE.DirectionalLight(0xffe8da, 2.2);
+keyLight.position.set(2.4, 3.2, 3.0);
+scene.add(keyLight);
+
+const rimLight = new THREE.DirectionalLight(0xf498b8, 1.85);
+rimLight.position.set(-3.0, 1.4, -2.2);
+scene.add(rimLight);
+
+const fillLight = new THREE.PointLight(0xff3b6b, 0.95, 8);
+fillLight.position.set(1.2, -1.0, 2.0);
+scene.add(fillLight);
+
 function makeGlowTexture(innerRgba, midRgba) {
   const c = document.createElement("canvas");
   c.width = 64; c.height = 64;
   const ctx = c.getContext("2d");
   const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
   g.addColorStop(0, innerRgba);
-  g.addColorStop(0.35, midRgba);
+  g.addColorStop(0.32, midRgba);
   g.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 64, 64);
@@ -398,9 +402,12 @@ function makeStarTexture() {
   return tex;
 }
 
-const dustTex = makeGlowTexture("rgba(255,250,248,1)", "rgba(244,210,218,0.55)");
+const pearlTex = makeGlowTexture("rgba(255,248,250,0.95)", "rgba(242,184,204,0.42)");
+const dustTex = makeGlowTexture("rgba(255,250,248,1)", "rgba(244,210,218,0.52)");
 const rubyHaloTex = makeGlowTexture("rgba(255,75,120,0.95)", "rgba(255,59,107,0.38)");
+const starTex = makeStarTexture();
 
+/* Ambient parallax dust */
 const dustCount = 180;
 const dustPos = new Float32Array(dustCount * 3);
 const dustCol = new Float32Array(dustCount * 3);
@@ -426,11 +433,11 @@ const dustGeo = new THREE.BufferGeometry();
 dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
 dustGeo.setAttribute("color", new THREE.BufferAttribute(dustCol, 3));
 const dustMat = new THREE.PointsMaterial({
-  size: 0.048,
+  size: 0.046,
   map: dustTex,
   vertexColors: true,
   transparent: true,
-  opacity: 0.48,
+  opacity: 0.46,
   depthWrite: false,
   blending: THREE.AdditiveBlending
 });
@@ -440,19 +447,20 @@ scene.add(dustPoints);
 const volGroup = new THREE.Group();
 scene.add(volGroup);
 
+const shellGroup = new THREE.Group();
+const denseGroup = new THREE.Group();
 const contourGroup = new THREE.Group();
-volGroup.add(contourGroup);
-
 const hotspotGroup = new THREE.Group();
-volGroup.add(hotspotGroup);
+const sliceGroup = new THREE.Group();
+volGroup.add(shellGroup, denseGroup, contourGroup, hotspotGroup, sliceGroup);
 
-/* Starlight sparkles orbiting softly around & inside the 3D breast bloom */
-const starCount = 84;
+/* Starlight sparkles inside & around the sculpture */
+const starCount = 72;
 const starPos = new Float32Array(starCount * 3);
 const starCol = new Float32Array(starCount * 3);
 for (let i = 0; i < starCount; i++) {
-  starPos[i * 3] = (Math.random() - 0.5) * 1.15;
-  starPos[i * 3 + 1] = (Math.random() - 0.5) * 1.45;
+  starPos[i * 3] = (Math.random() - 0.45) * 1.15;
+  starPos[i * 3 + 1] = (Math.random() - 0.5) * 1.35;
   starPos[i * 3 + 2] = (Math.random() - 0.5) * 0.72;
   const col = paletteCols[i % 6 === 0 ? 3 : (i % 3)];
   starCol[i * 3] = col.r;
@@ -464,7 +472,7 @@ starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
 starGeo.setAttribute("color", new THREE.BufferAttribute(starCol, 3));
 const starMat = new THREE.PointsMaterial({
   size: 0.068,
-  map: makeStarTexture(),
+  map: starTex,
   vertexColors: true,
   transparent: true,
   opacity: 0.55,
@@ -474,245 +482,223 @@ const starMat = new THREE.PointsMaterial({
 const starPoints = new THREE.Points(starGeo, starMat);
 volGroup.add(starPoints);
 
-/* Crisp Jewel-Like GLSL3 Volumetric Raymarcher */
-const volVertexShader = `
-precision highp float;
-out vec3 vLocalPos;
-out vec3 vCamLocal;
-void main() {
-  vLocalPos = position;
-  vCamLocal = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}
-`;
-
-const volFragmentShader = `
-precision highp float;
-precision highp sampler3D;
-
-uniform sampler3D uVol;
-uniform vec3 uBoxSize;
-uniform float uSliceClip;
-uniform float uImplantFade;
-uniform float uFlagGlow;
-uniform float uDenseFocus;
-uniform float uTime;
-uniform vec3 uFocusUVW;
-uniform float uFocusActive;
-uniform vec3 uHotspots[5];
-
-in vec3 vLocalPos;
-in vec3 vCamLocal;
-out vec4 fragColor;
-
-vec2 intersectBox(vec3 ro, vec3 rd, vec3 bMin, vec3 bMax) {
-  vec3 inv = 1.0 / (rd + vec3(1e-7));
-  vec3 t0 = (bMin - ro) * inv;
-  vec3 t1 = (bMax - ro) * inv;
-  vec3 tmin = min(t0, t1);
-  vec3 tmax = max(t0, t1);
-  float nearT = max(max(tmin.x, tmin.y), tmin.z);
-  float farT = min(min(tmax.x, tmax.y), tmax.z);
-  return vec2(nearT, farT);
+function getSculptedAspect(v) {
+  return v && v.id === "v2026" ? [0.94, 1.32, 0.56] : [0.90, 1.32, 0.64];
 }
 
-float hash12(vec2 p) {
-  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-  p3 += dot(p3, p3.yzx + 33.33);
-  return fract((p3.x + p3.y) * p3.z);
+function voxToWorld(nx, ny, nz, aspect) {
+  return new THREE.Vector3(
+    (nx - 0.5) * aspect[0],
+    (0.5 - ny) * aspect[1], // Image top (y=0) -> +Y, lower breast (y=0.68) -> -Y
+    (nz - 0.5) * aspect[2]
+  );
 }
 
-void main() {
-  vec3 halfBox = uBoxSize * 0.5;
-  vec3 ro = vCamLocal;
-  vec3 rd = normalize(vLocalPos - vCamLocal);
+/* Build sculpted frosted rose-quartz glass shell + moonstone implant + pearlescent Volpara D cloud + silk contours */
+let implantMatRef = null;
+let denseMatRef = null;
+let slicePlaneMesh = null;
+let sliceTexRef = null;
+let sliceRgbBuf = null;
 
-  vec2 hit = intersectBox(ro, rd, -halfBox, halfBox);
-  if (hit.x > hit.y || hit.y < 0.0) discard;
-
-  float tStart = max(hit.x, 0.0);
-  float tEnd = hit.y;
-  const int STEPS = 120;
-  float dt = (tEnd - tStart) / float(STEPS);
-  float jitter = hash12(gl_FragCoord.xy + fract(uTime) * 17.0) * dt;
-
-  vec3 colFat = vec3(0.94, 0.56, 0.72);      // Warm luminous rose-quartz
-  vec3 colDense = vec3(1.00, 0.94, 0.96);    // Crisp pearlescent ivory (Volpara D)
-  vec3 colImplant = vec3(0.70, 0.83, 0.98);  // Translucent moonstone-ice
-  vec3 colRuby = vec3(1.00, 0.23, 0.42);     // Carmine-ruby flagged pocket
-  vec3 colChamp = vec3(0.96, 0.84, 0.72);    // Champagne-gold slice & rim
-
-  vec3 accum = vec3(0.0);
-  float alpha = 0.0;
-
-  for (int i = 0; i < STEPS; i++) {
-    float t = tStart + (float(i) + 0.5) * dt + jitter;
-    if (t > tEnd) break;
-    vec3 p = ro + rd * t;
-    vec3 uvw = (p / uBoxSize) + 0.5;
-
-    if (uvw.z > uSliceClip) continue;
-
-    // Gentle edge feathering without washing out the real breast contour
-    float env = smoothstep(0.0, 0.06, uvw.x) * smoothstep(1.0, 0.94, uvw.x)
-              * smoothstep(0.0, 0.06, uvw.y) * smoothstep(1.0, 0.94, uvw.y)
-              * smoothstep(0.0, 0.05, uvw.z) * smoothstep(1.0, 0.95, uvw.z);
-    if (env < 0.02) continue;
-
-    vec2 s = texture(uVol, uvw).rg;
-    float dens = pow(s.r * env, 1.15);
-    float rawFlag = s.g * env;
-
-    if (dens < 0.075 && rawFlag < 0.30) continue;
-
-    // Posterior cohesive implant dome
-    float postMask = smoothstep(0.48, 0.20, uvw.x) * smoothstep(0.38, 0.65, dens);
-    float impKeep = mix(1.0, 0.14, uImplantFade);
-
-    float fattyW = smoothstep(0.08, 0.36, dens) * (1.0 - smoothstep(0.42, 0.74, dens));
-    float denseW = smoothstep(0.36, 0.84, dens);
-
-    vec3 tissueCol = mix(colFat, colDense, denseW);
-    tissueCol = mix(tissueCol, colImplant, postMask * 0.74);
-
-    // Subtle warm depth tint so anterior trabeculae pop with jewel-like clarity
-    tissueCol *= mix(0.88, 1.14, uvw.x);
-
-    float aStep = (fattyW * mix(0.022, 0.008, uDenseFocus) + denseW * mix(0.068, 0.125, uDenseFocus));
-    aStep *= mix(1.0, impKeep, postMask);
-
-    // Clean 5-hotspot Gaussian field
-    float spotField = 0.0;
-    for (int h = 0; h < 5; h++) {
-      float dH = length((uvw - uHotspots[h]) * vec3(1.1, 1.3, 0.9));
-      spotField = max(spotField, exp(-dH * dH * 52.0));
+function clearGroup(g) {
+  while (g.children.length) {
+    const c = g.children.pop();
+    if (c.geometry) c.geometry.dispose();
+    if (c.material) {
+      if (Array.isArray(c.material)) c.material.forEach((m) => m.dispose());
+      else c.material.dispose();
     }
-    float cleanFlag = spotField * (0.5 + 0.5 * smoothstep(0.35, 0.85, rawFlag));
-    float pulse = 0.88 + 0.12 * sin(uTime * 2.6 + spotField * 4.0);
+  }
+}
 
-    if (cleanFlag > 0.02 && uFlagGlow > 0.01) {
-      vec3 glowCol = mix(colChamp, colRuby, smoothstep(0.10, 0.50, cleanFlag));
-      tissueCol = mix(tissueCol, glowCol * (1.2 + 0.45 * uFlagGlow * pulse), min(1.0, cleanFlag * 0.92));
-      aStep += cleanFlag * 0.13 * uFlagGlow;
-    }
+function buildDicomSculpture(rg, v) {
+  clearGroup(shellGroup);
+  clearGroup(denseGroup);
+  clearGroup(contourGroup);
+  clearGroup(hotspotGroup);
+  clearGroup(sliceGroup);
 
-    if (uFocusActive > 0.5) {
-      float dFocus = length((uvw - uFocusUVW) * vec3(1.1, 1.3, 0.9));
-      float halo = exp(-dFocus * dFocus * 64.0);
-      tissueCol += mix(colRuby, colChamp, 0.35) * halo * 1.25;
-      aStep += halo * 0.10;
-    }
+  const aspect = getSculptedAspect(v);
+  const [ax, ay, az] = aspect;
+  const { w, h, d } = v;
 
-    if (uSliceClip < 0.985) {
-      float cutDist = abs(uvw.z - uSliceClip);
-      if (cutDist < 0.015) {
-        float edge = (1.0 - cutDist / 0.015) * smoothstep(0.08, 0.28, dens);
-        tissueCol = mix(tissueCol, colChamp * 1.35, edge * 0.85);
-        aStep += edge * 0.22;
+  // 1. Sculpted Frosted Rose-Quartz Outer Breast Envelope (derived from real DICOM outer profile)
+  const nySteps = 32;
+  const naSteps = 32;
+  const rowReach = new Float32Array(nySteps + 1);
+  for (let j = 0; j <= nySteps; j++) {
+    const yIdx = Math.min(h - 1, Math.round((j / nySteps) * (h - 1)));
+    let maxReach = 0.14;
+    for (let z = 2; z < d - 2; z += 2) {
+      for (let x = w - 2; x >= 4; x--) {
+        if (rg[(z * h * w + yIdx * w + x) * 2] > 28) {
+          maxReach = Math.max(maxReach, x / (w - 1));
+          break;
+        }
       }
     }
-
-    float contrib = (1.0 - alpha) * clamp(aStep * (dt * 28.0), 0.0, 0.84);
-    accum += tissueCol * contrib;
-    alpha += contrib;
-    if (alpha > 0.96) break;
+    rowReach[j] = maxReach;
+  }
+  // Smooth reach profile for silky glass surface
+  const smoothReach = new Float32Array(nySteps + 1);
+  for (let j = 0; j <= nySteps; j++) {
+    let sum = 0, cnt = 0;
+    for (let k = -2; k <= 2; k++) {
+      const jj = Math.max(0, Math.min(nySteps, j + k));
+      sum += rowReach[jj]; cnt++;
+    }
+    const endTaper = Math.sin((j / nySteps) * Math.PI);
+    smoothReach[j] = (sum / cnt) * (0.25 + 0.75 * Math.pow(endTaper, 0.35));
   }
 
-  if (alpha < 0.01) discard;
-  vec3 finalCol = accum / max(alpha, 0.001);
-  fragColor = vec4(finalCol, clamp(alpha * 1.22, 0.0, 0.96));
-}
-`;
-
-// Crisp anatomical MLO proportions matching real tomosynthesis slice spacing
-function getSculptedAspect(v) {
-  return v && v.id === "v2026" ? [0.88, 1.26, 0.48] : [0.84, 1.26, 0.56];
-}
-
-/* Build real 3D silk iso-contour ribs from the decompressed DICOM volume */
-function buildVolumeContours(rg, v) {
-  while (contourGroup.children.length) {
-    const c = contourGroup.children.pop();
-    c.geometry.dispose();
-    c.material.dispose();
+  const shellPos = [];
+  const shellIdx = [];
+  for (let j = 0; j <= nySteps; j++) {
+    const ny = j / nySteps;
+    const y = (0.5 - ny) * ay * 0.94;
+    const reach = smoothReach[j];
+    for (let a = 0; a <= naSteps; a++) {
+      const theta = (a / naSteps) * Math.PI - Math.PI * 0.5; // -pi/2 to +pi/2 anterior dome
+      const cosT = Math.cos(theta);
+      const sinT = Math.sin(theta);
+      const x = (-0.42 + reach * cosT * 0.92) * ax;
+      const z = sinT * az * 0.48 * (0.45 + 0.55 * reach);
+      shellPos.push(x, y, z);
+    }
   }
-  const [ax, ay, az] = getSculptedAspect(v);
-  const { w, h, d } = v;
-  const sliceStep = Math.max(2, Math.floor(d / 14));
-  const segMatOuter = new THREE.LineBasicMaterial({
-    color: 0xf4b6c8,
+  for (let j = 0; j < nySteps; j++) {
+    for (let a = 0; a < naSteps; a++) {
+      const i0 = j * (naSteps + 1) + a;
+      const i1 = i0 + 1;
+      const i2 = i0 + (naSteps + 1);
+      const i3 = i2 + 1;
+      shellIdx.push(i0, i2, i1, i1, i2, i3);
+    }
+  }
+  const shellGeo = new THREE.BufferGeometry();
+  shellGeo.setAttribute("position", new THREE.Float32BufferAttribute(shellPos, 3));
+  shellGeo.setIndex(shellIdx);
+  shellGeo.computeVertexNormals();
+
+  const shellMat = new THREE.MeshPhysicalMaterial({
+    color: 0xf6c2d2,
+    roughness: 0.20,
+    metalness: 0.04,
+    transmission: 0.74,
+    thickness: 0.55,
+    ior: 1.42,
+    iridescence: 0.85,
+    iridescenceIOR: 1.32,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.14,
     transparent: true,
-    opacity: 0.22,
+    opacity: 0.34,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  shellGroup.add(new THREE.Mesh(shellGeo, shellMat));
+
+  // 2. Sculpted Opalescent Moonstone Cohesive Implant Dome (posterior interior)
+  const impGeo = new THREE.SphereGeometry(0.36, 40, 32, 0, Math.PI, 0, Math.PI);
+  impGeo.scale(0.85, 1.28, 0.64);
+  impGeo.rotateY(Math.PI * 0.5);
+  implantMatRef = new THREE.MeshPhysicalMaterial({
+    color: 0xbcd4f6,
+    emissive: 0x3b5880,
+    emissiveIntensity: 0.22,
+    roughness: 0.18,
+    metalness: 0.05,
+    iridescence: 1.0,
+    iridescenceIOR: 1.40,
+    clearcoat: 1.0,
+    transparent: true,
+    opacity: 0.42,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  const impMesh = new THREE.Mesh(impGeo, implantMatRef);
+  impMesh.position.set(-0.22 * ax, -0.02 * ay, 0);
+  shellGroup.add(impMesh);
+
+  // 3. Luminous Pearlescent Volpara D Tissue Cloud (100% real dense voxels r > 102)
+  const pts = [];
+  const cols = [];
+  const cRose = new THREE.Color(0xf49cb8);
+  const cPearl = new THREE.Color(0xfff6f8);
+  const cChamp = new THREE.Color(0xeed0b4);
+  const tmpCol = new THREE.Color();
+
+  for (let z = 1; z < d - 1; z++) {
+    for (let y = 2; y < h - 2; y += 2) {
+      for (let x = Math.floor(w * 0.24); x < w - 2; x += 2) {
+        const idx = (z * h * w + y * w + x) * 2;
+        const rVal = rg[idx];
+        if (rVal < 102) continue;
+        const p = voxToWorld(
+          (x + (Math.random() - 0.5) * 1.1) / (w - 1),
+          (y + (Math.random() - 0.5) * 1.1) / (h - 1),
+          (z + (Math.random() - 0.5) * 0.8) / (d - 1),
+          aspect
+        );
+        pts.push(p.x, p.y, p.z);
+        const tDens = Math.min(1, Math.max(0, (rVal - 102) / 135));
+        tmpCol.copy(cRose).lerp(cPearl, tDens);
+        if (tDens > 0.72) tmpCol.lerp(cChamp, 0.25);
+        cols.push(tmpCol.r, tmpCol.g, tmpCol.b);
+      }
+    }
+  }
+  const dGeo = new THREE.BufferGeometry();
+  dGeo.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+  dGeo.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
+  denseMatRef = new THREE.PointsMaterial({
+    size: 0.044,
+    map: pearlTex,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.52,
     depthWrite: false,
     blending: THREE.AdditiveBlending
   });
-  const segMatDense = new THREE.LineBasicMaterial({
+  denseGroup.add(new THREE.Points(dGeo, denseMatRef));
+
+  // 4. Delicate 3D Silk Iso-Contour Ribbons from real DICOM slices
+  const sliceStep = Math.max(2, Math.floor(d / 12));
+  const ribMat = new THREE.LineBasicMaterial({
     color: 0xeed0b4,
     transparent: true,
-    opacity: 0.18,
+    opacity: 0.24,
     depthWrite: false,
     blending: THREE.AdditiveBlending
   });
-
-  const outerPts = [];
-  const densePts = [];
+  const ribPts = [];
   for (let z = 2; z < d - 2; z += sliceStep) {
-    const zWorld = ((z / (d - 1)) - 0.5) * az;
-    // Trace anterior outer boundary & dense core per Y row
-    let prevOuter = null;
-    let prevDense = null;
+    const nz = z / (d - 1);
+    let prev = null;
     for (let y = 4; y < h - 4; y += 3) {
-      let maxOuterX = -1;
-      let maxDenseX = -1;
-      for (let x = w - 2; x >= 2; x--) {
-        const val = rg[(z * h * w + y * w + x) * 2];
-        if (maxOuterX < 0 && val > 34) maxOuterX = x;
-        if (maxDenseX < 0 && val > 125) maxDenseX = x;
-        if (maxOuterX >= 0 && maxDenseX >= 0) break;
+      let maxOuter = -1;
+      for (let x = w - 2; x >= 4; x--) {
+        if (rg[(z * h * w + y * w + x) * 2] > 32) { maxOuter = x; break; }
       }
-      const yWorld = ((y / (h - 1)) - 0.5) * ay;
-      if (maxOuterX > 6) {
-        const pt = new THREE.Vector3(((maxOuterX / (w - 1)) - 0.5) * ax, yWorld, zWorld);
-        if (prevOuter) { outerPts.push(prevOuter, pt); }
-        prevOuter = pt;
-      } else { prevOuter = null; }
-
-      if (maxDenseX > 8) {
-        const ptD = new THREE.Vector3(((maxDenseX / (w - 1)) - 0.5) * ax, yWorld, zWorld);
-        if (prevDense) { densePts.push(prevDense, ptD); }
-        prevDense = ptD;
-      } else { prevDense = null; }
+      if (maxOuter > 6) {
+        const pt = voxToWorld(maxOuter / (w - 1), y / (h - 1), nz, aspect);
+        if (prev) ribPts.push(prev, pt);
+        prev = pt;
+      } else { prev = null; }
     }
   }
-  if (outerPts.length) {
-    const g1 = new THREE.BufferGeometry().setFromPoints(outerPts);
-    contourGroup.add(new THREE.LineSegments(g1, segMatOuter));
+  if (ribPts.length) {
+    contourGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(ribPts), ribMat));
   }
-  if (densePts.length) {
-    const g2 = new THREE.BufferGeometry().setFromPoints(densePts);
-    contourGroup.add(new THREE.LineSegments(g2, segMatDense));
-  }
-}
 
-/* Place 5 glowing 3D carmine-ruby focal orbs at the exact DICOM hotspot coordinates */
-const hotspotMarkers = [];
-function buildHotspotMarkers(v) {
-  while (hotspotGroup.children.length) {
-    const c = hotspotGroup.children.pop();
-    if (c.geometry) c.geometry.dispose();
-    if (c.material) c.material.dispose();
-  }
+  // 5. 5 Glowing Carmine-Ruby Focal Gems at exact DICOM hotspot coordinates (aligned to tissue!)
   hotspotMarkers.length = 0;
-  const [ax, ay, az] = getSculptedAspect(v);
   (v.hotspots || []).forEach((sp, idx) => {
-    const pos = new THREE.Vector3(
-      (sp.nx - 0.5) * ax,
-      (sp.ny - 0.5) * ay,
-      (sp.nz - 0.5) * az
-    );
+    const pos = voxToWorld(sp.ix / (w - 1), sp.iy / (h - 1), sp.iz / (d - 1), aspect);
     const core = new THREE.Mesh(
-      new THREE.SphereGeometry(0.022, 16, 16),
-      new THREE.MeshBasicMaterial({ color: 0xff3b6b, transparent: true, opacity: 0.92 })
+      new THREE.IcosahedronGeometry(0.026, 1),
+      new THREE.MeshBasicMaterial({ color: 0xff3b6b, transparent: true, opacity: 0.96 })
     );
     core.position.copy(pos);
 
@@ -721,39 +707,96 @@ function buildHotspotMarkers(v) {
         map: rubyHaloTex,
         color: 0xff3b6b,
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.85,
         depthWrite: false,
         blending: THREE.AdditiveBlending
       })
     );
     halo.position.copy(pos);
-    halo.scale.set(0.16, 0.16, 1);
+    halo.scale.set(0.18, 0.18, 1);
 
-    hotspotGroup.add(core);
-    hotspotGroup.add(halo);
-    hotspotMarkers.push({ core, halo, sp, idx });
+    hotspotGroup.add(core, halo);
+    hotspotMarkers.push({ core, halo, sp, idx, pos });
   });
+
+  // 6. Live Champagne-Gold DICOM Cross-Section Slice Plane
+  sliceRgbBuf = new Uint8Array(w * h * 4);
+  sliceTexRef = new THREE.DataTexture(sliceRgbBuf, w, h, THREE.RGBAFormat);
+  sliceTexRef.minFilter = THREE.LinearFilter;
+  sliceTexRef.magFilter = THREE.LinearFilter;
+  sliceTexRef.needsUpdate = true;
+
+  const spGeo = new THREE.PlaneGeometry(ax, ay);
+  const spMat = new THREE.MeshBasicMaterial({
+    map: sliceTexRef,
+    transparent: true,
+    opacity: 0.0,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending
+  });
+  slicePlaneMesh = new THREE.Mesh(spGeo, spMat);
+
+  const frameGeo = new THREE.EdgesGeometry(spGeo);
+  const frameMat = new THREE.LineBasicMaterial({ color: 0xeed0b4, transparent: true, opacity: 0.0 });
+  slicePlaneMesh.add(new THREE.LineSegments(frameGeo, frameMat));
+  slicePlaneMesh.userData.frameMat = frameMat;
+  sliceGroup.add(slicePlaneMesh);
 }
+
+function updateSlicePlaneTexture(rg, v, sliceFrac) {
+  if (!slicePlaneMesh || !sliceTexRef || !sliceRgbBuf || !rg || !v) return;
+  const { w, h, d } = v;
+  const aspect = getSculptedAspect(v);
+  const zIdx = Math.max(0, Math.min(d - 1, Math.round(sliceFrac * (d - 1))));
+  slicePlaneMesh.position.z = (sliceFrac - 0.5) * aspect[2];
+
+  const show = sliceFrac < 0.985;
+  slicePlaneMesh.material.opacity = show ? 0.78 : 0.0;
+  if (slicePlaneMesh.userData.frameMat) {
+    slicePlaneMesh.userData.frameMat.opacity = show ? 0.55 : 0.0;
+  }
+  if (!show) return;
+
+  for (let y = 0; y < h; y++) {
+    const srcY = h - 1 - y; // DataTexture y=0 is bottom
+    for (let x = 0; x < w; x++) {
+      const sIdx = (zIdx * h * w + srcY * w + x) * 2;
+      const rVal = rg[sIdx];
+      const gVal = rg[sIdx + 1];
+      const dst = (y * w + x) * 4;
+      const lum = rVal / 255;
+      const flg = gVal > 165 ? (gVal - 165) / 90 : 0;
+      sliceRgbBuf[dst] = Math.min(255, Math.round(238 * lum + 255 * flg * 0.55));
+      sliceRgbBuf[dst + 1] = Math.min(255, Math.round(188 * lum + 59 * flg * 0.35));
+      sliceRgbBuf[dst + 2] = Math.min(255, Math.round(206 * lum + 107 * flg * 0.45));
+      sliceRgbBuf[dst + 3] = rVal < 22 ? 0 : Math.min(240, Math.round(rVal * 0.92));
+    }
+  }
+  sliceTexRef.needsUpdate = true;
+}
+
+const hotspotMarkers = [];
 
 const state = {
   volKey: "v2025",
   volData: VOLUMES.v2025,
-  volMesh: null,
-  volMat: null,
-  volTex: null,
   volCache: {},
-  rgCache: {},
   activeSpotIdx: -1,
   explorerActive: false,
   userManualSlice: false,
-  targetCamPos: new THREE.Vector3(0.0, 0.04, 3.55),
+  targetCamPos: new THREE.Vector3(0.0, 0.06, 3.45),
   targetLookAt: new THREE.Vector3(0.0, 0.0, 0.0),
   targetGroupPos: new THREE.Vector3(0.72, 0.0, 0.0),
-  targetGroupScale: 1.15,
+  targetGroupScale: 1.12,
   targetSlice: 1.0,
-  targetImpFade: 0.30,
-  targetFlagGlow: 0.85,
-  targetDenseFocus: 0.25,
+  curSlice: 1.0,
+  targetImpFade: 0.32,
+  curImpFade: 0.32,
+  targetFlagGlow: 1.05,
+  curFlagGlow: 1.05,
+  targetDenseFocus: 0.35,
+  curDenseFocus: 0.35,
   manualSlice: 1.0,
   manualImpFade: 0.55,
   manualFlagGlow: 1.45,
@@ -779,8 +822,7 @@ function updateSliceLabel() {
   const lbl = document.getElementById("lbl-slice");
   if (!lbl || !state.volData) return;
   const total = state.volData.origSlices || state.volData.d || 42;
-  const val = state.volMat ? state.volMat.uniforms.uSliceClip.value : 1.0;
-  const cur = Math.max(1, Math.min(total, Math.round(val * total)));
+  const cur = Math.max(1, Math.min(total, Math.round(state.curSlice * total)));
   lbl.textContent = `Slice ${cur}/${total}`;
 }
 
@@ -817,33 +859,26 @@ function focusVolHotspot(idx) {
     state.activeSpotIdx = -1;
     state.userManualSlice = false;
     state.manualSlice = 1.0;
+    state.curSlice = 1.0;
     const slSlice = document.getElementById("sl-slice");
     if (slSlice) slSlice.value = "1.0";
-    if (state.volMat) state.volMat.uniforms.uFocusActive.value = 0.0;
+    updateSlicePlaneTexture(state.volCache[state.volKey], state.volData, 1.0);
     renderVolHotspots();
     return;
   }
   state.activeSpotIdx = idx;
   const sp = spots[idx];
-  const clipZ = Math.min(1.0, Math.max(0.08, sp.nz + 0.04));
+  const d = state.volData.d || 42;
+  const clipZ = Math.min(0.98, Math.max(0.06, sp.iz / (d - 1)));
   state.userManualSlice = true;
   state.manualSlice = clipZ;
+  state.curSlice = clipZ;
   const slSlice = document.getElementById("sl-slice");
   if (slSlice) slSlice.value = clipZ.toFixed(2);
 
-  if (state.volMat) {
-    state.volMat.uniforms.uFocusUVW.value.set(sp.nx, sp.ny, sp.nz);
-    state.volMat.uniforms.uFocusActive.value = 1.0;
-    state.volMat.uniforms.uSliceClip.value = clipZ;
-  }
-  if (state.explorerActive) {
-    const aspect = getSculptedAspect(state.volData);
-    const localPt = new THREE.Vector3(
-      (sp.nx - 0.5) * aspect[0],
-      (sp.ny - 0.5) * aspect[1],
-      (sp.nz - 0.5) * aspect[2]
-    );
-    const worldPt = localPt.clone().applyMatrix4(volGroup.matrixWorld);
+  updateSlicePlaneTexture(state.volCache[state.volKey], state.volData, clipZ);
+  if (state.explorerActive && hotspotMarkers[idx]) {
+    const worldPt = hotspotMarkers[idx].pos.clone().applyMatrix4(volGroup.matrixWorld);
     controls.target.lerp(worldPt, 0.45);
   }
   updateSliceLabel();
@@ -865,89 +900,31 @@ async function load3DVolume(key) {
   document.getElementById("btn-vol-2026")?.classList.toggle("active", key === "v2026");
 
   try {
-    let tex = state.volCache[key];
-    let rg = state.rgCache[key];
-    if (!tex || !rg) {
+    let rg = state.volCache[key];
+    if (!rg) {
       rg = await decompressVolumeB64(v.dataB64);
-      tex = new THREE.Data3DTexture(rg, v.w, v.h, v.d);
-      tex.format = THREE.RGFormat;
-      tex.type = THREE.UnsignedByteType;
-      tex.minFilter = THREE.LinearFilter;
-      tex.magFilter = THREE.LinearFilter;
-      tex.unpackAlignment = 1;
-      tex.needsUpdate = true;
-      state.volCache[key] = tex;
-      state.rgCache[key] = rg;
+      state.volCache[key] = rg;
     }
-    state.volTex = tex;
-
-    if (state.volMesh) {
-      volGroup.remove(state.volMesh);
-      state.volMesh.geometry.dispose();
-      state.volMesh.material.dispose();
-    }
-
-    const [ax, ay, az] = getSculptedAspect(v);
-    const hotspotVecs = [0, 1, 2, 3, 4].map((i) => {
-      const sp = (v.hotspots && v.hotspots[i]) || { nx: 0.75, ny: 0.32, nz: 0.5 };
-      return new THREE.Vector3(sp.nx, sp.ny, sp.nz);
-    });
-
-    const geo = new THREE.BoxGeometry(ax, ay, az);
-    const mat = new THREE.ShaderMaterial({
-      vertexShader: volVertexShader,
-      fragmentShader: volFragmentShader,
-      glslVersion: THREE.GLSL3,
-      transparent: true,
-      depthWrite: false,
-      side: THREE.BackSide,
-      uniforms: {
-        uVol: { value: tex },
-        uBoxSize: { value: new THREE.Vector3(ax, ay, az) },
-        uSliceClip: { value: 1.0 },
-        uImplantFade: { value: state.manualImpFade },
-        uFlagGlow: { value: state.manualFlagGlow },
-        uDenseFocus: { value: 0.25 },
-        uTime: { value: 0 },
-        uFocusUVW: { value: new THREE.Vector3(0.75, 0.32, 0.27) },
-        uFocusActive: { value: 0.0 },
-        uHotspots: { value: hotspotVecs }
-      }
-    });
-    const mesh = new THREE.Mesh(geo, mat);
-    volGroup.add(mesh);
-    state.volMesh = mesh;
-    state.volMat = mat;
-
-    buildVolumeContours(rg, v);
-    buildHotspotMarkers(v);
-
+    buildDicomSculpture(rg, v);
     const slSlice = document.getElementById("sl-slice");
     if (slSlice) slSlice.value = "1.0";
     updateSliceLabel();
     renderVolHotspots();
   } catch (err) {
     console.error("Volume load error:", err);
-    showToast("WebGL2 3D volume could not decode on this device.");
+    showToast("3D DICOM volume could not decode on this device.");
   }
 }
 
 /* Pulsing SVG Reticle projecting active 3D hotspot into viewport */
 function updateOverlayReticle(timeSec) {
   if (!overlaySvg) return;
-  if (state.activeSpotIdx < 0 || !state.volData || !state.volMesh || stageEl.style.opacity === "0") {
+  if (state.activeSpotIdx < 0 || !hotspotMarkers[state.activeSpotIdx] || stageEl.style.opacity === "0") {
     overlaySvg.innerHTML = "";
     return;
   }
-  const sp = state.volData.hotspots[state.activeSpotIdx];
-  if (!sp) { overlaySvg.innerHTML = ""; return; }
-  const [ax, ay, az] = getSculptedAspect(state.volData);
-  const pt = new THREE.Vector3(
-    (sp.nx - 0.5) * ax,
-    (sp.ny - 0.5) * ay,
-    (sp.nz - 0.5) * az
-  ).applyMatrix4(state.volMesh.matrixWorld);
-
+  const m = hotspotMarkers[state.activeSpotIdx];
+  const pt = m.pos.clone().applyMatrix4(volGroup.matrixWorld);
   pt.project(camera);
   if (pt.z > 1.0) { overlaySvg.innerHTML = ""; return; }
 
@@ -958,11 +935,11 @@ function updateOverlayReticle(timeSec) {
   const ly = Math.max(76, y - 28);
 
   overlaySvg.innerHTML = `
-    <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${pulseR.toFixed(1)}" fill="none" stroke="rgba(255,59,107,0.85)" stroke-width="1.4" stroke-dasharray="5 4"/>
+    <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${pulseR.toFixed(1)}" fill="none" stroke="rgba(255,59,107,0.88)" stroke-width="1.4" stroke-dasharray="5 4"/>
     <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.2" fill="#FF3B6B" stroke="#FAF2F4" stroke-width="1.3"/>
     <line x1="${(x + 12).toFixed(1)}" y1="${(y - 8).toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="rgba(238,208,180,0.75)" stroke-width="1"/>
     <rect x="${lx.toFixed(1)}" y="${(ly - 14).toFixed(1)}" width="168" height="26" rx="13" fill="rgba(19,11,24,0.86)" stroke="rgba(255,59,107,0.55)" stroke-width="1"/>
-    <text x="${(lx + 11).toFixed(1)}" y="${(ly + 3).toFixed(1)}" fill="#FAF2F4" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="0.06em">#${state.activeSpotIdx + 1} · SLICE ${sp.slice}/${sp.totalSlices}</text>
+    <text x="${(lx + 11).toFixed(1)}" y="${(ly + 3).toFixed(1)}" fill="#FAF2F4" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="0.06em">#${state.activeSpotIdx + 1} · SLICE ${m.sp.slice}/${m.sp.totalSlices}</text>
   `;
 }
 
@@ -1023,20 +1000,20 @@ function updateScrollChoreography() {
   const rightOffset = isNarrow ? 0.0 : 0.72;
   if (activeCh === 0) {
     state.targetGroupPos.set(rightOffset, 0.0, 0);
-    state.targetGroupScale = isNarrow ? 0.96 : 1.15;
-    state.targetCamPos.set(0.0, 0.04, 3.55);
+    state.targetGroupScale = isNarrow ? 0.94 : 1.12;
+    state.targetCamPos.set(0.0, 0.06, 3.45);
     state.targetLookAt.set(0, 0, 0);
-    state.targetDenseFocus = 0.25;
-    state.targetImpFade = 0.28;
-    state.targetFlagGlow = 0.95;
+    state.targetDenseFocus = 0.38;
+    state.targetImpFade = 0.25;
+    state.targetFlagGlow = 1.05;
     state.targetSlice = 1.0;
   } else if (activeCh === 1) {
     state.targetGroupPos.set(rightOffset * 0.88, 0.02, 0.15);
-    state.targetGroupScale = isNarrow ? 1.04 : 1.24;
-    state.targetCamPos.set(0.18, 0.08, 3.05);
-    state.targetLookAt.set(0.12, 0.0, 0);
-    state.targetDenseFocus = 0.92;
-    state.targetImpFade = 0.34;
+    state.targetGroupScale = isNarrow ? 1.02 : 1.22;
+    state.targetCamPos.set(0.22, 0.08, 2.95);
+    state.targetLookAt.set(0.10, 0.0, 0);
+    state.targetDenseFocus = 0.95;
+    state.targetImpFade = 0.35;
     state.targetFlagGlow = 0.55;
     state.targetSlice = 1.0;
   } else if (activeCh === 2) {
@@ -1044,26 +1021,26 @@ function updateScrollChoreography() {
     const r = el ? el.getBoundingClientRect() : { top: 0, height: vh };
     const p = Math.max(0, Math.min(1, (vh * 0.75 - r.top) / (r.height || vh)));
     state.targetGroupPos.set(rightOffset * 0.85, 0.0, 0.05);
-    state.targetGroupScale = isNarrow ? 1.0 : 1.20;
-    state.targetCamPos.set(0.45, 0.12, 2.95);
+    state.targetGroupScale = isNarrow ? 0.98 : 1.18;
+    state.targetCamPos.set(0.58, 0.14, 2.85);
     state.targetLookAt.set(0.08, 0, 0);
-    state.targetDenseFocus = 0.35;
+    state.targetDenseFocus = 0.42;
     state.targetImpFade = 0.88;
     state.targetFlagGlow = 0.95;
-    state.targetSlice = 0.96 - p * 0.68;
+    state.targetSlice = 0.94 - p * 0.68;
   } else if (activeCh === 3) {
     state.targetGroupPos.set(rightOffset * 0.86, 0.02, 0.1);
-    state.targetGroupScale = isNarrow ? 1.02 : 1.24;
-    state.targetCamPos.set(0.55, -0.04, 2.85);
-    state.targetLookAt.set(0.15, -0.04, 0);
-    state.targetDenseFocus = 0.18;
+    state.targetGroupScale = isNarrow ? 1.0 : 1.22;
+    state.targetCamPos.set(0.65, -0.06, 2.75);
+    state.targetLookAt.set(0.15, -0.08, 0);
+    state.targetDenseFocus = 0.24;
     state.targetImpFade = 0.78;
-    state.targetFlagGlow = 1.85;
+    state.targetFlagGlow = 1.95;
     state.targetSlice = state.userManualSlice ? state.manualSlice : 1.0;
   } else {
     state.targetGroupPos.set(0.0, 0.08, 0.0);
-    state.targetGroupScale = isNarrow ? 1.02 : 1.26;
-    state.targetDenseFocus = 0.28;
+    state.targetGroupScale = isNarrow ? 1.0 : 1.22;
+    state.targetDenseFocus = 0.38;
     state.targetImpFade = state.manualImpFade;
     state.targetFlagGlow = state.manualFlagGlow;
     state.targetSlice = state.manualSlice;
@@ -1126,7 +1103,6 @@ float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 
 void main() {
   vec2 uv = vUv;
-  // Contain-fit inside viewport without distorting scan aspect
   if (uAspectFix > 1.0) {
     uv.x = (uv.x - 0.5) * uAspectFix + 0.5;
   } else {
@@ -1142,12 +1118,11 @@ void main() {
   float b = luma(texture2D(uTexB, uv).rgb);
   float m = mix(a, b, uMix);
 
-  // Cohesive obsidian-plum -> rose-quartz -> pearlescent ivory palette
   vec3 colPlum = vec3(0.075, 0.042, 0.095);
   vec3 colRose = vec3(0.91, 0.62, 0.72);
   vec3 colPearl = vec3(1.00, 0.95, 0.96);
-  vec3 colRuby = vec3(1.00, 0.23, 0.42);   // Increased density A -> B
-  vec3 colChamp = vec3(0.93, 0.81, 0.70);  // Decreased / shifted density
+  vec3 colRuby = vec3(1.00, 0.23, 0.42);
+  vec3 colChamp = vec3(0.93, 0.81, 0.70);
 
   vec3 base = mix(colPlum, colRose, smoothstep(0.06, 0.52, m));
   base = mix(base, colPearl, smoothstep(0.46, 0.92, m));
@@ -1160,7 +1135,6 @@ void main() {
     base = mix(base, colChamp * 1.05, neg * 0.68);
   }
 
-  // Subtle radial vignette for editorial cohesion
   float vig = smoothstep(1.15, 0.32, length((vUv - 0.5) * vec2(1.1, 1.0)));
   gl_FragColor = vec4(mix(bg, base, 0.25 + 0.75 * vig), 1.0);
 }
@@ -1258,7 +1232,6 @@ async function setMorphPair(idA, idB) {
   }
 }
 
-/* Populate 24-scan dropdowns */
 function populateScanSelectors() {
   if (!selA || !selB) return;
   selA.innerHTML = "";
@@ -1275,7 +1248,6 @@ function populateScanSelectors() {
   selB.addEventListener("change", () => setMorphPair(selA.value, selB.value));
 }
 
-/* Private client-side DICOM / PNG drop */
 async function handleLocalDrop(file, slot) {
   if (!file) return;
   try {
@@ -1341,7 +1313,6 @@ async function handleLocalDrop(file, slot) {
   }
 }
 
-/* Gemini 4 Neon Vision Proxy (/api/unseen-bloom-vision) */
 async function runGeminiVision() {
   const sA = morphState.scanA;
   const sB = morphState.scanB;
@@ -1372,7 +1343,6 @@ async function runGeminiVision() {
   }
 }
 
-/* Save PNG & Copy Specialist Brief */
 function saveCanvasPng(canvasEl, filename) {
   try {
     const a = document.createElement("a");
@@ -1422,23 +1392,22 @@ document.getElementById("btn-vol-2026")?.addEventListener("click", () => load3DV
 document.getElementById("btn-vol-full")?.addEventListener("click", () => {
   focusVolHotspot(-1);
   controls.target.set(0, 0, 0);
-  camera.position.set(0.35, 0.12, 3.85);
+  camera.position.set(0.0, 0.06, 3.45);
   showToast("Reset to full 3D volume");
 });
 
 document.getElementById("sl-slice")?.addEventListener("input", (e) => {
   state.userManualSlice = true;
   state.manualSlice = parseFloat(e.target.value);
-  if (state.volMat) state.volMat.uniforms.uSliceClip.value = state.manualSlice;
+  state.curSlice = state.manualSlice;
+  updateSlicePlaneTexture(state.volCache[state.volKey], state.volData, state.curSlice);
   updateSliceLabel();
 });
 document.getElementById("sl-imp")?.addEventListener("input", (e) => {
   state.manualImpFade = parseFloat(e.target.value);
-  if (state.volMat) state.volMat.uniforms.uImplantFade.value = state.manualImpFade;
 });
 document.getElementById("sl-flag")?.addEventListener("input", (e) => {
   state.manualFlagGlow = parseFloat(e.target.value);
-  if (state.volMat) state.volMat.uniforms.uFlagGlow.value = state.manualFlagGlow;
 });
 
 document.getElementById("btn-snap-vol")?.addEventListener("click", () => saveCanvasPng(renderer.domElement, `unseen-bloom-3d-${state.volKey}.png`));
@@ -1483,52 +1452,61 @@ function animate() {
   requestAnimationFrame(animate);
   const t = clock.getElapsedTime();
 
-  // Smoothly interpolate volume group transform & uniforms
   volGroup.position.lerp(state.targetGroupPos, 0.065);
   const sCur = volGroup.scale.x;
-  const sNext = sCur + (state.targetGroupScale - sCur) * 0.065;
-  volGroup.scale.setScalar(sNext);
+  volGroup.scale.setScalar(sCur + (state.targetGroupScale - sCur) * 0.065);
 
   if (!state.explorerActive) {
     camera.position.lerp(state.targetCamPos, 0.055);
     controls.target.lerp(state.targetLookAt, 0.065);
     camera.lookAt(controls.target);
-    volGroup.rotation.y = Math.sin(t * 0.42) * 0.20 - 0.12;
-    volGroup.rotation.x = Math.sin(t * 0.21) * 0.08;
+    volGroup.rotation.y = Math.sin(t * 0.42) * 0.32 - 0.15;
+    volGroup.rotation.x = Math.sin(t * 0.25) * 0.06;
   } else {
     controls.update();
   }
 
-  dustPoints.rotation.y = t * 0.032;
+  state.curImpFade += (state.targetImpFade - state.curImpFade) * 0.07;
+  state.curFlagGlow += (state.targetFlagGlow - state.curFlagGlow) * 0.07;
+  state.curDenseFocus += (state.targetDenseFocus - state.curDenseFocus) * 0.07;
+
+  if (!state.userManualSlice || !state.explorerActive) {
+    const prevS = state.curSlice;
+    state.curSlice += (state.targetSlice - state.curSlice) * 0.08;
+    if (Math.abs(state.curSlice - prevS) > 0.002) {
+      updateSlicePlaneTexture(state.volCache[state.volKey], state.volData, state.curSlice);
+      updateSliceLabel();
+    }
+  }
+
+  if (implantMatRef) {
+    implantMatRef.opacity = Math.max(0.05, 0.48 * (1.0 - state.curImpFade * 0.88));
+  }
+  if (denseMatRef) {
+    denseMatRef.opacity = 0.34 + 0.48 * state.curDenseFocus;
+    denseMatRef.size = 0.040 + 0.018 * state.curDenseFocus;
+  }
+
+  dustPoints.rotation.y = t * 0.028;
   starPoints.rotation.y = -t * 0.05;
-  starMat.opacity = 0.42 + 0.20 * Math.sin(t * 1.9);
+  starMat.opacity = 0.44 + 0.20 * Math.sin(t * 1.9);
+
   hotspotMarkers.forEach((m, i) => {
     const isAct = state.activeSpotIdx === i;
     const p = 1.0 + 0.22 * Math.sin(t * 3.0 + i * 1.1);
-    const s = (isAct ? 1.55 : 0.95) * p;
-    m.core.scale.setScalar(isAct ? 1.45 : 1.0);
+    const glowScale = Math.max(0.45, state.curFlagGlow * 0.72);
+    const s = (isAct ? 1.55 : 0.95) * p * glowScale;
+    m.core.scale.setScalar((isAct ? 1.45 : 0.95) * (0.7 + 0.3 * glowScale));
+    m.core.rotation.y = t * 0.8 + i;
     m.halo.scale.set(0.15 * s, 0.15 * s, 1);
-    m.halo.material.opacity = isAct ? 0.95 : 0.62;
+    m.halo.material.opacity = Math.min(1.0, (isAct ? 0.95 : 0.65) * glowScale);
   });
-
-  if (state.volMat) {
-    const u = state.volMat.uniforms;
-    u.uTime.value = t;
-    u.uDenseFocus.value += (state.targetDenseFocus - u.uDenseFocus.value) * 0.07;
-    u.uImplantFade.value += (state.targetImpFade - u.uImplantFade.value) * 0.07;
-    u.uFlagGlow.value += (state.targetFlagGlow - u.uFlagGlow.value) * 0.07;
-    if (!state.userManualSlice || !state.explorerActive) {
-      u.uSliceClip.value += (state.targetSlice - u.uSliceClip.value) * 0.075;
-    }
-    updateSliceLabel();
-  }
 
   if (parseFloat(stageEl.style.opacity || "1") > 0.01) {
     renderer.render(scene, camera);
     updateOverlayReticle(t);
   }
 
-  // Render 2D Morph studio
   if (morphState.texA && morphState.texB) {
     if (morphState.autoPlay) {
       morphState.mix = 0.5 + 0.5 * Math.sin(t * 0.95);
@@ -1539,7 +1517,6 @@ function animate() {
   }
 }
 
-/* Boot */
 populateScanSelectors();
 updateScrollChoreography();
 load3DVolume("v2025");
