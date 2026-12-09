@@ -11,6 +11,8 @@ export type Season = '' | 'summer' | 'winter';
 export const TIMES: [Time, string][] = [['morning', 'Morning'], ['midday', 'Midday'], ['golden', 'Golden hour'], ['overcast', 'Overcast']];
 export const SEASONS: [Season, string][] = [['', 'Any season'], ['summer', 'Summer'], ['winter', 'Winter']];
 export const SETTING_MAX = 120;
+export const MAX_FINISHES = 6;
+export interface FinishSpec { surface: string; label: string; hex: string }
 /** the longest side sent: big enough for Google's 2K output, small enough to stay well under the 5 MB body limit */
 export const MAX_EDGE = 1600;
 export const MIN_EDGE = 256;
@@ -18,9 +20,9 @@ export const KEEP = 4;
 /** the price shown before anything is spent (Google's price, 22 Nov 2026, for the default models); the server's GET answer replaces it */
 export const ESTIMATES: Record<Quality | 'finest', { usd: number | null; text: string }> = {
   fast: { usd: 0.04, text: "about US$0.04 a photo: US$0.0336 for the image plus input and a little thinking (Google's price, 22 Nov 2026)" },
-  best: { usd: 0.15, text: "about US$0.15 a photo: US$0.134 for the image plus input and thinking (Google's price, 22 Nov 2026)" },
-  /** the photoreal still + film button's still (photoFinish.ts): Nano Banana Pro at 4K (Google's price, 23 Nov 2026) */
-  finest: { usd: 0.26, text: "about US$0.26 a photo: US$0.24 for the 4K image plus two input images and thinking (Google's price, 23 Nov 2026)" },
+  best: { usd: 0.15, text: "about US$0.15 a photo: Nano Banana 3 at 2K with input and thinking (indicative Google API estimate)" },
+  /** the photoreal still + film button's still (photoFinish.ts): Nano Banana 3 at 4K */
+  finest: { usd: 0.26, text: "about US$0.26 a photo: Nano Banana 3 at 4K with two input images and thinking (indicative Google API estimate)" },
 };
 export const priceShort = (e: { usd: number | null }) => (e.usd == null ? 'see price' : `≈US$${e.usd.toFixed(2)}`);
 
@@ -62,11 +64,12 @@ export const cleanSetting = (s: string) => String(s ?? '').replace(/[\u0000-\u00
 
 /** the request body /api/render takes: pressing the button beside the shown price is the confirmation. `line` is the line
  *  drawing of the same view from the model's geometry (photoreal/lines.ts), sent as a second image when the page could draw it */
-export function requestBody(image: string, quality: Quality, time: Time, season: Season, setting: string, line?: string | null) {
-  const look: { time: Time; season?: Season; setting?: string } = { time };
+export function requestBody(image: string, quality: Quality, time: Time, season: Season, setting: string, line?: string | null, finishes?: FinishSpec[] | null) {
+  const look: { time: Time; season?: Season; setting?: string; finishes?: FinishSpec[] } = { time };
   if (season) look.season = season;
   const s = cleanSetting(setting);
   if (s) look.setting = s;
+  if (Array.isArray(finishes) && finishes.length) look.finishes = finishes.slice(0, MAX_FINISHES);
   return { image, quality, look, ...(line ? { line } : {}), confirm: true as const };
 }
 

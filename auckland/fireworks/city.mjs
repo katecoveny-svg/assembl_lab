@@ -4,9 +4,9 @@
 // Every surface is also lit by the fireworks themselves (uFlash*: the brightest bursts in the air right now).
 import * as T from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { toWorld } from '../live/transit.js';
 import { WM, HM, X0, Z0, LAND_MIN } from './terrain.mjs';
 import { TOWER } from './spots.mjs';
+import { LANDMARKS, bridgeDeckAt } from '../live/landmarks-data.mjs';
 
 export const FLASHES = 6;
 const NOISE = `
@@ -76,13 +76,14 @@ export function createCity({ renderer, scene, terrain, phone = false, reflect = 
       void main(){
         vec3 d = normalize(vD); float h = d.y;
         // deep night: near-black blue-plum overhead, a warm sodium-and-LED glow low over the city
-        vec3 zen = vec3(0.0025, 0.004, 0.009), hor = vec3(0.016, 0.013, 0.02);
-        vec3 c = mix(hor, zen, pow(clamp(h, 0.0, 1.0), 0.42));
-        c += vec3(0.034, 0.02, 0.014) * exp(-max(h, 0.0) * 11.0);
+        // a long-exposure night: deep blue overhead, a clear blue-grey band low over the harbour, no brown haze
+        vec3 zen = vec3(0.0018, 0.0036, 0.011), hor = vec3(0.012, 0.022, 0.045);
+        vec3 c = mix(hor, zen, pow(clamp(h, 0.0, 1.0), 0.38));
+        c += vec3(0.02, 0.028, 0.045) * exp(-max(h, 0.0) * 9.0);
         // the city centre's own dome of light, seen from wherever you stand
         vec3 toCity = uCity - cameraPosition; float cd = length(toCity.xz); vec2 cdir = toCity.xz / max(cd, 1.0);
         float az = max(0.0, dot(normalize(d.xz + vec2(0.0001)), cdir)); float dome = pow(az, 6.0 + cd * 0.004) * exp(-max(h, 0.0) * (5.0 + cd * 0.0012)) * (4000.0 / (cd + 4000.0));
-        c += vec3(0.16, 0.1, 0.075) * dome;
+        c += vec3(0.07, 0.065, 0.075) * dome;
         float st = starLayer(d, 70.0, 0.16) * 0.8 + starLayer(d, 170.0, 0.14) * 0.35;
         // the Milky Way: a soft band, high in the summer sky
         float band = exp(-pow(dot(d, normalize(vec3(0.42, 0.55, -0.72))), 2.0) * 9.0);
@@ -93,7 +94,7 @@ export function createCity({ renderer, scene, terrain, phone = false, reflect = 
         float cl = smoothstep(1.0 - uCloud * 0.95, 1.25 - uCloud * 0.55, fbm(cp) * 0.75 + fbm(cp * 2.7) * 0.4) * smoothstep(0.0, 0.12, h);
         vec3 cloudCol = vec3(0.028, 0.022, 0.025) * (0.5 + exp(-h * 3.0)) + uGlow * 0.05 * (0.4 + exp(-h * 2.0));
         c = mix(c + vec3(0.92, 0.95, 1.0) * st * smoothstep(-0.01, 0.1, h), cloudCol, cl * 0.92);
-        c += uGlow * 0.006 * (1.0 - cl);
+        c += uGlow * 0.004 * (1.0 - cl) * exp(-max(h, 0.0) * 2.0);
         gl_FragColor = vec4(c, 1.0);
       }` }));
   sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
@@ -163,7 +164,7 @@ export function createCity({ renderer, scene, terrain, phone = false, reflect = 
       void main(){ vC = color; vF = facade; vN = normal; vW = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `varying vec3 vC; varying vec3 vF; varying vec3 vW; varying vec3 vN; varying float vDist; ${NOISE} ${LINZ} ${FLASH}
       void main(){
-        vec3 n = normalize(vN); vec3 fl = flashLight(vW, n);
+        vec3 n = normalize(vN); vec3 fl = flashLight(vW, n); fl = fl / (1.0 + max(fl.r, max(fl.g, fl.b)) * 0.9); // near the tower the flash saturates gently, never paints a wall white
         if (vF.z < 0.0) { // roof: the aerial photo where we have it, dark otherwise
           vec4 ph = linzPhoto(vW.xz); vec3 col = mix(vec3(0.2), ph.rgb, ph.a);
           gl_FragColor = vec4(col * (vec3(0.010, 0.012, 0.02) + fl * 0.5), 1.0); return;
@@ -185,19 +186,19 @@ export function createCity({ renderer, scene, terrain, phone = false, reflect = 
         wc *= 0.45 + 0.9 * hash12(cell * 1.7 + seed);
         vec3 wall = vC * 0.8;
         // a crown light on the tallest roofs' edges
-        float top = smoothstep(hgt - 2.6, hgt - 0.5, vF.y) * step(55.0, hgt) * step(0.35, hash12(vec2(seed, 2.0)));
-        float ch = hash12(vec2(seed * 7.0, 5.0)); vec3 crown = ch < 0.3 ? vec3(0.95, 0.9, 1.0) : ch < 0.5 ? vec3(0.2, 0.5, 1.0) : ch < 0.68 ? vec3(1.0, 0.2, 0.45) : ch < 0.84 ? vec3(0.1, 0.9, 0.7) : vec3(1.0, 0.62, 0.15);
+        float top = smoothstep(hgt - 1.6, hgt - 0.5, vF.y) * step(70.0, hgt) * step(0.6, hash12(vec2(seed, 2.0)));
+        float ch = hash12(vec2(seed * 7.0, 5.0)); vec3 crown = ch < 0.6 ? vec3(0.95, 0.92, 0.88) : vec3(1.0, 0.72, 0.42);
         // street light climbing the lowest floors
         float foot = exp(-max(vF.y, 0.0) / 9.0);
-        vec3 col = wall * (vec3(0.02, 0.022, 0.034) + vec3(0.16, 0.1, 0.05) * foot + fl * 0.3) + wc * lit * 1.7 + crown * top * 0.9;
+        vec3 col = wall * (vec3(0.022, 0.026, 0.04) + vec3(0.14, 0.09, 0.05) * foot + fl * 0.5) + wc * lit * 1.05 + crown * top * 0.45;
         // glass towers pick up the bursts as a sheen
-        col += fl * 0.12 * step(40.0, hgt) * (1.0 - lit);
+        col += fl * 0.3 * step(40.0, hgt) * (1.0 - lit);
         gl_FragColor = vec4(col, 1.0);
       }` }));
   buildings.name = 'buildings_OSM'; scene.add(buildings);
 
   // ------------------------------------------------------------------------------------------ Sky Tower (mapped parts; the cone is tapered)
-  const tower = new T.Group(); tower.name = 'Sky_Tower';
+  const tower = new T.Group(); tower.name = 'Sky_Tower'; const landmarks = { loaded: [], failed: [] };
   const towerMat = new T.ShaderMaterial({
     uniforms: { uTower, uTime, ...flash },
     vertexShader: 'attribute float part; varying float vPart; varying vec3 vW; varying vec3 vN; void main(){ vPart = part; vN = normal; vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }',
@@ -226,7 +227,7 @@ export function createCity({ renderer, scene, terrain, phone = false, reflect = 
       vertexShader: 'void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(2600.0 / -mv.z, 3.0, 14.0); }',
       fragmentShader: 'uniform float uTime; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float a = exp(-d * d * 5.0) * (0.35 + 0.65 * step(0.5, fract(uTime * 0.5))); gl_FragColor = vec4(vec3(3.0, 0.12, 0.06) * a, a); }' }));
   beacon.frustumCulled = false; tower.add(beacon);
-  fetch('/auckland/3d/skytower-parts.json').then((r) => r.json()).then((st) => {
+  const partsTower = () => fetch('/auckland/3d/skytower-parts.json').then((r) => r.json()).then((st) => {
     const s = st.scale, toM = (v) => v / s, g0 = (st.ground - 0.018) / s;
     for (const b of st.parts) {
       const span = Math.max(0.5, b.height - b.minHeight), pts = b.points.map(([x, z]) => [toM(x), toM(z)]);
@@ -245,32 +246,55 @@ export function createCity({ renderer, scene, terrain, phone = false, reflect = 
   }).catch(() => {});
   scene.add(tower);
 
-  // ------------------------------------------------------------------------------------------ Harbour Bridge (a plain arch, lit along its deck)
+  // ------------------------------------------------------------------------------------------ landmark models: Harbour Bridge and Sky Tower
+  // The same models and placements as Auckland Live (../live/landmarks-data.mjs, PR #490): the bridge on the axis fitted to
+  // the mapped OSM motorway between St Marys Bay and Northcote Point, the tower on its mapped parts. Built in code, not
+  // photographs. Here they get night materials: floodlight on the tower, and every burst lights both of them.
+  const towerY = TOWER.ground; // the fireworks leave the tower at heights above this ground (spots.mjs)
+  const lmUniforms = { uTower, uTime, ...flash };
+  const nightMat = (base, kind) => new T.ShaderMaterial({
+    uniforms: { ...lmUniforms, uBase: { value: new T.Color(base[0], base[1], base[2]) }, uKind: { value: kind } },
+    vertexShader: 'varying vec3 vW; varying vec3 vN; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `varying vec3 vW; varying vec3 vN; uniform vec3 uBase; uniform float uKind; uniform vec3 uTower; uniform float uTime; ${NOISE} ${FLASH}
+      void main(){
+        vec3 n = normalize(vN); vec3 fl = flashLight(vW, n); float h = vW.y - ${towerY.toFixed(1)}; vec3 col;
+        if (uKind < 0.5) {        // tower concrete and ribs: floodlit from the base and under the pod, plus the bursts
+          float flood = 0.14 + 0.5 * exp(-h / 70.0) + 0.34 * smoothstep(120.0, 182.0, h) * (1.0 - smoothstep(200.0, 240.0, h)) + 0.22 * smoothstep(240.0, 330.0, h);
+          col = uBase * (uTower * flood * 0.85 + fl * 0.55 + 0.012);
+        } else if (uKind < 1.5) { // pod glazing: warm floors behind glass, and the bursts' sheen on it
+          float band = smoothstep(0.25, 0.4, fract(h / 3.6)) * (1.0 - smoothstep(0.8, 0.95, fract(h / 3.6)));
+          col = vec3(1.0, 0.8, 0.55) * band * 1.1 + uBase * (fl * 0.9 + 0.03) + uTower * 0.05;
+        } else if (uKind < 2.5) { // bridge steel, piers and roadway: night, lamp spill from the deck, and the bursts
+          col = uBase * (vec3(0.02, 0.024, 0.034) + vec3(0.16, 0.11, 0.06) * exp(-max(vW.y - 8.0, 0.0) / 26.0) * 0.6 + fl * 0.85);
+        } else {                  // aviation beacons
+          col = vec3(3.0, 0.12, 0.06) * (0.3 + 0.7 * step(0.5, fract(uTime * 0.5)));
+        }
+        gl_FragColor = vec4(col, 1.0);
+      }` });
+  const KIND_OF = (name, key) => /beacon/i.test(name) ? 3 : key === 'bridge' ? 2 : /glass/i.test(name) ? 1 : /mullion/i.test(name) ? 2 : 0;
+  (async () => {
+    try {
+      const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')]);
+      const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), base = new URL('../live/data/landmarks/', import.meta.url).href;
+      await Promise.all(Object.entries(LANDMARKS).map(async ([key, spec]) => {
+        try {
+          const g = await loader.loadAsync(base + spec.file), root = g.scene; root.name = spec.name;
+          root.position.set(spec.x, key === 'bridge' ? 0 : towerY, spec.z); root.rotation.y = spec.rotY;
+          root.traverse((o) => { if (!o.isMesh || !o.material) return; const c = o.material.color ? o.material.color.toArray() : [0.5, 0.5, 0.5]; o.material = nightMat(c, KIND_OF(o.material.name || '', key)); });
+          (key === 'skytower' ? tower : scene).add(root); landmarks.loaded.push(key);
+        } catch (e) { landmarks.failed.push(key); console.warn('Landmark model unavailable:', key, e?.message || e); if (key === 'skytower') partsTower(); }
+      }));
+    } catch (e) { console.warn('Landmark loader unavailable', e?.message || e); partsTower(); }
+  })();
+  // road lamps along the bridge deck, on the model's own axis (bridgeDeckAt gives the roadway height)
   {
-    const south = toWorld(-36.8358, 174.7458), north = toWorld(-36.8261, 174.7462), dx = north.x - south.x, dz = north.z - south.z, L = Math.hypot(dx, dz);
-    const bridge = new T.Group(); bridge.position.set((south.x + north.x) / 2, 0, (south.z + north.z) / 2); bridge.rotation.y = Math.atan2(dx, dz);
-    const steel = new T.MeshBasicMaterial({ color: '#10141a' }), deckY = (t) => 14 + Math.sin(t * Math.PI) * 29;
-    const segs = 28; for (let i = 0; i < segs; i++) {
-      const t0 = i / segs, t1 = (i + 1) / segs, z0 = (t0 - 0.5) * L, z1 = (t1 - 0.5) * L, y0 = deckY(t0), y1 = deckY(t1);
-      const m = new T.Mesh(new T.BoxGeometry(24, 2.8, Math.hypot(z1 - z0, y1 - y0) + 0.6), steel); m.position.set(0, (y0 + y1) / 2, (z0 + z1) / 2); m.rotation.x = -Math.atan2(y1 - y0, z1 - z0); bridge.add(m);
-    }
-    for (const f of [0.16, 0.33, 0.67, 0.84]) for (const px of [-8.5, 8.5]) { const py = deckY(f), m = new T.Mesh(new T.BoxGeometry(3.4, py, 5.2), steel); m.position.set(px, py / 2 - 1.5, (f - 0.5) * L); bridge.add(m); }
-    const span = L * 0.29, lp = [];
-    const archY = (a) => deckY(0.5) - 6 + Math.sin(a * Math.PI) * 27;
-    for (const side of [-9, 9]) for (let i = 0; i < 18; i++) {
-      const a0 = i / 18, a1 = (i + 1) / 18, z0 = (a0 - 0.5) * span, z1 = (a1 - 0.5) * span, y0 = archY(a0), y1 = archY(a1);
-      const m = new T.Mesh(new T.BoxGeometry(1.6, 2.2, Math.hypot(z1 - z0, y1 - y0) + 0.4), steel); m.position.set(side, (y0 + y1) / 2, (z0 + z1) / 2); m.rotation.x = -Math.atan2(y1 - y0, z1 - z0); bridge.add(m);
-      const hz = (z0 + z1) / 2, hy = (y0 + y1) / 2, dy = deckY(0.5 + hz / L), hang = new T.Mesh(new T.BoxGeometry(0.5, Math.abs(hy - dy), 0.5), steel); hang.position.set(side, (hy + dy) / 2, hz); bridge.add(hang);
-      lp.push(side, y0 + 1.4, z0);
-    }
-    // road lamps along the deck, and the arch picked out in light
-    for (let i = 0; i <= 90; i++) { const t = i / 90; for (const px of [-11.5, 11.5]) lp.push(px, deckY(t) + 9, (t - 0.5) * L); }
-    const kinds = new Float32Array(lp.length / 3); for (let i = 0; i < kinds.length; i++) kinds[i] = i < 36 ? 1 : 0;
-    const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(lp, 3)); lg.setAttribute('kind', new T.Float32BufferAttribute(kinds, 1));
+    const b = LANDMARKS.bridge, ux = Math.cos(b.rotY), uz = -Math.sin(b.rotY), lp = [];
+    for (let s = -500; s <= 500; s += 11) for (const t of [-15.5, 15.5]) { const x = b.x + s * ux - t * uz, z = b.z + s * uz + t * ux, y = bridgeDeckAt(b.x + s * ux, b.z + s * uz); if (y != null) lp.push(x, y + 8.5, z); }
+    const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(lp, 3));
     const lm = new T.Points(lg, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-      vertexShader: 'attribute float kind; varying float vK; void main(){ vK = kind; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(2200.0 / -mv.z, 2.0, 10.0); }',
-      fragmentShader: 'varying float vK; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float a = exp(-d * d * 4.0); gl_FragColor = vec4(mix(vec3(3.2, 2.0, 0.9), vec3(1.0, 1.9, 3.6), vK) * a, a); }' }));
-    lm.frustumCulled = false; bridge.add(lm); bridge.name = 'Auckland_Harbour_Bridge'; scene.add(bridge);
+      vertexShader: 'void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(1800.0 / -mv.z, 1.5, 7.0); }',
+      fragmentShader: 'void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float a = exp(-d * d * 5.0); gl_FragColor = vec4(vec3(2.6, 1.7, 0.85) * a, a); }' }));
+    lm.frustumCulled = false; lm.name = 'harbour_bridge_lamps'; scene.add(lm);
   }
 
   // ------------------------------------------------------------------------------------------ lamps along the water's edge, red lights on tall roofs
@@ -306,8 +330,8 @@ export function createCity({ renderer, scene, terrain, phone = false, reflect = 
         vec2 w = normalize(uWind + vec2(0.001, 0.0)), c = vec2(-w.y, w.x);
         vec2 s = (texture2D(uWaves, p / 190.0 + w * t * 0.012).xy - 0.5) * 0.05;
         s += (texture2D(uWaves, p / 61.0 + (w + c * 0.3) * t * 0.03).xy - 0.5) * 0.07;
-        s += (texture2D(uWaves, p.yx / 17.0 + (w - c * 0.4) * t * 0.07).xy - 0.5) * 0.08 * mix(0.35, 1.0, fine);
-        s += (texture2D(uWaves, p / 4.3 - w * t * 0.16).xy - 0.5) * 0.07 * fine;
+        s += (texture2D(uWaves, p.yx / 17.0 + (w - c * 0.4) * t * 0.07).xy - 0.5) * 0.06 * mix(0.35, 1.0, fine);
+        s += (texture2D(uWaves, p / 4.3 - w * t * 0.16).xy - 0.5) * 0.03 * fine;
         return s * uRough;
       }
       void main(){
@@ -323,7 +347,7 @@ export function createCity({ renderer, scene, terrain, phone = false, reflect = 
           // neighbouring facets a metre or so apart: together they draw the streak instead of a speckle
           float k = float(i) - 2.0; vec2 sj = slope(vW.xz + vh * k * (1.1 + dist * 0.002) + vec2(k * 0.7, -k * 0.4), uTime, fine);
           float al = dot(sj, vh), ac = dot(sj, vec2(-vh.y, vh.x));
-          vec4 uv = vUv; uv.y += al * 2.0 / uFov * uv.w; uv.x += ac * 0.7 / uFov * uv.w;
+          vec4 uv = vUv; uv.y += al * 2.4 / uFov * uv.w; uv.x += ac * 0.35 / uFov * uv.w;
           vec2 p = uv.xy / uv.w; float inside = step(0.0, p.x) * step(p.x, 1.0) * step(0.0, p.y) * step(p.y, 1.0);
           refl += texture2D(tDiffuse, clamp(p, 0.001, 0.999)).rgb * mix(0.3, 1.0, inside); wsum += 1.0;
         }
@@ -339,7 +363,7 @@ export function createCity({ renderer, scene, terrain, phone = false, reflect = 
           vec3 L = uGladePos[i] - vW; float dl = length(L) + 1.0; vec3 H = normalize(L / dl + V);
           glit += uGladeCol[i] * pow(max(dot(n, H), 0.0), 420.0) * 2.2e6 / (dl * dl + 2.2e6);
         }
-        vec3 col = deep + spill * 0.014 + refl * max(fres, 0.06) * uMirror * 1.6 + glit * (0.35 + fres);
+        vec3 col = deep + spill * 0.03 + refl * max(fres, 0.08) * uMirror * 1.7 + glit * (0.5 + fres) * 1.4;
         // a touch of sky sheen where the mirror is off (phones)
         col += (1.0 - uMirror) * (vec3(0.02, 0.02, 0.03) * fres + spill * 0.06 * fres);
         gl_FragColor = vec4(col, 1.0);
@@ -356,7 +380,7 @@ export function createCity({ renderer, scene, terrain, phone = false, reflect = 
   sea.rotation.x = -Math.PI / 2; sea.position.y = 0; sea.name = 'Waitemata'; scene.add(sea);
 
   return {
-    flash, glade, uTime, uCloud, uGlow, uTower, sky, ground, buildings, tower, sea, water: sea.material.uniforms,
+    flash, glade, uTime, uCloud, uGlow, uTower, sky, ground, buildings, tower, landmarks, sea, water: sea.material.uniforms,
     setCamera(camera) { sky.position.copy(camera.position); sea.material.uniforms.uFov.value = camera.fov * Math.PI / 180; },
   };
 }

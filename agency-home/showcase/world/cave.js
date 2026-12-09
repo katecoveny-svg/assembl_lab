@@ -8,10 +8,10 @@ import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 import { mergeGeometries } from '/pavilion/vendor/BufferGeometryUtils.js';
 const {
   Fn, uniform, attribute, instancedBufferAttribute, float, vec3, vec4, positionLocal, normalLocal, uv, sin, cos, mix, max, min, clamp,
-  smoothstep, exp, pow, length, normalize, dot, abs, mx_noise_float, mx_noise_vec3, time, fract
+  smoothstep, exp, pow, length, normalize, dot, abs, mx_noise_float, mx_noise_vec3, time, fract, texture
 } = THREE.TSL;
 
-export function buildCave({ low = false } = {}) {
+export function buildCave({ low = false, tex = null } = {}) {
   // ---------- noise (CPU), from main.js ----------
   function h3(x, y, z) { let n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - Math.floor(n); }
   function vnoise(x, y, z) {
@@ -125,15 +125,41 @@ export function buildCave({ low = false } = {}) {
         p.addScaledVector(inward, 0.06);
         const br = 0.35 + 0.65 * Math.pow(rnd(), 1.6);
         P.push(p.x, p.y, p.z); A.push(br, (cl % 97) / 97, rnd(), s);
-        const nt = rnd() < (low ? 0.15 : 0.3) ? 1 : 0;
+        // snares: each larva lets down a curtain of silk threads beaded with droplets (Waitomo threads run to ~40 cm).
+        // Densest over the opening stretch of the ride, where the first frame looks up into the colony.
+        const near = smooth(0.36, 0.5, s) * (1 - smooth(0.6, 0.7, s));
+        const nt = rnd() < (low ? 0.22 + 0.4 * near : 0.4 + 0.45 * near) ? 1 + Math.floor(rnd() * (low ? 1.6 : 2.6) * (0.5 + near)) : 0;
         for (let t = 0; t < nt; t++) {
-          const ox = (rnd() - 0.5) * 0.05, oz = (rnd() - 0.5) * 0.05, L = 0.03 + 0.22 * Math.pow(rnd(), 2.2);
+          const ox = (rnd() - 0.5) * 0.07, oz = (rnd() - 0.5) * 0.07, L = 0.04 + (0.16 + 0.26 * near) * Math.pow(rnd(), 1.5);
           const x = p.x + ox, z = p.z + oz;
           TH.push(x, p.y, z, x, p.y - L, z); TA.push(0, br, 1, br);
-          const nb = 1 + Math.floor(L * 14);
+          const nb = 1 + Math.floor(L * (low ? 12 : 18));
           for (let b = 0; b < nb; b++) { const f = (b + 0.5 + (rnd() - 0.5) * 0.6) / nb; BP.push(x, p.y - L * f, z); BA.push(f, br * (0.6 + rnd() * 0.6), rnd(), 0); }
         }
         placed++;
+      }
+    }
+    // the opening colony: the grotto roof over the first frame is crowded, as in the real Waitomo grotto, in patches that
+    // follow the damp seams, every larva with its curtain of snares
+    const NC = low ? 8000 : 12000;
+    for (let pc = 0, made = 0; made < NC && pc < 400; pc++) {
+      const s0 = 0.45 + rnd() * 0.17, th0 = Math.PI / 2 + (rnd() - 0.5) * 1.35, ang = rnd() * 6.2832, k = 20 + Math.floor(rnd() * 70);
+      for (let m = 0; m < k && made < NC; m++) {
+        const along = (rnd() - 0.5) * 1.6, across = (rnd() - 0.5) * 0.35 * (0.4 + rnd());
+        const s = s0 + (Math.cos(ang) * along - Math.sin(ang) * across) / LEN, th = th0 + (Math.sin(ang) * along + Math.cos(ang) * across) / 6;
+        if (th < 0.4 || th > Math.PI - 0.4) continue;
+        const F = frame(s), p = surface(s, th, F);
+        if (p.y < 1.6) continue;
+        const inward = new THREE.Vector3(F.c.x, p.y - 0.5, F.c.z).sub(p).normalize(); p.addScaledVector(inward, 0.05);
+        const br = 0.45 + 0.55 * Math.pow(rnd(), 1.4);
+        P.push(p.x, p.y, p.z); A.push(br, (pc % 97) / 97, rnd(), s); placed++; made++;
+        const nt = rnd() < (low ? 0.5 : 0.75) ? 1 + Math.floor(rnd() * (low ? 2 : 3)) : 0;
+        for (let t = 0; t < nt; t++) {
+          const ox = (rnd() - 0.5) * 0.06, oz = (rnd() - 0.5) * 0.06, L = 0.06 + 0.36 * Math.pow(rnd(), 1.4), x = p.x + ox, z = p.z + oz;
+          TH.push(x, p.y, z, x, p.y - L, z); TA.push(0, br, 1, br);
+          const nb = 2 + Math.floor(L * (low ? 10 : 16));
+          for (let b = 0; b < nb; b++) { const f = (b + 0.5 + (rnd() - 0.5) * 0.6) / nb; BP.push(x, p.y - L * f, z); BA.push(f, br * (0.6 + rnd() * 0.6), rnd(), 0); }
+        }
       }
     }
     const NS1 = Math.floor(N * 0.35);
@@ -151,7 +177,7 @@ export function buildCave({ low = false } = {}) {
   const U = {
     cam: uniform(new THREE.Vector3()),                 // camera in cave space
     entr: uniform(new THREE.Vector3(0, 2.5, 9)),       // the daylight at the mouth, cave space
-    glow: uniform(new THREE.Color(0.20, 0.72, 1.0)),
+    glow: uniform(new THREE.Color(0.16, 0.86, 0.95)),   // titiwai blue-green
     day: uniform(new THREE.Color(0.85, 0.92, 0.86)),   // daylight colour at the mouth (from the rig)
     dayK: uniform(1), gain: uniform(1), px: uniform(1), cap: uniform(9), fade: uniform(1), dpr: uniform(1),
   };
@@ -162,27 +188,38 @@ export function buildCave({ low = false } = {}) {
     const P = positionLocal, cen = attribute('aCen', 'vec4'), cam = mirror ? U.cam.mul(vec3(1, -1, 1)) : U.cam;
     let n = normalize(normalLocal);
     const q = P.mul(3.1);
-    n = normalize(n.sub(mx_noise_vec3(q).mul(0.09)));
+    n = normalize(n.sub(mx_noise_vec3(q).mul(0.06)));
+    // CC0 limestone (ambientCG Rock023), triplanar: its colour breaks up the strata and its normal map gives the rock grain
+    let texCol = vec3(1.0);
+    if (tex) {
+      const w0 = pow(abs(n), vec3(4.0)), w = w0.div(w0.x.add(w0.y).add(w0.z));
+      const S = 0.42;
+      const tri = (t) => texture(t, P.zy.mul(S)).rgb.mul(w.x).add(texture(t, P.xz.mul(S)).rgb.mul(w.y)).add(texture(t, P.xy.mul(S)).rgb.mul(w.z));
+      texCol = tri(tex.col);
+      const tX = texture(tex.nrm, P.zy.mul(S)).rgb.mul(2.0).sub(1.0), tY = texture(tex.nrm, P.xz.mul(S)).rgb.mul(2.0).sub(1.0), tZ = texture(tex.nrm, P.xy.mul(S)).rgb.mul(2.0).sub(1.0);
+      n = normalize(n.add(vec3(0.0, tX.y, tX.x).mul(w.x).add(vec3(tY.x, 0.0, tY.y).mul(w.y)).add(vec3(tZ.x, tZ.y, 0.0).mul(w.z)).mul(0.9)));
+    }
     const f01 = (v) => v.mul(0.5).add(0.5);
     const strata = mix(float(0.5), sin(P.y.mul(5.0).add(f01(mx_noise_float(P.mul(0.45))).mul(11.0))).mul(0.5).add(0.5), 0.45);
     const streak = f01(mx_noise_float(vec3(P.x.mul(4.0), P.y.mul(0.35), P.z.mul(4.0))));
     let lime = mix(vec3(0.50, 0.47, 0.42), vec3(0.66, 0.62, 0.55), strata);
     lime = mix(lime, vec3(0.78, 0.70, 0.58), smoothstep(0.55, 0.75, streak).mul(0.6));
     lime = lime.mul(f01(mx_noise_float(P.mul(1.7))).mul(0.5).add(0.65));
+    lime = lime.mul(texCol.mul(1.6).add(0.12));
     const wl = smoothstep(1.1, 0.0, P.y);
     lime = mix(lime, vec3(0.07, 0.065, 0.055), wl.mul(0.85));
     const mossy = smoothstep(16.0, 3.0, length(P.sub(U.entr))).mul(smoothstep(0.35, 0.6, f01(mx_noise_float(P.mul(2.3)))));
     lime = mix(lime, vec3(0.06, 0.105, 0.04), mossy.mul(0.7));
-    const wet = clamp(smoothstep(0.45, 0.7, streak).mul(0.9).add(0.35).add(wl), 0.0, 1.0);
+    const wet = clamp(smoothstep(0.45, 0.7, streak).mul(0.9).add(0.35).add(wl.mul(1.4)), 0.0, 1.0);
     const V = normalize(cam.sub(P));
     const s = cen.w;
     const glow = smoothstep(0.12, 0.34, s).mul(float(1.0).sub(smoothstep(0.95, 1.0, s))).mul(0.85).add(0.15);
     const Lg = normalize(cen.xyz.sub(P)), dg = length(cen.xyz.sub(P));
     const diff = max(dot(n, Lg), 0.0).mul(0.75).add(max(n.y.negate(), 0.0).mul(0.25));
-    let col = lime.mul(U.glow).mul(diff).mul(glow).mul(float(0.075).div(dg.mul(0.08).add(1.0)));
+    let col = lime.mul(U.glow).mul(diff).mul(glow).mul(float(0.085).div(dg.mul(0.075).add(1.0)));
     const Hh = normalize(Lg.add(V));
     const sp = pow(max(dot(n, Hh), 0.0), mix(18.0, 140.0, wet));
-    col = col.add(U.glow.mul(sp).mul(wet).mul(glow).mul(0.10));
+    col = col.add(U.glow.mul(sp).mul(wet).mul(glow).mul(0.16));
     const rim = pow(float(1.0).sub(max(dot(n, V), 0.0)), 4.0).mul(smoothstep(-0.2, 0.6, dot(n, Lg)));
     col = col.add(U.glow.mul(rim).mul(glow).mul(wet.add(0.3)).mul(0.09));
     const LeV = U.entr.sub(P), de = length(LeV), Le = LeV.div(de);
@@ -247,7 +284,7 @@ export function buildCave({ low = false } = {}) {
   thrMat.colorNode = Fn(() => {
     const a = attribute('aT', 'vec2'), d = length(U.cam.sub(positionLocal));
     const f = float(1.0).sub(a.x), w = f.mul(f).mul(0.85).add(0.15);
-    return U.glow.mul(w).mul(a.y).mul(0.10).mul(smoothstep(9.0, 2.0, d)).mul(U.fade);
+    return U.glow.mul(w).mul(a.y).mul(0.42).mul(smoothstep(13.0, 1.5, d)).mul(U.fade).mul(U.gain.mul(0.45));
   })();
   const threads = new THREE.LineSegments(thrGeo, thrMat); threads.frustumCulled = false;
   const beadPos = new THREE.InstancedBufferAttribute(new Float32Array(G.BP), 3);
@@ -255,10 +292,10 @@ export function buildCave({ low = false } = {}) {
   const beadMat = new THREE.PointsNodeMaterial({ sizeAttenuation: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   beadMat.alphaToCoverage = false;
   { const ip = instancedBufferAttribute(beadPos), ia = instancedBufferAttribute(beadA), d = max(length(ip.sub(U.cam)), 0.05);
-    const sz = min(U.px.mul(5.6).div(d), U.cap.mul(0.6));
+    const sz = min(U.px.mul(6.5).div(d), U.cap.mul(0.7));
     beadMat.positionNode = ip; beadMat.sizeNode = max(sz, 1.8).div(U.dpr);
     const glint = pow(sin(ia.z.mul(60.0).add(d.mul(3.0)).add(time.mul(0.3))).mul(0.5).add(0.5), 6.0).mul(0.65).add(0.35);
-    const vB = smoothstep(0.6, 1.8, d).mul(ia.y).mul(float(1.0).sub(ia.x.mul(0.75))).mul(glint).mul(clamp(sz.div(1.2), 0.2, 1.0)).mul(smoothstep(12.0, 3.0, d));
+    const vB = smoothstep(0.6, 1.8, d).mul(ia.y).mul(float(1.0).sub(ia.x.mul(0.75))).mul(glint).mul(clamp(sz.div(1.2), 0.2, 1.0)).mul(smoothstep(15.0, 2.0, d));
     beadMat.colorNode = Fn(() => { const c = uv().mul(2.0).sub(1.0), r2 = dot(c, c); return mix(U.glow, vec3(0.8, 1.0, 1.0), 0.4).mul(exp(r2.mul(-7.0))).mul(vB).mul(4.5).mul(U.fade); })(); }
   const beads = new THREE.Sprite(beadMat); beads.count = G.BP.length / 3; beads.frustumCulled = false;
 

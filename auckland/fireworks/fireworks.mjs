@@ -57,69 +57,91 @@ void main(){
   // close up a star is not a dinner plate: its glare grows more slowly than its disc
   float hi = 3.2 * uPx; if (px > hi) { b *= (hi * hi) / (px * px) * (px / hi); px = hi + (px - hi) * 0.25; }
   gl_PointSize = clamp(px, lo, 64.0 * uPx);
-  vCol = col * b * mix(0.42, 0.3, step(3.5, kind) * step(kind, 4.5)); vSoft = kind > 3.5 && kind < 4.5 ? 1.0 : 0.0;
+  vCol = col * b * mix(mix(0.42, 0.75, step(0.5, kind) * step(kind, 3.5)), 0.3, step(3.5, kind) * step(kind, 4.5)); // glitter and embers: the hanging sparkle of a willow's tail vSoft = kind > 3.5 && kind < 4.5 ? 1.0 : 0.0;
 }`;
 const FRAG = `
 varying vec3 vCol; varying float vSoft;
 void main(){
   vec2 q = gl_PointCoord - 0.5; float r2 = dot(q, q) * 4.0; if (r2 > 1.0) discard;
-  float a = mix(exp(-r2 * 5.5), exp(-r2 * 2.6) * max(0.0, 1.0 - r2), clamp(vSoft, 0.0, 1.0));
+  float a = mix(exp(-r2 * 7.5), exp(-r2 * 2.6) * max(0.0, 1.0 - r2), clamp(vSoft, 0.0, 1.0)); // crisp points
   gl_FragColor = vec4(vCol * a, 1.0);
 }`;
 
 
-// Stars are drawn as thin streaks: a quad stretched from where the star was a moment ago to where it is now, so a
-// shell reads as hundreds of fine lines flying outward, not a ball of dots.
+// Stars are drawn as curved trails: a ribbon of SEG pieces that follows the star's own closed-form path back in time, so
+// a trail bends where the star slows and gravity takes it (willows droop, peonies stay straight). The head is a small
+// hot core, the trail behind it tapers, cools and sparkles. Widths are in real screen pixels, never smeared: the glow
+// comes from a tight bloom on HDR values, not from fat sprites.
+export const SEG = 8;
 const STREAK_VERT = `
 attribute vec3 aOrigin; attribute vec3 aVel; attribute vec2 aTime; attribute vec3 aCol1; attribute vec3 aCol2; attribute vec4 aPhys; attribute vec2 aKind; attribute vec2 aParent;
-uniform float uT; uniform float uScale; uniform vec3 uWind; uniform float uHaze; uniform float uPx; uniform vec2 uRes; uniform float uLoop;
-varying vec3 vCol; varying vec2 vQ;
+uniform float uT; uniform float uScale; uniform vec3 uWind; uniform float uHaze; uniform float uPx; uniform vec2 uRes; uniform float uLoop; uniform float uTrailK;
+varying vec3 vCol; varying float vAlong; varying float vAcross; varying float vTaper; varying float vLen; varying float vCore; varying float vSeed; varying float vKind; varying float vTW;
 float hash(float n){ return fract(sin(n) * 43758.5453123); }
 vec3 place(float age, float k, vec3 vt, vec3 carried) { float e = (1.0 - exp(-k * age)) / k; return aOrigin + carried + (aVel - vt) * e + vt * age; }
+vec2 scr(vec4 c) { return c.xy / c.w * uRes * 0.5; }
 void main(){
   float kind = aKind.x, seed = aKind.y, life = aTime.y, age = uT - aTime.x;
   if (age < 0.0) age += uLoop;                                // born near the end of the previous run
-  vCol = vec3(0.0); vQ = position.xy;
+  vCol = vec3(0.0); vAlong = 0.0; vAcross = 0.0; vTaper = 1.0; vLen = 1.0; vCore = 1.0; vSeed = seed; vKind = kind; vTW = 0.0;
   if (age < 0.0 || age > life) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float k = aPhys.x; vec3 vt = uWind + vec3(0.0, -9.81 * aPhys.y / k, 0.0);
   vec3 carried = uWind * (aParent.x - (1.0 - exp(-aParent.y * aParent.x)) / aParent.y);
-  float back = min(age, aPhys.w * 7.0);                       // how far back in time the streak reaches
-  vec4 c1 = projectionMatrix * viewMatrix * vec4(place(age, k, vt, carried), 1.0);
-  vec4 c0 = projectionMatrix * viewMatrix * vec4(place(age - back, k, vt, carried), 1.0);
-  if (c1.w < 1.0 || c0.w < 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-  vec2 s1 = c1.xy / c1.w * uRes * 0.5, s0 = c0.xy / c0.w * uRes * 0.5;
-  float x = age / life;
-  // colour: white-hot at the break, settling quickly to the star's own colour, then towards its ember colour
-  float peak = max(aCol1.r, max(aCol1.g, aCol1.b));
-  vec3 col = mix(mix(aCol1, vec3(1.0, 0.94, 0.82) * peak, 0.45), aCol1, smoothstep(0.02, 0.2, age));
-  col = mix(col, aCol2, smoothstep(0.45, 1.0, x));
-  float b = (1.0 - x * x * x) * smoothstep(0.0, 0.1, age + step(4.5, kind) * 0.2);
-  float low = min(aCol1.r, min(aCol1.g, aCol1.b)); b *= mix(0.5, 1.0, (peak - low) / max(peak, 0.001)); // white stars are the brightest: hold them back so they stay streaks
-  b *= 0.5 + 0.95 * hash(seed * 7.31);                         // no two stars burn alike
-  b *= 0.86 + 0.28 * hash(seed * 31.0 + floor(uT * 30.0));     // and each one flickers
-  float size = aPhys.z;
-  if (kind > 4.5) { b *= 0.8 + 0.4 * hash(seed * 91.0 + floor(uT * 40.0)); }
-  else if (kind > 1.5 && kind < 2.5) { float ph = fract(uT * (5.0 + seed * 3.0) + seed * 7.0); b = (1.0 - x * x) * smoothstep(0.8, 0.9, ph) * 1.0; }
-  float d = c1.w;
-  float raw = size * uScale / d * 0.42, lo = 0.85 * uPx, w = clamp(raw, lo, 2.3 * uPx);
-  b *= min(1.0, pow(max(raw / lo, 0.0), 1.3));
-  // seen through smoke: dimmer, warmer, a little wider
-  col = mix(col, vec3(dot(col, vec3(0.3, 0.5, 0.2))) * vec3(1.0, 0.8, 0.62), uHaze * 0.65) * (1.0 - uHaze * 0.8); w *= 1.0 + uHaze * 0.8;
-  vec2 dir = s1 - s0; float len = length(dir); dir = len > 0.001 ? dir / len : vec2(0.0, 1.0);
+  mat4 pv = projectionMatrix * viewMatrix;
+  float back = min(age * 0.62, aPhys.w * uTrailK);            // how far back in time the trail reaches (never back to the break: a shell opens hollow)
+  vec4 cH = pv * vec4(place(age, k, vt, carried), 1.0), cT = pv * vec4(place(age - back, k, vt, carried), 1.0);
+  if (cH.w < 1.0 || cT.w < 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  vec2 sH = scr(cH), sT = scr(cT); float len = max(length(sH - sT), 0.001);
+  // this vertex: s = 0 at the tail end, 1 at the head; the cap column (position.z = 1) reaches past the head
+  float s = clamp(position.x, 0.0, 1.0), cap = position.z;
+  float ts = age - back * (1.0 - s), dt = max(back / ${SEG}.0, 0.004);
+  vec4 c0 = pv * vec4(place(ts, k, vt, carried), 1.0), c1 = pv * vec4(place(s > 0.5 ? ts - dt : ts + dt, k, vt, carried), 1.0);
+  vec2 p0 = scr(c0), p1 = scr(c1); vec2 dir = s > 0.5 ? p0 - p1 : p1 - p0; float dl = length(dir); dir = dl > 0.0005 ? dir / dl : normalize(sH - sT + vec2(0.0, 0.0001));
   vec2 nrm = vec2(-dir.y, dir.x);
-  vec2 p = mix(s0 - dir * w, s1 + dir * w, position.x) + nrm * position.y * w;
-  float cw = mix(c0.w, c1.w, position.x), cz = mix(c0.z / c0.w, c1.z / c1.w, position.x);
+  float x = clamp(age / life, 0.0, 1.0);
+  // colour: white-hot at the break, settling to the star's own colour, then towards its ember colour
+  float peak = max(aCol1.r, max(aCol1.g, aCol1.b));
+  vec3 col = mix(mix(aCol1, vec3(1.0, 0.95, 0.86) * peak, 0.3), aCol1, smoothstep(0.03, 0.2, age));
+  col = mix(col, aCol2, smoothstep(0.5, 1.0, x));
+  float b = (1.0 - x * x * x) * smoothstep(0.04, 0.32, age + step(4.5, kind) * 0.3); // lit as the shell opens: no white disc at the break
+  // a fresh shell's stars all sit in one small ball: hold them back until they have spread, so a break never reads as a disc
+  float spreadF = 1.0 - exp(-k * age); b *= mix(1.0, smoothstep(0.16, 0.62, spreadF), step(kind, 0.5) * step(30.0, length(aVel)));
+  float low = min(aCol1.r, min(aCol1.g, aCol1.b)); b *= mix(0.42, 1.0, clamp((peak - low) / max(peak, 0.001) * 1.6, 0.0, 1.0)); // white and silver stars are the brightest: hold them back so a silver shell stays a shell of points
+  b *= 0.62 + 0.76 * hash(seed * 7.31);                       // no two stars burn alike
+  b *= 0.84 + 0.32 * hash(seed * 31.0 + floor(uT * 30.0));    // and each one flickers
+  if (kind > 4.5) { b *= 0.8 + 0.4 * hash(seed * 91.0 + floor(uT * 40.0)); }
+  else if (kind > 1.5 && kind < 2.5) { float ph = fract(uT * (5.0 + seed * 3.0) + seed * 7.0); b = (1.0 - x * x) * smoothstep(0.8, 0.9, ph); }
+  float d = cH.w, raw = aPhys.z * uScale / d * 0.5, lo = 0.8 * uPx, w = clamp(raw, lo, 2.4 * uPx);
+  b *= min(1.0, pow(clamp(raw / lo, 0.0, 1.0), 1.3));        // smaller than a pixel: keep its light, not its size
+  // seen through smoke: dimmer, warmer, a little wider
+  col = mix(col, vec3(dot(col, vec3(0.3, 0.5, 0.2))) * vec3(1.0, 0.8, 0.62), uHaze * 0.65) * (1.0 - uHaze * 0.8); w *= 1.0 + uHaze * 0.6;
+  float taper = w * (0.28 + 0.72 * s * s), hw = cap > 0.5 || s > 0.999 ? w * 2.6 : max(taper * 1.6, w * 0.9 * s);
+  vec2 p = p0 + nrm * position.y * hw + dir * cap * w * 2.6;
+  vAlong = (1.0 - s) * len - cap * w * 2.6; vAcross = position.y * hw; vTaper = taper; vLen = len; vCore = w * 0.95;
+  vTW = clamp((len - w) / (w * 3.0), 0.0, 1.0); // a star barely moving has no trail to draw: only its core (no box of ribbon)
+  float cw = mix(cT.w, cH.w, s), cz = c0.z / c0.w;
   gl_Position = vec4(p / (uRes * 0.5) * cw, cz * cw, cw);
-  // a long streak spreads the same light along its length
-  vCol = col * b * (0.7 / (1.0 + len / (w * 6.0)) + 0.42);
+  // the same light spread along a long trail: a long trail is fainter per pixel
+  vCol = col * b * (0.55 + 0.9 / (1.0 + len / (w * 10.0)));
 }`;
 const STREAK_FRAG = `
-varying vec3 vCol; varying vec2 vQ;
+uniform float uT;
+varying vec3 vCol; varying float vAlong; varying float vAcross; varying float vTaper; varying float vLen; varying float vCore; varying float vSeed; varying float vKind; varying float vTW;
+float hash(float n){ return fract(sin(n) * 43758.5453123); }
 void main(){
-  float qx = clamp(vQ.x, 0.0, 1.0), qy = clamp(vQ.y, -1.0, 1.0);   // clamped: see the shader rule at the top
-  float across = exp(-qy * qy * 3.2);
-  float along = pow(qx, 1.7) * (1.0 - smoothstep(0.9, 1.0, qx) * 0.5);
-  gl_FragColor = vec4(vCol * across * along * 1.25, 1.0);
+  // every value fed to pow() is clamped first (see the shader rule at the top)
+  float tail01 = clamp(1.0 - vAlong / max(vLen, 0.001), 0.0, 1.0);
+  float across = clamp(abs(vAcross) / max(vTaper, 0.05), 0.0, 8.0);
+  float ahead = step(0.0, vAlong);
+  float trail = ahead * exp(-across * across * 2.2) * pow(tail01, 1.6) * clamp(vTW, 0.0, 1.0);
+  // sparkle: bright grains that run down the trail (stronger on glitter and comet tails)
+  float g = hash(floor(vAlong / 2.6) + floor(vSeed * 997.0) + floor(uT * 22.0) * 13.0);
+  float spark = mix(0.7, 0.35 + 1.5 * step(0.62, g), clamp(step(0.5, vKind) + 0.35, 0.0, 1.0));
+  float r = length(vec2(vAlong, vAcross)) / max(vCore, 0.3);
+  float core = exp(-r * r * 1.6);
+  float hot = core * core;
+  vec3 c = vCol * (trail * 0.7 * spark + core * 1.5) + vec3(1.0, 0.97, 0.92) * hot * max(vCol.r, max(vCol.g, vCol.b)) * 0.25;
+  gl_FragColor = vec4(c, 1.0);
 }`;
 
 const SMOKE_VERT = `
@@ -157,17 +179,25 @@ void main(){
   gl_FragColor = vec4(vec3(0.72, 0.7, 0.7) * vLight * (0.65 + 0.7 * n), clamp(a, 0.0, 1.0));
 }`;
 
-export function createFireworks(show, { scene, cityFlash, glade = null, trail = 8 }) {
+// the ribbon: SEG + 1 columns along the trail and one cap column past the head, two vertices across each
+const RIBBON = (() => {
+  const pos = [], idx = [], cols = SEG + 2;
+  for (let i = 0; i < cols; i++) { const cap = i === cols - 1 ? 1 : 0, s = cap ? 1 : i / SEG; pos.push(s, -1, cap, s, 1, cap); }
+  for (let i = 0; i < cols - 1; i++) { const a = i * 2; idx.push(a, a + 2, a + 3, a, a + 3, a + 1); }
+  return { pos, idx };
+})();
+
+export function createFireworks(show, { scene, cityFlash, glade = null, trail = 8, trailK = 12 }) {
   // uLoop: the show's length when it loops (0 to play it once)
   const u = { uT: { value: 0 }, uScale: { value: 800 }, uTrail: { value: trail }, uWind: { value: new T.Vector3() }, uHaze: { value: 0 }, uPx: { value: 1 }, uLoop: { value: show.duration } };
-  u.uRes = { value: new T.Vector2(1, 1) };
+  u.uRes = { value: new T.Vector2(1, 1) }; u.uTrailK = { value: trailK };
   const starMat = new T.ShaderMaterial({ uniforms: u, vertexShader: STREAK_VERT, fragmentShader: STREAK_FRAG, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
   const dustMat = new T.ShaderMaterial({ uniforms: { ...u, uTrail: { value: 1 } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
   const group = new T.Group(); group.name = 'fireworks';
   function build(chunks, quad, mat) {
     return chunks.map((c) => {
       const g = new T.InstancedBufferGeometry(); g.instanceCount = c.count;
-      if (quad) { g.setAttribute('position', new T.Float32BufferAttribute([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); }
+      if (quad) { g.setAttribute('position', new T.Float32BufferAttribute(RIBBON.pos, 3)); g.setIndex(RIBBON.idx); }
       else { g.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(3), 3)); g.setAttribute('aTrail', new T.Float32BufferAttribute(new Float32Array(1), 1)); }
       const ib = new T.InstancedInterleavedBuffer(c.data, STRIDE, 1);
       const A = (name, size, off) => g.setAttribute(name, new T.InterleavedBufferAttribute(ib, size, off));

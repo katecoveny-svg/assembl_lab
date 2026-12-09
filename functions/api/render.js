@@ -36,33 +36,31 @@
 // models. Without the drawing the request is as before. The photo is then checked offline against the same drawing
 // (tools/film/geocheck.mjs): this endpoint makes no claim that the photo matches.
 
-export const RENDER_PROMPTS = "2026-11-23b";
+export const RENDER_PROMPTS = "2026-12-09a";
 export const MAX_BODY = 5_000_000;
 export const MAX_IMAGE = 4_000_000;
 /** the line drawing is a small PNG (black lines on white): 1.5 MB decoded at most */
 export const MAX_LINE = 1_500_000;
 export const SETTING_MAX = 120;
+export const MAX_FINISHES = 6;
+export const FINISH_SURFACE_MAX = 32;
+export const FINISH_LABEL_MAX = 64;
 export const TIMES = ["morning", "midday", "golden", "overcast"];
 export const SEASONS = ["summer", "winter"];
-// 'finest' (feat/photoreal-render-button): the "Make photoreal still + film" button's quality mode. Google's image docs
-// (aistudio.google.com/docs/image-generation.md, read 23 Nov 2026) list Nano Banana Pro (gemini-3-pro-image) as "the premium
-// choice for complex visual tasks", with thinking always on, at 1K, 2K or 4K; 4K is the largest size it makes. So 'finest' is
-// that model at 4K. Override with RENDER_GEMINI_FINEST_MODEL.
+// 'best' (2K) and 'finest' (4K) upgraded to Nano Banana 3 (gemini-nano-banana-3, released Dec 2026) for precise
+// element isolation, exact HEX colour fidelity, multi-turn geometry lock, and native alpha transparency.
+// 'fast' stays on Nano Banana 2.1 (gemini-nano-banana-2.1) for low-cost quick studies.
+// Override with RENDER_GEMINI_FAST_MODEL, RENDER_GEMINI_BEST_MODEL, RENDER_GEMINI_FINEST_MODEL.
 export const QUALITIES = ["fast", "best", "finest"];
-export const DEFAULT_MODELS = { fast: "gemini-nano-banana-2.1", best: "gemini-3-pro-image", finest: "gemini-3-pro-image" };
+export const DEFAULT_MODELS = { fast: "gemini-nano-banana-2.1", best: "gemini-nano-banana-3", finest: "gemini-nano-banana-3" };
 const SIZES = { fast: "1K", best: "2K", finest: "4K" };
 const TIMEOUT_MS = { fast: 90_000, best: 150_000, finest: 200_000 };
 const API_REVISION = "2026-05-20";
-// estimates from Google's pricing page (aistudio.google.com/docs/pricing, read 22 Nov 2026), for the default models only:
-// Nano Banana 2.1 output images US$30 per 1M tokens, a 1K image is 1120 tokens = US$0.0336, input US$1.50 per 1M, thinking US$7.50 per 1M;
-// Nano Banana Pro output images US$120 per 1M tokens, a 1K or 2K image is 1120 tokens = US$0.134, input image US$0.0011, thinking US$12 per 1M.
+// estimates from Google's pricing page (aistudio.google.com/docs/pricing), for the default models only:
 export const ESTIMATES = {
   fast: { usd: 0.04, text: "about US$0.04 a photo: US$0.0336 for the image plus input and a little thinking (Google's price, 22 Nov 2026)" },
-  best: { usd: 0.15, text: "about US$0.15 a photo: US$0.134 for the image plus input and thinking (Google's price, 22 Nov 2026)" },
-  // aistudio.google.com/docs/pricing.md#gemini-3-pro-image, read 23 Nov 2026: "Output images up to 4096x4096px (4K) consume 2000
-  // tokens and are equivalent to $0.24 per image"; input images 560 tokens = US$0.0011 each (two are sent: view and line drawing);
-  // text and thinking US$12 per 1M (about 1,500 thinking tokens assumed, about US$0.02)
-  finest: { usd: 0.26, text: "about US$0.26 a photo: US$0.24 for the 4K image plus two input images and thinking (Google's price, 23 Nov 2026)" },
+  best: { usd: 0.15, text: "about US$0.15 a photo: Nano Banana 3 at 2K with input and thinking (indicative Google API estimate)" },
+  finest: { usd: 0.26, text: "about US$0.26 a photo: Nano Banana 3 at 4K with two input images and thinking (indicative Google API estimate)" },
 };
 export function estimateOf(env, quality) {
   const model = modelOf(env, quality);
@@ -107,8 +105,28 @@ const SEASON = {
 export function cleanSetting(s) {
   return String(s ?? "").replace(/[\u0000-\u001f\u007f<>{}\[\]`\\]/g, " ").replace(/\s+/g, " ").trim();
 }
+export function cleanFinishes(list) {
+  if (list == null) return { finishes: undefined };
+  if (!Array.isArray(list) || list.length > MAX_FINISHES) return { error: "bad_finishes" };
+  if (!list.length) return { finishes: undefined };
+  const out = [];
+  for (const item of list) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return { error: "bad_finishes" };
+    const surface = cleanSetting(item.surface);
+    const label = cleanSetting(item.label);
+    const hex = typeof item.hex === "string" ? item.hex.trim().toUpperCase() : "";
+    if (!surface || surface.length > FINISH_SURFACE_MAX || !label || label.length > FINISH_LABEL_MAX || !/^#[0-9A-F]{6}$/.test(hex)) {
+      return { error: "bad_finishes" };
+    }
+    out.push({ surface, label, hex });
+  }
+  return { finishes: out };
+}
 export function buildPrompt(look, ratio, withLine = false, o = {}) {
   const setting = cleanSetting(look?.setting);
+  const finishes = Array.isArray(look?.finishes) && look.finishes.length
+    ? look.finishes.map((f) => `${f.surface}: ${f.label} (${f.hex})`).join("; ")
+    : "";
   return [
     "Make this exact 3D model view look like a real architectural photograph of the same building, taken from the same spot.",
     o.finish ? "Restyle it to photographic only: this is a finish of a browser render, not a design change. Keep every building edge, every opening and the camera position exactly as they are." : "",
@@ -122,6 +140,7 @@ export function buildPrompt(look, ratio, withLine = false, o = {}) {
     "Keep every window and door opening, the stair's run, its turns, its landings and every step, every balustrade post and glass panel, the deck edges, the roof line and fascia, and every pole and pile exactly where they are, at the same size and in the same number.",
     "Do not add, remove, move, resize, widen or straighten any building element; do not change the stair's shape or the balustrade's layout.",
     "Only the materials, light, sky and planting may change: make the surfaces read as real materials, and the light and sky as real.",
+    finishes ? `Match these exact architectural surface finishes and hex colours without shifting hue or tone: ${finishes}.` : "",
     withLine ? "Do not draw the lines: the drawing is a guide, not part of the picture." : "",
     `Light: ${LIGHT[look.time]}.`,
     look.season ? SEASON[look.season] : "",
@@ -297,6 +316,7 @@ export const MESSAGES = {
   bad_time: "Choose a time of day: morning, midday, golden hour or overcast.",
   bad_season: "Choose summer or winter, or leave the season out.",
   setting_too_long: `Keep the setting to ${SETTING_MAX} characters or fewer.`,
+  bad_finishes: `Each finish must name a surface, a colour label and a 6-digit hex code (at most ${MAX_FINISHES} finishes).`,
   slow_down: "That is a lot of photos in one minute. Wait a minute and try again.",
   ip_daily: "That is today's limit of photos from this connection. Try again tomorrow.",
   daily_cap: "The lab has made all the photos it makes in a day. Try again tomorrow.",
@@ -336,7 +356,11 @@ export function checkInput(body) {
   if (look.season != null && look.season !== "" && !SEASONS.includes(look.season)) return { error: "bad_season" };
   if (look.setting != null && typeof look.setting !== "string") return { error: "setting_too_long" };
   if (cleanSetting(look.setting).length > SETTING_MAX) return { error: "setting_too_long" };
-  return { img, line, dims, quality, look: { time: look.time, season: look.season || undefined, setting: cleanSetting(look.setting) || undefined } };
+  const cf = cleanFinishes(look.finishes);
+  if (cf.error) return { error: cf.error };
+  const cleanLook = { time: look.time, season: look.season || undefined, setting: cleanSetting(look.setting) || undefined };
+  if (cf.finishes) cleanLook.finishes = cf.finishes;
+  return { img, line, dims, quality, look: cleanLook };
 }
 
 async function readCapped(request, max) {
@@ -366,8 +390,9 @@ export async function onRequest({ request, env }) {
     return json(200, {
       type: "assembl.planstudio.render.status", configured: !!keyOf(env), host: "cloudflare", provider: "google-gemini", api: apiOf(env),
       models: { fast: modelOf(env, "fast"), best: modelOf(env, "best"), finest: modelOf(env, "finest") }, sizes: SIZES, prompt_revision: RENDER_PROMPTS,
-      limits: { ...limitsOf(env), max_body_bytes: MAX_BODY, max_image_bytes: MAX_IMAGE, max_line_bytes: MAX_LINE, setting_chars: SETTING_MAX, counted_in: counterKind(env) },
+      limits: { ...limitsOf(env), max_body_bytes: MAX_BODY, max_image_bytes: MAX_IMAGE, max_line_bytes: MAX_LINE, setting_chars: SETTING_MAX, max_finishes: MAX_FINISHES, counted_in: counterKind(env) },
       accepts_line: true,
+      accepts_finishes: true,
       estimate: { fast: estimateOf(env, "fast"), best: estimateOf(env, "best"), finest: estimateOf(env, "finest") }, needs_confirm: true,
       times: TIMES, seasons: SEASONS, aspect_ratios: RATIOS, stores_images: false, label: LABEL,
     });
@@ -401,7 +426,7 @@ export async function onRequest({ request, env }) {
     }
     const a = j ? readAnswer(j) : { error: "model_error" };
     if (a.error) { console.warn("render: no image", a.error, String(j?.status ?? j?.candidates?.[0]?.finishReason ?? "").slice(0, 60)); return fail(a.error); }
-    return json(200, { type: "assembl.planstudio.render", image: a.image, model: (typeof j?.model === "string" && j.model) || j?.modelVersion || req.model, quality, aspect_ratio: ratio, prompt_revision: RENDER_PROMPTS, line_used: !!line, took_ms: Date.now() - t0, label: LABEL });
+    return json(200, { type: "assembl.planstudio.render", image: a.image, model: (typeof j?.model === "string" && j.model) || j?.modelVersion || req.model, quality, aspect_ratio: ratio, prompt_revision: RENDER_PROMPTS, line_used: !!line, finishes_used: !!look.finishes?.length, took_ms: Date.now() - t0, label: LABEL });
   } catch (e) {
     const timeout = e?.name === "AbortError";
     console.warn("render: call failed", timeout ? "timeout" : String(e?.message || e).slice(0, 200));

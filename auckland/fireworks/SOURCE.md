@@ -17,7 +17,7 @@ the end of one run carries into the next countdown without a jump (`fireworks.mj
 | Roofs, trees and towers in the central city (for line of sight) | `/landing/ov-h.bin`: LINZ Auckland Part 1 LiDAR 1 m DSM (2024), resampled to 4 m, 3.4 km square | CC BY 4.0, Auckland Council via LINZ |
 | Ground photos (seen when a burst lights the city) | `/landing/ov-2k.webp`, `ct.webp`: Auckland Council 0.075 m aerial photos via LINZ | CC BY 4.0 |
 | Building outlines and heights, street map for the lights, land and sea mask | OpenStreetMap via OpenFreeMap tiles, baked in `auckland/live/data/` | ODbL 1.0, © OpenStreetMap contributors |
-| Sky Tower shape | `auckland/3d/skytower-parts.json` (OSM parts; heights unverified) | ODbL 1.0 |
+| Sky Tower and Harbour Bridge | The lab's landmark models, `auckland/live/data/landmarks/*.glb`, placed by `auckland/live/landmarks-data.mjs` (PR #490): the bridge on the axis fitted to the mapped OSM motorway between St Marys Bay and Northcote Point, the tower on its mapped OSM parts. Simplified models built in code, not photographs or surveys. Here they get night materials (floodlight, deck lamps) and are lit by the bursts. If the tower model cannot load, the older OSM-parts tower (`auckland/3d/skytower-parts.json`) is drawn instead | placements ODbL 1.0 (OSM); models assembl |
 | Wind and cloud | Open-Meteo forecast API through the lab's `/api/live/?feeds=weather&place=auckland` | CC BY 4.0, "Weather data by Open-Meteo.com". The key-less service is for non-commercial use. The page uses the live wind only when the answer carries a direction (`windFromDeg`); the feed on `main` does not yet ask Open-Meteo for it, so today the page says "typical, not live" and uses a south-westerly |
 | Viewing spots | Ten public places, WGS84 coordinates in `spots.mjs` | our own list |
 | Fireworks, smoke, sound | Made in code in the browser. No recordings, photos or third-party effects code | assembl |
@@ -29,6 +29,27 @@ The look and the idea of "where it looks best" follow Re:Earth's Sumida River fi
 from it: the demo page could not be fetched from the build machine, so its code and licence were never read.
 
 **For Kate to decide:** Open-Meteo's key-less service is free for non-commercial use only. The lab is a free demonstration today, so the page uses it as the other lab pages do. If this page is ever used commercially (a paid product, a sponsor's event page), it needs a paid Open-Meteo plan or another wind source first. Until then nothing breaks if the feed is switched off: the page says so and uses the typical south-westerly.
+
+## How the fireworks are drawn (showpiece pass, Dec 2026)
+
+- Every star is a ribbon of 8 pieces that follows the star's own closed-form path back in time, so a trail bends where
+  the star slows and gravity takes it (willows droop, peonies stay short and straight). The head is a small hot core;
+  the trail tapers, cools and sparkles. Trail never reaches back to the break, so a shell opens hollow, and stars are
+  held dim until they have spread, so a fresh break never reads as a white disc. White and silver stars are held back.
+- Light: the scene is drawn in half-float HDR, rolled off along each pixel's own hue (so a dense gold or red burst stays
+  gold or red), then a tight, high-threshold bloom (strength 0.5, radius 0.04, threshold 1.25) and ACES. The glow is
+  a close halo on the brightest points, not a smear over the frame.
+- The bursts light the smoke, the water (a glitter column under each burning shell plus the mirrored picture), the
+  buildings, the Sky Tower and the Harbour Bridge (the brightest six bursts as point lights).
+- Words over the sky ("kinetic" text) are worked out from the show time alone: the countdown, midnight, the type of
+  shell that just broke (peony, chrysanthemum, willow, kamuro, ring, crossette, palm, pistil, crackle, strobe, brocade,
+  with one plain line each on what that shell is), and the best spot or the spot you stand at, from the same scores as
+  the list. They make no claim about the real show.
+- Renderer: plain WebGL 2 with antialiasing (the shaders are GLSL, so there is no WebGPU path; `?webgpu` is ignored).
+  Pixel ratio capped at 1.5 on phones and 1.75 on desktops, stepped down a quarter at a time (never below 1) if frames
+  run slow. Phones draw about half the desktop's particles. Reduced motion: the still poster and the list, with a button
+  for the moving show.
+- No third-party effects code was copied. three.js r170 (MIT) is the lab's vendored copy.
 
 ## The sums
 
@@ -61,8 +82,8 @@ from it: the demo page could not be fetched from the build machine, so its code 
 - Cloud cover from the feed thins the stars; rain is not drawn.
 - Checked in headless Chromium (1400×900) and headless WebKit as an iPhone 15, both with software rendering. Not yet
   checked on a real GPU or a real phone; software rendering cannot show smoothness, so frame budgets are given instead
-  (desktop about 57 to 70 draw calls and 2.2 million triangles a frame, mostly the city drawn twice for the harbour
-  mirror; phone settings about 66 draw calls and 0.6 million triangles).
+  (after the showpiece pass: desktop about 43 to 48 draw calls and 2.3 to 2.5 million triangles a frame, mostly the
+  city drawn twice for the harbour mirror; phone settings about 47 to 51 draw calls and 0.62 to 0.68 million triangles).
 
 ## The black frame of round 2 (PR #460 and #461), and the rule that came out of it
 

@@ -63,9 +63,10 @@ test('GET answers status with no paid call: not configured', async () => {
   assert.equal(r.status, 200); assert.equal(r.calls.length, 0);
   assert.equal(r.json.type, 'assembl.planstudio.render.status');
   assert.equal(r.json.configured, false);
-  assert.deepEqual(r.json.models, { fast: 'gemini-nano-banana-2.1', best: 'gemini-3-pro-image', finest: 'gemini-3-pro-image' });
-  assert.equal(r.json.prompt_revision, RENDER_PROMPTS); assert.equal(RENDER_PROMPTS, '2026-11-23b');
-  assert.deepEqual({ ...r.json.limits }, { per_minute: 6, per_ip_day: 40, daily_cap: 100, max_body_bytes: 5_000_000, max_image_bytes: 4_000_000, max_line_bytes: 1_500_000, setting_chars: 120, counted_in: 'isolate' });
+  assert.deepEqual(r.json.models, { fast: 'gemini-nano-banana-2.1', best: 'gemini-nano-banana-3', finest: 'gemini-nano-banana-3' });
+  assert.equal(r.json.prompt_revision, RENDER_PROMPTS); assert.equal(RENDER_PROMPTS, '2026-12-09a');
+  assert.deepEqual({ ...r.json.limits }, { per_minute: 6, per_ip_day: 40, daily_cap: 100, max_body_bytes: 5_000_000, max_image_bytes: 4_000_000, max_line_bytes: 1_500_000, setting_chars: 120, max_finishes: 6, counted_in: 'isolate' });
+  assert.equal(r.json.accepts_finishes, true);
   assert.equal(r.json.stores_images, false); assert.equal(r.json.label, LABEL); assert.equal(r.json.api, 'interactions');
   assert.ok(!JSON.stringify(r.json).includes(KEY));
 });
@@ -74,7 +75,7 @@ test('GET: configured with either key name, env overrides shown, the key never s
   for (const env of [{ GEMINI_API_KEY: KEY }, { GOOGLE_API_KEY: KEY }]) {
     const r = await call({ method: 'GET', env: { ...env, RENDER_GEMINI_FAST_MODEL: 'gemini-3.1-flash-lite-image', RENDER_GEMINI_BEST_MODEL: 'gemini-x-pro', RENDER_DAILY_CAP: '12', RENDER_IP_PER_MINUTE: '2', RENDER_IP_PER_DAY: '9', RENDER_GEMINI_API: 'generate-content' } });
     assert.equal(r.json.configured, true); assert.equal(r.calls.length, 0);
-    assert.deepEqual(r.json.models, { fast: 'gemini-3.1-flash-lite-image', best: 'gemini-x-pro', finest: 'gemini-3-pro-image' });
+    assert.deepEqual(r.json.models, { fast: 'gemini-3.1-flash-lite-image', best: 'gemini-x-pro', finest: 'gemini-nano-banana-3' });
     assert.equal(r.json.limits.daily_cap, 12); assert.equal(r.json.limits.per_minute, 2); assert.equal(r.json.limits.per_ip_day, 9);
     assert.equal(r.json.api, 'generate_content');
     assert.ok(!JSON.stringify(r.json).includes(KEY));
@@ -204,7 +205,7 @@ test('spending is explicit: no confirm: true, no call and no count, and the answ
     const body = { image: PNG, quality: 'best', look: { time: 'golden' }, confirm };
     const r = await call({ env, body });
     assert.equal(r.status, 402); assert.equal(r.json.error, 'confirm_spend'); assert.equal(r.calls.length, 0);
-    assert.equal(r.json.estimate.usd, 0.15); assert.equal(r.json.estimate.model, 'gemini-3-pro-image'); assert.match(r.json.estimate.text, /US\$0\.134/);
+    assert.equal(r.json.estimate.usd, 0.15); assert.equal(r.json.estimate.model, 'gemini-nano-banana-3'); assert.match(r.json.estimate.text, /Nano Banana 3 at 2K/);
   }
   assert.equal((await call({ env })).status, 200); // nothing above was counted against the one a minute
 });
@@ -213,7 +214,7 @@ test('GET carries the estimate for each quality; an overridden model is sent to 
   const r = await call({ method: 'GET' });
   assert.equal(r.json.needs_confirm, true);
   assert.deepEqual(r.json.estimate.fast, { model: 'gemini-nano-banana-2.1', ...ESTIMATES.fast });
-  assert.deepEqual(r.json.estimate.best, { model: 'gemini-3-pro-image', ...ESTIMATES.best });
+  assert.deepEqual(r.json.estimate.best, { model: 'gemini-nano-banana-3', ...ESTIMATES.best });
   assert.match(ESTIMATES.fast.text, /US\$0\.0336/);
   const o = estimateOf({ RENDER_GEMINI_FAST_MODEL: 'gemini-3.1-flash-lite-image' }, 'fast');
   assert.equal(o.usd, null); assert.match(o.text, /gemini-3\.1-flash-lite-image.*Google's pricing page/);
@@ -265,11 +266,11 @@ test('fast: Nano Banana 2.1 at 1K, least thinking, JPEG out at the view\'s ratio
 });
 
 test('best: Nano Banana Pro at 2K with its own thinking', async () => {
-  const r = await call({ body: { image: PNG, quality: 'best', look: { time: 'golden' } }, handler: () => interactionOk(OUT, 'gemini-3-pro-image') });
+  const r = await call({ body: { image: PNG, quality: 'best', look: { time: 'golden' } }, handler: () => interactionOk(OUT, 'gemini-nano-banana-3') });
   const b = r.calls[0].body;
-  assert.equal(b.model, 'gemini-3-pro-image'); assert.equal(b.response_format.image_size, '2K'); assert.equal(b.response_format.aspect_ratio, '3:2');
+  assert.equal(b.model, 'gemini-nano-banana-3'); assert.equal(b.response_format.image_size, '2K'); assert.equal(b.response_format.aspect_ratio, '3:2');
   assert.equal(b.generation_config, undefined); assert.equal(b.store, false);
-  assert.equal(r.json.model, 'gemini-3-pro-image'); assert.equal(r.json.quality, 'best');
+  assert.equal(r.json.model, 'gemini-nano-banana-3'); assert.equal(r.json.quality, 'best');
 });
 
 test('model ids come from the environment when set', async () => {
@@ -294,14 +295,14 @@ test('the answer: the final image only (thought images skipped), the model, the 
 
 test('generateContent, if switched to: the legacy request and answer shapes', async () => {
   const env = { ...ENV, RENDER_GEMINI_API: 'generate_content' };
-  const r = await call({ env, body: { image: PNG, quality: 'best', look: { time: 'overcast' } }, handler: () => reply({ modelVersion: 'gemini-3-pro-image', candidates: [{ finishReason: 'STOP', content: { parts: [{ thought: true, inlineData: { mimeType: 'image/png', data: 'VEhPVUdIVA==' } }, { text: 'here it is' }, { inlineData: { mimeType: 'image/png', data: OUT } }] } }] }) });
+  const r = await call({ env, body: { image: PNG, quality: 'best', look: { time: 'overcast' } }, handler: () => reply({ modelVersion: 'gemini-nano-banana-3', candidates: [{ finishReason: 'STOP', content: { parts: [{ thought: true, inlineData: { mimeType: 'image/png', data: 'VEhPVUdIVA==' } }, { text: 'here it is' }, { inlineData: { mimeType: 'image/png', data: OUT } }] } }] }) });
   assert.equal(r.status, 200);
   const c = r.calls[0];
-  assert.equal(c.url, 'https://generativelanguage.googleapis.com/v1/models/gemini-3-pro-image:generateContent');
+  assert.equal(c.url, 'https://generativelanguage.googleapis.com/v1/models/gemini-nano-banana-3:generateContent');
   assert.equal(c.init.headers['x-goog-api-key'], KEY);
   assert.deepEqual(c.body.generationConfig, { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '3:2', imageSize: '2K' } });
   assert.equal(c.body.contents[0].parts[1].inline_data.data, PNG.split(',')[1]);
-  assert.equal(r.json.image, `data:image/png;base64,${OUT}`); assert.equal(r.json.model, 'gemini-3-pro-image');
+  assert.equal(r.json.image, `data:image/png;base64,${OUT}`); assert.equal(r.json.model, 'gemini-nano-banana-3');
 });
 
 test('readAnswer: the schema before May 2026 (outputs) is still read; blocked and empty answers are told apart', () => {
@@ -457,4 +458,34 @@ test('line drawing: sent to Google as the second image (both APIs), the reply sa
   const st = await call({ method: 'GET' });
   assert.equal(st.json.accepts_line, true); assert.ok(st.json.limits.max_line_bytes > 0);
   for (const x of [r, plain, bad, big, st]) assert.ok(!JSON.stringify(x.json).includes(KEY), 'key in an answer');
+});
+
+// --- exact-HEX finish locking (Nano Banana 3) ----------------------------------------------------------------------------------
+test('finishes: validated strictly (surface, label, 6-digit hex, at most 6) and injected into the prompt', async () => {
+  const valid = [
+    { surface: 'Cladding', label: 'Abodo Vulcan Charred Nero', hex: '#23201e' },
+    { surface: 'Roof', label: 'Colorsteel FlaxPod', hex: '#2B2B2B' },
+  ];
+  const ok = checkInput({ image: PNG, quality: 'best', look: { time: 'golden', finishes: valid } });
+  assert.equal(ok.error, undefined);
+  assert.deepEqual(ok.look.finishes, [
+    { surface: 'Cladding', label: 'Abodo Vulcan Charred Nero', hex: '#23201E' },
+    { surface: 'Roof', label: 'Colorsteel FlaxPod', hex: '#2B2B2B' },
+  ]);
+  assert.equal(checkInput({ image: PNG, look: { time: 'golden', finishes: [] } }).look.finishes, undefined);
+  assert.equal(checkInput({ image: PNG, look: { time: 'golden', finishes: 'bad' } }).error, 'bad_finishes');
+  assert.equal(checkInput({ image: PNG, look: { time: 'golden', finishes: [{ surface: 'Roof', label: 'FlaxPod', hex: '#2B2' }] } }).error, 'bad_finishes');
+  assert.equal(checkInput({ image: PNG, look: { time: 'golden', finishes: [{ surface: '', label: 'FlaxPod', hex: '#2B2B2B' }] } }).error, 'bad_finishes');
+  assert.equal(checkInput({ image: PNG, look: { time: 'golden', finishes: new Array(7).fill(valid[0]) } }).error, 'bad_finishes');
+
+  const p = buildPrompt({ time: 'golden', finishes: ok.look.finishes }, '3:2');
+  assert.ok(p.includes('Match these exact architectural surface finishes and hex colours'));
+  assert.ok(p.includes('Cladding: Abodo Vulcan Charred Nero (#23201E)'));
+  assert.ok(p.includes('Roof: Colorsteel FlaxPod (#2B2B2B)'));
+
+  const r = await call({ body: { image: PNG, quality: 'best', look: { time: 'golden', finishes: valid } }, handler: () => interactionOk(OUT, 'gemini-nano-banana-3') });
+  assert.equal(r.status, 200); assert.equal(r.json.finishes_used, true);
+  assert.ok(r.calls[0].body.input[0].text.includes('#23201E'));
+  const bad = await call({ body: { image: PNG, quality: 'best', look: { time: 'golden', finishes: [{ surface: 'Roof', label: 'X', hex: 'nope' }] } } });
+  assert.equal(bad.status, 400); assert.equal(bad.json.error, 'bad_finishes'); assert.equal(bad.calls.length, 0);
 });

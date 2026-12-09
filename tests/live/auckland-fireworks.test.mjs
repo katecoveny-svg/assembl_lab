@@ -87,7 +87,9 @@ test('the show loops: the end of one run carries into the next without a gap', (
 
 test('no NaN can black out the frame: shader inputs to pow() are clamped, and the post chain zeroes bad pixels', () => {
   const fw = read('auckland/fireworks/fireworks.mjs').toString(), app = read('auckland/fireworks/app.js').toString();
-  assert.match(fw, /float qx = clamp\(vQ\.x, 0\.0, 1\.0\)/, 'the streak varying is clamped before pow()');
+  assert.match(fw, /float tail01 = clamp\(1\.0 - vAlong \/ max\(vLen, 0\.001\), 0\.0, 1\.0\)/, 'the trail varying is clamped before pow()');
+  // every pow() in the shaders takes a clamped, max()-ed or already clamped value
+  for (const m of fw.matchAll(/[^a-z]pow\(([^,)]+),/g)) assert.ok(/^(clamp|max)\(|^tail01$/.test(m[1].trim()), 'pow() of an unclamped value: ' + m[1]);
   assert.ok(!/pow\(1\.0 - /.test(fw), 'no pow() of a difference that can go negative');
   assert.match(app, /isnan\(c\)/); assert.match(app, /isinf\(c\)/);
   assert.match(app, /new T\.WebGLRenderer\(/); assert.ok(!/WebGPURenderer/.test(app), 'plain WebGL 2, not the WebGPU renderer');
@@ -120,4 +122,18 @@ test('the page keeps its promises: honest labels, LINZ credit, brand, no Google 
   assert.match(js, /prefers-reduced-motion/); assert.match(html, /class="still-say"/);
   assert.match(js, /assembl-hero-ready/); assert.match(js, /assembl-hero-scroll/);
   for (const f of ['poster-wide.webp', 'poster-tall.webp', 'SOURCE.md']) assert.ok(fs.statSync(new URL('auckland/fireworks/' + f, root)).size > 1500, f);
+});
+
+test('showpiece pass: curved trails, crisp glow, phone budget, kinetic words from state, the #490 landmark models', () => {
+  const fw = read('auckland/fireworks/fireworks.mjs').toString(), app = read('auckland/fireworks/app.js').toString(), city = read('auckland/fireworks/city.mjs').toString();
+  const html = read('auckland/fireworks/index.html').toString();
+  assert.match(fw, /export const SEG = \d+;/, 'trails are ribbons of several pieces, so they can bend with gravity');
+  assert.match(app, /antialias: true/); assert.match(app, /phone \? 1\.5 : 1\.75/, 'pixel ratio capped');
+  assert.match(app, /dprNow - 0\.25/, 'adaptive step-down of the pixel ratio'); assert.match(app, /phone \? 0\.5 : 1\.2/, 'a particle budget on phones');
+  assert.match(app, /UnrealBloomPass\(new T\.Vector2\(256, 256\), 0\.5, 0\.04, 1\.25\)/, 'tight, high-threshold bloom');
+  for (const s of ['peony', 'chrys', 'willow', 'crossette', 'ring']) assert.match(app, new RegExp(`${s}: \\['`), s + ' has words');
+  assert.match(html, /id="kin"/); assert.match(html, /aria-live="polite"/);
+  assert.match(city, /from '\.\.\/live\/landmarks-data\.mjs'/, 'the bridge and tower come from the shared landmark placements');
+  assert.ok(!/BoxGeometry\(24, 2\.8/.test(city), 'the old box bridge is gone');
+  const b = buildShow({ barges: false, density: 0.5 }); assert.ok(b.bursts.some((x) => x.style === 'willow') && b.bursts.some((x) => x.style === 'crossette') && b.bursts.some((x) => x.style === 'ring'));
 });

@@ -7,6 +7,7 @@
     "auckland/3d/skytower-parts.json": "agency-home/pavilion/assets/skytower-parts.json",
     "guide.js": "agency-home/guide.js",
     "hero.js": "agency-home/hero.js",
+    "hero/amano-parts.js": "agency-home/hero/amano-parts.js",
     "hero/aquarium.js": "agency-home/hero/aquarium.js",
     "hero/scene.js": "agency-home/hero/scene.js",
     "hero/tui-manu.js": "agency-home/hero/tui-manu.js",
@@ -390,6 +391,8 @@
     "showcase/world/house-kit.js": "agency-home/showcase/world/house-kit.js",
     "showcase/world/yacht-finish.js": "agency-home/showcase/world/yacht-finish.js",
     "showcase/world/garden-bloom.js": "agency-home/showcase/world/garden-bloom.js",
+    "showcase/world/garden-arrival.js": "agency-home/showcase/world/garden-arrival.js",
+    "showcase/world/sandbox-flora.js": "agency-home/showcase/world/sandbox-flora.js",
     "showcase/world/sky.js": "agency-home/showcase/world/sky.js",
     "matariki-sky/astro.js": "matariki-sky/astro.js",
     "matariki-sky/milkyway.js": "matariki-sky/milkyway.js",
@@ -399,8 +402,10 @@
     "journey2/index.html": "agency-home/journey2/index.html",
     "showcase/stills/dawn-wide.webp": "agency-home/showcase/stills/dawn-wide.webp",
     "showcase/stills/dawn-tall.webp": "agency-home/showcase/stills/dawn-tall.webp",
-    "showcase/stills/yacht-wide.webp": "agency-home/showcase/stills/yacht-wide.webp",
-    "showcase/stills/yacht-tall.webp": "agency-home/showcase/stills/yacht-tall.webp",
+    "showcase/stills/inlet-wide.webp": "agency-home/showcase/stills/inlet-wide.webp",
+    "showcase/stills/inlet-tall.webp": "agency-home/showcase/stills/inlet-tall.webp",
+    "showcase/stills/cave-wide.webp": "agency-home/showcase/stills/cave-wide.webp",
+    "showcase/stills/cave-tall.webp": "agency-home/showcase/stills/cave-tall.webp",
     "showcase/stills/garden-wide.webp": "agency-home/showcase/stills/garden-wide.webp",
     "showcase/stills/garden-tall.webp": "agency-home/showcase/stills/garden-tall.webp",
     "showcase/stills/build-wide.webp": "agency-home/showcase/stills/build-wide.webp",
@@ -418,6 +423,10 @@
     "showcase/stills/cluster-wide.webp": "agency-home/showcase/stills/cluster-wide.webp",
     "showcase/stills/cluster-tall.webp": "agency-home/showcase/stills/cluster-tall.webp",
     "aquarium/nachat/aquarium/sand_top.webp": "world/coast/vendor/nachat/aquarium/sand_top.webp",
-    "aquarium/nachat/fish/v2/cardinal_lo.glb": "agency-home/aquarium/nachat/fish/v2/cardinal_lo.glb"
+    "aquarium/nachat/fish/v2/cardinal_lo.glb": "agency-home/aquarium/nachat/fish/v2/cardinal_lo.glb",
+    "pavilion/vendor/BloomNode.js": "agency-home/pavilion/vendor/BloomNode.js",
+    "showcase/tex/limestone-col.webp": "agency-home/showcase/tex/limestone-col.webp",
+    "showcase/tex/limestone-nrm.webp": "agency-home/showcase/tex/limestone-nrm.webp",
+    "showcase/tex/mossrock-col.webp": "agency-home/showcase/tex/mossrock-col.webp"
   }
 }

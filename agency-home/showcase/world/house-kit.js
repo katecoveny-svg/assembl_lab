@@ -19,6 +19,7 @@ const ASSET_BASE = '/pavilion/assets/';
 const EMBED = true;
 const LAB_ORIGIN = 'https://' + 'lab.assembl.co.nz';
 const SPECIES_CACHE = new Map();   // showcase: species built ahead in chunks
+let PATH_Z = 20.0;   // showcase: how far the lawn path's tufts run from z 7.4
 
 // Curated flagship live tools (only showcase-ready builds)
 const LIVE_TOOLS = [
@@ -1613,7 +1614,7 @@ function buildFineGrassField(parent, groundFn, isExcluded, sunDirVec, maxTufts =
   // Pack 80% of tufts densely along the curving stone lawn corridor all the way to the shoreline bank (z = 7.4..27.4)
   const pathQuota = EMBED ? Math.floor(maxTufts * 0.82) : 0;
   for (let i = 0; i < pathQuota * 4 && mats.length < pathQuota; i++) {
-    const z = 7.4 + rand() * 20.0;
+    const z = 7.4 + rand() * PATH_Z;
     const x = pathCenter(z) + (rand() - 0.5) * 5.6;
     if (isExcluded(x, z)) continue;
     const y = groundFn(x, z);
@@ -2251,6 +2252,7 @@ function applyFranklinVolumetricFur(dogRoot, sunVec, shells = 10) {
 export async function boot(HOST) {
   initTools();
   const isMobile = HOST.isMobile;
+  if (HOST.garden) PATH_Z = HOST.garden.pathZ;
   const canvas = HOST.eventTarget;   // detached: the scene's hover and click picking stays off on the homepage
   const QS = new URLSearchParams(location.search);
   const renderer = HOST.renderer;
@@ -2352,9 +2354,9 @@ export async function boot(HOST) {
   {
     const hazeTop = hazeColU.mul(vec3(0.68, 0.76, 0.84));
     const ridgeLayers = [
-      { r: 150, h: 10, base: -3.2, haze: 0.44, seed: 3.1, freq: 9 },
-      { r: 205, h: 16, base: -3.8, haze: 0.62, seed: 7.7, freq: 6 },
-      { r: 265, h: 24, base: -4.2, haze: 0.78, seed: 12.4, freq: 4 }
+      { r: 150, h: 10, base: -3.2, haze: 0.24, seed: 3.1, freq: 9 },
+      { r: 205, h: 16, base: -3.8, haze: 0.42, seed: 7.7, freq: 6 },
+      { r: 265, h: 24, base: -4.2, haze: 0.6, seed: 12.4, freq: 4 }
     ];
     for (const L of ridgeLayers) {
       const seg = 260, a0 = -Math.PI * 0.95, a1 = Math.PI * 0.15; // arc behind and to the sides of the pavilion
@@ -2378,7 +2380,7 @@ export async function boot(HOST) {
         const g2 = uv();
         const crowns = mx_noise_float(vec3(positionWorld.x.mul(0.32), positionWorld.y.mul(0.55), positionWorld.z.mul(0.32))).mul(0.5).add(0.5);
         const fine = mx_noise_float(positionWorld.mul(1.5)).mul(0.5).add(0.5);
-        const bush = mix(vec3(0.05, 0.11, 0.06), vec3(0.18, 0.28, 0.14), crowns.mul(0.7).add(fine.mul(0.3)));
+        const bush = mix(vec3(0.03, 0.08, 0.035), vec3(0.15, 0.25, 0.1), crowns.mul(0.7).add(fine.mul(0.3)));   // deeper native-bush greens, less haze (9 Dec 2026)
         const lit = bush.mul(smoothstep(0.0, 1.0, g2.y).mul(0.55).add(0.72)).mul(HOST.rig.u.day.mul(0.85).add(0.15));
         const hz = float(L.haze).add(float(1.0).sub(g2.y).mul(0.10));
         return mix(lit, hazeTop, clamp(hz, 0.0, 0.88));
@@ -2410,7 +2412,8 @@ export async function boot(HOST) {
 
   await HOST.yield("// === SHARP WIND-SCULPTED MANGAWHAI SAND DUNES ");
   // === SHARP WIND-SCULPTED MANGAWHAI SAND DUNES + PALE STRIATED HEADLAND TERRAIN ===
-  const groundHeight = (x, z) => {
+  const groundHeight = (x, z) => (HOST.ground ? HOST.ground(x, z, groundHeight0(x, z)) : groundHeight0(x, z));
+  const groundHeight0 = (x, z) => {
     if (x > -7.2 && x < 3.9 && z > 1.8 && z < 7.6) return -3.2; // Pool basin
     if (x > -7.5 && x < 6.5 && z > -7.2 && z < 2.2) return -0.35; // House pad
     let y = -0.35;
@@ -2435,11 +2438,11 @@ export async function boot(HOST) {
     return y;
   };
 
-  const hGeo = new THREE.PlaneGeometry(84, 72, 112, 96); hGeo.rotateX(-Math.PI / 2);
+  const hGeo = new THREE.PlaneGeometry(84, 72, 112, HOST.headRows || 96); hGeo.rotateX(-Math.PI / 2);
   const hp = hGeo.attributes.position;
   for (let i = 0; i < hp.count; i++) {
     const gx = hp.getX(i), gz = hp.getZ(i) + 6.0;
-    hp.setXYZ(i, gx, groundHeight(gx, gz), gz);
+    hp.setXYZ(i, gx, HOST.headY ? HOST.headY(gx, gz, groundHeight(gx, gz)) : groundHeight(gx, gz), gz);
   }
   hGeo.computeVertexNormals();
 
@@ -2478,6 +2481,7 @@ export async function boot(HOST) {
       landCol = mix(landCol, mulch, inBedZone.mul(0.55));
     }
     const wetEdge = smoothstep(float(-4.8), float(-2.8), wp.y);
+    if (HOST.groundColor) return HOST.groundColor(mix(vec3(0.36, 0.39, 0.36), landCol, wetEdge), wp, nW);
     return mix(vec3(0.36, 0.39, 0.36), landCol, wetEdge);
   })();
   const headland = new THREE.Mesh(hGeo, terrainMat);
@@ -2490,7 +2494,7 @@ export async function boot(HOST) {
   const rockGeo = new THREE.IcosahedronGeometry(1, 2), rPos = rockGeo.attributes.position;
   for (let i = 0; i < rPos.count; i++) { const vx = rPos.getX(i), vy = rPos.getY(i), vz = rPos.getZ(i), n = 1 + 0.16 * Math.sin(vx * 3.1 + vy * 2.4) * Math.cos(vz * 2.9 - vx * 1.7); rPos.setXYZ(i, vx * n, vy * n, vz * n); }
   rockGeo.computeVertexNormals();
-  for (const [rx, rz, sx, sy, sz, rot] of [[7.2, 4.9, 1.35, 0.52, 1.15, 0.4], [8.1, 3.6, 0.90, 0.38, 0.80, 1.7], [-9.8, 2.5, 1.45, 0.56, 1.20, 0.9], [-8.2, 5.4, 0.98, 0.40, 0.88, 2.1]]) {
+  if (!HOST.garden) for (const [rx, rz, sx, sy, sz, rot] of [[7.2, 4.9, 1.35, 0.52, 1.15, 0.4], [8.1, 3.6, 0.90, 0.38, 0.80, 1.7], [-9.8, 2.5, 1.45, 0.56, 1.20, 0.9], [-8.2, 5.4, 0.98, 0.40, 0.88, 2.1]]) {
     const rm = new THREE.Mesh(rockGeo, outcropMat); rm.position.set(rx, groundHeight(rx, rz) - 0.12, rz); rm.scale.set(sx, sy, sz); rm.rotation.y = rot; rm.castShadow = rm.receiveShadow = true; scene.add(rm);
   }
 
@@ -2736,12 +2740,12 @@ export async function boot(HOST) {
     rideWater = new THREE.Mesh(wg, rwMat);
     rideWater.position.set(0, -0.56, 40.5); scene.add(rideWater);
     // Natural coastal bank boulders nestled along the water edge so the shoreline reads organically
-    for (const [bx, bz, sx, sy, sz, ry] of [[-2.6, 27.6, 0.95, 0.32, 0.72, 0.4], [3.6, 27.4, 1.15, 0.36, 0.80, 1.2], [-5.2, 27.9, 1.30, 0.42, 0.88, 2.1], [6.0, 27.8, 1.05, 0.35, 0.75, 0.8]]) {
+    if (!HOST.garden) for (const [bx, bz, sx, sy, sz, ry] of [[-2.6, 27.6, 0.95, 0.32, 0.72, 0.4], [3.6, 27.4, 1.15, 0.36, 0.80, 1.2], [-5.2, 27.9, 1.30, 0.42, 0.88, 2.1], [6.0, 27.8, 1.05, 0.35, 0.75, 0.8]]) {
       const bm = new THREE.Mesh(rockGeo, outcropMat); bm.position.set(bx, groundHeight(bx, bz) - 0.08, bz); bm.scale.set(sx, sy, sz); bm.rotation.y = ry; bm.receiveShadow = true; scene.add(bm);
     }
     // Warm honed stone stepping pads curving organically from the water bank up to the pool terrace, grounded with soft turf AO
     const stepGeo = new RoundedBoxGeometry(0.92, 0.055, 0.56, 2, 0.016);
-    for (let z = 25.2; z >= 9.6; z -= 1.35) {
+    if (!HOST.garden) for (let z = 25.2; z >= 9.6; z -= 1.35) {
       const sx = 0.35 + Math.sin(z * 0.16) * 0.72, gy = groundHeight(sx, z), ry = Math.cos(z * 0.16) * -0.14;
       const st = new THREE.Mesh(stepGeo, travertineMat);
       st.position.set(sx, gy + 0.012, z); st.rotation.y = ry; st.receiveShadow = true; scene.add(st);
@@ -3175,17 +3179,18 @@ export async function boot(HOST) {
     // instanced dahlia & wildflower coastal meadow along the curving stone path, optimised counts for silky 60fps
     const pathX = (z) => 0.35 + Math.sin(z * 0.16) * 0.72;
     const md = buildMeadow({ region: { x0: -13, x1: 13.5, z0: -9.5, z1: 27.0 }, groundFn: groundHeight, sunDir, seed: 11, count: isMobile ? 6200 : 15500,
-      keep: (x, z) => !(x > -8.0 && x < 7.2 && z > -7.6 && z < 8.6) && !(Math.abs(x - pathX(z)) < 1.15 && z > 8.4) && groundHeight(x, z) > -0.5 });
+      keep: (x, z) => !(HOST.garden && z > 8.6) && !(x > -8.0 && x < 7.2 && z > -7.6 && z < 8.6) && !(Math.abs(x - pathX(z)) < 1.15 && z > 8.4) && groundHeight(x, z) > -0.5 });
     gardenGroup.add(md.group);
   }
   gardenGroup.traverse(n => { if (n.isMesh) n.userData.showcase = gardenHit; });
 
   // Exclude grass directly on stepping pads so blades never poke through the honed stone
   const stepPads = [];
-  if (EMBED) { for (let z = 25.2; z >= 9.6; z -= 1.35) stepPads.push([0.35 + Math.sin(z * 0.16) * 0.72, z]); }
+  if (EMBED && !HOST.garden) { for (let z = 25.2; z >= 9.6; z -= 1.35) stepPads.push([0.35 + Math.sin(z * 0.16) * 0.72, z]); }
   const isGrassExcluded = (x, z) => {
     if (x > -7.0 && x < 6.9 && z > -6.8 && z < 7.6) return true;
-    if (z > 9.5 && !EMBED) return true; // Keep foreground coastal dunes pure golden sand + native dune drifts!
+    if (z > 9.5 && !EMBED) return true;
+    if (HOST.garden && HOST.garden.noGrass(x, z)) return true; // Keep foreground coastal dunes pure golden sand + native dune drifts!
     if (EMBED && z > 8.2 && Math.abs(x - (0.35 + Math.sin(z * 0.16) * 0.72)) > 2.6) return true;
     for (const [sx, sz] of stepPads) if (Math.abs(x - sx) < 0.54 && Math.abs(z - sz) < 0.34) return true;
     for (const b of planting.beds) if (pointInPolygon(x, z, b.points)) return true;
@@ -3193,8 +3198,8 @@ export async function boot(HOST) {
   };
   await HOST.yield("buildFineGrassField(gardenGroup, groundHeight, i");
   buildFineGrassField(gardenGroup, groundHeight, isGrassExcluded, sunDir, isMobile ? (EMBED ? 2600 : 1200) : (EMBED ? 4800 : 2400));
-  await HOST.yield("buildCushionMoss(gardenGroup, groundHeight, [[7.");
-  buildCushionMoss(gardenGroup, groundHeight, [[7.2, 4.9, 1.5, 30], [8.1, 3.6, 1.1, 20], [-9.8, 2.5, 1.6, 30], [-8.2, 5.4, 1.2, 22]]);
+  await HOST.yield("buildCushionMoss(gardenGroup, groundHeight, HOST");
+  buildCushionMoss(gardenGroup, groundHeight, HOST.garden ? [] : [[7.2, 4.9, 1.5, 30], [8.1, 3.6, 1.1, 20], [-9.8, 2.5, 1.6, 30], [-8.2, 5.4, 1.2, 22]]);
 
   // Proper Meshed, Rigged Manu Birds (Tūī, Kōtare, Pīwakawaka) flying gracefully over the coastal dunes & pavilion!
   const perchPoint = new THREE.Vector3(8.5, 2.55, 2.2);

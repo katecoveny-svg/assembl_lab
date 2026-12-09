@@ -19,7 +19,7 @@
 @media (max-width: 640px) { .top__hide { display: none; } .top nav a { font-size: 12.5px; padding: 7px 10px; } }
 
 /* ── the hero: the LiDAR flight in daylight, pinned for about one screen of scroll ─────────────────────────────────── */
-.fl { position: relative; height: 200svh; background: var(--haze); }
+.fl { position: relative; height: 220svh; background: var(--haze); }
 .fl__pin { position: sticky; top: 0; height: 100svh; overflow: hidden; }
 .fl__canvas, .fl__still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .fl__canvas { opacity: 0; transition: opacity 1.2s ease; }
@@ -31,9 +31,59 @@
 /* the one panel (.panel.glass-dense from the shared sheet), bottom-left, clear of the subject */
 .fl__title { position: absolute; z-index: 4; left: var(--gut); bottom: clamp(22px, 5vh, 48px); }
 
-.fl__tail { position: absolute; z-index: 4; right: var(--gut); top: 30vh; max-width: 270px; padding: 12px 15px 13px; border-radius: 16px; opacity: 0; visibility: hidden; }
+.fl__tail { position: absolute; z-index: 4; right: var(--gut); top: 30vh; width: 304px; max-width: calc(100vw - 24px); padding: 12px 15px 12px; border-radius: 16px; opacity: 0; visibility: hidden; }
 .fl__tail .chap-k { margin: 0 0 5px; font-size: 9.5px; }
 .fl__tailh { margin: 0; font-size: 16px; line-height: 1.25; letter-spacing: -.02em; font-weight: 600; }
+/* the tree's notes: one short caption at a time (timed by lidar-explainer.js), then a link to the fuller panel and a way
+   to put the notes away. Without script, or before the first caption, only the headline and the link show. */
+.fl__caps { display: grid; }
+.fl__cap { grid-area: 1 / 1; margin: 0; font-size: 13px; line-height: 1.42; color: rgba(245, 241, 242, .9); opacity: 0; visibility: hidden; transition: opacity .5s ease, visibility 0s .5s; }
+.fl__cap b { font-weight: 600; color: var(--chalk); }
+.fl__cap.is-on { opacity: 1; visibility: visible; transition: opacity .5s ease .1s; }
+.fl__tail.has-cap .fl__caps { margin-top: 8px; }
+.fl__tailgo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.fl__tailgo .quiet { font-size: 12px; }
+.fl__x { font: 500 11px/1 var(--sans); color: rgba(245, 241, 242, .66); background: none; border: 0; padding: 6px 2px; cursor: pointer; }
+.fl__x:hover { color: var(--chalk); }
+.fl__x:focus-visible, .fl__about-chip:focus-visible, .fl__about-x:focus-visible { outline: 2px solid #f5dbe4; outline-offset: 2px; }
+.xp-off .fl__tail, .xp-off .fl__xp { display: none; }
+
+/* the explainer's tags on the tree, placed each frame by lidar-explainer.js: small plum chips, a fine measuring line */
+.fl__xp { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; }
+.fl__xp-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transition: opacity .4s ease; }
+.fl__xp-svg line { stroke: #fffdfb; stroke-width: 1.5; stroke-linecap: round; filter: drop-shadow(0 0 2px rgba(36, 11, 33, .7)); transition: opacity .3s ease; }
+.fl__xp-tag, .fl__xp-h { position: absolute; left: 0; top: 0; white-space: nowrap; transition: opacity .45s ease; opacity: 0; will-change: transform; }
+.fl__xp-tag { font: 500 9.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--chalk); padding: 6px 9px; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(42, 18, 38, .84), rgba(24, 9, 22, .8)); border: 1px solid rgba(245, 241, 242, .22); }
+.fl__xp-h { font: 600 15px/1 var(--sans); letter-spacing: -.02em; color: var(--chalk); padding: 6px 10px; border-radius: 10px;
+  background: linear-gradient(180deg, rgba(42, 18, 38, .86), rgba(24, 9, 22, .82)); border: 1px solid rgba(245, 241, 242, .22); }
+
+/* "What is LiDAR?": a small glass chip by the credits, and the fuller panel it opens */
+.fl__about-chip { position: absolute; z-index: 4; right: var(--gut); bottom: 52px; font: 500 12px/1 var(--sans); text-decoration: none; padding: 8px 13px; border-radius: 999px; }
+.fl__about-chip:hover { background: linear-gradient(180deg, rgba(42, 18, 38, .78), rgba(24, 9, 22, .74)); }
+.fl__about { width: min(560px, calc(100vw - 24px)); max-height: none; margin: auto; padding: 0; border-radius: 18px; overflow: hidden; color: var(--chalk);
+  background: linear-gradient(180deg, rgba(42, 18, 38, .95), rgba(24, 9, 22, .94)); }
+.fl__about::backdrop { background: rgba(36, 11, 33, .32); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+.fl__about-in { max-height: min(84vh, 760px); overflow: auto; overscroll-behavior: contain; padding: 22px 24px 20px; }
+.fl__about h2 { margin: 0 0 12px; font-size: 26px; line-height: 1.08; letter-spacing: -.035em; font-weight: 600; }
+.fl__about h3 { margin: 20px 0 8px; font-size: 15px; line-height: 1.25; letter-spacing: -.01em; font-weight: 600; }
+.fl__about p, .fl__about li { margin: 0 0 10px; font-size: 14px; line-height: 1.5; color: rgba(245, 241, 242, .9); }
+.fl__about b { color: var(--chalk); font-weight: 600; }
+.fl__about ul { margin: 0; padding-left: 18px; }
+.fl__about a:not(.fl__about-x) { color: var(--chalk); text-underline-offset: 3px; text-decoration-color: rgba(245, 241, 242, .45); }
+.fl__about-x { position: absolute; z-index: 1; top: 14px; right: 14px; font: 500 12px/1 var(--sans); color: var(--plum); background: var(--chalk); text-decoration: none; padding: 8px 12px; border-radius: 999px; }
+.fl__about-fig { margin: 14px 0 14px; }
+.fl__about-fig img { width: 100%; border-radius: 12px; background: #2a1226; }
+.fl__about-fig figcaption { margin-top: 7px; font-size: 9.5px; color: var(--rose-soft); text-transform: none; letter-spacing: .04em; }
+.fl__about-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font: 400 11px/1.4 var(--mono) !important; color: rgba(245, 241, 242, .82) !important; }
+.fl__about-key .k { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: 0; }
+.k--tree { background: #c8e86e; box-shadow: 0 0 8px 2px rgba(200, 232, 110, .6); }
+.k--roof { background: #dbe6f5; }
+.k--gnd { background: #f6f1e8; width: 5px !important; height: 5px !important; }
+.fl__about-src li { font-size: 13px; margin-bottom: 6px; }
+.fl__about-cc { margin-top: 12px !important; font-size: 11.5px !important; color: rgba(245, 241, 242, .68) !important; }
+/* without script the panel opens as the page's target */
+.fl__about:target { display: block; position: fixed; inset: 0; z-index: 60; height: fit-content; box-shadow: 0 30px 80px rgba(11, 6, 9, .5); }
 
 /* small labels over the picture: plum on the light mist */
 .fl__cue, .fl__readout, .fl__live, .fl__src { position: absolute; z-index: 4; margin: 0; color: rgba(36, 11, 33, .78); text-shadow: 0 0 10px rgba(255, 253, 251, .9), 0 0 2px rgba(255, 253, 251, .8); }
@@ -46,13 +96,13 @@
 html:not(.js) .fl { height: auto; }
 html:not(.js) .fl .fl__pin { position: relative; }
 html:not(.js) .fl .fl__canvas, html:not(.js) .fl .fl__readout, html:not(.js) .fl .fl__cue, html:not(.js) .fl .fl__tail { display: none; }
-.fl.is-still .fl__canvas, .fl.is-still .fl__readout { display: none; }
+.fl.is-still .fl__canvas, .fl.is-still .fl__readout, .fl.is-still .fl__tail { display: none; }
 /* posters: the picture alone */
 .is-poster .top, .is-poster .fl__pin > :not(canvas):not(picture), .is-poster .fl__pin::after { display: none !important; }
-.is-stillshot .fl__canvas { transition: none; }
+.is-stillshot .fl__canvas, .is-stillshot .fl__cap, .is-stillshot .fl__xp-tag, .is-stillshot .fl__xp-h, .is-stillshot .fl__xp-svg, .is-stillshot .fl__xp-svg line { transition: none !important; }
 
 @media (max-width: 759px) {
-  .fl { height: 190svh; }
+  .fl { height: 210svh; }
   .fl__title { left: 12px; right: 12px; width: auto; bottom: max(14px, env(safe-area-inset-bottom)); }
   .fl__cue, .fl__readout { display: none; }
   /* phone: the mist sits at the top instead, behind the top bar and the small credits, so they read on the picture */
@@ -62,7 +112,15 @@ html:not(.js) .fl .fl__canvas, html:not(.js) .fl .fl__readout, html:not(.js) .fl
   .fl__src { left: 14px; right: 14px; bottom: auto; top: calc(max(14px, env(safe-area-inset-top)) + 68px); white-space: normal; text-align: left; font-size: 7.5px; line-height: 1.4; }
   .fl__src { color: rgba(36, 11, 33, .86); }
   /* the tree's caption sits just above the panel, so it never slides under the top bar as the hero leaves */
-  .fl__tail { top: auto; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 178px); left: 12px; right: auto; max-width: calc(100vw - 24px); }
+  /* the tree's notes take the lab panel's place near the end of the flight (flight.js fades the panel out first) */
+  .fl__tail { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); left: 12px; right: 12px; width: auto; max-width: none; }
+  .fl__tail .chap-k { display: none; }
+  .fl__cap { font-size: 12.5px; }
+  /* phone: the chip sits under the small credits, on the top mist */
+  .fl__about-chip { right: auto; left: 14px; bottom: auto; top: calc(max(14px, env(safe-area-inset-top)) + 96px); font-size: 11.5px; padding: 7px 11px; }
+  .fl__about-in { padding: 18px 18px 16px; }
+  .fl__about h2 { font-size: 23px; }
+  .fl__about p, .fl__about li { font-size: 13.5px; }
 }
 
 /* ── the tools: one paper section, the homepage's cards in their groups ──────────────────────────────────────────── */
@@ -165,4 +223,5 @@ html:not(.js) .fl .fl__canvas, html:not(.js) .fl .fl__readout, html:not(.js) .fl
   .fl { height: 100svh; }
   .fl__canvas, .top::before, .ix__thumb img, .ix__row, .ix__row::after { transition: none; }
   .fl__cue { display: none; }
+  .fl__cap { transition: none; }
 }

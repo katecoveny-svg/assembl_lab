@@ -176,3 +176,21 @@ Frame budget per beat after the pass (objects passing the frustum test; instance
 | inside, aquarium | 159 to 330 | 0.33 to 1.1 M | 0.34 to 0.55 M |
 | dusk, night | 209 to 367 | 1.1 to 1.2 M | 0.66 M |
 | flight, ending | 3 | 0 | 0 |
+
+## Kate's aquarium (9 Dec 2026)
+
+- The wall tank is now Kate's Iwagumi nature aquarium (her 7 Dec file, also the lab tool at lab.assembl.co.nz/aquarium/):
+  dark Seiryu stones with pale veins, rotala, Alternanthera, Monte Carlo and hairgrass, her rummy-nose tetras and boids,
+  against her misty aqua-grey lightscreen. Her scene code lives once, in `aquarium/tank.js` (lab); the homepage copy,
+  `hero/amano-parts.js`, is derived from it by `showcase/tools/derive-amano.mjs` (`--check` fails if out of date) with
+  homepage densities, no shadows and her caustics read in her tank space. `hero/aquarium.js` sets it in the 2.85 m niche
+  (her 120 cm tank scaled up) and draws the school as three instanced meshes. Nachat's tank assets are no longer used
+  here; the credit line now reads "Aquarium: stones, plants and fish modelled in code".
+- The beat is longer and closer: 06 Craft & live detail runs 0.756 to 0.814. Desktop: the camera settles square to the
+  glass, the view is lifted (`dy`) and nudged left (`dx`) so the tank fills about three quarters of the width above the
+  panel and clear of the rail. Portrait: `OUT_KEYS` entries may carry a sixth item, `[pos, look]`, used on tall
+  screens; the camera comes close (the tank fills the height above the panel) and pans along it, and the panel is compact
+  (label and headline only). Then on out through the room into dusk (0.83 to 0.868) and the stars as before.
+- Frame budget (software renderer, objects passing the frustum test): phone 0.36 to 0.39 M triangles while on the tank,
+  0.55 to 0.68 M from across the room (p 0.68 to 0.72; the planting is thinned to a quarter when the camera is more than
+  6.5 m away, 8.5 m on desktop); desktop 0.57 M on the tank.
