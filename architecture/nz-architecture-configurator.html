@@ -405,6 +405,10 @@ body.embed-hero .app-shell{
 .photo-status{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#7E5570;margin:6px 0 10px;min-height:15px}
 .photo-preview-img{width:100%;max-height:340px;object-fit:contain;background:#111;display:block;margin-bottom:8px;border:1px solid var(--hairline)}
 .photo-truth-label{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#7E5570;line-height:1.4;margin:0 0 12px}
+.stage-actions{display:flex;align-items:center;gap:8px}
+.stage-photo-btn{background:#21121F!important;color:#F9F6F2!important;border-color:#21121F!important}
+.stage-photo-btn:hover{background:#33212F!important}
+.photo-dot{width:7px;height:7px;border-radius:50%;background:#D9BACB;display:inline-block;flex-shrink:0}
 
 @media (max-width:820px){
   .unified-topbar{padding:0 12px}
@@ -534,10 +538,16 @@ body.embed-hero .app-shell{
           <button class="cam-btn" data-cam="upper">Upper Level</button>
           <button class="cam-btn" data-cam="plan">Plan Cutaway</button>
         </div>
-        <button class="cutaway-btn" id="btn-cutaway" aria-pressed="false" title="Toggle Roof Cutaway">
-          <span class="cutaway-dot"></span>
-          <span>Roof Cutaway</span>
-        </button>
+        <div class="stage-actions">
+          <button class="cutaway-btn stage-photo-btn" id="btn-stage-photo" title="Nano Banana 3 HEX-Locked Photo Study (≈US$0.15)">
+            <span class="photo-dot"></span>
+            <span>Photo Study</span>
+          </button>
+          <button class="cutaway-btn" id="btn-cutaway" aria-pressed="false" title="Toggle Roof Cutaway">
+            <span class="cutaway-dot"></span>
+            <span>Roof Cutaway</span>
+          </button>
+        </div>
       </div>
 
       <!-- Recording Live Indicator -->
@@ -1697,21 +1707,34 @@ function v5CreateBotanicalTextures(){
     ctx.beginPath();ctx.moveTo(255,342);ctx.quadraticCurveTo(324,292,398,220);ctx.stroke();
     ctx.beginPath();ctx.moveTo(255,245);ctx.quadraticCurveTo(192,198,136,134);ctx.stroke();
     ctx.beginPath();ctx.moveTo(256,225);ctx.quadraticCurveTo(318,178,376,120);ctx.stroke();
-    // Opposite pairs of glossy dark-green ovate leaves with pale midribs
+    // Dense dark-olive inner leaf rosette backing so canopies hold rich solid silhouette at distance
+    const backSpecs=[
+      [256,410,-1.45,146,82],[256,405,1.42,146,82],
+      [182,360,-1.55,142,78],[330,352,1.52,142,78],
+      [152,272,-1.18,138,76],[360,264,1.16,138,76],
+      [212,248,-0.82,144,78],[302,244,0.80,144,78],
+      [172,176,-0.92,132,72],[340,172,0.90,132,72],
+      [256,288,-0.28,150,82],[256,280,0.32,150,82],
+      [256,184,-0.36,138,74],[256,178,0.38,138,74]
+    ];
+    for(const[lx,ly,la,ll,lw]of backSpecs){
+      drawOvateLeaf(ctx,lx,ly,la,ll,lw,"#102412","#1C3B1E","#2A5229","#4D6E42");
+    }
+    // Opposite pairs of glossy dark-olive ovate leaves with natural pale-olive midribs
     const specs=[
-      [252,440,-0.95,126,64],[260,432,0.92,124,62],
-      [204,334,-1.28,118,58],[156,286,-1.10,114,56],[112,248,-0.82,108,52],
-      [310,298,1.25,118,58],[356,258,1.08,114,56],[398,220,0.78,108,52],
-      [253,310,-0.62,122,60],[258,298,0.64,120,60],
-      [195,198,-1.05,112,54],[136,134,-0.68,106,50],
-      [318,180,1.02,112,54],[376,120,0.65,104,50],
-      [254,180,-0.44,114,56],[258,174,0.46,112,54],
-      [256,122,-0.12,106,52],[258,124,0.16,102,48]
+      [252,442,-0.95,134,70],[260,434,0.92,132,68],
+      [204,334,-1.28,126,64],[156,286,-1.10,122,62],[112,248,-0.82,116,58],
+      [310,298,1.25,126,64],[356,258,1.08,122,62],[398,220,0.78,116,58],
+      [253,310,-0.62,130,66],[258,298,0.64,128,66],
+      [195,198,-1.05,120,60],[136,134,-0.68,114,56],
+      [318,180,1.02,120,60],[376,120,0.65,112,56],
+      [254,180,-0.44,122,62],[258,174,0.46,120,60],
+      [256,122,-0.12,114,58],[258,124,0.16,110,54]
     ];
     for(let i=0;i<specs.length;i++){
       const[lx,ly,la,ll,lw]=specs[i];
       const bright=i>11;
-      drawOvateLeaf(ctx,lx,ly,la,ll,lw,bright?"#214A23":"#18361B",bright?"#3B6F34":"#2B562B",bright?"#5C8E4B":"#42703C","#8BAE6D");
+      drawOvateLeaf(ctx,lx,ly,la,ll,lw,bright?"#1C3E1E":"#152F17",bright?"#315C2C":"#234824",bright?"#4E7A40":"#386133","#6E8F58");
     }
   });
 
@@ -2189,7 +2212,7 @@ class v5SprayBatch{
 }
 
 // 3. Real-WebGPU-Safe Alpha-Cutout TSL Botanical Foliage Material (subsurface wrap + wind sway, <= 4 buffers!)
-function v5FoliageMat({map,roughness=.60,windAmp=.022,alphaTest=.45,subsurface=.24}={}){
+function v5FoliageMat({map,roughness=.66,windAmp=.020,alphaTest=.30,subsurface=.20}={}){
   const vPig=g.varying(g.attribute("aPigment","vec3"),"vBotPigment");
   const uvN=g.uv();
   const tex=g.texture(map,uvN);
@@ -2213,31 +2236,32 @@ function v5FoliageMat({map,roughness=.60,windAmp=.022,alphaTest=.45,subsurface=.
 function v5AddSprayCloud(sprayBatch,rng,cx,cy,cz,rx,ry,rz,count,cDeep,cMid,cBright,len=.92,wid=.82){
   for(let k=0;k<count;k++){
     const u=rng(),v=rng();
-    const theta=k*ai+(rng()-.5)*.42;
-    const phi=Math.acos(1-1.55*Math.pow(u,.82));
-    const rad=.44+.56*Math.pow(v,.48);
+    const theta=k*ai+(rng()-.5)*.38;
+    const phi=Math.acos(1-1.62*Math.pow(u,.84));
+    // Fill from inner core (0.14) to outer canopy shell (1.0) so crowns read as solid sculpted volume
+    const rad=.14+.86*Math.pow(v,.56);
     const sx=Math.sin(phi)*Math.cos(theta),sy=Math.cos(phi),sz=Math.sin(phi)*Math.sin(theta);
     const px=cx+sx*rx*rad,py=cy+sy*ry*rad,pz=cz+sz*rz*rad;
-    const crownUp=Math.max(0,Math.min(1,sy*.52+.54+(rng()-.5)*.16));
-    const shade=crownUp*.72+rad*.28;
-    const bCol=new W().copy(cDeep).lerp(cMid,Math.min(1,shade*1.12));
-    const tCol=new W().copy(cMid).lerp(cBright,Math.max(0,Math.min(1,(shade-.20)*1.3)));
-    const dir=new N(sx*.85+(rng()-.5)*.32,sy*.48+.24+(rng()-.5)*.28,sz*.85+(rng()-.5)*.32).normalize();
+    const crownUp=Math.max(0,Math.min(1,sy*.52+.52+(rng()-.5)*.14));
+    const shade=crownUp*.64+rad*.36;
+    const bCol=new W().copy(cDeep).lerp(cMid,Math.min(1,shade*1.05));
+    const tCol=new W().copy(cMid).lerp(cBright,Math.max(0,Math.min(1,(shade-.24)*1.25)));
+    const dir=new N(sx*.82+(rng()-.5)*.34,sy*.42+.18+(rng()-.5)*.26,sz*.82+(rng()-.5)*.34).normalize();
     sprayBatch.addCurvedSpray({
       pos:new N(px,py,pz),dir,
-      length:len*(.80+rng()*.38),width:wid*(.80+rng()*.36),
-      arch:.16+rng()*.08,cup:.09+rng()*.04,
+      length:len*(.86+rng()*.34),width:wid*(.86+rng()*.34),
+      arch:.18+rng()*.08,cup:.11+rng()*.05,
       uSegs:2,vSegs:2,baseColor:bCol,tipColor:tCol
     });
   }
 }
 
-// 4. Upgraded NZ Trees (Returning {bark, leaves, blooms} separated by material for crisp alpha-cutout shading!)
+// 4. Upgraded NZ Trees (Sculpted dense coastal canopies, gnarled sub-branches, blossoms anchored in crown)
 function v5BuildPohutukawa(rng,{height:e=11.4,leanX:t=0,bloom=1}={}){
   const bark=new Ri,leaves=new v5SprayBatch,blooms=new v5SprayBatch;
-  const barkDark=new W("#2A221D"),barkMid=new W("#453A31"),barkLight=new W("#5C4E42");
-  const cDeep=new W("#7B8A76"),cMid=new W("#B8C8B2"),cSun=new W("#E6F0DC");
-  const bDeep=new W("#B8A4A4"),bSun=new W("#FFF4F2");
+  const barkDark=new W("#26201B"),barkMid=new W("#3F352D"),barkLight=new W("#56493E");
+  const cDeep=new W("#364832"),cMid=new W("#687C5E"),cSun=new W("#A4B88E");
+  const bDeep=new W("#8C242B"),bSun=new W("#D8484E");
   const topNodes=[];
   for(let st=0;st<2;st++){
     const spread=(st===0?-1:1)*(.32+rng()*.22),h=e*(st===0?.44:.38),pts=[];
@@ -2245,68 +2269,73 @@ function v5BuildPohutukawa(rng,{height:e=11.4,leanX:t=0,bloom=1}={}){
       const m=f/6;
       pts.push(new N(t*m*1.2+spread*Math.pow(m,.8)*1.3+Math.sin(m*3.1+st)*.28,h*m,spread*Math.sin(m*2.2)*.55+Math.cos(m*2.5+st)*.24));
     }
-    bark.addCurvedStem({points:pts,rBottom:st===0?.48:.34,rTop:st===0?.24:.18,sides:7,baseColor:barkDark,tipColor:barkMid,aoBase:.42,windWeight:.02});
+    bark.addCurvedStem({points:pts,rBottom:st===0?.52:.36,rTop:st===0?.26:.19,sides:7,baseColor:barkDark,tipColor:barkMid,aoBase:.40,windWeight:.02});
     topNodes.push(pts[6]);
   }
-  for(let f=0;f<7;f++){
-    const p=topNodes[f%topNodes.length],m=f*ai+rng()*.40,rad=2.8+rng()*2.0,rise=e*(.28+rng()*.20),b=[];
+  for(let f=0;f<8;f++){
+    const p=topNodes[f%topNodes.length],m=f*ai+rng()*.36,rad=2.5+rng()*1.9,rise=e*(.26+rng()*.18),b=[];
     for(let T=0;T<=4;T++){
       const A=T/4;
-      b.push(new N(p.x+Math.cos(m)*rad*Math.pow(A,.9)+t*A*.75,p.y+rise*Math.pow(A,.78)+Math.sin(A*Math.PI)*.32,p.z+Math.sin(m)*rad*Math.pow(A,.9)));
+      b.push(new N(p.x+Math.cos(m)*rad*Math.pow(A,.9)+t*A*.72,p.y+rise*Math.pow(A,.78)+Math.sin(A*Math.PI)*.30,p.z+Math.sin(m)*rad*Math.pow(A,.9)));
     }
-    bark.addCurvedStem({points:b,rBottom:.19,rTop:.055,sides:6,baseColor:barkDark,tipColor:barkLight,windWeight:.05});
+    bark.addCurvedStem({points:b,rBottom:.20,rTop:.06,sides:6,baseColor:barkDark,tipColor:barkLight,windWeight:.05});
     const midPt=b[2].clone().lerp(b[3],.45),tipPt=b[4];
-    v5AddSprayCloud(leaves,rng,midPt.x,midPt.y+.52,midPt.z,1.95+rng()*.4,1.28+rng()*.3,1.95+rng()*.4,20,cDeep,cMid,cSun,1.28,1.16);
-    v5AddSprayCloud(leaves,rng,tipPt.x,tipPt.y+.42,tipPt.z,2.20+rng()*.5,1.45+rng()*.34,2.20+rng()*.5,24,cDeep,cMid,cSun,1.32,1.20);
+    // Secondary fork sub-branch into outer foliage dome
+    const subAng=m+(f%2===0?.68:-.68),subTip=midPt.clone().add(new N(Math.cos(subAng)*1.35,.72+rng()*.32,Math.sin(subAng)*1.35));
+    bark.addCurvedStem({points:[midPt,midPt.clone().lerp(subTip,.5).add(new N(0,.22,0)),subTip],rBottom:.09,rTop:.032,sides:5,baseColor:barkDark,tipColor:barkLight,windWeight:.07});
+    v5AddSprayCloud(leaves,rng,midPt.x,midPt.y+.36,midPt.z,1.90+rng()*.36,1.18+rng()*.24,1.90+rng()*.36,30,cDeep,cMid,cSun,1.44,1.32);
+    v5AddSprayCloud(leaves,rng,tipPt.x,tipPt.y+.28,tipPt.z,2.15+rng()*.42,1.32+rng()*.28,2.15+rng()*.42,36,cDeep,cMid,cSun,1.48,1.36);
+    v5AddSprayCloud(leaves,rng,subTip.x,subTip.y+.24,subTip.z,1.55,1.02,1.55,22,cDeep,cMid,cSun,1.34,1.22);
     if(bloom>0){
-      const bx=tipPt.x+Math.cos(m)*.55,by=tipPt.y+.98+rng()*.30,bz=tipPt.z+Math.sin(m)*.55;
-      v5AddSprayCloud(blooms,rng,bx,by,bz,.82,.55,.82,7,bDeep,bSun,bSun,.96,.88);
+      // Anchor crimson blossoms right inside the outer foliage dome (never floating above)
+      const bx=tipPt.x+Math.cos(m)*.24,by=tipPt.y+.42+rng()*.18,bz=tipPt.z+Math.sin(m)*.24;
+      v5AddSprayCloud(blooms,rng,bx,by,bz,.72,.44,.72,6,bDeep,bSun,bSun,.86,.78);
       if(f%2===0){
-        v5AddSprayCloud(blooms,rng,midPt.x+Math.cos(m+.5)*.45,midPt.y+1.02,midPt.z+Math.sin(m+.5)*.45,.68,.48,.68,5,bDeep,bSun,bSun,.90,.82);
+        v5AddSprayCloud(blooms,rng,subTip.x,subTip.y+.38,subTip.z,.62,.40,.62,5,bDeep,bSun,bSun,.82,.74);
       }
     }
   }
-  const cc=topNodes[0].clone().add(new N(t*.6,e*.34,0));
-  v5AddSprayCloud(leaves,rng,cc.x,cc.y,cc.z,2.9,1.82,2.8,30,cDeep,cMid,cSun,1.36,1.24);
+  const cc=topNodes[0].clone().add(new N(t*.55,e*.30,0));
+  v5AddSprayCloud(leaves,rng,cc.x,cc.y,cc.z,2.85,1.65,2.75,44,cDeep,cMid,cSun,1.52,1.40);
   if(bloom>0){
-    v5AddSprayCloud(blooms,rng,cc.x+.4,cc.y+1.22,cc.z+.5,.92,.58,.92,8,bDeep,bSun,bSun,.98,.90);
-    v5AddSprayCloud(blooms,rng,cc.x-.9,cc.y+1.05,cc.z-.4,.82,.52,.82,6,bDeep,bSun,bSun,.94,.86);
+    v5AddSprayCloud(blooms,rng,cc.x+.35,cc.y+.52,cc.z+.40,.84,.48,.84,7,bDeep,bSun,bSun,.88,.80);
+    v5AddSprayCloud(blooms,rng,cc.x-.75,cc.y+.46,cc.z-.35,.76,.44,.76,6,bDeep,bSun,bSun,.84,.76);
   }
   return {bark,leaves,blooms};
 }
 
 function v5BuildKowhai(rng,{height:e=6.6}={}){
   const bark=new Ri,foliage=new v5SprayBatch;
-  const barkDark=new W("#332B22"),barkMid=new W("#524536");
-  const cDeep=new W("#8E967E"),cMid=new W("#CCD4BE"),cSun=new W("#FAFCF2");
+  const barkDark=new W("#312920"),barkMid=new W("#4E4133");
+  const cDeep=new W("#4F5D3E"),cMid=new W("#8B9A6D"),cSun=new W("#C8D29B");
   const h=e*.42,pts=[];
   for(let f=0;f<=5;f++){const m=f/5;pts.push(new N(Math.sin(m*2.4)*.22,h*m,Math.cos(m*2.0)*.18));}
   bark.addCurvedStem({points:pts,rBottom:.22,rTop:.10,sides:6,baseColor:barkDark,tipColor:barkMid,windWeight:.04});
   const top=pts[5];
-  for(let f=0;f<6;f++){
-    const a=f*ai+rng()*.4,r=1.55+rng()*1.0,ry=e*(.32+rng()*.18);
+  for(let f=0;f<7;f++){
+    const a=f*ai+rng()*.36,r=1.45+rng()*.95,ry=e*(.30+rng()*.16);
     const b=[top.clone(),top.clone().add(new N(Math.cos(a)*r*.55,ry*.65,Math.sin(a)*r*.55)),top.clone().add(new N(Math.cos(a)*r,ry,Math.sin(a)*r))];
     bark.addCurvedStem({points:b,rBottom:.09,rTop:.03,sides:5,baseColor:barkDark,tipColor:barkMid,windWeight:.08});
-    v5AddSprayCloud(foliage,rng,b[2].x,b[2].y+.32,b[2].z,1.48+rng()*.32,1.02+rng()*.24,1.48+rng()*.32,20,cDeep,cMid,cSun,1.08,.98);
-    v5AddSprayCloud(foliage,rng,b[1].x,b[1].y+.42,b[1].z,1.05,0.78,1.05,12,cDeep,cMid,cSun,.98,.90);
+    v5AddSprayCloud(foliage,rng,b[2].x,b[2].y+.22,b[2].z,1.42+rng()*.28,.96+rng()*.20,1.42+rng()*.28,28,cDeep,cMid,cSun,1.22,1.12);
+    v5AddSprayCloud(foliage,rng,b[1].x,b[1].y+.30,b[1].z,1.08,.76,1.08,18,cDeep,cMid,cSun,1.10,1.00);
   }
-  v5AddSprayCloud(foliage,rng,top.x,top.y+e*.34,top.z,1.90,1.25,1.85,22,cDeep,cMid,cSun,1.12,1.02);
+  v5AddSprayCloud(foliage,rng,top.x,top.y+e*.30,top.z,1.88,1.18,1.82,32,cDeep,cMid,cSun,1.26,1.14);
   return {bark,foliage};
 }
 
 function v5BuildManuka(rng,{height:e=4.3}={}){
   const bark=new Ri,foliage=new v5SprayBatch;
-  const barkDark=new W("#3A2E25"),barkMid=new W("#5C4C3E");
-  const cDeep=new W("#889486"),cMid=new W("#C8D4C6"),cSun=new W("#F8FAF5");
+  const barkDark=new W("#362B22"),barkMid=new W("#564739");
+  const cDeep=new W("#445342"),cMid=new W("#7A8B74"),cSun=new W("#B4C2AB");
   for(let st=0;st<2;st++){
-    const a=st*2.6+rng()*.7,r=.45+rng()*.35,h=e*(.46+rng()*.14);
+    const a=st*2.6+rng()*.7,r=.42+rng()*.32,h=e*(.44+rng()*.14);
     const pts=[new N(0,0,0),new N(Math.cos(a)*r*.5,h*.55,Math.sin(a)*r*.5),new N(Math.cos(a)*r,h,Math.sin(a)*r)];
     bark.addCurvedStem({points:pts,rBottom:.10,rTop:.038,sides:5,baseColor:barkDark,tipColor:barkMid,windWeight:.06});
     for(let b=0;b<3;b++){
-      const ba=a+(b-1)*1.15+rng()*.3,br=.85+rng()*.55,bh=e*(.26+rng()*.16);
+      const ba=a+(b-1)*1.15+rng()*.3,br=.78+rng()*.50,bh=e*(.24+rng()*.15);
       const tip=pts[2].clone().add(new N(Math.cos(ba)*br,bh,Math.sin(ba)*br));
       bark.addCurvedStem({points:[pts[2],pts[2].clone().lerp(tip,.5).add(new N(0,.18,0)),tip],rBottom:.04,rTop:.018,sides:4,baseColor:barkDark,tipColor:barkMid,windWeight:.10});
-      v5AddSprayCloud(foliage,rng,tip.x,tip.y+.24,tip.z,1.05+rng()*.28,.76+rng()*.20,1.05+rng()*.28,16,cDeep,cMid,cSun,.86,.78);
+      v5AddSprayCloud(foliage,rng,tip.x,tip.y+.18,tip.z,1.02+rng()*.24,.72+rng()*.18,1.02+rng()*.24,24,cDeep,cMid,cSun,.98,.90);
     }
   }
   return {bark,foliage};
@@ -3351,7 +3380,7 @@ try{
 }
 const o=n.backend?.isWebGPUBackend?"WebGPU":"WebGL2";
 ie("#backend-badge").textContent=o;
-t.addEventListener("webglcontextlost",I=>{I.preventDefault();const st=ie("#still-status");if(st)st.textContent="3D context paused — showing designed elevation still.";ie("#still-backdrop").classList.remove("ready")});const c=new nc;c.background=new W(2760493),c.fog=new ku(3812408,.0065);const a=new Yt(Bl.hero.fov,s.clientWidth/Math.max(1,s.clientHeight),.15,260);a.position.set(...Bl.hero.pos);const l=new PC(a,t);l.enableDamping=!0,l.dampingFactor=.065,l.maxPolarAngle=Math.PI*.495,l.minDistance=1.8,l.maxDistance=56,l.target.set(...Bl.hero.target),l.update();const u=lE();c.add(u);const h=new im(9072005,2825495,.62);c.add(h);const d=new sh(14261416,.95);d.position.set(-18,16,22),d.castShadow=!0;const p=i?1024:2048;d.shadow.mapSize.set(p,p),d.shadow.camera.near=2,d.shadow.camera.far=90,d.shadow.camera.left=-24,d.shadow.camera.right=24,d.shadow.camera.top=20,d.shadow.camera.bottom=-14,d.shadow.bias=-6e-4,c.add(d);const f=new sh(10189457,.42);f.position.set(16,12,-16),c.add(f);function m(){n.shadowMap.needsUpdate=!0}const y=new fE(K);c.add(y.root);const x=bE();c.add(x.root);const b=new _E;c.add(b.root),Ei=b.updateParcel(K.parcel,K.hirbZone),b.setParcelVisible(K.showParcel),b.setHirbVisible(K.showHirb);const _={};function T(I){K.envMode=I,document.getElementById("app").setAttribute("data-env",I),Rs(".env-btn").forEach(H=>{const J=H.dataset.envMode===I;H.classList.toggle("active",J),H.setAttribute("aria-selected",String(J))}),_[I]||(_[I]=uE(n,I)),c.environment=_[I].texture,I==="twilight"?(c.background.setHex(2760493),c.fog.color.setHex(4601156),c.fog.density=.0062,u.visible=!0,u.userData.uDaylight.value=0,u.userData.uGolden.value=0,h.color.setHex(10386836),h.groundColor.setHex(3022616),h.intensity=.64,d.color.setHex(14854320),d.intensity=.92,d.position.set(-16,15,22),f.color.setHex(12880788),f.intensity=.48,n.toneMappingExposure=1.16,y.setDuskFactor(1),y.setSunUniforms(d.position,.22,15247480)):I==="golden"?(c.background.setHex(13999474),c.fog.color.setHex(13406324),c.fog.density=.0018,u.visible=!0,u.userData.uDaylight.value=0,u.userData.uGolden.value=1,h.color.setHex(15844510),h.groundColor.setHex(4338982),h.intensity=.72,d.color.setHex(16758882),d.intensity=3.25,d.position.set(-15.8,10.1,30.6),f.color.setHex(13473926),f.intensity=.52,n.toneMappingExposure=1.04,y.setDuskFactor(.26),y.setSunUniforms(d.position,1.0,16758882)):I==="daylight"?(c.background.setHex(0x88B8E6),c.fog.color.setHex(0xC6DFF2),c.fog.density=.0013,u.visible=!0,u.userData.uDaylight.value=1,u.userData.uGolden.value=0,h.color.setHex(0xA6D2FA),h.groundColor.setHex(0x2E4B24),h.intensity=.60,d.color.setHex(0xFFF6E6),d.intensity=3.65,f.color.setHex(0xC2DCF4),f.intensity=.34,n.toneMappingExposure=1.12,y.setDuskFactor(.10),A(!1)):(c.background.setHex(16447734),c.fog.color.setHex(16447734),c.fog.density=0,u.visible=!1,u.userData.uGolden.value=0,h.color.setHex(16711161),h.groundColor.setHex(14077894),h.intensity=.86,d.color.setHex(16775406),d.intensity=2.15,d.position.set(18,24,18),f.color.setHex(14411250),f.intensity=.62,n.toneMappingExposure=1.06,y.setDuskFactor(.12),y.setSunUniforms(d.position,.20,16775146)),x.setEnvironmentMode(I),b.setEnvironmentMode(I),m()}function A(I=!0){const H=TE(K.season,K.sunHour);if(K.envMode==="daylight"){d.position.set(H.x,H.y,H.z);u.userData.uSunDir.value.copy(d.position).normalize();y.setSunUniforms(d.position,.62,16773846)}else if(K.envMode==="golden"){const az=Math.atan2(H.x,Math.max(8,Math.abs(H.z)));const el=Math.max(10,Math.min(28,H.altDeg*.42+8))*Math.PI/180;const R=36;d.position.set(R*Math.cos(el)*Math.sin(az),R*Math.sin(el),R*Math.cos(el)*Math.cos(az));u.userData.uSunDir.value.copy(d.position).normalize();y.setSunUniforms(d.position,1.0,16758882)}const J=Math.floor(K.sunHour),de=Math.round((K.sunHour-J)*60),ce=K.season==="winter"?"NZST":"NZDT";ie("#sun-time-val").textContent=`${String(J).padStart(2,"0")}:${String(de).padStart(2,"0")} ${ce} · Alt ${H.altDeg}°`,I&&m()}let v=null;function M(I,H=!1){const J=Bl[I];J&&(K.camPreset=I,Rs(".cam-btn").forEach(de=>de.classList.toggle("active",de.dataset.cam===I)),S(J.autoCutaway),H?(a.position.set(...J.pos),l.target.set(...J.target),a.fov=J.fov,a.updateProjectionMatrix(),l.update(),v=null):v={pos:new N(...J.pos),target:new N(...J.target),fov:J.fov})}function S(I){K.cutaway=!!I,y.setCutaway(K.cutaway);const H=ie("#btn-cutaway");H.classList.toggle("active",K.cutaway),H.setAttribute("aria-pressed",String(K.cutaway)),m()}l.addEventListener("start",()=>{v=null});function B(){y.applyState(K),B_(B),m()}T(K.envMode),A(!1),Ip(),B_(B),window.__assemblApp={state:K,goToPreset:M,setCutaway:S,applyEnvMode:T,goToGardenCloseup:()=>{v=null;a.position.set(1.2,2.45,17.8);l.target.set(0.6,1.25,10.2);a.fov=42;a.updateProjectionMatrix();l.update();},setCamera:(pos,tgt,fov=38)=>{v=null;a.position.set(pos[0],pos[1],pos[2]);l.target.set(tgt[0],tgt[1],tgt[2]);a.fov=fov;a.updateProjectionMatrix();l.update();},getMacroTargets:()=>x.wildlife.getMacroTargets(),getRenderStats:()=>({drawCalls:n.info?.render?.calls??0,triangles:n.info?.render?.triangles??0,toneMapping:n.toneMapping}),pauseForCapture:(p)=>{if(p){isDocHidden=!0;syncLoop();}else{isDocHidden=document.hidden;syncLoop();}},setTab:I=>{Rs(".panel-tab").forEach(H=>H.classList.toggle("active",H.dataset.tab===I)),Rs(".tab-pane").forEach(H=>H.classList.toggle("active",H.dataset.pane===I))},setSheetOpen:I=>ie("#config-panel").classList.toggle("sheet-open",!!I),getVertexBufferAudit:()=>{let I=0,H=0,J=0;return c.traverse(de=>{if(de.isMesh&&de.geometry?.attributes){H++,de.visible&&J++;const ce=Object.keys(de.geometry.attributes).length;ce>I&&(I=ce)}}),{maxBufs:I,meshCount:H,visibleMeshes:J,backend:o,shadowAutoUpdate:n.shadowMap.autoUpdate,dpr:n.getPixelRatio()}}},Rs(".env-btn").forEach(I=>I.addEventListener("click",()=>T(I.dataset.envMode))),Rs(".cam-btn").forEach(I=>I.addEventListener("click",()=>M(I.dataset.cam))),ie("#btn-cutaway").addEventListener("click",()=>S(!K.cutaway)),Rs(".panel-tab").forEach(I=>{I.addEventListener("click",()=>{const H=I.dataset.tab;Rs(".panel-tab").forEach(J=>{const de=J.dataset.tab===H;J.classList.toggle("active",de),J.setAttribute("aria-selected",String(de))}),Rs(".tab-pane").forEach(J=>J.classList.toggle("active",J.dataset.pane===H))})}),ie("#sheet-handle").addEventListener("click",()=>{ie("#config-panel").classList.toggle("sheet-open")});function D(I){K.recAspect=I;const sa=ie("#btn-stage-aspect");sa&&(sa.textContent=I);const H=document.querySelector('.seg-control[data-seg="recAspect"]');H&&H.querySelectorAll(".seg-btn").forEach(J=>J.classList.toggle("active",J.dataset.val===I))}const G=["16:9","1:1","9:16"],saBtn=ie("#btn-stage-aspect");saBtn&&saBtn.addEventListener("click",()=>{const I=(G.indexOf(K.recAspect)+1)%G.length;D(G[I])}),Rs(".seg-control").forEach(I=>{const H=I.dataset.seg;I.querySelectorAll(".seg-btn").forEach(J=>{J.addEventListener("click",()=>{I.querySelectorAll(".seg-btn").forEach(ce=>ce.classList.remove("active")),J.classList.add("active");const de=J.dataset.val;H==="joinery"?(K.joinery=de,B()):H==="stone"?(K.stone=de,B()):H==="upholsteryMat"?(K.upholsteryMat=de,B()):H==="hirbZone"?(K.hirbZone=de,Ei=b.updateParcel(K.parcel,K.hirbZone),Ip()):H==="season"?(K.season=de,A(!0)):H==="recAspect"&&D(de)})})}),ie("#toggle-dichroic").addEventListener("change",I=>{K.dichroic=I.target.checked,B()}),ie("#toggle-parcel").addEventListener("change",I=>{K.showParcel=I.target.checked,b.setParcelVisible(K.showParcel)}),ie("#toggle-hirb").addEventListener("change",I=>{K.showHirb=I.target.checked,b.setHirbVisible(K.showHirb)}),ie("#sun-hour").addEventListener("input",I=>{K.sunHour=parseFloat(I.target.value),K.envMode!=="daylight"&&K.envMode!=="golden"&&T(K.camPreset==="inside"?"golden":"daylight"),A(!0)});async function z(I,H){K.parcel=I,Ei=b.updateParcel(I,K.hirbZone),Ip(),ie("#parcel-badge").textContent=I.shortLabel,ie("#linz-status").textContent=`${H} · ${I.areaM2} m² · ${I.legal}`}ie("#btn-linz-search").addEventListener("click",async()=>{const I=ie("#linz-input").value;ie("#linz-status").textContent="Querying LINZ Layer 50772…";const H=await wE(I);z(H.parcel,H.source==="live"?"Live LINZ Parcel":"Auckland Demo Parcel (offline fallback)")}),Rs(".chip-btn").forEach(I=>{I.addEventListener("click",()=>{Rs(".chip-btn").forEach(J=>J.classList.remove("active")),I.classList.add("active");const H=ba[I.dataset.parcel];H&&(ie("#linz-input").value=H.address,z(H,"Demo parcel active (offline-ready)"))})}),ie("#btn-export-pdf").addEventListener("click",()=>{const I=eB(K,K.parcel,Ei,t);ie("#export-status").textContent=I}),(()=>{const toHex=o=>{if(typeof o?.swatch==="string"&&/^#[0-9a-fA-F]{6}$/.test(o.swatch))return o.swatch.toUpperCase();const num=typeof o?.color==="number"?o.color:typeof o?.baseColor==="number"?o.baseColor:null;return num!=null?"#"+(num&16777215).toString(16).padStart(6,"0").toUpperCase():"#808080"},getFinishes=()=>[{surface:"Cladding",label:kn[K.cladding].name,hex:toHex(kn[K.cladding])},{surface:"Roof",label:qr[K.roof].name,hex:toHex(qr[K.roof])},{surface:"Joinery",label:Sp[K.joinery].name,hex:toHex(Sp[K.joinery])},{surface:"Stone",label:Cl[K.stone].name,hex:toHex(Cl[K.stone])},{surface:"Cabinetry",label:ga[K.cabinetry].name,hex:toHex(ga[K.cabinetry])},{surface:"Metal",label:jr[K.metal].name,hex:toHex(jr[K.metal])}],esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[m]),modal=ie("#photo-modal"),listEl=ie("#photo-swatch-list"),statusEl=ie("#photo-status"),imgEl=ie("#photo-preview-img"),truthEl=ie("#photo-truth-label"),confirmBtn=ie("#photo-confirm-btn"),dlLink=ie("#photo-download-link");let busy=!1;ie("#btn-photo-study")?.addEventListener("click",()=>{const fin=getFinishes();listEl.innerHTML=fin.map(f=>`<div class="photo-swatch-chip"><span class="photo-swatch-dot" style="background:${f.hex}"></span><div><div><strong>${esc(f.surface)}</strong> · ${esc(f.label)}</div><div class="photo-swatch-hex">${f.hex}</div></div></div>`).join("");const isFile=location.protocol==="file:";statusEl.textContent=isFile?"Open on lab.assembl.co.nz or a Cloudflare Pages preview to call /api/render.":"Ready — review swatches and confirm spend to render.";confirmBtn.disabled=isFile||busy;modal.classList.remove("hidden")}),ie("#photo-modal-close")?.addEventListener("click",()=>modal.classList.add("hidden")),confirmBtn?.addEventListener("click",async()=>{if(busy||location.protocol==="file:")return;busy=!0,confirmBtn.disabled=!0,statusEl.textContent="Rendering 2K photo study with Nano Banana 3 (HEX-locked)…";try{n.render(c,a);const maxE=1600,sc=Math.min(1,maxE/Math.max(t.width||1,t.height||1)),oc=document.createElement("canvas");oc.width=Math.max(256,Math.round((t.width||1280)*sc)),oc.height=Math.max(256,Math.round((t.height||720)*sc)),oc.getContext("2d").drawImage(t,0,0,oc.width,oc.height);const image=oc.toDataURL("image/jpeg",.9),time=K.sunHour<10?"morning":K.sunHour<15?"midday":"golden",season=K.season==="summer"||K.season==="winter"?K.season:void 0,setting=`Auckland architectural house${K.parcel?.shortLabel?", "+K.parcel.shortLabel:""}`.slice(0,120),finishes=getFinishes(),res=await fetch("/api/render",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({image,quality:"best",look:{time,...season?{season}:{},setting,finishes},confirm:!0})}),data=await res.json().catch(()=>null);if(!res.ok||!data?.image){statusEl.textContent=data?.message||`Render failed (HTTP ${res.status}).`;return}imgEl.src=data.image,imgEl.classList.remove("hidden"),truthEl.textContent=data.label||"Generated from the model view by Google Gemini. Not a photograph, and not a checked drawing.",truthEl.classList.remove("hidden"),dlLink.href=data.image,dlLink.download=`assembl-nz-house-nb3-${Date.now()}.jpg`,dlLink.classList.remove("hidden"),statusEl.textContent=`Rendered in ${(data.took_ms/1e3).toFixed(1)} s · ${data.model} (2K · HEX-locked)`,ie("#export-status").textContent=`Photo study ready (${data.model})`}catch(err){statusEl.textContent=err?.message||"Could not reach /api/render. Check connection and try again."}finally{busy=!1,confirmBtn.disabled=location.protocol==="file:"}})})(),ie("#btn-export-usdz").addEventListener("click",async()=>{ie("#export-status").textContent="Compiling Apple Quick Look .usdz…";try{const I=await tB(y.root);ie("#export-status").textContent=I}catch(I){ie("#export-status").textContent=`USDZ export error: ${I?.message||"failed"}`}});let j=null,Y="webm";const Z=new sB(t,I=>{ie("#rec-timer").textContent=`REC ${I.toFixed(1)}s / 10.0s`},(I,H)=>{j=I,Y=H,ie("#rec-indicator").classList.add("hidden");const J=URL.createObjectURL(I),de=ie("#rec-preview-video");de.src=J;const ce=ie("#rec-download-link");ce.href=J,ce.download=`assembl-nz-architectural-house-60fps.${H}`,ie("#rec-modal").classList.remove("hidden"),ie("#export-status").textContent=`Captured 10s 60fps clip (${(I.size/1024/1024).toFixed(2)} MB)`});function le(){Z.recording||(ie("#rec-indicator").classList.remove("hidden"),ie("#export-status").textContent=`Recording 10s 60fps (${K.recAspect}) clip…`,Z.start({aspect:K.recAspect,durationSec:10,subtitle:`${kn[K.cladding].name} · ${jr[K.metal].name}`}))}ie("#btn-rec-10s").addEventListener("click",le),ie("#btn-stage-rec")?.addEventListener("click",le),ie("#rec-modal-close").addEventListener("click",()=>ie("#rec-modal").classList.add("hidden")),ie("#rec-share-btn").addEventListener("click",async()=>{if(!j||!navigator.share)return;const I=new File([j],`assembl-nz-architectural-house.${Y}`,{type:j.type});try{await navigator.share({title:"assembl. NZ Architectural House",files:[I]})}catch{}}),window.addEventListener("keydown",I=>{I.target&&["INPUT","TEXTAREA"].includes(I.target.tagName)||(I.key==="0"?M("hero"):I.key==="Escape"?(ie("#rec-modal").classList.add("hidden"),ie("#config-panel").classList.remove("sheet-open")):I.key==="ArrowLeft"?(a.position.applyAxisAngle(new N(0,1,0),.12),l.update()):I.key==="ArrowRight"?(a.position.applyAxisAngle(new N(0,1,0),-.12),l.update()):I.key==="+"||I.key==="="?(a.position.lerp(l.target,.14),l.update()):I.key==="-"&&(a.position.add(a.position.clone().sub(l.target).multiplyScalar(.16)),l.update()))}),new ResizeObserver(()=>{const I=s.clientWidth,H=Math.max(1,s.clientHeight);a.aspect=I/H,a.updateProjectionMatrix(),n.setSize(I,H,!1)}).observe(s);if(K.camPreset!=="hero"){M(K.camPreset,!0)}
+t.addEventListener("webglcontextlost",I=>{I.preventDefault();const st=ie("#still-status");if(st)st.textContent="3D context paused — showing designed elevation still.";ie("#still-backdrop").classList.remove("ready")});const c=new nc;c.background=new W(2760493),c.fog=new ku(3812408,.0065);const a=new Yt(Bl.hero.fov,s.clientWidth/Math.max(1,s.clientHeight),.15,260);a.position.set(...Bl.hero.pos);const l=new PC(a,t);l.enableDamping=!0,l.dampingFactor=.065,l.maxPolarAngle=Math.PI*.495,l.minDistance=1.8,l.maxDistance=56,l.target.set(...Bl.hero.target),l.update();const u=lE();c.add(u);const h=new im(9072005,2825495,.62);c.add(h);const d=new sh(14261416,.95);d.position.set(-18,16,22),d.castShadow=!0;const p=i?1024:2048;d.shadow.mapSize.set(p,p),d.shadow.camera.near=2,d.shadow.camera.far=90,d.shadow.camera.left=-24,d.shadow.camera.right=24,d.shadow.camera.top=20,d.shadow.camera.bottom=-14,d.shadow.bias=-6e-4,c.add(d);const f=new sh(10189457,.42);f.position.set(16,12,-16),c.add(f);function m(){n.shadowMap.needsUpdate=!0}const y=new fE(K);c.add(y.root);const x=bE();c.add(x.root);const b=new _E;c.add(b.root),Ei=b.updateParcel(K.parcel,K.hirbZone),b.setParcelVisible(K.showParcel),b.setHirbVisible(K.showHirb);const _={};function T(I){K.envMode=I,document.getElementById("app").setAttribute("data-env",I),Rs(".env-btn").forEach(H=>{const J=H.dataset.envMode===I;H.classList.toggle("active",J),H.setAttribute("aria-selected",String(J))}),_[I]||(_[I]=uE(n,I)),c.environment=_[I].texture,I==="twilight"?(c.background.setHex(2760493),c.fog.color.setHex(4601156),c.fog.density=.0062,u.visible=!0,u.userData.uDaylight.value=0,u.userData.uGolden.value=0,h.color.setHex(10386836),h.groundColor.setHex(3022616),h.intensity=.64,d.color.setHex(14854320),d.intensity=.92,d.position.set(-16,15,22),f.color.setHex(12880788),f.intensity=.48,n.toneMappingExposure=1.16,y.setDuskFactor(1),y.setSunUniforms(d.position,.22,15247480)):I==="golden"?(c.background.setHex(13999474),c.fog.color.setHex(13406324),c.fog.density=.0018,u.visible=!0,u.userData.uDaylight.value=0,u.userData.uGolden.value=1,h.color.setHex(15844510),h.groundColor.setHex(4338982),h.intensity=.72,d.color.setHex(16758882),d.intensity=3.25,d.position.set(-15.8,10.1,30.6),f.color.setHex(13473926),f.intensity=.52,n.toneMappingExposure=1.04,y.setDuskFactor(.26),y.setSunUniforms(d.position,1.0,16758882)):I==="daylight"?(c.background.setHex(0x88B8E6),c.fog.color.setHex(0xC6DFF2),c.fog.density=.0013,u.visible=!0,u.userData.uDaylight.value=1,u.userData.uGolden.value=0,h.color.setHex(0xA6D2FA),h.groundColor.setHex(0x2E4B24),h.intensity=.60,d.color.setHex(0xFFF6E6),d.intensity=3.65,f.color.setHex(0xC2DCF4),f.intensity=.34,n.toneMappingExposure=1.12,y.setDuskFactor(.10),A(!1)):(c.background.setHex(16447734),c.fog.color.setHex(16447734),c.fog.density=0,u.visible=!1,u.userData.uGolden.value=0,h.color.setHex(16711161),h.groundColor.setHex(14077894),h.intensity=.86,d.color.setHex(16775406),d.intensity=2.15,d.position.set(18,24,18),f.color.setHex(14411250),f.intensity=.62,n.toneMappingExposure=1.06,y.setDuskFactor(.12),y.setSunUniforms(d.position,.20,16775146)),x.setEnvironmentMode(I),b.setEnvironmentMode(I),m()}function A(I=!0){const H=TE(K.season,K.sunHour);if(K.envMode==="daylight"){d.position.set(H.x,H.y,H.z);u.userData.uSunDir.value.copy(d.position).normalize();y.setSunUniforms(d.position,.62,16773846)}else if(K.envMode==="golden"){const az=Math.atan2(H.x,Math.max(8,Math.abs(H.z)));const el=Math.max(10,Math.min(28,H.altDeg*.42+8))*Math.PI/180;const R=36;d.position.set(R*Math.cos(el)*Math.sin(az),R*Math.sin(el),R*Math.cos(el)*Math.cos(az));u.userData.uSunDir.value.copy(d.position).normalize();y.setSunUniforms(d.position,1.0,16758882)}const J=Math.floor(K.sunHour),de=Math.round((K.sunHour-J)*60),ce=K.season==="winter"?"NZST":"NZDT";ie("#sun-time-val").textContent=`${String(J).padStart(2,"0")}:${String(de).padStart(2,"0")} ${ce} · Alt ${H.altDeg}°`,I&&m()}let v=null;function M(I,H=!1){const J=Bl[I];J&&(K.camPreset=I,Rs(".cam-btn").forEach(de=>de.classList.toggle("active",de.dataset.cam===I)),S(J.autoCutaway),H?(a.position.set(...J.pos),l.target.set(...J.target),a.fov=J.fov,a.updateProjectionMatrix(),l.update(),v=null):v={pos:new N(...J.pos),target:new N(...J.target),fov:J.fov})}function S(I){K.cutaway=!!I,y.setCutaway(K.cutaway);const H=ie("#btn-cutaway");H.classList.toggle("active",K.cutaway),H.setAttribute("aria-pressed",String(K.cutaway)),m()}l.addEventListener("start",()=>{v=null});function B(){y.applyState(K),B_(B),m()}T(K.envMode),A(!1),Ip(),B_(B),window.__assemblApp={state:K,goToPreset:M,setCutaway:S,applyEnvMode:T,goToGardenCloseup:()=>{v=null;a.position.set(1.2,2.45,17.8);l.target.set(0.6,1.25,10.2);a.fov=42;a.updateProjectionMatrix();l.update();},setCamera:(pos,tgt,fov=38)=>{v=null;a.position.set(pos[0],pos[1],pos[2]);l.target.set(tgt[0],tgt[1],tgt[2]);a.fov=fov;a.updateProjectionMatrix();l.update();},getMacroTargets:()=>x.wildlife.getMacroTargets(),getRenderStats:()=>({drawCalls:n.info?.render?.calls??0,triangles:n.info?.render?.triangles??0,toneMapping:n.toneMapping}),pauseForCapture:(p)=>{if(p){isDocHidden=!0;syncLoop();}else{isDocHidden=document.hidden;syncLoop();}},setTab:I=>{Rs(".panel-tab").forEach(H=>H.classList.toggle("active",H.dataset.tab===I)),Rs(".tab-pane").forEach(H=>H.classList.toggle("active",H.dataset.pane===I))},setSheetOpen:I=>ie("#config-panel").classList.toggle("sheet-open",!!I),getVertexBufferAudit:()=>{let I=0,H=0,J=0;return c.traverse(de=>{if(de.isMesh&&de.geometry?.attributes){H++,de.visible&&J++;const ce=Object.keys(de.geometry.attributes).length;ce>I&&(I=ce)}}),{maxBufs:I,meshCount:H,visibleMeshes:J,backend:o,shadowAutoUpdate:n.shadowMap.autoUpdate,dpr:n.getPixelRatio()}}},Rs(".env-btn").forEach(I=>I.addEventListener("click",()=>T(I.dataset.envMode))),Rs(".cam-btn").forEach(I=>I.addEventListener("click",()=>M(I.dataset.cam))),ie("#btn-cutaway").addEventListener("click",()=>S(!K.cutaway)),Rs(".panel-tab").forEach(I=>{I.addEventListener("click",()=>{const H=I.dataset.tab;Rs(".panel-tab").forEach(J=>{const de=J.dataset.tab===H;J.classList.toggle("active",de),J.setAttribute("aria-selected",String(de))}),Rs(".tab-pane").forEach(J=>J.classList.toggle("active",J.dataset.pane===H))})}),ie("#sheet-handle").addEventListener("click",()=>{ie("#config-panel").classList.toggle("sheet-open")});function D(I){K.recAspect=I;const sa=ie("#btn-stage-aspect");sa&&(sa.textContent=I);const H=document.querySelector('.seg-control[data-seg="recAspect"]');H&&H.querySelectorAll(".seg-btn").forEach(J=>J.classList.toggle("active",J.dataset.val===I))}const G=["16:9","1:1","9:16"],saBtn=ie("#btn-stage-aspect");saBtn&&saBtn.addEventListener("click",()=>{const I=(G.indexOf(K.recAspect)+1)%G.length;D(G[I])}),Rs(".seg-control").forEach(I=>{const H=I.dataset.seg;I.querySelectorAll(".seg-btn").forEach(J=>{J.addEventListener("click",()=>{I.querySelectorAll(".seg-btn").forEach(ce=>ce.classList.remove("active")),J.classList.add("active");const de=J.dataset.val;H==="joinery"?(K.joinery=de,B()):H==="stone"?(K.stone=de,B()):H==="upholsteryMat"?(K.upholsteryMat=de,B()):H==="hirbZone"?(K.hirbZone=de,Ei=b.updateParcel(K.parcel,K.hirbZone),Ip()):H==="season"?(K.season=de,A(!0)):H==="recAspect"&&D(de)})})}),ie("#toggle-dichroic").addEventListener("change",I=>{K.dichroic=I.target.checked,B()}),ie("#toggle-parcel").addEventListener("change",I=>{K.showParcel=I.target.checked,b.setParcelVisible(K.showParcel)}),ie("#toggle-hirb").addEventListener("change",I=>{K.showHirb=I.target.checked,b.setHirbVisible(K.showHirb)}),ie("#sun-hour").addEventListener("input",I=>{K.sunHour=parseFloat(I.target.value),K.envMode!=="daylight"&&K.envMode!=="golden"&&T(K.camPreset==="inside"?"golden":"daylight"),A(!0)});async function z(I,H){K.parcel=I,Ei=b.updateParcel(I,K.hirbZone),Ip(),ie("#parcel-badge").textContent=I.shortLabel,ie("#linz-status").textContent=`${H} · ${I.areaM2} m² · ${I.legal}`}ie("#btn-linz-search").addEventListener("click",async()=>{const I=ie("#linz-input").value;ie("#linz-status").textContent="Querying LINZ Layer 50772…";const H=await wE(I);z(H.parcel,H.source==="live"?"Live LINZ Parcel":"Auckland Demo Parcel (offline fallback)")}),Rs(".chip-btn").forEach(I=>{I.addEventListener("click",()=>{Rs(".chip-btn").forEach(J=>J.classList.remove("active")),I.classList.add("active");const H=ba[I.dataset.parcel];H&&(ie("#linz-input").value=H.address,z(H,"Demo parcel active (offline-ready)"))})}),ie("#btn-export-pdf").addEventListener("click",()=>{const I=eB(K,K.parcel,Ei,t);ie("#export-status").textContent=I}),(()=>{const toHex=o=>{if(typeof o?.swatch==="string"&&/^#[0-9a-fA-F]{6}$/.test(o.swatch))return o.swatch.toUpperCase();const num=typeof o?.color==="number"?o.color:typeof o?.baseColor==="number"?o.baseColor:null;return num!=null?"#"+(num&16777215).toString(16).padStart(6,"0").toUpperCase():"#808080"},getFinishes=()=>[{surface:"Cladding",label:kn[K.cladding].name,hex:toHex(kn[K.cladding])},{surface:"Roof",label:qr[K.roof].name,hex:toHex(qr[K.roof])},{surface:"Joinery",label:Sp[K.joinery].name,hex:toHex(Sp[K.joinery])},{surface:"Stone",label:Cl[K.stone].name,hex:toHex(Cl[K.stone])},{surface:"Cabinetry",label:ga[K.cabinetry].name,hex:toHex(ga[K.cabinetry])},{surface:"Metal",label:jr[K.metal].name,hex:toHex(jr[K.metal])}],esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[m]),modal=ie("#photo-modal"),listEl=ie("#photo-swatch-list"),statusEl=ie("#photo-status"),imgEl=ie("#photo-preview-img"),truthEl=ie("#photo-truth-label"),confirmBtn=ie("#photo-confirm-btn"),dlLink=ie("#photo-download-link");let busy=!1;const openPhotoModal=()=>{const fin=getFinishes();listEl.innerHTML=fin.map(f=>`<div class="photo-swatch-chip"><span class="photo-swatch-dot" style="background:${f.hex}"></span><div><div><strong>${esc(f.surface)}</strong> · ${esc(f.label)}</div><div class="photo-swatch-hex">${f.hex}</div></div></div>`).join("");const isFile=location.protocol==="file:";statusEl.textContent=isFile?"Open on lab.assembl.co.nz or a Cloudflare Pages preview to call /api/render.":"Ready — review swatches and confirm spend to render.";confirmBtn.disabled=isFile||busy;modal.classList.remove("hidden")};ie("#btn-photo-study")?.addEventListener("click",openPhotoModal),ie("#btn-stage-photo")?.addEventListener("click",openPhotoModal),ie("#photo-modal-close")?.addEventListener("click",()=>modal.classList.add("hidden")),confirmBtn?.addEventListener("click",async()=>{if(busy||location.protocol==="file:")return;busy=!0,confirmBtn.disabled=!0,statusEl.textContent="Rendering 2K photo study with Nano Banana 3 (HEX-locked)…";try{n.render(c,a);const maxE=1600,sc=Math.min(1,maxE/Math.max(t.width||1,t.height||1)),oc=document.createElement("canvas");oc.width=Math.max(256,Math.round((t.width||1280)*sc)),oc.height=Math.max(256,Math.round((t.height||720)*sc)),oc.getContext("2d").drawImage(t,0,0,oc.width,oc.height);const image=oc.toDataURL("image/jpeg",.9),time=K.sunHour<10?"morning":K.sunHour<15?"midday":"golden",season=K.season==="summer"||K.season==="winter"?K.season:void 0,setting=`Auckland architectural house${K.parcel?.shortLabel?", "+K.parcel.shortLabel:""}`.slice(0,120),finishes=getFinishes(),res=await fetch("/api/render",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({image,quality:"best",look:{time,...season?{season}:{},setting,finishes},confirm:!0})}),data=await res.json().catch(()=>null);if(!res.ok||!data?.image){statusEl.textContent=data?.message||`Render failed (HTTP ${res.status}).`;return}imgEl.src=data.image,imgEl.classList.remove("hidden"),truthEl.textContent=data.label||"Generated from the model view by Google Gemini. Not a photograph, and not a checked drawing.",truthEl.classList.remove("hidden"),dlLink.href=data.image,dlLink.download=`assembl-nz-house-nb3-${Date.now()}.jpg`,dlLink.classList.remove("hidden"),statusEl.textContent=`Rendered in ${(data.took_ms/1e3).toFixed(1)} s · ${data.model} (2K · HEX-locked)`,ie("#export-status").textContent=`Photo study ready (${data.model})`}catch(err){statusEl.textContent=err?.message||"Could not reach /api/render. Check connection and try again."}finally{busy=!1,confirmBtn.disabled=location.protocol==="file:"}})})(),ie("#btn-export-usdz").addEventListener("click",async()=>{ie("#export-status").textContent="Compiling Apple Quick Look .usdz…";try{const I=await tB(y.root);ie("#export-status").textContent=I}catch(I){ie("#export-status").textContent=`USDZ export error: ${I?.message||"failed"}`}});let j=null,Y="webm";const Z=new sB(t,I=>{ie("#rec-timer").textContent=`REC ${I.toFixed(1)}s / 10.0s`},(I,H)=>{j=I,Y=H,ie("#rec-indicator").classList.add("hidden");const J=URL.createObjectURL(I),de=ie("#rec-preview-video");de.src=J;const ce=ie("#rec-download-link");ce.href=J,ce.download=`assembl-nz-architectural-house-60fps.${H}`,ie("#rec-modal").classList.remove("hidden"),ie("#export-status").textContent=`Captured 10s 60fps clip (${(I.size/1024/1024).toFixed(2)} MB)`});function le(){Z.recording||(ie("#rec-indicator").classList.remove("hidden"),ie("#export-status").textContent=`Recording 10s 60fps (${K.recAspect}) clip…`,Z.start({aspect:K.recAspect,durationSec:10,subtitle:`${kn[K.cladding].name} · ${jr[K.metal].name}`}))}ie("#btn-rec-10s").addEventListener("click",le),ie("#btn-stage-rec")?.addEventListener("click",le),ie("#rec-modal-close").addEventListener("click",()=>ie("#rec-modal").classList.add("hidden")),ie("#rec-share-btn").addEventListener("click",async()=>{if(!j||!navigator.share)return;const I=new File([j],`assembl-nz-architectural-house.${Y}`,{type:j.type});try{await navigator.share({title:"assembl. NZ Architectural House",files:[I]})}catch{}}),window.addEventListener("keydown",I=>{I.target&&["INPUT","TEXTAREA"].includes(I.target.tagName)||(I.key==="0"?M("hero"):I.key==="Escape"?(ie("#rec-modal").classList.add("hidden"),ie("#config-panel").classList.remove("sheet-open")):I.key==="ArrowLeft"?(a.position.applyAxisAngle(new N(0,1,0),.12),l.update()):I.key==="ArrowRight"?(a.position.applyAxisAngle(new N(0,1,0),-.12),l.update()):I.key==="+"||I.key==="="?(a.position.lerp(l.target,.14),l.update()):I.key==="-"&&(a.position.add(a.position.clone().sub(l.target).multiplyScalar(.16)),l.update()))}),new ResizeObserver(()=>{const I=s.clientWidth,H=Math.max(1,s.clientHeight);a.aspect=I/H,a.updateProjectionMatrix(),n.setSize(I,H,!1)}).observe(s);if(K.camPreset!=="hero"){M(K.camPreset,!0)}
 let Q=performance.now(),rafId=null,isDocHidden=document.hidden,isStageVisible=!0,heroPosted=!1;
 function shouldRun(){return !isDocHidden&&isStageVisible}
 function syncLoop(){
