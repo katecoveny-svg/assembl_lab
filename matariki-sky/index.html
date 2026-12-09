@@ -43,9 +43,9 @@
    <p class="nogl" id="nogl" hidden>This device could not start WebGL, so you are seeing a still of the sky. The rise times, the nine stars and the sources still work.</p>
   </div>
 
-  <div class="title-card">
-   <h1 id="title">Matariki</h1>
-   <p class="scene-sub" id="scene-sub">Pleiades (M45) · 444 light-years in 3D</p>
+  <div class="title-card" id="title-card">
+   <h1 id="title" aria-label="Matariki">Matariki</h1>
+   <p class="scene-sub kin" id="scene-sub" aria-hidden="true"><span class="kin-line">Pleiades (M45) · 444 light-years in 3D</span></p>
   </div>
 
   <aside class="nine-legend" id="nine-legend" aria-labelledby="legend-title">
@@ -56,13 +56,14 @@
    <ol id="legend-names" lang="mi"></ol>
   </aside>
 
-  <p class="hint" aria-hidden="true">Drag to turn · scroll or pinch to zoom</p>
+  <p class="hint" id="hint" aria-hidden="true"><span id="hint-text">Drag to turn · scroll or pinch to zoom</span></p>
 
   <div class="stage-bar" role="region" aria-label="Sky controls">
-   <div class="bar-actions">
+   <div class="bar-actions glass-bar">
     <button type="button" class="tour-btn is-playing" id="tour" aria-pressed="true" aria-label="Pause motion"><span class="ico" aria-hidden="true"></span></button>
     <button type="button" class="btn plum primary-switch" id="fly">See it rise from Aotearoa</button>
     <button type="button" class="btn plum dock-toggle" id="dock-toggle" aria-expanded="false" aria-controls="dock-body">Place, date and time</button>
+    <span class="sep" aria-hidden="true"></span>
     <a class="about-link" href="#matariki">About this sky</a>
    </div>
    <div class="stage-meta">
