@@ -61,7 +61,7 @@ export function buildShow({ barges = true, density = 1, seed = 20261231 } = {}) 
   const base = TOWER.ground, tx = TOWER.x, tz = TOWER.z;
   const star = (o, v, t, life, c1, c2, drag, grav, size, trail, kind = KIND.star, pAge = 0, pDrag = 1) => bank(stars, t).push(o, v, t, life, c1, c2, drag, grav, size, trail, kind, r(), pAge, pDrag);
   const mote = (o, v, t, life, c1, c2, drag, grav, size, kind = KIND.ember, pAge = 0, pDrag = 1) => bank(dust, t).push(o, v, t, life, c1, c2, drag, grav, size, 0, kind, r(), pAge, pDrag);
-  const flash = (o, t, c, power) => { bursts.push({ t, x: o[0], y: o[1], z: o[2], c, power }); }; // the break lights the city, the smoke and the water
+  const flash = (o, t, c, power, style = null) => { bursts.push({ t, x: o[0], y: o[1], z: o[2], c, power, style }); }; // the break lights the city, the smoke and the water
   const puff = (o, t, size, n = 2) => { for (let i = 0; i < n; i++) smoke.push({ t: t + r() * 0.4, x: o[0] + (r() - 0.5) * size, y: o[1] + (r() - 0.5) * size * 0.6, z: o[2] + (r() - 0.5) * size, size: size * (0.7 + r() * 0.6), life: 26 + r() * 22, seed: r() }); };
   const sound = (kind, t, o, size) => sounds.push({ kind, t, x: o[0], y: o[1], z: o[2], size });
 
@@ -77,28 +77,28 @@ export function buildShow({ barges = true, density = 1, seed = 20261231 } = {}) 
   // style: peony | chrys | willow | kamuro | ring | crackle | strobe | palm | crossette | pistil | brocade
   function shell(t, o, style, c, R = 100, opt = {}) {
     const c2 = opt.c2 || c, big = R / 100;
-    flash(o, t, style === 'willow' || style === 'kamuro' || style === 'brocade' ? COL.gold : c, 0.5 + big * 0.7);
+    flash(o, t, style === 'willow' || style === 'kamuro' || style === 'brocade' ? COL.gold : c, 0.5 + big * 0.7, style);
     puff(o, t, R * 0.55, style === 'kamuro' ? 3 : 2); sound('boom', t, o, big);
     const drag = 1.15, v0 = R * drag;
     if (style === 'peony' || style === 'chrys' || style === 'pistil') {
-      const n = N(style === 'chrys' ? 150 * big : 190 * big), life = 2.3 + big * 0.9;
+      const n = N(style === 'chrys' ? 170 * big : 210 * big), life = 2.3 + big * 0.9;
       for (let i = 0; i < n; i++) {
         const d = fib(i, n, r), s = v0 * (0.97 + r() * 0.06);
-        star(o, [d[0] * s, d[1] * s, d[2] * s], t, life * (0.86 + r() * 0.2), mul(c, 9), mul(c2, opt.fadeTo ?? 2.2), drag, 0.55, 3.4, style === 'chrys' ? 0.055 : 0.034);
+        star(o, [d[0] * s, d[1] * s, d[2] * s], t, life * (0.86 + r() * 0.2), mul(c, 6.5), mul(c2, opt.fadeTo ?? 2.2), drag, style === 'chrys' ? 0.75 : 0.55, 3.4, style === 'chrys' ? 0.07 : 0.018);
       }
-      if (style === 'pistil') { const m = N(70); for (let i = 0; i < m; i++) { const d = fib(i, m, r), s = v0 * 0.42; star(o, [d[0] * s, d[1] * s, d[2] * s], t, life * 0.8, mul(opt.core || COL.white, 10), mul(opt.core || COL.white, 2), drag, 0.5, 2.4, 0.02); } }
+      if (style === 'pistil') { const m = N(70); for (let i = 0; i < m; i++) { const d = fib(i, m, r), s = v0 * 0.42; star(o, [d[0] * s, d[1] * s, d[2] * s], t, life * 0.8, mul(opt.core || COL.white, 6), mul(opt.core || COL.white, 2), drag, 0.5, 2.4, 0.012); } }
     } else if (style === 'willow' || style === 'kamuro' || style === 'brocade') {
       const kam = style === 'kamuro', n = N(kam ? 150 * big : 105 * big), life = kam ? 6.2 : 4.6, col = kam ? COL.gold : style === 'brocade' ? COL.amber : COL.gold;
       for (let i = 0; i < n; i++) {
         const d = fib(i, n, r), s = v0 * (0.92 + r() * 0.12), v = [d[0] * s, d[1] * s, d[2] * s], lf = life * (0.75 + r() * 0.3);
-        star(o, v, t, lf, mul(col, 5.5), mul(COL.char, 0.9), drag * 0.92, 0.42, 2.2, 0.06, KIND.comet);
-        tail(o, v, t, lf, drag * 0.92, 0.42, col, kam ? 0.17 : 0.2, 1.5, kam ? 2.4 : 1.7, KIND.glitter, 0.25);
+        star(o, v, t, lf, mul(col, 5.5), mul(COL.char, 0.9), drag * 0.92, 0.85, 2.2, 0.085, KIND.comet);
+        tail(o, v, t, lf, drag * 0.92, 0.85, col, kam ? 0.17 : 0.2, 1.5, kam ? 2.4 : 1.7, KIND.glitter, 0.25);
       }
     } else if (style === 'ring') {
       const n = N(84 * big), tilt = opt.tilt ?? 0.95 + r() * 0.3, yaw = opt.yaw ?? -0.5 + r() * 1.0, ct = Math.cos(tilt), stl = Math.sin(tilt), cy = Math.cos(yaw), sy = Math.sin(yaw);
       for (let i = 0; i < n; i++) {
         const a = i / n * 6.2832, x = Math.cos(a), z = Math.sin(a), y = z * stl, z2 = z * ct, s = v0 * (0.99 + r() * 0.02);
-        star(o, [(x * cy - z2 * sy) * s, y * s, (x * sy + z2 * cy) * s], t, 2.6 + big * 0.6, mul(c, 10), mul(c2, 2.5), drag, 0.5, 2.8, 0.024);
+        star(o, [(x * cy - z2 * sy) * s, y * s, (x * sy + z2 * cy) * s], t, 2.6 + big * 0.6, mul(c, 10), mul(c2, 2.5), drag, 0.5, 2.8, 0.05);
       }
       const m = N(34); for (let i = 0; i < m; i++) { const d = fib(i, m, r), s = v0 * 0.3; star(o, [d[0] * s, d[1] * s, d[2] * s], t, 1.9, mul(opt.core || COL.white, 9), mul(COL.gold, 1.5), drag, 0.5, 2.2, 0.02); }
     } else if (style === 'crackle') {
@@ -181,7 +181,7 @@ export function buildShow({ barges = true, density = 1, seed = 20261231 } = {}) 
     const o = at(level, 0); o[0] = tx; o[2] = tz; const m = N(n);
     for (let i = 0; i < m; i++) {
       const a = r() * 6.2832, el = Math.sqrt(r()) * cone, s = speed * (0.45 + r() * 0.6);
-      star(o, [Math.sin(el) * Math.cos(a) * s, Math.cos(el) * s, Math.sin(el) * Math.sin(a) * s], t, 1.7 + r() * 1.0, mul(c, 9), mul(c2 || c, 2), 0.95, 0.75, 3.6, 0.035);
+      star(o, [Math.sin(el) * Math.cos(a) * s, Math.cos(el) * s, Math.sin(el) * Math.sin(a) * s], t, 1.7 + r() * 1.0, mul(c, 2.2), mul(c2 || c, 1.4), 0.95, 0.75, 2.8, 0.07); // a mine is a fountain of streaks, not a ball
     }
     flash(o, t, c, 0.8); puff(o, t, 30, 2); sound('boom', t, o, 0.8);
   }
@@ -241,7 +241,7 @@ export function buildShow({ barges = true, density = 1, seed = 20261231 } = {}) 
   // midnight
   const midnight = (t, c1 = COL.gold, c2 = COL.white) => {
     ringShot(t, 'pod', { n: 28, speed: 118, c: c1, breakC: c2, life: 1.7, glit: true }); ringShot(t + 0.05, 'deck', { n: 22, speed: 105, c: c2, elev: 0.38, phase: 0.14 });
-    ringShot(t + 0.1, 'crown', { n: 16, speed: 96, c: c1, elev: 0.75, phase: 0.2 }); mine(t + 0.1, 'tip', c2, { n: 220, speed: 150 });
+    ringShot(t + 0.1, 'crown', { n: 16, speed: 96, c: c1, elev: 0.75, phase: 0.2 }); mine(t + 0.1, 'tip', c1, { n: 220, speed: 160, c2 }); // gold fountain off the mast, fading to white
   };
   midnight(MIDNIGHT);
   for (let b = 0; b < 3; b++) harbour(MIDNIGHT + 0.5 + b * 0.12, b, 'kamuro', COL.gold, 135, 300);

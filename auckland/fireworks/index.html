@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
-<link rel="stylesheet" href="./fireworks.css?v=20261209a">
+<link rel="stylesheet" href="./fireworks.css?v=20261209s">
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
 </head>
 <body>
@@ -20,12 +20,15 @@
 
 <header id="top" class="top">
   <a class="brand" href="/">assembl <span>lab</span></a>
-  <h1>Auckland fireworks</h1>
-  <p class="sim glass mono" title="A simulation, not the official show programme">Simulation<span class="sim__more"> · not the official show</span><span id="sim-barges" hidden> · imagined barges</span></p>
+  <h1>Auckland fireworks <span>where to watch</span></h1>
+  <p class="sim mono" title="A simulation, not the official show programme">Simulation<span class="sim__more"> · not the official show</span><span id="sim-barges" hidden> · imagined barges</span></p>
 </header>
 
-<aside id="spots" class="glass spots" aria-label="Where to watch" data-open="false">
-  <button id="spots-grip" class="grip" type="button" aria-expanded="false" aria-controls="spots-body"><span>Where to watch</span><b class="mono" id="spots-best"></b></button>
+<!-- kinetic words over the sky: every line comes from the same state that draws the show and scores the spots -->
+<div id="kin" class="kin" aria-live="polite" aria-atomic="true"><p class="kin__k mono" id="kin-k"></p><p class="kin__h" id="kin-h"></p><p class="kin__s" id="kin-s"></p></div>
+
+<aside id="spots" class="spots" aria-label="Where to watch" data-open="false">
+  <div class="spots__head"><h2>Where to watch</h2><button id="spots-close" class="icon icon--sm" type="button" aria-label="Close the list"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
   <div id="spots-body">
     <p id="fallback" class="fallback" role="status" hidden></p>
     <p class="wind" role="status"><span class="mono" id="wind-line">Wind: checking…</span> <span id="wind-say"></span></p>
@@ -38,22 +41,23 @@
   </div>
 </aside>
 
-<p id="here" class="glass here" hidden></p>
+<p id="here" class="here" hidden></p>
 
-<div id="bar" class="glass bar" role="group" aria-label="Show controls">
-  <button id="play" class="icon icon--main" type="button" aria-label="Play"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path id="play-ico" d="M7 4.5v15l12-7.5z"/></svg></button>
+<div id="bar" class="bar" role="group" aria-label="Show controls">
+  <button id="play" class="icon icon--main" type="button" aria-label="Play"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path id="play-ico" d="M7 4.5v15l12-7.5z"/></svg></button>
   <span class="still-say">Play the moving show</span>
   <span id="clock" class="mono clock" aria-hidden="true">0:00</span>
   <label class="vh" for="scrub">Show time</label>
   <input id="scrub" type="range" min="0" max="300" step="0.1" value="0" aria-valuetext="0 minutes 0 seconds of 5">
-  <button id="sound" class="icon" type="button" aria-pressed="false" aria-label="Sound off"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="on" d="M15.2 9.1a4.2 4.2 0 0 1 0 5.8M17.6 6.7a7.6 7.6 0 0 1 0 10.6" fill="none" stroke-width="1.7" stroke-linecap="round"/><path class="off" d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke-width="1.7" stroke-linecap="round"/></svg></button>
-  <button id="wide" class="icon" type="button" aria-label="Back to the harbour view" title="Back to the harbour view" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3.5 17.5h17M6 17.5V12l2.5-1.5V17.5M11 17.5V6.5l1-1 1 1v11M15.5 17.5v-7l3 1.5v5.5" fill="none" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
+  <button id="spots-grip" class="pill-btn" type="button" aria-expanded="false" aria-controls="spots"><span>Where to watch</span><b class="mono" id="spots-best"></b></button>
+  <button id="sound" class="icon" type="button" aria-pressed="false" aria-label="Sound off"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="on" d="M15.2 9.1a4.2 4.2 0 0 1 0 5.8M17.6 6.7a7.6 7.6 0 0 1 0 10.6" fill="none" stroke-width="1.7" stroke-linecap="round"/><path class="off" d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+  <button id="wide" class="icon" type="button" aria-label="Back to the harbour view" title="Back to the harbour view" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3.5 17.5h17M6 17.5V12l2.5-1.5V17.5M11 17.5V6.5l1-1 1 1v11M15.5 17.5v-7l3 1.5v5.5" fill="none" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
 </div>
 
 <p id="note" class="note">Drawn live in your browser. Not a photograph.</p>
 <p id="credit" class="credit">Heights, LiDAR and aerial photos: LINZ and Auckland Council · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
 
-<noscript><p class="noscript glass">This page needs JavaScript to run the simulation. The picture behind is a still from it.</p></noscript>
-<script type="module" src="./app.js?v=20261209a"></script>
+<noscript><p class="noscript">This page needs JavaScript to run the simulation. The picture behind is a still from it.</p></noscript>
+<script type="module" src="./app.js?v=20261209s"></script>
 </body>
 </html>
