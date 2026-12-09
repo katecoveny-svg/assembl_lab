@@ -11,6 +11,7 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.147.0/examples/js/controls/OrbitControls.js'"></script>
 <script src="https://cdn.jsdelivr.net/npm/dicom-parser@1.8.21/dist/dicomParser.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/dicom-parser@1.8.21/dist/dicomParser.min.js'"></script>
 <style>
+<style>
   :root {
     --bg: #05070D; --bg-halo: #101A33; --bg-elev: rgba(11, 16, 29, 0.80); --bg-solid: #0B101D;
     --ink: #F8FAFC; --muted: #94A3B8; --line: rgba(148, 163, 184, 0.18);
@@ -113,6 +114,9 @@
 </style>
 </head>
 
+</style>
+</head>
+<body>
 <body>
 <div class="toast" id="toast">Ready</div>
 <div id="gl-stage"></div>
@@ -346,17 +350,61 @@ renderer.domElement.addEventListener("wheel", (e) => {
   }
 }, { passive: false });
 
-/* Dramatic Studio Rim Lighting */
-scene.add(new THREE.HemisphereLight(0xf8fafc, 0x0f172a, 1.0));
-const keyLight = new THREE.DirectionalLight(0xffffff, 2.3);
+/* Dramatic Studio Rim Lighting + creatures-style PMREM Softbox Environment */
+function buildStudioEnv(r) {
+  const envScene = new THREE.Scene();
+  const dome = new THREE.SphereGeometry(20, 40, 20);
+  const col = [];
+  const p = dome.getAttribute("position");
+  const baseC = new THREE.Color(0x16223d);
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i) / 20;
+    const k = THREE.MathUtils.smoothstep(y, -0.6, 0.85);
+    const c = baseC.clone().multiplyScalar(0.18 + 0.75 * k);
+    col.push(c.r, c.g, c.b);
+  }
+  dome.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  envScene.add(new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+
+  const addPanel = (w, h, intensity, pos, tint) => {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(tint).multiplyScalar(intensity), side: THREE.DoubleSide })
+    );
+    m.position.copy(pos);
+    m.lookAt(0, 0, 0);
+    envScene.add(m);
+  };
+  // Warm key softbox above-left, cool front fill, back rim strips (drschizzo/creatures studio.ts)
+  addPanel(14, 10, 2.4, new THREE.Vector3(-4, 11, 6), 0xfff3e6);
+  addPanel(16, 6, 0.55, new THREE.Vector3(2, 1, 14), 0xe0f2fe);
+  addPanel(3.5, 14, 2.2, new THREE.Vector3(7, 4, -10), 0xbae6fd);
+  addPanel(3.5, 14, 1.4, new THREE.Vector3(-8, 3, -9), 0xfbcfe8);
+
+  const pmrem = new THREE.PMREMGenerator(r);
+  const rt = pmrem.fromScene(envScene, 0.02);
+  pmrem.dispose();
+  envScene.traverse((o) => {
+    if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); }
+  });
+  return rt.texture;
+}
+scene.environment = buildStudioEnv(renderer);
+
+scene.add(new THREE.HemisphereLight(0xf8fafc, 0x0f172a, 0.95));
+const keyLight = new THREE.DirectionalLight(0xfff5eb, 2.4);
 keyLight.position.set(2.5, 3.2, 3.0);
 scene.add(keyLight);
 
-const rimLight = new THREE.DirectionalLight(0x38bdf8, 2.1);
+const rimLight = new THREE.DirectionalLight(0x38bdf8, 2.3);
 rimLight.position.set(-3.0, 1.4, -2.0);
 scene.add(rimLight);
 
-const crimsonFill = new THREE.PointLight(0xff2e63, 1.4, 7);
+const backScatterLight = new THREE.DirectionalLight(0xff8fab, 1.4);
+backScatterLight.position.set(0.4, -1.2, -3.2);
+scene.add(backScatterLight);
+
+const crimsonFill = new THREE.PointLight(0xff2e63, 1.35, 7);
 crimsonFill.position.set(0.9, -0.7, 1.8);
 scene.add(crimsonFill);
 
@@ -518,7 +566,70 @@ function buildDicomBreast(rg, v) {
   shellGeo.setIndex(shellIdx);
   shellGeo.computeVertexNormals();
 
-  // Crisp Fresnel Ice-Sapphire Edge Rim Shader so the 3D breast silhouette is razor sharp
+  // Subsurface Flesh Physical Material (inspired by drschizzo/creatures flesh.ts)
+  window.__fleshTimeUniform = window.__fleshTimeUniform || { value: 0 };
+  const fleshMat = new THREE.MeshPhysicalMaterial({
+    color: 0xdbeafe,
+    roughness: 0.36,
+    metalness: 0.0,
+    clearcoat: 0.32,
+    clearcoatRoughness: 0.26,
+    sheen: 0.78,
+    sheenRoughness: 0.44,
+    sheenColor: new THREE.Color(0xf9a8d4),
+    envMapIntensity: 1.25,
+    transparent: true,
+    opacity: 0.30,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  fleshMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = window.__fleshTimeUniform;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform float uTime;\nvarying vec3 vMot;\nvarying vec3 vWorldN;")
+      .replace("#include <begin_vertex>", `#include <begin_vertex>
+        vMot = position * 7.5;
+        vWorldN = normalize(normalMatrix * normal);
+        float breath = sin(uTime * 1.15 + position.y * 3.2 + position.x * 2.1) * 0.0045;
+        transformed += normal * breath;
+      `);
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>
+        varying vec3 vMot;
+        varying vec3 vWorldN;
+        vec3 fleshHash(vec3 p) {
+          p = fract(p * vec3(443.897, 441.423, 437.195));
+          p += dot(p, p.yzx + 19.19);
+          return fract((p.xxy + p.yzz) * p.zyx);
+        }
+        float fleshNoise(vec3 p) {
+          vec3 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          float a = mix(mix(fleshHash(i).x, fleshHash(i + vec3(1,0,0)).x, f.x), mix(fleshHash(i + vec3(0,1,0)).x, fleshHash(i + vec3(1,1,0)).x, f.x), f.y);
+          float b = mix(mix(fleshHash(i + vec3(0,0,1)).x, fleshHash(i + vec3(1,0,1)).x, f.x), mix(fleshHash(i + vec3(0,1,1)).x, fleshHash(i + vec3(1,1,1)).x, f.x), f.y);
+          return mix(a, b, f.z);
+        }`)
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        float mottle = 0.65 * fleshNoise(vMot) + 0.35 * fleshNoise(vMot * 2.4 + 4.1);
+        diffuseColor.rgb *= (0.86 + 0.28 * mottle);`)
+      .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
+        roughnessFactor = clamp(roughnessFactor + 0.22 * (mottle - 0.5), 0.12, 0.85);`)
+      .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
+        vec3 sssV = normalize(geometryViewDir);
+        vec3 sssN = normalize(geometryNormal);
+        float rim = pow(1.0 - abs(dot(sssN, sssV)), 2.0);
+        // Henyey-Greenstein forward subsurface transmission from back/rim lights
+        vec3 backDir = normalize(vec3(-0.6, 0.25, -0.75));
+        float cosT = dot(-sssV, backDir);
+        float g = 0.52;
+        float hg = (1.0 - g * g) / (12.56637 * pow(max(1.0 + g * g - 2.0 * g * cosT, 0.05), 1.5));
+        vec3 thinGlow = mix(vec3(0.22, 0.74, 0.97), vec3(0.98, 0.55, 0.72), rim * 0.65);
+        reflectedLight.directDiffuse += thinGlow * (0.28 * rim + 0.85 * hg);
+      `);
+  };
+  shellGroup.add(new THREE.Mesh(shellGeo, fleshMat));
+
+  // Crisp Sapphire Fresnel Edge Rim so the anatomical contour stays razor sharp
   const shellRimMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -540,9 +651,8 @@ function buildDicomBreast(rg, v) {
       varying vec3 vN;
       varying vec3 vV;
       void main() {
-        float rim = pow(1.0 - abs(dot(vN, vV)), 2.2);
-        vec3 col = mix(vec3(0.15, 0.25, 0.45), uRimColor * 1.4, rim);
-        gl_FragColor = vec4(col, 0.06 + rim * 0.52);
+        float rim = pow(1.0 - abs(dot(vN, vV)), 2.8);
+        gl_FragColor = vec4(uRimColor * 1.3, rim * 0.38);
       }
     `
   });
@@ -555,13 +665,16 @@ function buildDicomBreast(rg, v) {
   implantMatRef = new THREE.MeshPhysicalMaterial({
     color: 0x38bdf8,
     emissive: 0x0284c7,
-    emissiveIntensity: 0.42,
-    roughness: 0.18,
-    metalness: 0.06,
-    iridescence: 0.9,
+    emissiveIntensity: 0.36,
+    roughness: 0.14,
+    metalness: 0.04,
+    iridescence: 0.95,
     clearcoat: 1.0,
+    sheen: 0.7,
+    sheenColor: new THREE.Color(0xbae6fd),
+    envMapIntensity: 1.65,
     transparent: true,
-    opacity: 0.40,
+    opacity: 0.42,
     depthWrite: false,
     side: THREE.DoubleSide
   });
@@ -1430,6 +1543,7 @@ const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
   const t = clock.getElapsedTime();
+  if (window.__fleshTimeUniform) window.__fleshTimeUniform.value = t;
 
   volGroup.position.lerp(state.targetGroupPos, 0.065);
   const sCur = volGroup.scale.x;
