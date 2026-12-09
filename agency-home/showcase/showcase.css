@@ -156,6 +156,11 @@ html:not(.js) .track, html:not(.js) .rail { display: none; }
 /* clean frames for the reduced-motion stills */
 .clean .panels, .clean .topbar, .clean .small, .clean .rail, .clean .progress, .clean .vignette, .clean .skip { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  .still, .stills, #world, .small { transition: none; }
+  .stills, #world, .small { transition: none; }   /* the stills keep a soft cross-fade: a fade is not motion */
   .js .title .c, .js .sub, .js .sub-acts { animation: none; }
 }
+
+/* stills mode: why, and the way back to the live journey */
+.stills-why { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 999px; background: rgba(36, 11, 33, .62); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: #F5F1F2; font: 500 12px/1.2 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: .02em; }
+.stills-why button { appearance: none; border: 0; border-radius: 999px; padding: 9px 16px; background: #FFFDFB; color: #240B21; font: 600 14px/1 'Instrument Sans', system-ui, sans-serif; cursor: pointer; }
+.stills-why button:focus-visible { outline: 2px solid #F5F1F2; outline-offset: 2px; }
