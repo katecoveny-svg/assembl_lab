@@ -2212,7 +2212,7 @@ class v5SprayBatch{
 }
 
 // 3. Real-WebGPU-Safe Alpha-Cutout TSL Botanical Foliage Material (subsurface wrap + wind sway, <= 4 buffers!)
-function v5FoliageMat({map,roughness=.66,windAmp=.020,alphaTest=.30,subsurface=.20}={}){
+function v5FoliageMat({map,roughness=.68,windAmp=.036,alphaTest=.28,subsurface=.22}={}){
   const vPig=g.varying(g.attribute("aPigment","vec3"),"vBotPigment");
   const uvN=g.uv();
   const tex=g.texture(map,uvN);
@@ -2249,9 +2249,9 @@ function v5AddSprayCloud(sprayBatch,rng,cx,cy,cz,rx,ry,rz,count,cDeep,cMid,cBrig
     const dir=new N(sx*.82+(rng()-.5)*.34,sy*.42+.18+(rng()-.5)*.26,sz*.82+(rng()-.5)*.34).normalize();
     sprayBatch.addCurvedSpray({
       pos:new N(px,py,pz),dir,
-      length:len*(.86+rng()*.34),width:wid*(.86+rng()*.34),
-      arch:.18+rng()*.08,cup:.11+rng()*.05,
-      uSegs:2,vSegs:2,baseColor:bCol,tipColor:tCol
+      length:len*(.88+rng()*.36),width:wid*(.88+rng()*.36),
+      arch:.26+rng()*.12,cup:.14+rng()*.06,
+      uSegs:3,vSegs:3,baseColor:bCol,tipColor:tCol
     });
   }
 }
@@ -2341,102 +2341,96 @@ function v5BuildManuka(rng,{height:e=4.3}={}){
   return {bark,foliage};
 }
 
-// 5. Upgraded Ponga (Silver Fern) — Smoothly Arched 8-Segment Pinnate Fronds (Emerald Top + Silver Underside!)
+// 5. Upgraded Ponga (Silver Fern) — Soft, Sweeping 10-Segment Cascading Pinnate Fronds
 function v5BuildPonga(rng,{trunkScale:e=1}={}){
   const trunk=new Ri,fronds=new v5SprayBatch;
-  const barkDark=new W("#28201B"),barkMid=new W("#45382D");
-  const fDeep=new W("#214B1F"),fMid=new W("#3C7032"),fSun=new W("#619248");
-  const sDeep=new W("#8DA090"),sMid=new W("#CDD9CE"),sTip=new W("#E8F0E8");
-  const a=(.82+rng()*.45)*e,l=[];
-  for(let p=0;p<=4;p++){const f=p/4;l.push(new N(Math.sin(f*2.2)*.04,a*f,Math.cos(f*1.8)*.03));}
-  trunk.addCurvedStem({points:l,rBottom:.11,rTop:.082,sides:6,baseColor:barkDark,tipColor:barkMid,aoBase:.45,windWeight:.04});
-  const crown=l[4],count=14;
+  const barkDark=new W("#261E19"),barkMid=new W("#40342A");
+  const fDeep=new W("#1C391C"),fMid=new W("#33592B"),fSun=new W("#52783C");
+  const sDeep=new W("#7A8C7D"),sMid=new W("#B6C4B8"),sTip=new W("#D6E0D7");
+  const a=(.78+rng()*.46)*e,l=[];
+  for(let p=0;p<=5;p++){const f=p/5;l.push(new N(Math.sin(f*2.4)*.055,a*f,Math.cos(f*2.0)*.04));}
+  trunk.addCurvedStem({points:l,rBottom:.10,rTop:.074,sides:6,baseColor:barkDark,tipColor:barkMid,aoBase:.42,windWeight:.05});
+  const crown=l[5],count=18;
   for(let p=0;p<count;p++){
-    const f=p/(count-1),ang=p*ai+(rng()-.5)*.22,len=1.32+rng()*.52;
-    const tilt=.34+f*.54,bend=.88+rng()*.36;
-    fronds.addCurvedFrond({origin:[crown.x,crown.y-.02,crown.z],dirAngle:ang,tiltStart:tilt,archBend:bend,length:len,width:.58+rng()*.12,foldDepth:.042,segs:8,baseColor:fDeep,midColor:fMid,tipColor:fSun});
-    // Silvery-white underside shimmer frond
-    fronds.addCurvedFrond({origin:[crown.x,crown.y-.055,crown.z],dirAngle:ang+.035,tiltStart:tilt+.035,archBend:bend+.05,length:len*.92,width:.48+rng()*.08,foldDepth:-.018,segs:7,baseColor:sDeep,midColor:sMid,tipColor:sTip});
+    const f=p/(count-1),ang=p*ai+(rng()-.5)*.26,len=1.28+rng()*.58;
+    const tilt=.18+f*.72,bend=1.38+f*.48+rng()*.28;
+    fronds.addCurvedFrond({origin:[crown.x,crown.y-.02,crown.z],dirAngle:ang,tiltStart:tilt,archBend:bend,length:len,width:.50+rng()*.11,foldDepth:.032,segs:10,baseColor:fDeep,midColor:fMid,tipColor:fSun});
+    // Soft silvery-white underside shimmer frond
+    fronds.addCurvedFrond({origin:[crown.x,crown.y-.052,crown.z],dirAngle:ang+.03,tiltStart:tilt+.04,archBend:bend+.06,length:len*.90,width:.42+rng()*.08,foldDepth:-.014,segs:8,baseColor:sDeep,midColor:sMid,tipColor:sTip});
   }
   return {trunk,fronds};
 }
 
-// 6. Smooth 7-Segment Multi-Curved Sword Blades (Harakeke, Astelia, Red Tussock, Carex, Rengarenga, Koromiko)
+// 6. Soft, Flowing Procedural Ribbon Grasses, Flax & Coastal Understorey (Zero Boxy Blobs!)
 function yE(rng){
-  const e=new Ri,t=new W("#1F3B1F"),s=new W("#3D6632"),i=new W("#7B7C45"),n=18;
+  const e=new Ri,t=new W("#1A311B"),s=new W("#33522B"),i=new W("#656C3D"),n=28;
   for(let o=0;o<n;o++){
-    const c=.12*Math.sqrt(o/n),a=o*ai+(rng()-.5)*.22,l=c/.12;
-    e.addFoldedBlade({origin:[Math.cos(a)*c,0,Math.sin(a)*c],dirAngle:a,tiltStart:.12+l*.62,archBend:.62+l*.58,length:1.05+rng()*.42,baseWidth:.068,midWidth:.082,tipWidth:.004,foldDepth:.018,segs:6,baseColor:t,midColor:s,tipColor:i,aoBase:.36,windWeight:.85});
+    const c=.15*Math.sqrt(o/n),a=o*ai+(rng()-.5)*.28,l=c/.15;
+    e.addFoldedBlade({origin:[Math.cos(a)*c,0,Math.sin(a)*c],dirAngle:a,tiltStart:.10+l*.68,archBend:1.05+l*.78+rng()*.25,length:1.08+rng()*.48,baseWidth:.052,midWidth:.062,tipWidth:.003,foldDepth:.014,segs:8,baseColor:t,midColor:s,tipColor:i,aoBase:.34,windWeight:1.05});
   }
   return e;
 }
 function v4BuildAstelia(rng){
-  const e=new Ri,cBase=new W("#4B6468"),cMid=new W("#89A8AE"),cTip=new W("#C5D9DC"),n=16;
+  const e=new Ri,cBase=new W("#3F5457"),cMid=new W("#769196"),cTip=new W("#B2C5C8"),n=26;
   for(let o=0;o<n;o++){
-    const c=.10*Math.sqrt(o/n),a=o*ai+(rng()-.5)*.2,l=c/.10;
-    e.addFoldedBlade({origin:[Math.cos(a)*c,0,Math.sin(a)*c],dirAngle:a,tiltStart:.18+l*.66,archBend:.66+l*.52,length:.78+rng()*.32,baseWidth:.075,midWidth:.090,tipWidth:.005,foldDepth:.016,segs:6,baseColor:cBase,midColor:cMid,tipColor:cTip,aoBase:.44,windWeight:.76});
+    const c=.13*Math.sqrt(o/n),a=o*ai+(rng()-.5)*.26,l=c/.13;
+    e.addFoldedBlade({origin:[Math.cos(a)*c,0,Math.sin(a)*c],dirAngle:a,tiltStart:.16+l*.72,archBend:1.12+l*.72+rng()*.22,length:.82+rng()*.38,baseWidth:.058,midWidth:.068,tipWidth:.004,foldDepth:.013,segs:8,baseColor:cBase,midColor:cMid,tipColor:cTip,aoBase:.40,windWeight:.95});
   }
   return e;
 }
 function v4BuildRedTussock(rng){
-  const e=new Ri,cBase=new W("#4E331A"),cMid=new W("#9C6830"),cTip=new W("#D4A55A"),n=20;
+  const e=new Ri,cBase=new W("#3E2A17"),cMid=new W("#845B30"),cTip=new W("#C49B5E"),n=44;
   for(let o=0;o<n;o++){
-    const c=.12*Math.sqrt(o/n),a=o*ai+(rng()-.5)*.28,l=c/.12;
-    e.addFoldedBlade({origin:[Math.cos(a)*c,0,Math.sin(a)*c],dirAngle:a,tiltStart:.14+l*.78,archBend:.90+l*.68,length:.85+rng()*.38,baseWidth:.032,midWidth:.036,tipWidth:.003,foldDepth:.007,segs:4,baseColor:cBase,midColor:cMid,tipColor:cTip,aoBase:.36,windWeight:.95});
+    const c=.16*Math.sqrt(o/n),a=o*ai+(rng()-.5)*.34,l=c/.16;
+    e.addFoldedBlade({origin:[Math.cos(a)*c,0,Math.sin(a)*c],dirAngle:a,tiltStart:.10+l*.82,archBend:1.45+l*.85+rng()*.32,length:.95+rng()*.48,baseWidth:.020,midWidth:.022,tipWidth:.002,foldDepth:.005,segs:7,baseColor:cBase,midColor:cMid,tipColor:cTip,aoBase:.32,windWeight:1.18});
   }
   return e;
 }
 function v4BuildCarex(rng){
-  const e=new Ri,cBase=new W("#3A391C"),cMid=new W("#8B612C"),cTip=new W("#C8914B"),n=18;
+  const e=new Ri,cBase=new W("#31331A"),cMid=new W("#7C572B"),cTip=new W("#BA8B4E"),n=40;
   for(let o=0;o<n;o++){
-    const c=.09*Math.sqrt(o/n),a=o*ai+(rng()-.5)*.3,l=c/.09;
-    e.addFoldedBlade({origin:[Math.cos(a)*c,0,Math.sin(a)*c],dirAngle:a,tiltStart:.26+l*.82,archBend:1.10+l*.58,length:.56+rng()*.24,baseWidth:.028,midWidth:.032,tipWidth:.002,foldDepth:.006,segs:4,baseColor:cBase,midColor:cMid,tipColor:cTip,aoBase:.38,windWeight:.92});
+    const c=.13*Math.sqrt(o/n),a=o*ai+(rng()-.5)*.36,l=c/.13;
+    e.addFoldedBlade({origin:[Math.cos(a)*c,0,Math.sin(a)*c],dirAngle:a,tiltStart:.22+l*.84,archBend:1.65+l*.75+rng()*.28,length:.68+rng()*.32,baseWidth:.016,midWidth:.018,tipWidth:.0015,foldDepth:.004,segs:7,baseColor:cBase,midColor:cMid,tipColor:cTip,aoBase:.34,windWeight:1.18});
   }
   return e;
 }
 function v5BuildRengarenga(rng){
   const straps=new Ri,blooms=new v5SprayBatch;
-  const cBase=new W("#234E1E"),cMid=new W("#417930"),cTip=new W("#689E44");
-  const bBase=new W("#D8DFD4"),bTip=new W("#FFFFFF");
-  for(let o=0;o<12;o++){
-    const c=.08*Math.sqrt(o/12),a=o*ai+(rng()-.5)*.25,l=c/.08;
-    straps.addFoldedBlade({origin:[Math.cos(a)*c,0,Math.sin(a)*c],dirAngle:a,tiltStart:.28+l*.72,archBend:.76+l*.48,length:.58+rng()*.22,baseWidth:.055,midWidth:.075,tipWidth:.008,foldDepth:.014,segs:6,baseColor:cBase,midColor:cMid,tipColor:cTip,aoBase:.44,windWeight:.70});
+  const cBase=new W("#1E401A"),cMid=new W("#37652A"),cTip=new W("#5A873D");
+  const bBase=new W("#D4DBD0"),bTip=new W("#FAFBF8");
+  for(let o=0;o<18;o++){
+    const c=.11*Math.sqrt(o/18),a=o*ai+(rng()-.5)*.28,l=c/.11;
+    straps.addFoldedBlade({origin:[Math.cos(a)*c,0,Math.sin(a)*c],dirAngle:a,tiltStart:.24+l*.74,archBend:1.25+l*.62+rng()*.20,length:.64+rng()*.26,baseWidth:.046,midWidth:.062,tipWidth:.006,foldDepth:.012,segs:8,baseColor:cBase,midColor:cMid,tipColor:cTip,aoBase:.40,windWeight:.88});
   }
-  // 3 graceful white starry lily floral panicle sprays
+  // Graceful arching white starry lily floral panicles
   for(let st=0;st<3;st++){
-    const a=st*2.1+rng()*.8,r=.08+rng()*.10;
-    const dir=new N(Math.cos(a)*.35,.94,Math.sin(a)*.35).normalize();
-    blooms.addCurvedSpray({pos:new N(Math.cos(a)*r,.10,Math.sin(a)*r),dir,length:.76+rng()*.20,width:.44+rng()*.10,arch:.12,cup:.06,uSegs:2,vSegs:3,baseColor:bBase,tipColor:bTip});
-    blooms.addCurvedSpray({pos:new N(Math.cos(a)*r,.12,Math.sin(a)*r),dir:dir.clone().add(new N(.18,0,-.18)).normalize(),length:.72+rng()*.18,width:.42+rng()*.10,arch:.12,cup:.06,uSegs:2,vSegs:3,baseColor:bBase,tipColor:bTip});
+    const a=st*2.1+rng()*.8,r=.09+rng()*.11;
+    const dir=new N(Math.cos(a)*.42,.90,Math.sin(a)*.42).normalize();
+    blooms.addCurvedSpray({pos:new N(Math.cos(a)*r,.08,Math.sin(a)*r),dir,length:.74+rng()*.22,width:.34+rng()*.08,arch:.22,cup:.08,uSegs:3,vSegs:3,baseColor:bBase,tipColor:bTip});
+    blooms.addCurvedSpray({pos:new N(Math.cos(a)*r,.10,Math.sin(a)*r),dir:dir.clone().add(new N(.20,-.04,-.20)).normalize(),length:.70+rng()*.18,width:.32+rng()*.08,arch:.24,cup:.08,uSegs:3,vSegs:3,baseColor:bBase,tipColor:bTip});
   }
   return {straps,blooms};
 }
 function v5BuildKoromiko(rng){
   const sprays=new v5SprayBatch;
-  const cDeep=new W("#95A492"),cMid=new W("#CEDAC8"),cSun=new W("#FAFBF7");
-  v5AddSprayCloud(sprays,rng,0,.38,0,.52,.36,.52,14,cDeep,cMid,cSun,.56,.48);
+  const cDeep=new W("#4A5E4A"),cMid=new W("#7B9279"),cSun=new W("#B4C5AE");
+  v5AddSprayCloud(sprays,rng,0,.36,0,.62,.38,.62,22,cDeep,cMid,cSun,.64,.54);
   return sprays;
 }
+// Replaced boxy icosahedron moss blobs with soft, feathery procedural creeping groundcover & fern-moss drifts
 function v4BuildMossCushion(rng){
-  const e=new Ri,cDeep=new W("#254A18"),cMid=new W("#447426"),cTip=new W("#6B9C3B");
-  const g0=new Zu(.42,1),pos=g0.attributes.position,idx=g0.index;
-  for(let k=0;k<pos.count;k++){
-    const vx=pos.getX(k)*(1.05+rng()*.25),vy=Math.max(-.06,pos.getY(k)*.46+.12),vz=pos.getZ(k)*(1.05+rng()*.25);
-    e.pos.push(vx,vy,vz);e.uv.push(.5,0);
-    const h=Math.max(0,Math.min(1,vy/.34));
-    const col=new W().copy(cDeep).lerp(cMid,Math.min(1,h*1.2)).lerp(cTip,Math.max(0,(h-.35)*1.4));
-    e.col.push(col.r,col.g,col.b);
+  const e=new Ri,cDeep=new W("#1B3418"),cMid=new W("#2F5023"),cTip=new W("#517033"),n=32;
+  for(let k=0;k<n;k++){
+    const r=.34*Math.sqrt(k/n),a=k*ai+(rng()-.5)*.45,l=r/.34;
+    e.addFoldedBlade({origin:[Math.cos(a)*r,0,Math.sin(a)*r],dirAngle:a,tiltStart:.38+l*.72,archBend:1.35+l*.65+rng()*.30,length:.26+rng()*.20*(1-l*.3),baseWidth:.024,midWidth:.028,tipWidth:.003,foldDepth:.005,segs:5,baseColor:cDeep,midColor:cMid,tipColor:cTip,aoBase:.34,windWeight:.85});
   }
-  if(idx){for(let k=0;k<idx.count;k++)e.idx.push(idx.getX(k));}
-  else{for(let k=0;k<pos.count;k++)e.idx.push(k);}
-  g0.dispose();
   return e;
 }
 function v4BuildGrassTuft(rng){
-  const e=new Ri,cBase=new W("#1B3917"),cMid=new W("#336228"),cTip=new W("#558638");
-  for(let k=0;k<4;k++){
-    const a=k*ai+rng()*.9,rr=.02+rng()*.08;
-    e.addFoldedBlade({origin:[Math.cos(a)*rr,0,Math.sin(a)*rr],dirAngle:a,tiltStart:.14+rng()*.45,archBend:.62+rng()*.58,length:.24+rng()*.18,baseWidth:.034,midWidth:.030,tipWidth:.003,foldDepth:.005,segs:3,baseColor:cBase,midColor:cMid,tipColor:cTip,aoBase:.42,windWeight:.95});
+  const e=new Ri,cBase=new W("#193216"),cMid=new W("#2E5225"),cTip=new W("#517538"),n=12;
+  for(let k=0;k<n;k++){
+    const a=k*ai+rng()*.7,rr=.02+rng()*.12;
+    e.addFoldedBlade({origin:[Math.cos(a)*rr,0,Math.sin(a)*rr],dirAngle:a,tiltStart:.16+rng()*.56,archBend:1.15+rng()*.75,length:.32+rng()*.24,baseWidth:.018,midWidth:.020,tipWidth:.002,foldDepth:.004,segs:5,baseColor:cBase,midColor:cMid,tipColor:cTip,aoBase:.36,windWeight:1.10});
   }
   return e;
 }
