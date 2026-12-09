@@ -12,104 +12,256 @@
 <script src="https://cdn.jsdelivr.net/npm/dicom-parser@1.8.21/dist/dicomParser.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/dicom-parser@1.8.21/dist/dicomParser.min.js'"></script>
 <style>
 :root {
-    --bg: #05070D; --bg-halo: #101A33; --bg-elev: rgba(11, 16, 29, 0.80); --bg-solid: #0B101D;
-    --ink: #F8FAFC; --muted: #94A3B8; --line: rgba(148, 163, 184, 0.18);
-    --sapphire: #38BDF8; --crimson: #FF2E63; --crimson-soft: rgba(255, 46, 99, 0.16);
-    --amber: #FFB800; --pearl: #F8FAFC;
-    --display: "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
-    --sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
-  }
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
-  #gl-stage { position: fixed; inset: 0; z-index: 1; background: radial-gradient(circle at 64% 48%, var(--bg-halo) 0%, #070B16 48%, var(--bg) 84%); transition: opacity 0.45s ease; pointer-events: none; }
-  #gl-stage.interactive { pointer-events: auto; cursor: grab; }
-  #gl-stage.interactive:active { cursor: grabbing; }
-  #gl-stage canvas { display: block; width: 100% !important; height: 100% !important; }
-  #overlay-svg { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; }
-  .topnav { position: fixed; top: 18px; left: 24px; right: 24px; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 12px; pointer-events: none; }
-  .topnav > * { pointer-events: auto; }
-  .pill { background: var(--bg-elev); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--line); border-radius: 999px; }
-  .brand { padding: 9px 18px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); }
-  .brand-title { font-family: var(--display); font-size: 16px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
-  .brand-sub { font-family: var(--mono); font-size: 10px; letter-spacing: 0.10em; color: var(--sapphire); text-transform: uppercase; }
-  .nav-links { display: flex; align-items: center; gap: 2px; padding: 4px; }
-  .nav-link { text-decoration: none; color: var(--muted); font-size: 12px; font-weight: 500; padding: 7px 14px; border-radius: 999px; transition: all 0.2s ease; white-space: nowrap; }
-  .nav-link:hover { color: var(--ink); background: rgba(248, 250, 252, 0.06); }
-  .nav-link.active { color: #05070D; background: var(--ink); font-weight: 600; }
-  #scroll-rail { position: fixed; right: 22px; top: 50%; transform: translateY(-50%); z-index: 40; display: flex; flex-direction: column; gap: 14px; align-items: center; }
-  .rail-dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid rgba(248, 250, 252, 0.35); background: transparent; cursor: pointer; padding: 0; transition: all 0.25s ease; }
-  .rail-dot:hover { border-color: var(--sapphire); transform: scale(1.25); }
-  .rail-dot.active { background: var(--crimson); border-color: var(--crimson); box-shadow: 0 0 14px rgba(255, 46, 99, 0.85); transform: scale(1.35); }
-  .telemetry { position: fixed; bottom: 22px; left: 26px; z-index: 25; pointer-events: none; transition: opacity 0.35s ease; }
-  .telemetry-kicker { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; color: var(--sapphire); text-transform: uppercase; }
-  .telemetry-title { font-family: var(--display); font-size: 18px; font-weight: 600; color: var(--ink); margin-top: 2px; }
-  main { position: relative; z-index: 10; pointer-events: none; }
-  .chapter { min-height: 100vh; display: flex; align-items: center; padding: 122px 6vw 100px; position: relative; }
-  #hero .chapter-card { background: transparent; border: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0; max-width: 520px; }
-  #hero h1 { font-size: clamp(48px, 5.6vw, 76px); line-height: 1.0; margin-bottom: 20px; font-weight: 700; letter-spacing: -0.03em; }
-  .chapter-card { max-width: 450px; pointer-events: auto; background: linear-gradient(155deg, rgba(11, 16, 29, 0.84) 0%, rgba(5, 7, 13, 0.70) 100%); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); border: 1px solid var(--line); border-radius: 18px; padding: 32px 32px 28px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55); }
-  .chapter-num { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sapphire); display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-  .chapter-num::after { content: ""; height: 1px; flex: 1; background: linear-gradient(90deg, rgba(56, 189, 248, 0.45), transparent); }
-  .chapter h1, .chapter h2 { font-family: var(--display); font-weight: 700; line-height: 1.06; margin: 0 0 16px; letter-spacing: -0.025em; color: var(--ink); }
-  .chapter h2 { font-size: clamp(32px, 3.6vw, 44px); }
-  .chapter h1 em, .chapter h2 em { font-style: normal; color: var(--crimson); }
-  .chapter p { margin: 0 0 16px; font-size: 14.5px; line-height: 1.66; color: rgba(248, 250, 252, 0.84); }
-  .chapter p:last-child { margin-bottom: 0; }
-  .legend-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-  .legend-chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; background: rgba(248, 250, 252, 0.05); border: 1px solid var(--line); font-family: var(--mono); font-size: 10px; letter-spacing: 0.04em; color: var(--ink); }
-  .swatch { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-  .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
-  .btn { border: 1px solid var(--line); background: rgba(248, 250, 252, 0.05); color: var(--ink); border-radius: 999px; padding: 9px 16px; font-size: 12.5px; font-weight: 600; font-family: var(--sans); cursor: pointer; transition: all 0.18s ease; text-decoration: none; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
-  .btn:hover { border-color: var(--sapphire); background: rgba(56, 189, 248, 0.12); color: var(--ink); }
-  .btn.active { background: var(--ink); color: #05070D; border-color: var(--ink); }
-  .btn-ruby { background: var(--crimson); border-color: var(--crimson); color: #FFFFFF; box-shadow: 0 8px 26px rgba(255, 46, 99, 0.36); }
-  .btn-ruby:hover { background: #FF4778; border-color: #FF4778; color: #FFFFFF; }
-  .btn-champagne { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.40); color: var(--sapphire); }
-  .btn-champagne:hover { background: rgba(56, 189, 248, 0.24); color: var(--ink); }
-  .hotspot-chips { display: flex; flex-direction: column; gap: 7px; margin-top: 16px; }
-  .hs-chip { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 13px; border-radius: 10px; background: rgba(248, 250, 252, 0.04); border: 1px solid var(--line); color: var(--ink); cursor: pointer; font-family: var(--sans); font-size: 12.5px; font-weight: 500; transition: all 0.18s ease; text-align: left; }
-  .hs-chip:hover, .hs-chip.active { border-color: var(--crimson); background: var(--crimson-soft); }
-  .hs-chip-meta { font-family: var(--mono); font-size: 10.5px; color: var(--sapphire); }
-  #explorer { min-height: 100vh; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 82px 24px 24px; pointer-events: none; }
-  .explorer-header { text-align: center; pointer-events: none; max-width: 620px; }
-  .explorer-header h2 { font-family: var(--display); font-size: clamp(26px, 3vw, 36px); font-weight: 700; margin: 4px 0 4px; color: var(--ink); letter-spacing: -0.02em; }
-  .explorer-header p { margin: 0; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; }
-  .studio-dock { pointer-events: auto; padding: 8px 14px; display: flex; align-items: center; gap: 9px; max-width: calc(100vw - 28px); overflow-x: auto; flex-wrap: nowrap; }
-  .dock-sep { width: 1px; height: 20px; background: var(--line); flex-shrink: 0; }
-  .dock-mono { font-family: var(--mono); font-size: 10.5px; color: var(--muted); white-space: nowrap; }
-  .spot-btn { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: rgba(248, 250, 252, 0.06); color: var(--ink); font-family: var(--mono); font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.16s ease; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-  .spot-btn:hover { border-color: var(--crimson); color: var(--crimson); }
-  .spot-btn.active { background: var(--crimson); border-color: var(--crimson); color: #FFFFFF; box-shadow: 0 0 14px rgba(255, 46, 99, 0.75); }
-  input[type="range"] { -webkit-appearance: none; appearance: none; height: 3px; background: rgba(148, 163, 184, 0.28); outline: none; border-radius: 99px; }
-  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 13px; height: 13px; border-radius: 50%; background: var(--crimson); cursor: pointer; box-shadow: 0 0 10px rgba(255, 46, 99, 0.75); }
-  #morph-studio { position: relative; z-index: 20; pointer-events: auto; background: linear-gradient(180deg, rgba(5, 7, 13, 0.96) 0%, #070B16 18%, #05070D 100%); border-top: 1px solid var(--line); padding: 88px 6vw 96px; }
-  .studio-wrap { max-width: 1240px; margin: 0 auto; }
-  .studio-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 32px; }
-  .studio-head h2 { font-family: var(--display); font-size: clamp(32px, 3.8vw, 46px); font-weight: 700; margin: 6px 0 8px; line-height: 1.05; letter-spacing: -0.02em; }
-  .studio-head h2 em { font-style: normal; color: var(--crimson); }
-  .studio-head p { margin: 0; max-width: 620px; font-size: 14.5px; line-height: 1.6; color: var(--muted); }
-  .morph-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.95fr); gap: 24px; align-items: start; }
-  .panel { background: var(--bg-solid); border: 1px solid var(--line); border-radius: 18px; padding: 22px; box-shadow: 0 20px 56px rgba(0, 0, 0, 0.5); }
-  .morph-viewport { position: relative; width: 100%; aspect-ratio: 4 / 3; background: radial-gradient(circle at 50% 48%, #0F172A 0%, #05070D 85%); border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
-  #morph-canvas { width: 100%; height: 100%; display: block; }
-  .morph-badge { position: absolute; top: 14px; left: 14px; background: rgba(5, 7, 13, 0.78); backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.06em; color: var(--sapphire); }
-  .morph-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
-  .quick-pairs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-  .field-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sapphire); margin: 16px 0 8px; display: flex; justify-content: space-between; align-items: center; }
-  .field-label:first-child { margin-top: 0; }
-  select.sel { width: 100%; padding: 9px 11px; border-radius: 10px; font-size: 12.5px; background: #101729; color: var(--ink); border: 1px solid var(--line); font-family: var(--sans); margin-bottom: 8px; }
-  .vision-box { max-height: 180px; overflow-y: auto; font-size: 12.5px; line-height: 1.55; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #070B16; color: rgba(248, 250, 252, 0.88); margin-top: 10px; }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .drop-zone { border: 1px dashed rgba(56, 189, 248, 0.35); border-radius: 10px; padding: 10px; text-align: center; font-size: 11.5px; color: var(--muted); cursor: pointer; display: block; transition: all 0.18s ease; }
-  .drop-zone:hover { border-color: var(--crimson); color: var(--ink); background: var(--crimson-soft); }
-  .advocacy-card { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: linear-gradient(145deg, rgba(255, 46, 99, 0.08), rgba(56, 189, 248, 0.06)); font-size: 12.5px; line-height: 1.58; color: rgba(248, 250, 252, 0.86); }
-  .advocacy-card strong { color: var(--ink); }
-  .footer-note { margin-top: 28px; text-align: center; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.04em; color: var(--muted); }
-  .toast { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 90; background: var(--crimson); color: #FFFFFF; padding: 8px 18px; border-radius: 999px; font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.22s ease; box-shadow: 0 10px 28px rgba(255, 46, 99, 0.45); }
-  .toast.show { opacity: 1; }
-  @media (max-width: 960px) { .chapter { padding: 96px 5vw 72px; align-items: flex-end; } .chapter-card { max-width: 100%; padding: 24px 22px; } .morph-grid { grid-template-columns: 1fr; } .brand-sub, #scroll-rail, .telemetry { display: none; } .topnav { top: 12px; left: 12px; right: 12px; } .nav-link { padding: 6px 10px; font-size: 11px; } }
+  --bg: #0B0A0C;
+  --bg-halo: #241B1E;
+  --bg-elev: rgba(18, 15, 17, 0.78);
+  --bg-solid: #141113;
+  --ink: #F3EDE7;
+  --muted: #9E938C;
+  --line: rgba(243, 237, 231, 0.14);
+  --line-strong: rgba(243, 237, 231, 0.28);
+  --flesh: #DFB5A6;
+  --terracotta: #E06D5E;
+  --crimson: #D92B4B;
+  --crimson-soft: rgba(217, 43, 75, 0.14);
+  --quartz: #B8C7D6;
+  --pearl: #F4ECE4;
+  --display: "Cormorant Garamond", Georgia, serif;
+  --sans: "Instrument Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+#gl-stage {
+  position: fixed; inset: 0; z-index: 1;
+  background: radial-gradient(ellipse 68% 72% at 66% 48%, #261C1F 0%, #151113 44%, #0B0A0C 82%);
+  transition: opacity 0.45s ease;
+  pointer-events: none;
+}
+#gl-stage.interactive { pointer-events: auto; cursor: grab; }
+#gl-stage.interactive:active { cursor: grabbing; }
+#gl-stage canvas { display: block; width: 100% !important; height: 100% !important; }
+#overlay-svg { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; }
+
+/* Minimal Gallery Navigation */
+.topnav {
+  position: fixed; top: 24px; left: 36px; right: 36px; z-index: 50;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  pointer-events: none;
+}
+.topnav > * { pointer-events: auto; }
+.pill {
+  background: rgba(16, 13, 15, 0.55);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.brand {
+  padding: 8px 18px; display: flex; align-items: baseline; gap: 12px;
+  text-decoration: none; color: var(--ink);
+  background: transparent; border: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.brand-title {
+  font-family: var(--display); font-size: 21px; font-weight: 500;
+  letter-spacing: -0.01em; line-height: 1; color: var(--ink);
+}
+.brand-sub {
+  font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.14em;
+  color: var(--muted); text-transform: uppercase;
+}
+.nav-links { display: flex; align-items: center; gap: 2px; padding: 3px; }
+.nav-link {
+  text-decoration: none; color: var(--muted); font-size: 11.5px; font-weight: 400;
+  letter-spacing: 0.02em; padding: 7px 14px; border-radius: 999px;
+  transition: all 0.22s ease; white-space: nowrap;
+}
+.nav-link:hover { color: var(--ink); }
+.nav-link.active { color: #0B0A0C; background: var(--ink); font-weight: 500; }
+
+/* Hairline Scroll Rail */
+#scroll-rail {
+  position: fixed; right: 28px; top: 50%; transform: translateY(-50%);
+  z-index: 40; display: flex; flex-direction: column; gap: 16px; align-items: center;
+}
+.rail-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  border: 1px solid rgba(243, 237, 231, 0.32); background: transparent;
+  cursor: pointer; padding: 0; transition: all 0.28s ease;
+}
+.rail-dot:hover { border-color: var(--ink); transform: scale(1.3); }
+.rail-dot.active { background: var(--terracotta); border-color: var(--terracotta); transform: scale(1.45); }
+
+/* Bottom Left Specimen Caption */
+.telemetry { position: fixed; bottom: 26px; left: 36px; z-index: 25; pointer-events: none; transition: opacity 0.35s ease; }
+.telemetry-kicker {
+  font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.15em;
+  color: var(--muted); text-transform: uppercase;
+}
+.telemetry-title {
+  font-family: var(--display); font-size: 20px; font-weight: 400;
+  font-style: italic; color: var(--ink); margin-top: 2px;
+}
+
+/* Editorial Chapters */
+main { position: relative; z-index: 10; pointer-events: none; }
+.chapter { min-height: 100vh; display: flex; align-items: center; padding: 120px 6.5vw 100px; position: relative; }
+#hero .chapter-card {
+  background: transparent; border: none; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  padding: 0; max-width: 470px;
+}
+#hero h1 {
+  font-size: clamp(54px, 6vw, 84px); line-height: 0.96;
+  margin-bottom: 24px; font-weight: 400; letter-spacing: -0.025em;
+}
+.chapter-card {
+  max-width: 430px; pointer-events: auto;
+  background: linear-gradient(160deg, rgba(20, 16, 18, 0.76) 0%, rgba(11, 10, 12, 0.64) 100%);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--line); border-radius: 14px;
+  padding: 34px 34px 30px; box-shadow: 0 28px 72px rgba(0, 0, 0, 0.48);
+}
+.chapter-num {
+  font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--terracotta);
+  display: flex; align-items: center; gap: 12px; margin-bottom: 18px;
+}
+.chapter-num::after {
+  content: ""; height: 1px; flex: 1;
+  background: linear-gradient(90deg, rgba(224, 109, 94, 0.38), transparent);
+}
+.chapter h1, .chapter h2 {
+  font-family: var(--display); font-weight: 400; line-height: 1.02;
+  margin: 0 0 18px; letter-spacing: -0.02em; color: var(--ink);
+}
+.chapter h2 { font-size: clamp(36px, 4vw, 52px); }
+.chapter h1 em, .chapter h2 em { font-style: italic; color: var(--terracotta); font-weight: 400; }
+.chapter p {
+  margin: 0 0 16px; font-size: 14px; line-height: 1.72;
+  color: rgba(243, 237, 231, 0.74); font-weight: 400;
+}
+.chapter p:last-child { margin-bottom: 0; }
+
+/* Minimal Specimen Legend (no noisy pill boxes) */
+.legend-row { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 22px; }
+.legend-chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 0; background: transparent; border: none;
+  font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.10em;
+  text-transform: uppercase; color: var(--muted);
+}
+.swatch { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+/* Architectural Hairline Buttons */
+.cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.btn {
+  border: 1px solid var(--line-strong); background: transparent; color: var(--ink);
+  border-radius: 999px; padding: 10px 20px; font-size: 12px; font-weight: 500;
+  letter-spacing: 0.02em; font-family: var(--sans); cursor: pointer;
+  transition: all 0.22s ease; text-decoration: none;
+  display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+}
+.btn:hover { border-color: var(--ink); background: rgba(243, 237, 231, 0.08); color: var(--ink); }
+.btn.active { background: var(--ink); color: #0B0A0C; border-color: var(--ink); }
+.btn-ruby {
+  background: var(--ink); border-color: var(--ink); color: #0B0A0C;
+  box-shadow: none;
+}
+.btn-ruby:hover { background: var(--flesh); border-color: var(--flesh); color: #0B0A0C; }
+.btn-champagne {
+  background: rgba(224, 109, 94, 0.12); border-color: rgba(224, 109, 94, 0.38); color: var(--terracotta);
+}
+.btn-champagne:hover { background: rgba(224, 109, 94, 0.22); color: var(--ink); }
+
+.hotspot-chips { display: flex; flex-direction: column; gap: 6px; margin-top: 18px; }
+.hs-chip {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 14px; border-radius: 8px;
+  background: rgba(243, 237, 231, 0.03); border: 1px solid var(--line);
+  color: var(--ink); cursor: pointer; font-family: var(--sans); font-size: 12.5px;
+  font-weight: 400; transition: all 0.2s ease; text-align: left;
+}
+.hs-chip:hover, .hs-chip.active { border-color: var(--crimson); background: var(--crimson-soft); }
+.hs-chip-meta { font-family: var(--mono); font-size: 10px; color: var(--terracotta); }
+
+/* Interactive 3D Studio */
+#explorer {
+  min-height: 100vh; display: flex; flex-direction: column;
+  justify-content: space-between; align-items: center;
+  padding: 86px 24px 26px; pointer-events: none;
+}
+.explorer-header { text-align: center; pointer-events: none; max-width: 620px; }
+.explorer-header h2 {
+  font-family: var(--display); font-size: clamp(30px, 3.4vw, 44px);
+  font-weight: 400; margin: 4px 0 6px; color: var(--ink); letter-spacing: -0.02em;
+}
+.explorer-header p {
+  margin: 0; font-family: var(--mono); font-size: 10px;
+  letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase;
+}
+.studio-dock {
+  pointer-events: auto; padding: 8px 16px; display: flex; align-items: center;
+  gap: 10px; max-width: calc(100vw - 28px); overflow-x: auto; flex-wrap: nowrap;
+}
+.dock-sep { width: 1px; height: 18px; background: var(--line); flex-shrink: 0; }
+.dock-mono { font-family: var(--mono); font-size: 10px; color: var(--muted); white-space: nowrap; letter-spacing: 0.06em; }
+.spot-btn {
+  width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line);
+  background: transparent; color: var(--ink); font-family: var(--mono); font-size: 10.5px;
+  cursor: pointer; transition: all 0.18s ease;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.spot-btn:hover { border-color: var(--terracotta); color: var(--terracotta); }
+.spot-btn.active { background: var(--crimson); border-color: var(--crimson); color: #FFFFFF; }
+input[type="range"] { -webkit-appearance: none; appearance: none; height: 2px; background: rgba(243, 237, 231, 0.24); outline: none; border-radius: 99px; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 11px; height: 11px; border-radius: 50%; background: var(--ink); cursor: pointer; }
+
+/* 2020-2026 Morph Studio */
+#morph-studio {
+  position: relative; z-index: 20; pointer-events: auto;
+  background: linear-gradient(180deg, rgba(11, 10, 12, 0.96) 0%, #120F11 20%, #0B0A0C 100%);
+  border-top: 1px solid var(--line); padding: 92px 6.5vw 96px;
+}
+.studio-wrap { max-width: 1240px; margin: 0 auto; }
+.studio-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 34px; }
+.studio-head h2 { font-family: var(--display); font-size: clamp(36px, 4vw, 52px); font-weight: 400; margin: 6px 0 8px; line-height: 1.02; letter-spacing: -0.02em; }
+.studio-head h2 em { font-style: italic; color: var(--terracotta); }
+.studio-head p { margin: 0; max-width: 620px; font-size: 14px; line-height: 1.65; color: var(--muted); }
+.morph-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.95fr); gap: 24px; align-items: start; }
+.panel { background: var(--bg-solid); border: 1px solid var(--line); border-radius: 14px; padding: 22px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45); }
+.morph-viewport { position: relative; width: 100%; aspect-ratio: 4 / 3; background: radial-gradient(circle at 50% 48%, #1C1618 0%, #0B0A0C 85%); border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+#morph-canvas { width: 100%; height: 100%; display: block; }
+.morph-badge { position: absolute; top: 14px; left: 14px; background: rgba(11, 10, 12, 0.78); backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; color: var(--flesh); }
+.morph-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.quick-pairs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.field-label { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--terracotta); margin: 16px 0 8px; display: flex; justify-content: space-between; align-items: center; }
+.field-label:first-child { margin-top: 0; }
+select.sel { width: 100%; padding: 9px 11px; border-radius: 8px; font-size: 12.5px; background: #1B1618; color: var(--ink); border: 1px solid var(--line); font-family: var(--sans); margin-bottom: 8px; }
+.vision-box { max-height: 180px; overflow-y: auto; font-size: 12.5px; line-height: 1.6; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: #0E0C0D; color: rgba(243, 237, 231, 0.84); margin-top: 10px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.drop-zone { border: 1px dashed rgba(243, 237, 231, 0.25); border-radius: 8px; padding: 10px; text-align: center; font-size: 11.5px; color: var(--muted); cursor: pointer; display: block; transition: all 0.18s ease; }
+.drop-zone:hover { border-color: var(--terracotta); color: var(--ink); background: rgba(224, 109, 94, 0.08); }
+.advocacy-card { padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: rgba(224, 109, 94, 0.06); font-size: 12.5px; line-height: 1.62; color: rgba(243, 237, 231, 0.82); }
+.advocacy-card strong { color: var(--ink); }
+.footer-note { margin-top: 28px; text-align: center; font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; color: var(--muted); }
+.toast { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 90; background: var(--ink); color: #0B0A0C; padding: 8px 18px; border-radius: 999px; font-size: 11.5px; font-weight: 500; opacity: 0; pointer-events: none; transition: opacity 0.22s ease; }
+.toast.show { opacity: 1; }
+@media (max-width: 960px) {
+  .chapter { padding: 96px 5vw 72px; align-items: flex-end; }
+  .chapter-card { max-width: 100%; padding: 24px 22px; }
+  .morph-grid { grid-template-columns: 1fr; }
+  .brand-sub, #scroll-rail, .telemetry { display: none; }
+  .topnav { top: 14px; left: 16px; right: 16px; }
+  .nav-link { padding: 6px 10px; font-size: 11px; }
+}
 </style>
 </head>
 <body>
@@ -148,9 +300,9 @@
     <div class="chapter-card">
       <div class="chapter-num">01 · Real 42-Slice 3D Model</div>
       <h1>Where Density <em>Changed</em></h1>
-      <p>Built directly from your real 42-slice 2025 and 15-slice 2026 tomosynthesis scans—so you can immediately see your sapphire implant core, your white Volpara D dense tissue, and the exact five crimson pockets where density shifted.</p>
+      <p>Sculpted directly from your real 42-slice 2025 and 15-slice 2026 tomosynthesis volumes—revealing the frosted silicone implant, Volpara D dense fibroglandular tissue, and the five crimson focal pockets where density shifted.</p>
       <div class="legend-row">
-        <span class="legend-chip"><span class="swatch" style="background:var(--sapphire);"></span>Cohesive Implant</span>
+        <span class="legend-chip"><span class="swatch" style="background:var(--quartz);"></span>Cohesive Implant</span>
         <span class="legend-chip"><span class="swatch" style="background:var(--pearl);"></span>Volpara D Dense Tissue</span>
         <span class="legend-chip"><span class="swatch" style="background:var(--crimson);"></span>5 Flagged Changes</span>
       </div>
@@ -224,7 +376,7 @@
       </div>
       <div class="legend-row" style="margin-top:0;">
         <span class="legend-chip"><span class="swatch" style="background:var(--crimson);"></span>Increased Density (A → B)</span>
-        <span class="legend-chip"><span class="swatch" style="background:var(--sapphire);"></span>Decreased / Shifted</span>
+        <span class="legend-chip"><span class="swatch" style="background:var(--quartz);"></span>Decreased / Shifted</span>
       </div>
     </div>
 
@@ -343,17 +495,17 @@ renderer.domElement.addEventListener("wheel", (e) => {
   }
 }, { passive: false });
 
-/* Dramatic Studio Rim Lighting + creatures-style PMREM Softbox Environment */
+/* Photo-Studio Softbox Environment (faithful port of drschizzo/creatures studio.ts) */
 function buildStudioEnv(r) {
   const envScene = new THREE.Scene();
-  const dome = new THREE.SphereGeometry(20, 40, 20);
+  const dome = new THREE.SphereGeometry(20, 48, 24);
   const col = [];
   const p = dome.getAttribute("position");
-  const baseC = new THREE.Color(0x16223d);
+  const walls = new THREE.Color(0x2c2426);
   for (let i = 0; i < p.count; i++) {
     const y = p.getY(i) / 20;
-    const k = THREE.MathUtils.smoothstep(y, -0.6, 0.85);
-    const c = baseC.clone().multiplyScalar(0.18 + 0.75 * k);
+    const k = THREE.MathUtils.smoothstep(y, -0.6, 0.82);
+    const c = walls.clone().multiplyScalar(0.14 + 0.58 * k);
     col.push(c.r, c.g, c.b);
   }
   dome.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
@@ -368,11 +520,14 @@ function buildStudioEnv(r) {
     m.lookAt(0, 0, 0);
     envScene.add(m);
   };
-  // Warm key softbox above-left, cool front fill, back rim strips (drschizzo/creatures studio.ts)
-  addPanel(14, 10, 2.4, new THREE.Vector3(-4, 11, 6), 0xfff3e6);
-  addPanel(16, 6, 0.55, new THREE.Vector3(2, 1, 14), 0xe0f2fe);
-  addPanel(3.5, 14, 2.2, new THREE.Vector3(7, 4, -10), 0xbae6fd);
-  addPanel(3.5, 14, 1.4, new THREE.Vector3(-8, 3, -9), 0xfbcfe8);
+  // Key overhead-left warm softbox (broad liquid highlights on flesh)
+  addPanel(14, 10, 2.5, new THREE.Vector3(-4, 11, 6), 0xfff3e6);
+  // Subtle front studio fill card
+  addPanel(16, 6, 0.45, new THREE.Vector3(2, 1, 14), 0xf6efe9);
+  // Warm rose-amber back rim strip (subsurface edge glow)
+  addPanel(3.2, 14, 2.4, new THREE.Vector3(7, 4, -10), 0xffccb8);
+  // Cool neutral sculpting rim strip
+  addPanel(3.2, 14, 1.5, new THREE.Vector3(-8, 3, -9), 0xe6edf5);
 
   const pmrem = new THREE.PMREMGenerator(r);
   const rt = pmrem.fromScene(envScene, 0.02);
@@ -384,21 +539,21 @@ function buildStudioEnv(r) {
 }
 scene.environment = buildStudioEnv(renderer);
 
-scene.add(new THREE.HemisphereLight(0xf8fafc, 0x0f172a, 0.95));
-const keyLight = new THREE.DirectionalLight(0xfff5eb, 2.4);
-keyLight.position.set(2.5, 3.2, 3.0);
+scene.add(new THREE.HemisphereLight(0xfaf0e6, 0x1a1315, 0.85));
+const keyLight = new THREE.DirectionalLight(0xfff4e8, 2.5);
+keyLight.position.set(2.4, 3.6, 3.2);
 scene.add(keyLight);
 
-const rimLight = new THREE.DirectionalLight(0x38bdf8, 2.3);
-rimLight.position.set(-3.0, 1.4, -2.0);
-scene.add(rimLight);
-
-const backScatterLight = new THREE.DirectionalLight(0xff8fab, 1.4);
-backScatterLight.position.set(0.4, -1.2, -3.2);
+const backScatterLight = new THREE.DirectionalLight(0xff8468, 2.1);
+backScatterLight.position.set(-1.6, 0.8, -3.4);
 scene.add(backScatterLight);
 
-const crimsonFill = new THREE.PointLight(0xff2e63, 1.35, 7);
-crimsonFill.position.set(0.9, -0.7, 1.8);
+const rimLight = new THREE.DirectionalLight(0xf6dfd4, 1.45);
+rimLight.position.set(-3.2, 1.8, -1.6);
+scene.add(rimLight);
+
+const crimsonFill = new THREE.PointLight(0xe02448, 1.65, 3.6);
+crimsonFill.position.set(0.32, -0.35, 0.25);
 scene.add(crimsonFill);
 
 function makeGlowTexture(innerRgba, midRgba) {
@@ -407,7 +562,7 @@ function makeGlowTexture(innerRgba, midRgba) {
   const ctx = c.getContext("2d");
   const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
   g.addColorStop(0, innerRgba);
-  g.addColorStop(0.32, midRgba);
+  g.addColorStop(0.36, midRgba);
   g.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 64, 64);
@@ -416,37 +571,8 @@ function makeGlowTexture(innerRgba, midRgba) {
   return tex;
 }
 
-const pearlTex = makeGlowTexture("rgba(255,255,255,0.98)", "rgba(186,230,253,0.42)");
-const dustTex = makeGlowTexture("rgba(248,250,252,0.9)", "rgba(56,189,248,0.35)");
-const crimsonHaloTex = makeGlowTexture("rgba(255,60,115,1.0)", "rgba(255,46,99,0.48)");
-
-/* Subtle atmospheric particles */
-const dustCount = 140;
-const dustPos = new Float32Array(dustCount * 3);
-const dustCol = new Float32Array(dustCount * 3);
-const paletteCols = [
-  new THREE.Color(0x38bdf8),
-  new THREE.Color(0xf8fafc),
-  new THREE.Color(0xff2e63)
-];
-for (let i = 0; i < dustCount; i++) {
-  const r = 1.6 + Math.random() * 4.0;
-  const theta = Math.random() * Math.PI * 2;
-  dustPos[i * 3] = Math.cos(theta) * r;
-  dustPos[i * 3 + 1] = (Math.random() - 0.5) * 4.2;
-  dustPos[i * 3 + 2] = Math.sin(theta) * r - 0.6;
-  const col = paletteCols[i % 9 === 0 ? 2 : (i % 2)];
-  dustCol[i * 3] = col.r;
-  dustCol[i * 3 + 1] = col.g;
-  dustCol[i * 3 + 2] = col.b;
-}
-const dustGeo = new THREE.BufferGeometry();
-dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
-dustGeo.setAttribute("color", new THREE.BufferAttribute(dustCol, 3));
-const dustPoints = new THREE.Points(dustGeo, new THREE.PointsMaterial({
-  size: 0.04, map: dustTex, vertexColors: true, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending
-}));
-scene.add(dustPoints);
+const pearlTex = makeGlowTexture("rgba(252,244,236,0.92)", "rgba(224,181,166,0.32)");
+const crimsonHaloTex = makeGlowTexture("rgba(255,96,118,0.96)", "rgba(217,43,75,0.36)");
 
 const volGroup = new THREE.Group();
 scene.add(volGroup);
@@ -458,8 +584,50 @@ const hotspotGroup = new THREE.Group();
 const sliceGroup = new THREE.Group();
 volGroup.add(shellGroup, denseGroup, contourGroup, hotspotGroup, sliceGroup);
 
+/* Subtle studio atmospheric dust (barely perceptible gallery light) */
+const dustCount = 90;
+const dustPos = new Float32Array(dustCount * 3);
+for (let i = 0; i < dustCount; i++) {
+  dustPos[i * 3] = (Math.random() - 0.5) * 7.5;
+  dustPos[i * 3 + 1] = (Math.random() - 0.5) * 5.5;
+  dustPos[i * 3 + 2] = (Math.random() - 0.5) * 4.0 - 0.8;
+}
+const dustGeo = new THREE.BufferGeometry();
+dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+const dustPoints = new THREE.Points(dustGeo, new THREE.PointsMaterial({
+  size: 0.016, map: pearlTex, color: 0xdfb5a6, transparent: true, opacity: 0.16, depthWrite: false
+}));
+scene.add(dustPoints);
+
+let implantMatRef = null;
+let denseMatRef = null;
+let slicePlaneMesh = null;
+let sliceTexRef = null;
+let sliceRgbBuf = null;
+
+const calloutAnchors = {
+  dense: new THREE.Vector3(0.05, 0.28, 0.15),
+  implant: new THREE.Vector3(-0.22, 0.12, 0.14),
+  flagged: new THREE.Vector3(0.32, -0.34, 0.12)
+};
+
+function clearGroup(g) {
+  while (g.children.length) {
+    const ch = g.children[0];
+    g.remove(ch);
+    ch.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) {
+        if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose());
+        else o.material.dispose();
+      }
+    });
+  }
+}
+
 function getSculptedAspect(v) {
-  return v && v.id === "v2026" ? [0.96, 1.30, 0.62] : [0.92, 1.30, 0.70];
+  const aspect = v.aspect || [0.76, 1.15, 0.42];
+  return [aspect[0] * 1.48, aspect[1] * 1.30, Math.max(0.84, aspect[2] * 1.95)];
 }
 
 function voxToWorld(nx, ny, nz, aspect) {
@@ -470,27 +638,58 @@ function voxToWorld(nx, ny, nz, aspect) {
   );
 }
 
-let implantMatRef = null;
-let denseMatRef = null;
-let slicePlaneMesh = null;
-let sliceTexRef = null;
-let sliceRgbBuf = null;
+/* Closed, organically sculpted 3D anatomical breast bust driven by real DICOM silhouette */
+function buildSculptedBreastGeo(smoothReach, nySteps, naSteps, ax, ay, az) {
+  const pos = [];
+  const idx = [];
+  // Smooth parametric closed teardrop shell: u = vertical (0..1), v = full 360 deg around chest-wall axis
+  for (let j = 0; j <= nySteps; j++) {
+    const u = j / nySteps;
+    const poleSin = Math.sin(u * Math.PI);
+    // Gentle natural anatomical teardrop fullness (slightly fuller lower slope)
+    const teardrop = 0.78 + 0.30 * Math.pow(u, 1.15) * Math.sin(u * Math.PI);
+    const y = (0.5 - u) * ay * 0.90;
+    const reach = smoothReach[j] * teardrop;
 
-const calloutAnchors = {
-  implant: new THREE.Vector3(-0.22, 0.16, 0.14),
-  dense: new THREE.Vector3(0.16, 0.36, 0.18),
-  flagged: new THREE.Vector3(0.28, -0.25, 0.15)
-};
+    for (let a = 0; a <= naSteps; a++) {
+      const phi = (a / naSteps) * Math.PI * 2.0 - Math.PI; // -PI..PI, 0 is anterior apex
+      const cosP = Math.cos(phi);
+      const sinP = Math.sin(phi);
 
-function clearGroup(g) {
-  while (g.children.length) {
-    const c = g.children.pop();
-    if (c.geometry) c.geometry.dispose();
-    if (c.material) {
-      if (Array.isArray(c.material)) c.material.forEach((m) => m.dispose());
-      else c.material.dispose();
+      let x, z;
+      if (cosP >= 0) {
+        // Anterior sculptural breast dome (full organic roundness guided by DICOM reach)
+        const domeX = Math.pow(cosP, 0.88) * reach * 0.96 * poleSin;
+        const domeZ = sinP * az * 0.54 * (0.36 + 0.64 * reach) * Math.pow(poleSin, 0.72);
+        // Subtle organic anatomical softness
+        const organic = 1.0 + 0.018 * Math.sin(u * 9.0 + phi * 2.0);
+        x = (-0.36 + domeX * organic) * ax;
+        z = domeZ * organic;
+      } else {
+        // Closed, softly rounded posterior chest-wall plinth (no open paper-cut edge!)
+        const backDepth = Math.pow(-cosP, 0.85) * 0.14 * poleSin;
+        const backZ = sinP * az * 0.54 * (0.36 + 0.64 * reach) * Math.pow(poleSin, 0.72);
+        x = (-0.36 - backDepth) * ax;
+        z = backZ;
+      }
+      pos.push(x, y, z);
     }
   }
+
+  for (let j = 0; j < nySteps; j++) {
+    for (let a = 0; a < naSteps; a++) {
+      const i0 = j * (naSteps + 1) + a;
+      const i1 = i0 + 1;
+      const i2 = i0 + (naSteps + 1);
+      const i3 = i2 + 1;
+      idx.push(i0, i1, i2, i1, i3, i2);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
 }
 
 function buildDicomBreast(rg, v) {
@@ -500,94 +699,79 @@ function buildDicomBreast(rg, v) {
   clearGroup(hotspotGroup);
   clearGroup(sliceGroup);
 
+  const { w, h, d } = v;
   const aspect = getSculptedAspect(v);
   const [ax, ay, az] = aspect;
-  const { w, h, d } = v;
 
-  // 1. Sculpted Anatomical 3D Breast Glass Shell (derived from real DICOM outer profile)
-  const nySteps = 34;
-  const naSteps = 34;
+  // 1. Extract smooth organic breast silhouette from real 42-slice / 15-slice DICOM volume
+  const nySteps = 64;
+  const naSteps = 64;
   const rowReach = new Float32Array(nySteps + 1);
   for (let j = 0; j <= nySteps; j++) {
-    const yIdx = Math.min(h - 1, Math.round((j / nySteps) * (h - 1)));
-    let maxReach = 0.16;
-    for (let z = 2; z < d - 2; z += 2) {
+    const y = Math.min(h - 1, Math.round((j / nySteps) * (h - 1)));
+    let maxReach = 0.14;
+    for (let z = Math.floor(d * 0.18); z < Math.ceil(d * 0.82); z++) {
       for (let x = w - 2; x >= 4; x--) {
-        if (rg[(z * h * w + yIdx * w + x) * 2] > 28) {
-          maxReach = Math.max(maxReach, x / (w - 1));
+        if (rg[(z * h * w + y * w + x) * 2] > 28) {
+          const r = x / (w - 1);
+          if (r > maxReach) maxReach = r;
           break;
         }
       }
     }
     rowReach[j] = maxReach;
   }
-  const smoothReach = new Float32Array(nySteps + 1);
-  for (let j = 0; j <= nySteps; j++) {
-    let sum = 0, cnt = 0;
-    for (let k = -2; k <= 2; k++) {
-      const jj = Math.max(0, Math.min(nySteps, j + k));
-      sum += rowReach[jj]; cnt++;
+  // Multi-pass Gaussian smoothing for luscious sculptural curvature
+  let smoothReach = new Float32Array(rowReach);
+  for (let pass = 0; pass < 4; pass++) {
+    const next = new Float32Array(nySteps + 1);
+    for (let j = 0; j <= nySteps; j++) {
+      let sum = 0, wSum = 0;
+      for (let k = -4; k <= 4; k++) {
+        const jj = Math.max(0, Math.min(nySteps, j + k));
+        const wt = Math.exp(-(k * k) / 6.0);
+        sum += smoothReach[jj] * wt;
+        wSum += wt;
+      }
+      next[j] = sum / wSum;
     }
-    const endTaper = Math.sin((j / nySteps) * Math.PI);
-    smoothReach[j] = (sum / cnt) * (0.28 + 0.72 * Math.pow(endTaper, 0.35));
+    smoothReach = next;
   }
 
-  const shellPos = [];
-  const shellIdx = [];
-  for (let j = 0; j <= nySteps; j++) {
-    const ny = j / nySteps;
-    const y = (0.5 - ny) * ay * 0.94;
-    const reach = smoothReach[j];
-    for (let a = 0; a <= naSteps; a++) {
-      const theta = (a / naSteps) * Math.PI - Math.PI * 0.5;
-      const x = (-0.42 + reach * Math.cos(theta) * 0.94) * ax;
-      const z = Math.sin(theta) * az * 0.50 * (0.45 + 0.55 * reach);
-      shellPos.push(x, y, z);
-    }
-  }
-  for (let j = 0; j < nySteps; j++) {
-    for (let a = 0; a < naSteps; a++) {
-      const i0 = j * (naSteps + 1) + a;
-      const i1 = i0 + 1;
-      const i2 = i0 + (naSteps + 1);
-      const i3 = i2 + 1;
-      shellIdx.push(i0, i2, i1, i1, i2, i3);
-    }
-  }
-  const shellGeo = new THREE.BufferGeometry();
-  shellGeo.setAttribute("position", new THREE.Float32BufferAttribute(shellPos, 3));
-  shellGeo.setIndex(shellIdx);
-  shellGeo.computeVertexNormals();
+  const shellGeo = buildSculptedBreastGeo(smoothReach, nySteps, naSteps, ax, ay, az);
 
-  // Subsurface Flesh Physical Material (Three.js r147-verified port of drschizzo/creatures flesh.ts)
+  // 2. Authentic drschizzo/creatures Subsurface Flesh Material (Three.js r147 verified)
   window.__fleshTimeUniform = window.__fleshTimeUniform || { value: 0 };
   const fleshMat = new THREE.MeshPhysicalMaterial({
-    color: 0xcbd5f5,
-    roughness: 0.34,
+    color: 0xe2b6a6,
+    roughness: 0.28,
     metalness: 0.0,
-    clearcoat: 0.45,
-    clearcoatRoughness: 0.22,
-    sheen: 0.85,
-    sheenRoughness: 0.42,
-    sheenColor: new THREE.Color(0xf9a8d4),
-    envMapIntensity: 1.4,
+    clearcoat: 0.62,
+    clearcoatRoughness: 0.17,
+    sheen: 0.92,
+    sheenRoughness: 0.36,
+    sheenColor: new THREE.Color(0xffd2c2),
+    envMapIntensity: 1.55,
     transparent: true,
-    opacity: 0.38,
+    opacity: 0.56,
     depthWrite: false,
-    side: THREE.DoubleSide
+    side: THREE.FrontSide
   });
+
   fleshMat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = window.__fleshTimeUniform;
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nuniform float uTime;\nvarying vec3 vMot;")
+      .replace("#include <common>", "#include <common>\nuniform float uTime;\nvarying vec3 vMot;\nvarying vec3 vObjPos;")
       .replace("#include <begin_vertex>", `#include <begin_vertex>
-        vMot = position * 7.5;
-        float breath = sin(uTime * 1.15 + position.y * 3.2 + position.x * 2.1) * 0.004;
+        vMot = position * 6.2;
+        vObjPos = position;
+        float breath = sin(uTime * 1.05 + position.y * 2.8 + position.x * 2.0) * 0.0035;
         transformed += normal * breath;
       `);
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>
         varying vec3 vMot;
+        varying vec3 vObjPos;
         float fleshMottle = 0.5;
         vec3 fleshHash(vec3 p) {
           p = fract(p * vec3(443.897, 441.423, 437.195));
@@ -597,183 +781,185 @@ function buildDicomBreast(rg, v) {
         float fleshNoise(vec3 p) {
           vec3 i = floor(p), f = fract(p);
           f = f * f * (3.0 - 2.0 * f);
-          float a = mix(mix(fleshHash(i).x, fleshHash(i + vec3(1,0,0)).x, f.x), mix(fleshHash(i + vec3(0,1,0)).x, fleshHash(i + vec3(1,1,0)).x, f.x), f.y);
-          float b = mix(mix(fleshHash(i + vec3(0,0,1)).x, fleshHash(i + vec3(1,0,1)).x, f.x), mix(fleshHash(i + vec3(0,1,1)).x, fleshHash(i + vec3(1,1,1)).x, f.x), f.y);
+          float a = mix(mix(fleshHash(i).x, fleshHash(i + vec3(1.0,0.0,0.0)).x, f.x), mix(fleshHash(i + vec3(0.0,1.0,0.0)).x, fleshHash(i + vec3(1.0,1.0,0.0)).x, f.x), f.y);
+          float b = mix(mix(fleshHash(i + vec3(0.0,0.0,1.0)).x, fleshHash(i + vec3(1.0,0.0,1.0)).x, f.x), mix(fleshHash(i + vec3(0.0,1.0,1.0)).x, fleshHash(i + vec3(1.0,1.0,1.0)).x, f.x), f.y);
           return mix(a, b, f.z);
         }`)
       .replace("#include <color_fragment>", `#include <color_fragment>
-        fleshMottle = 0.65 * fleshNoise(vMot) + 0.35 * fleshNoise(vMot * 2.4 + 4.1);
-        diffuseColor.rgb *= (0.86 + 0.28 * fleshMottle);`)
+        fleshMottle = 0.62 * fleshNoise(vMot) + 0.38 * fleshNoise(vMot * 2.3 + 3.7);
+        vec3 warmSub = vec3(0.92, 0.56, 0.48);
+        diffuseColor.rgb = mix(diffuseColor.rgb * 0.90, mix(diffuseColor.rgb, warmSub, 0.26), fleshMottle);`)
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
-        roughnessFactor = clamp(roughnessFactor + 0.22 * (fleshMottle - 0.5), 0.12, 0.85);`)
+        roughnessFactor = clamp(roughnessFactor + 0.18 * (fleshMottle - 0.5), 0.12, 0.62);`)
       .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
         vec3 sssV = normalize(geometry.viewDir);
         vec3 sssN = normalize(geometry.normal);
-        float rim = pow(1.0 - abs(dot(sssN, sssV)), 2.0);
-        // Henyey-Greenstein forward subsurface transmission (creatures flesh.ts)
-        vec3 backDir = normalize(vec3(-0.6, 0.25, -0.75));
+        float ndotv = clamp(abs(dot(sssN, sssV)), 0.0, 1.0);
+        float rim = pow(1.0 - ndotv, 2.2);
+
+        // Burley-style subsurface wrap (warm terracotta-rose bleeding across shadow terminator)
+        vec3 keyDir = normalize(vec3(0.55, 0.68, 0.58));
+        float ndl = dot(sssN, keyDir);
+        float wrapBand = smoothstep(-0.55, 0.45, ndl) * (1.0 - smoothstep(0.0, 0.65, ndl));
+        vec3 scatterTint = vec3(0.86, 0.30, 0.24);
+        reflectedLight.directDiffuse += scatterTint * wrapBand * 0.48;
+
+        // Henyey-Greenstein forward subsurface transmission through living tissue (creatures flesh.ts)
+        vec3 backDir = normalize(vec3(-0.45, 0.22, -0.86));
         float cosT = dot(-sssV, backDir);
-        float g = 0.52;
+        float g = 0.56;
         float hg = (1.0 - g * g) / (12.56637 * pow(max(1.0 + g * g - 2.0 * g * cosT, 0.05), 1.5));
-        vec3 thinGlow = mix(vec3(0.28, 0.72, 0.98), vec3(0.98, 0.58, 0.76), rim * 0.7);
-        reflectedLight.directDiffuse += thinGlow * (0.38 * rim + 0.95 * hg);
+        vec3 thinGlow = mix(vec3(0.95, 0.42, 0.32), vec3(1.0, 0.78, 0.66), rim * 0.65);
+        reflectedLight.directDiffuse += thinGlow * (0.42 * rim + 1.15 * hg);
+
+        // Fresnel thickness opacity: clear sculptural window in center, richer flesh along curved rim
+        diffuseColor.a = mix(0.36, 0.86, pow(1.0 - ndotv, 1.45));
       `);
   };
-  shellGroup.add(new THREE.Mesh(shellGeo, fleshMat));
+  const fleshMesh = new THREE.Mesh(shellGeo, fleshMat);
+  fleshMesh.renderOrder = 4;
+  shellGroup.add(fleshMesh);
 
-  // Crisp Sapphire-Opal Fresnel Edge Rim so the anatomical contour stays razor sharp
-  const shellRimMat = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
-    uniforms: { uRimColor: { value: new THREE.Color(0x38bdf8) } },
-    vertexShader: `
-      varying vec3 vN;
-      varying vec3 vV;
-      void main() {
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        vN = normalize(normalMatrix * normal);
-        vV = normalize(-mv.xyz);
-        gl_Position = projectionMatrix * mv;
-      }
-    `,
-    fragmentShader: `
-      uniform vec3 uRimColor;
-      varying vec3 vN;
-      varying vec3 vV;
-      void main() {
-        float rim = pow(1.0 - abs(dot(vN, vV)), 2.5);
-        gl_FragColor = vec4(mix(vec3(0.95, 0.65, 0.82), uRimColor * 1.35, 0.65), rim * 0.44);
-      }
-    `
-  });
-  shellGroup.add(new THREE.Mesh(shellGeo, shellRimMat));
-
-  // 2. Cool Sapphire Cohesive Implant Dome (posterior interior)
-  const impGeo = new THREE.SphereGeometry(0.35, 44, 34, 0, Math.PI, 0, Math.PI);
-  impGeo.scale(0.84, 1.24, 0.66);
-  impGeo.rotateY(Math.PI * 0.5);
+  // 3. Frosted Silicone Cohesive Implant Dome (calm architectural quartz, posterior interior)
+  const impGeo = new THREE.SphereGeometry(0.36, 48, 36);
+  impGeo.scale(0.58, 1.14, 0.72);
   implantMatRef = new THREE.MeshPhysicalMaterial({
-    color: 0x38bdf8,
-    emissive: 0x0284c7,
-    emissiveIntensity: 0.36,
-    roughness: 0.14,
-    metalness: 0.04,
-    iridescence: 0.95,
-    clearcoat: 1.0,
-    sheen: 0.7,
-    sheenColor: new THREE.Color(0xbae6fd),
-    envMapIntensity: 1.65,
+    color: 0xc2d0dc,
+    emissive: 0x243444,
+    emissiveIntensity: 0.14,
+    roughness: 0.16,
+    metalness: 0.02,
+    iridescence: 0.45,
+    clearcoat: 0.95,
+    clearcoatRoughness: 0.12,
+    sheen: 0.5,
+    sheenColor: new THREE.Color(0xe6eff6),
+    envMapIntensity: 1.4,
     transparent: true,
-    opacity: 0.42,
+    opacity: 0.44,
     depthWrite: false,
-    side: THREE.DoubleSide
+    side: THREE.FrontSide
   });
   const impMesh = new THREE.Mesh(impGeo, implantMatRef);
-  impMesh.position.set(-0.22 * ax, -0.02 * ay, 0);
+  impMesh.position.set(-0.24 * ax, -0.02 * ay, 0);
+  impMesh.renderOrder = 2;
   shellGroup.add(impMesh);
-  calloutAnchors.implant.set(-0.22 * ax, 0.20 * ay, 0.14);
+  calloutAnchors.implant.set(-0.22 * ax, 0.22 * ay, 0.14);
 
-  // 3. Crisp Pearl-White Volpara D Dense Tissue Cloud (real dense voxels r > 105)
-  const pts = [];
-  const cols = [];
-  const cIce = new THREE.Color(0xbae6fd);
-  const cPearl = new THREE.Color(0xffffff);
-  const tmpCol = new THREE.Color();
+  // 4. Sculpted 3D Volpara D Dense Fibroglandular Tissue Lobules (real DICOM voxels, NO white dot glare!)
+  const lobuleCandidates = [];
   let sumX = 0, sumY = 0, sumZ = 0, cntD = 0;
-
-  for (let z = 1; z < d - 1; z++) {
-    for (let y = 2; y < h - 2; y += 2) {
-      for (let x = Math.floor(w * 0.24); x < w - 2; x += 2) {
+  // Spatial grid step for natural organic cluster density (~380-520 sculpted lobules)
+  const stepZ = Math.max(1, Math.round(d / 14));
+  const stepY = 4;
+  const stepX = 4;
+  for (let z = 1; z < d - 1; z += stepZ) {
+    for (let y = 3; y < h - 3; y += stepY) {
+      for (let x = Math.floor(w * 0.24); x < w - 3; x += stepX) {
         const idx = (z * h * w + y * w + x) * 2;
         const rVal = rg[idx];
-        if (rVal < 105) continue;
+        if (rVal < 114) continue;
         const p = voxToWorld(
-          (x + (Math.random() - 0.5) * 1.0) / (w - 1),
-          (y + (Math.random() - 0.5) * 1.0) / (h - 1),
-          (z + (Math.random() - 0.5) * 0.8) / (d - 1),
+          (x + (Math.random() - 0.5) * 1.4) / (w - 1),
+          (y + (Math.random() - 0.5) * 1.4) / (h - 1),
+          (z + (Math.random() - 0.5) * 1.1) / (d - 1),
           aspect
         );
-        pts.push(p.x, p.y, p.z);
-        if (p.y > 0.08) { sumX += p.x; sumY += p.y; sumZ += p.z; cntD++; }
-        const tDens = Math.min(1, Math.max(0, (rVal - 105) / 135));
-        tmpCol.copy(cIce).lerp(cPearl, tDens);
-        cols.push(tmpCol.r, tmpCol.g, tmpCol.b);
+        const tDens = Math.min(1, Math.max(0, (rVal - 114) / 135));
+        lobuleCandidates.push({ p, tDens });
+        if (p.y > 0.06) { sumX += p.x; sumY += p.y; sumZ += p.z; cntD++; }
       }
     }
   }
   if (cntD > 0) calloutAnchors.dense.set(sumX / cntD, sumY / cntD + 0.08, sumZ / cntD);
 
-  const dGeo = new THREE.BufferGeometry();
-  dGeo.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
-  dGeo.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
-  denseMatRef = new THREE.PointsMaterial({
-    size: 0.038,
-    map: pearlTex,
-    vertexColors: true,
+  // Cap smoothly to 520 sculpted organic lobules
+  const maxLobules = 520;
+  const stride = Math.max(1, Math.floor(lobuleCandidates.length / maxLobules));
+  const chosen = [];
+  for (let i = 0; i < lobuleCandidates.length && chosen.length < maxLobules; i += stride) {
+    chosen.push(lobuleCandidates[i]);
+  }
+
+  const lobGeo = new THREE.IcosahedronGeometry(0.036, 2);
+  denseMatRef = new THREE.MeshPhysicalMaterial({
+    color: 0xf4ebe2,
+    emissive: 0x3b1f1b,
+    emissiveIntensity: 0.16,
+    roughness: 0.38,
+    metalness: 0.0,
+    clearcoat: 0.35,
+    sheen: 0.65,
+    sheenColor: new THREE.Color(0xffd8ca),
+    envMapIntensity: 1.1,
     transparent: true,
-    opacity: 0.54,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending
+    opacity: 0.56,
+    depthWrite: false
   });
-  denseGroup.add(new THREE.Points(dGeo, denseMatRef));
-
-  // 4. Crisp Architectural Contour Lines along real DICOM slices
-  const sliceStep = Math.max(2, Math.floor(d / 11));
-  const ribMat = new THREE.LineBasicMaterial({
-    color: 0x38bdf8, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending
+  const lobInst = new THREE.InstancedMesh(lobGeo, denseMatRef, Math.max(1, chosen.length));
+  const dummy = new THREE.Object3D();
+  const cWarm = new THREE.Color(0xe9d3c6);
+  const cIvory = new THREE.Color(0xfaf3eb);
+  const cTmp = new THREE.Color();
+  chosen.forEach((item, i) => {
+    dummy.position.copy(item.p);
+    dummy.rotation.set(Math.random() * 3.14, Math.random() * 3.14, Math.random() * 3.14);
+    const sc = 0.65 + item.tDens * 0.95;
+    dummy.scale.set(sc * (0.85 + Math.random() * 0.35), sc * (0.85 + Math.random() * 0.35), sc * (0.72 + Math.random() * 0.32));
+    dummy.updateMatrix();
+    lobInst.setMatrixAt(i, dummy.matrix);
+    cTmp.copy(cWarm).lerp(cIvory, item.tDens);
+    lobInst.setColorAt(i, cTmp);
   });
-  const ribPts = [];
-  for (let z = 2; z < d - 2; z += sliceStep) {
-    const nz = z / (d - 1);
-    let prev = null;
-    for (let y = 4; y < h - 4; y += 3) {
-      let maxOuter = -1;
-      for (let x = w - 2; x >= 4; x--) {
-        if (rg[(z * h * w + y * w + x) * 2] > 32) { maxOuter = x; break; }
-      }
-      if (maxOuter > 6) {
-        const pt = voxToWorld(maxOuter / (w - 1), y / (h - 1), nz, aspect);
-        if (prev) ribPts.push(prev, pt);
-        prev = pt;
-      } else { prev = null; }
-    }
-  }
-  if (ribPts.length) {
-    contourGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(ribPts), ribMat));
-  }
+  lobInst.instanceMatrix.needsUpdate = true;
+  if (lobInst.instanceColor) lobInst.instanceColor.needsUpdate = true;
+  lobInst.renderOrder = 3;
+  denseGroup.add(lobInst);
 
-  // 5. 5 Bold Crimson Focal Beacons + Concentric Pulse Rings at exact DICOM coordinates
+  // 5. 5 Luminous Internal Arterial-Crimson Focal Pockets at exact DICOM coordinates
   hotspotMarkers.length = 0;
   (v.hotspots || []).forEach((sp, idx) => {
     const pos = voxToWorld(sp.ix / (w - 1), sp.iy / (h - 1), sp.iz / (d - 1), aspect);
     const core = new THREE.Mesh(
-      new THREE.SphereGeometry(0.026, 24, 24),
-      new THREE.MeshBasicMaterial({ color: 0xff2e63, transparent: true, opacity: 0.98 })
+      new THREE.SphereGeometry(0.028, 28, 28),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xe02448,
+        emissive: 0xd91e42,
+        emissiveIntensity: 1.35,
+        roughness: 0.18,
+        clearcoat: 1.0,
+        transparent: true,
+        opacity: 0.96
+      })
     );
     core.position.copy(pos);
+    core.renderOrder = 5;
 
     const halo = new THREE.Sprite(
       new THREE.SpriteMaterial({
-        map: crimsonHaloTex, color: 0xff2e63, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending
+        map: crimsonHaloTex, color: 0xff4762, transparent: true, opacity: 0.72, depthWrite: false, blending: THREE.AdditiveBlending
       })
     );
     halo.position.copy(pos);
-    halo.scale.set(0.24, 0.24, 1);
+    halo.scale.set(0.18, 0.18, 1);
+    halo.renderOrder = 5;
 
     const pulseRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.042, 0.052, 32),
-      new THREE.MeshBasicMaterial({ color: 0xffb800, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false })
+      new THREE.RingGeometry(0.044, 0.049, 40),
+      new THREE.MeshBasicMaterial({ color: 0xf4c2b2, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false })
     );
     pulseRing.position.copy(pos);
+    pulseRing.renderOrder = 5;
 
     hotspotGroup.add(core, halo, pulseRing);
     hotspotMarkers.push({ core, halo, pulseRing, sp, idx, pos });
-    if (idx === 0) calloutAnchors.flagged.copy(pos);
+    if (idx === 0) {
+      calloutAnchors.flagged.copy(pos);
+      crimsonFill.position.copy(pos).add(new THREE.Vector3(0.08, 0.0, 0.15));
+    }
   });
 
-  // 6. Live Sapphire-Framed DICOM Slice Plane
+  // 6. Live DICOM Slice Plane (STRICTLY hidden until user scrubs slices)
   sliceRgbBuf = new Uint8Array(w * h * 4);
   sliceTexRef = new THREE.DataTexture(sliceRgbBuf, w, h, THREE.RGBAFormat);
   sliceTexRef.minFilter = THREE.LinearFilter;
@@ -787,7 +973,7 @@ function buildDicomBreast(rg, v) {
   slicePlaneMesh = new THREE.Mesh(spGeo, spMat);
 
   const frameGeo = new THREE.EdgesGeometry(spGeo);
-  const frameMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.0 });
+  const frameMat = new THREE.LineBasicMaterial({ color: 0xe06d5e, transparent: true, opacity: 0.0 });
   slicePlaneMesh.add(new THREE.LineSegments(frameGeo, frameMat));
   slicePlaneMesh.userData.frameMat = frameMat;
   slicePlaneMesh.visible = false;
@@ -801,7 +987,7 @@ function updateSlicePlaneTexture(rg, v, sliceFrac) {
   const zIdx = Math.max(0, Math.min(d - 1, Math.round(sliceFrac * (d - 1))));
   slicePlaneMesh.position.z = (sliceFrac - 0.5) * aspect[2];
 
-  const show = sliceFrac < 0.985;
+  const show = sliceFrac < 0.96;
   slicePlaneMesh.visible = show;
   slicePlaneMesh.material.opacity = show ? 0.85 : 0.0;
   if (slicePlaneMesh.userData.frameMat) {
@@ -981,15 +1167,17 @@ function projectAnchor(vec3) {
 function drawCallout(anchor, dx, dy, title, sub, strokeCol) {
   const p = projectAnchor(anchor);
   if (p.z > 1.0) return "";
-  const lx = Math.max(18, Math.min(window.innerWidth - 210, p.x + dx));
-  const ly = Math.max(78, Math.min(window.innerHeight - 64, p.y + dy));
-  const w = 192;
+  const lx = Math.max(24, Math.min(window.innerWidth - 210, p.x + dx));
+  const ly = Math.max(82, Math.min(window.innerHeight - 64, p.y + dy));
+  const alignRight = dx < 0;
+  const endX = alignRight ? lx + 170 : lx;
+  const textX = alignRight ? lx + 162 : lx + 8;
+  const textAnchor = alignRight ? "end" : "start";
   return `
-    <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="${strokeCol}" stroke="#05070D" stroke-width="1.2"/>
-    <polyline points="${p.x.toFixed(1)},${p.y.toFixed(1)} ${(lx + (dx < 0 ? w : 0)).toFixed(1)},${ly.toFixed(1)}" fill="none" stroke="${strokeCol}" stroke-width="1.1" stroke-opacity="0.78"/>
-    <rect x="${lx.toFixed(1)}" y="${(ly - 18).toFixed(1)}" width="${w}" height="34" rx="8" fill="rgba(5,7,13,0.84)" stroke="${strokeCol}" stroke-opacity="0.48" stroke-width="1"/>
-    <text x="${(lx + 10).toFixed(1)}" y="${(ly - 3).toFixed(1)}" fill="#F8FAFC" font-family="Inter, sans-serif" font-size="11" font-weight="600">${title}</text>
-    <text x="${(lx + 10).toFixed(1)}" y="${(ly + 10).toFixed(1)}" fill="#94A3B8" font-family="IBM Plex Mono, monospace" font-size="9">${sub}</text>
+    <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.8" fill="${strokeCol}"/>
+    <polyline points="${p.x.toFixed(1)},${p.y.toFixed(1)} ${endX.toFixed(1)},${ly.toFixed(1)}" fill="none" stroke="${strokeCol}" stroke-width="0.85" stroke-opacity="0.58"/>
+    <text x="${textX.toFixed(1)}" y="${(ly - 4).toFixed(1)}" text-anchor="${textAnchor}" fill="#F3EDE7" font-family="Instrument Sans, Inter, sans-serif" font-size="11.5" font-weight="500" letter-spacing="0.01em">${title}</text>
+    <text x="${textX.toFixed(1)}" y="${(ly + 10).toFixed(1)}" text-anchor="${textAnchor}" fill="#9E938C" font-family="IBM Plex Mono, monospace" font-size="9" letter-spacing="0.10em">${sub}</text>
   `;
 }
 
@@ -1005,22 +1193,21 @@ function updateOverlayReticle(timeSec) {
     const m = hotspotMarkers[state.activeSpotIdx];
     const p = projectAnchor(m.pos);
     if (p.z <= 1.0) {
-      const pulseR = 19 + Math.sin(timeSec * 3.4) * 4;
-      const lx = Math.min(window.innerWidth - 210, p.x + 36);
-      const ly = Math.max(76, p.y - 28);
+      const pulseR = 18 + Math.sin(timeSec * 3.0) * 3.5;
+      const lx = Math.min(window.innerWidth - 220, p.x + 34);
+      const ly = Math.max(76, p.y - 26);
       svgHtml += `
-        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${pulseR.toFixed(1)}" fill="none" stroke="rgba(255,46,99,0.92)" stroke-width="1.6" stroke-dasharray="5 4"/>
-        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.8" fill="#FF2E63" stroke="#F8FAFC" stroke-width="1.3"/>
-        <line x1="${(p.x + 12).toFixed(1)}" y1="${(p.y - 8).toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="rgba(56,189,248,0.85)" stroke-width="1.1"/>
-        <rect x="${lx.toFixed(1)}" y="${(ly - 14).toFixed(1)}" width="192" height="28" rx="14" fill="rgba(5,7,13,0.90)" stroke="rgba(255,46,99,0.72)" stroke-width="1"/>
-        <text x="${(lx + 12).toFixed(1)}" y="${(ly + 4).toFixed(1)}" fill="#F8FAFC" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="0.04em">#${state.activeSpotIdx + 1} · SLICE ${m.sp.slice}/${m.sp.totalSlices} · ${m.sp.zone.toUpperCase()}</text>
+        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${pulseR.toFixed(1)}" fill="none" stroke="rgba(217,43,75,0.85)" stroke-width="1.1" stroke-dasharray="4 4"/>
+        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.6" fill="#D92B4B" stroke="#F3EDE7" stroke-width="1"/>
+        <line x1="${(p.x + 10).toFixed(1)}" y1="${(p.y - 6).toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="rgba(224,109,94,0.75)" stroke-width="0.9"/>
+        <text x="${(lx + 6).toFixed(1)}" y="${(ly + 3).toFixed(1)}" fill="#F3EDE7" font-family="IBM Plex Mono, monospace" font-size="9.5" letter-spacing="0.08em">#${state.activeSpotIdx + 1} · SLICE ${m.sp.slice}/${m.sp.totalSlices} · ${m.sp.zone.toUpperCase()}</text>
       `;
     }
   } else if (state.showLabels && window.innerWidth >= 900) {
     const slices = state.volData ? (state.volData.origSlices || state.volData.d) : 42;
-    svgHtml += drawCallout(calloutAnchors.dense, 90, -72, "Volpara D Dense Tissue", `${slices} REAL TOMO SLICES`, "#F8FAFC");
-    svgHtml += drawCallout(calloutAnchors.implant, -215, -42, "Cohesive Implant Core", "2021–2026 LEFT BREAST", "#38BDF8");
-    svgHtml += drawCallout(calloutAnchors.flagged, 82, 56, "Flagged Density Changes", "5 CRIMSON FOCAL POCKETS", "#FF2E63");
+    svgHtml += drawCallout(calloutAnchors.dense, 92, -68, "Volpara D Dense Tissue", `${slices} REAL TOMO SLICES`, "#F4ECE4");
+    svgHtml += drawCallout(calloutAnchors.implant, -210, -38, "Cohesive Implant Core", "2021–2026 LEFT BREAST", "#B8C7D6");
+    svgHtml += drawCallout(calloutAnchors.flagged, 84, 52, "Flagged Density Changes", "5 CRIMSON FOCAL POCKETS", "#E06D5E");
   }
   overlaySvg.innerHTML = svgHtml;
 }
@@ -1570,8 +1757,7 @@ function animate() {
     implantMatRef.opacity = Math.max(0.05, 0.48 * (1.0 - state.curImpFade * 0.88));
   }
   if (denseMatRef) {
-    denseMatRef.opacity = 0.34 + 0.48 * state.curDenseFocus;
-    denseMatRef.size = 0.040 + 0.018 * state.curDenseFocus;
+    denseMatRef.opacity = 0.32 + 0.44 * state.curDenseFocus;
   }
 
   dustPoints.rotation.y = t * 0.028;
