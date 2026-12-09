@@ -6,44 +6,47 @@
 <title>3D Breast Change Map — Real Tomosynthesis (2020–2026)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.147.0/build/three.min.js'"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.147.0/examples/js/controls/OrbitControls.js'"></script>
 <script src="https://cdn.jsdelivr.net/npm/dicom-parser@1.8.21/dist/dicomParser.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/dicom-parser@1.8.21/dist/dicomParser.min.js'"></script>
 <style>
 :root {
-  --bg: #0B0A0C;
-  --bg-halo: #241B1E;
-  --bg-elev: rgba(18, 15, 17, 0.78);
-  --bg-solid: #141113;
-  --ink: #F3EDE7;
-  --muted: #9E938C;
-  --line: rgba(243, 237, 231, 0.14);
-  --line-strong: rgba(243, 237, 231, 0.28);
-  --flesh: #DFB5A6;
-  --terracotta: #E06D5E;
-  --crimson: #D92B4B;
-  --crimson-soft: rgba(217, 43, 75, 0.14);
-  --quartz: #B8C7D6;
-  --pearl: #F4ECE4;
-  --display: "Cormorant Garamond", Georgia, serif;
-  --sans: "Instrument Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --bg: #07080B;
+  --bg-elev: rgba(14, 14, 18, 0.72);
+  --bg-solid: #0D0E12;
+  --ink: #F2EEE8;
+  --muted: #8E8882;
+  --line: rgba(242, 238, 232, 0.11);
+  --line-strong: rgba(242, 238, 232, 0.24);
+  --accent: #D92B4B;
+  --accent-soft: rgba(217, 43, 75, 0.14);
+  --flesh: #E6BFB0;
+  --quartz: #C4D1DC;
+  --pearl: #F2EAE2;
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --serif: "Instrument Serif", Georgia, serif;
   --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; background: var(--bg); }
 body {
   margin: 0; padding: 0;
   background: var(--bg);
   color: var(--ink);
   font-family: var(--sans);
+  letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
+
+/* Full-bleed Studio 3D Stage */
 #gl-stage {
   position: fixed; inset: 0; z-index: 1;
-  background: radial-gradient(ellipse 68% 72% at 66% 48%, #261C1F 0%, #151113 44%, #0B0A0C 82%);
-  transition: opacity 0.45s ease;
+  background: radial-gradient(ellipse 64% 70% at 64% 48%, #1E1719 0%, #0D0D11 48%, #07080B 84%);
+  transition: opacity 0.45s var(--ease-soft);
   pointer-events: none;
 }
 #gl-stage.interactive { pointer-events: auto; cursor: grab; }
@@ -51,146 +54,163 @@ body {
 #gl-stage canvas { display: block; width: 100% !important; height: 100% !important; }
 #overlay-svg { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; }
 
-/* Minimal Gallery Navigation */
+/* Scrolltide Minimal Top Navigation */
 .topnav {
-  position: fixed; top: 24px; left: 36px; right: 36px; z-index: 50;
+  position: fixed; top: 22px; left: 32px; right: 32px; z-index: 50;
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   pointer-events: none;
 }
 .topnav > * { pointer-events: auto; }
 .pill {
-  background: rgba(16, 13, 15, 0.55);
-  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  background: rgba(13, 14, 18, 0.62);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
   border: 1px solid var(--line);
   border-radius: 999px;
 }
 .brand {
-  padding: 8px 18px; display: flex; align-items: baseline; gap: 12px;
+  padding: 6px 0; display: flex; align-items: baseline; gap: 12px;
   text-decoration: none; color: var(--ink);
   background: transparent; border: none; backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 .brand-title {
-  font-family: var(--display); font-size: 21px; font-weight: 500;
-  letter-spacing: -0.01em; line-height: 1; color: var(--ink);
+  font-family: var(--sans); font-size: 14px; font-weight: 500;
+  letter-spacing: -0.02em; line-height: 1; color: var(--ink);
 }
 .brand-sub {
-  font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.14em;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em;
   color: var(--muted); text-transform: uppercase;
 }
 .nav-links { display: flex; align-items: center; gap: 2px; padding: 3px; }
 .nav-link {
-  text-decoration: none; color: var(--muted); font-size: 11.5px; font-weight: 400;
-  letter-spacing: 0.02em; padding: 7px 14px; border-radius: 999px;
-  transition: all 0.22s ease; white-space: nowrap;
+  text-decoration: none; color: var(--muted); font-size: 12px; font-weight: 400;
+  padding: 7px 14px; border-radius: 999px;
+  transition: color 0.25s var(--ease-out), background 0.25s var(--ease-out);
+  white-space: nowrap;
 }
 .nav-link:hover { color: var(--ink); }
-.nav-link.active { color: #0B0A0C; background: var(--ink); font-weight: 500; }
+.nav-link.active { color: #07080B; background: var(--ink); font-weight: 500; }
 
-/* Hairline Scroll Rail */
+/* Scroll Progress Hairline Rail */
 #scroll-rail {
-  position: fixed; right: 28px; top: 50%; transform: translateY(-50%);
-  z-index: 40; display: flex; flex-direction: column; gap: 16px; align-items: center;
+  position: fixed; right: 26px; top: 50%; transform: translateY(-50%);
+  z-index: 40; display: flex; flex-direction: column; gap: 14px; align-items: center;
 }
 .rail-dot {
   width: 6px; height: 6px; border-radius: 50%;
-  border: 1px solid rgba(243, 237, 231, 0.32); background: transparent;
-  cursor: pointer; padding: 0; transition: all 0.28s ease;
+  border: 1px solid rgba(242, 238, 232, 0.28); background: transparent;
+  cursor: pointer; padding: 0; transition: all 0.3s var(--ease-out);
 }
 .rail-dot:hover { border-color: var(--ink); transform: scale(1.3); }
-.rail-dot.active { background: var(--terracotta); border-color: var(--terracotta); transform: scale(1.45); }
+.rail-dot.active { background: var(--accent); border-color: var(--accent); transform: scale(1.45); }
 
-/* Bottom Left Specimen Caption */
-.telemetry { position: fixed; bottom: 26px; left: 36px; z-index: 25; pointer-events: none; transition: opacity 0.35s ease; }
+/* Bottom Left Specimen Readout */
+.telemetry {
+  position: fixed; bottom: 26px; left: 32px; z-index: 25;
+  pointer-events: none; transition: opacity 0.35s var(--ease-soft);
+}
 .telemetry-kicker {
-  font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.15em;
-  color: var(--muted); text-transform: uppercase;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em;
+  color: var(--muted); text-transform: uppercase; font-variant-numeric: tabular-nums;
 }
 .telemetry-title {
-  font-family: var(--display); font-size: 20px; font-weight: 400;
-  font-style: italic; color: var(--ink); margin-top: 2px;
+  font-family: var(--sans); font-size: 14px; font-weight: 500;
+  letter-spacing: -0.015em; color: var(--ink); margin-top: 3px;
 }
 
-/* Editorial Chapters */
+/* Scroll-Driven Chapters (Scrolltide Quiet Ground + Single Serif Italic Word) */
 main { position: relative; z-index: 10; pointer-events: none; }
-.chapter { min-height: 100vh; display: flex; align-items: center; padding: 120px 6.5vw 100px; position: relative; }
+.chapter { min-height: 105vh; display: flex; align-items: center; padding: 120px 6.5vw 100px; position: relative; }
 #hero .chapter-card {
   background: transparent; border: none; box-shadow: none;
   backdrop-filter: none; -webkit-backdrop-filter: none;
-  padding: 0; max-width: 470px;
+  padding: 0; max-width: 460px;
 }
 #hero h1 {
-  font-size: clamp(54px, 6vw, 84px); line-height: 0.96;
-  margin-bottom: 24px; font-weight: 400; letter-spacing: -0.025em;
+  font-family: var(--sans);
+  font-size: clamp(46px, 5.4vw, 76px);
+  line-height: 0.95;
+  margin-bottom: 24px;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+#hero h1 em {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.14em;
+  letter-spacing: -0.01em;
+  color: var(--flesh);
 }
 .chapter-card {
-  max-width: 430px; pointer-events: auto;
-  background: linear-gradient(160deg, rgba(20, 16, 18, 0.76) 0%, rgba(11, 10, 12, 0.64) 100%);
-  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-  border: 1px solid var(--line); border-radius: 14px;
-  padding: 34px 34px 30px; box-shadow: 0 28px 72px rgba(0, 0, 0, 0.48);
+  max-width: 420px; pointer-events: auto;
+  background: rgba(13, 14, 18, 0.74);
+  backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  padding: 32px 32px 28px;
+  box-shadow: inset 0 1px 0 rgba(242, 238, 232, 0.06), 0 28px 72px rgba(0, 0, 0, 0.5);
 }
 .chapter-num {
-  font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.16em;
-  text-transform: uppercase; color: var(--terracotta);
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--accent);
   display: flex; align-items: center; gap: 12px; margin-bottom: 18px;
 }
 .chapter-num::after {
   content: ""; height: 1px; flex: 1;
-  background: linear-gradient(90deg, rgba(224, 109, 94, 0.38), transparent);
+  background: linear-gradient(90deg, rgba(242, 238, 232, 0.16), transparent);
 }
-.chapter h1, .chapter h2 {
-  font-family: var(--display); font-weight: 400; line-height: 1.02;
-  margin: 0 0 18px; letter-spacing: -0.02em; color: var(--ink);
+.chapter h2 {
+  font-family: var(--sans); font-weight: 500; line-height: 1.02;
+  margin: 0 0 16px; letter-spacing: -0.03em; color: var(--ink);
+  font-size: clamp(32px, 3.6vw, 48px);
 }
-.chapter h2 { font-size: clamp(36px, 4vw, 52px); }
-.chapter h1 em, .chapter h2 em { font-style: italic; color: var(--terracotta); font-weight: 400; }
+.chapter h2 em {
+  font-family: var(--serif); font-style: italic; font-weight: 400;
+  font-size: 1.12em; color: var(--flesh);
+}
 .chapter p {
-  margin: 0 0 16px; font-size: 14px; line-height: 1.72;
-  color: rgba(243, 237, 231, 0.74); font-weight: 400;
+  margin: 0 0 16px; font-size: 14px; line-height: 1.62;
+  color: rgba(242, 238, 232, 0.70); font-weight: 400;
 }
 .chapter p:last-child { margin-bottom: 0; }
 
-/* Minimal Specimen Legend (no noisy pill boxes) */
+/* Minimal Technical Legend */
 .legend-row { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 22px; }
 .legend-chip {
   display: inline-flex; align-items: center; gap: 8px;
   padding: 0; background: transparent; border: none;
-  font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.10em;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.10em;
   text-transform: uppercase; color: var(--muted);
 }
 .swatch { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
 
-/* Architectural Hairline Buttons */
-.cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+/* Scrolltide Pill Actions */
+.cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
 .btn {
   border: 1px solid var(--line-strong); background: transparent; color: var(--ink);
-  border-radius: 999px; padding: 10px 20px; font-size: 12px; font-weight: 500;
-  letter-spacing: 0.02em; font-family: var(--sans); cursor: pointer;
-  transition: all 0.22s ease; text-decoration: none;
+  border-radius: 999px; padding: 10px 20px; font-size: 12.5px; font-weight: 500;
+  font-family: var(--sans); cursor: pointer;
+  transition: all 0.25s var(--ease-out); text-decoration: none;
   display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
 }
-.btn:hover { border-color: var(--ink); background: rgba(243, 237, 231, 0.08); color: var(--ink); }
-.btn.active { background: var(--ink); color: #0B0A0C; border-color: var(--ink); }
-.btn-ruby {
-  background: var(--ink); border-color: var(--ink); color: #0B0A0C;
-  box-shadow: none;
-}
-.btn-ruby:hover { background: var(--flesh); border-color: var(--flesh); color: #0B0A0C; }
-.btn-champagne {
-  background: rgba(224, 109, 94, 0.12); border-color: rgba(224, 109, 94, 0.38); color: var(--terracotta);
-}
-.btn-champagne:hover { background: rgba(224, 109, 94, 0.22); color: var(--ink); }
+.btn:hover { border-color: var(--ink); background: rgba(242, 238, 232, 0.08); }
+.btn.active { background: var(--ink); color: #07080B; border-color: var(--ink); }
+.btn-ruby { background: var(--ink); border-color: var(--ink); color: #07080B; }
+.btn-ruby:hover { background: var(--flesh); border-color: var(--flesh); color: #07080B; }
+.btn-champagne { background: var(--accent-soft); border-color: rgba(217, 43, 75, 0.42); color: var(--ink); }
+.btn-champagne:hover { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
 
 .hotspot-chips { display: flex; flex-direction: column; gap: 6px; margin-top: 18px; }
 .hs-chip {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 10px 14px; border-radius: 8px;
-  background: rgba(243, 237, 231, 0.03); border: 1px solid var(--line);
+  padding: 10px 14px; border-radius: 12px;
+  background: rgba(242, 238, 232, 0.03); border: 1px solid var(--line);
   color: var(--ink); cursor: pointer; font-family: var(--sans); font-size: 12.5px;
-  font-weight: 400; transition: all 0.2s ease; text-align: left;
+  font-weight: 400; transition: all 0.22s var(--ease-out); text-align: left;
 }
-.hs-chip:hover, .hs-chip.active { border-color: var(--crimson); background: var(--crimson-soft); }
-.hs-chip-meta { font-family: var(--mono); font-size: 10px; color: var(--terracotta); }
+.hs-chip:hover, .hs-chip.active { border-color: var(--accent); background: var(--accent-soft); }
+.hs-chip-meta { font-family: var(--mono); font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hs-chip.active .hs-chip-meta { color: var(--ink); }
 
 /* Interactive 3D Studio */
 #explorer {
@@ -200,8 +220,8 @@ main { position: relative; z-index: 10; pointer-events: none; }
 }
 .explorer-header { text-align: center; pointer-events: none; max-width: 620px; }
 .explorer-header h2 {
-  font-family: var(--display); font-size: clamp(30px, 3.4vw, 44px);
-  font-weight: 400; margin: 4px 0 6px; color: var(--ink); letter-spacing: -0.02em;
+  font-family: var(--sans); font-size: clamp(28px, 3.2vw, 40px);
+  font-weight: 500; margin: 4px 0 6px; color: var(--ink); letter-spacing: -0.03em;
 }
 .explorer-header p {
   margin: 0; font-family: var(--mono); font-size: 10px;
@@ -212,47 +232,47 @@ main { position: relative; z-index: 10; pointer-events: none; }
   gap: 10px; max-width: calc(100vw - 28px); overflow-x: auto; flex-wrap: nowrap;
 }
 .dock-sep { width: 1px; height: 18px; background: var(--line); flex-shrink: 0; }
-.dock-mono { font-family: var(--mono); font-size: 10px; color: var(--muted); white-space: nowrap; letter-spacing: 0.06em; }
+.dock-mono { font-family: var(--mono); font-size: 10px; color: var(--muted); white-space: nowrap; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
 .spot-btn {
   width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line);
   background: transparent; color: var(--ink); font-family: var(--mono); font-size: 10.5px;
-  cursor: pointer; transition: all 0.18s ease;
+  cursor: pointer; transition: all 0.2s var(--ease-out);
   display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
-.spot-btn:hover { border-color: var(--terracotta); color: var(--terracotta); }
-.spot-btn.active { background: var(--crimson); border-color: var(--crimson); color: #FFFFFF; }
-input[type="range"] { -webkit-appearance: none; appearance: none; height: 2px; background: rgba(243, 237, 231, 0.24); outline: none; border-radius: 99px; }
+.spot-btn:hover { border-color: var(--accent); color: var(--accent); }
+.spot-btn.active { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+input[type="range"] { -webkit-appearance: none; appearance: none; height: 2px; background: rgba(242, 238, 232, 0.22); outline: none; border-radius: 99px; }
 input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 11px; height: 11px; border-radius: 50%; background: var(--ink); cursor: pointer; }
 
-/* 2020-2026 Morph Studio */
+/* Solid Apron Handoff into 2020-2026 Morph Studio */
 #morph-studio {
   position: relative; z-index: 20; pointer-events: auto;
-  background: linear-gradient(180deg, rgba(11, 10, 12, 0.96) 0%, #120F11 20%, #0B0A0C 100%);
+  background: var(--bg);
   border-top: 1px solid var(--line); padding: 92px 6.5vw 96px;
 }
 .studio-wrap { max-width: 1240px; margin: 0 auto; }
 .studio-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 34px; }
-.studio-head h2 { font-family: var(--display); font-size: clamp(36px, 4vw, 52px); font-weight: 400; margin: 6px 0 8px; line-height: 1.02; letter-spacing: -0.02em; }
-.studio-head h2 em { font-style: italic; color: var(--terracotta); }
-.studio-head p { margin: 0; max-width: 620px; font-size: 14px; line-height: 1.65; color: var(--muted); }
+.studio-head h2 { font-family: var(--sans); font-size: clamp(32px, 3.8vw, 48px); font-weight: 500; margin: 6px 0 8px; line-height: 1.02; letter-spacing: -0.03em; }
+.studio-head h2 em { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 1.12em; color: var(--flesh); }
+.studio-head p { margin: 0; max-width: 620px; font-size: 14px; line-height: 1.62; color: var(--muted); }
 .morph-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.95fr); gap: 24px; align-items: start; }
-.panel { background: var(--bg-solid); border: 1px solid var(--line); border-radius: 14px; padding: 22px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45); }
-.morph-viewport { position: relative; width: 100%; aspect-ratio: 4 / 3; background: radial-gradient(circle at 50% 48%, #1C1618 0%, #0B0A0C 85%); border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+.panel { background: var(--bg-solid); border: 1px solid var(--line); border-radius: 28px; padding: 24px; box-shadow: inset 0 1px 0 rgba(242, 238, 232, 0.05), 0 24px 64px rgba(0, 0, 0, 0.45); }
+.morph-viewport { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #090A0D; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); }
 #morph-canvas { width: 100%; height: 100%; display: block; }
-.morph-badge { position: absolute; top: 14px; left: 14px; background: rgba(11, 10, 12, 0.78); backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; color: var(--flesh); }
+.morph-badge { position: absolute; top: 14px; left: 14px; background: rgba(7, 8, 11, 0.82); backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; color: var(--ink); }
 .morph-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .quick-pairs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-.field-label { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--terracotta); margin: 16px 0 8px; display: flex; justify-content: space-between; align-items: center; }
+.field-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 16px 0 8px; display: flex; justify-content: space-between; align-items: center; }
 .field-label:first-child { margin-top: 0; }
-select.sel { width: 100%; padding: 9px 11px; border-radius: 8px; font-size: 12.5px; background: #1B1618; color: var(--ink); border: 1px solid var(--line); font-family: var(--sans); margin-bottom: 8px; }
-.vision-box { max-height: 180px; overflow-y: auto; font-size: 12.5px; line-height: 1.6; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: #0E0C0D; color: rgba(243, 237, 231, 0.84); margin-top: 10px; }
+select.sel { width: 100%; padding: 9px 12px; border-radius: 10px; font-size: 12.5px; background: #14151B; color: var(--ink); border: 1px solid var(--line); font-family: var(--sans); margin-bottom: 8px; }
+.vision-box { max-height: 180px; overflow-y: auto; font-size: 12.5px; line-height: 1.6; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #090A0D; color: rgba(242, 238, 232, 0.84); margin-top: 10px; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.drop-zone { border: 1px dashed rgba(243, 237, 231, 0.25); border-radius: 8px; padding: 10px; text-align: center; font-size: 11.5px; color: var(--muted); cursor: pointer; display: block; transition: all 0.18s ease; }
-.drop-zone:hover { border-color: var(--terracotta); color: var(--ink); background: rgba(224, 109, 94, 0.08); }
-.advocacy-card { padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: rgba(224, 109, 94, 0.06); font-size: 12.5px; line-height: 1.62; color: rgba(243, 237, 231, 0.82); }
+.drop-zone { border: 1px dashed rgba(242, 238, 232, 0.22); border-radius: 10px; padding: 10px; text-align: center; font-size: 11.5px; color: var(--muted); cursor: pointer; display: block; transition: all 0.2s var(--ease-out); }
+.drop-zone:hover { border-color: var(--ink); color: var(--ink); background: rgba(242, 238, 232, 0.04); }
+.advocacy-card { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: rgba(242, 238, 232, 0.03); font-size: 12.5px; line-height: 1.62; color: rgba(242, 238, 232, 0.80); }
 .advocacy-card strong { color: var(--ink); }
-.footer-note { margin-top: 28px; text-align: center; font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; color: var(--muted); }
-.toast { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 90; background: var(--ink); color: #0B0A0C; padding: 8px 18px; border-radius: 999px; font-size: 11.5px; font-weight: 500; opacity: 0; pointer-events: none; transition: opacity 0.22s ease; }
+.footer-note { margin-top: 28px; text-align: center; font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; color: var(--muted); }
+.toast { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 90; background: var(--ink); color: #07080B; padding: 8px 18px; border-radius: 999px; font-size: 12px; font-weight: 500; opacity: 0; pointer-events: none; transition: opacity 0.22s var(--ease-out); }
 .toast.show { opacity: 1; }
 @media (max-width: 960px) {
   .chapter { padding: 96px 5vw 72px; align-items: flex-end; }
@@ -304,7 +324,7 @@ select.sel { width: 100%; padding: 9px 11px; border-radius: 8px; font-size: 12.5
       <div class="legend-row">
         <span class="legend-chip"><span class="swatch" style="background:var(--quartz);"></span>Cohesive Implant</span>
         <span class="legend-chip"><span class="swatch" style="background:var(--pearl);"></span>Volpara D Dense Tissue</span>
-        <span class="legend-chip"><span class="swatch" style="background:var(--crimson);"></span>5 Flagged Changes</span>
+        <span class="legend-chip"><span class="swatch" style="background:var(--accent);"></span>5 Flagged Changes</span>
       </div>
       <div class="cta-row">
         <a href="#whiteout" class="btn btn-ruby">Scroll the Changes ↓</a>
@@ -375,7 +395,7 @@ select.sel { width: 100%; padding: 9px 11px; border-radius: 8px; font-size: 12.5
         <p>Compare any two of your 24 real de-identified scans side-by-side in the same visual system: increased density from Scan A to Scan B glows crimson, while decreased or shifted density reads in cool sapphire.</p>
       </div>
       <div class="legend-row" style="margin-top:0;">
-        <span class="legend-chip"><span class="swatch" style="background:var(--crimson);"></span>Increased Density (A → B)</span>
+        <span class="legend-chip"><span class="swatch" style="background:var(--accent);"></span>Increased Density (A → B)</span>
         <span class="legend-chip"><span class="swatch" style="background:var(--quartz);"></span>Decreased / Shifted</span>
       </div>
     </div>
@@ -472,7 +492,7 @@ stageEl.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 40);
-camera.position.set(0.0, 0.05, 3.55);
+camera.position.set(0.42, 0.12, 2.85);
 
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -501,11 +521,11 @@ function buildStudioEnv(r) {
   const dome = new THREE.SphereGeometry(20, 48, 24);
   const col = [];
   const p = dome.getAttribute("position");
-  const walls = new THREE.Color(0x2c2426);
+  const walls = new THREE.Color(0x2d2629);
   for (let i = 0; i < p.count; i++) {
     const y = p.getY(i) / 20;
     const k = THREE.MathUtils.smoothstep(y, -0.6, 0.82);
-    const c = walls.clone().multiplyScalar(0.14 + 0.58 * k);
+    const c = walls.clone().multiplyScalar(0.14 + 0.56 * k);
     col.push(c.r, c.g, c.b);
   }
   dome.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
@@ -521,11 +541,11 @@ function buildStudioEnv(r) {
     envScene.add(m);
   };
   // Key overhead-left warm softbox (broad liquid highlights on flesh)
-  addPanel(14, 10, 2.5, new THREE.Vector3(-4, 11, 6), 0xfff3e6);
-  // Subtle front studio fill card
-  addPanel(16, 6, 0.45, new THREE.Vector3(2, 1, 14), 0xf6efe9);
+  addPanel(14, 10, 2.7, new THREE.Vector3(-4, 11, 6), 0xfff3e6);
+  // Subtle front fill card
+  addPanel(16, 6, 0.48, new THREE.Vector3(2, 1, 14), 0xf6efe9);
   // Warm rose-amber back rim strip (subsurface edge glow)
-  addPanel(3.2, 14, 2.4, new THREE.Vector3(7, 4, -10), 0xffccb8);
+  addPanel(3.4, 14, 2.6, new THREE.Vector3(7, 4, -10), 0xffc6b0);
   // Cool neutral sculpting rim strip
   addPanel(3.2, 14, 1.5, new THREE.Vector3(-8, 3, -9), 0xe6edf5);
 
@@ -539,21 +559,21 @@ function buildStudioEnv(r) {
 }
 scene.environment = buildStudioEnv(renderer);
 
-scene.add(new THREE.HemisphereLight(0xfaf0e6, 0x1a1315, 0.85));
-const keyLight = new THREE.DirectionalLight(0xfff4e8, 2.5);
+scene.add(new THREE.HemisphereLight(0xfaf0e6, 0x161216, 0.85));
+const keyLight = new THREE.DirectionalLight(0xfff4e8, 2.6);
 keyLight.position.set(2.4, 3.6, 3.2);
 scene.add(keyLight);
 
-const backScatterLight = new THREE.DirectionalLight(0xff8468, 2.1);
-backScatterLight.position.set(-1.6, 0.8, -3.4);
+const backScatterLight = new THREE.DirectionalLight(0xff7d62, 2.3);
+backScatterLight.position.set(-1.5, 0.7, -3.5);
 scene.add(backScatterLight);
 
-const rimLight = new THREE.DirectionalLight(0xf6dfd4, 1.45);
+const rimLight = new THREE.DirectionalLight(0xf6dfd4, 1.5);
 rimLight.position.set(-3.2, 1.8, -1.6);
 scene.add(rimLight);
 
-const crimsonFill = new THREE.PointLight(0xe02448, 1.65, 3.6);
-crimsonFill.position.set(0.32, -0.35, 0.25);
+const crimsonFill = new THREE.PointLight(0xd92b4b, 2.1, 2.8);
+crimsonFill.position.set(0.24, -0.24, 0.20);
 scene.add(crimsonFill);
 
 function makeGlowTexture(innerRgba, midRgba) {
@@ -571,8 +591,8 @@ function makeGlowTexture(innerRgba, midRgba) {
   return tex;
 }
 
-const pearlTex = makeGlowTexture("rgba(252,244,236,0.92)", "rgba(224,181,166,0.32)");
-const crimsonHaloTex = makeGlowTexture("rgba(255,96,118,0.96)", "rgba(217,43,75,0.36)");
+const pearlTex = makeGlowTexture("rgba(248,240,232,0.92)", "rgba(224,181,166,0.28)");
+const crimsonHaloTex = makeGlowTexture("rgba(255,96,120,0.96)", "rgba(217,43,75,0.34)");
 
 const volGroup = new THREE.Group();
 scene.add(volGroup);
@@ -584,8 +604,8 @@ const hotspotGroup = new THREE.Group();
 const sliceGroup = new THREE.Group();
 volGroup.add(shellGroup, denseGroup, contourGroup, hotspotGroup, sliceGroup);
 
-/* Subtle studio atmospheric dust (barely perceptible gallery light) */
-const dustCount = 90;
+/* Barely-there studio dust */
+const dustCount = 70;
 const dustPos = new Float32Array(dustCount * 3);
 for (let i = 0; i < dustCount; i++) {
   dustPos[i * 3] = (Math.random() - 0.5) * 7.5;
@@ -595,20 +615,24 @@ for (let i = 0; i < dustCount; i++) {
 const dustGeo = new THREE.BufferGeometry();
 dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
 const dustPoints = new THREE.Points(dustGeo, new THREE.PointsMaterial({
-  size: 0.016, map: pearlTex, color: 0xdfb5a6, transparent: true, opacity: 0.16, depthWrite: false
+  size: 0.014, map: pearlTex, color: 0xe6bfb0, transparent: true, opacity: 0.14, depthWrite: false
 }));
 scene.add(dustPoints);
 
 let implantMatRef = null;
 let denseMatRef = null;
+let ductMatRef = null;
 let slicePlaneMesh = null;
 let sliceTexRef = null;
 let sliceRgbBuf = null;
 
+window.__fleshTimeUniform = { value: 0 };
+window.__fleshRevealUniform = { value: 0.0 }; // 0 = sculptural hero, 1 = translucent interior inspection
+
 const calloutAnchors = {
-  dense: new THREE.Vector3(0.05, 0.28, 0.15),
-  implant: new THREE.Vector3(-0.22, 0.12, 0.14),
-  flagged: new THREE.Vector3(0.32, -0.34, 0.12)
+  dense: new THREE.Vector3(0.18, 0.24, 0.18),
+  implant: new THREE.Vector3(-0.14, 0.16, 0.22),
+  flagged: new THREE.Vector3(0.32, -0.26, 0.16)
 };
 
 function clearGroup(g) {
@@ -626,67 +650,100 @@ function clearGroup(g) {
 }
 
 function getSculptedAspect(v) {
-  const aspect = v.aspect || [0.76, 1.15, 0.42];
-  return [aspect[0] * 1.48, aspect[1] * 1.30, Math.max(0.84, aspect[2] * 1.95)];
+  return [1.05, 1.32, 0.96];
 }
 
+/*
+ * Map normalized DICOM voxel (nx: 0=chest wall .. 1=anterior apex, ny: 0=top .. 1=bottom, nz: 0=lateral .. 1=medial)
+ * cleanly into the true anatomical 3D breast interior volume so real Volpara D tissue & 5 flagged pockets
+ * sit in their true anatomical quadrants inside a natural sculptural 3D breast.
+ */
 function voxToWorld(nx, ny, nz, aspect) {
-  return new THREE.Vector3(
-    (nx - 0.5) * aspect[0],
-    (0.5 - ny) * aspect[1],
-    (nz - 0.5) * aspect[2]
-  );
+  const yNorm = (0.5 - ny) * 2.0; // +1 top .. -1 bottom
+  const zNorm = (nz - 0.5) * 2.0; // -1 .. +1
+  // Natural teardrop breast envelope radius at (yNorm, zNorm)
+  const yShift = yNorm + 0.14; // natural lower fullness
+  const r2 = (yShift * yShift) * 0.85 + (zNorm * zNorm) * 0.95;
+  const maxProj = Math.max(0.05, Math.pow(Math.max(0, 1.0 - r2 * 0.72), 0.75)) * 0.84;
+  // Slightly fuller lower pole projection
+  const dropBoost = 1.0 + 0.18 * Math.exp(-Math.pow((yNorm + 0.24) / 0.42, 2.0));
+  const x = -0.34 + nx * maxProj * dropBoost;
+  const y = yNorm * 0.58 - 0.04;
+  const z = zNorm * 0.48 * Math.sqrt(Math.max(0.12, 1.0 - yNorm * yNorm * 0.55));
+  return new THREE.Vector3(x, y, z);
 }
 
-/* Closed, organically sculpted 3D anatomical breast bust driven by real DICOM silhouette */
-function buildSculptedBreastGeo(smoothReach, nySteps, naSteps, ax, ay, az) {
+/*
+ * Anatomically true, museum-grade sculpted 3D female breast emerging organically from a
+ * softly curved chest-wall relief (96x80 smooth surface with soft perimeter edge fade — zero paper cuts!).
+ */
+function buildAnatomicalBreastGeo() {
+  const segY = 88;
+  const segZ = 80;
   const pos = [];
+  const edgeFade = [];
   const idx = [];
-  // Smooth parametric closed teardrop shell: u = vertical (0..1), v = full 360 deg around chest-wall axis
-  for (let j = 0; j <= nySteps; j++) {
-    const u = j / nySteps;
-    const poleSin = Math.sin(u * Math.PI);
-    // Gentle natural anatomical teardrop fullness (slightly fuller lower slope)
-    const teardrop = 0.78 + 0.30 * Math.pow(u, 1.15) * Math.sin(u * Math.PI);
-    const y = (0.5 - u) * ay * 0.90;
-    const reach = smoothReach[j] * teardrop;
 
-    for (let a = 0; a <= naSteps; a++) {
-      const phi = (a / naSteps) * Math.PI * 2.0 - Math.PI; // -PI..PI, 0 is anterior apex
-      const cosP = Math.cos(phi);
-      const sinP = Math.sin(phi);
+  for (let iy = 0; iy <= segY; iy++) {
+    const ty = iy / segY; // 0 (bottom ribcage) .. 1 (upper clavicle)
+    const y = (ty - 0.5) * 1.92;
+    for (let iz = 0; iz <= segZ; iz++) {
+      const tz = iz / segZ; // 0 (lateral) .. 1 (medial sternum)
+      const z = (tz - 0.5) * 1.56;
 
-      let x, z;
-      if (cosP >= 0) {
-        // Anterior sculptural breast dome (full organic roundness guided by DICOM reach)
-        const domeX = Math.pow(cosP, 0.88) * reach * 0.96 * poleSin;
-        const domeZ = sinP * az * 0.54 * (0.36 + 0.64 * reach) * Math.pow(poleSin, 0.72);
-        // Subtle organic anatomical softness
-        const organic = 1.0 + 0.018 * Math.sin(u * 9.0 + phi * 2.0);
-        x = (-0.36 + domeX * organic) * ax;
-        z = domeZ * organic;
-      } else {
-        // Closed, softly rounded posterior chest-wall plinth (no open paper-cut edge!)
-        const backDepth = Math.pow(-cosP, 0.85) * 0.14 * poleSin;
-        const backZ = sinP * az * 0.54 * (0.36 + 0.64 * reach) * Math.pow(poleSin, 0.72);
-        x = (-0.36 - backDepth) * ax;
-        z = backZ;
+      // Gentle anatomical ribcage / torso curvature
+      const chestCurve = -0.38 - 0.16 * (z * z) - 0.04 * (y * y) + 0.035 * y;
+
+      // Sculpted natural teardrop breast mound centered around (y = -0.06, z = 0.0)
+      const dy = (y + 0.08) / 0.62;
+      const dz = z / 0.56;
+      const rSq = dy * dy + dz * dz;
+
+      // Smooth teardrop profile: gentle upper-pole slope, full rounded lower pole, crisp inframammary crease
+      let mound = 0.0;
+      if (rSq < 1.35) {
+        const t = Math.max(0, 1.0 - rSq / 1.35);
+        const smoothDome = Math.pow(t, 1.35);
+        // Natural gravitational teardrop fullness on the lower slope
+        const lowerFullness = 1.0 + 0.34 * Math.exp(-Math.pow((dy + 0.32) / 0.52, 2.0)) * Math.exp(-dz * dz * 0.8);
+        // Gentle upper-pole taper toward collarbone
+        const upperSlope = 1.0 - 0.18 * Math.max(0, dy);
+        mound = 0.78 * smoothDome * lowerFullness * upperSlope;
       }
+
+      // Subtle inframammary crease tuck right beneath the lower pole
+      const fold = -0.045 * Math.exp(-Math.pow((y + 0.62) / 0.11, 2.0)) * Math.exp(-Math.pow(z / 0.44, 2.0));
+
+      // Delicate anatomical areolar / nipple micro-contour at apex (y = -0.15, z = 0.0)
+      const nrSq = Math.pow((y + 0.15) / 0.11, 2.0) + Math.pow(z / 0.11, 2.0);
+      const areola = 0.022 * Math.exp(-nrSq * 1.4) + 0.028 * Math.exp(-nrSq * 14.0);
+
+      const x = chestCurve + mound + fold + areola;
       pos.push(x, y, z);
+
+      // Soft radial museum-bust vignette fade at the outer torso edges (0 at perimeter -> 1 across breast)
+      const ey = Math.abs(ty - 0.5) * 2.0;
+      const ez = Math.abs(tz - 0.5) * 2.0;
+      const edgeDist = Math.sqrt(ey * ey * 0.92 + ez * ez * 0.92);
+      const fade = 1.0 - THREE.MathUtils.smoothstep(edgeDist, 0.72, 1.0);
+      edgeFade.push(fade);
     }
   }
 
-  for (let j = 0; j < nySteps; j++) {
-    for (let a = 0; a < naSteps; a++) {
-      const i0 = j * (naSteps + 1) + a;
+  for (let iy = 0; iy < segY; iy++) {
+    for (let iz = 0; iz < segZ; iz++) {
+      const i0 = iy * (segZ + 1) + iz;
       const i1 = i0 + 1;
-      const i2 = i0 + (naSteps + 1);
+      const i2 = i0 + (segZ + 1);
       const i3 = i2 + 1;
-      idx.push(i0, i1, i2, i1, i3, i2);
+      // Outward (+X) winding: (z+1 - z) x (y+1 - y) = +Z x +Y = -X -> so use (i0, i2, i1, i1, i2, i3) for +X outward!
+      idx.push(i0, i2, i1, i1, i2, i3);
     }
   }
+
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("aEdgeFade", new THREE.Float32BufferAttribute(edgeFade, 1));
   geo.setIndex(idx);
   geo.computeVertexNormals();
   return geo;
@@ -701,77 +758,41 @@ function buildDicomBreast(rg, v) {
 
   const { w, h, d } = v;
   const aspect = getSculptedAspect(v);
-  const [ax, ay, az] = aspect;
 
-  // 1. Extract smooth organic breast silhouette from real 42-slice / 15-slice DICOM volume
-  const nySteps = 64;
-  const naSteps = 64;
-  const rowReach = new Float32Array(nySteps + 1);
-  for (let j = 0; j <= nySteps; j++) {
-    const y = Math.min(h - 1, Math.round((j / nySteps) * (h - 1)));
-    let maxReach = 0.14;
-    for (let z = Math.floor(d * 0.18); z < Math.ceil(d * 0.82); z++) {
-      for (let x = w - 2; x >= 4; x--) {
-        if (rg[(z * h * w + y * w + x) * 2] > 28) {
-          const r = x / (w - 1);
-          if (r > maxReach) maxReach = r;
-          break;
-        }
-      }
-    }
-    rowReach[j] = maxReach;
-  }
-  // Multi-pass Gaussian smoothing for luscious sculptural curvature
-  let smoothReach = new Float32Array(rowReach);
-  for (let pass = 0; pass < 4; pass++) {
-    const next = new Float32Array(nySteps + 1);
-    for (let j = 0; j <= nySteps; j++) {
-      let sum = 0, wSum = 0;
-      for (let k = -4; k <= 4; k++) {
-        const jj = Math.max(0, Math.min(nySteps, j + k));
-        const wt = Math.exp(-(k * k) / 6.0);
-        sum += smoothReach[jj] * wt;
-        wSum += wt;
-      }
-      next[j] = sum / wSum;
-    }
-    smoothReach = next;
-  }
-
-  const shellGeo = buildSculptedBreastGeo(smoothReach, nySteps, naSteps, ax, ay, az);
-
-  // 2. Authentic drschizzo/creatures Subsurface Flesh Material (Three.js r147 verified)
-  window.__fleshTimeUniform = window.__fleshTimeUniform || { value: 0 };
+  // 1. Museum-Grade Sculpted Anatomical Breast with drschizzo/creatures Subsurface Flesh Shader
+  const shellGeo = buildAnatomicalBreastGeo();
   const fleshMat = new THREE.MeshPhysicalMaterial({
-    color: 0xe2b6a6,
-    roughness: 0.28,
+    color: 0xe6bfb0,
+    roughness: 0.26,
     metalness: 0.0,
-    clearcoat: 0.62,
-    clearcoatRoughness: 0.17,
-    sheen: 0.92,
-    sheenRoughness: 0.36,
-    sheenColor: new THREE.Color(0xffd2c2),
-    envMapIntensity: 1.55,
+    clearcoat: 0.68,
+    clearcoatRoughness: 0.16,
+    sheen: 0.95,
+    sheenRoughness: 0.34,
+    sheenColor: new THREE.Color(0xffd6c6),
+    envMapIntensity: 1.6,
     transparent: true,
-    opacity: 0.56,
+    opacity: 0.68,
     depthWrite: false,
     side: THREE.FrontSide
   });
 
   fleshMat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = window.__fleshTimeUniform;
+    shader.uniforms.uReveal = window.__fleshRevealUniform;
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nuniform float uTime;\nvarying vec3 vMot;\nvarying vec3 vObjPos;")
+      .replace("#include <common>", "#include <common>\nattribute float aEdgeFade;\nuniform float uTime;\nvarying vec3 vMot;\nvarying float vEdgeFade;")
       .replace("#include <begin_vertex>", `#include <begin_vertex>
-        vMot = position * 6.2;
-        vObjPos = position;
-        float breath = sin(uTime * 1.05 + position.y * 2.8 + position.x * 2.0) * 0.0035;
+        vMot = position * 5.8;
+        vEdgeFade = aEdgeFade;
+        float breath = sin(uTime * 1.0 + position.y * 2.4 + position.z * 1.8) * 0.004 * aEdgeFade;
         transformed += normal * breath;
       `);
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>
+        uniform float uReveal;
         varying vec3 vMot;
-        varying vec3 vObjPos;
+        varying float vEdgeFade;
         float fleshMottle = 0.5;
         vec3 fleshHash(vec3 p) {
           p = fract(p * vec3(443.897, 441.423, 437.195));
@@ -786,147 +807,179 @@ function buildDicomBreast(rg, v) {
           return mix(a, b, f.z);
         }`)
       .replace("#include <color_fragment>", `#include <color_fragment>
-        fleshMottle = 0.62 * fleshNoise(vMot) + 0.38 * fleshNoise(vMot * 2.3 + 3.7);
-        vec3 warmSub = vec3(0.92, 0.56, 0.48);
-        diffuseColor.rgb = mix(diffuseColor.rgb * 0.90, mix(diffuseColor.rgb, warmSub, 0.26), fleshMottle);`)
+        fleshMottle = 0.62 * fleshNoise(vMot) + 0.38 * fleshNoise(vMot * 2.4 + 3.1);
+        vec3 warmSub = vec3(0.92, 0.54, 0.46);
+        diffuseColor.rgb = mix(diffuseColor.rgb * 0.88, mix(diffuseColor.rgb, warmSub, 0.30), fleshMottle);`)
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
-        roughnessFactor = clamp(roughnessFactor + 0.18 * (fleshMottle - 0.5), 0.12, 0.62);`)
+        roughnessFactor = clamp(roughnessFactor + 0.16 * (fleshMottle - 0.5), 0.12, 0.58);`)
       .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
         vec3 sssV = normalize(geometry.viewDir);
         vec3 sssN = normalize(geometry.normal);
         float ndotv = clamp(abs(dot(sssN, sssV)), 0.0, 1.0);
-        float rim = pow(1.0 - ndotv, 2.2);
+        float rim = pow(1.0 - ndotv, 2.1);
 
-        // Burley-style subsurface wrap (warm terracotta-rose bleeding across shadow terminator)
-        vec3 keyDir = normalize(vec3(0.55, 0.68, 0.58));
+        // Burley-style subsurface wrap: warm arterial terracotta bleeding across shadow terminator
+        vec3 keyDir = normalize(vec3(0.55, 0.65, 0.52));
         float ndl = dot(sssN, keyDir);
-        float wrapBand = smoothstep(-0.55, 0.45, ndl) * (1.0 - smoothstep(0.0, 0.65, ndl));
-        vec3 scatterTint = vec3(0.86, 0.30, 0.24);
-        reflectedLight.directDiffuse += scatterTint * wrapBand * 0.48;
+        float wrapBand = smoothstep(-0.58, 0.42, ndl) * (1.0 - smoothstep(0.0, 0.65, ndl));
+        reflectedLight.directDiffuse += vec3(0.84, 0.28, 0.22) * wrapBand * 0.52;
 
         // Henyey-Greenstein forward subsurface transmission through living tissue (creatures flesh.ts)
-        vec3 backDir = normalize(vec3(-0.45, 0.22, -0.86));
+        vec3 backDir = normalize(vec3(-0.42, 0.20, -0.88));
         float cosT = dot(-sssV, backDir);
-        float g = 0.56;
+        float g = 0.58;
         float hg = (1.0 - g * g) / (12.56637 * pow(max(1.0 + g * g - 2.0 * g * cosT, 0.05), 1.5));
-        vec3 thinGlow = mix(vec3(0.95, 0.42, 0.32), vec3(1.0, 0.78, 0.66), rim * 0.65);
-        reflectedLight.directDiffuse += thinGlow * (0.42 * rim + 1.15 * hg);
+        vec3 thinGlow = mix(vec3(0.94, 0.38, 0.30), vec3(1.0, 0.78, 0.66), rim * 0.68);
+        reflectedLight.directDiffuse += thinGlow * (0.48 * rim + 1.25 * hg);
 
-        // Fresnel thickness opacity: clear sculptural window in center, richer flesh along curved rim
-        diffuseColor.a = mix(0.36, 0.86, pow(1.0 - ndotv, 1.45));
+        // Scroll-driven translucent window: sculptural & velvety in Hero, crystal-clear interior reveal on scroll
+        float centerAlpha = mix(0.40, 0.16, uReveal);
+        float rimAlpha = mix(0.92, 0.62, uReveal);
+        float fresnelAlpha = mix(centerAlpha, rimAlpha, pow(1.0 - ndotv, 1.35));
+        diffuseColor.a = fresnelAlpha * vEdgeFade;
       `);
   };
   const fleshMesh = new THREE.Mesh(shellGeo, fleshMat);
   fleshMesh.renderOrder = 4;
   shellGroup.add(fleshMesh);
 
-  // 3. Frosted Silicone Cohesive Implant Dome (calm architectural quartz, posterior interior)
+  // 2. Frosted Silicone Cohesive Implant Dome (anatomically contoured retroglandular pocket)
   const impGeo = new THREE.SphereGeometry(0.36, 48, 36);
-  impGeo.scale(0.58, 1.14, 0.72);
+  impGeo.scale(0.52, 1.02, 0.92);
   implantMatRef = new THREE.MeshPhysicalMaterial({
-    color: 0xc2d0dc,
-    emissive: 0x243444,
-    emissiveIntensity: 0.14,
-    roughness: 0.16,
+    color: 0xc4d1dc,
+    emissive: 0x202d3a,
+    emissiveIntensity: 0.12,
+    roughness: 0.15,
     metalness: 0.02,
-    iridescence: 0.45,
-    clearcoat: 0.95,
-    clearcoatRoughness: 0.12,
-    sheen: 0.5,
+    iridescence: 0.52,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.10,
+    sheen: 0.55,
     sheenColor: new THREE.Color(0xe6eff6),
-    envMapIntensity: 1.4,
+    envMapIntensity: 1.45,
     transparent: true,
-    opacity: 0.44,
+    opacity: 0.42,
     depthWrite: false,
     side: THREE.FrontSide
   });
   const impMesh = new THREE.Mesh(impGeo, implantMatRef);
-  impMesh.position.set(-0.24 * ax, -0.02 * ay, 0);
+  impMesh.position.set(-0.22, -0.07, 0.0);
   impMesh.renderOrder = 2;
   shellGroup.add(impMesh);
-  calloutAnchors.implant.set(-0.22 * ax, 0.22 * ay, 0.14);
+  calloutAnchors.implant.set(-0.18, 0.20, 0.24);
 
-  // 4. Sculpted 3D Volpara D Dense Fibroglandular Tissue Lobules (real DICOM voxels, NO white dot glare!)
-  const lobuleCandidates = [];
+  // 3. Organic Branching Fibroglandular Architecture (real Volpara D dense voxels -> curved ducts + shingled tissue lamellae!)
+  const densePts = [];
   let sumX = 0, sumY = 0, sumZ = 0, cntD = 0;
-  // Spatial grid step for natural organic cluster density (~380-520 sculpted lobules)
   const stepZ = Math.max(1, Math.round(d / 14));
-  const stepY = 4;
-  const stepX = 4;
   for (let z = 1; z < d - 1; z += stepZ) {
-    for (let y = 3; y < h - 3; y += stepY) {
-      for (let x = Math.floor(w * 0.24); x < w - 3; x += stepX) {
+    for (let y = 3; y < h - 3; y += 3) {
+      for (let x = Math.floor(w * 0.22); x < w - 3; x += 3) {
         const idx = (z * h * w + y * w + x) * 2;
         const rVal = rg[idx];
-        if (rVal < 114) continue;
-        const p = voxToWorld(
-          (x + (Math.random() - 0.5) * 1.4) / (w - 1),
-          (y + (Math.random() - 0.5) * 1.4) / (h - 1),
-          (z + (Math.random() - 0.5) * 1.1) / (d - 1),
-          aspect
-        );
-        const tDens = Math.min(1, Math.max(0, (rVal - 114) / 135));
-        lobuleCandidates.push({ p, tDens });
+        if (rVal < 112) continue;
+        const p = voxToWorld(x / (w - 1), y / (h - 1), z / (d - 1), aspect);
+        const tDens = Math.min(1, Math.max(0, (rVal - 112) / 140));
+        densePts.push({ p, tDens });
         if (p.y > 0.06) { sumX += p.x; sumY += p.y; sumZ += p.z; cntD++; }
       }
     }
   }
-  if (cntD > 0) calloutAnchors.dense.set(sumX / cntD, sumY / cntD + 0.08, sumZ / cntD);
+  if (cntD > 0) calloutAnchors.dense.set(sumX / cntD + 0.06, sumY / cntD + 0.08, sumZ / cntD);
 
-  // Cap smoothly to 520 sculpted organic lobules
-  const maxLobules = 520;
-  const stride = Math.max(1, Math.floor(lobuleCandidates.length / maxLobules));
-  const chosen = [];
-  for (let i = 0; i < lobuleCandidates.length && chosen.length < maxLobules; i += stride) {
-    chosen.push(lobuleCandidates[i]);
-  }
-
-  const lobGeo = new THREE.IcosahedronGeometry(0.036, 2);
-  denseMatRef = new THREE.MeshPhysicalMaterial({
-    color: 0xf4ebe2,
-    emissive: 0x3b1f1b,
-    emissiveIntensity: 0.16,
-    roughness: 0.38,
-    metalness: 0.0,
-    clearcoat: 0.35,
-    sheen: 0.65,
-    sheenColor: new THREE.Color(0xffd8ca),
-    envMapIntensity: 1.1,
+  // 3a. 28 Organic Branching Fibroglandular Ductal Strands radiating from anterior apex into real dense clusters
+  const apexPt = new THREE.Vector3(0.40, -0.14, 0.0);
+  ductMatRef = new THREE.MeshPhysicalMaterial({
+    color: 0xf2eae2,
+    emissive: 0x3d1e1a,
+    emissiveIntensity: 0.14,
+    roughness: 0.34,
+    clearcoat: 0.45,
+    sheen: 0.75,
+    sheenColor: new THREE.Color(0xffd6c6),
     transparent: true,
-    opacity: 0.56,
+    opacity: 0.48,
     depthWrite: false
   });
-  const lobInst = new THREE.InstancedMesh(lobGeo, denseMatRef, Math.max(1, chosen.length));
+  const ductCount = Math.min(28, densePts.length);
+  const ductStride = Math.max(1, Math.floor(densePts.length / Math.max(1, ductCount)));
+  for (let i = 0; i < ductCount; i++) {
+    const target = densePts[i * ductStride].p;
+    const mid1 = apexPt.clone().lerp(target, 0.38).add(new THREE.Vector3(0.03, (Math.random() - 0.5) * 0.08, (Math.random() - 0.5) * 0.08));
+    const mid2 = apexPt.clone().lerp(target, 0.72).add(new THREE.Vector3(-0.02, (Math.random() - 0.5) * 0.10, (Math.random() - 0.5) * 0.10));
+    const curve = new THREE.CatmullRomCurve3([apexPt, mid1, mid2, target]);
+    const tubeGeo = new THREE.TubeGeometry(curve, 14, 0.0055 + densePts[i * ductStride].tDens * 0.0045, 6, false);
+    const tubeMesh = new THREE.Mesh(tubeGeo, ductMatRef);
+    tubeMesh.renderOrder = 3;
+    denseGroup.add(tubeMesh);
+  }
+
+  // 3b. ~580 Sculpted Overlapping Translucent Tissue Lamellae (shingled micro-fronds, NOT balls!)
+  const maxLam = 580;
+  const lamStride = Math.max(1, Math.floor(densePts.length / maxLam));
+  const chosen = [];
+  for (let i = 0; i < densePts.length && chosen.length < maxLam; i += lamStride) {
+    chosen.push(densePts[i]);
+  }
+  // Organic cupped teardrop petal/lamella micro-geometry
+  const lamGeo = new THREE.PlaneGeometry(0.055, 0.082, 2, 3);
+  const lp = lamGeo.attributes.position;
+  for (let k = 0; k < lp.count; k++) {
+    const lx = lp.getX(k), ly = lp.getY(k);
+    const taper = 1.0 - Math.abs(ly / 0.045) * 0.65;
+    lp.setX(k, lx * Math.max(0.18, taper));
+    lp.setZ(k, -0.012 * (lx * lx * 140.0 + ly * ly * 40.0)); // gentle organic cupping
+  }
+  lamGeo.computeVertexNormals();
+
+  denseMatRef = new THREE.MeshPhysicalMaterial({
+    color: 0xf4ece4,
+    emissive: 0x3b1f1c,
+    emissiveIntensity: 0.12,
+    roughness: 0.36,
+    clearcoat: 0.35,
+    sheen: 0.7,
+    sheenColor: new THREE.Color(0xffd8ca),
+    envMapIntensity: 1.15,
+    transparent: true,
+    opacity: 0.28,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  const lamInst = new THREE.InstancedMesh(lamGeo, denseMatRef, Math.max(1, chosen.length));
   const dummy = new THREE.Object3D();
-  const cWarm = new THREE.Color(0xe9d3c6);
+  const cWarm = new THREE.Color(0xe6cfc2);
   const cIvory = new THREE.Color(0xfaf3eb);
   const cTmp = new THREE.Color();
   chosen.forEach((item, i) => {
     dummy.position.copy(item.p);
-    dummy.rotation.set(Math.random() * 3.14, Math.random() * 3.14, Math.random() * 3.14);
-    const sc = 0.65 + item.tDens * 0.95;
-    dummy.scale.set(sc * (0.85 + Math.random() * 0.35), sc * (0.85 + Math.random() * 0.35), sc * (0.72 + Math.random() * 0.32));
+    dummy.lookAt(apexPt);
+    dummy.rotateX((Math.random() - 0.5) * 0.7);
+    dummy.rotateZ((Math.random() - 0.5) * 0.9);
+    const sc = 0.65 + item.tDens * 0.85;
+    dummy.scale.set(sc, sc * (0.85 + Math.random() * 0.35), sc);
     dummy.updateMatrix();
-    lobInst.setMatrixAt(i, dummy.matrix);
+    lamInst.setMatrixAt(i, dummy.matrix);
     cTmp.copy(cWarm).lerp(cIvory, item.tDens);
-    lobInst.setColorAt(i, cTmp);
+    lamInst.setColorAt(i, cTmp);
   });
-  lobInst.instanceMatrix.needsUpdate = true;
-  if (lobInst.instanceColor) lobInst.instanceColor.needsUpdate = true;
-  lobInst.renderOrder = 3;
-  denseGroup.add(lobInst);
+  lamInst.instanceMatrix.needsUpdate = true;
+  if (lamInst.instanceColor) lamInst.instanceColor.needsUpdate = true;
+  lamInst.renderOrder = 3;
+  denseGroup.add(lamInst);
 
-  // 5. 5 Luminous Internal Arterial-Crimson Focal Pockets at exact DICOM coordinates
+  // 4. 5 Arterial-Crimson Focal Change Pockets at exact mapped DICOM coordinates
   hotspotMarkers.length = 0;
   (v.hotspots || []).forEach((sp, idx) => {
     const pos = voxToWorld(sp.ix / (w - 1), sp.iy / (h - 1), sp.iz / (d - 1), aspect);
     const core = new THREE.Mesh(
-      new THREE.SphereGeometry(0.028, 28, 28),
+      new THREE.SphereGeometry(0.025, 28, 28),
       new THREE.MeshPhysicalMaterial({
-        color: 0xe02448,
+        color: 0xd92b4b,
         emissive: 0xd91e42,
-        emissiveIntensity: 1.35,
-        roughness: 0.18,
+        emissiveIntensity: 1.45,
+        roughness: 0.16,
         clearcoat: 1.0,
         transparent: true,
         opacity: 0.96
@@ -937,16 +990,16 @@ function buildDicomBreast(rg, v) {
 
     const halo = new THREE.Sprite(
       new THREE.SpriteMaterial({
-        map: crimsonHaloTex, color: 0xff4762, transparent: true, opacity: 0.72, depthWrite: false, blending: THREE.AdditiveBlending
+        map: crimsonHaloTex, color: 0xff4762, transparent: true, opacity: 0.70, depthWrite: false, blending: THREE.AdditiveBlending
       })
     );
     halo.position.copy(pos);
-    halo.scale.set(0.18, 0.18, 1);
+    halo.scale.set(0.16, 0.16, 1);
     halo.renderOrder = 5;
 
     const pulseRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.044, 0.049, 40),
-      new THREE.MeshBasicMaterial({ color: 0xf4c2b2, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false })
+      new THREE.RingGeometry(0.042, 0.046, 40),
+      new THREE.MeshBasicMaterial({ color: 0xf2cfc2, transparent: true, opacity: 0.52, side: THREE.DoubleSide, depthWrite: false })
     );
     pulseRing.position.copy(pos);
     pulseRing.renderOrder = 5;
@@ -955,25 +1008,25 @@ function buildDicomBreast(rg, v) {
     hotspotMarkers.push({ core, halo, pulseRing, sp, idx, pos });
     if (idx === 0) {
       calloutAnchors.flagged.copy(pos);
-      crimsonFill.position.copy(pos).add(new THREE.Vector3(0.08, 0.0, 0.15));
+      crimsonFill.position.copy(pos).add(new THREE.Vector3(0.06, 0.0, 0.14));
     }
   });
 
-  // 6. Live DICOM Slice Plane (STRICTLY hidden until user scrubs slices)
+  // 5. Live DICOM Slice Plane (STRICTLY hidden until user scrubs slices)
   sliceRgbBuf = new Uint8Array(w * h * 4);
   sliceTexRef = new THREE.DataTexture(sliceRgbBuf, w, h, THREE.RGBAFormat);
   sliceTexRef.minFilter = THREE.LinearFilter;
   sliceTexRef.magFilter = THREE.LinearFilter;
   sliceTexRef.needsUpdate = true;
 
-  const spGeo = new THREE.PlaneGeometry(ax, ay);
+  const spGeo = new THREE.PlaneGeometry(aspect[0], aspect[1]);
   const spMat = new THREE.MeshBasicMaterial({
     map: sliceTexRef, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
   });
   slicePlaneMesh = new THREE.Mesh(spGeo, spMat);
 
   const frameGeo = new THREE.EdgesGeometry(spGeo);
-  const frameMat = new THREE.LineBasicMaterial({ color: 0xe06d5e, transparent: true, opacity: 0.0 });
+  const frameMat = new THREE.LineBasicMaterial({ color: 0xd92b4b, transparent: true, opacity: 0.0 });
   slicePlaneMesh.add(new THREE.LineSegments(frameGeo, frameMat));
   slicePlaneMesh.userData.frameMat = frameMat;
   slicePlaneMesh.visible = false;
@@ -1034,7 +1087,9 @@ const state = {
   targetFlagGlow: 1.15,
   curFlagGlow: 1.15,
   targetDenseFocus: 0.40,
-  curDenseFocus: 0.40,
+  curDenseFocus: 0.36,
+  curReveal: 0.05,
+  targetReveal: 0.05,
   manualSlice: 1.0,
   manualImpFade: 0.45,
   manualFlagGlow: 1.45,
@@ -1270,9 +1325,9 @@ function updateScrollChoreography() {
   if (activeCh === 0) {
     state.targetGroupPos.set(rightOffset, 0.02, 0);
     state.targetGroupScale = isNarrow ? 0.88 : 1.06;
-    state.targetCamPos.set(0.0, 0.05, 3.55);
+    state.targetCamPos.set(0.42, 0.12, 2.85);
     state.targetLookAt.set(0, 0, 0);
-    state.targetDenseFocus = 0.40;
+    state.targetDenseFocus = 0.36; state.targetReveal = 0.05;
     state.targetImpFade = 0.24;
     state.targetFlagGlow = 1.15;
     state.targetSlice = 1.0;
@@ -1281,7 +1336,7 @@ function updateScrollChoreography() {
     state.targetGroupScale = isNarrow ? 0.96 : 1.14;
     state.targetCamPos.set(0.18, 0.06, 3.15);
     state.targetLookAt.set(0.10, 0.0, 0);
-    state.targetDenseFocus = 0.95;
+    state.targetDenseFocus = 0.95; state.targetReveal = 0.62;
     state.targetImpFade = 0.34;
     state.targetFlagGlow = 0.58;
     state.targetSlice = 1.0;
@@ -1293,7 +1348,7 @@ function updateScrollChoreography() {
     state.targetGroupScale = isNarrow ? 0.94 : 1.10;
     state.targetCamPos.set(0.45, 0.10, 3.05);
     state.targetLookAt.set(0.08, 0, 0);
-    state.targetDenseFocus = 0.42;
+    state.targetDenseFocus = 0.46; state.targetReveal = 0.78;
     state.targetImpFade = 0.88;
     state.targetFlagGlow = 0.95;
     state.targetSlice = 0.94 - p * 0.68;
@@ -1302,14 +1357,14 @@ function updateScrollChoreography() {
     state.targetGroupScale = isNarrow ? 0.96 : 1.14;
     state.targetCamPos.set(0.55, -0.04, 2.95);
     state.targetLookAt.set(0.14, -0.06, 0);
-    state.targetDenseFocus = 0.25;
+    state.targetDenseFocus = 0.30; state.targetReveal = 0.85;
     state.targetImpFade = 0.76;
     state.targetFlagGlow = 1.95;
     state.targetSlice = state.userManualSlice ? state.manualSlice : 1.0;
   } else {
     state.targetGroupPos.set(0.0, 0.04, 0.0);
     state.targetGroupScale = isNarrow ? 0.82 : 0.86;
-    state.targetDenseFocus = 0.38;
+    state.targetDenseFocus = 0.48; state.targetReveal = 0.55;
     state.targetImpFade = state.manualImpFade;
     state.targetFlagGlow = state.manualFlagGlow;
     state.targetSlice = state.manualSlice;
@@ -1734,7 +1789,7 @@ function animate() {
     camera.position.lerp(state.targetCamPos, 0.055);
     controls.target.lerp(state.targetLookAt, 0.065);
     camera.lookAt(controls.target);
-    volGroup.rotation.y = Math.sin(t * 0.42) * 0.32 - 0.15;
+    volGroup.rotation.y = Math.sin(t * 0.38) * 0.28 - 0.22;
     volGroup.rotation.x = Math.sin(t * 0.25) * 0.06;
   } else {
     controls.update();
@@ -1743,6 +1798,8 @@ function animate() {
   state.curImpFade += (state.targetImpFade - state.curImpFade) * 0.07;
   state.curFlagGlow += (state.targetFlagGlow - state.curFlagGlow) * 0.07;
   state.curDenseFocus += (state.targetDenseFocus - state.curDenseFocus) * 0.07;
+  state.curReveal += ((state.targetReveal || 0) - state.curReveal) * 0.065;
+  if (window.__fleshRevealUniform) window.__fleshRevealUniform.value = state.curReveal;
 
   if (!state.userManualSlice || !state.explorerActive) {
     const prevS = state.curSlice;
@@ -1757,7 +1814,10 @@ function animate() {
     implantMatRef.opacity = Math.max(0.05, 0.48 * (1.0 - state.curImpFade * 0.88));
   }
   if (denseMatRef) {
-    denseMatRef.opacity = 0.32 + 0.44 * state.curDenseFocus;
+    denseMatRef.opacity = 0.16 + 0.30 * state.curDenseFocus;
+  }
+  if (ductMatRef) {
+    ductMatRef.opacity = 0.28 + 0.42 * state.curDenseFocus;
   }
 
   dustPoints.rotation.y = t * 0.028;
