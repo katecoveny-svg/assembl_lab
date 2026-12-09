@@ -3,15 +3,18 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261210mf';
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261210st';
 
-const V = '20261210mf';
+const V = '20261210st';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches && !QS.has('motion');
+// Reduce motion (macOS Accessibility and others) shows the stills; a visitor can still choose the live journey, remembered
+const motionOK = (() => { try { return localStorage.getItem('assembl-motion') === '1'; } catch { return false; } })();
+const reducedPref = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced = reducedPref && !QS.has('motion') && !motionOK;
 const coarse = matchMedia('(pointer: coarse)').matches;
 const portrait = () => innerWidth / innerHeight < 0.85;
 const phoneUI = () => innerWidth <= 760;
@@ -131,13 +134,21 @@ function updateDOM(p) {
 }
 
 // ---------------------------------------------------------------- stills (reduced motion, no WebGL)
-const STILLS = [[0, 'cave'], [0.15, 'dawn'], [0.2, 'yacht'], [0.36, 'garden'], [0.5, 'build'], [0.6, 'built'], [0.7, 'inside'], [0.76, 'tank'], [0.84, 'dusk'], [0.9, 'sky'], [0.97, 'cluster']];
+const STILLS = [[0, 'cave'], [0.15, 'dawn'], [0.2, 'inlet'], [0.33, 'garden'], [0.5, 'build'], [0.6, 'built'], [0.7, 'inside'], [0.76, 'tank'], [0.84, 'dusk'], [0.9, 'sky'], [0.97, 'cluster']];
 function stillsMode() {
   const host = $('stills'), w = portrait() ? 'tall' : 'wide';
   host.innerHTML = '';
-  const imgs = STILLS.map(([from, name], i) => { const im = new Image(); im.className = 'still'; im.alt = ''; im.decoding = 'async'; im.src = i === 0 ? '/journey2/cave.jpg' : `/showcase/stills/${name}-${w}.webp`; im.loading = i < 2 ? 'eager' : 'lazy'; host.appendChild(im); return { from, im }; });
+  const imgs = STILLS.map(([from, name], i) => { const im = new Image(); im.className = 'still'; im.alt = ''; im.decoding = 'async'; im.src = `/showcase/stills/${name}-${w}.webp`; im.loading = i < 2 ? 'eager' : 'lazy'; host.appendChild(im); return { from, im }; });
   const go = () => { const p = clamp(scrollY / trackMax()); let cur = 0; imgs.forEach((s, i) => { if (p >= s.from) cur = i; }); imgs.forEach((s, i) => s.im.classList.toggle('on', i === cur)); updateDOM(p); };
   addEventListener('scroll', go, { passive: true }); addEventListener('resize', go); go();
+  // say plainly why these are stills, and offer the live journey where it can run
+  const why = document.createElement('div'); why.className = 'stills-why';
+  if (hasGL && reduced) {
+    why.innerHTML = '<span>Showing stills: Reduce motion is on.</span><button type="button">Play the 3D journey</button>';
+    why.querySelector('button').addEventListener('click', () => { try { localStorage.setItem('assembl-motion', '1'); } catch { /* private mode */ } const u = new URL(location.href); u.searchParams.set('motion', ''); location.replace(u.toString().replace('motion=', 'motion')); });
+  } else if (!hasGL) why.innerHTML = '<span>Showing stills: this browser has 3D graphics switched off.</span>';
+  else if (window.__showcaseErr) why.innerHTML = '<span>Showing stills: the live 3D could not start in this browser.</span>';
+  if (why.innerHTML) document.body.appendChild(why);
 }
 if (!LIVE) stillsMode();
 else boot().catch((e) => { console.error('showcase: live scene failed, showing stills', e); window.__showcaseErr = String(e && e.stack || e); document.documentElement.classList.remove('live'); stillsMode(); });
