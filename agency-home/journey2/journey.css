@@ -65,18 +65,19 @@ a:focus-visible, button:focus-visible { outline: 2px solid #f5dbe4; outline-offs
 .shade { position: absolute; inset: 0; pointer-events: none; opacity: 1;
   background: linear-gradient(180deg, rgba(11, 6, 9, 0.45) 0%, rgba(11, 6, 9, 0) 26%), linear-gradient(0deg, rgba(11, 6, 9, 0.38) 0%, rgba(11, 6, 9, 0) 30%); }
 
-/* opening (chapter 01): the one line that says what assembl does, over the cave */
-.opening { position: fixed; z-index: 10; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 0 var(--edge); pointer-events: none; will-change: opacity, transform; }
-.opening .chap-k { color: rgba(190, 245, 255, 0.86); margin-bottom: 16px; }
-.headline { margin: 0; font-weight: 600; font-size: clamp(44px, 8.4vw, 118px); line-height: 0.96; letter-spacing: -0.055em; color: #fbf6f8;
-  text-shadow: 0 0 24px rgba(160, 230, 255, 0.28), 0 0 70px rgba(120, 210, 255, 0.18), 0 2px 18px rgba(0, 0, 0, 0.5); }
-.headline span { display: block; color: #e9f7ff; }
-.lede { margin: 22px auto 0; max-width: 40ch; font-size: clamp(16px, 1.6vw, 20px); line-height: 1.45; color: rgba(245, 241, 242, 0.97); text-shadow: 0 1px 3px rgba(2, 8, 12, 0.9), 0 0 16px rgba(2, 8, 12, 0.85); }
-.opening .chap-actions { justify-content: center; margin-top: 22px; pointer-events: auto; }
-/* a soft dark pool behind the opening words so they read over the brightest glow-worms */
-.opening::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: min(96vw, 900px); height: min(78vh, 640px); transform: translate(-50%, -48%); background: radial-gradient(closest-side, rgba(3, 10, 16, 0.66), rgba(3, 10, 16, 0.4) 58%, rgba(3, 10, 16, 0)); pointer-events: none; }
-.hint { position: absolute; bottom: max(74px, calc(env(safe-area-inset-bottom) + 40px)); left: 50%; transform: translateX(-50%); margin: 0; color: rgba(245, 241, 242, 0.7); }
-.hint::after { content: ''; display: block; width: 1px; height: 28px; margin: 10px auto 0; background: linear-gradient(rgba(245, 241, 242, 0.7), transparent); }
+/* opening (chapter 01): razor-sharp architectural hero over the Waitomo glow-worm cave */
+.opening { position: fixed; z-index: 10; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 0 var(--edge); pointer-events: none; }
+.opening .chap-k { display: inline-flex; align-items: center; gap: 9px; padding: 6px 14px; border-radius: 999px; background: rgba(6, 18, 26, 0.62); border: 1px solid rgba(126, 236, 255, 0.28); color: #d8f8ff; margin-bottom: 20px; letter-spacing: 0.14em; }
+.opening .chap-k::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #56ecff; box-shadow: 0 0 10px #56ecff; }
+.headline { margin: 0; font-weight: 600; font-size: clamp(48px, 8.8vw, 126px); line-height: 0.94; letter-spacing: -0.048em; color: #ffffff; text-rendering: geometricPrecision;
+  filter: drop-shadow(0 6px 24px rgba(2, 8, 14, 0.78)); }
+.headline span { display: block; background: linear-gradient(180deg, #ffffff 12%, #c9f7ff 62%, #68e5f5 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lede { margin: 24px auto 0; max-width: 42ch; font-size: clamp(16px, 1.55vw, 19.5px); font-weight: 400; line-height: 1.5; color: rgba(246, 250, 252, 0.94); text-shadow: 0 1px 10px rgba(2, 8, 14, 0.85); }
+.opening .chap-actions { justify-content: center; margin-top: 26px; pointer-events: auto; }
+/* subtle dark pool behind the opening words so crisp lettering pops cleanly over the cave */
+.opening::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: min(96vw, 960px); height: min(76vh, 620px); transform: translate(-50%, -48%); background: radial-gradient(closest-side, rgba(3, 10, 16, 0.72), rgba(3, 10, 16, 0.42) 56%, rgba(3, 10, 16, 0)); pointer-events: none; }
+.hint { position: absolute; bottom: max(74px, calc(env(safe-area-inset-bottom) + 40px)); left: 50%; transform: translateX(-50%); margin: 0; color: rgba(245, 241, 242, 0.78); }
+.hint::after { content: ''; display: block; width: 1px; height: 28px; margin: 10px auto 0; background: linear-gradient(rgba(126, 236, 255, 0.85), transparent); }
 
 /* chapter panels: one small glass panel per world, bottom-left, never over the subject. Opacity and position are set
    from scroll position by the script (no timers), so they ease in and out with their chapter and reverse exactly. */
