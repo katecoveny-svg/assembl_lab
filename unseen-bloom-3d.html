@@ -409,7 +409,7 @@ const dustPoints = new THREE.Points(dustGeo, dustMat);
 scene.add(dustPoints);
 
 /* Cohesive GLSL3 Volumetric Raymarcher (Zero neon cyan/blue) */
-const volVertexShader = `#version 300 es
+const volVertexShader = `
 precision highp float;
 out vec3 vLocalPos;
 out vec3 vCamLocal;
@@ -420,7 +420,7 @@ void main() {
 }
 `;
 
-const volFragmentShader = `#version 300 es
+const volFragmentShader = `
 precision highp float;
 precision highp sampler3D;
 
@@ -439,7 +439,7 @@ in vec3 vCamLocal;
 out vec4 fragColor;
 
 vec2 intersectBox(vec3 ro, vec3 rd, vec3 bMin, vec3 bMax) {
-  vec3 inv = 1.0 / rd;
+  vec3 inv = 1.0 / (rd + vec3(1e-7));
   vec3 t0 = (bMin - ro) * inv;
   vec3 t1 = (bMax - ro) * inv;
   vec3 tmin = min(t0, t1);
@@ -534,7 +534,7 @@ void main() {
       }
     }
 
-    float contrib = (1.0 - alpha) * clamp(aStep * (dt * 19.0), 0.0, 0.85);
+    float contrib = (1.0 - alpha) * clamp(aStep * (dt * 32.0), 0.0, 0.88);
     accum += tissueCol * contrib;
     alpha += contrib;
     if (alpha > 0.97) break;
@@ -709,6 +709,7 @@ async function load3DVolume(key) {
       fragmentShader: volFragmentShader,
       transparent: true,
       depthWrite: false,
+      glslVersion: THREE.GLSL3,
       side: THREE.BackSide,
       uniforms: {
         uVol: { value: tex },
@@ -834,7 +835,7 @@ function updateScrollChoreography() {
   if (activeCh === 0) {
     // Chapter 1: Hero — volume on right, turning gently
     state.targetGroupPos.set(rightOffset, -0.02, 0);
-    state.targetGroupScale = isNarrow ? 0.96 : 1.12;
+    state.targetGroupScale = isNarrow ? 0.84 : 0.96;
     state.targetCamPos.set(0.35, 0.12, 4.15);
     state.targetLookAt.set(0, 0, 0);
     state.targetDenseFocus = 0.22;
