@@ -28,8 +28,8 @@ export const BEATS = [
   // the aquarium (Kate's, from the lab): a longer hold close in front of the glass; on desktop the view is lifted (dy) so
   // the tank sits above the small panel, on phones the panel is compact (index.html) and the camera pans along the tank
   { id: 'detail', a: 0.756, b: 0.814, side: 'left', dx: 0.05, dy: 0.14, py: 0.04 },
-  { id: 'sky', a: 0.875, b: 0.935, side: 'left' },
-  { id: 'ask', a: 0.968, b: 2.0, side: 'center' },
+  { id: 'sky', a: 0.875, b: 0.915, side: 'left' },   // out by ~0.953, before the closing question comes in
+  { id: 'ask', a: 0.99, b: 2.0, side: 'center' },   // in from ~0.952: never shares the screen with the Matariki words
 ];
 
 // time of day: 0 pre-dawn, 1 dawn, 2 morning, 3 midday, 4 golden, 5 dusk, 6 night
