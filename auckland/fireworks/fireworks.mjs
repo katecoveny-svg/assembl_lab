@@ -106,6 +106,7 @@ void main(){
   float b = (1.0 - x * x * x) * smoothstep(0.04, 0.32, age + step(4.5, kind) * 0.3); // lit as the shell opens: no white disc at the break
   // a fresh shell's stars all sit in one small ball: hold them back until they have spread, so a break never reads as a disc
   float spreadF = 1.0 - exp(-k * age); b *= mix(1.0, smoothstep(0.16, 0.62, spreadF), step(kind, 0.5) * step(30.0, length(aVel)));
+  float low = min(aCol1.r, min(aCol1.g, aCol1.b)); b *= mix(0.42, 1.0, clamp((peak - low) / max(peak, 0.001) * 1.6, 0.0, 1.0)); // white and silver stars are the brightest: hold them back so a silver shell stays a shell of points
   b *= 0.62 + 0.76 * hash(seed * 7.31);                       // no two stars burn alike
   b *= 0.84 + 0.32 * hash(seed * 31.0 + floor(uT * 30.0));    // and each one flickers
   if (kind > 4.5) { b *= 0.8 + 0.4 * hash(seed * 91.0 + floor(uT * 40.0)); }

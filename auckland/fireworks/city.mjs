@@ -164,7 +164,7 @@ export function createCity({ renderer, scene, terrain, phone = false, reflect = 
       void main(){ vC = color; vF = facade; vN = normal; vW = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `varying vec3 vC; varying vec3 vF; varying vec3 vW; varying vec3 vN; varying float vDist; ${NOISE} ${LINZ} ${FLASH}
       void main(){
-        vec3 n = normalize(vN); vec3 fl = flashLight(vW, n);
+        vec3 n = normalize(vN); vec3 fl = flashLight(vW, n); fl = fl / (1.0 + max(fl.r, max(fl.g, fl.b)) * 0.9); // near the tower the flash saturates gently, never paints a wall white
         if (vF.z < 0.0) { // roof: the aerial photo where we have it, dark otherwise
           vec4 ph = linzPhoto(vW.xz); vec3 col = mix(vec3(0.2), ph.rgb, ph.a);
           gl_FragColor = vec4(col * (vec3(0.010, 0.012, 0.02) + fl * 0.5), 1.0); return;
@@ -190,7 +190,7 @@ export function createCity({ renderer, scene, terrain, phone = false, reflect = 
         float ch = hash12(vec2(seed * 7.0, 5.0)); vec3 crown = ch < 0.6 ? vec3(0.95, 0.92, 0.88) : vec3(1.0, 0.72, 0.42);
         // street light climbing the lowest floors
         float foot = exp(-max(vF.y, 0.0) / 9.0);
-        vec3 col = wall * (vec3(0.022, 0.026, 0.04) + vec3(0.14, 0.09, 0.05) * foot + fl * 0.75) + wc * lit * 1.05 + crown * top * 0.45;
+        vec3 col = wall * (vec3(0.022, 0.026, 0.04) + vec3(0.14, 0.09, 0.05) * foot + fl * 0.5) + wc * lit * 1.05 + crown * top * 0.45;
         // glass towers pick up the bursts as a sheen
         col += fl * 0.3 * step(40.0, hgt) * (1.0 - lit);
         gl_FragColor = vec4(col, 1.0);

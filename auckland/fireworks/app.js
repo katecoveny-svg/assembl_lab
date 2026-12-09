@@ -243,7 +243,7 @@ async function start3D() {
     // yaw: from the camera to the tower (0 = north); dist: metres from the aim point; camH: the camera's height above the
     // water; up: the aim point's height above the tower's base
     // close: the tower and its bursts fill the frame, the Waitematā takes the lower third and carries their light
-    let o = state.barges ? { yaw: Math.PI * 0.915, dist: 2700, camH: 40, up: 200, fov: tall ? 60 : 38 } : (tall ? { yaw: 2.95, dist: 1450, camH: 16, up: 340, fov: 50 } : { yaw: 2.95, dist: 2000, camH: 22, up: 290, fov: 27 });
+    let o = state.barges ? { yaw: Math.PI * 0.915, dist: 2700, camH: 40, up: 200, fov: tall ? 60 : 38 } : (tall ? { yaw: 2.95, dist: 1450, camH: 16, up: 370, fov: 41 } : { yaw: 2.95, dist: 2000, camH: 22, up: 290, fov: 27 });
     if (camArg.length === 5 && camArg.every(Number.isFinite)) o = { yaw: camArg[0], dist: camArg[1], camH: camArg[2], up: camArg[3], fov: camArg[4] };
     // a narrow or short free area (the list open beside or under the show) needs more distance to keep the bursts whole
     const squeeze = Math.min(1.9, Math.max(1, Math.max(fa.W / fa.w, fa.H / fa.h) * 0.85)), dist = o.dist * squeeze;

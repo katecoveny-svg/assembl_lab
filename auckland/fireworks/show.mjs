@@ -181,7 +181,7 @@ export function buildShow({ barges = true, density = 1, seed = 20261231 } = {}) 
     const o = at(level, 0); o[0] = tx; o[2] = tz; const m = N(n);
     for (let i = 0; i < m; i++) {
       const a = r() * 6.2832, el = Math.sqrt(r()) * cone, s = speed * (0.45 + r() * 0.6);
-      star(o, [Math.sin(el) * Math.cos(a) * s, Math.cos(el) * s, Math.sin(el) * Math.sin(a) * s], t, 1.7 + r() * 1.0, mul(c, 3), mul(c2 || c, 1.6), 0.95, 0.75, 2.8, 0.07); // a mine is a fountain of streaks, not a ball
+      star(o, [Math.sin(el) * Math.cos(a) * s, Math.cos(el) * s, Math.sin(el) * Math.sin(a) * s], t, 1.7 + r() * 1.0, mul(c, 2.2), mul(c2 || c, 1.4), 0.95, 0.75, 2.8, 0.07); // a mine is a fountain of streaks, not a ball
     }
     flash(o, t, c, 0.8); puff(o, t, 30, 2); sound('boom', t, o, 0.8);
   }
@@ -241,7 +241,7 @@ export function buildShow({ barges = true, density = 1, seed = 20261231 } = {}) 
   // midnight
   const midnight = (t, c1 = COL.gold, c2 = COL.white) => {
     ringShot(t, 'pod', { n: 28, speed: 118, c: c1, breakC: c2, life: 1.7, glit: true }); ringShot(t + 0.05, 'deck', { n: 22, speed: 105, c: c2, elev: 0.38, phase: 0.14 });
-    ringShot(t + 0.1, 'crown', { n: 16, speed: 96, c: c1, elev: 0.75, phase: 0.2 }); mine(t + 0.1, 'tip', c2, { n: 220, speed: 150 });
+    ringShot(t + 0.1, 'crown', { n: 16, speed: 96, c: c1, elev: 0.75, phase: 0.2 }); mine(t + 0.1, 'tip', c1, { n: 220, speed: 160, c2 }); // gold fountain off the mast, fading to white
   };
   midnight(MIDNIGHT);
   for (let b = 0; b < 3; b++) harbour(MIDNIGHT + 0.5 + b * 0.12, b, 'kamuro', COL.gold, 135, 300);
