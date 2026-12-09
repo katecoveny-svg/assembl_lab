@@ -1,6 +1,10 @@
 # assembl.co.nz: everyone is welcome, search engines and AI assistants alike.
 User-agent: *
 Allow: /
+Disallow: /agents
+Disallow: /agents/
+Disallow: /concept-studio
+Disallow: /concept-studio/
 
 User-agent: GPTBot
 Allow: /
