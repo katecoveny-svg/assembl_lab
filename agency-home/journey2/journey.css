@@ -246,3 +246,53 @@ html:not(.js) .chap.sky-panel { opacity: 1; visibility: visible; }
   .sky-credit { font-size: 9px; }
 }
 @media (prefers-reduced-motion: reduce) { .sky-layer iframe, .sky-credit { transition: none; } }
+
+/* 06: Full-bleed Marine & Luxury Yacht scroll-parallax chapter */
+.marine-chap { position: relative; height: 220vh; background: #0a141b; color: var(--chalk); overflow: clip; }
+.marine-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.marine-media { position: absolute; inset: -6% -4%; will-change: transform; }
+.marine-media img { width: 100%; height: 100%; object-fit: cover; display: block; filter: brightness(0.92) contrast(1.06); }
+.marine-veil { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(11, 6, 9, 0.56) 0%, rgba(11, 6, 9, 0.08) 28%, rgba(11, 6, 9, 0.22) 68%, rgba(11, 6, 9, 0.78) 100%); }
+.chap.marine-panel { position: absolute; z-index: 4; left: var(--edge); bottom: clamp(28px, 5.5vh, 56px); width: min(440px, calc(100vw - 2 * var(--edge))); opacity: 1; visibility: visible; pointer-events: auto; }
+.vessel-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.v-pill { appearance: none; font-family: var(--sans); font-size: 11.5px; font-weight: 500; color: rgba(245, 241, 242, 0.9); background: rgba(245, 241, 242, 0.08); border: 1px solid rgba(245, 241, 242, 0.24); border-radius: 999px; padding: 6px 11px; cursor: pointer; transition: all 0.16s ease; }
+.v-pill:hover { border-color: rgba(245, 241, 242, 0.65); color: #fff; }
+.v-pill.on { background: var(--chalk); color: var(--plum); border-color: var(--chalk); font-weight: 600; }
+.vessel-spec { margin: 10px 0 0; font-size: 10px; color: #e8cfd5; }
+
+/* 07: Full-bleed Horizontal Parallax 3D Gallery Scroll */
+.gal-chap { position: relative; height: 420vh; background: #0e070d; color: var(--chalk); }
+.gal-pin { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(66px, 9vh, 92px) 0 clamp(22px, 4vh, 36px); overflow: hidden; }
+.gal-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding: 0 var(--edge); margin-bottom: 16px; }
+.gal-head h2 { margin: 0; font-size: clamp(26px, 3.6vw, 46px); line-height: 1.02; letter-spacing: -0.04em; font-weight: 600; }
+.gal-head-r { display: flex; align-items: center; gap: 18px; }
+.gal-count { color: #e8cfd5; font-size: 11px; }
+.gal-viewport { flex: 1; min-height: 0; display: flex; align-items: center; overflow: hidden; }
+.gal-track { display: flex; gap: clamp(18px, 2.4vw, 34px); padding: 0 var(--edge); will-change: transform; }
+.gal-slide { position: relative; flex: 0 0 min(76vw, 960px); height: min(64vh, 560px); border-radius: 22px; overflow: hidden; text-decoration: none; border: 1px solid rgba(245, 241, 242, 0.18); background: #160c14; display: block; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); }
+.gal-img { position: absolute; inset: 0; overflow: hidden; }
+.gal-img img { width: 118%; height: 100%; object-fit: cover; display: block; transform: translate3d(var(--px, 0px), 0, 0) scale(1.03); transition: filter 0.35s ease; will-change: transform; }
+.gal-slide:hover .gal-img img { filter: brightness(1.07); }
+.gal-cap { position: absolute; left: clamp(16px, 2.2vw, 28px); bottom: clamp(16px, 2.2vw, 28px); max-width: min(420px, calc(100% - 32px)); padding: 15px 18px; border-radius: 16px; background: linear-gradient(180deg, rgba(36, 11, 33, 0.82), rgba(18, 7, 16, 0.80)); }
+.gal-tag { display: block; font-size: 9.5px; color: #e8cfd5; margin-bottom: 6px; }
+.gal-cap h3 { margin: 0 0 6px; font-size: clamp(19px, 2vw, 25px); line-height: 1.12; letter-spacing: -0.03em; color: #fff; }
+.gal-cap p { margin: 0; font-size: 13.5px; line-height: 1.44; color: rgba(245, 241, 242, 0.9); }
+.gal-go { display: inline-block; margin-top: 10px; font-size: 10.5px; color: var(--chalk); border-bottom: 1px solid rgba(245, 241, 242, 0.4); padding-bottom: 1px; }
+.gal-bar { margin: 14px var(--edge) 0; height: 2px; background: rgba(245, 241, 242, 0.14); border-radius: 2px; overflow: hidden; }
+.gal-bar i { display: block; height: 100%; background: var(--chalk); transform-origin: left; transform: scaleX(0); }
+
+/* Full-bleed architectural dusk parallax backdrop bleeding across the entire footer */
+.close { position: relative; overflow: hidden; }
+.close-bg { position: absolute; inset: -12% 0; z-index: 0; pointer-events: none; will-change: transform; }
+.close-bg img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0.24; filter: saturate(0.72) contrast(1.08); }
+.close::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(36, 11, 33, 0.92) 0%, rgba(36, 11, 33, 0.72) 48%, rgba(20, 6, 18, 0.94) 100%); }
+.close-inner, .foot { position: relative; z-index: 2; }
+
+@media (max-width: 640px) {
+  .marine-chap { height: 175vh; }
+  .gal-chap { height: 340vh; }
+  .gal-slide { flex: 0 0 88vw; height: 56vh; }
+  .gal-head { flex-direction: column; align-items: flex-start; gap: 6px; }
+}
