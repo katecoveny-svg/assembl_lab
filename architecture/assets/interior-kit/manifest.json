@@ -1,0 +1,53 @@
+{
+  "kit": "assembl-nz-interior-kit-v1",
+  "items": [
+    {
+      "file": "ABI-TAP-01_kitchen_gooseneck_mixer.glb",
+      "zone": "kitchen",
+      "label": "ABI Gooseneck Kitchen Mixer",
+      "bytes": 1137660
+    },
+    {
+      "file": "ABI-MIR-08_arch_vanity_mirror.glb",
+      "zone": "bathroom",
+      "label": "ABI Arch Vanity Mirror",
+      "bytes": 990996
+    },
+    {
+      "file": "LIVING-12_dining_chair.glb",
+      "zone": "dining",
+      "label": "Architectural Dining Chair",
+      "bytes": 538452
+    },
+    {
+      "file": "LIVING-34_lounge_chair.glb",
+      "zone": "living",
+      "label": "Architectural Lounge Chair",
+      "bytes": 1836800
+    },
+    {
+      "file": "LIGHTING-17_coral_pendant_WebOpt_512px.glb",
+      "zone": "dining",
+      "label": "Coral Pendant Light (512px WebOpt)",
+      "bytes": 940920
+    },
+    {
+      "file": "HERO-NZD-03_proven_nz_design_lamp_WebOpt_512px.glb",
+      "zone": "living",
+      "label": "NZ Design Lamp (512px WebOpt)",
+      "bytes": 702348
+    },
+    {
+      "file": "SINKS_BATHS-04_freestanding_bath_WebOpt_512px.glb",
+      "zone": "bathroom",
+      "label": "Freestanding Bath (512px WebOpt)",
+      "bytes": 888016
+    },
+    {
+      "file": "WINDOW-37_sheer_linen_curtain_WebOpt_512px.glb",
+      "zone": "living",
+      "label": "Sheer Linen Curtain (512px WebOpt)",
+      "bytes": 1030428
+    }
+  ]
+}
