@@ -64,9 +64,9 @@ function heroDOM(c, p) {
   const o1 = 1 - sm(ramp(p, 0.022, 0.068)), o2 = 1 - sm(ramp(p, 0.012, 0.055)), os = 1 - sm(ramp(p, 0.0, 0.024));
   if (reduced) { css(c.t1, 'none', o1, 0); css(c.t2, 'none', o2, 0); css(c.sub, 'none', os, 0); css(c.acts, 'none', os, 0); }
   else {
-    css(c.t1, `translate3d(0, ${(-k * 30 * vh).toFixed(1)}px, 0) scale(${(1 + k * 0.22).toFixed(3)})`, o1, k * 9);
-    css(c.t2, `translate3d(0, ${(-k * 17 * vh).toFixed(1)}px, 0)`, o2, k * 7);
-    css(c.sub, `translate3d(0, ${(-k * 7 * vh).toFixed(1)}px, 0)`, os, k * 4);
+    css(c.t1, `translate3d(0, ${(-k * 26 * vh).toFixed(1)}px, 0)`, o1, 0);
+    css(c.t2, `translate3d(0, ${(-k * 16 * vh).toFixed(1)}px, 0)`, o2, 0);
+    css(c.sub, `translate3d(0, ${(-k * 7 * vh).toFixed(1)}px, 0)`, os, 0);
     css(c.acts, `translate3d(0, ${(-k * 5 * vh).toFixed(1)}px, 0)`, os, 0);
   }
   const on = o1 > 0.004;
@@ -186,7 +186,7 @@ async function boot() {
   scene.fog = new THREE.FogExp2(0x000000, 0.002);
   const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.08, 2600);
   const post = new THREE.PostProcessing(renderer);
-  const scenePass = THREE.TSL.pass(scene, camera, { samples: 4 });
+  const scenePass = THREE.TSL.pass(scene, camera, { samples: LOW ? 0 : 2 });
   const sceneCol = scenePass.getTextureNode('output');
   const bloomNode = bloomFx(sceneCol, LOW ? 0.85 : 0.9, 0.42, 0.4);
   post.outputNode = sceneCol.add(bloomNode.mul(uBloomK));

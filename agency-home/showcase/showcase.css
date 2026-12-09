@@ -42,17 +42,17 @@ a { color: inherit; }
 .btn:hover { background: #fff; transform: translateY(-1px); }
 .btn:focus-visible, .chip-btn:focus-visible, .rail button:focus-visible, .field input:focus-visible, .tool:focus-visible, .tlink:focus-visible { outline: 2px solid #e3c9ce; outline-offset: 3px; }
 
-/* the title: centred over the opening, white, glowing; its letters assemble in, then it lifts away as the camera moves */
+/* the title: razor-sharp architectural hero over the Waitomo cave — zero halo blur */
 .hero { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 var(--pad); }
-.title { margin: 0; font-weight: 500; line-height: .88; letter-spacing: -.065em; color: #fff; font-size: clamp(58px, 10.6vw, 168px);
-  text-shadow: 0 0 14px rgba(255, 255, 255, .42), 0 0 42px rgba(200, 244, 255, .34), 0 0 120px rgba(120, 226, 255, .26); }
-.title .t1, .title .t2 { display: block; will-change: transform, opacity, filter; }
-.title .t2 { font-weight: 400; font-size: .62em; letter-spacing: -.05em; margin-top: .12em; color: rgba(255, 255, 255, .94); }
+.title { margin: 0; font-weight: 600; line-height: .90; letter-spacing: -.052em; color: #ffffff; font-size: clamp(56px, 10.4vw, 162px); text-rendering: geometricPrecision;
+  filter: drop-shadow(0 8px 28px rgba(2, 8, 14, .76)); }
+.title .t1, .title .t2 { display: block; will-change: transform, opacity; }
+.title .t2 { font-weight: 500; font-size: .60em; letter-spacing: -.042em; margin-top: .14em; background: linear-gradient(180deg, #ffffff 18%, #ccf7ff 66%, #74e6f7 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .c { display: inline-block; white-space: pre; }
-.js .title .c { animation: assemble 1.7s cubic-bezier(.16, .74, .12, 1) both; animation-delay: calc(var(--i) * 55ms + .25s); }
-@keyframes assemble { from { opacity: 0; filter: blur(16px); transform: translate3d(calc(var(--d) * .9em), .42em, 0) scale(1.18); } 60% { filter: blur(1px); } to { opacity: 1; filter: blur(0); transform: none; } }
+.js .title .c { animation: assemble 1.25s cubic-bezier(.16, .74, .12, 1) both; animation-delay: calc(var(--i) * 38ms + .15s); }
+@keyframes assemble { from { opacity: 0; transform: translate3d(calc(var(--d) * .55em), .32em, 0); } to { opacity: 1; transform: none; } }
 .sub, .sub-acts { will-change: opacity, transform; }
-.sub { max-width: 34em; margin: clamp(20px, 3vh, 34px) auto 0; font-size: clamp(15px, 1.2vw, 18px); line-height: 1.5; color: rgba(245, 241, 242, .82); text-shadow: 0 1px 18px rgba(0, 0, 0, .8); }
+.sub { max-width: 34em; margin: clamp(20px, 3vh, 34px) auto 0; font-size: clamp(15px, 1.2vw, 18px); line-height: 1.5; color: rgba(248, 250, 252, .92); text-shadow: 0 2px 14px rgba(0, 0, 0, .82); }
 .sub-acts { margin: 18px 0 0; display: flex; gap: 22px; align-items: baseline; justify-content: center; }
 .js .sub, .js .sub-acts { animation: rise 1.4s cubic-bezier(.2, .7, .1, 1) backwards; animation-delay: 1.5s; }
 .js .sub-acts { animation-delay: 1.75s; }
