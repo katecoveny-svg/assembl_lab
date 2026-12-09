@@ -3,12 +3,12 @@ import { GLTFLoader } from '../pavilion/vendor/GLTFLoader.js';
 import { HDRLoader } from '../pavilion/vendor/HDRLoader.js';
 import { RoundedBoxGeometry } from '../pavilion/vendor/RoundedBoxGeometry.js';
 import { buildPhotorealAquarium } from './aquarium.js?v=20261206a';
-import { buildManuFlock } from './tui-manu.js?v=20261206a';
+import { buildManuFlock } from './tui-manu.js?v=20261209b';
 import { buildMeadow } from './meadow.js?v=20261207e';
 
 const {
   Fn, vec2, vec3, float, sin, cos, pow, mix, clamp, smoothstep, max, dot,
-  normalize, reflect, positionLocal, positionWorld, normalLocal, normalWorld, cameraPosition,
+  normalize, reflect, positionLocal, positionWorld, normalLocal, normalWorld, normalViewGeometry, cameraPosition,
   time, uv, texture, attribute, uniform, mx_noise_float, mx_worley_noise_float
 } = THREE.TSL;
 
@@ -844,23 +844,38 @@ function growTree(b, cards, P, rand) {
     grow(new THREE.Vector3(Math.cos(az) * 0.05, -0.05, Math.sin(az) * 0.05), d, P.H * P.trunkFrac, P.r0, P.depth, 0);
   }
 }
+// Tī kōuka (Cordyline australis), mature: one pale, corky grey-brown trunk to under half height, then repeated forking
+// into a broad rounded crown of separate heads. Each head is a dense burst of long, narrow, arching leaves (upright in
+// the middle, bending outward and down at the edge) over a short skirt of dry straw-coloured leaves.
 function buildCabbageTree(b, H, rand) {
-  const bark = new THREE.Color('#463a2e'), leafB = new THREE.Color('#5d7a35'), leafT = new THREE.Color('#a9b866'), dead = new THREE.Color('#9c8a5e');
-  const fork = new THREE.Vector3(0.05, H * 0.5, -0.03);
-  // fibrous, corky tī kōuka trunk: vertical fissures, flared base, dark furrows
-  { const pts = [], rads = [], cols = [], dark = bark.clone().multiplyScalar(0.55), pale = new THREE.Color('#665845');
-    for (let i = 0; i <= 18; i++) { const t = i / 18; pts.push(new THREE.Vector3(0.05 * t * t, -0.05 + t * (fork.y + 0.05), -0.03 * t)); rads.push(0.15 - t * 0.04 + (t < 0.1 ? (0.1 - t) * 0.7 : 0)); cols.push(i % 3 === 0 ? pale : bark); }
-    b.addProfileTube({ points: pts, radii: rads, colors: cols, radialSegs: 16, part: 0, tipStart: 0, tipEnd: 0.2, barkDisplacement: (i, a) => { const v = Math.sin(a * 11 + Math.sin(i * 0.7) * 0.8); return { dr: v * 0.012 + Math.sin(a * 29 + i) * 0.004, shade: v < -0.3 ? 0.5 : 1.08 }; } }); }
-  const heads = 4;
-  for (let i = 0; i < heads; i++) {
-    const az = (i / heads) * Math.PI * 2 + rand() * 0.5, reach = 0.45 + rand() * 0.3, hh = H * (0.82 + rand() * 0.14);
-    const head = new THREE.Vector3(fork.x + Math.cos(az) * reach, hh, fork.z + Math.sin(az) * reach);
-    b.addBranch({ points: [fork, fork.clone().lerp(head, 0.5).add(new THREE.Vector3(0, 0.1, 0)), head], rStart: 0.095, rEnd: 0.06, radialSegs: 6, color: bark, part: 0, tipStart: 0.2, tipEnd: 0.4 });
-    // skirt of dead leaves under each head
-    for (let k = 0; k < 14; k++) b.addBlade({ origin: head.clone().add(new THREE.Vector3(0, -0.04, 0)), yaw: rand() * Math.PI * 2, tilt: 2.3 + rand() * 0.4, arch: 0.15, length: 0.42 + rand() * 0.1, baseWidth: 0.022, keel: 0.004, segments: 3, baseColor: dead, tipColor: dead, part: 1, tipBase: 0.4, tipScale: 0.4, minY: -10 });
-    for (let k = 0; k < 54; k++) {
-      const ring = k / 54, yaw = k * 2.39996;
-      b.addBlade({ origin: head, yaw, tilt: 0.05 + ring * 1.65, arch: 0.25 + ring * 0.5, length: 0.84 + rand() * 0.26, baseWidth: 0.044, keel: 0.006, segments: 4, baseColor: leafB, tipColor: leafT, part: 1, tipBase: 0.45, tipScale: 0.5, minY: -10 });
+  const bark = new THREE.Color('#8c806d'), pale = new THREE.Color('#a89c88');
+  const leafB = new THREE.Color('#4f6e2c'), leafT = new THREE.Color('#a7b86a'), dead = new THREE.Color('#b3a074'), deadT = new THREE.Color('#8f7b52');
+  const fork = new THREE.Vector3(0.04, H * 0.42, -0.02);
+  { const pts = [], rads = [], cols = [];
+    for (let i = 0; i <= 18; i++) { const t = i / 18; pts.push(new THREE.Vector3(0.04 * t * t, -0.05 + t * (fork.y + 0.05), -0.02 * t)); rads.push(0.16 - t * 0.04 + (t < 0.1 ? (0.1 - t) * 0.8 : 0)); cols.push(i % 3 === 0 ? pale : bark); }
+    b.addProfileTube({ points: pts, radii: rads, colors: cols, radialSegs: 14, part: 0, tipStart: 0, tipEnd: 0.18, barkDisplacement: (i, a) => { const v = Math.sin(a * 11 + Math.sin(i * 0.7) * 0.8); return { dr: v * 0.013 + Math.sin(a * 29 + i) * 0.004, shade: v < -0.3 ? 0.72 : 1.06 }; } }); }
+  // three limbs from the fork, each forking again: five to seven heads in a crown about half the height across
+  const heads = [], limbs = 3, crownR = H * 0.27;
+  for (let i = 0; i < limbs; i++) {
+    const az = (i / limbs) * Math.PI * 2 + (rand() - 0.5) * 0.6;
+    const knee = new THREE.Vector3(fork.x + Math.cos(az) * crownR * 0.42, H * (0.6 + rand() * 0.05), fork.z + Math.sin(az) * crownR * 0.42);
+    b.addBranch({ points: [fork, fork.clone().lerp(knee, 0.55).add(new THREE.Vector3(0, 0.06, 0)), knee], rStart: 0.105, rEnd: 0.085, radialSegs: 7, color: bark, part: 0, tipStart: 0.18, tipEnd: 0.3 });
+    const n = i === 0 || rand() < 0.6 ? 2 : 1;
+    for (let j = 0; j < n; j++) {
+      const a2 = az + (n === 1 ? 0 : (j ? 0.55 : -0.55)) + (rand() - 0.5) * 0.25, r2 = crownR * (0.82 + rand() * 0.28);
+      const head = new THREE.Vector3(fork.x + Math.cos(a2) * r2, H * (0.8 + rand() * 0.1), fork.z + Math.sin(a2) * r2);
+      b.addBranch({ points: [knee, knee.clone().lerp(head, 0.5).add(new THREE.Vector3(0, 0.08, 0)), head], rStart: 0.08, rEnd: 0.06, radialSegs: 6, color: bark, part: 0, tipStart: 0.3, tipEnd: 0.42 });
+      heads.push(head);
+    }
+  }
+  for (const head of heads) {
+    // dry skirt, hanging close under the head
+    for (let k = 0; k < 12; k++) b.addBlade({ origin: head.clone().add(new THREE.Vector3(0, -0.03, 0)), yaw: rand() * Math.PI * 2, tilt: 2.55 + rand() * 0.35, arch: 0.1, length: 0.34 + rand() * 0.12, baseWidth: 0.04, keel: 0.004, segments: 3, baseColor: dead, tipColor: deadT, part: 1, tipBase: 0.35, tipScale: 0.35, minY: -10 });
+    // the living head: a dense round burst, spaced on a golden spiral from upright to drooping
+    const N = 92, lean = 0.06;
+    for (let k = 0; k < N; k++) {
+      const ring = Math.sqrt((k + 0.5) / N), yaw = k * 2.39996 + rand() * 0.2;
+      b.addBlade({ origin: head, yaw, tilt: lean + ring * 1.55, arch: 0.18 + ring * 0.55, length: 0.74 + rand() * 0.26 - ring * 0.06, baseWidth: 0.066, keel: 0.008, segments: 4, baseColor: leafB, tipColor: leafT, part: 1, tipBase: 0.45, tipScale: 0.5, minY: -10 });
     }
   }
 }
@@ -888,6 +903,283 @@ function buildFernFrond(b, crown, yaw, fl, lift, colTop, colTip, colUnder, rand)
   }
 }
 
+// ---- feature natives (begin) ----
+// Pōhutukawa, kōwhai and ponga shared with the paint studios: a verbatim copy of the builders in
+// nz-planting-studio/studio-src/src/geometry/nativeTrees.js (lod 0 near, lod 1 far). Edit them there and re-copy.
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function basis(dir) {
+  const ref = Math.abs(dir.y) > 0.92 ? V3(1, 0, 0) : V3(0, 1, 0);
+  const u = new THREE.Vector3().crossVectors(dir, ref).normalize();
+  return [u, new THREE.Vector3().crossVectors(dir, u).normalize()];
+}
+
+// One ovate leaf: 4 triangles near, 2 far. Colour runs base to tip.
+function nzLeaf(b, at, dir, len, wid, c0, c1, tip, far) {
+  const d = dir.clone().normalize(), [side] = basis(d);
+  const up = new THREE.Vector3().crossVectors(side, d).normalize(), arch = up.multiplyScalar(len * 0.08);
+  const tipP = at.clone().addScaledVector(d, len);
+  if (far) {
+    const m = at.clone().addScaledVector(d, len * 0.45).add(arch);
+    const i0 = b.addVertex(at.x, at.y, at.z, 0, 1, 0, c0, tip, 1);
+    const i1 = b.addVertex(m.x + side.x * wid, m.y + side.y * wid, m.z + side.z * wid, 0, 1, 0, c0, tip, 1);
+    const i2 = b.addVertex(m.x - side.x * wid, m.y - side.y * wid, m.z - side.z * wid, 0, 1, 0, c1, tip, 1);
+    const i3 = b.addVertex(tipP.x, tipP.y, tipP.z, 0, 1, 0, c1, tip, 1);
+    b.addTri(i0, i1, i3); b.addTri(i0, i3, i2);
+    return;
+  }
+  const pL = at.clone().addScaledVector(d, len * 0.3).add(arch), pH = at.clone().addScaledVector(d, len * 0.7).addScaledVector(arch, 0.8);
+  const w1 = wid, w2 = wid * 0.78;
+  const i0 = b.addVertex(at.x, at.y, at.z, 0, 1, 0, c0, tip, 1);
+  const i1 = b.addVertex(pL.x + side.x * w1, pL.y + side.y * w1, pL.z + side.z * w1, 0, 1, 0, c0, tip, 1);
+  const i2 = b.addVertex(pL.x - side.x * w1, pL.y - side.y * w1, pL.z - side.z * w1, 0, 1, 0, c0, tip, 1);
+  const i3 = b.addVertex(pH.x + side.x * w2, pH.y + side.y * w2, pH.z + side.z * w2, 0, 1, 0, c1, tip, 1);
+  const i4 = b.addVertex(pH.x - side.x * w2, pH.y - side.y * w2, pH.z - side.z * w2, 0, 1, 0, c1, tip, 1);
+  const i5 = b.addVertex(tipP.x, tipP.y, tipP.z, 0, 1, 0, c1, Math.min(1, tip + 0.03), 1);
+  b.addTri(i0, i1, i2); b.addTri(i1, i3, i2); b.addTri(i2, i3, i4); b.addTri(i3, i5, i4);
+}
+
+// A pōhutukawa flower head: a dome of crimson stamens (thin radiating blades with paler tips), the brush that
+// reads as a red pom-pom from across the garden.
+function stamenBrush(b, at, up, rad, n, cBase, cTip, cAnther, tip, rand, wk = 0.3) {
+  const [u, v] = basis(up);
+  const i0 = b.addVertex(at.x, at.y, at.z, up.x, up.y, up.z, cBase, tip, 2);
+  for (let k = 0; k < n; k++) {
+    const a = k * 2.39996 + rand() * 0.4, el = Math.acos(1 - (k + 0.5) / n * 0.95);
+    const dir = up.clone().multiplyScalar(Math.cos(el)).addScaledVector(u, Math.sin(el) * Math.cos(a)).addScaledVector(v, Math.sin(el) * Math.sin(a)).normalize();
+    const [s] = basis(dir), len = rad * (0.75 + rand() * 0.4), w = rad * wk;
+    const end = at.clone().addScaledVector(dir, len);
+    const i1 = b.addVertex(end.x + s.x * w, end.y + s.y * w, end.z + s.z * w, dir.x, dir.y, dir.z, k % 6 === 0 ? cAnther : cTip, tip, 2);
+    const i2 = b.addVertex(end.x - s.x * w, end.y - s.y * w, end.z - s.z * w, dir.x, dir.y, dir.z, cTip, tip, 2);
+    b.addTri(i0, i1, i2);
+  }
+}
+
+// Branch skeleton grown towards a cloud of crown points: groups split by angle, limbs step part way to each
+// group's centre, the radius follows the pipe model. Gives gnarled visible limbs that end exactly at the canopy.
+function growToTargets(b, from, dirIn, r, targets, P, rand, tip0, depth, onTip) {
+  if (targets.length <= P.twigGroup) {
+    for (const t of targets) {
+      const d = t.clone().sub(from), len = d.length(); d.normalize();
+      const mid = from.clone().addScaledVector(d, len * 0.5).add(V3(0, len * 0.06, 0));
+      if (!P.far) b.addBranch({ points: [from, mid, t], rStart: Math.max(P.rTip, r * 0.8), rEnd: P.rTip * 0.7, radialSegs: 3, color: P.bark2, part: 0, tipStart: tip0, tipEnd: Math.min(0.62, tip0 + 0.12) });
+      onTip(t, d, Math.min(0.66, tip0 + 0.14));
+    }
+    return;
+  }
+  const c = new THREE.Vector3(); for (const t of targets) c.add(t); c.multiplyScalar(1 / targets.length);
+  const axis = c.clone().sub(from).normalize(), [u, v] = basis(axis);
+  const sorted = targets.map((t) => { const q = t.clone().sub(from); return [Math.atan2(q.dot(v), q.dot(u)), t]; }).sort((a, b2) => a[0] - b2[0]);
+  // rotate the start so the split falls in the widest angular gap
+  let gapAt = 0, gap = -1;
+  for (let i = 0; i < sorted.length; i++) { const g = (sorted[(i + 1) % sorted.length][0] - sorted[i][0] + Math.PI * 2) % (Math.PI * 2); if (g > gap) { gap = g; gapAt = (i + 1) % sorted.length; } }
+  const ring = sorted.slice(gapAt).concat(sorted.slice(0, gapAt)).map((s) => s[1]);
+  const k = targets.length > 14 && depth < 2 ? 3 : 2, groups = [];
+  for (let i = 0; i < k; i++) groups.push(ring.slice(Math.round(i * ring.length / k), Math.round((i + 1) * ring.length / k)));
+  for (const g of groups) {
+    if (!g.length) continue;
+    const gc = new THREE.Vector3(); for (const t of g) gc.add(t); gc.multiplyScalar(1 / g.length);
+    const d = gc.clone().sub(from), dist = d.length(); d.normalize();
+    const blend = dirIn.clone().multiplyScalar(0.35).add(d).normalize();
+    const step = dist * (depth === 0 ? P.firstStep : 0.5) * (0.9 + rand() * 0.2);
+    const kink = V3(rand() - 0.5, (rand() - 0.5) * 0.4, rand() - 0.5).multiplyScalar(step * P.gnarl);
+    const to = from.clone().addScaledVector(blend, step).add(kink);
+    const mid = from.clone().lerp(to, 0.5).addScaledVector(kink, -0.6).add(V3(0, step * 0.05, 0));
+    const rr = Math.max(P.rTip, P.rTip * Math.pow(g.length, 0.55));
+    const segs = P.far ? (rr > 0.06 ? 5 : 4) : (rr > 0.08 ? 8 : rr > 0.04 ? 6 : 4);
+    const tip1 = Math.min(0.5, tip0 + 0.1);
+    b.addBranch({ points: [from, mid, to], rStart: Math.min(r, rr * 1.25), rEnd: rr, radialSegs: segs, color: rr > 0.05 ? P.bark : P.bark2, part: 0, tipStart: tip0, tipEnd: tip1 });
+    growToTargets(b, to, to.clone().sub(mid).normalize(), rr, g, P, rand, tip1, depth + 1, onTip);
+  }
+}
+
+// Pōhutukawa (Metrosideros excelsa), mature, in December: several gnarled grey-brown stems from the ground,
+// spreading into a broad lumpy dome; leaves in rosettes at the twig ends (dark glossy above, felted silvery
+// below); crimson stamen brushes over the outer canopy. Lower limbs stay visible under the crown.
+function buildPohutukawa(b, H, W, rand, lod = 0) {
+  const far = lod > 0;
+  const P = {
+    far, twigGroup: far ? 4 : 3, rTip: 0.024, firstStep: 0.42, gnarl: 0.55,
+    bark: new THREE.Color('#8f8376'), bark2: new THREE.Color('#786b5f')
+  };
+  const leaf0 = new THREE.Color('#2f4f28'), leaf1 = new THREE.Color('#66874a'), under = new THREE.Color('#b3bba8');
+  const red0 = new THREE.Color('#8e0813'), red1 = new THREE.Color('#cc1121'), anther = new THREE.Color('#e3a845');
+  const rx = W * 0.66, ry = H * 0.52, cy = H * 0.44;
+  // crown points on a lumpy dome shell, densest over the top and outer face
+  const N = far ? 120 : 190, targets = [];
+  for (let i = 0; i < N; i++) {
+    const yN = 1 - (i + 0.5) / N * 1.2, rr = Math.sqrt(Math.max(0, 1 - yN * yN)), a = i * 2.39996 + rand() * 0.3;
+    if (yN < -0.18) continue;
+    const lobe = 1 + 0.1 * Math.sin(a * 3 + 1.3) + 0.08 * Math.sin(a * 5 + yN * 4);
+    const depth = 0.78 + rand() * 0.22;
+    targets.push(V3(Math.cos(a) * rr * rx * lobe * depth, cy + yN * ry * depth * (0.95 + 0.1 * Math.sin(a * 2)), Math.sin(a) * rr * rx * lobe * depth));
+  }
+  // a few stems from the ground, each owning a sector of the crown
+  const stems = 4, base = V3(0, -0.04, 0), bySector = Array.from({ length: stems }, () => []);
+  const turn = rand() * Math.PI * 2;
+  for (const t of targets) bySector[Math.floor(((Math.atan2(t.z, t.x) + turn + Math.PI * 4) % (Math.PI * 2)) / (Math.PI * 2) * stems)].push(t);
+  const crownC = V3(0, cy, 0);
+  // each twig end carries a leafy spray about 0.8 m across: leaves fanned over a half dome facing out of the crown
+  const onTip = (at, dir, tip) => {
+    const out = at.clone().sub(crownC).normalize(), [u, v] = basis(out);
+    const n = far ? 9 : 16, len = far ? 0.32 : 0.22;
+    for (let k = 0; k < n; k++) {
+      const a = k * 2.39996 + rand() * 0.5, el = Math.acos(1 - (k + 0.5) / n * 1.1);
+      const ld = out.clone().multiplyScalar(Math.cos(el)).addScaledVector(u, Math.sin(el) * Math.cos(a)).addScaledVector(v, Math.sin(el) * Math.sin(a)).add(V3(0, 0.25, 0)).normalize();
+      const shade = 0.84 + rand() * 0.3, down = Math.max(0, -ld.y);
+      const c0 = leaf0.clone().multiplyScalar(shade), c1 = leaf1.clone().multiplyScalar(shade).lerp(under, Math.min(1, down * 1.1 + (rand() < 0.18 ? 0.45 : 0)));
+      const at2 = at.clone().addScaledVector(ld, 0.06 + rand() * 0.12);
+      nzLeaf(b, at2, ld, len * (0.8 + rand() * 0.4), len * 0.22, c0, c1, tip, far);
+    }
+    // December: most twig ends carry several brushes, so the outer canopy reads crimson from across the garden
+    if (rand() < 0.86) {
+      const fl = far ? 3 : 4;
+      for (let f = 0; f < fl; f++) {
+        const a = rand() * Math.PI * 2, r = 0.12 + rand() * 0.22;
+        const at2 = at.clone().addScaledVector(out, 0.07 + rand() * 0.08).addScaledVector(u, Math.cos(a) * r).addScaledVector(v, Math.sin(a) * r);
+        stamenBrush(b, at2, out.clone().add(V3(0, 0.9, 0)).normalize(), far ? 0.22 : 0.165, far ? 7 : 14, red0, red1, anther, Math.min(0.7, tip + 0.04), rand, far ? 0.32 : 0.18);
+      }
+    }
+  };
+  bySector.forEach((g, i) => {
+    if (!g.length) return;
+    const gc = new THREE.Vector3(); for (const t of g) gc.add(t); gc.multiplyScalar(1 / g.length);
+    const lean = gc.clone().setY(0).normalize();
+    const foot = base.clone().addScaledVector(lean, 0.08);
+    // the stem: a gnarled profile tube from the ground, leaning out
+    const top = foot.clone().addScaledVector(lean, rx * 0.3).add(V3(0, H * (0.26 + rand() * 0.08), 0));
+    const pts = [], radii = [], cols = [], R0 = 0.17 - i * 0.012, rings = far ? 5 : 9;
+    for (let j = 0; j <= rings; j++) {
+      const t = j / rings, wob = Math.sin(t * 5 + i) * 0.05 * t;
+      pts.push(foot.clone().lerp(top, t).add(V3(wob, -Math.sin(t * Math.PI) * 0.06, -wob)));
+      radii.push(R0 * (1 - t * 0.35) + (t < 0.15 ? (0.15 - t) * 0.35 : 0));
+      cols.push(j % 2 ? P.bark : P.bark.clone().lerp(new THREE.Color('#a39a90'), 0.3));
+    }
+    b.addProfileTube({ points: pts, radii, colors: cols, radialSegs: far ? 6 : 10, part: 0, tipStart: 0, tipEnd: 0.14,
+      barkDisplacement: far ? null : (k, a) => { const w = Math.sin(a * 7 + k * 1.3) * Math.cos(a * 3 - k); return { dr: w * 0.014, shade: w < -0.3 ? 0.82 : 1.06 }; } });
+    growToTargets(b, top, top.clone().sub(foot).normalize(), radii[radii.length - 1], g, P, rand, 0.14, 0, onTip);
+  });
+}
+
+// Kōwhai (Sophora), in leaf (December, after the spring flowers): one trunk forking low into an open, rounded,
+// slightly weeping crown; fine pinnate leaves in drooping sprays at the twig ends, fresh yellow-green.
+function buildKowhai(b, H, W, rand, lod = 0) {
+  const far = lod > 0;
+  const P = { far, twigGroup: far ? 4 : 3, rTip: 0.016, firstStep: 0.38, gnarl: 0.45, bark: new THREE.Color('#7b6f5f'), bark2: new THREE.Color('#6c604f') };
+  const leaf0 = new THREE.Color('#4a6a2c'), leaf1 = new THREE.Color('#8fb04e');
+  const rx = W * 0.56, ry = H * 0.42, cy = H * 0.6, N = far ? 80 : 120, targets = [];
+  for (let i = 0; i < N; i++) {
+    const yN = 1 - (i + 0.5) / N * 1.35, rr = Math.sqrt(Math.max(0, 1 - yN * yN)), a = i * 2.39996 + rand() * 0.3;
+    if (yN < -0.3) continue;
+    const depth = 0.75 + rand() * 0.25;
+    targets.push(V3(Math.cos(a) * rr * rx * depth, cy + yN * ry * depth, Math.sin(a) * rr * rx * depth));
+  }
+  const crownC = V3(0, cy, 0);
+  const onTip = (at, dir, tip) => {
+    const out = at.clone().sub(crownC).normalize();
+    const sprays = far ? 2 : 3;
+    for (let k = 0; k < sprays; k++) {
+      // a drooping pinnate spray: a thin midrib with small paired leaflets
+      const a = rand() * Math.PI * 2, d = out.clone().multiplyScalar(0.6).add(V3(Math.cos(a) * 0.5, -0.35 - rand() * 0.4, Math.sin(a) * 0.5)).normalize();
+      const L = far ? 0.42 : 0.32, pairs = far ? 3 : 5, [side] = basis(d);
+      for (let j = 0; j < pairs; j++) {
+        const t = (j + 0.6) / pairs, base = at.clone().addScaledVector(d, L * t);
+        for (const sg of [-1, 1]) {
+          const ld = side.clone().multiplyScalar(sg).addScaledVector(d, 0.5).add(V3(0, -0.15, 0)).normalize();
+          const c = leaf0.clone().lerp(leaf1, 0.3 + rand() * 0.6);
+          nzLeaf(b, base, ld, (far ? 0.12 : 0.085) * (1.1 - t * 0.4), far ? 0.035 : 0.022, c, leaf1, tip, true);
+        }
+      }
+    }
+  };
+  // trunk to a low fork, then the crown
+  const fork = V3(0.05, H * 0.3, -0.03), pts = [], radii = [], cols = [];
+  for (let j = 0; j <= (far ? 4 : 8); j++) { const t = j / (far ? 4 : 8); pts.push(V3(fork.x * t + Math.sin(t * 3) * 0.03, -0.04 + t * (fork.y + 0.04), fork.z * t)); radii.push(0.12 * (1 - t * 0.3) + (t < 0.12 ? (0.12 - t) * 0.4 : 0)); cols.push(P.bark.clone().multiplyScalar(j % 2 ? 0.95 : 1.05)); }
+  b.addProfileTube({ points: pts, radii, colors: cols, radialSegs: far ? 6 : 9, part: 0, tipStart: 0, tipEnd: 0.14 });
+  growToTargets(b, fork, V3(0, 1, 0), radii[radii.length - 1], targets, P, rand, 0.14, 0, onTip);
+}
+
+// Ponga (Cyathea dealbata), the silver fern: a warm brown trunk crusted with old frond bases, a flared root mantle,
+// a few hanging dead fronds, then an arching crown of fronds, green above and silver-white beneath, with koru unrolling
+// at the centre.
+function buildPonga(b, H, W, rand, lod = 0) {
+  const far = lod > 0;
+  const trunkH = H * 0.68, base = new THREE.Color('#4b3a2b'), mid = new THREE.Color('#6b543f'), knob = new THREE.Color('#3b2d22');
+  const pts = [], radii = [], cols = [], rings = far ? 8 : 16;
+  for (let i = 0; i <= rings; i++) {
+    const t = i / rings;
+    pts.push(V3(Math.sin(t * 2.2) * 0.07, t * trunkH, Math.sin(t * 1.7) * -0.05));
+    radii.push(0.105 + (1 - t) * 0.035 + (t < 0.14 ? (0.14 - t) * 0.9 : 0) + (t > 0.9 ? (t - 0.9) * 0.4 : 0));
+    cols.push(base.clone().lerp(mid, Math.min(1, t * 1.3)).multiplyScalar(i % 2 ? 0.92 : 1.06));
+  }
+  b.addProfileTube({ points: pts, radii, colors: cols, radialSegs: far ? 7 : 12, part: 0, tipStart: 0, tipEnd: 0.2,
+    barkDisplacement: (i, a) => { const v = Math.sin(a * 6 + i * 2.1) * Math.cos(i * 1.7 - a * 2); return { dr: v * (far ? 0.01 : 0.02), shade: v > 0.35 ? 1.22 : v < -0.3 ? 0.78 : 1 }; } });
+  // old stipe bases, in a loose spiral up the upper trunk: short pointed stubs angled up and out
+  if (!far) for (let k = 0; k < 54; k++) {
+    const t = 0.32 + 0.64 * (k / 54), y = t * trunkH, a = k * 2.39996, idx = Math.min(rings, Math.round(t * rings));
+    const c = pts[idx], r = radii[idx] * 0.94, out = V3(Math.cos(a), 0.55 + rand() * 0.3, Math.sin(a)).normalize();
+    const root = V3(c.x + Math.cos(a) * r, y, c.z + Math.sin(a) * r), end = root.clone().addScaledVector(out, 0.05 + rand() * 0.04);
+    const [s, s2] = basis(out), w = 0.022;
+    const iA = b.addVertex(root.x + s.x * w, root.y + s.y * w, root.z + s.z * w, out.x, out.y, out.z, knob, 0.15, 0);
+    const iB = b.addVertex(root.x - s.x * w, root.y - s.y * w, root.z - s.z * w, out.x, out.y, out.z, knob, 0.15, 0);
+    const iC = b.addVertex(root.x + s2.x * w, root.y + s2.y * w, root.z + s2.z * w, out.x, out.y, out.z, knob, 0.15, 0);
+    const iT = b.addVertex(end.x, end.y, end.z, out.x, out.y, out.z, mid.clone().multiplyScalar(1.25), 0.18, 0);
+    b.addTri(iA, iB, iT); b.addTri(iB, iC, iT); b.addTri(iC, iA, iT);
+  }
+  const crown = pts[pts.length - 1].clone();
+  const top = new THREE.Color('#2b5a25'), tipC = new THREE.Color('#6d9c47'), silver = new THREE.Color('#c6d0c9');
+  const dead = new THREE.Color('#7a5a3a'), deadT = new THREE.Color('#9c7b52');
+  // a short skirt of dead fronds hanging under the crown
+  if (!far) for (let k = 0; k < 4; k++) fernFrond(b, crown.clone().add(V3(0, -0.08, 0)), k * 1.6 + rand(), W * 0.42, 2.0 + rand() * 0.25, dead, deadT, dead, rand, 10, true, 0.25);
+  const F = far ? 10 : 15;
+  for (let f = 0; f < F; f++) {
+    const yaw = f * 2.39996 + (rand() - 0.5) * 0.2, tier = f % 3;
+    fernFrond(b, crown, yaw, W * 0.78 * (0.86 + rand() * 0.22) * (tier === 0 ? 0.88 : 1), 0.5 + tier * 0.22 + rand() * 0.08, top, tipC, silver, rand, far ? 10 : 20, false, far ? 0 : 1, far ? 2.1 : 1.35);
+  }
+  // koru unrolling at the centre
+  if (!far) for (let k = 0; k < 3; k++) koru(b, crown, k * 2.1 + 0.4, 0.3 + k * 0.06, rand);
+}
+
+function fernFrond(b, crown, yaw, fl, lift, cTop, cTip, cUnder, rand, pairs, drooping, layers, wMul = 1) {
+  const cosY = Math.cos(yaw), sinY = Math.sin(yaw), rx = -sinY, rz = cosY, rPts = [];
+  for (let r = 0; r <= 8; r++) {
+    const t = r / 8, ang = drooping ? lift + 0.6 * t : lift + 1.2 * Math.pow(t, 1.5);
+    rPts.push(V3(crown.x + cosY * Math.sin(ang) * fl * t, crown.y + Math.cos(ang) * fl * t * (drooping ? 1 : 0.85), crown.z + sinY * Math.sin(ang) * fl * t));
+  }
+  b.addProfileTube({ points: rPts, radii: rPts.map((_, i) => 0.016 * (1 - i / 9)), colors: rPts.map(() => drooping ? cTop : new THREE.Color('#4d3c2a')), radialSegs: 3, part: 0, tipStart: drooping ? 0.2 : 0.3, tipEnd: drooping ? 0.4 : 0.7 });
+  for (let k = 1; k <= pairs; k++) {
+    const t = k / (pairs + 1), fi = t * 8, i0 = Math.min(7, Math.floor(fi)), pB = rPts[i0].clone().lerp(rPts[i0 + 1], fi - i0);
+    const tang = rPts[i0 + 1].clone().sub(rPts[i0]).normalize();
+    const env = Math.sin(Math.pow(t, 0.75) * Math.PI * 0.92 + 0.12), pLen = fl * 0.3 * env, pWid = (0.045 + env * 0.045) * wMul, tv = drooping ? 0.35 : 0.36 + t * 0.3;
+    for (const side of [-1, 1]) {
+      if (drooping && rand() < 0.35) continue;
+      const outD = V3(rx * side * 0.92 + tang.x * 0.3, 0.1 + tang.y * 0.25 - (drooping ? 0.5 : 0), rz * side * 0.92 + tang.z * 0.3).normalize();
+      const nrm = new THREE.Vector3().crossVectors(outD, tang).multiplyScalar(side).normalize(); if (nrm.y < 0) nrm.negate();
+      for (let layer = 0; layer <= layers; layer++) {
+        const off = layer ? -0.012 : 0, c0 = layer ? cUnder : cTop, c1 = layer ? cUnder : cTip;
+        const o = (p) => p.clone().addScaledVector(nrm, off);
+        const pM = o(pB.clone().addScaledVector(outD, pLen * 0.45)), pE = o(pB.clone().addScaledVector(outD, pLen).add(V3(0, -pLen * 0.14, 0))), w = tang.clone().multiplyScalar(pWid * 0.5), p0 = o(pB);
+        const i0v = b.addVertex(p0.x, p0.y, p0.z, 0, 1, 0, c0, tv * 0.92, 1), i1 = b.addVertex(pM.x + w.x, pM.y + w.y, pM.z + w.z, 0, 1, 0, c1, tv, 1);
+        const i2 = b.addVertex(pM.x - w.x, pM.y - w.y, pM.z - w.z, 0, 1, 0, c0, tv, 1), i3 = b.addVertex(pE.x, pE.y, pE.z, 0, 1, 0, c1, Math.min(1, tv + 0.05), 1);
+        b.addTri(i0v, i1, i3); b.addTri(i0v, i3, i2);
+      }
+    }
+  }
+}
+
+function koru(b, crown, yaw, h, rand) {
+  const c = Math.cos(yaw), s = Math.sin(yaw), pts = [], radii = [], cols = [];
+  const stem = new THREE.Color('#5d4a33'), head = new THREE.Color('#8d9a6a');
+  for (let i = 0; i <= 4; i++) { const t = i / 4; pts.push(V3(crown.x + c * t * 0.06, crown.y + t * h, crown.z + s * t * 0.06)); radii.push(0.016 * (1 - t * 0.2)); cols.push(stem.clone().lerp(head, t * 0.5)); }
+  const top = pts[pts.length - 1];
+  for (let i = 1; i <= 10; i++) {
+    const t = i / 10, a = t * Math.PI * 2.1, r = 0.05 * (1 - t * 0.6);
+    pts.push(V3(top.x + c * Math.sin(a) * r, top.y + (1 - Math.cos(a)) * r * 0.85 - t * 0.02, top.z + s * Math.sin(a) * r));
+    radii.push(0.013 * (1 - t * 0.55)); cols.push(head.clone().multiplyScalar(0.9 + t * 0.2));
+  }
+  b.addProfileTube({ points: pts, radii, colors: cols, radialSegs: 4, part: 1, tipStart: 0.25, tipEnd: 0.35, capEnd: true });
+}
+// ---- feature natives (end) ----
+
 function buildSpeciesGeometry(plant) {
   const b = new BotanicalMeshBuilder();
   const rand = mulberry32(plant.id.split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7));
@@ -898,32 +1190,18 @@ function buildSpeciesGeometry(plant) {
   const extras = { cardGeo: null, underCardGeo: null, useBarkTex: false };
 
   if (plant.archetype === 'kowhaiTree' || plant.archetype === 'pohutukawaTree') {
-    extras.useBarkTex = true;
-    const cards = new CardGeometryBuilder();
-    cards.flowerShare = plant.archetype === 'pohutukawaTree' ? 0.62 : 0.7;
-    const isPohu = plant.archetype === 'pohutukawaTree';
-    const lite = matchMedia('(max-width: 820px)').matches ? 0.55 : 0.88; // lighter leaf count on small screens
-    const leafP = (isPohu
-      ? { leafMode: true, crownW: 0.88, leaf: 0.118, leafW: 0.29, leavesPerTip: Math.round(52 * lite), clusterR: 0.56, weep: 0, leafCol: new THREE.Color('#23421f'), leafTip: new THREE.Color('#4f6f3b'), flowerP: 0.72, flowersPerTip: 6, flowerR: 0.085, flowerPetals: 16, flowerCol: new THREE.Color('#b0101c'), flowerCol2: new THREE.Color('#e62934') }
-      : { leafMode: true, crownW: 0.62, leaf: 0.072, leafW: 0.27, leavesPerTip: Math.round(58 * lite), clusterR: 0.50, weep: 0.9, leafCol: new THREE.Color('#3c692a'), leafTip: new THREE.Color('#80a84b'), flowerP: 0.68, flowersPerTip: 5, flowerR: 0.048, flowerPetals: 5, bells: true, flowerCol: new THREE.Color('#eab414'), flowerCol2: new THREE.Color('#ffdf62') });
-    growTree(b, cards, isPohu
-      ? { ...leafP, H, stems: 4, stemLean: 0.85, trunkFrac: 0.22, r0: 0.20, depth: 5, kids: 2, spread: 0.78, rise: 0.0, outward: 0.45, lenRatio: 0.72, rRatio: 0.60, gnarl: 0.45, droop: 0.05, crownMid: 0.48, spray: 0.58, spraysPerTip: 7, bark: colTrunk }
-      : { ...leafP, H, stems: 2, stemLean: 0.22, trunkFrac: 0.36, r0: 0.115, depth: 5, kids: 2, spread: 0.55, rise: 0.22, outward: 0.25, lenRatio: 0.72, rRatio: 0.60, gnarl: 0.3, droop: 0.2, crownMid: 0.72, spray: 0.32, spraysPerTip: 9, bark: colTrunk }, rand);
-    extras.cardGeo = null; // individual leaves now everywhere (homepage and lab scene)
+    // the paint studios' trees (feature natives above): a gnarled multi-stem pōhutukawa with a crimson flowering
+    // dome and visible limbs; a kōwhai in leaf with fine drooping sprays. About 17k and 10k triangles (were 190k / 80k).
+    extras.useBarkTex = true; extras.canopy = true;
+    if (plant.archetype === 'pohutukawaTree') buildPohutukawa(b, H, W, rand, 0);
+    else buildKowhai(b, H, W, rand, 0);
   } else if (plant.archetype === 'cabbageTree') {
     buildCabbageTree(b, H, rand);
   } else if (plant.archetype === 'treeFern') {
-    // Ponga (Cyathea dealbata): real bark-textured fibrous trunk + 15 arching alpha-cut frond cards (emerald top + velvety silvery-white underside)
-    extras.useBarkTex = true;
-    const trunkH = H * 0.70, pts = [], rads = [], cols = [], darkT = colTrunk.clone().multiplyScalar(0.75);
-    for (let i = 0; i <= 14; i++) { const t = i / 14; pts.push(new THREE.Vector3(Math.sin(t * Math.PI) * 0.06, t * trunkH, Math.sin(t * Math.PI * 0.8) * -0.04)); rads.push((1 - t * 0.3) * 0.16 + (t < 0.12 ? (0.12 - t) * 0.24 : 0)); cols.push(i % 2 === 0 ? colTrunk : darkT); }
-    b.addProfileTube({ points: pts, radii: rads, colors: cols, radialSegs: 9, part: 0, tipStart: 0, tipEnd: 0.26, barkDisplacement: (i, a) => { const v = Math.sin(a * 6 + i * 1.45) * Math.cos(i * 2.2 - a * 3); return { dr: v * 0.015, shade: v < -0.15 ? 0.68 : 1.12 }; } });
-    const crown = pts[pts.length - 1];
-    const cTop = new THREE.Color('#244f1f'), cTip = new THREE.Color('#5f9440'), cUnder = new THREE.Color('#c9d3cc');
-    for (let f = 0; f < 16; f++) {
-      const yaw = (f / 16) * Math.PI * 2 + (rand() - 0.5) * 0.2, fl = W * 0.62 * (0.85 + rand() * 0.25);
-      buildFernFrond(b, crown, yaw, fl, 0.35 + (f % 3) * 0.18, cTop, cTip, cUnder, rand);
-    }
+    // Ponga (Cyathea dealbata), as in the paint studios: warm brown trunk crusted with old frond bases, a short skirt
+    // of dead fronds, an arching crown green above and silver beneath, koru at the centre
+    extras.useBarkTex = true; extras.canopy = true;
+    buildPonga(b, H, W, rand, 0);
   } else if (plant.archetype === 'nikauPalm') {
     const trunkH = H * 0.46, tPts = [], tR = [], tC = [];
     const cScar = new THREE.Color('#4f4940'), cBark = new THREE.Color('#7c7669'), cLich = new THREE.Color('#8e8f7b');
@@ -1086,11 +1364,8 @@ class CoastalPlantingEngine {
     this.speciesMeshes = new Map();
     const MAX_INST = 340;
 
+    // pōhutukawa, kōwhai and ponga are all geometry now (feature natives): only the toetoe plume keeps a card
     const cardTextures = {
-      kowhai: makeSprayAtlas('kowhai'),
-      pohutukawa: makeSprayAtlas('pohutukawa'),
-      ponga: makePongaFrondCardTex(false),
-      pongaUnder: makePongaFrondCardTex(true),
       toetoe: makeToetoePlumeCardTex()
     };
 
@@ -1141,7 +1416,9 @@ class CoastalPlantingEngine {
       mat.colorNode = Fn(() => {
         const hue = aVar.w;
         const shift = vec3(float(1).add(hue.mul(0.06)), float(1).add(hue.mul(0.03)), float(1).sub(hue.mul(0.05)));
-        const baseAO = mix(float(0.48), float(1.0), smoothstep(0.0, 0.42, aTip));
+        const deepAO = mix(float(0.48), float(1.0), smoothstep(0.0, 0.42, aTip));
+        // feature natives: the wood keeps its own colour (the deep root shading turned their trunks black)
+        const baseAO = built.canopy ? mix(deepAO, mix(float(0.8), float(1.0), smoothstep(0.0, 0.25, aTip)), float(1).sub(smoothstep(0.2, 0.6, aPart))) : deepAO;
         if (built.useBarkTex && barkTex) {
           const bUV = vec2(positionLocal.x.add(positionLocal.z).mul(2.4), positionLocal.y.mul(1.6));
           const barkSample = texture(barkTex, bUV).rgb;
@@ -1152,13 +1429,17 @@ class CoastalPlantingEngine {
         return aColor.mul(shift).mul(baseAO);
       })();
       mat.emissiveNode = Fn(() => {
-        const isFol = smoothstep(0.4, 0.85, aPart);
+        // feature natives: the glow is for leaves only (on the crimson brushes it read as salmon)
+        const isFol = built.canopy ? smoothstep(0.4, 0.85, aPart).mul(float(1).sub(smoothstep(1.5, 1.9, aPart))) : smoothstep(0.4, 0.85, aPart);
         const vDir = normalize(cameraPosition.sub(positionWorld));
         const back = pow(clamp(dot(vDir, sunDirU.negate()), 0.0, 1.0), float(2.8));
         const wrap = clamp(dot(normalWorld, sunDirU).mul(0.45).add(0.45), 0.0, 1.0);
         return aColor.mul(vec3(0.88, 0.96, 0.54)).mul(back.mul(0.14).add(wrap.mul(0.025)).mul(aTip.mul(0.65).add(0.35)).mul(isFol));
       })();
 
+      // feature natives: leaves lit from whichever side faces the camera (soft canopies, no black backs); the geometry
+      // normals already lean out of the crown
+      if (built.canopy) mat.normalNode = normalViewGeometry;
       const mesh = new THREE.InstancedMesh(geom, mat, MAX_INST);
       mesh.count = 0; mesh.castShadow = enableShadows; mesh.receiveShadow = true; mesh.frustumCulled = false;
       parent.add(mesh);
@@ -1969,7 +2250,7 @@ async function boot() {
   const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 820;
   const canvas = document.getElementById('stage-canvas');
   const QS = new URLSearchParams(location.search);
-  const renderer = new THREE.WebGPURenderer({ canvas, antialias: !isMobile, powerPreference: 'high-performance', forceWebGL: QS.has('webgl') });
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance', forceWebGL: QS.has('webgl') });
   // If the GPU device is lost, fall back to the poster rather than leaving a dark stage
   renderer.onDeviceLost = () => { document.getElementById('hero-poster')?.classList.remove('is-live'); };
   if (QS.has('clean')) document.documentElement.classList.add('shot-clean');
@@ -2076,9 +2357,9 @@ async function boot() {
   {
     const hazeTop = EMBED ? vec3(0.54, 0.66, 0.78) : vec3(0.80, 0.82, 0.84);
     const ridgeLayers = [
-      { r: 150, h: 10, base: -3.2, haze: 0.44, seed: 3.1, freq: 9 },
-      { r: 205, h: 16, base: -3.8, haze: 0.62, seed: 7.7, freq: 6 },
-      { r: 265, h: 24, base: -4.2, haze: 0.78, seed: 12.4, freq: 4 }
+      { r: 150, h: 10, base: -3.2, haze: 0.24, seed: 3.1, freq: 9 },
+      { r: 205, h: 16, base: -3.8, haze: 0.42, seed: 7.7, freq: 6 },
+      { r: 265, h: 24, base: -4.2, haze: 0.6, seed: 12.4, freq: 4 }
     ];
     for (const L of ridgeLayers) {
       const seg = 260, a0 = -Math.PI * 0.95, a1 = Math.PI * 0.15; // arc behind and to the sides of the pavilion
@@ -2102,7 +2383,7 @@ async function boot() {
         const g2 = uv();
         const crowns = mx_noise_float(vec3(positionWorld.x.mul(0.32), positionWorld.y.mul(0.55), positionWorld.z.mul(0.32))).mul(0.5).add(0.5);
         const fine = mx_noise_float(positionWorld.mul(1.5)).mul(0.5).add(0.5);
-        const bush = mix(vec3(0.05, 0.11, 0.06), vec3(0.18, 0.28, 0.14), crowns.mul(0.7).add(fine.mul(0.3)));
+        const bush = mix(vec3(0.03, 0.08, 0.035), vec3(0.15, 0.25, 0.1), crowns.mul(0.7).add(fine.mul(0.3)));   // deeper native-bush greens, less haze (9 Dec 2026)
         const lit = bush.mul(smoothstep(0.0, 1.0, g2.y).mul(0.55).add(0.72));
         const hz = float(L.haze).add(float(1.0).sub(g2.y).mul(0.10));
         return mix(lit, hazeTop, clamp(hz, 0.0, 0.88));
@@ -2306,7 +2587,8 @@ async function boot() {
 
   // r9 · Site set-out (journey embed): before the plan draws, the bare site is pegged out the way a builder would:
   // corner profile boards, string lines along the building lines, level bands on the pegs, a staff and a dumpy level.
-  // It stands up as the camera rises (s 0.145-0.195) and is struck as the slab comes up (s 0.262-0.312).
+  // It stands up as the garden chapter ends, so the architecture chapter never opens on bare lawn, and is struck
+  // once the walls are up. Timings live in BUILD_T below.
   let setout = null;
   if (EMBED) {
     const g = new THREE.Group(), GY = -0.35, o3 = new THREE.Object3D();
@@ -2993,7 +3275,7 @@ async function boot() {
     window.addEventListener('message', (e) => {
       if (e.origin !== location.origin || !e.data) return;
       if (e.data.type === 'assembl-house-t') { const v = Number(e.data.t); if (Number.isFinite(v)) targetScroll = Math.max(0, Math.min(1, v)); if (e.data.jump) smoothScroll = targetScroll; }
-      if (e.data.type === 'assembl-house-pause') embedPaused = !!e.data.paused;
+      if (e.data.type === 'assembl-house-pause') { const was = embedPaused; embedPaused = !!e.data.paused; if (was && !embedPaused) smoothScroll = targetScroll; }   // back from a pause: start where the page is, no catching up
       if (e.data.type === 'assembl-house-mood' && MOODS[e.data.mood]) {
         targetMood = e.data.mood;
         if (e.data.jump) {
@@ -3025,26 +3307,39 @@ async function boot() {
   const setBeat = (el, v) => { if (!el) return; const c = Math.max(0, Math.min(1, v)); el.style.opacity = c.toFixed(3); el.style.transform = `translate3d(0,${((1 - c) * 18).toFixed(1)}px,0)`; el.style.pointerEvents = c > 0.35 ? 'auto' : 'none'; };
 
   // === ASSEMBLY (journey embed): every piece of the house has its own staggered, eased move into place ===
+  // Everything here is a pure function of s (the page's scroll position), so it runs backwards exactly as it runs forwards.
+  // BUILD_T is the one timetable, in s. The page's build meter (journey2/journey.js, BUILD) reads the same numbers: change both.
+  // The stages overlap, so something is always moving: slab half down as the chapter opens (s 0.16), built by s 0.50.
+  const BUILD_T = { pegs: [0.075, 0.115], strings: [0.09, 0.13], plan: [0.10, 0.155], base: [0.115, 0.20], walls: [0.16, 0.35], strike: [0.28, 0.34], planOut: [0.31, 0.39], glass: [0.29, 0.41], roof: [0.35, 0.48], inside: [0.42, 0.50] };
   const easeIO = (t) => t * t * (3 - 2 * t);
+  const settle = (t) => 1 - Math.pow(1 - t, 3);   // glide in fast, settle slowly
   let assembly = null;
-  const makeAssembly = (group, mode, dist, key, spread = 0.62) => {
-    const kids = group.children.filter((c) => !c.isLight).map((c) => ({ o: c, p: c.position.clone(), sc: c.scale.clone(), k: key(c) }));
+  // spread: how far the pieces' starts are staggered across the stage (each piece then takes the remaining 1 - spread,
+  // so neighbours overlap). Pieces grow from nothing as they start to move, so none pops in whole.
+  const makeAssembly = (group, mode, dist, key, spread = 0.55) => {
+    const kids = [], known = new Set();
+    const add = (c, k) => { known.add(c); kids.push({ o: c, p: c.position.clone(), sc: c.scale.clone(), k, i: 1 }); };
+    for (const c of group.children) if (!c.isLight) add(c, key(c));
     kids.sort((a, b) => a.k - b.k);
-    const known = new Set(kids.map((c) => c.o));
     kids.forEach((c, i) => { c.i = kids.length > 1 ? i / (kids.length - 1) : 0; });
     return (T) => {
+      // pieces that load later (aquarium, Franklin) join as the last pieces of their stage
+      if (group.children.length > known.size) for (const o of group.children) if (!known.has(o) && !o.isLight) add(o, 1e9);
       for (const c of kids) {
-        const e = easeIO(rng(T, c.i * spread, c.i * spread + (1 - spread)));
-        c.o.visible = e > 0.004;
-        if (mode === 'grow') c.o.scale.copy(c.sc).multiplyScalar(Math.max(0.001, 0.35 + 0.65 * e));
-        else c.o.position.y = c.p.y + (mode === 'below' ? -1 : 1) * dist * (1 - e);
+        const x = rng(T, c.i * spread, c.i * spread + (1 - spread)), e = settle(x);
+        c.o.visible = x > 0.002;
+        if (!c.o.visible) continue;
+        if (mode === 'grow') c.o.scale.copy(c.sc).multiplyScalar(Math.max(0.001, e));
+        else {
+          c.o.position.y = c.p.y + (mode === 'below' ? -1 : 1) * dist * (1 - e);
+          // rising from under the ground hides itself; a piece landing from above grows as it comes down
+          if (mode === 'above') c.o.scale.copy(c.sc).multiplyScalar(Math.max(0.001, easeIO(rng(x, 0, 0.5))));
+        }
       }
-      // pieces that load later (aquarium, Franklin) appear with the finished house
-      for (const o of group.children) if (!known.has(o) && !o.isLight) o.visible = T > 0.85;
     };
   };
   const makeAssemblies = () => ({
-    base: makeAssembly(archBaseGroup, 'below', 1.4, (m) => m.position.z * -1, 0.5),
+    base: makeAssembly(archBaseGroup, 'below', 1.4, (m) => m.position.z * -1, 0.45),
     walls: makeAssembly(archWallsGroup, 'below', 3.6, (m) => m.position.x + m.position.z * 0.15),
     glass: makeAssembly(archGlassGroup, 'below', 3.4, (m) => m.position.x),
     roof: makeAssembly(archRoofGroup, 'above', 2.6, (m) => m.position.x + m.position.y * 0.4),
@@ -3067,8 +3362,24 @@ async function boot() {
   ] : [];
   let lastPinSent = 0;
 
+  // Journey embed: compile and upload every piece of the house, the set-out and the plan before the first frame. The page prewarms
+  // this scene while the visitor is still in the cave, so walls, glazing, roof and fit-out do not stall the build the
+  // first time each one comes into view. Compiled from the build vantage; visibility and camera are put back after.
+  if (EMBED) {
+    const was = [];
+    for (const g of [archBaseGroup, archWallsGroup, archGlassGroup, archRoofGroup, archInteriorGroup]) g.traverse((o) => { was.push([o, o.visible]); o.visible = true; });
+    if (setout) { was.push([setout.group, setout.group.visible]); setout.group.visible = true; }
+    was.push([floorPlan.mesh, floorPlan.mesh.visible]); floorPlan.mesh.visible = true;
+    const cp = camera.position.clone(), cq = camera.quaternion.clone();
+    camera.position.set(11.5, 7.4, 15.5 + (isPortrait() ? 13 : 0)); camera.lookAt(-1.0, 0.9, -1.2); camera.updateMatrixWorld();
+    // compile, then draw once (hidden: the page shows this frame only after the first real one) so textures and buffers upload too
+    try { await renderer.compileAsync(scene, camera); renderer.render(scene, camera); } catch { /* falls back to preparing each piece on first sight */ }
+    for (const [o, v] of was) o.visible = v;
+    camera.position.copy(cp); camera.quaternion.copy(cq); camera.updateMatrixWorld();
+  }
+
   renderer.setAnimationLoop(() => {
-    const dt = Math.min(0.05, clock.getDelta()), t = clock.getElapsedTime();
+    const rawDt = clock.getDelta(), dt = Math.min(0.05, rawDt), t = clock.getElapsedTime();
     // Pause live 3D rendering when tab is hidden or hero is scrolled off screen
     if ((document.hidden && firstFramePainted) || (EMBED ? (embedPaused && firstFramePainted) : window.scrollY > window.innerHeight * 5.2)) return;
     // Smoothly interpolate live lighting mood (Morning / Golden Hour / Dusk)
@@ -3102,18 +3413,21 @@ async function boot() {
     downlightMat.emissiveIntensity = 2.0 + dAmt * 3.5;
     if (yacht.setDusk) yacht.setDusk(dAmt);
 
-    smoothScroll += (targetScroll - smoothScroll) * (1 - Math.exp(-6.5 * dt));
+    // journey embed: follow the page's scroll closely and in real time (a slow frame still lands where the scroll is),
+    // so the build is tied to the scroll rather than trailing it; each piece's own easing gives the glide
+    smoothScroll += (targetScroll - smoothScroll) * (EMBED ? 1 - Math.exp(-10 * Math.min(0.25, rawDt)) : 1 - Math.exp(-6.5 * dt));
+    if (EMBED && Math.abs(targetScroll - smoothScroll) < 0.0004) smoothScroll = targetScroll;
     spx += (px - spx) * (1 - Math.exp(-4 * dt)); spy += (py - spy) * (1 - Math.exp(-4 * dt));
     camPath.getPointAt(smoothScroll, camPos); lookPath.getPointAt(smoothScroll, lookPos);
     if (isPortrait()) {
       camPos.z += 0.45;
     }
     if (EMBED) {
-      const low = 1 - rng(smoothScroll, 0.08, 0.24); camPos.y -= low * 1.55; lookPos.y += low * 0.25;
+      const low = 1 - rng(smoothScroll, 0.07, 0.20); camPos.y -= low * 1.55; lookPos.y += low * 0.25;
       // assembly vantage: an elevated three-quarter view that holds the whole house and pool while it goes up, drifting slowly
-      const bw = easeIO(rng(smoothScroll, 0.15, 0.25)) * (1 - easeIO(rng(smoothScroll, 0.55, 0.66)));
+      const bw = easeIO(rng(smoothScroll, 0.125, 0.215)) * (1 - easeIO(rng(smoothScroll, 0.55, 0.66)));
       if (bw > 0) {
-        const k = rng(smoothScroll, 0.2, 0.56), far = isPortrait() ? 13 : 0;
+        const k = rng(smoothScroll, 0.17, 0.56), far = isPortrait() ? 13 : 0;
         buildPos.set(11.5 - k * 3.2, 7.4 - k * 1.2 + far * 0.4, 15.5 - k * 1.5 + far);
         buildLook.set(-1.0, 0.9, -1.2);
         camPos.lerp(buildPos, bw); lookPos.lerp(buildLook, bw);
@@ -3131,7 +3445,7 @@ async function boot() {
       }
       // r9 · portrait: straight ahead is the bare house site and the frame is too narrow to hold the planting either side,
       // so through the garden chapter the phone view turns across the bloom bed to the pōhutukawa and kōwhai, on a wider lens
-      const gp = isPortrait() ? easeIO(rng(smoothScroll, 0.05, 0.115)) * (1 - easeIO(rng(smoothScroll, 0.175, 0.245))) : 0;
+      const gp = isPortrait() ? easeIO(rng(smoothScroll, 0.05, 0.115)) * (1 - easeIO(rng(smoothScroll, 0.115, 0.165))) : 0;
       if (gp > 0) { gardenLook.set(-7.2, 1.8, 12.6); lookPos.lerp(gardenLook, gp * 0.9); camPos.x += gp * 1.6; camPos.y += gp * 0.25; }
       const baseFov = isPortrait() ? 48 + 12 * gp : 38;
       const fov = baseFov + (60 - baseFov) * ww; // the cave's lens on the water, easing to the garden lens
@@ -3153,20 +3467,21 @@ async function boot() {
     if (s > 0.56) ensureFranklinLoaded();
     if (EMBED) {
       if (!assembly) assembly = makeAssemblies();
-      // plan lines draw on the site, the slab and deck rise, walls rise one by one, glazing slides in, the roof lands in a wave
+      // the site is pegged and strung, plan lines draw, the slab and deck rise, walls rise one by one, glazing slides in, the roof lands in a wave
+      const B = BUILD_T, st = (w) => rng(s, w[0], w[1]);
       if (setout) {
-        const up = easeIO(rng(s, 0.145, 0.195)), down = easeIO(rng(s, 0.262, 0.312)), v = up * (1 - down);
+        const up = easeIO(st(B.pegs)), down = easeIO(st(B.strike)), v = up * (1 - down);
         setout.group.visible = v > 0.003;
         setout.group.scale.y = Math.max(0.001, v);
-        setout.strGeo.setDrawRange(0, Math.floor(setout.count * rng(s, 0.17, 0.225) / 2) * 2);
+        setout.strGeo.setDrawRange(0, Math.floor(setout.count * st(B.strings) / 2) * 2);
         setout.strMat.opacity = 0.95 * (1 - down);
       }
-      const planDraw = rng(s, 0.2, 0.29);
+      const planDraw = st(B.plan), planOut = st(B.planOut);
       floorPlan.geo.setDrawRange(0, Math.floor(floorPlan.count * planDraw / 2) * 2);
-      floorPlan.mat.opacity = 0.95 * (1 - rng(s, 0.40, 0.48));
-      floorPlan.mesh.visible = planDraw > 0.001 && s < 0.48;
-      const baseT = rng(s, 0.27, 0.35);
-      assembly.base(baseT); assembly.walls(rng(s, 0.32, 0.45)); assembly.glass(rng(s, 0.41, 0.49)); assembly.roof(rng(s, 0.45, 0.55)); assembly.inside(rng(s, 0.50, 0.57));
+      floorPlan.mat.opacity = 0.95 * (1 - planOut);
+      floorPlan.mesh.visible = planDraw > 0.001 && planOut < 1;
+      const baseT = st(B.base);
+      assembly.base(baseT); assembly.walls(st(B.walls)); assembly.glass(st(B.glass)); assembly.roof(st(B.roof)); assembly.inside(st(B.inside));
       if (poolLid) poolLid.visible = baseT < 0.97;
     } else {
     const planAlpha = beatWin(s, 0.28, 0.34, 0.48, 0.54);

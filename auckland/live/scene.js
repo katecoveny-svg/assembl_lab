@@ -13,7 +13,8 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { sunPosition, AREA, ORIGIN, toWorld } from './transit.js';
 import { createFleet, createBeacons } from './vehicles.js?v=5e5a5ccf6f';
 import { createSuburbDetailManager } from './suburb-detail.mjs';
-import { createPhotoMeshController } from './photomesh-tiles.mjs';
+import { createPhotoMeshController } from './photomesh-tiles.mjs?v=20261209a';
+import { createLandmarks, bridgeDeckAt } from './landmarks.mjs?v=20261209c';
 
 const DATA = new URL('./data/', import.meta.url).href;
 const WM = AREA.maxX - AREA.minX, HM = AREA.maxY - AREA.minY, X0 = AREA.minX - ORIGIN.E, Z0 = ORIGIN.N - AREA.maxY; // world x, z of the north-west corner
@@ -446,6 +447,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     const ferry = Math.abs(bx+1756) < 2 && Math.abs(bz+382) < 3 && (h === 19 || h === 26);
     sight.add(pts,g+mh-2,g+h+(ferry && detailedFerry ? 22 : 0));
     if (ferry && detailedFerry) continue; // replace only the mapped shell and tower
+    if (h > 40 && Math.abs(bx + 2186.3) < 2 && Math.abs(bz - 215.6) < 2) continue; // Sky Tower parts: drawn once, by the landmark model (landmarks.mjs) or its mapped-parts fallback
     const facadeWall = ferry ? new T.Color('#b9935d') : wall;
     const facadeRoof = ferry ? new T.Color('#434039') : roof;
     const y0 = g + mh - (mh > 0 ? 0 : 2), y1 = g + h; // walls start 2 m below the grid ground so slopes do not show gaps
@@ -567,104 +569,36 @@ export async function createWorld(canvas, { phone = false, capture = false, time
   };
   const buildings = new T.Mesh(bGeo, bMat); buildings.castShadow = true; buildings.receiveShadow = true; buildings.name = 'buildings_OSM_render_height'; scene.add(buildings);
 
-  // ---------------------------------------------------------------- the Sky Tower from the lab's mapped parts (auckland/3d/skytower-parts.json)
-  try {
-    const st = await (await fetch('/auckland/3d/skytower-parts.json')).json(), s = st.scale || 3.255208333333333e-5;
-    const toM = (v) => v / s, g0 = (st.ground - 0.018) / s, parts = [];
-    for (const b of st.parts) {
-      const shape = new T.Shape(b.points.map(([x, z]) => new T.Vector2(toM(x), -toM(z))));
-      let g = new T.ExtrudeGeometry(shape, { depth: Math.max(0.5, b.height - b.minHeight), bevelEnabled: false, curveSegments: 6 }); g.rotateX(-Math.PI / 2); g.translate(0, g0 + b.minHeight, 0);
-      if (b.roofShape === 'pyramidal') g.scale(1, 1, 1);
-      parts.push({ g, b });
-    }
-    const shaftMat = new T.MeshStandardMaterial({ color: '#d4d2cc', roughness: 0.78, metalness: 0.04 });
-    const podGlassMat = new T.MeshStandardMaterial({ color: '#537286', roughness: 0.14, metalness: 0.42, envMapIntensity: 1.4 });
-    const collarMat = new T.MeshStandardMaterial({ color: '#cfd4d6', roughness: 0.36, metalness: 0.35 });
-    const mastMat = new T.MeshStandardMaterial({ color: '#dfe2e0', roughness: 0.32, metalness: 0.48 });
-    const tower = new T.Group(); tower.name = 'Sky_Tower_OSM_parts_unverified_heights';
-    for (const { g, b } of parts) {
-      const span = b.height - b.minHeight;
-      const isGlassPod = (b.minHeight >= 165 && b.minHeight <= 224 && span >= 4 && span <= 8 && b.points.length >= 30 && b.minHeight !== 179);
-      const isMast = b.minHeight >= 290 || (b.minHeight === 182 && b.height >= 285);
-      const isCollar = !isGlassPod && !isMast && b.minHeight >= 154;
-      const m = new T.Mesh(g, isGlassPod ? podGlassMat : isMast ? mastMat : isCollar ? collarMat : shaftMat);
-      m.castShadow = m.receiveShadow = true; tower.add(m);
-    }
-    scene.add(tower);
-  } catch { /* the tower is a nicety; the page works without it */ }
-
-  // ---------------------------------------------------------------- Auckland Harbour Bridge (Westhaven -> Northcote Point)
-  {
-    const south = toWorld(-36.8358, 174.7458), north = toWorld(-36.8261, 174.7462);
-    const midX = (south.x + north.x) * 0.5, midZ = (south.z + north.z) * 0.5;
-    const dx = north.x - south.x, dz = north.z - south.z;
-    const spanLen = Math.hypot(dx, dz), heading = Math.atan2(dx, dz);
-    const bridge = new T.Group(); bridge.name = 'Auckland_Harbour_Bridge';
-    bridge.position.set(midX, 0, midZ); bridge.rotation.y = heading;
-
-    const steelMat = new T.MeshStandardMaterial({ color: '#7d868c', roughness: 0.42, metalness: 0.52, envMapIntensity: 1.1 });
-    const deckMat = new T.MeshStandardMaterial({ color: '#4c5156', roughness: 0.82, metalness: 0.05 });
-    const pierMat = new T.MeshStandardMaterial({ color: '#9c9a92', roughness: 0.86, metalness: 0.02 });
-
-    // 8-lane gently arched roadway deck climbing to 43 m over the main navigation channel
-    const segs = 28, deckW = 24;
-    for (let i = 0; i < segs; i++) {
-      const t0 = i / segs, t1 = (i + 1) / segs, tm = (t0 + t1) * 0.5;
-      const z0 = (t0 - 0.5) * spanLen, z1 = (t1 - 0.5) * spanLen;
-      const y0 = 14 + Math.sin(t0 * Math.PI) * 29, y1 = 14 + Math.sin(t1 * Math.PI) * 29;
-      const segL = Math.hypot(z1 - z0, y1 - y0);
-      const deckSeg = new T.Mesh(new T.BoxGeometry(deckW, 2.8, segL + 0.6), deckMat);
-      deckSeg.position.set(0, (y0 + y1) * 0.5, (z0 + z1) * 0.5);
-      deckSeg.rotation.x = -Math.atan2(y1 - y0, z1 - z0);
-      deckSeg.castShadow = true; deckSeg.receiveShadow = true;
-      bridge.add(deckSeg);
-    }
-
-    // Concrete piers anchoring into the Waitematā seabed
-    for (const frac of [0.16, 0.33, 0.67, 0.84]) {
-      const pz = (frac - 0.5) * spanLen;
-      const py = 14 + Math.sin(frac * Math.PI) * 29;
-      for (const px of [-8.5, 8.5]) {
-        const pier = new T.Mesh(new T.BoxGeometry(3.4, py, 5.2), pierMat);
-        pier.position.set(px, py * 0.5 - 1.5, pz);
-        pier.castShadow = true; pier.receiveShadow = true;
-        bridge.add(pier);
+  // ---------------------------------------------------------------- landmark models: Auckland Harbour Bridge and Sky Tower (landmarks.mjs)
+  // Simplified models built in code, placed at mapped positions and real sizes; hidden while Google's photo city is drawn.
+  const landmarks = createLandmarks(scene, { groundAt, phone });
+  async function osmSkyTower() { // fallback when the Sky Tower model cannot load
+    try {
+      const st = await (await fetch('/auckland/3d/skytower-parts.json')).json(), s = st.scale || 3.255208333333333e-5;
+      const toM = (v) => v / s, g0 = (st.ground - 0.018) / s, parts = [];
+      for (const b of st.parts) {
+        const shape = new T.Shape(b.points.map(([x, z]) => new T.Vector2(toM(x), -toM(z))));
+        let g = new T.ExtrudeGeometry(shape, { depth: Math.max(0.5, b.height - b.minHeight), bevelEnabled: false, curveSegments: 6 }); g.rotateX(-Math.PI / 2); g.translate(0, g0 + b.minHeight, 0);
+        if (b.roofShape === 'pyramidal') g.scale(1, 1, 1);
+        parts.push({ g, b });
       }
-    }
-
-    // Iconic steel "coat-hanger" main navigation arch truss (244 m central span, 64 m peak)
-    const archSpan = spanLen * 0.29;
-    const archSteps = 18;
-    for (const side of [-8.8, 8.8]) {
-      for (let i = 0; i < archSteps; i++) {
-        const a0 = i / archSteps, a1 = (i + 1) / archSteps;
-        const az0 = (a0 - 0.5) * archSpan, az1 = (a1 - 0.5) * archSpan;
-        const ay0 = 38 + Math.sin(a0 * Math.PI) * 26, ay1 = 38 + Math.sin(a1 * Math.PI) * 26;
-        const chordL = Math.hypot(az1 - az0, ay1 - ay0);
-        const chord = new T.Mesh(new T.BoxGeometry(1.5, 1.8, chordL + 0.4), steelMat);
-        chord.position.set(side, (ay0 + ay1) * 0.5, (az0 + az1) * 0.5);
-        chord.rotation.x = -Math.atan2(ay1 - ay0, az1 - az0);
-        chord.castShadow = true;
-        bridge.add(chord);
-        if (i % 2 === 1 && i < archSteps - 1) {
-          const deckY = 14 + Math.sin((0.5 + (az0 / spanLen)) * Math.PI) * 29;
-          const hangerH = Math.max(2, ay0 - deckY);
-          const hanger = new T.Mesh(new T.BoxGeometry(0.65, hangerH, 0.65), steelMat);
-          hanger.position.set(side, deckY + hangerH * 0.5, az0);
-          bridge.add(hanger);
-        }
+      const shaftMat = new T.MeshStandardMaterial({ color: '#d4d2cc', roughness: 0.78, metalness: 0.04 });
+      const podGlassMat = new T.MeshStandardMaterial({ color: '#537286', roughness: 0.14, metalness: 0.42, envMapIntensity: 1.4 });
+      const collarMat = new T.MeshStandardMaterial({ color: '#cfd4d6', roughness: 0.36, metalness: 0.35 });
+      const mastMat = new T.MeshStandardMaterial({ color: '#dfe2e0', roughness: 0.32, metalness: 0.48 });
+      const tower = new T.Group(); tower.name = 'Sky_Tower_OSM_parts_unverified_heights';
+      for (const { g, b } of parts) {
+        const span = b.height - b.minHeight;
+        const isGlassPod = (b.minHeight >= 165 && b.minHeight <= 224 && span >= 4 && span <= 8 && b.points.length >= 30 && b.minHeight !== 179);
+        const isMast = b.minHeight >= 290 || (b.minHeight === 182 && b.height >= 285);
+        const isCollar = !isGlassPod && !isMast && b.minHeight >= 154;
+        const m = new T.Mesh(g, isGlassPod ? podGlassMat : isMast ? mastMat : isCollar ? collarMat : shaftMat);
+        m.castShadow = m.receiveShadow = true; tower.add(m);
       }
-    }
-    // Upper lateral wind-bracing crossbeams across the arch
-    for (const frac of [0.25, 0.4, 0.5, 0.6, 0.75]) {
-      const bz = (frac - 0.5) * archSpan;
-      const by = 38 + Math.sin(frac * Math.PI) * 26;
-      const brace = new T.Mesh(new T.BoxGeometry(18.2, 1.1, 1.1), steelMat);
-      brace.position.set(0, by, bz);
-      bridge.add(brace);
-    }
-    scene.add(bridge);
+      landmarks.group.add(tower);
+    } catch { /* the tower is a nicety; the page works without it */ }
   }
+  landmarks.ready.then(() => { if (!landmarks.has('skytower')) return osmSkyTower(); });
 
   // ---------------------------------------------------------------- vehicles, route line, stop marker
   const fleet = createFleet(scene), beacons = createBeacons(scene, 3500, phone);
@@ -765,7 +699,8 @@ export async function createWorld(canvas, { phone = false, capture = false, time
   function setVehicles(vs) { // [{id, mode, x, z, heading|null, colour}]
     const now = performance.now(), seen = new Set();
     for (const v of vs) {
-      seen.add(v.id); const y = v.mode === 'ferry' ? 0 : groundAt(v.x, v.z) + (v.mode === 'train' ? 0.3 : 0.05); // a bus over mapped water is on a bridge: keep it on the deck line, never under the ground
+      seen.add(v.id); let y = v.mode === 'ferry' ? 0 : groundAt(v.x, v.z) + (v.mode === 'train' ? 0.3 : 0.05); // a bus over mapped water is on a bridge: keep it on the deck line, never under the ground
+      if (v.mode === 'bus') { const deck = bridgeDeckAt(v.x, v.z); if (deck != null) y = Math.max(y, deck + 0.05); } // on the Harbour Bridge: on its roadway, not in the harbour
       const s = state.get(v.id);
       if (!s) { state.set(v.id, { ...v, y, fx: v.x, fz: v.z, fy: y, tx: v.x, tz: v.z, ty: y, t0: now, h: v.heading ?? 0 }); continue; }
       const moved = Math.hypot(v.x - s.tx, v.z - s.tz);
@@ -809,10 +744,11 @@ export async function createWorld(canvas, { phone = false, capture = false, time
 
   async function setPhotoMesh(enabled, opts = {}) {
     if (enabled) {
-      await photoMesh.enable(opts);
+      await photoMesh.enable(opts); // resolves only once Google's tiles are drawn (rejects on error/timeout), so our own city stays up until then
       ground.visible = false;
       buildings.visible = false;
       if (detailedFerry) detailedFerry.visible = false;
+      landmarks.group.visible = false; // Google's photo city has the real bridge and tower: never draw ours on top
       if (suburbDetail?.group) suburbDetail.group.visible = false;
       sea.position.y = -3; // Google's own photogrammetry carries the harbour surface; keep ours just under it
     } else {
@@ -820,6 +756,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
       ground.visible = true;
       buildings.visible = true;
       if (detailedFerry) detailedFerry.visible = true;
+      landmarks.group.visible = true;
       if (suburbDetail?.group) suburbDetail.group.visible = true;
       sea.position.y = 0;
     }
@@ -920,13 +857,13 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     renderer, scene, camera, controls, heightAt, isLand, setTime, setLightPreset, setVehicles, pick, screenOf, showRoute, showStop, flyTo, flyCinematic, stopFlight, views, setView,
     get flying() { return !!cinematic; },
     get sun() { return sunState; }, get frames() { return frames; }, set onFrame(f) { onFrame = f; },
-    setPhotoMesh, ground, buildings, phone,
+    setPhotoMesh, ground, buildings, landmarks: landmarks.group, landmarksReady: landmarks.ready, phone,
     addTick(f) { ticks.add(f); return () => ticks.delete(f); },
     get photoMeshActive() { return photoMesh.isActive(); },
     setPhotoCallbacks({ onAttribution, onStatus } = {}) { photoAttrCallback = onAttribution || null; photoStatusCallback = onStatus || null; },
     select(id) { selectedId = id; follow = id; busFollow = false; },
     unfollow() { follow = null; },
     setInset(px) { inset = Math.max(0, Math.round(px)); resize(); }, // keep the middle of the view above a bottom sheet
-    stats: () => ({ landmarkTris: detailedFerry?.userData.triangles || 0, landmarkBatches: detailedFerry?.children.length || 0, aerial: !!hasAerial.value, aerialDetail: aerialDetailReady, reflecting: reflected.value > 0, buildings: nb, groundVerts: gGeo.attributes.position.count, buildingTris: I.length / 3, drawCalls: renderer.info.render.calls, sun: sunNow }),
+    stats: () => ({ landmarkTris: detailedFerry?.userData.triangles || 0, landmarkBatches: detailedFerry?.children.length || 0, landmarks: { ...landmarks.stats, visible: landmarks.group.visible }, aerial: !!hasAerial.value, aerialDetail: aerialDetailReady, reflecting: reflected.value > 0, buildings: nb, groundVerts: gGeo.attributes.position.count, buildingTris: I.length / 3, drawCalls: renderer.info.render.calls, sun: sunNow }),
   };
 }

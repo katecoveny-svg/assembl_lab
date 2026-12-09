@@ -1,5 +1,5 @@
 {
-  "_about": "Curation for the lab catalogue (tools/catalogue/build.mjs). The inventory says what exists; this file says how each public tool is named and promised, in plain NZ English, and which pages stay off the front page and why. Keys are inventory paths. Order inside a group follows the order here. 'still' is a repo image used instead of the inventory screenshot (a cleaner render); 'still_fallback' is used only when the inventory has no screenshot yet. Status: live (ready to use, on real data or your own input), prototype (working, still being shaped), simulation (a model with fictional or example data).",
+  "_about": "Curation for the lab catalogue (tools/catalogue/build.mjs). The inventory says what exists; this file says how each public tool is named and promised, in plain NZ English, and which pages stay off the front page and why. Keys are inventory paths. Order inside a group follows the order here. 'still' is a repo image used instead of the inventory screenshot (a cleaner render); 'still_fallback' is used only when the inventory has no screenshot yet. Status: live (ready to use, on real data or your own input), prototype (working, still being shaped), simulation (a model with fictional or example data), concept (an imagined design, not a real place or product).",
   "groups": [
     {
       "id": "architecture",
@@ -67,15 +67,18 @@
       "archive": true
     },
     "plan-studio/twins/16a/index.html": {
-      "title": "Two timber homes, plan to twin",
-      "promise": "Walk two furnished timber homes built from their plans, check clearances and try finishes.",
-      "flagship": true,
-      "still": "lab/v3/img/tiles/16a-cutaway-r2.webp"
+      "exclude": "shown as the worked example inside Drop a plan, get a twin"
     },
     "plan-studio/twins/drop/index.html": {
       "title": "Drop a plan, get a twin",
       "promise": "Drop a plan PDF, IFC or GLB and get a furnished 3D house on real ground.",
-      "flagship": true
+      "flagship": true,
+      "also": [
+        {
+          "label": "See an example: two timber homes",
+          "path": "plan-studio/twins/16a/index.html"
+        }
+      ]
     },
     "architecture/nz-architecture-configurator.html": {
       "add": {
@@ -258,6 +261,28 @@
       "status": "prototype",
       "still": "matariki-sky/still-card.webp"
     },
+    "aquarium/index.html": {
+      "add": {
+        "group": "showpieces",
+        "offline_class": "bundleable"
+      },
+      "title": "Aquarium",
+      "promise": "A planted Iwagumi aquarium with a school of rummy-nose tetras: change the light, feed the fish, or just watch.",
+      "group": "showpieces",
+      "status": "prototype",
+      "still": "aquarium/still-card.webp"
+    },
+    "coast/mangawhai/index.html": {
+      "add": {
+        "group": "showpieces",
+        "offline_class": "needs-network"
+      },
+      "title": "Mangawhai coast: dunes and tara iti",
+      "promise": "An illustrative sand spit between surf and harbour: pīngao and spinifex dunes, wind and storm views, and tara iti behind a roped-off nesting area.",
+      "group": "showpieces",
+      "status": "simulation",
+      "still": "coast/mangawhai/card.webp"
+    },
     "moss-and-rain/index.html": {
       "title": "Why does moss turn green in the rain?",
       "promise": "Wet one patch of silvery moss, leave another dry and compare the leaf tips.",
@@ -270,16 +295,27 @@
       "promise": "Find your bus, train or ferry and see where it last reported, in 3D, before you leave.",
       "flagship": true
     },
+    "auckland/fireworks/index.html": {
+      "add": {
+        "group": "live-data",
+        "offline_class": "needs-network"
+      },
+      "title": "Auckland fireworks: where to watch",
+      "promise": "A simulated Sky Tower New Year show on the 3D city, and ten real places around the Waitematā to watch it from.",
+      "status": "simulation",
+      "still": "auckland/fireworks/card.webp"
+    },
     "waitemata-tides/index.html": {
       "title": "Waitematā tides",
-      "promise": "See when the harbour's tide turns, then sail a boat across the water at that height.",
-      "flagship": true
+      "promise": "The next high and low tide on the Waitematā, from LINZ predictions, with the bay drawn live at that height.",
+      "flagship": true,
+      "still": "waitemata-tides/media/still-card.webp"
     },
     "roof-solar/index.html": {
       "title": "Roof solar",
       "promise": "Move the sun across a mapped roof, see where shade falls and estimate what panels would make.",
       "flagship": true,
-      "still": "lab/v3/img/tiles/solar-plate.webp"
+      "still": "roof-solar/media/still-card.webp"
     },
     "auckland/index.html": {
       "title": "Auckland, understood",
@@ -608,6 +644,17 @@
     },
     "nz-planting-studio/assembl-landscape-pool-pro.html": {
       "exclude": "becoming a redirect to the Landscape & Pool Studio (studio-v9.2), listed once there"
+    },
+    "concepts/te-whai-sanctuary/index.html": {
+      "add": {
+        "group": "architecture",
+        "offline_class": "needs-network"
+      },
+      "title": "Te Whai Sanctuary (design concept)",
+      "promise": "An imagined overwater retreat in a Pēwhairangi cove: villas on a curved kwila boardwalk, in daylight or golden hour. Not a real resort.",
+      "group": "architecture",
+      "status": "concept",
+      "still": "concepts/te-whai-sanctuary/card.webp"
     }
   }
 }

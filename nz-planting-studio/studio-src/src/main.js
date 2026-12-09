@@ -20,6 +20,8 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 import { hooks } from './extras/hooks.js';
 import { initStudioExtras } from './extras/extrasUI.js';
+import { initPaintShowpiece } from './extras/paintShowpiece.js';
+import { SPECIES_ATLAS_MAP } from './geometry/photorealCards.js';
 
 const TERRAIN_SIZE = 34;
 const LINZ_KEY_STORAGE = "nz_studio_linz_api_key";
@@ -52,7 +54,10 @@ const state = {
 };
 async function init() {
   const agency = document.documentElement.classList.contains("agency-garden");
-  const forceWebGL = new URLSearchParams(location.search).get("renderer") === "webgl";
+  // Paint studios: WebGL 2 unless ?renderer=webgpu (on iPhones WebGPU drops a whole frame where WebGL skips one
+  // draw, and that path cannot be proved headless here)
+  const rendererParam = new URLSearchParams(location.search).get("renderer");
+  const forceWebGL = rendererParam === "webgl" || (document.documentElement.classList.contains("pui") && rendererParam !== "webgpu");
   let maxSamples = 16;
   if (!forceWebGL && navigator.gpu) {
     try {
@@ -229,7 +234,7 @@ async function init() {
     fenceType: "frameless_glass"
   });
   const heroEnv = new HeroEnvironmentEngine(scene, terrainEngine, sharedUniforms, normalTextures);
-  const grassField = new GrassFieldEngine(scene, terrainEngine, sharedUniforms, agency ? innerWidth < 640 ? 1600 : 3200 : 5500);
+  const grassField = new GrassFieldEngine(scene, terrainEngine, sharedUniforms, agency ? innerWidth < 640 ? 1600 : 3200 : document.documentElement.classList.contains("pui") ? (new URLSearchParams(location.search).get("quality") === "low" ? 6000 : 11000) : 5500);
   const birdFlock = new BirdFlockEngine(scene, agency ? 4 : 12);
   const stagePanel = document.getElementById("inspector-panel");
   function syncStageUI() {
@@ -1891,6 +1896,7 @@ async function init() {
       renderer.setSize(se_, Be_, false);
       camera.aspect = se_ / Be_;
       camera.updateProjectionMatrix();
+      engine.updateLOD(camera, true);
       renderer.render(scene, camera);
       const ht_ = document.createElement("canvas");
       ht_.width = se_;
@@ -2059,7 +2065,84 @@ async function init() {
   };
   // Homepage hero (?embed=hero): zero chrome, gentle orbit, and a ready message after the first frame.
   const heroEmbed = document.documentElement.classList.contains("hero-embed");
-  if (heroEmbed) {
+  const paintUI = document.documentElement.classList.contains("pui");
+  if (paintUI) {
+    // Paint studios (paint-studio.html): calm look, finished opening designs, bloom layer, ?embed=hero.
+    window.__nzStudio.scene = scene;
+    window.__nzStudio.renderer = renderer;
+    window.__nzStudio.sharedUniforms = sharedUniforms;
+    window.__nzStudio.swatch = (kind, id) => {
+      const tex = kind === "surface" ? surfaceTextures[id] : kind === "arch" ? archEngine[id] : null;
+      const img = tex?.image;
+      if (!img) return "";
+      try { if (img.toDataURL) { const c = document.createElement("canvas"); c.width = c.height = 160; c.getContext("2d").drawImage(img, 0, 0, 160, 160); return c.toDataURL("image/jpeg", 0.86); } } catch {}
+      return "";
+    };
+    window.__nzStudio.data = { NZ_COMPOSITIONS, NZ_PLANTS, NZ_SURFACES, NZ_GARDEN_PROPS, ARCH_PRESETS, CLADDING_FINISHES, NZ_POOL_PRESETS, POOL_FINISHES, FENCE_TYPES, SPECIES_ATLAS_MAP };
+    window.__nzStudio.showpiece = initPaintShowpiece({
+      scene, camera, controls, renderer, sharedUniforms, engine, propsEngine, archEngine, poolEngine, terrainEngine, deckContext, hooks, birdFlock, heroEnv,
+      setCamera: window.__nzStudio.setCamera,
+      rebuildShowcase: () => buildShowcaseNZGarden(engine, propsEngine)
+    });
+    // soft coastal sky (the panorama the homepage garden uses) instead of the analytic sky, and a low warm sun
+    const skyImg = new Image();
+    skyImg.onload = () => {
+      // a clear soft-blue sky with the panorama's clouds over it (the plain file reads washed-out at eye level)
+      const cv = document.createElement("canvas");
+      cv.width = skyImg.width; cv.height = skyImg.height;
+      const cx = cv.getContext("2d"), H = cv.height;
+      const gr = cx.createLinearGradient(0, 0, 0, H);
+      gr.addColorStop(0, "#2a5ea6"); gr.addColorStop(0.3, "#4a85c9"); gr.addColorStop(0.43, "#5e98d6"); gr.addColorStop(0.468, "#76a9dc"); gr.addColorStop(0.488, "#90b9df"); gr.addColorStop(0.5, "#a9c6de"); gr.addColorStop(0.53, "#9db6ae"); gr.addColorStop(1, "#8ba496");
+      cx.fillStyle = gr; cx.fillRect(0, 0, cv.width, H);
+      try {
+        const tmp = document.createElement("canvas"); tmp.width = cv.width; tmp.height = H;
+        const tx = tmp.getContext("2d"); tx.drawImage(skyImg, 0, 0, cv.width, H);
+        const src = tx.getImageData(0, 0, cv.width, Math.floor(H * 0.49)).data, dst = cx.getImageData(0, 0, cv.width, Math.floor(H * 0.49));
+        const d = dst.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const r = src[i], g = src[i + 1], b = src[i + 2], lum = (0.3 * r + 0.59 * g + 0.11 * b) / 255, sat = (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
+          const k = Math.min(1, Math.max(0, (lum - 0.7) / 0.2)) * Math.min(1, Math.max(0, 1 - sat * 2.2)) * 0.6;
+          d[i] += (250 - d[i]) * k; d[i + 1] += (247 - d[i + 1]) * k; d[i + 2] += (242 - d[i + 2]) * k;
+        }
+        cx.putImageData(dst, 0, 0);
+      } catch {}
+      const pano = surfaceTextures.lawn.clone();
+      pano.source = new surfaceTextures.lawn.source.constructor(cv);
+      pano.mapping = 303;
+      pano.repeat.set(1, 1);
+      pano.needsUpdate = true;
+      sky.visible = false;
+      scene.background = pano;
+      scene.backgroundIntensity = 0.92;
+      const env = pmremGenerator.fromEquirectangular(pano);
+      if (currentEnvRT) currentEnvRT.dispose();
+      currentEnvRT = env;
+      scene.environment = env.texture;
+      scene.environmentIntensity = 0.85;
+      document.documentElement.classList.add("pui-sky");
+    };
+    skyImg.src = new URL("./study-assets/coastal-sky.webp", location.href);
+    // warm, clear late-morning light from the north-east: lights the faces the cameras see
+    hooks.sun.push(() => {
+      if (state.modelStudioActive) return;
+      sunLight.color.setRGB(1, 0.89, 0.74);
+      sunLight.intensity = 3.25;
+      hemiLight.color.setRGB(0.83, 0.89, 1);
+      hemiLight.groundColor.setRGB(0.46, 0.43, 0.3);
+      hemiLight.intensity = 0.62;
+      fillLight.color.setRGB(1, 0.93, 0.86);
+      fillLight.intensity = 0.28;
+      if (scene.fog) { scene.fog.color.setRGB(0.64, 0.76, 0.87); scene.fog.near = 70; scene.fog.far = 300; }
+    });
+    document.getElementById("sun-slider").value = 9.8;
+    updateNZSun(9.8, false);
+    renderer.toneMappingExposure = 1.04;
+    if (new URLSearchParams(location.search).get("quality") === "low" || (heroEmbed && innerWidth < 700)) {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
+      sunLight.shadow.mapSize.setScalar(1024);
+    }
+  }
+  if (heroEmbed && !paintUI) {
     setTool("orbit");
     controls.autoRotate = !matchMedia("(prefers-reduced-motion: reduce)").matches;
     controls.autoRotateSpeed = 0.35;
@@ -2206,7 +2289,7 @@ async function init() {
     import("./agency-entry.mjs?v=continue-bed2");
   }
   renderer.setAnimationLoop(() => {
-    if (agencyGarden && (document.hidden || document.documentElement.hasAttribute("data-garden-idle"))) {
+    if ((agencyGarden || heroEmbed) && (document.hidden || document.documentElement.hasAttribute("data-garden-idle"))) {
       return;
     }
     const now = performance.now();
@@ -2277,6 +2360,7 @@ async function init() {
     birdFlock.update(dt);
     for (const fn of hooks.update) fn(dt);
     controls.update();
+    engine.updateLOD(camera);
     renderer.render(scene, camera);
     for (const fn of hooks.afterRender) fn();
   });

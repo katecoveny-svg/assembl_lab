@@ -1,0 +1,264 @@
+// The garden arrival (journey p 0.28 to 0.44): where the inlet meets the garden.
+// One landform carries the inlet's banks into the garden: a softly shaped shore with a small landing beach in front of
+// the path, coves either side, the bush banks easing down into planting, and sand that runs on under the water so the
+// shallows show the sunlit caustics through the inlet's clear water (world/inlet.js). The planting along the water and
+// in the beds is Kate's Aotearoa Garden Sandbox v3 (world/sandbox-flora.js), with its wind and sun-through shading.
+//
+// The ground is one mesh from the house garden (z 11) to the inlet banks (z 41), and it never hides, so the garden
+// under the house world's planting stays put in the later chapters. The house world's own ground (hero/scene.js, via
+// HOST.ground / HOST.headY / HOST.groundColor in showcase/tools/derive-house.mjs) follows the same landform and colour.
+import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
+import { floraVariants, FLORA } from './sandbox-flora.js?v=20261210st';
+const {
+  Fn, float, vec2, vec3, positionWorld, positionLocal, normalWorld, cameraPosition, mix, max, clamp, smoothstep, exp, pow, abs,
+  normalize, dot, sin, cos, select, mx_noise_float, mx_noise_vec3, mx_worley_noise_float, time, uv, attribute, transformNormalToView,
+} = THREE.TSL;
+
+export const WL = -0.56;
+// the house scene's lawn path line (hero/scene.js), carried on to the landing
+export const pathX = (z) => 0.35 + Math.sin(z * 0.16) * 0.72;
+export const Z0 = 11.0, Z1 = 41.0;   // the arrival ground's extent; the inlet banks mesh starts at Z1
+
+function hash(x, z) { const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return n - Math.floor(n); }
+function vnoise(x, z) {
+  const xi = Math.floor(x), zi = Math.floor(z); let xf = x - xi, zf = z - zi; xf = xf * xf * (3 - 2 * xf); zf = zf * zf * (3 - 2 * zf);
+  const a = hash(xi, zi), b = hash(xi + 1, zi), c = hash(xi, zi + 1), d = hash(xi + 1, zi + 1);
+  return (a + (b - a) * xf + (c - a) * zf + (a - b - c + d) * xf * zf) * 2 - 1;
+}
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const fbm2 = (x, z, o = 4) => { let a = 0.5, s = 0; for (let i = 0; i < o; i++) { s += a * vnoise(x, z); x *= 2.03; z *= 2.03; a *= 0.5; } return s; };
+const smax = (a, b, k) => { const h = Math.min(1, Math.max(0, 0.5 + 0.5 * (b - a) / k)); return a + (b - a) * h + k * h * (1 - h) * 0.5; };
+
+// where the water meets the land, as a z for each x: a landing beach in front of the path, coves either side,
+// then the shore swings back toward the harbour beyond the garden
+export function shoreZ(x) {
+  const ax = Math.abs(x);
+  return 33.4 - 3.3 * sstep(1.4, 7.2, ax) + 1.1 * sstep(7.2, 10.4, ax) - 12 * sstep(13, 24, ax)
+    + 0.8 * fbm2(x * 0.19 + 3.7, 1.3, 3) + 0.32 * Math.sin(x * 0.83 + 0.6) + 0.5 * Math.sin(x * 0.37 - 1.1);
+}
+// the house scene's garden swales (hero/scene.js groundHeight, journey layout) without the old straight drop into the water
+function baseSwale(x, z, drop) {
+  let y = -0.35; const gz = Math.min(1, Math.max(0, (z - 7.8) / 5.2));
+  y += gz * (Math.sin(x * 0.35 + z * 0.21) * 0.12 + Math.cos(z * 0.27 - x * 0.12) * 0.1);
+  if (drop) y -= Math.max(0, (z - 27.0) * 0.42);
+  if (x < -12.5) y -= Math.min(5.2, (-12.5 - x) * 0.48);
+  if (x > 16.5) y -= Math.max(0, (x - 16.5) * 0.32);
+  return y;
+}
+// the garden alone (no banks): beach, a low rise to the lawn, the shallows shelving off to the channel floor
+function gardenOnly(x, z) {
+  const d = shoreZ(x) - z, ax = Math.abs(x);
+  let g;
+  if (d >= 0) {
+    const land = WL + 0.04 + 0.32 * sstep(0, 3.4, d) + 0.05 * fbm2(x * 0.9, z * 0.9, 2) * sstep(0.6, 2.2, d);
+    g = land + (baseSwale(x, z, false) - land) * sstep(3.5, 10, d);
+  } else {
+    const e = -d;
+    g = Math.max(-3.2, WL + 0.04 - 0.17 * e - 0.05 * e * e + 0.06 * fbm2(x * 0.6, z * 0.6, 2) * sstep(0, 1.2, e));
+  }
+  // beyond the garden's width the house world's own falls to the harbour hold
+  return g + (baseSwale(x, z, true) - g) * sstep(11, 16, ax);
+}
+// the inlet banks (world/inlet.js bankRaw) ease down toward the house: full height from z 34, gone by z 25
+const bankFade = (z) => (1 - sstep(25, 34, z)) * 14;
+export function arrivalGround(x, z, bankRaw) {
+  const g = gardenOnly(x, z), b = bankRaw(x, z) - bankFade(z);
+  return smax(g, b, 1.4);
+}
+// how much of a point is garden (1) rather than the bush bank (0), for the colour
+export function gardenWeight(x, z, bankRaw) {
+  const g = gardenOnly(x, z), b = bankRaw(x, z) - bankFade(z);
+  return 1 - sstep(-0.5, 0.7, b - g);
+}
+
+// ---------------------------------------------------------------- colour
+// TSL: the garden ground (lawn path, bark mulch beds, beach sand, wet sand, the sand under the clear water with the
+// pool studio's Worley caustics). The lawn uses the house scene's own lawn colours so the two grounds meet unseen.
+export function makeGardenColor(ru) {
+  const f01 = (v) => v.mul(0.5).add(0.5);
+  // shore: distance inland from the waterline (m), where known (the arrival ground carries it per vertex)
+  return (p, n, shore = null) => {
+    const sunFace = clamp(dot(n, ru.sunDir).mul(0.55).add(0.55), 0.0, 1.0);
+    const lawn = mix(vec3(0.055, 0.125, 0.032), vec3(0.145, 0.255, 0.068), sunFace)
+      .mul(mx_noise_float(p.xz.mul(1.2)).mul(0.14).add(0.93))
+      .mul(mx_noise_float(p.xz.mul(14.0)).mul(0.09).add(0.96));
+    // bark mulch (the sandbox's beds): warm chips, darker between them, a little leaf litter
+    const chips = f01(mx_noise_float(p.xz.mul(9.0))), fine = f01(mx_noise_float(p.xz.mul(38.0)));
+    let mulch = mix(vec3(0.075, 0.05, 0.032), vec3(0.2, 0.135, 0.085), chips.mul(0.6).add(fine.mul(0.4)));
+    mulch = mix(mulch, vec3(0.16, 0.15, 0.07), smoothstep(0.72, 0.9, f01(mx_noise_float(p.xz.mul(3.1)))).mul(0.5));
+    mulch = mulch.mul(sunFace.mul(0.5).add(0.72));
+    // the path: a soft mown band along the house scene's path line, ragged at its edges
+    const px = float(0.35).add(sin(p.z.mul(0.16)).mul(0.72));
+    const edge = abs(p.x.sub(px)).add(mx_noise_float(p.xz.mul(0.8)).mul(0.45)).add(mx_noise_float(p.xz.mul(4.0)).mul(0.12));
+    const bed = smoothstep(1.35, 2.1, edge).mul(smoothstep(8.6, 10.2, p.z));
+    // patches of low groundcover (panakenake, moss) in the beds
+    const cover = smoothstep(0.58, 0.75, f01(mx_noise_float(p.xz.mul(0.9).add(7.0)))).mul(0.7);
+    let land = mix(lawn, mix(mulch, lawn.mul(vec3(0.85, 0.92, 0.75)), cover), bed);
+    // beach: fine grey-gold sand and shell grit from the waterline up the first few hand-widths
+    const grit = f01(mx_noise_float(p.xz.mul(26.0))), pebble = smoothstep(0.8, 0.95, f01(mx_noise_float(p.xz.mul(11.0))));
+    const sand = mix(vec3(0.42, 0.38, 0.31), vec3(0.66, 0.6, 0.49), sunFace).mul(grit.mul(0.16).add(0.9)).mul(float(1.0).sub(pebble.mul(0.35)));
+    if (shore) {
+      // a narrow strip of beach, wider at the landing in front of the path, its top edge ragged into the planting
+      const landing = smoothstep(2.6, 0.6, abs(p.x.sub(px)));
+      const sandK = smoothstep(float(1.0).add(landing.mul(1.1)), float(0.35).add(landing.mul(0.5)), shore.add(mx_noise_float(p.xz.mul(1.7)).mul(0.35)).add(mx_noise_float(p.xz.mul(6.0)).mul(0.1)));
+      land = mix(land, sand, sandK);
+      // wet sand just above the water, darker
+      land = mix(land, sand.mul(0.5), smoothstep(WL + 0.07, WL + 0.005, p.y).mul(sandK));
+    }
+    // under the water: the sand seen through clear water, the sun's caustics on it (lab pool studio caustics)
+    const depth = float(WL).sub(p.y);
+    // the pool studio's two drifting Worley layers (studio-src/src/extras/caustics.js), read as the bright net along the
+    // cell edges at a finer, real-pool scale, so the sand carries thin moving lines rather than blobs; faded with distance
+    const st = p.xz.mul(1.9);
+    const a = mx_worley_noise_float(vec3(st.x, st.y, time.mul(0.32))), b = mx_worley_noise_float(vec3(st.x.mul(1.37).add(3.1), st.y.mul(1.37).sub(1.7), time.mul(0.41).add(5.0)));
+    const ca = smoothstep(0.32, 0.78, a), cb = smoothstep(0.32, 0.78, b);
+    const caust = pow(ca.mul(cb), 1.6).mul(1.5).add(ca.add(cb).mul(0.12)).mul(smoothstep(26.0, 7.0, cameraPosition.sub(p).length()));
+    const att = exp(depth.mul(-0.6));
+    const uw = mix(vec3(0.018, 0.06, 0.06), sand.mul(vec3(0.36, 0.56, 0.5)).add(vec3(0.72, 0.93, 1.0).mul(caust).mul(0.5).mul(ru.day).mul(smoothstep(0.0, 0.2, depth))), att);
+    return mix(land, uw, smoothstep(0.0, 0.05, depth));
+  };
+}
+
+// ---------------------------------------------------------------- the ground mesh
+export function buildArrivalGround({ rig, low, stone, bankRaw }) {
+  const ru = rig.u, gardenColor = makeGardenColor(ru);
+  // same x spacing as the inlet banks (world/inlet.js) so the two meshes share their seam row at Z1
+  const NX = low ? 116 : 230, X1 = 120, PX = 1.9;
+  const zs = []; for (let z = Z0; z < Z1 - 1e-6; z += low ? 0.6 : 0.3) zs.push(z); zs.push(Z1);
+  const pos = [], gw = [], sh = [], idx = [];
+  for (const z of zs) for (let ix = 0; ix <= NX; ix++) {
+    const u = ix / NX * 2 - 1, x = Math.sign(u) * Math.pow(Math.abs(u), PX) * X1;
+    pos.push(x, arrivalGround(x, z, bankRaw), z); gw.push(gardenWeight(x, z, bankRaw)); sh.push(Math.max(-4, Math.min(8, shoreZ(x) - z)));
+  }
+  for (let iz = 0; iz < zs.length - 1; iz++) for (let ix = 0; ix < NX; ix++) { const a = iz * (NX + 1) + ix, b = a + NX + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aGarden', new THREE.Float32BufferAttribute(gw, 1)); g.setAttribute('aShore', new THREE.Float32BufferAttribute(sh, 1));
+  g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0 });
+  const wG = attribute('aGarden', 'float');
+  // the bush banks keep the inlet's stone shading; the garden part gets the garden colours
+  // (select, not only mix: where the stone shading has no meaning (flat garden ground) it can be NaN, and NaN times 0 is NaN)
+  const pure = wG.greaterThan(0.995);
+  const gcol = gardenColor(positionWorld, normalWorld, attribute('aShore', 'float'));
+  m.colorNode = select(pure, gcol, mix(stone.colorNode, gcol, wG));
+  m.normalNode = Fn(() => {
+    const p = positionWorld, n = normalWorld;
+    const gn = transformNormalToView(normalize(n.add(mx_noise_vec3(p.mul(3.0)).mul(0.08)).add(mx_noise_vec3(p.mul(11.0)).mul(0.05))));
+    return select(pure, gn, normalize(mix(stone.normalNode, gn, wG)));
+  })();
+  m.roughnessNode = Fn(() => {
+    const p = positionWorld;
+    const gr = mix(float(0.94), float(0.32), smoothstep(WL + 0.1, WL, p.y));
+    return select(pure, gr, mix(stone.roughnessNode, gr, wG));
+  })();
+  const ground = new THREE.Mesh(g, m); ground.name = 'gardenArrivalGround'; ground.receiveShadow = true;
+  return { ground, gardenColor, tris: idx.length / 3 };
+}
+
+// ---------------------------------------------------------------- the planting (Garden Sandbox v3)
+// the sandbox's foliage material: vertex colour with its warm lift of greens, wind that grows toward the leaf tips
+// (uv.y carries each part's wind weight), and sun showing through the leaves when you look toward the sun
+function floraMaterial(ru, bloom) {
+  const m = new THREE.MeshStandardNodeMaterial({ roughness: bloom ? 0.54 : 0.72, metalness: 0, side: THREE.DoubleSide });
+  const s = clamp(uv().y, 0.0, 1.2), i = s.mul(s);
+  const n = positionLocal.x.mul(0.72).add(positionLocal.z.mul(0.54));
+  const r = sin(time.mul(1.45).add(n)).mul(0.65).add(sin(time.mul(2.95).add(n.mul(1.85))).mul(0.35));
+  const a = float(0.02).add(r.mul(0.055)).mul(i), l = float(0.015).add(cos(time.mul(1.2).add(n.mul(1.3))).mul(0.038)).mul(i), c = abs(r).mul(-0.012).mul(i);
+  m.positionNode = positionLocal.add(vec3(a, c, l));
+  const u = attribute('color', 'vec3'), h = max(u.g.sub(max(u.r, u.b)), 0.0);
+  const col = vec3(u.r.add(h.mul(0.14)), u.g, u.b.mul(float(1.0).sub(h.mul(0.08))));
+  m.colorNode = col;
+  const V = normalize(cameraPosition.sub(positionWorld)), g = pow(max(dot(V, ru.sunDir.negate()), 0.0), 3.0);
+  m.emissiveNode = col.mul(vec3(1.12, 1.02, 0.72)).mul(g).mul(smoothstep(0.18, 1.0, s)).mul(bloom ? 0.34 : 0.24).mul(ru.day);
+  return m;
+}
+
+// layers by distance from the path; drifts of one species, as the sandbox's mixes plant them
+const LAYERS = {
+  edge: ['oioi', 'harakeke', 'harakeke', 'carex', 'toetoe', 'rengarenga', 'oioi', 'libertia'],
+  front: ['rengarenga', 'rengarenga', 'libertia', 'carex', 'chatham-fmn', 'dianella', 'hebe'],
+  mid: ['harakeke', 'harakeke', 'toetoe', 'toetoe', 'hebe', 'manuka', 'kakabeak', 'red-tussock'],
+  back: ['nikau', 'ti-kouka', 'puka', 'manuka', 'harakeke', 'kowhai', 'pohutukawa'],
+};
+export function plantArrival({ group, groundFn, rig, low }) {
+  let seed = 977; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const spots = new Map(), taken = [];
+  const cell = 0.5, grid = new Map(), key = (x, z) => `${Math.floor(x / cell)},${Math.floor(z / cell)}`;
+  const free = (x, z, rad) => {
+    const cx = Math.floor(x / cell), cz = Math.floor(z / cell), k = Math.ceil(1.6 / cell);
+    for (let i = -k; i <= k; i++) for (let j = -k; j <= k; j++) { const l = grid.get(`${cx + i},${cz + j}`); if (l) for (const [px, pz, pr] of l) if ((px - x) ** 2 + (pz - z) ** 2 < (pr + rad) ** 2) return false; }
+    return true;
+  };
+  const put = (sp, x, z, scale) => {
+    const f = FLORA[sp], rad = f.s * 0.3 * scale;
+    if (!free(x, z, rad)) return false;
+    const k = key(x, z); if (!grid.has(k)) grid.set(k, []); grid.get(k).push([x, z, rad]);
+    if (!spots.has(sp)) spots.set(sp, []);
+    spots.get(sp).push([x, z, scale, r() * Math.PI * 2, r() < 0.5 ? 0 : 1]); taken.push(sp);
+    return true;
+  };
+  const drift = (list, x, z, salt) => {
+    const v = (fbm2(x * 0.22 + salt, z * 0.22 - salt, 2) + 1) * 0.5;
+    const j = r() < 0.22 ? r() : v;
+    return list[Math.min(list.length - 1, Math.floor(j * list.length))];
+  };
+  const tries = low ? 2000 : 5200, cap = low ? 92 : 520;
+  // 1. along the water: rushes and flax right at the waterline, some standing in the shallows; the landing stays open
+  for (let t = 0; t < tries && taken.length < cap * 0.4; t++) {
+    const x = -12.5 + r() * 25, zsh = shoreZ(x), d = -0.7 + r() * 2.4, z = zsh - d;
+    if (Math.abs(x - pathX(zsh)) < 1.9) continue;
+    const y = groundFn(x, z); if (y < WL - 0.22 || y > WL + 0.9) continue;
+    const sp = d < 0.15 ? (r() < 0.55 ? 'oioi' : r() < 0.6 ? 'harakeke' : 'carex') : drift(LAYERS.edge, x, z, 1.3);
+    put(sp, x, z, 1.05 + r() * 0.4);
+  }
+  // 2. the beds either side of the path, front to back, from the house garden's beds down to the shore
+  for (let t = 0; t < tries * 2 && taken.length < cap; t++) {
+    const z = 20.5 + r() * 14.5, x = -12 + r() * 24, zsh = shoreZ(x);
+    if (z > zsh - 1.1) continue;
+    const off = Math.abs(x - pathX(z)); if (off < 1.75) continue;
+    const y = groundFn(x, z); if (y > 1.4) continue;
+    const layer = off < 2.9 ? LAYERS.front : off < 5.2 ? LAYERS.mid : LAYERS.back;
+    const sp = drift(layer, x, z, layer === LAYERS.front ? 4.1 : layer === LAYERS.mid ? 8.7 : 13.3);
+    // phones (0.7 M triangle budget): the lighter species only at the back
+    if (low && ['kowhai', 'pohutukawa', 'manuka', 'kakabeak', 'puka', 'nikau'].includes(sp)) continue;
+    put(sp, x, z, (layer === LAYERS.back ? 1.15 : 1.0) + r() * 0.35);
+  }
+  // 3. low groundcover between them, so the bark mulch shows only in glimpses (desktop)
+  if (!low) for (let t = 0; t < tries && taken.length < cap + 160; t++) {
+    const z = 21 + r() * 13, x = -11.5 + r() * 23, zsh = shoreZ(x);
+    if (z > zsh - 0.9 || Math.abs(x - pathX(z)) < 1.6) continue;
+    if (groundFn(x, z) > 1.2) continue;
+    put(drift(['carex', 'chatham-fmn', 'libertia', 'rengarenga', 'dianella'], x, z, 21.7), x, z, 0.85 + r() * 0.3);
+  }
+  // build: per species, two sandbox variants, foliage and bloom as instanced meshes sharing one set of matrices
+  const folMat = floraMaterial(rig.u, false), blmMat = floraMaterial(rig.u, true);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  let tris = 0, count = 0;
+  for (const [sp, list] of spots) {
+    const f = FLORA[sp], vars = floraVariants(sp, 2);
+    for (let v = 0; v < 2; v++) {
+      const mine = list.filter((s) => s[4] === v); if (!mine.length) continue;
+      const fg = vars[v].foliageGeo; fg.computeBoundingBox();
+      // the sandbox draws a seven-year garden at about the size of its sheet; mature homepage planting stands a little taller
+      const grow = Math.min(1.5, Math.max(1.0, f.h / Math.max(0.2, fg.boundingBox.max.y)));
+      const meshes = [new THREE.InstancedMesh(fg, folMat, mine.length)];
+      if (f.dec > (low ? 0.5 : 0.04)) {
+        const l = Math.pow(f.dec, 0.65), bg = vars[v].bloomGeo.clone();
+        bg.scale(0.45 + 0.55 * l, 0.25 + 0.75 * l, 0.45 + 0.55 * l); bg.computeBoundingSphere();
+        meshes.push(new THREE.InstancedMesh(bg, blmMat, mine.length));
+      }
+      mine.forEach(([x, z, s, rot], k) => {
+        const S = s * grow;
+        m4.compose(pv.set(x, groundFn(x, z) - 0.015, z), q.setFromAxisAngle(up, rot), sc.set(S, S, S));
+        for (const M of meshes) M.setMatrixAt(k, m4);
+      });
+      for (const M of meshes) {
+        M.name = `sandbox-${sp}-${v}${M.material === blmMat ? '-bloom' : ''}`; M.receiveShadow = true; M.castShadow = false; M.frustumCulled = false;
+        M.instanceMatrix.needsUpdate = true; group.add(M);
+        tris += (M.geometry.index.count / 3) * mine.length;
+      }
+      count += mine.length;
+    }
+  }
+  return { count, tris, species: [...spots.keys()] };
+}

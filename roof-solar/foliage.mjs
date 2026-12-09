@@ -212,7 +212,8 @@ export function drawCanopy(trees, hi, centre, toScene) {
   const stem = new T.CylinderGeometry(0.40, 1, 1, hi ? 6 : 5, 1).translate(0, 0.5, 0);
   const matrices = [], colours = [], sticks = [];
   const p = new T.Vector3(), s = new T.Vector3(), q = new T.Quaternion(), e = new T.Euler(), Y = new T.Vector3(0, 1, 0), v = new T.Vector3();
-  const hues = ["#6c8353", "#758c5b", "#5f7a4f", "#7d9360", "#879c67", "#678055", "#718961"].map((x) => new T.Color(x));
+  // soft New Zealand greens (olive, kānuka grey-green, deeper broadleaf), multiplied over the leaf atlas: calm, not neon
+  const hues = ["#a9b48f", "#b4bd98", "#9daa86", "#bcc3a0", "#a3ae8a", "#b0b894", "#98a582"].map((x) => new T.Color(x));
 
   function branch(a, b, w) {
     v.copy(b).sub(a);

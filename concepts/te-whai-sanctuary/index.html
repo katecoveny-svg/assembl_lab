@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#240B21">
+<title>Te Whai Sanctuary · a design concept · assembl lab</title>
+<meta name="description" content="A design concept in live 3D: imagined overwater villas along a curved kwila boardwalk in a Pēwhairangi (Bay of Islands) cove. Not a real or planned resort.">
+<link rel="icon" type="image/svg+xml" href="/lab/favicon.svg">
+<link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/lab/ui/assembl-lab.css">
+<link rel="stylesheet" href="./sanctuary.css?v=20261209a">
+<script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
+</head>
+<body>
+<div id="poster" class="poster" aria-hidden="true"></div>
+<canvas id="scene" tabindex="0" aria-label="A design concept in 3D: overwater villas along a curved boardwalk in a bush-lined cove. Drag to look around, pinch or scroll to zoom."></canvas>
+
+<header class="top">
+  <a class="brand" href="/">assembl <span>lab</span></a>
+  <h1>Te Whai Sanctuary</h1>
+  <p class="sim glass mono" title="An imagined design. Not a real or planned resort.">Design concept<span class="sim__more"> · not a real resort</span></p>
+</header>
+
+<section id="panel" class="glass glass-dense card-panel" aria-live="polite">
+  <button type="button" class="more" id="more" aria-expanded="false" aria-controls="panel-body"><span class="chap-k mono" id="p-k">The cove</span><span class="more__h" id="p-h">Villas over the sand shelf</span></button>
+  <div id="panel-body" class="panel-body">
+  <p class="chap-p" id="p-p">An imagined retreat in a Pēwhairangi cove: villas on a curved kwila boardwalk, bush and pōhutukawa behind.</p>
+  <details class="sources">
+    <summary>What is real here</summary>
+    <p>Te Whai Sanctuary is a design concept made in the assembl lab. It is not a real or planned resort, it takes no bookings, and it is not connected to any existing business. The cove, headland, island and bush are shaped in code and are not a surveyed place. Building over water in Pēwhairangi would need resource consents; nothing here says it could be built.</p>
+    <p>The villa is the lab's own Blender model. <a href="./SOURCE.md">How it is made</a>.</p>
+  </details>
+  </div>
+</section>
+
+<nav id="bar" class="glass bar" aria-label="Views and light">
+  <div class="chips" role="group" aria-label="Views">
+    <button type="button" class="chip" data-view="overview" aria-pressed="true"><span class="lg">The cove</span><span class="sm">Cove</span></button>
+    <button type="button" class="chip" data-view="villa" aria-pressed="false"><span class="lg">A villa</span><span class="sm">Villa</span></button>
+    <button type="button" class="chip" data-view="headland" aria-pressed="false"><span class="lg">From the headland</span><span class="sm">Headland</span></button>
+  </div>
+  <span class="sep" aria-hidden="true"></span>
+  <div class="chips" role="group" aria-label="Light">
+    <button type="button" class="chip chip--t" id="gold" aria-pressed="false"><span class="lg">Golden hour</span><span class="sm">Dusk</span></button>
+  </div>
+</nav>
+
+<p class="note">Drawn live in your browser. Not a photograph.</p>
+<noscript><p class="noscript glass">This page needs JavaScript for the 3D concept. The picture behind is a still from it.</p></noscript>
+<script type="module" src="./app.js?v=20261209a"></script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+/* assembl lab · coast and concept scenes (Mangawhai coast). Loaded after /lab/ui/assembl-lab.css and uses its tokens and
+   plum glass: deep plum #240B21, muted plum #654A4E, dusty rose #916A70, chalk #F5F1F2, paper #FFFDFB. The bright 3D scene
+   is the page; plum is only the chrome. Instrument Sans for words, IBM Plex Mono only for small labels. Touch targets 44 px. */
+@font-face { font-family: 'Instrument Sans'; src: url('/lab/v3/instrument.woff') format('woff'); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: 'IBM Plex Mono'; src: url('/lab/v3/plex-mono.woff2') format('woff2'); font-weight: 400 500; font-display: swap; }
+html, body { height: 100%; overflow: hidden; background: #dfe7ec; color: var(--chalk); }
+body { line-height: 1.4; }
+.mono { text-transform: none; letter-spacing: .02em; }
+.poster, #scene { position: fixed; inset: 0; width: 100%; height: 100%; }
+.poster { background: #dfe7ec center / cover no-repeat; background-image: url("./poster-wide.webp"); transition: opacity .9s ease; }
+@media (orientation: portrait) { .poster { background-image: url("./poster-tall.webp"); } }
+.poster.gone { opacity: 0; pointer-events: none; }
+#scene { display: block; touch-action: none; outline: none; opacity: 0; transition: opacity .9s ease; cursor: grab; }
+#scene.on { opacity: 1; }
+#scene:active { cursor: grabbing; }
+#scene:focus-visible { box-shadow: inset 0 0 0 2px var(--rose); }
+.glass { border-radius: 18px; }
+button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid #f5dbe4; outline-offset: 2px; }
+
+.top { position: fixed; z-index: 6; top: max(14px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); display: flex; align-items: center; gap: 12px; pointer-events: none; color: var(--plum); }
+.top a { pointer-events: auto; }
+.brand { font-weight: 650; font-size: 1.02rem; text-decoration: none; letter-spacing: -.01em; color: var(--plum); }
+.brand span { color: var(--rose); font-weight: 500; }
+.top h1 { margin: 0; font-size: 1.02rem; font-weight: 600; letter-spacing: -.01em; }
+.sim { margin: 0; padding: 5px 11px; border-radius: 999px; font-size: 11px; color: var(--chalk); pointer-events: auto; }
+
+.card-panel { position: fixed; z-index: 6; left: max(16px, env(safe-area-inset-left)); bottom: calc(max(34px, env(safe-area-inset-bottom) + 26px) + 70px); width: min(348px, calc(100vw - 32px)); padding: 15px 18px 12px; }
+.more { all: unset; display: block; box-sizing: border-box; width: 100%; cursor: default; }
+.more .chap-k { display: block; margin-bottom: 6px; }
+.more__h { display: block; margin: 0 0 6px; font-size: 20px; line-height: 1.15; letter-spacing: -.03em; font-weight: 600; color: var(--paper); }
+.chip .sm { display: none; }
+.storm-say { margin: 10px 0 0; font-size: 11px; line-height: 1.5; color: #f3d9c9; }
+.sources { margin: 10px 0 0; font-size: .76rem; color: rgba(245, 241, 242, .78); border-top: 1px solid rgba(245, 241, 242, .16); }
+.sources summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-weight: 500; color: var(--chalk); }
+.sources p { margin: 0 0 8px; line-height: 1.5; }
+.sources a { color: var(--paper); }
+
+.bar { position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); bottom: max(34px, calc(env(safe-area-inset-bottom) + 26px)); display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 999px; max-width: calc(100vw - 16px); }
+.chips { display: flex; gap: 4px; }
+.chip { all: unset; box-sizing: border-box; min-height: 44px; padding: 0 16px; border-radius: 999px; display: inline-flex; align-items: center; font-size: .9rem; font-weight: 500; color: var(--chalk); cursor: pointer; white-space: nowrap; transition: background .2s, color .2s; }
+.chip:hover { background: rgba(245, 241, 242, .12); }
+.chip[aria-pressed="true"] { background: var(--chalk); color: var(--plum); }
+.chip--t::before { content: ""; width: 7px; height: 7px; border-radius: 50%; margin-right: 8px; border: 1.5px solid currentColor; }
+.chip--t[aria-pressed="true"]::before { background: currentColor; }
+.chip--t[aria-pressed="true"] { background: rgba(245, 241, 242, .2); color: var(--paper); }
+.sep { width: 1px; height: 24px; background: rgba(245, 241, 242, .24); margin: 0 4px; }
+
+.note { position: fixed; z-index: 4; right: max(16px, env(safe-area-inset-right)); bottom: max(9px, env(safe-area-inset-bottom)); margin: 0; font-size: .68rem; color: rgba(36, 11, 33, .72); text-shadow: 0 1px 6px rgba(255, 255, 255, .7); }
+.noscript { position: fixed; z-index: 9; left: 16px; bottom: 60px; margin: 0; padding: 12px 16px; }
+
+body.still #scene { display: none; }
+body.nogl .bar .chips:last-child, body.nogl .sep { display: none; }
+body.bare .top, body.bare .card-panel, body.bare .bar { display: none; }
+
+@media (max-width: 760px) {
+  .top { gap: 9px; } .brand, .top h1 { font-size: .94rem; } .sim__more { display: none; } .sim { padding: 4px 9px; font-size: 10.5px; white-space: nowrap; }
+  .bar { left: 8px; right: 8px; transform: none; justify-content: space-between; gap: 2px; padding: 5px; overflow-x: auto; scrollbar-width: none; }
+  .chip { padding: 0 11px; font-size: .84rem; }
+  .chip--t::before { margin-right: 6px; }
+  .sep { margin: 0 2px; }
+  .card-panel { left: 8px; right: 8px; width: auto; bottom: calc(max(34px, env(safe-area-inset-bottom) + 26px) + 62px); padding: 12px 15px 6px; }
+  .chip .lg { display: none; } .chip .sm { display: inline; }
+  .card-panel { padding: 0; }
+  .more { cursor: pointer; padding: 11px 44px 11px 15px; position: relative; min-height: 44px; }
+  .more::after { content: ""; position: absolute; right: 18px; top: 50%; width: 7px; height: 7px; border-right: 1.5px solid var(--chalk); border-bottom: 1.5px solid var(--chalk); transform: translateY(-70%) rotate(-135deg); }
+  .more[aria-expanded="false"]::after { transform: translateY(-30%) rotate(45deg); }
+  .more .chap-k { margin-bottom: 2px; }
+  .more__h { font-size: 16px; margin: 0; }
+  .panel-body { padding: 0 15px 4px; }
+  .more[aria-expanded="false"] + .panel-body { display: none; }
+  .card-panel .chap-p { font-size: 13.5px; }
+  .note { left: 8px; right: auto; bottom: max(12px, env(safe-area-inset-bottom)); font-size: .62rem; }
+}
+@media (max-width: 380px) { .chip { padding: 0 9px; font-size: .8rem; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

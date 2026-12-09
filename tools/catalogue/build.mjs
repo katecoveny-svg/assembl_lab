@@ -245,7 +245,7 @@ export async function build(argv) {
   const data = {
     about: 'The one list of public assembl lab tools. Built by tools/catalogue/build.mjs from the tool inventory and tools/catalogue/overrides.json. Do not edit by hand.',
     generated: new Date().toISOString().slice(0, 10),
-    status: { live: 'Ready to use, on real data or your own input', prototype: 'Working, still being shaped', simulation: 'A model with fictional or example data' },
+    status: { live: 'Ready to use, on real data or your own input', prototype: 'Working, still being shaped', simulation: 'A model with fictional or example data', concept: 'An imagined design, not a real place or product' },
     groups: overrides.groups.map(({ id, name, lede, alias }) => ({ id, name, lede, ...(alias ? { alias } : {}) })),
     tools: out,
     archive,

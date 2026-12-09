@@ -264,13 +264,18 @@ const SHELL: Record<string, ShellDef> = {
   // deep (blackbird-like torso, depth about 0.55 of its length), a small rounded head on a short
   // visible neck, body held at about 44 degrees with the broad tail carried on in line below it.
   tui: { posture: 44, depth: 0.55, width: 0.8, headH: 0.74, headW: 0.84, headPitch: 6, neck: [0.1, 0.3], billDepth: 0.34, billDroop: 0.13, eye: 0.17, tailDroop: 52, tailShape: [1, 0.95], tailWidth: 0.25, heel: 22, cover: 0.34, toe: 0.74, torso: 1.06, crop: 1.04, crown: 1.06, neckPinch: 0.8, rumpTaper: 0.8, shoulder: 0.3, billProfile: 'honeyeater' },
-  korimako: { posture: 38, depth: 0.74, width: 0.84, headH: 0.84, headW: 0.86, headPitch: 4, neck: [0.12, 0.24], billDepth: 0.32, billDroop: 0.10, eye: 0.20, tailDroop: 24, tailShape: [0.96, 1], tailWidth: 0.20, heel: 28, cover: 0.48, toe: 0.70, crop: 1.12, crown: 1.18, neckPinch: 0.88, rumpTaper: 0.90, billProfile: 'honeyeater' },
+  // korimako: a slim honeyeater, longer than deep, with a flat throat (crop 1.12 and depth 0.74 rounded it off and bulged the throat)
+  korimako: { posture: 38, depth: 0.62, width: 0.82, headH: 0.8, headW: 0.86, headPitch: 4, neck: [0.12, 0.26], billDepth: 0.32, billDroop: 0.10, eye: 0.20, tailDroop: 24, tailShape: [0.96, 1], tailWidth: 0.20, heel: 28, cover: 0.42, toe: 0.70, shoulder: 0.1, crop: 1.0, crown: 1.08, neckPinch: 0.84, rumpTaper: 0.88, billProfile: 'honeyeater' },
   piwakawaka: { posture: 24, depth: 1.02, width: 0.92, headH: 1.08, headW: 0.94, headPitch: 0, neck: [0.02, 0.16], billDepth: 0.44, billDroop: 0.02, eye: 0.26, tailDroop: -24, tailShape: [1, 0.88], tailWidth: 0.18, heel: 20, cover: 0.56, toe: 0.70, torso: 1.24, crop: 1.24, crown: 1.28, neckPinch: 0.94, rumpTaper: 1.08, billProfile: 'flycatcher' },
-  tauhou: { posture: 40, depth: 0.88, width: 0.88, headH: 0.94, headW: 0.90, headPitch: 2, neck: [0.08, 0.22], billDepth: 0.34, billDroop: 0.06, eye: 0.24, tailDroop: 34, tailShape: [1, 1], tailWidth: 0.20, heel: 24, cover: 0.50, toe: 0.70, crop: 1.16, crown: 1.20, neckPinch: 0.90, rumpTaper: 0.96, billProfile: 'insectivore' },
+  // tauhou: small and compact but not a ball (depth 0.88 with crop 1.16 and crown 1.2 made it one)
+  tauhou: { posture: 40, depth: 0.74, width: 0.86, headH: 0.9, headW: 0.90, headPitch: 2, neck: [0.08, 0.24], billDepth: 0.34, billDroop: 0.06, eye: 0.24, tailDroop: 34, tailShape: [1, 1], tailWidth: 0.20, heel: 24, cover: 0.44, toe: 0.70, crop: 1.04, crown: 1.1, neckPinch: 0.86, rumpTaper: 0.92, billProfile: 'insectivore' },
   miromiro: { posture: 38, depth: 0.86, width: 0.94, headH: 1.14, headW: 0.98, headPitch: 0, neck: [0.04, 0.24], billDepth: 0.38, billDroop: 0.02, eye: 0.23, tailDroop: 26, tailShape: [1, 1], tailWidth: 0.20, heel: 24, cover: 0.48, toe: 0.75, crop: 1.22, crown: 1.28, neckPinch: 0.92, rumpTaper: 0.98, billProfile: 'insectivore' },
   toutouwai: { posture: 56, depth: 0.78, width: 0.86, headH: 0.96, headW: 0.90, headPitch: 0, neck: [0.08, 0.34], billDepth: 0.33, billDroop: 0.02, eye: 0.23, tailDroop: 56, tailShape: [1, 0.97], tailWidth: 0.20, heel: 16, cover: 0.20, toe: 0.72, crop: 1.18, crown: 1.24, neckPinch: 0.88, rumpTaper: 0.92, billProfile: 'insectivore' },
   hihi: { posture: 33, depth: 0.84, width: 0.86, headH: 0.86, headW: 0.88, headPitch: 1, neck: [0.10, 0.22], billDepth: 0.31, billDroop: 0.10, eye: 0.19, tailDroop: 24, tailShape: [1, 0.95], tailWidth: 0.19, heel: 28, cover: 0.48, toe: 0.70, crop: 1.16, crown: 1.20, neckPinch: 0.88, rumpTaper: 0.94, billProfile: 'honeyeater' },
-  kereru: { posture: 46, depth: 0.84, width: 1.02, headH: 0.88, headW: 0.84, headPitch: 6, neck: [0.10, 0.52], billDepth: 0.46, billDroop: 0.14, eye: 0.15, tailDroop: 48, tailShape: [0.94, 1], tailWidth: 0.22, heel: 20, cover: 0.68, toe: 1.0, shoulder: 0.34, crop: 1.38, crown: 1.14, neckPinch: 0.74, rumpTaper: 0.94, billProfile: 'pigeon' },
+  // kererū: plump but defined. The breast is full high on the chest and tucks in toward the vent (crop 1.38 and
+  // depth 0.84 made a white balloon that sagged over the feet); the feet show below the belly (cover 0.68 hid
+  // them); a short, visible neck under a small head.
+  kereru: { posture: 52, depth: 0.64, width: 0.98, headH: 0.8, headW: 0.84, headPitch: 4, neck: [0.0, 1.02], billDepth: 0.46, billDroop: 0.14, eye: 0.15, tailDroop: 48, tailShape: [0.94, 1], tailWidth: 0.22, heel: 20, cover: 0.1, toe: 1.0, shoulder: 0.16, crop: 1.12, crown: 1.06, neckPinch: 0.5, rumpTaper: 0.84, billProfile: 'pigeon' },
 };
 
 // ---------------------------------------------------------------------------------------
@@ -555,9 +560,10 @@ export const KERERU: Species = measured('kereru', SHELL.kereru, {
     wingCovert: look({ width: 0.032, aspect: 2.3, rowStep: 0.4, tilt: 7, lift: 0, round: 0.8, loose: 0.22, fuzz: 0, base: 0x1a2614, tip: 0x34481e, iri: 0x5a9a3a, iriGraze: 0x9a6a2a, iriStrength: 0.45, iriPower: 6, sparkle: 0.4 }),
   },
   tracts: coat([
-    // the green bib ends in a clean line across the breast
-    { name: 'breast', look: 'breast', region: { kind: 'band', s: [4.75, 6.4], phi: [0, 0.5], soft: 0.05 } },
-    { name: 'belly', look: 'belly', region: { kind: 'band', s: [0, 4.75], phi: [0, 0.5], soft: 0.05 } },
+    // the green bib covers the throat and upper breast and ends in a clean line across the chest; the white
+    // reaches round the flanks to the folded wing (it stopped at 4.75, leaving the bib a thin cap on the neck)
+    { name: 'breast', look: 'breast', region: { kind: 'band', s: [4.05, 6.6], phi: [0, 0.56], soft: 0.04 } },
+    { name: 'belly', look: 'belly', region: { kind: 'band', s: [0, 4.05], phi: [0, 0.56], soft: 0.04 } },
   ]),
   wing: { ...base.wing, color: 0x1e2a16, sheen: 0x4a7a3a },
   tail: { ...base.tail, rectrices: 6, color: 0x2a2018 },

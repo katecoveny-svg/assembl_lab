@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>assembl. Tangible AI, Architecture & Landscape 3D Solutions for Aotearoa</title>
+  <meta name="description" content="assembl builds tangible AI business solutions for Aotearoa: strategy, agent-ready digital journeys, and interactive 3D tools for architecture, landscape design and pools." />
+  <meta name="theme-color" content="#0b0609" />
+  <link rel="icon" type="image/png" href="/pavilion/assets/brand-favicon.png" />
+  <meta property="og:image" content="/img/og.jpg" />
+  <link rel="canonical" href="https://www.assembl.co.nz/" />
+  <link rel="preload" as="image" href="/showcase/stills/cave-wide.webp" fetchpriority="high" />
+  <link rel="modulepreload" href="/showcase/main.js?v=20261210st" />
+  <link rel="modulepreload" href="/pavilion/vendor/three.webgpu.min.js" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="/showcase/showcase.css?v=20261210st" />
+  <script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+  <a class="skip" href="#ask">Skip the 3D journey</a>
+
+  <header class="topbar">
+    <a class="brand glass" href="/" aria-label="assembl home">assembl</a>
+    <a class="nav-cta glass" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a>
+  </header>
+
+  <!-- One canvas, one renderer, one camera. A still stands in until the first frame is drawn, and is all there is with
+       reduced motion or without WebGL (one still per beat). -->
+  <div class="stage" aria-hidden="true">
+    <canvas id="world"></canvas>
+    <div class="stills" id="stills">
+      <img class="still on" data-from="0" src="/showcase/stills/cave-wide.webp" alt="" fetchpriority="high" decoding="async" />
+    </div>
+    <div class="vignette" id="vignette"></div>
+    <div class="scrim" id="scrim"></div>
+  </div>
+
+  <!-- The journey's words. No cards: the title is centred over the opening and clears as the camera moves in; each
+       chapter is a few lines of kinetic type in a quiet corner, its words moving in and out with the scroll
+       (world/journey.js BEATS sets where; main.js sets how), and a small link to the working lab tool it came from. -->
+  <div class="panels" id="panels">
+    <section class="hero" data-beat="cave" data-rail="Glow-worm caves">
+      <h1 class="title" aria-label="assembl what’s possible."><span class="t1" data-split>assembl</span><span class="t2" data-split>what’s possible.</span></h1>
+      <p class="sub">Strategy, digital journeys and interactive 3D tools for Aotearoa businesses, built to show what you sell before it’s built.</p>
+      <p class="sub-acts"><a class="tlink" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a><span class="mono hint">Scroll to travel</span></p>
+    </section>
+    <section class="kin" data-beat="titiwai">
+      <p class="mono k"><span>01</span> Showpieces</p>
+      <h2 class="lines"><span class="ln" data-split>Titiwai, lit only</span><span class="ln" data-split>by glow-worms.</span></h2>
+      <a class="tool mono" href="https://lab.assembl.co.nz/nz-planting-studio/waitomo-glowworm-caves">Open the glow-worm cave <i>→</i></a>
+    </section>
+    <section class="kin wide" data-beat="daylight">
+      <h2 class="lines big"><span class="ln" data-split>Show what you sell</span><span class="ln" data-split>before it’s built.</span></h2>
+    </section>
+    <section class="kin" data-beat="garden" data-rail="Landscape &amp; pools">
+      <p class="mono k"><span>02</span> Landscape, planting &amp; pools</p>
+      <h2 class="lines"><span class="ln" data-split>Gardens, planting and</span><span class="ln" data-split>pools in live 3D.</span></h2>
+      <p class="say">Lay out native planting, decks and pools on the real site, with indicative NZ pricing as you design.</p>
+      <a class="tool mono" href="https://lab.assembl.co.nz/nz-planting-studio/assembl-aotearoa-garden-sandbox-v3">Open the garden sandbox <i>→</i></a>
+    </section>
+    <section class="kin" data-beat="arch" data-rail="Architecture">
+      <p class="mono k"><span>03</span> Architecture</p>
+      <h2 class="lines"><span class="ln" data-split>From plans to a place</span><span class="ln" data-split>you can walk through.</span></h2>
+      <p class="say">Send a floor-plan PDF, Revit export or IFC file and we place the building on its real New Zealand site.</p>
+      <p class="build mono" aria-hidden="true"><span class="bar"><i id="build-bar"></i></span><span id="build-step">Set-out</span><span id="build-pct">0%</span></p>
+      <a class="tool mono" href="https://lab.assembl.co.nz/plan-studio/twins/drop/">Drop a plan, get a twin <i>→</i></a>
+    </section>
+    <section class="kin right" data-beat="inside" data-rail="Walk-throughs">
+      <p class="mono k"><span>04</span> Interiors &amp; walk-throughs</p>
+      <h2 class="lines"><span class="ln" data-split>Step inside before</span><span class="ln" data-split>a nail is driven.</span></h2>
+      <p class="say">Clients walk the rooms in any browser or phone, from one link you share.</p>
+      <a class="tool mono" href="https://lab.assembl.co.nz/nz-planting-studio/paint-studio.html?studio=architecture">Open the architecture studio <i>→</i></a>
+    </section>
+    <section class="kin compact" data-beat="detail" data-rail="Craft &amp; detail">
+      <p class="mono k"><span>05</span> Craft &amp; live detail</p>
+      <h2 class="lines"><span class="ln" data-split>Every finish and living</span><span class="ln" data-split>detail, assembled.</span></h2>
+      <p class="say">From bespoke interiors to a living aquascape, each detail is modelled and moving.</p>
+    </section>
+    <section class="kin" data-beat="sky" data-rail="Matariki">
+      <p class="mono k"><span>06</span> Showpieces</p>
+      <h2 class="lines"><span class="ln" data-split>Matariki, rising</span><span class="ln" data-split>over Aotearoa.</span></h2>
+      <p class="say">Real star catalogues, drawn live in your browser, for places and nights across Aotearoa.</p>
+      <a class="tool mono" href="https://lab.assembl.co.nz/matariki-sky/">Open the Matariki sky <i>→</i></a>
+    </section>
+
+    <!-- The landing: what should we assembl? (Kate, 8 Dec 2026). The chips and the words go into the email. -->
+    <form class="ask" id="ask" data-beat="ask" action="mailto:assembl@assembl.co.nz" method="get" aria-labelledby="ask-h">
+      <h2 id="ask-h">What should we <span>assembl</span>?</h2>
+      <p>Tell us what you want to make possible.</p>
+      <div class="chips" role="group" aria-label="What should we assembl">
+        <button type="button" class="chip-btn" aria-pressed="false">A garden</button>
+        <button type="button" class="chip-btn" aria-pressed="false">A house</button>
+        <button type="button" class="chip-btn" aria-pressed="false">A configurator</button>
+        <button type="button" class="chip-btn" aria-pressed="false">A showpiece</button>
+        <button type="button" class="chip-btn" aria-pressed="false">Something else</button>
+      </div>
+      <label class="field"><span class="sr">In your words</span><input id="ask-text" name="words" type="text" maxlength="240" autocomplete="off" placeholder="Or say it in a few words" /></label>
+      <button class="btn btn-big" type="submit">Start a project</button>
+    </form>
+  </div>
+
+  <p class="small mono live-label" id="live-label">Drawn live in your browser. Not a photograph.</p>
+  <p class="small mono credit" id="credit-tank">Aquarium: stones, plants and fish modelled in code</p>
+  <p class="small mono credit" id="credit-sky">Stars: HYG v4.4 and Gaia DR3, CC BY-SA</p>
+
+  <nav class="rail" id="rail" aria-label="What assembl offers"></nav>
+  <div class="progress" aria-hidden="true"><i id="progress"></i></div>
+
+  <!-- the scroll track: the journey is a function of how far down this the page is -->
+  <div class="track" id="track"></div>
+  <footer class="foot mono">
+    <span>© 2026 assembl · Tāmaki Makaurau, Aotearoa</span>
+    <span><a href="/work/">What we do</a><a href="/privacy/">Privacy</a></span>
+  </footer>
+
+  <script type="module" src="/showcase/main.js?v=20261210st"></script>
+</body>
+</html>

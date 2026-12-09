@@ -4,7 +4,7 @@ import * as X from './transit.js';
 import { nearbyStops, readSavedStops } from './passenger.js';
 import { SCHOOL_ROUTES, AT_SCHOOL_TIMETABLE } from './at-school-routes.js';
 import { statusColour } from './status.js';
-import { checkCloudflareTilesProxy } from './photomesh-tiles.mjs';
+import { checkCloudflareTilesProxy } from './photomesh-tiles.mjs?v=20261209a';
 import { createLidarIntro } from './lidar-intro.mjs';
 import { heroPose, HERO_EMBED_ORIGIN_OK } from './hero-path.mjs';
 
@@ -37,6 +37,8 @@ const S = { index: null, shapes: null, positions: null, posSource: 'live', posEr
 
 // ------------------------------------------------------------------------------------------------ start
 const canvas = $('#scene');
+// The credits, Google's attribution and the footer share one bottom stack on phones; its height drives what sits above it, so they can never overlap.
+{ const stack = document.getElementById('bstack'); if (stack) { const sync = () => document.documentElement.style.setProperty('--stack-h', stack.offsetHeight + 'px'); sync(); if (window.ResizeObserver) new ResizeObserver(sync).observe(stack); addEventListener('resize', sync); } }
 const [routesJson, stopsJson] = await Promise.all([fetch(DATA + 'routes.json').then((r) => r.json()), fetch(DATA + 'stops.json').then((r) => r.json())]);
 S.index = X.buildIndex(routesJson, stopsJson, SCHOOL_ROUTES); S.gtfs = routesJson;
 const mode = qs.get('view');
@@ -48,7 +50,7 @@ switchView.href = alternate.href;
 switchView.textContent = listOnly ? 'Open 3D city' : 'Use list view';
 document.body.classList.toggle('list-only', listOnly);
 if (!listOnly) try {
-  const { createWorld } = await import('./scene.js?v=20261206b');
+  const { createWorld } = await import('./scene.js?v=20261209c');
   S.world = await createWorld(canvas, { phone, capture: qs.has('capture'), timeMs: skyMs });
   window.liveWorld = S.world;
 } catch (e) { console.error(e); document.body.classList.add('list-only'); switchView.textContent = 'Retry 3D city'; alternate.searchParams.set('view', '3d'); switchView.href = alternate.href; $('#detail').innerHTML = `<p class="note warn">The 3D city could not start in this browser (${esc(e.message)}). The search and lists below still work.</p>`; }
@@ -388,7 +390,7 @@ function renderTruth() {
 }
 function gtfsSpan() { const f = (d) => d && /^\d{8}$/.test(d) ? new Intl.DateTimeFormat('en-NZ', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }).format(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8))) : ''; return S.gtfs?.feedStart ? `${f(S.gtfs.feedStart)} to ${f(S.gtfs.feedEnd)}` : ''; }
 function sourcesHtml(pos, del) {
-  return `<b>Where this comes from.</b> ${esc(pos)}. ${esc(del)}${S.atLive.state === 'on' ? '' : ' (at-live is not switched on)'}. Routes, stops and route lines: Auckland Transport GTFS, timetable ${esc(gtfsSpan())}. School route 413 also uses the separate AT school timetable. Other school numbers may be indexed from exact live feed route IDs, without a schedule or route line. Contains Auckland Transport data, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. <br><b>Static waterfront photography.</b> Auckland 0.075 m Urban Aerial Photos (2024–2025), Survey capture range: February 2024 to March 2025; exact flight days not supplied in these tiles’ metadata. Accessed 25 Nov 2026 from <a href="https://registry.opendata.aws/nz-imagery/">New Zealand Imagery</a>, licensed by Auckland Council for re-use under CC BY 4.0. A cropped, downsampled visual layer, not live imagery or measured façades.<br><b>Ferry Building detail.</b> Model aligned to the OSM footprint. Roof heights cross-checked with <a href="https://data.linz.govt.nz/">LINZ Data Service</a> Auckland Part 1 2024 LiDAR licensed by Auckland Council, CC BY 4.0. The façade is inferred, not surveyed. Masonry and terracotta textures adapted from <a href="https://commons.wikimedia.org/wiki/File:Auckland_Ferry_Terminal_from_Harbour.jpg">Alexander Klink’s 2006 photo</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.<br><b>Terrain and model.</b> Ground heights: LINZ 8 m DEM via AWS Terrain Tiles, CC BY 4.0 (underlying data © RSHL). Land, water, roads and buildings: © OpenStreetMap contributors, ODbL 1.0, via OpenFreeMap. Building heights are OSM heights or levels where mapped, otherwise a 5 m default. Weather: Open-Meteo, modelled. Vehicles are drawn in code at typical sizes; they are not the actual vehicle.`;
+  return `<b>Where this comes from.</b> ${esc(pos)}. ${esc(del)}${S.atLive.state === 'on' ? '' : ' (at-live is not switched on)'}. Routes, stops and route lines: Auckland Transport GTFS, timetable ${esc(gtfsSpan())}. School route 413 also uses the separate AT school timetable. Other school numbers may be indexed from exact live feed route IDs, without a schedule or route line. Contains Auckland Transport data, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. <br><b>Static waterfront photography.</b> Auckland 0.075 m Urban Aerial Photos (2024–2025), Survey capture range: February 2024 to March 2025; exact flight days not supplied in these tiles’ metadata. Accessed 25 Nov 2026 from <a href="https://registry.opendata.aws/nz-imagery/">New Zealand Imagery</a>, licensed by Auckland Council for re-use under CC BY 4.0. A cropped, downsampled visual layer, not live imagery or measured façades.<br><b>Ferry Building detail.</b> Model aligned to the OSM footprint. Roof heights cross-checked with <a href="https://data.linz.govt.nz/">LINZ Data Service</a> Auckland Part 1 2024 LiDAR licensed by Auckland Council, CC BY 4.0. The façade is inferred, not surveyed. Masonry and terracotta textures adapted from <a href="https://commons.wikimedia.org/wiki/File:Auckland_Ferry_Terminal_from_Harbour.jpg">Alexander Klink’s 2006 photo</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.<br><b>Terrain and model.</b> Ground heights: LINZ 8 m DEM via AWS Terrain Tiles, CC BY 4.0 (underlying data © RSHL). Land, water, roads and buildings: © OpenStreetMap contributors, ODbL 1.0, via OpenFreeMap. Building heights are OSM heights or levels where mapped, otherwise a 5 m default. Weather: Open-Meteo, modelled. Vehicles are drawn in code at typical sizes; they are not the actual vehicle.<br><b>Landmark models.</b> The Harbour Bridge and Sky Tower are simplified 3D models built in code by assembl, not photographs, scans or surveys. They stand on mapped positions (© OpenStreetMap contributors, ODbL 1.0) at their overall published sizes: the bridge about 1,020 m long with its deck about 43 m above the harbour at the main span, the Sky Tower 328 m. Girders, piers, the pod and the mast are approximate. When Google 3D is on, Google’s own city is shown instead and these models are hidden.`;
 }
 function fmtDate(iso) { const t = Date.parse(iso); return Number.isFinite(t) ? new Intl.DateTimeFormat('en-NZ', { timeZone: 'Pacific/Auckland', day: 'numeric', month: 'short', year: 'numeric' }).format(t) : ''; }
 
@@ -566,6 +568,7 @@ if (aklStillBtn) {
   const w = S.world;
   const btn = document.getElementById('photo-3d-btn');
   const gAttr = document.getElementById('g-attr');
+  const gNote = document.getElementById('g-note');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const lookParam = qs.get('look'); // ?look=0..1 holds the LiDAR → photo mix (for stills)
   let intro = null;
@@ -573,19 +576,27 @@ if (aklStillBtn) {
     try { intro = createLidarIntro({ scene: w.scene, camera: w.camera, ground: w.ground, buildings: w.buildings, phone }); w.addTick((t) => intro.tick(t)); }
     catch (e) { console.warn('LiDAR look skipped:', e); }
   }
+  const gTimeoutMs = Math.min(600, Math.max(5, Number(qs.get('gtimeout')) || 25)) * 1000; // how long Google's tiles get to draw before we stay on the open-data city
   let googleOn = false;
   async function setGoogle(on) {
     if (!w) return;
     try {
-      w.setPhotoCallbacks({ onAttribution: (txt) => { if (gAttr) gAttr.querySelector('span').textContent = txt && txt !== 'Google' ? txt : ''; } });
-      await w.setPhotoMesh(on);
+      w.setPhotoCallbacks({ onAttribution: (txt) => { window.__aklAttr = txt || ''; if (gAttr) gAttr.querySelector('span').textContent = txt || ''; } });
+      await w.setPhotoMesh(on, on ? { timeoutMs: gTimeoutMs } : {});
       googleOn = on;
-    } catch (e) { console.warn('Google 3D tiles unavailable, staying on the free city:', e?.message || e); googleOn = false; await w.setPhotoMesh(false).catch(() => {}); }
+      if (gNote) gNote.hidden = true;
+    } catch (e) {
+      // Google's tiles failed or timed out: the open-data city never went away (it is only hidden once Google is drawn), so say so calmly.
+      console.warn('Google 3D tiles unavailable, staying on the open-data city:', e?.message || e);
+      googleOn = false; await w.setPhotoMesh(false).catch(() => {});
+      if (gNote && on) { gNote.textContent = 'Google 3D did not load. Open-data city shown.'; gNote.hidden = false; }
+    }
     if (btn) { btn.setAttribute('aria-pressed', String(googleOn)); btn.textContent = googleOn ? 'Google 3D' : 'Open-data city'; }
     if (gAttr) gAttr.hidden = !googleOn; // Google's mark shows whenever its tiles are drawn
+    const lmNote = document.getElementById('lm-note'); if (lmNote) lmNote.hidden = googleOn; // our landmark models are hidden under Google's photo city
   }
   if (btn) { btn.hidden = true; btn.onclick = () => setGoogle(!googleOn); }
-  const googleReady = (w && !EMBED && qs.get('google') !== '0') ? checkCloudflareTilesProxy().then((st) => !!st?.configured) : Promise.resolve(false);
+  const googleReady = (w && !EMBED && qs.get('google') !== '0') ? checkCloudflareTilesProxy(gTimeoutMs).then((st) => !!st?.configured) : Promise.resolve(false);
 
   if (w && intro) {
     if (lookParam != null && Number.isFinite(+lookParam)) intro.set(+lookParam);

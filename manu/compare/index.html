@@ -3,44 +3,66 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Compare two birds · Manu · assembl lab</title>
+<title>Compare two birds · Native NZ birds · assembl lab</title>
 <meta name="description" content="Put two birds of Aotearoa side by side: real length, weight, bill, diet and conservation status, with every fact cited.">
-<meta name="theme-color" content="#21121F">
+<meta name="theme-color" content="#240B21">
 <link rel="canonical" href="https://lab.assembl.co.nz/manu/compare/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="assembl lab">
-<meta property="og:title" content="Compare two birds · Manu · assembl lab">
+<meta property="og:title" content="Compare two birds · Native NZ birds · assembl lab">
 <meta property="og:description" content="Put two birds of Aotearoa side by side: real length, weight, bill, diet and conservation status, with every fact cited.">
 <meta property="og:image" content="https://lab.assembl.co.nz/manu/stills/og.jpg">
 <link rel="icon" href="/lab/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="/manu/manu.css?v=a1752f6a">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/lab/ui/assembl-lab.css">
+<link rel="stylesheet" href="/manu/manu.css?v=4ed326c8">
+<link rel="stylesheet" href="/manu/stage.css?v=48145ba5">
 </head>
 <body class="mt mt-compare">
 <a class="skip" href="#main">Skip to the comparison</a>
-<nav class="mt-switch" aria-label="The eight birds"><ul><li><a href="/manu/tui/" lang="mi">Tūī</a></li><li><a href="/manu/korimako/" lang="mi">Korimako</a></li><li><a href="/manu/piwakawaka/" lang="mi">Pīwakawaka</a></li><li><a href="/manu/tauhou/" lang="mi">Tauhou</a></li><li><a href="/manu/miromiro/" lang="mi">Miromiro</a></li><li><a href="/manu/toutouwai/" lang="mi">Toutouwai</a></li><li><a href="/manu/hihi/" lang="mi">Hihi</a></li><li><a href="/manu/kereru/" lang="mi">Kererū</a></li><li class="mt-switch-compare"><a href="/manu/compare/" aria-current="page">Compare</a></li></ul></nav>
 <main id="main">
-<section class="mt-wrap mt-compare-head" aria-labelledby="cmp-title">
-<p class="mt-eyebrow"><a href="/manu/">Manu · birds of Aotearoa</a></p>
-<h1 id="cmp-title">Compare two birds</h1>
-<p class="mt-summary">Pick two. Look at their bills and what they eat, then at their size and status. What do the nectar feeders have in common? How is an insect-catcher different?</p>
-<ul class="mt-truth" aria-label="How to read this page">
-<li><span class="mt-chip-mark ill" aria-hidden="true"></span>Stylised model, not a scan</li>
-<li><span class="mt-chip-mark src" aria-hidden="true"></span>Every fact cited</li>
-</ul>
-</section>
-
-<section class="mt-wrap mt-pick" aria-label="Pick two birds" hidden>
-<div class="mt-pick-row">
-<label>First bird <select id="cmp-a"><option value="tui" selected>Tūī · parson bird</option><option value="korimako">Korimako · Bellbird</option><option value="piwakawaka">Pīwakawaka · Fantail</option><option value="tauhou">Tauhou · Silvereye</option><option value="miromiro">Miromiro · Tomtit</option><option value="toutouwai">Toutouwai · North Island robin</option><option value="hihi">Hihi · Stitchbird</option><option value="kereru">Kererū · New Zealand pigeon</option></select></label>
-<label>Second bird <select id="cmp-b"><option value="tui">Tūī · parson bird</option><option value="korimako">Korimako · Bellbird</option><option value="piwakawaka">Pīwakawaka · Fantail</option><option value="tauhou">Tauhou · Silvereye</option><option value="miromiro">Miromiro · Tomtit</option><option value="toutouwai">Toutouwai · North Island robin</option><option value="hihi">Hihi · Stitchbird</option><option value="kereru" selected>Kererū · New Zealand pigeon</option></select></label>
+<section class="cmp-hero" aria-labelledby="cmp-title" data-real>
+<div class="fg-stage">
+<div class="cmp-stills" aria-hidden="true"><img id="cmp-still-a" src="/manu/stills/tui-640.webp" width="640" height="512" alt="" fetchpriority="high"><img id="cmp-still-b" src="/manu/stills/kereru-640.webp" width="640" height="512" alt=""></div>
+<div class="fg-gl" id="cmp-stage" tabindex="0" role="img" aria-label="The two birds as 3D models, side by side. Drag to turn them. Arrow keys turn; zero resets."><canvas aria-hidden="true"></canvas></div>
+<div class="cmp-labels" aria-hidden="true"><span class="cmp-tag glass" data-side="0"><b lang="mi">Tūī</b><span class="mono">30 cm</span></span><span class="cmp-tag glass" data-side="1"><b lang="mi">Kererū</b><span class="mono">50 cm</span></span></div>
+<div class="cmp-ruler glass" aria-hidden="true"><i></i><span class="mono">10 cm</span></div>
+<p class="fg-credit mono"><span class="live-only">Drawn live in your browser. Not a photograph.</span><span class="still-only">Stills of the 3D models.</span></p>
 </div>
-<div class="mt-pair" aria-live="polite"></div>
+<header class="fg-top">
+<a class="pill glass" href="/" aria-label="assembl lab home">assembl <span>lab</span></a>
+<nav class="pill glass" aria-label="Native NZ birds"><a class="nav-all" href="/manu/#birds-title">All eight birds</a><a href="/manu/compare/" aria-current="page">Compare</a><a href="/manu/taonga-atlas">Taonga atlas</a></nav>
+</header>
+<div class="cmp-panel panel glass glass-dense">
+<p class="chap-k mono"><a class="cmp-home" href="/manu/">Native NZ birds</a></p>
+<h1 id="cmp-title">Compare two birds</h1>
+<p class="chap-p">Pick two. Look at their bills and what they eat, then at their size and status. What do the nectar feeders have in common? How is an insect-catcher different?</p>
+<p class="cmp-size" aria-live="polite"></p>
+<ul class="cmp-truth mono" aria-label="How to read this page"><li>Stylised model, not a scan</li><li>Every fact cited</li></ul>
+</div>
+<div class="cmp-bar glass mt-pick" role="group" aria-label="Pick two birds" hidden>
+<label><span class="mono">First bird</span><select id="cmp-a"><option value="tui" selected>Tūī · parson bird</option><option value="korimako">Korimako · Bellbird</option><option value="piwakawaka">Pīwakawaka · Fantail</option><option value="tauhou">Tauhou · Silvereye</option><option value="miromiro">Miromiro · Tomtit</option><option value="toutouwai">Toutouwai · North Island robin</option><option value="hihi">Hihi · Stitchbird</option><option value="kereru">Kererū · New Zealand pigeon</option></select></label>
+<span class="cmp-vs mono" aria-hidden="true">and</span>
+<label><span class="mono">Second bird</span><select id="cmp-b"><option value="tui">Tūī · parson bird</option><option value="korimako">Korimako · Bellbird</option><option value="piwakawaka">Pīwakawaka · Fantail</option><option value="tauhou">Tauhou · Silvereye</option><option value="miromiro">Miromiro · Tomtit</option><option value="toutouwai">Toutouwai · North Island robin</option><option value="hihi">Hihi · Stitchbird</option><option value="kereru" selected>Kererū · New Zealand pigeon</option></select></label>
+<span class="sep" aria-hidden="true"></span>
+<div class="seg" role="group" aria-label="Size on screen"><button type="button" data-scale="real" aria-pressed="true">Real scale</button><button type="button" data-scale="same" aria-pressed="false">Same size</button></div>
+<button type="button" class="ib" id="cmp-pause" aria-pressed="false" aria-label="Pause the birds" title="Pause the birds"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 5v14m8-14v14"/></svg></button>
+<button type="button" class="ib" id="cmp-reset" aria-label="Reset the view" title="Reset the view"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+</div>
 </section>
 
-<section class="mt-wrap mt-table-wrap" aria-labelledby="all-title">
-<h2 id="all-title" class="mt-h2">All eight at a glance</h2>
+<section class="band cmp-pair-band" aria-label="The two birds, side by side">
+<div class="band-inner">
+<p class="chap-k mono">Side by side</p>
+<div class="mt-pair" aria-live="polite"><noscript><p class="band-p">The pair view needs JavaScript. The table below has all eight.</p></noscript></div>
+</div>
+</section>
+
+<section class="band mt-table-wrap" aria-labelledby="all-title">
+<div class="band-inner">
+<p class="chap-k mono">All eight</p>
+<h2 id="all-title">All eight at a glance</h2>
 <div class="mt-table-scroll" tabindex="0" role="region" aria-label="Table of all eight birds (scrolls sideways on small screens)">
 <table class="mt-table">
 <thead><tr><th scope="col">Bird</th><th scope="col">Length</th><th scope="col">Weight</th><th scope="col">Bill</th><th scope="col">Diet</th><th scope="col">Status (2021)</th></tr></thead>
@@ -56,10 +78,14 @@
 </tbody>
 </table>
 </div>
+</div>
 </section>
 
-<div class="mt-wrap"><section class="mt-sec mt-sources" id="sources"><h2>Sources</h2>
-<p class="mt-lead">Checked 17 November 2026. The models are drawn at the same size; lengths are the real birds’.</p>
+<section class="band mt-sources-band" id="sources" aria-labelledby="sources-title">
+<div class="band-inner mt-sources">
+<p class="chap-k mono">Sources</p>
+<h2 id="sources-title">Sources</h2>
+<p class="mt-lead">Checked 17 November 2026. Lengths are the real birds’. “Real scale” draws the two models to those lengths; “Same size” draws them the same size.</p>
 <ol><li id="src-1"><span class="mt-src-org">NZ Birds Online</span> Robertson, H.A. 2013 [updated 2025]. Tūī | tui. In Miskelly, C.M. (ed.) New Zealand Birds Online. <a href="https://www.nzbirdsonline.org.nz/species/tui">www.nzbirdsonline.org.nz/species/tui</a></li>
 <li id="src-2"><span class="mt-src-org">NZ Birds Online</span> Sagar, P.M. 2013 [updated 2022]. Bellbird | korimako. In Miskelly, C.M. (ed.) New Zealand Birds Online. <a href="https://www.nzbirdsonline.org.nz/species/bellbird">www.nzbirdsonline.org.nz/species/bellbird</a></li>
 <li id="src-3"><span class="mt-src-org">NZ Birds Online</span> Powlesland, R.G. 2013 [updated 2022]. New Zealand fantail | pīwakawaka. In Miskelly, C.M. (ed.) New Zealand Birds Online. <a href="https://www.nzbirdsonline.org.nz/species/new-zealand-fantail">www.nzbirdsonline.org.nz/species/new-zealand-fantail</a></li>
@@ -80,18 +106,18 @@
 <li id="src-18"><span class="mt-src-org">Te Ara</span> Christina Troup, ‘Small forest birds – Fantails and silvereyes’, Te Ara – the Encyclopedia of New Zealand (story published 2009, updated 2023). <a href="https://teara.govt.nz/en/small-forest-birds/page-6">teara.govt.nz/en/small-forest-birds/page-6</a></li>
 <li id="src-19"><span class="mt-src-org">Te Ara</span> Gerard Hutching, ‘Large forest birds – Pigeons – kererū and parea’, Te Ara – the Encyclopedia of New Zealand (story published 2009, updated 2023). <a href="https://teara.govt.nz/en/large-forest-birds/page-4">teara.govt.nz/en/large-forest-birds/page-4</a></li>
 <li id="src-20"><span class="mt-src-org">NZTCS</span> Robertson, H.A.; Baird, K.A.; Elliott, G.P.; Hitchmough, R.A.; McArthur, N.J.; Makan, T.D.; Miskelly, C.M.; O’Donnell, C.F.J.; Sagar, P.M.; Scofield, R.P.; Taylor, G.A.; Michel, P. 2021. Conservation status of birds in Aotearoa New Zealand, 2021. New Zealand Threat Classification Series 36. Department of Conservation, Wellington. <a href="https://www.doc.govt.nz/globalassets/documents/science-and-technical/nztcs36entire.pdf">www.doc.govt.nz/globalassets/documents/science-and-technical/nztcs36entire.pdf</a></li></ol>
-</section></div>
+</div>
+</section>
 </main>
-<footer class="mt-foot">
-<div class="mt-wrap mt-foot-in">
-<p class="mt-foot-brand">Manu · <span class="v2-brand">assembl</span> lab</p>
-<p>The models are stylised procedural reconstructions, not scans. Facts on these pages come from the Department of Conservation, New Zealand Birds Online, Te Ara and the New Zealand Threat Classification System, and each one says which.</p>
-<p>3D: the manu library, on the <a href="https://github.com/ttillberg/codevember-2026/tree/main/12">Feather engine and perch model by Theo Tillberg</a> (MIT). Aotearoa species, flora and these pages by <span class="v2-brand">assembl</span> (MIT; <a href="/manu/LICENSE.txt">licence</a>). No bird recordings are copied here.</p>
-<p class="mt-foot-links"><a href="/manu/">All eight birds</a><a href="/manu/compare/">Compare two birds</a><a href="/">assembl lab</a></p>
+<footer class="close mt-foot">
+<div class="band-inner">
+<p class="chap-k mono">Native NZ birds · <span class="v2-brand">assembl</span> lab</p>
+<p class="mt-foot-p">The models are stylised procedural reconstructions, not scans. Facts on these pages come from the Department of Conservation, New Zealand Birds Online, Te Ara and the New Zealand Threat Classification System, and each one says which.</p>
+<p class="mt-foot-p">3D: the manu library, on the <a href="https://github.com/ttillberg/codevember-2026/tree/main/12">Feather engine and perch model by Theo Tillberg</a> (MIT). Aotearoa species, flora and these pages by <span class="v2-brand">assembl</span> (MIT; <a href="/manu/LICENSE.txt">licence</a>). No bird recordings are copied here.</p>
+<nav class="foot mono mt-foot-links" aria-label="Native NZ birds"><a href="/manu/">All eight birds</a><a href="/manu/compare/">Compare two birds</a><a href="/manu/taonga-atlas">Taonga atlas</a><a href="/">assembl lab</a></nav>
 </div>
 </footer>
-<script id="cmp-data" type="application/json">{"birds":{"tui":{"reo":"Tūī","mid":"tūī","en":"Tūī, or parson bird","sci":"Prosthemadera novaeseelandiae","len":30,"lenSrc":["nzbo-tui"],"weight":"125 g (male), 90 g (female)","weightSrc":["nzbo-tui"],"found":"Only in New Zealand (endemic)","foundSrc":["nzbo-tui","doc-tui"],"bill":{"t":"Curved, with a long, brush-tipped tongue","src":["teara-honeyeaters"]},"diet":{"t":"Mostly nectar and honeydew; large insects when breeding; fruit in autumn","src":["nzbo-tui"]},"status":"Not Threatened","tone":"notthreatened","quals":["Increasing"],"form":"Adult","flora":"Kōwhai"},"korimako":{"reo":"Korimako","mid":"korimako","en":"Bellbird","sci":"Anthornis melanura","len":20,"lenSrc":["nzbo-bellbird"],"weight":"34 g (male), 26 g (female)","weightSrc":["nzbo-bellbird"],"found":"Only in New Zealand (endemic)","foundSrc":["nzbo-bellbird","doc-bellbird"],"bill":{"t":"Short and curved, with a brush-like tongue","src":["nzbo-bellbird"]},"diet":{"t":"Mainly nectar; also fruit, honeydew, insects and spiders","src":["nzbo-bellbird"]},"status":"Not Threatened","tone":"notthreatened","quals":[],"form":"Adult male","flora":"Kōwhai"},"piwakawaka":{"reo":"Pīwakawaka","mid":"pīwakawaka","en":"Fantail","sci":"Rhipidura fuliginosa","len":16,"lenSrc":["nzbo-fantail"],"weight":"About 8 g","weightSrc":["nzbo-fantail"],"found":"Only in New Zealand (endemic)","foundSrc":["nzbo-fantail","doc-fantail"],"bill":null,"diet":{"t":"Mainly small insects, often caught in flight","src":["nzbo-fantail","doc-fantail"]},"status":"Not Threatened","tone":"notthreatened","quals":["Extreme Fluctuations"],"form":"Pied form","flora":"Mānuka"},"tauhou":{"reo":"Tauhou","mid":"tauhou","en":"Silvereye","sci":"Zosterops lateralis","len":12,"lenSrc":["nzbo-silvereye"],"weight":"About 13 g","weightSrc":["nzbo-silvereye"],"found":"Native: it arrived by itself","foundSrc":["doc-silvereye"],"bill":{"t":"Fine and tapered, with a brush-tipped tongue","src":["doc-silvereye"]},"diet":{"t":"Insects, fruit and nectar, by season","src":["doc-silvereye","teara-fantails"]},"status":"Not Threatened","tone":"notthreatened","quals":["Secure Overseas"],"form":"Adult","flora":"Pōhutukawa"},"miromiro":{"reo":"Miromiro","mid":"miromiro","en":"Tomtit","sci":"Petroica macrocephala","len":13,"lenSrc":["nzbo-tomtit","doc-tomtit"],"weight":"About 11 g","weightSrc":["nzbo-tomtit"],"found":"Only in New Zealand (endemic)","foundSrc":["nzbo-tomtit"],"bill":{"t":"Short, with a white spot at its base","src":["doc-tomtit","nzbo-tomtit"]},"diet":{"t":"Small invertebrates, caught by perch-and-pounce","src":["nzbo-tomtit"]},"status":"Not Threatened","tone":"notthreatened","quals":[],"form":"South Island male","flora":"Mānuka"},"toutouwai":{"reo":"Toutouwai","mid":"toutouwai","en":"North Island robin","sci":"Petroica longipes","len":18,"lenSrc":["nzbo-robin","doc-robin"],"weight":"About 35 g","weightSrc":["nzbo-robin","doc-robin"],"found":"Only in New Zealand (endemic)","foundSrc":["nzbo-robin"],"bill":null,"diet":{"t":"Mainly invertebrates, much of it from the ground; some small fruit","src":["doc-robin","nzbo-robin"]},"status":"At Risk – Declining","tone":"atrisk","quals":["Conservation Dependent","Climate Impact","Partial Decline"],"form":"Adult","flora":"Mānuka"},"hihi":{"reo":"Hihi","mid":"hihi","en":"Stitchbird","sci":"Notiomystis cincta","len":18,"lenSrc":["nzbo-hihi"],"weight":"36.5 g (male), 30 g (female)","weightSrc":["nzbo-hihi"],"found":"Only in New Zealand (endemic)","foundSrc":["nzbo-hihi","doc-hihi"],"bill":{"t":"Slender and down-curved, with a very long, brush-tipped tongue","src":["nzbo-hihi","teara-stitchbirds"]},"diet":{"t":"Nectar, fruit and invertebrates","src":["nzbo-hihi","teara-stitchbirds"]},"status":"Threatened – Nationally Vulnerable","tone":"threatened","quals":["Conservation Dependent","Climate Impact","Range Restricted"],"form":"Adult male","flora":"Pōhutukawa"},"kereru":{"reo":"Kererū","mid":"kererū","en":"New Zealand pigeon","sci":"Hemiphaga novaeseelandiae","len":50,"lenSrc":["nzbo-kereru","teara-pigeons"],"weight":"About 630–650 g","weightSrc":["nzbo-kereru","doc-kereru"],"found":"Only in New Zealand (endemic)","foundSrc":["nzbo-kereru","doc-kereru"],"bill":{"t":"Red, with a wide gape for swallowing large fruit","src":["nzbo-kereru","doc-kereru"]},"diet":{"t":"Fruit, leaves, flowers and buds","src":["nzbo-kereru"]},"status":"Not Threatened","tone":"notthreatened","quals":["Conservation Dependent","Increasing"],"form":"Adult","flora":"Kōwhai"}},"refs":{"nzbo-tui":{"n":1,"short":"NZ Birds Online","org":"NZ Birds Online"},"nzbo-bellbird":{"n":2,"short":"NZ Birds Online","org":"NZ Birds Online"},"nzbo-fantail":{"n":3,"short":"NZ Birds Online","org":"NZ Birds Online"},"nzbo-silvereye":{"n":4,"short":"NZ Birds Online","org":"NZ Birds Online"},"nzbo-tomtit":{"n":5,"short":"NZ Birds Online","org":"NZ Birds Online"},"nzbo-robin":{"n":6,"short":"NZ Birds Online","org":"NZ Birds Online"},"nzbo-hihi":{"n":7,"short":"NZ Birds Online","org":"NZ Birds Online"},"nzbo-kereru":{"n":8,"short":"NZ Birds Online","org":"NZ Birds Online"},"doc-silvereye":{"n":9,"short":"DOC","org":"DOC"},"doc-tomtit":{"n":10,"short":"DOC","org":"DOC"},"doc-robin":{"n":11,"short":"DOC","org":"DOC"},"doc-kereru":{"n":12,"short":"DOC","org":"DOC"},"doc-fantail":{"n":13,"short":"DOC","org":"DOC"},"doc-hihi":{"n":14,"short":"DOC","org":"DOC"},"teara-honeyeaters":{"n":15,"short":"Te Ara","org":"Te Ara"},"teara-stitchbirds":{"n":16,"short":"Te Ara","org":"Te Ara"},"teara-robins":{"n":17,"short":"Te Ara","org":"Te Ara"},"teara-fantails":{"n":18,"short":"Te Ara","org":"Te Ara"},"teara-pigeons":{"n":19,"short":"Te Ara","org":"Te Ara"},"nztcs-2021":{"n":20,"short":"NZTCS 2021","org":"NZTCS"}},"base":"/manu/"}</script>
-<script type="module" src="/manu/assets/compare-DSUBpHYV.js"></script>
-<script src="/lab/navigation.js" defer></script>
+<script id="cmp-data" type="application/json">{"birds":{"tui":{"reo":"Tūī","mid":"tūī","en":"Tūī, or parson bird","sci":"Prosthemadera novaeseelandiae","len":30,"lenSrc":["nzbo-tui"],"weight":"125 g (male), 90 g (female)","weightSrc":["nzbo-tui"],"found":"Only in New Zealand (endemic)","foundSrc":["nzbo-tui","doc-tui"],"bill":{"t":"Curved, with a long, brush-tipped tongue","src":["teara-honeyeaters"]},"diet":{"t":"Mostly nectar and honeydew; large insects when breeding; fruit in autumn","src":["nzbo-tui"]},"status":"Not Threatened","tone":"notthreatened","quals":["Increasing"],"form":"Adult","flora":"Kōwhai","floraKey":"kowhai"},"korimako":{"reo":"Korimako","mid":"korimako","en":"Bellbird","sci":"Anthornis melanura","len":20,"lenSrc":["nzbo-bellbird"],"weight":"34 g (male), 26 g (female)","weightSrc":["nzbo-bellbird"],"found":"Only in New Zealand (endemic)","foundSrc":["nzbo-bellbird","doc-bellbird"],"bill":{"t":"Short and curved, with a brush-like tongue","src":["nzbo-bellbird"]},"diet":{"t":"Mainly nectar; also fruit, honeydew, insects and spiders","src":["nzbo-bellbird"]},"status":"Not Threatened","tone":"notthreatened","quals":[],"form":"Adult male","flora":"Kōwhai","floraKey":"kowhai"},"piwakawaka":{"reo":"Pīwakawaka","mid":"pīwakawaka","en":"Fantail","sci":"Rhipidura fuliginosa","len":16,"lenSrc":["nzbo-fantail"],"weight":"About 8 g","weightSrc":["nzbo-fantail"],"found":"Only in New Zealand (endemic)","foundSrc":["nzbo-fantail","doc-fantail"],"bill":null,"diet":{"t":"Mainly small insects, often caught in flight","src":["nzbo-fantail","doc-fantail"]},"status":"Not Threatened","tone":"notthreatened","quals":["Extreme Fluctuations"],"form":"Pied form","flora":"Mānuka","floraKey":"manuka"},"tauhou":{"reo":"Tauhou","mid":"tauhou","en":"Silvereye","sci":"Zosterops lateralis","len":12,"lenSrc":["nzbo-silvereye"],"weight":"About 13 g","weightSrc":["nzbo-silvereye"],"found":"Native: it arrived by itself","foundSrc":["doc-silvereye"],"bill":{"t":"Fine and tapered, with a brush-tipped tongue","src":["doc-silvereye"]},"diet":{"t":"Insects, fruit and nectar, by season","src":["doc-silvereye","teara-fantails"]},"status":"Not Threatened","tone":"notthreatened","quals":["Secure Overseas"],"form":"Adult","flora":"Pōhutukawa","floraKey":"pohutukawa"},"miromiro":{"reo":"Miromiro","mid":"miromiro","en":"Tomtit","sci":"Petroica macrocephala","len":13,"lenSrc":["nzbo-tomtit","doc-tomtit"],"weight":"About 11 g","weightSrc":["nzbo-tomtit"],"found":"Only in New Zealand (endemic)","foundSrc":["nzbo-tomtit"],"bill":{"t":"Short, with a white spot at its base","src":["doc-tomtit","nzbo-tomtit"]},"diet":{"t":"Small invertebrates, caught by perch-and-pounce","src":["nzbo-tomtit"]},"status":"Not Threatened","tone":"notthreatened","quals":[],"form":"South Island male","flora":"Mānuka","floraKey":"manuka"},"toutouwai":{"reo":"Toutouwai","mid":"toutouwai","en":"North Island robin","sci":"Petroica longipes","len":18,"lenSrc":["nzbo-robin","doc-robin"],"weight":"About 35 g","weightSrc":["nzbo-robin","doc-robin"],"found":"Only in New Zealand (endemic)","foundSrc":["nzbo-robin"],"bill":null,"diet":{"t":"Mainly invertebrates, much of it from the ground; some small fruit","src":["doc-robin","nzbo-robin"]},"status":"At Risk – Declining","tone":"atrisk","quals":["Conservation Dependent","Climate Impact","Partial Decline"],"form":"Adult","flora":"Mānuka","floraKey":"manuka"},"hihi":{"reo":"Hihi","mid":"hihi","en":"Stitchbird","sci":"Notiomystis cincta","len":18,"lenSrc":["nzbo-hihi"],"weight":"36.5 g (male), 30 g (female)","weightSrc":["nzbo-hihi"],"found":"Only in New Zealand (endemic)","foundSrc":["nzbo-hihi","doc-hihi"],"bill":{"t":"Slender and down-curved, with a very long, brush-tipped tongue","src":["nzbo-hihi","teara-stitchbirds"]},"diet":{"t":"Nectar, fruit and invertebrates","src":["nzbo-hihi","teara-stitchbirds"]},"status":"Threatened – Nationally Vulnerable","tone":"threatened","quals":["Conservation Dependent","Climate Impact","Range Restricted"],"form":"Adult male","flora":"Pōhutukawa","floraKey":"pohutukawa"},"kereru":{"reo":"Kererū","mid":"kererū","en":"New Zealand pigeon","sci":"Hemiphaga novaeseelandiae","len":50,"lenSrc":["nzbo-kereru","teara-pigeons"],"weight":"About 630–650 g","weightSrc":["nzbo-kereru","doc-kereru"],"found":"Only in New Zealand (endemic)","foundSrc":["nzbo-kereru","doc-kereru"],"bill":{"t":"Red, with a wide gape for swallowing large fruit","src":["nzbo-kereru","doc-kereru"]},"diet":{"t":"Fruit, leaves, flowers and buds","src":["nzbo-kereru"]},"status":"Not Threatened","tone":"notthreatened","quals":["Conservation Dependent","Increasing"],"form":"Adult","flora":"Kōwhai","floraKey":"kowhai"}},"refs":{"nzbo-tui":{"n":1,"short":"NZ Birds Online","org":"NZ Birds Online"},"nzbo-bellbird":{"n":2,"short":"NZ Birds Online","org":"NZ Birds Online"},"nzbo-fantail":{"n":3,"short":"NZ Birds Online","org":"NZ Birds Online"},"nzbo-silvereye":{"n":4,"short":"NZ Birds Online","org":"NZ Birds Online"},"nzbo-tomtit":{"n":5,"short":"NZ Birds Online","org":"NZ Birds Online"},"nzbo-robin":{"n":6,"short":"NZ Birds Online","org":"NZ Birds Online"},"nzbo-hihi":{"n":7,"short":"NZ Birds Online","org":"NZ Birds Online"},"nzbo-kereru":{"n":8,"short":"NZ Birds Online","org":"NZ Birds Online"},"doc-silvereye":{"n":9,"short":"DOC","org":"DOC"},"doc-tomtit":{"n":10,"short":"DOC","org":"DOC"},"doc-robin":{"n":11,"short":"DOC","org":"DOC"},"doc-kereru":{"n":12,"short":"DOC","org":"DOC"},"doc-fantail":{"n":13,"short":"DOC","org":"DOC"},"doc-hihi":{"n":14,"short":"DOC","org":"DOC"},"teara-honeyeaters":{"n":15,"short":"Te Ara","org":"Te Ara"},"teara-stitchbirds":{"n":16,"short":"Te Ara","org":"Te Ara"},"teara-robins":{"n":17,"short":"Te Ara","org":"Te Ara"},"teara-fantails":{"n":18,"short":"Te Ara","org":"Te Ara"},"teara-pigeons":{"n":19,"short":"Te Ara","org":"Te Ara"},"nztcs-2021":{"n":20,"short":"NZTCS 2021","org":"NZTCS"}},"base":"/manu/"}</script>
+<script type="module" src="/manu/assets/compare-h8nX-KUj.js"></script>
 </body>
 </html>

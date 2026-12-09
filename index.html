@@ -54,22 +54,65 @@
           <div class="chap-actions"><a class="btn btn-light" href="#index">See the tools</a><a class="quiet" href="https://www.assembl.co.nz/">assembl.co.nz <span aria-hidden="true">↗</span></a></div>
         </div>
 
-        <div class="fl__tail glass glass-dense" aria-hidden="true">
+        <div class="fl__tail glass glass-dense" role="group" aria-label="One tree in Auckland Domain">
           <p class="mono chap-k">Auckland Domain · 36.8616° S 174.7770° E</p>
           <p class="fl__tailh">One tree, 16.2 m from the lawn to its crown.</p>
+          <div class="fl__caps">
+            <p class="fl__cap">A laser pulse: the first echo comes off the leaves, the last off the ground. The gap is the tree.</p>
+            <p class="fl__cap"><b>Canopy and heat.</b> Maps like this show which streets have shade and which heat up in summer.</p>
+            <p class="fl__cap"><b>Flood and coast.</b> Ground heights under bush and buildings show where water runs and pools.</p>
+            <p class="fl__cap"><b>Siting a house.</b> Slope, the trees and roofs next door, and where shade falls for solar.</p>
+          </div>
+          <div class="fl__tailgo"><a class="quiet" href="#lidar-about" data-open-about>What is LiDAR?</a><button class="fl__x" type="button" aria-label="Hide the notes on this tree">Hide</button></div>
         </div>
 
         <p class="fl__cue mono" aria-hidden="true">Scroll to fly <span>↓</span></p>
         <p class="fl__readout mono" aria-hidden="true"></p>
+        <a class="fl__about-chip glass" href="#lidar-about" data-open-about>What is LiDAR?</a>
         <p class="fl__live mono">Drawn live in your browser. Not a photograph.</p>
         <p class="fl__src mono">LINZ open LiDAR 1 m DSM/DEM · Auckland Part 1, Apr–Jun 2024 · Photos: Auckland 0.075 m, 2024–25 · Toitū Te Whenua LINZ, CC BY 4.0</p>
       </div>
+
+      <dialog class="fl__about glass glass-dense" id="lidar-about" aria-labelledby="lidar-about-h">
+        <a class="fl__about-x" href="#flight">Close</a>
+        <div class="fl__about-in">
+          <p class="mono chap-k">How this map was made</p>
+          <h2 id="lidar-about-h">What is LiDAR?</h2>
+          <p>LiDAR measures distance with light. A scanner fires short laser pulses at the ground and times each echo. Light travels at a known speed, so the time gives the distance.</p>
+          <p>One pulse can echo more than once. The first echo comes off the top of the canopy, later ones off branches, and the last off the ground underneath. The difference is the tree's height, and the ground is mapped even under bush.</p>
+          <figure class="fl__about-fig">
+            <img src="/landing/pulse.webp" width="720" height="450" loading="lazy" decoding="async" alt="The one tree in Auckland Domain drawn as glowing points from LINZ LiDAR, with a laser pulse marked where it meets the crown and where it reaches the ground, 16.2 m apart">
+            <figcaption class="mono">This tree: crown 88.8 m, ground 72.6 m above sea level (NZVD2016), so 16.2 m tall</figcaption>
+          </figure>
+          <p>NASA's GEDI does this from the International Space Station: three lasers, 242 pulses a second each, with footprints about 25 m across. It maps the height and structure of temperate and tropical forests, and from that how much carbon they hold.</p>
+          <p>The same kind of laser was flown over <span lang="mi">Tāmaki Makaurau</span> from a plane in April to June 2024, and Toitū Te Whenua LINZ publishes the result as open data. From the air the returns land close enough together to give a height for every square metre, so this map shows single trees.</p>
+          <h3>Why it's useful here</h3>
+          <ul>
+            <li><b>Tree canopy and heat.</b> Which streets have shade, which heat up in summer, and where planting would help.</li>
+            <li><b>Flood and coast.</b> Ground heights under bush and buildings show where water runs and pools, and how low the shore sits.</li>
+            <li><b>Siting a house.</b> Slope, the trees and roofs around a section, and where shade falls across a roof for solar.</li>
+          </ul>
+          <h3>How this map sorts the points</h3>
+          <p>LINZ gives two heights for every square metre: the bare ground (DEM) and the top surface the laser found (DSM). Where the surface stands more than 2 m above the ground, this page calls it a tree if the aerial photo is green there and its top is uneven, and a building if it is flat or not green. Building outlines aren't in this bake, so the sorting is our rule, not a survey classification. The heights are measured; the trunk drawn inside the one tree is not.</p>
+          <p class="fl__about-key"><span><i class="k k--tree"></i>Trees over 2 m, warmer the taller</span> <span><i class="k k--roof"></i>Roofs</span> <span><i class="k k--gnd"></i>Bare ground</span></p>
+          <h3>Sources</h3>
+          <ul class="fl__about-src">
+            <li><a href="https://svs.gsfc.nasa.gov/13114">NASA Scientific Visualization Studio: GEDI overview</a></li>
+            <li><a href="https://svs.gsfc.nasa.gov/13090">NASA Scientific Visualization Studio: GEDI media resources</a></li>
+            <li><a href="https://science.nasa.gov/earth/earth-observatory/a-new-measuring-stick-for-forests-146203/">NASA Earth Observatory: A new measuring stick for forests</a></li>
+            <li><a href="https://gedi.umd.edu/mission/technology/">GEDI mission, University of Maryland: technology</a></li>
+            <li><a href="https://www.linz.govt.nz/products-services/data/types-linz-data/elevation-data">Toitū Te Whenua LINZ: elevation data</a></li>
+            <li><a href="https://github.com/linz/elevation">LINZ open LiDAR elevation data</a></li>
+          </ul>
+          <p class="fl__about-cc">Heights: Auckland Part 1 LiDAR 1 m DEM and DSM (2024), licensed by Regional Software Holdings Limited. Photos: Auckland 0.075 m Urban Aerial Photos (2024–2025), licensed by Auckland Council. Sourced from Toitū Te Whenua LINZ, CC BY 4.0.</p>
+        </div>
+      </dialog>
     </section>
 
     <section class="ix" id="index" tabindex="-1" aria-labelledby="ix-h">
       <header class="ix__head">
         <p class="kicker mono chap-k"><span>02</span> The lab · <!-- count:start -->
-12
+15
 <!-- count:end --> tools</p>
         <h2 id="ix-h">Open one.</h2>
         <p class="ix__intro">Each tool opens full size in your browser. Live means real data or your own input; prototype means working and still being shaped.</p>
@@ -80,8 +123,8 @@
 <header class="ix__ghead"><p class="ix__gnum">01 · 3 tools</p><h3 id="ix-architecture-h">Architecture</h3><p class="ix__lede">A plan in, a house you can walk on its real ground.</p></header>
 <ol class="ix__list" role="list">
 <li class="ix__row"><a class="ix__link" href="/nz-planting-studio/paint-studio.html?studio=architecture"><span class="ix__n">01</span><span class="ix__thumb"><img src="/catalogue/shots/paint-studio__architecture.webp" width="800" height="514" loading="lazy" decoding="async" alt="Architecture paint studio open in the browser"></span><span class="ix__t">Architecture paint studio</span><span class="ix__p">Sketch rooms, cladding, roof, glazing and deck on a site, with indicative quantities and cost.</span><span class="ix__s" data-status="prototype">Prototype</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/plan-studio/twins/drop/"><span class="ix__n">02</span><span class="ix__thumb"><img src="/catalogue/shots/plan-studio__twins__drop.webp" width="800" height="514" loading="lazy" decoding="async" alt="Drop a plan, get a twin open in the browser"></span><span class="ix__t">Drop a plan, get a twin</span><span class="ix__p">Drop a plan PDF, IFC or GLB and get a furnished 3D house on real ground.</span><span class="ix__s" data-status="prototype">Prototype</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/plan-studio/twins/16a/"><span class="ix__n">03</span><span class="ix__thumb"><img src="/catalogue/shots/plan-studio__twins__16a.webp" width="800" height="500" loading="lazy" decoding="async" alt="Two timber homes, plan to twin open in the browser"></span><span class="ix__t">Two timber homes, plan to twin</span><span class="ix__p">Walk two furnished timber homes built from their plans, check clearances and try finishes.</span><span class="ix__s" data-status="prototype">Prototype</span></a></li>
+<li class="ix__row"><a class="ix__link" href="/plan-studio/twins/drop/"><span class="ix__n">02</span><span class="ix__thumb"><img src="/catalogue/shots/plan-studio__twins__drop.webp" width="800" height="514" loading="lazy" decoding="async" alt="Drop a plan, get a twin open in the browser"></span><span class="ix__t">Drop a plan, get a twin</span><span class="ix__p">Drop a plan PDF, IFC or GLB and get a furnished 3D house on real ground.</span><span class="ix__s" data-status="prototype">Prototype</span></a><span class="ix__also"><a href="/plan-studio/twins/16a/">See an example: two timber homes</a></span></li>
+<li class="ix__row"><a class="ix__link" href="/concepts/te-whai-sanctuary/"><span class="ix__n">03</span><span class="ix__thumb"><img src="/catalogue/shots/concepts__te-whai-sanctuary.webp" width="800" height="500" loading="lazy" decoding="async" alt="Te Whai Sanctuary (design concept) open in the browser"></span><span class="ix__t">Te Whai Sanctuary (design concept)</span><span class="ix__p">An imagined overwater retreat in a Pēwhairangi cove: villas on a curved kwila boardwalk, in daylight or golden hour. Not a real resort.</span><span class="ix__s" data-status="concept">Design concept</span></a></li>
 </ol>
 </section>
 <section class="ix__group ix__group--1" id="ix-landscape" aria-labelledby="ix-landscape-h">
@@ -92,21 +135,24 @@
 </ol>
 </section>
 <section class="ix__group ix__group--2" id="ix-live-data" aria-labelledby="ix-live-data-h">
-<header class="ix__ghead"><p class="ix__gnum">03 · 4 tools</p><h3 id="ix-live-data-h">Live NZ data</h3><p class="ix__lede">Public New Zealand data, drawn in 3D.</p></header>
+<header class="ix__ghead"><p class="ix__gnum">03 · 5 tools</p><h3 id="ix-live-data-h">Live NZ data</h3><p class="ix__lede">Public New Zealand data, drawn in 3D.</p></header>
 <ol class="ix__list" role="list">
 <li class="ix__row"><a class="ix__link" href="/#flight"><span class="ix__n">06</span><span class="ix__thumb"><img src="/catalogue/shots/flight.webp" width="800" height="514" loading="lazy" decoding="async" alt="Tāmaki Makaurau from the air open in the browser"></span><span class="ix__t">Tāmaki Makaurau from the air</span><span class="ix__p">Fly from the harbour down to a single tree over 11.6 million LiDAR heights from LINZ.</span><span class="ix__s" data-status="live">Live</span></a></li>
 <li class="ix__row"><a class="ix__link" href="/auckland/live/"><span class="ix__n">07</span><span class="ix__thumb"><img src="/catalogue/shots/auckland__live.webp" width="800" height="514" loading="lazy" decoding="async" alt="Auckland Live open in the browser"></span><span class="ix__t">Auckland Live</span><span class="ix__p">Find your bus, train or ferry and see where it last reported, in 3D, before you leave.</span><span class="ix__s" data-status="live">Live</span></a><span class="ix__also"><a href="/auckland/live/?view=3d">Straight to 3D</a></span></li>
-<li class="ix__row"><a class="ix__link" href="/waitemata-tides/"><span class="ix__n">08</span><span class="ix__thumb"><img src="/catalogue/shots/waitemata-tides.webp" width="800" height="514" loading="lazy" decoding="async" alt="Waitematā tides open in the browser"></span><span class="ix__t">Waitematā tides</span><span class="ix__p">See when the harbour's tide turns, then sail a boat across the water at that height.</span><span class="ix__s" data-status="live">Live</span></a><span class="ix__also"><a href="/waitemata-tides/tables/">Monthly tide tables</a></span></li>
-<li class="ix__row"><a class="ix__link" href="/roof-solar/"><span class="ix__n">09</span><span class="ix__thumb"><img src="/catalogue/shots/roof-solar.webp" width="800" height="452" loading="lazy" decoding="async" alt="Roof solar open in the browser"></span><span class="ix__t">Roof solar</span><span class="ix__p">Move the sun across a mapped roof, see where shade falls and estimate what panels would make.</span><span class="ix__s" data-status="live">Live</span></a></li>
+<li class="ix__row"><a class="ix__link" href="/auckland/fireworks/"><span class="ix__n">08</span><span class="ix__thumb"><img src="/catalogue/shots/auckland__fireworks.webp" width="800" height="514" loading="lazy" decoding="async" alt="Auckland fireworks: where to watch open in the browser"></span><span class="ix__t">Auckland fireworks: where to watch</span><span class="ix__p">A simulated Sky Tower New Year show on the 3D city, and ten real places around the Waitematā to watch it from.</span><span class="ix__s" data-status="simulation">Simulation</span></a></li>
+<li class="ix__row"><a class="ix__link" href="/waitemata-tides/"><span class="ix__n">09</span><span class="ix__thumb"><img src="/catalogue/shots/waitemata-tides.webp" width="800" height="514" loading="lazy" decoding="async" alt="Waitematā tides open in the browser"></span><span class="ix__t">Waitematā tides</span><span class="ix__p">The next high and low tide on the Waitematā, from LINZ predictions, with the bay drawn live at that height.</span><span class="ix__s" data-status="live">Live</span></a><span class="ix__also"><a href="/waitemata-tides/tables/">Monthly tide tables</a></span></li>
+<li class="ix__row"><a class="ix__link" href="/roof-solar/"><span class="ix__n">10</span><span class="ix__thumb"><img src="/catalogue/shots/roof-solar.webp" width="800" height="452" loading="lazy" decoding="async" alt="Roof solar open in the browser"></span><span class="ix__t">Roof solar</span><span class="ix__p">Move the sun across a mapped roof, see where shade falls and estimate what panels would make.</span><span class="ix__s" data-status="live">Live</span></a></li>
 </ol>
 </section>
 <span class="anchor" id="field-guides"></span>
 <section class="ix__group ix__group--0" id="ix-showpieces" aria-labelledby="ix-showpieces-h">
-<header class="ix__ghead"><p class="ix__gnum">04 · 3 tools</p><h3 id="ix-showpieces-h">Showpieces</h3><p class="ix__lede">Places and taonga of Aotearoa, modelled in code.</p></header>
+<header class="ix__ghead"><p class="ix__gnum">04 · 5 tools</p><h3 id="ix-showpieces-h">Showpieces</h3><p class="ix__lede">Places and taonga of Aotearoa, modelled in code.</p></header>
 <ol class="ix__list" role="list">
-<li class="ix__row"><a class="ix__link" href="/nz-planting-studio/waitomo-glowworm-caves"><span class="ix__n">10</span><span class="ix__thumb"><img src="/catalogue/shots/waitomo-glowworm-caves.webp" width="800" height="514" loading="lazy" decoding="async" alt="Glow-worm caves open in the browser"></span><span class="ix__t">Glow-worm caves</span><span class="ix__p">Drift by boat through a Waitomo-style cave lit only by glow-worms.</span><span class="ix__s" data-status="prototype">Prototype</span></a></li>
-<li class="ix__row"><a class="ix__link" href="/manu/"><span class="ix__n">11</span><span class="ix__thumb"><img src="/catalogue/shots/manu.webp" width="800" height="640" loading="lazy" decoding="async" alt="Native NZ birds, the 3D field guide"></span><span class="ix__t">Native NZ birds</span><span class="ix__p">Eight native birds at the same scale, each with its own page. Turn one to see its bill, feet and tail.</span><span class="ix__s" data-status="live">Live</span></a><span class="ix__also"><a href="/manu/compare/">Compare two birds</a><a href="/manu/taonga-atlas">Taonga atlas</a></span></li>
-<li class="ix__row"><a class="ix__link" href="/matariki-sky/"><span class="ix__n">12</span><span class="ix__thumb"><img src="/catalogue/shots/matariki-sky.webp" width="800" height="514" loading="lazy" decoding="async" alt="Matariki sky open in the browser"></span><span class="ix__t">Matariki sky</span><span class="ix__p">Watch Matariki rise before dawn over still water, move in on its stars, then fly out to the cluster.</span><span class="ix__s" data-status="prototype">Prototype</span></a></li>
+<li class="ix__row"><a class="ix__link" href="/nz-planting-studio/waitomo-glowworm-caves"><span class="ix__n">11</span><span class="ix__thumb"><img src="/catalogue/shots/waitomo-glowworm-caves.webp" width="800" height="514" loading="lazy" decoding="async" alt="Glow-worm caves open in the browser"></span><span class="ix__t">Glow-worm caves</span><span class="ix__p">Drift by boat through a Waitomo-style cave lit only by glow-worms.</span><span class="ix__s" data-status="prototype">Prototype</span></a></li>
+<li class="ix__row"><a class="ix__link" href="/manu/"><span class="ix__n">12</span><span class="ix__thumb"><img src="/catalogue/shots/manu.webp" width="800" height="640" loading="lazy" decoding="async" alt="Native NZ birds, the 3D field guide"></span><span class="ix__t">Native NZ birds</span><span class="ix__p">Eight native birds at the same scale, each with its own page. Turn one to see its bill, feet and tail.</span><span class="ix__s" data-status="live">Live</span></a><span class="ix__also"><a href="/manu/compare/">Compare two birds</a><a href="/manu/taonga-atlas">Taonga atlas</a></span></li>
+<li class="ix__row"><a class="ix__link" href="/matariki-sky/"><span class="ix__n">13</span><span class="ix__thumb"><img src="/catalogue/shots/matariki-sky.webp" width="800" height="514" loading="lazy" decoding="async" alt="Matariki sky open in the browser"></span><span class="ix__t">Matariki sky</span><span class="ix__p">Watch Matariki rise before dawn over still water, move in on its stars, then fly out to the cluster.</span><span class="ix__s" data-status="prototype">Prototype</span></a></li>
+<li class="ix__row"><a class="ix__link" href="/aquarium/"><span class="ix__n">14</span><span class="ix__thumb"><img src="/catalogue/shots/aquarium.webp" width="800" height="514" loading="lazy" decoding="async" alt="Aquarium open in the browser"></span><span class="ix__t">Aquarium</span><span class="ix__p">A planted Iwagumi aquarium with a school of rummy-nose tetras: change the light, feed the fish, or just watch.</span><span class="ix__s" data-status="prototype">Prototype</span></a></li>
+<li class="ix__row"><a class="ix__link" href="/coast/mangawhai/"><span class="ix__n">15</span><span class="ix__thumb"><img src="/catalogue/shots/coast__mangawhai.webp" width="800" height="500" loading="lazy" decoding="async" alt="Mangawhai coast: dunes and tara iti open in the browser"></span><span class="ix__t">Mangawhai coast: dunes and tara iti</span><span class="ix__p">An illustrative sand spit between surf and harbour: pīngao and spinifex dunes, wind and storm views, and tara iti behind a roped-off nesting area.</span><span class="ix__s" data-status="simulation">Simulation</span></a></li>
 </ol>
 </section>
 <!-- index:end -->

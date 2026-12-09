@@ -1,231 +1,319 @@
-// Calm paint UI on top of the Landscape & Pool Studio v9.2 engine.
-// The v9.2 scene, plant cards, house, pool, lighting and pricing are unchanged; this file only
-// replaces the controls. It drives the v9.2 page through its own (hidden) buttons, sliders and cards,
-// and reads cost from window.__nzStudio.getQuote(), so prices stay those in nzPlants.js / poolEngine.js.
+// assembl paint studios: the calm UI over the Landscape & Pool Studio v9.2 engine.
+// One slim toolbar, one tool tray at a time with picture swatches (the studio's own plant photos and surface
+// textures), undo / redo / reset, an estimate that opens the cost list, and a "Start a project" link.
+// Prices come from the engine's price book (nzPlants.js, poolEngine.js, gardenProps.js) via window.__nzStudio;
+// nothing is priced here except the envelope rates copied from architecture/cladding-stone-studio.html (below).
 const Q = new URLSearchParams(location.search);
 const STUDIO = ['combined', 'architecture'].includes(Q.get('studio')) ? Q.get('studio') : 'landscape';
+const EMBED = document.documentElement.classList.contains('hero-embed');
 const $ = id => document.getElementById(id);
 const nzd = v => '$' + Math.round(v).toLocaleString('en-NZ');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const TREES = ['Pōhutukawa', 'Kōwhai', 'Tī Kōuka', 'Nīkau', 'Ponga', 'Mānuka'];
+const ATLAS = i => `/nz-planting-studio/study-assets/plant-atlas-${i}.webp`;
+const START = 'https://assembl.co.nz/#start';
 
-const ICON = {
-  look: '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4v5l3 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
-  mix: '<path d="M12 21v-8M12 13c-4 0-6-3-6-7 4 0 6 3 6 7Zm0-1c0-4 2-7 6-7 0 4-2 7-6 7ZM5 21h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
-  tree: '<path d="M12 21v-6m0 0-3-3m3 3 3-2M12 3a6 6 0 0 0-6 6c0 2 1 3 2 4h8c1-1 2-2 2-4a6 6 0 0 0-6-6Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
-  plant: '<path d="M3 18c2-3 4-3 6 0 2-3 4-3 6 0 2-3 4-3 6 0M6 14l1-2M12 14v-3M18 14l-1-2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
-  surface: '<g fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="15" r="2.2"/><circle cx="13" cy="17" r="1.8"/><circle cx="17.5" cy="13" r="2.4"/><circle cx="10.5" cy="10" r="1.6"/></g>',
-  feature: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
-  erase: '<path d="m4 15 9-9 7 7-6 6H8l-4-4Zm5 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
-  pool: '<path d="M4 8h16v9H4zM4 13c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1 4 .5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
-  clad: '<path d="M5 4h14v16H5zM9 4v16M13 4v16M17 4v16" fill="none" stroke="currentColor" stroke-width="1.5"/>',
-  fit: '<path d="M3 15h18M3 18h18M5 15v5M19 15v5M7 12V6h10v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
-  plan: '<path d="M4 4h16v16H4zM4 12h9V4M13 16v4" fill="none" stroke="currentColor" stroke-width="1.5"/>',
-  house: '<path d="M4 10 12 4l8 6v10H4V10Zm6 10v-6h4v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+const I = {
+  look: '<circle cx="12" cy="12" r="8.5"/><path d="M15.6 8.4 13.4 13.4 8.4 15.6 10.6 10.6Z"/>',
+  mix: '<path d="M12 20v-7M12 13c-4 0-6-3-6-7 4 0 6 3 6 7Zm0-1c0-4 2-7 6-7 0 4-2 7-6 7ZM5 20h14"/>',
+  tree: '<path d="M12 21v-6m0 0-3-3m3 3 3-2M12 3a6 6 0 0 0-6 6c0 2 1 3 2 4h8c1-1 2-2 2-4a6 6 0 0 0-6-6Z"/>',
+  plant: '<path d="M12 20c0-5-1-8-5-11M12 20c0-6 2-9 6-11M12 20V8M5 20h14"/>',
+  lawn: '<path d="M3 19h18M5 19c0-3 .5-5 1.5-7M8 19c0-4 1-6 2-8M12 19c0-4-.5-7-1.5-9M15 19c0-3 1-6 2.5-8M18.5 19c0-2 .3-4 1-5"/>',
+  path: '<path d="M7 21c1-4 6-5 5-9s3-6 5-9"/><rect x="5" y="16" width="5" height="3" rx="1"/><rect x="10" y="10.5" width="5" height="3" rx="1"/><rect x="13" y="4.5" width="5" height="3" rx="1"/>',
+  deck: '<path d="M3 9h18M3 13h18M3 17h18M6 9v8M12 13v4M17 9v4"/>',
+  pool: '<path d="M4 7h16v11H4zM4 13c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1 4 .5"/>',
+  house: '<path d="M4 10 12 4l8 6v10H4V10Zm6 10v-6h4v6"/>',
+  clad: '<path d="M5 4h14v16H5zM9 4v16M13 4v16M17 4v16"/>',
+  feature: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/>',
+  erase: '<path d="m4 15 9-9 7 7-6 6H8l-4-4Zm5 4 4-4"/>',
+  undo: '<path d="M9 5 4 10l5 5"/><path d="M4 10h10a6 6 0 0 1 0 12h-3"/>',
+  redo: '<path d="m15 5 5 5-5 5"/><path d="M20 10H10a6 6 0 0 0 0 12h3"/>',
+  reset: '<path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/>'
 };
+const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
+
 // Envelope rates (installed, per m², indicative) copied from architecture/cladding-stone-studio.html.
 const CLAD_RATES = { dark_cedar: { rate: 195, name: 'Western red cedar rate' }, colorsteel: { rate: 165, name: 'Standing seam Colorsteel rate' } };
 const ROOF_RATE = 165, KWILA = 195, DECK_M2 = 9.5 * 3.6, WALL_H = 2.8;
-const ARCH_TOOLS = [
-  { id: 'look', label: 'Look around', v9: 'orbit', hint: 'Drag to turn the view. Pinch or scroll to zoom.' }, '-',
-  { id: 'design', icon: 'house', label: 'House design', v9: 'orbit', hint: 'Choose a house design. Walls, doors and glazing come with it.' },
-  { id: 'clad', label: 'Cladding', v9: 'orbit', hint: 'Choose the cladding.' },
-  { id: 'fit', label: 'Deck and fittings', v9: 'place-prop', tab: 'props', hint: 'Choose a fitting, then tap where it goes.' },
-  { id: 'plan', label: 'Bring in a plan', v9: 'orbit', hint: 'Load a floor plan image or DXF to sit under the model.' },
-  '-', { id: 'erase', label: 'Rub out', v9: 'erase', hint: 'Drag to rub out planting and fittings.' },
-];
-const LAND_TOOLS = [
-  { id: 'look', label: 'Look around', v9: 'orbit', hint: 'Drag to turn the view. Pinch or scroll to zoom.' }, '-',
-  { id: 'mix', label: 'Native planting', v9: 'paint-mix', tab: 'compositions', hint: 'Drag across the ground to plant a native mix.' },
-  { id: 'tree', label: 'Trees', v9: 'paint-plant', tab: 'plants', hint: 'Tap or drag to plant the chosen tree.' },
-  { id: 'plant', label: 'One plant', v9: 'paint-plant', tab: 'plants', hint: 'Drag to plant one kind of plant.' },
-  { id: 'surface', label: 'Lawn, paths, gravel', v9: 'paint-surface', tab: 'surfaces', hint: 'Drag to lay lawn, paving, gravel or mulch.' },
-  { id: 'feature', label: 'Features', v9: 'place-prop', tab: 'props', hint: 'Tap the ground to place the chosen feature.' },
-  ...(STUDIO === 'combined' ? [{ id: 'pool', label: 'Pool', v9: 'orbit', hint: 'Choose a pool shell, finish and fence.' }, { id: 'house', label: 'House', v9: 'orbit', hint: 'Choose a house design and cladding.' }] : []),
-  '-', { id: 'erase', label: 'Rub out', v9: 'erase', hint: 'Drag to rub out planting.' },
-];
-const TOOLS = STUDIO === 'architecture' ? ARCH_TOOLS : LAND_TOOLS;
 
-function v9tool(t) { document.querySelector(`.tool-btn[data-tool="${t}"]`)?.click(); }
-function v9tab(t) { document.querySelector(`.tab-btn[data-tab="${t}"]`)?.click(); }
-function cards() { return [...document.querySelectorAll('#cards-rail .card')].map(c => ({ el: c, title: c.querySelector('.card-title')?.textContent.trim() || '', sub: c.querySelector('.card-sub')?.textContent.trim() || '', active: c.classList.contains('active') })); }
-function setRange(id, v) { const el = $(id); if (!el) return; el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
-function setSelect(id, v) { const el = $(id); if (!el) return; el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }
+const TREE_IDS = ['pohutukawa', 'kowhai', 'tikouka', 'nikau', 'ponga', 'manuka'];
+const TOOLS = {
+  look: { label: 'Look', v9: 'orbit', title: 'Look around', hint: 'Drag to turn, pinch or scroll to zoom. Change the month to see what flowers.' },
+  mix: { label: 'Planting', v9: 'paint-mix', title: 'Native planting', hint: 'Choose a mix, then drag across the ground to plant it.' },
+  tree: { label: 'Trees', v9: 'paint-plant', title: 'Trees', hint: 'Choose a tree, then tap where it goes.' },
+  plant: { label: 'Plants', v9: 'paint-plant', title: 'One kind of plant', hint: 'Choose a plant, then drag to plant a drift of it.' },
+  lawn: { label: 'Lawn', v9: 'paint-surface', title: 'Lawn and bark', hint: 'Drag to lay lawn or bark.' },
+  path: { label: 'Path', v9: 'paint-surface', title: 'Paths and paving', hint: 'Choose a paving or gravel, then drag to lay a path.' },
+  deck: { label: 'Deck', v9: 'paint-surface', title: 'Deck', hint: 'Drag to lay a kwila deck.' },
+  pool: { label: 'Pool', v9: 'orbit', title: 'Pool', hint: 'Choose the pool, its finish and its fence.' },
+  house: { label: 'House', v9: 'orbit', title: 'House', hint: 'Choose a house design and its cladding.' },
+  clad: { label: 'Cladding', v9: 'orbit', title: 'Cladding', hint: 'Choose the outside walls.' },
+  feature: { label: 'Features', v9: 'place-prop', title: 'Features', hint: 'Choose a feature, then tap the ground to place it.' },
+  erase: { label: 'Rub out', v9: 'erase', title: 'Rub out', hint: 'Drag over planting or a feature to remove it.' }
+};
+const SETS = {
+  landscape: ['look', 'mix', 'tree', 'plant', 'lawn', 'path', 'deck', 'feature', 'erase'],
+  combined: ['look', 'mix', 'tree', 'plant', 'lawn', 'path', 'pool', 'house', 'feature', 'erase'],
+  architecture: ['look', 'house', 'clad', 'deck', 'feature', 'mix', 'erase']
+};
 
-const S = { tool: 'mix' };
-let ui;
+const S = { tool: null, open: false };
+let ui, api, D;
 
 function shell() {
-  const links = [['landscape', 'Landscape', '/nz-planting-studio/paint-studio.html?studio=landscape', 'Landscape'], ['combined', 'House, pool and garden', '/nz-planting-studio/paint-studio.html?studio=combined', 'Combined'], ['architecture', 'Architecture', '/nz-planting-studio/paint-studio.html?studio=architecture', 'Building']];
+  const links = [['landscape', 'Landscape', 'Garden'], ['combined', 'House, pool and garden', 'Combined'], ['architecture', 'Architecture', 'House']];
   const root = document.createElement('div'); root.id = 'pui';
-  root.innerHTML = `<div class="bar"><a class="brand" href="/">assembl</a><span class="ttl">${{ combined: 'House, pool and garden', architecture: 'Architecture studio', landscape: 'Landscape paint studio' }[STUDIO]}</span>
-    <nav aria-label="Studios">${links.map(([id, t, h, s]) => `<a href="${h}" ${id === STUDIO ? 'aria-current="page"' : ''}><span class="l">${t}</span><span class="s">${s}</span></a>`).join('')}</nav></div>
-    <div class="rail" role="toolbar" aria-label="Tools"></div><div class="hint" id="pui-hint"></div>
-    <div class="note">Drawn live in your browser. Not a photograph.</div>
-    <div class="acts"><button class="pill" id="pui-undo">Undo</button><button class="pill" id="pui-redo">Redo</button></div>
-    <aside class="panel" id="pui-panel"><p class="empty">Setting out the site…</p></aside>`;
+  root.innerHTML = `
+    <nav class="top g" aria-label="Studios"><a class="brand" href="/">assembl</a><span class="sw">${links.map(([id, l, s]) => `<a href="/nz-planting-studio/paint-studio.html?studio=${id}"${id === STUDIO ? ' aria-current="page"' : ''}><span class="l">${l}</span><span class="s">${s}</span></a>`).join('')}</span></nav>
+    <div class="tr"><button class="est g" id="pui-est" aria-expanded="false" aria-controls="pui-sheet"><span class="k">Estimate</span><b id="pui-total">…</b></button><a class="cta" href="${START}">Start a project</a></div>
+    <aside class="sheet g" id="pui-sheet" hidden aria-label="Estimate"></aside>
+    <div class="toast g off" id="pui-toast" role="status"></div>
+    <div class="dock">
+      <section class="tray g" id="pui-tray" hidden aria-live="polite"></section>
+      <div class="bar g" role="toolbar" aria-label="Tools"></div>
+    </div>
+    <div class="note">Drawn live in your browser. Not a photograph.</div>`;
   document.body.appendChild(root);
-  const rail = root.querySelector('.rail');
-  for (const t of TOOLS) {
-    if (t === '-') { rail.appendChild(document.createElement('hr')); continue; }
-    const b = document.createElement('button'); b.className = 'tool'; b.dataset.tool = t.id; b.setAttribute('aria-pressed', 'false');
-    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[t.icon || t.id]}</svg>${t.label}`; b.onclick = () => pick(t.id); rail.appendChild(b);
+  const bar = root.querySelector('.bar');
+  for (const id of SETS[STUDIO]) {
+    const b = document.createElement('button'); b.className = 'tool'; b.dataset.tool = id; b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = `${ico(id)}<span>${TOOLS[id].label}</span>`; b.onclick = () => pick(id, true); bar.appendChild(b);
   }
-  $('pui-undo').onclick = () => $('btn-undo')?.click();
-  $('pui-redo').onclick = () => $('btn-redo')?.click();
-  return { rail, panel: $('pui-panel'), hint: $('pui-hint') };
+  bar.insertAdjacentHTML('beforeend', `<i class="sep"></i><button class="tool sm" id="pui-undo" aria-label="Undo">${ico('undo')}<span>Undo</span></button><button class="tool sm" id="pui-redo" aria-label="Redo">${ico('redo')}<span>Redo</span></button><button class="tool sm" id="pui-reset" aria-label="Reset to the starting design">${ico('reset')}<span>Reset</span></button>`);
+  $('pui-undo').onclick = () => { $('btn-undo')?.click(); refresh(); };
+  $('pui-redo').onclick = () => { $('btn-redo')?.click(); refresh(); };
+  $('pui-reset').onclick = () => {
+    // the house, cladding and pool go back to the opening design too (they are not in the planting undo history)
+    for (const [id, v] of Object.entries(S.initial || {})) if ($(id) && $(id).value !== v) setSelect(id, v);
+    api.showpiece?.reset(); toast('Back to the starting design. Undo brings your planting changes back.'); renderTray(); refresh();
+  };
+  $('pui-est').onclick = () => { const sh = $('pui-sheet'), open = sh.hidden; sh.hidden = !open; $('pui-est').setAttribute('aria-expanded', String(open)); if (open) cost(true); };
+  return { bar, tray: $('pui-tray') };
 }
 
-function pick(id) {
-  S.tool = id; const t = TOOLS.find(x => x.id === id);
-  ui.rail.querySelectorAll('.tool').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === id)));
-  if (t.tab) v9tab(t.tab);
-  v9tool(t.v9);
-  ui.hint.textContent = t.hint;
-  if (id === 'tree') { const c = cards().find(c => c.title === TREES[0]); if (c && !cards().some(k => k.active && TREES.includes(k.title))) c.el.click(); }
-  renderPanel();
+let toastT;
+function toast(msg) { const t = $('pui-toast'); t.textContent = msg; t.classList.remove('off'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('off'), 3600); }
+
+function pick(id, fromUser) {
+  // tapping the open tool again folds its tray away (the toolbar stays)
+  if (fromUser && S.tool === id && S.open) { S.open = false; ui.tray.hidden = true; sizeSheet(); return; }
+  S.tool = id; S.open = true;
+  ui.bar.querySelectorAll('.tool[data-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === id)));
+  const t = TOOLS[id];
+  api.setTool(t.v9);
+  if (id === 'tree' && !TREE_IDS.includes(api.state.selectedPlantId)) api.state.selectedPlantId = 'pohutukawa';
+  if (id === 'plant' && TREE_IDS.includes(api.state.selectedPlantId)) api.state.selectedPlantId = 'harakeke';
+  if (id === 'lawn' && ![0, 1, 2, 3].includes(api.state.selectedSurfaceChannel)) api.state.selectedSurfaceChannel = 0;
+  if (id === 'path' && ![4, 5, 6, 7, 8, 9].includes(api.state.selectedSurfaceChannel)) api.state.selectedSurfaceChannel = 9;
+  if (id === 'deck') api.state.selectedSurfaceChannel = 10;
+  if (id === 'tree') setBrush(0.6);
+  else if (['mix', 'plant', 'lawn', 'path', 'deck', 'erase'].includes(id) && api.state.brushRadius < 1) setBrush(1.8);
+  renderTray();
+  if (fromUser) toast(t.hint);
+}
+function setBrush(r) { api.state.brushRadius = +r; const b = $('brush-size'); if (b) { b.value = r; b.dispatchEvent(new Event('input', { bubbles: true })); } }
+function setSelect(id, v) { const el = $(id); if (!el) return; el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); setTimeout(refresh, 350); }
+
+// ---- swatch pictures: the studio's own plant photos (study-assets atlases), surface textures and simple drawings
+function plantPic(id, style = 'inset:4px') {
+  const m = D.SPECIES_ATLAS_MAP[id]; if (!m) return '';
+  return `<span class="pl" style="${style};background-image:url(${ATLAS(m.atlas)});background-position:${(m.col || 0) * 100}% ${(m.row || 0) * 100}%"></span>`;
+}
+function mixPic(mix) {
+  const ids = mix.species.map(s => s.id).filter(id => D.SPECIES_ATLAS_MAP[id]);
+  const [a, b, c] = [ids[1] || ids[0], ids[0], ids[2] || ids[0]];
+  return plantPic(a, 'left:-12%;top:12%;width:64%;height:84%') + plantPic(c, 'right:-12%;top:14%;width:64%;height:84%') + plantPic(b, 'left:15%;top:-2%;width:70%;height:92%');
+}
+const surfCache = {};
+function surfPic(id) {
+  surfCache[id] ??= api.swatch?.('surface', id) || '';
+  return surfCache[id] ? `<span class="tx" style="background-image:url(${surfCache[id]})"></span>` : '';
+}
+const svgTile = (bg, body) => `<svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" fill="${bg}"/>${body}</svg>`;
+const PROP_SVG = {
+  boulders: svgTile('#d9d3c8', '<path d="M14 70c2-14 12-22 24-22s20 8 22 22Z" fill="#7d7a72"/><path d="M48 72c2-10 9-15 17-15s14 5 16 15Z" fill="#5f5d57"/><path d="M8 74h80" stroke="#5c6b46" stroke-width="5"/>'),
+  water_bowl: svgTile('#d9d3c8', '<ellipse cx="48" cy="52" rx="30" ry="9" fill="#9a4b22"/><ellipse cx="48" cy="50" rx="25" ry="6" fill="#8fb6c8"/><path d="M22 54c4 12 48 12 52 0" fill="#7a3a1a"/><rect x="42" y="62" width="12" height="10" fill="#5d2c14"/>'),
+  bollard_light: svgTile('#2c2a33', '<rect x="42" y="30" width="12" height="46" rx="2" fill="#1a1a1e"/><rect x="42" y="36" width="12" height="7" fill="#ffd79a"/><ellipse cx="48" cy="78" rx="24" ry="5" fill="#ffd79a" opacity=".35"/>'),
+  raised_planter: svgTile('#d9d3c8', '<rect x="14" y="50" width="68" height="22" fill="#8a6a4a"/><path d="M14 58h68M14 65h68" stroke="#6d5238" stroke-width="2"/><path d="M22 50c2-10 6-14 8-14M34 50c0-12 4-16 6-16M50 50c2-10 6-14 10-14M66 50c0-9 3-12 6-12" stroke="#4c7a34" stroke-width="4" fill="none"/>'),
+  cedar_screen: svgTile('#d9d3c8', '<path d="M20 78V34a28 28 0 0 1 56 0v44" fill="none" stroke="#222" stroke-width="3"/>' + Array.from({ length: 9 }, (_, i) => `<rect x="${24 + i * 5.6}" y="34" width="3.4" height="44" fill="#a2683f"/>`).join('')),
+  stepping_rounds: svgTile('#7d9a5c', '<ellipse cx="30" cy="70" rx="14" ry="6" fill="#b88c62"/><ellipse cx="52" cy="54" rx="12" ry="5" fill="#b88c62"/><ellipse cx="70" cy="40" rx="10" ry="4" fill="#b88c62"/>'),
+  louvre_pergola: svgTile('#d9d3c8', '<rect x="18" y="30" width="4" height="46" fill="#2a2a2e"/><rect x="74" y="30" width="4" height="46" fill="#2a2a2e"/><rect x="14" y="26" width="68" height="6" fill="#2a2a2e"/>' + Array.from({ length: 8 }, (_, i) => `<rect x="${18 + i * 8}" y="20" width="5" height="6" fill="#3a3a40"/>`).join('')),
+  outdoor_fireplace: svgTile('#d9d3c8', '<rect x="26" y="24" width="44" height="50" fill="#3b3b3f"/><rect x="34" y="46" width="28" height="18" fill="#1d1d20"/><path d="M40 64c0-8 6-8 6-14 4 6 8 8 6 14Z" fill="#ff9a3c"/><rect x="18" y="74" width="60" height="6" fill="#a7a39a"/>')
+};
+const HOUSE_SVG = {
+  coastal_pavilion: svgTile('#dfe7ea', '<rect x="10" y="80" width="76" height="4" fill="#7d9a5c"/><rect x="16" y="48" width="64" height="32" fill="#3b332d"/><rect x="34" y="54" width="40" height="26" fill="#bcd3dc"/><path d="M10 44h76v5H10z" fill="#2a2d31"/><rect x="58" y="30" width="10" height="14" fill="#b9b6af"/>'),
+  gable_pavilion: svgTile('#dfe7ea', '<rect x="10" y="80" width="76" height="4" fill="#7d9a5c"/><path d="M18 52 48 26l30 26v28H18Z" fill="#3b332d"/><path d="M12 54 48 22l36 32" fill="none" stroke="#2a2d31" stroke-width="5"/><path d="M36 80V56l12-10 12 10v24Z" fill="#bcd3dc"/>'),
+  courtyard_home: svgTile('#dfe7ea', '<rect x="8" y="80" width="80" height="4" fill="#7d9a5c"/><rect x="12" y="50" width="30" height="30" fill="#3b332d"/><rect x="54" y="42" width="30" height="38" fill="#3b332d"/><rect x="42" y="64" width="12" height="16" fill="#9bb37a"/><rect x="18" y="58" width="18" height="16" fill="#bcd3dc"/><rect x="60" y="52" width="18" height="22" fill="#bcd3dc"/><path d="M8 47h36v4H8zM50 39h38v4H50z" fill="#2a2d31"/>')
+};
+function poolSvg(id) {
+  const p = D.NZ_POOL_PRESETS.find(x => x.id === id);
+  if (!p || id === 'none') return svgTile('#8faa6e', '<path d="M14 64h68" stroke="#6f8b52" stroke-width="3" stroke-dasharray="6 5"/>');
+  const w = Math.min(76, p.length * 7.2), h = Math.min(46, p.width * 7.2);
+  return svgTile('#cfc8bb', `<rect x="${48 - w / 2 - 5}" y="${48 - h / 2 - 5}" width="${w + 10}" height="${h + 10}" rx="3" fill="#e9e3d8"/><rect x="${48 - w / 2}" y="${48 - h / 2}" width="${w}" height="${h}" rx="2" fill="#2aa7c4"/><path d="M${48 - w / 2 + 6} 48c6 -3 10 3 16 0s10 3 16 0" stroke="#bff0fa" stroke-width="2" fill="none"/>${p.infinity ? `<rect x="${48 - w / 2}" y="${48 + h / 2 - 2}" width="${w}" height="3" fill="#bff0fa"/>` : ''}`);
+}
+const finishPic = f => `<span class="tx" style="background:repeating-linear-gradient(0deg,transparent 0 13px,rgba(255,255,255,.14) 13px 14px),repeating-linear-gradient(90deg,transparent 0 13px,rgba(255,255,255,.14) 13px 14px),radial-gradient(130% 100% at 30% 20%,${f.waterShallow},${f.waterDeep})"></span>`;
+const FENCE_SVG = {
+  frameless_glass: svgTile('#2aa7c4', '<rect x="10" y="30" width="22" height="46" fill="#e6f6fb" opacity=".55" stroke="#fff"/><rect x="37" y="30" width="22" height="46" fill="#e6f6fb" opacity=".55" stroke="#fff"/><rect x="64" y="30" width="22" height="46" fill="#e6f6fb" opacity=".55" stroke="#fff"/>'),
+  aluminium_slat: svgTile('#2aa7c4', Array.from({ length: 13 }, (_, i) => `<rect x="${10 + i * 6.2}" y="30" width="3" height="46" fill="#1e1f22"/>`).join('') + '<rect x="8" y="28" width="80" height="4" fill="#1e1f22"/>')
+};
+const CLAD_PIC = {
+  dark_cedar: () => `<span class="tx" style="background-image:linear-gradient(rgba(38,30,26,.62),rgba(38,30,26,.62)),url(/nz-planting-studio/study-assets/cedar.webp)"></span>`,
+  concrete: () => { const u = api.swatch?.('arch', 'texConcrete'); return u ? `<span class="tx" style="background-image:url(${u})"></span>` : '<span class="tx" style="background:#bab7b0"></span>'; },
+  weatherboard: () => '<span class="tx" style="background:repeating-linear-gradient(180deg,#f4f1ec 0 15px,#d9d4cb 15px 17px)"></span>',
+  colorsteel: () => '<span class="tx" style="background:repeating-linear-gradient(90deg,#2b3035 0 14px,#3d434a 14px 16px,#22262a 16px 18px)"></span>'
+};
+
+function tile({ pic, name, price, active, onPick, photo }) {
+  const b = document.createElement('button'); b.className = 'sw-t'; b.setAttribute('aria-pressed', String(!!active));
+  b.innerHTML = `<span class="im${photo ? ' photo' : ''}">${pic}</span><span class="nm">${esc(name)}</span>${price ? `<span class="pr">${esc(price)}</span>` : ''}`;
+  b.onclick = () => { onPick(); renderTray(); setTimeout(refresh, 250); };
+  return b;
+}
+function row(tray, title, items) {
+  if (title) { const g = document.createElement('div'); g.className = 'grp'; g.textContent = title; tray.appendChild(g); }
+  const r = document.createElement('div'); r.className = 'row'; items.forEach(it => r.appendChild(tile(it))); tray.appendChild(r);
+  return r;
+}
+function slider(wrap, label, min, max, step, value, fmt, on) {
+  const l = document.createElement('label'); l.innerHTML = `${esc(label)}<input type="range" min="${min}" max="${max}" step="${step}" value="${value}"><span>${fmt(value)}</span>`;
+  const inp = l.querySelector('input'), out = l.querySelector('span');
+  inp.oninput = () => { out.textContent = fmt(+inp.value); on(+inp.value); };
+  wrap.appendChild(l); return l;
 }
 
-function chipList(list, onPick, col = true) {
-  const wrap = document.createElement('div'); wrap.className = 'chips' + (col ? ' col' : '');
-  for (const it of list) { const b = document.createElement('button'); b.className = 'chip'; b.setAttribute('aria-pressed', String(!!it.active)); b.innerHTML = `${it.swatch ? `<i style="background:${it.swatch}"></i>` : ''}<span>${it.title}${it.sub ? `<small>${it.sub}</small>` : ''}</span>`; b.onclick = () => { onPick(it); renderPanel(); }; wrap.appendChild(b); }
-  return wrap;
-}
-
-function renderPanel() {
-  const p = ui.panel; p.innerHTML = '';
-  const h = t => { const e = document.createElement('h2'); e.textContent = t; p.appendChild(e); };
-  const t = S.tool;
-  if (['mix', 'tree', 'plant', 'surface', 'feature'].includes(t)) {
-    let list = cards();
-    if (t === 'tree') list = list.filter(c => TREES.includes(c.title));
-    if (t === 'plant') list = list.filter(c => !TREES.includes(c.title));
-    h({ mix: 'Planting mix', tree: 'Tree', plant: 'Plant', surface: 'Surface', feature: 'Feature' }[t]);
-    p.appendChild(chipList(list.map(c => ({ ...c, sub: c.sub.replace(/\s+/g, ' ').slice(0, 70) })), it => it.el.click(), t !== 'tree'));
-    if (t === 'feature') {
-      const pond = $('chk-pond');
-      if (pond) { h('Pond'); p.appendChild(chipList([{ title: pond.checked ? 'Pond is on' : 'Add a pond with goldfish and lilies', active: pond.checked }], () => pond.click())); }
-    }
+function renderTray() {
+  const tr = ui.tray, t = S.tool, st = api.state; tr.innerHTML = ''; tr.hidden = !S.open;
+  const T = TOOLS[t];
+  tr.insertAdjacentHTML('beforeend', `<div class="th"><h2>${esc(T.title)}</h2><p>${esc(T.hint)}</p></div>`);
+  const ctl = document.createElement('div'); ctl.className = 'ctl';
+  if (t === 'mix') row(tr, '', D.NZ_COMPOSITIONS.map(m => ({ pic: mixPic(m), photo: 1, name: m.name, price: m.species.length + ' kinds', active: st.selectedCompositionId === m.id, onPick: () => { st.selectedCompositionId = m.id; } })));
+  if (t === 'tree' || t === 'plant') {
+    const list = D.NZ_PLANTS.filter(p => (t === 'tree') === TREE_IDS.includes(p.id));
+    row(tr, '', list.map(p => ({ pic: plantPic(p.id), photo: 1, name: p.maori, price: nzd(p.priceNZD) + ' · ' + p.grade, active: st.selectedPlantId === p.id, onPick: () => { st.selectedPlantId = p.id; } })));
+  }
+  if (t === 'lawn' || t === 'path' || t === 'deck') {
+    const ch = { lawn: [0, 1, 2, 3], path: [9, 8, 4, 5, 6, 7], deck: [10] }[t];
+    const short = { lawn: 'Lawn', mulch: 'Black bark mulch', pine_bark: 'Pine bark nuggets', woodchip: 'Arborist woodchip', greywacke: 'Greywacke chip', limestone: 'White limestone chip', pebbles: 'Waikato river pebbles', black_stones: 'Black river stones', pavers: 'Firth Piazza pavers', schist: 'Central Otago schist', kwila: 'Weathered kwila deck' };
+    row(tr, '', ch.map(c => D.NZ_SURFACES.find(s => s.channel === c)).filter(Boolean).map(s => ({ pic: surfPic(s.id), name: short[s.id] || s.name, price: s.pricePerM2 ? nzd(s.pricePerM2) + '/m²' : s.pricePerM3 ? nzd(s.pricePerM3) + '/m³' : '', active: st.selectedSurfaceChannel === s.channel, onPick: () => { st.selectedSurfaceChannel = s.channel; } })));
+  }
+  if (t === 'feature') {
+    const r = row(tr, '', D.NZ_GARDEN_PROPS.map(p => ({ pic: PROP_SVG[p.id] || '', name: p.name.replace(/ \/ .*/, ''), price: nzd(p.priceNZD), active: st.selectedPropId === p.id, onPick: () => { st.selectedPropId = p.id; } })));
+    const pond = $('chk-pond');
+    if (pond && STUDIO !== 'architecture') r.prepend(tile({ pic: svgTile('#7d9a5c', '<ellipse cx="48" cy="54" rx="34" ry="17" fill="#2f5d6b"/><ellipse cx="48" cy="52" rx="29" ry="13" fill="#4f8c9c"/><circle cx="36" cy="50" r="5" fill="#6f9a4a"/><circle cx="58" cy="56" r="4" fill="#6f9a4a"/><circle cx="37" cy="49" r="1.6" fill="#f6d6e2"/><path d="M52 47c3-1 5 0 7 2" stroke="#f08a3a" stroke-width="2.4" stroke-linecap="round"/>'), name: pond.checked ? 'Pond (on)' : 'Pond with lilies', price: pond.checked ? 'tap to remove' : 'goldfish and lilies', active: pond.checked, onPick: () => pond.click() }));
   }
   if (t === 'pool') {
-    for (const [id, title] of [['pool-preset', 'Pool shell'], ['pool-finish', 'Finish'], ['pool-fence', 'Fence']]) {
-      const sel = $(id); if (!sel) continue; h(title);
-      p.appendChild(chipList([...sel.options].map(o => ({ title: o.textContent, value: o.value, active: sel.value === o.value })), it => setSelect(id, it.value)));
+    const sel = id => $(id)?.value;
+    row(tr, 'Pool', D.NZ_POOL_PRESETS.map(p => ({ pic: poolSvg(p.id), name: p.id === 'none' ? 'No pool' : p.name.replace(/\s*\(.*\)/, ''), price: p.id === 'none' ? '' : `${p.length} × ${p.width} m`, active: sel('pool-preset') === p.id, onPick: () => setSelect('pool-preset', p.id) })));
+    row(tr, 'Finish', Object.entries(D.POOL_FINISHES).map(([k, f]) => ({ pic: finishPic(f), name: f.name, active: sel('pool-finish') === k, onPick: () => setSelect('pool-finish', k) })));
+    row(tr, 'Fence', Object.entries(D.FENCE_TYPES).map(([k, f]) => ({ pic: FENCE_SVG[k] || '', name: f.name.replace('12mm ', ''), price: nzd(f.ratePerM) + '/m', active: sel('pool-fence') === k, onPick: () => setSelect('pool-fence', k) })));
+  }
+  if (t === 'house' || t === 'clad') {
+    let r;
+    if (t === 'house') r = row(tr, STUDIO === 'combined' ? 'House' : '', D.ARCH_PRESETS.filter(p => p.id !== 'none').map(p => ({ pic: HOUSE_SVG[p.id] || '', name: p.name, active: $('arch-preset').value === p.id, onPick: () => setSelect('arch-preset', p.id) })));
+    if (t === 'clad' || STUDIO === 'combined') row(tr, STUDIO === 'combined' ? 'Cladding' : '', Object.entries(D.CLADDING_FINISHES).map(([k, c]) => ({ pic: CLAD_PIC[k]?.() || '', name: c.name, price: CLAD_RATES[k] ? nzd(CLAD_RATES[k].rate) + '/m²' : 'no rate yet', active: $('cladding-select').value === k, onPick: () => setSelect('cladding-select', k) })));
+    if (r && STUDIO === 'architecture') {
+      const b = document.createElement('button'); b.className = 'sw-t';
+      b.innerHTML = `<span class="im">${svgTile('#f5f1f2', '<path d="M22 20h52v56H22z" fill="#fff" stroke="#916A70" stroke-width="2"/><path d="M22 48h30V20M52 62v14M38 48v-8" stroke="#654A4E" stroke-width="2"/><path d="M60 64l8 8 10-14" stroke="#240B21" stroke-width="3" fill="none"/>')}</span><span class="nm">Bring in your plan</span><span class="pr">image or DXF</span>`;
+      b.onclick = () => $('btn-import-plan')?.click(); r.appendChild(b);
     }
   }
-  if (t === 'design' || t === 'clad') {
-    const [id, title] = t === 'design' ? ['arch-preset', 'House design'] : ['cladding-select', 'Cladding'];
-    const sel = $(id); h(title);
-    p.appendChild(chipList([...sel.options].filter(o => o.value !== 'none').map(o => ({ title: o.textContent, sub: t === 'clad' ? (CLAD_RATES[o.value] ? nzd(CLAD_RATES[o.value].rate) + '/m² installed' : 'no rate yet') : '', value: o.value, active: sel.value === o.value })), it => { setSelect(id, it.value); setTimeout(() => cost(true), 300); }));
+  if (['mix', 'plant', 'lawn', 'path', 'deck', 'erase'].includes(t)) slider(ctl, 'Brush', 0.6, 4, 0.1, api.state.brushRadius, v => v.toFixed(1) + ' m', v => setBrush(v));
+  if (['look', 'mix', 'tree', 'plant'].includes(t)) {
+    const ss = $('season-slider'), ms = $('maturity-slider');
+    if (ss) slider(ctl, 'Month', 0, 11, 1, Math.min(11, Math.floor(+ss.value)), v => MONTHS[v], v => { ss.value = v + 0.5; ss.dispatchEvent(new Event('input', { bubbles: true })); bloom(); });
+    if (ms && t === 'look') slider(ctl, 'Growth', 1, Math.min(12, +ms.max), 1, +ms.value, v => v + (v === 1 ? ' year' : ' years'), v => { ms.value = v; ms.dispatchEvent(new Event('input', { bubbles: true })); });
   }
-  if (t === 'plan') {
-    h('Bring in a plan'); const b = document.createElement('button'); b.className = 'chip'; b.textContent = 'Choose a plan image or DXF'; b.onclick = () => $('btn-import-plan')?.click(); p.appendChild(b);
-  }
-  if (t === 'fit') {
-    h('Fitting');
-    p.appendChild(chipList(cards().map(c => ({ ...c, sub: c.sub.slice(0, 70) })), it => it.el.click()));
-  }
-  if (t === 'house') {
-    for (const [id, title] of [['arch-preset', 'House design'], ['cladding-select', 'Cladding']]) {
-      const sel = $(id); if (!sel) continue; h(title);
-      p.appendChild(chipList([...sel.options].map(o => ({ title: o.textContent, value: o.value, active: sel.value === o.value })), it => setSelect(id, it.value)));
-    }
-    const e = document.createElement('p'); e.className = 'empty'; e.textContent = 'For rooms, roofs, glazing and envelope pricing, open the architecture studio.'; p.appendChild(e);
-  }
-  if (STUDIO === 'architecture') { h('Quantities and cost'); const c = document.createElement('div'); c.id = 'pui-cost'; p.appendChild(c); cost(true); return; }
-  if (['mix', 'tree', 'plant', 'surface', 'erase'].includes(t)) {
-    const br = $('brush-size');
-    if (br) { const l = document.createElement('label'); l.className = 'sl'; l.innerHTML = `Brush size <span>${(+br.value).toFixed(1)} m</span><input type="range" min="${br.min}" max="${br.max}" step="${br.step}" value="${br.value}">`; l.querySelector('input').oninput = e => { setRange('brush-size', e.target.value); l.querySelector('span').textContent = (+e.target.value).toFixed(1) + ' m'; }; p.appendChild(l); }
-  }
-  h('Time of year');
-  const ss = $('season-slider'), ms = $('maturity-slider');
-  const mi = () => Math.min(11, Math.floor(+ss.value));
-  const lm = document.createElement('label'); lm.className = 'sl'; lm.innerHTML = `Month <span>${MONTHS[mi()]}</span><input type="range" min="0" max="11" step="1" value="${mi()}">`;
-  lm.querySelector('input').oninput = e => { setRange('season-slider', +e.target.value + 0.5); lm.querySelector('span').textContent = MONTHS[+e.target.value]; bloom(); };
-  p.appendChild(lm);
-  const bl = document.createElement('p'); bl.className = 'bloom'; bl.id = 'pui-bloom'; p.appendChild(bl);
-  const ly = document.createElement('label'); ly.className = 'sl'; ly.innerHTML = `Years after planting <span>${ms.value}</span><input type="range" min="1" max="${Math.min(12, +ms.max)}" step="1" value="${ms.value}">`;
-  ly.querySelector('input').oninput = e => { setRange('maturity-slider', e.target.value); ly.querySelector('span').textContent = e.target.value; };
-  p.appendChild(ly);
-  h('Plant list and cost'); const c = document.createElement('div'); c.id = 'pui-cost'; p.appendChild(c);
-  bloom(); cost();
+  if (ctl.childElementCount) tr.appendChild(ctl);
+  if (t === 'look') { const p = document.createElement('p'); p.className = 'bloom'; p.id = 'pui-bloom'; tr.appendChild(p); bloom(); }
+  sizeSheet();
 }
+function sizeSheet() { requestAnimationFrame(() => { const d = document.querySelector('#pui .dock'); if (d) document.documentElement.style.setProperty('--sheet-h', d.offsetHeight + 'px'); phoneFrame(); }); }
 
 function bloom() {
-  const el = $('pui-bloom'); if (!el) return;
+  const el = $('pui-bloom'); if (!el || !api) return;
   const m = Math.min(11, Math.floor(+$('season-slider').value)) + 0.5;
-  const ids = new Set(window.__nzStudio.engine.plants.map(p => p.speciesId || p.id));
-  const q = window.__nzStudio.getQuote();
+  const q = api.getQuote();
   const now = q.plantItems.map(i => i.plant).filter(s => s.bloomStart < 12.5 && (s.bloomStart > s.bloomEnd ? (m >= s.bloomStart || m <= s.bloomEnd) : (m >= s.bloomStart && m <= s.bloomEnd)));
-  el.textContent = now.length ? 'Flowering now: ' + now.map(s => s.maori).join(', ') : 'Nothing planted here flowers this month.';
+  el.textContent = now.length ? 'In flower in ' + MONTHS[Math.floor(m)] + ': ' + now.map(s => s.maori).join(', ') + '.' : 'Nothing planted here flowers in ' + MONTHS[Math.floor(m)] + '.';
 }
 
-let lastSig = '';
-function archCost(el) {
-  const s = window.__nzStudio, m = s.archEngine.getMetrics(), q = s.getQuote();
-  const clad = $('cladding-select').value, cr = CLAD_RATES[clad];
-  const wall = 4 * Math.sqrt(m.footprintM2) * WALL_H;
+function archRows() {
+  const m = api.archEngine.getMetrics(), q = api.getQuote(), clad = $('cladding-select').value, cr = CLAD_RATES[clad];
+  const wall = 4 * Math.sqrt(m.footprintM2) * WALL_H, out = [];
   const rows = [
     ['Floor area', m.preset.name, m.footprintM2.toFixed(0) + ' m²', undefined],
-    ['Walls, ' + $('cladding-select').selectedOptions[0].textContent, 'Wall area estimated from the footprint at ' + WALL_H + ' m high' + (cr ? ' · ' + cr.name + ' ' + nzd(cr.rate) + '/m²' : ''), wall.toFixed(0) + ' m²', cr ? wall * cr.rate : null],
+    ['Walls, ' + $('cladding-select').selectedOptions[0].textContent, 'Wall area estimated from the footprint at ' + WALL_H + ' m high' + (cr ? ' · ' + nzd(cr.rate) + '/m²' : ''), wall.toFixed(0) + ' m²', cr ? wall * cr.rate : null],
     ['Roof', 'Standing seam Colorsteel, assumed · ' + nzd(ROOF_RATE) + '/m²', m.roofAreaM2.toFixed(0) + ' m²', m.roofAreaM2 * ROOF_RATE],
-    ['Glazing and joinery', 'Part of the house design; no glazing rate in the price book yet', '', null],
-    ['Terrace deck', 'Weathered kwila · ' + nzd(KWILA) + '/m² (nzPlants.js)', DECK_M2.toFixed(0) + ' m²', DECK_M2 * KWILA],
+    ['Glazing and joinery', 'No glazing rate in the price book yet', '', null],
+    ['Terrace deck', 'Weathered kwila · ' + nzd(KWILA) + '/m²', DECK_M2.toFixed(0) + ' m²', DECK_M2 * KWILA]
   ];
-  let total = 0, html = '<table>';
-  for (const [a, sub, n, c] of rows) { if (c) total += c; html += `<tr><td>${a}<small>${sub}</small></td><td class="n">${n}</td><td class="c">${c === undefined ? '' : c == null ? 'no rate yet' : nzd(c)}</td></tr>`; }
-  for (const i of q.featureItems) { total += i.subtotal; html += `<tr><td>${i.prop.name}<small>gardenProps.js</small></td><td class="n">${i.count}</td><td class="c">${nzd(i.subtotal)}</td></tr>`; }
-  html += `<tr class="total"><td>Indicative envelope total</td><td></td><td class="c">${nzd(total)}</td></tr></table><p class="mono">Indicative, excluding GST, structure, services and fees. Cladding and roof rates from the cladding and stone studio. Not a quote and not a design sign-off.</p>`;
-  el.innerHTML = html;
+  let total = 0;
+  for (const r of rows) { if (r[3]) total += r[3]; out.push(r); }
+  for (const i of q.featureItems) { total += i.subtotal; out.push([i.prop.name, 'Feature', i.count, i.subtotal]); }
+  for (const i of q.plantItems.slice().sort((a, b) => b.subtotal - a.subtotal)) { total += i.subtotal; out.push([i.plant.maori, `${i.plant.grade} · ${nzd(i.plant.priceNZD)} each`, i.count, i.subtotal]); }
+  for (const i of [...q.bulkItems, ...q.pavingItems]) { total += i.cost; out.push([i.surface.name, i.surface.spec, i.areaM2.toFixed(0) + ' m²', i.cost]); }
+  return { rows: out, total, fine: 'Indicative, excluding GST, structure, services and fees. Cladding and roof rates from the cladding and stone studio; plants and surfaces from the assembl NZ price book. Not a quote and not a design sign-off. The low groundcover drawn between plants is for the look and is not in this list.' };
 }
+function gardenRows() {
+  const q = api.getQuote(), out = [];
+  for (const i of q.plantItems.slice().sort((a, b) => b.subtotal - a.subtotal)) out.push([i.plant.maori, `${i.plant.botanical} · ${i.plant.grade} · ${nzd(i.plant.priceNZD)} each`, i.count, i.subtotal]);
+  for (const i of [...q.bulkItems, ...q.pavingItems]) out.push([i.surface.name, i.surface.spec, i.areaM2.toFixed(0) + ' m²', i.cost]);
+  for (const i of q.edgingItems || []) out.push([i.edging?.name || 'Edging', 'Edging', (i.lengthM ?? i.length ?? 0).toFixed?.(0) + ' m', i.cost ?? i.subtotal]);
+  for (const i of q.featureItems) out.push([i.prop.name, i.prop.subtitle || '', i.count, i.subtotal]);
+  for (const i of q.extraItems || []) out.push([i.label || i.name, i.note || '', i.qty, i.qty * i.unitPrice]);
+  if (q.poolSubtotal) out.push(['Pool, fence and consent', 'From the pool price book', '', q.poolSubtotal]);
+  return { rows: out, total: q.subtotalExclGst, fine: `Indicative, excluding GST${q.includeLabour ? '' : ' and labour'}. ${q.totalPlants} plants, ${q.speciesCount} kinds. Plant grades and rates from the assembl NZ price book; edit to your supplier's before quoting. The low groundcover drawn between plants is for the look and is not in this list.` };
+}
+let lastSig = '';
 function cost(force) {
-  const el = $('pui-cost'); if (!el) return;
-  if (STUDIO === 'architecture') return archCost(el);
-  const q = window.__nzStudio.getQuote();
-  const sig = [q.totalPlants, Math.round(q.subtotalExclGst)].join('|');
-  if (sig === lastSig && !force && el.childElementCount) return; lastSig = sig;
-  const row = (a, sub, n, c) => `<tr><td>${a}<small>${sub}</small></td><td class="n">${n}</td><td class="c">${c == null ? 'no rate yet' : nzd(c)}</td></tr>`;
-  let html = '<table>';
-  for (const i of q.plantItems.slice().sort((a, b) => b.subtotal - a.subtotal)) html += row(i.plant.maori, `${i.plant.botanical} · ${i.plant.grade} · ${nzd(i.plant.priceNZD)} each`, i.count, i.subtotal);
-  for (const i of [...q.bulkItems, ...q.pavingItems]) html += row(i.surface.name, i.surface.spec, i.areaM2.toFixed(0) + ' m²', i.cost);
-  for (const i of q.edgingItems || []) html += row(i.edging?.name || 'Edging', 'Edging', (i.lengthM ?? i.length ?? 0).toFixed?.(0) + ' m', i.cost ?? i.subtotal);
-  for (const i of q.featureItems) html += row(i.prop.name, i.prop.subtitle || '', i.count, i.subtotal);
-  for (const i of q.extraItems || []) html += row(i.label || i.name, i.note || '', i.qty, i.qty * i.unitPrice);
-  if (q.poolSubtotal) html += row('Pool, fence and consent', 'From the pool engine (poolEngine.js)', '', q.poolSubtotal);
-  html += `<tr class="total"><td>Indicative total</td><td></td><td class="c">${nzd(q.subtotalExclGst)}</td></tr></table>
-    <p class="mono">Indicative, excluding GST${q.includeLabour ? '' : ' and labour'}. Plant grades and rates from the assembl NZ price book (nzPlants.js, poolEngine.js, gardenProps.js). Edit to your supplier price book before quoting. ${q.totalPlants} plants, ${q.speciesCount} species.</p>`;
-  el.innerHTML = html;
+  if (!api || !ui) return;
+  const { rows, total, fine } = STUDIO === 'architecture' ? archRows() : gardenRows();
+  $('pui-total').textContent = nzd(total);
+  const sh = $('pui-sheet'); if (sh.hidden && !force) return;
+  const sig = rows.length + '|' + Math.round(total); if (sig === lastSig && !force) return; lastSig = sig;
+  sh.innerHTML = `<h2>${STUDIO === 'architecture' ? 'House and garden estimate' : 'Plant list and estimate'}</h2><table>${rows.map(([a, sub, n, c]) => `<tr><td>${esc(a)}<small>${esc(sub)}</small></td><td class="n">${esc(n)}</td><td class="c">${c === undefined ? '' : c == null ? 'no rate yet' : nzd(c)}</td></tr>`).join('')}<tr class="total"><td>Indicative total</td><td></td><td class="c">${nzd(total)}</td></tr></table><p class="fine">${esc(fine)}</p>`;
+}
+function refresh() { cost(); bloom(); }
+
+// phones: the scene's centre sits in the space above the tool sheet
+function phoneFrame() {
+  const cam = api?.camera; if (!cam) return;
+  const sheet = innerWidth <= 760 ? (document.querySelector('#pui .dock')?.offsetHeight || 0) : 0;
+  if (sheet) cam.setViewOffset(innerWidth, innerHeight, 0, Math.round(sheet * 0.45), innerWidth, innerHeight); else cam.clearViewOffset();
+  cam.updateProjectionMatrix();
 }
 
-// Scene fixes on top of v9.2 (runtime only, the v9.2 page itself is untouched):
-// real 3D plants instead of flat photo cards, no flat card hedge, fence plinths sit in the ground,
-// and an opening camera that keeps the house and pool in view.
-function tidyScene(s) {
+// Scene set-up shared by the studio and the homepage embed: the right site for each studio.
+function prepare(s) {
   $('btn-plants-3d')?.click();
   const b = s.heroEnv?.boundary;
-  if (b && !b.cardHedge && b.bushMesh) b.bushMesh.visible = false; // older v9.2 builds only
   if (b?.fenceSegments) for (const seg of b.fenceSegments) seg.mesh.position.y -= 0.22;
-  if (STUDIO === 'combined') { try { s.setCamera(15, 13, 21, 1, 0.5, -3); } catch {} }
-  else if (STUDIO === 'architecture') { try { s.setCamera(4, 9, 12, -2, 1.5, -8); } catch {} }
-  else { try { s.setCamera(13, 15, 22, 0, 0, -1); } catch {} }
-}
-
-async function boot() {
-  ui = shell();
-  while (!window.__nzStudio) await new Promise(r => setTimeout(r, 200));
-  const s = window.__nzStudio;
-  try { s.setStage?.('garden'); } catch {}
   if (STUDIO === 'landscape') {
     setSelect('pool-preset', 'none');
     try { s.archEngine.setVisible(false); } catch {}
     // the terrace pavers in front of the house become lawn when there is no house
-    try { s.engine.paintSurfacePolygon([{ x: -11.9, z: -10.4 }, { x: -1.1, z: -10.4 }, { x: -1.1, z: -5 }, { x: -11.9, z: -5 }], 0, 0.3); s.updateStatsUI?.(); } catch {}
+    try { s.engine.paintSurfacePolygon([{ x: -11.9, z: -10.4 }, { x: -1.1, z: -10.4 }, { x: -1.1, z: -5 }, { x: -11.9, z: -5 }], 0, 0.3); } catch {}
   }
   if (STUDIO === 'architecture') setSelect('pool-preset', 'none');
-  tidyScene(s);
-  pick(STUDIO === 'architecture' ? 'design' : 'mix');
-  setInterval(() => { cost(); }, 1500);
-  ui.panel.addEventListener('pointerdown', () => setTimeout(() => cost(true), 400));
+}
+
+async function boot() {
+  while (!window.__nzStudio) await new Promise(r => setTimeout(r, 120));
+  api = window.__nzStudio; D = api.data;
+  try { api.setStage?.('garden'); } catch {}
+  prepare(api);
+  if (EMBED) { api.showpiece?.start(); return; }
+  ui = shell();
+  api.showpiece?.start();
+  S.initial = Object.fromEntries(['arch-preset', 'cladding-select', 'pool-preset', 'pool-finish', 'pool-fence'].filter($).map(id => [id, $(id).value]));
+  // open on the finished design with nothing in the way; a tool's tray opens when it is chosen
+  pick('look', false); S.open = false; ui.tray.hidden = true;
+  if (!Q.has('still')) setTimeout(() => toast('Choose a tool below to change the design.'), 900);
+  cost(true);
+  setInterval(cost, 1500);
+  addEventListener('pointerup', () => setTimeout(refresh, 300));
+  addEventListener('resize', sizeSheet);
+  sizeSheet();
   document.documentElement.classList.add('pui-ready');
 }
 boot();
