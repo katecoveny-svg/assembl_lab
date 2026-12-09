@@ -1,10 +1,10 @@
-// GENERATED from agency-home/hero/scene.js (sha256 e339746db7921798) by agency-home/showcase/tools/derive-house.mjs.
-// Do not edit by hand: change scene.js or the patch list, then re-run the script. 51 patches.
+// GENERATED from agency-home/hero/scene.js (sha256 bd5dabf78d286c27) by agency-home/showcase/tools/derive-house.mjs.
+// Do not edit by hand: change scene.js or the patch list, then re-run the script. 37 patches.
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 import { GLTFLoader } from '/pavilion/vendor/GLTFLoader.js';
 import { HDRLoader } from '/pavilion/vendor/HDRLoader.js';
 import { RoundedBoxGeometry } from '/pavilion/vendor/RoundedBoxGeometry.js';
-import { buildPhotorealAquarium } from '/hero/aquarium.js?v=20261209k';
+import { buildPhotorealAquarium } from '/hero/aquarium.js?v=20261209a';
 import { buildManuFlock } from '/hero/tui-manu.js?v=20261209b';
 import { buildMeadow } from '/hero/meadow.js?v=20261207e';
 
