@@ -149,7 +149,7 @@ export function mountPhoto(app: Host): HTMLElement | null {
   card.className = 'card'; card.id = 'photoCard';
   card.innerHTML = `<h3>Make it a photo</h3>
     <p>Frame a view, then press the button. Google Gemini turns that exact view into a photographic image, shown against the model view.</p>
-    <div class="ph-row" role="group" aria-label="Quality"><span class="ph-seg" id="photoQuality"><button type="button" data-q="fast" aria-pressed="true" title="Nano Banana 2.1: quicker">Fast</button><button type="button" data-q="best" aria-pressed="false" title="Nano Banana Pro: slower, more detail">Best</button></span></div>
+    <div class="ph-row" role="group" aria-label="Quality"><span class="ph-seg" id="photoQuality"><button type="button" data-q="fast" aria-pressed="true" title="Nano Banana 2.1: quicker">Fast</button><button type="button" data-q="best" aria-pressed="false" title="Nano Banana 3: exact geometry, HEX colour fidelity, 2K">Best</button></span></div>
     <p class="small" id="photoQNote"></p>
     <div class="ph-opts">
       <label>Light <select id="photoTime">${TIMES.map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
