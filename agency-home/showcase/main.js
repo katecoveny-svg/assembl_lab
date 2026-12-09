@@ -38,10 +38,23 @@ for (const el of document.querySelectorAll('[data-split]')) {
     for (const part of text.split(/(\s+)/)) { if (!part) continue; if (/^\s+$/.test(part)) { el.appendChild(document.createTextNode(' ')); continue; } const s = document.createElement('span'); s.className = 'w'; s.textContent = part; el.appendChild(s); }
   }
 }
+// Wire Auckland Fireworks into the Matariki / Showpieces finale beat
+{
+  const skyBeat = document.querySelector('[data-beat="sky"]');
+  if (skyBeat && !skyBeat.querySelector('[data-fireworks-link]')) {
+    const fw = document.createElement('a');
+    fw.className = 'tool mono';
+    fw.dataset.fireworksLink = '1';
+    fw.href = 'https://' + 'lab.assembl.co.nz/auckland/fireworks/';
+    fw.style.marginLeft = '1.4em';
+    fw.innerHTML = 'Watch Auckland fireworks <i>→</i>';
+    skyBeat.appendChild(fw);
+  }
+}
 const panels = BEATS.map((b) => {
   const el = document.querySelector(`[data-beat="${b.id}"]`);
   const q = (sel) => (el ? [...el.querySelectorAll(sel)] : []);
-  return { ...b, el, o: -1, words: q('.w'), k: q('.k')[0], say: q('.say')[0], tool: q('.tool')[0], build: q('.build')[0],
+  return { ...b, el, o: -1, words: q('.w'), k: q('.k')[0], say: q('.say')[0], tools: q('.tool'), build: q('.build')[0],
     t1: q('.t1')[0], t2: q('.t2')[0], sub: q('.sub')[0], acts: q('.sub-acts')[0] };
 });
 const rail = $('rail'), railBtns = [];
@@ -99,7 +112,7 @@ function kinDOM(c, p) {
     const a = sm(ramp(p, c.a - SPAN * (1 - lag), c.a + SPAN * lag * 0.5)), o = a * (1 - kout);
     css(el, `translate3d(0, ${(drift * rate + (reduced ? 0 : (1 - a) * 18)).toFixed(1)}px, 0)`, Math.round(o * 1000) / 1000, reduced ? 0 : (1 - a) * 6);
   };
-  part(c.k, 0.16, 0.1); part(c.say, -0.05, 0.45); part(c.build, -0.08, 0.55); part(c.tool, -0.1, 0.65);
+  part(c.k, 0.16, 0.1); part(c.say, -0.05, 0.45); part(c.build, -0.08, 0.55); c.tools.forEach((tEl) => part(tEl, -0.1, 0.65));
   return c.side === 'center' ? vis * 0.35 : vis;
 }
 function updateDOM(p) {
@@ -169,10 +182,10 @@ async function boot() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = !LOW;
-  // phones draw at up to 2x; if frames run slow the scale steps down (see tick), never below 1.25x
+  // Cap DPR to 1.5x desktop / 1.25x mobile in daylight (saves 30-50% GPU fill-rate while staying crisp)
   let dprScale = 1;
-  const DPR_DAY0 = Math.min(devicePixelRatio || 1, LOW ? 2 : 1.75), DPR_NIGHT0 = Math.min(devicePixelRatio || 1, 2);
-  const dprWant = (night) => Math.max(Math.min(devicePixelRatio || 1, 1.25), (night ? DPR_NIGHT0 : DPR_DAY0) * dprScale);
+  const DPR_DAY0 = Math.min(devicePixelRatio || 1, LOW ? 1.25 : 1.5), DPR_NIGHT0 = Math.min(devicePixelRatio || 1, LOW ? 1.5 : 1.75);
+  const dprWant = (night) => Math.max(Math.min(devicePixelRatio || 1, 1.0), (night ? DPR_NIGHT0 : DPR_DAY0) * dprScale);
   const DPR_DAY = dprWant(false);
   let dpr = DPR_DAY;
   renderer.setPixelRatio(dpr);

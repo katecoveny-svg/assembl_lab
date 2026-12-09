@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Waiheke Tent House Sanctuary — Architecture, Botanical &amp; Shingled Tūī | assembl. lab</title>
+  <meta name="description" content="1:1 Waiheke Island standing-seam A-frame lantern pavilion surrounded by flowing procedural ponga ferns, red tussock, harakeke, a living shingled iridescent Tūī, and Nano Banana 3 HEX-locked photo studies.">
+  <meta name="theme-color" content="#07080a">
+  <link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/assets/vendor/three/three.module.min.js",
+      "three/addons/": "/assets/vendor/three/addons/"
+    }
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #07080a; --ink: #f4f1ee; --muted: rgba(244, 241, 238, 0.7);
+      --glass: rgba(14, 13, 15, 0.76); --line: rgba(255, 255, 255, 0.15);
+      --warm: #f6c478; --teal: #3fe0c5;
+      --sans: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+    canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    .glass { background: var(--glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid var(--line); border-radius: 14px; }
+    .hud-top { position: fixed; top: max(14px, env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; pointer-events: none; z-index: 10; }
+    .hud-top > * { pointer-events: auto; }
+    .brand-bar { display: inline-flex; align-items: center; gap: 12px; padding: 9px 14px; }
+    .brand { color: var(--ink); text-decoration: none; font-weight: 700; font-size: 16px; letter-spacing: -0.03em; }
+    .brand .dot { color: var(--warm); }
+    .brand-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; border-left: 1px solid var(--line); padding-left: 12px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+    .btn { appearance: none; border: 1px solid var(--line); background: var(--glass); color: var(--ink); font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; padding: 9px 13px; border-radius: 999px; cursor: pointer; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transition: background 0.18s, border-color 0.18s; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.32); }
+    .btn.on { background: rgba(246, 196, 120, 0.2); border-color: var(--warm); color: #fff2d8; }
+    .btn.accent { background: rgba(63, 224, 197, 0.16); border-color: var(--teal); color: #d1fff7; }
+    .btn.rec { background: rgba(235, 76, 52, 0.34); border-color: #ff6247; color: #fff; }
+    .dock { position: fixed; left: 16px; bottom: max(16px, env(safe-area-inset-bottom)); width: min(392px, calc(100vw - 32px)); padding: 16px 18px; z-index: 10; }
+    .kicker { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--warm); margin: 0 0 6px; display: flex; align-items: center; gap: 8px; }
+    .dot-live { width: 7px; height: 7px; border-radius: 50%; background: var(--warm); box-shadow: 0 0 10px var(--warm); }
+    h1 { margin: 0 0 6px; font-size: clamp(20px, 2.4vw, 25px); font-weight: 600; letter-spacing: -0.025em; line-height: 1.12; }
+    .lede { margin: 0 0 12px; font-size: 13px; line-height: 1.46; color: var(--muted); }
+    .row-lbl { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(244,241,238,0.52); margin: 0 0 6px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .swatch { width: 11px; height: 11px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.45); display: inline-block; }
+    .credit { font-family: var(--mono); font-size: 10px; color: rgba(244,241,238,0.5); margin-top: 8px; display: flex; justify-content: space-between; gap: 8px; }
+    .credit a { color: rgba(244,241,238,0.8); text-decoration: none; }
+    .cam-pills { position: fixed; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 6px; z-index: 10; }
+    .toast { position: fixed; top: 72px; left: 50%; transform: translateX(-50%) translateY(-8px); opacity: 0; pointer-events: none; padding: 9px 16px; font-family: var(--mono); font-size: 11.5px; z-index: 30; transition: opacity 0.25s, transform 0.25s; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .modal-bg { position: fixed; inset: 0; background: rgba(4, 5, 7, 0.78); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 40; }
+    .modal-bg.open { display: flex; }
+    .modal { width: min(460px, 100%); padding: 20px 22px; }
+    .modal h2 { margin: 0 0 8px; font-size: 19px; font-weight: 600; }
+    .modal p { margin: 0 0 12px; font-size: 13px; line-height: 1.48; color: var(--muted); }
+    .q-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .q-opt { border: 1px solid var(--line); background: rgba(255,255,255,0.04); color: var(--ink); border-radius: 10px; padding: 10px 8px; cursor: pointer; text-align: center; font-family: var(--mono); font-size: 11px; }
+    .q-opt.on { border-color: var(--warm); background: rgba(246, 196, 120, 0.16); }
+    .q-opt b { display: block; font-size: 12.5px; margin-bottom: 3px; font-family: var(--sans); }
+    #nb-preview { width: 100%; border-radius: 10px; margin-top: 10px; display: none; border: 1px solid var(--line); }
+    body.embed .hud-top, body.embed .dock, body.embed .cam-pills { display: none !important; }
+    @media (max-width: 820px) {
+      .cam-pills, .brand-sub { display: none; }
+      .dock { width: calc(100vw - 24px); left: 12px; bottom: max(12px, env(safe-area-inset-bottom)); padding: 13px 14px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c" aria-label="Interactive 3D Waiheke Tent House Sanctuary with native planting and shingled iridescent Tūī"></canvas>
+
+  <header class="hud-top">
+    <div class="brand-bar glass">
+      <a class="brand" href="/">assembl<span class="dot">.</span></a>
+      <span class="brand-sub">Waiheke Tent House · Botanical + Shingled Tūī</span>
+    </div>
+    <div class="pill-row">
+      <button class="btn accent" id="btn-nb" type="button">Nano Banana 3 Study</button>
+      <button class="btn" id="btn-still" type="button">Still PNG</button>
+      <button class="btn" id="btn-rec" type="button">Rec 10s</button>
+      <a class="btn" id="btn-enquire" href="/">Put this on your site ↗</a>
+    </div>
+  </header>
+
+  <section class="dock glass" aria-label="Architecture and atmosphere controls">
+    <p class="kicker"><span class="dot-live"></span><span id="wx-status">Waiheke Island · Coastal Breeze</span></p>
+    <h1>Waiheke Tent House Sanctuary</h1>
+    <p class="lede">Standing-seam A-frame lantern pavilion with white helical staircase, flowing ponga ferns, feathery red tussock, and a perched shingled iridescent Tūī.</p>
+    <p class="row-lbl">Atmosphere</p>
+    <div class="controls" id="mood-btns">
+      <button class="btn on" data-mood="night" type="button">Night Lantern</button>
+      <button class="btn" data-mood="golden" type="button">Golden Hour</button>
+      <button class="btn" data-mood="day" type="button">Coastal Daylight</button>
+    </div>
+    <p class="row-lbl">NZ Cladding Finish (HEX-Locked)</p>
+    <div class="controls" id="clad-btns">
+      <button class="btn on" data-clad="flaxpod" type="button"><i class="swatch" style="background:#222426"></i>FlaxPod</button>
+      <button class="btn" data-clad="abodo" type="button"><i class="swatch" style="background:#3A2C24"></i>Charred Abodo</button>
+      <button class="btn" data-clad="corten" type="button"><i class="swatch" style="background:#7A4329"></i>Corten Steel</button>
+    </div>
+    <div class="credit">
+      <span>Procedural 3D architecture, NZ flora &amp; shingled Tūī</span>
+      <a href="/">← Lab</a>
+    </div>
+  </section>
+
+  <aside class="cam-pills" aria-label="Camera vantage points">
+    <button class="btn on" data-cam="lantern" type="button">Frontal Lantern</button>
+    <button class="btn" data-cam="canopy" type="button">Ponga &amp; Gable</button>
+    <button class="btn" data-cam="tui" type="button">Close-up: Tūī</button>
+    <button class="btn" data-cam="stair" type="button">Helical Stair</button>
+  </aside>
+
+  <div class="modal-bg" id="nb-modal" role="dialog" aria-modal="true" aria-labelledby="nb-h">
+    <div class="modal glass">
+      <h2 id="nb-h">Nano Banana 3 · HEX-Locked Photo Study</h2>
+      <p>Captures this exact 3D camera framing and sends your active NZ cladding finish HEX code to <code>/api/render</code> for an architectural photograph study. No files are stored.</p>
+      <div class="q-grid" id="nb-q">
+        <button type="button" class="q-opt on" data-q="fast"><b>Fast (1K)</b>≈US$0.04</button>
+        <button type="button" class="q-opt" data-q="best"><b>Best (2K)</b>≈US$0.15</button>
+        <button type="button" class="q-opt" data-q="finest"><b>Finest (4K)</b>≈US$0.26</button>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button type="button" class="btn" id="nb-close">Cancel</button>
+        <button type="button" class="btn on" id="nb-go">Confirm &amp; Render</button>
+      </div>
+      <p id="nb-status" style="margin:10px 0 0;font-family:var(--mono);font-size:11px;color:var(--warm)"></p>
+      <img id="nb-preview" alt="Nano Banana 3 architectural photo study result">
+    </div>
+  </div>
+
+  <div class="toast glass" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+    const QS = new URLSearchParams(location.search);
+    if (QS.get('embed') === 'hero') document.body.classList.add('embed');
+    const isPhone = matchMedia('(max-width: 720px)').matches;
+    document.getElementById('btn-enquire').href = 'https://' + 'www.assembl.co.nz/#start';
+
+    const canvas = document.getElementById('c');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isPhone ? 1.25 : 1.5));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x05070a);
+    scene.fog = new THREE.FogExp2(0x05070a, 0.022);
+
+    const camera = new THREE.PerspectiveCamera(44, innerWidth / innerHeight, 0.08, 180);
+    camera.position.set(0.3, 2.5, 13.8);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI * 0.495;
+    controls.minDistance = 1.6;
+    controls.maxDistance = 32;
+    controls.target.set(0, 3.0, 0);
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.52, 0.45, 0.42);
+    composer.addPass(bloom);
+
+    const hemi = new THREE.HemisphereLight(0x28364a, 0x0c110d, 0.35);
+    scene.add(hemi);
+    const sun = new THREE.DirectionalLight(0xcfe4ff, 0.42);
+    sun.position.set(14, 18, 12);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(isPhone ? 1024 : 2048, isPhone ? 1024 : 2048);
+    sun.shadow.camera.near = 2; sun.shadow.camera.far = 52;
+    const sc = 16; sun.shadow.camera.left = -sc; sun.shadow.camera.right = sc; sun.shadow.camera.top = sc; sun.shadow.camera.bottom = -sc;
+    scene.add(sun);
+
+    const loftLight = new THREE.PointLight(0xffb866, 9.5, 18, 1.5);
+    loftLight.position.set(0, 5.1, 1.2);
+    scene.add(loftLight);
+    const groundLight = new THREE.PointLight(0xffc985, 8.0, 16, 1.5);
+    groundLight.position.set(0, 2.4, 2.2);
+    scene.add(groundLight);
+    const soffitWash = new THREE.PointLight(0xffe1b5, 4.5, 11, 1.6);
+    soffitWash.position.set(0, 5.8, 5.4);
+    scene.add(soffitWash);
+
+    const starCount = isPhone ? 450 : 950;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const th = Math.random() * Math.PI * 2, ph = Math.acos(0.15 + Math.random() * 0.85), r = 68 + Math.random() * 25;
+      starPos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+      starPos[i * 3 + 1] = r * Math.cos(ph);
+      starPos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    const starMat = new THREE.PointsMaterial({ color: 0xdff4ff, size: 0.24, transparent: true, opacity: 0.92 });
+    scene.add(new THREE.Points(starGeo, starMat));
+
+    const groundGeo = new THREE.PlaneGeometry(70, 70, 56, 56);
+    groundGeo.rotateX(-Math.PI / 2);
+    const gp = groundGeo.attributes.position;
+    for (let i = 0; i < gp.count; i++) {
+      const x = gp.getX(i), z = gp.getZ(i);
+      const flat = Math.exp(-(x * x + (z - 1.5) * (z - 1.5)) / 42);
+      gp.setY(i, (Math.sin(x * 0.18) * Math.cos(z * 0.16) * 0.9 + Math.sin(x * 0.42 + z * 0.35) * 0.28) * (1 - flat) - 0.12);
+    }
+    groundGeo.computeVertexNormals();
+    const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({ color: 0x1a2117, roughness: 0.95 }));
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const CLADDINGS = {
+      flaxpod: { label: 'Colorsteel FlaxPod', hex: '#222426', color: 0x222426, rough: 0.46, metal: 0.42 },
+      abodo:   { label: 'Charred Abodo Vulcan', hex: '#3A2C24', color: 0x3A2C24, rough: 0.78, metal: 0.05 },
+      corten:  { label: 'Weathered Corten Steel', hex: '#7A4329', color: 0x7A4329, rough: 0.68, metal: 0.55 }
+    };
+    let activeCladKey = 'flaxpod', activeMood = 'night';
+
+    const cladMat = new THREE.MeshStandardMaterial({ color: CLADDINGS.flaxpod.color, roughness: 0.46, metalness: 0.42 });
+    const soffitMat = new THREE.MeshStandardMaterial({ color: 0xf7f5f0, roughness: 0.62, emissive: 0xffd29c, emissiveIntensity: 0.26 });
+    const plasterMat = new THREE.MeshStandardMaterial({ color: 0xf4efe7, roughness: 0.78, emissive: 0xffc680, emissiveIntensity: 0.18 });
+    const blackSteelMat = new THREE.MeshStandardMaterial({ color: 0x16181a, roughness: 0.42, metalness: 0.55 });
+    const kwilaMat = new THREE.MeshStandardMaterial({ color: 0x5d4a3d, roughness: 0.82 });
+    const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xdff0f5, transparent: true, opacity: 0.22, roughness: 0.08, metalness: 0.1, reflectivity: 0.9 });
+
+    const house = new THREE.Group();
+    scene.add(house);
+
+    const W = 3.8, H = 7.9, D = 10.8, slopeLen = Math.hypot(W, H), slopeAng = Math.atan2(W, H);
+    [-1, 1].forEach((side) => {
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(0.18, slopeLen + 0.1, D), cladMat);
+      panel.position.set(side * W * 0.5, H * 0.5, 0); panel.rotation.z = side * slopeAng;
+      panel.castShadow = true; panel.receiveShadow = true;
+      house.add(panel);
+      const inner = new THREE.Mesh(new THREE.BoxGeometry(0.06, slopeLen - 0.15, D - 0.2), soffitMat);
+      inner.position.set(side * (W * 0.5 - 0.12), H * 0.5 - 0.05, 0); inner.rotation.z = side * slopeAng;
+      house.add(inner);
+      const ribs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, slopeLen, 0.04), cladMat, 24);
+      const dummy = new THREE.Object3D();
+      for (let i = 0; i < 24; i++) {
+        dummy.position.set(side * (W * 0.5 + 0.10), H * 0.5 + 0.03, -D * 0.48 + (i / 23) * (D * 0.96));
+        dummy.rotation.set(0, 0, side * slopeAng); dummy.updateMatrix(); ribs.setMatrixAt(i, dummy.matrix);
+      }
+      house.add(ribs);
+    });
+
+    const backShape = new THREE.Shape();
+    backShape.moveTo(-W, 0); backShape.lineTo(W, 0); backShape.lineTo(0, H); backShape.closePath();
+    const backWall = new THREE.Mesh(new THREE.ExtrudeGeometry(backShape, { depth: 0.25, bevelEnabled: false }), plasterMat);
+    backWall.position.set(0, 0, -D * 0.5);
+    house.add(backWall);
+
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(W * 2 - 0.2, 0.18, D - 0.8), new THREE.MeshStandardMaterial({ color: 0xe2d8cb, roughness: 0.65 }));
+    floor.position.set(0, 0.1, -0.2);
+    house.add(floor);
+
+    const loftY = 2.85, loftW = (1 - loftY / H) * W * 2 - 0.2;
+    const loftSlab = new THREE.Mesh(new THREE.BoxGeometry(loftW, 0.16, D - 2.6), plasterMat);
+    loftSlab.position.set(0, loftY, -0.4);
+    house.add(loftSlab);
+
+    const glazeZ = 4.2;
+    [[[-2.6, 1.4, glazeZ], [0.06, 2.85, 0.08]], [[-0.05, 1.4, glazeZ], [0.06, 2.85, 0.08]], [[2.6, 1.4, glazeZ], [0.06, 2.85, 0.08]], [[0, 2.85, glazeZ], [loftW + 0.2, 0.08, 0.09]], [[0, 4.45, glazeZ], [0.05, 3.15, 0.07]]].forEach(([p, s]) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(...s), blackSteelMat);
+      m.position.set(...p); house.add(m);
+    });
+    const frontGlass = new THREE.Mesh(new THREE.ShapeGeometry(backShape), glassMat);
+    frontGlass.scale.set(0.92, 0.82, 1); frontGlass.position.set(0, 0.1, glazeZ);
+    house.add(frontGlass);
+
+    const stairGroup = new THREE.Group();
+    stairGroup.position.set(-0.35, 0.18, 1.35);
+    const stairMat = new THREE.MeshStandardMaterial({ color: 0xf7f4ef, roughness: 0.42, emissive: 0xffd5a6, emissiveIntensity: 0.15 });
+    for (let s = 0; s < 16; s++) {
+      const a = (s / 15) * Math.PI * 1.45 - 0.4;
+      const tread = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.07, 0.34), stairMat);
+      tread.position.set(Math.cos(a) * 0.55, s * 0.175 + 0.08, Math.sin(a) * 0.55); tread.rotation.y = -a;
+      stairGroup.add(tread);
+    }
+    const stairPts = [];
+    for (let s = 0; s <= 24; s++) {
+      const a = (s / 24) * Math.PI * 1.45 - 0.4;
+      stairPts.push(new THREE.Vector3(Math.cos(a) * 1.02, s * 0.12 + 0.55, Math.sin(a) * 1.02));
+    }
+    stairGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(stairPts), 36, 0.16, 8, false), stairMat));
+    house.add(stairGroup);
+
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.42, 2.05), new THREE.MeshStandardMaterial({ color: 0xede7df, roughness: 0.88 }));
+    bed.position.set(0, loftY + 0.28, 1.55); house.add(bed);
+    const throwB = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.14, 0.72), new THREE.MeshStandardMaterial({ color: 0x26262a, roughness: 0.9 }));
+    throwB.position.set(0, loftY + 0.46, 2.15); house.add(throwB);
+
+    const curtainMat = new THREE.MeshStandardMaterial({ color: 0xcbd2d6, roughness: 0.88, side: THREE.DoubleSide });
+    [-1, 1].forEach((side) => {
+      const curt = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.34, 2.75, 10, 6, true), curtainMat);
+      curt.position.set(side * 1.15, loftY + 1.45, 3.85); curt.rotation.z = side * 0.38;
+      house.add(curt);
+    });
+
+    const sofaMat = new THREE.MeshStandardMaterial({ color: 0xede4d5, roughness: 0.88 });
+    const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.45, 0.86), sofaMat); sofaBase.position.set(1.45, 0.42, 2.45);
+    const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.55, 0.22), sofaMat); sofaBack.position.set(1.45, 0.78, 2.1);
+    const rug = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.02, 32), new THREE.MeshStandardMaterial({ color: 0x3c3734, roughness: 0.95 })); rug.position.set(0.65, 0.2, 2.85);
+    house.add(sofaBase, sofaBack, rug);
+
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.24, 5.2), kwilaMat);
+    deck.position.set(0, 0.02, 7.2); deck.receiveShadow = true; house.add(deck);
+
+    const battens = new THREE.InstancedMesh(new THREE.BoxGeometry(0.045, 1.02, 0.045), blackSteelMat, 56);
+    const bd = new THREE.Object3D();
+    for (let i = 0; i < 36; i++) { bd.position.set(4.32, 0.62, 4.7 + i * 0.145); bd.updateMatrix(); battens.setMatrixAt(i, bd.matrix); }
+    for (let i = 0; i < 20; i++) { bd.position.set(-4.32, 0.62, 4.7 + i * 0.145); bd.updateMatrix(); battens.setMatrixAt(36 + i, bd.matrix); }
+    house.add(battens);
+    const railR = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 5.2), blackSteelMat); railR.position.set(4.32, 1.14, 7.2); house.add(railR);
+
+    function makeLounger() {
+      const sh = new THREE.Shape([new THREE.Vector2(0,0.05),new THREE.Vector2(0.52,0.05),new THREE.Vector2(0.74,0.22),new THREE.Vector2(0.86,0.78),new THREE.Vector2(0.76,0.82),new THREE.Vector2(0.64,0.30),new THREE.Vector2(0.45,0.16),new THREE.Vector2(0,0.16)]);
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.68, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.03, bevelSegments: 3 });
+      geo.center();
+      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.28, metalness: 0.05 }));
+      mesh.castShadow = true; mesh.receiveShadow = true; return mesh;
+    }
+    const l1 = makeLounger(); l1.position.set(1.55, 0.52, 6.25); l1.rotation.y = -0.32;
+    const l2 = makeLounger(); l2.position.set(2.55, 0.52, 6.55); l2.rotation.y = -0.38;
+    house.add(l1, l2);
+
+    // ---- Soft Procedural NZ Botanical Understorey ----
+    const windUniforms = { uTime: { value: 0 }, uWind: { value: 1.0 } };
+    const floraGroup = new THREE.Group(); scene.add(floraGroup);
+
+    function makeBladeGeo(len, width, segs, arch) {
+      const geo = new THREE.PlaneGeometry(width, len, 1, segs);
+      geo.translate(0, len * 0.5, 0);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i), t = y / len;
+        pos.setX(i, pos.getX(i) * (1 - Math.pow(t, 1.35)));
+        pos.setZ(i, Math.pow(t, 1.85) * arch);
+        pos.setY(i, y - Math.pow(t, 2.4) * arch * 0.42);
+      }
+      geo.computeVertexNormals(); return geo;
+    }
+    function addWindShader(mat, amp = 0.055) {
+      mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uTime = windUniforms.uTime; shader.uniforms.uWind = windUniforms.uWind;
+        shader.vertexShader = 'uniform float uTime; uniform float uWind;\n' + shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+           float hK = clamp(position.y * 0.5, 0.0, 1.0);
+           vec4 wpW = modelMatrix * vec4(transformed, 1.0);
+           float sway = sin(uTime * 1.45 + wpW.x * 0.6 + wpW.z * 0.5) * ${amp.toFixed(3)} * uWind * hK * hK;
+           transformed.x += sway; transformed.z += sway * 0.55;`
+        );
+      };
+    }
+
+    const pongaTrunkMat = new THREE.MeshStandardMaterial({ color: 0x352a22, roughness: 0.96 });
+    const pongaFrondMat = new THREE.MeshStandardMaterial({ color: 0x2f4d2d, roughness: 0.68, side: THREE.DoubleSide });
+    addWindShader(pongaFrondMat, 0.085);
+    const frondGeo = makeBladeGeo(2.35, 0.52, 10, 1.25);
+
+    [[-5.6,3.8,3.4],[-4.8,6.2,2.6],[-6.8,7.6,4.2],[5.8,4.2,3.6],[6.4,7.8,3.1],[-4.5,-2.5,4.4],[5.4,-1.8,4.0],[-7.5,1.2,3.9]].forEach(([x, z, h]) => {
+      const g = new THREE.Group(); g.position.set(x, 0, z);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.18, h, 8), pongaTrunkMat); trunk.position.y = h * 0.5; trunk.castShadow = true; g.add(trunk);
+      for (let f = 0; f < 18; f++) {
+        const frond = new THREE.Mesh(frondGeo, pongaFrondMat);
+        frond.position.y = h - 0.06; frond.rotation.y = (f / 18) * Math.PI * 2 + (f % 2) * 0.14; frond.rotation.x = 0.52 + (f % 3) * 0.22;
+        const scF = 0.78 + (f % 3) * 0.18; frond.scale.set(scF, scF, scF); g.add(frond);
+      }
+      floraGroup.add(g);
+    });
+
+    const tussockMat = new THREE.MeshStandardMaterial({ color: 0x8b5a34, roughness: 0.72, side: THREE.DoubleSide });
+    addWindShader(tussockMat, 0.11);
+    const tCenters = [[-3.8,8.8],[-2.5,9.6],[3.6,9.2],[4.9,8.4],[-5.2,9.2],[2.4,10.2]];
+    const tInst = new THREE.InstancedMesh(makeBladeGeo(1.15, 0.042, 7, 0.58), tussockMat, tCenters.length * 40);
+    const td = new THREE.Object3D(); let ti = 0;
+    tCenters.forEach(([cx, cz]) => {
+      for (let b = 0; b < 40; b++) {
+        const a = (b / 40) * Math.PI * 2 + Math.sin(b * 3.1) * 0.2, r = Math.random() * 0.22;
+        td.position.set(cx + Math.cos(a) * r, -0.05, cz + Math.sin(a) * r); td.rotation.set(0.28 + Math.random() * 0.42, a, 0);
+        td.scale.setScalar(0.7 + Math.random() * 0.55); td.updateMatrix(); tInst.setMatrixAt(ti++, td.matrix);
+      }
+    });
+    floraGroup.add(tInst);
+
+    const flaxMat = new THREE.MeshStandardMaterial({ color: 0x3b5936, roughness: 0.58, side: THREE.DoubleSide });
+    addWindShader(flaxMat, 0.08);
+    const fCenters = [[-4.7,5.2],[4.9,5.8],[-3.4,10.3],[5.4,9.6]];
+    const fInst = new THREE.InstancedMesh(makeBladeGeo(1.65, 0.11, 8, 0.72), flaxMat, fCenters.length * 16);
+    let fi = 0;
+    fCenters.forEach(([cx, cz]) => {
+      for (let b = 0; b < 16; b++) {
+        td.position.set(cx, -0.05, cz); td.rotation.set(0.18 + Math.random() * 0.35, (b / 16) * Math.PI * 2, 0);
+        td.scale.setScalar(0.8 + Math.random() * 0.45); td.updateMatrix(); fInst.setMatrixAt(fi++, td.matrix);
+      }
+    });
+    floraGroup.add(fInst);
+
+    const mossMat = new THREE.MeshStandardMaterial({ color: 0x456b38, roughness: 0.85, side: THREE.DoubleSide });
+    addWindShader(mossMat, 0.04);
+    const mossInst = new THREE.InstancedMesh(makeBladeGeo(0.28, 0.038, 4, 0.18), mossMat, 192);
+    for (let i = 0; i < 192; i++) {
+      td.position.set((i % 6 < 3 ? -3.2 : 3.2) + (Math.random() - 0.5) * 3.8, -0.08, 8.4 + Math.random() * 2.8);
+      td.rotation.set(0.4 + Math.random() * 0.45, Math.random() * Math.PI * 2, 0); td.scale.setScalar(0.8 + Math.random() * 0.6);
+      td.updateMatrix(); mossInst.setMatrixAt(i, td.matrix);
+    }
+    floraGroup.add(mossInst);
+
+    // ---- Shingled Fauna Craft: Perched Iridescent Tūī ----
+    const branch = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-4.2,0,8.6),new THREE.Vector3(-3.1,1.35,8.3),new THREE.Vector3(-2.1,1.95,8.15),new THREE.Vector3(-1.3,2.08,8.25)]), 24, 0.042, 8, false), new THREE.MeshStandardMaterial({ color: 0x3b3129, roughness: 0.92 }));
+    scene.add(branch);
+
+    const tuiGroup = new THREE.Group();
+    tuiGroup.position.set(-1.95, 2.16, 8.18); tuiGroup.rotation.y = 0.58; scene.add(tuiGroup);
+
+    const tuiFeatherMat = new THREE.ShaderMaterial({
+      uniforms: { uLightDir: { value: new THREE.Vector3(0.4, 0.7, 0.6).normalize() } },
+      side: THREE.DoubleSide,
+      vertexShader: `
+        varying vec3 vNormal; varying vec3 vView; varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          #ifdef USE_INSTANCING
+            vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+            vNormal = normalize(normalMatrix * mat3(instanceMatrix) * normal);
+          #else
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            vNormal = normalize(normalMatrix * normal);
+          #endif
+          vView = normalize(-mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uLightDir; varying vec3 vNormal; varying vec3 vView; varying vec2 vUv;
+        void main() {
+          vec3 N = normalize(vNormal), V = normalize(vView), L = normalize(uLightDir);
+          float ndv = clamp(abs(dot(N, V)), 0.0, 1.0), ndl = max(dot(N, L), 0.15);
+          vec3 irid = 0.5 + 0.5 * cos(6.2831 * (vec3(0.28, 0.48, 0.68) + (1.0 - ndv) * 0.55));
+          vec3 H = normalize(L + V); float tdoth = dot(normalize(vec3(0.0, 1.0, 0.15)), H);
+          float aniso = pow(sqrt(max(0.0, 1.0 - tdoth * tdoth)), 18.0);
+          float barb = 0.85 + 0.15 * sin(vUv.x * 46.0);
+          vec3 base = vec3(0.02, 0.06, 0.07) + irid * vec3(0.06, 0.34, 0.30) * (0.45 + 0.55 * (1.0 - ndv));
+          gl_FragColor = vec4(base * ndl * barb + vec3(0.25, 0.85, 0.78) * aniso * 0.55, 1.0);
+        }
+      `
+    });
+
+    const bodyCore = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), tuiFeatherMat);
+    bodyCore.scale.set(0.85, 1.15, 1.55); tuiGroup.add(bodyCore);
+
+    const featherGeo = new THREE.PlaneGeometry(0.048, 0.088, 2, 3);
+    const fPos = featherGeo.attributes.position;
+    for (let i = 0; i < fPos.count; i++) fPos.setZ(i, -fPos.getX(i) * fPos.getX(i) * 1.8 - Math.max(0, fPos.getY(i)) * 0.12);
+    featherGeo.computeVertexNormals();
+    const feathers = new THREE.InstancedMesh(featherGeo, tuiFeatherMat, 140);
+    const fd = new THREE.Object3D();
+    for (let i = 0; i < 140; i++) {
+      const ring = Math.floor(i / 14), u = ring / 10, a = (i % 14) / 14 * Math.PI * 2 + ring * 0.25, rad = Math.sin(u * Math.PI) * 0.115;
+      fd.position.set(Math.cos(a) * rad * 0.85, Math.sin(a) * rad * 1.05, (u - 0.5) * 0.30);
+      fd.rotation.set(0.65 + u * 0.3, a + Math.PI * 0.5, 0); fd.scale.setScalar(0.85 + Math.sin(u * Math.PI) * 0.45);
+      fd.updateMatrix(); feathers.setMatrixAt(i, fd.matrix);
+    }
+    tuiGroup.add(feathers);
+
+    const tuiHead = new THREE.Group(); tuiHead.position.set(0, 0.11, 0.15);
+    tuiHead.add(new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), tuiFeatherMat));
+    const bill = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.095, 8), blackSteelMat);
+    bill.rotation.x = Math.PI * 0.56; bill.position.set(0, -0.01, 0.095); tuiHead.add(bill);
+    const poiMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, emissive: 0xfff8ee, emissiveIntensity: 0.22 });
+    [-0.022, 0.022].forEach((px) => { const p = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 8), poiMat); p.position.set(px, -0.055, 0.042); tuiHead.add(p); });
+    tuiGroup.add(tuiHead);
+
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.014, 0.28), tuiFeatherMat);
+    tail.position.set(0, -0.04, -0.24); tail.rotation.x = -0.28; tuiGroup.add(tail);
+
+    const MOODS = {
+      night:  { bg: 0x05070a, fog: 0.022, hemi: 0.35, sun: 0.38, sunCol: 0x9ec0e6, sunPos: [14, 18, 12], loft: 9.5, ground: 8.0, soffit: 4.5, starOp: 0.92, bloom: 0.54, exp: 1.05 },
+      golden: { bg: 0x1d161b, fog: 0.016, hemi: 0.85, sun: 2.35, sunCol: 0xffb76b, sunPos: [20, 7, 10], loft: 5.5, ground: 4.5, soffit: 2.2, starOp: 0.12, bloom: 0.36, exp: 1.08 },
+      day:    { bg: 0x9ab8ca, fog: 0.011, hemi: 1.35, sun: 2.85, sunCol: 0xfff7eb, sunPos: [12, 24, 14], loft: 1.2, ground: 1.0, soffit: 0.4, starOp: 0.0,  bloom: 0.14, exp: 1.02 }
+    };
+    function setMood(m) {
+      activeMood = m; const cfg = MOODS[m];
+      scene.background.setHex(cfg.bg); scene.fog.color.setHex(cfg.bg); scene.fog.density = cfg.fog;
+      hemi.intensity = cfg.hemi; sun.intensity = cfg.sun; sun.color.setHex(cfg.sunCol); sun.position.set(...cfg.sunPos);
+      loftLight.intensity = cfg.loft; groundLight.intensity = cfg.ground; soffitWash.intensity = cfg.soffit;
+      starMat.opacity = cfg.starOp; bloom.strength = cfg.bloom; renderer.toneMappingExposure = cfg.exp;
+      document.querySelectorAll('#mood-btns .btn').forEach((b) => b.classList.toggle('on', b.dataset.mood === m));
+    }
+    document.querySelectorAll('#mood-btns .btn').forEach((b) => b.addEventListener('click', () => setMood(b.dataset.mood)));
+    document.querySelectorAll('#clad-btns .btn').forEach((b) => b.addEventListener('click', () => {
+      activeCladKey = b.dataset.clad; const c = CLADDINGS[activeCladKey];
+      cladMat.color.setHex(c.color); cladMat.roughness = c.rough; cladMat.metalness = c.metal;
+      document.querySelectorAll('#clad-btns .btn').forEach((x) => x.classList.toggle('on', x === b));
+    }));
+
+    const CAMS = {
+      lantern: { pos: new THREE.Vector3(0.3, 2.5, 13.8), tgt: new THREE.Vector3(0, 3.0, 0) },
+      canopy:  { pos: new THREE.Vector3(-7.6, 3.2, 10.6), tgt: new THREE.Vector3(0.2, 3.8, 1.5) },
+      tui:     { pos: new THREE.Vector3(-1.15, 2.38, 9.25), tgt: new THREE.Vector3(-1.95, 2.22, 8.18) },
+      stair:   { pos: new THREE.Vector3(0.8, 1.9, 6.2), tgt: new THREE.Vector3(-0.35, 1.9, 1.35) }
+    };
+    let camLerp = null;
+    document.querySelectorAll('.cam-pills .btn').forEach((b) => b.addEventListener('click', () => {
+      document.querySelectorAll('.cam-pills .btn').forEach((x) => x.classList.toggle('on', x === b));
+      camLerp = CAMS[b.dataset.cam];
+    }));
+
+    const nbModal = document.getElementById('nb-modal'), nbStatus = document.getElementById('nb-status'), nbPreview = document.getElementById('nb-preview');
+    let nbQuality = 'fast';
+    document.getElementById('btn-nb').addEventListener('click', () => { nbStatus.textContent = ''; nbModal.classList.add('open'); });
+    document.getElementById('nb-close').addEventListener('click', () => nbModal.classList.remove('open'));
+    document.querySelectorAll('#nb-q .q-opt').forEach((b) => b.addEventListener('click', () => {
+      nbQuality = b.dataset.q; document.querySelectorAll('#nb-q .q-opt').forEach((x) => x.classList.toggle('on', x === b));
+    }));
+    document.getElementById('nb-go').addEventListener('click', async () => {
+      composer.render();
+      const clad = CLADDINGS[activeCladKey];
+      nbStatus.textContent = 'Generating HEX-locked architectural photo study via /api/render…';
+      nbPreview.style.display = 'none';
+      try {
+        const res = await fetch('/api/render', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            image: canvas.toDataURL('image/jpeg', 0.88), quality: nbQuality, confirm: true,
+            look: {
+              time: activeMood === 'day' ? 'midday' : 'golden', season: 'summer',
+              setting: 'Waiheke Island native ponga fern gully at twilight with warm interior architectural lighting',
+              finishes: [
+                { surface: 'cladding', label: clad.label, hex: clad.hex },
+                { surface: 'soffit', label: 'Warm White Plaster Soffit', hex: '#F7F5F0' },
+                { surface: 'deck', label: 'Weathered Kwila Timber Deck', hex: '#5D4A3D' }
+              ]
+            }
+          })
+        });
+        const out = await res.json();
+        if (out && out.image) { nbPreview.src = out.image; nbPreview.style.display = 'block'; nbStatus.textContent = 'Photo study ready.'; }
+        else nbStatus.textContent = out.error || 'Render endpoint runs on live lab.assembl.co.nz deployment.';
+      } catch { nbStatus.textContent = 'Nano Banana 3 /api/render runs on live Cloudflare Pages deployment.'; }
+    });
+
+    const toast = document.getElementById('toast'); let toastTimer = 0;
+    function showToast(msg) { toast.textContent = msg; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 2500); }
+    document.getElementById('btn-still').addEventListener('click', () => {
+      composer.render(); const a = document.createElement('a'); a.download = 'assembl-waiheke-lantern.png'; a.href = canvas.toDataURL('image/png'); a.click();
+      showToast('Saved high-res PNG still');
+    });
+    const btnRec = document.getElementById('btn-rec'); let recorder = null;
+    btnRec.addEventListener('click', () => {
+      if (recorder && recorder.state === 'recording') { recorder.stop(); return; }
+      if (!canvas.captureStream || !window.MediaRecorder) { showToast('Video capture not supported in this browser'); return; }
+      const stream = canvas.captureStream(60), mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm', chunks = [];
+      recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6_000_000 });
+      recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      recorder.onstop = () => {
+        btnRec.classList.remove('rec'); btnRec.textContent = 'Rec 10s';
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(chunks, { type: mime })); a.download = 'assembl-waiheke-lantern-10s.webm'; a.click();
+        showToast('10s WebM clip downloaded');
+      };
+      recorder.start(); btnRec.classList.add('rec'); btnRec.textContent = 'Recording…';
+      setTimeout(() => { if (recorder && recorder.state === 'recording') recorder.stop(); }, 10000);
+    });
+
+    const clock = new THREE.Clock(); let paused = false;
+    document.addEventListener('visibilitychange', () => { paused = document.hidden; if (!paused) clock.getDelta(); });
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (paused) return;
+      clock.getDelta();
+      const t = clock.elapsedTime;
+      windUniforms.uTime.value = t;
+      tuiGroup.scale.y = 1 + Math.sin(t * 3.1) * 0.025;
+      tuiHead.rotation.y = Math.sin(t * 1.1) * 0.28 + Math.sin(t * 2.9) * 0.08;
+      tuiHead.rotation.x = Math.sin(t * 0.85) * 0.1;
+      tail.rotation.x = -0.28 + Math.sin(t * 2.4) * 0.06;
+      if (camLerp) {
+        camera.position.lerp(camLerp.pos, 0.07); controls.target.lerp(camLerp.tgt, 0.07);
+        if (camera.position.distanceTo(camLerp.pos) < 0.05) camLerp = null;
+      }
+      if (QS.get('embed') === 'hero') { camera.position.x = Math.sin(t * 0.14) * 8.5; camera.position.z = 11.5 + Math.cos(t * 0.14) * 2.5; }
+      controls.update();
+      composer.render();
+    }
+    animate();
+  </script>
+</body>
+</html>
