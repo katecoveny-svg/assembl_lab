@@ -97,7 +97,7 @@ export function buildCave({ low = false, tex = null } = {}) {
 
   // ---------- glow-worms, threads and droplets, from main.js ----------
   function buildGlow() {
-    const N = low ? 14000 : 36000;
+    const N = low ? 8000 : 18000;
     const P = [], A = [], TH = [], TA = [], BP = [], BA = [];
     let placed = 0, guard = 0, crack = null;
     while (placed < N && guard++ < N * 20) {
@@ -141,7 +141,7 @@ export function buildCave({ low = false, tex = null } = {}) {
     }
     // the opening colony: the grotto roof over the first frame is crowded, as in the real Waitomo grotto, in patches that
     // follow the damp seams, every larva with its curtain of snares
-    const NC = low ? 8000 : 12000;
+    const NC = low ? 3500 : 6000;
     for (let pc = 0, made = 0; made < NC && pc < 400; pc++) {
       const s0 = 0.45 + rnd() * 0.17, th0 = Math.PI / 2 + (rnd() - 0.5) * 1.35, ang = rnd() * 6.2832, k = 20 + Math.floor(rnd() * 70);
       for (let m = 0; m < k && made < NC; m++) {
@@ -206,11 +206,11 @@ export function buildCave({ low = false, tex = null } = {}) {
     lime = mix(lime, vec3(0.78, 0.70, 0.58), smoothstep(0.55, 0.75, streak).mul(0.6));
     lime = lime.mul(f01(mx_noise_float(P.mul(1.7))).mul(0.5).add(0.65));
     lime = lime.mul(texCol.mul(1.6).add(0.12));
-    const wl = smoothstep(1.1, 0.0, P.y);
-    lime = mix(lime, vec3(0.07, 0.065, 0.055), wl.mul(0.85));
-    const mossy = smoothstep(16.0, 3.0, length(P.sub(U.entr))).mul(smoothstep(0.35, 0.6, f01(mx_noise_float(P.mul(2.3)))));
-    lime = mix(lime, vec3(0.06, 0.105, 0.04), mossy.mul(0.7));
-    const wet = clamp(smoothstep(0.45, 0.7, streak).mul(0.9).add(0.35).add(wl.mul(1.4)), 0.0, 1.0);
+    const wl = smoothstep(1.15, 0.0, P.y);
+    lime = mix(lime, vec3(0.20, 0.22, 0.19), wl.mul(0.58));
+    const mossy = smoothstep(18.0, 2.5, length(P.sub(U.entr))).mul(smoothstep(0.32, 0.62, f01(mx_noise_float(P.mul(2.3)))));
+    lime = mix(lime, vec3(0.14, 0.21, 0.11), mossy.mul(0.68));
+    const wet = clamp(smoothstep(0.45, 0.7, streak).mul(0.9).add(0.35).add(wl.mul(1.2)), 0.0, 1.0);
     const V = normalize(cam.sub(P));
     const s = cen.w;
     const glow = smoothstep(0.12, 0.34, s).mul(float(1.0).sub(smoothstep(0.95, 1.0, s))).mul(0.85).add(0.15);
@@ -223,14 +223,19 @@ export function buildCave({ low = false, tex = null } = {}) {
     const rim = pow(float(1.0).sub(max(dot(n, V), 0.0)), 4.0).mul(smoothstep(-0.2, 0.6, dot(n, Lg)));
     col = col.add(U.glow.mul(rim).mul(glow).mul(wet.add(0.3)).mul(0.09));
     const LeV = U.entr.sub(P), de = length(LeV), Le = LeV.div(de);
-    const ent = float(0.7).div(de.mul(de).mul(0.09).add(1.0)).mul(exp(de.mul(-0.045))).mul(U.dayK);
-    col = col.add(lime.mul(U.day).mul(ent).mul(max(dot(n, Le), 0.0).mul(0.85).add(0.15)));
+    const ent = float(0.82).div(de.mul(de).mul(0.08).add(1.0)).mul(exp(de.mul(-0.042))).mul(U.dayK);
+    const wrap = max(dot(n, Le), 0.0).mul(0.65).add(0.35);
+    const bounce = max(n.y.negate(), 0.0).mul(0.28).add(max(n.y, 0.0).mul(0.22));
+    col = col.add(lime.mul(U.day).mul(ent).mul(wrap.add(bounce)));
     const He = normalize(Le.add(V));
-    col = col.add(U.day.mul(ent).mul(pow(max(dot(n, He), 0.0), mix(20.0, 160.0, wet))).mul(wet).mul(0.35));
+    col = col.add(U.day.mul(ent).mul(pow(max(dot(n, He), 0.0), mix(18.0, 140.0, wet))).mul(wet).mul(0.42));
+    const waterFresnel = pow(float(1.0).sub(max(dot(n, V), 0.0)), 3.0).mul(wet).mul(ent).mul(0.22);
+    col = col.add(U.day.mul(vec3(0.75, 0.92, 0.94)).mul(waterFresnel));
     const d = length(cam.sub(P));
     const fog = float(1.0).sub(exp(d.mul(-0.065)));
     col = mix(col, U.day.mul(ent).mul(0.003), fog);
-    return min(col.mul(U.gain).mul(mirror ? 0.42 : 1.0), vec3(20.0));
+    const mouthFade = mirror ? float(1.0).sub(smoothstep(3.5, 8.2, P.z).mul(0.82)) : float(1.0);
+    return min(col.mul(U.gain).mul(mirror ? 0.36 : 1.0).mul(mouthFade), vec3(20.0));
   })();
   const rockMat = (mirror) => { const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false }); m.colorNode = rockColor(mirror); return m; };
 
@@ -267,10 +272,10 @@ export function buildCave({ low = false, tex = null } = {}) {
     m.positionNode = ip;
     const wpos = mirror ? ip.mul(vec3(1, -1, 1)) : ip;
     const d = max(length(wpos.sub(U.cam)), 0.05);
-    m.sizeNode = clamp(U.px.mul(110.0).div(d), 6.0, 70.0).div(U.dpr);
+    m.sizeNode = clamp(U.px.mul(86.0).div(d), 5.0, 44.0).div(U.dpr);
     const vB = ia.x.mul(exp(d.mul(-0.03))).mul(smoothstep(1.0, 4.0, d));
     m.colorNode = Fn(() => { const c = uv().mul(2.0).sub(1.0), r2 = dot(c, c); return U.glow.mul(exp(r2.mul(-3.2))).mul(smoothstep(1.0, 0.6, r2)).mul(vB).mul(0.17).mul(U.fade).mul(U.gain).mul(mirror ? 0.7 : 1.0); })();
-    const sp = new THREE.Sprite(m); sp.count = Math.floor(G.placed / 3); sp.frustumCulled = false;
+    const sp = new THREE.Sprite(m); sp.count = Math.floor(G.placed / 5); sp.frustumCulled = false;
     return sp;
   };
 
@@ -400,9 +405,8 @@ export function buildCave({ low = false, tex = null } = {}) {
   mirror.add(new THREE.Mesh(caveGeo, rockMat(true)), new THREE.Mesh(stalGeo, rockMat(true)), hazeSprites(true), glowSprites(true));
   for (const o of mirror.children) o.renderOrder = -1;
   group.add(real, mirror);
-  // the mouth: ponga beyond the lip and ferns hanging over it (main.js positions)
+  // the mouth: clean rocky arch without hanging stick drapes
   const mouth = new THREE.Group(); mouth.name = 'cave-mouth';
-  mouth.add(buildDrapes());
   group.add(mouth);
   const punt = buildPunt();
   group.traverse(o => { o.frustumCulled = false; });

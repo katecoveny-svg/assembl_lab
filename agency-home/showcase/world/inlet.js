@@ -200,24 +200,25 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
   }
   const depthTex = new THREE.DataTexture(dd, DW, DH, THREE.RGBAFormat); depthTex.magFilter = depthTex.minFilter = THREE.LinearFilter; depthTex.needsUpdate = true;
   const depthAt = (p) => texture(depthTex, vec2(p.x.sub(DX0).div(DX1 - DX0), p.z.sub(DZ0).div(DZ1 - DZ0))).r.mul(4.0);
-  // outside: one channel-shaped sheet from the garden bank to the cliff (its edges tuck under the banks)
+  // outside: one channel-shaped sheet extending smoothly into the cave mouth so there is zero horizontal seam
   {
-    const NZ = 60, pos = [], idx = [];
+    const NZ = 68, pos = [], idx = [];
     for (let i = 0; i <= NZ; i++) {
-      const z = 25 + (MOUTH_Z + 1.2 - 25) * i / NZ, W = channelW(z) + 9;
+      const z = 25 + (MOUTH_Z + 14.0 - 25) * i / NZ, W = channelW(Math.min(z, MOUTH_Z)) + 9;
       pos.push(-W, 0, z, W, 0, z);
     }
     for (let i = 0; i < NZ; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     let refl = null;
-    { refl = THREE.TSL.reflector({ resolutionScale: low ? 0.3 : 0.45 }); refl.target.rotateX(-Math.PI / 2); refl.target.position.y = WL; group.add(refl.target); }
+    { refl = THREE.TSL.reflector({ resolutionScale: low ? 0.25 : 0.35 }); refl.target.rotateX(-Math.PI / 2); refl.target.position.y = WL; group.add(refl.target); }
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: true }); m.colorNode = waterCol(false, refl);
-    // clear in the shallows (the rock and its caustics show through), deep water dark and mirror-like
+    // clear in the shallows, seamless soft dissolve into the black cave mirror inside the arch
     m.opacityNode = Fn(() => {
       const p = positionWorld, V = normalize(cameraPosition.sub(p));
       const F = pow(float(1.0).sub(max(V.y, 0.0)), 3.0);
-      const nearMouth = smoothstep(MOUTH_Z - 9, MOUTH_Z - 2, p.z).mul(uCave);   // from inside the cave the water is dark
-      return clamp(mix(float(0.22), float(0.97), smoothstep(0.05, 2.2, depthAt(p))).add(F.mul(0.6)).add(nearMouth), 0.0, 1.0);
+      const caveFade = smoothstep(MOUTH_Z + 12.5, MOUTH_Z - 2.5, p.z);
+      const baseOp = clamp(mix(float(0.22), float(0.96), smoothstep(0.05, 2.2, depthAt(p))).add(F.mul(0.55)), 0.0, 1.0);
+      return baseOp.mul(caveFade);
     })();
     const water = new THREE.Mesh(g, m); water.position.y = WL; water.name = 'inletWater';
     group.add(water);

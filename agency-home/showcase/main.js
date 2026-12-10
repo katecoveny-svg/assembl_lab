@@ -3,9 +3,9 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, FLY, ramp, sm } from './world/journey.js?v=20261209bd';
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, FLY, ramp, sm } from './world/journey.js?v=20261210r19';
 
-const V = '20261209bd';
+const V = '20261210r19';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -304,7 +304,7 @@ async function boot() {
   let secT = 0, secLabel = 'start';
   const yieldTo = (label) => {
     const now = performance.now(); if (secT) sections.push([secLabel, Math.round(now - secT), Math.round(secT)]); secLabel = label;
-    return new Promise((r) => { const go = () => { secT = performance.now(); r(); }; if (CAPTURE || !window.requestIdleCallback) setTimeout(go, 0); else requestIdleCallback(go, { timeout: 120 }); });
+    return new Promise((r) => { const go = () => { secT = performance.now(); r(); }; if (CAPTURE) setTimeout(go, 0); else requestAnimationFrame(() => setTimeout(go, 12)); });
   };
   const HOST = { renderer, scene, root: houseRoot, camera, isMobile: LOW, eventTarget: document.createElement('div'), rig, birds: false, houseS: 0, yield: yieldTo,
     onMoods: (M) => rig.setMoods(M), expose: (o) => { H = o; }, setUpdate: (f) => { houseUpdate = f; },
@@ -435,7 +435,7 @@ async function boot() {
     cave.U.dayK.value = 1.0; cave.U.gain.value = 2.7;
     cave.U.px.value = (innerHeight * dpr) / 1000 * (60 / camera.fov) * (portrait() ? 1.5 : 1);
     cave.U.cap.value = 5.5 * dpr; cave.U.dpr.value = dpr;
-    inlet.group.visible = p < 0.47;
+    inlet.group.visible = p > 0.065 && p < 0.47;
     inlet.uCave.value = inCave;
     inlet.uMist.value = ramp(p, 0.1, 0.135) * (1 - ramp(p, 0.3, 0.42)) * (1 - ramp(t, 1.6, 2.2) * 0.8);
     // the punt carries the eye to the jetty and stays there when the walker steps off

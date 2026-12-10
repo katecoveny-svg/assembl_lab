@@ -37,9 +37,8 @@ export const BEATS = [
 export const tod = curve([[0, 1.2], [0.1, 1.35], [0.135, 1.65], [0.165, 1.85], [0.195, 1.92], [0.29, 1.95], [0.36, 2.05], [0.43, 2.45], [0.47, 3.0], [0.6, 3.15], [0.665, 3.85], [0.7, 4.0], [0.815, 4.3], [0.846, 4.95], [0.868, 5.6], [0.887, 6.0]]);
 // exposure lift while the eye is in the dark cave
 export const expMul = curve([[0, 1.0], [1, 1.0]]);   // the cave lifts its own glow (cave.js U.gain); exposure stays one
-// the house scene's own build clock (hero/scene.js BUILD_T is in these units): pegs and plan as the garden chapter ends,
-// slab to fit-out through the architecture chapter, then held finished
-export const houseS = curve([[0.395, 0.0], [0.462, 0.118], [0.585, 0.5], [0.62, 0.5]]);
+// the house scene's own build clock: assembles briskly and cleanly as you arrive at the architecture vantage
+export const houseS = curve([[0.42, 0.08], [0.465, 0.22], [0.535, 0.5], [0.62, 0.5]]);
 // the garden grows in ahead of the walker: the front of the bloom, in world z
 export const bloomFront = curve([[0.22, 44], [0.3, 16], [0.4, -14]]);   // grown by the time the walker sees it from the landing
 // phones (0.7 M triangle budget): the house garden's own beds grow in a little later, just ahead of the walker
