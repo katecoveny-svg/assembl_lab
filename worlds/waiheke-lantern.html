@@ -208,16 +208,131 @@
     const starMat = new THREE.PointsMaterial({ color: 0xdff4ff, size: 0.24, transparent: true, opacity: 0.92 });
     scene.add(new THREE.Points(starGeo, starMat));
 
-    const groundGeo = new THREE.PlaneGeometry(70, 70, 56, 56);
+    // Geological coastal headland terrain (TerraBanana-inspired hydraulic + thermal erosion & slope/altitude PBR splatting)
+    const TERRAIN_SIZE = 84, SEG = 128, STRIDE = SEG + 1;
+    const groundGeo = new THREE.PlaneGeometry(TERRAIN_SIZE, TERRAIN_SIZE, SEG, SEG);
     groundGeo.rotateX(-Math.PI / 2);
     const gp = groundGeo.attributes.position;
-    for (let i = 0; i < gp.count; i++) {
-      const x = gp.getX(i), z = gp.getZ(i);
-      const flat = Math.exp(-(x * x + (z - 1.5) * (z - 1.5)) / 42);
-      gp.setY(i, (Math.sin(x * 0.18) * Math.cos(z * 0.16) * 0.9 + Math.sin(x * 0.42 + z * 0.35) * 0.28) * (1 - flat) - 0.12);
+    const hMap = new Float32Array(STRIDE * STRIDE);
+    const wearMap = new Float32Array(STRIDE * STRIDE);
+    const depositMap = new Float32Array(STRIDE * STRIDE);
+    const padMask = new Float32Array(STRIDE * STRIDE);
+    const hash2 = (ix, iz) => {
+      const n = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
+      return n - Math.floor(n);
+    };
+    const vNoise = (x, z) => {
+      const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+      const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+      const a = hash2(ix, iz), b = hash2(ix + 1, iz), c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
+      return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+    };
+    const fbm = (x, z) => {
+      let v = 0, amp = 0.52, freq = 1;
+      for (let o = 0; o < 5; o++) { v += (vNoise(x * freq, z * freq) * 2 - 1) * amp; freq *= 2.04; amp *= 0.5; }
+      return v;
+    };
+    // 1. Base Waiheke coastal ridge + gully macro relief (flat building pad preserved around (0, 1.5))
+    for (let j = 0; j < STRIDE; j++) {
+      for (let i = 0; i < STRIDE; i++) {
+        const idx = j * STRIDE + i;
+        const x = gp.getX(idx), z = gp.getZ(idx);
+        const flat = Math.exp(-(x * x + (z - 1.5) * (z - 1.5)) / 46);
+        padMask[idx] = flat;
+        const ridge = fbm(x * 0.055 + 3.1, z * 0.055 - 1.7) * 3.1 + Math.sin(x * 0.14) * Math.cos(z * 0.12) * 0.85;
+        const coastalSlope = Math.max(-2.6, Math.min(2.4, (-z * 0.055) + Math.abs(x) * 0.032));
+        hMap[idx] = (ridge + coastalSlope) * (1 - flat) - 0.12;
+      }
     }
+    // 2. Hydraulic droplet erosion (2,200 droplets carving runoff gullies & sediment fans)
+    let rng = 1337;
+    const rand = () => ((rng = (rng * 16807) % 2147483647) - 1) / 2147483646;
+    for (let d = 0; d < 2200; d++) {
+      let px = 2 + rand() * (SEG - 4), pz = 2 + rand() * (SEG - 4);
+      let dx = 0, dz = 0, speed = 1, water = 1, sed = 0;
+      for (let step = 0; step < 34; step++) {
+        const ix = Math.floor(px), iz = Math.floor(pz);
+        if (ix < 1 || ix >= SEG - 1 || iz < 1 || iz >= SEG - 1) break;
+        const fx = px - ix, fz = pz - iz, idx = iz * STRIDE + ix;
+        const h00 = hMap[idx], h10 = hMap[idx + 1], h01 = hMap[idx + STRIDE], h11 = hMap[idx + STRIDE + 1];
+        const gx = (h10 - h00) * (1 - fz) + (h11 - h01) * fz;
+        const gz = (h01 - h00) * (1 - fx) + (h11 - h10) * fx;
+        dx = dx * 0.25 - gx * 0.75; dz = dz * 0.25 - gz * 0.75;
+        const len = Math.hypot(dx, dz);
+        if (len < 1e-5) break;
+        dx /= len; dz /= len;
+        const nx = px + dx, nz = pz + dz;
+        const nix = Math.floor(nx), niz = Math.floor(nz);
+        if (nix < 1 || nix >= SEG - 1 || niz < 1 || niz >= SEG - 1) break;
+        const nfx = nx - nix, nfz = nz - niz, nIdx = niz * STRIDE + nix;
+        const hOld = h00 * (1 - fx) * (1 - fz) + h10 * fx * (1 - fz) + h01 * (1 - fx) * fz + h11 * fx * fz;
+        const hNew = hMap[nIdx] * (1 - nfx) * (1 - nfz) + hMap[nIdx + 1] * nfx * (1 - nfz) + hMap[nIdx + STRIDE] * (1 - nfx) * nfz + hMap[nIdx + STRIDE + 1] * nfx * nfz;
+        const dh = hNew - hOld;
+        const protect = 1 - padMask[idx];
+        const cap = Math.max(-dh * speed * water * 3.2, 0.008);
+        if (sed > cap || dh > 0) {
+          const dep = (dh > 0 ? Math.min(dh, sed) : (sed - cap) * 0.28) * protect;
+          sed -= dep;
+          hMap[idx] += dep * (1 - fx) * (1 - fz);
+          hMap[idx + 1] += dep * fx * (1 - fz);
+          hMap[idx + STRIDE] += dep * (1 - fx) * fz;
+          hMap[idx + STRIDE + 1] += dep * fx * fz;
+          depositMap[idx] += dep * 4.5;
+        } else {
+          const erode = Math.min((cap - sed) * 0.26, -dh) * protect;
+          sed += erode;
+          hMap[idx] -= erode * (1 - fx) * (1 - fz);
+          hMap[idx + 1] -= erode * fx * (1 - fz);
+          hMap[idx + STRIDE] -= erode * (1 - fx) * fz;
+          hMap[idx + STRIDE + 1] -= erode * fx * fz;
+          wearMap[idx] += erode * 5.0;
+        }
+        speed = Math.sqrt(Math.max(0.04, speed * speed + dh * 3.8));
+        water *= 0.96;
+        px = nx; pz = nz;
+      }
+    }
+    // 3. Thermal talus erosion (3 passes smoothing over-steep rock aprons)
+    const talus = 0.22;
+    for (let pass = 0; pass < 3; pass++) {
+      for (let j = 1; j < SEG; j++) {
+        for (let i = 1; i < SEG; i++) {
+          const idx = j * STRIDE + i, protect = 1 - padMask[idx];
+          if (protect < 0.05) continue;
+          const h = hMap[idx];
+          for (const nIdx of [idx - 1, idx + 1, idx - STRIDE, idx + STRIDE]) {
+            const diff = h - hMap[nIdx];
+            if (diff > talus) {
+              const move = (diff - talus) * 0.18 * protect;
+              hMap[idx] -= move; hMap[nIdx] += move;
+            }
+          }
+        }
+      }
+    }
+    for (let i = 0; i < gp.count; i++) gp.setY(i, hMap[i]);
     groundGeo.computeVertexNormals();
-    const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({ color: 0x1a2117, roughness: 0.95 }));
+    // 4. Slope / altitude / erosion PBR vertex splatting (Waiheke greywacke rock, gully loam, coastal tussock, shore shingle)
+    const gn = groundGeo.attributes.normal;
+    const gCol = new Float32Array(gp.count * 3);
+    const cRock = new THREE.Color(0x4a5056), cLoam = new THREE.Color(0x25211a), cScrub = new THREE.Color(0x283620), cTussock = new THREE.Color(0x464e30), cShore = new THREE.Color(0x635c4e), tmpC = new THREE.Color();
+    for (let i = 0; i < gp.count; i++) {
+      const y = gp.getY(i), ny = Math.max(0, Math.min(1, gn.getY(i)));
+      const slope = Math.min(1, Math.max(0, (1 - ny) * 3.6));
+      const wear = Math.min(1, wearMap[i]);
+      const dep = Math.min(1, depositMap[i]);
+      const shoreT = Math.max(0, Math.min(1, (-0.55 - y) / 1.4));
+      const ridgeT = Math.max(0, Math.min(1, (y - 0.55) / 2.2));
+      tmpC.copy(cScrub).lerp(cTussock, ridgeT * 0.65);
+      tmpC.lerp(cLoam, Math.min(0.85, dep * 0.75 + wear * 0.45));
+      tmpC.lerp(cRock, Math.min(0.92, slope * 0.95 + wear * 0.25));
+      tmpC.lerp(cShore, shoreT * 0.85);
+      // Subtle ambient occlusion in eroded channels
+      const ao = Math.max(0.72, 1 - wear * 0.22 - dep * 0.12);
+      gCol[i * 3] = tmpC.r * ao; gCol[i * 3 + 1] = tmpC.g * ao; gCol[i * 3 + 2] = tmpC.b * ao;
+    }
+    groundGeo.setAttribute("color", new THREE.BufferAttribute(gCol, 3));
+    const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.03 }));
     ground.receiveShadow = true;
     scene.add(ground);
 
