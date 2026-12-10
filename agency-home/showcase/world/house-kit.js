@@ -2350,23 +2350,45 @@ export async function boot(HOST) {
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(340, 48, 32), skyMat));
 
   await HOST.yield("// === DISTANT NATIVE BUSH RIDGES: layered canop");
-  // === DISTANT NATIVE BUSH RIDGES: layered canopy silhouettes with coastal aerial perspective ===
+  // === DISTANT HAURAKI GULF COASTAL HEADLANDS: low irregular silhouettes with maritime aerial perspective ===
   {
-    const hazeTop = hazeColU.mul(vec3(0.68, 0.76, 0.84));
+    const hazeTop = hazeColU.mul(vec3(0.76, 0.84, 0.92));
+    const hash1 = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+    const vnoise1 = (x, s) => {
+      const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f);
+      return hash1(i + s * 57.3) * (1 - u) + hash1(i + 1 + s * 57.3) * u;
+    };
+    const fbmRidge = (x, s) => {
+      let v = 0, amp = 0.52, freq = 1.0;
+      for (let o = 0; o < 5; o++) {
+        const n = vnoise1(x * freq, s + o * 13.7);
+        v += (o < 2 ? n : 1.0 - Math.abs(n * 2.0 - 1.0) * 0.72) * amp;
+        freq *= 2.13; amp *= 0.48;
+      }
+      return v;
+    };
     const ridgeLayers = [
-      { r: 150, h: 10, base: -3.2, haze: 0.24, seed: 3.1, freq: 9 },
-      { r: 205, h: 16, base: -3.8, haze: 0.42, seed: 7.7, freq: 6 },
-      { r: 265, h: 24, base: -4.2, haze: 0.6, seed: 12.4, freq: 4 }
+      { r: 168, h: 5.8, base: -5.1, haze: 0.46, seed: 2.3, scale: 5.4, islands: [[0.14, 0.16, 0.72], [0.48, 0.22, 0.88], [0.84, 0.18, 0.78]] },
+      { r: 224, h: 9.6, base: -5.2, haze: 0.64, seed: 8.9, scale: 4.2, islands: [[0.24, 0.24, 0.85], [0.68, 0.26, 0.96]] },
+      { r: 282, h: 13.2, base: -5.3, haze: 0.78, seed: 15.1, scale: 3.6, islands: [[0.34, 0.30, 0.80], [0.78, 0.28, 0.70]] }
     ];
     for (const L of ridgeLayers) {
-      const seg = 260, a0 = -Math.PI * 0.95, a1 = Math.PI * 0.15; // arc behind and to the sides of the pavilion
+      const seg = 320, a0 = -Math.PI * 0.96, a1 = Math.PI * 0.16;
       const pos = [], uvs = [], idx = [];
       for (let i = 0; i <= seg; i++) {
         const f = i / seg, a = a0 + (a1 - a0) * f;
-        const n = Math.sin(f * L.freq * 6.283 + L.seed) * 0.35 + Math.sin(f * L.freq * 17.1 + L.seed * 2.0) * 0.18 + Math.sin(f * 61.0 + L.seed) * 0.05 + 0.55;
-        const top = L.base + L.h * Math.max(0.15, n);
+        // Broad coastal island masses separated by natural harbour channels (no periodic sine humps)
+        let env = 0.12;
+        for (const [cx, cw, ch] of L.islands) {
+          const d = (f - cx) / cw;
+          env = Math.max(env, ch * Math.exp(-d * d * 1.45));
+        }
+        const detail = fbmRidge(f * L.scale + L.seed, L.seed);
+        const micro = (vnoise1(f * 58.0, L.seed + 4.1) - 0.5) * 0.08;
+        const elev = Math.max(0.02, env * (0.42 + detail * 0.78) + micro * env);
+        const top = L.base + L.h * elev;
         const x = Math.cos(a) * L.r, z = Math.sin(a) * L.r;
-        pos.push(x, L.base - 6, z, x, top, z);
+        pos.push(x, L.base - 4.5, z, x, top, z);
         uvs.push(f, 0, f, 1);
         if (i < seg) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
       }
@@ -2378,12 +2400,14 @@ export async function boot(HOST) {
       m.fog = false;
       m.colorNode = Fn(() => {
         const g2 = uv();
-        const crowns = mx_noise_float(vec3(positionWorld.x.mul(0.32), positionWorld.y.mul(0.55), positionWorld.z.mul(0.32))).mul(0.5).add(0.5);
-        const fine = mx_noise_float(positionWorld.mul(1.5)).mul(0.5).add(0.5);
-        const bush = mix(vec3(0.03, 0.08, 0.035), vec3(0.15, 0.25, 0.1), crowns.mul(0.7).add(fine.mul(0.3)));   // deeper native-bush greens, less haze (9 Dec 2026)
-        const lit = bush.mul(smoothstep(0.0, 1.0, g2.y).mul(0.55).add(0.72)).mul(HOST.rig.u.day.mul(0.85).add(0.15));
-        const hz = float(L.haze).add(float(1.0).sub(g2.y).mul(0.10));
-        return mix(lit, hazeTop, clamp(hz, 0.0, 0.88));
+        const crowns = mx_noise_float(vec3(positionWorld.x.mul(0.24), positionWorld.y.mul(0.65), positionWorld.z.mul(0.24))).mul(0.5).add(0.5);
+        const fine = mx_noise_float(positionWorld.mul(1.25)).mul(0.5).add(0.5);
+        const forest = mix(vec3(0.048, 0.078, 0.060), vec3(0.115, 0.162, 0.112), crowns.mul(0.68).add(fine.mul(0.32)));
+        const slopeShade = smoothstep(0.05, 0.95, g2.y).mul(0.38).add(0.68);
+        const lit = forest.mul(slopeShade).mul(HOST.rig.u.day.mul(0.84).add(0.16));
+        const baseMist = float(1.0).sub(smoothstep(0.0, 0.42, g2.y)).mul(0.22);
+        const hz = float(L.haze).add(baseMist);
+        return mix(lit, hazeTop, clamp(hz, 0.0, 0.90));
       })();
       const mesh = new THREE.Mesh(g, m);
       mesh.renderOrder = -1;

@@ -125,7 +125,7 @@ a { color: inherit; }
 .progress { position: fixed; z-index: 12; left: 0; right: 0; top: 0; height: 2px; }
 .progress i { display: block; height: 100%; background: linear-gradient(90deg, rgba(255, 255, 255, .5), #fff); transform-origin: left; transform: scaleX(0); }
 
-.track { position: relative; z-index: 1; height: 2000vh; pointer-events: none; }
+.track { position: relative; z-index: 1; height: 1500vh; pointer-events: none; }
 .foot { position: relative; z-index: 11; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 18px var(--pad) calc(18px + env(safe-area-inset-bottom)); background: var(--plum); color: rgba(245, 241, 242, .66); font-size: 10px; }
 .foot a { margin-left: 16px; text-decoration: none; }
 .foot a:hover { color: var(--chalk); }
