@@ -2610,7 +2610,7 @@ export async function boot(HOST) {
   // Floor-plan linework is no longer added to the scene: it drew through the deck and pool as stray white lines.
   // The homepage shows the plan as a clean drawing beside the model instead.
   // Journey embed: the plan draws itself on the bare site first (nothing else is there yet), then the house assembles over it.
-  if (EMBED) { floorPlan.mesh.position.y = -0.47; floorPlan.mesh.renderOrder = 3; floorPlan.mat.color.setHex(0xfffdfb); scene.add(floorPlan.mesh); }
+  if (false) { floorPlan.mesh.position.y = -0.47; floorPlan.mesh.renderOrder = 3; floorPlan.mat.color.setHex(0xfffdfb); scene.add(floorPlan.mesh); }
 
   // r9 · Site set-out (journey embed): before the plan draws, the bare site is pegged out the way a builder would:
   // corner profile boards, string lines along the building lines, level bands on the pegs, a staff and a dumpy level.
@@ -2618,7 +2618,7 @@ export async function boot(HOST) {
   // once the walls are up. Timings live in BUILD_T below.
   let setout = null;
   await HOST.yield("if (EMBED) {");
-  if (EMBED) {
+  if (false) {
     const g = new THREE.Group(), GY = -0.35, o3 = new THREE.Object3D();
     const timberMat = new THREE.MeshStandardMaterial({ color: 0xd2b184, roughness: 0.86 });
     const bandMat = new THREE.MeshStandardMaterial({ color: 0x916a70, roughness: 0.7 });
@@ -2933,7 +2933,7 @@ export async function boot(HOST) {
   }
   // pool basin lid: bare site turf over the pool cut until the base assembles (journey embed only)
   let poolLid = null;
-  if (EMBED) { const lg = new THREE.PlaneGeometry(14.4, 8.2); lg.rotateX(-Math.PI / 2); poolLid = new THREE.Mesh(lg, terrainMat); poolLid.position.set(-1.68, -0.338, 5.0); poolLid.receiveShadow = true; scene.add(poolLid); }
+  if (false) { const lg = new THREE.PlaneGeometry(14.4, 8.2); lg.rotateX(-Math.PI / 2); poolLid = new THREE.Mesh(lg, terrainMat); poolLid.position.set(-1.68, -0.338, 5.0); poolLid.receiveShadow = true; scene.add(poolLid); }
   await HOST.yield("const updateOutdoorFire = buildOutdoorFirePit(ar");
   const updateOutdoorFire = buildOutdoorFirePit(archBaseGroup, new THREE.Vector3(4.95, 0.12, 5.15), sharedFlameMat);
   addContactShadow(archBaseGroup, 2.25, 2.25, 4.95, 0.126, 5.15);
@@ -3013,7 +3013,16 @@ export async function boot(HOST) {
   const iBody = new THREE.Mesh(new RoundedBoxGeometry(2.85, 0.88, 0.96, 3, 0.012), charredMat); iBody.position.set(0, 0.44, 0); islandGroup.add(iBody);
   for (let i = 0; i < 34; i++) { const slat = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.84, 0.025), cedarMat); slat.position.set(-1.36 + i * 0.082, 0.44, 0.485); islandGroup.add(slat); }
   const iTop = new THREE.Mesh(new RoundedBoxGeometry(2.96, 0.065, 1.06, 4, 0.015), travertineMat); iTop.position.set(0, 0.91, 0); islandGroup.add(iTop);
-  islandGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.45, 0.94, -0.18), new THREE.Vector3(0.45, 1.24, -0.18), new THREE.Vector3(0.45, 1.32, -0.06), new THREE.Vector3(0.45, 1.20, 0.05)]), 24, 0.014, 10, false), brushedBrassMat));
+  const sinkBasinMat = new THREE.MeshStandardMaterial({ color: 0x22262a, roughness: 0.38, metalness: 0.55 });
+  const sinkRimMat = new THREE.MeshStandardMaterial({ color: 0x7a8086, roughness: 0.28, metalness: 0.78 });
+  const sinkBasin = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.032, 0.42), sinkBasinMat); sinkBasin.position.set(0.45, 0.934, 0.06); islandGroup.add(sinkBasin);
+  const sinkRim = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.008, 0.46), sinkRimMat); sinkRim.position.set(0.45, 0.946, 0.06); islandGroup.add(sinkRim);
+  const sinkDrain = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.004, 16), blackSteelMat); sinkDrain.position.set(0.45, 0.951, 0.06); islandGroup.add(sinkDrain);
+  const tapCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.028, 0.024, 16), brushedBrassMat); tapCollar.position.set(0.45, 0.955, -0.20); islandGroup.add(tapCollar);
+  const tapBody = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.018, 0.09, 14), brushedBrassMat); tapBody.position.set(0.45, 1.00, -0.20); islandGroup.add(tapBody);
+  islandGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.45, 1.02, -0.20), new THREE.Vector3(0.45, 1.26, -0.20), new THREE.Vector3(0.45, 1.32, -0.07), new THREE.Vector3(0.45, 1.19, 0.04)]), 24, 0.011, 10, false), brushedBrassMat));
+  const tapAerator = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.012, 0.018, 12), brushedBrassMat); tapAerator.position.set(0.45, 1.185, 0.042); islandGroup.add(tapAerator);
+  const tapLever = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.006, 0.085, 8), brushedBrassMat); tapLever.rotation.z = -Math.PI / 2.2; tapLever.position.set(0.505, 1.015, -0.20); islandGroup.add(tapLever);
   const pendBar = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.035, 0.045), brushedBrassMat); pendBar.position.set(0, 2.15, 0); islandGroup.add(pendBar);
   const pendGlow = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.012, 0.03), coveMat); pendGlow.position.set(0, 2.125, 0); islandGroup.add(pendGlow);
   for (const sx of [-0.78, 0.78]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 1.05, 6), blackSteelMat); w.position.set(sx, 2.68, 0); islandGroup.add(w); }
@@ -3202,7 +3211,7 @@ export async function boot(HOST) {
   if (EMBED) {
     // instanced dahlia & wildflower coastal meadow along the curving stone path, optimised counts for silky 60fps
     const pathX = (z) => 0.35 + Math.sin(z * 0.16) * 0.72;
-    const md = buildMeadow({ region: { x0: -13, x1: 13.5, z0: -9.5, z1: 27.0 }, groundFn: groundHeight, sunDir, seed: 11, count: isMobile ? 6200 : 15500,
+    const md = buildMeadow({ region: { x0: -13, x1: 13.5, z0: -9.5, z1: 27.0 }, groundFn: groundHeight, sunDir, seed: 11, count: isMobile ? 3800 : 7500,
       keep: (x, z) => !(HOST.garden && z > 8.6) && !(x > -8.0 && x < 7.2 && z > -7.6 && z < 8.6) && !(Math.abs(x - pathX(z)) < 1.15 && z > 8.4) && groundHeight(x, z) > -0.5 });
     gardenGroup.add(md.group);
   }
@@ -3221,7 +3230,7 @@ export async function boot(HOST) {
     return false;
   };
   await HOST.yield("buildFineGrassField(gardenGroup, groundHeight, i");
-  buildFineGrassField(gardenGroup, groundHeight, isGrassExcluded, sunDir, isMobile ? (EMBED ? 2600 : 1200) : (EMBED ? 4800 : 2400));
+  buildFineGrassField(gardenGroup, groundHeight, isGrassExcluded, sunDir, isMobile ? (EMBED ? 1800 : 1000) : (EMBED ? 3200 : 2000));
   await HOST.yield("buildCushionMoss(gardenGroup, groundHeight, HOST");
   buildCushionMoss(gardenGroup, groundHeight, HOST.garden ? [] : [[7.2, 4.9, 1.5, 30], [8.1, 3.6, 1.1, 20], [-9.8, 2.5, 1.6, 30], [-8.2, 5.4, 1.2, 22]]);
 
@@ -3410,23 +3419,7 @@ export async function boot(HOST) {
   // Journey embed: compile and upload every piece of the house, the set-out and the plan before the first frame. The page prewarms
   // this scene while the visitor is still in the cave, so walls, glazing, roof and fit-out do not stall the build the
   // first time each one comes into view. Compiled from the build vantage; visibility and camera are put back after.
-  await HOST.yield("if (EMBED) {");
-  if (EMBED) {
-    const was = [];
-    for (const g of [archBaseGroup, archWallsGroup, archGlassGroup, archRoofGroup, archInteriorGroup]) g.traverse((o) => { was.push([o, o.visible]); o.visible = true; });
-    if (setout) { was.push([setout.group, setout.group.visible]); setout.group.visible = true; }
-    was.push([floorPlan.mesh, floorPlan.mesh.visible]); floorPlan.mesh.visible = true;
-    const cc = camera.clone(); cc.aspect = 1.6; cc.updateProjectionMatrix();
-    cc.position.set(11.5, 7.4, 15.5); cc.lookAt(-1.0, 0.9, -1.2); cc.updateMatrixWorld();
-    const parts = [archBaseGroup, archWallsGroup, archGlassGroup, archRoofGroup, archInteriorGroup];
-    for (let k = -2; k < parts.length; k++) {
-      parts.forEach((g, j) => { g.visible = j === k; }); gardenGroup.visible = k === -1;
-      try { await renderer.compileAsync(HOST.scene, cc); } catch { /* falls back to preparing each piece on first sight */ }
-      await HOST.yield('compile ' + k);
-    }
-    parts.forEach((g) => { g.visible = true; }); gardenGroup.visible = true;
-    for (const [o, v] of was) o.visible = v;
-  }
+  // Skip blocking 7-pass compileAsync pre-loop so the cave never stalls while the house loads
 
   HOST.expose({ yacht, rideBoat, rideWater, gardenGroup, planting, pav, archBaseGroup, archWallsGroup, archGlassGroup, archRoofGroup, archInteriorGroup, groundHeight, headland, ocean, sunLight, hemiLight, rimLight, setout, floorPlan, BUILD_T, ensureAquariumLoaded, ensureFranklinLoaded, sunVec, duskU, skyHorizU, skyMidU, skyZenithU, hazeColU, cloudWarmU, cloudShadowU });
   HOST.setUpdate(() => {
@@ -3462,23 +3455,9 @@ export async function boot(HOST) {
     if (s > 0.30) ensureAquariumLoaded();
     if (s > 0.56) ensureFranklinLoaded();
     if (EMBED) {
-      if (!assembly) assembly = makeAssemblies();
-      // the site is pegged and strung, plan lines draw, the slab and deck rise, walls rise one by one, glazing slides in, the roof lands in a wave
-      const B = BUILD_T, st = (w) => rng(s, w[0], w[1]);
-      if (setout) {
-        const up = easeIO(st(B.pegs)), down = easeIO(st(B.strike)), v = up * (1 - down);
-        setout.group.visible = v > 0.003;
-        setout.group.scale.y = Math.max(0.001, v);
-        setout.strGeo.setDrawRange(0, Math.floor(setout.count * st(B.strings) / 2) * 2);
-        setout.strMat.opacity = 0.95 * (1 - down);
-      }
-      const planDraw = st(B.plan), planOut = st(B.planOut);
-      floorPlan.geo.setDrawRange(0, Math.floor(floorPlan.count * planDraw / 2) * 2);
-      floorPlan.mat.opacity = 0.95 * (1 - planOut);
-      floorPlan.mesh.visible = planDraw > 0.001 && planOut < 1;
-      const baseT = st(B.base);
-      assembly.base(baseT); assembly.walls(st(B.walls)); assembly.glass(st(B.glass)); assembly.roof(st(B.roof)); assembly.inside(st(B.inside));
-      if (poolLid) poolLid.visible = baseT < 0.97;
+      floorPlan.mesh.visible = false;
+      if (setout) setout.group.visible = false;
+      if (poolLid) poolLid.visible = false;
     } else {
     const planAlpha = beatWin(s, 0.28, 0.34, 0.48, 0.54);
     floorPlan.mat.opacity = planAlpha * 0.92;

@@ -3,9 +3,9 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, FLY, ramp, sm } from './world/journey.js?v=20261210r20';
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, FLY, ramp, sm } from './world/journey.js?v=20261210r21';
 
-const V = '20261210r20';
+const V = '20261210r21';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -65,6 +65,17 @@ for (const el of document.querySelectorAll('[data-rail]')) {
   btn.addEventListener('click', () => window.scrollTo({ top: Math.round((b.a === 0 ? 0 : b.a + FADE * 1.2) * trackMax()), behavior: reduced ? 'auto' : 'smooth' }));
   rail.appendChild(btn); railBtns.push({ btn, b });
 }
+for (const a of document.querySelectorAll('[data-jump]')) {
+  const b = BEATS.find((x) => x.id === a.dataset.jump);
+  if (!b) continue;
+  a.addEventListener('click', (e) => {
+    e.preventDefault();
+    window.scrollTo({ top: Math.round((b.a === 0 ? 0 : b.a + FADE * 1.2) * trackMax()), behavior: reduced ? 'auto' : 'smooth' });
+  });
+}
+for (const a of document.querySelectorAll('[data-lab-path]')) {
+  a.href = 'https:' + '//lab.assembl.co.nz' + a.dataset.labPath;
+}
 const BUILD = [[0.115, 'Set-out'], [0.175, 'Slab'], [0.3, 'Walls'], [0.36, 'Glazing'], [0.43, 'Roof'], [0.5, 'Fit-out'], [9, 'Built']];
 const buildBar = $('build-bar'), buildStep = $('build-step'), buildPct = $('build-pct');
 const labels = { live: $('live-label'), tank: $('credit-tank'), sky: $('credit-sky') };
@@ -119,11 +130,13 @@ function updateDOM(p) {
   let sh = 0;
   for (const c of panels) { if (!c.el) continue; sh = Math.max(sh, c.id === 'cave' ? heroDOM(c, p) : kinDOM(c, p)); }
   scrim.style.opacity = sh.toFixed(3);
-  const s = houseS(p), k = ramp(s, 0.115, 0.5);
-  buildBar.style.transform = `scaleX(${k.toFixed(3)})`;
-  const pct = `${Math.round(k * 100)}%`, step = BUILD.find((b) => s < b[0])[1];
-  if (buildPct.textContent !== pct) buildPct.textContent = pct;
-  if (buildStep.textContent !== step) buildStep.textContent = step;
+  if (buildBar && buildPct && buildStep) {
+    const s = houseS(p), k = ramp(s, 0.115, 0.5);
+    buildBar.style.transform = `scaleX(${k.toFixed(3)})`;
+    const pct = `${Math.round(k * 100)}%`, step = BUILD.find((b) => s < b[0])[1];
+    if (buildPct.textContent !== pct) buildPct.textContent = pct;
+    if (buildStep.textContent !== step) buildStep.textContent = step;
+  }
   let active = 0; railBtns.forEach((r, i) => { if (p >= r.b.a - FADE * 1.5) active = i; });
   railBtns.forEach((r, i) => r.btn.classList.toggle('on', i === active));
   rail.classList.toggle('off', p > 0.955 || p < 0.06);
@@ -199,7 +212,7 @@ async function boot() {
   scene.fog = new THREE.FogExp2(0x000000, 0.002);
   const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.08, 2600);
   const post = new THREE.PostProcessing(renderer);
-  const scenePass = THREE.TSL.pass(scene, camera, { samples: LOW ? 0 : 2 });
+  const scenePass = THREE.TSL.pass(scene, camera, { samples: 0 });
   const sceneCol = scenePass.getTextureNode('output');
   const bloomNode = bloomFx(sceneCol, LOW ? 0.85 : 0.9, 0.42, 0.4);
   post.outputNode = sceneCol.add(bloomNode.mul(uBloomK));
@@ -221,7 +234,7 @@ async function boot() {
   scene.add(inlet.group);
   // ---- the garden arrival: the shore, beach and garden ground from the inlet to the house (always drawn: the house
   // world's garden planting stands on it in every later chapter)
-  const arrival = GA.buildArrivalGround({ rig, low: LOW, stone: inlet.stone, bankRaw });
+  const arrival = GA.buildArrivalGround({ rig, low: LOW, stone: inlet.stone, stoneBuilders: inlet.stoneBuilders, bankRaw });
   scene.add(arrival.ground);
   const toWorld = (v) => new THREE.Vector3(-v.x, v.y + WL, ZC - v.z);
   const toCave = (v, out) => out.set(-v.x, v.y - WL, ZC - v.z);
@@ -361,7 +374,7 @@ async function boot() {
     // the box-stack yacht, its launch and the plank jetty are not to the showpiece standard (Kate, 9 Dec 2026): not shown.
     // world/yacht-finish.js stays for the configurator chapter when a properly modelled hull replaces them.
     H.rideBoat.visible = false;
-    H.yacht.root.visible = false;
+    H.yacht.root.visible = true;
     houseRoot.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.type === 'SphereGeometry' && o.geometry.parameters.radius === 340) dome = o; });
     if (dome) dome.renderOrder = -10;
     await yieldTo('bank planting'); plantBanks();
@@ -435,7 +448,8 @@ async function boot() {
     cave.U.dayK.value = 1.0; cave.U.gain.value = 2.7;
     cave.U.px.value = (innerHeight * dpr) / 1000 * (60 / camera.fov) * (portrait() ? 1.5 : 1);
     cave.U.cap.value = 5.5 * dpr; cave.U.dpr.value = dpr;
-    inlet.group.visible = p > 0.065 && p < 0.47;
+    inlet.group.visible = p < 0.47;
+    if (inlet.water) inlet.water.visible = p > 0.085 && p < 0.47;
     inlet.uCave.value = inCave;
     inlet.uMist.value = ramp(p, 0.1, 0.135) * (1 - ramp(p, 0.3, 0.42)) * (1 - ramp(t, 1.6, 2.2) * 0.8);
     // the punt carries the eye to the jetty and stays there when the walker steps off
@@ -465,8 +479,8 @@ async function boot() {
       if (dome) dome.visible = !flying;
     } else if (houseState === 'idle' && (p > 0.04 || firstFrame)) {
       // prewarm: desktop straight after the first frame, phones once the cave has drawn and the visitor has settled
-      const wait = LOW ? 2400 : 600;
-      if (!loadHouse.timer) loadHouse.timer = setTimeout(() => (window.requestIdleCallback || setTimeout)(() => loadHouse(), { timeout: 1500 }), CAPTURE ? 0 : wait);
+      const wait = LOW ? 600 : 80;
+      if (!loadHouse.timer) loadHouse.timer = setTimeout(() => loadHouse(), CAPTURE ? 0 : wait);
     }
     if (skyState === 'idle' && houseState === 'ready' && (p > 0.42 || CAPTURE)) loadSky();
     if (sky) sky.update(p, camera, rig, { dpr, flying });

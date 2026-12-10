@@ -22,8 +22,12 @@ a { color: inherit; }
 .topbar { position: fixed; z-index: 20; top: var(--pad); left: var(--pad); right: var(--pad); display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
 .topbar > * { pointer-events: auto; }
 .brand { font-weight: 600; font-size: 19px; letter-spacing: -.04em; text-decoration: none; padding: 8px 16px 9px; border-radius: 999px; }
-.nav-cta { font-size: 14px; font-weight: 500; text-decoration: none; padding: 9px 16px; border-radius: 999px; }
-.nav-cta:hover, .brand:hover { background: rgba(36, 11, 33, 0.78); }
+.brand:hover { background: rgba(36, 11, 33, 0.78); }
+.nav { display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; }
+.nav a { font-size: 13.5px; font-weight: 500; text-decoration: none; padding: 7px 13px; border-radius: 999px; color: rgba(245, 241, 242, .86); transition: background .2s ease, color .2s ease; }
+.nav a:hover { background: rgba(245, 241, 242, .12); color: #fff; }
+.nav .nav-cta { background: var(--chalk); color: var(--plum); padding: 8px 15px; margin-left: 4px; }
+.nav .nav-cta:hover { background: #fff; color: var(--plum); }
 
 /* the stage */
 .stage { position: fixed; inset: 0; z-index: 0; background: var(--ink); }
@@ -126,12 +130,13 @@ a { color: inherit; }
 .progress i { display: block; height: 100%; background: linear-gradient(90deg, rgba(255, 255, 255, .5), #fff); transform-origin: left; transform: scaleX(0); }
 
 .track { position: relative; z-index: 1; height: 1500vh; pointer-events: none; }
-.foot { position: relative; z-index: 11; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 18px var(--pad) calc(18px + env(safe-area-inset-bottom)); background: var(--plum); color: rgba(245, 241, 242, .66); font-size: 10px; }
+.foot { position: relative; z-index: 11; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 18px var(--pad) calc(18px + env(safe-area-inset-bottom)); background: transparent; border-top: 1px solid rgba(245, 241, 242, .08); color: rgba(245, 241, 242, .52); font-size: 10px; }
 .foot a { margin-left: 16px; text-decoration: none; }
 .foot a:hover { color: var(--chalk); }
 
 /* phones: panels sit at the bottom, the subject is framed above them */
 @media (max-width: 760px) {
+  .nav-hide-xs { display: none; }
   .title { font-size: clamp(54px, 17vw, 84px); }
   .sub { font-size: 14px; max-width: 22em; }
   .kin, .kin.right { left: 20px; right: 20px; width: auto; text-align: left; bottom: calc(22px + env(safe-area-inset-bottom)); }
