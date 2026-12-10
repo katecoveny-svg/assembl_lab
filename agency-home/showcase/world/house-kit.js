@@ -4,7 +4,7 @@ import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 import { GLTFLoader } from '/pavilion/vendor/GLTFLoader.js';
 import { HDRLoader } from '/pavilion/vendor/HDRLoader.js';
 import { RoundedBoxGeometry } from '/pavilion/vendor/RoundedBoxGeometry.js';
-import { buildPhotorealAquarium } from '/hero/aquarium.js?v=20261209a';
+import { buildPhotorealAquarium } from '/hero/aquarium.js?v=20261210r22';
 import { buildManuFlock } from '/hero/tui-manu.js?v=20261209b';
 import { buildMeadow } from '/hero/meadow.js?v=20261207e';
 
@@ -1718,25 +1718,27 @@ function buildFloorPlanLinework() {
 function makeVolumetricFlameMaterial() {
   const flameMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
   flameMat.positionNode = Fn(() => {
-    const h = clamp(positionLocal.y.div(0.95), 0.0, 1.0);
-    const n1 = mx_noise_float(vec3(positionLocal.x.mul(3.5), positionLocal.y.mul(2.8).sub(time.mul(4.8)), positionLocal.z.mul(3.5)));
-    const n2 = mx_noise_float(vec3(positionLocal.x.mul(7.0).add(3.1), positionLocal.y.mul(5.5).sub(time.mul(7.4)), positionLocal.z.mul(7.0)));
-    const sway = h.mul(h).mul(0.22);
-    return vec3(positionLocal.x.add(n1.mul(sway)).add(n2.mul(sway.mul(0.35))), positionLocal.y, positionLocal.z.add(n2.mul(sway)).sub(n1.mul(sway.mul(0.3))));
+    const h = clamp(positionLocal.y.div(0.72), 0.0, 1.0);
+    const n1 = mx_noise_float(vec3(positionLocal.x.mul(4.5), positionLocal.y.mul(3.4).sub(time.mul(5.8)), positionLocal.z.mul(4.5)));
+    const n2 = mx_noise_float(vec3(positionLocal.x.mul(9.0).add(3.1), positionLocal.y.mul(7.0).sub(time.mul(9.2)), positionLocal.z.mul(9.0)));
+    const sway = h.mul(h).mul(0.20);
+    return vec3(positionLocal.x.add(n1.mul(sway)).add(n2.mul(sway.mul(0.4))), positionLocal.y.add(n2.mul(h).mul(0.06)), positionLocal.z.add(n2.mul(sway)).sub(n1.mul(sway.mul(0.35))));
   })();
   flameMat.colorNode = Fn(() => {
     const st = uv(), h = clamp(st.y, 0.0, 1.0);
-    const n = mx_noise_float(vec3(st.x.mul(4.5), st.y.mul(3.2).sub(time.mul(5.2)), float(1.7))).mul(0.5).add(0.5);
-    const core = mix(vec3(1.3, 0.78, 0.26), vec3(1.05, 0.34, 0.04), smoothstep(0.05, 0.58, h));
-    const tip = mix(core, vec3(0.95, 0.14, 0.02), smoothstep(0.50, 0.96, h));
-    return tip.mul(n.mul(0.75).add(0.45));
+    const n1 = mx_noise_float(vec3(st.x.mul(6.5), st.y.mul(4.2).sub(time.mul(6.8)), float(1.7))).mul(0.5).add(0.5);
+    const n2 = mx_noise_float(vec3(st.x.mul(13.0).add(2.3), st.y.mul(8.5).sub(time.mul(10.5)), float(4.1))).mul(0.5).add(0.5);
+    const licks = pow(n1.mul(0.65).add(n2.mul(0.35)), float(1.4));
+    const hot = mix(vec3(2.2, 1.65, 0.72), vec3(1.65, 0.58, 0.06), smoothstep(0.06, 0.48, h));
+    const tip = mix(hot, vec3(1.15, 0.16, 0.015), smoothstep(0.45, 0.94, h));
+    return tip.mul(licks.mul(1.15).add(0.35));
   })();
   flameMat.opacityNode = Fn(() => {
     const st = uv(), h = clamp(st.y, 0.0, 1.0);
     const edge = float(1.0).sub(st.x.sub(0.5).abs().mul(2.0)).clamp(0.0, 1.0);
-    const turb = mx_noise_float(vec3(st.x.mul(5.2), st.y.mul(4.0).sub(time.mul(6.1)), float(3.4))).mul(0.5).add(0.5);
-    const mask = smoothstep(0.0, 0.18, h).mul(float(1.0).sub(smoothstep(0.42, 0.98, h.add(turb.mul(0.28)))));
-    return clamp(mask.mul(pow(edge, 1.35)).mul(0.7), 0.0, 0.6);
+    const turb = mx_noise_float(vec3(st.x.mul(7.2), st.y.mul(5.2).sub(time.mul(7.8)), float(3.4))).mul(0.5).add(0.5);
+    const mask = smoothstep(0.0, 0.14, h).mul(float(1.0).sub(smoothstep(0.28, 0.96, h.add(turb.mul(0.42).sub(0.14)))));
+    return clamp(mask.mul(pow(edge, 1.15)).mul(1.15), 0.0, 0.92);
   })();
   return flameMat;
 }
@@ -1822,21 +1824,33 @@ function buildIndoorFireplace(parent, pos, travertineMat, blackSteelMat, flameMa
   emberBed.rotation.x = -Math.PI / 2; emberBed.position.set(0, 0.34, 0.06); g.add(emberBed);
 
   const logMat = new THREE.MeshStandardMaterial({ color: 0x1e1612, roughness: 0.96, emissive: 0x5c1404, emissiveIntensity: 0.48 });
-  for (const [lx, lz, ry] of [[-0.24, 0.06, 0.18], [0.18, 0.08, -0.22], [-0.02, 0.04, 0.04]]) {
-    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.046, 0.52, 8), logMat);
-    log.position.set(lx, 0.40, lz); log.rotation.set(0, ry, Math.PI / 2 + 0.06); g.add(log);
+  for (const [lx, lz, ry, rz] of [[-0.26, 0.07, 0.24, Math.PI / 2 + 0.08], [0.22, 0.08, -0.28, Math.PI / 2 - 0.06], [-0.02, 0.05, 0.06, Math.PI / 2 + 0.14], [0.06, 0.10, -0.45, Math.PI / 2 - 0.16]]) {
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.048, 0.54, 9), logMat);
+    log.position.set(lx, 0.41, lz); log.rotation.set(0, ry, rz); g.add(log);
   }
 
-  const flameGeo = new THREE.ConeGeometry(0.14, 0.52, 14, 14, true); flameGeo.translate(0, 0.26, 0);
-  for (const [fx, fz, sc, ry] of [[-0.26, 0.06, 0.85, 0.5], [-0.05, 0.04, 1.05, 1.9], [0.16, 0.07, 0.92, 3.4], [0.32, 0.05, 0.72, 4.9]]) {
-    const fm = new THREE.Mesh(flameGeo, flameMat); fm.position.set(fx, 0.35, fz); fm.scale.set(sc, sc * 0.95, sc); fm.rotation.y = ry; g.add(fm);
+  const flameGeo = new THREE.ConeGeometry(0.12, 0.56, 14, 16, true); flameGeo.translate(0, 0.28, 0);
+  for (const [fx, fz, sc, ry] of [[-0.30, 0.07, 0.78, 0.4], [-0.14, 0.05, 1.04, 1.6], [0.02, 0.08, 1.15, 2.7], [0.18, 0.06, 0.96, 3.9], [0.32, 0.07, 0.74, 5.1], [-0.06, 0.10, 0.86, 0.9]]) {
+    const fm = new THREE.Mesh(flameGeo, flameMat); fm.position.set(fx, 0.36, fz); fm.scale.set(sc * 0.9, sc * 1.05, sc * 0.9); fm.rotation.y = ry; g.add(fm);
   }
+  const spCount = 12, spGeo = new THREE.IcosahedronGeometry(0.006, 0);
+  const spMat = new THREE.MeshBasicMaterial({ color: 0xffb848, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+  const spMesh = new THREE.InstancedMesh(spGeo, spMat, spCount), spRand = mulberry32(4117), spData = [], spDummy = new THREE.Object3D();
+  for (let i = 0; i < spCount; i++) spData.push({ x: (spRand() - 0.5) * 0.62, z: 0.04 + spRand() * 0.10, ph: spRand(), sp: 0.48 + spRand() * 0.42 });
+  spMesh.frustumCulled = false; g.add(spMesh);
 
-  const hearthLight = new THREE.PointLight(0xff8430, 4.4, 7.5, 1.6);
-  hearthLight.position.set(0, 0.78, 0.42); g.add(hearthLight);
+  const hearthLight = new THREE.PointLight(0xff8430, 4.6, 8.0, 1.6);
+  hearthLight.position.set(0, 0.78, 0.46); g.add(hearthLight);
 
   return (t) => {
-    hearthLight.intensity = 4.0 + Math.sin(t * 9.8) * 0.65 + Math.cos(t * 16.4) * 0.35;
+    hearthLight.intensity = 4.1 + Math.sin(t * 10.4) * 0.75 + Math.cos(t * 17.8) * 0.42;
+    for (let i = 0; i < spCount; i++) {
+      const s = spData[i], life = (s.ph + t * s.sp) % 1.0;
+      spDummy.position.set(s.x + Math.sin(t * 4.5 + i) * 0.04, 0.38 + life * 0.54, s.z);
+      spDummy.scale.setScalar((1.0 - life) * 1.1);
+      spDummy.updateMatrix(); spMesh.setMatrixAt(i, spDummy.matrix);
+    }
+    spMesh.instanceMatrix.needsUpdate = true;
   };
 }
 
@@ -2595,9 +2609,9 @@ export async function boot(HOST) {
 
   await HOST.yield("// === AOTEAROA 64 SMY LUXURY MOTOR YACHT IN THE");
   // === AOTEAROA 64 SMY LUXURY MOTOR YACHT IN THE BAY (framed in the open Hauraki Gulf bay left of the pavilion -> Yacht Configurator!) ===
-  const yachtPos = EMBED ? new THREE.Vector3(-38.5, -5.0, -13.0) : new THREE.Vector3(-26.5, -5.0, 6.5);
+  const yachtPos = EMBED ? new THREE.Vector3(-36.0, -5.58, -11.5) : new THREE.Vector3(-26.5, -5.45, 6.5);
   const yacht = buildLuxuryMotorYacht(scene, yachtPos, EMBED ? 0.62 : 0.58);
-  if (EMBED) yacht.root.scale.setScalar(1.22);
+  if (EMBED) yacht.root.scale.setScalar(0.94);
   const yachtHit = { label: 'Aotearoa 64 SMY · Yacht Configurator', path: '/architecture/yacht-configurator.html' };
   yacht.root.traverse(n => { if (n.isMesh) n.userData.showcase = yachtHit; });
 
@@ -3028,9 +3042,12 @@ export async function boot(HOST) {
   for (const sx of [-0.78, 0.78]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 1.05, 6), blackSteelMat); w.position.set(sx, 2.68, 0); islandGroup.add(w); }
 
   const lampGroup = new THREE.Group(); lampGroup.position.set(-3.35, 0.13, -4.05); archInteriorGroup.add(lampGroup);
-  lampGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.20, 0.03, 24), travertineMat));
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 1.52, 12), brushedBrassMat); stem.position.y = 0.76; lampGroup.add(stem);
-  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.34, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xf6ebd8, emissive: 0xffd298, emissiveIntensity: 0.45, roughness: 0.9, side: THREE.DoubleSide })); shade.position.y = 1.48; lampGroup.add(shade);
+  const bronzeStemMat = new THREE.MeshStandardMaterial({ color: 0x382e26, roughness: 0.36, metalness: 0.72 });
+  lampGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.032, 24), travertineMat));
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.012, 1.50, 12), bronzeStemMat); stem.position.y = 0.75; lampGroup.add(stem);
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.32, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xcabaa2, emissive: 0xd99244, emissiveIntensity: 0.14, roughness: 0.96, side: THREE.DoubleSide })); shade.position.y = 1.46; lampGroup.add(shade);
+  const lampBulb = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffcf88 })); lampBulb.position.y = 1.44; lampGroup.add(lampBulb);
+  const lampPool = new THREE.PointLight(0xffc988, 1.35, 4.2, 1.8); lampPool.position.y = 1.34; lampGroup.add(lampPool);
 
   // Original sculpted NZ oak & natural linen lounge chair (zero external GLB)
   const originalChair = buildOriginalLoungeChair(sofaTimber, linenMat, weltMat, brushedBrassMat, interiorHit);
@@ -3089,38 +3106,42 @@ export async function boot(HOST) {
   // === INFINITY POOL WITH KATE'S WORLEY CAUSTICS (clickable -> Pool Configurator!) ===
   const poolHit = { label: 'Architectural Pool Configurator', path: '/nz-planting-studio/assembl-pool-configurator.html' };
   const poolX = -1.65, poolZ = 4.65, poolW = 9.4, poolD = 4.5, poolDepth = 1.48;
-  const tileMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.30, metalness: 0.08 });
+  const tileMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.22, metalness: 0.16 });
   const pw = positionWorld;
-  const grout = sin(pw.x.mul(36.0)).abs().smoothstep(0.06, 0.16).mul(sin(pw.z.mul(36.0)).abs().smoothstep(0.06, 0.16));
+  const grout = sin(pw.x.mul(44.0)).abs().smoothstep(0.05, 0.14).mul(sin(pw.z.mul(44.0)).abs().smoothstep(0.05, 0.14));
   const depth = clamp(float(-0.08).sub(pw.y), 0.0, 1.6);
-  const absorb = vec3(float(1.0).sub(depth.mul(0.42)).clamp(0.18, 1.0), float(1.0).sub(depth.mul(0.16)).clamp(0.55, 1.0), float(1.0).sub(depth.mul(0.06)).clamp(0.78, 1.0));
-  tileMat.colorNode = mix(vec3(0.015, 0.09, 0.13), vec3(0.04, 0.24, 0.32), grout).mul(absorb);
+  const absorb = vec3(float(1.0).sub(depth.mul(0.45)).clamp(0.14, 1.0), float(1.0).sub(depth.mul(0.14)).clamp(0.56, 1.0), float(1.0).sub(depth.mul(0.05)).clamp(0.80, 1.0));
+  tileMat.colorNode = mix(vec3(0.012, 0.075, 0.125), vec3(0.032, 0.27, 0.36), grout).mul(absorb);
 
   const causticMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   causticMat.colorNode = Fn(() => {
-    const st = uv().mul(vec2(poolW, poolD).mul(1.55));
-    const a = mx_worley_noise_float(vec3(st.x, st.y, time.mul(0.32)));
-    const b = mx_worley_noise_float(vec3(st.x.mul(1.37).add(3.1), st.y.mul(1.37).sub(1.7), time.mul(0.41).add(5.0)));
-    const ca = pow(float(1).sub(a), float(5)), cb = pow(float(1).sub(b), float(5));
-    const c = ca.add(cb).mul(0.55).add(ca.mul(cb).mul(1.6));
-    return vec3(0.72, 0.93, 1.0).mul(c).mul(0.68);
+    const st = uv().mul(vec2(poolW, poolD).mul(1.65));
+    const a = mx_worley_noise_float(vec3(st.x, st.y, time.mul(0.36)));
+    const b = mx_worley_noise_float(vec3(st.x.mul(1.37).add(3.1), st.y.mul(1.37).sub(1.7), time.mul(0.45).add(5.0)));
+    const ca = pow(float(1).sub(a), float(4.6)), cb = pow(float(1).sub(b), float(4.6));
+    const c = ca.add(cb).mul(0.62).add(ca.mul(cb).mul(1.9));
+    return vec3(0.62, 0.94, 1.0).mul(c).mul(0.92);
   })();
 
   const poolFloor = new THREE.Mesh(new THREE.PlaneGeometry(poolW, poolD), tileMat);
   poolFloor.rotation.x = -Math.PI / 2; poolFloor.position.set(poolX, -poolDepth, poolZ); poolFloor.userData.showcase = poolHit; archBaseGroup.add(poolFloor);
   const causticFloor = new THREE.Mesh(new THREE.PlaneGeometry(poolW * 0.97, poolD * 0.95), causticMat);
-  causticFloor.rotation.x = -Math.PI / 2; causticFloor.position.set(poolX, -poolDepth + 0.015, poolZ); causticFloor.renderOrder = 2; archBaseGroup.add(causticFloor);
+  causticFloor.rotation.x = -Math.PI / 2; causticFloor.position.set(poolX, -poolDepth + 0.015, poolZ); causticFloor.renderOrder = 2; causticFloor.userData.showcase = poolHit; archBaseGroup.add(causticFloor);
   const addPoolWall = (w, h, x, y, z, ry = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), tileMat); m.position.set(x, y, z); m.rotation.y = ry; m.userData.showcase = poolHit; archBaseGroup.add(m); };
   addPoolWall(poolW, poolDepth, poolX, -poolDepth / 2, poolZ - poolD / 2, 0);
   addPoolWall(poolW, poolDepth, poolX, -poolDepth / 2, poolZ + poolD / 2, Math.PI);
   addPoolWall(poolD, poolDepth, poolX - poolW / 2, -poolDepth / 2, poolZ, Math.PI / 2);
   addPoolWall(poolD, poolDepth, poolX + poolW / 2, -poolDepth / 2, poolZ, -Math.PI / 2);
-  for (let s = 0; s < 3; s++) { const st = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.24, 0.42), tileMat); st.position.set(poolX + poolW / 2 - 1.15, -0.32 - s * 0.26, poolZ - poolD / 2 + 0.26 + s * 0.42); archBaseGroup.add(st); }
-
+  for (let s = 0; s < 3; s++) { const st = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.24, 0.42), tileMat); st.position.set(poolX + poolW / 2 - 1.15, -0.32 - s * 0.26, poolZ - poolD / 2 + 0.26 + s * 0.42); st.userData.showcase = poolHit; archBaseGroup.add(st); }
+  // Elite Pool features: submerged Baja sun-shelf, honed basalt zero-edge infinity weir, recessed cyan underwater LED strip
+  const bajaShelf = addBoxTo(archBaseGroup, 2.35, 1.12, poolD - 0.16, tileMat, poolX - poolW / 2 + 1.22, -0.92, poolZ); bajaShelf.userData.showcase = poolHit;
+  const basaltWeirMat = new THREE.MeshStandardMaterial({ color: 0x1c2024, roughness: 0.18, metalness: 0.12 });
   addBoxTo(archBaseGroup, poolW + 0.72, 0.14, 0.36, travertineMat, poolX, -0.02, poolZ - poolD / 2 - 0.18).userData.showcase = poolHit;
   addBoxTo(archBaseGroup, 0.36, 0.14, poolD + 0.36, travertineMat, poolX - poolW / 2 - 0.18, -0.02, poolZ).userData.showcase = poolHit;
   addBoxTo(archBaseGroup, 0.36, 0.14, poolD + 0.36, travertineMat, poolX + poolW / 2 + 0.18, -0.02, poolZ).userData.showcase = poolHit;
-  addBoxTo(archBaseGroup, poolW + 0.32, 1.55, 0.18, concreteMat, poolX, -0.88, poolZ + poolD / 2 + 0.08).userData.showcase = poolHit;
+  addBoxTo(archBaseGroup, poolW + 0.32, 1.55, 0.22, basaltWeirMat, poolX, -0.88, poolZ + poolD / 2 + 0.10).userData.showcase = poolHit;
+  const ledStripMat = new THREE.MeshBasicMaterial({ color: 0x52f2ff });
+  const poolLed = new THREE.Mesh(new THREE.BoxGeometry(poolW - 0.24, 0.028, 0.035), ledStripMat); poolLed.position.set(poolX, -0.16, poolZ - poolD / 2 + 0.03); poolLed.userData.showcase = poolHit; archBaseGroup.add(poolLed);
   // Fill the gap between the pool shell and the terrain cut (groundHeight drops to -3.2 over a wider rectangle than the pool).
   // Without these the strips around the pool showed as a deep black void beside the deck and coping.
   {

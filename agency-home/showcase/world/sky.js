@@ -149,15 +149,15 @@ export async function buildSky({ THREE, low, rig }) {
   // ---- Harbour fireworks: live 3D aerial shells bursting over the Waitematā during the dusk/Matariki finale (1 draw call)
   const fwRight = new THREE.Vector3().crossVectors(VIEW_DIR, uW).normalize();
   const SHELLS = [
-    { dist: 92, side: -24, alt: 24, period: 4.8, phase: 0.12, rad: 12.5, col: [1.0, 0.82, 0.42] },   // warm gold
-    { dist: 108, side: 14, alt: 31, period: 5.4, phase: 0.48, rad: 14.2, col: [0.38, 0.92, 1.0] },   // Waitomo cyan
-    { dist: 84, side: 30, alt: 21, period: 4.5, phase: 0.78, rad: 11.2, col: [1.0, 0.52, 0.28] },    // coral amber
-    { dist: 116, side: -8, alt: 35, period: 5.8, phase: 0.30, rad: 15.0, col: [1.0, 0.95, 0.82] },   // champagne pearl
-    { dist: 98, side: -36, alt: 27, period: 5.1, phase: 0.64, rad: 12.8, col: [0.34, 0.92, 0.76] },  // coastal emerald
-    { dist: 88, side: 4, alt: 22, period: 4.6, phase: 0.91, rad: 11.8, col: [1.0, 0.76, 0.34] },     // marigold gold
-    { dist: 112, side: 26, alt: 29, period: 5.3, phase: 0.22, rad: 13.4, col: [1.0, 0.62, 0.38] },   // warm copper
+    { dist: 92, side: -24, alt: 24, period: 4.4, phase: 0.10, rad: 13.0, col: [1.0, 0.84, 0.34] },   // champagne gold
+    { dist: 106, side: 14, alt: 31, period: 4.9, phase: 0.44, rad: 14.6, col: [0.22, 0.95, 1.0] },  // electric cyan
+    { dist: 84, side: 30, alt: 22, period: 4.1, phase: 0.74, rad: 11.8, col: [1.0, 0.28, 0.36] },   // pōhutukawa crimson
+    { dist: 114, side: -8, alt: 35, period: 5.2, phase: 0.26, rad: 15.2, col: [0.95, 0.97, 1.0] },  // silver diamond
+    { dist: 96, side: -36, alt: 27, period: 4.7, phase: 0.60, rad: 13.2, col: [0.36, 1.0, 0.64] },  // emerald sparkle
+    { dist: 88, side: 4, alt: 23, period: 4.3, phase: 0.88, rad: 12.2, col: [1.0, 0.72, 0.20] },    // marigold gold
+    { dist: 110, side: 25, alt: 29, period: 4.8, phase: 0.19, rad: 13.8, col: [1.0, 0.56, 0.24] },  // bright amber
   ];
-  const perShell = low ? 64 : 112, nFW = SHELLS.length * perShell;
+  const perShell = low ? 84 : 148, nFW = SHELLS.length * perShell;
   const fwOrig = new Float32Array(nFW * 3), fwVel = new Float32Array(nFW * 3), fwCol = new Float32Array(nFW * 3), fwMeta = new Float32Array(nFW * 3);
   let fwSeed = 1337;
   const fwRand = () => { fwSeed = (fwSeed * 16807) % 2147483647; return (fwSeed - 1) / 2147483646; };
@@ -171,10 +171,10 @@ export async function buildSky({ THREE, low, rig }) {
       const y0 = 1 - ((k + 0.5) / perShell) * 2;
       const r0 = Math.sqrt(Math.max(0, 1 - y0 * y0));
       const a0 = k * 2.39996 + (fwRand() - 0.5) * 0.28;
-      const spd = sh.rad * (0.45 + 0.58 * Math.pow(fwRand(), 0.35));
+      const spd = sh.rad * (0.38 + 0.68 * Math.pow(fwRand(), 0.35));
       fwOrig.set([ox, oy, oz], i * 3);
       fwVel.set([Math.cos(a0) * r0 * spd, y0 * spd, Math.sin(a0) * r0 * spd], i * 3);
-      const warmTip = 0.85 + fwRand() * 0.3;
+      const warmTip = 0.88 + fwRand() * 0.28;
       fwCol.set([Math.min(1, sh.col[0] * warmTip), Math.min(1, sh.col[1] * warmTip), Math.min(1, sh.col[2] * warmTip)], i * 3);
       fwMeta.set([sh.period, sh.phase, fwRand()], i * 3);
     }
@@ -187,28 +187,34 @@ export async function buildSky({ THREE, low, rig }) {
     const iC = instancedBufferAttribute(IB(fwCol, 3));
     const iM = instancedBufferAttribute(IB(fwMeta, 3)); // x: period, y: phase, z: seed
     const cyc = fract(time.div(iM.x).add(iM.y));
-    const launchT = clamp(cyc.div(0.16), 0.0, 1.0);
-    const burstT = clamp(cyc.sub(0.16).div(0.84), 0.0, 1.0);
-    const isBurst = step(0.16, cyc);
+    const launchT = clamp(cyc.div(0.14), 0.0, 1.0);
+    const burstT = clamp(cyc.sub(0.14).div(0.86), 0.0, 1.0);
+    const isBurst = step(0.14, cyc);
     // Launch comet climbs from near the water up to burst apex; burst expands with drag + graceful willow gravity droop
-    const drag = float(1.0).sub(exp(burstT.mul(-3.2)));
+    const drag = float(1.0).sub(exp(burstT.mul(-3.4)));
     const launchPos = U.O.add(iO).add(vec3(0.0, float(-1.0).add(launchT).mul(26.0), 0.0)).add(iV.mul(float(0.015).mul(float(1.0).sub(launchT))));
-    const burstPos = U.O.add(iO).add(iV.mul(drag)).add(vec3(0.0, burstT.mul(burstT).mul(-8.5), 0.0));
+    const burstPos = U.O.add(iO).add(iV.mul(drag)).add(vec3(0.0, burstT.mul(burstT).mul(-9.5), 0.0));
     fwMat.positionNode = mix(launchPos, burstPos, isBurst);
-    const flash = exp(burstT.mul(-10.0)).mul(0.9);
-    const fade = float(1.0).sub(smoothstep(0.32, 0.96, burstT));
-    const strobe = sin(time.mul(18.0).add(iM.z.mul(62.0))).mul(0.32).add(0.74);
-    const launchA = smoothstep(0.0, 0.25, launchT).mul(step(0.92, iM.z)).mul(0.75);
+    const flash = exp(burstT.mul(-11.0)).mul(1.35);
+    const fade = float(1.0).sub(smoothstep(0.28, 0.96, burstT));
+    // Sharp glitter crackle strobe so sparks visibly twinkle and pop at the willow tips
+    const glint = pow(sin(time.mul(34.0).add(iM.z.mul(137.0))).mul(0.5).add(0.5), float(5.0));
+    const strobe = float(0.45).add(glint.mul(1.45));
+    const launchA = smoothstep(0.0, 0.25, launchT).mul(step(0.90, iM.z)).mul(0.95);
     const burstA = fade.mul(strobe).add(flash);
     const fwAlpha = mix(launchA, burstA, isBurst).mul(U.fwVis);
-    const sz = mix(float(3.6), float(4.2).add(flash.mul(4.5)).mul(float(0.55).add(fade.mul(0.65))), isBurst).mul(U.fovK);
+    const sz = mix(float(4.2), float(5.6).add(flash.mul(6.5)).add(glint.mul(4.0)).mul(float(0.50).add(fade.mul(0.75))), isBurst).mul(U.fovK);
     fwMat.sizeNode = sz.mul(step(0.005, fwAlpha));
     fwMat.colorNode = Fn(() => {
       const p = uv().mul(2.0).sub(1.0), r2 = dot(p, p);
-      const core = exp(r2.mul(-7.0)).mul(1.8);
-      const halo = exp(r2.mul(-2.2)).mul(0.75);
-      const col = mix(iC, vec3(1.0, 0.98, 0.92), clamp(core.mul(0.55), 0.0, 0.85));
-      return col.mul(core.add(halo)).mul(fwAlpha).mul(smoothstep(1.0, 0.65, r2));
+      const core = exp(r2.mul(-9.0)).mul(2.6);
+      const halo = exp(r2.mul(-2.4)).mul(0.85);
+      // 4-point crisp star diffraction sparkle cross
+      const crossX = exp(p.y.abs().mul(-14.0)).mul(exp(p.x.abs().mul(-2.6)));
+      const crossY = exp(p.x.abs().mul(-14.0)).mul(exp(p.y.abs().mul(-2.6)));
+      const star = crossX.add(crossY).mul(0.95);
+      const col = mix(iC, vec3(1.0, 0.99, 0.94), clamp(core.mul(0.45).add(star.mul(0.35)), 0.0, 0.88));
+      return col.mul(core.add(halo).add(star)).mul(fwAlpha).mul(smoothstep(1.0, 0.62, r2));
     })();
   }
   const fireworks = makeSprites(nFW, fwMat); fireworks.renderOrder = 6;
