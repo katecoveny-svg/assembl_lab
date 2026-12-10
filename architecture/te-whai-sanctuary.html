@@ -226,6 +226,7 @@
       <button class="mini-btn" id="btn-fly">Flythrough</button>
       <button class="mini-btn" id="btn-tune">Light &amp; Water</button>
       <button class="mini-btn" id="btn-reset">Reset</button>
+      <button class="mini-btn" id="btn-nb3-photo" title="Render HEX-locked Nano Banana 3 Photo Study (≈US$0.15)">Photo Study</button>
     </div>
     <div class="cam-strip plate-plum" role="group" aria-label="Camera presets">
       <button class="cam-btn active" data-cam="hero">Hero Villa</button>
@@ -249,7 +250,7 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 0.98;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -257,7 +258,7 @@
     document.getElementById('gpu-badge').textContent = renderer.capabilities.isWebGL2 ? 'WebGL2 PBR' : 'WebGL PBR';
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0xc8e0ea, 0.00165);
+    scene.fog = new THREE.FogExp2(0xb9d7ea, 0.00095);
     const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.2, 1200);
 
     function mulberry32(seed) {
@@ -479,7 +480,7 @@
     }
 
     // === LIGHTS ===
-    const sunLight = new THREE.DirectionalLight(0xfff0d4, 3.1);
+    const sunLight = new THREE.DirectionalLight(0xfff0d4, 3.65);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
     sunLight.shadow.camera.left = -95; sunLight.shadow.camera.right = 95;
@@ -488,7 +489,7 @@
     sunLight.shadow.bias = -0.0004;
     scene.add(sunLight);
 
-    const hemiLight = new THREE.HemisphereLight(0xaad6f2, 0x1e6b76, 0.95);
+    const hemiLight = new THREE.HemisphereLight(0xaad6f2, 0x1e6b76, 0.55);
     scene.add(hemiLight);
     const ambientLight = new THREE.AmbientLight(0xd8ecf6, 0.42);
     scene.add(ambientLight);
@@ -1266,7 +1267,7 @@
       if (isClay) {
         sunLight.color.setHex(0xffffff); sunLight.intensity = 1.65;
         hemiLight.color.setHex(0xffffff); hemiLight.groundColor.setHex(0xc8c8cc); hemiLight.intensity = 1.20;
-        scene.background = new THREE.Color(0xeaeae8); scene.fog.color.setHex(0xeaeae8); scene.fog.density = 0.0014;
+        scene.background = new THREE.Color(0x9bc7e6); scene.fog.color.setHex(0xeaeae8); scene.fog.density = 0.0014;
         scene.environment = envClayRT ? envClayRT.texture : null;
       } else if (mode === 'render') {
         sunLight.color.setHex(0xfff8ec); sunLight.intensity = 2.45;
@@ -1442,6 +1443,66 @@
     }
     animate();
   })();
-  </script>
+  
+    (function(){
+      const btn = document.getElementById("btn-nb3-photo"), modal = document.getElementById("nb3-modal"), closeBtn = document.getElementById("nb3-close"), st = document.getElementById("nb3-status"), img = document.getElementById("nb3-img"), foot = document.getElementById("nb3-footer"), dl = document.getElementById("nb3-download");
+      if (!btn || !modal) return;
+      if (closeBtn) closeBtn.addEventListener("click", () => { modal.hidden = true; });
+      modal.addEventListener("click", ev => { if (ev.target === modal) modal.hidden = true; });
+      btn.addEventListener("click", async () => {
+        if (location.protocol === "file:") {
+          modal.hidden = false; img.hidden = true; foot.hidden = true;
+          st.textContent = "Photo Study requires the live hosted site (/api/render) — open via lab.assembl.co.nz.";
+          return;
+        }
+        if (!window.confirm("Generate a HEX-locked Nano Banana 3 Photo Study from the current Te Whai Sanctuary 3D view?\nEstimated API cost: ≈US$0.15.")) return;
+        const orig = btn.textContent;
+        btn.disabled = true; btn.textContent = "Rendering…";
+        modal.hidden = false; img.hidden = true; foot.hidden = true;
+        st.textContent = "Capturing live 3D view and locking architectural palette swatches…";
+        try {
+          renderer.render(scene, camera);
+          const dataUrl = renderer.domElement.toDataURL("image/jpeg", 0.92);
+          const finishes = [
+            { surface: "Architectural Limestone", label: "Honed NZ Limestone", hex: "#E5DDD0" },
+            { surface: "Timber Soffit & Louvres", label: "Weathered NZ Cedar", hex: "#7A5236" },
+            { surface: "Coastal Basalt", label: "Honed Basalt Stone", hex: "#3D4247" },
+            { surface: "Coastal Water", label: "Te Arai Emerald-Cobalt", hex: "#135266" }
+          ];
+          const prompt = "Architectural coastal photography of this exact New Zealand cliffside sanctuary villa (Te Whai Sanctuary), preserving the exact camera angle, architecture, cantilevered roofline, stone bridge, infinity water, and coastal dunes. Crisp Aotearoa coastal sunlight, realistic architectural glazing reflections and water caustics, shot on 35mm architectural lens, zero invented structures.";
+          const res = await fetch("/api/render", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ imageDataUrl: dataUrl, prompt, quality: "best", confirm: true, look: { finishes } })
+          });
+          const out = await res.json().catch(() => ({}));
+          if (!res.ok || !out.imageDataUrl) throw new Error(out.error || ("Render failed (HTTP " + res.status + ")"));
+          img.src = out.imageDataUrl; img.hidden = false;
+          dl.href = out.imageDataUrl; foot.hidden = false;
+          st.textContent = "Photo Study complete — HEX-locked to Te Whai Sanctuary palette.";
+        } catch (err) {
+          st.textContent = "Photo Study unavailable: " + (err && err.message ? err.message : String(err));
+        } finally {
+          btn.disabled = false; btn.textContent = orig;
+        }
+      });
+    })();
+</script>
+<div id="nb3-modal" hidden style="position:fixed;inset:0;z-index:9999;background:rgba(14,20,28,.74);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px">
+  <div style="width:min(760px,100%);background:#fbfaf8;color:#1d171c;border:1px solid #d5cdd1;border-radius:4px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.35);font-family:inherit">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #e4dde1">
+      <strong style="font-size:12px;letter-spacing:.04em;text-transform:uppercase">Photo Study · Nano Banana 3 (HEX-Locked)</strong>
+      <button type="button" id="nb3-close" style="background:none;border:1px solid #ccc2c7;padding:4px 10px;font-size:11px;cursor:pointer;border-radius:2px">Close</button>
+    </div>
+    <div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+      <div id="nb3-status" style="font-size:12px;color:#52494e"></div>
+      <img id="nb3-img" alt="Nano Banana 3 Te Whai Sanctuary Photo Study" hidden style="width:100%;max-height:66vh;object-fit:contain;background:#111;border-radius:2px" />
+      <div id="nb3-footer" hidden style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:11px;color:#52494e">
+        <span>Generated from the model view · Nano Banana 3</span>
+        <a id="nb3-download" download="assembl-te-whai-sanctuary-photo-study.jpg" style="color:#240b21;font-weight:600;text-decoration:underline;cursor:pointer">Download JPG</a>
+      </div>
+    </div>
+  </div>
+</div>
 </body>
 </html>
