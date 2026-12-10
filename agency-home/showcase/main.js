@@ -3,9 +3,9 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, FLY, ramp, sm } from './world/journey.js?v=20261210r25';
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, FLY, ramp, sm } from './world/journey.js?v=20261210r26';
 
-const V = '20261210r25';
+const V = '20261210r26';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -384,6 +384,16 @@ async function boot() {
     H.gardenGroup.traverse((o) => { if (o.isInstancedMesh && /^sandbox-/.test(o.name)) arrivalMeshes.push(o); });
     await yieldTo('planting budget');
     bloom = await makeBloom(H.gardenGroup, { width: 7, inGarden: (x, z) => z < 27.5, low: true, yieldTo });
+    // Pre-compile all house, garden, ocean and yacht TSL shaders before the user exits the cave so scroll never stalls at the mouth
+    await yieldTo('shader warmup');
+    houseRoot.visible = true;
+    H.headland.visible = true;
+    H.gardenGroup.visible = true;
+    H.ocean.visible = true;
+    H.pav.visible = true;
+    H.yacht.root.visible = true;
+    try { if (renderer.compileAsync) await renderer.compileAsync(houseRoot, camera); } catch { /* fallback */ }
+    houseRoot.visible = false;
     await yieldTo('done');
     houseState = 'ready';
     stats.houseMs = Math.round(performance.now() - t0); stats.bloom = bloom.stats();
@@ -546,17 +556,17 @@ async function boot() {
     cave.punt_u.uOut.value = 1 - inCave;
     cave.punt_u.uSun.value.copy(rig.cur.sun); cave.punt_u.uSunCol.value.copy(rig.cur.sunCol).multiplyScalar(Math.min(1, rig.cur.sunInt / 2.5)); cave.punt_u.uSky.value.copy(rig.cur.hemiSky).multiplyScalar(rig.cur.hemiInt * 0.8);
 
-    // the house world: stagger sub-groups one per scroll band so shaders never stall all at once at the cave mouth
+    // the house world: already pre-compiled during cave transit, so reveal cleanly without cave-mouth stalls
     if (houseState === 'ready') {
       HOST.houseS = houseS(p);
-      houseRoot.visible = p > 0.116 && !inFlightVoid;
+      houseRoot.visible = p > 0.105 && !inFlightVoid;
       arrival.ground.visible = !inFlightVoid;
       if (dome) dome.visible = !inFlightVoid;
-      H.headland.visible = p > 0.116;
-      H.gardenGroup.visible = p > 0.126 && !(p > 0.735 && p < 0.814);
-      H.ocean.visible = p > 0.138;
-      H.pav.visible = p > 0.155;
-      H.yacht.root.visible = p > 0.175;
+      H.headland.visible = true;
+      H.gardenGroup.visible = !(p > 0.735 && p < 0.814);
+      H.ocean.visible = true;
+      H.pav.visible = true;
+      H.yacht.root.visible = true;
       if (houseUpdate) houseUpdate();
       bloom.update((LOW ? bloomFrontLow : bloomFront)(p), camera);
       if (LOW && p > 0.47 && p < 0.83) for (const m of arrivalMeshes) m.visible = false;
@@ -572,7 +582,7 @@ async function boot() {
     const want = dprWant(p > 0.8);
     if (want !== dpr) { dpr = want; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); }
 
-    if (BLOOM && p < 0.115) { uBloomK.value = 1 - sm(ramp(p, 0.088, 0.114)); post.render(); }
+    if (BLOOM && p < 0.095) { uBloomK.value = 1 - sm(ramp(p, 0.068, 0.094)); post.render(); }
     else renderer.render(scene, camera);
     stats.frames++;
     if (QS.has('stats')) { stats.calls = renderer.info.render.calls; stats.triangles = renderer.info.render.triangles; stats.points = renderer.info.render.points; }
@@ -586,7 +596,7 @@ async function boot() {
     // slow frames: step the drawing resolution down (measured over 90 frames, after the first two seconds)
     if (now > 2000 && dprScale > 0.66) { perf.n++; perf.t += dt; if (perf.n >= 90) { if (perf.t / perf.n > 0.027) { dprScale = Math.max(0.66, dprScale - 0.17); stats.dprScale = dprScale; } perf.n = 0; perf.t = 0; } }
     const target = scrollY;
-    ys = reduced || CAPTURE ? target : ys + (target - ys) * (1 - Math.exp(-9 * dt));
+    ys = reduced || CAPTURE ? target : ys + (target - ys) * (1 - Math.exp(-12 * dt));
     if (Math.abs(target - ys) < 0.4) ys = target;
     const p = clamp(ys / trackMax());
     updateDOM(p);

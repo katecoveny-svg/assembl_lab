@@ -41,9 +41,9 @@ function baseSwale(x, z, drop) {
   let y = -0.35; const gz = Math.min(1, Math.max(0, (z - 7.8) / 5.2));
   y += gz * (Math.sin(x * 0.35 + z * 0.21) * 0.12 + Math.cos(z * 0.27 - x * 0.12) * 0.1);
   if (drop) y -= Math.max(0, (z - 27.0) * 0.42);
-  // gentle coastal rise on outer cove shoulders instead of plunging into open sea on both sides
-  if (x < -14.5) y += Math.min(4.8, (-14.5 - x) * 0.22) * sstep(14, 26, z);
-  if (x > 16.5) y += Math.min(4.8, (x - 16.5) * 0.22) * sstep(14, 26, z);
+  // sheltering coastal headlands framing both sides of the bay from z=8 outward (grounded bay, never a floating island)
+  if (x < -11.5) y += Math.min(7.5, (-11.5 - x) * 0.34) * sstep(6, 22, z);
+  if (x > 13.5) y += Math.min(7.5, (x - 13.5) * 0.34) * sstep(6, 22, z);
   return y;
 }
 // the garden alone (no banks): beach, a low rise to the lawn, the shallows shelving off to the channel floor
@@ -60,7 +60,7 @@ function gardenOnly(x, z) {
   return g + (baseSwale(x, z, true) - g) * sstep(16, 24, ax);
 }
 // the inlet banks (world/inlet.js bankRaw) sweep continuously down into the cove shoulders so land frames both sides
-const bankFade = (z) => (1 - sstep(16, 36, z)) * 9.5;
+const bankFade = (z) => (1 - sstep(11, 32, z)) * 8.2;
 export function arrivalGround(x, z, bankRaw) {
   const g = gardenOnly(x, z), b = bankRaw(x, z) - bankFade(z);
   return smax(g, b, 1.8);
@@ -134,24 +134,32 @@ export function buildArrivalGround({ rig, low, stone, stoneBuilders = null, bank
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aGarden', new THREE.Float32BufferAttribute(gw, 1)); g.setAttribute('aShore', new THREE.Float32BufferAttribute(sh, 1));
   g.setIndex(idx); g.computeVertexNormals();
-  const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0 });
+  const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.90, metalness: 0 });
   const wG = attribute('aGarden', 'float');
-  // Each material needs its own fresh TSL stone node instances on WebGL2 so inlet bank faces never compile black
-  const sCol = stoneBuilders ? stoneBuilders.makeStoneColor() : stone.colorNode;
-  const sNrm = stoneBuilders ? stoneBuilders.makeStoneNormal() : stone.normalNode;
-  const sRgh = stoneBuilders ? stoneBuilders.makeStoneRoughness() : stone.roughnessNode;
-  const pure = wG.greaterThan(0.995);
-  const gcol = gardenColor(positionWorld, normalWorld, attribute('aShore', 'float'));
-  m.colorNode = select(pure, gcol, mix(sCol, gcol, wG));
+  // Direct self-contained TSL coastal limestone & native bush shader for the cove flanks (eliminates WebGL2 nested-Fn blackouts)
+  m.colorNode = Fn(() => {
+    const p = positionWorld, n = normalWorld;
+    const gcol = gardenColor(p, n, attribute('aShore', 'float'));
+    const f01 = (v) => v.mul(0.5).add(0.5);
+    const strata = sin(p.y.mul(2.3).add(f01(mx_noise_float(p.mul(0.2))).mul(6.0))).mul(0.5).add(0.5);
+    const lime = mix(vec3(0.42, 0.40, 0.36), vec3(0.60, 0.58, 0.52), strata).mul(f01(mx_noise_float(p.mul(0.55))).mul(0.24).add(0.86));
+    const c1 = f01(mx_noise_float(p.mul(0.5))), c2 = f01(mx_noise_float(p.mul(1.8)));
+    const canopy = c1.mul(0.6).add(c2.mul(0.4));
+    const bush = mix(vec3(0.055, 0.115, 0.038), vec3(0.165, 0.245, 0.075), smoothstep(0.28, 0.76, canopy));
+    const bushMix = smoothstep(0.20, 0.55, n.y.add(mx_noise_float(p.mul(0.3)).mul(0.18))).mul(smoothstep(WL + 0.7, WL + 2.1, p.y));
+    let cove = mix(lime, bush, bushMix);
+    const wetBand = smoothstep(WL + 0.65, WL + 0.02, p.y);
+    cove = mix(cove, cove.mul(0.48), wetBand);
+    return mix(cove, gcol, wG);
+  })();
   m.normalNode = Fn(() => {
     const p = positionWorld, n = normalWorld;
-    const gn = transformNormalToView(normalize(n.add(mx_noise_vec3(p.mul(3.0)).mul(0.08)).add(mx_noise_vec3(p.mul(11.0)).mul(0.05))));
-    return select(pure, gn, normalize(mix(sNrm, gn, wG)));
+    const bump = mx_noise_vec3(p.mul(2.2)).mul(0.14).add(mx_noise_vec3(p.mul(8.5)).mul(0.06));
+    return transformNormalToView(normalize(n.add(bump)));
   })();
   m.roughnessNode = Fn(() => {
     const p = positionWorld;
-    const gr = mix(float(0.94), float(0.32), smoothstep(WL + 0.1, WL, p.y));
-    return select(pure, gr, mix(sRgh, gr, wG));
+    return mix(float(0.92), float(0.34), smoothstep(WL + 0.25, WL, p.y));
   })();
   const ground = new THREE.Mesh(g, m); ground.name = 'gardenArrivalGround'; ground.receiveShadow = true;
   return { ground, gardenColor, tris: idx.length / 3 };
@@ -205,13 +213,13 @@ export function plantArrival({ group, groundFn, rig, low }) {
     return list[Math.min(list.length - 1, Math.floor(j * list.length))];
   };
   const tries = low ? 2000 : 5200, cap = low ? 92 : 520;
-  // 1. along the water: rushes and flax right at the waterline, some standing in the shallows; the landing stays open
+  // 1. along the dry upper beach & dune edge: rushes and flax firmly rooted on dry land (never floating in water)
   for (let t = 0; t < tries && taken.length < cap * 0.4; t++) {
-    const x = -12.5 + r() * 25, zsh = shoreZ(x), d = -0.7 + r() * 2.4, z = zsh - d;
-    if (Math.abs(x - pathX(zsh)) < 1.9) continue;
-    const y = groundFn(x, z); if (y < WL - 0.22 || y > WL + 0.9) continue;
-    const sp = d < 0.15 ? (r() < 0.55 ? 'oioi' : r() < 0.6 ? 'harakeke' : 'carex') : drift(LAYERS.edge, x, z, 1.3);
-    put(sp, x, z, 1.05 + r() * 0.4);
+    const x = -12.5 + r() * 25, zsh = shoreZ(x), d = 0.55 + r() * 2.3, z = zsh - d;
+    if (Math.abs(x - pathX(zsh)) < 2.15) continue;
+    const y = groundFn(x, z); if (y < WL + 0.14 || y > WL + 1.2) continue;
+    const sp = d < 1.1 ? (r() < 0.55 ? 'oioi' : r() < 0.6 ? 'harakeke' : 'carex') : drift(LAYERS.edge, x, z, 1.3);
+    put(sp, x, z, 1.0 + r() * 0.38);
   }
   // 2. the beds either side of the path, front to back, from the house garden's beds down to the shore
   for (let t = 0; t < tries * 2 && taken.length < cap; t++) {
@@ -251,7 +259,7 @@ export function plantArrival({ group, groundFn, rig, low }) {
       }
       mine.forEach(([x, z, s, rot], k) => {
         const S = s * grow;
-        m4.compose(pv.set(x, groundFn(x, z) - 0.015, z), q.setFromAxisAngle(up, rot), sc.set(S, S, S));
+        m4.compose(pv.set(x, groundFn(x, z) - 0.085, z), q.setFromAxisAngle(up, rot), sc.set(S, S, S));
         for (const M of meshes) M.setMatrixAt(k, m4);
       });
       for (const M of meshes) {
@@ -262,5 +270,42 @@ export function plantArrival({ group, groundFn, rig, low }) {
       count += mine.length;
     }
   }
+  // 4. Architectural coastal landing: Kwila timber boardwalk sleepers & grounded basalt shore boulders
+  const propsGroup = new THREE.Group(); propsGroup.name = 'coastal-arrival-craft';
+  const timberMat = new THREE.MeshStandardMaterial({ color: 0x5c3c28, roughness: 0.82, metalness: 0.04 });
+  const basaltMat = new THREE.MeshStandardMaterial({ color: 0x3b4046, roughness: 0.88, metalness: 0.06 });
+  const sleeperGeo = new THREE.BoxGeometry(1.65, 0.11, 0.42);
+  for (let z = 32.8; z >= 23.6; z -= 0.72) {
+    const x = pathX(z), y = groundFn(x, z);
+    if (y < WL + 0.05) continue;
+    const sl = new THREE.Mesh(sleeperGeo, timberMat);
+    sl.position.set(x, y + 0.03, z);
+    sl.rotation.y = Math.atan2(pathX(z - 0.5) - pathX(z + 0.5), -1.0) + (r() - 0.5) * 0.04;
+    sl.receiveShadow = true; sl.castShadow = !low;
+    propsGroup.add(sl);
+  }
+  // Low coastal basalt boulder clusters anchoring both sides of the landing beach
+  const bGeo = new THREE.DodecahedronGeometry(0.65, 1);
+  const bp = bGeo.attributes.position;
+  for (let i = 0; i < bp.count; i++) {
+    const vx = bp.getX(i), vy = bp.getY(i), vz = bp.getZ(i);
+    const k = 0.82 + 0.28 * fbm2(vx * 2.1 + 1.3, vz * 2.1 - vy * 1.4, 2);
+    bp.setXYZ(i, vx * k * 1.25, vy * k * 0.68, vz * k * 1.1);
+  }
+  bGeo.computeVertexNormals();
+  const boulderSpots = [
+    [-3.1, 33.1, 1.35], [-4.4, 32.4, 0.95], [-7.8, 31.6, 1.55], [-10.5, 32.8, 1.8],
+    [3.4, 32.8, 1.25], [4.9, 32.1, 0.9], [8.2, 31.4, 1.6], [11.2, 33.2, 1.85]
+  ];
+  for (const [bx, bz, bs] of boulderSpots) {
+    const by = groundFn(bx, bz);
+    const bm = new THREE.Mesh(bGeo, basaltMat);
+    bm.position.set(bx, by - 0.14 * bs, bz);
+    bm.scale.setScalar(bs);
+    bm.rotation.set((r() - 0.5) * 0.2, r() * Math.PI * 2, (r() - 0.5) * 0.2);
+    bm.receiveShadow = true; bm.castShadow = !low;
+    propsGroup.add(bm);
+  }
+  group.add(propsGroup);
   return { count, tris, species: [...spots.keys()] };
 }
