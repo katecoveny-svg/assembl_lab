@@ -52,19 +52,23 @@ export async function buildPhotorealAquarium(parentGroup, position) {
   addFrame(bezelT, H, D + 0.08, -W / 2 - bezelT / 2, 0, 0);
   addFrame(bezelT, H, D + 0.08, W / 2 + bezelT / 2, 0, 0);
 
-  // Kate's rear lightscreen: misty aqua-grey, lighter at the top (#6d878f → #c8d8dc), soft at the sides
+  // Deep planted-aquarium backdrop: rich dark teal-midnight gradient with subtle underwater LED light shafts
   const screenMat = new THREE.MeshBasicNodeMaterial();
   screenMat.colorNode = Fn(() => {
-    const t = uv().y, vx = abs(uv().x.sub(0.5)).mul(2.0);
-    const vig = float(1.0).sub(pow(vx, float(2.2)).mul(0.14));
-    return mix(vec3(0.427, 0.529, 0.561), vec3(0.784, 0.847, 0.863), smoothstep(float(0.04), float(0.94), t)).mul(vig);
+    const g = uv(), t = g.y, vx = abs(g.x.sub(0.5)).mul(2.0);
+    const vig = float(1.0).sub(pow(vx, float(2.0)).mul(0.32));
+    const rays = sin(g.x.mul(19.0).add(t.mul(3.0)).add(uTime.mul(0.45))).mul(0.5).add(0.5)
+      .mul(sin(g.x.mul(31.0).sub(t.mul(2.0)).sub(uTime.mul(0.32))).mul(0.5).add(0.5))
+      .mul(smoothstep(float(0.22), float(0.96), t)).mul(0.085);
+    const base = mix(vec3(0.022, 0.062, 0.088), vec3(0.065, 0.172, 0.218), smoothstep(float(0.04), float(0.96), t));
+    return base.add(vec3(0.14, 0.34, 0.38).mul(rays)).mul(vig);
   })();
   const backPlane = new THREE.Mesh(new THREE.PlaneGeometry(W, H), screenMat);
   backPlane.position.set(0, 0, -D / 2 + 0.004);
   group.add(backPlane);
-  // the niche's side walls: the same mist, a little darker, so the glass box reads as lit from inside
+  // the niche's side walls: deep aquatic charcoal-teal so the planted aquascape and fish glow
   const sideMat = new THREE.MeshBasicNodeMaterial();
-  sideMat.colorNode = Fn(() => mix(vec3(0.20, 0.25, 0.27), vec3(0.46, 0.53, 0.55), smoothstep(float(0.0), float(1.0), uv().y)))();
+  sideMat.colorNode = Fn(() => mix(vec3(0.015, 0.042, 0.058), vec3(0.048, 0.122, 0.156), smoothstep(float(0.0), float(1.0), uv().y)))();
   for (const s of [-1, 1]) {
     const side = new THREE.Mesh(new THREE.PlaneGeometry(D, H), sideMat);
     side.position.set(s * (W / 2 - 0.004), 0, 0);
@@ -109,20 +113,20 @@ export async function buildPhotorealAquarium(parentGroup, position) {
   frontGlass.position.set(0, 0, D / 2); group.add(frontGlass);
   await pause();
 
-  // ---- Kate's rummy-nose tetras: her body, tail and fins, her textures and swim wave, one instanced school
-  const cfg = { count: LOW ? 26 : 34, len: 0.048, hw: 0.0046, hh: 0.0080, tLen: 0.015, tSp: 0.0092, speed: 0.150 };
+  // ---- Iridescent Cardinal Tetras: sleek, naturally proportioned shoaling school glowing against deep planted water
+  const cfg = { count: LOW ? 28 : 38, len: 0.036, hw: 0.0034, hh: 0.0056, tLen: 0.0115, tSp: 0.0068, speed: 0.145 };
   const halfLen = cfg.len * 0.5;
-  const tex = createFishTextures('rummynose');
+  const tex = createFishTextures('cardinal');
   const swimPosNode = Fn(() => {
     const p = positionLocal.toVar();
     const tailFactor = clamp(float(halfLen * 0.45).sub(p.z).div(float(halfLen * 1.65)), float(0.0), float(1.3));
-    p.x.addAssign(sin(uTime.mul(14.0).add(p.z.mul(105.0))).mul(0.0032).mul(pow(tailFactor, float(1.7))));
+    p.x.addAssign(sin(uTime.mul(15.0).add(p.z.mul(120.0))).mul(0.0026).mul(pow(tailFactor, float(1.7))));
     return p;
   });
-  const bodyMat = new THREE.MeshPhysicalNodeMaterial({ map: tex.map, bumpMap: tex.bumpMap, bumpScale: 0.0022, roughnessMap: tex.roughnessMap, roughness: 0.22, metalness: 0.18, clearcoat: 1.0, clearcoatRoughness: 0.06, iridescence: 0.85, iridescenceIOR: 1.45, iridescenceThicknessRange: [180, 420] });
+  const bodyMat = new THREE.MeshPhysicalNodeMaterial({ map: tex.map, bumpMap: tex.bumpMap, bumpScale: 0.002, roughnessMap: tex.roughnessMap, roughness: 0.18, metalness: 0.22, clearcoat: 1.0, clearcoatRoughness: 0.05, iridescence: 0.95, iridescenceIOR: 1.45, iridescenceThicknessRange: [180, 440] });
   bodyMat.positionNode = swimPosNode();
-  bodyMat.emissiveNode = Fn(() => uSunTint.mul(computeCaustics(positionWorld)).mul(max(normalize(normalWorld).y, float(0.0))).mul(0.12))();
-  bodyMat.color.setHex(0xc4ccd0);   // the room's golden light is stronger than Kate's studio key: a touch greyer keeps them silver
+  bodyMat.emissiveNode = Fn(() => uSunTint.mul(computeCaustics(positionWorld)).mul(max(normalize(normalWorld).y, float(0.0))).mul(0.18))();
+  bodyMat.color.setHex(0xffffff);
   const tailMat = new THREE.MeshPhysicalNodeMaterial({ map: tex.tailMap, transparent: true, roughness: 0.20, side: THREE.DoubleSide });
   tailMat.positionNode = swimPosNode();
   const finMat = new THREE.MeshPhysicalNodeMaterial({ color: 0xeaf6f8, roughness: 0.24, transparent: true, opacity: 0.42, side: THREE.DoubleSide });

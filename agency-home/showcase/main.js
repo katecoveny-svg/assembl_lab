@@ -3,9 +3,9 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, FLY, ramp, sm } from './world/journey.js?v=20261210r21';
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, FLY, ramp, sm } from './world/journey.js?v=20261210r22';
 
-const V = '20261210r21';
+const V = '20261210r22';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -317,7 +317,7 @@ async function boot() {
   let secT = 0, secLabel = 'start';
   const yieldTo = (label) => {
     const now = performance.now(); if (secT) sections.push([secLabel, Math.round(now - secT), Math.round(secT)]); secLabel = label;
-    return new Promise((r) => { const go = () => { secT = performance.now(); r(); }; if (CAPTURE) setTimeout(go, 0); else requestAnimationFrame(() => setTimeout(go, 12)); });
+    return new Promise((r) => { const go = () => { secT = performance.now(); r(); }; if (CAPTURE) setTimeout(go, 0); else requestAnimationFrame(() => setTimeout(go, 22)); });
   };
   const HOST = { renderer, scene, root: houseRoot, camera, isMobile: LOW, eventTarget: document.createElement('div'), rig, birds: false, houseS: 0, yield: yieldTo,
     onMoods: (M) => rig.setMoods(M), expose: (o) => { H = o; }, setUpdate: (f) => { houseUpdate = f; },
@@ -382,7 +382,7 @@ async function boot() {
     stats.arrival = GA.plantArrival({ group: H.gardenGroup, groundFn: H.groundHeight, rig, low: LOW });
     H.gardenGroup.traverse((o) => { if (o.isInstancedMesh && /^sandbox-/.test(o.name)) arrivalMeshes.push(o); });
     await yieldTo('planting budget');
-    bloom = await makeBloom(H.gardenGroup, { width: 7, inGarden: (x, z) => z < 27.5, low: LOW, yieldTo });
+    bloom = await makeBloom(H.gardenGroup, { width: 7, inGarden: (x, z) => z < 27.5, low: true, yieldTo });
     await yieldTo('done');
     houseState = 'ready';
     stats.houseMs = Math.round(performance.now() - t0); stats.bloom = bloom.stats();
@@ -404,7 +404,40 @@ async function boot() {
   // ---- per frame
   const stats = { frames: 0, arrivalGroundTris: arrival.tris };
   window.__showcaseStats = stats;
-  const DAYGLOW = new THREE.Color(1.6, 1.75, 1.65), BLACK = new THREE.Color(0, 0, 0);
+  const DAYGLOW = new THREE.Color(0.74, 0.82, 0.86), BLACK = new THREE.Color(0, 0, 0);
+  // Clickable 3D tools: hover/click the harbour yacht or infinity pool to launch its live configurator
+  const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), tip = $('canvas-tip');
+  let activeHit = null;
+  const findShowcaseHit = (ev) => {
+    if (houseState !== 'ready' || !H || !houseRoot.visible) return null;
+    const r = canvas.getBoundingClientRect();
+    ptr.x = ((ev.clientX - r.left) / r.width) * 2 - 1; ptr.y = -((ev.clientY - r.top) / r.height) * 2 + 1;
+    ray.setFromCamera(ptr, camera);
+    const hits = ray.intersectObjects([H.yacht.root, H.archBaseGroup], true);
+    for (const h of hits) {
+      let o = h.object;
+      while (o) {
+        const sc = o.userData && o.userData.showcase;
+        if (sc && (sc.path.includes('yacht') || sc.path.includes('pool'))) return sc;
+        o = o.parent;
+      }
+    }
+    return null;
+  };
+  addEventListener('pointermove', (ev) => {
+    if (ev.pointerType === 'touch' || (ev.target && ev.target.closest('a,button,form,nav,header,footer'))) { activeHit = null; if (tip) tip.classList.remove('on'); document.body.style.cursor = ''; return; }
+    activeHit = findShowcaseHit(ev);
+    if (activeHit && tip) {
+      tip.textContent = `${activeHit.label} →`;
+      tip.style.transform = `translate3d(${Math.min(innerWidth - 260, ev.clientX + 16)}px, ${Math.max(64, ev.clientY - 38)}px, 0)`;
+      tip.classList.add('on'); document.body.style.cursor = 'pointer';
+    } else { if (tip) tip.classList.remove('on'); document.body.style.cursor = ''; }
+  }, { passive: true });
+  addEventListener('click', (ev) => {
+    if (ev.target && ev.target.closest('a,button,form,nav,header,footer')) return;
+    const hit = activeHit || findShowcaseHit(ev);
+    if (hit && hit.path) window.open('https:' + '//lab.assembl.co.nz' + hit.path, '_blank', 'noopener');
+  });
   const lookC = new THREE.Vector3(), camLocal = new THREE.Vector3(), puntPose = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 0 }, fwd = new THREE.Vector3();
   let ys = scrollY, lastT = performance.now(), firstFrame = false, clockT = 0;
   function render(p, dt) {
@@ -428,9 +461,8 @@ async function boot() {
     rig.set(t); rig.apply(scene, renderer, expMul(p));
     // deep in the cave the far mouth is a soft glow, not a picture: the outside is fogged until the punt nears the lip
     if (p < 0.125) {
-      scene.fog.density = rig.cur.fogD + (0.045 - rig.cur.fogD) * (1 - sm(ramp(p, 0.06, 0.125)));
-      // the far mouth reads as daylight (cool white), not the pre-dawn haze colour
-      scene.fog.color.lerp(DAYGLOW, 1 - sm(ramp(p, 0.09, 0.125)));
+      scene.fog.density = rig.cur.fogD + (0.022 - rig.cur.fogD) * (1 - sm(ramp(p, 0.06, 0.125)));
+      scene.fog.color.lerp(DAYGLOW, (1 - sm(ramp(p, 0.085, 0.125))) * 0.65);
     }
     // before the house world is drawn, what shows through the far mouth is one even daylight, not black
     scene.background.copy(p < 0.09 ? scene.fog.color : BLACK);
@@ -465,31 +497,27 @@ async function boot() {
     // the house world
     if (houseState === 'ready') {
       HOST.houseS = houseS(p);
-      houseRoot.visible = p > 0.085 && !flying;
-      arrival.ground.visible = !flying;   // the shore ground is its own mesh: hide it with the house world on the flight to the stars
+      houseRoot.visible = p > 0.116 && !flying;
+      arrival.ground.visible = !flying;
       H.ocean.visible = p > 0.15;
       if (houseUpdate) houseUpdate();
       bloom.update((LOW ? bloomFrontLow : bloomFront)(p), camera);
-      // phones: the arrival's shore planting is behind the camera from the build vantage to dusk (frame budget)
       if (LOW && p > 0.47 && p < 0.83) for (const m of arrivalMeshes) m.visible = false;
-      // facing the tank wall from inside, the garden is out of sight: it is not drawn (frame budget)
       H.gardenGroup.visible = !(p > 0.735 && p < 0.814);
       if (p > 0.5) H.ensureAquariumLoaded();
       if (p > 0.58) H.ensureFranklinLoaded();
       if (dome) dome.visible = !flying;
     } else if (houseState === 'idle' && (p > 0.04 || firstFrame)) {
-      // prewarm: desktop straight after the first frame, phones once the cave has drawn and the visitor has settled
       const wait = LOW ? 600 : 80;
       if (!loadHouse.timer) loadHouse.timer = setTimeout(() => loadHouse(), CAPTURE ? 0 : wait);
     }
     if (skyState === 'idle' && houseState === 'ready' && (p > 0.42 || CAPTURE)) loadSky();
     if (sky) sky.update(p, camera, rig, { dpr, flying });
 
-    // the stars are drawn at devicePixelRatio up to 2 once night falls
     const want = dprWant(p > 0.8);
     if (want !== dpr) { dpr = want; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); }
 
-    if (BLOOM && p < 0.158) { uBloomK.value = 1 - sm(ramp(p, 0.118, 0.155)); post.render(); }
+    if (BLOOM && p < 0.115) { uBloomK.value = 1 - sm(ramp(p, 0.085, 0.114)); post.render(); }
     else renderer.render(scene, camera);
     stats.frames++;
     if (QS.has('stats')) { stats.calls = renderer.info.render.calls; stats.triangles = renderer.info.render.triangles; stats.points = renderer.info.render.points; }
