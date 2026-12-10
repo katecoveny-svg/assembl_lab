@@ -3,9 +3,9 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, FLY, ramp, sm } from './world/journey.js?v=20261210r22';
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, FLY, ramp, sm } from './world/journey.js?v=20261210r23';
 
-const V = '20261210r22';
+const V = '20261210r23';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -216,7 +216,7 @@ async function boot() {
   const sceneCol = scenePass.getTextureNode('output');
   const bloomNode = bloomFx(sceneCol, LOW ? 0.85 : 0.9, 0.42, 0.4);
   post.outputNode = sceneCol.add(bloomNode.mul(uBloomK));
-  const BLOOM = !QS.has('nobloom');
+  const BLOOM = QS.has('bloom');
   const rig = createRig();
   const texLoader = new THREE.TextureLoader();
   const loadTex = (name, rx = 1, ry = 1, srgb = true) => { const t = texLoader.load('/pavilion/assets/' + name); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
@@ -405,9 +405,35 @@ async function boot() {
   const stats = { frames: 0, arrivalGroundTris: arrival.tris };
   window.__showcaseStats = stats;
   const DAYGLOW = new THREE.Color(0.74, 0.82, 0.86), BLACK = new THREE.Color(0, 0, 0);
-  // Clickable 3D tools: hover/click the harbour yacht or infinity pool to launch its live configurator
-  const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), tip = $('canvas-tip');
-  let activeHit = null;
+  // Clickable 3D tools + Live Garden Painting right on the 3D hillside
+  const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), tip = $('canvas-tip'), paintBtn = $('paint-toggle');
+  const PAINT_SP = ['ponga', 'harakeke', 'toetoe', 'rengarenga', 'kowhai', 'nikau', 'carex_testacea', 'pohutukawa'];
+  let activeHit = null, paintOn = false, painting = false, paintedCount = 0, lastPaintX = 999, lastPaintZ = 999;
+  const setPaintUI = () => {
+    if (!paintBtn) return;
+    paintBtn.setAttribute('aria-pressed', paintOn ? 'true' : 'false');
+    paintBtn.textContent = paintOn ? (paintedCount ? `Painting · ${paintedCount} planted (Done)` : 'Click or drag garden (Done)') : (paintedCount ? `Paint more plants (${paintedCount})` : 'Paint native plants here');
+  };
+  if (paintBtn) paintBtn.addEventListener('click', () => { paintOn = !paintOn; setPaintUI(); if (!paintOn && tip) tip.classList.remove('on'); });
+  const paintAt = (ev) => {
+    if (!paintOn || houseState !== 'ready' || !H || !H.planting || !houseRoot.visible) return false;
+    const r = canvas.getBoundingClientRect();
+    ptr.x = ((ev.clientX - r.left) / r.width) * 2 - 1; ptr.y = -((ev.clientY - r.top) / r.height) * 2 + 1;
+    ray.setFromCamera(ptr, camera);
+    const targets = [arrival.ground, H.headland].filter(Boolean);
+    const hits = ray.intersectObjects(targets, false);
+    if (!hits.length) return false;
+    const pt = hits[0].point;
+    if (Math.hypot(pt.x - lastPaintX, pt.z - lastPaintZ) < 0.85) return true;
+    lastPaintX = pt.x; lastPaintZ = pt.z;
+    const sp = PAINT_SP[paintedCount % PAINT_SP.length];
+    const sc = sp === 'pohutukawa' ? 1.15 : 0.85 + (paintedCount % 4) * 0.14;
+    H.planting.addFeatureGroup(sp, [[pt.x, pt.z, sc]]);
+    H.planting.syncInstances();
+    paintedCount++;
+    setPaintUI();
+    return true;
+  };
   const findShowcaseHit = (ev) => {
     if (houseState !== 'ready' || !H || !houseRoot.visible) return null;
     const r = canvas.getBoundingClientRect();
@@ -424,7 +450,22 @@ async function boot() {
     }
     return null;
   };
+  addEventListener('pointerdown', (ev) => {
+    if (!paintOn || (ev.target && ev.target.closest('a,button,form,nav,header,footer'))) return;
+    painting = true; lastPaintX = 999; lastPaintZ = 999; paintAt(ev);
+  });
+  addEventListener('pointerup', () => { painting = false; });
   addEventListener('pointermove', (ev) => {
+    if (paintOn) {
+      if (painting) paintAt(ev);
+      if (tip) {
+        tip.textContent = 'Click or drag to paint NZ native plants';
+        tip.style.transform = `translate3d(${Math.min(innerWidth - 280, ev.clientX + 16)}px, ${Math.max(64, ev.clientY - 38)}px, 0)`;
+        tip.classList.add('on');
+      }
+      document.body.style.cursor = 'crosshair';
+      return;
+    }
     if (ev.pointerType === 'touch' || (ev.target && ev.target.closest('a,button,form,nav,header,footer'))) { activeHit = null; if (tip) tip.classList.remove('on'); document.body.style.cursor = ''; return; }
     activeHit = findShowcaseHit(ev);
     if (activeHit && tip) {
@@ -434,7 +475,7 @@ async function boot() {
     } else { if (tip) tip.classList.remove('on'); document.body.style.cursor = ''; }
   }, { passive: true });
   addEventListener('click', (ev) => {
-    if (ev.target && ev.target.closest('a,button,form,nav,header,footer')) return;
+    if (paintOn || (ev.target && ev.target.closest('a,button,form,nav,header,footer'))) return;
     const hit = activeHit || findShowcaseHit(ev);
     if (hit && hit.path) window.open('https:' + '//lab.assembl.co.nz' + hit.path, '_blank', 'noopener');
   });
@@ -473,11 +514,11 @@ async function boot() {
     // phones: once the cave is well behind, its interior is freed; it is built again if the visitor scrolls back
     if (LOW && !cave.freed && p > 0.5) freeCave();
     else if (LOW && cave.freed && p < 0.42) rebuildCave();
-    cave.mirror.visible = p < 0.2;
+    cave.mirror.visible = p < 0.16;
     cave.real.visible = p < 0.24;
     toCave(camera.position, camLocal); cave.U.cam.value.copy(camLocal);
     cave.U.day.value.copy(rig.cur.haze).multiplyScalar(1.15);
-    cave.U.dayK.value = 1.0; cave.U.gain.value = 2.7;
+    cave.U.dayK.value = 1.0; cave.U.gain.value = 3.4;
     cave.U.px.value = (innerHeight * dpr) / 1000 * (60 / camera.fov) * (portrait() ? 1.5 : 1);
     cave.U.cap.value = 5.5 * dpr; cave.U.dpr.value = dpr;
     inlet.group.visible = p < 0.47;

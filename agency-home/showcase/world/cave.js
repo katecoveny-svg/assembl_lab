@@ -97,12 +97,12 @@ export function buildCave({ low = false, tex = null } = {}) {
 
   // ---------- glow-worms, threads and droplets, from main.js ----------
   function buildGlow() {
-    const N = low ? 8000 : 18000;
+    const N = low ? 7500 : 14500;
     const P = [], A = [], TH = [], TA = [], BP = [], BA = [];
     let placed = 0, guard = 0, crack = null;
     while (placed < N && guard++ < N * 20) {
       if (!crack || crack.left <= 0) {
-        let s0; do { s0 = 0.06 + rnd() * 0.94; } while (rnd() > 0.05 + grotto(s0) + 0.3 * smooth(0.3, 0.5, s0) + 0.4 * smooth(0.7, 0.9, s0));
+        let s0; do { s0 = 0.04 + rnd() * 0.95; } while (rnd() > 0.44 + grotto(s0) + 0.32 * smooth(0.14, 0.42, s0) + 0.3 * smooth(0.68, 0.9, s0));
         crack = { s: s0, th: Math.PI / 2 + (rnd() - 0.5) * 2.7, a: rnd() * 6.2832, left: 3 + Math.floor(rnd() * 8) };
       }
       crack.left--;
@@ -127,8 +127,8 @@ export function buildCave({ low = false, tex = null } = {}) {
         P.push(p.x, p.y, p.z); A.push(br, (cl % 97) / 97, rnd(), s);
         // snares: each larva lets down a curtain of silk threads beaded with droplets (Waitomo threads run to ~40 cm).
         // Densest over the opening stretch of the ride, where the first frame looks up into the colony.
-        const near = smooth(0.36, 0.5, s) * (1 - smooth(0.6, 0.7, s));
-        const nt = rnd() < (low ? 0.22 + 0.4 * near : 0.4 + 0.45 * near) ? 1 + Math.floor(rnd() * (low ? 1.6 : 2.6) * (0.5 + near)) : 0;
+        const near = smooth(0.08, 0.22, s) * (1 - smooth(0.66, 0.80, s));
+        const nt = rnd() < (low ? 0.22 + 0.38 * near : 0.36 + 0.42 * near) ? 1 + Math.floor(rnd() * (low ? 1.5 : 2.2) * (0.55 + near)) : 0;
         for (let t = 0; t < nt; t++) {
           const ox = (rnd() - 0.5) * 0.07, oz = (rnd() - 0.5) * 0.07, L = 0.04 + (0.16 + 0.26 * near) * Math.pow(rnd(), 1.5);
           const x = p.x + ox, z = p.z + oz;
@@ -141,9 +141,9 @@ export function buildCave({ low = false, tex = null } = {}) {
     }
     // the opening colony: the grotto roof over the first frame is crowded, as in the real Waitomo grotto, in patches that
     // follow the damp seams, every larva with its curtain of snares
-    const NC = low ? 3500 : 6000;
+    const NC = low ? 3200 : 5500;
     for (let pc = 0, made = 0; made < NC && pc < 400; pc++) {
-      const s0 = 0.45 + rnd() * 0.17, th0 = Math.PI / 2 + (rnd() - 0.5) * 1.35, ang = rnd() * 6.2832, k = 20 + Math.floor(rnd() * 70);
+      const s0 = 0.10 + rnd() * 0.52, th0 = Math.PI / 2 + (rnd() - 0.5) * 1.55, ang = rnd() * 6.2832, k = 18 + Math.floor(rnd() * 55);
       for (let m = 0; m < k && made < NC; m++) {
         const along = (rnd() - 0.5) * 1.6, across = (rnd() - 0.5) * 0.35 * (0.4 + rnd());
         const s = s0 + (Math.cos(ang) * along - Math.sin(ang) * across) / LEN, th = th0 + (Math.sin(ang) * along + Math.cos(ang) * across) / 6;
@@ -162,9 +162,9 @@ export function buildCave({ low = false, tex = null } = {}) {
         }
       }
     }
-    const NS1 = Math.floor(N * 0.35);
+    const NS1 = Math.floor(N * 0.25);
     for (let n = 0, g2 = 0; n < NS1 && g2 < NS1 * 20; g2++) {
-      const s = 0.12 + rnd() * 0.88; if (rnd() > 0.1 + grotto(s)) continue;
+      const s = 0.05 + rnd() * 0.94; if (rnd() > 0.42 + grotto(s)) continue;
       const th = Math.PI / 2 + (rnd() - 0.5) * 2.9, F = frame(s), p = surface(s, th, F);
       if (p.y < 1.0) continue;
       const inward = new THREE.Vector3(F.c.x, p.y - 0.5, F.c.z).sub(p).normalize(); p.addScaledVector(inward, 0.06);
@@ -177,7 +177,7 @@ export function buildCave({ low = false, tex = null } = {}) {
   const U = {
     cam: uniform(new THREE.Vector3()),                 // camera in cave space
     entr: uniform(new THREE.Vector3(0, 2.5, 9)),       // the daylight at the mouth, cave space
-    glow: uniform(new THREE.Color(0.16, 0.86, 0.95)),   // titiwai blue-green
+    glow: uniform(new THREE.Color(0.18, 0.92, 1.0)),    // richer titiwai blue-green bioluminescence
     day: uniform(new THREE.Color(0.85, 0.92, 0.86)),   // daylight colour at the mouth (from the rig)
     dayK: uniform(1), gain: uniform(1), px: uniform(1), cap: uniform(9), fade: uniform(1), dpr: uniform(1),
   };
@@ -213,15 +213,15 @@ export function buildCave({ low = false, tex = null } = {}) {
     const wet = clamp(smoothstep(0.45, 0.7, streak).mul(0.9).add(0.35).add(wl.mul(1.2)), 0.0, 1.0);
     const V = normalize(cam.sub(P));
     const s = cen.w;
-    const glow = smoothstep(0.12, 0.34, s).mul(float(1.0).sub(smoothstep(0.95, 1.0, s))).mul(0.85).add(0.15);
+    const glow = smoothstep(0.03, 0.16, s).mul(float(1.0).sub(smoothstep(0.95, 1.0, s))).mul(0.75).add(0.38);
     const Lg = normalize(cen.xyz.sub(P)), dg = length(cen.xyz.sub(P));
     const diff = max(dot(n, Lg), 0.0).mul(0.75).add(max(n.y.negate(), 0.0).mul(0.25));
-    let col = lime.mul(U.glow).mul(diff).mul(glow).mul(float(0.085).div(dg.mul(0.075).add(1.0)));
+    let col = lime.mul(U.glow).mul(diff).mul(glow).mul(float(0.165).div(dg.mul(0.065).add(1.0)));
     const Hh = normalize(Lg.add(V));
     const sp = pow(max(dot(n, Hh), 0.0), mix(18.0, 140.0, wet));
-    col = col.add(U.glow.mul(sp).mul(wet).mul(glow).mul(0.16));
+    col = col.add(U.glow.mul(sp).mul(wet).mul(glow).mul(0.28));
     const rim = pow(float(1.0).sub(max(dot(n, V), 0.0)), 4.0).mul(smoothstep(-0.2, 0.6, dot(n, Lg)));
-    col = col.add(U.glow.mul(rim).mul(glow).mul(wet.add(0.3)).mul(0.09));
+    col = col.add(U.glow.mul(rim).mul(glow).mul(wet.add(0.35)).mul(0.18));
     const LeV = U.entr.sub(P), de = length(LeV), Le = LeV.div(de);
     const ent = float(0.82).div(de.mul(de).mul(0.08).add(1.0)).mul(exp(de.mul(-0.042))).mul(U.dayK);
     const wrap = max(dot(n, Le), 0.0).mul(0.65).add(0.35);
@@ -257,9 +257,9 @@ export function buildCave({ low = false, tex = null } = {}) {
     vB = clamp(vB, 0.0, 4.0).mul(min(1.0, sz.mul(sz).div(2.56))).mul(clamp(sz.div(2.2), 0.3, 1.0));
     m.colorNode = Fn(() => {
       const c = uv().mul(2.0).sub(1.0), r2 = dot(c, c);
-      const core = exp(r2.mul(-10.0)), halo = exp(r2.mul(-3.0)).mul(0.22);
-      const col = mix(U.glow, vec3(0.62, 0.95, 1.0), core.mul(0.35));
-      return min(col.mul(core.mul(14.0).add(halo.mul(3.6))).mul(vB), vec3(4.0)).mul(smoothstep(1.0, 0.8, r2)).mul(U.fade).mul(U.gain).mul(mirror ? 0.72 : 1.0);
+      const core = exp(r2.mul(-9.5)), halo = exp(r2.mul(-2.6)).mul(0.34);
+      const col = mix(U.glow, vec3(0.72, 0.98, 1.0), core.mul(0.42));
+      return min(col.mul(core.mul(19.0).add(halo.mul(5.8))).mul(vB), vec3(5.5)).mul(smoothstep(1.0, 0.78, r2)).mul(U.fade).mul(U.gain).mul(mirror ? 0.75 : 1.0);
     })();
     const sp = new THREE.Sprite(m); sp.count = G.placed; sp.frustumCulled = false;
     return sp;
@@ -272,9 +272,9 @@ export function buildCave({ low = false, tex = null } = {}) {
     m.positionNode = ip;
     const wpos = mirror ? ip.mul(vec3(1, -1, 1)) : ip;
     const d = max(length(wpos.sub(U.cam)), 0.05);
-    m.sizeNode = clamp(U.px.mul(86.0).div(d), 5.0, 44.0).div(U.dpr);
-    const vB = ia.x.mul(exp(d.mul(-0.03))).mul(smoothstep(1.0, 4.0, d));
-    m.colorNode = Fn(() => { const c = uv().mul(2.0).sub(1.0), r2 = dot(c, c); return U.glow.mul(exp(r2.mul(-3.2))).mul(smoothstep(1.0, 0.6, r2)).mul(vB).mul(0.17).mul(U.fade).mul(U.gain).mul(mirror ? 0.7 : 1.0); })();
+    m.sizeNode = clamp(U.px.mul(112.0).div(d), 7.0, 62.0).div(U.dpr);
+    const vB = ia.x.mul(exp(d.mul(-0.025))).mul(smoothstep(0.8, 3.6, d));
+    m.colorNode = Fn(() => { const c = uv().mul(2.0).sub(1.0), r2 = dot(c, c); return U.glow.mul(exp(r2.mul(-2.8))).mul(smoothstep(1.0, 0.55, r2)).mul(vB).mul(0.30).mul(U.fade).mul(U.gain).mul(mirror ? 0.72 : 1.0); })();
     const sp = new THREE.Sprite(m); sp.count = Math.floor(G.placed / 5); sp.frustumCulled = false;
     return sp;
   };
@@ -289,7 +289,7 @@ export function buildCave({ low = false, tex = null } = {}) {
   thrMat.colorNode = Fn(() => {
     const a = attribute('aT', 'vec2'), d = length(U.cam.sub(positionLocal));
     const f = float(1.0).sub(a.x), w = f.mul(f).mul(0.85).add(0.15);
-    return U.glow.mul(w).mul(a.y).mul(0.42).mul(smoothstep(13.0, 1.5, d)).mul(U.fade).mul(U.gain.mul(0.45));
+    return U.glow.mul(w).mul(a.y).mul(0.74).mul(smoothstep(16.0, 1.5, d)).mul(U.fade).mul(U.gain.mul(0.58));
   })();
   const threads = new THREE.LineSegments(thrGeo, thrMat); threads.frustumCulled = false;
   const beadPos = new THREE.InstancedBufferAttribute(new Float32Array(G.BP), 3);
@@ -297,11 +297,11 @@ export function buildCave({ low = false, tex = null } = {}) {
   const beadMat = new THREE.PointsNodeMaterial({ sizeAttenuation: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   beadMat.alphaToCoverage = false;
   { const ip = instancedBufferAttribute(beadPos), ia = instancedBufferAttribute(beadA), d = max(length(ip.sub(U.cam)), 0.05);
-    const sz = min(U.px.mul(6.5).div(d), U.cap.mul(0.7));
-    beadMat.positionNode = ip; beadMat.sizeNode = max(sz, 1.8).div(U.dpr);
+    const sz = min(U.px.mul(7.2).div(d), U.cap.mul(0.78));
+    beadMat.positionNode = ip; beadMat.sizeNode = max(sz, 2.0).div(U.dpr);
     const glint = pow(sin(ia.z.mul(60.0).add(d.mul(3.0)).add(time.mul(0.3))).mul(0.5).add(0.5), 6.0).mul(0.65).add(0.35);
-    const vB = smoothstep(0.6, 1.8, d).mul(ia.y).mul(float(1.0).sub(ia.x.mul(0.75))).mul(glint).mul(clamp(sz.div(1.2), 0.2, 1.0)).mul(smoothstep(15.0, 2.0, d));
-    beadMat.colorNode = Fn(() => { const c = uv().mul(2.0).sub(1.0), r2 = dot(c, c); return mix(U.glow, vec3(0.8, 1.0, 1.0), 0.4).mul(exp(r2.mul(-7.0))).mul(vB).mul(4.5).mul(U.fade); })(); }
+    const vB = smoothstep(0.6, 1.8, d).mul(ia.y).mul(float(1.0).sub(ia.x.mul(0.75))).mul(glint).mul(clamp(sz.div(1.2), 0.2, 1.0)).mul(smoothstep(16.0, 2.0, d));
+    beadMat.colorNode = Fn(() => { const c = uv().mul(2.0).sub(1.0), r2 = dot(c, c); return mix(U.glow, vec3(0.84, 1.0, 1.0), 0.45).mul(exp(r2.mul(-6.2))).mul(vB).mul(6.8).mul(U.fade); })(); }
   const beads = new THREE.Sprite(beadMat); beads.count = G.BP.length / 3; beads.frustumCulled = false;
 
   // ---------- the punt (main.js buildBoat), shaded by glow above and daylight from the mouth ----------
