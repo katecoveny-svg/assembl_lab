@@ -3,9 +3,9 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, FLY, ramp, sm } from './world/journey.js?v=20261210r19';
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, FLY, ramp, sm } from './world/journey.js?v=20261210r20';
 
-const V = '20261210r19';
+const V = '20261210r20';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome

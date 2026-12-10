@@ -61,6 +61,7 @@ export async function buildSky({ THREE, low, rig }) {
   const U = {
     rot: uniform(new THREE.Matrix3()), O: uniform(new THREE.Vector3()), k: uniform(K), sky: uniform(1), limit: uniform(7.2), gain: uniform(1),
     vis: uniform(0), dpr: uniform(1), close: uniform(0), capNear: uniform(46), ground: uniform(1), calm: uniform(1), twinkle: uniform(1), mwAlpha: uniform(low ? 0.56 : 0.44), fovK: uniform(1), Rs: uniform(R_SKY),
+    fwVis: uniform(0),
   };
 
   // shared star shading (matariki-sky/sky.js starVS / starFS)
@@ -145,8 +146,75 @@ export async function buildSky({ THREE, low, rig }) {
   }
   const mw = makeSprites(nMW, mwMat); mw.renderOrder = 4;
 
+  // ---- Harbour fireworks: live 3D aerial shells bursting over the Waitematā during the dusk/Matariki finale (1 draw call)
+  const fwRight = new THREE.Vector3().crossVectors(VIEW_DIR, uW).normalize();
+  const SHELLS = [
+    { dist: 92, side: -24, alt: 24, period: 4.8, phase: 0.12, rad: 12.5, col: [1.0, 0.82, 0.42] },   // warm gold
+    { dist: 108, side: 14, alt: 31, period: 5.4, phase: 0.48, rad: 14.2, col: [0.38, 0.92, 1.0] },   // Waitomo cyan
+    { dist: 84, side: 30, alt: 21, period: 4.5, phase: 0.78, rad: 11.2, col: [1.0, 0.52, 0.28] },    // coral amber
+    { dist: 116, side: -8, alt: 35, period: 5.8, phase: 0.30, rad: 15.0, col: [1.0, 0.95, 0.82] },   // champagne pearl
+    { dist: 98, side: -36, alt: 27, period: 5.1, phase: 0.64, rad: 12.8, col: [0.34, 0.92, 0.76] },  // coastal emerald
+    { dist: 88, side: 4, alt: 22, period: 4.6, phase: 0.91, rad: 11.8, col: [1.0, 0.76, 0.34] },     // marigold gold
+    { dist: 112, side: 26, alt: 29, period: 5.3, phase: 0.22, rad: 13.4, col: [1.0, 0.62, 0.38] },   // warm copper
+  ];
+  const perShell = low ? 64 : 112, nFW = SHELLS.length * perShell;
+  const fwOrig = new Float32Array(nFW * 3), fwVel = new Float32Array(nFW * 3), fwCol = new Float32Array(nFW * 3), fwMeta = new Float32Array(nFW * 3);
+  let fwSeed = 1337;
+  const fwRand = () => { fwSeed = (fwSeed * 16807) % 2147483647; return (fwSeed - 1) / 2147483646; };
+  SHELLS.forEach((sh, si) => {
+    const ox = VIEW_DIR.x * sh.dist + fwRight.x * sh.side;
+    const oy = sh.alt;
+    const oz = VIEW_DIR.z * sh.dist + fwRight.z * sh.side;
+    for (let k = 0; k < perShell; k++) {
+      const i = si * perShell + k;
+      // Fibonacci sphere + slight jitter for crisp chrysanthemum burst shells
+      const y0 = 1 - ((k + 0.5) / perShell) * 2;
+      const r0 = Math.sqrt(Math.max(0, 1 - y0 * y0));
+      const a0 = k * 2.39996 + (fwRand() - 0.5) * 0.28;
+      const spd = sh.rad * (0.45 + 0.58 * Math.pow(fwRand(), 0.35));
+      fwOrig.set([ox, oy, oz], i * 3);
+      fwVel.set([Math.cos(a0) * r0 * spd, y0 * spd, Math.sin(a0) * r0 * spd], i * 3);
+      const warmTip = 0.85 + fwRand() * 0.3;
+      fwCol.set([Math.min(1, sh.col[0] * warmTip), Math.min(1, sh.col[1] * warmTip), Math.min(1, sh.col[2] * warmTip)], i * 3);
+      fwMeta.set([sh.period, sh.phase, fwRand()], i * 3);
+    }
+  });
+  const fwMat = new THREE.PointsNodeMaterial({ sizeAttenuation: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  fwMat.alphaToCoverage = false;
+  {
+    const iO = instancedBufferAttribute(IB(fwOrig, 3));
+    const iV = instancedBufferAttribute(IB(fwVel, 3));
+    const iC = instancedBufferAttribute(IB(fwCol, 3));
+    const iM = instancedBufferAttribute(IB(fwMeta, 3)); // x: period, y: phase, z: seed
+    const cyc = fract(time.div(iM.x).add(iM.y));
+    const launchT = clamp(cyc.div(0.16), 0.0, 1.0);
+    const burstT = clamp(cyc.sub(0.16).div(0.84), 0.0, 1.0);
+    const isBurst = step(0.16, cyc);
+    // Launch comet climbs from near the water up to burst apex; burst expands with drag + graceful willow gravity droop
+    const drag = float(1.0).sub(exp(burstT.mul(-3.2)));
+    const launchPos = U.O.add(iO).add(vec3(0.0, float(-1.0).add(launchT).mul(26.0), 0.0)).add(iV.mul(float(0.015).mul(float(1.0).sub(launchT))));
+    const burstPos = U.O.add(iO).add(iV.mul(drag)).add(vec3(0.0, burstT.mul(burstT).mul(-8.5), 0.0));
+    fwMat.positionNode = mix(launchPos, burstPos, isBurst);
+    const flash = exp(burstT.mul(-10.0)).mul(0.9);
+    const fade = float(1.0).sub(smoothstep(0.32, 0.96, burstT));
+    const strobe = sin(time.mul(18.0).add(iM.z.mul(62.0))).mul(0.32).add(0.74);
+    const launchA = smoothstep(0.0, 0.25, launchT).mul(step(0.92, iM.z)).mul(0.75);
+    const burstA = fade.mul(strobe).add(flash);
+    const fwAlpha = mix(launchA, burstA, isBurst).mul(U.fwVis);
+    const sz = mix(float(3.6), float(4.2).add(flash.mul(4.5)).mul(float(0.55).add(fade.mul(0.65))), isBurst).mul(U.fovK);
+    fwMat.sizeNode = sz.mul(step(0.005, fwAlpha));
+    fwMat.colorNode = Fn(() => {
+      const p = uv().mul(2.0).sub(1.0), r2 = dot(p, p);
+      const core = exp(r2.mul(-7.0)).mul(1.8);
+      const halo = exp(r2.mul(-2.2)).mul(0.75);
+      const col = mix(iC, vec3(1.0, 0.98, 0.92), clamp(core.mul(0.55), 0.0, 0.85));
+      return col.mul(core.add(halo)).mul(fwAlpha).mul(smoothstep(1.0, 0.65, r2));
+    })();
+  }
+  const fireworks = makeSprites(nFW, fwMat); fireworks.renderOrder = 6;
+
   const group = new THREE.Group(); group.name = 'sky';
-  group.add(mw, background, members);
+  group.add(mw, background, members, fireworks);
   group.visible = false;
 
   // ---- the night, the rise, the flight (p from journey.js: night 0.86, risen 0.905, flight to 0.968, then the turn)
@@ -158,7 +226,7 @@ export async function buildSky({ THREE, low, rig }) {
   const clusterWorld = (out) => out.copy(cen).multiplyScalar(CLUSTER_PC).applyMatrix3(rot).multiplyScalar(K).add(O);
 
   return {
-    group, stats: { members: nM, background: nB, milkyWay: nMW, rise: mEnd },
+    group, stats: { members: nM, background: nB, milkyWay: nMW, fireworks: nFW, rise: mEnd },
     lookAtCluster(from, out, dist = 20) { clusterWorld(C); return out.copy(C).sub(from).normalize().multiplyScalar(dist).add(from); },
     // camera during the flight: out along the line of sight from the deck, then a slow turn among the stars
     flyPose(p, pose) {
@@ -188,6 +256,10 @@ export async function buildSky({ THREE, low, rig }) {
       U.sky.value = 1 - sm(ramp(q, 0.05, 0.7));
       U.limit.value = mix1(7.2, 11.2, sm(ramp(q, 0.1, 0.9))) - 2.4 * (1 - vis);
       U.vis.value = Math.max(vis, sm(ramp(p, 0.86, 0.9)));
+      const fwFadeIn = sm(ramp(p, 0.835, 0.865));
+      const fwFadeOut = 1 - sm(ramp(p, 0.904, 0.922));
+      U.fwVis.value = flying ? 0 : fwFadeIn * fwFadeOut;
+      fireworks.visible = U.fwVis.value > 0.005;
       U.ground.value = flying ? 0 : 1;
       U.calm.value = 1 - 0.45 * sm(ramp(p, 0.95, 0.975));
       U.dpr.value = dpr; U.capNear.value = Math.min(46, 10 + 36 * Math.min(1, innerWidth / 1100));
