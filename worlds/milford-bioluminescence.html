@@ -190,7 +190,7 @@ const renderer = new THREE.WebGLRenderer({
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_DPR));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
+renderer.toneMappingExposure = 1.00;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#040a14');
@@ -311,26 +311,112 @@ function buildFjordTerrain() {
     }
 
     pos.setY(i, h);
+  }
 
-    // Vertex coloration: wet dark granite near water, native forest moss mid-slope, pale granite & dusting of snow high up
+  // Hydraulic droplet erosion + thermal talus passes (TerraBanana-style glacial waterfall chutes & couloirs)
+  const stride = segX + 1;
+  const hMap = new Float32Array(pos.count);
+  const wearMap = new Float32Array(pos.count);
+  const depMap = new Float32Array(pos.count);
+  for (let i = 0; i < pos.count; i++) hMap[i] = pos.getY(i);
+
+  let rng = 4201;
+  const rand = () => ((rng = (rng * 16807) % 2147483647) - 1) / 2147483646;
+  const dropCount = isMobile ? 1200 : 3000;
+  for (let d = 0; d < dropCount; d++) {
+    let px = 2 + rand() * (segX - 4), pz = 2 + rand() * (segZ - 4);
+    let dx = 0, dz = 0, speed = 1.2, water = 1, sed = 0;
+    for (let step = 0; step < 36; step++) {
+      const ix = Math.floor(px), iz = Math.floor(pz);
+      if (ix < 1 || ix >= segX - 1 || iz < 1 || iz >= segZ - 1) break;
+      const idx = iz * stride + ix;
+      if (hMap[idx] < 0.2) break; // stop at fjord waterline
+      const fx = px - ix, fz = pz - iz;
+      const h00 = hMap[idx], h10 = hMap[idx + 1], h01 = hMap[idx + stride], h11 = hMap[idx + stride + 1];
+      const gx = (h10 - h00) * (1 - fz) + (h11 - h01) * fz;
+      const gz = (h01 - h00) * (1 - fx) + (h11 - h10) * fx;
+      dx = dx * 0.22 - gx * 0.78; dz = dz * 0.22 - gz * 0.78;
+      const len = Math.hypot(dx, dz);
+      if (len < 1e-5) break;
+      dx /= len; dz /= len;
+      const nx = px + dx, nz = pz + dz;
+      const nix = Math.floor(nx), niz = Math.floor(nz);
+      if (nix < 1 || nix >= segX - 1 || niz < 1 || niz >= segZ - 1) break;
+      const nfx = nx - nix, nfz = nz - niz, nIdx = niz * stride + nix;
+      const hOld = h00 * (1 - fx) * (1 - fz) + h10 * fx * (1 - fz) + h01 * (1 - fx) * fz + h11 * fx * fz;
+      const hNew = hMap[nIdx] * (1 - nfx) * (1 - nfz) + hMap[nIdx + 1] * nfx * (1 - nfz) + hMap[nIdx + stride] * (1 - nfx) * nfz + hMap[nIdx + stride + 1] * nfx * nfz;
+      const dh = hNew - hOld;
+      const cap = Math.max(-dh * speed * water * 2.8, 0.05);
+      if (sed > cap || dh > 0) {
+        const dep = dh > 0 ? Math.min(dh, sed) : (sed - cap) * 0.26;
+        sed -= dep;
+        hMap[idx] += dep * (1 - fx) * (1 - fz);
+        hMap[idx + 1] += dep * fx * (1 - fz);
+        hMap[idx + stride] += dep * (1 - fx) * fz;
+        hMap[idx + stride + 1] += dep * fx * fz;
+        depMap[idx] += dep * 0.45;
+      } else {
+        const erode = Math.min((cap - sed) * 0.24, -dh);
+        sed += erode;
+        hMap[idx] -= erode * (1 - fx) * (1 - fz);
+        hMap[idx + 1] -= erode * fx * (1 - fz);
+        hMap[idx + stride] -= erode * (1 - fx) * fz;
+        hMap[idx + stride + 1] -= erode * fx * fz;
+        wearMap[idx] += erode * 0.55;
+      }
+      speed = Math.sqrt(Math.max(0.08, speed * speed + dh * 3.4));
+      water *= 0.96;
+      px = nx; pz = nz;
+    }
+  }
+  const talus = 2.6;
+  for (let pass = 0; pass < 3; pass++) {
+    for (let j = 1; j < segZ; j++) {
+      for (let i = 1; i < segX; i++) {
+        const idx = j * stride + i, h = hMap[idx];
+        if (h < 0.2) continue;
+        for (const nIdx of [idx - 1, idx + 1, idx - stride, idx + stride]) {
+          const diff = h - hMap[nIdx];
+          if (diff > talus) {
+            const move = (diff - talus) * 0.16;
+            hMap[idx] -= move; hMap[nIdx] += move;
+          }
+        }
+      }
+    }
+  }
+  for (let i = 0; i < pos.count; i++) pos.setY(i, hMap[i]);
+  geo.computeVertexNormals();
+
+  // Slope, altitude, and hydraulic wear PBR splatting (sheer dark granite faces, wet waterfall chutes, mossy ledges, alpine snow shoulders)
+  const norm = geo.attributes.normal;
+  const cChute = new THREE.Color('#0d1822');
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i), h = pos.getY(i);
+    const ny = Math.max(0, Math.min(1, norm.getY(i)));
+    const slope = Math.min(1, Math.max(0, (1 - ny) * 2.4));
+    const wear = Math.min(1, wearMap[i]);
+    const dep = Math.min(1, depMap[i]);
     const n = fbm(x * 0.09, z * 0.09);
+
     if (h < 2.2) {
       tmp.copy(cDeep);
-    } else if (h < 16) {
-      tmp.copy(cWetRock).lerp(cMoss, Math.min(1, (h - 2.2) / 14) * (0.45 + 0.55 * n));
-    } else if (h < 68) {
-      tmp.copy(cMoss).lerp(cGranite, Math.min(1, (h - 16) / 48) * (0.5 + 0.5 * n));
+    } else if (h < 18) {
+      tmp.copy(cWetRock).lerp(cMoss, Math.min(1, (h - 2.2) / 14) * (1 - slope * 0.85) * (0.45 + 0.55 * n));
+    } else if (h < 72) {
+      tmp.copy(cMoss).lerp(cGranite, Math.min(1, slope * 1.15 + ((h - 18) / 52) * 0.65));
     } else {
-      const snowMix = Math.max(0, Math.min(1, (h - 82) / 42 + (n - 0.45) * 0.55));
+      const snowMix = Math.max(0, Math.min(1, ((h - 78) / 42 + (n - 0.42) * 0.5) * (1 - slope * 0.72)));
       tmp.copy(cGranite).lerp(cSnow, snowMix);
     }
-    colors[i * 3] = tmp.r;
-    colors[i * 3 + 1] = tmp.g;
-    colors[i * 3 + 2] = tmp.b;
+    tmp.lerp(cChute, Math.min(0.82, wear * 0.75 + dep * 0.35));
+    const ao = Math.max(0.72, 1 - wear * 0.24 - dep * 0.1);
+    colors[i * 3] = tmp.r * ao;
+    colors[i * 3 + 1] = tmp.g * ao;
+    colors[i * 3 + 2] = tmp.b * ao;
   }
 
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
 
   const mat = new THREE.MeshStandardMaterial({
     vertexColors: true,
