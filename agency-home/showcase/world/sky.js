@@ -256,8 +256,8 @@ export async function buildSky({ THREE, low, rig }) {
       U.sky.value = 1 - sm(ramp(q, 0.05, 0.7));
       U.limit.value = mix1(7.2, 11.2, sm(ramp(q, 0.1, 0.9))) - 2.4 * (1 - vis);
       U.vis.value = Math.max(vis, sm(ramp(p, 0.86, 0.9)));
-      const fwFadeIn = sm(ramp(p, 0.835, 0.865));
-      const fwFadeOut = 1 - sm(ramp(p, 0.904, 0.922));
+      const fwFadeIn = sm(ramp(p, 0.815, 0.842));
+      const fwFadeOut = 1 - sm(ramp(p, 0.864, 0.880));
       U.fwVis.value = flying ? 0 : fwFadeIn * fwFadeOut;
       fireworks.visible = U.fwVis.value > 0.005;
       U.ground.value = flying ? 0 : 1;

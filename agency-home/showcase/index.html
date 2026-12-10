@@ -10,12 +10,12 @@
   <meta property="og:image" content="/img/og.jpg" />
   <link rel="canonical" href="https://www.assembl.co.nz/" />
   <link rel="preload" as="image" href="/journey2/cave.jpg" fetchpriority="high" />
-  <link rel="modulepreload" href="/showcase/main.js?v=20261210r20" />
+  <link rel="modulepreload" href="/showcase/main.js?v=20261210r21" />
   <link rel="modulepreload" href="/pavilion/vendor/three.webgpu.min.js" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" />
-  <link rel="stylesheet" href="/showcase/showcase.css?v=20261210r20" />
+  <link rel="stylesheet" href="/showcase/showcase.css?v=20261210r21" />
   <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
@@ -23,7 +23,13 @@
 
   <header class="topbar">
     <a class="brand glass" href="/" aria-label="assembl home">assembl</a>
-    <a class="nav-cta glass" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a>
+    <nav class="nav glass" aria-label="Primary">
+      <a class="nav-hide-xs" href="#garden" data-jump="garden">Landscape</a>
+      <a class="nav-hide-xs" href="#architecture" data-jump="arch">Architecture</a>
+      <a class="nav-hide-xs" href="/work/" data-lab-path="/architecture/yacht-configurator.html">Marine</a>
+      <a class="nav-hide-xs" href="/work/" data-lab-path="/">3D Gallery</a>
+      <a class="nav-cta" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a>
+    </nav>
   </header>
 
   <!-- One canvas, one renderer, one camera. A still stands in until the first frame is drawn, and is all there is with
@@ -64,7 +70,7 @@
       <p class="mono k"><span>03</span> Architecture</p>
       <h2 class="lines"><span class="ln" data-split>From plans to a place</span><span class="ln" data-split>you can walk through.</span></h2>
       <p class="say">Send a floor-plan PDF, Revit export or IFC file and we place the building on its real New Zealand site.</p>
-      <p class="build mono" aria-hidden="true"><span class="bar"><i id="build-bar"></i></span><span id="build-step">Set-out</span><span id="build-pct">0%</span></p>
+      <a class="tool mono" href="/work/" data-lab-path="/architecture/yacht-configurator.html" style="margin-right:1.4em">Explore the yacht configurator <i>→</i></a>
       <a class="tool mono" href="https://lab.assembl.co.nz/plan-studio/twins/drop/">Drop a plan, get a twin <i>→</i></a>
     </section>
     <section class="kin right" data-beat="inside" data-rail="Walk-throughs">
@@ -115,6 +121,6 @@
     <span><a href="/work/">What we do</a><a href="/privacy/">Privacy</a></span>
   </footer>
 
-  <script type="module" src="/showcase/main.js?v=20261210r20"></script>
+  <script type="module" src="/showcase/main.js?v=20261210r21"></script>
 </body>
 </html>

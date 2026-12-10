@@ -7,7 +7,7 @@ const {
   Fn, uniform, float, vec2, vec3, positionWorld, positionLocal, normalWorld, cameraPosition, mix, max, min, clamp, smoothstep, exp, pow,
   length, normalize, dot, reflect, sin, cos, abs, mx_noise_float, mx_noise_vec3, mx_worley_noise_float, time, texture, uv, vec4, transformNormalToView
 } = THREE.TSL;
-import { arrivalGround, Z1 } from './garden-arrival.js?v=20261210st';
+import { arrivalGround, Z1 } from './garden-arrival.js?v=20261210r21';
 
 export const WL = -0.56;          // water level of the inlet (the house scene's garden water)
 export const ZC = 80;             // the cave group's origin: cave space z = 8 (the mouth) lands at world z = 72
@@ -60,7 +60,7 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
   };
   // how much of a point is bush (gentle slopes above the tide line), with a ragged edge
   const bushK = (p, n) => smoothstep(0.22, 0.55, n.y.add(mx_noise_float(p.mul(0.3)).mul(0.18))).mul(smoothstep(WL + 1.1, WL + 2.4, p.y.add(mx_noise_float(p.mul(0.5)).mul(0.8))));
-  stone.colorNode = Fn(() => {
+  const makeStoneColor = () => Fn(() => {
     const p = positionWorld, n = normalWorld, w = triW(n);
     const lime = rock ? tri(rock.col, p, w, 0.16).mul(1.15) : vec3(0.5, 0.48, 0.44);
     const mossy = moss ? tri(moss.col, p, w, 0.22) : vec3(0.2, 0.24, 0.12);
@@ -68,7 +68,7 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     let col = lime.mul(mix(0.82, 1.08, strata)).mul(f01(mx_noise_float(p.mul(0.6))).mul(0.3).add(0.85));
     // moss and lichen on ledges and low on the faces
     col = mix(col, mossy.mul(vec3(0.8, 0.95, 0.7)), smoothstep(0.35, 0.75, n.y).mul(smoothstep(0.35, 0.65, f01(mx_noise_float(p.mul(0.35))))).mul(0.85));
-    // native bush: three scales of canopy clumps, dark under-canopy between them, lighter new growth on top
+    // native planting: three scales of canopy clumps, dark under-canopy between them, lighter new growth on top
     const c1 = f01(mx_noise_float(p.mul(0.55))), c2 = f01(mx_noise_float(p.mul(1.9))), c3 = f01(mx_noise_float(p.mul(6.0)));
     const canopy = c1.mul(0.5).add(c2.mul(0.35)).add(c3.mul(0.15));
     let bush = mix(vec3(0.018, 0.04, 0.016), vec3(0.075, 0.13, 0.045), smoothstep(0.32, 0.7, canopy));
@@ -88,15 +88,18 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     const uw = mix(vec3(0.02, 0.07, 0.07), col.mul(vec3(0.62, 0.86, 0.8)).add(vec3(0.72, 0.93, 1.0).mul(caust).mul(0.55).mul(ru.day)), att);
     return mix(col, uw, under);
   })();
-  stone.normalNode = Fn(() => {
+  const makeStoneNormal = () => Fn(() => {
     const p = positionWorld, n = normalWorld, w = triW(n);
     let nn = rock ? triN(rock.nrm, p, n, w, 0.16) : n;
-    // bush canopy: lumpy, so the low sun picks out each crown
+    // canopy: lumpy, so the low sun picks out each crown
     const bk = bushK(p, n);
     nn = normalize(mix(nn, normalize(n.add(mx_noise_vec3(p.mul(1.4)).mul(0.55)).add(mx_noise_vec3(p.mul(4.0)).mul(0.25))), bk));
     return transformNormalToView(nn);
   })();
-  stone.roughnessNode = Fn(() => { const p = positionWorld; return mix(float(0.92), float(0.35), smoothstep(WL + 0.6, WL, p.y)); })();
+  const makeStoneRoughness = () => Fn(() => { const p = positionWorld; return mix(float(0.92), float(0.35), smoothstep(WL + 0.6, WL, p.y)); })();
+  stone.colorNode = makeStoneColor();
+  stone.normalNode = makeStoneNormal();
+  stone.roughnessNode = makeStoneRoughness();
 
   // ---------- the cliff face around the cave mouth, in cave space (it joins the tunnel's first ring) ----------
   {
@@ -201,6 +204,7 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
   const depthTex = new THREE.DataTexture(dd, DW, DH, THREE.RGBAFormat); depthTex.magFilter = depthTex.minFilter = THREE.LinearFilter; depthTex.needsUpdate = true;
   const depthAt = (p) => texture(depthTex, vec2(p.x.sub(DX0).div(DX1 - DX0), p.z.sub(DZ0).div(DZ1 - DZ0))).r.mul(4.0);
   // outside: one channel-shaped sheet extending smoothly into the cave mouth so there is zero horizontal seam
+  let inletWater = null;
   {
     const NZ = 68, pos = [], idx = [];
     for (let i = 0; i <= NZ; i++) {
@@ -210,7 +214,7 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     for (let i = 0; i < NZ; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     let refl = null;
-    { refl = THREE.TSL.reflector({ resolutionScale: low ? 0.25 : 0.35 }); refl.target.rotateX(-Math.PI / 2); refl.target.position.y = WL; group.add(refl.target); }
+    { refl = THREE.TSL.reflector({ resolutionScale: low ? 0.2 : 0.28 }); refl.target.rotateX(-Math.PI / 2); refl.target.position.y = WL; group.add(refl.target); }
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: true }); m.colorNode = waterCol(false, refl);
     // clear in the shallows, seamless soft dissolve into the black cave mirror inside the arch
     m.opacityNode = Fn(() => {
@@ -221,6 +225,7 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
       return baseOp.mul(caveFade);
     })();
     const water = new THREE.Mesh(g, m); water.position.y = WL; water.name = 'inletWater';
+    inletWater = water;
     group.add(water);
   }
 
@@ -234,7 +239,7 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
       const n = mx_noise_float(vec3(p.x.mul(0.08).add(time.mul(0.02)), p.y.mul(0.25), p.z.mul(0.05))).mul(0.5).add(0.5);
       const band = smoothstep(0.0, 0.35, q.y).mul(smoothstep(1.0, 0.3, q.y)).mul(smoothstep(0.0, 0.3, q.x)).mul(smoothstep(1.0, 0.7, q.x));
       const dc = length(cameraPosition.sub(p));
-      return band.mul(n.mul(n)).mul(smoothstep(3.0, 14.0, dc)).mul(0.09).mul(uMist);
+      return band.mul(n.mul(n)).mul(smoothstep(3.0, 14.0, dc)).mul(0.032).mul(uMist);
     })();
     const sheets = low ? 6 : 10;
     for (let i = 0; i < sheets; i++) {
@@ -246,7 +251,7 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
   }
 
   return {
-    group, stone, uCave, uMist,
+    group, stone, stoneBuilders: { makeStoneColor, makeStoneNormal, makeStoneRoughness }, water: inletWater, uCave, uMist,
     update({ camWorld, inCave }) {
       uCave.value = inCave;
     },

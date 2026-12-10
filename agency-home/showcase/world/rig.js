@@ -15,7 +15,7 @@ const KEYS = [
   { name: 'predawn', sun: V(-0.62, -0.10, -0.78), sunCol: C(0xff9a6a), sunInt: 0.0, hemiSky: C(0x1c2a4a), hemiGnd: C(0x0a0a10), hemiInt: 0.16, rimCol: C(0x6a7aa8), rimInt: 0.05,
     fog: C(0x2a2d44), fogD: 0.006, exp: 1.0, skyH: L(0.42, 0.26, 0.30), skyM: L(0.10, 0.12, 0.26), skyZ: L(0.02, 0.03, 0.10), haze: L(0.30, 0.22, 0.30), cldW: L(0.40, 0.26, 0.30), cldS: L(0.06, 0.06, 0.12), dusk: 0.9, stars: 0.35 },
   { name: 'dawn', sun: V(-0.57, 0.05, -0.82), sunCol: C(0xffad78), sunInt: 1.55, hemiSky: C(0x8ea2c8), hemiGnd: C(0x3a3030), hemiInt: 0.52, rimCol: C(0xffc2a0), rimInt: 0.45,
-    fog: C(0xc9a8a6), fogD: 0.0062, exp: 1.0, skyH: L(1.0, 0.62, 0.44), skyM: L(0.46, 0.48, 0.72), skyZ: L(0.13, 0.20, 0.46), haze: L(0.86, 0.64, 0.62), cldW: L(1.0, 0.76, 0.62), cldS: L(0.46, 0.40, 0.52), dusk: 0.25, stars: 0.0 },
+    fog: C(0xc9a8a6), fogD: 0.0020, exp: 1.0, skyH: L(1.0, 0.62, 0.44), skyM: L(0.46, 0.48, 0.72), skyZ: L(0.13, 0.20, 0.46), haze: L(0.86, 0.64, 0.62), cldW: L(1.0, 0.76, 0.62), cldS: L(0.46, 0.40, 0.52), dusk: 0.25, stars: 0.0 },
   null,   // 2 morning: scene.js MOODS.morning
   { name: 'midday', sun: V(-0.18, 0.92, -0.34), sunCol: C(0xfff6ea), sunInt: 3.3, hemiSky: C(0xa8cdf8), hemiGnd: C(0x625a48), hemiInt: 0.95, rimCol: C(0xe2eeff), rimInt: 0.55,
     fog: C(0xd2dfea), fogD: 0.0012, exp: 1.0, skyH: L(0.90, 0.92, 0.92), skyM: L(0.30, 0.58, 0.92), skyZ: L(0.10, 0.34, 0.76), haze: L(0.84, 0.89, 0.94), cldW: L(1.0, 1.0, 0.98), cldS: L(0.58, 0.62, 0.70), dusk: 0.0, stars: 0.0 },
@@ -43,7 +43,7 @@ export function createRig() {
   const keys = KEYS.slice();
   const setMoods = (M) => {
     // the morning sun comes from the east (-x) in this world; the scene's golden and dusk keep their own direction
-    keys[2] = fromMood(M.morning, 'morning', { sun: V(-0.62, 0.52, 0.30), fogD: 0.0026, stars: 0 });
+    keys[2] = fromMood(M.morning, 'morning', { sun: V(-0.62, 0.52, 0.30), fogD: 0.0014, stars: 0 });
     keys[4] = fromMood(M.golden, 'golden', { fogD: 0.0016, stars: 0 });
     keys[5] = fromMood(M.dusk, 'dusk', { fogD: 0.0024, stars: 0.12, exp: 1.1 });
   };

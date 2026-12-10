@@ -60,7 +60,7 @@ function gardenOnly(x, z) {
   return g + (baseSwale(x, z, true) - g) * sstep(11, 16, ax);
 }
 // the inlet banks (world/inlet.js bankRaw) ease down toward the house: full height from z 34, gone by z 25
-const bankFade = (z) => (1 - sstep(25, 34, z)) * 14;
+const bankFade = (z) => (1 - sstep(24, 41, z)) * 14;
 export function arrivalGround(x, z, bankRaw) {
   const g = gardenOnly(x, z), b = bankRaw(x, z) - bankFade(z);
   return smax(g, b, 1.4);
@@ -120,7 +120,7 @@ export function makeGardenColor(ru) {
 }
 
 // ---------------------------------------------------------------- the ground mesh
-export function buildArrivalGround({ rig, low, stone, bankRaw }) {
+export function buildArrivalGround({ rig, low, stone, stoneBuilders = null, bankRaw }) {
   const ru = rig.u, gardenColor = makeGardenColor(ru);
   // same x spacing as the inlet banks (world/inlet.js) so the two meshes share their seam row at Z1
   const NX = low ? 116 : 230, X1 = 120, PX = 1.9;
@@ -136,20 +136,22 @@ export function buildArrivalGround({ rig, low, stone, bankRaw }) {
   g.setIndex(idx); g.computeVertexNormals();
   const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0 });
   const wG = attribute('aGarden', 'float');
-  // the bush banks keep the inlet's stone shading; the garden part gets the garden colours
-  // (select, not only mix: where the stone shading has no meaning (flat garden ground) it can be NaN, and NaN times 0 is NaN)
+  // Each material needs its own fresh TSL stone node instances on WebGL2 so inlet bank faces never compile black
+  const sCol = stoneBuilders ? stoneBuilders.makeStoneColor() : stone.colorNode;
+  const sNrm = stoneBuilders ? stoneBuilders.makeStoneNormal() : stone.normalNode;
+  const sRgh = stoneBuilders ? stoneBuilders.makeStoneRoughness() : stone.roughnessNode;
   const pure = wG.greaterThan(0.995);
   const gcol = gardenColor(positionWorld, normalWorld, attribute('aShore', 'float'));
-  m.colorNode = select(pure, gcol, mix(stone.colorNode, gcol, wG));
+  m.colorNode = select(pure, gcol, mix(sCol, gcol, wG));
   m.normalNode = Fn(() => {
     const p = positionWorld, n = normalWorld;
     const gn = transformNormalToView(normalize(n.add(mx_noise_vec3(p.mul(3.0)).mul(0.08)).add(mx_noise_vec3(p.mul(11.0)).mul(0.05))));
-    return select(pure, gn, normalize(mix(stone.normalNode, gn, wG)));
+    return select(pure, gn, normalize(mix(sNrm, gn, wG)));
   })();
   m.roughnessNode = Fn(() => {
     const p = positionWorld;
     const gr = mix(float(0.94), float(0.32), smoothstep(WL + 0.1, WL, p.y));
-    return select(pure, gr, mix(stone.roughnessNode, gr, wG));
+    return select(pure, gr, mix(sRgh, gr, wG));
   })();
   const ground = new THREE.Mesh(g, m); ground.name = 'gardenArrivalGround'; ground.receiveShadow = true;
   return { ground, gardenColor, tris: idx.length / 3 };
