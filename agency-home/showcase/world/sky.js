@@ -146,18 +146,17 @@ export async function buildSky({ THREE, low, rig }) {
   }
   const mw = makeSprites(nMW, mwMat); mw.renderOrder = 4;
 
-  // ---- Harbour fireworks: live 3D aerial shells bursting over the Waitematā during the dusk/Matariki finale (1 draw call)
+  // ---- Harbour fireworks: crisp 3D aerial spark streaks + pinpoint tips (ZERO blurry blobs)
   const fwRight = new THREE.Vector3().crossVectors(VIEW_DIR, uW).normalize();
   const SHELLS = [
-    { dist: 92, side: -24, alt: 24, period: 4.4, phase: 0.10, rad: 13.0, col: [1.0, 0.84, 0.34] },   // champagne gold
-    { dist: 106, side: 14, alt: 31, period: 4.9, phase: 0.44, rad: 14.6, col: [0.22, 0.95, 1.0] },  // electric cyan
-    { dist: 84, side: 30, alt: 22, period: 4.1, phase: 0.74, rad: 11.8, col: [1.0, 0.28, 0.36] },   // pōhutukawa crimson
-    { dist: 114, side: -8, alt: 35, period: 5.2, phase: 0.26, rad: 15.2, col: [0.95, 0.97, 1.0] },  // silver diamond
-    { dist: 96, side: -36, alt: 27, period: 4.7, phase: 0.60, rad: 13.2, col: [0.36, 1.0, 0.64] },  // emerald sparkle
-    { dist: 88, side: 4, alt: 23, period: 4.3, phase: 0.88, rad: 12.2, col: [1.0, 0.72, 0.20] },    // marigold gold
-    { dist: 110, side: 25, alt: 29, period: 4.8, phase: 0.19, rad: 13.8, col: [1.0, 0.56, 0.24] },  // bright amber
+    { dist: 92, side: -22, alt: 24, period: 4.5, phase: 0.08, rad: 13.5, col: [1.0, 0.82, 0.34] },   // champagne gold
+    { dist: 106, side: 14, alt: 30, period: 5.0, phase: 0.42, rad: 14.8, col: [0.30, 0.92, 1.0] },   // harbour cyan
+    { dist: 86, side: 28, alt: 22, period: 4.2, phase: 0.72, rad: 12.2, col: [1.0, 0.36, 0.28] },    // pōhutukawa crimson
+    { dist: 112, side: -6, alt: 34, period: 5.3, phase: 0.26, rad: 15.0, col: [1.0, 0.96, 0.86] },   // warm silver willow
+    { dist: 96, side: -34, alt: 26, period: 4.7, phase: 0.60, rad: 13.0, col: [0.38, 1.0, 0.66] },   // emerald spark
+    { dist: 90, side: 4, alt: 23, period: 4.4, phase: 0.86, rad: 12.6, col: [1.0, 0.68, 0.20] },     // marigold gold
   ];
-  const perShell = low ? 84 : 148, nFW = SHELLS.length * perShell;
+  const perShell = low ? 72 : 128, nFW = SHELLS.length * perShell;
   const fwOrig = new Float32Array(nFW * 3), fwVel = new Float32Array(nFW * 3), fwCol = new Float32Array(nFW * 3), fwMeta = new Float32Array(nFW * 3);
   let fwSeed = 1337;
   const fwRand = () => { fwSeed = (fwSeed * 16807) % 2147483647; return (fwSeed - 1) / 2147483646; };
@@ -167,67 +166,103 @@ export async function buildSky({ THREE, low, rig }) {
     const oz = VIEW_DIR.z * sh.dist + fwRight.z * sh.side;
     for (let k = 0; k < perShell; k++) {
       const i = si * perShell + k;
-      // Fibonacci sphere + slight jitter for crisp chrysanthemum burst shells
       const y0 = 1 - ((k + 0.5) / perShell) * 2;
       const r0 = Math.sqrt(Math.max(0, 1 - y0 * y0));
-      const a0 = k * 2.39996 + (fwRand() - 0.5) * 0.28;
-      const spd = sh.rad * (0.38 + 0.68 * Math.pow(fwRand(), 0.35));
+      const a0 = k * 2.39996 + (fwRand() - 0.5) * 0.22;
+      const spd = sh.rad * (0.48 + 0.56 * Math.pow(fwRand(), 0.4));
       fwOrig.set([ox, oy, oz], i * 3);
       fwVel.set([Math.cos(a0) * r0 * spd, y0 * spd, Math.sin(a0) * r0 * spd], i * 3);
-      const warmTip = 0.88 + fwRand() * 0.28;
+      const warmTip = 0.90 + fwRand() * 0.20;
       fwCol.set([Math.min(1, sh.col[0] * warmTip), Math.min(1, sh.col[1] * warmTip), Math.min(1, sh.col[2] * warmTip)], i * 3);
       fwMeta.set([sh.period, sh.phase, fwRand()], i * 3);
     }
   });
+  // 1) Crisp glowing 3D willow spark trails (LineSegments updated cleanly per frame: 1 draw call, razor-sharp!)
+  const trailPos = new Float32Array(nFW * 6), trailCol = new Float32Array(nFW * 6);
+  const trailGeo = new THREE.BufferGeometry();
+  trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+  trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 3));
+  const trailMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const fireworksTrails = new THREE.LineSegments(trailGeo, trailMat);
+  fireworksTrails.frustumCulled = false; fireworksTrails.renderOrder = 6;
+  const updateFireworksTrails = (tSec, vis) => {
+    fireworksTrails.visible = vis > 0.005;
+    if (!fireworksTrails.visible) return;
+    const ox0 = O.x, oy0 = O.y, oz0 = O.z;
+    for (let i = 0; i < nFW; i++) {
+      const i3 = i * 3, i6 = i * 6;
+      const period = fwMeta[i3], phase = fwMeta[i3 + 1], seed = fwMeta[i3 + 2];
+      let cyc = (tSec / period + phase) % 1; if (cyc < 0) cyc += 1;
+      if (cyc < 0.14) {
+        if (seed < 0.90) { trailPos[i6] = trailPos[i6 + 3] = 0; trailPos[i6 + 1] = trailPos[i6 + 4] = -999; trailPos[i6 + 2] = trailPos[i6 + 5] = 0; continue; }
+        const lt = cyc / 0.14, lt0 = Math.max(0, lt - 0.08);
+        const bx = ox0 + fwOrig[i3], by = oy0 + fwOrig[i3 + 1], bz = oz0 + fwOrig[i3 + 2];
+        trailPos[i6] = bx; trailPos[i6 + 1] = by + (lt0 - 1) * 26; trailPos[i6 + 2] = bz;
+        trailPos[i6 + 3] = bx; trailPos[i6 + 4] = by + (lt - 1) * 26; trailPos[i6 + 5] = bz;
+        const a = Math.min(1, lt * 3) * vis * 0.75;
+        trailCol[i6] = 0.3 * a; trailCol[i6 + 1] = 0.2 * a; trailCol[i6 + 2] = 0.08 * a;
+        trailCol[i6 + 3] = 1.0 * a; trailCol[i6 + 4] = 0.85 * a; trailCol[i6 + 5] = 0.55 * a;
+      } else {
+        const bt = (cyc - 0.14) / 0.86;
+        const bt0 = Math.max(0, bt - 0.075);
+        const d1 = 1 - Math.exp(-3.4 * bt), d0 = 1 - Math.exp(-3.4 * bt0);
+        const bx = ox0 + fwOrig[i3], by = oy0 + fwOrig[i3 + 1], bz = oz0 + fwOrig[i3 + 2];
+        const vx = fwVel[i3], vy = fwVel[i3 + 1], vz = fwVel[i3 + 2];
+        trailPos[i6] = bx + vx * d0; trailPos[i6 + 1] = by + vy * d0 - 9.5 * bt0 * bt0; trailPos[i6 + 2] = bz + vz * d0;
+        trailPos[i6 + 3] = bx + vx * d1; trailPos[i6 + 4] = by + vy * d1 - 9.5 * bt * bt; trailPos[i6 + 5] = bz + vz * d1;
+        const fade = bt < 0.28 ? 1 : Math.max(0, 1 - (bt - 0.28) / 0.68);
+        const twinkle = 0.65 + 0.35 * Math.pow(0.5 + 0.5 * Math.sin(tSec * 28 + seed * 137), 3);
+        const a = fade * twinkle * vis;
+        const cr = fwCol[i3], cg = fwCol[i3 + 1], cb = fwCol[i3 + 2];
+        trailCol[i6] = cr * a * 0.10; trailCol[i6 + 1] = cg * a * 0.10; trailCol[i6 + 2] = cb * a * 0.10;
+        trailCol[i6 + 3] = Math.min(1, cr * 1.15) * a; trailCol[i6 + 4] = Math.min(1, cg * 1.15) * a; trailCol[i6 + 5] = Math.min(1, cb * 1.15) * a;
+      }
+    }
+    trailGeo.attributes.position.needsUpdate = true;
+    trailGeo.attributes.color.needsUpdate = true;
+  };
+  // 2) Razor-sharp pinpoint spark tips at the head of each streak (tiny 1.8..3.4px points, NO fuzzy blobs)
   const fwMat = new THREE.PointsNodeMaterial({ sizeAttenuation: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   fwMat.alphaToCoverage = false;
   {
     const iO = instancedBufferAttribute(IB(fwOrig, 3));
     const iV = instancedBufferAttribute(IB(fwVel, 3));
     const iC = instancedBufferAttribute(IB(fwCol, 3));
-    const iM = instancedBufferAttribute(IB(fwMeta, 3)); // x: period, y: phase, z: seed
+    const iM = instancedBufferAttribute(IB(fwMeta, 3));
     const cyc = fract(time.div(iM.x).add(iM.y));
     const launchT = clamp(cyc.div(0.14), 0.0, 1.0);
     const burstT = clamp(cyc.sub(0.14).div(0.86), 0.0, 1.0);
     const isBurst = step(0.14, cyc);
-    // Launch comet climbs from near the water up to burst apex; burst expands with drag + graceful willow gravity droop
     const drag = float(1.0).sub(exp(burstT.mul(-3.4)));
-    const launchPos = U.O.add(iO).add(vec3(0.0, float(-1.0).add(launchT).mul(26.0), 0.0)).add(iV.mul(float(0.015).mul(float(1.0).sub(launchT))));
+    const launchPos = U.O.add(iO).add(vec3(0.0, float(-1.0).add(launchT).mul(26.0), 0.0));
     const burstPos = U.O.add(iO).add(iV.mul(drag)).add(vec3(0.0, burstT.mul(burstT).mul(-9.5), 0.0));
     fwMat.positionNode = mix(launchPos, burstPos, isBurst);
-    const flash = exp(burstT.mul(-11.0)).mul(1.35);
-    const fade = float(1.0).sub(smoothstep(0.28, 0.96, burstT));
-    // Sharp glitter crackle strobe so sparks visibly twinkle and pop at the willow tips
-    const glint = pow(sin(time.mul(34.0).add(iM.z.mul(137.0))).mul(0.5).add(0.5), float(5.0));
-    const strobe = float(0.45).add(glint.mul(1.45));
-    const launchA = smoothstep(0.0, 0.25, launchT).mul(step(0.90, iM.z)).mul(0.95);
-    const burstA = fade.mul(strobe).add(flash);
+    const flash = exp(burstT.mul(-14.0)).mul(0.95);
+    const fade = float(1.0).sub(smoothstep(0.28, 0.94, burstT));
+    const glint = pow(sin(time.mul(32.0).add(iM.z.mul(137.0))).mul(0.5).add(0.5), float(6.0));
+    const launchA = smoothstep(0.0, 0.25, launchT).mul(step(0.90, iM.z)).mul(0.85);
+    const burstA = fade.mul(float(0.55).add(glint.mul(0.95))).add(flash);
     const fwAlpha = mix(launchA, burstA, isBurst).mul(U.fwVis);
-    const sz = mix(float(4.2), float(5.6).add(flash.mul(6.5)).add(glint.mul(4.0)).mul(float(0.50).add(fade.mul(0.75))), isBurst).mul(U.fovK);
-    fwMat.sizeNode = sz.mul(step(0.005, fwAlpha));
+    const sz = mix(float(2.2), float(2.0).add(flash.mul(2.4)).add(glint.mul(1.6)).mul(float(0.55).add(fade.mul(0.55))), isBurst);
+    fwMat.sizeNode = sz.mul(step(0.01, fwAlpha));
     fwMat.colorNode = Fn(() => {
       const p = uv().mul(2.0).sub(1.0), r2 = dot(p, p);
-      const core = exp(r2.mul(-9.0)).mul(2.6);
-      const halo = exp(r2.mul(-2.4)).mul(0.85);
-      // 4-point crisp star diffraction sparkle cross
-      const crossX = exp(p.y.abs().mul(-14.0)).mul(exp(p.x.abs().mul(-2.6)));
-      const crossY = exp(p.x.abs().mul(-14.0)).mul(exp(p.y.abs().mul(-2.6)));
-      const star = crossX.add(crossY).mul(0.95);
-      const col = mix(iC, vec3(1.0, 0.99, 0.94), clamp(core.mul(0.45).add(star.mul(0.35)), 0.0, 0.88));
-      return col.mul(core.add(halo).add(star)).mul(fwAlpha).mul(smoothstep(1.0, 0.62, r2));
+      const core = exp(r2.mul(-18.0)).mul(2.4);
+      const col = mix(iC, vec3(1.0, 0.99, 0.95), clamp(core.mul(0.55), 0.0, 0.92));
+      return col.mul(core).mul(fwAlpha).mul(smoothstep(1.0, 0.5, r2));
     })();
   }
-  const fireworks = makeSprites(nFW, fwMat); fireworks.renderOrder = 6;
+  const fireworks = makeSprites(nFW, fwMat); fireworks.renderOrder = 7;
 
   const group = new THREE.Group(); group.name = 'sky';
-  group.add(mw, background, members, fireworks);
+  group.add(mw, background, members, fireworksTrails, fireworks);
   group.visible = false;
 
   // ---- the night, the rise, the flight (p from journey.js: night 0.86, risen 0.905, flight to 0.968, then the turn)
   const ramp = (v, a, b) => Math.min(1, Math.max(0, (v - a) / (b - a))), sm = (t) => t * t * (3 - 2 * t);
   const C = new THREE.Vector3(), O = new THREE.Vector3(), tmp = new THREE.Vector3(), lookA = new THREE.Vector3();
   let haveO = false;
-  const NIGHT = [0.862, 0.905], FLY = [0.905, 0.968];
+  const NIGHT = [0.858, 0.905], FLY = [0.905, 0.968];
   const timeAt = (p) => T0 + (T1 - T0) * sm(ramp(p, NIGHT[0], NIGHT[1]));
   const clusterWorld = (out) => out.copy(cen).multiplyScalar(CLUSTER_PC).applyMatrix3(rot).multiplyScalar(K).add(O);
 
@@ -260,12 +295,15 @@ export async function buildSky({ THREE, low, rig }) {
       U.O.value.copy(O);
       const q = ramp(p, FLY[0], FLY[1]);
       U.sky.value = 1 - sm(ramp(q, 0.05, 0.7));
-      U.limit.value = mix1(7.2, 11.2, sm(ramp(q, 0.1, 0.9))) - 2.4 * (1 - vis);
-      U.vis.value = Math.max(vis, sm(ramp(p, 0.86, 0.9)));
-      const fwFadeIn = sm(ramp(p, 0.815, 0.842));
-      const fwFadeOut = 1 - sm(ramp(p, 0.864, 0.880));
+      U.limit.value = mix1(7.8, 11.4, sm(ramp(q, 0.1, 0.9))) - 2.2 * (1 - vis);
+      U.gain.value = 1.28;
+      U.mwAlpha.value = low ? 0.68 : 0.62;
+      U.vis.value = Math.max(vis, sm(ramp(p, 0.855, 0.878)));
+      const fwFadeIn = sm(ramp(p, 0.815, 0.838));
+      const fwFadeOut = 1 - sm(ramp(p, 0.858, 0.872));
       U.fwVis.value = flying ? 0 : fwFadeIn * fwFadeOut;
       fireworks.visible = U.fwVis.value > 0.005;
+      updateFireworksTrails(performance.now() * 0.001, U.fwVis.value);
       U.ground.value = flying ? 0 : 1;
       U.calm.value = 1 - 0.45 * sm(ramp(p, 0.95, 0.975));
       U.dpr.value = dpr; U.capNear.value = Math.min(46, 10 + 36 * Math.min(1, innerWidth / 1100));

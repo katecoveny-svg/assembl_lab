@@ -2294,11 +2294,11 @@ export async function boot(HOST) {
       dusk: 0.0
     },
     dusk: {
-      sun: new THREE.Vector3(0.84, 0.09, -0.53).normalize(), sunCol: new THREE.Color(0xff8c5a), sunInt: 1.35,
-      hemiSky: new THREE.Color(0x4a5e8f), hemiGnd: new THREE.Color(0x231a24), hemiInt: 0.52,
-      rimCol: new THREE.Color(0x7c8cb8), rimInt: 0.42, fog: new THREE.Color(0x2a2434), exp: 1.08,
-      skyH: new THREE.Color(0.94, 0.44, 0.36), skyM: new THREE.Color(0.20, 0.24, 0.48), skyZ: new THREE.Color(0.05, 0.08, 0.22),
-      haze: new THREE.Color(0.68, 0.38, 0.42), cldW: new THREE.Color(0.98, 0.56, 0.48), cldS: new THREE.Color(0.16, 0.14, 0.26),
+      sun: new THREE.Vector3(0.84, 0.09, -0.53).normalize(), sunCol: new THREE.Color(0xff9b4a), sunInt: 1.25,
+      hemiSky: new THREE.Color(0x2e4e72), hemiGnd: new THREE.Color(0x1a1c22), hemiInt: 0.46,
+      rimCol: new THREE.Color(0x5c7ea0), rimInt: 0.38, fog: new THREE.Color(0x101c28), exp: 1.06,
+      skyH: new THREE.Color(0.95, 0.56, 0.22), skyM: new THREE.Color(0.07, 0.16, 0.28), skyZ: new THREE.Color(0.015, 0.035, 0.095),
+      haze: new THREE.Color(0.38, 0.32, 0.26), cldW: new THREE.Color(1.0, 0.72, 0.38), cldS: new THREE.Color(0.08, 0.12, 0.18),
       dusk: 1.0
     }
   };
@@ -2720,15 +2720,18 @@ export async function boot(HOST) {
   };
 
   addTo(archBaseGroup, new RoundedBoxGeometry(12.2, 0.26, 6.2, 2, 0.015), oakFloorMat, -0.6, 0.0, -3.4);
+  // Deck ends cleanly at z = 2.95, flush with the pool coping (zero overlap / Z-fighting with pool water)
   addTo(archBaseGroup, new RoundedBoxGeometry(12.8, 0.24, 3.2, 2, 0.015), deckMat, -0.4, -0.02, 1.35);
-  addTo(archBaseGroup, new RoundedBoxGeometry(12.2, 0.10, 0.48, 2, 0.012), deckMat, -0.4, -0.14, 3.05);
-  addTo(archBaseGroup, new RoundedBoxGeometry(3.5, 0.26, 8.6, 2, 0.015), travertineMat, 4.95, -0.01, 2.3);
+  addTo(archBaseGroup, new RoundedBoxGeometry(3.5, 0.26, 9.2, 2, 0.015), travertineMat, 4.95, -0.01, 2.6);
 
   addBoxTo(archWallsGroup, 3.55, 3.3, 0.36, plasterMat, -4.92, 1.65, -6.28);
   addBoxTo(archWallsGroup, 5.68, 3.3, 0.36, plasterMat, 2.68, 1.65, -6.28);
   addBoxTo(archWallsGroup, 2.98, 1.08, 0.36, plasterMat, -1.65, 2.76, -6.28);
   addBoxTo(archWallsGroup, 2.98, 1.04, 0.38, concreteMat, -1.65, 0.52, -6.27);
   addBoxTo(archWallsGroup, 0.32, 3.3, 6.2, charredMat, -6.65, 1.65, -3.4);
+  // Warm interior cedar-lined wall face on the left living-room wall (replaces flat dark grey slab)
+  addBoxTo(archWallsGroup, 0.06, 3.22, 5.95, plasterMat, -6.47, 1.65, -3.4);
+  for (let i = 0; i < 18; i++) addBoxTo(archWallsGroup, 0.032, 3.12, 0.045, cedarMat, -6.43, 1.65, -5.95 + i * 0.30);
   addBoxTo(archWallsGroup, 0.32, 3.3, 4.4, plasterMat, 5.45, 1.65, -4.3);
   for (let i = 0; i < 20; i++) addBoxTo(archWallsGroup, 0.055, 3.16, 0.055, cedarMat, -6.83, 1.65, -6.2 + i * 0.30);
   // Board-formed concrete chimney breast (anchors the indoor architectural fireplace!)
@@ -3037,17 +3040,34 @@ export async function boot(HOST) {
   islandGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.45, 1.02, -0.20), new THREE.Vector3(0.45, 1.26, -0.20), new THREE.Vector3(0.45, 1.32, -0.07), new THREE.Vector3(0.45, 1.19, 0.04)]), 24, 0.011, 10, false), brushedBrassMat));
   const tapAerator = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.012, 0.018, 12), brushedBrassMat); tapAerator.position.set(0.45, 1.185, 0.042); islandGroup.add(tapAerator);
   const tapLever = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.006, 0.085, 8), brushedBrassMat); tapLever.rotation.z = -Math.PI / 2.2; tapLever.position.set(0.505, 1.015, -0.20); islandGroup.add(tapLever);
-  const pendBar = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.035, 0.045), brushedBrassMat); pendBar.position.set(0, 2.15, 0); islandGroup.add(pendBar);
-  const pendGlow = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.012, 0.03), coveMat); pendGlow.position.set(0, 2.125, 0); islandGroup.add(pendGlow);
-  for (const sx of [-0.78, 0.78]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 1.05, 6), blackSteelMat); w.position.set(sx, 2.68, 0); islandGroup.add(w); }
+  // Architectural bronze linear pendant with solid suspension rods into the cedar soffit
+  const pendBar = new THREE.Mesh(new RoundedBoxGeometry(2.20, 0.048, 0.068, 2, 0.01), blackSteelMat); pendBar.position.set(0, 2.18, 0); islandGroup.add(pendBar);
+  const pendTrim = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.016, 0.056), brushedBrassMat); pendTrim.position.set(0, 2.155, 0); islandGroup.add(pendTrim);
+  const pendGlow = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.012, 0.034), coveMat); pendGlow.position.set(0, 2.145, 0); islandGroup.add(pendGlow);
+  for (const sx of [-0.82, 0.82]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 1.04, 8), blackSteelMat); w.position.set(sx, 2.71, 0); islandGroup.add(w); }
+  // 3 sleek oak & saddle-leather counter stools along the front of the island
+  const stoolLeatherMat = new THREE.MeshStandardMaterial({ color: 0x6c4a32, roughness: 0.62 });
+  for (const sx of [-0.84, 0.0, 0.84]) {
+    const st = new THREE.Group(); st.position.set(sx, 0, 0.72); islandGroup.add(st);
+    const seat = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.055, 0.36, 3, 0.022), stoolLeatherMat); seat.position.y = 0.66; st.add(seat);
+    const back = new THREE.Mesh(new RoundedBoxGeometry(0.40, 0.16, 0.045, 3, 0.018), stoolLeatherMat); back.position.set(0, 0.77, 0.16); st.add(back);
+    for (const lx of [-0.15, 0.15]) for (const lz of [-0.13, 0.13]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.012, 0.65, 8), sofaTimber); leg.position.set(lx, 0.325, lz); st.add(leg);
+    }
+    const footBar = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.31, 8), blackSteelMat); footBar.rotation.z = Math.PI / 2; footBar.position.set(0, 0.22, -0.12); st.add(footBar);
+  }
 
+  // Sculpted architectural floor lamp with grounded dark-bronze plinth, solid stem, brass collar & closed linen drum
   const lampGroup = new THREE.Group(); lampGroup.position.set(-3.35, 0.13, -4.05); archInteriorGroup.add(lampGroup);
-  const bronzeStemMat = new THREE.MeshStandardMaterial({ color: 0x382e26, roughness: 0.36, metalness: 0.72 });
-  lampGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.032, 24), travertineMat));
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.012, 1.50, 12), bronzeStemMat); stem.position.y = 0.75; lampGroup.add(stem);
-  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.32, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xcabaa2, emissive: 0xd99244, emissiveIntensity: 0.14, roughness: 0.96, side: THREE.DoubleSide })); shade.position.y = 1.46; lampGroup.add(shade);
-  const lampBulb = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffcf88 })); lampBulb.position.y = 1.44; lampGroup.add(lampBulb);
-  const lampPool = new THREE.PointLight(0xffc988, 1.35, 4.2, 1.8); lampPool.position.y = 1.34; lampGroup.add(lampPool);
+  const bronzeStemMat = new THREE.MeshStandardMaterial({ color: 0x221d18, roughness: 0.36, metalness: 0.76 });
+  const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.048, 28), bronzeStemMat); lampBase.position.y = 0.024; lampGroup.add(lampBase);
+  const lampPlinth = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.085, 0.08, 20), brushedBrassMat); lampPlinth.position.y = 0.08; lampGroup.add(lampPlinth);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.024, 1.38, 16), bronzeStemMat); stem.position.y = 0.77; lampGroup.add(stem);
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.05, 16), brushedBrassMat); collar.position.y = 1.33; lampGroup.add(collar);
+  const shadeMat = new THREE.MeshStandardMaterial({ color: 0xddd2c0, emissive: 0xdca058, emissiveIntensity: 0.14, roughness: 0.94 });
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.24, 0.32, 28, 1, false), shadeMat); shade.position.y = 1.50; lampGroup.add(shade);
+  const lampDiffuser = new THREE.Mesh(new THREE.CircleGeometry(0.23, 24), new THREE.MeshBasicMaterial({ color: 0xffe4b8 })); lampDiffuser.rotation.x = Math.PI / 2; lampDiffuser.position.y = 1.345; lampGroup.add(lampDiffuser);
+  const lampPool = new THREE.PointLight(0xffcb8c, 1.4, 4.5, 1.8); lampPool.position.y = 1.28; lampGroup.add(lampPool);
 
   // Original sculpted NZ oak & natural linen lounge chair (zero external GLB)
   const originalChair = buildOriginalLoungeChair(sofaTimber, linenMat, weltMat, brushedBrassMat, interiorHit);
@@ -3105,22 +3125,23 @@ export async function boot(HOST) {
   await HOST.yield("// === INFINITY POOL WITH KATE'S WORLEY CAUSTICS");
   // === INFINITY POOL WITH KATE'S WORLEY CAUSTICS (clickable -> Pool Configurator!) ===
   const poolHit = { label: 'Architectural Pool Configurator', path: '/nz-planting-studio/assembl-pool-configurator.html' };
-  const poolX = -1.65, poolZ = 4.65, poolW = 9.4, poolD = 4.5, poolDepth = 1.48;
-  const tileMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.22, metalness: 0.16 });
+  // Pool sits cleanly in front of deck (z = 3.33..7.43, coping flush at z = 2.97..3.33, ZERO overlap with deck!)
+  const poolX = -1.65, poolZ = 5.38, poolW = 9.4, poolD = 4.10, poolDepth = 1.48;
+  const tileMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.24, metalness: 0.14 });
   const pw = positionWorld;
-  const grout = sin(pw.x.mul(44.0)).abs().smoothstep(0.05, 0.14).mul(sin(pw.z.mul(44.0)).abs().smoothstep(0.05, 0.14));
-  const depth = clamp(float(-0.08).sub(pw.y), 0.0, 1.6);
-  const absorb = vec3(float(1.0).sub(depth.mul(0.45)).clamp(0.14, 1.0), float(1.0).sub(depth.mul(0.14)).clamp(0.56, 1.0), float(1.0).sub(depth.mul(0.05)).clamp(0.80, 1.0));
-  tileMat.colorNode = mix(vec3(0.012, 0.075, 0.125), vec3(0.032, 0.27, 0.36), grout).mul(absorb);
+  const grout = sin(pw.x.mul(54.0)).abs().smoothstep(0.05, 0.14).mul(sin(pw.z.mul(54.0)).abs().smoothstep(0.05, 0.14));
+  const depth = clamp(float(-0.10).sub(pw.y), 0.0, 1.6);
+  const absorb = vec3(float(1.0).sub(depth.mul(0.50)).clamp(0.12, 1.0), float(1.0).sub(depth.mul(0.20)).clamp(0.46, 1.0), float(1.0).sub(depth.mul(0.08)).clamp(0.72, 1.0));
+  tileMat.colorNode = mix(vec3(0.010, 0.048, 0.075), vec3(0.022, 0.155, 0.215), grout).mul(absorb);
 
   const causticMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   causticMat.colorNode = Fn(() => {
-    const st = uv().mul(vec2(poolW, poolD).mul(1.65));
-    const a = mx_worley_noise_float(vec3(st.x, st.y, time.mul(0.36)));
-    const b = mx_worley_noise_float(vec3(st.x.mul(1.37).add(3.1), st.y.mul(1.37).sub(1.7), time.mul(0.45).add(5.0)));
-    const ca = pow(float(1).sub(a), float(4.6)), cb = pow(float(1).sub(b), float(4.6));
-    const c = ca.add(cb).mul(0.62).add(ca.mul(cb).mul(1.9));
-    return vec3(0.62, 0.94, 1.0).mul(c).mul(0.92);
+    const st = uv().mul(vec2(poolW, poolD).mul(2.55));
+    const a = mx_worley_noise_float(vec3(st.x, st.y, time.mul(0.32)));
+    const b = mx_worley_noise_float(vec3(st.x.mul(1.37).add(3.1), st.y.mul(1.37).sub(1.7), time.mul(0.41).add(5.0)));
+    const ca = smoothstep(0.38, 0.80, a), cb = smoothstep(0.38, 0.80, b);
+    const c = pow(ca.mul(cb), 1.8).mul(1.35).add(ca.add(cb).mul(0.06));
+    return vec3(0.48, 0.86, 0.96).mul(c).mul(0.55);
   })();
 
   const poolFloor = new THREE.Mesh(new THREE.PlaneGeometry(poolW, poolD), tileMat);
@@ -3132,20 +3153,19 @@ export async function boot(HOST) {
   addPoolWall(poolW, poolDepth, poolX, -poolDepth / 2, poolZ + poolD / 2, Math.PI);
   addPoolWall(poolD, poolDepth, poolX - poolW / 2, -poolDepth / 2, poolZ, Math.PI / 2);
   addPoolWall(poolD, poolDepth, poolX + poolW / 2, -poolDepth / 2, poolZ, -Math.PI / 2);
-  for (let s = 0; s < 3; s++) { const st = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.24, 0.42), tileMat); st.position.set(poolX + poolW / 2 - 1.15, -0.32 - s * 0.26, poolZ - poolD / 2 + 0.26 + s * 0.42); st.userData.showcase = poolHit; archBaseGroup.add(st); }
+  for (let s = 0; s < 3; s++) { const st = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.24, 0.38), tileMat); st.position.set(poolX + poolW / 2 - 1.12, -0.34 - s * 0.26, poolZ - poolD / 2 + 0.24 + s * 0.38); st.userData.showcase = poolHit; archBaseGroup.add(st); }
   // Elite Pool features: submerged Baja sun-shelf, honed basalt zero-edge infinity weir, recessed cyan underwater LED strip
-  const bajaShelf = addBoxTo(archBaseGroup, 2.35, 1.12, poolD - 0.16, tileMat, poolX - poolW / 2 + 1.22, -0.92, poolZ); bajaShelf.userData.showcase = poolHit;
-  const basaltWeirMat = new THREE.MeshStandardMaterial({ color: 0x1c2024, roughness: 0.18, metalness: 0.12 });
+  const bajaShelf = addBoxTo(archBaseGroup, 2.20, 1.10, poolD - 0.16, tileMat, poolX - poolW / 2 + 1.15, -0.93, poolZ); bajaShelf.userData.showcase = poolHit;
+  const basaltWeirMat = new THREE.MeshStandardMaterial({ color: 0x181c20, roughness: 0.18, metalness: 0.12 });
   addBoxTo(archBaseGroup, poolW + 0.72, 0.14, 0.36, travertineMat, poolX, -0.02, poolZ - poolD / 2 - 0.18).userData.showcase = poolHit;
   addBoxTo(archBaseGroup, 0.36, 0.14, poolD + 0.36, travertineMat, poolX - poolW / 2 - 0.18, -0.02, poolZ).userData.showcase = poolHit;
   addBoxTo(archBaseGroup, 0.36, 0.14, poolD + 0.36, travertineMat, poolX + poolW / 2 + 0.18, -0.02, poolZ).userData.showcase = poolHit;
   addBoxTo(archBaseGroup, poolW + 0.32, 1.55, 0.22, basaltWeirMat, poolX, -0.88, poolZ + poolD / 2 + 0.10).userData.showcase = poolHit;
-  const ledStripMat = new THREE.MeshBasicMaterial({ color: 0x52f2ff });
-  const poolLed = new THREE.Mesh(new THREE.BoxGeometry(poolW - 0.24, 0.028, 0.035), ledStripMat); poolLed.position.set(poolX, -0.16, poolZ - poolD / 2 + 0.03); poolLed.userData.showcase = poolHit; archBaseGroup.add(poolLed);
-  // Fill the gap between the pool shell and the terrain cut (groundHeight drops to -3.2 over a wider rectangle than the pool).
-  // Without these the strips around the pool showed as a deep black void beside the deck and coping.
+  const ledStripMat = new THREE.MeshBasicMaterial({ color: 0x3ad8e8 });
+  const poolLed = new THREE.Mesh(new THREE.BoxGeometry(poolW - 0.24, 0.024, 0.032), ledStripMat); poolLed.position.set(poolX, -0.18, poolZ - poolD / 2 + 0.03); poolLed.userData.showcase = poolHit; archBaseGroup.add(poolLed);
+  // Fill the gap between the pool shell and the terrain cut cleanly
   {
-    const x0 = -7.3, x1 = 3.95, z0 = 1.7, z1 = 7.7, top = -0.04, hgt = 3.3, cy = top - hgt / 2;
+    const x0 = -7.3, x1 = 3.95, z0 = 2.6, z1 = 7.9, top = -0.05, hgt = 3.3, cy = top - hgt / 2;
     const px0 = poolX - poolW / 2 - 0.01, px1 = poolX + poolW / 2 + 0.01, pz0 = poolZ - poolD / 2 - 0.01, pz1 = poolZ + poolD / 2 + 0.01;
     addBoxTo(archBaseGroup, px0 - x0, hgt, z1 - z0, travertineMat, (x0 + px0) / 2, cy, (z0 + z1) / 2);
     addBoxTo(archBaseGroup, x1 - px1, hgt, z1 - z0, travertineMat, (px1 + x1) / 2, cy, (z0 + z1) / 2);
@@ -3154,20 +3174,20 @@ export async function boot(HOST) {
   }
 
   const waterMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
-  const rip1 = sin(pw.x.mul(3.4).add(pw.z.mul(2.2)).add(time.mul(2.1))).mul(0.011);
-  const rip2 = cos(pw.z.mul(4.1).sub(pw.x.mul(2.7)).add(time.mul(1.75))).mul(0.008);
+  const rip1 = sin(pw.x.mul(3.4).add(pw.z.mul(2.2)).add(time.mul(2.1))).mul(0.009);
+  const rip2 = cos(pw.z.mul(4.1).sub(pw.x.mul(2.7)).add(time.mul(1.75))).mul(0.006);
   waterMat.positionNode = positionLocal.add(vec3(0, 0, rip1.add(rip2)));
-  const wdx = cos(pw.x.mul(3.4).add(pw.z.mul(2.2)).add(time.mul(2.1))).mul(0.04).add(sin(pw.z.mul(6.8).sub(pw.x.mul(4.3)).add(time.mul(2.8))).mul(0.026));
-  const wdz = sin(pw.z.mul(4.1).sub(pw.x.mul(2.7)).add(time.mul(1.75))).mul(-0.04).add(cos(pw.x.mul(6.2).add(pw.z.mul(5.1)).sub(time.mul(2.4))).mul(0.026));
+  const wdx = cos(pw.x.mul(3.4).add(pw.z.mul(2.2)).add(time.mul(2.1))).mul(0.036).add(sin(pw.z.mul(6.8).sub(pw.x.mul(4.3)).add(time.mul(2.8))).mul(0.022));
+  const wdz = sin(pw.z.mul(4.1).sub(pw.x.mul(2.7)).add(time.mul(1.75))).mul(-0.036).add(cos(pw.x.mul(6.2).add(pw.z.mul(5.1)).sub(time.mul(2.4))).mul(0.022));
   const wN = normalize(vec3(wdx.negate(), float(1.0), wdz.negate())), wV = normalize(cameraPosition.sub(pw));
-  const wF = float(0.04).add(float(0.96).mul(pow(float(1.0).sub(max(dot(wN, wV), 0.0)), 4.2)));
+  const wF = float(0.05).add(float(0.95).mul(pow(float(1.0).sub(max(dot(wN, wV), 0.0)), 4.0)));
   const wR = reflect(wV.negate(), wN), wSky = mix(skyHorizU, skyMidU, clamp(wR.y.mul(1.6), 0.0, 1.0));
-  const wH = normalize(sunVec.add(wV)), wSpec = pow(max(dot(wN, wH), 0.0), 180.0).mul(2.8);
-  const poolBase = mix(vec3(0.04, 0.40, 0.48), vec3(0.08, 0.62, 0.76), duskU);
-  waterMat.colorNode = mix(poolBase, wSky, clamp(wF.mul(0.86), 0.06, 0.88)).add(cloudWarmU.mul(wSpec)).add(vec3(0.10, 0.68, 0.82).mul(duskU.mul(0.32)));
-  waterMat.opacityNode = clamp(float(0.16).add(wF.mul(0.60)).add(wSpec.mul(0.24)), 0.16, 0.84);
+  const wH = normalize(sunVec.add(wV)), wSpec = pow(max(dot(wN, wH), 0.0), 200.0).mul(3.0);
+  const poolBase = mix(vec3(0.02, 0.22, 0.30), vec3(0.03, 0.32, 0.42), duskU);
+  waterMat.colorNode = mix(poolBase, wSky, clamp(wF.mul(0.88), 0.12, 0.90)).add(cloudWarmU.mul(wSpec)).add(vec3(0.06, 0.42, 0.54).mul(duskU.mul(0.24)));
+  waterMat.opacityNode = clamp(float(0.24).add(wF.mul(0.62)).add(wSpec.mul(0.24)), 0.24, 0.88);
   const waterMesh = new THREE.Mesh(new THREE.PlaneGeometry(poolW, poolD, 64, 36), waterMat);
-  waterMesh.rotation.x = -Math.PI / 2; waterMesh.position.set(poolX, -0.09, poolZ); waterMesh.userData.showcase = poolHit; archBaseGroup.add(waterMesh);
+  waterMesh.rotation.x = -Math.PI / 2; waterMesh.position.set(poolX, -0.11, poolZ); waterMesh.userData.showcase = poolHit; archBaseGroup.add(waterMesh);
 
   const fenceGlassMat = new THREE.MeshPhysicalMaterial({ color: 0xdff4fa, transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.1, depthWrite: false });
   const spigotMat = new THREE.MeshStandardMaterial({ color: 0xcfd4d8, roughness: 0.22, metalness: 0.92 });

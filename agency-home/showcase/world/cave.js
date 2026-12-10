@@ -213,15 +213,15 @@ export function buildCave({ low = false, tex = null } = {}) {
     const wet = clamp(smoothstep(0.45, 0.7, streak).mul(0.9).add(0.35).add(wl.mul(1.2)), 0.0, 1.0);
     const V = normalize(cam.sub(P));
     const s = cen.w;
-    const glow = smoothstep(0.03, 0.16, s).mul(float(1.0).sub(smoothstep(0.95, 1.0, s))).mul(0.75).add(0.38);
+    const glow = smoothstep(0.08, 0.28, s).mul(float(1.0).sub(smoothstep(0.95, 1.0, s))).mul(0.85).add(0.14);
     const Lg = normalize(cen.xyz.sub(P)), dg = length(cen.xyz.sub(P));
     const diff = max(dot(n, Lg), 0.0).mul(0.75).add(max(n.y.negate(), 0.0).mul(0.25));
-    let col = lime.mul(U.glow).mul(diff).mul(glow).mul(float(0.165).div(dg.mul(0.065).add(1.0)));
+    let col = lime.mul(U.glow).mul(diff).mul(glow).mul(float(0.068).div(dg.mul(0.085).add(1.0)));
     const Hh = normalize(Lg.add(V));
-    const sp = pow(max(dot(n, Hh), 0.0), mix(18.0, 140.0, wet));
-    col = col.add(U.glow.mul(sp).mul(wet).mul(glow).mul(0.28));
+    const sp = pow(max(dot(n, Hh), 0.0), mix(24.0, 160.0, wet));
+    col = col.add(U.glow.mul(sp).mul(wet).mul(glow).mul(0.15));
     const rim = pow(float(1.0).sub(max(dot(n, V), 0.0)), 4.0).mul(smoothstep(-0.2, 0.6, dot(n, Lg)));
-    col = col.add(U.glow.mul(rim).mul(glow).mul(wet.add(0.35)).mul(0.18));
+    col = col.add(U.glow.mul(rim).mul(glow).mul(wet.add(0.25)).mul(0.08));
     const LeV = U.entr.sub(P), de = length(LeV), Le = LeV.div(de);
     const ent = float(0.82).div(de.mul(de).mul(0.08).add(1.0)).mul(exp(de.mul(-0.042))).mul(U.dayK);
     const wrap = max(dot(n, Le), 0.0).mul(0.65).add(0.35);
@@ -252,14 +252,15 @@ export function buildCave({ low = false, tex = null } = {}) {
     const d = max(length(wpos.sub(U.cam)), 0.05);
     const sz0 = U.px.mul(20.0).div(d), sz = min(sz0, U.cap);
     m.sizeNode = max(sz, 2.8).div(U.dpr);        // sizes worked in device px (as main.js); the node wants CSS px
-    const br = sin(time.mul(ia.y.mul(0.1).add(0.18)).add(ia.y.mul(40.0)).add(ia.z.mul(1.5))).mul(0.28).add(0.72);
-    let vB = ia.x.mul(br).mul(exp(d.mul(-0.028))).mul(smoothstep(0.5, 2.0, d)).mul(mix(0.55, 1.0, smoothstep(3.0, 10.0, d))).mul(min(1.0, pow(U.cap.div(sz0), 1.2)));
-    vB = clamp(vB, 0.0, 4.0).mul(min(1.0, sz.mul(sz).div(2.56))).mul(clamp(sz.div(2.2), 0.3, 1.0));
+    const br = sin(time.mul(ia.y.mul(1.8).add(1.4)).add(ia.y.mul(47.0)).add(ia.z.mul(19.0))).mul(0.38).add(0.76);
+    const spark = pow(sin(time.mul(ia.z.mul(3.4).add(2.2)).add(ia.y.mul(91.0))).mul(0.5).add(0.5), 5.0).mul(0.75);
+    let vB = ia.x.mul(br.add(spark)).mul(exp(d.mul(-0.026))).mul(smoothstep(0.5, 2.0, d)).mul(mix(0.55, 1.0, smoothstep(3.0, 10.0, d))).mul(min(1.0, pow(U.cap.div(sz0), 1.2)));
+    vB = clamp(vB, 0.0, 4.5).mul(min(1.0, sz.mul(sz).div(2.56))).mul(clamp(sz.div(2.2), 0.3, 1.0));
     m.colorNode = Fn(() => {
       const c = uv().mul(2.0).sub(1.0), r2 = dot(c, c);
-      const core = exp(r2.mul(-9.5)), halo = exp(r2.mul(-2.6)).mul(0.34);
-      const col = mix(U.glow, vec3(0.72, 0.98, 1.0), core.mul(0.42));
-      return min(col.mul(core.mul(19.0).add(halo.mul(5.8))).mul(vB), vec3(5.5)).mul(smoothstep(1.0, 0.78, r2)).mul(U.fade).mul(U.gain).mul(mirror ? 0.75 : 1.0);
+      const core = exp(r2.mul(-11.0)), halo = exp(r2.mul(-2.8)).mul(0.28);
+      const col = mix(U.glow, vec3(0.78, 0.99, 1.0), core.mul(0.48));
+      return min(col.mul(core.mul(16.0).add(halo.mul(4.2))).mul(vB), vec3(4.8)).mul(smoothstep(1.0, 0.78, r2)).mul(U.fade).mul(U.gain).mul(mirror ? 0.72 : 1.0);
     })();
     const sp = new THREE.Sprite(m); sp.count = G.placed; sp.frustumCulled = false;
     return sp;
@@ -272,9 +273,9 @@ export function buildCave({ low = false, tex = null } = {}) {
     m.positionNode = ip;
     const wpos = mirror ? ip.mul(vec3(1, -1, 1)) : ip;
     const d = max(length(wpos.sub(U.cam)), 0.05);
-    m.sizeNode = clamp(U.px.mul(112.0).div(d), 7.0, 62.0).div(U.dpr);
-    const vB = ia.x.mul(exp(d.mul(-0.025))).mul(smoothstep(0.8, 3.6, d));
-    m.colorNode = Fn(() => { const c = uv().mul(2.0).sub(1.0), r2 = dot(c, c); return U.glow.mul(exp(r2.mul(-2.8))).mul(smoothstep(1.0, 0.55, r2)).mul(vB).mul(0.30).mul(U.fade).mul(U.gain).mul(mirror ? 0.72 : 1.0); })();
+    m.sizeNode = clamp(U.px.mul(96.0).div(d), 6.0, 48.0).div(U.dpr);
+    const vB = ia.x.mul(exp(d.mul(-0.028))).mul(smoothstep(1.0, 4.0, d));
+    m.colorNode = Fn(() => { const c = uv().mul(2.0).sub(1.0), r2 = dot(c, c); return U.glow.mul(exp(r2.mul(-3.0))).mul(smoothstep(1.0, 0.58, r2)).mul(vB).mul(0.22).mul(U.fade).mul(U.gain).mul(mirror ? 0.70 : 1.0); })();
     const sp = new THREE.Sprite(m); sp.count = Math.floor(G.placed / 5); sp.frustumCulled = false;
     return sp;
   };

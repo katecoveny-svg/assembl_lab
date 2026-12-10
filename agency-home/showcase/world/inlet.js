@@ -214,7 +214,7 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     for (let i = 0; i < NZ; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     let refl = null;
-    { refl = THREE.TSL.reflector({ resolutionScale: low ? 0.2 : 0.28 }); refl.target.rotateX(-Math.PI / 2); refl.target.position.y = WL; group.add(refl.target); }
+    { refl = THREE.TSL.reflector({ resolutionScale: low ? 0.35 : 0.55 }); refl.target.rotateX(-Math.PI / 2); refl.target.position.y = WL; group.add(refl.target); }
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: true }); m.colorNode = waterCol(false, refl);
     // clear in the shallows, seamless soft dissolve into the black cave mirror inside the arch
     m.opacityNode = Fn(() => {

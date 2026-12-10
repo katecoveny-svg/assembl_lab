@@ -3,9 +3,9 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, FLY, ramp, sm } from './world/journey.js?v=20261210r23';
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, FLY, ramp, sm } from './world/journey.js?v=20261210r25';
 
-const V = '20261210r23';
+const V = '20261210r25';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -57,12 +57,13 @@ const panels = BEATS.map((b) => {
   return { ...b, el, o: -1, words: q('.w'), k: q('.k')[0], say: q('.say')[0], tools: q('.tool'), build: q('.build')[0],
     t1: q('.t1')[0], t2: q('.t2')[0], sub: q('.sub')[0], acts: q('.sub-acts')[0] };
 });
+let jumpToBeat = (b) => window.scrollTo({ top: Math.round((b.a === 0 ? 0 : b.a + FADE * 1.2) * trackMax()), behavior: 'auto' });
 const rail = $('rail'), railBtns = [];
 for (const el of document.querySelectorAll('[data-rail]')) {
   const b = BEATS.find((x) => x.id === el.dataset.beat), i = railBtns.length;
   const btn = document.createElement('button'); btn.type = 'button';
   btn.innerHTML = `<span>${String(i + 1).padStart(2, '0')}</span>${el.dataset.rail}`;
-  btn.addEventListener('click', () => window.scrollTo({ top: Math.round((b.a === 0 ? 0 : b.a + FADE * 1.2) * trackMax()), behavior: reduced ? 'auto' : 'smooth' }));
+  btn.addEventListener('click', () => jumpToBeat(b));
   rail.appendChild(btn); railBtns.push({ btn, b });
 }
 for (const a of document.querySelectorAll('[data-jump]')) {
@@ -70,7 +71,7 @@ for (const a of document.querySelectorAll('[data-jump]')) {
   if (!b) continue;
   a.addEventListener('click', (e) => {
     e.preventDefault();
-    window.scrollTo({ top: Math.round((b.a === 0 ? 0 : b.a + FADE * 1.2) * trackMax()), behavior: reduced ? 'auto' : 'smooth' });
+    jumpToBeat(b);
   });
 }
 for (const a of document.querySelectorAll('[data-lab-path]')) {
@@ -214,9 +215,9 @@ async function boot() {
   const post = new THREE.PostProcessing(renderer);
   const scenePass = THREE.TSL.pass(scene, camera, { samples: 0 });
   const sceneCol = scenePass.getTextureNode('output');
-  const bloomNode = bloomFx(sceneCol, LOW ? 0.85 : 0.9, 0.42, 0.4);
+  const bloomNode = bloomFx(sceneCol, LOW ? 0.72 : 0.82, 0.38, 0.48);
   post.outputNode = sceneCol.add(bloomNode.mul(uBloomK));
-  const BLOOM = QS.has('bloom');
+  const BLOOM = !QS.has('nobloom');
   const rig = createRig();
   const texLoader = new THREE.TextureLoader();
   const loadTex = (name, rx = 1, ry = 1, srgb = true) => { const t = texLoader.load('/pavilion/assets/' + name); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
@@ -481,6 +482,16 @@ async function boot() {
   });
   const lookC = new THREE.Vector3(), camLocal = new THREE.Vector3(), puntPose = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 0 }, fwd = new THREE.Vector3();
   let ys = scrollY, lastT = performance.now(), firstFrame = false, clockT = 0;
+  const NIGHT_VOID = new THREE.Color(0x02040a);
+  // Direct beat jump: bypasses smooth-scroll cave-mouth stalls and ensures the pavilion loads immediately
+  jumpToBeat = (b) => {
+    const top = Math.round((b.a === 0 ? 0 : b.a + FADE * 1.2) * trackMax());
+    window.scrollTo({ top, behavior: 'auto' });
+    ys = top;
+    if (houseState === 'idle') loadHouse();
+    if (b.a > 0.7 && skyState === 'idle' && houseState === 'ready') loadSky();
+    request();
+  };
   function render(p, dt) {
     clockT += dt;
     // camera
@@ -505,51 +516,54 @@ async function boot() {
       scene.fog.density = rig.cur.fogD + (0.022 - rig.cur.fogD) * (1 - sm(ramp(p, 0.06, 0.125)));
       scene.fog.color.lerp(DAYGLOW, (1 - sm(ramp(p, 0.085, 0.125))) * 0.65);
     }
-    // before the house world is drawn, what shows through the far mouth is one even daylight, not black
-    scene.background.copy(p < 0.09 ? scene.fog.color : BLACK);
+    // Keep sky/fog background until the house sky dome is visible (never flash a black sky outside the cave mouth)
+    const inFlightVoid = flying && p > 0.918;
+    const skyLive = houseState === 'ready' && p > 0.116 && !inFlightVoid;
+    scene.background.copy(skyLive ? BLACK : (inFlightVoid ? NIGHT_VOID : scene.fog.color));
 
     // cave and inlet
     const inCave = 1 - ramp(p, 0.125, 0.155);
     cave.group.visible = p < 0.36;
-    // phones: once the cave is well behind, its interior is freed; it is built again if the visitor scrolls back
     if (LOW && !cave.freed && p > 0.5) freeCave();
     else if (LOW && cave.freed && p < 0.42) rebuildCave();
     cave.mirror.visible = p < 0.16;
     cave.real.visible = p < 0.24;
     toCave(camera.position, camLocal); cave.U.cam.value.copy(camLocal);
     cave.U.day.value.copy(rig.cur.haze).multiplyScalar(1.15);
-    cave.U.dayK.value = 1.0; cave.U.gain.value = 3.4;
+    cave.U.dayK.value = 1.0; cave.U.gain.value = 2.45;
     cave.U.px.value = (innerHeight * dpr) / 1000 * (60 / camera.fov) * (portrait() ? 1.5 : 1);
     cave.U.cap.value = 5.5 * dpr; cave.U.dpr.value = dpr;
     inlet.group.visible = p < 0.47;
     if (inlet.water) inlet.water.visible = p > 0.085 && p < 0.47;
     inlet.uCave.value = inCave;
     inlet.uMist.value = ramp(p, 0.1, 0.135) * (1 - ramp(p, 0.3, 0.42)) * (1 - ramp(t, 1.6, 2.2) * 0.8);
-    // the punt carries the eye to the jetty and stays there when the walker steps off
     poseAt(Math.min(p, 0.328), puntPose);
     fwd.set(puntPose.look.x - puntPose.pos.x, 0, puntPose.look.z - puntPose.pos.z).normalize();
     cave.punt.position.set(puntPose.pos.x, WL + (reduced ? 0 : Math.sin(clockT * 0.6) * 0.016), puntPose.pos.z).addScaledVector(fwd, 0.15);
     cave.punt.rotation.set(0, Math.atan2(-fwd.x, -fwd.z), 0);
-    cave.punt.visible = false;   // no boat: the eye glides on its own (the punt's bow read as a flat chevron)
+    cave.punt.visible = false;
     toCave(cave.punt.position, cave.punt_u.uPuntWorld.value);
     cave.punt_u.uOut.value = 1 - inCave;
     cave.punt_u.uSun.value.copy(rig.cur.sun); cave.punt_u.uSunCol.value.copy(rig.cur.sunCol).multiplyScalar(Math.min(1, rig.cur.sunInt / 2.5)); cave.punt_u.uSky.value.copy(rig.cur.hemiSky).multiplyScalar(rig.cur.hemiInt * 0.8);
 
-    // the house world
+    // the house world: stagger sub-groups one per scroll band so shaders never stall all at once at the cave mouth
     if (houseState === 'ready') {
       HOST.houseS = houseS(p);
-      houseRoot.visible = p > 0.116 && !flying;
-      arrival.ground.visible = !flying;
-      H.ocean.visible = p > 0.15;
+      houseRoot.visible = p > 0.116 && !inFlightVoid;
+      arrival.ground.visible = !inFlightVoid;
+      if (dome) dome.visible = !inFlightVoid;
+      H.headland.visible = p > 0.116;
+      H.gardenGroup.visible = p > 0.126 && !(p > 0.735 && p < 0.814);
+      H.ocean.visible = p > 0.138;
+      H.pav.visible = p > 0.155;
+      H.yacht.root.visible = p > 0.175;
       if (houseUpdate) houseUpdate();
       bloom.update((LOW ? bloomFrontLow : bloomFront)(p), camera);
       if (LOW && p > 0.47 && p < 0.83) for (const m of arrivalMeshes) m.visible = false;
-      H.gardenGroup.visible = !(p > 0.735 && p < 0.814);
-      if (p > 0.5) H.ensureAquariumLoaded();
-      if (p > 0.58) H.ensureFranklinLoaded();
-      if (dome) dome.visible = !flying;
-    } else if (houseState === 'idle' && (p > 0.04 || firstFrame)) {
-      const wait = LOW ? 600 : 80;
+      if (p > 0.45) H.ensureAquariumLoaded();
+      if (p > 0.48) H.ensureFranklinLoaded();
+    } else if (houseState === 'idle' && (p > 0.01 || firstFrame)) {
+      const wait = LOW ? 300 : 0;
       if (!loadHouse.timer) loadHouse.timer = setTimeout(() => loadHouse(), CAPTURE ? 0 : wait);
     }
     if (skyState === 'idle' && houseState === 'ready' && (p > 0.42 || CAPTURE)) loadSky();
@@ -558,7 +572,7 @@ async function boot() {
     const want = dprWant(p > 0.8);
     if (want !== dpr) { dpr = want; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); }
 
-    if (BLOOM && p < 0.115) { uBloomK.value = 1 - sm(ramp(p, 0.085, 0.114)); post.render(); }
+    if (BLOOM && p < 0.115) { uBloomK.value = 1 - sm(ramp(p, 0.088, 0.114)); post.render(); }
     else renderer.render(scene, camera);
     stats.frames++;
     if (QS.has('stats')) { stats.calls = renderer.info.render.calls; stats.triangles = renderer.info.render.triangles; stats.points = renderer.info.render.points; }

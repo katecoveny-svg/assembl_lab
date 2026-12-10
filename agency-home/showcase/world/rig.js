@@ -12,17 +12,17 @@ const L = (r, g, b) => new THREE.Color(r, g, b);   // linear values, as scene.js
 
 // Sun path for the day: east is world -x (the sky frame is turned to match), the sun swings through the north (-z).
 const KEYS = [
-  { name: 'predawn', sun: V(-0.62, -0.10, -0.78), sunCol: C(0xff9a6a), sunInt: 0.0, hemiSky: C(0x1c2a4a), hemiGnd: C(0x0a0a10), hemiInt: 0.16, rimCol: C(0x6a7aa8), rimInt: 0.05,
-    fog: C(0x2a2d44), fogD: 0.006, exp: 1.0, skyH: L(0.42, 0.26, 0.30), skyM: L(0.10, 0.12, 0.26), skyZ: L(0.02, 0.03, 0.10), haze: L(0.30, 0.22, 0.30), cldW: L(0.40, 0.26, 0.30), cldS: L(0.06, 0.06, 0.12), dusk: 0.9, stars: 0.35 },
-  { name: 'dawn', sun: V(-0.57, 0.05, -0.82), sunCol: C(0xffad78), sunInt: 1.55, hemiSky: C(0x8ea2c8), hemiGnd: C(0x3a3030), hemiInt: 0.52, rimCol: C(0xffc2a0), rimInt: 0.45,
-    fog: C(0xc9a8a6), fogD: 0.0020, exp: 1.0, skyH: L(1.0, 0.62, 0.44), skyM: L(0.46, 0.48, 0.72), skyZ: L(0.13, 0.20, 0.46), haze: L(0.86, 0.64, 0.62), cldW: L(1.0, 0.76, 0.62), cldS: L(0.46, 0.40, 0.52), dusk: 0.25, stars: 0.0 },
+  { name: 'predawn', sun: V(-0.62, -0.10, -0.78), sunCol: C(0xffa46a), sunInt: 0.0, hemiSky: C(0x182b44), hemiGnd: C(0x0a0d12), hemiInt: 0.16, rimCol: C(0x5a789c), rimInt: 0.05,
+    fog: C(0x162230), fogD: 0.006, exp: 1.0, skyH: L(0.42, 0.28, 0.20), skyM: L(0.06, 0.12, 0.22), skyZ: L(0.015, 0.03, 0.08), haze: L(0.24, 0.22, 0.24), cldW: L(0.42, 0.28, 0.22), cldS: L(0.05, 0.07, 0.12), dusk: 0.9, stars: 0.35 },
+  { name: 'dawn', sun: V(-0.57, 0.05, -0.82), sunCol: C(0xffb478), sunInt: 1.55, hemiSky: C(0x88a8cc), hemiGnd: C(0x3a322a), hemiInt: 0.52, rimCol: C(0xffcaa0), rimInt: 0.45,
+    fog: C(0xc8b4a2), fogD: 0.0020, exp: 1.0, skyH: L(1.0, 0.68, 0.44), skyM: L(0.36, 0.52, 0.72), skyZ: L(0.11, 0.22, 0.44), haze: L(0.84, 0.70, 0.58), cldW: L(1.0, 0.80, 0.60), cldS: L(0.38, 0.42, 0.50), dusk: 0.25, stars: 0.0 },
   null,   // 2 morning: scene.js MOODS.morning
   { name: 'midday', sun: V(-0.18, 0.92, -0.34), sunCol: C(0xfff6ea), sunInt: 3.3, hemiSky: C(0xa8cdf8), hemiGnd: C(0x625a48), hemiInt: 0.95, rimCol: C(0xe2eeff), rimInt: 0.55,
     fog: C(0xd2dfea), fogD: 0.0012, exp: 1.0, skyH: L(0.90, 0.92, 0.92), skyM: L(0.30, 0.58, 0.92), skyZ: L(0.10, 0.34, 0.76), haze: L(0.84, 0.89, 0.94), cldW: L(1.0, 1.0, 0.98), cldS: L(0.58, 0.62, 0.70), dusk: 0.0, stars: 0.0 },
   null,   // 4 golden: scene.js MOODS.golden
   null,   // 5 dusk: scene.js MOODS.dusk
-  { name: 'night', sun: V(-0.6, -0.42, -0.68), sunCol: C(0x8090c0), sunInt: 0.0, hemiSky: C(0x22325a), hemiGnd: C(0x0b0a12), hemiInt: 0.22, rimCol: C(0x5a6c9c), rimInt: 0.16,
-    fog: C(0x0c1020), fogD: 0.0016, exp: 1.12, skyH: L(0.035, 0.05, 0.10), skyM: L(0.012, 0.022, 0.06), skyZ: L(0.004, 0.008, 0.028), haze: L(0.03, 0.04, 0.08), cldW: L(0.05, 0.06, 0.10), cldS: L(0.01, 0.012, 0.03), dusk: 1.6, stars: 1.0 },   // dusk past 1 darkens the harbour (scene.js water) and lifts the house lights
+  { name: 'night', sun: V(-0.6, -0.42, -0.68), sunCol: C(0x7090b8), sunInt: 0.0, hemiSky: C(0x182c4c), hemiGnd: C(0x090c12), hemiInt: 0.22, rimCol: C(0x4c6890), rimInt: 0.16,
+    fog: C(0x08101c), fogD: 0.0014, exp: 1.12, skyH: L(0.022, 0.045, 0.092), skyM: L(0.008, 0.020, 0.052), skyZ: L(0.002, 0.006, 0.022), haze: L(0.02, 0.036, 0.072), cldW: L(0.035, 0.052, 0.088), cldS: L(0.008, 0.012, 0.026), dusk: 1.6, stars: 1.0 },   // dusk past 1 darkens the harbour (scene.js water) and lifts the house lights
 ];
 
 const fromMood = (m, name, extra) => ({ name, sun: m.sun.clone(), sunCol: m.sunCol.clone(), sunInt: m.sunInt, hemiSky: m.hemiSky.clone(), hemiGnd: m.hemiGnd.clone(), hemiInt: m.hemiInt,
@@ -35,8 +35,8 @@ const MOODS_FALLBACK = {
     skyH: L(0.96, 0.93, 0.88), skyM: L(0.32, 0.62, 0.94), skyZ: L(0.12, 0.38, 0.78), haze: L(0.86, 0.90, 0.94), cldW: L(1.0, 0.98, 0.95), cldS: L(0.54, 0.60, 0.68), dusk: 0 },
   golden: { sun: V(0.76, 0.34, -0.55), sunCol: C(0xffcf96), sunInt: 3.45, hemiSky: C(0x99bfe8), hemiGnd: C(0x5c4732), hemiInt: 0.78, rimCol: C(0xffe4c2), rimInt: 0.78, fog: C(0xdecbb5), exp: 1.02,
     skyH: L(1.0, 0.84, 0.62), skyM: L(0.34, 0.58, 0.88), skyZ: L(0.11, 0.33, 0.70), haze: L(0.92, 0.85, 0.76), cldW: L(1.0, 0.93, 0.82), cldS: L(0.42, 0.42, 0.52), dusk: 0 },
-  dusk: { sun: V(0.84, 0.09, -0.53), sunCol: C(0xff8c5a), sunInt: 1.35, hemiSky: C(0x4a5e8f), hemiGnd: C(0x231a24), hemiInt: 0.52, rimCol: C(0x7c8cb8), rimInt: 0.42, fog: C(0x2a2434), exp: 1.08,
-    skyH: L(0.94, 0.44, 0.36), skyM: L(0.20, 0.24, 0.48), skyZ: L(0.05, 0.08, 0.22), haze: L(0.68, 0.38, 0.42), cldW: L(0.98, 0.56, 0.48), cldS: L(0.16, 0.14, 0.26), dusk: 1 },
+  dusk: { sun: V(0.84, 0.09, -0.53), sunCol: C(0xff9b4a), sunInt: 1.25, hemiSky: C(0x2e4e72), hemiGnd: C(0x1a1c22), hemiInt: 0.46, rimCol: C(0x5c7ea0), rimInt: 0.38, fog: C(0x101c28), exp: 1.06,
+    skyH: L(0.95, 0.56, 0.22), skyM: L(0.07, 0.16, 0.28), skyZ: L(0.015, 0.035, 0.095), haze: L(0.38, 0.32, 0.26), cldW: L(1.0, 0.72, 0.38), cldS: L(0.08, 0.12, 0.18), dusk: 1 },
 };
 
 export function createRig() {

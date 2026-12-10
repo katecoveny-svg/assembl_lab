@@ -29,11 +29,11 @@ const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)
 const fbm2 = (x, z, o = 4) => { let a = 0.5, s = 0; for (let i = 0; i < o; i++) { s += a * vnoise(x, z); x *= 2.03; z *= 2.03; a *= 0.5; } return s; };
 const smax = (a, b, k) => { const h = Math.min(1, Math.max(0, 0.5 + 0.5 * (b - a) / k)); return a + (b - a) * h + k * h * (1 - h) * 0.5; };
 
-// where the water meets the land, as a z for each x: a landing beach in front of the path, coves either side,
-// then the shore swings back toward the harbour beyond the garden
+// where the water meets the land, as a z for each x: a sheltering coastal bay with a landing beach in front of
+// the path and rising headlands sweeping outward on both flanks (never a floating island)
 export function shoreZ(x) {
   const ax = Math.abs(x);
-  return 33.4 - 3.3 * sstep(1.4, 7.2, ax) + 1.1 * sstep(7.2, 10.4, ax) - 12 * sstep(13, 24, ax)
+  return 33.4 - 2.6 * sstep(1.4, 7.2, ax) + 1.8 * sstep(7.2, 13.5, ax) + 5.5 * sstep(14.0, 28.0, ax)
     + 0.8 * fbm2(x * 0.19 + 3.7, 1.3, 3) + 0.32 * Math.sin(x * 0.83 + 0.6) + 0.5 * Math.sin(x * 0.37 - 1.1);
 }
 // the house scene's garden swales (hero/scene.js groundHeight, journey layout) without the old straight drop into the water
@@ -41,8 +41,9 @@ function baseSwale(x, z, drop) {
   let y = -0.35; const gz = Math.min(1, Math.max(0, (z - 7.8) / 5.2));
   y += gz * (Math.sin(x * 0.35 + z * 0.21) * 0.12 + Math.cos(z * 0.27 - x * 0.12) * 0.1);
   if (drop) y -= Math.max(0, (z - 27.0) * 0.42);
-  if (x < -12.5) y -= Math.min(5.2, (-12.5 - x) * 0.48);
-  if (x > 16.5) y -= Math.max(0, (x - 16.5) * 0.32);
+  // gentle coastal rise on outer cove shoulders instead of plunging into open sea on both sides
+  if (x < -14.5) y += Math.min(4.8, (-14.5 - x) * 0.22) * sstep(14, 26, z);
+  if (x > 16.5) y += Math.min(4.8, (x - 16.5) * 0.22) * sstep(14, 26, z);
   return y;
 }
 // the garden alone (no banks): beach, a low rise to the lawn, the shallows shelving off to the channel floor
@@ -50,20 +51,19 @@ function gardenOnly(x, z) {
   const d = shoreZ(x) - z, ax = Math.abs(x);
   let g;
   if (d >= 0) {
-    const land = WL + 0.04 + 0.32 * sstep(0, 3.4, d) + 0.05 * fbm2(x * 0.9, z * 0.9, 2) * sstep(0.6, 2.2, d);
+    const land = WL + 0.04 + 0.36 * sstep(0, 3.4, d) + 0.05 * fbm2(x * 0.9, z * 0.9, 2) * sstep(0.6, 2.2, d);
     g = land + (baseSwale(x, z, false) - land) * sstep(3.5, 10, d);
   } else {
     const e = -d;
     g = Math.max(-3.2, WL + 0.04 - 0.17 * e - 0.05 * e * e + 0.06 * fbm2(x * 0.6, z * 0.6, 2) * sstep(0, 1.2, e));
   }
-  // beyond the garden's width the house world's own falls to the harbour hold
-  return g + (baseSwale(x, z, true) - g) * sstep(11, 16, ax);
+  return g + (baseSwale(x, z, true) - g) * sstep(16, 24, ax);
 }
-// the inlet banks (world/inlet.js bankRaw) ease down toward the house: full height from z 34, gone by z 25
-const bankFade = (z) => (1 - sstep(24, 41, z)) * 14;
+// the inlet banks (world/inlet.js bankRaw) sweep continuously down into the cove shoulders so land frames both sides
+const bankFade = (z) => (1 - sstep(16, 36, z)) * 9.5;
 export function arrivalGround(x, z, bankRaw) {
   const g = gardenOnly(x, z), b = bankRaw(x, z) - bankFade(z);
-  return smax(g, b, 1.4);
+  return smax(g, b, 1.8);
 }
 // how much of a point is garden (1) rather than the bush bank (0), for the colour
 export function gardenWeight(x, z, bankRaw) {
