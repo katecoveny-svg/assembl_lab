@@ -1,0 +1,1013 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Interior Lighting Studio · assembl.</title>
+  <style>
+    :root {
+      --bg: #0b0c0c;
+      --surface: rgba(16, 17, 17, 0.72);
+      --surface-strong: rgba(20, 21, 21, 0.88);
+      --border: rgba(255, 255, 255, 0.11);
+      --border-strong: rgba(255, 255, 255, 0.22);
+      --text: #f3f1ec;
+      --muted: rgba(243, 241, 236, 0.62);
+      --warm: #f2c882;
+      --warm-glow: rgba(242, 200, 130, 0.28);
+      --warm-deep: #d59a4b;
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Inter, Helvetica, Arial, sans-serif;
+      --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Full-bleed stage */
+    .stage-wrap {
+      position: fixed; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: #070808;
+    }
+    .stage {
+      position: relative;
+      width: 100%; height: 100%;
+      max-width: 177.78vh;
+      max-height: 56.25vw;
+      overflow: hidden;
+      background: #0c0d0d;
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.75);
+    }
+    @media (max-aspect-ratio: 16/9) {
+      .stage { max-width: 100vw; max-height: 100vh; }
+    }
+    canvas#gl {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    /* Subtle top & bottom vignettes for legible UI */
+    .vignette-top, .vignette-bot {
+      position: absolute; left: 0; right: 0; pointer-events: none; z-index: 4;
+    }
+    .vignette-top {
+      top: 0; height: 120px;
+      background: linear-gradient(to bottom, rgba(6, 7, 7, 0.68), transparent);
+    }
+    .vignette-bot {
+      bottom: 0; height: 170px;
+      background: linear-gradient(to top, rgba(6, 7, 7, 0.82), transparent);
+    }
+
+    /* Top bar */
+    .topbar {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      left: max(16px, env(safe-area-inset-left));
+      right: max(16px, env(safe-area-inset-right));
+      z-index: 20;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+    .topbar > * { pointer-events: auto; }
+
+    .brand {
+      display: flex; align-items: baseline; gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .brand .word {
+      font-weight: 600; font-size: 15px; letter-spacing: -0.02em; color: var(--text);
+    }
+    .brand .title {
+      font-family: var(--serif); font-style: italic; font-size: 14px; color: var(--muted);
+    }
+
+    /* Room switcher */
+    .room-tabs {
+      display: flex; align-items: center; gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .room-tab {
+      appearance: none; border: 0; background: transparent;
+      color: var(--muted);
+      font-family: var(--sans); font-size: 12.5px; font-weight: 500;
+      padding: 7px 14px; border-radius: 999px;
+      cursor: pointer; transition: color .2s, background .2s;
+      white-space: nowrap;
+    }
+    .room-tab:hover { color: var(--text); }
+    .room-tab.active {
+      background: rgba(243, 241, 236, 0.14);
+      color: var(--text);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+    }
+
+    /* Right utility buttons */
+    .utils {
+      display: flex; align-items: center; gap: 8px;
+    }
+    .icon-pill {
+      appearance: none;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--sans); font-size: 12px; font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      transition: color .2s, border-color .2s, background .2s;
+    }
+    .icon-pill:hover { color: var(--text); border-color: var(--border-strong); }
+    .icon-pill.active { color: var(--warm); border-color: rgba(242, 200, 130, 0.4); }
+    .icon-pill svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+
+    /* Interactive hotspots directly on the room */
+    .hotspots {
+      position: absolute; inset: 0; z-index: 8; pointer-events: none;
+    }
+    .hotspots.hidden { opacity: 0; pointer-events: none; }
+    .hotspot {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      border: 0; background: transparent;
+      cursor: pointer; pointer-events: auto;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform .2s ease;
+    }
+    .hotspot:hover { transform: translate(-50%, -50%) scale(1.1); }
+    .hotspot .ring {
+      width: 18px; height: 18px; border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.52);
+      background: rgba(12, 13, 13, 0.42);
+      box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.18);
+      transition: all .28s ease;
+    }
+    .hotspot.on .ring {
+      border-color: var(--warm);
+      background: rgba(242, 200, 130, 0.32);
+      box-shadow: 0 0 18px rgba(242, 200, 130, 0.7), 0 0 0 4px rgba(242, 200, 130, 0.14);
+    }
+    .hotspot .tag {
+      position: absolute; top: 36px; left: 50%; transform: translateX(-50%);
+      padding: 4px 9px; border-radius: 999px;
+      background: rgba(10, 11, 11, 0.78);
+      border: 1px solid var(--border);
+      color: var(--text); font-size: 11px; font-weight: 500;
+      white-space: nowrap; opacity: 0; pointer-events: none;
+      transition: opacity .2s ease, transform .2s ease;
+      backdrop-filter: blur(10px);
+    }
+    .hotspot:hover .tag, .hotspot:focus-visible .tag { opacity: 1; transform: translateX(-50%) translateY(2px); }
+
+    /* Bottom controls stack */
+    .bottom-stack {
+      position: fixed;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      left: 50%; transform: translateX(-50%);
+      z-index: 20;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      width: min(94vw, 620px);
+      pointer-events: none;
+    }
+    .bottom-stack > * { pointer-events: auto; }
+
+    /* Scene preset pills */
+    .presets {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center;
+    }
+    .preset-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(14, 15, 15, 0.56);
+      color: var(--muted);
+      font-family: var(--sans); font-size: 11.5px; font-weight: 500;
+      padding: 5px 11px; border-radius: 999px;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: all .2s;
+    }
+    .preset-btn:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.24); }
+    .preset-btn.active {
+      color: var(--warm);
+      border-color: rgba(242, 200, 130, 0.45);
+      background: rgba(242, 200, 130, 0.12);
+    }
+
+    /* Nocturne-inspired floating lamp dock */
+    .dock {
+      display: flex; align-items: center; gap: 6px;
+      padding: 7px 8px;
+      border-radius: 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    .lamp-btn {
+      position: relative;
+      appearance: none; border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      min-width: 78px;
+      padding: 9px 10px 8px;
+      border-radius: 15px;
+      cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      transition: all .22s ease;
+    }
+    .lamp-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+    .lamp-btn.on {
+      background: rgba(242, 200, 130, 0.13);
+      border-color: rgba(242, 200, 130, 0.36);
+      color: var(--text);
+    }
+    .lamp-btn svg {
+      width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.5;
+      transition: color .22s, filter .22s;
+    }
+    .lamp-btn.on svg {
+      color: var(--warm);
+      filter: drop-shadow(0 0 8px rgba(242, 200, 130, 0.55));
+    }
+    .lamp-btn .name {
+      font-size: 11px; font-weight: 500; letter-spacing: 0.01em;
+    }
+    .lamp-btn .pct {
+      font-family: var(--mono); font-size: 9.5px; color: var(--muted);
+      opacity: 0.85;
+    }
+    .lamp-btn.on .pct { color: var(--warm); }
+
+    .dock-sep {
+      width: 1px; height: 34px; background: var(--border); margin: 0 3px;
+    }
+    .master-btn {
+      appearance: none; border: 1px solid var(--border);
+      width: 44px; height: 44px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .25s ease;
+      flex-shrink: 0;
+    }
+    .master-btn:hover { color: var(--text); border-color: var(--border-strong); }
+    .master-btn.on {
+      background: radial-gradient(circle at 35% 30%, #fae0ad, #d89b49);
+      border-color: rgba(255, 232, 185, 0.7);
+      color: #16130e;
+      box-shadow: 0 0 24px rgba(242, 200, 130, 0.5);
+    }
+    .master-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+    /* Dimmer panel (collapsible) */
+    .dimmer-drawer {
+      width: min(92vw, 440px);
+      padding: 12px 16px;
+      border-radius: 18px;
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      display: none; flex-direction: column; gap: 10px;
+    }
+    .dimmer-drawer.open { display: flex; }
+    .dim-row {
+      display: grid; grid-template-columns: 104px 1fr 38px; align-items: center; gap: 10px;
+      font-size: 12px;
+    }
+    .dim-row label { color: var(--muted); font-weight: 500; }
+    .dim-row .val { font-family: var(--mono); font-size: 11px; color: var(--warm); text-align: right; }
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none;
+      width: 100%; height: 4px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14); outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 15px; height: 15px; border-radius: 50%;
+      background: var(--warm); border: 2px solid #141414;
+      box-shadow: 0 0 10px rgba(242, 200, 130, 0.55);
+      cursor: pointer;
+    }
+
+    /* Asset loader modal (for dropping local passes when testing offline) */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 40;
+      background: rgba(4, 5, 5, 0.72);
+      backdrop-filter: blur(10px);
+      display: none; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: min(560px, 94vw);
+      max-height: 86vh; overflow-y: auto;
+      background: #121313;
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 22px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .modal h2 { font-size: 16px; font-weight: 600; }
+    .modal p { font-size: 13px; line-height: 1.5; color: var(--muted); }
+    .slot-list { display: flex; flex-direction: column; gap: 8px; }
+    .slot-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+    .slot-row .status { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .slot-row .status.ok { color: #8ad6a0; }
+    .slot-row input[type="file"] { font-size: 11px; max-width: 190px; color: var(--muted); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+    /* Room subtitle pill (bottom-left on desktop) */
+    .room-caption {
+      position: fixed;
+      left: max(18px, env(safe-area-inset-left));
+      bottom: max(22px, env(safe-area-inset-bottom));
+      z-index: 15;
+      pointer-events: none;
+    }
+    .room-caption .eyebrow {
+      font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--warm); opacity: 0.85;
+    }
+    .room-caption .sub {
+      font-size: 12px; color: var(--muted); margin-top: 2px;
+    }
+
+    @media (max-width: 780px) {
+      .topbar { flex-wrap: wrap; }
+      .brand .title { display: none; }
+      .room-tabs { order: 3; width: 100%; justify-content: space-between; }
+      .room-tab { flex: 1; text-align: center; padding: 7px 8px; font-size: 12px; }
+      .lamp-btn { min-width: 62px; padding: 8px 6px 7px; }
+      .lamp-btn .name { font-size: 10px; }
+      .room-caption { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="word">assembl.</span>
+      <span class="title">Nocturne Lighting Study</span>
+    </div>
+
+    <nav class="room-tabs" id="roomTabs" aria-label="Interiors"></nav>
+
+    <div class="utils">
+      <button class="icon-pill" id="btnDimmer" type="button" title="Fine dimming sliders">
+        <svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>
+        <span>Dim</span>
+      </button>
+      <button class="icon-pill active" id="btnHotspots" type="button" title="Toggle in-room hotspots (H)">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/></svg>
+        <span>Pins</span>
+      </button>
+      <button class="icon-pill active" id="btnSound" type="button" title="Switch audio">
+        <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+      </button>
+      <button class="icon-pill" id="btnAssets" type="button" title="Load local light pass images">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span>Passes</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="stage-wrap">
+    <div class="stage" id="stage">
+      <canvas id="gl"></canvas>
+      <div class="vignette-top"></div>
+      <div class="vignette-bot"></div>
+      <div class="hotspots" id="hotspots"></div>
+    </div>
+  </main>
+
+  <aside class="room-caption" id="roomCaption">
+    <div class="eyebrow" id="capEyebrow"></div>
+    <div class="sub" id="capSub"></div>
+  </aside>
+
+  <section class="bottom-stack">
+    <div class="dimmer-drawer" id="dimmerDrawer"></div>
+    <div class="presets" id="presets"></div>
+    <div class="dock" id="dock"></div>
+  </section>
+
+  <div class="modal-backdrop" id="assetModal" role="dialog" aria-modal="true" aria-label="Load light passes">
+    <div class="modal">
+      <h2 id="modalTitle">Load Light Passes</h2>
+      <p>Drop or select the 5 pixel-locked images for this interior (1 base all-off photo + 4 single-fixture passes). When hosted, files are loaded automatically from <code>./assets/lighting/&lt;room&gt;/</code>.</p>
+      <div class="slot-list" id="slotList"></div>
+      <div class="modal-actions">
+        <button class="icon-pill" id="btnCloseModal" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const ICONS = {
+        linear: '<svg viewBox="0 0 24 24"><line x1="8" y1="3" x2="8" y2="11"/><line x1="16" y1="3" x2="16" y2="11"/><rect x="4" y="11" width="16" height="3" rx="1.5"/><path d="M7 17l-1 3M12 17v3M17 17l1 3" opacity="0.65"/></svg>',
+        strip: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="3" rx="1.5"/><path d="M6 12v4M12 12v6M18 12v4" opacity="0.7"/></svg>',
+        floor: '<svg viewBox="0 0 24 24"><path d="M12 20V8"/><path d="M8 20h8"/><path d="M9 8h6l-1.5-4h-3z"/></svg>',
+        fire: '<svg viewBox="0 0 24 24"><path d="M12 3c2.5 3.5 5 6 5 10a5 5 0 0 1-10 0c0-2.5 1.2-4.5 2.5-6 0 1.8 1 2.8 1.8 3.2C11.2 7.5 11.4 5 12 3z"/></svg>',
+        arc: '<svg viewBox="0 0 24 24"><path d="M6 20V11a6 6 0 0 1 12 0"/><path d="M4 20h5"/><path d="M15 11h6a3 3 0 0 1-6 0z"/></svg>',
+        pendant: '<svg viewBox="0 0 24 24"><line x1="12" y1="3" x2="12" y2="9"/><rect x="9" y="9" width="6" height="9" rx="3"/></svg>',
+        sconce: '<svg viewBox="0 0 24 24"><rect x="9" y="8" width="6" height="8" rx="1.2"/><path d="M9 8L7 4h10l-2 4M9 16l-2 4h10l-2-4" opacity="0.7"/></svg>',
+        globe: '<svg viewBox="0 0 24 24"><rect x="7" y="6" width="10" height="12" rx="5"/><line x1="12" y1="12" x2="12" y2="18"/><line x1="8" y1="20" x2="16" y2="20"/></svg>',
+        ceramic: '<svg viewBox="0 0 24 24"><line x1="12" y1="3" x2="12" y2="8"/><path d="M9 11a3 3 0 0 1 6 0l2 6H7l2-6z"/></svg>',
+        cove: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="16" x2="17" y2="16"/></svg>',
+        uplight: '<svg viewBox="0 0 24 24"><rect x="9" y="13" width="6" height="7" rx="1.5"/><path d="M12 10V4M8 10L6 6M16 10l2-4" opacity="0.7"/></svg>',
+        mirror: '<svg viewBox="0 0 24 24"><circle cx="13" cy="12" r="6"/><line x1="4" y1="9" x2="4" y2="15"/></svg>',
+        power: '<svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg>'
+      };
+
+      const ROOMS = [
+        {
+          id: 'waiheke',
+          tab: 'Waiheke Pavilion',
+          eyebrow: '01 · WAIHEKE PAVILION',
+          sub: 'Living & kitchen · Waitematā dusk · 4 additive zones',
+          baseFile: 'base',
+          lights: [
+            { id: 'pendant', label: 'Island', full: 'Brass Island Pendant', icon: 'linear', x: 26, y: 36, color: [1.0, 0.87, 0.68], fallbackR: 0.34 },
+            { id: 'joinery', label: 'Joinery', full: 'Kitchen Joinery Strip', icon: 'strip', x: 8.5, y: 49, color: [1.0, 0.85, 0.64], fallbackR: 0.24 },
+            { id: 'floor', label: 'Reading', full: 'Sofa Floor Lamp', icon: 'floor', x: 68, y: 51, color: [1.0, 0.86, 0.66], fallbackR: 0.28 },
+            { id: 'fireplace', label: 'Hearth', full: 'Basalt Wood Fire', icon: 'fire', x: 89, y: 61, color: [1.0, 0.66, 0.36], fallbackR: 0.32, flicker: true }
+          ],
+          presets: [
+            { name: 'Blue Hour', vals: [0, 0.55, 0, 0.85] },
+            { name: 'Dinner', vals: [1, 0.85, 0.45, 0.9] },
+            { name: 'Fireside', vals: [0, 0, 0.65, 1] },
+            { name: 'Full House', vals: [1, 1, 1, 1] },
+            { name: 'All Off', vals: [0, 0, 0, 0] }
+          ],
+          initial: [0.85, 0.65, 0.0, 1.0]
+        },
+        {
+          id: 'nocturne',
+          tab: 'Nocturne Lounge',
+          eyebrow: '02 · NOCTURNE LOUNGE',
+          sub: 'Honed charcoal slate & fluted timber · 4 additive zones',
+          baseFile: 'base',
+          lights: [
+            { id: 'arc', label: 'Arc', full: 'Brushed Brass Arc Lamp', icon: 'arc', x: 26.5, y: 36, color: [1.0, 0.86, 0.65], fallbackR: 0.34 },
+            { id: 'pendant', label: 'Alabaster', full: 'Carved Alabaster Pendant', icon: 'pendant', x: 52, y: 42, color: [1.0, 0.84, 0.62], fallbackR: 0.26 },
+            { id: 'sconce', label: 'Applique', full: 'Stone Pier Sconce', icon: 'sconce', x: 86, y: 36, color: [1.0, 0.87, 0.66], fallbackR: 0.25 },
+            { id: 'globe', label: 'Globe', full: 'Smoked Glass Table Globe', icon: 'globe', x: 82, y: 65, color: [1.0, 0.72, 0.42], fallbackR: 0.25 }
+          ],
+          presets: [
+            { name: 'Nocturne', vals: [0.9, 0, 0.8, 1] },
+            { name: 'Conversation', vals: [0.85, 0.95, 0.55, 0.75] },
+            { name: 'Gallery', vals: [1, 0.4, 1, 0] },
+            { name: 'Full Glow', vals: [1, 1, 1, 1] },
+            { name: 'All Off', vals: [0, 0, 0, 0] }
+          ],
+          initial: [1.0, 0.0, 0.9, 1.0]
+        },
+        {
+          id: 'retreat',
+          tab: 'Coastal Retreat',
+          eyebrow: '03 · COASTAL RETREAT',
+          sub: 'Cedar bedroom & honed travertine ensuite · 4 additive zones',
+          baseFile: 'base',
+          lights: [
+            { id: 'pendant', label: 'Bedside', full: 'Ceramic Bedside Pendant', icon: 'ceramic', x: 8.5, y: 51, color: [1.0, 0.86, 0.66], fallbackR: 0.26 },
+            { id: 'cove', label: 'Cedar Cove', full: 'Headboard Cove LED', icon: 'cove', x: 24, y: 29, color: [1.0, 0.82, 0.58], fallbackR: 0.34 },
+            { id: 'uplight', label: 'Uplight', full: 'Bronze Palm Uplight', icon: 'uplight', x: 71, y: 78, color: [1.0, 0.83, 0.60], fallbackR: 0.30 },
+            { id: 'ensuite', label: 'Ensuite', full: 'Travertine Mirror Halo', icon: 'mirror', x: 89, y: 43, color: [1.0, 0.87, 0.68], fallbackR: 0.30 }
+          ],
+          presets: [
+            { name: 'Wind Down', vals: [0, 0.85, 0.75, 0.45] },
+            { name: 'Reading', vals: [1, 0.45, 0, 0] },
+            { name: 'Spa Night', vals: [0, 0.4, 0.85, 1] },
+            { name: 'Full Suite', vals: [1, 1, 1, 1] },
+            { name: 'All Off', vals: [0, 0, 0, 0] }
+          ],
+          initial: [0.0, 0.9, 0.8, 0.95]
+        }
+      ];
+
+      // State per room
+      const roomState = {};
+      for (const r of ROOMS) {
+        roomState[r.id] = {
+          target: [...r.initial],
+          current: [0, 0, 0, 0],
+          images: { base: null, passes: [null, null, null, null] },
+          loaded: false,
+          hasPhotos: false
+        };
+      }
+      let activeRoomIdx = 0;
+      let soundOn = true;
+      let hotspotsOn = true;
+      let dimmerOpen = false;
+      let audioCtx = null;
+
+      function playClick(on) {
+        if (!soundOn) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(on ? 520 : 340, now);
+          osc.frequency.exponentialRampToValueAtTime(on ? 190 : 140, now + 0.035);
+          gain.gain.setValueAtTime(0.065, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.042);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.045);
+        } catch (_) {}
+      }
+
+      // WebGL2 Linear Additive Light Pass Engine
+      const canvas = document.getElementById('gl');
+      const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+      let glProg = null, glVao = null, glTextures = [], glUniforms = {};
+
+      function initGL() {
+        if (!gl) return;
+        const vsSrc = `#version 300 es
+          out vec2 vUv;
+          void main() {
+            vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+            vUv = vec2(p.x, 1.0 - p.y);
+            gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+          }`;
+        const fsSrc = `#version 300 es
+          precision highp float;
+          in vec2 vUv;
+          out vec4 outCol;
+          uniform sampler2D uBase;
+          uniform sampler2D uL0;
+          uniform sampler2D uL1;
+          uniform sampler2D uL2;
+          uniform sampler2D uL3;
+          uniform vec4 uWeights;
+          uniform vec4 uHasPass;
+          uniform float uHasBase;
+          uniform float uTime;
+          uniform vec2 uPos0; uniform vec2 uPos1; uniform vec2 uPos2; uniform vec2 uPos3;
+          uniform vec3 uCol0; uniform vec3 uCol1; uniform vec3 uCol2; uniform vec3 uCol3;
+          uniform vec2 uAspect;
+
+          vec3 toLin(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
+          vec3 toSrgb(vec3 c) { return pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)); }
+
+          // Soft architectural highlight roll-off so overlapping light pools stay photographic
+          vec3 softRoll(vec3 x) {
+            return x / (vec3(1.0) + max(vec3(0.0), x - vec3(0.75)) * 0.52);
+          }
+
+          float falloff(vec2 uv, vec2 pos, float rad) {
+            vec2 d = (uv - pos) * uAspect;
+            float dist = length(d);
+            float core = exp(-dist * dist / (rad * rad * 0.12));
+            float wash = exp(-dist / (rad * 0.85));
+            return core * 0.65 + wash * 0.45;
+          }
+
+          void main() {
+            if (uHasBase > 0.5) {
+              vec3 bLin = toLin(texture(uBase, vUv).rgb);
+              vec3 acc = bLin;
+              if (uHasPass.x > 0.5 && uWeights.x > 0.001) {
+                vec3 d0 = max(vec3(0.0), toLin(texture(uL0, vUv).rgb) - bLin);
+                acc += d0 * uWeights.x;
+              }
+              if (uHasPass.y > 0.5 && uWeights.y > 0.001) {
+                vec3 d1 = max(vec3(0.0), toLin(texture(uL1, vUv).rgb) - bLin);
+                acc += d1 * uWeights.y;
+              }
+              if (uHasPass.z > 0.5 && uWeights.z > 0.001) {
+                vec3 d2 = max(vec3(0.0), toLin(texture(uL2, vUv).rgb) - bLin);
+                acc += d2 * uWeights.z;
+              }
+              if (uHasPass.w > 0.5 && uWeights.w > 0.001) {
+                vec3 d3 = max(vec3(0.0), toLin(texture(uL3, vUv).rgb) - bLin);
+                acc += d3 * uWeights.w;
+              }
+              outCol = vec4(toSrgb(softRoll(acc)), 1.0);
+              return;
+            }
+
+            // Clean architectural procedural fallback when pass images are not loaded yet
+            float wall = smoothstep(0.0, 1.0, 1.0 - vUv.y * 0.55);
+            float slats = 0.92 + 0.08 * sin(vUv.x * 260.0);
+            vec3 baseCol = vec3(0.028, 0.032, 0.038) * wall * slats;
+            baseCol += vec3(0.015, 0.025, 0.042) * smoothstep(0.25, 0.78, vUv.x) * smoothstep(0.75, 0.15, vUv.y);
+            vec3 acc = baseCol;
+            acc += uCol0 * falloff(vUv, uPos0, 0.42) * uWeights.x * 0.58;
+            acc += uCol1 * falloff(vUv, uPos1, 0.36) * uWeights.y * 0.54;
+            acc += uCol2 * falloff(vUv, uPos2, 0.38) * uWeights.z * 0.54;
+            acc += uCol3 * falloff(vUv, uPos3, 0.40) * uWeights.w * 0.62;
+            outCol = vec4(toSrgb(softRoll(acc)), 1.0);
+          }`;
+
+        const compile = (type, src) => {
+          const s = gl.createShader(type);
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          return s;
+        };
+        glProg = gl.createProgram();
+        gl.attachShader(glProg, compile(gl.VERTEX_SHADER, vsSrc));
+        gl.attachShader(glProg, compile(gl.FRAGMENT_SHADER, fsSrc));
+        gl.linkProgram(glProg);
+        glVao = gl.createVertexArray();
+
+        for (let i = 0; i < 5; i++) {
+          const t = gl.createTexture();
+          gl.activeTexture(gl.TEXTURE0 + i);
+          gl.bindTexture(gl.TEXTURE_2D, t);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([8, 9, 10, 255]));
+          glTextures.push(t);
+        }
+
+        const names = ['uBase', 'uL0', 'uL1', 'uL2', 'uL3', 'uWeights', 'uHasPass', 'uHasBase', 'uTime', 'uPos0', 'uPos1', 'uPos2', 'uPos3', 'uCol0', 'uCol1', 'uCol2', 'uCol3', 'uAspect'];
+        for (const n of names) glUniforms[n] = gl.getUniformLocation(glProg, n);
+      }
+
+      function uploadRoomTextures(roomId) {
+        if (!gl) return;
+        const st = roomState[roomId];
+        const slots = [st.images.base, ...st.images.passes];
+        slots.forEach((img, i) => {
+          gl.activeTexture(gl.TEXTURE0 + i);
+          gl.bindTexture(gl.TEXTURE_2D, glTextures[i]);
+          if (img && img.complete && img.naturalWidth > 0) {
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+          } else {
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([8, 9, 10, 255]));
+          }
+        });
+      }
+
+      function tryLoadImage(urls) {
+        return new Promise((resolve) => {
+          let i = 0;
+          const next = () => {
+            if (i >= urls.length) return resolve(null);
+            const im = new Image();
+            im.decoding = 'async';
+            im.onload = () => resolve(im);
+            im.onerror = () => { i++; next(); };
+            im.src = urls[i];
+          };
+          next();
+        });
+      }
+
+      async function autoLoadRoom(room) {
+        const st = roomState[room.id];
+        if (st.loaded) return;
+        st.loaded = true;
+        const basePath = `./assets/lighting/${room.id}/`;
+        const baseImg = await tryLoadImage([`${basePath}base.jpg`, `${basePath}base.webp`, `${basePath}base.png`]);
+        if (baseImg) {
+          st.images.base = baseImg;
+          st.hasPhotos = true;
+        }
+        await Promise.all(room.lights.map(async (l, idx) => {
+          const im = await tryLoadImage([`${basePath}${l.id}.jpg`, `${basePath}${l.id}.webp`, `${basePath}${l.id}.png`]);
+          if (im) st.images.passes[idx] = im;
+        }));
+        if (ROOMS[activeRoomIdx].id === room.id) uploadRoomTextures(room.id);
+      }
+
+      // UI builders
+      const roomTabsEl = document.getElementById('roomTabs');
+      const hotspotsEl = document.getElementById('hotspots');
+      const presetsEl = document.getElementById('presets');
+      const dockEl = document.getElementById('dock');
+      const dimmerEl = document.getElementById('dimmerDrawer');
+      const capEyebrow = document.getElementById('capEyebrow');
+      const capSub = document.getElementById('capSub');
+
+      function renderTabs() {
+        roomTabsEl.innerHTML = ROOMS.map((r, i) =>
+          `<button class="room-tab${i === activeRoomIdx ? ' active' : ''}" type="button" data-room="${i}">${r.tab}</button>`
+        ).join('');
+        roomTabsEl.querySelectorAll('.room-tab').forEach((b) => {
+          b.addEventListener('click', () => selectRoom(Number(b.dataset.room)));
+        });
+      }
+
+      function renderRoomUI() {
+        const room = ROOMS[activeRoomIdx];
+        const st = roomState[room.id];
+        capEyebrow.textContent = room.eyebrow;
+        capSub.textContent = room.sub;
+
+        hotspotsEl.innerHTML = room.lights.map((l, i) => `
+          <button class="hotspot${st.target[i] > 0.02 ? ' on' : ''}" type="button"
+            style="left:${l.x}%;top:${l.y}%" data-idx="${i}" aria-label="Toggle ${l.full}">
+            <span class="ring"></span>
+            <span class="tag">${l.full}</span>
+          </button>`).join('');
+        hotspotsEl.querySelectorAll('.hotspot').forEach((h) => {
+          h.addEventListener('click', () => toggleLight(Number(h.dataset.idx)));
+        });
+
+        presetsEl.innerHTML = room.presets.map((p, i) =>
+          `<button class="preset-btn" type="button" data-preset="${i}">${p.name}</button>`
+        ).join('');
+        presetsEl.querySelectorAll('.preset-btn').forEach((b) => {
+          b.addEventListener('click', () => applyPreset(Number(b.dataset.preset)));
+        });
+
+        const anyOn = st.target.some((v) => v > 0.02);
+        dockEl.innerHTML = room.lights.map((l, i) => `
+          <button class="lamp-btn${st.target[i] > 0.02 ? ' on' : ''}" type="button" data-idx="${i}" title="${l.full} (key ${i + 1})">
+            ${ICONS[l.icon]}
+            <span class="name">${l.label}</span>
+            <span class="pct" data-pct="${i}">${Math.round(st.target[i] * 100)}%</span>
+          </button>`).join('') + `
+          <div class="dock-sep"></div>
+          <button class="master-btn${anyOn ? ' on' : ''}" type="button" id="masterBtn" title="Master switch (key 0)" aria-label="Master power">
+            ${ICONS.power}
+          </button>`;
+
+        dockEl.querySelectorAll('.lamp-btn').forEach((b) => {
+          b.addEventListener('click', () => toggleLight(Number(b.dataset.idx)));
+        });
+        document.getElementById('masterBtn').addEventListener('click', toggleMaster);
+
+        dimmerEl.innerHTML = room.lights.map((l, i) => `
+          <div class="dim-row">
+            <label for="dim-${i}">${l.label}</label>
+            <input id="dim-${i}" type="range" min="0" max="100" value="${Math.round(st.target[i] * 100)}" data-idx="${i}" />
+            <span class="val" data-dimval="${i}">${Math.round(st.target[i] * 100)}%</span>
+          </div>`).join('');
+        dimmerEl.querySelectorAll('input[type="range"]').forEach((inp) => {
+          inp.addEventListener('input', () => {
+            const idx = Number(inp.dataset.idx);
+            st.target[idx] = Number(inp.value) / 100;
+            syncControls();
+          });
+        });
+
+        syncControls();
+      }
+
+      function syncControls() {
+        const room = ROOMS[activeRoomIdx];
+        const st = roomState[room.id];
+        const anyOn = st.target.some((v) => v > 0.02);
+
+        dockEl.querySelectorAll('.lamp-btn').forEach((b, i) => {
+          const on = st.target[i] > 0.02;
+          b.classList.toggle('on', on);
+          const pct = b.querySelector(`[data-pct="${i}"]`);
+          if (pct) pct.textContent = `${Math.round(st.target[i] * 100)}%`;
+        });
+        hotspotsEl.querySelectorAll('.hotspot').forEach((h, i) => {
+          h.classList.toggle('on', st.target[i] > 0.02);
+        });
+        const mb = document.getElementById('masterBtn');
+        if (mb) mb.classList.toggle('on', anyOn);
+
+        dimmerEl.querySelectorAll('input[type="range"]').forEach((inp, i) => {
+          inp.value = String(Math.round(st.target[i] * 100));
+          const val = dimmerEl.querySelector(`[data-dimval="${i}"]`);
+          if (val) val.textContent = `${Math.round(st.target[i] * 100)}%`;
+        });
+
+        presetsEl.querySelectorAll('.preset-btn').forEach((b, pi) => {
+          const pv = room.presets[pi].vals;
+          const match = pv.every((v, i) => Math.abs(v - st.target[i]) < 0.04);
+          b.classList.toggle('active', match);
+        });
+      }
+
+      function toggleLight(idx) {
+        const st = roomState[ROOMS[activeRoomIdx].id];
+        const turnOn = st.target[idx] < 0.05;
+        st.target[idx] = turnOn ? 1.0 : 0.0;
+        playClick(turnOn);
+        syncControls();
+      }
+
+      function toggleMaster() {
+        const st = roomState[ROOMS[activeRoomIdx].id];
+        const anyOn = st.target.some((v) => v > 0.02);
+        st.target = anyOn ? [0, 0, 0, 0] : [1, 1, 1, 1];
+        playClick(!anyOn);
+        syncControls();
+      }
+
+      function applyPreset(idx) {
+        const room = ROOMS[activeRoomIdx];
+        const st = roomState[room.id];
+        st.target = [...room.presets[idx].vals];
+        playClick(st.target.some((v) => v > 0.02));
+        syncControls();
+      }
+
+      function selectRoom(idx) {
+        activeRoomIdx = (idx + ROOMS.length) % ROOMS.length;
+        const room = ROOMS[activeRoomIdx];
+        renderTabs();
+        renderRoomUI();
+        autoLoadRoom(room);
+        uploadRoomTextures(room.id);
+      }
+
+      // Utility buttons
+      document.getElementById('btnDimmer').addEventListener('click', (e) => {
+        dimmerOpen = !dimmerOpen;
+        dimmerEl.classList.toggle('open', dimmerOpen);
+        e.currentTarget.classList.toggle('active', dimmerOpen);
+      });
+      document.getElementById('btnHotspots').addEventListener('click', (e) => {
+        hotspotsOn = !hotspotsOn;
+        hotspotsEl.classList.toggle('hidden', !hotspotsOn);
+        e.currentTarget.classList.toggle('active', hotspotsOn);
+      });
+      document.getElementById('btnSound').addEventListener('click', (e) => {
+        soundOn = !soundOn;
+        e.currentTarget.classList.toggle('active', soundOn);
+      });
+
+      // Local asset loader modal
+      const assetModal = document.getElementById('assetModal');
+      const slotList = document.getElementById('slotList');
+      const modalTitle = document.getElementById('modalTitle');
+
+      function openAssetModal() {
+        const room = ROOMS[activeRoomIdx];
+        const st = roomState[room.id];
+        modalTitle.textContent = `Load Light Passes · ${room.tab}`;
+        const rows = [
+          { key: 'base', label: 'Base (All Lights Off)', ok: !!st.images.base },
+          ...room.lights.map((l, i) => ({ key: String(i), label: `${i + 1}. ${l.full}`, ok: !!st.images.passes[i] }))
+        ];
+        slotList.innerHTML = rows.map((row) => `
+          <div class="slot-row">
+            <div>
+              <div>${row.label}</div>
+              <div class="status${row.ok ? ' ok' : ''}" data-status="${row.key}">${row.ok ? 'Loaded' : 'Waiting for image'}</div>
+            </div>
+            <input type="file" accept="image/*" data-slot="${row.key}" />
+          </div>`).join('');
+
+        slotList.querySelectorAll('input[type="file"]').forEach((inp) => {
+          inp.addEventListener('change', () => {
+            const file = inp.files && inp.files[0];
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            const im = new Image();
+            im.onload = () => {
+              const slot = inp.dataset.slot;
+              if (slot === 'base') { st.images.base = im; st.hasPhotos = true; }
+              else { st.images.passes[Number(slot)] = im; }
+              uploadRoomTextures(room.id);
+              const badge = slotList.querySelector(`[data-status="${slot}"]`);
+              if (badge) { badge.textContent = 'Loaded'; badge.classList.add('ok'); }
+            };
+            im.src = url;
+          });
+        });
+        assetModal.classList.add('open');
+      }
+      document.getElementById('btnAssets').addEventListener('click', openAssetModal);
+      document.getElementById('btnCloseModal').addEventListener('click', () => assetModal.classList.remove('open'));
+      assetModal.addEventListener('click', (e) => { if (e.target === assetModal) assetModal.classList.remove('open'); });
+
+      // Keyboard shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (assetModal.classList.contains('open')) {
+          if (e.key === 'Escape') assetModal.classList.remove('open');
+          return;
+        }
+        if (e.key >= '1' && e.key <= '4') toggleLight(Number(e.key) - 1);
+        else if (e.key === '0') toggleMaster();
+        else if (e.key === 'ArrowRight') selectRoom(activeRoomIdx + 1);
+        else if (e.key === 'ArrowLeft') selectRoom(activeRoomIdx - 1);
+        else if (e.key.toLowerCase() === 'h') document.getElementById('btnHotspots').click();
+      });
+
+      // Resize & animation loop
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(2, Math.round(rect.width * dpr));
+        const h = Math.max(2, Math.round(rect.height * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w; canvas.height = h;
+          if (gl) gl.viewport(0, 0, w, h);
+        }
+      }
+      window.addEventListener('resize', resize);
+
+      let lastT = performance.now();
+      function frame(now) {
+        const dt = Math.min(0.05, (now - lastT) / 1000);
+        lastT = now;
+        resize();
+
+        const room = ROOMS[activeRoomIdx];
+        const st = roomState[room.id];
+        const k = 1 - Math.exp(-8.5 * dt);
+        const w = [0, 0, 0, 0];
+        for (let i = 0; i < 4; i++) {
+          st.current[i] += (st.target[i] - st.current[i]) * k;
+          if (Math.abs(st.target[i] - st.current[i]) < 0.001) st.current[i] = st.target[i];
+          let val = st.current[i];
+          if (room.lights[i].flicker && val > 0.01) {
+            const t = now * 0.001;
+            val *= 1.0 + 0.032 * Math.sin(t * 7.3) + 0.022 * Math.sin(t * 13.7 + 1.1) + 0.014 * Math.sin(t * 23.1);
+          }
+          w[i] = val;
+        }
+
+        if (gl && glProg) {
+          gl.useProgram(glProg);
+          gl.bindVertexArray(glVao);
+          gl.uniform1i(glUniforms.uBase, 0);
+          gl.uniform1i(glUniforms.uL0, 1);
+          gl.uniform1i(glUniforms.uL1, 2);
+          gl.uniform1i(glUniforms.uL2, 3);
+          gl.uniform1i(glUniforms.uL3, 4);
+          gl.uniform4f(glUniforms.uWeights, w[0], w[1], w[2], w[3]);
+          gl.uniform4f(
+            glUniforms.uHasPass,
+            st.images.passes[0] ? 1 : 0,
+            st.images.passes[1] ? 1 : 0,
+            st.images.passes[2] ? 1 : 0,
+            st.images.passes[3] ? 1 : 0
+          );
+          gl.uniform1f(glUniforms.uHasBase, st.images.base ? 1 : 0);
+          gl.uniform1f(glUniforms.uTime, now * 0.001);
+          gl.uniform2f(glUniforms.uPos0, room.lights[0].x / 100, room.lights[0].y / 100);
+          gl.uniform2f(glUniforms.uPos1, room.lights[1].x / 100, room.lights[1].y / 100);
+          gl.uniform2f(glUniforms.uPos2, room.lights[2].x / 100, room.lights[2].y / 100);
+          gl.uniform2f(glUniforms.uPos3, room.lights[3].x / 100, room.lights[3].y / 100);
+          gl.uniform3fv(glUniforms.uCol0, room.lights[0].color);
+          gl.uniform3fv(glUniforms.uCol1, room.lights[1].color);
+          gl.uniform3fv(glUniforms.uCol2, room.lights[2].color);
+          gl.uniform3fv(glUniforms.uCol3, room.lights[3].color);
+          gl.uniform2f(glUniforms.uAspect, canvas.width / Math.max(1, canvas.height), 1.0);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        }
+
+        requestAnimationFrame(frame);
+      }
+
+      initGL();
+      selectRoom(0);
+      // Preload the other two rooms gently in the background
+      setTimeout(() => { autoLoadRoom(ROOMS[1]); autoLoadRoom(ROOMS[2]); }, 400);
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
