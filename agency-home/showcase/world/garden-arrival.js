@@ -136,30 +136,46 @@ export function buildArrivalGround({ rig, low, stone, stoneBuilders = null, bank
   g.setIndex(idx); g.computeVertexNormals();
   const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.90, metalness: 0 });
   const wG = attribute('aGarden', 'float');
-  // Direct self-contained TSL coastal limestone & native bush shader for the cove flanks (eliminates WebGL2 nested-Fn blackouts)
+  // Rich Aotearoa coastal greywacke/limestone, dark wet intertidal rock, underwater Worley caustics & native canopy
   m.colorNode = Fn(() => {
     const p = positionWorld, n = normalWorld;
     const gcol = gardenColor(p, n, attribute('aShore', 'float'));
     const f01 = (v) => v.mul(0.5).add(0.5);
-    const strata = sin(p.y.mul(2.3).add(f01(mx_noise_float(p.mul(0.2))).mul(6.0))).mul(0.5).add(0.5);
-    const lime = mix(vec3(0.42, 0.40, 0.36), vec3(0.60, 0.58, 0.52), strata).mul(f01(mx_noise_float(p.mul(0.55))).mul(0.24).add(0.86));
-    const c1 = f01(mx_noise_float(p.mul(0.5))), c2 = f01(mx_noise_float(p.mul(1.8)));
-    const canopy = c1.mul(0.6).add(c2.mul(0.4));
-    const bush = mix(vec3(0.055, 0.115, 0.038), vec3(0.165, 0.245, 0.075), smoothstep(0.28, 0.76, canopy));
-    const bushMix = smoothstep(0.20, 0.55, n.y.add(mx_noise_float(p.mul(0.3)).mul(0.18))).mul(smoothstep(WL + 0.7, WL + 2.1, p.y));
-    let cove = mix(lime, bush, bushMix);
-    const wetBand = smoothstep(WL + 0.65, WL + 0.02, p.y);
-    cove = mix(cove, cove.mul(0.48), wetBand);
+    const strata = sin(p.y.mul(2.6).add(f01(mx_noise_float(p.mul(0.22))).mul(6.5))).mul(0.5).add(0.5);
+    const crevice = smoothstep(0.22, 0.78, f01(mx_noise_float(p.mul(0.95))));
+    const micro = f01(mx_noise_float(p.mul(4.5))).mul(0.18).add(0.88);
+    let rockCol = mix(vec3(0.22, 0.22, 0.20), vec3(0.46, 0.44, 0.39), strata).mul(mix(0.68, 1.08, crevice)).mul(micro);
+    // moss & coastal lichen on gentler rock ledges
+    const mossMask = smoothstep(0.38, 0.72, n.y).mul(smoothstep(0.38, 0.68, f01(mx_noise_float(p.mul(0.42)))));
+    rockCol = mix(rockCol, vec3(0.12, 0.16, 0.08), mossMask.mul(0.75));
+    // multi-scale native coastal canopy (deep pōhutukawa/kānuka greens, never flat pastel)
+    const c1 = f01(mx_noise_float(p.mul(0.55))), c2 = f01(mx_noise_float(p.mul(2.1))), c3 = f01(mx_noise_float(p.mul(6.2)));
+    const canopy = c1.mul(0.5).add(c2.mul(0.35)).add(c3.mul(0.15));
+    let bush = mix(vec3(0.022, 0.052, 0.018), vec3(0.095, 0.158, 0.048), smoothstep(0.30, 0.74, canopy));
+    bush = mix(bush, vec3(0.145, 0.205, 0.064), smoothstep(0.70, 0.88, canopy).mul(0.45));
+    const bushMix = smoothstep(0.22, 0.55, n.y.add(mx_noise_float(p.mul(0.32)).mul(0.18))).mul(smoothstep(WL + 0.85, WL + 2.3, p.y));
+    let cove = mix(rockCol, bush, bushMix);
+    // dark glossy wet intertidal band + underwater sunlit Worley caustics
+    const depth = float(WL).sub(p.y);
+    const wetBand = smoothstep(WL + 0.82, WL + 0.02, p.y);
+    cove = mix(cove, cove.mul(0.34), wetBand);
+    const st = p.xz.mul(1.5);
+    const a = mx_worley_noise_float(vec3(st.x, st.y, time.mul(0.34))), b = mx_worley_noise_float(vec3(st.x.mul(1.37).add(3.1), st.y.mul(1.37).sub(1.7), time.mul(0.43).add(5.0)));
+    const ca = smoothstep(0.28, 0.82, a), cb = smoothstep(0.28, 0.82, b);
+    const caust = pow(ca.mul(cb), 1.35).mul(2.0).add(ca.add(cb).mul(0.14));
+    const att = exp(depth.mul(-0.65));
+    const uwCove = mix(vec3(0.012, 0.062, 0.082), cove.mul(vec3(0.54, 0.86, 0.82)).add(vec3(0.72, 0.96, 1.0).mul(caust).mul(0.85).mul(ru.day)), att);
+    cove = mix(cove, uwCove, smoothstep(0.0, 0.06, depth));
     return mix(cove, gcol, wG);
   })();
   m.normalNode = Fn(() => {
     const p = positionWorld, n = normalWorld;
-    const bump = mx_noise_vec3(p.mul(2.2)).mul(0.14).add(mx_noise_vec3(p.mul(8.5)).mul(0.06));
+    const bump = mx_noise_vec3(p.mul(1.8)).mul(0.24).add(mx_noise_vec3(p.mul(7.5)).mul(0.10));
     return transformNormalToView(normalize(n.add(bump)));
   })();
   m.roughnessNode = Fn(() => {
     const p = positionWorld;
-    return mix(float(0.92), float(0.34), smoothstep(WL + 0.25, WL, p.y));
+    return mix(float(0.92), float(0.22), smoothstep(WL + 0.78, WL, p.y));
   })();
   const ground = new THREE.Mesh(g, m); ground.name = 'gardenArrivalGround'; ground.receiveShadow = true;
   // Distant Aotearoa coastal headland amphitheatre behind the bay (1 draw call, ~480 tris, shares ground material)
@@ -381,8 +397,21 @@ export function plantArrival({ group, groundFn, rig, low }) {
   addInstanced('coastal-bollard-posts', bollardGeo, bronzeMat, bollardMats, true);
   addInstanced('coastal-bollard-lenses', lensGeo, lensMat, lensMats, false);
 
-  // E. Grounded coastal basalt boulder clusters anchoring both sides of the landing beach (1 draw call)
-  const basaltMat = new THREE.MeshStandardMaterial({ color: 0x3b4046, roughness: 0.88, metalness: 0.06 });
+  // E. Grounded & half-submerged coastal basalt boulder clusters anchoring the beach and jetty shallows (1 draw call)
+  const basaltMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.86, metalness: 0.06 });
+  basaltMat.colorNode = Fn(() => {
+    const p = positionWorld, n = normalWorld;
+    const grain = mx_noise_float(p.mul(5.5)).mul(0.16).add(0.88);
+    let c = mix(vec3(0.14, 0.15, 0.16), vec3(0.28, 0.29, 0.28), smoothstep(0.1, 0.85, n.y)).mul(grain);
+    const wet = smoothstep(WL + 0.45, WL + 0.02, p.y);
+    c = mix(c, c.mul(0.38), wet);
+    const d = float(WL).sub(p.y);
+    const st = p.xz.mul(1.6);
+    const ca = smoothstep(0.3, 0.82, mx_worley_noise_float(vec3(st.x, st.y, time.mul(0.36))));
+    const uw = mix(vec3(0.015, 0.065, 0.08), c.mul(vec3(0.6, 0.88, 0.85)).add(vec3(0.7, 0.95, 1.0).mul(ca).mul(0.65).mul(rig.u.day)), exp(d.mul(-0.7)));
+    return mix(c, uw, smoothstep(0.0, 0.06, d));
+  })();
+  basaltMat.roughnessNode = Fn(() => mix(float(0.88), float(0.20), smoothstep(WL + 0.45, WL, positionWorld.y)))();
   const bGeo = new THREE.DodecahedronGeometry(0.65, 1);
   const bp = bGeo.attributes.position;
   for (let i = 0; i < bp.count; i++) {
@@ -392,8 +421,8 @@ export function plantArrival({ group, groundFn, rig, low }) {
   }
   bGeo.computeVertexNormals();
   const boulderSpots = [
-    [-3.1, 33.1, 1.35], [-4.4, 32.4, 0.95], [-7.8, 31.6, 1.55], [-10.5, 32.8, 1.8],
-    [3.4, 32.8, 1.25], [4.9, 32.1, 0.9], [8.2, 31.4, 1.6], [11.2, 33.2, 1.85],
+    [-3.1, 33.1, 1.35], [-4.4, 32.4, 0.95], [-6.2, 34.4, 1.15], [-7.8, 31.6, 1.55], [-10.5, 32.8, 1.8], [-9.2, 35.2, 1.35],
+    [3.4, 32.8, 1.25], [4.9, 32.1, 0.9], [6.5, 34.6, 1.1], [8.2, 31.4, 1.6], [11.2, 33.2, 1.85], [9.6, 35.4, 1.3],
   ];
   const boulderMats = boulderSpots.map(([bx, bz, bs]) =>
     composeM(bx, groundFn(bx, bz) - 0.14 * bs, bz, (r() - 0.5) * 0.2, r() * Math.PI * 2, (r() - 0.5) * 0.2, bs, bs, bs)

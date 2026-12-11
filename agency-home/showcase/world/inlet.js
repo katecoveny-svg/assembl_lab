@@ -7,7 +7,7 @@ const {
   Fn, uniform, float, vec2, vec3, positionWorld, positionLocal, normalWorld, cameraPosition, mix, max, min, clamp, smoothstep, exp, pow,
   length, normalize, dot, reflect, sin, cos, abs, mx_noise_float, mx_noise_vec3, mx_worley_noise_float, time, texture, uv, vec4, transformNormalToView
 } = THREE.TSL;
-import { arrivalGround, Z1 } from './garden-arrival.js?v=20261210r28';
+import { arrivalGround, Z1 } from './garden-arrival.js?v=20261211r29';
 
 export const WL = -0.56;          // water level of the inlet (the house scene's garden water)
 export const ZC = 80;             // the cave group's origin: cave space z = 8 (the mouth) lands at world z = 72
@@ -62,30 +62,31 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
   const bushK = (p, n) => smoothstep(0.22, 0.55, n.y.add(mx_noise_float(p.mul(0.3)).mul(0.18))).mul(smoothstep(WL + 1.1, WL + 2.4, p.y.add(mx_noise_float(p.mul(0.5)).mul(0.8))));
   const makeStoneColor = () => Fn(() => {
     const p = positionWorld, n = normalWorld, w = triW(n);
-    const lime = rock ? tri(rock.col, p, w, 0.16).mul(1.15) : vec3(0.5, 0.48, 0.44);
-    const mossy = moss ? tri(moss.col, p, w, 0.22) : vec3(0.2, 0.24, 0.12);
-    const strata = sin(p.y.mul(2.3).add(f01(mx_noise_float(p.mul(0.2))).mul(6.0))).mul(0.5).add(0.5);
-    let col = lime.mul(mix(0.82, 1.08, strata)).mul(f01(mx_noise_float(p.mul(0.6))).mul(0.3).add(0.85));
+    const lime = rock ? tri(rock.col, p, w, 0.16).mul(0.96) : vec3(0.42, 0.40, 0.36);
+    const mossy = moss ? tri(moss.col, p, w, 0.22) : vec3(0.16, 0.21, 0.10);
+    const strata = sin(p.y.mul(2.5).add(f01(mx_noise_float(p.mul(0.22))).mul(6.5))).mul(0.5).add(0.5);
+    const crevice = smoothstep(0.25, 0.78, f01(mx_noise_float(p.mul(0.85))));
+    let col = lime.mul(mix(0.68, 1.06, strata)).mul(mix(0.74, 1.12, crevice));
     // moss and lichen on ledges and low on the faces
-    col = mix(col, mossy.mul(vec3(0.8, 0.95, 0.7)), smoothstep(0.35, 0.75, n.y).mul(smoothstep(0.35, 0.65, f01(mx_noise_float(p.mul(0.35))))).mul(0.85));
+    col = mix(col, mossy.mul(vec3(0.72, 0.88, 0.62)), smoothstep(0.35, 0.75, n.y).mul(smoothstep(0.32, 0.65, f01(mx_noise_float(p.mul(0.35))))).mul(0.85));
     // native planting: three scales of canopy clumps, dark under-canopy between them, lighter new growth on top
     const c1 = f01(mx_noise_float(p.mul(0.55))), c2 = f01(mx_noise_float(p.mul(1.9))), c3 = f01(mx_noise_float(p.mul(6.0)));
     const canopy = c1.mul(0.5).add(c2.mul(0.35)).add(c3.mul(0.15));
-    let bush = mix(vec3(0.018, 0.04, 0.016), vec3(0.075, 0.13, 0.045), smoothstep(0.32, 0.7, canopy));
-    bush = mix(bush, vec3(0.16, 0.22, 0.07), smoothstep(0.68, 0.86, canopy).mul(0.6));
-    bush = mix(bush, vec3(0.09, 0.12, 0.08), smoothstep(0.62, 0.8, c2).mul(smoothstep(0.5, 0.8, c1)).mul(0.35));   // silver-fern undersides and kānuka grey
+    let bush = mix(vec3(0.015, 0.036, 0.014), vec3(0.068, 0.122, 0.042), smoothstep(0.32, 0.7, canopy));
+    bush = mix(bush, vec3(0.135, 0.195, 0.062), smoothstep(0.68, 0.86, canopy).mul(0.55));
+    bush = mix(bush, vec3(0.08, 0.11, 0.075), smoothstep(0.62, 0.8, c2).mul(smoothstep(0.5, 0.8, c1)).mul(0.32));   // silver-fern undersides and kānuka grey
     col = mix(col, bush, bushK(p, n));
-    // wet dark band at the waterline, then under water: the rock seen through clear water, with sun caustics
+    // rich wet dark intertidal band at the waterline, then clear underwater rock dappled with sunlit Worley caustics
     const depth = float(WL).sub(p.y);
-    const wetBand = smoothstep(WL + 0.7, WL + 0.02, p.y);
-    col = mix(col, col.mul(0.38), wetBand);
-    const st = p.xz.mul(0.9);
-    const a = mx_worley_noise_float(vec3(st.x, st.y, time.mul(0.32))), b = mx_worley_noise_float(vec3(st.x.mul(1.37).add(3.1), st.y.mul(1.37).sub(1.7), time.mul(0.41).add(5.0)));
-    const ca = pow(float(1.0).sub(a), 5.0), cb = pow(float(1.0).sub(b), 5.0);
-    const caust = ca.add(cb).mul(0.55).add(ca.mul(cb).mul(1.6));
+    const wetBand = smoothstep(WL + 0.85, WL + 0.02, p.y);
+    col = mix(col, col.mul(0.32), wetBand);
+    const st = p.xz.mul(1.35);
+    const a = mx_worley_noise_float(vec3(st.x, st.y, time.mul(0.36))), b = mx_worley_noise_float(vec3(st.x.mul(1.37).add(3.1), st.y.mul(1.37).sub(1.7), time.mul(0.45).add(5.0)));
+    const ca = smoothstep(0.28, 0.82, a), cb = smoothstep(0.28, 0.82, b);
+    const caust = pow(ca.mul(cb), 1.35).mul(2.1).add(ca.add(cb).mul(0.14));
     const under = smoothstep(0.0, 0.06, depth);
-    const att = exp(depth.mul(-0.55));
-    const uw = mix(vec3(0.02, 0.07, 0.07), col.mul(vec3(0.62, 0.86, 0.8)).add(vec3(0.72, 0.93, 1.0).mul(caust).mul(0.55).mul(ru.day)), att);
+    const att = exp(depth.mul(-0.62));
+    const uw = mix(vec3(0.012, 0.065, 0.085), col.mul(vec3(0.56, 0.86, 0.82)).add(vec3(0.74, 0.96, 1.0).mul(caust).mul(0.88).mul(ru.day)), att);
     return mix(col, uw, under);
   })();
   const makeStoneNormal = () => Fn(() => {
@@ -96,7 +97,7 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     nn = normalize(mix(nn, normalize(n.add(mx_noise_vec3(p.mul(1.4)).mul(0.55)).add(mx_noise_vec3(p.mul(4.0)).mul(0.25))), bk));
     return transformNormalToView(nn);
   })();
-  const makeStoneRoughness = () => Fn(() => { const p = positionWorld; return mix(float(0.92), float(0.35), smoothstep(WL + 0.6, WL, p.y)); })();
+  const makeStoneRoughness = () => Fn(() => { const p = positionWorld; return mix(float(0.92), float(0.22), smoothstep(WL + 0.78, WL, p.y)); })();
   stone.colorNode = makeStoneColor();
   stone.normalNode = makeStoneNormal();
   stone.roughnessNode = makeStoneRoughness();
@@ -163,26 +164,109 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     group.add(banks);
   }
 
+  // ---------- instanced coastal cliff-base boulders & submerged reef stones (1 draw call, shares stone shader + caustics) ----------
+  {
+    const bGeo = new THREE.DodecahedronGeometry(0.85, 1);
+    const bp = bGeo.attributes.position;
+    for (let i = 0; i < bp.count; i++) {
+      const vx = bp.getX(i), vy = bp.getY(i), vz = bp.getZ(i);
+      const k = 0.76 + 0.34 * fbm2(vx * 1.9 + 2.3, vz * 1.9 - vy * 1.5, 2);
+      bp.setXYZ(i, vx * k * 1.32, vy * k * 0.64, vz * k * 1.12);
+    }
+    bGeo.computeVertexNormals();
+    const bMats = [];
+    const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), eu = new THREE.Euler(), pv = new THREE.Vector3(), sv = new THREE.Vector3();
+    let s = 313;
+    const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    const stepZ = low ? 3.8 : 2.35;
+    for (let z = 30.5; z <= 67.5; z += stepZ) {
+      const W = channelW(z);
+      for (const side of [-1, 1]) {
+        // Shoreline boulder breaking the cliff-to-water seam (half-in, half-out of the water)
+        const bx = side * (W - 0.6 + (rnd() - 0.5) * 1.9);
+        const by = WL - 0.12 + (rnd() - 0.5) * 0.38;
+        const sc = 0.75 + rnd() * 1.25;
+        qq.setFromEuler(eu.set((rnd() - 0.5) * 0.35, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.35));
+        m4.compose(pv.set(bx, by, z + (rnd() - 0.5) * 1.4), qq, sv.set(sc * (0.9 + rnd() * 0.4), sc * (0.7 + rnd() * 0.35), sc * (0.9 + rnd() * 0.4)));
+        bMats.push(m4.clone());
+        // Submerged shallow reef stone sitting underwater to catch animated caustics & show optical depth
+        if (rnd() > 0.35) {
+          const rx = side * (W - 2.4 - rnd() * 2.1);
+          const ry = WL - 0.48 - rnd() * 0.42;
+          const rsc = 0.65 + rnd() * 0.95;
+          qq.setFromEuler(eu.set((rnd() - 0.5) * 0.25, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.25));
+          m4.compose(pv.set(rx, ry, z + (rnd() - 0.5) * 1.6), qq, sv.set(rsc * 1.15, rsc * 0.55, rsc));
+          bMats.push(m4.clone());
+        }
+      }
+    }
+    const boulders = new THREE.InstancedMesh(bGeo, stone, bMats.length);
+    boulders.name = 'inletShoreBoulders';
+    bMats.forEach((mm, idx) => boulders.setMatrixAt(idx, mm));
+    boulders.instanceMatrix.needsUpdate = true;
+    boulders.receiveShadow = true; boulders.castShadow = false; boulders.frustumCulled = false;
+    group.add(boulders);
+  }
+
   // ---------- water ----------
   const normTex = loadTex('harbour-water-normals.jpg', 1, 1, false);
   normTex.wrapS = normTex.wrapT = THREE.RepeatWrapping;
   const uCave = uniform(1);   // 1 while the camera is in the cave: the inlet water nearest the mouth darkens with it
-  const waterCol = (inside, refl = null) => Fn(() => {
+  // water depth under the inlet (from the bank shape), so the shallows are clear over the rock and the deep water dark
+  const DX0 = -64, DX1 = 64, DZ0 = 24, DZ1 = 76, DW = 256, DH = 128, dd = new Uint8Array(DW * DH * 4);
+  for (let j = 0; j < DH; j++) for (let i = 0; i < DW; i++) {
+    const x = DX0 + (DX1 - DX0) * (i + 0.5) / DW, z = DZ0 + (DZ1 - DZ0) * (j + 0.5) / DH;
+    dd[(j * DW + i) * 4] = Math.round(255 * Math.min(1, Math.max(0, (WL - bankHeight(x, z)) / 4))); dd[(j * DW + i) * 4 + 3] = 255;
+  }
+  const depthTex = new THREE.DataTexture(dd, DW, DH, THREE.RGBAFormat); depthTex.magFilter = depthTex.minFilter = THREE.LinearFilter; depthTex.needsUpdate = true;
+  const depthAt = (p) => texture(depthTex, vec2(p.x.sub(DX0).div(DX1 - DX0), p.z.sub(DZ0).div(DZ1 - DZ0))).r.mul(4.0);
+
+  const waterCol = (inside) => Fn(() => {
     const p = positionWorld;
-    const nm = texture(normTex, p.xz.mul(0.09).add(vec2(time.mul(0.012), time.mul(0.008)))).rgb.add(texture(normTex, p.xz.mul(0.21).sub(vec2(time.mul(0.009), time.mul(0.015)))).rgb).sub(1.0);
-    const N = normalize(vec3(nm.x.mul(inside ? 0.05 : 0.14), 1.0, nm.y.mul(inside ? 0.05 : 0.14)));
+    // 3-octave scrolling wave normals: broad harbour swell + mid chop + crisp capillary ripples
+    const n1 = texture(normTex, p.xz.mul(0.075).add(vec2(time.mul(0.011), time.mul(0.007)))).rgb;
+    const n2 = texture(normTex, p.xz.mul(0.19).sub(vec2(time.mul(0.014), time.mul(0.019)))).rgb;
+    const n3 = texture(normTex, p.xz.mul(0.46).add(vec2(time.mul(-0.022), time.mul(0.016)))).rgb;
+    const nm = n1.mul(0.46).add(n2.mul(0.36)).add(n3.mul(0.18)).mul(2.0).sub(1.0);
+    const N = normalize(vec3(nm.x.mul(inside ? 0.05 : 0.19), 1.0, nm.y.mul(inside ? 0.05 : 0.19)));
     const V = normalize(cameraPosition.sub(p));
-    const F = float(0.03).add(float(0.97).mul(pow(float(1.0).sub(max(dot(N, V), 0.0)), 4.2)));
+    const ndv = max(dot(N, V), 0.0);
+    // Calibrated Schlick Fresnel (capped so grazing views keep rich coastal water depth instead of turning milky white)
+    const F = float(0.02).add(float(0.98).mul(pow(float(1.0).sub(ndv), 5.0)));
     const R = reflect(V.negate(), N);
-    const sky = mix(mix(ru.skyH, ru.skyM, clamp(R.y.mul(2.6), 0.0, 1.0)), ru.skyZ, clamp(R.y.sub(0.4).mul(1.4), 0.0, 0.7));
+    const sky = mix(mix(ru.skyH, ru.skyM, clamp(R.y.mul(2.4), 0.0, 1.0)), ru.skyZ, clamp(R.y.sub(0.35).mul(1.5), 0.0, 0.75));
     const H = normalize(ru.sunDir.add(V));
-    const spec = pow(max(dot(N, H), 0.0), 180.0).mul(2.2).mul(ru.day).add(pow(max(dot(N, H), 0.0), 24.0).mul(0.08).mul(ru.day));
-    const deep = mix(vec3(0.01, 0.045, 0.06), vec3(0.02, 0.13, 0.15), ru.day);
-    // Fast analytical Fresnel sky + coastal headland reflection (zero extra scene render pass)
-    const bankShadow = smoothstep(5.5, 13.5, abs(p.x)).mul(smoothstep(0.32, 0.02, R.y));
-    const bankTint = mix(vec3(0.04, 0.09, 0.05), vec3(0.11, 0.17, 0.09), ru.day);
-    const mirror = mix(sky, bankTint, bankShadow.mul(0.68));
-    const lit = mix(deep, mirror, clamp(F.mul(0.86).add(0.06), 0.08, 0.90)).add(ru.sunCol.mul(spec));
+    const spec = pow(max(dot(N, H), 0.0), 220.0).mul(2.8).mul(ru.day).add(pow(max(dot(N, H), 0.0), 32.0).mul(0.12).mul(ru.day));
+
+    // True Beer-Lambert depth tint + shimmering underwater Worley caustics in the clear shallows
+    const d = depthAt(p);
+    const shallowCol = mix(vec3(0.02, 0.09, 0.09), vec3(0.07, 0.34, 0.32), ru.day);
+    const deepCol = mix(vec3(0.006, 0.028, 0.042), vec3(0.012, 0.088, 0.125), ru.day);
+    const depthMix = exp(d.mul(-0.88));
+    let body = mix(deepCol, shallowCol, depthMix);
+
+    // Dual-layer animated Worley sun caustics refracted onto the shallow seabed & submerged boulders
+    const cUv = p.xz.mul(1.25).add(nm.xy.mul(0.35));
+    const ca1 = mx_worley_noise_float(vec3(cUv.x, cUv.y, time.mul(0.34)));
+    const ca2 = mx_worley_noise_float(vec3(cUv.x.mul(1.37).add(3.1), cUv.y.mul(1.37).sub(1.7), time.mul(0.43).add(5.0)));
+    const net1 = smoothstep(0.30, 0.82, ca1), net2 = smoothstep(0.30, 0.82, ca2);
+    const caust = pow(net1.mul(net2), 1.35).mul(2.0).add(net1.add(net2).mul(0.12));
+    const distFade = smoothstep(42.0, 10.0, length(cameraPosition.sub(p)));
+    const shallowCaust = caust.mul(exp(d.mul(-0.78))).mul(smoothstep(0.02, 0.18, d)).mul(distFade).mul(ru.day);
+    body = body.add(vec3(0.36, 0.66, 0.64).mul(shallowCaust).mul(0.58));
+
+    // Reflected dark coastal headland & pōhutukawa canopy shadow along both shores
+    const bankShadow = smoothstep(4.2, 11.5, abs(p.x)).mul(smoothstep(0.38, 0.02, R.y));
+    const bankTint = mix(vec3(0.022, 0.055, 0.032), vec3(0.065, 0.115, 0.058), ru.day);
+    const mirror = mix(sky.mul(0.84), bankTint, bankShadow.mul(0.76));
+    const reflK = clamp(F.mul(0.56).add(0.04), 0.04, 0.56);
+    let lit = mix(body, mirror, reflK).add(ru.sunCol.mul(spec));
+
+    // Soft organic shoreline foam / lap line where water kisses rock & sand (d < 0.26 m)
+    const foamNoise = mx_noise_float(vec3(p.x.mul(2.4), p.z.mul(2.4), time.mul(0.55))).mul(0.5).add(0.5);
+    const foamEdge = smoothstep(0.28, 0.03, d).mul(smoothstep(0.32, 0.72, foamNoise)).mul(0.42).mul(ru.day.mul(0.75).add(0.25));
+    lit = mix(lit, vec3(0.84, 0.90, 0.90), foamEdge);
+
     if (inside) return vec3(0.0);   // the cave water itself is a black mirror: what shows is the mirrored cave under it
     const nearMouth = smoothstep(MOUTH_Z - 16, MOUTH_Z - 1, p.z);
     return mix(lit, lit.mul(0.25), nearMouth.mul(uCave).mul(0.7));
@@ -193,14 +277,7 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
   const cwGeo = new THREE.PlaneGeometry(70, 150); cwGeo.rotateX(-Math.PI / 2);
   const caveWater = new THREE.Mesh(cwGeo, caveWaterMat); caveWater.position.set(0, WL, MOUTH_Z + 1 + 75); caveWater.renderOrder = -3; caveWater.name = 'caveWater';
   group.add(caveWater);
-  // water depth under the inlet (from the bank shape), so the shallows are clear over the rock and the deep water dark
-  const DX0 = -64, DX1 = 64, DZ0 = 24, DZ1 = 76, DW = 256, DH = 128, dd = new Uint8Array(DW * DH * 4);
-  for (let j = 0; j < DH; j++) for (let i = 0; i < DW; i++) {
-    const x = DX0 + (DX1 - DX0) * (i + 0.5) / DW, z = DZ0 + (DZ1 - DZ0) * (j + 0.5) / DH;
-    dd[(j * DW + i) * 4] = Math.round(255 * Math.min(1, Math.max(0, (WL - bankHeight(x, z)) / 4))); dd[(j * DW + i) * 4 + 3] = 255;
-  }
-  const depthTex = new THREE.DataTexture(dd, DW, DH, THREE.RGBAFormat); depthTex.magFilter = depthTex.minFilter = THREE.LinearFilter; depthTex.needsUpdate = true;
-  const depthAt = (p) => texture(depthTex, vec2(p.x.sub(DX0).div(DX1 - DX0), p.z.sub(DZ0).div(DZ1 - DZ0))).r.mul(4.0);
+
   // outside: one channel-shaped sheet extending smoothly into the cave mouth so there is zero horizontal seam
   let inletWater = null;
   {
@@ -211,13 +288,13 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     }
     for (let i = 0; i < NZ; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: true }); m.colorNode = waterCol(false, null);
-    // clear in the shallows, seamless soft dissolve into the black cave mirror inside the arch
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: true }); m.colorNode = waterCol(false);
+    // crystal-clear over shallow rocks/sand so submerged boulders & caustics shine through, deepening smoothly into the channel
     m.opacityNode = Fn(() => {
       const p = positionWorld, V = normalize(cameraPosition.sub(p));
-      const F = pow(float(1.0).sub(max(V.y, 0.0)), 3.0);
+      const F = pow(float(1.0).sub(max(V.y, 0.0)), 4.0);
       const caveFade = smoothstep(MOUTH_Z + 12.5, MOUTH_Z - 2.5, p.z);
-      const baseOp = clamp(mix(float(0.22), float(0.96), smoothstep(0.05, 2.2, depthAt(p))).add(F.mul(0.55)), 0.0, 1.0);
+      const baseOp = clamp(mix(float(0.22), float(0.92), smoothstep(0.05, 2.6, depthAt(p))).add(F.mul(0.24)), 0.18, 0.96);
       return baseOp.mul(caveFade);
     })();
     const water = new THREE.Mesh(g, m); water.position.y = WL; water.name = 'inletWater';
@@ -225,17 +302,17 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     group.add(water);
   }
 
-  // ---------- dawn mist: soft standing sheets over the water, facing along the inlet ----------
+  // ---------- dawn mist: subtle atmospheric wisps over the water ----------
   const uMist = uniform(1);
   {
     const mistMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false });
-    mistMat.colorNode = ru.haze.mul(1.05);
+    mistMat.colorNode = ru.haze.mul(1.02);
     mistMat.opacityNode = Fn(() => {
       const p = positionWorld, q = uv();
       const n = mx_noise_float(vec3(p.x.mul(0.08).add(time.mul(0.02)), p.y.mul(0.25), p.z.mul(0.05))).mul(0.5).add(0.5);
       const band = smoothstep(0.0, 0.35, q.y).mul(smoothstep(1.0, 0.3, q.y)).mul(smoothstep(0.0, 0.3, q.x)).mul(smoothstep(1.0, 0.7, q.x));
       const dc = length(cameraPosition.sub(p));
-      return band.mul(n.mul(n)).mul(smoothstep(3.0, 14.0, dc)).mul(0.032).mul(uMist);
+      return band.mul(n.mul(n)).mul(smoothstep(3.0, 14.0, dc)).mul(0.012).mul(uMist);
     })();
     const sheets = low ? 6 : 10;
     for (let i = 0; i < sheets; i++) {
