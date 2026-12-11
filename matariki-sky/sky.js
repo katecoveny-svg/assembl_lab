@@ -382,7 +382,7 @@ void main() {
   float isBg = step(depthT, -1.5);
   if (isBg > 0.5) m += 4.6 * (1.0 - uSky);                        // out in space the cluster leads; the background stays fine
   // out in space the cluster's range of brightness is compressed so the faint members still read beside Alcyone
-  float rel = (uLimit - m) * mix(mix(0.6, 1.0, isBg), 1.0, uSky);
+  float rel = (uLimit - m) * mix(mix(0.68, 1.0, isBg), 1.0, uSky);
   float e = gather(seed);
   // scintillation: stronger and faster low in the sky, where the light crosses more air
   float amp = uSky * uTwinkle * (0.06 + 0.50 * x);
@@ -392,9 +392,9 @@ void main() {
   vAlpha = peak * mix(0.55, 1.0, e) * uGain;
   if (depthT < -2.5) vAlpha *= uSky;                              // planets belong to the sky from here only
   float sat = log2(max(flux, 1.0));
-  float sigCap = mix(mix(3.1, 1.25, isBg * (1.0 - uSky)), 2.6, uSky);
-  vSig = min(0.62 + 0.40 * sat, sigCap) * uSizeK * uPx;           // core width in device pixels
-  vSkirt = smoothstep(1.0, 40.0, flux) * 0.2 * (1.0 - 0.8 * isBg * (1.0 - uSky));
+  float sigCap = mix(mix(3.0, 1.25, isBg * (1.0 - uSky)), 2.6, uSky);
+  vSig = min(0.62 + 0.34 * sat, sigCap) * uSizeK * uPx;           // core width in device pixels
+  vSkirt = smoothstep(4.0, 80.0, flux) * 0.07 * (1.0 - 0.8 * isBg * (1.0 - uSky));
   float planet = step(depthT, -2.5);
   vSpike = smoothstep(uSpikeRel - 0.4, uSpikeRel + 1.6, rel) * (1.0 - planet) * (1.0 - isBg * (1.0 - uSky));
   vSpikeL = (12.0 + 12.0 * clamp(rel - uSpikeRel, 0.0, 2.5)) * uSizeK * uPx;
@@ -419,7 +419,7 @@ void main() {
   if (px > vR) discard;
   float u = px / vSig;
   float core = exp(-0.5 * pow(u, 2.4));                           // a gaussian with a crisper shoulder: sharp, not soft
-  float skirt = vSkirt * exp(-px / (vSig * 2.6));
+  float skirt = vSkirt * exp(-px / (vSig * 1.6));
   float glint = 0.0;
   if (vSpike > 0.0) {
     vec2 a = abs(q);
@@ -515,8 +515,10 @@ void main(){
   c += mix(vec3(0.030, 0.070, 0.095), vec3(0.16, 0.12, 0.07), uTw) * exp(-depth * 120.0) * (0.45 + uTw);
   gl_FragColor = vec4(c, uFade);
 }`;
-const landVS = `uniform float uFlip; void main(){ vec3 p = position; p.z *= uFlip; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`;
-const landFS = `uniform vec3 uColor; uniform float uFade; void main(){ gl_FragColor = vec4(uColor, uFade); }`;
+const landVS = `uniform float uFlip; varying float vAlt; void main(){ vec3 p = position; vAlt = p.z; p.z *= uFlip; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`;
+// the ranges sit in a little air: each fades towards the horizon glow at its foot, so the layers read one behind another
+const landFS = `uniform vec3 uColor, uHazeC; uniform float uFade, uHaze; varying float vAlt;
+void main(){ float k = uHaze * exp(-max(vAlt, 0.0) / 0.011); gl_FragColor = vec4(mix(uColor, uHazeC, k), uFade); }`;
 // the blue reflection nebulosity around the bright stars of the cluster: soft wisps, drawn, not measured
 const nebVS = `
 attribute vec3 center; attribute vec2 corner; attribute vec3 info;   // info: radius (pc), seed, strength
@@ -754,8 +756,10 @@ function build3D() {
 
   // the horizon: far and mid ranges, still water, then the near shore and its trees
   G.land = new THREE.Group(); G.land.matrixAutoUpdate = false; scene.add(G.land);
-  const landMat = c => new THREE.ShaderMaterial({ vertexShader: landVS, fragmentShader: landFS, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, uniforms: { uColor: { value: new THREE.Vector3(...c) }, uFade: { value: 1 }, uFlip: { value: 1 } } });
-  G.far = new THREE.Mesh(new THREE.BufferGeometry(), landMat([0.036, 0.054, 0.082])); G.mid = new THREE.Mesh(new THREE.BufferGeometry(), landMat([0.020, 0.032, 0.052])); G.near = new THREE.Mesh(new THREE.BufferGeometry(), landMat([0.009, 0.015, 0.025]));
+  const hazeC = new THREE.Vector3(0.060, 0.105, 0.170);
+  const landMat = (c, hz) => new THREE.ShaderMaterial({ vertexShader: landVS, fragmentShader: landFS, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, uniforms: { uColor: { value: new THREE.Vector3(...c) }, uFade: { value: 1 }, uFlip: { value: 1 }, uHaze: { value: hz }, uHazeC: { value: hazeC } } });
+  G.hazeC = hazeC;
+  G.far = new THREE.Mesh(new THREE.BufferGeometry(), landMat([0.036, 0.054, 0.082], 0.55)); G.mid = new THREE.Mesh(new THREE.BufferGeometry(), landMat([0.020, 0.032, 0.052], 0.32)); G.near = new THREE.Mesh(new THREE.BufferGeometry(), landMat([0.009, 0.015, 0.025], 0.0));
   for (const [m, o] of [[G.far, 3], [G.mid, 4], [G.near, 6]]) { m.frustumCulled = false; m.renderOrder = o; G.land.add(m); }
   rebuildLand();
   G.rt = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
@@ -824,6 +828,7 @@ function applySkyUniforms() {
   G.far.material.uniforms.uColor.value.set(...lift([0.036, 0.054, 0.082], 0.14 * tw + 0.5 * day));
   G.mid.material.uniforms.uColor.value.set(...lift([0.020, 0.032, 0.052], 0.07 * tw + 0.36 * day));
   G.near.material.uniforms.uColor.value.set(...lift([0.009, 0.015, 0.025], 0.03 * tw + 0.2 * day));
+  G.hazeC.set(...lift([0.060, 0.105, 0.170], 0.3 * tw + 0.7 * day));
   S.skyLimit = 7.2 - 5.2 * smooth(-18, -3, sky.sunAlt);
   S.tw = tw;
 }
@@ -883,7 +888,7 @@ function flyOut() {
 }
 function flyHome() {
   if (S.mode !== 'space') return;
-  stopTour(); glide = null;
+  stopTour(); glide = null; endIntro();
   if (!renderer || reduced()) { const w = widePose(); S.az = w.az; S.alt = w.alt; S.fov = w.fov; finishFlightTo('sky'); announce(`Back under the sky from ${S.place.name}.`); return; }
   const w = widePose(); S.az = w.az; S.alt = w.alt; S.fov = w.fov;
   flight = { dir: -1, t0: performance.now(), th0: S.th, ph0: S.ph, r0: S.r, to: skyPose() };
@@ -902,7 +907,9 @@ function finishFlightTo(mode) {
   if (mode === 'space' && S.mode !== 'space') { S.ph = 0.08; S.r = nearR(); }
   setMode(mode);
 }
+function endIntro() { if (S.intro) { S.intro = null; SU.uAsm.value = 1; } }
 function setMode(mode) {
+  if (mode !== 'space') endIntro();
   S.mode = mode; uiForMode();
   if (renderer) setTransit(mode === 'sky' ? 1 : 0, mode === 'sky' ? 7.2 : 11.2);
   needs = true;
@@ -971,7 +978,7 @@ function setTransit(fade, limit) {
   for (const m of [G.far, G.mid, G.near]) m.material.uniforms.uFade.value = fade;
   G.moon.material.uniforms.uVis.value = fade;
   SU.uSky.value = fade;
-  G.line.material.opacity = 0.16 * (1 - fade); G.sun.material.opacity = 0.8 * (1 - fade); G.ticks.material.opacity = 0.65 * (1 - fade);
+  G.line.material.opacity = 0.08 * (1 - fade); G.sun.material.opacity = 0.8 * (1 - fade); G.ticks.material.opacity = 0.65 * (1 - fade);
 }
 
 /* ── labels (HTML overlay) ───────────────────────────────────────────────── */
@@ -1097,7 +1104,7 @@ function drawLabels() {
     if (show && inSky && sky) {
       const compassLike = l.mode === 'rise' || l.el.classList.contains('compass');
       if (l.el.classList.contains('compass') && G.nearH && G.nearH(l.az) > -2) show = false;      // not over dark land
-      if (!compassLike && eq2hor(sky, l.pos).alt < (l.mode === 'far' ? 0.5 : 1.5)) show = false;
+      if (!compassLike) { const hh = eq2hor(sky, l.pos); if (hh.alt < (l.mode === 'far' ? 0.5 : 1.5) || (G.nearH && hh.alt < G.nearH(hh.az) + 1)) show = false; }   // not below the horizon or behind the shore
       if (l.mode === 'rise' && S.mat && S.mat.now.altitude > 4) show = false;
       if (l.mode === 'body') { const m = l.body < 0 ? -10 : G.planets.geometry.getAttribute('absMag').getX(l.body) + 5; if (m > limit - 1) show = false; }
       if (l.mag != null && l.mag > limit - 1.5) show = false;
@@ -1110,6 +1117,7 @@ function drawLabels() {
       if (!l.w) l.w = l.el.offsetWidth || 0;
       // a label that would run off the right edge sits to the left of its star instead
       if (p.x + l.dx + l.w > w - 6 && l.dx >= 0) p.x -= l.w + 2 * l.dx;
+      if (p.x + l.dx < 6) p.x = 6 - l.dx;
       const x = p.x + l.dx, y = p.y + l.dy;
       if (placed.some(b => x < b.x + b.w + 6 && x + l.w + 6 > b.x && y < b.y + (b.h || 30) && y + 30 > b.y)) p = null;
       else placed.push({ x, y, w: l.w });
@@ -1129,7 +1137,7 @@ function drawLabels() {
 
 /* ── interaction ─────────────────────────────────────────────────────────── */
 const ptrs = new Map(); let down = null, pinch = null;
-function touched() { stopTour(); glide = null; if (S.intro) { S.intro = null; SU.uAsm.value = 1; } document.body.classList.add('touched'); }
+function touched() { stopTour(); glide = null; endIntro(); document.body.classList.add('touched'); }
 function setupPointer() {
   view.addEventListener('pointerdown', e => { if (e.target.closest('.callout, .nine-legend')) return; view.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); down = { x: e.clientX, y: e.clientY, moved: 0 }; if (ptrs.size === 2) pinch = gap(); });
   view.addEventListener('pointermove', e => {
@@ -1396,7 +1404,7 @@ function render() {
   G.neb.material.uniforms.uNeb.value = (inSky && S.mode !== 'flying' ? (0.42 + 0.58 * smooth(22, 120, pxPerDeg)) * smooth(3.5, 5.5, S.skyLimit ?? 6.5) : smooth(60, 20, camera.position.distanceTo(C))) * (SU.uAsm.value > 0.9 ? 1 : 0);
   // diffraction glints only on the few brightest stars in view: the threshold rises as the view narrows
   const zoomBoost = S.mode === 'sky' ? 4.2 * Math.log10(Math.max(1, (portrait() ? 84 : 72) / camera.fov)) : 0;
-  sp.uniforms.uSpikeRel.value = inSky && S.mode !== 'space' ? 6.2 + 0.5 * zoomBoost : 7.6;
+  sp.uniforms.uSpikeRel.value = inSky && S.mode !== 'space' ? 6.2 + 0.5 * zoomBoost : 8.9;
   // the glow is a soft map: it carries the wide views and steps back as the view narrows, where the points take over
   G.mwGlow.position.copy(camera.position); G.mwGlow.updateMatrixWorld();
   G.mwGlow.material.uniforms.uGlow.value = 0.62 * (1 - 0.85 * smooth(28, 120, pxPerDeg));
