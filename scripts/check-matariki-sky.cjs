@@ -8,10 +8,18 @@ async (page) => {
  await page.setViewportSize({width:1440,height:900});await open();
  // labels and the cultural boundary
  check(await page.locator('h1').count()===1,'one h1');
+ check(await page.locator('h1').getAttribute('aria-label')==='Matariki','the kinetic title still reads as one word, Matariki');
+ // the scene opens close on the cluster in 3D, rendered with WebGL 2 and antialiasing
+ check(await page.evaluate(()=>window.__sky.S.mode)==='space','opens in 3D, close on the cluster');
+ const R0=await page.evaluate(()=>window.__sky.R());check(R0.webgl2&&R0.aa,'WebGL 2 with antialiasing');
+ check(R0.dpr<=2&&R0.dprMax<=2,'pixel ratio capped');
+ // no cards over the 3D: the names and callouts are words on the sky, the controls one slim bar
+ check(await page.evaluate(()=>['#nine-legend','.callout'].every(q=>{const e=document.querySelector(q);const c=getComputedStyle(e);return c.backgroundColor==='rgba(0, 0, 0, 0)'&&c.backgroundImage==='none'})),'no glass cards over the scene');
+ check(await page.locator('.stage-bar .glass-bar').count()===1,'one slim glass bar');
  check(await page.getByText('Drawn live in your browser. Not a photograph.').count()>=1,'truth label: drawn live, not a photograph');
  check(await page.getByText(/Cultural layer: draft, pending cultural review/i).count()>=2,'cultural layer marked draft, pending cultural review');
  check(await page.locator('meta[name="robots"][content*="noindex"]').count()===1,'not indexed until the cultural layer is reviewed');
- const lede=await page.locator('.lede').innerText();check(lede.indexOf('Matariki')<lede.indexOf('Pleiades'),'Matariki named before the Pleiades');
+ const lede=await page.locator('.lede-s').first().innerText();check(lede.indexOf('Matariki')<lede.indexOf('Pleiades'),'Matariki named before the Pleiades');
  // the cultural hold is the default: the nine names as Te Papa lists them, no name or meaning tied to a star
  const tepapa=['Matariki','Pōhutukawa','Tupuānuku','Tupuārangi','Waitī','Waitā','Ururangi','Waipunarangi','Hiwa-i-te-Rangi'];
  const nine=['Matariki','Pōhutukawa','Tupuānuku','Tupuārangi','Waitī','Waitā','Waipuna-ā-rangi','Ururangi','Hiwa-i-te-rangi'];
@@ -34,7 +42,7 @@ async (page) => {
  check(!/te reo Māori|health and wellbeing/.test(info)&&(await page.locator('#info-title').innerText())==='Alcyone','default: Alcyone keeps its catalogue name, with no Māori name or association assigned');
  // moving in: catalogue-name callouts, and the nine names as a list for the cluster as a whole
  const moveIn=()=>page.evaluate(()=>{window.__sky.select(null);const S=window.__sky.S;S.auto=false;const m=S.mat.now;S.az=m.azimuth;S.alt=m.altitude;S.fov=3.7});
- await moveIn();await page.waitForTimeout(1500);
+ await open('?view=sky');await moveIn();await page.waitForTimeout(1500);
  check(await page.locator('.callout:visible').count()===9,'nine callouts when moved in on the cluster');
  check((await page.locator('.callout .co-name').allInnerTexts()).sort().join()==='Alcyone,Atlas,Celaeno,Electra,Maia,Merope,Pleione,Sterope,Taygeta','default: callouts carry catalogue names only');
  check(await page.locator('#nine-legend').isVisible()&&nfc(await page.locator('#legend-names li').allInnerTexts())===nfc(tepapa),'default: the nine names show as a list, not tied to stars');
@@ -46,7 +54,7 @@ async (page) => {
  check(await page.getByText(/not yet reviewed by cultural advisers/i).count()>=1&&await page.locator('.cite a[href*="sciencelearn.org.nz"]').count()>=1,'preview: marked not yet reviewed, source cited');
  await page.evaluate(()=>window.__sky.select(0));
  check(/health and wellbeing/.test(await page.locator('#info').innerText())&&(await page.locator('#info-title').innerText())==='Matariki','preview: Alcyone is shown as Matariki, with its published association');
- await moveIn();await page.waitForTimeout(1500);
+ await open('?matching=1&view=sky');await moveIn();await page.waitForTimeout(1500);
  check(nfc((await page.locator('.callout .co-name').allInnerTexts()).sort())===nfc([...nine].sort())&&!(await page.locator('#nine-legend').isVisible()),'preview: callouts carry the nine names');
  await open();
  // keyboard
@@ -56,16 +64,21 @@ async (page) => {
  check(await page.locator('#info').isVisible(),'] selects a bright star from the keyboard');
  await page.keyboard.press('Escape');check(!(await page.locator('#info').isVisible()),'Escape closes the star details');
  // the full flight out (with the turn that shows depth) and back, with no errors
- await page.click('#fly');await page.waitForFunction(()=>window.__sky.S.mode==='space',null,{timeout:40000});
+ await open('?view=sky');await page.click('#fly');await page.waitForFunction(()=>window.__sky.S.mode==='space',null,{timeout:40000});
  check(errors.length===0,'flies out to the cluster and turns it without errors');
- check(await page.evaluate(()=>window.__sky.S.th)>1,'the arrival turns the cluster side-on');
+ check(await page.evaluate(()=>window.__sky.S.th)>0.6,'the arrival turns the cluster (42°) to show its depth');
  await page.click('#fly');await page.waitForFunction(()=>window.__sky.S.mode==='sky',null,{timeout:40000});
  check(errors.length===0,'flies back to Aotearoa without errors');
+ // pulling back from the cluster (scroll or pinch out) flies home to the sky over Aotearoa
+ await open();await page.evaluate(()=>{window.__sky.S.intro=null});await page.mouse.move(700,450);for(let i=0;i<12;i++){await page.mouse.wheel(0,400);await page.waitForTimeout(40)}
+ await page.waitForFunction(()=>window.__sky.S.mode==='sky',null,{timeout:40000});
+ check(errors.length===0,'pulling back from the cluster flies home to the sky');
  // reduced motion: the fly-to arrives at once
- await page.emulateMedia({reducedMotion:'reduce'});await open();
+ await page.emulateMedia({reducedMotion:'reduce'});await open('?view=sky');
  await page.focus('#view');await page.keyboard.press('f');await page.waitForTimeout(200);
  check(await page.evaluate(()=>window.__sky.S.mode)==='space','reduced motion: F arrives at the cluster without the flight');
  check(/light-years from the Sun/.test(await page.locator('#hud').innerText()),'the view says how far from the Sun you are');
+ check(await page.evaluate(()=>getComputedStyle(document.querySelector('#title .ch')).opacity==='1'),'reduced motion: the title shows at once');
  await page.emulateMedia({reducedMotion:'no-preference'});
  // widths
  // embed: the sky only, with the data credit kept

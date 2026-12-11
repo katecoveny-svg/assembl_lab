@@ -89,9 +89,14 @@ the drawn star field.
 - **Te Ikaroa, the Milky Way** (`milkyway.js`): about 320,000 points (120,000 on phones) placed by a simple
   density model in galactic coordinates. Not catalogued stars. Its plane, centre, the Coalsack and the Magellanic
   Clouds sit at their real coordinates; brightness and dust lanes are approximate.
+  Its diffuse light is the same model evaluated per texel on the GPU once at load (`sky.js`, `mwBakeFS`) into a
+  galactic-coordinate map, so the glow and the points share one set of dust lanes. Drawn, not measured.
 - **Horizon and water** (`land.js`): a stylised north-east facing shoreline with tī kōuka, ponga and harakeke in
   silhouette. Not surveyed. From Tāmaki Makaurau the skyline carries a low volcanic outline in the manner of
   Rangitoto; it is not placed by bearing from any particular beach.
+- **Star drawing.** Each star is a crisp point whose core width and brightness follow its flux (10^(0.4 × the
+  magnitudes it sits above the current limit); only the few brightest in view carry thin four-way diffraction
+  glints. Colour is approximate, from the colour index.
 - **Glow, diffraction spikes, twinkle, dawn colours, the blue nebulosity around the cluster and the occasional
   shooting star** are drawn effects. Extinction and reddening near the horizon follow a standard airmass formula
   (Kasten & Young 1989) with a typical 0.2 magnitude per airmass.
