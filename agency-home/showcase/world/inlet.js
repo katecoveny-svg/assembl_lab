@@ -7,7 +7,7 @@ const {
   Fn, uniform, float, vec2, vec3, positionWorld, positionLocal, normalWorld, cameraPosition, mix, max, min, clamp, smoothstep, exp, pow,
   length, normalize, dot, reflect, sin, cos, abs, mx_noise_float, mx_noise_vec3, mx_worley_noise_float, time, texture, uv, vec4, transformNormalToView
 } = THREE.TSL;
-import { arrivalGround, Z1 } from './garden-arrival.js?v=20261210r27';
+import { arrivalGround, Z1 } from './garden-arrival.js?v=20261210r28';
 
 export const WL = -0.56;          // water level of the inlet (the house scene's garden water)
 export const ZC = 80;             // the cave group's origin: cave space z = 8 (the mouth) lands at world z = 72
@@ -178,13 +178,11 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     const H = normalize(ru.sunDir.add(V));
     const spec = pow(max(dot(N, H), 0.0), 180.0).mul(2.2).mul(ru.day).add(pow(max(dot(N, H), 0.0), 24.0).mul(0.08).mul(ru.day));
     const deep = mix(vec3(0.01, 0.045, 0.06), vec3(0.02, 0.13, 0.15), ru.day);
-    let mirror = sky;
-    if (refl) {
-      // planar reflection of the banks, trees and sky (TSL reflector), rippled by the water normals
-      refl.uvNode = refl.uvNode.add(nm.xy.mul(0.018));
-      mirror = mix(sky, refl.rgb, 0.92);
-    }
-    const lit = mix(deep, mirror, clamp(F.mul(refl ? 0.95 : 0.85).add(refl ? 0.12 : 0.0), 0.08, 0.92)).add(ru.sunCol.mul(spec));
+    // Fast analytical Fresnel sky + coastal headland reflection (zero extra scene render pass)
+    const bankShadow = smoothstep(5.5, 13.5, abs(p.x)).mul(smoothstep(0.32, 0.02, R.y));
+    const bankTint = mix(vec3(0.04, 0.09, 0.05), vec3(0.11, 0.17, 0.09), ru.day);
+    const mirror = mix(sky, bankTint, bankShadow.mul(0.68));
+    const lit = mix(deep, mirror, clamp(F.mul(0.86).add(0.06), 0.08, 0.90)).add(ru.sunCol.mul(spec));
     if (inside) return vec3(0.0);   // the cave water itself is a black mirror: what shows is the mirrored cave under it
     const nearMouth = smoothstep(MOUTH_Z - 16, MOUTH_Z - 1, p.z);
     return mix(lit, lit.mul(0.25), nearMouth.mul(uCave).mul(0.7));
@@ -213,9 +211,7 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     }
     for (let i = 0; i < NZ; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-    let refl = null;
-    { refl = THREE.TSL.reflector({ resolutionScale: low ? 0.35 : 0.55 }); refl.target.rotateX(-Math.PI / 2); refl.target.position.y = WL; group.add(refl.target); }
-    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: true }); m.colorNode = waterCol(false, refl);
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: true }); m.colorNode = waterCol(false, null);
     // clear in the shallows, seamless soft dissolve into the black cave mirror inside the arch
     m.opacityNode = Fn(() => {
       const p = positionWorld, V = normalize(cameraPosition.sub(p));

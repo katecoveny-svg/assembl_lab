@@ -3,9 +3,9 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, FLY, ramp, sm } from './world/journey.js?v=20261210r27';
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261210r28';
 
-const V = '20261210r27';
+const V = '20261210r28';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -209,18 +209,7 @@ async function boot() {
   scene.background = new THREE.Color(0x000000);
   scene.fog = new THREE.FogExp2(0x000000, 0.002);
   const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.08, 2600);
-  // bloom for the cave on desktop only: skipping PostProcessing + BloomNode FBOs on phones saves ~100 MB GPU RAM
-  const BLOOM = !LOW && !QS.has('nobloom');
-  let post = null, uBloomK = null;
-  if (BLOOM) {
-    const { bloom: bloomFx } = await import('/pavilion/vendor/BloomNode.js');
-    uBloomK = THREE.TSL.uniform(1);
-    post = new THREE.PostProcessing(renderer);
-    const scenePass = THREE.TSL.pass(scene, camera, { samples: 0 });
-    const sceneCol = scenePass.getTextureNode('output');
-    const bloomNode = bloomFx(sceneCol, 0.82, 0.38, 0.48);
-    post.outputNode = sceneCol.add(bloomNode.mul(uBloomK));
-  }
+  // Always render directly to the backbuffer: avoids mid-scroll FBO->backbuffer shader recompile stall at the cave mouth
   const rig = createRig();
   const texLoader = new THREE.TextureLoader();
   const loadTex = (name, rx = 1, ry = 1, srgb = true) => { const t = texLoader.load('/pavilion/assets/' + name); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
@@ -387,17 +376,7 @@ async function boot() {
     H.gardenGroup.traverse((o) => { if (o.isInstancedMesh && /^sandbox-/.test(o.name)) arrivalMeshes.push(o); });
     await yieldTo('planting budget');
     bloom = await makeBloom(H.gardenGroup, { width: 7, inGarden: (x, z) => z < 27.5, low: true, yieldTo });
-    // Desktop-only staggered shader warmup (skipped on phones so iOS/Android Safari never hits GPU RAM spikes)
-    if (!LOW && renderer.compileAsync) {
-      houseRoot.visible = true;
-      for (const [label, grp] of [['headland', H.headland], ['garden', H.gardenGroup], ['ocean', H.ocean], ['pavilion', H.pav], ['yacht', H.yacht.root]]) {
-        if (!grp) continue;
-        await yieldTo('warmup-' + label);
-        grp.visible = true;
-        try { await renderer.compileAsync(grp, camera); } catch { /* fallback */ }
-      }
-      houseRoot.visible = false;
-    }
+    // Skip compileAsync: on WebGL2 (forceWebGL: true) it runs synchronously on the main thread and stalls scroll
     await yieldTo('done');
     houseState = 'ready';
     stats.houseMs = Math.round(performance.now() - t0); stats.bloom = bloom.stats();
@@ -548,7 +527,7 @@ async function boot() {
     cave.U.px.value = (innerHeight * dpr) / 1000 * (60 / camera.fov) * (portrait() ? 1.5 : 1);
     cave.U.cap.value = 5.5 * dpr; cave.U.dpr.value = dpr;
     inlet.group.visible = p < 0.47;
-    if (inlet.water) inlet.water.visible = p > 0.085 && p < 0.47;
+    if (inlet.water) inlet.water.visible = p < 0.47;
     inlet.uCave.value = inCave;
     inlet.uMist.value = ramp(p, 0.1, 0.135) * (1 - ramp(p, 0.3, 0.42)) * (1 - ramp(t, 1.6, 2.2) * 0.8);
     poseAt(Math.min(p, 0.328), puntPose);
@@ -560,24 +539,24 @@ async function boot() {
     cave.punt_u.uOut.value = 1 - inCave;
     cave.punt_u.uSun.value.copy(rig.cur.sun); cave.punt_u.uSunCol.value.copy(rig.cur.sunCol).multiplyScalar(Math.min(1, rig.cur.sunInt / 2.5)); cave.punt_u.uSky.value.copy(rig.cur.hemiSky).multiplyScalar(rig.cur.hemiInt * 0.8);
 
-    // the house world: desktop pre-compiled cleanly; phones stagger sub-groups to stay within mobile GPU RAM
+    // the house world: stagger sub-group reveals across all devices so shader compiles never cluster on one frame
     if (houseState === 'ready') {
       HOST.houseS = houseS(p);
-      houseRoot.visible = p > (LOW ? 0.116 : 0.105) && !inFlightVoid;
+      houseRoot.visible = p > 0.116 && !inFlightVoid;
       arrival.ground.visible = !inFlightVoid;
       if (dome) dome.visible = !inFlightVoid;
-      H.headland.visible = !LOW || p > 0.116;
-      H.gardenGroup.visible = (!LOW || p > 0.126) && !(p > 0.735 && p < 0.814);
-      H.ocean.visible = !LOW || p > 0.138;
-      H.pav.visible = !LOW || p > 0.155;
-      H.yacht.root.visible = !LOW || p > 0.175;
+      H.headland.visible = p > 0.116;
+      H.gardenGroup.visible = p > 0.128 && !(p > 0.735 && p < 0.814);
+      H.ocean.visible = p > 0.142;
+      H.pav.visible = p > 0.158;
+      H.yacht.root.visible = p > 0.176;
       if (houseUpdate) houseUpdate();
       bloom.update((LOW ? bloomFrontLow : bloomFront)(p), camera);
       if (LOW && p > 0.47 && p < 0.83) for (const m of arrivalMeshes) m.visible = false;
       if (p > 0.45) H.ensureAquariumLoaded();
       if (p > 0.48) H.ensureFranklinLoaded();
     } else if (houseState === 'idle' && (p > 0.01 || firstFrame)) {
-      const wait = LOW ? 900 : 0;
+      const wait = LOW ? 900 : 250;
       if (!loadHouse.timer) loadHouse.timer = setTimeout(() => loadHouse(), CAPTURE ? 0 : wait);
     }
     if (skyState === 'idle' && houseState === 'ready' && (p > 0.42 || CAPTURE)) loadSky();
@@ -586,8 +565,7 @@ async function boot() {
     const want = dprWant(p > 0.8);
     if (want !== dpr) { dpr = want; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); }
 
-    if (BLOOM && post && p < 0.095) { uBloomK.value = 1 - sm(ramp(p, 0.068, 0.094)); post.render(); }
-    else renderer.render(scene, camera);
+    renderer.render(scene, camera);
     stats.frames++;
     if (QS.has('stats')) { stats.calls = renderer.info.render.calls; stats.triangles = renderer.info.render.triangles; stats.points = renderer.info.render.points; }
     if (!firstFrame) { firstFrame = true; window.__showcaseFirstFrameT = performance.now(); requestAnimationFrame(() => document.documentElement.classList.add('live')); }

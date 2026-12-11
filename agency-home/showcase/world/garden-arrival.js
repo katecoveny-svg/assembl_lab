@@ -41,9 +41,9 @@ function baseSwale(x, z, drop) {
   let y = -0.35; const gz = Math.min(1, Math.max(0, (z - 7.8) / 5.2));
   y += gz * (Math.sin(x * 0.35 + z * 0.21) * 0.12 + Math.cos(z * 0.27 - x * 0.12) * 0.1);
   if (drop) y -= Math.max(0, (z - 27.0) * 0.42);
-  // sheltering coastal headlands framing both sides of the bay from z=8 outward (grounded bay, never a floating island)
-  if (x < -11.5) y += Math.min(7.5, (-11.5 - x) * 0.34) * sstep(6, 22, z);
-  if (x > 13.5) y += Math.min(7.5, (x - 13.5) * 0.34) * sstep(6, 22, z);
+  // sheltering coastal headlands framing both sides of the bay continuously from the pavilion out to the inlet
+  if (x < -9.5) y += Math.min(10.5, (-9.5 - x) * 0.42) * sstep(0, 14, z);
+  if (x > 10.5) y += Math.min(10.5, (x - 10.5) * 0.42) * sstep(0, 14, z);
   return y;
 }
 // the garden alone (no banks): beach, a low rise to the lawn, the shallows shelving off to the channel floor
@@ -57,10 +57,10 @@ function gardenOnly(x, z) {
     const e = -d;
     g = Math.max(-3.2, WL + 0.04 - 0.17 * e - 0.05 * e * e + 0.06 * fbm2(x * 0.6, z * 0.6, 2) * sstep(0, 1.2, e));
   }
-  return g + (baseSwale(x, z, true) - g) * sstep(16, 24, ax);
+  return g + (baseSwale(x, z, true) - g) * sstep(14, 22, ax);
 }
 // the inlet banks (world/inlet.js bankRaw) sweep continuously down into the cove shoulders so land frames both sides
-const bankFade = (z) => (1 - sstep(11, 32, z)) * 8.2;
+const bankFade = (z) => (1 - sstep(9, 26, z)) * 5.2;
 export function arrivalGround(x, z, bankRaw) {
   const g = gardenOnly(x, z), b = bankRaw(x, z) - bankFade(z);
   return smax(g, b, 1.8);
@@ -162,7 +162,32 @@ export function buildArrivalGround({ rig, low, stone, stoneBuilders = null, bank
     return mix(float(0.92), float(0.34), smoothstep(WL + 0.25, WL, p.y));
   })();
   const ground = new THREE.Mesh(g, m); ground.name = 'gardenArrivalGround'; ground.receiveShadow = true;
-  return { ground, gardenColor, tris: idx.length / 3 };
+  // Distant Aotearoa coastal headland amphitheatre behind the bay (1 draw call, ~480 tris, shares ground material)
+  const rx = low ? 28 : 44, rz = 6, rPos = [], rGw = [], rSh = [], rIdx = [];
+  for (let iz = 0; iz <= rz; iz++) {
+    const tz = iz / rz, z = -34 - tz * 88;
+    for (let ix = 0; ix <= rx; ix++) {
+      const u = ix / rx * 2 - 1, x = u * 165;
+      const ax = Math.abs(x);
+      const flank = sstep(14, 58, ax);
+      const arch = Math.sin(tz * Math.PI);
+      const ridge = (3.8 + 16.5 * flank) * arch + 5.5 * fbm2(x * 0.025 + 2.1, z * 0.025 - 1.3, 3) * arch;
+      const y = WL - 1.2 + Math.max(0, ridge);
+      rPos.push(x, y, z); rGw.push(0); rSh.push(8);
+    }
+  }
+  for (let iz = 0; iz < rz; iz++) for (let ix = 0; ix < rx; ix++) {
+    const a = iz * (rx + 1) + ix, b = a + rx + 1;
+    rIdx.push(a, b, a + 1, a + 1, b, b + 1);
+  }
+  const rg = new THREE.BufferGeometry();
+  rg.setAttribute('position', new THREE.Float32BufferAttribute(rPos, 3));
+  rg.setAttribute('aGarden', new THREE.Float32BufferAttribute(rGw, 1));
+  rg.setAttribute('aShore', new THREE.Float32BufferAttribute(rSh, 1));
+  rg.setIndex(rIdx); rg.computeVertexNormals();
+  const ridgeMesh = new THREE.Mesh(rg, m); ridgeMesh.name = 'coastalHeadlandRidge'; ridgeMesh.receiveShadow = false;
+  ground.add(ridgeMesh);
+  return { ground, gardenColor, tris: (idx.length + rIdx.length) / 3 };
 }
 
 // ---------------------------------------------------------------- the planting (Garden Sandbox v3)
