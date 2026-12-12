@@ -1,22 +1,22 @@
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
-import {cacheMirror} from '../../../shared/garden/surface.mjs'
+import {cacheMirror,reflectionProgram} from '../../../shared/garden/surface.mjs'
 import {shell,section,station,strip,wing} from './model.mjs'
 
 export const views=['Exterior','Bow','Stern','Above','Saloon','Helm']
-const colours={Porcelain:0xf8f6ef,'Harbour blue':0x1c415b,Graphite:0x394451,'Sea mist':0x90b7b3,Ink:0x142336,Silver:0xbec6cc,Copper:0xad6233}
+const colours={Titanium:0x78868d,Midnight:0x132434,Champagne:0xf6c587,Porcelain:0xf8f6ef,'Harbour blue':0x1c415b,Graphite:0x394451,'Sea mist':0x90b7b3,Ink:0x142336,Silver:0xbec6cc,Copper:0xad6233}
 const vec=p=>new T.Vector3(...p)
 
-function sea(camera,root,wind){
+function sea(camera,root,wind,light){
   const size=camera.aspect<1?512:1024
-  const sea=new Reflector(new T.PlaneGeometry(180,180),{textureWidth:size,textureHeight:size,multisample:0,clipBias:.002})
+  const sea=new Reflector(new T.PlaneGeometry(500,500),{textureWidth:size,textureHeight:size,multisample:0,clipBias:.002})
   sea.rotation.x=-Math.PI/2
   const m=sea.material
   m.uniforms.clock={value:0}
   m.uniforms.wind={value:{Calm:.32,Breeze:1,Chop:1.65}[wind]}
-  m.vertexShader='varying vec3 world;\n'+m.vertexShader.replace('vUv =','world=(modelMatrix*vec4(position,1.)).xyz; vUv =')
-  m.fragmentShader=`
-    varying vec3 world;
+  m.uniforms.light={value:light==='Blue hour'?.16:light==='Sunset'?.62:1}
+  reflectionProgram(m,`
+    uniform float light;
     uniform float clock,wind;
     vec2 waterSlope(vec2 p){
       vec2 s=vec2(0.);
@@ -34,21 +34,23 @@ function sea(camera,root,wind){
       }
       return s;
     }
-  `+m.fragmentShader.replace('vec4 base = texture2DProj( tDiffuse, vUv );',`
+  void main(){
     vec3 eye=normalize(cameraPosition-world);
     float dist=length(cameraPosition-world);
     vec2 waves=wind*(waterSlope(world.xz*1.9)+waterSlope(world.zx*3.5+77.)*.7);
     waves*=1.-.84*smoothstep(22.,70.,dist);
     vec3 normal=normalize(vec3(waves.x,1.,waves.y));
     vec2 uv=vUv.xy/vUv.w;
-    vec3 reflectCol=texture2D(tDiffuse,uv+waves*vec2(.087,.26)).rgb;
-    float f=.055+.92*pow(clamp(1.-dot(eye,normal),0.,1.),4.);
-    vec3 colour=mix(vec3(.002,.067,.121),vec3(.004,.32,.37),smoothstep(-.15,.45,eye.y+waves.x));
+    vec3 reflectCol=texture2D(tDiffuse,uv+waves*vec2(.068,.135)).rgb;
+    float f=.10+.86*pow(clamp(1.-dot(eye,normal),0.,1.),4.);
+    vec3 colour=mix(vec3(.001,.019,.044),vec3(.003,.225,.217),smoothstep(-.15,.45,eye.y+waves.x));
     vec3 R=reflect(-eye,normal);
     float glint=pow(max(0.,dot(R,normalize(vec3(-.38,.43,-.82)))),430.);
-    vec3 ocean=mix(colour,reflectCol,f)+glint*2.;
-    vec4 base=vec4(mix(ocean,vec3(.72,.86,.95),smoothstep(37.,76.,dist)),1.);
-  `).replace('vec4( blendOverlay( base.rgb, color ), 1.0 )','base')
+    float adjacent=1.-smoothstep(0.,1.36,length(max(abs(world.xz)-vec2(8.2,2.1),0.)));
+    vec3 ocean=mix(colour*light*(1.-.64*adjacent),reflectCol,f)+glint*light*2.;
+    ocean+=vec3(.0,.3,.34)*adjacent*(1.-light)*pow(.5+.5*cos(world.x*3.7+waves.x*6.),4.);
+    vec4 base=vec4(mix(ocean,mix(vec3(.063,.089,.167),mix(vec3(1.,.57,.33),vec3(.72,.86,.95),smoothstep(.65,1.,light)),smoothstep(.16,.62,light)),smoothstep(37.,76.,dist)),1.);
+  `)
   cacheMirror(sea,camera)
   root.add(sea)
   return (time,dirty)=>{
@@ -59,31 +61,57 @@ function sea(camera,root,wind){
 
 export function createYacht(){
   return function draw(s,{root,scene,camera,add,finish,rod,sun,ambient,sky}){
-    scene.fog.density=.009
-    scene.fog.color.set(0xc4dfef)
-    sun.position.set(7,11,6)
-    sun.intensity=3.1
-    ambient.intensity=1.43
-    sky.scale.setScalar(1.03)
+    const night=s.light==='Blue hour',warm=s.light==='Sunset'
+    scene.environmentIntensity=night?.074:warm?.27:.48
+    sky.material.customProgramCacheKey=()=>s.light
+    sky.material.onBeforeCompile=sh=>{
+      sh.fragmentShader=sh.fragmentShader.replace('#include <colorspace_fragment>',`
+        gl_FragColor.rgb*= ${night?'vec3(.047,.089,.159)':warm?'vec3(1.,.61,.44)':'vec3(.85,.93,1.)'};
+        gl_FragColor.rgb+=${warm?'vec3(.99,.31,.052)':night?'vec3(.13,.055,.089)':'vec3(.03)'}*exp(-abs(n.y)*9.);
+        #include <colorspace_fragment>
+      `)
+    }
+    sky.material.needsUpdate=true
+    scene.fog.density=.006
+    scene.fog.color.set(night?0x324474:warm?0xffb683:0xc4dfef)
+    sun.position.set(-6,warm?4:10,8)
+    sun.color.set(warm?0xffbd86:0xfff9f3)
+    sun.intensity=night?.23:warm?2.85:3.48
+    ambient.intensity=night?.48:warm?.81:.97
+    camera.far=290
+    camera.updateProjectionMatrix()
+    sky.scale.setScalar(3.1)
     const {length:L,width:B}=s
     const cabin=B*.365,stern=-.5*L
     const enamel=(color,roughness=.28)=>new T.MeshStandardMaterial({color,roughness,side:T.DoubleSide})
-    const white=enamel(0xfffdf6),hull=enamel(colours[s.hull]),ink=enamel(0x111d27)
+    const white=enamel(0xfffdf6),hull=new T.MeshPhysicalMaterial({color:colours[s.hull],side:T.DoubleSide,metalness:.43,roughness:.24,clearcoat:1,clearcoatRoughness:.085}),ink=enamel(0x111d27)
     const alloy=enamel(0xc7d6db,.19),stripe=enamel(colours[s.stripe]),below=enamel(0x162732)
     const trim=finish(s.trim==='Oak'?0xd3ae80:0x966649,true)
     const teak=finish(s.deck==='Teak'?0xd9ac78:0xc7c3b6,true)
     const accentScreen=new T.MeshBasicMaterial({color:0x264552})
-    const cloth=finish({Oyster:0xfff9eb,Sage:0x91ab96,Marine:0x244e6b}[s.fabric])
+    const cloth=finish({Oyster:0xfff4e2,Saddle:0xbf7744,Sage:0x91ab96,Marine:0x244e6b}[s.fabric])
     const glass=enamel(s.glass==='Smoke'?0x203744:0x285965,.11)
     glass.transparent=true
-    glass.opacity=.76
+    const carbon=enamel(0x101b24,.15)
+    const chrome=enamel(0xd8e1e6,.15)
+    chrome.metalness=.62
+    const warmLine=new T.MeshBasicMaterial({color:night?0xffbc61:0xffe0ae})
+    glass.opacity=night?.4:.88
     glass.depthWrite=false
-    glass.onBeforeCompile=shader=>{
-      shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-        vec3 r=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
-        outgoingLight+=mix(vec3(.006,.023,.037),vec3(.15,.28,.38),smoothstep(.02,.48,r.y))*.68;
-        #include <opaque_fragment>
-      `)
+    // Keep the horizon reflected across the continuous curved cabin belt.
+    for(const m of [glass,hull,chrome,carbon]){
+      m.onBeforeCompile=sh=>{
+        sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
+          vec3 R=normalize((vec4(reflect(-normalize(vViewPosition),normal),0.)*viewMatrix).xyz);
+          float t=R.y+.017*sin(14.*R.x)+.012*cos(R.z*19.);
+          float level=${night?'.26':warm?'.65':'.98'};
+          vec3 skyBand=mix(vec3(.009,.036,.048),vec3(.27,.4,.54),smoothstep(.013,.067,t))*exp(-max(0.,t)*3.7);
+          vec3 ribbon=skyBand+vec3(.75,.77,.68)*exp(-abs(t-.094)*47.);
+          outgoingLight=outgoingLight*${m===glass?'.28':'1.'}+ribbon*level*${m===glass?'.56':m===chrome?'.88':'.25'};
+          #include <opaque_fragment>
+        `)
+      }
+      m.customProgramCacheKey=()=>s.light+m.type+(m===glass?'glass':m===chrome?'chrome':'paint')
     }
     function patch(g,m){
       const geom=new T.BufferGeometry()
@@ -138,56 +166,84 @@ export function createYacht(){
         const [x,y,z]=section(s,t,1,side)
         return [x,y+lift,z]
       }
-      line(path(64,t=>edge(t,.02)),.072,white)
-      line(path(64,t=>edge(t,-.09)),.028,alloy)
-      for(const h of [.33,.62])line(path(46,t=>edge(.225+.775*t,h)),h>.5?.021:.011,alloy)
-      for(let j=0;j<=13;j++){
-        const t=.225+.77*j/13
-        rod(edge(t),edge(t,.62),.018,alloy)
-      }
-      for(const [a,b] of [[.18,.31],[.33,.54],[.56,.7],[.72,.78]]){
-        patch(strip(u=>[.44,.68].map(v=>{
-          const p=section(s,a+(b-a)*u,v,side)
-          p[2]+=.018*side
+      line(path(82,t=>edge(t,.012)),.042,chrome)
+      line(path(82,t=>edge(t,-.066)),.023,stripe)
+      // Recessed side lights follow the flare and taper at either end.
+      for(const [a,b] of [[.215,.535],[.54,.889]]){
+        const glazing=strip(u=>[0,1].map(v=>{
+          const t=a+(b-a)*u
+          const taper=Math.min(1,Math.pow((1-u)*6,.75),Math.pow(u*8,.64))
+          const h=.59+.125*t+(v-.5)*.25*taper
+          const p=section(s,t,h,side)
+          p[2]+=.019*side
           return p
-        }),22),ink)
+        }),76)
+        patch(glazing,carbon)
       }
+      line(path(52,t=>{
+        const p=section(s,.19+.74*t,.28+t*.18,side)
+        p[2]+=.011*side
+        return p
+      }),.017,hull)
       const z=side*(section(s,.12,1,1)[2]+(s.open?wing.width/2:.035))
-      if(s.open)soft(stern+2.55,1.42,z,wing.length,.095,wing.width,teak)
-      else{
-        // The folded leaf sits partly below the deck edge.
-        soft(stern+2.55,1.29,z,wing.length,wing.width,.095,hull)
-        soft(stern+2.55,1.88,z,wing.length,.055,.12,alloy)
-        rod([stern+.96,1.89,z],[stern+4.2,1.89,z],.028,teak)
+      if(s.open){
+        soft(stern+2.55,1.19,z,wing.length,.095,wing.width,teak)
+        for(let j=-4;j<=4;j++)rod([stern+.96,1.239,z+j*.12],[stern+4.13,1.239,z+j*.12],.004,trim)
+      }else{
+        soft(stern+2.55,1.06,z,wing.length,wing.width,.08,hull)
+        soft(stern+2.55,1.65,z,wing.length,.044,.085,stripe)
       }
       for(let k=0;k<4;k++){
-        soft(stern-1.15+k*.32,.5+.24*k,side*(B*.36),.42,.24,.76,white)
-        soft(stern-1.15+k*.32,.63+.24*k,side*(B*.36),.42,.035,.74,teak)
+        soft(stern-1.15+k*.32,.5+.177*k,side*(B*.334),.42,.186,.76,hull)
+        soft(stern-1.15+k*.32,.61+.177*k,side*(B*.334),.42,.033,.74,teak)
+        soft(stern-1.36+k*.32,.558+.177*k,side*(B*.334),.012,.016,.64,warmLine)
       }
     }
-    soft(stern-.49,.38,0,1.83,.23,B*.87,white,.11)
+    soft(stern-.49,.38,0,1.83,.23,B*.87,hull,.11)
     soft(stern-.49,.506,0,1.8,.038,B*.85,teak)
-    soft(stern+1.15,1.58,0,2.18,.55,2.92,white,.16)
-    for(let j=-1;j<=1;j++)soft(stern+1.16,1.95,j*.948,1.96,.24,.94,cloth,.1)
-    soft(stern+2.21,2.1,0,.29,.74,2.84,cloth,.13).rotation.z=.16
-    // A curved, raked windscreen swept between the cabin soles and roof.
-    const rear=-L*.24,front=L*.244,base=1.74
-    soft(0,1.59,0,L*.53,.32,cabin*2+.12,white,.14)
-    soft(0,base,0,L*.51,.05,cabin*2,teak)
+    for(let j=-18;j<=18;j++)rod([stern-1.37,.527,j*.12],[stern+.39,.527,j*.12],.004,trim)
+    soft(stern+1.31,1.346,0,2.48,.42,3.13,carbon,.16)
+    for(let j=-1;j<=1;j++){
+      soft(stern+1.32,1.63,j*1.001,2.34,.216,.988,cloth,.093)
+      soft(stern+2.26,1.817,j*1.001,.38,.18,.84,cloth,.089).rotation.z=.25
+    }
+    soft(stern+2.74,1.65,0,.25,.71,3.08,cloth,.118).rotation.z=.16
+    const rear=-L*.218,front=L*.278,base=1.52
+    soft(-.16,1.38,0,L*.51,.28,cabin*2+.12,hull,.12)
+    soft(-.16,base,0,L*.51,.052,cabin*2,teak)
     function screen(t,h){
-      const ang=t*Math.PI/2
-      return [front-1.88*h-.92*(1-Math.cos(ang)),base+h*1.87,(cabin-.2*h)*Math.sin(ang)]
+      const angle=t*Math.PI/2
+      return [front-3.12*h-1.18*(1-Math.cos(angle)),base+.21+h*1.67,(cabin-.25*h)*Math.sin(angle)]
     }
     patch(strip(t=>[screen(t*2-1,0),screen(t*2-1,1)]),glass)
-    for(const j of [-1,0,1])rod(screen(j,0),screen(j,1),.055,ink)
+    line(path(60,t=>screen(t*2-1,0)),.067,carbon)
+    line(path(60,t=>screen(t*2-1,1)),.065,carbon)
     for(const side of [-1,1]){
-      const corner=h=>[rear+.52*h,base+1.87*h,side*(cabin-.2*h)]
+      const corner=h=>[rear+1.66*h,base+.21+1.67*h,side*(cabin-.25*h)]
       const sideWindow=(t,h)=>corner(h).map((v,i)=>v*(1-t)+screen(side,h)[i]*t)
-      patch(strip(t=>[sideWindow(t,0),sideWindow(t,1)],10),glass)
-      for(const t of [0,.38,.72])rod(sideWindow(t,0),sideWindow(t,1),t===0?.125:.049,t===0?white:ink)
-      for(const h of [.015,.96])rod(corner(h),screen(side,h),.075,ink)
-      rod([rear-1.2,1.52,side*1.72],[rear-.32,3.62,side*1.68],.082,alloy)
-      soft(.15,1.82,side*cabin,L*.455,.16,.14,white,.067)
+      patch(strip(t=>[sideWindow(t,0),sideWindow(t,1)],36),glass)
+      for(const t of [0,.46,.82,1])rod(sideWindow(t,0),sideWindow(t,1),.027,carbon)
+      for(const h of [.01,.98])rod(corner(h),screen(side,h),.054,carbon)
+      if(night)rod(sideWindow(0,.03),sideWindow(1,.03),.019,warmLine)
+      // Targa buttress sweeps back to the aft cockpit.
+      const buttress=(t,d)=>[rear-2.12+3.79*t+d*(1.63-.87*t),1.26+2.14*t,side*(cabin+.31-.51*t)]
+      patch(strip(t=>[buttress(t,0),buttress(t,1)],22),hull)
+      for(const d of [0,1])line(path(20,t=>buttress(t,d)),.045,hull)
+      line(path(20,t=>buttress(t,.11)),.017,stripe)
+      // Raised sculpted shoulders bridge the teak side decks and windscreen.
+      patch(strip(t=>{
+        const a=.145+.683*t
+        const p=section(s,a,1,side)
+        const lift=.11+.42*Math.sin(t*Math.PI)
+        return [p,[p[0],p[1]+lift,p[2]*.921]]
+      }),hull)
+      line(path(48,t=>{
+        const p=section(s,.145+.683*t,1,side)
+        return [p[0],p[1]+.11+.42*Math.sin(Math.PI*t),p[2]*.921]
+      }),.026,stripe)
+      soft(.11,1.61,side*cabin,L*.45,.23,.125,carbon,.056)
+      for(let j=0;j<3;j++)soft(stern+3.41+j*.56,1.58,side*1.55,.55,.27,.82,cloth,.087)
+      soft(stern+3.97,1.73,side*1.97,1.78,.64,.19,cloth,.081)
       // Saloon joinery, stitched seating and exterior sun pads.
       soft(-1.74,1.98,side*1.37,4.3,.44,.88,trim)
       for(let j=0;j<4;j++)soft(-3.31+j*1.05,2.28,side*1.32,1.04,.24,.91,cloth,.108)
@@ -197,7 +253,9 @@ export function createYacht(){
       rod([1.55,1.74,side*.84],[1.55,2.2,side*.84],.085,alloy)
       soft(2.47,2.6,side*.56,.46,.08,.92,ink).rotation.z=.55
       soft(2.44,2.65,side*.56,.394,.018,.86,accentScreen).rotation.z=.55
-      soft(L*.317,1.99,side*.53,L*.119,.23,1.04,cloth,.09).rotation.z=.042
+      soft(L*.332,1.915,side*.57,L*.124,.207,1.125,cloth,.092).rotation.z=.074
+      soft(L*.282,1.99,side*.57,.5,.35,1.11,cloth,.148).rotation.z=.39
+      for(const j of [-1,1])rod([L*.276,1.89,side*1.23+j*.009],[L*.39,2.045,side*1.23+j*.009],.027,chrome)
     }
     soft(-1.8,2.35,0,2.18,.09,1.09,trim)
     const porcelain=enamel(0xe6e1d3)
@@ -209,17 +267,17 @@ export function createYacht(){
       }
       soft(-1.75,2.17,side*1.32,4.22,.04,.953,white)
       if(!s.cut){
-        for(const x of [-3.9,-2.3,-.7,.9,2.5]){
-          add(new T.CylinderGeometry(.075,.075,.015,20),lum,x,3.505,side*1.24)
+        for(const x of [-3.9,-2.3,-.7,.9,1.8]){
+          add(new T.CylinderGeometry(.075,.075,.015,20),lum,x,3.37,side*1.24)
         }
-        soft(-1.32,3.506,side*.91,7.21,.016,.032,lum)
+        soft(-1.32,3.38,side*.91,7.21,.016,.032,lum)
       }
     }
     if(!s.cut){
-      soft(-1.4,3.47,0,7.42,.11,1.71,trim)
-      for(let j=-9;j<=9;j++)soft(-1.4,3.41,j*.086,7.36,.03,.074,teak,.008)
+      soft(-1.4,3.34,0,7.42,.11,1.71,trim)
+      for(let j=-9;j<=9;j++)soft(-1.4,3.28,j*.086,7.36,.03,.074,teak,.008)
       for(const x of [-2.6,.94]){
-        const light=new T.PointLight(0xffebd3,3.3,4,2)
+        const light=new T.PointLight(0xffebd3,night?14:2.5,4,2)
         light.position.set(x,3.05,0)
         root.add(light)
       }
@@ -239,19 +297,27 @@ export function createYacht(){
     for(let i=0;i<3;i++)rod([2.02,2.45,.78],[2.02,2.45+.22*Math.sin(i*2.094),.78+.22*Math.cos(i*2.094)],.015,alloy)
     rod([2.02,2.45,.78],[2.34,2.45,.78],.055,ink)
     if(!s.cut){
-      soft(-1.45,3.63,0,L*.488,.24,B*.775,white,.117)
-      soft(-1.45,3.78,0,L*.414,.105,B*.64,ink,.05)
-      soft(-.65,3.89,0,5.4,.18,3.22,white,.086)
-      soft(-.12,3.99,0,3.55,.045,2.55,glass)
-      for(const side of [-1,1]){
-        rod([-2.66,3.9,side*.9],[-1.84,4.7,side*.52],.078,ink)
-        rod([-1.85,4.66,side*.48],[-2.19,5.8,side*.48],.018,alloy)
-        add(new T.SphereGeometry(.27,36,24),white,-2.53,4.18,side*1.08)
+      // Compound-curved roof. A slim metal rim encloses the glass centre.
+      const canopy=(u,v,offset=0)=>{
+        const a=Math.abs(v)
+        return [(-.349+.046*a**3+u*(.48-.102*a**3))*L,
+          3.45+.17*Math.sin(Math.PI*u)-.17*a*a+offset,
+          v*(B*.38-.15*u-.13*u**6)]
       }
-      soft(-1.85,4.7,0,.46,.1,1.68,ink)
-      add(new T.CylinderGeometry(.36,.4,.19,48),white,-1.84,4.85,0)
-      rod([-1.85,4.8,0],[-1.85,5.36,0],.041,alloy)
-      soft(-1.85,5.36,0,.19,.103,1.92,white)
+      for(let j=0;j<22;j++){
+        const a=j/11-1,b=(j+1)/11-1
+        patch(strip(t=>[canopy(t,a),canopy(t,b)],40),Math.abs(a+b)<1.34?carbon:hull)
+        patch(strip(t=>[canopy(t,a,-.127),canopy(t,b,-.127)],40),carbon)
+      }
+      for(const sign of [-1,1]){
+        patch(strip(t=>[canopy(t,sign),canopy(t,sign,-.127)],48),hull)
+        line(path(48,t=>canopy(t,sign,-.093)),.019,night?warmLine:stripe)
+      }
+      for(const u of [0,1])patch(strip(t=>[canopy(u,2*t-1),canopy(u,2*t-1,-.127)],44),carbon)
+      soft(-1.72,3.674,0,1.59,.185,.72,carbon,.088)
+      soft(-1.4,3.774,0,.67,.086,.55,chrome,.042)
+      for(const z of [-.26,.26])rod([-1.47,3.74,z],[-1.9,4.12,z],.028,carbon)
+      soft(-1.87,4.119,0,.34,.061,1.28,carbon)
     }
     // Low, distant headlands. No live position or weather is implied.
     for(let j=0;j<3;j++){
@@ -262,7 +328,7 @@ export function createYacht(){
         return [-1,h].map(y=>[Math.sin(a)*54,y,-Math.cos(a)*54])
       },320),m).castShadow=false
     }
-    const animate=sea(camera,root,s.sea)
+    const animate=sea(camera,root,s.sea,s.light)
     return {animate,positions(label,aspect){
       const zoom=Math.max(1,1.56/aspect),k=L/20.4
       const q=zoom*k
@@ -273,7 +339,7 @@ export function createYacht(){
         case 'Above':return phone?[[-1,25*k,0],[0,0,0],57]:[[0,16*q,2],[0,0,0],54]
         case 'Saloon':return [[rear-.81,3.08,.27],[-1.34,2.53,0],phone?82:64]
         case 'Helm':return [[1.38,3.19,.54],[2.55,2.6,.6],74]
-        default:return phone?[[23*k,8.5,8.65*k],[2,1.66,0],54]:[[15.1*q,6.25*q,15.15*q],[.6,1.72,0],37]
+        default:return phone?[[22*k,7.9,8.42*k],[2,1.66,0],54]:[[13*q,4.69*q,16.33*q],[.82,1.37,0],34]
       }
     }}
   }

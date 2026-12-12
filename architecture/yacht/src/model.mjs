@@ -1,21 +1,21 @@
 // Metres. Stations run from the transom (0) to the stem (1).
 export const initial=()=>({
-  length:20.4,width:5.5,draft:1.45,hull:'Porcelain',stripe:'Ink',
+  length:20.4,width:5.5,draft:1.45,hull:'Titanium',stripe:'Champagne',light:'Sunset',
   deck:'Teak',trim:'Walnut',fabric:'Oyster',glass:'Smoke',sea:'Breeze',
   open:false,cut:false,rates:{}
 })
 export function station(s,t){
   const x=(t-.5)*s.length
-  const z=.5*s.width*(.94+.06*Math.sin(Math.min(t*3,1)*Math.PI/2))*
-    (1-Math.pow(t,4.6))**.76
-  const y=1.38+.7*t**3+.1*Math.sin(4*t)
+  const z=.5*s.width*(.82+.18*Math.sin(Math.min(t*3,1)*Math.PI/2))*
+    (1-Math.pow(t,4.2))**.83
+  const y=1.15+.94*t*t+.072*Math.sin(4*t)
   return {x,y,z}
 }
 export function section(s,t,v,side){
   const {x,y,z}=station(s,t)
-  const r=v<=0?1+v*.118:1-.08*v**3
+  const r=v<=0?.88+v*.38:.88+.115*Math.sin(v*1.85)+.013*Math.sin(v*3.2)
   const h=v<0?v*s.draft:y*v
-  return [x-(1-v)*.055*s.length*t**5,h,side*z*r]
+  return [x-(1-v)*.014*s.length*t**5,h,side*z*r]
 }
 export const sections=96
 export const bands=[-1,-.7,-.38,-.15,0,.052,.1,.19,.33,.5,.68,.79,.9,.96,1]

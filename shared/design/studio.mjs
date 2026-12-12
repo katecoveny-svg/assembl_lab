@@ -1,3 +1,4 @@
+import {outdoors} from '../garden/coast.mjs'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {daylight,material} from '../garden/surface.mjs'
@@ -6,7 +7,7 @@ export function stage(canvas,design){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true})
   renderer.setPixelRatio(Math.min(devicePixelRatio,2))
   renderer.shadowMap.enabled=true
-  renderer.shadowMap.type=T.PCFSoftShadowMap
+  renderer.shadowMap.type=T.PCFShadowMap
   renderer.shadowMap.autoUpdate=false
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.035,120)
   const controls=new OrbitControls(camera,canvas)
@@ -14,6 +15,7 @@ export function stage(canvas,design){
   controls.minDistance=.45
   controls.maxDistance=42
   const sun=daylight(scene)
+  outdoors(scene,renderer)
   const sky=scene.children.find(o=>o.isMesh)
   const ambient=scene.children.find(o=>o.isHemisphereLight)
   const surfaces=new Map()
@@ -43,7 +45,9 @@ export function stage(canvas,design){
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight
     renderer.setSize(w,h,false)
+    const portrait=camera.aspect<1
     camera.aspect=w/h
+    if(ready&&portrait!==(camera.aspect<1))view(active)
     camera.updateProjectionMatrix()
     dirty=true
   }
@@ -64,7 +68,7 @@ export function stage(canvas,design){
     const old=new Set()
     root.traverse(o=>{
       if(o.userData.retain)return
-      if(o.isReflector)o.dispose()
+      if(o.isReflector||o.isInstancedMesh)o.dispose()
       o.geometry?.dispose()
       if(o.material)old.add(o.material)
     })

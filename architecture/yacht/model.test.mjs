@@ -14,3 +14,14 @@ test('gross deck and finish schedule track geometry, not camera or terrace posit
   assert.ok(measures({...s,width:6})[2][3]>a[2][3])
   assert.deepEqual(measures({...s,open:true,cut:true}),a)
 })
+test('the stem rakes forward and both topsides mirror at every station',()=>{
+  for(const length of [19,20.4,23]){
+    const s={...initial(),length}
+    assert.ok(section(s,1,1,1)[0]>section(s,1,0,1)[0])
+    for(let i=0;i<=96;i++){
+      const [x,y,z]=section(s,i/96,.72,1)
+      assert.deepEqual(section(s,i/96,.72,-1),[x,y,-z])
+    }
+    assert.deepEqual(measures({...s,light:'Blue hour'}),measures(s))
+  }
+})
