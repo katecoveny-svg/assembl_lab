@@ -27,8 +27,8 @@ export function footprints(width,length,deckWidth,deck,water=[]){
   const rect=(b,z,l)=>[[-b/2,z],[b/2,z],[b/2,z+l],[-b/2,z+l]]
   return [rect(width,-length/2,length),rect(deckWidth,length/2,deck),...(water.length?[water]:[])]
 }
-export function siteView(){
-  let boundary,controller,checked,offset=[0,0,0]
+export function siteView({onParcel,point,angle=0}={}){
+  let preset=point,buildings=[],controller,boundary,checked,offset=[0,0,0]
   return function mount(shapes){
     const parent=document.getElementById('tools')
     const make=(tag,label='',box=parent)=>{
@@ -73,7 +73,7 @@ export function siteView(){
         if(controller===task)status.textContent='Lookup unavailable. Try again.'+(boundary?' Previous parcel retained.':'')
       }finally{clearTimeout(timeout)}
     }
-    function select({lat,lon}){
+    function select({lat,lon,address}){
       input.value=''
       request({lat,lon},data=>{
         const result=rings(data,lat,lon)
@@ -82,8 +82,13 @@ export function siteView(){
           return
         }
         boundary=result
+        buildings=[]
+        for(const parcel of data.buildings||[]){
+          try{buildings.push(...rings({crs:data.crs,parcel},lat,lon))}catch{}
+        }
+        onParcel?.({lat,lon,address,boundary,buildings})
         checked=new Date().toLocaleDateString('en-NZ',{timeZone:'Pacific/Auckland'})
-        offset=[0,0,0]
+        offset=[0,0,angle]
         mountAgain()
       })
     }
@@ -100,7 +105,12 @@ export function siteView(){
     input.oninput=()=>{controller?.abort();controller=null;matches.replaceChildren();status.textContent=''}
     input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search()}}
     function mountAgain(){controller?.abort();controller=null;parent.replaceChildren();mount(shapes)}
+    if(preset){const loc=preset;preset=null;select(loc)}
     if(!boundary)return
+    const area=boundary.reduce((a,path)=>a+path.slice(1).reduce((v,[x,y],i)=>v+path[i][0]*y-path[i][1]*x,0),0)
+    make('p','LINZ parcel · '+Math.round(Math.abs(area)/2).toLocaleString('en-NZ')+' m² mapped area')
+    let overlay=true
+    button('Toggle proposed footprint',()=>{overlay=!overlay;draw()})
     const plan=make('canvas')
     plan.width=plan.height=600
     plan.style.cssText='width:100%;height:auto;margin-top:10px;visibility:visible;touch-action:auto'
@@ -130,7 +140,13 @@ export function siteView(){
         ctx.strokeStyle=stroke;ctx.stroke()
       }
       trace(boundary,'#fffdfb','#916a70')
-      proposed.forEach((path,i)=>trace([path],['#20292c','#bfb5a5','#65aab8'][i],'#20292c'))
+      if(buildings.length){
+        ctx.save()
+        ctx.clip('evenodd')
+        trace(buildings,'#baced3','#698083')
+        ctx.restore()
+      }
+      if(overlay)proposed.forEach((path,i)=>trace([path],['#20292c','#bfb5a5','#65aab8'][i],'#20292c'))
       ctx.restore()
       ctx.fillStyle='#20292c'
       ctx.font='24px sans-serif'
@@ -140,7 +156,7 @@ export function siteView(){
       ctx.fillText(bar+' m',33+bar*scale,578)
     }
     draw()
-    make('p','Grid north up · house, deck'+(shapes.length===3?' and pool':'')+'. Move the house centre from the selected point. This is an illustrative placement only.')
+    make('p','Grid north up · blue-grey shows available mapped buildings within the parcel. Dark shapes show the proposed house, deck'+(shapes.length===3?' and pool':'')+'. Move the house centre from the selected point. This is an illustrative placement only.')
     for(const [i,name] of ['East · m','North · m','Clockwise · °'].entries()){
       const field=make('input','',make('label',name))
       field.type='number'
@@ -156,6 +172,6 @@ export function siteView(){
     link.style.cssText='font-size:15px;letter-spacing:normal;text-decoration:underline'
     link.target='_blank';link.rel='noopener'
     make('p','Sourced from LINZ Data Service under CC BY 4.0 · retrieved '+checked+'. NZTM2000. Check boundaries with a surveyor. No setback checks.')
-    button('Clear parcel',()=>{boundary=null;offset=[0,0,0];mountAgain()})
+    button('Clear parcel',()=>{boundary=null;onParcel?.(null);offset=[0,0,0];mountAgain()})
   }
 }
