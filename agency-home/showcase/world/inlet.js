@@ -9,6 +9,7 @@ const {
 } = THREE.TSL;
 import { arrivalGround, Z1 } from './garden-arrival.js?v=20261212r34';
 import { makeInletWater } from './water.js?v=20261212r34';
+import { buildShoreRock } from './rocks.js?v=20261212r34';
 
 export const WL = -0.56;          // water level of the inlet (the house scene's garden water)
 export const ZC = 80;             // the cave group's origin: cave space z = 8 (the mouth) lands at world z = 72
@@ -165,49 +166,9 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     group.add(banks);
   }
 
-  // ---------- instanced coastal cliff-base boulders & submerged reef stones (1 draw call, shares stone shader + caustics) ----------
-  {
-    const bGeo = new THREE.DodecahedronGeometry(0.85, 1);
-    const bp = bGeo.attributes.position;
-    for (let i = 0; i < bp.count; i++) {
-      const vx = bp.getX(i), vy = bp.getY(i), vz = bp.getZ(i);
-      const k = 0.76 + 0.34 * fbm2(vx * 1.9 + 2.3, vz * 1.9 - vy * 1.5, 2);
-      bp.setXYZ(i, vx * k * 1.32, vy * k * 0.64, vz * k * 1.12);
-    }
-    bGeo.computeVertexNormals();
-    const bMats = [];
-    const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), eu = new THREE.Euler(), pv = new THREE.Vector3(), sv = new THREE.Vector3();
-    let s = 313;
-    const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-    const stepZ = low ? 3.8 : 2.35;
-    for (let z = 30.5; z <= 67.5; z += stepZ) {
-      const W = channelW(z);
-      for (const side of [-1, 1]) {
-        // Shoreline boulder breaking the cliff-to-water seam (half-in, half-out of the water)
-        const bx = side * (W - 0.6 + (rnd() - 0.5) * 1.9);
-        const by = WL - 0.12 + (rnd() - 0.5) * 0.38;
-        const sc = 0.75 + rnd() * 1.25;
-        qq.setFromEuler(eu.set((rnd() - 0.5) * 0.35, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.35));
-        m4.compose(pv.set(bx, by, z + (rnd() - 0.5) * 1.4), qq, sv.set(sc * (0.9 + rnd() * 0.4), sc * (0.7 + rnd() * 0.35), sc * (0.9 + rnd() * 0.4)));
-        bMats.push(m4.clone());
-        // Submerged shallow reef stone sitting underwater to catch animated caustics & show optical depth
-        if (rnd() > 0.35) {
-          const rx = side * (W - 2.4 - rnd() * 2.1);
-          const ry = WL - 0.48 - rnd() * 0.42;
-          const rsc = 0.65 + rnd() * 0.95;
-          qq.setFromEuler(eu.set((rnd() - 0.5) * 0.25, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.25));
-          m4.compose(pv.set(rx, ry, z + (rnd() - 0.5) * 1.6), qq, sv.set(rsc * 1.15, rsc * 0.55, rsc));
-          bMats.push(m4.clone());
-        }
-      }
-    }
-    const boulders = new THREE.InstancedMesh(bGeo, stone, bMats.length);
-    boulders.name = 'inletShoreBoulders';
-    bMats.forEach((mm, idx) => boulders.setMatrixAt(idx, mm));
-    boulders.instanceMatrix.needsUpdate = true;
-    boulders.receiveShadow = true; boulders.castShadow = false; boulders.frustumCulled = false;
-    group.add(boulders);
-  }
+  // ---------- shore rock: broken, weathered boulders along both banks, in the shallows and at the foot of the banks ----------
+  // (world/rocks.js; one draw call per shape, sharing the stone shader with its wet band and underwater caustics)
+  group.add(buildShoreRock({ stone, low, wl: WL, channelW, bankHeight }));
 
   // ---------- water ----------
   const normTex = loadTex('harbour-water-normals.jpg', 1, 1, false);
