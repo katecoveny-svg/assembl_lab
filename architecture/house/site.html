@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en-NZ"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waiheke · Site plan | assembl</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf8f3;color:#20302d;font:16px/1.5 system-ui}main{max-width:740px;margin:auto;padding:5vw 22px}h1{font:400 clamp(44px,7vw,78px)/1 Georgia;margin:28px 0 12px}a{color:inherit}input,button{font:inherit;padding:12px;border:1px solid #c4cac5;border-radius:6px}button,#studio{background:#153f39;color:white;cursor:pointer;padding:12px 18px;border:0;border-radius:24px;margin:6px 6px 6px 0;display:inline-block}label{display:inline-grid;width:32%;margin-right:1%}input{min-width:0}canvas{border-radius:12px}#chosen{font-weight:600}small{letter-spacing:.13em}
+</style><main>
+<a href="/">assembl lab</a>　<small>WAIHEKE / SITE STUDY</small>
+<h1>Tent House</h1>
+Design by <a href="https://www.christatearchitecture.com/projects/tent-house/">Chris Tate</a> · Approximate reconstruction
+<p id="chosen"></p><a id="studio" href="./?house=tent&time=dusk">Open 3D studio ↗</a>
+<div id="tools"></div></main>
+<script type="module">
+import {siteView} from '../../shared/design/parcel.mjs'
+import {siteShapes,readPoint} from './src/site.mjs'
+import {initial} from './src/model.mjs'
+const studio=document.querySelector('#studio'),chosen=document.querySelector('#chosen')
+siteView({angle:180,point:readPoint(),onParcel:m=>{
+  chosen.textContent=m?.address||''
+  const hash=m?'#point='+m.lat+','+m.lon:''
+  history.replaceState(null,'',location.pathname+hash)
+  studio.hash=hash
+}})(siteShapes(initial()))
+</script></html>
