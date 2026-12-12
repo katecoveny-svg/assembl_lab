@@ -15,9 +15,13 @@ or `catalogue/index.html` by hand. Brand source: `docs/assembl-brand-system.md` 
 ## 2. The scene (library)
 
 - Each tool is one full-screen, edge-to-edge scene: `height: 100svh - nav`, no margin, no radius, no card. It opens
-  on the tool's single best close-up, filmed from the tool (virtual clock, 15 fps captured, motion-compensated to
-  30 fps, 4 s seamless loop, 1280 x 800, mp4 h264 + webm VP9, no audio) with the webp poster as the first frame.
-- On phones the same footage is cropped portrait around the subject (`fx`/`fy`, `mfx` in the data).
+  on the tool's single best close-up, captured from the tool itself at device pixel ratio 2 (desktop: 2880 x 1800,
+  served by `srcset` at 2880, 1920 and 1280 wide) and, for phones held upright, a separate portrait capture at ratio 3
+  (1170 x 2532, and 780 wide). Never upscale: a picture is shown only from a source at least as large as its box.
+- Sharp and still beats moving and soft. A loop is used only when it is filmed at ratio 2 (at least 1920 x 1200; the
+  opening scene 2560 x 1600) and a 100% crop of a frame is as crisp as the poster; otherwise the poster carries a slow
+  scroll-tied drift (a few per cent of travel, never a scale above 1 at rest, no CSS blur or filter on a scene).
+- On phones the portrait capture is used, positioned around the subject (`fx`/`fy`, `mfx` in the data).
 - Words sit over the calm part of the frame named in the data (`place`: tl, tr, bl, br; `mplace` for phones) in plum
   (`ink: dark`) or paper (`ink: light`) with only a soft halo in the ground's own colour. Never a panel, pill or card
   on a picture, never over the subject.

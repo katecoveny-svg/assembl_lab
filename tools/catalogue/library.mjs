@@ -23,15 +23,24 @@ const truth = (t, tag = 'p') => (LABEL[t.label] ? `<${tag} class="lib-truth lib-
 export const entries = (data) => data.tools.filter((t) => !t.inside);
 const shelfOf = (data, id) => data.groups.find((g) => g.id === id);
 
+// sharp pictures: each poster comes in widths (srcset) and, for phones held upright, a portrait cut of its own
+const W = (t, w) => t.poster.replace(/\.webp$/, `-${w}.webp`);
+const lsrc = (t) => (t.widths || []).map((w) => `${W(t, w)} ${w}w`).join(', ');
+const psrc = (t) => (t.pwidths || []).map((w) => `${W(t, 'p' + w)} ${w}w`).join(', ');
+function picture(t, { eager = false, alt = t.alt, cls = '', sizes = '100vw', portrait = true } = {}) {
+  const img = `<img${cls ? ` class="${cls}"` : ''} src="${t.widths?.length ? W(t, t.widths.includes(1920) ? 1920 : t.widths[t.widths.length - 1]) : t.poster}"${t.widths?.length ? ` srcset="${lsrc(t)}" sizes="${sizes}"` : ''} width="${t.poster_w}" height="${t.poster_h}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" alt="${esc(alt)}">`;
+  return portrait && t.pwidths?.length ? `<picture><source media="(max-width: 760px) and (orientation: portrait)" srcset="${psrc(t)}" sizes="100vw">${img}</picture>` : img;
+}
+
 /** The small tile: the Everything list's thumbnail (poster, and the loop on hover or focus). */
 export function tile(t) {
-  const img = `<img src="${t.poster}" width="${t.poster_w}" height="${t.poster_h}" loading="lazy" decoding="async" alt="">`;
+  const img = picture(t, { alt: '', sizes: '136px', portrait: false });
   const vid = t.loop ? `<video data-loop data-hover-only="1" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture>${t.loop.webm ? `<source data-src="${t.loop.webm}" type="video/webm">` : ''}<source data-src="${t.loop.mp4}" type="video/mp4"></video>` : '';
   return `<div class="lib-tile">${img}${vid}</div>`;
 }
 
 function media(t, eager) {
-  const img = `<img src="${t.poster}" width="${t.poster_w}" height="${t.poster_h}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" alt="${esc(t.alt)}">`;
+  const img = picture(t, { eager, sizes: t.side ? '(min-aspect-ratio: 4/5) 64vw, 100vw' : '100vw' });
   let motion = '';
   if (t.loop) motion = `<video data-loop muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture>${t.loop.webm ? `<source data-src="${t.loop.webm}" type="video/webm">` : ''}<source data-src="${t.loop.mp4}" type="video/mp4"></video>`;
   else if (t.stills?.length > 1) motion = t.stills.map((s, i) => `<img class="lib-still${i === 0 ? ' is-on' : ''}" src="${s}" width="${t.poster_w}" height="${t.poster_h}" loading="lazy" decoding="async" alt="">`).join('');
@@ -61,7 +70,7 @@ export function scene(data, t, { open = false, index = 0 } = {}) {
   const head = open ? `<h1 class="lib-open__h" id="lib-h"><span class="w"><span style="--i:0">The</span></span> <span class="w"><span style="--i:1">lab.</span></span></h1>
 <p class="lib-open__p">${esc(data.intro)}</p>` : '';
   const nameTag = open ? 'h2' : 'h3';
-  return `<article class="lib-scene${open ? ' lib-scene--open' : ''}" ${attrs}${open ? ' aria-labelledby="lib-h"' : ''}>
+  return `<article class="lib-scene${open ? ' lib-scene--open' : ''}${t.side ? ' lib-scene--side' : ''}" ${attrs}${open ? ' aria-labelledby="lib-h"' : ''}>
 ${media(t, open)}
 <div class="lib-scene__text">${head}<p class="lib-scene__kick lib-label">${esc(kick)}</p><${nameTag} class="lib-scene__name"><a class="lib-scene__link" href="${t.url}">${words(t.title)}</a></${nameTag}><p class="lib-scene__line">${esc(t.promise)}</p><div class="lib-scene__row"><span class="lib-scene__go" aria-hidden="true">Open</span>${truth(t, 'span')}${also}</div></div>
 </article>`;
@@ -150,7 +159,7 @@ const head = ({ title, desc, canonical, preload = [] }) => `<!doctype html>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
-${preload.map((p) => `  <link rel="preload" href="${p}" as="image" fetchpriority="high">`).join('\n')}
+${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href="${t.poster}"${t.widths?.length ? ` imagesrcset="${lsrc(t)}" imagesizes="${t.side ? '64vw' : '100vw'}"` : ''} media="(min-aspect-ratio: 4/5)">`).join('\n')}
   <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
   <link rel="stylesheet" href="/lab/ui/library.css">
   <script src="/lab/ui/library.js" defer></script>
@@ -158,7 +167,7 @@ ${preload.map((p) => `  <link rel="preload" href="${p}" as="image" fetchpriority
 
 export function homePage(data) {
   const open = data.tools.find((t) => t.featured === 1) || entries(data)[0];
-  return `${head({ title: 'assembl lab | Working 3D tools you can open in your browser', desc: data.description, canonical: 'https://lab.assembl.co.nz/', preload: [open.poster] })}
+  return `${head({ title: 'assembl lab | Working 3D tools you can open in your browser', desc: data.description, canonical: 'https://lab.assembl.co.nz/', preload: [open] })}
 <body class="lib">
   <a class="lib-skip" href="#everything">Skip to the list of tools</a>
 ${nav(data, { here: 'home' })}
@@ -229,6 +238,8 @@ export function check(root = ROOT) {
     if (!t.poster) errs.push(`${t.slug}: no poster`);
     else if (!inRepo(root, t.poster.slice(1))) errs.push(`${t.slug}: poster missing ${t.poster}`);
     if (!t.alt) errs.push(`${t.slug}: poster has no alt text`);
+    for (const w of t.widths || []) if (!inRepo(root, W(t, w).slice(1))) errs.push(`${t.slug}: missing ${W(t, w)}`);
+    for (const w of t.pwidths || []) if (!inRepo(root, W(t, 'p' + w).slice(1))) errs.push(`${t.slug}: missing ${W(t, 'p' + w)}`);
     if (t.loop) for (const k of ['mp4', 'webm']) if (t.loop[k] && !inRepo(root, t.loop[k].slice(1))) errs.push(`${t.slug}: loop missing ${t.loop[k]}`);
     for (const s of t.stills || []) if (!inRepo(root, s.slice(1))) errs.push(`${t.slug}: still missing ${s}`);
     if (!resolves(root, t.url)) errs.push(`${t.slug}: link does not resolve in the repo: ${t.url}`);

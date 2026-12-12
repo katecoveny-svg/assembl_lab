@@ -74,8 +74,9 @@ body.lib { margin: 0; background: var(--lib-paper); color: var(--lib-ink); font-
 .lib-scene { position: relative; height: var(--lib-scene-h); min-height: 520px; overflow: hidden; background: var(--lib-chalk); color: var(--lib-ink);
   animation: lib-p linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
 .lib-scene[data-ink="light"] { color: var(--lib-paper); background: #1a1418; }
-.lib-scene__media { position: absolute; inset: -7% 0; transform: translate3d(0, calc((var(--p) - .5) * -10%), 0) scale(calc(1 + max(.5 - var(--p), 0) * .14)); }
-.lib-scene__media > img, .lib-scene__media > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--fx, 50%) var(--fy, 50%); display: block; }
+.lib-scene__media { position: absolute; inset: -4% -2%; transform: translate3d(calc((var(--p) - .5) * -3%), calc((var(--p) - .5) * -6%), 0) scale(calc(1 + max(.5 - var(--p), 0) * .1)); }
+.lib-scene__media > picture { position: absolute; inset: 0; display: block; }
+.lib-scene__media img, .lib-scene__media > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--fx, 50%) var(--fy, 50%); display: block; }
 .lib-scene__media > video { opacity: 0; transition: opacity .6s ease; }
 .lib-scene__media > video.is-on { opacity: 1; }
 .lib-scene__media > img.lib-still { opacity: 0; transition: opacity 1.4s ease; }
@@ -125,7 +126,7 @@ body.lib { margin: 0; background: var(--lib-paper); color: var(--lib-ink); font-
 ::view-transition-group(lib-open-scene) { animation-duration: .5s; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
 .lib-scene.is-full { position: fixed; inset: 0; height: 100vh; z-index: 100; view-transition-name: lib-open-scene; }
 .lib-scene.is-full .lib-scene__text { opacity: 0; }
-.lib-scene.is-full .lib-scene__media { transform: scale(1.06); }
+.lib-scene.is-full .lib-scene__media { transform: none; }
 
 /* ── everything: the compact finding list ────────────────────────────────────────────────────────────── */
 .lib-all { max-width: var(--lib-max); margin: 0 auto; padding: clamp(72px, 12vh, 140px) var(--lib-gut) clamp(40px, 7vh, 80px); }
@@ -139,7 +140,7 @@ body.lib { margin: 0; background: var(--lib-paper); color: var(--lib-ink); font-
 .lib-all__list { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px 26px; }
 .lib-row { position: relative; display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: 16px; align-items: start; }
 .lib-tile { position: relative; display: block; aspect-ratio: var(--lib-ratio); overflow: hidden; border-radius: var(--lib-radius); background: var(--lib-chalk); }
-.lib-tile > img, .lib-tile > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.lib-tile img, .lib-tile > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .lib-tile > video { opacity: 0; transition: opacity .4s ease; }
 .lib-tile > video.is-on { opacity: 1; }
 .lib-row__name { margin: 0; font-size: 18px; font-weight: 500; letter-spacing: -.02em; line-height: 1.2; }
@@ -184,7 +185,7 @@ body.lib { margin: 0; background: var(--lib-paper); color: var(--lib-ink); font-
 @keyframes lib-p { from { --p: 0; } to { --p: 1; } }
 @keyframes lib-rise { from { transform: translate3d(0, 105%, 0); } to { transform: none; } }
 @keyframes lib-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes lib-push { from { transform: scale(1.08); } to { transform: scale(1); } }
+@keyframes lib-push { from { transform: scale(1.06); } to { transform: none; } }
 @supports not (animation-timeline: view()) { .lib-scene { animation: none; } }
 
 /* ── tablet ──────────────────────────────────────────────────────────────────────────────────────────── */
@@ -214,7 +215,7 @@ body.lib { margin: 0; background: var(--lib-paper); color: var(--lib-ink); font-
   .lib-scene[data-place$="r"] .lib-scene__line { margin-left: 0; }
   .lib-scene[data-mplace^="t"] .lib-scene__text { top: 22px; bottom: auto; }
   .lib-scene[data-mplace^="b"] .lib-scene__text { bottom: 26px; top: auto; }
-  .lib-scene__media > img, .lib-scene__media > video { object-position: var(--mfx, var(--fx, 50%)) var(--fy, 50%); }
+  .lib-scene__media img, .lib-scene__media > video { object-position: var(--mfx, var(--fx, 50%)) var(--fy, 50%); }
   .lib-scene__line { margin-top: 10px; font-size: 17px; }
   .lib-scene__row { margin-top: 12px; }
   .lib-open__h { margin-bottom: 10px; }
@@ -229,6 +230,18 @@ body.lib { margin: 0; background: var(--lib-paper); color: var(--lib-ink); font-
 }
 
 
+
+/* side layout (data: side): where the frame has no calm area, the words sit on paper beside the picture, which runs
+   edge to edge on the right; used on landscape screens only (portrait screens stack words above the picture) */
+@media (min-aspect-ratio: 4/5) {
+  .lib-scene--side { display: grid; grid-template-columns: minmax(360px, 36%) 1fr; background: var(--lib-paper); color: var(--lib-ink); }
+  .lib-scene--side .lib-scene__text, .lib-scene--side[data-place] .lib-scene__text { position: relative; inset: auto; grid-column: 1; grid-row: 1; align-self: center; max-width: none; text-align: left; text-shadow: none !important; padding: 0 clamp(24px, 3vw, 48px) 0 var(--lib-gut); }
+  .lib-scene--side .lib-scene__media { position: relative; grid-column: 2; grid-row: 1; inset: auto; height: calc(100% + 8%); margin-top: -4%; overflow: hidden; }
+  .lib-scene--side .lib-scene__row { justify-content: flex-start; }
+  .lib-scene--side .lib-scene__line { margin-left: 0; }
+  .lib-scene--side .lib-open__h { font-size: clamp(76px, 8.4vw, 150px); }
+}
+
 /* ── portrait screens (phones, tablets upright): the words sit beside the picture, on paper, above it; the picture
    keeps the rest of the screen edge to edge, so nothing covers the subject ─────────────────────────────────── */
 @media (max-aspect-ratio: 4/5) {
@@ -237,9 +250,9 @@ body.lib { margin: 0; background: var(--lib-paper); color: var(--lib-ink); font-
   .lib-scene[data-place$="r"] .lib-scene__row { justify-content: flex-start; }
   .lib-scene[data-place$="r"] .lib-scene__line { margin-left: 0; }
   .lib-scene__media { position: relative; inset: auto; flex: 1 1 auto; min-height: 44%; overflow: hidden; transform: none; }
-  .lib-scene__media > img, .lib-scene__media > video { inset: -6% 0; height: 112%; transform: translate3d(0, calc((var(--p) - .5) * -8%), 0); }
+  .lib-scene__media img, .lib-scene__media > video { inset: -6% 0; height: 112%; transform: translate3d(0, calc((var(--p) - .5) * -8%), 0); }
   .lib-scene--open .lib-scene__media { animation: none; }
-  .lib-scene--open .lib-scene__media > img, .lib-scene--open .lib-scene__media > video { animation: lib-push 2.4s var(--lib-ease) both; }
+  .lib-scene--open .lib-scene__media img, .lib-scene--open .lib-scene__media > video { animation: lib-push 2.4s var(--lib-ease) both; }
   .lib-scene__kick { margin-bottom: 8px; }
   .lib-scene__line { margin-top: 10px; }
   .lib-scene__row { margin-top: 10px; gap: 4px 18px; }
@@ -250,7 +263,7 @@ body.lib { margin: 0; background: var(--lib-paper); color: var(--lib-ink); font-
   .lib-scene--open .lib-scene__line, .lib-scene--open .lib-scene__also { display: none; }
 }
 @media (max-aspect-ratio: 4/5) and (prefers-reduced-motion: reduce) {
-  .lib-scene__media > img, .lib-scene__media > video { transform: none !important; animation: none !important; inset: 0; height: 100%; }
+  .lib-scene__media img, .lib-scene__media > video { transform: none !important; animation: none !important; inset: 0; height: 100%; }
 }
 
 /* ── reduced motion: the finished frame, posters only, gentle fades ──────────────────────────────────── */
