@@ -73,7 +73,7 @@ export function createFlora({ rig, low = false, tex = '/showcase/tex/' } = {}) {
       if (card) {
         const two = crown.mul(float(1.0).sub(step(2.5, kind)));   // kind 2: stamens, the second colour on the anthers
         const faceCol = select(frontFacing, vCol, vUnd);
-        albedo = mix(faceCol, mix(vCol, vUnd, smoothstep(0.86, 0.97, tex.r)), two).mul(min(tex.r.mul(2.0), 1.7)).mul(tint);
+        albedo = mix(faceCol, mix(vCol, vUnd, smoothstep(0.86, 0.97, tex.r)), two).mul(min(tex.r.mul(2.0), 1.6)).mul(tint);
       } else {
         // wood (kind < 0): bark colour and relief from the CC0 bark set, laid along each limb
         const isWood = step(kind, -0.5), uvb = uv();
@@ -88,11 +88,11 @@ export function createFlora({ rig, low = false, tex = '/showcase/tex/' } = {}) {
       }
       const L = U.sun;
       const ndl = dot(N, L), occ = vP.y;
-      const sunVis = mix(float(0.42), float(1.0), occ);
+      const sunVis = mix(float(0.12), float(1.0), occ);
       // crown parts: a soft terminator (leaves at every angle), blades: plain
       const diff = mix(max(ndl, 0.0), smoothstep(-0.45, 0.9, ndl).mul(0.9), crown);
       const thru = max(ndl.negate(), 0.0).mul(vP.z);              // sun through the blade, seen from the far side
-      const amb = mix(U.gnd, U.sky, N.y.mul(0.5).add(0.5)).mul(mix(float(0.5), float(1.0), occ));
+      const amb = mix(U.gnd, U.sky, N.y.mul(0.5).add(0.5)).add(U.sky.mul(0.32)).mul(mix(float(0.5), float(1.0), occ));
       const sheen = clamp(kind, 0.0, 1.0).mul(float(1.0).sub(crown));
       const H = normalize(L.add(V));
       const spec = pow(max(dot(N, H), 0.0), 26.0).mul(sheen);
@@ -170,7 +170,7 @@ export function createFlora({ rig, low = false, tex = '/showcase/tex/' } = {}) {
    * spots, sizes and turns), its own meshes for them leave the scene, and anything added later (the paint tool)
    * comes to us instead.
    */
-  function takeOver(P, ids, { grows = () => false, spare = 48 } = {}) {
+  function takeOver(P, ids, { grows = () => false, keepOut = null, spare = 48 } = {}) {
     groundFn = (x, z) => P.groundFn(x, z);
     const mine = new Set(ids);
     const taken = P.plants.filter((p) => mine.has(p.speciesId));
@@ -178,7 +178,11 @@ export function createFlora({ rig, low = false, tex = '/showcase/tex/' } = {}) {
     for (const id of ids) {
       const list = taken.filter((p) => p.speciesId === id);
       const set = prepare(id, list.length + spare);
-      for (const p of list) addPlant(set, p.x, p.z, p.scale, p.rotY, p.phase, p.hue, grows(p.x, p.z));
+      for (const p of list) {
+        const S = set.S, r = S.radius * p.scale * (S.sizeAt ? S.sizeAt(p.x, p.z) : 1);
+        if (keepOut && keepOut(p.x, p.z, r)) { set.keptOut = (set.keptOut || 0) + 1; continue; }
+        addPlant(set, p.x, p.z, p.scale, p.rotY, p.phase, p.hue, grows(p.x, p.z));
+      }
       const pool = P.speciesMeshes.get(id);
       if (pool) { pool.mesh.count = 0; pool.mesh.removeFromParent(); for (const em of pool.extraMeshes) { em.count = 0; em.removeFromParent(); } }
     }
@@ -270,7 +274,7 @@ export function createFlora({ rig, low = false, tex = '/showcase/tex/' } = {}) {
       let t = 0, d = 0;
       for (const ms of set.tiers) for (const m of ms) if (m.visible) { d++; t += m.userData.tris * m.count; }
       for (const m of set.proxy) if (m.visible) standin += m.userData.tris * m.count;
-      by[set.id] = { plants: set.plants.length, cut: set.plants.filter((p) => p.cut).length, drawn: set.drawn, draws: d, tris: Math.round(t),
+      by[set.id] = { plants: set.plants.length, keptOut: set.keptOut || 0, cut: set.plants.filter((p) => p.cut).length, drawn: set.drawn, draws: d, tris: Math.round(t),
         perPlant: set.tiers.map((ms) => ms.reduce((a, m) => a + m.userData.tris, 0)) };
       draws += d; tris += t;
     }

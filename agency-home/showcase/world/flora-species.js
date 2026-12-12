@@ -212,7 +212,7 @@ function icoSphere(sub) {
 const POHU = {
   leafA: lin(0x314d2b), leafB: lin(0x3f5f35), leafC: lin(0x566f3b), felt: lin(0xaab09e), heart: lin(0x243a22),
   bark: lin(0xa8a294), barkDark: lin(0x6e685c), twig: lin(0x7d7566), root: lin(0x7a3a24), rootTip: lin(0xa15c3b),
-  red0: lin(0x6e0a18), red1: lin(0x9c1022), red2: lin(0xb81a28), gold: lin(0xd9a528),
+  red0: lin(0x680b18), red1: lin(0x961122), red2: lin(0xb41a29), gold: lin(0xd6a228),
 };
 let pohuTree = null;
 function pohutukawaTree() {
@@ -267,7 +267,7 @@ function buildPohutukawa(lod) {
   const W = [{ minR: 0.016, radial: (r) => Math.max(4, Math.min(12, Math.round(4 + r * 46))), every: (r) => (r < 0.035 ? 2 : 1) },
     { minR: 0.04, radial: (r) => Math.max(3, Math.min(7, Math.round(3 + r * 22))), every: () => 2 },
     { minR: 0.085, radial: () => 4, every: () => 3 }][lod];
-  const shade = (p) => { const f = Math.min(1, outer(p)); return p[1] < 1.3 ? 0.62 + 0.3 * (1 - p[1] / 1.3) : 0.34 + 0.3 * f; };   // under the canopy the wood is in shade
+  const shade = (p) => { const f = Math.min(1, outer(p)); return p[1] < 1.3 ? 0.36 + 0.2 * (1 - p[1] / 1.3) : 0.2 + 0.22 * f; };   // under the canopy the wood is in shade
   for (const ch of sk.chains) {
     let idx = ch.filter((i, k) => k === 0 || nodes[i].r >= W.minR * 0.75);
     if (idx.length < 2 || nodes[idx[1]].r < W.minR) continue;
@@ -356,7 +356,7 @@ function buildPohutukawa(lod) {
 
   // ---- flowers: groups of stamen brushes on the outer shell, thick in some parts of the crown and thin in others
   const RF = rng(8111);
-  const nFl = [3000, 1000, 320][lod], fs = [0.085, 0.145, 0.28][lod];
+  const nFl = [3000, 1100, 520][lod], fs = [0.085, 0.135, 0.2][lod];
   let made = 0, guard = 0;
   while (made < nFl && guard++ < nFl * 12) {
     const d = TR.randDir(RF);
@@ -367,7 +367,7 @@ function buildPohutukawa(lod) {
     const n = normalAt(d), upv = v3.norm(v3.add(n, [(RF() - 0.5) * 0.5, 0.35 + (RF() - 0.5) * 0.3, (RF() - 0.5) * 0.5]));
     const p = at(d, -0.05 - RF() * 0.05), s = fs * (0.8 + 0.45 * RF());
     const red = mulc(mixc(POHU.red0, mixc(POHU.red1, POHU.red2, RF()), 0.35 + 0.65 * RF()), 0.8 + 0.3 * RF());
-    const ap = [Math.min(1, 0.5 + 0.4 * (p[1] / TR.H)), 1, 0.5, 2], nl = v3.norm(v3.add(v3.mul(n, 0.75), v3.mul(upv, 0.25)));
+    const ap = [Math.min(1, 0.5 + 0.4 * (p[1] / TR.H)), 1, 0.7, 2], nl = v3.norm(v3.add(v3.mul(n, 0.75), v3.mul(upv, 0.25)));
     const ax = v3.rot(v3.perp(upv), upv, RF() * 6.283), ay = v3.cross(upv, ax);
     card(cards, v3.add(p, v3.mul(upv, s * 0.32)), ax, ay, s, s, CELL.brushTop, nl, red, POHU.gold, ap, 0, RF() < 0.5);
     if (lod < 2) card(cards, v3.add(p, v3.mul(upv, s * 0.42)), ax, upv, s, s * 0.5, RF() < 0.5 ? CELL.brushSideA : CELL.brushSideB, nl, red, POHU.gold, ap, 0, RF() < 0.5);
@@ -380,7 +380,9 @@ export const SPECIES = {
   pohutukawa: {
     build: buildPohutukawa,
     radius: 4.6, height: 5.8,            // bounds at scale 1 (metres)
-    lod: [13, 34], lodLow: [0, 13],      // camera distance (to the crown's near side) where near gives way to mid, mid to far
+    lod: [11, 32], lodLow: [0, 12],
+    // the garden's trees are young (the old ones were about 5 m across); the banks' are older and lean over the water
+    sizeAt: (x, z) => (z < 27.5 ? 0.64 : 0.8),      // camera distance (to the crown's near side) where near gives way to mid, mid to far
     // the camera's path may pass under the crown but not through it or the stems
     hit: (dx, dy, dz) => (dx * dx + dz * dz < 0.9 && dy < 2.2) || (((dx - 0.45) * (dx - 0.45) + dz * dz) / (4.4 * 4.4) + ((dy - 2.95) * (dy - 2.95)) / (dy > 2.95 ? 3.0 * 3.0 : 1.75 * 1.75) < 1),
   },

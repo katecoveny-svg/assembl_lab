@@ -545,7 +545,11 @@ async function boot() {
     // the real planting (world/flora-real.js) takes these species over from the house scene's planting engine
     await yieldTo('real planting');
     flora = createFlora({ rig, low: LOW });
-    stats.floraPlants = flora.takeOver(H.planting, ['pohutukawa']);
+    // a crown may not reach into the house (a tree behind it showed through the glass as flowers in the kitchen)
+    const hb = new THREE.Box3().setFromObject(H.pav).expandByScalar(0.4);
+    stats.houseBox = [hb.min.x, hb.max.x, hb.min.z, hb.max.z].map((v) => +v.toFixed(1));
+    stats.floraPlants = flora.takeOver(H.planting, ['pohutukawa'], { grows: (x, z) => z < 27.5,
+      keepOut: (x, z, r) => x + r * 0.8 > hb.min.x && x - r * 0.8 < hb.max.x && z + r * 0.8 > hb.min.z && z - r * 0.8 < hb.max.z });
     H.planting.syncInstances();
     if (CAPTURE) window.__realTrees = flora;
     await yieldTo('garden arrival planting');
