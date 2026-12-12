@@ -1,6 +1,9 @@
 {
- "about": "The one list of public assembl lab tools. Built by tools/catalogue/build.mjs from the tool inventory and tools/catalogue/overrides.json. Do not edit by hand.",
- "generated": "2026-12-07",
+ "about": "The one list of assembl lab tools, curated by hand: shelves (groups), order (best first), honest status, one line each, and the poster and loop filmed from each tool. Both the lab home (/) and /catalogue/ are written from it by tools/catalogue/library.mjs; run it after any change, and run it with --check before committing.",
+ "version": 2,
+ "generated": "2026-12-12",
+ "intro": "Working 3D tools from assembl. Open any of them in your browser.",
+ "description": "Working 3D tools from assembl, open in your browser: architecture walk-throughs, gardens and pools, live Auckland and worlds of Aotearoa.",
  "status": {
   "live": "Ready to use, on real data or your own input",
   "prototype": "Working, still being shaped",
@@ -9,229 +12,305 @@
  },
  "groups": [
   {
+   "id": "landscape",
+   "name": "Gardens and pools",
+   "short": "Gardens",
+   "lede": "Paint a garden, pool and house onto a site."
+  },
+  {
    "id": "architecture",
    "name": "Architecture",
-   "lede": "A plan in, a house you can walk on its real ground.",
+   "short": "Architecture",
+   "lede": "Houses, rooms and plans you can walk around.",
    "alias": "tools"
   },
   {
-   "id": "landscape",
-   "name": "Landscape, pool & garden",
-   "lede": "Paint a garden, pool and house onto a site and see the plant list and cost."
+   "id": "water",
+   "name": "On the water",
+   "short": "Water",
+   "lede": "Boats on the Waitematā."
   },
   {
    "id": "live-data",
-   "name": "Live NZ data",
+   "name": "Live Aotearoa",
+   "short": "Live",
    "lede": "Public New Zealand data, drawn in 3D."
   },
   {
    "id": "showpieces",
-   "name": "Showpieces",
-   "lede": "Places and taonga of Aotearoa, modelled in code.",
+   "name": "Worlds of Aotearoa",
+   "short": "Worlds",
+   "lede": "Places, birds and skies of Aotearoa, modelled in code.",
    "alias": "field-guides"
   }
  ],
  "tools": [
   {
-   "slug": "architecture-paint",
-   "title": "Architecture paint studio",
-   "promise": "Sketch rooms, cladding, roof, glazing and deck on a site, with indicative quantities and cost.",
-   "group": "architecture",
-   "url": "/nz-planting-studio/paint-studio.html?studio=architecture",
-   "status": "prototype",
-   "network": "works-offline",
-   "flagship": true,
-   "also": [],
-   "still_fit": "cover",
-   "still": "/catalogue/shots/paint-studio__architecture.webp",
-   "still_w": 800,
-   "still_h": 514,
-   "still_alt": "Architecture paint studio open in the browser"
-  },
-  {
-   "slug": "plan-studio__twins__drop",
-   "title": "Drop a plan, get a twin",
-   "promise": "Drop a plan PDF, IFC or GLB and get a furnished 3D house on real ground.",
-   "group": "architecture",
-   "url": "/plan-studio/twins/drop/",
-   "status": "prototype",
-   "network": "needs-network",
-   "flagship": true,
+   "slug": "garden",
+   "title": "Garden and pool studio",
+   "promise": "Plant a native garden around a pond and pool, grow it twelve years and walk the seasons.",
+   "group": "landscape",
+   "url": "/nz-planting-studio/assembl-aotearoa-garden-sandbox-v3.html?hero=1",
    "also": [
     {
-     "label": "See an example: two timber homes",
+     "label": "Paint a garden onto a site",
+     "url": "/nz-planting-studio/paint-studio.html?studio=landscape"
+    },
+    {
+     "label": "House, pool and garden",
+     "url": "/nz-planting-studio/paint-studio.html?studio=combined"
+    },
+    {
+     "label": "Pool configurator",
+     "url": "/nz-planting-studio/assembl-pool-configurator.html"
+    }
+   ],
+   "featured": 1,
+   "place": "tl",
+   "mplace": "tl",
+   "ink": "dark",
+   "fx": "50%",
+   "fy": "55%",
+   "mfx": "74%",
+   "phone_url": "/nz-planting-studio/paint-studio.html?studio=combined",
+   "keywords": [
+    "garden",
+    "pool",
+    "planting",
+    "native",
+    "pond",
+    "flowers",
+    "landscape"
+   ],
+   "poster": "/catalogue/media/garden.webp",
+   "poster_w": 1280,
+   "poster_h": 800,
+   "loop": {
+    "mp4": "/catalogue/media/garden.mp4",
+    "webm": "/catalogue/media/garden.webm"
+   },
+   "alt": "Garden and pool studio, filmed in the browser"
+  },
+  {
+   "slug": "house",
+   "title": "House configurator",
+   "promise": "Change the cladding, roof, joinery and planting of a hillside house and see it in daylight.",
+   "group": "architecture",
+   "url": "/architecture/nz-architecture-configurator.html",
+   "also": [
+    {
+     "label": "Materials",
+     "url": "/nz-planting-studio/assembl-pbr-material-lab.html"
+    }
+   ],
+   "place": "tl",
+   "ink": "dark",
+   "keywords": [
+    "house",
+    "configurator",
+    "cladding",
+    "roof",
+    "architecture"
+   ],
+   "poster": "/catalogue/media/house.webp",
+   "poster_w": 1280,
+   "poster_h": 800,
+   "loop": {
+    "mp4": "/catalogue/media/house.mp4",
+    "webm": "/catalogue/media/house.webm"
+   },
+   "alt": "House configurator, filmed in the browser"
+  },
+  {
+   "slug": "interior-lighting",
+   "title": "Waiheke pavilion lighting",
+   "promise": "Turn the lamps on and off in a Waiheke pavilion at dusk: pendant, cove, uplights and the fire.",
+   "group": "architecture",
+   "url": "/architecture/interior-lighting-studio.html",
+   "also": [],
+   "inside": "house",
+   "scene": true,
+   "label": "generated",
+   "place": "tl",
+   "ink": "light",
+   "keywords": [
+    "Waiheke",
+    "pavilion",
+    "interior",
+    "lighting",
+    "configurator"
+   ],
+   "poster": "/catalogue/media/interior-lighting.webp",
+   "poster_w": 1280,
+   "poster_h": 800,
+   "alt": "Waiheke pavilion lighting, filmed in the browser"
+  },
+  {
+   "slug": "plan-drop",
+   "title": "Plan to twin",
+   "promise": "Drop a plan, photo or 3D model and walk the house it describes on its real ground.",
+   "group": "architecture",
+   "url": "/plan-studio/twins/drop/",
+   "also": [
+    {
+     "label": "Two timber homes, an example",
      "url": "/plan-studio/twins/16a/"
     }
    ],
-   "still_fit": "cover",
-   "still": "/catalogue/shots/plan-studio__twins__drop.webp",
-   "still_w": 800,
-   "still_h": 514,
-   "still_alt": "Drop a plan, get a twin open in the browser"
+   "place": "tl",
+   "ink": "dark",
+   "keywords": [
+    "plan",
+    "PDF",
+    "IFC",
+    "GLB",
+    "twin",
+    "walk-through"
+   ],
+   "poster": "/catalogue/media/plan-drop.webp",
+   "poster_w": 960,
+   "poster_h": 600,
+   "alt": "Plan to twin, filmed in the browser"
   },
   {
-   "slug": "concepts__te-whai-sanctuary",
-   "title": "Te Whai Sanctuary (design concept)",
-   "promise": "An imagined overwater retreat in a Pēwhairangi cove: villas on a curved kwila boardwalk, in daylight or golden hour. Not a real resort.",
+   "slug": "roof-solar",
+   "title": "Roof solar",
+   "promise": "Move the sun across a mapped roof, see where shade falls and estimate what panels would make.",
    "group": "architecture",
-   "url": "/concepts/te-whai-sanctuary/",
-   "status": "concept",
-   "network": "needs-network",
-   "flagship": false,
+   "url": "/roof-solar/",
    "also": [],
-   "still_fit": "cover",
-   "still": "/catalogue/shots/concepts__te-whai-sanctuary.webp",
-   "still_w": 800,
-   "still_h": 500,
-   "still_alt": "Te Whai Sanctuary (design concept) open in the browser"
+   "place": "tl",
+   "ink": "dark",
+   "keywords": [
+    "solar",
+    "sun",
+    "roof",
+    "panels"
+   ],
+   "poster": "/catalogue/media/roof-solar.webp",
+   "poster_w": 1280,
+   "poster_h": 800,
+   "loop": {
+    "mp4": "/catalogue/media/roof-solar.mp4",
+    "webm": "/catalogue/media/roof-solar.webm"
+   },
+   "alt": "Roof solar, filmed in the browser"
   },
   {
-   "slug": "paint-studio__landscape",
-   "title": "Landscape paint studio",
-   "promise": "Paint native planting, lawn, paths and a pond onto a site, scroll through the year, and see an indicative NZ plant list and cost.",
-   "group": "landscape",
-   "url": "/nz-planting-studio/paint-studio.html?studio=landscape",
-   "status": "prototype",
-   "network": "works-offline",
-   "flagship": true,
+   "slug": "yacht",
+   "title": "Motor yacht configurator",
+   "promise": "Choose a motor yacht, its hull paint and decking, and watch it run on the Waitematā.",
+   "group": "water",
+   "url": "/architecture/yacht-configurator.html",
    "also": [],
-   "still_fit": "cover",
-   "still": "/catalogue/shots/paint-studio__landscape.webp",
-   "still_w": 800,
-   "still_h": 514,
-   "still_alt": "Landscape paint studio open in the browser"
+   "place": "tl",
+   "ink": "dark",
+   "keywords": [
+    "yacht",
+    "boat",
+    "marine",
+    "hull"
+   ],
+   "poster": "/catalogue/media/yacht.webp",
+   "poster_w": 1280,
+   "poster_h": 800,
+   "loop": {
+    "mp4": "/catalogue/media/yacht.mp4",
+    "webm": "/catalogue/media/yacht.webm"
+   },
+   "alt": "Motor yacht configurator, filmed in the browser"
   },
   {
-   "slug": "paint-studio__combined",
-   "title": "House, pool and garden",
-   "promise": "Paint the garden around a house and pool so a client sees all three together, with pool and planting costs.",
-   "group": "landscape",
-   "url": "/nz-planting-studio/paint-studio.html?studio=combined",
-   "status": "prototype",
-   "network": "works-offline",
-   "flagship": true,
-   "also": [],
-   "still_fit": "cover",
-   "still": "/catalogue/shots/paint-studio__combined.webp",
-   "still_w": 800,
-   "still_h": 514,
-   "still_alt": "House, pool and garden open in the browser"
-  },
-  {
-   "slug": "flight",
-   "title": "Tāmaki Makaurau from the air",
-   "promise": "Fly from the harbour down to a single tree over 11.6 million LiDAR heights from LINZ.",
-   "group": "live-data",
-   "url": "/#flight",
-   "status": "live",
-   "network": "needs-network",
-   "flagship": true,
-   "also": [],
-   "still_fit": "cover",
-   "still": "/catalogue/shots/flight.webp",
-   "still_w": 800,
-   "still_h": 514,
-   "still_alt": "Tāmaki Makaurau from the air open in the browser"
-  },
-  {
-   "slug": "auckland__live",
+   "slug": "auckland-live",
    "title": "Auckland Live",
-   "promise": "Find your bus, train or ferry and see where it last reported, in 3D, before you leave.",
+   "promise": "Find your bus, train or ferry and see where it last reported, on the 3D city.",
    "group": "live-data",
    "url": "/auckland/live/",
-   "status": "live",
-   "network": "needs-network",
-   "flagship": true,
    "also": [
     {
-     "label": "Straight to 3D",
-     "url": "/auckland/live/?view=3d"
+     "label": "Tāmaki Makaurau from the air",
+     "url": "/tamaki-from-the-air/"
+    },
+    {
+     "label": "New Year fireworks",
+     "url": "/auckland/fireworks/"
     }
    ],
-   "still_fit": "cover",
-   "still": "/catalogue/shots/auckland__live.webp",
-   "still_w": 800,
-   "still_h": 514,
-   "still_alt": "Auckland Live open in the browser"
-  },
-  {
-   "slug": "auckland__fireworks",
-   "title": "Auckland fireworks: where to watch",
-   "promise": "A simulated Sky Tower New Year show on the 3D city, and ten real places around the Waitematā to watch it from.",
-   "group": "live-data",
-   "url": "/auckland/fireworks/",
-   "status": "simulation",
-   "network": "needs-network",
-   "flagship": false,
-   "also": [],
-   "still_fit": "cover",
-   "still": "/catalogue/shots/auckland__fireworks.webp",
-   "still_w": 800,
-   "still_h": 514,
-   "still_alt": "Auckland fireworks: where to watch open in the browser"
+   "place": "bl",
+   "ink": "dark",
+   "keywords": [
+    "bus",
+    "train",
+    "ferry",
+    "transport",
+    "LiDAR",
+    "fireworks",
+    "Sky Tower"
+   ],
+   "poster": "/catalogue/media/auckland-live.webp",
+   "poster_w": 1280,
+   "poster_h": 800,
+   "alt": "Auckland Live, filmed in the browser"
   },
   {
    "slug": "waitemata-tides",
    "title": "Waitematā tides",
-   "promise": "The next high and low tide on the Waitematā, from LINZ predictions, with the bay drawn live at that height.",
+   "promise": "The next high and low tide, from LINZ predictions, with the bay drawn at that height.",
    "group": "live-data",
    "url": "/waitemata-tides/",
-   "status": "live",
-   "network": "needs-network",
-   "flagship": false,
    "also": [
     {
      "label": "Monthly tide tables",
      "url": "/waitemata-tides/tables/"
     }
    ],
-   "still_fit": "cover",
-   "still": "/catalogue/shots/waitemata-tides.webp",
-   "still_w": 800,
-   "still_h": 514,
-   "still_alt": "Waitematā tides open in the browser"
+   "place": "tr",
+   "ink": "dark",
+   "keywords": [
+    "tide",
+    "harbour",
+    "LINZ"
+   ],
+   "poster": "/catalogue/media/waitemata-tides.webp",
+   "poster_w": 1280,
+   "poster_h": 800,
+   "loop": {
+    "mp4": "/catalogue/media/waitemata-tides.mp4",
+    "webm": "/catalogue/media/waitemata-tides.webm"
+   },
+   "alt": "Waitematā tides, filmed in the browser"
   },
   {
-   "slug": "roof-solar",
-   "title": "Roof solar",
-   "promise": "Move the sun across a mapped roof, see where shade falls and estimate what panels would make.",
+   "slug": "ruaumoko",
+   "title": "Rūaumoko: earthquakes under Aotearoa",
+   "promise": "Recent GeoNet earthquakes at their real depth, under an illustrative crust.",
    "group": "live-data",
-   "url": "/roof-solar/",
-   "status": "live",
-   "network": "needs-network",
-   "flagship": false,
+   "url": "/worlds/ruaumoko-live.html",
    "also": [],
-   "still_fit": "cover",
-   "still": "/catalogue/shots/roof-solar.webp",
-   "still_w": 800,
-   "still_h": 452,
-   "still_alt": "Roof solar open in the browser"
-  },
-  {
-   "slug": "waitomo-glowworm-caves",
-   "title": "Glow-worm caves",
-   "promise": "Drift by boat through a Waitomo-style cave lit only by glow-worms.",
-   "group": "showpieces",
-   "url": "/nz-planting-studio/waitomo-glowworm-caves",
-   "status": "prototype",
-   "network": "needs-network",
-   "flagship": true,
-   "also": [],
-   "still_fit": "cover",
-   "still": "/catalogue/shots/waitomo-glowworm-caves.webp",
-   "still_w": 800,
-   "still_h": 514,
-   "still_alt": "Glow-worm caves open in the browser"
+   "label": "illustrative",
+   "place": "tl",
+   "ink": "light",
+   "keywords": [
+    "earthquake",
+    "GeoNet",
+    "quake",
+    "fault"
+   ],
+   "poster": "/catalogue/media/ruaumoko.webp",
+   "poster_w": 1280,
+   "poster_h": 800,
+   "loop": {
+    "mp4": "/catalogue/media/ruaumoko.mp4",
+    "webm": "/catalogue/media/ruaumoko.webm"
+   },
+   "alt": "Rūaumoko: earthquakes under Aotearoa, filmed in the browser"
   },
   {
    "slug": "manu",
-   "title": "Native NZ birds",
-   "promise": "Eight native birds at the same scale, each with its own page. Turn one to see its bill, feet and tail.",
+   "title": "Native birds",
+   "promise": "Eight native birds at the same scale. Turn one to see its bill, feet and tail.",
    "group": "showpieces",
    "url": "/manu/",
-   "status": "live",
-   "network": "works-offline",
-   "flagship": true,
    "also": [
     {
      "label": "Compare two birds",
@@ -242,523 +321,553 @@
      "url": "/manu/taonga-atlas"
     }
    ],
-   "still_fit": "cover",
-   "still": "/catalogue/shots/manu.webp",
-   "still_w": 800,
-   "still_h": 640,
-   "still_alt": "Native NZ birds, the 3D field guide"
-  },
-  {
-   "slug": "matariki-sky",
-   "title": "Matariki sky",
-   "promise": "Watch Matariki rise before dawn over still water, move in on its stars, then fly out to the cluster.",
-   "group": "showpieces",
-   "url": "/matariki-sky/",
-   "status": "prototype",
-   "network": "needs-network",
-   "flagship": false,
-   "also": [],
-   "still_fit": "cover",
-   "still": "/catalogue/shots/matariki-sky.webp",
-   "still_w": 800,
-   "still_h": 514,
-   "still_alt": "Matariki sky open in the browser"
+   "place": "tl",
+   "ink": "dark",
+   "fx": "70%",
+   "mfx": "72%",
+   "keywords": [
+    "tūī",
+    "birds",
+    "manu",
+    "kōwhai"
+   ],
+   "poster": "/catalogue/media/manu.webp",
+   "poster_w": 1280,
+   "poster_h": 800,
+   "loop": {
+    "mp4": "/catalogue/media/manu.mp4",
+    "webm": "/catalogue/media/manu.webm"
+   },
+   "alt": "Native birds, filmed in the browser"
   },
   {
    "slug": "aquarium",
    "title": "Aquarium",
-   "promise": "A planted Iwagumi aquarium with a school of rummy-nose tetras: change the light, feed the fish, or just watch.",
+   "promise": "A planted aquarium with a school of rummy-nose tetras: change the light, feed the fish, or just watch.",
    "group": "showpieces",
    "url": "/aquarium/",
-   "status": "prototype",
-   "network": "works-offline",
-   "flagship": false,
    "also": [],
-   "still_fit": "cover",
-   "still": "/catalogue/shots/aquarium.webp",
-   "still_w": 800,
-   "still_h": 514,
-   "still_alt": "Aquarium open in the browser"
+   "place": "tl",
+   "ink": "dark",
+   "keywords": [
+    "fish",
+    "tank",
+    "aquarium"
+   ],
+   "poster": "/catalogue/media/aquarium.webp",
+   "poster_w": 1280,
+   "poster_h": 800,
+   "loop": {
+    "mp4": "/catalogue/media/aquarium.mp4",
+    "webm": "/catalogue/media/aquarium.webm"
+   },
+   "alt": "Aquarium, filmed in the browser"
   },
   {
-   "slug": "coast__mangawhai",
-   "title": "Mangawhai coast: dunes and tara iti",
-   "promise": "An illustrative sand spit between surf and harbour: pīngao and spinifex dunes, wind and storm views, and tara iti behind a roped-off nesting area.",
+   "slug": "matariki-sky",
+   "title": "Matariki sky",
+   "promise": "Watch Matariki rise before dawn, move in on its stars, then fly out to the cluster.",
    "group": "showpieces",
-   "url": "/coast/mangawhai/",
-   "status": "simulation",
-   "network": "needs-network",
-   "flagship": false,
+   "url": "/matariki-sky/",
    "also": [],
-   "still_fit": "cover",
-   "still": "/catalogue/shots/coast__mangawhai.webp",
-   "still_w": 800,
-   "still_h": 500,
-   "still_alt": "Mangawhai coast: dunes and tara iti open in the browser"
+   "place": "tl",
+   "ink": "light",
+   "keywords": [
+    "stars",
+    "Matariki",
+    "sky",
+    "Pleiades"
+   ],
+   "poster": "/catalogue/media/matariki-sky.webp",
+   "poster_w": 1280,
+   "poster_h": 800,
+   "loop": {
+    "mp4": "/catalogue/media/matariki-sky.mp4",
+    "webm": "/catalogue/media/matariki-sky.webm"
+   },
+   "alt": "Matariki sky, filmed in the browser"
+  },
+  {
+   "slug": "waitomo",
+   "title": "Glow-worm caves",
+   "promise": "Drift by boat through a cave lit only by glow-worms.",
+   "group": "showpieces",
+   "url": "/nz-planting-studio/waitomo-glowworm-caves",
+   "also": [],
+   "label": "illustrative",
+   "place": "tl",
+   "ink": "light",
+   "keywords": [
+    "Waitomo",
+    "cave",
+    "glow-worm"
+   ],
+   "poster": "/catalogue/media/waitomo.webp",
+   "poster_w": 1280,
+   "poster_h": 800,
+   "loop": {
+    "mp4": "/catalogue/media/waitomo.mp4",
+    "webm": "/catalogue/media/waitomo.webm"
+   },
+   "alt": "Glow-worm caves, filmed in the browser"
   }
  ],
+ "upgrading": [],
  "archive": [
   {
-   "title": "Architecture operations",
+   "title": "Architecture paint studio",
+   "url": "/nz-planting-studio/paint-studio.html?studio=architecture",
+   "note": "Folded into the garden studio and house configurator"
+  },
+  {
+   "title": "Waiheke tent house",
+   "url": null,
+   "note": "Being rebuilt as one of the house configurator's houses"
+  },
+  {
+   "title": "Piopiotahi Milford Sound at night",
+   "url": "/worlds/milford-bioluminescence.html",
+   "note": "Being rebuilt as a homepage chapter"
+  },
+  {
+   "title": "Coastal superyacht studio",
+   "url": "/architecture/marine-luxury-studio.html",
+   "note": "An earlier version of the yacht configurator"
+  },
+  {
+   "title": "Interior textiles studio",
+   "url": "/architecture/interior-textiles-studio.html",
+   "note": ""
+  },
+  {
+   "title": "Cladding, roofing and stone studio",
+   "url": "/architecture/cladding-stone-studio.html",
+   "note": ""
+  },
+  {
+   "title": "Landscape and pool pro",
+   "url": "/nz-planting-studio/assembl-landscape-pool-pro.html",
+   "note": "An earlier version of the garden studio"
+  },
+  {
+   "title": "Mangawhai coast",
+   "url": "/coast/mangawhai/",
+   "note": "Being rebuilt to the standard of the native birds"
+  },
+  {
+   "title": "Mangawhai spit dunes",
+   "url": "/nz-planting-studio/mangawhai-spit-dunes.html",
+   "note": "An earlier version of Mangawhai coast"
+  },
+  {
+   "title": "Te Whai Sanctuary (design concept)",
+   "url": "/concepts/te-whai-sanctuary/",
+   "note": "A design concept, not a real place"
+  },
+  {
+   "title": "Te Whai Sanctuary, first version",
+   "url": "/architecture/te-whai-sanctuary.html",
+   "note": ""
+  },
+  {
+   "title": "Walk the architecture",
    "url": "/architecture/",
-   "was": "Architecture",
-   "status": "prototype"
+   "note": "The practice workspace behind plan to twin"
   },
   {
    "title": "House configurator",
    "url": "/architecture/nz-architecture-configurator",
-   "was": "Architecture",
-   "status": "prototype"
+   "note": ""
   },
   {
    "title": "Motor yacht configurator",
    "url": "/architecture/yacht-configurator",
-   "was": "Architecture",
-   "status": "prototype"
+   "note": ""
   },
   {
    "title": "Plan Studio",
    "url": "/plan-studio/studio/",
-   "was": "Architecture",
-   "status": "prototype"
+   "note": ""
   },
   {
    "title": "Plan Studio, the overview",
    "url": "/plan-studio/",
-   "was": "Architecture",
-   "status": "prototype"
+   "note": ""
   },
   {
    "title": "Services from a plan",
    "url": "/plan-studio/twins/services/",
-   "was": "Architecture",
-   "status": "prototype"
+   "note": ""
   },
   {
    "title": "Plan as a point cloud",
    "url": "/plan-studio/points/",
-   "was": "Architecture",
-   "status": "prototype"
+   "note": ""
   },
   {
    "title": "Design inventory",
    "url": "/plan-studio/library/",
-   "was": "Architecture",
-   "status": "prototype"
+   "note": ""
   },
   {
    "title": "Trades twin",
    "url": "/trades/",
-   "was": "Architecture",
-   "status": "prototype"
+   "note": ""
   },
   {
    "title": "Render review",
    "url": "/render-review/",
-   "was": "Architecture",
-   "status": "prototype"
-  },
-  {
-   "title": "Coastal pavilion",
-   "url": "/waiheke-hero/",
-   "was": "Architecture",
-   "status": "prototype"
+   "note": ""
   },
   {
    "title": "assembl. Landscape & Pool Studio",
    "url": "/nz-planting-studio/studio-v9.2",
-   "was": "Landscape & pool",
-   "status": "prototype"
+   "note": ""
   },
   {
    "title": "Earlier landscape studio",
    "url": "/landscape/",
-   "was": "Landscape & pool",
-   "status": "prototype"
+   "note": ""
   },
   {
    "title": "Pool configurator",
    "url": "/nz-planting-studio/assembl-pool-configurator",
-   "was": "Landscape & pool",
-   "status": "prototype"
+   "note": ""
   },
   {
    "title": "Material lab",
    "url": "/nz-planting-studio/assembl-pbr-material-lab",
-   "was": "Landscape & pool",
-   "status": "prototype"
+   "note": ""
   },
   {
    "title": "Aotearoa garden sandbox",
    "url": "/nz-planting-studio/assembl-aotearoa-garden-sandbox-v3",
-   "was": "Planting & garden",
-   "status": "prototype"
+   "note": ""
   },
   {
    "title": "Botanical ikebana",
    "url": "/nz-planting-studio/assembl-aotearoa-ikebana-photoreal",
-   "was": "Planting & garden",
-   "status": "prototype"
+   "note": ""
   },
   {
    "title": "Plant on a photo",
    "url": "/nz-planting-studio/photo",
-   "was": "Planting & garden",
-   "status": "prototype"
-  },
-  {
-   "title": "Taonga specimen atlas",
-   "url": "/manu/taonga-atlas",
-   "was": "Native NZ birds & taonga",
-   "status": "live"
-  },
-  {
-   "title": "Compare two birds",
-   "url": "/manu/compare/",
-   "was": "Native NZ birds & taonga",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Tūī",
    "url": "/manu/tui/",
-   "was": "Native NZ birds & taonga",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Kererū",
    "url": "/manu/kereru/",
-   "was": "Native NZ birds & taonga",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Pīwakawaka",
    "url": "/manu/piwakawaka/",
-   "was": "Native NZ birds & taonga",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Korimako",
    "url": "/manu/korimako/",
-   "was": "Native NZ birds & taonga",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Hihi",
    "url": "/manu/hihi/",
-   "was": "Native NZ birds & taonga",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Toutouwai",
    "url": "/manu/toutouwai/",
-   "was": "Native NZ birds & taonga",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Miromiro",
    "url": "/manu/miromiro/",
-   "was": "Native NZ birds & taonga",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Tauhou",
    "url": "/manu/tauhou/",
-   "was": "Native NZ birds & taonga",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Why does moss turn green in the rain?",
    "url": "/moss-and-rain/",
-   "was": "Native NZ birds & taonga",
-   "status": "simulation"
+   "note": ""
   },
   {
    "title": "Auckland, understood",
    "url": "/auckland/",
-   "was": "Live NZ data",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Auckland in 3D",
    "url": "/auckland/3d/",
-   "was": "Live NZ data",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Follow a bus in 3D",
    "url": "/auckland/live/bus-live-3d",
-   "was": "Live NZ data",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Tourism flows",
    "url": "/tourism/",
-   "was": "Live NZ data",
-   "status": "live"
-  },
-  {
-   "title": "Auckland tide tables",
-   "url": "/waitemata-tides/tables/",
-   "was": "Live NZ data",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Public evidence",
    "url": "/evidence/",
-   "was": "Live NZ data",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Sea state",
    "url": "/sea/",
-   "was": "Live NZ data",
-   "status": "simulation"
+   "note": ""
   },
   {
    "title": "Reality capture",
    "url": "/reality/",
-   "was": "Reality capture",
-   "status": "prototype"
+   "note": ""
   },
   {
    "title": "Capture",
    "url": "/capture/",
-   "was": "Reality capture",
-   "status": "prototype"
+   "note": ""
   },
   {
    "title": "Train a splat",
    "url": "/capture/train/",
-   "was": "Reality capture",
-   "status": "prototype"
+   "note": ""
   },
   {
    "title": "Instrument studies",
    "url": "/music/",
-   "was": "Instruments & music",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Particle studio",
    "url": "/instruments/particle-studio/",
-   "was": "Instruments & music",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Play guitar",
    "url": "/music/play/",
-   "was": "Instruments & music",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Play piano",
    "url": "/music/play/piano/",
-   "was": "Instruments & music",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Turn it up",
    "url": "/music/play/amp/",
-   "was": "Instruments & music",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Time sculpture",
    "url": "/instruments/time-sculpture/",
-   "was": "Instruments & music",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Sonic loom",
    "url": "/instruments/sonic-loom/",
-   "was": "Instruments & music",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Impossible objects",
    "url": "/instruments/impossible-objects/",
-   "was": "Instruments & music",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Reality remix",
    "url": "/instruments/reality-remix/",
-   "was": "Instruments & music",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Liquid playground",
    "url": "/instruments/liquid-playground/",
-   "was": "Instruments & music",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Soft matter",
    "url": "/instruments/soft-matter/",
-   "was": "Instruments & music",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Squishy lab",
    "url": "/instruments/squishy-lab/",
-   "was": "Instruments & music",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "assembl AR",
    "url": "/ar/",
-   "was": "Instruments & music",
-   "status": "live"
+   "note": ""
   },
   {
    "title": "Café twin",
    "url": "/cafe/",
-   "was": "Industry twins",
-   "status": "simulation"
+   "note": ""
   },
   {
    "title": "Dairy plant floor",
    "url": "/dairy/plant/",
-   "was": "Industry twins",
-   "status": "simulation"
+   "note": ""
   },
   {
    "title": "Grocery distribution centre",
    "url": "/store/dc/",
-   "was": "Industry twins",
-   "status": "simulation"
+   "note": ""
   },
   {
    "title": "Emergency department twin",
    "url": "/ed/",
-   "was": "Industry twins",
-   "status": "simulation"
+   "note": ""
   },
   {
    "title": "Emergency department floor",
    "url": "/ed/floor/",
-   "was": "Industry twins",
-   "status": "simulation"
+   "note": ""
   },
   {
    "title": "Emergency department tabletop",
    "url": "/ed/floor/tabletop/",
-   "was": "Industry twins",
-   "status": "prototype"
+   "note": ""
   },
   {
    "title": "Supermarket twin",
    "url": "/store/",
-   "was": "Industry twins",
-   "status": "simulation"
+   "note": ""
   },
   {
    "title": "Order to doorstep",
    "url": "/delivery/",
-   "was": "Industry twins",
-   "status": "simulation"
+   "note": ""
   },
   {
    "title": "Retail twin",
    "url": "/retail/",
-   "was": "Industry twins",
-   "status": "simulation"
+   "note": ""
   },
   {
    "title": "Dairy plant twin",
    "url": "/dairy/",
-   "was": "Industry twins",
-   "status": "simulation"
+   "note": ""
   },
   {
    "title": "Energy retailer journeys",
    "url": "/energy/",
-   "was": "Industry twins",
-   "status": "simulation"
+   "note": ""
   },
   {
    "title": "Kiwi home energy",
    "url": "/home/",
-   "was": "Industry twins",
-   "status": "simulation"
+   "note": ""
   },
   {
    "title": "Office twin",
    "url": "/office/",
-   "was": "Industry twins",
-   "status": "simulation"
+   "note": ""
   },
   {
    "title": "Accommodation twin",
    "url": "/stay/",
-   "was": "Industry twins",
-   "status": "simulation"
+   "note": ""
   },
   {
    "title": "Friday night on the Viaduct",
    "url": "/viaduct/",
-   "was": "Industry twins",
-   "status": "simulation"
+   "note": ""
   },
   {
    "title": "Agent-ready cars",
    "url": "/cars/",
-   "was": "Industry twins",
-   "status": "simulation"
+   "note": ""
   },
   {
    "title": "Is this car a good buy?",
    "url": "/cars/check/",
-   "was": "Industry twins",
-   "status": "prototype"
+   "note": ""
   },
   {
    "title": "Dealer twin",
    "url": "/cars/dealer-twin/",
-   "was": "Industry twins",
-   "status": "simulation"
+   "note": ""
   },
   {
    "title": "Household edit",
    "url": "/household/",
-   "was": "Industry twins",
-   "status": "prototype"
+   "note": ""
   },
   {
    "title": "The kitchen machine",
    "url": "/kitchen/",
-   "was": "Industry twins",
-   "status": "prototype"
+   "note": ""
   },
   {
    "title": "Food flow",
    "url": "/food/",
-   "was": "Industry twins",
-   "status": "simulation"
+   "note": ""
   },
   {
    "title": "Every day counts",
    "url": "/everyday/",
-   "was": "Industry twins",
-   "status": "simulation"
+   "note": ""
   },
   {
    "title": "Moving house",
    "url": "/moving/",
-   "was": "Industry twins",
-   "status": "simulation"
+   "note": ""
   },
   {
    "title": "Audience Studio",
    "url": "/audience-studio/",
-   "was": "Industry twins",
-   "status": "prototype"
+   "note": ""
   },
   {
    "title": "assembly, the study app",
    "url": "/study/",
-   "was": "Other",
-   "status": "live"
+   "note": ""
+  }
+ ],
+ "sources": "Tāmaki Makaurau from the air is built from Toitū Te Whenua LINZ open data: <a href=\"https://github.com/linz/elevation\">New Zealand LiDAR 1 m DSM and DEM</a> (Auckland Part 1 LiDAR, 2024, licensed by Regional Software Holdings Limited) and Auckland 0.075 m Urban Aerial Photos (2024–2025, licensed by Auckland Council), under the <a href=\"https://creativecommons.org/licenses/by/4.0/\">Creative Commons Attribution 4.0 International licence</a>. Tide heights are LINZ predictions, CC BY 4.0. Earthquakes are from GeoNet. Transport positions are from Auckland Transport. Simulations use fictional or example data. The moving pictures on this page are filmed from each tool in a browser.",
+ "more": [
+  {
+   "label": "Everything, with search",
+   "url": "/catalogue/"
+  },
+  {
+   "label": "Auckland Live in 3D",
+   "url": "/auckland/live/?view=3d"
+  },
+  {
+   "label": "Planting studio",
+   "url": "/nz-planting-studio/"
+  },
+  {
+   "label": "Full planting studio",
+   "url": "/architecture/#/planting"
+  },
+  {
+   "label": "Monthly tide tables",
+   "url": "/waitemata-tides/tables/"
+  },
+  {
+   "label": "Waitematā tides, first edition",
+   "url": "https://assembl-waitemata-tides.pages.dev/"
+  },
+  {
+   "label": "Public evidence behind the models",
+   "url": "/evidence/"
+  },
+  {
+   "label": "Archive: older pages",
+   "url": "/catalogue/#archive"
   }
  ]
 }
