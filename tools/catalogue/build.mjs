@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// Since 12 Dec 2026 catalogue/tools.json is curated by hand (shelves, order, posters, loops) and both pages are written
+// from it by tools/catalogue/library.mjs. This older inventory build can still refresh it: it keeps every library field.
 // Builds the lab catalogue: ONE shared tool list (catalogue/tools.json, served) from the tool inventory, the stills
 // for it (catalogue/shots/*.webp), and the static copy of the catalogue inside the lab home (index.html, between the
 // catalogue marker comments) so the page is complete without script.
@@ -194,40 +196,11 @@ function between(html, name, content) {
 }
 
 
-/** Write the static copies of the list into the lab home (/) and the catalogue page (/catalogue/). */
+/** Write the lab home (/) and the full index (/catalogue/): both are generated whole by library.mjs (since 12 Dec 2026). */
 export async function writePages(root, outDir, data) {
-  const out = data.tools, a = { root, out: outDir };
-  // the static copies of the list: the lab home (/) carries the editorial index under the LiDAR flight (index markers);
-  // the catalogue page (/catalogue/) carries the cards (catalogue, chips, count and hero markers). A page that still has
-  // the older card markers at the root is filled the old way.
-  const R = await import(pathToFileURL(join(a.root, 'catalogue', 'render.mjs')).href);
-  const cards = (html) => {
-    html = between(html, 'catalogue', R.catalogue(data));
-    html = between(html, 'chips', R.jumps(data));
-    html = between(html, 'count', String(out.length));
-    const hero = HERO_SLUGS.map((s) => out.find((t) => t.slug === s && t.still)).filter(Boolean);
-    return between(html, 'hero', hero.map((t, i) => `<a class="hero__plate hero__plate--${i + 1}" href="${t.url}" data-drift="${[0.06, -0.04, 0.1][i]}"><img src="${t.still}" width="${t.still_w}" height="${t.still_h}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" alt="${t.still_alt}"></a>`.replace('</a>', `<span>${t.title}</span></a>`)).join('\n'));
-  };
-  const indexFile = join(a.out, 'index.html');
-  if (existsSync(indexFile)) {
-    let html = readFileSync(indexFile, 'utf8');
-    if (html.includes('<!-- index:start -->')) {
-      html = between(html, 'index', R.editorial(data));
-      if (html.includes('<!-- highlights:start -->')) html = between(html, 'highlights', R.highlights(data));
-      if (html.includes('<!-- count:start -->')) html = between(html, 'count', String(out.length));
-    } else html = cards(html);
-    writeFileSync(indexFile, html);
-  }
-  const catFile = join(a.out, 'catalogue', 'index.html');
-  if (existsSync(catFile)) {
-    const html = readFileSync(catFile, 'utf8');
-    if (html.includes('<!-- catalogue:start -->')) {
-      let h = cards(html);
-      if (h.includes('<!-- archive:start -->')) h = between(h, 'archive', R.archive(data));
-      writeFileSync(catFile, h);
-    }
-  }
-
+  const L = await import(pathToFileURL(join(HERE, 'library.mjs')).href);
+  mkdirSync(join(outDir, 'catalogue'), { recursive: true });
+  L.writePages(root, outDir, data);
 }
 
 export async function build(argv) {
@@ -241,14 +214,25 @@ export async function build(argv) {
     const f = join(a.out, 'catalogue', 'shots', `${t.slug}.webp`);
     if (existsSync(f)) { const { w, h } = webpSize(f); Object.assign(t, { still: `/catalogue/shots/${t.slug}.webp`, still_w: w, still_h: h, still_alt: `${t.title} open in the browser` }); }
   }
-  const out = tools.map(({ _still, path, ...t }) => ({ ...t, still: t.still || null }));
+  // the library (tools.json v2) is curated by hand on top of the inventory: keep its fields, and its own tools, on a rebuild
+  const prevFile = join(a.out, 'catalogue', 'tools.json');
+  const prev = existsSync(prevFile) ? JSON.parse(readFileSync(prevFile, 'utf8')) : {};
+  const keep = Object.fromEntries((prev.tools || []).map((t) => [t.slug, t]));
+  const out = tools.map(({ _still, path, ...t }) => {
+    const k = keep[t.slug] || {};
+    const lib = Object.fromEntries(['poster', 'poster_w', 'poster_h', 'alt', 'loop', 'stills', 'featured', 'keywords', 'group', 'title', 'promise', 'status', 'also', 'url'].filter((f) => k[f] !== undefined).map((f) => [f, k[f]]));
+    const base = { ...t, still: t.still || null, poster: t.still || null, poster_w: t.still_w, poster_h: t.still_h, alt: t.still_alt || `${t.title} open in the browser` };
+    return { ...base, ...lib };
+  });
+  for (const t of prev.tools || []) if (!out.some((o) => o.slug === t.slug)) out.push(t);
   const data = {
     about: 'The one list of public assembl lab tools. Built by tools/catalogue/build.mjs from the tool inventory and tools/catalogue/overrides.json. Do not edit by hand.',
     generated: new Date().toISOString().slice(0, 10),
     status: { live: 'Ready to use, on real data or your own input', prototype: 'Working, still being shaped', simulation: 'A model with fictional or example data', concept: 'An imagined design, not a real place or product' },
-    groups: overrides.groups.map(({ id, name, lede, alias }) => ({ id, name, lede, ...(alias ? { alias } : {}) })),
+    groups: prev.groups || overrides.groups.map(({ id, name, lede, alias }) => ({ id, name, lede, ...(alias ? { alias } : {}) })),
     tools: out,
-    archive,
+    archive: prev.archive || archive,
+    ...Object.fromEntries(['version', 'intro', 'description', 'sources', 'more', 'upgrading'].filter((k) => prev[k] !== undefined).map((k) => [k, prev[k]])),
   };
   mkdirSync(join(a.out, 'catalogue'), { recursive: true });
   writeFileSync(join(a.out, 'catalogue', 'tools.json'), JSON.stringify(data, null, 1) + '\n');
@@ -270,9 +254,9 @@ export async function build(argv) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url) && process.argv[2] === '--pages-only') {
-  // refill the pages from the committed list (catalogue/tools.json) without the inventory: after a page's markup changes
+  // write the pages from the committed list (catalogue/tools.json) without the inventory (same as library.mjs)
   const root = resolve(HERE, '..', '..');
-  writePages(root, root, JSON.parse(readFileSync(join(root, 'catalogue', 'tools.json'), 'utf8'))).then(() => console.log('pages refilled')).catch((e) => { console.error(e.message); process.exit(1); });
+  writePages(root, root, JSON.parse(readFileSync(join(root, 'catalogue', 'tools.json'), 'utf8'))).then(() => console.log('pages written')).catch((e) => { console.error(e.message); process.exit(1); });
 } else if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   build(process.argv.slice(2)).then((r) => console.log(JSON.stringify(r, null, 1))).catch((e) => { console.error(e.message); process.exit(1); });
 }

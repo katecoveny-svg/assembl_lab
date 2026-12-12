@@ -1,6 +1,6 @@
 // node --test tests/catalogue/*.test.mjs
 // The catalogue build on a tiny invented inventory: exclusions hold, every url is relative to the lab, every still
-// named in tools.json exists, and the static list lands between the markers in index.html.
+// named in tools.json exists, and the library pages (index.html, catalogue/index.html) are written from the list.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
@@ -107,9 +107,9 @@ test('build: tools.json, stills and the static list', { skip: !canEncode && 'no 
     assert.equal(kettle.still_w, 160, 'never upscaled past the source');
     assert.ok(!JSON.stringify(data).includes('private/'), 'excluded tools are not in the served list');
     const html = readFileSync(join(dir, 'index.html'), 'utf8');
-    assert.ok(!html.includes('-->old<!--'), 'the static list replaced the old one');
-    assert.equal((html.match(/class="card[ "]/g) || []).length, 5, 'one card per listed tool');
-    assert.match(html, /<!-- count:start -->\n5\n<!-- count:end -->/);
+    assert.ok(!html.includes('-->old<!--'), 'the library page replaced the old one');
+    assert.equal((html.match(/<article class="lib-scene[ "]/g) || []).length, 5, 'one scene per listed tool');
+    assert.equal((html.match(/class="lib-row"/g) || []).length, 5, 'one index row per listed tool');
     // re-running changes nothing and encodes nothing
     const again = await build([join(dir, 'inventory.json'), '--out', dir, '--overrides', join(dir, 'overrides.json'), '--root', ROOT]);
     assert.equal(again.stills.encoded_now, 0);
@@ -128,7 +128,7 @@ test('the committed list: relative urls, real stills, no excluded pages', () => 
     slugs.add(t.slug);
     assert.ok(t.url.startsWith('/') && !t.url.startsWith('//'), `relative url: ${t.url}`);
     assert.ok(!t.url.startsWith('/agency-home/'));
-    if (t.still) assert.ok(existsSync(join(ROOT, t.still)), `still exists: ${t.still}`);
+    assert.ok(t.poster && existsSync(join(ROOT, t.poster)), `poster exists: ${t.poster}`);
   }
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   for (const t of data.tools) assert.ok(html.includes(`href="${t.url}"`), `home links ${t.url} without script`);

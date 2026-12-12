@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <script>document.documentElement.classList.add('js');setTimeout(function(){if(!window.flightReady)document.documentElement.classList.remove('js')},4000)</script>
+  <title>Tāmaki Makaurau from the air | assembl lab</title>
+  <meta name="description" content="The working tools behind assembl, open in your browser: architecture, landscape, live New Zealand data and showpieces. Behind them, real Tāmaki Makaurau from LINZ open LiDAR and aerial photos, flown down to one tree in Auckland Domain.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Tāmaki Makaurau from the air | assembl lab">
+  <meta property="og:description" content="Open any of the lab's tools in your browser, over real Tāmaki Makaurau drawn from LINZ LiDAR and aerial photos.">
+  <meta property="og:image" content="https://lab.assembl.co.nz/landing/still-wide.webp">
+  <meta property="og:url" content="https://lab.assembl.co.nz/tamaki-from-the-air/">
+  <meta name="theme-color" content="#240B21">
+  <link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
+  <link rel="canonical" href="https://lab.assembl.co.nz/tamaki-from-the-air/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,75..100,400..700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="preload" href="/landing/still-wide.webp" as="image" media="(min-width: 760px)">
+  <link rel="preload" href="/landing/still-tall.webp" as="image" media="(max-width: 759px)">
+  <link rel="preload" href="/landing/meta.json" as="fetch" crossorigin>
+  <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
+  <link rel="stylesheet" href="/landing/landing.css">
+  <style>.fl-end{background:var(--paper);color:var(--plum);padding:clamp(56px,9vw,112px) var(--gut)}.fl-end__in{max-width:var(--inner);margin:0 auto}.fl-end .chap-k{color:var(--rose)}.fl-end h2{margin:0;font-size:clamp(30px,4vw,52px);line-height:1.03;letter-spacing:-.045em;font-weight:500}.fl-end .chap-actions{margin-top:24px}</style>
+  <script type="importmap">{ "imports": { "three": "/assets/vendor/three/three.module.min.js" } }</script>
+  <script src="/landing/flight.js" type="module"></script>
+  </head>
+<body>
+  <a class="skip" href="#lidar-about">Skip to what LiDAR is</a>
+  <header class="top">
+    <a class="brand glass" href="/" aria-label="assembl lab, the library">assembl<span class="dot">.</span> <span class="brand__lab">lab</span></a>
+    <nav class="glass" aria-label="Main navigation">
+      <a href="/">The lab</a>
+      <a class="top__hide" href="/#everything">Everything</a>
+      <a class="top__out" href="https://www.assembl.co.nz/">assembl.co.nz <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="fl" id="flight" aria-labelledby="fl-h">
+      <div class="fl__pin">
+        <picture>
+          <source media="(max-width: 759px)" srcset="/landing/still-tall.webp" width="390" height="844">
+          <img class="fl__still" src="/landing/still-wide.webp" width="1440" height="900" fetchpriority="high" decoding="async" alt="Auckland in daylight from above the Waitematā Harbour: the wharves, the city centre, Auckland Domain and Parnell, every roof and tree standing off the ground, built from LINZ LiDAR and aerial photos">
+        </picture>
+        <canvas class="fl__canvas" aria-hidden="true"></canvas>
+
+        <div class="fl__title panel glass glass-dense">
+          <p class="mono chap-k">assembl lab · <span lang="mi">Tāmaki Makaurau</span></p>
+          <h1 id="fl-h"><span lang="mi">Tāmaki Makaurau</span> from the air.</h1>
+          <p class="chap-p">Fly from the harbour down to one tree, over real heights from LINZ's 2024 LiDAR survey. Scroll to fly.</p>
+          <div class="chap-actions"><a class="btn btn-light" href="/">Back to the lab</a><a class="quiet" href="https://www.assembl.co.nz/">assembl.co.nz <span aria-hidden="true">↗</span></a></div>
+        </div>
+
+        <div class="fl__tail glass glass-dense" role="group" aria-label="One tree in Auckland Domain">
+          <p class="mono chap-k">Auckland Domain · 36.8616° S 174.7770° E</p>
+          <p class="fl__tailh">One tree, 16.2 m from the lawn to its crown.</p>
+          <div class="fl__caps">
+            <p class="fl__cap">A laser pulse: the first echo comes off the leaves, the last off the ground. The gap is the tree.</p>
+            <p class="fl__cap"><b>Canopy and heat.</b> Maps like this show which streets have shade and which heat up in summer.</p>
+            <p class="fl__cap"><b>Flood and coast.</b> Ground heights under bush and buildings show where water runs and pools.</p>
+            <p class="fl__cap"><b>Siting a house.</b> Slope, the trees and roofs next door, and where shade falls for solar.</p>
+          </div>
+          <div class="fl__tailgo"><a class="quiet" href="#lidar-about" data-open-about>What is LiDAR?</a><button class="fl__x" type="button" aria-label="Hide the notes on this tree">Hide</button></div>
+        </div>
+
+        <p class="fl__cue mono" aria-hidden="true">Scroll to fly <span>↓</span></p>
+        <p class="fl__readout mono" aria-hidden="true"></p>
+        <a class="fl__about-chip glass" href="#lidar-about" data-open-about>What is LiDAR?</a>
+        <p class="fl__live mono">Drawn live in your browser. Not a photograph.</p>
+        <p class="fl__src mono">LINZ open LiDAR 1 m DSM/DEM · Auckland Part 1, Apr–Jun 2024 · Photos: Auckland 0.075 m, 2024–25 · Toitū Te Whenua LINZ, CC BY 4.0</p>
+      </div>
+
+      <dialog class="fl__about glass glass-dense" id="lidar-about" aria-labelledby="lidar-about-h">
+        <a class="fl__about-x" href="#flight">Close</a>
+        <div class="fl__about-in">
+          <p class="mono chap-k">How this map was made</p>
+          <h2 id="lidar-about-h">What is LiDAR?</h2>
+          <p>LiDAR measures distance with light. A scanner fires short laser pulses at the ground and times each echo. Light travels at a known speed, so the time gives the distance.</p>
+          <p>One pulse can echo more than once. The first echo comes off the top of the canopy, later ones off branches, and the last off the ground underneath. The difference is the tree's height, and the ground is mapped even under bush.</p>
+          <figure class="fl__about-fig">
+            <img src="/landing/pulse.webp" width="720" height="450" loading="lazy" decoding="async" alt="The one tree in Auckland Domain drawn as glowing points from LINZ LiDAR, with a laser pulse marked where it meets the crown and where it reaches the ground, 16.2 m apart">
+            <figcaption class="mono">This tree: crown 88.8 m, ground 72.6 m above sea level (NZVD2016), so 16.2 m tall</figcaption>
+          </figure>
+          <p>NASA's GEDI does this from the International Space Station: three lasers, 242 pulses a second each, with footprints about 25 m across. It maps the height and structure of temperate and tropical forests, and from that how much carbon they hold.</p>
+          <p>The same kind of laser was flown over <span lang="mi">Tāmaki Makaurau</span> from a plane in April to June 2024, and Toitū Te Whenua LINZ publishes the result as open data. From the air the returns land close enough together to give a height for every square metre, so this map shows single trees.</p>
+          <h3>Why it's useful here</h3>
+          <ul>
+            <li><b>Tree canopy and heat.</b> Which streets have shade, which heat up in summer, and where planting would help.</li>
+            <li><b>Flood and coast.</b> Ground heights under bush and buildings show where water runs and pools, and how low the shore sits.</li>
+            <li><b>Siting a house.</b> Slope, the trees and roofs around a section, and where shade falls across a roof for solar.</li>
+          </ul>
+          <h3>How this map sorts the points</h3>
+          <p>LINZ gives two heights for every square metre: the bare ground (DEM) and the top surface the laser found (DSM). Where the surface stands more than 2 m above the ground, this page calls it a tree if the aerial photo is green there and its top is uneven, and a building if it is flat or not green. Building outlines aren't in this bake, so the sorting is our rule, not a survey classification. The heights are measured; the trunk drawn inside the one tree is not.</p>
+          <p class="fl__about-key"><span><i class="k k--tree"></i>Trees over 2 m, warmer the taller</span> <span><i class="k k--roof"></i>Roofs</span> <span><i class="k k--gnd"></i>Bare ground</span></p>
+          <h3>Sources</h3>
+          <ul class="fl__about-src">
+            <li><a href="https://svs.gsfc.nasa.gov/13114">NASA Scientific Visualization Studio: GEDI overview</a></li>
+            <li><a href="https://svs.gsfc.nasa.gov/13090">NASA Scientific Visualization Studio: GEDI media resources</a></li>
+            <li><a href="https://science.nasa.gov/earth/earth-observatory/a-new-measuring-stick-for-forests-146203/">NASA Earth Observatory: A new measuring stick for forests</a></li>
+            <li><a href="https://gedi.umd.edu/mission/technology/">GEDI mission, University of Maryland: technology</a></li>
+            <li><a href="https://www.linz.govt.nz/products-services/data/types-linz-data/elevation-data">Toitū Te Whenua LINZ: elevation data</a></li>
+            <li><a href="https://github.com/linz/elevation">LINZ open LiDAR elevation data</a></li>
+          </ul>
+          <p class="fl__about-cc">Heights: Auckland Part 1 LiDAR 1 m DEM and DSM (2024), licensed by Regional Software Holdings Limited. Photos: Auckland 0.075 m Urban Aerial Photos (2024–2025), licensed by Auckland Council. Sourced from Toitū Te Whenua LINZ, CC BY 4.0.</p>
+        </div>
+      </dialog>
+    </section>
+
+    <section class="fl-end" aria-label="Back to the lab">
+      <div class="fl-end__in">
+        <p class="mono chap-k">One of the tools in the assembl lab</p>
+        <h2>Every tool, on one page.</h2>
+        <p class="band-p">Architecture, landscape and pools, live Auckland and worlds of Aotearoa, each open in your browser.</p>
+        <div class="chap-actions"><a class="btn btn-plum" href="/">Back to the lab</a><a class="quiet quiet-plum" href="/#everything">See everything</a></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="close">
+    <div class="close__in">
+      <p class="mono chap-k">Start a project</p>
+      <h2>A tool like these, made for your business.</h2>
+      <p class="close__p">Tell us what you want your clients to see before it is built.</p>
+      <div class="chap-actions close__go"><a class="btn btn-light" href="https://assembl.co.nz/#start">Start a project</a></div>
+      <details class="fold">
+        <summary class="mono">Data sources</summary>
+        <p class="foot__note">The flight is built from Toitū Te Whenua LINZ open data: <a href="https://github.com/linz/elevation">New Zealand LiDAR 1 m DSM and DEM</a> (Auckland Part 1 LiDAR, captured 30 April to 27 June 2024, licensed by Regional Software Holdings Limited) and <a href="https://nz-imagery.s3.ap-southeast-2.amazonaws.com/auckland/auckland_2024_0.075m/rgb/2193/collection.json">Auckland 0.075 m Urban Aerial Photos (2024–2025)</a> (licensed by Auckland Council). Sourced from Toitū Te Whenua LINZ and licensed by Regional Software Holdings Limited and Auckland Council for re-use under the <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International licence</a>. Heights are reduced to 4 m and 2 m away from the tree, and coloured from the photos. A survey from the air, not a site survey. Tide heights are LINZ predictions, CC BY 4.0. Simulations use fictional or example data.</p>
+      </details>
+      <details class="fold">
+        <summary class="mono">More from the lab</summary>
+        <nav class="fold__links" aria-label="More from the lab">
+          <a href="/">The lab: every tool</a>
+          <a href="/auckland/live/?view=3d">Auckland Live in 3D</a>
+          <a href="/nz-planting-studio/">Planting studio</a>
+          <a href="/architecture/#/planting">Full planting studio</a>
+          <a href="/waitemata-tides/tables/">Monthly tide tables</a>
+          <a href="https://assembl-waitemata-tides.pages.dev/">Waitematā tides, first edition</a>
+          <a href="/evidence/">Public evidence behind the models</a>
+          <a href="/catalogue/#archive">Archive: older and unfinished pages</a>
+        </nav>
+      </details>
+    </div>
+    <p class="foot mono"><span>© 2026 assembl · <span lang="mi">Tāmaki Makaurau</span>, Aotearoa</span><span><a href="https://www.assembl.co.nz/work/">What we do</a><a href="https://www.assembl.co.nz/privacy/">Privacy</a><a href="https://www.assembl.co.nz/terms/">Terms</a></span></p>
+  </footer>
+</body>
+</html>
