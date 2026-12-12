@@ -374,38 +374,85 @@ export function createYacht(){
 // A procedural coastline, with overlapping ridges, sheltered sand and rocky points.
 // Separate ranges keep the silhouettes moving in parallax when orbiting.
 function anchorage(add,night,warm){
-  const palette=[0x24482e,0x4c6933,0x8c9260,0xc9ad77,0x615646]
-  const haze=new T.Color(night?0x465276:warm?0xb89989:0x90b2c6)
+  const haze=new T.Color(night?0x455371:warm?0xb9a293:0x9ebac8)
+  const canopy=new T.IcosahedronGeometry(1,0)
+  const leaves=[],tones=[]
   for(let layer=0;layer<3;layer++){
     const points=[],colours=[],indices=[]
-    const steps=640,levels=9
+    const steps=1024,levels=12
     for(let i=0;i<=steps;i++){
       const a=i/steps*Math.PI*2
       const wave=n=>Math.sin(n*a+layer*3.7+n*.73)
-      const bay=.5+.32*wave(3)+.15*wave(7)+.065*wave(14)
-      const height=Math.max(0,bay-.26+layer*.046)*(9+layer*5)
-      const r=41+layer*30+6*wave(4)+3*wave(9)+wave(23)
+      const bay=.48+.32*wave(3)+.15*wave(7)+.065*wave(14)
+      const height=Math.max(0,bay-.32+layer*.035)*(7.6+layer*3.2)
+      const r=52+layer*32+7*wave(4)+4*wave(9)+wave(23)
       const sand=wave(5)+wave(17)*.28>.06
+      const sun=.54+.25*wave(11)+.14*wave(28)
       for(let j=0;j<levels;j++){
         const f=j/(levels-1)
-        const radius=r+f*(sand?17:10)+.44*wave(44+j)
-        const rough=.22*wave(19+j)+.095*wave(68+j)+.056*wave(157+j)
-        const y=j===0?-.45:height*(f**1.25+rough*f*.4)-.17
-        points.push(Math.sin(a)*radius,y,-Math.cos(a)*radius)
-        const tone=j<=1?(sand?4:5):j===2&&!sand?5:wave(9+j)>.64?3:wave(27+j)>.1?2:1
-        const color=new T.Color(palette[tone-1]).multiplyScalar(.89+rough+.21*wave(6))
-        color.lerp(haze,.08+.29*layer)
+        const radius=r+f*(sand?14:7)+.28*wave(44)
+        const rough=.12*wave(19)+.08*wave(48)+.04*wave(133)+.016*wave(317)
+        const y=j===0?-.45:height*(f**1.16+rough*f)-.19
+        const x=Math.sin(a)*radius,z=-Math.cos(a)*radius
+        points.push(x,y,z)
+        const beach=y<.19&&sand
+        const color=new T.Color(beach?0xdac49e:y<.28?0x655a4b:0x475935)
+        color.multiplyScalar(.58+sun+.18*wave(173))
+        color.lerp(haze,.055+.19*layer)
         colours.push(...color.toArray())
         const k=i*levels+j
         if(i&&j)indices.push(k-levels-1,k-1,k,k-levels-1,k,k-levels)
+        if(layer===0&&y>.29&&(j===levels-1||j%2===0)){
+          const size=.36+.24*Math.sin(i*73.7+j*91.6)
+          leaves.push([x,y-.05,z,size])
+          tones.push(new T.Color(0x395133).multiplyScalar(.64+sun+size))
+        }
       }
     }
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(points,3))
     g.setAttribute('color',new T.Float32BufferAttribute(colours,3))
     g.setIndex(indices)
-    g.computeVertexNormals()
-    const land=add(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
+    const mat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
+    // Anchor fine bush and rock variation to the coast in both direct and mirror views.
+    mat.onBeforeCompile=shader=>{
+      shader.vertexShader='varying vec3 coastPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        coastPoint=position;
+      `)
+      shader.fragmentShader=`
+        varying vec3 coastPoint;
+        float coastHash(vec2 p){
+          vec3 q=fract(p.xyx*.1031);
+          q+=dot(q,q.yzx+33.33);
+          return fract((q.x+q.y)*q.z);
+        }
+        float scrub(vec2 p){
+          vec2 c=floor(p),u=fract(p);
+          u=u*u*(3.-2.*u);
+          return mix(mix(coastHash(c),coastHash(c+vec2(1.,0.)),u.x),
+            mix(coastHash(c+vec2(0.,1.)),coastHash(c+1.),u.x),u.y);
+        }
+      `+shader.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        vec2 uvCoast=coastPoint.xz+coastPoint.y*vec2(.21,.37);
+        float grain=.47*scrub(uvCoast*1.8)+.33*scrub(uvCoast*5.)+.2*scrub(uvCoast*12.);
+        diffuseColor.rgb*=1.+(grain-.5)*1.27;
+        diffuseColor.rgb*=${night?'vec3(.14,.23,.42)':warm?'vec3(.91,.72,.62)':'vec3(1.)'};
+      `)
+    }
+    mat.customProgramCacheKey=()=>night?'night':warm?'warm':'day'
+    const land=add(g,mat)
     land.castShadow=land.receiveShadow=false
   }
+  const group=add(canopy,new T.MeshLambertMaterial())
+  const crowns=new T.InstancedMesh(canopy,group.material,leaves.length)
+  const transform=new T.Matrix4()
+  leaves.forEach(([x,y,z,size],i)=>{
+    transform.makeScale(size*1.32,size,size*1.24).setPosition(x,y,z)
+    crowns.setMatrixAt(i,transform)
+    crowns.setColorAt(i,tones[i])
+  })
+  group.parent.add(crowns)
+  group.removeFromParent()
 }
