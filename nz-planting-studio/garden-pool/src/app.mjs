@@ -1,5 +1,5 @@
 import {plan} from './plan.mjs'
-import {garden} from './scene.mjs'
+
 import {conflict,initial,fit,measures,brushes,species} from './model.mjs'
 const el=id=>document.getElementById(id)
 const canvas=document.querySelector('canvas')
@@ -47,6 +47,7 @@ el('toggle').onclick=()=>{
   const open=document.querySelector('main').classList.toggle('open')
   el('toggle').setAttribute('aria-expanded',String(open))
   el('toggle').textContent=open?'Close controls':'Edit garden'
+  document.querySelector('aside').scrollTop=0
 }
 const tools=el('tools')
 function note(text){
@@ -104,8 +105,18 @@ function render(){
   tools.replaceChildren()
   say('')
   if(active==='Plant'){
-    option('age','Maturity · year',1,15,1)
-    option('month','Month · 1–12',1,12,1)
+    const age=document.createElement('label'),slider=document.createElement('input')
+    slider.type='range'
+    slider.min=1
+    slider.max=15
+    slider.value=state.age
+    const text=document.createTextNode('Year '+state.age)
+    slider.oninput=()=>text.textContent='Year '+slider.value
+    slider.onchange=()=>{update({...state,age:+slider.value});tools.querySelector('input').focus({preventScroll:true})}
+    age.append(text,slider)
+    tools.append(age)
+    const months=['January','February','March','April','May','June','July','August','September','October','November','December']
+    field('Season',months[state.month-1],months,m=>update({...state,month:months.indexOf(m)+1}))
     note('Illustrative growth and flowering. Choose a brush, then tap the ground.')
     choices(tools,['Orbit','Mix',...brushes,'Erase'],brush,v=>{
       brush=v
@@ -172,21 +183,35 @@ canvas.onkeydown=e=>{
   z+=.5*((e.key==='ArrowDown')-(e.key==='ArrowUp'))
   say('Planting point '+x+', '+z+' m')
 }
-try{
-  const gpu=canvas.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true})
-  scene=gpu?garden(canvas):plan(canvas)
-  if(!gpu){
-    document.querySelector('footer').textContent='Concept · 2D plan · WebGL unavailable'
+async function launch(usePlan){
+  el('toggle').disabled=true
+  if(usePlan){
+    scene=plan(canvas)
+    document.querySelector('footer').textContent='Concept · 2D planting plan'
     canvas.setAttribute('aria-label','Garden plan. Arrow keys move the planting point. Enter paints.')
+  }else{
+    const {garden}=await import('./scene.mjs')
+    scene=garden(canvas)
   }
   await scene.start(state)
-  el('loading').remove()
+  el('still').remove()
+  if(!usePlan)el('loading').textContent='Concept · Drawn live in your browser. Not a photograph.'
+  el('toggle').disabled=false
   choices(el('views'),['Garden','Pool','Plan','Deck'],'Garden',name=>scene.view(name))
   choices(el('tabs'),['Plant','Pool','House','Costs','Compare'],active,name=>{
     active=name;brush='Orbit';scene.controls.enabled=true;render()
   })
   render()
+}
+const flatURL=new URL(location.href)
+flatURL.searchParams.set('mode','plan')
+const flat=new URL(location.href).searchParams.get('mode')==='plan'
+try{
+  await launch(flat)
 }catch(error){
-  el('loading').textContent='The garden needs WebGL. Try a browser with graphics acceleration.'
+
+  el('loading').textContent='Concept · Rendered still · 3D requires WebGL 2. '
+  el('toggle').hidden=true
+  button(el('views'),'Open 2D plan',()=>location.assign(flatURL))
   console.error(error)
 }

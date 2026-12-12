@@ -10,6 +10,10 @@ Import from /shared/garden using the same Three.js import map as index.html. sur
 
 ## Review limits
 
-The local origin is the site centre, x east and z south, in metres. The house has three opaque walls and a glazed front. Deck boards are measured by footprint. Water volume uses a flat bottom and a 280 mm shelf where applicable. Oval quantities use the rendered polygon. The planting surface brush paints half-metre squares. Costs exclude GST, unpriced work and any quantities outside the list. Dimensions describe a concept only. There is no cadastral or regulatory check. The fallback plan uses the same geometry and editable state without a WebGL dependency for drawing.
+The local origin is the site centre, x east and z south, in metres. The house has three opaque walls and a glazed front. Deck boards are measured by footprint. Water volume uses a flat bottom and a 280 mm shelf where applicable. Oval quantities use the rendered polygon. The planting surface brush paints half-metre squares. Costs exclude GST, unpriced work and any quantities outside the list. Dimensions describe a concept only. There is no cadastral or regulatory check. The optional plan uses the same geometry and editable state without a WebGL dependency for drawing.
 
 Keep the old entries available pending review. The library owner can link the single canonical route once approved.
+
+## Courtyard revision
+
+The default route uses Three.js WebGLRenderer. Plan editing without 3D is an explicit choice at ?mode=plan. The two stills are captured from the same Three.js geometry with a local OpenGL ES test context at desktop and portrait aspect ratios. They are labelled as stills while loading or if WebGL 2 is unavailable. To test live rendering, confirm the live status line and rotate the camera. The planted geometry is batched in src/specimens.mjs and generated in shared/garden/plants.mjs. Pōhutukawa branches, leaves, harakeke fans, tī kōuka crowns, sedges, hebe and Marlborough rock daisies are meshes. Surface reflections are refreshed when the camera or geometry changes. Water distortion is animated unless reduced motion is requested. The pavilion, boundary, rocks and surrounding paving are illustrative context. Paving added with the brush is measured separately.

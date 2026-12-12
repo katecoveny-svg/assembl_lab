@@ -1,16 +1,27 @@
-export const species = ['Harakeke', 'Tī kōuka', 'Hebe', 'Pōhutukawa', 'Carex testacea']
+export const species = ['Harakeke', 'Tī kōuka', 'Hebe', 'Pōhutukawa', 'Carex testacea','Marlborough rock daisy']
 export const brushes = [...species, 'Moss', 'Lawn', 'Gravel', 'Paving', 'Pond']
 import {random} from '../../../shared/garden/random.mjs'
 export function initial() {
   const items = [], rand = random(33)
-  for(let i=0;i<64;i++) {
-    const side = i%2 ? 1 : -1
-    const z = rand()*13-7
-    const x = side*(4.7+rand()*2.4)
-    items.push({x,z,type:i%5===0?'Tī kōuka':i%3===0?'Harakeke':i%4===0?'Carex testacea':'Hebe'})
+  function place(type,x,z){items.push({type,x,z})}
+  for(const side of [-1,1]){
+    for(let i=0;i<17;i++){
+      const z=i*.55-3.8
+      place(i%4===1?'Carex testacea':'Hebe',side*((z< -3?4.72:4.03)+rand()*.62),z)
+      place(i%3===1?'Harakeke':'Carex testacea',side*(4.83+rand()*.44),z-.5)
+      if(i%4===0)place('Tī kōuka',side*(5.4+rand()*.84),z-.9)
+    }
+    for(let i=0;i<3;i++)place('Pōhutukawa',side*(6.54+rand()*.65),-6.8+i*4.2)
   }
-  for(let i=0;i<18;i++) items.push({x:i*.52-4.6,z:3.3+rand()*1.3,type:i%4?'Hebe':'Harakeke'})
-  for(let i=0;i<7;i++) items.push({x: i%2?7.8:-7.8,z:-9+i*2,type:'Pōhutukawa'})
+  for(let i=0;i<30;i++){
+    const x=-5+i*.31
+    place(i%5===0?'Carex testacea':'Hebe',x,2.42+.32*Math.cos(x)+rand()*.45)
+    if(i<15)place(i%3?'Hebe':'Harakeke',x,3.68+rand()*.27)
+  }
+  for(let i=0;i<24;i++)place(i%4===0?"Hebe":"Carex testacea",i*.35-4,3.42+rand()*.34)
+  for(let i=0;i<8;i++)place('Hebe',-3.75+i*.3,-2.53)
+  for(let i=0;i<17;i++)place('Marlborough rock daisy',i*.365-3.45,2.11+rand()*.18)
+  for(let i=0;i<9;i++)place('Marlborough rock daisy',-3.86-rand()*.23,i*.45-2)
   return {length:7,width:3.4,depth:1.5,shelf:1,shape:'Rectangle',x:0,z:0,
     house:9,span:4,height:3,deck:2,finish:'Cedar',stone:'Limestone',
     age:7,month:12,items,rates:{}}
