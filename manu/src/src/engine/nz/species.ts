@@ -263,19 +263,19 @@ const SHELL: Record<string, ShellDef> = {
   // tūī: its own profile, not a stretched hummingbird. Sleek and deep-chested but longer than
   // deep (blackbird-like torso, depth about 0.55 of its length), a small rounded head on a short
   // visible neck, body held at about 44 degrees with the broad tail carried on in line below it.
-  tui: { posture: 44, depth: 0.55, width: 0.8, headH: 0.74, headW: 0.84, headPitch: 6, neck: [0.1, 0.3], billDepth: 0.34, billDroop: 0.13, eye: 0.17, tailDroop: 52, tailShape: [1, 0.95], tailWidth: 0.25, heel: 22, cover: 0.34, toe: 0.74, torso: 1.06, crop: 1.04, crown: 1.06, neckPinch: 0.8, rumpTaper: 0.8, shoulder: 0.3, billProfile: 'honeyeater' },
+  tui: { posture: 44, depth: 0.6, width: 0.76, headH: 0.74, headW: 0.84, headPitch: 6, neck: [0.1, 0.3], billDepth: 0.34, billDroop: 0.13, eye: 0.17, tailDroop: 52, tailShape: [1, 0.95], tailWidth: 0.25, heel: 22, cover: 0.22, toe: 0.74, torso: 1.06, crop: 1.04, crown: 1.06, neckPinch: 0.8, rumpTaper: 0.8, shoulder: 0.3, billProfile: 'honeyeater' },
   // korimako: a slim honeyeater, longer than deep, with a flat throat (crop 1.12 and depth 0.74 rounded it off and bulged the throat)
-  korimako: { posture: 38, depth: 0.62, width: 0.82, headH: 0.8, headW: 0.86, headPitch: 4, neck: [0.12, 0.26], billDepth: 0.32, billDroop: 0.10, eye: 0.20, tailDroop: 24, tailShape: [0.96, 1], tailWidth: 0.20, heel: 28, cover: 0.42, toe: 0.70, shoulder: 0.1, crop: 1.0, crown: 1.08, neckPinch: 0.84, rumpTaper: 0.88, billProfile: 'honeyeater' },
-  piwakawaka: { posture: 24, depth: 1.02, width: 0.92, headH: 1.08, headW: 0.94, headPitch: 0, neck: [0.02, 0.16], billDepth: 0.44, billDroop: 0.02, eye: 0.26, tailDroop: -24, tailShape: [1, 0.88], tailWidth: 0.18, heel: 20, cover: 0.56, toe: 0.70, torso: 1.24, crop: 1.24, crown: 1.28, neckPinch: 0.94, rumpTaper: 1.08, billProfile: 'flycatcher' },
+  korimako: { posture: 38, depth: 0.72, width: 0.76, headH: 0.8, headW: 0.86, headPitch: 4, neck: [0.12, 0.26], billDepth: 0.32, billDroop: 0.10, eye: 0.20, tailDroop: 24, tailShape: [0.96, 1], tailWidth: 0.20, heel: 28, cover: 0.26, toe: 0.70, shoulder: 0.1, crop: 1.0, crown: 1.08, neckPinch: 0.84, rumpTaper: 0.88, billProfile: 'honeyeater' },
+  piwakawaka: { posture: 32, depth: 0.92, width: 0.82, headH: 1.2, headW: 0.94, headPitch: 0, neck: [0.02, 0.16], billDepth: 0.44, billDroop: 0.02, eye: 0.26, tailDroop: 22, tailShape: [1, 0.88], tailWidth: 0.18, heel: 20, cover: 0.56, toe: 0.70, torso: 1.24, crop: 1.0, crown: 1.28, neckPinch: 0.94, rumpTaper: 1.08, billProfile: 'flycatcher' },
   // tauhou: small and compact but not a ball (depth 0.88 with crop 1.16 and crown 1.2 made it one)
-  tauhou: { posture: 40, depth: 0.74, width: 0.86, headH: 0.9, headW: 0.90, headPitch: 2, neck: [0.08, 0.24], billDepth: 0.34, billDroop: 0.06, eye: 0.24, tailDroop: 34, tailShape: [1, 1], tailWidth: 0.20, heel: 24, cover: 0.44, toe: 0.70, crop: 1.04, crown: 1.1, neckPinch: 0.86, rumpTaper: 0.92, billProfile: 'insectivore' },
-  miromiro: { posture: 38, depth: 0.86, width: 0.94, headH: 1.14, headW: 0.98, headPitch: 0, neck: [0.04, 0.24], billDepth: 0.38, billDroop: 0.02, eye: 0.23, tailDroop: 26, tailShape: [1, 1], tailWidth: 0.20, heel: 24, cover: 0.48, toe: 0.75, crop: 1.22, crown: 1.28, neckPinch: 0.92, rumpTaper: 0.98, billProfile: 'insectivore' },
-  toutouwai: { posture: 56, depth: 0.78, width: 0.86, headH: 0.96, headW: 0.90, headPitch: 0, neck: [0.08, 0.34], billDepth: 0.33, billDroop: 0.02, eye: 0.23, tailDroop: 56, tailShape: [1, 0.97], tailWidth: 0.20, heel: 16, cover: 0.20, toe: 0.72, crop: 1.18, crown: 1.24, neckPinch: 0.88, rumpTaper: 0.92, billProfile: 'insectivore' },
-  hihi: { posture: 33, depth: 0.84, width: 0.86, headH: 0.86, headW: 0.88, headPitch: 1, neck: [0.10, 0.22], billDepth: 0.31, billDroop: 0.10, eye: 0.19, tailDroop: 24, tailShape: [1, 0.95], tailWidth: 0.19, heel: 28, cover: 0.48, toe: 0.70, crop: 1.16, crown: 1.20, neckPinch: 0.88, rumpTaper: 0.94, billProfile: 'honeyeater' },
+  tauhou: { posture: 30, depth: 0.74, width: 0.78, headH: 1.04, headW: 0.90, headPitch: 2, neck: [0.08, 0.24], billDepth: 0.34, billDroop: 0.06, eye: 0.24, tailDroop: 34, tailShape: [1, 1], tailWidth: 0.20, heel: 24, cover: 0.44, toe: 0.70, crop: 1.04, crown: 1.16, neckPinch: 0.86, rumpTaper: 0.92, billProfile: 'insectivore' },
+  miromiro: { posture: 38, depth: 0.86, rdMul: [1, 1, 1, 1, 0.94, 0.84], width: 0.84, headH: 1.2, headW: 0.98, headPitch: 0, neck: [0.06, 0.12], billDepth: 0.38, billDroop: 0.02, eye: 0.23, tailDroop: 26, tailShape: [1, 1], tailWidth: 0.20, heel: 24, cover: 0.3, toe: 0.75, crop: 1.22, crown: 1.24, neckPinch: 1.0, rumpTaper: 0.98, billProfile: 'insectivore' },
+  toutouwai: { posture: 56, depth: 0.72, width: 0.78, headH: 1.06, headW: 0.90, headPitch: 0, neck: [0.08, 0.34], billDepth: 0.33, billDroop: 0.02, eye: 0.23, tailDroop: 56, tailShape: [1, 0.97], tailWidth: 0.20, heel: 12, cover: 0.08, toe: 0.72, crop: 1.06, crown: 1.24, neckPinch: 0.88, rumpTaper: 0.92, billProfile: 'insectivore' },
+  hihi: { posture: 33, depth: 0.84, width: 0.78, headH: 0.86, headW: 0.88, headPitch: 1, neck: [0.10, 0.22], billDepth: 0.31, billDroop: 0.10, eye: 0.19, tailDroop: 24, tailShape: [1, 0.95], tailWidth: 0.19, heel: 28, cover: 0.36, toe: 0.70, crop: 1.16, crown: 1.20, neckPinch: 0.88, rumpTaper: 0.94, billProfile: 'honeyeater' },
   // kererū: plump but defined. The breast is full high on the chest and tucks in toward the vent (crop 1.38 and
   // depth 0.84 made a white balloon that sagged over the feet); the feet show below the belly (cover 0.68 hid
   // them); a short, visible neck under a small head.
-  kereru: { posture: 52, depth: 0.64, width: 0.98, headH: 0.8, headW: 0.84, headPitch: 4, neck: [0.0, 1.02], billDepth: 0.46, billDroop: 0.14, eye: 0.15, tailDroop: 48, tailShape: [0.94, 1], tailWidth: 0.22, heel: 20, cover: 0.1, toe: 1.0, shoulder: 0.16, crop: 1.12, crown: 1.06, neckPinch: 0.5, rumpTaper: 0.84, billProfile: 'pigeon' },
+  kereru: { posture: 40, depth: 0.64, rvMul: [1, 0.8, 0.76, 0.86, 1.1, 1.16], rdMul: [1, 0.88, 0.82, 0.8, 0.8, 0.86], width: 0.9, headH: 1.0, headW: 1.0, headPitch: 6, neck: [0.3, 0.95], billDepth: 0.46, billDroop: 0.14, eye: 0.15, tailDroop: 38, tailShape: [0.94, 1], tailWidth: 0.28, heel: 20, cover: 0.3, toe: 1.0, shoulder: 0.25, crop: 1.1, crown: 1.12, neckPinch: 0.88, rumpTaper: 1.0, billProfile: 'pigeon' },
 };
 
 // ---------------------------------------------------------------------------------------
@@ -284,7 +284,7 @@ const SHELL: Record<string, ShellDef> = {
 export const TUI: Species = measured('tui', SHELL.tui, {
   name: 'Prosthemadera novaeseelandiae',
   seed: 2201,
-  eye: { s: 7.85, phi: 0.56, inset: 0.84 },
+  eye: { s: 7.6, phi: 0.56, inset: 0.84 },
   bill: { color: 0x0a0a0b },
   skin: 0x141110,
   shading: { flank: 0.75, under: 0.7, patch: 0.25, gold: 0x5a3c14, goldAmount: 0.3 },
@@ -300,7 +300,7 @@ export const TUI: Species = measured('tui', SHELL.tui, {
     head: look({ width: 0.018, aspect: 1.8, rowStep: 0.34, tilt: 8, lift: 0.3, loose: 0.12, fuzz: 0.06, base: 0x08090d, tip: 0x13161c, iri: 0x2a8a9a, iriGraze: 0x6a3aa0, iriStrength: 0.25, iriPower: 7, sparkle: 0.4 }),
     face: look({ width: 0.014, aspect: 1.6, rowStep: 0.3, tilt: 7, lift: 0.15, loose: 0.2, fuzz: 0.15, base: 0x060607, tip: 0x0e0f12, iri: 0x2a5a8a, iriGraze: 0x3a2a6a, iriStrength: 0.1 }),
     // the lacy collar: fine filaments, dark with pale grey-white shafts showing through
-    lace: look({ width: 0.003, aspect: 12, rowStep: 0.26, tilt: 16, lift: 1.0, cup: 0.05, round: 0.1, loose: 1, fuzz: 0.1, base: 0x2a2c2e, tip: 0xdcdedc, jitter: 1.2 }),
+    lace: look({ width: 0.003, aspect: 12, rowStep: 0.26, tilt: 10, lift: 0.3, cup: 0.05, round: 0.1, loose: 0.55, fuzz: 0.1, base: 0x2a2c2e, tip: 0xdcdedc, jitter: 1.2 }),
     // poi: two round, curled white tufts at the throat
     poi: look({ width: 0.011, aspect: 1.05, rowStep: 0.06, tilt: 75, lift: 2.2, cup: 1, round: 1, loose: 1, fuzz: 1, base: 0xe4e3dc, tip: 0xffffff, jitter: 1.4 }),
     covert: look({ width: 0.0386, aspect: 2.6, rowStep: 0.33, tilt: 7, lift: 0.45, loose: 0.14, base: 0x130f0b, tip: 0x2a2014, iri: 0x3a7a4a, iriGraze: 0x6a5a2a, iriStrength: 0.14, iriPower: 6 }),
@@ -312,7 +312,7 @@ export const TUI: Species = measured('tui', SHELL.tui, {
     { name: 'poi', look: 'poi', region: { kind: 'blob', at: [6.85, 0.12], r: [0.38, 0.075], soft: 0.25 } },
   ]),
   wing: { ...base.wing, rest: { ...base.wing.rest, from: [5.05, 96], to: [0.58, 146], width: [0.055, 0.116, 0.032], height: 0.029 }, color: 0x151412, sheen: 0x3a3c52, bar: { rows: [0.66, 1], v: [-0.1, 0.7], base: 0xc8c8c2, tip: 0xf4f4ee } },
-  tail: { ...base.tail, rectrices: 6, restFan: 4, vee: 22, color: 0x121418 },
+  tail: { ...base.tail, rectrices: 6, restFan: 4, vee: 6, color: 0x121418 },
   // sleek, glossy contour feathers lying flat: one thin fuzz shell, not a downy halo
   plumage: { fuzzLayers: 1 },
   legs: { ...base.legs, color: 0x141110 },
@@ -324,7 +324,7 @@ export const TUI: Species = measured('tui', SHELL.tui, {
 export const KORIMAKO: Species = measured('korimako', SHELL.korimako, {
   name: 'Anthornis melanura',
   seed: 2202,
-  eye: { s: 7.85, phi: 0.56, inset: 0.84, iris: 0xb3221c },
+  eye: { s: 7.65, phi: 0.56, inset: 0.84, iris: 0xb3221c },
   bill: { color: 0x111010 },
   skin: 0x2a2620,
   shading: { flank: 0.8, under: 0.85, patch: 0.22, gold: 0x6a6420, goldAmount: 0.25 },
@@ -355,7 +355,7 @@ export const KORIMAKO: Species = measured('korimako', SHELL.korimako, {
 export const PIWAKAWAKA: Species = measured('piwakawaka', SHELL.piwakawaka, {
   name: 'Rhipidura fuliginosa',
   seed: 2203,
-  eye: { s: 7.85, phi: 0.56, inset: 0.84 },
+  eye: { s: 7.7, phi: 0.56, inset: 0.84 },
   bill: { color: 0x0d0c0c },
   skin: 0x2a2420,
   shading: { flank: 0.82, under: 0.9, patch: 0.2, gold: 0x6a5020, goldAmount: 0.1 },
@@ -383,7 +383,7 @@ export const PIWAKAWAKA: Species = measured('piwakawaka', SHELL.piwakawaka, {
     { name: 'earSpot', look: 'stripe', region: { kind: 'blob', at: [7.2, 0.56], r: [0.22, 0.03] } },
   ]),
   wing: { ...base.wing, foldedDroop: 24, color: 0x1a1612, sheen: 0x3a3428, bar: { rows: [0.55, 0.8], v: [-1.02, 1.02], base: 0x9a8a6a, tip: 0xd8ccb0 } },
-  tail: { ...base.tail, rectrices: 6, restFan: 16.5, maxFan: 28, color: 0x121110, outer: { from: 0.72, color: 0xeeebe4 } },
+  tail: { ...base.tail, rectrices: 6, restFan: 11, maxFan: 28, color: 0x121110, outer: { from: 0.72, color: 0xeeebe4 } },
   legs: { ...base.legs, color: 0x1a1612 },
   behaviour: { ...songbirdBehaviour, breathHz: [3, 4.6], holdCalm: [0.25, 1.1], holdAlert: [0.15, 0.6], saccade: [0.035, 0.0004], tailEvery: [0.6, 2.2], wingEvery: [3, 8], billUp: 4 },
 });
@@ -429,7 +429,7 @@ export const TAUHOU: Species = measured('tauhou', SHELL.tauhou, {
 export const MIROMIRO: Species = measured('miromiro', SHELL.miromiro, {
   name: 'Petroica macrocephala macrocephala',
   seed: 2205,
-  eye: { s: 7.8, phi: 0.56, inset: 0.84 },
+  eye: { s: 7.6, phi: 0.56, inset: 0.84 },
   bill: { color: 0x0b0b0b },
   skin: 0x1a1816,
   shading: { flank: 0.85, under: 0.92, patch: 0.15, gold: 0x6a5a20, goldAmount: 0.05 },
@@ -465,7 +465,7 @@ export const MIROMIRO: Species = measured('miromiro', SHELL.miromiro, {
 export const TOUTOUWAI: Species = measured('toutouwai', SHELL.toutouwai, {
   name: 'Petroica longipes',
   seed: 2206,
-  eye: { s: 7.85, phi: 0.56, inset: 0.84 },
+  eye: { s: 7.65, phi: 0.56, inset: 0.84 },
   bill: { color: 0x0e0e0e },
   skin: 0x24221f,
   shading: { flank: 0.82, under: 0.88, patch: 0.2, gold: 0x4a4a3a, goldAmount: 0.04 },
@@ -540,7 +540,7 @@ export const HIHI: Species = measured('hihi', SHELL.hihi, {
 export const KERERU: Species = measured('kereru', SHELL.kereru, {
   name: 'Hemiphaga novaeseelandiae',
   seed: 2208,
-  eye: { s: 7.85, phi: 0.56, inset: 0.84, iris: 0xc0281e },
+  eye: { s: 7.7, phi: 0.56, inset: 0.84, iris: 0xc0281e },
   bill: { color: 0xb8261c, tipColor: 0xebd068 },
   skin: 0x2a1e1e,
   shading: { flank: 0.85, under: 0.92, patch: 0.2, gold: 0x7a5a20, goldAmount: 0.35 },
@@ -551,22 +551,25 @@ export const KERERU: Species = measured('kereru', SHELL.kereru, {
     down: look({ width: 0.04, aspect: 2.6, tilt: 26, lift: 1.4, loose: 1, base: 0x9a9a96, tip: 0xdedcd8 }),
     back: look({ width: 0.0252, base: 0x2a1820, tip: 0x4a2e36, iri: 0x8a3a8a, iriGraze: 0x3a8a5a, iriStrength: 0.5, iriPower: 6, loose: 0.32, sparkle: 0.4 }),
     scapular: look({ width: 0.037, aspect: 3.1, rowStep: 0.24, tilt: 16, lift: 0.8, base: 0x261a1c, tip: 0x46322e, iri: 0x7a4a6a, iriGraze: 0x4a8a3a, iriStrength: 0.45, iriPower: 6 }),
-    breast: look({ width: 0.0269, aspect: 2.0, rowStep: 0.3, loose: 0.29, base: 0x12200e, tip: 0x26401a, iri: 0x4aaa3a, iriGraze: 0xb07a1a, iriStrength: 0.85, iriPower: 6, iriAlign: 0.2, iriAim: [0, -0.2, 1], sparkle: 0.35 }),
-    throat: look({ width: 0.022, aspect: 1.9, rowStep: 0.32, loose: 0.35, base: 0x10200e, tip: 0x223c18, iri: 0x5aba4a, iriGraze: 0x9a5aa0, iriStrength: 0.8, iriPower: 7, sparkle: 0.35 }),
-    head: look({ width: 0.018, aspect: 1.8, rowStep: 0.34, lift: 0.45, loose: 0.27, fuzz: 0.2, base: 0x13200f, tip: 0x253c1a, iri: 0x4aaa4a, iriGraze: 0x8a4aa0, iriStrength: 0.7, iriPower: 7, sparkle: 0.35 }),
+    breast: look({ width: 0.0269, aspect: 2.0, rowStep: 0.3, loose: 0.29, base: 0x0c160a, tip: 0x1a2e14, iri: 0x2a7036, iriGraze: 0xa0701e, iriStrength: 0.42, iriPower: 6, iriAlign: 0.2, iriAim: [0, -0.2, 1], sparkle: 0.35 }),
+    throat: look({ width: 0.022, aspect: 1.9, rowStep: 0.32, loose: 0.35, base: 0x0e1c0c, tip: 0x1e3616, iri: 0x3a8e44, iriGraze: 0x8a5a90, iriStrength: 0.6, iriPower: 7, sparkle: 0.35 }),
+    head: look({ width: 0.018, aspect: 1.8, rowStep: 0.34, lift: 0.45, loose: 0.27, fuzz: 0.2, base: 0x101c0e, tip: 0x203618, iri: 0x3a8e4a, iriGraze: 0x8a4aa0, iriStrength: 0.55, iriPower: 7, sparkle: 0.35 }),
     face: look({ width: 0.014, aspect: 1.6, rowStep: 0.3, tilt: 7, lift: 0.2, loose: 0.36, fuzz: 0.4, base: 0x0f180c, tip: 0x1e3016, iri: 0x3a8a3a, iriGraze: 0x6a3a8a, iriStrength: 0.35 }),
     covert: look({ width: 0.0386, aspect: 2.6, rowStep: 0.33, tilt: 9, lift: 0.7, loose: 0.29, base: 0x1c2a14, tip: 0x384c22, iri: 0x4a9a3a, iriGraze: 0x8a6a2a, iriStrength: 0.4, iriPower: 6 }),
     undertail: look({ width: 0.04, aspect: 2.9, rowStep: 0.26, tilt: 10, lift: 0.8, loose: 0.58, base: 0xbab8b2, tip: 0xf2f0ea }),
-    wingCovert: look({ width: 0.032, aspect: 2.3, rowStep: 0.4, tilt: 7, lift: 0, round: 0.8, loose: 0.22, fuzz: 0, base: 0x1a2614, tip: 0x34481e, iri: 0x5a9a3a, iriGraze: 0x9a6a2a, iriStrength: 0.45, iriPower: 6, sparkle: 0.4 }),
+    // secondary coverts: the copper-sheened purple of the nape and mantle runs onto the wing
+    wingCovert: look({ width: 0.032, aspect: 2.3, rowStep: 0.4, tilt: 7, lift: 0, round: 0.8, loose: 0.22, fuzz: 0, base: 0x2a1a20, tip: 0x4c3034, iri: 0x8a3a7a, iriGraze: 0xa0702a, iriStrength: 0.45, iriPower: 6, sparkle: 0.4 }),
   },
   tracts: coat([
     // the green bib covers the throat and upper breast and ends in a clean line across the chest; the white
     // reaches round the flanks to the folded wing (it stopped at 4.75, leaving the bib a thin cap on the neck)
-    { name: 'breast', look: 'breast', region: { kind: 'band', s: [4.05, 6.6], phi: [0, 0.56], soft: 0.04 } },
-    { name: 'belly', look: 'belly', region: { kind: 'band', s: [0, 4.05], phi: [0, 0.56], soft: 0.04 } },
+    { name: 'breast', look: 'breast', region: { kind: 'band', s: [3.55, 6.6], phi: [0, 0.6], soft: 0.04 } },
+    { name: 'belly', look: 'belly', region: { kind: 'band', s: [0, 3.55], phi: [0, 0.6], soft: 0.04 } },
   ]),
-  wing: { ...base.wing, color: 0x1e2a16, sheen: 0x4a7a3a },
-  tail: { ...base.tail, rectrices: 6, color: 0x2a2018 },
+  // flight feathers greyer green than the bib (Wikipedia/NZ Birds Online: lower back and rest of the wing greyer green)
+  wing: { ...base.wing, color: 0x2a312a, sheen: 0x4a6a48 },
+  // a long, broad tail: closed as a shallow roof so it has depth from the side, not a stick
+  tail: { ...base.tail, rectrices: 6, vee: 5, color: 0x2c2a1e },
   legs: { ...base.legs, color: 0xb03628 },
   behaviour: { ...songbirdBehaviour, breathHz: [1.4, 2.4], holdCalm: [1.2, 3.6], holdAlert: [0.5, 1.6], saccade: [0.07, 0.0006], blinkEvery: [2.5, 7], tailEvery: [6, 14], wingEvery: [12, 26], billUp: 2 },
 });

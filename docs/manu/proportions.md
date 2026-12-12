@@ -81,3 +81,30 @@ The table above records the earlier single-reference silhouette check. Its overl
 The kererū has a fuller breast and a shorter exposed neck in a relaxed perch. The tūī has a shallower breast and a less vertical tail. The pīwakawaka holds its long tail above the perch with the rectrices partly spread. The korimako, tauhou, miromiro, toutouwai and hihi have individual shoulder angles, breast depths or leg exposure that distinguish their profiles. These are selected postures and visual interpretations. Toe reach uses each bird’s tarsus proportion and toe thickness follows its leg. The photographed references are for observation only.
 
 The new plate offers a common physical scale based on published species lengths as well as magnification for identification. The viewer fits the visible specimen using a profile view, with a scale bar specified for its plane. The mobile stage, expanded view and shared scale use the same geometry.
+
+## Shape pass, 12 December 2026 (after Kate: "some of them are overweight and fat; the kererū looks horrendously weird")
+
+Method and full ratio table: `manu/STANDARD.md` section 2. Each bird was measured from the shape
+harness and from two or three side-on iNaturalist photographs (NZ, research grade; measured only,
+not committed) with the same landmarks. What was wrong and what changed:
+
+- All birds: the shell started from a hummingbird egg whose belly hangs round behind the legs. The
+  builder now applies a perching-bird profile by default (`rvMul`/`rdMul` in `shell.ts`: belly tucked
+  toward the vent and legs, slightly flatter back) and each body was made about 10 % narrower. The
+  resting pose no longer fluffs every feather by 0.2 rad or sinks the head 0.032 units, which had
+  turned every perched bird into a ball with a head on top. Tails keep their closed roof in the pose
+  (they were reset flat every frame, so they read as needles from the side).
+- Kererū: posture 52 → 40 degrees, a deep forward chest over a slim belly and flat back (pigeon
+  profile), head height 0.8 → 1.0 and head width 0.84 → 1.0 of the template proportions, the head on
+  a thick smooth neck (pinch 0.5 → 0.88; it sat on a thin stalk a full head-length above the
+  shoulders), tail carried at 38 degrees and broader, green bib down to the wing bend with a clean
+  line to the white, darker metallic green, purple-bronze wing coverts, greyer green flight feathers.
+- Pīwakawaka: body depth 1.02 → 0.92, breast 1.24 → 1.0, head 1.08 → 1.2, carriage 24 → 32 degrees,
+  tail held 22 degrees below horizontal (it pointed up as a spike) and fanned 11 degrees a feather at
+  rest (16.5 opened it like a display).
+- Toutouwai: depth 0.78 → 0.72, breast 1.18 → 1.06, head 0.96 → 1.06, legs shown (cover 0.2 → 0.08,
+  heel 16 → 12 degrees): the upright, long-legged robin.
+- Miromiro: head 1.14 → 1.2 with a flatter nape (the big-headed tomtit), legs shown more.
+- Tauhou: carriage 40 → 30 degrees, head 0.9 → 1.04.
+- Tūī, korimako, hihi: legs shown more (cover reduced), eyes set further back; tūī collar filaments
+  lie flatter; korimako and tūī depth rebalanced after the narrower profile.

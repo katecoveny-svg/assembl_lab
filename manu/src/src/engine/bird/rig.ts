@@ -37,6 +37,8 @@ export interface RectrixRig {
   bone: THREE.Bone;
   /** signed index from the centre: ±0.5, ±1.5 … */
   k: number;
+  /** rest roll about the feather's length (the closed tail's roof), radians */
+  roll: number;
 }
 
 export interface EyeRig {
@@ -301,8 +303,9 @@ export function buildRig(species: Species): Rig {
         // the one inside it and tips its outer edge down, so the closed tail has some thickness)
         const step = Math.max(0.004, 0.035 * T.width);
         const pos = base.clone().addScaledVector(right, k * 0.006).addScaledVector(up, -i * step - (side === 'L' ? 0.002 : 0)).addScaledVector(dir, 0.02);
-        const qk = q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), k * T.restFan * DEG)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.sign(k) * (Math.min(i, 3) * 7 + (T.vee ?? 0) * Math.min(i + 1, 3)) * DEG));
-        rectrices.push({ bone: add(`rectrix.${side}.${i + 1}`, 'tail', pos, qk), k });
+        const roll = -Math.sign(k) * (Math.min(i, 3) * 7 + (T.vee ?? 0) * Math.min(i + 1, 3)) * DEG;
+        const qk = q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), k * T.restFan * DEG)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), roll));
+        rectrices.push({ bone: add(`rectrix.${side}.${i + 1}`, 'tail', pos, qk), k, roll });
       }
     }
   }
