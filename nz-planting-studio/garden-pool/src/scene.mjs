@@ -1,3 +1,4 @@
+import {groundShade} from './roots.mjs'
 import {floorHeight} from './clearance.mjs'
 import {pavilion} from './pavilion.mjs'
 import {terrain} from './terrain.mjs'
@@ -69,6 +70,7 @@ export function garden(canvas) {
     mesh.rotation.x=-Math.PI/2
     return mesh
   }
+  const shade={value:null}
   function rebuild(s){
     design=s
     water?.dispose()
@@ -84,11 +86,17 @@ export function garden(canvas) {
     const ground=new T.Shape([[-35,-35],[35,-35],[35,35],[-35,35]].map(v=>new T.Vector2(...v)))
     ground.holes.push(new T.Path(coords.map(v=>v.clone().add(new T.Vector2(s.x,-s.z)))))
     const lawn=finish('#769343')
+    shade.value?.dispose()
+    shade.value=groundShade(s.items,s.age)
     lawn.onBeforeCompile=shader=>{
+      shader.uniforms.rootShade=shade
+      shader.fragmentShader='uniform sampler2D rootShade;\n'+shader.fragmentShader
       shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
         vec2 p=vMapUv;
         float tuft=texture2D(map,p*.067).r;
         float mottling=texture2D(map,p*.009).r;
+        float soil=texture2D(rootShade,vec2(p.x,-p.y)/20.+.5).r;
+        diffuseColor.rgb*=mix(vec3(.57,.42,.38),vec3(1.),soil)*soil;
         diffuseColor.rgb*=clamp(.85+2.7*(tuft-.83)+3.7*(mottling-.83),.43,1.35);
       `)
     }
