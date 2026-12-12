@@ -104,7 +104,8 @@ export function buildShoreRock({ stone, low = false, wl, channelW, bankHeight, z
     const mesh = new THREE.InstancedMesh(geo, stone, L.length);
     L.forEach((mm, k) => mesh.setMatrixAt(k, mm));
     mesh.instanceMatrix.needsUpdate = true;
-    mesh.castShadow = !low; mesh.receiveShadow = true; mesh.frustumCulled = false;
+    // no shadow casting: the sun's shadow map covers the house and garden, not the inlet, so it would only cost a pass
+    mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false;
     mesh.name = 'inletShoreRock' + i;
     group.add(mesh);
   });
