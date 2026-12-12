@@ -194,11 +194,16 @@ async function launch(usePlan){
     const {garden}=await import('./scene.mjs')
     scene=garden(canvas)
   }
+  const views=['Garden','Pool','Plan','Deck']
+  const requested=flatURL.searchParams.get('view')?.toLowerCase()
+  const opening=usePlan?'Plan':views.find(v=>v.toLowerCase()===requested)||'Garden'
+  if(!usePlan&&opening!=='Garden')scene.view(opening)
+  if(!usePlan&&opening==='Pool')active='Pool'
   await scene.start(state)
   el('still').remove()
   if(!usePlan)el('loading').textContent='Concept · Drawn live in your browser. Not a photograph.'
   el('toggle').disabled=false
-  choices(el('views'),['Garden','Pool','Plan','Deck'],'Garden',name=>scene.view(name))
+  choices(el('views'),views,opening,name=>scene.view(name))
   choices(el('tabs'),['Plant','Pool','House','Costs','Compare'],active,name=>{
     active=name;brush='Orbit';scene.controls.enabled=true;render()
   })
