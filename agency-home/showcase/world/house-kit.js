@@ -1,4 +1,4 @@
-// GENERATED from agency-home/hero/scene.js (sha256 2f531975ead4884d) by agency-home/showcase/tools/derive-house.mjs.
+// GENERATED from agency-home/hero/scene.js (sha256 7551175fefdd8842) by agency-home/showcase/tools/derive-house.mjs.
 // Do not edit by hand: change scene.js or the patch list, then re-run the script. 59 patches.
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 import { GLTFLoader } from '/pavilion/vendor/GLTFLoader.js';
@@ -1004,13 +1004,13 @@ function growToTargets(b, from, dirIn, r, targets, P, rand, tip0, depth, onTip) 
 function buildPohutukawa(b, H, W, rand, lod = 0) {
   const far = lod > 0;
   const P = { far, twigGroup: 2, rTip: 0.03, firstStep: 0.5, gnarl: 0.7, bark: new THREE.Color('#8a7d70'), bark2: new THREE.Color('#6e6156') };
-  const leafD = new THREE.Color('#203d1c'), leafM = new THREE.Color('#33552a'), leafL = new THREE.Color('#5d7d3d'), under = new THREE.Color('#aab09c');
-  const inner = new THREE.Color('#14260f'), red0 = new THREE.Color('#7e0611'), red1 = new THREE.Color('#d0101f'), anther = new THREE.Color('#e9b84a');
+  const leafD = new THREE.Color('#284a22'), leafM = new THREE.Color('#3e6432'), leafL = new THREE.Color('#729a4a'), under = new THREE.Color('#aab09c');
+  const inner = new THREE.Color('#1b3214'), red0 = new THREE.Color('#7e0611'), red1 = new THREE.Color('#d0101f'), anther = new THREE.Color('#e9b84a');
   const root = new THREE.Color('#7a5242');
   const rx = W * 0.52, ry = H * 0.36, cy = H * 0.56, crownC = V3(0, cy - ry * 0.35, 0);
   // clump centres: a broad flattened dome, Poisson-ish spacing, densest over the top and outer face, none at the very
   // bottom so the limbs show beneath
-  const NL = far ? 42 : 74, lobes = [], minD = rx * (far ? 0.36 : 0.27);
+  const NL = far ? 36 : 60, lobes = [], minD = rx * (far ? 0.36 : 0.27);
   for (let tries = 0; lobes.length < NL && tries < 6000; tries++) {
     const u = rand(), v = rand(), th = u * Math.PI * 2, yN = 1 - v * 1.45;
     if (yN < -0.42) continue;
@@ -1018,7 +1018,7 @@ function buildPohutukawa(b, H, W, rand, lod = 0) {
     const d = 0.86 + rand() * 0.14;
     const c = V3(Math.cos(th) * rr * rx * lobe * d, cy + yN * ry * d, Math.sin(th) * rr * rx * lobe * d);
     if (lobes.some((l) => l.c.distanceTo(c) < minD)) continue;
-    lobes.push({ c, r: rx * (0.24 + rand() * 0.1) * (yN < 0.1 ? 0.85 : 1) });
+    lobes.push({ c, r: rx * (0.27 + rand() * 0.1) * (yN < 0.1 ? 0.85 : 1) });
   }
   // the clump: a dark, lumpy core (the shaded inside of the foliage) dressed with leaf rosettes over its lit outer face
   const ico = new THREE.IcosahedronGeometry(1, 1), ip = ico.attributes.position;
@@ -1033,29 +1033,29 @@ function buildPohutukawa(b, H, W, rand, lod = 0) {
       const k = 0.8 + 0.16 * Math.sin(p.x * 4.1 + c.x * 3) * Math.cos(p.z * 3.7 + c.z * 3) + 0.08 * Math.sin(p.y * 6 + c.y);
       const q = c.clone().add(V3(p.x * r * 0.88 * k, p.y * r * 0.68 * k, p.z * r * 0.88 * k));
       const sh = 0.7 + 0.4 * Math.max(0, p.dot(out) * 0.5 + p.y * 0.5);
-      b.addVertex(q.x, q.y, q.z, p.x, p.y, p.z, inner.clone().lerp(leafD, 0.55 + Math.max(0, p.y) * 0.45).multiplyScalar(sh), 0.22 + 0.2 * Math.max(0, p.y), 1);
+      b.addVertex(q.x, q.y, q.z, p.x, p.y, p.z, inner.clone().lerp(leafM, 0.35 + Math.max(0, p.y) * 0.4).multiplyScalar(sh), 0.22 + 0.2 * Math.max(0, p.y), 1);
     }
     for (let i = 0; i < tris.length; i += 3) b.addTri(base + tris[i], base + tris[i + 1], base + tris[i + 2]);
     // rosettes over the upper and outer faces (and thinner below), each 5 to 7 leaves fanned round its own normal
-    const n = far ? 26 : 62;
+    const n = far ? 34 : 92;
     for (let k = 0; k < n; k++) {
       const yN = 1 - (k + 0.5) / n * 1.7, a = k * 2.39996 + rand() * 0.6, rr = Math.sqrt(Math.max(0, 1 - Math.min(1, yN * yN)));
       let s = V3(Math.cos(a) * rr, Math.max(-0.6, yN), Math.sin(a) * rr).normalize();
       if (s.dot(out) < -0.35 && rand() < 0.75) continue;
-      const at = c.clone().add(V3(s.x * r * (0.8 + rand() * 0.2), s.y * r * (0.62 + rand() * 0.16), s.z * r * (0.8 + rand() * 0.2)));
+      const at = c.clone().add(V3(s.x * r * (0.86 + rand() * 0.14), s.y * r * (0.66 + rand() * 0.12), s.z * r * (0.86 + rand() * 0.14)));
       const nrm = s.clone().add(V3(0, 0.35, 0)).normalize(), [u, v] = basis(nrm);
-      const nl = far ? 5 : 6, len = (far ? 0.2 : 0.16) * (0.85 + rand() * 0.3), lit = Math.max(0, s.y * 0.6 + s.dot(out) * 0.4);
+      const nl = far ? 6 : 7, len = (far ? 0.15 : 0.12) * (0.85 + rand() * 0.3), lit = Math.max(0, s.y * 0.6 + s.dot(out) * 0.4);
       for (let j = 0; j < nl; j++) {
         const t = j * Math.PI * 2 / nl + rand() * 0.6, el = 1.05 + rand() * 0.45;
         const ld = nrm.clone().multiplyScalar(Math.cos(el)).addScaledVector(u, Math.sin(el) * Math.cos(t)).addScaledVector(v, Math.sin(el) * Math.sin(t)).normalize();
         const shade = 0.85 + rand() * 0.3, down = Math.max(0, -ld.y);
         const c0 = leafD.clone().lerp(leafM, lit).multiplyScalar(shade);
         const c1 = leafM.clone().lerp(leafL, lit * 0.8 + (rand() < 0.12 ? 0.5 : 0)).multiplyScalar(shade).lerp(under, Math.min(0.7, down * 0.7 + (rand() < 0.06 ? 0.35 : 0)));
-        nzLeaf(b, at, ld, len, len * 0.3, c0, c1, Math.min(0.9, tipAt + 0.1 + rand() * 0.1), true);
+        nzLeaf(b, at, ld, len, len * 0.34, c0, c1, Math.min(0.9, tipAt + 0.1 + rand() * 0.1), true);
       }
     }
     // December: clusters of crimson brushes over the upper and outer face of most clumps
-    const nf = (far ? 5 : 10) * (0.5 + rand() * 0.9);
+    const nf = (far ? 8 : 16) * (0.6 + rand() * 0.8);
     for (let f = 0; f < nf; f++) {
       const a = rand() * Math.PI * 2, yN = 0.15 + rand() * 0.85, rr = Math.sqrt(1 - yN * yN);
       let s = V3(Math.cos(a) * rr, yN, Math.sin(a) * rr).add(out.clone().multiplyScalar(0.5)).normalize();
@@ -1065,7 +1065,7 @@ function buildPohutukawa(b, H, W, rand, lod = 0) {
       for (let h = 0; h < heads; h++) {
         const aa = rand() * Math.PI * 2, d = 0.05 + rand() * 0.06;
         const p = at.clone().addScaledVector(u, Math.cos(aa) * d).addScaledVector(v, Math.sin(aa) * d);
-        stamenBrush(b, p, up.clone().addScaledVector(u, Math.cos(aa) * 0.7).addScaledVector(v, Math.sin(aa) * 0.7).normalize(), far ? 0.12 : 0.09, far ? 9 : 13, red0, red1, anther, Math.min(0.85, tipAt + 0.15), rand, 0.22);
+        stamenBrush(b, p, up.clone().addScaledVector(u, Math.cos(aa) * 0.7).addScaledVector(v, Math.sin(aa) * 0.7).normalize(), far ? 0.13 : 0.11, far ? 9 : 11, red0, red1, anther, Math.min(0.85, tipAt + 0.15), rand, 0.22);
       }
     }
   };
@@ -1236,7 +1236,7 @@ function buildSpeciesGeometry(plant) {
 
   if (plant.archetype === 'kowhaiTree' || plant.archetype === 'pohutukawaTree') {
     // the paint studios' trees (feature natives above): a gnarled multi-stem pōhutukawa with a crimson flowering
-    // dome and visible limbs (about 67k triangles: solid foliage clumps, r1 12 Dec 2026); a kōwhai in leaf with fine drooping sprays (about 10k).
+    // dome and visible limbs (about 100k triangles: solid foliage clumps of small leaves, r2 12 Dec 2026); a kōwhai in leaf with fine drooping sprays (about 10k).
     extras.useBarkTex = true; extras.canopy = true;
     if (plant.archetype === 'pohutukawaTree') buildPohutukawa(b, H, W, rand, 0);
     else buildKowhai(b, H, W, rand, 0);
