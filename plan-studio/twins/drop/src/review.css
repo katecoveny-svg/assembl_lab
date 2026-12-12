@@ -1,0 +1,32 @@
+:root{--ivory:#fffdfb;--blush:#fffdfb;--ink:#20292c;--plum:#20292c;--mauve:#505b5c;--line:rgba(29,43,45,.12)}
+header .word{text-decoration:none;color:var(--ink)}
+header .kick,.stage>a[href="?drop=1"]{display:none!important}
+#panel{gap:0;padding:0 20px;background:#fffdfb;min-height:0}
+#panel>.card{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:18px 0}
+#review h3{font:500 22px "Instrument Sans",sans-serif;text-transform:none;letter-spacing:-.025em}
+#review label{display:block;margin:8px 0}
+#review input:not([type=checkbox]),#review select,#review button{font:400 16px "Instrument Sans",sans-serif;border-radius:30px;min-height:44px;padding:0 13px;background:#fffdfb;border:1px solid #20292c44;color:var(--ink);width:100%;margin-top:5px}
+#review button{cursor:pointer;background:#20292c;color:#fffdfb}
+#review summary{cursor:pointer;line-height:44px;font-weight:500}
+#review output{display:block;font-size:14px}
+#review :focus-visible{outline:3px solid #916a70;outline-offset:2px}
+#truth{font:500 11px/1.4 "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;padding:5px 14px;color:#505b5c;background:#fffdfb}
+@media(max-width:900px){
+  body{display:flex;height:100dvh;overflow:hidden}
+  main{flex:1;min-height:0;grid-template-rows:minmax(0,1fr) min(27dvh,240px);overflow:hidden;grid-template-columns:minmax(0,1fr)}
+  .stage{height:auto;min-height:0}
+  body.panel-closed main{grid-template-rows:1fr;grid-template-columns:1fr}
+  header h1{display:none}
+  header .brand{margin-right:auto}
+  header .pill{padding:0 10px;min-height:44px}
+  #panel{overflow-y:auto}
+  #panel>.card{flex:none}
+}
+#panel{display:flex;flex-direction:column}
+#panel>#review{order:-10;flex:none}
+#panel>#inspect,#panel>#photoGo,#panel>#status{position:static;inset:auto;transform:none;flex:none;max-width:100%;max-height:none;box-shadow:none;background:var(--ivory);color:var(--ink);backdrop-filter:none}
+#panel>#inspect{order:-12}
+#panel>#status{order:-11;white-space:normal;padding:12px 0 0}
+#panel>#photoGo{min-height:44px;background:var(--ink);color:var(--ivory);margin:14px 0}
+#panel>#photoGo span{color:inherit}
+@media(max-width:900px){header .chips,header a[href*="library"]{display:none!important}#truth{letter-spacing:.02em;font-size:10px;padding-inline:8px}}

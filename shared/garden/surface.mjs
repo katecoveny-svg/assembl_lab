@@ -68,6 +68,28 @@ export function daylight(scene){
 }
 // Refract the eye ray through the animated normal, then intersect it with
 // the editable basin and shelf. All lengths are in metres.
+// Keep projection independent of the built-in Reflector shader text. The
+// addon's camera, clip plane and texture matrix are still managed by Three.
+export function reflectionProgram(m,body){
+  m.vertexShader=`
+    uniform mat4 textureMatrix;
+    varying vec4 vUv;
+    varying vec3 world;
+    void main(){
+      world=(modelMatrix*vec4(position,1.)).xyz;
+      vUv=textureMatrix*vec4(position,1.);
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    }`
+  m.fragmentShader=`
+    uniform sampler2D tDiffuse;
+    varying vec4 vUv;
+    varying vec3 world;
+    ${body}
+      gl_FragColor=base;
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`
+}
 const basinGLSL=`
   uniform vec2 centre,halfSize;
   uniform float shelf,shapeKind;
@@ -102,18 +124,26 @@ const basinGLSL=`
     vec3 q=start+t*r;
     bool wall=q.y>-.9999*depth&&abs(q.y+.28)>.0001;
     vec2 uv=wall?vec2(q.x+q.z,q.y):q.xz;
-    vec2 p=(uv+vec2(.13,.28)*q.y)*3.65;
+    // Advect the refracted sunlight across the floor and sidewalls.
+    vec2 p=(uv+vec2(.21,.32)*q.y)*3.28;
     p+=.16*sin(p.yx*3.15+time)+.11*sin(p*4.7+p.yx*4.-time);
     p+=.046*sin(p.yx*8.+1.5*time);
-    float lace=focusBands(p)+.29*focusBands(p.yx*1.41+1.17);
+    float lace=focusBands(p)+.36*focusBands(p.yx*1.41+1.17);
+    float band=sin(p.x*1.15+p.y*1.54+time)*cos(p.y*1.21-time*.7);
+    lace*=.78+.61*band;
+    vec2 clearance=halfSize-abs(q.xz);
+    float edge=min(clearance.x,clearance.y);
+    float bounce=wall?smoothstep(.0,.22,depth+q.y):smoothstep(0.,.25,edge);
+    float shade=1.-.29*(1.-bounce);
     vec2 grout=abs(fract(uv*18.)-.5);
     float line=smoothstep(.463,.5,max(grout.x,grout.y));
-    vec3 tile=wall?vec3(.32,.91,.94):vec3(.36,1.,1.);
+    vec3 tile=wall?vec3(.32,.91,.94):vec3(.38,.99,.96);
     tile*=1.-line*.19*(1.-smoothstep(.006,.032,length(fwidth(uv))));
     if(wall&&q.y>-.086)tile*=vec3(.16,.62,.73);
-    tile+=lace*vec3(.58,.72,.68)*(wall?.32:.86);
+    tile*=shade*(.93+.044*band);
+    tile+=lace*vec3(.75,1.05,.92)*(wall?.39:1.04);
     vec3 through=exp(-t*vec3(2.8,.49,.33));
-    return mix(vec3(.001,.31,.49),tile,through);
+    return mix(vec3(.001,.29,.39),tile,through);
   }
 `
 export function poolSurface(geometry,state){
@@ -128,10 +158,8 @@ export function poolSurface(geometry,state){
   m.uniforms.halfSize={value:new T.Vector2(length/2,width/2)}
   m.uniforms.shelf={value:shelf}
   m.uniforms.shapeKind={value:['Rectangle','Oval','L'].indexOf(shape)}
-  m.vertexShader='varying vec3 world;\n'+m.vertexShader.replace('vUv =','world=(modelMatrix*vec4(position,1.)).xyz; vUv =')
-  m.fragmentShader=`
+  reflectionProgram(m,`
     uniform float time,depth;
-    varying vec3 world;
       vec2 offsetAt(vec2 cell){
         vec3 n=fract(vec3(cell.xyx)*vec3(.1031,.103,.0973));
         n+=dot(n,n.yzx+33.33);
@@ -153,16 +181,18 @@ export function poolSurface(geometry,state){
       return .4*sin(dot(p,vec2(12.,17.))+time)+.25*sin(27.*p.x-10.*p.y-time*1.3)
         +.25*sin(32.*p.y+sin(p.x*12.+time))+.1*sin(63.*p.x+22.*p.y+time);
     }
-    `+m.fragmentShader.replace('vec4 base = texture2DProj( tDiffuse, vUv );',`
+    void main(){
       vec2 p=world.xz;
-      vec2 waves=vec2(swell(p),swell(p.yx+2.5));
+      p+=.025*sin(p.yx*5.7+time);
+      vec2 waves=vec2(swell(p),swell(p.yx+2.5))+.23*vec2(swell(p*2.51),swell(p.yx*2.19));
+      waves+=.13*sin(p.yx*6.34+time*1.2);
       vec3 eye=normalize(cameraPosition-world);
-      float fresnel=.045+.84*pow(1.-clamp(eye.y+.064*waves.x,0.,1.),3.6);
-      vec3 reflected=texture2D(tDiffuse,vUv.xy/vUv.w+waves*vec2(.007,.025)).rgb;
+      float fresnel=.033+.94*pow(1.-clamp(eye.y+.064*waves.x,0.,1.),3.6);
+      vec3 reflected=texture2D(tDiffuse,vUv.xy/vUv.w+waves*vec2(.011,.038)).rgb;
       float spark=pow(max(0.,dot(reflect(-eye,normalize(vec3(waves.x*.19,1.,waves.y*.21))),normalize(vec3(-.88,.46,-.23)))),260.);
       vec3 tint=submerged(eye,waves);
-      vec4 base=vec4(mix(tint,reflected,fresnel)+.26*spark,.95);
-    `).replace('vec4( blendOverlay( base.rgb, color ), 1.0 )','base')
+      vec4 base=vec4(mix(tint,reflected,fresnel)+1.06*spark,.983);
+    `)
   return water
 }
 
@@ -182,9 +212,12 @@ export function glazing(width,height){
   const pane=new Reflector(new T.PlaneGeometry(width,height),{textureWidth:768,textureHeight:768,multisample:0})
   pane.material.transparent=true
   pane.material.depthWrite=false
-  pane.material.fragmentShader=pane.material.fragmentShader.replace(
-    'vec4( blendOverlay( base.rgb, color ), 1.0 )',
-    'vec4(base.rgb*vec3(.44,.60,.64)+vec3(.01,.012,.014),.46)')
+  reflectionProgram(pane.material,`
+    void main(){
+      vec3 col=texture2DProj(tDiffuse,vUv).rgb;
+      float angle=1.-abs(normalize(cameraPosition-world).z);
+      vec4 base=vec4(col*vec3(.54,.68,.72)+vec3(.007,.013,.019),.36+.45*pow(angle,3.));
+  `)
   pane.position.set(0,height/2,-4.985)
   pane.renderOrder=-1
   return pane

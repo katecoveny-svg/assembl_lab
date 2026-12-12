@@ -1,3 +1,5 @@
+import {outdoors} from '../../../shared/garden/coast.mjs'
+import {groundShade} from './roots.mjs'
 import {floorHeight} from './clearance.mjs'
 import {pavilion} from './pavilion.mjs'
 import {terrain} from './terrain.mjs'
@@ -11,7 +13,7 @@ export function garden(canvas) {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true})
   renderer.setPixelRatio(Math.min(devicePixelRatio,2))
   renderer.shadowMap.enabled=true
-  renderer.shadowMap.type=T.PCFSoftShadowMap
+  renderer.shadowMap.type=T.PCFShadowMap
   renderer.shadowMap.autoUpdate=false
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(50,1,.08,110)
   const controls=new OrbitControls(camera,canvas)
@@ -19,6 +21,7 @@ export function garden(canvas) {
   controls.maxDistance=32
   controls.minDistance=1
   const sun=daylight(scene)
+  outdoors(scene,renderer)
   const group=new T.Group()
   const plants=nursery()
   scene.add(group)
@@ -69,12 +72,13 @@ export function garden(canvas) {
     mesh.rotation.x=-Math.PI/2
     return mesh
   }
+  const shade={value:null}
   function rebuild(s){
     design=s
     water?.dispose()
     pane?.dispose()
     group.traverse(o=>{
-      if(o.isInstancedMesh){o.dispose();return}
+      if(o.isInstancedMesh){o.dispose();if(!o.userData.owned)return}
       o.geometry?.dispose()
       if(o.material && ![...finishes.values()].includes(o.material)) o.material.dispose()
     })
@@ -83,12 +87,18 @@ export function garden(canvas) {
     const shape=new T.Shape(coords)
     const ground=new T.Shape([[-35,-35],[35,-35],[35,35],[-35,35]].map(v=>new T.Vector2(...v)))
     ground.holes.push(new T.Path(coords.map(v=>v.clone().add(new T.Vector2(s.x,-s.z)))))
-    const lawn=finish('#769343')
+    const lawn=finish('#65813b')
+    shade.value?.dispose()
+    shade.value=groundShade(s.items,s.age)
     lawn.onBeforeCompile=shader=>{
+      shader.uniforms.rootShade=shade
+      shader.fragmentShader='uniform sampler2D rootShade;\n'+shader.fragmentShader
       shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
         vec2 p=vMapUv;
-        float tuft=texture2D(map,p*.067).r;
-        float mottling=texture2D(map,p*.009).r;
+        float tuft=texture2D(map,p*.28).r;
+        float mottling=texture2D(map,p*.03).r;
+        float soil=texture2D(rootShade,vec2(p.x,-p.y)/20.+.5).r;
+        diffuseColor.rgb*=mix(vec3(.57,.42,.38),vec3(1.),soil)*soil;
         diffuseColor.rgb*=clamp(.85+2.7*(tuft-.83)+3.7*(mottling-.83),.43,1.35);
       `)
     }
