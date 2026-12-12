@@ -210,7 +210,7 @@ export async function openPair(canvas: HTMLCanvasElement, opts: { perchUrl: stri
   function draw(now: number) {
     frame = 0;
     if (!visible || document.hidden || !sides[0].bird || !sides[1].bird) return;
-    const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000) || 0.016);
     last = now;
     const blend = reduced.matches ? 1 : 1 - Math.exp(-dt * 8);
     if (resetTurn) {

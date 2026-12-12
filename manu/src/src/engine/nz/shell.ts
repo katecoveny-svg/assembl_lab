@@ -67,6 +67,14 @@ export interface ShellDef {
   neckPinch?: number;
   /** rump taper multiplier at sections 1-2 (<1 = sleeker taper into tail, >1 = plump puffball) */
   rumpTaper?: number;
+  /**
+   * Per-section profile of the torso, sections 0 (vent) to 5 (shoulders): multipliers on the
+   * ventral (belly side) and dorsal (back side) radii after the depth is set. This is what lets a
+   * pigeon carry its fullness high in a deep chest over a slim belly and a flat back, instead of
+   * every bird being the hummingbird's egg scaled up. Default all 1.
+   */
+  rvMul?: [number, number, number, number, number, number];
+  rdMul?: [number, number, number, number, number, number];
   /** species-accurate bill cross-section & taper profile */
   billProfile?: 'honeyeater' | 'flycatcher' | 'insectivore' | 'pigeon';
 }
@@ -87,6 +95,13 @@ export interface Shell {
   /** what the shell was built to, for the shape check */
   target: { torso: number; head: number; headH: number; depth: number; tarsus: number; wing: number; tail: number; bill: number };
 }
+
+// The template is a hummingbird: an egg whose belly hangs low and round behind the legs. A perching
+// songbird carries its depth in the breast and tucks the belly up toward the vent and the legs, so the
+// default profile slims sections 1-3 underneath and flattens the back a little. Without this every
+// bird read as a ball with a head on top (Kate, 12 Dec, on the tauhou).
+const SONGBIRD_RV: [number, number, number, number, number, number] = [1, 0.84, 0.78, 0.84, 0.96, 1];
+const SONGBIRD_RD: [number, number, number, number, number, number] = [1, 0.94, 0.9, 0.9, 0.94, 1];
 
 type P = { y: number; z: number };
 const rot = (p: P, c: P, a: number) => {
@@ -169,13 +184,16 @@ export function shell(m: Measures, d: ShellDef): Shell {
     const rvSculpt = lerp(1, crop, cropWeight) * lerp(1, rumpTaper, rumpWeight);
     const rdSculpt = lerp(1, 0.94 + (crop - 1) * 0.28, cropWeight) * lerp(1, rumpTaper, rumpWeight);
     const wSculpt = lerp(1, 1 + (crop - 1) * 0.55, cropWeight) * lerp(1, rumpTaper, rumpWeight);
+    const rvM = (d.rvMul ?? SONGBIRD_RV)[i];
+    const rdM = (d.rdMul ?? SONGBIRD_RD)[i];
     out[i] = {
       y: q.y,
       z: q.z,
       a: T[i].a + turn / DEG,
-      w: T[i].w * sW * wSculpt,
-      rd: T[i].rd * sD * rdSculpt,
-      rv: T[i].rv * sD * rvSculpt,
+      // width follows the mean of the two radii, so a slimmer belly is also a narrower one
+      w: T[i].w * sW * wSculpt * (0.5 + 0.25 * (rvM + rdM)),
+      rd: T[i].rd * sD * rdSculpt * rdM,
+      rv: T[i].rv * sD * rvSculpt * rvM,
     };
   }
   const tShoulder = torsoPt({ y: MOUNTAIN_GEM.wing.shoulder[1], z: MOUNTAIN_GEM.wing.shoulder[2] });

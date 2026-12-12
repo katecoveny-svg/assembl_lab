@@ -617,7 +617,7 @@ async function init() {
   let elapsed = 0;
   let last = performance.now();
   renderer.setAnimationLoop((now) => {
-    const raw = (now - last) / 1000;
+    const raw = Math.max(0, (now - last) / 1000);
     last = now;
     if (!visible) return;
     const dt = Math.min(raw, 1 / 20);

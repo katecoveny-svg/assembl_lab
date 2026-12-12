@@ -194,3 +194,55 @@ Frame budget per beat after the pass (objects passing the frustum test; instance
 - Frame budget (software renderer, objects passing the frustum test): phone 0.36 to 0.39 M triangles while on the tank,
   0.55 to 0.68 M from across the room (p 0.68 to 0.72; the planting is thinned to a quarter when the camera is more than
   6.5 m away, 8.5 m on desktop); desktop 0.57 M on the tank.
+
+## Sharpness and visible fixes (12 Dec 2026, r30)
+
+- **Resolution.** The render path is chosen by the device, not the window: a narrow laptop window used to get the
+  phone path at 1.0x (the "blurry" Kate saw in a 601x975 pane on her 2x MacBook). Pixel ratio is now the screen's own
+  up to 2 on laptops and phones. A sustained slow stretch (frames that overlap a long task or a stall are not counted)
+  steps it down, never below 1.5 (laptop) or 1.25 (phone), and back up when frames recover. No more day/night switch
+  (it resized the canvas mid-scroll). Phone memory: the drawing buffer at 2x is about 36 to 46 MB against about 9 to
+  12 MB at 1x; textures on the phone path are already 768 px or less (about 52 MB), vertex data about 22 MB, no
+  shadow map, no render targets, the cave is still freed behind the visitor.
+- **Cave "white blob"** (p 0 to 0.08): the mouth's daylight was a hard cut-out once the bloom pass was removed
+  (11 Dec). A pre-blurred additive halo sprite over the opening and its reflection gives the glow back, no extra pass.
+- **Camera inside garden trees** at the build vantage (p 0.5 giant red and yellow leaves, p 0.56 a blank frame):
+  planting whose bounds the camera path crosses (landscape or portrait) is not planted (`clearCorridor`).
+- **Two headlines at once** (p 0.44, 0.62 to 0.74): neighbouring chapters' word windows now meet at the midpoint of
+  the gap; the title has lifted away by p 0.05, before the first chapter comes in.
+- **`?perf`**: fps, worst frame (2 s), long tasks and stalls since the first frame, draw calls, triangles, programs
+  linked (and since the first frame), pixel ratio, canvas size; `window.__showcasePerf.snapshot()` / `.mem()`.
+
+## Smooth scroll pass: compile before the reveal (12 Dec 2026, r31)
+
+Kate on her M5 MacBook: "it's stopping, it's sticky". Measured: main-thread freezes of 0.6 to 6.3 s between 15 % and 40 %
+of the scroll; a CPU profile put almost all of it in shader generation (TSL node building) and synchronous program
+linking (`getProgramParameter`) the first time new materials were drawn mid-scroll. Root causes found, and what changed:
+
+1. **One program per instanced mesh** (three r180). `InstanceNode` puts the matrices of any InstancedMesh with 1000 or
+   fewer instances in a uniform array named after the node and sized by the count, so every such mesh generated its
+   own shader source, even forty meshes sharing one material (the garden-arrival planting alone: 151 programs from two
+   materials). `main.js shareInstancePrograms()` sends every instanced mesh down three's per-instance-attribute path,
+   whose shader text is shared. Programs for the whole journey: 436 before, 114 after (desktop); phone 192 → 100.
+2. **The set of lights changed mid-scroll.** A material's shader is built for the exact set of lights it is drawn
+   with; the house world's lights sit in groups that came and went (house, build stages, fire, lamp, aquarium), so
+   each appearance relinked every lit material in view. The sun, sky and rim now sit at the scene root; every other
+   light is mirrored by a stand-in at the root that copies its colour, reach and position and goes dark (intensity 0)
+   when its group is hidden. Same light on screen, one fixed light set.
+3. **Late arrivals.** The sky light (HDRI) was set 1.2 s after the house (recompiling everything lit), and the aquarium
+   (with two lights), Franklin and the star sky loaded on approach. All are now loaded before the reveal
+   (`derive-house.mjs` LATE patches: `HOST.envReady`, the two `ensure…Loaded()` return promises).
+4. **Warm-up behind a loader.** Everything is built, then compiled a slice at a time (`renderer.compileAsync` on the
+   scene with only a slice visible; about 40 ms of shader building per task; linking polled with
+   KHR_parallel_shader_compile where the browser has it), then drawn once per chapter into a 1x1 pixel corner with
+   culling off so textures, buffers and the shadow pass are on the GPU. Nothing is added to the scene during scroll.
+   Checked by stepping the whole journey after the reveal: 0 new programs (desktop and phone).
+5. **The loader** (Kate: "surely we can have some cool glow assembling?"): pre-blurred glow pieces drift in on CSS
+   keyframes (transform and opacity only, so they keep moving while the main thread compiles) and the title's letters
+   land in four steps at 25/50/75/100 % of real progress; a small "assembling 62%" line. It ends the moment warm-up
+   is done (never a fixed wait over 1.2 s); reduced motion gets no drifting.
+On top of stage 1's cave halo: deep in the cave the mouth now opens onto the real, compiled dawn world (inlet, sky,
+headlands, the house far off) instead of a flat fog colour, and the harbour stays hidden until p 0.1 (it showed
+through gaps under the mirror water). The sun, sky and rim no longer switch on at p 0.116 (a visible lighting jump).
+Phones: when the visitor scrolls back up, the freed cave is rebuilt ahead of view (p 0.47) and its materials compiled
+one object at a time before it is shown.

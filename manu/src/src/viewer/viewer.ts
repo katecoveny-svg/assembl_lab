@@ -307,7 +307,7 @@ export async function createViewer(canvas: HTMLCanvasElement, opts: ViewerOption
   }
   function frame(now: number) {
     timer.update(now);
-    const raw = timer.getDelta();
+    const raw = Math.max(0, timer.getDelta());
     // the bird steps at most 1/20 s a frame; camera moves run on real time, so a slow
     // device still finishes them in about a second
     const dt = Math.min(raw, 1 / 20);
