@@ -1,0 +1,183 @@
+import {garden} from './scene.mjs'
+import {initial,fit,measures,brushes,species} from './model.mjs'
+const el=id=>document.getElementById(id)
+const canvas=document.querySelector('canvas')
+const undo=[],redo=[]
+let state=initial(), saved, active='Plant', brush='Orbit', scene
+const say=text=>el('message').textContent=text
+function button(parent,label,action,pressed){
+  const b=document.createElement('button')
+  b.textContent=label
+  b.onclick=action
+  if(pressed!==undefined)b.setAttribute('aria-pressed',String(pressed))
+  parent.append(b)
+  return b
+}
+function choices(parent,list,value,onPick){
+  const row=document.createElement('div')
+  row.className='row'
+  parent.append(row)
+  for(const item of list) button(row,item,()=>{
+    onPick(item)
+    for(const b of row.children)b.setAttribute('aria-pressed',String(b.textContent===item))
+  },value===item)
+}
+function update(next,draw=true){
+  if(!fit(next)){say('Move the pool clear of the deck and inside the garden.');return false}
+  undo.push(state)
+  if(undo.length>60)undo.shift()
+  redo.length=0
+  state=next
+  if(draw)scene.rebuild(state)
+  render()
+  return true
+}
+function history(from,to){
+  if(!from.length)return
+  to.push(state)
+  state=from.pop()
+  scene.rebuild(state)
+  render()
+}
+el('undo').onclick=()=>history(undo,redo)
+el('redo').onclick=()=>history(redo,undo)
+el('toggle').onclick=()=>{
+  const open=document.querySelector('main').classList.toggle('open')
+  el('toggle').setAttribute('aria-expanded',String(open))
+  el('toggle').textContent=open?'Close controls':'Edit garden'
+}
+const tools=el('tools')
+function note(text){
+  const p=document.createElement('p')
+  p.textContent=text
+  tools.append(p)
+}
+function field(name,value,limits,change){
+  const label=document.createElement('label')
+  label.textContent=name
+  const numeric=typeof limits[0]==='number'
+  const input=document.createElement(numeric?'input':'select')
+  if(numeric){
+    input.type='number'
+    ;[input.min,input.max,input.step]=limits
+    input.required=value!==''
+  }else for(const option of limits)input.add(new Option(option))
+  input.value=value
+  input.onchange=()=>{
+    if(!input.checkValidity()){input.reportValidity();input.value=value;return}
+    if(change(numeric&&input.value!==''?Number(input.value):input.value)===false)input.value=value
+  }
+  label.append(input)
+  tools.append(label)
+}
+function option(key,name,...limits){
+  field(name,state[key],limits,value=>update({...state,[key]:value}))
+}
+function download(name,data){
+  const a=document.createElement('a')
+  a.download=name
+  a.href=URL.createObjectURL(new Blob([data]))
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+function estimate(){
+  note('Indicative NZD, excluding GST. Enter your own unit rates. Blank items are excluded.')
+  const rows=measures(state)
+  let sum=0,count=0
+  const csv=['Item,Unit,Quantity,Rate NZD,Cost NZD']
+  for(const [name,unit,qty] of rows){
+    const rate=state.rates[name]??''
+    if(rate!==''){sum+=qty*rate;count++}
+    field(name+' · '+Number(qty.toFixed(2))+' '+unit,rate,[0,1e9,.01],v=>update({...state,rates:{...state.rates,[name]:v}},false))
+    csv.push([name,unit,qty.toFixed(3),rate,rate===''?'':(qty*rate).toFixed(2)].join(','))
+  }
+  note((count?'Priced subtotal '+sum.toLocaleString('en-NZ',{style:'currency',currency:'NZD'}):'No rates entered')+' · '+(rows.length-count)+' unpriced')
+  button(tools,'Export CSV',()=>download('indicative-NZD-ex-GST.csv',csv.join('\n')))
+}
+function render(){
+  el('undo').disabled=!undo.length
+  el('redo').disabled=!redo.length
+  tools.replaceChildren()
+  say('')
+  if(active==='Plant'){
+    option('age','Maturity · year',1,15,1)
+    option('month','Month · 1–12',1,12,1)
+    note('Illustrative growth and flowering. Choose a brush, then tap the ground.')
+    choices(tools,['Orbit','Mix',...brushes,'Erase'],brush,v=>{
+      brush=v
+      scene.controls.enabled=v==='Orbit'
+      el('toggle').textContent='Close · '+v
+    })
+    button(tools,'Clear planting',()=>update({...state,items:[]}))
+  }else if(active==='Pool'){
+    option('shape','Shape','Rectangle','Oval','L')
+    option('length','Length · m',4,12,.1)
+    option('width','Width · m',2,6,.1)
+    option('depth','Depth · m',.5,3,.1)
+    if(state.shape!=='Oval')option('shelf','Shelf length · m',0,2,.1)
+    option('x','East · m',-6,6,.1)
+    option('z','South · m',-4,5,.1)
+    option('stone','Coping','Limestone','Basalt')
+    note('Concept site. Shelf depth 0.28 m. Check planting clearances in plan.')
+  }else if(active==='House'){
+    option('house','Frontage · m',4,14,.1)
+    option('span','Side · m',2,5,.1)
+    option('height','Wall height · m',2,5,.1)
+    option('deck','Deck depth · m',.5,4,.1)
+    option('finish','Timber','Cedar','Charred')
+  }else if(active==='Costs')estimate()
+  else{
+    note('Keep a design, make changes and swap between them from the same viewpoint. Stored for this session.')
+    button(tools,'Keep this design',()=>{saved=structuredClone(state);render();say('Design kept.')}).className='primary'
+    if(saved)button(tools,'Swap designs',()=>{const other=saved;saved=state;update(other)})
+    button(tools,'Save image',()=>canvas.toBlob(blob=>download('garden.png',blob)))
+    button(tools,'Export design',()=>download('garden.json',JSON.stringify(state,null,2)))
+  }
+}
+function paint(x,z){
+  if(brush==='Orbit')return
+  let items=state.items.slice()
+  if(brush==='Erase'){
+    items=items.filter(p=>Math.hypot(p.x-x,p.z-z)>.65)
+  }else{
+    const types=brush==='Mix'?['Harakeke','Hebe','Carex testacea']:[brush]
+    for(const [i,type] of types.entries()){
+      const tile=!species.includes(type)
+      const px=tile?Math.round(x*2)/2:x+i*.48,pz=tile?Math.round(z*2)/2:z
+      if(Math.abs(px)>8||pz>6||pz< -5+state.deck||
+        (Math.abs(px-state.x)<=state.length/2+.18&&Math.abs(pz-state.z)<=state.width/2+.18)){
+        say('Choose open ground outside the pool and deck.');return
+      }
+      if(tile)items=items.filter(p=>p.x!==px||p.z!==pz||species.includes(p.type))
+      items.push({type,x:px,z:pz})
+    }
+  }
+  update({...state,items})
+}
+canvas.onpointerup=e=>{
+  if(brush==='Orbit')return
+  const point=scene.pick(e.clientX,e.clientY)
+  if(point)paint(point.x,point.z)
+}
+let x=4,z=2
+canvas.onkeydown=e=>{
+  if(e.key==='Enter')paint(x,z)
+  if(!e.key.startsWith('Arrow'))return
+  e.preventDefault()
+  x+=.5*((e.key==='ArrowRight')-(e.key==='ArrowLeft'))
+  z+=.5*((e.key==='ArrowDown')-(e.key==='ArrowUp'))
+  say('Planting point '+x+', '+z+' m')
+}
+try{
+  scene=garden(canvas)
+  await scene.start(state)
+  el('loading').remove()
+  choices(el('views'),['Garden','Pool','Plan','Deck'],'Garden',name=>scene.view(name))
+  choices(el('tabs'),['Plant','Pool','House','Costs','Compare'],active,name=>{
+    active=name;brush='Orbit';scene.controls.enabled=true;render()
+  })
+  render()
+}catch(error){
+  el('loading').textContent='The garden needs WebGL. Try a browser with graphics acceleration.'
+  console.error(error)
+}
