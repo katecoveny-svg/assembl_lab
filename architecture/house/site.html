@@ -11,12 +11,12 @@ Design by <a href="https://www.christatearchitecture.com/projects/tent-house/">C
 <div id="tools"></div></main>
 <script type="module">
 import {siteView} from '../../shared/design/parcel.mjs'
-import {siteShapes,readPoint} from './src/site.mjs'
+import {siteShapes,readSite,siteHash} from './src/site.mjs'
 import {initial} from './src/model.mjs'
 const studio=document.querySelector('#studio'),chosen=document.querySelector('#chosen')
-siteView({angle:180,point:readPoint(),onParcel:m=>{
+siteView({angle:180,...readSite(),onParcel:m=>{
   chosen.textContent=m?.address||''
-  const hash=m?'#point='+m.lat+','+m.lon:''
+  const hash=siteHash(m)
   history.replaceState(null,'',location.pathname+hash)
   studio.hash=hash
 }})(siteShapes(initial()))

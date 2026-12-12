@@ -27,8 +27,8 @@ export function footprints(width,length,deckWidth,deck,water=[]){
   const rect=(b,z,l)=>[[-b/2,z],[b/2,z],[b/2,z+l],[-b/2,z+l]]
   return [rect(width,-length/2,length),rect(deckWidth,length/2,deck),...(water.length?[water]:[])]
 }
-export function siteView({onParcel,point,angle=0}={}){
-  let preset=point,buildings=[],controller,boundary,checked,offset=[0,0,0]
+export function siteView({onParcel,point,angle=0,offset:initialOffset}={}){
+  let preset=point,buildings=[],controller,boundary,checked,offset=[0,0,0],selected
   return function mount(shapes){
     const parent=document.getElementById('tools')
     const make=(tag,label='',box=parent)=>{
@@ -47,7 +47,7 @@ export function siteView({onParcel,point,angle=0}={}){
       make('p','Open the hosted studio for a LINZ parcel lookup.')
       return
     }
-    make('p','Search sends the address to the Lab lookup service. Selecting a result requests its LINZ parcel. This tab keeps the placement until you clear it or reload.')
+    make('p','Search sends the address to the Lab lookup service. Selecting a result requests its LINZ parcel. The map shows LINZ boundaries and indicative placement, not a surveyed site.')
     const input=make('input')
     input.type='search'
     input.maxLength=120
@@ -73,7 +73,7 @@ export function siteView({onParcel,point,angle=0}={}){
         if(controller===task)status.textContent='Lookup unavailable. Try again.'+(boundary?' Previous parcel retained.':'')
       }finally{clearTimeout(timeout)}
     }
-    function select({lat,lon,address}){
+    function select({lat,lon,address},savedOffset){
       input.value=''
       request({lat,lon},data=>{
         const result=rings(data,lat,lon)
@@ -86,9 +86,10 @@ export function siteView({onParcel,point,angle=0}={}){
         for(const parcel of data.buildings||[]){
           try{buildings.push(...rings({crs:data.crs,parcel},lat,lon))}catch{}
         }
-        onParcel?.({lat,lon,address,boundary,buildings})
+        selected={lat,lon,address,boundary,buildings}
+        offset=savedOffset?.slice()||[0,0,angle]
+        onParcel?.({...selected,offset:offset.slice()})
         checked=new Date().toLocaleDateString('en-NZ',{timeZone:'Pacific/Auckland'})
-        offset=[0,0,angle]
         mountAgain()
       })
     }
@@ -105,7 +106,7 @@ export function siteView({onParcel,point,angle=0}={}){
     input.oninput=()=>{controller?.abort();controller=null;matches.replaceChildren();status.textContent=''}
     input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search()}}
     function mountAgain(){controller?.abort();controller=null;parent.replaceChildren();mount(shapes)}
-    if(preset){const loc=preset;preset=null;select(loc)}
+    if(preset){const loc=preset;preset=null;select(loc,initialOffset)}
     if(!boundary)return
     const area=boundary.reduce((a,path)=>a+path.slice(1).reduce((v,[x,y],i)=>v+path[i][0]*y-path[i][1]*x,0),0)
     make('p','LINZ parcel · '+Math.round(Math.abs(area)/2).toLocaleString('en-NZ')+' m² mapped area')
@@ -165,13 +166,13 @@ export function siteView({onParcel,point,angle=0}={}){
       field.max=-field.min
       field.value=offset[i]
       field.required=true
-      field.oninput=()=>{if(field.validity.valid){offset[i]=field.valueAsNumber;draw()}}
+      field.oninput=()=>{if(field.validity.valid){offset[i]=field.valueAsNumber;draw();onParcel?.({...selected,offset:offset.slice()})}}
     }
     const link=make('a','LINZ NZ Primary Parcels · 50772')
     link.href='https://data.linz.govt.nz/layer/50772-nz-primary-parcels/'
     link.style.cssText='font-size:15px;letter-spacing:normal;text-decoration:underline'
     link.target='_blank';link.rel='noopener'
     make('p','Sourced from LINZ Data Service under CC BY 4.0 · retrieved '+checked+'. NZTM2000. Check boundaries with a surveyor. No setback checks.')
-    button('Clear parcel',()=>{boundary=null;onParcel?.(null);offset=[0,0,0];mountAgain()})
+    button('Clear parcel',()=>{boundary=null;selected=null;onParcel?.(null);offset=[0,0,0];mountAgain()})
   }
 }
