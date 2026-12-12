@@ -7,7 +7,7 @@ const {
   Fn, uniform, float, vec2, vec3, positionWorld, positionLocal, normalWorld, cameraPosition, mix, max, min, clamp, smoothstep, exp, pow,
   length, normalize, dot, reflect, sin, cos, abs, mx_noise_float, mx_noise_vec3, mx_worley_noise_float, time, texture, uv, vec4, transformNormalToView
 } = THREE.TSL;
-import { arrivalGround, Z1 } from './garden-arrival.js?v=20261212r30';
+import { arrivalGround, Z1 } from './garden-arrival.js?v=20261212r31';
 
 export const WL = -0.56;          // water level of the inlet (the house scene's garden water)
 export const ZC = 80;             // the cave group's origin: cave space z = 8 (the mouth) lands at world z = 72

@@ -1,5 +1,5 @@
 // GENERATED from agency-home/hero/scene.js (sha256 e339746db7921798) by agency-home/showcase/tools/derive-house.mjs.
-// Do not edit by hand: change scene.js or the patch list, then re-run the script. 52 patches.
+// Do not edit by hand: change scene.js or the patch list, then re-run the script. 59 patches.
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 import { GLTFLoader } from '/pavilion/vendor/GLTFLoader.js';
 import { HDRLoader } from '/pavilion/vendor/HDRLoader.js';
@@ -2430,16 +2430,16 @@ export async function boot(HOST) {
   }
 
   // Skip 1.37 MB HDRI on mobile; lazy-load on desktop after first paint so arrival is instant
-  if (!isMobile) {
-    setTimeout(() => {
+  HOST.envReady = isMobile ? Promise.resolve() : new Promise((done) => {
+    {
       new HDRLoader().loadAsync(ASSET_BASE + 'kloofendal_38d_partly_cloudy_puresky.hdr').then((hdr) => {
         hdr.mapping = THREE.EquirectangularReflectionMapping;
         HOST.scene.environment = hdr;
         HOST.scene.environmentIntensity = 0.94;
         if (HOST.scene.environmentRotation) HOST.scene.environmentRotation.y = 0.52;
-      }).catch(() => {});
-    }, 1200);
-  }
+      }).catch(() => {}).then(done);
+    }
+  });
 
   const texLoader = new THREE.TextureLoader();
   const gltfLoader = new GLTFLoader();
@@ -3083,9 +3083,8 @@ export async function boot(HOST) {
   // Lazy-load Franklin (3.6 MB) only when the camera nears the pavilion interior
   let franklinGroup = null, franklinBaseScale = 1, franklinBaseY = 0.16, franklinLoading = false;
   const ensureFranklinLoaded = () => {
-    if (franklinLoading) return;
-    franklinLoading = true;
-    gltfLoader.loadAsync(ASSET_BASE + 'living-room-dog.glb').then((dogGltf) => {
+    if (franklinLoading) return franklinLoading;
+    franklinLoading = gltfLoader.loadAsync(ASSET_BASE + 'living-room-dog.glb').then((dogGltf) => {
       const dog = dogGltf.scene, dbb = new THREE.Box3().setFromObject(dog), dScale = 0.34 / Math.max(0.01, dbb.getSize(new THREE.Vector3()).y);
       const franklinHit = { label: 'Franklin · WebGPU Fur Showcase', path: '/manu/franklin-dachshund-fur.html' };
       dog.traverse(n => { if (n.isMesh) { n.castShadow = !isMobile; n.receiveShadow = true; n.userData.showcase = franklinHit; } });
@@ -3094,13 +3093,14 @@ export async function boot(HOST) {
       dog.position.set(-2.55, franklinBaseY, -2.35); archInteriorGroup.add(dog);
       franklinGroup = dog; franklinBaseScale = dScale;
     }).catch(() => {});
+    return franklinLoading;
   };
 
   // Lazy-load Hyper-Realistic Nature Aquascape after Frame 1 (or when scrolling toward pavilion)
   let aquarium = { update: () => {} }, aquariumLoading = false;
   const aqHit = { label: 'Nature Aquascape Studio', path: '/nz-planting-studio/assembl-amano-aquarium-studio.html' };
   const ensureAquariumLoaded = () => {
-    if (aquariumLoading) return;
+    if (aquariumLoading) return aquariumLoading;
     aquariumLoading = true;
     if (false) {
       // journey: the wall tank shows a still of the planted aquarium; the page hands over to the live tank as the camera pushes in
@@ -3115,10 +3115,10 @@ export async function boot(HOST) {
       archWallsGroup.add(g); g.traverse(n => { if (n.isMesh) n.userData.showcase = aqHit; });
       return;
     }
-    buildPhotorealAquarium(archWallsGroup, new THREE.Vector3(-1.65, 1.62, -6.04)).then((aq) => {
+    return (aquariumLoading = buildPhotorealAquarium(archWallsGroup, new THREE.Vector3(-1.65, 1.62, -6.04)).then((aq) => {
       aquarium = aq;
       aq.group.traverse(n => { if (n.isMesh) n.userData.showcase = aqHit; });
-    }).catch((e) => console.warn('Aquarium load:', e));
+    }).catch((e) => console.warn('Aquarium load:', e)));
   };
   if (!isMobile) setTimeout(ensureAquariumLoaded, 2200);
 

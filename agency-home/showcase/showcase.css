@@ -174,6 +174,49 @@ html:not(.js) .track, html:not(.js) .rail { display: none; }
 .paint-toggle { pointer-events: auto; appearance: none; border: 1px solid rgba(255, 253, 251, .28); border-radius: 999px; padding: 9px 16px; color: #FFFDFB; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; transition: background .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease); }
 .paint-toggle:hover { border-color: #FFFDFB; }
 .paint-toggle[aria-pressed="true"] { background: #FFFDFB; color: #240B21; border-color: #FFFDFB; }
+
+/* the loader (main.js LD): glow pieces drift in and assemble into the title while the world is built and compiled.
+   Everything here animates transform and opacity only, on pre-blurred radial gradients, so it keeps moving on the
+   compositor while the main thread is busy. Four coarse steps (ld-1..ld-4) land the letters; ld-done reveals the world. */
+.ld { display: none; position: absolute; inset: 0; pointer-events: none; overflow: hidden; transition: opacity .9s ease; }
+.loading .ld, .ld-done .ld { display: block; }
+.ld-done .ld { opacity: 0; }
+.ld i { position: absolute; left: 50%; top: 46%; width: calc(var(--s) * 132px); height: calc(var(--s) * 132px); margin: calc(var(--s) * -66px) 0 0 calc(var(--s) * -66px);
+  border-radius: 50%; opacity: 0; will-change: transform, opacity;
+  background: radial-gradient(circle, rgba(255, 255, 255, .92) 0, rgba(255, 248, 251, .5) 14%, var(--c) 34%, rgba(255, 255, 255, 0) 68%);
+  animation: ld-drift var(--t) cubic-bezier(.32, .06, .2, 1) var(--dl) infinite; }
+@keyframes ld-drift {
+  0% { transform: translate3d(var(--x), var(--y), 0) scale(.55); opacity: 0; }
+  22% { opacity: .85; }
+  78% { opacity: .55; }
+  100% { transform: translate3d(calc(var(--x) * .03), calc(var(--y) * .03), 0) scale(.1); opacity: 0; }
+}
+.ld-halo { position: absolute; left: 50%; top: 46%; width: min(1180px, 120vw); height: min(560px, 70vh); margin: calc(min(560px, 70vh) / -2) 0 0 calc(min(1180px, 120vw) / -2);
+  border-radius: 50%; opacity: .12; transform: scale(.82); will-change: transform, opacity;
+  background: radial-gradient(closest-side, rgba(255, 250, 252, .34), rgba(214, 182, 190, .16) 46%, rgba(145, 106, 112, .06) 70%, rgba(145, 106, 112, 0));
+  transition: opacity 1s ease, transform 1.4s cubic-bezier(.16, .74, .12, 1); }
+.ld-1 .ld-halo { opacity: .3; transform: scale(.88); }
+.ld-2 .ld-halo { opacity: .48; transform: scale(.94); }
+.ld-3 .ld-halo { opacity: .66; transform: scale(1); }
+.ld-4 .ld-halo { opacity: .8; transform: scale(1.04); }
+.ld-pct { position: absolute; left: 0; right: 0; bottom: calc(var(--pad) + 46px); margin: 0; text-align: center; color: rgba(245, 241, 242, .56); text-transform: none; letter-spacing: .1em; }
+.ld-line { position: absolute; left: 50%; bottom: calc(var(--pad) + 34px); width: 120px; height: 1px; margin-left: -60px; background: rgba(245, 241, 242, .14); }
+.ld-line b { position: absolute; inset: 0; background: rgba(245, 241, 242, .7); transform-origin: 0 50%; transform: scaleX(0); transition: transform .5s ease; }
+/* the title's letters are the pieces that land: scattered and dark until their step, then home */
+.loading .title .c, .ld-done .title .c { animation: none; }
+.loading .title .c { opacity: 0; transform: translate3d(var(--sx), var(--sy), 0) scale(.7); transition: opacity .8s ease, transform 1.15s cubic-bezier(.16, .74, .12, 1); }
+.ld-1 .title .c[data-q="0"], .ld-2 .title .c[data-q="1"], .ld-3 .title .c[data-q="2"], .ld-4 .title .c[data-q="3"] { opacity: 1; transform: none; }
+.ld-done .title .c { transition: opacity .6s ease, transform .9s cubic-bezier(.16, .74, .12, 1); }
+.loading .sub, .loading .sub-acts { animation: none; opacity: 0; }
+.ld-done .sub { animation-delay: .2s; }
+.ld-done .sub-acts { animation-delay: .4s; }
+.loading .rail, .loading .live-label { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .ld i { animation: none; opacity: 0; }
+  .loading .title .c { transform: none; transition: opacity .8s ease; }
+}
 /* ?perf readout (main.js): screenshot it on a real device */
 .perf-box { position: fixed; z-index: 40; left: 10px; bottom: 10px; margin: 0; padding: 8px 10px; border-radius: 10px; background: rgba(11, 6, 9, .78); color: #f5f1f2;
   font-size: 10.5px; line-height: 1.5; letter-spacing: .02em; text-transform: none; white-space: pre; pointer-events: none; }
+/* behind the loader the poster still is held back so the glow pieces carry the moment */
+.loading .stills { opacity: .5; }
