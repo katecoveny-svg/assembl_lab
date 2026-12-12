@@ -101,7 +101,7 @@ export async function buildSky({ THREE, low, rig }) {
       const sig = b.mul(0.19).add(0.68).add(b.mul(b).mul(0.02));
       const core = exp(px.mul(px).negate().div(sig.mul(sig).mul(2.0))).mul(1.65);
       const glow = smoothstep(0.9, 3.8, vRel);
-      const halo = glow.mul(0.62).mul(exp(px.negate().div(vR.mul(0.19)))).add(glow.mul(0.22).mul(exp(px.negate().div(vR.mul(0.48)))));
+      const halo = glow.mul(0.3).mul(exp(px.negate().div(vR.mul(0.16)))).add(glow.mul(0.06).mul(exp(px.negate().div(vR.mul(0.4)))));
       const sp = smoothstep(2.2, 5.5, vRel).mul(1.05).mul(exp(abs(p.y).negate().mul(vR).div(0.72)).mul(exp(abs(p.x).mul(-2.1))).add(exp(abs(p.x).negate().mul(vR).div(0.72)).mul(exp(abs(p.y).mul(-2.1)))));
       const a = core.add(halo).add(sp).mul(vAlpha).mul(smoothstep(1.0, 0.7, rr));
       return mix(c, vec3(1.0), clamp(core.mul(0.48), 0.0, 0.85)).mul(a);
@@ -306,7 +306,7 @@ export async function buildSky({ THREE, low, rig }) {
       updateFireworksTrails(performance.now() * 0.001, U.fwVis.value);
       U.ground.value = flying ? 0 : 1;
       U.calm.value = 1 - 0.45 * sm(ramp(p, 0.95, 0.975));
-      U.dpr.value = dpr; U.capNear.value = Math.min(46, 10 + 36 * Math.min(1, innerWidth / 1100));
+      U.dpr.value = dpr; U.capNear.value = Math.min(14, 8 + 6 * Math.min(1, innerWidth / 1100));   // crisp points close in, not soft discs (12 Dec)
       clusterWorld(C); const dC = camera.position.distanceTo(C) / K; U.close.value = Math.min(1, Math.max(0, (60 - dC) / 45)) ** 1.5;
       const pxPerDeg = innerHeight / camera.fov;
       U.fovK.value = Math.min(2.2, Math.max(1, Math.sqrt(pxPerDeg / 15)));
