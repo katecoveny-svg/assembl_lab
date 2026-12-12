@@ -29,3 +29,7 @@ For review, check Garden, Pool, Plan and Deck at desktop and phone sizes. Drag a
 ### Plant detail
 
 Specimen variation is derived from the stem location, so deleting the first item leaves the appearance of the rest of the garden intact. Ground contact shade is a generated mask built from the same stems and age. The geometry is an interpretation, including the daisy heads which are enlarged for visibility. Botanical references for form, without copied imagery, are the NZ Plant Conservation Network profiles for [kōhūhū](https://www.nzpcn.org.nz/flora/species/pittosporum-tenuifolium/) and [Marlborough rock daisy](https://www.nzpcn.org.nz/flora/species/shawia-insignis/).
+
+### Lighting and planting pass
+
+Three.js r187 (MIT). shared/garden/coast.mjs supplies a generated, prefiltered sky environment, instanced ridgeline vegetation and seeded grass. Use outdoors once per scene, and dispose the environment on teardown. Bush geometry belongs to its group. Seasonal plant buffers belong to the nursery. The short grass is illustrative ground cover and is excluded from the plant count. Tree leaves use a backlighting approximation. Water uses the Reflector camera and texture matrix, an analytic basin, animated wave normals and simulated caustic bands. The preview stills in views predate this pass.

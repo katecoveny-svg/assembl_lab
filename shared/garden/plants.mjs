@@ -112,7 +112,7 @@ export function plant(kind,seed,age,month) {
     }
   }
   const bloom=month===12||month<=2
-  const bark=C(kind==='Kōhūhū'?0xb5af98:0x827f73),green=C(0x365132)
+  const bark=C(kind==='Kōhūhū'?0x9c9988:0x827f73),green=C(0x365132)
   function crown(origin,a,span,pohutukawa){
     const out=origin.clone().add(radial(a,.16+rand()*.51,span))
     const elbow=origin.clone().lerp(out,.43).add(radial(a+PI/2,-.09,.13))
@@ -134,10 +134,10 @@ export function plant(kind,seed,age,month) {
           const u=(k+.6)/(pohutukawa?6:9)
           const q=root.clone().lerp(end,u)
           const phi=angle+d*1.19+(k%2?1:-1)*(1.28-.68*u)+rand()*.57
-          const blade=C(u>.79&&rand()<.58?0x91af43:rand()<.43?0x547536:0x284c2b)
+          const blade=C(u>.79&&rand()<.58?0x8eae4d:rand()<.43?0x44682b:0x203d27)
           blade.multiplyScalar((.52+.76*rand())*(d?1.2:.68))
-          const len=pohutukawa?.064+.046*rand():.055+.015*rand()
-          leaf(q,phi,len,pohutukawa?.023:.012,rand()-.44,blade)
+          const len=pohutukawa?.064+.046*rand():.059+.022*rand()
+          leaf(q,phi,len,pohutukawa?.023:.015,rand()-.44,blade)
         }
       }
       for(let k=0;k<9;k++){
@@ -154,21 +154,26 @@ export function plant(kind,seed,age,month) {
     }
   }
   function tree(spreading){
-    const fork=V(.07,1.05+rand()*.22,0)
+    const fork=V(.05,1.29+rand()*.18,0)
     const waist=V(-.058,.41,.036)
     const axis=fork.clone().add(V(-.11,.61,.095))
-    limb([V(0,-.08,0),waist,V(.018,.79,.02),fork,axis],.127,.049,bark,true)
+    limb([V(0,-.08,0),waist,V(.018,.79,.02),fork,axis],.105,.045,bark,true)
     for(let i=0;i<6;i++){
       const a=i*2.4+rand()*.27,run=(spreading?1.63:.84)*(.62+.5*rand())
       const root=fork.clone().lerp(axis,i*.19)
-      const high=.51+rand()*.67
+      const high=.32+rand()*.68
       const finish=root.clone().add(radial(a,high,run))
       limb([root,root.clone().add(radial(a+.38,.2,run*.19)),
         root.clone().add(radial(a-.16,high*.64,run*.71)),finish],.069-i*.005,.028,bark)
       for(let k=-1;k<2;k++)crown(finish,a+k*1.48,.21+rand()*.36,spreading)
       if(!spreading){
-        const interior=root.clone().lerp(finish,.64)
-        stem(root,interior,.028,.014,bark,9)
+        // Laterals at the shoulder of the fork fill the lower silhouette.
+        const shoulder=root.clone().lerp(finish,.68).add(radial(a-.86,-.09,.16))
+        limb([root,root.clone().lerp(shoulder,.41).add(V(.033,-.038,0)),shoulder],.03,.013,bark)
+        crown(shoulder,a-.51,.28,false)
+        crown(shoulder,a+.65,.36,false)
+        const interior=shoulder
+        
         crown(interior,a+1.04,.32,false)
         crown(finish,a-.65,.29,false)
       }
@@ -224,7 +229,7 @@ export function plant(kind,seed,age,month) {
   }
   // Marlborough rock daisy. Basal rosettes, thick silver leaves, yellow discs.
   if(kind==='Marlborough rock daisy'){
-    const silver=C(0x9aab98),ivory=C(0xfffbe7),gold=C(0xffba12)
+    const silver=C(0x9aab98),ivory=C(0xf3eedc),gold=C(0xffba12)
     for(let k=0;k<8;k++){
       const o=radial(k*2.4,.08+rand()*.13,rand()*.28)
       stem(V(0,0,0),o,.018,.012,green)
@@ -260,8 +265,8 @@ export function plant(kind,seed,age,month) {
             const t=[.26,.58,.85,.969,1][k]
             const centre=tip.clone().add(radial(a,t*arch+.004*sin(PI*t),t*length))
             const radius=[.0017,.0037,.0047,.0035,.0009][k]
-            vertex(centre.clone().addScaledVector(edge,radius),ivory,1.09+.52*t)
-            vertex(centre.clone().addScaledVector(edge,-radius),ivory,.94+.54*t)
+            vertex(centre.clone().addScaledVector(edge,radius),ivory,.94+.22*t)
+            vertex(centre.clone().addScaledVector(edge,-radius),ivory,.74+.34*t)
             const n=start+2*k
             if(k)join(n-2,n-1,n,n+1)
           }
@@ -302,7 +307,7 @@ export function plant(kind,seed,age,month) {
           const t=k/9,curve=t*(.2+.96*u)+t*t*u*(ti?1.18:carex?.88:.65)
           const center=origin.clone().add(radial(a,length*t*cos(curve),length*t*sin(curve)))
           const width=(carex?.006:ti?.021:.045)*(1-t**3)
-          const n=vertex(center.clone().addScaledVector(lateral,-width),color,.26+.84*t)
+          const n=vertex(center.clone().addScaledVector(lateral,-width),color,.18+.84*t)
           vertex(center.clone().addScaledVector(lateral,width),color,.45+t)
           if(k)join(n-2,n-1,n,n+1)
         }
@@ -357,6 +362,15 @@ export function plant(kind,seed,age,month) {
       }else{
         diffuseColor.rgb*=.75+.27*clamp(p.y,0.,1.)+.14*grainB(p.xz*31.);
       }
+    `).replace('#include <lights_fragment_end>',`
+      #include <lights_fragment_end>
+      #if NUM_DIR_LIGHTS > 0
+        // A warm transmission lobe on thin tissue, suppressed on wood.
+        float back=clamp(dot(-normal,directionalLights[0].direction),0.,1.);
+        float rim=pow(max(0.,dot(-normalize(vViewPosition),directionalLights[0].direction)),3.);
+        float tissue=(1.-isBark)*min(1.,localPoint.y*2.);
+        reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.85,1.,.47)*back*(.17+.43*rim)*tissue;
+      #endif
     `)
   }
   m.scale.setScalar((.87+random(seed*7431)()*.23)*(.38+.62*Math.sqrt(age/7)))
