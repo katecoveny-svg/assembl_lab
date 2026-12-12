@@ -178,7 +178,7 @@ export function buildWaterfront({ groundFn, rig, wl, pathX, low = false }) {
     const wy0 = wl - 0.5;
     box(G, W(0, (DT - 0.14 + wy0) / 2, (z0 + z1) / 2 - 0.02), Ux, Uz, [hw - 0.07, (DT - 0.14 - wy0) / 2, (z1 - z0) / 2 - 0.09], mulc(C.conc, 0.86), M.conc, 1.6, 0.92);
     for (const [zc, d, hw2] of [[-3.25, 0.8, 1.2], [-4.2, 0.8, 1.2]]) {
-      const p = W(0, 0, zc), gy = Math.max(groundFn(p[0], p[2]), DT - 0.09);
+      const p = W(0, 0, zc), gy = Math.max(DT - 0.09, ...[[0, 0], [-hw2, -d / 2], [hw2, -d / 2], [-hw2, d / 2], [hw2, d / 2]].map(([ax, az]) => { const q = W(ax, 0, zc + az); return groundFn(q[0], q[2]); })) + 0.035;
       box(G, [p[0], gy - 0.03, p[2]], Ux, Uz, [hw2, 0.045, d / 2], mulc(C.conc, 0.97), M.conc, 1.6, 0.9);
     }
   }
