@@ -95,7 +95,10 @@ export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mout
     const a = float(1.0).sub(float(1.0).sub(aBody).mul(float(1.0).sub(fR)));
     let rgb = body.mul(aBody).add(bedLight.mul(float(1.0).sub(aBody.mul(0.7)))).mul(float(1.0).sub(fR)).add(mirror.mul(fR)).add(ru.sunCol.mul(spec));
     rgb = mix(rgb, vec3(0.82, 0.88, 0.88).mul(a), foam);
-    const nearMouth = smoothstep(mouthZ - 16, mouthZ - 1, p.z).mul(uCave).mul(0.7);
+    // The water under and just outside the cave mouth lies in the cliff's shade. This used to be switched by the scroll
+    // (uCave: full while the eye was in the cave, fading to none over p 0.125 to 0.155), so the whole foreground changed
+    // colour as the punt left the cave. It is now a fixed gradient on the water itself: the eye glides out of the shade.
+    const nearMouth = smoothstep(mouthZ - 16, mouthZ - 1, p.z).mul(0.7);
     rgb = rgb.mul(float(1.0).sub(nearMouth.mul(0.75)));
     return { rgb, a };
   };
@@ -107,10 +110,12 @@ export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mout
   const seen = new WeakSet();   // instanced meshes known to stand tall enough for the mirror (markMirror)
   const mirror = {
     state: mirrorState,
-    // k: how much of the real mirror shows (0 = the analytic sky and bank tint only); the pass is skipped at 0
-    set enabled(v) { this.mix = v ? 1 : 0; },
+    // enabled: whether the mirror pass is drawn this frame. mix: how much of the real mirror the water shows (0 = the
+    // analytic sky and bank tint only). They are separate so that a frame without the pass keeps the last reflection
+    // instead of flicking to the analytic one.
+    set enabled(v) { mirrorState.enabled = !!refl && !!v; },
     get enabled() { return mirrorState.enabled; },
-    set mix(k) { mirrorState.enabled = !!refl && k > 0.001; uMirror.value = refl ? Math.min(1, Math.max(0, k)) : 0; },
+    set mix(k) { uMirror.value = refl ? Math.min(1, Math.max(0, k)) : 0; },
     get mix() { return uMirror.value; },
     // true when the next frame will redraw the mirror (main.js keeps the shadow map's redraw off those frames)
     get due() { return mirrorState.enabled && (!(mirrorState.n & 1) || mirrorState.renders === 0); },
@@ -138,9 +143,10 @@ export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mout
         return ok;
       };
       const walk = (o) => {
-        // [S1] the mirror's camera sees layer 4 only, and three lights a pass with the lights its camera can see: the
-        // lights were not on layer 4, so the reflection was drawn unlit (environment only) and every lit material was
-        // compiled a second time for that. With the same lights the mirror shares the main pass's programs.
+        // [S1] the mirror's camera sees layer 4 only, and three lights each pass with the lights its camera can see. The
+        // lights were not on layer 4, so every lit material in the reflection was built a second time, without lights,
+        // the first time the mirror drew it (a first-sight compile at the cave lip). With the same lights on layer 4
+        // the mirror pass uses the main pass's programs and the reflected banks carry the same sunlight as the banks.
         if (o.isLight) { if (o.layers.mask & 1) o.layers.enable(4); if (o.shadow) o.shadow.camera.layers.enable(4); }   // (the shadow pass keeps its full set)
         const nm = o.name || '';
         if (nm === 'cave' || nm === 'showcase-aquarium' || nm.startsWith('Franklin') || (o.layers.mask & 3) === 2) return;   // whole subtree stays out
