@@ -1,5 +1,6 @@
 import {outdoors} from '../../../shared/garden/coast.mjs'
 import {groundShade} from './roots.mjs'
+import {poolCoping,poolLinerWalls} from './edge.mjs'
 import {floorHeight} from './clearance.mjs'
 import {pavilion} from './pavilion.mjs'
 import {terrain} from './terrain.mjs'
@@ -106,18 +107,10 @@ export function garden(canvas) {
     const stone=finish(s.stone==='Limestone'?'#dfdfd7':'#989895')
     const liner=finish(({Porcelain:'#f2f1db',Basalt:'#365361',Cobalt:'#407ad1'})[s.lining]??'#50bac7')
     flat(shape,liner,s.x,-s.depth-.055,s.z)
-    ring.forEach(([x,z],i)=>{
-      const [u,v]=ring[(i+1)%ring.length], w=Math.hypot(x-u,z-v)
-      const dx=s.x+(x+u)/2,dz=s.z+(z+v)/2
-      const angle=-Math.atan2(v-z,u-x)
-      box(dx,-s.depth/2-.03,dz,w,.06+s.depth,.035,liner).rotation.y=angle
-      const extended=s.shape==='Rectangle'&&v===z?w+.42:w
-      const pieces=Math.ceil(extended/.75)
-      for(let j=0;j<pieces;j++){
-        const t=(j+.5)/pieces-.5
-        box(dx+(u-x)*t*extended/w,.026,dz+(v-z)*t*extended/w,extended/pieces-.004,.075,.42,stone).rotation.y=angle
-      }
-    })
+    const walls=poolLinerWalls(s,ring,liner)
+    add(walls.geometry,walls.material,s.x,0,s.z).castShadow=false
+    const rim=poolCoping(s,ring,stone)
+    add(rim.geometry,rim.material,s.x,0,s.z)
     if(s.shape!=='Oval'&&s.shelf) box(s.x+(s.shelf-s.length)/2,-.37,s.z,s.shelf,.07,s.width,liner)
     water=poolSurface(new T.ShapeGeometry(shape),s)
     water.rotation.x=-Math.PI/2
