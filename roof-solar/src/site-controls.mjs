@@ -30,7 +30,7 @@ export function siteStudy(host,year){
     r.pin.visible=!!p
     sc.needs=true
     if(!p){r.out.textContent='Enter valid offsets within the measured area and a non-negative height.';return}
-    r.pin.position.copy(sc.toScene(p.e,p.n,Math.max(p.z,p.surface)+0.32))
+    r.pin.position.copy(sc.toScene(p.e,p.n,Math.max(p.z,p.surface)+0.58))
     const h=hours(site,p,year,date.month,date.day)
     if(h===null){r.out.textContent='Below the measured surface. Choose an open spot or raise the point.';return}
     const season=m=>hours(site,p,year,m,21).toFixed(1)
@@ -42,12 +42,12 @@ export function siteStudy(host,year){
       ['East','North','Height'].map((axis,i)=>'<label>'+axis+' (m)<input type="number" step="any" '+(i===2?'min="0" value="0"':'')+'></label>').join('')+'</div><output>Tap a spot or enter offsets from the selected site.</output>'
     const r={name,row,inputs:[...row.querySelectorAll('input')],btn:row.querySelector('button'),base:row.querySelector('select'),out:row.querySelector('output')}
     r.btn.onclick=()=>arm(active===r?null:r)
-    row.onchange=()=>{arm(null);r.used=true;report(r)}
+    row.oninput=()=>{arm(null);r.used=true;report(r)}
     rows.push(r)
     host.append(row)
   }
   const note=document.createElement('p')
-  note.textContent='Estimated direct sun at 10-minute intervals. The surface includes roofs and treetops. Gaps and obstacles beyond '+ASSUME.reach+' m or outside the grid can overstate sunshine. Clouds are excluded.'
+  note.textContent='Markers stay visible through roofs. Estimated direct sun at 10-minute intervals. The surface includes roofs and treetops. Gaps and obstacles beyond '+ASSUME.reach+' m or outside the grid can overstate sunshine. Clouds are excluded.'
   const label=document.createElement('label')
   label.textContent='Indicative panel cost (NZD each)'
   label.append(price)
@@ -76,7 +76,8 @@ export function siteStudy(host,year){
       arm(null)
       for(const r of rows){
         if(!r.pin){
-          r.pin=new T.Mesh(new T.ConeGeometry(.24,.64,32),new T.MeshStandardMaterial({color:r.name==='A'?0xe96a38:0x1766bf}))
+          r.pin=new T.Mesh(new T.ConeGeometry(.45,1.16,32),new T.MeshBasicMaterial({transparent:true,depthTest:false,depthWrite:false,color:r.name==='A'?0xe96a38:0x1766bf}))
+          r.pin.renderOrder=999
           r.pin.rotation.z=Math.PI
           r.pin.visible=false
           sc.scene.add(r.pin)
