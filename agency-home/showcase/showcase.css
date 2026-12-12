@@ -174,3 +174,6 @@ html:not(.js) .track, html:not(.js) .rail { display: none; }
 .paint-toggle { pointer-events: auto; appearance: none; border: 1px solid rgba(255, 253, 251, .28); border-radius: 999px; padding: 9px 16px; color: #FFFDFB; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; transition: background .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease); }
 .paint-toggle:hover { border-color: #FFFDFB; }
 .paint-toggle[aria-pressed="true"] { background: #FFFDFB; color: #240B21; border-color: #FFFDFB; }
+/* ?perf readout (main.js): screenshot it on a real device */
+.perf-box { position: fixed; z-index: 40; left: 10px; bottom: 10px; margin: 0; padding: 8px 10px; border-radius: 10px; background: rgba(11, 6, 9, .78); color: #f5f1f2;
+  font-size: 10.5px; line-height: 1.5; letter-spacing: .02em; text-transform: none; white-space: pre; pointer-events: none; }

@@ -194,3 +194,21 @@ Frame budget per beat after the pass (objects passing the frustum test; instance
 - Frame budget (software renderer, objects passing the frustum test): phone 0.36 to 0.39 M triangles while on the tank,
   0.55 to 0.68 M from across the room (p 0.68 to 0.72; the planting is thinned to a quarter when the camera is more than
   6.5 m away, 8.5 m on desktop); desktop 0.57 M on the tank.
+
+## Sharpness and visible fixes (12 Dec 2026, r30)
+
+- **Resolution.** The render path is chosen by the device, not the window: a narrow laptop window used to get the
+  phone path at 1.0x (the "blurry" Kate saw in a 601x975 pane on her 2x MacBook). Pixel ratio is now the screen's own
+  up to 2 on laptops and phones. A sustained slow stretch (frames that overlap a long task or a stall are not counted)
+  steps it down, never below 1.5 (laptop) or 1.25 (phone), and back up when frames recover. No more day/night switch
+  (it resized the canvas mid-scroll). Phone memory: the drawing buffer at 2x is about 36 to 46 MB against about 9 to
+  12 MB at 1x; textures on the phone path are already 768 px or less (about 52 MB), vertex data about 22 MB, no
+  shadow map, no render targets, the cave is still freed behind the visitor.
+- **Cave "white blob"** (p 0 to 0.08): the mouth's daylight was a hard cut-out once the bloom pass was removed
+  (11 Dec). A pre-blurred additive halo sprite over the opening and its reflection gives the glow back, no extra pass.
+- **Camera inside garden trees** at the build vantage (p 0.5 giant red and yellow leaves, p 0.56 a blank frame):
+  planting whose bounds the camera path crosses (landscape or portrait) is not planted (`clearCorridor`).
+- **Two headlines at once** (p 0.44, 0.62 to 0.74): neighbouring chapters' word windows now meet at the midpoint of
+  the gap; the title has lifted away by p 0.05, before the first chapter comes in.
+- **`?perf`**: fps, worst frame (2 s), long tasks and stalls since the first frame, draw calls, triangles, programs
+  linked (and since the first frame), pixel ratio, canvas size; `window.__showcasePerf.snapshot()` / `.mem()`.

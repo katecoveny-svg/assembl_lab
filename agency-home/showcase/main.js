@@ -3,9 +3,9 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261211r29';
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261212r30';
 
-const V = '20261211r29';
+const V = '20261212r30';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -18,7 +18,11 @@ const reduced = reducedPref && !QS.has('motion') && !motionOK;
 const coarse = matchMedia('(pointer: coarse)').matches;
 const portrait = () => innerWidth / innerHeight < 0.85;
 const phoneUI = () => innerWidth <= 760;
-const LOW = QS.get('quality') === 'low' || (QS.get('quality') !== 'high' && (phoneUI() || (coarse && Math.min(screen.width, screen.height) < 820)));
+// The render path is chosen by the device, not the window: LOW (lighter planting, no shadow map, cave freed when far
+// behind) is for phones and small tablets (touch-first, small screen). A narrow window on a laptop keeps the full path;
+// its layout still follows the window (phoneUI, portrait).
+const LOW = QS.get('quality') === 'low' || (QS.get('quality') !== 'high' && coarse && Math.min(screen.width, screen.height) < 820);
+
 const hasGL = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
 const LIVE = hasGL && !reduced && !QS.has('stills');
 const track = $('track');
@@ -86,7 +90,7 @@ const SPAN = FADE * 2.4;   // how long a chapter's words take to come in (and to
 function heroDOM(c, p) {
   // the title lifts away as the camera moves in: each line at its own rate (parallax), growing, blurring and fading
   const k = sm(ramp(p, 0.002, 0.07)), vh = innerHeight / 100;
-  const o1 = 1 - sm(ramp(p, 0.022, 0.068)), o2 = 1 - sm(ramp(p, 0.012, 0.055)), os = 1 - sm(ramp(p, 0.0, 0.024));
+  const o1 = 1 - sm(ramp(p, 0.018, HERO_OUT)), o2 = 1 - sm(ramp(p, 0.01, HERO_OUT - 0.006)), os = 1 - sm(ramp(p, 0.0, 0.022));
   if (reduced) { css(c.t1, 'none', o1, 0); css(c.t2, 'none', o2, 0); css(c.sub, 'none', os, 0); css(c.acts, 'none', os, 0); }
   else {
     css(c.t1, `translate3d(0, ${(-k * 26 * vh).toFixed(1)}px, 0)`, o1, 0);
@@ -99,8 +103,23 @@ function heroDOM(c, p) {
   c.el.style.pointerEvents = os > 0.6 ? 'auto' : 'none';
   return 0;
 }
+// One chapter's words on screen at a time: each chapter comes in over [inS, a] and goes out over [b, outE]. Where the
+// default windows (SPAN either side) of two neighbouring chapters would overlap, they meet at the midpoint of the gap
+// instead, so the last word of one has gone before the first word of the next appears.
+const HERO_OUT = 0.05;   // the title has lifted away by here (heroDOM)
+function chapterWindows() {
+  const ks = panels.filter((c) => c.el && c.id !== 'cave');
+  ks.forEach((c) => { c.inS = c.a - SPAN; c.outE = c.b >= 1 ? 9 : c.b + SPAN; });
+  if (ks.length) ks[0].inS = Math.max(ks[0].inS, HERO_OUT);
+  for (let i = 1; i < ks.length; i++) {
+    const A = ks[i - 1], B = ks[i];
+    if (A.outE > B.inS) { const m = Math.max(A.b + 0.004, Math.min(B.a - 0.004, (A.b + B.a) / 2)); A.outE = m; B.inS = m; }
+  }
+}
 function kinDOM(c, p) {
-  const kin = sm(ramp(p, c.a - SPAN, c.a)), kout = c.b >= 1 ? 0 : sm(ramp(p, c.b, c.b + SPAN));
+  if (c.inS === undefined) chapterWindows();
+  const kin = sm(ramp(p, c.inS, c.a)), kout = c.b >= 1 ? 0 : sm(ramp(p, c.b, c.outE));
+
   const vis = kin * (1 - kout);
   if (vis < 0.002 && c.o === 0) return 0;
   c.o = vis < 0.002 ? 0 : vis;
@@ -113,15 +132,17 @@ function kinDOM(c, p) {
   }
   // parallax: the label, the lines, the sentence and the link drift at different rates while the chapter is up
   const drift = reduced ? 0 : ((c.a + c.b) / 2 - p) * innerHeight * 5.5;
-  const n = c.words.length, st = Math.min(0.0024, SPAN * 0.5 / Math.max(1, n));
+  const n = c.words.length, DI = c.a - c.inS, DO = c.outE - c.b;
+  const st = Math.min(0.0024, DI * 0.5 / Math.max(1, n)), so = Math.min(0.0017, DO * 0.3 / Math.max(1, n));
   c.words.forEach((w, i) => {
-    const wi = reduced ? kin : sm(ramp(p, c.a - SPAN + i * st, c.a - SPAN * 0.3 + i * st)), wo = c.b >= 1 ? 0 : reduced ? kout : sm(ramp(p, c.b + i * st * 0.7, c.b + SPAN * 0.7 + i * st * 0.7));
+    const wi = reduced ? kin : sm(ramp(p, c.inS + i * st, c.a - DI * 0.3 + i * st)), wo = c.b >= 1 ? 0 : reduced ? kout : sm(ramp(p, c.b + i * so, c.b + DO * 0.7 + i * so));
+
     const y = reduced ? 0 : (1 - wi) * 0.75 - wo * 0.55;
     css(w, `translate3d(0, ${y.toFixed(3)}em, 0) rotate(${reduced ? 0 : ((1 - wi) * 3).toFixed(2)}deg)`, Math.round(wi * (1 - wo) * 1000) / 1000, reduced ? 0 : (1 - wi) * 10 + wo * 9);
   });
   const part = (el, rate, lag) => {
     if (!el) return;
-    const a = sm(ramp(p, c.a - SPAN * (1 - lag), c.a + SPAN * lag * 0.5)), o = a * (1 - kout);
+    const a = sm(ramp(p, c.a - DI * (1 - lag), c.a + DI * lag * 0.5)), o = a * (1 - kout);
     css(el, `translate3d(0, ${(drift * rate + (reduced ? 0 : (1 - a) * 18)).toFixed(1)}px, 0)`, Math.round(o * 1000) / 1000, reduced ? 0 : (1 - a) * 6);
   };
   part(c.k, 0.16, 0.1); part(c.say, -0.05, 0.45); part(c.build, -0.08, 0.55); c.tools.forEach((tEl) => part(tEl, -0.1, 0.65));
@@ -180,9 +201,31 @@ function stillsMode() {
 if (!LIVE) stillsMode();
 else boot().catch((e) => { console.error('showcase: live scene failed, showing stills', e); window.__showcaseErr = String(e && e.stack || e); document.documentElement.classList.remove('live'); stillsMode(); });
 
+// ---------------------------------------------------------------- one GPU program per material, not per instanced mesh
+// three r180's InstanceNode puts the matrices of any InstancedMesh with 1000 or fewer instances in a uniform array named
+// after the node and sized by the count (`NodeBuffer_<id> { mat4 buffer<id>[count] }`), so every such mesh generates its
+// own shader source and links its own program, even when it shares its material with forty others. That was 300 of the
+// homepage's ~420 programs (the planting alone: 151 from two materials), each compiled and linked on first sight mid-scroll.
+// Here every instanced mesh takes three's other path, per-instance vertex attributes, whose shader text is the same for
+// every mesh with the same material, so they share one program. Same matrices, same draw; nothing else changes.
+function shareInstancePrograms(THREE) {
+  const IN = THREE.InstanceNode && THREE.InstanceNode.prototype;
+  if (!IN || IN.__shared) return;
+  const setup = IN.setup;
+  IN.setup = function (builder) {
+    const real = this.instanceMatrix;
+    if (this.instanceMatrixNode !== null || !real || real.count > 1000) return setup.call(this, builder);
+    // setup() reads only count, array and usage; it then wraps the same array as an instanced attribute buffer
+    this.instanceMatrix = { count: 1001, array: real.array, usage: real.usage };
+    try { return setup.call(this, builder); } finally { this.instanceMatrix = real; }
+  };
+  IN.__shared = true;
+}
+
 // ---------------------------------------------------------------- the live world
 async function boot() {
   const THREE = await import('/pavilion/vendor/three.webgpu.min.js');
+  shareInstancePrograms(THREE);
   const [{ createRig }, { buildCave }, { buildInlet, WL, ZC, bankHeight, bankRaw, channelW }, YF, { makeBloom }] = await Promise.all([
     import(`./world/rig.js?v=${V}`), import(`./world/cave.js?v=${V}`), import(`./world/inlet.js?v=${V}`), import(`./world/yacht-finish.js?v=${V}`), import(`./world/garden-bloom.js?v=${V}`)]);
   const GA = await import(`./world/garden-arrival.js?v=${V}`);
@@ -196,14 +239,18 @@ async function boot() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = !LOW;
-  // Cap DPR to 1.5x desktop / 1.0x mobile so phones never hit Safari WebGL VRAM limits
-  let dprScale = 1;
-  const DPR_DAY0 = Math.min(devicePixelRatio || 1, LOW ? 1.0 : 1.5), DPR_NIGHT0 = Math.min(devicePixelRatio || 1, LOW ? 1.15 : 1.75);
-  const dprWant = (night) => Math.max(Math.min(devicePixelRatio || 1, 1.0), (night ? DPR_NIGHT0 : DPR_DAY0) * dprScale);
-  const DPR_DAY = dprWant(false);
-  let dpr = DPR_DAY;
+  // Drawing resolution: the screen's own pixel ratio up to 2, on laptops and phones alike (a 2x screen drawn at 1.15x is
+  // what made the page look soft). The backbuffer is not what ran phones out of memory (an iPhone 15 at 2x is about
+  // 786x1704, ~1.3 MP); textures, shadow maps and render targets are, and those stay lean on the LOW path. If frames run
+  // slow for a sustained stretch (frames that overlap a long task or a stall are not counted), the ratio steps down
+  // (never below 1.5 on laptops or 1.25 on phones unless the screen itself is lower) and steps back up once frames recover.
+  const DPR_MAX = Math.min(devicePixelRatio || 1, 2), DPR_MIN = Math.min(DPR_MAX, LOW ? 1.25 : 1.5);
+  let dpr = DPR_MAX;
   renderer.setPixelRatio(dpr);
   renderer.setSize(innerWidth, innerHeight, false);
+  // programs linked (the readout and the checks): counted on the WebGL 2 context three draws with
+  const PERF = { programs: 0, programsAtReveal: 0, warmMs: 0, revealT: 0, frames: [], stalls: 0, worstStall: 0 };
+  { const gl = renderer.backend && renderer.backend.gl; if (gl && gl.createProgram) { const cp = gl.createProgram.bind(gl); gl.createProgram = () => { PERF.programs++; return cp(); }; } }
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x000000);
@@ -230,6 +277,21 @@ async function boot() {
   const arrival = GA.buildArrivalGround({ rig, low: LOW, stone: inlet.stone, stoneBuilders: inlet.stoneBuilders, bankRaw });
   scene.add(arrival.ground);
   const toWorld = (v) => new THREE.Vector3(-v.x, v.y + WL, ZC - v.z);
+  // the daylight at the mouth, seen from deep in the cave: a soft halo over the opening and its reflection. The opening
+  // read as a hard white cut-out (p 0 to 0.08) once the bloom pass was removed (11 Dec, for the cave-mouth stall); a
+  // pre-blurred additive sprite gives the glow back with no extra render pass.
+  const mouthGlow = (() => {
+    const { uv, length, smoothstep, pow, uniform } = THREE.TSL;
+    const k = uniform(0), col = uniform(new THREE.Color(1, 1, 1));
+    const make = (y, sx, sy, gain) => {
+      const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false });
+      m.colorNode = col; m.opacityNode = pow(smoothstep(1.0, 0.0, length(uv().sub(0.5)).mul(2.0)), 2.4).mul(k).mul(gain);
+      const sp = new THREE.Sprite(m); sp.position.copy(toWorld(new THREE.Vector3(0, y, 8.6))); sp.scale.set(sx, sy, 1); sp.renderOrder = 6; sp.name = 'cave-mouth-glow';
+      scene.add(sp); return sp;
+    };
+    return { k, col, a: make(2.4, 22, 14, 1), b: make(-2.2, 20, 9, 0.38) };
+  })();
+
   const toCave = (v, out) => out.set(-v.x, v.y - WL, ZC - v.z);
 
   // ---- phones: free and rebuild the cave interior (rock, stalactites, glow-worms, threads, beads and their mirror)
@@ -269,23 +331,24 @@ async function boot() {
     return out;
   };
   let pathCache = null;
-  function buildPath() {
-    const P = portrait(), keys = [];
+  function buildPath() { pathCache = pathFor(portrait()); }
+  function pathFor(P) {
+    const keys = [];
     for (const [p, pos, look] of caveKeys(P ? 0.36 : 0.2)) keys.push({ p, pos, look, fov: P ? 74 : 58 });
     for (const [p, pos, look, fl, fp, por] of OUT_KEYS) keys.push({ p, pos: new THREE.Vector3(...(P && por ? por[0] : pos)), look: new THREE.Vector3(...(P && por ? por[1] : look)), fov: P ? fp : fl });
-    pathCache = { keys, pos: new THREE.CatmullRomCurve3(keys.map((k) => k.pos), false, 'centripetal'), look: new THREE.CatmullRomCurve3(keys.map((k) => k.look), false, 'centripetal') };
+    return { P, keys, pos: new THREE.CatmullRomCurve3(keys.map((k) => k.pos), false, 'centripetal'), look: new THREE.CatmullRomCurve3(keys.map((k) => k.look), false, 'centripetal') };
   }
   buildPath();
   const pose = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 58 }, gardenLookP = new THREE.Vector3(-4.6, 0.5, 15.0);
-  function poseAt(p, out = pose) {
-    const K = pathCache.keys, n = K.length;
+  function poseAt(p, out = pose, path = pathCache) {
+    const K = path.keys, n = K.length, P = path.P;
     let idx = n - 1;
     if (p <= K[0].p) idx = 0;
     else for (let i = 1; i < n; i++) if (p <= K[i].p) { idx = i - 1 + (p - K[i - 1].p) / (K[i].p - K[i - 1].p); break; }
     const u = idx / (n - 1);
-    pathCache.pos.getPoint(u, out.pos); pathCache.look.getPoint(u, out.look);
-    if (portrait()) { const bw = sm(ramp(p, 0.14, 0.17)) * (1 - sm(ramp(p, 0.29, 0.325))); if (bw > 0) { out.pos.x -= 2.6 * bw; out.look.x -= 7.5 * bw; } }
-    if (portrait()) { const gp = sm(ramp(p, 0.335, 0.37)) * (1 - sm(ramp(p, 0.41, 0.44))); if (gp > 0) out.look.lerp(gardenLookP, gp * 0.6); }
+    path.pos.getPoint(u, out.pos); path.look.getPoint(u, out.look);
+    if (P) { const bw = sm(ramp(p, 0.14, 0.17)) * (1 - sm(ramp(p, 0.29, 0.325))); if (bw > 0) { out.pos.x -= 2.6 * bw; out.look.x -= 7.5 * bw; } }
+    if (P) { const gp = sm(ramp(p, 0.335, 0.37)) * (1 - sm(ramp(p, 0.41, 0.44))); if (gp > 0) out.look.lerp(gardenLookP, gp * 0.6); }
     const i0 = Math.floor(idx), f = sm(idx - i0), i1 = Math.min(n - 1, i0 + 1);
     out.fov = K[i0].fov + (K[i1].fov - K[i0].fov) * f;
     return out;
@@ -353,6 +416,29 @@ async function boot() {
     P.syncInstances();
     stats.bankPlants = Object.values(spots).reduce((a, b) => a + b.length, 0);
   }
+  // The camera's path is kept clear of planting: any plant whose bounds the eye would pass through (landscape or
+  // portrait path, the whole journey after the cave) is not planted. At the build vantage (p 0.47 to 0.6) the eye stood
+  // inside a garden tree, so the frame filled with giant red and yellow leaves (p 0.5) or went blank (p 0.56).
+  function clearCorridor() {
+    const eye = [], tmp = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 0 };
+    for (const P of [false, true]) { const path = pathFor(P); for (let p = 0.12; p <= 0.9; p += 0.0015) { poseAt(p, tmp, path); eye.push(tmp.pos.clone()); } }
+    const m4 = new THREE.Matrix4(), box = new THREE.Box3(), zero = new THREE.Matrix4().makeScale(0, 0, 0), M = 0.35;
+    let cut = 0;
+    H.gardenGroup.updateMatrixWorld(true);
+    H.gardenGroup.traverse((o) => {
+      if (!o.isInstancedMesh || !o.count) return;
+      const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
+      let dirty = false;
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, m4); box.copy(g.boundingBox).applyMatrix4(m4).applyMatrix4(o.matrixWorld);
+        if (box.isEmpty() || box.max.y < 1.0) continue;   // ground covers and low plants sit below the eye
+        box.expandByScalar(M);
+        if (eye.some((e) => box.containsPoint(e))) { o.setMatrixAt(i, zero); dirty = true; cut++; }
+      }
+      if (dirty) o.instanceMatrix.needsUpdate = true;
+    });
+    stats.corridorCut = cut;
+  }
   async function loadHouse() {
     if (houseState !== 'idle') return; houseState = 'loading';
     const t0 = performance.now();
@@ -374,6 +460,7 @@ async function boot() {
     await yieldTo('garden arrival planting');
     stats.arrival = GA.plantArrival({ group: H.gardenGroup, groundFn: H.groundHeight, rig, low: LOW });
     H.gardenGroup.traverse((o) => { if (o.isInstancedMesh && /^sandbox-/.test(o.name)) arrivalMeshes.push(o); });
+    await yieldTo('camera corridor'); clearCorridor();
     await yieldTo('planting budget');
     bloom = await makeBloom(H.gardenGroup, { width: 7, inGarden: (x, z) => z < 27.5, low: true, yieldTo });
     // Skip compileAsync: on WebGL2 (forceWebGL: true) it runs synchronously on the main thread and stalls scroll
@@ -520,6 +607,8 @@ async function boot() {
     if (LOW && !cave.freed && p > 0.5) freeCave();
     else if (LOW && cave.freed && p < 0.42) rebuildCave();
     cave.mirror.visible = p < 0.16;
+    mouthGlow.k.value = 0.5 * (1 - sm(ramp(p, 0.07, 0.115))); mouthGlow.col.value.copy(rig.cur.haze);
+    mouthGlow.a.visible = mouthGlow.b.visible = p < 0.12;
     cave.real.visible = p < 0.24;
     toCave(camera.position, camLocal); cave.U.cam.value.copy(camLocal);
     cave.U.day.value.copy(rig.cur.haze).multiplyScalar(1.15);
@@ -562,21 +651,32 @@ async function boot() {
     if (skyState === 'idle' && houseState === 'ready' && (p > 0.42 || CAPTURE)) loadSky();
     if (sky) sky.update(p, camera, rig, { dpr, flying });
 
-    const want = dprWant(p > 0.8);
-    if (want !== dpr) { dpr = want; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); }
-
     renderer.render(scene, camera);
     stats.frames++;
-    if (QS.has('stats')) { stats.calls = renderer.info.render.calls; stats.triangles = renderer.info.render.triangles; stats.points = renderer.info.render.points; }
-    if (!firstFrame) { firstFrame = true; window.__showcaseFirstFrameT = performance.now(); requestAnimationFrame(() => document.documentElement.classList.add('live')); }
+    if (QS.has('stats') || PERF.on) { stats.calls = renderer.info.render.calls; stats.triangles = renderer.info.render.triangles; stats.points = renderer.info.render.points; }
+    if (!firstFrame) { firstFrame = true; window.__showcaseFirstFrameT = PERF.revealT = performance.now(); PERF.programsAtReveal = PERF.programs; requestAnimationFrame(() => document.documentElement.classList.add('live')); }
   }
 
-  let queued = false; const perf = { n: 0, t: 0 };
+  let queued = false; const perf = { n: 0, t: 0, good: 0 };
+  function setDpr(v) { if (v === dpr) return; dpr = v; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); stats.dpr = dpr; }
   function tick(now) {
     queued = false;
-    const dt = Math.min(0.1, Math.max(0.001, (now - lastT) / 1000)); lastT = now;
-    // slow frames: step the drawing resolution down (measured over 90 frames, after the first two seconds)
-    if (now > 2000 && dprScale > 0.66) { perf.n++; perf.t += dt; if (perf.n >= 90) { if (perf.t / perf.n > 0.027) { dprScale = Math.max(0.66, dprScale - 0.17); stats.dprScale = dprScale; } perf.n = 0; perf.t = 0; } }
+    const raw = now - lastT, dt = Math.min(0.1, Math.max(0.001, raw / 1000)); lastT = now;
+    if (raw > 100) { PERF.stalls++; PERF.worstStall = Math.max(PERF.worstStall, Math.round(raw)); }
+    PERF.frames.push([now, raw]); while (PERF.frames.length && PERF.frames[0][0] < now - 2000) PERF.frames.shift();
+    // sustained slow frames step the drawing resolution down a notch; frames that overlap a long task or a stall
+    // (anything over 100 ms, or within half a second of a long task) do not count; good stretches step it back up
+    const lastLong = LONG.length ? LONG[LONG.length - 1].t + LONG[LONG.length - 1].ms : -1e9;
+    if (now - PERF.revealT > 1500 && raw < 100 && now - lastLong > 500) {
+      perf.n++; perf.t += raw;
+      if (perf.n >= 90) {
+        const avg = perf.t / perf.n;
+        if (avg > 30 && dpr > DPR_MIN) { setDpr(Math.max(DPR_MIN, Math.round((dpr - 0.25) * 100) / 100)); perf.good = 0; }
+        else if (avg < 19 && dpr < DPR_MAX) { if (++perf.good >= 3) { setDpr(Math.min(DPR_MAX, Math.round((dpr + 0.25) * 100) / 100)); perf.good = 0; } }
+        else perf.good = 0;
+        perf.n = 0; perf.t = 0;
+      }
+    }
     const target = scrollY;
     ys = reduced || CAPTURE ? target : ys + (target - ys) * (1 - Math.exp(-12 * dt));
     if (Math.abs(target - ys) < 0.4) ys = target;
@@ -589,6 +689,47 @@ async function boot() {
   addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, false); buildPath(); request(); });
   addEventListener('scroll', request, { passive: true });
   document.addEventListener('visibilitychange', request);
+
+  // ---- the performance readout (?perf), also window.__showcasePerf for checks and screenshots on Kate's own devices
+  PERF.on = QS.has('perf');
+  const perfSnap = () => {
+    const now = performance.now(), fr = PERF.frames.filter(([t]) => t > now - 2000);
+    const fps = fr.length > 1 ? (fr.length - 1) / ((fr[fr.length - 1][0] - fr[0][0]) / 1000) : 0;
+    const after = LONG.filter((l) => PERF.revealT && l.t >= PERF.revealT);
+    const cv = renderer.domElement;
+    return { ready: firstFrame, quality: LOW ? 'low' : 'high', fps: Math.round(fps), worstFrameMs: Math.round(Math.max(0, ...fr.slice(1).map((f) => f[1]))),
+      longTasks: after.length, longestTaskMs: Math.max(0, ...after.map((l) => l.ms)), stalls: PERF.stalls, worstStallMs: PERF.worstStall,
+      drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles, points: renderer.info.render.points,
+      programs: PERF.programs, programsAfterFirstFrame: firstFrame ? PERF.programs - PERF.programsAtReveal : 0, firstFrameMs: Math.round(PERF.revealT),
+      dpr, screenDpr: devicePixelRatio, canvas: `${cv.width}x${cv.height}`, css: `${innerWidth}x${innerHeight}`, p: +clamp(ys / trackMax()).toFixed(3), progress: PERF.progress };
+  };
+  // estimated GPU memory (MB): textures (with mips), vertex and index buffers, the shadow map and the drawing buffer
+  function memEstimate() {
+    const tex = new Set(), geo = new Set();
+    const addTex = (t) => { if (t && t.isTexture) tex.add(t); };
+    scene.traverse((o) => { if (o.geometry) geo.add(o.geometry); for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) addTex(v); });
+    addTex(scene.environment);
+    let tb = 0; const top = [];
+    for (const t of tex) { const im = t.image; const w = (im && (im.width || im.videoWidth)) || 0, h = (im && (im.height || im.videoHeight)) || 0; const bpp = t.type === THREE.FloatType ? 16 : t.type === THREE.HalfFloatType ? 8 : 4; const b = w * h * bpp * (t.generateMipmaps !== false ? 1.33 : 1); tb += b; top.push([Math.round(b / 1048576), `${w}x${h}`, (im && im.constructor && im.constructor.name) || '?', t.isDataTexture ? 'data' : '']); }
+    top.sort((a, b) => b[0] - a[0]);
+    let gb = 0; const seen = new Set();
+    for (const g of geo) { for (const a of [...Object.values(g.attributes), g.index].filter(Boolean)) { const arr = a.array || (a.data && a.data.array); if (arr && !seen.has(arr)) { seen.add(arr); gb += arr.byteLength; } } }
+    scene.traverse((o) => { if (o.isInstancedMesh && !seen.has(o.instanceMatrix.array)) { seen.add(o.instanceMatrix.array); gb += o.instanceMatrix.array.byteLength; } });
+    const cv = renderer.domElement, px = cv.width * cv.height, fb = px * (4 + 4) * 4 + px * 4;   // 4x MSAA colour + depth, resolved colour
+    const sh = renderer.shadowMap.enabled ? 2048 * 2048 * 4 : 0;
+    const mb = (x) => Math.round(x / 1048576);
+    return { texturesMB: mb(tb), textures: tex.size, buffersMB: mb(gb), shadowMB: mb(sh), drawingBufferMB: mb(fb), totalMB: mb(tb + gb + sh + fb), topTextures: top.slice(0, 8) };
+  }
+  window.__showcasePerf = { get ready() { return firstFrame; }, snapshot: perfSnap, stats, mem: memEstimate };
+  if (PERF.on) {
+    const box = document.createElement('pre'); box.className = 'perf-box mono'; document.body.appendChild(box);
+    setInterval(() => {
+      const s = perfSnap();
+      box.textContent = s.ready
+        ? `${s.fps} fps · worst ${s.worstFrameMs} ms (2 s)\nlong tasks ${s.longTasks} · longest ${s.longestTaskMs} ms · stalls ${s.stalls}\ncalls ${s.drawCalls} · tris ${(s.triangles / 1e6).toFixed(2)} M\nprograms ${s.programs} (+${s.programsAfterFirstFrame} since first frame)\ndpr ${s.dpr} of ${s.screenDpr} · ${s.canvas} · ${s.quality}\nfirst frame ${s.firstFrameMs} ms · p ${s.p}`
+        : `starting · programs ${s.programs}`;
+    }, 250);
+  }
 
   // capture harness (?capture): the page renders only when asked, at an exact scroll position
   if (CAPTURE) {
@@ -603,6 +744,8 @@ async function boot() {
       },
       async loadAll() { await loadHouse(); await loadSky(); return { house: houseState, sky: skyState, houseMs: stats.houseMs, bloom: stats.bloom }; },
       stats,
+      mem: () => memEstimate(),
+      _dbg: { renderer, scene, camera, THREE, get H() { return H; } },
       // frame budget at this position: draw calls (objects passing three's frustum test) and the triangles and sprites
       // those draws hand the GPU (instanced meshes count every instance)
       budget() {
