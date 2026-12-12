@@ -824,8 +824,8 @@ async function boot() {
     rig.set(t); rig.apply(scene, renderer, expMul(p));
     // deep in the cave the far mouth is a soft glow, not a picture: the outside is fogged until the punt nears the lip
     if (p < 0.125) {
-      scene.fog.density = rig.cur.fogD + (0.011 - rig.cur.fogD) * (1 - sm(ramp(p, 0.06, 0.125)));
-      scene.fog.color.lerp(DAYGLOW, (1 - sm(ramp(p, 0.085, 0.125))) * 0.4);
+      scene.fog.density = rig.cur.fogD + (0.0045 - rig.cur.fogD) * (1 - sm(ramp(p, 0.06, 0.125)));
+      scene.fog.color.lerp(DAYGLOW, (1 - sm(ramp(p, 0.085, 0.125))) * 0.18);
     }
     // Keep sky/fog background until the house sky dome is visible (never flash a black sky outside the cave mouth)
     const inFlightVoid = flying && p > 0.918;
@@ -838,7 +838,7 @@ async function boot() {
     if (LOW && !warm && !cave.freed && !cave.pending && p > 0.5) freeCave();
     else if (LOW && !warm && cave.freed && p < 0.47) rebuildCaveAhead();
     cave.mirror.visible = p < 0.16;
-    mouthGlow.k.value = 0.5 * (1 - sm(ramp(p, 0.07, 0.115))); mouthGlow.col.value.copy(rig.cur.haze);
+    mouthGlow.k.value = 0.26 * (1 - sm(ramp(p, 0.07, 0.115))); mouthGlow.col.value.copy(rig.cur.haze);
     mouthGlow.a.visible = mouthGlow.b.visible = p < 0.12;
     cave.real.visible = p < 0.24;
     if (cave.pending || cave.freed) cave.real.visible = cave.mirror.visible = false;

@@ -162,6 +162,16 @@ export function buildCave({ low = false, tex = null } = {}) {
         }
       }
     }
+    const NR = low ? 7000 : 16000;
+    for (let made = 0, g3 = 0; made < NR && g3 < NR * 30; g3++) {
+      const s = 0.06 + rnd() * 0.62, th = Math.PI / 2 + (rnd() - 0.5) * 2.5;
+      const F = frame(s), p = surface(s, th, F);
+      if (p.y < 1.4) continue;
+      const field = fbm(p.x * 0.35, p.y * 0.35, p.z * 0.35, 3) + 0.25 * fbm(p.x * 1.4, p.y * 1.4, p.z * 1.4, 2);
+      if (field < -0.02 + rnd() * 0.18) continue;
+      const inward = new THREE.Vector3(F.c.x, p.y - 0.5, F.c.z).sub(p).normalize(); p.addScaledVector(inward, 0.04);
+      P.push(p.x, p.y, p.z); A.push(0.22 + 0.7 * Math.pow(rnd(), 2.2), rnd(), rnd(), s); placed++; made++;
+    }
     const NS1 = Math.floor(N * 0.25);
     for (let n = 0, g2 = 0; n < NS1 && g2 < NS1 * 20; g2++) {
       const s = 0.05 + rnd() * 0.94; if (rnd() > 0.42 + grotto(s)) continue;
@@ -218,9 +228,9 @@ export function buildCave({ low = false, tex = null } = {}) {
     const Lg = normalize(cen.xyz.sub(P)), dg = length(cen.xyz.sub(P));
     const diff = max(dot(n, Lg), 0.0).mul(0.75).add(max(n.y.negate(), 0.0).mul(0.25));
     // a whisper of fill from the whole roof (so silhouettes exist), then each patch lit by its own colony
-    let col = lime.mul(U.glow).mul(diff).mul(glow).mul(float(0.006).div(dg.mul(0.085).add(1.0)));
+    let col = lime.mul(U.glow).mul(diff).mul(glow).mul(float(0.014).div(dg.mul(0.085).add(1.0)));
     const self = lumA.mul(lumA);
-    col = col.add(lime.mul(U.glow).mul(self).mul(max(dot(n, V), 0.0).mul(0.6).add(0.4)).mul(0.11));
+    col = col.add(lime.mul(U.glow).mul(self).mul(max(dot(n, V), 0.0).mul(0.6).add(0.4)).mul(0.20));
     // wet limestone: glints of the colony's light on the damp skin, strongest at grazing angles
     const Hh = normalize(Lg.add(V));
     const sp = pow(max(dot(n, Hh), 0.0), mix(30.0, 180.0, wet));
@@ -257,15 +267,15 @@ export function buildCave({ low = false, tex = null } = {}) {
     m.positionNode = ip.add(rip);
     const wpos = mirror ? ip.add(rip).mul(vec3(1, -1, 1)) : ip;
     const d = max(length(wpos.sub(U.cam)), 0.05);
-    const sz0 = U.px.mul(20.0).div(d), sz = min(sz0, U.cap);
-    m.sizeNode = max(sz, 2.8).div(U.dpr);        // sizes worked in device px (as main.js); the node wants CSS px
+    const sz0 = U.px.mul(9.0).div(d), sz = min(sz0, U.cap.mul(0.55));
+    m.sizeNode = max(sz, 3.0).div(U.dpr);        // sizes worked in device px (as main.js); the node wants CSS px
     const br = sin(time.mul(ia.y.mul(1.8).add(1.4)).add(ia.y.mul(47.0)).add(ia.z.mul(19.0))).mul(0.38).add(0.76);
     const spark = pow(sin(time.mul(ia.z.mul(3.4).add(2.2)).add(ia.y.mul(91.0))).mul(0.5).add(0.5), 5.0).mul(0.75);
     let vB = ia.x.mul(br.add(spark)).mul(exp(d.mul(-0.026))).mul(smoothstep(0.5, 2.0, d)).mul(mix(0.55, 1.0, smoothstep(3.0, 10.0, d))).mul(min(1.0, pow(U.cap.div(sz0), 1.2)));
-    vB = clamp(vB, 0.0, 4.5).mul(min(1.0, sz.mul(sz).div(2.56))).mul(clamp(sz.div(2.2), 0.3, 1.0));
+    vB = clamp(vB, 0.0, 4.5).mul(clamp(sz.div(1.6), 0.55, 1.0));
     m.colorNode = Fn(() => {
       const c = uv().mul(2.0).sub(1.0), r2 = dot(c, c);
-      const core = exp(r2.mul(-11.0)), halo = exp(r2.mul(-2.8)).mul(0.28);
+      const core = exp(r2.mul(-14.0)), halo = exp(r2.mul(-3.4)).mul(0.22);
       const col = mix(U.glow, vec3(0.78, 0.99, 1.0), core.mul(0.48));
       return min(col.mul(core.mul(19.0).add(halo.mul(4.6))).mul(vB), vec3(5.6)).mul(smoothstep(1.0, 0.78, r2)).mul(U.fade).mul(U.gain).mul(mirror ? 0.72 : 1.0);
     })();
