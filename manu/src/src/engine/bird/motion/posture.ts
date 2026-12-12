@@ -25,8 +25,11 @@ export class PostureLayer implements Layer {
   update(m: Mind, p: Pose) {
     this.a = damp(this.a, m.arousal, 2.5, m.dt);
     const a = this.a;
-    p.fluff += lerp(0.2, -0.06, a);
-    p.headShift.y += lerp(-0.032, 0.03, a);
+    // (a calm bird sleeks down a little less than an alert one, but resting fluff of 0.2 rad
+    // puffed every perched bird into a ball; real birds at rest in daylight sit sleek)
+    p.fluff += lerp(0.06, -0.06, a);
+    // (a calm bird draws its head in a little; -0.032 sank small heads into the shoulders)
+    p.headShift.y += lerp(-0.012, 0.03, a);
     p.headShift.z += lerp(-0.014, 0.012, a);
     p.bodyPitch += lerp(-0.04, 0.05, a);
     p.bodyShift.y += lerp(-0.012, 0.008, a);

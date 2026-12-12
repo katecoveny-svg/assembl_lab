@@ -392,7 +392,10 @@ export function createSolver(rig: Rig, uniforms: PlumageUniforms): Solver {
     e.set(-p.tailPitch, p.tailYaw, p.tailRoll, 'YXZ');
     bones.tail.quaternion.copy(rest.tail.quat).multiply(qA.setFromEuler(e));
     const fan = lerp(species.tail.restFan, species.tail.maxFan, clamp(p.tailFan, -0.5, 1)) * DEG;
-    for (const r of rig.rectrices) r.bone.quaternion.setFromAxisAngle(Y, r.k * fan);
+    // keep each rectrix's rest roll (the closed tail's shallow roof): setting the fan alone flattened
+    // every tail into a sheet that read as a needle from the side. Spreading the tail flattens the roof.
+    const flat = 1 - smoothstep(0, 1, clamp(p.tailFan, 0, 1));
+    for (const r of rig.rectrices) r.bone.quaternion.setFromAxisAngle(Y, r.k * fan).multiply(qB.setFromAxisAngle(Z, r.roll * flat));
 
     // --- wings ------------------------------------------------------------------
     for (const s of SIDES) {

@@ -176,6 +176,11 @@ export function createBird(options: BirdOptions = {}): BirdHandle {
     // (feathers can lift over anything else it is doing: no busy check)
     ruffle: (kind, amount) => ruffle.trigger(mind, kind, amount),
     update(dt) {
+      // a frame time from requestAnimationFrame can come out negative (its timestamp is the
+      // frame's start, earlier than a performance.now() read after a long shader compile); a
+      // negative or huge step made the damped posture explode and the bird flew off its legs
+      // for ten seconds on first load. Never step backwards, never more than 1/20 s.
+      dt = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 0.05) : 0;
       root.updateWorldMatrix(true, false);
       inv.copy(root.matrixWorld).invert();
       mind.attention = attention ? local.copy(attention).applyMatrix4(inv) : null;
