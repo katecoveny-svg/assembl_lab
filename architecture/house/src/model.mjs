@@ -1,3 +1,4 @@
+import {platformArea} from './platform.mjs'
 import {priceRows,boards} from './products.mjs'
 export const coastal=s=>s.type==='Coastal house'
 export const types={'Coastal house':[14,8,3.15,3.6],'Waiheke Pavilion':[12,7,3.25,2.5],'Waiheke Tent House':[7.6,10.8,7.9,5.2]}
@@ -44,6 +45,6 @@ export function geometry(s){
 export function measures(s){
   const g=geometry(s)
   return [['floor','Ground floor','m²',s.length*s.width],...(g.loft?[['loft','Loft platform','m²',g.loft]]:[]),
-    [boards[s.board]?'frameOnly':'deck',boards[s.board]?'Deck excluding boards':'Deck','m²',g.deckWidth*g.deck],...priceRows(s,g.deckWidth),[s.cladding,s.cladding,'m²',g.walls],
+    [boards[s.board]?'frameOnly':'deck',boards[s.board]?'Deck excluding boards':'Deck','m²',tent(s)?platformArea(g.deckWidth,g.deck):g.deckWidth*g.deck],...priceRows(s,g.deckWidth),[s.cladding,s.cladding,'m²',g.walls],
     ['glass','Glazed frontage','m²',g.glazing],[s.roof,s.roof,'m²',g.roofArea]]
 }

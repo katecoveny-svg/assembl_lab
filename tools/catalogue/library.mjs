@@ -34,7 +34,7 @@ function picture(t, { eager = false, alt = t.alt, cls = '', sizes = '100vw', por
 
 /** The small tile: the Everything list's thumbnail (poster, and the loop on hover or focus). */
 export function tile(t) {
-  const img = picture(t, { alt: '', sizes: '136px', portrait: false });
+  const img = picture(t, { alt: '', sizes: '(max-width: 700px) 94vw, (max-width: 1100px) 46vw, 31vw', portrait: false });
   const vid = t.loop ? `<video data-loop data-hover-only="1" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture>${t.loop.webm ? `<source data-src="${t.loop.webm}" type="video/webm">` : ''}<source data-src="${t.loop.mp4}" type="video/mp4"></video>` : '';
   return `<div class="lib-tile">${img}${vid}</div>`;
 }
@@ -53,8 +53,8 @@ export function nav(data, { here = 'home' } = {}) {
   return `<header class="lib-nav" data-lib-nav>
   <div class="lib-nav__in">
     <a class="lib-word" href="/" aria-label="assembl lab, the library">assembl<span class="lib-dot">.</span><span class="lib-word__lab">lab</span></a>
-    <button class="lib-menu-btn" type="button" aria-expanded="false" aria-controls="lib-shelves">Shelves</button>
-    <nav class="lib-shelves" id="lib-shelves" aria-label="Shelves">${shelves}<a href="${here === 'home' ? '#everything' : '/catalogue/'}">Everything</a><a class="lib-out" href="https://www.assembl.co.nz/">assembl.co.nz<span aria-hidden="true">&nbsp;↗</span></a></nav>
+    <button class="lib-menu-btn" type="button" aria-expanded="false" aria-controls="lib-shelves">Browse</button>
+    <nav class="lib-shelves" id="lib-shelves" aria-label="Categories">${shelves}<a href="${here === 'home' ? '#everything' : '/catalogue/'}">All tools</a><a class="lib-out" href="https://www.assembl.co.nz/">assembl.co.nz<span aria-hidden="true">&nbsp;↗</span></a></nav>
   </div>
 </header>`;
 }
@@ -105,8 +105,8 @@ export function everything(data, { heading = 'h2', archiveLink = true } = {}) {
   const groups = data.groups.filter((g) => list.some((t) => t.group === g.id));
   const chips = [['all', 'All'], ...groups.map((g) => [g.id, g.short || g.name])].map(([id, label], i) => `<button class="lib-chip" type="button" data-filter="${id}" aria-pressed="${i === 0}">${esc(label)}</button>`).join('');
   return `<section class="lib-all" id="everything" aria-labelledby="everything-h" data-index>
-  <${heading} class="lib-all__h" id="everything-h">Everything</${heading}>
-  <p class="lib-all__p"><span data-count>${list.length} tools</span>, and what is inside each. Search by name, place or what it does.</p>
+  <${heading} class="lib-all__h" id="everything-h">Explore the lab</${heading}>
+  <p class="lib-all__p" data-count aria-live="polite">${list.length} tools</p>
   <div class="lib-all__tools">
     <label class="lib-search"><span class="lib-sr">Search the tools</span><input type="search" placeholder="Search: garden, birds, tides…" autocomplete="off"></label>
     <div class="lib-filters" role="group" aria-label="Show">${chips}</div>
@@ -161,18 +161,22 @@ const head = ({ title, desc, canonical, preload = [] }) => `<!doctype html>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
 ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href="${t.poster}"${t.widths?.length ? ` imagesrcset="${lsrc(t)}" imagesizes="${t.side ? '64vw' : '100vw'}"` : ''} media="(min-aspect-ratio: 4/5)">`).join('\n')}
   <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
-  <link rel="stylesheet" href="/lab/ui/library.css">
-  <script src="/lab/ui/library.js" defer></script>
+  <link rel="stylesheet" href="/lab/ui/library.css?v=gallery2">
+  <script src="/lab/ui/library.js?v=gallery2" defer></script>
 </head>`;
 
 export function homePage(data) {
-  const open = data.tools.find((t) => t.featured === 1) || entries(data)[0];
+  const open = data.tools.find((t) => t.slug === 'yacht') || entries(data)[0];
   return `${head({ title: 'assembl lab | Working 3D tools you can open in your browser', desc: data.description, canonical: 'https://lab.assembl.co.nz/', preload: [open] })}
 <body class="lib">
   <a class="lib-skip" href="#everything">Skip to the list of tools</a>
 ${nav(data, { here: 'home' })}
 <main id="main">
-${shelves(data)}
+<a class="lab-cover" href="${open.url}">
+  ${picture(open, { eager: true })}
+  <div><h1>${esc(open.title)}</h1><span>Configure your boat ↗</span></div>
+</a>
+<div class="lab-targets" aria-hidden="true">${data.groups.map(g => `<span id="shelf-${g.id}"></span>${g.alias ? `<span id="${g.alias}"></span>` : ''}`).join('')}</div>
 ${everything(data)}
 </main>
 ${close(data)}

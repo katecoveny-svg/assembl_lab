@@ -4,18 +4,37 @@ import {initial,measures} from './model.mjs'
 
 function panel(tab,s,{field,action,note,update,view}){
   if(tab==='Yacht'){
-    note('Aotearoa 64 · sport cruiser concept')
-    field('hull','Gelcoat',['Titanium','Midnight','Porcelain','Harbour blue','Graphite','Sea mist'])
+    note('Bay of Islands · illustrative anchorage')
+    field('style','Superstructure',['Sport cruiser','Open express','Flybridge'],style=>{
+      update({style,cut:false})
+      view('Exterior')
+    })
+    field('hull','Gelcoat',['Titanium','Midnight','Porcelain','Harbour blue','Graphite','Sea mist','Kauri bronze','Deep jade','Pacific pearl'])
     field('stripe','Boot stripe',['Champagne','Ink','Silver','Copper'])
     field('deck','Deck',['Teak','Silvered teak'])
     field('light','Light',['Afternoon','Sunset','Blue hour'])
     field('sea','Water',['Calm','Breeze','Chop'])
+    const market=document.createElement('a')
+    market.href='https://www.alexandermarinenz.co.nz/boats/2016-Elite-Marine-20m-MidPilothouseSkylounge-Motor-Yacht/'
+    market.target='_blank'
+    market.rel='noopener noreferrer'
+    market.textContent='2016 Elite Marine 20 m · Alexander Marine ↗'
+    document.getElementById('tools').append(market)
+    note('Separate brokerage listing · NZ$2,750,000 asking · 13 Dec 2026. Confirm GST and availability. This configurator concept requires a builder quote.')
+    field('fenders','Wilco Mega fenders',[0,12,1],fenders=>update({fenders,rates:{...s.rates,fender:s.rates.fender??277.39}},false))
+    note('Optional supply · 35 × 110 cm · NZ$319 each incl GST at standard retail. Confirm fit with dealer.')
+    const source=document.createElement('a')
+    source.href='https://www.smartmarine.co.nz/products/category/196/fenders-portable'
+    source.target='_blank'
+    source.rel='noopener noreferrer'
+    source.textContent='Smart Marine · 8037291 · 13 Dec 2026 ↗'
+    document.getElementById('tools').append(source)
     action(s.open?'Fold terraces':'Open terraces',()=>{update({open:!s.open});view('Stern')})
   }else if(tab==='Interior'){
     field('fabric','Squabs',['Oyster','Saddle','Sage','Marine'])
     field('trim','Joinery',['Walnut','Oak'])
     field('glass','Glazing',['Smoke','Azure'])
-    action(s.cut?'Replace roof':'Lift roof',()=>{update({cut:!s.cut});view(s.cut?'Exterior':'Above')})
+    if(s.style!=='Open express')action(s.cut?'Replace roof':'Lift roof',()=>{update({cut:!s.cut});view(s.cut?'Exterior':'Above')})
     action('Enter saloon',()=>view('Saloon'))
   }else{
     field('length','Hull length · m',[19,23,.1])
@@ -25,4 +44,7 @@ function panel(tab,s,{field,action,note,update,view}){
     note('Water is simulated. This study does not assess stability or performance.')
   }
 }
-await run({initial,draw:createYacht(),panel,views,measures,cta:'Edit yacht',tabs:['Yacht','Interior','Dimensions','Costs']})
+const requested=new URLSearchParams(location.search).get('view')?.toLowerCase()
+const first=views.find(name=>name.toLowerCase()===requested)
+const order=first?[first,...views.filter(v=>v!==first)]:views
+await run({initial,draw:createYacht(),panel,views:order,measures,cta:'Edit yacht',tabs:['Yacht','Interior','Dimensions','Costs']})

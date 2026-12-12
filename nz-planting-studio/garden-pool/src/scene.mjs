@@ -104,7 +104,7 @@ export function garden(canvas) {
     }
     flat(ground,lawn,0,0,0)
     const stone=finish(s.stone==='Limestone'?'#dfdfd7':'#989895')
-    const liner=finish('#50bac7')
+    const liner=finish(({Porcelain:'#f2f1db',Basalt:'#365361',Cobalt:'#407ad1'})[s.lining]??'#50bac7')
     flat(shape,liner,s.x,-s.depth-.055,s.z)
     ring.forEach(([x,z],i)=>{
       const [u,v]=ring[(i+1)%ring.length], w=Math.hypot(x-u,z-v)

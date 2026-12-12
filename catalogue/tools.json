@@ -52,6 +52,110 @@
  ],
  "tools": [
   {
+   "slug": "house",
+   "title": "Waiheke Tent House",
+   "promise": "Walk the rooms, specify the deck and place the house on a parcel.",
+   "group": "architecture",
+   "url": "/architecture/house/?house=tent",
+   "also": [
+    {
+     "label": "Coastal house",
+     "url": "/architecture/house/?house=coastal"
+    },
+    {
+     "label": "Kitchen finishes",
+     "url": "/architecture/house/?view=kitchen"
+    }
+   ],
+   "place": "bl",
+   "ink": "light",
+   "keywords": [
+    "house",
+    "configurator",
+    "cladding",
+    "roof",
+    "architecture",
+    "LINZ",
+    "house configurator",
+    "pavilion"
+   ],
+   "poster": "/catalogue/media/tent-studio.jpg",
+   "poster_w": 1560,
+   "poster_h": 800,
+   "alt": "House configurator in the browser"
+  },
+  {
+   "slug": "pool",
+   "title": "Pool configurator",
+   "promise": "Compare pool shapes, linings and coping. Check volume and estimate costs.",
+   "group": "landscape",
+   "url": "/nz-planting-studio/garden-pool/?view=pool",
+   "also": [],
+   "scene": true,
+   "place": "tr",
+   "ink": "dark",
+   "keywords": [
+    "pool",
+    "deck",
+    "fence"
+   ],
+   "poster": "/catalogue/media/swim-studio.jpg",
+   "poster_w": 1560,
+   "poster_h": 800,
+   "alt": "Pool configurator in the browser"
+  },
+  {
+   "slug": "interior-lighting",
+   "title": "Waiheke pavilion lighting",
+   "promise": "Adjust the island, joinery, reading lamp and hearth in the pavilion at dusk.",
+   "group": "architecture",
+   "url": "/architecture/house/?house=pavilion&view=living&time=dusk&study=lighting",
+   "also": [],
+   "scene": true,
+   "place": "tl",
+   "ink": "light",
+   "keywords": [
+    "Waiheke",
+    "pavilion",
+    "interior",
+    "lighting",
+    "configurator"
+   ],
+   "poster": "/catalogue/media/lighting-studio.jpg",
+   "poster_w": 1560,
+   "poster_h": 800,
+   "alt": "Waiheke pavilion lighting in the browser"
+  },
+  {
+   "slug": "yacht",
+   "title": "Yacht studio",
+   "promise": "Choose a cruiser, compare hull finishes and step aboard.",
+   "group": "water",
+   "url": "/architecture/yacht/?hero=1",
+   "also": [
+    {
+     "label": "Stern",
+     "url": "/architecture/yacht/?view=stern"
+    },
+    {
+     "label": "Saloon",
+     "url": "/architecture/yacht/?view=saloon"
+    }
+   ],
+   "place": "tl",
+   "ink": "dark",
+   "keywords": [
+    "yacht",
+    "boat",
+    "marine",
+    "hull"
+   ],
+   "poster": "/catalogue/media/boat-studio.jpg",
+   "poster_w": 1560,
+   "poster_h": 800,
+   "alt": "Motor yacht configurator in the browser"
+  },
+  {
    "slug": "garden",
    "title": "Garden and pool studio",
    "promise": "Plant a garden, shape the pool and price your design using your own rates.",
@@ -95,107 +199,6 @@
     1170
    ],
    "alt": "Garden and pool studio, captured from the tool in a browser"
-  },
-  {
-   "slug": "pool",
-   "title": "Pool configurator",
-   "promise": "Change the pool shape, size, depth and finish, then compare designs from the water.",
-   "group": "landscape",
-   "url": "/nz-planting-studio/garden-pool/?view=pool",
-   "also": [],
-   "inside": "garden",
-   "scene": true,
-   "place": "tr",
-   "ink": "dark",
-   "keywords": [
-    "pool",
-    "deck",
-    "fence"
-   ],
-   "poster": "/catalogue/media/pool.webp",
-   "poster_w": 2726,
-   "poster_h": 1704,
-   "widths": [
-    480,
-    1280,
-    1920,
-    2726
-   ],
-   "pwidths": [
-    780,
-    1170
-   ],
-   "alt": "Pool configurator, captured from the tool in a browser"
-  },
-  {
-   "slug": "house",
-   "title": "House configurator",
-   "promise": "Explore the houses, try different finishes and see the rooms in changing light.",
-   "group": "architecture",
-   "url": "/architecture/house/?hero=1",
-   "also": [
-    {
-     "label": "Coastal house",
-     "url": "/architecture/house/?house=coastal"
-    },
-    {
-     "label": "Kitchen finishes",
-     "url": "/architecture/house/?view=kitchen"
-    }
-   ],
-   "place": "bl",
-   "ink": "light",
-   "keywords": [
-    "house",
-    "configurator",
-    "cladding",
-    "roof",
-    "architecture"
-   ],
-   "poster": "/catalogue/media/house.webp",
-   "poster_w": 2880,
-   "poster_h": 1801,
-   "widths": [
-    480,
-    1280,
-    1920,
-    2880
-   ],
-   "pwidths": [
-    780,
-    1170
-   ],
-   "alt": "House configurator, captured from the tool in a browser"
-  },
-  {
-   "slug": "interior-lighting",
-   "title": "Waiheke pavilion lighting",
-   "promise": "Adjust the island, joinery, reading lamp and hearth in the pavilion at dusk.",
-   "group": "architecture",
-   "url": "/architecture/house/?house=pavilion&view=living&time=dusk",
-   "also": [],
-   "inside": "house",
-   "scene": true,
-   "label": "generated",
-   "place": "tl",
-   "ink": "light",
-   "keywords": [
-    "Waiheke",
-    "pavilion",
-    "interior",
-    "lighting",
-    "configurator"
-   ],
-   "poster": "/catalogue/media/interior-lighting.webp",
-   "poster_w": 1280,
-   "poster_h": 800,
-   "stills": [
-    "/catalogue/media/interior-lighting.webp",
-    "/catalogue/media/interior-lighting.s1.webp",
-    "/catalogue/media/interior-lighting.s2.webp",
-    "/catalogue/media/interior-lighting.s3.webp"
-   ],
-   "alt": "Waiheke pavilion lighting, one of its generated images"
   },
   {
    "slug": "plan-drop",
@@ -263,36 +266,6 @@
     1170
    ],
    "alt": "Roof solar, captured from the tool in a browser"
-  },
-  {
-   "slug": "yacht",
-   "title": "Motor yacht configurator",
-   "promise": "Change the hull finish, open the terraces and step inside the saloon.",
-   "group": "water",
-   "url": "/architecture/yacht/?hero=1",
-   "also": [],
-   "place": "tl",
-   "ink": "dark",
-   "keywords": [
-    "yacht",
-    "boat",
-    "marine",
-    "hull"
-   ],
-   "poster": "/catalogue/media/yacht.webp",
-   "poster_w": 2848,
-   "poster_h": 1780,
-   "widths": [
-    480,
-    1280,
-    1920,
-    2848
-   ],
-   "pwidths": [
-    780,
-    1170
-   ],
-   "alt": "Motor yacht configurator, captured from the tool in a browser"
   },
   {
    "slug": "auckland-live",
@@ -999,10 +972,6 @@
   {
    "label": "Planting studio",
    "url": "/nz-planting-studio/garden-pool/"
-  },
-  {
-   "label": "Full planting studio",
-   "url": "/architecture/#/planting"
   },
   {
    "label": "Monthly tide tables",

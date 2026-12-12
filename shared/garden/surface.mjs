@@ -135,13 +135,16 @@ const basinGLSL=`
     float edge=min(clearance.x,clearance.y);
     float bounce=wall?smoothstep(.0,.22,depth+q.y):smoothstep(0.,.25,edge);
     float shade=1.-.29*(1.-bounce);
-    vec2 grout=abs(fract(uv*18.)-.5);
+    vec2 grout=abs(fract(uv/pitch)-.5);
     float line=smoothstep(.463,.5,max(grout.x,grout.y));
-    vec3 tile=wall?vec3(.32,.91,.94):vec3(.38,.99,.96);
+    vec2 cell=floor(uv/pitch);
+    float variation=fract(sin(dot(cell,vec2(43.7,17.3)))*418.52)-.5;
+    float detail=1.-smoothstep(.15,.6,length(fwidth(uv))/pitch);
+    vec3 tile=lining*(wall?.9:1.)*(1.+variation*.14*detail);
     tile*=1.-line*.19*(1.-smoothstep(.006,.032,length(fwidth(uv))));
     if(wall&&q.y>-.086)tile*=vec3(.16,.62,.73);
     tile*=shade*(.93+.044*band);
-    tile+=lace*vec3(.75,1.05,.92)*(wall?.39:1.04);
+    tile+=mix(.26,1.,sqrt(lining.g))*lace*vec3(.75,1.05,.92)*(wall?.39:1.04);
     vec3 through=exp(-t*vec3(2.8,.49,.33));
     return mix(vec3(.001,.29,.39),tile,through);
   }
@@ -154,12 +157,15 @@ export function poolSurface(geometry,state){
   m.depthWrite=false
   m.uniforms.time={value:0}
   m.uniforms.depth={value:depth}
+  m.uniforms.lining={value:new T.Color(({Lagoon:0xa3fefb,Porcelain:0xf2f1db,Basalt:0x365361,Cobalt:0x407ad1})[state.lining]??0xa3fefb)}
+  m.uniforms.pitch={value:state.lining==='Porcelain'?.3:.055}
   m.uniforms.centre={value:new T.Vector2(x,z)}
   m.uniforms.halfSize={value:new T.Vector2(length/2,width/2)}
   m.uniforms.shelf={value:shelf}
   m.uniforms.shapeKind={value:['Rectangle','Oval','L'].indexOf(shape)}
   reflectionProgram(m,`
-    uniform float time,depth;
+    uniform float time,depth,pitch;
+    uniform vec3 lining;
       vec2 offsetAt(vec2 cell){
         vec3 n=fract(vec3(cell.xyx)*vec3(.1031,.103,.0973));
         n+=dot(n,n.yzx+33.33);

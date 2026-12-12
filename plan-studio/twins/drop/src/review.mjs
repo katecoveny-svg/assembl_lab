@@ -103,11 +103,13 @@ function mount(app){
   hide.type='checkbox'
   const item=field(inspect,'Part',[])
   const body=node(inspect,'div')
+  const boardURL='https://www.mitre10.co.nz/shop/timbertech-azek-advanced-pvc-decking-board-solid-shoulder-6000-x-184-x-25mm-slate-gray-pale-grey/p/386343'
+  const allowances=new Map()
   const download=node(panel,'details')
   node(download,'summary','3 · Download a review')
   node(download,'p','Notes last until reload. The local JSON report includes notes and source tags. Leave private details out of notes.')
   action(download,'Download JSON',()=>{
-    const url=URL.createObjectURL(new Blob([JSON.stringify(report(rows,comparison),null,2)],{type:'application/json'}))
+    const url=URL.createObjectURL(new Blob([JSON.stringify({...report(rows,comparison),decking:[...allowances.values()]},null,2)],{type:'application/json'}))
     const a=node(download,'a')
     a.href=url
     a.download='twin-review.json'
@@ -137,6 +139,31 @@ function mount(app){
     action(body,'Locate in 3D',()=>{
       status.textContent=locate(app,r.object)?'Camera centred. Check visible layers.':'No separate bounds available.'
     })
+    const estimate=node(body,'details')
+    node(estimate,'summary','Add decking allowance')
+    const listing=node(estimate,'a','TimberTech Slate Gray · 6 m × 184 mm ↗')
+    listing.href=boardURL
+    listing.target='_blank'
+    listing.rel='noopener noreferrer'
+    node(estimate,'p','Mitre 10 · 386343 · NZ$215 per board incl GST · 13 Dec 2026. Enter whole boards for this part from your drawing. Supply only.')
+    const qty=field(estimate,'Boards')
+    qty.type='number'
+    qty.min='0'
+    qty.step='1'
+    qty.max='100000'
+    qty.value=allowances.get(r.id)?.boards??''
+    const amount=node(estimate,'output')
+    function price(){
+      allowances.delete(r.id)
+      const boards=qty.valueAsNumber
+      if(qty.validity.valid&&boards>0){
+        allowances.set(r.id,{part:r.id,name:r.name,boards,sku:'386343',source:boardURL,date:'2026-12-13',unitNZD:215,totalNZDInclGST:boards*215})
+      }
+      const total=[...allowances.values()].reduce((sum,line)=>sum+line.totalNZDInclGST,0)
+      amount.textContent=qty.validity.valid?'This part NZ$'+(allowances.get(r.id)?.totalNZDInclGST??0)+' · All allocated decking NZ$'+total.toLocaleString('en-NZ')+' incl GST':'Enter a whole board count.'
+    }
+    qty.oninput=price
+    price()
     const note=field(body,'Review note')
     note.value=r.note
     note.oninput=()=>r.note=note.value

@@ -211,11 +211,10 @@ export function createFlora({ rig, low = false, tex = '/showcase/tex/' } = {}) {
     let cut = 0;
     for (const set of sets.values()) for (const pl of set.plants) {
       if (pl.h < 1.0) continue;
-      const r = pl.r + m, r2 = r * r, y0 = pl.y - m, y1 = pl.y + pl.h + m, hit = set.S.hit, c = Math.cos(pl.rotY), s = Math.sin(pl.rotY), k = 1 / (pl.sc * 0.93);
+      const r = pl.r + m, r2 = r * r, y0 = pl.y - m, y1 = pl.y + pl.h + m;
       for (const e of eye) {
         if (e.y < y0 || e.y > y1) continue; const dx = e.x - pl.x, dz = e.z - pl.z; if (dx * dx + dz * dz >= r2) continue;
-        // the species' own shape, in the plant's frame (a little oversized: the margin)
-        if (hit && !hit((dx * c - dz * s) * k, (e.y - pl.y) * k, (dx * s + dz * c) * k)) continue;
+        // Use the swept crown envelope. Gaps between branches can still fill the lens.
         pl.cut = true; cut++; break;
       }
       if (pl.cut) set.dirty = true;
