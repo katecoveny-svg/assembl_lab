@@ -4,10 +4,12 @@
 // the cliff stone the lab cave's limestone; both read the time-of-day rig.
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 const {
-  Fn, uniform, float, vec2, vec3, positionWorld, positionLocal, normalWorld, cameraPosition, mix, max, min, clamp, smoothstep, exp, pow,
+  Fn, If, uniform, float, vec2, vec3, positionWorld, positionLocal, normalWorld, cameraPosition, mix, max, min, clamp, smoothstep, exp, pow,
   length, normalize, dot, reflect, sin, cos, abs, mx_noise_float, mx_noise_vec3, mx_worley_noise_float, time, texture, uv, vec4, transformNormalToView
 } = THREE.TSL;
-import { arrivalGround, Z1 } from './garden-arrival.js?v=20261212r34';
+import { arrivalGround, Z1 } from './garden-arrival.js?v=20261212r35w2';
+import { makeInletWater } from './water.js?v=20261212r35w2';
+import { buildShoreRock } from './rocks.js?v=20261212r35w2';
 
 export const WL = -0.56;          // water level of the inlet (the house scene's garden water)
 export const ZC = 80;             // the cave group's origin: cave space z = 8 (the mouth) lands at world z = 72
@@ -80,14 +82,19 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     const depth = float(WL).sub(p.y);
     const wetBand = smoothstep(WL + 0.85, WL + 0.02, p.y);
     col = mix(col, col.mul(0.32), wetBand);
-    const st = p.xz.mul(1.35);
-    const a = mx_worley_noise_float(vec3(st.x, st.y, time.mul(0.36))), b = mx_worley_noise_float(vec3(st.x.mul(1.37).add(3.1), st.y.mul(1.37).sub(1.7), time.mul(0.45).add(5.0)));
-    const ca = smoothstep(0.28, 0.82, a), cb = smoothstep(0.28, 0.82, b);
-    const caust = pow(ca.mul(cb), 1.35).mul(2.1).add(ca.add(cb).mul(0.14));
-    const under = smoothstep(0.0, 0.06, depth);
-    const att = exp(depth.mul(-0.62));
-    const uw = mix(vec3(0.012, 0.065, 0.085), col.mul(vec3(0.56, 0.86, 0.82)).add(vec3(0.74, 0.96, 1.0).mul(caust).mul(0.88).mul(ru.day)), att);
-    return mix(col, uw, under);
+    // under the water only (Worley noise is the costly part, so above the waterline it is not evaluated at all)
+    const out = col.toVar();
+    If(depth.greaterThan(0.0), () => {
+      const st = p.xz.mul(1.35);
+      const a = mx_worley_noise_float(vec3(st.x, st.y, time.mul(0.36))), b = mx_worley_noise_float(vec3(st.x.mul(1.37).add(3.1), st.y.mul(1.37).sub(1.7), time.mul(0.45).add(5.0)));
+      const ca = smoothstep(0.28, 0.82, a), cb = smoothstep(0.28, 0.82, b);
+      const caust = pow(ca.mul(cb), 1.35).mul(2.1).add(ca.add(cb).mul(0.14));
+      const under = smoothstep(0.0, 0.06, depth);
+      const att = exp(depth.mul(-0.62));
+      const uw = mix(vec3(0.012, 0.065, 0.085), col.mul(vec3(0.56, 0.86, 0.82)).add(vec3(0.74, 0.96, 1.0).mul(caust).mul(0.88).mul(ru.day)), att);
+      out.assign(mix(col, uw, under));
+    });
+    return out;
   })();
   const makeStoneNormal = () => Fn(() => {
     const p = positionWorld, n = normalWorld, w = triW(n);
@@ -164,49 +171,9 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     group.add(banks);
   }
 
-  // ---------- instanced coastal cliff-base boulders & submerged reef stones (1 draw call, shares stone shader + caustics) ----------
-  {
-    const bGeo = new THREE.DodecahedronGeometry(0.85, 1);
-    const bp = bGeo.attributes.position;
-    for (let i = 0; i < bp.count; i++) {
-      const vx = bp.getX(i), vy = bp.getY(i), vz = bp.getZ(i);
-      const k = 0.76 + 0.34 * fbm2(vx * 1.9 + 2.3, vz * 1.9 - vy * 1.5, 2);
-      bp.setXYZ(i, vx * k * 1.32, vy * k * 0.64, vz * k * 1.12);
-    }
-    bGeo.computeVertexNormals();
-    const bMats = [];
-    const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), eu = new THREE.Euler(), pv = new THREE.Vector3(), sv = new THREE.Vector3();
-    let s = 313;
-    const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-    const stepZ = low ? 3.8 : 2.35;
-    for (let z = 30.5; z <= 67.5; z += stepZ) {
-      const W = channelW(z);
-      for (const side of [-1, 1]) {
-        // Shoreline boulder breaking the cliff-to-water seam (half-in, half-out of the water)
-        const bx = side * (W - 0.6 + (rnd() - 0.5) * 1.9);
-        const by = WL - 0.12 + (rnd() - 0.5) * 0.38;
-        const sc = 0.75 + rnd() * 1.25;
-        qq.setFromEuler(eu.set((rnd() - 0.5) * 0.35, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.35));
-        m4.compose(pv.set(bx, by, z + (rnd() - 0.5) * 1.4), qq, sv.set(sc * (0.9 + rnd() * 0.4), sc * (0.7 + rnd() * 0.35), sc * (0.9 + rnd() * 0.4)));
-        bMats.push(m4.clone());
-        // Submerged shallow reef stone sitting underwater to catch animated caustics & show optical depth
-        if (rnd() > 0.35) {
-          const rx = side * (W - 2.4 - rnd() * 2.1);
-          const ry = WL - 0.48 - rnd() * 0.42;
-          const rsc = 0.65 + rnd() * 0.95;
-          qq.setFromEuler(eu.set((rnd() - 0.5) * 0.25, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.25));
-          m4.compose(pv.set(rx, ry, z + (rnd() - 0.5) * 1.6), qq, sv.set(rsc * 1.15, rsc * 0.55, rsc));
-          bMats.push(m4.clone());
-        }
-      }
-    }
-    const boulders = new THREE.InstancedMesh(bGeo, stone, bMats.length);
-    boulders.name = 'inletShoreBoulders';
-    bMats.forEach((mm, idx) => boulders.setMatrixAt(idx, mm));
-    boulders.instanceMatrix.needsUpdate = true;
-    boulders.receiveShadow = true; boulders.castShadow = false; boulders.frustumCulled = false;
-    group.add(boulders);
-  }
+  // ---------- shore rock: broken, weathered boulders along both banks, in the shallows and at the foot of the banks ----------
+  // (world/rocks.js; one draw call per shape, sharing the stone shader with its wet band and underwater caustics)
+  group.add(buildShoreRock({ stone, low, wl: WL, channelW, bankHeight }));
 
   // ---------- water ----------
   const normTex = loadTex('harbour-water-normals.jpg', 1, 1, false);
@@ -278,8 +245,9 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
   const caveWater = new THREE.Mesh(cwGeo, caveWaterMat); caveWater.position.set(0, WL, MOUTH_Z + 1 + 75); caveWater.renderOrder = -3; caveWater.name = 'caveWater';
   group.add(caveWater);
 
-  // outside: one channel-shaped sheet extending smoothly into the cave mouth so there is zero horizontal seam
-  let inletWater = null;
+  // outside: one channel-shaped sheet extending smoothly into the cave mouth so there is zero horizontal seam.
+  // Shaded by world/water.js: a real mirror of the world over clear, caustic-lit shallows (phones: sky reflection only).
+  let inletWater = null, mirror = null;
   {
     const NZ = 68, pos = [], idx = [];
     for (let i = 0; i <= NZ; i++) {
@@ -288,19 +256,15 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     }
     for (let i = 0; i < NZ; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: true }); m.colorNode = waterCol(false);
-    // crystal-clear over shallow rocks/sand so submerged boulders & caustics shine through, deepening smoothly into the channel
-    m.opacityNode = Fn(() => {
-      const p = positionWorld, V = normalize(cameraPosition.sub(p));
-      const F = pow(float(1.0).sub(max(V.y, 0.0)), 4.0);
-      const caveFade = smoothstep(MOUTH_Z + 12.5, MOUTH_Z - 2.5, p.z);
-      const baseOp = clamp(mix(float(0.22), float(0.92), smoothstep(0.05, 2.6, depthAt(p))).add(F.mul(0.24)), 0.18, 0.96);
-      return baseOp.mul(caveFade);
-    })();
-    const water = new THREE.Mesh(g, m); water.position.y = WL; water.name = 'inletWater';
+    const made = makeInletWater({ ru, normTex, depthAt, low, wl: WL, mouthZ: MOUTH_Z, uCave });
+    if (made.refl) group.add(made.refl.target);
+    mirror = made.mirror;
+    const water = new THREE.Mesh(g, made.mat); water.position.y = WL; water.name = 'inletWater';
     inletWater = water;
     group.add(water);
   }
+  caveWater.layers.set(1);   // the cave's black mirror water stays out of the open water's reflection
+  let keepOutTick = 0;
 
   // ---------- dawn mist: subtle atmospheric wisps over the water ----------
   const uMist = uniform(1);
@@ -318,15 +282,21 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     for (let i = 0; i < sheets; i++) {
       const z = 39 + i * (21 / sheets) + (hash(i, 3) - 0.5) * 3, W = channelW(z) + 10;   // clear of the garden's shore
       const g = new THREE.PlaneGeometry(W * 2, 4.5 + hash(i, 7) * 3);
-      const m = new THREE.Mesh(g, mistMat); m.position.set((hash(i, 9) - 0.5) * 6, WL + 1.6 + hash(i, 11) * 0.6, z); m.renderOrder = 2;
+      const m = new THREE.Mesh(g, mistMat); m.layers.set(1); m.position.set((hash(i, 9) - 0.5) * 6, WL + 1.6 + hash(i, 11) * 0.6, z); m.renderOrder = 2;
       group.add(m);
     }
   }
 
   return {
-    group, stone, stoneBuilders: { makeStoneColor, makeStoneNormal, makeStoneRoughness }, water: inletWater, uCave, uMist,
-    update({ camWorld, inCave }) {
+    group, stone, stoneBuilders: { makeStoneColor, makeStoneNormal, makeStoneRoughness }, water: inletWater, uCave, uMist, mirror,
+    // camera: the main camera (it also sees layer 1, the things kept out of the reflection); p: scroll progress
+    update({ camera, scene = null, p, inCave = uCave.value }) {
       uCave.value = inCave;
+      if (camera) { camera.layers.enable(1); mirror.sync(camera); }
+      // the mirror is drawn only while the open water is on screen: from the cave lip to the jetty
+      mirror.enabled = p > 0.128 && p < 0.37;
+      // mark what can show in the reflection (re-checked every 90 frames: the house world arrives after the reveal)
+      if (scene && mirror.enabled && (keepOutTick++ % 90) === 0) mirror.markMirror(scene);
     },
   };
 }
