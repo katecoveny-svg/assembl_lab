@@ -10,6 +10,7 @@
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 import { floraVariants, FLORA } from './sandbox-flora.js?v=20261210st';
 import { makeRockGeometry } from './rocks.js?v=20261212r35w2';
+import { buildWaterfront } from './waterfront.js?v=20261213r38';
 const {
   Fn, float, vec2, vec3, positionWorld, positionLocal, normalWorld, cameraPosition, mix, max, clamp, smoothstep, exp, pow, abs,
   If, normalize, dot, sin, cos, select, mx_noise_float, mx_noise_vec3, mx_worley_noise_float, time, uv, attribute, transformNormalToView,
@@ -342,72 +343,9 @@ export function plantArrival({ group, groundFn, rig, low }) {
     return mm.compose(new THREE.Vector3(x, y, z), qq, new THREE.Vector3(sx, sy, sz));
   };
 
-  // A. Kwila timber: low coastal jetty deck + stringers + boardwalk sleepers (1 draw call)
-  const timberMat = new THREE.MeshStandardMaterial({ color: 0x5c3c28, roughness: 0.82, metalness: 0.04 });
-  const timberMats = [];
-  const jx = pathX(33.4), jettyY = WL + 0.34;
-  for (let z = 33.35; z <= 37.55; z += 0.30) {
-    timberMats.push(composeM(jx + (r() - 0.5) * 0.015, jettyY, z, 0, (r() - 0.5) * 0.012, 0, 2.08, 0.065, 0.24));
-  }
-  timberMats.push(composeM(jx - 0.78, jettyY - 0.10, 35.45, 0, 0, 0, 0.12, 0.15, 4.45));
-  timberMats.push(composeM(jx + 0.78, jettyY - 0.10, 35.45, 0, 0, 0, 0.12, 0.15, 4.45));
-  for (let z = 30.5; z >= 23.4; z -= 0.72) {
-    const x = pathX(z), y = groundFn(x, z);
-    if (y < WL + 0.05) continue;
-    const yaw = Math.atan2(pathX(z - 0.5) - pathX(z + 0.5), -1.0) + (r() - 0.5) * 0.035;
-    timberMats.push(composeM(x, y + 0.03, z, 0, yaw, 0, 1.65, 0.11, 0.42));
-  }
-  addInstanced('coastal-kwila-timber', unitBox, timberMat, timberMats, true);
-
-  // B. Marine timber piles anchoring the jetty into the seabed (1 draw call)
-  const pileMat = new THREE.MeshStandardMaterial({ color: 0x3f2d21, roughness: 0.90, metalness: 0.03 });
-  const pileGeo = new THREE.CylinderGeometry(0.085, 0.098, 2.2, 8);
-  const pileMats = [];
-  for (const pz of [34.1, 35.6, 37.15]) {
-    for (const sx of [-0.92, 0.92]) {
-      pileMats.push(composeM(jx + sx, jettyY - 0.84, pz, 0, r() * Math.PI, 0, 1, 1, 1));
-    }
-  }
-  addInstanced('coastal-jetty-piles', pileGeo, pileMat, pileMats, true);
-
-  // C. Honed limestone retaining steps & low cheek walls bridging jetty to boardwalk (1 draw call)
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0xc9c2b6, roughness: 0.85, metalness: 0.04 });
-  const stoneMats = [];
-  const stepZs = [32.95, 32.35, 31.75, 31.15];
-  stepZs.forEach((sz, idx) => {
-    const sx = pathX(sz), gy = groundFn(sx, sz);
-    const sy = Math.max(gy, jettyY + 0.02 + idx * 0.095);
-    const yaw = Math.atan2(pathX(sz - 0.5) - pathX(sz + 0.5), -1.0);
-    stoneMats.push(composeM(sx, sy - 0.06, sz, 0, yaw, 0, 1.96, 0.24, 0.58));
-  });
-  const midStepZ = 32.05, midStepX = pathX(midStepZ), midStepY = Math.max(groundFn(midStepX, midStepZ), jettyY + 0.18);
-  const stepYaw = Math.atan2(pathX(31.15) - pathX(32.95), -1.8);
-  stoneMats.push(composeM(midStepX - 1.12, midStepY - 0.06, midStepZ, 0, stepYaw, 0, 0.26, 0.54, 2.35));
-  stoneMats.push(composeM(midStepX + 1.12, midStepY - 0.06, midStepZ, 0, stepYaw, 0, 0.26, 0.54, 2.35));
-  addInstanced('coastal-stone-steps', unitBox, stoneMat, stoneMats, true);
-
-  // D. Architectural dark bronze coastal bollards + warm 2700K emissive lenses (2 draw calls, zero PointLights)
-  const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x2b2622, roughness: 0.42, metalness: 0.65 });
-  const lensMat = new THREE.MeshStandardMaterial({ color: 0xffe4b5, emissive: 0xffb347, emissiveIntensity: 2.2, roughness: 0.22, metalness: 0.05 });
-  const bollardGeo = new THREE.CylinderGeometry(0.052, 0.06, 0.56, 10);
-  const lensGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.08, 10);
-  const bollardMats = [], lensMats = [];
-  const bollardSpots = [
-    [jx - 0.92, jettyY + 0.22, 37.15],
-    [jx + 0.92, jettyY + 0.22, 37.15],
-    [pathX(31.1) - 1.15, groundFn(pathX(31.1) - 1.15, 31.1), 31.1],
-    [pathX(31.1) + 1.15, groundFn(pathX(31.1) + 1.15, 31.1), 31.1],
-    [pathX(29.0) - 1.12, groundFn(pathX(29.0) - 1.12, 29.0), 29.0],
-    [pathX(27.1) + 1.12, groundFn(pathX(27.1) + 1.12, 27.1), 27.1],
-    [pathX(25.2) - 1.12, groundFn(pathX(25.2) - 1.12, 25.2), 25.2],
-    [pathX(23.5) + 1.12, groundFn(pathX(23.5) + 1.12, 23.5), 23.5],
-  ];
-  for (const [bx, by, bz] of bollardSpots) {
-    bollardMats.push(composeM(bx, by + 0.20, bz, 0, 0, 0, 1, 1, 1));
-    lensMats.push(composeM(bx, by + 0.39, bz, 0, 0, 0, 1, 1, 1));
-  }
-  addInstanced('coastal-bollard-posts', bollardGeo, bronzeMat, bollardMats, true);
-  addInstanced('coastal-bollard-lenses', lensGeo, lensMat, lensMats, false);
+  // A-D. The jetty, its concrete landing, the path boards and the bollard lights: world/waterfront.js (one draw)
+  const wf = buildWaterfront({ groundFn, rig, wl: WL, pathX, low });
+  propsGroup.add(wf.group); tris += wf.tris;
 
   // E. Grounded & half-submerged coastal basalt boulder clusters anchoring the beach and jetty shallows (1 draw call)
   const basaltMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.86, metalness: 0.06 });

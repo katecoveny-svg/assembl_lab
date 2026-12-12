@@ -467,7 +467,7 @@ async function boot() {
     headRows: LOW ? 72 : 144,
     headY: (x, z, y) => y - 0.6 * sm(ramp(z, GA.Z0, GA.Z0 + 0.5)) - 3 * sm(ramp(z, GA.Z0 + 0.5, GA.Z0 + 2.5)),
     groundColor: (col, wp, nW) => THREE.TSL.mix(col, arrival.gardenColor(wp, nW), THREE.TSL.smoothstep(9.0, 10.8, wp.z)),
-    garden: { pathZ: 26.0, noGrass: (x, z) => z > GA.shoreZ(x) - 1.4 || bankHeight(x, z) < WL + 0.36 } };
+    garden: { pathZ: 26.0, noGrass: (x, z) => z > GA.shoreZ(x) - 1.4 || bankHeight(x, z) < WL + 0.36 || (z > 27.4 && Math.abs(x - GA.pathX(z)) < 1.6) } };   // no lawn tufts through the landing and its pavers
   // the inlet banks get the same native planting as the garden (the house scene's planting engine), standing on the banks
   function plantBanks() {
     const P = H.planting, gf = P.groundFn;
@@ -482,6 +482,7 @@ async function boot() {
       let sp = pickFrom[Math.floor(r() * pickFrom.length)];
       if (sp === 'pohutukawa' && (pohu >= (LOW ? 4 : 9) || row > 0)) sp = ['ponga', 'tikouka', 'nikau'][Math.floor(r() * 3)];
       if (sp === 'pohutukawa') pohu++;
+      if (sp === 'ponga' || sp === 'kowhai') continue;   // the old stick kōwhai and paper tree ferns are out until they are rebuilt (13 Dec)
       spots[sp].push([x, z + r() * 1.5, (sp === 'pohutukawa' ? 1.15 : 1.0) + r() * 0.5]);
     }
     // the water's edge: harakeke, toetoe, rengarenga and carex where the bank meets the water
@@ -550,6 +551,7 @@ async function boot() {
     stats.houseBox = [hb.min.x, hb.max.x, hb.min.z, hb.max.z].map((v) => +v.toFixed(1));
     stats.floraPlants = flora.takeOver(H.planting, ['pohutukawa'], { grows: (x, z) => z < 27.5,
       keepOut: (x, z, r) => x + r * 0.8 > hb.min.x && x - r * 0.8 < hb.max.x && z + r * 0.8 > hb.min.z && z - r * 0.8 < hb.max.z });
+    stats.floraRetired = flora.retire(H.planting, ['kowhai', 'ponga']);
     H.planting.syncInstances();
     if (CAPTURE) window.__realTrees = flora;
     await yieldTo('garden arrival planting');
@@ -558,7 +560,8 @@ async function boot() {
     await yieldTo('camera corridor'); clearCorridor();
     await yieldTo('planting budget');
     bloom = await makeBloom(H.gardenGroup, { width: 7, inGarden: (x, z) => z < 27.5, low: true, yieldTo });
-    H.gardenGroup.add(flora.group); flora.shadowsFrom(scene);   // after the bloom is set up: these plants keep their own levels of detail
+    H.gardenGroup.add(flora.group); flora.shadowsFrom(scene);
+    stats.leanPasses = flora.leanPasses(H.planting, H.gardenGroup);   // low planting stays out of the mirror and the shadow pass   // after the bloom is set up: these plants keep their own levels of detail
     // Skip compileAsync: on WebGL2 (forceWebGL: true) it runs synchronously on the main thread and stalls scroll
     await yieldTo('done');
     houseState = 'ready';
@@ -732,7 +735,7 @@ async function boot() {
   const DAYGLOW = new THREE.Color(0.74, 0.82, 0.86), BLACK = new THREE.Color(0, 0, 0);
   // Clickable 3D tools + Live Garden Painting right on the 3D hillside
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), tip = $('canvas-tip'), paintBtn = $('paint-toggle');
-  const PAINT_SP = ['ponga', 'harakeke', 'toetoe', 'rengarenga', 'kowhai', 'nikau', 'carex_testacea', 'pohutukawa'];
+  const PAINT_SP = ['harakeke', 'toetoe', 'rengarenga', 'nikau', 'carex_testacea', 'pohutukawa'];
   let activeHit = null, paintOn = false, painting = false, paintedCount = 0, lastPaintX = 999, lastPaintZ = 999;
   const setPaintUI = () => {
     if (!paintBtn) return;
