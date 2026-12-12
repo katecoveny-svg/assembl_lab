@@ -1,0 +1,226 @@
+import * as T from 'three'
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+import {daylight,material} from '../garden/surface.mjs'
+
+export function stage(canvas,design){
+  const renderer=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true})
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2))
+  renderer.shadowMap.enabled=true
+  renderer.shadowMap.type=T.PCFSoftShadowMap
+  renderer.shadowMap.autoUpdate=false
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.035,120)
+  const controls=new OrbitControls(camera,canvas)
+  controls.maxPolarAngle=Math.PI*.496
+  controls.minDistance=.45
+  controls.maxDistance=42
+  const sun=daylight(scene)
+  const sky=scene.children.find(o=>o.isMesh)
+  const ambient=scene.children.find(o=>o.isHemisphereLight)
+  const surfaces=new Map()
+  function finish(hex,timber=false){
+    const key=hex+':'+timber
+    if(!surfaces.has(key))surfaces.set(key,material(hex,timber))
+    return surfaces.get(key)
+  }
+  const root=new T.Group()
+  scene.add(root)
+  function add(g,m,x=0,y=0,z=0){
+    const o=new T.Mesh(g,m)
+    o.position.set(x,y,z)
+    o.castShadow=o.receiveShadow=!m.transparent
+    root.add(o)
+    return o
+  }
+  const box=(x,y,z,w,h,d,m)=>add(new T.BoxGeometry(w,h,d),m,x,y,z)
+  const rod=(a,b,r,m)=>{
+    const p=new T.Vector3(...a),q=new T.Vector3(...b)
+    const mesh=add(new T.CylinderGeometry(r,r,p.distanceTo(q),18),m,...p.clone().lerp(q,.5).toArray())
+    mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),q.sub(p).normalize())
+    return mesh
+  }
+  let active=design.views[0],state,dirty=true,ready=false,animate,positions
+  const kit={scene,camera,renderer,root,sun,ambient,sky,finish,add,box,rod}
+  function resize(){
+    const w=canvas.clientWidth,h=canvas.clientHeight
+    renderer.setSize(w,h,false)
+    camera.aspect=w/h
+    camera.updateProjectionMatrix()
+    dirty=true
+  }
+  resize()
+  new ResizeObserver(resize).observe(canvas)
+  controls.addEventListener('change',()=>dirty=true)
+  function view(label){
+    active=label
+    const [eye,at,fov]=positions(label,camera.aspect)
+    camera.position.set(...eye)
+    camera.fov=fov
+    camera.updateProjectionMatrix()
+    controls.target.set(...at)
+    controls.update()
+    dirty=true
+  }
+  function rebuild(next,reset=false){
+    const old=new Set()
+    root.traverse(o=>{
+      if(o.userData.retain)return
+      if(o.isReflector)o.dispose()
+      o.geometry?.dispose()
+      if(o.material)old.add(o.material)
+    })
+    for(const m of surfaces.values())old.delete(m)
+    for(const m of old)m.dispose()
+    root.clear()
+    state=next
+    const output=design.draw(state,kit)
+    positions=output.positions
+    animate=output.animate
+    renderer.shadowMap.needsUpdate=true
+    if(reset)view(active)
+    dirty=true
+  }
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+  let last=-100
+  function draw(t){
+    if(!ready||document.hidden||(!dirty&&(!animate||reduce.matches||t-last<50)))return
+    if(animate)animate(reduce.matches?0:t/1000,dirty)
+    renderer.render(scene,camera)
+    last=t
+    dirty=false
+  }
+  async function start(s){
+    rebuild(s,true)
+    await renderer.compileAsync(scene,camera)
+    ready=true
+    draw(0)
+    renderer.setAnimationLoop(draw)
+  }
+  return {start,rebuild,view,controls}
+}
+
+export async function run(design){
+  const el=id=>document.getElementById(id),canvas=document.querySelector('canvas')
+  let state=design.initial(),active=design.tabs[0],current=design.views[0],studio
+  const tools=el('tools'),toggle=el('toggle'),status=el('loading')
+  const history=[],future=[]
+  function button(parent,name,fn,on){
+    const b=document.createElement('button')
+    b.textContent=name
+    if(on!==undefined)b.setAttribute('aria-pressed',String(on))
+    b.onclick=fn
+    parent.append(b)
+    return b
+  }
+  function showView(v){
+    studio.view(v)
+    current=v
+    for(const b of el('views').children)b.setAttribute('aria-pressed',String(b.textContent===current))
+  }
+  function note(text){
+    const p=document.createElement('p')
+    p.textContent=text
+    tools.append(p)
+  }
+  function update(change,geometry=true){
+    history.push(state)
+    if(history.length>50)history.shift()
+    future.length=0
+    apply({...state,...change},geometry)
+  }
+  function apply(next,geometry=true){
+    const reset=state.type!==next.type||state.width!==next.width||state.length!==next.length||state.height!==next.height
+    state=next
+    if(geometry)studio.rebuild(state,reset)
+    refresh()
+  }
+  function input(label,value,options,callback){
+    const list=typeof options[0]==='string'
+    const row=document.createElement('label'),field=document.createElement(list?'select':'input')
+    row.textContent=label
+    if(list)for(const v of options)field.add(new Option(v))
+    else{
+      field.type='number'
+      ;[field.min,field.max,field.step]=options
+      field.required=value!==''
+    }
+    field.value=value
+    field.onchange=()=>{
+      if(!field.checkValidity()){field.reportValidity();field.value=value;return}
+      const i=[...tools.children].indexOf(row)
+      callback(list||field.value===''?field.value:Number(field.value))
+      tools.children[i]?.querySelector('input,select')?.focus({preventScroll:true})
+    }
+    row.append(field)
+    tools.append(row)
+  }
+  function field(key,label,opts,fn){input(label,state[key],opts,fn||((v)=>update({[key]:v})))}
+  function action(label,fn){return button(tools,label,fn)}
+  function save(name,blob){
+    const a=document.createElement('a')
+    a.href=URL.createObjectURL(blob)
+    a.download=name
+    a.click()
+    setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+  }
+  function estimate(){
+    note('Indicative NZD excluding GST. Add your rates. Blank lines are excluded.')
+    const csv=['Description,Unit,Quantity,Rate NZD,Cost NZD']
+    let total=0,count=0
+    for(const [key,name,unit,q] of design.measures(state)){
+      const rate=state.rates[key]??''
+      if(rate!==''){total+=q*rate;count++}
+      input(name+' · '+Number(q.toFixed(2))+' '+unit,rate,[0,1e9,.01],v=>update({rates:{...state.rates,[key]:v}},false))
+      csv.push([name,unit,q.toFixed(4),rate,rate===''?'':(rate*q).toFixed(2)].join(','))
+    }
+    note((count?'Priced subtotal '+total.toLocaleString('en-NZ',{style:'currency',currency:'NZD'}):'No prices entered')+' · '+(csv.length-1-count)+' unpriced')
+    action('Export schedule',()=>save('indicative-NZD.csv',new Blob([csv.join('\n')],{type:'text/csv'})))
+  }
+  function refresh(){
+    el('undo').disabled=!history.length
+    el('redo').disabled=!future.length
+    tools.replaceChildren()
+    if(active==='Costs')estimate()
+    else design.panel(active,state,{note,action,field,update,view:showView})
+  }
+  try{
+    studio=stage(canvas,design)
+    await studio.start(state)
+  }catch(error){
+    console.error(error)
+    status.textContent='3D unavailable. Check WebGL 2 and reload.'
+    return
+  }
+  canvas.style.visibility='visible'
+  status.textContent='Concept · Drawn live in your browser. Not a photograph.'
+  for(const v of design.views)button(el('views'),v,()=>showView(v),current===v)
+  for(const name of design.tabs)button(el('tabs'),name,()=>{
+    active=name
+    for(const b of el('tabs').children)b.setAttribute('aria-pressed',String(b.textContent===name))
+    refresh()
+  },name===active)
+  toggle.disabled=false
+  toggle.onclick=()=>{
+    const open=document.querySelector('main').classList.toggle('open')
+    toggle.textContent=open?'Close controls':design.cta
+    toggle.setAttribute('aria-expanded',String(open))
+    document.querySelector('aside').scrollTop=0
+  }
+  el('undo').onclick=()=>{if(history.length){future.push(state);apply(history.pop())}}
+  el('redo').onclick=()=>{if(future.length){history.push(state);apply(future.pop())}}
+  canvas.onkeydown=e=>{
+    if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-'].includes(e.key))return
+    e.preventDefault()
+    const {object:camera,target}=studio.controls
+    const offset=camera.position.clone().sub(target)
+    const s=new T.Spherical().setFromVector3(offset)
+    if(e.key.startsWith('Arrow')){
+      s.theta+=e.key==='ArrowLeft'?-.1:e.key==='ArrowRight'?.1:0
+      s.phi+=e.key==='ArrowUp'?-.1:e.key==='ArrowDown'?.1:0
+      s.makeSafe()
+    }else s.radius*=e.key==='+'?.9:1.1
+    camera.position.copy(target).add(offset.setFromSpherical(s))
+    studio.controls.update()
+  }
+  el('save').onclick=()=>canvas.toBlob(b=>save('assembl.png',b))
+  refresh()
+}
