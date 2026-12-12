@@ -908,6 +908,47 @@ async function boot() {
     }, 250);
   }
 
+  // ---- the performance readout (?perf), also window.__showcasePerf for checks and screenshots on Kate's own devices
+  PERF.on = QS.has('perf');
+  const perfSnap = () => {
+    const now = performance.now(), fr = PERF.frames.filter(([t]) => t > now - 2000);
+    const fps = fr.length > 1 ? (fr.length - 1) / ((fr[fr.length - 1][0] - fr[0][0]) / 1000) : 0;
+    const after = LONG.filter((l) => PERF.revealT && l.t >= PERF.revealT);
+    const cv = renderer.domElement;
+    return { ready: firstFrame, quality: LOW ? 'low' : 'high', fps: Math.round(fps), worstFrameMs: Math.round(Math.max(0, ...fr.slice(1).map((f) => f[1]))),
+      longTasks: after.length, longestTaskMs: Math.max(0, ...after.map((l) => l.ms)), stalls: PERF.stalls, worstStallMs: PERF.worstStall,
+      drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles, points: renderer.info.render.points,
+      programs: PERF.programs, programsAfterFirstFrame: firstFrame ? PERF.programs - PERF.programsAtReveal : 0, firstFrameMs: Math.round(PERF.revealT),
+      dpr, screenDpr: devicePixelRatio, canvas: `${cv.width}x${cv.height}`, css: `${innerWidth}x${innerHeight}`, p: +clamp(ys / trackMax()).toFixed(3), progress: PERF.progress };
+  };
+  // estimated GPU memory (MB): textures (with mips), vertex and index buffers, the shadow map and the drawing buffer
+  function memEstimate() {
+    const tex = new Set(), geo = new Set();
+    const addTex = (t) => { if (t && t.isTexture) tex.add(t); };
+    scene.traverse((o) => { if (o.geometry) geo.add(o.geometry); for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) addTex(v); });
+    addTex(scene.environment);
+    let tb = 0; const top = [];
+    for (const t of tex) { const im = t.image; const w = (im && (im.width || im.videoWidth)) || 0, h = (im && (im.height || im.videoHeight)) || 0; const bpp = t.type === THREE.FloatType ? 16 : t.type === THREE.HalfFloatType ? 8 : 4; const b = w * h * bpp * (t.generateMipmaps !== false ? 1.33 : 1); tb += b; top.push([Math.round(b / 1048576), `${w}x${h}`, (im && im.constructor && im.constructor.name) || '?', t.isDataTexture ? 'data' : '']); }
+    top.sort((a, b) => b[0] - a[0]);
+    let gb = 0; const seen = new Set();
+    for (const g of geo) { for (const a of [...Object.values(g.attributes), g.index].filter(Boolean)) { const arr = a.array || (a.data && a.data.array); if (arr && !seen.has(arr)) { seen.add(arr); gb += arr.byteLength; } } }
+    scene.traverse((o) => { if (o.isInstancedMesh && !seen.has(o.instanceMatrix.array)) { seen.add(o.instanceMatrix.array); gb += o.instanceMatrix.array.byteLength; } });
+    const cv = renderer.domElement, px = cv.width * cv.height, fb = px * (4 + 4) * 4 + px * 4;   // 4x MSAA colour + depth, resolved colour
+    const sh = renderer.shadowMap.enabled ? 2048 * 2048 * 4 : 0;
+    const mb = (x) => Math.round(x / 1048576);
+    return { texturesMB: mb(tb), textures: tex.size, buffersMB: mb(gb), shadowMB: mb(sh), drawingBufferMB: mb(fb), totalMB: mb(tb + gb + sh + fb), topTextures: top.slice(0, 8) };
+  }
+  window.__showcasePerf = { get ready() { return firstFrame; }, snapshot: perfSnap, stats, mem: memEstimate };
+  if (PERF.on) {
+    const box = document.createElement('pre'); box.className = 'perf-box mono'; document.body.appendChild(box);
+    setInterval(() => {
+      const s = perfSnap();
+      box.textContent = s.ready
+        ? `${s.fps} fps · worst ${s.worstFrameMs} ms (2 s)\nlong tasks ${s.longTasks} · longest ${s.longestTaskMs} ms · stalls ${s.stalls}\ncalls ${s.drawCalls} · tris ${(s.triangles / 1e6).toFixed(2)} M\nprograms ${s.programs} (+${s.programsAfterFirstFrame} since first frame)\ndpr ${s.dpr} of ${s.screenDpr} · ${s.canvas} · ${s.quality}\nfirst frame ${s.firstFrameMs} ms · p ${s.p}`
+        : `starting · programs ${s.programs}`;
+    }, 250);
+  }
+
   // capture harness (?capture): the page renders only when asked, at an exact scroll position
   if (CAPTURE) {
     window.__showcase = {
