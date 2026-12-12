@@ -849,7 +849,7 @@ async function boot() {
     cave.U.cap.value = 5.5 * dpr; cave.U.dpr.value = dpr;
     inlet.group.visible = p < 0.47;
     if (inlet.water) inlet.water.visible = p < 0.47;
-    inlet.uCave.value = inCave;
+    inlet.update({ camera, p, inCave });   // also turns the water's mirror on only while the open water is in view
     inlet.uMist.value = ramp(p, 0.1, 0.135) * (1 - ramp(p, 0.3, 0.42)) * (1 - ramp(t, 1.6, 2.2) * 0.8);
     poseAt(Math.min(p, 0.328), puntPose);
     fwd.set(puntPose.look.x - puntPose.pos.x, 0, puntPose.look.z - puntPose.pos.z).normalize();

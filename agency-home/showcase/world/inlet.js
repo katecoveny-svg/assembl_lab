@@ -8,6 +8,7 @@ const {
   length, normalize, dot, reflect, sin, cos, abs, mx_noise_float, mx_noise_vec3, mx_worley_noise_float, time, texture, uv, vec4, transformNormalToView
 } = THREE.TSL;
 import { arrivalGround, Z1 } from './garden-arrival.js?v=20261212r34';
+import { makeInletWater } from './water.js?v=20261212r34';
 
 export const WL = -0.56;          // water level of the inlet (the house scene's garden water)
 export const ZC = 80;             // the cave group's origin: cave space z = 8 (the mouth) lands at world z = 72
@@ -278,8 +279,9 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
   const caveWater = new THREE.Mesh(cwGeo, caveWaterMat); caveWater.position.set(0, WL, MOUTH_Z + 1 + 75); caveWater.renderOrder = -3; caveWater.name = 'caveWater';
   group.add(caveWater);
 
-  // outside: one channel-shaped sheet extending smoothly into the cave mouth so there is zero horizontal seam
-  let inletWater = null;
+  // outside: one channel-shaped sheet extending smoothly into the cave mouth so there is zero horizontal seam.
+  // Shaded by world/water.js: a real mirror of the world over clear, caustic-lit shallows (phones: sky reflection only).
+  let inletWater = null, mirror = null;
   {
     const NZ = 68, pos = [], idx = [];
     for (let i = 0; i <= NZ; i++) {
@@ -288,19 +290,14 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     }
     for (let i = 0; i < NZ; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: true }); m.colorNode = waterCol(false);
-    // crystal-clear over shallow rocks/sand so submerged boulders & caustics shine through, deepening smoothly into the channel
-    m.opacityNode = Fn(() => {
-      const p = positionWorld, V = normalize(cameraPosition.sub(p));
-      const F = pow(float(1.0).sub(max(V.y, 0.0)), 4.0);
-      const caveFade = smoothstep(MOUTH_Z + 12.5, MOUTH_Z - 2.5, p.z);
-      const baseOp = clamp(mix(float(0.22), float(0.92), smoothstep(0.05, 2.6, depthAt(p))).add(F.mul(0.24)), 0.18, 0.96);
-      return baseOp.mul(caveFade);
-    })();
-    const water = new THREE.Mesh(g, m); water.position.y = WL; water.name = 'inletWater';
+    const made = makeInletWater({ ru, normTex, depthAt, low, wl: WL, mouthZ: MOUTH_Z, uCave });
+    if (made.refl) group.add(made.refl.target);
+    mirror = made.mirror;
+    const water = new THREE.Mesh(g, made.mat); water.position.y = WL; water.name = 'inletWater';
     inletWater = water;
     group.add(water);
   }
+  caveWater.layers.set(1);   // the cave's black mirror water stays out of the open water's reflection
 
   // ---------- dawn mist: subtle atmospheric wisps over the water ----------
   const uMist = uniform(1);
@@ -318,15 +315,19 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     for (let i = 0; i < sheets; i++) {
       const z = 39 + i * (21 / sheets) + (hash(i, 3) - 0.5) * 3, W = channelW(z) + 10;   // clear of the garden's shore
       const g = new THREE.PlaneGeometry(W * 2, 4.5 + hash(i, 7) * 3);
-      const m = new THREE.Mesh(g, mistMat); m.position.set((hash(i, 9) - 0.5) * 6, WL + 1.6 + hash(i, 11) * 0.6, z); m.renderOrder = 2;
+      const m = new THREE.Mesh(g, mistMat); m.layers.set(1); m.position.set((hash(i, 9) - 0.5) * 6, WL + 1.6 + hash(i, 11) * 0.6, z); m.renderOrder = 2;
       group.add(m);
     }
   }
 
   return {
-    group, stone, stoneBuilders: { makeStoneColor, makeStoneNormal, makeStoneRoughness }, water: inletWater, uCave, uMist,
-    update({ camWorld, inCave }) {
+    group, stone, stoneBuilders: { makeStoneColor, makeStoneNormal, makeStoneRoughness }, water: inletWater, uCave, uMist, mirror,
+    // camera: the main camera (it also sees layer 1, the things kept out of the reflection); p: scroll progress
+    update({ camera, p, inCave = uCave.value }) {
       uCave.value = inCave;
+      if (camera) { camera.layers.enable(1); mirror.sync(camera); }
+      // the mirror is drawn only while the open water is on screen: from the cave lip to the jetty
+      mirror.enabled = p > 0.128 && p < 0.37;
     },
   };
 }
