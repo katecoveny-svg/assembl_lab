@@ -58,14 +58,20 @@ side-on iNaturalist photos measured by hand, roughly ±10-15 %):
 
 | Bird | depth/L before → after (photo) | eye-crown/D before → after (photo) | bill/eye-base before → after (photo) | axis° before → after (photo) | leg/L before → after (photo) |
 |---|---|---|---|---|---|
-| Kererū | 0.376 → 0.326 (0.31-0.35) | 0.056 → 0.108 (0.09) | 0.96 → 0.96 (0.75-0.95) | 49 → 39 (29-41) | 0.04 → 0.03 (0.03-0.08) |
+| Kererū | 0.376 → 0.325 (0.31-0.35) | 0.056 → 0.105 (0.09) | 0.96 → 0.96 (0.75-0.95) | 49 → 39 (29-41) | 0.04 → 0.03 (0.03-0.08) |
 | Tūī | 0.294 → 0.276 (0.29) | 0.111 → 0.160 (0.10) | 1.54 → 1.55 (0.87) | 39 → 39 (upright 60, leaning -5) | 0.07 → 0.08 (0.16 leaning) |
 | Korimako | 0.283 → 0.293 (0.32; 0.47 fluffed) | 0.138 → 0.176 (0.12) | 1.23 → 1.25 (0.85) | 26 → 26 (22-45) | 0.05 → 0.08 (0.16) |
 | Pīwakawaka | 0.389 → 0.279 (0.32-0.34) | 0.117 → 0.208 (0.14-0.33) | 0.90 → 0.95 (0.62-0.86) | -6 → 24 (30-32) | 0.04 → 0.04 (hidden) |
-| Tauhou | 0.347 → 0.310 (0.48-0.52, both fluffed) | 0.148 → 0.216 (0.22-0.26) | 1.23 → 1.23 (0.64-1.44) | 30 → 27 (8-16) | 0.06 → 0.06 (0.08) |
+| Tauhou | 0.347 → 0.271 (0.44-0.52, see note) | 0.148 → 0.238 (0.22-0.26) | 1.23 → 1.23 (0.64-1.44) | 30 → 20 (8-31) | 0.06 → 0.07 (0.08) |
 | Miromiro | 0.408 → 0.362 (0.47-0.57) | 0.200 → 0.277 (0.26-0.33) | 0.96 → 0.96 (0.61-0.79) | 26 → 26 (-3 to 30) | 0.07 → 0.10 (0.17) |
 | Toutouwai | 0.419 → 0.338 (0.38-0.44) | 0.154 → 0.254 (0.18) | 1.04 → 1.03 (0.59-0.87) | 46 → 46 (43-48) | 0.14 → 0.16 (0.16-0.24) |
 | Hihi | 0.372 → 0.343 (0.37-0.49) | 0.149 → 0.174 (0.13-0.17) | 1.15 → 1.21 (0.98-1.30) | 23 → 23 (29-36) | 0.06 → 0.08 (0.09-0.12) |
+
+Tauhou note: the three photographs measured (two fluffed winter birds, one sleek pair) give 0.44-0.52 on
+this metric, yet the model at 0.31 still read as a ball to Kate and the review. The metric counts the
+folded wing tips on the back; the impression of a ball comes from a round breast, a short body and a
+low-hanging belly. The tauhou now follows Kate's direction (slim, level, warbler-like); the number is
+below the photo range and is reported as such.
 
 Read the depth column with care: it divides by the whole length *including the tail*, so a long-
 tailed bird looks slim on it even when its body is a ball. Always look at the side, three-quarter
