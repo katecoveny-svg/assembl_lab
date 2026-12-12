@@ -54,44 +54,47 @@
   {
    "slug": "garden",
    "title": "Garden and pool studio",
-   "promise": "Plant a native garden around a pond and pool, grow it twelve years and walk the seasons.",
+   "promise": "Paint native planting, lawn, paths and a pool around a house, and see the plant list and cost.",
    "group": "landscape",
-   "url": "/nz-planting-studio/assembl-aotearoa-garden-sandbox-v3.html",
+   "url": "/nz-planting-studio/paint-studio.html?studio=combined",
    "also": [
+    {
+     "label": "Garden sandbox",
+     "url": "/nz-planting-studio/assembl-aotearoa-garden-sandbox-v3.html"
+    },
     {
      "label": "Paint a garden onto a site",
      "url": "/nz-planting-studio/paint-studio.html?studio=landscape"
-    },
-    {
-     "label": "House, pool and garden",
-     "url": "/nz-planting-studio/paint-studio.html?studio=combined"
     }
    ],
    "featured": 1,
+   "side": true,
    "place": "tl",
-   "mplace": "tl",
    "ink": "dark",
-   "fx": "50%",
-   "fy": "55%",
-   "mfx": "74%",
-   "phone_url": "/nz-planting-studio/paint-studio.html?studio=combined",
    "keywords": [
     "garden",
     "pool",
     "planting",
     "native",
-    "pond",
+    "pōhutukawa",
     "flowers",
-    "landscape"
+    "landscape",
+    "sandbox"
    ],
    "poster": "/catalogue/media/garden.webp",
-   "poster_w": 1280,
-   "poster_h": 800,
-   "loop": {
-    "mp4": "/catalogue/media/garden.mp4",
-    "webm": "/catalogue/media/garden.webm"
-   },
-   "alt": "Garden and pool studio, filmed in the browser"
+   "poster_w": 2880,
+   "poster_h": 1800,
+   "widths": [
+    480,
+    1280,
+    1920,
+    2880
+   ],
+   "pwidths": [
+    780,
+    1170
+   ],
+   "alt": "Garden and pool studio, captured from the tool in a browser"
   },
   {
    "slug": "pool",
@@ -110,13 +113,19 @@
     "fence"
    ],
    "poster": "/catalogue/media/pool.webp",
-   "poster_w": 1280,
-   "poster_h": 800,
-   "stills": [
-    "/catalogue/media/pool.webp",
-    "/catalogue/media/pool.s1.webp"
+   "poster_w": 2726,
+   "poster_h": 1704,
+   "widths": [
+    480,
+    1280,
+    1920,
+    2726
    ],
-   "alt": "Pool configurator, filmed in the browser"
+   "pwidths": [
+    780,
+    1170
+   ],
+   "alt": "Pool configurator, captured from the tool in a browser"
   },
   {
    "slug": "house",
@@ -140,13 +149,19 @@
     "architecture"
    ],
    "poster": "/catalogue/media/house.webp",
-   "poster_w": 1280,
-   "poster_h": 800,
-   "loop": {
-    "mp4": "/catalogue/media/house.mp4",
-    "webm": "/catalogue/media/house.webm"
-   },
-   "alt": "House configurator, filmed in the browser"
+   "poster_w": 2880,
+   "poster_h": 1801,
+   "widths": [
+    480,
+    1280,
+    1920,
+    2880
+   ],
+   "pwidths": [
+    780,
+    1170
+   ],
+   "alt": "House configurator, captured from the tool in a browser"
   },
   {
    "slug": "interior-lighting",
@@ -176,7 +191,7 @@
     "/catalogue/media/interior-lighting.s2.webp",
     "/catalogue/media/interior-lighting.s3.webp"
    ],
-   "alt": "Waiheke pavilion lighting, filmed in the browser"
+   "alt": "Waiheke pavilion lighting, one of its generated images"
   },
   {
    "slug": "plan-drop",
@@ -201,9 +216,19 @@
     "walk-through"
    ],
    "poster": "/catalogue/media/plan-drop.webp",
-   "poster_w": 1280,
-   "poster_h": 800,
-   "alt": "Plan to twin, filmed in the browser"
+   "poster_w": 2784,
+   "poster_h": 1740,
+   "widths": [
+    480,
+    1280,
+    1920,
+    2784
+   ],
+   "pwidths": [
+    780,
+    1170
+   ],
+   "alt": "Plan to twin, captured from the tool in a browser"
   },
   {
    "slug": "roof-solar",
@@ -221,13 +246,19 @@
     "panels"
    ],
    "poster": "/catalogue/media/roof-solar.webp",
-   "poster_w": 1280,
-   "poster_h": 800,
-   "loop": {
-    "mp4": "/catalogue/media/roof-solar.mp4",
-    "webm": "/catalogue/media/roof-solar.webm"
-   },
-   "alt": "Roof solar, filmed in the browser"
+   "poster_w": 2880,
+   "poster_h": 1800,
+   "widths": [
+    480,
+    1280,
+    1920,
+    2880
+   ],
+   "pwidths": [
+    780,
+    1170
+   ],
+   "alt": "Roof solar, captured from the tool in a browser"
   },
   {
    "slug": "yacht",
@@ -245,13 +276,19 @@
     "hull"
    ],
    "poster": "/catalogue/media/yacht.webp",
-   "poster_w": 1280,
-   "poster_h": 800,
-   "loop": {
-    "mp4": "/catalogue/media/yacht.mp4",
-    "webm": "/catalogue/media/yacht.webm"
-   },
-   "alt": "Motor yacht configurator, filmed in the browser"
+   "poster_w": 2848,
+   "poster_h": 1780,
+   "widths": [
+    480,
+    1280,
+    1920,
+    2848
+   ],
+   "pwidths": [
+    780,
+    1170
+   ],
+   "alt": "Motor yacht configurator, captured from the tool in a browser"
   },
   {
    "slug": "auckland-live",
@@ -281,9 +318,19 @@
     "Sky Tower"
    ],
    "poster": "/catalogue/media/auckland-live.webp",
-   "poster_w": 1280,
-   "poster_h": 800,
-   "alt": "Auckland Live, filmed in the browser"
+   "poster_w": 2880,
+   "poster_h": 1800,
+   "widths": [
+    480,
+    1280,
+    1920,
+    2880
+   ],
+   "pwidths": [
+    780,
+    1170
+   ],
+   "alt": "Auckland Live, captured from the tool in a browser"
   },
   {
    "slug": "waitemata-tides",
@@ -305,13 +352,19 @@
     "LINZ"
    ],
    "poster": "/catalogue/media/waitemata-tides.webp",
-   "poster_w": 1280,
-   "poster_h": 800,
-   "loop": {
-    "mp4": "/catalogue/media/waitemata-tides.mp4",
-    "webm": "/catalogue/media/waitemata-tides.webm"
-   },
-   "alt": "Waitematā tides, filmed in the browser"
+   "poster_w": 2880,
+   "poster_h": 1800,
+   "widths": [
+    480,
+    1280,
+    1920,
+    2880
+   ],
+   "pwidths": [
+    780,
+    1170
+   ],
+   "alt": "Waitematā tides, captured from the tool in a browser"
   },
   {
    "slug": "ruaumoko",
@@ -330,13 +383,19 @@
     "fault"
    ],
    "poster": "/catalogue/media/ruaumoko.webp",
-   "poster_w": 1280,
-   "poster_h": 800,
-   "loop": {
-    "mp4": "/catalogue/media/ruaumoko.mp4",
-    "webm": "/catalogue/media/ruaumoko.webm"
-   },
-   "alt": "Rūaumoko: earthquakes under Aotearoa, filmed in the browser"
+   "poster_w": 2880,
+   "poster_h": 1800,
+   "widths": [
+    480,
+    1280,
+    1920,
+    2880
+   ],
+   "pwidths": [
+    780,
+    1170
+   ],
+   "alt": "Rūaumoko: earthquakes under Aotearoa, captured from the tool in a browser"
   },
   {
    "slug": "manu",
@@ -365,13 +424,19 @@
     "kōwhai"
    ],
    "poster": "/catalogue/media/manu.webp",
-   "poster_w": 1280,
-   "poster_h": 800,
-   "loop": {
-    "mp4": "/catalogue/media/manu.mp4",
-    "webm": "/catalogue/media/manu.webm"
-   },
-   "alt": "Native birds, filmed in the browser"
+   "poster_w": 2880,
+   "poster_h": 1800,
+   "widths": [
+    480,
+    1280,
+    1920,
+    2880
+   ],
+   "pwidths": [
+    780,
+    1170
+   ],
+   "alt": "Native birds, captured from the tool in a browser"
   },
   {
    "slug": "aquarium",
@@ -388,13 +453,19 @@
     "aquarium"
    ],
    "poster": "/catalogue/media/aquarium.webp",
-   "poster_w": 1280,
-   "poster_h": 800,
-   "loop": {
-    "mp4": "/catalogue/media/aquarium.mp4",
-    "webm": "/catalogue/media/aquarium.webm"
-   },
-   "alt": "Aquarium, filmed in the browser"
+   "poster_w": 2400,
+   "poster_h": 1500,
+   "widths": [
+    480,
+    1280,
+    1920,
+    2400
+   ],
+   "pwidths": [
+    780,
+    1170
+   ],
+   "alt": "Aquarium, captured from the tool in a browser"
   },
   {
    "slug": "matariki-sky",
@@ -412,13 +483,19 @@
     "Pleiades"
    ],
    "poster": "/catalogue/media/matariki-sky.webp",
-   "poster_w": 1280,
-   "poster_h": 800,
-   "loop": {
-    "mp4": "/catalogue/media/matariki-sky.mp4",
-    "webm": "/catalogue/media/matariki-sky.webm"
-   },
-   "alt": "Matariki sky, filmed in the browser"
+   "poster_w": 2708,
+   "poster_h": 1684,
+   "widths": [
+    480,
+    1280,
+    1920,
+    2708
+   ],
+   "pwidths": [
+    780,
+    1170
+   ],
+   "alt": "Matariki sky, captured from the tool in a browser"
   },
   {
    "slug": "mammograms",
@@ -437,13 +514,19 @@
     "scan"
    ],
    "poster": "/catalogue/media/mammograms.webp",
-   "poster_w": 1280,
-   "poster_h": 800,
-   "loop": {
-    "mp4": "/catalogue/media/mammograms.mp4",
-    "webm": "/catalogue/media/mammograms.webm"
-   },
-   "alt": "Mammograms, year on year, filmed in the browser"
+   "poster_w": 2880,
+   "poster_h": 1800,
+   "widths": [
+    480,
+    1280,
+    1920,
+    2880
+   ],
+   "pwidths": [
+    780,
+    1170
+   ],
+   "alt": "Mammograms, year on year, captured from the tool in a browser"
   },
   {
    "slug": "waitomo",
@@ -461,13 +544,19 @@
     "glow-worm"
    ],
    "poster": "/catalogue/media/waitomo.webp",
-   "poster_w": 1280,
-   "poster_h": 800,
-   "loop": {
-    "mp4": "/catalogue/media/waitomo.mp4",
-    "webm": "/catalogue/media/waitomo.webm"
-   },
-   "alt": "Glow-worm caves, filmed in the browser"
+   "poster_w": 2880,
+   "poster_h": 1800,
+   "widths": [
+    480,
+    1280,
+    1920,
+    2880
+   ],
+   "pwidths": [
+    780,
+    1170
+   ],
+   "alt": "Glow-worm caves, captured from the tool in a browser"
   }
  ],
  "upgrading": [],
