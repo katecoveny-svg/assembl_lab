@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en-NZ">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yacht studio · assembl</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="../../nz-planting-studio/garden-pool/src/style.css?v=58dd260">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<header><a href="/">assembl</a><h1>Yacht studio</h1><button id="undo">Undo</button><button id="redo">Redo</button></header>
+<main>
+<section>
+<div id="viewport"><canvas tabindex="0" aria-label="Drag or use arrow keys to orbit. Pinch or use plus and minus to zoom."></canvas></div>
+<footer id="loading" role="status">Concept · Preparing 3D…</footer>
+<nav id="views" aria-label="Views"></nav>
+</section>
+<aside>
+<button id="toggle" aria-expanded="false" disabled>Edit yacht</button>
+<div id="panel">
+<h2>Yacht studio</h2><p>Choose the hull finish, open the aft terraces and look inside the saloon.</p>
+<div id="tabs"></div>
+<div id="tools"></div>
+<button id="save">Save still</button>
+</div>
+</aside>
+</main>
+<script type="module" src="src/app.mjs"></script>
+</html>
