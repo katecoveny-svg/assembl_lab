@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {glazing} from '../../../shared/garden/surface.mjs'
-import {bush} from '../../../shared/garden/coast.mjs'
+import {plant} from '../../../shared/garden/plants.mjs'
+import {woodland} from '../../../shared/garden/woodland.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
 
 export function drawTent(s,{root,add,rod,box,finish,round,slab,frame,white,stone,shell,oak,fabric,g}){
@@ -148,16 +149,54 @@ export function drawTent(s,{root,add,rod,box,finish,round,slab,frame,white,stone
     root.add(wash)
   }
   const belt=[],ferns=[]
+  const flax=plant('Harakeke',44,6,5)
+  const sedge=plant('Carex testacea',55,5,5)
   for(const sign of [-1,1]){
     for(let j=0;j<13;j++){
       const x=sign*(b/2+2.35+.62*Math.cos(j*3.8)),z=deck+2-j*1.43
-      belt.push([x,-.79,z,1.65,1.16+.41*Math.sin(j*1.49)])
-      if(sign>0||z<-9||z>5)belt.push([x+sign*3,-.79,z,2.6,3.3+1.41*Math.cos(j)])
+      const wave=Math.sin(j*1.49+sign)
+      belt.push([x,-.79,z,1.25+.31*wave,.81+.48*wave])
+      const tuft=flax.clone()
+      tuft.position.set(sign*(b/2+1+.52*Math.cos(j*4.5)),-.76,z)
+      tuft.rotation.y=j*1.74
+      tuft.scale.setScalar(.88+.31*Math.cos(j*1.25))
+      root.add(tuft)
+      if(j%3===0)ferns.push([x+sign*.16,-.75,z,.55+.32*wave,1.21+.41*wave])
+      if((sign>0||z<-9)&&j%2===0)belt.push([x+sign*3.2,-.79,z,2.97,4.3+1.76*Math.cos(j)])
+      if(j%2===1&&(sign>0||z<4))belt.push([x+sign*4.4,-.79,z,1.82,1.61])
     }
-    ferns.push([sign*(b/2+.71),-.76,deck*.71,sign<0?4.15:3.48,2.81],[sign*(b/2+.7),-.78,-6.3,4.96,3.05])
+    for(let j=0;j<15;j++){
+      const tuft=sedge.clone()
+      tuft.position.set(sign*(b*.5+.36+.24*Math.sin(j*4)),-.77,deck+.5-j*.64)
+      tuft.scale.setScalar(.95+.41*Math.cos(j*5.31))
+      tuft.rotation.y=j
+      root.add(tuft)
+    }
+    ferns.push([sign*(b/2+1.9),-.76,deck*.37,sign<0?4.89:3.72,2.62],[sign*(b/2+1.37),-.78,-5.2,4.96,3.05])
   }
   for(let i=-4;i<=4;i++)belt.push([i*2.6,-.79,-d-2,3.11,4.73+1.32*Math.sin(i*8)])
-  bush(add,belt)
+  for(let i=-6;i<=6;i++){
+    belt.push([i*2.27,-.81,-d-3.65,2.2,1.43+.49*Math.sin(i*3.97)])
+    if(i%2===0)belt.push([i*3.07,-.83,-d-7,3.13,3.88+.84*Math.cos(4*i)])
+    const sprig=flax.clone()
+    sprig.position.set(i*.64,-.79,deck+.55+.31*Math.sin(i))
+    sprig.rotation.y=i*2.4
+    sprig.scale.setScalar(.44+.24*Math.cos(i*1.5))
+    root.add(sprig)
+  }
+  for(let i=-5;i<=5;i++){
+    const x=i*.84+.26*Math.cos(i*2.6)
+    belt.push([x,-.81,deck+1.11+.36*Math.cos(i*2.36),.71,.28+.12*Math.sin(i*1.84)])
+    if(i%2)ferns.push([x,-.77,deck+1.65+.46*Math.sin(i*1.6),.24,.74+.19*Math.sin(i*4)])
+  }
+  // Understorey beyond the deck, with a gap kept clear for the orbit.
+  for(let j=0;j<12;j++){
+    const x=(j-5.5)*2.8
+    if(Math.abs(x)>b/2+1.8)belt.push([x,-.79,deck+14+Math.sin(j)*2,2.95,3.71+1.2*Math.cos(j*1.78)])
+    if(Math.abs(x)>b/2+1.8)belt.push([x,-.79,deck+9.82,1.83,1.32])
+    if(Math.abs(x)>b*.33)belt.push([x,-.79,deck+2.46,1.12,.59+.29*Math.sin(j)])
+  }
+  woodland(add,belt)
   treeFerns(add,ferns)
   return {positions(label,aspect){
     const phone=aspect<1
@@ -165,8 +204,10 @@ export function drawTent(s,{root,add,rod,box,finish,round,slab,frame,white,stone
     if(label==='Living')return [[-.17,1.5,-.16],[living,.85,-1.58],phone?83:67]
     if(label==='Inside')return [[.83,1.42,-.25],[-.39,1.74,cz],68]
     if(label==='Kitchen')return [[.47,1.52,-.31],[k,1.09,-1.83],69]
+    if(label==='Grove')return [[-half-3.4,4.7,Math.max(deck+4.55,9.52)+(phone?5.26:0)],[0,h*.44,0],phone?62:51]
     if(label==='Profile')return [[-Math.max(18,1.1*(d+deck)/aspect),4.42,-2],[0,h*.39,-d*.23],50]
     const distance=Math.max(h*1.7,w*.94/aspect+2.44)
-    return [[phone?-.58:-3.25,2.02,distance],[0,h*.46,.42],phone?54:43]
+    if(phone)return [[-.92,2.49,distance+.5],[0,h*.42,.32],53]
+    return [[-3.25,2.02,distance],[0,h*.46,.42],43]
   }}
 }
