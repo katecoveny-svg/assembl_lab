@@ -11,14 +11,34 @@ export function nursery(){
     stock.clear()
   }
   let flowering
-  function fill(group,state){
-    const bloom=state.month===12||state.month<=2
+  function season(state){
+    const bloom=[12,1,2].includes(state.month)?2:[3,11].includes(state.month)?1:0
     if(bloom!==flowering){clear();flowering=bloom}
+  }
+  function specimen(p,i,month){
+    const variant=i%(p.type==='Pōhutukawa'?2:5),key=p.type+variant
+    if(!stock.has(key))stock.set(key,plant(p.type,variant+12,7,month))
+    return key
+  }
+  // Let the browser paint and handle input between batches of new meshes.
+  async function prepare(state){
+    season(state)
+    let start=performance.now()
+    for(const [i,p] of state.items.entries()){
+      if(!species.includes(p.type))continue
+      specimen(p,i,state.month)
+      if(performance.now()-start>10){
+        await new Promise(resolve=>setTimeout(resolve,0))
+        start=performance.now()
+      }
+    }
+  }
+  function fill(group,state){
+    season(state)
     const batches=new Map()
     for(const [i,p] of state.items.entries()){
       if(!species.includes(p.type))continue
-      const variant=i%(p.type==='Pōhutukawa'?2:7),key=p.type+variant
-      if(!stock.has(key))stock.set(key,plant(p.type,variant+12,7,state.month))
+      const key=specimen(p,i,state.month)
       if(!batches.has(key))batches.set(key,[])
       batches.get(key).push({...p,i})
     }
@@ -29,7 +49,7 @@ export function nursery(){
       batch.castShadow=batch.receiveShadow=true
       list.forEach(({x,z,i},j)=>{
         dummy.rotation.y=i*2.39996
-        dummy.position.set(x,0,z)
+        dummy.position.set(x,potted(key,z,state,x)?.30:0,z)
         const factor=m.scale.x*(.38+.62*Math.sqrt(state.age/7))
         dummy.scale.set(factor,factor*(.9+.18*Math.sin(i*11)),factor)
         dummy.updateMatrix()
@@ -38,5 +58,6 @@ export function nursery(){
       group.add(batch)
     }
   }
-  return {fill,clear}
+  return {prepare,fill,clear}
 }
+function potted(key,z,s,x){return key.startsWith('Bougainvillea')&&z< -4.5&&z> -5&&Math.abs(x)<=s.house/2}

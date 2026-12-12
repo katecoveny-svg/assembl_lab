@@ -22,3 +22,20 @@ test('initial planting is clear and shape cut-outs remain usable',()=>{
   assert.equal(conflict(s,{x:3,z:1.5}),true)
   for(const shape of ['L','Oval'])assert.equal(conflict({...s,shape},{x:3,z:1.5}),false)
 })
+import {floorHeight} from './src/clearance.mjs'
+test('orbit rises over flowers, retains a low water view and follows growth',()=>{
+  const s=initial(),target={x:0,y:.35,z:0}
+  const flower=s.items.find(i=>i.type==='Hebe')
+  const low=floorHeight(s,flower,target)
+  assert.ok(low>1.1)
+  assert.ok(floorHeight({...s,age:15},flower,target)>low)
+  assert.ok(floorHeight(s,{x:2.9,z:1.26},target)<.64)
+})
+
+test('both end decks share the measured footprint and respect planting',()=>{
+  const s={...initial(),endBoards:6,width:3.8}
+  assert.equal(value(s,'Pool end decks'),2*6*.126*4.22)
+  assert.equal(conflict(s,{x:4,z:0}),true)
+  assert.equal(conflict({...s,endBoards:0},{x:4,z:0}),false)
+  assert.equal(value({...s,endBoards:0},'Pool end decks'),0)
+})

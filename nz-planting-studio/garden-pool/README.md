@@ -6,7 +6,7 @@ The browser loads the pinned MIT Three.js modules from jsDelivr (notice in THREE
 
 ## Shared modules
 
-Import from /shared/garden using the same Three.js import map as index.html. surface.mjs exposes daylight(scene), material(hex, timber) and poolSurface(shapeGeometry, depthMetres). Set the water material time uniform in seconds. Dispose the reflector and geometry on replacement. plants.mjs exposes plant(type, seed, illustrativeAge, month). The generated plant forms and flowering dates are illustrative. random.mjs provides deterministic variation. No imported botanical artwork.
+Import from /shared/garden using the same Three.js import map as index.html. surface.mjs exposes daylight(scene), material(hex, timber) and poolSurface(shapeGeometry, state). Pass x, z, length, width, depth, shelf and shape from the model. Set the water material time uniform in seconds. Dispose the reflector and geometry on replacement. plants.mjs exposes plant(type, seed, illustrativeAge, month). The generated plant forms and flowering dates are illustrative. random.mjs provides deterministic variation. No imported botanical artwork.
 
 ## Review limits
 
@@ -17,3 +17,11 @@ Keep the old entries available pending review. The library owner can link the si
 ## Courtyard revision
 
 The default route uses Three.js WebGLRenderer. Plan editing without 3D is an explicit choice at ?mode=plan. The two stills are captured from the same Three.js geometry with a local OpenGL ES test context at desktop and portrait aspect ratios. They are labelled as stills while loading or if WebGL 2 is unavailable. To test live rendering, confirm the live status line and rotate the camera. The planted geometry is batched in src/specimens.mjs and generated in shared/garden/plants.mjs. Pōhutukawa branches, leaves, harakeke fans, tī kōuka crowns, sedges, hebe and Marlborough rock daisies are meshes. Surface reflections are refreshed when the camera or geometry changes. Water distortion is animated unless reduced motion is requested. The pavilion, boundary, rocks and surrounding paving are illustrative context. Paving added with the brush is measured separately.
+
+## Summer garden
+
+The opening view looks across the Marlborough rock daisies towards a white pavilion. The mixed planting includes kōhūhū, bougainvillea and Italian cypress. The last two are introduced ornamentals. No photograph or project-specific data is embedded. Clouds, hills, flowering, sunlight and growth are illustrative. The water shader uses an analytic basin intersection, simulated caustics and a cached planar reflection. The lighting is an artistic study, not a site-specific sun model.
+
+The deck by the house and the two pool end decks have separate measured footprints. Each end uses the editable board count and a 126 mm pitch including a 4 mm gap. Furniture, accessories, boundary walls, the planter and paths between the pool and deck are outside the estimate. Shrubs are positioned by stem. Canopies can overlap. The camera clearance model uses approximate plant envelopes.
+
+For review, check Garden, Pool, Plan and Deck at desktop and phone sizes. Drag across the daisy bed, resize the pool, compare the shelf with an oval, change the month and undo. Verify the live status, water motion, reduced motion and touch interaction on a WebGL 2 device. The portrait frame alone cannot establish mobile performance.

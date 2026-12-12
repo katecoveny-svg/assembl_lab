@@ -132,14 +132,15 @@ function render(){
     if(state.shape!=='Oval')option('shelf','Shelf length · m',0,2,.1)
     option('x','East · m',-6,6,.1)
     option('z','South · m',-4,5,.1)
+    option('endBoards','Boards per end',0,14,1)
     option('stone','Coping','Limestone','Basalt')
-    note('Concept site. Shelf depth 0.28 m. Check planting clearances in plan.')
+    note('Use fewer boards to leave more room for planting. Concept site. Shelf depth 0.28 m. Check planting clearances in plan.')
   }else if(active==='House'){
     option('house','Frontage · m',4,14,.1)
     option('span','Side · m',2,5,.1)
     option('height','Wall height · m',2,5,.1)
     option('deck','Deck depth · m',.5,4,.1)
-    option('finish','Timber','Cedar','Charred')
+    option('finish','Timber','Silvered timber','Charred')
   }else if(active==='Costs')estimate()
   else{
     note('Keep a design, make changes and swap between them from the same viewpoint. Stored for this session.')
@@ -160,7 +161,7 @@ function paint(x,z){
       const tile=!species.includes(type)
       const px=tile?Math.round(x*2)/2:x+i*.48,pz=tile?Math.round(z*2)/2:z
       if(Math.abs(px)>8||pz>6||pz< -5+state.deck||
-        conflict(state,{x:px,z:pz})){
+        conflict(state,{x:px,z:pz,type})){
         say('Choose open ground outside the pool and deck.');return
       }
       if(tile)items=items.filter(p=>p.x!==px||p.z!==pz||species.includes(p.type))

@@ -1,4 +1,4 @@
-import {outline,species} from './model.mjs'
+import {outline,species,boardPitch,endDeck} from './model.mjs'
 import {random} from '../../../shared/garden/random.mjs'
 
 // A ground-plane editor when hardware graphics aren't available.
@@ -26,15 +26,21 @@ export function plan(canvas){
     for(const p of s.items){
       if(!species.includes(p.type))rect(({Lawn:'#a9b475',Moss:'#778c4a',Gravel:'#baaa94',Paving:'#eee4d9',Pond:'#618c88'})[p.type],p.x-.25,p.z-.25,.5,.5)
     }
+    
     const w2=s.house/2
     rect('#42332835',-w2-.25,-5-s.span+.2,s.house+.1,s.span+s.deck+.24)
     for(let i=0,n=Math.ceil(s.deck/.14);i<n;i++)
-      rect(s.finish==='Cedar'?'#b68157':'#4a423e',-w2,-5+i*s.deck/n,s.house,s.deck/n-.012)
+      rect(s.finish==='Silvered timber'?'#c6c8c7':'#394448',-w2,-5+i*s.deck/n,s.house,s.deck/n-.012)
     rect('#383b34',-w2,-5-s.span,s.house,s.span)
     for(let x=-w2;x<w2;x+=.32)rect('#62645a',x,-5-s.span,.024,s.span)
     rect('#fffbeb',-w2,-5,s.house,.08)
     c.save()
     c.translate(s.x,s.z)
+    const {offset,run}=endDeck(s)
+    for(const side of [-1,1])for(let i=0;i<s.endBoards;i++){
+      const centre=side*(offset+boardPitch*(i+.5))
+      rect('#b5bdbb',centre-boardPitch/2,-run/2,boardPitch-.009,run)
+    }
     c.beginPath()
     for(const p of outline(s))c.lineTo(...p)
     c.closePath()
@@ -46,7 +52,7 @@ export function plan(canvas){
     c.restore()
     const plants=s.items.filter(p=>species.includes(p.type))
     for(const p of plants){
-      const tree=p.type==='Pōhutukawa',shrub=p.type==='Hebe'
+      const tree=['Pōhutukawa','Kōhūhū','Italian cypress'].includes(p.type),shrub=['Hebe','Bougainvillea'].includes(p.type)
       const r=(tree?1.7:shrub?.65:.85)*(.38+.62*Math.sqrt(s.age/7))
       oval('#283c2550',p.x-r*.22,p.z+r*.3,r)
       if(tree||shrub){
@@ -57,7 +63,7 @@ export function plan(canvas){
           const light=25+rand()*24+(x-p.x-z+p.z)*8/r
           oval('hsl('+(90+rand()*38)+' 29% '+light+'%)',x,z,.13*r,.07*r,a)
           if((s.month===12||s.month<=2)&&rand()<.13)
-            oval(tree?'#df4331':'#fff2ef',x,z,.064*r)
+            oval(tree?'#638447':p.type==='Bougainvillea'?'#dd157c':'#fff2ef',x,z,.064*r)
         }
       }else{
         for(let i=0;i<80;i++){

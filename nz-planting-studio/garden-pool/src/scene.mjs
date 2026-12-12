@@ -1,3 +1,4 @@
+import {floorHeight} from './clearance.mjs'
 import {pavilion} from './pavilion.mjs'
 import {terrain} from './terrain.mjs'
 import * as T from 'three'
@@ -26,11 +27,12 @@ export function garden(canvas) {
     if(!finishes.has(color)) finishes.set(color,material(color,wood))
     return finishes.get(color)
   }
-  let water,pane,dirty=true,ready=false,current='Garden'
+  let design,water,pane,dirty=true,ready=false,current='Garden'
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight
     renderer.setSize(w,h,false)
     camera.aspect=w/h
+    camera.fov=current==='Plan'?(w<h?94:62):w<h?63:56
     camera.updateProjectionMatrix()
     dirty=true
   }
@@ -40,13 +42,13 @@ export function garden(canvas) {
     current=name
     const narrow=camera.aspect<1
     const views={
-      Garden:narrow?[3.85,1.52,3.25]:[3.96,1.38,3.09],
-      Pool:[-3.5,1.1,2.6],Plan:[0,18,.01],Deck:[-3,1.5,-3.6]
+      Garden:narrow?[4.35,1.68,3.17]:[4.6,1.52,3.0],
+      Pool:[2.9,.64,1.26],Plan:[0,18,.01],Deck:[3.84,1.58,-2.15]
     }
     camera.position.set(...views[name])
     camera.fov=name==='Plan'?(narrow?94:62):narrow?63:56
     camera.updateProjectionMatrix()
-    controls.target.set(0,name==='Garden'?.53:0,name==='Garden'?-.88:0)
+    controls.target.set(name==='Garden'?-.65:0,name==='Garden'?.63:.35,name==='Garden'?-.76:0)
     controls.update()
     dirty=true
   }
@@ -68,6 +70,7 @@ export function garden(canvas) {
     return mesh
   }
   function rebuild(s){
+    design=s
     water?.dispose()
     pane?.dispose()
     group.traverse(o=>{
@@ -80,9 +83,18 @@ export function garden(canvas) {
     const shape=new T.Shape(coords)
     const ground=new T.Shape([[-35,-35],[35,-35],[35,35],[-35,35]].map(v=>new T.Vector2(...v)))
     ground.holes.push(new T.Path(coords.map(v=>v.clone().add(new T.Vector2(s.x,-s.z)))))
-    flat(ground,finish('#666338'),0,0,0)
-    const stone=finish(s.stone==='Limestone'?'#ddceb5':'#989895')
-    const liner=finish('#69bcca')
+    const lawn=finish('#769343')
+    lawn.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+        vec2 p=vMapUv;
+        float tuft=texture2D(map,p*.067).r;
+        float mottling=texture2D(map,p*.009).r;
+        diffuseColor.rgb*=clamp(.85+2.7*(tuft-.83)+3.7*(mottling-.83),.43,1.35);
+      `)
+    }
+    flat(ground,lawn,0,0,0)
+    const stone=finish(s.stone==='Limestone'?'#dfdfd7':'#989895')
+    const liner=finish('#50bac7')
     flat(shape,liner,s.x,-s.depth-.055,s.z)
     ring.forEach(([x,z],i)=>{
       const [u,v]=ring[(i+1)%ring.length], w=Math.hypot(x-u,z-v)
@@ -96,8 +108,8 @@ export function garden(canvas) {
         box(dx+(u-x)*t*extended/w,.026,dz+(v-z)*t*extended/w,extended/pieces-.004,.075,.42,stone).rotation.y=angle
       }
     })
-    if(s.shape!=='Oval'&&s.shelf) box(s.x+(s.shelf-s.length)/2,-.37,s.z,s.shelf,.07,s.width,stone)
-    water=poolSurface(new T.ShapeGeometry(shape),s.depth)
+    if(s.shape!=='Oval'&&s.shelf) box(s.x+(s.shelf-s.length)/2,-.37,s.z,s.shelf,.07,s.width,liner)
+    water=poolSurface(new T.ShapeGeometry(shape),s)
     water.rotation.x=-Math.PI/2
     water.position.set(s.x,-.055,s.z)
     group.add(water)
@@ -124,14 +136,19 @@ export function garden(canvas) {
   let last=0
   function frame(t){
     if(!ready||document.hidden||(!dirty&&(reduce.matches||t-last<65))) return
-    if(!reduce.matches) water.material.uniforms.time.value=t*.00055
-    if(dirty){water.userData.invalidate();pane.userData.invalidate()}
+    if(!reduce.matches) water.material.uniforms.time.value=t*.00072
+    if(dirty){
+      const floor=floorHeight(design,camera.position,controls.target)
+      if(camera.position.y<floor){camera.position.y=floor;camera.lookAt(controls.target)}
+      water.userData.invalidate();pane.userData.invalidate()
+    }
     renderer.render(scene,camera)
     last=t
     dirty=false
   }
   async function start(s){
     await new Promise(resolve=>setTimeout(resolve,0))
+    await plants.prepare(s)
     rebuild(s)
     await renderer.compileAsync(scene,camera)
     ready=true

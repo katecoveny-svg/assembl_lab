@@ -5,5 +5,5 @@ process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 execFileSync(process.execPath,['--test','model.test.mjs'],{stdio:'inherit'})
 const output='dist/nz-planting-studio/garden-pool/'
 await mkdir(output,{recursive:true})
-for(const file of ['index.html','views','src','THREE-LICENSE.txt'])await cp(file,output+file,{recursive:true})
+for(const file of ['index.html','review.html','views','src','THREE-LICENSE.txt'])await cp(file,output+file,{recursive:true})
 await cp('../../shared/garden','dist/shared/garden',{recursive:true})

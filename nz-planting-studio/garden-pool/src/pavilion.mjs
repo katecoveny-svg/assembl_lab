@@ -1,29 +1,38 @@
+import {terrace} from './terrace.mjs'
 import * as T from 'three'
-import {random} from '../../../shared/garden/random.mjs'
+
 
 // A deep eave, sliding glass, open lounge, two low sun beds and a timber screen.
 export function pavilion(s,{box,add,finish}){
-  const wood=finish(s.finish==='Cedar'?'#975934':'#463c36',true)
-  const oak=finish('#cb9962',true),dark=finish('#222526'),linen=finish('#fff7e6')
-  const chalk=finish('#ece0c9'),iron=finish('#393b38'),rand=random(424)
-  // Soft radii catch the light around the upholstered edges.
-  function cushion(x,y,z,w,h,d,tilt=0){
-    const g=new T.BoxGeometry(w,h,d,18,8,18),p=g.attributes.position
-    const radius=Math.min(.052,h*.44)
-    const extent=new T.Vector3(w/2-radius,h/2-radius,d/2-radius)
-    const low=extent.clone().negate()
-    for(let i=0;i<p.count;i++){
-      const point=new T.Vector3().fromBufferAttribute(p,i)
-      const inside=point.clone().clamp(low,extent)
-      point.sub(inside).setLength(radius).add(inside)
-      p.setXYZ(i,point.x,point.y,point.z)
-    }
-    g.computeVertexNormals()
-    add(g,linen,x,y,z).rotation.x=tilt
-  }
+  const wood=finish(s.finish==='Silvered timber'?'#f7f9f5':'#3b4549',true)
+  const oak=finish('#c4c6c2',true),dark=finish('#fcfcf6'),linen=finish('#fff7e6')
+  const chalk=finish('#f0f3f2'),iron=finish('#ecf1ef')
   const {height:h,house:w,span:d}=s
-  const n=Math.ceil(s.deck/.136)
-  for(let i=0;i<n;i++)box(0,.045,-5+(i+.5)*s.deck/n,w,.09,s.deck/n-.004,oak)
+  const n=Math.ceil(s.deck/.128)
+  // Soft, local contact shade beneath the daybeds and along the planter.
+  for(let i=0;i<n;i++){
+    const board=finish(["#b9bdba","#c5c9c7","#cdcfca","#b4b9b8","#c2c5c0"][i%5],true)
+    const g=box(0,.045,-5+(i+.5)*s.deck/n,w,.09,s.deck/n-.004,board)
+
+    const cover=new T.BoxGeometry(w,.09,s.deck/n-.004,128,1,1)
+    g.geometry.dispose()
+    g.geometry=cover
+    const colours=[],p=cover.attributes.position
+    const centres=s.deck<2.5?[]:s.house>=7?[-1.775,1.775]:[0]
+    for(let k=0;k<p.count;k++){
+      const x=p.getX(k),z=g.position.z+p.getZ(k)
+      const dz=z+5-s.deck+1.08
+      let gain=1-.37*Math.exp(-((z+4.52)**2)*20)
+      for(const cx of centres){
+        const dx=Math.abs(x-cx)-.81
+        gain*=1-.54*Math.exp(-((dx/.49)**4+(dz/1.04)**6))
+        gain*=1-.36*Math.exp(-((x-cx)**2+(dz-.42)**2)*8)
+      }
+      colours.push(gain,gain,gain)
+    }
+    board.vertexColors=true
+    cover.setAttribute('color',new T.Float32BufferAttribute(colours,3))
+  }
   box(0,.04,-5-d/2,w,.09,d,oak)
   box(0,h/2,-5-d,w,h,.12,wood)
   for(const sign of [-1,1])box(sign*w/2,h/2,-5-d/2,.11,h,d,wood)
@@ -38,18 +47,6 @@ export function pavilion(s,{box,add,finish}){
       box(x+w/16,.11,-4.93,w/8,.025,.08,dark)
     }
   }
-  // Vertical screen and slatted return at the shaded end.
-  for(let i=0;i<w*2.3;i++){
-    box(i*.089-w/2,h/2,-4.8,.045,h,.17,wood)
-    box(w/2-i*.089,h/2,-4.84,.047,h,.11,wood)
-  }
-  // Timber sun louvres above the terrace.
-  for(let i=0;i<16;i++){
-    const x=w/2-2.2+i*.18
-    box(x,h-.13,-4.04,.063,.18,1.93,oak)
-  }
-  box(w/2-.86,h-.26,-3.15,2.91,.14,.11,dark)
-  for(const x of [w/2+.5,w/2-2.24])box(x,h/2-.14,-3.15,.096,h-.28,.096,dark)
   const left=-w*.17
   box(left,.36,-5-d*.59,w*.32,.46,.94,linen)
   box(left,.74,-5-d*.59-.4,w*.32,.63,.22,chalk)
@@ -63,18 +60,5 @@ export function pavilion(s,{box,add,finish}){
     box(x,(h+1.7)/2,-5-d*.74,.014,h-1.7,.014,dark)
     add(new T.SphereGeometry(.155,28,16),new T.MeshBasicMaterial({color:0xffe6ac}),x,1.75,-5-d*.74)
   }
-  if(s.deck>1.6&&w>=6){
-    const tableZ=-5+s.deck-.94
-    add(new T.CylinderGeometry(.195,.195,.05,48),chalk,0,.52,tableZ)
-    add(new T.CylinderGeometry(.07,.135,.42,48),wood,0,.3,tableZ)
-    for(const x of [-.69,.69]){
-      const z=-5+s.deck-.87
-      for(const side of [-1,1])box(x+side*.32,.22,z,.07,.24,1.56,wood)
-      box(x,.34,z,.81,.085,1.7,wood)
-      cushion(x,.45,z+.25,.8,.135,1.19)
-      cushion(x,.62,z-.6,.8,.14,.66,.55)
-      cushion(x,.78,z-.76,.66,.13,.24,.55)
-    }
-  }
-  for(let i=0;i<49;i++)box(-12+i*.5,1,-10,.495,2+rand()*.02,.08,wood)
+  terrace(s,{add,box,finish})
 }
