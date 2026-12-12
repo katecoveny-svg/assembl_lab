@@ -1,0 +1,9 @@
+import {cp,mkdir} from 'node:fs/promises'
+import {execFileSync} from 'node:child_process'
+import {fileURLToPath} from 'node:url'
+process.chdir(fileURLToPath(new URL('.',import.meta.url)))
+execFileSync(process.execPath,['--test','model.test.mjs'],{stdio:'inherit'})
+const output='dist/nz-planting-studio/garden-pool/'
+await mkdir(output,{recursive:true})
+for(const file of ['index.html','src','THREE-LICENSE.txt'])await cp(file,output+file,{recursive:true})
+await cp('../../shared/garden','dist/shared/garden',{recursive:true})

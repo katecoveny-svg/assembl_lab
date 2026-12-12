@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en-NZ">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Garden &amp; pool · assembl</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="src/style.css">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<header><a href="/">assembl</a><h1>Garden &amp; pool</h1><button id="undo">Undo</button><button id="redo">Redo</button></header>
+<main>
+<section>
+<div id="viewport"><canvas tabindex="0" aria-label="Garden. Drag to orbit, pinch or scroll to zoom. Arrow keys move the planting point. Enter paints."></canvas><span id="loading">Preparing the garden…</span></div>
+<footer>Concept · Drawn live in your browser. Not a photograph.</footer>
+<nav id="views" aria-label="Views"></nav>
+</section>
+<aside>
+<button id="toggle" aria-expanded="false">Edit garden</button>
+<div id="panel">
+<h2>Shape your garden</h2>
+<p>Paint a bed, change the pool or compare two designs.</p>
+<div id="tabs"></div>
+<div id="tools"></div>
+<p role="status" id="message"></p>
+</div>
+</aside>
+</main>
+<script type="module" src="src/app.mjs"></script>
+</html>
