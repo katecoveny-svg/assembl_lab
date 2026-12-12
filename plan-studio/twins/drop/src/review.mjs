@@ -42,14 +42,38 @@ function locate(app,object){
   c.update()
   return true
 }
-let current
+let current,study,imported=false
+// A later file drop never inherits the example's finish setting.
+addEventListener('drop',()=>{imported=true},true)
+addEventListener('change',e=>{if(e.target.type==='file')imported=true},true)
+async function finishes(app,built,slot,example){
+  const [{CanvasTexture},{finishStudy,reliefMap}]=await Promise.all([
+    import('../served-three-adapter.mjs'),import('./finishes.mjs')
+  ])
+  if(current!==built||app.built!==built)return
+  study=finishStudy(app.modelRoot,kind=>reliefMap(CanvasTexture,kind))
+  if(!study.count)return
+  const control=field(slot,'Surface finish',['Original','Illustrative'])
+  node(slot,'p','Compare material reflections and texture. Geometry and source labels stay the same.')
+  function change(){
+    study.show(control.value==='Illustrative')
+    app.controls?.dispatchEvent?.({type:'change'})
+  }
+  control.onchange=change
+  if(example&&!imported){control.value='Illustrative';change()}
+}
 function mount(app){
+  const example=!current&&new URLSearchParams(location.search).get('example')==='1'
+  study?.dispose()
+  study=null
   const rows=collect(app.modelRoot)
-  if(!rows.length)return
   current=app.built
   panel.replaceChildren()
+  if(!rows.length){node(panel,'p','This model has no labelled parts to review.');return}
   document.getElementById('truth').hidden=false
   node(panel,'h3','Check the model')
+  const slot=node(panel,'div')
+  finishes(app,current,slot,example).catch(()=>{slot.textContent='Original materials shown.'})
   const progress=node(panel,'p')
   progress.setAttribute('aria-live','polite')
   const scale=node(panel,'details')
