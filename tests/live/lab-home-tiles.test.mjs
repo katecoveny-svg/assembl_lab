@@ -43,7 +43,7 @@ test('one full-screen scene per tool, shelf by shelf; one row per tool in Everyt
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
   // labels are truth claims only: no quality grades
   assert.ok(!/class="lib-(truth|status)[^"]*">(Prototype|Live)</.test(mainHtml) && !/data-status=/.test(mainHtml), "no Prototype or Live badges");
-  for (const t of data.tools) if (t.label) assert.ok(['simulation', 'illustrative', 'concept', 'generated'].includes(t.label), t.slug);
+  for (const t of data.tools) if (t.label) assert.ok(['simulation', 'illustrative', 'concept', 'generated', 'nodiagnosis'].includes(t.label), t.slug);
 });
 
 test('links resolve, the nav is the shared one, and old doors stay open', () => {

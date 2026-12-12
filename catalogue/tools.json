@@ -42,6 +42,12 @@
    "short": "Worlds",
    "lede": "Places, birds and skies of Aotearoa, modelled in code.",
    "alias": "field-guides"
+  },
+  {
+   "id": "health",
+   "name": "Health",
+   "short": "Health",
+   "lede": "Your own scans, compared over time."
   }
  ],
  "tools": [
@@ -386,6 +392,27 @@
     "webm": "/catalogue/media/matariki-sky.webm"
    },
    "alt": "Matariki sky, filmed in the browser"
+  },
+  {
+   "slug": "mammograms",
+   "title": "Mammograms, year on year",
+   "promise": "Line up mammograms from different years and see, in 3D, where they differ.",
+   "group": "health",
+   "url": "/health/mammograms/",
+   "also": [],
+   "label": "nodiagnosis",
+   "place": "tl",
+   "ink": "light",
+   "keywords": [
+    "mammogram",
+    "breast",
+    "health",
+    "scan"
+   ],
+   "poster": "/catalogue/media/mammograms.webp",
+   "poster_w": 1280,
+   "poster_h": 800,
+   "alt": "Mammograms, year on year, filmed in the browser"
   },
   {
    "slug": "waitomo",
