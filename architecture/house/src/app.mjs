@@ -1,18 +1,23 @@
-import {platform} from './platform.mjs'
-import {siteView,footprints} from '../../../shared/design/parcel.mjs'
-const parcel=siteView()
+import {siteView} from '../../../shared/design/parcel.mjs'
+import {readSite,siteHash,siteShapes} from './site.mjs'
+const incomingSite=readSite()
+const siteNote=document.getElementById('tent-site')
+const sitePlan=document.getElementById('site-plan')
+const setPlanLink=hash=>{if(sitePlan)sitePlan.hash=hash}
+setPlanLink(siteHash(incomingSite.point&&{...incomingSite.point,offset:incomingSite.offset}))
+const parcel=siteView({angle:incomingSite.point?180:0,...incomingSite,onParcel:site=>{
+  const hash=siteHash(site)
+  setPlanLink(hash)
+  history.replaceState(null,'',location.pathname+location.search+hash)
+}})
 import {specifyPanel,productLink,pendants,choose} from './products.mjs'
 import {run} from '../../../shared/design/studio.mjs'
 import {createHouse,views} from './scene.mjs'
 import {initial,types,house,measures,presets,tent,coastal,geometry} from './model.mjs'
 
 function panel(tab,s,{field,action,note,update,view}){
-  if(tab==='Site'){
-    const width=geometry(s).deckWidth
-    const shapes=footprints(s.width,s.length,width,s.deck)
-    if(tent(s))shapes[1]=platform(width,s.deck).map(([x,z])=>[x,z+s.length/2])
-    return parcel(shapes)
-  }
+  if(siteNote)siteNote.hidden=!tent(s)
+  if(tab==='Site')return parcel(siteShapes(s))
   if(tab==='Specify')return specifyPanel(s,geometry(s).deckWidth,{field,note,action,update,view})
   if(tab==='House'){
     field('type','House',Object.keys(types),type=>update({...house(type),stone:type==='Waiheke Tent House'?'Basalt':'Travertine',cut:false,...(type==='Coastal house'?{cladding:'Charred timber'}:{})}))
@@ -75,6 +80,7 @@ function panel(tab,s,{field,action,note,update,view}){
 }
 // Review links select existing modes without changing the default hero.
 const query=new URLSearchParams(location.search)
+if(siteNote)siteNote.hidden=['coastal','pavilion'].includes(query.get('house'))
 const selected=views.find(name=>name.toLowerCase()===query.get('view')?.toLowerCase())
 const order=selected?[selected,...views.filter(name=>name!==selected)]:views
 function opening(){
@@ -85,4 +91,9 @@ function opening(){
   if(query.get('study')==='lighting')Object.assign(state,{time:'Dusk',lights:presets.Dinner,cove:.72,uplights:.42})
   return productLink(state,query)
 }
-await run({initial:opening,draw:createHouse(),panel,views:order,measures,cta:'Edit house',tabs:query.get('study')==='lighting'?['Light','Specify','House','Finishes','Site','Costs']:query.has('pendant')||query.has('mixer')||query.has('board')?['Specify','House','Finishes','Light','Site','Costs']:['House','Finishes','Specify','Light','Site','Costs']})
+await run({initial:opening,draw:createHouse(),panel,views:order,measures,cta:'Edit house',tabs:incomingSite.point?['Site','House','Finishes','Specify','Light','Costs']:query.get('study')==='lighting'?['Light','Specify','House','Finishes','Site','Costs']:query.has('pendant')||query.has('mixer')||query.has('board')?['Specify','House','Finishes','Light','Site','Costs']:['House','Finishes','Specify','Light','Site','Costs']})
+
+if(incomingSite.point&&!document.getElementById('toggle').disabled&&
+   document.getElementById('toggle').getAttribute('aria-expanded')==='false'){
+  document.getElementById('toggle').click()
+}
