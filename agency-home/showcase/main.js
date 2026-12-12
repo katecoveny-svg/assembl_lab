@@ -3,9 +3,9 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261212r36';
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261212r37cave';
 
-const V = '20261212r36';
+const V = '20261212r37cave';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -393,9 +393,9 @@ async function boot() {
       const s = 0.56 * (1 - i / 12), F = cave.frame(Math.max(0.0001, s));
       // the first frame: up among the colony, looking into the threads; the eye then settles to 1.05 m over the water
       const up = sm(1 - Math.min(1, i / 5));
-      const pos = toWorld(F.c.clone().addScaledVector(UPV, 1.05 + up * (portrait() ? 1.5 : 1.35)));
+      const pos = toWorld(F.c.clone().addScaledVector(UPV, 1.05 + up * (portrait() ? 0.9 : 0.7)));
       const fwd = new THREE.Vector3(F.t.x, 0, F.t.z).normalize();   // toward the mouth, in world space
-      const look = pos.clone().addScaledVector(fwd, 4).addScaledVector(UPV, (Math.tan(pitch + up * (portrait() ? 0.16 : 0.42)) - 0.2) * 4);
+      const look = pos.clone().addScaledVector(fwd, 4).addScaledVector(UPV, (Math.tan(pitch + up * (portrait() ? 0.10 : 0.22)) - 0.2) * 4);
       out.push([0.135 * i / 12, pos, look]);
     }
     return out;
@@ -404,7 +404,8 @@ async function boot() {
   function buildPath() { pathCache = pathFor(portrait()); }
   function pathFor(P) {
     const keys = [];
-    for (const [p, pos, look] of caveKeys(P ? 0.36 : 0.2)) keys.push({ p, pos, look, fov: P ? 74 : 58 });
+    // a longer lens in the cave (50 / 64): the grotto reads at its real size instead of stretching at the edges
+    for (const [p, pos, look] of caveKeys(P ? 0.36 : 0.2)) keys.push({ p, pos, look, fov: P ? 64 : 50 });
     for (const [p, pos, look, fl, fp, por] of OUT_KEYS) keys.push({ p, pos: new THREE.Vector3(...(P && por ? por[0] : pos)), look: new THREE.Vector3(...(P && por ? por[1] : look)), fov: P ? fp : fl });
     return { P, keys, pos: new THREE.CatmullRomCurve3(keys.map((k) => k.pos), false, 'centripetal'), look: new THREE.CatmullRomCurve3(keys.map((k) => k.look), false, 'centripetal') };
   }
@@ -826,8 +827,8 @@ async function boot() {
     rig.set(t); rig.apply(scene, renderer, expMul(p));
     // deep in the cave the far mouth is a soft glow, not a picture: the outside is fogged until the punt nears the lip
     if (p < 0.125) {
-      scene.fog.density = rig.cur.fogD + (0.011 - rig.cur.fogD) * (1 - sm(ramp(p, 0.06, 0.125)));
-      scene.fog.color.lerp(DAYGLOW, (1 - sm(ramp(p, 0.085, 0.125))) * 0.4);
+      scene.fog.density = rig.cur.fogD + (0.0045 - rig.cur.fogD) * (1 - sm(ramp(p, 0.06, 0.125)));
+      scene.fog.color.lerp(DAYGLOW, (1 - sm(ramp(p, 0.085, 0.125))) * 0.18);
     }
     // Keep sky/fog background until the house sky dome is visible (never flash a black sky outside the cave mouth)
     const inFlightVoid = flying && p > 0.918;
@@ -840,7 +841,7 @@ async function boot() {
     if (LOW && !warm && !cave.freed && !cave.pending && p > 0.5) freeCave();
     else if (LOW && !warm && cave.freed && p < 0.47) rebuildCaveAhead();
     cave.mirror.visible = p < 0.16;
-    mouthGlow.k.value = 0.5 * (1 - sm(ramp(p, 0.07, 0.115))); mouthGlow.col.value.copy(rig.cur.haze);
+    mouthGlow.k.value = 0.26 * (1 - sm(ramp(p, 0.07, 0.115))); mouthGlow.col.value.copy(rig.cur.haze);
     mouthGlow.a.visible = mouthGlow.b.visible = p < 0.12;
     cave.real.visible = p < 0.24;
     if (cave.pending || cave.freed) cave.real.visible = cave.mirror.visible = false;
