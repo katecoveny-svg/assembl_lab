@@ -81,10 +81,18 @@ export function buildCave({ low = false, tex = null } = {}) {
       const big = rnd() < 0.12 * grotto(s);
       const len = big ? 0.8 + rnd() * 2.2 : 0.12 + rnd() * 0.7 * rnd();
       const rad = len * (0.09 + rnd() * 0.08) + (big ? 0.08 : 0.01);
-      const cone = new THREE.ConeGeometry(rad, len, 9, 5, true);
+      const cone = new THREE.ConeGeometry(rad, len, 10, 10, true);
       cone.rotateX(Math.PI); cone.translate(0, -len / 2 + 0.15, 0);
       const pa = cone.attributes.position;
-      for (let v = 0; v < pa.count; v++) { const x = pa.getX(v), y = pa.getY(v), z = pa.getZ(v), w = 1 + 0.35 * vnoise(x * 9 + n, y * 5, z * 9); pa.setXYZ(v, x * w, y, z * w); }
+      // dripstone grows in lumpy rings and flutes, not as a clean cone: bulges along its length, ribs around it, a crooked tip
+      for (let v = 0; v < pa.count; v++) {
+        const x = pa.getX(v), y = pa.getY(v), z = pa.getZ(v), ang = Math.atan2(z, x);
+        const ring = 1 + 0.28 * Math.sin(y / len * 19 + n * 1.7 + 2.5 * vnoise(n, y * 3, 0)) * (0.5 + 0.5 * vnoise(n * 3.1, y * 2, 1));
+        const flute = 1 + 0.16 * Math.sin(ang * (3 + (n % 4)) + n) ;
+        const w = (1 + 0.42 * vnoise(x * 9 + n, y * 5, z * 9)) * ring * flute;
+        const bend = (y / len) * (y / len) * 0.18 * len;
+        pa.setXYZ(v, x * w + bend * Math.cos(n), y, z * w + bend * Math.sin(n));
+      }
       cone.translate(p.x, p.y, p.z);
       const cen = new Float32Array(pa.count * 4);
       for (let v = 0; v < pa.count; v++) cen.set([F.c.x, F.c.y + 2.2 + 3 * grotto(s), F.c.z, s], v * 4);
@@ -164,10 +172,11 @@ export function buildCave({ low = false, tex = null } = {}) {
     }
     // two layers: the whole lit stretch of the ride, then the roof right over the ride (s 0.28 to 0.58), where the
     // eye looks up into it from the punt and it must read as a sky of lights (s 0.28 to 0.58 is the whole in-cave ride)
-    const NR = low ? 6000 : 14000, NO = low ? 14000 : 42000;
-    for (let made = 0, g3 = 0; made < NR + NO && g3 < (NR + NO) * 30; g3++) {
-      const open = made >= NR;
-      const s = open ? 0.28 + rnd() * 0.30 : 0.06 + rnd() * 0.62, th = Math.PI / 2 + (rnd() - 0.5) * (open ? 2.2 : 2.5);
+    const NR = low ? 6000 : 14000, NO = low ? 14000 : 42000, NH = low ? 12000 : 48000;
+    for (let made = 0, g3 = 0; made < NR + NO + NH && g3 < (NR + NO + NH) * 30; g3++) {
+      const open = made >= NR, hero = made >= NR + NO;
+      // the hero frame (the title over the grotto, p 0 to 0.03) looks up at the roof between s 0.45 and 0.56
+      const s = hero ? 0.45 + rnd() * 0.11 : open ? 0.28 + rnd() * 0.30 : 0.06 + rnd() * 0.62, th = Math.PI / 2 + (rnd() - 0.5) * (open ? 2.2 : 2.5);
       const F = frame(s), p = surface(s, th, F);
       if (p.y < 1.4) continue;
       const field = fbm(p.x * 0.35, p.y * 0.35, p.z * 0.35, 3) + 0.25 * fbm(p.x * 1.4, p.y * 1.4, p.z * 1.4, 2);
@@ -231,7 +240,7 @@ export function buildCave({ low = false, tex = null } = {}) {
     const Lg = normalize(cen.xyz.sub(P)), dg = length(cen.xyz.sub(P));
     const diff = max(dot(n, Lg), 0.0).mul(0.75).add(max(n.y.negate(), 0.0).mul(0.25));
     // a whisper of fill from the whole roof (so silhouettes exist), then each patch lit by its own colony
-    let col = lime.mul(U.glow).mul(diff).mul(glow).mul(float(0.014).div(dg.mul(0.085).add(1.0)));
+    let col = lime.mul(U.glow).mul(diff).mul(glow).mul(float(0.009).div(dg.mul(0.085).add(1.0)));
     const self = lumA.mul(lumA);
     col = col.add(lime.mul(U.glow).mul(self).mul(max(dot(n, V), 0.0).mul(0.6).add(0.4)).mul(0.20));
     // wet limestone: glints of the colony's light on the damp skin, strongest at grazing angles
@@ -274,7 +283,7 @@ export function buildCave({ low = false, tex = null } = {}) {
     m.sizeNode = max(sz, 3.0).div(U.dpr);        // sizes worked in device px (as main.js); the node wants CSS px
     const br = sin(time.mul(ia.y.mul(1.8).add(1.4)).add(ia.y.mul(47.0)).add(ia.z.mul(19.0))).mul(0.38).add(0.76);
     const spark = pow(sin(time.mul(ia.z.mul(3.4).add(2.2)).add(ia.y.mul(91.0))).mul(0.5).add(0.5), 5.0).mul(0.75);
-    let vB = ia.x.mul(br.add(spark)).mul(exp(d.mul(-0.026))).mul(smoothstep(0.5, 2.0, d)).mul(mix(0.55, 1.0, smoothstep(3.0, 10.0, d))).mul(min(1.0, pow(U.cap.div(sz0), 1.2)));
+    let vB = ia.x.mul(br.add(spark)).mul(exp(d.mul(-0.026))).mul(smoothstep(0.5, 2.0, d)).mul(mix(0.85, 1.0, smoothstep(3.0, 10.0, d))).mul(min(1.0, pow(U.cap.div(sz0), 1.2)));
     vB = clamp(vB, 0.0, 4.5).mul(clamp(sz.div(1.6), 0.55, 1.0));
     m.colorNode = Fn(() => {
       const c = uv().mul(2.0).sub(1.0), r2 = dot(c, c);
@@ -423,7 +432,8 @@ export function buildCave({ low = false, tex = null } = {}) {
   // around the colonies and is black everywhere else, instead of being lit evenly from the tunnel's centreline.
   function colonyLight(geo) {
     const CELL = 1.6, grid = new Map(), key = (x, y, z) => ((x + 512) * 1024 + (y + 512)) * 1024 + (z + 512);
-    for (let i = 0; i < G.placed; i++) {
+    // every third larva, weighted three times: the light is the same to the eye and the build three times quicker
+    for (let i = 0; i < G.placed; i += 3) {
       const x = G.P[i * 3], y = G.P[i * 3 + 1], z = G.P[i * 3 + 2];
       const k = key(Math.floor(x / CELL), Math.floor(y / CELL), Math.floor(z / CELL));
       let c = grid.get(k); if (!c) grid.set(k, (c = [])); c.push(i);
@@ -437,7 +447,7 @@ export function buildCave({ low = false, tex = null } = {}) {
         const cell = grid.get(key(cx + a, cy + b, cz + c)); if (!cell) continue;
         for (const i of cell) {
           const dx = G.P[i * 3] - x, dy = G.P[i * 3 + 1] - y, dz = G.P[i * 3 + 2] - z, d2 = dx * dx + dy * dy + dz * dz;
-          if (d2 < 2.56) L += G.A[i * 4] * Math.exp(-d2 * 2.2);
+          if (d2 < 2.56) L += 3 * G.A[i * 4] * Math.exp(-d2 * 2.2);
         }
       }
       lum[v] = 1 - Math.exp(-L * 0.11);
