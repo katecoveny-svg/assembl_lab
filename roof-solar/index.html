@@ -84,6 +84,7 @@
           <label class="tg" id="propertyControl" hidden><input id="propertyLayer" type="checkbox" checked> Property boundary</label>
           <label class="tg"><input id="clay" type="checkbox"> Measured LiDAR surface</label>
           <button type="button" id="stillBtn" class="rs-chipbtn">Save a still (PNG)</button>
+          <assembl-clip data-scene="sun"></assembl-clip>
         </div>
       </details>
       <p class="readout mono" id="readout" aria-live="off"></p>
@@ -97,6 +98,7 @@
         <div class="opts-in glass glass-dense">
           <label class="tg"><input id="showSolar" type="checkbox" checked> Show panels</label>
           <button type="button" id="stillBtnStudy" class="rs-chipbtn">Save a still (PNG)</button>
+          <assembl-clip data-scene="sun"></assembl-clip>
         </div>
       </details>
     </div>
@@ -145,5 +147,6 @@
   </section>
 </main>
 <script type="module" src="./app.mjs?v=site1"></script>
+<script type="module" src="../shared/design/clip.mjs"></script>
 </body>
 </html>
