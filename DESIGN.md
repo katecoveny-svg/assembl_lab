@@ -3,13 +3,16 @@
 The design system for the Lab home (`/`, built by `scripts/build-lab-home.cjs`), the shared Lab chrome on every
 experiment page (`lab/navigation.js`), and anything new on this site.
 
-**Since 2 Dec 2026 the Lab home (`/`) is the catalogue of every working tool**, built from one shared list:
-`node tools/catalogue/build.mjs <inventory catalogue.json>` writes `catalogue/tools.json` (served), the stills in
-`catalogue/shots/`, and the static copy of the list inside `index.html` between the `<!-- catalogue:… -->` markers.
-Names, promises, flagships and exclusions live in `tools/catalogue/overrides.json`; the page wears
-`catalogue/catalogue.css` and `catalogue/catalogue.js` (search, group chips, Lenis and one rAF loop from
-`tools/scroll-kit`). `scripts/build-lab-home.cjs` and `scripts/check-lab-home.cjs` describe the older story page:
-do not run them against this `index.html`. Test: `node --test tests/catalogue/*.test.mjs`.
+**Since 12 Dec 2026 the Lab home (`/`) is the library** (Kate: "a library … scroll-tied … not just little cards"):
+about a dozen showcase tools, one per tool family, each a full-screen scene filmed from the tool itself, shelf by
+shelf, then a compact Everything list. `/catalogue/` is the same list plus the archive of earlier versions, in the
+same look. Both pages are written whole by `node tools/catalogue/library.mjs` from `catalogue/tools.json` (curated by
+hand: shelves, order, hero media, text placement, truth labels, also-inside links); `--check` fails on a stale page,
+a missing poster or loop, or a link that does not resolve. Look and rules: `lab/ui/library.css`, `lab/ui/library.js`,
+`lab/ui/LIBRARY-UI.md` (which also sets the rules for each tool's own chrome). The LiDAR flight moved to
+`/tamaki-from-the-air/` (`/#flight` forwards there). The older catalogue look (`catalogue/catalogue.css`, `render.mjs`)
+is gone; `catalogue/shots/` stays because assembl.co.nz uses those stills. Tests: `node --test tests/catalogue/*.test.mjs
+tests/live/lab-home-tiles.test.mjs tests/live/catalogue-unique.test.mjs`.
 
 **Since 13 Nov 2026 the Lab wears the standard of assembl.co.nz's new home page** (Kate: "I need the lab.assembl page
 brought up to the same standard"), layered on the site-v2 foundation of 8 Nov: an inky plum ground with warm ivory
