@@ -19,6 +19,24 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     shader.fragmentShader='varying float aboveFloor;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',
       'outgoingLight *= 1. - .49*exp(-abs(aboveFloor)*3.7);\n#include <opaque_fragment>')
   }
+  function lining(faces){
+    // Smooth only the interior lining. Each strip of the tapered roof is
+    // triangulated, but there is no physical fold along those diagonals.
+    const vertices=[],indices=[],seen=new Map()
+    for(const point of faces.flat()){
+      const key=point.join(',')
+      if(!seen.has(key)){
+        seen.set(key,vertices.length/3)
+        vertices.push(...point)
+      }
+      indices.push(seen.get(key))
+    }
+    const geo=new T.BufferGeometry()
+    geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+    geo.setIndex(indices)
+    geo.computeVertexNormals()
+    add(geo,plaster,0,-.114,0)
+  }
   function surface(faces,m){
     const geo=new T.BufferGeometry()
     geo.setAttribute('position',new T.Float32BufferAttribute(faces.flat(2),3))
@@ -35,7 +53,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     if(sign<0||!s.cut){
       const outside=g.faces.map(face=>face.map(([x,y,z])=>[x*sign,y,z]))
       surface(outside,panel)
-      surface(outside,plaster).position.y=-.114
+      lining(outside)
       surface([[[e,0,0],[0,h,p],[0,h-.114,p]],[[e,0,0],[0,h-.114,p],[e,-.114,0]]],panel)
       rod([e,0,0],[0,h,p],.046,panel)
       rod([e,0,-d],[e,0,0],.047,panel)

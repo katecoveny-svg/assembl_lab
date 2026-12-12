@@ -28,7 +28,7 @@ function tile(name,paint,repeats=1){
 export function interior(s,{add,box,rod,finish,oak}){
   const rng=random(971)
   const flax=tile('linen',(x,y,r)=>190+30*cos(PI*x/2)*sin(PI*y/2)+24*cos(PI*(x+y)/4)+74*(r-.5),3)
-  const cloth=color=>new T.MeshStandardMaterial({color,map:flax,bumpMap:flax,bumpScale:.00023,roughness:.94})
+  const cloth=color=>new T.MeshStandardMaterial({color,map:flax,bumpMap:flax,bumpScale:.000095,roughness:.94})
   const fabric=cloth(s.fabric==='Ivory wool'?0xf5ede1:0x92aaa0)
   const bone=cloth(0xfffcf2),ink=cloth(0x33373a),olive=cloth(0x939476)
   const metal=new T.MeshStandardMaterial({color:0xb7986c,metalness:.75,roughness:.28})
@@ -89,7 +89,14 @@ export function interior(s,{add,box,rod,finish,oak}){
     const p=mesh.attributes.position
     for(let i=0;i<p.count;i++){
       const a=(1-mesh.attributes.uv.getX(i)*2)*PI,b=(mesh.attributes.uv.getY(i)-.5)*PI
-      p.setXYZ(i,...surface(a,b))
+      const [px,py,pz]=surface(a,b)
+      p.setXYZ(i,px,py,pz)
+      // Reproject after shaping so the yarn doesn't collect in patches
+      // around the corners. Keep the longitudinal seam continuous.
+      const uv=mesh.attributes.uv
+      const around=.5-Math.atan2(pz/d,px/w)/(2*PI)
+      const wrap=around+Math.round(uv.getX(i)-around)
+      uv.setXY(i,wrap,.34*uv.getY(i)+.66*(py/h+.5))
     }
     mesh.computeVertexNormals()
     const o=add(mesh,m,x,y,z)
@@ -171,12 +178,14 @@ export function interior(s,{add,box,rod,finish,oak}){
     linen.emissive.set(0xffc478)
     linen.emissiveIntensity=level*.88
     linen.side=T.DoubleSide
-    const shade=turn(x,y,z,[[.12,-.19],[.21,-.149],[.291,-.062],[.295,.044],[.226,.138],[.073,.189]],linen)
+    const profile=[[.12,-.19],[.21,-.149],[.291,-.062],[.295,.044],[.226,.138],[.073,.189]]
+    const edge=new T.SplineCurve(profile.map(p=>new T.Vector2(...p)))
+    const shade=turn(x,y,z,profile,linen)
     shade.scale.setScalar(scale)
     shade.castShadow=false
     for(let j=-5;j<=5;j++){
-      const t=j/6
-      const hoop=add(new T.TorusGeometry((.298-.102*t*t)*scale,.00145,5,64),paper,x,y+t*.173*scale,z)
+      const point=edge.getPoint((j+6)/12)
+      const hoop=add(new T.TorusGeometry(point.x*scale,.00165,5,64),paper,x,y+point.y*scale,z)
       hoop.rotation.x=PI/2
     }
   }
