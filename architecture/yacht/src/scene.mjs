@@ -88,7 +88,55 @@ export function createYacht(){
     const alloy=enamel(0xc7d6db,.19),stripe=enamel(colours[s.stripe]),below=enamel(0x162732)
     const trim=finish(s.trim==='Oak'?0xd3ae80:0x966649,true)
     const teak=finish(s.deck==='Teak'?0xd9ac78:0xc7c3b6,true)
-    const accentScreen=new T.MeshBasicMaterial({color:0x264552})
+    // Two illustrative instrument faces, drawn at high resolution for close camera views.
+    function instrument(chart,z){
+      const c=document.createElement('canvas')
+      c.width=1024;c.height=512
+      const g=c.getContext('2d')
+      g.fillStyle='#081820';g.fillRect(0,0,1024,512)
+      g.fillStyle='#a6e4ea';g.font='500 25px monospace'
+      g.fillText(chart?'BAY OF ISLANDS    /    CONCEPT CHART':'TWIN DRIVE    /    SYSTEMS',34,42)
+      g.fillText('DEMO',914,42)
+      if(chart){
+        g.fillStyle='#163949';g.fillRect(0,63,1024,449)
+        for(let j=0;j<2;j++){
+          g.save()
+          if(j){g.translate(1024,512);g.rotate(Math.PI)}
+          for(let k=7;k>=0;k--){
+            g.beginPath();g.moveTo(0,64)
+            for(let y=64;y<=520;y+=4)g.lineTo(180+19*k+84*Math.sin(.013*y)+28*Math.cos(y*.046)+14*Math.sin(y*.091),y)
+            g.lineTo(0,520);g.closePath()
+            g.strokeStyle='#407986';g.stroke()
+            if(!k){g.fillStyle='#a7aa80';g.fill()}
+          }
+          g.restore()
+        }
+        g.strokeStyle='#8ecad577';g.lineWidth=1
+        for(let i=0;i<1024;i+=64){g.beginPath();g.moveTo(i,63);g.lineTo(i,512);g.moveTo(0,i+64);g.lineTo(1024,i+64);g.stroke()}
+        g.strokeStyle='#f8bb77';g.lineWidth=4;g.setLineDash([10,8])
+        g.beginPath();g.moveTo(394,490);g.lineTo(536,289);g.lineTo(449,81);g.stroke()
+        g.fillStyle='white';g.beginPath();g.moveTo(536,250);g.lineTo(559,309);g.lineTo(536,299);g.lineTo(513,309);g.fill()
+      }else{
+        for(const x of [263,761]){
+          for(let i=0;i<=60;i++){
+            const a=2.35+4.72*i/60
+            g.beginPath();g.arc(x,281,165,a,a+.054)
+            g.strokeStyle=i<19?'#68e3d2':i>53?'#df9365':'#395866';g.lineWidth=i%5?10:22;g.stroke()
+          }
+          g.textAlign='center';g.font='64px sans-serif';g.fillStyle='#e8faf7';g.fillText('0.0',x,293)
+          g.font='24px monospace';g.fillText(x<500?'PORT':'STBD',x,225);g.fillText('RPM × 1000',x,338)
+          g.fillStyle='#7ed3c9';g.fillText('STANDBY',x,459)
+        }
+      }
+      const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+      const face=new T.MeshBasicMaterial({map,toneMapped:false})
+      face.userData.ownsMap=true
+      const slope=.91
+      soft(2.52,2.741,z,.506,.095,.966,carbon,.046).rotation.z=slope
+      const display=add(new T.PlaneGeometry(.884,.442),face,2.479,2.773,z)
+      display.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(0,0,1),new T.Vector3(Math.cos(slope),Math.sin(slope),0),new T.Vector3(-Math.sin(slope),Math.cos(slope),0)))
+      display.castShadow=false
+    }
     const cloth=finish({Oyster:0xfff4e2,Saddle:0xbf7744,Sage:0x91ab96,Marine:0x244e6b}[s.fabric])
     const glass=enamel(s.glass==='Smoke'?0x203744:0x285965,.11)
     glass.transparent=true
@@ -97,6 +145,7 @@ export function createYacht(){
     chrome.metalness=.62
     const warmLine=new T.MeshBasicMaterial({color:night?0xffbc61:0xffe0ae})
     glass.opacity=night?.4:.88
+    glass.onBeforeRender=(_r,_s,cam)=>{glass.opacity=cam.position.length()<7.5?.21:(night?.4:.88)}
     glass.depthWrite=false
     // Keep the horizon reflected across the continuous curved cabin belt.
     for(const m of [glass,hull,chrome,carbon]){
@@ -265,11 +314,39 @@ export function createYacht(){
       soft(-1.74,1.98,side*1.37,4.3,.44,.88,trim)
       for(let j=0;j<4;j++)soft(-3.31+j*1.05,2.28,side*1.32,1.04,.24,.91,cloth,.108)
       soft(-1.74,2.52,side*1.76,4.28,.78,.24,cloth,.11).rotation.x=side*.14
-      soft(1.55,2.26,side*.84,.79,.2,.69,cloth,.09)
-      soft(1.19,2.51,side*.84,.2,.74,.7,cloth,.093)
-      rod([1.55,1.74,side*.84],[1.55,2.2,side*.84],.085,alloy)
-      soft(2.47,2.6,side*.56,.46,.08,.92,ink).rotation.z=.55
-      soft(2.44,2.65,side*.56,.394,.018,.86,accentScreen).rotation.z=.55
+      const z=side*.8
+      // Telescoping stainless pedestal, foot ring, floating shell and fluted leather.
+      for(const [y,r,h,m] of [[1.58,.246,.065,carbon],[1.621,.207,.025,chrome],[1.78,.1,.32,ink],[1.996,.072,.26,chrome],[2.106,.19,.08,carbon]]){
+        add(new T.CylinderGeometry(r,r*1.04,h,40),m,1.49,y,z)
+      }
+      add(new T.TorusGeometry(.224,.017,8,44),chrome,1.49,1.84,z).rotation.x=Math.PI/2
+      for(const d of [-1,1])rod([1.49,1.84,z],[1.49,1.84,z+d*.222],.013,chrome)
+      soft(1.48,2.152,z,.751,.113,.714,trim,.056)
+      soft(1.49,2.242,z,.7,.16,.68,cloth,.078)
+      soft(1.109,2.555,z,.108,.844,.73,trim,.053).rotation.z=.165
+      soft(1.18,2.566,z,.182,.808,.71,cloth,.09).rotation.z=.165
+      for(let j=-3;j<=3;j++){
+        soft(1.277,2.574,z+j*.073,.066,.539,.076,cloth,.032).rotation.z=.165
+      }
+      soft(1.155,2.921,z,.213,.178,.52,cloth,.086).rotation.z=.165
+      for(const d of [-1,1]){
+        const a=z+d*.322
+        line([[1.65,2.248,a],[1.37,2.265,a],[1.251,2.382,a],[1.21,2.65,a],[1.115,2.88,a]],.065,cloth)
+        line([[1.69,2.307,a],[1.37,2.322,a],[1.283,2.39,a],[1.249,2.65,a],[1.147,2.89,a]],.005,trim)
+        rod([1.4,2.19,a],[1.4,2.491,a],.024,chrome)
+        soft(1.463,2.496,a,.453,.069,.101,carbon,.031)
+        soft(1.463,2.54,a,.458,.063,.107,cloth,.029)
+      }
+      instrument(side<0,side*.51)
+      for(let j=0;j<4;j++){
+        const x=-3.31+j*1.05
+        soft(x,2.607,side*1.625,1.037,.548,.188,cloth,.09).rotation.x=side*.19
+        line([[x-.48,2.326,side*.927],[x,2.341,side*.883],[x+.48,2.326,side*.927]],.005,trim)
+      }
+      soft(-1.74,1.659,side*1.37,4.19,.218,.74,carbon)
+      soft(-1.74,1.747,side*.973,4.14,.014,.023,warmLine)
+      soft(2.68,2.053,side*.9,.82,1.014,1.76,trim)
+      for(let i=0;i<12;i++)soft(2.246,2.071,side*(.055+i*.138),.059,.791,.12,trim,.018)
       soft(L*.332,1.915,side*.57,L*.124,.207,1.125,cloth,.092).rotation.z=.074
       soft(L*.282,1.99,side*.57,.5,.35,1.11,cloth,.148).rotation.z=.39
       for(const j of [-1,1])rod([L*.276,1.89,side*1.23+j*.009],[L*.39,2.045,side*1.23+j*.009],.027,chrome)
@@ -308,8 +385,28 @@ export function createYacht(){
     soft(-1.37,2.418,-.085,.50,.032,.35,white).rotation.y=.26
     for(const x of [-2.58,-1.02])rod([x,1.74,0],[x,2.34,0],.082,alloy)
     soft(2.7,2.14,0,1,.78,3.55,trim)
+    soft(2.147,2.44,0,.094,.032,3.502,warmLine)
+    soft(2.145,2.492,0,.124,.078,3.548,trim)
+    for(let j=-14;j<=14;j++)soft(-.99,1.551,j*.126,6.43,.009,.006,ink)
+    for(const side of [-1,1]){
+      soft(2.547,2.643,side*1.302,.386,.134,.485,carbon,.061)
+      for(const d of [-1,1]){
+        const z=side*1.302+d*.074
+        rod([2.535,2.707,z],[2.447,2.841,z],.021,chrome)
+        soft(2.446,2.841,z,.134,.072,.099,ink,.034)
+        soft(2.446,2.879,z,.067,.004,.04,chrome)
+      }
+    }
+    for(let j=0;j<8;j++){
+      const z=-.955+j*.167
+      soft(2.246,2.599,z,.133,.036,.106,carbon,.012)
+      soft(2.214,2.619,z,.014,.004,.048,warmLine)
+    }
+    rod([1.976,2.45,.78],[2.06,2.45,.78],.087,chrome)
+    rod([1.966,2.45,.78],[1.98,2.45,.78],.073,ink)
+    rod([1.96,2.45,.78],[1.967,2.45,.78],.026,stripe)
     soft(2.64,2.53,0,1.06,.12,3.6,ink)
-    const wheel=add(new T.TorusGeometry(.224,.019,12,48),alloy,2.02,2.45,.78)
+    const wheel=add(new T.TorusGeometry(.224,.026,14,64),carbon,2.02,2.45,.78)
     wheel.rotation.y=Math.PI/2
     for(let i=0;i<3;i++)rod([2.02,2.45,.78],[2.02,2.45+.22*Math.sin(i*2.094),.78+.22*Math.cos(i*2.094)],.015,alloy)
     rod([2.02,2.45,.78],[2.34,2.45,.78],.055,ink)
@@ -363,8 +460,8 @@ export function createYacht(){
         case 'Bow':return [[L*.65,3.45,1.15],[1,2.26,0],phone?69:50]
         case 'Stern':return [[stern-7.75*zoom,4.26*zoom,4.2],[stern+3,2,0],49]
         case 'Above':return phone?[[-1,25*k,0],[0,0,0],57]:[[0,16*q,2],[0,0,0],54]
-        case 'Saloon':return [[rear-.81,3.08,.27],[-1.34,2.53,0],phone?82:64]
-        case 'Helm':return [[1.38,3.19,.54],[2.55,2.6,.6],74]
+        case 'Saloon':return [[rear-.34,2.956,.64],[-1.28,2.465,-.16],phone?78:59]
+        case 'Helm':return [[1.19,3.033,-.051],[2.54,2.674,.215],phone?79:61]
         default:return phone?[[22*k,7.9,8.42*k],[2,1.66,0],54]:[[13*q,4.69*q,16.33*q],[.82,1.37,0],34]
       }
     }}
@@ -375,7 +472,9 @@ export function createYacht(){
 // Separate ranges keep the silhouettes moving in parallax when orbiting.
 function anchorage(add,night,warm){
   const haze=new T.Color(night?0x455371:warm?0xb9a293:0x9ebac8)
-  const canopy=new T.IcosahedronGeometry(1,0)
+  const canopy=new T.IcosahedronGeometry(1,1)
+  let seed=3789
+  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
   const leaves=[],tones=[]
   for(let layer=0;layer<3;layer++){
     const points=[],colours=[],indices=[]
@@ -398,14 +497,14 @@ function anchorage(add,night,warm){
         const beach=y<.19&&sand
         const color=new T.Color(beach?0xdac49e:y<.28?0x655a4b:0x475935)
         color.multiplyScalar(.58+sun+.18*wave(173))
-        color.lerp(haze,.055+.19*layer)
+        color.lerp(haze,.055+.23*layer)
         colours.push(...color.toArray())
         const k=i*levels+j
         if(i&&j)indices.push(k-levels-1,k-1,k,k-levels-1,k,k-levels)
-        if(layer===0&&y>.29&&(j===levels-1||j%2===0)){
-          const size=.36+.24*Math.sin(i*73.7+j*91.6)
-          leaves.push([x,y-.05,z,size])
-          tones.push(new T.Color(0x395133).multiplyScalar(.64+sun+size))
+        if(layer===0&&y>.29&&(j===levels-1||random()<.43)){
+          const size=.085+.24*random()
+          leaves.push([x+random()*.45-.225,y-.06+random()*.14,z+random()*.45-.225,size])
+          tones.push(new T.Color(0x374527).multiplyScalar(.51+sun+random()*.5))
         }
       }
     }
@@ -437,7 +536,7 @@ function anchorage(add,night,warm){
         #include <color_fragment>
         vec2 uvCoast=coastPoint.xz+coastPoint.y*vec2(.21,.37);
         float grain=.47*scrub(uvCoast*1.8)+.33*scrub(uvCoast*5.)+.2*scrub(uvCoast*12.);
-        diffuseColor.rgb*=1.+(grain-.5)*1.27;
+        diffuseColor.rgb*=1.+(grain-.5)*.95;
         diffuseColor.rgb*=${night?'vec3(.14,.23,.42)':warm?'vec3(.91,.72,.62)':'vec3(1.)'};
       `)
     }
