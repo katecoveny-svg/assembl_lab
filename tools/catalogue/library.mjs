@@ -36,7 +36,7 @@ function picture(t, { eager = false, alt = t.alt, cls = '', sizes = '100vw', por
 export function tile(t) {
   const img = picture(t, { alt: '', sizes: '(max-width: 700px) 94vw, (max-width: 1100px) 46vw, 31vw', portrait: false });
   const vid = t.loop ? `<video data-loop data-hover-only="1" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture>${t.loop.webm ? `<source data-src="${t.loop.webm}" type="video/webm">` : ''}<source data-src="${t.loop.mp4}" type="video/mp4"></video>` : '';
-  return `<div class="lib-tile">${img}${vid}</div>`;
+  return `<div class="lib-tile"${t.fx || t.fy ? ` style="${t.fx ? `--fx:${esc(t.fx)};` : ''}${t.fy ? `--fy:${esc(t.fy)};` : ''}"` : ''}>${img}${vid}</div>`;
 }
 
 function media(t, eager) {
@@ -98,13 +98,13 @@ export function everything(data, { heading = 'h2', archiveLink = true } = {}) {
   const list = entries(data);
   const gname = Object.fromEntries(data.groups.map((g) => [g.id, g.short || g.name]));
   const insideOf = (t) => [...data.tools.filter((x) => x.inside === t.slug).map((x) => ({ label: x.title, url: x.url })), ...(t.also || [])].filter((a, i, arr) => arr.findIndex((b) => b.url === a.url) === i);
-  const rows = list.map((t) => {
+  const rows = list.map((t, i) => {
     const also = insideOf(t);
-    return `<li class="lib-row" data-row data-group="${t.group}" data-text="${esc([t.title, t.promise, gname[t.group], ...(t.keywords || []), ...also.map((a) => a.label)].join(' '))}">${tile(t)}<div><h3 class="lib-row__name"><a href="${t.url}">${esc(t.title)}</a></h3><p class="lib-row__line">${esc(t.promise)}</p>${truth(t)}${also.length ? `<p class="lib-row__also"><span class="lib-sr">Also inside: </span>${also.map((a) => `<a href="${a.url}">${esc(a.label)}</a>`).join('')}</p>` : ''}</div></li>`;
+    return `<li class="lib-row" data-row data-rank="${i + 1}" data-group="${t.group}" data-text="${esc([t.title, t.promise, gname[t.group], ...(t.keywords || []), ...also.map((a) => a.label)].join(' '))}">${tile(t)}<div class="lib-row__body"><p class="lib-row__folio lib-label"><span>${String(i + 1).padStart(2, '0')}</span><span>${esc(gname[t.group])}</span></p><h3 class="lib-row__name"><a href="${t.url}">${esc(t.title)}</a></h3><p class="lib-row__line">${esc(t.promise)}</p>${truth(t)}${also.length ? `<p class="lib-row__also"><span class="lib-sr">Also inside: </span>${also.map((a) => `<a href="${a.url}">${esc(a.label)}</a>`).join('')}</p>` : ''}</div></li>`;
   }).join('\n');
   const groups = data.groups.filter((g) => list.some((t) => t.group === g.id));
   const chips = [['all', 'All'], ...groups.map((g) => [g.id, g.short || g.name])].map(([id, label], i) => `<button class="lib-chip" type="button" data-filter="${id}" aria-pressed="${i === 0}">${esc(label)}</button>`).join('');
-  return `<section class="lib-all" id="everything" aria-labelledby="everything-h" data-index>
+  return `<section class="lib-all" id="everything" aria-labelledby="everything-h" data-index data-layout="curated">
   <${heading} class="lib-all__h" id="everything-h">Explore the lab</${heading}>
   <p class="lib-all__p" data-count aria-live="polite">${list.length} tools</p>
   <div class="lib-all__tools">
@@ -161,25 +161,25 @@ const head = ({ title, desc, canonical, preload = [] }) => `<!doctype html>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
 ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href="${t.poster}"${t.widths?.length ? ` imagesrcset="${lsrc(t)}" imagesizes="${t.side ? '64vw' : '100vw'}"` : ''} media="(min-aspect-ratio: 4/5)">`).join('\n')}
   <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
-  <link rel="stylesheet" href="/lab/ui/library.css?v=motion4">
+  <link rel="stylesheet" href="/lab/ui/library.css?v=gallery1">
   <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
-  <script src="/lab/ui/library.js?v=motion4" defer></script>
+  <script src="/lab/ui/library.js?v=gallery1" defer></script>
 </head>`;
 
 export function homePage(data) {
   const open = data.tools.find((t) => t.slug === 'yacht') || entries(data)[0];
   return `${head({ title: 'assembl lab | Working 3D tools you can open in your browser', desc: data.description, canonical: 'https://lab.assembl.co.nz/', preload: [open] })}
-<body class="lib">
+<body class="lib lib-home">
   <a class="lib-skip" href="#everything">Skip to the list of tools</a>
 ${nav(data, { here: 'home' })}
 <main id="main">
 <div class="lab-stage">
-<button class="lab-motion" hidden>Pause motion</button>
-<a class="lab-cover" href="${open.url}">
+<button class="lab-motion" type="button" hidden>Pause motion</button>
+<a class="lab-cover" href="${open.url}" aria-label="Open ${esc(open.title)}">
   ${picture(open, { eager: true })}
-  <div><h1>${esc(open.title)}</h1><span>Configure your boat ↗</span></div>
+  <div class="lab-cover__caption"><div class="lab-cover__intro"><p class="lib-label">assembl · Aotearoa</p><h1>The lab.</h1><p class="lab-cover__tag">${esc(data.intro)}</p></div><span class="lab-cover__go">Open ${esc(open.title)} <span aria-hidden="true">↗</span></span></div>
 </a>
 </div>
 <div class="lab-targets" aria-hidden="true">${data.groups.map(g => `<span id="shelf-${g.id}"></span>${g.alias ? `<span id="${g.alias}"></span>` : ''}`).join('')}</div>
