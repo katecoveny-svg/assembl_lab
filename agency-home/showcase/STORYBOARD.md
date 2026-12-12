@@ -195,7 +195,25 @@ Frame budget per beat after the pass (objects passing the frustum test; instance
   0.55 to 0.68 M from across the room (p 0.68 to 0.72; the planting is thinned to a quarter when the camera is more than
   6.5 m away, 8.5 m on desktop); desktop 0.57 M on the tank.
 
-## Smooth scroll pass (12 Dec 2026, r30)
+## Sharpness and visible fixes (12 Dec 2026, r30)
+
+- **Resolution.** The render path is chosen by the device, not the window: a narrow laptop window used to get the
+  phone path at 1.0x (the "blurry" Kate saw in a 601x975 pane on her 2x MacBook). Pixel ratio is now the screen's own
+  up to 2 on laptops and phones. A sustained slow stretch (frames that overlap a long task or a stall are not counted)
+  steps it down, never below 1.5 (laptop) or 1.25 (phone), and back up when frames recover. No more day/night switch
+  (it resized the canvas mid-scroll). Phone memory: the drawing buffer at 2x is about 36 to 46 MB against about 9 to
+  12 MB at 1x; textures on the phone path are already 768 px or less (about 52 MB), vertex data about 22 MB, no
+  shadow map, no render targets, the cave is still freed behind the visitor.
+- **Cave "white blob"** (p 0 to 0.08): the mouth's daylight was a hard cut-out once the bloom pass was removed
+  (11 Dec). A pre-blurred additive halo sprite over the opening and its reflection gives the glow back, no extra pass.
+- **Camera inside garden trees** at the build vantage (p 0.5 giant red and yellow leaves, p 0.56 a blank frame):
+  planting whose bounds the camera path crosses (landscape or portrait) is not planted (`clearCorridor`).
+- **Two headlines at once** (p 0.44, 0.62 to 0.74): neighbouring chapters' word windows now meet at the midpoint of
+  the gap; the title has lifted away by p 0.05, before the first chapter comes in.
+- **`?perf`**: fps, worst frame (2 s), long tasks and stalls since the first frame, draw calls, triangles, programs
+  linked (and since the first frame), pixel ratio, canvas size; `window.__showcasePerf.snapshot()` / `.mem()`.
+
+## Smooth scroll pass: compile before the reveal (12 Dec 2026, r31)
 
 Kate on her M5 MacBook: "it's stopping, it's sticky". Measured: main-thread freezes of 0.6 to 6.3 s between 15 % and 40 %
 of the scroll; a CPU profile put almost all of it in shader generation (TSL node building) and synchronous program
@@ -223,19 +241,8 @@ linking (`getProgramParameter`) the first time new materials were drawn mid-scro
    keyframes (transform and opacity only, so they keep moving while the main thread compiles) and the title's letters
    land in four steps at 25/50/75/100 % of real progress; a small "assembling 62%" line. It ends the moment warm-up
    is done (never a fixed wait over 1.2 s); reduced motion gets no drifting.
-6. **Resolution.** The render path is chosen by the device, not the window (a narrow laptop window used to get the
-   phone path at 1.0x: the "blurry" Kate saw at 601x975). Pixel ratio is the screen's own up to 2 everywhere; a
-   sustained slow stretch (not counting frames that overlap a long task) steps it down to no lower than 1.5 (laptop)
-   or 1.25 (phone) and back up when frames recover.
-7. **`?perf`** shows fps, worst frame (2 s), long tasks and stalls since the reveal, draw calls, triangles, programs
-   (and how many since the reveal: should stay 0), pixel ratio, canvas size and warm-up time;
-   `window.__showcasePerf.snapshot()` and `.mem()` give the same and an estimated GPU memory.
-
-Visible bugs fixed: the white blob in the cave (the mouth's daylight was a hard cut-out once the bloom pass went;
-now the real dawn outside shows through it with a soft pre-blurred halo sprite, and the harbour no longer shows
-through gaps under the mirror water); the camera inside garden trees at the build vantage (p 0.5 giant leaves, p 0.56
-blank frame: planting whose bounds the camera path crosses, landscape or portrait, is not planted); two chapters'
-words on screen at once (neighbouring chapters now meet at the midpoint of the gap, the title is gone by p 0.05).
-
-`derive-house.mjs --check` failed on main (house-kit.js had been edited by hand on 9 to 11 Dec). Those edits are now
-kept as exact patches in `tools/house-kit-hand-edits.json`, so the file derives again and `--check` passes.
+On top of stage 1's cave halo: deep in the cave the mouth now opens onto the real, compiled dawn world (inlet, sky,
+headlands, the house far off) instead of a flat fog colour, and the harbour stays hidden until p 0.1 (it showed
+through gaps under the mirror water). The sun, sky and rim no longer switch on at p 0.116 (a visible lighting jump).
+Phones: when the visitor scrolls back up, the freed cave is rebuilt ahead of view (p 0.47) and its materials compiled
+one object at a time before it is shown.
