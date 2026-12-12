@@ -33,17 +33,17 @@ export function makeRockGeometry(seed, detail = 4) {
   const pos = g.attributes.position, v = new THREE.Vector3();
   // fracture planes: a few big cleavage faces (one roughly on top, the rest round the sides)
   const planes = [];
-  const nPlanes = 5 + Math.floor(R() * 4);
+  const nPlanes = 8 + Math.floor(R() * 4);
   for (let i = 0; i < nPlanes; i++) {
     const top = i === 0, th = R() * Math.PI * 2, el = top ? 1.25 + R() * 0.25 : (R() - 0.35) * 0.9;
     const n = new THREE.Vector3(Math.cos(th) * Math.cos(el), Math.sin(el), Math.sin(th) * Math.cos(el)).normalize();
-    planes.push({ n, d: 0.55 + R() * 0.3, k: 0.7 + R() * 0.25 });
+    planes.push({ n, d: (top ? 0.42 : 0.5) + R() * 0.24, k: 0.92 + R() * 0.08 });
   }
   const sx = 1.0 + R() * 0.45, sy = 0.55 + R() * 0.3, sz = 0.8 + R() * 0.35, ox = R() * 50, oz = R() * 50;
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i);
     // lumpy mass first (as the lab boulder), stretched into a flatter, longer stone
-    const lump = 1 + 0.22 * fbm3(v.x * 1.3 + ox, v.y * 1.3, v.z * 1.3 + oz, 3);
+    const lump = 1 + 0.16 * fbm3(v.x * 1.3 + ox, v.y * 1.3, v.z * 1.3 + oz, 3);
     v.multiplyScalar(lump); v.set(v.x * sx, v.y * sy, v.z * sz);
     // break it along the fracture planes: points past a plane are pulled back onto it, leaving a flat face
     for (const P of planes) { const s = v.dot(P.n) - P.d; if (s > 0) v.addScaledVector(P.n, -s * P.k); }
