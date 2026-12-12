@@ -1,5 +1,6 @@
-import {garden} from './scene.mjs'
-import {initial,fit,measures,brushes,species} from './model.mjs'
+import {plan} from './plan.mjs'
+
+import {conflict,initial,fit,measures,brushes,species} from './model.mjs'
 const el=id=>document.getElementById(id)
 const canvas=document.querySelector('canvas')
 const undo=[],redo=[]
@@ -24,6 +25,7 @@ function choices(parent,list,value,onPick){
 }
 function update(next,draw=true){
   if(!fit(next)){say('Move the pool clear of the deck and inside the garden.');return false}
+  if(next.items.some(p=>conflict(next,p))){say('This overlaps planting or paving. Clear the area in Plan first.');return false}
   undo.push(state)
   if(undo.length>60)undo.shift()
   redo.length=0
@@ -45,6 +47,7 @@ el('toggle').onclick=()=>{
   const open=document.querySelector('main').classList.toggle('open')
   el('toggle').setAttribute('aria-expanded',String(open))
   el('toggle').textContent=open?'Close controls':'Edit garden'
+  document.querySelector('aside').scrollTop=0
 }
 const tools=el('tools')
 function note(text){
@@ -65,7 +68,9 @@ function field(name,value,limits,change){
   input.value=value
   input.onchange=()=>{
     if(!input.checkValidity()){input.reportValidity();input.value=value;return}
+    const index=[...tools.querySelectorAll('input,select')].indexOf(input)
     if(change(numeric&&input.value!==''?Number(input.value):input.value)===false)input.value=value
+    else tools.querySelectorAll('input,select')[index]?.focus({preventScroll:true})
   }
   label.append(input)
   tools.append(label)
@@ -100,8 +105,18 @@ function render(){
   tools.replaceChildren()
   say('')
   if(active==='Plant'){
-    option('age','Maturity · year',1,15,1)
-    option('month','Month · 1–12',1,12,1)
+    const age=document.createElement('label'),slider=document.createElement('input')
+    slider.type='range'
+    slider.min=1
+    slider.max=15
+    slider.value=state.age
+    const text=document.createTextNode('Year '+state.age)
+    slider.oninput=()=>text.textContent='Year '+slider.value
+    slider.onchange=()=>{update({...state,age:+slider.value});tools.querySelector('input').focus({preventScroll:true})}
+    age.append(text,slider)
+    tools.append(age)
+    const months=['January','February','March','April','May','June','July','August','September','October','November','December']
+    field('Season',months[state.month-1],months,m=>update({...state,month:months.indexOf(m)+1}))
     note('Illustrative growth and flowering. Choose a brush, then tap the ground.')
     choices(tools,['Orbit','Mix',...brushes,'Erase'],brush,v=>{
       brush=v
@@ -117,14 +132,15 @@ function render(){
     if(state.shape!=='Oval')option('shelf','Shelf length · m',0,2,.1)
     option('x','East · m',-6,6,.1)
     option('z','South · m',-4,5,.1)
+    option('endBoards','Boards per end',0,14,1)
     option('stone','Coping','Limestone','Basalt')
-    note('Concept site. Shelf depth 0.28 m. Check planting clearances in plan.')
+    note('Use fewer boards to leave more room for planting. Concept site. Shelf depth 0.28 m. Check planting clearances in plan.')
   }else if(active==='House'){
     option('house','Frontage · m',4,14,.1)
     option('span','Side · m',2,5,.1)
     option('height','Wall height · m',2,5,.1)
     option('deck','Deck depth · m',.5,4,.1)
-    option('finish','Timber','Cedar','Charred')
+    option('finish','Timber','Silvered timber','Charred')
   }else if(active==='Costs')estimate()
   else{
     note('Keep a design, make changes and swap between them from the same viewpoint. Stored for this session.')
@@ -145,7 +161,7 @@ function paint(x,z){
       const tile=!species.includes(type)
       const px=tile?Math.round(x*2)/2:x+i*.48,pz=tile?Math.round(z*2)/2:z
       if(Math.abs(px)>8||pz>6||pz< -5+state.deck||
-        (Math.abs(px-state.x)<=state.length/2+.18&&Math.abs(pz-state.z)<=state.width/2+.18)){
+        conflict(state,{x:px,z:pz,type})){
         say('Choose open ground outside the pool and deck.');return
       }
       if(tile)items=items.filter(p=>p.x!==px||p.z!==pz||species.includes(p.type))
@@ -168,16 +184,35 @@ canvas.onkeydown=e=>{
   z+=.5*((e.key==='ArrowDown')-(e.key==='ArrowUp'))
   say('Planting point '+x+', '+z+' m')
 }
-try{
-  scene=garden(canvas)
+async function launch(usePlan){
+  el('toggle').disabled=true
+  if(usePlan){
+    scene=plan(canvas)
+    document.querySelector('footer').textContent='Concept · 2D planting plan'
+    canvas.setAttribute('aria-label','Garden plan. Arrow keys move the planting point. Enter paints.')
+  }else{
+    const {garden}=await import('./scene.mjs')
+    scene=garden(canvas)
+  }
   await scene.start(state)
-  el('loading').remove()
+  el('still').remove()
+  if(!usePlan)el('loading').textContent='Concept · Drawn live in your browser. Not a photograph.'
+  el('toggle').disabled=false
   choices(el('views'),['Garden','Pool','Plan','Deck'],'Garden',name=>scene.view(name))
   choices(el('tabs'),['Plant','Pool','House','Costs','Compare'],active,name=>{
     active=name;brush='Orbit';scene.controls.enabled=true;render()
   })
   render()
+}
+const flatURL=new URL(location.href)
+flatURL.searchParams.set('mode','plan')
+const flat=new URL(location.href).searchParams.get('mode')==='plan'
+try{
+  await launch(flat)
 }catch(error){
-  el('loading').textContent='The garden needs WebGL. Try a browser with graphics acceleration.'
+
+  el('loading').textContent='Concept · Rendered still · 3D requires WebGL 2. '
+  el('toggle').hidden=true
+  button(el('views'),'Open 2D plan',()=>location.assign(flatURL))
   console.error(error)
 }

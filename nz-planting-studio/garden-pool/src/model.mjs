@@ -1,19 +1,27 @@
-export const species = ['Harakeke', 'Tī kōuka', 'Hebe', 'Pōhutukawa', 'Carex testacea']
+export const species = ['Harakeke', 'Tī kōuka', 'Hebe', 'Pōhutukawa', 'Carex testacea','Marlborough rock daisy','Bougainvillea','Italian cypress','Kōhūhū']
 export const brushes = [...species, 'Moss', 'Lawn', 'Gravel', 'Paving', 'Pond']
 import {random} from '../../../shared/garden/random.mjs'
 export function initial() {
   const items = [], rand = random(33)
-  for(let i=0;i<64;i++) {
-    const side = i%2 ? 1 : -1
-    const z = rand()*13-7
-    const x = side*(4.7+rand()*2.4)
-    items.push({x,z,type:i%5===0?'Tī kōuka':i%3===0?'Harakeke':i%4===0?'Carex testacea':'Hebe'})
+  function place(type,x,z){items.push({type,x,z})}
+  for(let i=0;i<4;i++)place('Italian cypress',-5.75,-3.55+1.68*i)
+  for(let i=0;i<9;i++)place('Bougainvillea',-4.6+.89*i,-4.74)
+  for(let i=0;i<5;i++)place('Bougainvillea',-6.35+.39*i,-4.08)
+  place('Kōhūhū',-4.78,2.72)
+  place('Kōhūhū',5.45,-2.9)
+  place('Pōhutukawa',-6.94,-6.1)
+  place('Pōhutukawa',6.85,-7.2)
+  for(let i=0;i<16;i++){
+    const x=-4.5+i*.56
+    place(i%3===0?'Hebe':'Carex testacea',x,3.68+rand()*.39)
+    if(i%4===0)place('Harakeke',x,4.73+rand()*.2)
   }
-  for(let i=0;i<18;i++) items.push({x:i*.52-4.6,z:3.3+rand()*1.3,type:i%4?'Hebe':'Harakeke'})
-  for(let i=0;i<7;i++) items.push({x: i%2?7.8:-7.8,z:-9+i*2,type:'Pōhutukawa'})
+  for(let i=0;i<16;i++)place('Marlborough rock daisy',i*.42-3.4,2.36+rand()*.54)
+  for(let i=0;i<9;i++)place('Marlborough rock daisy',-5.06-rand()*.20,i*.43-2)
+  for(let i=0;i<11;i++)place(i%3?'Hebe':'Tī kōuka',6.34+rand()*.49,i*.62-3)
   return {length:7,width:3.4,depth:1.5,shelf:1,shape:'Rectangle',x:0,z:0,
-    house:9,span:4,height:3,deck:2,finish:'Cedar',stone:'Limestone',
-    age:7,month:12,items,rates:{}}
+    house:9,span:4,height:3,deck:2.9,finish:'Silvered timber',stone:'Limestone',
+    endBoards:9,age:7,month:12,items,rates:{}}
 }
 // Counterclockwise in ground coordinates. Shelf occupies the left end.
 export function outline(s) {
@@ -34,6 +42,11 @@ export function area(ring) {
     return v+x*w-u*z
   },0))/2
 }
+// Board cover includes the 4 mm drainage gap.
+export const boardPitch=.126
+export function endDeck(s){
+  return {width:s.endBoards*boardPitch,run:s.width+.42,offset:s.length/2+.21}
+}
 export function measures(s) {
   const ring=outline(s), water=area(ring)
   const shelf=s.shape==='Oval'?0:s.shelf*s.width
@@ -45,6 +58,7 @@ export function measures(s) {
     ['Water','L',1000*((water-shelf)*s.depth+shelf*.28)],
     ['Pool surface','m²',water],['Pool edge','m',edge],
     ['Deck','m²',s.house*s.deck],
+    ['Pool end decks','m²',2*endDeck(s).width*endDeck(s).run],
     ['Opaque walls','m²',(s.house+2*s.span)*s.height],
     ['Glazing','m²',s.house*s.height]]
   for(const name of brushes) {
@@ -55,4 +69,17 @@ export function measures(s) {
 }
 export function fit(s) {
   return Math.abs(s.x)+s.length/2<=8 && s.z-s.width/2>=-5+s.deck && s.z+s.width/2<=6
+}
+
+// Keep the design intact when moving a pool. Flag occupied planting positions
+// for review rather than deleting them or charging for submerged planting.
+export function conflict(s,{x,z,type}) {
+  if(Math.abs(x)<=s.house/2 && z>=-5-s.span && z<=-5+s.deck)return !(type==='Bougainvillea'&&z< -4.5&&z> -5)
+  const a=Math.abs(x-s.x),b=Math.abs(z-s.z)
+  const ends=endDeck(s)
+  if(a>=ends.offset&&a<ends.offset+ends.width&&b<=ends.run/2)return true
+  const halfL=s.length/2+.21,halfW=s.width/2+.21
+  if(s.shape==='Oval')return (a/halfL)**2+(b/halfW)**2<=1
+  if(s.shape==='L'&&x>s.x+s.length*.15+.19&&z>s.z+.19)return false
+  return a<=halfL&&b<=halfW
 }
