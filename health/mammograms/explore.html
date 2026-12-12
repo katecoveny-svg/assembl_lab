@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#02080A">
+<title>Mammograms, year on year</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.webgpu.js","three/webgpu":"./vendor/three/three.webgpu.js","three/tsl":"./vendor/three/three.tsl.js","three/addons/":"./vendor/three/addons/"}}</script>
+<style>
+:root{--bg:#02080A;--ink:#EAFBF7;--muted:#8BAFAA;--aqua:#6FF0E2;--glow:#A8FFF4;--deep:#0B3A44;--rose:#FF7FA8;--blue:#9AA6FF;--line:rgba(160,255,240,.16);--glass:rgba(6,26,30,.62)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--aqua);outline-offset:3px;border-radius:12px}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;opacity:0;transition:opacity 1.6s ease}
+#cv.on{opacity:1}#cv:active{cursor:grabbing}
+.top{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(env(safe-area-inset-top) + 14px) 16px 0;pointer-events:none;z-index:3}
+.ttl{pointer-events:auto}.ttl b{display:block;font-weight:500;font-size:19px;letter-spacing:-.01em}.ttl span{font-size:13px;color:var(--muted)}
+.tb{display:flex;gap:8px;pointer-events:auto}
+.ic{height:40px;min-width:40px;padding:0 14px;border-radius:999px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-size:14px}
+.hint{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 74px);z-index:3;font-size:13px;color:#CFEDE8;background:rgba(6,26,30,.55);border:1px solid var(--line);padding:7px 14px;border-radius:999px;white-space:nowrap;transition:opacity .6s;pointer-events:none}
+.hint.off{opacity:0}
+#ov{position:fixed;inset:0;pointer-events:none;z-index:2}
+.us{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;pointer-events:auto;display:grid;place-items:center;transition:opacity .3s}
+.us::before{content:"";position:absolute;inset:12px;border-radius:50%;background:rgba(255,236,214,.95);box-shadow:0 0 12px 3px rgba(255,210,160,.55)}
+.us::after{content:attr(data-l);position:absolute;left:27px;top:9px;font-size:11px;pointer-events:none;opacity:.85;color:#FFE7D2;white-space:nowrap;text-shadow:0 1px 6px #000}
+.us.flag::before{background:#FFC49A;animation:pulse 2.4s ease-in-out infinite}
+.blab{position:absolute;transform:translate(-50%,-100%);font-size:14px;color:#EAFBF7;background:rgba(6,26,30,.6);border:1px solid rgba(160,255,240,.25);padding:6px 12px;border-radius:999px;white-space:nowrap;pointer-events:none;transition:opacity .4s}.blab.r{border-color:rgba(255,127,168,.6);color:#FFE3EE}
+.us.dim{opacity:.25}.us.hide{opacity:0;pointer-events:none}
+@keyframes pulse{50%{box-shadow:0 0 18px 7px rgba(255,190,140,.75)}}
+.sel{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:2px solid #FFE3C8;box-shadow:0 0 16px rgba(255,200,150,.8),inset 0 0 10px rgba(255,200,150,.5);display:none}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:0 12px calc(env(safe-area-inset-bottom) + 12px)}
+.dk{max-width:560px;margin:0 auto;background:var(--glass);border:1px solid var(--line);border-radius:26px;padding:14px 16px 16px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 30px 80px -30px rgba(111,240,226,.35)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.yr{font-size:44px;font-weight:400;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.meta{text-align:right;font-size:13px;color:var(--muted);line-height:1.35}.meta b{color:var(--ink);font-weight:500;font-size:15px}
+.scrub{position:relative;height:46px;margin:10px 2px 2px;touch-action:none;cursor:pointer}
+.trk{position:absolute;left:12px;right:12px;top:21px;height:4px;border-radius:4px;background:rgba(160,255,240,.14)}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,#11707E,var(--aqua));box-shadow:0 0 12px rgba(111,240,226,.6)}
+.tk{position:absolute;top:31px;transform:translateX(-50%);font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tk.on{color:var(--ink)}
+.dot{position:absolute;top:17px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#0f2b31;border:1px solid rgba(160,255,240,.35)}
+.knob{position:absolute;top:11px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:#EFFFFC;box-shadow:0 0 0 6px rgba(111,240,226,.18),0 0 22px rgba(168,255,244,.9)}
+.ctl{display:flex;gap:8px;align-items:center;margin-top:4px}
+.seg{display:flex;flex:1;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{flex:1;height:36px;border-radius:999px;font-size:14px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:linear-gradient(180deg,rgba(111,240,226,.35),rgba(111,240,226,.12));color:var(--ink)}
+.play{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(0,0,0,.25);display:grid;place-items:center}
+.play svg{width:16px;height:16px;fill:var(--ink)}
+.leg{display:none;gap:14px;font-size:12px;color:var(--muted);margin-top:8px}
+.leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+.chg .leg{display:flex}
+/* sheets */
+.sh{position:fixed;left:0;right:0;bottom:0;z-index:6;transform:translateY(calc(100% + 60px));visibility:hidden;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s .45s;padding:0 10px calc(env(safe-area-inset-bottom) + 10px)}
+.sh.open{transform:none;visibility:visible;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.sb{max-width:560px;margin:0 auto;background:rgba(5,20,24,.92);border:1px solid var(--line);border-radius:26px 26px 22px 22px;padding:10px 16px 18px;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);max-height:78vh;overflow:auto;box-shadow:0 -20px 80px -20px rgba(0,0,0,.8)}
+.grab{width:40px;height:4px;border-radius:4px;background:rgba(160,255,240,.3);margin:2px auto 10px}
+.sh h2{font-size:20px;font-weight:500;margin:0;letter-spacing:-.01em}
+.sh p{margin:6px 0 0;font-size:14px;color:#BFDCD7}
+.x{position:absolute;right:8px;top:6px;width:44px;height:44px;border-radius:50%;font-size:22px;color:var(--muted)}
+.sbw{position:relative}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 6px;scroll-snap-type:x mandatory}
+.cell{flex:none;width:104px;scroll-snap-align:center;text-align:center;font-size:12px;color:var(--muted)}
+.cell canvas{width:104px;height:104px;border-radius:14px;display:block;border:1px solid var(--line);background:#000}
+.cell.on{color:var(--ink)}.cell.on canvas{border-color:var(--aqua);box-shadow:0 0 0 2px rgba(111,240,226,.35),0 0 20px rgba(111,240,226,.35)}
+.big{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;margin-top:8px;align-items:center}
+.big canvas{width:100%;border-radius:16px;border:1px solid var(--line);background:#000;display:block}
+.small{font-size:12px;color:var(--muted);margin-top:8px}
+.usw{position:relative;margin-top:10px}.usw img{width:100%;display:block;border-radius:16px;border:1px solid var(--line);background:#000}
+.oval{position:absolute;border:2px solid #FFC49A;border-radius:50%;box-shadow:0 0 14px rgba(255,190,140,.7);display:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chips button{height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--line);font-size:14px;color:var(--muted)}
+.chips button[aria-pressed=true]{color:var(--ink);background:rgba(111,240,226,.22);border-color:rgba(111,240,226,.5)}
+.chips button:disabled{opacity:.35}
+.sh ul,.sh ol{margin:10px 0 0;padding-left:20px;font-size:14px;color:#D4ECE8}.sh li{margin:0 0 8px}
+.sh a{color:var(--aqua)}
+.btn{height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(160,255,240,.35);background:rgba(111,240,226,.14);margin-top:10px}
+.scrim{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .4s}
+.scrim.on{opacity:1;pointer-events:auto}
+.nogl{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:30px;z-index:1}
+.nogl.on{display:grid}
+@media(min-width:900px){.dock{left:auto;right:24px;bottom:24px;width:420px;padding:0}.sh{left:auto;right:24px;bottom:24px;width:460px;padding:0}.hint{top:auto;bottom:40px;left:calc(50% - 220px)}}
+@media(prefers-reduced-motion:reduce){#cv,.sh,.scrim,.hint{transition:none}.us.flag::before{animation:none}}
+
+.intro{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:120px 24px calc(env(safe-area-inset-bottom) + 30px);background:linear-gradient(180deg,rgba(2,8,10,0),rgba(2,8,10,.82) 38%,rgba(2,8,10,.94));transition:opacity .6s ease,transform .6s ease}
+.intro h1{margin:0;font-weight:400;font-size:clamp(52px,13vw,92px);line-height:.95;letter-spacing:-.045em;color:#EFFFFC;text-shadow:0 0 40px rgba(111,240,226,.35)}
+.intro p{margin:14px 0 0;font-size:clamp(17px,4.4vw,21px);line-height:1.35;color:#D6F2EE;max-width:30ch}
+.intro .acts{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap}
+.intro .go{display:inline-flex;align-items:center;height:56px;padding:0 26px;border-radius:999px;font-size:18px;text-decoration:none;border:1px solid rgba(160,255,240,.45);background:linear-gradient(180deg,rgba(111,240,226,.38),rgba(17,112,126,.28));box-shadow:0 10px 40px -10px rgba(111,240,226,.55);color:#F2FFFC}
+.intro .go.ghost{background:rgba(6,26,30,.6);border-color:rgba(160,255,240,.22);box-shadow:none}
+.intro .fine{font-size:13px;color:var(--muted);margin-top:18px;max-width:46ch}
+body.intro-on .dock,body.intro-on .hint{opacity:0;pointer-events:none}
+.dock,.hint{transition:opacity .6s ease}
+body:not(.intro-on) .intro{opacity:0;transform:translateY(30px);pointer-events:none}
+@media(min-width:900px){.intro{right:auto;width:620px;padding:0 0 56px 56px;background:none}.intro p{max-width:34ch}}
+
+.story{position:fixed;z-index:6;left:0;right:0;bottom:0;padding:0 12px calc(env(safe-area-inset-bottom) + 12px);transition:opacity .5s ease,transform .5s ease}
+body:not(.story-on) .story{opacity:0;transform:translateY(24px);pointer-events:none}
+body.story-on .dock,body.story-on .hint,body.story-on #ov{opacity:0;pointer-events:none}
+.sk{max-width:560px;margin:0 auto;background:rgba(6,26,30,.72);border:1px solid var(--line);border-radius:26px;padding:16px 18px 14px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 30px 80px -30px rgba(111,240,226,.35)}
+.sk .when{font-size:13px;color:var(--aqua);letter-spacing:.01em}
+.sk h2{margin:4px 0 0;font-weight:500;font-size:clamp(20px,5vw,25px);line-height:1.25;letter-spacing:-.015em}
+.sk p{margin:8px 0 0;font-size:15px;color:#CFEDE8;line-height:1.45}
+.sk q{color:#FFD3E1}
+.sk .big{font-size:34px;letter-spacing:-.03em;color:#EFFFFC;font-variant-numeric:tabular-nums}
+.sk .bar{display:flex;align-items:center;gap:10px;margin-top:14px}
+.sk .dots{display:flex;gap:6px;flex:1}.sk .dots i{width:7px;height:7px;border-radius:50%;background:rgba(160,255,240,.25)}.sk .dots i.on{background:var(--aqua);box-shadow:0 0 10px var(--aqua)}
+.sk button,.sk a.b{height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(160,255,240,.35);background:rgba(111,240,226,.16);font-size:15px;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}
+.sk .skip{background:none;border-color:transparent;color:var(--muted);padding:0 8px}
+@media(min-width:900px){.story{left:auto;right:24px;bottom:24px;width:460px;padding:0}}
+</style>
+<link rel="stylesheet" href="page.css">
+<script src="mgl.js"></script>
+</head>
+<body class="intro-on">
+<nav class="labbar" aria-label="assembl lab"><a class="lb-home" href="/"><i aria-hidden="true">←</i> assembl lab</a><span class="lb-t">Mammograms, year on year</span><span class="lb-n">Not a diagnosis</span></nav>
+<div class="mgl-veil" id="mglVeil" aria-hidden="true"><div class="v-in"><svg viewBox="0 0 120 160" aria-hidden="true"><path class="v-shell" pathLength="1" d="M18 6C30 40 104 52 106 92C108 120 84 146 40 150C30 151 22 152 18 154"/><path class="v-duct" pathLength="1" d="M104 94C80 90 60 70 34 48"/><path class="v-duct" pathLength="1" d="M104 94C78 96 56 98 28 92"/><path class="v-duct" pathLength="1" d="M104 94C82 104 60 124 36 136"/><circle class="v-dot" cx="106" cy="93" r="2.6"/></svg><div><b>Mammograms, year on year</b><span id="mglStatus">Opening the scans</span></div></div></div>
+
+<canvas id="cv" aria-label="A glowing 3D breast. The glow shows how dense each area looked on that year's mammogram."></canvas>
+<div id="ov" aria-hidden="false"><div class="sel" id="sel"></div></div>
+<div class="nogl" id="nogl"><div><p>This 3D view needs a newer browser.</p><p><a href="index.html" style="color:var(--aqua)">See every picture instead</a></p></div></div>
+
+<header class="top">
+  <div class="ttl"><b>Mammograms, year on year</b><span>My real scans, 2020 to 2026</span></div>
+  <div class="tb"><a class="ic" href="index.html" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)">Add my scans</a><a class="ic" href="review.html" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)">Slice by slice</a><button class="ic" id="bAsk" aria-haspopup="dialog">Questions</button><button class="ic" id="bAbout" aria-haspopup="dialog" aria-label="About this view">?</button></div>
+</header>
+<div class="hint" id="hint">Drag to turn · tap anywhere to see that spot each year</div>
+
+
+<section class="intro" id="intro" aria-label="About this tool">
+  <h1>Look closer.</h1>
+  <p>See your mammograms in 3D, year on year. Dense tissue glows, and dense tissue can hide cancer.</p>
+  <div class="acts"><button class="go" id="goIn">Look inside</button><a class="go ghost" href="index.html#useMine">Use my own scans</a></div>
+  <p class="fine">Shown here: my own mammograms, 2020 to 2026. In 2020 my right breast had cancer that the first biopsy missed; the pink points are bright specks found in those films. Your own scans stay on your device. Not a diagnosis.</p>
+</section>
+
+<nav class="dock" aria-label="Years">
+  <div class="dk" id="dk">
+    <div class="row">
+      <div class="yr" id="yr" aria-live="polite">2020</div>
+      <div class="meta"><b id="pct">19.8%</b><span id="pctL"> density (Volpara)</span><br><span id="kind">Standard picture</span></div>
+    </div>
+    <div class="scrub" id="scrub" role="slider" tabindex="0" aria-label="Year" aria-valuemin="2020" aria-valuemax="2026" aria-valuenow="2020">
+      <div class="trk"><div class="fill" id="fill"></div></div><div id="ticks"></div><div class="knob" id="knob"></div>
+    </div>
+    <div class="ctl">
+      <div class="seg" role="group" aria-label="Show"><button id="mGlow" aria-pressed="true">Glow</button><button id="mChg" aria-pressed="false">What changed</button></div>
+      <button class="play" id="play" aria-label="Play the years"><svg viewBox="0 0 16 16" id="pIco"><path d="M4 2.5v11l9-5.5z"/></svg></button>
+    </div>
+    <div class="leg"><span><i style="background:var(--rose)"></i><span id="lgW">Whiter than the year before</span></span><span><i style="background:var(--blue)"></i>Darker</span></div>
+  </div>
+</nav>
+
+<div class="scrim" id="scrim"></div>
+
+<section class="sh" id="shSpot" role="dialog" aria-modal="true" aria-labelledby="hSpot"><div class="sb sbw">
+  <div class="grab"></div><button class="x" data-close aria-label="Close">×</button>
+  <h2 id="hSpot">This spot, each year</h2>
+  <p>From the side-view mammogram. The breast is never positioned exactly the same, so the spot shifts a little.</p>
+  <div class="strip" id="strip"></div>
+  <div class="big"><canvas id="wholeC" width="240" height="420" aria-label="Where the spot is on the whole picture"></canvas><p id="spotNote" style="margin:0"></p></div>
+</div></section>
+
+<section class="sh" id="shUs" role="dialog" aria-modal="true" aria-labelledby="hUs"><div class="sb sbw">
+  <div class="grab"></div><button class="x" data-close aria-label="Close">×</button>
+  <h2 id="hUs">Ultrasound</h2>
+  <p id="usSub">The speckled layer near the top is breast tissue. The dark band under it is the implant.</p>
+  <div class="usw"><img id="usImg" alt=""><div class="oval" id="oval"></div></div>
+  <div class="chips" id="usChips"></div>
+  <p class="small" id="usNote"></p>
+</div></section>
+
+<section class="sh" id="shAbout" role="dialog" aria-modal="true" aria-labelledby="hAbout"><div class="sb sbw">
+  <div class="grab"></div><button class="x" data-close aria-label="Close">×</button>
+  <h2 id="hAbout">What you're seeing</h2>
+  <ul>
+    <li><b>The glow</b> at each point shows how white that area looked on that year's side-view mammogram. Whiter usually means denser tissue.</li>
+    <li><b>The branches</b> are an illustration of milk ducts, not her real ducts.</li>
+    <li><b>What changed</b> compares each year with the year before: rose where it looked whiter, blue where it looked darker. It evens out the overall brightness of each picture first, so it shows where things shifted, not the overall level.</li>
+    <li><b>The bright dots</b> on the skin are ultrasound spots. Tap one to see that spot every year.</li>
+    <li><b>The percentage</b> is my own estimate of the dense-looking area, from screenshots. It is not the clinic's Volpara number.</li>
+  </ul>
+  <h2 style="margin-top:16px">What it can't do</h2>
+  <ul>
+    <li>It does not find cancer and is not a diagnosis.</li>
+    <li>Whiter or darker can come from how the breast was squeezed and positioned, or from the machine. The picture type also changed in 2023, from standard to one made from a 3D scan.</li>
+    <li>Every radiology report from 2021 to 2025 called the tissue unchanged. The 2026 report isn't out yet.</li>
+  </ul>
+  <p style="margin-top:14px"><a href="index.html">See every picture, or compare your own</a></p>
+</div></section>
+
+<section class="sh" id="shAsk" role="dialog" aria-modal="true" aria-labelledby="hAsk"><div class="sb sbw">
+  <div class="grab"></div><button class="x" data-close aria-label="Close">×</button>
+  <h2 id="hAsk">Questions she's asking</h2>
+  <ol id="qs">
+    <li>Does the 2026 report mention the middle of the left breast, and is it stable compared with earlier years?</li>
+    <li>Were the 2026 pictures compared with all the earlier mammograms, or only the most recent one?</li>
+    <li>With very dense breasts and cancer diagnosed at 35, should a yearly breast MRI be added?</li>
+    <li>The July 2026 MRI shows the left breast but was only reported for the right. Can a breast radiologist report the left?</li>
+    <li>Can I have my Volpara density for every year?</li>
+    <li>The 2024 ultrasound at 3 o'clock shows an oval under the skin that later pictures don't. Was it anything?</li>
+    <li>Can I have my images as the original files (DICOM)?</li>
+  </ol>
+  <button class="btn" id="copyQ">Copy the questions</button> <span class="small" id="copied" role="status"></span>
+</div></section>
+
+<script type="module">
+import * as THREE from 'three/webgpu';
+import {vec3,float,uniform,mix,color,time,sin,cos,abs,pow,sqrt,exp,atan,smoothstep,attribute,normalView,positionView,pass,screenUV,instanceIndex,hash,max} from 'three/tsl';
+import {bloom} from 'three/addons/tsl/display/BloomNode.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+
+const $=s=>document.querySelector(s), cl=(x,a,b)=>Math.min(b,Math.max(a,x));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches, small=Math.min(innerWidth,innerHeight)<700;
+const YEARS=[2020,2021,2022,2023,2024,2025,2026], PCT=['19.8%','20.4%','–','27.1%','25.7%','27.0%','AI 1/10'];
+const S={yr:0,yt:0,mode:0,mt:0,playing:false,touched:false,sel:null,rA:1,rAT:1,lD:1,lDT:1,cA:0,cAT:0};
+window.__b3d=S;
+
+// ---------- data ----------
+const G=await (await fetch('mlo/grid.json')).json(), NZ=G.nz, NY=G.ny;
+const IM=G.years.map(y=>{const i=new Image();i.src=`mlo/${y.date.slice(0,4)}.webp`;return i});
+function sampleGrid(k,zf,yn){const g=G.years[k].grid,fx=cl(zf*NZ-.5,0,NZ-1),fy=cl((1-yn)/2*NY-.5,0,NY-1),x0=Math.floor(fx),y0=Math.floor(fy),x1=Math.min(NZ-1,x0+1),y1=Math.min(NY-1,y0+1),tx=fx-x0,ty=fy-y0;
+  const a=g[y0*NZ+x0],b=g[y0*NZ+x1],c=g[y1*NZ+x0],d=g[y1*NZ+x1];return (a*(1-tx)+b*tx)*(1-ty)+(c*(1-tx)+d*tx)*ty}
+// breast shape (stylised): hemisphere of radius 1 along +z, slight droop
+const L=1, droop=z=>.03*Math.pow(z/L,2), inside=(p,lim=.78)=>p.z>=0&&(p.x*p.x+Math.pow(p.y-droop(p.z),2))+Math.pow(p.z/L,2)<=lim;
+// real 3D volumes, one per year, built from the tomosynthesis slices (2D years estimated from two views)
+const VM=await (await fetch('vol/meta.json')).json(),VU=VM.U,VV=VM.V,VW=VM.W;
+async function loadVol(key){const bmp=await createImageBitmap(await (await fetch('vol/'+key+'.png')).blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
+  const cv=document.createElement('canvas');cv.width=bmp.width;cv.height=bmp.height;const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(bmp,0,0);
+  const px=x.getImageData(0,0,cv.width,cv.height).data,b=new Uint8Array(VU*VV*VW);for(let i=0;i<b.length;i++)b[i]=px[i*4];return b}
+const VOL=await Promise.all(['2020','2021','2022','2023','2024','2025','2026','2020R'].map(loadVol));
+const toUVW=(p,mir=1)=>{const yp=p.y-droop(p.z),h=cl(yp/.9,-1,1),rx=Math.sqrt(Math.max(.0016,.81-yp*yp)),zs=Math.sqrt(Math.max(.0004,.81-p.x*p.x-yp*yp));
+  return[cl(p.z/zs,0,1),(1-h)/2,cl(.5+.5*mir*p.x/rx,0,1)]};
+function volAt(k,p,mir=1){const b=VOL[k],[u,v,w]=toUVW(p,mir),fx=u*(VU-1),fy=v*(VV-1),fz=w*(VW-1),x0=Math.floor(fx),y0=Math.floor(fy),z0=Math.floor(fz),
+  x1=Math.min(VU-1,x0+1),y1=Math.min(VV-1,y0+1),z1=Math.min(VW-1,z0+1),tx=fx-x0,ty=fy-y0,tz=fz-z0,I=(x,y,z)=>b[(z*VV+y)*VU+x];
+  const c00=I(x0,y0,z0)*(1-tx)+I(x1,y0,z0)*tx,c10=I(x0,y1,z0)*(1-tx)+I(x1,y1,z0)*tx,c01=I(x0,y0,z1)*(1-tx)+I(x1,y0,z1)*tx,c11=I(x0,y1,z1)*(1-tx)+I(x1,y1,z1)*tx;
+  const raw=((c00*(1-ty)+c10*ty)*(1-tz)+(c01*(1-ty)+c11*ty)*tz)/255;return cl((raw-.42)/.5,0,1)*.85}
+const toImg=p=>{const yp=p.y-droop(p.z),yn=cl(yp/.9,-1,1),zf=cl(p.z/Math.sqrt(Math.max(.04,.81-yp*yp*.9)),0,1);return{zf,yn}};
+
+// ---------- scene ----------
+const c=$('#cv');let r;
+try{r=new THREE.WebGPURenderer(MGL.o({canvas:c,antialias:true}));await r.init();MGL.watch(r)}catch(e){console.error(e);$('#nogl').classList.add('on');MGL.ready();throw e}
+r.toneMapping=THREE.ACESFilmicToneMapping;
+const sc=new THREE.Scene();sc.backgroundNode=mix(color('#072630'),color('#02080A'),smoothstep(.0,.9,screenUV.sub(vec3(.5,.36,0).xy).length().mul(1.25)));
+const cam=new THREE.PerspectiveCamera(36,1,.02,80),world=new THREE.Group(),grp=new THREE.Group(),inner=new THREE.Group();sc.add(world);world.add(grp);grp.add(inner);inner.position.z=-.5;
+
+let rs=11;const rnd=()=>((rs=(rs*1664525+1013904223)>>>0)/4294967296);
+const nip=new THREE.Vector3(0,droop(L),L*.95),T=new THREE.Vector3(),tubes=[],acini=[],maxD=3;
+let VSEL=0;const densAll=p=>{if(VSEL)return volAt(7,p,-1);let s=0;for(let k=0;k<7;k++)s+=volAt(k,p);return s/7};
+const grow=(p0,dir,len,rad,depth)=>{const pts=[p0.clone()];let p=p0.clone(),d=dir.clone();const n=7;
+  for(let i=1;i<=n;i++){d.add(new THREE.Vector3((rnd()-.5)*.24,(rnd()-.5)*.24,(rnd()-.5)*.08)).normalize();const q=p.clone().addScaledVector(d,len/n);if(!inside(q)){d.lerp(new THREE.Vector3(0,0,-1),.5).normalize();q.copy(p).addScaledVector(d,len/n*.6);if(!inside(q))break}p=q;pts.push(p.clone())}
+  if(pts.length<3)return;const curve=new THREE.CatmullRomCurve3(pts),g=new THREE.TubeGeometry(curve,small?9:14,rad,small?5:7,false),P=g.attributes.position,U=g.attributes.uv,tt=new Float32Array(P.count),dp=new Float32Array(P.count).fill(depth),ctr=new THREE.Vector3();
+  for(let i=0;i<P.count;i++){const t=U.getX(i);tt[i]=t;curve.getPointAt(Math.min(1,t),ctr);T.fromBufferAttribute(P,i).sub(ctr).multiplyScalar(1-t*.45).add(ctr);P.setXYZ(i,T.x,T.y,T.z)}
+  g.setAttribute('aT',new THREE.BufferAttribute(tt,1));g.setAttribute('aD',new THREE.BufferAttribute(dp,1));g.deleteAttribute('uv');tubes.push(g);
+  const end=pts[pts.length-1],ed=new THREE.Vector3().subVectors(end,pts[pts.length-2]).normalize();
+  if(depth<maxD){const kids=2+(rnd()<.35?1:0);for(let k=0;k<kids;k++){const nd=ed.clone().add(new THREE.Vector3((rnd()-.5)*.9,(rnd()-.5)*.9,(rnd()-.5)*.3)).normalize();grow(curve.getPointAt(.6+rnd()*.35),nd,len*.6,rad*.66,depth+1)}}
+  else{const den=densAll(end),m=Math.round(4+den*9);for(let a=0;a<m;a++){const o=new THREE.Vector3(rnd()-.5,rnd()-.5,rnd()-.5).normalize().multiplyScalar(.01+rnd()*.035),q=end.clone().add(o);let g2=0;while(!inside(q,.84)&&g2++<20)q.lerp(new THREE.Vector3(0,droop(q.z),Math.max(0,q.z)),.15);acini.push([q.x,q.y,q.z,.0065+rnd()*.0065])}}};
+for(let l=0;l<15;l++){const a=l/15*Math.PI*2+rnd()*.3,sp=.75+rnd()*.25;grow(nip.clone().add(new THREE.Vector3(Math.cos(a)*.025,Math.sin(a)*.025,-.02)),new THREE.Vector3(Math.cos(a)*sp,Math.sin(a)*sp*.85-.08,-1).normalize(),.5+rnd()*.12,.019,0)}
+// fine tissue specks filling the breast, so density reads everywhere
+const nLob=acini.length;const NS=small?4200:7000;let tries=0;for(let i=0;i<NS&&tries<NS*40;){tries++;const p=new THREE.Vector3((rnd()*2-1)*.9,(rnd()*2-1)*.9,rnd()*.9);if(!inside(p,.8))continue;let m=0;for(let k=0;k<7;k++)m=Math.max(m,volAt(k,p));if(rnd()>.06+m*m*1.2)continue;acini.push([p.x,p.y,p.z,.003+rnd()*.0038]);i++}
+
+const fres=pow(float(1).sub(abs(normalView.z)),2.2),far=smoothstep(float(-11),float(-3.4),positionView.z).mul(.6).add(.4);
+const uYr=uniform(0),uMode=uniform(0),uMot=uniform(RM?0:1),uSel=uniform(new THREE.Vector3(0,0,-9)),uSelOn=uniform(0),uDim=uniform(1),uL=uniform(1),uCalc=uniform(0);
+// ducts (illustration)
+const dm=new THREE.MeshBasicNodeMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}),aT=attribute('aT','float'),aD=attribute('aD','float');
+dm.colorNode=uL.mul(1).mul(mix(color('#11707E'),color('#A8FFF4'),aT.add(aD).div(5)).mul(fres.mul(1.6).add(.14)).mul(float(.55).add(aD.mul(.08))).mul(far).mul(float(1).sub(uMode.mul(.6))).mul(uDim));
+inner.add(new THREE.Mesh(mergeGeometries(tubes),dm));
+// tissue: each point carries its density for every year, read from that year's mammogram
+const n=acini.length,ig=new THREE.SphereGeometry(1,small?10:14,small?7:10),am=new THREE.MeshBasicNodeMaterial(),inst=new THREE.InstancedMesh(ig,am,n),M4=new THREE.Matrix4();
+const D0=new Float32Array(n*4),D1=new Float32Array(n*4),PS=new Float32Array(n*3);
+acini.forEach(([x,y,z,s],i)=>{M4.makeScale(s,s,s).setPosition(x,y,z);inst.setMatrixAt(i,M4);PS.set([x,y,z],i*3);for(let k=0;k<7;k++){const v=volAt(k,{x,y,z});(k<4?D0:D1)[i*4+(k%4)]=v}});
+ig.setAttribute('aD0',new THREE.InstancedBufferAttribute(D0,4));ig.setAttribute('aD1',new THREE.InstancedBufferAttribute(D1,4));ig.setAttribute('aP',new THREE.InstancedBufferAttribute(PS,3));
+const a0=attribute('aD0','vec4'),a1=attribute('aD1','vec4'),DK=[a0.x,a0.y,a0.z,a0.w,a1.x,a1.y,a1.z];
+const at=y=>{let s=float(0);DK.forEach((d,k)=>{s=s.add(d.mul(max(float(0),float(1).sub(abs(y.sub(k))))))});return s};
+const MU=[0,1,2,3,4,5,6].map(k=>{let s=0;for(let i=0;i<n;i++)s+=(k<4?D0:D1)[i*4+(k%4)];return uniform(s/n)});const mAt=y=>{let s=float(0);MU.forEach((m,k)=>{s=s.add(m.mul(max(float(0),float(1).sub(abs(y.sub(k))))))});return s};
+const yP=max(float(0),uYr.sub(1)),dY=at(uYr),dP=at(yP),dl=dY.sub(mAt(uYr)).sub(dP.sub(mAt(yP)));
+const tw=sin(time.mul(1.3).add(hash(instanceIndex).mul(60))).mul(.2).mul(uMot).add(.85);
+const glow=mix(mix(color('#0F4A52'),color('#4FD8CC'),smoothstep(.12,.4,dY)),color('#F2FFFC'),smoothstep(.4,.7,dY)).mul(smoothstep(.06,.55,dY).mul(1.55).add(.1));
+const chg=color('#123A42').mul(.35).add(color('#FF7FA8').mul(smoothstep(.04,.22,dl).mul(2.4))).add(color('#9AA6FF').mul(smoothstep(.04,.22,float(0).sub(dl)).mul(2.2)));
+const near=float(1).sub(smoothstep(.06,.2,attribute('aP','vec3').sub(uSel).length())).mul(uSelOn);
+am.colorNode=mix(glow,chg,uMode).add(color('#FFC49A').mul(near).mul(1.6)).mul(mix(vec3(.4),vec3(1.5),fres).add(smoothstep(.35,0,fres).mul(.9))).mul(tw).mul(far).mul(uDim).mul(uL);
+inner.add(inst);
+// Lobule cells, written for this page: a fresnel rim with a slow shimmer and a faint lit core, inside a soft halo shell.
+// Each lobule cluster point becomes one cell; how brightly it glows is read from that year's 3D volume.
+function makeCells(list,A0,A1,fade,parent){const nC=list.length;const cg=new THREE.SphereGeometry(1,small?20:28,small?14:20),kg=new THREE.SphereGeometry(1,small?16:22,small?11:16);
+ const cm=new THREE.MeshBasicNodeMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}),km=cm.clone();
+ const cells=new THREE.InstancedMesh(cg,cm,nC),halo=new THREE.InstancedMesh(kg,km,nC);
+ const C0=new Float32Array(nC*4),C1=new Float32Array(nC*4);
+ for(let i=0;i<nC;i++){const [x,y,z,s0]=list[i],s=s0*2.3;M4.makeScale(s,s,s).setPosition(x,y,z);cells.setMatrixAt(i,M4);M4.makeScale(s*1.8,s*1.8,s*1.8).setPosition(x,y,z);halo.setMatrixAt(i,M4);
+   for(let j=0;j<4;j++){C0[i*4+j]=A0[i*4+j];C1[i*4+j]=A1[i*4+j];}}
+ for(const g of[cg,kg]){g.setAttribute('aD0',new THREE.InstancedBufferAttribute(C0,4));g.setAttribute('aD1',new THREE.InstancedBufferAttribute(C1,4));}
+ const facing=abs(normalView.z),edge=float(1).sub(facing),rimC=pow(edge,3),coreC=pow(facing,5);
+ const shimmer=sin(normalView.x.mul(8.5).sub(normalView.y.mul(6.5)).add(time.mul(.8)).add(hash(instanceIndex).mul(6.283))).mul(.5).add(.5);
+ const strength=smoothstep(.04,.5,dY).mul(1.4).add(.12).mul(tw).mul(far).mul(uDim).mul(fade);
+ const tint=mix(color('#4FD8CC'),color('#F2FFFC'),smoothstep(.35,.75,dY));
+ const cellL=rimC.mul(1.15).add(rimC.mul(shimmer).mul(.4)).add(coreC.mul(.16)).add(.03);
+ cm.colorNode=mix(tint.mul(cellL).mul(strength),chg.mul(rimC.add(.15)),uMode);
+ km.colorNode=vec3(.08,.42,.42).mul(pow(edge,1.4).mul(pow(facing,.8)).mul(1.4)).mul(strength).mul(.9).mul(float(1).sub(uMode.mul(.7)));
+ parent.add(halo,cells);}
+makeCells(acini.slice(0,nLob),D0,D1,uL,inner);
+// skin: soft glass edge
+const sg=new THREE.SphereGeometry(1,96,64,0,Math.PI*2,0,Math.PI/2).rotateX(Math.PI/2),SP=sg.attributes.position;for(let i=0;i<SP.count;i++){T.fromBufferAttribute(SP,i);const z=T.z*L;SP.setXYZ(i,T.x,T.y+droop(z),z)}sg.computeVertexNormals();
+const skm=new THREE.MeshBasicNodeMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});skm.colorNode=mix(color('#0B3A44'),color('#C8FFF7'),pow(fres,1.6)).mul(pow(fres,2.6).mul(1.15).add(.014)).mul(uDim);
+const skin=new THREE.Mesh(sg,skm);inner.add(skin);
+const uTwin=uniform(1),twin=new THREE.Group();twin.position.x=-2.05;inner.add(twin);
+{const tm=new THREE.MeshBasicNodeMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});tm.colorNode=skm.colorNode.mul(uTwin);twin.add(new THREE.Mesh(sg,tm));
+}
+// ---- the right breast, July 2020: grown the same way as the left, lit from its own 2020 pictures ----
+{VSEL=1;const keepT=tubes.splice(0),keepA=acini.splice(0);rs=29;
+ for(let l=0;l<15;l++){const a=l/15*Math.PI*2+rnd()*.3,sp=.75+rnd()*.25;grow(nip.clone().add(new THREE.Vector3(Math.cos(a)*.025,Math.sin(a)*.025,-.02)),new THREE.Vector3(Math.cos(a)*sp,Math.sin(a)*sp*.85-.08,-1).normalize(),.5+rnd()*.12,.019,0)}
+ const nR=acini.length;const NR=small?4200:7000;let tr=0;for(let i=0;i<NR&&tr<NR*40;){tr++;const p=new THREE.Vector3((rnd()*2-1)*.9,(rnd()*2-1)*.9,rnd()*.9);if(!inside(p,.8))continue;const m=volAt(7,p,-1);if(rnd()>.06+m*m*1.2)continue;acini.push([p.x,p.y,p.z,.003+rnd()*.0038]);i++}
+ const rd=new THREE.Mesh(mergeGeometries(tubes),(()=>{const m=dm.clone();m.colorNode=dm.colorNode.div(uL.max(.001)).mul(uTwin).mul(1.25);return m})());twin.add(rd);
+ const nA=acini.length,R0=new Float32Array(nA*4),R1=new Float32Array(nA*4),RP=new Float32Array(nA*3),rg=new THREE.SphereGeometry(1,small?10:14,small?7:10);
+ const rm=new THREE.MeshBasicNodeMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}),ri=new THREE.InstancedMesh(rg,rm,nA);
+ acini.forEach(([x,y,z,s0],i)=>{M4.makeScale(s0,s0,s0).setPosition(x,y,z);ri.setMatrixAt(i,M4);RP.set([x,y,z],i*3);const v=volAt(7,{x,y,z},-1);R0.fill(v,i*4,i*4+4);R1.fill(v,i*4,i*4+4)});
+ rg.setAttribute('aD0',new THREE.InstancedBufferAttribute(R0,4));rg.setAttribute('aD1',new THREE.InstancedBufferAttribute(R1,4));rg.setAttribute('aP',new THREE.InstancedBufferAttribute(RP,3));
+ rm.colorNode=am.colorNode.div(uL.max(.001)).mul(uTwin).mul(1.15);twin.add(ri);
+ makeCells(acini.slice(0,nR),R0,R1,uTwin.mul(1.15),twin);
+ tubes.splice(0);acini.splice(0);keepT.forEach(t=>tubes.push(t));keepA.forEach(a=>acini.push(a));VSEL=0;}
+// ---- the bright specks in the right breast, July 2020: found by image processing on the original films,
+// placed in 3D by pairing the side view (MLO) with the top-down view (CC) at the same depth. Not a diagnosis.
+{const K=await (await fetch('vol/r2020_specks.json')).json(),M=K.mlo,C=K.cc,mr0=M.h*.33;
+ const mp=M.pts.map(([x,y])=>({u:cl(x/M.xmax,0,1),v:cl((y-mr0)/(M.r1-mr0),0,1)})),cp=C.pts.map(([x,y])=>({u:cl(x/C.xmax,0,1),w:cl((y-C.r0)/(C.r1-C.r0),0,1)}));
+ const P3=[];mp.forEach(m=>{let best=null,bd=9;cp.forEach(c=>{const d=Math.abs(c.u-m.u);if(d<bd){bd=d;best=c}});if(!best)return;
+   const h=1-2*m.v,yp=h*.9,rx=Math.sqrt(Math.max(.0016,.81-yp*yp)),x=-(2*best.w-1)*rx*.92,zs=Math.sqrt(Math.max(.0004,.81-x*x-yp*yp)),z=m.u*zs*.95;
+   P3.push([x+(rnd()-.5)*.03,yp+droop(z)+(rnd()-.5)*.03,z])});
+ const cg2=new THREE.SphereGeometry(1,10,8),cmat=new THREE.MeshBasicNodeMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}),ci=new THREE.InstancedMesh(cg2,cmat,P3.length);
+ P3.forEach(([x,y,z],i)=>{const s0=.011+rnd()*.008;M4.makeScale(s0,s0,s0).setPosition(x,y,z);ci.setMatrixAt(i,M4)});
+ const pulse=sin(time.mul(2.4).add(hash(instanceIndex).mul(30))).mul(.35).add(1);
+ cmat.colorNode=mix(color('#FF7FA8'),color('#FFE3EE'),fres).mul(fres.mul(1.4).add(.8)).mul(pulse).mul(uCalc).mul(uTwin).mul(2.2);
+ twin.add(ci);S.nCalc=P3.length;window.__twin=twin;}
+
+// ---------- ultrasound spots on the skin (3 o'clock is the outer side) ----------
+const US=[{k:'12',l:'12',ph:Math.PI/2},{k:'3',l:'3',ph:0,flag:1},{k:'6',l:'6',ph:-Math.PI/2},{k:'9',l:'9',ph:Math.PI},{k:'n',l:'Nipple',ph:null}];
+const onSkin=(th,ph)=>{const v=ph===null?new THREE.Vector3(0,0,1):new THREE.Vector3(Math.sin(th)*Math.cos(ph),Math.sin(th)*Math.sin(ph),Math.cos(th));const z=v.z*L;return new THREE.Vector3(v.x,v.y+droop(z),z)};
+US.forEach(u=>{u.p=onSkin(.5,u.ph);u.n=u.p.clone().sub(new THREE.Vector3(0,0,0)).normalize();const b=document.createElement('button');b.className='us'+(u.flag?' flag':'');b.dataset.l=u.l==='Nipple'?'Nipple':u.l+" o'clock";b.setAttribute('aria-label',`Ultrasound at ${u.l==='Nipple'?'the nipple':u.l+" o'clock"}`);b.onclick=e=>{e.stopPropagation();openUs(u)};$('#ov').appendChild(b);u.el=b});
+
+// ---------- render loop ----------
+const RP=THREE.RenderPipeline||THREE.PostProcessing,pp=new RP(r),scP=pass(sc,cam,{samples:small?0:4}),scC=scP.getTextureNode('output');pp.outputNode=scC.add(bloom(scC,.42,.2,.3));
+const V=new THREE.Vector3(),CW=new THREE.Vector3(),VD=new THREE.Vector3();
+let yaw=-1.7,pitch=.12,yawT=-1.0,pitchT=.08,zoom=1,zoomT=1,t0=performance.now(),last=t0,lastTouch=0,dockH=0,intro=0;
+const BL=[{p:new THREE.Vector3(-2.05,1.02,.2),t:innerWidth<700?'Right, 2020: cancer':'My right breast, 2020: the cancer was here',r:1},{p:new THREE.Vector3(0,1.02,.2),t:innerWidth<700?'Left':'My left breast'}];BL.forEach(l=>{l.el=document.createElement('div');l.el.className='blab'+(l.r?' r':'');l.el.textContent=l.t;$('#ov').appendChild(l.el)});
+const proj=p=>{V.copy(p).applyMatrix4(inner.matrixWorld).project(cam);const b=c.getBoundingClientRect();return{x:(V.x*.5+.5)*b.width,y:(-V.y*.5+.5)*b.height,z:V.z}};
+function frame(){const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;const w=c.clientWidth,h=c.clientHeight,pr=Math.min(devicePixelRatio||1,small?1.75:2);if(!w||!h)return;
+  if(c.width!==Math.round(w*pr)||c.height!==Math.round(h*pr)){r.setPixelRatio(pr);r.setSize(w,h,false);cam.aspect=w/h}
+  dockH=$('#dk').getBoundingClientRect().height+24;const portrait=w<900;const free=portrait?h-dockH-90:h;
+  // fit the breast in the free area above the dock
+  const vf=THREE.MathUtils.degToRad(cam.fov),need=(portrait?1.1:1.45)*(1+1.05*Math.max(0,1-S.yr*1.6)),dist=Math.max(need/Math.tan(vf/2)*(h/free),need/(Math.tan(vf/2)*cam.aspect))*1.06/zoom;
+  if(portrait)cam.setViewOffset(w,h,0,(dockH-70)/2,w,h);else cam.setViewOffset(w,h,document.body.classList.contains('intro-on')?-Math.min(330,w*.22):200,0,w,h);cam.updateProjectionMatrix();
+  intro=Math.min(1,intro+dt/2.4);const e=1-Math.pow(1-intro,3);
+  const idle=!S.drag&&now-lastTouch>5000;if(idle&&!RM)yawT+=Math.sin((now-t0)/4200)*.0009;
+  yaw+=(yawT-yaw)*.08;pitch+=(pitchT-pitch)*.08;zoom+=(zoomT-zoom)*.12;
+  cam.position.set(0,.1,dist*(1.6-.6*e));cam.lookAt(0,0,0);grp.rotation.set(pitch,yaw,0);
+  S.yr+=(S.yt-S.yr)*(RM?1:.12);S.mode+=(S.mt-S.mode)*(RM?1:.12);uYr.value=S.yr;S.rA+=(S.rAT-S.rA)*(RM?1:.05);S.lD+=(S.lDT-S.lD)*(RM?1:.06);S.cA+=(S.cAT-S.cA)*(RM?1:.08);uTwin.value=Math.max(0,1-S.yr*1.6)*S.rA;uL.value=S.lD;uCalc.value=S.cA;twin.visible=uTwin.value>.01;uMode.value=S.mode;
+  uSelOn.value+=((S.sel?1:0)-uSelOn.value)*.15;
+  pp.render();
+  // overlay: ultrasound dots + selection ring
+  world.updateMatrixWorld();cam.getWorldDirection(VD);
+  BL.forEach(l=>{const q=proj(l.p);l.el.style.left=q.x+'px';l.el.style.top=Math.max(q.y,innerWidth<700?150:110)+'px';l.el.style.opacity=Math.max(0,1-S.yr*2.5)*(l.r?S.rA:1)});
+  US.forEach(u=>{const q=proj(u.p);u.el.style.left=q.x+'px';u.el.style.top=q.y+'px';CW.copy(u.n).transformDirection(inner.matrixWorld);const f=-CW.dot(VD);u.el.classList.toggle('hide',f<-.05);u.el.classList.toggle('dim',f<.25&&f>=-.05)});
+  const se=$('#sel');if(S.sel){const q=proj(S.sel);se.style.display='block';se.style.left=q.x+'px';se.style.top=q.y+'px'}else se.style.display='none';
+  if(S.playing&&!document.body.classList.contains('story-on')&&now-S.pt>1500){if(S.yt>=6){S.playing=false;setPlay()}else{setYear(S.yt+1);S.pt=now}}
+}
+MGL.status('Lighting it up');await r.compileAsync(sc,cam);r.setAnimationLoop(frame);await MGL.frame();await MGL.frame();c.classList.add('on');MGL.ready();
+
+// ---------- input: turn, pinch, tap ----------
+const ptr=new Map();let pinch0=0,zoom0=1;
+c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY});touched();if(ptr.size===2){const [a,b]=[...ptr.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);zoom0=zoomT}S.drag=true;S.moved=0});
+c.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(ptr.size===2){const [a,b]=[...ptr.values()];zoomT=cl(zoom0*Math.hypot(a.x-b.x,a.y-b.y)/Math.max(1,pinch0),.7,2.2);S.moved+=99;return}
+  S.moved+=Math.abs(dx)+Math.abs(dy);if(S.moved>6){yawT=cl(yawT+dx*.006,-1.75,1.75);pitchT=cl(pitchT+dy*.004,-.5,.6)}});
+const up=e=>{const p=ptr.get(e.pointerId);ptr.delete(e.pointerId);if(!ptr.size){if(p&&S.moved<8)pick(e.clientX,e.clientY);S.drag=false}};
+c.addEventListener('pointerup',up);c.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId);S.drag=false});
+c.addEventListener('wheel',e=>{e.preventDefault();zoomT=cl(zoomT*Math.exp(-e.deltaY*.0012),.7,2.2);touched()},{passive:false});
+function touched(){lastTouch=performance.now();if(!S.touched){S.touched=true;$('#hint').classList.add('off')}if(S.playing&&S.auto){S.playing=false;setPlay()}}
+const ray=new THREE.Raycaster();
+function pick(x,y){const b=c.getBoundingClientRect();let best=null,bd=1e9;
+  // of the points under the finger, take the one nearest the viewer
+  for(let i=0;i<n;i+=1){V.set(PS[i*3],PS[i*3+1],PS[i*3+2]).applyMatrix4(inner.matrixWorld).project(cam);const sx=(V.x*.5+.5)*b.width,sy=(-V.y*.5+.5)*b.height,d=Math.hypot(sx-x,sy-y);if(d<30&&V.z<bd){bd=V.z;best={x:PS[i*3],y:PS[i*3+1],z:PS[i*3+2]}}}
+  if(!best){ray.setFromCamera({x:(x/b.width)*2-1,y:-(y/b.height)*2+1},cam);const hit=ray.intersectObject(skin,false)[0];if(!hit)return;const lp=inner.worldToLocal(hit.point.clone());best={x:lp.x*.8,y:lp.y*.8,z:lp.z*.7}}
+  openSpot(best)}
+
+// ---------- year + mode ----------
+const ticks=$('#ticks');YEARS.forEach((y,i)=>{const d=document.createElement('div');d.className='dot';d.style.left=`calc(12px + (100% - 24px) * ${i/6})`;ticks.appendChild(d);const t=document.createElement('div');t.className='tk';t.textContent="'"+String(y).slice(2);t.style.left=`calc(12px + (100% - 24px) * ${i/6})`;ticks.appendChild(t)});
+function setYear(k,fromUser){k=cl(Math.round(k),0,6);S.yt=k;$('#yr').textContent=YEARS[k];$('#pct').textContent=PCT[k];$('#pctL').textContent=k===6?' clinic AI score':k===2?' density not calculated':' density (Volpara)';$('#kind').textContent=k===0?'Right breast: where my cancer was':k===1?'Estimated from flat pictures':'Built from real 3D slices';S.cAT=k===0?1:0;S.lDT=k===0?.45:1;S.rAT=1;if(k===0&&!S.drag)yawT=-.3;else if(yawT>-.6)yawT=-1.0;
+  const f=k/6;$('#fill').style.width=(f*100)+'%';$('#knob').style.left=`calc(12px + (100% - 24px) * ${f})`;$('#scrub').setAttribute('aria-valuenow',YEARS[k]);$('#scrub').setAttribute('aria-valuetext',`${YEARS[k]}, ${PCT[k]}% dense-looking`);
+  [...ticks.querySelectorAll('.tk')].forEach((t,i)=>t.classList.toggle('on',i===k));$('#lgW').textContent=k?`Whiter than ${YEARS[k-1]}`:'First year: nothing to compare';
+  if(S.spot)drawSpot();if(S.us)showUs();}
+const scrub=$('#scrub');let sd=false;const sx=e=>{const b=scrub.getBoundingClientRect();return cl((e.clientX-b.left-12)/(b.width-24),0,1)*6};
+scrub.addEventListener('pointerdown',e=>{sd=true;scrub.setPointerCapture(e.pointerId);touched();S.playing=false;setPlay();setYear(sx(e))});
+scrub.addEventListener('pointermove',e=>{if(sd)setYear(sx(e))});scrub.addEventListener('pointerup',()=>sd=false);
+scrub.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowUp'){setYear(S.yt+1);e.preventDefault()}if(e.key==='ArrowLeft'||e.key==='ArrowDown'){setYear(S.yt-1);e.preventDefault()}if(e.key==='Home')setYear(0);if(e.key==='End')setYear(6)});
+function setMode(m){S.mt=m;$('#mGlow').setAttribute('aria-pressed',m===0);$('#mChg').setAttribute('aria-pressed',m===1);$('#dk').classList.toggle('chg',m===1);if(m===1&&S.yt===0)setYear(1)}
+$('#mGlow').onclick=()=>{touched();setMode(0)};$('#mChg').onclick=()=>{touched();setMode(1)};
+function setPlay(){$('#pIco').innerHTML=S.playing?'<path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/>':'<path d="M4 2.5v11l9-5.5z"/>';$('#play').setAttribute('aria-label',S.playing?'Pause':'Play the years')}
+$('#play').onclick=()=>{S.auto=false;if(S.playing){S.playing=false}else{S.playing=true;S.pt=performance.now();if(S.yt>=6)setYear(0)}setPlay();lastTouch=performance.now()};
+setYear(0);
+
+// ---------- sheets ----------
+let openSh=null,openedAt=0;function open(id){openedAt=performance.now();if(openSh)openSh.classList.remove('open');openSh=$(id);openSh.classList.add('open');$('#scrim').classList.add('on');openSh.querySelector('.x').focus({preventScroll:true})}
+function closeAll(){if(openSh)openSh.classList.remove('open');openSh=null;$('#scrim').classList.remove('on');S.sel=null;S.spot=null;S.us=null}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeAll);$('#scrim').onclick=()=>{if(performance.now()-openedAt>450)closeAll()};addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+// swipe a sheet down to close
+document.querySelectorAll('.sh').forEach(sh=>{let y0=null;sh.addEventListener('touchstart',e=>{if(sh.querySelector('.sb').scrollTop<=0)y0=e.touches[0].clientY},{passive:true});sh.addEventListener('touchend',e=>{if(y0!==null&&e.changedTouches[0].clientY-y0>70)closeAll();y0=null},{passive:true})});
+$('#bAbout').onclick=()=>{touched();open('#shAbout')};$('#bAsk').onclick=()=>{touched();open('#shAsk')};
+$('#copyQ').onclick=async()=>{const t=[...$('#qs').children].map((li,i)=>`${i+1}. ${li.textContent}`).join('\n');try{await navigator.clipboard.writeText(t);$('#copied').textContent='Copied'}catch(e){$('#copied').textContent='Select the text to copy it'}};
+
+// spot: the same place on each year's side-view mammogram
+function locate(k,p){const Y=G.years[k],{zf,yn}=toImg(p),row=yn>=0?Y.nip-yn*(Y.nip-Y.top):Y.nip+(-yn)*(Y.bot-Y.nip),i=cl(Math.round(row/Y.step),0,Y.xc.length-1),x=Y.xc[i]+zf*(Y.xe[i]-Y.xc[i]);return{x,y:row,s:.15*(Y.bot-Y.top)}}
+function crop(cv,k,p){const g=cv.getContext('2d'),W=cv.width,H=cv.height,{x,y,s}=locate(k,p),im=IM[k];g.fillStyle='#000';g.fillRect(0,0,W,H);if(im.complete&&im.naturalWidth)g.drawImage(im,x-s/2,y-s/2,s,s,0,0,W,H);
+  g.strokeStyle='rgba(255,215,180,.9)';g.lineWidth=W/60;g.beginPath();g.arc(W/2,H/2,W*.16,0,7);g.stroke()}
+function openSpot(p){S.sel=new THREE.Vector3(p.x,p.y,p.z);uSel.value.copy(S.sel);S.spot=p;S.us=null;
+  const st=$('#strip');st.innerHTML='';YEARS.forEach((y,k)=>{const d=document.createElement('button');d.className='cell';d.innerHTML=`<canvas width="192" height="192"></canvas>${y}`;d.setAttribute('aria-label',`Show ${y}`);d.onclick=()=>setYear(k);st.appendChild(d)});
+  open('#shSpot');drawSpot()}
+function drawSpot(){const p=S.spot;if(!p)return;[...$('#strip').children].forEach((d,k)=>{crop(d.querySelector('canvas'),k,p);d.classList.toggle('on',k===S.yt)});const on=$('#strip').children[S.yt];on&&on.scrollIntoView({inline:'center',block:'nearest',behavior:RM?'auto':'smooth'});
+  const w=$('#wholeC'),g=w.getContext('2d'),im=IM[S.yt],Y=G.years[S.yt];g.fillStyle='#000';g.fillRect(0,0,w.width,w.height);
+  if(im.naturalWidth){const sc=Math.min(w.width/Y.w,w.height/Y.h),ox=(w.width-Y.w*sc)/2,oy=(w.height-Y.h*sc)/2;g.drawImage(im,ox,oy,Y.w*sc,Y.h*sc);const {x,y,s}=locate(S.yt,p);g.strokeStyle='#FFD7B4';g.lineWidth=2;g.strokeRect(ox+(x-s/2)*sc,oy+(y-s/2)*sc,s*sc,s*sc)}
+  const k=S.yt;let t=`${YEARS[k]}: `;if(!k)t+='the first picture, nothing earlier to compare.';else{const d=(sampleAt(k,p)-G.years[k].med)-(sampleAt(k-1,p)-G.years[k-1].med);t+=Math.abs(d)<.08?`about the same as ${YEARS[k-1]} here.`:d>0?`looks whiter here than in ${YEARS[k-1]}.`:`looks darker here than in ${YEARS[k-1]}.`}
+  $('#spotNote').textContent=t+' Positioning changes every year, so trust the pictures more than the colour.'}
+const sampleAt=(k,p)=>{const {zf,yn}=toImg(p);return sampleGrid(k,zf,yn)};
+IM.forEach(i=>i.onload=()=>{if(S.spot)drawSpot()});
+
+// ultrasound
+const USY=[2021,2022,2023,2024,2025,2026],NOTE={'3':{2026:"Nearest spot scanned in 2026: 4 o'clock."},'9':{2026:"Nearest spot scanned in 2026: 8 o'clock."},'n':{2026:'Nearest spot scanned in 2026: just above the nipple.'}};
+function openUs(u){touched();S.us=u;S.spot=null;S.sel=u.p.clone();uSel.value.copy(S.sel);$('#hUs').textContent=u.k==='n'?'Ultrasound · behind the nipple':`Ultrasound · ${u.k} o'clock`;
+  const ch=$('#usChips');ch.innerHTML='';YEARS.forEach((y,k)=>{const b=document.createElement('button');b.textContent=y;b.disabled=!USY.includes(y);b.onclick=()=>setYear(k);ch.appendChild(b)});
+  if(S.yt===0)setYear(1);open('#shUs');showUs()}
+function showUs(){const u=S.us;if(!u)return;let y=YEARS[S.yt];if(!USY.includes(y))y=2021;const img=$('#usImg');img.src=`us/${u.k}_${y}.webp`;img.alt=`Ultrasound, ${u.k==='n'?'behind the nipple':u.k+" o'clock"}, ${y}`;
+  [...$('#usChips').children].forEach(b=>b.setAttribute('aria-pressed',b.textContent==y));
+  const ov=$('#oval'),flag=u.k==='3'&&y===2024;ov.style.display=flag?'block':'none';if(flag)Object.assign(ov.style,{left:'11.5%',top:'24.3%',width:'19%',height:'17.4%'});
+  $('#usNote').textContent=(flag?"2024: an oval just under the skin (circled). It wasn't mentioned in the report and doesn't show on the other years' pictures at this spot. One flat slice can't prove it has gone. ":'')+((NOTE[u.k]||{})[y]||'')+(YEARS[S.yt]===2020?' No left ultrasound in 2020; showing 2021.':'')}
+
+// a gentle first run: play the years once
+setYear(0);
+if(!RM)setTimeout(()=>{if(!S.touched&&!document.body.classList.contains('intro-on')){S.auto=true;S.playing=true;S.pt=performance.now()-600;setPlay()}},2600);
+setTimeout(()=>{if(!S.touched)$('#hint').classList.add('off')},9000);
+
+
+document.getElementById('goIn').onclick=()=>{document.body.classList.remove('intro-on');if(!RM)setTimeout(()=>{if(!S.touched){S.auto=true;S.playing=true;S.pt=performance.now();setPlay()}},5000)};
+</script>
+</body>
+</html>

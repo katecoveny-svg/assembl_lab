@@ -1,0 +1,37 @@
+/* Mammograms, year on year: the slim lab bar and the loading veil, shared by every page of the tool. */
+.labbar{position:fixed;top:0;left:0;right:0;z-index:60;height:38px;display:flex;align-items:center;gap:14px;padding:0 max(14px,env(safe-area-inset-left)) 0 max(14px,env(safe-area-inset-left));
+  font:500 13px/1 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color:#EAFBF7;background:linear-gradient(180deg,rgba(2,8,10,.78),rgba(2,8,10,.42));
+  -webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border-bottom:1px solid rgba(160,255,240,.1)}
+.labbar a{color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 4px}
+.labbar a:hover{color:#7FF3E6}
+.labbar .lb-home i{font-style:normal;opacity:.7}
+.labbar .lb-t{color:#8BAFAA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.labbar .lb-n{margin-left:auto;color:#8BAFAA;font-size:12px;white-space:nowrap}
+@media(max-width:520px){.labbar .lb-t{display:none}}
+/* loading veil: the breast outline drawing itself in light while the scans are read and the shaders are prepared */
+.mgl-veil{position:fixed;inset:0;z-index:55;display:grid;place-items:center;background:radial-gradient(60vmax 50vmax at 60% 40%,#062027,#02080A 70%);transition:opacity 1.2s ease,visibility 0s linear 1.2s;pointer-events:none}
+.mgl-ready .mgl-veil{opacity:0;visibility:hidden}
+.mgl-veil .v-in{display:grid;justify-items:center;gap:22px;text-align:center;padding:0 24px}
+.mgl-veil svg{width:min(42vmin,220px);height:auto;overflow:visible}
+.mgl-veil .v-shell{fill:none;stroke:#6FF0E2;stroke-width:1.4;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;filter:drop-shadow(0 0 6px rgba(111,240,226,.8));animation:mglDraw 2.8s cubic-bezier(.6,.05,.3,1) infinite}
+.mgl-veil .v-duct{fill:none;stroke:#A8FFF4;stroke-width:1;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:.75;filter:drop-shadow(0 0 4px rgba(111,240,226,.9));animation:mglDraw 2.8s cubic-bezier(.6,.05,.3,1) infinite}
+.mgl-veil .v-duct:nth-of-type(2){animation-delay:.25s}.mgl-veil .v-duct:nth-of-type(3){animation-delay:.4s}.mgl-veil .v-duct:nth-of-type(4){animation-delay:.55s}
+.mgl-veil .v-dot{fill:#F2FFFC;filter:drop-shadow(0 0 6px #6FF0E2);animation:mglPulse 1.4s ease-in-out infinite}
+.mgl-veil b{display:block;font:400 clamp(22px,3.2vw,34px)/1.05 "Instrument Sans",system-ui,sans-serif;letter-spacing:-.03em;color:#EAFBF7}
+.mgl-veil span{display:block;margin-top:8px;font:13px/1.4 "Instrument Sans",system-ui,sans-serif;color:#8BAFAA;min-height:1.4em}
+@keyframes mglDraw{0%{stroke-dashoffset:1}55%,70%{stroke-dashoffset:0}100%{stroke-dashoffset:-1}}
+@keyframes mglPulse{0%,100%{opacity:.35}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.mgl-veil .v-shell,.mgl-veil .v-duct{animation:none;stroke-dashoffset:0}.mgl-veil .v-dot{animation:none}}
+.privacy-note{margin:10px auto 0;max-width:46ch;color:#CFEDE8!important;font-size:13px}
+/* make room for the bar on the full-screen 3D pages and the slice page */
+body > .top{padding-top:calc(env(safe-area-inset-top) + 50px)!important}
+@media(max-width:899px){body > .hint{top:calc(env(safe-area-inset-top) + 112px)!important}}
+body > header:not(.hero){margin-top:38px}
+/* the light-table in the same water-ink look as the rest of the page (its panels were white on white) */
+.lt-card,.lt-legend{background:linear-gradient(180deg,rgba(10,46,54,.62),rgba(3,16,20,.74))!important;border:1px solid rgba(160,255,240,.16)!important;color:#EAFBF7!important;box-shadow:0 30px 70px -40px rgba(0,0,0,.8)!important}
+.lt-card h3,.lt-head h2{color:#EAFBF7!important}.lt-card .sub,.lt-card .note,.lt-head p,.lt-legend,.lt-kick{color:#AFCFCA!important}
+html{overflow-x:clip}
+@supports not (overflow:clip){html,body{overflow-x:hidden}}
+/* phones: the 3D pages' own header keeps its buttons on one line under the bar; selects drawn by us, not by the system */
+@media(max-width:560px){body > .top:has(.tb > a) .ttl{display:none}body > .top:has(.tb > a){justify-content:flex-end!important}body > .top .ic{white-space:nowrap;padding:0 10px;font-size:13px}body > .top .tb{gap:6px}body > .hint{top:calc(env(safe-area-inset-top) + 104px)!important}}
+.pane select{-webkit-appearance:none;appearance:none;padding-right:14px}
