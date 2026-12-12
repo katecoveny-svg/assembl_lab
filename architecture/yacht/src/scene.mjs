@@ -375,7 +375,9 @@ export function createYacht(){
 // Separate ranges keep the silhouettes moving in parallax when orbiting.
 function anchorage(add,night,warm){
   const haze=new T.Color(night?0x455371:warm?0xb9a293:0x9ebac8)
-  const canopy=new T.IcosahedronGeometry(1,0)
+  const canopy=new T.IcosahedronGeometry(1,1)
+  let seed=3789
+  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
   const leaves=[],tones=[]
   for(let layer=0;layer<3;layer++){
     const points=[],colours=[],indices=[]
@@ -398,14 +400,14 @@ function anchorage(add,night,warm){
         const beach=y<.19&&sand
         const color=new T.Color(beach?0xdac49e:y<.28?0x655a4b:0x475935)
         color.multiplyScalar(.58+sun+.18*wave(173))
-        color.lerp(haze,.055+.19*layer)
+        color.lerp(haze,.055+.23*layer)
         colours.push(...color.toArray())
         const k=i*levels+j
         if(i&&j)indices.push(k-levels-1,k-1,k,k-levels-1,k,k-levels)
-        if(layer===0&&y>.29&&(j===levels-1||j%2===0)){
-          const size=.36+.24*Math.sin(i*73.7+j*91.6)
-          leaves.push([x,y-.05,z,size])
-          tones.push(new T.Color(0x395133).multiplyScalar(.64+sun+size))
+        if(layer===0&&y>.29&&(j===levels-1||random()<.43)){
+          const size=.085+.24*random()
+          leaves.push([x+random()*.45-.225,y-.06+random()*.14,z+random()*.45-.225,size])
+          tones.push(new T.Color(0x374527).multiplyScalar(.51+sun+random()*.5))
         }
       }
     }
@@ -437,7 +439,7 @@ function anchorage(add,night,warm){
         #include <color_fragment>
         vec2 uvCoast=coastPoint.xz+coastPoint.y*vec2(.21,.37);
         float grain=.47*scrub(uvCoast*1.8)+.33*scrub(uvCoast*5.)+.2*scrub(uvCoast*12.);
-        diffuseColor.rgb*=1.+(grain-.5)*1.27;
+        diffuseColor.rgb*=1.+(grain-.5)*.95;
         diffuseColor.rgb*=${night?'vec3(.14,.23,.42)':warm?'vec3(.91,.72,.62)':'vec3(1.)'};
       `)
     }

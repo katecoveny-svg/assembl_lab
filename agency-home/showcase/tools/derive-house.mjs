@@ -12,6 +12,9 @@ const src = readFileSync(SRC, 'utf8');
 
 // [find, replace]: exact text, must occur once.  [[from, to], replace]: the block from `from` through `to` (inclusive).
 const PATCHES = [
+  // The imported Gulf mesh has open edges suspended above the horizon from
+  // the approach camera. Use the three continuous procedural ridges here.
+  [["  // Real Hauraki Gulf Distant Landforms", "    scene.add(land);\n  }).catch(() => {});"], ""],
   // paths: the kit lives in /showcase/world/, so its imports are made absolute (same module instances as the page's)
   ["import * as THREE from '../pavilion/vendor/three.webgpu.min.js';", "import * as THREE from '/pavilion/vendor/three.webgpu.min.js';"],
   ["import { GLTFLoader } from '../pavilion/vendor/GLTFLoader.js';", "import { GLTFLoader } from '/pavilion/vendor/GLTFLoader.js';"],
@@ -36,7 +39,6 @@ const PATCHES = [
   // distant ridges and the gulf's landforms follow the rig's light and haze (they were tuned for one golden afternoon)
   ["    const hazeTop = EMBED ? vec3(0.54, 0.66, 0.78) : vec3(0.80, 0.82, 0.84);", "    const hazeTop = hazeColU.mul(vec3(0.68, 0.76, 0.84));"],
   ["        const lit = bush.mul(smoothstep(0.0, 1.0, g2.y).mul(0.55).add(0.72));", "        const lit = bush.mul(smoothstep(0.0, 1.0, g2.y).mul(0.55).add(0.72)).mul(HOST.rig.u.day.mul(0.85).add(0.15));"],
-  ["    vegMat.colorNode = mix(coastalSlope, EMBED ? vec3(0.36, 0.48, 0.60) : vec3(0.32, 0.38, 0.42), clamp(vegHaze, 0.0, 0.62));", "    vegMat.colorNode = mix(coastalSlope, hazeColU.mul(vec3(0.43, 0.54, 0.64)), clamp(vegHaze, 0.0, 0.62));"],
   // the wall tank is the live in-scene aquarium (hero/aquarium.js), not the still the r12 page handed over from
   ["    if (EMBED) {\n      // journey: the wall tank shows a still", "    if (false) {\n      // journey: the wall tank shows a still"],
   // tūī over the garden when the host asks for them (off by default, as in the r12 journey)

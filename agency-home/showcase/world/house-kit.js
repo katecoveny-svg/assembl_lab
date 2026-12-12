@@ -2577,30 +2577,7 @@ export async function boot(HOST) {
     const rm = new THREE.Mesh(rockGeo, outcropMat); rm.position.set(rx, groundHeight(rx, rz) - 0.12, rz); rm.scale.set(sx, sy, sz); rm.rotation.y = rot; rm.castShadow = rm.receiveShadow = true; scene.add(rm);
   }
 
-  // Real Hauraki Gulf Distant Landforms (pulled back across the bay in EMBED so sparkling sea & lush coastal bush frame the pavilion)
-  const addGeoUV = (g, ox = 0, oz = 0) => {
-    const a = g.attributes.position, uvBuf = new Float32Array(a.count * 2);
-    for (let i = 0; i < a.count; i++) { uvBuf[2 * i] = ((a.getX(i) + ox) * 17 + 9800) / 27700; uvBuf[2 * i + 1] = 1 - ((a.getZ(i) + oz) * 17 + 11500) / 22100; }
-    g.setAttribute('uv', new THREE.BufferAttribute(uvBuf, 2));
-  };
-  const landcoverTex = texLoader.load(ASSET_BASE + 'gulf-landcover.webp'); landcoverTex.colorSpace = THREE.SRGBColorSpace;
-  gltfLoader.loadAsync(ASSET_BASE + 'gulf-terrain.glb').then((terrain) => {
-    const land = terrain.scene.children[0]; if (!land || !land.geometry) return;
-    land.geometry.computeVertexNormals(); addGeoUV(land.geometry);
-    const vegMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.96 }), W = positionWorld, cover = texture(landcoverTex).rgb;
-    const crown = mx_noise_float(vec3(W.x.mul(0.28), W.y.mul(0.42), W.z.mul(0.28))).mul(0.5).add(0.5);
-    const patch = mx_noise_float(W.xz.mul(0.08)).mul(0.5).add(0.5);
-    const bushCol = mix(vec3(0.055, 0.115, 0.055), vec3(0.18, 0.27, 0.12), crown.mul(0.65).add(patch.mul(0.35)));
-    const vegBase = mix(bushCol, cover.mul(vec3(0.55, 0.68, 0.48)), 0.35);
-    const cliffFace = smoothstep(float(0.86), float(0.62), normalWorld.y);
-    const coastalSlope = mix(vegBase, vec3(0.42, 0.39, 0.33), cliffFace.mul(0.65));
-    const vegHaze = smoothstep(float(28.0), float(145.0), cameraPosition.sub(W).length()).mul(0.55);
-    vegMat.colorNode = mix(coastalSlope, hazeColU.mul(vec3(0.43, 0.54, 0.64)), clamp(vegHaze, 0.0, 0.62));
-    land.material = vegMat;
-    if (EMBED) land.position.set(-28, -9.2, -92);
-    else land.position.set(0, -0.35, -18);
-    scene.add(land);
-  }).catch(() => {});
+
 
   await HOST.yield("// === CALM HARBOUR WATER: low rolling swell, sk");
   // === CALM HARBOUR WATER: low rolling swell, sky reflection, fine sparkle, soft surf only at the shore ===
