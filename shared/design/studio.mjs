@@ -6,7 +6,7 @@ import {daylight,material} from '../garden/surface.mjs'
 
 export function stage(canvas,design){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true})
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2))
+  renderer.setPixelRatio(Math.min(devicePixelRatio,design.preview?1:2))
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
   renderer.shadowMap.autoUpdate=false
@@ -56,6 +56,7 @@ export function stage(canvas,design){
   new ResizeObserver(resize).observe(canvas)
   controls.addEventListener('change',()=>dirty=true)
   function view(label){
+    if(ready)stopped=true
     active=label
     const [eye,at,fov]=positions(label,camera.aspect)
     camera.position.set(...eye)
@@ -74,7 +75,10 @@ export function stage(canvas,design){
       if(o.material)old.add(o.material)
     })
     for(const m of surfaces.values())old.delete(m)
-    for(const m of old)m.dispose()
+    for(const m of old){
+      if(m.userData.ownsMap)m.map.dispose()
+      m.dispose()
+    }
     root.clear()
     state=next
     const output=design.draw(state,kit)
@@ -85,9 +89,21 @@ export function stage(canvas,design){
     dirty=true
   }
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
-  let last=-100
+  let last=-100,started=null,stopped=false
+  const intro=new T.Vector3()
+  controls.addEventListener('start',()=>stopped=true)
   function draw(t){
-    if(!ready||document.hidden||(!dirty&&(!animate||reduce.matches||t-last<50)))return
+    if(!ready||document.hidden||design.preview?.paused)return
+    const glide=!stopped&&!reduce.matches&&(design.preview||['Exterior','Outside'].includes(active))
+    if(!dirty&&(!animate&&!glide||reduce.matches||t-last<(design.preview?40:33)))return
+    if(glide){
+      if(started===null){started=t||performance.now();intro.copy(camera.position).sub(controls.target)}
+      const u=Math.min(1,Math.max(0,t-started)/4600)
+      const angle=design.preview?design.preview.angle(t):.24*(1-u)**3
+      camera.position.copy(intro).applyAxisAngle(camera.up,angle).add(controls.target)
+      camera.lookAt(controls.target)
+      if(!design.preview&&u===1)stopped=true
+    }
     if(animate)animate(reduce.matches?0:t/1000,dirty)
     renderer.render(scene,camera)
     last=t
@@ -100,7 +116,7 @@ export function stage(canvas,design){
     draw(0)
     renderer.setAnimationLoop(draw)
   }
-  return {start,rebuild,view,controls}
+  return {start,rebuild,view,controls,stopMotion:()=>stopped=true}
 }
 
 export async function run(design){
@@ -225,6 +241,7 @@ export async function run(design){
   el('undo').onclick=()=>{if(history.length){future.push(state);apply(history.pop())}}
   el('redo').onclick=()=>{if(future.length){history.push(state);apply(future.pop())}}
   canvas.onkeydown=e=>{
+    studio.stopMotion()
     if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-'].includes(e.key))return
     e.preventDefault()
     const {object:camera,target}=studio.controls

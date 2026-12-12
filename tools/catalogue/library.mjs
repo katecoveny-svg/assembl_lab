@@ -161,8 +161,11 @@ const head = ({ title, desc, canonical, preload = [] }) => `<!doctype html>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
 ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href="${t.poster}"${t.widths?.length ? ` imagesrcset="${lsrc(t)}" imagesizes="${t.side ? '64vw' : '100vw'}"` : ''} media="(min-aspect-ratio: 4/5)">`).join('\n')}
   <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
-  <link rel="stylesheet" href="/lab/ui/library.css?v=gallery2">
-  <script src="/lab/ui/library.js?v=gallery2" defer></script>
+  <link rel="stylesheet" href="/lab/ui/library.css?v=motion4">
+  <script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
+</script>
+  <script src="/lab/ui/library.js?v=motion4" defer></script>
 </head>`;
 
 export function homePage(data) {
@@ -172,10 +175,13 @@ export function homePage(data) {
   <a class="lib-skip" href="#everything">Skip to the list of tools</a>
 ${nav(data, { here: 'home' })}
 <main id="main">
+<div class="lab-stage">
+<button class="lab-motion" hidden>Pause motion</button>
 <a class="lab-cover" href="${open.url}">
   ${picture(open, { eager: true })}
   <div><h1>${esc(open.title)}</h1><span>Configure your boat ↗</span></div>
 </a>
+</div>
 <div class="lab-targets" aria-hidden="true">${data.groups.map(g => `<span id="shelf-${g.id}"></span>${g.alias ? `<span id="${g.alias}"></span>` : ''}`).join('')}</div>
 ${everything(data)}
 </main>

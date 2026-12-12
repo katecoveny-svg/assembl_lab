@@ -171,3 +171,43 @@
     }
   });
 })();
+
+;(()=>{
+  const cover=document.querySelector('.lab-cover')
+  if(!cover||navigator.connection?.saveData||!window.IntersectionObserver)return
+  const toggle=document.querySelector('.lab-motion'),reduce=matchMedia('(prefers-reduced-motion:reduce)')
+  let visible=false,paused=false,canvas,offset=0,aim=0,now=0,elapsed=0
+  const preview={paused:true,angle(t){
+    elapsed+=Math.min(75,t-now)
+    now=t
+    offset+=(aim-offset)*.09
+    return Math.sin(elapsed*.00024)*.22+offset
+  }}
+  async function boot(){
+    canvas=document.createElement('canvas')
+    canvas.setAttribute('aria-hidden','true')
+    cover.querySelector('div').before(canvas)
+    const [{stage},{createYacht},{initial}]=await Promise.all([
+      import('/shared/design/studio.mjs'),import('/architecture/yacht/src/scene.mjs'),import('/architecture/yacht/src/model.mjs')])
+    const studio=stage(canvas,{draw:createYacht(),views:['Exterior'],preview})
+    studio.controls.enabled=false
+    await studio.start(initial())
+    canvas.style.opacity='1'
+    canvas.addEventListener('webglcontextlost',()=>canvas.style.opacity='0')
+  }
+  function sync(){
+    preview.paused=!visible||paused||reduce.matches
+    toggle.hidden=reduce.matches
+    toggle.textContent=paused?'Play motion':'Pause motion'
+    document.body.classList.toggle('motion-off',paused||reduce.matches)
+    if(!preview.paused&&!canvas)boot().catch(()=>canvas.remove())
+  }
+  toggle.onclick=()=>{paused=!paused;sync()}
+  reduce.addEventListener('change',sync)
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(cover)
+  let pointer=0
+  const shift=()=>{if(visible)aim=pointer+.52*Math.min(1,scrollY/cover.offsetHeight)}
+  cover.onpointermove=e=>{pointer=(e.clientX/innerWidth-.5)*.32;shift()}
+  cover.onpointerleave=()=>{pointer=0;shift()}
+  addEventListener('scroll',shift,{passive:true})
+})()

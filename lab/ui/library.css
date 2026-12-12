@@ -328,3 +328,14 @@ body.lib { margin: 0; background: var(--lib-paper); color: var(--lib-ink); font-
   .lab-cover div { position: relative; flex-direction: column; align-items: start; gap: 4px; padding: 20px var(--lib-gut) 24px; background: none; }
   .lib-all__p { display: block; margin: 10px 0 0; }
 }
+
+.lab-stage {position:relative}
+.lab-cover canvas {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .65s}
+.lab-motion {position:absolute;top:18px;right:var(--lib-gut);z-index:2;background:#101c22b8;color:white;border:1px solid #ffffff60;border-radius:3em;padding:10px 16px;cursor:pointer;font:inherit;font-size:14px}
+@media(max-width:700px){.lab-cover canvas {height:56vw}}
+@media(prefers-reduced-motion:no-preference){
+  @supports (animation-timeline:view()){
+    .lib:not(.motion-off) .lib-tile img {animation:lab-shift linear both;animation-timeline:view()}
+    @keyframes lab-shift {from{translate:0 -4%;scale:1.09}to{translate:0 4%;scale:1.09}}
+  }
+}
