@@ -3,9 +3,9 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261213r39';
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261213r40';
 
-const V = '20261213r39';
+const V = '20261213r40';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -276,6 +276,9 @@ async function boot() {
   const [{ createRig }, { buildCave }, { buildInlet, WL, ZC, bankHeight, bankRaw, channelW }, YF, { makeBloom }, { createFlora }] = await Promise.all([
     import(`./world/rig.js?v=${V}`), import(`./world/cave.js?v=${V}`), import(`./world/inlet.js?v=${V}`), import(`./world/yacht-finish.js?v=${V}`), import(`./world/garden-bloom.js?v=${V}`), import(`./world/flora-real.js?v=${V}`)]);
   const GA = await import(`./world/garden-arrival.js?v=${V}`);
+  const { createShadowPolicy } = await import(`./world/light.js?v=${V}`);   // [S1] the shadow map is redrawn on change, not every frame
+  const shadowPolicy = createShadowPolicy();
+  let mirrorSkip = null;   // [S1] what the water's mirror never needs: the yacht and the harbour beyond the house
 
   const canvas = $('world');
   // WebGL 2 everywhere unless ?webgpu: it is the path every check runs on. (On iPhones WebGPU is on, and a draw WebGL
@@ -296,7 +299,7 @@ async function boot() {
   renderer.setPixelRatio(dpr);
   renderer.setSize(innerWidth, innerHeight, false);
   // programs linked (the readout and the checks): counted on the WebGL 2 context three draws with
-  const PERF = { programs: 0, programsAtReveal: 0, warmMs: 0, revealT: 0, frames: [], stalls: 0, worstStall: 0 };
+  const PERF = { programs: 0, programsAtReveal: 0, warmMs: 0, revealT: 0, frames: [], stalls: 0, worstStall: 0, sightPrograms: 0, scroll: { on: false, worst: 0, n: 0, t: 0, last: null } };
   { const gl = renderer.backend && renderer.backend.gl; if (gl && gl.createProgram) { const cp = gl.createProgram.bind(gl); gl.createProgram = () => { PERF.programs++; return cp(); }; } }
 
   const scene = new THREE.Scene();
@@ -603,6 +606,8 @@ async function boot() {
       scene.add(P); lightPins.push([L, P]);
     }
     stats.lightPins = lightPins.length; stats.rootLights = houseLights.length;
+    if (H) shadowPolicy.attach(H.sunLight);   // [S1] world/light.js
+    if (H) mirrorSkip = [H.yacht.root, H.ocean];
   }
   const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
   function syncLights() {
@@ -641,14 +646,18 @@ async function boot() {
   // compiled: each pass hands three a slice of the scene (everything else hidden for that moment), so no task builds more
   // than about 40 ms of shaders, and three links them with KHR_parallel_shader_compile where the browser has it. Then the
   // opening is drawn once into a 1x1 corner of the still-hidden canvas so its textures and buffers are on the GPU.
-  // After the reveal the rest of the journey is compiled in the background, a slice at a time in idle moments, never
-  // while the visitor is scrolling (input in the last 0.4 s pauses it), then each chapter is drawn once into a 1x1
-  // corner (and the real frame redrawn in the same task, so nothing flashes). The later chapters' planting, house and
-  // yacht join the view through the cave mouth once they are warm.
+  // [S1, water helper] After the reveal the rest of the journey is compiled in the background a slice at a time, straight
+  // after each drawn frame, WHETHER OR NOT the visitor is scrolling (it used to wait for idle moments, so anyone who kept
+  // scrolling or jumped ahead met everything uncompiled: 53 programs built in one frame at p 0.165, a 2.7 s freeze on
+  // Kate's M5). The slices are small while a finger is on the page and larger when it is idle. The groups that come
+  // after the cave (garden and bank planting, pavilion, harbour, yacht) are compiled first, in that order, and each is
+  // switched on only once its own shaders are linked (render(), warmG): someone who outruns the warm-up sees a group
+  // arrive a moment late instead of a frozen page. When all is compiled and the page is idle, each chapter is drawn
+  // once into a 1x1 corner (and the real frame redrawn in the same task, so nothing flashes) to upload its buffers.
   const WARM_P = [0.16, 0.26, 0.38, 0.5, 0.62, 0.7, 0.76, 0.84, 0.88, 0.93, 0.97, 1];
   const isR = (o) => (o.isMesh || o.isSprite || o.isPoints || o.isLine) && o.material;
   const compiled = new WeakSet();
-  let inWarm = false, bgDone = false, bg = { done: 0, total: 0 };
+  let inWarm = false, bgDone = false, bgDrawn = false, bg = { done: 0, total: 0 };
   function openingItems() {
     const roots = [cave.group, inlet.group, arrival.ground, mouthGlow.a, mouthGlow.b];
     if (H) for (const c of houseRoot.children) if (c !== H.gardenGroup && c !== H.pav && c !== H.yacht.root && c !== H.ocean) roots.push(c);
@@ -687,35 +696,62 @@ async function boot() {
     if (renderer.waitForGPU && !bailed) { try { await until(renderer.waitForGPU()); } catch { /* not on every backend */ } }
     PERF.warmMs = Math.round(performance.now() - t0);
   }
-  // background warm-up after the reveal: idle moments only, never under the finger
+  // background warm-up after the reveal [S1]
   let lastInput = 0;
   for (const ev of ['wheel', 'touchstart', 'touchmove', 'keydown', 'pointerdown']) addEventListener(ev, () => { lastInput = performance.now(); }, { passive: true });
   const calm = () => performance.now() - lastInput > 400 && Math.abs(scrollY - ys) < 1;
   const idle = () => new Promise((r) => { const go = () => (calm() ? r() : setTimeout(() => wait(), 120)); const wait = () => (globalThis.requestIdleCallback ? requestIdleCallback(go, { timeout: 600 }) : setTimeout(go, 50)); wait(); });
+  // which of the later groups have their shaders linked (render() shows a group only once it has)
+  const warmG = { garden: false, pav: false, ocean: false, yacht: false };
+  let warmWant = false;   // render(): a group the visitor should be seeing is still waiting, so the slices get bigger
+  // the next slice: straight after a drawn frame (a hidden tab has no frames, so a timer backs it up)
+  const slot = () => new Promise((r) => {
+    if (CAPTURE) { fastYield(r); return; }
+    let done = false; const go = () => { if (!done) { done = true; r(); } };
+    requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 300);
+  });
   async function bgWarm() {
     const t0 = performance.now(), prog0 = PERF.programs;
-    const all = [], rest = [];
-    scene.traverse((o) => { if (isR(o)) { all.push(o); if (!compiled.has(o)) rest.push(o); } });
-    bg.total = rest.length;
-    const pending = [];
-    let i = 0, per = LOW ? 1 : 2;
-    while (i < rest.length) {
-      await idle();
-      // one task: only this slice drawable, its shaders built, everything put back before the next frame
-      const chunk = rest.slice(i, i + per), keep = all.map((o) => [o, o.visible, o.frustumCulled]), anc = [];
-      for (const o of all) o.visible = false;
-      for (const o of chunk) { o.visible = true; o.frustumCulled = false; compiled.add(o); for (let a = o.parent; a; a = a.parent) if (!a.visible) { anc.push(a); a.visible = true; } }
-      const t = performance.now();
-      pending.push(renderer.compileAsync(scene, camera).catch(() => {}));
-      const ms = performance.now() - t;
-      for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; }
-      for (const a of anc) a.visible = false;
-      i += chunk.length; bg.done = i;
-      per = Math.max(1, Math.min(8, Math.round(per * (ms > 25 ? 0.6 : ms < 8 ? 1.5 : 1))));
+    const all = []; scene.traverse((o) => { if (isR(o)) all.push(o); });
+    const queue = [];
+    if (H) for (const [key, root] of [['garden', H.gardenGroup], ['pav', H.pav], ['ocean', H.ocean], ['yacht', H.yacht.root]]) {
+      const list = []; root.traverse((o) => { if (isR(o) && !compiled.has(o)) { compiled.add(o); list.push(o); } });
+      queue.push([key, list]);
     }
-    await Promise.all(pending);
+    queue.push([null, all.filter((o) => !compiled.has(o))]);
+    bg.total = queue.reduce((n, q) => n + q[1].length, 0);
+    const groupsDone = [];
+    let per = LOW ? 1 : 2;
+    for (const [key, list] of queue) {
+      const pending = [];
+      for (let i = 0; i < list.length;) {
+        await slot();
+        // time allowed after this frame: generous when the page is idle or a group is overdue, small under a moving
+        // finger (a little more in the cave, where frames are cheap). One material is the smallest piece there is.
+        const tS = performance.now(), T = CAPTURE ? 80 : warmWant ? 28 : calm() ? 22 : ys < 0.12 * trackMax() ? 12 : 8;
+        let ms = 0;
+        do {
+          // only this slice drawable, its shaders built, everything put back before the next frame
+          const chunk = list.slice(i, i + per), keep = all.map((o) => [o, o.visible, o.frustumCulled]), anc = [];
+          for (const o of all) o.visible = false;
+          for (const o of chunk) { o.visible = true; o.frustumCulled = false; for (let a = o.parent; a; a = a.parent) if (!a.visible) { anc.push(a); a.visible = true; } }
+          const t = performance.now();
+          pending.push(renderer.compileAsync(scene, camera).catch(() => {}));
+          ms = performance.now() - t;
+          for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; }
+          for (const a of anc) a.visible = false;
+          i += chunk.length; bg.done += chunk.length;
+          per = Math.max(1, Math.min(12, Math.round(per * (ms > T * 0.5 ? 0.5 : ms < T * 0.15 ? 1.5 : 1))));
+        } while (i < list.length && performance.now() - tS + ms < T);
+        PERF.warmSliceMax = Math.max(PERF.warmSliceMax || 0, Math.round(performance.now() - tS));
+      }
+      groupsDone.push(Promise.all(pending).then(() => { if (key) { warmG[key] = true; shadowPolicy.kick(); stats['warm_' + key] = Math.round(performance.now() - t0); request(); } }));
+    }
+    await Promise.all(groupsDone);
+    bgDone = true; PERF.programsAtWarm = PERF.programs;
     stats.bgCompileMs = Math.round(performance.now() - t0); stats.bgPrograms = PERF.programs - prog0;
-    // each chapter drawn once into a 1x1 corner, then the real frame redrawn in the same task
+    request();
+    // each chapter drawn once into a 1x1 corner, then the real frame redrawn in the same task (idle moments only)
     for (const pw of WARM_P) {
       await idle();
       const cull = []; scene.traverse((o) => { if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } });
@@ -725,7 +761,7 @@ async function boot() {
       for (const o of cull) o.frustumCulled = true;
       render(clamp(ys / trackMax()), 0, true);
     }
-    bgDone = true; PERF.programsAtWarm = PERF.programs; stats.bgMs = Math.round(performance.now() - t0); stats.bgDrawPrograms = PERF.programs - prog0 - stats.bgPrograms;
+    bgDrawn = true; stats.bgMs = Math.round(performance.now() - t0); stats.bgDrawPrograms = PERF.programs - PERF.programsAtWarm;
     request();
   }
 
@@ -758,6 +794,7 @@ async function boot() {
     const sc = sp === 'pohutukawa' ? 1.15 : 0.85 + (paintedCount % 4) * 0.14;
     H.planting.addFeatureGroup(sp, [[pt.x, pt.z, sc]]);
     H.planting.syncInstances();
+    shadowPolicy.kick();
     paintedCount++;
     setPaintUI();
     return true;
@@ -867,7 +904,7 @@ async function boot() {
     cave.U.cap.value = 5.5 * dpr; cave.U.dpr.value = dpr;
     inlet.group.visible = p < 0.47;
     if (inlet.water) inlet.water.visible = p < 0.47;
-    inlet.update({ camera, scene, p, inCave });   // also turns the water's mirror on only while the open water is in view
+    inlet.update({ camera, scene, p, inCave, mirrorSkip });   // also turns the water's mirror on only while the open water is in view
     inlet.uMist.value = ramp(p, 0.1, 0.135) * (1 - ramp(p, 0.3, 0.42)) * (1 - ramp(t, 1.6, 2.2) * 0.8);
     poseAt(Math.min(p, 0.328), puntPose);
     fwd.set(puntPose.look.x - puntPose.pos.x, 0, puntPose.look.z - puntPose.pos.z).normalize();
@@ -887,11 +924,13 @@ async function boot() {
       arrival.ground.visible = !inFlightVoid;
       if (dome) dome.visible = !inFlightVoid;
       H.headland.visible = true;
-      // from the cave the later chapters show through the mouth only once they are warm (background warm-up)
-      H.gardenGroup.visible = p > (bgDone ? 0.04 : 0.128) && !(p > 0.735 && p < 0.814);
-      H.ocean.visible = p > (bgDone ? 0.1 : 0.142);   // the harbour beyond the house: from the cave it only showed through gaps under the mirror water
-      H.pav.visible = p > (bgDone ? 0.04 : 0.158);
-      H.yacht.root.visible = p > (bgDone ? 0.04 : 0.176);
+      // [S1] each later group is shown only once its own shaders are linked (bgWarm): no first-sight compile mid-scroll
+      const gW = warmG.garden, pW = warmG.pav, oW = warmG.ocean, yW = warmG.yacht;
+      H.gardenGroup.visible = gW && p > 0.04 && !(p > 0.735 && p < 0.814);
+      H.ocean.visible = oW && p > 0.1;   // the harbour beyond the house: from the cave it only showed through gaps under the mirror water
+      H.pav.visible = pW && p > 0.04;
+      H.yacht.root.visible = yW && p > 0.04;
+      if (!warm) warmWant = p > 0.1 && !(gW && pW && oW && yW);
       if (houseUpdate) houseUpdate();
       bloom.update((LOW ? bloomFrontLow : bloomFront)(p), camera);
       flora.update({ camera, dt, front: (LOW ? bloomFrontLow : bloomFront)(p) });
@@ -902,7 +941,16 @@ async function boot() {
     if (sky) sky.update(p, camera, rig, { dpr, flying });
 
     syncLights();
+    // [S1] the sun's shadow map: redrawn when the sun, the build, the garden front or the shown groups change (light.js)
+    if (H && !LOW) {
+      // (the garden front only matters once it is inside the shadow map's 18 m around the house)
+      const sigS = `${HOST.houseS.toFixed(3)}|${Math.round(Math.min(20, bloomFront(p)))}|${+H.gardenGroup.visible}${+H.pav.visible}${+H.yacht.root.visible}${p > 0.45 ? 1 : 0}`;
+      if (warm) shadowPolicy.kick(1);
+      shadowPolicy.update(sigS, !calm(), warm || !(inlet.mirror && inlet.mirror.due));
+    }
+    const prog0 = PERF.programs;
     renderer.render(scene, camera);
+    if (!warm && revealed) PERF.sightPrograms += PERF.programs - prog0;   // programs built because something was drawn uncompiled
     if (warm) return;
     stats.frames++;
     if (QS.has('stats') || PERF.on) { stats.calls = renderer.info.render.drawCalls; stats.triangles = renderer.info.render.triangles; stats.points = renderer.info.render.points; }
@@ -919,7 +967,7 @@ async function boot() {
     // sustained slow frames step the drawing resolution down a notch; frames that overlap a long task or a stall
     // (anything over 100 ms, or within half a second of a long task) do not count; good stretches step it back up
     const lastLong = LONG.length ? LONG[LONG.length - 1].t + LONG[LONG.length - 1].ms : -1e9;
-    if (now - PERF.revealT > 1500 && raw < 100 && now - lastLong > 500) {
+    if (bgDone && now - PERF.revealT > 1500 && raw < 100 && now - lastLong > 500) {   // [S1] not while the warm-up is still compiling
       perf.n++; perf.t += raw;
       if (perf.n >= 90) {
         const avg = perf.t / perf.n;
@@ -929,6 +977,11 @@ async function boot() {
         perf.n = 0; perf.t = 0;
       }
     }
+    // [S1] the last scroll, for the ?perf box: its longest frame, its average frame and any program built on first sight
+    { const S = PERF.scroll, moving = !calm();
+      if (moving && !S.on) { S.on = true; S.worst = 0; S.n = 0; S.t = 0; S.prog0 = PERF.sightPrograms; }
+      else if (moving) { S.worst = Math.max(S.worst, raw); S.n++; S.t += raw; }
+      else if (S.on) { S.on = false; if (S.n > 2) S.last = { worstMs: Math.round(S.worst), avgMs: Math.round(S.t / S.n * 10) / 10, frames: S.n, programs: PERF.sightPrograms - S.prog0 }; } }
     const target = scrollY;
     ys = reduced || CAPTURE ? target : ys + (target - ys) * (1 - Math.exp(-12 * dt));
     if (Math.abs(target - ys) < 0.4) ys = target;
@@ -952,7 +1005,7 @@ async function boot() {
     return { ready: revealed, quality: LOW ? 'low' : 'high', fps: Math.round(fps), worstFrameMs: Math.round(Math.max(0, ...fr.slice(1).map((f) => f[1]))),
       longTasks: after.length, longestTaskMs: Math.max(0, ...after.map((l) => l.ms)), stalls: PERF.stalls, worstStallMs: PERF.worstStall,
       drawCalls: renderer.info.render.drawCalls, renderCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles, points: renderer.info.render.points,
-      programs: PERF.programs, programsAfterReveal: revealed ? PERF.programs - PERF.programsAtReveal : 0, warmed: bgDone ? 'all' : `${bg.done}/${bg.total}`, programsAfterWarm: bgDone ? PERF.programs - PERF.programsAtWarm : null, warmUpMs: PERF.warmMs, revealAtMs: Math.round(PERF.revealT),
+      programs: PERF.programs, programsAfterReveal: revealed ? PERF.programs - PERF.programsAtReveal : 0, programsOnSight: PERF.sightPrograms, lastScroll: PERF.scroll.last, shadowDrawn: shadowPolicy.stats.drawn, shadowKept: shadowPolicy.stats.kept, mirror: inlet.mirror ? { ...inlet.mirror.state } : null, warmSliceMaxMs: PERF.warmSliceMax || 0, warmed: bgDone ? 'all' : `${bg.done}/${bg.total}`, programsAfterWarm: bgDone ? PERF.programs - PERF.programsAtWarm : null, warmUpMs: PERF.warmMs, revealAtMs: Math.round(PERF.revealT),
       dpr, screenDpr: devicePixelRatio, canvas: `${cv.width}x${cv.height}`, css: `${innerWidth}x${innerHeight}`, p: +clamp(ys / trackMax()).toFixed(3), progress: PERF.progress };
   };
   // estimated GPU memory (MB): textures (with mips), vertex and index buffers, the shadow map and the drawing buffer
@@ -978,7 +1031,7 @@ async function boot() {
     setInterval(() => {
       const s = perfSnap();
       box.textContent = s.ready
-        ? `${s.fps} fps · worst ${s.worstFrameMs} ms (2 s)\nlong tasks ${s.longTasks} · longest ${s.longestTaskMs} ms · stalls ${s.stalls}\ncalls ${s.drawCalls} · tris ${(s.triangles / 1e6).toFixed(2)} M\nprograms ${s.programs} · warm ${s.warmed}${s.programsAfterWarm !== null ? ` (+${s.programsAfterWarm} since)` : ''}\ndpr ${s.dpr} of ${s.screenDpr} · ${s.canvas} · ${s.quality}\nwarm-up ${s.warmUpMs} ms · reveal ${s.revealAtMs} ms · p ${s.p}`
+        ? `${s.fps} fps · worst ${s.worstFrameMs} ms (2 s)\nlong tasks ${s.longTasks} · longest ${s.longestTaskMs} ms · stalls ${s.stalls}\ncalls ${s.drawCalls} · tris ${(s.triangles / 1e6).toFixed(2)} M\nprograms ${s.programs} · warm ${s.warmed}${s.programsAfterWarm !== null ? ` (+${s.programsAfterWarm} since)` : ''}\nbuilt on first sight ${s.programsOnSight} (want 0)\nlast scroll: ${s.lastScroll ? `worst frame ${s.lastScroll.worstMs} ms · avg ${s.lastScroll.avgMs} ms · ${s.lastScroll.frames} frames · +${s.lastScroll.programs} programs` : 'none yet'}\nshadow redraws ${s.shadowDrawn} of ${s.shadowDrawn + s.shadowKept} frames\ndpr ${s.dpr} of ${s.screenDpr} · ${s.canvas} · ${s.quality}\nwarm-up ${s.warmUpMs} ms · reveal ${s.revealAtMs} ms · p ${s.p}`
         : `loading ${Math.round((s.progress || 0) * 100)}% · programs ${s.programs}`;
     }, 250);
   }

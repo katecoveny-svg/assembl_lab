@@ -7,9 +7,9 @@ const {
   Fn, If, uniform, float, vec2, vec3, positionWorld, positionLocal, normalWorld, cameraPosition, mix, max, min, clamp, smoothstep, exp, pow,
   length, normalize, dot, reflect, sin, cos, abs, mx_noise_float, mx_noise_vec3, mx_worley_noise_float, time, texture, uv, vec4, transformNormalToView
 } = THREE.TSL;
-import { arrivalGround, Z1 } from './garden-arrival.js?v=20261213r39';
-import { makeInletWater } from './water.js?v=20261213r39';
-import { buildShoreRock } from './rocks.js?v=20261213r39';
+import { arrivalGround, Z1 } from './garden-arrival.js?v=20261213r40';
+import { makeInletWater } from './water.js?v=20261213r40';
+import { buildShoreRock } from './rocks.js?v=20261213r40';
 
 export const WL = -0.56;          // water level of the inlet (the house scene's garden water)
 export const ZC = 80;             // the cave group's origin: cave space z = 8 (the mouth) lands at world z = 72
@@ -265,6 +265,11 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
   }
   caveWater.layers.set(1);   // the cave's black mirror water stays out of the open water's reflection
   let keepOutTick = 0;
+  // the mirror pass starts where the cave's mouth first shows the open water (the ride's last bend), not at the lip
+  const MIRROR_FROM = 0.04;
+  // points on the open water (where the bed is under the surface), to tell whether any of it is on screen
+  const waterPts = [], _wp = new THREE.Vector3();
+  for (let z = 30; z <= 72; z += 3) for (let x = -15; x <= 15; x += 3) if (bankHeight(x, z) < WL - 0.04) waterPts.push(new THREE.Vector3(x, WL, z));
 
   // ---------- dawn mist: subtle atmospheric wisps over the water ----------
   const uMist = uniform(1);
@@ -290,13 +295,22 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
   return {
     group, stone, stoneBuilders: { makeStoneColor, makeStoneNormal, makeStoneRoughness }, water: inletWater, uCave, uMist, mirror,
     // camera: the main camera (it also sees layer 1, the things kept out of the reflection); p: scroll progress
-    update({ camera, scene = null, p, inCave = uCave.value }) {
+    update({ camera, scene = null, p, inCave = uCave.value, mirrorSkip = null }) {
       uCave.value = inCave;
       if (camera) { camera.layers.enable(1); mirror.sync(camera); }
-      // the mirror is drawn only while the open water is on screen: from the cave lip to the jetty
-      mirror.enabled = p > 0.128 && p < 0.37;
+      // The open water is the same mirror water wherever it can be seen: through the cave mouth, at the lip and down
+      // the inlet. (The mirror used to switch on at p 0.128, at the lip: from inside the cave the water outside was a
+      // flat grey sheet that jumped to the teal mirror as the punt left. Kate, 13 Dec: "the water changes colour and
+      // flicks from one scene to the next".) The pass itself is drawn only while open water is on screen.
+      mirror.mix = p < 0.42 ? 1 : 0;   // past p 0.4 the inlet is behind the eye for good
+      let on = p > MIRROR_FROM && p < 0.4;
+      if (on && camera) {
+        on = false;
+        for (let i = 0; i < waterPts.length && !on; i++) { const q = _wp.copy(waterPts[i]).project(camera); on = q.z > -1 && q.z < 1 && Math.abs(q.x) < 1.1 && Math.abs(q.y) < 1.1; }
+      }
+      mirror.enabled = on;
       // mark what can show in the reflection (re-checked every 90 frames: the house world arrives after the reveal)
-      if (scene && mirror.enabled && (keepOutTick++ % 90) === 0) mirror.markMirror(scene);
+      if (scene && mirror.enabled && (keepOutTick++ % 90) === 0) mirror.markMirror(scene, mirrorSkip);
     },
   };
 }
