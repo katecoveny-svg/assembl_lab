@@ -87,6 +87,9 @@ const PATCHES = [
   ["    if (z > 9.5 && !EMBED) return true;", "    if (z > 9.5 && !EMBED) return true;\n    if (HOST.garden && HOST.garden.noGrass(x, z)) return true;"],
 ];
 
+// Patches applied after the hand edits (showcase performance pass, 12 Dec 2026): [find, replace], exact, once each.
+const LATE = [];
+
 let out = src, n = 0;
 for (const [find, replace] of PATCHES) {
   n++;
@@ -120,6 +123,24 @@ for (const [find, replace] of PATCHES) {
   if (n < 12) throw new Error(`yield pass: only ${n} section marks found`);
   out = out.slice(0, a) + body + out.slice(b);
   PATCHES.push(['(yield pass)', `${n} yields`]);
+}
+// Edits made by hand to house-kit.js on main (9 to 11 Dec 2026: fireplace, dusk mood, Hauraki Gulf headlands, interior
+// details, no compile loop), kept as exact [find, replace] pairs so the file can be derived again and --check means
+// something. Each must match exactly once, like the patches above. (Generated once from the committed file, 12 Dec 2026.)
+if (!process.argv.includes('--no-hand')) {
+  const HAND = JSON.parse(readFileSync(new URL('./house-kit-hand-edits.json', import.meta.url), 'utf8'));
+  HAND.forEach(([find, replace], i) => {
+    const a = out.indexOf(find), a2 = out.indexOf(find, a + 1);
+    if (a < 0 || a2 >= 0) throw new Error(`hand edit ${i + 1}: found ${a < 0 ? 0 : '2+'} times: ${find.slice(0, 80)}`);
+    out = out.slice(0, a) + replace + out.slice(a + find.length);
+  });
+  PATCHES.push(['(hand edits)', `${HAND.length} edits`]);
+}
+for (const [find, replace] of LATE) {
+  const a = out.indexOf(find), a2 = out.indexOf(find, a + 1);
+  if (a < 0 || a2 >= 0) throw new Error(`late patch: found ${a < 0 ? 0 : '2+'} times: ${find.slice(0, 80)}`);
+  out = out.slice(0, a) + replace + out.slice(a + find.length);
+  PATCHES.push([find, replace]);
 }
 const sha = createHash('sha256').update(src).digest('hex').slice(0, 16);
 const header = `// GENERATED from agency-home/hero/scene.js (sha256 ${sha}) by agency-home/showcase/tools/derive-house.mjs.\n// Do not edit by hand: change scene.js or the patch list, then re-run the script. ${PATCHES.length} patches.\n`;

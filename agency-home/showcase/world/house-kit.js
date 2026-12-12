@@ -1,5 +1,5 @@
-// GENERATED from agency-home/hero/scene.js (sha256 bd5dabf78d286c27) by agency-home/showcase/tools/derive-house.mjs.
-// Do not edit by hand: change scene.js or the patch list, then re-run the script. 37 patches.
+// GENERATED from agency-home/hero/scene.js (sha256 e339746db7921798) by agency-home/showcase/tools/derive-house.mjs.
+// Do not edit by hand: change scene.js or the patch list, then re-run the script. 52 patches.
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 import { GLTFLoader } from '/pavilion/vendor/GLTFLoader.js';
 import { HDRLoader } from '/pavilion/vendor/HDRLoader.js';
