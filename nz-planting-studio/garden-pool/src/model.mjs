@@ -17,6 +17,7 @@ export function initial() {
     if(i%4===0)place('Harakeke',x,4.73+rand()*.2)
   }
   for(let i=0;i<16;i++)place('Marlborough rock daisy',i*.42-3.4,2.36+rand()*.54)
+  for(const x of [-2.45,-1.68,.67,1.21,1.8,2.69,3.16])place('Marlborough rock daisy',x,2.14+.12*rand())
   for(let i=0;i<9;i++)place('Marlborough rock daisy',-5.06-rand()*.20,i*.43-2)
   for(let i=0;i<11;i++)place(i%3?'Hebe':'Tī kōuka',6.34+rand()*.49,i*.62-3)
   return {length:7,width:3.4,depth:1.5,shelf:1,shape:'Rectangle',x:0,z:0,

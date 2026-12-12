@@ -1,0 +1,312 @@
+import {kawakawa} from '../../../shared/garden/understory.mjs'
+import {treeFerns} from '../../../shared/garden/fern.mjs'
+import {interior} from './interior.mjs'
+import {drawTent} from './tent.mjs'
+import {woodland} from '../../../shared/garden/woodland.mjs'
+import * as T from 'three'
+import {plant} from '../../../shared/garden/plants.mjs'
+import {glazing} from '../../../shared/garden/surface.mjs'
+import {geometry,tent} from './model.mjs'
+
+export const views=['Exterior','Living','Kitchen','Inside','Outlook','Grove','Profile','Plan']
+export function createHouse(){
+  const vegetation=new Map()
+  // The studio disposes transient objects before every edit. Keep just one
+  // placement set across light and material changes and free it on resize.
+  let grove
+  function planting(root,s,build){
+    const key=[s.type,s.width,s.length,s.deck].join('/')
+    if(grove?.key===key){
+      for(const node of grove.nodes)root.add(node)
+      return
+    }
+    if(grove){
+      const materials=new Set(),geometries=new Set()
+      for(const node of grove.nodes){
+        if(node.isInstancedMesh)node.dispose()
+        materials.add(node.material)
+        geometries.add(node.geometry)
+      }
+      for(const m of materials)m.dispose()
+      for(const g of geometries)g.dispose()
+    }
+    const start=root.children.length
+    build()
+    const nodes=root.children.slice(start)
+    for(const node of nodes)node.userData.retain=true
+    grove={key,nodes}
+  }
+  return function draw(s,{renderer,scene,root,add,finish,box,rod,sun,sky,ambient}){
+    const {width:w,height:h,length:d,deck,lights}=s
+    const g=geometry(s),a=tent(s),half=w/2
+    const day=s.time==='Daylight',evening=s.time==='Golden hour'
+    renderer.toneMapping=T.NeutralToneMapping
+    scene.fog.density=.012
+    sun.intensity=day?3.7:evening?2.4:.08
+    sun.position.set(day?-5:7,day?9:3,8)
+    sun.color.set(day?0xfff5eb:0xffc188)
+    ambient.intensity=day?1.28:evening?.78:.36
+    scene.fog.color.set(day?0xb8dded:evening?0xf1c4ab:0x394a66)
+    sky.material.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <colorspace_fragment>',
+        'gl_FragColor.rgb *= '+(day?'vec3(1.)':evening?'vec3(1.,.62,.43)':'vec3(.056,.088,.18)')+';\n#include <colorspace_fragment>')
+    }
+    sky.material.customProgramCacheKey=()=>s.time
+    sky.material.needsUpdate=true
+    // A distant ridge and a nearer, broken treeline continue beyond
+    // the visible planting when looking back out through the front glass.
+    for(let j=0;j<2;j++){
+      const ridge=new T.PlaneGeometry(109,1,280,1)
+      const pos=ridge.attributes.position
+      for(let i=0;i<pos.count;i++){
+        const x=pos.getX(i)
+        const y=3.34+j*2+1.37*Math.sin(x*.167+2*j)+.6*Math.sin(x*.42+j)+.14*Math.sin(x*3.7)
+        pos.setY(i,pos.getY(i)<0?-2:y)
+      }
+      ridge.computeVertexNormals()
+      add(ridge,finish(j?'#768f94':'#496853'),0,0,31+j*11).rotation.y=Math.PI
+    }
+    const shell=finish({'Silvered timber':'#b8b7ac','Charred timber':'#30383b','Cedar':'#bd946b'}[s.cladding],true)
+    const roof=finish(s.roof==='FlaxPod'?'#313739':'#ced3d2'),white=finish('#f9f7ef')
+    const frame=finish(s.frame==='Graphite'?'#293338':'#e6e4da')
+    const oak=finish(s.timber==='Oak'?'#d1b48f':'#885d45',true)
+    for(const wood of [shell,oak]){
+      wood.bumpScale=.00045
+      wood.map.repeat.set(2,2)
+    }
+    const room=interior(s,{add,box,rod,finish,oak})
+    const {fabric,stone}=room
+    const charcoal=finish('#22262a'),brass=finish('#c1a370')
+    function slab(x,y,z,b,l,m){box(x,y,z,b,.12,l,m)}
+    function round(x,y,z,b,t,l,m){
+      const geo=new T.BoxGeometry(b,t,l,18,10,16),p=geo.attributes.position
+      const r=Math.min(.082,b*.35,t*.35,l*.35)
+      const edge=new T.Vector3(b/2-r,t/2-r,l/2-r),low=edge.clone().negate()
+      for(let i=0;i<p.count;i++){
+        const v=new T.Vector3().fromBufferAttribute(p,i)
+        const q=v.clone().clamp(low,edge)
+        v.sub(q).setLength(r).add(q)
+        p.setXYZ(i,v.x,v.y,v.z)
+      }
+      geo.computeVertexNormals()
+      return add(geo,m,x,y,z)
+    }
+    scene.environmentIntensity=day?.39:evening?.21:.06
+    if(a)return drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell,oak,fabric,g,room,planting})
+    // The glazing and perimeter are measured on centre lines.
+    room.floor(w,d)
+    const boards=Math.ceil(deck/.135)
+    for(let j=0;j<boards;j++)slab(0,-.066,(j+.5)*deck/boards,g.deckWidth,deck/boards-.004,
+      finish(['#c1b9a8','#d5cabc','#c9c1b3','#cdc6b9'][j%4],true))
+    for(let j=0;j<3;j++)slab(0,-.12-j*.105,deck+.16+.32*j,w*.57,.32,shell)
+    const glass=glazing(w,h)
+    glass.position.z=.008
+
+    const plinth=finish('#444745')
+    box(0,-.231,(deck-d)/2,w-.16,.224,d+deck-.1,plinth)
+    // Long planters at the entrance frame the approach and separate the steps.
+    for(const sign of [-1,1]){
+      const b=g.deckWidth*.192
+      const x=sign*(g.deckWidth*.5-b*.5)
+      box(x,-.18,deck+.51,b,.58,1,finish('#adada7'))
+      box(x,.121,deck+.51,b-.09,.02,.9,finish('#48473a'))
+      for(let k=0;k<6;k++){
+        const type=k%2?'Marlborough rock daisy':k===2?'Harakeke':'Carex testacea'
+        if(!vegetation.has(type))vegetation.set(type,plant(type,8,7,12))
+        const m=vegetation.get(type).clone()
+        m.userData.retain=true
+        m.rotation.y=k*1.91
+        m.scale.multiplyScalar(k===2?.58:.84)
+        m.position.set(x+b*(k/6-.41),.122,deck+.53+.21*Math.sin(8*k))
+        root.add(m)
+      }
+    }
+    {
+      box(0,h/2,-d,w,h,.12,shell)
+      for(const side of [-1,1]){
+        box(side*half,h/2,-d/2,.125,h,d,shell)
+        for(let i=0;i<d/.108;i++)box(side*(half+.072),h/2,-.054-i*.108,.039,h,.054,shell)
+      }
+      if(!s.cut){
+        box(0,h+.115,-d/2,g.span,.23,g.run,roof)
+        slab(0,h-.06,-d/2,g.span-.05,g.run-.05,oak)
+        for(let i=0;i<g.span/.38;i++)box(i*.38-g.span/2,h+.238,-d/2,.024,.032,g.run,roof)
+        for(let i=0;i<g.span/.16;i++)box(i*.16-g.span/2,h-.13,-d/2,.034,.055,g.run,oak)
+      }
+      for(let i=0;i<13;i++)box(half-1.54+i*.125,h/2,.2,.055,h,.18,shell).rotation.y=.32
+    }
+    if(deck>=2.35){
+      for(const x of [-1.02,1.02]){
+        const z=deck*.56
+        for(const side of [-1,1])for(const k of [-1,1]){
+          rod([x+side*.38,.014,z+k*.33],[x+side*.33,.41,z+k*.28],.023,frame)
+        }
+        round(x,.36,z,.88,.17,.79,white)
+        round(x,.61,z-.33,.88,.59,.16,white).rotation.x=-.21
+        for(const k of [-1,1])round(x+k*.41,.49,z,.098,.31,.74,white)
+        round(x,.638,z-.19,.49,.37,.152,fabric).rotation.x=-.32
+      }
+      add(new T.CylinderGeometry(.29,.29,.05,48),stone,0,.44,deck*.56)
+      add(new T.CylinderGeometry(.095,.19,.41,48),white,0,.207,deck*.56)
+    }
+    if(!s.cut)root.add(glass)
+    else {glass.geometry.dispose();glass.dispose()}
+    for(let i=-4;i<=4;i++){
+      const y=h
+      box(i*w/10,y/2,0,.044,y,.088,frame)
+    }
+    for(const y of [.04, h-.04])box(0,y,.01,w,.082,.105,frame)
+    // Island, cooking wall and living area share the same four light zones.
+    const kitchen=-w*.23,living=w*.19,z=-d*.61
+    const len=Math.min(3,w*.36)
+    box(kitchen,.427,z,len,.854,.87,oak)
+    for(let i=0;i<34;i++)box(kitchen+len*(i/34-.49),.44,z+.45,.028,.85,.046,oak)
+    room.island(kitchen,.98,z,len+.12,1.03,.28,0,.526,.395)
+    for(const sign of [-1,1])box(kitchen+sign*(len/2+.03),.45,z,.06,.9,1.03,stone)
+    box(kitchen,.47,-d+.36,len,.94,.64,oak)
+    box(kitchen,.98,-d+.36,len,.075,.7,stone)
+    for(let i=0;i<6;i++)box(kitchen+len*((i+.5)/6-.5),2,-d+.25,len/6-.012,.76,.45,oak)
+    for(const side of [-1,1]){
+      const x=kitchen+side*(len/2+.428)
+      box(x,1.187,-d+.356,.826,2.374,.666,oak)
+      for(let i=-1;i<=1;i+=2){
+        box(x+.201*i,1.231,-d+.712,.394,2.29,.049,oak)
+        box(x+.043*i,1.172,-d+.755,.016,.55,.023,room.metal)
+      }
+    }
+    for(let i=-1;i<=1;i++){
+      const x=kitchen+i*len*.29
+      room.shade(x,0,z+.85,.77,.77)
+      room.pad(x,.705,z+.85,.413,.094,.409,room.ink,true)
+      add(new T.TorusGeometry(.161,.012,8,48),room.metal,x,.233,z+.85).rotation.x=Math.PI/2
+      rod([x,.02,z+.85],[x,.63,z+.85],.035,frame)
+      add(new T.CylinderGeometry(.2,.19,.07,48),oak,x,.65,z+.85)
+      add(new T.CylinderGeometry(.19,.23,.036,48),frame,x,.02,z+.85)
+    }
+    const seat=Math.min(w*.32,3.3)
+    // Books, turned ceramic and linen bolsters provide scale indoors.
+    const clay=finish('#e3d7bf')
+    function vase(x,y,z,scale){
+      const profile=[[0,0],[.08,0],[.114,.045],[.117,.14],[.08,.195],[.05,.235],[.05,.29],[.041,.29],[.041,.249]]
+      const curve=new T.SplineCurve(profile.map(([r,h])=>new T.Vector2(r*scale,h*scale)))
+      add(new T.LatheGeometry(curve.getPoints(40),48),clay,x,y,z)
+      for(let i=-2;i<=2;i++){
+        const end=[x+i*.086*scale,y+(.64+.14*Math.cos(i))*scale,z+.12*scale*Math.sin(i)]
+        rod([x,y+.25*scale,z],end,.003,oak)
+        for(let k=0;k<7;k++){
+          const leaf=add(new T.SphereGeometry(1,16,10),finish('#66804e'),end[0]-.008*i*k,end[1]-k*.036,end[2]+.024*Math.sin(k))
+          leaf.scale.set(.018,.051,.006)
+          leaf.rotation.z=k%2?.6:-.57
+        }
+      }
+    }
+    vase(kitchen-len*.32,.99,z,1)
+    {
+      for(let j=0;j<35;j++)box(living+(j-17)*.107,h*.5,-d+.086,.068,h,.069,oak)
+      for(const y of [.43,1.27,2.1])box(living,y,-d+.22,2.95,.06,.35,oak)
+      vase(living-.68,1.302,-d+.22,.94)
+      for(let j=0;j<8;j++)box(living+.18+j*.069,1.47,-d+.22,.062,.29+.037*Math.sin(j),.21,[oak,white,frame][j%3])
+    }
+    room.planter(half-.76,-d*.695,2.093)
+    room.planter(-half+.756,-d+1.48,1.81)
+    room.lounge(living,-2.65,seat,living-.16,-1.37,1.22)
+    for(const side of [-1,1])room.relief(side*(half-.096),-2.57,side)
+    room.bowl(kitchen+len*.31,.98,z)
+    for(let i=-2;i<=2;i++){
+      const x=kitchen+i*len/5
+      box(x,.49,-d+.689,len/5-.011,.856,.038,oak)
+      box(x,.825,-d+.716,len*.095,.014,.023,room.metal)
+    }
+    box(kitchen,1.319,-d+.075,len,.608,.033,stone)
+    box(kitchen,1.023,-d+.402,.73,.016,.461,charcoal)
+    for(let i=-1;i<=1;i+=2)for(let j=-1;j<=1;j+=2){
+      add(new T.TorusGeometry(.094,.002,6,44),frame,kitchen+.171*i,1.033,-d+.4+.116*j).rotation.x=1.571
+    }
+    const fx=w*.405,fz=-d+.44
+    box(fx,1.2,fz,w*.16,2.4,.72,finish('#67625d'))
+    box(fx,.61,fz+.37,w*.135,.54,.05,charcoal)
+    function zone(i,x,y,z,colour){
+      const intensity=lights[i]
+      const lamp=new T.PointLight(colour,intensity*(i===1?1.8:4.3),5.5,1.8)
+      lamp.position.set(x,y,z)
+      root.add(lamp)
+      return new T.MeshStandardMaterial({color:0xeae0c5,emissive:colour,emissiveIntensity:intensity*2})
+    }
+    const pendant=zone(0,kitchen,1.91,z,0xffce8a)
+    box(kitchen,2.03,z,len*.78,.065,.075,brass)
+    box(kitchen,1.993,z,len*.76,.015,.068,pendant)
+    for(const sign of [-1,1]){
+      const x=kitchen+sign*len*.33
+      rod([x,2.04,z],[x,h,z],.007,charcoal)
+    }
+    box(kitchen,1.59,-d+.43,len,.03,.048,zone(1,kitchen,1.45,-d+.67,0xffcc83))
+    const lx=living-seat*.5-.2
+    rod([lx,0,-2.75],[lx,1.58,-2.75],.019,brass)
+    add(new T.SphereGeometry(.066,24,16),zone(2,lx,1.47,-2.55,0xffcf93),lx,1.56,-2.75)
+    room.pendant(lx,1.56,-2.75,0,lights[2],.88)
+    add(new T.CylinderGeometry(.143,.153,.028,48),brass,lx,.014,-2.75)
+    box(fx,.5,fz+.41,w*.107,.16,.045,zone(3,fx,.68,fz+.71,0xff712a))
+    slab(0,-.44,0,94,94,finish('#708441'))
+    for(let i=0;i<34;i++){
+      const type=i<6?'Tī kōuka':i%4===0?'Harakeke':i%3?'Carex testacea':'Marlborough rock daisy'
+      const key=type+i%3
+      if(!vegetation.has(key))vegetation.set(key,plant(type,9+i%3,7,12))
+      const m=vegetation.get(key).clone()
+      m.userData.retain=true
+      m.rotation.y=i*1.81
+      m.position.set((i%2?1:-1)*(g.deckWidth/2+1.04+.42*Math.sin(i)), -.375,i<6?-.16-i*1.4:deck+.37-(i%13)*.37)
+      if(i<6){m.position.x+=Math.sign(m.position.x)*2.38;m.scale.multiplyScalar(1.48)}
+      root.add(m)
+    }
+    const border=[]
+    for(const side of [-1,1])for(let i=0;i<4;i++){
+      border.push([side*(half+1.14),-.379,deck-.84-i*1.72,1.15,1.3+.55*Math.cos(i*2.47)])
+    }
+    for(const sign of [-1,1]){
+      for(let j=0;j<5;j++){
+        const x=sign*(w*.31+j*.53),z=deck+1.47+.27*Math.sin(j*5)
+        border.push([x,-.38,z,.72,.54+.24*Math.cos(j*1.95)])
+        const flowers=vegetation.get('Marlborough rock daisy').clone()
+        flowers.userData.retain=true
+        flowers.position.set(x+.19*sign,-.38,z+.38)
+        flowers.rotation.y=j*1.61
+        flowers.scale.multiplyScalar(.88+.22*Math.sin(j))
+        root.add(flowers)
+      }
+    }
+    const wood=Array.from({length:28},(_,i)=>[(i%2?1:-1)*(half+4.9),-.38,4-i*.74,2.6,1.7+Math.sin(i)])
+    for(let i=-6;i<=6;i++){
+      wood.push([i*2.8,-.38,19+Math.cos(i*2),2.69,1.54+Math.cos(2.3*i)])
+      if(Math.abs(i)>1)wood.push([i*3,-.38,23.2,2.47,3.12+Math.cos(i*1.72)])
+      if(Math.abs(i)>2)wood.push([i*2.66,-.38,8,2,1.4+.71*Math.sin(i)])
+    }
+    planting(root,s,()=>{
+      kawakawa(add,border)
+      treeFerns(add,[-1,1].map(side=>[side*(half+2.11),-.38,deck-1.06,3.44+.52*side,2.1]))
+      woodland(add,wood)
+    })
+    // Low coastal ridges outside the concept site.
+    for(let j=0;j<3;j++){
+      const land=new T.PlaneGeometry(140,12,240,6)
+      const p=land.attributes.position
+      for(let i=0;i<p.count;i++){
+        const x=p.getX(i),v=(p.getY(i)+6)/12
+        p.setY(i,-1+v*(4+j*1.2+1.63*Math.sin(x*.18+j)+.62*Math.sin(x*.47)+.32*Math.sin(x*1.61)))
+        p.setZ(i,-v*4)
+      }
+      land.computeVertexNormals()
+      add(land,finish(['#516c4a','#3d634e','#427770'][j]),0,0,-17-j*6)
+    }
+    return {positions(label,aspect){
+      if(label==='Inside')return [[-w*.36,1.44,-2.1],[w*.2,1.39,-2.5],64]
+      const narrow=aspect<1
+      if(label==='Outlook')return [[living+.78,1.44,-4.21],[-.37,1.12,0],narrow?76:62]
+      if(label==='Living')return [[-.49,1.36,-.21],[living-.18,.835,-2.56],narrow?82:54]
+      if(label==='Kitchen')return [[kitchen+1.61,1.49,Math.min(-.16,z+3.85)],[kitchen,1.114,z-.35],narrow?78:52]
+      if(label==='Grove')return [[-w*.46,2.43,deck+(narrow?9:5)],[0,1.64,-.32],narrow?72:58]
+      if(label==='Profile')return [[-Math.max(w,d/aspect)*1.52,4,5],[0,h/2,-d*.29],54]
+      if(label==='Plan')return [[0,Math.max(w,d)*1.45,-d*.37+.01],[0,0,-d*.37],narrow?72:51]
+      return [[w*.39,1.64,Math.max(deck+2.7,narrow?w*.79:w*.66)],[0,1.43,-.89],narrow?59:42]
+    }}
+  }
+}

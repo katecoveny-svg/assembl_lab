@@ -1,0 +1,297 @@
+import * as T from 'three'
+import {random} from '../../../shared/garden/random.mjs'
+
+const {PI,sin,cos,abs,pow}=Math
+const textures=new Map()
+// Small tileable, linear textures shared between rebuilds. No image requests.
+function tile(name,paint,repeats=1){
+  if(textures.has(name))return textures.get(name)
+  const n=512,bytes=new Uint8ClampedArray(n*n*4),rand=random(132)
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    const v=paint(x,y,rand())
+    const i=4*(x+n*y)
+    bytes[i]=bytes[i+1]=bytes[i+2]=v
+    bytes[i+3]=255
+  }
+  const t=new T.DataTexture(new Uint8Array(bytes.buffer),n,n)
+  t.magFilter=T.LinearFilter
+  t.minFilter=T.LinearMipmapLinearFilter
+  t.generateMipmaps=true
+  t.wrapS=t.wrapT=T.RepeatWrapping
+  t.repeat.set(repeats,repeats)
+  t.anisotropy=4
+  t.needsUpdate=true
+  textures.set(name,t)
+  return t
+}
+
+export function interior(s,{add,box,rod,finish,oak}){
+  const rng=random(971)
+  const flax=tile('linen',(x,y,r)=>190+30*cos(PI*x/2)*sin(PI*y/2)+24*cos(PI*(x+y)/4)+74*(r-.5),3)
+  const cloth=color=>new T.MeshStandardMaterial({color,map:flax,bumpMap:flax,bumpScale:.000095,roughness:.94})
+  const fabric=cloth(s.fabric==='Ivory wool'?0xf5ede1:0x92aaa0)
+  const bone=cloth(0xfffcf2),ink=cloth(0x33373a),olive=cloth(0x939476)
+  const metal=new T.MeshStandardMaterial({color:0xb7986c,metalness:.75,roughness:.28})
+  const dark=finish('#242423'),paper=finish('#f4ecdb')
+  const mineral=tile('mineral',(x,y,r)=>{
+    const u=x*PI/256,v=y*PI/256
+    const f=sin(4*v+2*sin(u+v)+.4*cos(5*u)+.16*sin(11*u+14*v)+.09*sin(24*u+15*v))
+    return 222+15*f-68*pow(abs(f),37)+32*(r-.5)-(r>.983?57:0)
+  })
+  const stone=new T.MeshStandardMaterial({color:{Travertine:0xe5d8c6,Basalt:0x555e61,Marble:0xf3f2ec}[s.stone],
+    map:mineral,bumpMap:mineral,bumpScale:.00035,roughness:.34})
+  const grain=tile('boards',(x,y,r)=>{
+    const u=x*PI/256,v=y*PI/256
+    const n=y+.88*sin(u+3*v)+.48*cos(u*3+v)
+    return 211+12*sin(n*PI*.5)+16*sin(.7854*n+.9*sin(2*u))+13*sin(n*PI/16)+29*(r-.5)
+  })
+  const boards=new T.MeshStandardMaterial({color:s.timber==='Oak'?0xe3ceb0:0x865f4b,map:grain,bumpMap:grain,bumpScale:.00032,roughness:.54})
+  function floor(w,d){
+    const n=Math.ceil(w/.185),b=w/n
+    box(0,-.072,-d/2,w,.096,d,dark)
+    for(let j=0;j<n;j++){
+      const plank=box(-w/2+(j+.5)*b,-.012,-d/2,d,.024,b-.0019,boards)
+      plank.rotation.y=PI/2
+      const uv=plank.geometry.attributes.uv,offset=rng()
+      for(let k=0;k<uv.count;k++)uv.setXY(k,uv.getX(k)*d/3+offset,uv.getY(k)*.17+offset)
+    }
+  }
+  const shadeMap=tile('contact',(x,y)=>255*Math.max(0,1-((x/256-1)**2+(y/256-1)**2))**2)
+  function shade(x,y,z,b,d,opacity=.74){
+    const mat=new T.MeshBasicMaterial({color:0x180e08,alphaMap:shadeMap,transparent:true,opacity,depthWrite:false})
+    const o=add(new T.PlaneGeometry(b,d),mat,x,y+.001,z)
+    o.rotation.x=-PI/2
+    o.renderOrder=-1
+  }
+  function line(points,r,m,closed=false){
+    const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)),closed)
+    return add(new T.TubeGeometry(curve,Math.max(24,points.length*2),r,8,closed),m)
+  }
+  function turn(x,y,z,profile,m){
+    const spline=new T.SplineCurve(profile.map(p=>new T.Vector2(...p)))
+    return add(new T.LatheGeometry(spline.getPoints(56),52),m,x,y,z)
+  }
+  // Superellipsoid with a pinched seam and short, tapering compression
+  // folds near the ends. Local Y is the short axis, including loose pillows.
+  function pad(x,y,z,w,h,d,m,soft=false){
+    const mesh=new T.SphereGeometry(1,64,36)
+    const signed=(n,e)=>abs(n)<1e-7?0:Math.sign(n)*abs(n)**e
+    const exp=soft?.47:.23,phase=rng()*6
+    function surface(a,b){
+      const c=cos(b),t=sin(b)
+      const u=signed(c*cos(a),exp),v=signed(c*sin(a),exp)
+      const fold=sin(32*u+phase+v*2)*sin(12*u+v)+.65*cos(27*v+u*4)
+      const pinch=1-(soft?.064:.025)*Math.exp(-abs(t)*23)
+      const edge=Math.max(abs(u),abs(v))
+      const relief=(soft?.114:.032)*edge**6*fold
+      return [w*.5*u*pinch,h*.5*signed(t,soft?.54:.32)*(1+relief),d*.5*v*pinch]
+    }
+    const p=mesh.attributes.position
+    for(let i=0;i<p.count;i++){
+      const a=(1-mesh.attributes.uv.getX(i)*2)*PI,b=(mesh.attributes.uv.getY(i)-.5)*PI
+      const [px,py,pz]=surface(a,b)
+      p.setXYZ(i,px,py,pz)
+      // Reproject after shaping so the yarn doesn't collect in patches
+      // around the corners. Keep the longitudinal seam continuous.
+      const uv=mesh.attributes.uv
+      const around=.5-Math.atan2(pz/d,px/w)/(2*PI)
+      const wrap=around+Math.round(uv.getX(i)-around)
+      uv.setXY(i,wrap,.34*uv.getY(i)+.66*(py/h+.5))
+    }
+    mesh.computeVertexNormals()
+    const o=add(mesh,m,x,y,z)
+    // Carry a soft contact gradient into the bottom and side creases.
+    const colours=[]
+    for(let i=0;i<p.count;i++){
+      const y=p.getY(i)/h+.5
+      const ao=.55+.45*Math.min(1,Math.max(0,y*1.68))
+      colours.push(ao,ao,ao)
+    }
+    mesh.setAttribute('color',new T.Float32BufferAttribute(colours,3))
+    o.material=m.clone()
+    o.material.vertexColors=true
+    const seam=line(Array.from({length:80},(_,i)=>surface(i*PI/40,0)),soft?.0035:.004,m,true)
+    o.add(seam)
+    return o
+  }
+  function pillow(x,y,z,b,h,d,m,tilt,roll){
+    const o=pad(x,y,z,b,d,h,m,true)
+    o.rotation.order='ZXY'
+    o.rotation.set(PI/2-tilt,0,roll)
+    return o
+  }
+  function rug(x,z,r){
+    const braid=tile('rug',(i,j,u)=>{
+      const a=Math.atan2(j-256,i-256),v=Math.hypot(i-256,j-256)+.31*cos(a*13)
+      return 104+43*cos(v*1.86)+38*cos(a*89+v*1.4)+94*u+(v>233&&v<241||v>218&&v<220?118:0)
+    })
+    const wool=new T.MeshStandardMaterial({color:0x56514a,map:braid,bumpMap:braid,bumpScale:.0016,roughness:.98})
+    add(new T.CylinderGeometry(r,r,.014,120),wool,x,.008,z)
+    shade(x,0,z,r*2.52,r*2.52)
+  }
+  function lounge(x,z,b,tx,tz,r){
+    rug(tx,tz,r)
+    shade(x,.016,z,b*1.65,1.67)
+    shade(x,0,z,b*1.86,2)
+    box(x,.082,z,b-.24,.13,.73,dark)
+    pad(x,.197,z,b,.23,1,fabric)
+    pad(x,.558,z-.384,b,.72,.237,fabric)
+    for(const i of [-1,1])pad(x+i*(b/2-.098),.391,z,.199,.502,.97,fabric)
+    const n=b>2.5?3:2,span=(b-.37)/n
+    for(let i=0;i<n;i++){
+      const px=x+(i-(n-1)/2)*span
+      pad(px,.372,z+.084,span-.009,.192,.799,fabric)
+      pillow(px,.684,z-.103,span+.015,.541,.233,fabric,.25,.04*sin(i*3.6))
+    }
+    pillow(x-b*.5+.406,.627,z+.093,.462,.44,.22,ink,.29,.31)
+    pillow(x+b*.5-.398,.616,z+.108,.434,.417,.24,olive,.33,-.26)
+    pillow(x+b*.5-.63,.554,z+.242,.453,.253,.175,bone,.42,.09)
+    const radius=r*.456
+    shade(tx,.016,tz,radius*3.15,radius*3.15,.91)
+    turn(tx,.016,tz,[[.17,0],[.19,.012],[.184,.042],[.124,.264],[.197,.317],[.25,.324]],oak)
+    for(let j=0;j<36;j++){
+      const a=j*PI/18
+      rod([tx+.185*cos(a),.047,tz+.185*sin(a)],[tx+.118*cos(a),.289,tz+.118*sin(a)],.009,oak)
+    }
+    turn(tx,.34,tz,[[0,0],[radius*.72,0],[radius*.99,.02],[radius,.044],[radius*.97,.055],[radius*.72,.055],[0,.055]],stone)
+    for(let i=0;i<2;i++){
+      const a=.16-i*.38
+      box(tx-.103,.413+i*.039,tz+.012,.257,.037,.179,i?paper:dark).rotation.y=a
+      box(tx-.103,.433+i*.039,tz+.012,.264,.004,.185,i?olive:ink).rotation.y=a
+    }
+    shade(tx+.137,.396,tz-.079,.31,.31)
+    turn(tx+.137,.396,tz-.079,[[.038,0],[.061,.006],[.077,.064],[.067,.123],[.028,.165],[.028,.189],[.021,.189],[.019,.146]],dark)
+    for(let i=0;i<4;i++){
+      const dx=.124*cos(i*2.4),dz=.105*sin(i*2.4),dy=.25+rng()*.12
+      const stem=t=>[tx+.137+dx*t*t,.55+dy*t,tz-.079+dz*t*t]
+      line([stem(0),stem(.5),stem(1)],.0018,oak)
+      for(let j=1;j<7;j++){
+        const o=add(new T.SphereGeometry(1,12,8),finish(j%2?'#657953':'#889562'),...stem(j/6))
+        o.rotation.z=(j%2?-1:1)*.81
+        o.scale.set(.012,.031,.003)
+      }
+    }
+  }
+  function pendant(x,y,z,top,level,scale=1){
+    if(top>y)rod([x,y,z],[x,top,z],.005,dark)
+    const linen=bone.clone()
+    linen.emissive.set(0xffc478)
+    linen.emissiveIntensity=level*.88
+    linen.side=T.DoubleSide
+    const profile=[[.12,-.19],[.21,-.149],[.291,-.062],[.295,.044],[.226,.138],[.073,.189]]
+    const edge=new T.SplineCurve(profile.map(p=>new T.Vector2(...p)))
+    const shade=turn(x,y,z,profile,linen)
+    shade.scale.setScalar(scale)
+    shade.castShadow=false
+    for(let j=-5;j<=5;j++){
+      const point=edge.getPoint((j+6)/12)
+      const hoop=add(new T.TorusGeometry(point.x*scale,.00165,5,64),paper,x,y+point.y*scale,z)
+      hoop.rotation.x=PI/2
+    }
+  }
+  function tap(x,y,z,side=1){
+    line([[x,y,z],[x,y+.274,z],[x+.036*side,y+.329,z],[x+.105*side,y+.349,z],
+      [x+.171*side,y+.325,z],[x+.203*side,y+.275,z],[x+.203*side,y+.19,z]],.013,metal)
+    rod([x,y+.06,z],[x,y+.06,z+.075],.014,metal)
+    rod([x,y+.06,z+.07],[x,y+.165,z+.07],.006,metal)
+  }
+  function bowl(x,y,z){
+    shade(x,y,z,.5,.5)
+    turn(x,y,z,[[.055,0],[.081,.011],[.157,.058],[.17,.104],[.164,.104],[.145,.066],[.057,.032],[0,.032]],paper)
+    for(let i=0;i<6;i++){
+      const fruit=add(new T.SphereGeometry(.052,24,16),finish(i%2?'#d3b74d':'#a7ac56'),x+.091*cos(i*2.4),y+.082+.027*(i%3),z+.091*sin(i*2.4))
+      fruit.scale.x=1.16
+      fruit.rotation.y=i
+    }
+  }
+  function planter(x,z,height){
+    shade(x,0,z,1,.92)
+    turn(x,0,z,[[.133,0],[.159,.014],[.213,.26],[.205,.364],[.188,.368],[.181,.313]],paper)
+    add(new T.CylinderGeometry(.185,.184,.012,40),dark,x,.327,z)
+    const leaves=[],colours=[],idx=[]
+    const lush=[0x36482b,0x5e752c,0x839247,0x466037]
+    for(let i=0;i<9;i++){
+      const a=i*2.4,length=(.49+rng()*.53)*(height-.34),r=.183+.226*rng()
+      const stem=t=>new T.Vector3(x+cos(a)*r*t*t,.33+length*t,z+sin(a)*r*t*t)
+      line([0,.34,.67,1].map(t=>stem(t).toArray()),.006,oak)
+      for(let j=0;j<14;j++){
+        const t=.32+.68*j/13,p=stem(t),b=j*2.4+a
+        const colour=new T.Color(lush[(i+j)%4])
+        const reach=.123+.119*rng()
+        for(let k=0;k<=9;k++){
+          const u=k/9,v=.052*sin(PI*u)**.73,o=leaves.length/3
+          for(let side=-1;side<=1;side++){
+            leaves.push(p.x+reach*u*cos(b)-side*v*sin(b),p.y+reach*u*(t-.68*u)+abs(side)*v*.35,p.z+reach*u*sin(b)+side*v*cos(b))
+            colours.push(...colour.clone().multiplyScalar(.46+.72*u+.18*side).toArray())
+          }
+          if(k)idx.push(o-3,o-2,o,o-2,o+1,o,o-2,o-1,o+1,o-1,o+2,o+1)
+        }
+      }
+    }
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute(leaves,3))
+    g.setAttribute('color',new T.Float32BufferAttribute(colours,3))
+    g.setIndex(idx)
+    g.computeVertexNormals()
+    add(g,new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.44}))
+  }
+  function consoleUnit(x,z,b){
+    shade(x,0,z,b*1.6,.92)
+    box(x,.37,z,b,.605,.341,oak)
+    box(x,.063,z,b-.16,.125,.29,dark)
+    for(let i=-1;i<=1;i++)box(x+i*b/3,.376,z+.185,b/3-.008,.569,.034,boards)
+    box(x,.704,z,b+.024,.063,.391,stone)
+    const pot=x-b*.236
+    turn(pot,.736,z,[[.05,0],[.09,.01],[.124,.139],[.087,.207],[.042,.257],[.047,.31],[.035,.31],[.031,.245]],olive)
+    turn(pot+.212,.736,z+.051,[[.051,0],[.081,.04],[.072,.123],[.037,.164],[.032,.192],[.026,.192],[.024,.146]],dark)
+    for(let i=0;i<7;i++){
+      const h=.21+.101*rng(),px=x+.043+i*.047
+      box(px,.736+h/2,z,.044,h,.176,[ink,bone,oak,olive][i%4])
+      box(px,.776,z+.089,.035,.006,.003,metal)
+    }
+  }
+  // The rim is continuous and the mixer sits outside the actual cut-out.
+  function island(x,top,z,w,d,dx,dz,b,l){
+    const slab=new T.Shape()
+    slab.moveTo(-w/2,-d/2)
+    slab.lineTo(w/2,-d/2)
+    slab.lineTo(w/2,d/2)
+    slab.lineTo(-w/2,d/2)
+    slab.closePath()
+    const hole=new T.Path(),r=.035
+    const left=dx-b/2,right=dx+b/2,near=-dz-l/2,far=-dz+l/2
+    hole.moveTo(left+r,near)
+    hole.lineTo(right-r,near)
+    hole.quadraticCurveTo(right,near,right,near+r)
+    hole.lineTo(right,far-r)
+    hole.quadraticCurveTo(right,far,right-r,far)
+    hole.lineTo(left+r,far)
+    hole.quadraticCurveTo(left,far,left,far-r)
+    hole.lineTo(left,near+r)
+    hole.quadraticCurveTo(left,near,left+r,near)
+    slab.holes.push(hole)
+    const counter=new T.ExtrudeGeometry(slab,{depth:.113,bevelThickness:.003,bevelSize:.003,bevelSegments:3})
+    add(counter,stone,x,top-.116,z).rotation.x=-PI/2
+    const steel=new T.MeshStandardMaterial({color:0x74797a,roughness:.24,metalness:.69})
+    box(x+dx,top-.123,z+dz,b+.019,.018,l+.02,steel)
+    add(new T.CylinderGeometry(.042,.042,.006,40),dark,x+dx,top-.111,z+dz)
+    add(new T.CylinderGeometry(.034,.034,.008,40),steel,x+dx,top-.109,z+dz)
+    tap(x+dx-b/2-.064,top,z+dz)
+  }
+  // Small diptych built from overlapping, shallow ceramic reliefs.
+  function relief(x,z,side){
+    for(const sign of [-1,1]){
+      const centre=z+sign*.51
+      box(x,1.521,centre,.054,1.28,.912,dark)
+      box(x-side*.032,1.521,centre,.018,1.238,.87,paper)
+      for(const i of [-1,1]){
+        const o=add(new T.CircleGeometry(.316,64,0,PI),i===sign?olive:ink,x-side*.046,1.515+i*.016,centre-.045*i)
+        o.rotation.order='YXZ'
+        o.rotation.y=-side*PI/2
+        o.rotation.z=i===1?0:PI
+      }
+      add(new T.CircleGeometry(.083,48),metal,x-side*.053,1.956,centre+.221*sign).rotation.y=-side*PI/2
+    }
+  }
+  return {island,relief,planter,consoleUnit,floor,shade,line,turn,pad,pillow,lounge,pendant,tap,bowl,fabric,stone,metal,ink,bone,olive}
+}

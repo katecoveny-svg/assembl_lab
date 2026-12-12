@@ -992,71 +992,112 @@ function growToTargets(b, from, dirIn, r, targets, P, rand, tip0, depth, onTip) 
   }
 }
 
-// Pōhutukawa (Metrosideros excelsa), mature, in December: several gnarled grey-brown stems from the ground,
-// spreading into a broad lumpy dome; leaves in rosettes at the twig ends (dark glossy above, felted silvery
-// below); crimson stamen brushes over the outer canopy. Lower limbs stay visible under the crown.
+// Pōhutukawa (Metrosideros excelsa), mature, in December. Built from the way the tree actually reads across a garden or
+// an inlet: a few massive, gnarled grey-brown stems from a buttressed base that lean out and run near-level, carrying
+// a broad dome far wider than it is tall, made of dense rounded clumps of foliage (dark glossy leaves in rosettes at the
+// twig ends, felted silver-white beneath), each clump with a dark interior so the crown is solid, not see-through.
+// Crimson brushes stand in clusters over the outer and upper faces of the clumps. Some aerial roots hang from the limbs.
 function buildPohutukawa(b, H, W, rand, lod = 0) {
   const far = lod > 0;
-  const P = {
-    far, twigGroup: far ? 4 : 3, rTip: 0.024, firstStep: 0.42, gnarl: 0.55,
-    bark: new THREE.Color('#8f8376'), bark2: new THREE.Color('#786b5f')
-  };
-  const leaf0 = new THREE.Color('#2f4f28'), leaf1 = new THREE.Color('#66874a'), under = new THREE.Color('#b3bba8');
-  const red0 = new THREE.Color('#8e0813'), red1 = new THREE.Color('#cc1121'), anther = new THREE.Color('#e3a845');
-  const rx = W * 0.66, ry = H * 0.52, cy = H * 0.44;
-  // crown points on a lumpy dome shell, densest over the top and outer face
-  const N = far ? 120 : 190, targets = [];
-  for (let i = 0; i < N; i++) {
-    const yN = 1 - (i + 0.5) / N * 1.2, rr = Math.sqrt(Math.max(0, 1 - yN * yN)), a = i * 2.39996 + rand() * 0.3;
-    if (yN < -0.18) continue;
-    const lobe = 1 + 0.1 * Math.sin(a * 3 + 1.3) + 0.08 * Math.sin(a * 5 + yN * 4);
-    const depth = 0.78 + rand() * 0.22;
-    targets.push(V3(Math.cos(a) * rr * rx * lobe * depth, cy + yN * ry * depth * (0.95 + 0.1 * Math.sin(a * 2)), Math.sin(a) * rr * rx * lobe * depth));
+  const P = { far, twigGroup: 2, rTip: 0.03, firstStep: 0.5, gnarl: 0.7, bark: new THREE.Color('#8a7d70'), bark2: new THREE.Color('#6e6156') };
+  const leafD = new THREE.Color('#203d1c'), leafM = new THREE.Color('#33552a'), leafL = new THREE.Color('#5d7d3d'), under = new THREE.Color('#aab09c');
+  const inner = new THREE.Color('#14260f'), red0 = new THREE.Color('#7e0611'), red1 = new THREE.Color('#d0101f'), anther = new THREE.Color('#e9b84a');
+  const root = new THREE.Color('#7a5242');
+  const rx = W * 0.52, ry = H * 0.36, cy = H * 0.56, crownC = V3(0, cy - ry * 0.35, 0);
+  // clump centres: a broad flattened dome, Poisson-ish spacing, densest over the top and outer face, none at the very
+  // bottom so the limbs show beneath
+  const NL = far ? 42 : 74, lobes = [], minD = rx * (far ? 0.36 : 0.27);
+  for (let tries = 0; lobes.length < NL && tries < 6000; tries++) {
+    const u = rand(), v = rand(), th = u * Math.PI * 2, yN = 1 - v * 1.45;
+    if (yN < -0.42) continue;
+    const rr = Math.sqrt(Math.max(0, 1 - yN * yN)), lobe = 1 + 0.12 * Math.sin(th * 3 + 0.7) + 0.08 * Math.sin(th * 5 + 2.1);
+    const d = 0.86 + rand() * 0.14;
+    const c = V3(Math.cos(th) * rr * rx * lobe * d, cy + yN * ry * d, Math.sin(th) * rr * rx * lobe * d);
+    if (lobes.some((l) => l.c.distanceTo(c) < minD)) continue;
+    lobes.push({ c, r: rx * (0.24 + rand() * 0.1) * (yN < 0.1 ? 0.85 : 1) });
   }
-  // a few stems from the ground, each owning a sector of the crown
-  const stems = 4, base = V3(0, -0.04, 0), bySector = Array.from({ length: stems }, () => []);
-  const turn = rand() * Math.PI * 2;
-  for (const t of targets) bySector[Math.floor(((Math.atan2(t.z, t.x) + turn + Math.PI * 4) % (Math.PI * 2)) / (Math.PI * 2) * stems)].push(t);
-  const crownC = V3(0, cy, 0);
-  // each twig end carries a leafy spray about 0.8 m across: leaves fanned over a half dome facing out of the crown
-  const onTip = (at, dir, tip) => {
-    const out = at.clone().sub(crownC).normalize(), [u, v] = basis(out);
-    const n = far ? 9 : 16, len = far ? 0.32 : 0.22;
-    for (let k = 0; k < n; k++) {
-      const a = k * 2.39996 + rand() * 0.5, el = Math.acos(1 - (k + 0.5) / n * 1.1);
-      const ld = out.clone().multiplyScalar(Math.cos(el)).addScaledVector(u, Math.sin(el) * Math.cos(a)).addScaledVector(v, Math.sin(el) * Math.sin(a)).add(V3(0, 0.25, 0)).normalize();
-      const shade = 0.84 + rand() * 0.3, down = Math.max(0, -ld.y);
-      const c0 = leaf0.clone().multiplyScalar(shade), c1 = leaf1.clone().multiplyScalar(shade).lerp(under, Math.min(1, down * 1.1 + (rand() < 0.18 ? 0.45 : 0)));
-      const at2 = at.clone().addScaledVector(ld, 0.06 + rand() * 0.12);
-      nzLeaf(b, at2, ld, len * (0.8 + rand() * 0.4), len * 0.22, c0, c1, tip, far);
+  // the clump: a dark, lumpy core (the shaded inside of the foliage) dressed with leaf rosettes over its lit outer face
+  const ico = new THREE.IcosahedronGeometry(1, 1), ip = ico.attributes.position;
+  // IcosahedronGeometry is unindexed: weld it once so the core shades smooth
+  const weld = new Map(), uniq = [], tris = [];
+  for (let i = 0; i < ip.count; i++) { const key = [ip.getX(i), ip.getY(i), ip.getZ(i)].map((v) => Math.round(v * 1e4)).join(','); if (!weld.has(key)) { weld.set(key, uniq.length); uniq.push(V3(ip.getX(i), ip.getY(i), ip.getZ(i))); } tris.push(weld.get(key)); }
+  const clump = (L, tipAt) => {
+    const c = L.c, r = L.r, out = c.clone().sub(crownC).normalize();
+    // core: squashed, lumpy, dark; low tip so the shader's deep shading darkens it further towards the trunk
+    const base = b.positions.length / 3;
+    for (const p of uniq) {
+      const k = 0.8 + 0.16 * Math.sin(p.x * 4.1 + c.x * 3) * Math.cos(p.z * 3.7 + c.z * 3) + 0.08 * Math.sin(p.y * 6 + c.y);
+      const q = c.clone().add(V3(p.x * r * 0.88 * k, p.y * r * 0.68 * k, p.z * r * 0.88 * k));
+      const sh = 0.7 + 0.4 * Math.max(0, p.dot(out) * 0.5 + p.y * 0.5);
+      b.addVertex(q.x, q.y, q.z, p.x, p.y, p.z, inner.clone().lerp(leafD, 0.55 + Math.max(0, p.y) * 0.45).multiplyScalar(sh), 0.22 + 0.2 * Math.max(0, p.y), 1);
     }
-    // December: most twig ends carry several brushes, so the outer canopy reads crimson from across the garden
-    if (rand() < 0.86) {
-      const fl = far ? 3 : 4;
-      for (let f = 0; f < fl; f++) {
-        const a = rand() * Math.PI * 2, r = 0.12 + rand() * 0.22;
-        const at2 = at.clone().addScaledVector(out, 0.07 + rand() * 0.08).addScaledVector(u, Math.cos(a) * r).addScaledVector(v, Math.sin(a) * r);
-        stamenBrush(b, at2, out.clone().add(V3(0, 0.9, 0)).normalize(), far ? 0.22 : 0.165, far ? 7 : 14, red0, red1, anther, Math.min(0.7, tip + 0.04), rand, far ? 0.32 : 0.18);
+    for (let i = 0; i < tris.length; i += 3) b.addTri(base + tris[i], base + tris[i + 1], base + tris[i + 2]);
+    // rosettes over the upper and outer faces (and thinner below), each 5 to 7 leaves fanned round its own normal
+    const n = far ? 26 : 62;
+    for (let k = 0; k < n; k++) {
+      const yN = 1 - (k + 0.5) / n * 1.7, a = k * 2.39996 + rand() * 0.6, rr = Math.sqrt(Math.max(0, 1 - Math.min(1, yN * yN)));
+      let s = V3(Math.cos(a) * rr, Math.max(-0.6, yN), Math.sin(a) * rr).normalize();
+      if (s.dot(out) < -0.35 && rand() < 0.75) continue;
+      const at = c.clone().add(V3(s.x * r * (0.8 + rand() * 0.2), s.y * r * (0.62 + rand() * 0.16), s.z * r * (0.8 + rand() * 0.2)));
+      const nrm = s.clone().add(V3(0, 0.35, 0)).normalize(), [u, v] = basis(nrm);
+      const nl = far ? 5 : 6, len = (far ? 0.2 : 0.16) * (0.85 + rand() * 0.3), lit = Math.max(0, s.y * 0.6 + s.dot(out) * 0.4);
+      for (let j = 0; j < nl; j++) {
+        const t = j * Math.PI * 2 / nl + rand() * 0.6, el = 1.05 + rand() * 0.45;
+        const ld = nrm.clone().multiplyScalar(Math.cos(el)).addScaledVector(u, Math.sin(el) * Math.cos(t)).addScaledVector(v, Math.sin(el) * Math.sin(t)).normalize();
+        const shade = 0.85 + rand() * 0.3, down = Math.max(0, -ld.y);
+        const c0 = leafD.clone().lerp(leafM, lit).multiplyScalar(shade);
+        const c1 = leafM.clone().lerp(leafL, lit * 0.8 + (rand() < 0.12 ? 0.5 : 0)).multiplyScalar(shade).lerp(under, Math.min(0.7, down * 0.7 + (rand() < 0.06 ? 0.35 : 0)));
+        nzLeaf(b, at, ld, len, len * 0.3, c0, c1, Math.min(0.9, tipAt + 0.1 + rand() * 0.1), true);
       }
+    }
+    // December: clusters of crimson brushes over the upper and outer face of most clumps
+    const nf = (far ? 5 : 10) * (0.5 + rand() * 0.9);
+    for (let f = 0; f < nf; f++) {
+      const a = rand() * Math.PI * 2, yN = 0.15 + rand() * 0.85, rr = Math.sqrt(1 - yN * yN);
+      let s = V3(Math.cos(a) * rr, yN, Math.sin(a) * rr).add(out.clone().multiplyScalar(0.5)).normalize();
+      const at = c.clone().add(V3(s.x * r * 0.9, s.y * r * 0.72, s.z * r * 0.9));
+      const up = s.clone().add(V3(0, 0.8, 0)).normalize(), [u, v] = basis(up);
+      const heads = far ? 2 : 3;
+      for (let h = 0; h < heads; h++) {
+        const aa = rand() * Math.PI * 2, d = 0.05 + rand() * 0.06;
+        const p = at.clone().addScaledVector(u, Math.cos(aa) * d).addScaledVector(v, Math.sin(aa) * d);
+        stamenBrush(b, p, up.clone().addScaledVector(u, Math.cos(aa) * 0.7).addScaledVector(v, Math.sin(aa) * 0.7).normalize(), far ? 0.12 : 0.09, far ? 9 : 13, red0, red1, anther, Math.min(0.85, tipAt + 0.15), rand, 0.22);
+      }
+    }
+  };
+  // stems: 3 to 5 from a buttressed base, leaning well out and flattening as they go
+  const stems = far ? 3 : 4 + (rand() < 0.4 ? 1 : 0), turn = rand() * Math.PI * 2, bySector = Array.from({ length: stems }, () => []);
+  for (const L of lobes) bySector[Math.floor(((Math.atan2(L.c.z, L.c.x) + turn + Math.PI * 4) % (Math.PI * 2)) / (Math.PI * 2) * stems)].push(L);
+  const lobeOf = new Map(); for (const L of lobes) lobeOf.set(L.c, L);
+  const hangRoots = (at, len) => {
+    if (far) return;
+    for (let k = 0; k < 6; k++) {
+      const o = V3((rand() - 0.5) * 0.12, 0, (rand() - 0.5) * 0.12), top = at.clone().add(o), l = len * (0.5 + rand() * 0.6);
+      b.addBranch({ points: [top, top.clone().add(V3((rand() - 0.5) * 0.06, -l * 0.5, (rand() - 0.5) * 0.06)), top.clone().add(V3((rand() - 0.5) * 0.1, -l, (rand() - 0.5) * 0.1))], rStart: 0.006, rEnd: 0.003, radialSegs: 3, color: root, part: 0, tipStart: 0.2, tipEnd: 0.32 });
     }
   };
   bySector.forEach((g, i) => {
     if (!g.length) return;
-    const gc = new THREE.Vector3(); for (const t of g) gc.add(t); gc.multiplyScalar(1 / g.length);
+    const gc = new THREE.Vector3(); for (const L of g) gc.add(L.c); gc.multiplyScalar(1 / g.length);
     const lean = gc.clone().setY(0).normalize();
-    const foot = base.clone().addScaledVector(lean, 0.08);
-    // the stem: a gnarled profile tube from the ground, leaning out
-    const top = foot.clone().addScaledVector(lean, rx * 0.3).add(V3(0, H * (0.26 + rand() * 0.08), 0));
-    const pts = [], radii = [], cols = [], R0 = 0.17 - i * 0.012, rings = far ? 5 : 9;
+    const foot = V3(0, -0.06, 0).addScaledVector(lean, 0.1);
+    // the stem rises steeply, then bends out towards level (a pōhutukawa limb sweeps outwards, it does not climb)
+    const elbow = foot.clone().addScaledVector(lean, rx * 0.22).add(V3(0, H * (0.22 + rand() * 0.06), 0));
+    const top = elbow.clone().addScaledVector(lean, rx * 0.34).add(V3(0, H * (0.1 + rand() * 0.06), 0));
+    const pts = [], radii = [], cols = [], R0 = 0.24 - i * 0.02, rings = far ? 6 : 12;
     for (let j = 0; j <= rings; j++) {
-      const t = j / rings, wob = Math.sin(t * 5 + i) * 0.05 * t;
-      pts.push(foot.clone().lerp(top, t).add(V3(wob, -Math.sin(t * Math.PI) * 0.06, -wob)));
-      radii.push(R0 * (1 - t * 0.35) + (t < 0.15 ? (0.15 - t) * 0.35 : 0));
-      cols.push(j % 2 ? P.bark : P.bark.clone().lerp(new THREE.Color('#a39a90'), 0.3));
+      const t = j / rings, a = (1 - t) * (1 - t), bq = 2 * (1 - t) * t, cq = t * t;
+      const p = foot.clone().multiplyScalar(a).addScaledVector(elbow, bq).addScaledVector(top, cq);
+      const wob = Math.sin(t * 7 + i * 2) * 0.05 * t;
+      pts.push(p.add(V3(wob, 0, -wob)));
+      radii.push(R0 * (1 - t * 0.45) + (t < 0.12 ? (0.12 - t) * 0.9 : 0));
+      cols.push(P.bark.clone().lerp(new THREE.Color(j % 3 ? '#9d958b' : '#6f6459'), 0.35));
     }
-    b.addProfileTube({ points: pts, radii, colors: cols, radialSegs: far ? 6 : 10, part: 0, tipStart: 0, tipEnd: 0.14,
-      barkDisplacement: far ? null : (k, a) => { const w = Math.sin(a * 7 + k * 1.3) * Math.cos(a * 3 - k); return { dr: w * 0.014, shade: w < -0.3 ? 0.82 : 1.06 }; } });
-    growToTargets(b, top, top.clone().sub(foot).normalize(), radii[radii.length - 1], g, P, rand, 0.14, 0, onTip);
+    b.addProfileTube({ points: pts, radii, colors: cols, radialSegs: far ? 6 : 12, part: 0, tipStart: 0, tipEnd: 0.12,
+      barkDisplacement: far ? null : (k, a) => { const w = Math.sin(a * 6 + k * 1.7) * Math.cos(a * 2.6 - k * 0.8); return { dr: w * 0.02, shade: w < -0.35 ? 0.78 : 1.06 }; } });
+    if (rand() < 0.6) hangRoots(elbow.clone().addScaledVector(lean, rx * 0.2).add(V3(0, H * 0.04, 0)), H * 0.22);
+    // limbs to the clumps: grown to the clump centres, so every clump sits on a visible limb
+    growToTargets(b, top, top.clone().sub(elbow).normalize(), radii[radii.length - 1], g.map((L) => L.c), P, rand, 0.12, 0, (t, d, tip) => clump(lobeOf.get(t), tip));
   });
 }
 
@@ -1191,7 +1232,7 @@ function buildSpeciesGeometry(plant) {
 
   if (plant.archetype === 'kowhaiTree' || plant.archetype === 'pohutukawaTree') {
     // the paint studios' trees (feature natives above): a gnarled multi-stem pōhutukawa with a crimson flowering
-    // dome and visible limbs; a kōwhai in leaf with fine drooping sprays. About 17k and 10k triangles (were 190k / 80k).
+    // dome and visible limbs (about 67k triangles: solid foliage clumps, r1 12 Dec 2026); a kōwhai in leaf with fine drooping sprays (about 10k).
     extras.useBarkTex = true; extras.canopy = true;
     if (plant.archetype === 'pohutukawaTree') buildPohutukawa(b, H, W, rand, 0);
     else buildKowhai(b, H, W, rand, 0);

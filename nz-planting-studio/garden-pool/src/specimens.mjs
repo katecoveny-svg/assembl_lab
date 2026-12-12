@@ -15,7 +15,13 @@ export function nursery(){
     const bloom=[12,1,2].includes(state.month)?2:[3,11].includes(state.month)?1:0
     if(bloom!==flowering){clear();flowering=bloom}
   }
-  function specimen(p,i,month){
+  // Derive variation from the stem location. Erasing one shrub must not
+  // change every other crown or turn the whole border through an angle.
+  function seed(p){
+    return Math.abs(Math.imul(Math.round(p.x*1000),73856093)^Math.imul(Math.round(p.z*1000),19349663))%997
+  }
+  function specimen(p,month){
+    const i=seed(p)
     const variant=i%(p.type==='Pōhutukawa'?2:5),key=p.type+variant
     if(!stock.has(key))stock.set(key,plant(p.type,variant+12,7,month))
     return key
@@ -24,9 +30,9 @@ export function nursery(){
   async function prepare(state){
     season(state)
     let start=performance.now()
-    for(const [i,p] of state.items.entries()){
+    for(const p of state.items){
       if(!species.includes(p.type))continue
-      specimen(p,i,state.month)
+      specimen(p,state.month)
       if(performance.now()-start>10){
         await new Promise(resolve=>setTimeout(resolve,0))
         start=performance.now()
@@ -36,11 +42,11 @@ export function nursery(){
   function fill(group,state){
     season(state)
     const batches=new Map()
-    for(const [i,p] of state.items.entries()){
+    for(const p of state.items){
       if(!species.includes(p.type))continue
-      const key=specimen(p,i,state.month)
+      const key=specimen(p,state.month)
       if(!batches.has(key))batches.set(key,[])
-      batches.get(key).push({...p,i})
+      batches.get(key).push({...p,i:seed(p)})
     }
     const dummy=new T.Object3D()
     for(const [key,list] of batches){

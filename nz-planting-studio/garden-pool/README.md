@@ -25,3 +25,11 @@ The opening view looks across the Marlborough rock daisies towards a white pavil
 The deck by the house and the two pool end decks have separate measured footprints. Each end uses the editable board count and a 126 mm pitch including a 4 mm gap. Furniture, accessories, boundary walls, the planter and paths between the pool and deck are outside the estimate. Shrubs are positioned by stem. Canopies can overlap. The camera clearance model uses approximate plant envelopes.
 
 For review, check Garden, Pool, Plan and Deck at desktop and phone sizes. Drag across the daisy bed, resize the pool, compare the shelf with an oval, change the month and undo. Verify the live status, water motion, reduced motion and touch interaction on a WebGL 2 device. The portrait frame alone cannot establish mobile performance.
+
+### Plant detail
+
+Specimen variation is derived from the stem location, so deleting the first item leaves the appearance of the rest of the garden intact. Ground contact shade is a generated mask built from the same stems and age. The geometry is an interpretation, including the daisy heads which are enlarged for visibility. Botanical references for form, without copied imagery, are the NZ Plant Conservation Network profiles for [kōhūhū](https://www.nzpcn.org.nz/flora/species/pittosporum-tenuifolium/) and [Marlborough rock daisy](https://www.nzpcn.org.nz/flora/species/shawia-insignis/).
+
+### Lighting and planting pass
+
+Three.js r187 (MIT). shared/garden/coast.mjs supplies a generated, prefiltered sky environment, instanced ridgeline vegetation and seeded grass. Use outdoors once per scene, and dispose the environment on teardown. Bush geometry belongs to its group. Seasonal plant buffers belong to the nursery. The short grass is illustrative ground cover and is excluded from the plant count. Tree leaves use a backlighting approximation. Water uses the Reflector camera and texture matrix, an analytic basin, animated wave normals and simulated caustic bands. The preview stills in views predate this pass.

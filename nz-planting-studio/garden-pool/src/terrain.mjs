@@ -1,3 +1,4 @@
+import {bush,verge} from '../../../shared/garden/coast.mjs'
 import {boardPitch,endDeck} from './model.mjs'
 import * as T from 'three'
 import {random} from '../../../shared/garden/random.mjs'
@@ -21,30 +22,15 @@ export function terrain(s,{box,add,finish}){
   }
   // Rolling, illustrative backdrop beyond the garden boundary.
   // Silhouettes below the ridge line, outside the costed garden.
-  const positions=[],normals=[],colours=[]
-  for(let i=0;i<210;i++){
-    const x=-15-rand()*6,z=rand()*37-14
-    const r=.46+1.32*rand(),high=rand()*1.24-.02
-    const col=new T.Color([0x365f38,0x829644,0x3f6933,0x315439,0x547948][i%5])
-    for(let j=0;j<170;j++){
-      const a=rand()*6.283,t=rand()*1.51
-      const u=Math.cos(a)*Math.sin(t),v=Math.cos(t),w=Math.sin(a)*Math.sin(t)
-      const centre=new T.Vector3(x+u*r,(high+r)*v,z+w*r)
-      const spread=.058+rand()*.084
-      const colour=col.clone().multiplyScalar(.45+.58*v+rand()*.31)
-      for(let k=0;k<3;k++){
-        const theta=2.094*k+a
-        positions.push(centre.x+spread*(rand()-.5),centre.y+spread*Math.sin(theta),centre.z+spread*Math.cos(theta))
-        normals.push(u,v,w)
-        colours.push(colour.r,colour.g,colour.b)
-      }
-    }
-  }
-  const g=new T.BufferGeometry()
-  g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
-  g.setAttribute('normal',new T.Float32BufferAttribute(normals,3))
-  g.setAttribute('color',new T.Float32BufferAttribute(colours,3))
-  add(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}),0,0,0).castShadow=false
+  const belt=[]
+  for(let i=0;i<16;i++)belt.push([-13-rand()*6,-.58,-11+i*1.93,2+rand()*1.44,1.31+rand()*2.58])
+  for(let i=0;i<9;i++)belt.push([-10+i*2.54,-.45,11+rand()*3,2.74,1.6+rand()*2.8])
+  bush(add,belt)
+  const bare=s.items.filter(p=>['Pond','Gravel','Paving','Moss'].includes(p.type))
+  verge(add,[[-7.8,5.4,1.94,4.7],[-7.8,-4.41,-4.15,1.94]],.003,(x,z)=>
+    (Math.abs(x-s.x)<half+.26+s.endBoards*boardPitch&&Math.abs(z-s.z)<depth+.26)||
+    (Math.abs(x)<s.house/2+.1&&z< -5+s.deck+.05)||
+    bare.some(p=>Math.abs(x-p.x)<.28&&Math.abs(z-p.z)<.28))
   for(let j=0;j<3;j++){
     const g=new T.PlaneGeometry(95,16,160,20)
     const p=g.attributes.position
