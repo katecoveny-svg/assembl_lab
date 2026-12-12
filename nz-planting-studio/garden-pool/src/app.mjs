@@ -1,6 +1,6 @@
 import {plan} from './plan.mjs'
 import {garden} from './scene.mjs'
-import {initial,fit,measures,brushes,species} from './model.mjs'
+import {conflict,initial,fit,measures,brushes,species} from './model.mjs'
 const el=id=>document.getElementById(id)
 const canvas=document.querySelector('canvas')
 const undo=[],redo=[]
@@ -25,6 +25,7 @@ function choices(parent,list,value,onPick){
 }
 function update(next,draw=true){
   if(!fit(next)){say('Move the pool clear of the deck and inside the garden.');return false}
+  if(next.items.some(p=>conflict(next,p))){say('This overlaps planting or paving. Clear the area in Plan first.');return false}
   undo.push(state)
   if(undo.length>60)undo.shift()
   redo.length=0
@@ -66,7 +67,9 @@ function field(name,value,limits,change){
   input.value=value
   input.onchange=()=>{
     if(!input.checkValidity()){input.reportValidity();input.value=value;return}
+    const index=[...tools.querySelectorAll('input,select')].indexOf(input)
     if(change(numeric&&input.value!==''?Number(input.value):input.value)===false)input.value=value
+    else tools.querySelectorAll('input,select')[index]?.focus({preventScroll:true})
   }
   label.append(input)
   tools.append(label)
@@ -146,7 +149,7 @@ function paint(x,z){
       const tile=!species.includes(type)
       const px=tile?Math.round(x*2)/2:x+i*.48,pz=tile?Math.round(z*2)/2:z
       if(Math.abs(px)>8||pz>6||pz< -5+state.deck||
-        (Math.abs(px-state.x)<=state.length/2+.18&&Math.abs(pz-state.z)<=state.width/2+.18)){
+        conflict(state,{x:px,z:pz})){
         say('Choose open ground outside the pool and deck.');return
       }
       if(tile)items=items.filter(p=>p.x!==px||p.z!==pz||species.includes(p.type))

@@ -56,3 +56,14 @@ export function measures(s) {
 export function fit(s) {
   return Math.abs(s.x)+s.length/2<=8 && s.z-s.width/2>=-5+s.deck && s.z+s.width/2<=6
 }
+
+// Keep the design intact when moving a pool. Flag occupied planting positions
+// for review rather than deleting them or charging for submerged planting.
+export function conflict(s,{x,z}) {
+  if(Math.abs(x)<=s.house/2 && z>=-5-s.span && z<=-5+s.deck)return true
+  const a=Math.abs(x-s.x),b=Math.abs(z-s.z)
+  const halfL=s.length/2+.19,halfW=s.width/2+.19
+  if(s.shape==='Oval')return (a/halfL)**2+(b/halfW)**2<=1
+  if(s.shape==='L'&&x>s.x+s.length*.15+.19&&z>s.z+.19)return false
+  return a<=halfL&&b<=halfW
+}

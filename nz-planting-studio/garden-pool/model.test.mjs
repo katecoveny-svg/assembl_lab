@@ -15,3 +15,10 @@ test('deck, walls and site limits follow parameters',()=>{
   assert.ok(fit(s))
   assert.ok(!fit({...s,z:-1}))
 })
+import {conflict} from './src/model.mjs'
+test('initial planting is clear and shape cut-outs remain usable',()=>{
+  const s=initial()
+  assert.equal(s.items.filter(p=>conflict(s,p)).length,0)
+  assert.equal(conflict(s,{x:3,z:1.5}),true)
+  for(const shape of ['L','Oval'])assert.equal(conflict({...s,shape},{x:3,z:1.5}),false)
+})
