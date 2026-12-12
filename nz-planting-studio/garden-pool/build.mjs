@@ -9,3 +9,6 @@ for(const file of ['index.html','review.html','views','src','THREE-LICENSE.txt']
 await cp('../../shared/garden','dist/shared/garden',{recursive:true})
 await mkdir('dist/shared/design',{recursive:true})
 await cp('../../shared/design/clip.mjs','dist/shared/design/clip.mjs')
+await cp('../../shared/design/parcel.mjs','dist/shared/design/parcel.mjs')
+await mkdir('dist/roof-solar/linz',{recursive:true})
+await cp('../../roof-solar/linz/nztm.js','dist/roof-solar/linz/nztm.js')

@@ -1,6 +1,8 @@
+import {siteView,footprints} from '../../../shared/design/parcel.mjs'
+const parcel=siteView()
 import {plan} from './plan.mjs'
 
-import {conflict,initial,fit,measures,brushes,species} from './model.mjs'
+import {outline,conflict,initial,fit,measures,brushes,species} from './model.mjs'
 const el=id=>document.getElementById(id)
 const canvas=document.querySelector('canvas')
 const undo=[],redo=[]
@@ -104,6 +106,11 @@ function render(){
   el('redo').disabled=!redo.length
   tools.replaceChildren()
   say('')
+  if(active==='Site'){
+    const s=state
+    const water=outline(s).map(([x,z])=>[x+s.x,z+s.z+5+s.span/2])
+    return parcel(footprints(s.house,s.span,s.house,s.deck,water))
+  }
   if(active==='Plant'){
     const age=document.createElement('label'),slider=document.createElement('input')
     slider.type='range'
@@ -204,7 +211,7 @@ async function launch(usePlan){
   if(!usePlan)el('loading').textContent='Concept · Drawn live in your browser. Not a photograph.'
   el('toggle').disabled=false
   choices(el('views'),views,opening,name=>scene.view(name))
-  choices(el('tabs'),['Plant','Pool','House','Costs','Compare'],active,name=>{
+  choices(el('tabs'),['Plant','Pool','House','Site','Costs','Compare'],active,name=>{
     active=name;brush='Orbit';scene.controls.enabled=true;render()
   })
   render()
