@@ -2,6 +2,7 @@ import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {cacheMirror,reflectionProgram} from '../../../shared/garden/surface.mjs'
 import {shell,section,station,strip,wing} from './model.mjs'
+import {saloonFurniture} from './saloon.mjs'
 
 export const views=['Exterior','Bow','Stern','Above','Saloon','Helm']
 const colours={'Kauri bronze':0x967255,'Deep jade':0x095351,'Pacific pearl':0xd7e3e5,Titanium:0x78868d,Midnight:0x132434,Champagne:0xf6c587,Porcelain:0xf8f6ef,'Harbour blue':0x1c415b,Graphite:0x394451,'Sea mist':0x90b7b3,Ink:0x142336,Silver:0xbec6cc,Copper:0xad6233}
@@ -310,10 +311,7 @@ export function createYacht(){
       soft(.11,1.61,side*cabin,L*.45,.23,.125,carbon,.056)
       for(let j=0;j<3;j++)soft(stern+3.41+j*.56,1.58,side*1.55,.55,.27,.82,cloth,.087)
       soft(stern+3.97,1.73,side*1.97,1.78,.64,.19,cloth,.081)
-      // Saloon joinery, stitched seating and exterior sun pads.
-      soft(-1.74,1.98,side*1.37,4.3,.44,.88,trim)
-      for(let j=0;j<4;j++)soft(-3.31+j*1.05,2.28,side*1.32,1.04,.24,.91,cloth,.108)
-      soft(-1.74,2.52,side*1.76,4.28,.78,.24,cloth,.11).rotation.x=side*.14
+      // Helm seating and exterior sun pads.
       const z=side*.8
       // Telescoping stainless pedestal, foot ring, floating shell and fluted leather.
       for(const [y,r,h,m] of [[1.58,.246,.065,carbon],[1.621,.207,.025,chrome],[1.78,.1,.32,ink],[1.996,.072,.26,chrome],[2.106,.19,.08,carbon]]){
@@ -338,28 +336,17 @@ export function createYacht(){
         soft(1.463,2.54,a,.458,.063,.107,cloth,.029)
       }
       instrument(side<0,side*.51)
-      for(let j=0;j<4;j++){
-        const x=-3.31+j*1.05
-        soft(x,2.607,side*1.625,1.037,.548,.188,cloth,.09).rotation.x=side*.19
-        line([[x-.48,2.326,side*.927],[x,2.341,side*.883],[x+.48,2.326,side*.927]],.005,trim)
-      }
-      soft(-1.74,1.659,side*1.37,4.19,.218,.74,carbon)
-      soft(-1.74,1.747,side*.973,4.14,.014,.023,warmLine)
       soft(2.68,2.053,side*.9,.82,1.014,1.76,trim)
       for(let i=0;i<12;i++)soft(2.246,2.071,side*(.055+i*.138),.059,.791,.12,trim,.018)
       soft(L*.332,1.915,side*.57,L*.124,.207,1.125,cloth,.092).rotation.z=.074
       soft(L*.282,1.99,side*.57,.5,.35,1.11,cloth,.148).rotation.z=.39
       for(const j of [-1,1])rod([L*.276,1.89,side*1.23+j*.009],[L*.39,2.045,side*1.23+j*.009],.027,chrome)
     }
-    soft(-1.8,2.35,0,2.18,.09,1.09,trim)
+    const {tableX,tableTop}=saloonFurniture({L,B,add,line,finish,trim,cloth,carbon,chrome,warmLine,fabric:s.fabric})
     const porcelain=enamel(0xe6e1d3)
     const accent=finish(s.fabric==='Marine'?0xe1d7c3:0x436a7c)
     const lum=new T.MeshBasicMaterial({color:0xffeed7})
     for(const side of [-1,1]){
-      for(const x of [-3.28,-.3]){
-        soft(x,2.64,side*1.45,.58,.54,.23,accent,.11).rotation.set(side*.29,side*.25,.18)
-      }
-      soft(-1.75,2.17,side*1.32,4.22,.04,.953,white)
       if(!s.cut&&s.style!=='Open express'){
         for(const x of [-3.9,-2.3,-.7,.9,1.8]){
           add(new T.CylinderGeometry(.075,.075,.015,20),lum,x,3.37,side*1.24)
@@ -376,14 +363,14 @@ export function createYacht(){
         root.add(light)
       }
     }
-    for(const x of [-2.41,-2.07]){
-      add(new T.CylinderGeometry(.095,.072,.13,32),porcelain,x,2.46,.16)
-      add(new T.CylinderGeometry(.082,.082,.002,32),ink,x,2.526,.16)
-      add(new T.TorusGeometry(.044,.01,8,28),porcelain,x+.093,2.46,.16)
+    for(const x of [tableX-.48,tableX-.18]){
+      const y=tableTop+.065
+      add(new T.CylinderGeometry(.095,.072,.13,32),porcelain,x,y,.13)
+      add(new T.CylinderGeometry(.082,.082,.002,32),ink,x,y+.066,.13)
+      add(new T.TorusGeometry(.044,.01,8,28),porcelain,x+.093,y,.13)
     }
-    soft(-1.37,2.42,-.085,.51,.042,.34,accent).rotation.y=.26
-    soft(-1.37,2.418,-.085,.50,.032,.35,white).rotation.y=.26
-    for(const x of [-2.58,-1.02])rod([x,1.74,0],[x,2.34,0],.082,alloy)
+    soft(tableX+.295,tableTop+.025,-.065,.37,.041,.265,accent).rotation.y=.26
+    soft(tableX+.295,tableTop+.012,-.065,.369,.024,.264,white).rotation.y=.26
     soft(2.7,2.14,0,1,.78,3.55,trim)
     soft(2.147,2.44,0,.094,.032,3.502,warmLine)
     soft(2.145,2.492,0,.124,.078,3.548,trim)
@@ -460,7 +447,7 @@ export function createYacht(){
         case 'Bow':return [[L*.65,3.45,1.15],[1,2.26,0],phone?69:50]
         case 'Stern':return [[stern-7.75*zoom,4.26*zoom,4.2],[stern+3,2,0],49]
         case 'Above':return phone?[[-1,25*k,0],[0,0,0],57]:[[0,16*q,2],[0,0,0],54]
-        case 'Saloon':return [[rear-.34,2.956,.64],[-1.28,2.465,-.16],phone?78:59]
+        case 'Saloon':return [[rear-.42,2.92,.43],[-1.53*k,2.17,-.20],phone?73:58]
         case 'Helm':return [[1.19,3.033,-.051],[2.54,2.674,.215],phone?79:61]
         default:return phone?[[22*k,7.9,8.42*k],[2,1.66,0],54]:[[13*q,4.69*q,16.33*q],[.82,1.37,0],34]
       }
