@@ -7,18 +7,27 @@
     <meta name="description" content="Drop a plan PDF, plan model, IFC or GLB and get a furnished, finished three.js r187 twin to render: live WebGPU view, path-traced stills, fly-through video and downloads." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <script>
+      const query=new URL(location.href)
+      if((!query.search||query.search==='?hero=1')&&!query.hash){
+        query.searchParams.set('example','1')
+        history.replaceState(null,'',query)
+      }
+    </script>
     <script type="module" crossorigin src="./assets/twin-AVUBZyAj.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/twin-ioCWeajc.css">
     <link rel="stylesheet" href="/plan-studio/twins/css/twin-fixes.css?v=1">
+    <link rel="stylesheet" href="./src/review.css">
+    <script type="module" src="./src/review.mjs"></script>
   </head>
   <body data-project="plan">
     <a class="skip" href="#panel">Skip to the twin controls</a>
     <header>
-      <div class="brand"><span class="word">assembl.</span><span class="kick mono" id="kicker">plan to twin</span></div>
+      <div class="brand"><a class="word" href="/">assembl</a><span class="kick mono" id="kicker">plan to twin</span></div>
       <h1 id="title">Your plan, as a twin</h1>
       <div class="chips" id="chips"><span class="chip" id="renderer">starting renderer…</span></div>
       <a class="pill" href="/plan-studio/library/" style="text-decoration:none;display:inline-flex;align-items:center" title="Every library piece in 3D, with sizes, sources, rights and downloads">Design inventory</a>
-      <button class="pill ghost" id="panelToggle" aria-label="Show or hide the panel">Panel</button>
+      <button class="pill ghost" id="panelToggle" aria-label="Show or hide the panel">Review</button>
     </header>
     <main>
       <div class="stage">
@@ -30,6 +39,10 @@
         <p id="status" class="status mono" role="status" aria-live="polite"></p>
       </div>
       <nav class="panel" id="panel" aria-label="Twin controls">
+        <section id="review" class="card" aria-label="Review model evidence">
+          <h3>Check the model</h3>
+          <p role="status">Open a plan to review its dimensions and sources.</p>
+        </section>
         <section class="card"><h3>Layers</h3><div id="layers"></div></section>
         <section class="card">
           <h3>Sun</h3>
@@ -82,7 +95,9 @@
         <section class="card"><h3>Sources and limits</h3><ul id="sources" class="small"></ul></section>
       </nav>
     </main>
+    <footer id="truth" hidden>Concept · Drawn live in your browser. Not a photograph.</footer>
   <script src="/lab/navigation.js" defer></script>    <script src="/plan-studio/twins/services/drop-link.js?v=1" defer></script>
   <script type="module" src="./linz-context.mjs"></script>
   </body>
 </html>
+

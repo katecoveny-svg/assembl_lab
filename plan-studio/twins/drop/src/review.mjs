@@ -1,0 +1,150 @@
+import {collect,compare,report} from './evidence.mjs'
+const panel=document.getElementById('review')
+function node(parent,tag,label=''){
+  const n=document.createElement(tag)
+  n.textContent=label
+  parent.append(n)
+  return n
+}
+function action(parent,name,fn){
+  const b=node(parent,'button',name)
+  b.type='button'
+  b.onclick=fn
+  return b
+}
+function field(parent,name,options){
+  const label=node(parent,'label',name)
+  const n=node(label,options?'select':'input')
+  if(options)for(const v of options)n.add(new Option(v))
+  return n
+}
+
+// Work only with the current scene. Never read a prior upload from storage.
+function locate(app,object){
+  const camera=app.camera,c=app.controls
+  object.updateWorldMatrix(true,true)
+  const lo=camera.position.clone().setScalar(Infinity),hi=lo.clone().setScalar(-Infinity)
+  object.traverse(child=>{
+    const g=child.geometry
+    if(!g||child.isInstancedMesh)return
+    if(!g.boundingBox)g.computeBoundingBox()
+    const bounds=g.boundingBox.clone().applyMatrix4(child.matrixWorld)
+    lo.min(bounds.min)
+    hi.max(bounds.max)
+  })
+  const diagonal=hi.distanceTo(lo)
+  if(!Number.isFinite(diagonal))return false
+  const centre=lo.lerp(hi,.5)
+  const offset=camera.position.clone().sub(c.target)
+  offset.setLength(Math.max(2,diagonal*1.35/Math.min(1,camera.aspect)))
+  camera.position.copy(centre).add(offset)
+  c.target.copy(centre)
+  c.update()
+  return true
+}
+let current
+function mount(app){
+  const rows=collect(app.modelRoot)
+  if(!rows.length)return
+  current=app.built
+  panel.replaceChildren()
+  document.getElementById('truth').hidden=false
+  node(panel,'h3','Check the model')
+  const progress=node(panel,'p')
+  progress.setAttribute('aria-live','polite')
+  const scale=node(panel,'details')
+  node(scale,'summary','1 · Compare a known length')
+  node(scale,'p','Use the same two points on the drawing and model. Enter both in millimetres.')
+  const inputs=['Drawing · mm','Model · mm'].map(label=>{
+    const f=field(scale,label)
+    f.type='number'
+    f.min='.01'
+    f.step='any'
+    return f
+  })
+  const result=node(scale,'output')
+  let comparison=null
+  for(const f of inputs)f.oninput=()=>{
+    comparison=compare(...inputs.map(i=>i.valueAsNumber))
+    result.textContent=comparison?'Model minus drawing '+Number(comparison.difference.toFixed(3))+' mm. Drawing / model '+comparison.ratio.toFixed(5)+'. Geometry unchanged.':'Enter two positive lengths.'
+    count()
+  }
+  const inspect=node(panel,'details')
+  inspect.open=true
+  node(inspect,'summary','2 · Review source confidence')
+  const filters=['All sources',...new Set(rows.map(r=>r.group))]
+  const filter=field(inspect,'Evidence',filters)
+  const only=node(inspect,'label','Hide checked items ')
+  const hide=node(only,'input')
+  hide.type='checkbox'
+  const item=field(inspect,'Part',[])
+  const body=node(inspect,'div')
+  const download=node(panel,'details')
+  node(download,'summary','3 · Download a review')
+  node(download,'p','Notes last until reload. The local JSON report includes notes and source tags. Leave private details out of notes.')
+  action(download,'Download JSON',()=>{
+    const url=URL.createObjectURL(new Blob([JSON.stringify(report(rows,comparison),null,2)],{type:'application/json'}))
+    const a=node(download,'a')
+    a.href=url
+    a.download='twin-review.json'
+    a.click()
+    a.remove()
+    setTimeout(()=>URL.revokeObjectURL(url),1000)
+  })
+  function count(){
+    const n=status=>rows.filter(r=>r.decision===status).length
+    progress.textContent=rows.length+' labelled parts · '+n('Open')+' open · '+n('Question')+' questioned · '+n('Checked')+' checked. '+(comparison?'One length compared.':'Scale unchecked.')
+  }
+  let shown=[]
+  function list(){
+    shown=rows.filter(r=>(filter.value===filters[0]||filter.value===r.group)&&(!hide.checked||r.decision!=='Checked'))
+    item.replaceChildren()
+    for(const r of shown)item.add(new Option(r.id+' · '+r.name+' · '+r.decision,r.id))
+    display()
+  }
+  function display(){
+    body.replaceChildren()
+    const r=shown[item.selectedIndex]
+    if(!r){node(body,'p','No parts match these filters.');return}
+    node(body,'strong',r.group)
+    node(body,'p',r.kind+' · '+r.source)
+    node(body,'p',r.help)
+    const status=node(body,'output')
+    action(body,'Locate in 3D',()=>{
+      status.textContent=locate(app,r.object)?'Camera centred. Check visible layers.':'No separate bounds available.'
+    })
+    const note=field(body,'Review note')
+    note.value=r.note
+    note.oninput=()=>r.note=note.value
+    const decision=field(body,'My check',['Open','Question','Checked'])
+    decision.value=r.decision
+    decision.onchange=()=>{
+      r.decision=decision.value
+      item.selectedOptions[0].textContent=r.id+' · '+r.name+' · '+r.decision
+      count()
+      if(hide.checked&&r.decision==='Checked'){list();item.focus()}
+    }
+    action(body,'Next open part',()=>{
+      const start=item.selectedIndex
+      for(let j=1;j<=shown.length;j++){
+        const i=(start+j)%shown.length
+        if(shown[i].decision==='Open'&&i!==start){item.selectedIndex=i;display();item.focus();return}
+      }
+      status.textContent='No other open parts in this list.'
+    })
+  }
+  filter.onchange=hide.onchange=list
+  item.onchange=display
+  list()
+  count()
+}
+function sync(){
+  const app=window.__twin
+  if(document.hidden||!app?.built||current===app.built||!app.modelRoot?.children.length)return
+  mount(app)
+}
+let timer
+function start(){clearInterval(timer);sync();timer=setInterval(sync,900)}
+addEventListener('pagehide',()=>clearInterval(timer))
+addEventListener('pageshow',start)
+start()
