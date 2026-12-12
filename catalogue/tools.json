@@ -56,7 +56,7 @@
    "title": "Garden and pool studio",
    "promise": "Plant a native garden around a pond and pool, grow it twelve years and walk the seasons.",
    "group": "landscape",
-   "url": "/nz-planting-studio/assembl-aotearoa-garden-sandbox-v3.html?hero=1",
+   "url": "/nz-planting-studio/assembl-aotearoa-garden-sandbox-v3.html",
    "also": [
     {
      "label": "Paint a garden onto a site",
@@ -65,10 +65,6 @@
     {
      "label": "House, pool and garden",
      "url": "/nz-planting-studio/paint-studio.html?studio=combined"
-    },
-    {
-     "label": "Pool configurator",
-     "url": "/nz-planting-studio/assembl-pool-configurator.html"
     }
    ],
    "featured": 1,
@@ -96,6 +92,27 @@
     "webm": "/catalogue/media/garden.webm"
    },
    "alt": "Garden and pool studio, filmed in the browser"
+  },
+  {
+   "slug": "pool",
+   "title": "Pool configurator",
+   "promise": "Shape a pool, its tiles, deck, glass fence and planting, in daylight, golden hour or dusk.",
+   "group": "landscape",
+   "url": "/nz-planting-studio/assembl-pool-configurator.html",
+   "also": [],
+   "inside": "garden",
+   "scene": true,
+   "place": "tr",
+   "ink": "dark",
+   "keywords": [
+    "pool",
+    "deck",
+    "fence"
+   ],
+   "poster": "/catalogue/media/pool.webp",
+   "poster_w": 1280,
+   "poster_h": 800,
+   "alt": "Pool configurator, filmed in the browser"
   },
   {
    "slug": "house",
@@ -149,6 +166,12 @@
    "poster": "/catalogue/media/interior-lighting.webp",
    "poster_w": 1280,
    "poster_h": 800,
+   "stills": [
+    "/catalogue/media/interior-lighting.webp",
+    "/catalogue/media/interior-lighting.s1.webp",
+    "/catalogue/media/interior-lighting.s2.webp",
+    "/catalogue/media/interior-lighting.s3.webp"
+   ],
    "alt": "Waiheke pavilion lighting, filmed in the browser"
   },
   {
@@ -174,8 +197,8 @@
     "walk-through"
    ],
    "poster": "/catalogue/media/plan-drop.webp",
-   "poster_w": 960,
-   "poster_h": 600,
+   "poster_w": 1280,
+   "poster_h": 800,
    "alt": "Plan to twin, filmed in the browser"
   },
   {
@@ -396,12 +419,12 @@
   {
    "slug": "mammograms",
    "title": "Mammograms, year on year",
-   "promise": "Line up mammograms from different years and see, in 3D, where they differ.",
+   "promise": "See mammograms from 2020 to 2026 in 3D, side by side. Dense tissue glows.",
    "group": "health",
    "url": "/health/mammograms/",
    "also": [],
    "label": "nodiagnosis",
-   "place": "tl",
+   "place": "bl",
    "ink": "light",
    "keywords": [
     "mammogram",
@@ -412,6 +435,10 @@
    "poster": "/catalogue/media/mammograms.webp",
    "poster_w": 1280,
    "poster_h": 800,
+   "loop": {
+    "mp4": "/catalogue/media/mammograms.mp4",
+    "webm": "/catalogue/media/mammograms.webm"
+   },
    "alt": "Mammograms, year on year, filmed in the browser"
   },
   {

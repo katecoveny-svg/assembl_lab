@@ -79,7 +79,7 @@ or `catalogue/index.html` by hand. Brand source: `docs/assembl-brand-system.md` 
 - Status line: one mono line at the bottom-left of the scene, 11 px, muted plum on light scenes and paper on dark:
   data source and date for live data, or the truth label.
 - The "Drawn live in your browser. Not a photograph." line stays on every live 3D tool, in that status line.
-- Every tool should open on its hero state (see `hero=1` on the garden studio): a preset and a camera, nothing else.
+- Every tool should open on its hero state (the view its library scene shows): a preset and a camera, nothing else, ideally reachable by URL (for example `?hero=1`).
 
 ## 9. Data (`catalogue/tools.json`, version 2)
 

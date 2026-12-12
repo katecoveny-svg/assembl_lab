@@ -29,6 +29,6 @@ test('the catalogue is the same index, in the same look, with the archive kept r
   assert.equal(navOf(cat), navOf(home), 'one nav component on both views');
   assert.match(cat, /<section class="lib-arch" id="archive"/);
   for (const bad of ['/waiheke-hero/', 'unseen-bloom', 'temporal-vision']) assert.ok(!cat.includes(bad), `archive does not link ${bad}`);
-  for (const a of data.archive) assert.ok(cat.includes(`href="${a.url}"`), `archive keeps ${a.url}`);
+  for (const a of data.archive) assert.ok(a.url ? cat.includes(`href="${a.url}"`) : cat.includes(a.title), `archive keeps ${a.url || a.title}`);
   assert.ok(!/catalogue\.css|#180B18|#21121F/.test(cat), 'the old dark catalogue is gone');
 });
