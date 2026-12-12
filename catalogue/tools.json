@@ -54,17 +54,17 @@
   {
    "slug": "garden",
    "title": "Garden and pool studio",
-   "promise": "Paint native planting, lawn, paths and a pool around a house, and see the plant list and cost.",
+   "promise": "Plant a garden, shape the pool and price your design using your own rates.",
    "group": "landscape",
-   "url": "/nz-planting-studio/paint-studio.html?studio=combined",
+   "url": "/nz-planting-studio/garden-pool/?hero=1",
    "also": [
     {
-     "label": "Garden sandbox",
-     "url": "/nz-planting-studio/assembl-aotearoa-garden-sandbox-v3.html"
+     "label": "Planting plan",
+     "url": "/nz-planting-studio/garden-pool/?view=plan"
     },
     {
-     "label": "Paint a garden onto a site",
-     "url": "/nz-planting-studio/paint-studio.html?studio=landscape"
+     "label": "View from the deck",
+     "url": "/nz-planting-studio/garden-pool/?view=deck"
     }
    ],
    "featured": 1,
@@ -99,9 +99,9 @@
   {
    "slug": "pool",
    "title": "Pool configurator",
-   "promise": "Shape a pool, its tiles, deck, glass fence and planting, in daylight, golden hour or dusk.",
+   "promise": "Change the pool shape, size, depth and finish, then compare designs from the water.",
    "group": "landscape",
-   "url": "/nz-planting-studio/assembl-pool-configurator.html",
+   "url": "/nz-planting-studio/garden-pool/?view=pool",
    "also": [],
    "inside": "garden",
    "scene": true,
@@ -130,13 +130,17 @@
   {
    "slug": "house",
    "title": "House configurator",
-   "promise": "Change the cladding, roof, joinery and planting of a hillside house and see it in daylight.",
+   "promise": "Explore the houses, try different finishes and see the rooms in changing light.",
    "group": "architecture",
-   "url": "/architecture/nz-architecture-configurator.html",
+   "url": "/architecture/house/?hero=1",
    "also": [
     {
-     "label": "Materials",
-     "url": "/nz-planting-studio/assembl-pbr-material-lab.html"
+     "label": "Coastal house",
+     "url": "/architecture/house/?house=coastal"
+    },
+    {
+     "label": "Kitchen finishes",
+     "url": "/architecture/house/?view=kitchen"
     }
    ],
    "place": "bl",
@@ -166,9 +170,9 @@
   {
    "slug": "interior-lighting",
    "title": "Waiheke pavilion lighting",
-   "promise": "Turn the lamps on and off in a Waiheke pavilion at dusk: pendant, cove, uplights and the fire.",
+   "promise": "Adjust the island, joinery, reading lamp and hearth in the pavilion at dusk.",
    "group": "architecture",
-   "url": "/architecture/interior-lighting-studio.html",
+   "url": "/architecture/house/?house=pavilion&view=living&time=dusk",
    "also": [],
    "inside": "house",
    "scene": true,
@@ -196,7 +200,7 @@
   {
    "slug": "plan-drop",
    "title": "Plan to twin",
-   "promise": "Drop a plan, photo or 3D model and walk the house it describes on its real ground.",
+   "promise": "Drop in a plan or 3D model, review the assumptions and walk through the result.",
    "group": "architecture",
    "url": "/plan-studio/twins/drop/",
    "also": [
@@ -233,7 +237,7 @@
   {
    "slug": "roof-solar",
    "title": "Roof solar",
-   "promise": "Move the sun across a mapped roof, see where shade falls and estimate what panels would make.",
+   "promise": "Explore sun and shade across a site and compare solar estimates by month.",
    "group": "architecture",
    "url": "/roof-solar/",
    "also": [],
@@ -263,9 +267,9 @@
   {
    "slug": "yacht",
    "title": "Motor yacht configurator",
-   "promise": "Choose a motor yacht, its hull paint and decking, and watch it run on the Waitematā.",
+   "promise": "Change the hull finish, open the terraces and step inside the saloon.",
    "group": "water",
-   "url": "/architecture/yacht-configurator.html",
+   "url": "/architecture/yacht/?hero=1",
    "also": [],
    "place": "tl",
    "ink": "dark",
@@ -568,8 +572,8 @@
   },
   {
    "title": "Waiheke tent house",
-   "url": null,
-   "note": "Being rebuilt as one of the house configurator's houses"
+   "url": "/architecture/house/?hero=1",
+   "note": "Now in the house configurator"
   },
   {
    "title": "Piopiotahi Milford Sound at night",
@@ -994,7 +998,7 @@
   },
   {
    "label": "Planting studio",
-   "url": "/nz-planting-studio/"
+   "url": "/nz-planting-studio/garden-pool/"
   },
   {
    "label": "Full planting studio",
