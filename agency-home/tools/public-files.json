@@ -396,6 +396,8 @@
     "showcase/world/garden-arrival.js": "agency-home/showcase/world/garden-arrival.js",
     "showcase/world/sandbox-flora.js": "agency-home/showcase/world/sandbox-flora.js",
     "showcase/world/sky.js": "agency-home/showcase/world/sky.js",
+    "showcase/world/flora-real.js": "agency-home/showcase/world/flora-real.js",
+    "showcase/world/flora-species.js": "agency-home/showcase/world/flora-species.js",
     "matariki-sky/astro.js": "matariki-sky/astro.js",
     "matariki-sky/milkyway.js": "matariki-sky/milkyway.js",
     "matariki-sky/data/stars.json": "matariki-sky/data/stars.json",
@@ -429,6 +431,9 @@
     "pavilion/vendor/BloomNode.js": "agency-home/pavilion/vendor/BloomNode.js",
     "showcase/tex/limestone-col.webp": "agency-home/showcase/tex/limestone-col.webp",
     "showcase/tex/limestone-nrm.webp": "agency-home/showcase/tex/limestone-nrm.webp",
+    "showcase/tex/flora-atlas.webp": "agency-home/showcase/tex/flora-atlas.webp",
+    "showcase/tex/bark-col.webp": "agency-home/showcase/tex/bark-col.webp",
+    "showcase/tex/bark-nrm.webp": "agency-home/showcase/tex/bark-nrm.webp",
     "showcase/tex/mossrock-col.webp": "agency-home/showcase/tex/mossrock-col.webp"
   }
 }

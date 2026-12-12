@@ -273,8 +273,8 @@ function shareInstancePrograms(THREE) {
 async function boot() {
   const THREE = await import('/pavilion/vendor/three.webgpu.min.js');
   shareInstancePrograms(THREE);
-  const [{ createRig }, { buildCave }, { buildInlet, WL, ZC, bankHeight, bankRaw, channelW }, YF, { makeBloom }] = await Promise.all([
-    import(`./world/rig.js?v=${V}`), import(`./world/cave.js?v=${V}`), import(`./world/inlet.js?v=${V}`), import(`./world/yacht-finish.js?v=${V}`), import(`./world/garden-bloom.js?v=${V}`)]);
+  const [{ createRig }, { buildCave }, { buildInlet, WL, ZC, bankHeight, bankRaw, channelW }, YF, { makeBloom }, { createFlora }] = await Promise.all([
+    import(`./world/rig.js?v=${V}`), import(`./world/cave.js?v=${V}`), import(`./world/inlet.js?v=${V}`), import(`./world/yacht-finish.js?v=${V}`), import(`./world/garden-bloom.js?v=${V}`), import(`./world/flora-real.js?v=${V}`)]);
   const GA = await import(`./world/garden-arrival.js?v=${V}`);
 
   const canvas = $('world');
@@ -438,7 +438,7 @@ async function boot() {
   // ---- the house world (hero/scene.js through house-kit.js), built while the visitor is in the cave
   const houseRoot = new THREE.Group(); houseRoot.name = 'house-world'; houseRoot.visible = false; scene.add(houseRoot);
   const arrivalMeshes = [];
-  let H = null, houseUpdate = null, bloom = null, houseState = 'idle', dome = null;
+  let H = null, houseUpdate = null, bloom = null, houseState = 'idle', dome = null, flora = null;
   // the house is built in chunks: between its sections the browser gets the main thread back (the cave keeps drawing)
   const sections = (window.__houseSections = []);
   let secT = 0, secLabel = 'start', revealed = false;
@@ -522,6 +522,7 @@ async function boot() {
       if (dirty) o.instanceMatrix.needsUpdate = true;
     });
     stats.corridorCut = cut;
+    if (flora) stats.floraCut = flora.clearCorridor(eye, M);
   }
   async function loadHouse() {
     if (houseState !== 'idle') return; houseState = 'loading';
@@ -541,12 +542,19 @@ async function boot() {
     houseRoot.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.type === 'SphereGeometry' && o.geometry.parameters.radius === 340) dome = o; });
     if (dome) dome.renderOrder = -10;
     await yieldTo('bank planting'); plantBanks();
+    // the real planting (world/flora-real.js) takes these species over from the house scene's planting engine
+    await yieldTo('real planting');
+    flora = createFlora({ rig, low: LOW });
+    stats.floraPlants = flora.takeOver(H.planting, ['pohutukawa']);
+    H.planting.syncInstances();
+    if (CAPTURE) window.__realTrees = flora;
     await yieldTo('garden arrival planting');
     stats.arrival = GA.plantArrival({ group: H.gardenGroup, groundFn: H.groundHeight, rig, low: LOW });
     H.gardenGroup.traverse((o) => { if (o.isInstancedMesh && /^sandbox-/.test(o.name)) arrivalMeshes.push(o); });
     await yieldTo('camera corridor'); clearCorridor();
     await yieldTo('planting budget');
     bloom = await makeBloom(H.gardenGroup, { width: 7, inGarden: (x, z) => z < 27.5, low: true, yieldTo });
+    H.gardenGroup.add(flora.group); flora.shadowsFrom(scene);   // after the bloom is set up: these plants keep their own levels of detail
     // Skip compileAsync: on WebGL2 (forceWebGL: true) it runs synchronously on the main thread and stalls scroll
     await yieldTo('done');
     houseState = 'ready';
@@ -879,6 +887,7 @@ async function boot() {
       H.yacht.root.visible = p > (bgDone ? 0.04 : 0.176);
       if (houseUpdate) houseUpdate();
       bloom.update((LOW ? bloomFrontLow : bloomFront)(p), camera);
+      flora.update({ camera, dt, front: (LOW ? bloomFrontLow : bloomFront)(p) });
       if (LOW && p > 0.47 && p < 0.83) for (const m of arrivalMeshes) m.visible = false;
       if (p > 0.45) H.ensureAquariumLoaded();
       if (p > 0.48) H.ensureFranklinLoaded();
