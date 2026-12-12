@@ -254,6 +254,32 @@ export function shell(m: Measures, d: ShellDef): Shell {
     rv: lerp(s5.rv, s7.rv, 0.55) * pinch,
   };
 
+  // --- nape bridge: one line from the mantle to the back of the head -------------------------
+  // The template's skin has a thin neck sunk between the head and the shoulders. On a hummingbird
+  // long fluffed feathers hide it; on these birds the feathers lie close, so the shoulders stood
+  // up as a hump behind a notch at the nape (Kate, 12 Dec: "a funny hump back", on every bird).
+  // A perched bird's outline runs straight from the mantle to the hindcrown, so the back radii of
+  // the shoulder and neck sections are set to reach that line. Belly side and width are untouched.
+  {
+    const up = (q: Section) => ({ z: -Math.sin(q.a * DEG), y: Math.cos(q.a * DEG) });
+    const dorsal = (q: Section) => {
+      const n = up(q);
+      return { z: q.z + n.z * q.rd, y: q.y + n.y * q.rd };
+    };
+    const A = dorsal(out[4]);
+    const B = dorsal(out[7]);
+    const ab = { z: B.z - A.z, y: B.y - A.y };
+    for (const i of [5, 6]) {
+      const q = out[i];
+      const n = up(q);
+      const den = n.z * ab.y - n.y * ab.z;
+      if (Math.abs(den) < 1e-6) continue;
+      const r = ((A.z - q.z) * ab.y - (A.y - q.y) * ab.z) / den;
+      // never thinner than a quarter of what it was: a guard for a head set far from the body
+      if (r > 0.25 * q.rd) out[i] = { ...q, rd: r };
+    }
+  }
+
   // --- seat it: the heel under the belly feathers, the belly over the feet --------------------
   const Th = m.tarsus * k;
   const heelY = Th * Math.cos(d.heel * DEG);

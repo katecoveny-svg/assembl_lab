@@ -34,6 +34,15 @@ anyone who knows the bird, and Kate rejects it on sight. So:
    when calm. Both are now small (0.06 rad, 0.012). Check the shape in the pose visitors actually
    see (the live page after a few seconds), not only in a test harness.
 
+5. **One line from the mantle to the back of the head.** Under the feathers the template has a thin
+   neck sunk between the head and the shoulders. With close-lying feathers the shoulders then stand
+   up as a hump behind a notch at the nape (Kate, 12 Dec: "a funny hump back", on every bird). The
+   shell builder now sets the back radii of the shoulder and neck sections so the outline runs
+   straight from the mantle to the hindcrown (`nape bridge` in `engine/nz/shell.ts`). Check it with
+   `python3 -I scripts/back_line.py <dir> <birds>` on the shape harness's side silhouettes: it draws
+   the tail-tip to crown line on each bird and reports the nape notch. Look at the sheet; the back
+   should meet the head in one smooth line.
+
 ## 2. Proportion check (do this for every new species, and after any shape change)
 
 Measure the model and several side-on photographs with *the same landmarks*, and write both down.
