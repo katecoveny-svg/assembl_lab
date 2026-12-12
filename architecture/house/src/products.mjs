@@ -6,13 +6,17 @@ export const boards={
   'Eva-Last Tiger Cove':{code:'381394',price:105,width:.135,length:5.4,thickness:.025,colour:'#a07a5d',supplier:'Mitre 10',url:decking,description:'I Series · Tiger Cove · grooved'},
   'TimberTech Slate Gray':{code:'386343',price:215,width:.184,length:6,thickness:.025,colour:'#aeaead',supplier:'Mitre 10',url:decking,description:'AZEK Advanced PVC · Slate Gray · solid shoulder'}
 }
+export const pendants={
+  'Nebula brass':{code:'77113',price:1695,supplier:'Lightingplus',url:'https://www.lightingplus.co.nz/clearance/lighting/pendants/nebula-led-8-lt-60-w-brass-pendant-3000-k',description:'Nebula · eight lights · brass · 3000 K'}
+}
+export const hasIsland=s=>['Coastal house','Waiheke Pavilion'].includes(s.type)
 export const mixers={
   'Heirloom 101':{code:'T101KM',price:251.78,supplier:'Heirloom',url:'https://heirloom.co.nz/product/101-series-kitchen-mixer',description:'101 Series · chrome · 207 mm spout'},
   'Elementi Neo Black':{code:'350902',price:429,supplier:'Mitre 10',url:'https://www.mitre10.co.nz/shop/elementi-neo-kitchen-mixer-black/p/350902',description:'Neo · black · RRP'}
 }
 export const rate=p=>Math.round(p.price*100/1.15)/100
 export function choose(s,key,value){
-  const item=(key==='board'?boards:mixers)[value]
+  const item=(key==='board'?boards:key==='pendant'?pendants:mixers)[value]
   const rates={...s.rates}
   if(item&&!(item.code in rates))rates[item.code]=rate(item)
   return {[key]:value,rates}
@@ -31,7 +35,7 @@ export function takeoff(s,width,choice=s.board){
 }
 export function selected(s,width){
   const deck=takeoff(s,width)
-  return [...(deck?[[deck.item,deck.order,'boards']]:[]),...(mixers[s.mixer]?[[mixers[s.mixer],1,'each']]:[])]
+  return [...(deck?[[deck.item,deck.order,'boards']]:[]),...(mixers[s.mixer]?[[mixers[s.mixer],1,'each']]:[]),...(hasIsland(s)&&pendants[s.pendant]?[[pendants[s.pendant],1,'each']]:[])]
 }
 export function priceRows(s,width){
   return selected(s,width).map(([p,q,u])=>[p.code,p.description+' · '+p.code,u,q])
@@ -60,6 +64,7 @@ export function specifyPanel(s,width,{field,note,action,update,view}){
     }
   }
   field('mixer','Sink mixer',['Concept',...Object.keys(mixers)],mixer=>{update(choose(s,'mixer',mixer));view('Kitchen')})
+  if(hasIsland(s))field('pendant','Island pendant',['Linear',...Object.keys(pendants)],value=>{update(choose(s,'pendant',value));view('Kitchen')})
   for(const [p,q] of selected(s,width)){
     const cost=s.rates[p.code]
     note(p.description+' · '+p.code+' · NZ$'+p.price.toFixed(2)+' incl GST per item. Checked '+checked+'.')
@@ -85,7 +90,7 @@ export function specifyPanel(s,width,{field,note,action,update,view}){
 }
 
 export function productLink(s,query){
-  for(const [key,list] of [['board',boards],['mixer',mixers]]){
+  for(const [key,list] of [['board',boards],['mixer',mixers],['pendant',pendants]]){
     const entry=Object.entries(list).find(([,p])=>p.code===query.get(key))
     if(entry)Object.assign(s,choose(s,key,entry[0]))
   }

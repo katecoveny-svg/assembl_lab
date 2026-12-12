@@ -264,12 +264,35 @@ export function createHouse(){
       root.add(lamp)
       return new T.MeshStandardMaterial({color:0xeae0c5,emissive:colour,emissiveIntensity:intensity*2})
     }
+    // Indirect light is approximated with local fills. These aren't photometric files.
+    const fill=(x,y,z,intensity,range)=>root.add(new T.PointLight(0xffc185,intensity,range,1.65).translateX(x).translateY(y).translateZ(z))
+    for(const sign of [-1,1]){
+      fill(kitchen+sign*.87,2.50,-d+.62,s.cove*2.7,3.4)
+      fill(living+sign*1.18,.32,-d+.58,s.uplights*3.4,4)
+    }
+    if(s.pendant==='Nebula brass'){
+      // One assembly, eight opal globes. Published envelope 1275 x 645 x 400 mm.
+      const y=Math.max(2.08,h-.133-2.05)
+      const alloy=new T.MeshStandardMaterial({color:0xc59c5f,roughness:.27,metalness:.8})
+      const opal=new T.MeshPhysicalMaterial({color:0xf8f7ef,roughness:.21,clearcoat:.42,emissive:0xffd6a2,emissiveIntensity:lights[0]*2.4})
+      const ceiling=h-.12
+      add(new T.CylinderGeometry(.1,.1,.04,64),alloy,kitchen,ceiling-.02,z)
+      rod([kitchen,ceiling-.04,z],[kitchen,y,z],.009,alloy)
+      rod([kitchen-.492,y,z],[kitchen+.492,y,z],.0135,alloy)
+      for(const [dx,dy,dz,r] of [[-.5375,.10,.04,.1],[-.43,-.09,-.19,.065],[-.28,-.10,.207,.1],[-.084,.1,-.2225,.1],[.107,.084,.2575,.065],[.242,-.10,-.19,.1],[.413,.10,.094,.065],[.5375,-.09,.03,.1]]){
+        const centre=[kitchen+dx,y+dy,z+dz]
+        rod([kitchen+dx*.87,y,z],centre,.009,alloy)
+        add(new T.SphereGeometry(r,40,28),opal,...centre).castShadow=false
+      }
+      for(const sign of [-1,1])fill(kitchen+sign*.39,y-.09,z,2.38*lights[0],5.5)
+    }else{
     const pendant=zone(0,kitchen,1.91,z,0xffce8a)
     box(kitchen,2.03,z,len*.78,.065,.075,brass)
     box(kitchen,1.993,z,len*.76,.015,.068,pendant)
     for(const sign of [-1,1]){
       const x=kitchen+sign*len*.33
       rod([x,2.04,z],[x,h,z],.007,charcoal)
+    }
     }
     box(kitchen,1.59,-d+.43,len,.03,.048,zone(1,kitchen,1.45,-d+.67,0xffcc83))
     const lx=living-seat*.5-.2

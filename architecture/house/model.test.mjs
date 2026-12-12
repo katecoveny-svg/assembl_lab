@@ -106,3 +106,12 @@ test('the last decking course has positive width even when an edge lands in a ga
     assert.ok(last>0&&last<=t.item.width+t.gap+1e-9)
   }
 })
+
+test('eight shades are ordered as one pendant only in the two island kitchens',()=>{
+  const s=productLink({...initial(),type:'Coastal house'},new URLSearchParams('pendant=77113'))
+  assert.equal(s.pendant,'Nebula brass')
+  assert.equal(measures(s).filter(a=>a[0]==='77113').length,1)
+  assert.match(specification(s,14),/"77113","each","1","1695"/)
+  assert.doesNotMatch(specification({...s,type:'Waiheke Tent House'},8),/77113/)
+  assert.doesNotMatch(specification({...s,pendant:'Linear'},14),/77113/)
+})

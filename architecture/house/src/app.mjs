@@ -1,12 +1,15 @@
-import {specifyPanel,productLink} from './products.mjs'
+import {siteView,footprints} from '../../../shared/design/parcel.mjs'
+const parcel=siteView()
+import {specifyPanel,productLink,pendants,choose} from './products.mjs'
 import {run} from '../../../shared/design/studio.mjs'
 import {createHouse,views} from './scene.mjs'
 import {initial,types,house,measures,presets,tent,coastal,geometry} from './model.mjs'
 
 function panel(tab,s,{field,action,note,update,view}){
+  if(tab==='Site')return parcel(footprints(s.width,s.length,geometry(s).deckWidth,s.deck))
   if(tab==='Specify')return specifyPanel(s,geometry(s).deckWidth,{field,note,action,update,view})
   if(tab==='House'){
-    field('type','House',Object.keys(types),type=>update({...house(type),cut:false,...(type==='Coastal house'?{cladding:'Charred timber'}:{})}))
+    field('type','House',Object.keys(types),type=>update({...house(type),stone:type==='Waiheke Tent House'?'Basalt':'Travertine',cut:false,...(type==='Coastal house'?{cladding:'Charred timber'}:{})}))
     field('width','Width · m',[coastal(s)?12:7.6,16,.1])
     field('length','Length · m',[7,13,.1])
     field('height',tent(s)?'Ridge · m':'Wall · m',tent(s)?[7,10,.1]:[2.7,4,.05])
@@ -23,28 +26,37 @@ function panel(tab,s,{field,action,note,update,view}){
     note('Illustrative dimensions. The schedule measures the complete shell even in cutaway.')
   }else if(tab==='Light'){
     field('time','Sky',['Daylight','Golden hour','Dusk'])
-    for(const [name,values] of Object.entries(presets))action(name,()=>{update({lights:values,time:'Dusk'});view('Living')})
+    if(!tent(s)){
+      field('pendant','Island pendant',['Linear',...Object.keys(pendants)],value=>update(choose(s,'pendant',value)))
+      note('Compare the same view at dusk. See Specify for the fitting, price and source.')
+      action('View island',()=>view('Kitchen'))
+      action('View seating',()=>view('Living'))
+    }
+    for(const [name,values] of Object.entries(presets))action(name,()=>update({lights:values,time:'Dusk',cove:values[1]*.75,uplights:values[2]*.65}))
     const zones=tent(s)?['Kitchen','Loft','Living','Stair']:['Island','Joinery','Reading','Hearth']
     zones.forEach((zone,i)=>{
       fieldProxy(zone,i)
     })
-    function fieldProxy(zone,i){
+    if(!tent(s)){fieldProxy('Cove',4,'cove');fieldProxy('Uplights',5,'uplights')}
+    function fieldProxy(zone,i,key){
+      const level=key?s[key]:s.lights[i]
       const label=document.createElement('label')
       const slider=document.createElement('input')
-      const text=document.createTextNode(zone+' '+Math.round(100*s.lights[i])+'%')
+      const text=document.createTextNode(zone+' '+Math.round(100*level)+'%')
       slider.type='range'
-      slider.value=s.lights[i]*100
+      slider.value=level*100
+      slider.setAttribute('aria-label',zone)
       slider.oninput=()=>text.nodeValue=zone+' '+slider.value+'%'
       slider.onchange=()=>{
         const lights=s.lights.slice()
         lights[i]=+slider.value/100
-        update({lights})
+        update(key?{[key]:+slider.value/100}:{lights})
         document.querySelectorAll('#tools input')[i].focus({preventScroll:true})
       }
       label.append(text,slider)
       document.getElementById('tools').append(label)
     }
-    note('Simulated lighting. The sliders set relative brightness.')
+    note('Simulated lighting · relative brightness only. Fitting forms are approximate. No measured light levels.')
   }else{
     field('cladding','Cladding',['Silvered timber','Charred timber','Cedar'])
     field('roof','Roof',['FlaxPod','Pale zinc'])
@@ -60,9 +72,10 @@ const selected=views.find(name=>name.toLowerCase()===query.get('view')?.toLowerC
 const order=selected?[selected,...views.filter(name=>name!==selected)]:views
 function opening(){
   const state=initial()
-  if(query.get('house')==='coastal')Object.assign(state,house('Coastal house'),{cladding:'Charred timber'})
-  if(query.get('house')==='pavilion')Object.assign(state,house('Waiheke Pavilion'))
+  if(query.get('house')==='coastal')Object.assign(state,house('Coastal house'),{cladding:'Charred timber',stone:'Travertine'})
+  if(query.get('house')==='pavilion')Object.assign(state,house('Waiheke Pavilion'),{stone:'Travertine'})
   if(query.get('time')==='dusk')state.time='Dusk'
+  if(query.get('study')==='lighting')Object.assign(state,{time:'Dusk',lights:presets.Dinner,cove:.72,uplights:.42})
   return productLink(state,query)
 }
-await run({initial:opening,draw:createHouse(),panel,views:order,measures,cta:'Edit house',tabs:query.has('mixer')||query.has('board')?['Specify','House','Finishes','Light','Costs']:['House','Finishes','Specify','Light','Costs']})
+await run({initial:opening,draw:createHouse(),panel,views:order,measures,cta:'Edit house',tabs:query.get('study')==='lighting'?['Light','Specify','House','Finishes','Site','Costs']:query.has('pendant')||query.has('mixer')||query.has('board')?['Specify','House','Finishes','Light','Site','Costs']:['House','Finishes','Specify','Light','Site','Costs']})

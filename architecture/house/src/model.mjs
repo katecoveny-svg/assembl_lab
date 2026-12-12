@@ -7,7 +7,7 @@ export function house(type){
   const [width,length,height,deck]=types[type]
   return {type,width,length,height,deck,projection:2.05}
 }
-export const initial=()=>({...house('Waiheke Tent House'),board:'Concept',mixer:'Concept',gap:4,extra:0,wind:'Breeze',bed:'Mixed natives',terrace:'Loungers',rates:{},cladding:'Silvered timber',roof:'FlaxPod',stone:'Travertine',timber:'Oak',frame:'Graphite',fabric:'Ivory wool',time:'Daylight',lights:presets.Dinner,cut:false})
+export const initial=()=>({...house('Waiheke Tent House'),board:'Concept',pendant:'Linear',cove:0,uplights:0,mixer:'Concept',gap:4,extra:0,wind:'Breeze',bed:'Mixed natives',terrace:'Loungers',rates:{},cladding:'Silvered timber',roof:'FlaxPod',stone:'Basalt',timber:'Oak',frame:'Graphite',fabric:'Ivory wool',time:'Daylight',lights:presets.Dinner,cut:false})
 // Coordinates inferred from the supplied elevations. The ridge falls to a low
 // rear upstand. The projecting tip and the glazed gable are separate sections.
 export function wedge(s){
