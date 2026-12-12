@@ -32,3 +32,6 @@ body > header:not(.hero){margin-top:38px}
 .lt-card h3,.lt-head h2{color:#EAFBF7!important}.lt-card .sub,.lt-card .note,.lt-head p,.lt-legend,.lt-kick{color:#AFCFCA!important}
 html{overflow-x:clip}
 @supports not (overflow:clip){html,body{overflow-x:hidden}}
+/* phones: the 3D pages' own header keeps its buttons on one line under the bar; selects drawn by us, not by the system */
+@media(max-width:560px){body > .top:has(.tb > a) .ttl{display:none}body > .top:has(.tb > a){justify-content:flex-end!important}body > .top .ic{white-space:nowrap;padding:0 10px;font-size:13px}body > .top .tb{gap:6px}body > .hint{top:calc(env(safe-area-inset-top) + 104px)!important}}
+.pane select{-webkit-appearance:none;appearance:none;padding-right:14px}

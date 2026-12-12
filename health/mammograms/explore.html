@@ -341,7 +341,7 @@ US.forEach(u=>{u.p=onSkin(.5,u.ph);u.n=u.p.clone().sub(new THREE.Vector3(0,0,0))
 const RP=THREE.RenderPipeline||THREE.PostProcessing,pp=new RP(r),scP=pass(sc,cam,{samples:small?0:4}),scC=scP.getTextureNode('output');pp.outputNode=scC.add(bloom(scC,.42,.2,.3));
 const V=new THREE.Vector3(),CW=new THREE.Vector3(),VD=new THREE.Vector3();
 let yaw=-1.7,pitch=.12,yawT=-1.0,pitchT=.08,zoom=1,zoomT=1,t0=performance.now(),last=t0,lastTouch=0,dockH=0,intro=0;
-const BL=[{p:new THREE.Vector3(-2.05,1.02,.2),t:'My right breast, 2020: the cancer was here',r:1},{p:new THREE.Vector3(0,1.02,.2),t:'My left breast'}];BL.forEach(l=>{l.el=document.createElement('div');l.el.className='blab'+(l.r?' r':'');l.el.textContent=l.t;$('#ov').appendChild(l.el)});
+const BL=[{p:new THREE.Vector3(-2.05,1.02,.2),t:innerWidth<700?'Right, 2020: cancer':'My right breast, 2020: the cancer was here',r:1},{p:new THREE.Vector3(0,1.02,.2),t:innerWidth<700?'Left':'My left breast'}];BL.forEach(l=>{l.el=document.createElement('div');l.el.className='blab'+(l.r?' r':'');l.el.textContent=l.t;$('#ov').appendChild(l.el)});
 const proj=p=>{V.copy(p).applyMatrix4(inner.matrixWorld).project(cam);const b=c.getBoundingClientRect();return{x:(V.x*.5+.5)*b.width,y:(-V.y*.5+.5)*b.height,z:V.z}};
 function frame(){const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;const w=c.clientWidth,h=c.clientHeight,pr=Math.min(devicePixelRatio||1,small?1.75:2);if(!w||!h)return;
   if(c.width!==Math.round(w*pr)||c.height!==Math.round(h*pr)){r.setPixelRatio(pr);r.setSize(w,h,false);cam.aspect=w/h}
@@ -358,7 +358,7 @@ function frame(){const now=performance.now(),dt=Math.min(.1,(now-last)/1000);las
   pp.render();
   // overlay: ultrasound dots + selection ring
   world.updateMatrixWorld();cam.getWorldDirection(VD);
-  BL.forEach(l=>{const q=proj(l.p);l.el.style.left=q.x+'px';l.el.style.top=q.y+'px';l.el.style.opacity=Math.max(0,1-S.yr*2.5)*(l.r?S.rA:1)});
+  BL.forEach(l=>{const q=proj(l.p);l.el.style.left=q.x+'px';l.el.style.top=Math.max(q.y,innerWidth<700?150:110)+'px';l.el.style.opacity=Math.max(0,1-S.yr*2.5)*(l.r?S.rA:1)});
   US.forEach(u=>{const q=proj(u.p);u.el.style.left=q.x+'px';u.el.style.top=q.y+'px';CW.copy(u.n).transformDirection(inner.matrixWorld);const f=-CW.dot(VD);u.el.classList.toggle('hide',f<-.05);u.el.classList.toggle('dim',f<.25&&f>=-.05)});
   const se=$('#sel');if(S.sel){const q=proj(S.sel);se.style.display='block';se.style.left=q.x+'px';se.style.top=q.y+'px'}else se.style.display='none';
   if(S.playing&&!document.body.classList.contains('story-on')&&now-S.pt>1500){if(S.yt>=6){S.playing=false;setPlay()}else{setYear(S.yt+1);S.pt=now}}
