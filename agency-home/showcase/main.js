@@ -3,9 +3,9 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261212r35cave2';
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261212r35cave3';
 
-const V = '20261212r35cave2';
+const V = '20261212r35cave3';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -393,9 +393,9 @@ async function boot() {
       const s = 0.56 * (1 - i / 12), F = cave.frame(Math.max(0.0001, s));
       // the first frame: up among the colony, looking into the threads; the eye then settles to 1.05 m over the water
       const up = sm(1 - Math.min(1, i / 5));
-      const pos = toWorld(F.c.clone().addScaledVector(UPV, 1.05 + up * (portrait() ? 1.5 : 1.35)));
+      const pos = toWorld(F.c.clone().addScaledVector(UPV, 1.05 + up * (portrait() ? 0.9 : 0.7)));
       const fwd = new THREE.Vector3(F.t.x, 0, F.t.z).normalize();   // toward the mouth, in world space
-      const look = pos.clone().addScaledVector(fwd, 4).addScaledVector(UPV, (Math.tan(pitch + up * (portrait() ? 0.16 : 0.42)) - 0.2) * 4);
+      const look = pos.clone().addScaledVector(fwd, 4).addScaledVector(UPV, (Math.tan(pitch + up * (portrait() ? 0.10 : 0.22)) - 0.2) * 4);
       out.push([0.135 * i / 12, pos, look]);
     }
     return out;
@@ -404,7 +404,8 @@ async function boot() {
   function buildPath() { pathCache = pathFor(portrait()); }
   function pathFor(P) {
     const keys = [];
-    for (const [p, pos, look] of caveKeys(P ? 0.36 : 0.2)) keys.push({ p, pos, look, fov: P ? 74 : 58 });
+    // a longer lens in the cave (50 / 64): the grotto reads at its real size instead of stretching at the edges
+    for (const [p, pos, look] of caveKeys(P ? 0.36 : 0.2)) keys.push({ p, pos, look, fov: P ? 64 : 50 });
     for (const [p, pos, look, fl, fp, por] of OUT_KEYS) keys.push({ p, pos: new THREE.Vector3(...(P && por ? por[0] : pos)), look: new THREE.Vector3(...(P && por ? por[1] : look)), fov: P ? fp : fl });
     return { P, keys, pos: new THREE.CatmullRomCurve3(keys.map((k) => k.pos), false, 'centripetal'), look: new THREE.CatmullRomCurve3(keys.map((k) => k.look), false, 'centripetal') };
   }

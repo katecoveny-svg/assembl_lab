@@ -122,7 +122,7 @@ export function buildCave({ low = false, tex = null } = {}) {
         p.x += sq * Math.cos(phi) * gr; p.y += u * gr * 0.5; p.z += sq * Math.sin(phi) * gr;
         if (p.y < 1.2) continue;
         const inward = new THREE.Vector3(F.c.x, p.y - 0.5, F.c.z).sub(p).normalize();
-        p.addScaledVector(inward, 0.06);
+        p.addScaledVector(inward, 0.16);
         const br = 0.35 + 0.65 * Math.pow(rnd(), 1.6);
         P.push(p.x, p.y, p.z); A.push(br, (cl % 97) / 97, rnd(), s);
         // snares: each larva lets down a curtain of silk threads beaded with droplets (Waitomo threads run to ~40 cm).
@@ -150,7 +150,7 @@ export function buildCave({ low = false, tex = null } = {}) {
         if (th < 0.4 || th > Math.PI - 0.4) continue;
         const F = frame(s), p = surface(s, th, F);
         if (p.y < 1.6) continue;
-        const inward = new THREE.Vector3(F.c.x, p.y - 0.5, F.c.z).sub(p).normalize(); p.addScaledVector(inward, 0.05);
+        const inward = new THREE.Vector3(F.c.x, p.y - 0.5, F.c.z).sub(p).normalize(); p.addScaledVector(inward, 0.16);
         const br = 0.45 + 0.55 * Math.pow(rnd(), 1.4);
         P.push(p.x, p.y, p.z); A.push(br, (pc % 97) / 97, rnd(), s); placed++; made++;
         const nt = rnd() < (low ? 0.5 : 0.75) ? 1 + Math.floor(rnd() * (low ? 2 : 3)) : 0;
@@ -162,14 +162,17 @@ export function buildCave({ low = false, tex = null } = {}) {
         }
       }
     }
-    const NR = low ? 7000 : 16000;
-    for (let made = 0, g3 = 0; made < NR && g3 < NR * 30; g3++) {
-      const s = 0.06 + rnd() * 0.62, th = Math.PI / 2 + (rnd() - 0.5) * 2.5;
+    // two layers: the whole lit stretch of the ride, then the roof right over the ride (s 0.28 to 0.58), where the
+    // eye looks up into it from the punt and it must read as a sky of lights (s 0.28 to 0.58 is the whole in-cave ride)
+    const NR = low ? 6000 : 14000, NO = low ? 14000 : 42000;
+    for (let made = 0, g3 = 0; made < NR + NO && g3 < (NR + NO) * 30; g3++) {
+      const open = made >= NR;
+      const s = open ? 0.28 + rnd() * 0.30 : 0.06 + rnd() * 0.62, th = Math.PI / 2 + (rnd() - 0.5) * (open ? 2.2 : 2.5);
       const F = frame(s), p = surface(s, th, F);
       if (p.y < 1.4) continue;
       const field = fbm(p.x * 0.35, p.y * 0.35, p.z * 0.35, 3) + 0.25 * fbm(p.x * 1.4, p.y * 1.4, p.z * 1.4, 2);
-      if (field < -0.02 + rnd() * 0.18) continue;
-      const inward = new THREE.Vector3(F.c.x, p.y - 0.5, F.c.z).sub(p).normalize(); p.addScaledVector(inward, 0.04);
+      if (field < (open ? -0.12 : -0.02) + rnd() * 0.18) continue;
+      const inward = new THREE.Vector3(F.c.x, p.y - 0.5, F.c.z).sub(p).normalize(); p.addScaledVector(inward, 0.16);
       P.push(p.x, p.y, p.z); A.push(0.22 + 0.7 * Math.pow(rnd(), 2.2), rnd(), rnd(), s); placed++; made++;
     }
     const NS1 = Math.floor(N * 0.25);
@@ -419,7 +422,7 @@ export function buildCave({ low = false, tex = null } = {}) {
   // sums the larvae within about 1.6 m (gaussian falloff, brightness-weighted), so rock shows only as a faint blue sheen
   // around the colonies and is black everywhere else, instead of being lit evenly from the tunnel's centreline.
   function colonyLight(geo) {
-    const CELL = 1.6, grid = new Map(), key = (x, y, z) => x + ',' + y + ',' + z;
+    const CELL = 1.6, grid = new Map(), key = (x, y, z) => ((x + 512) * 1024 + (y + 512)) * 1024 + (z + 512);
     for (let i = 0; i < G.placed; i++) {
       const x = G.P[i * 3], y = G.P[i * 3 + 1], z = G.P[i * 3 + 2];
       const k = key(Math.floor(x / CELL), Math.floor(y / CELL), Math.floor(z / CELL));
