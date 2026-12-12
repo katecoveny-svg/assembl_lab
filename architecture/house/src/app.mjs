@@ -1,16 +1,25 @@
+import {specifyPanel,productLink} from './products.mjs'
 import {run} from '../../../shared/design/studio.mjs'
 import {createHouse,views} from './scene.mjs'
-import {initial,types,house,measures,presets,tent} from './model.mjs'
+import {initial,types,house,measures,presets,tent,coastal,geometry} from './model.mjs'
 
 function panel(tab,s,{field,action,note,update,view}){
+  if(tab==='Specify')return specifyPanel(s,geometry(s).deckWidth,{field,note,action,update,view})
   if(tab==='House'){
-    field('type','House',Object.keys(types),type=>update({...house(type),cut:false}))
-    field('width','Width · m',[7.6,16,.1])
+    field('type','House',Object.keys(types),type=>update({...house(type),cut:false,...(type==='Coastal house'?{cladding:'Charred timber'}:{})}))
+    field('width','Width · m',[coastal(s)?12:7.6,16,.1])
     field('length','Length · m',[7,13,.1])
     field('height',tent(s)?'Ridge · m':'Wall · m',tent(s)?[7,10,.1]:[2.7,4,.05])
     field('deck','Deck depth · m',[1,6,.1])
+    field('wind','Wind',['Still','Breeze','Gusts'])
+    if(coastal(s)){
+      field('bed','Planting',['Mixed natives','Daisies','Flax','Clear'])
+      field('terrace','Deck setting',['Loungers','Bench','Clear'])
+      if(s.deck<2.3)note('Deck furniture is hidden below 2.3 m depth.')
+    }
     if(tent(s))field('projection','Ridge overhang · m',[.6,2.8,.05])
     action(s.cut?'Restore shell':'Cut away roof',()=>update({cut:!s.cut}))
+    if(tent(s))note('Layout inferred from photographs and sections. Room and furniture dimensions are illustrative.')
     note('Illustrative dimensions. The schedule measures the complete shell even in cutaway.')
   }else if(tab==='Light'){
     field('time','Sky',['Daylight','Golden hour','Dusk'])
@@ -51,8 +60,9 @@ const selected=views.find(name=>name.toLowerCase()===query.get('view')?.toLowerC
 const order=selected?[selected,...views.filter(name=>name!==selected)]:views
 function opening(){
   const state=initial()
+  if(query.get('house')==='coastal')Object.assign(state,house('Coastal house'),{cladding:'Charred timber'})
   if(query.get('house')==='pavilion')Object.assign(state,house('Waiheke Pavilion'))
   if(query.get('time')==='dusk')state.time='Dusk'
-  return state
+  return productLink(state,query)
 }
-await run({initial:opening,draw:createHouse(),panel,views:order,measures,cta:'Edit house',tabs:['House','Finishes','Light','Costs']})
+await run({initial:opening,draw:createHouse(),panel,views:order,measures,cta:'Edit house',tabs:query.has('mixer')||query.has('board')?['Specify','House','Finishes','Light','Costs']:['House','Finishes','Specify','Light','Costs']})

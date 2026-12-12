@@ -1,3 +1,7 @@
+import {breeze} from './breeze.mjs'
+import {drawBoards} from './decking.mjs'
+import {coastal} from './model.mjs'
+import {coastalFront} from './coastal.mjs'
 import {kawakawa} from '../../../shared/garden/understory.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
 import {interior} from './interior.mjs'
@@ -34,9 +38,32 @@ export function createHouse(){
     build()
     const nodes=root.children.slice(start)
     for(const node of nodes)node.userData.retain=true
-    grove={key,nodes}
+    grove={key,nodes,sway:breeze(nodes)}
   }
-  return function draw(s,{renderer,scene,root,add,finish,box,rod,sun,sky,ambient}){
+  return function draw(s,kit){
+    const result=build(s,kit)
+    const mirrors=kit.root.children.filter(o=>o.isReflector)
+    for(const mirror of mirrors){
+      const reflect=mirror.onBeforeRender
+      mirror.userData.refresh=true
+      mirror.onBeforeRender=function(renderer,scene,camera){
+        if(camera!==kit.camera||!mirror.userData.refresh)return
+        mirror.userData.refresh=false
+        reflect.call(this,renderer,scene,camera)
+      }
+    }
+    grove.sway(0,s.wind)
+    if(s.wind!=='Still')result.animate=(time,dirty)=>{
+      grove.sway(time,s.wind)
+      for(const mirror of mirrors)if(dirty)mirror.userData.refresh=true
+    }
+    else for(const mirror of mirrors){
+      const refresh=mirror.onBeforeRender
+      mirror.onBeforeRender=function(...args){mirror.userData.refresh=true;refresh.apply(this,args)}
+    }
+    return result
+  }
+  function build(s,{renderer,scene,root,add,finish,box,rod,sun,sky,ambient}){
     const {width:w,height:h,length:d,deck,lights}=s
     const g=geometry(s),a=tent(s),half=w/2
     const day=s.time==='Daylight',evening=s.time==='Golden hour'
@@ -95,13 +122,16 @@ export function createHouse(){
     if(a)return drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell,oak,fabric,g,room,planting})
     // The glazing and perimeter are measured on centre lines.
     room.floor(w,d)
+    const coast=coastal(s)
     const boards=Math.ceil(deck/.135)
-    for(let j=0;j<boards;j++)slab(0,-.066,(j+.5)*deck/boards,g.deckWidth,deck/boards-.004,
+    if(!drawBoards(s,g.deckWidth,{add,box,finish}))for(let j=0;j<boards;j++)slab(0,-.066,(j+.5)*deck/boards,g.deckWidth,deck/boards-.004,
       finish(['#c1b9a8','#d5cabc','#c9c1b3','#cdc6b9'][j%4],true))
     for(let j=0;j<3;j++)slab(0,-.12-j*.105,deck+.16+.32*j,w*.57,.32,shell)
-    const glass=glazing(w,h)
+    const glass=glazing(coast?w*.52:w,h)
+    if(coast)glass.position.x=w*.24
     glass.position.z=.008
 
+    if(coast)glass.material.fragmentShader=glass.material.fragmentShader.replace('.36+.45','.165+.58')
     const plinth=finish('#444745')
     box(0,-.231,(deck-d)/2,w-.16,.224,d+deck-.1,plinth)
     // Long planters at the entrance frame the approach and separate the steps.
@@ -111,6 +141,7 @@ export function createHouse(){
       box(x,-.18,deck+.51,b,.58,1,finish('#adada7'))
       box(x,.121,deck+.51,b-.09,.02,.9,finish('#48473a'))
       for(let k=0;k<6;k++){
+        if(coast)continue
         const type=k%2?'Marlborough rock daisy':k===2?'Harakeke':'Carex testacea'
         if(!vegetation.has(type))vegetation.set(type,plant(type,8,7,12))
         const m=vegetation.get(type).clone()
@@ -135,7 +166,7 @@ export function createHouse(){
       }
       for(let i=0;i<13;i++)box(half-1.54+i*.125,h/2,.2,.055,h,.18,shell).rotation.y=.32
     }
-    if(deck>=2.35){
+    if(!coast&&deck>=2.35){
       for(const x of [-1.02,1.02]){
         const z=deck*.56
         for(const side of [-1,1])for(const k of [-1,1]){
@@ -151,13 +182,14 @@ export function createHouse(){
     }
     if(!s.cut)root.add(glass)
     else {glass.geometry.dispose();glass.dispose()}
-    for(let i=-4;i<=4;i++){
+    if(coast)coastalFront(s,{root,add,box,rod,finish,room,frame,oak,shell,white,vegetation})
+    else for(let i=-4;i<=4;i++){
       const y=h
       box(i*w/10,y/2,0,.044,y,.088,frame)
     }
     for(const y of [.04, h-.04])box(0,y,.01,w,.082,.105,frame)
     // Island, cooking wall and living area share the same four light zones.
-    const kitchen=-w*.23,living=w*.19,z=-d*.61
+    const kitchen=coast?-w*.043:-w*.23,living=w*.19,z=coast?-Math.max(5.15,d*.66):-d*.61
     const len=Math.min(3,w*.36)
     box(kitchen,.427,z,len,.854,.87,oak)
     for(let i=0;i<34;i++)box(kitchen+len*(i/34-.49),.44,z+.45,.028,.85,.046,oak)
@@ -201,16 +233,16 @@ export function createHouse(){
       }
     }
     vase(kitchen-len*.32,.99,z,1)
-    {
+    if(!coast){
       for(let j=0;j<35;j++)box(living+(j-17)*.107,h*.5,-d+.086,.068,h,.069,oak)
       for(const y of [.43,1.27,2.1])box(living,y,-d+.22,2.95,.06,.35,oak)
       vase(living-.68,1.302,-d+.22,.94)
       for(let j=0;j<8;j++)box(living+.18+j*.069,1.47,-d+.22,.062,.29+.037*Math.sin(j),.21,[oak,white,frame][j%3])
     }
     room.planter(half-.76,-d*.695,2.093)
-    room.planter(-half+.756,-d+1.48,1.81)
+    if(!coast)room.planter(-half+.756,-d+1.48,1.81)
     room.lounge(living,-2.65,seat,living-.16,-1.37,1.22)
-    for(const side of [-1,1])room.relief(side*(half-.096),-2.57,side)
+    for(const side of coast?[1]:[-1,1])room.relief(side*(half-.096),-2.57,side)
     room.bowl(kitchen+len*.31,.98,z)
     for(let i=-2;i<=2;i++){
       const x=kitchen+i*len/5
@@ -263,6 +295,7 @@ export function createHouse(){
       border.push([side*(half+1.14),-.379,deck-.84-i*1.72,1.15,1.3+.55*Math.cos(i*2.47)])
     }
     for(const sign of [-1,1]){
+      if(coast)continue
       for(let j=0;j<5;j++){
         const x=sign*(w*.31+j*.53),z=deck+1.47+.27*Math.sin(j*5)
         border.push([x,-.38,z,.72,.54+.24*Math.cos(j*1.95)])
@@ -298,14 +331,18 @@ export function createHouse(){
       add(land,finish(['#516c4a','#3d634e','#427770'][j]),0,0,-17-j*6)
     }
     return {positions(label,aspect){
+      if(coast&&label==='Inside')return [[-w*.199,1.28,-.49],[-w*.35,.82,-2.86],aspect<1?77:58]
       if(label==='Inside')return [[-w*.36,1.44,-2.1],[w*.2,1.39,-2.5],64]
       const narrow=aspect<1
       if(label==='Outlook')return [[living+.78,1.44,-4.21],[-.37,1.12,0],narrow?76:62]
+      if(coast&&label==='Living')return [[w*.041,1.33,-.176],[living,.79,-2.54],narrow?81:59]
+      if(coast&&label==='Kitchen')return [[kitchen-.83,1.51,z+2.06],[kitchen,1.08,z-.42],narrow?81:67]
       if(label==='Living')return [[-.49,1.36,-.21],[living-.18,.835,-2.56],narrow?82:54]
       if(label==='Kitchen')return [[kitchen+1.61,1.49,Math.min(-.16,z+3.85)],[kitchen,1.114,z-.35],narrow?78:52]
       if(label==='Grove')return [[-w*.46,2.43,deck+(narrow?9:5)],[0,1.64,-.32],narrow?72:58]
       if(label==='Profile')return [[-Math.max(w,d/aspect)*1.52,4,5],[0,h/2,-d*.29],54]
       if(label==='Plan')return [[0,Math.max(w,d)*1.45,-d*.37+.01],[0,0,-d*.37],narrow?72:51]
+      if(coast)return [[narrow?1.37:w*.117,narrow?1.44:1.77,Math.max(deck+3,narrow?11.38:w*.775)],[narrow?.42:0,1.35,0],narrow?61:42]
       return [[w*.39,1.64,Math.max(deck+2.7,narrow?w*.79:w*.66)],[0,1.43,-.89],narrow?59:42]
     }}
   }

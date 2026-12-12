@@ -35,3 +35,74 @@ test('editable extents leave the loft inside the tapered roof',()=>{
     assert.ok(measures(s).every(row=>row[3]>0))
   }
 })
+
+import {choose,takeoff,specification,boards,mixers} from './src/products.mjs'
+test('coastal glazing deducts the two openings from the gross walls',()=>{
+  for(const width of [12,14,16]){
+    const s={...initial(),...house('Coastal house'),width}
+    const g=geometry(s)
+    assert.ok(Math.abs(g.walls+g.glazing-2*(s.width+s.length)*s.height)<1e-9)
+    assert.equal(g.glazing,width*(.52*s.height+.21*(s.height-.62)))
+  }
+})
+test('supplier stock is calculated per row with one extra-stock allowance',()=>{
+  let s={...initial(),...house('Coastal house'),width:12,deck:1.876,gap:4}
+  s={...s,...choose(s,'board','TimberTech Slate Gray')}
+  const t=takeoff(s,geometry(s).deckWidth)
+  assert.equal(t.rows,10)
+  assert.equal(t.pieces,2)
+  assert.equal(t.count,20)
+  assert.equal(takeoff({...s,extra:10},12).order,22)
+  assert.equal(takeoff({...s,deck:1.9},12).rows,11)
+  assert.equal(takeoff({...s,gap:0},12).rows,11)
+  assert.equal(takeoff(s,12.1).pieces,3)
+  assert.equal(takeoff(s,12,'Eva-Last Tiger Cove').pieces,3)
+  const rows=measures(s)
+  assert.ok(rows.find(r=>r[0]==='frameOnly'))
+  assert.ok(!rows.find(r=>r[0]==='deck'))
+  assert.equal(rows.find(r=>r[0]==='386343')[3],20)
+})
+test('specification distinguishes edited, unpriced and inactive product rates',()=>{
+  let s=initial()
+  s={...s,...choose(s,'mixer','Heirloom 101')}
+  assert.equal(s.rates.T101KM,218.94)
+  assert.match(specification(s,8),/T101KM.*Public reference/)
+  s.rates.T101KM=0
+  assert.match(specification(s,8),/0.00.*User rate/)
+  s.rates.T101KM=null
+  assert.match(specification(s,8),/Unpriced/)
+  s={...s,...choose(s,'mixer','Elementi Neo Black')}
+  assert.doesNotMatch(specification(s,8),/T101KM/)
+  s={...s,...choose(s,'mixer','Heirloom 101')}
+  assert.equal(s.rates.T101KM,null)
+  assert.ok(!measures({...s,mixer:'Concept'}).some(([k])=>k==='T101KM'))
+  for(const p of [...Object.values(boards),...Object.values(mixers)])assert.match(p.url,/^https:\/\//)
+})
+import {productLink} from './src/products.mjs'
+test('product links only accept known codes and never accept a price',()=>{
+  const s=productLink(initial(),new URLSearchParams('board=386343&mixer=T101KM&price=1'))
+  assert.equal(s.board,'TimberTech Slate Gray')
+  assert.equal(s.mixer,'Heirloom 101')
+  assert.equal(s.rates['386343'],186.96)
+  assert.deepEqual(productLink(initial(),new URLSearchParams('board=unknown&mixer=bad')),initial())
+})
+import {onRequest} from '../../functions/nz-planting-studio/_middleware.js'
+test('only a plain Architecture bookmark moves, leaving embeds and designs intact',()=>{
+  const resolve=(p,method='GET')=>onRequest({request:new Request('https://lab.local/nz-planting-studio/'+p,{method}),next:()=>null})
+  for(const path of ['paint-studio.html','paint-studio']){
+    const p=path+'?studio=architecture'
+    assert.equal(resolve(p).headers.get('location'),'https://lab.local/architecture/house/?house=coastal')
+    for(const suffix of ['&embed=hero','&legacy=1','&project=123','&studio=combined'])assert.equal(resolve(p+suffix),null)
+    assert.equal(resolve(p,'POST'),null)
+    assert.equal(resolve(path+'?studio=landscape'),null)
+  }
+  assert.equal(resolve('garden-pool/?studio=architecture'),null)
+})
+test('the last decking course has positive width even when an edge lands in a gap',()=>{
+  for(const board of Object.keys(boards))for(let dm=10;dm<=60;dm++)for(let gap=0;gap<=10;gap++){
+    const state={board,deck:dm/10,gap,extra:0}
+    const t=takeoff(state,7.6)
+    const last=state.deck-(t.rows-1)*(t.item.width+t.gap)
+    assert.ok(last>0&&last<=t.item.width+t.gap+1e-9)
+  }
+})
