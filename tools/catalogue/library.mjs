@@ -161,11 +161,11 @@ const head = ({ title, desc, canonical, preload = [] }) => `<!doctype html>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
 ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href="${t.poster}"${t.widths?.length ? ` imagesrcset="${lsrc(t)}" imagesizes="${t.side ? '64vw' : '100vw'}"` : ''} media="(min-aspect-ratio: 4/5)">`).join('\n')}
   <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
-  <link rel="stylesheet" href="/lab/ui/library.css?v=gallery1">
+  <link rel="stylesheet" href="/lab/ui/library.css?v=gallery2">
   <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
-  <script src="/lab/ui/library.js?v=gallery1" defer></script>
+  <script src="/lab/ui/library.js?v=gallery2" defer></script>
 </head>`;
 
 export function homePage(data) {
@@ -177,10 +177,10 @@ ${nav(data, { here: 'home' })}
 <main id="main">
 <div class="lab-stage">
 <button class="lab-motion" type="button" hidden>Pause motion</button>
-<a class="lab-cover" href="${open.url}" aria-label="Open ${esc(open.title)}">
+<div class="lab-cover">
   ${picture(open, { eager: true })}
-  <div class="lab-cover__caption"><div class="lab-cover__intro"><p class="lib-label">assembl · Aotearoa</p><h1>The lab.</h1><p class="lab-cover__tag">${esc(data.intro)}</p></div><span class="lab-cover__go">Open ${esc(open.title)} <span aria-hidden="true">↗</span></span></div>
-</a>
+  <div class="lab-cover__caption"><div class="lab-cover__intro"><p class="lib-label">assembl · Aotearoa</p><h1>The lab.</h1><p class="lab-cover__tag">${esc(data.intro)}</p></div><a class="lab-cover__go" href="${open.url}">Open ${esc(open.title)} <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 12.5l9-9m-6 0h6v6" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
+</div>
 </div>
 <div class="lab-targets" aria-hidden="true">${data.groups.map(g => `<span id="shelf-${g.id}"></span>${g.alias ? `<span id="${g.alias}"></span>` : ''}`).join('')}</div>
 ${everything(data)}
