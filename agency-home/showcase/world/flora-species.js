@@ -107,11 +107,11 @@ function tube(G, pts, radii, radial, col, ap, lift, o = {}) {
     }
   }
   const row = radial + 1;
-  for (let i = 0; i < n - 1; i++) for (let j = 0; j < radial; j++) { const a = base + i * row + j, c = a + row; G.idx.push(a, c, a + 1, a + 1, c, c + 1); }
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < radial; j++) { const a = base + i * row + j, c = a + row; G.idx.push(a, a + 1, c, a + 1, c + 1, c); }
   if (o.cap) {
     const tip = v3.add(pts[n - 1], v3.mul(T[n - 1], radii[n - 1] * 1.5));
     const t = G.v(tip, T[n - 1], 0.5, (len + radii[n - 1]) / vS, col(n - 1), col(n - 1), ap(n - 1), lift ? lift(n - 1) : 0), last = base + (n - 1) * row;
-    for (let j = 0; j < radial; j++) G.idx.push(last + j, t, last + j + 1);
+    for (let j = 0; j < radial; j++) G.idx.push(last + j, last + j + 1, t);
   }
 }
 

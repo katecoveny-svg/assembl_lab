@@ -13,7 +13,7 @@
 //
 // Used by main.js: createFlora(), takeOver() the species from the house scene's planting engine, update() each frame.
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
-import { SPECIES } from './flora-species.js?v=20261213r38';
+import { SPECIES } from './flora-species.js?v=20261213r39';
 
 const { Fn, uniform, attribute, varying, vec2, vec3, float, sin, mix, smoothstep, clamp, max, min, pow, dot, cross, normalize, step, sign, inverseSqrt, dFdx, dFdy,
   positionLocal, normalWorldGeometry, positionWorld, cameraPosition, frontFacing, select, texture, uv } = THREE.TSL;
@@ -196,6 +196,16 @@ export function createFlora({ rig, low = false, tex = '/showcase/tex/' } = {}) {
     return taken.length;
   }
 
+  /** take these species out of the house scene's planting altogether (their plants, their meshes, and any later additions) */
+  function retire(P, ids) {
+    const gone = new Set(ids), n0 = P.plants.length;
+    P.plants = P.plants.filter((p) => !gone.has(p.speciesId));
+    for (const id of ids) { const pool = P.speciesMeshes.get(id); if (pool) { pool.mesh.count = 0; pool.mesh.removeFromParent(); for (const em of pool.extraMeshes) { em.count = 0; em.removeFromParent(); } } }
+    const add0 = P.addFeatureGroup.bind(P);
+    P.addFeatureGroup = (speciesId, positions, range) => (gone.has(speciesId) ? undefined : add0(speciesId, positions, range));
+    return n0 - P.plants.length;
+  }
+
   /** leave out any plant the camera's path passes through (eye: Vector3 list; m: margin in metres) */
   function clearCorridor(eye, m = 0.35) {
     let cut = 0;
@@ -282,7 +292,25 @@ export function createFlora({ rig, low = false, tex = '/showcase/tex/' } = {}) {
   }
 
   // the stand-ins live on the mirror's layer: let every shadow camera see that layer too
-  const shadowsFrom = (scene) => scene.traverse((o) => { if (o.isLight && o.shadow) o.shadow.camera.layers.enable(MIRROR_LAYER); });
+  const shadowsFrom = (scene) => scene.traverse((o) => { if (o.isLight && o.shadow) { o.shadow.camera.layers.enable(MIRROR_LAYER); o.shadow.camera.layers.enable(1); } });
 
-  return { group, U, takeOver, clearCorridor, update, stats, prepare, shadowsFrom, addPlant: (id, ...a) => addPlant(sets.get(id), ...a), setGround: (f) => { groundFn = f; } };
+  /**
+   * The water's mirror and the shadow pass each draw the planting again. Of the old planting only the tall plants
+   * show in the rippled reflection, and only the taller ones throw a shadow anyone sees: the rest move to layer 1
+   * (the main camera and the shadow cameras see it; the mirror does not) and the low ground plants stop casting.
+   */
+  function leanPasses(P, root, { reflect = ['harakeke', 'toetoe', 'tikouka', 'nikau'], reflectSandbox = /^sandbox-(harakeke|toetoe|nikau|ti-kouka|puka)/,
+    flat = ['rengarenga', 'libertia', 'carex_testacea', 'panakenake', 'platts_black', 'silver_spear', 'oioi'] } = {}) {
+    const out = new Set(), noCast = new Set();
+    for (const [id, pool] of P.speciesMeshes) for (const m of [pool.mesh, ...pool.extraMeshes]) { if (!reflect.includes(id)) out.add(m.material); if (flat.includes(id)) noCast.add(m.material); }
+    let moved = 0, stilled = 0;
+    root.traverse((o) => {
+      if (!o.isInstancedMesh || (o.name || '').startsWith('flora-')) return;
+      if (out.has(o.material) || (/^sandbox-/.test(o.name) && !reflectSandbox.test(o.name))) { o.layers.set(1); moved++; }
+      if (noCast.has(o.material) && o.castShadow) { o.castShadow = false; stilled++; }
+    });
+    return [moved, stilled];
+  }
+
+  return { group, U, takeOver, retire, leanPasses, clearCorridor, update, stats, prepare, shadowsFrom, addPlant: (id, ...a) => addPlant(sets.get(id), ...a), setGround: (f) => { groundFn = f; } };
 }

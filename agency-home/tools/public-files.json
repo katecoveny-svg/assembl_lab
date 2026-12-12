@@ -398,6 +398,7 @@
     "showcase/world/sky.js": "agency-home/showcase/world/sky.js",
     "showcase/world/flora-real.js": "agency-home/showcase/world/flora-real.js",
     "showcase/world/flora-species.js": "agency-home/showcase/world/flora-species.js",
+    "showcase/world/waterfront.js": "agency-home/showcase/world/waterfront.js",
     "matariki-sky/astro.js": "matariki-sky/astro.js",
     "matariki-sky/milkyway.js": "matariki-sky/milkyway.js",
     "matariki-sky/data/stars.json": "matariki-sky/data/stars.json",
