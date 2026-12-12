@@ -66,18 +66,19 @@ a { color: inherit; }
 .hero .hint { color: rgba(245, 241, 242, .58); }
 
 /* chapters: a mono label, two lines of large type, one sentence, a small link to the working tool */
-.kin { position: absolute; left: var(--pad); bottom: calc(var(--pad) + 34px); width: min(620px, calc(100vw - 2 * var(--pad))); visibility: hidden; }
+.kin { position: absolute; left: var(--pad); bottom: calc(var(--pad) + 34px); width: min(680px, calc(100vw - 2 * var(--pad))); visibility: hidden; }
 .kin.right { left: auto; right: var(--pad); text-align: right; }
 .kin.wide { left: 50%; bottom: auto; top: 50%; width: min(1100px, calc(100vw - 2 * var(--pad))); transform: translate(-50%, -50%); text-align: center; }
 .kin > * { will-change: transform, opacity; }
 .kin .k { margin: 0 0 14px; color: rgba(245, 241, 242, .78); text-shadow: 0 1px 10px rgba(0, 0, 0, .6); }
 .kin .k span { color: #f0d6dc; margin-right: 8px; }
-.lines { margin: 0; font-weight: 500; font-size: clamp(30px, 3.7vw, 58px); line-height: .98; letter-spacing: -.05em; color: #fff;
+.lines { margin: 0; font-weight: 500; font-size: clamp(34px, 4.3vw, 58px); line-height: 1; text-wrap: balance; letter-spacing: -.05em; color: #fff;
   text-shadow: 0 2px 26px rgba(11, 6, 9, .55), 0 0 2px rgba(11, 6, 9, .3); }
 .lines.big { font-size: clamp(40px, 6.6vw, 104px); text-shadow: 0 0 30px rgba(255, 255, 255, .28), 0 2px 40px rgba(11, 6, 9, .45); }
-.ln { display: inline; }
-.ln + .ln::before { content: ' '; }   /* the two halves flow as one headline, balanced, with no orphan words on phones */
-.lines { text-wrap: balance; }
+.ln { display: block; }
+/* chapter headlines: the two halves flow as one balanced headline, so a longer line never leaves a lone word */
+.kin:not(.wide) .ln { display: inline; }
+.kin:not(.wide) .ln + .ln::before { content: ' '; }
 .w { display: inline-block; white-space: pre; will-change: transform, opacity, filter; }
 .say { max-width: 30em; margin: 16px 0 0; font-size: clamp(15px, 1.1vw, 17px); line-height: 1.5; color: rgba(245, 241, 242, .88); text-shadow: 0 1px 16px rgba(11, 6, 9, .75); }
 .kin.right .say { margin-left: auto; }

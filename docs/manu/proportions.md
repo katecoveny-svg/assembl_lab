@@ -105,6 +105,10 @@ not committed) with the same landmarks. What was wrong and what changed:
 - Toutouwai: depth 0.78 → 0.72, breast 1.18 → 1.06, head 0.96 → 1.06, legs shown (cover 0.2 → 0.08,
   heel 16 → 12 degrees): the upright, long-legged robin.
 - Miromiro: head 1.14 → 1.2 with a flatter nape (the big-headed tomtit), legs shown more.
-- Tauhou: carriage 40 → 30 degrees, head 0.9 → 1.04.
+- Tauhou (second pass, after Kate's screenshot of a ball-shaped tauhou): carriage 40 → 24 degrees, depth 0.74 → 0.66 with a
+  longer torso (x1.12), its own slim profile (belly tucked hard toward the legs), width 0.86 → 0.72, tail at 24 degrees,
+  head 0.9 → 1.04.
+- Note: with only the frame-step fix applied, the old kererū already settles into a plausible pigeon; the 'thin stalk
+  neck' Kate saw was most likely the load-time explosion (bird stretched up off its legs for 10-20 s).
 - Tūī, korimako, hihi: legs shown more (cover reduced), eyes set further back; tūī collar filaments
   lie flatter; korimako and tūī depth rebalanced after the narrower profile.

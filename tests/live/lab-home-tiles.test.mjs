@@ -39,7 +39,7 @@ test('one full-screen scene per tool, shelf by shelf; one row per tool in Everyt
   for (const g of data.groups) if (list.some((t) => t.group === g.id)) assert.ok(ids.has('shelf-' + g.id), `#shelf-${g.id}`);
   for (const id of ['everything', 'tools', 'field-guides', 'main']) assert.ok(ids.has(id), `#${id}`);
   // the opening scene is a tool scene carrying the h1
-  assert.match(mainHtml, /<article class="lib-scene lib-scene--open"[^>]*>[\s\S]*?<h1 class="lib-open__h"/);
+  assert.match(mainHtml, /<article class="lib-scene lib-scene--open[^"]*"[^>]*>[\s\S]*?<h1 class="lib-open__h"/);
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
   // labels are truth claims only: no quality grades
   assert.ok(!/class="lib-(truth|status)[^"]*">(Prototype|Live)</.test(mainHtml) && !/data-status=/.test(mainHtml), "no Prototype or Live badges");
