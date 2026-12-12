@@ -1,3 +1,6 @@
+import {kawakawa} from '../../../shared/garden/understory.mjs'
+import {treeFerns} from '../../../shared/garden/fern.mjs'
+import {interior} from './interior.mjs'
 import {drawTent} from './tent.mjs'
 import {woodland} from '../../../shared/garden/woodland.mjs'
 import * as T from 'three'
@@ -5,17 +8,44 @@ import {plant} from '../../../shared/garden/plants.mjs'
 import {glazing} from '../../../shared/garden/surface.mjs'
 import {geometry,tent} from './model.mjs'
 
-export const views=['Exterior','Living','Kitchen','Inside','Grove','Profile','Plan']
+export const views=['Exterior','Living','Kitchen','Inside','Outlook','Grove','Profile','Plan']
 export function createHouse(){
   const vegetation=new Map()
-  return function draw(s,{scene,root,add,finish,box,rod,sun,sky,ambient}){
+  // The studio disposes transient objects before every edit. Keep just one
+  // placement set across light and material changes and free it on resize.
+  let grove
+  function planting(root,s,build){
+    const key=[s.type,s.width,s.length,s.deck].join('/')
+    if(grove?.key===key){
+      for(const node of grove.nodes)root.add(node)
+      return
+    }
+    if(grove){
+      const materials=new Set(),geometries=new Set()
+      for(const node of grove.nodes){
+        if(node.isInstancedMesh)node.dispose()
+        materials.add(node.material)
+        geometries.add(node.geometry)
+      }
+      for(const m of materials)m.dispose()
+      for(const g of geometries)g.dispose()
+    }
+    const start=root.children.length
+    build()
+    const nodes=root.children.slice(start)
+    for(const node of nodes)node.userData.retain=true
+    grove={key,nodes}
+  }
+  return function draw(s,{renderer,scene,root,add,finish,box,rod,sun,sky,ambient}){
     const {width:w,height:h,length:d,deck,lights}=s
     const g=geometry(s),a=tent(s),half=w/2
     const day=s.time==='Daylight',evening=s.time==='Golden hour'
+    renderer.toneMapping=T.NeutralToneMapping
+    scene.fog.density=.012
     sun.intensity=day?3.7:evening?2.4:.08
     sun.position.set(day?-5:7,day?9:3,8)
     sun.color.set(day?0xfff5eb:0xffc188)
-    ambient.intensity=day?1.28:evening?.78:.23
+    ambient.intensity=day?1.28:evening?.78:.36
     scene.fog.color.set(day?0xb8dded:evening?0xf1c4ab:0x394a66)
     sky.material.onBeforeCompile=shader=>{
       shader.fragmentShader=shader.fragmentShader.replace('#include <colorspace_fragment>',
@@ -23,6 +53,19 @@ export function createHouse(){
     }
     sky.material.customProgramCacheKey=()=>s.time
     sky.material.needsUpdate=true
+    // A distant ridge and a nearer, broken treeline continue beyond
+    // the visible planting when looking back out through the front glass.
+    for(let j=0;j<2;j++){
+      const ridge=new T.PlaneGeometry(109,1,280,1)
+      const pos=ridge.attributes.position
+      for(let i=0;i<pos.count;i++){
+        const x=pos.getX(i)
+        const y=3.34+j*2+1.37*Math.sin(x*.167+2*j)+.6*Math.sin(x*.42+j)+.14*Math.sin(x*3.7)
+        pos.setY(i,pos.getY(i)<0?-2:y)
+      }
+      ridge.computeVertexNormals()
+      add(ridge,finish(j?'#768f94':'#496853'),0,0,31+j*11).rotation.y=Math.PI
+    }
     const shell=finish({'Silvered timber':'#b8b7ac','Charred timber':'#30383b','Cedar':'#bd946b'}[s.cladding],true)
     const roof=finish(s.roof==='FlaxPod'?'#313739':'#ced3d2'),white=finish('#f9f7ef')
     const frame=finish(s.frame==='Graphite'?'#293338':'#e6e4da')
@@ -31,8 +74,8 @@ export function createHouse(){
       wood.bumpScale=.00045
       wood.map.repeat.set(2,2)
     }
-    const stone=finish({Travertine:'#e1d3be',Basalt:'#555e61',Marble:'#f3f2ec'}[s.stone])
-    const fabric=finish(s.fabric==='Ivory wool'?'#eee9dd':'#849690')
+    const room=interior(s,{add,box,rod,finish,oak})
+    const {fabric,stone}=room
     const charcoal=finish('#22262a'),brass=finish('#c1a370')
     function slab(x,y,z,b,l,m){box(x,y,z,b,.12,l,m)}
     function round(x,y,z,b,t,l,m){
@@ -48,10 +91,10 @@ export function createHouse(){
       geo.computeVertexNormals()
       return add(geo,m,x,y,z)
     }
-    scene.environmentIntensity=day?.39:evening?.21:.032
-    if(a)return drawTent(s,{root,add,rod,box,finish,round,slab,frame,white,stone,shell,oak,fabric,g})
+    scene.environmentIntensity=day?.39:evening?.21:.06
+    if(a)return drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell,oak,fabric,g,room,planting})
     // The glazing and perimeter are measured on centre lines.
-    slab(0,-.06,-d/2,w,d,oak)
+    room.floor(w,d)
     const boards=Math.ceil(deck/.135)
     for(let j=0;j<boards;j++)slab(0,-.066,(j+.5)*deck/boards,g.deckWidth,deck/boards-.004,
       finish(['#c1b9a8','#d5cabc','#c9c1b3','#cdc6b9'][j%4],true))
@@ -116,15 +159,26 @@ export function createHouse(){
     // Island, cooking wall and living area share the same four light zones.
     const kitchen=-w*.23,living=w*.19,z=-d*.61
     const len=Math.min(3,w*.36)
-    box(kitchen,.44,z,len,.88,.87,oak)
+    box(kitchen,.427,z,len,.854,.87,oak)
     for(let i=0;i<34;i++)box(kitchen+len*(i/34-.49),.44,z+.45,.028,.85,.046,oak)
-    box(kitchen,.93,z,len+.12,.1,1.03,stone)
+    room.island(kitchen,.98,z,len+.12,1.03,.28,0,.526,.395)
     for(const sign of [-1,1])box(kitchen+sign*(len/2+.03),.45,z,.06,.9,1.03,stone)
     box(kitchen,.47,-d+.36,len,.94,.64,oak)
     box(kitchen,.98,-d+.36,len,.075,.7,stone)
     for(let i=0;i<6;i++)box(kitchen+len*((i+.5)/6-.5),2,-d+.25,len/6-.012,.76,.45,oak)
+    for(const side of [-1,1]){
+      const x=kitchen+side*(len/2+.428)
+      box(x,1.187,-d+.356,.826,2.374,.666,oak)
+      for(let i=-1;i<=1;i+=2){
+        box(x+.201*i,1.231,-d+.712,.394,2.29,.049,oak)
+        box(x+.043*i,1.172,-d+.755,.016,.55,.023,room.metal)
+      }
+    }
     for(let i=-1;i<=1;i++){
       const x=kitchen+i*len*.29
+      room.shade(x,0,z+.85,.77,.77)
+      room.pad(x,.705,z+.85,.413,.094,.409,room.ink,true)
+      add(new T.TorusGeometry(.161,.012,8,48),room.metal,x,.233,z+.85).rotation.x=Math.PI/2
       rod([x,.02,z+.85],[x,.63,z+.85],.035,frame)
       add(new T.CylinderGeometry(.2,.19,.07,48),oak,x,.65,z+.85)
       add(new T.CylinderGeometry(.19,.23,.036,48),frame,x,.02,z+.85)
@@ -147,30 +201,33 @@ export function createHouse(){
       }
     }
     vase(kitchen-len*.32,.99,z,1)
-    vase(living+.21,.39,-1.24,.83)
-    for(let i=0;i<3;i++)box(living-.164,.408+i*.042,-1.21,.32,.04,.23,[white,frame,oak][i]).rotation.y=.22+i*.14
     {
       for(let j=0;j<35;j++)box(living+(j-17)*.107,h*.5,-d+.086,.068,h,.069,oak)
       for(const y of [.43,1.27,2.1])box(living,y,-d+.22,2.95,.06,.35,oak)
       vase(living-.68,1.302,-d+.22,.94)
       for(let j=0;j<8;j++)box(living+.18+j*.069,1.47,-d+.22,.062,.29+.037*Math.sin(j),.21,[oak,white,frame][j%3])
     }
-    box(living,.018,-2,seat+.36,.032,2.85,finish('#b6ab92',true))
-    round(living,.234,-2.61,seat,.32,1.04,fabric)
-    round(living,.56,-3.06,seat,.74,.23,fabric)
-    for(let j=-1;j<=1;j++){
-      const x=living+seat*j/3
-      round(x,.458,-2.56,seat/3-.018,.18,.8,fabric)
-      round(x,.722,-2.85,seat*.29,.47,.18,j===0?oak:fabric).rotation.x=-.23
+    room.planter(half-.76,-d*.695,2.093)
+    room.planter(-half+.756,-d+1.48,1.81)
+    room.lounge(living,-2.65,seat,living-.16,-1.37,1.22)
+    for(const side of [-1,1])room.relief(side*(half-.096),-2.57,side)
+    room.bowl(kitchen+len*.31,.98,z)
+    for(let i=-2;i<=2;i++){
+      const x=kitchen+i*len/5
+      box(x,.49,-d+.689,len/5-.011,.856,.038,oak)
+      box(x,.825,-d+.716,len*.095,.014,.023,room.metal)
     }
-    add(new T.CylinderGeometry(.58,.58,.074,60),stone,living,.35,-1.24)
-    add(new T.CylinderGeometry(.25,.36,.32,60),oak,living,.16,-1.24)
+    box(kitchen,1.319,-d+.075,len,.608,.033,stone)
+    box(kitchen,1.023,-d+.402,.73,.016,.461,charcoal)
+    for(let i=-1;i<=1;i+=2)for(let j=-1;j<=1;j+=2){
+      add(new T.TorusGeometry(.094,.002,6,44),frame,kitchen+.171*i,1.033,-d+.4+.116*j).rotation.x=1.571
+    }
     const fx=w*.405,fz=-d+.44
     box(fx,1.2,fz,w*.16,2.4,.72,finish('#67625d'))
     box(fx,.61,fz+.37,w*.135,.54,.05,charcoal)
     function zone(i,x,y,z,colour){
       const intensity=lights[i]
-      const lamp=new T.PointLight(colour,intensity*7,5.5,1.8)
+      const lamp=new T.PointLight(colour,intensity*(i===1?1.8:4.3),5.5,1.8)
       lamp.position.set(x,y,z)
       root.add(lamp)
       return new T.MeshStandardMaterial({color:0xeae0c5,emissive:colour,emissiveIntensity:intensity*2})
@@ -185,7 +242,9 @@ export function createHouse(){
     box(kitchen,1.59,-d+.43,len,.03,.048,zone(1,kitchen,1.45,-d+.67,0xffcc83))
     const lx=living-seat*.5-.2
     rod([lx,0,-2.75],[lx,1.58,-2.75],.019,brass)
-    add(new T.SphereGeometry(.18,32,20),zone(2,lx,1.47,-2.55,0xffcf93),lx,1.56,-2.75)
+    add(new T.SphereGeometry(.066,24,16),zone(2,lx,1.47,-2.55,0xffcf93),lx,1.56,-2.75)
+    room.pendant(lx,1.56,-2.75,0,lights[2],.88)
+    add(new T.CylinderGeometry(.143,.153,.028,48),brass,lx,.014,-2.75)
     box(fx,.5,fz+.41,w*.107,.16,.045,zone(3,fx,.68,fz+.71,0xff712a))
     slab(0,-.44,0,94,94,finish('#708441'))
     for(let i=0;i<34;i++){
@@ -195,11 +254,37 @@ export function createHouse(){
       const m=vegetation.get(key).clone()
       m.userData.retain=true
       m.rotation.y=i*1.81
-      m.position.set((i%2?1:-1)*(g.deckWidth/2+.54+.42*Math.sin(i)), -.375,i<6?-.16-i*1.4:deck+.37-(i%13)*.37)
-      if(i<6){m.position.x+=Math.sign(m.position.x)*1.88;m.scale.multiplyScalar(1.48)}
+      m.position.set((i%2?1:-1)*(g.deckWidth/2+1.04+.42*Math.sin(i)), -.375,i<6?-.16-i*1.4:deck+.37-(i%13)*.37)
+      if(i<6){m.position.x+=Math.sign(m.position.x)*2.38;m.scale.multiplyScalar(1.48)}
       root.add(m)
     }
-    woodland(add,Array.from({length:28},(_,i)=>[(i%2?1:-1)*(half+3.1),-.38,4-i*.74,2.6,1.7+Math.sin(i)]))
+    const border=[]
+    for(const side of [-1,1])for(let i=0;i<4;i++){
+      border.push([side*(half+1.14),-.379,deck-.84-i*1.72,1.15,1.3+.55*Math.cos(i*2.47)])
+    }
+    for(const sign of [-1,1]){
+      for(let j=0;j<5;j++){
+        const x=sign*(w*.31+j*.53),z=deck+1.47+.27*Math.sin(j*5)
+        border.push([x,-.38,z,.72,.54+.24*Math.cos(j*1.95)])
+        const flowers=vegetation.get('Marlborough rock daisy').clone()
+        flowers.userData.retain=true
+        flowers.position.set(x+.19*sign,-.38,z+.38)
+        flowers.rotation.y=j*1.61
+        flowers.scale.multiplyScalar(.88+.22*Math.sin(j))
+        root.add(flowers)
+      }
+    }
+    const wood=Array.from({length:28},(_,i)=>[(i%2?1:-1)*(half+4.9),-.38,4-i*.74,2.6,1.7+Math.sin(i)])
+    for(let i=-6;i<=6;i++){
+      wood.push([i*2.8,-.38,19+Math.cos(i*2),2.69,1.54+Math.cos(2.3*i)])
+      if(Math.abs(i)>1)wood.push([i*3,-.38,23.2,2.47,3.12+Math.cos(i*1.72)])
+      if(Math.abs(i)>2)wood.push([i*2.66,-.38,8,2,1.4+.71*Math.sin(i)])
+    }
+    planting(root,s,()=>{
+      kawakawa(add,border)
+      treeFerns(add,[-1,1].map(side=>[side*(half+2.11),-.38,deck-1.06,3.44+.52*side,2.1]))
+      woodland(add,wood)
+    })
     // Low coastal ridges outside the concept site.
     for(let j=0;j<3;j++){
       const land=new T.PlaneGeometry(140,12,240,6)
@@ -215,12 +300,13 @@ export function createHouse(){
     return {positions(label,aspect){
       if(label==='Inside')return [[-w*.36,1.44,-2.1],[w*.2,1.39,-2.5],64]
       const narrow=aspect<1
-      if(label==='Living')return [[-.16,1.45,-.48],[living*.37,1.08,-3.4],narrow?78:62]
-      if(label==='Kitchen')return [[kitchen+.92,1.65,z+2.75],[kitchen,1.32,z],narrow?79:59]
+      if(label==='Outlook')return [[living+.78,1.44,-4.21],[-.37,1.12,0],narrow?76:62]
+      if(label==='Living')return [[-.49,1.36,-.21],[living-.18,.835,-2.56],narrow?82:54]
+      if(label==='Kitchen')return [[kitchen+1.61,1.49,Math.min(-.16,z+3.85)],[kitchen,1.114,z-.35],narrow?78:52]
       if(label==='Grove')return [[-w*.46,2.43,deck+(narrow?9:5)],[0,1.64,-.32],narrow?72:58]
       if(label==='Profile')return [[-Math.max(w,d/aspect)*1.52,4,5],[0,h/2,-d*.29],54]
       if(label==='Plan')return [[0,Math.max(w,d)*1.45,-d*.37+.01],[0,0,-d*.37],narrow?72:51]
-      return [[w*.39,1.64,narrow?w*.86:w*.66],[0,1.43,-.89],narrow?64:47]
+      return [[w*.39,1.64,Math.max(deck+2.7,narrow?w*.79:w*.66)],[0,1.43,-.89],narrow?59:42]
     }}
   }
 }

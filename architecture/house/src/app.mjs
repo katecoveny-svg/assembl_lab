@@ -45,4 +45,14 @@ function panel(tab,s,{field,action,note,update,view}){
     field('fabric','Upholstery',['Ivory wool','Sage linen'])
   }
 }
-await run({initial,draw:createHouse(),panel,views,measures,cta:'Edit house',tabs:['House','Finishes','Light','Costs']})
+// Review links select existing modes without changing the default hero.
+const query=new URLSearchParams(location.search)
+const selected=views.find(name=>name.toLowerCase()===query.get('view')?.toLowerCase())
+const order=selected?[selected,...views.filter(name=>name!==selected)]:views
+function opening(){
+  const state=initial()
+  if(query.get('house')==='pavilion')Object.assign(state,house('Waiheke Pavilion'))
+  if(query.get('time')==='dusk')state.time='Dusk'
+  return state
+}
+await run({initial:opening,draw:createHouse(),panel,views:order,measures,cta:'Edit house',tabs:['House','Finishes','Light','Costs']})
