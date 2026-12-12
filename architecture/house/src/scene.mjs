@@ -1,9 +1,11 @@
+import {drawTent} from './tent.mjs'
+import {bush} from '../../../shared/garden/coast.mjs'
 import * as T from 'three'
 import {plant} from '../../../shared/garden/plants.mjs'
 import {glazing} from '../../../shared/garden/surface.mjs'
 import {geometry,tent} from './model.mjs'
 
-export const views=['Exterior','Living','Kitchen','Inside','Plan']
+export const views=['Exterior','Living','Kitchen','Inside','Profile','Plan']
 export function createHouse(){
   const vegetation=new Map()
   return function draw(s,{scene,root,add,finish,box,rod,sun,sky,ambient}){
@@ -46,6 +48,8 @@ export function createHouse(){
       geo.computeVertexNormals()
       return add(geo,m,x,y,z)
     }
+    scene.environmentIntensity=day?.39:evening?.21:.032
+    if(a)return drawTent(s,{root,add,rod,box,finish,round,slab,frame,white,stone,shell,oak,fabric,g})
     // The glazing and perimeter are measured on centre lines.
     slab(0,-.06,-d/2,w,d,oak)
     const boards=Math.ceil(deck/.135)
@@ -54,7 +58,7 @@ export function createHouse(){
     for(let j=0;j<3;j++)slab(0,-.12-j*.105,deck+.16+.32*j,w*.57,.32,shell)
     const glass=glazing(w,h)
     glass.position.z=.008
-    glass.material.fragmentShader=glass.material.fragmentShader.replace(',.46)',',.23)')
+
     const plinth=finish('#444745')
     box(0,-.231,(deck-d)/2,w-.16,.224,d+deck-.1,plinth)
     // Long planters at the entrance frame the approach and separate the steps.
@@ -74,36 +78,7 @@ export function createHouse(){
         root.add(m)
       }
     }
-    if(a){
-      const triangular=new T.Shape([new T.Vector2(-half,0),new T.Vector2(half,0),new T.Vector2(0,h)])
-      add(new T.ShapeGeometry(triangular),shell,0,0,-d)
-      shell.side=T.DoubleSide
-      glass.geometry.dispose()
-      glass.geometry=new T.ShapeGeometry(triangular)
-      glass.position.y=0
-      for(const side of [-1,1]){
-        const tilt=-side*Math.atan2(h,half)
-        if(!s.cut||side<0){
-          box(side*w/4,h/2,-d/2,g.span,.145,g.run,roof).rotation.z=tilt
-          const n=Math.ceil(g.run/.39)
-          for(let i=0;i<=n;i++)box(side*(w/4+.082*Math.sin(Math.abs(tilt))),h/2+.082*Math.cos(tilt),.75-i*g.run/n,g.span,.045,.038,frame).rotation.z=tilt
-          for(const z of [.73,0,-d/2,-d])box(side*(w/4-.09),h/2-.08,z,g.span,.17,.14,oak).rotation.z=tilt
-        }
-      }
-      slab(0,2.94,-d*.82,w*(1-3/h),d*.36,oak)
-      const r=Math.min(.85,w*(1-3/h)*.24),z=-d*.64+r
-      rod([0,0,z],[0,3.9,z],.063,white)
-      const rail=[]
-      for(let i=0;i<18;i++){
-        const t=i*Math.PI*2/17-Math.PI/2,x=r*Math.cos(t),b=r*Math.sin(t)
-        const y=(i+1)/6
-        box(x/2,y-.026,z+b/2,r,.052,.29,white).rotation.y=-t
-        rod([x,y,z+b],[x,y+.89,z+b],.014,white)
-        rail.push(new T.Vector3(x,y+.89,z+b))
-      }
-      add(new T.TubeGeometry(new T.CatmullRomCurve3(rail),100,.031,12),white)
-      box(0,3,0,w*(1-3/h),.094,.105,frame)
-    }else{
+    {
       box(0,h/2,-d,w,h,.12,shell)
       for(const side of [-1,1]){
         box(side*half,h/2,-d/2,.125,h,d,shell)
@@ -134,13 +109,13 @@ export function createHouse(){
     if(!s.cut)root.add(glass)
     else {glass.geometry.dispose();glass.dispose()}
     for(let i=-4;i<=4;i++){
-      const y=a?h*(1-Math.abs(i)/5):h
+      const y=h
       box(i*w/10,y/2,0,.044,y,.088,frame)
     }
-    for(const y of [.04, ...(a?[]:[h-.04])])box(0,y,.01,w,.082,.105,frame)
+    for(const y of [.04, h-.04])box(0,y,.01,w,.082,.105,frame)
     // Island, cooking wall and living area share the same four light zones.
-    const kitchen=-w*(a?.165:.23),living=w*(a?.14:.19),z=a?-d*.78:-d*.61
-    const len=Math.min(a?1.78:3,w*.36)
+    const kitchen=-w*.23,living=w*.19,z=-d*.61
+    const len=Math.min(3,w*.36)
     box(kitchen,.44,z,len,.88,.87,oak)
     for(let i=0;i<34;i++)box(kitchen+len*(i/34-.49),.44,z+.45,.028,.85,.046,oak)
     box(kitchen,.93,z,len+.12,.1,1.03,stone)
@@ -174,7 +149,7 @@ export function createHouse(){
     vase(kitchen-len*.32,.99,z,1)
     vase(living+.21,.39,-1.24,.83)
     for(let i=0;i<3;i++)box(living-.164,.408+i*.042,-1.21,.32,.04,.23,[white,frame,oak][i]).rotation.y=.22+i*.14
-    if(!a){
+    {
       for(let j=0;j<35;j++)box(living+(j-17)*.107,h*.5,-d+.086,.068,h,.069,oak)
       for(const y of [.43,1.27,2.1])box(living,y,-d+.22,2.95,.06,.35,oak)
       vase(living-.68,1.302,-d+.22,.94)
@@ -190,7 +165,7 @@ export function createHouse(){
     }
     add(new T.CylinderGeometry(.58,.58,.074,60),stone,living,.35,-1.24)
     add(new T.CylinderGeometry(.25,.36,.32,60),oak,living,.16,-1.24)
-    const fx=w*(a?.21:.405),fz=-d+.44
+    const fx=w*.405,fz=-d+.44
     box(fx,1.2,fz,w*.16,2.4,.72,finish('#67625d'))
     box(fx,.61,fz+.37,w*.135,.54,.05,charcoal)
     function zone(i,x,y,z,colour){
@@ -205,7 +180,7 @@ export function createHouse(){
     box(kitchen,1.993,z,len*.76,.015,.068,pendant)
     for(const sign of [-1,1]){
       const x=kitchen+sign*len*.33
-      rod([x,2.04,z],[x,a?h*(1-Math.abs(x)/half):h,z],.007,charcoal)
+      rod([x,2.04,z],[x,h,z],.007,charcoal)
     }
     box(kitchen,1.59,-d+.43,len,.03,.048,zone(1,kitchen,1.45,-d+.67,0xffcc83))
     const lx=living-seat*.5-.2
@@ -224,6 +199,7 @@ export function createHouse(){
       if(i<6){m.position.x+=Math.sign(m.position.x)*1.88;m.scale.multiplyScalar(1.48)}
       root.add(m)
     }
+    bush(add,Array.from({length:28},(_,i)=>[(i%2?1:-1)*(half+3.1),-.38,4-i*.74,2.6,1.7+Math.sin(i)]))
     // Low coastal ridges outside the concept site.
     for(let j=0;j<3;j++){
       const land=new T.PlaneGeometry(140,12,240,6)
@@ -237,13 +213,12 @@ export function createHouse(){
       add(land,finish(['#516c4a','#3d634e','#427770'][j]),0,0,-17-j*6)
     }
     return {positions(label,aspect){
-      if(label==='Inside'&&a)return [[-1.41,1.39,-2.1],[0,1.79,-d*.64+.9],66]
       if(label==='Inside')return [[-w*.36,1.44,-2.1],[w*.2,1.39,-2.5],64]
       const narrow=aspect<1
       if(label==='Living')return [[-.16,1.45,-.48],[living*.37,1.08,-3.4],narrow?78:62]
-      if(label==='Kitchen')return [[kitchen+(a?-.51:.92),1.65,z+2.75],[kitchen,1.32,z],narrow?79:59]
+      if(label==='Kitchen')return [[kitchen+.92,1.65,z+2.75],[kitchen,1.32,z],narrow?79:59]
+      if(label==='Profile')return [[-Math.max(w,d/aspect)*1.52,4,5],[0,h/2,-d*.29],54]
       if(label==='Plan')return [[0,Math.max(w,d)*1.45,-d*.37+.01],[0,0,-d*.37],narrow?72:51]
-      if(a)return [[narrow?3.4:6.45,2.1,narrow?12.4:11.35],[0,3.06,-1.25],narrow?68:47]
       return [[w*.39,1.64,narrow?w*.86:w*.66],[0,1.43,-.89],narrow?64:47]
     }}
   }

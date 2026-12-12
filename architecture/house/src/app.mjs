@@ -9,12 +9,14 @@ function panel(tab,s,{field,action,note,update,view}){
     field('length','Length · m',[7,13,.1])
     field('height',tent(s)?'Ridge · m':'Wall · m',tent(s)?[7,10,.1]:[2.7,4,.05])
     field('deck','Deck depth · m',[1,6,.1])
+    if(tent(s))field('projection','Ridge overhang · m',[.6,2.8,.05])
     action(s.cut?'Restore shell':'Cut away roof',()=>update({cut:!s.cut}))
     note('Illustrative dimensions. The schedule measures the complete shell even in cutaway.')
   }else if(tab==='Light'){
     field('time','Sky',['Daylight','Golden hour','Dusk'])
     for(const [name,values] of Object.entries(presets))action(name,()=>{update({lights:values,time:'Dusk'});view('Living')})
-    ;['Island','Joinery','Reading','Hearth'].forEach((zone,i)=>{
+    const zones=tent(s)?['Kitchen','Loft','Living','Stair']:['Island','Joinery','Reading','Hearth']
+    zones.forEach((zone,i)=>{
       fieldProxy(zone,i)
     })
     function fieldProxy(zone,i){
