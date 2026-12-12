@@ -75,7 +75,7 @@ export class RoofScene {
   constructor(canvas, { tier = "high", frame = null } = {}) {
     this.canvas = canvas; this.tier = tier; this.frame = frame; this.site = null; this.sunDate = new Date(); this.heat = false; this.pathsOn = true; this.clayOn = false;
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }));
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, tier === "high" ? 2 : 1.5));
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.96; r.outputColorSpace = THREE.SRGBColorSpace;
     this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog(0xe6ebec, 70, 520);
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.5, 9000);
