@@ -7,3 +7,5 @@ const output='dist/nz-planting-studio/garden-pool/'
 await mkdir(output,{recursive:true})
 for(const file of ['index.html','review.html','views','src','THREE-LICENSE.txt'])await cp(file,output+file,{recursive:true})
 await cp('../../shared/garden','dist/shared/garden',{recursive:true})
+await mkdir('dist/shared/design',{recursive:true})
+await cp('../../shared/design/clip.mjs','dist/shared/design/clip.mjs')
