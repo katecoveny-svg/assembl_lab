@@ -54,10 +54,10 @@ export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mout
     const ca1 = mx_worley_noise_float(vec3(cUv.x, cUv.y, time.mul(0.34)));
     const ca2 = mx_worley_noise_float(vec3(cUv.x.mul(1.37).add(3.1), cUv.y.mul(1.37).sub(1.7), time.mul(0.43).add(5.0)));
     const net1 = smoothstep(0.3, 0.82, ca1), net2 = smoothstep(0.3, 0.82, ca2);
-    const caust = pow(net1.mul(net2), 1.35).mul(2.0).add(net1.add(net2).mul(0.12));
-    const shallowCaust = caust.mul(exp(d.mul(-0.78))).mul(smoothstep(0.02, 0.18, d)).mul(smoothstep(36.0, 8.0, dist)).mul(ru.day);
+    const caust = pow(net1.mul(net2), 1.2).mul(2.4).add(net1.add(net2).mul(0.16));
+    const shallowCaust = caust.mul(exp(d.mul(-0.78))).mul(smoothstep(0.02, 0.18, d)).mul(smoothstep(48.0, 10.0, dist)).mul(ru.day);
     // the caustic light lies on the bed, so it shows through the clear water whatever the body's own opacity
-    const bedLight = vec3(0.62, 0.86, 0.78).mul(shallowCaust).mul(0.95);
+    const bedLight = vec3(0.7, 0.95, 0.86).mul(shallowCaust).mul(2.1);
 
     // how much the water hides the bed: clear over the shallows, opaque in the channel
     const aBody = clamp(mix(float(0.16), float(0.95), smoothstep(0.05, 2.4, d)), 0.12, 0.96);
