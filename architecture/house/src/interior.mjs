@@ -47,6 +47,13 @@ export function interior(s,{add,box,rod,finish,oak}){
   })
   const boards=new T.MeshStandardMaterial({color:s.timber==='Oak'?0xe3ceb0:0x865f4b,map:grain,bumpMap:grain,bumpScale:.00032,roughness:.54})
   function floor(w,d){
+    if(s.type==='Waiheke Tent House'){
+      const chip=tile('aggregate',(x,y,n)=>n<.057?52+840*n:n>.948?246:201+21*n+6*sin(x*.086)*cos(y*.079),6)
+      const honed=new T.MeshStandardMaterial({color:0xbcbab4,roughness:.32,map:chip,bumpMap:chip,bumpScale:.00016})
+      box(0,-.048,-d/2,w,.096,d,honed)
+      for(let i=1;i<4;i++)box(0,0,-d*i/4,w,.0006,.003,finish('#747475'))
+      return
+    }
     const n=Math.ceil(w/.185),b=w/n
     box(0,-.072,-d/2,w,.096,d,dark)
     for(let j=0;j<n;j++){
@@ -76,14 +83,14 @@ export function interior(s,{add,box,rod,finish,oak}){
   function pad(x,y,z,w,h,d,m,soft=false){
     const mesh=new T.SphereGeometry(1,64,36)
     const signed=(n,e)=>abs(n)<1e-7?0:Math.sign(n)*abs(n)**e
-    const exp=soft?.47:.23,phase=rng()*6
+    const exp=soft?.396:.211,phase=rng()*6
     function surface(a,b){
       const c=cos(b),t=sin(b)
       const u=signed(c*cos(a),exp),v=signed(c*sin(a),exp)
       const fold=sin(32*u+phase+v*2)*sin(12*u+v)+.65*cos(27*v+u*4)
       const pinch=1-(soft?.064:.025)*Math.exp(-abs(t)*23)
       const edge=Math.max(abs(u),abs(v))
-      const relief=(soft?.114:.032)*edge**6*fold
+      const relief=(soft?.168:.046)*edge**5*fold-.086*(1-edge**2)
       return [w*.5*u*pinch,h*.5*signed(t,soft?.54:.32)*(1+relief),d*.5*v*pinch]
     }
     const p=mesh.attributes.position
@@ -125,27 +132,63 @@ export function interior(s,{add,box,rod,finish,oak}){
       const a=Math.atan2(j-256,i-256),v=Math.hypot(i-256,j-256)+.31*cos(a*13)
       return 104+43*cos(v*1.86)+38*cos(a*89+v*1.4)+94*u+(v>233&&v<241||v>218&&v<220?118:0)
     })
-    const wool=new T.MeshStandardMaterial({color:0x56514a,map:braid,bumpMap:braid,bumpScale:.0016,roughness:.98})
+    const wool=new T.MeshStandardMaterial({color:s.type==='Waiheke Tent House'?0xdfbf93:0x56514a,map:braid,bumpMap:braid,bumpScale:.0016,roughness:.98})
     add(new T.CylinderGeometry(r,r,.014,120),wool,x,.008,z)
     shade(x,0,z,r*2.52,r*2.52)
+  }
+  function throwBlanket(x,z){
+    // Drape over the right arm, fall to the seat, then down the return.
+    const path=new T.CatmullRomCurve3([
+      [.14,.335],[.125,.595],[.086,.664],[-.052,.661],[-.116,.599],
+      [-.136,.505],[-.22,.479],[-.38,.471],[-.48,.475]
+    ].map(([u,h])=>new T.Vector3(x+u,h,z)))
+    const g=new T.PlaneGeometry(1,1,74,56)
+    const p=g.attributes.position,cols=[]
+    for(let i=0;i<p.count;i++){
+      const u=p.getX(i)+.5,v=p.getY(i)+.5
+      const a=path.getPointAt(u)
+      const wave=cos(31*v+2*u+sin(9*u+3*v))+.31*sin(56*v-4*u)
+      const end=Math.max(0,(v-.68)/.32)
+      const depth=.12+v*.56-.092*u+.022*sin(u*10)
+      const drop=Math.min(1,Math.max(0,(depth-.458)*7.9))
+      const fold=.014*wave+.009*cos(u*21-v*4)
+      a.x+=fold*(1-u)+end*.029*sin(24*u)
+      a.y+=fold*(1-drop)-drop*(.186+.074*sin(u*5))+.007
+      a.z+=Math.min(depth,.489)+drop*(.044+.024*cos(u*27))
+      p.setXYZ(i,...a.toArray())
+      const value=(v>.82&&v<.86||v>.92&&v<.95)?.35:.88+.096*wave
+      cols.push(value,value,value)
+    }
+    g.setAttribute('color',new T.Float32BufferAttribute(cols,3))
+    g.computeVertexNormals()
+    const m=olive.clone()
+    m.side=T.DoubleSide
+    m.vertexColors=true
+    add(g,m)
   }
   function lounge(x,z,b,tx,tz,r){
     rug(tx,tz,r)
     shade(x,.016,z,b*1.65,1.67)
     shade(x,0,z,b*1.86,2)
-    box(x,.082,z,b-.24,.13,.73,dark)
-    pad(x,.197,z,b,.23,1,fabric)
-    pad(x,.558,z-.384,b,.72,.237,fabric)
-    for(const i of [-1,1])pad(x+i*(b/2-.098),.391,z,.199,.502,.97,fabric)
+    for(const i of [-1,1])for(const j of [-1,1]){
+      const fx=x+i*(b/2-.125),fz=z+j*.351
+      rod([fx,.014,fz],[fx,.161,fz],.022,dark)
+      shade(fx,.016,fz,.29,.29)
+    }
+    box(x,.121,z,b-.14,.067,.856,oak)
+    pad(x,.214,z,b,.164,1,fabric)
+    pad(x,.49,z-.394,b,.657,.201,fabric)
+    for(const i of [-1,1])pad(x+i*(b/2-.098),.409,z,.199,.476,.97,fabric)
     const n=b>2.5?3:2,span=(b-.37)/n
     for(let i=0;i<n;i++){
       const px=x+(i-(n-1)/2)*span
       pad(px,.372,z+.084,span-.009,.192,.799,fabric)
-      pillow(px,.684,z-.103,span+.015,.541,.233,fabric,.25,.04*sin(i*3.6))
+      pillow(px,.677,z-.136,span+.021,.513,.257,fabric,.22+.09*cos(i*5),.074*sin(i*4.2))
     }
     pillow(x-b*.5+.406,.627,z+.093,.462,.44,.22,ink,.29,.31)
-    pillow(x+b*.5-.398,.616,z+.108,.434,.417,.24,olive,.33,-.26)
+    pillow(x+b*.5-.449,.659,z-.031,.47,.432,.209,ink,.38,-.21)
     pillow(x+b*.5-.63,.554,z+.242,.453,.253,.175,bone,.42,.09)
+    throwBlanket(x+b*.5-.105,z)
     const radius=r*.456
     shade(tx,.016,tz,radius*3.15,radius*3.15,.91)
     turn(tx,.016,tz,[[.17,0],[.19,.012],[.184,.042],[.124,.264],[.197,.317],[.25,.324]],oak)
@@ -190,10 +233,27 @@ export function interior(s,{add,box,rod,finish,oak}){
     }
   }
   function tap(x,y,z,side=1){
+    if(s.mixer==='Heirloom 101'){
+      const chrome=new T.MeshStandardMaterial({color:0xe3e6e7,metalness:.84,roughness:.2})
+      rod([x,y,z],[x,y+.101,z],.026,chrome)
+      rod([x,y+.117,z],[x+.096*side,y+.117,z],.008,chrome)
+      line([[x,y+.066,z],[x+.077*side,y+.077,z],[x+.182*side,y+.092,z],[x+.207*side,y+.078,z]],.012,chrome)
+      rod([x+.207*side,y+.078,z],[x+.207*side,y+.061,z],.014,chrome)
+      return
+    }
+    if(s.mixer==='Elementi Neo Black'){
+      box(x,y+.163,z,.043,.326,.043,dark)
+      box(x+.094*side,y+.317,z,.226,.022,.043,dark)
+      rod([x+.191*side,y+.316,z],[x+.191*side,y+.288,z],.012,dark)
+      box(x,y+.115,z+.038,.017,.124,.014,dark)
+      rod([x,y+.072,z],[x,y+.072,z+.042],.018,dark)
+      return
+    }
+    const metalFinish=s.type==='Waiheke Tent House'?dark:metal
     line([[x,y,z],[x,y+.274,z],[x+.036*side,y+.329,z],[x+.105*side,y+.349,z],
-      [x+.171*side,y+.325,z],[x+.203*side,y+.275,z],[x+.203*side,y+.19,z]],.013,metal)
-    rod([x,y+.06,z],[x,y+.06,z+.075],.014,metal)
-    rod([x,y+.06,z+.07],[x,y+.165,z+.07],.006,metal)
+      [x+.171*side,y+.325,z],[x+.203*side,y+.275,z],[x+.203*side,y+.19,z]],.013,metalFinish)
+    rod([x,y+.06,z],[x,y+.06,z+.075],.014,metalFinish)
+    rod([x,y+.06,z+.07],[x,y+.165,z+.07],.006,metalFinish)
   }
   function bowl(x,y,z){
     shade(x,y,z,.5,.5)
@@ -293,5 +353,5 @@ export function interior(s,{add,box,rod,finish,oak}){
       add(new T.CircleGeometry(.083,48),metal,x-side*.053,1.956,centre+.221*sign).rotation.y=-side*PI/2
     }
   }
-  return {island,relief,planter,consoleUnit,floor,shade,line,turn,pad,pillow,lounge,pendant,tap,bowl,fabric,stone,metal,ink,bone,olive}
+  return {rug,island,relief,planter,consoleUnit,floor,shade,line,turn,pad,pillow,lounge,pendant,tap,bowl,fabric,stone,metal,ink,bone,olive}
 }

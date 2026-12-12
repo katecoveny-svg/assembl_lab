@@ -1,11 +1,13 @@
-export const types={'Waiheke Pavilion':[12,7,3.25,2.5],'Waiheke Tent House':[7.6,10.8,7.9,5.2]}
+import {priceRows,boards} from './products.mjs'
+export const coastal=s=>s.type==='Coastal house'
+export const types={'Coastal house':[14,8,3.15,3.6],'Waiheke Pavilion':[12,7,3.25,2.5],'Waiheke Tent House':[7.6,10.8,7.9,5.2]}
 export const presets={'Blue hour':[0,.55,0,.85],Dinner:[1,.85,.45,.9],Fireside:[0,0,.65,1],'Full house':[1,1,1,1],'All off':[0,0,0,0]}
 export const tent=s=>s.type==='Waiheke Tent House'
 export function house(type){
   const [width,length,height,deck]=types[type]
   return {type,width,length,height,deck,projection:2.05}
 }
-export const initial=()=>({...house('Waiheke Tent House'),rates:{},cladding:'Silvered timber',roof:'FlaxPod',stone:'Travertine',timber:'Oak',frame:'Graphite',fabric:'Ivory wool',time:'Daylight',lights:presets.Dinner,cut:false})
+export const initial=()=>({...house('Waiheke Tent House'),board:'Concept',pendant:'Linear',cove:0,uplights:0,mixer:'Concept',gap:4,extra:0,wind:'Breeze',bed:'Mixed natives',terrace:'Loungers',rates:{},cladding:'Silvered timber',roof:'FlaxPod',stone:'Basalt',timber:'Oak',frame:'Graphite',fabric:'Ivory wool',time:'Daylight',lights:presets.Dinner,cut:false})
 // Coordinates inferred from the supplied elevations. The ridge falls to a low
 // rear upstand. The projecting tip and the glazed gable are separate sections.
 export function wedge(s){
@@ -36,11 +38,12 @@ export function geometry(s){
     return {...g,deckWidth:w+.48,deck,glazing:w*g.front/2,walls:w*g.back/2,loft:g.loftWidth*g.loftDepth}
   }
   const run=d+1.5,span=w+1.3
-  return {run,span,deckWidth:w,deck,glazing:w*h,walls:(w+2*d)*h,loft:0,roofArea:span*run}
+  const glazing=coastal(s)?w*(.52*h+.21*(h-.62)):w*h
+  return {run,span,deckWidth:w,deck,glazing,walls:2*(w+d)*h-glazing,loft:0,roofArea:span*run}
 }
 export function measures(s){
   const g=geometry(s)
   return [['floor','Ground floor','m²',s.length*s.width],...(g.loft?[['loft','Loft platform','m²',g.loft]]:[]),
-    ['deck','Deck','m²',g.deckWidth*g.deck],[s.cladding,s.cladding,'m²',g.walls],
+    [boards[s.board]?'frameOnly':'deck',boards[s.board]?'Deck excluding boards':'Deck','m²',g.deckWidth*g.deck],...priceRows(s,g.deckWidth),[s.cladding,s.cladding,'m²',g.walls],
     ['glass','Glazed frontage','m²',g.glazing],[s.roof,s.roof,'m²',g.roofArea]]
 }
