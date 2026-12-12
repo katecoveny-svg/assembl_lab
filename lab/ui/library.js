@@ -91,7 +91,7 @@
     const links = new Map([...nav.querySelectorAll('.lib-shelves a')].map((a) => [a.hash.slice(1), a]));
     const mark = (id) => { for (const [k, a] of links) (k === id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); };
     const targets = [...links.keys()].map((k) => document.getElementById(k)).filter(Boolean);
-    if (targets.length && 'IntersectionObserver' in window) {
+    if (!document.querySelector('.lab-targets') && targets.length && 'IntersectionObserver' in window) {
       const seen = new Map();
       const io = new IntersectionObserver((es) => {
         for (const e of es) seen.set(e.target.id, e.isIntersecting);
@@ -133,9 +133,22 @@
       for (const x of chips) x.setAttribute('aria-pressed', String(x === c));
       apply();
     });
-    // ?q= or #everything?shelf deep links are not needed; a hash for a shelf filter is enough
-    const m = location.hash.match(/^#everything-(.+)$/);
-    if (m) { const c = chips.find((x) => x.dataset.filter === m[1]); c && c.click(); }
+    // Preserve links from the previous full-screen shelves and the catalogue.
+    function browse(){
+      const hash = location.hash.slice(1);
+      const category = {tools:'architecture','field-guides':'showpieces',everything:'all'}[hash]
+        || hash.match(/^(?:shelf|everything)-(.+)$/)?.[1];
+      const chip = chips.find(c => c.dataset.filter === category);
+      if (!chip) return;
+      input.value = '';
+      chip.click();
+      all.scrollIntoView({block:'start'});
+    }
+    addEventListener('hashchange', browse);
+    nav?.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', () => {
+      if (a.hash === location.hash) browse();
+    }));
+    if (location.hash) browse();
   }
 
   // ── phones open the version of a tool that works on a phone, where the data names one ───────────────

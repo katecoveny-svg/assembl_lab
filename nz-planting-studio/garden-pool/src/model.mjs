@@ -21,7 +21,7 @@ export function initial() {
   for(let i=0;i<9;i++)place('Marlborough rock daisy',-5.06-rand()*.20,i*.43-2)
   for(let i=0;i<11;i++)place(i%3?'Hebe':'Tī kōuka',6.34+rand()*.49,i*.62-3)
   return {length:7,width:3.4,depth:1.5,shelf:1,shape:'Rectangle',x:0,z:0,
-    house:9,span:4,height:3,deck:2.9,finish:'Silvered timber',stone:'Limestone',
+    house:9,span:4,height:3,deck:2.9,finish:'Silvered timber',stone:'Limestone',lining:'Lagoon',cleaner:false,
     endBoards:9,age:7,month:12,items,rates:{}}
 }
 // Counterclockwise in ground coordinates. Shelf occupies the left end.
@@ -62,6 +62,7 @@ export function measures(s) {
     ['Pool end decks','m²',2*endDeck(s).width*endDeck(s).run],
     ['Opaque walls','m²',(s.house+2*s.span)*s.height],
     ['Glazing','m²',s.house*s.height]]
+  if(s.cleaner)rows.push(['Tornax TX35','each',1])
   for(const name of brushes) {
     const count=s.items.filter(p=>p.type===name).length
     if(count) rows.push([name,species.includes(name)?'each':'m²',species.includes(name)?count:count*.25])

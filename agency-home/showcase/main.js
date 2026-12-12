@@ -3,9 +3,9 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261213r40';
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261213r41';
 
-const V = '20261213r40';
+const V = '20261213r41';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -169,8 +169,7 @@ function kinDOM(c, p) {
     c.el.style.opacity = vis; c.el.style.transform = `translate(-50%, calc(-50% + ${lift.toFixed(1)}px))`;
     return 0;
   }
-  // parallax: the label, the lines, the sentence and the link drift at different rates while the chapter is up
-  const drift = reduced ? 0 : ((c.a + c.b) / 2 - p) * innerHeight * 5.5;
+  // Keep the label, body and links in flow at every scroll position.
   const n = c.words.length, DI = c.a - c.inS, DO = c.outE - c.b;
   const st = Math.min(0.0024, DI * 0.5 / Math.max(1, n)), so = Math.min(0.0017, DO * 0.3 / Math.max(1, n));
   c.words.forEach((w, i) => {
@@ -178,13 +177,13 @@ function kinDOM(c, p) {
     const y = reduced ? 0 : (1 - wi) * 0.75 - wo * 0.55;
     css(w, `translate3d(0, ${y.toFixed(3)}em, 0) rotate(${reduced ? 0 : ((1 - wi) * 3).toFixed(2)}deg)`, Math.round(wi * (1 - wo) * 1000) / 1000, reduced ? 0 : (1 - wi) * 10 + wo * 9);
   });
-  const part = (el, rate, lag) => {
+  const part = (el, lag) => {
     if (!el) return;
     // fully in (sharp, opaque) by the time the headline is: no line left blurred under a finished headline
     const a = sm(ramp(p, c.a - DI * (1 - lag * 0.5), c.a - DI * 0.05)), o = a * (1 - kout);
-    css(el, `translate3d(0, ${(drift * rate + (reduced ? 0 : (1 - a) * 18)).toFixed(1)}px, 0)`, Math.round(o * 1000) / 1000, reduced ? 0 : (1 - a) * 6);
+    css(el, `translate3d(0, ${(reduced ? 0 : (1 - a) * 6).toFixed(1)}px, 0)`, Math.round(o * 1000) / 1000, reduced ? 0 : (1 - a) * 6);
   };
-  part(c.k, 0.16, 0.1); part(c.say, -0.05, 0.45); part(c.build, -0.08, 0.55); c.tools.forEach((tEl) => part(tEl, -0.1, 0.65));
+  part(c.k, 0.1); part(c.say, 0.45); part(c.build, 0.55); c.tools.forEach((el) => part(el, 0.65));
   return c.side === 'center' ? vis * 0.35 : vis;
 }
 function updateDOM(p) {
@@ -509,7 +508,20 @@ async function boot() {
   // inside a garden tree, so the frame filled with giant red and yellow leaves (p 0.5) or went blank (p 0.56).
   function clearCorridor() {
     const eye = [], tmp = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 0 };
-    for (const P of [false, true]) { const path = pathFor(P); for (let p = 0.12; p <= 0.9; p += 0.0015) { poseAt(p, tmp, path); eye.push(tmp.pos.clone()); } }
+    const sightline = [];
+    for (const P of [false, true]) {
+      const path = pathFor(P);
+      for (let p = 0.12; p <= 0.9; p += 0.0015) {
+        poseAt(p, tmp, path);
+        eye.push(tmp.pos.clone());
+        // Keep the approach to the house clear even when the lens just misses a tree.
+        if (p >= 0.425 && p <= 0.655) {
+          for (const fraction of [0.08, 0.18, 0.3, 0.45, 0.6]) {
+            sightline.push(tmp.pos.clone().lerp(tmp.look, fraction));
+          }
+        }
+      }
+    }
     const m4 = new THREE.Matrix4(), box = new THREE.Box3(), zero = new THREE.Matrix4().makeScale(0, 0, 0), M = 0.35;
     let cut = 0;
     H.gardenGroup.updateMatrixWorld(true);
@@ -526,7 +538,7 @@ async function boot() {
       if (dirty) o.instanceMatrix.needsUpdate = true;
     });
     stats.corridorCut = cut;
-    if (flora) stats.floraCut = flora.clearCorridor(eye, M);
+    if (flora) stats.floraCut = flora.clearCorridor(eye.concat(sightline), 0.95);
   }
   async function loadHouse() {
     if (houseState !== 'idle') return; houseState = 'loading';
@@ -841,8 +853,11 @@ async function boot() {
   }, { passive: true });
   addEventListener('click', (ev) => {
     if (paintOn || (ev.target && ev.target.closest('a,button,form,nav,header,footer'))) return;
-    const hit = activeHit || findShowcaseHit(ev);
-    if (hit && hit.path) window.open('https:' + '//lab.assembl.co.nz' + hit.path, '_blank', 'noopener');
+    const hit = findShowcaseHit(ev);
+    if (hit?.path) {
+      const path = hit.path.includes('yacht') ? '/architecture/yacht/?hero=1' : '/nz-planting-studio/garden-pool/?view=pool';
+      window.open('https://lab.assembl.co.nz' + path, '_blank', 'noopener');
+    }
   });
   const lookC = new THREE.Vector3(), camLocal = new THREE.Vector3(), puntPose = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 0 }, fwd = new THREE.Vector3();
   let ys = scrollY, lastT = performance.now(), firstFrame = false, clockT = 0;

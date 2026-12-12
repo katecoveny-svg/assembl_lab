@@ -1,3 +1,4 @@
+import {platform} from './platform.mjs'
 import {siteView,footprints} from '../../../shared/design/parcel.mjs'
 const parcel=siteView()
 import {specifyPanel,productLink,pendants,choose} from './products.mjs'
@@ -6,7 +7,12 @@ import {createHouse,views} from './scene.mjs'
 import {initial,types,house,measures,presets,tent,coastal,geometry} from './model.mjs'
 
 function panel(tab,s,{field,action,note,update,view}){
-  if(tab==='Site')return parcel(footprints(s.width,s.length,geometry(s).deckWidth,s.deck))
+  if(tab==='Site'){
+    const width=geometry(s).deckWidth
+    const shapes=footprints(s.width,s.length,width,s.deck)
+    if(tent(s))shapes[1]=platform(width,s.deck).map(([x,z])=>[x,z+s.length/2])
+    return parcel(shapes)
+  }
   if(tab==='Specify')return specifyPanel(s,geometry(s).deckWidth,{field,note,action,update,view})
   if(tab==='House'){
     field('type','House',Object.keys(types),type=>update({...house(type),stone:type==='Waiheke Tent House'?'Basalt':'Travertine',cut:false,...(type==='Coastal house'?{cladding:'Charred timber'}:{})}))
@@ -14,6 +20,7 @@ function panel(tab,s,{field,action,note,update,view}){
     field('length','Length · m',[7,13,.1])
     field('height',tent(s)?'Ridge · m':'Wall · m',tent(s)?[7,10,.1]:[2.7,4,.05])
     field('deck','Deck depth · m',[1,6,.1])
+    if(tent(s))note('Approximate layout from photographs. Deck depth excludes the 1.68 m approach.')
     field('wind','Wind',['Still','Breeze','Gusts'])
     if(coastal(s)){
       field('bed','Planting',['Mixed natives','Daisies','Flax','Clear'])

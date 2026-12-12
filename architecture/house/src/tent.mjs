@@ -1,4 +1,6 @@
-import {drawBoards} from './decking.mjs'
+import {takeoff} from './products.mjs'
+import {spanAt,pathWidth,pathLength} from './platform.mjs'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {kawakawa} from '../../../shared/garden/understory.mjs'
 import * as T from 'three'
 import {glazing} from '../../../shared/garden/surface.mjs'
@@ -70,15 +72,16 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
       }
     }
     rod([e,0,0],[0,f,0],.048,frame)
-    const x=sign*(b/2-.047)
-    const count=Math.ceil(deck/.093)
+    const edge=(z,y)=>[sign*(spanAt(b,deck,z)/2-.04),y,z]
+    const count=Math.ceil(Math.hypot(deck,(b-pathWidth)/2)/.105)
     for(let i=0;i<=count;i++){
       const z=deck*i/count
-      box(x,.49,z,.032,1,.042,dark)
-      add(new T.ConeGeometry(.037,.103,12),dark,x,1.026,z)
+      box(...edge(z,.46),.032,.92,.032,dark)
     }
-    for(const y of [.12,.89])box(x,y,deck*.5,.057,.044,deck,dark)
-    box(x,-.134,deck*.5,.082,.259,deck,dark)
+    for(const y of [.12,.92])rod(edge(0,y),edge(deck,y),.025,dark)
+    rod(edge(0,-.115),edge(deck,-.115),.085,dark)
+    rod(edge(deck,-.115),edge(deck+pathLength,-.115),.075,dark)
+    for(const z of [.12,deck*.5,deck,deck+pathLength-.12])box(...edge(z,-.45),.122,.79,.122,dark)
   }
   rod([0,back,-d],[0,h,p],.065,panel)
   if(!s.cut){
@@ -229,6 +232,10 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     room.pad(living-.346+i*.12,.426,-1.71,.136,.084,seat,sofa)
     room.pad(living+.302+.026*i,.482+.105*i,-1.71,.147,.124,seat,sofa)
   }
+  for(const [z,tilt,material] of [[-1.02,.17,room.olive],[-1.47,-.12,room.bone]]){
+    const cushion=room.pillow(living+.12,.69,z,.43,.46,.18,material,.18,tilt)
+    cushion.rotateOnWorldAxis(new T.Vector3(0,1,0),-Math.PI/2)
+  }
   // A folded woven throw drapes across the rear end and down to the floor.
   const cloth=new T.PlaneGeometry(1,1,40,36),pts=cloth.attributes.position
   for(let j=0;j<pts.count;j++){
@@ -267,17 +274,36 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     }
     add(new T.CylinderGeometry(.102,.102,.007,48),white,.715*sign,2.875,-l/2)
   }
-  const n=Math.ceil(deck/.119)
-  if(!drawBoards(s,b,{add,box,finish}))for(let i=0;i<n;i++){
-    const wood=finish(['#bab3a5','#cac2b7','#bfb9a9','#c4bbaf','#b4b2aa'][Math.floor(2.5+2.49*Math.sin(i*4.37))],true)
-    wood.bumpScale=.00046
-    const board=box(0,-.066,(i+.5)*deck/n,b,.12,deck/n-.005,wood)
-    const uv=board.geometry.attributes.uv
-    for(let j=0;j<uv.count;j++)uv.setXY(j,uv.getX(j)*b/2+i*.31,uv.getY(j)*.16+i*.39)
+  // Mitre each course against both raking edges. Batch the boards in one draw.
+  const stock=takeoff(s,b)
+  const depth=stock?.item.thickness??.046
+  const wood=finish(stock?.item.colour??'#b9aa94',true)
+  const courses=stock?.runs??[]
+  if(!stock){
+    for(const [start,length] of [[0,deck],[deck,pathLength]]){
+      const count=Math.ceil(length/.119)
+      for(let i=0;i<count;i++)courses.push({z:start+i*length/count,end:start+(i+1)*length/count-.005,lengths:1})
+    }
   }
-  box(0,-.177,deck-.05,b,.25,.09,dark)
-  for(let j=-2;j<=2;j++)box(j*b*.21,-.48,deck-.29,.17,.81,.16,dark)
-  if(deck>2.05){
+  const planks=[]
+  for(const {z,end,lengths} of courses){
+    for(let j=0;j<lengths;j++){
+      const board=new T.BoxGeometry()
+      const {position,uv}=board.attributes
+      for(let i=0;i<position.count;i++){
+        const right=position.getX(i)>0
+        const along=position.getZ(i)>0?end:z
+        const x=((j+Number(right))/lengths-.5)*spanAt(b,deck,along)+(right?-.001:.001)
+        position.setXYZ(i,x,(position.getY(i)-.5)*depth-.006,along)
+        uv.setXY(i,x*.49+z*3.7,along*1.4+j*.43)
+      }
+      board.computeVertexNormals()
+      planks.push(board)
+    }
+  }
+  add(mergeGeometries(planks),wood)
+  for(const plank of planks)plank.dispose()
+  if(deck>3.3){
     const chair=new T.Shape()
     chair.moveTo(-.83,.89)
     chair.bezierCurveTo(-.49,.89,-.53,.133,-.03,.133)
@@ -287,14 +313,14 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     chair.bezierCurveTo(-.62,.012,-.57,.79,-.83,.82)
     chair.closePath()
     const geo=new T.ExtrudeGeometry(chair,{depth:.646,curveSegments:34,bevelSegments:5,bevelSize:.018,bevelThickness:.02})
-    for(const x of [w*.18,w*.315]){
-      add(geo,cream,x+.31,.01,deck*.56).rotation.y=-Math.PI/2
-      room.shade(x,-.006,deck*.56,1.19,1.91,.61)
+    for(const x of [-.48,.48]){
+      add(geo,cream,x+.31,.01,deck*.32).rotation.y=-Math.PI/2
+      room.shade(x,-.006,deck*.32,1.19,1.91,.61)
     }
   }
   // Fine adjustable black café seats beside the edge of the deck.
-  if(deck>2.9)for(const z of [1.04,2.04]){
-    const x=b/2-.48
+  if(deck>3.8)for(const z of [.46,1.09]){
+    const x=spanAt(b,deck,z+.23)/2-.44
     add(new T.CylinderGeometry(.218,.208,.026,56),dark,x,.453,z)
     for(const a of [-1,1])for(const c of [-1,1])rod([x+a*.165,.009,z+c*.171],[x+a*.139,.45,z+c*.141],.013,dark)
     room.line([[x-.14,.47,z-.167],[x-.139,.656,z-.205],[x+.149,.762,z-.198],[x+.228,.802,z],[x+.149,.762,z+.198],[x-.139,.656,z+.205],[x-.14,.47,z+.167]],.019,dark)
@@ -343,6 +369,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   for(let i=-6;i<=6;i++){
     belt.push([i*2.27,-.81,-d-3.65,2.2,1.43+.49*Math.sin(i*3.97)])
     if(i%2===0)belt.push([i*3.07,-.83,-d-7,3.13,3.88+.84*Math.cos(4*i)])
+    if(Math.abs(i)<3)continue
     const sprig=flax.clone()
     sprig.position.set(i*.64,-.79,deck+.55+.31*Math.sin(i))
     sprig.rotation.y=i*2.4
@@ -351,6 +378,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   }
   for(let i=-5;i<=5;i++){
     const x=i*.84+.26*Math.cos(i*2.6)
+    if(Math.abs(x)<1.55)continue
     belt.push([x,-.81,deck+1.11+.36*Math.cos(i*2.36),.71,.28+.12*Math.sin(i*1.84)])
     if(i%2)ferns.push([x,-.77,deck+1.65+.46*Math.sin(i*1.6),.24,.74+.19*Math.sin(i*4)])
   }
@@ -386,12 +414,19 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   for(let i=-3;i<=3;i++)belt.push([2.92*i,-.79,deck+20.4,2.9,2.79+Math.sin(i*4)])
   planting(root,s,()=>{
     kawakawa(add,understory)
+    // Layer the banks along the taper while keeping the approach clear.
+    for(const side of [-1,1])for(let i=1;i<9;i++){
+      const z=deck*i/9
+      const x=side*(spanAt(b,deck,z)/2+.68+.21*Math.sin(i*3.7))
+      belt.push([x,-.8,z,.64,.53+.18*Math.cos(i*2.3)])
+      if(i%3===0)ferns.push([x,-.77,z,.18,.64])
+    }
     woodland(add,belt)
     treeFerns(add,ferns)
   })
   return {positions(label,aspect){
     const phone=aspect<1
-    if(label==='Plan')return [[0,Math.max(d+deck,w/aspect)*1.19,(deck-d)/2+.01],[0,0,(deck-d)/2],54]
+    if(label==='Plan')return [[0,Math.max(d+deck+pathLength,w/aspect)*1.19,(deck+pathLength-d)/2+.01],[0,0,(deck+pathLength-d)/2],54]
     if(label==='Outlook')return [[-.759,1.37,cz-.76],[.19,1.38,-.35],phone?92:79]
     if(label==='Living')return [[-.675,1.24,-.149],[living-.45,.63,-1.585],phone?89:64]
     if(label==='Inside')return [[-.696,1.26,-.18],[-.013,1.267,cz],phone?94:77]

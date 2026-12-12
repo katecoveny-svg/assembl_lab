@@ -1,3 +1,4 @@
+import {compareOptions} from './comparison.mjs'
 import {outdoors} from '../garden/coast.mjs'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
@@ -179,11 +180,23 @@ export async function run(design){
     note((count?'Priced subtotal '+total.toLocaleString('en-NZ',{style:'currency',currency:'NZD'}):'No prices entered')+' · '+(csv.length-1-count)+' unpriced')
     action('Export schedule',()=>save('indicative-NZD.csv',new Blob([csv.join('\n')],{type:'text/csv'})))
   }
+  let saved
+  function compare(){
+    note('Keep one option for this session, then change the design to compare finishes and rates.')
+    action('Keep this option',()=>{saved=structuredClone(state);refresh()})
+    if(saved)action('Swap options',()=>{
+      const previous=saved
+      saved=structuredClone(state)
+      update(previous)
+    })
+    compareOptions(state,saved,design.measures,tools,save)
+  }
   function refresh(){
     el('undo').disabled=!history.length
     el('redo').disabled=!future.length
     tools.replaceChildren()
     if(active==='Costs')estimate()
+    else if(active==='Compare')compare()
     else design.panel(active,state,{note,action,field,update,view:showView})
   }
   try{
@@ -197,7 +210,7 @@ export async function run(design){
   canvas.style.visibility='visible'
   status.textContent='Concept · Drawn live in your browser. Not a photograph.'
   for(const v of design.views)button(el('views'),v,()=>showView(v),current===v)
-  for(const name of design.tabs)button(el('tabs'),name,()=>{
+  for(const name of [...design.tabs,'Compare'])button(el('tabs'),name,()=>{
     active=name
     for(const b of el('tabs').children)b.setAttribute('aria-pressed',String(b.textContent===name))
     refresh()

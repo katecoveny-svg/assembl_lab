@@ -1,8 +1,8 @@
 // Metres. Stations run from the transom (0) to the stem (1).
 export const initial=()=>({
-  length:20.4,width:5.5,draft:1.45,hull:'Titanium',stripe:'Champagne',light:'Sunset',
+  style:'Sport cruiser',length:20.4,width:5.5,draft:1.45,hull:'Titanium',stripe:'Champagne',light:'Sunset',
   deck:'Teak',trim:'Walnut',fabric:'Oyster',glass:'Smoke',sea:'Breeze',
-  open:false,cut:false,rates:{}
+  fenders:0,open:false,cut:false,rates:{}
 })
 export function station(s,t){
   const x=(t-.5)*s.length
@@ -57,6 +57,7 @@ export function measures(s){
     ['hull',s.hull+' · sides and transom','m²',area('hull')+aft.area],
     ['stripe',s.stripe+' · boot stripe','m²',area('stripe')],
     ['deck',s.deck+' · gross deck','m²',deck.area],
-    ['terrace',s.deck+' · both terraces','m²',2*wing.width*wing.length]
+    ['terrace',s.deck+' · both terraces','m²',2*wing.width*wing.length],
+    ...(s.fenders?[['fender','Wilco Mega 8037291','each',s.fenders]]:[])
   ]
 }

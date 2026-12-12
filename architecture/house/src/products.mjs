@@ -1,10 +1,11 @@
+import {pathLength,spanAt} from './platform.mjs'
 // Supplier snapshots, NZ retail including GST. Independent examples.
 // These are never refreshed silently. Keep the supplier, code and price basis together.
 const decking='https://www.mitre10.co.nz/shop/building-hardware/timber/decking-timber/composite-decking/composite-decking/c/RC64300'
 const checked='2026-12-13'
 export const boards={
   'Eva-Last Tiger Cove':{code:'381394',price:105,width:.135,length:5.4,thickness:.025,colour:'#a07a5d',supplier:'Mitre 10',url:decking,description:'I Series · Tiger Cove · grooved'},
-  'TimberTech Slate Gray':{code:'386343',price:215,width:.184,length:6,thickness:.025,colour:'#aeaead',supplier:'Mitre 10',url:decking,description:'AZEK Advanced PVC · Slate Gray · solid shoulder'}
+  'TimberTech Slate Gray':{code:'386343',price:215,width:.184,length:6,thickness:.025,colour:'#aeaead',supplier:'Mitre 10',url:'https://www.mitre10.co.nz/shop/timbertech-azek-advanced-pvc-decking-board-solid-shoulder-6000-x-184-x-25mm-slate-gray-pale-grey/p/386343',description:'AZEK Advanced PVC · Slate Gray · solid shoulder'}
 }
 export const pendants={
   'Nebula brass':{code:'77113',price:1695,supplier:'Lightingplus',url:'https://www.lightingplus.co.nz/clearance/lighting/pendants/nebula-led-8-lt-60-w-brass-pendant-3000-k',description:'Nebula · eight lights · brass · 3000 K'}
@@ -30,6 +31,22 @@ export function takeoff(s,width,choice=s.board){
   const gap=s.gap/1000
   const rows=Math.ceil(s.deck/(item.width+gap)-1e-9)
   const pieces=Math.ceil(width/item.length-1e-9)
+  if(s.type==='Waiheke Tent House'){
+    const runs=[]
+    function courses(start,depth){
+      const pitch=item.width+gap
+      for(let i=0;i<Math.ceil(depth/pitch-1e-9);i++){
+        const z=start+i*pitch
+        const end=Math.min(z+item.width,start+depth)
+        const lengths=Math.ceil(spanAt(width,s.deck,z)/item.length-1e-9)
+        runs.push({z,end,lengths})
+      }
+    }
+    courses(0,s.deck)
+    courses(s.deck,pathLength)
+    const count=runs.reduce((sum,row)=>sum+row.lengths,0)
+    return {item,runs,rows:runs.length,gap,count,order:Math.ceil(count*(100+s.extra)/100)}
+  }
   const count=rows*pieces
   return {item,rows,pieces,gap,count,order:Math.ceil(count*(100+s.extra)/100)}
 }
@@ -44,8 +61,8 @@ export function specification(s,width){
   const headers=['House','Item','Supplier','Code','Unit','Quantity','Listed NZD incl GST','Rate NZD excl GST','Subtotal excl GST','Price basis','Checked','Source']
   const rows=selected(s,width).map(([p,q,u])=>{
     const cost=s.rates[p.code]
-    return [s.type,p.description,p.supplier,p.code,u,q,p.price,cost??'',cost==null?'':(cost*q).toFixed(2),
-      cost==null?'Unpriced':cost===rate(p)?'Public reference':'User rate',checked,p.url]
+    return [s.type,p.description,p.supplier,p.code,u,q,p.price,cost??'',cost==null||cost===''?'':(cost*q).toFixed(2),
+      cost==null||cost===''?'Unpriced':cost===rate(p)?'Public reference':'User rate',checked,p.url]
   })
   return [headers,...rows].map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n')
 }
@@ -57,7 +74,8 @@ export function specifyPanel(s,width,{field,note,action,update,view}){
     field('gap','Gap · mm',[0,10,1])
     field('extra','Extra stock · %',[0,50,1])
     const t=takeoff(s,width)
-    note(t.rows+' rows × '+t.pieces+' lengths. Cut ends are not reused. Allow separately for fixings, framing and labour.')
+    note(t.runs?t.rows+' tapered deck and path rows · '+t.count+' stock lengths before allowance.':t.rows+' rows × '+t.pieces+' lengths.')
+    note('Cut ends are not reused. Allow separately for fixings, framing and labour.')
     for(const [name,p] of Object.entries(boards)){
       const n=takeoff(s,width,name).order
       note(name+' · '+n+' boards × '+p.length+' m · NZ$'+(n*p.price).toFixed(2)+' incl GST at listed prices.')
@@ -75,7 +93,7 @@ export function specifyPanel(s,width,{field,note,action,update,view}){
     link.textContent='Check '+p.supplier+' listing ↗'
     link.style.cssText='display:flex;align-items:center;min-height:44px;font-size:16px;text-decoration:underline;letter-spacing:normal'
     tools.append(link)
-    note(cost==null?'No rate in Costs.':'Costs · '+q+' × NZ$'+cost.toFixed(2)+' excl GST'+(cost===rate(p)?' (reference)':' (edited)'))
+    note(cost==null||cost===''?'No rate in Costs.':'Costs · '+q+' × NZ$'+cost.toFixed(2)+' excl GST'+(cost===rate(p)?' (reference)':' (edited)'))
   }
   if(selected(s,width).length){
     note('Edit rates excluding GST in Costs. Listed prices are snapshots and may vary by store.')
