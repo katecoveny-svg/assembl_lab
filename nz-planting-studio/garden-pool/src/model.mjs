@@ -1,0 +1,58 @@
+export const species = ['Harakeke', 'Tī kōuka', 'Hebe', 'Pōhutukawa', 'Carex testacea']
+export const brushes = [...species, 'Moss', 'Lawn', 'Gravel', 'Paving', 'Pond']
+import {random} from '../../../shared/garden/random.mjs'
+export function initial() {
+  const items = [], rand = random(33)
+  for(let i=0;i<64;i++) {
+    const side = i%2 ? 1 : -1
+    const z = rand()*13-7
+    const x = side*(4.7+rand()*2.4)
+    items.push({x,z,type:i%5===0?'Tī kōuka':i%3===0?'Harakeke':i%4===0?'Carex testacea':'Hebe'})
+  }
+  for(let i=0;i<18;i++) items.push({x:i*.52-4.6,z:3.3+rand()*1.3,type:i%4?'Hebe':'Harakeke'})
+  for(let i=0;i<7;i++) items.push({x: i%2?7.8:-7.8,z:-9+i*2,type:'Pōhutukawa'})
+  return {length:7,width:3.4,depth:1.5,shelf:1,shape:'Rectangle',x:0,z:0,
+    house:9,span:4,height:3,deck:2,finish:'Cedar',stone:'Limestone',
+    age:7,month:12,items,rates:{}}
+}
+// Counterclockwise in ground coordinates. Shelf occupies the left end.
+export function outline(s) {
+  const a=s.length/2,b=s.width/2
+  if(s.shape==='Oval') return Array.from({length:96},(_,i)=>{
+    const t=i*Math.PI/48
+    return [a*Math.cos(t),b*Math.sin(t)]
+  })
+  const ring=[[-a,-b],[a,-b]]
+  if(s.shape==='L') ring.push([a,0],[a*.3,0],[a*.3,b])
+  else ring.push([a,b])
+  ring.push([-a,b])
+  return ring
+}
+export function area(ring) {
+  return Math.abs(ring.reduce((v,[x,z],i)=>{
+    const [u,w]=ring[(i+1)%ring.length]
+    return v+x*w-u*z
+  },0))/2
+}
+export function measures(s) {
+  const ring=outline(s), water=area(ring)
+  const shelf=s.shape==='Oval'?0:s.shelf*s.width
+  const edge=ring.reduce((v,[x,z],i)=>{
+    const [u,w]=ring[(i+1)%ring.length]
+    return v+Math.hypot(x-u,z-w)
+  },0)
+  const rows=[
+    ['Water','L',1000*((water-shelf)*s.depth+shelf*.28)],
+    ['Pool surface','m²',water],['Pool edge','m',edge],
+    ['Deck','m²',s.house*s.deck],
+    ['Opaque walls','m²',(s.house+2*s.span)*s.height],
+    ['Glazing','m²',s.house*s.height]]
+  for(const name of brushes) {
+    const count=s.items.filter(p=>p.type===name).length
+    if(count) rows.push([name,species.includes(name)?'each':'m²',species.includes(name)?count:count*.25])
+  }
+  return rows
+}
+export function fit(s) {
+  return Math.abs(s.x)+s.length/2<=8 && s.z-s.width/2>=-5+s.deck && s.z+s.width/2<=6
+}
