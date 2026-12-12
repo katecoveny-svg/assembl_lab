@@ -295,7 +295,7 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
   return {
     group, stone, stoneBuilders: { makeStoneColor, makeStoneNormal, makeStoneRoughness }, water: inletWater, uCave, uMist, mirror,
     // camera: the main camera (it also sees layer 1, the things kept out of the reflection); p: scroll progress
-    update({ camera, scene = null, p, inCave = uCave.value }) {
+    update({ camera, scene = null, p, inCave = uCave.value, mirrorSkip = null }) {
       uCave.value = inCave;
       if (camera) { camera.layers.enable(1); mirror.sync(camera); }
       // The open water is the same mirror water wherever it can be seen: through the cave mouth, at the lip and down
@@ -310,7 +310,7 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
       }
       mirror.enabled = on;
       // mark what can show in the reflection (re-checked every 90 frames: the house world arrives after the reveal)
-      if (scene && mirror.enabled && (keepOutTick++ % 90) === 0) mirror.markMirror(scene);
+      if (scene && mirror.enabled && (keepOutTick++ % 90) === 0) mirror.markMirror(scene, mirrorSkip);
     },
   };
 }

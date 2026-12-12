@@ -278,6 +278,7 @@ async function boot() {
   const GA = await import(`./world/garden-arrival.js?v=${V}`);
   const { createShadowPolicy } = await import(`./world/light.js?v=${V}`);   // [S1] the shadow map is redrawn on change, not every frame
   const shadowPolicy = createShadowPolicy();
+  let mirrorSkip = null;   // [S1] what the water's mirror never needs: the yacht and the harbour beyond the house
 
   const canvas = $('world');
   // WebGL 2 everywhere unless ?webgpu: it is the path every check runs on. (On iPhones WebGPU is on, and a draw WebGL
@@ -603,6 +604,7 @@ async function boot() {
     }
     stats.lightPins = lightPins.length; stats.rootLights = houseLights.length;
     if (H) shadowPolicy.attach(H.sunLight);   // [S1] world/light.js
+    if (H) mirrorSkip = [H.yacht.root, H.ocean];
   }
   const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
   function syncLights() {
@@ -899,7 +901,7 @@ async function boot() {
     cave.U.cap.value = 5.5 * dpr; cave.U.dpr.value = dpr;
     inlet.group.visible = p < 0.47;
     if (inlet.water) inlet.water.visible = p < 0.47;
-    inlet.update({ camera, scene, p, inCave });   // also turns the water's mirror on only while the open water is in view
+    inlet.update({ camera, scene, p, inCave, mirrorSkip });   // also turns the water's mirror on only while the open water is in view
     inlet.uMist.value = ramp(p, 0.1, 0.135) * (1 - ramp(p, 0.3, 0.42)) * (1 - ramp(t, 1.6, 2.2) * 0.8);
     poseAt(Math.min(p, 0.328), puntPose);
     fwd.set(puntPose.look.x - puntPose.pos.x, 0, puntPose.look.z - puntPose.pos.z).normalize();

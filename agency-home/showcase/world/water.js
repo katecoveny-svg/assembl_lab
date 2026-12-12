@@ -128,35 +128,40 @@ export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mout
     // banks, rock and headlands, plants that stand at least 1.1 m tall, and single pieces at least 2 m across (roof,
     // walls, decks). Left out as before: the cave, the aquarium, the Franklin model, layer-1 things; and now also low
     // groundcover and flowers (their reflection is a few pixels at the water's edge) and the house's small fittings.
-    markMirror(scene) {
+    // skip: objects whose whole subtree can never show in the inlet (the yacht and the harbour beyond the house)
+    markMirror(scene, skip = null) {
       if (!refl) return 0;
       const v = new THREE.Vector3(), m4 = new THREE.Matrix4();
       let n = 0;
-      const tall = (o) => {
+      const tall = (o, min) => {
         if (seen.has(o)) return true;
         const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
         let sy = 0; const step = Math.max(1, Math.floor(o.count / 8));
         for (let i = 0; i < o.count; i += step) { o.getMatrixAt(i, m4); v.setFromMatrixScale(m4); sy = Math.max(sy, v.y, v.x); }
         o.getWorldScale(v);
-        const ok = (g.boundingBox.max.y - Math.min(0, g.boundingBox.min.y)) * sy * v.y >= 1.1;
+        const ok = (g.boundingBox.max.y - Math.min(0, g.boundingBox.min.y)) * sy * v.y >= min;
         if (ok) seen.add(o);   // a plant still growing in (scale 0) is looked at again next time
         return ok;
       };
+      // a single piece reads in the mirror if it is a surface (roof, wall, pane, deck, ground), not a stick or a fitting:
+      // at least 2.5 m long and 1 m across its second side
+      const surface = (o) => {
+        const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
+        o.getWorldScale(v);
+        const bb = g.boundingBox, d = [(bb.max.x - bb.min.x) * v.x, (bb.max.y - bb.min.y) * v.y, (bb.max.z - bb.min.z) * v.z].sort((a, b) => a - b);
+        return d[2] >= 2.5 && d[1] >= 1.0;
+      };
       const walk = (o) => {
-        // [S1] the mirror's camera sees layer 4 only, and three lights each pass with the lights its camera can see. The
-        // lights were not on layer 4, so every lit material in the reflection was built a second time, without lights,
-        // the first time the mirror drew it (a first-sight compile at the cave lip). With the same lights on layer 4
-        // the mirror pass uses the main pass's programs and the reflected banks carry the same sunlight as the banks.
+        // [S1] the mirror's camera sees layer 4 only, and three lights each pass with the lights its camera can see. With
+        // the lights on layer 4 too, the mirror pass is lit like the main pass and shares its programs (stills at p 0.235
+        // before and after show no visible difference in the water).
         if (o.isLight) { if (o.layers.mask & 1) o.layers.enable(4); if (o.shadow) o.shadow.camera.layers.enable(4); }   // (the shadow pass keeps its full set)
         const nm = o.name || '';
-        if (nm === 'cave' || nm === 'showcase-aquarium' || nm.startsWith('Franklin') || (o.layers.mask & 3) === 2) return;   // whole subtree stays out
+        if (nm === 'cave' || nm === 'showcase-aquarium' || nm.startsWith('Franklin') || (o.layers.mask & 3) === 2 || (skip && skip.includes(o))) return;   // whole subtree stays out
         let keep = true;
-        if (o.isInstancedMesh) keep = o.count > 0 && (/rock|stone|boulder/i.test(nm) || tall(o));
-        else if (o.isMesh && o.geometry) {
-          if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
-          o.getWorldScale(v);
-          keep = o.geometry.boundingSphere.radius * Math.max(v.x, v.y, v.z) >= 2.0;
-        } else if (o.isSprite || o.isPoints || o.isLine) keep = false;
+        if (o.isInstancedMesh) keep = o.count > 0 && (/rock|stone|boulder/i.test(nm) || tall(o, /-bloom$/.test(nm) ? 1.8 : 1.1));
+        else if (o.isMesh && o.geometry) keep = surface(o);
+        else if (o.isSprite || o.isPoints || o.isLine) keep = false;
         if (keep && (o.layers.mask & 1)) { if (!(o.layers.mask & 16)) n++; o.layers.enable(4); }
         for (const c of o.children) walk(c);
       };
