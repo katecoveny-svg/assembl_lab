@@ -51,7 +51,7 @@ a { color: inherit; }
 .title { margin: 0; font-weight: 600; line-height: .90; letter-spacing: -.052em; color: #ffffff; font-size: clamp(56px, 10.4vw, 162px); text-rendering: geometricPrecision;
   filter: drop-shadow(0 8px 28px rgba(2, 8, 14, .76)); }
 .title .t1, .title .t2 { display: block; will-change: transform, opacity; }
-.title .t2 { font-weight: 500; font-size: .60em; letter-spacing: -.042em; margin-top: .14em; color: #bdf4ff; }
+.title .t2 { font-weight: 500; font-size: .60em; letter-spacing: -.042em; margin-top: .14em; color: #ead7db; }   /* light dusty rose (brand), not cyan */
 .c { display: inline-block; white-space: pre; }
 .js .title .c { animation: assemble 1.25s cubic-bezier(.16, .74, .12, 1) both; animation-delay: calc(var(--i) * 38ms + .15s); }
 @keyframes assemble { from { opacity: 0; transform: translate3d(calc(var(--d) * .55em), .32em, 0); } to { opacity: 1; transform: none; } }
@@ -72,10 +72,12 @@ a { color: inherit; }
 .kin > * { will-change: transform, opacity; }
 .kin .k { margin: 0 0 14px; color: rgba(245, 241, 242, .78); text-shadow: 0 1px 10px rgba(0, 0, 0, .6); }
 .kin .k span { color: #f0d6dc; margin-right: 8px; }
-.lines { margin: 0; font-weight: 500; font-size: clamp(34px, 4.3vw, 66px); line-height: .98; letter-spacing: -.05em; color: #fff;
+.lines { margin: 0; font-weight: 500; font-size: clamp(30px, 3.7vw, 58px); line-height: .98; letter-spacing: -.05em; color: #fff;
   text-shadow: 0 2px 26px rgba(11, 6, 9, .55), 0 0 2px rgba(11, 6, 9, .3); }
 .lines.big { font-size: clamp(40px, 6.6vw, 104px); text-shadow: 0 0 30px rgba(255, 255, 255, .28), 0 2px 40px rgba(11, 6, 9, .45); }
-.ln { display: block; }
+.ln { display: inline; }
+.ln + .ln::before { content: ' '; }   /* the two halves flow as one headline, balanced, with no orphan words on phones */
+.lines { text-wrap: balance; }
 .w { display: inline-block; white-space: pre; will-change: transform, opacity, filter; }
 .say { max-width: 30em; margin: 16px 0 0; font-size: clamp(15px, 1.1vw, 17px); line-height: 1.5; color: rgba(245, 241, 242, .88); text-shadow: 0 1px 16px rgba(11, 6, 9, .75); }
 .kin.right .say { margin-left: auto; }
@@ -181,25 +183,25 @@ html:not(.js) .track, html:not(.js) .rail { display: none; }
 .ld { display: none; position: absolute; inset: 0; pointer-events: none; overflow: hidden; transition: opacity .9s ease; }
 .loading .ld, .ld-done .ld { display: block; }
 .ld-done .ld { opacity: 0; }
-.ld i { position: absolute; left: 50%; top: 46%; width: calc(var(--s) * 132px); height: calc(var(--s) * 132px); margin: calc(var(--s) * -66px) 0 0 calc(var(--s) * -66px);
+.ld i { position: absolute; left: 50%; top: 46%; width: calc(var(--s) * 150px); height: calc(var(--s) * 150px); margin: calc(var(--s) * -75px) 0 0 calc(var(--s) * -75px);
   border-radius: 50%; opacity: 0; will-change: transform, opacity;
-  background: radial-gradient(circle, rgba(255, 255, 255, .92) 0, rgba(255, 248, 251, .5) 14%, var(--c) 34%, rgba(255, 255, 255, 0) 68%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 1) 0, rgba(255, 248, 251, .75) 12%, var(--c) 32%, rgba(255, 255, 255, 0) 68%);
   animation: ld-drift var(--t) cubic-bezier(.32, .06, .2, 1) var(--dl) infinite; }
 @keyframes ld-drift {
   0% { transform: translate3d(var(--x), var(--y), 0) scale(.55); opacity: 0; }
-  22% { opacity: .85; }
-  78% { opacity: .55; }
+  18% { opacity: 1; }
+  80% { opacity: .75; }
   100% { transform: translate3d(calc(var(--x) * .03), calc(var(--y) * .03), 0) scale(.1); opacity: 0; }
 }
 .ld-halo { position: absolute; left: 50%; top: 46%; width: min(1180px, 120vw); height: min(560px, 70vh); margin: calc(min(560px, 70vh) / -2) 0 0 calc(min(1180px, 120vw) / -2);
-  border-radius: 50%; opacity: .12; transform: scale(.82); will-change: transform, opacity;
+  border-radius: 50%; opacity: .3; transform: scale(.82); will-change: transform, opacity;
   background: radial-gradient(closest-side, rgba(255, 250, 252, .34), rgba(214, 182, 190, .16) 46%, rgba(145, 106, 112, .06) 70%, rgba(145, 106, 112, 0));
   transition: opacity 1s ease, transform 1.4s cubic-bezier(.16, .74, .12, 1); }
 .ld-1 .ld-halo { opacity: .3; transform: scale(.88); }
 .ld-2 .ld-halo { opacity: .48; transform: scale(.94); }
 .ld-3 .ld-halo { opacity: .66; transform: scale(1); }
 .ld-4 .ld-halo { opacity: .8; transform: scale(1.04); }
-.ld-pct { position: absolute; left: 0; right: 0; bottom: calc(var(--pad) + 46px); margin: 0; text-align: center; color: rgba(245, 241, 242, .56); text-transform: none; letter-spacing: .1em; }
+.ld-pct { position: absolute; left: 0; right: 0; bottom: calc(var(--pad) + 46px); margin: 0; text-align: center; color: rgba(245, 241, 242, .78); text-transform: none; letter-spacing: .1em; }
 .ld-line { position: absolute; left: 50%; bottom: calc(var(--pad) + 34px); width: 120px; height: 1px; margin-left: -60px; background: rgba(245, 241, 242, .14); }
 .ld-line b { position: absolute; inset: 0; background: rgba(245, 241, 242, .7); transform-origin: 0 50%; transform: scaleX(0); transition: transform .5s ease; }
 /* the title's letters are the pieces that land: scattered and dark until their step, then home */
@@ -219,4 +221,11 @@ html:not(.js) .track, html:not(.js) .rail { display: none; }
 .perf-box { position: fixed; z-index: 40; left: 10px; bottom: 10px; margin: 0; padding: 8px 10px; border-radius: 10px; background: rgba(11, 6, 9, .78); color: #f5f1f2;
   font-size: 10.5px; line-height: 1.5; letter-spacing: .02em; text-transform: none; white-space: pre; pointer-events: none; }
 /* behind the loader the poster still is held back so the glow pieces carry the moment */
-.loading .stills { opacity: .5; }
+.loading .stills { opacity: 0; }
+
+/* until the world is revealed nothing invites scrolling, and scrolling is held so nothing jumps at the reveal */
+html.loading, html.loading body { overflow: hidden; }
+.loading:not(.split) .title { opacity: 0; }
+.loading .hint, .loading .rail, .loading .progress { opacity: 0; }
+/* a soft pearly light behind the pieces, so the dark ground reads as a moment, not an empty page */
+.loading .stage { background: radial-gradient(70% 55% at 50% 46%, #2a1a26 0%, #120a10 55%, var(--ink) 100%); }

@@ -10,13 +10,20 @@
   <meta property="og:image" content="/img/og.jpg" />
   <link rel="canonical" href="https://www.assembl.co.nz/" />
   <link rel="preload" as="image" href="/journey2/cave.jpg" fetchpriority="high" />
-  <link rel="modulepreload" href="/showcase/main.js?v=20261212r32" />
+  <link rel="modulepreload" href="/showcase/main.js?v=20261212r34" />
   <link rel="modulepreload" href="/pavilion/vendor/three.webgpu.min.js" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" />
-  <link rel="stylesheet" href="/showcase/showcase.css?v=20261212r32" />
-  <script>document.documentElement.classList.add('js')</script>
+  <link rel="stylesheet" href="/showcase/showcase.css?v=20261212r34" />
+  <script>
+    // the loader shows from the first paint (before the page script has downloaded) wherever the live journey will run
+    (function () { var d = document.documentElement, q = location.search; d.classList.add('js');
+      var motion = /[?&]motion/.test(q); try { motion = motion || localStorage.getItem('assembl-motion') === '1'; } catch (e) {}
+      var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches && !motion, gl = false;
+      try { gl = !!document.createElement('canvas').getContext('webgl2'); } catch (e) {}
+      if (gl && !reduced && !/[?&]stills/.test(q)) d.classList.add('loading'); })();
+  </script>
 </head>
 <body>
   <a class="skip" href="#ask">Skip the 3D journey</a>
@@ -42,7 +49,7 @@
     <div class="vignette" id="vignette"></div>
     <div class="scrim" id="scrim"></div>
     <!-- the loader: soft glow pieces drift in and assemble into the title while the world is built and compiled -->
-    <div class="ld" id="ld"><div class="ld-halo"></div><p class="ld-pct mono" id="ld-pct">assembling</p><div class="ld-line"><b id="ld-bar"></b></div></div>
+    <div class="ld" id="ld"><div class="ld-halo"></div><i style="--x:30.0vw;--y:0.0vh;--s:0.5;--t:1.9s;--dl:-0.0s;--c:rgba(255, 250, 252, .75)"></i><i style="--x:32.9vw;--y:11.8vh;--s:0.68;--t:2.2s;--dl:-0.29s;--c:rgba(226, 196, 204, .7)"></i><i style="--x:45.9vw;--y:1.5vh;--s:0.86;--t:2.5s;--dl:-0.58s;--c:rgba(196, 160, 182, .7)"></i><i style="--x:33.4vw;--y:26.3vh;--s:1.04;--t:2.8s;--dl:-0.87s;--c:rgba(160, 120, 128, .65)"></i><i style="--x:16.5vw;--y:15.5vh;--s:1.22;--t:1.9s;--dl:-1.16s;--c:rgba(255, 250, 252, .75)"></i><i style="--x:27.2vw;--y:16.4vh;--s:0.5;--t:2.2s;--dl:-1.45s;--c:rgba(226, 196, 204, .7)"></i><i style="--x:-7.0vw;--y:28.2vh;--s:0.68;--t:2.5s;--dl:-1.74s;--c:rgba(196, 160, 182, .7)"></i><i style="--x:8.2vw;--y:33.1vh;--s:0.86;--t:2.8s;--dl:-2.03s;--c:rgba(160, 120, 128, .65)"></i><i style="--x:-1.5vw;--y:18.6vh;--s:1.04;--t:1.9s;--dl:-2.32s;--c:rgba(255, 250, 252, .75)"></i><i style="--x:-28.1vw;--y:15.8vh;--s:1.22;--t:2.2s;--dl:-0.21s;--c:rgba(226, 196, 204, .7)"></i><i style="--x:-15.1vw;--y:26.9vh;--s:0.5;--t:2.5s;--dl:-0.5s;--c:rgba(196, 160, 182, .7)"></i><i style="--x:-44.4vw;--y:19.1vh;--s:0.68;--t:2.8s;--dl:-0.79s;--c:rgba(160, 120, 128, .65)"></i><i style="--x:-29.4vw;--y:3.7vh;--s:0.86;--t:1.9s;--dl:-1.08s;--c:rgba(255, 250, 252, .75)"></i><i style="--x:-30.8vw;--y:13.8vh;--s:1.04;--t:2.2s;--dl:-1.37s;--c:rgba(226, 196, 204, .7)"></i><i style="--x:-44.2vw;--y:-7.9vh;--s:1.22;--t:2.5s;--dl:-1.66s;--c:rgba(196, 160, 182, .7)"></i><i style="--x:-52.4vw;--y:-8.2vh;--s:0.5;--t:2.8s;--dl:-1.95s;--c:rgba(160, 120, 128, .65)"></i><i style="--x:-29.7vw;--y:-2.5vh;--s:0.68;--t:1.9s;--dl:-2.24s;--c:rgba(255, 250, 252, .75)"></i><i style="--x:-18.3vw;--y:-20.6vh;--s:0.86;--t:2.2s;--dl:-0.13s;--c:rgba(226, 196, 204, .7)"></i><i style="--x:-35.6vw;--y:-18.1vh;--s:1.04;--t:2.5s;--dl:-0.42s;--c:rgba(196, 160, 182, .7)"></i><i style="--x:-28.7vw;--y:-28.4vh;--s:1.22;--t:2.8s;--dl:-0.71s;--c:rgba(160, 120, 128, .65)"></i><i style="--x:4.1vw;--y:-18.4vh;--s:0.5;--t:1.9s;--dl:-1.0s;--c:rgba(255, 250, 252, .75)"></i><i style="--x:-13.7vw;--y:-22.0vh;--s:0.68;--t:2.2s;--dl:-1.29s;--c:rgba(226, 196, 204, .7)"></i><i style="--x:16.0vw;--y:-26.7vh;--s:0.86;--t:2.5s;--dl:-1.58s;--c:rgba(196, 160, 182, .7)"></i><i style="--x:32.4vw;--y:-26.8vh;--s:1.04;--t:2.8s;--dl:-1.87s;--c:rgba(160, 120, 128, .65)"></i><i style="--x:8.4vw;--y:-17.9vh;--s:1.22;--t:1.9s;--dl:-2.16s;--c:rgba(255, 250, 252, .75)"></i><i style="--x:35.7vw;--y:-8.0vh;--s:0.5;--t:2.2s;--dl:-0.05s;--c:rgba(226, 196, 204, .7)"></i><i style="--x:40.5vw;--y:-13.5vh;--s:0.68;--t:2.5s;--dl:-0.34s;--c:rgba(196, 160, 182, .7)"></i><i style="--x:47.6vw;--y:-15.8vh;--s:0.86;--t:2.8s;--dl:-0.63s;--c:rgba(160, 120, 128, .65)"></i><p class="ld-pct mono" id="ld-pct">assembling</p><div class="ld-line"><b id="ld-bar"></b></div></div>
   </div>
 
   <!-- The journey's words. No cards: the title is centred over the opening and clears as the camera moves in; each
@@ -130,6 +137,6 @@
     <span><a href="/work/">What we do</a><a href="/privacy/">Privacy</a></span>
   </footer>
 
-  <script type="module" src="/showcase/main.js?v=20261212r32"></script>
+  <script type="module" src="/showcase/main.js?v=20261212r34"></script>
 </body>
 </html>
