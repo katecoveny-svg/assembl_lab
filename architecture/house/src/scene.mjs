@@ -1,11 +1,11 @@
 import {drawTent} from './tent.mjs'
-import {bush} from '../../../shared/garden/coast.mjs'
+import {woodland} from '../../../shared/garden/woodland.mjs'
 import * as T from 'three'
 import {plant} from '../../../shared/garden/plants.mjs'
 import {glazing} from '../../../shared/garden/surface.mjs'
 import {geometry,tent} from './model.mjs'
 
-export const views=['Exterior','Living','Kitchen','Inside','Profile','Plan']
+export const views=['Exterior','Living','Kitchen','Inside','Grove','Profile','Plan']
 export function createHouse(){
   const vegetation=new Map()
   return function draw(s,{scene,root,add,finish,box,rod,sun,sky,ambient}){
@@ -199,7 +199,7 @@ export function createHouse(){
       if(i<6){m.position.x+=Math.sign(m.position.x)*1.88;m.scale.multiplyScalar(1.48)}
       root.add(m)
     }
-    bush(add,Array.from({length:28},(_,i)=>[(i%2?1:-1)*(half+3.1),-.38,4-i*.74,2.6,1.7+Math.sin(i)]))
+    woodland(add,Array.from({length:28},(_,i)=>[(i%2?1:-1)*(half+3.1),-.38,4-i*.74,2.6,1.7+Math.sin(i)]))
     // Low coastal ridges outside the concept site.
     for(let j=0;j<3;j++){
       const land=new T.PlaneGeometry(140,12,240,6)
@@ -217,6 +217,7 @@ export function createHouse(){
       const narrow=aspect<1
       if(label==='Living')return [[-.16,1.45,-.48],[living*.37,1.08,-3.4],narrow?78:62]
       if(label==='Kitchen')return [[kitchen+.92,1.65,z+2.75],[kitchen,1.32,z],narrow?79:59]
+      if(label==='Grove')return [[-w*.46,2.43,deck+(narrow?9:5)],[0,1.64,-.32],narrow?72:58]
       if(label==='Profile')return [[-Math.max(w,d/aspect)*1.52,4,5],[0,h/2,-d*.29],54]
       if(label==='Plan')return [[0,Math.max(w,d)*1.45,-d*.37+.01],[0,0,-d*.37],narrow?72:51]
       return [[w*.39,1.64,narrow?w*.86:w*.66],[0,1.43,-.89],narrow?64:47]

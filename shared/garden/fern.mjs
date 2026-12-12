@@ -1,79 +1,91 @@
 import * as T from 'three'
 import {random} from './random.mjs'
+import {strips,foliageMaterial,instances} from './woodland.mjs'
 
-// Tree fern study. A shared crown of arching fronds, paired pinnae and
-// separate tapered leaflets. Each placement is [x, ground, z, trunk, radius].
+// Mamaku study. Crown sites are [x, ground, z, trunk height, frond radius].
+// Every pinna grows from its local tangent, including the drooping outer
+// portion. The paired rows alternate and twist away from the rachis.
 export function treeFerns(add,sites,seed=11){
-  const rand=random(seed),xyz=[],rgb=[],indices=[]
-  function blade(p,q,w,c){
-    const k=xyz.length/3
-    const dx=q[0]-p[0],dz=q[2]-p[2],scale=w/(Math.hypot(dx,dz)||1)
-    const x=dz*scale,z=-dx*scale
-    xyz.push(p[0]-x,p[1],p[2]-z,p[0]+x,p[1],p[2]+z,q[0]-x*.3,q[1]+w*.4,q[2]-z*.3,q[0]+x*.3,q[1],q[2]+z*.3)
-    for(const f of [.61,.84,1,1.16])rgb.push(c.r*f,c.g*f,c.b*f)
-    indices.push(k,k+1,k+2,k+1,k+3,k+2)
-  }
-  for(let i=0;i<19;i++){
-    const a=i*2.4,dx=Math.cos(a),dz=Math.sin(a),lift=.38+i*.025
-    const length=1-rand()*.22-.21*(i/19)**3
-    const c=new T.Color([0x679637,0x558135,0x416e2e,0x86a648][i%4]).multiplyScalar(.53+i*.038)
-    const spine=t=>[length*t*dx, lift*(1-(1-t)**3)-t*t*(.71-i*.024),length*t*dz]
-    for(let j=0;j<38;j++){
-      const t=j/38,p=spine(t)
-      blade(p,spine(t+1/38),.006*(1-.82*t),c)
-      if(j<5)continue
-      for(const s of [-1,1]){
-        const width=.144*Math.sin((t-.12)*3.55)**.67*(.88+.23*rand())
-        const tip=u=>{
-          const k=u*width
-          return [p[0]+k*(dx*.36-s*dz),p[1]-k*(.11+.52*u),p[2]+k*(dz*.36+s*dx)]
-        }
-        blade(p,tip(1),.0017,c)
-        for(let l=0;l<10;l++){
-          const q=tip(l/10)
-          for(const v of [-1,1]){
-            const r=.017*v*(1-.056*l)
-            blade(q,[q[0]+r*dx-s*.006*dz,q[1]-.002,q[2]+r*dz+s*.006*dx],.0034,c)
-          }
-        }
-      }
+  const rand=random(seed),fronds=strips(),ribs=strips(),crowns=[]
+  const {sin,cos,PI}=Math
+  for(let i=0;i<23;i++){
+    const a=i*2.39996+rand()*.2,age=i/22
+    const length=.79+.22*rand()-.37*age**6
+    const rise=.29+.47*age+.09*rand()
+    const fall=.98-.8*age+.09*rand()
+    const lean=(rand()-.5)*.59
+    const colour=new T.Color([0x97a65e,0xb0be68,0x688547,0x82a65b][i%4])
+    colour.multiplyScalar(.64+age*.62)
+    function curve(t){
+      const r=length*(1.35*t-.35*t*t)
+      const heading=a+lean*t
+      return new T.Vector3(r*cos(heading),rise*(1-(1-t)**3)-fall*t**2.45,r*sin(heading))
+    }
+    const axis=new T.Vector3(-sin(a),0,cos(a))
+    const rachis=new T.Color(age<.27?0x514435:0x829043)
+    for(const dir of [axis,new T.Vector3(0,1,0)]){
+      ribs.ribbon((t,w)=>curve(t).addScaledVector(dir,w*(1-.92*t)).toArray(),36,.009,rachis,0)
+    }
+    const count=31+Math.floor(rand()*6)
+    for(let j=0;j<count;j++)for(const sign of [-1,1]){
+      const u=(j+(sign===1?.49:.1)+rand()*.24)/count
+      const t=.115+.875*u
+      const origin=curve(t)
+      const along=curve(t+.001).sub(origin).normalize()
+      const across=new T.Vector3(-sin(a+lean*t),0,cos(a+lean*t)).multiplyScalar(sign)
+      const extent=(.136+.037*rand())*Math.sin((.054+.944*u)*PI)**.69*(1.17-.37*t)
+      const pitch=.16+.48*t+rand()*.24
+      const roll=.13+.52*rand()
+      const offset=(rand()-.5)*.21
+      const c=colour.clone().multiplyScalar(.77+.46*rand())
+      fronds.ribbon((v,w)=>{
+        const p=origin.clone().addScaledVector(across,extent*(v-.12*v*v)-w*pitch)
+        p.addScaledVector(along,extent*v*(pitch+.18*v)+w)
+        p.y+=extent*v*(offset-roll*v)+w*(.18+.43*v)
+        return p.toArray()
+      },6,extent*.225,c,j%2)
     }
   }
-  const g=new T.BufferGeometry()
-  g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
-  g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
-  g.setIndex(indices)
-  g.computeVertexNormals()
-  const leaf=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+  for(const [x,y,z,h,r] of sites)crowns.push([x,y+h,z,r,r])
+  const frond=fronds.geometry(),rib=ribs.geometry()
+  const leafMat=foliageMaterial(true)
+  const stemMat=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
+  // Match crown transforms for stalks and leaves.
+  instances(add,frond,leafMat,crowns,random(seed+3))
+  instances(add,rib,stemMat,crowns,random(seed+3))
   const bark=new T.MeshStandardMaterial({vertexColors:true,roughness:1})
+  const fibres=strips()
   for(const [x,y,z,h,r] of sites){
-    const stem=new T.CylinderGeometry(.112,.149,h,32,46)
+    if(h<1){
+      add(new T.CylinderGeometry(.045,.071,h,12),new T.MeshLambertMaterial({color:0x352d21}),x,y+h*.5,z)
+      continue
+    }
+    const stem=new T.CylinderGeometry(.128,.19,h,56,64)
     const p=stem.attributes.position,colors=[]
+    const bow=.09+.11*rand()
     for(let j=0;j<p.count;j++){
       const t=p.getY(j)/h+.5
-      const k=1+.24*rand()+.16*Math.cos(22*(j%33))+.28*t**12
-      p.setXYZ(j,k*p.getX(j)+.18*Math.sin(t*3.14),p.getY(j),p.getZ(j)*k)
-      const color=new T.Color(0x493f30).multiplyScalar(.27+rand()**2*1.32)
-      colors.push(color.r,color.g,color.b)
+      const a=Math.atan2(p.getZ(j),p.getX(j))
+      const furrow=.083*cos(17*a+2*t)+.067*cos(9*a+5*t)
+      const f=1+furrow+.093*rand()+.42*t**12+.31*(1-t)**9
+      p.setXYZ(j,f*p.getX(j)+bow*sin(t*PI),p.getY(j),p.getZ(j)*f)
+      const tone=new T.Color(0x473827).multiplyScalar((.75+furrow*2+rand()*.37)*(.35+.68*sin(t*PI)))
+      colors.push(tone.r,tone.g,tone.b)
     }
     stem.setAttribute('color',new T.Float32BufferAttribute(colors,3))
     stem.computeVertexNormals()
     add(stem,bark,x,y+h/2,z)
-    // Remnant stalks around the crown follow a spiral.
-    const skirt=new T.CylinderGeometry(.23,.155,.56,32,12,true)
-    const points=skirt.attributes.position,shade=[]
-    for(let j=0;j<points.count;j++){
-      const t=points.getY(j)/.56+.5
-      const f=1+.17*Math.sin(7*j)
-      points.setXYZ(j,points.getX(j)*f,points.getY(j)+.27*t*rand(),points.getZ(j)*f)
-      const v=.28+.73*rand()
-      shade.push(.071*v,.062*v,.023*v)
+    // Fibrous skirt and persistent stipe bases, darkest near the crown.
+    for(let i=0;i<680;i++){
+      const a=i*2.4,t=1-rand()**1.65
+      const len=.08+rand()*.27
+      const tone=new T.Color(i%5?0x433427:0x795936).multiplyScalar(.44+rand()*.72)
+      fibres.ribbon((v,w)=>{
+        const radial=.13+.06*(1-t)+.11*t**7+.04*sin(PI*v)+.03*rand()
+        const yy=t-v*len/h
+        return [x+bow*sin(yy*PI)+cos(a)*radial-sin(a)*w*(1-v),y+yy*h,z+sin(a)*radial+cos(a)*w*(1-v)]
+      },3,.017,tone,0)
     }
-    skirt.setAttribute('color',new T.Float32BufferAttribute(shade,3))
-    skirt.computeVertexNormals()
-    add(skirt,bark,x,y+h-.27,z)
-    const crown=add(g,leaf,x,y+h,z)
-    crown.scale.setScalar(r)
-    crown.rotation.y=rand()*6.28
   }
+  add(fibres.geometry(),stemMat)
 }
