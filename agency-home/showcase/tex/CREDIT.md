@@ -11,3 +11,8 @@
 CC0: no attribution required; recorded here for provenance. No on-screen credit.
 `../../pavilion/vendor/BloomNode.js`: three.js r180 `examples/jsm/tsl/display/BloomNode.js` (MIT, see THREE-LICENSE.txt),
 imports pointed at the vendored three.webgpu/three.tsl builds.
+
+- `bark-col.webp`, `bark-nrm.webp`: ambientCG "Bark001" (https://ambientcg.com/view?id=Bark001), CC0 1.0. Colour and
+  normal (OpenGL) resized to 512 px, WebP. Used on the pōhutukawa trunks and limbs (world/flora-real.js).
+- `flora-atlas.webp`: drawn in code by `../tools/make-flora-atlas.py` (leaf rosettes, stamen brushes, fern pinnae). No outside art.
+- The jetty (world/waterfront.js) reuses `/pavilion/assets/cedar.webp`, `charred.webp` and `concrete_wall_006.webp` as grain.
