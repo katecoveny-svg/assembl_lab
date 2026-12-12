@@ -130,7 +130,7 @@ measureFrame();
 async function start() {
   if(new URLSearchParams(location.search).get('renderer')==='still'||navigator.connection?.saveData){still();return;}
   try{
-    const {openPlate}=await import("/manu/assets/atlas-DpFI2e7l.js");
+    const {openPlate}=await import("/manu/assets/atlas-8zH9r0CR.js");
     viewer=await openPlate(el('stage').querySelector('canvas'),plate.querySelector('.scale-mark i'), value => toggle('detail',value), () => framing);
     viewer.pause(paused);update(active);measureFrame();
     Object.defineProperty(plate,'specimenState',{get:()=>viewer?.state});
