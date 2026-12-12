@@ -194,3 +194,48 @@ Frame budget per beat after the pass (objects passing the frustum test; instance
 - Frame budget (software renderer, objects passing the frustum test): phone 0.36 to 0.39 M triangles while on the tank,
   0.55 to 0.68 M from across the room (p 0.68 to 0.72; the planting is thinned to a quarter when the camera is more than
   6.5 m away, 8.5 m on desktop); desktop 0.57 M on the tank.
+
+## Smooth scroll pass (12 Dec 2026, r30)
+
+Kate on her M5 MacBook: "it's stopping, it's sticky". Measured: main-thread freezes of 0.6 to 6.3 s between 15 % and 40 %
+of the scroll; a CPU profile put almost all of it in shader generation (TSL node building) and synchronous program
+linking (`getProgramParameter`) the first time new materials were drawn mid-scroll. Root causes found, and what changed:
+
+1. **One program per instanced mesh** (three r180). `InstanceNode` puts the matrices of any InstancedMesh with 1000 or
+   fewer instances in a uniform array named after the node and sized by the count, so every such mesh generated its
+   own shader source, even forty meshes sharing one material (the garden-arrival planting alone: 151 programs from two
+   materials). `main.js shareInstancePrograms()` sends every instanced mesh down three's per-instance-attribute path,
+   whose shader text is shared. Programs for the whole journey: 436 before, 114 after (desktop); phone 192 → 100.
+2. **The set of lights changed mid-scroll.** A material's shader is built for the exact set of lights it is drawn
+   with; the house world's lights sit in groups that came and went (house, build stages, fire, lamp, aquarium), so
+   each appearance relinked every lit material in view. The sun, sky and rim now sit at the scene root; every other
+   light is mirrored by a stand-in at the root that copies its colour, reach and position and goes dark (intensity 0)
+   when its group is hidden. Same light on screen, one fixed light set.
+3. **Late arrivals.** The sky light (HDRI) was set 1.2 s after the house (recompiling everything lit), and the aquarium
+   (with two lights), Franklin and the star sky loaded on approach. All are now loaded before the reveal
+   (`derive-house.mjs` LATE patches: `HOST.envReady`, the two `ensure…Loaded()` return promises).
+4. **Warm-up behind a loader.** Everything is built, then compiled a slice at a time (`renderer.compileAsync` on the
+   scene with only a slice visible; about 40 ms of shader building per task; linking polled with
+   KHR_parallel_shader_compile where the browser has it), then drawn once per chapter into a 1x1 pixel corner with
+   culling off so textures, buffers and the shadow pass are on the GPU. Nothing is added to the scene during scroll.
+   Checked by stepping the whole journey after the reveal: 0 new programs (desktop and phone).
+5. **The loader** (Kate: "surely we can have some cool glow assembling?"): pre-blurred glow pieces drift in on CSS
+   keyframes (transform and opacity only, so they keep moving while the main thread compiles) and the title's letters
+   land in four steps at 25/50/75/100 % of real progress; a small "assembling 62%" line. It ends the moment warm-up
+   is done (never a fixed wait over 1.2 s); reduced motion gets no drifting.
+6. **Resolution.** The render path is chosen by the device, not the window (a narrow laptop window used to get the
+   phone path at 1.0x: the "blurry" Kate saw at 601x975). Pixel ratio is the screen's own up to 2 everywhere; a
+   sustained slow stretch (not counting frames that overlap a long task) steps it down to no lower than 1.5 (laptop)
+   or 1.25 (phone) and back up when frames recover.
+7. **`?perf`** shows fps, worst frame (2 s), long tasks and stalls since the reveal, draw calls, triangles, programs
+   (and how many since the reveal: should stay 0), pixel ratio, canvas size and warm-up time;
+   `window.__showcasePerf.snapshot()` and `.mem()` give the same and an estimated GPU memory.
+
+Visible bugs fixed: the white blob in the cave (the mouth's daylight was a hard cut-out once the bloom pass went;
+now the real dawn outside shows through it with a soft pre-blurred halo sprite, and the harbour no longer shows
+through gaps under the mirror water); the camera inside garden trees at the build vantage (p 0.5 giant leaves, p 0.56
+blank frame: planting whose bounds the camera path crosses, landscape or portrait, is not planted); two chapters'
+words on screen at once (neighbouring chapters now meet at the midpoint of the gap, the title is gone by p 0.05).
+
+`derive-house.mjs --check` failed on main (house-kit.js had been edited by hand on 9 to 11 Dec). Those edits are now
+kept as exact patches in `tools/house-kit-hand-edits.json`, so the file derives again and `--check` passes.

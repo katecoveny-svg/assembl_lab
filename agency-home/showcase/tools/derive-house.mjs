@@ -87,6 +87,26 @@ const PATCHES = [
   ["    if (z > 9.5 && !EMBED) return true;", "    if (z > 9.5 && !EMBED) return true;\n    if (HOST.garden && HOST.garden.noGrass(x, z)) return true;"],
 ];
 
+// Patches applied after the hand edits (showcase performance pass, 12 Dec 2026): [find, replace], exact, once each.
+const LATE = [
+  // the sky light (HDRI) is loaded before the page reveals, not 1.2 s after the house: setting scene.environment
+  // late changed every lit material's shader mid-scroll (a full recompile of the house world). The host awaits envReady.
+  ["  if (!isMobile) {\n    setTimeout(() => {\n      new HDRLoader().loadAsync(ASSET_BASE + 'kloofendal_38d_partly_cloudy_puresky.hdr').then((hdr) => {",
+   "  HOST.envReady = isMobile ? Promise.resolve() : new Promise((done) => {\n    {\n      new HDRLoader().loadAsync(ASSET_BASE + 'kloofendal_38d_partly_cloudy_puresky.hdr').then((hdr) => {"],
+  ["        if (HOST.scene.environmentRotation) HOST.scene.environmentRotation.y = 0.52;\n      }).catch(() => {});\n    }, 1200);\n  }\n",
+   "        if (HOST.scene.environmentRotation) HOST.scene.environmentRotation.y = 0.52;\n      }).catch(() => {}).then(done);\n    }\n  });\n"],
+  // Franklin and the wall aquarium hand back a promise, so the host loads (and compiles) them behind its loader instead
+  // of on first approach (the aquarium also brings two lights: adding a light mid-scroll recompiles every lit material)
+  ["    if (franklinLoading) return;\n    franklinLoading = true;\n    gltfLoader.loadAsync(ASSET_BASE + 'living-room-dog.glb').then((dogGltf) => {",
+   "    if (franklinLoading) return franklinLoading;\n    franklinLoading = gltfLoader.loadAsync(ASSET_BASE + 'living-room-dog.glb').then((dogGltf) => {"],
+  ["      franklinGroup = dog; franklinBaseScale = dScale;\n    }).catch(() => {});\n  };",
+   "      franklinGroup = dog; franklinBaseScale = dScale;\n    }).catch(() => {});\n    return franklinLoading;\n  };"],
+  ["    if (aquariumLoading) return;\n    aquariumLoading = true;", "    if (aquariumLoading) return aquariumLoading;\n    aquariumLoading = true;"],
+  ["    buildPhotorealAquarium(archWallsGroup, new THREE.Vector3(-1.65, 1.62, -6.04)).then((aq) => {",
+   "    return (aquariumLoading = buildPhotorealAquarium(archWallsGroup, new THREE.Vector3(-1.65, 1.62, -6.04)).then((aq) => {"],
+  ["    }).catch((e) => console.warn('Aquarium load:', e));\n  };", "    }).catch((e) => console.warn('Aquarium load:', e)));\n  };"],
+];
+
 let out = src, n = 0;
 for (const [find, replace] of PATCHES) {
   n++;
@@ -120,6 +140,24 @@ for (const [find, replace] of PATCHES) {
   if (n < 12) throw new Error(`yield pass: only ${n} section marks found`);
   out = out.slice(0, a) + body + out.slice(b);
   PATCHES.push(['(yield pass)', `${n} yields`]);
+}
+// Edits made by hand to house-kit.js on main (9 to 11 Dec 2026: fireplace, dusk mood, Hauraki Gulf headlands, interior
+// details, no compile loop), kept as exact [find, replace] pairs so the file can be derived again and --check means
+// something. Each must match exactly once, like the patches above. (Generated once from the committed file, 12 Dec 2026.)
+if (!process.argv.includes('--no-hand')) {
+  const HAND = JSON.parse(readFileSync(new URL('./house-kit-hand-edits.json', import.meta.url), 'utf8'));
+  HAND.forEach(([find, replace], i) => {
+    const a = out.indexOf(find), a2 = out.indexOf(find, a + 1);
+    if (a < 0 || a2 >= 0) throw new Error(`hand edit ${i + 1}: found ${a < 0 ? 0 : '2+'} times: ${find.slice(0, 80)}`);
+    out = out.slice(0, a) + replace + out.slice(a + find.length);
+  });
+  PATCHES.push(['(hand edits)', `${HAND.length} edits`]);
+}
+for (const [find, replace] of LATE) {
+  const a = out.indexOf(find), a2 = out.indexOf(find, a + 1);
+  if (a < 0 || a2 >= 0) throw new Error(`late patch: found ${a < 0 ? 0 : '2+'} times: ${find.slice(0, 80)}`);
+  out = out.slice(0, a) + replace + out.slice(a + find.length);
+  PATCHES.push([find, replace]);
 }
 const sha = createHash('sha256').update(src).digest('hex').slice(0, 16);
 const header = `// GENERATED from agency-home/hero/scene.js (sha256 ${sha}) by agency-home/showcase/tools/derive-house.mjs.\n// Do not edit by hand: change scene.js or the patch list, then re-run the script. ${PATCHES.length} patches.\n`;
