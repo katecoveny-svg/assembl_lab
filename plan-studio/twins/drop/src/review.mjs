@@ -148,3 +148,13 @@ function start(){clearInterval(timer);sync();timer=setInterval(sync,900)}
 addEventListener('pagehide',()=>clearInterval(timer))
 addEventListener('pageshow',start)
 start()
+
+// Keep the viewer's original handlers attached when docking late-loaded actions.
+const stage=document.querySelector('.stage')
+function dock(){
+  for(const el of stage.querySelectorAll(':scope > #inspect,:scope > #photoGo,:scope > #status')){
+    document.querySelector('#panel').append(el)
+  }
+}
+new MutationObserver(dock).observe(stage,{childList:true})
+dock()

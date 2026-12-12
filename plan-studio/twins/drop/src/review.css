@@ -22,3 +22,11 @@ header .kick,.stage>a[href="?drop=1"]{display:none!important}
   #panel{overflow-y:auto}
   #panel>.card{flex:none}
 }
+#panel{display:flex;flex-direction:column}
+#panel>#review{order:-10;flex:none}
+#panel>#inspect,#panel>#photoGo,#panel>#status{position:static;inset:auto;transform:none;flex:none;max-width:100%;max-height:none;box-shadow:none;background:var(--ivory);color:var(--ink);backdrop-filter:none}
+#panel>#inspect{order:-12}
+#panel>#status{order:-11;white-space:normal;padding:12px 0 0}
+#panel>#photoGo{min-height:44px;background:var(--ink);color:var(--ivory);margin:14px 0}
+#panel>#photoGo span{color:inherit}
+@media(max-width:900px){header .chips,header a[href*="library"]{display:none!important}#truth{letter-spacing:.02em;font-size:10px;padding-inline:8px}}
