@@ -265,6 +265,9 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
   }
   caveWater.layers.set(1);   // the cave's black mirror water stays out of the open water's reflection
   let keepOutTick = 0;
+  // points on the open water (where the bed is under the surface), to tell whether any of it is on screen
+  const waterPts = [], _wp = new THREE.Vector3();
+  for (let z = 30; z <= 72; z += 3) for (let x = -15; x <= 15; x += 3) if (bankHeight(x, z) < WL - 0.04) waterPts.push(new THREE.Vector3(x, WL, z));
 
   // ---------- dawn mist: subtle atmospheric wisps over the water ----------
   const uMist = uniform(1);
@@ -293,8 +296,15 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     update({ camera, scene = null, p, inCave = uCave.value }) {
       uCave.value = inCave;
       if (camera) { camera.layers.enable(1); mirror.sync(camera); }
-      // the mirror is drawn only while the open water is on screen: from the cave lip to the jetty
-      mirror.enabled = p > 0.128 && p < 0.37;
+      // [S1] the mirror is drawn only while open water is really on screen: from just inside the cave lip (it fades in
+      // over p 0.118 to 0.14, no switch at the lip) until the last of the water has left the frame on the landing
+      let k = p > 0.118 && p < 0.4 ? Math.min(1, (p - 0.118) / 0.022) : 0;
+      if (k > 0 && camera) {
+        let on = false;
+        for (let i = 0; i < waterPts.length && !on; i++) { const q = _wp.copy(waterPts[i]).project(camera); on = q.z > -1 && q.z < 1 && Math.abs(q.x) < 1.08 && Math.abs(q.y) < 1.08; }
+        if (!on) k = 0;
+      }
+      mirror.mix = k;
       // mark what can show in the reflection (re-checked every 90 frames: the house world arrives after the reveal)
       if (scene && mirror.enabled && (keepOutTick++ % 90) === 0) mirror.markMirror(scene);
     },

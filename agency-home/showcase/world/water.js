@@ -13,22 +13,20 @@ const fresnel = (ndv) => float(0.02).add(float(0.98).mul(pow(float(1.0).sub(ndv)
 
 export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mouthZ = 72, uCave = uniform(0), resolutionScale = 0.3 }) {
   const uMirror = uniform(1);   // 0: the mirror pass is skipped and the water shows the sky only (set by mirror.enabled)
-  const mirrorState = { enabled: true, renders: 0, skipped: 0 };
+  const mirrorState = { enabled: true, renders: 0, skipped: 0, n: 0 };
   let refl = null;
   if (!low) {
     refl = reflector({ resolutionScale, bounces: false });
     refl.target.rotateX(-Math.PI / 2);
     refl.target.position.y = wl;
-    // The mirror draws the world a second time (at 0.3 of the screen's resolution). When frames are already slow (over
-    // 22 ms apart) it is redrawn every other frame: the ripples still move every frame (they distort the lookup), only
-    // the reflected view lags one frame. Off entirely while the water is out of view (main.js via inlet.update).
+    // The mirror draws the world a second time (at 0.3 of the screen's resolution), so it is redrawn every second frame,
+    // always: the ripples still move every frame (they distort the lookup), only the reflected view lags one frame.
+    // (It used to drop to every second frame only once frames were already slow, so a fast machine paid for it every
+    // frame until it was slow.) Off entirely while no open water is on screen (inlet.update).
     const base = refl.reflector, orig = base.updateBefore.bind(base);
-    let last = 0, odd = false;
     base.updateBefore = (frame) => {
       if (!mirrorState.enabled) return;
-      const now = performance.now(), slow = now - last > 22; last = now;
-      odd = !odd;
-      if (slow && odd && base.hasOutput) { mirrorState.skipped++; return; }
+      if ((mirrorState.n++ & 1) && mirrorState.renders > 0) { mirrorState.skipped++; return; }
       mirrorState.renders++;
       return orig(frame);
     };
@@ -106,30 +104,51 @@ export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mout
   const q = parts();
   mat.colorNode = q.rgb.div(max(q.a, 0.001));
   mat.opacityNode = q.a.mul(smoothstep(mouthZ + 12.5, mouthZ - 2.5, p.z));
+  const seen = new WeakSet();   // instanced meshes known to stand tall enough for the mirror (markMirror)
   const mirror = {
     state: mirrorState,
-    set enabled(v) { mirrorState.enabled = !!v; uMirror.value = refl && v ? 1 : 0; },
+    // k: how much of the real mirror shows (0 = the analytic sky and bank tint only); the pass is skipped at 0
+    set enabled(v) { this.mix = v ? 1 : 0; },
     get enabled() { return mirrorState.enabled; },
+    set mix(k) { mirrorState.enabled = !!refl && k > 0.001; uMirror.value = refl ? Math.min(1, Math.max(0, k)) : 0; },
+    get mix() { return uMirror.value; },
+    // true when the next frame will redraw the mirror (main.js keeps the shadow map's redraw off those frames)
+    get due() { return mirrorState.enabled && (!(mirrorState.n & 1) || mirrorState.renders === 0); },
     // The virtual camera draws layer 4 only, and markMirror puts on layer 4 everything that can show in the reflection
     // (every object keeps layer 0, so the main camera, shadows and picking are unchanged). Left out: the cave's black
     // mirror water and the mist (layer 1), the cave behind the eye, the house interior's aquarium and the Franklin model
     // behind glass, and small fittings that are too small to read in the rippled reflection; the mirror pass costs less.
     sync(camera) { if (refl) refl.reflector.getVirtualCamera(camera).layers.set(4); },
+    // [S1] Fewer things in the mirror. Only what can read in a rippled reflection at 0.3 resolution is drawn: the ground,
+    // banks, rock and headlands, plants that stand at least 1.1 m tall, and single pieces at least 2 m across (roof,
+    // walls, decks). Left out as before: the cave, the aquarium, the Franklin model, layer-1 things; and now also low
+    // groundcover and flowers (their reflection is a few pixels at the water's edge) and the house's small fittings.
     markMirror(scene) {
       if (!refl) return 0;
-      const v = new THREE.Vector3();
+      const v = new THREE.Vector3(), m4 = new THREE.Matrix4();
       let n = 0;
+      const tall = (o) => {
+        if (seen.has(o)) return true;
+        const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
+        let sy = 0; const step = Math.max(1, Math.floor(o.count / 8));
+        for (let i = 0; i < o.count; i += step) { o.getMatrixAt(i, m4); v.setFromMatrixScale(m4); sy = Math.max(sy, v.y, v.x); }
+        o.getWorldScale(v);
+        const ok = (g.boundingBox.max.y - Math.min(0, g.boundingBox.min.y)) * sy * v.y >= 1.1;
+        if (ok) seen.add(o);   // a plant still growing in (scale 0) is looked at again next time
+        return ok;
+      };
       const walk = (o) => {
         if (o.isLight && o.shadow) { o.shadow.camera.layers.enable(4); }   // keeps the shadow pass on its full set
         const nm = o.name || '';
         if (nm === 'cave' || nm === 'showcase-aquarium' || nm.startsWith('Franklin') || (o.layers.mask & 3) === 2) return;   // whole subtree stays out
-        let small = false;
-        if (o.isMesh && !o.isInstancedMesh && o.geometry) {
+        let keep = true;
+        if (o.isInstancedMesh) keep = o.count > 0 && (/rock|stone|boulder/i.test(nm) || tall(o));
+        else if (o.isMesh && o.geometry) {
           if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
           o.getWorldScale(v);
-          small = o.geometry.boundingSphere.radius * Math.max(v.x, v.y, v.z) < 1.2;
-        }
-        if (!small && (o.layers.mask & 1)) { if (!(o.layers.mask & 16)) n++; o.layers.enable(4); }
+          keep = o.geometry.boundingSphere.radius * Math.max(v.x, v.y, v.z) >= 2.0;
+        } else if (o.isSprite || o.isPoints || o.isLine) keep = false;
+        if (keep && (o.layers.mask & 1)) { if (!(o.layers.mask & 16)) n++; o.layers.enable(4); }
         for (const c of o.children) walk(c);
       };
       walk(scene);
