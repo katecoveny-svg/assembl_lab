@@ -1,3 +1,4 @@
+import {plan} from './plan.mjs'
 import {garden} from './scene.mjs'
 import {initial,fit,measures,brushes,species} from './model.mjs'
 const el=id=>document.getElementById(id)
@@ -169,7 +170,12 @@ canvas.onkeydown=e=>{
   say('Planting point '+x+', '+z+' m')
 }
 try{
-  scene=garden(canvas)
+  const gpu=canvas.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true})
+  scene=gpu?garden(canvas):plan(canvas)
+  if(!gpu){
+    document.querySelector('footer').textContent='Concept · 2D plan · WebGL unavailable'
+    canvas.setAttribute('aria-label','Garden plan. Arrow keys move the planting point. Enter paints.')
+  }
   await scene.start(state)
   el('loading').remove()
   choices(el('views'),['Garden','Pool','Plan','Deck'],'Garden',name=>scene.view(name))
