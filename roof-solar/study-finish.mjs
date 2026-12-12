@@ -16,7 +16,7 @@ export function lawnColor(e,n){
  const patch=noise(e*.31,n*.29), fine=noise(e*1.8,n*1.7), grit=hash(Math.floor(e*120),Math.floor(n*120));
  const worn=clamp((noise(e*.105+4,n*.122)-.57)*2.2)*.37;
  const tint=(patch-.5)*16+(fine-.5)*11+(grit-.5)*11;
- return [mix(83,119,worn)+tint,mix(94,109,worn)+tint,mix(59,73,worn)+tint*.72];
+ return [mix(81,120,worn)+tint,mix(109,115,worn)+tint,mix(62,71,worn)+tint*.72];
 }
 function surfaceMap(T, doc, width, height, pixel){
  const c=doc.createElement('canvas');c.width=width;c.height=height;
@@ -87,13 +87,18 @@ export function applyStudyFinish({app,T,doc}){
  for(const m of steel){
   const mat=cloned(m);
   mat.roughnessMap=null;
-  mat.roughness=labeledRoof(m.name)? .86 : .73;
+  mat.roughness=labeledRoof(m.name)? .78 : .52;
+  if(!labeledRoof(m.name)){
+    mat.metalness=.32;
+    mat.color.setHex(0x606d76);
+    if(mat.map){mat.map=mat.map.clone();mat.map.anisotropy=8;mat.map.needsUpdate=true;}
+  }
   mat.normalScale?.multiplyScalar(labeledRoof(m.name)? .43 : .66);
-  if(mat.clearcoat!==undefined){mat.clearcoat=.07;mat.clearcoatRoughness=.53;}
+  if(mat.clearcoat!==undefined){mat.clearcoat=.13;mat.clearcoatRoughness=.32;}
   mat.envMapIntensity=.62;
  }
  for(const m of wood){
-  const mat=cloned(m);mat.color.setHex(0xe8d8cc);mat.roughnessMap=null;mat.roughness=.89;mat.normalScale?.multiplyScalar(.6);
+  const mat=cloned(m);mat.color.setHex(0xe8d8cc);mat.roughnessMap=null;mat.roughness=.68;mat.normalScale?.multiplyScalar(.78);
   const g=m.geometry.clone(),p=g.attributes.position,original=g.attributes.color;
   const rgb=new Float32Array(p.count*3);
   const rows=new Map();

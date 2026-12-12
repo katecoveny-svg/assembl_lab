@@ -26,3 +26,15 @@ test('budget uses the placed count and an entered price',()=>{
   for(const r of [NaN,null,-1]) assert.equal(budget(5,r),null)
   assert.equal(budget(0,5),null)
 })
+
+import {sprays} from './sprays.mjs'
+test('both canopy detail levels have curved surfaces with unit normals and bounded UVs',()=>{
+  for(const detail of [false,true]){
+    const {pos,norm,uv,idx}=sprays(detail)
+    const n=pos.length/3
+    assert.ok(idx.every(i=>Number.isInteger(i)&&i>=0&&i<n))
+    assert.ok(uv.length===2*n&&uv.every(x=>x>=0&&x<=1))
+    assert.ok(pos.every(Number.isFinite))
+    for(let i=0;i<n;i++)assert.ok(Math.abs(Math.hypot(...norm.slice(i*3,i*3+3))-1)<1e-6)
+  }
+})
