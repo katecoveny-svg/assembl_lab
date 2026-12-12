@@ -138,7 +138,10 @@ export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mout
         return ok;
       };
       const walk = (o) => {
-        if (o.isLight && o.shadow) { o.shadow.camera.layers.enable(4); }   // keeps the shadow pass on its full set
+        // [S1] the mirror's camera sees layer 4 only, and three lights a pass with the lights its camera can see: the
+        // lights were not on layer 4, so the reflection was drawn unlit (environment only) and every lit material was
+        // compiled a second time for that. With the same lights the mirror shares the main pass's programs.
+        if (o.isLight) { if (o.layers.mask & 1) o.layers.enable(4); if (o.shadow) o.shadow.camera.layers.enable(4); }   // (the shadow pass keeps its full set)
         const nm = o.name || '';
         if (nm === 'cave' || nm === 'showcase-aquarium' || nm.startsWith('Franklin') || (o.layers.mask & 3) === 2) return;   // whole subtree stays out
         let keep = true;

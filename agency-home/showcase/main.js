@@ -709,20 +709,24 @@ async function boot() {
       const pending = [];
       for (let i = 0; i < list.length;) {
         await slot();
-        // one task: only this slice drawable, its shaders built, everything put back before the next frame
-        const chunk = list.slice(i, i + per), keep = all.map((o) => [o, o.visible, o.frustumCulled]), anc = [];
-        for (const o of all) o.visible = false;
-        for (const o of chunk) { o.visible = true; o.frustumCulled = false; compiled.add(o); for (let a = o.parent; a; a = a.parent) if (!a.visible) { anc.push(a); a.visible = true; } }
-        const t = performance.now();
-        pending.push(renderer.compileAsync(scene, camera).catch(() => {}));
-        const ms = performance.now() - t;
-        for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; }
-        for (const a of anc) a.visible = false;
-        i += chunk.length; bg.done += chunk.length; PERF.warmSliceMax = Math.max(PERF.warmSliceMax || 0, Math.round(ms));
-        // time allowed per slice: generous when the page is idle or a group is overdue, small under a moving finger
-        // (a little more in the cave, where frames are cheap); one material is the smallest slice there can be
-        const T = CAPTURE ? 80 : warmWant ? 28 : calm() ? 22 : ys < 0.12 * trackMax() ? 12 : 8;
-        per = Math.max(1, Math.min(12, Math.round(per * (ms > T ? 0.5 : ms < T * 0.4 ? 1.5 : 1))));
+        // time allowed after this frame: generous when the page is idle or a group is overdue, small under a moving
+        // finger (a little more in the cave, where frames are cheap). One material is the smallest piece there is.
+        const tS = performance.now(), T = CAPTURE ? 80 : warmWant ? 28 : calm() ? 22 : ys < 0.12 * trackMax() ? 12 : 8;
+        let ms = 0;
+        do {
+          // only this slice drawable, its shaders built, everything put back before the next frame
+          const chunk = list.slice(i, i + per), keep = all.map((o) => [o, o.visible, o.frustumCulled]), anc = [];
+          for (const o of all) o.visible = false;
+          for (const o of chunk) { o.visible = true; o.frustumCulled = false; for (let a = o.parent; a; a = a.parent) if (!a.visible) { anc.push(a); a.visible = true; } }
+          const t = performance.now();
+          pending.push(renderer.compileAsync(scene, camera).catch(() => {}));
+          ms = performance.now() - t;
+          for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; }
+          for (const a of anc) a.visible = false;
+          i += chunk.length; bg.done += chunk.length;
+          per = Math.max(1, Math.min(12, Math.round(per * (ms > T * 0.5 ? 0.5 : ms < T * 0.15 ? 1.5 : 1))));
+        } while (i < list.length && performance.now() - tS + ms < T);
+        PERF.warmSliceMax = Math.max(PERF.warmSliceMax || 0, Math.round(performance.now() - tS));
       }
       groupsDone.push(Promise.all(pending).then(() => { if (key) { warmG[key] = true; shadowPolicy.kick(); stats['warm_' + key] = Math.round(performance.now() - t0); request(); } }));
     }
@@ -921,7 +925,8 @@ async function boot() {
     syncLights();
     // [S1] the sun's shadow map: redrawn when the sun, the build, the garden front or the shown groups change (light.js)
     if (H && !LOW) {
-      const sigS = `${HOST.houseS.toFixed(3)}|${Math.round((LOW ? bloomFrontLow : bloomFront)(p) * 2)}|${+H.gardenGroup.visible}${+H.pav.visible}${+H.yacht.root.visible}${p > 0.45 ? 1 : 0}`;
+      // (the garden front only matters once it is inside the shadow map's 18 m around the house)
+      const sigS = `${HOST.houseS.toFixed(3)}|${Math.round(Math.min(20, bloomFront(p)))}|${+H.gardenGroup.visible}${+H.pav.visible}${+H.yacht.root.visible}${p > 0.45 ? 1 : 0}`;
       if (warm) shadowPolicy.kick(1);
       shadowPolicy.update(sigS, !calm(), warm || !(inlet.mirror && inlet.mirror.due));
     }
