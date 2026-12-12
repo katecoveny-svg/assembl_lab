@@ -112,6 +112,10 @@
    "poster": "/catalogue/media/pool.webp",
    "poster_w": 1280,
    "poster_h": 800,
+   "stills": [
+    "/catalogue/media/pool.webp",
+    "/catalogue/media/pool.s1.webp"
+   ],
    "alt": "Pool configurator, filmed in the browser"
   },
   {
@@ -126,8 +130,8 @@
      "url": "/nz-planting-studio/assembl-pbr-material-lab.html"
     }
    ],
-   "place": "tl",
-   "ink": "dark",
+   "place": "bl",
+   "ink": "light",
    "keywords": [
     "house",
     "configurator",

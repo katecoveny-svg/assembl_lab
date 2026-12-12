@@ -114,6 +114,7 @@ body.lib { margin: 0; background: var(--lib-paper); color: var(--lib-ink); font-
 .lib-open__h .w > span { display: inline-block; animation: lib-rise 1.1s var(--lib-ease) both; animation-delay: calc(var(--i) * 100ms + 100ms); }
 .lib-open__p { margin: 0 0 clamp(20px, 4vh, 40px); max-width: 26ch; font-size: clamp(19px, 1.7vw, 24px); line-height: 1.3; font-weight: 500; animation: lib-fade 1s ease .4s both; }
 .lib-scene--open { animation: none; --p: .5; }
+.lib-scene--open .lib-scene__text { max-width: min(560px, calc(100% - 2 * var(--lib-gut))); }
 .lib-scene--open .lib-scene__name { font-size: clamp(30px, 3.2vw, 46px); }
 .lib-scene--open .lib-scene__media { animation: lib-push 2.4s var(--lib-ease) both; }
 
