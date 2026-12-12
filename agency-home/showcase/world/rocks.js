@@ -5,7 +5,7 @@
 // is flattened so it sits on the bed instead of balancing on a point. Shading comes from the inlet's stone material
 // (CC0 limestone and mossy rock, wet band, caustics under water), so rock above and below the waterline matches the banks.
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
-import { mergeVertices } from '/pavilion/vendor/BufferGeometryUtils.js';
+import { mergeVertices, toCreasedNormals } from '/pavilion/vendor/BufferGeometryUtils.js';
 
 function rng(seed) {
   let a = (seed * 2654435761) >>> 0;
@@ -56,7 +56,8 @@ export function makeRockGeometry(seed, detail = 4) {
     if (v.y < -0.32 * sy) v.y = -0.32 * sy + (v.y + 0.32 * sy) * 0.18;
     pos.setXYZ(i, v.x, v.y, v.z);
   }
-  g.computeVertexNormals();
+  // smooth across the rounded parts, crisp where a fracture face meets the next (over about 38 degrees)
+  g = toCreasedNormals(g, 0.66);
   g.computeBoundingSphere();
   return g;
 }
