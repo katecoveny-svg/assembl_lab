@@ -110,8 +110,31 @@ export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mout
     state: mirrorState,
     set enabled(v) { mirrorState.enabled = !!v; uMirror.value = refl && v ? 1 : 0; },
     get enabled() { return mirrorState.enabled; },
-    // the virtual camera draws layer 0 only: things on layer 1 (the cave's black mirror water, the mist) stay out of it
-    sync(camera) { if (refl) refl.reflector.getVirtualCamera(camera).layers.set(0); },
+    // The virtual camera draws layer 4 only, and markMirror puts on layer 4 everything that can show in the reflection
+    // (every object keeps layer 0, so the main camera, shadows and picking are unchanged). Left out: the cave's black
+    // mirror water and the mist (layer 1), the cave behind the eye, the house interior's aquarium and the Franklin model
+    // behind glass, and small fittings that are too small to read in the rippled reflection; the mirror pass costs less.
+    sync(camera) { if (refl) refl.reflector.getVirtualCamera(camera).layers.set(4); },
+    markMirror(scene) {
+      if (!refl) return 0;
+      const v = new THREE.Vector3();
+      let n = 0;
+      const walk = (o) => {
+        if (o.isLight && o.shadow) { o.shadow.camera.layers.enable(4); }   // keeps the shadow pass on its full set
+        const nm = o.name || '';
+        if (nm === 'cave' || nm === 'showcase-aquarium' || nm.startsWith('Franklin') || (o.layers.mask & 3) === 2) return;   // whole subtree stays out
+        let small = false;
+        if (o.isMesh && !o.isInstancedMesh && o.geometry) {
+          if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+          o.getWorldScale(v);
+          small = o.geometry.boundingSphere.radius * Math.max(v.x, v.y, v.z) < 1.2;
+        }
+        if (!small && (o.layers.mask & 1)) { if (!(o.layers.mask & 16)) n++; o.layers.enable(4); }
+        for (const c of o.children) walk(c);
+      };
+      walk(scene);
+      return n;
+    },
   };
   if (!refl) uMirror.value = 0;
   return { mat, refl, mirror };

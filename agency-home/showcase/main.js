@@ -3,9 +3,9 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261212r35w';
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261212r35w2';
 
-const V = '20261212r35w';
+const V = '20261212r35w2';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -849,7 +849,7 @@ async function boot() {
     cave.U.cap.value = 5.5 * dpr; cave.U.dpr.value = dpr;
     inlet.group.visible = p < 0.47;
     if (inlet.water) inlet.water.visible = p < 0.47;
-    inlet.update({ camera, p, inCave });   // also turns the water's mirror on only while the open water is in view
+    inlet.update({ camera, scene, p, inCave });   // also turns the water's mirror on only while the open water is in view
     inlet.uMist.value = ramp(p, 0.1, 0.135) * (1 - ramp(p, 0.3, 0.42)) * (1 - ramp(t, 1.6, 2.2) * 0.8);
     poseAt(Math.min(p, 0.328), puntPose);
     fwd.set(puntPose.look.x - puntPose.pos.x, 0, puntPose.look.z - puntPose.pos.z).normalize();

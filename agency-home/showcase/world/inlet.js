@@ -7,9 +7,9 @@ const {
   Fn, If, uniform, float, vec2, vec3, positionWorld, positionLocal, normalWorld, cameraPosition, mix, max, min, clamp, smoothstep, exp, pow,
   length, normalize, dot, reflect, sin, cos, abs, mx_noise_float, mx_noise_vec3, mx_worley_noise_float, time, texture, uv, vec4, transformNormalToView
 } = THREE.TSL;
-import { arrivalGround, Z1 } from './garden-arrival.js?v=20261212r35w';
-import { makeInletWater } from './water.js?v=20261212r35w';
-import { buildShoreRock } from './rocks.js?v=20261212r35w';
+import { arrivalGround, Z1 } from './garden-arrival.js?v=20261212r35w2';
+import { makeInletWater } from './water.js?v=20261212r35w2';
+import { buildShoreRock } from './rocks.js?v=20261212r35w2';
 
 export const WL = -0.56;          // water level of the inlet (the house scene's garden water)
 export const ZC = 80;             // the cave group's origin: cave space z = 8 (the mouth) lands at world z = 72
@@ -264,6 +264,7 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     group.add(water);
   }
   caveWater.layers.set(1);   // the cave's black mirror water stays out of the open water's reflection
+  let keepOutTick = 0;
 
   // ---------- dawn mist: subtle atmospheric wisps over the water ----------
   const uMist = uniform(1);
@@ -289,11 +290,13 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
   return {
     group, stone, stoneBuilders: { makeStoneColor, makeStoneNormal, makeStoneRoughness }, water: inletWater, uCave, uMist, mirror,
     // camera: the main camera (it also sees layer 1, the things kept out of the reflection); p: scroll progress
-    update({ camera, p, inCave = uCave.value }) {
+    update({ camera, scene = null, p, inCave = uCave.value }) {
       uCave.value = inCave;
       if (camera) { camera.layers.enable(1); mirror.sync(camera); }
       // the mirror is drawn only while the open water is on screen: from the cave lip to the jetty
       mirror.enabled = p > 0.128 && p < 0.37;
+      // mark what can show in the reflection (re-checked every 90 frames: the house world arrives after the reveal)
+      if (scene && mirror.enabled && (keepOutTick++ % 90) === 0) mirror.markMirror(scene);
     },
   };
 }
