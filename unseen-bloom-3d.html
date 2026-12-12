@@ -515,49 +515,45 @@ renderer.domElement.addEventListener("wheel", (e) => {
   }
 }, { passive: false });
 
-/* Photo-Studio Softbox Environment (faithful port of drschizzo/creatures studio.ts) */
-function buildStudioEnv(r) {
-  const envScene = new THREE.Scene();
-  const dome = new THREE.SphereGeometry(20, 48, 24);
-  const col = [];
-  const p = dome.getAttribute("position");
-  const walls = new THREE.Color(0x2d2629);
-  for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i) / 20;
-    const k = THREE.MathUtils.smoothstep(y, -0.6, 0.82);
-    const c = walls.clone().multiplyScalar(0.14 + 0.56 * k);
-    col.push(c.r, c.g, c.b);
+/* Softbox room for reflections: a dark room, one large overhead panel and tall strip lights
+   standing round the subject, baked once through PMREM. Written for assembl lab. */
+function buildSoftboxRoom(r) {
+  const room = new THREE.Scene();
+  // dark room: a box seen from inside, a touch lighter towards the ceiling so the skin never mirrors pure black
+  const box = new THREE.BoxGeometry(16, 10, 16, 1, 6, 1);
+  const shade = [];
+  const bp = box.getAttribute("position");
+  const base = new THREE.Color(0x2b2427);
+  for (let i = 0; i < bp.count; i++) {
+    const up = (bp.getY(i) + 5) / 10; // 0 floor .. 1 ceiling
+    const c = base.clone().multiplyScalar(0.12 + 0.42 * up * up);
+    shade.push(c.r, c.g, c.b);
   }
-  dome.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  envScene.add(new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  box.setAttribute("color", new THREE.Float32BufferAttribute(shade, 3));
+  room.add(new THREE.Mesh(box, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
 
-  const addPanel = (w, h, intensity, pos, tint) => {
-    const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(w, h),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(tint).multiplyScalar(intensity), side: THREE.DoubleSide })
-    );
-    m.position.copy(pos);
+  const lamp = (w, h, x, y, z, hex, power) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(power), side: THREE.DoubleSide }));
+    m.position.set(x, y, z);
     m.lookAt(0, 0, 0);
-    envScene.add(m);
+    room.add(m);
   };
-  // Key overhead-left warm softbox (broad liquid highlights on flesh)
-  addPanel(14, 10, 2.7, new THREE.Vector3(-4, 11, 6), 0xfff3e6);
-  // Subtle front fill card
-  addPanel(16, 6, 0.48, new THREE.Vector3(2, 1, 14), 0xf6efe9);
-  // Warm rose-amber back rim strip (subsurface edge glow)
-  addPanel(3.4, 14, 2.6, new THREE.Vector3(7, 4, -10), 0xffc6b0);
-  // Cool neutral sculpting rim strip
-  addPanel(3.2, 14, 1.5, new THREE.Vector3(-8, 3, -9), 0xe6edf5);
+  // one big overhead panel, slightly forward and to the left: the broad soft highlight on the upper slope
+  lamp(9, 7, -1.5, 4.8, 2.5, 0xfff2e4, 2.4);
+  // tall strips standing round the subject
+  lamp(1.6, 7.5, 6.5, 0.6, -5.5, 0xffc8b4, 2.4);  // warm strip behind right: rose edge light
+  lamp(1.4, 7.5, -6.8, 0.4, -5.0, 0xe8eef5, 1.4); // neutral strip behind left: separates the far edge
+  lamp(2.2, 6.5, 5.5, 0.0, 6.0, 0xf7efe8, 0.55);  // low front-right strip: gentle fill, no hot spot
+  lamp(10, 6, 0.5, -4.6, 2.5, 0xe88a78, 0.85);    // rose bounce card on the floor: warms the underside
 
   const pmrem = new THREE.PMREMGenerator(r);
-  const rt = pmrem.fromScene(envScene, 0.02);
+  const target = pmrem.fromScene(room, 0.04);
   pmrem.dispose();
-  envScene.traverse((o) => {
-    if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); }
-  });
-  return rt.texture;
+  room.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+  return target.texture;
 }
-scene.environment = buildStudioEnv(renderer);
+scene.environment = buildSoftboxRoom(renderer);
 
 scene.add(new THREE.HemisphereLight(0xfaf0e6, 0x161216, 0.85));
 const keyLight = new THREE.DirectionalLight(0xfff4e8, 2.6);
@@ -759,18 +755,21 @@ function buildDicomBreast(rg, v) {
   const { w, h, d } = v;
   const aspect = getSculptedAspect(v);
 
-  // 1. Museum-Grade Sculpted Anatomical Breast with drschizzo/creatures Subsurface Flesh Shader
+  // 1. Sculpted breast surface: skin from three.js MeshPhysicalMaterial (sheen for the soft velvet edge, a faint
+  //    satin coat, no plastic gloss). Light passing through thin skin uses the translucency term from three.js's
+  //    MIT SubsurfaceScatteringShader example, evaluated for this scene's own directional lights.
   const shellGeo = buildAnatomicalBreastGeo();
   const fleshMat = new THREE.MeshPhysicalMaterial({
     color: 0xe6bfb0,
-    roughness: 0.26,
+    roughness: 0.46,
     metalness: 0.0,
-    clearcoat: 0.68,
-    clearcoatRoughness: 0.16,
-    sheen: 0.95,
-    sheenRoughness: 0.34,
-    sheenColor: new THREE.Color(0xffd6c6),
-    envMapIntensity: 1.6,
+    specularIntensity: 0.55,
+    clearcoat: 0.22,
+    clearcoatRoughness: 0.38,
+    sheen: 1.0,
+    sheenRoughness: 0.42,
+    sheenColor: new THREE.Color(0xffd2c0),
+    envMapIntensity: 1.1,
     transparent: true,
     opacity: 0.68,
     depthWrite: false,
@@ -780,63 +779,57 @@ function buildDicomBreast(rg, v) {
   fleshMat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = window.__fleshTimeUniform;
     shader.uniforms.uReveal = window.__fleshRevealUniform;
+    shader.uniforms.uSkinThin = { value: new THREE.Color(0.95, 0.42, 0.33) };
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute float aEdgeFade;\nuniform float uTime;\nvarying vec3 vMot;\nvarying float vEdgeFade;")
+      .replace("#include <common>", "#include <common>\nattribute float aEdgeFade;\nuniform float uTime;\nvarying vec3 vSkinP;\nvarying float vSkinEdge;")
       .replace("#include <begin_vertex>", `#include <begin_vertex>
-        vMot = position * 5.8;
-        vEdgeFade = aEdgeFade;
-        float breath = sin(uTime * 1.0 + position.y * 2.4 + position.z * 1.8) * 0.004 * aEdgeFade;
-        transformed += normal * breath;
+        vSkinP = position;
+        vSkinEdge = aEdgeFade;
+        // slow breathing swell, held still at the faded edges
+        transformed += normal * (0.004 * aEdgeFade) * sin(uTime + 2.4 * position.y + 1.8 * position.z);
       `);
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>
         uniform float uReveal;
-        varying vec3 vMot;
-        varying float vEdgeFade;
-        float fleshMottle = 0.5;
-        vec3 fleshHash(vec3 p) {
-          p = fract(p * vec3(443.897, 441.423, 437.195));
-          p += dot(p, p.yzx + 19.19);
-          return fract((p.xxy + p.yzz) * p.zyx);
-        }
-        float fleshNoise(vec3 p) {
-          vec3 i = floor(p), f = fract(p);
-          f = f * f * (3.0 - 2.0 * f);
-          float a = mix(mix(fleshHash(i).x, fleshHash(i + vec3(1.0,0.0,0.0)).x, f.x), mix(fleshHash(i + vec3(0.0,1.0,0.0)).x, fleshHash(i + vec3(1.0,1.0,0.0)).x, f.x), f.y);
-          float b = mix(mix(fleshHash(i + vec3(0.0,0.0,1.0)).x, fleshHash(i + vec3(1.0,0.0,1.0)).x, f.x), mix(fleshHash(i + vec3(0.0,1.0,1.0)).x, fleshHash(i + vec3(1.0,1.0,1.0)).x, f.x), f.y);
-          return mix(a, b, f.z);
+        uniform vec3 uSkinThin;
+        varying vec3 vSkinP;
+        varying float vSkinEdge;
+        // gentle tone variation: three crossed low-frequency sine waves, no texture lookups
+        float skinTone(vec3 p) {
+          float a = sin(p.x * 7.0 + sin(p.y * 5.0) * 1.3);
+          float b = sin(p.y * 9.0 + sin(p.z * 6.0) * 1.1);
+          float c = sin(p.z * 8.0 + sin(p.x * 4.0) * 1.7);
+          return 0.5 + 0.1667 * (a + b + c);
         }`)
       .replace("#include <color_fragment>", `#include <color_fragment>
-        fleshMottle = 0.62 * fleshNoise(vMot) + 0.38 * fleshNoise(vMot * 2.4 + 3.1);
-        vec3 warmSub = vec3(0.92, 0.54, 0.46);
-        diffuseColor.rgb = mix(diffuseColor.rgb * 0.88, mix(diffuseColor.rgb, warmSub, 0.30), fleshMottle);`)
+        float tone = skinTone(vSkinP);
+        diffuseColor.rgb *= mix(0.9, 1.04, tone);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.02, 0.9, 0.88), 0.35 * (1.0 - tone));`)
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
-        roughnessFactor = clamp(roughnessFactor + 0.16 * (fleshMottle - 0.5), 0.12, 0.58);`)
+        roughnessFactor = clamp(roughnessFactor + 0.08 * (tone - 0.5), 0.36, 0.6);`)
       .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
-        vec3 sssV = normalize(geometry.viewDir);
-        vec3 sssN = normalize(geometry.normal);
-        float ndotv = clamp(abs(dot(sssN, sssV)), 0.0, 1.0);
-        float rim = pow(1.0 - ndotv, 2.1);
-
-        // Burley-style subsurface wrap: warm arterial terracotta bleeding across shadow terminator
-        vec3 keyDir = normalize(vec3(0.55, 0.65, 0.52));
-        float ndl = dot(sssN, keyDir);
-        float wrapBand = smoothstep(-0.58, 0.42, ndl) * (1.0 - smoothstep(0.0, 0.65, ndl));
-        reflectedLight.directDiffuse += vec3(0.84, 0.28, 0.22) * wrapBand * 0.52;
-
-        // Henyey-Greenstein forward subsurface transmission through living tissue (creatures flesh.ts)
-        vec3 backDir = normalize(vec3(-0.42, 0.20, -0.88));
-        float cosT = dot(-sssV, backDir);
-        float g = 0.58;
-        float hg = (1.0 - g * g) / (12.56637 * pow(max(1.0 + g * g - 2.0 * g * cosT, 0.05), 1.5));
-        vec3 thinGlow = mix(vec3(0.94, 0.38, 0.30), vec3(1.0, 0.78, 0.66), rim * 0.68);
-        reflectedLight.directDiffuse += thinGlow * (0.48 * rim + 1.25 * hg);
-
-        // Scroll-driven translucent window: sculptural & velvety in Hero, crystal-clear interior reveal on scroll
-        float centerAlpha = mix(0.40, 0.16, uReveal);
-        float rimAlpha = mix(0.92, 0.62, uReveal);
-        float fresnelAlpha = mix(centerAlpha, rimAlpha, pow(1.0 - ndotv, 1.35));
-        diffuseColor.a = fresnelAlpha * vEdgeFade;
+        float facing = clamp(abs(dot(normalize(geometry.normal), normalize(geometry.viewDir))), 0.0, 1.0);
+        #if NUM_DIR_LIGHTS > 0
+        {
+          // translucency (three.js SubsurfaceScatteringShader, MIT): light from behind bends round the normal
+          vec3 thinLight = vec3(0.0);
+          vec3 wrapLight = vec3(0.0);
+          for (int i = 0; i < NUM_DIR_LIGHTS; i++) {
+            vec3 bent = normalize(directionalLights[i].direction + geometry.normal * 0.25);
+            float through = pow(saturate(dot(geometry.viewDir, -bent)), 3.0) * 0.08;
+            thinLight += (through + 0.01) * directionalLights[i].color;
+            // wrap lighting (GPU Gems ch. 16): a warm band where light rolls past the terminator
+            float nl = dot(geometry.normal, directionalLights[i].direction);
+            float rolled = saturate((nl + 0.6) / 1.6) - saturate(nl);
+            wrapLight += rolled * directionalLights[i].color;
+          }
+          reflectedLight.directDiffuse += wrapLight * vec3(0.86, 0.3, 0.24) * 0.1;
+          reflectedLight.directDiffuse += thinLight * uSkinThin * (0.12 + 0.88 * pow(1.0 - facing, 1.5));
+        }
+        #endif
+        // see-through window: denser at the silhouette, clearer in the middle, clearer still once the reveal runs
+        float edgeAmt = pow(1.0 - facing, 1.35);
+        diffuseColor.a = mix(mix(0.40, 0.16, uReveal), mix(0.92, 0.62, uReveal), edgeAmt) * vSkinEdge;
       `);
   };
   const fleshMesh = new THREE.Mesh(shellGeo, fleshMat);
