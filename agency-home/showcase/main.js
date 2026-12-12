@@ -3,9 +3,9 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261212r31';
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261212r32';
 
-const V = '20261212r31';
+const V = '20261212r32';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -242,7 +242,12 @@ function stillsMode() {
   if (why.innerHTML) document.body.appendChild(why);
 }
 if (!LIVE) stillsMode();
-else boot().catch((e) => { console.error('showcase: live scene failed, showing stills', e); window.__showcaseErr = String(e && e.stack || e); document.documentElement.classList.remove('live'); stillsMode(); });
+else boot().catch((e) => {
+  console.error('showcase: live scene failed, showing stills', e); window.__showcaseErr = String(e && e.stack || e);
+  // never leave the loader up (or the title's letters hidden) over the stills
+  document.documentElement.classList.remove('live', 'loading'); document.documentElement.classList.add('ld-1', 'ld-2', 'ld-3', 'ld-4', 'ld-done');
+  stillsMode();
+});
 
 // hand the main thread back for a moment without waiting for a frame (scheduler.yield where there is one)
 const fastYield = (go) => { if (globalThis.scheduler && scheduler.yield) scheduler.yield().then(go); else { const ch = new MessageChannel(); ch.port1.onmessage = go; ch.port2.postMessage(0); } };
@@ -443,6 +448,12 @@ async function boot() {
   // loader progress: the house build reports its sections (about HOUSE_SECTIONS of them), then assets, then compiling
   const HOUSE_SECTIONS = LOW ? 64 : 64;
   let loadPhase = 0;
+  // the loader never holds anyone: after LOADER_MAX ms of visible time (a slow device, a stalled download, a lost GL
+  // context) the page reveals with whatever is ready and keeps loading behind it (some first-sight stalls, no dead end)
+  const LOADER_MAX = 20000;
+  let bailed = false, bailNow = () => {}, houseP = null, skyP = null;
+  const bailP = new Promise((r) => { bailNow = r; });
+  const until = (pr) => Promise.race([pr, bailP]);
   const progress = (f) => { LD.set(f); PERF.progress = f; };
   const yieldTo = (label) => {
     const now = performance.now(); if (secT) sections.push([secLabel, Math.round(now - secT), Math.round(secT)]); secLabel = label;
@@ -619,7 +630,9 @@ async function boot() {
   // a frame at a time, while the next slice is built. Then the journey is drawn once per chapter into a 1x1 pixel corner
   // of the hidden canvas, with culling off, so textures, buffers and the shadow pass are on the GPU before they are seen.
   const WARM_P = [0, 0.1, 0.16, 0.26, 0.38, 0.5, 0.62, 0.7, 0.76, 0.84, 0.88, 0.93, 0.97, 1];
-  async function warmUp() {
+  let inWarm = false;
+  async function warmUp() { inWarm = true; try { await warmUpInner(); } finally { inWarm = false; } }
+  async function warmUpInner() {
     const t0 = performance.now(), prog0 = PERF.programs;
     const keep = [], items = [];
     scene.traverse((o) => { keep.push([o, o.visible, o.frustumCulled]); o.visible = true; });
@@ -628,7 +641,7 @@ async function boot() {
     syncLights();
     const pending = [];
     let i = 0, per = LOW ? 4 : 8;
-    while (i < items.length) {
+    while (i < items.length && !bailed) {
       const chunk = items.slice(i, i + per);
       for (const o of chunk) o.visible = true;
       const t = performance.now();
@@ -640,20 +653,21 @@ async function boot() {
       progress(0.56 + 0.34 * (i / items.length));
       await new Promise(fastYield);
     }
-    await Promise.all(pending);
+    await until(Promise.all(pending));
     for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; }
+    if (bailed) return;
     stats.warmItems = items.length; stats.compileMs = Math.round(performance.now() - t0); stats.compilePrograms = PERF.programs - prog0;
     // one 1x1 draw per chapter, culling off, the scene in its real state for that point of the journey
     const cull = []; scene.traverse((o) => { if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } });
     renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.setViewport(0, 0, 1, 1);
-    for (let k = 0; k < WARM_P.length; k++) {
+    for (let k = 0; k < WARM_P.length && !bailed; k++) {
       render(WARM_P[k], 1 / 60, true);
       progress(0.9 + 0.1 * (k + 1) / WARM_P.length);
       await new Promise(fastYield);
     }
     renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
     for (const o of cull) o.frustumCulled = true;
-    if (renderer.waitForGPU) { try { await renderer.waitForGPU(); } catch { /* not on every backend */ } }
+    if (renderer.waitForGPU && !bailed) { try { await until(renderer.waitForGPU()); } catch { /* not on every backend */ } }
     stats.warmDrawPrograms = PERF.programs - prog0 - stats.compilePrograms;
     PERF.warmMs = Math.round(performance.now() - t0);
   }
@@ -969,29 +983,50 @@ async function boot() {
   }
 
   // ---- load everything, compile everything, then reveal
+  const reveal = (why) => {
+    if (revealed) return;
+    revealed = true; PERF.revealT = performance.now(); PERF.programsAtReveal = PERF.programs;
+    stats.revealMs = Math.round(PERF.revealT); stats.revealWhy = why;
+    ys = scrollY;
+    if (CAPTURE) {
+      updateDOM(clamp(scrollY / trackMax()));
+      render(clamp(scrollY / trackMax()), 0.016);
+      window.__showcaseReady = true;
+    } else request();
+    LD.done();
+  };
+  if (!CAPTURE) {
+    let vis = 0, last = performance.now();
+    const wd = setInterval(() => {
+      const now = performance.now(); if (!document.hidden) vis += now - last; last = now;
+      if (revealed) { clearInterval(wd); return; }
+      if (vis > LOADER_MAX) {
+        clearInterval(wd); bailed = true; bailNow();
+        console.warn('showcase: loader time limit reached, revealing with what is ready');
+        // warm-up restores the scene's visibility before it hands back; anything else stuck is simply left behind
+        if (!inWarm) setTimeout(() => reveal('time limit'), 0);
+      }
+    }, 500);
+  }
   progress(0.02);
   const tLoad = performance.now();
   loadPhase = 1;
-  await loadHouse();
+  const loadHouseOnce = () => houseP || (houseP = loadHouse()), loadSkyOnce = () => skyP || (skyP = loadSky());
+  await until(loadHouseOnce());
   loadPhase = 2; progress(0.5);
-  await loadSky();
-  await Promise.all([H.ensureAquariumLoaded(), H.ensureFranklinLoaded(), HOST.envReady]);
-  await settle(10000);
+  await until(loadSkyOnce());
+  if (H) await until(Promise.all([H.ensureAquariumLoaded(), H.ensureFranklinLoaded(), HOST.envReady]));
+  await until(settle(10000));
   stats.loadMs = Math.round(performance.now() - tLoad);
   progress(0.56);
-  if (LOW) stats.texScaled = capTextures(1024);
-  pinLights();
-  await warmUp();
-  revealed = true; PERF.revealT = performance.now(); PERF.programsAtReveal = PERF.programs;
-  stats.revealMs = Math.round(PERF.revealT);
-  ys = scrollY;
-  if (CAPTURE) {
-    updateDOM(clamp(scrollY / trackMax()));
-    render(clamp(scrollY / trackMax()), 0.016);
-    LD.done();
-    window.__showcaseReady = true;
+  if (!bailed) {
+    if (LOW) stats.texScaled = capTextures(1024);
+    pinLights();
+    await warmUp();
+    reveal(bailed ? 'time limit' : 'ready');
   } else {
-    request();
-    LD.done();
+    // revealed early: finish loading behind the page, then fix the light set once the house world exists
+    const finish = async () => { await loadHouseOnce(); await loadSkyOnce(); if (H) { await Promise.all([H.ensureAquariumLoaded(), H.ensureFranklinLoaded(), HOST.envReady]); pinLights(); } request(); };
+    finish().catch((e) => console.warn('showcase: late load', e));
   }
 }
