@@ -12,7 +12,7 @@ import { floraVariants, FLORA } from './sandbox-flora.js?v=20261210st';
 import { makeRockGeometry } from './rocks.js?v=20261212r35w';
 const {
   Fn, float, vec2, vec3, positionWorld, positionLocal, normalWorld, cameraPosition, mix, max, clamp, smoothstep, exp, pow, abs,
-  normalize, dot, sin, cos, select, mx_noise_float, mx_noise_vec3, mx_worley_noise_float, time, uv, attribute, transformNormalToView,
+  If, normalize, dot, sin, cos, select, mx_noise_float, mx_noise_vec3, mx_worley_noise_float, time, uv, attribute, transformNormalToView,
 } = THREE.TSL;
 
 export const WL = -0.56;
@@ -110,13 +110,18 @@ export function makeGardenColor(ru) {
     const depth = float(WL).sub(p.y);
     // the pool studio's two drifting Worley layers (studio-src/src/extras/caustics.js), read as the bright net along the
     // cell edges at a finer, real-pool scale, so the sand carries thin moving lines rather than blobs; faded with distance
-    const st = p.xz.mul(1.9);
-    const a = mx_worley_noise_float(vec3(st.x, st.y, time.mul(0.32))), b = mx_worley_noise_float(vec3(st.x.mul(1.37).add(3.1), st.y.mul(1.37).sub(1.7), time.mul(0.41).add(5.0)));
-    const ca = smoothstep(0.32, 0.78, a), cb = smoothstep(0.32, 0.78, b);
-    const caust = pow(ca.mul(cb), 1.6).mul(1.5).add(ca.add(cb).mul(0.12)).mul(smoothstep(26.0, 7.0, cameraPosition.sub(p).length()));
-    const att = exp(depth.mul(-0.6));
-    const uw = mix(vec3(0.018, 0.06, 0.06), sand.mul(vec3(0.36, 0.56, 0.5)).add(vec3(0.72, 0.93, 1.0).mul(caust).mul(0.5).mul(ru.day).mul(smoothstep(0.0, 0.2, depth))), att);
-    return mix(land, uw, smoothstep(0.0, 0.05, depth));
+    // (only under the water: Worley noise is costly, so dry ground skips it)
+    const out = land.toVar();
+    If(depth.greaterThan(0.0), () => {
+      const st = p.xz.mul(1.9);
+      const a = mx_worley_noise_float(vec3(st.x, st.y, time.mul(0.32))), b = mx_worley_noise_float(vec3(st.x.mul(1.37).add(3.1), st.y.mul(1.37).sub(1.7), time.mul(0.41).add(5.0)));
+      const ca = smoothstep(0.32, 0.78, a), cb = smoothstep(0.32, 0.78, b);
+      const caust = pow(ca.mul(cb), 1.6).mul(1.5).add(ca.add(cb).mul(0.12)).mul(smoothstep(26.0, 7.0, cameraPosition.sub(p).length()));
+      const att = exp(depth.mul(-0.6));
+      const uw = mix(vec3(0.018, 0.06, 0.06), sand.mul(vec3(0.36, 0.56, 0.5)).add(vec3(0.72, 0.93, 1.0).mul(caust).mul(0.5).mul(ru.day).mul(smoothstep(0.0, 0.2, depth))), att);
+      out.assign(mix(land, uw, smoothstep(0.0, 0.05, depth)));
+    });
+    return out;
   };
 }
 
@@ -140,7 +145,6 @@ export function buildArrivalGround({ rig, low, stone, stoneBuilders = null, bank
   // Rich Aotearoa coastal greywacke/limestone, dark wet intertidal rock, underwater Worley caustics & native canopy
   m.colorNode = Fn(() => {
     const p = positionWorld, n = normalWorld;
-    const gcol = gardenColor(p, n, attribute('aShore', 'float'));
     const f01 = (v) => v.mul(0.5).add(0.5);
     const strata = sin(p.y.mul(2.6).add(f01(mx_noise_float(p.mul(0.22))).mul(6.5))).mul(0.5).add(0.5);
     const crevice = smoothstep(0.22, 0.78, f01(mx_noise_float(p.mul(0.95))));
@@ -160,14 +164,21 @@ export function buildArrivalGround({ rig, low, stone, stoneBuilders = null, bank
     const depth = float(WL).sub(p.y);
     const wetBand = smoothstep(WL + 0.82, WL + 0.02, p.y);
     cove = mix(cove, cove.mul(0.34), wetBand);
-    const st = p.xz.mul(1.5);
-    const a = mx_worley_noise_float(vec3(st.x, st.y, time.mul(0.34))), b = mx_worley_noise_float(vec3(st.x.mul(1.37).add(3.1), st.y.mul(1.37).sub(1.7), time.mul(0.43).add(5.0)));
-    const ca = smoothstep(0.28, 0.82, a), cb = smoothstep(0.28, 0.82, b);
-    const caust = pow(ca.mul(cb), 1.35).mul(2.0).add(ca.add(cb).mul(0.14));
-    const att = exp(depth.mul(-0.65));
-    const uwCove = mix(vec3(0.012, 0.062, 0.082), cove.mul(vec3(0.54, 0.86, 0.82)).add(vec3(0.72, 0.96, 1.0).mul(caust).mul(0.85).mul(ru.day)), att);
-    cove = mix(cove, uwCove, smoothstep(0.0, 0.06, depth));
-    return mix(cove, gcol, wG);
+    // under the water only, and only where the garden does not cover it (Worley noise is costly)
+    const coveOut = cove.toVar();
+    If(depth.greaterThan(0.0).and(wG.lessThan(0.999)), () => {
+      const st = p.xz.mul(1.5);
+      const a = mx_worley_noise_float(vec3(st.x, st.y, time.mul(0.34))), b = mx_worley_noise_float(vec3(st.x.mul(1.37).add(3.1), st.y.mul(1.37).sub(1.7), time.mul(0.43).add(5.0)));
+      const ca = smoothstep(0.28, 0.82, a), cb = smoothstep(0.28, 0.82, b);
+      const caust = pow(ca.mul(cb), 1.35).mul(2.0).add(ca.add(cb).mul(0.14));
+      const att = exp(depth.mul(-0.65));
+      const uwCove = mix(vec3(0.012, 0.062, 0.082), cove.mul(vec3(0.54, 0.86, 0.82)).add(vec3(0.72, 0.96, 1.0).mul(caust).mul(0.85).mul(ru.day)), att);
+      coveOut.assign(mix(cove, uwCove, smoothstep(0.0, 0.06, depth)));
+    });
+    // the garden's own ground colour only where the garden covers this ground (it is the heaviest part of the shader)
+    const res = coveOut.toVar();
+    If(wG.greaterThan(0.001), () => { res.assign(mix(coveOut, gardenColor(p, n, attribute('aShore', 'float')), wG)); });
+    return res;
   })();
   m.normalNode = Fn(() => {
     const p = positionWorld, n = normalWorld;
@@ -407,10 +418,14 @@ export function plantArrival({ group, groundFn, rig, low }) {
     const wet = smoothstep(WL + 0.45, WL + 0.02, p.y);
     c = mix(c, c.mul(0.38), wet);
     const d = float(WL).sub(p.y);
-    const st = p.xz.mul(1.6);
-    const ca = smoothstep(0.3, 0.82, mx_worley_noise_float(vec3(st.x, st.y, time.mul(0.36))));
-    const uw = mix(vec3(0.015, 0.065, 0.08), c.mul(vec3(0.6, 0.88, 0.85)).add(vec3(0.7, 0.95, 1.0).mul(ca).mul(0.65).mul(rig.u.day)), exp(d.mul(-0.7)));
-    return mix(c, uw, smoothstep(0.0, 0.06, d));
+    const out = c.toVar();
+    If(d.greaterThan(0.0), () => {
+      const st = p.xz.mul(1.6);
+      const ca = smoothstep(0.3, 0.82, mx_worley_noise_float(vec3(st.x, st.y, time.mul(0.36))));
+      const uw = mix(vec3(0.015, 0.065, 0.08), c.mul(vec3(0.6, 0.88, 0.85)).add(vec3(0.7, 0.95, 1.0).mul(ca).mul(0.65).mul(rig.u.day)), exp(d.mul(-0.7)));
+      out.assign(mix(c, uw, smoothstep(0.0, 0.06, d)));
+    });
+    return out;
   })();
   basaltMat.roughnessNode = Fn(() => mix(float(0.88), float(0.20), smoothstep(WL + 0.45, WL, positionWorld.y)))();
   // broken, weathered basalt (world/rocks.js) in three shapes, instead of one smooth dodecahedron

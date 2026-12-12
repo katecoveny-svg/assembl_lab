@@ -4,14 +4,14 @@
 // The caustics follow the lab pool studio's Worley caustics (nz-planting-studio/studio-src/src/extras/caustics.js).
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 const {
-  uniform, float, vec2, vec3, positionWorld, cameraPosition, mix, max, clamp, smoothstep, exp, pow, length, normalize,
+  Fn, If, uniform, float, vec2, vec3, positionWorld, cameraPosition, mix, max, clamp, smoothstep, exp, pow, length, normalize,
   dot, reflect, abs, mx_noise_float, mx_worley_noise_float, time, texture, screenUV, reflector,
 } = THREE.TSL;
 
 // Real water: Schlick with F0 = 0.02 (n = 1.33)
 const fresnel = (ndv) => float(0.02).add(float(0.98).mul(pow(float(1.0).sub(ndv), 5.0)));
 
-export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mouthZ = 72, uCave = uniform(0), resolutionScale = 0.4 }) {
+export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mouthZ = 72, uCave = uniform(0), resolutionScale = 0.3 }) {
   const uMirror = uniform(1);   // 0: the mirror pass is skipped and the water shows the sky only (set by mirror.enabled)
   const mirrorState = { enabled: true, renders: 0, skipped: 0 };
   let refl = null;
@@ -19,7 +19,7 @@ export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mout
     refl = reflector({ resolutionScale, bounces: false });
     refl.target.rotateX(-Math.PI / 2);
     refl.target.position.y = wl;
-    // The mirror draws the world a second time (at 0.4 of the screen's resolution). When frames are already slow (over
+    // The mirror draws the world a second time (at 0.3 of the screen's resolution). When frames are already slow (over
     // 22 ms apart) it is redrawn every other frame: the ripples still move every frame (they distort the lookup), only
     // the reflected view lags one frame. Off entirely while the water is out of view (main.js via inlet.update).
     const base = refl.reflector, orig = base.updateBefore.bind(base);
@@ -46,6 +46,19 @@ export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mout
     refl.uvNode = screenUV.flipX().add(vec2(nm.x, nm.y).mul(k));
   }
 
+  const causticAt = Fn(([pp, nn, dd, ds]) => {
+    const c = float(0).toVar();
+    If(dd.greaterThan(0.02).and(dd.lessThan(5.0)).and(ds.lessThan(48.0)), () => {
+      const cUv = pp.xz.mul(1.5).add(nn.xy.mul(0.35));
+      const ca1 = mx_worley_noise_float(vec3(cUv.x, cUv.y, time.mul(0.34)));
+      const ca2 = mx_worley_noise_float(vec3(cUv.x.mul(1.37).add(3.1), cUv.y.mul(1.37).sub(1.7), time.mul(0.43).add(5.0)));
+      const net1 = smoothstep(0.3, 0.82, ca1), net2 = smoothstep(0.3, 0.82, ca2);
+      const caust = pow(net1.mul(net2), 1.2).mul(2.4).add(net1.add(net2).mul(0.16));
+      c.assign(caust.mul(exp(dd.mul(-0.78))).mul(smoothstep(0.02, 0.18, dd)).mul(smoothstep(48.0, 10.0, ds)));
+    });
+    return c;
+  });
+
   const parts = () => {
     const N = normalize(vec3(nm.x.mul(0.16), 1.0, nm.y.mul(0.16)));
     const V = normalize(cameraPosition.sub(p));
@@ -67,13 +80,9 @@ export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mout
     const shallowCol = mix(vec3(0.02, 0.07, 0.06), vec3(0.09, 0.27, 0.22), ru.day);
     const deepCol = mix(vec3(0.004, 0.018, 0.026), vec3(0.008, 0.05, 0.07), ru.day);
     let body = mix(deepCol, shallowCol, exp(d.mul(-0.75)));
-    // sunlit caustics on the shallow bed (two Worley layers, as the pool studio)
-    const cUv = p.xz.mul(1.5).add(nm.xy.mul(0.35));
-    const ca1 = mx_worley_noise_float(vec3(cUv.x, cUv.y, time.mul(0.34)));
-    const ca2 = mx_worley_noise_float(vec3(cUv.x.mul(1.37).add(3.1), cUv.y.mul(1.37).sub(1.7), time.mul(0.43).add(5.0)));
-    const net1 = smoothstep(0.3, 0.82, ca1), net2 = smoothstep(0.3, 0.82, ca2);
-    const caust = pow(net1.mul(net2), 1.2).mul(2.4).add(net1.add(net2).mul(0.16));
-    const shallowCaust = caust.mul(exp(d.mul(-0.78))).mul(smoothstep(0.02, 0.18, d)).mul(smoothstep(48.0, 10.0, dist)).mul(ru.day);
+    // sunlit caustics on the shallow bed (two Worley layers, as the pool studio). Worley noise is the costly part of
+    // this shader, so it is only evaluated where it can show: over the shallows and within 48 m of the eye.
+    const shallowCaust = causticAt(p, nm, d, dist).mul(ru.day);
     // the caustic light lies on the bed, so it shows through the clear water whatever the body's own opacity
     const bedLight = vec3(0.7, 0.95, 0.86).mul(shallowCaust).mul(2.1);
 

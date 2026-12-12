@@ -4,7 +4,7 @@
 // the cliff stone the lab cave's limestone; both read the time-of-day rig.
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 const {
-  Fn, uniform, float, vec2, vec3, positionWorld, positionLocal, normalWorld, cameraPosition, mix, max, min, clamp, smoothstep, exp, pow,
+  Fn, If, uniform, float, vec2, vec3, positionWorld, positionLocal, normalWorld, cameraPosition, mix, max, min, clamp, smoothstep, exp, pow,
   length, normalize, dot, reflect, sin, cos, abs, mx_noise_float, mx_noise_vec3, mx_worley_noise_float, time, texture, uv, vec4, transformNormalToView
 } = THREE.TSL;
 import { arrivalGround, Z1 } from './garden-arrival.js?v=20261212r35w';
@@ -82,14 +82,19 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     const depth = float(WL).sub(p.y);
     const wetBand = smoothstep(WL + 0.85, WL + 0.02, p.y);
     col = mix(col, col.mul(0.32), wetBand);
-    const st = p.xz.mul(1.35);
-    const a = mx_worley_noise_float(vec3(st.x, st.y, time.mul(0.36))), b = mx_worley_noise_float(vec3(st.x.mul(1.37).add(3.1), st.y.mul(1.37).sub(1.7), time.mul(0.45).add(5.0)));
-    const ca = smoothstep(0.28, 0.82, a), cb = smoothstep(0.28, 0.82, b);
-    const caust = pow(ca.mul(cb), 1.35).mul(2.1).add(ca.add(cb).mul(0.14));
-    const under = smoothstep(0.0, 0.06, depth);
-    const att = exp(depth.mul(-0.62));
-    const uw = mix(vec3(0.012, 0.065, 0.085), col.mul(vec3(0.56, 0.86, 0.82)).add(vec3(0.74, 0.96, 1.0).mul(caust).mul(0.88).mul(ru.day)), att);
-    return mix(col, uw, under);
+    // under the water only (Worley noise is the costly part, so above the waterline it is not evaluated at all)
+    const out = col.toVar();
+    If(depth.greaterThan(0.0), () => {
+      const st = p.xz.mul(1.35);
+      const a = mx_worley_noise_float(vec3(st.x, st.y, time.mul(0.36))), b = mx_worley_noise_float(vec3(st.x.mul(1.37).add(3.1), st.y.mul(1.37).sub(1.7), time.mul(0.45).add(5.0)));
+      const ca = smoothstep(0.28, 0.82, a), cb = smoothstep(0.28, 0.82, b);
+      const caust = pow(ca.mul(cb), 1.35).mul(2.1).add(ca.add(cb).mul(0.14));
+      const under = smoothstep(0.0, 0.06, depth);
+      const att = exp(depth.mul(-0.62));
+      const uw = mix(vec3(0.012, 0.065, 0.085), col.mul(vec3(0.56, 0.86, 0.82)).add(vec3(0.74, 0.96, 1.0).mul(caust).mul(0.88).mul(ru.day)), att);
+      out.assign(mix(col, uw, under));
+    });
+    return out;
   })();
   const makeStoneNormal = () => Fn(() => {
     const p = positionWorld, n = normalWorld, w = triW(n);
