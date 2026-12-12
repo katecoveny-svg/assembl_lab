@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Roof solar · assembl lab</title>
+<title>Sun and site · assembl lab</title>
 <meta name="description" content="A New Zealand roof from LINZ's open LiDAR, panels laid on it, the real sun for a year, and a likely yearly generation with the method and sources stated. An estimate, not a quote.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Roof solar · assembl lab">
+<meta property="og:title" content="Sun and site · assembl lab">
 <meta property="og:description" content="Move the sun across a mapped New Zealand roof, see where shade falls and estimate what panels would make. An estimate from open data, not a quote.">
 <meta property="og:image" content="https://lab.assembl.co.nz/roof-solar/media/still-wide.webp">
 <meta property="og:url" content="https://lab.assembl.co.nz/roof-solar/">
@@ -20,14 +20,15 @@
 <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
 <link rel="stylesheet" href="./style.css?v=dp1">
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
-<script>{const q=new URLSearchParams(location.search),c=document.documentElement.classList;c.add('js');if(q.get('view')==='plate')c.add('roof-plate');if(q.has('clean'))c.add('clean');if(!q.has('lat')&&(q.get('study')==='pavilion'||q.has('studyHour'))&&q.get('view')!=='plate'){c.add('poster-on');const l=document.createElement('link');l.rel='preload';l.as='image';l.href=matchMedia('(max-width: 760px)').matches?'media/still-tall.webp':'media/still-wide.webp';document.head.append(l)}}</script>
+<script>{const q=new URLSearchParams(location.search),c=document.documentElement.classList;c.add('js');if(q.get('view')==='plate')c.add('roof-plate');if(q.has('clean'))c.add('clean');if(!q.has('lat')&&(q.get('hero')==='1'||q.get('study')==='pavilion'||q.has('studyHour'))&&q.get('view')!=='plate'){c.add('poster-on');const l=document.createElement('link');l.rel='preload';l.as='image';l.href=matchMedia('(max-width: 760px)').matches?'media/still-tall.webp':'media/still-wide.webp';document.head.append(l)}}</script>
+<link rel="stylesheet" href="./src/site.css">
 </head>
 <body class="rs">
 <a class="skip" href="#find">Skip to choosing a roof</a>
 
 <header class="top">
-  <a class="pill glass" href="/" aria-label="assembl lab home">assembl <span>lab</span></a>
-  <nav class="pill glass" aria-label="This tool"><a href="#month">Month by month</a><a href="#roofs" class="hide-s">The roof</a><a href="#method">How it works</a></nav>
+  <a class="pill glass" href="/" aria-label="assembl lab home">assembl <span>Sun and site</span></a>
+  <nav class="pill glass" aria-label="This tool"><a href="#month">Month by month</a><a href="#method">How it works</a></nav>
 </header>
 
 <main>
@@ -39,13 +40,18 @@
       </picture>
       <canvas id="gl" aria-label="3D view of the roof, its neighbours and the sun. Drag to turn, pinch or scroll to zoom. Tap another building to work on it."></canvas>
       <div id="twinView" class="rs-twin" hidden></div>
-      <p class="badge glass" id="badge" role="status" aria-live="polite">Starting</p>
-      <div class="legend glass" id="legend" hidden><span>Yearly sun on each panel</span><i></i><span>less</span><span class="hi">best roof here</span></div>
-      <p class="credit mono" id="credit">Drawn live in your browser. Not a photograph.</p>
     </div>
+      <p class="credit mono" id="credit">Simulation · Drawn live in your browser. Not a photograph.</p>
+
 
     <div class="panel glass glass-dense" id="panel">
-      <h1 id="title" class="chap-k mono"><span>Roof solar</span> <em id="kind">Is this roof worth a quote?</em></h1>
+      <h1 id="title" class="chap-k mono"><span>Sun and site</span> <em id="kind">Is this roof worth a quote?</em></h1>
+      <p class="badge glass" id="badge" role="status" aria-live="polite">Starting</p>
+      <div class="legend glass" id="legend" hidden><span>Yearly sun on each panel</span><i></i><span>less</span><span class="hi">best roof here</span></div>
+      <details id="siteStudy" hidden>
+        <summary>Compare sun at two points</summary>
+        <p>Compare a terrace, garden or roof in direct sun. Change the day to update both points.</p>
+      </details>
       <div id="result" aria-live="polite"><p class="rs-msg">Loading.</p></div>
 
       <div class="find" id="find">
@@ -138,6 +144,6 @@
     </div>
   </section>
 </main>
-<script type="module" src="./app.mjs?v=dp1"></script>
+<script type="module" src="./app.mjs?v=site1"></script>
 </body>
 </html>

@@ -1,5 +1,6 @@
+import { siteStudy } from "./src/site-controls.mjs";
 // roof-solar · the page. Choose a place, read it from open data, work out the roof and a year of sun, draw it.
-import { RoofScene, RAMP } from "./scene.mjs";
+import { RoofScene, RAMP } from "./scene.mjs?v=site1";
 import { loadSite, askAddress, pickBuilding, inNZ, ADDRESS_CREDIT, OUTLINE_CREDIT } from "./site.mjs";
 import { analyse } from "./plan.mjs";
 import { ASSUME, blocked } from "./pv.mjs";
@@ -21,6 +22,14 @@ const q = new URLSearchParams(location.search), reduce = matchMedia("(prefers-re
 const year = new Date().getFullYear();
 
 const S = { site: null, plan: null, sc: null, abort: null, run: 0, playing: false, raf: 0 };
+const study=siteStudy($("#siteStudy"),year);
+for(const bar of document.querySelectorAll('.sunbar')){
+  const opts=bar.querySelector('details.opts')
+  $("#find").before(opts)
+  const sync=()=>opts.hidden=bar.hidden
+  new MutationObserver(sync).observe(bar,{attributes:true,attributeFilter:['hidden']})
+  sync()
+}
 window.__roof = S; // for checks
 
 // ---- the sun controls ------------------------------------------------------------------------------------------------------------------
@@ -28,6 +37,7 @@ const doyDate = (doy) => { const d = new Date(Date.UTC(year, 0, doy)); return { 
 const sunInstant = () => { const { month, day } = doyDate(+$("#day").value); return new Date(nzMidnight(year, month, day).getTime() + +$("#min").value * 60e3); };
 const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 function sunChanged() {
+  study.date(doyDate(+$("#day").value));
   const d = sunInstant(); $("#dayOut").textContent = nzDayLabel(d); $("#minOut").textContent = hhmm(+$("#min").value) + " NZ time";
   if (!S.sc) return; S.sc.setSun(d); const p = S.sc.sunPos; let line = p.elevation > 0 ? `Sun ${p.elevation.toFixed(0)}° up, bearing ${p.azimuth.toFixed(0)}° (${compass(p.azimuth)})` : "Sun below the horizon";
   if (S.plan?.panels.length && p.elevation > 0) { const v = sunVector(p); let lit = 0; for (const pn of S.plan.panels) { const cos = v[0] * pn.normal[0] + v[1] * pn.normal[1] + v[2] * pn.normal[2]; if (cos > 0 && panelPoints(pn).filter((pt, i) => i % 2 === 0).some((pt) => !blocked(S.site.dsm, pt[0], pt[1], pt[2], v))) lit++; }
@@ -73,7 +83,7 @@ const badge = (t, load) => { $("#badge").innerHTML = (load ? '<i class="ld" aria
 const setLive = (on) => document.documentElement.classList.toggle("live", on);
 const MONTH_EMPTY = '<p class="band-p">Choose a New Zealand roof to see its months. The timber pavilion study is a design view: it has no measured place, so no yield is worked out for it.</p>';
 export async function choose(lat, lon, label) {
-  clearProperty(); S.study = false; S.twin = null; $("#twinView").replaceChildren(); $("#twinView").hidden = $("#twinControls").hidden = true; $("#gl").hidden = false; $("#measuredControls").hidden = true;
+  study.clear(); clearProperty(); S.study = false; S.twin = null; $("#twinView").replaceChildren(); $("#twinView").hidden = $("#twinControls").hidden = true; $("#gl").hidden = false; $("#measuredControls").hidden = true;
   setPlay(false); cancelAnimationFrame(S.raf); $("#clay").disabled = $("#heat").disabled = false; $("#sampleStudy").setAttribute("aria-pressed","false"); document.documentElement.classList.remove("poster-on");
   S.abort?.abort(); const ctl = (S.abort = new AbortController()), run = ++S.run; badge("Reading LINZ's LiDAR", true);
   $("#kind").textContent = "Likely generation"; $("#result").innerHTML = `<p class="place">${esc(label || "Your point")}</p><p class="rs-msg">Reading the roof and the sun for this place: about 2 MB from LINZ, in your browser.</p>`; $("#roofs").hidden = true; $("#monthBody").innerHTML = MONTH_EMPTY;
@@ -94,6 +104,9 @@ async function work(site, building, run) {
   S.plan = plan;
   if (!S.sc) { S.sc = new RoofScene($("#gl"), { tier: matchMedia("(max-width:700px)").matches ? "low" : "high", frame: frameShift }); S.sc.canvas.addEventListener("pointerdown", pd); S.sc.canvas.addEventListener("pointerup", pu); }
   S.sc.setSite(site, plan); S.sc.setPropertyVisible($("#propertyLayer").checked); S.sc.setHeat($("#heat").checked); S.sc.setPaths($("#paths").checked); S.sc.setClay($("#clay").checked); $("#legend").hidden = !$("#heat").checked || !plan.panels.length;
+  study.load(site,plan,S.sc);
+  await S.sc.renderer.compileAsync?.(S.sc.scene,S.sc.camera);
+  if(run!==S.run)return;
   badge(site.label || "Chosen roof"); sunChanged(); render(site, plan); $("#measuredControls").hidden = false; $("#roofs").hidden = false; setLive(true); S.ready = true; document.documentElement.dataset.ready = "1";
 }
 /** The timber pavilion design study: opened by its button, ?study=pavilion, ?studyHour or the homepage plate. The bare route opens the measured landmark so the estimate shows first. */
@@ -105,8 +118,7 @@ const plateOrigin=(()=>{
  if(url.protocol==='https:'&&(/^(www\.)?assembl\.co\.nz$/.test(url.hostname)||/^[a-z0-9-]+\.assembl-home\.pages\.dev$/.test(url.hostname)))return url.origin;
  return null;
 })();
-// Where the subject should sit: right of the answer panel on wide screens, centred on phones (the panel is below the scene there).
-function frameShift() { if (innerWidth <= 760) return 0; const p = $("#panel").getBoundingClientRect(), right = p.width ? p.right : Math.min(44, Math.max(16, innerWidth * 0.032)) + 408, free = (right + innerWidth) / 2; return Math.max(0, Math.min(0.22, (free - innerWidth / 2) / innerWidth)); }
+function frameShift() { return 0; }
 const studySun = $("#studySun");
 function linkedStudyHour() {
   const values = q.getAll("studyHour");
@@ -115,7 +127,7 @@ function linkedStudyHour() {
   return hour >= Number(studySun.min) && hour <= Number(studySun.max) ? hour : null;
 }
 async function showSampleStudy(initialHour=null){
- clearProperty(); S.abort?.abort(); const run=++S.run;
+ study.clear(); clearProperty(); S.abort?.abort(); const run=++S.run;
  S.study=true; S.site=null; S.plan=null; S.ready=false; S.twin=null;
  if(S.sc){ S.sc.canvas.removeEventListener("pointerdown",pd); S.sc.canvas.removeEventListener("pointerup",pu); S.sc.dispose(); S.sc=null; }
  delete document.documentElement.dataset.ready;
@@ -164,7 +176,7 @@ $("#studySun").addEventListener("input",e=>{if(!S.twin)return;const hour=+e.targ
 $("#showSolar").addEventListener("change",e=>{if(S.twin)S.twin.overlay.visible=e.target.checked;});
 // click a building in the 3D view to work on that one
 let pdown = null; const pd = (e) => { pdown = { x: e.clientX, y: e.clientY, t: performance.now() }; };
-const pu = async (e) => { if (!pdown || Math.hypot(e.clientX - pdown.x, e.clientY - pdown.y) > 5 || performance.now() - pdown.t > 450) return; const hit = S.sc.pick(e.clientX, e.clientY); pdown = null; if (!hit) return;
+const pu = async (e) => { if (!pdown || Math.hypot(e.clientX - pdown.x, e.clientY - pdown.y) > 5 || performance.now() - pdown.t > 450) return; const hit = S.sc.pick(e.clientX, e.clientY); pdown = null; if (!hit || study.place(hit)) return;
   const b = S.site.buildings.filter((x) => inRings(hit.e, hit.n, x.rings)).sort((a, c) => a.areaM2 - c.areaM2)[0]; if (!b || b === S.site.chosen) return; const run = ++S.run; try { await work(S.site, b, run); } catch (err) { badge("Could not work out that roof"); } };
 
 // ---- the answer ---------------------------------------------------------------------------------------------------------------------------
@@ -251,7 +263,7 @@ $("#landmark").addEventListener("click", () => { choose(LANDMARK.lat, LANDMARK.l
   const now = new Date(), start = q.get("d") ? +q.get("d") : Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0)) / 864e5);
   $("#day").value = Math.max(1, Math.min(365, start)); $("#min").value = q.get("m") ? +q.get("m") : 15 * 60 + 30; sunChanged();
   const lat = parseFloat(q.get("lat")), lon = parseFloat(q.get("lon"));
-  if (inNZ(lat, lon)) choose(lat, lon, "The point in the link"); else if(q.get("study")==="pavilion"||q.has("studyHour")||q.get("view")==="plate") showSampleStudy(linkedStudyHour()); else choose(LANDMARK.lat, LANDMARK.lon, LANDMARK.name);
+  if (inNZ(lat, lon)) choose(lat, lon, "The point in the link"); else if(q.get("hero")==="1") showSampleStudy(14); else if(q.get("study")==="pavilion"||q.has("studyHour")||q.get("view")==="plate") showSampleStudy(linkedStudyHour()); else choose(LANDMARK.lat, LANDMARK.lon, LANDMARK.name);
 }
 
 addEventListener('message',event=>{

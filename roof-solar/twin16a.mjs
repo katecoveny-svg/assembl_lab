@@ -206,24 +206,24 @@ export async function mountTwin16a(host, active, frameShift = () => 0) {
   face.width = 1024;
   face.height = 640;
   const ink = face.getContext('2d');
-  ink.fillStyle = '#20282b';
+  ink.fillStyle = '#555f66';
   ink.fillRect(0, 0, 1024, 640);
   for (let col = 0; col < 10; col++) for (let row = 0; row < 6; row++) {
     const x = 8 + col * 101, y = 7 + row * 105 + (row > 2 ? 2 : 0), rw = 98, rh = 101, c = 5;
     const k = (col * 7 + row * 3) % 5;
-    ink.fillStyle = 'rgb(' + [37 + k, 47 + k, 53 + k].join(',') + ')';
+    ink.fillStyle = 'rgb(' + [17 + k, 29 + k, 48 + k].join(',') + ')';
     ink.beginPath();
     for (const [dx, dy] of [[c, 0], [rw - c, 0], [rw, c], [rw, rh - c], [rw - c, rh], [c, rh], [0, rh - c], [0, c]]) ink.lineTo(x + dx, y + dy);
     ink.closePath();
     ink.fill();
-    ink.fillStyle = 'rgba(184,189,187,.26)';
+    ink.fillStyle = 'rgba(194,204,218,.37)';
     for (let b = 1; b < 6; b++) ink.fillRect(x + b * rw / 6, y + 1, 1, rh - 2);
     ink.fillStyle = 'rgba(166,181,184,.12)';
     for (let f = 3; f < rh - 2; f += 4) ink.fillRect(x + 2, y + f, rw - 4, .6);
   }
   const map = new T.CanvasTexture(face);
   map.colorSpace = 'srgb';
-  map.anisotropy = 4;
+  map.anisotropy = 8;
 
   // A procedurally lit environment for the laminate only. The real modelled sun still sets the shadows.
   const sky = d.createElement('canvas');
@@ -234,7 +234,8 @@ export async function mountTwin16a(host, active, frameShift = () => 0) {
     const az = x / 512 * Math.PI * 2, alt = Math.PI * (.5 - y / 255), h = Math.max(0, Math.sin(alt));
     const cloud = .5 + .5 * Math.sin(az * 3 + alt * 12 + 1.2 * Math.sin(az * 2 - alt * 7));
     const band = Math.max(0, 1 - Math.abs(alt - .28) * 2.1) * cloud ** 3;
-    const light = alt < 0 ? 35 + 18 * Math.cos(alt) : 194 - 100 * h + 42 * band;
+    const sheen = Math.exp(-Math.abs(alt-.32-.035*Math.cos(az*9))*24);
+    const light = alt < 0 ? 28 + 17 * Math.cos(alt) : 179 - 108 * h + 51 * band + 53 * sheen;
     const offset = (y * 512 + x) * 4;
     pixels.data.set([light * .92, light * 1.02, light * 1.12, 255], offset);
   }
@@ -243,17 +244,21 @@ export async function mountTwin16a(host, active, frameShift = () => 0) {
   skyMap.colorSpace = 'srgb';
   skyMap.mapping = 303; // THREE.EquirectangularReflectionMapping
 
-  const frameMat = new T.MeshPhysicalMaterial({ color: 0x899093, metalness: .72, roughness: .33, envMap: skyMap });
+  const frameMat = new T.MeshPhysicalMaterial({ color: 0x737f87, metalness: .81, roughness: .24, envMap: skyMap });
   const cellsMat = new T.MeshPhysicalMaterial(
     T.hasPhysical
-      ? { map, color: 0xc8d7dc, envMap: skyMap, envMapIntensity: .83, metalness: .13, roughness: .23, clearcoat: .97, clearcoatRoughness: .065 }
-      : { map, color: 0xc8d7dc, envMap: skyMap, envMapIntensity: .83, metalness: .13, roughness: .14 }
+      ? { map, color: 0xc8d7dc, envMap: skyMap, envMapIntensity: .71, metalness: .13, roughness: .23, clearcoat: .97, clearcoatRoughness: .11 }
+      : { map, color: 0xc8d7dc, envMap: skyMap, envMapIntensity: .71, metalness: .13, roughness: .14 }
   );
   const footMat = new T.MeshStandardMaterial({ color: 0x353b3d, metalness: .26, roughness: .61 });
 
   const WB = 1.72, LB = 1.13;
   const chassis = makePanelBoxGeo(T, WB, .034, LB);
   const glass = makePanelBoxGeo(T, WB - .032, .009, LB - .032);
+  // Four narrow lips sit proud of the glass, so the frame catches the
+  // modelled sunlight at oblique angles. The module footprint stays put.
+  const longLip = makePanelBoxGeo(T, WB, .009, .014);
+  const shortLip = makePanelBoxGeo(T, .014, .009, LB-.028);
   const mountingRail = makePanelBoxGeo(T, WB * .96, .043, .042);
   const clip = makePanelBoxGeo(T, .047, .018, .045);
 
@@ -294,6 +299,11 @@ export async function mountTwin16a(host, active, frameShift = () => 0) {
       const pane = new T.Mesh(glass, cellsMat);
       pane.position.y = .019;
       for (const side of [-1, 1]) {
+        const longEdge = new T.Mesh(longLip, frameMat);
+        const shortEdge = new T.Mesh(shortLip, frameMat);
+        longEdge.position.set(0, .022, side*(LB/2-.007));
+        shortEdge.position.set(side*(WB/2-.007), .022, 0);
+        g.add(longEdge, shortEdge);
         const rail = new T.Mesh(mountingRail, footMat);
         rail.position.set(0, -.035, side * .34);
         g.add(rail);
@@ -361,14 +371,16 @@ export async function mountTwin16a(host, active, frameShift = () => 0) {
   const part = (k) => +date.find((i) => i.type === k).value;
   // open at 1 pm: the summer sun high over both roofs, the calm daylight look; the slider still runs 8 am to 8 pm
   a.setSun(a.constructor.nzToUTC(part('year'), part('month'), part('day'), 13));
-  // the opening shot: from the survey overview, drift down to the home and garden (a still under reduced motion)
-  const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  reset(still ? 'home' : 'overview');
+  // Open directly on the pavilion. Keep the wide survey as a user choice.
+  reset('home');
+  if (a.renderer?.compileAsync) {
+    try { await a.renderer.compileAsync(a.scene, a.camera); }
+    catch (err) { console.warn('Solar shader warm-up unavailable', err); }
+  }
+  if (!active() || !frame.isConnected) return;
   frame.style.visibility = 'visible';
   // keep the houses in the free part of the screen, beside the answer panel on wide screens (picture shift, not orbit)
   const shift = () => { const c = a.camera, f = frameShift(); if (!c?.isPerspectiveCamera) return; c.filmOffset = f ? -f * c.aspect * 2 * Math.tan((c.fov * Math.PI) / 360) * c.getFilmWidth() : 0; c.updateProjectionMatrix(); };
   shift(); new ResizeObserver(() => requestAnimationFrame(shift)).observe(host);
-  const opened = travel;
-  if (!still) setTimeout(() => { if (active() && travel === opened) reset('home', 2600); }, 450);
   return { app: a, frame, overlay: roofPoints, units, reset, siteFinish };
 }

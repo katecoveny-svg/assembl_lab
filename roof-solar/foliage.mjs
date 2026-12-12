@@ -1,3 +1,4 @@
+import {sprays} from './src/sprays.mjs'
 // The LiDAR gives canopy location, radius and height, not species. These lightweight
 // procedural broadleaf forms are illustrative only; they never feed the shade model.
 import * as T from "three";
@@ -9,6 +10,7 @@ function atlas(seed) {
   c.width = c.height = 512;
   const a = c.getContext("2d");
   a.translate(256, 468);
+  a.scale(.94, .96);
 
   function stem(x, y, ex, ey, w, col = "#6a624a") {
     a.beginPath();
@@ -32,10 +34,10 @@ function atlas(seed) {
     const count = pass === 0 ? 180 : total - 180;
     for (let idx = 0; idx < count; idx++) {
       const i = pass === 0 ? idx * 2 : idx * 2 + 1;
-      const t = (i + 2) / (total + 2);
+      const t = (idx + 1) / (count + 1);
       const k = i * 199 + seed * 17 + pass * 41;
       const cy = -54 - t * 360;
-      const side = i % 2 ? -1 : 1;
+      const side = idx % 2 ? -1 : 1;
       const env = Math.sin(Math.pow(t, 0.85) * Math.PI);
       const span = (0.28 + 0.72 * Math.pow(Math.max(0.05, env), 0.55)) * 224;
       const ex = side * span * (0.04 + 0.96 * seed01(k));
@@ -178,30 +180,9 @@ export function drawCanopy(trees, hi, centre, toScene) {
         }`);
   };
 
-  // Crossed 4-plane volumetric bough cluster (zero edge-on vanishing cards from elevated solar angles)
   const card = (() => {
-    const specs = [
-      { rx: 0.08, ry: 0.0, ty: 0.68, sy: 1.0 },
-      { rx: 0.18, ry: Math.PI / 3, ty: 0.70, sy: 0.96 },
-      { rx: -0.18, ry: -Math.PI / 3, ty: 0.70, sy: 0.96 },
-      { rx: 1.05, ry: Math.PI / 6, ty: 1.02, sy: 0.86 },
-    ];
-    const pos = [], norm = [], uv = [], idx = [];
-    const m = new T.Matrix4(), qTmp = new T.Quaternion(), eTmp = new T.Euler(), sTmp = new T.Vector3(), pTmp = new T.Vector3(), nTmp = new T.Vector3();
-    specs.forEach((sp, si) => {
-      const baseV = si * 4;
-      m.compose(pTmp.set(0, sp.ty, 0), qTmp.setFromEuler(eTmp.set(sp.rx, sp.ry, 0, "YXZ")), sTmp.set(1, sp.sy, 1));
-      const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-      const uvs = [[0, 0], [1, 0], [1, 1], [0, 1]];
-      nTmp.set(0, 0, 1).applyQuaternion(qTmp).normalize();
-      for (let c = 0; c < 4; c++) {
-        pTmp.set(corners[c][0], corners[c][1], 0).applyMatrix4(m);
-        pos.push(pTmp.x, pTmp.y, pTmp.z);
-        norm.push(nTmp.x, nTmp.y, nTmp.z);
-        uv.push(uvs[c][0], uvs[c][1]);
-      }
-      idx.push(baseV, baseV + 1, baseV + 2, baseV, baseV + 2, baseV + 3);
-    });
+    // Limit the mesh density on larger sites. Retain the same tree positions.
+    const {pos, norm, uv, idx} = sprays(hi && trees.length < 120);
     const g = new T.BufferGeometry();
     g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
     g.setAttribute("normal", new T.Float32BufferAttribute(norm, 3));
@@ -209,7 +190,15 @@ export function drawCanopy(trees, hi, centre, toScene) {
     g.setIndex(idx);
     return g;
   })();
-  const stem = new T.CylinderGeometry(0.40, 1, 1, hi ? 6 : 5, 1).translate(0, 0.5, 0);
+  const stem = new T.CylinderGeometry(0.40, 1, 1, hi ? 16 : 10, 5).translate(0, 0.5, 0);
+  const points = stem.attributes.position;
+  for (let i=0;i<points.count;i++) {
+    const y=points.getY(i), x=points.getX(i), z=points.getZ(i);
+    const angle=Math.atan2(z,x);
+    const shape=1 + .19*(1-y)**5 + .061*Math.sin(5*angle+2*y);
+    points.setXYZ(i, x*shape+.38*Math.sin(y*Math.PI), y, z*shape+.16*Math.sin(2*Math.PI*y));
+  }
+  stem.computeVertexNormals();
   const matrices = [], colours = [], sticks = [];
   const p = new T.Vector3(), s = new T.Vector3(), q = new T.Quaternion(), e = new T.Euler(), Y = new T.Vector3(0, 1, 0), v = new T.Vector3();
   // soft New Zealand greens (olive, kānuka grey-green, deeper broadleaf), multiplied over the leaf atlas: calm, not neon
