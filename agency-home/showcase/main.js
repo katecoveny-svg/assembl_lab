@@ -3,9 +3,9 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261212r34';
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261212r35sky1';
 
-const V = '20261212r34';
+const V = '20261212r35sky1';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -811,6 +811,8 @@ async function boot() {
     if (sky && p > 0.862) {
       // as the camera tilts up over the harbour it settles on Matariki, low in the east-north-east
       const w = sm(ramp(p, 0.866, 0.9)); sky.lookAtCluster(pose.pos, lookC); pose.look.lerp(lookC, w * 0.92);
+      // and the lens lengthens onto it, as a photographer would: the cluster reads as Matariki, not a smudge of dots
+      pose.fov += ((portrait() ? 44 : 32) - pose.fov) * w;
     }
     if (sky && p > FLY.a) { flying = sky.flyPose(p, pose); }
     camera.position.copy(pose.pos); camera.lookAt(pose.look);

@@ -36,7 +36,7 @@ function loadScript(src) {
 
 export async function buildSky({ THREE, low, rig }) {
   const {
-    Fn, uniform, instancedBufferAttribute, float, vec3, uv, mix, max, min, clamp, smoothstep, exp, pow, log, length, normalize, dot, abs, sin, fract, step, cameraPosition, time
+    Fn, uniform, instancedBufferAttribute, float, vec2, vec3, uv, mix, max, min, clamp, smoothstep, exp, pow, log, length, normalize, dot, abs, sin, cos, fract, step, cameraPosition, time, mx_noise_float
   } = THREE.TSL;
   await loadScript('/assets/vendor/astronomy-engine/astronomy.browser.min.js');
   const A = window.Astronomy;
@@ -62,17 +62,30 @@ export async function buildSky({ THREE, low, rig }) {
     rot: uniform(new THREE.Matrix3()), O: uniform(new THREE.Vector3()), k: uniform(K), sky: uniform(1), limit: uniform(7.2), gain: uniform(1),
     vis: uniform(0), dpr: uniform(1), close: uniform(0), capNear: uniform(46), ground: uniform(1), calm: uniform(1), twinkle: uniform(1), mwAlpha: uniform(low ? 0.56 : 0.44), fovK: uniform(1), Rs: uniform(R_SKY),
     fwVis: uniform(0),
+    // still harbour water under the deck (house world: the ocean plane at y -5.05) and how strongly it mirrors the sky
+    waterY: uniform(-4.85), mirror: uniform(0), neb: uniform(0),
   };
 
   // shared star shading (matariki-sky/sky.js starVS / starFS)
-  function starMaterial({ pos, absMag, color, seed, isBg }) {
+  function starMaterial({ pos, absMag, color, seed, isBg, mirror = false }) {
     const m = new THREE.PointsNodeMaterial({ sizeAttenuation: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
     m.alphaToCoverage = false;
     const ip = instancedBufferAttribute(pos), im = instancedBufferAttribute(absMag), ic = instancedBufferAttribute(color), is = instancedBufferAttribute(seed);
     // background: a direction drawn on a sphere around the camera; cluster: a place in parsecs, scaled into the world
     const world = isBg ? cameraPosition.add(U.rot.mul(ip).mul(U.Rs)) : U.O.add(U.rot.mul(ip).mul(U.k));
-    m.positionNode = world;
     const dir = isBg ? U.rot.mul(ip) : normalize(world.sub(cameraPosition));
+    let mirK = float(1.0);
+    if (mirror) {
+      // the reflection: the ray to the star turned down at the water, met where it leaves the surface; a slow swell makes
+      // each reflected star tremble and stretch a little, more the nearer the horizon
+      const dy = max(dir.y, 0.0025);
+      const t = min(cameraPosition.y.sub(U.waterY).div(dy), 1400.0);
+      const sw = sin(time.mul(0.9).add(is.mul(60.0))).mul(0.0018).add(sin(time.mul(1.7).add(is.mul(23.0))).mul(0.0009));
+      const dm = normalize(vec3(dir.x.add(sw), dir.y.negate(), dir.z.add(sw.mul(0.6))));
+      m.positionNode = cameraPosition.add(dm.mul(t));
+      // fresnel-weighted (about 4 % straight down, more at grazing angles) and faded where the swell breaks it up
+      mirK = mix(float(0.22), float(0.55), smoothstep(0.35, 0.03, dir.y)).mul(smoothstep(0.004, 0.03, dir.y)).mul(U.mirror);
+    } else m.positionNode = world;
     const dpc = isBg ? float(1) : max(length(world.sub(cameraPosition)).div(U.k), 0.02);
     let mag = isBg ? im : im.add(log(dpc.div(10.0)).mul(5.0 / Math.LN10));
     const s = dir.y, altD = clamp(s, -1.0, 1.0).asin().mul(180 / Math.PI);
@@ -85,7 +98,7 @@ export async function buildSky({ THREE, low, rig }) {
     const amp = skyK.mul(U.twinkle).mul(x.mul(0.55).add(0.07));
     const tw = sin(time.mul(is.mul(6.0).add(4.0)).add(is.mul(40.0))).mul(0.6).add(sin(time.mul(is.mul(5.0).add(9.7)).add(is.mul(91.0))).mul(0.4)).mul(amp).add(1.0);
     const horizon = smoothstep(-0.012, 0.02, s).mul(U.ground).add(float(1.0).sub(U.ground));   // once the ground is gone, the whole sphere
-    const vAlpha = clamp(rel.div(1.35).add(0.48), 0.0, 1.0).mul(tw).mul(isBg ? U.gain : U.gain.mul(U.calm)).mul(horizon).mul(U.vis);
+    const vAlpha = clamp(rel.div(1.35).add(0.48), 0.0, 1.0).mul(tw).mul(isBg ? U.gain : U.gain.mul(U.calm)).mul(horizon).mul(U.vis).mul(mirK);
     const bg = isBg ? 1.0 : 0.0;
     const rs = max(rel, 0.0).mul(mix(float(mix(0.68, 0.22, bg)), float(0.96), U.sky));
     const vRel = min(rel, rs);
@@ -122,6 +135,33 @@ export async function buildSky({ THREE, low, rig }) {
   const IB = (a, n) => new THREE.InstancedBufferAttribute(a, n);
   const members = makeSprites(nM, starMaterial({ pos: IB(mPos, 3), absMag: IB(mMag, 1), color: IB(mCol, 3), seed: IB(mSeed, 1), isBg: false }));
   const background = makeSprites(nB, starMaterial({ pos: IB(bPos, 3), absMag: IB(bMag, 1), color: IB(bCol, 3), seed: IB(bSeed, 1), isBg: true }));
+  // their reflections in the still harbour (drawn on the water plane, so the headlands and the deck hide them as they should)
+  const membersR = makeSprites(nM, starMaterial({ pos: IB(mPos, 3), absMag: IB(mMag, 1), color: IB(mCol, 3), seed: IB(mSeed, 1), isBg: false, mirror: true }));
+  const backgroundR = makeSprites(nB, starMaterial({ pos: IB(bPos, 3), absMag: IB(bMag, 1), color: IB(bCol, 3), seed: IB(bSeed, 1), isBg: true, mirror: true }));
+  membersR.renderOrder = backgroundR.renderOrder = 3;
+
+  // ---- the blue reflection nebulosity around the cluster's bright stars (matariki-sky/sky.js nebVS / nebFS, in TSL):
+  // soft streaked wisps, drawn, not measured; one billboard per bright star plus a wide faint veil, sized in parsecs
+  const NEB = [['Merope', 1.9, 1.0], ['Maia', 1.5, 0.8], ['Alcyone', 1.7, 0.75], ['Electra', 1.4, 0.65], ['Taygeta', 1.1, 0.5], ['Atlas', 1.0, 0.4], ['Celaeno', 0.8, 0.35], [null, 4.2, 0.3]];
+  const f01 = (v) => v.mul(0.5).add(0.5);
+  const nfbm = (p) => f01(mx_noise_float(vec3(p, 0.0))).mul(0.5).add(f01(mx_noise_float(vec3(p.mul(2.03), 1.7))).mul(0.25)).add(f01(mx_noise_float(vec3(p.mul(4.1), 3.1))).mul(0.125)).add(f01(mx_noise_float(vec3(p.mul(8.3), 5.3))).mul(0.0625));
+  const nebulae = NEB.map(([name, rad, str], b) => {
+    const mi = name ? M.findIndex((x) => x.iau === name) : -1;
+    const at = new THREE.Vector3(...(mi >= 0 ? [mPos[mi * 3], mPos[mi * 3 + 1], mPos[mi * 3 + 2]] : [cen.x * CLUSTER_PC, cen.y * CLUSTER_PC, cen.z * CLUSTER_PC]));
+    const seedN = (b * 0.137 + 0.21) % 1;
+    const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false });
+    m.colorNode = Fn(() => {
+      const pp = uv().mul(2.0).sub(1.0), r = length(pp), a = seedN * 6.283;
+      const q = vec2(pp.x.mul(Math.cos(a)).sub(pp.y.mul(Math.sin(a))), pp.x.mul(Math.sin(a)).add(pp.y.mul(Math.cos(a))));
+      const wq = q.add(vec2(nfbm(q.mul(2.4).add(4.0)), nfbm(q.mul(2.4).add(11.0))).mul(0.22));
+      const w = nfbm(wq.mul(vec2(2.2, 11.0)).add(seedN * 31.0)), w2 = nfbm(wq.mul(vec2(5.0, 23.0)).add(seedN * 57.0));
+      const fall = pow(max(float(1.0).sub(r), 0.0), 2.5);
+      const v = fall.mul(smoothstep(0.30, 0.80, w).mul(0.60).add(smoothstep(0.38, 0.80, w2).mul(0.32)).add(0.16)).mul(str * 0.46).mul(U.neb);
+      return vec3(0.26, 0.56, 1.0).mul(v).add(vec3(0.54, 0.82, 1.0).mul(v.mul(v)).mul(0.5));
+    })();
+    const sp = new THREE.Sprite(m); sp.frustumCulled = false; sp.renderOrder = 4; sp.userData = { at, rad };
+    return sp;
+  });
 
   // ---- Te Ikaroa (matariki-sky/milkyway.js), soft points on the same sphere (sky.js mwVS / mwFS)
   const nMW = low ? 40000 : 90000, gen = milkyWay(nMW);
@@ -255,7 +295,7 @@ export async function buildSky({ THREE, low, rig }) {
   const fireworks = makeSprites(nFW, fwMat); fireworks.renderOrder = 7;
 
   const group = new THREE.Group(); group.name = 'sky';
-  group.add(mw, background, members, fireworksTrails, fireworks);
+  group.add(mw, background, members, backgroundR, membersR, ...nebulae, fireworksTrails, fireworks);
   group.visible = false;
 
   // ---- the night, the rise, the flight (p from journey.js: night 0.86, risen 0.905, flight to 0.968, then the turn)
@@ -308,6 +348,12 @@ export async function buildSky({ THREE, low, rig }) {
       U.calm.value = 1 - 0.45 * sm(ramp(p, 0.95, 0.975));
       U.dpr.value = dpr; U.capNear.value = Math.min(14, 8 + 6 * Math.min(1, innerWidth / 1100));   // crisp points close in, not soft discs (12 Dec)
       clusterWorld(C); const dC = camera.position.distanceTo(C) / K; U.close.value = Math.min(1, Math.max(0, (60 - dC) / 45)) ** 1.5;
+      // nebulosity: a faint blue breath round the cluster from the deck once the lens has settled on it, full among the stars
+      const ppd = innerHeight / camera.fov, smo = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+      U.neb.value = Math.max(flying ? 0 : 0.55 * smo(14, 34, ppd) * smo(0.866, 0.9, p), smo(70, 18, dC)) * U.vis.value;
+      for (const sp of nebulae) { sp.visible = U.neb.value > 0.003; if (!sp.visible) continue; sp.position.copy(sp.userData.at).applyMatrix3(rot).multiplyScalar(K).add(O); sp.scale.setScalar(sp.userData.rad * 2 * K); }
+      U.mirror.value = flying ? 0 : U.vis.value;
+      membersR.visible = backgroundR.visible = U.mirror.value > 0.003;
       const pxPerDeg = innerHeight / camera.fov;
       U.fovK.value = Math.min(2.2, Math.max(1, Math.sqrt(pxPerDeg / 15)));
     },
