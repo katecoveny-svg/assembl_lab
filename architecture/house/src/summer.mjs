@@ -1,5 +1,6 @@
+import {summerFood} from './summer-food.mjs'
 import * as T from 'three'
-import {brushedMetal,easedSlab,oiledTeak,outdoorDining} from './summer-furnishings.mjs'
+import {brushedMetal,easedSlab,oiledTeak,outdoorDining,foldedLinen} from './summer-furnishings.mjs?v=summer03'
 
 export const summerEvenings=['Late afternoon','Dusk']
 export const louvreOptions=['Open','Half shade','Closed']
@@ -65,12 +66,13 @@ export function summerTerrace(s,{root,add,box,rod,finish}){
   // Unbranded conceptual models. The study doesn't imply fit, clearances,
   // approvals, supply or installation for a particular appliance.
   const left=-s.width*.435, z=s.deck*.49, canopy=-s.width*.235
-  const black=finish('#323936'),cedar=oiledTeak(0xdfd4bd),sand=finish('#d7c9a7')
-  const stone=finish('#c4b8a5'),green=finish('#58694b')
+  const dark=s.outdoorTimber==='Charcoal',honey=s.outdoorTimber==='Natural'
+  const black=finish('#323936'),cedar=oiledTeak(dark?0x424850:honey?0xe3d7c1:0x979791)
+  const stone=finish(s.stone==='Basalt'?'#514c48':s.stone==='Marble'?'#e3ded4':'#c4b8a5')
   const inner=new T.MeshStandardMaterial({color:0x242926,roughness:.64,metalness:.68})
   const steel=brushedMetal(0x9ea5a2,.29)
   const lid=brushedMetal(0xaeb5b5,.255)
-  const bright=brushedMetal(0xb2b7b5,.21),cabinet=oiledTeak(0x8e816e)
+  const bright=brushedMetal(0xb2b7b5,.21),cabinet=oiledTeak(dark?0x2f3438:honey?0xb7ab95:0x67665f)
   const darkGap=finish('#2b302e')
   function slab(x,y,z,w,h,d,r,m){return add(easedSlab(w,h,d,r,.003),m,x,y,z)}
   function frontSlab(x,y,z,w,h,depth,r,m){
@@ -112,8 +114,15 @@ export function summerTerrace(s,{root,add,box,rod,finish}){
   const dial=add(new T.CylinderGeometry(.035,.035,.014,24),steel,0,.135,.519)
   dial.rotation.x=1.23
   hinge.add(dial)
+  // Recessed inner liner, vent beads and a dark lower seam follow the hood.
+  lidBox(0,-.002,.275,.685,.012,.503,inner)
+  for(const side of [-1,1]){
+    lidBox(side*.348,-.008,.276,.008,.014,.528,steel)
+    for(let k=0;k<5;k++)lidBox(side*.274,-.011,.162+k*.033,.077,.007,.008,black)
+  }
+  for(const y of [.017,.105,.44,.529])lidBox(0,-.012,y,.672,.010,.008,steel)
   slab(left,.438,z,.754,.75,.565,.032,cabinet)
-  slab(left,.063,z,.785,.067,.557,.024,black)
+  slab(left,.045,z,.768,.102,.557,.024,black)
   frontSlab(left,.467,z+.283,.741,.635,.032,.013,darkGap)
   for(const side of [-1,1]){
     const dx=left+side*.188
@@ -124,7 +133,8 @@ export function summerTerrace(s,{root,add,box,rod,finish}){
   }
   slab(left,.870,z,.773,.166,.557,.027,inner)
   frontSlab(left,.869,z+.282,.749,.153,.028,.018,steel)
-  slab(left,.955,z,.757,.028,.569,.023,bright)
+  slab(left,.955,z,.757,.028,.569,.023,inner)
+  for(const side of [-1,1])slab(left,.96,z+side*.268,.757,.024,.031,.011,bright)
   for(let i=0;i<17;i++)box(left+(i-8)*.039,.971,z,.010,.021,.478,inner)
   for(const side of [-1,1])box(left+side*.36,.961,z,.022,.028,.55,steel)
   for(let i=0;i<4;i++){
@@ -139,33 +149,27 @@ export function summerTerrace(s,{root,add,box,rod,finish}){
   // Outdoor prep counter, a shallow ceramic dish, citrus and a linen towel.
   const prep=left+.89
   slab(prep,.433,z,1.03,.821,.53,.022,cabinet)
-  slab(prep,.063,z,1.039,.068,.52,.027,black)
+  slab(prep,.045,z,1.028,.102,.52,.027,black)
   frontSlab(prep,.454,z+.266,1.015,.740,.033,.012,darkGap)
   for(let i=0;i<3;i++){
     const yy=.235+i*.235
     frontSlab(prep,yy,z+.290,.984,.226,.031,.027,cabinet)
     const grain=frontSlab(prep,yy,z+.310,.947,.196,.019,.011,cedar)
+    const {uv}=grain.geometry.attributes
+    for(let k=0;k<uv.count;k++)uv.setXY(k,uv.getX(k)*.61,uv.getY(k)*.7+.25*i)
     grain.castShadow=false
     frontSlab(prep,yy+.062,z+.325,.318,.014,.029,.004,darkGap)
     frontSlab(prep,yy+.064,z+.336,.291,.009,.021,.002,bright)
   }
   slab(prep,.872,z,1.067,.069,.577,.039,stone)
-  const platter=[[.037,0],[.094,.007],[.153,.028],[.176,.046],[.176,.054],[.162,.054],[.119,.028],[.038,.016]]
-  add(new T.LatheGeometry(platter.map(v=>new T.Vector2(...v)),36),sand,prep+.22,.913,z+.067)
-  const citrus=[finish('#dfa747'),finish('#a5a14d'),finish('#d78548')]
-  for(let i=0;i<5;i++){
-    const t=2.43*i
-    const fruit=add(new T.SphereGeometry(.045,18,10),citrus[i%3],prep+.22+.077*Math.cos(t),.969+.014*(i%2),z+.067+.082*Math.sin(t))
-    fruit.scale.set(1,.83,.94)
-  }
-  box(prep-.26,.919,z+.052,.201,.019,.363,green).rotation.y=.12
-  for(let j=0;j<4;j++)box(prep-.305+j*.025,.931,z+.053,.004,.003,.351,sand).rotation.y=.12
+  summerFood(root,prep+.22,.9065,z+.067)
+  foldedLinen(add,prep-.228,.9065,z+.014)
   const low=.76, high=s.deck-.32, cy=2.51, span=Math.min(2.55,s.width*.188)
   const blades=[]
   // A separate shade bay over the table, away from the freestanding grill.
   for(const ix of [-1,1])for(const pz of [low,high]){
     box(canopy+ix*span/2,cy*.5,pz,.083,cy,.083,black)
-    box(canopy+ix*span/2,.033,pz,.147,.018,.147,black)
+    box(canopy+ix*span/2,.005,pz,.147,.022,.147,black)
   }
   for(const ix of [-1,1])box(canopy+ix*span/2,cy,(high+low)/2,.099,.147,high-low+.10,black)
   for(const pz of [low,high])box(canopy,cy,pz,span+.089,.147,.113,black)
