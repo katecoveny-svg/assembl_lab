@@ -12,7 +12,7 @@ const parcel=siteView({angle:incomingSite.point?180:0,...incomingSite,onParcel:s
 }})
 import {specifyPanel,productLink,pendants,choose} from './products.mjs'
 import {run} from '../../../shared/design/studio.mjs'
-import {createHouse,views} from './scene.mjs?v=summer03'
+import {createHouse,views} from './scene.mjs?v=house04'
 import {lidOptions,louvreOptions,summerFits} from './summer.mjs?v=summer03'
 import {mountSummerFallback} from './summer-fallback.mjs'
 import {initial,types,house,measures,presets,tent,coastal,geometry} from './model.mjs'
@@ -105,7 +105,13 @@ function panel(tab,s,{field,action,note,update,view}){
 const query=new URLSearchParams(location.search)
 if(siteNote)siteNote.hidden=['coastal','pavilion'].includes(query.get('house'))
 const summer=query.get('study')==='summer'
-const availableViews=summer?['Terrace','Joinery','Citrus',...views]:views
+// Retired macro links must land on the architecture, even on reload or
+// when the URL is shared. Keep parcel hashes and all other choices.
+if(summer&&query.get('view')?.toLowerCase()==='citrus'){
+  query.set('view','Terrace')
+  history.replaceState(history.state,'',location.pathname+'?'+query+location.hash)
+}
+const availableViews=summer?['Terrace','Joinery',...views]:views
 const selected=availableViews.find(name=>name.toLowerCase()===query.get('view')?.toLowerCase())
 const order=selected?[selected,...availableViews.filter(name=>name!==selected)]:availableViews
 if(summer){

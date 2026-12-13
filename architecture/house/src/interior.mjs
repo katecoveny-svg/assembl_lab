@@ -207,16 +207,98 @@ export function interior(s,{add,box,rod,finish,oak}){
     }
     shade(tx+.137,.396,tz-.079,.31,.31)
     turn(tx+.137,.396,tz-.079,[[.038,0],[.061,.006],[.077,.064],[.067,.123],[.028,.165],[.028,.189],[.021,.189],[.019,.146]],dark)
-    for(let i=0;i<4;i++){
-      const dx=.124*cos(i*2.4),dz=.105*sin(i*2.4),dy=.25+rng()*.12
-      const stem=t=>[tx+.137+dx*t*t,.55+dy*t,tz-.079+dz*t*t]
-      line([stem(0),stem(.5),stem(1)],.0018,oak)
-      for(let j=1;j<7;j++){
-        const o=add(new T.SphereGeometry(1,12,8),finish(j%2?'#657953':'#889562'),...stem(j/6))
-        o.rotation.z=(j%2?-1:1)*.81
-        o.scale.set(.012,.031,.003)
+    cuttings(tx+.137,.585,tz-.079,.59,27)
+  }
+  // Original kōhūhū-inspired cuttings, not a scanned species or stock model.
+  // All offsets are in metres from the neck. One indexed draw per vessel,
+  // including tapered branchlets, petioles, rippled margins and fine midribs.
+  function cuttings(x,y,z,scale=1,seed=11){
+    const r=random(seed),points=[],rgb=[],faces=[]
+    const V=(...args)=>new T.Vector3(...args)
+    const bark=new T.Color(0x473933),young=new T.Color(0x827451)
+    const vertex=(p,c,v)=>{
+      points.push(p.x,p.y,p.z)
+      rgb.push(c.r*v,c.g*v,c.b*v)
+    }
+    function twig(a,b,c,thick,thin,steps=11){
+      const path=new T.QuadraticBezierCurve3(a,b,c)
+      const side=V(1,0,0)
+      for(let j=0;j<=steps;j++){
+        const t=j/steps,centre=path.getPoint(t),axis=path.getTangent(t)
+        side.addScaledVector(axis,-side.dot(axis)).normalize()
+        const up=axis.clone().cross(side),rad=thick*(1-t)+thin*t
+        const colour=bark.clone().lerp(young,t*t*.72)
+        const base=points.length/3
+        for(let k=0;k<6;k++){
+          const u=k*PI/3
+          const q=centre.clone().addScaledVector(side,cos(u)*rad).addScaledVector(up,sin(u)*rad)
+          vertex(q,colour,.79+.17*sin(k*3+t*4))
+          if(j){
+            const i=base+k,n=base+(k+1)%6
+            faces.push(i-6,n-6,i,i,n-6,n)
+          }
+        }
+      }
+      return path
+    }
+    function leaf(base,azimuth,rise,size,fresh){
+      const direction=V(cos(azimuth),rise,sin(azimuth)).normalize()
+      const cross=V(-sin(azimuth),0,cos(azimuth))
+      const twist=(r()-.5)*1.3,phase=r()*PI*2
+      const shoulder=.166+.047*r(),curve=.08+.13*r()
+      const colour=new T.Color(0x294331).lerp(new T.Color(0x81914b),.12+.34*r()+fresh*.48)
+      const edge=[-1,-.53,-.023,0,.023,.53,1]
+      const first=points.length/3
+      for(let j=0;j<=14;j++){
+        const t=j/14,curveHeight=sin(PI*t)
+        const centre=base.clone().addScaledVector(direction,t*size)
+        centre.y+=size*(curve*curveHeight-.11*t*t)
+        const across=cross.clone().applyAxisAngle(direction,twist*(t-.15)+.28*sin(phase))
+        const normal=across.clone().cross(direction)
+        for(let k=0;k<edge.length;k++){
+          const u=edge[k],e=abs(u)
+          const margin=.054*sin(phase+t*21+u*.63)*e**3
+          const width=size*shoulder*(.015+curveHeight**.78*(.73+.45*t))
+          const fold=width*(.20*e**1.5+margin+.038*(1-Math.min(1,e*42)))
+          const p=centre.clone().addScaledVector(across,u*width*(1+margin)).addScaledVector(normal,fold)
+          const tint=.58+.44*t+.11*u+.12*e**4+.039*sin(j*.93+phase)
+          vertex(p,colour,tint+(k===3?.58:0))
+          if(k&&j){
+            const m=first+j*edge.length+k,n=m-edge.length
+            faces.push(n-1,n,m-1,m-1,n,m)
+          }
+        }
       }
     }
+    const shoots=[[-.207,.322,.062],[.062,.507,-.042],[.211,.239,.054],[-.011,.309,.124]]
+    for(const [i,[dx,h,dz]] of shoots.entries()){
+      const aim=i*2.4
+      const main=twig(V(.009*cos(aim),-.046,.01*sin(aim)),V(dx*.087,h*.63,dz*.13),V(dx,h,dz),.0025,.00066)
+      for(let k=0;k<4;k++){
+        const t=.39+k*.165+.046*r(),p=main.getPoint(t)
+        const angle=aim+k*2.39,reach=.047+.057*r()
+        const q=p.clone().add(V(cos(angle)*reach,.047+.06*r(),.54*reach*sin(angle)))
+        const branch=twig(p,p.clone().lerp(q,.48).add(V(0,-.012,.006)),q,.00105,.00031,6)
+        for(let j=0;j<5;j++){
+          const u=.14+.21*j,angle2=angle+2.39*j+.45*r()
+          const node=branch.getPoint(u),a=.14+.69*r()
+          const start=node.clone().add(V(cos(angle2)*.007,.004,.007*sin(angle2)))
+          twig(node,node.clone().lerp(start,.5),start,.00049,.00033,2)
+          leaf(start,angle2,a,(.035+.031*r())*(1-.32*u),u*t)
+        }
+      }
+      leaf(main.getPoint(1),aim,.81,.042,1)
+    }
+    const geo=new T.BufferGeometry()
+    geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
+    geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+    geo.setIndex(faces)
+    geo.computeVertexNormals()
+    const mat=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.63})
+    const spray=add(geo,mat,x,y,z)
+    spray.name='Cut stems · folded kōhūhū study'
+    spray.scale.setScalar(scale)
+    return spray
   }
   function pendant(x,y,z,top,level,scale=1){
     if(top>y)rod([x,y,z],[x,top,z],.005,dark)
@@ -356,5 +438,5 @@ export function interior(s,{add,box,rod,finish,oak}){
       add(new T.CircleGeometry(.083,48),metal,x-side*.053,1.956,centre+.221*sign).rotation.y=-side*PI/2
     }
   }
-  return {rug,island,relief,planter,consoleUnit,floor,shade,line,turn,pad,pillow,lounge,pendant,tap,bowl,fabric,stone,metal,ink,bone,olive}
+  return {rug,island,relief,cuttings,planter,consoleUnit,floor,shade,line,turn,pad,pillow,lounge,pendant,tap,bowl,fabric,stone,metal,ink,bone,olive}
 }

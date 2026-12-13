@@ -8,7 +8,7 @@ import {coastalFront} from './coastal.mjs'
 import {summerTerrace,summerFits} from './summer.mjs?v=summer03'
 import {kawakawa} from '../../../shared/garden/understory.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
-import {interior} from './interior.mjs'
+import {interior} from './interior.mjs?v=house04'
 import {drawTent} from './tent.mjs'
 import {woodland} from '../../../shared/garden/woodland.mjs'
 import * as T from 'three'
@@ -269,25 +269,17 @@ export function createHouse(){
     const seat=Math.min(w*.32,3.3)
     // Books, turned ceramic and linen bolsters provide scale indoors.
     const clay=finish('#e3d7bf')
-    function vase(x,y,z,scale){
+    function vase(x,y,z,scale,shelf=false){
       const profile=[[0,0],[.08,0],[.114,.045],[.117,.14],[.08,.195],[.05,.235],[.05,.29],[.041,.29],[.041,.249]]
       const curve=new T.SplineCurve(profile.map(([r,h])=>new T.Vector2(r*scale,h*scale)))
       add(new T.LatheGeometry(curve.getPoints(40),48),clay,x,y,z)
-      for(let i=-2;i<=2;i++){
-        const end=[x+i*.086*scale,y+(.64+.14*Math.cos(i))*scale,z+.12*scale*Math.sin(i)]
-        rod([x,y+.25*scale,z],end,.003,oak)
-        for(let k=0;k<7;k++){
-          const leaf=add(new T.SphereGeometry(1,16,10),finish('#66804e'),end[0]-.008*i*k,end[1]-k*.036,end[2]+.024*Math.sin(k))
-          leaf.scale.set(.018,.051,.006)
-          leaf.rotation.z=k%2?.6:-.57
-        }
-      }
+      room.cuttings(x,y+.29*scale,z,shelf?scale*.83:scale,shelf?35:11)
     }
     if(!coast){
       vase(kitchen-len*.32,.99,z,1)
       for(let j=0;j<35;j++)box(living+(j-17)*.107,h*.5,-d+.086,.068,h,.069,oak)
       for(const y of [.43,1.27,2.1])box(living,y,-d+.22,2.95,.06,.35,oak)
-      vase(living-.68,1.302,-d+.22,.94)
+      vase(living-.68,1.302,-d+.22,.94,true)
       for(let j=0;j<8;j++)box(living+.18+j*.069,1.47,-d+.22,.062,.29+.037*Math.sin(j),.21,[oak,white,frame][j%3])
     }
     room.planter(half-.76,-d*.695,2.093)
@@ -431,7 +423,6 @@ export function createHouse(){
       if(summer&&label==='Terrace')return aspect<1?
         [[-w*.324,1.68,deck+4.55],[-w*.318,1.23,deck*.48],62]:
         [[-w*.388,1.68,deck+2.89],[-w*.323,1.11,deck*.52],39]
-      if(summer&&terrace&&label==='Citrus')return [[-w*.435+1.33,1.23,deck*.49+.52],[-w*.435+1.105,.94,deck*.49+.065],aspect<1?58:37]
       if(summer&&terrace&&label==='Joinery')return [[-w*.435+.15,1.43,deck*.49+1.44],[-w*.435+.64,.83,deck*.49+.11],aspect<1?75:49]
       if(coast&&label==='Inside')return [[-w*.199,1.28,-.49],[-w*.35,.82,-2.86],aspect<1?77:58]
       if(label==='Inside')return [[-w*.36,1.44,-2.1],[w*.2,1.39,-2.5],64]
