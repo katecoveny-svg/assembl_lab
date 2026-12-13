@@ -12,25 +12,12 @@ or `catalogue/index.html` by hand. Brand source: `docs/assembl-brand-system.md` 
 - Deep plum `#240B21`: headlines, names, buttons, active states. Muted plum `#654A4E`: secondary words on paper.
   Dusty rose `#916A70`: focus ring and the active-shelf mark only. The colour on screen comes from the 3D itself.
 
-## 2. The scene (library)
+## 2. The feature and the catalogue cards
 
-- Each tool is one full-screen, edge-to-edge scene: `height: 100svh - nav`, no margin, no radius, no card. It opens
-  on the tool's single best close-up, captured from the tool itself at device pixel ratio 2 (desktop: 2880 x 1800,
-  served by `srcset` at 2880, 1920 and 1280 wide) and, for phones held upright, a separate portrait capture at ratio 3
-  (1170 x 2532, and 780 wide). Never upscale: a picture is shown only from a source at least as large as its box.
-- Sharp and still beats moving and soft. A loop is used only when it is filmed at ratio 2 (at least 1920 x 1200; the
-  opening scene 2560 x 1600) and a 100% crop of a frame is as crisp as the poster; otherwise the poster carries a slow
-  scroll-tied drift (a few per cent of travel, never a scale above 1 at rest, no CSS blur or filter on a scene).
-- On phones the portrait capture is used, positioned around the subject (`fx`/`fy`, `mfx` in the data).
-- Words sit over the calm part of the frame named in the data (`place`: tl, tr, bl, br; `mplace` for phones) in plum
-  (`ink: dark`) or paper (`ink: light`) with only a soft halo in the ground's own colour. Never a panel, pill or card
-  on a picture, never over the subject.
-- Order of words: small mono kicker (the shelf, or "Inside <tool>"), the name (500, 46 to 112 px, -0.055em), one
-  plain line, then `Open` (text with a rule that lengthens on hover) and up to three "also inside" links.
-- The whole scene is the link (stretched from the name). Choosing it pushes the scene in to fill the screen (View
-  Transitions where supported, a scale fallback), then the tool loads. Phones may open a phone-ready version
-  (`phone_url`).
-- The opening screen is the first scene, with the page's only `h1` ("The lab.") and one line above the tool's name.
+- The Lab home opens with one full-width feature and a single page heading ("The lab."). The feature uses a first-party poster immediately and may progressively enhance to the live tool scene. Always provide a direct link, an explicit pause control for motion and a functional still fallback.
+- The index is an image-led catalogue: two wider lead cards, then a three-column desktop grid, two columns on tablets and one on phones. Search and shelf results use the regular grid. The archive uses the regular grid too.
+- Art comes from the actual tools. Preserve a sharp poster and the intended point of interest. Use recorded scene motion only when it is just as clear as the still, try it on a phone, and budget your sources. Don’t use synthetic scenery to imply what a tool actually looks like.
+- Each card has a shelf label, title, one purposeful line, and up to three direct links to optional views or companion pages. Keep those secondary links distinct from the card’s main destination.
 
 ## 3. Labels
 
@@ -41,17 +28,14 @@ or `catalogue/index.html` by hand. Brand source: `docs/assembl-brand-system.md` 
 ## 4. Type
 
 - Instrument Sans 400/500 only; IBM Plex Mono 500 only for kickers, truth labels, counts and the footer line.
-- Kinetic type is tied to scroll: names rise word by word out of a clip as their scene arrives and lift away as it
+- Type stays legible and still while artwork moves; preserve focus, use deliberate spacing, and avoid hiding the title until a scroll animation runs.
   leaves; the line and links fade in after. The opening headline rises once on load.
 
 ## 5. Motion
 
-- Scroll-tied only, transforms and opacity only, one number per scene (`--p`: 0 entering, .5 centred, 1 leaving),
-  moved by CSS scroll-driven animations or by `library.js` (one passive listener, one rAF, scenes in view only).
-  The resting value is the finished frame, so no script still shows everything.
-- Loops are lazy (attached 60% of a screen ahead), play only while at least 55% in view (one on phones, two on large
-  screens), pause off-screen and in hidden tabs. Reduced motion and Save-Data: posters only, gentle fades, no travel.
-- No WebGL, canvas or smooth-scroll library on library pages.
+- Gallery motion is subtle poster depth tied to scroll. Native scroll timelines and the visible-only animation frame fallback use the same short range. The still is always a valid state; no JavaScript required.
+- One live WebGL feature is permitted. Start it only when it is in view, and pause when it is offscreen or the tab is hidden. Reduced motion or Save-Data keeps the still. Keep each gallery card free of WebGL.
+- Recorded tile loops are optional and lazy; never require one to understand the tool.
 
 ## 6. Navigation
 
@@ -59,7 +43,7 @@ or `catalogue/index.html` by hand. Brand source: `docs/assembl-brand-system.md` 
   by short name, `Everything`, an outlined `assembl.co.nz ↗` pill. The shelf in view gets a rose underline.
 - Phones: wordmark and a `Shelves` button; the shelves open as a paper sheet under the bar (52 px rows). Without
   script, the links show as a wrapped row.
-- `Everything`: a compact list (16:10 thumbs, radius 12, name, one line, truth label, also-inside links), with
+- `Everything`: an editorial image grid (poster, title, one line, truth label, and also-inside links), with
   search and shelf chips. The archive is linked once, in small type, and lives on `/catalogue/#archive`.
 
 ## 7. Controls (library and tools alike)

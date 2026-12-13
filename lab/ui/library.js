@@ -13,7 +13,7 @@
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
 
   // ── loops ──────────────────────────────────────────────────────────────────────────────────────────
-  const canLoop = () => !reduce.matches && !saveData;
+  const canLoop = () => !reduce.matches && !saveData && !document.hidden && !document.body.classList.contains('motion-off');
   const vids = [...document.querySelectorAll('video[data-loop]')];
   const ratio = new Map();
   const attach = (v) => {
@@ -62,7 +62,7 @@
 
   // ── scroll-tied fallback: --p over the scene's whole pass through the screen (0 entering, .5 centred, 1 leaving)
   const sda = window.CSS && CSS.supports && CSS.supports('animation-timeline: view()');
-  if (!sda && !reduce.matches) {
+  if (!sda && !reduce.matches && 'IntersectionObserver' in window) {
     const items = [...document.querySelectorAll('.lib-scene:not(.lib-scene--open)')];
     const live = new Set();
     const io = new IntersectionObserver((es) => { for (const e of es) (e.isIntersecting ? live.add(e.target) : live.delete(e.target)); kick(); });
@@ -124,7 +124,8 @@
         const ok = (filter === 'all' || r.dataset.group === filter) && (!q || norm(r.dataset.text).includes(q));
         r.hidden = !ok; if (ok) n++;
       }
-      if (none) none.hidden = n > 0;
+      all.dataset.layout = filter === 'all' && !q ? 'curated' : 'filtered';
+    if (none) none.hidden = n > 0;
       if (count) count.textContent = n === rows.length ? `${n} tools` : `${n} of ${rows.length} tools`;
     };
     input && input.addEventListener('input', apply);
@@ -140,7 +141,7 @@
         || hash.match(/^(?:shelf|everything)-(.+)$/)?.[1];
       const chip = chips.find(c => c.dataset.filter === category);
       if (!chip) return;
-      input.value = '';
+      if (input) input.value = '';
       chip.click();
       all.scrollIntoView({block:'start'});
     }
@@ -172,42 +173,109 @@
   });
 })();
 
-;(()=>{
-  const cover=document.querySelector('.lab-cover')
-  if(!cover||navigator.connection?.saveData||!window.IntersectionObserver)return
-  const toggle=document.querySelector('.lab-motion'),reduce=matchMedia('(prefers-reduced-motion:reduce)')
-  let visible=false,paused=false,canvas,offset=0,aim=0,now=0,elapsed=0
-  const preview={paused:true,angle(t){
-    elapsed+=Math.min(75,t-now)
-    now=t
-    offset+=(aim-offset)*.09
-    return Math.sin(elapsed*.00024)*.22+offset
-  }}
-  async function boot(){
-    canvas=document.createElement('canvas')
-    canvas.setAttribute('aria-hidden','true')
-    cover.querySelector('div').before(canvas)
-    const [{stage},{createYacht},{initial}]=await Promise.all([
-      import('/shared/design/studio.mjs'),import('/architecture/yacht/src/scene.mjs'),import('/architecture/yacht/src/model.mjs')])
-    const studio=stage(canvas,{draw:createYacht(),views:['Exterior'],preview})
-    studio.controls.enabled=false
-    await studio.start(initial())
-    canvas.style.opacity='1'
-    canvas.addEventListener('webglcontextlost',()=>canvas.style.opacity='0')
+;(() => {
+  const cover = document.querySelector('.lab-cover');
+  if (!cover || !('IntersectionObserver' in window)) return;
+  const toggle = document.querySelector('.lab-motion');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+  const saveData = navigator.connection?.saveData;
+  let visible = false, visibleRatio = 0, paused = false, failed = false, starting = false, canvas;
+  let aim = 0, offset = 0, pointer = 0, frameTime = null, elapsed = 0;
+  const preview = {
+    paused: true,
+    angle(t) {
+      const dt = frameTime === null ? 0 : Math.min(60, Math.max(0, t - frameTime));
+      frameTime = t;
+      elapsed += dt;
+      offset += (aim - offset) * (1 - Math.exp(-dt / 240));
+      return Math.sin(elapsed * .00027) * .2 + offset;
+    }
+  };
+  async function boot() {
+    starting = true;
+    canvas = document.createElement('canvas');
+    canvas.setAttribute('aria-hidden', 'true');
+    cover.querySelector('.lab-cover__caption').before(canvas);
+    canvas.addEventListener('webglcontextlost', () => {
+      failed = true;
+      canvas.style.opacity = '0';
+      sync();
+    });
+    try {
+      const [{ stage }, { createYacht }, { initial }] = await Promise.all([
+        import('/shared/design/studio.mjs'),
+        import('/architecture/yacht/src/scene.mjs'),
+        import('/architecture/yacht/src/model.mjs'),
+      ]);
+      const studio = stage(canvas, { draw: createYacht(), views: ['Exterior'], preview });
+      studio.controls.enabled = false;
+      await studio.start(initial());
+      if (!failed) canvas.style.opacity = '1';
+    } catch {
+      failed = true;
+      canvas.remove();
+    } finally {
+      starting = false;
+      sync();
+    }
   }
-  function sync(){
-    preview.paused=!visible||paused||reduce.matches
-    toggle.hidden=reduce.matches
-    toggle.textContent=paused?'Play motion':'Pause motion'
-    document.body.classList.toggle('motion-off',paused||reduce.matches)
-    if(!preview.paused&&!canvas)boot().catch(()=>canvas.remove())
+  const canMove = () => !paused && !saveData && !reduce.matches;
+  const tiles = new Set();
+  const nativeTimeline = window.CSS?.supports('animation-timeline: view()');
+  let raf = 0;
+  const draw = () => {
+    raf = 0;
+    if (document.hidden || !canMove()) return;
+    const viewport = window.innerHeight;
+    if (visible) {
+      const r = cover.getBoundingClientRect();
+      const scroll = Math.min(1, Math.max(0, -r.top / r.height));
+      aim = pointer + .46 * scroll;
+    }
+    const positions = [...tiles].map(tile => [tile, tile.getBoundingClientRect()]);
+    for (const [tile, r] of positions) {
+      const progress = Math.min(1, Math.max(0, (viewport - r.top) / (viewport + r.height)));
+      tile.style.setProperty('--gallery-shift', ((progress - .5) * 8).toFixed(2) + '%');
+    }
+  };
+  const requestDraw = () => { if (!raf && canMove() && !document.hidden) raf = requestAnimationFrame(draw); };
+  function sync() {
+    const nextPaused = failed || !visible || visibleRatio < .2 || !canMove() || document.hidden;
+    if (nextPaused !== preview.paused) frameTime = null;
+    preview.paused = nextPaused;
+    toggle.hidden = !!(reduce.matches || saveData);
+    toggle.textContent = paused ? 'Play motion' : 'Pause motion';
+    document.body.classList.toggle('motion-off', !canMove());
+    if (!preview.paused && !starting && !canvas) boot();
+    requestDraw();
   }
-  toggle.onclick=()=>{paused=!paused;sync()}
-  reduce.addEventListener('change',sync)
-  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(cover)
-  let pointer=0
-  const shift=()=>{if(visible)aim=pointer+.52*Math.min(1,scrollY/cover.offsetHeight)}
-  cover.onpointermove=e=>{pointer=(e.clientX/innerWidth-.5)*.32;shift()}
-  cover.onpointerleave=()=>{pointer=0;shift()}
-  addEventListener('scroll',shift,{passive:true})
-})()
+  toggle.addEventListener('click', () => { paused = !paused; sync(); });
+  reduce.addEventListener?.('change', sync);
+  document.addEventListener('visibilitychange', sync);
+  const heroObserver = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    visibleRatio = entry.intersectionRatio;
+    sync();
+  }, { threshold: [0,.2] });
+  if (!saveData) heroObserver.observe(cover);
+  if (!nativeTimeline && !saveData) {
+    const tileObserver = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) tiles.add(entry.target);
+        else tiles.delete(entry.target);
+      }
+      requestDraw();
+    });
+    for (const tile of document.querySelectorAll('.lib-tile')) tileObserver.observe(tile);
+  }
+  cover.addEventListener('pointermove', e => {
+    if (!finePointer.matches) return;
+    pointer = (e.clientX / window.innerWidth - .5) * .28;
+    requestDraw();
+  });
+  cover.addEventListener('pointerleave', () => { pointer = 0; requestDraw(); });
+  addEventListener('scroll', requestDraw, { passive: true });
+  addEventListener('resize', requestDraw, { passive: true });
+  sync();
+})();
