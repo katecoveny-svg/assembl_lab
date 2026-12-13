@@ -15,7 +15,7 @@ or `catalogue/index.html` by hand. Brand source: `docs/assembl-brand-system.md` 
 ## 2. The feature and the catalogue cards
 
 - The Lab home opens with one full-width feature and a single page heading ("The lab."). The feature uses a first-party poster immediately and may progressively enhance to the live tool scene. Always provide a direct link, an explicit pause control for motion and a functional still fallback.
-- Two companion studies follow the harbour at editorial scale. The home index is a compact illustrated list. The full image grid is on /catalogue/. Keep all families searchable on both pages.
+- The index is an image-led catalogue: two wider lead cards, then a three-column desktop grid, two columns on tablets and one on phones. Search and shelf results use the regular grid. The archive uses the regular grid too.
 - Art comes from the actual tools. Preserve a sharp poster and the intended point of interest. Use recorded scene motion only when it is just as clear as the still, try it on a phone, and budget your sources. Don’t use synthetic scenery to imply what a tool actually looks like.
 - Each card has a shelf label, title, one purposeful line, and up to three direct links to optional views or companion pages. Keep those secondary links distinct from the card’s main destination.
 
@@ -33,8 +33,8 @@ or `catalogue/index.html` by hand. Brand source: `docs/assembl-brand-system.md` 
 
 ## 5. Motion
 
-- Gallery motion is tied to an explicit tide selection. The still is always a valid state; no JavaScript required.
-- One live WebGL feature is permitted. Start it only when it is in view, and pause when it is offscreen or the tab is hidden. Reduced motion or Save-Data keeps the still until a selection and never starts continuous animation. Keep each gallery card free of WebGL.
+- Gallery motion is subtle poster depth tied to scroll. Native scroll timelines and the visible-only animation frame fallback use the same short range. The still is always a valid state; no JavaScript required.
+- One live WebGL feature is permitted. Start it only when it is in view, and pause when it is offscreen or the tab is hidden. Reduced motion or Save-Data keeps the still. Keep each gallery card free of WebGL.
 - Recorded tile loops are optional and lazy; never require one to understand the tool.
 
 ## 6. Navigation
@@ -85,9 +85,3 @@ or `catalogue/index.html` by hand. Brand source: `docs/assembl-brand-system.md` 
 
 - Plain New Zealand English, lowercase `assembl`, macrons always (Tāmaki Makaurau, Waitematā, tūī, Rūaumoko). One
   plain line per tool on what you can do with it. No hype, no invented numbers, no claim that a simulation is live.
-
-### Harbour edition sources (#609, 8f32f82)
-
-- `catalogue/media/harbour*.webp`: Chromium native canvas export of `/waitemata-tides/?view=harbour&capture&still&at=1797134820`, width/height 1440×810 and 650×688 at DPR 1. Low tide, 13 Dec 2026 17:07 NZDT. This fixed cover is an illustration, not the current tide. Buttons load the same scene and Auckland station 070 predictions for the selected event nearest Auckland noon, then deep-link that exact epoch. Source: Crown copyright LINZ tide predictions (CC BY 4.0).
-- `catalogue/media/courtyard*.webp`: Chromium screenshot of the default canvas only, `/nz-planting-studio/garden-pool/?view=pool`, 1820×930 viewport, reduced motion, DPR 1; 1820×787 canvas. Both studies served from this repo; the tool uses its pinned Three 0.187.0. WebP quality 86 with 480/960 derivatives. `fullWidthSource` means use the unsuffixed poster itself at its native width.
-- Aquarium reuses the existing first-party catalogue captures. No borrowed screenshots or new third-party media.
