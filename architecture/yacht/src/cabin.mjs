@@ -1,3 +1,4 @@
+import {pilotChair} from './pilot.mjs'
 import * as T from 'three'
 import {foredeck} from './davit.mjs'
 import {lighting} from './palettes.mjs'
@@ -143,7 +144,29 @@ export function cabin(s,kit){
   }
   const wheel=new T.Group()
   const sweep={value:0}
+  function chair(z){pilotChair(T,z,kit,linen,metal,strip)}
   function bridge(){
+    // Padded dash brow, welt and brushed metal reveal.
+    const brow=Array.from({length:35},(_,i)=>{
+      const u=i/17-1
+      return [2.115+.142*u**6,2.565-.018*u*u,1.747*u]
+    })
+    line(brow,.051,carbon)
+    line(brow.map(([x,y,z])=>[x-.049,y+.009,z]),.0035,metal)
+    // Integrated joystick and illuminated mode selector beside the wheel.
+    const x=2.229,z=1.404
+    cylinder(x,2.602,z,.087,.026,metal)
+    cylinder(x,2.621,z,.081,.019,ink)
+    ring(x,2.632,z,.069,.003,strip)
+    cylinder(x,2.669,z,.022,.083,chrome,.047)
+    cylinder(x,2.718,z,.041,.04,carbon,.034)
+    ring(x,2.739,z,.032,.003,metal)
+    for(const sign of [-1,1]){
+      const w=sign*1.58
+      cylinder(2.265,2.596,w,.059,.016,metal)
+      cylinder(2.265,2.62,w,.046,.044,ink)
+      ring(2.265,2.643,w,.038,.0025,strip)
+    }
     const start=root.children.length
     add(new T.TorusGeometry(.224,.026,12,72),carbon).rotation.y=Math.PI/2
     add(new T.TorusGeometry(.223,.003,6,72),metal,-.026,0,0).rotation.y=Math.PI/2
@@ -172,9 +195,10 @@ export function cabin(s,kit){
         diffuseColor.rgb+=vec3(.12,.87,.45)*(exp(-lag*3.8)*.46+.39*exp(-lag*70.))*(1.-smoothstep(.397,.41,length(pt)));`)
     }
   }
-  return {bow,strip,linen,metal,top,scatter,dress,bridge,radar,animate(time){
+  return {bow,strip,linen,metal,top,scatter,dress,chair,bridge,radar,animate(time){
     bow?.animate(time)
     sweep.value=(time*1.42+.67)%(2*Math.PI)
     wheel.rotation.x=.22*Math.sin(time*.7)
   }}
 }
+
