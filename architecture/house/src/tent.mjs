@@ -3,6 +3,7 @@ import {fine} from './fine.mjs'
 import {cabbageTrees,flight} from './grove.mjs'
 import {barkFramework} from './bark.mjs'
 import {hearth} from './hearth.mjs'
+import {rippleCurtains} from './loft.mjs'
 import {takeoff} from './products.mjs'
 import {spanAt,pathWidth,pathLength,centreAt,leftAt,taper} from './platform.mjs'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -133,11 +134,6 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   const oat=room.bone.clone(),linen=room.bone.clone()
   oat.color.set(0xcaad90)
   linen.side=T.DoubleSide
-  // The curtains get their own lightly translucent linen.
-  const sheerLinen=linen.clone()
-  sheerLinen.transparent=true
-  sheerLinen.opacity=.84
-  sheerLinen.roughness=.92
   room.shade(0,3.003,-1.25,bed*1.4,2.74,.74)
   box(0,3.062,-1.178,bed-.16,.124,1.86,dark)
   room.pad(0,3.135,-1.17,bed+.045,.066,2.04,dark)
@@ -162,48 +158,8 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   for(const sign of [-1,1]){
     room.pillow(sign*bed*.233,3.418,-1.895,bed*.468,.39,.207,linen,.49,-.084*sign)
     room.pillow(sign*bed*.206,3.411,-1.667,bed*.38,.282,.195,sign>0?oat:room.olive,.53,.1*sign)
-    // Each curtain hangs from a slim track that follows the sloping glazing.
-    // The cloth falls vertically in irregular folds to just above the loft
-    // floor, is gathered towards the side and pinched by the tie-back ring.
-    const outer=span*.5*.924,rise=f-3-.32,hem=3.092,drawn=span*.5*.41
-    const trackAt=x=>3.075+rise*(1-x/outer)
-    const tieY=3.075+rise*.29
-    const pleats=new T.PlaneGeometry(1,1,96,64),v=pleats.attributes.position
-    for(let j=0;j<v.count;j++){
-      const a=v.getX(j)+.5,b=v.getY(j)+.5
-      // a runs from the side (0) to the leading edge (1); b from hem to track.
-      const across=outer-a*drawn
-      const top=trackAt(across)-.035
-      const y=hem+(top-hem)*b
-      const tie=Math.exp(-((y-tieY)**2)/.05)*(y<top-.08?1:0)
-      // Gather towards the side, which rises with the rafter, so the cloth
-      // always stays inside the glazed end.
-      const side=Math.min(outer,outer*(1-(y-3.075)/rise)-.03)
-      const x=side-Math.max(0,side-across)*(1-.62*tie)
-      const phase=a*drawn/.075
-      const fold=.58*Math.sin(phase*6.283+.9*Math.sin(a*7.3))+.29*Math.sin(phase*11.1+2.3+1.7*a)+.13*Math.sin(phase*19.7+y*1.3)
-      const depth=(.024+.03*(1-b)**1.4)*(.75+.25*Math.sin(a*13.1+1.2))*(1+.8*tie)
-      const z=-.168-depth*fold-.012*a
-      v.setXYZ(j,sign*x,y,z)
-    }
-    pleats.computeVertexNormals()
-    const sheer=add(pleats,sheerLinen)
-    sheer.castShadow=true
-    // The track, with small carriers where the cloth is clipped to it.
-    const track=rod([sign*(outer+.04),trackAt(outer+.04),-.17],[sign*(outer-drawn-.06),trackAt(outer-drawn-.06),-.17],.0105,dark)
-    track.castShadow=false
-    const carriers=[]
-    for(let k=0;k<=11;k++){
-      const x=outer-drawn*k/11
-      const c=new T.SphereGeometry(.0125,8,6)
-      c.translate(sign*x,trackAt(x)-.02,-.168)
-      carriers.push(c)
-    }
-    add(mergeGeometries(carriers),dark)
-    const ring=add(new T.TorusGeometry(.078,.009,8,40),dark,sign*span*.315,3.075+(f-3-.32)*.29,-.18)
-    ring.rotation.x=Math.PI/2
-    ring.scale.x=1.22
   }
+  rippleCurtains({add,frame,room,s,span,front:f,heightAt,radius})
   // A white winder stair divides dining / living from the service end.
   const r=.838,cz=-l-r,x0=.255
   const start=-1.2, sweep=Math.PI*2-start, arc=sweep/32
