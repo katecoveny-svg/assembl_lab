@@ -247,6 +247,7 @@ html.loading, html.loading body { overflow: hidden; }
 /* the chapter's words over the tool: a plum glass panel that comes in with the frame */
 .tm-chapter::before { content: ''; position: absolute; z-index: -1; inset: -22px -26px -22px -26px; border-radius: 22px; pointer-events: none; opacity: var(--tk, 0);
   background: rgba(36, 11, 33, .64); border: 1px solid rgba(245, 241, 242, .14); -webkit-backdrop-filter: blur(16px) saturate(1.1); backdrop-filter: blur(16px) saturate(1.1); }
+@media (min-width: 801px) { .kin.tm-chapter { width: min(600px, calc(100vw - 2 * var(--pad))); } }
 .tm-chapter p:has(> .paint-toggle) { display: none; }   /* the real studio's own planting brush replaces the journey's paint button here */
 .tm-acts { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 2px; opacity: var(--tk, 0); pointer-events: none; }
 .tm-chapter.tm-up .tm-acts { pointer-events: auto; }

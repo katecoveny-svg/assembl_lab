@@ -21,9 +21,10 @@ const sm = (t) => t * t * (3 - 2 * t);
 // crop: [header, controls under the 3D view, band hidden at the top of the 3D view, band hidden at its bottom] in CSS px
 // at desktop widths (> 800 px), measured on the live lab (13 Dec): header 60, status line 22 + view buttons 62, and the
 // tool's own "Still" button at the bottom left of its 3D view (58). phoneHead: the header on phones (56).
+// views: a chapter can offer more than one tool (a row of choices on its panel); the first is the one it opens on.
 export const MOMENTS = [
-  { id: 'pool', beat: 'garden', in: [0.336, 0.354], out: [0.432, 0.447], name: 'Garden & pool studio',
-    path: '/nz-planting-studio/garden-pool/?view=pool', poster: 'pool', crop: [60, 84, 0, 58], phoneHead: 56 },
+  { id: 'pool', beat: 'garden', in: [0.336, 0.354], out: [0.432, 0.447], views: [
+    { label: 'Pool', name: 'Garden & pool studio', path: '/nz-planting-studio/garden-pool/?view=pool', poster: 'pool', crop: [60, 84, 0, 58], phoneHead: 56 }] },
 ];
 
 export function createToolMoments({ live = true, reduced = false, gl = true, version = '' } = {}) {
@@ -53,9 +54,10 @@ export function createToolMoments({ live = true, reduced = false, gl = true, ver
   strip.querySelector('.tm-back').addEventListener('click', () => stopTrying());
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && trying) stopTrying(); });
 
-  // ---- each chapter: its words get a panel and the two buttons
+  // ---- each chapter: its words get a panel and the two buttons (and a row of choices where it offers more than one tool)
+  const select = (m, i) => { m.sel = i; Object.assign(m, m.views[i]); m.url = LAB + m.path; if (m.openA) m.openA.href = m.url; };
   for (const m of list) {
-    m.url = LAB + m.path;
+    select(m, 0);
     m.el.classList.add('tm-chapter');
     // the two buttons are in the chapter's markup (index.html); made here if a chapter has none
     let acts = m.el.querySelector('.tm-acts');
@@ -64,21 +66,30 @@ export function createToolMoments({ live = true, reduced = false, gl = true, ver
       acts.innerHTML = '<button type="button" class="tm-try">Try it here</button><a class="tm-open">Open full screen</a>';
     }
     const tryB = acts.querySelector('.tm-try'), open = acts.querySelector('.tm-open');
-    open.href = m.url;
+    m.openA = open; open.href = m.url;
     if (!gl) tryB.hidden = true;
     tryB.addEventListener('click', () => tryIt(m));
+    if (m.views.length > 1) {
+      const pick = document.createElement('p'); pick.className = 'tm-pick'; pick.setAttribute('role', 'group'); pick.setAttribute('aria-label', 'Choose a configurator');
+      m.views.forEach((v, i) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = v.label; b.setAttribute('aria-pressed', String(i === 0));
+        b.addEventListener('click', () => switchView(m, i, pick));
+        pick.appendChild(b);
+      });
+      acts.before(pick);
+    }
     m.k = 0; m.frame = null; m.ready = false; m.parked = true; m.wanted = false;
   }
 
   let cur = null, trying = false, coverK = 0, lastP = -1;
   const posterSrc = (m, tall) => `/showcase/tool-posters/${m.poster}-${tall ? 'tall' : 'wide'}.webp?v=${version}`;
   function showPoster(m) {
-    if (img.dataset.m === m.id) return;
-    img.dataset.m = m.id; srcTall.srcset = posterSrc(m, true); img.src = posterSrc(m, false);
+    if (img.dataset.m === m.poster) return;
+    img.dataset.m = m.poster; srcTall.srcset = posterSrc(m, true); img.src = posterSrc(m, false);
   }
   const prefetched = new Set();
   function prefetch(m) {
-    if (prefetched.has(m.id)) return; prefetched.add(m.id);
+    if (prefetched.has(m.poster)) return; prefetched.add(m.poster);
     // the posters first (they must be sharp the moment the frame comes in), then the tool's page into the cache
     for (const tall of [false, true]) { const im = new Image(); im.decoding = 'async'; im.src = posterSrc(m, tall); }
     if (!phone() && gl) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = m.url; document.head.appendChild(l); }
@@ -94,7 +105,7 @@ export function createToolMoments({ live = true, reduced = false, gl = true, ver
     f.style.setProperty('--ch', m.phoneHead + 'px');
     m.ready = false; m.parked = false;
     let done = false;
-    const go = () => { if (done) return; done = true; m.ready = true; sync(); };
+    const go = () => { if (done || m.frame !== f) return; done = true; m.ready = true; sync(); };
     // the tools announce nothing yet, so give the 3D time to build and draw its first frames after the page has loaded
     // (Astra could post {type: 'assembl-tool-ready'} to the parent on the first live frame; it is listened for below)
     f.addEventListener('load', () => setTimeout(go, phone() ? 2600 : 2000));
@@ -106,6 +117,19 @@ export function createToolMoments({ live = true, reduced = false, gl = true, ver
     if (e.origin !== LAB || !e.data || e.data.type !== 'assembl-tool-ready') return;
     for (const m of list) if (m.frame && e.source === m.frame.contentWindow && m.onReady) m.onReady();
   });
+  // another tool in the same chapter: the poster changes at once, the live tool reloads behind it
+  function switchView(m, i, pick) {
+    if (m.sel === i) return;
+    for (const [j, b] of [...pick.children].entries()) b.setAttribute('aria-pressed', String(j === i));
+    const wasTrying = trying && cur === m;
+    unload(m); select(m, i);
+    if (cur === m) {
+      showPoster(m); prefetch(m);
+      if (coverK >= 0.999 && (m.wanted || (animate && !phone() && gl))) { mount(m); park(m, false); }
+      if (wasTrying) tryIt(m);
+    }
+    sync();
+  }
   function park(m, on) { if (!m.frame || m.parked === on) return; m.parked = on; m.frame.classList.toggle('parked', on); }
   function unload(m) { if (!m.frame) return; m.frame.src = 'about:blank'; m.frame.remove(); m.frame = null; m.ready = false; m.parked = true; }
 
@@ -155,8 +179,9 @@ export function createToolMoments({ live = true, reduced = false, gl = true, ver
       m.el.classList.toggle('tm-up', k > 0.6);
       if (p > m.in[0] - 0.09 && p < m.out[1] + 0.02) prefetch(m);
       if (k > bestK) { bestK = k; best = m; }
-      // far from its chapter: let it go (frees the tool's GPU memory); near: keep it parked for a quick return
-      if (m.frame && (p < m.in[0] - 0.06 || p > m.out[1] + 0.06) && !(trying && cur === m)) unload(m);
+      // once the card has closed and the visitor has moved on, the tool is removed (frees its GPU memory); just past
+      // the card it stays parked (stopped) for a quick return
+      if (m.frame && (p < m.in[0] - 0.025 || p > m.out[1] + 0.025) && !(trying && cur === m)) unload(m);
     }
     if (best !== cur) { if (trying) stopTrying(); if (cur) park(cur, true); cur = best; }
     if (cur) showPoster(cur);
