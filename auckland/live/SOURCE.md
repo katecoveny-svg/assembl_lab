@@ -119,3 +119,9 @@ Contains Auckland Transport data, [CC BY 4.0](https://creativecommons.org/licens
   terms require. Close-ups now use only the LINZ / Auckland Council layers above.
 - **Google logo:** `img/google-maps-logo.svg` is Google's own "Google Maps logo with light outline" from the Map Tiles
   attribution assets zip, unaltered, shown at 18 px with the required clear space only while Google tiles are drawn.
+
+### Harbour Tour launch
+
+The route from Waitematā Harbour to the skyline and Ferry Building uses the existing open-data city and existing camera viewpoints. It is a designed camera tour, not a scheduled ferry journey. It is optional and cancellable, and reduces to the waterfront still camera when reduced-motion is requested. If 3D cannot start, the list uses the licensed Auckland Council waterfront aerial above, not a static export of Google tiles; the image is visibly credited. Google 3D is opt-in, subject to the existing Google attribution and caching restrictions.
+
+AT positions normally refresh after 15 seconds. Unsuccessful checks back off to 30 seconds, then 60 seconds and 120 seconds, with no position polling while the tab is hidden. Unreachable proxy endpoints do not establish whether AT itself is down. The product distinguishes fresh fixes, last received fixes, the dated saved AT example, and absence of fixes. Tile scenery and the status of the transit feeds are separate.
