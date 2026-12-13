@@ -146,7 +146,8 @@ if(summer){
   const {loadFruit}=await import('./summer-food.mjs')
   await Promise.race([Promise.allSettled([warmLight(),loadFruit()]),new Promise(resolve=>setTimeout(resolve,3500))])
 }
-await run({credit,initial:opening,draw:createHouse(),panel,views:order,measures,cta:summer?'Configure terrace':'Edit house',tabs:summer?['Summer','House','Finishes','Light','Site','Specify','Costs']:incomingSite.point?['Site','House','Finishes','Specify','Light','Costs']:query.get('study')==='lighting'?['Light','Specify','House','Finishes','Site','Costs']:query.has('pendant')||query.has('mixer')||query.has('board')?['Specify','House','Finishes','Light','Site','Costs']:['House','Finishes','Specify','Light','Site','Costs']})
+const rooms=['Threshold','Living','Loft','Kitchen','Inside','Outlook']
+await run({credit,initial:opening,draw:createHouse(),panel,views:order,measures,crossfade:true,look:label=>rooms.includes(label),cta:summer?'Configure terrace':'Edit house',tabs:summer?['Summer','House','Finishes','Light','Site','Specify','Costs']:incomingSite.point?['Site','House','Finishes','Specify','Light','Costs']:query.get('study')==='lighting'?['Light','Specify','House','Finishes','Site','Costs']:query.has('pendant')||query.has('mixer')||query.has('board')?['Specify','House','Finishes','Light','Site','Costs']:['House','Finishes','Specify','Light','Site','Costs']})
 
 if(summer&&document.getElementById('toggle').disabled)mountSummerFallback(opening().time)
 if(summer&&!document.getElementById('toggle').disabled){

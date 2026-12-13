@@ -41,8 +41,18 @@ export function stage(canvas,design){
     mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),q.sub(p).normalize())
     return mesh
   }
-  let active=design.views[0],state,dirty=true,ready=false,animate,positions
+  let active=design.views[0],state,dirty=true,ready=false,animate,positions,guard,look=false
   const kit={scene,camera,renderer,root,sun,ambient,sky,finish,add,box,rod,invalidate:()=>{dirty=true}}
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+  // Optional soft crossfade between saved views: the camera jumps while a
+  // still of the previous frame fades out, so it never travels through walls.
+  const veil=design.crossfade?document.createElement('canvas'):null
+  let fading=false,fadeStart=null,baseFov=48
+  if(veil){
+    veil.setAttribute('aria-hidden','true')
+    veil.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;visibility:hidden'
+    canvas.after(veil)
+  }
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight
     renderer.setSize(w,h,false)
@@ -57,12 +67,31 @@ export function stage(canvas,design){
   controls.addEventListener('change',()=>dirty=true)
   function view(label){
     if(ready)stopped=true
+    if(ready&&veil&&!reduce.matches&&canvas.width&&canvas.height){
+      veil.width=canvas.width
+      veil.height=canvas.height
+      veil.getContext('2d').drawImage(canvas,0,0)
+      veil.style.opacity='1'
+      veil.style.visibility='visible'
+      fading=true
+      fadeStart=null
+    }
     active=label
     const [eye,at,fov]=positions(label,camera.aspect)
     camera.position.set(...eye)
-    camera.fov=fov
+    camera.fov=baseFov=fov
     camera.updateProjectionMatrix()
-    controls.target.set(...at)
+    // Room views turn the head in place instead of orbiting a point a metre
+    // or two away, so dragging never swings the camera through a wall or roof.
+    look=!!design.look?.(label)
+    if(look){
+      const ahead=new T.Vector3(...at).sub(camera.position).normalize()
+      controls.target.copy(camera.position).addScaledVector(ahead,.02)
+      Object.assign(controls,{minDistance:.02,maxDistance:.02,minPolarAngle:Math.PI*.16,maxPolarAngle:Math.PI*.84,enableZoom:false,enablePan:false,rotateSpeed:-.38})
+    }else{
+      controls.target.set(...at)
+      Object.assign(controls,{minDistance:.45,maxDistance:42,minPolarAngle:0,maxPolarAngle:Math.PI*.496,enableZoom:true,enablePan:true,rotateSpeed:1})
+    }
     controls.update()
     dirty=true
   }
@@ -83,18 +112,29 @@ export function stage(canvas,design){
     state=next
     const output=design.draw(state,kit)
     positions=output.positions
+    guard=output.guard
     animate=output.animate
     renderer.shadowMap.needsUpdate=true
     if(reset)view(active)
     dirty=true
   }
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   let last=-100,started=null,stopped=false
   const intro=new T.Vector3()
   controls.addEventListener('start',()=>stopped=true)
   function draw(t){
     if(!ready||document.hidden||design.preview?.paused)return
     const glide=!stopped&&!reduce.matches&&(design.preview||['Exterior','Outside'].includes(active))
+    if(fading){
+      if(fadeStart===null){fadeStart=t;dirty=true}
+      else{
+        const u=Math.min(1,(t-fadeStart)/460),e=u*u*(3-2*u)
+        veil.style.opacity=String(1-e)
+        camera.fov=baseFov*(1+.035*(1-e))
+        camera.updateProjectionMatrix()
+        dirty=true
+        if(u===1){fading=false;veil.style.visibility='hidden'}
+      }
+    }
     if(!dirty&&(!animate&&!glide||reduce.matches||t-last<(design.preview?40:33)))return
     if(glide){
       if(started===null){started=t||performance.now();intro.copy(camera.position).sub(controls.target)}
@@ -104,6 +144,9 @@ export function stage(canvas,design){
       camera.lookAt(controls.target)
       if(!design.preview&&u===1)stopped=true
     }
+    // Outside views keep the eye clear of the building shell when orbiting,
+    // zooming or using the keys; the design supplies the solid volume.
+    if(guard&&!look)guard(camera.position,controls.target)
     if(animate)animate(reduce.matches?0:t/1000,dirty)
     renderer.render(scene,camera)
     last=t
