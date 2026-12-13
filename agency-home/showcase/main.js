@@ -3,10 +3,10 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261213r52';
-import { createToolMoments } from './world/tool-embed.js?v=20261213r52';   // [tools] Astra's live studios at their chapters
+import { followScroll, cameraTiming, BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261214r54';
+import { createToolMoments } from './world/tool-embed.js?v=20261214r54';   // [tools] Astra's live studios at their chapters
 
-const V = '20261213r52';
+const V = '20261214r54';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -150,7 +150,10 @@ function kinDOM(c, p) {
   part(c.k, 0.1); part(c.say, 0.45); part(c.build, 0.55); c.tools.forEach((el) => part(el, 0.65));
   return c.side === 'center' ? vis * 0.35 : vis;
 }
+let previousProgress = -1, previousHeight = 0, previousWidth = 0;
 function updateDOM(p) {
+  if (p === previousProgress && innerHeight === previousHeight && innerWidth === previousWidth) return;
+  previousProgress = p; previousHeight = innerHeight; previousWidth = innerWidth;
   let sh = 0;
   for (const c of panels) { if (!c.el) continue; sh = Math.max(sh, c.id === 'cave' ? heroDOM(c, p) : kinDOM(c, p)); }
   scrim.style.opacity = sh.toFixed(3);
@@ -406,7 +409,8 @@ async function boot() {
     // a longer lens in the cave (50 / 64): the grotto reads at its real size instead of stretching at the edges
     for (const [p, pos, look] of caveKeys(P ? 0.36 : 0.2)) keys.push({ p, pos, look, fov: P ? 64 : 50 });
     for (const [p, pos, look, fl, fp, por] of OUT_KEYS) keys.push({ p, pos: new THREE.Vector3(...(P && por ? por[0] : pos)), look: new THREE.Vector3(...(P && por ? por[1] : look)), fov: P ? fp : fl });
-    return { P, keys, pos: new THREE.CatmullRomCurve3(keys.map((k) => k.pos), false, 'centripetal'), look: new THREE.CatmullRomCurve3(keys.map((k) => k.look), false, 'centripetal') };
+    return { P, keys, positionAt: cameraTiming(keys, 'pos'), targetAt: cameraTiming(keys, 'look'),
+      pos: new THREE.CatmullRomCurve3(keys.map((k) => k.pos), false, 'centripetal'), look: new THREE.CatmullRomCurve3(keys.map((k) => k.look), false, 'centripetal') };
   }
   buildPath();
   const pose = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 58 }, gardenLookP = new THREE.Vector3(-4.6, 0.5, 15.0);
@@ -415,8 +419,8 @@ async function boot() {
     let idx = n - 1;
     if (p <= K[0].p) idx = 0;
     else for (let i = 1; i < n; i++) if (p <= K[i].p) { idx = i - 1 + (p - K[i - 1].p) / (K[i].p - K[i - 1].p); break; }
-    const u = idx / (n - 1);
-    path.pos.getPoint(u, out.pos); path.look.getPoint(u, out.look);
+    path.pos.getPoint(path.positionAt(idx), out.pos);
+    path.look.getPoint(path.targetAt(idx), out.look);
     if (P) { const bw = sm(ramp(p, 0.14, 0.17)) * (1 - sm(ramp(p, 0.29, 0.325))); if (bw > 0) { out.pos.x -= 2.6 * bw; out.look.x -= 7.5 * bw; } }
     if (P) { const gp = sm(ramp(p, 0.335, 0.37)) * (1 - sm(ramp(p, 0.41, 0.44))); if (gp > 0) out.look.lerp(gardenLookP, gp * 0.6); }
     const i0 = Math.floor(idx), f = sm(idx - i0), i1 = Math.min(n - 1, i0 + 1);
@@ -768,8 +772,8 @@ async function boot() {
       for (let i = 0; i < list.length;) {
         await slot();
         // time allowed after this frame: generous when the page is idle or a group is overdue, small under a moving
-        // finger (a little more in the cave, where frames are cheap). One material is the smallest piece there is.
-        const tS = performance.now(), T = CAPTURE ? 80 : warmWant ? 28 : calm() ? 22 : ys < 0.12 * trackMax() ? 12 : 8;
+        // finger. A single material can still exceed the budget.
+        const tS = performance.now(), T = CAPTURE ? 80 : calm() ? (warmWant ? 22 : 16) : (warmWant ? 6 : 4);
         let ms = 0;
         do {
           // only this slice drawable, its shaders built, everything put back before the next frame
@@ -1004,16 +1008,25 @@ async function boot() {
     if (!firstFrame) { firstFrame = true; window.__showcaseFirstFrameT = performance.now(); requestAnimationFrame(() => document.documentElement.classList.add('live')); }
   }
 
-  let queued = false; const perf = { n: 0, t: 0, good: 0 };
+  let queued = false, resting = false; const perf = { n: 0, t: 0, good: 0 };
   function setDpr(v) { if (v === dpr) return; dpr = v; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); stats.dpr = dpr; }
   function tick(now) {
     queued = false;
-    if (TOOLS.paused) {   // [tools] while a live tool covers the screen the journey rests: words only, no draw, no resolution steps
-      lastT = now; perf.n = 0; perf.t = 0;
-      ys += (scrollY - ys) * 0.25; if (Math.abs(scrollY - ys) < 0.4) ys = scrollY;
-      updateDOM(clamp(ys / trackMax())); if (!CAPTURE && !document.hidden) request(); return;
+    const raw = resting ? 1000 / 60 : now - lastT;
+    const dt = Math.min(0.1, Math.max(0.001, raw / 1000));
+    lastT = now; resting = false;
+    const target = scrollY;
+    ys = reduced || CAPTURE ? target : followScroll(ys, target, dt);
+    const p = clamp(ys / trackMax());
+    // Decide ownership using this frame. Resume drawing on the very first
+    // uncovered frame, including on a fast reversal through a chapter.
+    updateDOM(p);
+    if (TOOLS.paused && firstFrame) {
+      perf.n = 0; perf.t = 0;
+      resting = ys === target;
+      if (!CAPTURE && !document.hidden && !resting) request();
+      return;
     }
-    const raw = now - lastT, dt = Math.min(0.1, Math.max(0.001, raw / 1000)); lastT = now;
     if (raw > 100) { PERF.stalls++; PERF.worstStall = Math.max(PERF.worstStall, Math.round(raw)); }
     PERF.frames.push([now, raw]); while (PERF.frames.length && PERF.frames[0][0] < now - 2000) PERF.frames.shift();
     // sustained slow frames step the drawing resolution down a notch; frames that overlap a long task or a stall
@@ -1034,16 +1047,24 @@ async function boot() {
       if (moving && !S.on) { S.on = true; S.worst = 0; S.n = 0; S.t = 0; S.prog0 = PERF.sightPrograms; }
       else if (moving) { S.worst = Math.max(S.worst, raw); S.n++; S.t += raw; }
       else if (S.on) { S.on = false; if (S.n > 2) S.last = { worstMs: Math.round(S.worst), avgMs: Math.round(S.t / S.n * 10) / 10, frames: S.n, programs: PERF.sightPrograms - S.prog0 }; } }
-    const target = scrollY;
-    ys = reduced || CAPTURE ? target : ys + (target - ys) * (1 - Math.exp(-20 * dt));
-    if (Math.abs(target - ys) < 0.4) ys = target;
-    const p = clamp(ys / trackMax());
-    updateDOM(p);
     render(p, dt);
     if (!CAPTURE && !document.hidden) request();
   }
   function request() { if (!queued && !CAPTURE) { queued = true; requestAnimationFrame(tick); } }
-  addEventListener('resize', () => { if (!revealed) return; renderer.setSize(innerWidth, innerHeight, false); buildPath(); request(); });
+  // Mobile browser chrome changes height many times during one swipe.
+  // Resize the buffer once after it settles, rebuilding the path only on rotation.
+  let resizeTimer;
+  addEventListener('resize', () => {
+    if (!revealed) return;
+    clearTimeout(resizeTimer);
+    const resize = () => {
+      renderer.setSize(innerWidth, innerHeight, false);
+      if (pathCache.P !== portrait()) buildPath();
+      request();
+    };
+    if (coarse) resizeTimer = setTimeout(resize, 140);
+    else resize();
+  });
   addEventListener('scroll', () => { if (revealed) request(); }, { passive: true });
   document.addEventListener('visibilitychange', () => { if (revealed) request(); });
 

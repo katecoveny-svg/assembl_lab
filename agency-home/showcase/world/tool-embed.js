@@ -94,7 +94,18 @@ export function createToolMoments({ live = true, reduced = false, gl = true, ver
     m.k = 0; m.frame = null; m.ready = false; m.parked = true; m.wanted = false;
   }
 
-  let cur = null, trying = false, coverK = 0, lastP = -1;
+  let cur = null, trying = false, coverK = 0, lastP = -1, settleTimer;
+  // Pass through a chapter without compiling a new WebGL world mid-swipe.
+  // A deliberate selection or Try it here still starts immediately.
+  function afterScroll(m) {
+    if (m.frame) { park(m, false); return; }
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => {
+      if (cur === m && coverK >= 0.999 && !document.hidden && !phone()) {
+        mount(m); sync();
+      }
+    }, 220);
+  }
   const posterSrc = (m, tall) => `/showcase/tool-posters/${m.poster}-${tall ? 'tall' : 'wide'}.webp?v=${version}`;
   function showPoster(m) {
     if (img.dataset.m === m.poster) return;
@@ -149,19 +160,21 @@ export function createToolMoments({ live = true, reduced = false, gl = true, ver
 
   function tryIt(m) {
     if (!m || !gl) return;
-    if (cur !== m) return;   // only the chapter on screen
+    if (cur !== m || coverK < 0.999) return;
     trying = true; m.wanted = true;
     mount(m); park(m, false);
-    doc.classList.add('tm-trying');
+    doc.classList.add('tm-trying'); layer.removeAttribute('aria-hidden');
     strip.querySelector('.tm-name').textContent = m.name;
     strip.querySelector('.tm-full').href = m.url;
-    if (m.frame) { m.frame.inert = false; setTimeout(() => { try { m.frame.focus(); } catch { /* */ } }, 50); }
+    m.frame.inert = false; strip.querySelector('.tm-back').focus({preventScroll:true});
     sync();
   }
   function stopTrying() {
     if (!trying) return;
     trying = false; doc.classList.remove('tm-trying');
     if (cur && cur.frame) cur.frame.inert = true;
+    if (cur && coverK >= 0.999) cur.el.querySelector('.tm-try').focus({preventScroll:true});
+    layer.setAttribute('aria-hidden', 'true');
     sync();
   }
 
@@ -184,13 +197,14 @@ export function createToolMoments({ live = true, reduced = false, gl = true, ver
   }
 
   function update(p) {
-    if (p === lastP) return; lastP = p;
+    if (p === lastP) return; lastP = p; clearTimeout(settleTimer);
     let best = null, bestK = 0;
     for (const m of list) {
       const k = sm(ramp(p, m.in[0], m.in[1])) * (1 - sm(ramp(p, m.out[0], m.out[1])));
       m.k = k;
       m.el.style.setProperty('--tk', (animate ? k : (k > 0.5 ? 1 : 0)).toFixed(3));
-      m.el.classList.toggle('tm-up', k > 0.6);
+      m.el.classList.toggle('tm-up', k >= 0.999);
+      m.el.querySelector('.tm-try').disabled = k < 0.999;
       if (p > m.in[0] - 0.09 && p < m.out[1] + 0.02) prefetch(m);
       if (k > bestK) { bestK = k; best = m; }
       // once the card has closed and the visitor has moved on, the tool is removed (frees its GPU memory); just past
@@ -203,7 +217,8 @@ export function createToolMoments({ live = true, reduced = false, gl = true, ver
     if (cur) {
       const full = bestK >= 0.999;
       // live on wide screens without reduced motion; on phones and with reduced motion only after "Try it here"
-      if (full && (cur.wanted || (animate && !phone() && gl))) { mount(cur); park(cur, false); }
+      if (full && cur.wanted) { mount(cur); park(cur, false); }
+      else if (full && animate && !phone() && gl) afterScroll(cur);
       if (!full) { if (trying) stopTrying(); park(cur, true); }
     }
     sync();

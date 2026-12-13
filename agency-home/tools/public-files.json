@@ -403,6 +403,7 @@
     "showcase/world/interior.js": "agency-home/showcase/world/interior.js",
     "showcase/world/fire.js": "agency-home/showcase/world/fire.js",
     "architecture/house/src/interior.mjs": "architecture/house/src/interior.mjs",
+    "architecture/house/src/platform.mjs": "architecture/house/src/platform.mjs",
     "architecture/house/src/bentwood.mjs": "architecture/house/src/bentwood.mjs",
     "shared/garden/random.mjs": "shared/garden/random.mjs",
     "showcase/world/stub-rectarea.js": "agency-home/showcase/world/stub-rectarea.js",

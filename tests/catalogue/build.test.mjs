@@ -110,9 +110,12 @@ test('build: tools.json, stills and the static list', { skip: !canEncode && 'no 
     assert.ok(!html.includes('-->old<!--'), 'the library page replaced the old one');
     const index = readFileSync(join(dir, 'catalogue', 'index.html'), 'utf8');
     // No yacht in this fixture: the single feature must fall back to the first entry.
-    assert.deepEqual([...html.matchAll(/class="lab-cover__go" href="([^"]+)"/g)].map(m => m[1]), [kettle.url]);
+    assert.deepEqual([...html.matchAll(/class="studio-link" href="([^"]+)"/g)].map(m => m[1]), [kettle.url]);
     assert.doesNotMatch(index, /class="lab-cover"/);
-    for (const page of [html, index]) {
+    assert.doesNotMatch(html, /data-row/);
+    assert.match(html, /href="\/catalogue\/">All tools/);
+    {
+      const page = index;
       const links = [...page.matchAll(/class="lib-row__name"><a href="([^"]+)"/g)].map(m => m[1]);
       assert.deepEqual(links, data.tools.map(t => t.url), 'one card per listed tool, in order');
       assert.match(page, /data-count[^>]*>5 tools<\/p>/);
@@ -138,6 +141,6 @@ test('the committed list: relative urls, real stills, no excluded pages', () => 
     assert.ok(!t.url.startsWith('/agency-home/'));
     assert.ok(t.poster && existsSync(join(ROOT, t.poster)), `poster exists: ${t.poster}`);
   }
-  const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
-  for (const t of data.tools) assert.ok(html.includes(`href="${t.url}"`), `home links ${t.url} without script`);
+  const html = readFileSync(join(ROOT, 'catalogue', 'index.html'), 'utf8');
+  for (const t of data.tools) assert.ok(html.includes(`href="${t.url}"`), `catalogue links ${t.url} without script`);
 });
