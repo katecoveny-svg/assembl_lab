@@ -152,7 +152,7 @@ export function createHouse(){
         #include <colorspace_fragment>`:
         afternoon?`
         float skyLum=dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722));
-        vec3 calm=mix(vec3(skyLum),gl_FragColor.rgb,.56);
+        vec3 calm=mix(vec3(skyLum),gl_FragColor.rgb,.44);
         calm=mix(calm,vec3(skyLum)*vec3(1.05,1.,.92),(1.-smoothstep(0.,.4,n.y))*.5);
         gl_FragColor.rgb=calm*vec3(.98,.97,.95);
         #include <colorspace_fragment>`:
