@@ -20,6 +20,8 @@
   #viewport,#views{grid-column:1/-1}
   #loading{align-self:center;padding-top:0}
 }
+/* The sticky controls button keeps a paper margin so scrolled notes never peek above or beside it. */
+.open #toggle{box-shadow:0 -16px 0 12px var(--paper,#fffdfb),0 0 0 10px var(--paper,#fffdfb)}
 @media(max-width:800px){
   #tent-site{padding:0 9px}
   #tent-site a{font-size:12px;line-height:2.25}
