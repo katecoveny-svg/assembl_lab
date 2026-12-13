@@ -1,3 +1,4 @@
+import {fitOut} from './fittings.mjs'
 import {veneer,cabinContact} from './finishes.mjs'
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
@@ -7,7 +8,7 @@ import {saloonFurniture} from './saloon.mjs'
 import {bayOfIslands} from './bay.mjs'
 import {waitemataHarbour} from './waitemata.mjs'
 
-export const views=['Exterior','Bow','Stern','Above','Saloon','Helm','Harbour']
+export const views=['Exterior','Bow','Stern','Above','Saloon','Helm','Harbour','Platform','Foredeck']
 const colours={'Kauri bronze':0x967255,'Deep jade':0x095351,'Pacific pearl':0xd7e3e5,Titanium:0x78868d,Midnight:0x132434,Champagne:0xf6c587,Porcelain:0xf8f6ef,'Harbour blue':0x1c415b,Graphite:0x394451,'Sea mist':0x90b7b3,Ink:0x142336,Silver:0xbec6cc,Copper:0xad6233}
 const vec=p=>new T.Vector3(...p)
 
@@ -124,7 +125,33 @@ export function createYacht(){
       g.fillStyle='#a6e4ea';g.font='500 25px monospace'
       g.fillText(chart?s.location.toUpperCase()+'   /   CONCEPT CHART':'TWIN DRIVE    /    SYSTEMS',34,42)
       g.fillText('DEMO',914,42)
-      if(chart){
+      if(!chart&&s.sounder&&s.sounder!=='Engines'){
+        g.fillStyle='#081820';g.fillRect(0,0,880,62)
+        g.fillStyle='#caede9';g.fillText(s.sounder.toUpperCase()+'    /    SIMULATION',34,42)
+        if(s.sounder==='Energy'){
+          for(const [i,label] of ['HOUSE   82%','DRIVE   95%','SOLAR   1.8 kW','SHORE   OFF'].entries()){
+            g.fillStyle='#e0f2fa';g.fillText(label,53,135+i*96)
+            g.fillStyle='#223c45';g.fillRect(315,110+i*96,628,29)
+            g.fillStyle=i===2?'#ffd082':'#5eddc8';g.fillRect(315,110+i*96,[515,597,232,0][i],29)
+          }
+        }else if(s.sounder==='Radar'){
+          g.strokeStyle='#437c6f';g.lineWidth=2
+          for(let i=1;i<=5;i++){g.beginPath();g.arc(507,277,42*i,0,Math.PI*2);g.stroke()}
+          for(let i=0;i<40;i++){g.fillStyle='#7ef6a6';g.fillRect(506+122*Math.sin(i*.11),285+147*Math.cos(i*.21),5,4)}
+          g.fillStyle='#52e8a442';g.beginPath();g.moveTo(507,277);g.arc(507,277,209,-1.32,-.72);g.fill()
+          g.fillStyle='#c2eee5';g.fillText('RANGE  1 NM',48,113)
+        }else{
+          for(let x=0;x<1024;x++){
+            const y=361+43*Math.sin(.011*x)+14*Math.cos(.021*x)+8*Math.sin(2*x)
+            g.fillStyle='#e68053';g.fillRect(x,y,1,512-y)
+            g.fillStyle='#ffcc5d';g.fillRect(x,y-12,1,14)
+            g.fillStyle='#1b4255';g.fillRect(x,72,1,y-84)
+          }
+          g.strokeStyle='#7ef3f1';g.lineWidth=4
+          for(let i=1;i<=11;i++){g.beginPath();g.arc(i*86,235+80*Math.cos(i*19.2),24,4,5.45);g.stroke()}
+          g.fillStyle='#fff';g.font='48px sans-serif';g.fillText('12.6 m',34,140)
+        }
+      }else if(chart){
         g.fillStyle='#163949';g.fillRect(0,63,1024,449)
         for(let j=0;j<2;j++){
           g.save()
@@ -159,8 +186,9 @@ export function createYacht(){
       const face=new T.MeshBasicMaterial({map,toneMapped:false})
       face.userData.ownsMap=true
       const slope=.91
-      soft(2.52,2.741,z,.506,.095,.966,carbon,.046).rotation.z=slope
-      const display=add(new T.PlaneGeometry(.884,.442),face,2.479,2.773,z)
+      const wide=s.drive==='Panoramic'
+      if(!wide||chart)soft(2.52,2.741,wide?0:z,.506,.095,wide?2.01:.966,carbon,.046).rotation.z=slope
+      const display=add(new T.PlaneGeometry(wide?.99:.884,.442),face,2.479,2.773,z)
       display.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(0,0,1),new T.Vector3(Math.cos(slope),Math.sin(slope),0),new T.Vector3(-Math.sin(slope),Math.cos(slope),0)))
       display.castShadow=false
     }
@@ -308,6 +336,7 @@ export function createYacht(){
     soft(stern-.052,1.106,0,.04,.014,2.74,warmLine)
     soft(stern+1.31,1.346,0,2.48,.42,3.13,carbon,.16)
     for(let j=-1;j<=1;j++){
+      if(j===0&&s.accessory&&s.accessory!=='None')continue
       soft(stern+1.32,1.63,j*1.001,2.34,.216,.988,cloth,.093)
       for(const side of [-1,1]){
         const z=j*1.001+side*.472
@@ -497,12 +526,19 @@ export function createYacht(){
     }
     if(s.location==='Waitematā')waitemataHarbour(add,night,warm)
     else bayOfIslands(add,night,warm)
+    fitOut(s,{add,soft,line,rod,chrome,ink,white,carbon,teak,stripe,stern,B,L,station})
     const animate=sea(camera,root,s.sea,s.light)
     return {animate,positions(label,aspect){
       const zoom=Math.max(1,1.56/aspect),k=L/20.4
       const q=zoom*k
       const phone=aspect<1
       switch(label){
+        case 'Platform':{
+          const cx=stern-.75-(s.extension||0)/2
+          const reach=Math.max(6.5,6.1/aspect)
+          return [[cx-.025,reach,.001],[cx,.53,0],50]
+        }
+        case 'Foredeck':return [[L*.5+2.15,4.52,1.62],[L*.465,1.89,0],phone?61:46]
         case 'Bow':return [[L*.65,3.45,1.15],[1,2.26,0],phone?69:50]
         case 'Stern':return [[stern-7.75*zoom,4.26*zoom,4.2],[stern+3,2,0],49]
         case 'Above':return phone?[[-1,25*k,0],[0,0,0],57]:[[0,16*q,2],[0,0,0],54]

@@ -48,3 +48,20 @@ test('Bay relief is complete with open water around the scene origin',()=>{
   assert.equal(k,n*n)
   assert.equal(land,25881)
 })
+import {craft,space,items} from './src/equipment.mjs'
+test('central stern envelope subtracts both margins and stair runs',()=>{
+  const [rib,ski]=Object.keys(craft)
+  const s={...initial(),cargo:rib}
+  assert.equal(space(s).end,-380)
+  assert.equal(space({...s,extension:.38}).ok,true)
+  assert.equal(space({...s,cargo:ski}).end,-10)
+  assert.equal(space({...s,cargo:ski}).side,-56)
+  assert.equal(space({...s,width:5.6,extension:.01,cargo:ski}).ok,true)
+  assert.equal(space({...s,cargo:'Custom envelope',customLength:5,extension:.9}).ok,false)
+})
+test('selected equipment appears once and clear options leave no cost lines',()=>{
+  assert.deepEqual(items(initial()),[])
+  const lines=items({...initial(),windlass:'Maxwell',anchor:'Rocna',holders:'4',audio:'Premium',sounder:'Sonar'})
+  assert.equal(lines.length,5)
+  assert.equal(lines.find(l=>l[0]==='holders')[3],4)
+})
