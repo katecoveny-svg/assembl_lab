@@ -7,7 +7,7 @@ import {terrain} from './terrain.mjs'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {daylight,material,poolSurface,glazing,cacheMirror} from '../../../shared/garden/surface.mjs'
-import {nursery} from './specimens.mjs?v=coast-2'
+import {nursery} from './specimens.mjs?v=wind-1'
 import {outline,species} from './model.mjs'
 
 export function garden(canvas) {
@@ -166,12 +166,35 @@ export function garden(canvas) {
     return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3())
   }
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
-  let last=0
+  const gl=renderer.getContext()
+  let pending=null
+  let last=0,elapsed=0,previous=null,paused=false
+  const still=document.createElement('button')
+  still.id='still-motion'
+  still.textContent='Still'
+  function updateMotion(){
+    previous=null
+    still.hidden=reduce.matches
+    still.setAttribute('aria-pressed',String(paused))
+  }
+  still.onclick=()=>{paused=!paused;updateMotion()}
+  reduce.addEventListener('change',updateMotion)
+  document.addEventListener('visibilitychange',updateMotion)
+  updateMotion()
   function frame(t){
-    if(!ready||document.hidden||(!dirty&&(reduce.matches||t-last<65))) return
-    if(!reduce.matches){
-      water.material.uniforms.time.value=t*.00072
-      plants.wind.value=t*.001
+    if(!ready||document.hidden||(!dirty&&(paused||reduce.matches||t-last<65))) return
+    // Do not queue idle animation behind an unfinished frame. Never wait
+    // synchronously for the GPU, or hold up camera and editing changes.
+    if(pending){
+      if(!dirty&&gl.clientWaitSync(pending,0,0)===gl.TIMEOUT_EXPIRED)return
+      gl.deleteSync(pending)
+      pending=null
+    }
+    if(!paused&&!reduce.matches){
+      if(previous!==null)elapsed+=Math.min(.12,(t-previous)*.001)
+      previous=t
+      water.material.uniforms.time.value=elapsed*.72
+      plants.wind.value=elapsed
     }
     if(dirty){
       const floor=floorHeight(design,camera.position,controls.target)
@@ -179,6 +202,7 @@ export function garden(canvas) {
       water.userData.invalidate();pane.userData.invalidate()
     }
     renderer.render(scene,camera)
+    pending=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
     last=t
     dirty=false
   }
@@ -188,7 +212,9 @@ export function garden(canvas) {
     rebuild(s)
     await renderer.compileAsync(scene,camera)
     ready=true
-    frame(0)
+    frame(performance.now())
+    previous=null
+    canvas.parentNode.append(still)
     canvas.style.visibility='visible'
     renderer.setAnimationLoop(frame)
   }
