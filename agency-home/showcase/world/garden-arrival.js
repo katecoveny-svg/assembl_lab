@@ -9,8 +9,8 @@
 // HOST.ground / HOST.headY / HOST.groundColor in showcase/tools/derive-house.mjs) follows the same landform and colour.
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 import { floraVariants, FLORA } from './sandbox-flora.js?v=20261210st';
-import { makeRockGeometry } from './rocks.js?v=20261213r50';
-import { buildWaterfront } from './waterfront.js?v=20261213r50';
+import { makeRockGeometry } from './rocks.js?v=20261213r51';
+import { buildWaterfront } from './waterfront.js?v=20261213r51';
 const {
   Fn, float, vec2, vec3, positionWorld, positionLocal, normalWorld, cameraPosition, mix, max, clamp, smoothstep, exp, pow, abs,
   If, normalize, dot, sin, cos, select, mx_noise_float, mx_noise_vec3, mx_worley_noise_float, time, uv, attribute, transformNormalToView,
