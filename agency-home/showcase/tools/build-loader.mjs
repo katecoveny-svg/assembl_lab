@@ -1,13 +1,12 @@
-// Minify the homepage loader (tools/loader.src.js) into index.html between the loader markers.
-// usage: node agency-home/showcase/tools/build-loader.mjs [path to esbuild]
-import { readFileSync, writeFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-const here = dirname(fileURLToPath(import.meta.url)), idx = resolve(here, '../index.html');
-const esb = process.argv[2] || 'esbuild';
-const min = execFileSync(esb, [resolve(here, 'loader.src.js'), '--minify', '--target=es2017', '--log-level=warning'], { encoding: 'utf8' }).trim();
-const html = readFileSync(idx, 'utf8'), a = html.indexOf('<!-- loader:begin -->'), b = html.indexOf('<!-- loader:end -->');
-if (a < 0 || b < a) throw new Error('loader markers not found in index.html');
-writeFileSync(idx, html.slice(0, a) + '<!-- loader:begin -->\n    <script>' + min + '</script>\n    ' + html.slice(b));
-console.log(`loader: ${min.length} bytes minified`);
+// Kept as a validation entry point for existing build commands.
+import {readFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
+
+const source = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8')
+const html = source('index.html'), css = source('showcase.css')
+assert.doesNotMatch(html, /loader:begin|id="ld"|classList.add\('loading'/)
+assert.doesNotMatch(css, /html\.loading|\.ld-done/)
+assert.match(html, /stills\/cave-tall\.webp/)
+assert.match(html, /stills\/cave-wide\.webp/)
+assert.match(html, /class="title"/)
+console.log('Homepage poster and title present without a blocking loader')

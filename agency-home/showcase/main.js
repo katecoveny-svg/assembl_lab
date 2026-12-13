@@ -25,9 +25,6 @@ const phoneUI = () => innerWidth <= 760;
 const LOW = QS.get('quality') === 'low' || (QS.get('quality') !== 'high' && coarse && Math.min(screen.width, screen.height) < 820);
 const hasGL = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
 const LIVE = hasGL && !reduced && !QS.has('stills');
-// the loader (index.html .ld, tools/loader.src.js, showcase.css): the lights assemble the word while the world is built
-// and every shader is compiled; this script only feeds it real progress and starts the finish and the hand-over
-if (LIVE) document.documentElement.classList.add('loading'); else document.documentElement.classList.remove('loading');
 const track = $('track');
 // longest main-thread tasks (Long Tasks API), kept for the checks: window.__showcaseLong
 const LONG = (window.__showcaseLong = []);
@@ -35,56 +32,19 @@ try { new PerformanceObserver((l) => { for (const e of l.getEntries()) LONG.push
 const trackMax = () => Math.max(1, track.offsetHeight - innerHeight);
 
 // ---------------------------------------------------------------- the words, rail, labels (live or stills)
-// Split the title into letters (they assemble in with CSS) and the chapter lines into words (moved by the scroll).
+// Keep the title as typeset text. Chapter words move independently on scroll.
 for (const el of document.querySelectorAll('[data-split]')) {
-  const text = el.textContent; el.textContent = '';
-  if (el.closest('.title')) {
-    const off = el.classList.contains('t2') ? 7 : 0, n = [...text].length;
-    [...text].forEach((ch, i) => {
-      const s = document.createElement('span'); s.className = 'c'; s.textContent = ch; s.setAttribute('aria-hidden', 'true');
-      s.style.setProperty('--i', i + off); s.style.setProperty('--d', (n > 1 ? i / (n - 1) - 0.5 : 0).toFixed(2));
-      el.appendChild(s);
-    });
-  } else {
-    for (const part of text.split(/(\s+)/)) { if (!part) continue; if (/^\s+$/.test(part)) { el.appendChild(document.createTextNode(' ')); continue; } const s = document.createElement('span'); s.className = 'w'; s.textContent = part; el.appendChild(s); }
+  if (el.closest('.title')) continue;
+  const parts = el.textContent.split(/(\s+)/);
+  el.replaceChildren();
+  for (const part of parts) {
+    if (!part) continue;
+    if (/^\s+$/.test(part)) { el.append(' '); continue; }
+    const word = document.createElement('span');
+    word.className = 'w'; word.textContent = part;
+    el.appendChild(word);
   }
 }
-// ---------------------------------------------------------------- the loader: the word is the progress bar
-// The lights are a canvas the page starts before the first paint (index.html, tools/loader.src.js), in a worker where it
-// can, so it keeps moving while the main thread compiles. Real progress builds the word letter by letter; at the reveal
-// the last lights snap home and "what's possible." gathers (L.finish), then they lift off to the cave's glow-worms while
-// the cave fades in under them (L.handover). Without the canvas the loader simply fades once the first frame is up.
-const LD = (() => {
-  const root = $('ld');
-  if (!LIVE || !root) return { set() {}, done() {} };
-  const html = document.documentElement, L = window.__ld || null;
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  let step = 0, t0 = performance.now();
-  return {
-    set(f) {
-      f = clamp(f);
-      const st = Math.min(4, Math.floor(f * 4 + 1e-6));
-      while (step < st) html.classList.add('ld-' + ++step);   // coarse steps, kept for the capture tools
-      if (L) L.set(f);
-    },
-    async done() {
-      this.set(1);
-      // the word completes (never more than 4 s); without the canvas, a short beat as before
-      if (L) await Promise.race([L.finish(), wait(4000)]);
-      else { const left = 1200 - (performance.now() - t0); if (left > 0) await wait(left); }
-      html.classList.add('ld-done');
-      html.classList.remove('loading');
-      // the hand-over waits for the first frame; if none comes within 2.5 s the loader lifts anyway (the still shows)
-      const t1 = performance.now();
-      while (!html.classList.contains('live') && performance.now() - t1 < 2500) await wait(60);
-      if (!html.classList.contains('live')) { html.classList.add('ld-off'); if (L) L.stop(); setTimeout(() => root.remove(), 1600); return; }
-      if (L) { await Promise.race([L.handover(), wait(3200)]); L.stop(); root.remove(); }
-      else setTimeout(() => root.remove(), 2400);
-    },
-  };
-})();
-
-document.documentElement.classList.add('split');   // the title is now letters: the loader can show it
 // Wire Auckland Fireworks into the Matariki / Showpieces finale beat
 {
   const skyBeat = document.querySelector('[data-beat="sky"]');
@@ -226,12 +186,43 @@ function updateDOM(p) {
 
 // ---------------------------------------------------------------- stills (reduced motion, no WebGL)
 const STILLS = [[0, 'cave'], [0.15, 'dawn'], [0.2, 'inlet'], [0.33, 'garden'], [0.5, 'build'], [0.6, 'built'], [0.7, 'inside'], [0.76, 'tank'], [0.84, 'dusk'], [0.9, 'sky'], [0.97, 'cluster']];
+// The poster and page remain interactive throughout the 3D build. Decode only
+// the requested chapter and leave the previous image up until it is ready.
+const host = $('stills');
+let visibleStill = host.querySelector('img'), desired = '', previewing = true;
+function preview() {
+  const p = clamp(scrollY / trackMax());
+  updateDOM(p);
+  let name = 'cave';
+  for (const [from, chapter] of STILLS) if (p >= from) name = chapter;
+  const key = name === 'cave' ? name : name + (portrait() ? '-tall' : '-wide');
+  if (desired === key) return;
+  desired = key;
+  const cover = host.querySelector('picture img');
+  const image = name === 'cave' ? cover : new Image();
+  if (image === visibleStill) return;
+  function show() {
+    if (desired !== key || !previewing) return;
+    const old = visibleStill;
+    if (image !== cover) host.appendChild(image);
+    old.classList.remove('on');
+    image.classList.add('on');
+    visibleStill = image;
+    if (old !== cover) setTimeout(() => old.remove(), 650);
+  }
+  if (image === cover) return show();
+  image.alt = ''; image.className = 'still'; image.decoding = 'async';
+  image.onload = show;
+  image.src = '/showcase/stills/' + key + '.webp';
+}
+function startPreview() {
+  previewing = true;
+  addEventListener('scroll', preview, {passive:true});
+  addEventListener('resize', preview);
+  preview();
+  document.documentElement.setAttribute('data-journey', '');
+}
 function stillsMode() {
-  const host = $('stills'), w = portrait() ? 'tall' : 'wide';
-  host.innerHTML = '';
-  const imgs = STILLS.map(([from, name], i) => { const im = new Image(); im.className = 'still'; im.alt = ''; im.decoding = 'async'; im.src = `/showcase/stills/${name}-${w}.webp`; im.loading = i < 2 ? 'eager' : 'lazy'; host.appendChild(im); return { from, im }; });
-  const go = () => { const p = clamp(scrollY / trackMax()); let cur = 0; imgs.forEach((s, i) => { if (p >= s.from) cur = i; }); imgs.forEach((s, i) => s.im.classList.toggle('on', i === cur)); updateDOM(p); };
-  addEventListener('scroll', go, { passive: true }); addEventListener('resize', go); go();
   // say plainly why these are stills, and offer the live journey where it can run
   const why = document.createElement('div'); why.className = 'stills-why';
   if (hasGL && reduced) {
@@ -241,11 +232,12 @@ function stillsMode() {
   else if (window.__showcaseErr) why.innerHTML = '<span>Showing stills: the live 3D could not start in this browser.</span>';
   if (why.innerHTML) document.body.appendChild(why);
 }
+startPreview();
 if (!LIVE) stillsMode();
 else boot().catch((e) => {
   console.error('showcase: live scene failed, showing stills', e); window.__showcaseErr = String(e && e.stack || e);
-  // never leave the loader up (or the title's letters hidden) over the stills
-  document.documentElement.classList.remove('live', 'loading'); document.documentElement.classList.add('ld-1', 'ld-2', 'ld-3', 'ld-4', 'ld-done', 'ld-off'); if (window.__ld) window.__ld.stop();
+  document.documentElement.classList.remove('live');
+  startPreview();
   stillsMode();
 });
 
@@ -459,12 +451,11 @@ async function boot() {
   let bailed = false, bailNow = () => {}, houseP = null, skyP = null;
   const bailP = new Promise((r) => { bailNow = r; });
   const until = (pr) => Promise.race([pr, bailP]);
-  const progress = (f) => { LD.set(f); PERF.progress = f; };
+  const progress = (f) => { PERF.progress = f; };
   const yieldTo = (label) => {
     const now = performance.now(); if (secT) sections.push([secLabel, Math.round(now - secT), Math.round(secT)]); secLabel = label;
     if (!revealed && loadPhase === 1) progress(0.06 + 0.44 * Math.min(1, sections.length / HOUSE_SECTIONS));
-    // behind the loader nothing is drawn, so the build just hands the main thread back for a moment (the CSS loader runs
-    // on the compositor either way); after the reveal it waits for a frame, so drawing comes first
+    // Yield between sections so scroll and chapter controls remain responsive.
     return new Promise((r) => { const go = () => { secT = performance.now(); r(); }; if (CAPTURE || !revealed) fastYield(go); else requestAnimationFrame(() => setTimeout(go, 22)); });
   };
   const HOST = { renderer, scene, root: houseRoot, camera, isMobile: LOW, eventTarget: document.createElement('div'), rig, birds: false, houseS: 0, yield: yieldTo,
@@ -905,6 +896,7 @@ async function boot() {
     const top = Math.round((b.a === 0 ? 0 : b.a + FADE * 1.2) * trackMax());
     window.scrollTo({ top, behavior: 'auto' });
     ys = top;
+    if (!revealed) return; // The poster follows native scroll until warm-up finishes.
     if (houseState === 'idle') loadHouse();
     if (b.a > 0.7 && skyState === 'idle' && houseState === 'ready') loadSky();
     request();
@@ -1043,7 +1035,7 @@ async function boot() {
       else if (moving) { S.worst = Math.max(S.worst, raw); S.n++; S.t += raw; }
       else if (S.on) { S.on = false; if (S.n > 2) S.last = { worstMs: Math.round(S.worst), avgMs: Math.round(S.t / S.n * 10) / 10, frames: S.n, programs: PERF.sightPrograms - S.prog0 }; } }
     const target = scrollY;
-    ys = reduced || CAPTURE ? target : ys + (target - ys) * (1 - Math.exp(-12 * dt));
+    ys = reduced || CAPTURE ? target : ys + (target - ys) * (1 - Math.exp(-20 * dt));
     if (Math.abs(target - ys) < 0.4) ys = target;
     const p = clamp(ys / trackMax());
     updateDOM(p);
@@ -1159,6 +1151,10 @@ async function boot() {
   // ---- load everything, compile everything, then reveal
   const reveal = (why) => {
     if (revealed) return;
+    previewing = false;
+    removeEventListener('scroll', preview);
+    removeEventListener('resize', preview);
+    renderer.setSize(innerWidth, innerHeight, false); buildPath();
     revealed = true; PERF.revealT = performance.now(); PERF.programsAtReveal = PERF.programs;
     stats.revealMs = Math.round(PERF.revealT); stats.revealWhy = why;
     ys = scrollY;
@@ -1166,7 +1162,7 @@ async function boot() {
       updateDOM(clamp(scrollY / trackMax()));
       render(clamp(scrollY / trackMax()), 0.016);
     } else request();
-    LD.done();
+    PERF.progress = 1;
   };
   if (!CAPTURE) {
     let vis = 0, last = performance.now();
