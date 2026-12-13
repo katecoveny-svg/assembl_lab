@@ -34,34 +34,62 @@ export function hearth({add,root},x,z,{day=false}={}){
       p.setXYZ(k,p.getX(k)*s,p.getY(k),p.getZ(k)*s)
     }
     c.computeVertexNormals()
+    // Local char coordinates: metres along the log and around its girth.
+    const uv=new Float32Array(p.count*2)
+    for(let k=0;k<p.count;k++){uv[k*2]=p.getY(k)+i*1.7;uv[k*2+1]=(Math.atan2(p.getZ(k),p.getX(k))+Math.PI)*r}
+    c.setAttribute('charUV',new T.BufferAttribute(uv,2))
     c.rotateZ(Math.PI/2-.32)
     c.rotateY(a)
     c.translate(x+.12*Math.cos(a),y0+.05+.04*(i%3),z+.12*Math.sin(a))
     logs.push(c)
   }
   for(let i=0;i<40;i++){
-    const c=new T.IcosahedronGeometry(.018+rnd()*.024,0)
+    // Rounded charcoal lumps rather than faceted pebbles.
+    const c=new T.IcosahedronGeometry(.018+rnd()*.024,1)
     c.scale(1,.55+rnd()*.3,1)
     const a=rnd()*6.28,d=Math.sqrt(rnd())*.36
     c.translate(x+d*Math.cos(a),y0+.012,z+d*Math.sin(a))
+    c.setAttribute('charUV',new T.BufferAttribute(new Float32Array(c.attributes.position.count*2).fill(-100),2))
     logs.push(c.toNonIndexed())
   }
-  const woodMat=new T.MeshStandardMaterial({color:0x1d1714,roughness:.95,metalness:0})
+  // Deeply charred: near-black alligator checking with a faint sheen, glowing
+  // orange in the cracks towards the heart of the fire, and only small flecks
+  // of pale ash on the upper faces. Little cool sky reflection.
+  const woodMat=new T.MeshStandardMaterial({color:0x1d1714,roughness:.7,metalness:0,envMapIntensity:.25})
   woodMat.onBeforeCompile=shader=>{
     shader.uniforms.flick=flick
     shader.uniforms.fireCentre={value:new T.Vector3(x,y0,z)}
-    shader.vertexShader='varying vec3 vFirePos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFirePos=(modelMatrix*vec4(transformed,1.)).xyz;')
-    shader.fragmentShader='uniform float flick; uniform vec3 fireCentre; varying vec3 vFirePos;\n'+noiseGLSL+'\n'+shader.fragmentShader
+    shader.vertexShader='attribute vec2 charUV; varying vec2 vCharUV; varying vec3 vFirePos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFirePos=(modelMatrix*vec4(transformed,1.)).xyz; vCharUV=charUV;')
+    shader.fragmentShader='uniform float flick; uniform vec3 fireCentre; varying vec3 vFirePos; varying vec2 vCharUV;\n'+noiseGLSL+'\n'+shader.fragmentShader
       .replace('#include <color_fragment>',`#include <color_fragment>
-        float ash=smoothstep(.1,.8,fireNoise(vFirePos*26.)*.5+.5);
-        diffuseColor.rgb=mix(vec3(.03,.024,.02),vec3(.15,.14,.13),ash*.7);`)
+        vec3 worldNormal=normalize((vec4(vNormal,0.)*viewMatrix).xyz);
+        float charCrack,scale;
+        if(vCharUV.x<-50.){
+          // Charcoal lumps: an irregular crack network.
+          charCrack=1.-smoothstep(0.,.08,abs(fireNoise(vFirePos*45.)));
+          scale=fireNoise(vFirePos*20.)*.5+.5;
+        }else{
+          // Alligator checking: staggered blocks along the grain, split by fine cracks.
+          vec2 q=vCharUV+vec2(.012,.008)*vec2(fireNoise(vec3(vCharUV*23.,1.)),fireNoise(vec3(vCharUV*19.,5.)));
+          float row=floor(q.y/.019+.35*fireNoise(vec3(q*6.,4.2)));
+          float len=.022+.026*fireHash(vec3(row,1.,9.));
+          vec2 cell=vec2(q.x/len+fract(row*.618)+.6*fireNoise(vec3(q*9.,1.7)),q.y/.019+.35*fireNoise(vec3(q*6.,4.2)));
+          vec2 f=fract(cell);
+          float d=min(min(f.x,1.-f.x)*len*(.6+.8*fireHash(vec3(floor(cell),7.))),min(f.y,1.-f.y)*.019);
+          float w=.0012+.0009*(fireNoise(vec3(vCharUV*30.,2.))*.5+.5);
+          charCrack=1.-smoothstep(w*.45,w,d);
+          scale=fireHash(vec3(floor(cell),3.));
+        }
+        float ash=smoothstep(.62,.86,fireNoise(vFirePos*21.+7.)*.5+.5)*smoothstep(.35,.9,worldNormal.y)*(1.-charCrack);
+        vec3 charred=mix(vec3(.009,.0075,.0065),vec3(.022,.018,.015),scale)*(1.-.6*charCrack);
+        diffuseColor.rgb=mix(charred,vec3(.3,.29,.28),ash*.55);`)
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-        float crack=smoothstep(.62,.78,fireNoise(vFirePos*vec3(58.,20.,58.))*.5+.5);
-        float low=clamp(smoothstep(fireCentre.y+.11,fireCentre.y+.01,vFirePos.y)*.7+smoothstep(0.,-.7,normal.y)*.6,0.,1.);
-        float near=1.-smoothstep(.12,.42,length(vFirePos.xz-fireCentre.xz));
-        totalEmissiveRadiance+=vec3(1.8,.42,.05)*crack*low*flick+vec3(.6,.13,.02)*low*near*flick*.35;`)
+        float low=clamp(smoothstep(fireCentre.y+.075,fireCentre.y,vFirePos.y)*.7+smoothstep(-.1,-.75,worldNormal.y)*.65,0.,1.);
+        float near=1.-smoothstep(.1,.42,length(vFirePos.xz-fireCentre.xz));
+        float heat=clamp(low*.95+near*low*.4+near*.08,0.,1.);
+        totalEmissiveRadiance+=vec3(2.1,.5,.07)*charCrack*heat*flick+vec3(.6,.13,.02)*low*near*flick*.35;`)
   }
-  woodMat.customProgramCacheKey=()=>'fire-wood'
+  woodMat.customProgramCacheKey=()=>'fire-wood-charred'
   const wood=add(mergeGeometries(logs.map(g=>g.index?g.toNonIndexed():g),false),woodMat)
   wood.castShadow=false
   // The ember bed breathes heat between the logs.

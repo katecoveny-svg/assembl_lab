@@ -4,6 +4,7 @@ import {cabbageTrees,flight} from './grove.mjs'
 import {barkFramework} from './bark.mjs'
 import {hearth} from './hearth.mjs'
 import {rippleCurtains,japandiLoft,warm} from './loft.mjs'
+import {tintBoards,stainedGrain,honedBasalt,floorVessel} from './finishes.mjs'
 import {takeoff} from './products.mjs'
 import {spanAt,pathWidth,pathLength,centreAt,leftAt,taper} from './platform.mjs'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -111,7 +112,9 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     glass.geometry.dispose()
     glass.geometry=triangle(f)
     glass.position.set(0,0,.013)
-    glass.material.fragmentShader=glass.material.fragmentShader.replace('.36+.45',s.time==='Daylight'?'.32+.52':'.155+.38')
+    // Float glass: a faint green-grey cast in the reflection, and a softer
+    // rise at grazing angles so the gable never turns into a mirror.
+    glass.material.fragmentShader=glass.material.fragmentShader.replace('.36+.45',s.time==='Daylight'?'.3+.44':'.155+.38').replace('vec3(.54,.68,.72)','vec3(.55,.65,.63)')
     root.add(glass)
   }
   const span=w*(1-3/f)
@@ -165,7 +168,9 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   room.shade(x0,0,cz,2.44,2.27)
 
   // Black kitchen core sits behind the stair, leaving a passage on the left.
-  const black=new T.MeshStandardMaterial({color:0x24262a,roughness:.42})
+  // Black-stained timber joinery with a fine grain; honed basalt has no veins.
+  const black=stainedGrain(new T.MeshStandardMaterial({color:0x24262a,roughness:.42}))
+  if(s.stone==='Basalt')honedBasalt(room.stone)
   const graphite=finish('#141519')
   const counter=cz-1.78
   const zEnd=counter-1.45
@@ -175,6 +180,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   const top=Math.min(2.44,core*(1-.38/radius(zEnd-.44)))
   const body=new T.Shape([[A,0],[edge(0),0],[edge(top),top],[A,top]].map(v=>new T.Vector2(...v)))
   add(new T.ExtrudeGeometry(body,{depth:.43,bevelEnabled:false}),black,0,0,zEnd-.44)
+  room.shade((A+edge(0))/2,0,zEnd-.22,(edge(0)-A)*1.2,.86,.66)
   box(A-.027,top/2,zEnd-.31,.061,top,.66,black)
   const fridge=Math.min(.822,edge(top*.69)-A-.06)
   for(const [low,high] of [[.05,top*.34],[top*.34+.009,top*.71],[top*.71+.009,top]]){
@@ -279,7 +285,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   rod([lx,.512,lz],[lx,.841,lz],.009,cream)
   const dome=new T.MeshStandardMaterial({color:0xfffefa,side:T.DoubleSide,emissive:0xffdbad,emissiveIntensity:1.8*s.lights[2]})
   add(new T.SphereGeometry(.129,64,26,0,Math.PI*2,0,Math.PI/2),dome,lx,.811,lz)
-  room.planter(living+.546,-.514,1.144)
+  floorVessel({add,room,finish},living+.546,-.514)
   // Square recessed fittings and circular flush grilles under the loft.
   for(const sign of [-1,1]){
     for(const z of [-.442,-l+.39]){
@@ -317,7 +323,11 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
       planks.push(board)
     }
   }
-  add(mergeGeometries(planks),wood)
+  // Each board weathers a little differently, with darker end grain.
+  tintBoards(planks,7)
+  const deckWood=wood.clone()
+  deckWood.vertexColors=true
+  add(mergeGeometries(planks),deckWood)
   for(const plank of planks)plank.dispose()
   if(deck>3.3){
     const chair=new T.Shape()
@@ -389,7 +399,11 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   }
   for(let i=0;i<31;i++)plank(fireX,.3,fireZ+(i-15)*.12,3.86,.116)
   box(fireX,.232,fireZ,3.81,.035,3.66,dark)
-  add(mergeGeometries(planksOutside),silver)
+  for(const geo of planksOutside)geo.computeVertexNormals()
+  tintBoards(planksOutside,13)
+  const silverDeck=silver.clone()
+  silverDeck.vertexColors=true
+  add(mergeGeometries(planksOutside),silverDeck)
   for(const geo of planksOutside)geo.dispose()
   for(let i=-3;i<=3;i++)box(fireX+i*.53,.157,fireZ,.104,.19,3.69,dark)
   room.shade(fireX,.302,fireZ,2.6,2.6,.93)

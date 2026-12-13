@@ -1,6 +1,7 @@
 import {taper} from './platform.mjs'
 import * as T from 'three'
 import {random} from '../../../shared/garden/random.mjs'
+import {warm as warmFill} from './loft.mjs'
 
 const {PI,sin,cos,abs,pow}=Math
 const textures=new Map()
@@ -54,6 +55,8 @@ export function interior(s,{add,box,rod,finish,oak}){
     if(s.type==='Waiheke Tent House'){
       const chip=tile('aggregate',(x,y,n)=>n<.057?52+840*n:n>.948?246:201+21*n+6*sin(x*.086)*cos(y*.079),6)
       const honed=new T.MeshStandardMaterial({color:0xbcbab4,roughness:.32,map:chip,bumpMap:chip,bumpScale:.00016})
+      // Indirect sky fill on the Tent House floor is tinted warm, like the lining.
+      warmFill(honed,0)
       const slab=box(0,-.048,-d/2,w,.096,d,honed)
       const p=slab.geometry.attributes.position
       for(let i=0;i<p.count;i++)p.setX(i,p.getX(i)*taper(p.getZ(i)-d/2,d))
