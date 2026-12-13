@@ -1,3 +1,4 @@
+import {equipment,craft} from './equipment.mjs'
 import {run} from '../../../shared/design/studio.mjs'
 import {createYacht,views} from './scene.mjs'
 import {initial,measures,locations} from './model.mjs'
@@ -40,6 +41,7 @@ function draw(s,kit){
 }
 function panel(tab,s,{field,action,note,update,view}){
   locationPicker.onchange=()=>update({location:locationPicker.value})
+  if(tab==='Equipment')return equipment(s,{field,action,note,update,view})
   if(tab==='Yacht'){
     note('Switch location above the water without changing your yacht. Light and sea states are simulated.')
     field('style','Superstructure',['Sport cruiser','Open express','Flybridge'],style=>{
@@ -86,11 +88,17 @@ const first=views.find(name=>name.toLowerCase()===requested)
 const order=first?[first,...views.filter(v=>v!==first)]:views
 for(const label of views)angle.add(new Option(label))
 const place=new URLSearchParams(location.search).get('location')
-await run({initial:()=>initial(place),draw,panel,views:order,measures,cta:'Edit yacht',tabs:['Yacht','Interior','Dimensions','Costs']})
+const sample=new URLSearchParams(location.search).get('load')
+const cargo=sample==='rib'?Object.keys(craft)[0]:sample==='spark'?Object.keys(craft)[1]:'Clear'
+await run({initial:()=>({...initial(place),cargo}),draw,panel,views:order,measures,cta:'Edit yacht',tabs:['Yacht','Equipment','Interior','Dimensions','Costs']})
 
 const toggle=document.getElementById('toggle')
 const tools=document.getElementById('panel')
 if(!toggle.disabled){
+  if(cargo!=='Clear'){
+    toggle.click()
+    Array.from(document.querySelectorAll('#tabs button')).find(b=>b.textContent==='Equipment')?.click()
+  }
   angle.disabled=false
   angle.onchange=()=>[...document.querySelectorAll('#views button')].find(b=>b.textContent===angle.value)?.click()
   const tabs=document.getElementById('tabs')
