@@ -23,12 +23,12 @@ test('the page is generated from tools.json, and the check script passes', () =>
   assert.deepEqual(check(ROOT), []);
 });
 
-test('one yacht feature and one card per tool family in Everything; counts agree', () => {
+test('one harbour feature and one card per tool family in Everything; counts agree', () => {
   const list = entries(data);
-  const yacht = list.find(t => t.slug === 'yacht');
-  assert.ok(yacht, 'the live feature has a corresponding tool');
+  const harbour = list.find(t => t.slug === 'waitemata-tides');
+  assert.ok(harbour, 'the live feature has a corresponding tool');
   assert.equal((mainHtml.match(/class="lab-cover"/g) || []).length, 1);
-  assert.deepEqual([...mainHtml.matchAll(/class="lab-cover__go" href="([^"]+)"/g)].map(m => m[1]), [yacht.url]);
+  assert.deepEqual([...mainHtml.matchAll(/class="lab-cover__go" href="([^"]+)"/g)].map(m => m[1]), [harbour.url]);
   assert.doesNotMatch(mainHtml, /class="lib-scene__link"/, 'no duplicate full-screen shelf links');
   assert.match(mainHtml, /<button class="lab-motion"[^>]*>Pause motion<\/button>/);
   const rows = [...mainHtml.matchAll(/<h3 class="lib-row__name"><a href="([^"]+)"/g)].map((m) => m[1]);
@@ -79,7 +79,8 @@ test('pictures: dimensions, alternatives, posters on disk, loops lazy and silent
     assert.equal((tile.match(/<img\b/g) || []).length, 1);
     assert.match(tile, /<img\b[^>]*loading="lazy"/);
   }
-  assert.equal(images.length, tiles.length + 1, 'one hero poster plus all card posters');
+  assert.deepEqual([...mainHtml.matchAll(/class="lab-feature" href="([^"]+)"/g)].map(m => m[1]), ['pool', 'aquarium'].map(slug => entries(data).find(t => t.slug === slug).url));
+  assert.equal(images.length, tiles.length + 3, 'one harbour, two companion studies and the full index');
   assert.match(images[0], /fetchpriority="high"/);
   assert.match(images[0], /alt="[^"]+"/);
   for (const img of images) {

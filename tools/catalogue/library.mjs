@@ -24,7 +24,7 @@ export const entries = (data) => data.tools.filter((t) => !t.inside);
 const shelfOf = (data, id) => data.groups.find((g) => g.id === id);
 
 // sharp pictures: each poster comes in widths (srcset) and, for phones held upright, a portrait cut of its own
-const W = (t, w) => t.poster.replace(/\.webp$/, `-${w}.webp`);
+const W = (t, w) => t.fullWidthSource && w === t.poster_w ? t.poster : t.poster.replace(/\.webp$/, `-${w}.webp`);
 const lsrc = (t) => (t.widths || []).map((w) => `${W(t, w)} ${w}w`).join(', ');
 const psrc = (t) => (t.pwidths || []).map((w) => `${W(t, 'p' + w)} ${w}w`).join(', ');
 function picture(t, { eager = false, alt = t.alt, cls = '', sizes = '100vw', portrait = true } = {}) {
@@ -161,27 +161,45 @@ const head = ({ title, desc, canonical, preload = [] }) => `<!doctype html>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
 ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href="${t.poster}"${t.widths?.length ? ` imagesrcset="${lsrc(t)}" imagesizes="${t.side ? '64vw' : '100vw'}"` : ''} media="(min-aspect-ratio: 4/5)">`).join('\n')}
   <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
-  <link rel="stylesheet" href="/lab/ui/library.css?v=gallery2">
-  <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
-</script>
-  <script src="/lab/ui/library.js?v=gallery2" defer></script>
+  <link rel="stylesheet" href="/lab/ui/library.css?v=harbour1">
+  <script src="/lab/ui/library.js?v=harbour1" defer></script>
 </head>`;
 
 export function homePage(data) {
-  const open = data.tools.find((t) => t.slug === 'yacht') || entries(data)[0];
+  const listed = entries(data);
+  const open = listed.find(t => t.slug === 'waitemata-tides') || listed[0];
+  const selection = ['pool', 'aquarium'].map(slug => listed.find(t => t.slug === slug)).filter(Boolean);
+  const arrow = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 12.5l9-9m-6 0h6v6" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   return `${head({ title: 'assembl lab | Working 3D tools you can open in your browser', desc: data.description, canonical: 'https://lab.assembl.co.nz/', preload: [open] })}
 <body class="lib lib-home">
   <a class="lib-skip" href="#everything">Skip to the list of tools</a>
 ${nav(data, { here: 'home' })}
 <main id="main">
-<div class="lab-stage">
-<button class="lab-motion" type="button" hidden>Pause motion</button>
 <div class="lab-cover">
-  ${picture(open, { eager: true })}
-  <div class="lab-cover__caption"><div class="lab-cover__intro"><p class="lib-label">assembl · Aotearoa</p><h1>The lab.</h1><p class="lab-cover__tag">${esc(data.intro)}</p></div><a class="lab-cover__go" href="${open.url}">Open ${esc(open.title)} <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 12.5l9-9m-6 0h6v6" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
+  <div class="lab-mast"><h1>The lab.</h1><p>Interactive studies from Aotearoa</p><a href="#everything">All ${listed.length} tools <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v13m-5-5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.35"/></svg></a></div>
+  <div class="lab-stage">
+    ${picture(open, { eager: true })}
+    <div class="lab-render"></div>
+  </div>
+  <div class="lab-caption">
+    <div><p class="lib-label">01 / Harbour</p><h2>${esc(open.title)}</h2></div>
+    <div class="lab-action">
+      <div class="lab-options" hidden>
+        <button class="lab-motion" type="button" hidden>Pause motion</button>
+        <button type="button" data-tide="Low">Low tide</button>
+        <button type="button" data-tide="High">High tide</button>
+      </div>
+      <p role="status" data-reading>Compare high and low water in the bay.</p>
+      <small><a href="https://www.linz.govt.nz/products-services/tides-and-tidal-streams/tide-predictions">LINZ Auckland predictions</a> © Crown · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · Illustrative scene</small>
+    </div>
+    <a class="lab-cover__go" href="${open.url}">Open ${esc(open.title)} ${arrow}</a>
+  </div>
 </div>
-</div>
+${selection.map((t,i)=>`<a class="lab-feature" href="${t.url}">
+  ${picture(t,{sizes:'(max-width: 760px) 100vw, 66vw',portrait:false})}
+  <div><p class="lib-label">0${i+2} / ${esc(shelfOf(data,t.group).short || shelfOf(data,t.group).name)}</p>
+  <h2>${esc(t.title)}</h2><p>${esc(t.promise)}</p><span>Open study ${arrow}</span></div>
+</a>`).join('\n')}
 <div class="lab-targets" aria-hidden="true">${data.groups.map(g => `<span id="shelf-${g.id}"></span>${g.alias ? `<span id="${g.alias}"></span>` : ''}`).join('')}</div>
 ${everything(data)}
 </main>

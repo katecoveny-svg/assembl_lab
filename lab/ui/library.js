@@ -176,106 +176,78 @@
 ;(() => {
   const cover = document.querySelector('.lab-cover');
   if (!cover || !('IntersectionObserver' in window)) return;
-  const toggle = document.querySelector('.lab-motion');
+  // The harbour is optional. Do not start a renderer, clock or data transfer on arrival.
+  const controls = cover.querySelector('.lab-options');
+  const toggle = controls.querySelector('.lab-motion');
+  const buttons = Array.from(controls.querySelectorAll('[data-tide]'));
+  const holder = cover.querySelector('.lab-render');
+  const reading = cover.querySelector('[data-reading]');
+  const link = cover.querySelector('.lab-cover__go');
+  const original = link.href;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
-  const saveData = navigator.connection?.saveData;
-  let visible = false, visibleRatio = 0, paused = false, failed = false, starting = false, canvas;
-  let aim = 0, offset = 0, pointer = 0, frameTime = null, elapsed = 0;
-  const preview = {
-    paused: true,
-    angle(t) {
-      const dt = frameTime === null ? 0 : Math.min(60, Math.max(0, t - frameTime));
-      frameTime = t;
-      elapsed += dt;
-      offset += (aim - offset) * (1 - Math.exp(-dt / 240));
-      return Math.sin(elapsed * .00027) * .2 + offset;
-    }
-  };
-  async function boot() {
-    starting = true;
-    canvas = document.createElement('canvas');
-    canvas.setAttribute('aria-hidden', 'true');
-    cover.querySelector('.lab-cover__caption').before(canvas);
-    canvas.addEventListener('webglcontextlost', () => {
-      failed = true;
-      canvas.style.opacity = '0';
-      sync();
-    });
-    try {
-      const [{ stage }, { createYacht }, { initial }] = await Promise.all([
-        import('/shared/design/studio.mjs'),
-        import('/architecture/yacht/src/scene.mjs'),
-        import('/architecture/yacht/src/model.mjs'),
-      ]);
-      const studio = stage(canvas, { draw: createYacht(), views: ['Exterior'], preview });
-      studio.controls.enabled = false;
-      await studio.start(initial());
-      if (!failed) canvas.style.opacity = '1';
-    } catch {
-      failed = true;
-      canvas.remove();
-    } finally {
-      starting = false;
-      sync();
-    }
-  }
-  const canMove = () => !paused && !saveData && !reduce.matches;
-  const tiles = new Set();
-  const nativeTimeline = window.CSS?.supports('animation-timeline: view()');
-  let raf = 0;
-  const draw = () => {
-    raf = 0;
-    if (document.hidden || !canMove()) return;
-    const viewport = window.innerHeight;
-    if (visible) {
-      const r = cover.getBoundingClientRect();
-      const scroll = Math.min(1, Math.max(0, -r.top / r.height));
-      aim = pointer + .46 * scroll;
-    }
-    const positions = [...tiles].map(tile => [tile, tile.getBoundingClientRect()]);
-    for (const [tile, r] of positions) {
-      const progress = Math.min(1, Math.max(0, (viewport - r.top) / (viewport + r.height)));
-      tile.style.setProperty('--gallery-shift', ((progress - .5) * 8).toFixed(2) + '%');
-    }
-  };
-  const requestDraw = () => { if (!raf && canMove() && !document.hidden) raf = requestAnimationFrame(draw); };
-  function sync() {
-    const nextPaused = failed || !visible || visibleRatio < .2 || !canMove() || document.hidden;
-    if (nextPaused !== preview.paused) frameTime = null;
-    preview.paused = nextPaused;
-    toggle.hidden = !!(reduce.matches || saveData);
+  const still = () => reduce.matches || navigator.connection?.saveData;
+  let scene, events, T, visible = false, paused = false, busy = false, failed = false;
+  const sync = () => {
+    if (!scene || failed) return;
+    scene.pause(paused || still() || !visible || document.hidden);
+    toggle.hidden = !!still();
     toggle.textContent = paused ? 'Play motion' : 'Pause motion';
-    document.body.classList.toggle('motion-off', !canMove());
-    if (!preview.paused && !starting && !canvas) boot();
-    requestDraw();
-  }
-  toggle.addEventListener('click', () => { paused = !paused; sync(); });
-  reduce.addEventListener?.('change', sync);
-  document.addEventListener('visibilitychange', sync);
-  const heroObserver = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    visibleRatio = entry.intersectionRatio;
+  };
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting && entry.intersectionRatio >= .15;
     sync();
-  }, { threshold: [0,.2] });
-  if (!saveData) heroObserver.observe(cover);
-  if (!nativeTimeline && !saveData) {
-    const tileObserver = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) tiles.add(entry.target);
-        else tiles.delete(entry.target);
-      }
-      requestDraw();
-    });
-    for (const tile of document.querySelectorAll('.lib-tile')) tileObserver.observe(tile);
+  }, { threshold: [0,.15] }).observe(holder);
+  reduce.addEventListener?.('change',sync);
+  document.addEventListener('visibilitychange', sync);
+  toggle.addEventListener('click', () => { paused = !paused; sync(); });
+  function fallback() {
+    failed = true;
+    scene?.dispose();
+    holder.hidden = controls.hidden = true;
+    cover.classList.remove('is-ready');
+    link.href = original;
+    reading.textContent = 'Preview unavailable. Open the full tide tables and harbour view.';
   }
-  cover.addEventListener('pointermove', e => {
-    if (!finePointer.matches) return;
-    pointer = (e.clientX / window.innerWidth - .5) * .28;
-    requestDraw();
-  });
-  cover.addEventListener('pointerleave', () => { pointer = 0; requestDraw(); });
-  addEventListener('scroll', requestDraw, { passive: true });
-  addEventListener('resize', requestDraw, { passive: true });
-  sync();
+  async function select(button) {
+    if (busy || failed) return;
+    busy = true;
+    controls.setAttribute('aria-busy','true');
+    try {
+      if (!scene) {
+        reading.textContent = 'Opening the harbour…';
+        const [tide, {createScene}, days] = await Promise.all([
+          import('/waitemata-tides/tide.js'),
+          import('/waitemata-tides/scene.js'),
+          fetch('/waitemata-tides/data/events.json').then(r => r.json())
+        ]);
+        T = tide;
+        events = T.flatten(days);
+        scene = await createScene(holder, { phone: matchMedia('(max-width:760px)').matches,
+          // Pin the camera and apply the selected height immediately, even mid-pause.
+          dpr:1, low:true, reduced:true, onLost:fallback });
+        scene.pause(true);
+      }
+      // Published extrema nearest local noon; no interpolation or real-time observations.
+      const date = T.dateOf(Date.now()/1000);
+      const [start,end] = T.dayRange(date);
+      const distance = e => Math.abs(e.t - (start+end)/2);
+      const e = events.filter(e => e.date === date && e.kind === button.dataset.tide)
+        .sort((a,b) => distance(a)-distance(b))[0];
+      if (!e) return fallback();
+      const high = T.lastHigh(events,e.t);
+      const wet = high ? e.h + Math.max(0,high.h-e.h)*Math.exp((high.t-e.t)/9000) : e.h;
+      scene.set(e.t,e.h,wet,high?.h);
+      if (failed) return;
+      cover.classList.add('is-ready');
+      for (const b of buttons) b.setAttribute('aria-pressed', String(b === button));
+      reading.textContent = e.kind+' · '+T.shortDate(e.date)+' · '+e.clock+' '+e.zone+' · '+e.height+' m';
+      const url = new URL(original);
+      url.searchParams.set('at',e.t);
+      link.href = url.href;
+      sync();
+    } catch { fallback(); }
+    finally { controls.removeAttribute('aria-busy'); busy = false; }
+  }
+  for (const button of buttons) button.addEventListener('click', () => select(button));
+  controls.hidden = false;
 })();
