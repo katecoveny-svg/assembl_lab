@@ -247,9 +247,9 @@ body.embed.ready .poster { opacity: 0; pointer-events: none; }
   .views, .panel.small ~ .views, .panel:not([hidden]) ~ .views, .panel.small:not([hidden]) ~ .views { bottom: 100px; }
 }
 
-/* Harbour Tour. Art is taken from the actual open-data city; no map imagery is redistributed from Google. */
+/* Harbour Tour. The fallback is the documented Auckland Council aerial used by the open-data city. */
 .top h1 { display: block; }
-body:not(.list-only):not(.embed) { background: #283d47 url('/catalogue/media/auckland-live-1280.webp') center / cover no-repeat; }
+body:not(.list-only):not(.embed) { background: #283d47 url('/auckland/live/data/waterfront-aerial.webp') center / cover no-repeat; }
 .list-preview { display: none; }
 .list-only .list-preview { display: grid; position: relative; margin: 4px 0 20px; overflow: hidden; min-height: clamp(150px,30vw,260px); isolation: isolate; border-radius: 12px; color: #fff; background: #233a42; }
 .list-preview img, .list-preview::after { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 49%; z-index: -2; }
