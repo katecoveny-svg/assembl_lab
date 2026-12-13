@@ -75,7 +75,8 @@ export function createHouse(){
         return true
       }
     }else terraceMotion=null
-    if(s.wind!=='Still'||tilt||grove.classify)result.animate=(time,dirty)=>{
+    if(s.wind!=='Still'||tilt||grove.classify||result.fire)result.animate=(time,dirty)=>{
+      result.fire?.(time)
       if(dirty&&grove.classify){
         guardTerrace(kit.camera,activeView,s.width,s.deck)
         grove.classify(kit.camera)
@@ -155,6 +156,19 @@ export function createHouse(){
     }
     scene.environmentIntensity=summer?(day?.72:evening?.57:.24):day?.39:evening?.21:.06
     terraceLight(s,summer,{renderer,scene,sky,sun,ambient})
+    if(!a&&!coastal(s)){
+      const lit=!day&&!evening&&s.outdoor!=='Off'
+      const bronze=finish('#413831'),brass=finish('#ae8051')
+      const lamp=new T.MeshBasicMaterial({color:lit?0xffdfaa:0x918370})
+      for(const side of [-1,1]){
+        const x=w*.32*side,z=deck+.77
+        add(new T.CylinderGeometry(.052,.063,.31,16),bronze,x,.285,z)
+        add(new T.CylinderGeometry(.048,.048,.071,16),lamp,x,.475,z)
+        add(new T.CylinderGeometry(.074,.074,.022,20),brass,x,.521,z)
+        if(lit)root.add(new T.PointLight(0xffae57,1.38,2.94,1.8).translateX(x).translateY(.53).translateZ(z))
+      }
+      for(let j=0;j<3;j++)box(0,-.105-.105*j,deck+.322+.32*j,w*.56,.018,.014,lamp)
+    }
     if(a)return drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell,oak,fabric,g,room,planting})
     // The glazing and perimeter are measured on centre lines.
     const coast=coastal(s)
@@ -181,6 +195,7 @@ export function createHouse(){
     if(coast)glass.position.x=w*.24
     glass.position.z=.008
 
+    if(!coast&&!day)glass.material.fragmentShader=glass.material.fragmentShader.replace('.36+.45','.10+.42')
     if(coast)glass.material.fragmentShader=glass.material.fragmentShader.replace('.36+.45','.165+.58')
     const plinth=finish('#444745')
     box(0,-.231,(deck-d)/2,w-.16,.224,d+deck-.1,plinth)
@@ -443,7 +458,7 @@ export function createHouse(){
       if(label==='Profile')return [[-Math.max(w,d/aspect)*1.52,4,5],[0,h/2,-d*.29],54]
       if(label==='Plan')return [[0,Math.max(w,d)*1.45,-d*.37+.01],[0,0,-d*.37],narrow?72:51]
       if(coast)return [[narrow?1.37:w*.117,narrow?1.44:1.77,Math.max(deck+3,narrow?11.38:w*.775)],[narrow?.42:0,1.35,0],narrow?61:42]
-      return [[w*.39,1.64,Math.max(deck+2.7,narrow?w*.79:w*.66)],[0,1.43,-.89],narrow?59:42]
+      return [[w*.32,1.86,Math.max(deck+2.7,narrow?w*1.18:w*.82)],[0,1.43,-.89],narrow?59:42]
     }}
   }
 }

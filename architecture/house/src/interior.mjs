@@ -1,3 +1,4 @@
+import {taper} from './platform.mjs'
 import * as T from 'three'
 import {random} from '../../../shared/garden/random.mjs'
 
@@ -53,8 +54,11 @@ export function interior(s,{add,box,rod,finish,oak}){
     if(s.type==='Waiheke Tent House'){
       const chip=tile('aggregate',(x,y,n)=>n<.057?52+840*n:n>.948?246:201+21*n+6*sin(x*.086)*cos(y*.079),6)
       const honed=new T.MeshStandardMaterial({color:0xbcbab4,roughness:.32,map:chip,bumpMap:chip,bumpScale:.00016})
-      box(0,-.048,-d/2,w,.096,d,honed)
-      for(let i=1;i<4;i++)box(0,0,-d*i/4,w,.0006,.003,finish('#747475'))
+      const slab=box(0,-.048,-d/2,w,.096,d,honed)
+      const p=slab.geometry.attributes.position
+      for(let i=0;i<p.count;i++)p.setX(i,p.getX(i)*taper(p.getZ(i)-d/2,d))
+      slab.geometry.computeVertexNormals()
+      for(let i=1;i<4;i++)box(0,0,-d*i/4,w*taper(-d*i/4,d),.0006,.003,finish('#747475'))
       return
     }
     const n=Math.ceil(w/.185),b=w/n

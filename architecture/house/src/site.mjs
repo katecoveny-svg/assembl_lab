@@ -1,6 +1,6 @@
 import {footprints} from '../../../shared/design/parcel.mjs'
 import {geometry,tent} from './model.mjs'
-import {platform} from './platform.mjs'
+import {platform,taper,pathLength} from './platform.mjs'
 export function readSite(hash=location.hash){
   const params=new URLSearchParams(hash.slice(1))
   const [lat,lon,...extra]=(params.get('point')||'').split(',').map(Number)
@@ -21,6 +21,12 @@ export function siteHash(site){
 export function siteShapes(s){
   const width=geometry(s).deckWidth
   const shapes=footprints(s.width,s.length,width,s.deck)
+  if(tent(s))for(const p of shapes[0].slice(0,2))p[0]*=taper(-s.length,s.length)
   if(tent(s))shapes[1]=platform(width,s.deck).map(([x,z])=>[x,z+s.length/2])
+  if(tent(s)){
+    const x=-width/2-pathLength+.57,z=s.length/2
+    const rect=(r,a,b)=>[[x-r,z+a],[x+r,z+a],[x+r,z+b],[x-r,z+b]]
+    shapes.push(rect(.555,-4.68,0),rect(1.93,-8.4,-4.68))
+  }
   return shapes
 }

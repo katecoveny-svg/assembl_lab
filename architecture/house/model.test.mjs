@@ -115,3 +115,21 @@ test('eight shades are ordered as one pendant only in the two island kitchens',(
   assert.doesNotMatch(specification({...s,type:'Waiheke Tent House'},8),/77113/)
   assert.doesNotMatch(specification({...s,pendant:'Linear'},14),/77113/)
 })
+
+import {platform,platformArea,tip,spanAt,pathLength} from './src/platform.mjs'
+import {siteShapes} from './src/site.mjs'
+test('off-centre point, approach and taper agree with parcel, takeoff and area',()=>{
+  const area=p=>Math.abs(p.reduce((a,[x,y],i)=>{const [u,v]=p[(i+1)%p.length];return a+x*v-y*u},0))/2
+  for(const width of [7.6,12,16])for(let n=10;n<=60;n++)for(const gap of [0,4,10]){
+    const s={...initial(),width,deck:n/10,gap,board:'TimberTech Slate Gray'}
+    const w=geometry(s).deckWidth,plan=platform(w,s.deck)
+    assert.deepEqual(plan[2],[tip(w),s.deck])
+    assert.equal(spanAt(w,s.deck,s.deck),0)
+    const shapes=siteShapes(s)
+    assert.equal(shapes.length,4)
+    assert.ok(Math.abs(area(shapes[1])-platformArea(w,s.deck))<1e-7)
+    assert.ok(Math.abs(area(shapes[0])-measures(s)[0][3])<1e-7)
+    const t=takeoff(s,w)
+    for(const row of t.runs)assert.ok(row.end>row.z&&row.lengths*t.item.length+1e-7>=(row.path?pathLength:spanAt(w,s.deck,row.z)))
+  }
+})
