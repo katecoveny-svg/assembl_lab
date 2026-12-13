@@ -14,11 +14,12 @@
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 import { mergeGeometries } from '/pavilion/vendor/BufferGeometryUtils.js';
 import { interior } from '/architecture/house/src/interior.mjs?v=20261213i1';
-import { bentwoodStool } from '/architecture/house/src/bentwood.mjs?v=20261213i1';
+import { coastalKitchen } from '/architecture/house/src/coastal-kitchen.mjs?v=20261213i1';
+import { surfaces } from '/architecture/house/src/coastal-surfaces.mjs?v=20261213i1';
 
 const FLOOR = 0.13;   // top of the pavilion's floor slab (house-kit: 12.2 x 0.26 x 6.2 box centred at y 0)
 // where the house kit put things (archInteriorGroup space, which is world space)
-const SOFA = [-1.75, -4.25], ISLAND = [2.65, -3.55];
+const SOFA = [-1.75, -4.25], ISLAND = [2.65, -3.55], KITCHEN = [2.585, -3.9];
 
 // a plain timber or painted surface for Astra's builders (the House studio passes its own; this is the same idea:
 // a small procedural grain map used as colour and bump)
@@ -40,11 +41,6 @@ function finish(hex, timber = false) {
   const m = new THREE.MeshStandardMaterial({ color: hex, map, bumpMap: map, bumpScale: timber ? 0.00045 : 0.012, roughness: 0.76 });
   finishes.set(key, m);
   return m;
-}
-
-function travertine() {
-  const L = new THREE.TextureLoader(), at = (f, srgb) => { const t = L.load('/architecture/house/materials/Travertine009-' + f + '.webp'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-  return new THREE.MeshStandardMaterial({ color: 0xfaf9f6, roughness: 0.75, map: at('diff', true), normalMap: at('nor', false), normalScale: new THREE.Vector2(0.38, 0.38), roughnessMap: at('rough', false) });
 }
 
 // one mesh per material: Astra's builders make a mesh per part (a stool is ~30); the page draws each piece in a few calls
@@ -117,13 +113,8 @@ export async function furnish({ H, yieldTo = async () => {}, low = false }) {
     else if (o.isMesh && Math.abs(o.position.y - 0.168) < 0.004 && (near(o, -1.75, 0.168, -4.25) || near(o, -1.65, 0.168, -2.78) || near(o, 0.32, 0.168, -2.62))) drop(o, 'contact shadow');
   }
   const island = G.children.find((o) => o.isGroup && near(o, ISLAND[0], 0.13, ISLAND[1]));
-  if (island) {
-    for (const o of [...island.children]) {
-      const p = o.position, top = p.y > 0.9 && p.y < 1.2 && Math.abs(p.z) < 0.25;   // the old top, basin, rim, drain and mixer
-      if (o.isGroup && Math.abs(p.z - 0.72) < 0.02) drop(o, 'stool');
-      else if (o.isMesh && (top || (o.geometry.type === 'TubeGeometry' && p.lengthSq() < 1e-6))) drop(o, 'island top or mixer');
-    }
-  }
+  drop(island, 'island (body, slats, pendant, top, mixer, stools)');
+  for (const o of [...G.children]) if (o.isMesh && near(o, 2.65, 0.136, -3.55, 0.01)) drop(o, 'island contact shadow');
   await yieldTo('interior: Astra lounge');
 
   // ---- Astra's room kit (procedural linen, travertine, braided wool and timber maps, built once and shared)
@@ -138,40 +129,53 @@ export async function furnish({ H, yieldTo = async () => {}, low = false }) {
     room.lounge(SOFA[0], SOFA[1], b, SOFA[0] - 0.16, tz, 1.22);
     // no cut stems on the table: no plants inside the house on the homepage
     root.traverse((o) => { if (o.name && /^Cut stems/.test(o.name)) o.visible = false; });
+    // cushions in warm wool and linen (Kate: the charcoal ones on the ivory sofa looked wrong): the two charcoal
+    // pillows become ochre (left) and rust (right) and the pale lumbar becomes oat; same flax weave, same shapes
+    root.updateMatrixWorld(true);
+    const INK = room.ink.color.getHex(), BONE = room.bone.color.getHex(), wp = new THREE.Vector3();
+    root.traverse((o) => {
+      if (!o.isMesh || !o.material || !o.material.color) return;
+      const h = o.material.color.getHex();
+      if (h !== INK && h !== BONE) return;
+      o.getWorldPosition(wp);
+      o.material = o.material.clone();
+      o.material.color.setHex(h === BONE ? 0xd9ccb2 : wp.x < SOFA[0] ? 0xb98a45 : 0x9a4a2c);
+    });
     stats.pieces.push(['lounge', root.children.length]);
     place(G, mergePiece(root, 'astra-lounge'), SOFA[0], SOFA[1] + 0.6);
   }
-  await yieldTo('interior: Astra island and stools');
+  await yieldTo('interior: Astra kitchen');
   {
+    // Astra's whole Coastal House kitchen (#603): measured oak veneer joinery wall with tall units, ovens, a recessed
+    // travertine splashback with its task-light strip, wall units, open counter styling, the waterfall island in honed
+    // travertine with a real sink cut-out and mixer, the linear brass pendant and three bentwood stools. Its 5.44 m run
+    // fits the pavilion's kitchen wall exactly (x -0.16 to 5.29, inner face z -6.10, floor to ceiling 3.17 m).
     const root = new THREE.Group(), k = kit(root);
-    const room = interior({ ...S, type: 'Coastal house' }, { ...k, finish, oak });
-    // the house kit's island body (0.88 m, charred, cedar slats on the seating side) keeps its place; the counter is
-    // Astra's honed stone with a 0.29 m overhang on the seating side so the stools tuck under it
-    const [x, z] = ISLAND, depth = 1.30, cz = z + 0.14, top = 0.88 + 0.116;
-    room.island(x, top, cz, 2.96, depth, 0.45, (z - 0.05) - cz, 0.52, 0.40);
-    // honed travertine: the Coastal House's own CC0 scan (ambientCG Travertine009, 1.2 m square, see
-    // architecture/house/materials/INTERIOR.md), mapped in metres as her kitchen counter is
-    const slab = travertine();
+    const KS = { ...S, type: 'Coastal house', width: 10, height: 3.17, length: 6.1675, lights: [1, 0.85, 0.45, 0.9], time: 'Golden hour', pendant: 'Linear', cut: false };
+    const room = interior(KS, { ...k, finish, oak });
+    const finishesK = surfaces(KS);
+    coastalKitchen(KS, { root, room, add: k.add, rod: k.rod, x: KITCHEN[0], z: KITCHEN[1], finishes: finishesK });
+    // taken out on the homepage: her area lights (the page keeps one fixed light set: main.js pinLights), the
+    // full-width plaster lining and skirting (the pavilion has its own walls and the aquarium beside the kitchen),
+    // the olive sprays (no plants inside the house), and the per-material room probe (the page's sky light is used)
+    const out = [];
     root.traverse((o) => {
-      if (!o.isMesh || o.material !== room.stone) return;
-      o.material = slab;
-      if (o.geometry.type === 'ExtrudeGeometry') { const uv = o.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.103 + uv.getX(i) / 1.2, 0.036 + uv.getY(i) / 1.2); }
+      if (o.isLight) out.push(o);
+      else if (o.isMesh) {
+        const g = o.geometry, w = g.parameters && g.parameters.width, m = o.material;
+        if (g.type === 'RoundedBoxGeometry' && (Math.abs(w - (KS.width - 0.15)) < 1e-6 || Math.abs(w - (KS.width - 0.16)) < 1e-6)) out.push(o);
+        else if (m && m.color && (m.color.getHex() === 0x544630 || (m.vertexColors && m.side === THREE.DoubleSide && m.color.getHex() === 0xffffff))) out.push(o);
+      }
     });
-    stats.pieces.push(['island counter', root.children.length]);
-    place(G, mergePiece(root, 'astra-island-counter'), x, z);
-    // three bentwood stools, 0.792 m apart, seats 0.172 m beyond the counter edge (as in the Coastal House kitchen)
-    const smoke = new THREE.MeshStandardMaterial({ color: 0x45372f, roughness: 0.354, metalness: 0.88 });
-    const bronze = new THREE.MeshStandardMaterial({ color: 0xc5a16a, roughness: 0.285, metalness: 0.89 });
-    const seatFabric = room.fabric.clone(); seatFabric.color.set(0xc8b495);
-    const edge = cz + depth / 2, sroot = new THREE.Group(), sk = kit(sroot);
-    const sroom = interior({ ...S, type: 'Coastal house' }, { ...sk, finish, oak });
-    for (let i = -1; i <= 1; i++) {
-      const X = x + i * 0.792, Z = edge + 0.172 + (i === 0 ? 0.075 : 0);
-      bentwoodStool({ root: sroot, room: sroom, add: sk.add, rod: sk.rod, smoke, bronze, veneer: oak, pitch: 0.3, seatFabric }, X, Z, i === 0 ? 0.073 : i * 0.17);
-    }
-    stats.pieces.push(['stools', sroot.children.length]);
-    stats.stoolZ = +(edge + 0.172).toFixed(3); stats.counterEdge = +edge.toFixed(3); stats.counterTop = +(FLOOR + top - 0.003).toFixed(3);
-    place(G, mergePiece(sroot, 'astra-stools'), x, edge + 0.2);
+    for (const o of out) o.parent.remove(o);
+    root.traverse((o) => {
+      const m = o.isMesh && o.material; if (!m) return;
+      if (m.envMap) m.envMap = null;
+      // her contact masks are WebGL shader patches (coastal-shade.mjs); the WebGPU renderer does not use them
+      delete m.onBeforeCompile; delete m.customProgramCacheKey;
+    });
+    stats.pieces.push(['kitchen', root.children.length, 'taken out', out.length]);
+    place(G, mergePiece(root, 'astra-kitchen'), KITCHEN[0], KITCHEN[1]);
   }
   let meshes = 0, tris = 0;
   for (const o of G.children) if (/^astra-/.test(o.name)) o.traverse((m) => { if (m.isMesh) { meshes++; tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; } });

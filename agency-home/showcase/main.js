@@ -200,7 +200,7 @@ function updateDOM(p) {
   let active = 0; railBtns.forEach((r, i) => { if (p >= r.b.a - FADE * 1.5) active = i; });
   railBtns.forEach((r, i) => r.btn.classList.toggle('on', i === active));
   rail.classList.toggle('off', p > 0.955 || p < 0.06);
-  labels.tank.classList.toggle('on', p > 0.75 && p < 0.814);
+  labels.tank.classList.toggle('on', p > 0.75 && p < 0.795);
   labels.sky.classList.toggle('on', p > 0.86);
   labels.live.classList.toggle('on', document.documentElement.classList.contains('live') && p > 0.075 && p < 0.955);
   progress.style.transform = `scaleX(${p.toFixed(4)})`;
@@ -588,6 +588,13 @@ async function boot() {
     houseState = 'ready';
     stats.houseMs = Math.round(performance.now() - t0); stats.bloom = bloom.stats();
     if (revealed) request();
+  }
+
+  // [I1] the wall aquarium is a planted tank with no fish (Kate, 13 Dec: "funny fake little fish"; a fake fish is worse
+  // than none). Its school is taken out before the warm-up, so its three fish materials are never compiled.
+  function noFish() {
+    const school = H && H.archWallsGroup.getObjectByName('amano-school');
+    if (school && school.parent) { school.parent.remove(school); stats.fishRemoved = true; }
   }
 
   // ---- the stars (lab Matariki sky data and code), loaded during the house chapters
@@ -1150,6 +1157,7 @@ async function boot() {
   loadPhase = 2; progress(0.5);
   await until(loadSkyOnce());
   if (H) await until(Promise.all([H.ensureAquariumLoaded(), H.ensureFranklinLoaded(), HOST.envReady]));
+  noFish();
   await until(settle(10000));
   stats.loadMs = Math.round(performance.now() - tLoad);
   progress(0.56);
@@ -1162,7 +1170,7 @@ async function boot() {
     else { await bgWarm(); window.__showcaseReady = true; }
   } else {
     // revealed early: finish loading behind the page, then fix the light set once the house world exists
-    const finish = async () => { await loadHouseOnce(); await loadSkyOnce(); if (H) { await Promise.all([H.ensureAquariumLoaded(), H.ensureFranklinLoaded(), HOST.envReady]); pinLights(); await bgWarm(); } request(); };
+    const finish = async () => { await loadHouseOnce(); await loadSkyOnce(); if (H) { await Promise.all([H.ensureAquariumLoaded(), H.ensureFranklinLoaded(), HOST.envReady]); noFish(); pinLights(); await bgWarm(); } request(); };
     finish().catch((e) => console.warn('showcase: late load', e));
   }
 }

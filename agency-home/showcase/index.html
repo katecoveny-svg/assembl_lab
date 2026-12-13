@@ -10,7 +10,7 @@
   <meta property="og:image" content="/img/og.jpg" />
   <link rel="canonical" href="https://www.assembl.co.nz/" />
   <!-- Astra's lab modules (architecture/house, shared/garden) import bare 'three': it is the page's own three. Must come before any module script or modulepreload. -->
-  <script type="importmap">{"imports":{"three":"/pavilion/vendor/three.webgpu.min.js","three/addons/geometries/RoundedBoxGeometry.js":"/pavilion/vendor/RoundedBoxGeometry.js"}}</script>
+  <script type="importmap">{"imports":{"three":"/pavilion/vendor/three.webgpu.min.js","three/addons/geometries/RoundedBoxGeometry.js":"/pavilion/vendor/RoundedBoxGeometry.js","three/addons/lights/RectAreaLightUniformsLib.js":"/showcase/world/stub-rectarea.js"}}</script>
   <link rel="preload" as="image" href="/journey2/cave.jpg" fetchpriority="high" />
   <link rel="modulepreload" href="/showcase/main.js?v=20261213r43" />
   <link rel="modulepreload" href="/pavilion/vendor/three.webgpu.min.js" />
@@ -126,7 +126,7 @@
   </div>
 
   <p class="small mono live-label" id="live-label">Drawn live in your browser. Not a photograph.</p>
-  <p class="small mono credit" id="credit-tank">Aquarium: stones, plants and fish modelled in code</p>
+  <p class="small mono credit" id="credit-tank">Aquarium: stones and plants modelled in code</p>
   <p class="small mono credit" id="credit-sky">Stars: HYG v4.4 and Gaia DR3, CC BY-SA</p>
 
   <div class="canvas-tip glass mono" id="canvas-tip" aria-hidden="true"></div>
