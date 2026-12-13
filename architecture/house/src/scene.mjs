@@ -111,8 +111,28 @@ export function createHouse(){
     }
     scene.fog.color.set(day?0xb8dded:evening?0xf1c4ab:0x394a66)
     const twilight=a&&!day&&!evening
+    // Tent House daylight reads as late afternoon on Waiheke: a lower, warmer
+    // sun, calmer exposure so whites hold detail, finer and softer shadows.
+    const afternoon=a&&day
+    renderer.toneMappingExposure=afternoon?.84:1
+    scene.environmentIntensity=afternoon?.3:.38
+    const shadowSize=afternoon?4096:2048
+    if(sun.shadow.mapSize.x!==shadowSize){
+      sun.shadow.mapSize.set(shadowSize,shadowSize)
+      sun.shadow.map?.dispose()
+      sun.shadow.map=null
+    }
+    sun.shadow.radius=afternoon?2.4:1.65
     if(a){
       scene.fog.density=twilight?.019:.016
+      if(afternoon){
+        sun.position.set(-7.6,5.3,7.4)
+        sun.color.set(0xffe2c2)
+        sun.intensity=3.35
+        ambient.intensity=.74
+        scene.fog.color.set(0xcfd6d4)
+        scene.fog.density=.0105
+      }
       if(twilight){
         scene.fog.color.set(0x46566b)
         sun.position.set(-8,6,4)
@@ -129,6 +149,12 @@ export function createHouse(){
         vec3 dusk=mix(vec3(.38,.28,.30),vec3(.012,.036,.099),altitude);
         gl_FragColor.rgb=dusk*(.58+.64*gl_FragColor.b)+lightBand*vec3(.42,.136,.05)
           +smoothstep(.45,.8,cover)*vec3(.062,.041,.04);
+        #include <colorspace_fragment>`:
+        afternoon?`
+        float skyLum=dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722));
+        vec3 calm=mix(vec3(skyLum),gl_FragColor.rgb,.56);
+        calm=mix(calm,vec3(skyLum)*vec3(1.05,1.,.92),(1.-smoothstep(0.,.4,n.y))*.5);
+        gl_FragColor.rgb=calm*vec3(.98,.97,.95);
         #include <colorspace_fragment>`:
         'gl_FragColor.rgb *= '+(day?'vec3(1.)':evening?(summer?'vec3(1.,.78,.63)':'vec3(1.,.62,.43)'):'vec3(.056,.088,.18)')+';\n#include <colorspace_fragment>')
     }
