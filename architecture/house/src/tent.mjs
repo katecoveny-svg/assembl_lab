@@ -561,7 +561,26 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     treeFerns(add,ferns.filter(clear))
   })
   const fly=flight(root)
-  return {fire:t=>{fire?.(t);fly(t)},positions(label,aspect){
+  // A generous solid around the shell, deck canopy and ridge overhang. Outside
+  // views stop at its skin instead of passing through fabric or glass.
+  const margin=.55
+  const solid=v=>{
+    if(v.z>p+margin||v.z<-d-margin||v.y>h+margin||v.y<-.4)return false
+    const span=half*taper(Math.min(0,Math.max(-d,v.z)),d)+margin
+    return Math.abs(v.x)<span*(1-Math.max(0,v.y)/(h+margin))
+  }
+  const ray=new T.Vector3()
+  return {fire:t=>{fire?.(t);fly(t)},guard(eye,target){
+    if(s.cut||!solid(eye))return
+    ray.copy(eye).sub(target)
+    let reach=ray.length()
+    if(reach<1e-4)ray.set(0,0,1)
+    ray.normalize()
+    for(let i=0;i<240&&solid(eye);i++){
+      reach+=.12
+      eye.copy(target).addScaledVector(ray,reach)
+    }
+  },positions(label,aspect){
     if(label==='Fire deck')return [[fireX+.22,1.74,fireZ+3.33],[fireX,.85,fireZ-.18],aspect<1?84:58]
     const phone=aspect<1
     if(label==='Threshold')return [[-.98,1.41,1.67],[.2,1.36,-2.51],phone?85:60]
