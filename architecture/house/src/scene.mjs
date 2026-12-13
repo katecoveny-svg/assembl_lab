@@ -2,7 +2,7 @@ import {breeze} from './breeze.mjs'
 import {drawBoards} from './decking.mjs'
 import {coastal} from './model.mjs'
 import {coastalFront} from './coastal.mjs'
-import {summerTerrace,summerFits} from './summer.mjs'
+import {summerTerrace,summerFits} from './summer.mjs?v=summer02'
 import {kawakawa} from '../../../shared/garden/understory.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
 import {interior} from './interior.mjs'
@@ -145,7 +145,7 @@ export function createHouse(){
       geo.computeVertexNormals()
       return add(geo,m,x,y,z)
     }
-    scene.environmentIntensity=day?.39:evening?.21:.06
+    scene.environmentIntensity=summer?(day?.72:evening?.57:.24):day?.39:evening?.21:.06
     if(a)return drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell,oak,fabric,g,room,planting})
     // The glazing and perimeter are measured on centre lines.
     room.floor(w,d)
@@ -382,7 +382,7 @@ export function createHouse(){
       add(land,finish(['#516c4a','#3d634e','#427770'][j]),0,0,-17-j*6)
     }
     return {terrace,positions(label,aspect){
-      if(summer&&label==='Terrace')return [[-w*.087,1.87,deck+(aspect<1?5.1:3.75)],[-w*.337,1.17,deck*.52],aspect<1?71:52]
+      if(summer&&label==='Terrace')return [[-w*(aspect<1?.137:.10),aspect<1?2.64:2.08,deck+(aspect<1?6.48:4.38)],[-w*.353,1.15,deck*.48],aspect<1?65:50]
       if(coast&&label==='Inside')return [[-w*.199,1.28,-.49],[-w*.35,.82,-2.86],aspect<1?77:58]
       if(label==='Inside')return [[-w*.36,1.44,-2.1],[w*.2,1.39,-2.5],64]
       const narrow=aspect<1

@@ -12,8 +12,8 @@ const parcel=siteView({angle:incomingSite.point?180:0,...incomingSite,onParcel:s
 }})
 import {specifyPanel,productLink,pendants,choose} from './products.mjs'
 import {run} from '../../../shared/design/studio.mjs'
-import {createHouse,views} from './scene.mjs?v=summer01'
-import {lidOptions,louvreOptions,summerFits} from './summer.mjs'
+import {createHouse,views} from './scene.mjs?v=summer02'
+import {lidOptions,louvreOptions,summerFits} from './summer.mjs?v=summer02'
 import {mountSummerFallback} from './summer-fallback.mjs'
 import {initial,types,house,measures,presets,tent,coastal,geometry} from './model.mjs'
 
