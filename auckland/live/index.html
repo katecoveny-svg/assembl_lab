@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="./live.css?v=harbour-tour3">
+<link rel="stylesheet" href="./live.css?v=waterfront1">
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/","three/examples/jsm/":"/assets/vendor/three/addons/"}}</script>
 </head>
 <body>
@@ -40,6 +40,13 @@
     <a href="https://at.govt.nz/bus-train-ferry/timetables/school-bus-timetables" target="_blank" rel="noopener noreferrer">School buses ↗</a>
   </div>
 </header>
+
+<section id="waterfront" aria-label="Auckland waterfront" hidden>
+  <p class="feature-kicker">TĀMAKI MAKAURAU / AOTEAROA</p>
+  <h2>Auckland<br>from above.</h2>
+  <p id="city-unavailable" role="status" hidden>3D couldn’t start. Search and list view are available.</p>
+  <a id="open-city" href="?view=3d">Open 3D city</a>
+</section>
 
 <aside id="panel" class="panel" aria-label="Transit results">
   <button class="grip" id="grip" aria-expanded="true" aria-controls="detail">Minimise</button>
@@ -83,6 +90,6 @@
 </div>
 
 <noscript><p class="noscript">This page needs JavaScript and WebGL to show the city.</p></noscript>
-<script type="module" src="./app.js?v=harbour-tour3"></script>
+<script type="module" src="./app.js?v=waterfront1"></script>
 </body>
 </html>

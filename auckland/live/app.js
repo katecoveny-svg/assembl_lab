@@ -44,18 +44,26 @@ const canvas = $('#scene');
 const [routesJson, stopsJson] = await Promise.all([fetch(DATA + 'routes.json').then((r) => r.json()), fetch(DATA + 'stops.json').then((r) => r.json())]);
 S.index = X.buildIndex(routesJson, stopsJson, SCHOOL_ROUTES); S.gtfs = routesJson;
 const mode = qs.get('view');
-let listOnly = !EMBED && (mode === 'list' || (mode !== '3d' && (phone || matchMedia('(prefers-reduced-motion: reduce)').matches)));
+const listOnly = !EMBED && mode === 'list';
+let aerial = !EMBED && !listOnly && mode !== '3d' && (phone || matchMedia('(prefers-reduced-motion: reduce)').matches);
 const switchView = $('#switch-view');
-const alternate = new URL(location.href);
-alternate.searchParams.set('view', listOnly ? '3d' : 'list');
-switchView.href = alternate.href;
-switchView.textContent = listOnly ? 'Open 3D city' : 'Use list view';
+function viewLink(view) {
+  const url = new URL(location.href);
+  url.searchParams.set('view', view);
+  return url.href;
+}
 document.body.classList.toggle('list-only', listOnly);
-if (!listOnly) try {
+if (!listOnly && !aerial) try {
   const { createWorld } = await import('./scene.js?v=20261209c');
   S.world = await createWorld(canvas, { phone, capture: qs.has('capture'), timeMs: skyMs });
   window.liveWorld = S.world;
-} catch (e) { console.warn('3D city unavailable; using the still and list.', e); listOnly = true; document.body.classList.add('list-only'); switchView.textContent = 'Retry 3D city'; alternate.searchParams.set('view', '3d'); switchView.href = alternate.href; $('#detail').innerHTML = `<p class="note warn">This browser could not start the 3D city. The waterfront still and transit list below remain available.</p>`; }
+} catch (e) {
+  console.warn('3D city unavailable; using the Auckland aerial.', e);
+  aerial = true;
+  $('#city-unavailable').hidden = false;
+  $('#open-city').textContent = 'Retry 3D city';
+}
+document.body.classList.toggle('aerial', aerial);
 wireUi(); wireHarbourTour(); render(); fitInset();
 function fitInset() { if (S.world) S.world.setInset(phone && innerWidth < 900 ? $('#panel').getBoundingClientRect().height : 0); }
 addEventListener('resize', fitInset); if (window.ResizeObserver) new ResizeObserver(fitInset).observe($('#panel'));
@@ -209,7 +217,6 @@ async function select(sel, { fly = true, closeUp = false } = {}) { // a later ch
   if (sel?.kind === 'stop') u.searchParams.set('stop', S.index.stops.get(sel.id)?.code || sel.id);
   if (sel?.kind === 'vehicle') u.searchParams.set('vehicle',sel.id);
   history.replaceState(null, '', u);
-  const other = new URL(u, location.href); other.searchParams.set('view', listOnly ? '3d' : 'list'); switchView.href = other.href;
   render();
   if (phone && closeUp && w) setPanelSmall(true);
 }
@@ -264,7 +271,12 @@ function delayNote() {
 }
 function render() {
   const d = $('#detail'), sel = S.sel, now = Math.round(Date.now() / 1000);
-  $('#panel').hidden = !document.body.classList.contains('list-only') && !sel;
+  const offerCity = listOnly || (aerial && !!sel);
+  switchView.href = viewLink(offerCity ? '3d' : 'list');
+  switchView.textContent = offerCity ? 'Open 3D city' : 'Use list view';
+  $('#open-city').href = viewLink('3d');
+  $('#waterfront').hidden = !aerial || !!sel;
+  $('#panel').hidden = !listOnly && !sel;
   $('#list-preview').hidden = !!sel;
   if (sel) $('#harbour-feature').hidden = true;
   if ($('#panel').hidden) setPanelSmall(false);

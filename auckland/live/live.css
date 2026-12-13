@@ -285,3 +285,27 @@ body:not(.list-only):not(.embed) { background: #283d47 url('/auckland/live/data/
 body.list-only #weather { display:none; }
 @media (min-width:900px) { body.list-only .panel { top:200px; } }
 @media (max-width:899px) { body.list-only .panel { top:calc(max(12px,env(safe-area-inset-top)) + 188px); } }
+
+/* A still arrival for touch devices, reduced motion and unavailable WebGL.
+   Keep the searchable transport sheet separate from the photograph. */
+.aerial #scene, .aerial .views, .aerial .status-key, .aerial #weather,
+.aerial .modes, .aerial .grip, .aerial #lm-note { display: none; }
+body.aerial:not(.embed) {
+  background: linear-gradient(0deg, #130e20eb, #150e21aa 24%, transparent 62%, #101c3155),
+    #213d41 url('./data/waterfront-aerial.webp') 46% top / cover no-repeat;
+}
+.aerial .credit::before { content: 'Still · '; }
+#waterfront {
+  position: fixed; left: clamp(20px, 5vw, 80px); right: 16px;
+  bottom: calc(max(68px, var(--stack-h)) + var(--safe-b) + 5dvh);
+  color: white; text-shadow: 0 2px 10px #11091380;
+}
+#waterfront h2 { font: 400 clamp(45px, min(10vw, 10dvh), 112px)/.94 Georgia, serif; letter-spacing: -.055em; margin: 12px 0 24px; }
+#open-city { display: inline-flex; gap: 26px; align-items:center; min-height: 46px; padding: 0 22px; background:#fff9f5; color:#240b21; text-shadow:none; font-size:16px; font-weight:600; border-radius:32px; text-decoration:none; }
+#open-city::after { content: ''; width: 9px; height: 9px; border-top: 2px solid; border-right: 2px solid; transform: rotate(45deg); }
+@media(max-height:570px) {
+  .aerial .quick, #waterfront .feature-kicker { display:none; }
+  #waterfront h2 { display:none; }
+  #city-unavailable { margin: 0 0 5px; font-size:13px; }
+  #waterfront { bottom: calc(max(68px, var(--stack-h)) + var(--safe-b) + 8px); }
+}
