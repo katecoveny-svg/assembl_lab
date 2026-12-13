@@ -450,6 +450,12 @@
     "showcase/tex/flora-atlas.webp": "agency-home/showcase/tex/flora-atlas.webp",
     "showcase/tex/bark-col.webp": "agency-home/showcase/tex/bark-col.webp",
     "showcase/tex/bark-nrm.webp": "agency-home/showcase/tex/bark-nrm.webp",
-    "showcase/tex/mossrock-col.webp": "agency-home/showcase/tex/mossrock-col.webp"
+    "showcase/tex/mossrock-col.webp": "agency-home/showcase/tex/mossrock-col.webp",
+    "showcase/world/astra-flora.js": "agency-home/showcase/world/astra-flora.js",
+    "shared/garden/plants.mjs": "shared/garden/plants.mjs",
+    "shared/garden/random.mjs": "shared/garden/random.mjs",
+    "shared/garden/fern.mjs": "shared/garden/fern.mjs",
+    "shared/garden/woodland.mjs": "shared/garden/woodland.mjs",
+    "nz-planting-studio/garden-pool/src/border.mjs": "nz-planting-studio/garden-pool/src/border.mjs"
   }
 }

@@ -70,3 +70,4 @@ nav{padding:5px 8px}
   #views{padding-inline:9px;gap:5px}
   #views button{flex:1;padding-inline:8px;font-size:14px}
 }
+#still-motion{position:absolute;bottom:12px;left:12px;font-size:13px;opacity:.91}
