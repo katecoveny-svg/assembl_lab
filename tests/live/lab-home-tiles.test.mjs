@@ -1,5 +1,5 @@
-// The lab home (/) is the library (since 12 Dec 2026): every tool from catalogue/tools.json as a moving scene on its
-// shelf, then the Everything index. Written entirely by tools/catalogue/library.mjs; nothing is hand-written. These
+// The lab home (/) is the library (since 12 Dec 2026): one live feature followed by an image-led grid
+// of the tool families in catalogue/tools.json. Written entirely by tools/catalogue/library.mjs; nothing is hand-written. These
 // checks run with no browser or network: every link valid, a working skip link, usable without JavaScript, every
 // picture with dimensions and an alternative, nothing covering a scene, and the LiDAR flight moved to its own page with
 // the old /#flight address still arriving there.
@@ -23,12 +23,14 @@ test('the page is generated from tools.json, and the check script passes', () =>
   assert.deepEqual(check(ROOT), []);
 });
 
-test('one full-screen scene per tool, shelf by shelf; one row per tool in Everything; counts agree', () => {
+test('one yacht feature and one card per tool family in Everything; counts agree', () => {
   const list = entries(data);
-  const scenes = [...mainHtml.matchAll(/<a class="lib-scene__link" href="([^"]+)"/g)].map((m) => m[1]);
-  const order = data.groups.flatMap((g) => list.filter((t) => t.group === g.id).flatMap((t) => [t.url, ...data.tools.filter((c) => c.inside === t.slug && c.scene).map((c) => c.url)]));
-  assert.deepEqual(scenes, order);
-  assert.equal(new Set(scenes).size, scenes.length, 'no scene twice');
+  const yacht = list.find(t => t.slug === 'yacht');
+  assert.ok(yacht, 'the live feature has a corresponding tool');
+  assert.equal((mainHtml.match(/class="lab-cover"/g) || []).length, 1);
+  assert.deepEqual([...mainHtml.matchAll(/class="lab-cover__go" href="([^"]+)"/g)].map(m => m[1]), [yacht.url]);
+  assert.doesNotMatch(mainHtml, /class="lib-scene__link"/, 'no duplicate full-screen shelf links');
+  assert.match(mainHtml, /<button class="lab-motion"[^>]*>Pause motion<\/button>/);
   const rows = [...mainHtml.matchAll(/<h3 class="lib-row__name"><a href="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(rows, list.map((t) => t.url));
   // a curated line-up: one entry per tool family, about a dozen
@@ -38,8 +40,7 @@ test('one full-screen scene per tool, shelf by shelf; one row per tool in Everyt
   for (const m of html.matchAll(/(\d+) tools\b/g)) assert.equal(+m[1], rows.length, `count "${m[0]}" matches the ${rows.length} rows`);
   for (const g of data.groups) if (list.some((t) => t.group === g.id)) assert.ok(ids.has('shelf-' + g.id), `#shelf-${g.id}`);
   for (const id of ['everything', 'tools', 'field-guides', 'main']) assert.ok(ids.has(id), `#${id}`);
-  // the opening scene is a tool scene carrying the h1
-  assert.match(mainHtml, /<article class="lib-scene lib-scene--open[^"]*"[^>]*>[\s\S]*?<h1 class="lib-open__h"/);
+  assert.match(mainHtml, /<div class="lab-cover">[\s\S]*?<h1>The lab\.<\/h1>/);
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
   // labels are truth claims only: no quality grades
   assert.ok(!/class="lib-(truth|status)[^"]*">(Prototype|Live)</.test(mainHtml) && !/data-status=/.test(mainHtml), "no Prototype or Live badges");
@@ -72,7 +73,15 @@ test('the LiDAR flight has its own page, and /#flight still arrives there', () =
 
 test('pictures: dimensions, alternatives, posters on disk, loops lazy and silent, nothing laid over a scene but its words', () => {
   const images = mainHtml.match(/<img\b[^>]*>/g) ?? [];
-  assert.ok(images.length >= entries(data).length * 2);
+  const tiles = mainHtml.match(/<div class="lib-tile"[^>]*>[\s\S]*?<\/div>/g) || [];
+  assert.equal(tiles.length, entries(data).length);
+  for (const tile of tiles) {
+    assert.equal((tile.match(/<img\b/g) || []).length, 1);
+    assert.match(tile, /<img\b[^>]*loading="lazy"/);
+  }
+  assert.equal(images.length, tiles.length + 1, 'one hero poster plus all card posters');
+  assert.match(images[0], /fetchpriority="high"/);
+  assert.match(images[0], /alt="[^"]+"/);
   for (const img of images) {
     assert.match(img, /width="\d+"/); assert.match(img, /height="\d+"/); assert.match(img, /alt="[^"]*"/);
     const src = img.match(/src="([^"]+)"/)[1];
