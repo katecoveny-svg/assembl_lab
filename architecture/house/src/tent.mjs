@@ -435,7 +435,9 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   add(new T.CylinderGeometry(.84,.85,.052,56),stone,fireX,.33,fireZ)
   add(new T.CylinderGeometry(.22,.295,.15,48),iron,fireX,.426,fireZ)
   add(new T.LatheGeometry([[0,0],[.22,0],[.475,.113],[.61,.24],[.605,.267],[.57,.245],[.45,.16],[.21,.07],[0,.07]].map(v=>new T.Vector2(...v)),64),iron,fireX,.49,fireZ)
-  if(!lit)for(let i=-1;i<=1;i++)rod([fireX-.35,.66,fireZ+i*.125],[fireX+.36,.67,fireZ+i*.125],.071,dark)
+  // The fire burns whenever garden lighting is on; unlit logs otherwise.
+  const burning=s.outdoor!=='Off'
+  if(!burning)for(let i=-1;i<=1;i++)rod([fireX-.35,.66,fireZ+i*.125],[fireX+.36,.67,fireZ+i*.125],.071,dark)
   for(const side of [-1,1]){
     const x=fireX+side*1.43
     room.shade(x,.301,fireZ,1.03,2.41,.92)
@@ -449,8 +451,8 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     for(const z of [-.56,.56])box(fireX+side*1.43,.504,fireZ+z,.38,.41,.078,dark)
   }
   let fire
+  if(burning)fire=hearth({add,root},fireX,fireZ,{day:!night})
   if(lit){
-    fire=hearth({add,rod,room,root},fireX,fireZ)
     for(const z of [-.51,-3.23])root.add(new T.PointLight(0xffb766,1.68,3.82,1.72).translateX(fireX+.36).translateY(.62).translateZ(z))
   }
   const clear=([x,,z])=>!(Math.abs(x-fireX)<1.16&&z<1.52&&z>-4.69)&&!(Math.abs(x-fireX)<2.4&&Math.abs(z-fireZ)<2.42)
