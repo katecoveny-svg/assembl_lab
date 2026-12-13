@@ -264,6 +264,13 @@ html.loading, html.loading body { overflow: hidden; }
 .tm-chapter p:has(> .paint-toggle) { display: none; }   /* the real studio's own planting brush replaces the journey's paint button here */
 .tm-acts { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 2px; opacity: var(--tk, 0); pointer-events: none; }
 .tm-chapter.tm-up .tm-acts { pointer-events: auto; }
+/* a chapter with more than one live tool: a row of choices above the buttons */
+.tm-pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 0; opacity: var(--tk, 0); pointer-events: none; }
+.tm-chapter.tm-up .tm-pick { pointer-events: auto; }
+.tm-pick button { min-height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(245, 241, 242, .3); background: transparent; color: rgba(245, 241, 242, .86); font: 500 13.5px/1 var(--sans); cursor: pointer; transition: background .2s ease, border-color .2s ease, color .2s ease; }
+.tm-pick button:hover { border-color: var(--chalk); color: var(--chalk); }
+.tm-pick button[aria-pressed="true"] { background: rgba(245, 241, 242, .16); border-color: var(--chalk); color: var(--chalk); }
+.tm-pick button:focus-visible { outline: 2px solid #e3c9ce; outline-offset: 3px; }
 .tm-try, .tm-open, .tm-back, .tm-full { display: inline-flex; align-items: center; min-height: 42px; padding: 0 18px; border-radius: 999px; font: 500 14.5px/1 var(--sans); text-decoration: none; cursor: pointer; transition: background .2s ease, color .2s ease, border-color .2s ease; }
 .tm-try { border: 0; background: var(--paper); color: var(--plum); }
 .tm-try:hover { background: #fff; }
