@@ -13,7 +13,7 @@
 //
 // Used by main.js: createFlora(), takeOver() the species from the house scene's planting engine, update() each frame.
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
-import { SPECIES } from './flora-species.js?v=20261213r44';
+import { SPECIES } from './flora-species.js?v=20261213r45';
 
 const { Fn, uniform, attribute, varying, vec2, vec3, float, sin, mix, smoothstep, clamp, max, min, pow, dot, cross, normalize, step, sign, inverseSqrt, dFdx, dFdy,
   positionLocal, normalWorldGeometry, positionWorld, cameraPosition, frontFacing, select, texture, uv } = THREE.TSL;
