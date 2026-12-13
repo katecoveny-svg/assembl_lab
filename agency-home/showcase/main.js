@@ -3,9 +3,10 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261213r47';
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261213r48';
+import { createToolMoments } from './world/tool-embed.js?v=20261213r48';   // [tools] Astra's live studios at their chapters
 
-const V = '20261213r47';
+const V = '20261213r48';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -104,6 +105,7 @@ const panels = BEATS.map((b) => {
   return { ...b, el, o: -1, words: q('.w'), k: q('.k')[0], say: q('.say')[0], tools: q('.tool'), build: q('.build')[0],
     t1: q('.t1')[0], t2: q('.t2')[0], sub: q('.sub')[0], acts: q('.sub-acts')[0] };
 });
+const TOOLS = createToolMoments({ live: LIVE, reduced, gl: hasGL, version: V });   // [tools] live tool moments (world/tool-embed.js)
 let jumpToBeat = (b) => window.scrollTo({ top: Math.round((b.a === 0 ? 0 : b.a + FADE * 1.2) * trackMax()), behavior: 'auto' });
 const rail = $('rail'), railBtns = [];
 for (const el of document.querySelectorAll('[data-rail]')) {
@@ -207,6 +209,7 @@ function updateDOM(p) {
   labels.sky.classList.toggle('on', p > 0.86);
   labels.live.classList.toggle('on', document.documentElement.classList.contains('live') && p > 0.075 && p < 0.955);
   progress.style.transform = `scaleX(${p.toFixed(4)})`;
+  TOOLS.update(p);   // [tools]
 }
 
 // the landing: chips and words go into the visitor's own email
@@ -1011,6 +1014,11 @@ async function boot() {
   function setDpr(v) { if (v === dpr) return; dpr = v; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); stats.dpr = dpr; }
   function tick(now) {
     queued = false;
+    if (TOOLS.paused) {   // [tools] while a live tool covers the screen the journey rests: words only, no draw, no resolution steps
+      lastT = now; perf.n = 0; perf.t = 0;
+      ys += (scrollY - ys) * 0.25; if (Math.abs(scrollY - ys) < 0.4) ys = scrollY;
+      updateDOM(clamp(ys / trackMax())); if (!CAPTURE && !document.hidden) request(); return;
+    }
     const raw = now - lastT, dt = Math.min(0.1, Math.max(0.001, raw / 1000)); lastT = now;
     if (raw > 100) { PERF.stalls++; PERF.worstStall = Math.max(PERF.worstStall, Math.round(raw)); }
     PERF.frames.push([now, raw]); while (PERF.frames.length && PERF.frames[0][0] < now - 2000) PERF.frames.shift();
