@@ -68,6 +68,7 @@ export function outfit(s,{line,rod,soft,hull,carbon,chrome,bright,teak,ink,white
   }
   if(s.cut||s.style==='Open express')return
   const fly=s.style==='Flybridge'
+  if(fly&&s.skyOpen)return
   const cx=fly?-2.48:-.109*L,len=fly?5.98:.48*L
   // Follow the longitudinal camber of the cruiser roof.
   const roof=(u,z,h=0)=>{

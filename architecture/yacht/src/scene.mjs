@@ -1,3 +1,4 @@
+import {flybridge} from './flybridge.mjs'
 import {outfit,coatings,hardware,overhead} from './deck.mjs'
 import {fitOut} from './fittings.mjs'
 import {veneer,cabinContact} from './finishes.mjs'
@@ -126,8 +127,17 @@ export function createYacht(interior){
     const trim=veneer(finish(s.trim==='Oak'?0xd3ae80:0x966649,true))
     const teak=veneer(finish(s.deck==='Teak'?0xd9ac78:0xc7c3b6,true))
     cabinContact(teak,L,B)
+    const faces=new Map()
     // Two illustrative instrument faces, drawn at high resolution for close camera views.
     function instrument(chart,z){
+      if(faces.has(chart)){
+        const {geometry,material,position,quaternion}=faces.get(chart)
+        const copy=add(geometry,material,...position.toArray())
+        copy.quaternion.copy(quaternion)
+        copy.castShadow=false
+        if(s.drive!=='Panoramic'||chart)soft(2.52,2.741,s.drive==='Panoramic'?0:z,.506,.095,s.drive==='Panoramic'?2.01:.966,carbon,.046).rotation.z=.91
+        return
+      }
       const c=document.createElement('canvas')
       c.width=1024;c.height=512
       const g=c.getContext('2d')
@@ -202,6 +212,7 @@ export function createYacht(interior){
       display.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(0,0,1),new T.Vector3(Math.cos(slope),Math.sin(slope),0),new T.Vector3(-Math.sin(slope),Math.cos(slope),0)))
       if(detail&&!chart&&s.sounder==='Radar')detail.radar(face)
       display.castShadow=false
+      faces.set(chart,display)
     }
     const cloth=finish({Oyster:0xfff4e2,Saddle:0xbf7744,Sage:0x91ab96,Marine:0x244e6b}[s.fabric])
     const glass=enamel(s.glass==='Smoke'?0x203744:0x285965,.11)
@@ -508,20 +519,7 @@ export function createYacht(interior){
       }
       for(const u of [0,1])patch(strip(t=>[canopy(u,2*t-1),canopy(u,2*t-1,-.127)],44),carbon)
       if(s.style==='Flybridge'){
-        soft(-2.05,3.68,0,5.9,.18,3.09,hull,.085)
-        soft(-2.05,3.78,0,5.73,.038,2.94,teak)
-        for(const side of [-1,1]){
-          soft(-2.05,4.02,side*1.47,5.76,.49,.092,hull)
-          soft(-3.24,4.12,side*1.05,2.87,.28,.72,cloth,.12)
-          soft(-3.24,4.39,side*1.36,2.87,.52,.16,cloth,.078)
-          for(const x of [-4.35,.36])rod([x,4.12,side*1.43],[x-.74,5.89,side*1.27],.043,chrome)
-          soft(-.84,4.24,side*.52,.67,.19,.65,cloth,.09)
-          rod([-.84,3.79,side*.52],[-.84,4.2,side*.52],.08,chrome)
-          soft(-1.12,4.51,side*.52,.16,.64,.65,cloth,.078)
-        }
-        soft(.51,4.15,0,.56,.73,2.85,hull,.09)
-        soft(.68,4.73,0,.046,.61,2.86,glass).rotation.z=.39
-        soft(-2.48,5.89,0,5.98,.126,2.96,carbon,.06)
+        flybridge(s,{root,add,rod,line,soft,hull,teak,trim,bright,ink,carbon,glass,cloth,detail,instrument,warmLine})
       }else{
         soft(-1.72,3.674,0,1.59,.185,.72,carbon,.088)
         soft(-1.4,3.774,0,.67,.086,.55,chrome,.042)
@@ -555,6 +553,8 @@ export function createYacht(interior){
         case 'Foredeck':return [[L*.5+2.15,4.52,1.62],[L*.465,1.89,0],phone?61:46]
         case 'Bow':return [[L*.65,3.45,1.15],[1,2.26,0],phone?69:50]
         case 'Stern':return [[stern-7.75*zoom,4.26*zoom,4.2],[stern+3,2,0],49]
+        case 'Upper lounge':return [[-5.29,5.164,.32],[-2.708,4.491,-.112],phone?82:61]
+        case 'Upper helm':return [[-1.047,5.235,.215],[.191,4.788,.31],phone?79:63]
         case 'Above':return overhead(s,aspect)
         case 'Rails':return [[.405*L,3.13,B*.77],[.268*L,1.91,B*.348],phone?68:48]
         case 'Joinery':return [[-.38,2.748,-.12],[1.25,2.443,.806],phone?59:43]
