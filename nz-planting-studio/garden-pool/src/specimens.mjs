@@ -1,13 +1,13 @@
 import * as T from 'three'
-import {plant} from '../../../shared/garden/plants.mjs'
+import {borderStock} from './border.mjs'
 import {species} from './model.mjs'
 
 // Seeded variants share buffers. Editing a wall or pool should never
 // regenerate the botanical library or compile fresh plant materials.
 export function nursery(){
-  const stock=new Map()
+  const stock=new Map(),wind={value:0}
   function clear(){
-    for(const m of stock.values()){m.geometry.dispose();m.material.dispose()}
+    for(const parts of stock.values())for(const m of parts){m.geometry.dispose();m.material.dispose()}
     stock.clear()
   }
   let flowering
@@ -22,8 +22,8 @@ export function nursery(){
   }
   function specimen(p,month){
     const i=seed(p)
-    const variant=i%(p.type==='Pōhutukawa'?2:5),key=p.type+variant
-    if(!stock.has(key))stock.set(key,plant(p.type,variant+12,7,month))
+    const variant=i%(['Mamaku','Pōhutukawa'].includes(p.type)?2:5),key=p.type+variant
+    if(!stock.has(key))stock.set(key,borderStock(p.type,variant+12,month,wind))
     return key
   }
   // Let the browser paint and handle input between batches of new meshes.
@@ -49,21 +49,20 @@ export function nursery(){
       batches.get(key).push({...p,i:seed(p)})
     }
     const dummy=new T.Object3D()
-    for(const [key,list] of batches){
-      const m=stock.get(key)
+    for(const [key,list] of batches)for(const m of stock.get(key)){
       const batch=new T.InstancedMesh(m.geometry,m.material,list.length)
       batch.castShadow=batch.receiveShadow=true
       list.forEach(({x,z,i},j)=>{
         dummy.rotation.y=i*2.39996
         dummy.position.set(x,potted(key,z,state,x)?.30:0,z)
-        const factor=m.scale.x*(.38+.62*Math.sqrt(state.age/7))
+        const factor=(.38+.62*Math.sqrt(state.age/7))
         dummy.scale.set(factor,factor*(.9+.18*Math.sin(i*11)),factor)
         dummy.updateMatrix()
-        batch.setMatrixAt(j,dummy.matrix)
+        batch.setMatrixAt(j,dummy.matrix.multiply(m.local))
       })
       group.add(batch)
     }
   }
-  return {prepare,fill,clear}
+  return {prepare,fill,clear,wind}
 }
 function potted(key,z,s,x){return key.startsWith('Bougainvillea')&&z< -4.5&&z> -5&&Math.abs(x)<=s.house/2}
