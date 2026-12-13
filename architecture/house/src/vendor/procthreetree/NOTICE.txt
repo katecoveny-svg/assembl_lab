@@ -1,0 +1,5 @@
+ProcThreeTree / threejs-tree-gen v2.6.1
+Copyright (c) 2026 SamG-Coder and contributors. MIT; see LICENSE.txt.
+https://github.com/SamG-Coder/ProcThreeTree/tree/c73c16c245e4813a351aa7bca073c3618a66e9a7
+Unchanged src/junction.js (SHA256 9bd7ef557e41b655eda9d5543f0a24da95fd186251d9d0afe6bea5734068a639)
+Uses the host's Three.js (MIT). No editor, datasets, presets, images or textures copied.

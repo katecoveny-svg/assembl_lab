@@ -1,7 +1,7 @@
 import {coastalKitchen} from './coastal-kitchen.mjs'
 import {surfaces} from './coastal-surfaces.mjs'
 import {terraceLight,weatheredDeck,groundTerrace,drapes} from './summer-light.mjs'
-import {breeze} from './breeze.mjs'
+import {breeze} from './breeze.mjs?v=house05-canopy'
 import {drawBoards} from './decking.mjs'
 import {coastal} from './model.mjs'
 import {coastalFront} from './coastal.mjs'
@@ -10,6 +10,7 @@ import {kawakawa} from '../../../shared/garden/understory.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
 import {interior} from './interior.mjs?v=house04'
 import {drawTent} from './tent.mjs'
+import {summerWoodland,guardTerrace,underTrees} from './summer-wood.mjs?v=house05-canopy'
 import {woodland} from '../../../shared/garden/woodland.mjs'
 import * as T from 'three'
 import {plant} from '../../../shared/garden/plants.mjs'
@@ -23,7 +24,7 @@ export function createHouse(){
   // placement set across light and material changes and free it on resize.
   let grove,terraceMotion,activeView
   function planting(root,s,build){
-    const key=[s.type,s.width,s.length,s.deck].join('/')
+    const key=[s.type,s.summer,s.width,s.length,s.deck].join('/')
     if(grove?.key===key){
       for(const node of grove.nodes)root.add(node)
       return
@@ -39,10 +40,10 @@ export function createHouse(){
       for(const g of geometries)g.dispose()
     }
     const start=root.children.length
-    build()
+    const classify=build()
     const nodes=root.children.slice(start)
     for(const node of nodes)node.userData.retain=true
-    grove={key,nodes,sway:breeze(nodes)}
+    grove={key,nodes,classify,sway:breeze(nodes)}
   }
   return function draw(s,kit){
     const result=build(s,kit)
@@ -74,7 +75,11 @@ export function createHouse(){
         return true
       }
     }else terraceMotion=null
-    if(s.wind!=='Still'||tilt)result.animate=(time,dirty)=>{
+    if(s.wind!=='Still'||tilt||grove.classify)result.animate=(time,dirty)=>{
+      if(dirty&&grove.classify){
+        guardTerrace(kit.camera,activeView,s.width,s.deck)
+        grove.classify(kit.camera)
+      }
       if(s.wind!=='Still')grove.sway(time,s.wind)
       const moved=tilt?.(time)
       if(moved)kit.renderer.shadowMap.needsUpdate=true
@@ -354,7 +359,7 @@ export function createHouse(){
     room.pendant(lx,1.56,-2.75,0,lights[2],.88)
     add(new T.CylinderGeometry(.143,.153,.028,48),brass,lx,.014,-2.75)
     box(fx,.5,fz+.41,w*.107,.16,.045,zone(3,fx,.68,fz+.71,0xff712a))
-    slab(0,-.44,0,94,94,finish(summer?'#53543c':'#708441'))
+    const ground=box(0,-.44,0,94,.12,94,finish(summer?'#53543c':'#708441'))
     for(let i=0;i<34;i++){
       const type=i<6?'Tī kōuka':i%4===0?'Harakeke':i%3?'Carex testacea':'Marlborough rock daisy'
       const key=type+i%3
@@ -389,9 +394,11 @@ export function createHouse(){
       if(Math.abs(i)>1)wood.push([i*3,-.38,23.2,2.47,3.12+Math.cos(i*1.72)])
       if(Math.abs(i)>2)wood.push([i*2.66,-.38,8,2,1.4+.71*Math.sin(i)])
     }
+    if(summer)ground.material=underTrees(ground.material,wood,94)
     planting(root,s,()=>{
       kawakawa(add,border)
       treeFerns(add,[-1,1].map(side=>[side*(half+2.11),-.38,deck-1.06,3.44+.52*side,2.1]))
+      if(summer)return summerWoodland(add,wood)
       woodland(add,wood)
     })
     // Low coastal ridges outside the concept site.
