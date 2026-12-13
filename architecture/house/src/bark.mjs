@@ -57,9 +57,9 @@ export function barkMaterial({color=0xffffff,furrow=38,stretch=5,lichen=.16}={})
         float furrows=barkNoise(bp)*.6+barkNoise(bp*2.3)*.4;
         float fade=clamp(length(fwidth(bp))*.5,0.,1.);
         furrows=mix(furrows,.5,fade);
-        float patch=barkNoise(vBarkPos*vec3(2.6,1.1,2.6));
+        float lichenPatch=barkNoise(vBarkPos*vec3(2.6,1.1,2.6));
         diffuseColor.rgb*=.58+.78*smoothstep(.18,.82,furrows);
-        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.35,1.42,1.15)+vec3(.02,.025,.012),smoothstep(.62,.86,patch)*${lichen.toFixed(2)});`)
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.35,1.42,1.15)+vec3(.02,.025,.012),smoothstep(.62,.86,lichenPatch)*${lichen.toFixed(2)});`)
   }
   m.customProgramCacheKey=()=>'bark'+furrow+stretch+lichen
   return m
