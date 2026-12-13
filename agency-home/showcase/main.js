@@ -3,10 +3,10 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261213r44';
-import { createToolMoments } from './world/tool-embed.js?v=20261213r44';   // [tools] Astra's live studios at their chapters
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261213r46';
+import { createToolMoments } from './world/tool-embed.js?v=20261213r46';   // [tools] Astra's live studios at their chapters
 
-const V = '20261213r44';
+const V = '20261213r46';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -25,8 +25,8 @@ const phoneUI = () => innerWidth <= 760;
 const LOW = QS.get('quality') === 'low' || (QS.get('quality') !== 'high' && coarse && Math.min(screen.width, screen.height) < 820);
 const hasGL = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
 const LIVE = hasGL && !reduced && !QS.has('stills');
-// the loader (index.html .ld, showcase.css): the title assembles while the world is built and every shader is compiled;
-// CSS animates it on the compositor, the script only moves it on in four coarse steps
+// the loader (index.html .ld, showcase.css): glow-worms wake and the title lights up while the world is built and every
+// shader is compiled; CSS animates it on the compositor, the script only opens its gates and moves the progress line
 if (LIVE) document.documentElement.classList.add('loading'); else document.documentElement.classList.remove('loading');
 const track = $('track');
 // longest main-thread tasks (Long Tasks API), kept for the checks: window.__showcaseLong
@@ -43,41 +43,44 @@ for (const el of document.querySelectorAll('[data-split]')) {
     [...text].forEach((ch, i) => {
       const s = document.createElement('span'); s.className = 'c'; s.textContent = ch; s.setAttribute('aria-hidden', 'true');
       s.style.setProperty('--i', i + off); s.style.setProperty('--d', (n > 1 ? i / (n - 1) - 0.5 : 0).toFixed(2));
-      // the loader: each letter is a piece that lands in one of four steps, from a scattered start
-      const k = i + off, h = Math.sin(k * 12.9898 + 4.1) * 43758.5453, f = h - Math.floor(h), g = Math.sin(k * 78.233 + 1.7) * 24634.6345;
-      s.dataset.q = String((k * 3 + (k >> 2)) % 4);
-      s.style.setProperty('--sx', ((f - 0.5) * 3.2).toFixed(2) + 'em'); s.style.setProperty('--sy', (((g - Math.floor(g)) - 0.5) * 1.8).toFixed(2) + 'em');
       el.appendChild(s);
     });
   } else {
     for (const part of text.split(/(\s+)/)) { if (!part) continue; if (/^\s+$/.test(part)) { el.appendChild(document.createTextNode(' ')); continue; } const s = document.createElement('span'); s.className = 'w'; s.textContent = part; el.appendChild(s); }
   }
 }
-// ---------------------------------------------------------------- the loader: glow pieces assembling into the title
-// Pre-blurred radial-gradient pieces drift in on CSS keyframes (transform and opacity only, so the compositor keeps them
-// moving while the main thread builds and compiles); real progress moves the title on in four steps (ld-1..ld-4).
+// ---------------------------------------------------------------- the loader: glow-worms waking, then the cave takes over
+// The points are in the page itself (index.html builds them before the first paint) and animate opacity on the
+// compositor. Group 0 wakes on a clock; groups k1..k5 wake as real loading passes GATES; the hairline is real progress.
+// At the reveal the loader stays until the world's first frame is up (.live), then lifts, so the cave's own glow-worms
+// take over from its points instead of a cut.
 const LD = (() => {
   const root = $('ld');
   if (!LIVE || !root) return { set() {}, done() {} };
-  // the glow pieces are in the page itself (index.html), so they drift from the very first paint
-  const pct = $('ld-pct'), bar = $('ld-bar');
-  let step = 0, shown = -1, t0 = performance.now();
+  const bar = $('ld-bar'), html = document.documentElement;
+  const GATES = [0.08, 0.24, 0.42, 0.6, 0.78];
+  let step = 0, gate = 0, shown = -1, t0 = performance.now();
   return {
     set(f) {
       f = clamp(f);
       const st = Math.min(4, Math.floor(f * 4 + 1e-6));
-      while (step < st) document.documentElement.classList.add('ld-' + ++step);
-      const n = Math.round(f * 100);
-      if (n !== shown) { shown = n; if (pct) pct.textContent = `assembling ${n}%`; if (bar) bar.style.transform = `scaleX(${f.toFixed(3)})`; }
+      while (step < st) html.classList.add('ld-' + ++step);   // coarse steps, kept for the capture tools
+      while (gate < GATES.length && f >= GATES[gate]) root.classList.add('k' + ++gate);
+      const n = Math.round(f * 500);
+      if (n !== shown) { shown = n; if (bar) bar.style.transform = `scaleX(${f.toFixed(3)})`; }
     },
     async done() {
       this.set(1);
-      // the four steps get at least a short beat to land, never a fixed wait (the whole loader minimum is 1.2 s)
+      // the first glow-worms get a short beat to wake, never a fixed wait (the whole loader minimum is 1.2 s)
       const left = 1200 - (performance.now() - t0);
       if (left > 0) await new Promise((r) => setTimeout(r, left));
-      document.documentElement.classList.add('ld-done');
-      document.documentElement.classList.remove('loading');
-      setTimeout(() => root.remove(), 1400);
+      html.classList.add('ld-done');
+      html.classList.remove('loading');
+      // the hand-over waits for the first frame; if none comes within 2.5 s the loader lifts anyway (the still shows)
+      const t1 = performance.now();
+      await new Promise((r) => { const w = () => (html.classList.contains('live') || performance.now() - t1 > 2500 ? r() : setTimeout(w, 60)); w(); });
+      if (!html.classList.contains('live')) html.classList.add('ld-off');
+      setTimeout(() => root.remove(), 2400);
     },
   };
 })();
@@ -202,7 +205,7 @@ function updateDOM(p) {
   let active = 0; railBtns.forEach((r, i) => { if (p >= r.b.a - FADE * 1.5) active = i; });
   railBtns.forEach((r, i) => r.btn.classList.toggle('on', i === active));
   rail.classList.toggle('off', p > 0.955 || p < 0.06);
-  labels.tank.classList.toggle('on', p > 0.75 && p < 0.814);
+  labels.tank.classList.toggle('on', p > 0.75 && p < 0.795);
   labels.sky.classList.toggle('on', p > 0.86);
   labels.live.classList.toggle('on', document.documentElement.classList.contains('live') && p > 0.075 && p < 0.955);
   progress.style.transform = `scaleX(${p.toFixed(4)})`;
@@ -243,7 +246,7 @@ if (!LIVE) stillsMode();
 else boot().catch((e) => {
   console.error('showcase: live scene failed, showing stills', e); window.__showcaseErr = String(e && e.stack || e);
   // never leave the loader up (or the title's letters hidden) over the stills
-  document.documentElement.classList.remove('live', 'loading'); document.documentElement.classList.add('ld-1', 'ld-2', 'ld-3', 'ld-4', 'ld-done');
+  document.documentElement.classList.remove('live', 'loading'); document.documentElement.classList.add('ld-1', 'ld-2', 'ld-3', 'ld-4', 'ld-done', 'ld-off');
   stillsMode();
 });
 
@@ -562,6 +565,12 @@ async function boot() {
     H.yacht.root.visible = true;
     houseRoot.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.type === 'SphereGeometry' && o.geometry.parameters.radius === 340) dome = o; });
     if (dome) dome.renderOrder = -10;
+    // [I1] the pavilion's furniture comes from Astra's House studio (world/interior.js: lounge, honed-stone island
+    // counter, bentwood stools). Franklin is not loaded: Kate, 13 Dec, "the dog isn't rigged correctly".
+    H.ensureFranklinLoaded = () => Promise.resolve();
+    await yieldTo('interior furniture');
+    try { const IN = await import(`./world/interior.js?v=${V}`); stats.interior = await IN.furnish({ H, yieldTo, low: LOW }); }
+    catch (e) { console.warn('showcase: interior furniture', e); stats.interiorErr = String(e && e.message || e); }
     await yieldTo('bank planting'); plantBanks();
     // the real planting (world/flora-real.js) takes these species over from the house scene's planting engine
     await yieldTo('real planting');
@@ -599,6 +608,13 @@ async function boot() {
     houseState = 'ready';
     stats.houseMs = Math.round(performance.now() - t0); stats.bloom = bloom.stats();
     if (revealed) request();
+  }
+
+  // [I1] the wall aquarium is a planted tank with no fish (Kate, 13 Dec: "funny fake little fish"; a fake fish is worse
+  // than none). Its school is taken out before the warm-up, so its three fish materials are never compiled.
+  function noFish() {
+    const school = H && H.archWallsGroup.getObjectByName('amano-school');
+    if (school && school.parent) { school.parent.remove(school); stats.fishRemoved = true; }
   }
 
   // ---- the stars (lab Matariki sky data and code), loaded during the house chapters
@@ -1167,6 +1183,7 @@ async function boot() {
   loadPhase = 2; progress(0.5);
   await until(loadSkyOnce());
   if (H) await until(Promise.all([H.ensureAquariumLoaded(), H.ensureFranklinLoaded(), HOST.envReady]));
+  noFish();
   await until(settle(10000));
   stats.loadMs = Math.round(performance.now() - tLoad);
   progress(0.56);
@@ -1179,7 +1196,7 @@ async function boot() {
     else { await bgWarm(); window.__showcaseReady = true; }
   } else {
     // revealed early: finish loading behind the page, then fix the light set once the house world exists
-    const finish = async () => { await loadHouseOnce(); await loadSkyOnce(); if (H) { await Promise.all([H.ensureAquariumLoaded(), H.ensureFranklinLoaded(), HOST.envReady]); pinLights(); await bgWarm(); } request(); };
+    const finish = async () => { await loadHouseOnce(); await loadSkyOnce(); if (H) { await Promise.all([H.ensureAquariumLoaded(), H.ensureFranklinLoaded(), HOST.envReady]); noFish(); pinLights(); await bgWarm(); } request(); };
     finish().catch((e) => console.warn('showcase: late load', e));
   }
 }

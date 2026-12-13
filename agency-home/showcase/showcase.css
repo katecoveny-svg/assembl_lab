@@ -178,58 +178,71 @@ html:not(.js) .track, html:not(.js) .rail { display: none; }
 .paint-toggle:hover { border-color: #FFFDFB; }
 .paint-toggle[aria-pressed="true"] { background: #FFFDFB; color: #240B21; border-color: #FFFDFB; }
 
-/* the loader (main.js LD): glow pieces drift in and assemble into the title while the world is built and compiled.
-   Everything here animates transform and opacity only, on pre-blurred radial gradients, so it keeps moving on the
-   compositor while the main thread is busy. Four coarse steps (ld-1..ld-4) land the letters; ld-done reveals the world. */
-.ld { display: none; position: absolute; inset: 0; pointer-events: none; overflow: hidden; transition: opacity .9s ease; }
+/* the loader (index.html .ld, main.js LD): glow-worms waking on a dark plum ceiling while the world is built and
+   compiled, then the cave fades in under them so its own lights take over. Every point is a tiny crisp gradient that
+   only animates opacity (threads also step down a device pixel at a time), so it all runs on the compositor while the
+   main thread compiles shaders. No blur, no big soft orbs. */
+.ld { display: none; position: absolute; inset: 0; pointer-events: none; overflow: hidden; contain: strict;
+  background: radial-gradient(130% 95% at 50% 36%, #220a1e 0%, #14060f 46%, #080309 100%); transition: opacity 1.2s cubic-bezier(.4, 0, .2, 1) .45s; }
 .loading .ld, .ld-done .ld { display: block; }
-.ld-done .ld { opacity: 0; }
-.ld i { position: absolute; left: 50%; top: 46%; width: calc(var(--s) * 150px); height: calc(var(--s) * 150px); margin: calc(var(--s) * -75px) 0 0 calc(var(--s) * -75px);
-  border-radius: 50%; opacity: 0; will-change: transform, opacity;
-  background: radial-gradient(circle, rgba(255, 255, 255, 1) 0, rgba(255, 248, 251, .75) 12%, var(--c) 32%, rgba(255, 255, 255, 0) 68%);
-  animation: ld-drift var(--t) cubic-bezier(.32, .06, .2, 1) var(--dl) infinite; }
-@keyframes ld-drift {
-  0% { transform: translate3d(var(--x), var(--y), 0) scale(.55); opacity: 0; }
-  18% { opacity: 1; }
-  80% { opacity: .75; }
-  100% { transform: translate3d(calc(var(--x) * .03), calc(var(--y) * .03), 0) scale(.1); opacity: 0; }
-}
-.ld-halo { position: absolute; left: 50%; top: 46%; width: min(1180px, 120vw); height: min(560px, 70vh); margin: calc(min(560px, 70vh) / -2) 0 0 calc(min(1180px, 120vw) / -2);
-  border-radius: 50%; opacity: .3; transform: scale(.82); will-change: transform, opacity;
-  background: radial-gradient(closest-side, rgba(255, 250, 252, .34), rgba(214, 182, 190, .16) 46%, rgba(145, 106, 112, .06) 70%, rgba(145, 106, 112, 0));
-  transition: opacity 1s ease, transform 1.4s cubic-bezier(.16, .74, .12, 1); }
-.ld-1 .ld-halo { opacity: .3; transform: scale(.88); }
-.ld-2 .ld-halo { opacity: .48; transform: scale(.94); }
-.ld-3 .ld-halo { opacity: .66; transform: scale(1); }
-.ld-4 .ld-halo { opacity: .8; transform: scale(1.04); }
-.ld-pct { position: absolute; left: 0; right: 0; bottom: calc(var(--pad) + 46px); margin: 0; text-align: center; color: rgba(245, 241, 242, .78); text-transform: none; letter-spacing: .1em; }
-.ld-line { position: absolute; left: 50%; bottom: calc(var(--pad) + 34px); width: 120px; height: 1px; margin-left: -60px; background: rgba(245, 241, 242, .14); }
-.ld-line b { position: absolute; inset: 0; background: rgba(245, 241, 242, .7); transform-origin: 0 50%; transform: scaleX(0); transition: transform .5s ease; }
-/* the title's letters are the pieces that land: scattered and dark until their step, then home */
-.loading .title .c, .ld-done .title .c { animation: none; }
-.loading .title .c { opacity: 0; transform: translate3d(var(--sx), var(--sy), 0) scale(.7); transition: opacity .8s ease, transform 1.15s cubic-bezier(.16, .74, .12, 1); }
-.ld-1 .title .c[data-q="0"], .ld-2 .title .c[data-q="1"], .ld-3 .title .c[data-q="2"], .ld-4 .title .c[data-q="3"] { opacity: 1; transform: none; }
-.ld-done .title .c { transition: opacity .6s ease, transform .9s cubic-bezier(.16, .74, .12, 1); }
+/* the hand-over: the loader lifts only once the world's first frame is up (.live), so the points never cut to black */
+.ld-done.live .ld, .ld-off .ld { opacity: 0; }
+.ld-f { position: absolute; inset: 0; }
+.ld .p { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; opacity: 0; will-change: opacity;
+  animation: ld-wake 1.2s cubic-bezier(.3, .1, .3, 1) var(--w) both, ld-tw-soft var(--tp) ease-in-out calc(var(--w) + 1.2s) infinite alternate; }
+.ld .p.tw { animation-name: ld-wake, ld-tw; }
+/* four lights: faint, small, bright, and the near glow-worms (still pin-sharp at the core, a little more halo) */
+.ld .l1 { background: radial-gradient(circle, rgba(222, 242, 255, .62) 0, rgba(222, 242, 255, .62) .42px, rgba(140, 200, 250, .2) 1.1px, rgba(120, 185, 250, 0) 3.6px); }
+.ld .l2 { background: radial-gradient(circle, rgba(232, 247, 255, .9) 0, rgba(232, 247, 255, .9) .55px, rgba(140, 205, 255, .3) 1.4px, rgba(110, 185, 255, .07) 3px, rgba(110, 185, 255, 0) 5px); }
+.ld .l3 { background: radial-gradient(circle, #f4fbff 0, #f4fbff .75px, rgba(150, 212, 255, .55) 1.5px, rgba(95, 175, 255, .14) 3.2px, rgba(95, 175, 255, 0) 6.5px); }
+.ld .l4 { width: 20px; height: 20px; margin: -10px 0 0 -10px;
+  background: radial-gradient(circle, #f6fcff 0, #f6fcff 1px, rgba(165, 220, 255, .72) 1.9px, rgba(80, 170, 255, .22) 4px, rgba(80, 165, 255, .06) 7px, rgba(80, 165, 255, 0) 9.5px); }
+/* silk threads: a hair line fading downward with beads of light, stepping down slowly */
+.ld .t { position: absolute; width: 1px; margin-left: -.5px; opacity: 0; will-change: opacity, transform;
+  background: linear-gradient(to bottom, rgba(170, 215, 255, 0), rgba(170, 215, 255, .26) 22%, rgba(170, 215, 255, .14) 70%, rgba(170, 215, 255, 0));
+  animation: ld-wake 1.4s cubic-bezier(.3, .1, .3, 1) calc(var(--w) + .3s) both, ld-drop var(--dp) steps(6, end) var(--w) infinite alternate; }
+.ld .t b { position: absolute; left: -3px; width: 7px; height: 7px; margin-top: -3.5px;
+  background: radial-gradient(circle, rgba(236, 249, 255, .95) 0, rgba(236, 249, 255, .95) .45px, rgba(150, 210, 255, .3) 1.2px, rgba(120, 190, 255, 0) 3.5px); }
+@keyframes ld-wake { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ld-tw { from { opacity: 1; } to { opacity: .38; } }
+@keyframes ld-tw-soft { from { opacity: 1; } to { opacity: .74; } }
+@keyframes ld-drop { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 3px, 0); } }
+/* groups k1..k5 wait for real loading (main.js LD adds k1..k5 to .ld as it passes each gate) */
+.ld .q1, .ld .q2, .ld .q3, .ld .q4, .ld .q5 { animation-play-state: paused; }
+.ld.k1 .q1, .ld.k2 .q2, .ld.k3 .q3, .ld.k4 .q4, .ld.k5 .q5 { animation-play-state: running; }
+/* real progress: one hair line and a quiet word, no percentage */
+.ld-word { position: absolute; left: 0; right: 0; bottom: calc(var(--pad) + 42px); margin: 0; padding-left: .34em; text-align: center;
+  font-size: 10px; letter-spacing: .34em; text-transform: lowercase; color: rgba(245, 241, 242, .46); }
+.ld-line { position: absolute; left: 50%; bottom: calc(var(--pad) + 30px); width: min(180px, 40vw); height: 1px; margin-left: calc(min(180px, 40vw) / -2);
+  background: rgba(245, 241, 242, .1); overflow: hidden; }
+.ld-line b { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(245, 241, 242, .3), rgba(245, 241, 242, .78));
+  transform-origin: 0 50%; transform: scaleX(0); transition: transform .8s cubic-bezier(.3, .6, .2, 1); }
+.ld-done .ld-word, .ld-done .ld-line { opacity: 0; transition: opacity .5s ease; }
+/* the title is whole from the first paint: every letter in its place, faint, then each lights up in turn (no gaps) */
+.ldr:not(.split) .title .t1, .ldr:not(.split) .title .t2 { opacity: .12; }
+.ldr .title .c { animation: ld-letter 1.4s cubic-bezier(.33, 0, .2, 1) calc(.15s + var(--i) * 50ms) both; }
+@keyframes ld-letter { from { opacity: .12; } to { opacity: 1; } }
+.loading .title { filter: none; }
+.ld-done .title { transition: filter 1.2s ease .4s; }
 .loading .sub, .loading .sub-acts { animation: none; opacity: 0; }
-.ld-done .sub { animation-delay: .2s; }
-.ld-done .sub-acts { animation-delay: .4s; }
+.ld-done .sub { animation-delay: .6s; }
+.ld-done .sub-acts { animation-delay: .8s; }
 .loading .rail, .loading .live-label { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
-  .ld i { animation: none; opacity: 0; }
-  .loading .title .c { transform: none; transition: opacity .8s ease; }
+  .ld .p, .ld .t { animation: none; opacity: 1; }
+  .ldr .title .c { animation: none; }
+  .ld-line b { transition: none; }
 }
 /* ?perf readout (main.js): screenshot it on a real device */
 .perf-box { position: fixed; z-index: 40; left: 10px; bottom: 10px; margin: 0; padding: 8px 10px; border-radius: 10px; background: rgba(11, 6, 9, .78); color: #f5f1f2;
   font-size: 10.5px; line-height: 1.5; letter-spacing: .02em; text-transform: none; white-space: pre; pointer-events: none; }
-/* behind the loader the poster still is held back so the glow pieces carry the moment */
-.loading .stills { opacity: 0; }
+/* behind the loader the poster still is held back, and through the hand-over too (it is an older cave): the world's
+   own first frame takes over from the loader, the still only shows if no frame comes (.ld-off) */
+.loading .stills, .ld-done:not(.live):not(.ld-off) .stills { opacity: 0; }
 
 /* until the world is revealed nothing invites scrolling, and scrolling is held so nothing jumps at the reveal */
 html.loading, html.loading body { overflow: hidden; }
-.loading:not(.split) .title { opacity: 0; }
 .loading .hint, .loading .rail, .loading .progress { opacity: 0; }
-/* a soft pearly light behind the pieces, so the dark ground reads as a moment, not an empty page */
-.loading .stage { background: radial-gradient(70% 55% at 50% 46%, #2a1a26 0%, #120a10 55%, var(--ink) 100%); }
 
 /* ---- [tools] live tool moments (world/tool-embed.js): Astra's real studios take the screen at their chapters.
    The frame opens from a card on the right to the full screen with the scroll (--te 1 = card, 0 = full screen);
