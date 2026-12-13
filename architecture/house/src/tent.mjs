@@ -1,4 +1,5 @@
 import {exterior} from './framing.mjs'
+import {fine} from './fine.mjs'
 import {cabbageTrees,flight} from './grove.mjs'
 import {hearth} from './hearth.mjs'
 import {takeoff} from './products.mjs'
@@ -15,9 +16,11 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   const {width:w,length:d,height:h,projection:p,deck}=s
   const {front:f,back,deckWidth:b,loftDepth:l,loftWidth:q,heightAt}=g
   const half=w/2, radius=z=>half*taper(z,d)
-  const dark=finish('#181f23'),cream=finish('#fffdf5')
+  // Painted whites carry a fine tone and soft edge shading instead of flat white.
+  white=fine(white,{tone:'#efebe3'})
+  const dark=finish('#181f23'),cream=fine(finish('#fffdf5'),{tone:'#f3f0e8',edge:.16,broad:.03})
   const panel=new T.MeshStandardMaterial({color:s.roof==='FlaxPod'?0x182431:0xafbec0,metalness:.32,roughness:.38,side:T.DoubleSide})
-  const plaster=new T.MeshStandardMaterial({color:0xfffcf6,side:T.DoubleSide,roughness:.89})
+  const plaster=new T.MeshStandardMaterial({color:0xf2eee6,side:T.DoubleSide,roughness:.9})
   // Soften the junction of the interior lining and the deck-level floor.
   plaster.onBeforeCompile=shader=>{
     shader.vertexShader='varying float aboveFloor;\n'+shader.vertexShader.replace('#include <begin_vertex>',
@@ -25,6 +28,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     shader.fragmentShader='varying float aboveFloor;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',
       'outgoingLight *= 1. - .49*exp(-abs(aboveFloor)*3.7);\n#include <opaque_fragment>')
   }
+  fine(plaster,{broad:.04,speck:.035,edge:.06},true)
   function lining(faces){
     // Smooth only the interior lining. Each strip of the tapered roof is
     // triangulated, but there is no physical fold along those diagonals.
