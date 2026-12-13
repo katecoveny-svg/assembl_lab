@@ -12,12 +12,12 @@
   <!-- Astra's lab modules (shared/garden, the Garden & pool studio, architecture/house) import bare 'three': the homepage's own copy. Must come before any module script or modulepreload. -->
   <script type="importmap">{"imports":{"three":"/pavilion/vendor/three.webgpu.min.js","three/addons/geometries/RoundedBoxGeometry.js":"/pavilion/vendor/RoundedBoxGeometry.js","three/addons/lights/RectAreaLightUniformsLib.js":"/showcase/world/stub-rectarea.js"}}</script>
   <link rel="preload" as="image" href="/journey2/cave.jpg" fetchpriority="high" />
-  <link rel="modulepreload" href="/showcase/main.js?v=20261213r46" />
+  <link rel="modulepreload" href="/showcase/main.js?v=20261213r50" />
   <link rel="modulepreload" href="/pavilion/vendor/three.webgpu.min.js" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" />
-  <link rel="stylesheet" href="/showcase/showcase.css?v=20261213r46" />
+  <link rel="stylesheet" href="/showcase/showcase.css?v=20261213r50" />
   <script>
     // the loader shows from the first paint (before the page script has downloaded) wherever the live journey will run
     (function () { var d = document.documentElement, q = location.search; d.classList.add('js');
@@ -82,6 +82,7 @@
       <p class="mono k"><span>02</span> Landscapers &amp; pool builders</p>
       <h2 class="lines"><span class="ln" data-split>Win the job with the garden</span><span class="ln" data-split>already growing.</span></h2>
       <p class="say">Design planting, decks and pools on the client’s own site, with an indicative NZ price as you go.</p>
+      <p class="tm-acts"><button type="button" class="tm-try">Try it here</button><a class="tm-open" href="https://lab.assembl.co.nz/nz-planting-studio/garden-pool/?view=pool">Open full screen</a></p>   <!-- [tools] the live pool studio (world/tool-embed.js) -->
       <p style="margin-top:16px"><button type="button" class="paint-toggle glass mono" id="paint-toggle" aria-pressed="false">Paint native plants here</button></p>
       <a class="tool mono" href="/work/" data-lab-path="/nz-planting-studio/garden-pool/?hero=1" style="margin-right:1.4em">Open the garden and pool studio <i>→</i></a>
       <a class="tool mono" href="/work/" data-lab-path="/nz-planting-studio/garden-pool/?view=pool">Open the pool configurator <i>→</i></a>
@@ -90,6 +91,7 @@
       <p class="mono k"><span>03</span> Architects &amp; builders</p>
       <h2 class="lines"><span class="ln" data-split>Turn a plan set into a home</span><span class="ln" data-split>clients can walk through.</span></h2>
       <p class="say">Send a floor-plan PDF, Revit export or IFC file. We place the building on its real New Zealand site.</p>
+      <p class="tm-acts"><button type="button" class="tm-try">Try it here</button><a class="tm-open" href="https://lab.assembl.co.nz/architecture/house/?house=coastal">Open full screen</a></p>   <!-- [tools] the live Coastal House (world/tool-embed.js) -->
       <a class="tool mono" href="/work/" data-lab-path="/architecture/house/?house=coastal" style="margin-right:1.4em">Coastal house studio <i>→</i></a>
       <a class="tool mono" href="/work/" data-lab-path="/architecture/yacht/?hero=1" style="margin-right:1.4em">Explore the yacht configurator <i>→</i></a>
       <a class="tool mono" href="https://lab.assembl.co.nz/plan-studio/twins/drop/">Drop a plan, get a twin <i>→</i></a>
@@ -145,6 +147,6 @@
     <span><a href="/work/">What we do</a><a href="/privacy/">Privacy</a></span>
   </footer>
 
-  <script type="module" src="/showcase/main.js?v=20261213r46"></script>
+  <script type="module" src="/showcase/main.js?v=20261213r50"></script>
 </body>
 </html>

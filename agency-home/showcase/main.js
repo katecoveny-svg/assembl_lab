@@ -3,9 +3,10 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261213r46';
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261213r50';
+import { createToolMoments } from './world/tool-embed.js?v=20261213r50';   // [tools] Astra's live studios at their chapters
 
-const V = '20261213r46';
+const V = '20261213r50';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -103,6 +104,7 @@ const panels = BEATS.map((b) => {
   return { ...b, el, o: -1, words: q('.w'), k: q('.k')[0], say: q('.say')[0], tools: q('.tool'), build: q('.build')[0],
     t1: q('.t1')[0], t2: q('.t2')[0], sub: q('.sub')[0], acts: q('.sub-acts')[0] };
 });
+const TOOLS = createToolMoments({ live: LIVE, reduced, gl: hasGL, version: V });   // [tools] live tool moments (world/tool-embed.js)
 let jumpToBeat = (b) => window.scrollTo({ top: Math.round((b.a === 0 ? 0 : b.a + FADE * 1.2) * trackMax()), behavior: 'auto' });
 const rail = $('rail'), railBtns = [];
 for (const el of document.querySelectorAll('[data-rail]')) {
@@ -206,6 +208,7 @@ function updateDOM(p) {
   labels.sky.classList.toggle('on', p > 0.86);
   labels.live.classList.toggle('on', document.documentElement.classList.contains('live') && p > 0.075 && p < 0.955);
   progress.style.transform = `scaleX(${p.toFixed(4)})`;
+  TOOLS.update(p);   // [tools]
 }
 
 // the landing: chips and words go into the visitor's own email
@@ -442,7 +445,7 @@ async function boot() {
   // ---- the house world (hero/scene.js through house-kit.js), built while the visitor is in the cave
   const houseRoot = new THREE.Group(); houseRoot.name = 'house-world'; houseRoot.visible = false; scene.add(houseRoot);
   const arrivalMeshes = [];
-  let H = null, houseUpdate = null, bloom = null, houseState = 'idle', dome = null, flora = null, astra = null;
+  let H = null, houseUpdate = null, bloom = null, houseState = 'idle', dome = null, flora = null, astra = null, fire = null;
   const inGardenZ = (x, z) => z < 27.5;   // the garden (grows in behind the bloom front) rather than the inlet banks
   // the house is built in chunks: between its sections the browser gets the main thread back (the cave keeps drawing)
   const sections = (window.__houseSections = []);
@@ -567,6 +570,9 @@ async function boot() {
     await yieldTo('interior furniture');
     try { const IN = await import(`./world/interior.js?v=${V}`); stats.interior = await IN.furnish({ H, yieldTo, low: LOW }); }
     catch (e) { console.warn('showcase: interior furniture', e); stats.interiorErr = String(e && e.message || e); }
+    // [I2] a real wood fire in the fireplace (world/fire.js): the house kit's flames were drawn inside a closed box
+    try { const FI = await import(`./world/fire.js?v=${V}`); fire = FI.buildFire({ H }); stats.fire = fire.stats; }
+    catch (e) { console.warn('showcase: fire', e); stats.fireErr = String(e && e.message || e); }
     await yieldTo('bank planting'); plantBanks();
     // the real planting (world/flora-real.js) takes these species over from the house scene's planting engine
     await yieldTo('real planting');
@@ -576,7 +582,6 @@ async function boot() {
     stats.houseBox = [hb.min.x, hb.max.x, hb.min.z, hb.max.z].map((v) => +v.toFixed(1));
     stats.floraPlants = flora.takeOver(H.planting, ['pohutukawa'], { grows: (x, z) => z < 27.5,
       keepOut: (x, z, r) => x + r * 0.8 > hb.min.x && x - r * 0.8 < hb.max.x && z + r * 0.8 > hb.min.z && z - r * 0.8 < hb.max.z });
-    stats.floraRetired = flora.retire(H.planting, ['kowhai', 'ponga']);
     // Astra's planting (world/astra-flora.js: the Garden & pool studio's own plants, imported from shared/garden) takes
     // over the cabbage trees, flax, toetoe, sedges and hebes, here from the house scene's planting engine and below from
     // the sandbox beds. If her modules cannot load, the old planting simply stays.
@@ -584,20 +589,24 @@ async function boot() {
     try {
       const { createAstraFlora } = await import(`./world/astra-flora.js?v=${V}`);
       const a = createAstraFlora({ rig, low: LOW }); a.setHouseBox(hb, (x, z) => H.planting.groundFn(x, z));
-      stats.astraPlanting = a.adoptPlanting(H.planting, { tikouka: ['ti', 4.2], harakeke: ['harakeke', 1.9], toetoe: ['toetoe', 2.5], carex_testacea: ['sedge', 0.5], hebe: ['hebe', 0.95], koromiko: ['hebe', 0.72] });
+      stats.astraPlanting = a.adoptPlanting(H.planting, { tikouka: ['ti', 4.2], harakeke: ['harakeke', 1.9], toetoe: ['toetoe', 2.5], carex_testacea: ['sedge', 0.5], hebe: ['hebe', 0.95], koromiko: ['hebe', 0.72],
+        ponga: ['mamaku', 3.6], oioi: ['sedge', 0.6] });
       astra = a;
     } catch (e) { console.warn('showcase: astra planting', e); }
+    // the old stick kōwhai leave altogether; the tree ferns stay only where Astra's mamaku took them over
+    stats.floraRetired = flora.retire(H.planting, astra ? ['kowhai'] : ['kowhai', 'ponga']);
     H.planting.syncInstances();
     if (CAPTURE) window.__realTrees = flora;
     await yieldTo('garden arrival planting');
     stats.arrival = GA.plantArrival({ group: H.gardenGroup, groundFn: H.groundHeight, rig, low: LOW });
-    if (astra) stats.astraSandbox = astra.adoptSandbox(H.gardenGroup, { 'ti-kouka': ['ti', 1.4], harakeke: ['harakeke', 1.1], toetoe: ['toetoe', 1.2], carex: ['sedge', 1.0], oioi: ['sedge', 1.1], 'red-tussock': ['sedge', 1.15], hebe: ['hebe', 1.0] });
+    if (astra) stats.astraSandbox = astra.adoptSandbox(H.gardenGroup, { 'ti-kouka': ['ti', 1.4], harakeke: ['harakeke', 1.1], toetoe: ['toetoe', 1.2], carex: ['sedge', 1.0], oioi: ['sedge', 1.1], 'red-tussock': ['sedge', 1.15], hebe: ['hebe', 1.0],
+      kowhai: null });   // the stick kōwhai leave the beds; the low flowering drifts stay until Astra's equivalents are as dense
     H.gardenGroup.traverse((o) => { if (o.isInstancedMesh && /^sandbox-/.test(o.name)) arrivalMeshes.push(o); });
     await yieldTo('camera corridor'); clearCorridor();
     await yieldTo('planting budget');
     bloom = await makeBloom(H.gardenGroup, { width: 7, inGarden: (x, z) => z < 27.5, low: true, yieldTo });
     H.gardenGroup.add(flora.group); flora.shadowsFrom(scene);
-    if (astra) { H.gardenGroup.add(astra.group); if (CAPTURE) window.__astraFlora = astra; }
+    if (astra) { H.gardenGroup.add(astra.group); astra.shadowsFrom(scene); if (CAPTURE) window.__astraFlora = astra; }
     stats.leanPasses = flora.leanPasses(H.planting, H.gardenGroup);   // low planting stays out of the mirror and the shadow pass   // after the bloom is set up: these plants keep their own levels of detail
     // Skip compileAsync: on WebGL2 (forceWebGL: true) it runs synchronously on the main thread and stalls scroll
     await yieldTo('done');
@@ -976,6 +985,7 @@ async function boot() {
       H.yacht.root.visible = yW && p > 0.04;
       if (!warm) warmWant = p > 0.1 && !(gW && pW && oW && yW);
       if (houseUpdate) houseUpdate();
+      if (fire && fire.tick) fire.tick(clockT, camera);   // [I2] after the house kit's own light flicker, before syncLights
       bloom.update((LOW ? bloomFrontLow : bloomFront)(p), camera);
       flora.update({ camera, dt, front: (LOW ? bloomFrontLow : bloomFront)(p) });
       if (astra) astra.update({ camera, dt, front: (LOW ? bloomFrontLow : bloomFront)(p), grows: inGardenZ });
@@ -1006,6 +1016,11 @@ async function boot() {
   function setDpr(v) { if (v === dpr) return; dpr = v; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); stats.dpr = dpr; }
   function tick(now) {
     queued = false;
+    if (TOOLS.paused) {   // [tools] while a live tool covers the screen the journey rests: words only, no draw, no resolution steps
+      lastT = now; perf.n = 0; perf.t = 0;
+      ys += (scrollY - ys) * 0.25; if (Math.abs(scrollY - ys) < 0.4) ys = scrollY;
+      updateDOM(clamp(ys / trackMax())); if (!CAPTURE && !document.hidden) request(); return;
+    }
     const raw = now - lastT, dt = Math.min(0.1, Math.max(0.001, raw / 1000)); lastT = now;
     if (raw > 100) { PERF.stalls++; PERF.worstStall = Math.max(PERF.worstStall, Math.round(raw)); }
     PERF.frames.push([now, raw]); while (PERF.frames.length && PERF.frames[0][0] < now - 2000) PERF.frames.shift();
@@ -1095,7 +1110,7 @@ async function boot() {
       async loadAll() { await loadHouse(); await loadSky(); return { house: houseState, sky: skyState, houseMs: stats.houseMs, bloom: stats.bloom }; },
       stats,
       mem: () => memEstimate(),
-      _dbg: { renderer, scene, camera, THREE, get H() { return H; } },
+      _dbg: { renderer, scene, camera, THREE, get H() { return H; }, get fire() { return fire; } },
       // frame budget at this position: draw calls (objects passing three's frustum test) and the triangles and sprites
       // those draws hand the GPU (instanced meshes count every instance)
       budget() {
