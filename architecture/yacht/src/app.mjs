@@ -80,7 +80,11 @@ function panel(tab,s,{field,action,note,update,view}){
   }else if(tab==='Interior'){
     action('Enter saloon',()=>view('Saloon'))
     action('Table detail',()=>view('Lounge'))
+    action('Chair detail',()=>view('Joinery'))
     action('Take the helm',()=>view('Helm'))
+    action('Skipper’s view',()=>view('Skipper'))
+    field('drive','Console',['Standard','Panoramic'],drive=>{update({drive});view('Helm')})
+    field('sounder','Display demo',['Engines','Sonar','Energy','Radar'],sounder=>{update({sounder});view('Skipper')})
     field('light','Sky',['Afternoon','Sunset','Blue hour'])
     field('mood','Cabin lights',moods)
     note('Try a finish combination or adjust individual materials. These are visual studies. Ask the builder for a fit-out price.')
@@ -102,7 +106,7 @@ function panel(tab,s,{field,action,note,update,view}){
 const query=new URLSearchParams(location.search)
 const choice=query.get('boat')
 const study=query.get('bow')==='both'
-const options=[...views,'Lounge','Fit plan','Davit']
+const options=[...views,'Lounge','Joinery','Skipper','Fit plan','Davit']
 const requested=new URLSearchParams(location.search).get('view')?.toLowerCase()
 const first=options.find(name=>name.toLowerCase()===requested)??(study?'Fit plan':null)
 const order=first?[first,...options.filter(v=>v!==first)]:options
@@ -155,3 +159,4 @@ if(!toggle.disabled){
     }
   })
 }
+

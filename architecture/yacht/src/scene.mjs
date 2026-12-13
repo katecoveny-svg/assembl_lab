@@ -408,21 +408,24 @@ export function createYacht(interior){
       }
       add(new T.TorusGeometry(.224,.017,8,44),chrome,1.49,1.84,z).rotation.x=Math.PI/2
       for(const d of [-1,1])rod([1.49,1.84,z],[1.49,1.84,z+d*.222],.013,chrome)
-      soft(1.48,2.152,z,.751,.113,.714,trim,.056)
-      soft(1.49,2.242,z,.7,.16,.68,cloth,.078)
-      soft(1.109,2.555,z,.108,.844,.73,trim,.053).rotation.z=.165
-      soft(1.18,2.566,z,.182,.808,.71,cloth,.09).rotation.z=.165
-      for(let j=-3;j<=3;j++){
-        soft(1.277,2.574,z+j*.073,.066,.539,.076,cloth,.032).rotation.z=.165
-      }
-      soft(1.155,2.921,z,.213,.178,.52,cloth,.086).rotation.z=.165
-      for(const d of [-1,1]){
-        const a=z+d*.322
-        line([[1.65,2.248,a],[1.37,2.265,a],[1.251,2.382,a],[1.21,2.65,a],[1.115,2.88,a]],.065,cloth)
-        line([[1.69,2.307,a],[1.37,2.322,a],[1.283,2.39,a],[1.249,2.65,a],[1.147,2.89,a]],.005,trim)
-        rod([1.4,2.19,a],[1.4,2.491,a],.024,chrome)
-        soft(1.463,2.496,a,.453,.069,.101,carbon,.031)
-        soft(1.463,2.54,a,.458,.063,.107,cloth,.029)
+      if(detail)detail.chair(z)
+      else{
+        soft(1.48,2.152,z,.751,.113,.714,trim,.056)
+        soft(1.49,2.242,z,.7,.16,.68,cloth,.078)
+        soft(1.109,2.555,z,.108,.844,.73,trim,.053).rotation.z=.165
+        soft(1.18,2.566,z,.182,.808,.71,cloth,.09).rotation.z=.165
+        for(let j=-3;j<=3;j++){
+          soft(1.277,2.574,z+j*.073,.066,.539,.076,cloth,.032).rotation.z=.165
+        }
+        soft(1.155,2.921,z,.213,.178,.52,cloth,.086).rotation.z=.165
+        for(const d of [-1,1]){
+          const a=z+d*.322
+          line([[1.65,2.248,a],[1.37,2.265,a],[1.251,2.382,a],[1.21,2.65,a],[1.115,2.88,a]],.065,cloth)
+          line([[1.69,2.307,a],[1.37,2.322,a],[1.283,2.39,a],[1.249,2.65,a],[1.147,2.89,a]],.005,trim)
+          rod([1.4,2.19,a],[1.4,2.491,a],.024,chrome)
+          soft(1.463,2.496,a,.453,.069,.101,carbon,.031)
+          soft(1.463,2.54,a,.458,.063,.107,cloth,.029)
+        }
       }
       instrument(side<0,side*.51)
       soft(2.68,2.053,side*.9,.82,1.014,1.76,trim)
@@ -559,6 +562,8 @@ export function createYacht(interior){
         case 'Bow':return [[L*.65,3.45,1.15],[1,2.26,0],phone?69:50]
         case 'Stern':return [[stern-7.75*zoom,4.26*zoom,4.2],[stern+3,2,0],49]
         case 'Above':return phone?[[-1,25*k,0],[0,0,0],57]:[[0,16*q,2],[0,0,0],54]
+        case 'Joinery':return [[-.38,2.748,-.12],[1.25,2.443,.806],phone?59:43]
+        case 'Skipper':return [[1.407,2.97,.71],[2.452,phone?2.603:2.52,.544],phone?82:67]
         case 'Lounge':return [[-.13*k,2.68,1.19],[-2.06*k,2.15,-.43],phone?73:53]
         case 'Saloon':return detail?[[rear-.68,2.63,.07],[-1.1*k,2.31,0],phone?84:53]: [[rear-.42,2.92,.43],[-1.53*k,2.17,-.20],phone?73:58]
         case 'Helm':return detail?[[1.035,3.027,.006],[2.54,2.725,phone?.458:.121],phone?80:57]:[[1.19,3.033,-.051],[2.54,2.674,.215],phone?79:61]
@@ -568,4 +573,5 @@ export function createYacht(interior){
     }}
   }
 }
+
 
