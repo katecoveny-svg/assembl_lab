@@ -1,17 +1,20 @@
 import {outdoors} from '../../../shared/garden/coast.mjs'
 import {groundShade} from './roots.mjs'
+import {poolCoping,poolLinerWalls} from './edge.mjs'
 import {floorHeight} from './clearance.mjs'
 import {pavilion} from './pavilion.mjs'
 import {terrain} from './terrain.mjs'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {daylight,material,poolSurface,glazing,cacheMirror} from '../../../shared/garden/surface.mjs'
-import {nursery} from './specimens.mjs'
+import {nursery} from './specimens.mjs?v=coast-2'
 import {outline,species} from './model.mjs'
 
 export function garden(canvas) {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true})
   renderer.setPixelRatio(Math.min(devicePixelRatio,2))
+  renderer.toneMapping=T.NeutralToneMapping
+  renderer.toneMappingExposure=.93
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
   renderer.shadowMap.autoUpdate=false
@@ -22,6 +25,18 @@ export function garden(canvas) {
   controls.minDistance=1
   const sun=daylight(scene)
   outdoors(scene,renderer)
+  const sky=scene.children.find(o=>o.isMesh&&o.material.isShaderMaterial)
+  const lightStudy={value:0}
+  if(sky){
+    sky.material.uniforms.late=lightStudy
+    sky.material.fragmentShader='uniform float late;\n'+sky.material.fragmentShader.replace(
+      '#include <colorspace_fragment>',`
+      vec3 haze=mix(vec3(1.08,.82,.6),vec3(.16,.4,.66),smoothstep(-.02,.5,n.y));
+      float clearSky=1.-smoothstep(.48,.66,cover);
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,haze,late*(.19+.52*clearSky));
+      #include <colorspace_fragment>
+    `)
+  }
   const group=new T.Group()
   const plants=nursery()
   scene.add(group)
@@ -35,7 +50,7 @@ export function garden(canvas) {
     const w=canvas.clientWidth,h=canvas.clientHeight
     renderer.setSize(w,h,false)
     camera.aspect=w/h
-    camera.fov=current==='Plan'?(w<h?94:62):w<h?63:56
+    camera.fov=current==='Plan'?(w<h?94:62):current==='Border'?(w<h?54:38):w<h?63:56
     camera.updateProjectionMatrix()
     dirty=true
   }
@@ -46,12 +61,13 @@ export function garden(canvas) {
     const narrow=camera.aspect<1
     const views={
       Garden:narrow?[4.35,1.68,3.17]:[4.6,1.52,3.0],
-      Pool:[2.9,.64,1.26],Plan:[0,18,.01],Deck:[3.84,1.58,-2.15]
+      Pool:[2.9,.64,1.26],Plan:[0,18,.01],Deck:[3.84,1.58,-2.15],Border:[3.97,1.08,2.72]
     }
     camera.position.set(...views[name])
-    camera.fov=name==='Plan'?(narrow?94:62):narrow?63:56
+    camera.fov=name==='Plan'?(narrow?94:62):name==='Border'?(narrow?54:38):narrow?63:56
     camera.updateProjectionMatrix()
     controls.target.set(name==='Garden'?-.65:0,name==='Garden'?.63:.35,name==='Garden'?-.76:0)
+    if(name==='Border')controls.target.set(1,.47,2.12)
     controls.update()
     dirty=true
   }
@@ -106,18 +122,10 @@ export function garden(canvas) {
     const stone=finish(s.stone==='Limestone'?'#dfdfd7':'#989895')
     const liner=finish(({Porcelain:'#f2f1db',Basalt:'#365361',Cobalt:'#407ad1'})[s.lining]??'#50bac7')
     flat(shape,liner,s.x,-s.depth-.055,s.z)
-    ring.forEach(([x,z],i)=>{
-      const [u,v]=ring[(i+1)%ring.length], w=Math.hypot(x-u,z-v)
-      const dx=s.x+(x+u)/2,dz=s.z+(z+v)/2
-      const angle=-Math.atan2(v-z,u-x)
-      box(dx,-s.depth/2-.03,dz,w,.06+s.depth,.035,liner).rotation.y=angle
-      const extended=s.shape==='Rectangle'&&v===z?w+.42:w
-      const pieces=Math.ceil(extended/.75)
-      for(let j=0;j<pieces;j++){
-        const t=(j+.5)/pieces-.5
-        box(dx+(u-x)*t*extended/w,.026,dz+(v-z)*t*extended/w,extended/pieces-.004,.075,.42,stone).rotation.y=angle
-      }
-    })
+    const walls=poolLinerWalls(s,ring,liner)
+    add(walls.geometry,walls.material,s.x,0,s.z).castShadow=false
+    const rim=poolCoping(s,ring,stone)
+    add(rim.geometry,rim.material,s.x,0,s.z)
     if(s.shape!=='Oval'&&s.shelf) box(s.x+(s.shelf-s.length)/2,-.37,s.z,s.shelf,.07,s.width,liner)
     water=poolSurface(new T.ShapeGeometry(shape),s)
     water.rotation.x=-Math.PI/2
@@ -133,7 +141,22 @@ export function garden(canvas) {
     for(const {x,z,type} of s.items)if(!species.includes(type)){
       box(x,.009,z,.5,.018,.5,finish(surfaces[type]))
     }
-    sun.position.z=1.4+Math.cos(s.month*Math.PI/6)*3
+    // Light studies, not a prediction of solar position at the parcel.
+    const late=s.light==='Late sun'
+    const season=Math.cos(s.month*Math.PI/6)
+    lightStudy.value=late?1:0
+    sun.position.set(late?-7:6,late?4.8+season:10,late?6.4:1.4+season*3)
+    sun.color.setHex(late?0xffd69a:0xfff6eb)
+    sun.intensity=late?4.29:3.22
+    scene.environmentIntensity=late?.29:.38
+    // The shared surface's glint is fixed to an unrelated sun direction.
+    // Steer it with the same light as the shadows and soften the caustics.
+    water.material.uniforms.sunward={value:sun.position.clone().normalize()}
+    water.material.fragmentShader='uniform vec3 sunward;\n'+water.material.fragmentShader
+      .replace('normalize(vec3(-.88,.46,-.23))','sunward')
+      .replace('1.06*spark','.57*spark')
+      .replace('lace*=.78+.61*band','lace*=.39+.31*band')
+    if(s.lining==='Lagoon')water.material.uniforms.lining.value.setHex(late?0x568677:0x68bcb4)
     renderer.shadowMap.needsUpdate=true
     dirty=true
   }
@@ -146,7 +169,10 @@ export function garden(canvas) {
   let last=0
   function frame(t){
     if(!ready||document.hidden||(!dirty&&(reduce.matches||t-last<65))) return
-    if(!reduce.matches) water.material.uniforms.time.value=t*.00072
+    if(!reduce.matches){
+      water.material.uniforms.time.value=t*.00072
+      plants.wind.value=t*.001
+    }
     if(dirty){
       const floor=floorHeight(design,camera.position,controls.target)
       if(camera.position.y<floor){camera.position.y=floor;camera.lookAt(controls.target)}

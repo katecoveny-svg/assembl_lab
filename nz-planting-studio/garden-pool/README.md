@@ -32,4 +32,25 @@ Specimen variation is derived from the stem location, so deleting the first item
 
 ### Lighting and planting pass
 
-Three.js r187 (MIT). shared/garden/coast.mjs supplies a generated, prefiltered sky environment, instanced ridgeline vegetation and seeded grass. Use outdoors once per scene, and dispose the environment on teardown. Bush geometry belongs to its group. Seasonal plant buffers belong to the nursery. The short grass is illustrative ground cover and is excluded from the plant count. Tree leaves use a backlighting approximation. Water uses the Reflector camera and texture matrix, an analytic basin, animated wave normals and simulated caustic bands. The preview stills in views predate this pass.
+Three.js r187 (MIT). shared/garden/coast.mjs supplies a generated, prefiltered sky environment, instanced ridgeline vegetation and seeded grass. Use outdoors once per scene, and dispose the environment on teardown. Bush geometry belongs to its group. Seasonal plant buffers belong to the nursery. The short grass is illustrative ground cover and is excluded from the plant count. Tree leaves use a backlighting approximation. Water uses the Reflector camera and texture matrix, an analytic basin, animated wave normals and simulated caustic bands. The preview stills in views come from the interactive Garden camera.
+
+### Native border and light study
+
+Open ?view=garden for the courtyard, ?view=pool for the waterline, or
+?view=border for the planted edge. Edit garden → Plant or Edit pool → Pool
+offers Late sun and Midday. These are illustrative shadow, sky, pool-glint
+and lighting studies, not an astronomical calculation or a site report.
+
+Three editable mamaku replace the opening cypresses, which remain available
+in the palette. src/border.mjs adapts Assembl’s shared/garden/fern.mjs into
+instanced nursery parts with their original local transforms. New procedural
+Carex testacea blades carry a root-to-tip bend weight. Wind pauses with
+reduced motion. The shadow and reflection caches use the resting foliage
+pose between edits. All species, including mamaku, participate in the plan,
+growth, cost and undo paths. These are visual approximations, not botanical
+scans. No third-party plant models or image plates were used.
+
+The two JPEGs in views/ are direct exports of the 3D canvas on the opening
+Garden route, with reduced motion. The initial still is labelled and is
+removed on WebGL startup. Validate hardware performance separately; a
+software WebGL screenshot does not establish mobile frame rate.

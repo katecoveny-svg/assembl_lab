@@ -139,6 +139,7 @@ function render(){
     age.append(text,slider)
     tools.append(age)
     const months=['January','February','March','April','May','June','July','August','September','October','November','December']
+    if(!flat)option('light','Light study','Late sun','Midday')
     field('Season',months[state.month-1],months,m=>update({...state,month:months.indexOf(m)+1}))
     note('Illustrative growth and flowering. Choose a brush, then tap the ground.')
     choices(tools,['Orbit','Mix',...brushes,'Erase'],brush,v=>{
@@ -148,6 +149,7 @@ function render(){
     })
     button(tools,'Clear planting',()=>update({...state,items:[]}))
   }else if(active==='Pool'){
+    if(!flat)option('light','Light study','Late sun','Midday')
     option('shape','Shape','Rectangle','Oval','L')
     option('length','Length · m',4,12,.1)
     option('width','Width · m',2,6,.1)
@@ -226,10 +228,11 @@ async function launch(usePlan){
     document.querySelector('footer').textContent='Concept · 2D planting plan'
     canvas.setAttribute('aria-label','Garden plan. Arrow keys move the planting point. Enter paints.')
   }else{
-    const {garden}=await import('./scene.mjs')
+    const {garden}=await import('./scene.mjs?v=coast-2')
     scene=garden(canvas)
   }
   const views=['Garden','Pool','Plan','Deck']
+  if(!usePlan)views.push('Border')
   const requested=flatURL.searchParams.get('view')?.toLowerCase()
   const opening=usePlan?'Plan':views.find(v=>v.toLowerCase()===requested)||'Garden'
   if(!usePlan&&opening!=='Garden')scene.view(opening)
