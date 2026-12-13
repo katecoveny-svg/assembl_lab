@@ -9,6 +9,8 @@
   <link rel="icon" type="image/png" href="/pavilion/assets/brand-favicon.png" />
   <meta property="og:image" content="/img/og.jpg" />
   <link rel="canonical" href="https://www.assembl.co.nz/" />
+  <!-- Astra's lab modules (architecture/house, shared/garden) import bare 'three': it is the page's own three. Must come before any module script or modulepreload. -->
+  <script type="importmap">{"imports":{"three":"/pavilion/vendor/three.webgpu.min.js","three/addons/geometries/RoundedBoxGeometry.js":"/pavilion/vendor/RoundedBoxGeometry.js"}}</script>
   <link rel="preload" as="image" href="/journey2/cave.jpg" fetchpriority="high" />
   <link rel="modulepreload" href="/showcase/main.js?v=20261213r43" />
   <link rel="modulepreload" href="/pavilion/vendor/three.webgpu.min.js" />

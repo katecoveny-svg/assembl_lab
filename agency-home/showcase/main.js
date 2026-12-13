@@ -557,6 +557,12 @@ async function boot() {
     H.yacht.root.visible = true;
     houseRoot.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.type === 'SphereGeometry' && o.geometry.parameters.radius === 340) dome = o; });
     if (dome) dome.renderOrder = -10;
+    // [I1] the pavilion's furniture comes from Astra's House studio (world/interior.js: lounge, honed-stone island
+    // counter, bentwood stools). Franklin is not loaded: Kate, 13 Dec, "the dog isn't rigged correctly".
+    H.ensureFranklinLoaded = () => Promise.resolve();
+    await yieldTo('interior furniture');
+    try { const IN = await import(`./world/interior.js?v=${V}`); stats.interior = await IN.furnish({ H, yieldTo, low: LOW }); }
+    catch (e) { console.warn('showcase: interior furniture', e); stats.interiorErr = String(e && e.message || e); }
     await yieldTo('bank planting'); plantBanks();
     // the real planting (world/flora-real.js) takes these species over from the house scene's planting engine
     await yieldTo('real planting');
