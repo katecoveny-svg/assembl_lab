@@ -46,7 +46,7 @@ export function interior(s,{add,box,rod,finish,oak}){
     return 211+12*sin(n*PI*.5)+16*sin(.7854*n+.9*sin(2*u))+13*sin(n*PI/16)+29*(r-.5)
   })
   const boards=new T.MeshStandardMaterial({color:s.timber==='Oak'?0xe3ceb0:0x865f4b,map:grain,bumpMap:grain,bumpScale:.00032,roughness:.54})
-  function floor(w,d){
+  function floor(w,d,finishes){
     if(s.type==='Waiheke Tent House'){
       const chip=tile('aggregate',(x,y,n)=>n<.057?52+840*n:n>.948?246:201+21*n+6*sin(x*.086)*cos(y*.079),6)
       const honed=new T.MeshStandardMaterial({color:0xbcbab4,roughness:.32,map:chip,bumpMap:chip,bumpScale:.00016})
@@ -57,10 +57,13 @@ export function interior(s,{add,box,rod,finish,oak}){
     const n=Math.ceil(w/.185),b=w/n
     box(0,-.072,-d/2,w,.096,d,dark)
     for(let j=0;j<n;j++){
-      const plank=box(-w/2+(j+.5)*b,-.012,-d/2,d,.024,b-.0019,boards)
+      const plank=box(-w/2+(j+.5)*b,-.012,-d/2,d,.024,b-.0019,finishes?.veneer??boards)
       plank.rotation.y=PI/2
       const uv=plank.geometry.attributes.uv,offset=rng()
-      for(let k=0;k<uv.count;k++)uv.setXY(k,uv.getX(k)*d/3+offset,uv.getY(k)*.17+offset)
+      for(let k=0;k<uv.count;k++){
+        if(finishes)uv.setXY(k,uv.getY(k)*b/finishes.pitch+offset,uv.getX(k)*d/finishes.pitch+offset)
+        else uv.setXY(k,uv.getX(k)*d/3+offset,uv.getY(k)*.17+offset)
+      }
     }
   }
   const shadeMap=tile('contact',(x,y)=>255*Math.max(0,1-((x/256-1)**2+(y/256-1)**2))**2)
