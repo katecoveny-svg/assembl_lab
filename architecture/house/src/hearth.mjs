@@ -5,7 +5,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 // teardrop body broken up by rising noise, hot pale core to orange and deep
 // red tips, soft additive edges) and turned to face the camera. A glowing
 // ember bed, charred logs with glowing undersides and a few rising sparks
-// share one irregular flicker with the warm light on the deck. Five draws.
+// share one irregular flicker with the warm light on the deck. Four draws and one light.
 const flickerAt=t=>.86+.07*Math.sin(t*7.3+Math.sin(t*2.1)*1.7)+.05*Math.sin(t*13.7+1.3)+.04*Math.sin(t*23.1+Math.sin(t*5.7)*2)
 const noiseGLSL=`
   float fireHash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
