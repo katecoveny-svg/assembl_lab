@@ -9,22 +9,22 @@
   <link rel="icon" type="image/png" href="/pavilion/assets/brand-favicon.png" />
   <meta property="og:image" content="/img/og.jpg" />
   <link rel="canonical" href="https://www.assembl.co.nz/" />
-  <!-- Astra's garden modules (shared/garden, the Garden & pool studio) import bare 'three': the homepage's own copy -->
-  <script type="importmap">{ "imports": { "three": "/pavilion/vendor/three.webgpu.min.js" } }</script>
+  <!-- Astra's lab modules (shared/garden, the Garden & pool studio, architecture/house) import bare 'three': the homepage's own copy. Must come before any module script or modulepreload. -->
+  <script type="importmap">{"imports":{"three":"/pavilion/vendor/three.webgpu.min.js","three/addons/geometries/RoundedBoxGeometry.js":"/pavilion/vendor/RoundedBoxGeometry.js","three/addons/lights/RectAreaLightUniformsLib.js":"/showcase/world/stub-rectarea.js"}}</script>
   <link rel="preload" as="image" href="/journey2/cave.jpg" fetchpriority="high" />
-  <link rel="modulepreload" href="/showcase/main.js?v=20261213r44" />
+  <link rel="modulepreload" href="/showcase/main.js?v=20261213r46" />
   <link rel="modulepreload" href="/pavilion/vendor/three.webgpu.min.js" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" />
-  <link rel="stylesheet" href="/showcase/showcase.css?v=20261213r44" />
+  <link rel="stylesheet" href="/showcase/showcase.css?v=20261213r46" />
   <script>
     // the loader shows from the first paint (before the page script has downloaded) wherever the live journey will run
     (function () { var d = document.documentElement, q = location.search; d.classList.add('js');
       var motion = /[?&]motion/.test(q); try { motion = motion || localStorage.getItem('assembl-motion') === '1'; } catch (e) {}
       var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches && !motion, gl = false;
       try { gl = !!document.createElement('canvas').getContext('webgl2'); } catch (e) {}
-      if (gl && !reduced && !/[?&]stills/.test(q)) d.classList.add('loading'); })();
+      if (gl && !reduced && !/[?&]stills/.test(q)) d.classList.add('loading', 'ldr'); })();
   </script>
 </head>
 <body>
@@ -50,8 +50,47 @@
     </div>
     <div class="vignette" id="vignette"></div>
     <div class="scrim" id="scrim"></div>
-    <!-- the loader: soft glow pieces drift in and assemble into the title while the world is built and compiled -->
-    <div class="ld" id="ld"><div class="ld-halo"></div><i style="--x:30.0vw;--y:0.0vh;--s:0.5;--t:1.9s;--dl:-0.0s;--c:rgba(255, 250, 252, .75)"></i><i style="--x:32.9vw;--y:11.8vh;--s:0.68;--t:2.2s;--dl:-0.29s;--c:rgba(226, 196, 204, .7)"></i><i style="--x:45.9vw;--y:1.5vh;--s:0.86;--t:2.5s;--dl:-0.58s;--c:rgba(196, 160, 182, .7)"></i><i style="--x:33.4vw;--y:26.3vh;--s:1.04;--t:2.8s;--dl:-0.87s;--c:rgba(160, 120, 128, .65)"></i><i style="--x:16.5vw;--y:15.5vh;--s:1.22;--t:1.9s;--dl:-1.16s;--c:rgba(255, 250, 252, .75)"></i><i style="--x:27.2vw;--y:16.4vh;--s:0.5;--t:2.2s;--dl:-1.45s;--c:rgba(226, 196, 204, .7)"></i><i style="--x:-7.0vw;--y:28.2vh;--s:0.68;--t:2.5s;--dl:-1.74s;--c:rgba(196, 160, 182, .7)"></i><i style="--x:8.2vw;--y:33.1vh;--s:0.86;--t:2.8s;--dl:-2.03s;--c:rgba(160, 120, 128, .65)"></i><i style="--x:-1.5vw;--y:18.6vh;--s:1.04;--t:1.9s;--dl:-2.32s;--c:rgba(255, 250, 252, .75)"></i><i style="--x:-28.1vw;--y:15.8vh;--s:1.22;--t:2.2s;--dl:-0.21s;--c:rgba(226, 196, 204, .7)"></i><i style="--x:-15.1vw;--y:26.9vh;--s:0.5;--t:2.5s;--dl:-0.5s;--c:rgba(196, 160, 182, .7)"></i><i style="--x:-44.4vw;--y:19.1vh;--s:0.68;--t:2.8s;--dl:-0.79s;--c:rgba(160, 120, 128, .65)"></i><i style="--x:-29.4vw;--y:3.7vh;--s:0.86;--t:1.9s;--dl:-1.08s;--c:rgba(255, 250, 252, .75)"></i><i style="--x:-30.8vw;--y:13.8vh;--s:1.04;--t:2.2s;--dl:-1.37s;--c:rgba(226, 196, 204, .7)"></i><i style="--x:-44.2vw;--y:-7.9vh;--s:1.22;--t:2.5s;--dl:-1.66s;--c:rgba(196, 160, 182, .7)"></i><i style="--x:-52.4vw;--y:-8.2vh;--s:0.5;--t:2.8s;--dl:-1.95s;--c:rgba(160, 120, 128, .65)"></i><i style="--x:-29.7vw;--y:-2.5vh;--s:0.68;--t:1.9s;--dl:-2.24s;--c:rgba(255, 250, 252, .75)"></i><i style="--x:-18.3vw;--y:-20.6vh;--s:0.86;--t:2.2s;--dl:-0.13s;--c:rgba(226, 196, 204, .7)"></i><i style="--x:-35.6vw;--y:-18.1vh;--s:1.04;--t:2.5s;--dl:-0.42s;--c:rgba(196, 160, 182, .7)"></i><i style="--x:-28.7vw;--y:-28.4vh;--s:1.22;--t:2.8s;--dl:-0.71s;--c:rgba(160, 120, 128, .65)"></i><i style="--x:4.1vw;--y:-18.4vh;--s:0.5;--t:1.9s;--dl:-1.0s;--c:rgba(255, 250, 252, .75)"></i><i style="--x:-13.7vw;--y:-22.0vh;--s:0.68;--t:2.2s;--dl:-1.29s;--c:rgba(226, 196, 204, .7)"></i><i style="--x:16.0vw;--y:-26.7vh;--s:0.86;--t:2.5s;--dl:-1.58s;--c:rgba(196, 160, 182, .7)"></i><i style="--x:32.4vw;--y:-26.8vh;--s:1.04;--t:2.8s;--dl:-1.87s;--c:rgba(160, 120, 128, .65)"></i><i style="--x:8.4vw;--y:-17.9vh;--s:1.22;--t:1.9s;--dl:-2.16s;--c:rgba(255, 250, 252, .75)"></i><i style="--x:35.7vw;--y:-8.0vh;--s:0.5;--t:2.2s;--dl:-0.05s;--c:rgba(226, 196, 204, .7)"></i><i style="--x:40.5vw;--y:-13.5vh;--s:0.68;--t:2.5s;--dl:-0.34s;--c:rgba(196, 160, 182, .7)"></i><i style="--x:47.6vw;--y:-15.8vh;--s:0.86;--t:2.8s;--dl:-0.63s;--c:rgba(160, 120, 128, .65)"></i><p class="ld-pct mono" id="ld-pct">assembling</p><div class="ld-line"><b id="ld-bar"></b></div></div>
+    <!-- the loader: glow-worms waking on a dark ceiling while the world is built and compiled. Their places come from
+         the cave's own first frame (wide and tall), so when the world fades in under them the cave's lights take over.
+         Tiny crisp points (CSS opacity only, on the compositor, so they keep moving while the main thread compiles);
+         some hang on silk threads with beads. Group 0 wakes on a clock from the first paint; groups k1..k5 wake as real
+         loading passes main.js LD's gates. The hairline is real progress. -->
+    <div class="ld" id="ld" aria-hidden="true"><div class="ld-f" id="ld-f"></div><p class="ld-word mono" id="ld-pct">assembling</p><div class="ld-line"><b id="ld-bar"></b></div></div>
+    <script>
+      (function () {
+        var d = document.documentElement, f = document.getElementById('ld-f');
+        if (!f || !d.classList.contains('loading')) return;
+        var W = innerWidth, H = innerHeight, tall = W / H < 0.85, k = Math.min(1.4, Math.max(0.75, H / 900));
+        var S = tall ? 'eoac_hiZr_gmah9gmW-9i0WZ9YhKP9g_Zm7gkX97YvWe7mtBk7n2BE7YNWQ7W7Tj7qPuW5osGs5VeTx5qAjs5kCis5pAT15ieij5hK2U5hIuE5ZUSf5kb3r3YJqP3V4Wi3evs33oMtA3iV733oYom3WRUs3Yvrc3or3d3YEUH3pY-k3kU193eq4U3WRW51icsK1YN-A1qx9J1nVmi1nr3U1lHrF1qq2i1opvk1ZdeO1mBq41dT631bOgE1aBbcspzoh4ltq4snQNXyWhccqbP87yVcUj4hKbcwak9tyosrhwcIlZ-W3o90iKs3ybwhxwnrbzskz302qUtJ4eso9uek5KmoKp40hG_SodheyskRp92hpoPycgk6ynpqqwqogJim84huiG7A8bpbc4ban42Z4h2qaBWVulA7usqum5qnMcXwn2tb8iueuupG73sqffSwp7OXgXReuqe1kwyfDn4yaX8Jyd5uksZFkjsYxLBud3dOea4_6ygynr2iDuE0YdRkymtOc0iR6X2fJqm0X9jV0gBjs6f4XiyXuduqaJMzyap6KyXLn42qkbT-oV1U0YAegucaTMyliqz6qsNF0jq4m4pNeO2YJYmqZbLG0Wpijum00rwZAoYwfH6lqZSjowWyhE6aJ_NyXP9bmXEknymFnC0cyjj4is1rsVbPb0dwUMukamQ0b5gkuiE6X8oh1Z8cGpvqVus3sonuEwqs3d4Wr87yWuchyberqqYHcTsc2nPwaV30ugm7u6hw2QwqhOpkZolD0oIdXuef_6ubIcT4apgkyeok-0qCS6scr7JuX-sBogHohsblVj2V0rP0plf7uYoPSueCacoamqBoagsB-dqj-sdLsKqmzk1waMbh4evmC0aB8X2n9ahqdoW1ypEqGucw-g0eH8JsXnupwdIUH0oB4mwmQtt4Z-n0wcaQXwhg4hyiEznmjf4m0i92Qye6hW2mg34qpGgx4adl-2eCohwXTiIsiGrB2dIq80ZfgSye3rlsmF1H2XlifqpT4Y0lNmiudepGuqxg_2dh_N4eCZCuYzc80ic3mqjc78sl_2C6c_i1ybPsOkVeknqf210kdGl1weLc3od57OuhtuE2qE1iulNqGog03iqlNnZ6fHqKwYWTRofb5Bsmtu_2Zo4msWwohybZ7XympaBsb27O8lZlZqdGYHuWErcsbKnm4cEm54pW6gudhrYwdnmikfYpY2nRbl8bRo9wqP6zqnidpsqsHiuZX_E2YAP70dE_x0Zrpm6qmazum_mn2eofAoeGv7qe5pq-qxiR0Wjg_sk32msplnCskRmUuni1Qwdu-7sW9VssX1dKqZdlM6ffo0oebUswYURbuWIfbqmbl1yh71Z2pNrKqW_NgyZLQAwkjnd4XA7OuZq8bqaglQymF7gqbg9AuqxmU4nH1n8fClQwkHc30cYqY2fqW1wXPs8yh44v-bP8b0pEamoh28A4aX-pyhMqv4lLlesXAeFsbOifwnHzwkfbj-2oBuEul_omuYzndsb9dgyfHoU0YqdOsWh9S0gSoUyezkRmgMdlwopqvukAmHsn4OX2btl-6ehqhyeApGsg273wks8S2pW9OueW4dud-oGwYCpU4bFmH0mzmHyVnPgump4d6qqgo2qbNOuZon94mezn0eonGwnMlMwh4suypadlwpLHQ4aXqz8nyph-Zo7AopamnmhG30iXaKUuqJM4sdwq8ycgfy-VMUawadbhybVln4bMkeugZqP2'
+          : 'koRF_gIZ29lJMr9iLa09jyOZ9njHL9jqXK7iTRJ7dpPG7gQPf7iyQ17gnPL7jLOi7pCKs7LJIU7MrKP5eXaH5gawD5fkaT5oc2R5GbBC58oXr5xy9H529_75gbSb5fSu65lPeq5Y1SD5orGF3gb5B39RE73dmZ2377F93fQ6j3P7C03Q3PP3n4Ue3UWq03a7Wq3BSFo3cQkK3XmRJ3hOY53neU738tLt3pwb53ds633P-Mz3RNKH3oHbt3U8TA3-QZa3Q8DA3PPm63X3TM38fEC3pcId3w9uE3ZoSw3URNM3WtUe3mOWd3KJId36neV3OnA93tdnG3zm-t3R8Qc3ocOR3IwRa3mjVk3kvWB3i8pR3WOVD38_hF3RqTl3zceJ3s5u23YMuh1e29b1chSs1dGRm1tY6j1q08e1RgCT1Wqud1-DNo1nks31moWV1n98a15IiT1VRR71uSux1eAu6196LA1LHrM1lM_71-rj51XXSH1qcTZ1lya81jU3e11tuA1ZjWy1yhtb1PPBG1YUrQ1dFab1jRxJ1ViQE1Mhdw11Mk31R5rU11roc1GTKs1e2Sf19dZW1TWnb19tL-1k4se1UiSX1sNu-1JcOq1XMWR1T0R_1U0JF1oHK01U5Pz1Y9XG1u__71u6jEw2FxZqeIpm0RqSXqPpWdupevK0v3AZorkr1yrhqry7sdD4usWm6JTVYy2FT-0RGcSwyPeZqBYgMwta_vwqHqb216i4ugg_SuzpRuqWWOJq2Uif047EfqE3D6uSLeusUYdD2lM408dmjQqCTeuoEVeJuYXTluQqBKsIzQYw1clw8svQ5oZUZNuBsAQucFsWqF0Nw0RiUvyi3vrsZ4el4dKtT6Xtjt0u6n78yEI1saxfv4Xrehwp7u-4P7Y1oaDh-4LNFxsyEZ2yUGXbuGGNgyEIrtkB5Zmskd-ps8LhiygTiPuWYjpsrxlHoS_NguN1cG4DGTMuBXao2z9JSutd9ssyGRuuZPk70WRWd40OvK6mZki68JMGyt5tLqgD7tsph1skzegx216NHwtt6G6gggIyqAPryq9v7yDDjx0x9gx26NZasSaa84MWEGuJTvW-yOdDw1kf707aXXoRnoc4OKC00qvZS2F5DVqD7Ldurf9nsk8kW-ICbpw-WfCuzFvG4qPYM6IlhmyfnlcwfdYpswLe20v6pByeF3noWBNg0i_6r6voAZ0tDogujHrY6caMj0xobM4ahrp2IGBaqRVjQmQIqf6edeq6lRnS67nSX64XQxyTaY503UPn0T6YQosB8ByrFg9q2pYEoBzU_uv08WyRscO8Xz-xwt5euoome6qp4xV0U1n_yCGhRwIWbl2SWvj0K_bAonx5h8bnGmuXqbtyD3e6ui08R2u3TxuhQrMwj6m64t_jQwsa-AuTdXzuwEaXy2fRBqBzFEs3rRm4ui4kuZxs7wzHKoooSiLsncdg0zFhyymoka-27WuqrY9L0GndDw73jM84Vjd2ClP8wYjGB0EsbAq7ko9qu2nb4PmKsqlE4UubNq8uokvewStfCumR4ou1fErwBSDVsHECPoDAT6yQlTp0FYQIsNwgt2zeEKsY7OiwoDlLuw5CTsx_W62mX7MsJBfnwnerd2unkW460ib2UjQUsMShB6VmEOuQuq82bk9Hup7tsuUyYE4ecXOo8YKoqGnjMw70qrwqhXCuRSuZwuTqr6eQL6wcppN2n2v3yBdQx41Ug92tQjp2v6iX26xJOoj9ke4V_jZyfOr9wtVrAwEvXn8IYnKqbQupypUw9ypwONy1eC8y2hkG0QhRuw-jgk2dx7tu1HZi4NfcrukOkWy6qJqst3Zm-21MOwytkiwuksW8QVZesbxZSsJUfroyqRuqSLTl2siXru1xcryqSH4wmMogwN5hNywZWZ46IHbuffo92dnMGsCIMOo5zMCyU-H0utI21qK3Uzu07WuqrqseyZui0uzzQE0yOb56oHv7uQsZaqlpmp05vJSsc7nWwxwpm2iesF6mkk_480ZNyM2GNyqLe2w6Xos2-JQQ2u-Un444ffwt5oQsqiLpuLXP8uduq0w5zj16khnG2nS_3od-7QuO0tHwc5pqwZmaPu5cjt6NKP8oe0o1y60osuvtnGqJ9cSs6XZesbXbQwHvDpwkHtLwIgfzwuyZ22OUgAo0CnGySOZquvysWwmR5NsSTMnu5Go1wjQ_m2xbNUwjZmtoOHsF6tT5RyV1LduN4I5uyh_Ku7GK8qvOPbqaKhB0GbcWybfoY019QQ0p-4g0ENR3soSpR2BiGiw6LdP6RpDh4uyXCwxWW-sqXnC0mRcm4RxFk2rf_vsvvwcseB4wo0cThuwgaLu5iSbyVBLly1IDlqCpeZwQALdszJPXovVuIwcPdsu2DP406LkzygDUnwa-fKwqQVguO-eyyVejQs8bff2yzaP8w8qTupMvK4BzMjk6Y-poga7c2YhSsods982JFRW8dded8S0eJssD4gwn4ESwXBXG2SgiD8QhGau0RS8uwEc_wtIvr8Tdo5-0bsSwU3o5ux6mdwbftb8kblXu2Anr2yBWhu63Oq4kKos6VmOi0fph6sQ3Xr0ez7Au0CNw4HLeu0yWI1spp9juCqhFuvvrA60FVcyaSmRuo4j16rV8N2FVb5mOsbI0opsmwX6X824ukz473RWsXPgI49TGRumHnW8QNBmukB8_oQldHq7ta02UwnGyarnf2HrIMst2gk6fNgYolz6j0RiEOw8gciuuijUugEgEwSVHCqSthu80ySLu0SQl20AvjyIGQxwQacmwZEoYwgEmd2c5rQ00ui047srty39lL0ZEjxucCaws7sgY66iaPsuxoDqscZm2gIdDyxUooubIeZ214YAw2RsKu3HZm4qztL02pqCgbQcW07Lmt4HZD2wUnZ_0tDuIuYXhNuLugY2xJkmwnjlL0YjhVqz1bQyC5P4oJcWFwPSWFs2jbtstx_7817Yg2lKcW2Z1ZSockhR0kT8BwR5wg4weZe2QxUrkhyv_20jeB6x9lgyzzG-skHul2DGXCo8xeB4JqQx4scbQwvWsO0YwsOu-MdPu-MpN4Q2cv090ZS01_f3wMzQ9oaeXKw5YmZ0bDpVyQSFkwQGnn4cQrtwZxcS28oGBs1blX0aFThyGMj10LZZe8YRjlqJUUOwoSdYmbrfGuFVRF0wT9LwfVV4qozWuqsAUG4yKGeuRBbZyZopZycQml0w9MjuppXXuTDpRuH0d4wti5h4l9kS6URi4wzWpNso6YM0DkUKuJPcCuyKd42d-M30flcGkdxjtsVQMfsbhMn85IPLwNAVkosd9L6KyC4wUTOdsZ7dUqKRBiqK3OVuZbUzqn1qb8D8P8ovRirqeBaw2X3bM2Sfrt69aOJsno5m4oSxB6WCkz0QYE7sIzkmuV8iDwhqpZywTRqsl88eqjdwMwbsKwwTWXGw-lsW6ta4gsxb_W0mFifo4Skq-UglP0KSg1uTG8ew7xiT2wyX8weSeq43rB7wvbnOoILl4o7JbQ4-Ytk21FooyBSYAwy6Hbub7MKydPWqqqScW6hQ6KqqUxqsb4lT0WWts8zuaowwoAIsigqLyQITd6PdM7wdBq0uW_lk2y6RiugO7Qsx0UvsUjmR4SvL-w8orl40_LA0DIey0vjD26GagEuvetP6cDII001VDqcApB0GDiXsBaXC6Z_jQwT6cmq-duR8pUV4s4Doowf7jZueknz26BZSy1mnK2eGmA4U3Zu0IPC42ij9f4oZmp2a-RBse2nb47OVHu5fc_4e5uI28DcK4ToVoydxWhuHHHXy0KR3wpfUvw88O20zMGB6kbc72YXRiooXnv8';
+        var A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', P = [], i, j, v;
+        for (i = 0; i < S.length; i += 5) {
+          for (v = 0, j = 0; j < 5; j++) v = v * 64 + A.indexOf(S.charAt(i + j));
+          var x = Math.round(W / 2 + ((v >>> 18) / 4095 * 2.5 - 1.25) * H), y = Math.round(((v >>> 6) & 4095) / 4095 * H);
+          if (x > 4 && x < W - 4 && y > 4 && y < H - 4 && !(y > H - 96 && Math.abs(x - W / 2) < 130)) P.push({ x: x, y: y, b: ((v >>> 1) & 31) / 31, g: v & 1 });
+        }
+        var s = 20261213, r = function () { s = (s * 16807) % 2147483647; return s / 2147483647; };
+        var cap = Math.round(Math.max(160, Math.min(520, W * H / 3000))), big = P.filter(function (p) { return p.g; }), fine = P.filter(function (p) { return !p.g; });
+        for (i = fine.length - 1; i > 0; i--) { j = Math.floor(r() * (i + 1)); v = fine[i]; fine[i] = fine[j]; fine[j] = v; }
+        P = big.concat(fine.slice(0, Math.max(0, cap - big.length)));
+        P.forEach(function (p) { p.o = r() * (p.g ? 0.5 : 1); });
+        P.sort(function (a, b) { return a.o - b.o; });
+        var n0 = Math.round(P.length * 0.45), per = Math.ceil((P.length - n0) / 5), h = [], t = [];
+        P.forEach(function (p, q) {
+          var grp = q < n0 ? 0 : 1 + Math.floor((q - n0) / per), w = grp ? r() * 1.8 : 0.04 + 2.9 * Math.pow(q / n0, 1.3);
+          var lv = p.g ? (p.b > 0.8 ? 4 : 3) : p.b > 0.75 ? 3 : p.b > 0.45 ? 2 : 1;
+          var c = 'p l' + lv + (grp ? ' q' + grp : '') + (!p.g && r() < 0.45 ? ' tw' : '');
+          h.push('<i class="' + c + '" style="left:' + p.x + 'px;top:' + p.y + 'px;--w:' + w.toFixed(2) + 's;--tp:' + (2.4 + r() * 3.6).toFixed(2) + 's"></i>');
+          // silk threads with beads hang from some of the ceiling's lights
+          if (p.y < H * 0.62 && r() < (p.g ? 0.35 : 0.07) && t.length < 36) {
+            var L = Math.round((10 + r() * 34) * k), bd = '', nb = 1 + Math.floor(r() * 3);
+            for (j = 0; j < nb; j++) bd += '<b style="top:' + Math.round(L * (0.3 + 0.62 * (j + r() * 0.8) / nb)) + 'px"></b>';
+            t.push('<i class="t' + (grp ? ' q' + grp : '') + '" style="left:' + p.x + 'px;top:' + (p.y + 2) + 'px;height:' + L + 'px;--w:' + w.toFixed(2) + 's;--dp:' + (7 + r() * 5).toFixed(1) + 's">' + bd + '</i>');
+          }
+        });
+        f.innerHTML = t.join('') + h.join('');
+      })();
+    </script>
   </div>
 
   <!-- The journey's words. No cards: the title is centred over the opening and clears as the camera moves in; each
@@ -126,7 +165,7 @@
   </div>
 
   <p class="small mono live-label" id="live-label">Drawn live in your browser. Not a photograph.</p>
-  <p class="small mono credit" id="credit-tank">Aquarium: stones, plants and fish modelled in code</p>
+  <p class="small mono credit" id="credit-tank">Aquarium: stones and plants modelled in code</p>
   <p class="small mono credit" id="credit-sky">Stars: HYG v4.4 and Gaia DR3, CC BY-SA</p>
 
   <div class="canvas-tip glass mono" id="canvas-tip" aria-hidden="true"></div>
@@ -140,6 +179,6 @@
     <span><a href="/work/">What we do</a><a href="/privacy/">Privacy</a></span>
   </footer>
 
-  <script type="module" src="/showcase/main.js?v=20261213r44"></script>
+  <script type="module" src="/showcase/main.js?v=20261213r46"></script>
 </body>
 </html>
