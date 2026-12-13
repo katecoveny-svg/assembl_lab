@@ -485,7 +485,7 @@ async function boot() {
       let sp = pickFrom[Math.floor(r() * pickFrom.length)];
       if (sp === 'pohutukawa' && (pohu >= (LOW ? 4 : 9) || row > 0)) sp = ['ponga', 'tikouka', 'nikau'][Math.floor(r() * 3)];
       if (sp === 'pohutukawa') pohu++;
-      if (sp === 'ponga' || sp === 'kowhai') continue;   // the old stick kōwhai and paper tree ferns are out until they are rebuilt (13 Dec)
+      if (sp === 'kowhai' || (sp === 'ponga' && z > 56)) continue;   // no stick kōwhai; tree ferns (Astra's mamaku) on the nearer banks
       spots[sp].push([x, z + r() * 1.5, (sp === 'pohutukawa' ? 1.15 : 1.0) + r() * 0.5]);
     }
     // the water's edge: harakeke, toetoe, rengarenga and carex where the bank meets the water
@@ -568,7 +568,6 @@ async function boot() {
     stats.houseBox = [hb.min.x, hb.max.x, hb.min.z, hb.max.z].map((v) => +v.toFixed(1));
     stats.floraPlants = flora.takeOver(H.planting, ['pohutukawa'], { grows: (x, z) => z < 27.5,
       keepOut: (x, z, r) => x + r * 0.8 > hb.min.x && x - r * 0.8 < hb.max.x && z + r * 0.8 > hb.min.z && z - r * 0.8 < hb.max.z });
-    stats.floraRetired = flora.retire(H.planting, ['kowhai', 'ponga']);
     // Astra's planting (world/astra-flora.js: the Garden & pool studio's own plants, imported from shared/garden) takes
     // over the cabbage trees, flax, toetoe, sedges and hebes, here from the house scene's planting engine and below from
     // the sandbox beds. If her modules cannot load, the old planting simply stays.
@@ -576,20 +575,24 @@ async function boot() {
     try {
       const { createAstraFlora } = await import(`./world/astra-flora.js?v=${V}`);
       const a = createAstraFlora({ rig, low: LOW }); a.setHouseBox(hb, (x, z) => H.planting.groundFn(x, z));
-      stats.astraPlanting = a.adoptPlanting(H.planting, { tikouka: ['ti', 4.2], harakeke: ['harakeke', 1.9], toetoe: ['toetoe', 2.5], carex_testacea: ['sedge', 0.5], hebe: ['hebe', 0.95], koromiko: ['hebe', 0.72] });
+      stats.astraPlanting = a.adoptPlanting(H.planting, { tikouka: ['ti', 4.2], harakeke: ['harakeke', 1.9], toetoe: ['toetoe', 2.5], carex_testacea: ['sedge', 0.5], hebe: ['hebe', 0.95], koromiko: ['hebe', 0.72],
+        ponga: ['mamaku', 3.6], manuka: ['hebe', 1.25], platts_black: ['harakeke', 1.0], rengarenga: ['daisy', 0.55], silver_spear: ['daisy', 0.6], libertia: ['sedge', 0.45], oioi: ['sedge', 0.6] });
       astra = a;
     } catch (e) { console.warn('showcase: astra planting', e); }
+    // the old stick kōwhai leave altogether; the tree ferns stay only where Astra's mamaku took them over
+    stats.floraRetired = flora.retire(H.planting, astra ? ['kowhai'] : ['kowhai', 'ponga']);
     H.planting.syncInstances();
     if (CAPTURE) window.__realTrees = flora;
     await yieldTo('garden arrival planting');
     stats.arrival = GA.plantArrival({ group: H.gardenGroup, groundFn: H.groundHeight, rig, low: LOW });
-    if (astra) stats.astraSandbox = astra.adoptSandbox(H.gardenGroup, { 'ti-kouka': ['ti', 1.4], harakeke: ['harakeke', 1.1], toetoe: ['toetoe', 1.2], carex: ['sedge', 1.0], oioi: ['sedge', 1.1], 'red-tussock': ['sedge', 1.15], hebe: ['hebe', 1.0] });
+    if (astra) stats.astraSandbox = astra.adoptSandbox(H.gardenGroup, { 'ti-kouka': ['ti', 1.4], harakeke: ['harakeke', 1.1], toetoe: ['toetoe', 1.2], carex: ['sedge', 1.0], oioi: ['sedge', 1.1], 'red-tussock': ['sedge', 1.15], hebe: ['hebe', 1.0],
+      rengarenga: ['daisy', 1.0], 'chatham-fmn': ['daisy', 1.0], dianella: ['hebe', 0.9], libertia: ['sedge', 1.0], kakabeak: ['hebe', 1.0], manuka: ['hebe', 0.9], puka: ['harakeke', 1.0], kowhai: null });
     H.gardenGroup.traverse((o) => { if (o.isInstancedMesh && /^sandbox-/.test(o.name)) arrivalMeshes.push(o); });
     await yieldTo('camera corridor'); clearCorridor();
     await yieldTo('planting budget');
     bloom = await makeBloom(H.gardenGroup, { width: 7, inGarden: (x, z) => z < 27.5, low: true, yieldTo });
     H.gardenGroup.add(flora.group); flora.shadowsFrom(scene);
-    if (astra) { H.gardenGroup.add(astra.group); if (CAPTURE) window.__astraFlora = astra; }
+    if (astra) { H.gardenGroup.add(astra.group); astra.shadowsFrom(scene); if (CAPTURE) window.__astraFlora = astra; }
     stats.leanPasses = flora.leanPasses(H.planting, H.gardenGroup);   // low planting stays out of the mirror and the shadow pass   // after the bloom is set up: these plants keep their own levels of detail
     // Skip compileAsync: on WebGL2 (forceWebGL: true) it runs synchronously on the main thread and stalls scroll
     await yieldTo('done');

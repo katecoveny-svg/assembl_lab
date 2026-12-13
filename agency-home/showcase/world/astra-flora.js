@@ -21,6 +21,7 @@ import { borderStock } from '/nz-planting-studio/garden-pool/src/border.mjs';
 const { Fn, If, attribute, vec2, vec3, float, fract, floor, dot, mix, smoothstep, clamp, max, min, pow, sin, normalize, positionLocal, positionWorld, cameraPosition, uniform } = THREE.TSL;
 
 const MIRROR_LAYER = 4;   // world/water.js: the mirror's camera draws layer 4 only (the shadow cameras see it too)
+const SHADOW_LAYER = 5;   // seen by the shadow cameras only (shadowsFrom)
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const hash1 = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 const rnd = (seed) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
@@ -158,34 +159,79 @@ function toetoe(seed) {
 // ---------------------------------------------------------------- levels of detail: drop whole leaves, never cut them
 // Each leaf, blade, floret and limb is its own connected piece of the index buffer. Far levels keep every woody piece
 // and a share of the rest, chosen by a hash so the thinning is even across the crown.
-function thin(geo, keep, seed = 1) {
+function thin(geo, keep, seed = 1, woodMin = 0) {
   if (keep >= 1) return geo;
+  if (geo.userData.grid && keep < 0.5) {
+    // a turned trunk (a cylinder grid): fewer rings and sides at a distance instead of the whole of it
+    const { cols, rows, start } = geo.userData.grid, sx = 4, sy = 4, out = [];
+    for (let y = 0; y < rows; y += sy) for (let x = 0; x < cols; x += sx) {
+      const y1 = Math.min(rows, y + sy), x1 = Math.min(cols, x + sx), a = start + y * (cols + 1) + x, b = start + y * (cols + 1) + x1, c = start + y1 * (cols + 1) + x, d = start + y1 * (cols + 1) + x1;
+      out.push(a, c, b, b, c, d);
+    }
+    const { rest, before } = geo.userData.grid, idx = geo.index.array;
+    for (let t = 0; t < before; t++) out.push(idx[t]);
+    for (let t = rest[0]; t < rest[1]; t++) out.push(idx[t]);
+    const g = new THREE.BufferGeometry(); for (const [k, at] of Object.entries(geo.attributes)) g.setAttribute(k, at); g.setIndex(out); g.userData = geo.userData; return thinPieces(g, keep, seed, woodMin);
+  }
+  return thinPieces(geo, keep, seed, woodMin);
+}
+// bake several parts (each with its own transform) into one geometry: position, normal, colour and the wood flag
+function bake(parts) {
+  const P = [], N = [], C = [], W = [], I = [], nm = new THREE.Matrix3(), v = new THREE.Vector3();
+  let grid = null;
+  for (const { geometry: g, local } of parts) {
+    const base = P.length / 3, pos = g.attributes.position, nor = g.attributes.normal, col = g.attributes.color, wood = g.attributes.wood;
+    nm.getNormalMatrix(local);
+    if (g.type === 'CylinderGeometry' && !grid) { const pr = g.parameters; grid = { cols: pr.radialSegments, rows: pr.heightSegments, start: base, startIndex: I.length, torso: pr.radialSegments * pr.heightSegments * 6 }; }
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(local); P.push(v.x, v.y, v.z);
+      v.fromBufferAttribute(nor, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z);
+      if (col) C.push(col.getX(i), col.getY(i), col.getZ(i)); else C.push(0.3, 0.25, 0.18);
+      W.push(wood ? wood.getX(i) : 0);
+    }
+    const idx = g.index.array; for (let t = 0; t < idx.length; t++) I.push(idx[t] + base);
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  out.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); out.setAttribute('wood', new THREE.Float32BufferAttribute(W, 1));
+  out.setIndex(I);
+  // the cylinder's torso indices are the first torso*1 entries of its own block; everything after it (caps, other parts) is kept
+  if (grid) out.userData.grid = { cols: grid.cols, rows: grid.rows, start: grid.start, rest: [grid.startIndex + grid.torso, I.length], before: grid.startIndex };
+  return out;
+}
+function thinPieces(geo, keep, seed, woodMin = 0) {
   const idx = geo.index.array, n = geo.attributes.position.count, parent = new Int32Array(n);
   for (let i = 0; i < n; i++) parent[i] = i;
   const find = (i) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
   for (let t = 0; t < idx.length; t += 3) { const a = find(idx[t]), b = find(idx[t + 1]), c = find(idx[t + 2]); parent[b] = a; parent[find(c)] = a; }
-  const wood = geo.attributes.wood ? geo.attributes.wood.array : null;
+  const wood = geo.attributes.wood ? geo.attributes.wood.array : null, size = new Map();
+  if (woodMin) for (let t = 0; t < idx.length; t += 3) { const r = find(idx[t]); size.set(r, (size.get(r) || 0) + 1); }
   const out = [];
   for (let t = 0; t < idx.length; t += 3) {
     const r = find(idx[t]);
-    if ((wood && wood[idx[t]] > 0.5) || hash1(r * 0.731 + seed, r * 0.137) < keep) out.push(idx[t], idx[t + 1], idx[t + 2]);
+    // wood stays whole (a stand-in keeps only its big limbs); leaves, florets and blades are kept by an even hash
+    if ((wood && wood[idx[t]] > 0.5 && (!woodMin || size.get(r) >= woodMin)) || hash1(r * 0.731 + seed, r * 0.137) < keep) out.push(idx[t], idx[t + 1], idx[t + 2]);
   }
   const g = new THREE.BufferGeometry();
   for (const [k, a] of Object.entries(geo.attributes)) g.setAttribute(k, a);
   g.setIndex(out);
+  g.userData = geo.userData;
   return g;
 }
 
 // ---------------------------------------------------------------- species
 // kind: how the stock is built; size: the studio's scale at maturity times this; lod: [near, mid] distances (m);
-// thin: the share of leaves kept at the near, mid and far levels; cast: tall enough to show in the water's mirror and
+// thin: the share of leaves kept at the near, mid and far levels; cull: low plants beyond this (m) are not drawn; cast: tall enough to show in the water's mirror and
 // to throw a shadow anyone sees (low plants get no stand-in at all)
 const SPECIES = {
   ti: { make: (s) => [plant('Tī kōuka', s, 7, 12)], seeds: [3, 14], lod: [18, 40], lodLow: [10, 26], thin: [1, 0.5, 0.22], mat: 'plant', cast: true },
   harakeke: { make: (s) => [plant('Harakeke', s, 7, 12)], seeds: [5, 9], lod: [9, 22], lodLow: [5, 14], thin: [1, 0.42, 0.15], mat: 'plant', cast: true },
   toetoe: { make: (s) => [{ geometry: toetoe(s), local: new THREE.Matrix4() }], seeds: [4, 11], lod: [9, 22], lodLow: [5, 14], thin: [1, 0.4, 0.14], mat: 'plant', cast: true },
-  sedge: { make: (s) => borderStock('Carex testacea', s, 12, { value: 0 }), seeds: [12], lod: [7, 16], lodLow: [4, 10], thin: [0.55, 0.22, 0.08], mat: 'sedge', cast: false },
-  hebe: { make: (s) => [plant('Hebe', s, 7, 12)], seeds: [13], lod: [7, 16], lodLow: [4, 10], thin: [0.5, 0.24, 0.1], mat: 'plant', cast: false },
+  sedge: { make: (s) => borderStock('Carex testacea', s, 12, { value: 0 }), seeds: [12], lod: [6, 13], lodLow: [4, 9], thin: [0.45, 0.13, 0.04], mat: 'sedge', cast: false, cull: 48 },
+  hebe: { make: (s) => [plant('Hebe', s, 7, 12)], seeds: [13], lod: [6, 13], lodLow: [4, 9], thin: [0.36, 0.12, 0.035], mat: 'plant', cast: false, cull: 48 },
+  daisy: { make: (s) => [plant('Marlborough rock daisy', s, 7, 12)], seeds: [21], lod: [6, 13], lodLow: [4, 9], thin: [0.36, 0.12, 0.03], mat: 'plant', cast: false, cull: 44 },
+  // mamaku (fern.mjs through the studio's border.mjs): fronds keep the studio's own cut-out pinna material
+  mamaku: { make: (s) => borderStock('Mamaku', s, 12, { value: 0 }), seeds: [12], lod: [12, 30], lodLow: [7, 18], thin: [1, 0.36, 0.08], mat: 'plant', cast: true, keepMapped: true },
 };
 
 export function createAstraFlora({ rig, low = false } = {}) {
@@ -199,10 +245,26 @@ export function createAstraFlora({ rig, low = false } = {}) {
   // the studio's parts for one variant: geometry (at the studio's scale, its own transform folded into `local`)
   function stock(S, seed) {
     return S.make(seed).map((part) => {
-      if (part.isMesh) { part.updateMatrix(); const out = { geometry: part.geometry, local: part.matrix.clone() }; part.material.dispose(); return out; }
-      if (part.material && part.material.dispose) part.material.dispose();
-      return { geometry: part.geometry, local: part.local.clone() };
-    });
+      let geometry, local, material = part.material;
+      if (part.isMesh) { part.updateMatrix(); geometry = part.geometry; local = part.matrix.clone(); }
+      else { geometry = part.geometry; local = part.local.clone(); }
+      // the studio's own material only where it carries a picture (the fern's pinna cut-outs); otherwise ours
+      const keep = S.keepMapped && material && material.map;
+      if (!keep && material && material.dispose) material.dispose();
+      if (!geometry.index) geometry.setIndex([...Array(geometry.attributes.position.count).keys()]);
+      if (!keep && S.mat === 'plant' && !geometry.attributes.wood) {
+        // a part without the studio's wood flag: the fern's trunk takes the bark grain, its ribbons (ribs, skirt) do not
+        const n = geometry.attributes.position.count, w = new Float32Array(n).fill(geometry.type === 'CylinderGeometry' ? 1 : 0);
+        geometry.setAttribute('wood', new THREE.Float32BufferAttribute(w, 1));
+      }
+      if (!geometry.attributes.normal) geometry.computeVertexNormals();
+      return { geometry, local, material: keep ? material : null };
+    }).reduce((out, part, i, all) => {
+      // parts drawn with our material are baked into one geometry (one draw): the fern's trunk, skirt and ribs
+      if (part.material) out.push(part);
+      else if (!out.merged) { const mine = all.filter((p) => !p.material); out.merged = true; out.push(mine.length > 1 ? { geometry: bake(mine), local: new THREE.Matrix4(), material: null } : part); }
+      return out;
+    }, []);
   }
   function makeMesh(geo, mat, cap, name) {
     const mesh = new THREE.InstancedMesh(geo, mat, cap);
@@ -218,13 +280,16 @@ export function createAstraFlora({ rig, low = false } = {}) {
       const parts = stock(S, seed);
       let r = 0, h = 0;
       for (const { geometry: g, local } of parts) { g.computeBoundingBox(); box.copy(g.boundingBox).applyMatrix4(local); h = Math.max(h, box.max.y); r = Math.max(r, box.max.x, -box.min.x, box.max.z, -box.min.z); }
-      const tiers = S.thin.map((k, t) => (low && t === 0 ? [] : parts.map((pt, i) => ({ mesh: makeMesh(thin(pt.geometry, k, seed + i), mat, cap, `astra-${id}-${v}-${t}`), local: pt.local }))));
-      const proxy = !S.cast ? [] : parts.map((pt, i) => {
-        const mesh = makeMesh(thin(pt.geometry, Math.min(S.thin[2], 0.09), seed + 7 + i), mat, cap, `astra-${id}-${v}-standin`);
-        mesh.layers.set(MIRROR_LAYER); mesh.castShadow = !low; mesh.receiveShadow = false;
+      const tiers = S.thin.map((k, t) => (low && t === 0 ? [] : parts.map((pt, i) => ({ mesh: makeMesh(thin(pt.geometry, k, seed + i), pt.material || mat, cap, `astra-${id}-${v}-${t}`), local: pt.local }))));
+      // stand-ins, never in the main view: one for the water's mirror (layer 4, plants on the inlet side), one for the
+      // sun's shadow map (layer 5, plants within its 18 m box around the house); low plants have neither
+      const standin = (layer, cast) => (!S.cast ? [] : parts.map((pt, i) => {
+        const mesh = makeMesh(thin(pt.geometry, Math.min(S.thin[2], 0.09), seed + 7 + i, 400), pt.material || mat, cap, `astra-${id}-${v}-${cast ? 'shadow' : 'mirror'}`);
+        mesh.layers.set(layer); mesh.castShadow = cast && !low; mesh.receiveShadow = false;
         return { mesh, local: pt.local };
-      });
-      return { tiers, proxy, r, h };
+      }));
+      const proxy = standin(MIRROR_LAYER, false), shade = standin(SHADOW_LAYER, true);
+      return { tiers, proxy, shade, r, h };
     });
     const set = { id, S, variants, plants: [], cap, dirty: true };
     sets.set(id, set);
@@ -279,9 +344,9 @@ export function createAstraFlora({ rig, low = false } = {}) {
     const gone = [], e = new THREE.Vector3(), qq = new THREE.Quaternion(), ss = new THREE.Vector3(), eu = new THREE.Euler();
     root.traverse((o) => {
       if (!o.isInstancedMesh) return;
-      const m = /^sandbox-(.+)-(\d)(-bloom)?$/.exec(o.name || ''); if (!m || !map[m[1]]) return;
+      const m = /^sandbox-(.+)-(\d)(-bloom)?$/.exec(o.name || ''); if (!m || !(m[1] in map)) return;
       gone.push(o);
-      if (m[3]) return;   // the bloom shares its foliage's matrices
+      if (m[3] || !map[m[1]]) return;   // the bloom shares its foliage's matrices; null: the species leaves the beds
       const [to, k] = map[m[1]];
       prepare(to, 700);
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
@@ -329,19 +394,22 @@ export function createAstraFlora({ rig, low = false } = {}) {
     lastCam.copy(camP); lastDir.copy(dir); lastKey = key;
     fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     counts = { near: 0, mid: 0, far: 0, hidden: 0 };
+    // from inside the house the planting is seen through glass: one level lighter for the same distance
+    const kIn = houseBox && houseBox.containsPoint(camP) ? 2.2 : 1;
     for (const set of sets.values()) {
       const [D0, D1] = low ? set.S.lodLow : set.S.lod;
-      const n = set.variants.map(() => [0, 0, 0]), np = set.variants.map(() => 0);
+      const n = set.variants.map(() => [0, 0, 0]), np = set.variants.map(() => 0), ns = set.variants.map(() => 0);
       for (const pl of set.plants) {
         if (pl.cut) continue;
         const g = grows && grows(pl.x, pl.z) ? sstep(front - width, front, pl.z) : 1;
         if (g < 0.002) continue;
         const V = set.variants[pl.v];
-        for (const part of V.proxy) write(part, np[pl.v], pl, g);
-        np[pl.v]++;
+        if (pl.z > 18) { for (const part of V.proxy) write(part, np[pl.v], pl, g); np[pl.v]++; }
+        if (Math.abs(pl.x) < 21 + pl.r && Math.abs(pl.z) < 21 + pl.r) { for (const part of V.shade) write(part, ns[pl.v], pl, g); ns[pl.v]++; }
         sph.center.set(pl.x, pl.y + pl.h * 0.5 * g, pl.z); sph.radius = Math.max(pl.r, pl.h * 0.6) * g;
         if (!fr.intersectsSphere(sph)) { counts.hidden++; continue; }
-        const d = sph.center.distanceTo(camP) - pl.r * 0.5;
+        const d = (sph.center.distanceTo(camP) - pl.r * 0.5) * kIn;
+        if (set.S.cull && d > set.S.cull) { counts.hidden++; continue; }   // low plants this far off are a few pixels of the bed
         const t = d < D0 && V.tiers[0].length ? 0 : d < D1 ? 1 : 2;
         for (const part of V.tiers[t]) write(part, n[pl.v][t], pl, g);
         n[pl.v][t]++;
@@ -350,6 +418,7 @@ export function createAstraFlora({ rig, low = false } = {}) {
       set.variants.forEach((V, vi) => {
         V.tiers.forEach((parts, t) => { for (const part of parts) flush(part.mesh, n[vi][t]); });
         for (const part of V.proxy) flush(part.mesh, np[vi]);
+        for (const part of V.shade) flush(part.mesh, ns[vi]);
       });
       set.dirty = false; set.drawn = n;
     }
@@ -362,7 +431,7 @@ export function createAstraFlora({ rig, low = false } = {}) {
       let t = 0, d = 0;
       for (const V of set.variants) {
         for (const parts of V.tiers) for (const { mesh } of parts) if (mesh.visible) { d++; t += mesh.userData.tris * mesh.count; }
-        for (const { mesh } of V.proxy) if (mesh.visible) standin += mesh.userData.tris * mesh.count;
+        for (const { mesh } of V.proxy.concat(V.shade)) if (mesh.visible) standin += mesh.userData.tris * mesh.count;
       }
       by[set.id] = { plants: set.plants.length, keptOut: set.keptOut || 0, moved: set.moved || 0, cut: set.plants.filter((p) => p.cut).length, draws: d, tris: Math.round(t),
         perPlant: set.variants[0].tiers.map((parts) => parts.reduce((a, p) => a + p.mesh.userData.tris, 0)) };
@@ -371,5 +440,7 @@ export function createAstraFlora({ rig, low = false } = {}) {
     return { draws, tris: Math.round(tris), standinTris: Math.round(standin), ...counts, by };
   }
 
-  return { group, U, prepare, add, adoptPlanting, adoptSandbox, clearCorridor, update, stats, setHouseBox: (b, groundFn = null) => { houseBox = b; ground = groundFn; }, species: Object.keys(SPECIES) };
+  // the shadow stand-ins' layer: every shadow camera sees it
+  const shadowsFrom = (scene) => scene.traverse((o) => { if (o.isLight && o.shadow) o.shadow.camera.layers.enable(SHADOW_LAYER); });
+  return { group, U, shadowsFrom, prepare, add, adoptPlanting, adoptSandbox, clearCorridor, update, stats, setHouseBox: (b, groundFn = null) => { houseBox = b; ground = groundFn; }, species: Object.keys(SPECIES) };
 }
