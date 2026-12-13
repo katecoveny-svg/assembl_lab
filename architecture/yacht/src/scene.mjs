@@ -1,8 +1,10 @@
+import {veneer,cabinContact} from './finishes.mjs'
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {cacheMirror,reflectionProgram} from '../../../shared/garden/surface.mjs'
 import {shell,section,station,strip,wing} from './model.mjs'
 import {saloonFurniture} from './saloon.mjs'
+import {bayOfIslands} from './bay.mjs'
 import {waitemataHarbour} from './waitemata.mjs'
 
 export const views=['Exterior','Bow','Stern','Above','Saloon','Helm','Harbour']
@@ -46,16 +48,18 @@ function sea(camera,root,wind,light){
     waves+=vec2(.61,.79)*groundSwell*wind*(1.-smoothstep(60.,185.,dist));
     vec3 normal=normalize(vec3(waves.x,1.,waves.y));
     vec2 uv=vUv.xy/vUv.w;
-    vec3 reflectCol=texture2D(tDiffuse,uv+waves*vec2(.068,.135)).rgb;
+    vec3 reflectCol=texture2D(tDiffuse,uv+waves*vec2(.056,.104)).rgb;
     float f=.10+.86*pow(clamp(1.-dot(eye,normal),0.,1.),4.);
     vec3 colour=mix(vec3(.005,.03,.054),vec3(.013,.185,.181),smoothstep(-.17,.50,eye.y+waves.x));
     float curl=sin(bands.x*2.68+sin(bands.y*.46+clock*.21)*1.3-clock*.8);
     float caps=smoothstep(.94,.999,curl)*smoothstep(1.12,1.64,wind)*(1.-smoothstep(15.,50.,dist));
     caps*=smoothstep(.051,.126,waves.x+waves.y);
     vec3 R=reflect(-eye,normal);
-    float glint=pow(max(0.,dot(R,normalize(vec3(-.38,.43,-.82)))),430.);
+    vec3 sunRay=normalize(vec3(-.38,mix(.16,.43,smoothstep(.63,1.,light)),-.82));
+    float glint=pow(max(0.,dot(R,sunRay)),390.)*smoothstep(.18,.6,light);
+    vec3 sparkle=mix(vec3(1.6,.86,.38),vec3(1.,1.,.94),smoothstep(.65,1.,light));
     float adjacent=1.-smoothstep(0.,1.36,length(max(abs(world.xz)-vec2(8.2,2.1),0.)));
-    vec3 ocean=mix(colour*light*(1.-.64*adjacent),reflectCol,f)+glint*light*1.82+vec3(.47,.59,.65)*caps*light*.11;
+    vec3 ocean=mix(colour*light*(1.-.64*adjacent),reflectCol,f)+sparkle*glint*light*1.67+vec3(.47,.59,.65)*caps*light*.11;
     ocean+=vec3(.0,.3,.34)*adjacent*(1.-light)*pow(.5+.5*cos(world.x*3.7+waves.x*6.),4.);
     vec3 horizon=mix(vec3(.056,.09,.16),mix(vec3(.61,.505,.438),vec3(.50,.67,.75),smoothstep(.65,1.,light)),smoothstep(.16,.62,light));
     vec4 base=vec4(mix(ocean,horizon,smoothstep(126.,412.,dist)*.88),1.);
@@ -80,6 +84,16 @@ export function createYacht(){
         float veil=exp(-abs(n.y)*12.);
         gl_FragColor.rgb=mix(gl_FragColor.rgb,${warm?'vec3(.66,.48,.39)':night?'vec3(.060,.091,.156)':'vec3(.70,.82,.88)'},veil*.41);
         gl_FragColor.rgb+=${warm?'vec3(.69,.25,.081)':night?'vec3(.039,.023,.066)':'vec3(.025)'}*veil*(.23+.77*pow(azimuth,5.));
+        // Secondary, shallower vapour bank. Compare density toward the
+        // low sun to pick out the thinner, transmitting edge of each bank.
+        vec2 bank=n.xz*vec2(1.9,3.4)/(max(n.y,0.)+.205);
+        float density=vapour(bank);
+        float transmission=clamp(.46+(density-vapour(bank+vec2(.06,.18)))*3.7,0.,1.);
+        float wisps=smoothstep(.44,.68,density)*smoothstep(.024,.124,n.y);
+        vec3 shade=${warm?'vec3(.43,.33,.325)':night?'vec3(.042,.06,.12)':'vec3(.44,.59,.71)'};
+        vec3 lining=${warm?'vec3(1.36,.89,.55)':night?'vec3(.15,.185,.24)':'vec3(1.11,1.16,1.24)'};
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(shade,lining,transmission),wisps*.68);
+        gl_FragColor.rgb+=lining*pow(azimuth,46.)*exp(-abs(n.y-.118)*9.)*${warm?'.30':'.055'};
         #include <colorspace_fragment>
       `)
     }
@@ -98,8 +112,9 @@ export function createYacht(){
     const enamel=(color,roughness=.28)=>new T.MeshStandardMaterial({color,roughness,side:T.DoubleSide})
     const white=enamel(0xfffdf6),hull=new T.MeshPhysicalMaterial({color:colours[s.hull],side:T.DoubleSide,metalness:.43,roughness:.24,clearcoat:1,clearcoatRoughness:.085}),ink=enamel(0x111d27)
     const alloy=enamel(0xc7d6db,.19),stripe=enamel(colours[s.stripe]),below=enamel(0x162732)
-    const trim=finish(s.trim==='Oak'?0xd3ae80:0x966649,true)
-    const teak=finish(s.deck==='Teak'?0xd9ac78:0xc7c3b6,true)
+    const trim=veneer(finish(s.trim==='Oak'?0xd3ae80:0x966649,true))
+    const teak=veneer(finish(s.deck==='Teak'?0xd9ac78:0xc7c3b6,true))
+    cabinContact(teak,L,B)
     // Two illustrative instrument faces, drawn at high resolution for close camera views.
     function instrument(chart,z){
       const c=document.createElement('canvas')
@@ -107,7 +122,7 @@ export function createYacht(){
       const g=c.getContext('2d')
       g.fillStyle='#081820';g.fillRect(0,0,1024,512)
       g.fillStyle='#a6e4ea';g.font='500 25px monospace'
-      g.fillText(chart?'WAITEMATA   /   CONCEPT CHART':'TWIN DRIVE    /    SYSTEMS',34,42)
+      g.fillText(chart?s.location.toUpperCase()+'   /   CONCEPT CHART':'TWIN DRIVE    /    SYSTEMS',34,42)
       g.fillText('DEMO',914,42)
       if(chart){
         g.fillStyle='#163949';g.fillRect(0,63,1024,449)
@@ -229,6 +244,29 @@ export function createYacht(){
       }
       line(path(82,t=>edge(t,.012)),.042,chrome)
       line(path(82,t=>edge(t,-.066)),.023,stripe)
+      // Follow the actual sheer so the rail feet stay attached as the
+      // beam and length change. Roll both rails down at the forward ends.
+      const rail=(t,lift)=>{
+        const [x,y,z]=edge(t)
+        return [x,y+lift,z*(.967+.026*lift)]
+      }
+      for(const height of [.32,.655]){
+        const pts=path(42,u=>rail(.593+.373*u,height))
+        pts.unshift(rail(.588,height*.85),rail(.59,height*.97))
+        pts.push(rail(.970,height*.92),rail(.974,height*.61),rail(.979,.045))
+        line(pts,height>.5?.021:.011,chrome)
+      }
+      for(const t of [.588,.654,.719,.782,.846,.911,.961]){
+        const p=rail(t,.024)
+        rod(p,rail(t,t===.588?.56:.651),.017,chrome)
+        rod(p,rail(t,.061),.052,chrome)
+      }
+      for(const t of [.584,.938]){
+        const [x,y,z]=rail(t,.052)
+        const q=z*.88
+        for(const a of [-.073,.073])rod([x+a,y-.068,q],[x+a,y+.071,q],.022,chrome)
+        rod([x-.172,y+.073,q],[x+.172,y+.073,q],.024,chrome)
+      }
       // Recessed side lights follow the flare and taper at either end.
       for(const [a,b] of [[.215,.535],[.54,.889]]){
         const glazing=strip(u=>[0,1].map(v=>{
@@ -291,6 +329,15 @@ export function createYacht(){
     patch(strip(t=>[screen(t*2-1,0),screen(t*2-1,1)]),glass)
     line(path(60,t=>screen(t*2-1,0)),.067,carbon)
     line(path(60,t=>screen(t*2-1,1)),.065,carbon)
+    for(const sign of [-1,1]){
+      const blade=(t,h)=>{
+        const [x,y,z]=screen(sign*t,h)
+        return [x+.031,y+.037,z]
+      }
+      line(path(13,u=>blade(.115+u*.468,.126+.029*u)),.014,ink)
+      rod(blade(.17,0),blade(.374,.14),.018,carbon)
+      rod(blade(.177,0),blade(.374,.121),.009,chrome)
+    }
     for(const side of [-1,1]){
       const corner=h=>{
         if(express)h*=.53
@@ -448,7 +495,8 @@ export function createYacht(){
         soft(-1.87,4.119,0,.34,.061,1.28,carbon)
       }
     }
-    waitemataHarbour(add,night,warm)
+    if(s.location==='Waitematā')waitemataHarbour(add,night,warm)
+    else bayOfIslands(add,night,warm)
     const animate=sea(camera,root,s.sea,s.light)
     return {animate,positions(label,aspect){
       const zoom=Math.max(1,1.56/aspect),k=L/20.4

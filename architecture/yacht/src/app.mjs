@@ -1,10 +1,19 @@
 import {run} from '../../../shared/design/studio.mjs'
 import {createYacht,views} from './scene.mjs'
-import {initial,measures} from './model.mjs'
+import {initial,measures,locations} from './model.mjs'
 
+const locationPicker=document.getElementById('location')
+for(const where of locations)locationPicker.add(new Option(where))
+const drawYacht=createYacht()
+function draw(s,kit){
+  locationPicker.value=s.location
+  document.getElementById('place').textContent=s.location===locations[0]?'Pēwhairangi · off Urupukapuka Island':'Waitematā Harbour · towards Rangitoto'
+  return drawYacht(s,kit)
+}
 function panel(tab,s,{field,action,note,update,view}){
+  locationPicker.onchange=()=>update({location:locationPicker.value})
   if(tab==='Yacht'){
-    note('Waitematā Harbour · illustrated from coarse LINZ relief. Light and sea states are simulated.')
+    note('Switch location above the water without changing your yacht. Light and sea states are simulated.')
     field('style','Superstructure',['Sport cruiser','Open express','Flybridge'],style=>{
       update({style,cut:false})
       view('Exterior')
@@ -47,4 +56,5 @@ function panel(tab,s,{field,action,note,update,view}){
 const requested=new URLSearchParams(location.search).get('view')?.toLowerCase()
 const first=views.find(name=>name.toLowerCase()===requested)
 const order=first?[first,...views.filter(v=>v!==first)]:views
-await run({initial,draw:createYacht(),panel,views:order,measures,cta:'Edit yacht',tabs:['Yacht','Interior','Dimensions','Costs']})
+const place=new URLSearchParams(location.search).get('location')
+await run({initial:()=>initial(place),draw,panel,views:order,measures,cta:'Edit yacht',tabs:['Yacht','Interior','Dimensions','Costs']})
