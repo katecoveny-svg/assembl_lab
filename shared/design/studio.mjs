@@ -6,7 +6,11 @@ import {daylight,material} from '../garden/surface.mjs'
 
 export function stage(canvas,design){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true})
-  renderer.setPixelRatio(Math.min(devicePixelRatio,design.preview?1:2))
+  // Draw at up to 3x (iPhone) once the camera has been still for 300 ms and
+  // drop to 2x while it moves, so stills are sharp and motion stays smooth.
+  const sharp=design.preview?1:Math.min(devicePixelRatio,3),fluid=design.preview?1:Math.min(devicePixelRatio,2)
+  let ratio=fluid,moved=-1e9
+  renderer.setPixelRatio(ratio)
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
   renderer.shadowMap.autoUpdate=false
@@ -64,9 +68,10 @@ export function stage(canvas,design){
   }
   resize()
   new ResizeObserver(resize).observe(canvas)
-  controls.addEventListener('change',()=>dirty=true)
+  controls.addEventListener('change',()=>{dirty=true;moved=performance.now()})
   function view(label){
     if(ready)stopped=true
+    moved=performance.now()
     if(ready&&veil&&!reduce.matches&&canvas.width&&canvas.height){
       veil.width=canvas.width
       veil.height=canvas.height
@@ -134,6 +139,13 @@ export function stage(canvas,design){
         dirty=true
         if(u===1){fading=false;veil.style.visibility='hidden'}
       }
+    }
+    if(glide||fading)moved=t
+    const want=t-moved>300?sharp:fluid
+    if(want!==ratio){
+      ratio=want
+      renderer.setPixelRatio(ratio)
+      dirty=true
     }
     if(!dirty&&(!animate&&!glide||reduce.matches||t-last<(design.preview?40:33)))return
     if(glide){
