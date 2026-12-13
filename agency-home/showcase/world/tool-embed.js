@@ -27,7 +27,11 @@ export const MOMENTS = [
     { label: 'Pool', name: 'Garden & pool studio', path: '/nz-planting-studio/garden-pool/?view=pool', poster: 'pool', crop: [60, 84, 0, 58], phoneHead: 56 }] },
   // chapter 03: once the journey's own house has assembled (houseS done by p 0.535), the Coastal House opens live
   { id: 'house', beat: 'arch', in: [0.546, 0.563], out: [0.605, 0.62], views: [
-    { label: 'Coastal House', name: 'House studio · Coastal House', path: '/architecture/house/?house=coastal', poster: 'coastal', crop: [60, 84, 0, 0], phoneHead: 56 }] },
+    { label: 'Coastal House', name: 'House studio · Coastal House', path: '/architecture/house/?house=coastal', poster: 'coastal', crop: [60, 84, 0, 0], phoneHead: 56 },
+    // the yacht studio's place picker sits inside its 3D view (16 px down, 44 px tall): a 72 px band is cropped off the top.
+    // Its terrain licence is in the tool's panel, which the crop hides, so the credit is repeated on the homepage panel.
+    { label: 'Yacht', name: 'Yacht studio', path: '/architecture/yacht/?hero=1', poster: 'yacht', crop: [60, 84, 72, 0], phoneHead: 56,
+      credit: 'Bay of Islands terrain: Northland LiDAR via Toitū Te Whenua LINZ, © Northland Regional Council, CC BY 4.0' }] },
 ];
 
 export function createToolMoments({ live = true, reduced = false, gl = true, version = '' } = {}) {
@@ -58,7 +62,11 @@ export function createToolMoments({ live = true, reduced = false, gl = true, ver
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && trying) stopTrying(); });
 
   // ---- each chapter: its words get a panel and the two buttons (and a row of choices where it offers more than one tool)
-  const select = (m, i) => { m.sel = i; Object.assign(m, m.views[i]); m.url = LAB + m.path; if (m.openA) m.openA.href = m.url; };
+  const select = (m, i) => {
+    m.sel = i; Object.assign(m, { credit: '' }, m.views[i]); m.url = LAB + m.path;
+    if (m.openA) m.openA.href = m.url;
+    if (m.creditEl) { m.creditEl.textContent = m.credit; m.creditEl.hidden = !m.credit; }
+  };
   for (const m of list) {
     select(m, 0);
     m.el.classList.add('tm-chapter');
@@ -80,6 +88,8 @@ export function createToolMoments({ live = true, reduced = false, gl = true, ver
         pick.appendChild(b);
       });
       acts.before(pick);
+      m.creditEl = document.createElement('p'); m.creditEl.className = 'tm-credit mono'; m.creditEl.hidden = true;
+      acts.after(m.creditEl);
     }
     m.k = 0; m.frame = null; m.ready = false; m.parked = true; m.wanted = false;
   }
@@ -93,8 +103,9 @@ export function createToolMoments({ live = true, reduced = false, gl = true, ver
   const prefetched = new Set();
   function prefetch(m) {
     if (prefetched.has(m.poster)) return; prefetched.add(m.poster);
-    // the posters first (they must be sharp the moment the frame comes in), then the tool's page into the cache
-    for (const tall of [false, true]) { const im = new Image(); im.decoding = 'async'; im.src = posterSrc(m, tall); }
+    // the posters first, every choice's (they must be sharp the moment the frame comes in or a choice is made), then the
+    // opening tool's page into the cache
+    for (const v of m.views) for (const tall of [false, true]) { const im = new Image(); im.decoding = 'async'; im.src = posterSrc(v, tall); }
     if (!phone() && gl) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = m.url; document.head.appendChild(l); }
   }
 

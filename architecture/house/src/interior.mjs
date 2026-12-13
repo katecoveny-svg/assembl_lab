@@ -31,6 +31,9 @@ export function interior(s,{add,box,rod,finish,oak}){
   const cloth=color=>new T.MeshStandardMaterial({color,map:flax,bumpMap:flax,bumpScale:.000095,roughness:.94})
   const fabric=cloth(s.fabric==='Ivory wool'?0xf5ede1:0x92aaa0)
   const bone=cloth(0xfffcf2),ink=cloth(0x33373a),olive=cloth(0x939476)
+  // Coastal House lounge cushions: ochre, rust and oat on the ivory sofa, as on the homepage (Kate, 13 Dec 2026: the
+  // charcoal ones looked wrong). Colours only; shapes, weave and placement are unchanged.
+  const ochre=cloth(0xb98a45),rust=cloth(0x9a4a2c),oat=cloth(0xd9ccb2),warm=s.type==='Coastal house'
   const metal=new T.MeshStandardMaterial({color:0xb7986c,metalness:.75,roughness:.28})
   const dark=finish('#242423'),paper=finish('#f4ecdb')
   const mineral=tile('mineral',(x,y,r)=>{
@@ -188,9 +191,9 @@ export function interior(s,{add,box,rod,finish,oak}){
       pad(px,.372,z+.084,span-.009,.192,.799,fabric)
       pillow(px,.677,z-.136,span+.021,.513,.257,fabric,.22+.09*cos(i*5),.074*sin(i*4.2))
     }
-    pillow(x-b*.5+.406,.627,z+.093,.462,.44,.22,ink,.29,.31)
-    pillow(x+b*.5-.449,.659,z-.031,.47,.432,.209,ink,.38,-.21)
-    pillow(x+b*.5-.63,.554,z+.242,.453,.253,.175,bone,.42,.09)
+    pillow(x-b*.5+.406,.627,z+.093,.462,.44,.22,warm?ochre:ink,.29,.31)
+    pillow(x+b*.5-.449,.659,z-.031,.47,.432,.209,warm?rust:ink,.38,-.21)
+    pillow(x+b*.5-.63,.554,z+.242,.453,.253,.175,warm?oat:bone,.42,.09)
     throwBlanket(x+b*.5-.105,z)
     const radius=r*.456
     shade(tx,.016,tz,radius*3.15,radius*3.15,.91)

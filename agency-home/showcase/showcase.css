@@ -246,6 +246,7 @@ html.loading, html.loading body { overflow: hidden; }
 .tm-pick button:hover { border-color: var(--chalk); color: var(--chalk); }
 .tm-pick button[aria-pressed="true"] { background: rgba(245, 241, 242, .16); border-color: var(--chalk); color: var(--chalk); }
 .tm-pick button:focus-visible { outline: 2px solid #e3c9ce; outline-offset: 3px; }
+.tm-credit { margin: 10px 0 0; font-size: 9.5px; letter-spacing: .04em; text-transform: none; color: rgba(245, 241, 242, .66); opacity: var(--tk, 0); }
 .tm-try, .tm-open, .tm-back, .tm-full { display: inline-flex; align-items: center; min-height: 42px; padding: 0 18px; border-radius: 999px; font: 500 14.5px/1 var(--sans); text-decoration: none; cursor: pointer; transition: background .2s ease, color .2s ease, border-color .2s ease; }
 .tm-try { border: 0; background: var(--paper); color: var(--plum); }
 .tm-try:hover { background: #fff; }
