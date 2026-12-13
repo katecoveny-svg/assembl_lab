@@ -45,3 +45,12 @@
   .open aside{padding-left:10px}
   main:not(.open){grid-template-rows:minmax(0,1fr) calc(48px + var(--foot))}
 }
+@media(max-width:800px), (max-height:500px) and (pointer:coarse){
+  #tools label:has(select){display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+  #tools label select{width:100%;max-width:100%;min-width:0}
+  #tabs button{padding-inline:4px;min-width:44px}
+}
+@media(max-width:380px){
+  #tabs button:nth-child(4){font-size:0}
+  #tabs button:nth-child(4)::after{content:"Size";font-size:13px}
+}
