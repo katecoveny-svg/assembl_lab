@@ -45,7 +45,14 @@ export function pilotChair(T,z,{add,soft,rod,line,trim,carbon},linen,metal,strip
   curve(t=>sectionPoint(z,2*t-1,1,true,false),.006,metal)
   curve(t=>sectionPoint(z,2*t-1,.21,false,false),.005,strip)
   soft(1.49,2.153,z,.737,.109,.703,trim,.052)
-  soft(1.508,2.242,z,.694,.167,.676,linen,.083)
+  const cushion=soft(1.508,2.242,z,.694,.167,.676,linen,.083)
+  const a=cushion.geometry.attributes.position
+  for(let i=0;i<a.count;i++){
+    const u=a.getZ(i)/.338
+    const rear=Math.max(0,-a.getX(i)/.347)
+    a.setX(i,a.getX(i)+rear*(.048+.164*u*u))
+  }
+  cushion.geometry.computeVertexNormals()
   soft(1.171,2.881,z,.182,.187,.493,linen,.089).rotation.z=.12
   for(const d of [-1,1]){
     const edge=z+d*.316

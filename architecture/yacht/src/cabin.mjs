@@ -181,6 +181,7 @@ export function cabin(s,kit){
     wheel.position.set(2.02,2.45,.78)
     root.add(wheel)
     for(const c of [-1.11,1.11]){
+      soft(2.399,2.627,c,.191,.15,.139,carbon,.035)
       rod([2.222,2.645,c],[2.31,2.645,c],.048,chrome)
       rod([2.203,2.645,c],[2.223,2.645,c],.041,carbon)
       rod([2.201,2.663,c],[2.201,2.681,c],.003,strip)

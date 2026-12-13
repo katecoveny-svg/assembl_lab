@@ -563,7 +563,7 @@ export function createYacht(interior){
         case 'Stern':return [[stern-7.75*zoom,4.26*zoom,4.2],[stern+3,2,0],49]
         case 'Above':return phone?[[-1,25*k,0],[0,0,0],57]:[[0,16*q,2],[0,0,0],54]
         case 'Joinery':return [[-.38,2.748,-.12],[1.25,2.443,.806],phone?59:43]
-        case 'Skipper':return [[1.492,2.976,.753],[2.452,2.701,.544],phone?79:62]
+        case 'Skipper':return [[1.407,2.97,.71],[2.452,phone?2.603:2.52,.544],phone?82:67]
         case 'Lounge':return [[-.13*k,2.68,1.19],[-2.06*k,2.15,-.43],phone?73:53]
         case 'Saloon':return detail?[[rear-.68,2.63,.07],[-1.1*k,2.31,0],phone?84:53]: [[rear-.42,2.92,.43],[-1.53*k,2.17,-.20],phone?73:58]
         case 'Helm':return detail?[[1.035,3.027,.006],[2.54,2.725,phone?.458:.121],phone?80:57]:[[1.19,3.033,-.051],[2.54,2.674,.215],phone?79:61]
