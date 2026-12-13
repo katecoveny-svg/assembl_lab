@@ -27,7 +27,7 @@ export const BEATS = [
   { id: 'inside', a: 0.69, b: 0.727, side: 'right' },
   // the aquarium (Kate's, from the lab): a longer hold close in front of the glass; on desktop the view is lifted (dy) so
   // the tank sits above the small panel, on phones the panel is compact (index.html) and the camera pans along the tank
-  { id: 'detail', a: 0.756, b: 0.814, side: 'left', dx: 0.05, dy: 0.14, py: 0.04 },
+  { id: 'detail', a: 0.756, b: 0.83, side: 'left', dx: 0.05, dy: 0.14, py: 0.04 },   // aquarium, then the kitchen hold to 0.832
   { id: 'sky', a: 0.875, b: 0.915, side: 'left' },   // out by ~0.953, before the closing question comes in
   { id: 'ask', a: 0.99, b: 2.0, side: 'center' },   // in from ~0.952: never shares the screen with the Matariki words
 ];
@@ -70,10 +70,14 @@ export const OUT_KEYS = [
   // most of the width, above the panel and clear of the rail); in portrait (6th entry: [pos, look]) it comes closer, so the tank fills the
   // height, and pans slowly along the tank from the left stones to the red planting on the right
   [0.758, [-1.65, 1.60, -2.56], [-1.65, 1.58, -6.04], 44, 58, [[-2.42, 1.62, -3.84], [-2.42, 1.62, -6.04]]],
-  [0.786, [-1.64, 1.60, -2.52], [-1.65, 1.58, -6.04], 44, 58, [[-1.65, 1.62, -3.82], [-1.65, 1.62, -6.04]]],
-  [0.812, [-1.63, 1.60, -2.48], [-1.65, 1.58, -6.04], 44, 58, [[-0.88, 1.62, -3.80], [-0.88, 1.62, -6.04]]],
+  [0.784, [-1.64, 1.60, -2.52], [-1.65, 1.58, -6.04], 44, 58, [[-0.88, 1.62, -3.80], [-0.88, 1.62, -6.04]]],
+  // the kitchen (Astra's Coastal House kitchen, world/interior.js): the camera steps back across the room and holds on
+  // a three-quarter view of the island, stools and pendant with the oak joinery wall behind (13 Dec: the old swing
+  // past the aquarium framed a blank plaster wall and sat inside an armchair)
+  [0.800, [-0.55, 1.58, -1.70], [1.90, 1.05, -4.70], 48, 60, [[-0.75, 1.60, -1.10], [2.10, 1.05, -4.60]]],
+  [0.814, [-0.10, 1.55, -1.40], [2.30, 1.15, -4.75], 50, 60, [[-0.45, 1.58, -0.85], [2.45, 1.10, -4.60]]],
+  [0.832, [0.30, 1.52, -1.25], [2.60, 1.12, -4.65], 50, 58, [[-0.10, 1.55, -0.70], [2.70, 1.10, -4.50]]],
   // then on out through the room into golden light, dusk and the stars
-  [0.830, [-0.3, 1.62, -2.2], [2.5, 1.45, 2.0], 50, 62],
   [0.848, [2.4, 1.80, 10.4], [-2.5, 1.60, -2.0], 48, 62],
   [0.868, [1.6, 3.40, 11.2], [-8.0, 3.60, 2.0], 52, 64],
   [0.895, [-1.2, 7.40, 10.2], [-8.4, 9.20, 3.3], 56, 68],

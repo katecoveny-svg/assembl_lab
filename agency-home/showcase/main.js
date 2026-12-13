@@ -3,9 +3,9 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261213r43';
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261213r45';
 
-const V = '20261213r43';
+const V = '20261213r45';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -203,7 +203,7 @@ function updateDOM(p) {
   let active = 0; railBtns.forEach((r, i) => { if (p >= r.b.a - FADE * 1.5) active = i; });
   railBtns.forEach((r, i) => r.btn.classList.toggle('on', i === active));
   rail.classList.toggle('off', p > 0.955 || p < 0.06);
-  labels.tank.classList.toggle('on', p > 0.75 && p < 0.814);
+  labels.tank.classList.toggle('on', p > 0.75 && p < 0.795);
   labels.sky.classList.toggle('on', p > 0.86);
   labels.live.classList.toggle('on', document.documentElement.classList.contains('live') && p > 0.075 && p < 0.955);
   progress.style.transform = `scaleX(${p.toFixed(4)})`;
@@ -443,7 +443,8 @@ async function boot() {
   // ---- the house world (hero/scene.js through house-kit.js), built while the visitor is in the cave
   const houseRoot = new THREE.Group(); houseRoot.name = 'house-world'; houseRoot.visible = false; scene.add(houseRoot);
   const arrivalMeshes = [];
-  let H = null, houseUpdate = null, bloom = null, houseState = 'idle', dome = null, flora = null;
+  let H = null, houseUpdate = null, bloom = null, houseState = 'idle', dome = null, flora = null, astra = null;
+  const inGardenZ = (x, z) => z < 27.5;   // the garden (grows in behind the bloom front) rather than the inlet banks
   // the house is built in chunks: between its sections the browser gets the main thread back (the cave keeps drawing)
   const sections = (window.__houseSections = []);
   let secT = 0, secLabel = 'start', revealed = false;
@@ -542,6 +543,7 @@ async function boot() {
     });
     stats.corridorCut = cut;
     if (flora) stats.floraCut = flora.clearCorridor(eye.concat(sightline), 0.95);
+    if (astra) stats.astraCut = astra.clearCorridor(eye.concat(sightline), 0.95);
   }
   async function loadHouse() {
     if (houseState !== 'idle') return; houseState = 'loading';
@@ -560,6 +562,12 @@ async function boot() {
     H.yacht.root.visible = true;
     houseRoot.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.type === 'SphereGeometry' && o.geometry.parameters.radius === 340) dome = o; });
     if (dome) dome.renderOrder = -10;
+    // [I1] the pavilion's furniture comes from Astra's House studio (world/interior.js: lounge, honed-stone island
+    // counter, bentwood stools). Franklin is not loaded: Kate, 13 Dec, "the dog isn't rigged correctly".
+    H.ensureFranklinLoaded = () => Promise.resolve();
+    await yieldTo('interior furniture');
+    try { const IN = await import(`./world/interior.js?v=${V}`); stats.interior = await IN.furnish({ H, yieldTo, low: LOW }); }
+    catch (e) { console.warn('showcase: interior furniture', e); stats.interiorErr = String(e && e.message || e); }
     await yieldTo('bank planting'); plantBanks();
     // the real planting (world/flora-real.js) takes these species over from the house scene's planting engine
     await yieldTo('real planting');
@@ -570,21 +578,40 @@ async function boot() {
     stats.floraPlants = flora.takeOver(H.planting, ['pohutukawa'], { grows: (x, z) => z < 27.5,
       keepOut: (x, z, r) => x + r * 0.8 > hb.min.x && x - r * 0.8 < hb.max.x && z + r * 0.8 > hb.min.z && z - r * 0.8 < hb.max.z });
     stats.floraRetired = flora.retire(H.planting, ['kowhai', 'ponga']);
+    // Astra's planting (world/astra-flora.js: the Garden & pool studio's own plants, imported from shared/garden) takes
+    // over the cabbage trees, flax, toetoe, sedges and hebes, here from the house scene's planting engine and below from
+    // the sandbox beds. If her modules cannot load, the old planting simply stays.
+    await yieldTo('astra planting');
+    try {
+      const { createAstraFlora } = await import(`./world/astra-flora.js?v=${V}`);
+      const a = createAstraFlora({ rig, low: LOW }); a.setHouseBox(hb, (x, z) => H.planting.groundFn(x, z));
+      stats.astraPlanting = a.adoptPlanting(H.planting, { tikouka: ['ti', 4.2], harakeke: ['harakeke', 1.9], toetoe: ['toetoe', 2.5], carex_testacea: ['sedge', 0.5], hebe: ['hebe', 0.95], koromiko: ['hebe', 0.72] });
+      astra = a;
+    } catch (e) { console.warn('showcase: astra planting', e); }
     H.planting.syncInstances();
     if (CAPTURE) window.__realTrees = flora;
     await yieldTo('garden arrival planting');
     stats.arrival = GA.plantArrival({ group: H.gardenGroup, groundFn: H.groundHeight, rig, low: LOW });
+    if (astra) stats.astraSandbox = astra.adoptSandbox(H.gardenGroup, { 'ti-kouka': ['ti', 1.4], harakeke: ['harakeke', 1.1], toetoe: ['toetoe', 1.2], carex: ['sedge', 1.0], oioi: ['sedge', 1.1], 'red-tussock': ['sedge', 1.15], hebe: ['hebe', 1.0] });
     H.gardenGroup.traverse((o) => { if (o.isInstancedMesh && /^sandbox-/.test(o.name)) arrivalMeshes.push(o); });
     await yieldTo('camera corridor'); clearCorridor();
     await yieldTo('planting budget');
     bloom = await makeBloom(H.gardenGroup, { width: 7, inGarden: (x, z) => z < 27.5, low: true, yieldTo });
     H.gardenGroup.add(flora.group); flora.shadowsFrom(scene);
+    if (astra) { H.gardenGroup.add(astra.group); if (CAPTURE) window.__astraFlora = astra; }
     stats.leanPasses = flora.leanPasses(H.planting, H.gardenGroup);   // low planting stays out of the mirror and the shadow pass   // after the bloom is set up: these plants keep their own levels of detail
     // Skip compileAsync: on WebGL2 (forceWebGL: true) it runs synchronously on the main thread and stalls scroll
     await yieldTo('done');
     houseState = 'ready';
     stats.houseMs = Math.round(performance.now() - t0); stats.bloom = bloom.stats();
     if (revealed) request();
+  }
+
+  // [I1] the wall aquarium is a planted tank with no fish (Kate, 13 Dec: "funny fake little fish"; a fake fish is worse
+  // than none). Its school is taken out before the warm-up, so its three fish materials are never compiled.
+  function noFish() {
+    const school = H && H.archWallsGroup.getObjectByName('amano-school');
+    if (school && school.parent) { school.parent.remove(school); stats.fishRemoved = true; }
   }
 
   // ---- the stars (lab Matariki sky data and code), loaded during the house chapters
@@ -952,6 +979,7 @@ async function boot() {
       if (houseUpdate) houseUpdate();
       bloom.update((LOW ? bloomFrontLow : bloomFront)(p), camera);
       flora.update({ camera, dt, front: (LOW ? bloomFrontLow : bloomFront)(p) });
+      if (astra) astra.update({ camera, dt, front: (LOW ? bloomFrontLow : bloomFront)(p), grows: inGardenZ });
       if (LOW && p > 0.47 && p < 0.83) for (const m of arrivalMeshes) m.visible = false;
       if (p > 0.45) H.ensureAquariumLoaded();
       if (p > 0.48) H.ensureFranklinLoaded();
@@ -1147,6 +1175,7 @@ async function boot() {
   loadPhase = 2; progress(0.5);
   await until(loadSkyOnce());
   if (H) await until(Promise.all([H.ensureAquariumLoaded(), H.ensureFranklinLoaded(), HOST.envReady]));
+  noFish();
   await until(settle(10000));
   stats.loadMs = Math.round(performance.now() - tLoad);
   progress(0.56);
@@ -1159,7 +1188,7 @@ async function boot() {
     else { await bgWarm(); window.__showcaseReady = true; }
   } else {
     // revealed early: finish loading behind the page, then fix the light set once the house world exists
-    const finish = async () => { await loadHouseOnce(); await loadSkyOnce(); if (H) { await Promise.all([H.ensureAquariumLoaded(), H.ensureFranklinLoaded(), HOST.envReady]); pinLights(); await bgWarm(); } request(); };
+    const finish = async () => { await loadHouseOnce(); await loadSkyOnce(); if (H) { await Promise.all([H.ensureAquariumLoaded(), H.ensureFranklinLoaded(), HOST.envReady]); noFish(); pinLights(); await bgWarm(); } request(); };
     finish().catch((e) => console.warn('showcase: late load', e));
   }
 }
