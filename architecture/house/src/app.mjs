@@ -12,8 +12,8 @@ const parcel=siteView({angle:incomingSite.point?180:0,...incomingSite,onParcel:s
 }})
 import {specifyPanel,productLink,pendants,choose} from './products.mjs'
 import {run} from '../../../shared/design/studio.mjs'
-import {createHouse,views} from './scene.mjs?v=summer02'
-import {lidOptions,louvreOptions,summerFits} from './summer.mjs?v=summer02'
+import {createHouse,views} from './scene.mjs?v=summer03'
+import {lidOptions,louvreOptions,summerFits} from './summer.mjs?v=summer03'
 import {mountSummerFallback} from './summer-fallback.mjs'
 import {initial,types,house,measures,presets,tent,coastal,geometry} from './model.mjs'
 
@@ -23,6 +23,8 @@ function panel(tab,s,{field,action,note,update,view}){
     field('time','Light',['Golden hour','Dusk','Daylight'])
     field('grillLid','Grill lid',lidOptions)
     field('louvres','Louvres',louvreOptions)
+    field('outdoorTimber','Timber',['Smoked','Natural','Charcoal'])
+    field('stone','Countertops',['Travertine','Basalt','Marble'])
     action('Outdoor kitchen view',()=>view('Terrace'))
     if(!summerFits(s))note('The illustrative terrace is hidden below 2.7 m deck depth.')
     note('Concept visualization only. No manufacturer dimensions, installation or clearance assessment.')
@@ -103,7 +105,7 @@ function panel(tab,s,{field,action,note,update,view}){
 const query=new URLSearchParams(location.search)
 if(siteNote)siteNote.hidden=['coastal','pavilion'].includes(query.get('house'))
 const summer=query.get('study')==='summer'
-const availableViews=summer?['Terrace',...views]:views
+const availableViews=summer?['Terrace','Joinery','Citrus',...views]:views
 const selected=availableViews.find(name=>name.toLowerCase()===query.get('view')?.toLowerCase())
 const order=selected?[selected,...availableViews.filter(name=>name!==selected)]:availableViews
 if(summer){
@@ -115,15 +117,23 @@ function opening(){
   const state=initial()
   if(query.get('house')==='coastal')Object.assign(state,house('Coastal house'),{cladding:'Charred timber',stone:'Travertine'})
   if(query.get('house')==='pavilion')Object.assign(state,house('Waiheke Pavilion'),{stone:'Travertine'})
-  if(summer)Object.assign(state,house('Coastal house'),{summer:true,cladding:'Charred timber',stone:'Travertine',terrace:'Clear',time:'Golden hour',grillLid:'Open',louvres:'Half shade',cove:.38,uplights:.35})
+  if(summer)Object.assign(state,house('Coastal house'),{summer:true,cladding:'Charred timber',stone:'Travertine',terrace:'Clear',time:'Golden hour',grillLid:'Closed',louvres:'Half shade',outdoorTimber:'Smoked',cove:.38,uplights:.35})
   if(query.get('time')==='dusk')state.time='Dusk'
   if(query.get('study')==='lighting')Object.assign(state,{time:'Dusk',lights:presets.Dinner,cove:.72,uplights:.42})
   return productLink(state,query)
 }
-await run({initial:opening,draw:createHouse(),panel,views:order,measures,cta:'Edit house',tabs:summer?['Summer','House','Finishes','Light','Site','Specify','Costs']:incomingSite.point?['Site','House','Finishes','Specify','Light','Costs']:query.get('study')==='lighting'?['Light','Specify','House','Finishes','Site','Costs']:query.has('pendant')||query.has('mixer')||query.has('board')?['Specify','House','Finishes','Light','Site','Costs']:['House','Finishes','Specify','Light','Site','Costs']})
+if(summer){
+  const {warmLight}=await import('./summer-light.mjs')
+  const {loadFruit}=await import('./summer-food.mjs')
+  await Promise.race([Promise.allSettled([warmLight(),loadFruit()]),new Promise(resolve=>setTimeout(resolve,3500))])
+}
+await run({initial:opening,draw:createHouse(),panel,views:order,measures,cta:summer?'Configure terrace':'Edit house',tabs:summer?['Summer','House','Finishes','Light','Site','Specify','Costs']:incomingSite.point?['Site','House','Finishes','Specify','Light','Costs']:query.get('study')==='lighting'?['Light','Specify','House','Finishes','Site','Costs']:query.has('pendant')||query.has('mixer')||query.has('board')?['Specify','House','Finishes','Light','Site','Costs']:['House','Finishes','Specify','Light','Site','Costs']})
 
 if(summer&&document.getElementById('toggle').disabled)mountSummerFallback(opening().time)
-if(summer&&!document.getElementById('toggle').disabled&&document.getElementById('toggle').getAttribute('aria-expanded')==='false')document.getElementById('toggle').click()
+if(summer&&!document.getElementById('toggle').disabled){
+  document.querySelector('#panel h2').textContent='Kiwi Summer'
+  document.getElementById('toggle').textContent='Configure terrace'
+}
 
 if(incomingSite.point&&!document.getElementById('toggle').disabled&&
    document.getElementById('toggle').getAttribute('aria-expanded')==='false'){

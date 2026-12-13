@@ -1,0 +1,172 @@
+import * as T from 'three'
+import {oiledTeak} from './summer-furnishings.mjs?v=summer03'
+
+// Studio-only IBL. Natural sky and ground radiance supply diffuse bounce
+// and blur progressively across roughness levels. The hot solar disc was
+// capped at 16 in scene-linear space; the shadow-casting sun is separate.
+// Source: Poly Haven, Sundowner Overlook (CC0), 2x2 linear box downsample.
+let panorama
+const defaults=new WeakMap()
+export async function warmLight(){
+  try{
+    const {HDRLoader}=await import('three/addons/loaders/HDRLoader.js')
+    const map=await new HDRLoader().loadAsync(new URL('../materials/sundowner-512.hdr',import.meta.url).href)
+    map.mapping=T.EquirectangularReflectionMapping
+    panorama=map
+  }catch{ /* Keep the studio's procedural radiance if offline. */ }
+}
+export function terraceLight(s,summer,{renderer,scene,sky,sun,ambient}){
+  let d=defaults.get(scene)
+  if(!d){
+    d={map:scene.environment,hemi:ambient.color.clone(),ground:ambient.groundColor.clone()}
+    defaults.set(scene,d)
+  }
+  const day=s.time==='Daylight',gold=s.time==='Golden hour'
+  if(!summer){
+    scene.environment=d.map
+    scene.environmentRotation.y=0
+    ambient.color.copy(d.hemi);ambient.groundColor.copy(d.ground)
+    renderer.toneMappingExposure=1
+    sun.shadow.radius=1.65;sun.shadow.normalBias=.005
+    return
+  }
+  // Three prefilters an equirectangular scene environment to CubeUV PMREM.
+  if(panorama){
+    scene.environment=panorama
+    scene.environmentRotation.y=-.98
+    scene.environmentIntensity=day?1.47:gold?1.08:.44
+  }
+  renderer.toneMapping=T.ACESFilmicToneMapping
+  renderer.toneMappingExposure=day?.93:gold?.99:1.07
+  ambient.color.set(day?0xdfeafa:gold?0xc1d3ee:0x8798c7)
+  ambient.groundColor.set(day?0xc7b19a:gold?0xd5a37c:0x7b5e58)
+  ambient.intensity=day?.67:gold?.58:.43
+  sun.position.set(day?7.1:9.7,day?9.8:4.1,day?5.2:6.8)
+  sun.intensity=day?3.45:gold?3.2:.09
+  sun.color.set(day?0xfff5e3:gold?0xffce93:0xb8cdfd)
+  sun.shadow.radius=day?2.1:2.85
+  sun.shadow.normalBias=.003
+  scene.fog.density=.024
+  scene.fog.color.set(day?0xb7c2c4:gold?0xb3a895:0x3a424f)
+  const grade=sky.material.onBeforeCompile
+  sky.material.onBeforeCompile=shader=>{
+    grade(shader)
+    shader.fragmentShader=shader.fragmentShader.replace('#include <colorspace_fragment>',
+      'gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722))),.53);\n#include <colorspace_fragment>')
+  }
+}
+
+// Rippling pleats are modeled in metres. Warp, header, lower hem and
+// fold self-occlusion follow fabric coordinates, not a screen-space image.
+export function drapes(s,{add,box}){
+  const w=s.width*.21, x=-s.width*.365
+  const top=s.height-.147,height=top-.374
+  const material=new T.MeshPhysicalMaterial({color:s.fabric==='Sage linen'?0x999984:0x837669,
+    side:T.DoubleSide,roughness:.96,vertexColors:true,sheen:.40,sheenColor:0xdad2bd})
+  const edge=new T.MeshStandardMaterial({color:0x433e37,roughness:.74})
+  box(x,top,-.177,w+.079,.034,.027,edge)
+  for(const side of [-1,1]){
+    const geo=new T.PlaneGeometry(1,1,260,28)
+    const p=geo.attributes.position,uv=geo.attributes.uv,col=[]
+    for(let j=0;j<p.count;j++){
+      const a=uv.getX(j),u=side>0?a:1-a,v=uv.getY(j),fall=1-v
+      const t=(u*9+side*.17)*Math.PI*2+.49*Math.sin(16*u+side*2)+.21*Math.cos(4*v+9*u)
+      const wave=Math.cos(t)+.20*Math.cos(t*2+.77)
+      const r=.75+.19*Math.sin(13*u+.8*fall)+.08*Math.cos(u*21)
+      const z=(.052+.021*fall)*r*wave
+      p.setXYZ(j,side*(u*(w*.5+.072)-.01+.011*Math.sin(v*4.2+side)),height*v+.009*wave*fall**4,z+side*.005)
+      const hem=v<.045||v>.95||u<.02?.82:1
+      const shade=(.68+.30*wave)*hem*(1-.32*v**5)
+      col.push(shade,shade,shade)
+    }
+    geo.setAttribute('color',new T.Float32BufferAttribute(col,3))
+    geo.computeVertexNormals()
+    add(geo,material,x,.374,-.185)
+  }
+}
+
+// Direction-independent contact attenuation on the deck below the actual
+// kitchen, chair feet, pergola shoes and table. It augments moving shadows;
+// all other views, including an explicitly selected product board, share it.
+let contactMap
+export function groundTerrace(s,{add}){
+  const w=s.width, d=s.deck
+  if(!contactMap){
+    const n=128,data=new Uint8Array(n*n*4)
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+      const u=2*(i+.5)/n-1,v=2*(j+.5)/n-1
+      data.set([255,255,255,Math.round(255*Math.max(0,1-u*u-v*v)**3)],(j*n+i)*4)
+    }
+    contactMap=new T.DataTexture(data,n,n)
+    contactMap.magFilter=contactMap.minFilter=T.LinearFilter
+    contactMap.needsUpdate=true
+  }
+  const patches=[]
+  const mark=(x,z,a,b,alpha)=>patches.push([x,z,a,b,alpha])
+  const x=-w*.235,z=d*.60,prep=-w*.435
+  for(let i=0;i<7;i++)mark(prep-.24+.25*i,d*.49,.94,1.12,.54)
+  mark(prep+.51,d*.49,3.6,1.86,.24)
+  mark(x,z,3.36,3.15,.33)
+  for(const side of [-1,1]){
+    const cx=x+(side>0?.207:-.235),cz=z+side*.615
+    mark(cx,cz,1.38,1.23,.29)
+    for(const k of [-1,1]){
+      mark(x+side*.6,z+k*.286,.22,.23,.61)
+      mark(x+side*.6,z+k*.286,.50,.50,.19)
+      for(const end of [-1,1]){
+        mark(cx+k*.201,cz+end*.173,.16,.16,.63)
+        mark(cx+k*.201,cz+end*.173,.32,.32,.19)
+      }
+    }
+    for(const pz of [.76,d-.32])mark(x+side*Math.min(2.55,w*.188)/2,pz,.49,.49,.59)
+  }
+  for(let i=0;i<20;i++)mark(w*(i/19-.5),0,2.72,1.02,.31)
+  const geo=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2)
+  const mat=new T.MeshBasicMaterial({map:contactMap,color:0x1d110a,transparent:true,depthWrite:false,toneMapped:false})
+  const mesh=new T.InstancedMesh(geo,mat,patches.length)
+  const alpha=[]
+  patches.forEach(([x,z,a,b,k],i)=>{
+    mesh.setMatrixAt(i,new T.Matrix4().makeScale(a,1,b).setPosition(x,-.0045,z))
+    alpha.push(k)
+  })
+  geo.setAttribute('attenuation',new T.InstancedBufferAttribute(new Float32Array(alpha),1))
+  mat.onBeforeCompile=shader=>{
+    shader.vertexShader='attribute float attenuation; varying float vShade;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvShade=attenuation;')
+    shader.fragmentShader='varying float vShade;\n'+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.a*=vShade;')
+  }
+  const tmp=add(geo,mat)
+  tmp.parent.add(mesh);tmp.removeFromParent()
+}
+
+export function weatheredDeck(s,{add,box,finish}){
+  const w=s.width,d=s.deck,n=Math.ceil(d/.134)
+  const mat=oiledTeak(0xb9bbc3)
+  mat.roughness=.94
+  mat.vertexColors=true
+  const pos=[],uv=[],nor=[],rgb=[],idx=[]
+  // One indexed mesh. Individual lengths, recessed joints, eccentric end
+  // matches, weathering per piece, and grain UVs in board coordinates.
+  for(let row=0;row<n;row++){
+    const depth=d/n-.004
+    let left=-w/2
+    for(let j=0;left<w/2;j++){
+      const right=Math.min(w/2,left+(j===0?1.29+row%5*.54:3.68))
+      const length=right-left-.004, tone=.70+.10*Math.sin(341*row+j*38)
+      const g=new T.BoxGeometry(length,.042,depth)
+      const p=g.attributes.position,normal=g.attributes.normal,offset=pos.length/3
+      for(let k=0;k<p.count;k++){
+        const x=p.getX(k),y=p.getY(k),z=p.getZ(k)
+        pos.push((left+right)/2+x,y-.027,(row+.5)*d/n+z)
+        nor.push(normal.getX(k),normal.getY(k),normal.getZ(k))
+        uv.push(.49*(x+y*.25)+row*.399,.62*(z+y)+row*.247+j*.11)
+        rgb.push(tone*.83,tone*.91,tone)
+      }
+      for(const i of g.index.array)idx.push(i+offset)
+      left=right
+    }
+  }
+  const g=new T.BufferGeometry()
+  for(const [key,values,size] of [['position',pos,3],['color',rgb,3],['normal',nor,3],['uv',uv,2]])g.setAttribute(key,new T.Float32BufferAttribute(values,size))
+  g.setIndex(idx);add(g,mat)
+  box(0,-.083,d*.5,w,.069,d,finish('#282622'))
+}
