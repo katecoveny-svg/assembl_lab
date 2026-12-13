@@ -140,8 +140,9 @@ export function stage(canvas,design){
         if(u===1){fading=false;veil.style.visibility='hidden'}
       }
     }
-    if(glide||fading)moved=t
-    const want=t-moved>300?sharp:fluid
+    const now=performance.now()
+    if(glide||fading)moved=now
+    const want=now-moved>300?sharp:fluid
     if(want!==ratio){
       ratio=want
       renderer.setPixelRatio(ratio)
