@@ -1,3 +1,4 @@
+import {outfit,coatings,hardware,overhead} from './deck.mjs'
 import {fitOut} from './fittings.mjs'
 import {veneer,cabinContact} from './finishes.mjs'
 import * as T from 'three'
@@ -62,6 +63,11 @@ function sea(camera,root,wind,light){
     float adjacent=1.-smoothstep(0.,1.36,length(max(abs(world.xz)-vec2(8.2,2.1),0.)));
     vec3 ocean=mix(colour*light*(1.-.64*adjacent),reflectCol,f)+sparkle*glint*light*1.67+vec3(.47,.59,.65)*caps*light*.11;
     ocean+=vec3(.0,.3,.34)*adjacent*(1.-light)*pow(.5+.5*cos(world.x*3.7+waves.x*6.),4.);
+    float aerial=smoothstep(.52,.94,eye.y);
+    float shoal=.54+.24*sin(bands.x*.54+sin(bands.y*.48))+.22*cos(bands.y*.75+sin(bands.x*.22));
+    float ripple=clamp(dot(waves,vec2(.78,.61))+.16,0.,.55);
+    ocean+=aerial*light*(1.-adjacent)*vec3(.024,.125,.12)*(shoal*.53+ripple);
+    ocean+=aerial*light*pow(ripple*1.8,6.)*vec3(.32,.52,.53);
     vec3 horizon=mix(vec3(.056,.09,.16),mix(vec3(.61,.505,.438),vec3(.50,.67,.75),smoothstep(.65,1.,light)),smoothstep(.16,.62,light));
     vec4 base=vec4(mix(ocean,horizon,smoothstep(126.,412.,dist)*.88),1.);
   `)
@@ -113,6 +119,10 @@ export function createYacht(interior){
     const enamel=(color,roughness=.28)=>new T.MeshStandardMaterial({color,roughness,side:T.DoubleSide})
     const white=enamel(0xfffdf6),hull=new T.MeshPhysicalMaterial({color:colours[s.hull],side:T.DoubleSide,metalness:.43,roughness:.24,clearcoat:1,clearcoatRoughness:.085}),ink=enamel(0x111d27)
     const alloy=enamel(0xc7d6db,.19),stripe=enamel(colours[s.stripe]),below=enamel(0x162732)
+    const [roughness,metalness,clearcoat,clearcoatRoughness]=coatings[s.coating]||coatings.Metallic
+    Object.assign(hull,{roughness,metalness,clearcoat,clearcoatRoughness})
+    const bright=enamel(hardware[s.hardware]??hardware.Stainless,s.hardware==='Graphite'?.32:.135)
+    bright.metalness=.82
     const trim=veneer(finish(s.trim==='Oak'?0xd3ae80:0x966649,true))
     const teak=veneer(finish(s.deck==='Teak'?0xd9ac78:0xc7c3b6,true))
     cabinContact(teak,L,B)
@@ -205,7 +215,7 @@ export function createYacht(interior){
     glass.onBeforeRender=(_r,_s,cam)=>{glass.opacity=cam.position.length()<7.5?.21:(night?.4:.88)}
     glass.depthWrite=false
     // Keep the horizon reflected across the continuous curved cabin belt.
-    for(const m of [glass,hull,chrome,carbon]){
+    for(const m of [glass,hull,chrome,carbon,bright]){
       m.onBeforeCompile=sh=>{
         sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
           vec3 R=normalize((vec4(reflect(-normalize(vViewPosition),normal),0.)*viewMatrix).xyz);
@@ -213,11 +223,17 @@ export function createYacht(interior){
           float level=${night?'.26':warm?'.65':'.98'};
           vec3 skyBand=mix(vec3(.009,.036,.048),vec3(.27,.4,.54),smoothstep(.013,.067,t))*exp(-max(0.,t)*3.7);
           vec3 ribbon=skyBand+vec3(.75,.77,.68)*exp(-abs(t-.094)*47.);
-          outgoingLight=outgoingLight*${m===glass?'.28':'1.'}+ribbon*level*${m===glass?'.56':m===chrome?'.88':'.25'};
+          outgoingLight=outgoingLight*${m===glass?'.28':'1.'}+ribbon*level*${m===glass?'.56':m===bright?(s.hardware==='Graphite'?'.42':'.98'):m===chrome?'.88':m===hull?(s.coating==='Satin'?'.095':'.33'):'.25'};
+          ${m===hull||m===bright?`
+          float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
+          vec3 tint=mix(vec3(.34,.49,.61),vec3(1.,.79,.52),smoothstep(.28,.96,R.x));
+          outgoingLight+=level*tint*(.045+.45*rim)*(1.0-roughnessFactor);
+          outgoingLight+=level*vec3(.012,.082,.092)*smoothstep(.03,.5,-R.y)*(.78+.22*sin(R.z*48.+R.x*24.));
+          `:''}
           #include <opaque_fragment>
         `)
       }
-      m.customProgramCacheKey=()=>s.light+m.type+(m===glass?'glass':m===chrome?'chrome':'paint')
+      m.customProgramCacheKey=()=>s.light+m.type+(m===glass?'glass':m===chrome?'chrome':m===bright?'rail'+s.hardware:m===hull?'paint'+s.coating:'carbon')
     }
     function patch(g,m){
       const geom=new T.BufferGeometry()
@@ -274,29 +290,6 @@ export function createYacht(interior){
       }
       line(path(82,t=>edge(t,.012)),.042,chrome)
       line(path(82,t=>edge(t,-.066)),.023,stripe)
-      // Follow the actual sheer so the rail feet stay attached as the
-      // beam and length change. Roll both rails down at the forward ends.
-      const rail=(t,lift)=>{
-        const [x,y,z]=edge(t)
-        return [x,y+lift,z*(.967+.026*lift)]
-      }
-      for(const height of [.32,.655]){
-        const pts=path(42,u=>rail(.593+.373*u,height))
-        pts.unshift(rail(.588,height*.85),rail(.59,height*.97))
-        pts.push(rail(.970,height*.92),rail(.974,height*.61),rail(.979,.045))
-        line(pts,height>.5?.021:.011,chrome)
-      }
-      for(const t of [.588,.654,.719,.782,.846,.911,.961]){
-        const p=rail(t,.024)
-        rod(p,rail(t,t===.588?.56:.651),.017,chrome)
-        rod(p,rail(t,.061),.052,chrome)
-      }
-      for(const t of [.584,.938]){
-        const [x,y,z]=rail(t,.052)
-        const q=z*.88
-        for(const a of [-.073,.073])rod([x+a,y-.068,q],[x+a,y+.071,q],.022,chrome)
-        rod([x-.172,y+.073,q],[x+.172,y+.073,q],.024,chrome)
-      }
       // Recessed side lights follow the flare and taper at either end.
       for(const [a,b] of [[.215,.535],[.54,.889]]){
         const glazing=strip(u=>[0,1].map(v=>{
@@ -506,7 +499,7 @@ export function createYacht(interior){
       }
       for(let j=0;j<22;j++){
         const a=j/11-1,b=(j+1)/11-1
-        patch(strip(t=>[canopy(t,a),canopy(t,b)],40),Math.abs(a+b)<1.34?carbon:hull)
+        patch(strip(t=>[canopy(t,a),canopy(t,b)],40),Math.abs(a+b)<1.18&&j!==10&&j!==11?carbon:hull)
         patch(strip(t=>[canopy(t,a,-.127),canopy(t,b,-.127)],40),carbon)
       }
       for(const sign of [-1,1]){
@@ -536,6 +529,7 @@ export function createYacht(interior){
         soft(-1.87,4.119,0,.34,.061,1.28,carbon)
       }
     }
+    outfit(s,{line,rod,soft,hull,carbon,chrome,bright,teak,ink,white,station,section})
     if(s.location==='Waitematā')waitemataHarbour(add,night,warm)
     else bayOfIslands(add,night,warm)
     fitOut(detail?{...s,audio:'Standard'}:s,{add,soft,line,rod,chrome,ink,white,carbon,teak,stripe,stern,B,L,station})
@@ -561,7 +555,8 @@ export function createYacht(interior){
         case 'Foredeck':return [[L*.5+2.15,4.52,1.62],[L*.465,1.89,0],phone?61:46]
         case 'Bow':return [[L*.65,3.45,1.15],[1,2.26,0],phone?69:50]
         case 'Stern':return [[stern-7.75*zoom,4.26*zoom,4.2],[stern+3,2,0],49]
-        case 'Above':return phone?[[-1,25*k,0],[0,0,0],57]:[[0,16*q,2],[0,0,0],54]
+        case 'Above':return overhead(s,aspect)
+        case 'Rails':return [[.405*L,3.13,B*.77],[.268*L,1.91,B*.348],phone?68:48]
         case 'Joinery':return [[-.38,2.748,-.12],[1.25,2.443,.806],phone?59:43]
         case 'Skipper':return [[1.407,2.97,.71],[2.452,phone?2.603:2.52,.544],phone?82:67]
         case 'Lounge':return [[-.13*k,2.68,1.19],[-2.06*k,2.15,-.43],phone?73:53]
@@ -573,5 +568,6 @@ export function createYacht(interior){
     }}
   }
 }
+
 
 

@@ -17,13 +17,14 @@
 @media(max-width:800px){#location {left:10px;top:10px}}
 </style>
 <link rel="stylesheet" href="src/phone.css?v=2">
-<header><a href="/">assembl</a><h1>Yacht studio</h1><button id="undo">Undo</button><button id="redo">Redo</button></header>
+<link rel="stylesheet" href="src/voyage.css">
+<header><a href="/">assembl</a><h1>Yacht studio</h1><a id="tour-link" href="?tour=1" target="_blank" rel="noopener">Take a tour ↗</a><button id="undo">Undo</button><button id="redo">Redo</button></header>
 <main>
 <section>
 <div id="viewport"><canvas tabindex="0" aria-label="Drag or use arrow keys to orbit. Pinch or use plus and minus to zoom."></canvas><select id="location" aria-label="Yacht location"></select><select id="angle" aria-label="Camera view" disabled></select></div>
 <footer id="loading" role="status">Concept · Preparing 3D…</footer>
 <nav id="views" aria-label="Views"></nav>
-</section>
+<div id="voyage" aria-label="Guided yacht tour" role="region"></div></section>
 <aside>
 <div id="summary"><strong></strong><span></span></div>
 <button aria-controls="panel" id="toggle" aria-expanded="false" disabled>Edit yacht</button>
@@ -40,6 +41,7 @@
 </aside>
 </main>
 
-<script type="module" src="src/app.mjs?v=phone2"></script>
+<script type="module" src="src/app.mjs?v=tour1"></script>
 <script type="module" src="../../shared/design/clip.mjs"></script>
 </html>
+

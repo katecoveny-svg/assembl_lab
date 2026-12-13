@@ -1,3 +1,6 @@
+import {readChoices,voyage} from './voyage.mjs'
+import {coatings,hardware} from './deck.mjs'
+let journey
 import {sizes,changeSize,custom,sizeField} from './sizing.mjs'
 import {startLayout} from './layout.mjs'
 import {planner} from './planner.mjs'
@@ -20,6 +23,10 @@ function exteriorFov(aspect){
 }
 const canvas=document.querySelector('canvas')
 new ResizeObserver(()=>{
+  if(currentView==='Above'&&currentKit&&canvas.clientHeight){
+    document.querySelector('#views [aria-pressed=true]')?.click()
+    return
+  }
   if(!compact.matches||!currentKit||currentView!=='Exterior'||!canvas.clientHeight)return
   currentKit.camera.fov=exteriorFov(canvas.clientWidth/canvas.clientHeight)
   currentKit.camera.updateProjectionMatrix()
@@ -46,6 +53,7 @@ function draw(s,kit){
   return output
 }
 function panel(tab,s,{field,action,note,update,view}){
+  if(tour&&!journey)journey=()=>voyage(s,update,view)
   locationPicker.onchange=()=>update({location:locationPicker.value})
   if(tab==='Equipment')return equipment(s,{field,action,note,update,view})
   if(tab==='Bow fit')return planner(s,{field,note,action,update,view})
@@ -57,6 +65,9 @@ function panel(tab,s,{field,action,note,update,view}){
       view('Exterior')
     })
     field('hull','Gelcoat',['Titanium','Midnight','Porcelain','Harbour blue','Graphite','Sea mist','Kauri bronze','Deep jade','Pacific pearl'])
+    field('coating','Paint finish',Object.keys(coatings))
+    field('hardware','Rails and cleats',Object.keys(hardware))
+    action('Inspect rails',()=>view('Rails'))
     field('stripe','Boot stripe',['Champagne','Ink','Silver','Copper'])
     field('deck','Deck',['Teak','Silvered teak'])
     field('light','Light',['Afternoon','Sunset','Blue hour'])
@@ -104,17 +115,25 @@ function panel(tab,s,{field,action,note,update,view}){
   }
 }
 const query=new URLSearchParams(location.search)
+const tour=query.get('tour')==='1'
+if(tour){
+  const a=document.getElementById('tour-link')
+  a.textContent='Exit tour'
+  a.href='./'
+  a.target='_self'
+}
 const choice=query.get('boat')
 const study=query.get('bow')==='both'
-const options=[...views,'Lounge','Joinery','Skipper','Fit plan','Davit']
+const options=[...views,'Rails','Lounge','Joinery','Skipper','Fit plan','Davit']
 const requested=new URLSearchParams(location.search).get('view')?.toLowerCase()
-const first=options.find(name=>name.toLowerCase()===requested)??(study?'Fit plan':null)
+const first=tour?'Above':options.find(name=>name.toLowerCase()===requested)??(study?'Fit plan':null)
 const order=first?[first,...options.filter(v=>v!==first)]:options
 for(const label of options)angle.add(new Option(label))
 const place=new URLSearchParams(location.search).get('location')
 const sample=new URLSearchParams(location.search).get('load')
 const cargo=sample==='rib'?Object.keys(craft)[0]:sample==='spark'?Object.keys(craft)[1]:'Clear'
 function opening(){
+  if(tour)return {...initial(),...startLayout,...changeSize(),...readChoices(query)}
   return {...initial(place),...startLayout,...changeSize(sizes.find(m=>m.id===choice)),
     ...(choice==='65ft'?{length:19.812,style:'Flybridge'}:{}),...presentation(query),cargo,
     ...(query.get('demo')==='radar'?{sounder:'Radar',drive:'Panoramic'}:{}),
@@ -124,7 +143,8 @@ await run({initial:opening,draw,panel,views:order,measures,cta:'Edit yacht',tabs
 
 const toggle=document.getElementById('toggle')
 const tools=document.getElementById('panel')
-if(!toggle.disabled){
+if(!toggle.disabled&&tour)journey()
+else if(!toggle.disabled){
   if(study||cargo!=='Clear'){
     toggle.click()
     Array.from(document.querySelectorAll('#tabs button')).find(b=>b.textContent===(study?'Bow fit':'Equipment'))?.click()
@@ -159,4 +179,5 @@ if(!toggle.disabled){
     }
   })
 }
+
 

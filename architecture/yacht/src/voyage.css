@@ -1,0 +1,28 @@
+#tour-link,#voyage a{font:500 15px 'Instrument Sans',sans-serif;letter-spacing:0;display:inline-flex;align-items:center;min-height:44px;padding:0 13px;border-radius:24px;color:#58273e;background:#f4e5e6;text-decoration:none}
+#voyage{display:none}
+.touring #views,.touring #angle,.touring #location,.touring aside,.touring #undo,.touring #redo,.touring #loading{display:none}
+.touring main{display:block}
+.touring section{height:100%}
+.touring #tour-link{margin-left:auto}
+.touring #voyage{display:flex;gap:18px;align-items:center;justify-content:space-between;padding:16px 24px max(16px,env(safe-area-inset-bottom));color:#382331;background:#fffaf6;max-height:45dvh;overflow:auto}
+#voyage h2{font-size:24px;font-weight:500;letter-spacing:-.04em;margin:3px 0}
+#voyage h2:focus{outline:none}
+#voyage p{margin:3px 0;max-width:46ch;line-height:1.32;font-size:15px}
+#voyage button{min-height:44px;font-size:15px;padding:0 14px;background:transparent;border:1px solid #d9cccb;color:#412339;border-radius:32px}
+#voyage .go,#voyage button[aria-pressed=true]{color:white;background:#482138}
+#voyage .choices,#voyage .journey,#voyage>div:nth-child(2){display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+#voyage .journey{flex-shrink:0}
+#voyage input{max-width:100%}
+@media(max-width:960px){
+  .touring #voyage{display:block;padding:10px 14px max(10px,env(safe-area-inset-bottom))}
+  #voyage .journey{margin-top:6px;justify-content:flex-end}
+  #voyage .choices{width:100%;overflow:auto;flex-wrap:nowrap}
+  #voyage button{white-space:nowrap;font-size:14px;padding:0 12px}
+  #voyage h2{font-size:21px}
+  #voyage p{font-size:14px;margin-bottom:6px}
+}
+@media(max-width:540px){body:not(.touring) header h1{display:none}#tour-link{margin-left:auto;font-size:14px;padding:0 10px}}
+@media(max-height:510px) and (orientation:landscape){
+  .touring section{flex-direction:row}
+  .touring #voyage{width:40%;max-height:100%;display:block;overflow:auto}
+}
