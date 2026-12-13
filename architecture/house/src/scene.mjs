@@ -1,8 +1,9 @@
+import {terraceLight,weatheredDeck,groundTerrace,drapes} from './summer-light.mjs'
 import {breeze} from './breeze.mjs'
 import {drawBoards} from './decking.mjs'
 import {coastal} from './model.mjs'
 import {coastalFront} from './coastal.mjs'
-import {summerTerrace,summerFits} from './summer.mjs?v=summer02'
+import {summerTerrace,summerFits} from './summer.mjs?v=summer03'
 import {kawakawa} from '../../../shared/garden/understory.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
 import {interior} from './interior.mjs'
@@ -146,12 +147,14 @@ export function createHouse(){
       return add(geo,m,x,y,z)
     }
     scene.environmentIntensity=summer?(day?.72:evening?.57:.24):day?.39:evening?.21:.06
+    terraceLight(s,summer,{renderer,scene,sky,sun,ambient})
     if(a)return drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell,oak,fabric,g,room,planting})
     // The glazing and perimeter are measured on centre lines.
     room.floor(w,d)
     const coast=coastal(s)
     const boards=Math.ceil(deck/.135)
-    if(!drawBoards(s,g.deckWidth,{add,box,finish}))for(let j=0;j<boards;j++)slab(0,-.066,(j+.5)*deck/boards,g.deckWidth,deck/boards-.004,
+    if(summer&&s.board==='Concept')weatheredDeck(s,{add,box,finish})
+    else if(!drawBoards(s,g.deckWidth,{add,box,finish}))for(let j=0;j<boards;j++)slab(0,-.066,(j+.5)*deck/boards,g.deckWidth,deck/boards-.004,
       finish(['#c1b9a8','#d5cabc','#c9c1b3','#cdc6b9'][j%4],true))
     for(let j=0;j<3;j++)slab(0,-.12-j*.105,deck+.16+.32*j,w*.57,.32,shell)
     const glass=glazing(coast?w*.52:w,h)
@@ -210,6 +213,8 @@ export function createHouse(){
     if(!s.cut)root.add(glass)
     else {glass.geometry.dispose();glass.dispose()}
     const terrace=summer&&summerFits(s)?summerTerrace(s,{root,add,box,rod,finish}):null
+    if(terrace)groundTerrace(s,{add})
+    if(summer)drapes(s,{add,box})
     if(coast)coastalFront(s,{root,add,box,rod,finish,room,frame,oak,shell,white,vegetation})
     else for(let i=-4;i<=4;i++){
       const y=h
@@ -329,7 +334,7 @@ export function createHouse(){
     room.pendant(lx,1.56,-2.75,0,lights[2],.88)
     add(new T.CylinderGeometry(.143,.153,.028,48),brass,lx,.014,-2.75)
     box(fx,.5,fz+.41,w*.107,.16,.045,zone(3,fx,.68,fz+.71,0xff712a))
-    slab(0,-.44,0,94,94,finish('#708441'))
+    slab(0,-.44,0,94,94,finish(summer?'#53543c':'#708441'))
     for(let i=0;i<34;i++){
       const type=i<6?'Tī kōuka':i%4===0?'Harakeke':i%3?'Carex testacea':'Marlborough rock daisy'
       const key=type+i%3
@@ -381,8 +386,24 @@ export function createHouse(){
       land.computeVertexNormals()
       add(land,finish(['#516c4a','#3d634e','#427770'][j]),0,0,-17-j*6)
     }
+    if(s.summer){
+      const painted=new Set()
+      for(const mesh of root.children){
+        if(!mesh.userData.retain)continue
+        if(summer&&!mesh.isInstancedMesh&&mesh.position.x<-.205*w&&mesh.position.z>deck&&mesh.position.x>-.49*w){
+          mesh.scale.y*=.56;mesh.scale.x*=.92
+        }
+        if(!mesh.material?.color||painted.has(mesh.material))continue
+        painted.add(mesh.material)
+        mesh.material.color.set(summer?0xa89b84:0xffffff)
+      }
+    }
     return {terrace,positions(label,aspect){
-      if(summer&&label==='Terrace')return [[-w*(aspect<1?.137:.10),aspect<1?2.64:2.08,deck+(aspect<1?6.48:4.38)],[-w*.353,1.15,deck*.48],aspect<1?65:50]
+      if(summer&&label==='Terrace')return aspect<1?
+        [[-w*.324,1.68,deck+4.55],[-w*.318,1.23,deck*.48],62]:
+        [[-w*.388,1.68,deck+2.89],[-w*.323,1.11,deck*.52],39]
+      if(summer&&terrace&&label==='Citrus')return [[-w*.435+1.33,1.23,deck*.49+.52],[-w*.435+1.105,.94,deck*.49+.065],aspect<1?58:37]
+      if(summer&&terrace&&label==='Joinery')return [[-w*.435+.15,1.43,deck*.49+1.44],[-w*.435+.64,.83,deck*.49+.11],aspect<1?75:49]
       if(coast&&label==='Inside')return [[-w*.199,1.28,-.49],[-w*.35,.82,-2.86],aspect<1?77:58]
       if(label==='Inside')return [[-w*.36,1.44,-2.1],[w*.2,1.39,-2.5],64]
       const narrow=aspect<1

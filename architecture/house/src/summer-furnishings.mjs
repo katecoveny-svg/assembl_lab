@@ -69,7 +69,7 @@ export function oiledTeak(color=0xffffff){
     photoTeak.map.colorSpace=T.SRGBColorSpace
   }
   return new T.MeshStandardMaterial(photoTeak?
-    {color,roughness:.77,...photoTeak,normalScale:new T.Vector2(.55,.55)}:
+    {color,roughness:.83,...photoTeak,normalScale:new T.Vector2(.37,.37)}:
     {color,map:teak(),bumpMap:teak(),bumpScale:.00052,roughness:.64})
 }
 const wood=oiledTeak
@@ -120,7 +120,7 @@ function roundPath(w,d,r,y){
 function vessel(profile){return new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),56)}
 export function outdoorDining(s,{root,add,rod,tableX,tableZ}){
   const x=tableX,z=tableZ
-  const timbers=[wood(0xfff2dd),wood(0xe4d5b8),wood(0xeeddc3)]
+  const timbers=[wood(0xbebbb2),wood(0xb1b1ab),wood(0xb8b3aa)]
   const teak=timbers[1],bead=wood(0xb4956f)
   const glazes=[
     new T.MeshPhysicalMaterial({color:0xd2bd96,roughness:.31,clearcoat:.61,clearcoatRoughness:.28}),
@@ -129,7 +129,16 @@ export function outdoorDining(s,{root,add,rod,tableX,tableZ}){
   ]
   const textile=fabric(),trim=new T.MeshStandardMaterial({color:0xa9a28a,roughness:.89})
   const webbing=new T.MeshStandardMaterial({color:0x928776,roughness:.89}),darkCord=new T.MeshStandardMaterial({color:0x7b7062,roughness:.93})
-  const slab=(x,y,z,w,h,d,r,m,b)=>add(easedSlab(w,h,d,r,b),m,x,y,z)
+  const slab=(x,y,z,w,h,d,r,m,b)=>{
+    const g=easedSlab(w,h,d,r,b)
+    const {position:p,uv}=g.attributes
+    for(let j=0;j<p.count;j++){
+      const long=h>w&&h>d?p.getY(j):d>w?p.getZ(j):p.getX(j)
+      const across=h>w&&h>d?p.getX(j)+p.getZ(j):d>w?p.getX(j)+p.getY(j):p.getZ(j)+p.getY(j)
+      uv.setXY(j,.8*long+.58*x,.9*across+.77*z+.31*y)
+    }
+    return add(g,m,x,y,z)
+  }
   const tableTop=.766
   // Stave thickness 28 mm, with 5-mm drainage joints, eased side rails
   // and cut-back aprons so the silhouette doesn't read as a flat box.
@@ -140,7 +149,7 @@ export function outdoorDining(s,{root,add,rod,tableX,tableZ}){
     for(const end of [-1,1]){
       const leg=slab(x+side*.580,.366,z+end*.271,.054,.717,.054,.015,teak,.0032)
       leg.rotation.set(end*.052,0,side*.060)
-      slab(x+side*.60,.015,z+end*.286,.051,.013,.052,.013,bead,.001)
+      slab(x+side*.60,.004,z+end*.286,.051,.020,.052,.013,bead,.001)
     }
   }
   const fixing=new T.MeshStandardMaterial({color:0x554c3f,roughness:.61,metalness:.38})
@@ -151,16 +160,16 @@ export function outdoorDining(s,{root,add,rod,tableX,tableZ}){
     const rail=(a,b,r,m)=>rod(groupTransform(...a),groupTransform(...b),r,m)
     for(const ix of [-1,1]){
       for(const iz of [-1,1]){
-        const foot=groupTransform(ix*.201,.014,iz*.173)
+        const foot=groupTransform(ix*.201,-.005,iz*.173)
         const top=groupTransform(ix*.162,.437,iz*.148)
         const pos=new T.Vector3(...foot).lerp(new T.Vector3(...top),.5)
         const beam=slab(pos.x,pos.y,pos.z,.036,new T.Vector3(...foot).distanceTo(new T.Vector3(...top)),.039,.011,teak,.0025)
         beam.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(...top).sub(new T.Vector3(...foot)).normalize())
       }
       rail([ix*.169,.444,-.156],[ix*.169,.441,.157],.016,teak)
-      rail([ix*.171,.443,.141],[ix*.174,.808,.238],.021,teak)
+      rail([ix*.171,.443,.141],[ix*.174,.785,.306],.021,teak)
       rail([ix*.190,.442,-.128],[ix*.205,.613,-.129],.013,teak)
-      add(pipe([[ix*.2,.604,-.162],[ix*.21,.618,-.10],[ix*.21,.626,.038],[ix*.193,.625,.202]],.016,false),teak,cx,0,cz).scale.z=side
+      add(pipe([[ix*.2,.604,-.162],[ix*.21,.618,-.10],[ix*.21,.626,.038],[ix*.177,.625,.225]],.016,false),teak,cx,0,cz).scale.z=side
     }
     for(const h of [.484,.763])rail([-.170,h,h*.50-.084],[.170,h,h*.50-.084],.015,teak)
     // Separate cords alternating fore and aft over the softly bowed back.
@@ -204,11 +213,42 @@ export function outdoorDining(s,{root,add,rod,tableX,tableZ}){
   }
   const tray=[[0,0],[.079,0],[.082,.007],[.13,.019],[.146,.037],[.148,.043],[.144,.049],[.139,.048],[.129,.036],[.109,.024],[.070,.013],[0,.011]]
   add(vessel(tray),glazes[0],x,.784,z-.021)
-  const olive=new T.MeshStandardMaterial({color:0x737341,roughness:.48})
-  const skin=new T.MeshStandardMaterial({color:0xc1a447,roughness:.48})
-  for(let i=0;i<5;i++){
-    const o=add(new T.SphereGeometry(i===1?.028:.022,17,12),i%2?olive:skin,x+.068*Math.sin(i*2.5),.807,z-.021+.071*Math.cos(i*2.5))
-    o.scale.set(1.28,.83,.94)
-  }
   add(cushion(.146,.014,.104),textile,x-.163,.794,z+.177).rotation.y=.29
+}
+
+// The linen is a continuous folded surface with overlocked hems, not
+// parallel cubes. Stitches and the dobby stripe follow the same drape.
+export function foldedLinen(add,x,y,z){
+  const m=fabric(0x9c9c80)
+  m.vertexColors=true
+  const g=new T.PlaneGeometry(1,1,108,38),p=g.attributes.position,uv=g.attributes.uv
+  const colors=[]
+  const point=(u,v)=>{
+    const drape=Math.sin(v*8+u*3)*.0021+Math.sin(u*13+v*4)*.0014+
+      Math.pow(u,6)*Math.cos(v*23)*.0011
+    const crease=.004*Math.sin(u*4+.21*Math.cos(v*8))**2+.0011*Math.cos(52*u)
+    return [u*.197-.0985+.004*Math.sin(5*v),.012+drape+crease,v*.343-.1715+.004*Math.sin(u*9+v*4)]
+  }
+  for(let i=0;i<p.count;i++){
+    const u=uv.getX(i),v=uv.getY(i)
+    p.setXYZ(i,...point(u,v))
+    const stripe=(u>.119&&u<.149)||(u>.184&&u<.204)||(u>.827&&u<.856)
+    const c=stripe?1.68:v<.04||v>.96?.83:.95
+    colors.push(c,c,c)
+    uv.setXY(i,u*.32,v*.54)
+  }
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  g.computeVertexNormals()
+  m.side=T.DoubleSide
+  add(g,m,x,y,z).rotation.y=.19
+  const under=fabric(0x737561)
+  const lower=easedSlab(.194,.008,.335,.009,.0032)
+  add(lower,under,x,y+.004,z).rotation.y=.19
+  const seam=new T.MeshStandardMaterial({color:0x666752,roughness:.94})
+  for(const side of [0,1]){
+    const pts=Array.from({length:27},(_,j)=>point(side,j/26))
+    add(pipe(pts,.0024,false,33),seam,x,y-.0015,z).rotation.y=.19
+    const edge=Array.from({length:29},(_,j)=>point(j/28,side))
+    add(pipe(edge,.0034,false,32),under,x,y-.002,z).rotation.y=.19
+  }
 }
