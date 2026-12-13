@@ -36,6 +36,8 @@ interface FeatherSpec {
   round: number;
   cup: number;
   curl: number;
+  /** lateral tip bow in feather lengths; used for curled display feathers */
+  bow?: number;
   /** vane asymmetry -1…1 (flight feathers) */
   asym: number;
   /** blades: how far along the vane reaches full width (default 0.12) */
@@ -116,9 +118,12 @@ class Builder {
           x = lerp(u * hw * lerp(0.72, 1, Math.min(v / 0.5, 1)), Math.sin(al) * hw, k);
           along = lerp(Math.min(v, 0.5) * f.length, 0.5 * f.length + Math.cos(al) * 0.5 * f.length, k);
         }
+        x += (f.bow ?? 0) * f.length * vv * vv;
         const drop = f.cup * hw * (u * prof) * (u * prof) + f.curl * f.length * vv * vv;
         this.P.copy(f.root).addScaledVector(S, x).addScaledVector(f.dir, along).addScaledVector(f.normal, -drop);
         this.Nv.copy(f.normal).addScaledVector(S, 2 * f.cup * u * prof).addScaledVector(f.dir, 2 * f.curl * vv);
+        // Keep the curl normal perpendicular to a shaft that bows laterally.
+        if (f.bow) this.Nv.addScaledVector(f.dir, -this.Nv.dot(S) * 2 * f.bow * vv);
         // the platelet normal follows the curl of the vane, so a scale shades as a little dome
         this.In.copy(f.iriNormal).addScaledVector(S, 0.3 * f.cup * u * prof).addScaledVector(f.dir, 0.1 * (vv - 0.6)).normalize();
         // soft feathers shade as one coat, not as separate plates
@@ -1157,11 +1162,67 @@ export interface PlumageGeometry {
   fuzz: THREE.BufferGeometry;
 }
 
+/** Tūī poi: two separate tufts with long, curled feathers, not dots in the contour coat.
+ * NZ Birds Online describes two curled white poi, and a separate filamentous nape:
+ * https://www.nzbirdsonline.org.nz/species/tui . Anatomy reference only; original mesh.
+ */
+function addTuiPoi(b: Builder, rig: Rig) {
+  const { species, loft } = rig;
+  const look = species.looks.poi;
+  if (!look) return;
+  const rng = mulberry32(species.seed + 37);
+  const getSurface = (): SurfacePoint => ({ p: new THREE.Vector3(), n: new THREE.Vector3(), t: new THREE.Vector3() });
+  const sf = getSurface();
+  const lower = getSurface();
+  const down = new THREE.Vector3();
+  const support = new THREE.Vector3();
+  // Three nested rows per poi. Outer feathers run longer, the pale down sits at the root.
+  // The tufts are slightly staggered and the curl mirrors rather than sharing one comb.
+  for (const side of [-1, 1]) {
+    for (let row = 0; row < 3; row++) {
+      for (let i = 0; i < 9; i++) {
+        const f = (i - 4) / 4;
+        const s = 6.75 + row * 0.12 - 0.06 * f * f + side * 0.043 + (rng() - 0.5) * 0.055;
+        const a = side * (0.34 + f * 0.12 + row * 0.017);
+        loft.surface(s, a, sf);
+        loft.surface(s - 0.25, a, lower);
+        down.copy(lower.p).sub(sf.p).addScaledVector(sf.n, 0.030 + row * 0.004).normalize();
+        support.copy(sf.n).addScaledVector(down, -sf.n.dot(down)).normalize();
+        down.applyAxisAngle(support, side * (0.08 + 0.24 * f + (rng() - 0.5) * 0.11));
+        support.applyAxisAngle(down, (rng() - 0.5) * 0.85);
+        const sk = loft.skin(s, a);
+        b.add({
+          ...specFromLook(look, rng, 0.83 + row * 0.08),
+          root: sf.p.clone().addScaledVector(sf.n, 0.003 + row * 0.003),
+          dir: down,
+          normal: support,
+          skinNormal: null,
+          iriNormal: support,
+          width: (0.007 + rng() * 0.003) * (1 - 0.14 * Math.abs(f)),
+          length: (0.036 + row * 0.010 + rng() * 0.008) * (1 - 0.16 * Math.abs(f)),
+          cols: 3,
+          rows: 7,
+          curl: 0.29 + rng() * 0.14,
+          bow: side * (0.14 + rng() * 0.12),
+          asym: side * (0.13 + rng() * 0.1),
+          bones: skinIdx(rig, sk.bones),
+          weights: sk.weights,
+          rand: rng(),
+          coord: loft.bodyCoord(s) * 0.8,
+          gain: 0.45,
+          cover: 0.58 - row * 0.07,
+        });
+      }
+    }
+  }
+}
+
 export function buildPlumageGeometry(rig: Rig): PlumageGeometry {
   const rng = mulberry32(rig.species.seed);
   const contour = new Builder();
   addContour(contour, rig, rng);
   addGorget(contour, rig, rng);
+  addTuiPoi(contour, rig);
   const flight = new Builder();
   for (const side of SIDES) {
     addWing(flight, rig, side, rng);
