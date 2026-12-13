@@ -73,7 +73,7 @@ function sea(camera,root,wind,light){
   }
 }
 
-export function createYacht(){
+export function createYacht(interior){
   return function draw(s,{root,scene,camera,add,finish,rod,sun,ambient,sky}){
     const night=s.light==='Blue hour',warm=s.light==='Sunset'
     scene.environmentIntensity=night?.074:warm?.27:.48
@@ -138,7 +138,7 @@ export function createYacht(){
           g.strokeStyle='#437c6f';g.lineWidth=2
           for(let i=1;i<=5;i++){g.beginPath();g.arc(507,277,42*i,0,Math.PI*2);g.stroke()}
           for(let i=0;i<40;i++){g.fillStyle='#7ef6a6';g.fillRect(506+122*Math.sin(i*.11),285+147*Math.cos(i*.21),5,4)}
-          g.fillStyle='#52e8a442';g.beginPath();g.moveTo(507,277);g.arc(507,277,209,-1.32,-.72);g.fill()
+          if(!detail){g.fillStyle='#52e8a442';g.beginPath();g.moveTo(507,277);g.arc(507,277,209,-1.32,-.72);g.fill()}
           g.fillStyle='#c2eee5';g.fillText('RANGE  1 NM',48,113)
         }else{
           for(let x=0;x<1024;x++){
@@ -190,6 +190,7 @@ export function createYacht(){
       if(!wide||chart)soft(2.52,2.741,wide?0:z,.506,.095,wide?2.01:.966,carbon,.046).rotation.z=slope
       const display=add(new T.PlaneGeometry(wide?.99:.884,.442),face,2.479,2.773,z)
       display.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(0,0,1),new T.Vector3(Math.cos(slope),Math.sin(slope),0),new T.Vector3(-Math.sin(slope),Math.cos(slope),0)))
+      if(detail&&!chart&&s.sounder==='Radar')detail.radar(face)
       display.castShadow=false
     }
     const cloth=finish({Oyster:0xfff4e2,Saddle:0xbf7744,Sage:0x91ab96,Marine:0x244e6b}[s.fabric])
@@ -198,7 +199,8 @@ export function createYacht(){
     const carbon=enamel(0x101b24,.15)
     const chrome=enamel(0xd8e1e6,.15)
     chrome.metalness=.62
-    const warmLine=new T.MeshBasicMaterial({color:night?0xffbc61:0xffe0ae})
+    const detail=interior?.(s,{root,camera,add,soft,rod,line,finish,cloth,chrome,carbon,trim,ink,teak,white})
+    const warmLine=detail?.strip??new T.MeshBasicMaterial({color:night?0xffbc61:0xffe0ae})
     glass.opacity=night?.4:.88
     glass.onBeforeRender=(_r,_s,cam)=>{glass.opacity=cam.position.length()<7.5?.21:(night?.4:.88)}
     glass.depthWrite=false
@@ -353,7 +355,7 @@ export function createYacht(){
     function screen(t,h){
       if(express)h*=.53
       const angle=t*Math.PI/2
-      return [front-3.12*h-1.18*(1-Math.cos(angle)),base+.21+h*1.67,(cabin-.25*h)*Math.sin(angle)]
+      return [front-(detail?Math.min(3.12,front-2.54):3.12)*h-1.18*(1-Math.cos(angle)),base+.21+h*1.67,(cabin-.25*h)*Math.sin(angle)]
     }
     patch(strip(t=>[screen(t*2-1,0),screen(t*2-1,1)]),glass)
     line(path(60,t=>screen(t*2-1,0)),.067,carbon)
@@ -425,39 +427,43 @@ export function createYacht(){
       instrument(side<0,side*.51)
       soft(2.68,2.053,side*.9,.82,1.014,1.76,trim)
       for(let i=0;i<12;i++)soft(2.246,2.071,side*(.055+i*.138),.059,.791,.12,trim,.018)
+      if(detail?.bow)continue
       soft(L*.332,1.915,side*.57,L*.124,.207,1.125,cloth,.092).rotation.z=.074
       soft(L*.282,1.99,side*.57,.5,.35,1.11,cloth,.148).rotation.z=.39
       for(const j of [-1,1])rod([L*.276,1.89,side*1.23+j*.009],[L*.39,2.045,side*1.23+j*.009],.027,chrome)
     }
-    const {tableX,tableTop}=saloonFurniture({L,B,add,line,finish,trim,cloth,carbon,chrome,warmLine,fabric:s.fabric})
-    const porcelain=enamel(0xe6e1d3)
-    const accent=finish(s.fabric==='Marine'?0xe1d7c3:0x436a7c)
-    const lum=new T.MeshBasicMaterial({color:0xffeed7})
-    for(const side of [-1,1]){
-      if(!s.cut&&s.style!=='Open express'){
-        for(const x of [-3.9,-2.3,-.7,.9,1.8]){
-          add(new T.CylinderGeometry(.075,.075,.015,20),lum,x,3.37,side*1.24)
+    const {tableX,tableTop}=saloonFurniture({L,B,add,line,finish,trim,cloth,carbon,chrome,warmLine,fabric:s.fabric,detail})
+    if(detail)detail.dress(tableX,tableTop)
+    else{
+      const porcelain=enamel(0xe6e1d3)
+      const accent=finish(s.fabric==='Marine'?0xe1d7c3:0x436a7c)
+      const lum=new T.MeshBasicMaterial({color:0xffeed7})
+      for(const side of [-1,1]){
+        if(!s.cut&&s.style!=='Open express'){
+          for(const x of [-3.9,-2.3,-.7,.9,1.8]){
+            add(new T.CylinderGeometry(.075,.075,.015,20),lum,x,3.37,side*1.24)
+          }
+          soft(-1.32,3.38,side*.91,7.21,.016,.032,lum)
         }
-        soft(-1.32,3.38,side*.91,7.21,.016,.032,lum)
       }
-    }
-    if(!s.cut&&s.style!=='Open express'){
-      soft(-1.4,3.34,0,7.42,.11,1.71,trim)
-      for(let j=-9;j<=9;j++)soft(-1.4,3.28,j*.086,7.36,.03,.074,teak,.008)
-      for(const x of [-2.6,.94]){
-        const light=new T.PointLight(0xffebd3,night?14:2.5,4,2)
-        light.position.set(x,3.05,0)
-        root.add(light)
+      if(!s.cut&&s.style!=='Open express'){
+        soft(-1.4,3.34,0,7.42,.11,1.71,trim)
+        for(let j=-9;j<=9;j++)soft(-1.4,3.28,j*.086,7.36,.03,.074,teak,.008)
+        for(const x of [-2.6,.94]){
+          const light=new T.PointLight(0xffebd3,night?14:2.5,4,2)
+          light.position.set(x,3.05,0)
+          root.add(light)
+        }
       }
+      for(const x of [tableX-.48,tableX-.18]){
+        const y=tableTop+.065
+        add(new T.CylinderGeometry(.095,.072,.13,32),porcelain,x,y,.13)
+        add(new T.CylinderGeometry(.082,.082,.002,32),ink,x,y+.066,.13)
+        add(new T.TorusGeometry(.044,.01,8,28),porcelain,x+.093,y,.13)
+      }
+      soft(tableX+.295,tableTop+.025,-.065,.37,.041,.265,accent).rotation.y=.26
+      soft(tableX+.295,tableTop+.012,-.065,.369,.024,.264,white).rotation.y=.26
     }
-    for(const x of [tableX-.48,tableX-.18]){
-      const y=tableTop+.065
-      add(new T.CylinderGeometry(.095,.072,.13,32),porcelain,x,y,.13)
-      add(new T.CylinderGeometry(.082,.082,.002,32),ink,x,y+.066,.13)
-      add(new T.TorusGeometry(.044,.01,8,28),porcelain,x+.093,y,.13)
-    }
-    soft(tableX+.295,tableTop+.025,-.065,.37,.041,.265,accent).rotation.y=.26
-    soft(tableX+.295,tableTop+.012,-.065,.369,.024,.264,white).rotation.y=.26
     soft(2.7,2.14,0,1,.78,3.55,trim)
     soft(2.147,2.44,0,.094,.032,3.502,warmLine)
     soft(2.145,2.492,0,.124,.078,3.548,trim)
@@ -480,9 +486,12 @@ export function createYacht(){
     rod([1.966,2.45,.78],[1.98,2.45,.78],.073,ink)
     rod([1.96,2.45,.78],[1.967,2.45,.78],.026,stripe)
     soft(2.64,2.53,0,1.06,.12,3.6,ink)
-    const wheel=add(new T.TorusGeometry(.224,.026,14,64),carbon,2.02,2.45,.78)
-    wheel.rotation.y=Math.PI/2
-    for(let i=0;i<3;i++)rod([2.02,2.45,.78],[2.02,2.45+.22*Math.sin(i*2.094),.78+.22*Math.cos(i*2.094)],.015,alloy)
+    if(detail)detail.bridge()
+    else{
+      const wheel=add(new T.TorusGeometry(.224,.026,14,64),carbon,2.02,2.45,.78)
+      wheel.rotation.y=Math.PI/2
+      for(let i=0;i<3;i++)rod([2.02,2.45,.78],[2.02,2.45+.22*Math.sin(i*2.094),.78+.22*Math.cos(i*2.094)],.015,alloy)
+    }
     rod([2.02,2.45,.78],[2.34,2.45,.78],.055,ink)
     if(!s.cut&&s.style!=='Open express'){
       // Compound-curved roof. A slim metal rim encloses the glass centre.
@@ -526,24 +535,33 @@ export function createYacht(){
     }
     if(s.location==='Waitematā')waitemataHarbour(add,night,warm)
     else bayOfIslands(add,night,warm)
-    fitOut(s,{add,soft,line,rod,chrome,ink,white,carbon,teak,stripe,stern,B,L,station})
-    const animate=sea(camera,root,s.sea,s.light)
+    fitOut(detail?{...s,audio:'Standard'}:s,{add,soft,line,rod,chrome,ink,white,carbon,teak,stripe,stern,B,L,station})
+    const waves=sea(camera,root,s.sea,s.light)
+    const animate=(time,dirty)=>{
+      waves(time,dirty)
+      detail?.animate(time)
+    }
     return {animate,positions(label,aspect){
       const zoom=Math.max(1,1.56/aspect),k=L/20.4
       const q=zoom*k
       const phone=aspect<1
+      const pose=detail?.bow?.pose(label,aspect)
+      if(pose)return pose
       switch(label){
         case 'Platform':{
           const cx=stern-.75-(s.extension||0)/2
           const reach=Math.max(6.5,6.1/aspect)
           return [[cx-.025,reach,.001],[cx,.53,0],50]
         }
+        case 'Davit':
+        case 'Fit plan':
         case 'Foredeck':return [[L*.5+2.15,4.52,1.62],[L*.465,1.89,0],phone?61:46]
         case 'Bow':return [[L*.65,3.45,1.15],[1,2.26,0],phone?69:50]
         case 'Stern':return [[stern-7.75*zoom,4.26*zoom,4.2],[stern+3,2,0],49]
         case 'Above':return phone?[[-1,25*k,0],[0,0,0],57]:[[0,16*q,2],[0,0,0],54]
-        case 'Saloon':return [[rear-.42,2.92,.43],[-1.53*k,2.17,-.20],phone?73:58]
-        case 'Helm':return [[1.19,3.033,-.051],[2.54,2.674,.215],phone?79:61]
+        case 'Lounge':return [[-.13*k,2.68,1.19],[-2.06*k,2.15,-.43],phone?73:53]
+        case 'Saloon':return detail?[[rear-.68,2.63,.07],[-1.1*k,2.31,0],phone?84:53]: [[rear-.42,2.92,.43],[-1.53*k,2.17,-.20],phone?73:58]
+        case 'Helm':return detail?[[1.035,3.027,.006],[2.54,2.725,phone?.458:.121],phone?80:57]:[[1.19,3.033,-.051],[2.54,2.674,.215],phone?79:61]
         case 'Harbour':return [[17.9*q,5.4*q,19.0*q],[-.65,2.85,0],phone?61:43]
         default:return phone?[[20.8*k,7.0,16.6*k],[.95,1.68,0],59]:[[13*q,4.69*q,16.33*q],[.82,1.37,0],34]
       }

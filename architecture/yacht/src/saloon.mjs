@@ -37,7 +37,8 @@ export function loftGeometry(rings,profile){
   return geom
 }
 
-export function saloonFurniture({L,B,add,line,finish,trim,cloth,carbon,chrome,warmLine,fabric}){
+export function saloonFurniture({L,B,add,line,finish,trim,cloth,carbon,chrome,warmLine,fabric,detail}){
+  if(detail)cloth=detail.linen
   // Maintain a fixed centre aisle while seating follows the changing beam.
   const k=L/20.4,b=B/5.5
   const shell=[
@@ -62,7 +63,7 @@ export function saloonFurniture({L,B,add,line,finish,trim,cloth,carbon,chrome,wa
   }
   const tone={Oyster:0xc1a886,Saddle:0x703a25,Sage:0x5d7667,Marine:0x284954}[fabric]
   const seam=finish(tone)
-  const throwCloth=finish(fabric==='Marine'?0xd1b798:0x8e664e)
+  const throwCloth=detail?null:finish(fabric==='Marine'?0xd1b798:0x8e664e)
   for(const side of [-1,1]){
     const cx=-1.77*k+(side>0?.135:0),cz=side*(.49+.83*b),bow=side*.097
     // Cabinet plinth sits in a recessed dark shadow gap; curved veneer wraps
@@ -91,15 +92,16 @@ export function saloonFurniture({L,B,add,line,finish,trim,cloth,carbon,chrome,wa
       edge(arm.p,.4,1.007,.005,seam)
     }
     const throwX=cx+side*1.23*k
-    loft(throwCloth,[throwX,2.011,cz+side*.201*b],[.298,.197,.095],padded,
+    if(detail)detail.scatter(cx,cz,side)
+    else loft(throwCloth,[throwX,2.011,cz+side*.201*b],[.298,.197,.095],padded,
       {n:.48,rake:side*.11,cap:side*.072,top:.036})
   }
   // Rounded coffee table with subtle inlay and one tapered pedestal. The
   // width is independent of hull beam so the walk-through stays usable.
   const tableX=-1.78*k
-  const tabletop=loft(trim,[tableX,1.945,0],[.073,.855*k,.408],shell,
+  const tabletop=loft(detail?.top??trim,[tableX,1.945,0],[.073,.855*k,.408],shell,
     {n:.74,sweep:.023,rake:.017})
-  edge(tabletop.p,.77,1.003,.0055,chrome)
+  edge(tabletop.p,.77,1.003,.0055,detail?.metal??chrome)
   loft(carbon,[tableX,1.558,0],[.072,.407,.267],shell,{n:.76})
   loft(trim,[tableX,1.616,0],[.339,.284,.159],shell,{n:.8,rake:.086})
   // Existing table accessories retain their own geometry and light better
