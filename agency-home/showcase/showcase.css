@@ -30,10 +30,10 @@ a { color: inherit; }
 .nav .nav-cta:hover { background: #fff; color: var(--plum); }
 
 /* the stage */
-.stage { position: fixed; inset: 0; z-index: 0; background: var(--ink); }
-#world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .9s ease; }
+.stage { position: fixed; inset: 0; z-index: 0; background: radial-gradient(ellipse at 50% 70%, #163343, var(--ink) 75%); }
+#world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; }
 .live #world { opacity: 1; }
-.stills { position: absolute; inset: 0; transition: opacity .9s ease; }
+.stills { position: absolute; inset: 0; transition: opacity .48s ease; }
 .live .stills { opacity: 0; pointer-events: none; }
 .still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s ease; }
 .still.on { opacity: 1; }
@@ -52,15 +52,9 @@ a { color: inherit; }
   filter: drop-shadow(0 8px 28px rgba(2, 8, 14, .76)); }
 .title .t1, .title .t2 { display: block; will-change: transform, opacity; }
 .title .t2 { font-weight: 500; font-size: .60em; letter-spacing: -.042em; margin-top: .14em; color: #ead7db; }   /* light dusty rose (brand), not cyan */
-.c { display: inline-block; white-space: pre; }
-.js .title .c { animation: assemble 1.25s cubic-bezier(.16, .74, .12, 1) both; animation-delay: calc(var(--i) * 38ms + .15s); }
-@keyframes assemble { from { opacity: 0; transform: translate3d(calc(var(--d) * .55em), .32em, 0); } to { opacity: 1; transform: none; } }
 .sub, .sub-acts { will-change: opacity, transform; }
 .sub { max-width: 34em; margin: clamp(20px, 3vh, 34px) auto 0; font-size: clamp(15px, 1.2vw, 18px); line-height: 1.5; color: rgba(248, 250, 252, .92); text-shadow: 0 2px 14px rgba(0, 0, 0, .82); }
 .sub-acts { margin: 18px 0 0; display: flex; gap: 22px; align-items: baseline; justify-content: center; }
-.js .sub, .js .sub-acts { animation: rise 1.4s cubic-bezier(.2, .7, .1, 1) backwards; animation-delay: 1.5s; }
-.js .sub-acts { animation-delay: 1.75s; }
-@keyframes rise { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
 .tlink { font-size: 16px; font-weight: 500; color: #fff; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; padding-bottom: 3px; transition: background-size .3s ease; }
 .tlink:hover { background-size: 0 1px; background-position: 100% 100%; }
 .hero .hint { color: rgba(245, 241, 242, .58); }
@@ -165,7 +159,6 @@ html:not(.js) .track, html:not(.js) .rail { display: none; }
 .clean .panels, .clean .topbar, .clean .small, .clean .rail, .clean .progress, .clean .vignette, .clean .skip { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .stills, #world, .small { transition: none; }   /* the stills keep a soft cross-fade: a fade is not motion */
-  .js .title .c, .js .sub, .js .sub-acts { animation: none; }
 }
 
 /* stills mode: why, and the way back to the live journey */
@@ -178,46 +171,9 @@ html:not(.js) .track, html:not(.js) .rail { display: none; }
 .paint-toggle:hover { border-color: #FFFDFB; }
 .paint-toggle[aria-pressed="true"] { background: #FFFDFB; color: #240B21; border-color: #FFFDFB; }
 
-/* the loader (index.html .ld, tools/loader.src.js, main.js LD): the word is the progress bar. A 2D canvas of tiny lights
-   on a plum ground assembles the wordmark as the page really loads, then the lights lift off to the cave's glow-worms
-   while the ground fades and the cave comes in under them. The DOM title is the ghost (6%) until the lights snap home,
-   then fades in crisp on top; "what's possible." follows. */
-.ld { display: none; position: absolute; inset: 0; pointer-events: none; overflow: hidden; contain: strict; transition: opacity 1s ease .3s; }
-.loading .ld, .ld-done .ld { display: block; }
-.ld-g { position: absolute; inset: 0; background: radial-gradient(130% 95% at 50% 38%, #220a1e 0%, #14060f 46%, #080309 100%); transition: opacity 1.5s cubic-bezier(.4, 0, .2, 1); }
-.ld-c { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* the hand-over: the ground lifts once the world's first frame is up (.live) and the lights fly to the glow-worms */
-.ld-done.live .ld-g { opacity: 0; transition-delay: .35s; }
-/* without the canvas (reduced motion, a script failure) the whole loader simply fades; never left over the stills */
-.ld-done.live .ld:not(.cv), .ld-off .ld { opacity: 0; }
-.ld-word { position: absolute; left: 0; right: 0; bottom: calc(var(--pad) + 34px); margin: 0; padding-left: .34em; text-align: center;
-  font-size: 10px; letter-spacing: .34em; text-transform: lowercase; color: rgba(245, 241, 242, .34); }
-.ld-snap .ld-word, .ld-done .ld-word { opacity: 0; transition: opacity .5s ease; }
-/* the title: a faint ghost from the first paint (so the word reads at once, never as missing letters), crisp once the
-   lights are home; it is always fully shown once the loader is done, whatever happened */
-.ldr:not(.split) .title .t1, .ldr:not(.split) .title .t2 { opacity: .06; }
-.ldr .title .c { animation: none; opacity: .06; transition: opacity .8s cubic-bezier(.3, .1, .3, 1); }
-.ld-snap .title .t1 .c, .ld-sub .title .t2 .c, .ld-done .title .c, .ld-off .title .c { opacity: 1; }
-.loading .title { filter: none; }
-.ld-done .title { transition: filter 1.2s ease .4s; }
-.loading .sub, .loading .sub-acts { animation: none; opacity: 0; }
-.ld-done .sub { animation-delay: .5s; }
-.ld-done .sub-acts { animation-delay: .7s; }
-.loading .rail, .loading .live-label { opacity: 0; }
-@media (prefers-reduced-motion: reduce) {
-  .ldr .title .c { opacity: 1; transition: none; }
-  .ld-c { display: none; }
-}
 /* ?perf readout (main.js): screenshot it on a real device */
 .perf-box { position: fixed; z-index: 40; left: 10px; bottom: 10px; margin: 0; padding: 8px 10px; border-radius: 10px; background: rgba(11, 6, 9, .78); color: #f5f1f2;
   font-size: 10.5px; line-height: 1.5; letter-spacing: .02em; text-transform: none; white-space: pre; pointer-events: none; }
-/* behind the loader the poster still is held back, and through the hand-over too (it is an older cave): the world's
-   own first frame takes over from the loader, the still only shows if no frame comes (.ld-off) */
-.loading .stills, .ld-done:not(.live):not(.ld-off) .stills { opacity: 0; }
-
-/* until the world is revealed nothing invites scrolling, and scrolling is held so nothing jumps at the reveal */
-html.loading, html.loading body { overflow: hidden; }
-.loading .hint, .loading .rail, .loading .progress { opacity: 0; }
 
 /* ---- [tools] live tool moments (world/tool-embed.js): Astra's real studios take the screen at their chapters.
    The frame opens from a card on the right to the full screen with the scroll (--te 1 = card, 0 = full screen);
