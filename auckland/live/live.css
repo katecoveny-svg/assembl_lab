@@ -280,3 +280,8 @@ body:not(.list-only):not(.embed) { background: #283d47 url('/catalogue/media/auc
 @media (max-height: 565px) { .harbour-feature { display: none; } }
 
 .list-only .list-preview[hidden] { display:none; }
+
+/* The passenger shortcuts are a separate row above, not over, the fallback image. */
+body.list-only #weather { display:none; }
+@media (min-width:900px) { body.list-only .panel { top:200px; } }
+@media (max-width:899px) { body.list-only .panel { top:calc(max(12px,env(safe-area-inset-top)) + 188px); } }
