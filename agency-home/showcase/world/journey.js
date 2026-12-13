@@ -27,7 +27,7 @@ export const BEATS = [
   { id: 'inside', a: 0.69, b: 0.727, side: 'right' },
   // the aquarium (Kate's, from the lab): a longer hold close in front of the glass; on desktop the view is lifted (dy) so
   // the tank sits above the small panel, on phones the panel is compact (index.html) and the camera pans along the tank
-  { id: 'detail', a: 0.756, b: 0.83, side: 'left', dx: 0.05, dy: 0.14, py: 0.04 },   // aquarium, then the kitchen hold to 0.832
+  { id: 'detail', a: 0.756, b: 0.83, side: 'left', dx: 0.05, dy: 0.14, py: 0.04 },   // aquarium, then the kitchen hold to 0.824
   { id: 'sky', a: 0.875, b: 0.915, side: 'left' },   // out by ~0.953, before the closing question comes in
   { id: 'ask', a: 0.99, b: 2.0, side: 'center' },   // in from ~0.952: never shares the screen with the Matariki words
 ];
@@ -76,12 +76,44 @@ export const OUT_KEYS = [
   // past the aquarium framed a blank plaster wall and sat inside an armchair)
   [0.800, [-0.55, 1.58, -1.70], [1.90, 1.05, -4.70], 48, 60, [[-0.75, 1.60, -1.10], [2.10, 1.05, -4.60]]],
   [0.814, [-0.10, 1.55, -1.40], [2.30, 1.15, -4.75], 50, 60, [[-0.45, 1.58, -0.85], [2.45, 1.10, -4.60]]],
-  [0.832, [0.30, 1.52, -1.25], [2.60, 1.12, -4.65], 50, 58, [[-0.10, 1.55, -0.70], [2.70, 1.10, -4.50]]],
+  [0.824, [0.30, 1.52, -1.25], [2.60, 1.12, -4.65], 50, 58, [[-0.10, 1.55, -0.70], [2.70, 1.10, -4.50]]],
   // then on out through the room into golden light, dusk and the stars
-  [0.848, [2.4, 1.80, 10.4], [-2.5, 1.60, -2.0], 48, 62],
+  [0.857, [2.4, 1.80, 10.4], [-2.5, 1.60, -2.0], 48, 62],
   [0.868, [1.6, 3.40, 11.2], [-8.0, 3.60, 2.0], 52, 64],
   [0.895, [-1.2, 7.40, 10.2], [-8.4, 9.20, 3.3], 56, 68],
 ];
 // the flight into the cluster starts here (sky.js takes the camera from this point)
 export const FLY = { a: 0.905, b: 0.966 };
 export { ramp, sm };
+
+// Same response in the world and under an open studio, at 30, 60 or 120 Hz.
+// Cap a delayed tick so a long task cannot skip most of the remaining distance.
+export function followScroll(from, to, seconds) {
+  const next = from + (to - from) * -Math.expm1(-20 * Math.min(1 / 30, Math.max(0, seconds)));
+  return Math.abs(to - next) < 0.4 ? to : next;
+}
+
+// Three's centripetal Catmull–Rom uses a knot interval of sqrt(chord length).
+// Interpolate knot time with monotone cubic Hermite slopes. Both sides of each
+// key now have the same velocity, without moving a single point off the spline.
+export function cameraTiming(keys, property) {
+  const intervals = [], speed = [];
+  for (let i = 1; i < keys.length; i++) {
+    const d = Math.sqrt(keys[i][property].distanceTo(keys[i - 1][property]));
+    intervals.push(d);
+    speed.push(d / (keys[i].p - keys[i - 1].p));
+  }
+  const slopes = speed.map((v, i) => {
+    if (!i) return v;
+    const previous = speed[i - 1];
+    return v && previous ? 2 * v * previous / (v + previous) : 0;
+  });
+  slopes.push(0);
+  return (index) => {
+    const i = Math.floor(index), t = index - i;
+    if (i >= speed.length || !intervals[i]) return i / speed.length;
+    const a = slopes[i] / speed[i], b = slopes[i + 1] / speed[i];
+    const u = sm(t) + t * (1 - t) * ((1 - t) * a - t * b);
+    return (i + u) / speed.length;
+  };
+}

@@ -1,7 +1,7 @@
 # assembl lab UI rules
 
 One UI for the lab: the library (`/`, `/catalogue/`) now, and every tool's own chrome next. The tool-restyling job
-should match these rules exactly. Tokens and components: `lab/ui/library.css`. Behaviour: `lab/ui/library.js`.
+should match these rules exactly. Tokens and components: `lab/ui/library.css`. Catalogue behaviour: `lab/ui/library.js`. Homepage: `lab/ui/home.css` and `lab/ui/home.js`.
 Both library pages are written by `tools/catalogue/library.mjs` from `catalogue/tools.json`; never edit `index.html`
 or `catalogue/index.html` by hand. Brand source: `docs/assembl-brand-system.md` (company repo).
 
@@ -14,7 +14,7 @@ or `catalogue/index.html` by hand. Brand source: `docs/assembl-brand-system.md` 
 
 ## 2. The feature and the catalogue cards
 
-- The Lab home opens with one full-width feature and a single page heading ("The lab."). The feature uses a first-party poster immediately and may progressively enhance to the live tool scene. Always provide a direct link, an explicit pause control for motion and a functional still fallback.
+- The Lab home opens with the live Yacht studio. The second full-width view is the Auckland LiDAR flight, driven by the flight stops and a native range control. Keep the search, grid and archive in /catalogue/ behind All tools. The standalone flight keeps its own address.
 - The index is an image-led catalogue: two wider lead cards, then a three-column desktop grid, two columns on tablets and one on phones. Search and shelf results use the regular grid. The archive uses the regular grid too.
 - Art comes from the actual tools. Preserve a sharp poster and the intended point of interest. Use recorded scene motion only when it is just as clear as the still, try it on a phone, and budget your sources. Don’t use synthetic scenery to imply what a tool actually looks like.
 - Each card has a shelf label, title, one purposeful line, and up to three direct links to optional views or companion pages. Keep those secondary links distinct from the card’s main destination.
@@ -34,15 +34,12 @@ or `catalogue/index.html` by hand. Brand source: `docs/assembl-brand-system.md` 
 ## 5. Motion
 
 - Gallery motion is subtle poster depth tied to scroll. Native scroll timelines and the visible-only animation frame fallback use the same short range. The still is always a valid state; no JavaScript required.
-- One live WebGL feature is permitted. Start it only when it is in view, and pause when it is offscreen or the tab is hidden. Reduced motion or Save-Data keeps the still. Keep each gallery card free of WebGL.
+- Only one scene may draw at once. Pause the yacht before mounting the flight, then unload the flight before resuming the yacht. Use the stills for reduced motion, Save-Data or unavailable WebGL. Keep the two survey endpoints and direct links available.
 - Recorded tile loops are optional and lazy; never require one to understand the tool.
 
 ## 6. Navigation
 
-- One slim paper bar (60 px; 56 px on phones), hairline under it: wordmark `assembl.` (rose dot) + `lab`, the shelves
-  by short name, `Everything`, an outlined `assembl.co.nz ↗` pill. The shelf in view gets a rose underline.
-- Phones: wordmark and a `Shelves` button; the shelves open as a paper sheet under the bar (52 px rows). Without
-  script, the links show as a wrapped row.
+- Keep All tools visible on the homepage at phone and desktop sizes. Keep the catalogue filters linkable. Forward the old shelf hashes to that catalogue and preserve #flight and #lidar-about on the standalone flight page.
 - `Everything`: an editorial image grid (poster, title, one line, truth label, and also-inside links), with
   search and shelf chips. The archive is linked once, in small type, and lives on `/catalogue/#archive`.
 
