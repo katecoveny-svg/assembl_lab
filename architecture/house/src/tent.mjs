@@ -3,7 +3,7 @@ import {fine} from './fine.mjs'
 import {cabbageTrees,flight} from './grove.mjs'
 import {barkFramework} from './bark.mjs'
 import {hearth} from './hearth.mjs'
-import {rippleCurtains} from './loft.mjs'
+import {rippleCurtains,japandiLoft,warm} from './loft.mjs'
 import {takeoff} from './products.mjs'
 import {spanAt,pathWidth,pathLength,centreAt,leftAt,taper} from './platform.mjs'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -19,7 +19,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   const {front:f,back,deckWidth:b,loftDepth:l,loftWidth:q,heightAt}=g
   const half=w/2, radius=z=>half*taper(z,d)
   // Painted whites carry a fine tone and soft edge shading instead of flat white.
-  white=fine(white,{tone:'#efebe3'})
+  white=warm(fine(white,{tone:'#efebe3'}),0)
   const dark=finish('#181f23'),cream=fine(finish('#fffdf5'),{tone:'#f3f0e8',edge:.16,broad:.03})
   const panel=new T.MeshStandardMaterial({color:s.roof==='FlaxPod'?0x182431:0xafbec0,metalness:.32,roughness:.38,side:T.DoubleSide})
   const plaster=new T.MeshStandardMaterial({color:0xf2eee6,side:T.DoubleSide,roughness:.9})
@@ -30,7 +30,9 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     shader.fragmentShader='varying float aboveFloor;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',
       'outgoingLight *= 1. - .49*exp(-abs(aboveFloor)*3.7);\n#include <opaque_fragment>')
   }
-  fine(plaster,{broad:.04,speck:.035,edge:.06},true)
+  // A soft limewash feel: gentle cloudy tone, and the indirect fill tinted warm
+  // as if bounced off the oak and linen, so the lining no longer reads cold.
+  warm(fine(plaster,{broad:.07,speck:.03,edge:.06},true),0)
   function lining(faces){
     // Smooth only the interior lining. Each strip of the tapered roof is
     // triangulated, but there is no physical fold along those diagonals.
@@ -130,35 +132,10 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     surface([[[v,3,0],[v,3,-l],[sign*span/2,3,0]]],plaster)
     box(sign*span*.5,1.49,0,.037,2.97,.06,frame)
   }
-  const bed=Math.min(1.76,q*.86)
-  const oat=room.bone.clone(),linen=room.bone.clone()
+  const oat=room.bone.clone()
   oat.color.set(0xcaad90)
-  linen.side=T.DoubleSide
-  room.shade(0,3.003,-1.25,bed*1.4,2.74,.74)
-  box(0,3.062,-1.178,bed-.16,.124,1.86,dark)
-  room.pad(0,3.135,-1.17,bed+.045,.066,2.04,dark)
-  room.pad(0,3.213,-1.17,bed,.149,2,fabric)
-  // Tuck a curved cotton cover beneath the folded blanket at the foot.
-  for(const blanket of [false,true]){
-    const cloth=new T.PlaneGeometry(1,1,76,52),pos=cloth.attributes.position
-    for(let i=0;i<pos.count;i++){
-      const u=pos.getX(i)*2,v=pos.getY(i)+.5
-      const z=blanket?-.22-v*.58+.041*Math.sin(6*u+v):-.196-v*1.87
-      const drop=Math.max(0,Math.abs(u)-.79)/.21
-      const fold=.012*Math.sin(15*u+4*z)+.007*Math.sin(28*u-7*z)+.004*Math.cos(47*u+z*7)
-      const x=bed*.5*(u*1.18-.124*drop*drop*Math.sign(u))+.37*fold*drop
-      const y=3.323+fold-.164*drop**2-.095*(1-v)**12*(blanket?0:1)+(blanket?.038+.009*Math.cos(13*v):0)
-      pos.setXYZ(i,x,y,z)
-    }
-    cloth.computeVertexNormals()
-    const cover=blanket?room.olive.clone():linen
-    cover.side=T.DoubleSide
-    add(cloth,cover)
-  }
-  for(const sign of [-1,1]){
-    room.pillow(sign*bed*.233,3.418,-1.895,bed*.468,.39,.207,linen,.49,-.084*sign)
-    room.pillow(sign*bed*.206,3.411,-1.667,bed*.38,.282,.195,sign>0?oat:room.olive,.53,.1*sign)
-  }
+  // The loft is furnished as a calm Japandi bedroom (presentation only).
+  const loft=japandiLoft({add,room,s,finish,fine,loftDepth:l,loftWidth:q,heightAt,radius,lights:s.lights})
   rippleCurtains({add,frame,room,s,span,front:f,heightAt,radius})
   // A white winder stair divides dining / living from the service end.
   const r=.838,cz=-l-r,x0=.255
@@ -369,12 +346,11 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     add(new T.CylinderGeometry(.033,.033,.018,18),new T.MeshBasicMaterial({color:s.time==='Dusk'?0xffde9d:0x82827e}),side*q*.32,2.86,z)
   }
   const night=s.time==='Dusk'
-  const glow=new T.MeshBasicMaterial({color:0xffcf82})
-  ;[[k,1.41,counter+.434],[0,4.37,-1],[lx,.734,lz],[-.77,1.78,cz+.65]].forEach(([x,y,z],i)=>{
-    const light=new T.PointLight(0xffb672,s.lights[i]*(i===2?1.9:night?(i===1?4.5:7.3):2.5),6,1.75)
+  // The loft light now sits in the paper lantern over the bed.
+  ;[[k,1.41,counter+.434],loft.light,[lx,.734,lz],[-.77,1.78,cz+.65]].forEach(([x,y,z],i)=>{
+    const light=new T.PointLight(i===1?0xffc690:0xffb672,s.lights[i]*(i===2?1.9:night?(i===1?3.6:7.3):i===1?1.6:2.5),6,1.75)
     light.position.set(x,y,z)
     root.add(light)
-    if(s.lights[i]&&i===1)add(new T.CylinderGeometry(.088,.088,.011,28),glow,x,i===1?heightAt(z)-.23:2.86,z)
   })
   slab(0,-.83,0,84,84,finish('#38462b'))
   if(night){
