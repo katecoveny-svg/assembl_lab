@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="An illustrated descent through a temperate reef inspired by Te Hāwere-a-Maki / Goat Island.">
+<title>Below the light · assembl.</title>
+<link rel="stylesheet" href="./reef.css">
+<script src="./reef.js" defer></script>
+</head>
+<body>
+<main>
+<nav aria-label="Assembl navigation"><a class="word" href="../">assembl. <span>aquarium</span></a><a href="../">Back to the aquarium</a></nav>
+<section class="viewport" aria-label="Illustrated, interactive kelp forest">
+ <canvas id="reef" aria-hidden="true"></canvas>
+ <div class="scene-intro"><p class="meta">TE HĀWERE-A-MAKI / GOAT ISLAND INSPIRED</p><h1>Below the light.</h1><p>A temperate reef, slowly turning in the current.</p></div>
+ <p class="scene-note" id="sceneNote">Original illustration · not a dive map</p>
+ <noscript><p class="no-js">The reef needs JavaScript to respond to the current and camera controls.</p></noscript>
+</section>
+<section class="director" aria-label="Reef camera and playback">
+ <div class="controls">
+  <button type="button" id="play" aria-pressed="false">Pause drift</button>
+  <div class="shots" role="group" aria-label="Camera shot"><button type="button" data-shot="descent" aria-pressed="true">Descent</button><button type="button" data-shot="canopy" aria-pressed="false">Kelp canopy</button></div>
+  <button type="button" id="link">Copy shot link</button>
+  <p id="status" role="status"></p>
+ </div>
+ <label for="moment">Moment in the drift <output id="timestamp" for="moment">0:00</output></label>
+ <input id="moment" type="range" min="0" max="14" step="0.1" value="0">
+</section>
+<footer><p>Look for swaying amber kelp and a school of tāmure-inspired fish. This is an artistic study, not a reconstruction of the reserve or a forecast of what you’ll see.</p><a href="https://www.doc.govt.nz/goatisland">Explore the real reserve with DOC</a></footer>
+</main></body></html>
