@@ -24,8 +24,8 @@ const phoneUI = () => innerWidth <= 760;
 const LOW = QS.get('quality') === 'low' || (QS.get('quality') !== 'high' && coarse && Math.min(screen.width, screen.height) < 820);
 const hasGL = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
 const LIVE = hasGL && !reduced && !QS.has('stills');
-// the loader (index.html .ld, showcase.css): the title assembles while the world is built and every shader is compiled;
-// CSS animates it on the compositor, the script only moves it on in four coarse steps
+// the loader (index.html .ld, showcase.css): glow-worms wake and the title lights up while the world is built and every
+// shader is compiled; CSS animates it on the compositor, the script only opens its gates and moves the progress line
 if (LIVE) document.documentElement.classList.add('loading'); else document.documentElement.classList.remove('loading');
 const track = $('track');
 // longest main-thread tasks (Long Tasks API), kept for the checks: window.__showcaseLong
@@ -42,41 +42,44 @@ for (const el of document.querySelectorAll('[data-split]')) {
     [...text].forEach((ch, i) => {
       const s = document.createElement('span'); s.className = 'c'; s.textContent = ch; s.setAttribute('aria-hidden', 'true');
       s.style.setProperty('--i', i + off); s.style.setProperty('--d', (n > 1 ? i / (n - 1) - 0.5 : 0).toFixed(2));
-      // the loader: each letter is a piece that lands in one of four steps, from a scattered start
-      const k = i + off, h = Math.sin(k * 12.9898 + 4.1) * 43758.5453, f = h - Math.floor(h), g = Math.sin(k * 78.233 + 1.7) * 24634.6345;
-      s.dataset.q = String((k * 3 + (k >> 2)) % 4);
-      s.style.setProperty('--sx', ((f - 0.5) * 3.2).toFixed(2) + 'em'); s.style.setProperty('--sy', (((g - Math.floor(g)) - 0.5) * 1.8).toFixed(2) + 'em');
       el.appendChild(s);
     });
   } else {
     for (const part of text.split(/(\s+)/)) { if (!part) continue; if (/^\s+$/.test(part)) { el.appendChild(document.createTextNode(' ')); continue; } const s = document.createElement('span'); s.className = 'w'; s.textContent = part; el.appendChild(s); }
   }
 }
-// ---------------------------------------------------------------- the loader: glow pieces assembling into the title
-// Pre-blurred radial-gradient pieces drift in on CSS keyframes (transform and opacity only, so the compositor keeps them
-// moving while the main thread builds and compiles); real progress moves the title on in four steps (ld-1..ld-4).
+// ---------------------------------------------------------------- the loader: glow-worms waking, then the cave takes over
+// The points are in the page itself (index.html builds them before the first paint) and animate opacity on the
+// compositor. Group 0 wakes on a clock; groups k1..k5 wake as real loading passes GATES; the hairline is real progress.
+// At the reveal the loader stays until the world's first frame is up (.live), then lifts, so the cave's own glow-worms
+// take over from its points instead of a cut.
 const LD = (() => {
   const root = $('ld');
   if (!LIVE || !root) return { set() {}, done() {} };
-  // the glow pieces are in the page itself (index.html), so they drift from the very first paint
-  const pct = $('ld-pct'), bar = $('ld-bar');
-  let step = 0, shown = -1, t0 = performance.now();
+  const bar = $('ld-bar'), html = document.documentElement;
+  const GATES = [0.08, 0.24, 0.42, 0.6, 0.78];
+  let step = 0, gate = 0, shown = -1, t0 = performance.now();
   return {
     set(f) {
       f = clamp(f);
       const st = Math.min(4, Math.floor(f * 4 + 1e-6));
-      while (step < st) document.documentElement.classList.add('ld-' + ++step);
-      const n = Math.round(f * 100);
-      if (n !== shown) { shown = n; if (pct) pct.textContent = `assembling ${n}%`; if (bar) bar.style.transform = `scaleX(${f.toFixed(3)})`; }
+      while (step < st) html.classList.add('ld-' + ++step);   // coarse steps, kept for the capture tools
+      while (gate < GATES.length && f >= GATES[gate]) root.classList.add('k' + ++gate);
+      const n = Math.round(f * 500);
+      if (n !== shown) { shown = n; if (bar) bar.style.transform = `scaleX(${f.toFixed(3)})`; }
     },
     async done() {
       this.set(1);
-      // the four steps get at least a short beat to land, never a fixed wait (the whole loader minimum is 1.2 s)
+      // the first glow-worms get a short beat to wake, never a fixed wait (the whole loader minimum is 1.2 s)
       const left = 1200 - (performance.now() - t0);
       if (left > 0) await new Promise((r) => setTimeout(r, left));
-      document.documentElement.classList.add('ld-done');
-      document.documentElement.classList.remove('loading');
-      setTimeout(() => root.remove(), 1400);
+      html.classList.add('ld-done');
+      html.classList.remove('loading');
+      // the hand-over waits for the first frame; if none comes within 2.5 s the loader lifts anyway (the still shows)
+      const t1 = performance.now();
+      await new Promise((r) => { const w = () => (html.classList.contains('live') || performance.now() - t1 > 2500 ? r() : setTimeout(w, 60)); w(); });
+      if (!html.classList.contains('live')) html.classList.add('ld-off');
+      setTimeout(() => root.remove(), 2400);
     },
   };
 })();
@@ -240,7 +243,7 @@ if (!LIVE) stillsMode();
 else boot().catch((e) => {
   console.error('showcase: live scene failed, showing stills', e); window.__showcaseErr = String(e && e.stack || e);
   // never leave the loader up (or the title's letters hidden) over the stills
-  document.documentElement.classList.remove('live', 'loading'); document.documentElement.classList.add('ld-1', 'ld-2', 'ld-3', 'ld-4', 'ld-done');
+  document.documentElement.classList.remove('live', 'loading'); document.documentElement.classList.add('ld-1', 'ld-2', 'ld-3', 'ld-4', 'ld-done', 'ld-off');
   stillsMode();
 });
 
