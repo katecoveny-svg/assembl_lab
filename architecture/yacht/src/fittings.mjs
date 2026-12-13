@@ -26,6 +26,7 @@ export function fitOut(s,{add,soft,line,rod,chrome,ink,white,carbon,teak,stripe,
     for(const sign of [-1,1])soft(x,.637,sign*l*.285,b*.7,.176,.09,ink,.03)
     if(s.cargo.startsWith('Highfield')){
       const tube=new T.MeshStandardMaterial({color:0xced3cf,roughness:.57})
+      add(new T.SphereGeometry(.19,28,16),tube,x,1.12,1.11)
       for(const side of [-1,1]){
         const u=x+side*(b/2-.19)
         rod([u,1.01,-l/2+.19],[u,1.01,.54],.19,tube)

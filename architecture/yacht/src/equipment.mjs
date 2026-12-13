@@ -43,7 +43,9 @@ export function equipment(s,{field,action,note,update,view}){
     if(gear[key]&&v!=='None'&&rates[key]===undefined)rates[key]=Math.round(gear[key][1]*100/1.15)/100
     update({[key]:v,rates});view(pose)
   })
-  note('01   /   Swim platform')
+  const f=space(s)
+  const clearance=n=>Math.abs(n)+' mm '+(n<0?'short':'spare')
+  note(s.cargo==='Clear'?'01   /   Swim platform':'Across '+clearance(f.side)+' · Depth '+clearance(f.end)+' after buffers')
   select('cargo','Load',['Clear',...Object.keys(craft),'Custom envelope'],'Platform')
   if(s.cargo==='Custom envelope'){
     field('customLength','Overall length · m',[1,5,.01])
@@ -51,12 +53,9 @@ export function equipment(s,{field,action,note,update,view}){
   }
   field('extension','Add platform depth · m',[0,.9,.01])
   field('margin','Buffer per edge · mm',[0,250,5])
-  const f=space(s)
   note('Central rectangle '+f.across.toFixed(3)+' × '+f.depth.toFixed(2)+' m between steps and transom.')
   if(s.cargo!=='Clear'){
     note((f.ok?'Within rectangle':'Overhang or buffer conflict')+' · '+f.length+' × '+f.beam+' m')
-    const value=n=>Math.abs(n)+' mm '+(n<0?'short':'spare')
-    note('Across '+value(f.side)+' · fore to aft '+value(f.end)+' after buffers.')
     if(craft[s.cargo])link('Manufacturer dimensions',craft[s.cargo][2])
     action('Look straight down',()=>view('Platform'))
   }
