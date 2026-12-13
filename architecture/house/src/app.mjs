@@ -42,7 +42,11 @@ function panel(tab,s,{field,action,note,update,view}){
     field('length','Length · m',[7,13,.1])
     field('height',tent(s)?'Ridge · m':'Wall · m',tent(s)?[7,10,.1]:[2.7,4,.05])
     field('deck','Deck depth · m',[1,6,.1])
-    if(tent(s))note('Approximate layout from photographs. Deck depth excludes the 1.68 m approach.')
+    if(tent(s)){
+      note('Approximate deck and approach. The garden walk and raised fire deck beyond the entry spur are excluded from pricing.')
+      action('Raised fire deck',()=>{update({time:'Dusk',outdoor:'On'});view('Fire deck')})
+    }
+    if(!coastal(s))action('Evening arrival',()=>{update({time:'Dusk',lights:presets.Dinner,cove:.72,uplights:.48,outdoor:'On'});view('Grove')})
     field('wind','Wind',['Still','Breeze','Gusts'])
     if(coastal(s)){
       if(!s.summer){
@@ -60,6 +64,7 @@ function panel(tab,s,{field,action,note,update,view}){
     if(tent(s))note('Layout inferred from photographs and sections. Room and furniture dimensions are illustrative.')
     note('Illustrative dimensions. The schedule measures the complete shell even in cutaway.')
   }else if(tab==='Light'){
+    if(!coastal(s))field('outdoor','Garden lighting',['On','Off'])
     field('time','Sky',['Daylight','Golden hour','Dusk'])
     if(!tent(s)){
       field('pendant','Island pendant',['Linear',...Object.keys(pendants)],value=>update(choose(s,'pendant',value)))
@@ -112,7 +117,7 @@ if(summer&&query.get('view')?.toLowerCase()==='citrus'){
   history.replaceState(history.state,'',location.pathname+'?'+query+location.hash)
 }
 const availableViews=summer?['Terrace','Joinery',...views]:views
-const selected=availableViews.find(name=>name.toLowerCase()===query.get('view')?.toLowerCase())
+const selected=query.get('view')==='fire'&&!summer?'Fire deck':availableViews.find(name=>name.toLowerCase()===query.get('view')?.toLowerCase())
 const order=selected?[selected,...availableViews.filter(name=>name!==selected)]:availableViews
 if(summer){
   document.title='Kiwi Summer · Coastal House · assembl'
@@ -124,7 +129,7 @@ function opening(){
   if(query.get('house')==='coastal')Object.assign(state,house('Coastal house'),{cladding:'Charred timber',stone:'Travertine'})
   if(query.get('house')==='pavilion')Object.assign(state,house('Waiheke Pavilion'),{stone:'Travertine'})
   if(summer)Object.assign(state,house('Coastal house'),{summer:true,cladding:'Charred timber',stone:'Travertine',terrace:'Clear',time:'Golden hour',grillLid:'Closed',louvres:'Half shade',outdoorTimber:'Smoked',cove:.38,uplights:.35})
-  if(query.get('time')==='dusk')state.time='Dusk'
+  if(query.get('time')==='dusk')Object.assign(state,{time:'Dusk',cove:.72,uplights:.48})
   if(query.get('study')==='lighting')Object.assign(state,{time:'Dusk',lights:presets.Dinner,cove:.72,uplights:.42})
   return productLink(state,query)
 }
@@ -133,7 +138,7 @@ if(summer){
   const {loadFruit}=await import('./summer-food.mjs')
   await Promise.race([Promise.allSettled([warmLight(),loadFruit()]),new Promise(resolve=>setTimeout(resolve,3500))])
 }
-await run({initial:opening,draw:createHouse(),panel,views:order,measures,cta:summer?'Configure terrace':'Edit house',tabs:summer?['Summer','House','Finishes','Light','Site','Specify','Costs']:incomingSite.point?['Site','House','Finishes','Specify','Light','Costs']:query.get('study')==='lighting'?['Light','Specify','House','Finishes','Site','Costs']:query.has('pendant')||query.has('mixer')||query.has('board')?['Specify','House','Finishes','Light','Site','Costs']:['House','Finishes','Specify','Light','Site','Costs']})
+await run({credit:s=>tent(s)?'Tent House · Design by Chris Tate · Approximate reconstruction':s.type+' · Concept in 3D',initial:opening,draw:createHouse(),panel,views:order,measures,cta:summer?'Configure terrace':'Edit house',tabs:summer?['Summer','House','Finishes','Light','Site','Specify','Costs']:incomingSite.point?['Site','House','Finishes','Specify','Light','Costs']:query.get('study')==='lighting'?['Light','Specify','House','Finishes','Site','Costs']:query.has('pendant')||query.has('mixer')||query.has('board')?['Specify','House','Finishes','Light','Site','Costs']:['House','Finishes','Specify','Light','Site','Costs']})
 
 if(summer&&document.getElementById('toggle').disabled)mountSummerFallback(opening().time)
 if(summer&&!document.getElementById('toggle').disabled){

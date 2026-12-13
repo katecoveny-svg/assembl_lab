@@ -147,7 +147,7 @@ export function siteView({onParcel,point,angle=0,offset:initialOffset}={}){
         trace(buildings,'#baced3','#698083')
         ctx.restore()
       }
-      if(overlay)proposed.forEach((path,i)=>trace([path],['#20292c','#bfb5a5','#65aab8'][i],'#20292c'))
+      if(overlay)proposed.forEach((path,i)=>trace([path],['#20292c','#bfb5a5','#65aab8','#b07143'][i],'#20292c'))
       ctx.restore()
       ctx.fillStyle='#20292c'
       ctx.font='24px sans-serif'
@@ -157,7 +157,7 @@ export function siteView({onParcel,point,angle=0,offset:initialOffset}={}){
       ctx.fillText(bar+' m',33+bar*scale,578)
     }
     draw()
-    make('p','Grid north up · blue-grey shows available mapped buildings within the parcel. Dark shapes show the proposed house, deck'+(shapes.length===3?' and pool':'')+'. Move the house centre from the selected point. This is an illustrative placement only.')
+    make('p','Grid north up · blue-grey shows available mapped buildings within the parcel. Dark shapes show the proposed house, deck'+(shapes.length===3?' and pool':shapes.length===4?', walkway and raised fire deck':'')+'. Move the house centre from the selected point. This is an illustrative placement only.')
     for(const [i,name] of ['East · m','North · m','Clockwise · °'].entries()){
       const field=make('input','',make('label',name))
       field.type='number'

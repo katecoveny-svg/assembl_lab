@@ -1,5 +1,5 @@
 import {takeoff} from './products.mjs'
-import {spanAt,pathWidth,pathLength} from './platform.mjs'
+import {spanAt,pathWidth,pathLength,centreAt,leftAt,taper} from './platform.mjs'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {kawakawa} from '../../../shared/garden/understory.mjs'
 import * as T from 'three'
@@ -11,9 +11,9 @@ import {treeFerns} from '../../../shared/garden/fern.mjs'
 export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell,oak,fabric,g,room,planting}){
   const {width:w,length:d,height:h,projection:p,deck}=s
   const {front:f,back,deckWidth:b,loftDepth:l,loftWidth:q,heightAt}=g
-  const half=w/2
+  const half=w/2, radius=z=>half*taper(z,d)
   const dark=finish('#181f23'),cream=finish('#fffdf5')
-  const panel=new T.MeshStandardMaterial({color:s.roof==='FlaxPod'?0x374249:0xafbec0,metalness:.32,roughness:.38,side:T.DoubleSide})
+  const panel=new T.MeshStandardMaterial({color:s.roof==='FlaxPod'?0x182431:0xafbec0,metalness:.32,roughness:.38,side:T.DoubleSide})
   const plaster=new T.MeshStandardMaterial({color:0xfffcf6,side:T.DoubleSide,roughness:.89})
   // Soften the junction of the interior lining and the deck-level floor.
   plaster.onBeforeCompile=shader=>{
@@ -50,7 +50,8 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     return new T.ShapeGeometry(new T.Shape([[-half,0],[half,0],[0,y]].map(v=>new T.Vector2(...v))))
   }
   room.floor(w,d)
-  add(triangle(back),shell,0,0,-d).material.side=T.DoubleSide
+  add(triangle(back),shell,0,0,-d).scale.x=taper(-d,d)
+  shell.side=T.DoubleSide
   for(const sign of [-1,1]){
     const e=half*sign
     if(sign<0||!s.cut){
@@ -59,11 +60,11 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
       lining(outside)
       surface([[[e,0,0],[0,h,p],[0,h-.114,p]],[[e,0,0],[0,h-.114,p],[e,-.114,0]]],panel)
       rod([e,0,0],[0,h,p],.046,panel)
-      rod([e,0,-d],[e,0,0],.047,panel)
+      rod([e*taper(-d,d),0,-d],[e,0,0],.047,panel)
       const count=Math.ceil(d/.265)
       for(let j=0;j<=count;j++){
         const z=-d*j/count
-        rod([e,0,z],[0,heightAt(z),z],.019,panel)
+        rod([e*taper(z,d),0,z],[0,heightAt(z),z],.019,panel)
       }
       // The seams terminate on the diagonal barge, following the rake.
       for(let j=1;j<9;j++){
@@ -72,16 +73,26 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
       }
     }
     rod([e,0,0],[0,f,0],.048,frame)
-    const edge=(z,y)=>[sign*(spanAt(b,deck,z)/2-.04),y,z]
-    const count=Math.ceil(Math.hypot(deck,(b-pathWidth)/2)/.105)
-    for(let i=0;i<=count;i++){
-      const z=deck*i/count
-      box(...edge(z,.46),.032,.92,.032,dark)
-    }
-    for(const y of [.12,.92])rod(edge(0,y),edge(deck,y),.025,dark)
-    rod(edge(0,-.115),edge(deck,-.115),.085,dark)
-    rod(edge(deck,-.115),edge(deck+pathLength,-.115),.075,dark)
-    for(const z of [.12,deck*.5,deck,deck+pathLength-.12])box(...edge(z,-.45),.122,.79,.122,dark)
+    const edge=(z,y)=>[centreAt(b,deck,z)+sign*spanAt(b,deck,z)/2,y,z]
+    const entry=sign<0?pathWidth(deck):0
+    const count=Math.ceil(Math.hypot(deck-entry,edge(entry,0)[0]-edge(deck,0)[0])/.105)
+    const blade=new T.Shape()
+    blade.moveTo(-.038,0);blade.lineTo(.038,0);blade.lineTo(.038,.88)
+    blade.bezierCurveTo(.038,.921,.009,.949,0,.979)
+    blade.bezierCurveTo(-.009,.949,-.038,.921,-.038,.88)
+    blade.closePath()
+    const picket=new T.ExtrudeGeometry(blade,{depth:.019,bevelEnabled:false,curveSegments:4})
+    const yaw=-Math.atan2(deck-entry,edge(deck,0)[0]-edge(entry,0)[0])
+    for(let i=0;i<count;i++)add(picket,dark,...edge(entry+(deck-entry)*i/count,0)).rotation.y=yaw
+    for(const y of [.12,.812])rod(edge(entry,y),edge(deck,y),.025,dark)
+    rod(edge(0,-.115),edge(deck,-.115),.082,dark)
+    for(const z of [.12,deck*.5])box(...edge(z,-.45),.122,.79,.122,dark)
+    const z=sign<0?0:pathWidth(deck),x=leftAt(b,deck,z)
+    rod([x,-.115,z],[x-pathLength,-.115,z],.065,dark)
+    box(x-pathLength,-.45,z,.122,.79,.122,dark)
+  }
+  for(const [y,depth] of [[.46,.92],[-.45,.79]]){
+    box(centreAt(b,deck,deck),y,deck,.072,depth,.072,dark)
   }
   rod([0,back,-d],[0,h,p],.065,panel)
   if(!s.cut){
@@ -155,11 +166,11 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   const graphite=finish('#141519')
   const counter=cz-1.78
   const zEnd=counter-1.45
-  const run=Math.min(2.35,Math.max(1.12,half*(1-1.09/heightAt(counter-.34))+.38)),k=run*.5-.46
-  const core=Math.max(.18,heightAt(zEnd-.44)-.14),edge=y=>half*(1-y/core)
+  const run=Math.min(2.35,Math.max(1.12,radius(counter-.34)*(1-1.09/heightAt(counter-.34))+.38)),k=run*.5-.46
+  const core=Math.max(.18,heightAt(zEnd-.44)-.14),edge=y=>radius(zEnd-.44)*(1-y/core)
   const A=-.257
-  const top=Math.min(2.44,core*(1-.38/half))
-  const body=new T.Shape([[A,0],[half,0],[edge(top),top],[A,top]].map(v=>new T.Vector2(...v)))
+  const top=Math.min(2.44,core*(1-.38/radius(zEnd-.44)))
+  const body=new T.Shape([[A,0],[edge(0),0],[edge(top),top],[A,top]].map(v=>new T.Vector2(...v)))
   add(new T.ExtrudeGeometry(body,{depth:.43,bevelEnabled:false}),black,0,0,zEnd-.44)
   box(A-.027,top/2,zEnd-.31,.061,top,.66,black)
   const fridge=Math.min(.822,edge(top*.69)-A-.06)
@@ -174,12 +185,12 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   const hob=k+run*.179
   box(hob,.924,counter,.532,.012,.407,graphite)
   for(const sign of [-1,1])add(new T.TorusGeometry(.096,.002,6,48),black,hob+.125*sign,.932,counter).rotation.x=Math.PI/2
-  const hoodBase=Math.min(1.79,heightAt(counter-.26)*(1-(hob+.29)/half)-.285)
+  const hoodBase=Math.min(1.79,heightAt(counter-.26)*(1-(hob+.29)/radius(counter-.26))-.285)
   if(hoodBase>1.39){
     // Trim the extractor to the sloping lining on all four corners.
     const hood=new T.BoxGeometry(.59,1,.471),pos=hood.attributes.position
     for(let i=0;i<pos.count;i++){
-      const level=heightAt(counter+pos.getZ(i))*(1-(hob+pos.getX(i))/half)-.112
+      const level=heightAt(counter+pos.getZ(i))*(1-(hob+pos.getX(i))/radius(counter+pos.getZ(i)))-.112
       pos.setY(i,pos.getY(i)>0?level:hoodBase)
     }
     hood.computeVertexNormals()
@@ -190,7 +201,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   }
   const lightwell=new T.MeshBasicMaterial({color:s.time==='Dusk'?0x617891:0xf2faff,side:T.DoubleSide})
   function slot(sign,z0,z1,low,high){
-    const a=(z,t)=>[sign*half*(1-t),heightAt(z)*t-.132,z]
+    const a=(z,t)=>[sign*radius(z)*(1-t),heightAt(z)*t-.132,z]
     const A=a(z0,low),B=a(z1,low),C=a(z1,high),D=a(z0,high)
     surface([[A,B,C],[C,D,A]],lightwell)
     for(const [m,n] of [[A,B],[B,C],[C,D],[D,A]])rod(m,n,.019,cream)
@@ -214,7 +225,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     for(let j=-5;j<=5;j++)rod([x+j*.034,.637,z-.177],[x+j*.034,.637,z+.177],.007,graphite)
   }
   // Preserve the sightline along the low side of the wedge.
-  add(triangle(heightAt(-d*.84)-.14),white,0,0,-d*.84)
+  add(triangle(heightAt(-d*.84)-.14),white,0,0,-d*.84).scale.x=taper(-d*.84,d)
   const living=Math.min(2.19,w*.276),seat=1.92
   const sofa=room.ink.clone()
   sofa.color.set(s.fabric==='Sage linen'?0x738572:0x443c38)
@@ -277,23 +288,25 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   // Mitre each course against both raking edges. Batch the boards in one draw.
   const stock=takeoff(s,b)
   const depth=stock?.item.thickness??.046
-  const wood=finish(stock?.item.colour??'#b9aa94',true)
+  const wood=finish(stock?.item.colour??'#a9a69f',true)
   const courses=stock?.runs??[]
   if(!stock){
-    for(const [start,length] of [[0,deck],[deck,pathLength]]){
+    for(const [start,length,path] of [[0,deck,false],[0,pathWidth(deck),true]]){
       const count=Math.ceil(length/.119)
-      for(let i=0;i<count;i++)courses.push({z:start+i*length/count,end:start+(i+1)*length/count-.005,lengths:1})
+      for(let i=0;i<count;i++)courses.push({path,z:start+i*length/count,end:start+(i+1)*length/count-.005,lengths:1})
     }
   }
   const planks=[]
-  for(const {z,end,lengths} of courses){
+  for(const {z,end,lengths,path} of courses){
     for(let j=0;j<lengths;j++){
       const board=new T.BoxGeometry()
       const {position,uv}=board.attributes
       for(let i=0;i<position.count;i++){
         const right=position.getX(i)>0
         const along=position.getZ(i)>0?end:z
-        const x=((j+Number(right))/lengths-.5)*spanAt(b,deck,along)+(right?-.001:.001)
+        const span=path?pathLength:spanAt(b,deck,along)
+        const origin=leftAt(b,deck,along)-(path?pathLength:0)
+        const x=origin+(j+Number(right))/lengths*span+(right?-1:1)*Math.min(.001,span*.2)
         position.setXYZ(i,x,(position.getY(i)-.5)*depth-.006,along)
         uv.setXY(i,x*.49+z*3.7,along*1.4+j*.43)
       }
@@ -314,16 +327,20 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     chair.closePath()
     const geo=new T.ExtrudeGeometry(chair,{depth:.646,curveSegments:34,bevelSegments:5,bevelSize:.018,bevelThickness:.02})
     for(const x of [-.48,.48]){
-      add(geo,cream,x+.31,.01,deck*.32).rotation.y=-Math.PI/2
-      room.shade(x,-.006,deck*.32,1.19,1.91,.61)
+      add(geo,cream,x+.31+centreAt(b,deck,deck*.32),.01,deck*.32).rotation.y=-Math.PI/2
+      room.shade(x+centreAt(b,deck,deck*.32),-.006,deck*.32,1.19,1.91,.61)
     }
   }
   // Fine adjustable black café seats beside the edge of the deck.
-  if(deck>3.8)for(const z of [.46,1.09]){
-    const x=spanAt(b,deck,z+.23)/2-.44
+  if(deck>2.65)for(const z of [.46,1.09]){
+    const x=centreAt(b,deck,z+.23)+spanAt(b,deck,z+.23)/2-.44
     add(new T.CylinderGeometry(.218,.208,.026,56),dark,x,.453,z)
     for(const a of [-1,1])for(const c of [-1,1])rod([x+a*.165,.009,z+c*.171],[x+a*.139,.45,z+c*.141],.013,dark)
     room.line([[x-.14,.47,z-.167],[x-.139,.656,z-.205],[x+.149,.762,z-.198],[x+.228,.802,z],[x+.149,.762,z+.198],[x-.139,.656,z+.205],[x-.14,.47,z+.167]],.019,dark)
+  }
+  for(const side of [-1,1])for(const z of [-.49,-l+.52]){
+    box(side*q*.32,2.875,z,.123,.019,.123,dark)
+    add(new T.CylinderGeometry(.033,.033,.018,18),new T.MeshBasicMaterial({color:s.time==='Dusk'?0xffde9d:0x82827e}),side*q*.32,2.86,z)
   }
   const night=s.time==='Dusk'
   const glow=new T.MeshBasicMaterial({color:0xffcf82})
@@ -339,6 +356,61 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     wash.position.set(1.4,2,1.6)
     root.add(wash)
   }
+  // A side boardwalk leads up to the separate fire deck seen in the garden photographs.
+  const fireX=-b/2-pathLength+.57,fireZ=-6.54
+  const iron=finish('#302926'),silver=finish('#99968d',true)
+  const lit=night&&s.outdoor!=='Off'
+  const amber=new T.MeshBasicMaterial({color:lit?0xffc576:0x776954})
+  const planksOutside=[]
+  function plank(x,y,z,width,depth){
+    planksOutside.push(new T.BoxGeometry(width,.047,depth).translate(x,y-.024,z))
+  }
+  for(let j=0;j<39;j++)plank(fireX,.1*Math.floor(j/10),-(j+.5)*.12,1.11,.116)
+  for(const side of [-1,1]){
+    const x=fireX+side*.468
+    for(let j=0;j<4;j++){
+      box(x,j*.1-.118,-.6-j*1.2,.083,.178,1.19,dark)
+      box(x,j*.05-.443,-.6-j*1.2,.1,.74+j*.1,.1,dark)
+      box(x,j*.1+.036,-.6-j*1.2,.071,.07,.071,iron)
+      box(x,j*.1+.08,-.6-j*1.2,.063,.018,.063,amber)
+    }
+    for(const z of [-1.7,0,1.7])box(fireX+side*1.68,-.25,fireZ+z,.155,1.06,.155,dark)
+    for(let i=0;i<4;i++)box(fireX,.22-.124*i,fireZ+side*1.86,3.87,.116,.048,silver)
+  }
+  for(let i=0;i<31;i++)plank(fireX,.3,fireZ+(i-15)*.12,3.86,.116)
+  add(mergeGeometries(planksOutside),silver)
+  for(const geo of planksOutside)geo.dispose()
+  for(let i=-3;i<=3;i++)box(fireX+i*.53,.157,fireZ,.104,.19,3.69,dark)
+  add(new T.CylinderGeometry(.84,.85,.052,56),stone,fireX,.33,fireZ)
+  add(new T.CylinderGeometry(.22,.295,.15,48),iron,fireX,.426,fireZ)
+  add(new T.LatheGeometry([[0,0],[.22,0],[.475,.113],[.61,.24],[.605,.267],[.57,.245],[.45,.16],[.21,.07],[0,.07]].map(v=>new T.Vector2(...v)),64),iron,fireX,.49,fireZ)
+  for(let i=-1;i<=1;i++)rod([fireX-.35,.66,fireZ+i*.125],[fireX+.36,.67,fireZ+i*.125],.071,dark)
+  for(const side of [-1,1]){
+    for(let i=-2;i<=2;i++)box(fireX+side*1.43+i*.081,.724,fireZ,.076,.065,1.6,wood)
+    for(const z of [-.56,.56])box(fireX+side*1.43,.504,fireZ+z,.38,.41,.078,dark)
+  }
+  let fire
+  if(lit){
+    const ember=new T.PointLight(0xff872d,5.2,4.5,1.72)
+    ember.position.set(fireX,1.13,fireZ)
+    root.add(ember)
+    for(const z of [-.51,-3.23])root.add(new T.PointLight(0xffb766,1.68,3.82,1.72).translateX(fireX+.36).translateY(.62).translateZ(z))
+    const flames=[]
+    const flame=new T.MeshBasicMaterial({color:0xffa047,transparent:true,opacity:.63,depthWrite:false,blending:T.AdditiveBlending})
+    for(let i=0;i<13;i++){
+      const geo=new T.LatheGeometry([[0,0],[.071,.04],[.083,.117],[.048,.21],[.032,.27],[0,.42]].map(v=>new T.Vector2(...v)),10)
+      const pos=geo.attributes.position
+      for(let k=0;k<pos.count;k++)pos.setX(k,pos.getX(k)+.072*Math.sin(pos.getY(k)*13+i)*pos.getY(k)*2)
+      const m=add(geo,flame,fireX+.28*Math.cos(i*2.4)*Math.sqrt(i/13),.697,fireZ+.2*Math.sin(i*2.4))
+      m.castShadow=false
+      flames.push(m)
+    }
+    fire=t=>{
+      ember.intensity=5.6+.68*Math.sin(11*t)+.38*Math.sin(17*t)
+      flames.forEach((m,i)=>{m.scale.y=.79+.32*Math.sin(t*6+i)+.18*Math.sin(13*t+i*1.7);m.rotation.z=.17*Math.sin(t*4+i)})
+    }
+  }
+  const clear=([x,,z])=>!(Math.abs(x-fireX)<1.16&&z<1.52&&z>-4.69)&&!(Math.abs(x-fireX)<2.4&&Math.abs(z-fireZ)<2.42)
   const belt=[],ferns=[]
   const flax=plant('Harakeke',44,6,5)
   const sedge=plant('Carex testacea',55,5,5)
@@ -351,7 +423,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
       tuft.position.set(sign*(b/2+1.45+.34*Math.cos(j*4.5)),-.76,z)
       tuft.rotation.y=j*1.74
       tuft.scale.setScalar(.88+.31*Math.cos(j*1.25))
-      root.add(tuft)
+      if(clear(tuft.position.toArray()))root.add(tuft)
       if(j%3===0)ferns.push([x+sign*.16,-.75,z,.55+.32*wave,1.21+.41*wave])
       if((sign>0||z<-9)&&j%2===0)belt.push([x+sign*3.2,-.79,z,2.97,4.3+1.76*Math.cos(j)])
       if(j%2===1&&(sign>0||z<4))belt.push([x+sign*4.4,-.79,z,1.82,1.61])
@@ -361,7 +433,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
       tuft.position.set(sign*(b*.5+.64+.18*Math.sin(j*4)),-.77,deck+.5-j*.64)
       tuft.scale.setScalar(.95+.41*Math.cos(j*5.31))
       tuft.rotation.y=j
-      root.add(tuft)
+      if(clear(tuft.position.toArray()))root.add(tuft)
     }
     ferns.push([sign*(b/2+1.9),-.76,deck*.37,sign<0?4.89:3.72,2.62],[sign*(b/2+1.37),-.78,sign<0?-d-1.41:-5.2,4.96,3.05])
   }
@@ -374,7 +446,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     sprig.position.set(i*.64,-.79,deck+.55+.31*Math.sin(i))
     sprig.rotation.y=i*2.4
     sprig.scale.setScalar(.44+.24*Math.cos(i*1.5))
-    root.add(sprig)
+    if(clear(sprig.position.toArray()))root.add(sprig)
   }
   for(let i=-5;i<=5;i++){
     const x=i*.84+.26*Math.cos(i*2.6)
@@ -413,20 +485,25 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   belt.push([half+2.12,-.78,deck+1.41,3.41,5.36])
   for(let i=-3;i<=3;i++)belt.push([2.92*i,-.79,deck+20.4,2.9,2.79+Math.sin(i*4)])
   planting(root,s,()=>{
-    kawakawa(add,understory)
+    kawakawa(add,understory.filter(clear))
     // Layer the banks along the taper while keeping the approach clear.
     for(const side of [-1,1])for(let i=1;i<9;i++){
       const z=deck*i/9
-      const x=side*(spanAt(b,deck,z)/2+.68+.21*Math.sin(i*3.7))
+      const x=centreAt(b,deck,z)+side*(spanAt(b,deck,z)/2+.68+.21*Math.sin(i*3.7))
       belt.push([x,-.8,z,.64,.53+.18*Math.cos(i*2.3)])
       if(i%3===0)ferns.push([x,-.77,z,.18,.64])
     }
-    woodland(add,belt)
-    treeFerns(add,ferns)
+    woodland(add,belt.filter(clear))
+    for(const side of [-1,1]){
+      ferns.push([fireX+side*2.55,-.77,fireZ-.66,4.2+side*.72,2.13])
+      ferns.push([fireX+side*1.54,-.77,-2.31+side*.72,3.17+side*.47,1.74])
+    }
+    treeFerns(add,ferns.filter(clear))
   })
-  return {positions(label,aspect){
+  return {fire,positions(label,aspect){
+    if(label==='Fire deck')return [[fireX+.22,1.74,fireZ+3.33],[fireX,.85,fireZ-.18],aspect<1?84:58]
     const phone=aspect<1
-    if(label==='Plan')return [[0,Math.max(d+deck+pathLength,w/aspect)*1.19,(deck+pathLength-d)/2+.01],[0,0,(deck+pathLength-d)/2],54]
+    if(label==='Plan')return [[0,Math.max(d+deck,(b+2*pathLength)/aspect)*1.19,(deck-d)/2+.01],[0,0,(deck-d)/2],54]
     if(label==='Outlook')return [[-.759,1.37,cz-.76],[.19,1.38,-.35],phone?92:79]
     if(label==='Living')return [[-.675,1.24,-.149],[living-.45,.63,-1.585],phone?89:64]
     if(label==='Inside')return [[-.696,1.26,-.18],[-.013,1.267,cz],phone?94:77]

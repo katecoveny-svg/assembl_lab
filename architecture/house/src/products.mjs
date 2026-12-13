@@ -1,4 +1,4 @@
-import {pathLength,spanAt} from './platform.mjs'
+import {pathLength,pathWidth,spanAt} from './platform.mjs'
 // Supplier snapshots, NZ retail including GST. Independent examples.
 // These are never refreshed silently. Keep the supplier, code and price basis together.
 const decking='https://www.mitre10.co.nz/shop/building-hardware/timber/decking-timber/composite-decking/composite-decking/c/RC64300'
@@ -33,17 +33,17 @@ export function takeoff(s,width,choice=s.board){
   const pieces=Math.ceil(width/item.length-1e-9)
   if(s.type==='Waiheke Tent House'){
     const runs=[]
-    function courses(start,depth){
+    function courses(start,depth,path=false){
       const pitch=item.width+gap
       for(let i=0;i<Math.ceil(depth/pitch-1e-9);i++){
         const z=start+i*pitch
         const end=Math.min(z+item.width,start+depth)
-        const lengths=Math.ceil(spanAt(width,s.deck,z)/item.length-1e-9)
-        runs.push({z,end,lengths})
+        const lengths=Math.max(1,Math.ceil((path?pathLength:spanAt(width,s.deck,z))/item.length-1e-9))
+        runs.push({z,end,lengths,path})
       }
     }
     courses(0,s.deck)
-    courses(s.deck,pathLength)
+    courses(0,pathWidth(s.deck),true)
     const count=runs.reduce((sum,row)=>sum+row.lengths,0)
     return {item,runs,rows:runs.length,gap,count,order:Math.ceil(count*(100+s.extra)/100)}
   }

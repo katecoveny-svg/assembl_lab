@@ -208,6 +208,7 @@ export async function run(design){
     compareOptions(state,saved,design.measures,tools,save)
   }
   function refresh(){
+    if(design.credit)status.textContent=design.credit(state)
     el('undo').disabled=!history.length
     el('redo').disabled=!future.length
     tools.replaceChildren()
@@ -221,6 +222,12 @@ export async function run(design){
   }catch(error){
     console.error(error)
     status.textContent='3D unavailable. Check WebGL 2 and reload.'
+    if(design.credit&&state.type==='Waiheke Tent House'){
+      const link=document.createElement('a')
+      link.href='./site.html'+location.hash
+      link.textContent=' Open Tent House site plan · Design by Chris Tate ↗'
+      status.append(link)
+    }
     return
   }
   canvas.style.visibility='visible'
