@@ -103,12 +103,10 @@
     "deck",
     "fence"
    ],
-   "poster": "/catalogue/media/courtyard.webp",
-   "poster_w": 1820,
-   "poster_h": 787,
-   "fullWidthSource": true,
-   "widths": [480, 960, 1820],
-   "alt": "Pool view from the configurator, with a timber deck and planted border"
+   "poster": "/catalogue/media/swim-studio.jpg",
+   "poster_w": 1560,
+   "poster_h": 800,
+   "alt": "Pool configurator in the browser"
   },
   {
    "slug": "interior-lighting",
@@ -334,13 +332,20 @@
     "harbour",
     "LINZ"
    ],
-   "poster": "/catalogue/media/harbour.webp",
-   "poster_w": 1440,
-   "poster_h": 810,
-   "fullWidthSource": true,
-   "widths": [480, 960, 1440],
-   "pwidths": [650],
-   "alt": "Illustration of a Waitematā bay at low tide with a graduated tide board beside the jetty"
+   "poster": "/catalogue/media/waitemata-tides.webp",
+   "poster_w": 2880,
+   "poster_h": 1800,
+   "widths": [
+    480,
+    1280,
+    1920,
+    2880
+   ],
+   "pwidths": [
+    780,
+    1170
+   ],
+   "alt": "Waitematā tides, captured from the tool in a browser"
   },
   {
    "slug": "ruaumoko",
