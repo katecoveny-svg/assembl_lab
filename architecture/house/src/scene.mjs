@@ -1,7 +1,7 @@
 import {coastalKitchen} from './coastal-kitchen.mjs'
 import {surfaces} from './coastal-surfaces.mjs'
 import {terraceLight,weatheredDeck,groundTerrace,drapes} from './summer-light.mjs'
-import {breeze} from './breeze.mjs?v=house05-canopy'
+import {breeze} from './breeze.mjs?v=tent06'
 import {drawBoards} from './decking.mjs'
 import {coastal} from './model.mjs'
 import {coastalFront} from './coastal.mjs'
@@ -9,8 +9,8 @@ import {summerTerrace,summerFits} from './summer.mjs?v=summer03'
 import {kawakawa} from '../../../shared/garden/understory.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
 import {interior} from './interior.mjs?v=house04'
-import {drawTent} from './tent.mjs'
-import {summerWoodland,guardTerrace,underTrees} from './summer-wood.mjs?v=house05-canopy'
+import {drawTent} from './tent.mjs?v=tent06'
+import {summerWoodland,guardTerrace,underTrees} from './summer-wood.mjs?v=tent06'
 import {woodland} from '../../../shared/garden/woodland.mjs'
 import * as T from 'three'
 import {plant} from '../../../shared/garden/plants.mjs'
@@ -43,7 +43,7 @@ export function createHouse(){
     const classify=build()
     const nodes=root.children.slice(start)
     for(const node of nodes)node.userData.retain=true
-    grove={key,nodes,classify,sway:breeze(nodes)}
+    grove={key,nodes,classify,sway:breeze(nodes,tent(s))}
   }
   return function draw(s,kit){
     const result=build(s,kit)
@@ -110,11 +110,29 @@ export function createHouse(){
       ambient.intensity=.91
     }
     scene.fog.color.set(day?0xb8dded:evening?0xf1c4ab:0x394a66)
+    const twilight=a&&!day&&!evening
+    if(a){
+      scene.fog.density=twilight?.019:.016
+      if(twilight){
+        scene.fog.color.set(0x46566b)
+        sun.position.set(-8,6,4)
+        sun.color.set(0x9abefc)
+        sun.intensity=1.15
+        ambient.intensity=.48
+      }
+    }
     sky.material.onBeforeCompile=shader=>{
       shader.fragmentShader=shader.fragmentShader.replace('#include <colorspace_fragment>',
+        twilight?`
+        float altitude=smoothstep(-.04,.48,n.y);
+        float lightBand=exp(-8.*abs(n.y-.062))*(.5-.5*n.x);
+        vec3 dusk=mix(vec3(.38,.28,.30),vec3(.012,.036,.099),altitude);
+        gl_FragColor.rgb=dusk*(.58+.64*gl_FragColor.b)+lightBand*vec3(.42,.136,.05)
+          +smoothstep(.45,.8,cover)*vec3(.062,.041,.04);
+        #include <colorspace_fragment>`:
         'gl_FragColor.rgb *= '+(day?'vec3(1.)':evening?(summer?'vec3(1.,.78,.63)':'vec3(1.,.62,.43)'):'vec3(.056,.088,.18)')+';\n#include <colorspace_fragment>')
     }
-    sky.material.customProgramCacheKey=()=>s.time+(summer?':summer':'')
+    sky.material.customProgramCacheKey=()=>s.time+(summer?':summer':a?':tent':'')
     sky.material.needsUpdate=true
     // A distant ridge and a nearer, broken treeline continue beyond
     // the visible planting when looking back out through the front glass.
@@ -154,7 +172,7 @@ export function createHouse(){
       geo.computeVertexNormals()
       return add(geo,m,x,y,z)
     }
-    scene.environmentIntensity=summer?(day?.72:evening?.57:.24):day?.39:evening?.21:.06
+    scene.environmentIntensity=summer?(day?.72:evening?.57:.24):day?.39:evening?.21:twilight?.155:.06
     terraceLight(s,summer,{renderer,scene,sky,sun,ambient})
     if(!a&&!coastal(s)){
       const lit=!day&&!evening&&s.outdoor!=='Off'

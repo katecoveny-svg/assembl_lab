@@ -133,3 +133,22 @@ test('off-centre point, approach and taper agree with parcel, takeoff and area',
     for(const row of t.runs)assert.ok(row.end>row.z&&row.lengths*t.item.length+1e-7>=(row.path?pathLength:spanAt(w,s.deck,row.z)))
   }
 })
+
+import {exterior} from './src/framing.mjs'
+test('Tent House framing includes the ridge and both eaves during the full intro',()=>{
+  for(const aspect of [.4,.68,1,1.8,2.35])for(const s of [initial(),{...initial(),width:16,height:10,projection:2.8,deck:6}]){
+    const [[x,y,z],[,cy,cz],fov]=exterior(s,aspect)
+    const range=Math.hypot(x,y-cy,z-cz),pitch=Math.asin((cy-y)/range)
+    assert.ok(range<=42)
+    for(let i=0;i<=24;i++){
+      const a=Math.atan2(x,z-cz)+i/100
+      for(const [u,v,h] of [[0,s.height,s.projection],[s.width/2,0,0],[-s.width/2,0,0],[-s.width*.2,0,s.deck]]){
+        const along=u*Math.sin(a)+(h-cz)*Math.cos(a)
+        const depth=range-along*Math.cos(pitch)+(v-cy)*Math.sin(pitch)
+        const half=depth*Math.tan(fov*Math.PI/360)
+        assert.ok(Math.abs(u*Math.cos(a)-(h-cz)*Math.sin(a))<half*aspect*.82)
+        assert.ok(Math.abs((v-cy)*Math.cos(pitch)+along*Math.sin(pitch))<half*.82)
+      }
+    }
+  }
+})

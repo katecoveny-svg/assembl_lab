@@ -12,13 +12,19 @@ const parcel=siteView({angle:incomingSite.point?180:0,...incomingSite,onParcel:s
 }})
 import {specifyPanel,productLink,pendants,choose} from './products.mjs'
 import {run} from '../../../shared/design/studio.mjs'
-import {createHouse,views} from './scene.mjs?v=house05-canopy'
+import {createHouse,views} from './scene.mjs?v=tent06'
 import {lidOptions,louvreOptions,summerFits} from './summer.mjs?v=summer03'
 import {mountSummerFallback} from './summer-fallback.mjs'
 import {initial,types,house,measures,presets,tent,coastal,geometry} from './model.mjs'
 
-function panel(tab,s,{field,action,note,update,view}){
+function credit(s){
   if(siteNote)siteNote.hidden=!tent(s)
+  for(const button of document.querySelectorAll('#views button')){
+    if(['Loft','Threshold','Fire deck'].includes(button.textContent))button.hidden=!tent(s)
+  }
+  return tent(s)?'Tent House · Design by Chris Tate · Approximate reconstruction':s.type+' · Concept in 3D'
+}
+function panel(tab,s,{field,action,note,update,view}){
   if(tab==='Summer'&&coastal(s)&&s.summer){
     field('time','Light',['Golden hour','Dusk','Daylight'])
     field('grillLid','Grill lid',lidOptions)
@@ -116,8 +122,10 @@ if(summer&&query.get('view')?.toLowerCase()==='citrus'){
   query.set('view','Terrace')
   history.replaceState(history.state,'',location.pathname+'?'+query+location.hash)
 }
-const availableViews=summer?['Terrace','Joinery',...views]:views
-const selected=query.get('view')==='fire'&&!summer?'Fire deck':availableViews.find(name=>name.toLowerCase()===query.get('view')?.toLowerCase())
+const tentViews=["Exterior","Threshold","Living","Loft","Kitchen","Inside","Outlook","Fire deck","Grove","Profile","Plan"]
+const availableViews=summer?['Terrace','Joinery',...views]:tentViews
+const openingViews=summer||tent(opening())?availableViews:views
+const selected=query.get('view')==='fire'&&openingViews===tentViews?'Fire deck':openingViews.find(name=>name.toLowerCase()===query.get('view')?.toLowerCase())
 const order=selected?[selected,...availableViews.filter(name=>name!==selected)]:availableViews
 if(summer){
   document.title='Kiwi Summer · Coastal House · assembl'
@@ -138,7 +146,7 @@ if(summer){
   const {loadFruit}=await import('./summer-food.mjs')
   await Promise.race([Promise.allSettled([warmLight(),loadFruit()]),new Promise(resolve=>setTimeout(resolve,3500))])
 }
-await run({credit:s=>tent(s)?'Tent House · Design by Chris Tate · Approximate reconstruction':s.type+' · Concept in 3D',initial:opening,draw:createHouse(),panel,views:order,measures,cta:summer?'Configure terrace':'Edit house',tabs:summer?['Summer','House','Finishes','Light','Site','Specify','Costs']:incomingSite.point?['Site','House','Finishes','Specify','Light','Costs']:query.get('study')==='lighting'?['Light','Specify','House','Finishes','Site','Costs']:query.has('pendant')||query.has('mixer')||query.has('board')?['Specify','House','Finishes','Light','Site','Costs']:['House','Finishes','Specify','Light','Site','Costs']})
+await run({credit,initial:opening,draw:createHouse(),panel,views:order,measures,cta:summer?'Configure terrace':'Edit house',tabs:summer?['Summer','House','Finishes','Light','Site','Specify','Costs']:incomingSite.point?['Site','House','Finishes','Specify','Light','Costs']:query.get('study')==='lighting'?['Light','Specify','House','Finishes','Site','Costs']:query.has('pendant')||query.has('mixer')||query.has('board')?['Specify','House','Finishes','Light','Site','Costs']:['House','Finishes','Specify','Light','Site','Costs']})
 
 if(summer&&document.getElementById('toggle').disabled)mountSummerFallback(opening().time)
 if(summer&&!document.getElementById('toggle').disabled){
@@ -149,4 +157,12 @@ if(summer&&!document.getElementById('toggle').disabled){
 if(incomingSite.point&&!document.getElementById('toggle').disabled&&
    document.getElementById('toggle').getAttribute('aria-expanded')==='false'){
   document.getElementById('toggle').click()
+}
+
+const frameHouse=document.getElementById('reframe')
+frameHouse.disabled=document.getElementById('toggle').disabled
+frameHouse.onclick=()=>{
+  const row=document.getElementById('views')
+  Array.from(row.children).find(b=>b.textContent==='Exterior')?.click()
+  row.scrollLeft=0
 }
