@@ -25,6 +25,9 @@ const sm = (t) => t * t * (3 - 2 * t);
 export const MOMENTS = [
   { id: 'pool', beat: 'garden', in: [0.336, 0.354], out: [0.432, 0.447], views: [
     { label: 'Pool', name: 'Garden & pool studio', path: '/nz-planting-studio/garden-pool/?view=pool', poster: 'pool', crop: [60, 84, 0, 58], phoneHead: 56 }] },
+  // chapter 03: once the journey's own house has assembled (houseS done by p 0.535), the Coastal House opens live
+  { id: 'house', beat: 'arch', in: [0.546, 0.563], out: [0.605, 0.62], views: [
+    { label: 'Coastal House', name: 'House studio · Coastal House', path: '/architecture/house/?house=coastal', poster: 'coastal', crop: [60, 84, 0, 0], phoneHead: 56 }] },
 ];
 
 export function createToolMoments({ live = true, reduced = false, gl = true, version = '' } = {}) {
