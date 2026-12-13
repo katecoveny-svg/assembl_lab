@@ -83,9 +83,13 @@ export function specifyPanel(s,width,{field,note,action,update,view}){
   }
   field('mixer','Sink mixer',['Concept',...Object.keys(mixers)],mixer=>{update(choose(s,'mixer',mixer));view('Kitchen')})
   if(hasIsland(s))field('pendant','Island pendant',['Linear',...Object.keys(pendants)],value=>{update(choose(s,'pendant',value));view('Kitchen')})
+  // The Tent House review is for architects: keep names and costs, leave out
+  // retail store links.
+  const retail=s.type!=='Waiheke Tent House'
   for(const [p,q] of selected(s,width)){
     const cost=s.rates[p.code]
     note(p.description+' · '+p.code+' · NZ$'+p.price.toFixed(2)+' incl GST per item. Checked '+checked+'.')
+    if(retail){
     const link=document.createElement('a')
     link.href=p.url
     link.target='_blank'
@@ -93,10 +97,11 @@ export function specifyPanel(s,width,{field,note,action,update,view}){
     link.textContent='Check '+p.supplier+' listing ↗'
     link.style.cssText='display:flex;align-items:center;min-height:44px;font-size:16px;text-decoration:underline;letter-spacing:normal'
     tools.append(link)
+    }
     note(cost==null||cost===''?'No rate in Costs.':'Costs · '+q+' × NZ$'+cost.toFixed(2)+' excl GST'+(cost===rate(p)?' (reference)':' (edited)'))
   }
   if(selected(s,width).length){
-    note('Edit rates excluding GST in Costs. Listed prices are snapshots and may vary by store.')
+    note(retail?'Edit rates excluding GST in Costs. Listed prices are snapshots and may vary by store.':'Edit rates excluding GST in Costs. Listed prices are public snapshots.')
     action('Export selected products',()=>{
       const a=document.createElement('a')
       a.href=URL.createObjectURL(new Blob([specification(s,width)],{type:'text/csv;charset=utf-8'}))
