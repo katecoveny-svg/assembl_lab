@@ -243,3 +243,56 @@ html:not(.js) .track, html:not(.js) .rail { display: none; }
 /* until the world is revealed nothing invites scrolling, and scrolling is held so nothing jumps at the reveal */
 html.loading, html.loading body { overflow: hidden; }
 .loading .hint, .loading .rail, .loading .progress { opacity: 0; }
+
+/* ---- [tools] live tool moments (world/tool-embed.js): Astra's real studios take the screen at their chapters.
+   The frame opens from a card on the right to the full screen with the scroll (--te 1 = card, 0 = full screen);
+   the chapter's words sit on a plum glass panel with "Try it here" and "Open full screen". */
+.tm-layer { position: fixed; inset: 0; z-index: 5; visibility: hidden; pointer-events: none; opacity: var(--tk, 0); background: var(--ink);
+  clip-path: inset(calc(var(--te, 1) * 14%) calc(var(--te, 1) * 4.5%) calc(var(--te, 1) * 22%) calc(var(--te, 1) * 48%) round calc(var(--te, 1) * 26px + 0.1px)); }
+.tm-layer.on { visibility: visible; pointer-events: auto; cursor: pointer; }
+.tm-slot { position: absolute; inset: 0; overflow: hidden; }
+.tm-slot picture, .tm-poster { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.tm-poster { object-fit: cover; transform: scale(calc(1 + var(--te, 1) * .05)); transform-origin: 70% 45%; }
+.tm-frame { position: absolute; left: 0; width: 100%; border: 0; display: block; background: transparent; opacity: 0; pointer-events: none; transition: opacity .7s ease;
+  top: calc(-1 * (var(--ct) + var(--cx))); height: calc(100% + var(--ct) + var(--cx) + var(--cxb, 0px) + var(--cb)); }
+.tm-frame.shown { opacity: 1; }
+.tm-frame.parked { visibility: hidden; transform: translateX(-300vw); transition: none; }
+/* the chapter's words over the tool: a plum glass panel that comes in with the frame */
+.tm-chapter::before { content: ''; position: absolute; z-index: -1; inset: -22px -26px -22px -26px; border-radius: 22px; pointer-events: none; opacity: var(--tk, 0);
+  background: rgba(36, 11, 33, .64); border: 1px solid rgba(245, 241, 242, .14); -webkit-backdrop-filter: blur(16px) saturate(1.1); backdrop-filter: blur(16px) saturate(1.1); }
+@media (min-width: 801px) { .kin.tm-chapter { width: min(600px, calc(100vw - 2 * var(--pad))); } }
+.tm-chapter p:has(> .paint-toggle) { display: none; }   /* the real studio's own planting brush replaces the journey's paint button here */
+.tm-acts { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 2px; opacity: var(--tk, 0); pointer-events: none; }
+.tm-chapter.tm-up .tm-acts { pointer-events: auto; }
+.tm-try, .tm-open, .tm-back, .tm-full { display: inline-flex; align-items: center; min-height: 42px; padding: 0 18px; border-radius: 999px; font: 500 14.5px/1 var(--sans); text-decoration: none; cursor: pointer; transition: background .2s ease, color .2s ease, border-color .2s ease; }
+.tm-try { border: 0; background: var(--paper); color: var(--plum); }
+.tm-try:hover { background: #fff; }
+.tm-open, .tm-back, .tm-full { border: 1px solid rgba(245, 241, 242, .34); background: transparent; color: var(--chalk); }
+.tm-open:hover, .tm-back:hover, .tm-full:hover { border-color: var(--chalk); background: rgba(245, 241, 242, .08); }
+.tm-full i { font-style: normal; margin-left: 6px; }
+.tm-try:focus-visible, .tm-open:focus-visible, .tm-back:focus-visible, .tm-full:focus-visible { outline: 2px solid #e3c9ce; outline-offset: 3px; }
+/* using the tool in place: the frame becomes a box under the top bar with the tool's own controls showing,
+   a strip above it holds the way back; the chapter words, rail and labels step aside */
+.tm-strip { display: none; }
+.tm-trying .tm-layer { clip-path: none; opacity: 1; cursor: auto; background: radial-gradient(120% 90% at 50% 40%, #3a1834 0%, var(--plum) 60%, #12060f 100%); }
+.tm-trying .tm-strip { position: absolute; z-index: 2; left: var(--pad); right: var(--pad); top: calc(var(--pad) + 54px); display: flex; align-items: center; gap: 10px; }
+.tm-trying .tm-strip .tm-name { margin-left: auto; color: rgba(245, 241, 242, .7); }
+.tm-trying .tm-slot { top: calc(var(--pad) + 108px); left: var(--pad); right: var(--pad); bottom: var(--pad); border-radius: 18px; box-shadow: 0 24px 60px -24px rgba(0, 0, 0, .6); }
+.tm-trying .tm-poster { transform: none; }
+.tm-trying .tm-frame { top: calc(-1 * var(--ct)); height: calc(100% + var(--ct)); pointer-events: auto; }
+.tm-trying .tm-chapter { visibility: hidden !important; }
+.tm-trying .rail, .tm-trying .small { opacity: 0 !important; pointer-events: none; }
+@media (max-width: 800px) {
+  .tm-layer { clip-path: inset(calc(var(--te, 1) * 10%) calc(var(--te, 1) * 6%) calc(var(--te, 1) * 46%) calc(var(--te, 1) * 6%) round calc(var(--te, 1) * 22px + 0.1px)); }
+  .tm-poster { transform-origin: 50% 30%; }
+  .tm-chapter::before { inset: -14px -12px -16px -12px; border-radius: 18px; }
+  .tm-acts { margin-top: 14px; gap: 8px; }
+  .tm-try, .tm-open { min-height: 40px; padding: 0 15px; font-size: 14px; }
+  .tm-trying .tm-strip { left: 12px; right: 12px; top: calc(var(--pad) + 46px); }
+  .tm-trying .tm-strip .tm-name { display: none; }
+  .tm-trying .tm-back, .tm-trying .tm-full { min-height: 38px; padding: 0 14px; font-size: 13.5px; background: rgba(36, 11, 33, .5); }
+  .tm-trying .tm-slot { top: calc(var(--pad) + 92px); left: 0; right: 0; bottom: 0; border-radius: 16px 16px 0 0; }
+  .tm-trying .tm-frame { top: calc(-1 * var(--ch)); height: calc(100% + var(--ch)); }
+}
+@media (prefers-reduced-motion: reduce) { .tm-frame { transition: none; } }
+html:not(.js) .tm-acts { opacity: 1; pointer-events: auto; } html:not(.js) .tm-try { display: none; }
