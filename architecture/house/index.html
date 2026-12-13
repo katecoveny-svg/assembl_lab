@@ -8,12 +8,30 @@
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
+<style>
+#tent-site:not([hidden]){display:flex;align-items:center;gap:16px}
+#tent-site{margin:0;padding:0 16px}
+#tent-site a{font-size:13px;line-height:2;letter-spacing:0;color:#485754}
+#reframe{font-size:12px;min-height:28px;border:0;padding:0;color:#385456;text-decoration:underline;text-underline-offset:3px}
+#reframe:disabled{display:none}
+#tent-site a:hover{text-decoration:underline;text-underline-offset:3px}
+@media(min-width:1100px){
+  main:not(.open) section:has(#tent-site:not([hidden])){display:grid;grid-template-columns:1fr auto;grid-template-rows:minmax(0,1fr) auto auto}
+  #viewport,#views{grid-column:1/-1}
+  #loading{align-self:center;padding-top:0}
+}
+@media(max-width:800px){
+  #tent-site{padding:0 9px}
+  #tent-site a{font-size:12px;line-height:2.25}
+  #loading{font-size:10px;padding-bottom:0}
+}
+</style>
 <header><a href="/">assembl</a><h1>House studio</h1><button id="undo">Undo</button><button id="redo">Redo</button></header>
 <main>
 <section>
 <div id="viewport"><canvas tabindex="0" aria-label="Drag or use arrow keys to orbit. Pinch or use plus and minus to zoom."></canvas></div>
 <footer id="loading" role="status">Concept · Preparing 3D…</footer>
-<p id="tent-site" hidden style="padding:0 1rem;margin:.5rem 0;font:inherit"><a id="site-plan" href="./site">LINZ site plan</a> · <a href="https://www.christatearchitecture.com/projects/tent-house/">Architect’s project page</a></p>
+<p id="tent-site" hidden><button id="reframe" type="button">Frame house</button><a id="site-plan" href="./site">LINZ site plan ↗</a><a href="https://www.christatearchitecture.com/projects/tent-house/">Chris Tate Architecture ↗</a></p>
 <nav id="views" aria-label="Views"></nav>
 </section>
 <aside>
@@ -27,6 +45,6 @@
 </div>
 </aside>
 </main>
-<script type="module" src="src/app.mjs?v=house05-canopy"></script>
+<script type="module" src="src/app.mjs?v=tent06"></script>
 <script type="module" src="../../shared/design/clip.mjs"></script>
 </html>

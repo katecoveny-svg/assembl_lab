@@ -1,3 +1,6 @@
+import {exterior} from './framing.mjs'
+import {cabbageTrees,flight} from './grove.mjs'
+import {hearth} from './hearth.mjs'
 import {takeoff} from './products.mjs'
 import {spanAt,pathWidth,pathLength,centreAt,leftAt,taper} from './platform.mjs'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -100,15 +103,20 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     glass.geometry.dispose()
     glass.geometry=triangle(f)
     glass.position.set(0,0,.013)
-    glass.material.fragmentShader=glass.material.fragmentShader.replace('.36+.45',s.time==='Daylight'?'.23+.51':'.075+.32')
+    glass.material.fragmentShader=glass.material.fragmentShader.replace('.36+.45',s.time==='Daylight'?'.32+.52':'.155+.38')
     root.add(glass)
   }
   const span=w*(1-3/f)
-  box(0,2.957,0,span,.128,.097,frame)
-  box(0,f/2,0,.038,f,.058,frame)
+  // Cap the platform edge and recess its shadow line behind the transom.
+  box(0,2.965,-.007,span,.17,.118,frame)
+  box(0,3.007,.054,span,.056,.011,finish('#959894'))
+  box(0,2.895,.055,span,.018,.016,dark)
+  box(0,f/2,0,.044,f,.073,frame)
   box(0,.026,0,w,.052,.062,frame)
   box(-w*.196,1.47,0,.036,2.94,.063,frame)
-  box(-w*.196+.06,.98,.066,.018,.33,.02,frame)
+  box(-w*.196+.05,.98,.078,.021,.33,.021,frame)
+  for(const y of [.86,1.10])rod([-w*.196+.05,y,.08],[-w*.196,y,.023],.01,frame)
+  box(-w*.098,2.823,0,w*.196,.071,.065,frame)
   slab(0,2.94,-l/2,q,l,white)
   // Infill triangles at the loft sides, tapering to the rear platform.
   for(const sign of [-1,1]){
@@ -116,27 +124,51 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     surface([[[v,3,0],[v,3,-l],[sign*span/2,3,0]]],plaster)
     box(sign*span*.5,1.49,0,.037,2.97,.06,frame)
   }
-  const bed=Math.min(1.85,q*.88)
-  room.pad(0,3.126,-1.11,bed,.26,1.94,fabric)
-  room.pad(0,3.263,-1.138,bed+.041,.195,1.86,room.bone,true)
-  room.pad(0,3.33,-1.692,bed+.073,.102,.64,room.olive,true)
+  const bed=Math.min(1.76,q*.86)
+  const oat=room.bone.clone(),linen=room.bone.clone()
+  oat.color.set(0xcaad90)
+  linen.side=T.DoubleSide
+  room.shade(0,3.003,-1.25,bed*1.4,2.74,.74)
+  box(0,3.062,-1.178,bed-.16,.124,1.86,dark)
+  room.pad(0,3.135,-1.17,bed+.045,.066,2.04,dark)
+  room.pad(0,3.213,-1.17,bed,.149,2,fabric)
+  // Tuck a curved cotton cover beneath the folded blanket at the foot.
+  for(const blanket of [false,true]){
+    const cloth=new T.PlaneGeometry(1,1,76,52),pos=cloth.attributes.position
+    for(let i=0;i<pos.count;i++){
+      const u=pos.getX(i)*2,v=pos.getY(i)+.5
+      const z=blanket?-.22-v*.58+.041*Math.sin(6*u+v):-.196-v*1.87
+      const drop=Math.max(0,Math.abs(u)-.79)/.21
+      const fold=.012*Math.sin(15*u+4*z)+.007*Math.sin(28*u-7*z)+.004*Math.cos(47*u+z*7)
+      const x=bed*.5*(u*1.18-.124*drop*drop*Math.sign(u))+.37*fold*drop
+      const y=3.323+fold-.164*drop**2-.095*(1-v)**12*(blanket?0:1)+(blanket?.038+.009*Math.cos(13*v):0)
+      pos.setXYZ(i,x,y,z)
+    }
+    cloth.computeVertexNormals()
+    const cover=blanket?room.olive.clone():linen
+    cover.side=T.DoubleSide
+    add(cloth,cover)
+  }
   for(const sign of [-1,1]){
-    room.pillow(sign*bed*.228,3.414,-.616,bed*.463,.395,.233,room.bone,.43,-.111*sign)
-    room.pillow(sign*bed*.203,3.426,-.411,bed*.308,.371,.235,room.ink,.32,.28*sign)
-    // Pleats follow the roof rake and draw back at the tie.
-    const pleats=new T.PlaneGeometry(1,1,84,36)
-    const v=pleats.attributes.position
+    room.pillow(sign*bed*.233,3.418,-1.895,bed*.468,.39,.207,linen,.49,-.084*sign)
+    room.pillow(sign*bed*.206,3.411,-1.667,bed*.38,.282,.195,sign>0?oat:room.olive,.53,.1*sign)
+    // Soft folds follow the sloping rail, pinch at the cord and hang free.
+    const pleats=new T.PlaneGeometry(1,1,92,54),v=pleats.attributes.position
     for(let j=0;j<v.count;j++){
       const u=v.getX(j)+.5,t=v.getY(j)+.5
-      const width=span*.5*(1-t)
-      const draw=.16+.41*t**3+.24*(1-t)**9
-      const x=width*(.94-u*draw)
-      const z=-.135-(.037+.051*(1-t))*Math.sin(36*u+t*3+.27*Math.sin(17*u))+t*.025
-      v.setXYZ(j,sign*x,3+(f-3-.21)*t,z)
+      const tie=Math.exp(-((t-.29)**2)/.008)
+      const width=span*.5*(1-t),draw=(.31+.10*(1-t)**7)*(1-.81*tie)
+      const fold=Math.sin(u*39+1.4*Math.sin(5*t+u)+.36*Math.cos(18*u))
+      const x=width*(.924-u*draw)+.034*fold*(1-tie)*(1-t)
+      const y=3.075+(f-3-.32)*t+(.018*fold+.20*u*u)*(1-t)**5-.15*Math.sin(Math.PI*u)*Math.sin(t*Math.PI)*(1-tie)
+      const z=-.152-(.035-.026*tie)*fold-.055*u
+      v.setXYZ(j,sign*x,y,z)
     }
     pleats.computeVertexNormals()
-    room.bone.side=T.DoubleSide
-    add(pleats,room.bone)
+    add(pleats,linen)
+    const ring=add(new T.TorusGeometry(.078,.009,8,40),dark,sign*span*.315,3.075+(f-3-.32)*.29,-.18)
+    ring.rotation.x=Math.PI/2
+    ring.scale.x=1.22
   }
   // A white winder stair divides dining / living from the service end.
   const r=.838,cz=-l-r,x0=.255
@@ -154,11 +186,15 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   for(let j=0;j<96;j++){
     const a=start+j*sweep/96,b=a+sweep/96,y=j/32
     const A=at(a,y),B=at(b,y+1/32),C=at(a,y+.94),D=at(b,y+.94+1/32)
-    if(j>=0&&j<93)ribbon.push([A,B,D],[A,D,C])
+    if(j<93){
+      if(j<6)A[1]=0
+      if(j<5)B[1]=0
+      ribbon.push([A,B,D],[A,D,C])
+    }
   }
   lining(ribbon.map(face=>face.map(([x,y,z])=>[x,y+.114,z])))
   room.line(Array.from({length:94},(_,j)=>at(start+j*sweep/96,j/32+.94)),.009,cream)
-  room.line(Array.from({length:94},(_,j)=>at(start+j*sweep/96,j/32)),.011,cream)
+  room.line(Array.from({length:94},(_,j)=>at(start+j*sweep/96,j<6?0:j/32)),.011,cream)
   room.shade(x0,0,cz,2.44,2.27)
 
   // Black kitchen core sits behind the stair, leaving a passage on the left.
@@ -274,7 +310,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   add(new T.CylinderGeometry(.164,.162,.491,52),black,lx,.246,lz)
   add(new T.CylinderGeometry(.109,.112,.016,52),cream,lx,.504,lz)
   rod([lx,.512,lz],[lx,.841,lz],.009,cream)
-  const dome=new T.MeshStandardMaterial({color:0xfffefa,side:T.DoubleSide,emissive:0xffdbad,emissiveIntensity:.22*s.lights[2]})
+  const dome=new T.MeshStandardMaterial({color:0xfffefa,side:T.DoubleSide,emissive:0xffdbad,emissiveIntensity:1.8*s.lights[2]})
   add(new T.SphereGeometry(.129,64,26,0,Math.PI*2,0,Math.PI/2),dome,lx,.811,lz)
   room.planter(living+.546,-.514,1.144)
   // Square recessed fittings and circular flush grilles under the loft.
@@ -345,16 +381,21 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   const night=s.time==='Dusk'
   const glow=new T.MeshBasicMaterial({color:0xffcf82})
   ;[[k,1.41,counter+.434],[0,4.37,-1],[lx,.734,lz],[-.77,1.78,cz+.65]].forEach(([x,y,z],i)=>{
-    const light=new T.PointLight(0xffb769,s.lights[i]*(i===2?.79:night?5.1:1.93),6,1.75)
+    const light=new T.PointLight(0xffb672,s.lights[i]*(i===2?1.9:night?(i===1?4.5:7.3):2.5),6,1.75)
     light.position.set(x,y,z)
     root.add(light)
     if(s.lights[i]&&i===1)add(new T.CylinderGeometry(.088,.088,.011,28),glow,x,i===1?heightAt(z)-.23:2.86,z)
   })
   slab(0,-.83,0,84,84,finish('#38462b'))
   if(night){
-    const wash=new T.PointLight(0xffedd7,s.lights[2]*4,5)
+    const wash=new T.PointLight(0xffd6ad,s.lights[2]*6.3,5)
     wash.position.set(1.4,2,1.6)
     root.add(wash)
+    if(s.outdoor!=='Off'){
+      const landing=new T.PointLight(0xffbc7a,2.25,4.6,1.8)
+      landing.position.set(-.82,.53,Math.min(1.28,deck*.55))
+      root.add(landing)
+    }
   }
   // A side boardwalk leads up to the separate fire deck seen in the garden photographs.
   const fireX=-b/2-pathLength+.57,fireZ=-6.54
@@ -363,7 +404,10 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   const amber=new T.MeshBasicMaterial({color:lit?0xffc576:0x776954})
   const planksOutside=[]
   function plank(x,y,z,width,depth){
-    planksOutside.push(new T.BoxGeometry(width,.047,depth).translate(x,y-.024,z))
+    const board=new T.BoxGeometry(width,.047,depth).translate(x,y-.024,z)
+    const {position,uv}=board.attributes
+    for(let i=0;i<position.count;i++)uv.setXY(i,position.getX(i)*.59+z*2.17,position.getZ(i)*1.53+x*3.4)
+    planksOutside.push(board)
   }
   for(let j=0;j<39;j++)plank(fireX,.1*Math.floor(j/10),-(j+.5)*.12,1.11,.116)
   for(const side of [-1,1]){
@@ -378,37 +422,31 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     for(let i=0;i<4;i++)box(fireX,.22-.124*i,fireZ+side*1.86,3.87,.116,.048,silver)
   }
   for(let i=0;i<31;i++)plank(fireX,.3,fireZ+(i-15)*.12,3.86,.116)
+  box(fireX,.232,fireZ,3.81,.035,3.66,dark)
   add(mergeGeometries(planksOutside),silver)
   for(const geo of planksOutside)geo.dispose()
   for(let i=-3;i<=3;i++)box(fireX+i*.53,.157,fireZ,.104,.19,3.69,dark)
+  room.shade(fireX,.302,fireZ,2.6,2.6,.93)
   add(new T.CylinderGeometry(.84,.85,.052,56),stone,fireX,.33,fireZ)
   add(new T.CylinderGeometry(.22,.295,.15,48),iron,fireX,.426,fireZ)
   add(new T.LatheGeometry([[0,0],[.22,0],[.475,.113],[.61,.24],[.605,.267],[.57,.245],[.45,.16],[.21,.07],[0,.07]].map(v=>new T.Vector2(...v)),64),iron,fireX,.49,fireZ)
-  for(let i=-1;i<=1;i++)rod([fireX-.35,.66,fireZ+i*.125],[fireX+.36,.67,fireZ+i*.125],.071,dark)
+  if(!lit)for(let i=-1;i<=1;i++)rod([fireX-.35,.66,fireZ+i*.125],[fireX+.36,.67,fireZ+i*.125],.071,dark)
   for(const side of [-1,1]){
+    const x=fireX+side*1.43
+    room.shade(x,.301,fireZ,1.03,2.41,.92)
+    for(const end of [-1,1]){
+      room.pad(x,.811,fireZ+.414*end,.418,.124,.81,oat)
+      room.shade(x,.301,fireZ+.56*end,.74,.38,.88)
+    }
+    room.pad(x+.225*side,1.019,fireZ,.102,.429,1.65,room.olive)
+    for(const end of [-1,1])rod([x+.236*side,.689,fireZ+.72*end],[x+.271*side,1.152,fireZ+.72*end],.022,iron)
     for(let i=-2;i<=2;i++)box(fireX+side*1.43+i*.081,.724,fireZ,.076,.065,1.6,wood)
     for(const z of [-.56,.56])box(fireX+side*1.43,.504,fireZ+z,.38,.41,.078,dark)
   }
   let fire
   if(lit){
-    const ember=new T.PointLight(0xff872d,5.2,4.5,1.72)
-    ember.position.set(fireX,1.13,fireZ)
-    root.add(ember)
+    fire=hearth({add,rod,room,root},fireX,fireZ)
     for(const z of [-.51,-3.23])root.add(new T.PointLight(0xffb766,1.68,3.82,1.72).translateX(fireX+.36).translateY(.62).translateZ(z))
-    const flames=[]
-    const flame=new T.MeshBasicMaterial({color:0xffa047,transparent:true,opacity:.63,depthWrite:false,blending:T.AdditiveBlending})
-    for(let i=0;i<13;i++){
-      const geo=new T.LatheGeometry([[0,0],[.071,.04],[.083,.117],[.048,.21],[.032,.27],[0,.42]].map(v=>new T.Vector2(...v)),10)
-      const pos=geo.attributes.position
-      for(let k=0;k<pos.count;k++)pos.setX(k,pos.getX(k)+.072*Math.sin(pos.getY(k)*13+i)*pos.getY(k)*2)
-      const m=add(geo,flame,fireX+.28*Math.cos(i*2.4)*Math.sqrt(i/13),.697,fireZ+.2*Math.sin(i*2.4))
-      m.castShadow=false
-      flames.push(m)
-    }
-    fire=t=>{
-      ember.intensity=5.6+.68*Math.sin(11*t)+.38*Math.sin(17*t)
-      flames.forEach((m,i)=>{m.scale.y=.79+.32*Math.sin(t*6+i)+.18*Math.sin(13*t+i*1.7);m.rotation.z=.17*Math.sin(t*4+i)})
-    }
   }
   const clear=([x,,z])=>!(Math.abs(x-fireX)<1.16&&z<1.52&&z>-4.69)&&!(Math.abs(x-fireX)<2.4&&Math.abs(z-fireZ)<2.42)
   const belt=[],ferns=[]
@@ -437,7 +475,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     }
     ferns.push([sign*(b/2+1.9),-.76,deck*.37,sign<0?4.89:3.72,2.62],[sign*(b/2+1.37),-.78,sign<0?-d-1.41:-5.2,4.96,3.05])
   }
-  for(let i=-4;i<=4;i++)belt.push([i*2.6,-.79,-d-2,3.11,4.73+1.32*Math.sin(i*8)])
+  for(let i=-4;i<=4;i++)belt.push([i*2.6,-.79,-d-4.7,3.11,4.73+1.32*Math.sin(i*8)])
   for(let i=-6;i<=6;i++){
     belt.push([i*2.27,-.81,-d-3.65,2.2,1.43+.49*Math.sin(i*3.97)])
     if(i%2===0)belt.push([i*3.07,-.83,-d-7,3.13,3.88+.84*Math.cos(4*i)])
@@ -485,6 +523,12 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   belt.push([half+2.12,-.78,deck+1.41,3.41,5.36])
   for(let i=-3;i<=3;i++)belt.push([2.92*i,-.79,deck+20.4,2.9,2.79+Math.sin(i*4)])
   planting(root,s,()=>{
+    cabbageTrees(root,[
+      [b*.5+1.14,deck+.86,4.21],[b*.5+3.72,-4.6,7.25],
+      [fireX-3.4,-7.66,5.46],[fireX-4.64,-1.34,4.24],
+      [fireX+.55,fireZ-3.52,3.27],[5.34,deck+5.1,3.24],
+      [-8.72,deck+4.32,3.44],[4.12,-d-2,7.7]
+    ])
     kawakawa(add,understory.filter(clear))
     // Layer the banks along the taper while keeping the approach clear.
     for(const side of [-1,1])for(let i=1;i<9;i++){
@@ -493,6 +537,22 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
       belt.push([x,-.8,z,.64,.53+.18*Math.cos(i*2.3)])
       if(i%3===0)ferns.push([x,-.77,z,.18,.64])
     }
+    // Layer the bank beyond the fire court. Keep the approach open.
+    for(let j=0;j<9;j++){
+      const x=fireX-3.7+j*.63,z=fireZ-3.03+.41*Math.sin(j*3.2)
+      belt.push([x,-.77,z,1.08,1.18+.63*Math.sin(1.83*j)])
+      if(j%2===0)ferns.push([x,-.78,z-.7,1.42+.61*Math.cos(j),1.67])
+    }
+    for(let i=0;i<11;i++){
+      const x=i*1.42-7
+      belt.push([x,-.78,deck+8.5+.61*Math.cos(i*5),1.21,.83+.44*Math.cos(i*3.71)])
+      if(i%2)ferns.push([x,-.76,deck+15+.71*Math.sin(i),2.27+.72*Math.sin(i*2.6),1.95])
+    }
+    for(let i=0;i<13;i++){
+      const x=i*1.44-8.56
+      // Low scrub under the canopy as seen from the mezzanine.
+      belt.push([x,-.78,deck+17.5+Math.sin(i*6),1.46,1.48+.45*Math.cos(i*3.83)])
+    }
     woodland(add,belt.filter(clear))
     for(const side of [-1,1]){
       ferns.push([fireX+side*2.55,-.77,fireZ-.66,4.2+side*.72,2.13])
@@ -500,18 +560,19 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     }
     treeFerns(add,ferns.filter(clear))
   })
-  return {fire,positions(label,aspect){
+  const fly=flight(root)
+  return {fire:t=>{fire?.(t);fly(t)},positions(label,aspect){
     if(label==='Fire deck')return [[fireX+.22,1.74,fireZ+3.33],[fireX,.85,fireZ-.18],aspect<1?84:58]
     const phone=aspect<1
+    if(label==='Threshold')return [[-.98,1.41,1.67],[.2,1.36,-2.51],phone?85:60]
+    if(label==='Loft')return [[-.095,4.26,-l+.01],[.155,3.98,-.52],phone?83:67]
     if(label==='Plan')return [[0,Math.max(d+deck,(b+2*pathLength)/aspect)*1.19,(deck-d)/2+.01],[0,0,(deck-d)/2],54]
     if(label==='Outlook')return [[-.759,1.37,cz-.76],[.19,1.38,-.35],phone?92:79]
     if(label==='Living')return [[-.675,1.24,-.149],[living-.45,.63,-1.585],phone?89:64]
     if(label==='Inside')return [[-.696,1.26,-.18],[-.013,1.267,cz],phone?94:77]
     if(label==='Kitchen')return [[-1.17,1.44,cz-.53],[k+.19,1.194,counter-.18],phone?76:68]
-    if(label==='Grove')return [[-half-3.4,4.7,Math.max(deck+4.55,9.52)+(phone?5.26:0)],[0,h*.44,0],phone?62:51]
+    if(label==='Grove')return [[-half-3.88,4.38,Math.max(deck+4.55,10.62)+(phone?5.26:0)],[0,h*.46,0],phone?62:51]
     if(label==='Profile')return [[-Math.max(16,1.04*(d+deck)/aspect),7.2,-2.1],[0,h*.35,-d*.24],46]
-    const distance=Math.max(h*1.7,w*.94/aspect+2.44)
-    if(phone)return [[-.92,2.49,distance+.5],[0,h*.42,.32],53]
-    return [[-3.25,2.02,distance],[0,h*.46,.42],43]
+    return exterior(s,aspect)
   }}
 }

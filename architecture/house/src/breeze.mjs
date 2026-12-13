@@ -1,6 +1,6 @@
 // Bend instanced sprays and the axes of their fronds in the same world-space
 // field. Ground and woody trunks stay anchored. No CPU rebuild per frame.
-export function breeze(nodes){
+export function breeze(nodes,nearFade=false){
   const clock={value:0},strength={value:0}
   const touched=new Set()
   for(const mesh of nodes){
@@ -8,9 +8,22 @@ export function breeze(nodes){
     const mat=mesh.material
     touched.add(mat)
     const original=mat.onBeforeCompile,key=mat.customProgramCacheKey()
-    mat.customProgramCacheKey=()=>key+'-coastal-wind'+(mat.userData.shoot?'-tips':'')
+    mat.customProgramCacheKey=()=>key+(nearFade?'-clear-view':'')+'-coastal-wind'+(mat.userData.shoot?'-tips':'')
     mat.onBeforeCompile=function(shader,renderer){
       original.call(this,shader,renderer)
+      // Dissolve foliage immediately around the lens as the orbit enters a
+      // canopy. Keep solid geometry elsewhere and leave the depth pass alone.
+      if(nearFade){
+        const declaration='varying float lensRange;\n'
+        shader.vertexShader=declaration+shader.vertexShader.replace('#include <project_vertex>',
+          '#include <project_vertex>\n lensRange=length(mvPosition.xyz);')
+        shader.fragmentShader=declaration+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+          #include <clipping_planes_fragment>
+          if(lensRange<2.65){
+            float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+            if(grain>smoothstep(1.25,2.65,lensRange)) discard;
+          }`)
+      }
       shader.uniforms.windClock=clock
       shader.uniforms.windPower=strength
       shader.vertexShader='uniform float windClock; uniform float windPower;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
