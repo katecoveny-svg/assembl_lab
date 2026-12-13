@@ -99,3 +99,25 @@ test('preset changes use hull length and discard previous deck measurements',()=
     assert.equal(layout(s).deck.manual,false)
   }
 })
+
+import {overhead} from './src/deck.mjs'
+import {readChoices,shareURL} from './src/voyage.mjs'
+import {schemes} from './src/palettes.mjs'
+test('overhead accommodates the longest platform in portrait and landscape',()=>{
+  for(const size of [...sizes,{}, {length:23,width:6.4}])for(const aspect of [.38,.6,1,1.5,2.5,3.1]){
+    const s={...initial(),...size,open:true,extension:.9}
+    const [[x,y],,f]=overhead(s,aspect)
+    const span=2*(y-3.65)*Math.tan(f*Math.PI/360)
+    assert.ok(span*(aspect<1?1:aspect)>s.length+2.3)
+    assert.ok(span*(aspect<1?aspect:1)>s.width+2.4)
+    assert.ok(x<0&&y<42)
+  }
+})
+test('shortlist links round-trip finish, load and lighting but reject arbitrary settings',()=>{
+  const s={...initial(),...readChoices(new URLSearchParams()),...schemes.Cognac,palette:'Cognac',extension:.4,hardware:'Graphite',cargo:Object.keys(craft)[1]}
+  const q=new URL(shareURL(s,'https://example.org/yacht/?private=1')).searchParams
+  assert.equal(q.has('private'),false)
+  const restored=readChoices(q)
+  for(const key of Object.keys(restored))assert.equal(restored[key],s[key])
+  assert.equal(readChoices(new URLSearchParams('extension=-7&palette=invalid')).extension,undefined)
+})

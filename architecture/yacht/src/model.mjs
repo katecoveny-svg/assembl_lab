@@ -3,7 +3,7 @@ import {defaults,items} from './equipment.mjs'
 export const locations=['Bay of Islands','Waitematā']
 export const initial=(place='')=>({
   ...defaults,location:place==='waitemata'?locations[1]:locations[0],
-  style:'Sport cruiser',length:20.4,width:5.5,draft:1.45,hull:'Titanium',stripe:'Champagne',light:'Sunset',
+  coating:'Metallic',hardware:'Stainless',style:'Sport cruiser',length:20.4,width:5.5,draft:1.45,hull:'Titanium',stripe:'Champagne',light:'Sunset',
   deck:'Teak',trim:'Walnut',fabric:'Oyster',glass:'Smoke',sea:'Breeze',
   fenders:0,open:false,cut:false,rates:{}
 })
@@ -57,11 +57,13 @@ export function measures(s){
   const {sides,deck,aft}=shell(s)
   const area=key=>sides.filter(a=>a.finish===key).reduce((n,a)=>n+a.area,0)
   return [
-    ['hull',s.hull+' · sides and transom','m²',area('hull')+aft.area],
+    ['hull',s.hull+' · '+(s.coating||'Metallic')+' · sides and transom','m²',area('hull')+aft.area],
     ['stripe',s.stripe+' · boot stripe','m²',area('stripe')],
     ['deck',s.deck+' · gross deck','m²',deck.area],
     ['terrace',s.deck+' · both terraces','m²',2*wing.width*wing.length],
+    ...(s.hardware?[['hardware'+s.hardware,s.hardware+' · rails and fittings','set',1]]:[]),
     ...items(s),
     ...(s.fenders?[['fender','Wilco Mega 8037291','each',s.fenders]]:[])
   ]
 }
+
