@@ -42,7 +42,7 @@ export function stage(canvas,design){
     return mesh
   }
   let active=design.views[0],state,dirty=true,ready=false,animate,positions
-  const kit={scene,camera,renderer,root,sun,ambient,sky,finish,add,box,rod}
+  const kit={scene,camera,renderer,root,sun,ambient,sky,finish,add,box,rod,invalidate:()=>{dirty=true}}
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight
     renderer.setSize(w,h,false)

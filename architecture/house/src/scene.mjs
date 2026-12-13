@@ -1,3 +1,5 @@
+import {coastalKitchen} from './coastal-kitchen.mjs'
+import {surfaces} from './coastal-surfaces.mjs'
 import {terraceLight,weatheredDeck,groundTerrace,drapes} from './summer-light.mjs'
 import {breeze} from './breeze.mjs'
 import {drawBoards} from './decking.mjs'
@@ -19,7 +21,7 @@ export function createHouse(){
   const vegetation=new Map()
   // The studio disposes transient objects before every edit. Keep just one
   // placement set across light and material changes and free it on resize.
-  let grove,terraceMotion
+  let grove,terraceMotion,activeView
   function planting(root,s,build){
     const key=[s.type,s.width,s.length,s.deck].join('/')
     if(grove?.key===key){
@@ -84,7 +86,7 @@ export function createHouse(){
     }
     return result
   }
-  function build(s,{renderer,scene,root,add,finish,box,rod,sun,sky,ambient}){
+  function build(s,{invalidate,renderer,scene,root,add,finish,box,rod,sun,sky,ambient}){
     const {width:w,height:h,length:d,deck,lights}=s
     const g=geometry(s),a=tent(s),half=w/2
     const summer=coastal(s)&&s.summer
@@ -150,8 +152,21 @@ export function createHouse(){
     terraceLight(s,summer,{renderer,scene,sky,sun,ambient})
     if(a)return drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell,oak,fabric,g,room,planting})
     // The glazing and perimeter are measured on centre lines.
-    room.floor(w,d)
     const coast=coastal(s)
+    const finishes=coast?surfaces(s,invalidate):null
+    // Low raking light reaches the interior through the real front glazing.
+    // Restore the normal exterior light on view change; the summer study
+    // keeps its own camera and sun calibration.
+    function aimSun(label){
+      activeView=label
+      if(!coast||summer||!day)return
+      const inside=label==='Kitchen'
+      sun.position.set(inside?4.3:-5,inside?2.06:9,8)
+      sun.intensity=inside?2.24:3.7
+      renderer.shadowMap.needsUpdate=true
+    }
+    aimSun(activeView)
+    room.floor(w,d,finishes)
     const boards=Math.ceil(deck/.135)
     if(summer&&s.board==='Concept')weatheredDeck(s,{add,box,finish})
     else if(!drawBoards(s,g.deckWidth,{add,box,finish}))for(let j=0;j<boards;j++)slab(0,-.066,(j+.5)*deck/boards,g.deckWidth,deck/boards-.004,
@@ -222,31 +237,34 @@ export function createHouse(){
     }
     for(const y of [.04, h-.04])box(0,y,.01,w,.082,.105,frame)
     // Island, cooking wall and living area share the same four light zones.
-    const kitchen=coast?-w*.043:-w*.23,living=w*.19,z=coast?-Math.max(5.15,d*.66):-d*.61
+    const kitchen=coast?-w*.043:-w*.23,living=w*.19,z=coast?-Math.min(d-2.25,Math.max(5.15,d*.66)):-d*.61
     const len=Math.min(3,w*.36)
-    box(kitchen,.427,z,len,.854,.87,oak)
-    for(let i=0;i<34;i++)box(kitchen+len*(i/34-.49),.44,z+.45,.028,.85,.046,oak)
-    room.island(kitchen,.98,z,len+.12,1.03,.28,0,.526,.395)
-    for(const sign of [-1,1])box(kitchen+sign*(len/2+.03),.45,z,.06,.9,1.03,stone)
-    box(kitchen,.47,-d+.36,len,.94,.64,oak)
-    box(kitchen,.98,-d+.36,len,.075,.7,stone)
-    for(let i=0;i<6;i++)box(kitchen+len*((i+.5)/6-.5),2,-d+.25,len/6-.012,.76,.45,oak)
-    for(const side of [-1,1]){
-      const x=kitchen+side*(len/2+.428)
-      box(x,1.187,-d+.356,.826,2.374,.666,oak)
-      for(let i=-1;i<=1;i+=2){
-        box(x+.201*i,1.231,-d+.712,.394,2.29,.049,oak)
-        box(x+.043*i,1.172,-d+.755,.016,.55,.023,room.metal)
+    if(coast)coastalKitchen(s,{root,room,add,rod,x:kitchen,z,finishes})
+    else{
+      box(kitchen,.427,z,len,.854,.87,oak)
+      for(let i=0;i<34;i++)box(kitchen+len*(i/34-.49),.44,z+.45,.028,.85,.046,oak)
+      room.island(kitchen,.98,z,len+.12,1.03,.28,0,.526,.395)
+      for(const sign of [-1,1])box(kitchen+sign*(len/2+.03),.45,z,.06,.9,1.03,stone)
+      box(kitchen,.47,-d+.36,len,.94,.64,oak)
+      box(kitchen,.98,-d+.36,len,.075,.7,stone)
+      for(let i=0;i<6;i++)box(kitchen+len*((i+.5)/6-.5),2,-d+.25,len/6-.012,.76,.45,oak)
+      for(const side of [-1,1]){
+        const x=kitchen+side*(len/2+.428)
+        box(x,1.187,-d+.356,.826,2.374,.666,oak)
+        for(let i=-1;i<=1;i+=2){
+          box(x+.201*i,1.231,-d+.712,.394,2.29,.049,oak)
+          box(x+.043*i,1.172,-d+.755,.016,.55,.023,room.metal)
+        }
       }
-    }
-    for(let i=-1;i<=1;i++){
-      const x=kitchen+i*len*.29
-      room.shade(x,0,z+.85,.77,.77)
-      room.pad(x,.705,z+.85,.413,.094,.409,room.ink,true)
-      add(new T.TorusGeometry(.161,.012,8,48),room.metal,x,.233,z+.85).rotation.x=Math.PI/2
-      rod([x,.02,z+.85],[x,.63,z+.85],.035,frame)
-      add(new T.CylinderGeometry(.2,.19,.07,48),oak,x,.65,z+.85)
-      add(new T.CylinderGeometry(.19,.23,.036,48),frame,x,.02,z+.85)
+      for(let i=-1;i<=1;i++){
+        const x=kitchen+i*len*.29
+        room.shade(x,0,z+.85,.77,.77)
+        room.pad(x,.705,z+.85,.413,.094,.409,room.ink,true)
+        add(new T.TorusGeometry(.161,.012,8,48),room.metal,x,.233,z+.85).rotation.x=Math.PI/2
+        rod([x,.02,z+.85],[x,.63,z+.85],.035,frame)
+        add(new T.CylinderGeometry(.2,.19,.07,48),oak,x,.65,z+.85)
+        add(new T.CylinderGeometry(.19,.23,.036,48),frame,x,.02,z+.85)
+      }
     }
     const seat=Math.min(w*.32,3.3)
     // Books, turned ceramic and linen bolsters provide scale indoors.
@@ -265,8 +283,8 @@ export function createHouse(){
         }
       }
     }
-    vase(kitchen-len*.32,.99,z,1)
     if(!coast){
+      vase(kitchen-len*.32,.99,z,1)
       for(let j=0;j<35;j++)box(living+(j-17)*.107,h*.5,-d+.086,.068,h,.069,oak)
       for(const y of [.43,1.27,2.1])box(living,y,-d+.22,2.95,.06,.35,oak)
       vase(living-.68,1.302,-d+.22,.94)
@@ -276,16 +294,18 @@ export function createHouse(){
     if(!coast)room.planter(-half+.756,-d+1.48,1.81)
     room.lounge(living,-2.65,seat,living-.16,-1.37,1.22)
     for(const side of coast?[1]:[-1,1])room.relief(side*(half-.096),-2.57,side)
-    room.bowl(kitchen+len*.31,.98,z)
-    for(let i=-2;i<=2;i++){
-      const x=kitchen+i*len/5
-      box(x,.49,-d+.689,len/5-.011,.856,.038,oak)
-      box(x,.825,-d+.716,len*.095,.014,.023,room.metal)
-    }
-    box(kitchen,1.319,-d+.075,len,.608,.033,stone)
-    box(kitchen,1.023,-d+.402,.73,.016,.461,charcoal)
-    for(let i=-1;i<=1;i+=2)for(let j=-1;j<=1;j+=2){
-      add(new T.TorusGeometry(.094,.002,6,44),frame,kitchen+.171*i,1.033,-d+.4+.116*j).rotation.x=1.571
+    if(!coast){
+      room.bowl(kitchen+len*.31,.98,z)
+      for(let i=-2;i<=2;i++){
+        const x=kitchen+i*len/5
+        box(x,.49,-d+.689,len/5-.011,.856,.038,oak)
+        box(x,.825,-d+.716,len*.095,.014,.023,room.metal)
+      }
+      box(kitchen,1.319,-d+.075,len,.608,.033,stone)
+      box(kitchen,1.023,-d+.402,.73,.016,.461,charcoal)
+      for(let i=-1;i<=1;i+=2)for(let j=-1;j<=1;j+=2){
+        add(new T.TorusGeometry(.094,.002,6,44),frame,kitchen+.171*i,1.033,-d+.4+.116*j).rotation.x=1.571
+      }
     }
     const fx=w*.405,fz=-d+.44
     box(fx,1.2,fz,w*.16,2.4,.72,finish('#67625d'))
@@ -308,6 +328,14 @@ export function createHouse(){
       const y=Math.max(2.08,h-.133-2.05)
       const alloy=new T.MeshStandardMaterial({color:0xc59c5f,roughness:.27,metalness:.8})
       const opal=new T.MeshPhysicalMaterial({color:0xf8f7ef,roughness:.21,clearcoat:.42,emissive:0xffd6a2,emissiveIntensity:lights[0]*2.4})
+      if(coast){
+        // Edge fall-off through opal glass rather than a uniformly luminous disc.
+        opal.emissiveIntensity=lights[0]*1.64
+        opal.onBeforeCompile=shader=>{
+          shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
+            '#include <emissivemap_fragment>\n totalEmissiveRadiance*=.13+.87*pow(max(0.,dot(normal,normalize(vViewPosition))),1.6);')
+        }
+      }
       const ceiling=h-.12
       add(new T.CylinderGeometry(.1,.1,.04,64),alloy,kitchen,ceiling-.02,z)
       rod([kitchen,ceiling-.04,z],[kitchen,y,z],.009,alloy)
@@ -318,7 +346,7 @@ export function createHouse(){
         add(new T.SphereGeometry(r,40,28),opal,...centre).castShadow=false
       }
       for(const sign of [-1,1])fill(kitchen+sign*.39,y-.09,z,2.38*lights[0],5.5)
-    }else{
+    }else if(!coast){
     const pendant=zone(0,kitchen,1.91,z,0xffce8a)
     box(kitchen,2.03,z,len*.78,.065,.075,brass)
     box(kitchen,1.993,z,len*.76,.015,.068,pendant)
@@ -327,7 +355,7 @@ export function createHouse(){
       rod([x,2.04,z],[x,h,z],.007,charcoal)
     }
     }
-    box(kitchen,1.59,-d+.43,len,.03,.048,zone(1,kitchen,1.45,-d+.67,0xffcc83))
+    if(!coast)box(kitchen,1.59,-d+.43,len,.03,.048,zone(1,kitchen,1.45,-d+.67,0xffcc83))
     const lx=living-seat*.5-.2
     rod([lx,0,-2.75],[lx,1.58,-2.75],.019,brass)
     add(new T.SphereGeometry(.066,24,16),zone(2,lx,1.47,-2.55,0xffcf93),lx,1.56,-2.75)
@@ -399,6 +427,7 @@ export function createHouse(){
       }
     }
     return {terrace,positions(label,aspect){
+      aimSun(label)
       if(summer&&label==='Terrace')return aspect<1?
         [[-w*.324,1.68,deck+4.55],[-w*.318,1.23,deck*.48],62]:
         [[-w*.388,1.68,deck+2.89],[-w*.323,1.11,deck*.52],39]
@@ -409,7 +438,7 @@ export function createHouse(){
       const narrow=aspect<1
       if(label==='Outlook')return [[living+.78,1.44,-4.21],[-.37,1.12,0],narrow?76:62]
       if(coast&&label==='Living')return [[w*.041,1.33,-.176],[living,.79,-2.54],narrow?81:59]
-      if(coast&&label==='Kitchen')return [[kitchen-.83,1.51,z+2.06],[kitchen,1.08,z-.42],narrow?81:67]
+      if(coast&&label==='Kitchen')return [[kitchen-(narrow?.39:.59),1.484,z+(narrow?3.04:3.13)],[kitchen-.019,1.189,z-.525],narrow?66:43]
       if(label==='Living')return [[-.49,1.36,-.21],[living-.18,.835,-2.56],narrow?82:54]
       if(label==='Kitchen')return [[kitchen+1.61,1.49,Math.min(-.16,z+3.85)],[kitchen,1.114,z-.35],narrow?78:52]
       if(label==='Grove')return [[-w*.46,2.43,deck+(narrow?9:5)],[0,1.64,-.32],narrow?72:58]
