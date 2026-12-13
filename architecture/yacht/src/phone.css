@@ -1,0 +1,47 @@
+/* Standalone Yacht studio only. The Lab hero loads the renderer, not this page. */
+#summary,#angle{display:none}
+@media(max-width:800px), (max-height:500px) and (pointer:coarse){
+  :root{--bar:calc(46px + env(safe-area-inset-top,0px));--foot:env(safe-area-inset-bottom,0px);--edge:max(12px,env(safe-area-inset-left),env(safe-area-inset-right))}
+  header{padding:env(safe-area-inset-top,0px) var(--edge) 0;gap:4px}
+  header button{min-width:44px;font-size:14px;padding:0 4px}
+  header a{font-size:21px}
+  header h1{font-size:14px;margin-left:6px}
+  main,main.open{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) calc(64px + var(--foot))}
+  main.open{grid-template-rows:minmax(0,1fr) calc(clamp(176px,31dvh,286px) + var(--foot))}
+  section{position:relative}
+  #location,#angle{display:block;position:absolute;top:10px;left:var(--edge);padding:0 10px;width:auto;max-width:52%;border:1px solid #ffffff60;background:#fffdfbf0;color:#1b2d31;box-shadow:0 4px 15px #15313512;min-height:44px;font-size:16px}
+  #angle{left:auto;right:var(--edge);max-width:40%}
+  #views{display:none}
+  #loading{position:absolute;bottom:10px;left:var(--edge);padding:4px 7px;color:white;background:#0e252c99;border-radius:6px;font-size:10px;white-space:normal;pointer-events:none}
+  #viewport:has(canvas[style*="visible"]) + #loading{font-size:0;letter-spacing:0;padding:4px 7px}
+  #viewport:has(canvas[style*="visible"]) + #loading:after{content:"3D concept";font-size:10px;letter-spacing:.08em}
+  aside,main:not(.open) aside,.open aside{position:static;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 6px;border:0;border-radius:0;overflow:hidden;box-shadow:none;padding:0 var(--edge) var(--foot);background:var(--paper)}
+  #summary{display:grid;gap:1px;min-width:0}
+  #summary strong{font-size:16px;font-weight:500}
+  #summary span{color:var(--soft);font-size:13px}
+  #summary>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #toggle,.open #toggle{position:static;min-width:0;width:auto;height:44px;margin:0;padding:0 19px;display:block;font-weight:500}
+  .open aside{grid-template-rows:56px minmax(0,1fr)}
+  .open #summary,main:not(.open) #tabs{display:none}
+  .open #toggle{width:44px;min-width:44px;font-size:0;padding:0}
+  .open #toggle:before{content:"×";font:400 25px/1 Arial}
+  #tabs{min-width:0;display:flex;overflow:auto;flex-wrap:nowrap;margin:0;padding:0;gap:0;border:0;scrollbar-width:none}
+  #tabs button{font-size:13px;border:0;flex:1 0 auto;padding:0 6px;min-height:44px}
+  #panel,.open #panel{grid-column:1/-1;height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 2px 24px;scroll-padding-block:12px;touch-action:pan-y}
+  .open #panel{display:flex;flex-direction:column;align-items:stretch}
+  #panel>*{flex:none}
+  #panel h2{display:none}
+  #place{order:3;font-size:13px}
+  #panel assembl-clip{order:1}
+  #credits{order:2}
+  #tools{display:flex;flex-direction:column;font-size:15px}
+  #tools label{margin:3px 0;min-height:46px}
+  #tools label input,#tools label select{font-size:16px;min-height:44px}
+  #tools p{font-size:14px;line-height:1.38;margin:7px 0}
+  aside:has(#tabs button:first-child[aria-pressed=true]) #tools p:first-child{order:1}
+}
+@media(max-height:500px) and (orientation:landscape) and (pointer:coarse){
+  main.open{grid-template-columns:minmax(0,1fr) min(47vw,380px);grid-template-rows:minmax(0,1fr)}
+  .open aside{padding-left:10px}
+  main:not(.open){grid-template-rows:minmax(0,1fr) calc(48px + var(--foot))}
+}

@@ -55,3 +55,8 @@ html[data-light="moon"] { background: #04060b; }
 @media (prefers-reduced-motion: reduce) { .still, .hint { transition: none; } }
 /* ?clean: the picture alone, for the stills */
 html.clean .brand, html.clean .bar, html.clean .hint, html.clean .credit, html.clean .skip { display: none !important; }
+
+.reef-entry { position: fixed; z-index: 5; top: max(14px, env(safe-area-inset-top)); right: var(--gut); display: inline-flex; align-items: center; min-height: 44px; padding: 8px 13px; border-radius: 999px; color: #f5f1f2; font-size: 12px; text-decoration: none; }
+.reef-entry:hover { text-decoration: underline; }
+.reef-entry:focus-visible { outline: 2px solid #f5dbe4; outline-offset: 2px; }
+html.clean .reef-entry { display: none !important; }

@@ -3,9 +3,9 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261213r41';
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261213r44';
 
-const V = '20261213r41';
+const V = '20261213r44';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -440,7 +440,8 @@ async function boot() {
   // ---- the house world (hero/scene.js through house-kit.js), built while the visitor is in the cave
   const houseRoot = new THREE.Group(); houseRoot.name = 'house-world'; houseRoot.visible = false; scene.add(houseRoot);
   const arrivalMeshes = [];
-  let H = null, houseUpdate = null, bloom = null, houseState = 'idle', dome = null, flora = null;
+  let H = null, houseUpdate = null, bloom = null, houseState = 'idle', dome = null, flora = null, astra = null;
+  const inGardenZ = (x, z) => z < 27.5;   // the garden (grows in behind the bloom front) rather than the inlet banks
   // the house is built in chunks: between its sections the browser gets the main thread back (the cave keeps drawing)
   const sections = (window.__houseSections = []);
   let secT = 0, secLabel = 'start', revealed = false;
@@ -539,6 +540,7 @@ async function boot() {
     });
     stats.corridorCut = cut;
     if (flora) stats.floraCut = flora.clearCorridor(eye.concat(sightline), 0.95);
+    if (astra) stats.astraCut = astra.clearCorridor(eye.concat(sightline), 0.95);
   }
   async function loadHouse() {
     if (houseState !== 'idle') return; houseState = 'loading';
@@ -567,15 +569,27 @@ async function boot() {
     stats.floraPlants = flora.takeOver(H.planting, ['pohutukawa'], { grows: (x, z) => z < 27.5,
       keepOut: (x, z, r) => x + r * 0.8 > hb.min.x && x - r * 0.8 < hb.max.x && z + r * 0.8 > hb.min.z && z - r * 0.8 < hb.max.z });
     stats.floraRetired = flora.retire(H.planting, ['kowhai', 'ponga']);
+    // Astra's planting (world/astra-flora.js: the Garden & pool studio's own plants, imported from shared/garden) takes
+    // over the cabbage trees, flax, toetoe, sedges and hebes, here from the house scene's planting engine and below from
+    // the sandbox beds. If her modules cannot load, the old planting simply stays.
+    await yieldTo('astra planting');
+    try {
+      const { createAstraFlora } = await import(`./world/astra-flora.js?v=${V}`);
+      const a = createAstraFlora({ rig, low: LOW }); a.setHouseBox(hb, (x, z) => H.planting.groundFn(x, z));
+      stats.astraPlanting = a.adoptPlanting(H.planting, { tikouka: ['ti', 4.2], harakeke: ['harakeke', 1.9], toetoe: ['toetoe', 2.5], carex_testacea: ['sedge', 0.5], hebe: ['hebe', 0.95], koromiko: ['hebe', 0.72] });
+      astra = a;
+    } catch (e) { console.warn('showcase: astra planting', e); }
     H.planting.syncInstances();
     if (CAPTURE) window.__realTrees = flora;
     await yieldTo('garden arrival planting');
     stats.arrival = GA.plantArrival({ group: H.gardenGroup, groundFn: H.groundHeight, rig, low: LOW });
+    if (astra) stats.astraSandbox = astra.adoptSandbox(H.gardenGroup, { 'ti-kouka': ['ti', 1.4], harakeke: ['harakeke', 1.1], toetoe: ['toetoe', 1.2], carex: ['sedge', 1.0], oioi: ['sedge', 1.1], 'red-tussock': ['sedge', 1.15], hebe: ['hebe', 1.0] });
     H.gardenGroup.traverse((o) => { if (o.isInstancedMesh && /^sandbox-/.test(o.name)) arrivalMeshes.push(o); });
     await yieldTo('camera corridor'); clearCorridor();
     await yieldTo('planting budget');
     bloom = await makeBloom(H.gardenGroup, { width: 7, inGarden: (x, z) => z < 27.5, low: true, yieldTo });
     H.gardenGroup.add(flora.group); flora.shadowsFrom(scene);
+    if (astra) { H.gardenGroup.add(astra.group); if (CAPTURE) window.__astraFlora = astra; }
     stats.leanPasses = flora.leanPasses(H.planting, H.gardenGroup);   // low planting stays out of the mirror and the shadow pass   // after the bloom is set up: these plants keep their own levels of detail
     // Skip compileAsync: on WebGL2 (forceWebGL: true) it runs synchronously on the main thread and stalls scroll
     await yieldTo('done');
@@ -949,6 +963,7 @@ async function boot() {
       if (houseUpdate) houseUpdate();
       bloom.update((LOW ? bloomFrontLow : bloomFront)(p), camera);
       flora.update({ camera, dt, front: (LOW ? bloomFrontLow : bloomFront)(p) });
+      if (astra) astra.update({ camera, dt, front: (LOW ? bloomFrontLow : bloomFront)(p), grows: inGardenZ });
       if (LOW && p > 0.47 && p < 0.83) for (const m of arrivalMeshes) m.visible = false;
       if (p > 0.45) H.ensureAquariumLoaded();
       if (p > 0.48) H.ensureFranklinLoaded();

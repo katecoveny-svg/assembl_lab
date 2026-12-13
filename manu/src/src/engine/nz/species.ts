@@ -293,25 +293,24 @@ export const TUI: Species = measured('tui', SHELL.tui, {
   looks: {
     body: look({ width: 0.0252, lift: 0.5, loose: 0.14, fuzz: 0.04, tilt: 8, base: 0x0b0c10, tip: 0x181b21, iri: 0x2a5a96, iriGraze: 0x5a2a86, iriStrength: 0.2, iriPower: 6, sparkle: 0.5 }),
     belly: look({ width: 0.0277, aspect: 2.6, rowStep: 0.24, tilt: 8, lift: 0.5, loose: 0.16, fuzz: 0.05, base: 0x08090b, tip: 0x111318, iri: 0x2a5a8a, iriGraze: 0x4a2a7a, iriStrength: 0.16, sparkle: 0.6 }),
-    flank: look({ width: 0.0302, aspect: 2.9, rowStep: 0.24, tilt: 8, lift: 0.5, loose: 0.18, fuzz: 0.05, base: 0x0a0a0c, tip: 0x15161a, iri: 0x2a5a6a, iriGraze: 0x4a3a5a, iriStrength: 0.12 }),
+    flank: look({ width: 0.0302, aspect: 2.9, rowStep: 0.24, tilt: 8, lift: 0.5, loose: 0.18, fuzz: 0.05, base: 0x0a0a0c, tip: 0x1b1715, iri: 0x644932, iriGraze: 0x513b36, iriStrength: 0.13 }),
     down: look({ width: 0.03, aspect: 2.6, tilt: 12, lift: 0.5, loose: 0.3, base: 0x0a0a0c, tip: 0x15161a }),
     back: look({ width: 0.0252, lift: 0.45, fuzz: 0.04, tilt: 8, base: 0x150f09, tip: 0x3a2a17, iri: 0x3a7a3a, iriGraze: 0x8a5a1a, iriStrength: 0.19, iriPower: 7, loose: 0.12, sparkle: 0.45 }),
     scapular: look({ width: 0.0353, aspect: 3.3, rowStep: 0.24, tilt: 10, lift: 0.45, loose: 0.12, fuzz: 0.04, base: 0x130f0b, tip: 0x2c2318, iri: 0x3a8a4a, iriGraze: 0x7a5a1a, iriStrength: 0.18, iriPower: 6 }),
     breast: look({ width: 0.0252, aspect: 2.1, rowStep: 0.3, tilt: 8, lift: 0.5, loose: 0.12, fuzz: 0.04, base: 0x0a0b0e, tip: 0x15171d, iri: 0x2a64a6, iriGraze: 0x6a3ab0, iriStrength: 0.21, iriPower: 6, iriAlign: 0.2, iriAim: [0, -0.2, 1], sparkle: 0.5 }),
     throat: look({ width: 0.022, aspect: 1.9, rowStep: 0.32, tilt: 8, lift: 0.5, loose: 0.14, fuzz: 0.05, base: 0x08090c, tip: 0x13151b, iri: 0x2a70b6, iriGraze: 0x7a3ad0, iriStrength: 0.28, iriPower: 7, iriAlign: 0.3, iriAim: [0, -0.3, 1], sparkle: 0.45 }),
-    head: look({ width: 0.018, aspect: 1.8, rowStep: 0.34, tilt: 8, lift: 0.3, loose: 0.12, fuzz: 0.06, base: 0x08090d, tip: 0x13161c, iri: 0x2a8a9a, iriGraze: 0x6a3aa0, iriStrength: 0.25, iriPower: 7, sparkle: 0.4 }),
+    head: look({ width: 0.018, aspect: 1.8, rowStep: 0.34, tilt: 8, lift: 0.3, loose: 0.12, fuzz: 0.06, base: 0x08090d, tip: 0x13161c, iri: 0x2c9286, iriGraze: 0x3e5294, iriStrength: 0.28, iriPower: 6, sparkle: 0.22 }),
     face: look({ width: 0.014, aspect: 1.6, rowStep: 0.3, tilt: 7, lift: 0.15, loose: 0.2, fuzz: 0.15, base: 0x060607, tip: 0x0e0f12, iri: 0x2a5a8a, iriGraze: 0x3a2a6a, iriStrength: 0.1 }),
     // the lacy collar: fine filaments, dark with pale grey-white shafts showing through
     lace: look({ width: 0.003, aspect: 12, rowStep: 0.26, tilt: 10, lift: 0.3, cup: 0.05, round: 0.1, loose: 0.55, fuzz: 0.1, base: 0x2a2c2e, tip: 0xdcdedc, jitter: 1.2 }),
-    // poi: two round, curled white tufts at the throat
-    poi: look({ width: 0.011, aspect: 1.05, rowStep: 0.06, tilt: 75, lift: 2.2, cup: 1, round: 1, loose: 1, fuzz: 1, base: 0xe4e3dc, tip: 0xffffff, jitter: 1.4 }),
+    // Colour and edge softness for the two sculpted tufts in plumageGeometry.ts.
+    poi: look({ cup: 0.34, round: 0.72, loose: 0.57, base: 0xd8d3c7, tip: 0xfffdf7 }),
     covert: look({ width: 0.0386, aspect: 2.6, rowStep: 0.33, tilt: 7, lift: 0.45, loose: 0.14, base: 0x130f0b, tip: 0x2a2014, iri: 0x3a7a4a, iriGraze: 0x6a5a2a, iriStrength: 0.14, iriPower: 6 }),
     undertail: look({ width: 0.04, aspect: 2.9, rowStep: 0.26, tilt: 7, lift: 0.45, loose: 0.16, base: 0x100e0d, tip: 0x221e1a }),
     wingCovert: look({ width: 0.03, aspect: 2.3, rowStep: 0.4, tilt: 7, lift: 0, round: 0.8, loose: 0.22, fuzz: 0, base: 0x101012, tip: 0x202026, iri: 0x3a5a8a, iriGraze: 0x4a3a6a, iriStrength: 0.16, iriPower: 6, sparkle: 0.5 }),
   },
   tracts: coat([
     { name: 'lace', look: 'lace', region: { kind: 'band', s: [5.3, 6.6], phi: [0.55, 1], soft: 0.8 } },
-    { name: 'poi', look: 'poi', region: { kind: 'blob', at: [6.85, 0.12], r: [0.38, 0.075], soft: 0.25 } },
   ]),
   wing: { ...base.wing, rest: { ...base.wing.rest, from: [5.05, 96], to: [0.58, 146], width: [0.055, 0.116, 0.032], height: 0.029 }, color: 0x151412, sheen: 0x3a3c52, bar: { rows: [0.66, 1], v: [-0.1, 0.7], base: 0xc8c8c2, tip: 0xf4f4ee } },
   tail: { ...base.tail, rectrices: 6, restFan: 4, vee: 6, color: 0x121418 },

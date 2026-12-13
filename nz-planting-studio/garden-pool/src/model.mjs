@@ -1,10 +1,13 @@
-export const species = ['Harakeke', 'Tī kōuka', 'Hebe', 'Pōhutukawa', 'Carex testacea','Marlborough rock daisy','Bougainvillea','Italian cypress','Kōhūhū']
+export const species = ['Harakeke', 'Tī kōuka', 'Hebe', 'Pōhutukawa', 'Carex testacea','Marlborough rock daisy','Bougainvillea','Italian cypress','Kōhūhū','Mamaku']
 export const brushes = [...species, 'Moss', 'Lawn', 'Gravel', 'Paving', 'Pond']
 import {random} from '../../../shared/garden/random.mjs'
 export function initial() {
   const items = [], rand = random(33)
   function place(type,x,z){items.push({type,x,z})}
-  for(let i=0;i<4;i++)place('Italian cypress',-5.75,-3.55+1.68*i)
+  place('Mamaku',-5.69,-3.08)
+  place('Mamaku',-5.9,-.74)
+  place('Mamaku',-5.57,1.54)
+  for(let i=0;i<8;i++)place(i%3?'Hebe':'Harakeke',-5.64+.14*rand(),-3.64+.79*i)
   for(let i=0;i<9;i++)place('Bougainvillea',-4.6+.89*i,-4.74)
   for(let i=0;i<5;i++)place('Bougainvillea',-6.35+.39*i,-4.08)
   place('Kōhūhū',-4.78,2.72)
@@ -16,13 +19,15 @@ export function initial() {
     place(i%3===0?'Hebe':'Carex testacea',x,3.68+rand()*.39)
     if(i%4===0)place('Harakeke',x,4.73+rand()*.2)
   }
+  for(const [x,z] of [[-3.84,2.82],[-2.76,3.03],[-2.11,3.16],[-.59,2.86],[.13,3.07],[.74,3.27],[1.28,3.19],[1.92,3.04],[2.51,3.37],[3.18,2.97]])
+    place('Carex testacea',x,z)
   for(let i=0;i<16;i++)place('Marlborough rock daisy',i*.42-3.4,2.36+rand()*.54)
   for(const x of [-2.45,-1.68,.67,1.21,1.8,2.69,3.16])place('Marlborough rock daisy',x,2.14+.12*rand())
   for(let i=0;i<9;i++)place('Marlborough rock daisy',-5.06-rand()*.20,i*.43-2)
   for(let i=0;i<11;i++)place(i%3?'Hebe':'Tī kōuka',6.34+rand()*.49,i*.62-3)
   return {length:7,width:3.4,depth:1.5,shelf:1,shape:'Rectangle',x:0,z:0,
     house:9,span:4,height:3,deck:2.9,finish:'Silvered timber',stone:'Limestone',lining:'Lagoon',cleaner:false,
-    endBoards:9,age:7,month:12,items,rates:{}}
+    endBoards:9,age:7,month:12,light:'Late sun',items,rates:{}}
 }
 // Counterclockwise in ground coordinates. Shelf occupies the left end.
 export function outline(s) {

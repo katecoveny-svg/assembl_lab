@@ -1,5 +1,7 @@
 // Metres. Stations run from the transom (0) to the stem (1).
-export const initial=()=>({
+export const locations=['Bay of Islands','Waitematā']
+export const initial=(place='')=>({
+  location:place==='waitemata'?locations[1]:locations[0],
   style:'Sport cruiser',length:20.4,width:5.5,draft:1.45,hull:'Titanium',stripe:'Champagne',light:'Sunset',
   deck:'Teak',trim:'Walnut',fabric:'Oyster',glass:'Smoke',sea:'Breeze',
   fenders:0,open:false,cut:false,rates:{}

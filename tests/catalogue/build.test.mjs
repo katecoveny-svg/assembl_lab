@@ -108,12 +108,20 @@ test('build: tools.json, stills and the static list', { skip: !canEncode && 'no 
     assert.ok(!JSON.stringify(data).includes('private/'), 'excluded tools are not in the served list');
     const html = readFileSync(join(dir, 'index.html'), 'utf8');
     assert.ok(!html.includes('-->old<!--'), 'the library page replaced the old one');
-    assert.equal((html.match(/<article class="lib-scene[ "]/g) || []).length, 5, 'one scene per listed tool');
-    assert.equal((html.match(/class="lib-row"/g) || []).length, 5, 'one index row per listed tool');
+    const index = readFileSync(join(dir, 'catalogue', 'index.html'), 'utf8');
+    // No yacht in this fixture: the single feature must fall back to the first entry.
+    assert.deepEqual([...html.matchAll(/class="lab-cover__go" href="([^"]+)"/g)].map(m => m[1]), [kettle.url]);
+    assert.doesNotMatch(index, /class="lab-cover"/);
+    for (const page of [html, index]) {
+      const links = [...page.matchAll(/class="lib-row__name"><a href="([^"]+)"/g)].map(m => m[1]);
+      assert.deepEqual(links, data.tools.map(t => t.url), 'one card per listed tool, in order');
+      assert.match(page, /data-count[^>]*>5 tools<\/p>/);
+    }
     // re-running changes nothing and encodes nothing
     const again = await build([join(dir, 'inventory.json'), '--out', dir, '--overrides', join(dir, 'overrides.json'), '--root', ROOT]);
     assert.equal(again.stills.encoded_now, 0);
     assert.equal(readFileSync(join(dir, 'index.html'), 'utf8'), html);
+    assert.equal(readFileSync(join(dir, 'catalogue', 'index.html'), 'utf8'), index);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -246,3 +246,66 @@ body.embed.ready .poster { opacity: 0; pointer-events: none; }
   .g-attr { right: 116px; bottom: 62px; max-width: min(60vw, calc(100vw - 560px)); }
   .views, .panel.small ~ .views, .panel:not([hidden]) ~ .views, .panel.small:not([hidden]) ~ .views { bottom: 100px; }
 }
+
+/* Harbour Tour. The fallback is the documented Auckland Council aerial used by the open-data city. */
+.top h1 { display: block; }
+body:not(.list-only):not(.embed) { background: #283d47 url('/auckland/live/data/waterfront-aerial.webp') center / cover no-repeat; }
+.list-preview { display: none; }
+.list-only .list-preview { display: grid; position: relative; margin: 4px 0 20px; overflow: hidden; min-height: clamp(150px,30vw,260px); isolation: isolate; border-radius: 12px; color: #fff; background: #233a42; }
+.list-preview img, .list-preview::after { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 49%; z-index: -2; }
+.list-preview::after { content: ''; z-index: -1; background: linear-gradient(0deg,#0a171ce8 3%,#14242c20 76%); }
+.list-preview__copy { align-self: end; padding: clamp(14px,3vw,28px); }
+.list-preview .feature-kicker, .feature-kicker { font: 500 10px/1.2 var(--mono); letter-spacing: .15em; margin: 0 0 8px; }
+.list-preview h2 { margin: 0; font-size: clamp(24px,4vw,44px); letter-spacing: -.055em; }
+.list-preview__copy p:last-child { margin: 6px 0 0; font-size: 13px; }
+.harbour-feature, .harbour-chapter { position: fixed; z-index: 3; color: #fff; }
+.harbour-feature { right: clamp(18px,3.6vw,56px); top: clamp(68px,13vh,126px); width: min(29vw,400px); pointer-events: none; padding: 16px 20px 21px; border-radius: 13px; background: linear-gradient(120deg,#0b2229eb,#132e31b5); box-shadow: 0 12px 75px #151b223e; }
+.harbour-feature__title { margin: 0; font-size: clamp(37px,4.5vw,68px); line-height: .94; font-weight: 500; letter-spacing: -.067em; }
+.harbour-feature__summary { max-width: 34ch; margin: 14px 0 8px; font-size: clamp(14px,1.18vw,17px); color: #f5efeb; }
+.harbour-tour-action { pointer-events: auto; min-height: 44px; padding: 0 13px; background: #fffdfb; border: none; border-radius: 999px; color: #240b21; cursor: pointer; font-weight: 600; }
+.harbour-tour-action span { margin-left: 4px; font-size: 9px; }
+.harbour-chapter { left: 50%; top: clamp(78px,16vh,150px); transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; max-width: calc(100vw - 24px); padding: 7px 12px; border-radius: 12px; background: #14252dec; }
+#harbour-chapter-number { font: 500 11px/1.1 var(--mono); color: #f1dacc; }
+.harbour-chapter button { min-height: 44px; border: 0; border-radius: 8px; color: #fff; background: transparent; text-decoration: underline; cursor: pointer; }
+.harbour-chapter[hidden], .harbour-feature[hidden], body.embed .list-preview { display: none; }
+#truth-live[data-state="sample"]::before, #truth-live[data-state="stale"]::before, #truth-live[data-state="current"]::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #e7b179; }
+#truth-live[data-state="current"]::before { background: #a4e7c3; }
+#harbour-tour:focus-visible, .harbour-tour-action:focus-visible, #harbour-tour-stop:focus-visible { outline: 3px solid #e6bbc4; outline-offset: 2px; }
+@media (max-width:899px) {
+  .harbour-feature { display: none; }
+  .harbour-chapter { top: calc(max(12px,env(safe-area-inset-top)) + 151px); width: max-content; }
+  .list-only .panel { padding-top: 9px; }
+  #harbour-tour { min-height: 44px; }
+}
+@media (max-height: 565px) { .harbour-feature { display: none; } }
+
+.list-only .list-preview[hidden] { display:none; }
+
+/* The passenger shortcuts are a separate row above, not over, the fallback image. */
+body.list-only #weather { display:none; }
+@media (min-width:900px) { body.list-only .panel { top:200px; } }
+@media (max-width:899px) { body.list-only .panel { top:calc(max(12px,env(safe-area-inset-top)) + 188px); } }
+
+/* A still arrival for touch devices, reduced motion and unavailable WebGL.
+   Keep the searchable transport sheet separate from the photograph. */
+.aerial #scene, .aerial .views, .aerial .status-key, .aerial #weather,
+.aerial .modes, .aerial .grip, .aerial #lm-note { display: none; }
+body.aerial:not(.embed) {
+  background: linear-gradient(0deg, #130e20eb, #150e21aa 24%, transparent 62%, #101c3155),
+    #213d41 url('./data/waterfront-aerial.webp') 46% top / cover no-repeat;
+}
+.aerial .credit::before { content: 'Still · '; }
+#waterfront {
+  position: fixed; left: clamp(20px, 5vw, 80px); right: 16px;
+  bottom: calc(max(68px, var(--stack-h)) + var(--safe-b) + 5dvh);
+  color: white; text-shadow: 0 2px 10px #11091380;
+}
+#waterfront h2 { font: 400 clamp(45px, min(10vw, 10dvh), 112px)/.94 Georgia, serif; letter-spacing: -.055em; margin: 12px 0 24px; }
+#open-city { display: inline-flex; gap: 26px; align-items:center; min-height: 46px; padding: 0 22px; background:#fff9f5; color:#240b21; text-shadow:none; font-size:16px; font-weight:600; border-radius:32px; text-decoration:none; }
+#open-city::after { content: ''; width: 9px; height: 9px; border-top: 2px solid; border-right: 2px solid; transform: rotate(45deg); }
+@media(max-height:570px) {
+  .aerial .quick, #waterfront .feature-kicker { display:none; }
+  #waterfront h2 { display:none; }
+  #city-unavailable { margin: 0 0 5px; font-size:13px; }
+  #waterfront { bottom: calc(max(68px, var(--stack-h)) + var(--safe-b) + 8px); }
+}

@@ -1,6 +1,7 @@
 // Keep low orbits clear of stems and flowers. Extend the clearance into
 // the viewing direction so changing azimuth cannot clip the nearest bed.
 const bounds={
+  Mamaku:[.69,3.69],
   'Marlborough rock daisy':[.52,.72],Hebe:[.64,.98],'Carex testacea':[.73,.59],
   Harakeke:[.94,1.58],'Tī kōuka':[.72,2.77],'Kōhūhū':[.42,2.08],
   'Pōhutukawa':[.55,2.35],Bougainvillea:[.79,1.47],'Italian cypress':[.42,3.8]

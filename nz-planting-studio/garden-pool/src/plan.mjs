@@ -52,7 +52,7 @@ export function plan(canvas){
     c.restore()
     const plants=s.items.filter(p=>species.includes(p.type))
     for(const p of plants){
-      const tree=['Pōhutukawa','Kōhūhū','Italian cypress'].includes(p.type),shrub=['Hebe','Bougainvillea'].includes(p.type)
+      const tree=['Pōhutukawa','Kōhūhū','Italian cypress','Mamaku'].includes(p.type),shrub=['Hebe','Bougainvillea'].includes(p.type)
       const r=(tree?1.7:shrub?.65:.85)*(.38+.62*Math.sqrt(s.age/7))
       oval('#283c2550',p.x-r*.22,p.z+r*.3,r)
       if(tree||shrub){

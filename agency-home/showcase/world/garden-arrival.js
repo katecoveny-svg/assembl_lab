@@ -9,8 +9,8 @@
 // HOST.ground / HOST.headY / HOST.groundColor in showcase/tools/derive-house.mjs) follows the same landform and colour.
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 import { floraVariants, FLORA } from './sandbox-flora.js?v=20261210st';
-import { makeRockGeometry } from './rocks.js?v=20261213r40';
-import { buildWaterfront } from './waterfront.js?v=20261213r40';
+import { makeRockGeometry } from './rocks.js?v=20261213r44';
+import { buildWaterfront } from './waterfront.js?v=20261213r44';
 const {
   Fn, float, vec2, vec3, positionWorld, positionLocal, normalWorld, cameraPosition, mix, max, clamp, smoothstep, exp, pow, abs,
   If, normalize, dot, sin, cos, select, mx_noise_float, mx_noise_vec3, mx_worley_noise_float, time, uv, attribute, transformNormalToView,
@@ -201,13 +201,14 @@ export function buildArrivalGround({ rig, low, stone, stoneBuilders = null, bank
       const flank = sstep(14, 58, ax);
       const arch = Math.sin(tz * Math.PI);
       const ridge = (3.8 + 16.5 * flank) * arch + 5.5 * fbm2(x * 0.025 + 2.1, z * 0.025 - 1.3, 3) * arch;
-      const y = WL - 1.2 + Math.max(0, ridge);
+      const y = WL - 1.2 + Math.max(0, ridge) * .52 * (1 - sstep(112, 165, ax));
       rPos.push(x, y, z); rGw.push(0); rSh.push(8);
     }
   }
   for (let iz = 0; iz < rz; iz++) for (let ix = 0; ix < rx; ix++) {
     const a = iz * (rx + 1) + ix, b = a + rx + 1;
-    rIdx.push(a, b, a + 1, a + 1, b, b + 1);
+    // z decreases along each row. Face the slopes up and submerge both ends.
+    rIdx.push(a, a + 1, b, a + 1, b + 1, b);
   }
   const rg = new THREE.BufferGeometry();
   rg.setAttribute('position', new THREE.Float32BufferAttribute(rPos, 3));
