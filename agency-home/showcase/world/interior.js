@@ -167,7 +167,7 @@ export async function furnish({ H, yieldTo = async () => {}, low = false }) {
     const sroom = interior({ ...S, type: 'Coastal house' }, { ...sk, finish, oak });
     for (let i = -1; i <= 1; i++) {
       const X = x + i * 0.792, Z = edge + 0.172 + (i === 0 ? 0.075 : 0);
-      bentwoodStool({ root: sroot, room: sroom, add: sk.add, rod: sk.rod, smoke, bronze, veneer: oak, pitch: 1.83, seatFabric }, X, Z, i === 0 ? 0.073 : i * 0.17);
+      bentwoodStool({ root: sroot, room: sroom, add: sk.add, rod: sk.rod, smoke, bronze, veneer: oak, pitch: 0.3, seatFabric }, X, Z, i === 0 ? 0.073 : i * 0.17);
     }
     stats.pieces.push(['stools', sroot.children.length]);
     stats.stoolZ = +(edge + 0.172).toFixed(3); stats.counterEdge = +edge.toFixed(3); stats.counterTop = +(FLOOR + top - 0.003).toFixed(3);
