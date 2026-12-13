@@ -401,6 +401,7 @@
     "showcase/world/flora-species.js": "agency-home/showcase/world/flora-species.js",
     "showcase/world/waterfront.js": "agency-home/showcase/world/waterfront.js",
     "showcase/world/interior.js": "agency-home/showcase/world/interior.js",
+    "showcase/world/fire.js": "agency-home/showcase/world/fire.js",
     "architecture/house/src/interior.mjs": "architecture/house/src/interior.mjs",
     "architecture/house/src/bentwood.mjs": "architecture/house/src/bentwood.mjs",
     "shared/garden/random.mjs": "shared/garden/random.mjs",

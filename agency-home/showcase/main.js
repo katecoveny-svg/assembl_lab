@@ -440,7 +440,7 @@ async function boot() {
   // ---- the house world (hero/scene.js through house-kit.js), built while the visitor is in the cave
   const houseRoot = new THREE.Group(); houseRoot.name = 'house-world'; houseRoot.visible = false; scene.add(houseRoot);
   const arrivalMeshes = [];
-  let H = null, houseUpdate = null, bloom = null, houseState = 'idle', dome = null, flora = null, astra = null;
+  let H = null, houseUpdate = null, bloom = null, houseState = 'idle', dome = null, flora = null, astra = null, fire = null;
   const inGardenZ = (x, z) => z < 27.5;   // the garden (grows in behind the bloom front) rather than the inlet banks
   // the house is built in chunks: between its sections the browser gets the main thread back (the cave keeps drawing)
   const sections = (window.__houseSections = []);
@@ -565,6 +565,9 @@ async function boot() {
     await yieldTo('interior furniture');
     try { const IN = await import(`./world/interior.js?v=${V}`); stats.interior = await IN.furnish({ H, yieldTo, low: LOW }); }
     catch (e) { console.warn('showcase: interior furniture', e); stats.interiorErr = String(e && e.message || e); }
+    // [I2] a real wood fire in the fireplace (world/fire.js): the house kit's flames were drawn inside a closed box
+    try { const FI = await import(`./world/fire.js?v=${V}`); fire = FI.buildFire({ H }); stats.fire = fire.stats; }
+    catch (e) { console.warn('showcase: fire', e); stats.fireErr = String(e && e.message || e); }
     await yieldTo('bank planting'); plantBanks();
     // the real planting (world/flora-real.js) takes these species over from the house scene's planting engine
     await yieldTo('real planting');
@@ -974,6 +977,7 @@ async function boot() {
       H.yacht.root.visible = yW && p > 0.04;
       if (!warm) warmWant = p > 0.1 && !(gW && pW && oW && yW);
       if (houseUpdate) houseUpdate();
+      if (fire && fire.tick) fire.tick(clockT, camera);   // [I2] after the house kit's own light flicker, before syncLights
       bloom.update((LOW ? bloomFrontLow : bloomFront)(p), camera);
       flora.update({ camera, dt, front: (LOW ? bloomFrontLow : bloomFront)(p) });
       if (astra) astra.update({ camera, dt, front: (LOW ? bloomFrontLow : bloomFront)(p), grows: inGardenZ });
@@ -1093,7 +1097,7 @@ async function boot() {
       async loadAll() { await loadHouse(); await loadSky(); return { house: houseState, sky: skyState, houseMs: stats.houseMs, bloom: stats.bloom }; },
       stats,
       mem: () => memEstimate(),
-      _dbg: { renderer, scene, camera, THREE, get H() { return H; } },
+      _dbg: { renderer, scene, camera, THREE, get H() { return H; }, get fire() { return fire; } },
       // frame budget at this position: draw calls (objects passing three's frustum test) and the triangles and sprites
       // those draws hand the GPU (instanced meshes count every instance)
       budget() {
