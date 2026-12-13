@@ -129,7 +129,8 @@ export function instances(add,g,mat,placements,rand){
 
 // Layer small-leaved kōhūhū-like sprays around irregular groups of branch
 // tips. Break up tall placements into several crowns, keeping leaves small.
-export function woodland(add,sites,seed=208){
+// Pass {framework} to draw the exposed limbs with another builder.
+export function woodland(add,sites,seed=208,{framework:frame=framework}={}){
   const rand=random(seed),sprays=strips(),placements=[],limbs=[]
   for(let i=0;i<35;i++){
     const angle=i*2.4,up=rand()*1.56-.69
@@ -173,7 +174,7 @@ export function woodland(add,sites,seed=208){
       }
     }
   }
-  framework(add,limbs)
+  frame(add,limbs)
   instances(add,sprays.geometry(),foliageMaterial(false),placements,rand)
 }
 

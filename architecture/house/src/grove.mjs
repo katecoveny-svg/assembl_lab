@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {random} from '../../../shared/garden/random.mjs'
+import {barkTubes,barkMaterial} from './bark.mjs'
 
 // Tī kōuka. One indexed crown of folded, drooping straps instanced at
 // branching tips, with a shorter skirt of spent leaves below the new growth.
@@ -29,25 +30,20 @@ export function cabbageTrees(root,sites){
   for(const [name,arr,count] of [['position',vertices,3],['color',colours,3],['uv',uv,2]])crown.setAttribute(name,new T.Float32BufferAttribute(arr,count))
   crown.setIndex(indices)
   crown.computeVertexNormals()
-  const bark=new T.MeshStandardMaterial({color:0x605244,roughness:.94})
+  // Corky, fissured trunks that lean and fork with a smooth bend.
+  const bark=barkMaterial({furrow:26,stretch:11,lichen:.1})
   const leaves=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
-  const trunks=new T.InstancedMesh(new T.CylinderGeometry(.079,.123,1,10),bark,sites.length*3)
   const crowns=new T.InstancedMesh(crown,leaves,sites.length*2)
-  const tmp=new T.Object3D(),up=new T.Vector3(0,1,0)
-  function limb(i,p,q){
-    const delta=q.clone().sub(p)
-    tmp.position.lerpVectors(p,q,.5)
-    tmp.scale.set(1,delta.length(),1)
-    tmp.quaternion.setFromUnitVectors(up,delta.normalize())
-    tmp.updateMatrix()
-    trunks.setMatrixAt(i,tmp.matrix)
-  }
+  const tmp=new T.Object3D(),chains=[]
   sites.forEach(([x,z,h],i)=>{
+    const foot=new T.Vector3(x,-.8,z)
     const fork=new T.Vector3(x+.27*Math.cos(i),h-1.24,z+.15)
-    limb(i*3,new T.Vector3(x,-.8,z),fork)
+    const lean=foot.clone().lerp(fork,.5).add(new T.Vector3(.07*Math.sin(i*2.1),0,.06*Math.cos(i*1.7)))
+    chains.push([[foot.clone().setY(-.95),foot,lean,fork],[.16,.135,.112,.094],12,6])
     for(let j=0;j<2;j++){
       const end=fork.clone().add(new T.Vector3(j?.58:-.43,j?1.41:.82,j?-.25:.34))
-      limb(i*3+j+1,fork,end)
+      const elbow=fork.clone().lerp(end,.42).add(new T.Vector3(j?.09:-.08,-.05,j?-.03:.05))
+      chains.push([[fork.clone().lerp(end,-.06),elbow,end],[.088,.074,.062],10,5])
       tmp.position.copy(end)
       tmp.rotation.set(.1*rng(),i*2+j,.18-.36*rng())
       tmp.scale.setScalar(.92+.35*rng())
@@ -56,6 +52,7 @@ export function cabbageTrees(root,sites){
     }
   })
   bark.userData.anchored=true
+  const trunks=new T.Mesh(barkTubes(chains,{tint:[.2,.178,.148],seed:4}),bark)
   // The planting cache owns each mesh and reuses it across finish edits.
   for(const mesh of [trunks,crowns]){
     mesh.castShadow=mesh.receiveShadow=true

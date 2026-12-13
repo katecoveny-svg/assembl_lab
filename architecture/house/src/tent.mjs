@@ -1,6 +1,7 @@
 import {exterior} from './framing.mjs'
 import {fine} from './fine.mjs'
 import {cabbageTrees,flight} from './grove.mjs'
+import {barkFramework} from './bark.mjs'
 import {hearth} from './hearth.mjs'
 import {takeoff} from './products.mjs'
 import {spanAt,pathWidth,pathLength,centreAt,leftAt,taper} from './platform.mjs'
@@ -557,7 +558,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
       // Low scrub under the canopy as seen from the mezzanine.
       belt.push([x,-.78,deck+17.5+Math.sin(i*6),1.46,1.48+.45*Math.cos(i*3.83)])
     }
-    woodland(add,belt.filter(clear))
+    woodland(add,belt.filter(clear),208,{framework:barkFramework})
     for(const side of [-1,1]){
       ferns.push([fireX+side*2.55,-.77,fireZ-.66,4.2+side*.72,2.13])
       ferns.push([fireX+side*1.54,-.77,-2.31+side*.72,3.17+side*.47,1.74])

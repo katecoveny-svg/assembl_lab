@@ -7,8 +7,9 @@ export function breeze(nodes,nearFade=false){
     if(!mesh.isInstancedMesh||mesh.material.userData.anchored||touched.has(mesh.material))continue
     const mat=mesh.material
     touched.add(mat)
+    if(nearFade)mat.alphaToCoverage=true
     const original=mat.onBeforeCompile,key=mat.customProgramCacheKey()
-    mat.customProgramCacheKey=()=>key+(nearFade?'-clear-view':'')+'-coastal-wind'+(mat.userData.shoot?'-tips':'')
+    mat.customProgramCacheKey=()=>key+(nearFade?'-clear-view-soft':'')+'-coastal-wind'+(mat.userData.shoot?'-tips':'')
     mat.onBeforeCompile=function(shader,renderer){
       original.call(this,shader,renderer)
       // Dissolve foliage immediately around the lens as the orbit enters a
@@ -17,12 +18,13 @@ export function breeze(nodes,nearFade=false){
         const declaration='varying float lensRange;\n'
         shader.vertexShader=declaration+shader.vertexShader.replace('#include <project_vertex>',
           '#include <project_vertex>\n lensRange=length(mvPosition.xyz);')
+        // A soft coverage fade (alpha to coverage under MSAA) instead of a
+        // screen-door dither, so near leaves thin out without a dotted pattern.
         shader.fragmentShader=declaration+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
           #include <clipping_planes_fragment>
-          if(lensRange<2.65){
-            float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
-            if(grain>smoothstep(1.25,2.65,lensRange)) discard;
-          }`)
+          if(lensRange<1.25) discard;`).replace('#include <alphatest_fragment>',`
+          #include <alphatest_fragment>
+          diffuseColor.a*=smoothstep(1.25,2.65,lensRange);`)
       }
       shader.uniforms.windClock=clock
       shader.uniforms.windPower=strength
