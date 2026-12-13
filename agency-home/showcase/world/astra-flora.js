@@ -231,7 +231,7 @@ const SPECIES = {
   hebe: { make: (s) => [plant('Hebe', s, 7, 12)], seeds: [13], lod: [6, 13], lodLow: [4, 9], thin: [0.36, 0.12, 0.035], mat: 'plant', cast: false, cull: 48 },
   daisy: { make: (s) => [plant('Marlborough rock daisy', s, 7, 12)], seeds: [21], lod: [6, 13], lodLow: [4, 9], thin: [0.36, 0.12, 0.03], mat: 'plant', cast: false, cull: 44 },
   // mamaku (fern.mjs through the studio's border.mjs): fronds keep the studio's own cut-out pinna material
-  mamaku: { make: (s) => borderStock('Mamaku', s, 12, { value: 0 }), seeds: [12], lod: [12, 30], lodLow: [7, 18], thin: [1, 0.36, 0.08], mat: 'plant', cast: true, keepMapped: true },
+  mamaku: { make: (s) => borderStock('Mamaku', s, 12, { value: 0 }), seeds: [12], lod: [14, 34], lodLow: [8, 20], thin: [1, 0.6, 0.3], mat: 'plant', cast: true, keepMapped: true },
 };
 
 export function createAstraFlora({ rig, low = false } = {}) {
