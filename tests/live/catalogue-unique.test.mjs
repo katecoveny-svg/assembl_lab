@@ -8,22 +8,41 @@ import { readFileSync } from 'node:fs';
 const home = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
 const cat = readFileSync(new URL('../../catalogue/index.html', import.meta.url), 'utf8');
 const data = JSON.parse(readFileSync(new URL('../../catalogue/tools.json', import.meta.url), 'utf8'));
-const dupes = (list) => [...new Set(list.filter((x, i) => list.indexOf(x) !== i))];
+const entries = data.tools.filter(t => !t.inside);
+const escapeText = title => title.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
-test('lab home lists each tool once on the shelves and once in Everything', () => {
-  const scenes = [...home.matchAll(/class="lib-scene__link" href="([^"]+)"/g)].map((m) => m[1]);
-  const rows = [...home.matchAll(/class="lib-row__name"><a href="([^"]+)"/g)].map((m) => m[1]);
-  assert.ok(scenes.length > 0);
-  assert.deepEqual(dupes(scenes), []);
-  assert.deepEqual(dupes(rows), []);
-  assert.equal(new Set(data.tools.map((t) => t.title)).size, data.tools.length, 'no title twice');
-  for (const m of home.matchAll(/(\d+) tools\b/g)) assert.equal(+m[1], rows.length, 'headline count matches');
+test('both grids list every public tool family once; the home feature is not another card', () => {
+  assert.equal(new Set(data.tools.map(t => t.title)).size, data.tools.length, 'no title twice');
+  assert.equal(new Set(data.tools.map(t => t.url)).size, data.tools.length, 'no destination twice');
+  assert.doesNotMatch(cat, /class="lab-cover"/);
+  for (const html of [home, cat]) {
+    const rows = [...html.matchAll(/<li class="lib-row" data-row\b[^>]*>([\s\S]*?)<\/li>/g)];
+    assert.equal(rows.length, entries.length, 'card count');
+    const cards = rows.map(([, row]) => {
+      const names = [...row.matchAll(/class="lib-row__name"><a href="([^"]+)">([^<]+)<\/a>/g)];
+      assert.equal(names.length, 1, 'one primary title link per card');
+      return names[0].slice(1);
+    });
+    assert.deepEqual(cards, entries.map(t => [t.url, escapeText(t.title)]));
+    assert.deepEqual([...html.matchAll(/data-count\b[^>]*>(\d+) tools<\/p>/g)].map(m => +m[1]), [rows.length]);
+  }
+});
+
+test('both pages load the same versioned gallery assets', () => {
+  for (const ext of ['css', 'js']) {
+    const file = '/lab/ui/library.' + ext;
+    const attr = ext === 'css' ? /<link rel="stylesheet" href="([^"]+)"/g : /<script src="([^"]+)" defer/g;
+    const sources = html => [...html.matchAll(attr)].map(m => m[1]).filter(src => src.split('?')[0] === file);
+    const loaded = sources(home);
+    assert.equal(loaded.length, 1, file);
+    assert.deepEqual(sources(cat), loaded);
+    const url = new URL('../..' + loaded[0], import.meta.url);
+    assert.ok(url.searchParams.get('v')?.trim(), 'non-empty cache key: ' + file);
+    assert.ok(readFileSync(url).length > 0, 'asset exists: ' + file);
+  }
 });
 
 test('the catalogue is the same index, in the same look, with the archive kept reachable', () => {
-  const rows = [...cat.matchAll(/<li class="lib-row" data-row[^>]*>/g)];
-  assert.equal(rows.length, data.tools.filter((t) => !t.inside).length);
-  assert.match(cat, /href="\/lab\/ui\/library\.css"/);
   assert.match(cat, /<header class="lib-nav"/);
   const navOf = (h) => h.match(/<header class="lib-nav"[\s\S]*?<\/header>/)[0].replace(/href="\/?#/g, 'href="#').replace('href="/catalogue/"', 'href="#everything"');
   assert.equal(navOf(cat), navOf(home), 'one nav component on both views');

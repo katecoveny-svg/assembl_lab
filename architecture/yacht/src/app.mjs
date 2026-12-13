@@ -1,10 +1,47 @@
 import {run} from '../../../shared/design/studio.mjs'
 import {createYacht,views} from './scene.mjs'
-import {initial,measures} from './model.mjs'
+import {initial,measures,locations} from './model.mjs'
 
+const locationPicker=document.getElementById('location')
+for(const where of locations)locationPicker.add(new Option(where))
+const drawYacht=createYacht()
+const compact=matchMedia('(max-width:800px), (max-height:500px) and (pointer:coarse)')
+const angle=document.getElementById('angle')
+let currentView, currentKit
+// Horizontal framing for the standalone studio. Never change the shared scene or hero.
+function exteriorFov(aspect){
+  return Math.min(78,Math.max(30,360/Math.PI*Math.atan(.377/aspect)))
+}
+const canvas=document.querySelector('canvas')
+new ResizeObserver(()=>{
+  if(!compact.matches||!currentKit||currentView!=='Exterior'||!canvas.clientHeight)return
+  currentKit.camera.fov=exteriorFov(canvas.clientWidth/canvas.clientHeight)
+  currentKit.camera.updateProjectionMatrix()
+  currentKit.invalidate()
+}).observe(canvas)
+function draw(s,kit){
+  locationPicker.value=s.location
+  document.getElementById('place').textContent=s.location===locations[0]?'Pēwhairangi · off Urupukapuka Island':'Waitematā Harbour · towards Rangitoto'
+  document.querySelector('#summary strong').textContent=s.style
+  document.querySelector('#summary span').textContent=s.length.toFixed(1)+' m · '+s.hull
+  currentKit=kit
+  const output=drawYacht(s,kit)
+  const positions=output.positions
+  output.positions=(label,aspect)=>{
+    angle.value=currentView=label
+    const pose=positions(label,aspect)
+    if(compact.matches&&label==='Exterior'){
+      const [eye,target]=positions(label,.9)
+      return [eye,target,exteriorFov(aspect)]
+    }
+    return pose
+  }
+  return output
+}
 function panel(tab,s,{field,action,note,update,view}){
+  locationPicker.onchange=()=>update({location:locationPicker.value})
   if(tab==='Yacht'){
-    note('Bay of Islands · illustrative anchorage')
+    note('Switch location above the water without changing your yacht. Light and sea states are simulated.')
     field('style','Superstructure',['Sport cruiser','Open express','Flybridge'],style=>{
       update({style,cut:false})
       view('Exterior')
@@ -47,4 +84,35 @@ function panel(tab,s,{field,action,note,update,view}){
 const requested=new URLSearchParams(location.search).get('view')?.toLowerCase()
 const first=views.find(name=>name.toLowerCase()===requested)
 const order=first?[first,...views.filter(v=>v!==first)]:views
-await run({initial,draw:createYacht(),panel,views:order,measures,cta:'Edit yacht',tabs:['Yacht','Interior','Dimensions','Costs']})
+for(const label of views)angle.add(new Option(label))
+const place=new URLSearchParams(location.search).get('location')
+await run({initial:()=>initial(place),draw,panel,views:order,measures,cta:'Edit yacht',tabs:['Yacht','Interior','Dimensions','Costs']})
+
+const toggle=document.getElementById('toggle')
+const tools=document.getElementById('panel')
+if(!toggle.disabled){
+  angle.disabled=false
+  angle.onchange=()=>[...document.querySelectorAll('#views button')].find(b=>b.textContent===angle.value)?.click()
+  const tabs=document.getElementById('tabs')
+  const main=document.querySelector('main')
+  // The shared studio owns tab state; keep the selector in reach while fields scroll.
+  const arrange=()=>{
+    if(compact.matches)main.querySelector('aside').insertBefore(tabs,toggle)
+    else tools.insertBefore(tabs,document.getElementById('tools'))
+    if(currentView)document.querySelector('#views [aria-pressed=true]')?.click()
+  }
+  if(compact.matches)main.querySelector('aside').insertBefore(tabs,toggle)
+  compact.addEventListener('change',arrange)
+  tabs.addEventListener('click',e=>{
+    if(!compact.matches||!e.target.matches('button'))return
+    tools.scrollTop=0
+    e.target.scrollIntoView({block:'nearest',inline:'nearest'})
+  })
+  toggle.addEventListener('click',()=>{tools.scrollTop=0})
+  document.addEventListener('keydown',event=>{
+    if(compact.matches&&event.key==='Escape'&&main.classList.contains('open')){
+      toggle.click()
+      toggle.focus({preventScroll:true})
+    }
+  })
+}

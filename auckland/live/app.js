@@ -7,6 +7,7 @@ import { statusColour } from './status.js';
 import { checkCloudflareTilesProxy } from './photomesh-tiles.mjs?v=20261209a';
 import { createLidarIntro } from './lidar-intro.mjs';
 import { heroPose, HERO_EMBED_ORIGIN_OK } from './hero-path.mjs';
+import { harbourTourAt, positionState, retryPositionsMs } from './harbour-tour.mjs';
 
 const POSITIONS_URL = 'https://wurwcrgxjjwqdaxqceey.supabase.co/functions/v1/bus-positions';
 const AT_LIVE_URL = 'https://wurwcrgxjjwqdaxqceey.supabase.co/functions/v1/at-live';
@@ -32,6 +33,7 @@ if (/^\d{1,2}:\d\d$/.test(qs.get('time') || '')) {
 let nearController, stopRun = 0, locationRun = 0, shapesRequest;
 let refreshSearch = () => {}, schoolDetailRoute;
 let savedStops = []; try { savedStops = readSavedStops(localStorage); } catch {}
+let positionFailures = 0, stopHarbourTour = () => {};
 const S = { index: null, shapes: null, positions: null, posSource: 'live', posError: null, updates: new Map(), alerts: [], atLive: { state: 'checking' },
   mode: 'all', sel: null, arrivals: null, weather: null, world: null };
 
@@ -42,37 +44,47 @@ const canvas = $('#scene');
 const [routesJson, stopsJson] = await Promise.all([fetch(DATA + 'routes.json').then((r) => r.json()), fetch(DATA + 'stops.json').then((r) => r.json())]);
 S.index = X.buildIndex(routesJson, stopsJson, SCHOOL_ROUTES); S.gtfs = routesJson;
 const mode = qs.get('view');
-const listOnly = !EMBED && (mode === 'list' || (mode !== '3d' && (phone || matchMedia('(prefers-reduced-motion: reduce)').matches)));
+const listOnly = !EMBED && mode === 'list';
+let aerial = !EMBED && !listOnly && mode !== '3d' && (phone || matchMedia('(prefers-reduced-motion: reduce)').matches);
 const switchView = $('#switch-view');
-const alternate = new URL(location.href);
-alternate.searchParams.set('view', listOnly ? '3d' : 'list');
-switchView.href = alternate.href;
-switchView.textContent = listOnly ? 'Open 3D city' : 'Use list view';
+function viewLink(view) {
+  const url = new URL(location.href);
+  url.searchParams.set('view', view);
+  return url.href;
+}
 document.body.classList.toggle('list-only', listOnly);
-if (!listOnly) try {
+if (!listOnly && !aerial) try {
   const { createWorld } = await import('./scene.js?v=20261209c');
   S.world = await createWorld(canvas, { phone, capture: qs.has('capture'), timeMs: skyMs });
   window.liveWorld = S.world;
-} catch (e) { console.error(e); document.body.classList.add('list-only'); switchView.textContent = 'Retry 3D city'; alternate.searchParams.set('view', '3d'); switchView.href = alternate.href; $('#detail').innerHTML = `<p class="note warn">The 3D city could not start in this browser (${esc(e.message)}). The search and lists below still work.</p>`; }
-wireUi(); render(); fitInset();
+} catch (e) {
+  console.warn('3D city unavailable; using the Auckland aerial.', e);
+  aerial = true;
+  $('#city-unavailable').hidden = false;
+  $('#open-city').textContent = 'Retry 3D city';
+}
+document.body.classList.toggle('aerial', aerial);
+wireUi(); wireHarbourTour(); render(); fitInset();
 function fitInset() { if (S.world) S.world.setInset(phone && innerWidth < 900 ? $('#panel').getBoundingClientRect().height : 0); }
-addEventListener('resize', fitInset); new ResizeObserver(fitInset).observe($('#panel'));
+addEventListener('resize', fitInset); if (window.ResizeObserver) new ResizeObserver(fitInset).observe($('#panel'));
 const startupSelection = locationRun;
 void loadAtLive();
 void loadWeather();
 const firstPositions = loadPositions();
 const vehicleLink = qs.has('vehicle');
 if (!vehicleLink) deepLink(); // A route or stop can open before optional data and live fixes.
-function pollPositions() { setTimeout(() => { void loadPositions().finally(pollPositions); }, 15000); }
+function pollPositions() { setTimeout(() => { if (document.hidden) pollPositions(); else void loadPositions().finally(pollPositions); }, retryPositionsMs(positionFailures, document.hidden)); }
 void firstPositions.then(pollPositions);
-setInterval(() => S.atLive.state === 'on' ? loadAtLive() : null, 20000);
-setInterval(() => S.atLive.state !== 'on' ? loadAtLive() : null, 120000);
+setInterval(() => !document.hidden && S.atLive.state === 'on' ? loadAtLive() : null, 20000);
+setInterval(() => !document.hidden && S.atLive.state !== 'on' ? loadAtLive() : null, 120000);
 setInterval(() => { if (!skyNote && S.world) S.world.setTime(Date.now(), S.weather?.cloudPct ?? null); }, 5 * 60000);
 setInterval(renderTruth, 5000);
 setInterval(() => { if (!document.hidden && S.sel?.kind === 'stop') void refreshDepartures(S.sel); }, 45000);
-await firstPositions;
-if ((vehicleLink || (qs.has('route')&&!S.sel)) && locationRun === startupSelection) deepLink(); // Never override a newer user selection.
-window.liveReady = true;
+// Live data never holds back the scenic introduction.
+void firstPositions.then(() => {
+  if ((vehicleLink || (qs.has('route')&&!S.sel)) && locationRun === startupSelection) deepLink(); // Never override a newer user selection.
+  window.liveReady = true;
+});
 
 // ------------------------------------------------------------------------------------------------ data
 async function getJSON(url, ms = 9000) {
@@ -82,10 +94,14 @@ async function getJSON(url, ms = 9000) {
 async function loadPositions() {
   try {
     if (qs.has('sample')) throw new Error('sample asked for in the address');
-    S.positions = X.parsePositions(await getJSON(POSITIONS_URL)); S.posSource = 'live'; S.posError = null; X.addLiveSchoolRoutes(S.index,S.positions.vehicles);
+    const j = await getJSON(POSITIONS_URL);
+    if (!Array.isArray(j?.vehicles) || j?.error) throw new Error('No valid positions returned');
+    S.positions = X.parsePositions(j); S.posSource = 'live'; S.posError = null; positionFailures = 0;
+    X.addLiveSchoolRoutes(S.index,S.positions.vehicles);
   } catch (e) {
+    positionFailures++;
     S.posError = e.message;
-    if (!S.positions || S.posSource === 'sample') {
+    if (!S.positions) {
       try { const j = await getJSON(DATA + 'sample-positions.json'); S.positions = X.parsePositions(j); S.posSource = 'sample'; S.sampleAt = j.sample?.savedAt; }
       catch { /* Both sources are unavailable, but search and route choices still work. */ }
     }
@@ -95,13 +111,13 @@ async function loadPositions() {
 async function loadAtLive(stopIds = null) {
   try {
     const j = await getJSON(AT_LIVE_URL + (stopIds?.length ? '?stop=' + stopIds.map(encodeURIComponent).join(',') : ''), 10000);
-    if (j.tripUpdates?.error) throw new Error('trip updates ' + j.tripUpdates.error);
+    if (!j.tripUpdates || j.tripUpdates.error) throw new Error('No valid trip updates returned');
     S.updates = X.parseTripUpdates(j.tripUpdates); S.alerts = j.alerts?.error ? [] : X.parseAlerts(j.alerts);
     S.atLive = { state: 'on', at: Math.round(Date.parse(j.fetchedAt) / 1000) || Math.round(Date.now() / 1000), alertsOk: !j.alerts?.error };
     pushVehicles(); render();
     return j;
   } catch (e) {
-    S.atLive = { state: 'off', reason: e.status === 404 ? 'not deployed yet' : e.status === 503 ? 'not switched on yet' : 'not reachable', checked: Date.now() };
+    S.atLive = { state: 'off', reason: e.status === 404 ? 'not deployed yet' : e.status === 503 ? 'service temporarily unavailable' : 'not reachable', checked: Date.now() };
     S.updates = new Map(); S.alerts = []; pushVehicles(); render();
     return null;
   }
@@ -167,6 +183,7 @@ async function streetsNear(sel,stop) {
 }
 // ------------------------------------------------------------------------------------------------ selection
 async function select(sel, { fly = true, closeUp = false } = {}) { // a later choice always wins over a slower earlier one (S.sel !== sel checks)
+  stopHarbourTour();
   S.world?.stopFlight();
   nearController?.abort(); S.nearStreetNames=[];
   ++locationRun; ++stopRun; S.sel = sel; S.closeUpBus = closeUp; S.arrivals = null; setPanelSmall(false);
@@ -200,7 +217,6 @@ async function select(sel, { fly = true, closeUp = false } = {}) { // a later ch
   if (sel?.kind === 'stop') u.searchParams.set('stop', S.index.stops.get(sel.id)?.code || sel.id);
   if (sel?.kind === 'vehicle') u.searchParams.set('vehicle',sel.id);
   history.replaceState(null, '', u);
-  const other = new URL(u, location.href); other.searchParams.set('view', listOnly ? '3d' : 'list'); switchView.href = other.href;
   render();
   if (phone && closeUp && w) setPanelSmall(true);
 }
@@ -255,13 +271,23 @@ function delayNote() {
 }
 function render() {
   const d = $('#detail'), sel = S.sel, now = Math.round(Date.now() / 1000);
-  $('#panel').hidden = !document.body.classList.contains('list-only') && !sel;
+  const offerCity = listOnly || (aerial && !!sel);
+  switchView.href = viewLink(offerCity ? '3d' : 'list');
+  switchView.textContent = offerCity ? 'Open 3D city' : 'Use list view';
+  $('#open-city').href = viewLink('3d');
+  $('#waterfront').hidden = !aerial || !!sel;
+  $('#panel').hidden = !listOnly && !sel;
+  $('#list-preview').hidden = !!sel;
+  if (sel) $('#harbour-feature').hidden = true;
   if ($('#panel').hidden) setPanelSmall(false);
-  if (!S.positions && !sel) { d.innerHTML = '<p class="muted">Loading the live positions…</p>'; renderTruth(); return; }
+  if (!S.positions && !sel) {
+    d.innerHTML = S.posError ? '<h2>Vehicle positions unavailable</h2><p>Search for a route or stop using the published timetable. No vehicle fixes are being shown.</p><p><a href="https://at.govt.nz/bus-train-ferry">Check official Auckland Transport travel information</a>.</p>' : '<p class="muted">Checking Auckland Transport positions…</p>';
+    renderTruth(); return;
+  }
   let html = '';
   if (!sel) {
     const c = S.counts || { bus: 0, train: 0, ferry: 0 };
-    html += `<h2>Routes and vehicles</h2><p>${S.posSource === 'sample' ? 'In this saved sample' : (!S.posError && X.timestampFresh(S.positions?.newestFix, now)) ? 'Latest live snapshot' : 'In the last available snapshot (not current)'}: <b>${c.bus}</b> buses, <b>${c.train}</b> trains and <b>${c.ferry}</b> ferries are out on trips across Auckland. Search a route number, stop or vehicle ID, or tap a vehicle.</p>`;
+    html += `<h2>Routes and vehicles</h2><p>${S.posSource === 'sample' ? 'In this saved sample' : (!S.posError && X.timestampFresh(S.positions?.newestFix, now)) ? 'Latest live snapshot' : 'In the last available snapshot (not current)'}: <b>${c.bus}</b> buses, <b>${c.train}</b> trains and <b>${c.ferry}</b> ferries ${S.posSource === 'sample' || S.posError || !X.timestampFresh(S.positions?.newestFix, now) ? 'were recorded' : 'are reported'} on trips across Auckland. Search a route number, stop or vehicle ID, or tap a vehicle.</p>`;
     if (S.atLive.state === 'on') {
       const tally = { 'on-time': 0, late: 0, early: 0, unknown: 0, cancelled: 0 };
       for (const v of S.positions.vehicles) if (v.routeId) tally[vehicleInfo(v).st.status]++;
@@ -377,20 +403,24 @@ function alertHtml(a) { return `<div class="alert"><b>${esc(a.header || 'Service
 function fmtTime(iso) { const t = Date.parse(iso); return Number.isFinite(t) ? new Intl.DateTimeFormat('en-NZ', { timeZone: 'Pacific/Auckland', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(t) : 'an earlier time'; }
 function renderTruth() {
   const p = S.positions, sun = S.world?.sun;
-  const current = p && !S.posError && X.timestampFresh(p.newestFix, Math.round(Date.now() / 1000));
+  const state = positionState({ source: S.posSource, hasSnapshot: !!p, failure: !!S.posError, fresh: !!p && X.timestampFresh(p.newestFix, Math.round(Date.now() / 1000)) });
+  const current = state === 'current';
   const pos = !p ? (S.posError ? 'Positions: unavailable' : 'Positions: loading') : S.posSource === 'sample' ? `Positions: SAVED SAMPLE from ${fmtTime(S.sampleAt)}, not live` : `Positions: Auckland Transport, ${current ? 'live' : 'stale or unavailable'}, newest fix ${X.nzClock(p.newestFix)} (${ago(p.newestFix)})`;
   const del = S.atLive.state === 'on' ? `Delays and alerts: AT trip updates ${ago(S.atLive.at)}` : S.atLive.state === 'checking' ? 'Delays: checking' : 'Delays: unavailable';
   const sunTxt = sun ? (sun.elevation > 0 ? ` · sun ${Math.round(sun.elevation)}° up` : ' · sun down') : '';
-  const short = !p ? (S.posError ? 'Positions unavailable' : 'Loading') : S.posSource === 'sample' ? `SAVED SAMPLE ${fmtTime(S.sampleAt)}, not live` : `${current ? 'Live' : 'Stale or unavailable'} · newest fix ${X.nzClock(p.newestFix)} (${ago(p.newestFix)})`;
+  const short = state === 'sample' ? `Saved AT sample · ${fmtTime(S.sampleAt)}, not live`
+    : state === 'current' ? `AT positions live · newest fix ${X.nzClock(p.newestFix)} (${ago(p.newestFix)})`
+    : state === 'stale' ? `Last AT positions · ${X.nzClock(p.newestFix)}, not current`
+    : state === 'unavailable' ? 'AT positions unavailable' : 'Checking AT positions…';
   const src = $('#source-detail'), content = sourcesHtml(pos, del) + esc(sunTxt + skyNote);
   if (src.innerHTML !== content && !src.contains(document.activeElement)) src.innerHTML = content;
   const live = $('#truth-live');
-  live.dataset.state = S.posSource === 'sample' ? 'sample' : current ? 'current' : 'other';
+  live.dataset.state = state;
   live.textContent = short + (S.atLive.state === 'on' ? '' : S.atLive.state === 'checking' ? ' · checking delays' : ' · no delay feed');
 }
 function gtfsSpan() { const f = (d) => d && /^\d{8}$/.test(d) ? new Intl.DateTimeFormat('en-NZ', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }).format(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8))) : ''; return S.gtfs?.feedStart ? `${f(S.gtfs.feedStart)} to ${f(S.gtfs.feedEnd)}` : ''; }
 function sourcesHtml(pos, del) {
-  return `<b>Where this comes from.</b> ${esc(pos)}. ${esc(del)}${S.atLive.state === 'on' ? '' : ' (at-live is not switched on)'}. Routes, stops and route lines: Auckland Transport GTFS, timetable ${esc(gtfsSpan())}. School route 413 also uses the separate AT school timetable. Other school numbers may be indexed from exact live feed route IDs, without a schedule or route line. Contains Auckland Transport data, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. <br><b>Static waterfront photography.</b> Auckland 0.075 m Urban Aerial Photos (2024–2025), Survey capture range: February 2024 to March 2025; exact flight days not supplied in these tiles’ metadata. Accessed 25 Nov 2026 from <a href="https://registry.opendata.aws/nz-imagery/">New Zealand Imagery</a>, licensed by Auckland Council for re-use under CC BY 4.0. A cropped, downsampled visual layer, not live imagery or measured façades.<br><b>Ferry Building detail.</b> Model aligned to the OSM footprint. Roof heights cross-checked with <a href="https://data.linz.govt.nz/">LINZ Data Service</a> Auckland Part 1 2024 LiDAR licensed by Auckland Council, CC BY 4.0. The façade is inferred, not surveyed. Masonry and terracotta textures adapted from <a href="https://commons.wikimedia.org/wiki/File:Auckland_Ferry_Terminal_from_Harbour.jpg">Alexander Klink’s 2006 photo</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.<br><b>Terrain and model.</b> Ground heights: LINZ 8 m DEM via AWS Terrain Tiles, CC BY 4.0 (underlying data © RSHL). Land, water, roads and buildings: © OpenStreetMap contributors, ODbL 1.0, via OpenFreeMap. Building heights are OSM heights or levels where mapped, otherwise a 5 m default. Weather: Open-Meteo, modelled. Vehicles are drawn in code at typical sizes; they are not the actual vehicle.<br><b>Landmark models.</b> The Harbour Bridge and Sky Tower are simplified 3D models built in code by assembl, not photographs, scans or surveys. They stand on mapped positions (© OpenStreetMap contributors, ODbL 1.0) at their overall published sizes: the bridge about 1,020 m long with its deck about 43 m above the harbour at the main span, the Sky Tower 328 m. Girders, piers, the pod and the mast are approximate. When Google 3D is on, Google’s own city is shown instead and these models are hidden.`;
+  return `<b>Where this comes from.</b> ${esc(pos)}. ${esc(del)}${S.atLive.state === 'on' ? '' : ' (no current trip updates)'}. Routes, stops and route lines: Auckland Transport GTFS, timetable ${esc(gtfsSpan())}. School route 413 also uses the separate AT school timetable. Other school numbers may be indexed from exact live feed route IDs, without a schedule or route line. Contains Auckland Transport data, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. <br><b>Static waterfront photography.</b> Auckland 0.075 m Urban Aerial Photos (2024–2025), Survey capture range: February 2024 to March 2025; exact flight days not supplied in these tiles’ metadata. Accessed 25 Nov 2026 from <a href="https://registry.opendata.aws/nz-imagery/">New Zealand Imagery</a>, licensed by Auckland Council for re-use under CC BY 4.0. A cropped, downsampled visual layer, not live imagery or measured façades.<br><b>Ferry Building detail.</b> Model aligned to the OSM footprint. Roof heights cross-checked with <a href="https://data.linz.govt.nz/">LINZ Data Service</a> Auckland Part 1 2024 LiDAR licensed by Auckland Council, CC BY 4.0. The façade is inferred, not surveyed. Masonry and terracotta textures adapted from <a href="https://commons.wikimedia.org/wiki/File:Auckland_Ferry_Terminal_from_Harbour.jpg">Alexander Klink’s 2006 photo</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.<br><b>Terrain and model.</b> Ground heights: LINZ 8 m DEM via AWS Terrain Tiles, CC BY 4.0 (underlying data © RSHL). Land, water, roads and buildings: © OpenStreetMap contributors, ODbL 1.0, via OpenFreeMap. Building heights are OSM heights or levels where mapped, otherwise a 5 m default. Weather: Open-Meteo, modelled. Vehicles are drawn in code at typical sizes; they are not the actual vehicle.<br><b>Landmark models.</b> The Harbour Bridge and Sky Tower are simplified 3D models built in code by assembl, not photographs, scans or surveys. They stand on mapped positions (© OpenStreetMap contributors, ODbL 1.0) at their overall published sizes: the bridge about 1,020 m long with its deck about 43 m above the harbour at the main span, the Sky Tower 328 m. Girders, piers, the pod and the mast are approximate. When Google 3D is on, Google’s own city is shown instead and these models are hidden.`;
 }
 function fmtDate(iso) { const t = Date.parse(iso); return Number.isFinite(t) ? new Intl.DateTimeFormat('en-NZ', { timeZone: 'Pacific/Auckland', day: 'numeric', month: 'short', year: 'numeric' }).format(t) : ''; }
 
@@ -456,6 +486,7 @@ function wireUi() {
   }
   flyIn.onclick = () => {
     const w = S.world; if (!w) return;
+    stopHarbourTour();
     if (w.flying) { w.stopFlight(); return; }
     let dest = w.views.waterfront;
     const subject = flightSubject();
@@ -466,7 +497,7 @@ function wireUi() {
     w.flyCinematic(dest, { fromHarbour: !!subject });
   };
   document.querySelectorAll('[data-view]').forEach((b) => b.onclick = () => {
-    const w = S.world, view = w?.views[b.dataset.view]; if (!view) return; w.unfollow(); w.setView(view);
+    const w = S.world, view = w?.views[b.dataset.view]; if (!view) return; stopHarbourTour(); w.unfollow(); w.setView(view);
   });
   const lightBtn = $('#light-mode');
   if (lightBtn) {
@@ -532,6 +563,52 @@ function wireUi() {
     const caption = `${esc(r?.short || v.routeId)}<small>${esc(st.status === 'unknown' ? (v.speedKmh != null ? v.speedKmh + ' km/h' : '') : st.label)}</small>`;
     if (label.innerHTML !== caption) label.innerHTML = caption;
   };
+}
+
+// The established open-data scene supplies the camera positions; the tour never relocates AT fixes.
+function wireHarbourTour() {
+  const w = S.world;
+  if (!w || EMBED) return;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const feature = $('#harbour-feature'), chapter = $('#harbour-chapter'), button = $('#harbour-tour');
+  const label = $('#harbour-chapter-title'), number = $('#harbour-chapter-number');
+  let untick = null;
+  const finish = (returnFocus = false) => {
+    if (!untick) return;
+    untick(); untick = null;
+    chapter.hidden = true;
+    button.textContent = 'Harbour tour';
+    if (returnFocus) button.focus({ preventScroll: true });
+  };
+  stopHarbourTour = finish;
+  feature.hidden = ['vehicle', 'route', 'stop'].some(k => qs.has(k));
+  const start = () => {
+    if (untick) { finish(); return; }
+    feature.hidden = true;
+    w.stopFlight(); w.unfollow();
+    if (reduced.matches) { w.setView(w.views.waterfront); return; }
+    w.setView(w.views.harbour);
+    button.textContent = 'End tour';
+    chapter.hidden = false;
+    let elapsed = 0, frame = null;
+    untick = w.addTick(t => {
+      if (frame !== null) elapsed += Math.min(65, Math.max(0, t - frame));
+      frame = t;
+      const cut = harbourTourAt(elapsed, w.views);
+      w.controls.target.set(...cut.t);
+      w.camera.position.set(...cut.p);
+      w.camera.lookAt(...cut.t);
+      if (label.textContent !== cut.title) { label.textContent = cut.title; number.textContent = cut.step; }
+      if (cut.done) finish(chapter.contains(document.activeElement) || document.activeElement === document.body);
+    });
+  };
+  $('#harbour-tour-feature').onclick = start;
+  button.onclick = start;
+  $('#harbour-tour-stop').onclick = () => finish(true);
+  w.controls.addEventListener('start', () => finish());
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') finish(chapter.contains(document.activeElement)); });
+  reduced.addEventListener?.('change', () => { if (reduced.matches) finish(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) finish(); });
 }
 
 // 1-click hi-res PNG still export for Auckland live
@@ -609,12 +686,12 @@ if (aklStillBtn) {
     if (flyIn) flyIn.onclick = (e) => { if (!w.flying && !flightSelected() && !reduced) { intro.set(0); intro.play({ delay: 500, ms: 2400 }); w.setView(w.views.overview); } old?.call(flyIn, e); };
   }
   function flightSelected() { return S.sel?.kind === 'stop' || S.sel?.kind === 'vehicle'; }
-  // Google 3D, if the owner has added the key in Cloudflare: switched on after the intro, never in the hero embed
+  // Google 3D is opt-in; the first-party open-data city is the default and fallback.
   googleReady.then(async (ok) => {
     if (!ok || !btn) return;
     btn.hidden = false;
     const wait = () => new Promise((r) => { const f = () => (!intro || intro.done ? r() : setTimeout(f, 300)); f(); });
-    await wait(); await setGoogle(true);
+    if (qs.get('google') === '1') { await wait(); await setGoogle(true); }
   });
 
   // ── homepage hero embed

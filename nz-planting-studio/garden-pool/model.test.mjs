@@ -39,3 +39,14 @@ test('both end decks share the measured footprint and respect planting',()=>{
   assert.equal(conflict({...s,endBoards:0},{x:4,z:0}),false)
   assert.equal(value({...s,endBoards:0},'Pool end decks'),0)
 })
+
+test('native courtyard stays editable and lighting is independent of quantities',()=>{
+  const garden=initial()
+  assert.equal(value(garden,'Mamaku'),3)
+  assert.equal(garden.light,'Late sun')
+  assert.deepEqual(measures(garden),measures({...garden,light:'Midday'}))
+  const items=garden.items.filter(p=>p.type!=='Mamaku')
+  assert.ok(!measures({...garden,items}).some(row=>row[0]==='Mamaku'))
+  const fern=garden.items.find(p=>p.type==='Mamaku')
+  assert.ok(floorHeight(garden,fern,{x:0,y:.35,z:0})>3)
+})
