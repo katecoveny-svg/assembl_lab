@@ -65,3 +65,37 @@ test('selected equipment appears once and clear options leave no cost lines',()=
   assert.equal(lines.length,5)
   assert.equal(lines.find(l=>l[0]==='holders')[3],4)
 })
+
+import {startLayout,layout,suggest,rectangle,overlaps} from './src/layout.mjs'
+import {sizes,changeSize} from './src/sizing.mjs'
+const bow={...initial(),...startLayout,length:19.812,width:5.5,loads:'Both'}
+const wide={...bow,deckSource:'Measured',run:4.8,aft:4.8,forward:4.2}
+test('65 foot example retains tender and flags ski overhang',()=>{
+  const p=layout(bow)
+  assert.ok(p.t.clear && p.j.edge<0 && !p.clear)
+  assert.equal(suggest(bow),null)
+  assert.equal(layout({...bow,deckSource:'Measured'}),null)
+})
+test('clear footprints and reach are separate. Search keeps the tender fixed',()=>{
+  const p=layout({...wide,reach:.5})
+  assert.ok(p.clear && p.j.radius>.5)
+  const move=suggest({...wide,jZ:0})
+  assert.ok(move && !('tX' in move) && layout({...wide,...move}).clear)
+})
+test('keep-clear zone, davit, buffers and rotated rectangles',()=>{
+  assert.ok(layout({...wide,exclusion:'Hatch'}).t.hatch)
+  assert.ok(layout({...wide,pivotZ:0}).t.base)
+  assert.ok(layout({...wide,buffer:100}).clash)
+  assert.ok(layout({...wide,jZ:0,jAngle:90}).clash)
+  const a=rectangle(0,0,4,1,45)
+  assert.ok(!overlaps(a,rectangle(1,-1,4,1,45)))
+  assert.ok(overlaps(a,rectangle(1,-1,4,1,-45)))
+})
+test('preset changes use hull length and discard previous deck measurements',()=>{
+  for(const model of sizes){
+    const s={...wide,...changeSize(model)}
+    assert.ok(s.length===model.length && s.length<model.overall)
+    assert.equal(s.aft,'')
+    assert.equal(layout(s).deck.manual,false)
+  }
+})

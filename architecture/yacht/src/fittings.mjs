@@ -24,46 +24,7 @@ export function fitOut(s,{add,soft,line,rod,chrome,ink,white,carbon,teak,stripe,
     base.parent.add(border,footprint)
     mark.dispose()
     for(const sign of [-1,1])soft(x,.637,sign*l*.285,b*.7,.176,.09,ink,.03)
-    if(s.cargo.startsWith('Highfield')){
-      const tube=new T.MeshStandardMaterial({color:0xced3cf,roughness:.57})
-      add(new T.SphereGeometry(.19,28,16),tube,x,1.12,1.11)
-      for(const side of [-1,1]){
-        const u=x+side*(b/2-.19)
-        rod([u,1.01,-l/2+.19],[u,1.01,.54],.19,tube)
-        add(new T.SphereGeometry(.19,28,16),tube,u,1.01,-l/2+.19)
-        line([[u,1.01,.5],[u-side*.075,1.06,.81],[x+side*.31,1.1,1.04],[x,1.12,1.11]],.19,tube)
-        for(const z of [-.91,-.51,.21])add(new T.TorusGeometry(.19,.009,8,36),ink,u,1.01,z)
-        soft(u,1.199,-.33,.065,.032,.245,ink,.014)
-      }
-      soft(x,.811,0,1.03,.165,2.14,white,.076)
-      soft(x,.926,-.06,.84,.09,1.85,teak)
-      soft(x,1.145,.01,.99,.058,.26,white,.024)
-      soft(x,1.014,-.96,.976,.424,.069,carbon)
-    }else if(s.cargo.startsWith('Sea-Doo')){
-      const coral=new T.MeshStandardMaterial({color:0xe55324,roughness:.32})
-      // Symmetric hull sections from transom to stem, metres across the platform.
-      const verts=[],idx=[],N=52
-      for(let j=0;j<=N;j++){
-        const t=j/N,w=.585*(.86+.14*Math.sin(t*4))*Math.sqrt(1-t**6),z=l*(t-.5)
-        const y=.73+.26*t**4
-        for(const [dx,dy] of [[0,0],[-.79,.09],[-1,.246],[-.84,.343],[.84,.343],[1,.246],[.79,.09],[0,0]])verts.push(x+w*dx,y+dy,z)
-        if(j)for(let k=0;k<7;k++){const a=(j-1)*8+k;idx.push(a,a+1,a+8,a+8,a+1,a+9)}
-      }
-      const geo=new T.BufferGeometry()
-      geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setIndex(idx);geo.computeVertexNormals()
-      const shell=ink.clone();shell.side=T.DoubleSide;add(geo,shell)
-      soft(x,.953,-1.382,.839,.23,.063,carbon)
-      soft(x,1.166,-.181,.504,.255,1.98,coral,.12)
-      soft(x,1.352,-.27,.469,.201,1.554,carbon,.099).rotation.x=-.095
-      soft(x,1.38,.77,.737,.296,.878,coral,.145).rotation.x=.08
-      soft(x,1.55,.675,.412,.171,.52,ink,.08)
-      rod([x,1.49,.55],[x,1.75,.36],.074,ink)
-      for(const side of [-1,1]){
-        rod([x,1.74,.36],[x+side*.35,1.754,.29],.026,chrome)
-        rod([x+side*.22,1.747,.315],[x+side*.35,1.754,.29],.04,ink)
-        line([[x+side*.43,1.08,-1.33],[x+side*.565,1.1,-.32],[x+side*.49,1.16,.72],[x+side*.27,1.27,1.21],[x,1.32,1.39]],.021,coral)
-      }
-    }else soft(x,1.05,0,b,.66,l,new T.MeshStandardMaterial({color:0x669b99,transparent:true,opacity:.54}),.061)
+    craftMesh(s.cargo,x,l,b,{add,soft,rod,line,ink,teak,white,carbon,chrome})
   }
   if(s.windlass&&s.windlass!=='None'){
     const p=station(s,.929)
@@ -100,4 +61,52 @@ export function fitOut(s,{add,soft,line,rod,chrome,ink,white,carbon,teak,stripe,
     add(new T.TorusGeometry(.119,.008,8,40),chrome,u,2.024,z-sign*.92)
     for(let j=-4;j<=4;j++)rod([u-.075,2.024+j*.019,z-sign*.92],[u+.075,2.024+j*.019,z-sign*.92],.003,chrome)
   }
+}
+
+export function craftMesh(name,x,l,b,{add,soft,rod,line,ink,teak,white,carbon,chrome}){
+  if(name.startsWith('Highfield')){
+    const tube=new T.MeshStandardMaterial({color:0xced3cf,roughness:.57})
+    add(new T.SphereGeometry(.19,28,16),tube,x,1.12,1.11)
+    for(const side of [-1,1]){
+      const u=x+side*(b/2-.19)
+      rod([u,1.01,-l/2+.19],[u,1.01,.54],.19,tube)
+      add(new T.SphereGeometry(.19,28,16),tube,u,1.01,-l/2+.19)
+      line([[u,1.01,.5],[u-side*.075,1.06,.81],[x+side*.31,1.1,1.04],[x,1.12,1.11]],.19,tube)
+      for(const z of [-.91,-.51,.21])add(new T.TorusGeometry(.19,.009,8,36),ink,u,1.01,z)
+      line([[u+side*.183,1.026,-1.102],[u+side*.184,1.026,.45],[u+side*.125,1.071,.831],[x+side*.347,1.104,1.20],[x,1.12,1.286]],.013,ink)
+      for(const start of [-.89,-.315]){
+        line([[u,1.20,start],[u+side*.084,1.23,start+.21],[u,1.20,start+.47]],.012,ink)
+        for(const z of [start,start+.47])soft(u,1.198,z,.081,.012,.061,ink)
+      }
+      soft(u,1.199,-.33,.065,.032,.245,ink,.014)
+    }
+    soft(x,.811,0,1.03,.165,2.14,white,.076)
+    soft(x,.926,-.06,.84,.09,1.85,teak)
+    soft(x,1.145,.01,.99,.058,.26,white,.024)
+    soft(x,1.014,-.96,.976,.424,.069,carbon)
+  }else if(name.startsWith('Sea-Doo')){
+    const coral=new T.MeshStandardMaterial({color:0xe55324,roughness:.32})
+    // Symmetric hull sections from transom to stem, metres across the platform.
+    const verts=[],idx=[],N=52
+    for(let j=0;j<=N;j++){
+      const t=j/N,w=.585*(.86+.14*Math.sin(t*4))*Math.sqrt(1-t**6),z=l*(t-.5)
+      const y=.73+.26*t**4
+      for(const [dx,dy] of [[0,0],[-.79,.09],[-1,.246],[-.84,.343],[.84,.343],[1,.246],[.79,.09],[0,0]])verts.push(x+w*dx,y+dy,z)
+      if(j)for(let k=0;k<7;k++){const a=(j-1)*8+k;idx.push(a,a+1,a+8,a+8,a+1,a+9)}
+    }
+    const geo=new T.BufferGeometry()
+    geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setIndex(idx);geo.computeVertexNormals()
+    const shell=ink.clone();shell.side=T.DoubleSide;add(geo,shell)
+    soft(x,.953,-1.382,.839,.23,.063,carbon)
+    soft(x,1.166,-.181,.504,.255,1.98,coral,.12)
+    soft(x,1.352,-.27,.469,.201,1.554,carbon,.099).rotation.x=-.095
+    soft(x,1.38,.77,.737,.296,.878,coral,.145).rotation.x=.08
+    soft(x,1.55,.675,.412,.171,.52,ink,.08)
+    rod([x,1.49,.55],[x,1.75,.36],.074,ink)
+    for(const side of [-1,1]){
+      rod([x,1.74,.36],[x+side*.35,1.754,.29],.026,chrome)
+      rod([x+side*.22,1.747,.315],[x+side*.35,1.754,.29],.04,ink)
+      line([[x+side*.43,1.08,-1.33],[x+side*.565,1.1,-.32],[x+side*.49,1.16,.72],[x+side*.27,1.27,1.21],[x,1.32,1.39]],.021,coral)
+    }
+  }else soft(x,1.05,0,b,.66,l,new T.MeshStandardMaterial({color:0x669b99,transparent:true,opacity:.54}),.061)
 }

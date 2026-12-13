@@ -1,3 +1,8 @@
+import {sizes,changeSize,custom,sizeField} from './sizing.mjs'
+import {startLayout} from './layout.mjs'
+import {planner} from './planner.mjs'
+import {schemes,tops,moods,presentation} from './palettes.mjs'
+import {cabin} from './cabin.mjs'
 import {equipment,craft} from './equipment.mjs'
 import {run} from '../../../shared/design/studio.mjs'
 import {createYacht,views} from './scene.mjs'
@@ -5,10 +10,10 @@ import {initial,measures,locations} from './model.mjs'
 
 const locationPicker=document.getElementById('location')
 for(const where of locations)locationPicker.add(new Option(where))
-const drawYacht=createYacht()
+const drawYacht=createYacht(cabin)
 const compact=matchMedia('(max-width:800px), (max-height:500px) and (pointer:coarse)')
 const angle=document.getElementById('angle')
-let currentView, currentKit
+let currentView, currentKit, bowActive
 // Horizontal framing for the standalone studio. Never change the shared scene or hero.
 function exteriorFov(aspect){
   return Math.min(78,Math.max(30,360/Math.PI*Math.atan(.377/aspect)))
@@ -23,8 +28,9 @@ new ResizeObserver(()=>{
 function draw(s,kit){
   locationPicker.value=s.location
   document.getElementById('place').textContent=s.location===locations[0]?'Pēwhairangi · off Urupukapuka Island':'Waitematā Harbour · towards Rangitoto'
-  document.querySelector('#summary strong').textContent=s.style
-  document.querySelector('#summary span').textContent=s.length.toFixed(1)+' m · '+s.hull
+  document.querySelector('#summary strong').textContent=s.size===custom?s.style:s.size
+  document.querySelector('#summary span').textContent=s.length.toFixed(2)+' m · '+s.hull
+  bowActive=s.loads!=='Off'
   currentKit=kit
   const output=drawYacht(s,kit)
   const positions=output.positions
@@ -42,7 +48,9 @@ function draw(s,kit){
 function panel(tab,s,{field,action,note,update,view}){
   locationPicker.onchange=()=>update({location:locationPicker.value})
   if(tab==='Equipment')return equipment(s,{field,action,note,update,view})
+  if(tab==='Bow fit')return planner(s,{field,note,action,update,view})
   if(tab==='Yacht'){
+    sizeField(s,{field,note,update})
     note('Switch location above the water without changing your yacht. Light and sea states are simulated.')
     field('style','Superstructure',['Sport cruiser','Open express','Flybridge'],style=>{
       update({style,cut:false})
@@ -70,40 +78,63 @@ function panel(tab,s,{field,action,note,update,view}){
     document.getElementById('tools').append(source)
     action(s.open?'Fold terraces':'Open terraces',()=>{update({open:!s.open});view('Stern')})
   }else if(tab==='Interior'){
+    action('Enter saloon',()=>view('Saloon'))
+    action('Table detail',()=>view('Lounge'))
+    action('Take the helm',()=>view('Helm'))
+    field('light','Sky',['Afternoon','Sunset','Blue hour'])
+    field('mood','Cabin lights',moods)
+    note('Try a finish combination or adjust individual materials. These are visual studies. Ask the builder for a fit-out price.')
+    for(const [label,changes] of Object.entries(schemes))action(label,()=>{update(changes);view('Saloon')})
+    field('top','Table',tops)
     field('fabric','Squabs',['Oyster','Saddle','Sage','Marine'])
     field('trim','Joinery',['Walnut','Oak'])
     field('glass','Glazing',['Smoke','Azure'])
     if(s.style!=='Open express')action(s.cut?'Replace roof':'Lift roof',()=>{update({cut:!s.cut});view(s.cut?'Exterior':'Above')})
-    action('Enter saloon',()=>view('Saloon'))
   }else{
-    field('length','Hull length · m',[19,23,.1])
-    field('width','Beam · m',[5.2,6.4,.1])
-    field('draft','Draught · m',[1,2,.05])
+    sizeField(s,{field,note,update})
+    for(const [key,label,min,max] of [['length','Hull length',17,23],['width','Beam',5.2,6.4],['draft','Draught',1,2]]){
+      field(key,label+' · m',[min,max,.001],value=>update({[key]:value,size:custom,deckSource:'Concept',run:'',aft:'',forward:''}))
+    }
     note('Concept dimensions. Deck area includes the cabin footprint. The finish schedule covers the sides above water and upper transom.')
     note('Water is simulated. This study does not assess stability or performance.')
   }
 }
+const query=new URLSearchParams(location.search)
+const choice=query.get('boat')
+const study=query.get('bow')==='both'
+const options=[...views,'Lounge','Fit plan','Davit']
 const requested=new URLSearchParams(location.search).get('view')?.toLowerCase()
-const first=views.find(name=>name.toLowerCase()===requested)
-const order=first?[first,...views.filter(v=>v!==first)]:views
-for(const label of views)angle.add(new Option(label))
+const first=options.find(name=>name.toLowerCase()===requested)??(study?'Fit plan':null)
+const order=first?[first,...options.filter(v=>v!==first)]:options
+for(const label of options)angle.add(new Option(label))
 const place=new URLSearchParams(location.search).get('location')
 const sample=new URLSearchParams(location.search).get('load')
 const cargo=sample==='rib'?Object.keys(craft)[0]:sample==='spark'?Object.keys(craft)[1]:'Clear'
-await run({initial:()=>({...initial(place),cargo}),draw,panel,views:order,measures,cta:'Edit yacht',tabs:['Yacht','Equipment','Interior','Dimensions','Costs']})
+function opening(){
+  return {...initial(place),...startLayout,...changeSize(sizes.find(m=>m.id===choice)),
+    ...(choice==='65ft'?{length:19.812,style:'Flybridge'}:{}),...presentation(query),cargo,
+    ...(query.get('demo')==='radar'?{sounder:'Radar',drive:'Panoramic'}:{}),
+    loads:study?'Both':query.get('bow')==='tender'||first==='Davit'||first==='Fit plan'?'Tender':'Off',hook:first==='Davit'?'Run':'Parked'}
+}
+await run({initial:opening,draw,panel,views:order,measures,cta:'Edit yacht',tabs:['Yacht','Equipment','Interior','Dimensions','Bow fit','Costs']})
 
 const toggle=document.getElementById('toggle')
 const tools=document.getElementById('panel')
 if(!toggle.disabled){
-  if(cargo!=='Clear'){
+  if(study||cargo!=='Clear'){
     toggle.click()
-    Array.from(document.querySelectorAll('#tabs button')).find(b=>b.textContent==='Equipment')?.click()
+    Array.from(document.querySelectorAll('#tabs button')).find(b=>b.textContent===(study?'Bow fit':'Equipment'))?.click()
   }
   angle.disabled=false
   angle.onchange=()=>[...document.querySelectorAll('#views button')].find(b=>b.textContent===angle.value)?.click()
   const tabs=document.getElementById('tabs')
   const main=document.querySelector('main')
   // The shared studio owns tab state; keep the selector in reach while fields scroll.
+  document.getElementById('views').addEventListener('click',e=>{
+    if(bowActive||!['Fit plan','Davit'].includes(e.target.textContent))return
+    if(!main.classList.contains('open'))toggle.click()
+    Array.from(tabs.querySelectorAll('button')).find(b=>b.textContent==='Bow fit')?.click()
+  })
   const arrange=()=>{
     if(compact.matches)main.querySelector('aside').insertBefore(tabs,toggle)
     else tools.insertBefore(tabs,document.getElementById('tools'))
