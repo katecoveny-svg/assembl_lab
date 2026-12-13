@@ -51,7 +51,7 @@ export function hearth({add,root},x,z,{day=false}={}){
     shader.uniforms.flick=flick
     shader.uniforms.fireCentre={value:new T.Vector3(x,y0,z)}
     shader.vertexShader='varying vec3 vFirePos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFirePos=(modelMatrix*vec4(transformed,1.)).xyz;')
-    shader.fragmentShader='uniform float flick; uniform vec3 fireCentre; varying vec3 vFirePos;\n'+noiseGLSL+shader.fragmentShader
+    shader.fragmentShader='uniform float flick; uniform vec3 fireCentre; varying vec3 vFirePos;\n'+noiseGLSL+'\n'+shader.fragmentShader
       .replace('#include <color_fragment>',`#include <color_fragment>
         float ash=smoothstep(.1,.8,fireNoise(vFirePos*26.)*.5+.5);
         diffuseColor.rgb=mix(vec3(.03,.024,.02),vec3(.15,.14,.13),ash*.7);`)
