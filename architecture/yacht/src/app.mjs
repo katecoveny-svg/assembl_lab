@@ -4,7 +4,7 @@ import {initial,measures} from './model.mjs'
 
 function panel(tab,s,{field,action,note,update,view}){
   if(tab==='Yacht'){
-    note('Bay of Islands · illustrative anchorage')
+    note('Waitematā Harbour · illustrated from coarse LINZ relief. Light and sea states are simulated.')
     field('style','Superstructure',['Sport cruiser','Open express','Flybridge'],style=>{
       update({style,cut:false})
       view('Exterior')
