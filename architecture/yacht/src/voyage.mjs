@@ -12,10 +12,10 @@ export const stops=[
   ['Upper lounge','Up on the flybridge','Look down the teak deck to the second helm. Compare the covered lounge with the open sky.',['skyOpen',[false,true]]],
   ['Upper helm','Take the helm','Try the panoramic display. All readings are simulated.',['sounder',['Radar','Sonar','Energy','Engines']]],
   ['Lounge','Stay for sunset','Watch the cabin lights and table lamp change with the sky.',['light',['Afternoon','Sunset','Blue hour']]],
-  ['Harbour','Your shortlist','Send these preferences to a builder for pricing and a fit check.']
+  ['Harbour','Your shortlist','Request a quote opens an email draft. Add your builder’s address to ask for pricing and a fit check.']
 ]
 export function readChoices(query){
-  const state={style:'Flybridge',drive:'Panoramic',sounder:'Radar',hull:'Deep jade',light:'Afternoon',palette:'Bay linen'}
+  const state={skyOpen:false,style:'Flybridge',drive:'Panoramic',sounder:'Radar',hull:'Deep jade',light:'Afternoon',palette:'Bay linen'}
   for(const [,,, ...fields] of stops)for(const [key,values] of fields){
     const v=values.find(a=>String(a)===query.get(key))
     if(v!==undefined)state[key]=v

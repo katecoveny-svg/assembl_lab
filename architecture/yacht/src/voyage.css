@@ -26,3 +26,6 @@
   .touring section{flex-direction:row}
   .touring #voyage{width:40%;max-height:100%;display:block;overflow:auto}
 }
+body.touring main:not(.open) aside{display:none}
+#views [hidden]{display:none}
+@media(max-width:540px){#voyage .choices{flex-wrap:wrap}}

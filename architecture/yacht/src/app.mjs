@@ -24,7 +24,9 @@ function exteriorFov(aspect){
 const canvas=document.querySelector('canvas')
 new ResizeObserver(()=>{
   if(currentView==='Above'&&currentKit&&canvas.clientHeight){
-    document.querySelector('#views [aria-pressed=true]')?.click()
+    requestAnimationFrame(()=>{
+      if(currentView==='Above')document.querySelector('#views [aria-pressed=true]')?.click()
+    })
     return
   }
   if(!compact.matches||!currentKit||currentView!=='Exterior'||!canvas.clientHeight)return

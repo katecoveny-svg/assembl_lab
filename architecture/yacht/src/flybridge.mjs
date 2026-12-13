@@ -15,6 +15,9 @@ export function flybridge(s,{root,add,rod,line,soft,hull,teak,trim,bright,ink,ca
     group.position.set(x,y,z)
     root.add(group)
   }
+  // Fair the flat upper deck into the crown of the curved saloon roof.
+  soft(-2.05,3.533,0,5.831,.223,3.027,hull,.109)
+  soft(-2.05,3.617,0,5.887,.027,3.065,carbon,.013)
   soft(-2.05,3.68,0,5.9,.18,3.09,hull,.085)
   soft(-2.05,3.78,0,5.73,.038,2.94,teak)
   for(let j=-11;j<=11;j++)rod([-4.84,3.799,j*.116],[.77,3.799,j*.116],.0035,ink)
@@ -35,8 +38,16 @@ export function flybridge(s,{root,add,rod,line,soft,hull,teak,trim,bright,ink,ca
       line([[x-.409,4.638,1.26*d],[x,4.653,1.268*d],[x+.409,4.638,1.26*d]],.005,trim)
     }
     soft(-4.667,4.32,1.05*d,.196,.388,.67,cushion,.094)
+    line([[-4.885,4.593,z],[-4.896,4.624,d*1.32],[-4.896,4.624,d*.682],[-4.903,4.558,d*.593],[-4.903,3.799,d*.593]],.022,bright)
+    post(-4.903,d*.593,3.788,.049,.062,bright)
     const throwPad=soft(-4.351,4.409,1.015*d,.444,.419,.184,accent,.091)
     throwPad.rotation.set(.25*d,.36*d,.17)
+    const welt=new T.Vector3()
+    const loop=Array.from({length:49},(_,i)=>{
+      const t=i*Math.PI/24,round=a=>Math.sign(a)*Math.abs(a)**.47
+      return welt.set(.222*round(Math.cos(t)),.21*round(Math.sin(t)),0).applyEuler(throwPad.rotation).add(throwPad.position).toArray()
+    })
+    line(loop,.004,trim)
     // Reuse the lower bridge's curved seats and electronic display textures.
     const c=.543*d
     post(-.903,c,3.8,.038,.202,bright)
