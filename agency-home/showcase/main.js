@@ -3,10 +3,10 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261213r50';
-import { createToolMoments } from './world/tool-embed.js?v=20261213r50';   // [tools] Astra's live studios at their chapters
+import { BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261213r51';
+import { createToolMoments } from './world/tool-embed.js?v=20261213r51';   // [tools] Astra's live studios at their chapters
 
-const V = '20261213r50';
+const V = '20261213r51';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -25,8 +25,8 @@ const phoneUI = () => innerWidth <= 760;
 const LOW = QS.get('quality') === 'low' || (QS.get('quality') !== 'high' && coarse && Math.min(screen.width, screen.height) < 820);
 const hasGL = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
 const LIVE = hasGL && !reduced && !QS.has('stills');
-// the loader (index.html .ld, showcase.css): glow-worms wake and the title lights up while the world is built and every
-// shader is compiled; CSS animates it on the compositor, the script only opens its gates and moves the progress line
+// the loader (index.html .ld, tools/loader.src.js, showcase.css): the lights assemble the word while the world is built
+// and every shader is compiled; this script only feeds it real progress and starts the finish and the hand-over
 if (LIVE) document.documentElement.classList.add('loading'); else document.documentElement.classList.remove('loading');
 const track = $('track');
 // longest main-thread tasks (Long Tasks API), kept for the checks: window.__showcaseLong
@@ -49,38 +49,37 @@ for (const el of document.querySelectorAll('[data-split]')) {
     for (const part of text.split(/(\s+)/)) { if (!part) continue; if (/^\s+$/.test(part)) { el.appendChild(document.createTextNode(' ')); continue; } const s = document.createElement('span'); s.className = 'w'; s.textContent = part; el.appendChild(s); }
   }
 }
-// ---------------------------------------------------------------- the loader: glow-worms waking, then the cave takes over
-// The points are in the page itself (index.html builds them before the first paint) and animate opacity on the
-// compositor. Group 0 wakes on a clock; groups k1..k5 wake as real loading passes GATES; the hairline is real progress.
-// At the reveal the loader stays until the world's first frame is up (.live), then lifts, so the cave's own glow-worms
-// take over from its points instead of a cut.
+// ---------------------------------------------------------------- the loader: the word is the progress bar
+// The lights are a canvas the page starts before the first paint (index.html, tools/loader.src.js), in a worker where it
+// can, so it keeps moving while the main thread compiles. Real progress builds the word letter by letter; at the reveal
+// the last lights snap home and "what's possible." gathers (L.finish), then they lift off to the cave's glow-worms while
+// the cave fades in under them (L.handover). Without the canvas the loader simply fades once the first frame is up.
 const LD = (() => {
   const root = $('ld');
   if (!LIVE || !root) return { set() {}, done() {} };
-  const bar = $('ld-bar'), html = document.documentElement;
-  const GATES = [0.08, 0.24, 0.42, 0.6, 0.78];
-  let step = 0, gate = 0, shown = -1, t0 = performance.now();
+  const html = document.documentElement, L = window.__ld || null;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  let step = 0, t0 = performance.now();
   return {
     set(f) {
       f = clamp(f);
       const st = Math.min(4, Math.floor(f * 4 + 1e-6));
       while (step < st) html.classList.add('ld-' + ++step);   // coarse steps, kept for the capture tools
-      while (gate < GATES.length && f >= GATES[gate]) root.classList.add('k' + ++gate);
-      const n = Math.round(f * 500);
-      if (n !== shown) { shown = n; if (bar) bar.style.transform = `scaleX(${f.toFixed(3)})`; }
+      if (L) L.set(f);
     },
     async done() {
       this.set(1);
-      // the first glow-worms get a short beat to wake, never a fixed wait (the whole loader minimum is 1.2 s)
-      const left = 1200 - (performance.now() - t0);
-      if (left > 0) await new Promise((r) => setTimeout(r, left));
+      // the word completes (never more than 4 s); without the canvas, a short beat as before
+      if (L) await Promise.race([L.finish(), wait(4000)]);
+      else { const left = 1200 - (performance.now() - t0); if (left > 0) await wait(left); }
       html.classList.add('ld-done');
       html.classList.remove('loading');
       // the hand-over waits for the first frame; if none comes within 2.5 s the loader lifts anyway (the still shows)
       const t1 = performance.now();
-      await new Promise((r) => { const w = () => (html.classList.contains('live') || performance.now() - t1 > 2500 ? r() : setTimeout(w, 60)); w(); });
-      if (!html.classList.contains('live')) html.classList.add('ld-off');
-      setTimeout(() => root.remove(), 2400);
+      while (!html.classList.contains('live') && performance.now() - t1 < 2500) await wait(60);
+      if (!html.classList.contains('live')) { html.classList.add('ld-off'); if (L) L.stop(); setTimeout(() => root.remove(), 1600); return; }
+      if (L) { await Promise.race([L.handover(), wait(3200)]); L.stop(); root.remove(); }
+      else setTimeout(() => root.remove(), 2400);
     },
   };
 })();
@@ -246,7 +245,7 @@ if (!LIVE) stillsMode();
 else boot().catch((e) => {
   console.error('showcase: live scene failed, showing stills', e); window.__showcaseErr = String(e && e.stack || e);
   // never leave the loader up (or the title's letters hidden) over the stills
-  document.documentElement.classList.remove('live', 'loading'); document.documentElement.classList.add('ld-1', 'ld-2', 'ld-3', 'ld-4', 'ld-done', 'ld-off');
+  document.documentElement.classList.remove('live', 'loading'); document.documentElement.classList.add('ld-1', 'ld-2', 'ld-3', 'ld-4', 'ld-done', 'ld-off'); if (window.__ld) window.__ld.stop();
   stillsMode();
 });
 

@@ -178,60 +178,35 @@ html:not(.js) .track, html:not(.js) .rail { display: none; }
 .paint-toggle:hover { border-color: #FFFDFB; }
 .paint-toggle[aria-pressed="true"] { background: #FFFDFB; color: #240B21; border-color: #FFFDFB; }
 
-/* the loader (index.html .ld, main.js LD): glow-worms waking on a dark plum ceiling while the world is built and
-   compiled, then the cave fades in under them so its own lights take over. Every point is a tiny crisp gradient that
-   only animates opacity (threads also step down a device pixel at a time), so it all runs on the compositor while the
-   main thread compiles shaders. No blur, no big soft orbs. */
-.ld { display: none; position: absolute; inset: 0; pointer-events: none; overflow: hidden; contain: strict;
-  background: radial-gradient(130% 95% at 50% 36%, #220a1e 0%, #14060f 46%, #080309 100%); transition: opacity 1.2s cubic-bezier(.4, 0, .2, 1) .45s; }
+/* the loader (index.html .ld, tools/loader.src.js, main.js LD): the word is the progress bar. A 2D canvas of tiny lights
+   on a plum ground assembles the wordmark as the page really loads, then the lights lift off to the cave's glow-worms
+   while the ground fades and the cave comes in under them. The DOM title is the ghost (6%) until the lights snap home,
+   then fades in crisp on top; "what's possible." follows. */
+.ld { display: none; position: absolute; inset: 0; pointer-events: none; overflow: hidden; contain: strict; transition: opacity 1s ease .3s; }
 .loading .ld, .ld-done .ld { display: block; }
-/* the hand-over: the loader lifts only once the world's first frame is up (.live), so the points never cut to black */
-.ld-done.live .ld, .ld-off .ld { opacity: 0; }
-.ld-f { position: absolute; inset: 0; }
-.ld .p { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; opacity: 0; will-change: opacity;
-  animation: ld-wake 1.2s cubic-bezier(.3, .1, .3, 1) var(--w) both, ld-tw-soft var(--tp) ease-in-out calc(var(--w) + 1.2s) infinite alternate; }
-.ld .p.tw { animation-name: ld-wake, ld-tw; }
-/* four lights: faint, small, bright, and the near glow-worms (still pin-sharp at the core, a little more halo) */
-.ld .l1 { background: radial-gradient(circle, rgba(222, 242, 255, .62) 0, rgba(222, 242, 255, .62) .42px, rgba(140, 200, 250, .2) 1.1px, rgba(120, 185, 250, 0) 3.6px); }
-.ld .l2 { background: radial-gradient(circle, rgba(232, 247, 255, .9) 0, rgba(232, 247, 255, .9) .55px, rgba(140, 205, 255, .3) 1.4px, rgba(110, 185, 255, .07) 3px, rgba(110, 185, 255, 0) 5px); }
-.ld .l3 { background: radial-gradient(circle, #f4fbff 0, #f4fbff .75px, rgba(150, 212, 255, .55) 1.5px, rgba(95, 175, 255, .14) 3.2px, rgba(95, 175, 255, 0) 6.5px); }
-.ld .l4 { width: 20px; height: 20px; margin: -10px 0 0 -10px;
-  background: radial-gradient(circle, #f6fcff 0, #f6fcff 1px, rgba(165, 220, 255, .72) 1.9px, rgba(80, 170, 255, .22) 4px, rgba(80, 165, 255, .06) 7px, rgba(80, 165, 255, 0) 9.5px); }
-/* silk threads: a hair line fading downward with beads of light, stepping down slowly */
-.ld .t { position: absolute; width: 1px; margin-left: -.5px; opacity: 0; will-change: opacity, transform;
-  background: linear-gradient(to bottom, rgba(170, 215, 255, 0), rgba(170, 215, 255, .26) 22%, rgba(170, 215, 255, .14) 70%, rgba(170, 215, 255, 0));
-  animation: ld-wake 1.4s cubic-bezier(.3, .1, .3, 1) calc(var(--w) + .3s) both, ld-drop var(--dp) steps(6, end) var(--w) infinite alternate; }
-.ld .t b { position: absolute; left: -3px; width: 7px; height: 7px; margin-top: -3.5px;
-  background: radial-gradient(circle, rgba(236, 249, 255, .95) 0, rgba(236, 249, 255, .95) .45px, rgba(150, 210, 255, .3) 1.2px, rgba(120, 190, 255, 0) 3.5px); }
-@keyframes ld-wake { from { opacity: 0; } to { opacity: 1; } }
-@keyframes ld-tw { from { opacity: 1; } to { opacity: .38; } }
-@keyframes ld-tw-soft { from { opacity: 1; } to { opacity: .74; } }
-@keyframes ld-drop { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 3px, 0); } }
-/* groups k1..k5 wait for real loading (main.js LD adds k1..k5 to .ld as it passes each gate) */
-.ld .q1, .ld .q2, .ld .q3, .ld .q4, .ld .q5 { animation-play-state: paused; }
-.ld.k1 .q1, .ld.k2 .q2, .ld.k3 .q3, .ld.k4 .q4, .ld.k5 .q5 { animation-play-state: running; }
-/* real progress: one hair line and a quiet word, no percentage */
-.ld-word { position: absolute; left: 0; right: 0; bottom: calc(var(--pad) + 42px); margin: 0; padding-left: .34em; text-align: center;
-  font-size: 10px; letter-spacing: .34em; text-transform: lowercase; color: rgba(245, 241, 242, .46); }
-.ld-line { position: absolute; left: 50%; bottom: calc(var(--pad) + 30px); width: min(180px, 40vw); height: 1px; margin-left: calc(min(180px, 40vw) / -2);
-  background: rgba(245, 241, 242, .1); overflow: hidden; }
-.ld-line b { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(245, 241, 242, .3), rgba(245, 241, 242, .78));
-  transform-origin: 0 50%; transform: scaleX(0); transition: transform .8s cubic-bezier(.3, .6, .2, 1); }
-.ld-done .ld-word, .ld-done .ld-line { opacity: 0; transition: opacity .5s ease; }
-/* the title is whole from the first paint: every letter in its place, faint, then each lights up in turn (no gaps) */
-.ldr:not(.split) .title .t1, .ldr:not(.split) .title .t2 { opacity: .12; }
-.ldr .title .c { animation: ld-letter 1.4s cubic-bezier(.33, 0, .2, 1) calc(.15s + var(--i) * 50ms) both; }
-@keyframes ld-letter { from { opacity: .12; } to { opacity: 1; } }
+.ld-g { position: absolute; inset: 0; background: radial-gradient(130% 95% at 50% 38%, #220a1e 0%, #14060f 46%, #080309 100%); transition: opacity 1.5s cubic-bezier(.4, 0, .2, 1); }
+.ld-c { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* the hand-over: the ground lifts once the world's first frame is up (.live) and the lights fly to the glow-worms */
+.ld-done.live .ld-g { opacity: 0; transition-delay: .35s; }
+/* without the canvas (reduced motion, a script failure) the whole loader simply fades; never left over the stills */
+.ld-done.live .ld:not(.cv), .ld-off .ld { opacity: 0; }
+.ld-word { position: absolute; left: 0; right: 0; bottom: calc(var(--pad) + 34px); margin: 0; padding-left: .34em; text-align: center;
+  font-size: 10px; letter-spacing: .34em; text-transform: lowercase; color: rgba(245, 241, 242, .34); }
+.ld-snap .ld-word, .ld-done .ld-word { opacity: 0; transition: opacity .5s ease; }
+/* the title: a faint ghost from the first paint (so the word reads at once, never as missing letters), crisp once the
+   lights are home; it is always fully shown once the loader is done, whatever happened */
+.ldr:not(.split) .title .t1, .ldr:not(.split) .title .t2 { opacity: .06; }
+.ldr .title .c { animation: none; opacity: .06; transition: opacity .8s cubic-bezier(.3, .1, .3, 1); }
+.ld-snap .title .t1 .c, .ld-sub .title .t2 .c, .ld-done .title .c, .ld-off .title .c { opacity: 1; }
 .loading .title { filter: none; }
 .ld-done .title { transition: filter 1.2s ease .4s; }
 .loading .sub, .loading .sub-acts { animation: none; opacity: 0; }
-.ld-done .sub { animation-delay: .6s; }
-.ld-done .sub-acts { animation-delay: .8s; }
+.ld-done .sub { animation-delay: .5s; }
+.ld-done .sub-acts { animation-delay: .7s; }
 .loading .rail, .loading .live-label { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
-  .ld .p, .ld .t { animation: none; opacity: 1; }
-  .ldr .title .c { animation: none; }
-  .ld-line b { transition: none; }
+  .ldr .title .c { opacity: 1; transition: none; }
+  .ld-c { display: none; }
 }
 /* ?perf readout (main.js): screenshot it on a real device */
 .perf-box { position: fixed; z-index: 40; left: 10px; bottom: 10px; margin: 0; padding: 8px 10px; border-radius: 10px; background: rgba(11, 6, 9, .78); color: #f5f1f2;
