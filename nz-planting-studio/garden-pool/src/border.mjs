@@ -7,7 +7,7 @@ import {plant} from '../../../shared/garden/plants.mjs'
 
 // Unpack the woodland generator once per seed. Store each surface with its
 // local transform, so the nursery can instance it across an editable bed.
-function mamaku(seed){
+function mamaku(seed,wind){
   const staging=new T.Group()
   const add=(geometry,material,x=0,y=0,z=0)=>{
     const part=new T.Mesh(geometry,material)
@@ -21,8 +21,14 @@ function mamaku(seed){
     part.updateMatrix()
     const local=part.matrix.clone()
     if(part.isInstancedMesh){
+      // Ribs and pinnae use the same crown-space bend. Clone the rib
+      // material because the stationary skirt also uses it.
+      const crownMaterial=material.clone()
+      crownMaterial.onBeforeCompile=material.onBeforeCompile
+      breeze(crownMaterial,wind,'crown',.064)
       part.getMatrixAt(0,local)
       part.dispose()
+      return {geometry,material:crownMaterial,local}
     }
     return {geometry,material,local}
   })
@@ -75,15 +81,6 @@ function sedge(seed,wind){
   geometry.computeVertexNormals()
   const material=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.78,vertexColors:true})
   material.onBeforeCompile=shader=>{
-    shader.uniforms.windTime=wind
-    shader.vertexShader='uniform float windTime; attribute vec2 flex;\n'+shader.vertexShader
-      .replace('#include <begin_vertex>',`
-        #include <begin_vertex>
-        vec3 p=(instanceMatrix*vec4(position,1.)).xyz;
-        float phase=windTime*1.55+p.x*1.7+p.z*.91;
-        float offset=flex.x*(.019*sin(phase)+.006*sin(2.9*phase+flex.y));
-        transformed+=transpose(mat3(instanceMatrix))*vec3(offset,0.,offset*.38);
-      `)
     shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`
       #include <lights_fragment_end>
       #if NUM_DIR_LIGHTS > 0
@@ -92,11 +89,12 @@ function sedge(seed,wind){
       #endif
     `)
   }
+  breeze(material,wind,'blade',.084)
   return [{geometry,material,local:new T.Matrix4()}]
 }
 
 export function borderStock(type,seed,month,wind){
-  if(type==='Mamaku')return mamaku(seed)
+  if(type==='Mamaku')return mamaku(seed,wind)
   if(type==='Carex testacea')return sedge(seed,wind)
   const m=plant(type,seed,7,month)
   if(type==='Bougainvillea'){
@@ -106,6 +104,44 @@ export function borderStock(type,seed,month,wind){
       c.setXYZ(i,c.getX(i)*.7,c.getY(i)+.018,c.getZ(i)*.47)
     }
   }
+  m.geometry.computeBoundingBox()
+  const height=Math.max(.1,m.geometry.boundingBox.max.y)
+  const amount=type==='Marlborough rock daisy'?.056:type==='Harakeke'?.075:.044
+  breeze(m.material,wind,'stem',amount,height)
   m.updateMatrix()
   return [{geometry:m.geometry,material:m.material,local:m.matrix}]
+}
+
+// Local flex, shared travelling gust. All nursery instances have yaw and
+// uniform horizontal scale, so the transposed XZ basis cancels their yaw.
+// Bend adjacent stem/leaf vertices together, without per-frame buffer edits.
+function breeze(material,wind,kind,amount,height=1){
+  const previous=material.onBeforeCompile
+  const key=material.customProgramCacheKey()
+  material.customProgramCacheKey=()=>key+'-courtyard-'+kind
+  material.onBeforeCompile=function(shader,renderer){
+    previous.call(this,shader,renderer)
+    shader.uniforms.windTime=wind
+    shader.uniforms.windProfile={value:new T.Vector2(amount,height)}
+    const weight=kind==='blade'?'flex.x':
+      kind==='crown'?'smoothstep(.04,1.04,length(position))':
+      'smoothstep(.04,1.,position.y/windProfile.y)'
+    shader.vertexShader=`
+      uniform float windTime;
+      uniform vec2 windProfile;
+      ${kind==='blade'?'attribute vec2 flex;':''}
+    `+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      vec2 site=(instanceMatrix*vec4(position,1.)).xz;
+      float wave=windTime*1.86-dot(site,vec2(1.17,.62));
+      float gust=.78+.22*sin(.67*wave+.28*windTime);
+      float ripple=sin(wave*2.43+site.y*2.1${kind==='blade'?'+flex.y':''});
+      float bend=${weight}*windProfile.x*gust;
+      float sweep=.84*sin(wave)+.23*ripple;
+      vec2 flow=vec2(sweep,.38*sweep+.18*ripple);
+      mat2 basis=mat2(instanceMatrix[0].xz,instanceMatrix[2].xz);
+      transformed.xz+=bend*(flow*basis)/length(basis[0]);
+      ${kind==='crown'?'transformed.y+=bend*(.48*sweep+.18*ripple);':''}
+    `)
+  }
 }
