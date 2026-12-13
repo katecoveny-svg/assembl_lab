@@ -2,6 +2,7 @@ import {breeze} from './breeze.mjs'
 import {drawBoards} from './decking.mjs'
 import {coastal} from './model.mjs'
 import {coastalFront} from './coastal.mjs'
+import {summerTerrace,summerFits} from './summer.mjs?v=summer02'
 import {kawakawa} from '../../../shared/garden/understory.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
 import {interior} from './interior.mjs'
@@ -17,7 +18,7 @@ export function createHouse(){
   const vegetation=new Map()
   // The studio disposes transient objects before every edit. Keep just one
   // placement set across light and material changes and free it on resize.
-  let grove
+  let grove,terraceMotion
   function planting(root,s,build){
     const key=[s.type,s.width,s.length,s.deck].join('/')
     if(grove?.key===key){
@@ -53,9 +54,28 @@ export function createHouse(){
       }
     }
     grove.sway(0,s.wind)
-    if(s.wind!=='Still')result.animate=(time,dirty)=>{
-      grove.sway(time,s.wind)
-      for(const mirror of mirrors)if(dirty)mirror.userData.refresh=true
+    const terrace=result.terrace
+    let tilt
+    if(terrace){
+      const from=terraceMotion?.shown??terrace.targets
+      const to=terrace.targets,started=performance.now()/1000
+      const state=terraceMotion={shown:from}
+      terrace.set(from)
+      tilt=time=>{
+        const u=time?Math.max(0,Math.min(1,(time-started)/.55)):1
+        const eased=1-(1-u)**3
+        const next=from.map((v,i)=>v+(to[i]-v)*eased)
+        if(next.every((v,i)=>Math.abs(v-state.shown[i])<1e-5))return false
+        terrace.set(next)
+        state.shown=next
+        return true
+      }
+    }else terraceMotion=null
+    if(s.wind!=='Still'||tilt)result.animate=(time,dirty)=>{
+      if(s.wind!=='Still')grove.sway(time,s.wind)
+      const moved=tilt?.(time)
+      if(moved)kit.renderer.shadowMap.needsUpdate=true
+      for(const mirror of mirrors)if(dirty||moved)mirror.userData.refresh=true
     }
     else for(const mirror of mirrors){
       const refresh=mirror.onBeforeRender
@@ -66,6 +86,7 @@ export function createHouse(){
   function build(s,{renderer,scene,root,add,finish,box,rod,sun,sky,ambient}){
     const {width:w,height:h,length:d,deck,lights}=s
     const g=geometry(s),a=tent(s),half=w/2
+    const summer=coastal(s)&&s.summer
     const day=s.time==='Daylight',evening=s.time==='Golden hour'
     renderer.toneMapping=T.NeutralToneMapping
     scene.fog.density=.012
@@ -73,12 +94,18 @@ export function createHouse(){
     sun.position.set(day?-5:7,day?9:3,8)
     sun.color.set(day?0xfff5eb:0xffc188)
     ambient.intensity=day?1.28:evening?.78:.36
+    if(summer&&evening){
+      sun.position.set(-7.1,5.65,8.6)
+      sun.color.set(0xffd4a1)
+      sun.intensity=2.84
+      ambient.intensity=.91
+    }
     scene.fog.color.set(day?0xb8dded:evening?0xf1c4ab:0x394a66)
     sky.material.onBeforeCompile=shader=>{
       shader.fragmentShader=shader.fragmentShader.replace('#include <colorspace_fragment>',
-        'gl_FragColor.rgb *= '+(day?'vec3(1.)':evening?'vec3(1.,.62,.43)':'vec3(.056,.088,.18)')+';\n#include <colorspace_fragment>')
+        'gl_FragColor.rgb *= '+(day?'vec3(1.)':evening?(summer?'vec3(1.,.78,.63)':'vec3(1.,.62,.43)'):'vec3(.056,.088,.18)')+';\n#include <colorspace_fragment>')
     }
-    sky.material.customProgramCacheKey=()=>s.time
+    sky.material.customProgramCacheKey=()=>s.time+(summer?':summer':'')
     sky.material.needsUpdate=true
     // A distant ridge and a nearer, broken treeline continue beyond
     // the visible planting when looking back out through the front glass.
@@ -118,7 +145,7 @@ export function createHouse(){
       geo.computeVertexNormals()
       return add(geo,m,x,y,z)
     }
-    scene.environmentIntensity=day?.39:evening?.21:.06
+    scene.environmentIntensity=summer?(day?.72:evening?.57:.24):day?.39:evening?.21:.06
     if(a)return drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell,oak,fabric,g,room,planting})
     // The glazing and perimeter are measured on centre lines.
     room.floor(w,d)
@@ -182,6 +209,7 @@ export function createHouse(){
     }
     if(!s.cut)root.add(glass)
     else {glass.geometry.dispose();glass.dispose()}
+    const terrace=summer&&summerFits(s)?summerTerrace(s,{root,add,box,rod,finish}):null
     if(coast)coastalFront(s,{root,add,box,rod,finish,room,frame,oak,shell,white,vegetation})
     else for(let i=-4;i<=4;i++){
       const y=h
@@ -353,7 +381,8 @@ export function createHouse(){
       land.computeVertexNormals()
       add(land,finish(['#516c4a','#3d634e','#427770'][j]),0,0,-17-j*6)
     }
-    return {positions(label,aspect){
+    return {terrace,positions(label,aspect){
+      if(summer&&label==='Terrace')return [[-w*(aspect<1?.137:.10),aspect<1?2.64:2.08,deck+(aspect<1?6.48:4.38)],[-w*.353,1.15,deck*.48],aspect<1?65:50]
       if(coast&&label==='Inside')return [[-w*.199,1.28,-.49],[-w*.35,.82,-2.86],aspect<1?77:58]
       if(label==='Inside')return [[-w*.36,1.44,-2.1],[w*.2,1.39,-2.5],64]
       const narrow=aspect<1
