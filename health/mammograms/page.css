@@ -35,3 +35,35 @@ html{overflow-x:clip}
 /* phones: the 3D pages' own header keeps its buttons on one line under the bar; selects drawn by us, not by the system */
 @media(max-width:560px){body > .top:has(.tb > a) .ttl{display:none}body > .top:has(.tb > a){justify-content:flex-end!important}body > .top .ic{white-space:nowrap;padding:0 10px;font-size:13px}body > .top .tb{gap:6px}body > .hint{top:calc(env(safe-area-inset-top) + 104px)!important}}
 .pane select{-webkit-appearance:none;appearance:none;padding-right:14px}
+
+/* A neutral surround for the year-on-year comparison. No overlay or
+   colour transform is applied to the pictures themselves. */
+section[aria-label="Viewer"] #stage.stage {
+  background:#08090a!important;
+  border:1px solid #44474a!important;
+  box-shadow:0 20px 54px #0005!important;
+  backdrop-filter:none!important;
+}
+section[aria-label="Viewer"] .work:focus-within #stage.stage {
+  border-color:#8b9094!important;
+}
+section[aria-label="Viewer"]:has(.work:focus-within) {
+  background:#111316!important;
+}
+section[aria-label="Viewer"] .work:focus-within :is(.ctl,.explain,.lbox){
+  background:#1c1f22!important;
+  border-color:#393e43!important;
+  backdrop-filter:none!important;
+}
+section[aria-label="Viewer"] .work .modes .btn[aria-pressed=true] {
+  background:#ecece9!important;
+  color:#16191c!important;
+  box-shadow:none!important;
+}
+section[aria-label="Viewer"] .work .modes .btn:focus-visible {
+  outline:2px solid white!important;
+  outline-offset:3px;
+}
+@media(forced-colors:active){
+  section[aria-label="Viewer"] .work .modes .btn[aria-pressed=true]{outline:2px solid Highlight!important}
+}

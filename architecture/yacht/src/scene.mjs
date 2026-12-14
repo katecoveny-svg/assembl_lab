@@ -1,6 +1,6 @@
 import {anchorage} from './anchorage.mjs'
 import {pedestal} from './pedestal.mjs'
-import {flybridge} from './flybridge.mjs?v=5'
+import {flybridge} from './flybridge.mjs?v=6'
 import {outfit,coatings,hardware,overhead} from './deck.mjs'
 import {fitOut} from './fittings.mjs'
 import {veneer,cabinContact} from './finishes.mjs?v=5'

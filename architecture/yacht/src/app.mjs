@@ -1,3 +1,4 @@
+import {exterior} from './framing.mjs'
 import {readChoices,voyage} from './voyage.mjs?v=5'
 import {coatings,hardware} from './deck.mjs'
 let journey,upper=false
@@ -7,8 +8,8 @@ import {planner} from './planner.mjs'
 import {schemes,tops,moods,presentation} from './palettes.mjs'
 import {cabin} from './cabin.mjs?v=5'
 import {equipment,craft} from './equipment.mjs'
-import {run} from '../../../shared/design/studio.mjs'
-import {createYacht,views} from './scene.mjs?v=5'
+import {run} from '../../../shared/design/studio.mjs?v=optics1'
+import {createYacht,views} from './scene.mjs?v=6'
 import {initial,measures,locations} from './model.mjs'
 
 const locationPicker=document.getElementById('location')
@@ -17,10 +18,7 @@ const drawYacht=createYacht(cabin)
 const compact=matchMedia('(max-width:800px), (max-height:500px) and (pointer:coarse)')
 const angle=document.getElementById('angle')
 let currentView, currentKit, bowActive
-// Horizontal framing for the standalone studio. Never change the shared scene or hero.
-function exteriorFov(aspect){
-  return Math.min(78,Math.max(30,360/Math.PI*Math.atan(.377/aspect)))
-}
+let dimensions
 const canvas=document.querySelector('canvas')
 new ResizeObserver(()=>{
   if(currentView==='Above'&&currentKit&&canvas.clientHeight){
@@ -29,8 +27,8 @@ new ResizeObserver(()=>{
     })
     return
   }
-  if(!compact.matches||!currentKit||currentView!=='Exterior'||!canvas.clientHeight)return
-  currentKit.camera.fov=exteriorFov(canvas.clientWidth/canvas.clientHeight)
+  if(!currentKit||currentView!=='Exterior'||!canvas.clientHeight||!canvas.clientWidth)return
+  currentKit.camera.fov=exterior(dimensions,canvas.clientWidth/canvas.clientHeight)[2]
   currentKit.camera.updateProjectionMatrix()
   currentKit.invalidate()
 }).observe(canvas)
@@ -44,17 +42,13 @@ function draw(s,kit){
   for(const el of document.querySelectorAll('#angle option,#views button')){
     if(el.textContent.startsWith('Upper '))el.hidden=!upper
   }
+  dimensions=s
   currentKit=kit
   const output=drawYacht(s,kit)
   const positions=output.positions
   output.positions=(label,aspect)=>{
     angle.value=currentView=label
-    const pose=positions(label,aspect)
-    if(compact.matches&&label==='Exterior'){
-      const [eye,target]=positions(label,.9)
-      return [eye,target,exteriorFov(aspect)]
-    }
-    return pose
+    return label==='Exterior'?exterior(s,aspect):positions(label,aspect)
   }
   return output
 }
@@ -182,7 +176,7 @@ function deckGuide({canvas,read,change,showView}){
     roof.textContent=read().skyOpen?'Fit hardtop':'Open sky'
   }
 }
-await run({guide:tour?undefined:deckGuide,initial:opening,draw,panel,views:order,measures,cta:'Edit yacht',tabs:['Yacht','Equipment','Interior','Dimensions','Bow fit','Costs']})
+await run({studioLighting:true,guide:tour?undefined:deckGuide,initial:opening,draw,panel,views:order,measures,cta:'Edit yacht',tabs:['Yacht','Equipment','Interior','Dimensions','Bow fit','Costs']})
 
 const toggle=document.getElementById('toggle')
 const tools=document.getElementById('panel')

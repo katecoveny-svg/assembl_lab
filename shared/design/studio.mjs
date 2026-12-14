@@ -1,8 +1,9 @@
+import {studioLight} from './optics.mjs?v=1'
 import {compareOptions} from './comparison.mjs'
-import {outdoors} from '../garden/coast.mjs'
+import {outdoors} from '../garden/coast.mjs?v=studio5'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
-import {daylight,material} from '../garden/surface.mjs'
+import {daylight,material} from '../garden/surface.mjs?v=studio5'
 
 export function stage(canvas,design){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true})
@@ -16,6 +17,9 @@ export function stage(canvas,design){
   renderer.shadowMap.type=T.PCFShadowMap
   renderer.shadowMap.autoUpdate=false
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.035,120)
+  const shaded=!!design.studioLighting&&!design.preview
+  const light=studioLight(T,renderer,scene,camera,shaded&&new URLSearchParams(location.search).get('lighting')!=='direct')
+  if(shaded)renderer.toneMapping=T.NeutralToneMapping
   const controls=new OrbitControls(camera,canvas)
   controls.maxPolarAngle=Math.PI*.496
   controls.minDistance=.45
@@ -164,7 +168,7 @@ export function stage(canvas,design){
     // zooming or using the keys; the design supplies the solid volume.
     if(guard&&!look)guard(camera.position,controls.target)
     if(animate)animate(reduce.matches?0:t/1000,dirty)
-    renderer.render(scene,camera)
+    light()
     const dt=t-last
     if(!design.preview&&animate&&!reduce.matches&&dt>0&&dt<300){
       slow=dt>55?slow+1:Math.max(0,slow-1)

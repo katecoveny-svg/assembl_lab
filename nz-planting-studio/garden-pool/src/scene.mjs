@@ -1,3 +1,4 @@
+import {studioLight} from '../../../shared/design/optics.mjs?v=1'
 import {loadFinishes,dress,eased,batchTrim} from './craft.mjs?v=studio5'
 import {outdoors} from '../../../shared/garden/coast.mjs?v=studio5'
 import {groundShade} from './roots.mjs'
@@ -20,6 +21,7 @@ export function garden(canvas) {
   renderer.shadowMap.type=T.PCFShadowMap
   renderer.shadowMap.autoUpdate=false
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(50,1,.08,110)
+  const lightPass=studioLight(T,renderer,scene,camera,new URLSearchParams(location.search).get('lighting')!=='direct')
   const controls=new OrbitControls(camera,canvas)
   controls.maxPolarAngle=1.51
   controls.maxDistance=32
@@ -246,7 +248,7 @@ export function garden(canvas) {
       if(camera.position.y<floor){camera.position.y=floor;camera.lookAt(controls.target)}
       water.userData.invalidate();pane.userData.invalidate()
     }
-    renderer.render(scene,camera)
+    lightPass()
     pending=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
     last=t
     dirty=false

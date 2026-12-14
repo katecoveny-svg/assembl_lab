@@ -1,3 +1,4 @@
+import {settee} from './settee.mjs'
 import {pedestal} from './pedestal.mjs'
 import {furnish} from './upper-deck.mjs?v=4'
 import * as T from 'three'
@@ -32,10 +33,11 @@ export function flybridge(s,{root,add,rod,line,soft,hull,teak,trim,bright,ink,ca
     soft(-3.36,3.862,.752*d,2.65,.017,.016,warmLine,.006)
     for(let j=0;j<3;j++){
       const x=-4.31+.955*j
-      soft(x,4.137,1.057*d,.946,.203,.744,cushion,.099)
-      soft(x,4.382,1.314*d,.95,.586,.193,cushion,.095).rotation.x=.156*d
-      line([[x-.456,4.129,.772*d],[x-.375,4.132,.685*d],[x+.375,4.132,.685*d],[x+.456,4.129,.772*d]],.005,trim)
-      line([[x-.409,4.638,1.26*d],[x,4.653,1.268*d],[x+.409,4.638,1.26*d]],.005,trim)
+      if(detail)settee({x,side:d,cloth:cushion,welt:detail.linen,add,line,index:j})
+      else{
+        soft(x,4.137,1.057*d,.946,.203,.744,cushion,.099)
+        soft(x,4.382,1.314*d,.95,.586,.193,cushion,.095).rotation.x=.156*d
+      }
     }
     soft(-4.667,4.32,1.05*d,.196,.388,.67,cushion,.094)
     line([[-4.885,4.593,z],[-4.896,4.624,d*1.32],[-4.896,4.624,d*.682],[-4.903,4.558,d*.593],[-4.903,3.799,d*.593]],.022,bright)
