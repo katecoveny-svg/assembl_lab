@@ -52,6 +52,29 @@
  ],
  "tools": [
   {
+   "slug": "coastal-showroom",
+   "title": "Assembl Specification Studio",
+   "promise": "Walk through Coastal House, compare two schemes and export a priced selections schedule.",
+   "group": "architecture",
+   "url": "/showrooms/coastal-house/specification/",
+   "also": [
+    {
+     "label": "Furniture study",
+     "url": "/showrooms/coastal-house/"
+    },
+    {
+     "label": "Coastal kitchen",
+     "url": "/architecture/house/?house=coastal&view=kitchen"
+    }
+   ],
+   "label": "illustrative",
+   "keywords": ["Coastal House", "Material Atelier", "architecture", "paint", "interiors", "showroom", "furniture", "finish", "shortlist", "NZD", "lighting", "walkthrough", "GLB"],
+   "poster": "/showrooms/coastal-house/specification/a-0-0.webp",
+   "poster_w": 1440,
+   "poster_h": 900,
+   "alt": "A low wool sofa and timber chair facing the islands in the Coastal House example"
+  },
+  {
    "slug": "house",
    "title": "Waiheke Tent House",
    "promise": "Walk the rooms, specify the deck and place the house on a parcel.",
@@ -169,10 +192,10 @@
     "marine",
     "hull"
    ],
-   "poster": "/catalogue/media/boat-studio.jpg",
-   "poster_w": 1510,
-   "poster_h": 694,
-   "alt": "Motor yacht configurator in the browser"
+   "poster": "/lab/ui/anchorage.webp",
+   "poster_w": 832,
+   "poster_h": 624,
+   "alt": "Sport cruiser in the Bay of Islands"
   },
   {
    "slug": "ocean",

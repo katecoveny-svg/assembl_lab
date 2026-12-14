@@ -1,17 +1,18 @@
+import {summerSite,sleepSuite} from './summer-site.mjs'
 import {roomLight} from './daylight-depth.mjs'
-import {summerView} from './summer-views.mjs?v=optics2'
+import {summerView} from './summer-views.mjs?v=coast3'
 import {hearth} from './hearth.mjs?v=tailor2'
 import {eased} from './tailoring.mjs'
 import {showerState} from '../../../shared/garden/wetness.mjs'
 import {summerPool} from './pool-walk.mjs?v=foliage7'
 import {coastalKitchen} from './coastal-kitchen.mjs'
 import {surfaces} from './coastal-surfaces.mjs'
-import {terraceLight,weatheredDeck,groundTerrace,drapes} from './summer-light.mjs?v=terrace12'
+import {terraceLight,weatheredDeck,groundTerrace,drapes} from './summer-light.mjs?v=terrace13'
 import {breeze} from './breeze.mjs?v=tent06'
 import {drawBoards} from './decking.mjs'
 import {coastal} from './model.mjs'
 import {coastalFront} from './coastal.mjs?v=terrace12'
-import {summerTerrace,summerFits} from './summer.mjs?v=terrace12'
+import {summerTerrace,summerFits,louvreAngle,lidAngle} from './summer.mjs?v=terrace12'
 import {kawakawa} from '../../../shared/garden/understory.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
 import {interior} from './interior.mjs?v=bay1'
@@ -68,10 +69,21 @@ export function createHouse({previewPlanting}={}){
     const terrace=result.terrace
     let tilt
     if(terrace){
-      const from=terraceMotion?.shown??terrace.targets
-      const to=terrace.targets,started=performance.now()/1000
+      let from=terraceMotion?.shown??terrace.targets
+      let to=terrace.targets,started=performance.now()/1000
       const state=terraceMotion={shown:from}
       terrace.set(from)
+      // A hinge change reuses the installed roof, kitchen and planting.
+      // Lighting, fabric, site or dimension changes still rebuild the house.
+      result.retarget=(previous,next)=>{
+        const keys=Object.keys(next)
+        if(keys.length!==Object.keys(previous).length||
+           keys.some(k=>k!=='louvres'&&k!=='grillLid'&&(!Object.hasOwn(previous,k)||previous[k]!==next[k])))return false
+        from=state.shown
+        to=[lidAngle(next.grillLid),louvreAngle(next.louvres)]
+        started=performance.now()/1000
+        return true
+      }
       tilt=time=>{
         const u=time?Math.max(0,Math.min(1,(time-started)/.55)):1
         const eased=1-(1-u)**3
@@ -190,7 +202,8 @@ export function createHouse({previewPlanting}={}){
     sky.material.needsUpdate=true
     // A distant ridge and a nearer, broken treeline continue beyond
     // the visible planting when looking back out through the front glass.
-    for(let j=0;j<2;j++){
+    if(summer&&!previewPlanting)summerSite(add)
+    if(!summer||previewPlanting)for(let j=0;j<2;j++){
       const ridge=new T.PlaneGeometry(109,1,280,1)
       const pos=ridge.attributes.position
       for(let i=0;i<pos.count;i++){
@@ -467,6 +480,7 @@ export function createHouse({previewPlanting}={}){
     add(new T.SphereGeometry(.066,24,16),zone(2,lx,1.47,-2.55,0xffcf93),lx,1.56,-2.75)
     room.pendant(lx,1.56,-2.75,0,lights[2],.88)
     add(new T.CylinderGeometry(.143,.153,.028,48),brass,lx,.014,-2.75)
+    if(summer&&!previewPlanting)sleepSuite(s,{box,add,room,oak})
     if(coast)roomLight(root,s)
     // The fixed Lab cameras never turn away from the building. Avoid
     // constructing the entire off-camera orbit and high-detail tree bank.
@@ -525,7 +539,7 @@ export function createHouse({previewPlanting}={}){
     })
     }
     // Low coastal ridges outside the concept site.
-    for(let j=0;j<3;j++){
+    if(!summer||previewPlanting)for(let j=0;j<3;j++){
       const land=new T.PlaneGeometry(140,12,240,6)
       const p=land.attributes.position
       for(let i=0;i<p.count;i++){

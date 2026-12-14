@@ -13,7 +13,7 @@ const parcel=siteView({angle:incomingSite.point?180:0,...incomingSite,onParcel:s
 import {specifyPanel,productLink,pendants,choose} from './products.mjs'
 import {guide} from './journey.mjs?v=optics2'
 import {run} from '../../../shared/design/studio.mjs?v=optics2'
-import {createHouse,views} from './scene.mjs?v=optics2'
+import {createHouse,views} from './scene.mjs?v=coast3'
 import {lidOptions,louvreOptions,summerFits} from './summer.mjs?v=terrace12'
 import {mountSummerFallback} from './summer-fallback.mjs'
 import {initial,types,house,measures,presets,tent,coastal,geometry} from './model.mjs'
@@ -151,10 +151,10 @@ function opening(){
 }
 // Begin lighting before drawing the first frame. Limit the delay on
 // uncached connections and use the procedural environment if unavailable.
-const {warmLight}=await import('./summer-light.mjs?v=terrace12')
+const {warmLight}=await import('./summer-light.mjs?v=terrace13')
 const preload=[warmLight()]
 if(summer)preload.push(import('./summer-food.mjs').then(m=>m.loadFruit()))
-await Promise.race([Promise.allSettled(preload),new Promise(resolve=>setTimeout(resolve,summer?3500:900))])
+await Promise.race([Promise.allSettled(preload),new Promise(resolve=>setTimeout(resolve,summer?1250:900))])
 const rooms=['Doorway','Pool','Shelf','Bloom','Shade','Threshold','Living','Loft','Kitchen','Inside','Outlook']
 await run({studioLighting:true,guide,credit,initial:opening,draw:createHouse(),panel,views:order,measures,crossfade:true,look:label=>rooms.includes(label),cta:summer?'Configure terrace':'Edit house',tabs:summer?['Summer','House','Finishes','Light','Site','Specify','Costs']:incomingSite.point?['Site','House','Finishes','Specify','Light','Costs']:query.get('study')==='lighting'?['Light','Specify','House','Finishes','Site','Costs']:query.has('pendant')||query.has('mixer')||query.has('board')?['Specify','House','Finishes','Light','Site','Costs']:['House','Finishes','Specify','Light','Site','Costs']})
 

@@ -94,6 +94,43 @@
     lights.hidden = true;
     sync();
   }
+  const opening = boat.querySelector('video');
+  let wanted = false;
+  opening?.addEventListener('playing', () => opening.classList.add('visible'));
+  opening?.addEventListener('error', () => opening.classList.remove('visible'));
+  function playOpening(active) {
+    if (!opening || wanted === active) return;
+    wanted = active;
+    if (!active) {
+      opening.pause();
+      return;
+    }
+    if (!opening.hasAttribute('src')) opening.src = opening.dataset.src;
+    opening.muted = true;
+    opening.play()?.catch(() => opening.dispatchEvent(new Event('previewblocked')));
+  }
+  // Fetch 3D in parallel. Give the compositor a real video frame before
+  // synchronous scene creation. A stalled or denied video cannot hold the
+  // viewer, and every yacht camera is an ordinary link throughout startup.
+  function openingFrames() {
+    if (!opening?.requestVideoFrameCallback || opening.error) return;
+    return new Promise(resolve => {
+      const timer = setTimeout(finish, 420);
+      let frames = 0, id;
+      function finish() {
+        clearTimeout(timer);
+        opening.cancelVideoFrameCallback?.(id);
+        for (const type of ['previewblocked','error','pause']) opening.removeEventListener(type,finish);
+        resolve();
+      }
+      function frame() {
+        if (++frames >= 1) finish();
+        else id = opening.requestVideoFrameCallback(frame);
+      }
+      for (const type of ['previewblocked','error','pause']) opening.addEventListener(type,finish);
+      id = opening.requestVideoFrameCallback(frame);
+    });
+  }
   async function startBoat() {
     starting = true;
     boat.toggleAttribute('data-loading',true);
@@ -102,17 +139,25 @@
         import('/shared/design/studio.mjs?v=hero6'),
         import('/architecture/yacht/src/scene.mjs?v=6'),
         import('/architecture/yacht/src/model.mjs'),
-        import('/architecture/yacht/src/framing.mjs?v=hero6')
+        import('/architecture/yacht/src/framing.mjs?v=hero6'),
+        openingFrames()
       ]);
       if (preview.paused) return;
       canvas = document.createElement('canvas');
       canvas.setAttribute('aria-hidden', 'true');
       canvas.addEventListener('webglcontextlost', fallbackBoat, {once:true});
       boat.append(canvas);
-      if (!canvas.getContext('webgl2', {antialias:true,preserveDrawingBuffer:true})) {
+      const gl=canvas.getContext('webgl2', {antialias:true,preserveDrawingBuffer:true});
+      if (!gl) {
         failedAir = true;
         return fallbackBoat();
       }
+      // Keep the homepage within a smaller budget than the dedicated studio.
+      // No device or hardware information is retained or sent.
+      const debug=gl.getExtension('WEBGL_debug_renderer_info');
+      const software=!!debug&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
+      const compact=matchMedia('(max-width:760px), (pointer:coarse)').matches;
+      boat.toggleAttribute('data-software',software);
       const hull = createYacht();
       // Keep the first frame light. The full cabin and upper deck are
       // loaded together only on a visitor's first request to go aboard.
@@ -129,9 +174,16 @@
           skyOpen:false,loads:'Off',hook:'Parked',cargo:'Clear'},kit);
       };
       function draw(s, kit) {
-        if(s.interior) return onboard(s,kit);
-        const model = hull(s, kit);
-        return {...model,positions:(_,aspect)=>exterior(s,aspect,true)};
+        const model = s.interior ? onboard(s,kit) : hull(s,kit);
+        const shadow=software?512:compact?1024:1536;
+        kit.sun.shadow.mapSize.set(shadow,shadow);
+        if(software)kit.renderer.setPixelRatio(Math.min(.9,780/Math.max(1,canvas.clientWidth)));
+        // A reflection target larger than the canvas cannot add detail.
+        const reflection=software?224:compact?384:768;
+        kit.root.traverse(o=>{
+          if(o.isReflector)o.getRenderTarget().setSize(reflection,reflection);
+        });
+        return s.interior?model:{...model,positions:(_,aspect)=>exterior(s,aspect,true)};
       }
       studio = stage(canvas, { draw, views:['Exterior'], preview, crossfade:true });
       studio.controls.enabled = false;
@@ -254,9 +306,12 @@
     if (!move || !flying) {
       if (flight) removeFlight();
     }
-    const stop = !move || flying || area(rect) < 40 || failedBoat;
+    const visible = move && !flying && area(rect) >= 40;
+    const stop = !visible || failedBoat;
     if (preview.paused !== stop) last = null;
     preview.paused = stop;
+    // Put the small moving cover ahead of the 3D module graph.
+    playOpening(visible && (!canvas || starting || failedBoat));
     if (!stop && !starting && !canvas) startBoat();
     if (move && flying && !flight && !failedAir && !starting) startFlight();
     motion.hidden = quiet;
@@ -281,8 +336,9 @@
   addEventListener('scroll',schedule,{passive:true});
   addEventListener('resize',schedule);
   addEventListener('pageshow',sync);
+  addEventListener('pagehide',() => playOpening(false));
   // Allow the browser to land on an initial fragment before fetching a scene.
-  schedule();
+  sync();
 })();
 
 // The full selection remains usable when scripts, motion or WebGL are disabled.

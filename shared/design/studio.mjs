@@ -82,7 +82,11 @@ export function stage(canvas,design){
     if(design.preview){
       started=null
       stopped=label!=='Exterior'
-    }else if(ready)stopped=true
+    }else if(ready){
+      stopped=!(poolIntro&&label==='Pool')
+      poolIntro=false
+      started=null
+    }
     moved=performance.now()
     if(ready&&veil&&(!design.preview||label!==active)&&!reduce.matches&&canvas.width&&canvas.height){
       veil.width=canvas.width
@@ -118,7 +122,13 @@ export function stage(canvas,design){
     controls.update()
     dirty=true
   }
+  let retarget
   function rebuild(next,reset=false){
+    if(!reset&&retarget?.(state,next)){
+      state=next
+      dirty=true
+      return
+    }
     const old=new Set()
     root.traverse(o=>{
       if(o.userData.retain)return
@@ -134,6 +144,7 @@ export function stage(canvas,design){
     root.clear()
     state=next
     const output=design.draw(state,kit)
+    retarget=output.retarget
     positions=output.positions
     guard=output.guard
     animate=output.animate
@@ -141,13 +152,15 @@ export function stage(canvas,design){
     if(reset)view(active)
     dirty=true
   }
+  const framedPool=window.parent!==window && location.pathname.includes('/garden-pool/')
+  let poolIntro=framedPool
   let last=-100,started=null,stopped=false
   const intro=new T.Vector3()
   function navigate(){stopped=true;manualOrbit=true}
   controls.addEventListener('start',navigate)
   function draw(t){
     if(!ready||document.hidden||design.preview?.paused)return
-    const glide=!stopped&&!reduce.matches&&(design.preview||['Exterior','Outside'].includes(active))
+    const glide=!stopped&&!reduce.matches&&(design.preview||['Exterior','Outside'].includes(active)||(framedPool&&active==='Pool'))
     if(fading){
       if(fadeStart===null){fadeStart=t;dirty=true}
       else{
@@ -173,10 +186,11 @@ export function stage(canvas,design){
     if(glide){
       if(started===null){started=t||performance.now();intro.copy(camera.position).sub(controls.target)}
       const u=Math.min(1,Math.max(0,t-started)/4600)
-      const angle=design.preview?design.preview.angle(t):.24*(1-u)**3
+      const pool=framedPool&&active==='Pool'
+      const angle=design.preview?design.preview.angle(t):pool ? .056*Math.sin((t-started)/4100):.24*(1-u)**3
       camera.position.copy(intro).applyAxisAngle(camera.up,angle).add(controls.target)
       camera.lookAt(controls.target)
-      if(!design.preview&&u===1)stopped=true
+      if(!design.preview&&!pool&&u===1)stopped=true
     }
     // Outside views keep the eye clear of the building shell when orbiting,
     // zooming or using the keys; the design supplies the solid volume.

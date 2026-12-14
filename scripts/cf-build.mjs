@@ -27,6 +27,12 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 let n = 0, bytes = 0;
 const tooBig = [];
+// Pair this review branch with its separate agency Worker. Keep production,
+// forks and local builds byte-identical. Never accept a URL from a visitor.
+const reviewAgency = process.env.CF_PAGES_BRANCH === 'flagship/lab-dec14'
+  ? 'https://flagship-agency-dec14-assembl-home-site.assembl-studio.workers.dev' : null;
+const returnFiles = new Set(['showrooms/coastal-house/index.html', 'showrooms/coastal-house/app.mjs',
+  'showrooms/studies/index.html', 'showrooms/shared/journeys.mjs', 'showrooms/coastal-house/specification/index.html']);
 for (const f of tracked) {
   if (ignored.has(f) || FIXED.some((re) => re.test(f))) continue;
   let st;
@@ -35,7 +41,11 @@ for (const f of tracked) {
   if (st.size > LIMIT) { tooBig.push(`${f} (${(st.size / 1048576).toFixed(1)} MB)`); continue; }
   const to = join(OUT, f);
   mkdirSync(dirname(to), { recursive: true });
-  copyFileSync(join(ROOT, f), to);
+  if (reviewAgency && returnFiles.has(f)) {
+    const source = readFileSync(join(ROOT, f), 'utf8');
+    if (!source.includes('https://www.assembl.co.nz/')) throw new Error('Missing review return path in ' + f);
+    writeFileSync(to, source.replaceAll('https://www.assembl.co.nz/', reviewAgency + '/'));
+  } else copyFileSync(join(ROOT, f), to);
   n++; bytes += st.size;
 }
 

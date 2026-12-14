@@ -17,6 +17,7 @@ test('home opens with the real yacht, then the LINZ flight, without a gallery', 
   const yacht = entries(data).find(t => t.slug === 'yacht');
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
   assert.ok(html.includes('href="' + yacht.url + '"'));
+  assert.ok(html.includes('All tools <span class="tool-total">' + entries(data).length + '</span>'));
   assert.ok(html.includes('src="' + yacht.poster + '"'));
   assert.match(html, /id="boat-view"[\s\S]*id="air-view"/);
   assert.doesNotMatch(html, /data-row|lib-tile|data-index|class="lib-row"/);

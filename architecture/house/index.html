@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>House studio · assembl</title>
-<link rel="stylesheet" id="studio-font" media="print" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="../../nz-planting-studio/garden-pool/src/style.css?v=58dd260">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
@@ -55,21 +55,22 @@
   main:not(.open) #toggle{bottom:10px}
 }
 </style>
-<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=optics2" data-studio="house">
+<link rel="stylesheet" id="studio-font" href="/shared/design/assembl.css?v=1">
+<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=coast3" data-studio="house">
 <style>
   body:has(#studio-start) header :is(button,#tour-link){display:none}
   #studio-start{position:fixed;inset:var(--bar,60px) 0 0;z-index:200;background:#f8f6f1;color:#20332e;display:grid;place-items:center;overflow:auto;text-align:center;padding:24px}
   #studio-start progress{display:block;accent-color:#8b5c49;width:min(240px,60vw);height:6px;margin:18px auto}
 </style>
-<header><a href="/">assembl</a><h1>House studio</h1><button id="undo">Undo</button><button id="redo">Redo</button></header>
+<header><a href="/" aria-label="assembl">assembl.</a><h1>House studio</h1><button id="undo">Undo</button><button id="redo">Redo</button></header>
 <div id="studio-start">
-  <div role="status"><span>Opening House studio</span><progress aria-label="Opening House studio"></progress></div>
+  <div role="status"><span>assembling</span><progress aria-label="assembling House studio"></progress></div>
   <noscript><style>#studio-start [role=status]{display:none}</style>Enable JavaScript to open this studio. <a href="/">Back to the Lab</a></noscript>
 </div>
 <main inert>
 <section>
 <div id="viewport"><canvas tabindex="0" aria-label="Drag or use arrow keys to orbit. Pinch or use plus and minus to zoom."></canvas></div>
-<footer id="loading" role="status">Concept · Preparing 3D…</footer>
+<footer id="loading" role="status">Concept · assembling</footer>
 <p id="tent-site" hidden><button id="reframe" type="button">Frame house</button><a id="site-plan" href="./site">LINZ site plan ↗</a><a href="https://www.christatearchitecture.com/projects/tent-house/">Chris Tate Architecture ↗</a></p>
 <nav id="views" aria-label="Views"></nav>
 </section>
@@ -84,6 +85,7 @@
 </div>
 </aside>
 </main>
-<script type="module" src="../../shared/design/loading.mjs?v=studio1"></script>
+<script type="module" src="../../shared/design/loading.mjs?v=studio2"></script>
 <script type="module" src="../../shared/design/clip.mjs"></script>
+<script type="module" src="/showrooms/shared/return.mjs"></script>
 </html>

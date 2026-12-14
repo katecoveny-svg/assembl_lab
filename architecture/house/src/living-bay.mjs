@@ -62,7 +62,7 @@ function handloom(){
   return new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.0015,roughness:.99})
 }
 
-export function bay(s,{add,box,rod,line,pad,pillow,shade,turn,cuttings,local,finish,cloth,veneer,stone,metal}){
+export function bay(s,{add,box,rod,line,pad,pillow,shade,turn,cuttings,local,finish,cloth,part,veneer,stone,metal}){
   const half=s.width/2,h=s.height-.16,d=s.length
   const rand=random(813)
   const wood=veneer.clone()
@@ -75,6 +75,7 @@ export function bay(s,{add,box,rod,line,pad,pillow,shade,turn,cuttings,local,fin
   // Wool pile and the individual knots along the two selvages.
   const rw=4.06,rd=3.36
   const textile=handloom()
+  part?.('rug',textile)
   shade(tx,0,sz+.16,rw*1.65,rd*1.77,.57)
   const warp=add(new T.PlaneGeometry(rw,rd),textile,tx,.015,sz+.16)
   warp.rotation.x=-PI/2
@@ -88,6 +89,7 @@ export function bay(s,{add,box,rod,line,pad,pillow,shade,turn,cuttings,local,fin
 
   // Curved timber cradle with a suspended seat, handrail and a slung wool back.
   const wool=cloth(0x846149),back=cloth(0x98775a)
+  part?.('chair',wool,back)
   local(tx-1.29,-3.56,1.01,()=>{
     shade(0,.016,0,1.64,1.41,.68)
     for(const side of [-1,1]){
@@ -107,6 +109,7 @@ export function bay(s,{add,box,rod,line,pad,pillow,shade,turn,cuttings,local,fin
 
   // Lower nesting table. Its lip passes below the main stone top and the
   // asymmetric ceramic bowl sits clear of the overlap.
+  part?.('nest')
   const mx=tx-.681,mz=tz+.372
   const smoked=new T.MeshStandardMaterial({color:0x463425,roughness:.35,metalness:.21})
   shade(mx,.016,mz,1.055,1.08,.61)
@@ -119,6 +122,7 @@ export function bay(s,{add,box,rod,line,pad,pillow,shade,turn,cuttings,local,fin
   const bowl=turn(mx-.041,.282,mz+.024,[[.055,0],[.063,.004],[.084,.023],[.151,.058],[.157,.066],[.151,.067],[.129,.057],[.078,.028],[0,.014]],celadon)
   bowl.scale.z=.87
   shade(mx-.041,.282,mz+.024,.42,.33,.71)
+  part?.()
 
   // Dark weatherboards belong outside. Limewash, recessed skirting and a
   // continuous ribbon of low joinery turn the inner cheek of the pavilion.

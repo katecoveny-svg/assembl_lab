@@ -2,11 +2,15 @@
 // small shell. Each entry awaits scene.start() before enabling its controls.
 const byId=id=>document.getElementById(id)
 const entry=byId('studio-entry')
-byId('studio-font').media='all'
+// Only send a render status. The embedding window checks origin and source.
+function report(type){
+  if(window.parent!==window)window.parent.postMessage({type},'*')
+}
 const studio=entry.dataset.studio
 const yacht=studio==='yacht',garden=studio==='garden'
 const main=document.querySelector('main')
 const canvas=byId('viewport').querySelector('canvas')
+canvas.addEventListener('webglcontextlost',()=>report('assembl-tool-error'),{once:true})
 const cover=byId('studio-start')
 const message=cover.querySelector('span')
 const query=new URLSearchParams(location.search)
@@ -56,11 +60,11 @@ const status=message.parentElement
 const stage=document.createElement('small')
 status.prepend(stage)
 message.textContent=title
-stage.textContent=plan?'Opening the drawing':'Loading the studio'
+stage.textContent='assembling'
 // The renderer marks its own canvas when WebGL initialisation starts.
 // Leave progress indeterminate rather than estimating a download percentage.
 const observer=new MutationObserver(()=>{
-  if(canvas.hasAttribute('data-engine'))stage.textContent='Preparing the first view'
+  if(canvas.hasAttribute('data-engine'))stage.textContent='assembling the first view'
 })
 observer.observe(canvas,{attributes:true,attributeFilter:['data-engine']})
 
@@ -189,11 +193,13 @@ try{
   }else{
     main.inert=false
     cover.remove()
+    requestAnimationFrame(()=>requestAnimationFrame(()=>report('assembl-tool-ready')))
   }
 }catch(error){
   console.error('Studio startup failed',error)
   recovery('The studio files could not load. Check your connection, then retry.')
 }finally{
+  if(cover.isConnected)report('assembl-tool-error')
   observer.disconnect()
   clearTimeout(slow)
 }

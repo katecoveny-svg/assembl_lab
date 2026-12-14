@@ -29,7 +29,7 @@ function tile(name,paint,repeats=1){
   return t
 }
 
-export function interior(s,{invalidate,add,box,rod,finish,oak}){
+export function interior(s,{invalidate,add,box,rod,finish,oak,part}){
   const rng=random(971)
   // Warp/weft floats, unevenly spaced slubs, and a separate linen albedo.
   const flax=tile('linen',(x,y,r)=>{
@@ -195,7 +195,7 @@ export function interior(s,{invalidate,add,box,rod,finish,oak}){
     add(g,m).parent.add(new T.LineSegments(strands,thread))
   }
   function lounge(x,z,b,tx,tz,r){
-    const layout=generous&&root?bay(s,{add,box,rod,line,pad,pillow,shade,turn,cuttings,local,finish,cloth,veneer:palette?.veneer??boards,stone:palette?.slab??stone,metal}):null
+    const layout=generous&&root?bay(s,{add,box,rod,line,pad,pillow,shade,turn,cuttings,local,finish,cloth,part,veneer:palette?.veneer??boards,stone:palette?.slab??stone,metal}):null
     if(layout){
       tx=layout.tx;tz=layout.tz;x=z=0
     }else rug(tx,tz,r)
@@ -205,6 +205,9 @@ export function interior(s,{invalidate,add,box,rod,finish,oak}){
       upholstery.bumpScale=.00082
       upholstery.sheenColor.multiplyScalar(.69)
     }
+    // Optional product boundaries for the showroom. The studio keeps the
+    // same direct children, local transforms and material batching.
+    part?.('sofa',upholstery)
     const seat=()=>{
       shade(x,.016,z,b*1.65,1.67)
       shade(x,0,z,b*1.86,2)
@@ -226,10 +229,12 @@ export function interior(s,{invalidate,add,box,rod,finish,oak}){
       pillow(x-b*.5+.406,.627,z+.093,.462,.44,.22,warm?ochre:ink,.29,.31)
       pillow(x+b*.5-.449,.659,z-.031,.47,.432,.209,warm?rust:ink,.38,-.21)
       pillow(x+b*.5-.63,.554,z+.242,.453,.253,.175,warm?oat:bone,.42,.09)
+      part?.('throw')
       throwBlanket(x+b*.5-.105,z)
     }
     if(layout)local(layout.sx,layout.sz,-1.355,seat)
     else seat()
+    part?.('table',stone)
     const radius=r*.456
     shade(tx,.016,tz,radius*3.15,radius*3.15,.91)
     turn(tx,.016,tz,[[.17,0],[.19,.012],[.184,.042],[.124,.264],[.197,.317],[.25,.324]],oak)
@@ -251,6 +256,7 @@ export function interior(s,{invalidate,add,box,rod,finish,oak}){
     shade(tx+.137,.396,tz-.079,.31,.31)
     turn(tx+.137,.396,tz-.079,[[.038,0],[.061,.006],[.077,.064],[.067,.123],[.028,.165],[.028,.189],[.021,.189],[.019,.146]],dark)
     cuttings(tx+.137,.585,tz-.079,.59,27)
+    part?.()
   }
   // Original kōhūhū-inspired cuttings, not a scanned species or stock model.
   // All offsets are in metres from the neck. One indexed draw per vessel,
