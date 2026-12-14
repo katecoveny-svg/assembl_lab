@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Coastal House · Living room | assembl lab</title>
+  <meta name="description" content="Try six furnishings in a coastal New Zealand living room. Compare finishes at dusk, check a delivery route and keep a shortlist for your supplier.">
+  <meta name="theme-color" content="#fffdfb">
+  <link rel="canonical" href="https://lab.assembl.co.nz/showrooms/coastal-house/">
+  <link rel="icon" href="/site-v2/mark-a-32.png">
+  <link rel="preload" as="font" href="/lab/v3/instrument.woff" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="../shared/studio.css">
+  <link rel="stylesheet" href="room.css">
+  <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <header>
+    <a class="mark" href="/" aria-label="assembl lab home">assembl<span>.</span></a>
+    <h1>Coastal House</h1>
+    <nav aria-label="Your room">
+      <button class="text" id="share" aria-label="Save and share"><span>Save &amp; </span>Share</button>
+      <button class="primary" id="list">Shortlist <span id="count">0</span></button>
+    </nav>
+  </header>
+  <main>
+    <section class="stage" aria-label="Living room">
+      <div class="art" id="art">
+        <picture id="poster">
+          <source media="(max-width:700px) and (orientation:portrait)" srcset="day-tall.webp">
+          <img src="day.webp" alt="Illustrative coastal lounge with a wool sofa, woven rug and an open view across an inlet" fetchpriority="high" decoding="async">
+        </picture>
+        <canvas id="room" aria-label="3D living room. Drag to look around or use the view controls." tabindex="0"></canvas>
+        <div id="pins" hidden></div>
+        <div class="hud">
+          <button id="spaces">Living room <span aria-hidden="true">⌄</span></button>
+          <button id="view" hidden>Room view</button>
+        </div>
+        <button id="full" hidden aria-label="Expand the room" title="Expand or restore the room">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg>
+        </button>
+        <div id="pending" class="pill mono">assembling</div>
+        <div class="zoom" hidden>
+          <button id="out" aria-label="Zoom out">−</button><button id="resetCamera" aria-label="Reset camera">↺</button><button id="in" aria-label="Zoom in">+</button>
+        </div>
+      </div>
+      <div class="art delivery" id="draft" hidden>
+        <div class="hud"><button id="back">← Living room</button></div>
+        <div id="plan"></div>
+        <div id="progressText" class="mono"></div>
+      </div>
+      <div class="caption">
+        <span class="truth mono">Illustrative</span><span id="source">Sample room · example products</span>
+      </div>
+      <div class="controls" id="controls" role="group" aria-label="Compare light">
+        <button data-light="0" aria-pressed="true" data-primary>Day</button>
+        <button data-light="1" aria-pressed="false">Dusk</button>
+        <button data-light="2" aria-pressed="false">Neutral</button>
+        <button id="reverse" hidden>Other side</button>
+        <button id="markers" hidden aria-pressed="false">Find pieces</button>
+        <button id="route">Check delivery <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="controls timeline" id="timeline" hidden>
+        <button class="primary" id="play">Play</button>
+        <input id="progress" type="range" min="0" max="100" value="0" aria-label="Delivery path">
+        <output id="step" for="progress">0%</output>
+      </div>
+    </section>
+    <aside id="panel" aria-label="Room choices">
+      <button class="handle" aria-controls="details" aria-expanded="false" id="expand"><span id="handleName">Bay sofa</span><span id="handleAction">Change finish ↑</span></button>
+      <div id="details">
+        <section id="style">
+          <div class="eyebrow"><span id="number" class="mono">01 / 06</span><span class="mono">Living room</span></div>
+          <div class="item-title">
+            <h2 id="product">Bay sofa</h2>
+            <button id="previous" aria-label="Previous product">←</button>
+            <button id="next" aria-label="Next product">→</button>
+          </div>
+          <div id="pieces" role="group" aria-label="Choose a product"></div>
+          <div id="meta"></div>
+          <p id="description"></p>
+          <p class="eyebrow"><span id="kind"></span><strong id="choice"></strong></p>
+          <div id="options" role="group" aria-label="Choose a finish"></div>
+          <div class="flex actions">
+            <button id="inspect" hidden>Inspect</button>
+            <button id="utility" hidden></button>
+          </div>
+          <div class="add flex">
+            <div class="counter">
+              <button id="less" aria-label="Decrease quantity">−</button>
+              <output id="qty">1</output>
+              <button id="more" aria-label="Increase quantity">+</button>
+            </div>
+            <button class="primary" id="add">Add to shortlist</button>
+          </div>
+          <div class="flex row"><button id="delivery" class="arrow">Will it fit through the door? <span>↗</span></button></div>
+          <div class="flex row"><button id="exports" class="arrow">Make a campaign image <span>↗</span></button></div>
+          <p class="fine" id="notice">Example pieces by assembl. Colours vary by screen. Confirm a physical sample before specifying.</p>
+        </section>
+        <section id="deliveryPanel" hidden>
+          <div class="eyebrow"><span class="mono">01 / 05</span><span class="mono">Delivery study</span></div>
+          <h2>Will it fit?</h2>
+          <div class="flex" id="items"><button data-item="0" aria-pressed="true">Sofa</button><button data-item="1" aria-pressed="false">Chair</button></div>
+          <p id="dims"></p>
+          <div class="fields" id="dimensions"></div>
+          <h3 id="verdict"></h3>
+          <dl id="checks"></dl>
+          <p class="fine" id="assumptions"></p>
+          <div class="flex"><button class="primary" id="toRoom">Compare finishes →</button></div>
+        </section>
+        <div class="flex foot">
+          <button class="text" id="undo">Undo</button>
+          <button class="text" id="start">Reset</button>
+          <a href="/catalogue/">All tools ↗</a>
+        </div>
+      </div>
+    </aside>
+  </main>
+  <dialog id="sheet" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">Your room</h2>
+      <button id="close" aria-label="Close">×</button>
+    </div>
+    <section id="sharePane" hidden>
+      <p>Keep this light, view, delivery check and product list. The link carries your choices. Your notes stay here.</p>
+      <button class="primary wide" id="copy">Copy room link</button>
+      <div class="flex"><button id="save">Save on this device</button><button id="restore">Restore save</button></div>
+      <input id="url" aria-label="Link to this room" readonly hidden>
+      <button class="arrow row" id="make">Make a campaign image <span>↗</span></button>
+      <button class="arrow row" id="openList">Review shortlist <span>→</span></button>
+      <details><summary>About this example</summary>
+        <p class="fine">assembl · 14 Dec 2026. The inlet, house, furnishings and product codes are design studies. Material textures use local CC0 oak, travertine, granite and marble samples. The light is for comparison.</p>
+        <p class="fine">A saved room stays in this browser. No account, quote request or partner connection is involved. Clearing site data erases the local save.</p>
+        <p class="fine" id="milestones"></p>
+      </details>
+    </section>
+    <section id="listPane" hidden>
+      <p id="overview"></p>
+      <div id="lines"></div>
+      <p id="fitSummary" class="fine"></p>
+      <p class="fine">These are example products. Check samples, dimensions and prices with a supplier.</p>
+      <button class="primary wide" id="draftBtn">Prepare an enquiry →</button>
+      <div class="flex"><button id="continue">Keep looking</button><button id="csv">Product CSV ↓</button></div>
+    </section>
+    <section id="briefPane" hidden>
+      <div class="truth mono">Draft only</div>
+      <label for="notes">What would you like to confirm?</label>
+      <textarea id="notes" rows="3" maxlength="650" placeholder="For example, a fabric sample, delivery timing or access"></textarea>
+      <label for="brief">Supplier enquiry</label>
+      <textarea id="brief" rows="9" readonly></textarea>
+      <p class="fine">Nothing has been sent. Your notes stay out of links and the product CSV.</p>
+      <button class="primary wide" id="copyBrief">Copy draft</button>
+      <div class="flex"><button id="exportBrief">Download text ↓</button><button id="editList">Change list</button></div>
+      <a class="arrow row" id="agency" href="https://www.assembl.co.nz/#ask">Discuss a showroom with assembl <span>↗</span></a>
+    </section>
+    <section id="campaignPane" hidden>
+      <p>Choose a product, its finish and the light in the room. The artwork and caption use those same details.</p>
+      <div class="flex"><button data-crop="wide" aria-pressed="true">Landscape</button><button data-crop="square" aria-pressed="false">Square</button><button data-crop="tall" aria-pressed="false">Portrait</button></div>
+      <label class="check"><input type="checkbox" id="hires"> Larger file · up to 2,880 px</label>
+      <div id="preview"></div>
+      <p id="exportInfo" class="fine"></p>
+      <button class="primary wide" id="saveImage">Save artwork ↓</button>
+      <div class="flex"><button id="caption">Caption ↓</button><button id="still">Clean still ↓</button></div>
+      <p class="fine">Concept art for review. Replace illustrative items with approved details before campaigning.</p>
+    </section>
+    <section id="spacesPane" hidden>
+      <p>Explore Coastal House in the House studio. Save your living room first to come back to these choices.</p>
+      <div id="otherRooms"></div>
+      <a class="row arrow" href="/showrooms/studies/">More time studies <span>↗</span></a>
+    </section>
+    <p role="status" id="sheetStatus"></p>
+  </dialog>
+  <p class="toast" id="toast" role="status" hidden></p>
+  <noscript>Choose a room in the <a href="/architecture/house/?house=coastal&amp;view=living">House studio</a> or <a href="/catalogue/">browse all tools</a>. Turn on JavaScript to change the finishes here.</noscript>
+</body>
+</html>

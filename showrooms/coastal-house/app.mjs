@@ -1,0 +1,469 @@
+import {sceneStore,playhead,clamp,download,copyLink} from '../shared/decision.mjs'
+import {coastal,products,rooms,lights,views,describe,selection,brief,schedule,fit,fitText,limit,pose,sizeText} from '../shared/coastal.mjs'
+import {plan} from './fit.mjs'
+
+const $=id=>document.getElementById(id)
+const all=sel=>[...document.querySelectorAll(sel)]
+const tap=(id,fn)=>$(id).addEventListener('click',fn)
+const text=(id,value)=>{if($(id).textContent!==String(value))$(id).textContent=value}
+const pressed=(el,yes)=>el.setAttribute('aria-pressed',String(!!yes))
+const visible=(id,yes)=>$(id).hidden=!yes
+const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b}
+const store=sceneStore(coastal)
+const isSmall=matchMedia('(max-width:760px),(max-height:480px)')
+const query=new URLSearchParams(location.search)
+const modes=['share','list','brief','campaign','spaces']
+const qty=products.map(()=>1),undo=[]
+const zero={pan:0,tilt:0,zoom:100}
+let s=store.value,room,frameReady=false,attempted=false,showPins=false,timer,lastPoster=-1,pressedView=false
+let lastPoint=[],campaign,crop='wide',buildId=0
+if(store.source!=='shared'&&query.get('mode')==='delivery')s=store.patch({mode:1,progress:0})
+if(store.source==='new'&&query.has('product')){
+  const id=products.findIndex(p=>p.id===query.get('product'))
+  if(id>=0)s=store.patch({selected:id,view:id+1})
+}
+const started=performance.now(),metric={}
+function mark(name){
+  if(metric[name]==null){
+    metric[name]=Math.round((performance.now()-started)/100)/10
+    performance.mark('assembl-room-'+name)
+  }
+}
+function message(value){
+  if($('sheet').open){text('sheetStatus',value);return}
+  clearTimeout(timer);text('toast',value);visible('toast',true)
+  timer=setTimeout(()=>visible('toast',false),3600)
+}
+function remember(){undo.push(s);if(undo.length>32)undo.shift()}
+function change(patch,keep=true){
+  if(keep)remember()
+  s=store.patch(patch)
+  update()
+}
+function expand(yes){
+  $('panel').classList.toggle('open',yes)
+  $('expand').setAttribute('aria-expanded',yes?'true':'false')
+  text('handleAction',yes?'Close ↓':s.mode?'Change sizes ↑':'Change finish ↑')
+  if(yes)$('details').scrollTop=0
+}
+const smallOpen=()=>isSmall.matches&&$('panel').classList.contains('open')
+function displayMode(yes){document.body.classList.toggle('expanded',yes);$('full').setAttribute('aria-label',yes?'Restore room controls':'Expand the room')}
+function home(view=0){return {view,...zero}}
+function select(i,inspect=false){
+  if(i<0||i>=products.length)return
+  const move=inspect||s.view>0&&s.view<7
+  change({selected:i,...(move?home(i+1):{})})
+  if(inspect){expand(false);mark('inspection')}
+  else if(isSmall.matches){displayMode(false);expand(true)}
+}
+function styleRoom(){
+  const i=s.selected,p=products[i],f=s['f'+i],q=s['q'+i]
+  text('number',String(i+1).padStart(2,'0')+' / 06')
+  text('product',p.name)
+  text('handleName',p.name+' · '+p.options[f][0])
+  text('meta',p.id+'  ·  '+p.size)
+  text('description',p.detail)
+  text('kind',p.kind);text('choice',p.options[f][0])
+  text('view',views[s.view]+'  ×')
+  text('qty',q||qty[i]);text('add',q?'Review shortlist':'Add to shortlist')
+  $('less').disabled=(q||qty[i])<=1
+  $('more').disabled=(q||qty[i])>=12
+  text('inspect',s.view===i+1?'Whole room':'Inspect detail')
+  text('reverse',s.view===7?'Room view':'Other side')
+  text('utility',i===2?s.rug?'Hide rug':'Show rug':s.lamp?'Lamp off':'Lamp on')
+  visible('utility',i===2||i===5)
+  visible('delivery',i<=1)
+  $('delivery').parentElement.hidden=i>1
+  visibles()
+  all('#pieces button').forEach((b,j)=>{
+    pressed(b,j===i)
+    b.firstChild.style.backgroundColor=products[j].options[s['f'+j]][1]
+  })
+  all('#options button').forEach((b,j)=>{
+    pressed(b,j===f)
+    const [name,colour]=p.options[j]
+    b.title=name;b.setAttribute('aria-label',name)
+    const chip=b.firstChild
+    chip.style.backgroundColor=colour
+    const stone=['Travertine009','Marble012','Travertine009'][j]
+    const path=i===3?'/architecture/house/materials/'+stone+'-diff.webp':'/shared/design/finishes.webp'
+    chip.style.setProperty('--sample',i===5?'none':'url('+path+')')
+    chip.style.setProperty('--scale',i===3?'100%':'208%')
+  })
+  all('[data-light]').forEach(b=>pressed(b,s.light===+b.dataset.light))
+  pressed($('markers'),showPins)
+  if(!frameReady&&lastPoster!==s.light){
+    lastPoster=s.light
+    const name=lights[s.light].toLowerCase()
+    const img=$('poster').querySelector('img')
+    $('poster').querySelector('source').srcset=name+'-tall.webp'
+    img.src=name+'.webp'
+  }
+}
+function visibles(){
+  for(const k of ['inspect','markers','reverse','full'])visible(k,frameReady)
+  visible('view',frameReady&&s.view>0)
+  visible('pins',frameReady&&showPins)
+  document.querySelector('.zoom').hidden=!frameReady
+  $('exports').parentElement.hidden=!frameReady
+  $('make').hidden=!frameReady
+  $('room').tabIndex=frameReady?0:-1
+  if(!frameReady&&document.body.dataset.render==='stills')text('source','Still view · finishes in shortlist only')
+  if(frameReady){
+    text('source','Drawn live in your browser. Not a photograph.')
+    text('notice','Example pieces by assembl. Colours vary by screen. Confirm a physical sample before specifying.')
+  }
+}
+function placePins(){
+  const used=[]
+  for(const [i,b] of all('.pin').entries()){
+    const [x,y,inView]=lastPoint[i]??[0,0,false]
+    const a=x*$('art').clientWidth,t=y*$('art').clientHeight
+    b.hidden=!inView||(!s.rug&&i===2)||a<22||a>$('art').clientWidth-22||t<79||t>$('art').clientHeight-63||
+      used.some(([u,v])=>Math.hypot(u-a,v-t)<43)
+    if(b.hidden)continue
+    used.push([a,t]);pressed(b,s.selected===i)
+    b.style.left=(100*x)+'%';b.style.top=(100*y)+'%'
+  }
+}
+function draw(pathOnly=false){
+  const f=pose(s)
+  $('plan').innerHTML=plan(s)
+  text('progressText',f.label)
+  text('step',s.progress+'%')
+  $('progress').value=s.progress
+  $('progress').setAttribute('aria-valuetext',s.progress+'%, '+f.label)
+  text('play',clock.playing?'Pause':s.progress>=100||s.progress>=f.stop?'Replay':'Play')
+  if(pathOnly)return
+  text('handleName',f.reason)
+  text('dims',products[s.item].name+' · '+products[s.item].size)
+  text('source','Plan view · Example measurements')
+  text('verdict',f.reason);$('verdict').classList.toggle('short',!f.ok)
+  $('checks').replaceChildren()
+  for(const [name,mm] of [['Door width',f.across],['Headroom',f.above],['Quarter turn',f.pivot]]){
+    const wrap=document.createElement('div'),term=document.createElement('dt'),val=document.createElement('dd')
+    term.textContent=name;val.textContent=sizeText(mm);val.classList.toggle('short',mm<0)
+    wrap.append(term,val);$('checks').append(wrap)
+  }
+  for(const k of ['door','head','turn','clear'])if(document.activeElement!==$(k))$(k).value=s[k]
+  all('[data-item]').forEach(b=>pressed(b,+b.dataset.item===s.item))
+  text('assumptions',limit)
+}
+const clock=playhead({get:()=>s.progress,set:p=>{
+  const stop=Math.ceil(fit(s).stop)
+  s=store.patch({progress:Math.min(p,stop)})
+  draw(true)
+  // A blocked route must stop at contact, including the turn between ticks.
+  if(p>=stop&&stop<100)queueMicrotask(pause)
+},done:()=>draw(true),duration:6300})
+function pause(){clock.pause();if(s.mode)draw(true)}
+function update(){
+  const mode=s.mode===1
+  for(const id of ['draft','timeline','deliveryPanel'])visible(id,mode)
+  for(const id of ['art','controls','style'])visible(id,!mode)
+  const count=selection(s).reduce((n,p)=>n+p.qty,0)
+  text('count',count)
+  $('undo').disabled=!undo.length
+  if(mode){draw();displayMode(false)}
+  else{
+    styleRoom()
+    if(frameReady)room.request()
+    else if(!attempted)boot()
+  }
+  if(!smallOpen())expand(false)
+}
+function unready(err){
+  if(err)console.warn('Coastal House, using reference views',err.message||err)
+  frameReady=false
+  $('room').classList.remove('drawn')
+  lastPoster=-1;styleRoom()
+  visible('poster',true);visible('pending',false)
+  visibles()
+  text('notice','Reference views show the original finishes. Your choices still update the swatches, delivery check and shortlist.')
+  if(!s.mode)text('source','Still view · finishes in shortlist only')
+  document.body.dataset.render='stills'
+}
+async function boot(){
+  attempted=true
+  if(query.get('view')==='stills'||navigator.connection?.saveData){unready();return}
+  try{
+    if(!$('room').getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'})){unready();return}
+    const {createRoom}=await import('./render.mjs')
+    room=await createRoom({canvas:$('room'),get:()=>s,onError:unready,onFrame(points,stats){
+      if(!frameReady){
+        frameReady=true
+        $('room').classList.add('drawn');visible('poster',false);visible('pending',false)
+        document.body.dataset.render='webgl'
+        mark('first-draw')
+        visibles()
+      }
+      lastPoint=points
+      if(showPins)placePins()
+    }})
+  }catch(err){unready(err)}
+}
+
+function modal(which,title){
+  pause()
+  visible('toast',false)
+  for(const p of modes)visible(p+'Pane',which===p)
+  text('sheetTitle',title);text('sheetStatus','')
+  if(!$('sheet').open)$('sheet').showModal()
+  $('sheet').scrollTop=0;$('close').focus({preventScroll:true})
+}
+function close(){$('sheet').close();$('preview').replaceChildren();campaign=null;buildId++}
+tap('close',close)
+$('sheet').addEventListener('cancel',close)
+$('sheet').addEventListener('click',ev=>{
+  if(ev.target!==$('sheet'))return
+  const r=ev.target.getBoundingClientRect()
+  if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)close()
+})
+tap('share',()=>{
+  visible('url',false)
+  $('restore').disabled=!store.read()
+  const values=Object.entries(metric).map(([k,v])=>k.replaceAll('-',' ')+' '+v+' s')
+  text('milestones','Session only · elapsed from opening the controls. '+values.join(' · ')+'. No activity is sent.')
+  modal('share','Save this room')
+})
+tap('save',()=>{
+  if(store.save()){message('Saved on this device.');$('restore').disabled=false;mark('saved')}
+  else message('Storage is off. Copy the link to keep your room.')
+})
+tap('copy',async()=>{
+  const ok=await copyLink(store.url(),$('url'))
+  message(ok?'Room link copied.':'Select and copy the link above.')
+  if(ok)mark('copied')
+})
+tap('restore',()=>{const old=store.read();if(old){change(old);close();expand(false);message('Saved room restored')}})
+tap('spaces',()=>modal('spaces','Around the house'))
+for(const [name,path] of rooms.slice(1)){
+  const a=document.createElement('a')
+  a.className='row arrow';a.textContent=name;a.href=path
+  a.append(Object.assign(document.createElement('span'),{textContent:'↗'}))
+  $('otherRooms').append(a)
+}
+function list(){
+  const selected=selection(s)
+  text('overview',selected.length?describe(s):'Your list is empty. Choose a finish, set a quantity and add your first piece.')
+  text('fitSummary',s.mode||s.progress?fitText(s):'')
+  $('lines').replaceChildren()
+  for(const {id,name,finish,qty:count,option} of selected){
+    const i=products.findIndex(p=>p.id===id)
+    const div=document.createElement('div'),dot=document.createElement('span')
+    dot.className='dot';dot.style.backgroundColor=products[i].options[s['f'+i]][1]
+    const pick=button(name,()=>{close();change({mode:0,selected:i,...home()});expand(true)})
+    pick.className='lineItem'
+    const details=document.createElement('small')
+    details.textContent=finish+' · '+option
+    pick.append(details)
+    const adjust=delta=>{change({['q'+i]:count+delta});list()}
+    const remove=button(count===1?'×':'−',()=>adjust(-1)),more=button('+',()=>adjust(1))
+    remove.setAttribute('aria-label',(count===1?'Remove ':'Decrease ')+name)
+    more.setAttribute('aria-label','Increase '+name);more.disabled=count>=12
+    const control=document.createElement('div');control.className='counter'
+    control.append(remove,Object.assign(document.createElement('output'),{textContent:count}),more)
+    div.append(dot,pick,control);$('lines').append(div)
+  }
+  $('draftBtn').disabled=$('csv').disabled=!selected.length
+  modal('list','Your shortlist')
+}
+for(const id of ['list','openList','editList'])tap(id,list)
+tap('continue',close)
+function setQty(d){
+  const i=s.selected,q=s['q'+i]
+  if(q)change({['q'+i]:clamp(q+d,1,12)})
+  else{qty[i]=clamp(qty[i]+d,1,12);styleRoom()}
+}
+tap('less',()=>setQty(-1));tap('more',()=>setQty(1))
+tap('add',()=>{
+  const i=s.selected
+  if(s['q'+i]){list();return}
+  change({['q'+i]:qty[i]})
+  mark('shortlisted')
+  message(qty[i]+' × '+products[i].name+' added')
+})
+const asFile=(content,name,type='text/plain')=>download(new Blob([content],{type:type+';charset=utf-8'}),name)
+tap('csv',()=>{asFile(schedule(s,store.url()),'coastal-house-products.csv','text/csv');mark('schedule')})
+function makeBrief(){
+  const notes=$('notes').value.trim()
+  $('brief').value=brief(s,store.url())+(notes?'\n\n'+notes:'')
+}
+$('notes').addEventListener('input',makeBrief)
+tap('draftBtn',()=>{
+  if(!selection(s).length)return
+  makeBrief();mark('prepared-brief')
+  $('agency').href=store.url('https://www.assembl.co.nz/')
+  modal('brief','Supplier enquiry')
+})
+tap('copyBrief',async()=>{
+  const ok=await copyLink($('brief').value,$('brief'))
+  if(ok)mark('copied-brief')
+  message(ok?'Draft copied. Nothing sent.':'Select and copy the draft above.')
+})
+tap('exportBrief',()=>{asFile($('brief').value,'coastal-house-enquiry.txt');mark('saved-brief')})
+
+async function prepareArt(){
+  const revision=++buildId
+  $('saveImage').disabled=$('caption').disabled=$('still').disabled=true
+  text('exportInfo','Preparing the artwork…')
+  all('[data-crop]').forEach(b=>pressed(b,b.dataset.crop===crop))
+  try{
+    const {artwork}=await import('./artwork.mjs')
+    if(revision!==buildId)return
+    const file=await artwork(room,s,store.url(),crop,$('hires').checked)
+    if(revision!==buildId)return
+    campaign=file
+    $('preview').replaceChildren(campaign.canvas)
+    text('exportInfo',campaign.canvas.width+' × '+campaign.canvas.height+' px · '+products[s.selected].name+' · '+lights[s.light])
+    $('saveImage').disabled=$('caption').disabled=$('still').disabled=false
+    mark('artwork-ready')
+  }catch(e){text('exportInfo','This device couldn’t render the artwork. Try the smaller size.');console.warn(e)}
+}
+function openArt(){
+  if(!frameReady)return
+  if(s.mode||s.view!==s.selected+1||s.selected===2&&!s.rug){
+    change({mode:0,...home(s.selected+1),...(s.selected===2?{rug:1}:{})})
+  }
+  modal('campaign','Campaign artwork')
+  requestAnimationFrame(()=>prepareArt())
+}
+for(const id of ['exports','make'])tap(id,openArt)
+all('[data-crop]').forEach(b=>b.onclick=()=>{crop=b.dataset.crop;prepareArt()})
+$('hires').onchange=prepareArt
+function savePicture(canvas,name){
+  canvas.toBlob(file=>{
+    if(!file){message('Image unavailable. Try a smaller size.');return}
+    download(file,name+'.jpg');mark('image-saved')
+  },'image/jpeg',.95)
+}
+tap('saveImage',()=>savePicture(campaign.canvas,campaign.name))
+tap('still',()=>savePicture(campaign.img,campaign.name+'-room'))
+tap('caption',()=>asFile(campaign.copy,campaign.name+'-caption.txt'))
+
+for(const [i,p] of products.entries()){
+  const b=button(p.name.split(' ')[1].replace(/^./,v=>v.toUpperCase()),()=>select(i))
+  b.setAttribute('aria-label',p.name)
+  const dot=document.createElement('i');dot.className='dot';b.prepend(dot)
+  $('pieces').append(b)
+  const pin=button('',()=>select(i,true))
+  pin.className='pin'
+  pin.setAttribute('aria-label','Inspect '+p.name)
+  pin.append(Object.assign(document.createElement('span'),{textContent:i+1}))
+  $('pins').append(pin)
+}
+for(let j=0;j<3;j++){
+  const b=button('',()=>{
+    const i=s.selected
+    change({['f'+i]:j,...(i===2?{rug:1}:{})})
+    mark('finish')
+    if(isSmall.matches)expand(false)
+  })
+  b.append(document.createElement('span'));$('options').append(b)
+}
+all('[data-light]').forEach(b=>b.addEventListener('click',()=>{change({light:+b.dataset.light});mark('light')}))
+tap('expand',()=>expand(!smallOpen()))
+tap('previous',()=>select((s.selected+products.length-1)%products.length))
+tap('next',()=>select((s.selected+1)%products.length))
+tap('inspect',()=>{if(s.view===s.selected+1){change(home());expand(false)}else select(s.selected,true)})
+tap('reverse',()=>change(home(s.view===7?0:7)))
+tap('view',()=>change(home()))
+tap('markers',()=>{showPins=!showPins;styleRoom();placePins()})
+tap('full',()=>displayMode(!document.body.classList.contains('expanded')))
+tap('utility',()=>{
+  change(s.selected===2?{rug:1-s.rug}:{lamp:1-s.lamp})
+  expand(false)
+})
+tap('resetCamera',()=>change(home()))
+function zoom(d){change({zoom:clamp(s.zoom+d,80,200)})}
+tap('in',()=>zoom(15));tap('out',()=>zoom(-15))
+const canvas=$('room')
+let down
+canvas.addEventListener('pointerdown',e=>{
+  if(!frameReady||e.button!==0||!e.isPrimary)return
+  if(smallOpen()){expand(false);return}
+  canvas.setPointerCapture(e.pointerId)
+  down={id:e.pointerId,x:e.clientX,y:e.clientY,pan:s.pan,tilt:s.tilt,moved:false}
+})
+canvas.addEventListener('pointermove',e=>{
+  if(!down||down.id!==e.pointerId)return
+  const x=e.clientX-down.x,y=e.clientY-down.y
+  if(!down.moved){
+    if(Math.hypot(x,y)<5)return
+    down.moved=true;remember()
+  }
+  change({pan:clamp(down.pan-Math.round(100*x/canvas.clientWidth),-48,48),
+    tilt:clamp(down.tilt+Math.round(74*y/canvas.clientHeight),-28,28)},false)
+})
+canvas.addEventListener('pointerup',e=>{
+  if(!down||down.id!==e.pointerId)return
+  if(!down.moved){
+    const i=room.pick(e.clientX,e.clientY)
+    if(i>=0)select(i)
+  }
+  down=null
+})
+canvas.addEventListener('lostpointercapture',()=>{down=null})
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();unready()})
+canvas.addEventListener('webglcontextrestored',()=>room?.request())
+canvas.addEventListener('keydown',e=>{
+  const changes={ArrowLeft:{pan:clamp(s.pan-4,-48,48)},ArrowRight:{pan:clamp(s.pan+4,-48,48)},
+    ArrowUp:{tilt:clamp(s.tilt+4,-28,28)},ArrowDown:{tilt:clamp(s.tilt-4,-28,28)},Home:home()}
+  if(changes[e.key]){e.preventDefault();change(changes[e.key])}
+  if(['+','='].includes(e.key))zoom(10)
+  if(e.key==='-')zoom(-10)
+})
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!$('sheet').open){expand(false);displayMode(false);pause()}
+})
+isSmall.addEventListener('change',()=>expand(false))
+function openPath(){
+  change({mode:1,item:s.selected<=1?s.selected:s.item,progress:0})
+  $('details').scrollTop=0;expand(false);mark('delivery')
+}
+for(const id of ['delivery','route'])tap(id,openPath)
+function closePath(){
+  pause();change({mode:0,selected:s.item,...home()});expand(false)
+}
+tap('back',closePath);tap('toRoom',closePath)
+for(const [id,name] of [['door','Clear width'],['head','Clear height'],['turn','Square turn'],['clear','Each edge']]){
+  const label=document.createElement('label'),input=document.createElement('input')
+  const [min,max]=coastal.spec[id]
+  Object.assign(input,{type:'number',id,min,max,step:1,inputMode:'numeric',required:true})
+  input.addEventListener('input',()=>{
+    if(!input.validity.valid)return
+    pause();change({[id]:input.valueAsNumber,progress:0})
+  })
+  input.addEventListener('blur',()=>{
+    if(!input.validity.valid){input.value=s[id];message('Enter '+min+'–'+max+' mm. The previous size is still in use.')}
+  })
+  label.append(Object.assign(document.createElement('span'),{textContent:name}),input,Object.assign(document.createElement('small'),{textContent:'mm'}))
+  $('dimensions').append(label)
+}
+all('[data-item]').forEach(b=>b.onclick=()=>{
+  pause();change({item:+b.dataset.item,selected:+b.dataset.item,progress:0})
+})
+tap('play',()=>{
+  if(clock.playing){pause();return}
+  if(s.progress>=fit(s).stop)s=store.patch({progress:0})
+  clock.play();draw(true);mark('path-played')
+})
+$('progress').addEventListener('input',e=>{
+  const next=+e.target.value
+  pause();s=store.patch({progress:Math.min(next,Math.ceil(fit(s).stop))});draw(true)
+})
+tap('undo',()=>{if(undo.length){pause();change(undo.pop(),false)}})
+tap('start',()=>{pause();qty.fill(1);change(coastal.make());expand(false)})
+window.addEventListener('hashchange',()=>{
+  const token=new URLSearchParams(location.hash.slice(1)).get('decision')
+  if(!token)return
+  const next=coastal.unpack(token)
+  if(next){pause();close();change(next);expand(false)}
+  else message('That room link could not be read.')
+})
+update()
+document.body.dataset.ready='true'
+mark('controls')
+if(store.source==='invalid')message('This link could not be read. Showing the original room.')
+if(store.source==='shared')message('Shared room opened')
+if(store.source==='saved')message('Your saved room')
