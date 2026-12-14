@@ -35,6 +35,12 @@ export function verify(out) {
 export function build(out) {
   if (existsSync(out)) throw new Error('Output already exists; use a new empty artifact directory');
   mkdirSync(join(out, 'public'), {recursive:true});
+  // Only this review branch links to the paired Lab preview. The reviewed
+  // allowlist and receipt cover the exact bytes served, including HTML links
+  // available before JavaScript. Canonical agency metadata stays unchanged.
+  const preview = process.env.WORKERS_CI_BRANCH === 'flagship/agency-dec14';
+  const reviewFiles = new Set(['index.html', 'showcase/index.html', 'showcase/main.js',
+    'showcase/world/brief.js', 'showcase/world/tool-embed.js', 'showrooms/shared/journeys.mjs']);
   for (const [target, source] of Object.entries(config.files)) {
     const src = resolve(root, source), dst = join(out, 'public', target);
     if (lstatSync(src).isSymbolicLink()) throw new Error('Source symlink refused');
@@ -44,6 +50,13 @@ export function build(out) {
       const html = readFileSync(src, 'utf8').replace('./home.css?v=20261122c', './agency.css?v=20261122d').replace('./home.js?v=20261122a', './agency.js?v=20261122d');
       writeFileSync(dst, html);
     } else copyFileSync(src, dst);
+    if (preview && reviewFiles.has(target)) {
+      let text = readFileSync(dst, 'utf8');
+      if (!text.includes('lab.assembl.co.nz')) throw new Error('Missing review link in ' + target);
+      text = text.replaceAll('lab.assembl.co.nz', 'flagship-lab-dec14.assembl-lab.pages.dev');
+      if (target.endsWith('.html')) text = text.replace('<head>', '<head>\n  <meta name="robots" content="noindex,nofollow">');
+      writeFileSync(dst, text);
+    }
   }
   const files = fingerprint(join(out, 'public'));
   const commit = execFileSync('git', ['rev-parse','HEAD'], {cwd:root,encoding:'utf8'}).trim();
