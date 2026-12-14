@@ -118,7 +118,13 @@ export function stage(canvas,design){
     controls.update()
     dirty=true
   }
+  let retarget
   function rebuild(next,reset=false){
+    if(!reset&&retarget?.(state,next)){
+      state=next
+      dirty=true
+      return
+    }
     const old=new Set()
     root.traverse(o=>{
       if(o.userData.retain)return
@@ -134,6 +140,7 @@ export function stage(canvas,design){
     root.clear()
     state=next
     const output=design.draw(state,kit)
+    retarget=output.retarget
     positions=output.positions
     guard=output.guard
     animate=output.animate

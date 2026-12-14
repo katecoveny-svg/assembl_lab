@@ -83,8 +83,12 @@ export function guide({canvas,controls,showView,read,change}){
     change({weather:mode==='Clear'?'Shower':mode==='Shower'?'After rain':'Clear'})
   })
   const shade=button(()=>{
+    cancel()
     const angle=read().louvres
     change({louvres:angle==='Closed'?'Half shade':angle==='Open'?'Closed':'Open'})
+    // A close view of the grill or the pool can hide the entire roof.
+    const view=document.querySelector('#views [aria-pressed=true]')?.textContent
+    if(!['Terrace','Shade','Arrival','Plan','Exterior','Grove'].includes(view))showView('Shade')
   })
   const light=button(()=>{
     const t=read().time

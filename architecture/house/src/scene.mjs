@@ -11,7 +11,7 @@ import {breeze} from './breeze.mjs?v=tent06'
 import {drawBoards} from './decking.mjs'
 import {coastal} from './model.mjs'
 import {coastalFront} from './coastal.mjs?v=terrace12'
-import {summerTerrace,summerFits} from './summer.mjs?v=terrace12'
+import {summerTerrace,summerFits,louvreAngle,lidAngle} from './summer.mjs?v=terrace12'
 import {kawakawa} from '../../../shared/garden/understory.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
 import {interior} from './interior.mjs?v=bay1'
@@ -68,10 +68,21 @@ export function createHouse({previewPlanting}={}){
     const terrace=result.terrace
     let tilt
     if(terrace){
-      const from=terraceMotion?.shown??terrace.targets
-      const to=terrace.targets,started=performance.now()/1000
+      let from=terraceMotion?.shown??terrace.targets
+      let to=terrace.targets,started=performance.now()/1000
       const state=terraceMotion={shown:from}
       terrace.set(from)
+      // A hinge change reuses the installed roof, kitchen and planting.
+      // Lighting, fabric, site or dimension changes still rebuild the house.
+      result.retarget=(previous,next)=>{
+        const keys=Object.keys(next)
+        if(keys.length!==Object.keys(previous).length||
+           keys.some(k=>k!=='louvres'&&k!=='grillLid'&&(!Object.hasOwn(previous,k)||previous[k]!==next[k])))return false
+        from=state.shown
+        to=[lidAngle(next.grillLid),louvreAngle(next.louvres)]
+        started=performance.now()/1000
+        return true
+      }
       tilt=time=>{
         const u=time?Math.max(0,Math.min(1,(time-started)/.55)):1
         const eased=1-(1-u)**3
