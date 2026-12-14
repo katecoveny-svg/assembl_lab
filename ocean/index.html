@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d2528">
+<title>Ocean Studio · assembl lab</title>
+<meta name="description" content="Follow two humpbacks through a simulated Aotearoa seascape. Direct the light, set the swell and record your shot.">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<main id="scene">
+  <img id="still" src="breach.svg" alt="A 3D study of a breaching humpback near a sailing yacht">
+  <canvas id="c" tabindex="0" aria-label="Ocean in 3D. Drag or use arrow keys to look. Pinch or scroll to zoom. Press R to reset."></canvas>
+  <header>
+    <a href="/" aria-label="Go to the Assembl Lab">assembl<span>.</span> <small>lab</small></a>
+    <h1>Ocean Studio</h1>
+    <button id="sound" aria-pressed="false" class="live">Sound off</button>
+    <button id="edit" class="live" aria-controls="settings" aria-expanded="false">Edit scene</button>
+  </header>
+  <section id="display" aria-label="Ocean journey">
+    <div class="kicker">Aotearoa &nbsp; / &nbsp; Coastal study &nbsp; <span id="engine" role="status">Preparing 3D…</span></div>
+    <div id="title"><h2>Breach</h2><button id="reset" hidden>Reset view</button></div>
+    <div id="transport" class="live">
+      <button id="play" aria-label="Play">▶</button>
+      <input type="range" id="clock" min="0" max="52" step="0.01" value="0" aria-label="Journey time in seconds">
+      <output id="timer">00 / 52 s</output>
+      <button id="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/></svg></button>
+    </div>
+    <nav aria-label="Jump to shot" id="shots"></nav>
+    <div id="fallback" hidden>Still gallery · 3D needs WebGPU or WebGL 2. <a href="./?gl=1">Retry with WebGL</a></div>
+  </section>
+  <aside hidden id="settings" aria-label="Edit scene">
+    <button id="close" aria-label="Close settings">×</button>
+    <h2>Direct the scene</h2>
+    <label for="light">Light <output id="lightVal">Golden hour</output></label>
+    <input type="range" id="light" min="0" max="100" value="25">
+    <label for="swell">Swell <output id="swellVal">1.0×</output></label>
+    <input type="range" id="swell" min="15" max="175" value="100">
+    <label for="shoal">School of fish <input type="checkbox" id="shoal" checked></label>
+    <label for="speed">Playback <select id="speed"><option value=".5">Half speed</option><option selected value="1">Real time</option><option value="1.5">1.5×</option></select></label>
+    <label for="loop">Loop journey <input type="checkbox" id="loop"></label>
+    <button id="share">Copy this view</button>
+    <assembl-clip data-scene="ocean"></assembl-clip>
+    <p>Drag to look around. Scroll or pinch to zoom. Choose a shot to frame it, then press play. Space pauses. Keys 1–5 select shots.</p>
+    <p>Illustrative coastline, wildlife and sound. Inspired by <a href="https://github.com/ivanfioravanti/open-water-webgpu" target="_blank" rel="noopener">Open Water</a>.</p>
+    <a href="/architecture/yacht/?hero=1">Go to Yacht Studio ↗</a>
+  </aside>
+</main>
+<script type="module" src="studio.mjs"></script>
+<script type="module" src="../shared/design/clip.mjs"></script>
+</body>
+</html>
