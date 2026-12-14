@@ -1,0 +1,147 @@
+/* The water is the focus. Keep commands in the edges while swimming. */
+.reef header{position:relative;z-index:1}
+.reef :is(#settings,#coast,#guidebook,#nursery){z-index:4}
+#dive button{font-weight:460}
+#dive #swim{background:#f5e6cf;color:#123233;border-color:transparent;padding-inline:27px}
+#dive #swim[aria-pressed=true]{background:#f9c2a5}
+#dive #challenge{background:#082c37a6;color:inherit;border-color:#eeffff50}
+#dive #swim:hover,#dive #challenge:hover{background:white;color:#0c3033}
+#dive #kelpTime{position:absolute;top:calc(max(16px,env(safe-area-inset-top)) + 68px);left:var(--space);display:flex;align-items:center;padding:0 15px;gap:6px;font-size:14px}
+#kelpTime svg{stroke-width:1.3;width:21px;margin-left:-3px}
+#kelpTime .kelp-more{margin-left:-3px}
+#dive #kelpTime[aria-expanded=true]{color:#0c3236;background:#eff0e0}
+#piloting{position:absolute;inset:auto var(--space) calc(max(24px,env(safe-area-inset-bottom)) + 89px);display:flex;align-items:center;justify-content:space-between}
+#dive #pad{position:relative;display:grid;place-items:center;width:114px;aspect-ratio:1;border-radius:50%;background:#0a31395c;backdrop-filter:none;padding:0;color:white}
+#pad,#vertical button{touch-action:none;user-select:none;-webkit-touch-callout:none;-webkit-user-select:none}
+#pad span{width:43%;height:43%;border-radius:inherit;background:#f9eddfa6;border:1px solid #fffbf2;box-shadow:0 3px 15px #082c38a1}
+#pad svg{position:absolute;inset:0;width:100%;opacity:.78}
+#vertical{display:grid;gap:7px}
+#dive #vertical button{width:52px;min-height:52px;font-size:23px;padding:0}
+#travel{position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);font:500 12px/1.3 ui-monospace,monospace;white-space:nowrap;text-shadow:0 2px 3px #011822}
+#dive.piloting #field :is(.kicker,#identity,#cue){display:none}
+#dive.piloting #lens{top:calc(max(16px,env(safe-area-inset-top)) + 68px);display:flex;transform:none}
+#nursery{top:calc(max(16px,env(safe-area-inset-top)) + 63px);left:max(14px,var(--space));max-height:calc(100% - env(safe-area-inset-top) - 108px);max-width:calc(100% - 2 * var(--space));padding:24px;color:#0c3234;background:#f6f4e9}
+#nursery h2{padding:12px 0 0;font-size:30px;line-height:1.1}
+#nursery #hideForest{float:right;font-size:22px;width:44px;padding:0;margin:-6px -6px 5px 5px}
+#nursery p{font-size:15px;line-height:1.42;margin:13px 0}
+#nursery p:last-of-type,#nursery #saveHint,#nursery a{font-size:14px}
+#nursery .forestActions{display:grid;gap:5px;grid-template-columns:1fr 1fr}
+#nursery .forestActions button{padding:0 6px;font-size:14px}
+#nursery :is(#unplant,#bedlink){background:transparent;color:inherit;border-color:#143c3b4a}
+#nursery button:disabled{opacity:.44;cursor:default}
+#monthRings{display:flex;align-items:center;gap:3px}
+#monthRings i{width:100%;height:12px;background:#cdd4c8;border-radius:3px}
+#monthRings i.grown{background:#34715c}
+#monthRings i:nth-child(3n+4){margin-left:5px}
+@media(max-width:1080px){
+ #dive #swimmers button,#dive #games button{font-size:14px;padding-inline:12px;gap:6px}
+ #dive #reefbar,#dive #swimmers,#dive #games{gap:6px}
+}
+@media(max-width:890px){
+ #dive #swimmers button,#dive #games button{font-size:13px;padding-inline:9px}
+ #swimmers button:before{display:none}
+ #dive #swimmers,#dive #games,#dive #reefbar{gap:5px}
+}
+@media(max-width:720px){
+ #dive #kelpTime,#dive.piloting #lens{top:calc(65px + env(safe-area-inset-top))}
+ #dive #kelpTime{left:12px;font-size:13px}
+ #dive #swimmers button,#dive #games button{padding-inline:6px;letter-spacing:-.018em}
+ #dive #piloting{inset-inline:12px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 118px)}
+ #dive #pad{width:102px}
+ #dive #vertical button{width:47px;min-height:47px}
+ #dive #cue{max-width:36ch}
+}
+@media(max-width:424px){
+ #dive #swimmers button{padding-inline:5px;font-size:12.5px}
+ #kelpTime .kelp-more{display:none}
+}
+@media(max-width:367px){
+ #dive #swimmers button{padding-inline:3px;font-size:12px}
+ #field{left:7px;right:7px}
+ #dive #swimmers{gap:3px}
+ .reef header{gap:3px}
+ .reef header button{padding-inline:6px;font-size:12px}
+ .reef header a:first-child small{display:none}
+}
+@media(max-width:540px) and (min-height:560px){
+ #nursery{top:auto;bottom:8px;left:8px;width:calc(100% - 16px);max-width:none;max-height:53%;padding:16px}
+ #nursery h2{padding:2px 0;font-size:26px}
+ #nursery p{margin:9px 0;font-size:14px}
+}
+@media(max-height:560px){
+ #dive #lens,#dive.piloting #lens,#dive #kelpTime{display:flex;top:calc(61px + env(safe-area-inset-top));transform:none}
+ #dive #kelpTime{min-height:36px;font-size:12px}
+ #dive #swimmers button,#dive #games button{font-size:12px;padding-inline:7px;min-height:38px}
+ #dive #piloting{bottom:64px}
+ #dive #pad{width:88px}
+ #dive #vertical button{width:44px;min-height:44px}
+ #dive #field{bottom:10px}
+ #dive:not(.testing) #cue{display:none}
+ #dive #identity h2{line-height:1.15;font-size:26px;margin-bottom:6px}
+ #nursery{top:9px;max-height:calc(100% - 18px);padding:16px}
+}
+
+.reef #coast #reefGauge .gauge-toggle{color:#ecfaf7;background:#123944}
+.reef #coast #reefGauge .gauge-toggle:hover{background:#0a2c34}
+#pauseReef{font-variant-emoji:text}
+@media(max-width:890px){
+ .reef header #tides{position:static;font-size:0;min-height:44px;max-width:none;display:inline-flex;align-items:center;padding-inline:12px}
+ .reef header #tides:before{content:"Tides";font-size:13px}
+}
+@media(max-width:390px){.reef header #tides{padding-inline:8px}}
+@media(max-width:365px){
+ .reef header #tides,.reef header #switch{padding-inline:7px}
+ .reef header #switch,.reef header #tides:before{font-size:12px}
+}
+
+#yearForest,#yearNotes{
+  display:block;margin:10px 0;padding:0 12px;border-radius:24px;background:#e3e7db;color:#123b34;
+  border-color:#34715c4a;font-size:14px;white-space:normal;line-height:1.15;
+}
+#yearForest{margin:12px 0 4px}
+#yearForest:hover,#yearNotes:hover{background:#cad7c1}
+#dive.microscope #field,#dive.microscope #kelpTime{display:none}
+#jellyYear{position:absolute;pointer-events:none;left:var(--space);right:var(--space);
+ bottom:max(20px,env(safe-area-inset-bottom));display:grid;align-items:end;
+ grid-template-columns:minmax(0,1fr) minmax(324px,.89fr);gap:20px;
+ text-shadow:0 1px 8px #022429}
+#jellyYear :is(input,a,button){pointer-events:auto}
+#jellyYear h2{font-size:clamp(29px,3.5vw,58px);line-height:1.13;margin:.14em 0}
+#jellyYear p{font-size:17px;line-height:1.3;max-width:46ch;margin:5px 0}
+#jellyYear .jellyMonths{background:#031e2ac9;border:1px solid #fff4;border-radius:23px;backdrop-filter:blur(13px);padding:11px 14px}
+.jellyRow{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#jellyYear #phaseName{min-width:max-content;width:94px;flex-shrink:0;text-align:center}
+#jellyYear :is(#previousLife,#nextLife){width:44px;min-width:44px;line-height:1;padding:0;font-size:24px}
+#jellyYear #phaseDial{flex:auto;min-width:54px;width:100%;background:transparent}
+#jellyYear .actions{justify-content:end;gap:7px;border-top:1px solid #fbfaf233;margin-top:6px;padding-top:8px}
+#jellyYear .actions a{margin-right:auto;display:flex;align-items:center;min-height:44px;font-size:14px}
+#jellyYear #leaveCycle{background:#fbf4e7;color:#133137}
+@media(max-width:800px){
+ #jellyYear{left:12px;right:12px;gap:9px}
+ #jellyYear .actions button{font-size:14px;padding-inline:10px}
+ #jellyYear p{font-size:15px}
+}
+@media(max-width:675px){
+ #jellyYear{grid-template-columns:1fr;gap:4px;bottom:max(10px,env(safe-area-inset-bottom))}
+ #jellyYear .jellyMonths{padding:5px 10px}
+ #jellyYear .kicker{font-size:10px}
+ #jellyYear .actions{padding-top:5px;margin-top:1px}
+ #jellyYear .stageWords{padding:0 4px 5px}
+ #jellyYear p{font-size:14px;margin:0;max-width:none}
+ #jellyYear h2{font-size:26px;margin:2px 0}
+ #jellyYear #phaseName{font-size:14px;width:78px}
+}
+@media(max-height:500px){
+ #jellyYear{grid-template-columns:minmax(0,1fr) 303px;gap:6px;bottom:max(7px,env(safe-area-inset-bottom))}
+ #jellyYear .jellyMonths{padding:4px 10px}
+ #jellyYear .actions{padding-top:4px;margin-top:2px}
+ #jellyYear .stageWords .kicker{font-size:9px}
+ #jellyYear .actions button{padding-inline:10px;font-size:13px}
+ #jellyYear h2{font-size:24px}
+ #jellyYear p{font-size:13px}
+}
+@media(max-height:500px) and (max-width:540px){
+ #jellyYear{grid-template-columns:1fr}
+ #jellyYear .stageWords{padding-bottom:0}
+ #jellyYear .stageWords .kicker{display:none}
+}

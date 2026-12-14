@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d2528">
 <title>Ocean Studio · assembl lab</title>
-<meta name="description" content="Follow snapper, blue maomao and kahawai on an interactive Hauraki Gulf reef. Model the daylight exposure of a coastal ledge with Auckland tide predictions.">
+<meta name="description" content="Swim as a moon jelly, snapper, blue maomao or kahawai on a simulated Hauraki Gulf reef. Model the daylight exposure of a coastal ledge with Auckland tide predictions.">
 <link rel="stylesheet" href="studio.css?v=base5">
 <!-- Keep the controls and their layout in the same document version. -->
 <style>
@@ -201,12 +201,13 @@
 }
 </style>
 <link rel="stylesheet" href="../waitemata-tides/watch.css?v=water1">
+<link rel="stylesheet" href="swim.css?v=gulf">
 <script type="importmap">{"imports":{"three":"/lab/v3/r187/three.mjs"}}</script>
 </head>
 <body>
 <main id="scene">
-  <div id="launch" role="status"><span>Preparing the reef…</span></div>
-  <img id="still" hidden alt="A simulated tāmure above the Hauraki Gulf reef">
+  <div id="launch" role="status"><span>assembling</span></div>
+  <img id="still" hidden alt="A moon jelly on an illustrated Hauraki Gulf reef">
   <canvas id="c" tabindex="0" aria-label="Ocean in 3D. Drag or use arrow keys to look. Pinch or scroll to zoom. Press R to reset."></canvas>
   <header>
     <a href="/" aria-label="Go to the Assembl Lab">assembl<span>.</span> <small>lab</small></a>
@@ -230,11 +231,11 @@
     </div>
     <div id="field">
       <div class="kicker">Hauraki Gulf &nbsp; / &nbsp; Reef simulation</div>
-      <div id="identity" aria-live="polite"><h2 id="animal">Snapper</h2><span id="scientific"></span></div>
+      <div id="identity" aria-live="polite"><h2 id="animal">Moon jelly</h2><span id="scientific"></span></div>
       <p id="cue">Tap a fish to follow it. Drag to look around.</p>
       <div id="reefbar">
-        <nav id="swimmers" aria-label="Choose a fish">
-          <button id="overview">Whole reef</button>
+        <nav id="swimmers" aria-label="Choose a reef species">
+          <button id="overview" aria-label="Whole reef">Reef</button>
         </nav>
         <div id="games">
           <button id="learn" aria-controls="guidebook" aria-expanded="false">Field notes</button>
@@ -244,7 +245,7 @@
       </div>
     </div>
   </section>
-  <aside id="guidebook" hidden aria-label="New Zealand fish field notes">
+  <aside id="guidebook" hidden aria-label="New Zealand marine field notes">
     <button id="hideGuide" aria-label="Close field notes">×</button>
     <span class="eyebrow">New Zealand · Field notes</span>
     <h2 id="guideTitle"></h2><i id="binomial"></i>
@@ -282,7 +283,13 @@
     <assembl-clip data-scene="ocean"></assembl-clip>
   </aside>
 </main>
-<script type="module" src="enter.mjs?v=water1"></script>
+<noscript>
+  <style>#launch,header button{display:none}#nojs{position:absolute;inset:30% var(--space) auto;max-width:39ch}</style>
+  <section id="nojs"><h2>Hauraki Gulf</h2><p>Enable JavaScript to explore the reef or check a station. The published predictions work without it.</p>
+    <a href="../waitemata-tides/tables/">Auckland tide tables ↗</a>
+  </section>
+</noscript>
+<script type="module" src="enter.mjs?v=gulf"></script>
 <script type="module" src="../shared/design/clip.mjs"></script>
 <script type="module" src="/showrooms/shared/return.mjs"></script>
 </body>

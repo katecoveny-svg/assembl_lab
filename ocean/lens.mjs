@@ -61,16 +61,17 @@ export function reefLens(T,renderer,rig,compact){
  plane.frustumCulled=false;scene.add(plane)
  return {
    draw(strength){
-     if(strength<=0){renderer.render(rig.scene,rig.camera);return}
+     if(strength<=0&&!rig.jellyVisible){renderer.render(rig.scene,rig.camera);return}
      const pixels=renderer.getDrawingBufferSize(uniforms.resolution.value)
      target.setSize(pixels.x,pixels.y)
      const distance=rig.camera.position.distanceTo(rig.shared.sightline.value)
-     uniforms.focusFar.value=distance+(rig.wide?1.15:rig.selected.size*.46)
-     uniforms.aperture.value=strength*(rig.wide?.33:1)
+     uniforms.focusFar.value=distance+(rig.stage>0?.014:rig.wide?1.15:rig.selected.size*.46)
+     uniforms.aperture.value=strength*(rig.stage>0?2.58:rig.wide?.33:1)
      renderer.setRenderTarget(target)
      renderer.render(rig.scene,rig.camera)
      renderer.setRenderTarget(null)
      renderer.render(scene,camera)
+     if(rig.jellyVisible)rig.drawJelly(renderer,target,pixels)
    }
  }
 }

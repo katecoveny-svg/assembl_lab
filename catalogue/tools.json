@@ -200,10 +200,18 @@
   {
    "slug": "ocean",
    "title": "Ocean Studio",
-   "promise": "Identify three NZ fish or check predicted tides against a rock ledge with Rangitoto on the horizon.",
+   "promise": "Swim as a moon jelly or one of three NZ fish. Grow kelp, follow a jelly’s year or compare tide predictions with gauge observations.",
    "group": "water",
    "url": "/ocean/",
    "also": [
+    {
+     "label": "Moon jelly",
+     "url": "/ocean/?mode=reef&fish=aurelia"
+    },
+    {
+     "label": "Jelly life cycle",
+     "url": "/ocean/?mode=reef&fish=aurelia&cycle=10"
+    },
     {
      "label": "Whole reef",
      "url": "/ocean/?mode=reef&fish=all"
@@ -234,6 +242,7 @@
    "ink": "light",
    "keywords": [
     "ocean",
+    "moon jelly", "Aurelia", "kelp", "jellyfish", "GeoNet", "Rangitoto", "swim",
     "snapper",
     "tāmure",
     "tamure",
@@ -255,18 +264,19 @@
     "shore",
     "exposure"
    ],
-   "poster": "/ocean/snapper.svg",
+   "poster": "/ocean/aurelia.webp",
    "poster_w": 1088,
    "poster_h": 612,
-   "alt": "Tāmure above rippled sand in the simulated Hauraki Gulf reef",
+   "alt": "Moon jelly, tāmure and blue maomao on an illustrated Hauraki Gulf reef",
    "stills": [
-    "/ocean/snapper.svg",
-    "/ocean/maomao.svg",
-    "/ocean/kahawai.svg",
-    "/ocean/school.svg"
+    "/ocean/aurelia.webp",
+    "/ocean/snapper.webp",
+    "/ocean/maomao.webp",
+    "/ocean/kahawai.webp",
+    "/ocean/all.webp"
    ],
    "loop": {
-    "mp4": "/lab/ui/reef.mp4"
+    "mp4": "/lab/ui/gulf-drift.mp4"
    }
   },
   {
