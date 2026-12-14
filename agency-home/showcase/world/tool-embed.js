@@ -114,10 +114,10 @@ export function createToolMoments({ live = true, reduced = false, gl = true, ver
   const prefetched = new Set();
   function prefetch(m) {
     if (prefetched.has(m.poster)) return; prefetched.add(m.poster);
-    // the posters first, every choice's (they must be sharp the moment the frame comes in or a choice is made), then the
-    // opening tool's page into the cache
-    for (const v of m.views) for (const tall of [false, true]) { const im = new Image(); im.decoding = 'async'; im.src = posterSrc(v, tall); }
-    if (!phone() && gl) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = m.url; document.head.appendChild(l); }
+    // A phone needs only the chosen view at the current orientation.
+    const tall = matchMedia(srcTall.media).matches;
+    for (const v of (phone() ? [m] : m.views)) { const im = new Image(); im.decoding = 'async'; im.src = posterSrc(v, tall); }
+    if (animate && !phone() && gl) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = m.url; document.head.appendChild(l); }
   }
 
   // ---- the live tool: created only once the frame fully covers the journey
@@ -198,6 +198,7 @@ export function createToolMoments({ live = true, reduced = false, gl = true, ver
 
   function update(p) {
     if (p === lastP) return; lastP = p; clearTimeout(settleTimer);
+    const fast = doc.classList.contains('quick-scroll');
     let best = null, bestK = 0;
     for (const m of list) {
       const k = sm(ramp(p, m.in[0], m.in[1])) * (1 - sm(ramp(p, m.out[0], m.out[1])));
@@ -205,16 +206,16 @@ export function createToolMoments({ live = true, reduced = false, gl = true, ver
       m.el.style.setProperty('--tk', (animate ? k : (k > 0.5 ? 1 : 0)).toFixed(3));
       m.el.classList.toggle('tm-up', k >= 0.999);
       m.el.querySelector('.tm-try').disabled = k < 0.999;
-      if (p > m.in[0] - 0.09 && p < m.out[1] + 0.02) prefetch(m);
+      if (!fast && p > m.in[0] - 0.09 && p < m.out[1] + 0.02) prefetch(m);
       if (k > bestK) { bestK = k; best = m; }
       // once the card has closed and the visitor has moved on, the tool is removed (frees its GPU memory); just past
       // the card it stays parked (stopped) for a quick return
       if (m.frame && (p < m.in[0] - 0.025 || p > m.out[1] + 0.025) && !(trying && cur === m)) unload(m);
     }
     if (best !== cur) { if (trying) stopTrying(); if (cur) park(cur, true); cur = best; }
-    if (cur) showPoster(cur);
+    if (cur && !fast) showPoster(cur);
     setFrame(bestK);
-    if (cur) {
+    if (cur && !fast) {
       const full = bestK >= 0.999;
       // live on wide screens without reduced motion; on phones and with reduced motion only after "Try it here"
       if (full && cur.wanted) { mount(cur); park(cur, false); }
@@ -226,6 +227,11 @@ export function createToolMoments({ live = true, reduced = false, gl = true, ver
 
   const api = {
     update,
+    settled() {
+      const at = lastP;
+      lastP = -1;
+      update(at);
+    },
     // the journey stops drawing while a frame covers it completely (main.js frame loop)
     get paused() { return !!cur && coverK >= 0.999; },
     get state() { return { id: cur && cur.id, k: +coverK.toFixed(3), live: !!(cur && cur.frame && cur.ready && !cur.parked), trying }; },

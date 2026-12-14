@@ -60,7 +60,7 @@ function createProgram(gl){
 // another slow frame. An isolated layout delay on a fast page is harmless.
 export function slowOpening(gaps,setupMs=0){
   const missed=gaps.filter(dt=>dt>=42).length
-  return (setupMs>=50 && missed>0) || gaps.filter(dt=>dt>=55).length>=2 || missed>=5
+  return gaps.some(dt=>dt>=220) || (setupMs>=50 && missed>0) || gaps.filter(dt=>dt>=55).length>=2 || missed>=5
 }
 export function opening(canvas,progress){
   const started=performance.now()

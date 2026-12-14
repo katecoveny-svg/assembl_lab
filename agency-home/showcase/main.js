@@ -4,20 +4,17 @@
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
 import { followScroll, cameraTiming, BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261214r54';
-import { createToolMoments } from './world/tool-embed.js?v=20261214r54';   // [tools] Astra's live studios at their chapters
+import { createToolMoments } from './world/tool-embed.js?v=20261214r81';   // [tools] Astra's live studios at their chapters
 
-import { opening, slowOpening } from './world/first-light.js?v=20261214r62';
-import { contact } from './world/brief.js?v=20261214r60';
+import { opening, slowOpening } from './world/first-light.js?v=20261214r81';
+import { contact } from './world/brief.js?v=20261214r80';
+import { walk, reduced, returning } from './walkthrough.js?v=20261214r82';
 const V = '20261214r58';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-// Reduce motion (macOS Accessibility and others) shows the stills; a visitor can still choose the live journey, remembered
-const motionOK = (() => { try { return localStorage.getItem('assembl-motion') === '1'; } catch { return false; } })();
-const reducedPref = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const reduced = reducedPref && !QS.has('motion') && !motionOK;
 const coarse = matchMedia('(pointer: coarse)').matches;
 const portrait = () => innerWidth / innerHeight < 0.85;
 const phoneUI = () => innerWidth <= 760;
@@ -26,9 +23,15 @@ const phoneUI = () => innerWidth <= 760;
 // its layout still follows the window (phoneUI, portrait).
 const LOW = QS.get('quality') === 'low' || (QS.get('quality') !== 'high' && coarse && Math.min(screen.width, screen.height) < 820);
 const track = $('track');
+let gradeLights = true;
+setTimeout(() => { gradeLights = false; }, 1300);
 let intro = null;
-if (!reduced && !CAPTURE && !QS.has('stills')) {
-  try { intro = opening($('first-light'), () => clamp(scrollY / trackMax())); }
+if (!reduced && !CAPTURE && !returning && !QS.has('stills')) {
+  try { intro = opening($('first-light'), () => {
+    const p = clamp(scrollY / trackMax());
+    // After timing the opening, park the hidden renderer behind the film.
+    return walk && !gradeLights && p < .014 ? 1 : p;
+  }); }
   catch (e) { console.warn('showcase: opening lights', e); }
 }
 const hasGL = !!intro || (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
@@ -36,7 +39,7 @@ const hasGL = !!intro || (() => { try { return !!document.createElement('canvas'
 // the entire world can block user input for seconds. A motion preference
 // controls movement, it must never override a renderer limitation.
 let lite = !!intro?.software && !CAPTURE;
-const LIVE = hasGL && !reduced && !QS.has('stills') && !lite;
+const LIVE = hasGL && !reduced && !QS.has('stills') && !lite && !returning;
 // longest main-thread tasks (Long Tasks API), kept for the checks: window.__showcaseLong
 const LONG = (window.__showcaseLong = []);
 try { new PerformanceObserver((l) => { for (const e of l.getEntries()) LONG.push({ t: Math.round(e.startTime), ms: Math.round(e.duration) }); }).observe({ type: 'longtask', buffered: true }); } catch { /* not supported */ }
@@ -144,6 +147,7 @@ function heroDOM(c, p) {
     css(c.acts, `translate3d(0, ${(-k * 5 * vh).toFixed(1)}px, 0)`, os, 0);
   }
   c.el.style.setProperty('--veil',o1.toFixed(3));
+  walk?.progress(p, 1 - sm(ramp(p, .018, .068)));
   const on = o1 > 0.004;
   c.el.style.visibility = on ? 'visible' : 'hidden';
   if (c.el.inert !== (os <= 0.6)) c.el.inert = os <= 0.6;
@@ -224,22 +228,80 @@ const STILLS = [[0, 'cave'], [0.15, 'dawn'], [0.2, 'inlet'], [0.33, 'garden'], [
 // the requested chapter and leave the previous image up until it is ready.
 const host = $('stills');
 let visibleStill = host.querySelector('img'), desired = '', previewing = true;
-let openingBar;
+// A small contact sheet follows every chapter even in a very fast sweep.
+// One request for the current orientation, then a single frame at full
+// resolution when the visitor settles. Never stack eleven decoded stills.
+const proof = document.createElement('canvas');
+proof.className = 'chapter-glance';
+proof.hidden = true;
+host.appendChild(proof);
+const strip = new Map();
+let glimpse = -1;
+function overview() {
+  const aspect = portrait() ? 'tall' : 'wide';
+  if (!strip.has(aspect)) {
+    const sheet = new Image();
+    sheet.decoding = 'async';
+    sheet.fetchPriority = 'low';
+    sheet.onload = () => { if (glimpse >= 0 && previewing) glance(glimpse); };
+    sheet.src = '/showcase/chapters-' + aspect + '.webp';
+    strip.set(aspect, sheet);
+  }
+  return strip.get(aspect);
+}
+function glance(n) {
+  glimpse = n;
+  if (n < 0) { proof.hidden = true; return; }
+  const sheet = overview();
+  if (!sheet.naturalHeight || !sheet.complete) return;
+  const w = sheet.naturalWidth, h = sheet.naturalHeight / STILLS.length;
+  if (!proof.hidden && proof.dataset.chapter === STILLS[n][1] && proof.width === w) return;
+  if (proof.width !== w || proof.height !== h) { proof.width = w; proof.height = h; }
+  proof.getContext('2d', {alpha:false}).drawImage(sheet, 0, n * h, w, h, 0, 0, w, h);
+  proof.dataset.chapter = STILLS[n][1];
+  proof.hidden = false;
+}
+if (!returning && !CAPTURE && !navigator.connection?.saveData) setTimeout(overview, 320);
+let openingBar, motionTimer, rushed = false, lastDepth = 0;
+// A fast sweep can cross five different multi-megapixel posters before
+// the first decoder finishes. Keep the visible frame while the target
+// changes and resolve only the settled destination. The rail stays live.
+function settleView() {
+  if (rushed) {
+    rushed = false;
+    document.documentElement.classList.remove('quick-scroll');
+    TOOLS.settled?.();
+  }
+  if (previewing) preview();
+}
 function preview() {
   const p = clamp(scrollY / trackMax());
+  const travel = Math.abs(p - lastDepth);
+  lastDepth = p;
+  if (travel > .008 || (rushed && travel > .001)) {
+    if (!rushed) {
+      rushed = true;
+      document.documentElement.classList.add('quick-scroll');
+    }
+    clearTimeout(motionTimer);
+    motionTimer = setTimeout(settleView, 94);
+  }
   if (openingBar) openingBar.hidden = p > 0.15;
   updateDOM(p);
-  let name = 'cave';
-  for (const [from, chapter] of STILLS) if (p >= from) name = chapter;
+  let n = 0;
+  while (n + 1 < STILLS.length && p >= STILLS[n + 1][0]) n++;
+  if (rushed) { desired = ''; glance(p < .018 ? -1 : n); return; }
+  const name = STILLS[n][1];
   const key = name === 'cave' ? name : name + (portrait() ? '-tall' : '-wide');
   if (desired === key) return;
   desired = key;
   const cover = host.querySelector('picture img');
   const image = name === 'cave' ? cover : new Image();
-  if (image === visibleStill) return;
+  if (image === visibleStill) { glance(-1); return; }
   function show() {
     if (desired !== key || !previewing) return;
     const old = visibleStill;
+    glance(-1);
     if (image !== cover) host.appendChild(image);
     old.classList.remove('on');
     image.classList.add('on');
@@ -325,11 +387,29 @@ async function startWorld() {
     });
     // Do not infer performance from a private or generic renderer string.
     // Keep real opening motion and the same direct routes on a slow phone.
-    if (touch && slowOpening(gaps, intro.setupMs)) {
+    const deferWorld = () => {
       lite = true;
       performance.mark('assembl-opening-lightweight');
       stillsMode(onFirstFrame => boot(onFirstFrame).catch(stayOnPreview));
-      return;
+    };
+    if (slowOpening(gaps, intro.setupMs) || scrollY > trackMax() * .06) return deferWorld();
+    // A project review can finish entirely in the first chapter. Hold the
+    // unrelated world, including its shaders, until the visitor leaves it.
+    if (walk && scrollY < trackMax() * .014) await new Promise(resolve => {
+      const begin = () => {
+        if (scrollY < trackMax() * .014) return;
+        removeEventListener('scroll', begin);
+        resolve();
+      };
+      addEventListener('scroll', begin, {passive:true});
+    });
+    if (walk) {
+      // A flick can clear the cave before compilation even starts. Keep
+      // full 3D available there without stalling the requested chapter.
+      const from = scrollY / trackMax();
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const to = scrollY / trackMax();
+      if (Math.abs(to - from) > .055 || to > .13) return deferWorld();
     }
     const remaining = touch ? 590 - (previous - first) : 540;
     if (scrollY === 0 && remaining > 0) await new Promise(r => setTimeout(r, remaining));

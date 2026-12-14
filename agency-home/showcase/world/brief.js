@@ -3,10 +3,12 @@
 import {coastal,selection,describe,fitText,fit,sizeText,basePath} from '/showrooms/shared/coastal.mjs'
 import {copyLink} from '/showrooms/shared/decision.mjs'
 import {interest} from '/showrooms/shared/journeys.mjs'
+import {unpack as readSpec,pack as writeSpec,ledger,money,lightNames,brief as specificationBrief,studioPath} from '/showrooms/shared/specification.mjs'
 
 const $=id=>document.getElementById(id)
 const servicesByName={
   '3D showroom':'an interactive 3D showroom',
+  'Architecture':'an architectural walkthrough and selections schedule',
   'Product configurator':'a product configurator',
   'AI workflow':'an AI workflow',
   'Campaign':'a campaign'
@@ -29,12 +31,38 @@ export function contact(go){
   function route(){
     const params=new URLSearchParams(location.hash.slice(1))
     const token=params.get('decision')
+    const spec=params.get('spec')
+    const room=readSpec(spec)
     const visit=interest(params)
     const state=visit?null:coastal.unpack(token)
-    context.replaceChildren();context.hidden=!token&&!visit
+    context.replaceChildren();context.hidden=!token&&!visit&&!spec
+    for(const c of chips)c.setAttribute('aria-pressed','false')
     example=null
-    if(!token&&!visit&&location.hash!=='#ask')return
-    if(visit){
+    if(!token&&!visit&&!spec&&location.hash!=='#ask')return
+    if(room){
+      const returned='https://lab.assembl.co.nz'+studioPath+'#spec='+writeSpec(room)
+      const budget=ledger(room),side=room.side?'B':'A'
+      const a=document.createElement('a'),line=document.createElement('span'),list=document.createElement('ul')
+      a.href=returned;a.textContent='Coastal House · '+side+' ↗'
+      line.textContent=lightNames[room.light]+' · B − A '+money(budget.delta,true)+' NZD incl GST · '+budget.count+'/12 matched'
+      const current=budget.rows[room.focus][side.toLowerCase()]
+      const chosen=budget.shortlist.length?budget.shortlist:[current]
+      for(const item of chosen.slice(0,2)){
+        const li=document.createElement('li')
+        li.textContent=item.status+' · '+item.code+' · '+item.finish+' · '+item.quantity+' '+item.unit
+        list.append(li)
+      }
+      if(chosen.length>2){
+        const more=document.createElement('li')
+        more.textContent='Plus '+(chosen.length-2)+' more shortlisted in the review.'
+        list.append(more)
+      }
+      context.append(a,line,list)
+      example=specificationBrief(room,returned)
+      chips.find(c=>c.textContent==='Architecture')?.setAttribute('aria-pressed','true')
+    }else if(spec){
+      context.textContent='This specification link is incomplete. Describe your project below.'
+    }else if(visit){
       const a=document.createElement('a'),description=document.createElement('span')
       a.textContent=visit.title+' ↗';a.href=visit.url
       description.textContent=visit.topic
