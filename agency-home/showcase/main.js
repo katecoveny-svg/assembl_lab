@@ -6,8 +6,8 @@
 import { followScroll, cameraTiming, BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261214r54';
 import { createToolMoments } from './world/tool-embed.js?v=20261214r54';   // [tools] Astra's live studios at their chapters
 
-import { opening } from './world/first-light.js?v=20261214r58';
-import { contact } from './world/brief.js?v=20261214r57';
+import { opening } from './world/first-light.js?v=20261214r59';
+import { contact } from './world/brief.js?v=20261214r59';
 const V = '20261214r58';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
@@ -32,7 +32,10 @@ if (!reduced && !CAPTURE && !QS.has('stills')) {
   catch (e) { console.warn('showcase: opening lights', e); }
 }
 const hasGL = !!intro || (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
-const lite = !!intro?.software && !QS.has('motion') && !CAPTURE;
+// Software WebGL can animate the opening in a few milliseconds, but linking
+// the entire world can block user input for seconds. A motion preference
+// controls movement, it must never override a renderer limitation.
+const lite = !!intro?.software && !CAPTURE;
 const LIVE = hasGL && !reduced && !QS.has('stills') && !lite;
 // longest main-thread tasks (Long Tasks API), kept for the checks: window.__showcaseLong
 const LONG = (window.__showcaseLong = []);
@@ -256,10 +259,20 @@ function startPreview() {
 function stillsMode() {
   // say plainly why these are stills, and offer the live journey where it can run
   const why = document.createElement('div'); why.className = 'stills-why';
-  if (hasGL && (reduced || lite)) {
-    why.innerHTML = '<span>Reduced motion</span><button type="button">Play the 3D journey</button>';
-    if (lite) why.querySelector('span').textContent = 'Lightweight view';
-    why.querySelector('button').addEventListener('click', () => { try { if (!lite) localStorage.setItem('assembl-motion', '1'); } catch { /* private mode */ } const u = new URL(location.href); u.searchParams.set('motion', ''); location.replace(u.toString().replace('motion=', 'motion')); });
+  if (lite) {
+    why.innerHTML = '<span>Lightweight view</span><button type="button">Pause lights</button>';
+    const button = why.querySelector('button');
+    button.addEventListener('click', () => {
+      const paused = intro.pause();
+      button.textContent = paused ? 'Play lights' : 'Pause lights';
+    });
+  } else if (hasGL && reduced) {
+    why.innerHTML = '<span>Reduced motion</span><button type="button">Play motion</button>';
+    why.querySelector('button').addEventListener('click', () => {
+      try { localStorage.setItem('assembl-motion', '1'); } catch { /* private mode */ }
+      const u = new URL(location.href); u.searchParams.set('motion', '');
+      location.replace(u.toString().replace('motion=', 'motion'));
+    });
   } else if (!hasGL) why.innerHTML = '<span>Still views · WebGL unavailable</span>';
   else if (window.__showcaseErr) why.innerHTML = '<span>Still views · 3D unavailable</span>';
   if (why.innerHTML) document.body.appendChild(why);

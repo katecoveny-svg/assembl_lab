@@ -79,6 +79,14 @@ export function contact(go){
       if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()
     })
   }
+  // A failed script must never send a visitor's input as a URL parameter.
+  // The plain email link remains available until the draft can be reviewed.
+  if(typeof draft.showModal==='function'){
+    form.querySelector('button[type=submit]').disabled=false
+    $('direct-contact').hidden=true
+    $('draft-note').hidden=false
+    form.classList.add('can-draft')
+  }
   addEventListener('hashchange',route)
   route()
 }

@@ -11,10 +11,10 @@
   <link rel="canonical" href="https://www.assembl.co.nz/" />
   <!-- Astra's lab modules (shared/garden, the Garden & pool studio, architecture/house) import bare 'three': the homepage's own copy. Must come before any module script or modulepreload. -->
   <script type="importmap">{"imports":{"three":"/pavilion/vendor/three.webgpu.min.js","three/addons/utils/BufferGeometryUtils.js":"/pavilion/vendor/BufferGeometryUtils.js","three/addons/geometries/RoundedBoxGeometry.js":"/pavilion/vendor/RoundedBoxGeometry.js","three/addons/lights/RectAreaLightUniformsLib.js":"/showcase/world/stub-rectarea.js"}}</script>
-  <link rel="modulepreload" href="/showcase/main.js?v=20261214r58" />
+  <link rel="modulepreload" href="/showcase/main.js?v=20261214r59" />
   <link rel="preload" as="font" href="/pavilion/assets/instrument.woff" type="font/woff" crossorigin />
   <link rel="preconnect" href="https://lab.assembl.co.nz" />
-  <link rel="stylesheet" href="/showcase/showcase.css?v=20261214r57" />
+  <link rel="stylesheet" href="/showcase/showcase.css?v=20261214r59" />
   <script>
     document.documentElement.classList.add('js');
     // A failed module download should leave a readable, scrolling document.
@@ -110,7 +110,7 @@
       <a class="tool mono" href="https://lab.assembl.co.nz/matariki-sky/">Open the Matariki sky <i>→</i></a>
     </section>
 
-    <form class="ask" id="ask" data-beat="ask" data-rail="Enquire" action="mailto:assembl@assembl.co.nz" method="get" aria-labelledby="ask-h">
+    <form class="ask" id="ask" data-beat="ask" data-rail="Enquire" method="dialog" aria-labelledby="ask-h">
       <h2 id="ask-h">What would you like <span>buyers to try?</span></h2>
       <p>Tell us what you sell and what customers need to decide. Choose the parts you want us to build.</p>
       <div id="context" hidden></div>
@@ -120,9 +120,10 @@
         <button type="button" class="chip-btn" aria-pressed="false">AI workflow</button>
         <button type="button" class="chip-btn" aria-pressed="false">Campaign</button>
       </div>
-      <label class="field"><span class="sr">Your business and the decision you want to help with</span><input id="ask-text" name="body" type="text" maxlength="480" autocomplete="off" placeholder="We make outdoor furniture and want to show…" /></label>
-      <button class="btn btn-big" type="submit">Review enquiry →</button>
-      <p class="fine">You’ll see the draft before you open your email app.</p>
+      <label class="field"><span class="sr">Your business and the decision you want to help with</span><input id="ask-text" type="text" maxlength="480" autocomplete="off" placeholder="We make outdoor furniture and want to show…" /></label>
+      <button class="btn btn-big" type="submit" disabled>Review enquiry →</button>
+      <p class="fine" id="draft-note" hidden>You’ll see the draft before you open your email app.</p>
+      <p id="direct-contact"><a class="btn" href="mailto:assembl@assembl.co.nz">Email assembl ↗</a></p>
     </form>
   </div>
 
@@ -170,6 +171,6 @@
     <span><a href="/work/">What we do</a><a href="/privacy/">Privacy</a></span>
   </footer>
 
-  <script type="module" src="/showcase/main.js?v=20261214r58"></script>
+  <script type="module" src="/showcase/main.js?v=20261214r59"></script>
 </body>
 </html>

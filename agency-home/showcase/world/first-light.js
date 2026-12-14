@@ -91,7 +91,7 @@ export function opening(canvas,progress){
   }
   const attrs={}
   for(const key of ['time','advance','aspect','density'])attrs[key]=gl.getUniformLocation(program,key)
-  let id=0,last=-100,t0=performance.now(),frames=0,disposed=false
+  let id=0,last=-100,t0=performance.now(),frames=0,disposed=false,pausedAt=0
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE)
   function size(){
     const scale=Math.min(devicePixelRatio||1,1.6,Math.sqrt((software?420000:1240000)/(innerWidth*innerHeight)))
@@ -106,12 +106,12 @@ export function opening(canvas,progress){
     const p=progress()
     if(p>.15){canvas.hidden=true;return}
     canvas.hidden=false
-    id=requestAnimationFrame(tick)
-    if(now-last<32)return
+    if(!pausedAt)id=requestAnimationFrame(tick)
+    if(!pausedAt&&now-last<32)return
     last=now
     canvas.style.opacity=String(Math.max(0,Math.min(1,(.15-p)/.03)))
     gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)
-    gl.uniform1f(attrs.time,(now-t0)/1000);gl.uniform1f(attrs.advance,Math.min(1,p/.15))
+    gl.uniform1f(attrs.time,((pausedAt||now)-t0)/1000);gl.uniform1f(attrs.advance,Math.min(1,p/.15))
     gl.drawArrays(gl.POINTS,0,points.length/7)
     gl.drawArrays(gl.LINES,points.length/7,lines.length/7)
     if(frames<2)performance.mark('assembl-cave-draw-'+(++frames))
@@ -129,5 +129,11 @@ export function opening(canvas,progress){
   size();wake()
   addEventListener('resize',resize);addEventListener('scroll',wake,{passive:true})
   document.addEventListener('visibilitychange',wake)
-  return {software,end}
+  function pause(){
+    const now=performance.now()
+    if(pausedAt){t0+=now-pausedAt;pausedAt=0;wake()}
+    else{pausedAt=now;cancelAnimationFrame(id);id=0}
+    return !!pausedAt
+  }
+  return {software,end,pause}
 }
