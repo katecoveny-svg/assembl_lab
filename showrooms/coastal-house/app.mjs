@@ -1,6 +1,7 @@
 import {sceneStore,playhead,clamp,download,copyLink} from '../shared/decision.mjs'
 import {coastal,products,rooms,lights,views,describe,selection,brief,schedule,fit,fitText,limit,pose,sizeText} from '../shared/coastal.mjs'
 import {plan} from './fit.mjs'
+import {timingReport,campaignBrief} from './trial.mjs'
 
 const $=id=>document.getElementById(id)
 const all=sel=>[...document.querySelectorAll(sel)]
@@ -16,13 +17,13 @@ const modes=['share','list','brief','campaign','spaces']
 const qty=products.map(()=>1),undo=[]
 const zero={pan:0,tilt:0,zoom:100}
 let s=store.value,room,frameReady=false,attempted=false,showPins=false,timer,lastPoster=-1,pressedView=false
-let lastPoint=[],campaign,crop='wide',buildId=0
+let lastPoint=[],campaign,crop='wide',buildId=0,measured=false,routeDrawn=false
 if(store.source!=='shared'&&query.get('mode')==='delivery')s=store.patch({mode:1,progress:0})
 if(store.source==='new'&&query.has('product')){
   const id=products.findIndex(p=>p.id===query.get('product'))
   if(id>=0)s=store.patch({selected:id,view:id+1})
 }
-const started=performance.now(),metric={}
+const started=performance.now(),metric={},renders=[]
 function mark(name){
   if(metric[name]==null){
     metric[name]=Math.round((performance.now()-started)/100)/10
@@ -126,9 +127,36 @@ function placePins(){
     b.style.left=(100*x)+'%';b.style.top=(100*y)+'%'
   }
 }
+// Keep the diagram usable while the model loads. Reparent the same canvas
+// and WebGL context, so checking a door cannot create a second room.
+function setProjection(){
+  const spatial=!!s.mode&&!measured&&!!room&&document.body.dataset.render!=='stills'
+  if(spatial&&canvas.parentElement!==$('turnbox')){
+    routeDrawn=false
+    $('turnbox').append(canvas)
+    canvas.setAttribute('aria-label','Delivery model. Drag to orbit or use arrow keys. Home resets the view.')
+  }else if(!spatial&&canvas.parentElement!==$('art')){
+    $('pins').before(canvas);routeDrawn=false
+    canvas.setAttribute('aria-label','3D living room. Drag to look around or use the view controls.')
+  }
+  const show=spatial&&routeDrawn
+  $('draft').classList.toggle('spatial',show)
+  visible('turnbox',spatial)
+  $('turnbox').style.visibility=show?'visible':'hidden'
+  visible('plan',!show)
+  visible('projection',!!room&&frameReady)
+  text('projection',show?'Measured plan':'3D delivery')
+  if(s.mode)text('source',show?'3D path · drag to turn':'Plan · example measurements')
+  return spatial
+}
+tap('projection',()=>{
+  measured=!measured
+  setProjection();draw()
+})
 function draw(pathOnly=false){
   const f=pose(s)
-  $('plan').innerHTML=plan(s)
+  if(!routeDrawn)$('plan').innerHTML=plan(s)
+  if(canvas.parentElement===$('turnbox'))room?.request()
   text('progressText',f.label)
   text('step',s.progress+'%')
   $('progress').value=s.progress
@@ -137,7 +165,7 @@ function draw(pathOnly=false){
   if(pathOnly)return
   text('handleName',f.reason)
   text('dims',products[s.item].name+' · '+products[s.item].size)
-  text('source','Plan view · Example measurements')
+  setProjection()
   text('verdict',f.reason);$('verdict').classList.toggle('short',!f.ok)
   $('checks').replaceChildren()
   for(const [name,mm] of [['Door width',f.across],['Headroom',f.above],['Quarter turn',f.pivot]]){
@@ -164,7 +192,11 @@ function update(){
   const count=selection(s).reduce((n,p)=>n+p.qty,0)
   text('count',count)
   $('undo').disabled=!undo.length
-  if(mode){draw();displayMode(false)}
+  setProjection()
+  if(mode){
+    draw();displayMode(false)
+    if(!attempted)boot()
+  }
   else{
     styleRoom()
     if(frameReady)room.request()
@@ -182,6 +214,8 @@ function unready(err){
   text('notice','Reference views show the original finishes. Your choices still update the swatches, delivery check and shortlist.')
   if(!s.mode)text('source','Still view · finishes in shortlist only')
   document.body.dataset.render='stills'
+  setProjection()
+  if(s.mode)draw()
 }
 async function boot(){
   attempted=true
@@ -197,9 +231,14 @@ async function boot(){
         mark('first-draw')
         visibles()
       }
+      if(stats.delivery){
+        if(!routeDrawn){routeDrawn=true;setProjection();mark('delivery-drawn')}
+        return
+      }
       lastPoint=points
       if(showPins)placePins()
     }})
+    if(s.mode&&setProjection())room.request()
   }catch(err){unready(err)}
 }
 
@@ -304,8 +343,8 @@ tap('copyBrief',async()=>{
 tap('exportBrief',()=>{asFile($('brief').value,'coastal-house-enquiry.txt');mark('saved-brief')})
 
 async function prepareArt(){
-  const revision=++buildId
-  $('saveImage').disabled=$('caption').disabled=$('still').disabled=true
+  const revision=++buildId,begin=performance.now()
+  $('saveImage').disabled=$('campaignBrief').disabled=$('caption').disabled=$('still').disabled=true
   text('exportInfo','Preparing the artwork…')
   all('[data-crop]').forEach(b=>pressed(b,b.dataset.crop===crop))
   try{
@@ -313,10 +352,11 @@ async function prepareArt(){
     if(revision!==buildId)return
     const file=await artwork(room,s,store.url(),crop,$('hires').checked)
     if(revision!==buildId)return
-    campaign=file
+    campaign={...file,direction:campaignBrief(s)}
     $('preview').replaceChildren(campaign.canvas)
     text('exportInfo',campaign.canvas.width+' × '+campaign.canvas.height+' px · '+products[s.selected].name+' · '+lights[s.light])
-    $('saveImage').disabled=$('caption').disabled=$('still').disabled=false
+    $('saveImage').disabled=$('campaignBrief').disabled=$('caption').disabled=$('still').disabled=false
+    renders.push((performance.now()-begin)/1000)
     mark('artwork-ready')
   }catch(e){text('exportInfo','This device couldn’t render the artwork. Try the smaller size.');console.warn(e)}
 }
@@ -339,7 +379,12 @@ function savePicture(canvas,name){
 }
 tap('saveImage',()=>savePicture(campaign.canvas,campaign.name))
 tap('still',()=>savePicture(campaign.img,campaign.name+'-room'))
-tap('caption',()=>asFile(campaign.copy,campaign.name+'-caption.txt'))
+tap('caption',()=>{asFile(campaign.copy,campaign.name+'-caption.txt');mark('caption-saved')})
+tap('campaignBrief',()=>{asFile(campaign.direction,campaign.name+'-brief.txt');mark('copy-brief-saved')})
+tap('trial',()=>{
+  const report=timingReport(s,document.body.dataset.render,metric,renders)
+  asFile(JSON.stringify(report,null,2)+'\n','coastal-house-session.json','application/json')
+})
 
 for(const [i,p] of products.entries()){
   const b=button(p.name.split(' ')[1].replace(/^./,v=>v.toUpperCase()),()=>select(i))
@@ -388,6 +433,11 @@ canvas.addEventListener('pointerdown',e=>{
 canvas.addEventListener('pointermove',e=>{
   if(!down||down.id!==e.pointerId)return
   const x=e.clientX-down.x,y=e.clientY-down.y
+  if(s.mode){
+    room?.orbit(-x*125/canvas.clientWidth,y*75/canvas.clientHeight)
+    down.x=e.clientX;down.y=e.clientY;down.moved=true
+    return
+  }
   if(!down.moved){
     if(Math.hypot(x,y)<5)return
     down.moved=true;remember()
@@ -397,7 +447,7 @@ canvas.addEventListener('pointermove',e=>{
 })
 canvas.addEventListener('pointerup',e=>{
   if(!down||down.id!==e.pointerId)return
-  if(!down.moved){
+  if(!down.moved&&!s.mode){
     const i=room.pick(e.clientX,e.clientY)
     if(i>=0)select(i)
   }
@@ -407,6 +457,12 @@ canvas.addEventListener('lostpointercapture',()=>{down=null})
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();unready()})
 canvas.addEventListener('webglcontextrestored',()=>room?.request())
 canvas.addEventListener('keydown',e=>{
+  if(s.mode){
+    const dir={ArrowLeft:[-8,0],ArrowRight:[8,0],ArrowUp:[0,8],ArrowDown:[0,-8]}[e.key]
+    if(dir){e.preventDefault();room?.orbit(...dir)}
+    if(e.key==='Home'){e.preventDefault();room?.centre()}
+    return
+  }
   const changes={ArrowLeft:{pan:clamp(s.pan-4,-48,48)},ArrowRight:{pan:clamp(s.pan+4,-48,48)},
     ArrowUp:{tilt:clamp(s.tilt+4,-28,28)},ArrowDown:{tilt:clamp(s.tilt-4,-28,28)},Home:home()}
   if(changes[e.key]){e.preventDefault();change(changes[e.key])}
@@ -418,6 +474,7 @@ document.addEventListener('keydown',e=>{
 })
 isSmall.addEventListener('change',()=>expand(false))
 function openPath(){
+  measured=false;room?.centre()
   change({mode:1,item:s.selected<=1?s.selected:s.item,progress:0})
   $('details').scrollTop=0;expand(false);mark('delivery')
 }

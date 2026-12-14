@@ -4,7 +4,7 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {interior} from '../../architecture/house/src/interior.mjs'
 import {surfaces} from '../../architecture/house/src/coastal-surfaces.mjs'
-import {eased} from '../../architecture/house/src/tailoring.mjs'
+import {joinery} from './joinery.mjs'
 import {products} from '../shared/coastal.mjs'
 import {coast} from './coast.mjs'
 
@@ -40,16 +40,21 @@ function batch(group){
   }
 }
 
-function architecture({add,box,rod,kit,oak,slab}){
+function architecture({add,box,kit,oak}){
   const plaster=finish(0xc2b59f),bronze=finish(0x382e26,.46),teak=oak.clone()
-  teak.color.lerp(new T.Color(0xdeb497),.19).multiplyScalar(.81)
+  teak.color.lerp(new T.Color(0xeddec7),.22)
+  const lining=teak.clone()
+  lining.roughness=1
+  lining.roughnessMap=null
+  lining.normalScale.setScalar(.23)
+  lining.color.setHex(0xd7e6f6).multiplyScalar(1.43)
   teak.roughness=1.0
   box(0,1.49,-8.025,14,3,.105,plaster)
   box(-6.98,1.49,-4,.15,3,8,plaster)
   box(0,3.057,-3.9,14,.14,8.58,bronze)
   // Separate joints, with grain along the run of each board.
   for(let j=0;j<85;j++){
-    const slat=box(0,2.979,-7.96+j*.1,13.92,.052,.095,teak)
+    const slat=box(0,2.979,-7.96+j*.1,13.92,.052,.089,lining)
     const uv=slat.geometry.attributes.uv
     for(let k=0;k<uv.count;k++)uv.setXY(k,uv.getY(k)*.052+j*.192,uv.getX(k)*7.6+j*.311)
   }
@@ -76,23 +81,6 @@ function architecture({add,box,rod,kit,oak,slab}){
     }
     g.computeVertexNormals()
     add(g,linen,x,1.49,-.245)
-  }
-  // A stone hearth anchors the reverse view.
-  const black=finish(0x151314)
-  const face=(x,y,z,w,h,d,m)=>eased(add,x,y,z,w,h,d,m,.005)
-  face(5.57,2.01,-7.493,2.09,1.9,.992,slab)
-  face(5.57,.17,-7.453,2.09,.34,1.081,slab)
-  face(5.57,.691,-7.59,2.04,.705,.45,black)
-  face(5.57,.351,-7.386,2.12,.028,1.03,black)
-  for(const x of [4.7,6.455])face(x,.695,-7.409,.328,.725,.83,teak)
-  for(let i=0;i<7;i++){
-    const z=-7.16+.09*Math.sin(i*.89)
-    rod([4.98+.124*i,.404,z],[5.465+.124*i,.414+.048*(i%3),z+.082],.045,bronze)
-  }
-  for(let i=0;i<6;i++){
-    const x=-2.66+i*.79
-    face(x,1.45,-7.62,.785,2.88,.591,teak)
-    face(x+.271,1.066,-7.296,.013,.263,.032,bronze)
   }
   kit.planter(5.88,-.87,1.91)
   kit.shade(5.89,.002,-.86,1.48,1.1,.57)
@@ -157,7 +145,8 @@ export function buildRoom(invalidate){
   const oak=palette.veneer
   const kit=interior(study,{invalidate,add,box,rod,finish,oak,part})
   kit.floor(14,8,palette)
-  architecture({add,rod,box,kit,oak,slab:palette.slab})
+  architecture({add,box,kit,oak})
+  const lighting=joinery({root:shell,add,box,rod,room:kit,palette})
   const shade=reed({part,add,rod,kit})
   kit.lounge(2.66,-2.65,3.3,2.5,-1.37,1.22)
   // Two of the four sofa glides sit outside the rectangular pile when
@@ -225,7 +214,16 @@ export function buildRoom(invalidate){
       if(f===0)m.color.copy(original)
       else m.color.set(products[idx].options[f][1]).multiply(ratio)
       if(m.sheenColor)m.sheenColor.copy(m.color).lerp(new T.Color(0xfff0d2),.21).multiplyScalar(.7)
-      if(idx===5)m.roughness=[.36,.52,.43][f]
+      if(idx===5){m.roughness=[.36,.52,.43][f];m.metalness=[.64,.49,.72][f]}
+      if(idx===0||idx===1){
+        // Vary the size of the yarn relief and the soft grazing highlight.
+        m.roughness=(idx===0?[.89,.94,.78]:[.86,.9,.93])[f]
+        m.bumpScale=(idx===0?[.00082,.00104,.00042]:[.00048,.00055,.00064])[f]
+        if(m.sheen!==undefined){
+          m.sheen=(idx===0?[.19,.23,.11]:[.27,.29,.34])[f]
+          m.sheenRoughness=(idx===0?[.81,.77,.63]:[.73,.84,.79])[f]
+        }
+      }
     }
     const p=slabs[s.f3]??=surfaces({...study,stone:['Travertine','Marble','Basalt'][s.f3]},invalidate)
     for(const m of stones){
@@ -240,6 +238,7 @@ export function buildRoom(invalidate){
     const i=s.light
     if(i!==currentLight){
       setSky(i)
+      lighting(i)
       sky.color.setHex([0xe5f2ff,0x768bd1,0xffffff][i])
       sky.groundColor.setHex([0xe2be94,0xce885b,0xe7e6e2][i])
       sky.intensity=[1.65,.89,2.35][i]

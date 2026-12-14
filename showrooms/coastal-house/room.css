@@ -51,7 +51,15 @@
 #campaignPane .check{min-height:32px;font-size:14px}
 .delivery{display:grid;grid-template-rows:minmax(0,1fr) auto;padding:62px 22px 12px;background:var(--chalk)}
 #plan,#plan svg{display:block;min-height:0;width:100%;height:100%}
-#progressText{text-align:center}
+#progressText{position:relative;z-index:2;text-align:center;font-size:12px;pointer-events:none}
+.delivery .hud{z-index:3}
+.turnbox{position:absolute;inset:0;overflow:hidden}
+.turnbox canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.turnbox canvas:active{cursor:grabbing}
+#projection{color:var(--paper);background:var(--plum)}
+#draft.spatial{display:flex;align-items:end;justify-content:center}
+#draft.spatial #progressText{border-radius:32px;padding:9px 15px;background:var(--paper);box-shadow:var(--shadow);text-transform:none;font:500 14px/1.2 var(--sans);letter-spacing:0}
+@media(max-width:360px){#draft .hud{gap:4px;left:7px}#draft .hud button{font-size:13px;padding:7px 11px}}
 #deliveryPanel h2{margin:10px 0 16px}
 #dims{margin:12px 0 16px}
 .fields label,dl>div{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);min-height:45px;font-size:15px}

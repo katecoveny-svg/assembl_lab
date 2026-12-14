@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {buildRoom,points} from './room.mjs'
 import {clamp} from '../shared/decision.mjs'
+import {delivery} from './delivery.mjs'
 
 // The reverse camera is the original House studio's living-room view.
 // The other views target real features, including the seam and folded hem.
@@ -25,6 +26,9 @@ export async function createRoom({canvas,get,onFrame,onError}){
   const camera=new T.PerspectiveCamera(50,1,.032,685)
   const pickRay=new T.Raycaster()
   const room=buildRoom(request)
+  let route,azimuth=39,elevation=42,repaint=false
+  function orbit(x,y){azimuth=clamp(azimuth+x,-65,112);elevation=clamp(elevation+y,21,83);request()}
+  function centre(){azimuth=39;elevation=42;request()}
   function request(){
     if(!raf&&!disposed)raf=requestAnimationFrame(render)
   }
@@ -60,16 +64,25 @@ export async function createRoom({canvas,get,onFrame,onError}){
     raf=0
     if(disposed)return
     const s=get()
-    if(s.mode)return
+    if(s.mode&&canvas.parentElement.id!=='turnbox')return
     try{
       const w=canvas.clientWidth,h=canvas.clientHeight
       if(w<4||h<4)return
-      const ratio=Math.min(pixelCap,Math.sqrt(2240000/(w*h)))
+      const ratio=Math.min(pixelCap,Math.sqrt((s.mode?1160000:2240000)/(w*h)))
       const rw=Math.round(w*ratio),rh=Math.round(h*ratio)
       if(canvas.width!==rw||canvas.height!==rh)renderer.setSize(rw,rh,false)
+      if(s.mode){
+        route??=delivery(room.pieces)
+        room.update(s)
+        route.render(renderer,s,w/h,azimuth,elevation)
+        repaint=true
+        onFrame([],{first,delivery:true})
+        first=false;return
+      }
       position(s,w/h)
       renderer.toneMappingExposure=[1.11,1.16,1.05][s.light]
-      if(room.update(s))renderer.shadowMap.needsUpdate=true
+      if(room.update(s)||repaint)renderer.shadowMap.needsUpdate=true
+      repaint=false
       const t=performance.now()
       renderer.render(room.scene,camera)
       if(n>1&&performance.now()-t>105)pixelCap=Math.max(.8,pixelCap*.83)
@@ -79,7 +92,7 @@ export async function createRoom({canvas,get,onFrame,onError}){
     }catch(err){onError(err)}
   }
   const resize=new ResizeObserver(request)
-  resize.observe(canvas.parentElement)
+  resize.observe(canvas)
   function pick(x,y){
     const r=canvas.getBoundingClientRect()
     pickRay.setFromCamera({x:(x-r.x)/r.width*2-1,y:1-(y-r.y)/r.height*2},camera)
@@ -114,5 +127,5 @@ export async function createRoom({canvas,get,onFrame,onError}){
   }
   function close(){disposed=true;cancelAnimationFrame(raf);resize.disconnect();renderer.dispose()}
   request()
-  return {request,pick,capture,close,locate}
+  return {request,pick,capture,close,locate,orbit,centre}
 }

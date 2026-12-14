@@ -9,6 +9,9 @@
   <link rel="canonical" href="https://lab.assembl.co.nz/showrooms/coastal-house/">
   <link rel="icon" href="/site-v2/mark-a-32.png">
   <link rel="preload" as="font" href="/lab/v3/instrument.woff" type="font/woff" crossorigin>
+  <link rel="modulepreload" href="../shared/decision.mjs">
+  <link rel="modulepreload" href="../shared/coastal.mjs">
+  <link rel="modulepreload" href="./fit.mjs">
   <link rel="stylesheet" href="../shared/studio.css">
   <link rel="stylesheet" href="room.css">
   <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
@@ -45,7 +48,8 @@
         </div>
       </div>
       <div class="art delivery" id="draft" hidden>
-        <div class="hud"><button id="back">← Living room</button></div>
+        <div class="hud"><button id="back">← Living room</button><button id="projection" hidden>Measured plan</button></div>
+        <div class="turnbox" id="turnbox" hidden></div>
         <div id="plan"></div>
         <div id="progressText" class="mono"></div>
       </div>
@@ -99,7 +103,7 @@
         </section>
         <section id="deliveryPanel" hidden>
           <div class="eyebrow"><span class="mono">01 / 05</span><span class="mono">Delivery study</span></div>
-          <h2>Will it fit?</h2>
+          <h2>Will it get in?</h2>
           <div class="flex" id="items"><button data-item="0" aria-pressed="true">Sofa</button><button data-item="1" aria-pressed="false">Chair</button></div>
           <p id="dims"></p>
           <div class="fields" id="dimensions"></div>
@@ -132,6 +136,8 @@
         <p class="fine">assembl · 14 Dec 2026. The inlet, house, furnishings and product codes are design studies. Material textures use local CC0 oak, travertine, granite and marble samples. The light is for comparison.</p>
         <p class="fine">A saved room stays in this browser. No account, quote request or partner connection is involved. Clearing site data erases the local save.</p>
         <p class="fine" id="milestones"></p>
+        <p class="fine">Testing this showroom? Keep a local record of timings, item counts and draft actions. It excludes notes, links and room dimensions. A draft still needs supplier review.</p>
+        <button id="trial" class="wide">Download session timings ↓</button>
       </details>
     </section>
     <section id="listPane" hidden>
@@ -161,7 +167,8 @@
       <p id="exportInfo" class="fine"></p>
       <button class="primary wide" id="saveImage">Save artwork ↓</button>
       <div class="flex"><button id="caption">Caption ↓</button><button id="still">Clean still ↓</button></div>
-      <p class="fine">Concept art for review. Replace illustrative items with approved details before campaigning.</p>
+      <button class="wide" id="campaignBrief">Brief for an AI copywriter ↓</button>
+      <p class="fine">The caption follows a template. No AI service is called. This example needs approved product details and human review before publication.</p>
     </section>
     <section id="spacesPane" hidden>
       <p>Explore Coastal House in the House studio. Save your living room first to come back to these choices.</p>
