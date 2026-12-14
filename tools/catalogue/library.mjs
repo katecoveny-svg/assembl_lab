@@ -174,8 +174,8 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
   <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
-  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=1">
-  <script src="/lab/ui/home.js?v=1" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
+  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=2">
+  <script src="/lab/ui/home.js?v=2" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
 </head>`;
 
 export function homePage(data) {
@@ -183,7 +183,7 @@ export function homePage(data) {
   const { tree, grids } = JSON.parse(readFileSync(join(ROOT, 'landing/meta.json'), 'utf8'));
   const span = (grids.ov.east - grids.ov.west) / 1000;
   const arrow = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg>';
-  const credits = '<p>Yacht studio uses terrain adapted from <a href="https://github.com/katecoveny-svg/assembl_lab/blob/ca28e9198344269d9d9f5ccd9cf504160b21fba1/architecture/yacht/BAY.md">Northland LiDAR 2018–20</a> via Toitū Te Whenua LINZ, © Northland Regional Council, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Water and light are simulated.</p>';
+  const credits = '<p>Yacht studio uses terrain adapted from <a href="https://github.com/katecoveny-svg/assembl_lab/blob/ca28e9198344269d9d9f5ccd9cf504160b21fba1/architecture/yacht/BAY.md">Northland LiDAR 2018–20</a> via Toitū Te Whenua LINZ, © Northland Regional Council, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Water and light are simulated.</p><p>Building outlines from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> via OpenFreeMap and OpenMapTiles (ODbL). Roof elevations use the LINZ survey where available, with mapped or estimated heights elsewhere. Terrain beyond the survey uses LINZ 8 m DEM via AWS Terrain Tiles, © Regional Software Holdings Ltd (CC BY 4.0). Façades, foliage, landmarks, reflections and the ferry crossing are simulated.</p>';
   return `${head({ home: true, title: 'assembl lab | Working 3D tools you can open in your browser', desc: data.description, canonical: 'https://lab.assembl.co.nz/', preload: [open] })}
 <body class="lib lib-home">
   <a class="lib-skip" href="/catalogue/">Skip to all tools</a>
@@ -214,12 +214,22 @@ export function homePage(data) {
   </section>
   <section class="chapter" id="auckland" aria-labelledby="air-title">
     <div class="view" id="air-view">
+      <div class="flight-controls" hidden>
+        <button class="play-flight" type="button">Fly route</button>
+        <button class="tint" type="button" aria-pressed="false">Height tint</button>
+        <div class="turn" role="group" aria-label="Orbit the view">
+          <button type="button" aria-label="Rotate left" data-angle="-12">←</button>
+          <button type="button" aria-label="Recentre" data-angle="0">◎</button>
+          <button type="button" aria-label="Rotate right" data-angle="12">→</button>
+        </div>
+      </div>
+      <span class="height-key" hidden>0 <i></i> 230+ m · NZVD2016</span>
       <picture>
         <source media="(max-width: 759px)" srcset="/landing/still-tall.webp">
         <img src="/landing/still-wide.webp" width="1440" height="900" loading="lazy" alt="Central Auckland and the wharves from the Waitematā, rendered from LINZ survey heights">
       </picture>
       <img hidden src="/landing/pulse.webp" width="720" height="450" loading="lazy" alt="LiDAR returns at the crown and ground of one tree in Auckland Domain">
-      <small>Toitū Te Whenua LINZ · LiDAR 2024 · Aerial photos 2024–25 · CC BY 4.0</small>
+      <small>Toitū Te Whenua LINZ · LiDAR 2024 · Aerial photos 2024–25 · CC BY 4.0 · © OpenStreetMap contributors</small>
     </div>
     <div class="deck">
       <div>
@@ -235,8 +245,8 @@ export function homePage(data) {
         </div>
       </div>
       <div class="notes">
-        <p role="status" aria-atomic="true" data-note>Look across a ${span} km square of central Auckland, from the wharves to Auckland Domain.</p>
-        <span hidden data-domain>In the Domain, green and gold points trace the canopy. Warmer colours indicate taller trees.</span>
+        <p role="status" aria-atomic="true" data-note>Fly across the ${span} km survey or drag sideways to turn above the Waitematā.</p>
+        <span hidden data-domain>Above Auckland Domain, switch on Height tint to compare the museum roof with the surrounding canopy.</span>
         <span hidden data-tree>One tree in Auckland Domain stands ${tree.height} m tall. Its crown is ${tree.top} m above the survey datum and the ground is ${tree.ground} m.</span>
         <a href="/tamaki-from-the-air/#lidar-about">How LiDAR works ${arrow}</a>
       </div>

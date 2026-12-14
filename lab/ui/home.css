@@ -112,3 +112,29 @@
 .light[inert] { opacity: .5; }
 html:has(.motion[data-paused]) { scroll-behavior: auto; }
 @media(max-width:760px){ .motion::before { border-inline-width: 2px; } }
+
+#air-view:has(.ready) { touch-action: pan-y pinch-zoom; cursor: grab; user-select: none; }
+#air-view:active { cursor: grabbing; }
+.flight-controls, .height-key {
+  position: absolute; z-index: 3; top: 22px; left: var(--lib-gut);
+  display: flex; gap: 8px; align-items: center;
+}
+.flight-controls button, .height-key {
+  cursor: pointer; color: var(--lib-paper); background: rgba(36,11,33,.83);
+  padding: 0 17px; border-radius: 32px; font-size: 14px;
+  border: 1px solid #ffffff5c;
+}
+.flight-controls button:hover, .flight-controls button[aria-pressed=true] { color: var(--lib-ink); background: var(--lib-paper); }
+.flight-controls button:focus-visible { outline: 3px solid white; box-shadow: 0 0 0 6px var(--lib-ink); }
+.flight-controls .turn { display: flex; gap: 1px; }
+.flight-controls .turn button { width: 44px; height: 44px; padding: 0; font-size: 20px; border-radius: 0; }
+.flight-controls .turn button:first-child { border-radius: 50% 0 0 50%; }
+.flight-controls .turn button:last-child { border-radius: 0 50% 50% 0; }
+.height-key { top: 75px; cursor: default; padding: 6px 12px; font: 500 11px var(--lib-mono); }
+.height-key i { width: 100px; height: 6px; background: linear-gradient(to right,#335a72,#f6a973); }
+@media(max-width:600px) {
+  .flight-controls { top: 12px; left: 10px; gap: 4px; }
+  .flight-controls button { padding: 0 9px; font-size: 13px; }
+  .height-key { top: 62px; left: 10px; }
+}
+@media(max-width:339px) { .flight-controls button { font-size: 12px; padding: 0 6px; } }

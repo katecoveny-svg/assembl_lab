@@ -24,8 +24,8 @@
   <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
   <link rel="stylesheet" href="/landing/landing.css">
   <style>.fl-end{background:var(--paper);color:var(--plum);padding:clamp(56px,9vw,112px) var(--gut)}.fl-end__in{max-width:var(--inner);margin:0 auto}.fl-end .chap-k{color:var(--rose)}.fl-end h2{margin:0;font-size:clamp(30px,4vw,52px);line-height:1.03;letter-spacing:-.045em;font-weight:500}.fl-end .chap-actions{margin-top:24px}</style>
-  <script type="importmap">{ "imports": { "three": "/assets/vendor/three/three.module.min.js" } }</script>
-  <script src="/landing/flight.js" type="module"></script>
+  <script type="importmap">{ "imports": { "three": "/assets/vendor/three/three.module.min.js", "three/addons/": "/assets/vendor/three/addons/" } }</script>
+  <script src="/landing/flight.js?v=2" type="module"></script>
   </head>
 <body>
   <a class="skip" href="#lidar-about">Skip to what LiDAR is</a>
@@ -70,7 +70,7 @@
         <p class="fl__readout mono" aria-hidden="true"></p>
         <a class="fl__about-chip glass" href="#lidar-about" data-open-about>What is LiDAR?</a>
         <p class="fl__live mono">Drawn live in your browser. Not a photograph.</p>
-        <p class="fl__src mono">LINZ open LiDAR 1 m DSM/DEM · Auckland Part 1, Apr–Jun 2024 · Photos: Auckland 0.075 m, 2024–25 · Toitū Te Whenua LINZ, CC BY 4.0</p>
+        <p class="fl__src mono">LINZ open LiDAR 1 m DSM/DEM · Auckland Part 1, Apr–Jun 2024 · Photos: Auckland 0.075 m, 2024–25 · Toitū Te Whenua LINZ, CC BY 4.0 · © OpenStreetMap contributors</p>
       </div>
 
       <dialog class="fl__about glass glass-dense" id="lidar-about" aria-labelledby="lidar-about-h">
@@ -127,7 +127,7 @@
       <div class="chap-actions close__go"><a class="btn btn-light" href="https://assembl.co.nz/#start">Start a project</a></div>
       <details class="fold">
         <summary class="mono">Data sources</summary>
-        <p class="foot__note">The flight is built from Toitū Te Whenua LINZ open data: <a href="https://github.com/linz/elevation">New Zealand LiDAR 1 m DSM and DEM</a> (Auckland Part 1 LiDAR, captured 30 April to 27 June 2024, licensed by Regional Software Holdings Limited) and <a href="https://nz-imagery.s3.ap-southeast-2.amazonaws.com/auckland/auckland_2024_0.075m/rgb/2193/collection.json">Auckland 0.075 m Urban Aerial Photos (2024–2025)</a> (licensed by Auckland Council). Sourced from Toitū Te Whenua LINZ and licensed by Regional Software Holdings Limited and Auckland Council for re-use under the <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International licence</a>. Heights are reduced to 4 m and 2 m away from the tree, and coloured from the photos. A survey from the air, not a site survey. Tide heights are LINZ predictions, CC BY 4.0. Simulations use fictional or example data.</p>
+        <p class="foot__note">The flight is built from Toitū Te Whenua LINZ open data: <a href="https://github.com/linz/elevation">New Zealand LiDAR 1 m DSM and DEM</a> (Auckland Part 1 LiDAR, captured 30 April to 27 June 2024, licensed by Regional Software Holdings Limited) and <a href="https://nz-imagery.s3.ap-southeast-2.amazonaws.com/auckland/auckland_2024_0.075m/rgb/2193/collection.json">Auckland 0.075 m Urban Aerial Photos (2024–2025)</a> (licensed by Auckland Council). Sourced from Toitū Te Whenua LINZ and licensed by Regional Software Holdings Limited and Auckland Council for re-use under the <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International licence</a>. Heights are reduced to 4 m and 2 m away from the tree, and coloured from the photos. Heights reference NZVD2016. </p><p>Building outlines from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> via OpenFreeMap and OpenMapTiles (ODbL). Roof elevations use the LINZ survey where available, with mapped or estimated heights elsewhere. Terrain beyond the survey uses LINZ 8 m DEM via AWS Terrain Tiles, © Regional Software Holdings Ltd (CC BY 4.0). Façades, foliage, landmarks, reflections and the ferry crossing are simulated.</p>
       </details>
       <details class="fold">
         <summary class="mono">More from the lab</summary>

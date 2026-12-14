@@ -8,6 +8,52 @@
   const path = document.querySelector('.path');
   const slider = path.querySelector('input');
   const stops = [...path.querySelectorAll('button')];
+  const controls = air.querySelector('.flight-controls');
+  const play = controls.querySelector('.play-flight');
+  const tint = controls.querySelector('.tint');
+  const key = air.querySelector('.height-key');
+  let orbit = 0, survey = false, tour = 0, dragging;
+  function stopTour() {
+    cancelAnimationFrame(tour);
+    tour = 0;
+    play.textContent = 'Fly route';
+  }
+  play.addEventListener('click', () => {
+    if (tour) return stopTour();
+    orbit = 0;
+    const initial = +slider.value >= 99 ? 0 : +slider.value;
+    const start = performance.now();
+    play.textContent = 'Stop flight';
+    function fly(now) {
+      const next = Math.min(100, initial + Math.max(0,now-start)/310);
+      seek(next);
+      if (next < 100) tour = requestAnimationFrame(fly);
+      else stopTour();
+    }
+    tour = requestAnimationFrame(fly);
+  });
+  tint.addEventListener('click', () => {
+    survey = !survey;
+    tint.setAttribute('aria-pressed', String(survey));
+    key.hidden = !survey;
+    seek(slider.value);
+  });
+  const turn = angle => {
+    orbit = Math.max(-42, Math.min(42, angle));
+    seek(slider.value);
+  };
+  controls.querySelectorAll('[data-angle]').forEach(b => b.addEventListener('click', () => {
+    turn(+b.dataset.angle ? orbit + Number(b.dataset.angle) : 0);
+  }));
+  air.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button || controls.hidden || e.target.closest('button')) return;
+    dragging = { x:e.clientX, orbit, id:e.pointerId };
+    air.setPointerCapture(e.pointerId);
+  });
+  air.addEventListener('pointermove', e => {
+    if (e.pointerId === dragging?.id) turn(dragging.orbit + (e.clientX - dragging.x)*92/air.clientWidth);
+  });
+  air.addEventListener('lostpointercapture', () => { dragging = null; });
   const note = document.querySelector('[data-note]');
   const notes = [note.textContent, ...['domain','tree'].map(k => document.querySelector('[data-' + k + ']').textContent)];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -78,16 +124,19 @@
     slider.value = n;
     const index = n < 32 ? 0 : n < 82 ? 1 : 2;
     if (note.textContent !== notes[index]) note.textContent = notes[index];
-    slider.setAttribute('aria-valuetext', n + '% · ' + stops[index].textContent);
+    slider.setAttribute('aria-valuetext', Math.round(n) + '% · ' + stops[index].textContent);
     stops.forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.stop === n)));
     air.querySelector('picture').hidden = index === 2;
     air.querySelector(':scope > img').hidden = index !== 2;
-    flight?.contentWindow?.postMessage({type:'assembl-hero-scroll', t:n/100}, location.origin);
+    flight?.contentWindow?.postMessage({type:'assembl-hero-scroll', t:n/100,orbit,survey}, location.origin);
   }
   path.hidden = false;
-  stops.forEach(b => b.addEventListener('click', () => seek(b.dataset.stop)));
-  slider.addEventListener('input', () => seek(slider.value));
+  stops.forEach(b => b.addEventListener('click', () => { stopTour(); orbit = 0; seek(b.dataset.stop); }));
+  slider.addEventListener('input', () => { stopTour(); seek(slider.value); });
   function removeFlight() {
+    stopTour();
+    controls.hidden = key.hidden = true;
+    orbit = 0;
     clearTimeout(timeout);
     flight?.remove();
     flight = null;
@@ -109,12 +158,15 @@
     timeout = setTimeout(fallbackAir, 45000);
   }
   addEventListener('message', e => {
-    if (!flight || e.source !== flight.contentWindow || e.origin !== location.origin ||
-        e.data?.type !== 'assembl-hero-ready') return;
+    if (!flight || e.source !== flight.contentWindow || e.origin !== location.origin) return;
+    if (e.data?.type === 'assembl-hero-fallback') return fallbackAir();
+    if (e.data?.type !== 'assembl-hero-ready') return;
     clearTimeout(timeout);
     flight.contentDocument.querySelector('canvas')?.addEventListener('webglcontextlost', fallbackAir, {once:true});
     seek(slider.value);
     slider.hidden = stops[1].hidden = false;
+    controls.hidden = false;
+    key.hidden = !survey;
     flight.classList.add('ready');
   });
 
