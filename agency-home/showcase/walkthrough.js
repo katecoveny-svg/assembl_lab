@@ -13,14 +13,14 @@ function startWalk({automatic,enabled}){
   let visible=false,armed=automatic,pose=0,want=null,failed=false,mediaTick=0,frameId=0,shown=0
   let gettingCopy=false,localCopy='',resume=false,requested=null,reattached=false
   const origin=new URL(base).origin
-  let scene=null,startTimer=0,closed=false,frames=0,missed=0,lastFrame=0,inShot=false
+  let scene=null,startTimer=0,closed=false,frames=0,missed=0,lastFrame=0,inShot=false,badSize=0,sizeBlocked=false
   function sendPose(){
     scene?.contentWindow?.postMessage({type:'assembl-walk-pose',t:pose},origin)
   }
   function detach(){
     clearTimeout(startTimer)
     scene?.remove()
-    scene=null;frames=0;missed=0;lastFrame=0
+    scene=null;frames=0;missed=0;lastFrame=0;badSize=0
   }
   function mount(){
     if(!inShot||scene||closed||document.hidden||!visible||failed||
@@ -42,6 +42,16 @@ function startWalk({automatic,enabled}){
     const data=e.data
     if(data?.type==='assembl-walk-error'){closed=true;detach();return}
     if(data?.type!=='assembl-walk-frame'||!Number.isInteger(data.t))return
+    // A separately composited cross-site frame can have a stale size or
+    // device scale after a resize. Never promote a cropped render.
+    if(!Number.isFinite(data.dpr)||Math.abs(data.dpr-devicePixelRatio)>.01||
+       !(Math.abs(data.width-scene.clientWidth)<=1&&Math.abs(data.height-scene.clientHeight)<=1)){
+      scene.classList.remove('in-sync')
+      frames=0
+      if(++badSize>=6){closed=true;sizeBlocked=true;detach()}
+      return
+    }
+    badSize=0
     const now=performance.now()
     // Tolerate the odd dropped frame without switching between a cropped
     // film and an aspect-correct lens on each missed deadline.
@@ -57,6 +67,11 @@ function startWalk({automatic,enabled}){
       if(missed>=3||gap>12)scene.classList.remove('in-sync')
     }
     lastFrame=now
+  })
+  addEventListener('resize',()=>{
+    scene?.classList.remove('in-sync')
+    if(scene)requestAnimationFrame(sendPose)
+    else if(sizeBlocked){sizeBlocked=false;closed=false;schedule()}
   })
   addEventListener('pagehide',detach)
   addEventListener('pageshow',schedule)
