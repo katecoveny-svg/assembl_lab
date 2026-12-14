@@ -67,7 +67,7 @@ export function stage(canvas,design){
     renderer.setSize(w,h,false)
     const portrait=camera.aspect<1
     camera.aspect=w/h
-    if(ready&&portrait!==(camera.aspect<1))view(active)
+    if(ready&&(design.preview||portrait!==(camera.aspect<1)))view(active)
     camera.updateProjectionMatrix()
     dirty=true
   }
@@ -75,9 +75,12 @@ export function stage(canvas,design){
   new ResizeObserver(resize).observe(canvas)
   controls.addEventListener('change',()=>{dirty=true;moved=performance.now()})
   function view(label){
-    if(ready)stopped=true
+    if(design.preview){
+      started=null
+      stopped=label!=='Exterior'
+    }else if(ready)stopped=true
     moved=performance.now()
-    if(ready&&veil&&!reduce.matches&&canvas.width&&canvas.height){
+    if(ready&&veil&&(!design.preview||label!==active)&&!reduce.matches&&canvas.width&&canvas.height){
       veil.width=canvas.width
       veil.height=canvas.height
       veil.getContext('2d').drawImage(canvas,0,0)

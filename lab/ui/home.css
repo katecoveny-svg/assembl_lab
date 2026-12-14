@@ -223,3 +223,27 @@ html:has(.motion[data-paused]) { scroll-behavior: auto; }
   .studios{gap:12px;justify-content:space-between}
   .studios a{font-size:clamp(13px,1.12vw,16px)}
 }
+
+/* The same links open the studio directly without WebGL or with motion off. */
+#boat-view .perspectives {
+  position:absolute;top:20px;left:22px;z-index:3;
+  display:flex;max-width:calc(100% - 44px);padding:3px;
+  background:#18272ed9;backdrop-filter:blur(14px);
+  border:1px solid #ffffff40;border-radius:50px;
+}
+#boat-view .perspectives a {
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  padding:0 clamp(12px,1.05vw,20px);font:500 14px var(--lib-sans);
+  text-decoration:none;color:#fffdf9;border-radius:40px;white-space:nowrap;
+}
+#boat-view .perspectives a:hover { background:#ffffff25; }
+#boat-view .perspectives a[aria-current] { color:#182528;background:#fffaf1; }
+#boat-view .perspectives a:focus-visible { outline:2px solid #e5b899;outline-offset:1px; }
+#boat-view .perspectives[aria-busy] a {cursor:progress;}
+@media(max-width:800px){
+  #boat-view .perspectives{top:10px;left:12px;max-width:calc(100% - 24px)}
+  #boat-view .perspectives a{font-size:13px;padding-inline:clamp(7px,2.65vw,14px)}
+}
+@media(max-width:350px){
+  #boat-view .perspectives a{font-size:12px;padding-inline:7px}
+}

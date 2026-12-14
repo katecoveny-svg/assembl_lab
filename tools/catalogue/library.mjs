@@ -174,8 +174,8 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
   <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
-  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=studios4">
-  <script src="/lab/ui/home.js?v=studios3" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
+  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=deck6">
+  <script src="/lab/ui/home.js?v=deck6" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
 </head>`;
 
 export function homePage(data) {
@@ -228,6 +228,12 @@ export function homePage(data) {
   <div class="opening">
   <section class="chapter" id="yacht" aria-labelledby="boat-title">
     <div class="view" id="boat-view">
+      <nav class="perspectives" aria-label="Yacht views">
+        <a data-camera="Exterior" href="/architecture/yacht/?view=exterior&amp;time=sunset">Hull</a>
+        <a data-camera="Joinery" href="/architecture/yacht/?view=joinery&amp;palette=soundings&amp;time=sunset">Helm</a>
+        <a data-camera="Saloon" href="/architecture/yacht/?view=saloon&amp;palette=soundings&amp;time=sunset">Saloon</a>
+        <a data-camera="Upper table" href="/architecture/yacht/?view=upper%20table&amp;palette=soundings&amp;time=sunset">Flybridge</a>
+      </nav>
       <a class="step-in" href="${esc(open.url)}" aria-label="Open Yacht studio">Step aboard ${arrow}</a>
       ${open.slug === 'yacht' ? `<picture><source media="(max-aspect-ratio: 4/5)" srcset="/lab/ui/yacht-portrait.webp">${picture(open, {eager:true,portrait:false})}</picture>` : picture(open, {eager:true})}
     </div>
@@ -244,7 +250,7 @@ export function homePage(data) {
   </section>
   <div class="highlights">
     <a class="feature" href="${ocean.url}">
-      <img src="${ocean.poster}" width="1088" height="612" alt="">
+      <img src="${ocean.poster}?v=3" width="1088" height="612" alt="">
       <div><small>Hauraki Gulf · Interactive reef</small><strong>Ocean Studio ${arrow}</strong><span>Follow a snapper · Learn to identify NZ fish</span></div>
     </a>
     <a class="feature" href="${esc(summer)}">
@@ -255,8 +261,11 @@ export function homePage(data) {
   </div>
   <nav class="moments" aria-label="Open a scene">
     <span class="lib-label">Go straight to</span>
+    <a href="/architecture/yacht/?tour=1">Yacht tour ${arrow}</a>
     <a href="${esc(summer)}&amp;view=joinery">Outdoor kitchen ${arrow}</a>
     <a href="${esc(summer)}&amp;weather=rain&amp;view=pool">Rain on the pool ${arrow}</a>
+    <a href="/ocean/?mode=reef&amp;fish=maomao&amp;zoom=1.33">Blue maomao ${arrow}</a>
+    <a href="/nz-planting-studio/garden-pool/?view=Terrace">Pool terrace ${arrow}</a>
     <a href="/ocean/?at=20&amp;tides=1">Auckland tides ${arrow}</a>
     <a href="/architecture/yacht/?view=upper%20table&amp;time=dusk">Flybridge at dusk ${arrow}</a>
     <a href="/ocean/?at=37.5">Mother &amp; calf ${arrow}</a>

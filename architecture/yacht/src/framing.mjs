@@ -2,7 +2,7 @@ import {station} from './model.mjs'
 
 // Fit the visible envelope throughout the initial camera glide. The bow
 // projects closer than the transom, especially on the broadest hulls.
-export function exterior(s,aspect){
+export function exterior(s,aspect,preview=false){
   const tall=aspect<1, fly=s.style==='Flybridge'&&!s.cut
   const centre=[.054*s.length,fly?2.35:1.83,0]
   const points=[]
@@ -22,7 +22,7 @@ export function exterior(s,aspect){
   let slope=.2
   const extent=[]
   for(let j=0;j<=8;j++){
-    const a=azimuth+.24*j/8
+    const a=azimuth+(preview?-.36+1.18*j/8:.24*j/8)
     for(const [px,py,z] of points){
       const x=px-centre[0],y=py-centre[1]
       const forward=x*Math.sin(a)+z*Math.cos(a)

@@ -3,6 +3,22 @@
 (() => {
   const boat = document.querySelector('#boat-view');
   const air = document.querySelector('#air-view');
+  const views = boat.querySelector('.perspectives');
+  const board = boat.querySelector('.step-in');
+  const angles = [...views.querySelectorAll('a[data-camera]')];
+  let focused = angles[0], ticket = 0;
+  let onboard, prepare;
+  function updateDestinations() {
+    const times = {'Afternoon':'day','Sunset':'sunset','Blue hour':'dusk'};
+    for (const link of angles) {
+      const url = new URL(link.href);
+      url.searchParams.set('time',times[state.light]);
+      link.href = url.href;
+      if (link === focused && !failedBoat) link.setAttribute('aria-current','true');
+      else link.removeAttribute('aria-current');
+    }
+    board.href = focused.href;
+  }
   const motion = document.querySelector('.motion');
   const lights = document.querySelector('.light');
   const path = document.querySelector('.path');
@@ -80,10 +96,11 @@
   async function startBoat() {
     starting = true;
     try {
-      const [{ stage }, { createYacht }, { initial }] = await Promise.all([
-        import('/shared/design/studio.mjs'),
-        import('/architecture/yacht/src/scene.mjs'),
-        import('/architecture/yacht/src/model.mjs')
+      const [{ stage }, { createYacht }, { initial }, { exterior }] = await Promise.all([
+        import('/shared/design/studio.mjs?v=hero6'),
+        import('/architecture/yacht/src/scene.mjs?v=6'),
+        import('/architecture/yacht/src/model.mjs'),
+        import('/architecture/yacht/src/framing.mjs?v=hero6')
       ]);
       if (preview.paused) return;
       canvas = document.createElement('canvas');
@@ -94,12 +111,33 @@
         failedAir = true;
         return fallbackBoat();
       }
-      studio = stage(canvas, { draw:createYacht(), views:['Exterior'], preview });
+      const hull = createYacht();
+      // Keep the first frame light. The full cabin and upper deck are
+      // loaded together only on a visitor's first request to go aboard.
+      prepare = async () => {
+        const [{cabin},{startLayout},{changeSize},{schemes}] = await Promise.all([
+          import('/architecture/yacht/src/cabin.mjs?v=5'),
+          import('/architecture/yacht/src/layout.mjs'),
+          import('/architecture/yacht/src/sizing.mjs'),
+          import('/architecture/yacht/src/palettes.mjs')
+        ]);
+        const interior = createYacht(cabin);
+        return (s, kit) => interior({...s,...startLayout,...changeSize(),...schemes.Soundings,
+          palette:'Soundings',mood:'Auto',style:s.upper?'Flybridge':'Sport cruiser',
+          skyOpen:false,loads:'Off',hook:'Parked',cargo:'Clear'},kit);
+      };
+      function draw(s, kit) {
+        if(s.interior) return onboard(s,kit);
+        const model = hull(s, kit);
+        return {...model,positions:(_,aspect)=>exterior(s,aspect,true)};
+      }
+      studio = stage(canvas, { draw, views:['Exterior'], preview, crossfade:true });
       studio.controls.enabled = false;
       state = initial();
       await studio.start(state);
       if (!failedBoat) {
         canvas.classList.add('ready');
+        updateDestinations();
         lights.hidden = paused || reduced.matches;
       }
     } catch (error) {
@@ -110,10 +148,42 @@
       sync();
     }
   }
+  views.addEventListener('click', async e => {
+    const link=e.target.closest('a[data-camera]');
+    if(!link || !studio || starting || failedBoat || preview.paused || e.defaultPrevented ||
+      e.button!==0 || e.metaKey || e.shiftKey || e.altKey || e.ctrlKey) return;
+    e.preventDefault();
+    const request=++ticket;
+    views.removeAttribute('aria-busy');
+    if(focused===link)return;
+    const camera=link.dataset.camera;
+    try {
+      if(camera!=='Exterior' && !onboard) {
+        views.setAttribute('aria-busy','true');
+        const ready=await prepare();
+        if(request!==ticket || failedBoat)return;
+        onboard=ready;
+      }
+      const interior=camera!=='Exterior', upper=camera==='Upper table';
+      if(interior!==!!state.interior || upper!==!!state.upper) {
+        state={...state,interior,upper};
+        studio.rebuild(state);
+      }
+      studio.view(camera);
+      focused=link;
+      updateDestinations();
+    }catch(error){
+      console.warn('Opening the dedicated yacht view',error);
+      if(request===ticket)location.assign(link.href);
+    }finally{
+      if(request===ticket)views.removeAttribute('aria-busy');
+    }
+  });
   lights.addEventListener('click', e => {
     const choice = e.target.closest('button');
     if (!choice || !studio || choice.textContent === state.light) return;
     state = {...state, light:choice.textContent};
+    updateDestinations();
     studio.rebuild(state);
     for (const b of lights.children) b.setAttribute('aria-pressed', String(b === choice));
   });
