@@ -52,6 +52,29 @@
  ],
  "tools": [
   {
+   "slug": "coastal-showroom",
+   "title": "Coastal House",
+   "promise": "Compare six pieces in three lights. Check a doorway and share a shortlist.",
+   "group": "architecture",
+   "url": "/showrooms/coastal-house/",
+   "also": [
+    {
+     "label": "Room Fit & Delivery",
+     "url": "/showrooms/coastal-house/?mode=delivery"
+    },
+    {
+     "label": "Coastal kitchen",
+     "url": "/architecture/house/?house=coastal&view=kitchen"
+    }
+   ],
+   "label": "illustrative",
+   "keywords": ["furniture", "showroom", "fabric", "supplier", "fit", "daylight", "sofa", "campaign", "brief"],
+   "poster": "/showrooms/coastal-house/day.webp",
+   "poster_w": 1440,
+   "poster_h": 976,
+   "alt": "A low wool sofa and timber chair facing the islands in the Coastal House example"
+  },
+  {
    "slug": "house",
    "title": "Waiheke Tent House",
    "promise": "Walk the rooms, specify the deck and place the house on a parcel.",
@@ -169,10 +192,10 @@
     "marine",
     "hull"
    ],
-   "poster": "/catalogue/media/boat-studio.jpg",
-   "poster_w": 1510,
-   "poster_h": 694,
-   "alt": "Motor yacht configurator in the browser"
+   "poster": "/lab/ui/anchorage.webp",
+   "poster_w": 832,
+   "poster_h": 624,
+   "alt": "Sport cruiser in the Bay of Islands"
   },
   {
    "slug": "ocean",

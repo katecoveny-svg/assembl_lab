@@ -8,8 +8,8 @@ const summer = document.querySelector('[data-preview="summer"] video')
 const boat = document.querySelector('#boat-view')
 const yacht = document.querySelector('#boat-view video')
 
-// Only load the rendered alternatives if the real-time scenes fail.
-// Preserve direct studio links even if autoplay is disallowed.
+// Keep the small yacht render moving until its interactive canvas is ready.
+// A blocked video leaves the matched poster and all studio links in place.
 function playback(video,active){
   if(!video)return
   if(!active){
@@ -27,7 +27,9 @@ const modules = {
   garden:'garden-cards',pool:'garden-cards','auckland-live':'site-cards',
   'plan-drop':'site-cards','roof-solar':'site-cards',waitomo:'cave-card','waitemata-tides':'tide-card'
 }
-const cards = [...document.querySelectorAll('[data-preview]')].map(node=>({
+const cards = [...document.querySelectorAll('[data-preview]')]
+  .filter(node=>node.dataset.preview==='ocean'||Object.hasOwn(modules,node.dataset.preview))
+  .map(node=>({
   node,kind:node.dataset.preview,link:node.closest('a'),area:0,elapsed:0,lastUsed:0
 }))
 let hover,focus,frame,boot,clock=0,rotate=0,hidden=false
@@ -113,18 +115,22 @@ function sync(){
   clearTimeout(rotate)
   const move=!quiet()
   const hero=boat.getBoundingClientRect()
-  playback(yacht,move && boat.hasAttribute('data-preview-only') &&
+  playback(yacht,move && (boat.hasAttribute('data-loading')||boat.hasAttribute('data-preview-only')) &&
     Math.min(innerHeight,hero.bottom)-Math.max(0,hero.top)>40)
   const visible=[]
+  // Let the first yacht frame land before building secondary 3D cards.
+  // Software renderers keep the matched posters and terrace preview.
+  const loading=boat.hasAttribute('data-loading')
+  const still=boat.hasAttribute('data-software')||boat.hasAttribute('data-preview-only')
   for(const card of cards){
     const r=card.node.getBoundingClientRect()
     const h=Math.min(innerHeight,r.bottom)-Math.max(0,r.top)
     card.area=move && r.width>0 && h>Math.min(46,r.height*.25)?h/r.height:0
     if(card.kind==='ocean'){
       playback(ocean,card.area)
-    }else if(card.kind==='summer'&&card.failed){
+    }else if(card.kind==='summer'&&(still||card.failed)){
       playback(summer,card.area)
-    }else if(card.area&&!card.failed)visible.push(card)
+    }else if(!loading&&!still&&card.area&&!card.failed)visible.push(card)
   }
   const priority=c=>c===focus?4:c===hover?3:c.kind==='summer'?2:0
   const count=phone.matches?1:(navigator.deviceMemory||8)<6?2:3
@@ -161,7 +167,7 @@ for(const video of [ocean,summer,yacht]){
   video?.addEventListener('playing',()=>video.classList.add('visible'))
   video?.addEventListener('error',()=>video.classList.remove('visible'))
 }
-new MutationObserver(sync).observe(boat,{attributes:true,attributeFilter:['data-preview-only']})
+new MutationObserver(sync).observe(boat,{attributes:true,attributeFilter:['data-loading','data-preview-only']})
 new MutationObserver(sync).observe(motion,{attributes:true,attributeFilter:['data-paused']})
 document.querySelector('.choose').addEventListener('click',schedule)
 reduced.addEventListener('change',sync)

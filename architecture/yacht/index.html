@@ -31,13 +31,13 @@
 </style>
 <header><a href="/">assembl</a><h1>Yacht studio</h1><a id="tour-link" href="?tour=1" target="_blank" rel="noopener">Take a tour ↗</a><button id="undo">Undo</button><button id="redo">Redo</button></header>
 <div id="studio-start">
-  <div role="status"><span>Opening Yacht studio</span><progress aria-label="Opening Yacht studio"></progress></div>
+  <div role="status"><span>assembling</span><progress aria-label="assembling Yacht studio"></progress></div>
   <noscript><style>#studio-start [role=status]{display:none}</style>Enable JavaScript to open this studio. <a href="/">Back to the Lab</a></noscript>
 </div>
 <main inert>
 <section>
 <div id="viewport"><canvas tabindex="0" aria-label="Drag or use arrow keys to orbit. Pinch or use plus and minus to zoom."></canvas><select id="location" aria-label="Yacht location"></select><select id="angle" aria-label="Camera view" disabled></select></div>
-<footer id="loading" role="status">Concept · Preparing 3D…</footer>
+<footer id="loading" role="status">Concept · assembling</footer>
 <nav id="views" aria-label="Views"></nav>
 <div id="voyage" aria-label="Guided yacht tour" role="region"></div></section>
 <aside>
@@ -58,5 +58,6 @@
 
 <script type="module" src="../../shared/design/loading.mjs?v=studio1"></script>
 <script type="module" src="../../shared/design/clip.mjs"></script>
+<script type="module" src="/showrooms/shared/return.mjs"></script>
 </html>
 

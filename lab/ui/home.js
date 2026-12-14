@@ -109,10 +109,17 @@
       canvas.setAttribute('aria-hidden', 'true');
       canvas.addEventListener('webglcontextlost', fallbackBoat, {once:true});
       boat.append(canvas);
-      if (!canvas.getContext('webgl2', {antialias:true,preserveDrawingBuffer:true})) {
+      const gl=canvas.getContext('webgl2', {antialias:true,preserveDrawingBuffer:true});
+      if (!gl) {
         failedAir = true;
         return fallbackBoat();
       }
+      // Keep the homepage within a smaller budget than the dedicated studio.
+      // No device or hardware information is retained or sent.
+      const debug=gl.getExtension('WEBGL_debug_renderer_info');
+      const software=!!debug&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
+      const compact=matchMedia('(max-width:760px), (pointer:coarse)').matches;
+      boat.toggleAttribute('data-software',software);
       const hull = createYacht();
       // Keep the first frame light. The full cabin and upper deck are
       // loaded together only on a visitor's first request to go aboard.
@@ -129,9 +136,16 @@
           skyOpen:false,loads:'Off',hook:'Parked',cargo:'Clear'},kit);
       };
       function draw(s, kit) {
-        if(s.interior) return onboard(s,kit);
-        const model = hull(s, kit);
-        return {...model,positions:(_,aspect)=>exterior(s,aspect,true)};
+        const model = s.interior ? onboard(s,kit) : hull(s,kit);
+        const shadow=software?512:compact?1024:1536;
+        kit.sun.shadow.mapSize.set(shadow,shadow);
+        if(software)kit.renderer.setPixelRatio(Math.min(.9,780/Math.max(1,canvas.clientWidth)));
+        // A reflection target larger than the canvas cannot add detail.
+        const reflection=software?224:compact?384:768;
+        kit.root.traverse(o=>{
+          if(o.isReflector)o.getRenderTarget().setSize(reflection,reflection);
+        });
+        return s.interior?model:{...model,positions:(_,aspect)=>exterior(s,aspect,true)};
       }
       studio = stage(canvas, { draw, views:['Exterior'], preview, crossfade:true });
       studio.controls.enabled = false;

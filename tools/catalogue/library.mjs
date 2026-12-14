@@ -174,9 +174,9 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
   <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
-  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=deck8">
-  <script src="/lab/ui/home.js?v=deck8" defer></script>
-  <script type="module" src="/lab/ui/cards.mjs?v=labcards3"></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
+  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=deck9">
+  <script src="/lab/ui/home.js?v=deck9" defer></script>
+  <script type="module" src="/lab/ui/cards.mjs?v=labcards4"></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
 </head>`;
 
 export function homePage(data) {
@@ -185,24 +185,26 @@ export function homePage(data) {
   const span = (grids.ov.east - grids.ov.west) / 1000;
   const arrow = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg>';
   const find = slug => data.tools.find(t=>t.slug===slug);
-  const summer = find('house').also.find(t=>t.label==='Kiwi Summer').url;
-  const coast = find('house').also.find(t=>t.label==='Coastal house').url;
+  const houseViews = find('house')?.also || [];
+  const summer = houseViews.find(t=>t.label==='Kiwi Summer')?.url || find('house')?.url || open.url;
+  const coast = find('coastal-showroom')?.url || houseViews.find(t=>t.label==='Coastal house')?.url;
   const ocean = find('ocean');
+  const reef = ocean?.also?.find(a=>a.label==='Blue maomao')?.url || ocean?.url || open.url;
   const picks = [
-    ['house', 'Spaces', 'Walk from the loft to the fire deck at dusk.'],
-    ['garden', 'Design', 'Place native planting and lay out a pool.'],
-    ['auckland-live', 'Aotearoa', 'Follow a ferry across the Waitematā.', '/auckland/live/?view=3d'],
+    ['coastal-showroom', 'Spaces', 'Change a finish, check delivery and take away a shortlist.'],
+    ['pool', 'Design', 'Compare pool linings in different light.'],
+    ['garden', 'Design', 'Lay out native planting on a garden plan.', '/nz-planting-studio/garden-pool/?view=plan'],
+    ['house', 'Spaces', 'Step into the tent house and choose a time of day.', '/architecture/house/?house=tent&view=living'],
+    ['plan-drop', 'Spaces', 'Inspect a detailed example house. Best on a desktop with 3D graphics.', '/plan-studio/twins/drop/?example=1&tier=low'],
+    ['roof-solar', 'Design', 'Move the sun across a timber pavilion roof.', '/roof-solar/?study=pavilion&studyHour=14&tier=low'],
+    ['waitemata-tides', 'Aotearoa', 'Explore predicted tides separately from the reef.'],
     ['interior-lighting', 'Spaces', 'Balance the pendants, joinery and hearth.'],
-    ['pool', 'Design', 'Try the lights at dusk and compare pool linings.'],
-    ['plan-drop', 'Spaces', 'Bring a plan into a 3D walkthrough.'],
-    ['waitomo', 'Aotearoa', 'Take a boat under a ceiling of glow-worms.'],
-    ['roof-solar', 'Design', 'Explore the solar potential of a roof.'],
-    ['waitemata-tides', 'Aotearoa', 'See the harbour change with the tide.']
+    ['waitomo', 'Aotearoa', 'Take a boat under a ceiling of glow-worms.']
   ];
-  const panels = picks.map(([slug,group,line,href])=>{
+  const panels = picks.filter(([slug])=>find(slug)).map(([slug,group,line,href])=>{
     const t=find(slug);
     return `<a class="work" data-kind="${group}" href="${esc(href||t.url)}">
-      <div data-preview="${slug}">${picture(t,{alt:'',sizes:'(max-width:650px) 93vw, 31vw',portrait:false})}</div>
+      <div data-preview="${slug}">${picture(t,{alt:t.alt||t.title,sizes:'(max-width:650px) 93vw, 31vw',portrait:false})}</div>
       <h3>${esc(t.title)} ${arrow}</h3><p>${esc(line)}</p></a>`;
   }).join('\n');
   const credits = '<p>Yacht studio uses terrain adapted from <a href="https://github.com/katecoveny-svg/assembl_lab/blob/ca28e9198344269d9d9f5ccd9cf504160b21fba1/architecture/yacht/BAY.md">Northland LiDAR 2018–20</a> via Toitū Te Whenua LINZ, © Northland Regional Council, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Water and light are simulated.</p><p>Building outlines from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> via OpenFreeMap and OpenMapTiles (ODbL). Roof elevations use the LINZ survey where available, with mapped or estimated heights elsewhere. Terrain beyond the survey uses LINZ 8 m DEM via AWS Terrain Tiles, © Regional Software Holdings Ltd (CC BY 4.0). Façades, foliage, landmarks, reflections and the ferry crossing are simulated.</p>';
@@ -220,19 +222,20 @@ export function homePage(data) {
 </header>
 <main id="main">
   <nav class="studios" aria-label="Open a studio">
+    ${coast?`<a href="${esc(coast)}">Coastal House ${arrow}</a>`:''}
     <a href="#studios">Explore studios ↓</a>
-    <a href="${ocean.url}">Ocean Studio ${arrow}</a>
-    <a href="/ocean/?mode=shore">Shore study ${arrow}</a>
+    <a href="/showrooms/studies/?scene=seasons">Time studies ${arrow}</a>
     <a href="${esc(summer)}">Kiwi Summer ${arrow}</a>
-    <a href="${esc(coast)}">Coastal House</a>
-    ${['garden','pool','house','plan-drop','roof-solar'].map(slug=>data.tools.find(t=>t.slug===slug)).filter(Boolean).map(t=>`<a href="${esc(t.url)}">${esc(t.title)}</a>`).join('')}
+    <a href="${esc(reef)}">Ocean Studio ${arrow}</a>
+    <a href="/ocean/?mode=shore">Shore study ${arrow}</a>
+    ${['garden','pool','house','plan-drop','roof-solar'].map(find).filter(Boolean).map(t=>`<a href="${esc(picks.find(p=>p[0]===t.slug)?.[3] || t.url)}">${esc(t.title)}</a>`).join('')}
   </nav>
   <div class="opening">
   <section class="chapter" id="yacht" aria-labelledby="boat-title">
     <div class="view" id="boat-view">
       <nav class="perspectives" aria-label="Yacht views">
         <a data-camera="Exterior" href="/architecture/yacht/?view=exterior&amp;time=sunset">Hull</a>
-        <a data-camera="Joinery" href="/architecture/yacht/?view=joinery&amp;palette=soundings&amp;time=sunset">Helm</a>
+        <a data-camera="Helm" href="/architecture/yacht/?view=helm&amp;palette=soundings&amp;time=sunset">Helm</a>
         <a data-camera="Saloon" href="/architecture/yacht/?view=saloon&amp;palette=soundings&amp;time=sunset">Saloon</a>
         <a data-camera="Upper table" href="/architecture/yacht/?view=upper%20table&amp;palette=soundings&amp;time=sunset">Flybridge</a>
       </nav>
@@ -252,13 +255,13 @@ export function homePage(data) {
     </div>
   </section>
   <div class="highlights">
-    <a class="feature" data-preview="ocean" href="${ocean.url}">
-      <img src="/lab/ui/reef.webp" width="736" height="414" alt="">
+    <a class="feature" data-preview="ocean" href="${esc(reef)}">
+      <img src="/lab/ui/reef.webp" width="736" height="414" alt="New Zealand reef fish over rippled sand">
       <video data-src="/lab/ui/reef.mp4" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"></video>
       <div><small>Hauraki Gulf · Interactive reef</small><strong>Ocean Studio ${arrow}</strong><span>Follow a fish · Identify three NZ species</span></div>
     </a>
     <a class="feature" data-preview="summer" href="${esc(summer)}">
-      <img src="/lab/ui/terrace.webp" width="640" height="480" alt="">
+      <img src="/lab/ui/terrace.webp" width="640" height="480" alt="A timber terrace between the summer kitchen and the pool">
       <video data-src="/lab/ui/terrace.mp4" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"></video>
       <div><small>Coastal House · Showroom</small><strong>Kiwi Summer ${arrow}</strong><span>Walk from kitchen to pool</span></div>
     </a>
@@ -266,12 +269,14 @@ export function homePage(data) {
   </div>
   <nav class="moments" aria-label="Open a scene">
     <span class="lib-label">Go straight to</span>
-    <a href="/architecture/yacht/?tour=1">Yacht tour ${arrow}</a>
-    <a href="${esc(summer)}&amp;view=joinery">Outdoor kitchen ${arrow}</a>
+        ${find('coastal-showroom')?`<a href="${esc(coast)}?mode=delivery">Will the sofa fit? ${arrow}</a>`:''}
+    <a href="/showrooms/studies/?scene=build">Check a delivery opening ${arrow}</a>
+    <a href="/architecture/yacht/?view=helm&amp;time=sunset">Fit out a helm ${arrow}</a>
+    <a href="${esc(summer)}&amp;view=kitchen">Outdoor kitchen ${arrow}</a>
     <a href="${esc(summer)}&amp;weather=rain&amp;view=pool">Rain on the pool ${arrow}</a>
     <a href="/ocean/?mode=reef&amp;fish=maomao&amp;zoom=1.33">Blue maomao ${arrow}</a>
     <a href="/nz-planting-studio/garden-pool/?view=Terrace">Pool terrace ${arrow}</a>
-    <a href="/ocean/?mode=reef&amp;tides=1">Auckland tides ${arrow}</a>
+    <a href="/waitemata-tides/">Waitematā Tides ${arrow}</a>
     <a href="/architecture/yacht/?view=upper%20table&amp;time=dusk">Flybridge at dusk ${arrow}</a>
     <a href="/ocean/?mode=shore">Study the shoreline ${arrow}</a>
     <a href="/architecture/yacht/?view=saloon">Yacht saloon ${arrow}</a>

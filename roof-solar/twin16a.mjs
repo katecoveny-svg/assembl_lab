@@ -130,7 +130,9 @@ export async function mountTwin16a(host, active, frameShift = () => 0) {
   const frame = document.createElement('iframe');
   frame.title = 'Two timber pavilions: interactive solar design study';
   frame.style.visibility = 'hidden';
-  frame.src = url;
+  // The direct buyer example can request the viewer's lighter tier.
+  // Preserve the standard study for all other links.
+  frame.src = new URLSearchParams(location.search).get('tier') === 'low' ? url + '&tier=low' : url;
   host.replaceChildren(frame);
   host.hidden = false;
 

@@ -56,11 +56,11 @@ const status=message.parentElement
 const stage=document.createElement('small')
 status.prepend(stage)
 message.textContent=title
-stage.textContent=plan?'Opening the drawing':'Loading the studio'
+stage.textContent='assembling'
 // The renderer marks its own canvas when WebGL initialisation starts.
 // Leave progress indeterminate rather than estimating a download percentage.
 const observer=new MutationObserver(()=>{
-  if(canvas.hasAttribute('data-engine'))stage.textContent='Preparing the first view'
+  if(canvas.hasAttribute('data-engine'))stage.textContent='assembling the first view'
 })
 observer.observe(canvas,{attributes:true,attributeFilter:['data-engine']})
 

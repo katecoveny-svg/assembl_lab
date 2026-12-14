@@ -254,17 +254,16 @@ html:has(.motion[data-paused]) { scroll-behavior: auto; }
 .feature :is(canvas,video){z-index:-2;object-position:center 60%}
 .feature video:not(.visible){opacity:0}
 [data-preview="ocean"] :is(video,img){object-position:46% 66%}
-[data-preview][data-stage=loading] img,#boat-view[data-loading] picture{opacity:0}
-[data-preview][data-stage=loading],#boat-view[data-loading]{background:linear-gradient(122deg,#173f46,#557676,#1b3843) 0 0 / 230% 100%;animation:waterlight 2.8s ease infinite alternate}
+/* Keep the matched image behind the renderer until it can paint. */
 [data-preview][data-stage=loading]::before,#boat-view[data-loading]::before{
-  content:"Preparing 3D…";position:absolute;top:17px;left:17px;
-  font:500 11px var(--lib-mono);color:white;letter-spacing:.04em}
-#boat-view[data-loading]::before{top:45%;left:50%;transform:translateX(-50%)}
+  content:"assembling";position:absolute;bottom:16px;left:16px;z-index:1;
+  border-radius:24px;padding:7px 12px;pointer-events:none;
+  background:#152e36b0;font:500 13px var(--lib-sans);color:white}
+#boat-view[data-loading]::before{bottom:22px;left:16px}
 .work [data-stage=moving]::before{content:"3D preview";position:absolute;bottom:14px;left:14px;z-index:1;
   border:1px solid #ffffff48;border-radius:22px;padding:7px 12px;color:white;background:#101b20a8;
   font:500 12px var(--lib-sans);pointer-events:none}
-@keyframes waterlight{to{background-position:100% 100%}}
-@media(prefers-reduced-motion:reduce){[data-stage],#boat-view[data-loading]{animation:none}}
+@media(prefers-reduced-motion:reduce){#boat-view video{display:none}}
 
 /* Match the first rendered frame until the 3D canvas or loop can paint. */
 #boat-view{container-type:size;background:#1b3033}
@@ -273,7 +272,7 @@ html:has(.motion[data-paused]) { scroll-behavior: auto; }
 #boat-view[data-preview-only]::after{
   content:'Rendered preview';position:absolute;bottom:18px;left:14px;pointer-events:none;
   color:#fff;background:#18272cbb;font:500 12px var(--lib-sans);border-radius:24px;padding:6px 12px}
-@container (aspect-ratio < 11/10) or (aspect-ratio > 12/5){
+@container (aspect-ratio < 9/10) or (aspect-ratio > 12/5){
   #boat-view :is(picture img,video){object-fit:contain}
 }
 @media(max-width:375px){#boat-view[data-preview-only]::after{font-size:11px;left:8px;padding-inline:8px}}
