@@ -91,10 +91,12 @@ const vertex=`
    float c=hash(vec2(19.0,id));
    float phase=t*(0.183+0.021*a)+a*1.84+0.99;
    float sz=0.52+b*0.62;
-   float yaw=phase+1.57;
+   float yaw=phase+1.57+.06*sin(t*4.5+id);
+   col.w=pos.y;
    p.z=p.z+0.112*sin(10.3*t+id+6.8*p.x)*sat(0.15-p.x);
    p=vec3(p.x*cos(yaw)-p.z*sin(yaw),p.y,p.z*cos(yaw)+p.x*sin(yaw))*sz;
    n=vec3(n.x*cos(yaw)-n.z*sin(yaw),n.y,n.z*cos(yaw)+n.x*sin(yaw));
+   id=pos.x;
    p=p+vec3(3.8+cos(phase)*(4.1+b*5.1),-9.8+3.54*c+sin(phase*3.0)*0.55,-4.4+sin(phase)*(4.8+b*5.6));
  }
  if(k==8.0){
@@ -296,6 +298,14 @@ const fragment=`
       base=base*mix(vec3(0.71,0.76,0.8),vec3(1.14,1.11,1.08),smoothstep(.18,.81,patches));
       if(abs(p.x-u[6].x)<4.1&&k==2.0){base=base+vec3(0.034*pow(sat(sin(colourIn.w*220.0)),9.0));}
    }
+   if(k==7.0&&base.g>.11){
+     vec2 side=vec2(norm.w,colourIn.w);
+     float scales=noise2(side*170.0);
+     float spots=sin(78.0*side.x+sin(side.y*147.0))*sin(113.0*side.y);
+     float gill=abs(side.x-.209+.041*cos(21.0*side.y));
+     base=base*(.78+.34*scales-.52*exp(-gill*104.)-.37*smoothstep(.42,.7,spots)*step(.01,side.y));
+     base=base+vec3(.193,.205,.19)*exp(-109.*abs(side.y-.016));
+   }
    if(k==5.0){
      vec2 rock=vec2(p.x+p.y*.64,p.z+p.y*.88);
      float grit=folds(rock*7.5);
@@ -338,7 +348,7 @@ const fragment=`
        base=base*(1.0+pow(sat(dot(key,d)),3.)*2.13);
      }
      vec3 spectrum=vec3(.71,.95,.88)*exp(min(0.0,p.y)*vec3(.048,.021,.016));
-     float focus=0.58+0.86*c;
+     float focus=0.57+0.92*c;
      colour=base*spectrum*(ambient+exposureK*lit*focus*(1.22+.74*day));
      if(k<5.0||k==7.0){
        colour=colour+vec3(.24,.55,.65)*(.21*rim+pow(spec,39.0)*1.14)*focus;
@@ -393,7 +403,8 @@ float caustic(vec3 p){
  vec2 v=vec2(xy.x,-xy.y)/36.0+vec2(.5);
  float concentration=textureSampleLevel(irradiance,linearFilter,v,0.0).r*6.897;
  float edge=max(abs(xy.x),abs(xy.y));
- return mix(min(4.4,concentration),.76,smoothstep(15.0,17.6,edge));
+ float ripple=abs(sin(xy.x*1.9+.75*u[0].w+sin(xy.y*2.16))+cos(1.6*xy.y-.39*u[0].w+.31*sin(xy.x)));
+ return mix(min(4.4,concentration),.76,smoothstep(15.0,17.6,edge))+.64*exp(-10.4*ripple);
 }`)
 export const wgsl=`
 @group(0) @binding(0) var<uniform> u:array<vec4f,10>;

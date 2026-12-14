@@ -227,14 +227,21 @@ export function build(small=false){
       })
     }
   }
+  // Low, wave-rounded rubble and shell chips beneath the swim-through.
+  for(let j=0;j<(small?280:610);j++){
+    const x=rand()*19-10,z=rand()*18-2
+    const r=.024+rand()**5*.28
+    const pigment=rand()>.76?[.86,.697,.55]:[.36,.343,.287]
+    ball(5,[x,bed(x,z)-.009,z],[r,.49*r,r*.69],pigment,4,1)
+  }
   // A school of kahawai-like coastal fish. The tail beat is evaluated on the GPU.
   for(let i=0;i<(small?94:162);i++){
     const len=.56+.66*rand()
-    skin(7,14,12,(u,v)=>[len*(u-.5),len*sin(PI*u)*(.108+.046*u)*cos(tau*v),len*.076*sin(PI*u)*sin(tau*v)],(u,v)=>cos(tau*v)>.28?[.093,.179,.214]:cos(tau*v)>.1?[.57,.53,.19]:[.78,.87,.85],i)
+    skin(7,18,16,(u,v)=>[len*(u-.5),len*sin(PI*u)*(.108+.046*u)*cos(tau*v),len*.076*sin(PI*u)*sin(tau*v)],(u,v)=>cos(tau*v)>.28?[.093,.179,.214]:cos(tau*v)>.1?[.57,.53,.19]:[.78,.87,.85],i)
     for(const s of [-1,1]){
       grid(1,1,(u,v)=>point([len*(-.443-.176*v+.04*u),len*s*(u*.048+v*(.155-.066*u)),0],[0,.15,1],[.39,.47,.34],7,i,v))
-      grid(3,4,(u,v)=>point([len*(.175-.22*v+.058*u),len*(-.015-.12*v),s*len*(.065+.128*v*(1-u))],[.09,.84,s*.5],[.29,.39,.39],7,i,v))
-      grid(2,4,(u,v)=>point([len*(.138-.135*v-.18*u*(1-v)),len*(.124+.099*v),s*.004],[.19,.14,s],[.129,.186,.193],7,i,v))
+      grid(5,6,(u,v)=>point([len*(.14-.173*v+.064*u*(1-v)),len*(-.015-.102*v+.012*u),s*len*(.065+.083*v+.024*sin(PI*u)*sin(PI*v))],[.09,.46,s*.94],[.139,.236,.22],7,i,v))
+      grid(2,4,(u,v)=>point([len*(.134-.139*v-.185*u*(1-v)),len*(.124+.058*v),s*.004],[.19,.14,s],[.129,.186,.193],7,i,v))
       ball(7,[len*.312,len*.019,s*.04*len],[.021,.021,.01],black,3,i)
     }
   }

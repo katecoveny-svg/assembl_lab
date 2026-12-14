@@ -1,5 +1,5 @@
 import {lightField} from './flux.mjs?v=reef4'
-import {glVertex,glFragment,wgsl,waveFunction} from './light.mjs?v=reef4'
+import {glVertex,glFragment,wgsl,waveFunction} from './light.mjs?v=reef5'
 
 async function gpu(canvas,g,onLost){
   const adapter=await navigator.gpu?.requestAdapter()

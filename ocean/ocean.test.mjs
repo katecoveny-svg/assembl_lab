@@ -43,11 +43,14 @@ test('Generated shader helpers never write to their read-only WGSL inputs',()=>{
     }
   }
 })
-import {sampleCoast} from './harbour.mjs'
+import {sampleCoast,minuteEpoch} from './harbour.mjs'
 import {flatten,dateOf} from '../waitemata-tides/tide.js'
 import {readFileSync} from 'node:fs'
 test('Auckland prediction table, a local midnight, DST and table limits',()=>{
   const events=flatten(JSON.parse(readFileSync(new URL('../waitemata-tides/data/events.json',import.meta.url))))
+  const clock=minuteEpoch(Date.parse('2026-12-14T07:00:39.444Z'))
+  assert.equal(clock,Date.parse('2026-12-14T07:00:00Z')/1000)
+  assert.ok(sampleCoast(events,clock)?.now.h>0)
   assert.equal(sampleCoast(events,events[0].t-1),null)
   assert.equal(sampleCoast(events,events.at(-1).t+1),null)
   const high=events.find(e=>e.date==='2026-12-14'&&e.kind==='High')

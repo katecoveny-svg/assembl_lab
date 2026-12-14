@@ -1,6 +1,7 @@
 // The Auckland predictions and local-time handling are shared with Waitematā tides.
 import {flatten,clockOf,zoneName,dateOf,shortDate,glance,sunPosition,heightAt} from '../waitemata-tides/tide.js'
 const limit=(n,min,max)=>Math.max(min,Math.min(max,n))
+export const minuteEpoch=(ms=Date.now())=>Math.floor(ms/60000)*60
 export function sampleCoast(events,time){
   const {now,high,low}=glance(events,time)
   if(!now)return null
@@ -15,7 +16,7 @@ export function harbour({redraw,closeEditor,params}){
   const $=id=>document.getElementById(id)
   const panel=$('coast'),button=$('tides'),slider=$('hours')
   let events,linked=false,chosen,origin,selection=null
-  const now=()=>Math.floor(Date.now()/60)*60
+  const now=minuteEpoch
   function show(open){
     if(open)closeEditor()
     panel.hidden=!open
@@ -59,7 +60,7 @@ export function harbour({redraw,closeEditor,params}){
     slider.setAttribute('aria-valuetext',at+' · '+desc)
     $('marker').setAttribute('cx',(t-origin)/300)
     $('marker').setAttribute('cy',74-s.now.h*17)
-    button.textContent='Auckland tides · '+(chosen==null?'Now ':clockOf(t)+' ')+s.now.h.toFixed(1)+' m '+(s.now.rising?'↑':'↓')
+    button.textContent='Auckland tides · '+(chosen==null?'Now ':clockOf(t)+' ')+(s.now.exact?'':'≈')+s.now.h.toFixed(1)+' m '+(s.now.rising?'↑':'↓')
     for(const [key,event] of [['high',s.high],['low',s.low]]){
       $(key).textContent=eventLabel(event,t)
       $(key).disabled=!event
