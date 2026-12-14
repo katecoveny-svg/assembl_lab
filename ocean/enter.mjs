@@ -4,6 +4,7 @@ const params=new URLSearchParams(location.search)
 const film=route(params)==='film'
 const jump=el('switch')
 if(film){
+  el('still').src='breach.svg';el('still').alt='A 3D study of a breaching humpback near a sailing yacht'
   jump.href='?mode=reef';jump.textContent='Explore fish ↗'
   await import('./studio.mjs?v=fish1')
 }else{
@@ -12,12 +13,12 @@ if(film){
   el('edit').textContent='Options'
   el('edit').disabled=el('tides').disabled=true
   el('c').setAttribute('aria-label','Hauraki Gulf reef. Select a fish to follow it. Drag or use arrows to turn. Use pinch, plus or minus to zoom.')
-  el('still').src='snapper.svg'
+  el('still').src='snapper.svg?v=3'
   el('still').alt='A simulated tāmure above the Hauraki Gulf reef'
   try{
-    const {explore}=await import('./explore.mjs?v=2')
+    const {explore}=await import('./explore.mjs?v=3')
     const T=params.get('still')==='1'?null:await import('three').catch(()=>null)
-    explore(T,params)
+    await explore(T,params)
   }catch(error){
     console.warn('Reef could not start',error)
     el('display').hidden=false;el('dive').hidden=true

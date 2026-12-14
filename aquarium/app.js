@@ -1,4 +1,4 @@
-// /aquarium/ · runs Kate's aquarium (tank.js) full screen with three controls: light, feed, pause.
+// /aquarium/ · runs Kate's aquarium (tank.js) with light, food, pause and camera controls.
 // WebGL 2 by default (three.js WebGPURenderer with forceWebGL, antialias on): WebGPU on iPhones dropped whole frames
 // elsewhere in the lab, so it is opt-in here with ?webgpu. Reduced motion and no WebGL 2 get a still instead.
 import * as THREE from 'three/webgpu';
@@ -7,7 +7,7 @@ import {
   TANK, STATE, uTime, uRippleCenter, uRippleTime, uSunTint, uDuskMix, uMoonMix, clampVal, getSubstrateHeight,
   createStudioEnvironment, buildTankAndStudio, buildSubstrate, buildHardscape, buildAquaticFlora,
   buildWaterAndParticles, buildFishSystem
-} from '/aquarium/tank.js?v=20261209b';
+} from '/aquarium/tank.js?v=20261214grove';
 
 const QS = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -68,7 +68,7 @@ async function start(startPaused) {
   scene.environment = createStudioEnvironment(renderer);
   scene.environmentIntensity = LIGHTS.day.env;
   const keyLight = new THREE.DirectionalLight(LIGHTS.day.keyCol, LIGHTS.day.key);
-  keyLight.position.set(0.10, 1.65, 0.30);
+  keyLight.position.set(-0.48, 1.58, 0.64);
   keyLight.castShadow = true;
   const sm = phone() ? 1024 : 2048;
   keyLight.shadow.mapSize.set(sm, sm);
@@ -88,7 +88,7 @@ async function start(startPaused) {
 
   // ---------------------------------------------------------------- camera: the tank fills the frame, calm drift on phones
   const controls = new OrbitControls(camera, renderer.domElement);
-  Object.assign(controls, { enableDamping: true, dampingFactor: 0.06, minDistance: 0.36, maxDistance: 3.2, maxPolarAngle: Math.PI * 0.53, enablePan: false });
+  Object.assign(controls, { enableDamping: true, dampingFactor: 0.06, minDistance: 0.19, maxDistance: 3.2, maxPolarAngle: Math.PI * 0.53, enablePan: false });
   const home = { pos: new THREE.Vector3(), target: new THREE.Vector3() };
   function frameHome() {
     const aspect = innerWidth / innerHeight;
@@ -102,9 +102,19 @@ async function start(startPaused) {
   }
   frameHome();
   camera.position.copy(home.pos); controls.target.copy(home.target); controls.update();
-  let userAt = -1e9;
-  controls.addEventListener('start', () => { userAt = performance.now(); });
-  controls.addEventListener('end', () => { userAt = performance.now(); });
+  const views = [...document.querySelectorAll('button[data-view]')];
+  const aim = new THREE.Vector3(), eye = new THREE.Vector3();
+  let view = 'tank', subject = null;
+  function chooseView(name) {
+    view = name;
+    for (const b of views) b.setAttribute('aria-pressed', String(b.dataset.view === view));
+  }
+  for (const button of views) button.addEventListener('click', () => chooseView(button.dataset.view));
+  if (views.some(b => b.dataset.view === QS.get('view'))) chooseView(QS.get('view'));
+  let steering = false;
+  controls.addEventListener('change', () => { if (steering && view !== 'free') { subject = null; chooseView('free'); } });
+  controls.addEventListener('start', () => { steering = true; });
+  controls.addEventListener('end', () => { steering = false; });
 
   // ---------------------------------------------------------------- light
   const cur = { ...LIGHTS.day }, from = { ...LIGHTS.day };
@@ -163,6 +173,16 @@ async function start(startPaused) {
     if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
     ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     ray.setFromCamera(ptr, camera);
+    // Pick the actual fish under the pointer. Keep taps on open water for feeding cues.
+    const picked = ray.intersectObject(fish.schoolGroup,true)[0];
+    if (picked) {
+      const chosen = fish.boids.find(b => b.mesh === picked.object.parent);
+      if (chosen) {
+        subject = chosen;
+        chooseView('shoal');
+        return;
+      }
+    }
     const hit = ray.intersectObject(waterMesh, false)[0];
     if (!hit) return;
     ripple(hit.point.x, hit.point.z);
@@ -195,15 +215,31 @@ async function start(startPaused) {
       fish.updateBoids(dt);
     }
     stepLight(raw);   // the light change takes 1.4 s of real time, however slow the frames
-    // when nobody is steering, the camera eases back to its place in front of the glass; on a tall screen it also
-    // drifts slowly along the tank so the whole scape passes by
-    if (now - userAt > 7000 && !QS.has('clean')) {
-      const portrait = innerWidth / innerHeight < 0.9;
-      const sway = portrait ? Math.sin(STATE.elapsed * 0.05) * TANK.W * 0.26 : Math.sin(STATE.elapsed * 0.04) * 0.03;
-      drift.set(sway, 0, 0);
-      const k = 1 - Math.exp(-dt * 0.8);
-      camera.position.lerp(drift.clone().add(home.pos), k);
-      controls.target.lerp(drift.clone().multiplyScalar(0.92).add(home.target), k);
+    // Manual inspection stays where the user left it until they choose another view.
+    if (view !== 'free' && !steering) {
+      if (view === 'shoal') {
+        // Track the nearest visible tetra to the front of the tank at selection.
+        if (!subject || !fish.boids.includes(subject)) {
+          subject = fish.boids.reduce((best, b) => b.pos.z > best.pos.z ? b : best);
+        }
+        aim.copy(subject.pos);
+        eye.copy(aim).add(drift.set(.035,.016,Math.max(.24,.17/camera.aspect)));
+        eye.z = Math.max(.29,eye.z);
+      } else if (view === 'arch') {
+        subject = null;
+        aim.set(.211,.194,.119);
+        eye.set(.133,.207,.119+Math.max(.54,.42/camera.aspect));
+      } else {
+        subject = null;
+        const sway = paused || reduced || QS.has('clean') ? 0 : camera.aspect < .9
+          ? Math.sin(STATE.elapsed * .05) * TANK.W * .26 : Math.sin(STATE.elapsed * .04) * .03;
+        drift.set(sway,0,0);
+        aim.copy(home.target).addScaledVector(drift,.92);
+        eye.copy(home.pos).add(drift);
+      }
+      const k = reduced || first ? 1 : 1 - Math.exp(-dt * (view === 'shoal' ? 8 : 4));
+      camera.position.lerp(eye,k);
+      controls.target.lerp(aim,k);
     }
     controls.update();
     renderer.render(scene, camera);
@@ -222,7 +258,7 @@ async function start(startPaused) {
   renderer.setAnimationLoop(frame);
   if (startPaused) setPaused(true);
 
-  AQ.info = () => ({ ready: AQ.ready, err: AQ.err, backend, light: STATE.light || 'day', paused, fish: fish.boids.length, food: food.count(), budget: AQ.budget, frames });
+  AQ.info = () => ({ ready: AQ.ready, err: AQ.err, backend, view, light: STATE.light || 'day', paused, fish: fish.boids.length, food: food.count(), budget: AQ.budget, frames });
   AQ.setLight = (n) => { snap(); setLight(n); lt = 0.999; };
   AQ.feed = feed;
   // the triangles each part hands the GPU (instances counted), for the frame-budget notes

@@ -60,3 +60,13 @@ html.clean .brand, html.clean .bar, html.clean .hint, html.clean .credit, html.c
 .reef-entry:hover { text-decoration: underline; }
 .reef-entry:focus-visible { outline: 2px solid #f5dbe4; outline-offset: 2px; }
 html.clean .reef-entry { display: none !important; }
+
+.bar.lenses { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 61px); gap: 1px; }
+.hint { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 124px); pointer-events:none; }
+@media (max-height: 510px) and (min-width: 690px) {
+  .bar.lenses { left: var(--gut); bottom: max(14px,env(safe-area-inset-bottom)); transform: none; }
+  .bar.lenses button { padding: 8px; }
+  #controls { left:auto; right:var(--gut); transform:none; }
+  .credit { display:none; }
+  .hint { bottom: 74px; }
+}

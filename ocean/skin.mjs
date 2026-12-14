@@ -1,5 +1,5 @@
-// Shared water column. Light and sand use world coordinates so refracted
-// bands keep moving across the animal as it changes heading.
+// World-space downwelling light and wavelength-dependent loss in water.
+// Values in this pipeline are display-referred, including the colour atlas.
 export const waterLight=`
 uniform float elapsed, daylight, depthShift;
 uniform vec3 sun;
@@ -9,38 +9,45 @@ float noise(vec2 p){
  vec2 f=fract(p),q=floor(p);f=f*f*(3.-2.*f);
  return mix(mix(rnd(q),rnd(q+vec2(1,0)),f.x),mix(rnd(q+vec2(0,1)),rnd(q+1.),f.x),f.y);
 }
-float detail(vec2 p){return noise(p)*.55+.27*noise(p*2.13)+.12*noise(p*4.7)+.06*noise(p*9.13);}
+float detail(vec2 p){
+ mat2 r=mat2(.86,-.51,.51,.86);
+ return noise(p)*.54+.27*noise(r*p*2.22)+.13*noise(p*5.32)+.06*noise(r*p*11.13);
+}
 float ripple(vec3 p){
- vec2 q=(p.xz-sun.xz*p.y)*4.2;
- float a=elapsed*.79;
- q+=.5*sin(q.yx*1.9+vec2(a,-a*1.2))+.33*cos(2.55*q+vec2(a));
+ vec2 q=(p.xz-sun.xz*p.y)*3.5;
+ float a=elapsed*.62;
+ q+=.46*sin(q.yx*1.9+vec2(a,-a*1.2))+.33*cos(2.55*q+vec2(a));
  float v=abs(sin(q.x+a)+cos(q.y-a*.87)+.44*sin(q.x+q.y*1.37+a*.51));
  float w=abs(sin(q.y*1.7-a)+cos(q.x*1.8+a*.62));
- return .64*exp(-v*6.2)+.37*exp(-w*6.1);
+ return .66*exp(-v*7.2)+.44*exp(-w*7.1);
+}
+float windowLight(vec3 p){
+ vec2 q=p.xz-p.y*sun.xz/max(.29,sun.y);
+ return smoothstep(.18,.79,detail(q*1.31+vec2(elapsed*.095,elapsed*-.069)));
 }
 vec3 waterColour(vec3 d){
- float a=sat(d.y*.91+.51);
- float front=pow(sat(dot(sun,d)),5.);
- vec3 hue=mix(vec3(.014,.061,.125),vec3(.029,.312,.476),a);
- hue=mix(hue,vec3(.139,.676,.735),a*a*a);
- vec2 slant=d.xy-d.y*sun.xy;
- float beam=d.x-d.y*sun.x/max(.22,sun.y);
- vec2 uv=vec2(beam*12.-elapsed*.07+cameraPosition.x*1.4,slant.y*3.+elapsed*.043);
- float shafts=detail(uv)*.84+.16*noise(uv*vec2(8.,1.6));
- return (hue*(.64+.52*shafts)+vec3(.54,.93,.96)*(.08*a+front*.55)*shafts*shafts)*(.22+.84*daylight);
+ float h=smoothstep(-.53,.68,d.y);
+ float l=pow(sat(dot(sun,d)),3.);
+ vec3 c=mix(vec3(.018,.071,.089),vec3(.09,.319,.349),h);
+ c+=vec3(.129,.226,.192)*h*h*l;
+ vec2 q=vec2((d.x-d.y*sun.x/max(.31,sun.y))*.96+d.z*.38,d.y*.17);
+ float ray=detail(q*10.+vec2(cameraPosition.x*.9-.043*elapsed,.012*elapsed));
+ float veil=pow(ray,3.35)*smoothstep(-.43,.42,d.y)*(.35+l);
+ return (c*(.81+.36*ray)+vec3(.56,.81,.77)*veil)*(.17+.86*daylight);
 }
 vec3 submerged(vec3 c,vec3 w){
  vec3 v=w-cameraPosition;
- float l=max(0.,length(v)-.61);
- vec3 trans=exp(-l*vec3(.54,.325,.272));
- return mix(waterColour(normalize(v)),c*(.32+.72*daylight),trans);
+ float l=max(0.,length(v)-.27);
+ vec3 trans=exp(-l*vec3(.74,.415,.365));
+ return mix(waterColour(normalize(v)),c*(.19+.84*daylight),trans);
 }
 `
 export const fishVertex=`
 attribute float sectionId;
+attribute vec3 nature;
 uniform vec4 stroke;
 uniform float elapsed;
-varying vec3 rest,world,axis;
+varying vec3 rest,world,axis,dye;
 varying vec2 st;
 varying float part;
 float backbone(float x){
@@ -54,16 +61,21 @@ void main(){
   vec3 p=position,n=normal;
   float x=p.x+.5;
   float phase=stroke.x;
-  float breath=sin(elapsed*4.9+stroke.w);
+  float breath=.5+.5*sin(elapsed*4.4+stroke.w+.25*cos(phase));
   if(sectionId==7.){
     float side=sign(p.z);
-    p.z+=side*uv.y*(.024+.054*sin(phase*.64+side*.34));
-    p.y+=.032*uv.y*cos(phase*.64);
-    p.x-=.025*uv.y*sin(phase*.64);
+    float sweep=.5+.5*sin(phase*.61+side*.36);
+    p.z+=side*uv.y*(.014+.091*sweep);
+    p.y+=.026*uv.y*cos(phase*.61);
+    p.x-=.052*uv.y*sweep;
+    n.x+=side*.39*sweep*n.z;
   }
-  if(sectionId==5.)p.y+=.009*uv.y*sin(phase*.41)*sin(uv.x*3.1416);
-  if(sectionId==2.||sectionId==3.)p.y+=.0017*breath*(1.-smoothstep(.0,.11,x));
-  if(sectionId<5.)p.z*=1.+.048*breath*exp(-pow(abs(x-.21)*26.,2.));
+  if(sectionId==5.)p.y+=.006*uv.y*sin(phase*.41)*sin(uv.x*3.1416);
+  if(sectionId==3.||(sectionId==0.&&nature.z<0.)){
+    float drop=.0037*breath*(sectionId==3.?nature.z:-nature.z-1.);
+    p.y-=drop;p.x+=drop*.32;
+  }
+  if(sectionId<5.)p.z*=1.+.057*breath*exp(-pow(abs(x-.21)*26.,2.));
   float slope=(backbone(x+.003)-backbone(x-.003))/.006;
   float angle=atan(slope);
   mat2 rot=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
@@ -71,135 +83,115 @@ void main(){
   p.x-=.024*pow(max(x,0.),3.)*stroke.y*(.5+.5*sin(phase*2.-5.));
   n.xz=rot*n.xz;
   axis=mat3(modelMatrix)*n;
-  rest=position;part=sectionId;st=uv;
+  rest=position;part=sectionId;st=uv;dye=nature;
   world=(modelMatrix*vec4(p,1.)).xyz;
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }`
 export const fishFragment=waterLight+`
-uniform float kind;
+uniform sampler2D scales;
+uniform float kind,painted;
 uniform vec4 stroke;
-varying vec3 rest,world,axis;
+varying vec3 rest,world,axis,dye;
 varying vec2 st;
 varying float part;
+float luma(vec3 c){return dot(c,vec3(.24,.67,.09));}
+vec3 baseTone(float y){
+ float back=smoothstep(-.09,.11,y);
+ if(kind<.5)return mix(vec3(.67,.67,.62),vec3(.63,.322,.217),back);
+ if(kind<1.5)return mix(vec3(.414,.522,.56),vec3(.062,.204,.36),back);
+ return mix(vec3(.71,.714,.642),vec3(.143,.248,.226),back);
+}
 void main(){
  float tag=floor(part+.5);
  vec3 view=normalize(cameraPosition-world);
  vec3 n=normalize(axis+vec3(.000001));
  if(dot(n,view)<0.)n=-n;
- vec3 key=normalize(vec3(-.29,.87,.52)+sun*.29);
- vec3 halfway=normalize(view+key);
- float spec=sat(dot(n,halfway)),facing=sat(dot(n,view));
+ vec3 key=normalize(vec3(-.14,.63,.16)+sun*.59);
+ vec3 halfWay=normalize(view+key);
  float x=rest.x+.5,y=rest.y,opacity=1.;
- float ridge=smoothstep(-.095,.151,y);
- float rough=detail(vec2(x,y)*12.);
- float grain=rnd(floor(rest.xy*1220.));
- float colourSeed=rnd(vec2(stroke.w,1.4));
  bool pink=kind<.5,blue=kind>.5&&kind<1.5;
- vec3 colour=vec3(1.);
- vec3 pearl=vec3(.815,.871,.889);
- vec3 blood=vec3(.648,.182,.132);
- vec3 fin=vec3(1.);
- float light=sat(dot(key,n));
- float refracted=ripple(world+.008*n);
+ vec2 tex=dye.xy;
+ vec3 pigment=texture2D(scales,tex).rgb;
+ float rough=detail(tex*23.);
+ float grains=noise(tex*577.);
+ float albedo=luma(pigment);
+ float lift=windowLight(world);
+ float refracted=ripple(world);
+ float wrap=.44+.56*dot(n,key);
+ float exposure=.8+.23*lift+.29*refracted;
+ float spec=sat(dot(n,halfWay));
+ float facing=sat(dot(n,view));
+ vec3 body=baseTone(y);
+ vec3 pigmentToned=mix(vec3(albedo),pigment,blue?.76:.89);
+ vec3 c=mix(body,pigmentToned,painted);
+ // Blend to an independent projection over the forehead and lower jaw.
+ // The nose only covers a few texels in a lateral photograph.
+ float nearFace=1.-smoothstep(.021,.086,x);
+ vec2 bridgeUV=vec2(rest.z,y+.19*x);
+ float skinGrain=detail(bridgeUV*158.)-.5;
+ float frontal=(1.-smoothstep(.01,.054,abs(rest.z)))*(1.-smoothstep(.047,.18,x));
+ float bridge=detail(bridgeUV*31.);
+ vec3 base=pink?vec3(.656,.381,.282):blue?vec3(.127,.179,.283):vec3(.202,.225,.216);
+ c=mix(c,base*(.71+.41*bridge)+.111*skinGrain,frontal*.74);
  if(tag<.5){
-   // Staggered scale rows curve towards the lateral line and compress at
-   // the peduncle. The leading edge casts a fine shadow on the next row.
-   float back=y-.058*sin(3.9*x)+.022*x;
-   float scale=(pink?75.:blue?88.:84.);
-   vec2 q=vec2(x,back*.98)*scale;
-   q+=.17*vec2(rough,noise(36.*rest.xy));q.x+=.5*mod(floor(q.y),2.);
-   vec2 cell=floor(q),s=fract(q)-.5;
-   float variation=rnd(cell+colourSeed);
-   float edge=s.x+.64*s.y*s.y;
-   float facet=sin(6.28*(edge+.15));
-   float seam=exp(-abs(edge-.405)*32.)+.46*exp(-(0.5-abs(s.y))*27.);
-   float useScales=smoothstep(.173,.325,x)*(1.-smoothstep(.72,.822,x))*(1.-smoothstep(.35,1.4,length(fwidth(q))));
-   float stripe=exp(-abs(back-.008)*305.);
-   float shade=.78+.23*rough+.04*grain;
-   if(pink){
-     colour=mix(pearl,vec3(.924,.433,.387),smoothstep(-.102,.031,y+.045*rough));
-     colour=mix(colour,vec3(1.0,.311,.173),smoothstep(.015,.163,y));
-     colour=mix(colour,vec3(.95,.455,.326),.48*(1.-smoothstep(.10,.236,x)));
-     colour=mix(colour,vec3(.88,.585,.481),smoothstep(.55,.793,x)*.5);
-     vec2 spot=vec2(x*24.,back*31.);
-     spot.x+=floor(spot.y)*.48;
-     float mark=rnd(floor(spot)+colourSeed);
-     float gap=length(fract(spot)-.5+vec2(sin(mark*86.),cos(mark*43.))*.21);
-     float flecks=(1.-smoothstep(.04,.137,gap))*step(.39,mark)*smoothstep(.151,.237,x)*smoothstep(.005,.061,y);
-     colour=mix(colour,vec3(.315,.76,1.01),flecks);
-     colour+=.052*sin(y*116.+x*5.)*useScales*vec3(.3,.6,.85);
-   }else if(blue){
-     colour=mix(vec3(.37,.759,.912),vec3(.032,.402,.856),smoothstep(-.18,.088,y));
-     colour=mix(colour,vec3(.028,.113,.273),smoothstep(.04,.192,y));
-     colour+=vec3(.021,.129,.205)*(.42+.43*sin(back*134.+rough*3.5));
-   }else{
-     colour=mix(pearl,vec3(.417,.626,.604),smoothstep(-.063,.018,y));
-     colour=mix(colour,vec3(.064,.256,.233),smoothstep(.006,.096,y));
-     vec2 pepper=vec2(x*31.,y*51.+.69*sin(x*12.));
-     float ink=noise(pepper*1.62);
-     colour*=1.-.73*smoothstep(.58,.786,ink)*smoothstep(.01,.051,y)*smoothstep(.135,.22,x);
-     colour+=vec3(.136,.133,.057)*exp(-abs(y+.026)*108.);
-   }
-   colour*=shade+useScales*(.048*facet+.17*(variation-.5)-.093*seam);
-   float sparkle=pow(sat(spec+.052*(variation-.42)+.041*facet),29.);
-   colour+=useScales*(vec3(.099,.121,.127)*sparkle+vec3(.049,.072,.09)*stripe);
-   if(pink){
-     vec2 orbit=(rest.xy+vec2(.383,-.021))*vec2(1.,.94);
-     float socket=exp(-dot(orbit,orbit)*611.);
-     colour*=1.-.34*socket;
-     float details=noise(vec2(x*16.,y*34.)+rough);
-     colour+=vec3(.11,.046,.038)*(details-.4)*(1.-smoothstep(.1,.38,x));
-     colour+=vec3(.079,.135,.172)*exp(-abs(x-.166-.048*cos((y+.036)*20.))*154.);
-   }
-   float cheek=exp(-abs(x-.195-.041*cos((y+.012)*14.))*116.);
-   colour*=1.-.13*cheek;
-   float blush=detail(rest.xy*26.+vec2(.41,3.5));
-   colour*=.857+.273*blush+.093*grain;
-   if(pink)colour+=vec3(.015,.085,.14)*(1.-smoothstep(.124,.26,x))*(1.-smoothstep(-.112,.043,y));
-   if(pink)colour+=vec3(.037,.042,.109)*sin(179.*back+x*4.)*.27;
-   colour+=vec3(.13,.21,.22)*pow(1.-facing,2.)*(.7+.5*rough);
+   // The relief follows the source scale pattern. Modulate reflection
+   // separately from diffuse colour so glints migrate during a turn.
+   vec2 stepPx=vec2(.00083,0.);
+   vec2 slope=vec2(luma(texture2D(scales,tex+stepPx).rgb),luma(texture2D(scales,tex+stepPx.yx).rgb))-albedo;
+   float micro=mix(slope.x*.42+slope.y*.62,skinGrain*.26,frontal);
+   float flakes=pow(sat(spec+.5*micro+.065*(grains-.5)),39.);
+   float sideLight=sat(wrap+.31*micro);
+   vec3 shade=mix(vec3(.47,.57,.63),vec3(1.17,1.16,1.09),sideLight);
+   float underGill=exp(-pow(abs(x-.222)*33.,2.))*smoothstep(-.13,-.06,y)*(1.-smoothstep(.0,.048,y));
+   c*=shade*(.935+.13*rough-.083*underGill);
+   c*=mix(.90,1.05,rnd(vec2(stroke.w,17.)));
+   c+=vec3(.257,.332,.348)*flakes*mix(.34,1.,smoothstep(.112,.34,x));
+   c+=vec3(.119,.173,.166)*pow(1.-facing,3.4)*(.55+.45*n.y);
+   c*=1.-.194*exp(-pow(abs(dye.z-1.04)*5.1,2.));
+   c*=exposure;
+   float lipEdge=(1.-smoothstep(.006,.037,x))*nearFace;
+   vec3 lips=pink?vec3(.641,.362,.298):blue?vec3(.221,.248,.328):vec3(.402,.35,.295);
+   c=mix(c,lips*(.61+.58*wrap+.131*skinGrain)+.129*pow(spec,18.),lipEdge*.86);
+   c+=vec3(.097,.123,.141)*pow(spec,15.);
+   c*=1.15;
  }else if(tag<1.5){
-   float rr=sin(st.y*1.570796);
-   float rays=.43+.24*sin(st.x*157.+1.4*sin(st.x*51.));
-   colour=mix(vec3(.284,.251,.214),vec3(.916,.664,.438),rays*(pink?.79:.44)+.16);
-   colour*=.5+.45*smoothstep(.56,.71,rr);
-   colour=mix(colour,vec3(.008,.019,.034),1.-smoothstep(.493,.621,rr));
-   colour=mix(colour,vec3(.128,.109,.135),smoothstep(.805,.938,rr));
-   vec2 pos=rr*vec2(cos(6.283*st.x),sin(6.283*st.x));
-   colour+=vec3(.39,.566,.689)*smoothstep(.14,.67,pos.y)*.34;
-   colour+=vec3(.62)*exp(-dot(pos-vec2(-.21,.272),pos-vec2(-.21,.272))*72.);
-   colour+=vec3(.36)*pow(spec,84.);
+   // Refract the pupil inward beneath a clear convex meniscus. The
+   // glancing reflection samples the overhead light, not a painted dot.
+   float rr=dye.z;
+   float gaze=.037*sin(elapsed*.9+stroke.w);
+   vec2 iris=rr*vec2(cos(st.x*6.283185),sin(st.x*6.283185));
+   float pupil=length(iris+vec2(gaze,.027));
+   float rings=smoothstep(.41,.56,pupil);
+   c=mix(vec3(.015,.022,.026),c*(.58+.37*wrap),rings);
+   c*=.90+.12*grains;
+   vec3 r=reflect(-view,n);
+   float sky=smoothstep(.19,.71,r.y);
+   float flicker=detail(r.xz*11.+vec2(.069*elapsed,0.));
+   float fresnel=.1+.43*pow(1.-facing,3.);
+   c+=vec3(.43,.729,.781)*sky*(fresnel+.17*flicker)*smoothstep(.11,.91,1.17-rr);
+   c+=vec3(.91,.954,.854)*pow(sat(dot(r,normalize(sun+vec3(.01,.38,.13)))),116.)*.79;
+   c+=vec3(.61,.711,.71)*pow(spec,35.)*.71;
+   c+=vec3(.29,.38,.39)*exp(-66.*dot(iris-vec2(-.18,-.26),iris-vec2(-.18,-.26)))*(.47+.53*lift);
+   c*=.96+.21*lift;
  }else if(tag<4.5){
-   colour=pink?vec3(.811,.444,.343):blue?vec3(.229,.513,.789):vec3(.463,.526,.48);
-   if(tag==3.)colour*=.77;
-   if(tag==2.||tag==4.)colour=mix(colour,pearl,.18);
-   if(tag==4.)colour+=vec3(.086,.135,.154);
+   c=mix(vec3(.081,.044,.041),vec3(.15,.11,.105),pow(abs(st.y-.5)*2.,6.));
  }else{
-   float rays=tag==5.?(pink?23.:blue?32.:24.):tag==6.?22.:tag==9.?(pink?12.:blue?26.:13.):13.;
-   float blade=st.x;
-   if(tag==6.)blade=.5+(st.x-.5)*(1.-.44*st.y);
-   float bars=pow(abs(cos(blade*rays*3.14159)),32.);
-   float comb=abs(cos(blade*rays*6.28318));
-   if(pink){
-     fin=mix(vec3(.873,.431,.373),vec3(.625,.53,.654),st.y);
-     if(tag==6.)fin=mix(vec3(.849,.503,.426),vec3(.849,.42,.39),st.y);
-     if(tag==8.||tag==9.)fin=mix(fin,pearl,.54);
-   }else if(blue){
-     fin=mix(vec3(.058,.385,.74),vec3(.08,.194,.429),st.y);
-   }else{
-     fin=mix(vec3(.27,.386,.368),vec3(.119,.182,.225),st.y);
-     if(tag==7.)fin=mix(fin,vec3(.913,.77,.356),smoothstep(.57,.96,st.y));
-   }
-   opacity=sat(.51-.29*st.y+.29*bars+.057*comb);
-   if(tag==6.){opacity=sat(.89-.27*st.y+.06*bars);bars*=.46;light=.45;}
-   colour=fin*(.87+.126*bars+.062*grain+.031*comb)+vec3(.055,.074,.09)*bars;
-   if(tag==5.||tag==9.)colour+=vec3(.11)*smoothstep(.87,.99,st.y);
-   light=.45+.51*abs(dot(n,key));
+   float rays=tag==5.?(pink?23.:blue?35.:22.):tag==6.?22.:tag==9.?(pink?11.:blue?26.:12.):15.;
+   float ray=(tag==6.?mix(.5,st.x,.36+.64*st.y):st.x)*rays+.19*rough;
+   float rib=pow(abs(cos(ray*3.141592)),8.)*.68;
+   float comb=pow(abs(sin(ray*9.42477)),8.);
+   vec3 fin=pink?vec3(.574,.304,.226):blue?vec3(.087,.151,.243):vec3(.165,.183,.16);
+   if(tag==7.||tag==8.){
+      fin=mix(fin,vec3(.508,.497,.418),.35);
+      if(kind>1.5)fin+=vec3(.24,.182,.058)*st.y;
+   }else if(tag==9.)fin=mix(fin,vec3(.354,.402,.414),.26);
+   vec3 tint=tag==6.?mix(fin,pigmentToned,.77*painted):fin;
+   float root=1.-st.y;
+   opacity=.29+.23*root+.235*rib+.053*comb+.07*rough;
+   if(tag==6.)opacity=.57+.19*root+.043*comb+.067*rib;
+   if(tag==7.)opacity*=.79;
+   c=tint*(.68+.42*abs(dot(n,key))+.25*rough+.16*rib)*exposure;
+   c+=vec3(.119,.146,.144)*(.58*rib+.13*comb+.12*grains);
  }
- vec3 c=colour*mix(vec3(.52,.64,.78),vec3(1.22,1.141,1.09),light);
- c+=vec3(.061,.08,.119)*pow(spec,24.)+vec3(.06,.096,.128)*pow(spec,112.);
- c+=refracted*(.034+.21*light)*vec3(.94,1.,1.);
- c+=vec3(.11,.144,.15)*sat(n.y)*.44;
- if(tag==1.)c=mix(c,colour,.82);
  gl_FragColor=vec4(submerged(c,world),opacity);
 }`

@@ -6,7 +6,7 @@
 // so /aquarium/app.js can run it.
 import * as THREE from 'three/webgpu';
 import {
-  Fn, uniform, uv, positionLocal, positionWorld, normalWorld,
+  Fn, uniform, uv, positionLocal, positionWorld, normalWorld, modelPosition,
   cameraPosition, vec2, vec3, float, sin, cos, dot, mix, clamp, smoothstep,
   pow, abs, length, normalize, max, exp
 } from 'three/tsl';
@@ -367,16 +367,16 @@ function createFishTextures(speciesId) {
 
   if (speciesId === 'rummynose') {
     // Translucent pearl-silver flanks, subtle olive-grey dorsal, vivid ruby-crimson head/snout
-    fillBodyGradient('#e4ecee', '#cfdadd', '#6e7b70');
+    fillBodyGradient('#dbd3c2', '#a9babe', '#424c42');
     // Subtle iridescent lateral sheen band
-    aCtx.fillStyle = 'rgba(215, 245, 240, 0.35)';
+    aCtx.fillStyle = 'rgba(215, 245, 240, 0.19)';
     aCtx.fillRect(0, H * 0.18, W * 0.78, H * 0.14);
     aCtx.fillRect(0, H * 0.68, W * 0.78, H * 0.14);
     // Vivid ruby-crimson head & snout (u: 0.76..1.0)
     const headG = aCtx.createLinearGradient(W * 0.70, 0, W * 0.86, 0);
     headG.addColorStop(0.0, 'rgba(212, 16, 26, 0.0)');
-    headG.addColorStop(0.45, 'rgba(222, 18, 28, 0.92)');
-    headG.addColorStop(1.0, 'rgba(186, 10, 20, 1.0)');
+    headG.addColorStop(0.45, 'rgba(180, 45, 31, 0.72)');
+    headG.addColorStop(1.0, 'rgba(133, 24, 16, 0.95)');
     aCtx.fillStyle = headG;
     aCtx.fillRect(W * 0.68, 0, W * 0.32, H);
   } else if (speciesId === 'cardinal') {
@@ -472,6 +472,24 @@ function createFishTextures(speciesId) {
       bCtx.arc(x, y, scaleH * 0.52, -Math.PI * 0.44, Math.PI * 0.44);
       bCtx.stroke();
     }
+  }
+
+  // Sporadic reflective platelets, pigment around the lateral line and a tapered jaw.
+  const fleck = mulberry32(7091);
+  for (const side of [-1,1]) {
+    aCtx.save(); aCtx.translate(0,H*.5); aCtx.scale(1,side); aCtx.translate(0,-H*.25);
+    for (let i = 0; i < 3100; i++) {
+      const x = fleck() * W, y = (fleck()-.5) * H * .45;
+      const light = fleck() > .62;
+      aCtx.fillStyle = light ? 'rgba(252,244,196,.27)' : 'rgba(24,26,22,.18)';
+      aCtx.fillRect(x,y,1 + fleck()*3,.5 + fleck()*2);
+      rCtx.fillStyle = light ? '#202020' : '#888888';
+      rCtx.fillRect(x,H*.5 + side*(y-H*.25),5,3);
+    }
+    aCtx.beginPath(); aCtx.moveTo(W*.91,-H*.058);
+    aCtx.quadraticCurveTo(W*.98,-H*.05,W,-H*.013);
+    aCtx.strokeStyle = 'rgba(40,18,16,.75)'; aCtx.lineWidth=5; aCtx.stroke();
+    aCtx.restore();
   }
 
   // Operculum gill-plate curve at u ~ 0.75
@@ -626,12 +644,12 @@ function buildTankAndStudio(scene) {
     group.add(w);
   });
 
-  // Rear ADA Lightscreen: natural misty aqua-grey gradient (#6d878f bottom -> #c8d8dc top)
+  // Backlit foliage through the frosted rear screen
   const screenMat = new THREE.MeshBasicNodeMaterial();
   screenMat.colorNode = Fn(() => {
     const t = uv().y;
-    const dayBot = vec3(0.427, 0.529, 0.561); // #6d878f
-    const dayTop = vec3(0.784, 0.847, 0.863); // #c8d8dc
+    const dayBot = vec3(0.038, 0.093, 0.082);
+    const dayTop = vec3(0.48, 0.61, 0.49);
     const duskBot = vec3(0.07, 0.13, 0.18);
     const duskTop = vec3(0.18, 0.30, 0.39);
     const moonBot = vec3(0.012, 0.022, 0.050);
@@ -640,7 +658,11 @@ function buildTankAndStudio(scene) {
     const top = mix(mix(dayTop, duskTop, uDuskMix), moonTop, uMoonMix);
     const vx = abs(uv().x.sub(0.5)).mul(2.0);
     const vig = float(1.0).sub(pow(vx, float(2.2)).mul(0.14));
-    return mix(bot, top, smoothstep(float(0.04), float(0.94), t)).mul(vig);
+    const x = uv().x.add(t.mul(0.12));
+    const shade = sin(x.mul(25).add(cos(t.mul(9)))).add(cos(x.mul(51).sub(t.mul(8))));
+    const canopy = smoothstep(float(-1.3), float(1.6), shade.add(sin(x.mul(83).add(t.mul(15))).mul(0.55)));
+    const light = canopy.mul(0.44).add(0.62).mul(vig);
+    return mix(bot, top, smoothstep(float(0.04), float(0.94), t)).mul(light);
   })();
 
   const backScreen = new THREE.Mesh(new THREE.PlaneGeometry(TANK.W - 0.004, TANK.H - 0.004), screenMat);
@@ -743,7 +765,82 @@ function buildSubstrate(scene) {
   scene.add(skirt);
 }
 
+// One mesh for the twisted crown and all rootlets, with continuous grain around bends.
+function buildDriftwood(scene) {
+  const rand = mulberry32(9164), pos = [], colours = [], uv = [], indices = [];
+  const bark = document.createElement('canvas');
+  bark.width = 512; bark.height = 1024;
+  const c = bark.getContext('2d');
+  c.fillStyle = '#76523c'; c.fillRect(0, 0, 512, 1024);
+  for (let j = 0; j < 3500; j++) {
+    const x = rand() * 512, y = rand() * 1260 - 236, len = 8 + rand() ** 2 * 350;
+    c.lineWidth = .45 + 5 * rand() ** 5;
+    c.strokeStyle = rand() < .58 ? 'rgba(27,16,11,.28)' : 'rgba(209,156,102,.27)';
+    c.beginPath();
+    for (let i = 0; i <= 30; i++) {
+      const v = y + len * i / 30;
+      c.lineTo(x + 4 * Math.sin(.031 * v + .04 * x) + 11 * Math.sin(.008 * v) + rand(), v);
+    }
+    c.stroke();
+  }
+  const map = new THREE.CanvasTexture(bark);
+  map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  const bumpMap = new THREE.CanvasTexture(bark);
+  const material = new THREE.MeshStandardNodeMaterial({map, bumpMap, bumpScale:.0011, roughness:.85, vertexColors:true, side:THREE.DoubleSide});
+  const point = new THREE.Vector3(), tint = new THREE.Color(), algae = new THREE.Color(0x71824b);
+  function root(path, radii, steps = 24, sides = 9) {
+    const spine = new THREE.CatmullRomCurve3(path.map(p => new THREE.Vector3(...p)));
+    const frames = spine.computeFrenetFrames(steps, false);
+    const phase = rand() * 6.28;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, centre = spine.getPointAt(t);
+      const f = t * (radii.length - 1), k = Math.min(radii.length - 2, Math.floor(f));
+      const r = THREE.MathUtils.lerp(radii[k], radii[k + 1], f - k);
+      if (steps > 50 && i % 6 === 0) hardscapeColliders.push({center:centre, radius:r * 1.2, topY:centre.y+r, wood:true});
+      for (let j = 0; j <= sides; j++) {
+        const angle = j / sides * Math.PI * 2, a = angle + t * 1.6 + .1 * Math.sin(11 * t);
+        const groove = Math.sin(angle * 6 + .55 * Math.sin(19 * t) + phase);
+        const radius = r * (1 + .17 * Math.cos(angle * 3 + 5 * t) + .12 * groove + .053 * Math.sin(11 * angle + 23 * t));
+        point.copy(centre).addScaledVector(frames.normals[i], Math.cos(a) * radius)
+          .addScaledVector(frames.binormals[i], Math.sin(a) * radius * .77);
+        pos.push(point.x,point.y,point.z);
+        uv.push(j / sides, t);
+        tint.setHex(0xfff1df).lerp(algae, Math.max(0,point.y-centre.y)*12)
+          .multiplyScalar((.75 + groove * .19 + .13 * Math.sin(31 * t + angle)) * Math.min(1,point.y * 8));
+        colours.push(tint.r,tint.g,tint.b);
+        if (i && j) {
+          const d = pos.length / 3 - 1, b = d - sides - 1;
+          indices.push(b-1, b, d, b-1, d, d-1);
+        }
+      }
+    }
+    return spine;
+  }
+  const crown = root([[-.064,.112,.124],[.012,.227,.13],[.074,.251,.095],[.173,.245,.11],[.26,.214,.084],[.327,.15,.133],[.406,.091,.153],[.473,.042,.181]],
+    [.043,.054,.038,.036,.027,.026,.012,.001],84,32);
+  root([[.12,.24,.10],[.149,.272,.082],[.218,.297,.02],[.288,.342,-.014],[.309,.346,-.025]], [.024,.012,.011,.005,.0002]);
+  root([[.191,.285,.04],[.229,.305,.034],[.241,.331,.033]], [.008,.004,.0002]);
+  root([[.02,.204,.146],[.102,.219,.157],[.146,.194,.153],[.169,.165,.161],[.212,.147,.16]], [.024,.011,.009,.004,.0002]);
+  root([[.132,.205,.15],[.184,.195,.159],[.201,.189,.171]], [.006,.003,.0002]);
+  root([[.314,.155,.11],[.374,.13,.079],[.428,.114,.041],[.504,.101,.026],[.549,.054,.021]], [.023,.012,.009,.006,.0002]);
+  for (let i = 0; i < 15; i++) {
+    const base = crown.getPointAt(i < 8 ? rand() * .22 : .75 + rand() * .15);
+    const dx = rand() * .16 - .064, z = .151 + rand() * .067;
+    const foot = getSubstrateHeight(base.x + dx, z);
+    root([base.toArray(),[base.x+.3*dx, .72*base.y+.038, z-.035],[base.x+dx,.5*(base.y+foot),z],[base.x+dx*.96,foot-.009,z+.009]], [.006+rand()*.011,.008,.005,.0004]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colours,3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv,2));
+  g.setIndex(indices); g.computeVertexNormals();
+  const wood = new THREE.Mesh(g,material);
+  wood.castShadow = wood.receiveShadow = true; scene.add(wood);
+}
+
 function buildHardscape(scene) {
+  hardscapeColliders.length = 0;
+  buildDriftwood(scene);
   const seiryuPBR = createSeiryuPBRTextures();
   const stoneMat = new THREE.MeshStandardNodeMaterial({
     map: seiryuPBR.map,
@@ -1578,6 +1675,11 @@ function createAnatomicalBody(len, maxHalfW, maxHalfH, profileType) {
       hProfile = Math.pow(arch, 0.82);
       wProfile = Math.pow(Math.sin(u * Math.PI), 0.92);
       yCenter = u > 0.45 ? Math.sin((u - 0.45) * Math.PI * 1.6) * len * 0.032 : 0;
+    } else if (profileType === 'tetra') {
+      const shape = Math.max(0, Math.sin(Math.pow(u, 1.32) * Math.PI));
+      hProfile = .16 * (1-u) + .92 * shape ** .69;
+      wProfile = .10 * (1-u) + .96 * shape ** .65;
+      yCenter = len * (.009 * Math.sin(Math.PI*u) - .012 * u ** 5);
     } else {
       const s = Math.sin(Math.pow(u, 0.82) * Math.PI);
       hProfile = Math.pow(s, 0.86);
@@ -1631,21 +1733,30 @@ function createAnatomicalBody(len, maxHalfW, maxHalfH, profileType) {
 }
 
 function createForkedTailGeo(len, spread, zStart, veil = false) {
-  const s = new THREE.Shape();
-  if (veil) {
-    s.moveTo(0, 0.003);
-    s.quadraticCurveTo(-len * 0.55, spread * 1.08, -len, spread * 0.86);
-    s.quadraticCurveTo(-len * 0.62, 0.0, -len, -spread * 0.86);
-    s.quadraticCurveTo(-len * 0.55, -spread * 1.08, 0, -0.003);
-  } else {
-    s.moveTo(0, 0.0022);
-    s.lineTo(-len * 0.5, spread * 0.52);
-    s.lineTo(-len, spread);
-    s.lineTo(-len * 0.45, 0.0);
-    s.lineTo(-len, -spread);
-    s.lineTo(-len * 0.5, -spread * 0.52);
-    s.lineTo(0, -0.0022);
+  if (!veil) {
+    const pos=[], uv=[], idx=[];
+    for (let i=0;i<=24;i++) {
+      const ray=i/12-1, reach=.41 + .59 * Math.abs(ray) ** 1.48;
+      for (let j=0;j<=6;j++) {
+        const f=j/6, y=ray*(.00155*(1-f)+spread*f);
+        const z=reach*f*(1-.022*(i%2));
+        pos.push(.0006*Math.sin(Math.PI*f)*ray+.00016*(i%2)*f, y, zStart-len*z);
+        uv.push(1-z,.5+y/(2*spread));
+        const d=pos.length/3-1;
+        if (i && j) idx.push(d-8,d-7,d,d-8,d,d-1);
+      }
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos,3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv,2));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    return geo;
   }
+  const s = new THREE.Shape();
+  s.moveTo(0, 0.003);
+  s.quadraticCurveTo(-len * 0.55, spread * 1.08, -len, spread * 0.86);
+  s.quadraticCurveTo(-len * 0.62, 0.0, -len, -spread * 0.86);
+  s.quadraticCurveTo(-len * 0.55, -spread * 1.08, 0, -0.003);
   s.closePath();
   const geo = new THREE.ShapeGeometry(s, 8);
   // Normalize UVs to [0..1] for crisp tail texture mapping
@@ -1665,7 +1776,11 @@ function createForkedTailGeo(len, spread, zStart, veil = false) {
 function createFinGeo(points, yOff, zOff, xOff = 0, rotY = -Math.PI / 2) {
   const s = new THREE.Shape();
   s.moveTo(points[0][0], points[0][1]);
-  for (let i = 1; i < points.length; i++) s.lineTo(points[i][0], points[i][1]);
+  for (let i = 1; i < points.length-1; i++) {
+    const [x,y] = points[i], next = points[i+1];
+    s.quadraticCurveTo(x,y,x*.82 + next[0]*.18,y*.82 + next[1]*.18);
+  }
+  s.lineTo(...points[points.length-1]);
   s.closePath();
   const geo = new THREE.ShapeGeometry(s, 4);
   geo.rotateY(rotY);
@@ -1679,7 +1794,7 @@ function buildFishSystem(scene) {
   scene.add(schoolGroup);
 
   const corneaGeo = new THREE.SphereGeometry(0.0021, 10, 10);
-  const irisMat = new THREE.MeshPhysicalNodeMaterial({ color: 0xdbe6ea, roughness: 0.08, metalness: 0.72, clearcoat: 1.0 });
+  const irisMat = new THREE.MeshPhysicalNodeMaterial({ color: 0xb89c73, roughness: 0.29, metalness: 0.28, clearcoat: 1.0 });
   const pupilGeo = new THREE.SphereGeometry(0.0013, 8, 8);
   const pupilMat = new THREE.MeshPhysicalNodeMaterial({ color: 0x050709, roughness: 0.02, clearcoat: 1.0 });
 
@@ -1696,7 +1811,9 @@ function buildFishSystem(scene) {
       const tailFactor = clamp(headZ.sub(p.z).div(float(halfLen * 1.65)), float(0.0), float(1.3));
       const freq = speciesId === 'oranda' ? float(7.5) : float(14.0);
       const amp = speciesId === 'oranda' ? float(0.0040) : float(0.0032);
-      const wave = sin(uTime.mul(freq).add(p.z.mul(105.0))).mul(amp).mul(pow(tailFactor, float(1.7)));
+      // All meshes on a fish share their parent's origin. Spatial phase keeps adjacent fish out of lockstep.
+      const phase = dot(modelPosition, vec3(19, 16, 21));
+      const wave = sin(uTime.mul(freq).add(p.z.mul(105.0)).add(phase)).mul(amp).mul(pow(tailFactor, float(1.7)));
       p.x.addAssign(wave);
       return p;
     });
@@ -1706,11 +1823,11 @@ function buildFishSystem(scene) {
       bumpMap: tex.bumpMap,
       bumpScale: 0.0022,
       roughnessMap: tex.roughnessMap,
-      roughness: 0.22,
-      metalness: 0.18,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
-      iridescence: 0.85,
+      roughness: 0.84,
+      metalness: 0.13,
+      clearcoat: 0.24,
+      clearcoatRoughness: 0.23,
+      iridescence: 0.27,
       iridescenceIOR: 1.45,
       iridescenceThicknessRange: [180, 420]
     });
@@ -1785,13 +1902,15 @@ function buildFishSystem(scene) {
       root.add(new THREE.Mesh(pecGeoR, finMat));
 
       [-1, 1].forEach((side) => {
-        const eyeX = side * cfg.hw * 0.72;
+        const eyeX = side * cfg.hw * (cfg.prof === 'tetra' ? 0.61 : 0.72);
         const eyeY = cfg.hh * 0.22;
         const eyeZ = halfLen * 0.68;
         const iris = new THREE.Mesh(corneaGeo, irisMat);
         iris.position.set(eyeX, eyeY, eyeZ);
         const pupil = new THREE.Mesh(pupilGeo, pupilMat);
-        pupil.position.set(eyeX + side * 0.0011, eyeY, eyeZ + 0.0005);
+        iris.scale.x = .53;
+        pupil.scale.x = .34;
+        pupil.position.set(eyeX + side * 0.00084, eyeY, eyeZ + 0.00024);
         root.add(iris, pupil);
       });
 
@@ -1862,7 +1981,10 @@ function buildFishSystem(scene) {
         if (b.pos.y < col.topY + 0.05) {
           diff.subVectors(b.pos, col.center);
           const d = diff.length();
-          if (d < col.radius + 0.075) b.acc.addScaledVector(diff.normalize(), 2.5);
+          if (col.wood) {
+            const proximity = clampVal((col.radius + .042 - d) / .042, 0, 1);
+            if (proximity > 0) b.acc.addScaledVector(diff.normalize(), 1.8 * proximity);
+          } else if (d < col.radius + 0.075) b.acc.addScaledVector(diff.normalize(), 2.5);
         }
       }
 
@@ -1896,6 +2018,9 @@ function buildFishSystem(scene) {
       b.mesh.position.copy(b.pos);
       lookT.copy(b.pos).add(b.vel);
       b.mesh.lookAt(lookT);
+      const beat = STATE.elapsed * 14 + b.phase;
+      b.mesh.rotateY(.035 * Math.sin(beat));
+      b.mesh.rotateZ(.06 * Math.sin(.5 * beat) + clampVal((b.vel.z*b.acc.x-b.vel.x*b.acc.z)*.8,-.17,.17));
 
       if (b.isGlb && b.child) {
         b.child.rotation.z = Math.sin(STATE.elapsed * 11.0 + b.phase) * 0.08;

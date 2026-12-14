@@ -13,6 +13,61 @@ import { dressBranch } from '../engine/nz/flora';
  *  positive y moves it up), so the chrome over the scene (a panel, a dock) never covers it. */
 export interface PlateFrame { x:number; y:number; fill?:number }
 
+// Paint once, behind the transparent 3D canvas. Long-lens blur keeps the bird
+// legible while the overlapping branches give scale to the space behind it.
+function forestLight() {
+  const sheet=document.createElement('canvas');
+  sheet.width=1152;sheet.height=768;
+  sheet.setAttribute('aria-hidden','true');
+  Object.assign(sheet.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'cover',pointerEvents:'none',zIndex:'0'});
+  const c=sheet.getContext('2d');
+  if(!c)return sheet;
+  let seed=471;
+  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  const glow=c.createRadialGradient(636,272,16,580,280,703);
+  glow.addColorStop(0,'#e4dfbc');glow.addColorStop(.39,'#98a687');
+  glow.addColorStop(.8,'#586d55');glow.addColorStop(1,'#193933');
+  c.fillStyle=glow;c.fillRect(0,0,1152,768);
+  const layer=document.createElement('canvas');layer.width=1152;layer.height=768;
+  const ctx=layer.getContext('2d');
+  if(!ctx)return sheet;
+  const leaves=['#223f38','#2f4936','#605f37','#7c8651','#8c995d','#254637'];
+  for(let depth=0;depth<3;depth++){
+    ctx.clearRect(0,0,1152,768);
+    for(let i=0;i<16-depth*5;i++){
+      const side=rand()<.5?-1:1;
+      const x=576+side*(depth*116+rand()*450);
+      const top=rand()*900-320;
+      const reach=100+rand()*350;
+      ctx.beginPath();ctx.moveTo(x,top+740);
+      ctx.quadraticCurveTo(x+side*96,top+267,x-side*reach,top);
+      ctx.lineWidth=10+rand()*38;ctx.strokeStyle='#342e20';ctx.stroke();
+      for(let j=0;j<160;j++){
+        const u=rand(),v=rand();
+        ctx.fillStyle=leaves[Math.floor(rand()*leaves.length)];
+        ctx.beginPath();
+        ctx.ellipse(x-side*reach*u+v*140-70,top+(1-u)*230+120*(rand()-.5),16+rand()*38,6+rand()*13,rand()*3,0,Math.PI*2);
+        ctx.fill();
+      }
+    }
+    c.filter='blur('+[32,19,10][depth]+'px)';
+    c.globalAlpha=[.48,.36,.32][depth]; c.drawImage(layer,0,0);
+    c.filter='none';
+    for(let i=0;i<74;i++){
+      const x=1152*rand(),y=rand()**2*575,r=7+rand()*23;
+      const hole=c.createRadialGradient(x,y,r*.58,x,y,r);
+      hole.addColorStop(0,'#fffbde');hole.addColorStop(.54,'#fff6d8');hole.addColorStop(1,'rgba(252,254,225,0)');
+      c.fillStyle=hole;c.globalAlpha=.04+rand()**3*.34;
+      c.fillRect(x-r,y-r,2*r,2*r);
+    }
+  }
+  c.globalAlpha=1;
+  const floor=c.createLinearGradient(0,260,0,768);
+  floor.addColorStop(0,'rgba(20,38,32,0)');floor.addColorStop(1,'rgba(7,26,24,.72)');
+  c.fillStyle=floor;c.fillRect(0,0,1152,768);
+  return sheet;
+}
+
 export async function openPlate(canvas: HTMLCanvasElement, scaleMark: HTMLElement, showDetail: (on:boolean)=>void, framing?: ()=>PlateFrame) {
   const stage = canvas.parentElement!;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -49,6 +104,20 @@ export async function openPlate(canvas: HTMLCanvasElement, scaleMark: HTMLElemen
   const grip=document.createElement('button');
   grip.type='button';grip.className='chip-btn';grip.textContent='Inspect perch';
   document.getElementById('plate-detail')?.after(grip);
+  const backdrop=forestLight(), forest=document.createElement('button'),preen=document.createElement('button');
+  forest.type=preen.type='button';forest.className=preen.className='chip-btn';
+  forest.textContent='Forest light';preen.textContent='Watch preening';
+  grip.after(forest,preen);
+  stage.after(backdrop);
+  let canopy=true, lastLight=-1;
+  forest.setAttribute('aria-pressed','true');
+  forest.onclick=()=>{
+    canopy=!canopy;backdrop.hidden=!canopy;forest.setAttribute('aria-pressed',String(canopy));wake();
+  };
+  preen.onclick=()=>{
+    if(!bird || bird.preening || paused || reduced.matches)return;
+    if(bird.preen()){resetZoom();wake();}
+  };
   let perch=false,focus=0;
   function gripMode(on:boolean){
     perch=on;grip.setAttribute('aria-pressed',String(on));
@@ -74,6 +143,26 @@ export async function openPlate(canvas: HTMLCanvasElement, scaleMark: HTMLElemen
     light=THREE.MathUtils.lerp(light,+dusk,blend);renderer.toneMappingExposure=1.11-.1*light;
     scene.environmentIntensity=.78-.50*light;sky.intensity=.85-.43*light;rim.intensity=1+light*.85;
     key.color.setRGB(1,.91-light*.24,.75-light*.37);
+    if(canopy){
+      sky.intensity*=.77;scene.environmentIntensity*=.8;
+      key.intensity=1.92;rim.intensity*=1.45;
+      rim.color.setRGB(.98-.46*light,1-.26*light,.81+.18*light);
+      if(Math.abs(lastLight-light)>.005){
+        backdrop.style.filter='brightness('+(1-.6*light).toFixed(2)+') saturate('+(1-.56*light).toFixed(2)+')';
+        lastLight=light;
+      }
+    } else {
+      key.intensity=1.65;rim.color.setHex(0xdbe8ff);
+    }
+    if(bird.plumage){
+      bird.plumage.uFlash.value=canopy ? .68:1;
+      bird.plumage.uGlint.value=canopy ? .76:1;
+    }
+    const unavailable=paused||reduced.matches||bird.preening;
+    if(preen.disabled!==unavailable){
+      preen.disabled=unavailable;
+      preen.title=paused?'Resume movement to watch preening':reduced.matches?'Unavailable with reduced motion':'';
+    }
     if(resetTurn){spin.quaternion.slerp(home,blend);if(spin.quaternion.angleTo(home)<.001)resetTurn=false;}
     if(!pointers.size){
       const step=turn*blend;turn-=step;rotate(step+vx*dt,vy*dt);
@@ -143,5 +232,5 @@ export async function openPlate(canvas: HTMLCanvasElement, scaleMark: HTMLElemen
   document.addEventListener('visibilitychange',wake);reduced.addEventListener('change',wake);measure();
   return {select,zoom:adjustZoom,turn(n:number){if(reduced.matches)rotate(n,0);else turn+=n;wake();},reset(){resetZoom();wake();},
     detail(){const wasPerch=perch;gripMode(false);close=wasPerch||zoom<=2.2;zoom=close?2.35:1;wake();return close;},scale(on:boolean){shared=on;resetZoom();wake();},
-    dusk(on:boolean){dusk=on;wake();},pause(on:boolean){paused=on;wake();},refresh(){wake();},get state(){return {bird:current,perch,zoom,shared,close,dusk,paused,rotation:spin.quaternion.toArray(),width,height,scale:spin.scale.x,draws:renderer.info.render.calls};}};
+    dusk(on:boolean){dusk=on;wake();},pause(on:boolean){paused=on;wake();},refresh(){wake();},get state(){return {bird:current,perch,zoom,shared,close,dusk,paused,canopy,preening:bird?.preening??false,rotation:spin.quaternion.toArray(),width,height,scale:spin.scale.x,draws:renderer.info.render.calls};}};
 }

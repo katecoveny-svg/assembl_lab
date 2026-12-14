@@ -104,3 +104,43 @@ test('Following a turning schoolmate keeps the horizon steady and reset restores
   }
   assert.equal(rig.moving,false)
 })
+
+test('Geometry for every school and close-up model has valid attributes and fin groups',{skip:!T},()=>{
+  const rig=createReef(T,false)
+  const shapes=new Set(rig.members.map(m=>m.mesh.geometry))
+  assert.equal(shapes.size,6)
+  for(const g of shapes){
+    for(const a of Object.values(g.attributes))assert.ok(a.array.every(Number.isFinite))
+    assert.deepEqual(g.groups.map(group=>group.materialIndex),[0,1])
+    assert.ok(g.groups.every(group=>group.count>0))
+  }
+})
+
+test('Depth of field tracks the selected subject, resizes and can bypass the offscreen pass',{skip:!T},async()=>{
+  const {reefLens}=await import('./lens.mjs')
+  const rig=createReef(T,true)
+  const calls=[]
+  let width=390,height=844
+  const renderer={
+    getDrawingBufferSize:v=>v.set(width,height),
+    setRenderTarget:t=>calls.push(t),
+    render:s=>calls.push(s)
+  }
+  const lens=reefLens(T,renderer,rig,true)
+  rig.advance(.01)
+  for(const id of [0,1,2,null]){
+    rig.choose(id);rig.look(width/height,0,true)
+    lens.draw(1)
+    const [target,scene,reset,pass]=calls.splice(0)
+    assert.equal(target.width,width)
+    assert.equal(target.height,height)
+    assert.equal(scene,rig.scene);assert.equal(reset,null)
+    const u=pass.children[0].material.uniforms
+    assert.equal(u.zBuffer.value,target.depthTexture)
+    assert.ok(u.focusFar.value>0)
+    assert.equal(u.aperture.value,rig.wide?.33:1)
+    ;[width,height]=[height,width]
+  }
+  lens.draw(0)
+  assert.deepEqual(calls,[rig.scene])
+})

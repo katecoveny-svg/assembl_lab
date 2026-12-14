@@ -1,6 +1,7 @@
-import {species,anatomy} from './fish.mjs?v=1'
-import {fishVertex,fishFragment} from './skin.mjs?v=1'
-import {reef} from './reef-world.mjs?v=1'
+import {species} from './fish.mjs?v=1'
+import {anatomy} from './specimen.mjs?v=3'
+import {fishVertex,fishFragment} from './skin.mjs?v=3'
+import {reef} from './reef-world.mjs?v=3'
 import {school,step,scatter} from './shoal.mjs?v=2'
 
 export function createReef(T,compact=false){
@@ -11,10 +12,12 @@ export function createReef(T,compact=false){
   shared.shadowB={value:new T.Vector4()}
   shared.shadowC={value:new T.Vector4()}
   shared.sightline={value:new T.Vector3()}
+  const scales={value:null},painted={value:0}
+  shared.substrate={value:null};shared.coated={value:0}
   const shapes=species.map((_,i)=>[anatomy(T,i,false),anatomy(T,i,true)])
   const members=school(compact)
   for(const a of members){
-    const uniforms={...shared,kind:{value:a.type},stroke:{value:new T.Vector4(0,0,0,a.id+.79)}}
+    const uniforms={...shared,scales,painted,kind:{value:a.type},stroke:{value:new T.Vector4(0,0,0,a.id+.79)}}
     const config={uniforms,vertexShader:fishVertex,fragmentShader:fishFragment,side:T.DoubleSide}
     const mesh=new T.Mesh(shapes[a.type][+a.guide],[new T.ShaderMaterial(config),new T.ShaderMaterial({...config,transparent:true,forceSinglePass:true})])
     mesh.scale.setScalar(a.size);mesh.userData.fish=a.id
@@ -120,7 +123,10 @@ export function createReef(T,compact=false){
     for(const a of members)a.mesh.geometry=shapes[a.type][+(a.guide||a.id===selected)]
     reset()
   }
-  return {scene,camera,members,shared,advance,look,pick,disturb,choose,reset,
+  return {scene,camera,members,shared,
+    setSubstrate(texture){shared.substrate.value=texture;shared.coated.value=1},
+    setScales(texture){scales.value=texture;painted.value=1},
+    advance,look,pick,disturb,choose,reset,
     get moving(){return pending},get selected(){return members[selected]},get wide(){return wide},
     get zoom(){return zoom},get yaw(){return yaw},get pitch(){return pitch},
     orbit(dx,dy){yaw+=dx;pitch=T.MathUtils.clamp(pitch+dy,-1.03,1.13)},

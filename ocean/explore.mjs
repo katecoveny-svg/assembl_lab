@@ -1,18 +1,28 @@
-import {createReef} from './reef-scene.mjs?v=2'
+import {createReef} from './reef-scene.mjs?v=3'
+import {reefLens} from './lens.mjs?v=3'
 import {species} from './fish.mjs?v=1'
 import {fieldTest} from './modes.mjs?v=1'
 import {harbour} from './harbour.mjs?v=fish1'
 
-export function explore(T,params){
+export async function explore(T,params){
   const $=id=>document.getElementById(id)
   const canvas=$('c'),panel=$('settings'),guide=$('guidebook')
   const compact=matchMedia('(pointer:coarse), (max-width:760px)').matches
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-  let renderer,rig
+  let renderer,rig,lens
   try{
     if(T){
       renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:true})
       rig=createReef(T,compact)
+      lens=reefLens(T,renderer,rig,compact)
+      const loader=new T.TextureLoader()
+      const surface=async(path,set)=>{
+        const texture=await loader.loadAsync(new URL(path,import.meta.url).href)
+        texture.flipY=false
+        texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
+        set(texture)
+      }
+      await Promise.allSettled([surface('scales.webp',rig.setScales),surface('reef-bed.webp',rig.setSubstrate)])
     }
   }catch(error){console.warn('Using the still guide',error)}
   // Keep species selection, notes and quiz usable without a GPU or CDN.
@@ -23,7 +33,7 @@ export function explore(T,params){
       choose(id){
         this.wide=id===null
         this.selected=this.members[id??0]
-        $('still').src=(this.wide?'school':species[id].id)+'.svg'
+        $('still').src=(this.wide?'school':species[id].id)+'.svg?v=3'
         $('still').alt=this.wide?'Three species on the simulated reef':species[id].name+' on the simulated reef'
       }
     }
@@ -37,7 +47,7 @@ export function explore(T,params){
   if(!still)rig.scale(value('zoom',1,.6,2.5))
   let dirty=true,playing=params.has('play')?params.get('play')!=='0':!reduced
   let flow=value('flow',1,.45,1.9),rate=[.35,.65,1].includes(+params.get('rate'))?+params.get('rate'):1
-  let game=null,feedback=''
+  let game=null,feedback='',aperture=value('aperture',1,0,1.65)
   function redraw(){dirty=true}
   function closeEditor(){
     panel.hidden=guide.hidden=true
@@ -63,6 +73,8 @@ export function explore(T,params){
     <h2>Reef options</h2>
     <label for="flow">Current <output id="flowLabel"></output></label>
     <input id="flow" type="range" min=".45" max="1.9" step=".05">
+    <label for="aperture">Background softness <output id="lensLabel"></output></label>
+    <input type="range" id="aperture" step=".05" min="0" max="1.65">
     <label for="rate">Swimming speed <select id="rate">
       <option value="0.35">Slow motion</option><option value="0.65">Gentle</option>
       <option value="1">Normal</option></select></label>
@@ -71,6 +83,13 @@ export function explore(T,params){
   panel.insertAdjacentHTML('beforeend',`<p>Drag or use arrow keys to turn. Pinch, scroll or use + and − to zoom. R resets the camera. Space pauses. Choose 1–3 for a species or 0 for the whole reef.</p>
     <p>Fish and currents are simulated. Sharing saves the species, camera and settings. Individual fish positions will vary.</p>
     <a href="/architecture/yacht/?hero=1">Go to Yacht Studio ↗</a>`)
+  $('aperture').value=aperture
+  $('aperture').oninput=()=>{
+    aperture=+$('aperture').value
+    $('lensLabel').textContent=aperture?aperture.toFixed(2)+'×':'Off'
+    redraw()
+  }
+  $('aperture').oninput()
   $('flow').value=flow
   $('flow').oninput=()=>{
     flow=+$('flow').value
@@ -85,7 +104,7 @@ export function explore(T,params){
   $('hideGuide').onclick=()=>{closeEditor();$('learn').focus()}
   $('learn').onclick=()=>toggle('guidebook','learn')
   $('inspect').onclick=()=>{
-    closeAll();rig.reset();rig.orbit(.28,.06);rig.scale(1.47);redraw();canvas.focus()
+    closeAll();rig.reset();rig.orbit(-.58,.064);rig.scale(1.28);redraw();canvas.focus()
   }
   $('expand').hidden=!document.fullscreenEnabled
   $('expand').onclick=async()=>{
@@ -99,7 +118,7 @@ export function explore(T,params){
   $('share').onclick=async()=>{
     const url=new URL(location.pathname,location.origin)
     const yaw=Math.atan2(Math.sin(rig.yaw),Math.cos(rig.yaw))
-    const settings={mode:'reef',fish:rig.wide?'all':species[rig.selected.type].id,flow,rate,play:+playing,
+    const settings={mode:'reef',fish:rig.wide?'all':species[rig.selected.type].id,flow,rate,aperture,play:+playing,
       yaw:yaw.toFixed(3),pitch:rig.pitch.toFixed(3),zoom:rig.zoom.toFixed(3)}
     if(coast.timestamp())settings.coast=coast.timestamp()
     url.search=new URLSearchParams(settings)
@@ -272,7 +291,7 @@ export function explore(T,params){
   function render(dt,snap){
     rig.advance(playing?dt*rate:0,flow,coast.scene())
     rig.look(aspect,dt,snap||reduced)
-    renderer.render(rig.scene,rig.camera)
+    lens.draw(aperture)
     dirty=false
   }
   function tick(now){
