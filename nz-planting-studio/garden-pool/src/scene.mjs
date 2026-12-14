@@ -1,13 +1,14 @@
-import {outdoors} from '../../../shared/garden/coast.mjs'
+import {loadFinishes,dress,eased,batchTrim} from './craft.mjs?v=studio5'
+import {outdoors} from '../../../shared/garden/coast.mjs?v=studio5'
 import {groundShade} from './roots.mjs'
-import {poolCoping,poolLinerWalls} from './edge.mjs'
+import {poolCoping,poolLinerWalls} from './edge.mjs?v=studio5'
 import {floorHeight} from './clearance.mjs'
-import {pavilion} from './pavilion.mjs'
-import {terrain} from './terrain.mjs'
+import {pavilion} from './pavilion.mjs?v=studio5'
+import {terrain} from './terrain.mjs?v=studio5'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
-import {daylight,material,poolSurface,glazing,cacheMirror} from '../../../shared/garden/surface.mjs?v=pool4'
-import {nursery} from './specimens.mjs?v=wind-1'
+import {daylight,material,poolSurface,glazing,cacheMirror} from '../../../shared/garden/surface.mjs?v=studio5'
+import {nursery} from './specimens.mjs?v=studio5'
 import {outline,species} from './model.mjs'
 
 export function garden(canvas) {
@@ -45,15 +46,27 @@ export function garden(canvas) {
   scene.add(group)
   const finishes=new Map()
   function finish(color,wood=false){
-    if(!finishes.has(color)) finishes.set(color,material(color,wood))
-    return finishes.get(color)
+    const kind=wood===true?'timber':wood
+    const key=color+'-'+kind
+    if(!finishes.has(key)){
+      const m=material(color,kind==='timber')
+      if(kind)dress(m,kind)
+      finishes.set(key,m)
+    }
+    return finishes.get(key)
   }
   let design,water,pane,dirty=true,ready=false,current='Garden'
+  function field(name,portrait){
+    if(name==='Plan')return portrait?94:62
+    if(name==='Border')return portrait?54:38
+    if(name==='Terrace')return portrait?61:45
+    return portrait?63:56
+  }
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight
     renderer.setSize(w,h,false)
     camera.aspect=w/h
-    camera.fov=current==='Plan'?(w<h?94:62):current==='Border'?(w<h?54:38):w<h?63:56
+    camera.fov=field(current,w<h)
     camera.updateProjectionMatrix()
     dirty=true
   }
@@ -64,17 +77,25 @@ export function garden(canvas) {
     const narrow=camera.aspect<1
     const {x,z,width:w,length:l,shape,shelf}=design??{x:0,z:0,width:3.4,length:7}
     const lip=shape==='Oval'||!shelf?l*.24:l*.5-shelf
+    const centre=design?.house>=7?1.775:0
+    const deck=design?.deck??2.9,back=-5+deck-1.08
+    const sunbeds=deck>=2.5
     const views={
+      Terrace:sunbeds?[centre+1.84,1.09,back+1.99]:[.66,1.58,-3.42+deck],
       Garden:narrow?[4.35,1.68,3.17]:[4.6,1.52,3.0],
       Pool:[x+l*(shape==='L'?.095:.39),.67,z+w*.29],Shallows:[x-lip+1.27,1.16,z+w*.183],Plan:[0,18,.01],Deck:[3.84,1.58,-2.15],Border:[3.97,1.08,2.72]
     }
     camera.position.set(...views[name])
-    camera.fov=name==='Plan'?(narrow?94:62):name==='Border'?(narrow?54:38):narrow?63:56
+    camera.fov=field(name,narrow)
     camera.updateProjectionMatrix()
     controls.target.set(name==='Garden'?-.65:0,name==='Garden'?.63:.35,name==='Garden'?-.76:0)
     if(name==='Pool')controls.target.set(x-l*.15,.056,z-w*.09)
     if(name==='Shallows')controls.target.set(x-lip,-.23,z-w*.04)
     if(name==='Border')controls.target.set(1,.47,2.12)
+    if(name==='Terrace'){
+      if(sunbeds)controls.target.set(centre-.23,.57,back-.30)
+      else controls.target.set(-.39,1.13,-5.43)
+    }
     controls.update()
     dirty=true
   }
@@ -88,7 +109,7 @@ export function garden(canvas) {
     return mesh
   }
   function box(x,y,z,w,h,d,mat){
-    return add(new T.BoxGeometry(w,h,d),mat,x,y,z)
+    return add(eased(w,h,d,mat,x,y,z),mat,x,y,z)
   }
   function flat(shape,mat,x,y,z){
     const mesh=add(new T.ShapeGeometry(shape),mat,x,y,z)
@@ -98,7 +119,9 @@ export function garden(canvas) {
   const shade={value:null}
   function rebuild(s){
     const moved=design&&['x','z','width','length','shape','shelf'].some(k=>s[k]!==design[k])
+    const layout=design&&(s.deck!==design.deck||s.house!==design.house)
     design=s
+    if(layout&&current==='Terrace')view(current)
     if(moved&&['Shallows','Pool'].includes(current))view(current)
     water?.dispose()
     pane?.dispose()
@@ -112,7 +135,7 @@ export function garden(canvas) {
     const shape=new T.Shape(coords)
     const ground=new T.Shape([[-35,-35],[35,-35],[35,35],[-35,35]].map(v=>new T.Vector2(...v)))
     ground.holes.push(new T.Path(coords.map(v=>v.clone().add(new T.Vector2(s.x,-s.z)))))
-    const lawn=finish('#65813b')
+    const lawn=finish('#78834f')
     shade.value?.dispose()
     shade.value=groundShade(s.items,s.age)
     lawn.onBeforeCompile=shader=>{
@@ -128,7 +151,7 @@ export function garden(canvas) {
       `)
     }
     flat(ground,lawn,0,0,0)
-    const stone=finish(s.stone==='Limestone'?'#dfdfd7':'#989895')
+    const stone=finish(s.stone==='Limestone'?'#d7cdb7':'#656761')
     const liner=finish(({Porcelain:'#f2f1db',Basalt:'#365361',Cobalt:'#407ad1'})[s.lining]??'#50bac7')
     flat(shape,liner,s.x,-s.depth-.055,s.z)
     const walls=poolLinerWalls(s,ring,liner)
@@ -137,6 +160,7 @@ export function garden(canvas) {
     add(rim.geometry,rim.material,s.x,0,s.z)
     if(s.shape!=='Oval'&&s.shelf) box(s.x+(s.shelf-s.length)/2,-.37,s.z,s.shelf,.07,s.width,liner)
     water=poolSurface(new T.ShapeGeometry(shape),s)
+    if(s.deck>=2.5)water.material.uniforms.awning.value.set(-5+s.deck-1.08+.42,s.house>=7?1.775:0,1)
     water.rotation.x=-Math.PI/2
     water.position.set(s.x,-.055,s.z)
     group.add(water)
@@ -177,6 +201,7 @@ export function garden(canvas) {
     scene.environmentIntensity=dusk?.07:late?.29:.38
     water.material.uniforms.sunward.value.copy(sun.position).normalize()
     if(s.lining==='Lagoon')water.material.uniforms.lining.value.setHex(late?0x568677:0x68bcb4)
+    batchTrim(group)
     renderer.shadowMap.needsUpdate=true
     dirty=true
   }
@@ -228,7 +253,7 @@ export function garden(canvas) {
   }
   async function start(s){
     await new Promise(resolve=>setTimeout(resolve,0))
-    await plants.prepare(s)
+    await Promise.all([plants.prepare(s),loadFinishes()])
     rebuild(s)
     await renderer.compileAsync(scene,camera)
     ready=true

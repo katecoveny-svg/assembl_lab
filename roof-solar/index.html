@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
-<link rel="stylesheet" href="./style.css?v=dp1">
+<link rel="stylesheet" href="./style.css?v=module2">
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
 <script>{const q=new URLSearchParams(location.search),c=document.documentElement.classList;c.add('js');if(q.get('view')==='plate')c.add('roof-plate');if(q.has('clean'))c.add('clean');if(!q.has('lat')&&(q.get('hero')==='1'||q.get('study')==='pavilion'||q.has('studyHour'))&&q.get('view')!=='plate'){c.add('poster-on');const l=document.createElement('link');l.rel='preload';l.as='image';l.href=matchMedia('(max-width: 760px)').matches?'media/still-tall.webp':'media/still-wide.webp';document.head.append(l)}}</script>
 <link rel="stylesheet" href="./src/site.css">
@@ -91,7 +91,7 @@
     </div>
 
     <div class="sunbar glass" id="twinControls" role="group" aria-label="Study controls" hidden>
-      <div class="views" role="group" aria-label="Camera"><button type="button" id="houseView" class="seg">Home &amp; garden</button><button type="button" id="roofView" class="seg">Roof detail</button><button type="button" id="siteView" class="seg">Both roofs</button></div>
+      <div class="views" role="group" aria-label="Camera"><button type="button" id="houseView" class="seg">Home &amp; garden</button><button type="button" id="roofView" class="seg">Roof detail</button><button type="button" id="moduleView" class="seg">Module</button><button type="button" id="siteView" class="seg">Both roofs</button></div>
       <label class="sl"><span class="mono">Sun <output id="studySunTime"></output></span><input id="studySun" type="range" min="8" max="20" step="1" value="14"></label>
       <details class="opts">
         <summary>Options</summary>
@@ -146,7 +146,7 @@
     </div>
   </section>
 </main>
-<script type="module" src="./app.mjs?v=site1"></script>
+<script type="module" src="./app.mjs?v=module2"></script>
 <script type="module" src="../shared/design/clip.mjs"></script>
 </body>
 </html>

@@ -1,26 +1,23 @@
-import {terrace} from './terrace.mjs'
+import {terrace,upholstery} from './terrace.mjs?v=studio5'
+import {plank,dress} from './craft.mjs?v=studio5'
 import * as T from 'three'
 
 
-// A deep eave, sliding glass, open lounge, two low sun beds and a timber screen.
+// Deep eave, sliding glass, open lounge and sunbeds.
 export function pavilion(s,{box,add,finish}){
-  const wood=finish(s.finish==='Silvered timber'?'#f7f9f5':'#3b4549',true)
-  const oak=finish('#c4c6c2',true),dark=finish('#fcfcf6'),linen=finish('#fff7e6')
-  const chalk=finish('#f0f3f2'),iron=finish('#ecf1ef')
+  const wood=finish(s.finish==='Silvered timber'?'#beb3a1':'#323333',true)
+  const oak=finish('#ab845c',true),dark=finish('#333934'),linen=finish('#e6dccc','linen')
+  const chalk=finish('#d9d4bf','limestone'),iron=finish('#50504c'),plaster=finish('#f3efdf','plaster')
   const {height:h,house:w,span:d}=s
   const n=Math.ceil(s.deck/.128)
+  box(0,.031,-5+s.deck/2,w-.012,.052,s.deck-.025,dark)
   // Soft, local contact shade beneath the daybeds and along the planter.
   for(let i=0;i<n;i++){
-    const board=finish(["#b9bdba","#c5c9c7","#cdcfca","#b4b9b8","#c2c5c0"][i%5],true)
-    const g=box(0,.045,-5+(i+.5)*s.deck/n,w,.09,s.deck/n-.004,board)
-
-    const cover=new T.BoxGeometry(w,.09,s.deck/n-.004,128,1,1)
-    g.geometry.dispose()
-    g.geometry=cover
-    const colours=[],p=cover.attributes.position
+    const board=finish(["#bba88a","#beae96","#bdac94","#b6a58f","#b29d84"][i%5],true)
+    const centreZ=-5+(i+.5)*s.deck/n
     const centres=s.deck<2.5?[]:s.house>=7?[-1.775,1.775]:[0]
-    for(let k=0;k<p.count;k++){
-      const x=p.getX(k),z=g.position.z+p.getZ(k)
+    const cover=plank(w,s.deck/n-.004,.039,(x,dzLocal)=>{
+      const z=centreZ+dzLocal
       const dz=z+5-s.deck+1.08
       let gain=1-.37*Math.exp(-((z+4.52)**2)*20)
       for(const cx of centres){
@@ -28,37 +25,84 @@ export function pavilion(s,{box,add,finish}){
         gain*=1-.54*Math.exp(-((dx/.49)**4+(dz/1.04)**6))
         gain*=1-.36*Math.exp(-((x-cx)**2+(dz-.42)**2)*8)
       }
-      colours.push(gain,gain,gain)
-    }
+      return gain
+    },i)
     board.vertexColors=true
-    cover.setAttribute('color',new T.Float32BufferAttribute(colours,3))
+    add(cover,board,0,.09,centreZ)
   }
   box(0,.04,-5-d/2,w,.09,d,oak)
   box(0,h/2,-5-d,w,h,.12,wood)
   for(const sign of [-1,1])box(sign*w/2,h/2,-5-d/2,.11,h,d,wood)
-  box(0,h+.16,-5-d/2,w+1.64,.24,d+2.34,dark)
+  box(0,h+.16,-5-d/2,w+1.64,.24,d+2.34,plaster)
   box(0,h+.31,-5-d/2,w+1.7,.055,d+2.39,iron)
   box(0,h,-5-d/2,w+1.62,.09,d+2.3,wood)
-  for(let i=0;i<9;i++)box(0,h-.055,-5.1+i*.15,w+1.59,.043,.023,oak)
+  box(0,h+.061,-3.823,w+1.64,.032,.025,dark)
+  box(0,h-.047,-4.54,w+1.59,.018,1.38,dark)
+  for(let i=0;i<18;i++)box(0,h-.063,-5.11+i*.071,w+1.59,.026,.062,oak)
+  for(let i=0;i<=3;i++)box(0,.098,-4.998+i*.018,w,.019,.011,iron)
   for(let i=0;i<=8;i++){
     const x=w*(i/8-.5)
     box(x,h/2,-4.94,.046,h,.078,dark)
     if(i<8){
       box(x+w/16,.11,-4.93,w/8,.025,.08,dark)
+      box(x+.025,h*.5,-4.928,.011,h,.075,iron)
+      if(i===2||i===6){
+        for(const y of [.84,1.22])box(x,y,-4.855,.021,.024,.091,iron)
+        box(x,1.03,-4.812,.025,.42,.022,iron)
+      }
     }
   }
+  // Full-height linen returns. Stagger the hem and vary the fullness
+  // down each panel so highlights roll along the folds.
+  const voile=dress(new T.MeshStandardMaterial({color:0xddd3bc,side:T.DoubleSide,vertexColors:true}),'linen')
+  for(const side of [-1,1]){
+    const g=new T.PlaneGeometry(1,1,94,28)
+    const {position:p,uv}=g.attributes,colors=[]
+    for(let i=0;i<p.count;i++){
+      const u=uv.getX(i),v=uv.getY(i)
+      const phase=u*39.4+.38*Math.sin(15*u+v*2.7)+.29*Math.sin(23*u)*(1-v)
+      const shade=.79+.16*Math.sin(phase)+.055*Math.cos(phase*2)
+      colors.push(shade,shade,shade)
+      const drape=.077*Math.sin(phase)+.022*Math.cos(phase*2)+.021*Math.cos(7*u+.6*v)
+      const y=.11+v*(h-.18)+.019*(1-v)**5*Math.cos(phase)
+      p.setXYZ(i,side*(w*.5-.13-u*w*.091*(1+.23*(1-v)**2)),y,-5.23+drape)
+      uv.setXY(i,u*w*.6,y/.245)
+    }
+    g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    g.computeVertexNormals()
+    add(g,voile,0,0,0)
+  }
   const left=-w*.17
-  box(left,.36,-5-d*.59,w*.32,.46,.94,linen)
-  box(left,.74,-5-d*.59-.4,w*.32,.63,.22,chalk)
-  for(let i=0;i<4;i++)box(left+(i-1.5)*.48,.8,-5-d*.59-.22,.44,.42,.16,i%2?oak:linen).rotation.z=.15-i*.08
-  box(left,.32,-5-d*.22,1.25,.11,.62,oak)
-  box(left,.16,-5-d*.22,.78,.28,.34,dark)
+  const sofaWidth=w*.32
+  box(left,.19,-5-d*.59,sofaWidth,.16,.89,oak)
+  box(left,.232,-5-d*.59,sofaWidth+.02,.077,.90,dark)
+  const moss=finish('#75816c','linen'),dune=finish('#b58360','linen')
+  for(let i=0;i<3;i++){
+    const x=left+(i-1)*sofaWidth/3
+    upholstery(add,linen,linen,x,.378,-5-d*.59,sofaWidth/3-.006,.22,.93,0,.033)
+    upholstery(add,linen,linen,x,.672,-5-d*.59-.36,sofaWidth/3-.008,.204,.63,1.35,.036)
+    const scatter=[moss,dune,linen][i]
+    upholstery(add,scatter,scatter,x,.667,-5-d*.59-.135,Math.min(.45,sofaWidth/3-.012),.166,.442,1.26+.09*Math.sin(i*11),.05)
+  }
+  box(left,.324,-5-d*.22,1.22,.062,.57,chalk)
+  box(left,.183,-5-d*.22,.697,.224,.31,oak)
   box(.135*w,.56,-4.98-d*.75,w*.23,1,.85,wood)
   box(.135*w,1.08,-4.98-d*.75,w*.24,.065,.88,chalk)
+  const fronts=Math.ceil(.23*w/.48)
+  for(let i=0;i<fronts;i++){
+    const width=.23*w/fronts
+    const x=.02*w+width*(i+.5)
+    for(const y of [.369,.813])box(x,y,-4.543-d*.75,width-.008,.408,.022,oak)
+    box(x,.966,-4.52-d*.75,width*.39,.016,.023,dark)
+  }
   for(let i=0;i<3;i++){
     const x=w*(.06+.075*i)
-    box(x,(h+1.7)/2,-5-d*.74,.014,h-1.7,.014,dark)
-    add(new T.SphereGeometry(.155,28,16),new T.MeshBasicMaterial({color:0xffe6ac}),x,1.75,-5-d*.74)
+    box(x,(h+1.878)/2,-5-d*.74,.014,h-1.878,.014,dark)
+    add(new T.CylinderGeometry(.065,.058,.036,20),iron,x,h-.054,-5-d*.74)
+    const z=-5-d*.74
+    add(new T.CylinderGeometry(.041,.049,.082,24),iron,x,1.867,z)
+    add(new T.CylinderGeometry(.053,.191,.114,40,1,true),oak,x,1.783,z)
+    add(new T.SphereGeometry(.088,22,16),new T.MeshStandardMaterial({color:0xffefcd,roughness:.38,emissive:0xffbd6b,emissiveIntensity:s.light==='Dusk'?1.7:.17}),x,1.735,z)
   }
   terrace(s,{add,box,finish})
 }

@@ -23,11 +23,18 @@ export function terraceLight(s,summer,{renderer,scene,sky,sun,ambient}){
   }
   const day=s.time==='Daylight',gold=s.time==='Golden hour'
   if(!summer){
-    scene.environment=d.map
-    scene.environmentRotation.y=0
-    ambient.color.copy(d.hemi);ambient.groundColor.copy(d.ground)
-    renderer.toneMappingExposure=1
-    sun.shadow.radius=1.65;sun.shadow.normalBias=.005
+    // Reuse the local HDR across the house variants. The key remains
+    // directional, with noticeably cooler skylight and warm floor bounce.
+    scene.environment=panorama??d.map
+    scene.environmentRotation.y=day?1.14:-.98
+    if(panorama)scene.environmentIntensity=day?1.06:gold?.83:.31
+    ambient.color.set(day?0xe2efff:gold?0xc7d8ee:0x8fa5d1)
+    ambient.groundColor.set(day?0xc3ae94:gold?0xca9e79:0x735953)
+    if(panorama)ambient.intensity*=.77
+    renderer.toneMapping=T.ACESFilmicToneMapping
+    renderer.toneMappingExposure=day?(s.type==='Waiheke Tent House'?.92:.94):gold?1:1.06
+    sun.shadow.radius=day?2.15:2.65
+    sun.shadow.normalBias=.004
     return
   }
   // Three prefilters an equirectangular scene environment to CubeUV PMREM.
@@ -52,7 +59,7 @@ export function terraceLight(s,summer,{renderer,scene,sky,sun,ambient}){
   sky.material.onBeforeCompile=shader=>{
     grade(shader)
     shader.fragmentShader=shader.fragmentShader.replace('#include <colorspace_fragment>',
-      'gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722))),.53);\n#include <colorspace_fragment>')
+      'gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722))),.19);\n#include <colorspace_fragment>')
   }
 }
 

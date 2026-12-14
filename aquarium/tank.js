@@ -935,51 +935,51 @@ function buildHardscape(scene) {
 // =========================================================================
 // 8. COMPETITION AMANO BOTANICAL FLORA (5 LAYERED 3D SPECIES, ZERO FLAT QUADS)
 // =========================================================================
-function buildAquaticFlora(scene) {
+// Merge multiple BufferGeometries keeping strictly 3 attributes (position, normal, uv)
+// for Apple Metal WGSL <= 5 vertex buffer compatibility.
+function mergeGeos(geos) {
+  let totalVerts = 0;
+  let totalIdx = 0;
+  for (const g of geos) {
+    totalVerts += g.attributes.position.count;
+    totalIdx += g.index ? g.index.count : g.attributes.position.count;
+  }
+  const pos = new Float32Array(totalVerts * 3);
+  const norm = new Float32Array(totalVerts * 3);
+  const uvs = new Float32Array(totalVerts * 2);
+  const idx = new Uint32Array(totalIdx);
+
+  let vOff = 0, iOff = 0;
+  for (const g of geos) {
+    const p = g.attributes.position;
+    const n = g.attributes.normal;
+    const u = g.attributes.uv;
+    const count = p.count;
+    pos.set(p.array, vOff * 3);
+    norm.set(n.array, vOff * 3);
+    uvs.set(u.array, vOff * 2);
+    if (g.index) {
+      const gi = g.index.array;
+      for (let k = 0; k < gi.length; k++) idx[iOff + k] = gi[k] + vOff;
+      iOff += gi.length;
+    } else {
+      for (let k = 0; k < count; k++) idx[iOff + k] = vOff + k;
+      iOff += count;
+    }
+    vOff += count;
+    g.dispose();
+  }
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  merged.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
+  merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  merged.setIndex(new THREE.BufferAttribute(idx, 1));
+  return merged;
+}
+
+function buildAquaticFlora(scene, mobile = false) {
   const rand = mulberry32(99120);
   const dummy = new THREE.Object3D();
-
-  // Merge multiple BufferGeometries keeping strictly 3 attributes (position, normal, uv)
-  // for Apple Metal WGSL <= 5 vertex buffer compatibility.
-  function mergeGeos(geos) {
-    let totalVerts = 0;
-    let totalIdx = 0;
-    for (const g of geos) {
-      totalVerts += g.attributes.position.count;
-      totalIdx += g.index ? g.index.count : g.attributes.position.count;
-    }
-    const pos = new Float32Array(totalVerts * 3);
-    const norm = new Float32Array(totalVerts * 3);
-    const uvs = new Float32Array(totalVerts * 2);
-    const idx = new Uint32Array(totalIdx);
-
-    let vOff = 0, iOff = 0;
-    for (const g of geos) {
-      const p = g.attributes.position;
-      const n = g.attributes.normal;
-      const u = g.attributes.uv;
-      const count = p.count;
-      pos.set(p.array, vOff * 3);
-      norm.set(n.array, vOff * 3);
-      uvs.set(u.array, vOff * 2);
-      if (g.index) {
-        const gi = g.index.array;
-        for (let k = 0; k < gi.length; k++) idx[iOff + k] = gi[k] + vOff;
-        iOff += gi.length;
-      } else {
-        for (let k = 0; k < count; k++) idx[iOff + k] = vOff + k;
-        iOff += count;
-      }
-      vOff += count;
-      g.dispose();
-    }
-    const merged = new THREE.BufferGeometry();
-    merged.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    merged.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
-    merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-    merged.setIndex(new THREE.BufferAttribute(idx, 1));
-    return merged;
-  }
 
   // Sculpted 3D arched, V-folded/cupped botanical leaf (anchored at origin, grows along +Z)
   // uv.y encodes normalized stem height when stamped onto a sprig (or leaf length if standalone)
@@ -1439,12 +1439,12 @@ function buildAquaticFlora(scene) {
   // -----------------------------------------------------------------------
   function buildMonteCarloCushionGeo() {
     const parts = [];
-    const leafCount = 12;
+    const leafCount = mobile ? 9 : 12;
     for (let i = 0; i < leafCount; i++) {
       const ang = (i / leafCount) * Math.PI * 2 + (i % 3) * 0.3;
       const rad = (i < 4 ? 0.003 : 0.0085) + (i % 2) * 0.004;
       const y = 0.004 + (i < 4 ? 0.005 : 0.002) + (i % 3) * 0.0018;
-      const leaf = createCurved3DLeaf(0.0085, 0.0048, 0.0022, 0.0012, 3, 'round');
+      const leaf = createCurved3DLeaf(0.0085, 0.0048, 0.0022, 0.0012, mobile ? 2 : 3, 'round');
       const m = new THREE.Matrix4()
         .makeTranslation(Math.cos(ang) * rad, y, Math.sin(ang) * rad)
         .multiply(new THREE.Matrix4().makeRotationY(ang))
@@ -1469,7 +1469,7 @@ function buildAquaticFlora(scene) {
   })();
   mcMat.emissiveNode = makeSubsurfaceEmissive(vec3(0.20, 0.45, 0.10), 0.18)();
 
-  const mcCount = 1650;
+  const mcCount = mobile ? 1280 : 1650;
   const mcInst = new THREE.InstancedMesh(mcGeo, mcMat, mcCount);
   for (let i = 0; i < mcCount; i++) {
     const x = -0.57 + rand() * 1.14;
@@ -1478,6 +1478,7 @@ function buildAquaticFlora(scene) {
     dummy.position.set(x, y, z);
     dummy.rotation.set((rand() - 0.5) * 0.24, rand() * Math.PI * 2, (rand() - 0.5) * 0.24);
     dummy.scale.set(0.85 + rand() * 0.65, 0.75 + rand() * 0.55, 0.85 + rand() * 0.65);
+    if (mobile) dummy.scale.multiplyScalar(1.13);
     dummy.updateMatrix();
     mcInst.setMatrixAt(i, dummy.matrix);
   }
@@ -1532,7 +1533,7 @@ function buildAquaticFlora(scene) {
   })();
   grassMat.emissiveNode = makeSubsurfaceEmissive(vec3(0.20, 0.44, 0.11), 0.16)();
 
-  const grassCount = 2650;
+  const grassCount = mobile ? 2080 : 2650;
   const grassInst = new THREE.InstancedMesh(grassGeo, grassMat, grassCount);
   // Group tufts tightly around Seiryu stone bases + feathering into the Monte Carlo carpet
   const tuftCenters = [
@@ -1892,27 +1893,22 @@ function buildFishSystem(scene) {
 
     const { bodyMat, tailMat, finMat } = getSpeciesResources(speciesId, halfLen);
 
+    // Batch only within a fish and material. Eye profiles and fin vertices stay intact.
+    const fins = mergeGeos([dorsalGeo,analGeo,pecGeoL,pecGeoR]);
+    const eyeX = cfg.hw * (cfg.prof === 'tetra' ? .61 : .72);
+    const eyeY = cfg.hh * .22, eyeZ = halfLen * .68;
+    const irises = mergeGeos([-1,1].map(side =>
+      corneaGeo.clone().scale(.53,1,1).translate(side*eyeX,eyeY,eyeZ)));
+    const pupils = mergeGeos([-1,1].map(side =>
+      pupilGeo.clone().scale(.34,1,1).translate(side*(eyeX+.00084),eyeY,eyeZ+.00024)));
+
     for (let i = 0; i < cfg.count; i++) {
       const root = new THREE.Group();
       root.add(new THREE.Mesh(bodyGeo, bodyMat));
       root.add(new THREE.Mesh(tailGeo, tailMat));
-      root.add(new THREE.Mesh(dorsalGeo, finMat));
-      root.add(new THREE.Mesh(analGeo, finMat));
-      root.add(new THREE.Mesh(pecGeoL, finMat));
-      root.add(new THREE.Mesh(pecGeoR, finMat));
-
-      [-1, 1].forEach((side) => {
-        const eyeX = side * cfg.hw * (cfg.prof === 'tetra' ? 0.61 : 0.72);
-        const eyeY = cfg.hh * 0.22;
-        const eyeZ = halfLen * 0.68;
-        const iris = new THREE.Mesh(corneaGeo, irisMat);
-        iris.position.set(eyeX, eyeY, eyeZ);
-        const pupil = new THREE.Mesh(pupilGeo, pupilMat);
-        iris.scale.x = .53;
-        pupil.scale.x = .34;
-        pupil.position.set(eyeX + side * 0.00084, eyeY, eyeZ + 0.00024);
-        root.add(iris, pupil);
-      });
+      root.add(new THREE.Mesh(fins, finMat));
+      root.add(new THREE.Mesh(irises, irisMat));
+      root.add(new THREE.Mesh(pupils, pupilMat));
 
       root.scale.setScalar(0.88 + rand() * 0.24);
       const pos = new THREE.Vector3(

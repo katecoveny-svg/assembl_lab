@@ -93,6 +93,12 @@ export function reflectionProgram(m,body){
 const basinGLSL=`
   uniform vec2 centre,halfSize;
   uniform float shelf,shapeKind,poolLights;
+  uniform vec3 awning;
+  float tileHash(vec2 uv){
+    vec3 p=fract(vec3(uv.xyx)*vec3(.123,.105,.117));
+    p+=dot(p,p.yzx+33.3);
+    return fract((p.x+p.y)*p.z);
+  }
   float rayBox(vec3 start,vec3 ray,vec3 hi) {
     vec3 t=(hi-start)/ray;
     return min(t.x,min(t.y,t.z));
@@ -134,6 +140,14 @@ const basinGLSL=`
     if(shapeKind==1.)edgeDistance=(1.-length(entry/halfSize))*min(halfSize.x,halfSize.y);
     if(shapeKind==2.)edgeDistance=min(edgeDistance,max(.3*halfSize.x-entry.x,-entry.y));
     float light=smoothstep(-.04,.08,edgeDistance)*daylightFactor*(1.-.84*rain);
+    if(awning.z>.0){
+      // Continue the underwater ray above the surface into the parasol plane.
+      vec2 air=centre+entry+2.5*sunward.xz/max(.1,sunward.y);
+      vec2 delta=vec2(abs(air.x)-awning.y,air.y-awning.x);
+      float radius=length(delta);
+      float spread=.08-.09*q.y;
+      light*=.24+.76*smoothstep(1.45-spread,1.45+spread,radius);
+    }
     vec2 p=entry*3.28;
     p+=.16*sin(p.yx*3.15+time)+.11*sin(p*4.7+p.yx*4.-time);
     p+=.046*sin(p.yx*8.+1.5*time);
@@ -145,15 +159,24 @@ const basinGLSL=`
     vec2 clearance=halfSize-abs(q.xz);
     float edge=min(clearance.x,clearance.y);
     float bounce=wall?smoothstep(.0,.22,depth+q.y):smoothstep(0.,.25,edge);
-    float shade=1.-.29*(1.-bounce);
+    if(shapeKind==1.&&!wall)bounce=smoothstep(0.,.21,(1.-length(q.xz/halfSize))*min(halfSize.x,halfSize.y));
+    float shade=.59+.41*bounce;
+    if(wall)shade*=.71+.29*smoothstep(.0,.17,-q.y);
+    if(shelf>0.&&shapeKind!=1.&&q.y<-.29&&!wall)shade*=.59+.41*smoothstep(.0,.18,q.x-shelf+halfSize.x);
     vec2 grout=abs(fract(uv/pitch)-.5);
-    float line=smoothstep(.463,.5,max(grout.x,grout.y));
+    float seam=(.5-max(grout.x,grout.y))*pitch;
+    float px=length(fwidth(uv))*.38;
+    float line=1.-smoothstep(.0013-px,.002+px,seam);
+    float bevel=exp(-abs(seam-.0027)*464.);
     vec2 cell=floor(uv/pitch);
-    float variation=fract(sin(dot(cell,vec2(43.7,17.3)))*418.52)-.5;
+    float variation=tileHash(cell)-.5;
     float detail=1.-smoothstep(.15,.6,length(fwidth(uv))/pitch);
-    vec3 tile=lining*(wall?.9:1.)*(1.+variation*.14*detail);
-    tile*=1.-line*.19*(1.-smoothstep(.006,.032,length(fwidth(uv))));
-    if(wall&&q.y>-.086)tile*=vec3(.16,.62,.73);
+    vec3 tile=lining*(wall?.89:1.)*(1.+variation*.26*detail);
+    tile*=1.+vec3(.18,.004,-.10)*(tileHash(cell+19.)-.5)*detail;
+    tile*=1.+(.23*light*bevel-.37*line)*detail;
+    tile*=1.-.13*grain*grain*detail;
+    if(wall&&q.y>-.086)tile*=vec3(.31,.64,.71);
+    tile+=vec3(.15,.17,.15)*light*exp(-abs(q.y+.017+.009*waves.x)*96.);
     tile*=shade*(.55+.42*light+.04*band);
     tile+=grain*.082*(1.-smoothstep(.001,.006,length(fwidth(uv))))*tile;
     tile+=.088*exp(-abs(q.y+.09)*55.)*light;
@@ -173,8 +196,8 @@ const basinGLSL=`
       float scatter=.82+.18*sin(12.*q.x+8.*q.z+5.*waves.x+time);
       tile=tile*.27+poolLights*(vec3(.20,.82,1.)*softPool*(1.3+.58*scatter)+ring*vec3(3.,4.,4.));
     }
-    vec3 through=exp(-t*vec3(2.8,.49,.33));
-    return mix(vec3(.003,.254,.345)*(.54+.46*daylightFactor)*(1.-.39*rain),tile,through);
+    vec3 through=exp(-t*vec3(1.48,.485,.34));
+    return mix(vec3(.015,.192,.232)*(.45+.55*daylightFactor)*(1.-.39*rain),tile,through);
   }
 `
 export function poolSurface(geometry,state){
@@ -189,6 +212,7 @@ export function poolSurface(geometry,state){
   m.uniforms.poolLights={value:0}
   m.uniforms.sunward={value:new T.Vector3(-.88,.46,-.23).normalize()}
   m.uniforms.depth={value:depth}
+  m.uniforms.awning={value:new T.Vector3(0,0,0)}
   m.uniforms.lining={value:new T.Color(({Lagoon:0xa3fefb,Porcelain:0xf2f1db,Basalt:0x365361,Cobalt:0x407ad1})[state.lining]??0xa3fefb)}
   m.uniforms.pitch={value:state.lining==='Porcelain'?.3:.055}
   m.uniforms.centre={value:new T.Vector2(x,z)}
@@ -232,10 +256,21 @@ export function poolSurface(geometry,state){
         float d=length(v)-age*.48;
         waves+=rain*v*sin(d*95.)*exp(-14.*abs(d))*(1.-age)*6.;
       }
+      // Long cross swell transports shorter wind ripples. Fade capillary
+      // highlights before their wavelength falls below a pixel.
+      vec2 crest=vec2(.866,.5);
+      float phase=dot(p,crest)*7.9+time*1.37;
+      float gust=.56+.44*sin(phase+sin(4.*p.y-1.6*time));
+      waves+=.29*crest*cos(phase)+.13*vec2(-crest.y,crest.x)*sin(dot(p,vec2(-8.,4.))-time);
+      float attenuation=1.-smoothstep(.005,.027,length(fwidth(p)));
+      waves+=gust*attenuation*.128*sin(158.*p.yx+8.*waves+4.1*time);
       vec3 eye=normalize(cameraPosition-world);
-      float fresnel=.033+.94*pow(1.-clamp(eye.y+.064*waves.x,0.,1.),3.6);
-      vec3 reflected=texture2D(tDiffuse,vUv.xy/vUv.w+waves*vec2(.011,.038)).rgb;
-      float spark=pow(max(0.,dot(reflect(-eye,normalize(vec3(waves.x*.19,1.,waves.y*.21))),sunward)),260.);
+      vec3 N=normalize(vec3(waves.x*.074,1.,waves.y*.071));
+      float fresnel=.024+.976*pow(1.-clamp(dot(N,eye),0.,1.),4.65);
+      vec2 reflectedUV=clamp(vUv.xy/vUv.w+waves*vec2(.014,.033),.001,.999);
+      vec3 reflected=texture2D(tDiffuse,reflectedUV).rgb;
+      float sunDisc=max(0.,dot(reflect(-eye,N),sunward));
+      float spark=.18*pow(sunDisc,66.)+1.45*pow(sunDisc,1070.);
       vec3 tint=submerged(eye,waves);
       vec4 base=vec4(mix(tint,reflected,fresnel)+.65*spark*daylightFactor*(1.-rain),.983);
     `)

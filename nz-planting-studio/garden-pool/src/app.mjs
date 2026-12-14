@@ -248,14 +248,15 @@ async function launch(usePlan){
     document.querySelector('footer').textContent='Concept · 2D planting plan'
     canvas.setAttribute('aria-label','Garden plan. Arrow keys move the planting point. Enter paints.')
   }else{
-    const {garden}=await import('./scene.mjs?v=pool4')
+    const {garden}=await import('./scene.mjs?v=studio5')
     scene=garden(canvas)
   }
   const views=['Garden','Pool','Plan','Deck']
-  if(!usePlan)views.splice(2,0,'Shallows','Border')
+  if(!usePlan)views.splice(2,0,'Shallows','Terrace','Border')
   const requested=flatURL.searchParams.get('view')?.toLowerCase()
   const opening=usePlan?'Plan':views.find(v=>v.toLowerCase()===requested)||'Garden'
   if(!usePlan&&['Pool','Shallows'].includes(opening))active='Pool'
+  if(!usePlan&&opening==='Terrace')active='House'
   await scene.start(state)
   if(!usePlan){scene.view(opening);refreshStudy=study()}
   el('still').remove()

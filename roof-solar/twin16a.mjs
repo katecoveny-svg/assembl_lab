@@ -1,3 +1,4 @@
+import {panelPart,laminate} from './module-detail.mjs';
 import { applyStudyFinish } from './study-finish.mjs';
 // Mount the existing published design-study viewer, not a second model. Roof positions are
 // raycast onto the real corrugated sheets before the removable overlay is added.
@@ -75,42 +76,6 @@ function extractTwinThree(app, roof, win) {
     MeshPhysicalMaterial,
     hasPhysical,
   };
-}
-
-function makePanelBoxGeo(T, w, h, d) {
-  const hx = w / 2, hy = h / 2, hz = d / 2;
-  const faces = [
-    // +Y top (panel cell UV mapped across XZ)
-    { n: [0, 1, 0], v: [[-hx, hy, -hz], [-hx, hy, hz], [hx, hy, hz], [hx, hy, -hz]], uv: [[0, 1], [0, 0], [1, 0], [1, 1]] },
-    // -Y bottom
-    { n: [0, -1, 0], v: [[-hx, -hy, hz], [-hx, -hy, -hz], [hx, -hy, -hz], [hx, -hy, hz]], uv: [[0, 1], [0, 0], [1, 0], [1, 1]] },
-    // +X right
-    { n: [1, 0, 0], v: [[hx, hy, hz], [hx, -hy, hz], [hx, -hy, -hz], [hx, hy, -hz]], uv: [[0, 1], [0, 0], [1, 0], [1, 1]] },
-    // -X left
-    { n: [-1, 0, 0], v: [[-hx, hy, -hz], [-hx, -hy, -hz], [-hx, -hy, hz], [-hx, hy, hz]], uv: [[0, 1], [0, 0], [1, 0], [1, 1]] },
-    // +Z front
-    { n: [0, 0, 1], v: [[-hx, hy, hz], [-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz]], uv: [[0, 1], [0, 0], [1, 0], [1, 1]] },
-    // -Z back
-    { n: [0, 0, -1], v: [[hx, hy, -hz], [hx, -hy, -hz], [-hx, -hy, -hz], [-hx, hy, -hz]], uv: [[0, 1], [0, 0], [1, 0], [1, 1]] },
-  ];
-  const pos = new Float32Array(36 * 3);
-  const nrm = new Float32Array(36 * 3);
-  const uvs = new Float32Array(36 * 2);
-  let p = 0, u = 0;
-  for (const f of faces) {
-    for (const idx of [0, 1, 2, 0, 2, 3]) {
-      const vt = f.v[idx], tc = f.uv[idx];
-      pos[p] = vt[0]; pos[p + 1] = vt[1]; pos[p + 2] = vt[2];
-      nrm[p] = f.n[0]; nrm[p + 1] = f.n[1]; nrm[p + 2] = f.n[2];
-      uvs[u] = tc[0]; uvs[u + 1] = tc[1];
-      p += 3; u += 2;
-    }
-  }
-  const geo = new T.BufferGeometry();
-  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('normal', new T.Float32BufferAttribute(nrm, 3));
-  geo.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
-  return geo;
 }
 
 function buildWorldTriangles(T, mesh) {
@@ -221,6 +186,7 @@ export async function mountTwin16a(host, active, frameShift = () => 0) {
     ink.fillStyle = 'rgba(166,181,184,.12)';
     for (let f = 3; f < rh - 2; f += 4) ink.fillRect(x + 2, y + f, rw - 4, .6);
   }
+  const coating=laminate(T,face);
   const map = new T.CanvasTexture(face);
   map.colorSpace = 'srgb';
   map.anisotropy = 8;
@@ -247,20 +213,20 @@ export async function mountTwin16a(host, active, frameShift = () => 0) {
   const frameMat = new T.MeshPhysicalMaterial({ color: 0x737f87, metalness: .81, roughness: .24, envMap: skyMap });
   const cellsMat = new T.MeshPhysicalMaterial(
     T.hasPhysical
-      ? { map, color: 0xc8d7dc, envMap: skyMap, envMapIntensity: .71, metalness: .13, roughness: .23, clearcoat: .97, clearcoatRoughness: .11 }
-      : { map, color: 0xc8d7dc, envMap: skyMap, envMapIntensity: .71, metalness: .13, roughness: .14 }
+      ? { map, roughnessMap: coating, color: 0xc8d7dc, envMap: skyMap, envMapIntensity: .71, metalness: .13, roughness: .23, clearcoat: .97, clearcoatRoughnessMap: coating, clearcoatRoughness: .14 }
+      : { map, roughnessMap: coating, color: 0xc8d7dc, envMap: skyMap, envMapIntensity: .71, metalness: .13, roughness: .14 }
   );
   const footMat = new T.MeshStandardMaterial({ color: 0x353b3d, metalness: .26, roughness: .61 });
 
   const WB = 1.72, LB = 1.13;
-  const chassis = makePanelBoxGeo(T, WB, .034, LB);
-  const glass = makePanelBoxGeo(T, WB - .032, .009, LB - .032);
+  const chassis = panelPart(T, WB, .034, LB);
+  const glass = panelPart(T, WB - .032, .009, LB - .032);
   // Four narrow lips sit proud of the glass, so the frame catches the
   // modelled sunlight at oblique angles. The module footprint stays put.
-  const longLip = makePanelBoxGeo(T, WB, .009, .014);
-  const shortLip = makePanelBoxGeo(T, .014, .009, LB-.028);
-  const mountingRail = makePanelBoxGeo(T, WB * .96, .043, .042);
-  const clip = makePanelBoxGeo(T, .047, .018, .045);
+  const longLip = panelPart(T, WB, .009, .014);
+  const shortLip = panelPart(T, .014, .009, LB-.028);
+  const mountingRail = panelPart(T, WB * .96, .043, .042);
+  const clip = panelPart(T, .047, .018, .045, true);
 
   const units = {};
   const systems = [];
@@ -335,11 +301,18 @@ export async function mountTwin16a(host, active, frameShift = () => 0) {
   d.addEventListener('pointerdown', () => travel++, { capture: true });
   d.addEventListener('wheel', () => travel++, { capture: true, passive: true });
 
+  const endModule=roofPoints.children[roofPoints.children.length-1];
+  const initialMin=a.controls.minDistance;
   function reset(view = 'detail', ms = 1900) {
     const aspect = host.clientWidth / Math.max(1, host.clientHeight);
     const overview = view === 'overview', house = view === 'home';
-    const target = overview ? look : house ? close.clone().add(new T.Vector3(-.28, -1.1, -.8)) : close;
+    const target = overview ? look : house ? close.clone().add(new T.Vector3(-.28, -1.1, -.8)) : close.clone();
     const offset = overview ? eyeOffset : house ? new T.Vector3(.55, 7.4, -12.8) : new T.Vector3(3.65, 1.94, -4.9);
+    if(view==='module'){
+      target.copy(endModule.position).add(new T.Vector3(.33,.02,.13).applyQuaternion(endModule.quaternion));
+      offset.set(.86,.74,1.18).applyQuaternion(endModule.quaternion);
+    }
+    if(Number.isFinite(initialMin))a.controls.minDistance=view==='module'?Math.min(initialMin,.45):initialMin;
     // Photographic depth only for the ground-oriented shot. The survey overview
     // stays clear, with its original surroundings and subject extents visible.
     a.scene.fog = house ? haze : priorFog;

@@ -5,7 +5,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-import { busCabin, ferryCabin, ferryWeatherDeck, ferryHulls } from './passenger-cabins.js?v=7a88e0b11d';
+import { busCabin, trainCabin, ferryCabin, ferryWeatherDeck, ferryHulls } from './passenger-cabins.js?v=harbour3';
 
 export { STATUS_COLOURS, statusColour } from './status.js';
 
@@ -154,15 +154,26 @@ function emuNoseShell() { // aerodynamic 4-station lofted cab nosecone pointing 
   return nonIdx;
 }
 
-export function trainGeometry() { // a three-car articulated electric multiple unit, ~76 m
+export function trainGeometry(detail=false,panes=[]) { // a three-car articulated electric multiple unit, ~76 m
   const P = [];
   for (let k = 0; k < 3; k++) {
     const z = (k - 1) * 24.2;
-    P.push(part(rbox(2.84, 3.42, 22.8, 0.28), '#e4e6e3', { at: [0, 2.08, z], rough: 0.30 }));
-    P.push(part(box(2.85, 0.96, 21.0), '#152028', { at: [0, 2.52, z], rough: 0.06 })); // recessed passenger glazing strip
-    P.push(part(box(2.865, 0.06, 21.2), '#2b343a', { at: [0, 2.03, z], rough: 0.44 })); // lower sill
+    if(detail){
+      P.push(part(rbox(2.84,.76,22.8,.14),'#c5cacc',{at:[0,.75,z],rough:.38}));
+      for(const side of [-1,1]){
+        P.push(part(box(.084,.932,22.8),'#d5d9d6',{at:[side*1.378,1.56,z],rough:.32}));
+      }
+      P.push(part(rbox(2.84,.82,22.8,.21),'#e3e4df',{at:[0,3.38,z],rough:.37}));
+      trainCabin(P,panes,part,z);
+    }else{
+      P.push(part(rbox(2.84, 3.42, 22.8, 0.28), '#e4e6e3', { at: [0, 2.08, z], rough: 0.30 }));
+      P.push(part(box(2.85, 0.96, 21.0), '#152028', { at: [0, 2.52, z], rough: 0.06 }));
+    }
+    for(const side of [-1,1]){
+      P.push(part(box(.085, .06, 21.2), '#2b343a', { at: [side*1.39, 2.03, z], rough: .44 }));
+      P.push(part(box(.085, .22, 22.2), '#c3c7cc', { at: [side*1.3925, 1.62, z], band: 1, rough: .3 }));
+    }
     P.push(part(box(2.865, 0.06, 21.2), '#2b343a', { at: [0, 3.01, z], rough: 0.44 })); // upper cant-rail
-    P.push(part(box(2.87, 0.22, 22.2), '#c3c7cc', { at: [0, 1.62, z], band: 1, rough: 0.3 })); // status band
     P.push(part(box(2.58, 0.52, 21.8), '#383e42', { at: [0, 0.62, z], rough: 0.68 })); // traction underframe skirt
     for (const side of [-1, 1]) {
       for (let wz = -8.8; wz <= 8.8; wz += 2.2) { // window mullions
@@ -369,7 +380,7 @@ export function createFleet(scene, { max = { bus: 3200, train: 160, ferry: 80 } 
   function closeVehicle(mode) {
     if(closeMeshes.has(mode))return closeMeshes.get(mode);
     const panes=[];
-    const geometry=mode==='bus' ? busGeometry(true,panes) : ferryGeometry(true,panes);
+    const geometry=mode==='bus' ? busGeometry(true,panes) : mode==='train' ? trainGeometry(true,panes) : ferryGeometry(true,panes);
     const body=new T.InstancedMesh(geometry,mat,1);
     body.instanceColor=new T.InstancedBufferAttribute(new Float32Array(3),3);
     body.castShadow=body.receiveShadow=true; body.frustumCulled=false;
@@ -378,12 +389,12 @@ export function createFleet(scene, { max = { bus: 3200, train: 160, ferry: 80 } 
     const windows=mergeGeometries(panes),position=windows.attributes.position;
     const tint=new Float32Array(position.count*3),dark=new T.Color('#203138'),light=new T.Color('#557582'),colour=new T.Color();
     for(let i=0;i<position.count;i++){
-      const y=position.getY(i),low=mode==='bus'?1.32:y>5?5.52:3.1;
+      const y=position.getY(i),low=mode==='bus'?1.32:mode==='train'?2.04:y>5?5.52:3.1;
       colour.copy(dark).lerp(light,T.MathUtils.clamp((y-low)/1.5,0,1)).toArray(tint,i*3);
     }
     windows.setAttribute('color',new T.Float32BufferAttribute(tint,3));
-    const glazing=new T.MeshStandardMaterial({vertexColors:true,roughness:.12,metalness:.28,
-      envMapIntensity:1.35,transparent:true,opacity:.56,depthWrite:false,side:T.DoubleSide,forceSinglePass:true});
+    const glazing=new T.MeshPhysicalMaterial({vertexColors:true,roughness:.135,metalness:.08,
+      clearcoat:.82,clearcoatRoughness:.086,ior:1.48,envMapIntensity:1.35,transparent:true,opacity:.49,depthWrite:false,side:T.DoubleSide,forceSinglePass:true});
     const glass=new T.Mesh(windows,glazing);
     glass.name='fleet_'+mode+'_glazing';
     scene.add(body,glass);
@@ -398,7 +409,7 @@ export function createFleet(scene, { max = { bus: 3200, train: 160, ferry: 80 } 
       let featuredMode=null;
       const n = { bus: 0, train: 0, ferry: 0 };
       for (const v of list) {
-        const high=(v.mode==='bus' || v.mode==='ferry') && v.id===selectedId && cameraDistance<210;
+        const high=(v.mode==='bus' || v.mode==='ferry' || v.mode==='train') && v.id===selectedId && cameraDistance<210;
         const close=high ? closeVehicle(v.mode) : null;
         const m=close?.body || meshes[v.mode];
         if(!m || (!high && n[v.mode]>=m.instanceMatrix.count))continue;

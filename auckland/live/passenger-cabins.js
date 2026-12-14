@@ -1,6 +1,7 @@
 // Human-scale fittings for the single selected vehicle. The AT feed identifies the service,
 // not the exact hull, livery or interior. All geometry here is original and representative.
 import * as T from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 function panel(a,b,c,d) {
   const g=new T.BufferGeometry();
@@ -27,10 +28,25 @@ function fittings(parts,part) {
     parts.push(part(g,colour,{at:start.lerp(end,.5).toArray(),rough:.38}));
   }
   function seats(x,y,z,width,cloth) {
-    block(x,y+.25,z,width*.65,.43,.24,'#394247');
-    block(x,y+.49,z,width,.12,.47,cloth,.83);
-    block(x,y+.78,z+.22,width,.55,.10,cloth,.83,.15);
-    block(x,y+1.04,z+.26,width*.83,.048,.065,'#566265',.54);
+    // Split bench, shaped seat pan, pitched back and a separate grab rail.
+    // Only the selected vehicle gets this geometry, batched with its body.
+    block(x,y+.23,z,width*.49,.45,.16,'#3e484a');
+    const count=width>.72?2:1;
+    for(let i=0;i<count;i++){
+      const span=width/count, cx=x+(i-(count-1)/2)*span;
+      const pan=new RoundedBoxGeometry(span-.012,.125,.48,1,.047);
+      const back=new RoundedBoxGeometry(span-.018,.57,.11,1,.048);
+      const position=back.attributes.position;
+      for(let j=0;j<position.count;j++){
+        const u=position.getX(j)/span,v=position.getY(j)/.57;
+        position.setX(j,position.getX(j)*(1.-.26*Math.max(0,v)));
+        position.setZ(j,position.getZ(j)-.14*u*u+.127*v);
+      }
+      back.computeVertexNormals();
+      parts.push(part(pan,cloth,{at:[cx,y+.49,z],rough:.82}));
+      parts.push(part(back,cloth,{at:[cx,y+.79,z+.21],rough:.87}));
+    }
+    rod([x-width*.41,y+1.079,z+.26],[x+width*.41,y+1.079,z+.26],.023,'#626c69');
   }
   return {block,rod,seats};
 }
@@ -69,6 +85,28 @@ export function busCabin(parts, panes, part) {
   rod([.65,1.55,-5.36],[.65,1.73,-5.26],.055,'#252e30');
   const steering=new T.TorusGeometry(.19,.018,6,18);steering.rotateX(-.77);
   parts.push(part(steering,'#30393b',{at:[.65,1.74,-5.24],rough:.58}));
+}
+
+export function trainCabin(parts,panes,part,centre){
+  const {seats,rod,block}=fittings(parts,part);
+  for(const side of [-1,1]){
+    const x=side*1.417,front=centre-10.5,back=centre+10.5;
+    panes.push(panel([x,2.04,front],[x,3.0,front],[x,3.0,back],[x,2.04,back]));
+    for(const offset of [-8.59,-4.78,-3.44,-2.10,2.10,3.44,4.78,8.59]){
+      seats(side*.87,1.14,centre+offset,.84,'#455965');
+    }
+    rod([side*.95,2.89,front],[side*.95,2.89,back],.022,'#acb3b0');
+    for(const door of [-6.4,0,6.4]){
+      rod([side*.93,1.11,centre+door+.92],[side*.93,2.91,centre+door+.92],.021,'#af9561');
+      for(const sash of [-.335,.335]){
+        const z=centre+door+sash;
+        block(side*1.445,1.9,z,.022,1.91,.569,'#a9b1b1',.42);
+        block(side*1.46,2.39,z,.017,.77,.46,'#20313a',.073);
+      }
+    }
+  }
+  for(const end of [-10.98,10.98])block(0,2.26,centre+end,2.78,1.67,.56,'#929b9b');
+  block(0,1.118,centre,2.65,.063,21.55,'#465050',.74);
 }
 
 export function ferryCabin(parts,panes,part,lower,upper) {
@@ -113,8 +151,23 @@ export function ferryWeatherDeck(parts,part) {
       for(const dz of [-.28,.28])block(x,7.09,z+dz,.61,.16,.10,'#68736e');
     }
   }
-  const ring=new T.TorusGeometry(.30,.083,8,22);ring.rotateY(Math.PI/2);
-  for(const side of [-1,1])parts.push(part(ring.clone(),'#c35830',{at:[side*4.22,5.70,7.55],rough:.65}));
+  const ring=new T.TorusGeometry(.30,.083,8,30);ring.rotateY(Math.PI/2);
+  for(const side of [-1,1]){
+    const at=[side*4.22,5.7,7.55];
+    parts.push(part(ring.clone(),'#b85532',{at,rough:.65}));
+    for(let index=0;index<4;index++){
+      const tape=new T.TorusGeometry(.30,.086,8,4,.32);
+      tape.rotateZ(index*Math.PI/2-.16);tape.rotateY(Math.PI/2);
+      parts.push(part(tape,'#e1ded3',{at,rough:.42}));
+    }
+    for(const z of [4.05,12.13]){
+      block(side*3.58,5.05,z,.41,.049,.31,'#576362');
+      rod([side*3.58,5.07,z-.12],[side*3.58,5.17,z-.12],.044);
+      rod([side*3.58,5.07,z+.12],[side*3.58,5.17,z+.12],.044);
+      rod([side*3.58,5.17,z-.21],[side*3.58,5.17,z+.21],.043);
+    }
+  }
+  for(let z=3.9;z<12.65;z+=.64)block(-.56,5.023,z,7.29,.007,.015,'#4e605d',.84);
 }
 
 // Plated demi-hulls: each station carries the keel, hard chine, rubbing strake and sheer.

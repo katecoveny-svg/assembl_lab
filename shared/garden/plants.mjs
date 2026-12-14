@@ -7,11 +7,13 @@ const C=n=>new T.Color(n)
 
 // Each specimen is one indexed mesh. Leaves, flower racemes and branches
 // share vertex colours, never camera-facing planes or cutout textures.
-export function plant(kind,seed,age,month) {
+export function plant(kind,seed,age,month,detailed=false) {
   const rand=random(Math.imul(seed+137,74149))
   const xyz=[],rgb=[],index=[],woody=[]
+  const ribs=detailed&&['Harakeke','Tī kōuka'].includes(kind)?[]:null
   function vertex(p,color,light=1){
     woody.push(0)
+    if(ribs)ribs.push(0,0,0)
     xyz.push(p.x,p.y,p.z)
     rgb.push(color.r*light,color.g*light,color.b*light)
     return xyz.length/3-1
@@ -183,6 +185,34 @@ export function plant(kind,seed,age,month) {
     crown(axis,1.8,.2,spreading)
     crown(axis,4.8,.3,spreading)
   }
+  // Paper-thin folded bracts surround a pale tube. Break up the
+  // repeated spiral pattern by varying each bract and drooping the tip.
+  function blossom(tip,base,scale){
+    const pick=Math.floor(rand()*5)
+    const paper=C([0xa74557,0xc45467,0x902b4e,0xcb756d,0x8e3653][pick])
+    for(let petal=0;petal<3;petal++){
+      const angle=base+2.094*petal+rand()*.28
+      const l=scale*(.76+.48*rand()),w=l*(.38+rand()*.1)
+      const cross=radial(angle+PI*.5,rand()-.5,1)
+      const lean=.16+rand()*1.01
+      const root=vertex(tip,paper,.48)
+      let prev
+      for(let step=0;step<3;step++){
+        const t=[.26,.55,.82][step],span=w*[.79,1,.51][step]
+        const q=tip.clone().add(radial(angle,l*t*(lean+.61*(1-t)),l*t))
+        const edge=vertex(q.clone().addScaledVector(cross,-span),paper,.54+.4*t)
+        vertex(q.clone().add(V(0,.29*span,0)),paper,.94+.34*t)
+        vertex(q.clone().addScaledVector(cross,span),paper,.77+.39*t)
+        if(!step)index.push(root,edge,edge+1,root,edge+1,edge+2)
+        else for(let j=0;j<2;j++)join(prev+j,edge+j,prev+j+1,edge+j+1)
+        prev=edge
+      }
+      const last=vertex(tip.clone().add(radial(angle,l*lean,l)),paper,1.09)
+      index.push(prev,last,prev+1,prev+1,last,prev+2)
+    }
+    const tube=tip.clone().add(radial(base,scale*.71,scale*.15))
+    stem(tip,tube,.0014,.003,C(0xf0dfae),4)
+  }
   function vine(){
     for(let j=0;j<15;j++){
       const a=j*2.4,end=radial(a,.57+.68*rand(),.35+.37*rand())
@@ -192,16 +222,27 @@ export function plant(kind,seed,age,month) {
         const tail=end.clone().add(radial(a,-.39-rand()*.54,.22))
         tail.z+=.26
         stem(end,tail,.006,.002,green,5)
-        for(let b=0;b<37;b++){
-          const q=end.clone().lerp(tail,b/37)
-          leaf(q,b*2.4,.15,.048,.22,C(0x226530))
-          if(bloom)for(let k=0;k<3;k++)leaf(q,b*2.4+k*.48,.088,.043,.4+rand(),C(k===1?0xf41a85:0xba005c))
+        const nodes=detailed?26:37
+        for(let b=0;b<nodes;b++){
+          const q=end.clone().lerp(tail,b/nodes)
+          if(detailed){
+            leaf(q,b*2.4+.6*rand(),.086+.054*rand(),.034,.71*rand()-.3,C(rand()<.5?0x49613d:0x2e4531))
+            if(bloom&&rand()<.58)blossom(q,b*2.4,.044)
+          }else{
+            leaf(q,b*2.4,.15,.048,.22,C(0x226530))
+            if(bloom)for(let k=0;k<3;k++)leaf(q,b*2.4+k*.48,.088,.043,.4+rand(),C(k===1?0xf41a85:0xba005c))
+          }
         }
       }
       for(let k=0;k<12;k++){
         const u=k/12,q=mid.clone().lerp(end,u)
         const tip=q.clone().add(radial(k*2.4,.19*rand()-.065,.28*rand()))
         stem(q,tip,.003,.001,green,3)
+        if(detailed){
+          for(let b=0;b<5;b++)leaf(q.clone().lerp(tip,b*.24),b*2.4+.46*rand(),.075+.045*rand(),.036,.04+.65*rand(),C(rand()<.4?0x4e6745:0x364b2d))
+          if((bloom||month===3||month===11)&&rand()<.77)blossom(tip,k,.046)
+          continue
+        }
         for(let b=0;b<5;b++)leaf(q.clone().lerp(tip,b*.24),b*2.4,.10,.043,.27,C(0x38713b))
         if(bloom||month===3||month===11){
           const pink=C([0xe31073,0xdb0060,0xfc389a,0xba0965][Math.floor(rand()*4)])
@@ -307,9 +348,28 @@ export function plant(kind,seed,age,month) {
           const t=k/9,curve=t*(.2+.96*u)+t*t*u*(ti?1.18:carex?.88:.65)
           const center=origin.clone().add(radial(a,length*t*cos(curve),length*t*sin(curve)))
           const width=(carex?.006:ti?.021:.045)*(1-t**3)
-          const n=vertex(center.clone().addScaledVector(lateral,-width),color,.18+.84*t)
-          vertex(center.clone().addScaledVector(lateral,width),color,.45+t)
-          if(k)join(n-2,n-1,n,n+1)
+          if(ribs){
+            // Fan leaves fold around a longitudinal keel and twist as
+            // they droop. The margin and veins follow the moving leaf.
+            const normal=radial(a,-sin(curve),cos(curve))
+            const twist=.77*sin(4.91*j+2.*t)*t
+            const cross=lateral.clone().multiplyScalar(cos(twist)).addScaledVector(normal,sin(twist))
+            const keel=normal.multiplyScalar(cos(twist)).addScaledVector(lateral,-sin(twist))
+            const n=xyz.length/3
+            for(const side of [-1,0,1]){
+              const position=center.clone().addScaledVector(cross,side*width)
+              if(!side)position.addScaledVector(keel,width*(.5-.35*t))
+              const at=vertex(position,color,(.29+.83*t)*(side?.87+.13*side:1.15))
+              ribs[3*at]=side
+              ribs[3*at+1]=t
+              ribs[3*at+2]=j+1
+            }
+            if(k){join(n-3,n-2,n,n+1);join(n-2,n-1,n+1,n+2)}
+          }else{
+            const n=vertex(center.clone().addScaledVector(lateral,-width),color,.18+.84*t)
+            vertex(center.clone().addScaledVector(lateral,width),color,.45+t)
+            if(k)join(n-2,n-1,n,n+1)
+          }
         }
       }
     }
@@ -330,6 +390,7 @@ export function plant(kind,seed,age,month) {
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
   g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+  if(ribs)g.setAttribute('rib',new T.Float32BufferAttribute(ribs,3))
   g.setAttribute('wood',new T.Float32BufferAttribute(woody,1))
   g.setIndex(index)
   g.computeVertexNormals()

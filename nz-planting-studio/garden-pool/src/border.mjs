@@ -3,7 +3,7 @@
 import * as T from 'three'
 import {random} from '../../../shared/garden/random.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
-import {plant} from '../../../shared/garden/plants.mjs'
+import {plant} from '../../../shared/garden/plants.mjs?v=studio5'
 
 // Unpack the woodland generator once per seed. Store each surface with its
 // local transform, so the nursery can instance it across an editable bed.
@@ -96,13 +96,42 @@ function sedge(seed,wind){
 export function borderStock(type,seed,month,wind){
   if(type==='Mamaku')return mamaku(seed,wind)
   if(type==='Carex testacea')return sedge(seed,wind)
-  const m=plant(type,seed,7,month)
-  if(type==='Bougainvillea'){
-    // Retain the bracts but lower the electric magenta in the backlight.
-    const c=m.geometry.attributes.color
-    for(let i=0;i<c.count;i++)if(c.getX(i)>2*c.getY(i)){
-      c.setXYZ(i,c.getX(i)*.7,c.getY(i)+.018,c.getZ(i)*.47)
+  const folded=type==='Harakeke'||type==='Tī kōuka'
+  const m=plant(type,seed,7,month,true)
+  const original=m.material.onBeforeCompile
+  const baseKey=m.material.customProgramCacheKey()
+  m.material.customProgramCacheKey=()=>baseKey+'-silk-'+folded
+  m.material.onBeforeCompile=function(shader,renderer){
+    original.call(this,shader,renderer)
+    if(folded){
+      shader.vertexShader='attribute vec3 rib; varying vec3 bladeUV;\n'+
+        shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nbladeUV=rib;')
+      shader.fragmentShader='varying vec3 bladeUV;\n'+shader.fragmentShader
     }
+    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      if(isBark<.5){
+        float agePatch=grainB(vec2(localPoint.x+localPoint.z,localPoint.y)*7.);
+        float dull=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dull,dull,dull*.94),.18);
+        diffuseColor.rgb*=mix(vec3(.74,.78,.83),vec3(1.16,1.06,.81),agePatch);
+        roughnessFactor=.47+.32*agePatch;
+      }
+      ${folded?`
+        if(bladeUV.z>.5){
+          float across=bladeUV.x;
+          float patina=grainB(vec2(across*9.+bladeUV.z,bladeUV.y*9.));
+          float fibres=grainB(vec2(across*61.+bladeUV.z,bladeUV.y*4.));
+          float vis=1.-smoothstep(.022,.13,fwidth(across));
+          float margin=smoothstep(.88,.99,abs(across)+patina*.034);
+          float ribLight=1.-smoothstep(.015,.078,abs(across));
+          diffuseColor.rgb*=1.+vis*(.27*(fibres-.5)+.31*ribLight);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.28,.13,.057),.62*margin);
+          float tip=smoothstep(.93,1.06,bladeUV.y+.137*(patina-.5)+.067*sin(bladeUV.z));
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.39,.23,.092),tip);
+        }
+      `:''}
+    `)
   }
   m.geometry.computeBoundingBox()
   const height=Math.max(.1,m.geometry.boundingBox.max.y)

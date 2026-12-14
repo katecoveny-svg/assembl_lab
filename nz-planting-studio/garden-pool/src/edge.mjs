@@ -1,3 +1,4 @@
+import {dress} from './craft.mjs?v=studio5'
 import * as T from 'three'
 
 const COPING=[
@@ -62,7 +63,7 @@ function section(ring,profile,curved,grout){
         // A tiny recess helps the joint read in glancing light without
         // physically breaking the ring or creating shadow leaks.
         vertices.push(x+(rx-x)*t,profile[j][1]-(1-joint)*.002,z+(rz-z)*t)
-        uvs.push(travelled+d,uvCross[j])
+        uvs.push(travelled+d+block*.327,uvCross[j]+block*.573)
         colors.push(value,value,value)
       }
       for(let j=0;j<profile.length-1;j++){
@@ -81,7 +82,7 @@ function section(ring,profile,curved,grout){
 }
 
 export function poolCoping(state,ring,base) {
-  const stone=base.clone()
+  const stone=dress(base.clone(),'limestone')
   stone.vertexColors=true
   stone.roughness=state.stone==='Limestone' ? .86 : .72
   return {geometry:section(ring,COPING,state.shape==='Oval',true),material:stone}

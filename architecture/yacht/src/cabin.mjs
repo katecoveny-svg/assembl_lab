@@ -1,4 +1,5 @@
-import {pilotChair} from './pilot.mjs'
+import {pilotChair,upholstery} from './pilot.mjs?v=5'
+import {surfaceDetail} from './finishes.mjs?v=5'
 import * as T from 'three'
 import {foredeck} from './davit.mjs'
 import {lighting} from './palettes.mjs'
@@ -29,7 +30,9 @@ function swatch(color,stone=false){
   map.needsUpdate=true
   const mat=new T.MeshStandardMaterial({color,map,roughness:stone?.26:.87})
   mat.userData.ownsMap=true
-  return mat
+  mat.bumpMap=map
+  mat.bumpScale=stone?.00018:.00054
+  return surfaceDetail(mat,stone?'stone':'linen')
 }
 
 export function cabin(s,kit){
@@ -41,7 +44,7 @@ export function cabin(s,kit){
   const top=stone[s.top]?swatch(stone[s.top],true):trim
   const metal=new T.MeshStandardMaterial({color:0xe0b67e,metalness:.67,roughness:.24})
   const strip=new T.MeshBasicMaterial({color:0xffc07f})
-  strip.color.multiplyScalar(power*4)
+  strip.color.multiplyScalar(power*1.9)
   const accent=swatch(s.fabric==='Marine'?0xe7cb9d:0x234354)
   const contrast=swatch(s.fabric==='Saddle'?0x79958e:0xb46842)
   const cylinder=(x,y,z,r,h,m,b=r)=>add(new T.CylinderGeometry(r,b,h,40),m,x,y,z)
@@ -144,14 +147,17 @@ export function cabin(s,kit){
   }
   const wheel=new T.Group()
   const sweep={value:0}
-  function chair(z){pilotChair(T,z,kit,linen,metal,strip)}
+  const hide=upholstery(T,cloth.color)
+  const welt=new T.MeshStandardMaterial({color:({Oyster:0x705242,Marine:0x122530,Saddle:0x693a23,Sage:0x374942}[s.fabric]??0x694a31),roughness:.57,side:T.DoubleSide})
+  const thread=new T.MeshStandardMaterial({color:0xd5b98d,roughness:.8,side:T.DoubleSide})
+  function chair(z){pilotChair(T,z,kit,hide,metal,welt,thread)}
   function bridge(){
     // Padded dash brow, welt and brushed metal reveal.
     const brow=Array.from({length:35},(_,i)=>{
       const u=i/17-1
       return [2.115+.142*u**6,2.565-.018*u*u,1.747*u]
     })
-    line(brow,.051,carbon)
+    line(brow,.051,hide)
     line(brow.map(([x,y,z])=>[x-.049,y+.009,z]),.0035,metal)
     // Integrated joystick and illuminated mode selector beside the wheel.
     const x=2.229,z=1.404

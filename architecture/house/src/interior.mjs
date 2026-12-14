@@ -1,7 +1,8 @@
+import {tailored,eased,linenMap} from './tailoring.mjs'
 import {taper} from './platform.mjs'
 import * as T from 'three'
 import {random} from '../../../shared/garden/random.mjs'
-import {warm as warmFill} from './loft.mjs'
+import {warm as warmFill} from './loft.mjs?v=tailor1'
 
 const {PI,sin,cos,abs,pow}=Math
 const textures=new Map()
@@ -27,15 +28,21 @@ function tile(name,paint,repeats=1){
   return t
 }
 
-export function interior(s,{add,box,rod,finish,oak}){
+export function interior(s,{invalidate,add,box,rod,finish,oak}){
   const rng=random(971)
-  const flax=tile('linen',(x,y,r)=>190+30*cos(PI*x/2)*sin(PI*y/2)+24*cos(PI*(x+y)/4)+74*(r-.5),3)
-  const cloth=color=>new T.MeshPhysicalMaterial({color,map:flax,bumpMap:flax,bumpScale:.00019,
+  // Warp/weft floats, unevenly spaced slubs, and a separate linen albedo.
+  const flax=tile('linen',(x,y,r)=>{
+    const u=PI*x/256,v=PI*y/256
+    const warp=cos(128*u+.4*sin(5*v+u)),weft=cos(128*v+.32*cos(2*u+v))
+    const slub=sin(49*v+sin(u*13))*cos(6*u)+cos(u*29)*sin(v*3)
+    return 192+19*warp+17*weft+13*slub+52*(r-.5)
+  })
+  const cloth=color=>new T.MeshPhysicalMaterial({color,map:linenMap(flax,invalidate),bumpMap:flax,bumpScale:.00046,
     sheen:.39,sheenColor:new T.Color(color).lerp(new T.Color(0xfff5e6),.27),sheenRoughness:.81,roughness:.91})
   const fabric=cloth(s.fabric==='Ivory wool'?0xf5ede1:0x92aaa0)
   const bone=cloth(0xfffcf2),ink=cloth(0x33373a),olive=cloth(0x939476)
   // Coastal House lounge cushions: ochre, rust and oat on the ivory sofa, as on the homepage (Kate, 13 Dec 2026: the
-  // charcoal ones looked wrong). Colours only; shapes, weave and placement are unchanged.
+  // charcoal ones looked wrong).
   const ochre=cloth(0xb98a45),rust=cloth(0x9a4a2c),oat=cloth(0xd9ccb2),warm=s.type==='Coastal house'
   const metal=new T.MeshStandardMaterial({color:0xb7986c,metalness:.75,roughness:.28})
   const dark=finish('#242423'),paper=finish('#f4ecdb')
@@ -92,47 +99,23 @@ export function interior(s,{add,box,rod,finish,oak}){
     const spline=new T.SplineCurve(profile.map(p=>new T.Vector2(...p)))
     return add(new T.LatheGeometry(spline.getPoints(56),52),m,x,y,z)
   }
-  // Superellipsoid with a pinched seam and short, tapering compression
-  // folds near the ends. Local Y is the short axis, including loose pillows.
+  const padded=new Map()
   function pad(x,y,z,w,h,d,m,soft=false){
-    const mesh=new T.SphereGeometry(1,64,36)
-    const signed=(n,e)=>abs(n)<1e-7?0:Math.sign(n)*abs(n)**e
-    const exp=soft?.396:.211,phase=rng()*6
-    function surface(a,b){
-      const c=cos(b),t=sin(b)
-      const u=signed(c*cos(a),exp),v=signed(c*sin(a),exp)
-      const fold=sin(32*u+phase+v*2)*sin(12*u+v)+.65*cos(27*v+u*4)
-      const pinch=1-(soft?.064:.025)*Math.exp(-abs(t)*23)
-      const edge=Math.max(abs(u),abs(v))
-      const relief=(soft?.168:.046)*edge**5*fold-.086*(1-edge**2)
-      return [w*.5*u*pinch,h*.5*signed(t,soft?.54:.32)*(1+relief),d*.5*v*pinch]
+    // Orient a vertical bolster across its thinnest dimension without
+    // interfering with any subsequent placement or recline rotations.
+    const vertical=!soft&&h>d
+    const {geo,seam}=tailored(w,vertical?d:h,vertical?h:d,soft,rng()*6)
+    if(vertical){geo.rotateX(PI/2);seam.rotateX(PI/2)}
+    if(!padded.has(m)){
+      const face=m.clone(),welt=m.clone()
+      face.vertexColors=true
+      welt.color.multiplyScalar(.69)
+      padded.set(m,{face,welt})
     }
-    const p=mesh.attributes.position
-    for(let i=0;i<p.count;i++){
-      const a=(1-mesh.attributes.uv.getX(i)*2)*PI,b=(mesh.attributes.uv.getY(i)-.5)*PI
-      const [px,py,pz]=surface(a,b)
-      p.setXYZ(i,px,py,pz)
-      // Reproject after shaping so the yarn doesn't collect in patches
-      // around the corners. Keep the longitudinal seam continuous.
-      const uv=mesh.attributes.uv
-      const around=.5-Math.atan2(pz/d,px/w)/(2*PI)
-      const wrap=around+Math.round(uv.getX(i)-around)
-      uv.setXY(i,wrap,.34*uv.getY(i)+.66*(py/h+.5))
-    }
-    mesh.computeVertexNormals()
-    const o=add(mesh,m,x,y,z)
-    // Carry a soft contact gradient into the bottom and side creases.
-    const colours=[]
-    for(let i=0;i<p.count;i++){
-      const y=p.getY(i)/h+.5
-      const ao=.55+.45*Math.min(1,Math.max(0,y*1.68))
-      colours.push(ao,ao,ao)
-    }
-    mesh.setAttribute('color',new T.Float32BufferAttribute(colours,3))
-    o.material=m.clone()
-    o.material.vertexColors=true
-    const seam=line(Array.from({length:80},(_,i)=>surface(i*PI/40,0)),soft?.0035:.004,m,true)
-    o.add(seam)
+    const {face,welt}=padded.get(m)
+    const o=add(geo,face,x,y,z),cord=new T.Mesh(seam,welt)
+    cord.receiveShadow=true
+    o.add(cord)
     return o
   }
   function pillow(x,y,z,b,h,d,m,tilt,roll){
@@ -143,11 +126,13 @@ export function interior(s,{add,box,rod,finish,oak}){
   }
   function rug(x,z,r){
     const braid=tile('rug',(i,j,u)=>{
-      const a=Math.atan2(j-256,i-256),v=Math.hypot(i-256,j-256)+.31*cos(a*13)
-      return 104+43*cos(v*1.86)+38*cos(a*89+v*1.4)+94*u+(v>233&&v<241||v>218&&v<220?118:0)
-    })
-    const wool=new T.MeshStandardMaterial({color:s.type==='Waiheke Tent House'?0xdfbf93:0x56514a,map:braid,bumpMap:braid,bumpScale:.0016,roughness:.98})
+      const a=PI*i/256,b=PI*j/256
+      return 160+30*cos(64*a+sin(32*b))+22*cos(64*b+sin(32*a))+88*(u-.5)+8*cos(6*a+3*b)
+    },5)
+    const wool=new T.MeshStandardMaterial({color:s.type==='Waiheke Tent House'?0xdfbf93:0x94836c,map:braid,bumpMap:braid,bumpScale:.00072,roughness:.98})
     add(new T.CylinderGeometry(r,r,.014,120),wool,x,.008,z)
+    const edge=new T.MeshStandardMaterial({color:0x73604d,map:flax,roughness:.96})
+    for(const dr of [.004,.013,.043])add(new T.TorusGeometry(r-dr,dr>.03?.002:.004,6,120),edge,x,.013,z).rotation.x=PI/2
     shade(x,0,z,r*2.52,r*2.52)
   }
   function throwBlanket(x,z){
@@ -226,9 +211,14 @@ export function interior(s,{add,box,rod,finish,oak}){
     turn(tx,.34,tz,[[0,0],[radius*.72,0],[radius*.99,.02],[radius,.044],[radius*.97,.055],[radius*.72,.055],[0,.055]],stone)
     for(let i=0;i<2;i++){
       const a=.16-i*.38
-      box(tx-.103,.413+i*.039,tz+.012,.257,.037,.179,i?paper:dark).rotation.y=a
-      box(tx-.103,.433+i*.039,tz+.012,.264,.004,.185,i?olive:ink).rotation.y=a
+      const binding=i?olive:ink,y=.397+i*.039
+      const leaf=eased(add,tx-.103,y+.018,tz+.012,.256,.031,.179,paper,.001)
+      leaf.rotation.y=a
+      for(const h of [0,.035])eased(add,tx-.103,y+h,tz+.012,.264,.004,.185,binding,.0016).rotation.y=a
+      eased(add,tx-.103-.13*cos(a),y+.0175,tz+.012+.13*sin(a),.008,.039,.185,binding).rotation.y=a
     }
+    shade(tx-.103,.395,tz+.012,.47,.355)
+    coffee(tx+.097,.396,tz+.155,1)
     shade(tx+.137,.396,tz-.079,.31,.31)
     turn(tx+.137,.396,tz-.079,[[.038,0],[.061,.006],[.077,.064],[.067,.123],[.028,.165],[.028,.189],[.021,.189],[.019,.146]],dark)
     cuttings(tx+.137,.585,tz-.079,.59,27)
@@ -364,6 +354,16 @@ export function interior(s,{add,box,rod,finish,oak}){
     rod([x,y+.06,z],[x,y+.06,z+.075],.014,metalFinish)
     rod([x,y+.06,z+.07],[x,y+.165,z+.07],.006,metalFinish)
   }
+  // Tapered thrown stoneware, a rolled lip, rounded handle, crema and foot.
+  function coffee(x,y,z,side){
+    const glaze=new T.MeshPhysicalMaterial({color:0xd6c7ae,map:mineral,bumpMap:mineral,bumpScale:.00029,roughness:.38,clearcoat:.32})
+    shade(x,y,z,.205,.205,.58)
+    turn(x,y,z,[[0,.002],[.035,.001],[.062,.003],[.078,.009],[.08,.013],[.069,.012],[.047,.008],[0,.007]],glaze)
+    turn(x,y+.008,z,[[.026,0],[.032,.006],[.043,.031],[.046,.068],[.042,.068],[.039,.043],[.031,.018],[0,.013]],glaze)
+    line([[.043,.065],[.062,.065],[.066,.049],[.057,.034],[.039,.031]].map(([u,v])=>[x+side*u,y+v,z]),.0042,glaze)
+    add(new T.CircleGeometry(.043,44),finish('#593422'),x,y+.067,z).rotation.x=-PI/2
+    add(new T.TorusGeometry(.040,.0014,6,44),finish('#b77b40'),x,y+.067,z).rotation.x=PI/2
+  }
   function bowl(x,y,z){
     shade(x,y,z,.5,.5)
     turn(x,y,z,[[.055,0],[.081,.011],[.157,.058],[.17,.104],[.164,.104],[.145,.066],[.057,.032],[0,.032]],paper)
@@ -462,5 +462,5 @@ export function interior(s,{add,box,rod,finish,oak}){
       add(new T.CircleGeometry(.083,48),metal,x-side*.053,1.956,centre+.221*sign).rotation.y=-side*PI/2
     }
   }
-  return {rug,island,relief,cuttings,planter,consoleUnit,floor,shade,line,turn,pad,pillow,lounge,pendant,tap,bowl,fabric,stone,metal,ink,bone,olive}
+  return {coffee,rug,island,relief,cuttings,planter,consoleUnit,floor,shade,line,turn,pad,pillow,lounge,pendant,tap,bowl,fabric,stone,metal,ink,bone,olive}
 }

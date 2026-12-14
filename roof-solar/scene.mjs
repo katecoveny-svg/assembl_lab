@@ -1,3 +1,4 @@
+import {panelPart,laminate} from './module-detail.mjs';
 // roof-solar · the three.js view: the place as it stands, the roof's planes, panels, the sun and the year's sun paths.
 // One rule: the sums use the measured LiDAR surface (plan.mjs, pv.mjs) and nothing drawn here changes them. The picture is built from the
 // same LINZ data (look.mjs): buildings are LINZ outlines raised from the ground model to roofs read from the surface, trees are grown from
@@ -580,12 +581,16 @@ export class RoofScene {
       x.strokeStyle = "rgba(150,160,178,.22)"; x.lineWidth = 1; for (let f = 1; f < 10; f++) { x.beginPath(); x.moveTo(px + (w * f) / 10, py); x.lineTo(px + (w * f) / 10, py + h); x.stroke(); }
       x.strokeStyle = "rgba(160,170,190,.08)"; for (let f = 0.15; f < 1; f += 0.15) { x.beginPath(); x.moveTo(px, py + h * f); x.lineTo(px + w, py + h * f); x.stroke(); }
     }
+    const coating=laminate(THREE,cv);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-    const face = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.14, metalness: 0.0, clearcoat: 1, clearcoatRoughness: 0.04, specularIntensity: 1, ior: 1.5, envMapIntensity: 1.6 });
+    const face = new THREE.MeshPhysicalMaterial({ map: tex, roughnessMap: coating, roughness: 0.19, metalness: 0.0, clearcoat: 1, clearcoatRoughnessMap: coating, clearcoatRoughness: 0.10, specularIntensity: 1, ior: 1.5, envMapIntensity: 1.6 });
     const glassG = new THREE.PlaneGeometry(W - 2 * F, L - 2 * F); glassG.rotateX(-Math.PI / 2); glassG.translate(0, T / 2 - 0.004, 0);
     // a hollow aluminium frame: four bars with a lip over the glass, and a back
-    const bars = [new THREE.BoxGeometry(W, T, F), new THREE.BoxGeometry(W, T, F), new THREE.BoxGeometry(F, T, L - 2 * F), new THREE.BoxGeometry(F, T, L - 2 * F), new THREE.BoxGeometry(W - 2 * F, 0.004, L - 2 * F)];
+    const bars = [panelPart(THREE, W, T, F), panelPart(THREE, W, T, F), panelPart(THREE, F, T, L - 2 * F), panelPart(THREE, F, T, L - 2 * F), panelPart(THREE, W - 2 * F, 0.004, L - 2 * F)];
     bars[0].translate(0, 0, L / 2 - F / 2); bars[1].translate(0, 0, -L / 2 + F / 2); bars[2].translate(W / 2 - F / 2, 0, 0); bars[3].translate(-W / 2 + F / 2, 0, 0); bars[4].translate(0, -T / 2 + 0.002, 0);
+    for(const side of [-1,1]){
+      bars.push(panelPart(THREE,.036,.007,.044,true).translate(side*(W-F)*.5,T*.5+.0035,side*L*.25));
+    }
     const frameG = mergeGeometries(bars), frame = new THREE.MeshStandardMaterial({ color: 0xb9bec4, roughness: 0.32, metalness: 0.9 });
     this.panelMesh = new THREE.InstancedMesh(glassG, face, n); this.frameMesh = new THREE.InstancedMesh(frameG, frame, n);
     // two rails under each panel, from the roof up to the panel (the stand-off the sums assume)

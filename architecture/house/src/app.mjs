@@ -13,8 +13,8 @@ const parcel=siteView({angle:incomingSite.point?180:0,...incomingSite,onParcel:s
 import {specifyPanel,productLink,pendants,choose} from './products.mjs'
 import {guide} from './journey.mjs?v=deck4'
 import {run} from '../../../shared/design/studio.mjs'
-import {createHouse,views} from './scene.mjs?v=bay1'
-import {lidOptions,louvreOptions,summerFits} from './summer.mjs?v=bay1'
+import {createHouse,views} from './scene.mjs?v=tailor2'
+import {lidOptions,louvreOptions,summerFits} from './summer.mjs?v=tailor1'
 import {mountSummerFallback} from './summer-fallback.mjs'
 import {initial,types,house,measures,presets,tent,coastal,geometry} from './model.mjs'
 
@@ -149,11 +149,12 @@ function opening(){
   if(query.get('study')==='lighting')Object.assign(state,{time:'Dusk',lights:presets.Dinner,cove:.72,uplights:.42})
   return productLink(state,query)
 }
-if(summer){
-  const {warmLight}=await import('./summer-light.mjs')
-  const {loadFruit}=await import('./summer-food.mjs')
-  await Promise.race([Promise.allSettled([warmLight(),loadFruit()]),new Promise(resolve=>setTimeout(resolve,3500))])
-}
+// Begin lighting before drawing the first frame. Limit the delay on
+// uncached connections and use the procedural environment if unavailable.
+const {warmLight}=await import('./summer-light.mjs?v=tailor2')
+const preload=[warmLight()]
+if(summer)preload.push(import('./summer-food.mjs').then(m=>m.loadFruit()))
+await Promise.race([Promise.allSettled(preload),new Promise(resolve=>setTimeout(resolve,summer?3500:900))])
 const rooms=['Doorway','Pool','Shelf','Bloom','Shade','Threshold','Living','Loft','Kitchen','Inside','Outlook']
 await run({guide,credit,initial:opening,draw:createHouse(),panel,views:order,measures,crossfade:true,look:label=>rooms.includes(label),cta:summer?'Configure terrace':'Edit house',tabs:summer?['Summer','House','Finishes','Light','Site','Specify','Costs']:incomingSite.point?['Site','House','Finishes','Specify','Light','Costs']:query.get('study')==='lighting'?['Light','Specify','House','Finishes','Site','Costs']:query.has('pendant')||query.has('mixer')||query.has('board')?['Specify','House','Finishes','Light','Site','Costs']:['House','Finishes','Specify','Light','Site','Costs']})
 

@@ -1,3 +1,4 @@
+import {pedestal} from './pedestal.mjs'
 import {furnish} from './upper-deck.mjs?v=4'
 import * as T from 'three'
 
@@ -20,7 +21,6 @@ export function flybridge(s,{root,add,rod,line,soft,hull,teak,trim,bright,ink,ca
   soft(-2.05,3.617,0,5.887,.027,3.065,carbon,.013)
   soft(-2.05,3.68,0,5.9,.18,3.09,hull,.085)
   soft(-2.05,3.78,0,5.73,.038,2.94,teak)
-  for(let j=-11;j<=11;j++)rod([-4.84,3.799,j*.116],[.77,3.799,j*.116],.0035,ink)
   for(const d of [-1,1]){
     const z=d*1.466
     soft(-2.05,4.02,z,5.76,.49,.092,hull)
@@ -42,10 +42,7 @@ export function flybridge(s,{root,add,rod,line,soft,hull,teak,trim,bright,ink,ca
     post(-4.903,d*.593,3.788,.049,.062,bright)
     // Reuse the lower bridge's curved seats and electronic display textures.
     const c=.543*d
-    post(-.903,c,3.8,.038,.202,bright)
-    post(-.903,c,3.838,.36,.073,bright)
-    ring(-.903,3.976,c,.19,.014,bright)
-    rod([-.903,3.976,c-.19],[-.903,3.976,c+.19],.01,bright)
+    pedestal(T,{root,add,rod,chrome:bright,carbon},-.903,3.799,c,true)
     if(detail)grouped(()=>detail.chair(0),-.903-1.49*.86,4.189-2.153*.86,c,.86)
     else soft(-.903,4.24,c,.67,.19,.65,cloth,.09)
     const a=d*1.029
@@ -67,24 +64,58 @@ export function flybridge(s,{root,add,rod,line,soft,hull,teak,trim,bright,ink,ca
   furnish(s,{root,add,line,soft,trim,ring,post,bright})
   soft(.416,4.182,0,.782,.755,2.84,hull,.087)
   soft(.016,4.238,0,.063,.589,2.638,trim,.027)
-  soft(-.068,4.506,0,.056,.017,2.368,warmLine)
+  // The padded undercut carries a metal edge and a recessed task light.
+  soft(-.033,4.478,0,.115,.091,2.491,carbon,.044)
+  soft(-.079,4.473,0,.027,.019,2.39,bright,.009)
+  soft(-.061,4.444,0,.025,.008,2.335,warmLine,.004)
   soft(.336,4.599,0,.865,.187,2.738,carbon,.086)
+  // A shallow grab rail and louvred return break up the helm fascia.
+  line([[-.013,4.346,-.334],[-.108,4.346,-.381],[-.12,4.342,-.494],
+    [-.12,4.342,-.91],[-.108,4.346,-1.013],[-.013,4.346,-1.06]],.018,bright)
+  for(const a of [-.334,-1.06])rod([-.032,4.346,a],[.014,4.346,a],.039,bright)
+  soft(-.02,4.186,-.686,.037,.165,.685,carbon,.017)
+  for(let j=0;j<5;j++)soft(-.044,4.123+j*.03,-.686,.021,.011,.644,bright,.005).rotation.z=-.24
+  // Two concentric bezels surround each dimmer. Each switch has its own
+  // recessed housing, aperture and narrow illuminated status bar.
+  for(const d of [-1,1]){
+    const a=d*.841
+    rod([-.113,4.601,a],[-.079,4.601,a],.055,bright)
+    rod([-.139,4.601,a],[-.111,4.601,a],.049,ink)
+    rod([-.14,4.62,a],[-.14,4.643,a],.0022,warmLine)
+  }
+  soft(-.096,4.608,-.326,.04,.103,.631,ink,.018)
+  for(let j=0;j<6;j++){
+    const a=-.579+j*.099
+    soft(-.116,4.612,a,.029,.071,.079,carbon,.014).rotation.z=.135
+    soft(-.13,4.63,a,.004,.006,.031,j===3?warmLine:bright,.002)
+  }
   grouped(()=>{instrument(true,-.51);instrument(false,.51)},.215-2.52*.763,4.826-2.741*.763,0,.763)
   soft(.744,4.89,0,.039,.775,2.835,glass,.015).rotation.z=.34
   rod([.613,5.254,-1.413],[.613,5.254,1.413],.018,bright)
   const w=[-.284,4.568,.525]
   const rim=add(new T.TorusGeometry(.202,.023,10,56),carbon,...w)
   rim.rotation.y=Math.PI/2
+  const bead=add(new T.TorusGeometry(.201,.0038,6,56),bright,w[0]-.022,w[1],w[2])
+  bead.rotation.y=Math.PI/2
+  soft(w[0],w[1]+.201,w[2],.05,.054,.019,bright,.009)
+  rod([-.117,w[1],w[2]],[-.066,w[1],w[2]],.098,bright)
+  rod([-.153,w[1],w[2]],[-.116,w[1],w[2]],.085,carbon)
   rod(w,[.036,w[1],w[2]],.052,ink)
   for(let i=0;i<3;i++){
     const a=-Math.PI/2+i*Math.PI*2/3
-    rod(w,[w[0],w[1]+.2*Math.sin(a),w[2]+.2*Math.cos(a)],.014,bright)
+    for(const d of [-1,1]){
+      const spoke=(r,t)=>[w[0]+.027-r*.112,w[1]+r*Math.sin(t),w[2]+r*Math.cos(t)]
+      rod(spoke(.034,a+.4*d),spoke(.201,a+.055*d),.008,bright)
+    }
   }
   rod([-.334,w[1],w[2]],w,.059,bright)
   rod([-.34,w[1],w[2]],[-.334,w[1],w[2]],.043,carbon)
+  soft(.24,4.702,.9,.278,.044,.221,bright,.021)
+  soft(.24,4.726,.9,.261,.017,.202,carbon,.008)
   for(const z of [.861,.942]){
     rod([.258,4.673,z],[.134,4.837,z],.016,bright)
     soft(.13,4.846,z,.114,.062,.074,ink,.031)
+    soft(.13,4.874,z,.083,.011,.051,bright,.005)
   }
   if(s.skyOpen)return
   for(const d of [-1,1]){

@@ -55,7 +55,7 @@ function viewLink(view) {
 }
 document.body.classList.toggle('list-only', listOnly);
 if (!listOnly && !aerial) try {
-  const { createWorld } = await import('./scene.js?v=20261209c');
+  const { createWorld } = await import('./scene.js?v=harbour3');
   S.world = await createWorld(canvas, { phone, capture: qs.has('capture'), timeMs: skyMs });
   window.liveWorld = S.world;
 } catch (e) {

@@ -173,7 +173,7 @@ function linenWeave(){
 // A cloth that lies on a rectangle (x within cx±hw, z from z0 to z1) and
 // falls over the sides and foot around a soft roll, with gentle rumples on
 // top and folds in the hanging edge that gather at the corners.
-function drape({cx=0,hw,z0,z1,top,side,foot,rumple=.005,seed=1,cols=110,rows=100,headRoll=0,loft=.006}){
+export function drape({cx=0,hw,z0,z1,top,side,foot,rumple=.005,seed=1,cols=110,rows=100,headRoll=0,loft=.006}){
   const W=2*(hw+side),L=z1-z0+foot,R=.042
   const g=new T.PlaneGeometry(1,1,cols,rows),p=g.attributes.position,uv=g.attributes.uv
   const shade=new Float32Array(p.count*3)

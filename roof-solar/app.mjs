@@ -1,6 +1,6 @@
 import { siteStudy } from "./src/site-controls.mjs";
 // roof-solar · the page. Choose a place, read it from open data, work out the roof and a year of sun, draw it.
-import { RoofScene, RAMP } from "./scene.mjs?v=site1";
+import { RoofScene, RAMP } from "./scene.mjs?v=module2";
 import { loadSite, askAddress, pickBuilding, inNZ, ADDRESS_CREDIT, OUTLINE_CREDIT } from "./site.mjs";
 import { analyse } from "./plan.mjs";
 import { ASSUME, blocked } from "./pv.mjs";
@@ -139,7 +139,7 @@ async function showSampleStudy(initialHour=null){
   $("#gl").hidden=$("#measuredControls").hidden=true;
   $("#twinControls").hidden=true;
   $("#readout").textContent="";
-  const m=await import('./twin16a.mjs');
+  const m=await import('./twin16a.mjs?v=module2');
   S.twin=await m.mountTwin16a($("#twinView"),()=>run===S.run,frameShift);if(run!==S.run)return;
   const panels=Object.values(S.twin.units).reduce((a,b)=>a+b,0);
   $("#twinControls").hidden=false; $("#showSolar").checked=true;
@@ -154,7 +154,7 @@ async function showSampleStudy(initialHour=null){
   $("#result").innerHTML='<p class="place">Two timber pavilions, north-facing roofs</p><p class="big"><b>'+panels+'</b><span>illustrative panels</span></p><p class="sub">Slide the sun to compare morning and afternoon shade across the two roofs.</p><div class="tags"><span class="rs-chip a">Design study</span><span class="rs-chip">No yield worked out</span></div><details class="priv"><summary class="mono">What this study is</summary><p>Roof shapes and true north follow architectural study drawings and traced survey geometry. Building forms, terrain and plant placements are kept; roof, decking and landscape finishes are illustrative. The study has no verified place in this tool, so no yield or measured shade is worked out. For that, check a New Zealand address, a map point or the public landmark.</p></details>';
   $("#methodBody").innerHTML="<p>Design view only: illustrative panels on the north-facing slope of each roof, on traced survey terrain. The shade you see comes from the geometry shown, not from measured surroundings. Check a New Zealand roof above for the measured method.</p>";
   $("#sourcesBody").innerHTML="<p>Illustrative timber pavilion design study: traced survey terrain and architectural massing. Approximate Auckland-region sun. No address or parcel location is included.</p>";
-  for (const b of ["#houseView","#roofView","#siteView"]) $(b).setAttribute("aria-pressed", String(b==="#houseView"));
+  for (const b of ["#houseView","#roofView","#moduleView","#siteView"]) $(b).setAttribute("aria-pressed", String(b==="#houseView"));
   setLive(true); S.ready=true;document.documentElement.dataset.ready="1";
   if(document.documentElement.classList.contains('roof-plate')){
    if(plateOrigin)parent.postMessage({type:'assembl:plate-ready',hour:Number($('#studySun').value)},plateOrigin);
@@ -162,7 +162,8 @@ async function showSampleStudy(initialHour=null){
  }catch(e){if(run!==S.run)return;$("#twinView").replaceChildren();badge("Could not open the design study");$("#result").innerHTML='<p class="place">Two timber pavilions</p><p class="rs-msg" role="alert">'+esc(e.message)+'</p><p class="rs-msg">Use the address search, the map or the public landmark for a measured estimate.</p>';}
 }
 $("#sampleStudy").addEventListener('click',()=>{if(!S.study||!S.ready)showSampleStudy();});
-const seg=(id)=>{for(const b of ["#houseView","#roofView","#siteView"])$(b).setAttribute("aria-pressed",String(b===id));};
+const seg=(id)=>{for(const b of ["#houseView","#roofView","#moduleView","#siteView"])$(b).setAttribute("aria-pressed",String(b===id));};
+$("#moduleView").addEventListener("click",()=>{seg("#moduleView");S.twin?.reset('module');});
 $("#roofView").addEventListener("click",()=>{seg("#roofView");S.twin?.reset();});
 $("#siteView").addEventListener("click",()=>{seg("#siteView");S.twin?.reset('overview');});
 $("#houseView").addEventListener("click",()=>{seg("#houseView");S.twin?.reset('home');});

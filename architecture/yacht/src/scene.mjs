@@ -1,7 +1,9 @@
-import {flybridge} from './flybridge.mjs?v=4'
+import {anchorage} from './anchorage.mjs'
+import {pedestal} from './pedestal.mjs'
+import {flybridge} from './flybridge.mjs?v=5'
 import {outfit,coatings,hardware,overhead} from './deck.mjs'
 import {fitOut} from './fittings.mjs'
-import {veneer,cabinContact} from './finishes.mjs'
+import {veneer,cabinContact} from './finishes.mjs?v=5'
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {cacheMirror,reflectionProgram} from '../../../shared/garden/surface.mjs'
@@ -14,19 +16,21 @@ export const views=['Exterior','Bow','Stern','Above','Saloon','Helm','Harbour','
 const colours={'Kauri bronze':0x967255,'Deep jade':0x095351,'Pacific pearl':0xd7e3e5,Titanium:0x78868d,Midnight:0x132434,Champagne:0xf6c587,Porcelain:0xf8f6ef,'Harbour blue':0x1c415b,Graphite:0x394451,'Sea mist':0x90b7b3,Ink:0x142336,Silver:0xbec6cc,Copper:0xad6233}
 const vec=p=>new T.Vector3(...p)
 
-function sea(camera,root,wind,light,L,B){
+function sea(camera,root,wind,light,L,B,sunward){
   const size=camera.aspect<1?512:1024
   const sea=new Reflector(new T.PlaneGeometry(1350,1350),{textureWidth:size,textureHeight:size,multisample:0,clipBias:.002})
   sea.rotation.x=-Math.PI/2
   const m=sea.material
   m.uniforms.keel={value:new T.Vector2(L*.48,B*.439)}
   m.uniforms.clock={value:0}
+  m.uniforms.sunward={value:sunward}
   m.uniforms.wind={value:{Calm:.32,Breeze:1,Chop:1.65}[wind]}
   m.uniforms.light={value:light==='Blue hour'?.16:light==='Sunset'?.62:1}
   reflectionProgram(m,`
     uniform float light;
     uniform float clock,wind;
     uniform vec2 keel;
+    uniform vec3 sunward;
     vec2 waterSlope(vec2 p){
       vec2 s=vec2(0.);
       float phase=clock*.83;
@@ -60,8 +64,9 @@ function sea(camera,root,wind,light,L,B){
     float caps=smoothstep(.94,.999,curl)*smoothstep(1.12,1.64,wind)*(1.-smoothstep(15.,50.,dist));
     caps*=smoothstep(.051,.126,waves.x+waves.y);
     vec3 R=reflect(-eye,normal);
-    vec3 sunRay=normalize(vec3(-.38,mix(.16,.43,smoothstep(.63,1.,light)),-.82));
-    float glint=pow(max(0.,dot(R,sunRay)),390.)*smoothstep(.18,.6,light);
+    vec3 sunRay=sunward;
+    float spot=max(0.,dot(R,sunRay));
+    float glint=(pow(spot,186.)*.29+pow(spot,930.)*2.8)*smoothstep(.18,.6,light);
     vec3 sparkle=mix(vec3(1.6,.86,.38),vec3(1.,1.,.94),smoothstep(.65,1.,light));
     float along=clamp(.5+.5*world.x/keel.x,0.,1.);
     float beam=keel.y*(.84+.16*smoothstep(.0,.3,along))*(1.-pow(along,4.2));
@@ -71,6 +76,10 @@ function sea(camera,root,wind,light,L,B){
     ocean+=vec3(.0,.3,.34)*adjacent*(1.-light)*pow(.5+.5*cos(world.x*3.7+waves.x*6.),4.);
     float caustic=sin(6.8*bands.x-1.8*clock+4.9*waves.x)+cos(9.1*bands.y+clock+waves.y*7.8);
     ocean+=vec3(.015,.26,.31)*(1.-light)*adjacent*exp(-abs(caustic)*4.8);
+    // A sheltered patch at the waterline catches narrow bands of foam.
+    float scum=1.-smoothstep(.008,.128,abs(sideDistance-.032-.031*curl));
+    float air=smoothstep(.074,.18,waves.x-waves.y)*smoothstep(.4,1.5,wind);
+    ocean=mix(ocean,vec3(.79,.84,.78)*light,scum*air*.42);
     float aerial=smoothstep(.52,.94,eye.y);
     float shoal=.54+.24*sin(bands.x*.54+sin(bands.y*.48))+.22*cos(bands.y*.75+sin(bands.x*.22));
     float ripple=clamp(dot(waves,vec2(.78,.61))+.16,0.,.55);
@@ -90,12 +99,17 @@ function sea(camera,root,wind,light,L,B){
 export function createYacht(interior){
   return function draw(s,{root,scene,camera,add,finish,rod,sun,ambient,sky}){
     const night=s.light==='Blue hour',warm=s.light==='Sunset'
-    scene.environmentIntensity=night?.074:warm?.27:.48
+    scene.environmentIntensity=night?.092:warm?.32:.45
+    // One light direction for warm sky, shadows and water highlights.
+    const sunward=new T.Vector3(-.62,warm?.315:night?.12:1.17,.81).normalize()
+    const solar='vec3('+sunward.toArray().map(v=>v.toFixed(6)).join(',')+')'
+    const rippleClock={value:0}
     sky.material.customProgramCacheKey=()=>s.light
     sky.material.onBeforeCompile=sh=>{
       sh.fragmentShader=sh.fragmentShader.replace('#include <colorspace_fragment>',`
         gl_FragColor.rgb*= ${night?'vec3(.047,.089,.159)':warm?'vec3(1.,.61,.44)':'vec3(.85,.93,1.)'};
-        float azimuth=max(0.,dot(normalize(n.xz+vec2(.00001)),normalize(vec2(-.38,-.82))));
+        vec3 solar=${solar};
+        float azimuth=max(0.,dot(normalize(n.xz+vec2(.00001)),normalize(solar.xz)));
         float veil=exp(-abs(n.y)*12.);
         gl_FragColor.rgb=mix(gl_FragColor.rgb,${warm?'vec3(.66,.48,.39)':night?'vec3(.060,.091,.156)':'vec3(.70,.82,.88)'},veil*.41);
         gl_FragColor.rgb+=${warm?'vec3(.69,.25,.081)':night?'vec3(.039,.023,.066)':'vec3(.025)'}*veil*(.23+.77*pow(azimuth,5.));
@@ -109,16 +123,26 @@ export function createYacht(interior){
         vec3 lining=${warm?'vec3(1.36,.89,.55)':night?'vec3(.15,.185,.24)':'vec3(1.11,1.16,1.24)'};
         gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(shade,lining,transmission),wisps*.68);
         gl_FragColor.rgb+=lining*pow(azimuth,46.)*exp(-abs(n.y-.118)*9.)*${warm?'.30':'.055'};
+        // A softly veiled disk and a broad aureole sit behind the cloud bank.
+        float lightDistance=length(n-solar);
+        float visible=(1.-.93*wisps)*(1.-.76*smoothstep(.47,.68,cover));
+        float halo=.48*exp(-lightDistance*5.)+.92*exp(-lightDistance*23.);
+        float disk=1.-smoothstep(.004,.0065,lightDistance);
+        gl_FragColor.rgb+=${night?'vec3(.026,.041,.07)':warm?'vec3(1.21,.61,.29)':'vec3(1.09,1.015,.91)'}*visible*(halo+disk*3.);
         #include <colorspace_fragment>
       `)
     }
     sky.material.needsUpdate=true
     scene.fog.density=night?.0027:.00165
     scene.fog.color.set(night?0x445779:warm?0xc4aa9c:0xa7c3d2)
-    sun.position.set(-6,warm?4:10,8)
-    sun.color.set(warm?0xffbd86:0xfff9f3)
+    sun.position.copy(sunward).multiplyScalar(16)
+    sun.shadow.radius=2.25
+    sun.shadow.normalBias=.0035
+    ambient.color.set(night?0x97bdee:warm?0xdce6fa:0xd7ecff)
+    ambient.groundColor.set(night?0x838ea4:warm?0xc89f86:0xc6ccc9)
+    sun.color.set(night?0xc4d6ff:warm?0xffcb94:0xfff8eb)
     sun.intensity=night?.23:warm?2.85:3.48
-    ambient.intensity=night?.48:warm?.81:.97
+    ambient.intensity=night?.47:warm?.62:.89
     camera.far=820
     camera.updateProjectionMatrix()
     sky.scale.setScalar(10.3)
@@ -235,6 +259,14 @@ export function createYacht(interior){
     // Keep the horizon reflected across the continuous curved cabin belt.
     for(const m of [glass,hull,chrome,carbon,bright]){
       m.onBeforeCompile=sh=>{
+        if(m===hull){
+          sh.uniforms.rippleClock=rippleClock
+          sh.vertexShader='varying vec3 plating;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
+            #include <begin_vertex>
+            plating=(modelMatrix*vec4(transformed,1.)).xyz;
+          `)
+          sh.fragmentShader='varying vec3 plating; uniform float rippleClock;\n'+sh.fragmentShader
+        }
         sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
           vec3 R=normalize((vec4(reflect(-normalize(vViewPosition),normal),0.)*viewMatrix).xyz);
           float t=R.y+.017*sin(14.*R.x)+.012*cos(R.z*19.);
@@ -242,6 +274,20 @@ export function createYacht(interior){
           vec3 skyBand=mix(vec3(.009,.036,.048),vec3(.27,.4,.54),smoothstep(.013,.067,t))*exp(-max(0.,t)*3.7);
           vec3 ribbon=skyBand+vec3(.75,.77,.68)*exp(-abs(t-.094)*47.);
           outgoingLight=outgoingLight*${m===glass?'.28':'1.'}+ribbon*level*${m===glass?'.56':m===bright?(s.hardware==='Graphite'?'.42':'.98'):m===chrome?'.88':m===hull?(s.coating==='Satin'?'.095':'.33'):'.25'};
+          ${m===hull?`
+          // Reflected sun on the lower topsides fades above the boot stripe.
+          float bounce=(1.-smoothstep(.08,1.18,plating.y))*level;
+          vec2 drift=plating.xz+vec2(.27,.58)*plating.y;
+          float swell=sin(dot(drift,vec2(4.12,2.76))+rippleClock*.92);
+          float wave=sin(drift.x*7.18+swell+drift.y*3.1-rippleClock*.77);
+          float crest=cos(drift.y*8.6+plating.y*6.26+wave-rippleClock*.92);
+          outgoingLight+=bounce*vec3(.021,.128,.145)*(.22+.78*exp(-abs(wave+crest)*5.1));
+          `:''}
+          ${m===glass?`
+          float glancing=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);
+          diffuseColor.a=mix(diffuseColor.a,.92,.65*glancing);
+          outgoingLight+=glancing*.21*level*vec3(.62,.84,1.);
+          `:''}
           ${m===hull||m===bright?`
           float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
           vec3 tint=mix(vec3(.34,.49,.61),vec3(1.,.79,.52),smoothstep(.28,.96,R.x));
@@ -264,7 +310,10 @@ export function createYacht(interior){
     // Rounded furniture and coamings are projected onto a smaller box plus radius.
     function soft(x,y,z,w,h,d,m,r=.04){
       r=Math.min(w/2,h/2,d/2,r)
-      const g=new T.BoxGeometry(w,h,d,12,8,10)
+      // Buttons, reveals and other small fittings only need two bevel
+      // steps per edge. Keep full silhouettes for the upholstery and hull.
+      const fine=Math.max(w,h,d)>.36&&r>.017
+      const g=fine?new T.BoxGeometry(w,h,d,12,8,10):new T.BoxGeometry(w,h,d,6,4,6)
       const a=g.attributes.position,n=g.attributes.normal
       const lim=new T.Vector3(w/2-r,h/2-r,d/2-r),lo=lim.clone().negate()
       for(let i=0;i<a.count;i++){
@@ -278,6 +327,13 @@ export function createYacht(interior){
         const c=p.clone().clamp(lo,lim)
         const v=p.sub(c).normalize()
         c.addScaledVector(v,r)
+        if(m===trim||m===teak||m.userData.ownsMap){
+          // Unwrap in metres. Box UVs stretch across the broad, flat interior
+          // when vertices are concentrated at the bevel.
+          const u=n.getX(i)?c.z+z:c.x+x
+          const w=n.getY(i)?c.z+z:c.y+y
+          g.attributes.uv.setXY(i,u*.78,w*(m===trim||m===teak?1.62:1.1))
+        }
         a.setXYZ(i,c.x,c.y,c.z)
         n.setXYZ(i,v.x,v.y,v.z)
       }
@@ -414,11 +470,7 @@ export function createYacht(interior){
       // Helm seating and exterior sun pads.
       const z=side*.8
       // Telescoping stainless pedestal, foot ring, floating shell and fluted leather.
-      for(const [y,r,h,m] of [[1.58,.246,.065,carbon],[1.621,.207,.025,chrome],[1.78,.1,.32,ink],[1.996,.072,.26,chrome],[2.106,.19,.08,carbon]]){
-        add(new T.CylinderGeometry(r,r*1.04,h,40),m,1.49,y,z)
-      }
-      add(new T.TorusGeometry(.224,.017,8,44),chrome,1.49,1.84,z).rotation.x=Math.PI/2
-      for(const d of [-1,1])rod([1.49,1.84,z],[1.49,1.84,z+d*.222],.013,chrome)
+      pedestal(T,{root,add,rod,chrome,carbon},1.49,1.546,z)
       if(detail)detail.chair(z)
       else{
         soft(1.48,2.152,z,.751,.113,.714,trim,.056)
@@ -440,7 +492,15 @@ export function createYacht(interior){
       }
       instrument(side<0,side*.51)
       soft(2.68,2.053,side*.9,.82,1.014,1.76,trim)
-      for(let i=0;i<12;i++)soft(2.246,2.071,side*(.055+i*.138),.059,.791,.12,trim,.018)
+      // Ribs on the near face of the helm, clear of the backing panel.
+      for(let i=0;i<12;i++)soft(2.174,2.065,side*(.069+i*.138),.061,.581,.122,trim,.022)
+      const knee=side*.825
+      soft(2.117,2.055,knee,.093,.431,.863,carbon,.046)
+      soft(2.074,2.057,knee,.075,.409,.838,detail?.linen??cloth,.037)
+      for(const d of [-1,1]){
+        const edge=knee+d*.39
+        line([[2.053,1.879,edge],[2.041,1.916,edge],[2.041,2.195,edge],[2.053,2.232,edge]],.004,trim)
+      }
       if(detail?.bow)continue
       soft(L*.332,1.915,side*.57,L*.124,.207,1.125,cloth,.092).rotation.z=.074
       soft(L*.282,1.99,side*.57,.5,.35,1.11,cloth,.148).rotation.z=.39
@@ -478,10 +538,14 @@ export function createYacht(interior){
       soft(tableX+.295,tableTop+.025,-.065,.37,.041,.265,accent).rotation.y=.26
       soft(tableX+.295,tableTop+.012,-.065,.369,.024,.264,white).rotation.y=.26
     }
-    soft(2.7,2.14,0,1,.78,3.55,trim)
-    soft(2.147,2.44,0,.094,.032,3.502,warmLine)
+    soft(2.7,2.14,0,1,.78,3.55,ink)
+    soft(2.154,2.44,0,.094,.012,3.502,warmLine)
     soft(2.145,2.492,0,.124,.078,3.548,trim)
-    for(let j=-14;j<=14;j++)soft(-.99,1.551,j*.126,6.43,.009,.006,ink)
+    // Brushed reveal and a shadow line between the ribs and the dash brow.
+    soft(2.167,2.386,0,.075,.071,3.512,carbon,.024)
+    soft(2.122,2.411,0,.018,.008,3.504,bright,.004)
+    soft(2.166,1.739,0,.069,.069,3.494,carbon,.022)
+    soft(2.136,1.774,0,.012,.013,3.49,bright,.006)
     for(const side of [-1,1]){
       soft(2.547,2.643,side*1.302,.386,.134,.485,carbon,.061)
       for(const d of [-1,1]){
@@ -538,8 +602,11 @@ export function createYacht(interior){
     if(s.location==='Waitematā')waitemataHarbour(add,night,warm)
     else bayOfIslands(add,night,warm)
     fitOut(detail?{...s,audio:'Standard'}:s,{add,soft,line,rod,chrome,ink,white,carbon,teak,stripe,stern,B,L,station})
-    const waves=sea(camera,root,s.sea,s.light,L,B)
+    const moorings=interior?anchorage(T,add,s.location==='Waitematā',s.sea):null
+    const waves=sea(camera,root,s.sea,s.light,L,B,sunward)
     const animate=(time,dirty)=>{
+      rippleClock.value=time*(s.sea==='Calm'?.44:s.sea==='Chop'?1.32:.85)
+      moorings?.(time)
       waves(time,dirty)
       detail?.animate(time)
     }
@@ -562,10 +629,10 @@ export function createYacht(interior){
         case 'Stern':return [[stern-7.75*zoom,4.26*zoom,4.2],[stern+3,2,0],49]
         case 'Upper lounge':return [[-5.29,5.164,.32],[-2.708,4.491,-.112],phone?82:61]
         case 'Upper table':return [[-4.177,4.969,.56],[-3.334,4.506,-.466],phone?71:42]
-        case 'Upper helm':return [[-1.047,5.235,.215],[.191,4.788,.31],phone?79:63]
+        case 'Upper helm':return [[-1.047,5.235,.215],[.191,4.744,phone?.51:.31],phone?79:63]
         case 'Above':return overhead(s,aspect)
         case 'Rails':return [[.405*L,3.13,B*.77],[.268*L,1.91,B*.348],phone?68:48]
-        case 'Joinery':return [[-.38,2.748,-.12],[1.25,2.443,.806],phone?59:43]
+        case 'Joinery':return [[-.61,2.712,-.192],[1.39,2.349,phone?.876:.445],phone?56:42]
         case 'Skipper':return [[1.407,2.97,.71],[2.452,phone?2.603:2.52,.544],phone?82:67]
         case 'Lounge':return [[-.13*k,2.68,1.19],[-2.06*k,2.15,-.43],phone?73:53]
         case 'Saloon':return detail?[[rear-.68,2.63,.07],[-1.1*k,2.31,0],phone?84:53]: [[rear-.42,2.92,.43],[-1.53*k,2.17,-.20],phone?73:58]

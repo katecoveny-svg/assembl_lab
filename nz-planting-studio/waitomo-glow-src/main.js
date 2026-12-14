@@ -188,9 +188,16 @@ const rockMat = new THREE.ShaderMaterial({
       lime = mix(lime, vec3(.78,.70,.58), smoothstep(.55,.75,streak)*.6);
       lime *= .65+.5*fbm(vP*1.7);
       float tl = dot(tc, vec3(.33)); lime *= mix(vec3(tl), tc, .35)*1.7+.1;   // greyed: Waitomo limestone reads cream-grey, not brown
-      float wl = smoothstep(1.1, .0, vP.y);
+      // Locally dark pores under the calcite and an uneven wet margin.
+      float pore = smoothstep(.19,.55,tl);
+      float vein = smoothstep(.49,.67,streak) * (.42+.58*pore);
+      lime *= .64 + .53*pore;
+      lime = mix(lime, vec3(.65,.59,.52)*(.6+.62*tl), vein*.6);
+      float wl = 1.-smoothstep(.05, .86, vP.y + .24*(streak-.5));
       lime = mix(lime, vec3(.07,.065,.055), wl*.85);
-      float wet = clamp(.35 + .9*smoothstep(.45,.7,streak) + wl*1.4, 0., 1.);
+      float wet = clamp(.18 + .82*vein + wl*1.15, 0., 1.);
+      // Gently pool water in runnels. Keep the rock grain on their edges.
+      if(!any(isnan(vN))) n=normalize(mix(n,vN,.26*wet));
       vec3 V = normalize(cameraPosition - vP);
       float s = vCen.w;
       float glow = smoothstep(.12,.34,s)*(1.-smoothstep(.95,1.,s))*.85 + .15;
@@ -214,6 +221,13 @@ const rockMat = new THREE.ShaderMaterial({
       vec3 dayc = vec3(.85,.92,.86);
       col += lime * dayc * ent * (max(dot(n,Le),0.)*.85+.15) * (1.-uDark);
       vec3 He = normalize(Le+V); col += dayc * ent * pow(max(dot(n,He),0.), mix(20.,160.,wet)) * wet * .35 * (1.-uDark);
+      // Broader undercoat beneath the sharp returns on wet limestone.
+      float coat = wet * (.25 + .75*pow(1.-clamp(dot(n,V),0.,1.),3.));
+      col += coat*(uGlowCol*glow*pow(max(dot(n,Hh),0.),9.)*.053
+        + uLampCol*la*pow(max(dot(n,Hl),0.),12.)*.54);
+      float bounce = (1.-smoothstep(.05,1.55,vP.y))*(.45+.55*max(-n.y,0.));
+      col += bounce * lime * (.013*uGlowCol*glow + uLampCol*la*.26);
+      col *= mix(.75,1.13,pore);
       // lights out: the rock falls away to near black, only what the glow-worms light remains
       col *= mix(1., .6, uDark);
       float d = length(cameraPosition - vP);
@@ -371,7 +385,7 @@ const thrMat = new THREE.ShaderMaterial({
       float dl = length(uLamp - vP); float lamp = uLampK*.9/(1.+dl*dl*.5);
       float var = .35 + .65*fract(sin(dot(floor(vP*37.), vec3(12.9898,78.233,37.719)))*43758.5453);
       vec3 c = uGlowCol*a*vT.y*(.045+.03*uDark)*uGain*var + uLampCol*lamp*.1*(.4+.6*a);
-      gl_FragColor = vec4(c*prof*min(1.,vW*1.3)*smoothstep(6.5,1.2,vD), 1.); }`,
+      gl_FragColor = vec4(c*prof*min(1.,vW*1.3)*(1.-smoothstep(1.2,6.5,vD)), 1.); }`,
 });
 const threads = new THREE.Mesh(thrGeo, thrMat); threads.frustumCulled = false;
 
@@ -385,11 +399,18 @@ const beadMat = new THREE.ShaderMaterial({
       float sz = min(uPx*(0.016*400.)/d, uCap*.7); gl_PointSize=max(sz,1.6);
       // droplets catch the larva's light above them, and glint as the eye moves
       float glint = .4+.6*pow(.5+.5*sin(aB.z*60. + d*3.0 + uTime*.3), 6.);
-      vB = smoothstep(.4,1.4,d)*aB.y*(1.-aB.x*.7)*glint*clamp(sz/1.2,.25,1.)*smoothstep(8.,1.5,d)*uGain;
+      vB = smoothstep(.4,1.4,d)*aB.y*(1.-aB.x*.7)*glint*clamp(sz/1.2,.25,1.)*(1.-smoothstep(1.5,8.,d))*uGain;
       float dl = length(uLamp-wp); vL = uLampK*glint/(1.+dl*dl*.6)*clamp(sz/1.2,.25,1.);
       gl_Position=projectionMatrix*mv; }`,
   fragmentShader: /* glsl */`uniform vec3 uGlowCol, uLampCol; uniform float uDark; varying float vB; varying float vL;
-    void main(){ vec2 c=gl_PointCoord*2.-1.; float r2=dot(c,c); if(r2>1.) discard; float k = exp(-r2*8.);
+    void main(){
+      vec2 c=gl_PointCoord*2.-1.;
+      // A meniscus, a small lamp catchlight and the dimmer opposing caustic.
+      vec2 p=c*vec2(1.17-c.y*.22,1.);
+      float pixel=fwidth(c.x); float r2=dot(p,p); if(r2>1.) discard;
+      float a=length(p+vec2(.26,.29)), b=length(p-vec2(.23,.42));
+      float lens=exp(-a*a*28.)+exp(-b*b*14.)*.52+.084*smoothstep(.42,.83,r2);
+      float k=mix(lens,exp(-r2*8.),smoothstep(.3,.68,pixel));
       gl_FragColor=vec4((mix(uGlowCol,vec3(.8,1.,1.),.45)*vB*3.6*(1.+.6*uDark) + uLampCol*vL*1.6)*k,1.); }`,
 });
 const beads = new THREE.Points(beadGeo, beadMat); beads.frustumCulled = false;
@@ -425,7 +446,7 @@ const entr = new THREE.Mesh(new THREE.PlaneGeometry(40, 24), new THREE.ShaderMat
     void main(){ vec2 q = vP.xy;
       vec3 skyc = mix(vec3(1.08,1.04,.88), vec3(.92,1.0,1.08), smoothstep(2.,12.,q.y))*1.35;
       float tl = 2.6 + 1.6*fbm(vec3(q.x*.18, 0., 1.)) + .5*fbm(vec3(q.x*.9, 0., 2.));
-      float tree = smoothstep(tl+.25, tl-.25, q.y);
+      float tree = 1.-smoothstep(tl-.25, tl+.25, q.y);
       vec3 col = mix(skyc, vec3(.20,.36,.14)*(.8+.5*fbm(vec3(q*1.5,3.))), tree*.95);
       gl_FragColor = vec4(col*(1.-uDark),1.); }`,
 }));
@@ -434,14 +455,16 @@ entr.position.set(0, 4, 24); entr.rotation.y = Math.PI; scene.add(entr);
 // ---------- boat bow, guide rope, the lamp, daylight shaft ----------
 const darkMat = new THREE.ShaderMaterial({
   uniforms: U,
-  vertexShader: `varying vec3 vP; varying vec3 vN; void main(){ vP=(modelMatrix*vec4(position,1.)).xyz; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
-  fragmentShader: `uniform vec3 uGlowCol, uEntr, uLamp, uLampCol; uniform float uDark, uLampK; varying vec3 vP; varying vec3 vN;
+  vertexShader: `varying vec3 vTimber; varying vec3 vP; varying vec3 vN; void main(){ vTimber=position; vP=(modelMatrix*vec4(position,1.)).xyz; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
+  fragmentShader: `varying vec3 vTimber; uniform vec3 uGlowCol, uEntr, uLamp, uLampCol; uniform float uDark, uLampK; varying vec3 vP; varying vec3 vN;
     void main(){ vec3 n=normalize(vN); vec3 V=normalize(cameraPosition-vP); if(dot(n,V)<0.) n=-n;
       float up=max(n.y,0.);
       float rim=pow(1.-max(dot(n,V),0.),3.);
       vec3 Le=uEntr-vP; float de=length(Le); float ent=1.3/(1.+de*de*.09)*exp(-de*.045)*(1.-uDark);
       vec3 Ll=uLamp-vP; float dl=length(Ll); Ll/=dl; float la=uLampK*.5/(1.+dl*dl*1.5);
-      float grain = .72 + .28*sin(vP.x*37.+vP.z*2.3+sin(vP.z*9.));
+      // Grain follows the bow while the punt travels.
+      float ring = (vTimber.x+vTimber.y)*73.+vTimber.z*2.3+sin(vTimber.z*9.);
+      float grain=.77+.14*sin(ring)+.09*sin(4.3*ring+sin(vTimber.z*23.))*(1.-smoothstep(.2,.9,fwidth(ring)));
       vec3 timber = vec3(.2,.13,.08)*grain;
       vec3 col = timber*(vec3(.16,.2,.2)*(.3+up*.7)*.25 + vec3(1.,.9,.75)*ent*1.4 + uLampCol*la*(max(dot(n,Ll),0.)*.8+.2)*1.2) + uGlowCol*(rim*.05+up*.01);
       col += uLampCol*la*pow(max(dot(n,normalize(Ll+V)),0.),40.)*.25;
@@ -451,7 +474,9 @@ function buildBoat() {
   // the open bow of a punt: two gunwales meeting at the prow, hull sides down to the water
   const pts = [[-0.62, 0.5], [-0.6, -0.3], [-0.5, -1.1], [-0.28, -1.75], [0, -2.1], [0.28, -1.75], [0.5, -1.1], [0.6, -0.3], [0.62, 0.5]].map(([x, z]) => new THREE.Vector3(x, 0.36, z));
   const curve = new THREE.CatmullRomCurve3(pts);
-  const rail = new THREE.TubeGeometry(curve, 80, 0.035, 8, false); rail.scale(1, 0.7, 1);
+  // Flatten the gunwale itself, without lowering it into the hull.
+  const rail = new THREE.TubeGeometry(curve, 96, 0.035, 12, false);
+  rail.scale(1, .75, 1); rail.translate(0,.071,0);
   const N = 80, pos = [], idx = [];
   for (let i = 0; i <= N; i++) { const p = curve.getPointAt(i / N); pos.push(p.x, 0.34, p.z, p.x * 0.88, -0.05, p.z * 0.97); }
   for (let i = 0; i < N; i++) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); }
@@ -459,7 +484,15 @@ function buildBoat() {
   rail.deleteAttribute('uv'); hull.computeVertexNormals();
   const g = new THREE.Group();
   g.add(new THREE.Mesh(rail, darkMat), new THREE.Mesh(hull, darkMat));
-  const th = new THREE.BoxGeometry(1.1, 0.04, 0.22); th.translate(0, 0.25, -0.35); g.add(new THREE.Mesh(th, darkMat));
+  const thwart = new THREE.Shape();
+  thwart.moveTo(-.547,-.014);
+  thwart.lineTo(.547,-.014); thwart.lineTo(.547,.014);
+  thwart.lineTo(-.547,.014); thwart.closePath();
+  // Twin narrow boards with eased edges catch the guide lamp separately.
+  for(const z of [-.46,-.345]){
+    const th = new THREE.ExtrudeGeometry(thwart,{depth:.096,bevelThickness:.005,bevelSize:.005,bevelSegments:3});
+    th.translate(0,.25,z); g.add(new THREE.Mesh(th,darkMat));
+  }
   g.traverse(o => (o.frustumCulled = false));
   return g;
 }
@@ -575,16 +608,22 @@ const waterShader = {
       for(int i=0;i<${DRIPS};i++){ vec4 d = uDrips[i]; float t = uTime - d.z; if(t<0.||t>7.) continue;
         vec2 dv = vW.xz - d.xy; float r = length(dv)+1e-4; float R = t*.42;
         for(int k=0;k<3;k++){ float rr = R - float(k)*.11; if(rr<0.) continue;
-          float env = exp(-pow((r-rr)/.05,2.)) * exp(-t*.55) * d.w / (1.+rr*3.);
+          float delta=(r-rr)/.05;
+          float env = exp(-delta*delta) * exp(-t*.55) * d.w / (1.+rr*3.);
           float w = cos((r-rr)*55.)*env; g += dv/r * w; crest += max(w,0.); } }
       // the water is still: only the faintest movement, so the mirror stays sharp
       vec2 m = vec2(noise(vec3(vW.xz*1.3, uTime*.04)), noise(vec3(vW.xz*1.3+9., uTime*.04)))-.5;
-      vec4 uv = vUv; uv.xy += (g*.028 + m*.0012)*uv.w;
-      vec3 refl = texture2DProj(tDiffuse, uv).rgb;
+      // Spread the planar reflection along the face of each moving ring.
+      float wav = sin(vW.z*11. + vW.x*4. - uTime*.72 + m.x*3.);
+      vec2 slope = g + m*.052 + vec2(.002,.004)*wav;
+      vec2 uv = vUv.xy/vUv.w + slope*.028;
+      vec2 spread = slope*min(.006,crest*.015);
+      vec3 refl = texture2D(tDiffuse, uv).rgb;
+      if(crest>.004) refl = .62*refl + .19*(texture2D(tDiffuse,uv+spread).rgb+texture2D(tDiffuse,uv-spread).rgb);
       vec3 V = normalize(cameraPosition - vW);
-      vec3 nW = normalize(vec3(-g.x*.6, 1., -g.y*.6));
-      float fres = .02 + .98*pow(1.-max(dot(V,nW),0.),5.); fres = .62 + .38*fres;
-      vec3 col = refl*fres*.9 + uGlowCol*crest*.02;
+      vec3 nW = normalize(vec3(-slope.x*.6, 1., -slope.y*.6));
+      float fres = .02 + .98*pow(1.-max(dot(V,nW),0.),5.); fres = .41 + .59*fres;
+      vec3 col = refl*fres*.97 + uGlowCol*crest*(.005+.019*fres);
       gl_FragColor = vec4(col,1.);
     }`,
 };
@@ -592,6 +631,10 @@ const water = new Reflector(new THREE.PlaneGeometry(60, 180), {
   shader: waterShader, clipBias: 0.002, multisample: LOW ? 0 : 4,
   textureWidth: 512, textureHeight: 512,
 });
+// Reflector clones its uniforms. Relink time to keep the drip ages and
+// fine current in sync with the ride, pause, and reduced-motion controls.
+water.material.uniforms.uTime = U.uTime;
+water.material.uniforms.uDark = U.uDark;
 water.rotation.x = -Math.PI / 2; water.position.set(0, 0, -60);
 scene.add(water);
 

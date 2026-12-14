@@ -1,14 +1,14 @@
-import {readChoices,voyage} from './voyage.mjs?v=4'
+import {readChoices,voyage} from './voyage.mjs?v=5'
 import {coatings,hardware} from './deck.mjs'
 let journey,upper=false
 import {sizes,changeSize,custom,sizeField} from './sizing.mjs'
 import {startLayout} from './layout.mjs'
 import {planner} from './planner.mjs'
 import {schemes,tops,moods,presentation} from './palettes.mjs'
-import {cabin} from './cabin.mjs'
+import {cabin} from './cabin.mjs?v=5'
 import {equipment,craft} from './equipment.mjs'
 import {run} from '../../../shared/design/studio.mjs'
-import {createYacht,views} from './scene.mjs?v=4'
+import {createYacht,views} from './scene.mjs?v=5'
 import {initial,measures,locations} from './model.mjs'
 
 const locationPicker=document.getElementById('location')

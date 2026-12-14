@@ -46,6 +46,43 @@ const drawLine=(parent,pts,color,opacity,overlay=false)=>{
   const l=new T.Line(g,new T.LineBasicMaterial({color,transparent:true,opacity,depthTest:!overlay,depthWrite:false}));
   l.renderOrder=overlay?4:1;parent.add(l);return l;
 };
+// Sky visibility from the same height grid used for the pickable mesh.
+// Measure the steepest horizon per spoke. Skip out-of-grid samples, so no
+// dark wall is invented along the crop. Baked once, including on mobile.
+function reliefLight(grid) {
+  const rgb=new Float32Array(grid.length*3);
+  const rays=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
+  const scales=[1,2,4,8,15];
+  for(let i=0;i<grid.length;i++){
+    const x=i%353,z=Math.floor(i/353);
+    let occluded=0;
+    for(const [dx,dz] of rays){
+      let horizon=0;
+      for(const step of scales){
+        const u=x+step*dx,v=z+step*dz;
+        if(u<0||u>352||v<0||v>152)break;
+        horizon=Math.max(horizon,(grid[u+353*v]-grid[i])/step);
+      }
+      // Cell pitch is .05 scene units. Account for diagonals.
+      const rise=horizon/(dx&&dz?707.107:500);
+      occluded+=rise/Math.sqrt(1+rise*rise);
+    }
+    const k=occluded/8;
+    rgb[3*i]=1-.76*k;rgb[3*i+1]=1-.68*k;rgb[3*i+2]=1-.53*k;
+  }
+  return new T.BufferAttribute(rgb,3);
+}
+// Soft studio contact shadow for the tilted relief only.
+const contact=new T.Mesh(new T.PlaneGeometry(W+4,L+4).rotateX(-Math.PI/2),new T.ShaderMaterial({
+  transparent:true,depthWrite:false,
+  uniforms:{extent:{value:new T.Vector2(W/2,L/2)}},
+  vertexShader:`varying vec2 p; void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec2 p; uniform vec2 extent; void main(){
+    float d=length(max(abs(p-vec2(.13,.12))-extent,vec2(0.)));
+    gl_FragColor=vec4(.003,.008,.015,.72*exp(-d*2.5)*(1.-smoothstep(1.35,1.8,d)));
+  }`
+}));
+contact.position.y=-B-.025;
 async function loadEarth(){
   const loader=new T.TextureLoader();
   const [surface,raw]=await Promise.all([
@@ -58,7 +95,8 @@ async function loadEarth(){
   const pos=geo.attributes.position;
   for(let i=0;i<pos.count;i++) pos.setY(i,h[i]/10000);
   geo.computeVertexNormals();
-  earth.add(new T.Mesh(geo,new T.MeshStandardMaterial({map:surface,roughness:1})));
+  geo.setAttribute('color',reliefLight(h));
+  earth.add(new T.Mesh(geo,new T.MeshStandardMaterial({map:surface,roughness:1,vertexColors:true})),contact);
   // Etched horizontal graduations are computed from depth, not invented geological layers.
   const stone=new T.ShaderMaterial({side:T.DoubleSide,
     vertexShader:`
@@ -81,7 +119,11 @@ async function loadEarth(){
         vec3 c=mix(vec3(.085,.225,.27),vec3(.046,.090,.123),smoothstep(.0,.58,f));
         c=mix(c,vec3(.21,.138,.133),pow(f,3.5));
         c+=vec3(.16,.25,.28)*exp(-f*45.);
-        c*=.94+.15*x-.13*step(8.79,abs(p.x));
+        // Soft strip light along the outer corners and the rim of the cut.
+        float corner=exp(-min(u.x,1.-u.x)*240.);
+        float lip=exp(-(1.-u.y)*110.);
+        c*=.89+.21*x-.16*step(8.79,abs(p.x))-.14*exp(-u.y*28.);
+        c+=vec3(.085,.104,.098)*(corner*(.34+.66*u.x)+lip);
         c+=vec3(.44,.64,.66)*(.23*rule(depth/100.)+.045*rule(depth/20.)+
           .046*rule(along*1.11)+.17*rule(u.x)+.17*rule(u.y));
         c+=.012*(fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)-.5);
@@ -103,8 +145,9 @@ async function loadEarth(){
   }
   const floor=new T.Mesh(new T.PlaneGeometry(W,L).rotateX(Math.PI/2),new T.MeshBasicMaterial({color:0x291924}));
   floor.position.y=-B;earth.add(floor);
-  const light=new T.DirectionalLight(0xfff1d9,1.65);light.position.set(-7,10,-5);
-  scene.add(new T.HemisphereLight(0xf2fbff,0x5e7789,1.65),light);
+  const light=new T.DirectionalLight(0xffedd4,2.65);light.position.set(-10,6,-4);
+  const rim=new T.DirectionalLight(0xc1e4ff,.8);rim.position.set(3,2,-9);
+  scene.add(new T.HemisphereLight(0xf2fbff,0x5e7789,1.42),light,rim);
   for(const depth of [0,100,200,300,400,500,600]){
     drawLine(slices,[vector(-W/2-.095,-depth/km,L/2+.01), vector(-W/2,-depth/km,L/2+.01)],0xefffff,.54);
     const span=document.createElement('span');span.textContent=depth+' km';$('guide').append(span);
@@ -259,6 +302,7 @@ function annotate(){
 }
 function draw(){
   if(fallback)return drawFlat();
+  contact.visible=!profile&&!mapView;
   if(!renderer)return;
   if(flight)advance();
   camera.updateMatrixWorld();
@@ -300,9 +344,12 @@ function drawFlat(){
   const bottom=document.querySelector('.dashboard').getBoundingClientRect().top;
   const unit=Math.min((w-44)/(portrait?L:W),(bottom-top-32)/(portrait?W:L));
   flat={unit,portrait,x:w/2,y:(top+bottom)/2};
-  ctx.fillStyle='#0b1a21';ctx.fillRect(0,0,w,h);
+  const bg=ctx.createRadialGradient(flat.x,flat.y,0,flat.x,flat.y,Math.max(w,h)*.75);
+  bg.addColorStop(0,'#233d46');bg.addColorStop(1,'#060d12');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
   if(map2D?.naturalWidth){
     ctx.save();ctx.translate(flat.x,flat.y);if(portrait)ctx.rotate(-Math.PI/2);
+    ctx.shadowBlur=22;ctx.shadowColor='rgba(0,5,9,.75)';ctx.shadowOffsetY=8;
     ctx.drawImage(map2D,-W*unit/2,-L*unit/2,W*unit,L*unit);ctx.restore();
     const dot=(q,i)=>{
       const [x,y]=project(q.x,0,q.z);ctx.beginPath();ctx.arc(x,y,Math.max(2.4,q.mag*1.2)+(i===active?1:0),0,2*Math.PI);

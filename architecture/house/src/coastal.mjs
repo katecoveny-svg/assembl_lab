@@ -1,3 +1,5 @@
+import {drape} from './loft.mjs?v=tailor1'
+import {eased} from './tailoring.mjs'
 import * as T from 'three'
 import {plant} from '../../../shared/garden/plants.mjs'
 
@@ -29,6 +31,7 @@ export function coastalFront(s,{root,add,box,rod,finish,room,frame,oak,shell,whi
       const u=p.getX(i),v=p.getY(i)/h
       p.setXYZ(i,u*(1-.18*v),p.getY(i),.061*Math.cos(41*u+.37*v)+.016*Math.cos(18*u))
     }
+    for(let i=0;i<p.count;i++)curtain.attributes.uv.setXY(i,p.getX(i)*3,p.getY(i)*2.6)
     curtain.computeVertexNormals()
     const fabric=room.bone.clone()
     fabric.side=T.DoubleSide
@@ -37,20 +40,63 @@ export function coastalFront(s,{root,add,box,rod,finish,room,frame,oak,shell,whi
   // Recessed sleeping wing, with a passage behind the return wall.
   box(-.185*w,h/2,-1.92,.14,h,3.84,white)
   box(-.342*w,h/2,-4.02,w*.316,h,.127,white)
-  box(-.343*w,h/2,-3.92,w*.31,h,.048,oak)
+  const lining=.31*w,battenCount=Math.ceil(lining/.054)
+  box(-.343*w,h/2,-3.92,lining,h,.048,dark)
+  // Recessed shadow lines behind the bed. Single draw with a different
+  // natural tone per length, and continuous grain along the uprights.
+  const first=eased(add,0,0,0,lining/battenCount-.004,h-.16,.034,oak,.004)
+  first.removeFromParent()
+  const wall=new T.InstancedMesh(first.geometry,oak,battenCount)
+  const matrix=new T.Matrix4()
+  for(let i=0;i<battenCount;i++){
+    matrix.makeTranslation(-.343*w-lining/2+lining*(i+.5)/battenCount,(h-.16)/2,-3.876)
+    wall.setMatrixAt(i,matrix)
+    const tint=.91+.068*Math.sin(i*3.96)+.047*Math.sin(i*1.37)
+    wall.setColorAt(i,new T.Color(tint,tint*.98,tint*.95))
+  }
+  wall.castShadow=wall.receiveShadow=true
+  root.add(wall)
+  eased(add,bedroom,1.432,-3.782,2.084,.032,.159,oak,.006)
+  eased(add,bedroom,1.45,-3.845,2.052,.007,.021,lamp)
   room.shade(bedroom,0,-2.69,3.47,3.92,.95)
   box(bedroom,.152,-2.711,1.631,.282,2.09,dark)
   box(bedroom,.313,-2.711,1.991,.118,2.34,oak)
   room.pad(bedroom,.782,-3.74,2.025,1.289,.148,room.olive)
   for(let i=-1;i<=1;i+=2){
     const x=bedroom+i*1.275
-    box(x,.481,-3.53,.489,.124,.462,oak)
+    // Cantilevered bedside ledge with a return back to the lining,
+    // shadow reveal and a thumb pull. All three grain cuts are offset.
+    eased(add,x,.438,-3.81,.368,.169,.234,oak,.012,.37*i)
+    eased(add,x,.481,-3.55,.489,.124,.419,oak,.015,.19*i)
+    eased(add,x,.477,-3.334,.464,.105,.018,dark)
+    eased(add,x,.477,-3.319,.456,.097,.021,oak,.007,.71*i)
+    eased(add,x,.502,-3.298,.159,.008,.029,room.metal)
+    room.shade(x,.543,-3.499,.365,.365,.56)
+    room.shade(x,0,-3.53,1.02,.96,.42)
     room.turn(x,.545,-3.499,[[.047,0],[.071,.022],[.066,.12],[.031,.154],[.033,.18],[.026,.18]],room.bone)
     room.pillow(bedroom+i*.448,.812,-3.348,.655,.346,.213,room.ink,.72,.076*i)
   }
   room.pad(bedroom,.481,-2.735,1.96,.239,2.31,room.bone)
-  room.pad(bedroom,.628,-2.44,2.03,.176,1.852,room.fabric,true)
-  room.pad(bedroom,.702,-1.864,2.065,.109,.601,room.olive,true)
+  // Wrap the mattress, including continuous folds around both foot
+  // corners. The turned-back sheet overlaps the duvet at the shoulders.
+  function spread(material,options){
+    const cloth=material.clone()
+    cloth.vertexColors=true
+    cloth.side=T.DoubleSide
+    return add(drape({cx:bedroom,...options}),cloth)
+  }
+  spread(room.fabric,{hw:.985,z0:-3.27,z1:-1.58,top:.635,side:.235,foot:.21,rumple:.012,seed:2.6,loft:.019,cols:86,rows:76})
+  spread(room.bone,{hw:1.003,z0:-3.27,z1:-2.96,top:.678,side:.21,foot:0,rumple:.004,seed:4.1,rows:20,headRoll:.012})
+  const wrap=spread(room.olive,{hw:1.02,z0:-2.16,z1:-1.555,top:.688,side:.215,foot:.209,rumple:.008,seed:7,cols:80,rows:44,headRoll:.016})
+  // Fine inset cords follow the irregular drape instead of floating above it.
+  const wp=wrap.geometry.attributes.position
+  for(const row of [39,41]){
+    const path=Array.from({length:81},(_,i)=>{
+      const k=row*81+i
+      return [wp.getX(k),wp.getY(k)+.0009,wp.getZ(k)]
+    })
+    room.line(path,.0018,room.bone)
+  }
   for(const sign of [-1,1]){
     room.pillow(bedroom+sign*.45,.793,-3.491,.857,.475,.213,room.bone,.62,.071*sign)
     room.pendant(bedroom+sign*1.21,1.293,-3.365,h-.133,s.lights[1],.55)

@@ -94,10 +94,20 @@ function coastPatch(material, U, { sand = false, rock = false, timber = false } 
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vCoast; varying float vRock;
+        uniform sampler2D shoreDetail;
+        uniform float hasShore;
+        // A reflected tile keeps adjacent atlas cells out of the footprint.
+        // Fade it before a texel spans a whole feature at glancing angles.
+        vec3 strandSample(vec2 q, vec2 origin){
+          vec2 tile=1.0-abs(mod(q,2.0)-1.0);
+          return texture2D(shoreDetail,origin+vec2(.015)+tile*.47).rgb;
+        }
         uniform float uTime; uniform float uWaterY; uniform float uWetTo; uniform float uStrand; uniform float uCaustic; uniform vec3 uCausticColor;
         ${NOISE_GLSL}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float cY = vCoast.y;
+        float shoreRelief = 0.0;
+        float shoreFade = hasShore * (1.0 - smoothstep(14., 58., distance(cameraPosition, vCoast)));
         float wetness = 1.0 - smoothstep(uWetTo, uWetTo + 0.22, cY + (tNoise(vCoast.xz * 1.7) - 0.5) * 0.12);
         ${sand ? `
         // sand: fine ripples and shell grit; darker and glossier where the tide has been
@@ -105,6 +115,12 @@ function coastPatch(material, U, { sand = false, rock = false, timber = false } 
         float ripple = sin(dot(vCoast.xz, vec2(0.36, 2.1)) + tNoise(vCoast.xz * 0.6) * 5.0) * 0.5 + 0.5;
         float onFlat = 1.0 - smoothstep(2.6, 3.4, cY);
         float patchy = tFbm(vCoast.xz * 0.18);
+        vec2 flatUv=mat2(.86,.51,-.51,.86)*vCoast.xz;
+        vec3 shell=strandSample(flatUv*.73+patchy*.20,vec2(.5,0.));
+        float chip = dot(shell,vec3(.25,.63,.12))-.58;
+        float gritWeight=shoreFade*(1.0-vRock)*(.34+.52*smoothstep(.3,.75,patchy));
+        diffuseColor.rgb *= 1.0+gritWeight*(chip*1.55+(shell-shell.g)*.31);
+        shoreRelief+=chip*gritWeight*.46;
         diffuseColor.rgb *= mix(1.0, 0.86 + 0.2 * grit, 1.0 - vRock) * mix(1.0, 0.92 + 0.12 * ripple, onFlat * (1.0 - vRock)) * (0.93 + 0.12 * patchy);
         // the strandline: weed and shell grit left where the last high tide reached
         float sl = 1.0 - smoothstep(0.0, 0.09, abs(cY - uStrand + (tNoise(vCoast.xz * 0.9) - 0.5) * 0.08));
@@ -113,19 +129,26 @@ function coastPatch(material, U, { sand = false, rock = false, timber = false } 
         ` : ''}
         ${timber ? `
         float grain = tNoise(vec2((vCoast.x - vCoast.z) * 22.0, vCoast.y * 0.9)) * 0.7 + tNoise(vec2((vCoast.x + vCoast.z) * 9.0, vCoast.y * 0.3)) * 0.3;
-        diffuseColor.rgb *= 0.86 + 0.22 * grain;
+        vec3 bark=strandSample(vec2((vCoast.x-vCoast.z)*1.4,cY*.49),vec2(0.));
+        float fissure=dot(bark,vec3(.3,.58,.12))-.37;
+        diffuseColor.rgb *= (.89 + .21 * grain) * (1.0 + 1.25 * fissure * shoreFade);
+        shoreRelief+=fissure*shoreFade*.72;
         ` : ''}
         ${sand || rock ? `
         float strata = sin(cY * 7.5 + tNoise(vCoast.xz * 0.35) * 3.0) * 0.5 + 0.5;
         vec3 gn2 = normalize(cross(dFdx(vCoast), dFdy(vCoast))); vec3 tw2 = abs(gn2) / (abs(gn2.x) + abs(gn2.y) + abs(gn2.z) + 1e-4);
         float rn = tNoise(vCoast.zy * 4.0) * tw2.x + tNoise(vCoast.xz * 4.0) * tw2.y + tNoise(vCoast.xy * 4.0) * tw2.z;
-        float rockTone = 0.82 + 0.22 * strata + (rn - 0.5) * 0.2;
+        vec3 rockUv=vCoast*.58+rn*.043;
+        vec3 basalt = strandSample(rockUv.zy,vec2(0.))*tw2.x + strandSample(rockUv.xz,vec2(0.))*tw2.y + strandSample(rockUv.xy,vec2(0.))*tw2.z;
+        float fracture = dot(basalt,vec3(.24,.64,.12))-.36;
+        float rockTone = max(.26,.86 + .18 * strata + (rn - .5)*.2 + shoreFade*fracture*1.48);
+        shoreRelief+=fracture*shoreFade*vRock;
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * rockTone * vec3(1.02, 1.0, 0.95), ${sand ? 'smoothstep(0.3, 0.7, vRock)' : '1.0'});
         ` : ''}
         ${sand || rock || timber ? `
         // the intertidal: barnacle band near high water, brown weed below it, green weed near low water
         float rk = ${timber ? '0.75' : 'vRock'};
-        float band = smoothstep(3.75, 3.35, cY) * rk;
+        float band = (1.0 - smoothstep(3.35, 3.75, cY)) * rk;
         float barn = smoothstep(2.55, 2.95, cY) * band;
         float weed = (1.0 - smoothstep(2.25, 2.85, cY)) * band;
         float speck = tNoise(vCoast.xz * 23.0 + vCoast.y * 17.0);
@@ -135,8 +158,15 @@ function coastPatch(material, U, { sand = false, rock = false, timber = false } 
         diffuseColor.rgb *= mix(1.0, ${timber ? '0.62' : '0.58'}, wetness);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, ${sand ? '0.3' : '0.42'}, wetness);
+        roughnessFactor = clamp(roughnessFactor - shoreRelief*.42,.16,.98);
         ${sand ? `float film = 1.0 - smoothstep(0.0, 0.32, vCoast.y - uWaterY); roughnessFactor = mix(roughnessFactor, 0.06, film * (1.0 - vRock));` : ''}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        // Convert pigment relief into a tangent-plane normal in view space.
+        vec3 shoreDx=dFdx(vViewPosition), shoreDy=dFdy(vViewPosition);
+        vec3 axisX=cross(shoreDy,normal), axisY=cross(normal,shoreDx);
+        float jac=dot(shoreDx,axisX);
+        vec3 gritGrad=(axisX*dFdx(shoreRelief)+axisY*dFdy(shoreRelief))*sign(jac)/max(abs(jac),1.e-8);
+        normal=normalize(normal+gritGrad*min(.004,.33/max(length(gritGrad),.01)));
         ${sand || rock ? `{
           float rk2 = ${sand ? 'smoothstep(0.35, 0.75, vRock)' : '1.0'};
           // triplanar: noise is read in the plane the surface faces, so cliffs do not streak
@@ -497,6 +527,9 @@ function waterMaterial(normals) {
         float far = smoothstep(25.0, 700.0, dist);
         float k = mix(0.30, 0.09, far) * uRipple;
         vec2 sl = (n1.xy * 0.5 + n2.xy * 0.32 * (1.0 - far) + n3.xy * 0.6) * k;
+        // Short ripples in the shallows, filtered down before the horizon.
+        vec2 cap = texture2D(tNormal,mat2(.76,-.65,.65,.76)*p*.183+uTime*vec2(.014,.011)).xy*2.-1.;
+        sl+=cap*k*.17*(1.-smoothstep(9.,60.,dist));
         vec3 n = normalize(vec3(sl.x, 1.0, sl.y));
         vec2 suv = gl_FragCoord.xy / uRes;
         float surf = -vView.z;
@@ -519,7 +552,8 @@ function waterMaterial(normals) {
         float fres = 0.02 + 0.98 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
         vec3 col = mix(body, refl, fres);
         float sd = max(dot(R, normalize(uSunDir)), 0.0);
-        col += uSunCol * (pow(sd, 1400.0) * 14.0 + pow(sd, 90.0) * 0.22) * uGlint;
+        float disc = mix(2150.,530.,clamp(fwidth(sd)*230.+far*.45,0.,1.));
+        col += uSunCol * (pow(sd,disc) * (.0079*disc) + pow(sd, 90.0) * 0.22) * uGlint;
         // the water's edge: lapping, a little foam on the wettest sand, no hard line
         float lap = 0.018 + 0.022 * sin(uTime * 0.8 + p.x * 0.31 + tNoise(p * 0.4) * 4.0);
         float edge = 1.0 - smoothstep(0.0, 0.05, column - lap * 0.6);
@@ -626,7 +660,7 @@ export async function createScene(holder, opts = {}) {
   scene.fog = new THREE.FogExp2(fogCol, 1.32e-4);
   const camera = new THREE.PerspectiveCamera(36, 1, 0.5, 45000);
 
-  const U = { uTime: { value: 0 }, uWaterY: { value: 1.6 }, uWetTo: { value: 2 }, uStrand: { value: 3 }, uCaustic: { value: 0.5 }, uCausticColor: { value: new THREE.Color(1, 0.97, 0.9) } };
+  const U = { shoreDetail:{value:null},hasShore:{value:0},uTime: { value: 0 }, uWaterY: { value: 1.6 }, uWetTo: { value: 2 }, uStrand: { value: 3 }, uCaustic: { value: 0.5 }, uCausticColor: { value: new THREE.Color(1, 0.97, 0.9) } };
 
   // ground
   const X0 = -150, X1 = 170, Z0 = -460, Z1 = 40;
@@ -688,7 +722,15 @@ export async function createScene(holder, opts = {}) {
 
   // the old wharf: a line of weathered piles walking out across the sand, the outermost carrying the tide board
   const timber = coastPatch(new THREE.MeshStandardMaterial({ color: 0x8a8174, roughness: 0.9 }), U, { timber: true });
-  const pileGeo = new THREE.CylinderGeometry(0.19, 0.22, 1, 12, 1);
+  const pileGeo = new THREE.CylinderGeometry(0.19, 0.22, 1, 36, 12);
+  // Salt-weathered end grain and hewn, slightly warped edges.
+  const poles=pileGeo.attributes.position;
+  for(let i=0;i<poles.count;i++){
+    const x=poles.getX(i),y=poles.getY(i),z=poles.getZ(i);
+    const r=1+(vnoise(x*18+8,z*18+12)-.5)*.078 + Math.sin(x*13+y*7)*.012;
+    poles.setXYZ(i,x*r,y+(y>0.49?.006*(vnoise(x*22,z*22)-.5):0),z*r);
+  }
+  pileGeo.computeVertexNormals();
   const piles = [];
   for (let i = 0; i < 7; i++) {
     const x = 16 - i * 1.25, z = 3 - i * 3.0, bed = ground(x, z);
@@ -773,7 +815,16 @@ export async function createScene(holder, opts = {}) {
   }
 
   // water and the passes it needs
-  const normals = await new THREE.TextureLoader().loadAsync(new URL('./vendor/waternormals.jpg', import.meta.url).href);
+  const [normals,shore] = await Promise.all([
+    new THREE.TextureLoader().loadAsync(new URL('./vendor/waternormals.jpg',import.meta.url).href),
+    new THREE.TextureLoader().loadAsync(new URL('../ocean/reef-bed.webp',import.meta.url).href).catch(()=>null)
+  ]);
+  if(shore){
+    shore.flipY=false;
+    shore.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+    U.shoreDetail.value=shore;
+    U.hasShore.value=1;
+  }
   normals.wrapS = normals.wrapT = THREE.RepeatWrapping;
   const wmat = waterMaterial(normals);
   const water = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000), wmat);
@@ -964,6 +1015,6 @@ export async function createScene(holder, opts = {}) {
     draw,
     board: () => { const p = boardFace(shownLevel ?? level); return project(p.x, p.y, p.z); },
     project, stats,
-    dispose() { active = false; renderer.setAnimationLoop(null); renderer.dispose(); },
+    dispose() { active = false; renderer.setAnimationLoop(null); shore?.dispose(); normals.dispose(); renderer.dispose(); },
   };
 }

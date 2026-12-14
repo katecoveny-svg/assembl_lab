@@ -11,7 +11,7 @@ import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { sunPosition, AREA, ORIGIN, toWorld } from './transit.js';
-import { createFleet, createBeacons } from './vehicles.js?v=5e5a5ccf6f';
+import { createFleet, createBeacons } from './vehicles.js?v=harbour3';
 import { createSuburbDetailManager } from './suburb-detail.mjs';
 import { createPhotoMeshController } from './photomesh-tiles.mjs?v=20261209a';
 import { createLandmarks, bridgeDeckAt } from './landmarks.mjs?v=20261209c';
@@ -338,6 +338,30 @@ export async function createWorld(canvas, { phone = false, capture = false, time
                    + dc * cos(dot(dc,p)*.31 - uT*1.31) * .018
                    + dr * cos(dot(dr,p)*.61 - uT*1.94) * .013 * breakup
                    + dk * cos(dot(dk,p)*1.24 + uT*2.65) * .010 * shoreView;
+        // Project the observed ferry's heading onto the water plane. The bow
+        // waves disturb reflections; two separate prop washes start at the stern.
+        float wakeFoam=0.;
+        if(wakeAmount>.001 && viewLen<1900.){
+          vec2 wakeDir=wakePose.zw, wakeSide=vec2(wakeDir.y,-wakeDir.x);
+          vec2 delta=vWPos.xz-wakePose.xy;
+          float aft=-dot(delta,wakeDir), lateral=dot(delta,wakeSide);
+          if(aft> -15. && aft<128. && abs(lateral)<55.){
+            float reach=(1.-smoothstep(38.,128.,aft))*smoothstep(-15.,-9.,aft)*wakeAmount;
+            float turbulence=vnoise(vec2(.57*lateral,.29*aft-uT*1.55));
+            float froth=vnoise(vWPos.xz*2.5+uT*.52*wakeDir);
+            float crossDist=abs(lateral)+.71*(turbulence-.5);
+            float wing=crossDist-(3.1+.33*(aft+15.));
+            float trail=exp(-abs(wing)*.16)*smoothstep(-13.,-2.,wing);
+            float phase=wing*2.12+.52*sin(aft*.6-uT*1.6)-uT*1.42;
+            float crest=trail*(.5+.5*cos(phase));
+            float wash=exp(-abs(crossDist-3.44)/max(.78,.8+.041*(aft-16.)))
+                       *smoothstep(14.,19.,aft)*exp(-.017*max(aft-18.,0.));
+            vec2 tilt=sign(lateral)*wakeSide*sin(phase)*trail*.11
+                     +wakeDir*((turbulence+froth)-1.)*.32*wash;
+            swell+=vec2(tilt.x,-tilt.y)*reach;
+            wakeFoam=reach*(crest*.5+wash*1.12)*smoothstep(.13,1.28,turbulence+froth);
+          }
+        }
         vec3 mapN = normalize(vec3((n1.xy*.82 + n2.xy*(.48+.30*shoreView) + n3.xy*.24) * normalScale + swell, 1.0));
         float fadeN = 1.0 - smoothstep(450.0, 2600.0, viewLen);
         mapN = normalize(mix(vec3(0.0, 0.0, 1.0), mapN, 0.02 + 0.98 * fadeN)); // far water calms to a mirror instead of shimmering stripes
@@ -404,20 +428,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
         vec3 localReflection = texture2D(uMirror, clamp(reflUV,vec2(0.003),vec2(0.997))).rgb;
         outgoingLight = mix(outgoingLight, localReflection * vec3(.64,.74,.73), min(.50,fresnel*.80) * uReflect * edge);
       }` : ''}
-      if(wakeAmount>0.001) {
-        vec2 delta=vWPos.xz-wakePose.xy;
-        float aft=-dot(delta,wakePose.zw);
-        float across=abs(dot(delta,vec2(wakePose.w,-wakePose.z)));
-        if(aft>4. && aft<115. && across<44.) {
-          float a=smoothstep(4.,14.,aft)*(1.-smoothstep(35.,115.,aft));
-          float edge=across-(2.6+aft*.32);
-          float phase=edge*2.35+.83*sin(.83*aft+uT*2.)+uT*2.6;
-          float wing=exp(-abs(edge)*.39)*(.52+.48*cos(phase));
-          float churn=exp(-across*.22-aft*.021)*(.63+.35*sin(2.*across+aft-uT*4.));
-          vec3 foam=vec3(.65,.83,.85)*(.24+.76*uDay);
-          outgoingLight=mix(outgoingLight,foam,clamp((wing+churn)*a*wakeAmount,0.,.78));
-        }
-      }
+      outgoingLight=mix(outgoingLight,vec3(.64,.78,.80)*(.12+.88*uDay),clamp(wakeFoam,0.,.87));
       // Sunlit specular glitter path sparkling across the Waitematā ripples
       vec3 Lworld = normalize(uSunDir);
       vec3 wHalf = normalize(Lworld + Vworld);
@@ -477,8 +488,8 @@ export async function createWorld(canvas, { phone = false, capture = false, time
       const a = pts[i], b = pts[(i + 1) % n], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < 0.3) continue;
       const nx = (dz / L) * sgn, nz = (-dx / L) * sgn;
       const fz = Math.floor(h) + (ferry ? 300 : 0) + seed * 0.99; // building height in metres + a per-building seed in the fraction
-      const v0 = pushV(a[0], y0, a[1], nx, 0, nz, facadeWall, 0, y0 - g, fz), v1 = pushV(b[0], y0, b[1], nx, 0, nz, facadeWall, L, y0 - g, fz);
-      const v2 = pushV(b[0], y1, b[1], nx, 0, nz, facadeWall, L, h, fz), v3 = pushV(a[0], y1, a[1], nx, 0, nz, facadeWall, 0, h, fz);
+      const v0 = pushV(a[0], y0, a[1], nx, 0, nz, facadeWall, sgn>0?0:L, y0 - g, fz), v1 = pushV(b[0], y0, b[1], nx, 0, nz, facadeWall, sgn>0?L:0, y0 - g, fz);
+      const v2 = pushV(b[0], y1, b[1], nx, 0, nz, facadeWall, sgn>0?L:0, h, fz), v3 = pushV(a[0], y1, a[1], nx, 0, nz, facadeWall, sgn>0?0:L, h, fz);
       if (sgn > 0) I.push(v0, v2, v1, v0, v3, v2); else I.push(v0, v1, v2, v0, v2, v3);
     }
     const tri = T.ShapeUtils.triangulateShape(pts.map(([x, z]) => new T.Vector2(x, z)), []), base = vtx;
@@ -529,16 +540,43 @@ export async function createWorld(canvas, { phone = false, capture = false, time
         // Different planes catch the sky differently; floors are not a repeated black sticker.
         float pier = smoothstep(margin,margin+.065,min(f.x,1.0-f.x)) * smoothstep(.27,.36,f.y);
         float cap = smoothstep(.75,.86,f.y) * wx;
-        float facing = pow(1.0-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.0);
+        float facing = pow(max(0.,1.0-abs(dot(normalize(vNormal),normalize(vViewPosition)))),2.0);
         vec3 glassFalloff = mix(vec3(.64,.70,.74),vec3(1.07,1.13,1.19),smoothstep(.32,.84,f.y));
         float skyView = abs(normalize(vViewPosition).y);
         vec3 reflectedSky = mix(vec3(.115,.135,.14),vec3(.205,.25,.30),smoothstep(.12,.64,skyView+facing*.35));
-        // three-fenestra-inspired parallax 3D interior floor/ceiling depth inside every glazed window
-        vec2 parOff = clamp(f - normalize(vViewPosition).xy * 0.14, 0.0, 1.0);
-        float interiorCeil = smoothstep(0.68, 0.84, parOff.y);
-        float blindMask = step(0.62, pane) * smoothstep(0.55, 0.62, parOff.y);
-        vec3 roomWarm = mix(vec3(0.22, 0.24, 0.26), vec3(0.42, 0.39, 0.34), interiorCeil) * mix(1.0, 1.28, blindMask);
-        vec3 paneColor = mix(streetGlass * tint * mix(vec3(1.0),glassFalloff,aa*.86) + roomWarm * 0.24 * aa, reflectedSky * 1.25, (.22+.54*facing)*glassTower);
+        // Illustrative bay interiors. Intersect the view ray in the local
+        // wall frame; only resolved windows need detailed surfaces.
+        vec3 roomWarm=vec3(.18,.195,.20);
+        float roomLight=.75;
+        float roomFade=aa*(1.-smoothstep(120.,560.,length(vViewPosition)));
+        if(roomFade>.01 && win>.01){
+          vec2 opening=vec2(1.-2.*margin,.59);
+          vec2 entry=clamp((f-vec2(margin,.27))/opening,.001,.999);
+          vec3 viewRay=-normalize(vViewPosition);
+          vec2 slope=vec2(dot(viewRay,vTanU),dot(viewRay,vTanV))
+                    /max(.06,abs(dot(viewRay,vNormal)))
+                    /(opening*vec2(mix(2.2,5.6,bSeed),mix(3.1,4.3,bSeed)));
+          vec2 limit=mix(entry,1.-entry,step(vec2(0.),slope))/max(abs(slope),vec2(.0001));
+          float depth=mix(2.2,4.5,pane);
+          float travel=min(depth,min(limit.x,limit.y));
+          vec2 inside=entry+slope*travel;
+          float ceiling=step(.999,inside.y);
+          float floorHit=1.-step(.001,inside.y);
+          float sideWall=1.-step(depth,travel);
+          vec3 wallColour=mix(vec3(.10,.105,.11),vec3(.27,.235,.19),pane);
+          vec3 lining=mix(wallColour,vec3(.36,.34,.28),ceiling);
+          lining=mix(lining,vec3(.064,.061,.056),floorHit);
+          lining*=mix(1.,.62,sideWall)*(1.-.38*travel/depth);
+          float blind=step(.66,pane)*smoothstep(1.22-pane,1.24-pane,entry.y);
+          float slats=(.5+.5*cos(entry.y*114.))*(1.-smoothstep(.006,.021,fh));
+          lining=mix(lining,vec3(.38,.365,.31)*(.75+.25*slats),blind);
+          float frame=1.-smoothstep(.009,.019+fw,abs(entry.x-.5));
+          float reveal=smoothstep(.0,.045,min(min(entry.x,1.-entry.x),min(entry.y,1.-entry.y)));
+          float shade=reveal*(1.-frame*.91);
+          roomWarm=mix(roomWarm,lining*shade,roomFade);
+          roomLight=mix(roomLight,(.42+.58*ceiling+.21*blind)*shade,roomFade);
+        }
+        vec3 paneColor=mix(streetGlass*tint*mix(vec3(1.),glassFalloff,aa*.86)+roomWarm*.41*aa,reflectedSky*1.25,(.22+.54*facing)*glassTower);
         paneColor *= 1.0+(pane-.5)*.25*aa;
         paneColor *= 1.0 - .26*(1.0-pier)*aa;
         vec3 sillColor = diffuseColor.rgb * (1.22 + .10*bSeed);
@@ -579,12 +617,12 @@ export async function createWorld(canvas, { phone = false, capture = false, time
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         float bNormFade = 1.0 - smoothstep(320.0, 1250.0, length(vViewPosition));
         if (isWall > 0.5 && aa > 0.01 && bNormFade > 0.01) {
-          float mullionSlope = (exp(-pow((f.x - margin) / 0.036, 2.0)) - exp(-pow((f.x - (1.0 - margin)) / 0.036, 2.0))) * wy;
-          float sillSlope = (exp(-pow((f.y - 0.27) / 0.036, 2.0)) - exp(-pow((f.y - 0.86) / 0.036, 2.0))) * wx;
+          float mullionSlope = (exp(-pow(abs(f.x - margin) / 0.036, 2.0)) - exp(-pow(abs(f.x - (1.0 - margin)) / 0.036, 2.0))) * wy;
+          float sillSlope = (exp(-pow(abs(f.y - 0.27) / 0.036, 2.0)) - exp(-pow(abs(f.y - 0.86) / 0.036, 2.0))) * wx;
           float jointSlope = sin(vFac.y * 3.14159265) * (1.0 - smoothstep(0.015, 0.05, abs(fract(vFac.y * 0.5) - 0.5))) * (1.0 - glassTower);
           normal = normalize(normal + (vTanU * mullionSlope * 0.22 + vTanV * (sillSlope * 0.22 + jointSlope * 0.14)) * aa * bNormFade);
         }`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += mix(vec3(1.0, 0.76, 0.48), vec3(0.85, 0.92, 1.0), step(0.7, hash12(cell * 1.7))) * lit * uNight * 1.1;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += mix(vec3(1.0, 0.76, 0.48), vec3(0.85, 0.92, 1.0), step(0.7, hash12(cell * 1.7))) * lit * roomLight * uNight * 1.1;');
   };
   const buildings = new T.Mesh(bGeo, bMat); buildings.castShadow = true; buildings.receiveShadow = true; buildings.name = 'buildings_OSM_render_height'; scene.add(buildings);
 

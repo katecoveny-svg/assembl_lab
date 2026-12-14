@@ -1,17 +1,19 @@
+import {hearth} from './hearth.mjs?v=tailor2'
+import {eased} from './tailoring.mjs'
 import {showerState} from '../../../shared/garden/wetness.mjs'
 import {summerPool} from './pool-walk.mjs'
 import {coastalKitchen} from './coastal-kitchen.mjs'
 import {surfaces} from './coastal-surfaces.mjs'
-import {terraceLight,weatheredDeck,groundTerrace,drapes} from './summer-light.mjs'
+import {terraceLight,weatheredDeck,groundTerrace,drapes} from './summer-light.mjs?v=tailor2'
 import {breeze} from './breeze.mjs?v=tent06'
 import {drawBoards} from './decking.mjs'
 import {coastal} from './model.mjs'
-import {coastalFront} from './coastal.mjs'
-import {summerTerrace,summerFits} from './summer.mjs?v=bay1'
+import {coastalFront} from './coastal.mjs?v=tailor2'
+import {summerTerrace,summerFits} from './summer.mjs?v=tailor1'
 import {kawakawa} from '../../../shared/garden/understory.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
-import {interior} from './interior.mjs?v=house04'
-import {drawTent} from './tent.mjs?v=tent06'
+import {interior} from './interior.mjs?v=tailor1'
+import {drawTent} from './tent.mjs?v=tailor2'
 import {summerWoodland,guardTerrace,underTrees} from './summer-wood.mjs?v=tent06'
 import {woodland} from '../../../shared/garden/woodland.mjs'
 import * as T from 'three'
@@ -120,7 +122,7 @@ export function createHouse(){
     const afternoon=a&&day
     renderer.toneMappingExposure=afternoon?.84:1
     scene.environmentIntensity=afternoon?.3:.38
-    const shadowSize=afternoon?4096:2048
+    const shadowSize=afternoon&&(!renderer.capabilities||renderer.capabilities.maxTextureSize>=4096)&&innerWidth>900?4096:2048
     if(sun.shadow.mapSize.x!==shadowSize){
       sun.shadow.mapSize.set(shadowSize,shadowSize)
       sun.shadow.map?.dispose()
@@ -145,22 +147,43 @@ export function createHouse(){
         ambient.intensity=.48
       }
     }
+    // All sky lobes follow the actual shadow-casting light. Keep the same
+    // colour-space hook for the live passing-shower and reflection passes.
+    sky.material.uniforms.houseSun={value:sun.position}
     sky.material.onBeforeCompile=shader=>{
-      shader.fragmentShader=shader.fragmentShader.replace('#include <colorspace_fragment>',
-        twilight?`
-        float altitude=smoothstep(-.04,.48,n.y);
-        float lightBand=exp(-8.*abs(n.y-.062))*(.5-.5*n.x);
-        vec3 dusk=mix(vec3(.38,.28,.30),vec3(.012,.036,.099),altitude);
-        gl_FragColor.rgb=dusk*(.58+.64*gl_FragColor.b)+lightBand*vec3(.42,.136,.05)
-          +smoothstep(.45,.8,cover)*vec3(.062,.041,.04);
-        #include <colorspace_fragment>`:
-        afternoon?`
-        float skyLum=dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722));
-        vec3 calm=mix(vec3(skyLum),gl_FragColor.rgb,.44);
-        calm=mix(calm,vec3(skyLum)*vec3(1.05,1.,.92),(1.-smoothstep(0.,.4,n.y))*.5);
-        gl_FragColor.rgb=calm*vec3(.98,.97,.95);
-        #include <colorspace_fragment>`:
-        'gl_FragColor.rgb *= '+(day?'vec3(1.)':evening?(summer?'vec3(1.,.78,.63)':'vec3(1.,.62,.43)'):'vec3(.056,.088,.18)')+';\n#include <colorspace_fragment>')
+      shader.uniforms.houseSun=sky.material.uniforms.houseSun
+      const prefix=shader.fragmentShader.split('void main()')[0]
+      shader.fragmentShader=prefix+`
+      uniform vec3 houseSun;
+      void main(){
+        vec3 n=normalize(dir);
+        vec3 sunAxis=normalize(houseSun);
+        float high=smoothstep(-.08,.69,n.y);
+        float alignment=clamp(dot(n,sunAxis),0.,1.);
+        float rim=exp(-10.*abs(n.y-.022));
+        vec3 low=${day?'vec3(.804,.837,.822)':evening?'vec3(.882,.607,.424)':'vec3(.232,.179,.211)'};
+        vec3 zenith=${day?'vec3(.088,.283,.51)':evening?'vec3(.102,.216,.339)':'vec3(.007,.024,.064)'};
+        vec3 sunlight=${day?'vec3(1.,.912,.773)':evening?'vec3(1.,.641,.355)':'vec3(.29,.123,.095)'};
+        vec3 sky=mix(low,zenith,pow(high,.63));
+        vec2 plane=n.xz*1.48/(max(.009,n.y)+.088);
+        vec2 p=plane+vec2(.18,-.08)*cloudLayer(plane*2.4);
+        float cover=vapour(p);
+        float softness=.066+.04*(1.-high);
+        float cloud=smoothstep(.502-softness,.575+softness,cover)*smoothstep(.013,.156,n.y);
+        float stepsAway=vapour(p+sunAxis.xz*.11);
+        float scatter=clamp(.55+3.1*(cover-stepsAway),0.,1.);
+        vec3 shadow=mix(low,zenith,.38)*(.88-.34*smoothstep(.57,.84,cover));
+        vec3 cloudLight=mix(shadow,sunlight,scatter*(.61+.37*alignment));
+        float edge=4.*cloud*(1.-cloud);
+        sky=mix(sky,cloudLight,cloud);
+        sky+=sunlight*(rim*(.068+.21*alignment)+pow(alignment,8.)*.12);
+        sky+=sunlight*pow(alignment,72.)*(.27+.32*edge-.19*cloud);
+        ${day||evening?`
+        float disc=smoothstep(.99994,.99999,alignment);
+        sky+=sunlight*(disc*2.4+pow(alignment,850.)*.74)*(1.-.96*cloud);`:''}
+        gl_FragColor=vec4(sky,1.);
+        #include <colorspace_fragment>
+      }`
     }
     sky.material.customProgramCacheKey=()=>s.time+(summer?':summer':a?':tent':'')
     sky.material.needsUpdate=true
@@ -185,7 +208,7 @@ export function createHouse(){
       wood.bumpScale=.00045
       wood.map.repeat.set(2,2)
     }
-    const room=interior(s,{add,box,rod,finish,oak})
+    const room=interior(s,{invalidate,add,box,rod,finish,oak})
     const {fabric,stone}=room
     const charcoal=finish('#22262a'),brass=finish('#c1a370')
     function slab(x,y,z,b,l,m){box(x,y,z,b,.12,l,m)}
@@ -227,8 +250,8 @@ export function createHouse(){
     function aimSun(label){
       activeView=label
       if(!coast||summer||!day)return
-      const inside=label==='Kitchen'
-      sun.position.set(inside?4.3:-5,inside?2.06:9,8)
+      const inside=label==='Kitchen'||label==='Living'||label==='Inside'
+      sun.position.set(inside?label==='Inside'?-2.1:4.3:-5,inside?2.06:9,8)
       sun.intensity=inside?2.24:3.7
       renderer.shadowMap.needsUpdate=true
     }
@@ -295,7 +318,7 @@ export function createHouse(){
     }
     if(!s.cut)root.add(glass)
     else {glass.geometry.dispose();glass.dispose()}
-    const terrace=summer&&summerFits(s)?summerTerrace(s,{root,add,box,rod,finish}):null
+    const terrace=summer&&summerFits(s)?summerTerrace(s,{root,room,finishes,add,box,rod,finish}):null
     if(terrace)groundTerrace(s,{add})
     if(summer)drapes(s,{add,box})
     if(coast)coastalFront(s,{root,add,box,rod,finish,room,frame,oak,shell,white,vegetation})
@@ -368,8 +391,27 @@ export function createHouse(){
       }
     }
     const fx=w*.405,fz=-d+.44
-    box(fx,1.2,fz,w*.16,2.4,.72,finish('#67625d'))
-    box(fx,.61,fz+.37,w*.135,.54,.05,charcoal)
+    // A recessed firebox in a slab surround. Match the finish study and
+    // room lighting control, including a fully cold hearth at zero.
+    const surround=finishes?.slab??room.stone
+    const width=w*.16,opening=Math.min(width-.195,1.37)
+    const liner=finish('#211e1a')
+    eased(add,fx,.134,fz+.264,width+.13,.268,1.195,surround,.015)
+    eased(add,fx,.287,fz+.264,width,.038,1.15,liner,.006)
+    room.shade(fx,0,fz+.67,width*1.62,1.69,.51)
+    eased(add,fx,.68,fz-.303,opening,.776,.121,liner)
+    for(const side of [-1,1]){
+      const cheek=(width-opening)*.5
+      eased(add,fx+side*(opening+cheek)/2,.679,fz+.108,cheek,.746,.953,surround,.008)
+      eased(add,fx+side*(opening-.016)/2,.679,fz+.11,.019,.746,.945,liner)
+    }
+    const chimney=Math.max(.65,h-1.24)
+    eased(add,fx,1.06+chimney/2,fz+.103,width,chimney,.947,surround,.008)
+    eased(add,fx,1.055,fz+.125,width,.011,.946,liner)
+    const fire=lights[3]>.001?hearth({root,add},fx,fz+.173,{day,enclosed:true,level:lights[3]}):null
+    if(!fire)for(const i of [-1,1]){
+      rod([fx-.278,.37,fz+.182+.125*i],[fx+.247,.42,fz+.199-.125*i],.054,liner)
+    }
     function zone(i,x,y,z,colour){
       const intensity=lights[i]
       const lamp=new T.PointLight(colour,intensity*(i===1?1.8:4.3),5.5,1.8)
@@ -421,7 +463,6 @@ export function createHouse(){
     add(new T.SphereGeometry(.066,24,16),zone(2,lx,1.47,-2.55,0xffcf93),lx,1.56,-2.75)
     room.pendant(lx,1.56,-2.75,0,lights[2],.88)
     add(new T.CylinderGeometry(.143,.153,.028,48),brass,lx,.014,-2.75)
-    box(fx,.5,fz+.41,w*.107,.16,.045,zone(3,fx,.68,fz+.71,0xff712a))
     const ground=box(0,-.44,0,94,.12,94,finish(summer?'#53543c':'#708441'))
     for(let i=0;i<34;i++){
       const type=i<6?'Tī kōuka':i%4===0?'Harakeke':i%3?'Carex testacea':'Marlborough rock daisy'
@@ -497,7 +538,7 @@ export function createHouse(){
     }
     if(summer&&decking?.isInstancedMesh)decking.material=decking.material.clone()
     const weather=summer?summerPool(s,weatherState,{root,box,finish,sun,sky,scene,ambient},decking):null
-    return {terrace,weather,positions(label,aspect){
+    return {terrace,weather,fire,positions(label,aspect){
       aimSun(label)
       if(summer&&label==='Doorway')return [[w*.049,1.54,-.41],[.88,1.05,deck+.61],aspect<1?79:62]
       if(summer&&label==='Shade')return [[w*.049,1.45,deck*.54],[-w*.28,1.37,deck*.55],aspect<1?81:62]
@@ -506,16 +547,16 @@ export function createHouse(){
       if(summer&&label==='Shelf')return [[-1.18,.44,deck+1.48],[-1.7,-.55,deck+3.26],aspect<1?72:51]
       if(summer&&label==='Arrival')return aspect<1?
         [[-1.6,2.75,deck+9.4],[-1.6,.94,deck*.8],64]:
-        [[3.18,1.9,deck+7.49],[-1.5,1.04,deck*.66],36]
+        [[3.18,1.88,deck+7.89],[-1.5,1.32,deck*.66],38]
       if(summer&&label==='Terrace')return aspect<1?
         [[-w*.324,1.62,deck+4.55],[-w*.318,1.19,deck*.48],62]:
         [[-w*.392,1.48,deck+2.63],[-w*.326,1.21,deck*.54],37]
       if(summer&&label==='Joinery')return [[-w*.435+.86,1.426,deck*.49+1.83],[-w*.435+.492,1.03,deck*.49],aspect<1?83:55]
-      if(coast&&label==='Inside')return [[-w*.199,1.28,-.49],[-w*.35,.82,-2.86],aspect<1?77:58]
+      if(coast&&label==='Inside')return [[-w*.199,1.28,-.49],[-w*.354,.905,-2.86],aspect<1?77:52]
       if(label==='Inside')return [[-w*.36,1.44,-2.1],[w*.2,1.39,-2.5],64]
       const narrow=aspect<1
       if(label==='Outlook')return [[living+.78,1.44,-4.21],[-.37,1.12,0],narrow?76:62]
-      if(coast&&label==='Living')return [[w*.041,1.33,-.176],[living,.79,-2.54],narrow?81:59]
+      if(coast&&label==='Living')return [[w*.062,1.215,-.23],[living-.145,.755,-2.46],narrow?78:57]
       if(coast&&label==='Kitchen')return [[kitchen-(narrow?.39:.59),1.484,z+(narrow?3.04:3.13)],[kitchen-.019,1.189,z-.525],narrow?66:43]
       if(label==='Living')return [[-.49,1.36,-.21],[living-.18,.835,-2.56],narrow?82:54]
       if(label==='Kitchen')return [[kitchen+1.61,1.49,Math.min(-.16,z+3.85)],[kitchen,1.114,z-.35],narrow?78:52]

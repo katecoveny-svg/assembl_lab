@@ -1,4 +1,4 @@
-import {kitchenBay} from './kitchen-bay.mjs'
+import {kitchenBay} from './kitchen-bay.mjs?v=tailor1'
 import {summerFood} from './summer-food.mjs'
 import * as T from 'three'
 import {brushedMetal,easedSlab,oiledTeak,outdoorDining,foldedLinen} from './summer-furnishings.mjs?v=summer03'
@@ -62,7 +62,7 @@ function batchTerrace(root,from,animated){
   }
 }
 
-export function summerTerrace(s,{root,add,box,rod,finish}){
+export function summerTerrace(s,{root,room,finishes,add,box,rod,finish}){
   const start=root.children.length
   // Unbranded conceptual models. The study doesn't imply fit, clearances,
   // approvals, supply or installation for a particular appliance.
@@ -105,9 +105,12 @@ export function summerTerrace(s,{root,add,box,rod,finish}){
     const trim=lidBox(side*.365,.012,.287,.020,.027,.545,bright)
     trim.castShadow=false
   }
-  const dial=add(new T.CylinderGeometry(.035,.035,.014,24),steel,0,.135,.519)
-  dial.rotation.x=1.23
-  hinge.add(dial)
+  // End ferrules turn with the lid. The working gauge is in kitchenBay.
+  for(const sign of [-1,1]){
+    const cuff=add(new T.CylinderGeometry(.016,.016,.018,24),steel,sign*.292,.071,.601)
+    cuff.rotation.z=Math.PI/2
+    hinge.add(cuff)
+  }
   // Recessed inner liner, vent beads and a dark lower seam follow the hood.
   lidBox(0,-.002,.275,.685,.012,.503,inner)
   for(const side of [-1,1]){
@@ -127,7 +130,16 @@ export function summerTerrace(s,{root,add,box,rod,finish}){
   for(let i=0;i<4;i++){
     const kx=left+(i-1.5)*.122
     add(new T.TorusGeometry(.032,.004,9,36),bright,kx,.872,z+.304)
-    add(new T.CylinderGeometry(.026,.029,.021,32),inner,kx,.872,z+.320).rotation.x=Math.PI/2
+    // Alternating ridge radii give the rotating collars a machined grip.
+    const collar=new T.CylinderGeometry(.026,.029,.021,88,1,true)
+    const p=collar.attributes.position
+    for(let j=1;j<p.count;j+=2){
+      const i=j<89?j:j+1
+      if(i<p.count){p.setX(i,p.getX(i)*.95);p.setZ(i,p.getZ(i)*.95)}
+    }
+    collar.computeVertexNormals()
+    add(collar,steel,kx,.872,z+.320).rotation.x=Math.PI/2
+    add(new T.CylinderGeometry(.0255,.0255,.004,56),inner,kx,.872,z+.330).rotation.x=Math.PI/2
     frontSlab(kx,.884,z+.333,.004,.013,.004,.001,bright)
   }
   for(const side of [-1,1]){
@@ -138,7 +150,7 @@ export function summerTerrace(s,{root,add,box,rod,finish}){
   slab(prep,.433,z,1.03,.821,.53,.022,cabinet)
   slab(prep,.045,z,1.028,.102,.52,.027,black)
   frontSlab(prep,.454,z+.266,1.015,.740,.033,.012,darkGap)
-  kitchenBay(s,{root,add,box,rod,slab,frontSlab,left,z,canopy,hinge,black,inner,cedar,bright})
+  kitchenBay(s,{root,room,finishes,add,box,rod,slab,frontSlab,left,z,canopy,hinge,black,inner,cedar,bright})
   summerFood(root,prep+.22,.9065,z+.067)
   foldedLinen(add,prep-.228,.9065,z+.014)
   const low=.76, high=s.deck-.32, cy=2.51, span=Math.min(2.55,s.width*.188)
@@ -146,14 +158,27 @@ export function summerTerrace(s,{root,add,box,rod,finish}){
   // A separate shade bay over the table, away from the freestanding grill.
   for(const ix of [-1,1])for(const pz of [low,high]){
     box(canopy+ix*span/2,cy*.5,pz,.083,cy,.083,black)
-    box(canopy+ix*span/2,.005,pz,.147,.022,.147,black)
+    const x=canopy+ix*span/2
+    slab(x,.009,pz,.154,.02,.154,.012,black)
+    slab(x,.041,pz,.096,.055,.096,.007,black)
+    for(const a of [-1,1])for(const b of [-1,1]){
+      const px=x+a*.058,pz0=pz+b*.058
+      add(new T.CylinderGeometry(.009,.009,.003,18),steel,px,.0205,pz0)
+      add(new T.CylinderGeometry(.006,.006,.007,6),bright,px,.025,pz0)
+    }
   }
   for(const ix of [-1,1])box(canopy+ix*span/2,cy,(high+low)/2,.099,.147,high-low+.10,black)
   for(const pz of [low,high])box(canopy,cy,pz,span+.089,.147,.113,black)
   const n=Math.max(6,Math.ceil((high-low)/.218))
   for(let i=0;i<n;i++){
     const step=(high-low)/n
-    const blade=box(canopy,cy+.024,low+(i+.5)*step,span-.093,.041,step-.012,cedar)
+    const pivot=low+(i+.5)*step
+    const blade=slab(canopy,cy+.024,pivot,span-.111,.041,step-.012,.012,cedar)
+    for(const side of [-1,1]){
+      const x=canopy+side*span/2
+      add(new T.CylinderGeometry(.013,.013,.123,18),steel,x,cy+.024,pivot).rotation.z=Math.PI/2
+      add(new T.CylinderGeometry(.017,.017,.005,24),black,x+side*.062,cy+.024,pivot).rotation.z=Math.PI/2
+    }
     blades.push(blade)
   }
   outdoorDining(s,{root,add,rod,tableX:canopy,tableZ:s.deck*.60})

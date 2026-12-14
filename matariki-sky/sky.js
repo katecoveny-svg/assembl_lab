@@ -428,7 +428,7 @@ void main() {
     float ly = exp(-a.x * a.x / wd) * pow(max(0.0, 1.0 - a.y / vSpikeL), 1.6);
     glint = vSpike * 1.25 * (lx + ly) * smoothstep(vSig * 0.6, vSig * 1.4, px);
   }
-  float i = (core + skirt + glint) * vAlpha * smoothstep(vR, vR - 1.5, px);
+  float i = (core + skirt + glint) * vAlpha * (1.0 - smoothstep(vR - 1.5, vR, px));
   // the hot centre of a saturated star goes towards white; its colour stays in the edge
   vec3 c = mix(vColor, vec3(1.0), clamp(core * vAlpha * 0.55, 0.0, 0.6));
   gl_FragColor = vec4(c * i, 1.0);
@@ -461,7 +461,21 @@ varying vec3 vColor; varying float vAlpha;
 void main() { vec2 p = gl_PointCoord * 2.0 - 1.0; float r2 = dot(p, p); if (r2 > 1.0) discard; float a = exp(-r2 * 2.4) * vAlpha; gl_FragColor = vec4(vColor * a, 1.0); }`;
 const domeVS = `varying vec3 vDir; uniform float uMirror; uniform vec3 uZenith;
 void main(){ vDir = position; if (uMirror > 0.5) vDir -= 2.0 * dot(vDir, uZenith) * uZenith; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`;
+// Continuous ground-relative texture, reused by the range, sky and mirrored sky.
+const coastNoise = `
+float coastHash(vec2 p) {
+  vec3 q = fract(p.xyx * vec3(.1031,.1030,.0973));
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x+q.y)*q.z);
+}
+float coast(vec2 p) {
+  vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(coastHash(i),coastHash(i+vec2(1,0)),f.x),
+    mix(coastHash(i+vec2(0,1)),coastHash(i+1.),f.x),f.y);
+}`;
 const domeFS = `
+${coastNoise}
+uniform vec3 uEast, uNorth;
 varying vec3 vDir; uniform vec3 uZenith, uSun; uniform float uTw, uDay, uFade;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main(){
@@ -470,25 +484,36 @@ void main(){
   // night: deep blue-black overhead, cool navy-slate near the horizon
   vec3 c = mix(vec3(0.012, 0.022, 0.054), vec3(0.042, 0.082, 0.150), pow(low, 2.0));
   c += vec3(0.030, 0.068, 0.112) * exp(-hp * 14.0);              // a faint airglow along the horizon, so the land reads
-  // dawn: blue -> teal -> amber gradient towards the rising Sun
+  // Scattering bands brighten towards the calculated Sun.
   vec3 sunH = normalize(uSun - uZenith * dot(uSun, uZenith)), dH = normalize(d - uZenith * h);
-  float toward = dot(dH, sunH) * 0.5 + 0.5;
+  float toward = clamp(dot(dH, sunH) * 0.5 + 0.5, 0., 1.);
   float tw = pow(uTw, 0.72);
   float skyBlue = exp(-hp * mix(3.4, 1.6, uTw));
-  float tealBand = pow(toward, 2.2) * exp(-hp * mix(8.5, 3.6, uTw));
-  float amberCore = pow(toward, 7.0) * exp(-hp * mix(20.0, 7.8, uTw));
-  c += vec3(0.055, 0.165, 0.360) * skyBlue * tw * 0.95;            // deep dawn blue
-  c += vec3(0.095, 0.435, 0.505) * tealBand * tw * 1.35;          // luminous teal transition
-  c += vec3(0.985, 0.615, 0.215) * amberCore * tw * (1.75 - 0.55 * uTw); // warm amber horizon
+  float rose = pow(toward, 2.8) * exp(-hp * mix(8.5, 4.8, uTw));
+  float amberCore = pow(toward, 12.) * exp(-hp * mix(23., 9., uTw));
+  c += vec3(.11, .21, .36) * skyBlue * tw;
+  c += vec3(.36,.19,.14) * rose * tw;
+  c += vec3(.62,.32,.075) * amberCore * tw;
+  c += vec3(.09,.023,.034) * exp(-abs(hp-.10)*18.) * tw * (1.-toward);
   // day
   vec3 day = mix(vec3(0.68, 0.80, 0.88), vec3(0.26, 0.48, 0.74), smoothstep(0.0, 0.8, hp));
   day = mix(day, vec3(1.0, 0.88, 0.68), pow(toward, 5.0) * exp(-hp * 5.0) * 0.8);
   c = mix(c, day, uDay);
+  // Illustrated high, wind-sheared haze. Fixed to the landscape so that it
+  // stays still during a pan and meets its own reflection at the horizon.
+  vec2 q = vec2(dot(d,uEast), dot(d,uNorth)) / (.095 + hp);
+  q = mat2(1.6,-.28,.28,.68)*q;
+  float curl = coast(q*.75);
+  float veil = coast(q + curl*1.8)*.6 + coast(2.15*q + curl)*.28 + coast(4.3*q)*.12;
+  float depth = smoothstep(.43,.78,veil)*exp(-hp*3.)*smoothstep(.0,.032,hp);
+  c += depth * mix(vec3(.004,.008,.016),vec3(.158,.102,.078)*toward + .044,tw);
+  c -= vec3(.095,.066,.035)*tw*exp(-hp*36.);
+  c = min(c,.88) + .12*(1.-exp(-max(c-.88,0.)/.12));
   c += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
   gl_FragColor = vec4(c, uFade);
 }`;
 const waterFS = `
-varying vec3 vDir; uniform vec3 uZenith, uEast, uNorth; uniform sampler2D uRefl; uniform vec2 uRes; uniform float uFade, uDay, uTime, uTw;
+varying vec3 vDir; uniform vec3 uZenith, uEast, uNorth, uSun; uniform sampler2D uRefl; uniform vec2 uRes; uniform float uFade, uDay, uTime, uTw;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
 void main(){
@@ -501,7 +526,13 @@ void main(){
   vec2 g = vec2(0.8, 0.6) * cos(dot(P, vec2(0.8, 0.6)) * 0.55 + t * 0.5)
          + vec2(-0.5, 0.86) * cos(dot(P, vec2(-0.5, 0.86)) * 1.7 + t * 0.8) * 0.6
          + vec2(0.2, -0.98) * cos(dot(P, vec2(0.2, -0.98)) * 4.3 - t * 1.2) * 0.35;
-  g += (vec2(noise(P * 2.2 + t * 0.25), noise(P * 2.2 + 9.1 - t * 0.2)) - 0.5) * 1.6;
+  float footprint = length(fwidth(P));
+  vec2 chop = P*vec2(3.2,8.4) + vec2(.18,-.65)*t;
+  float ripple = noise(chop+noise(P*2.+t*.09)*2.)-.5;
+  float resolved = 1.-smoothstep(.03,.22,footprint);
+  g *= 1.-smoothstep(.25,1.8,footprint);
+  g += (vec2(noise(P * 2.2 + t * 0.25), noise(P * 2.2 + 9.1 - t * 0.2)) - 0.5) * 1.7*(1.-smoothstep(.12,.6,footprint));
+  g += vec2(.36,1.62)*ripple*resolved;
   float calm = smoothstep(0.0, 0.10, depth);                       // far water lies flat to the eye
   vec2 off = vec2(g.x * 0.0016, g.y * 0.0050) * (0.2 + 0.8 * calm) * (1.0 - 0.5 * smoothstep(0.15, 0.5, depth));
   float sm = 0.0025 + 0.012 * depth;
@@ -509,16 +540,30 @@ void main(){
          + texture2D(uRefl, uv + off + vec2(0.0, sm)).rgb * 0.22
          + texture2D(uRefl, uv + off - vec2(0.0, sm)).rgb * 0.22
          + texture2D(uRefl, uv + off * 1.6 + vec2(0.0, sm * 2.0)).rgb * 0.10;
-  float F = mix(0.88, 0.42, smoothstep(0.0, 0.42, depth));
+  vec3 normalW = normalize(uZenith - (uEast*g.x + uNorth*g.y)*.018);
+  float F = .24 + .67*pow(1.-clamp(dot(-d,normalW),0.,1.),4.);
   vec3 deep = mix(vec3(0.014, 0.032, 0.060), vec3(0.006, 0.014, 0.028), smoothstep(0.0, 0.35, depth));
-  vec3 c = r * F + deep * (1.0 + 2.0 * uDay + 1.2 * uTw);
+  vec3 c = r * F + deep * (1.0 + 3.2 * uDay + 1.2 * uTw);
+  float s = clamp(dot(reflect(d, normalW),uSun),0.,1.);
+  float highlight = .12*pow(s,180.) + .64*pow(s,1700.);
+  c += vec3(1.,.78,.53)*highlight*smoothstep(-.034,.034,dot(uSun,uZenith));
   c += mix(vec3(0.030, 0.070, 0.095), vec3(0.16, 0.12, 0.07), uTw) * exp(-depth * 120.0) * (0.45 + uTw);
   gl_FragColor = vec4(c, uFade);
 }`;
-const landVS = `uniform float uFlip; varying float vAlt; void main(){ vec3 p = position; vAlt = p.z; p.z *= uFlip; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`;
-// the ranges sit in a little air: each fades towards the horizon glow at its foot, so the layers read one behind another
-const landFS = `uniform vec3 uColor, uHazeC; uniform float uFade, uHaze; varying float vAlt;
-void main(){ float k = uHaze * exp(-max(vAlt, 0.0) / 0.011); gl_FragColor = vec4(mix(uColor, uHazeC, k), uFade); }`;
+const landVS = `uniform float uFlip; varying vec3 vLocal;
+void main(){ vec3 p = position; vLocal = position; p.z *= uFlip; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`;
+// Pale mist gathers in folds of the ranges. Sample before the mirror transform.
+const landFS = `uniform vec3 uColor, uHazeC; uniform float uFade, uHaze; varying vec3 vLocal;
+${coastNoise}
+void main(){
+  float z = max(vLocal.z, 0.);
+  vec2 p = normalize(vLocal.xy)*42.;
+  float fold = coast(p + z*18.)*.64 + coast(p*3.2 - z*47.)*.36;
+  float brush = coast(p*6.5+z*320.);
+  float k = uHaze * exp(-z / (.008+.009*fold));
+  vec3 pigment = uColor * (.75 + .42*fold + .12*brush);
+  gl_FragColor = vec4(mix(pigment, uHazeC, k), uFade);
+}`;
 // the blue reflection nebulosity around the bright stars of the cluster: soft wisps, drawn, not measured
 const nebVS = `
 attribute vec3 center; attribute vec2 corner; attribute vec3 info;   // info: radius (pc), seed, strength
@@ -557,13 +602,17 @@ float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * 
 void main(){
   vec2 p = (gl_PointCoord * 2.0 - 1.0) * 3.0; p.y = -p.y;        // the disc fills the middle third; the rest is glow
   float r2 = dot(p, p), r = sqrt(r2);
-  float glow = 0.16 * exp(-max(r - 1.0, 0.0) * 2.4) * smoothstep(3.0, 1.2, r);
+  float glow = 0.16 * exp(-max(r - 1.0, 0.0) * 2.4) * (1.-smoothstep(1.2, 3., r));
   vec3 c = vec3(1.0, 0.95, 0.90) * glow;
   if (r < 1.0) {
     vec3 n = vec3(p, sqrt(1.0 - r2));
-    float lit = smoothstep(-0.04, 0.10, dot(n, normalize(uL)));
-    float maria = 0.82 + 0.18 * noise(p * 2.6 + 3.0) - 0.10 * noise(p * 6.0);
-    c = mix(vec3(0.050, 0.030, 0.050), vec3(0.98, 0.94, 0.90) * maria, lit) * smoothstep(1.0, 0.94, r) + c * (1.0 - smoothstep(1.0, 0.94, r));
+    // Soften the terminator under raking light. Surface mottling is illustrative.
+    float incidence=dot(n,normalize(uL));
+    float lit=smoothstep(-.048,.082,incidence);
+    float albedo=.84+.21*noise(p*2.6+3.)-.13*noise(p*6.)+.036*noise(p*19.);
+    float phaseLight=.52+.48*sqrt(clamp(incidence,0.,1.));
+    vec3 moon=mix(vec3(.041,.046,.062),vec3(.99,.969,.921)*albedo*phaseLight,lit);
+    c=mix(moon,c,smoothstep(.94,1.,r));
   }
   gl_FragColor = vec4(c * uVis, 1.0);
 }`;
@@ -695,7 +744,7 @@ function build3D() {
   // sky dome
   const sph = r => new THREE.SphereGeometry(r, 64, 32);
   G.dome = add(new THREE.Mesh(sph(0.8), new THREE.ShaderMaterial({ vertexShader: domeVS, fragmentShader: domeFS, side: THREE.BackSide, depthTest: false, depthWrite: false, transparent: true,
-    uniforms: { uZenith: SU.uZenith, uMirror: SU.uMirror, uSun: { value: new THREE.Vector3(1, 0, 0) }, uTw: { value: 0 }, uDay: { value: 0 }, uFade: { value: 1 } } })), 0);
+    uniforms: { uZenith: SU.uZenith, uMirror: SU.uMirror, uEast: { value: new THREE.Vector3() }, uNorth: { value: new THREE.Vector3() }, uSun: { value: new THREE.Vector3(1, 0, 0) }, uTw: { value: 0 }, uDay: { value: 0 }, uFade: { value: 1 } } })), 0);
 
   // Te Ikaroa as light: the baked glow and dust lanes, on a sphere that travels with the camera
   G.mwGlow = add(new THREE.Mesh(sph(0.7), new THREE.ShaderMaterial({ vertexShader: mwGlowVS, fragmentShader: mwGlowFS, side: THREE.BackSide, depthTest: false, depthWrite: false, transparent: true,
@@ -764,7 +813,7 @@ function build3D() {
   rebuildLand();
   G.rt = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
   G.water = add(new THREE.Mesh(sph(0.5), new THREE.ShaderMaterial({ vertexShader: domeVS, fragmentShader: waterFS, side: THREE.BackSide, depthTest: false, depthWrite: false, transparent: true,
-    uniforms: { uZenith: SU.uZenith, uMirror: { value: 0 }, uEast: { value: new THREE.Vector3() }, uNorth: { value: new THREE.Vector3() }, uRefl: { value: G.rt.texture }, uRes: { value: new THREE.Vector2(1, 1) }, uFade: { value: 1 }, uDay: { value: 0 }, uTime: SU.uTime, uTw: { value: 0 } } })), 5);
+    uniforms: { uZenith: SU.uZenith, uMirror: { value: 0 }, uSun: G.dome.material.uniforms.uSun, uEast: { value: new THREE.Vector3() }, uNorth: { value: new THREE.Vector3() }, uRefl: { value: G.rt.texture }, uRes: { value: new THREE.Vector2(1, 1) }, uFade: { value: 1 }, uDay: { value: 0 }, uTime: SU.uTime, uTw: { value: 0 } } })), 5);
 
   // in space: subtle line of sight from the Sun to the cluster, Sun marker, and distance ticks
   const path = []; for (let d = 2; d < 110; d += 2) path.push(d); for (let d = 110; d <= 160; d += 0.5) path.push(d);
@@ -819,6 +868,7 @@ function applySkyUniforms() {
   const tw = smooth(-18, -5, sky.sunAlt), day = smooth(-6, 4, sky.sunAlt) * 0.85;
   SU.uZenith.value.copy(sky.zen);
   const du = G.dome.material.uniforms;
+  du.uEast.value.copy(sky.east); du.uNorth.value.copy(sky.north);
   du.uSun.value.copy(sky.sunDir); du.uTw.value = tw; du.uDay.value = day;
   const wu = G.water.material.uniforms;
   wu.uEast.value.copy(sky.east); wu.uNorth.value.copy(sky.north); wu.uDay.value = day; wu.uTw.value = tw;

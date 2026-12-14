@@ -7,7 +7,7 @@ import {
   TANK, STATE, uTime, uRippleCenter, uRippleTime, uSunTint, uDuskMix, uMoonMix, clampVal, getSubstrateHeight,
   createStudioEnvironment, buildTankAndStudio, buildSubstrate, buildHardscape, buildAquaticFlora,
   buildWaterAndParticles, buildFishSystem
-} from '/aquarium/tank.js?v=20261214grove';
+} from '/aquarium/tank.js?v=20261214track';
 
 const QS = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -80,8 +80,11 @@ async function start(startPaused) {
 
   const studio = buildTankAndStudio(scene);
   buildSubstrate(scene);
-  buildHardscape(scene);
-  buildAquaticFlora(scene);
+  const hardscape = new THREE.Group();
+  buildHardscape(hardscape);
+  scene.add(hardscape);
+  hardscape.updateMatrixWorld(true);  // Direct links can request tracking before the first render.
+  buildAquaticFlora(scene,phone());
   const { waterMesh, updateParticles } = buildWaterAndParticles(scene);
   const fish = buildFishSystem(scene);
   const food = buildFood(scene);
@@ -104,7 +107,39 @@ async function start(startPaused) {
   camera.position.copy(home.pos); controls.target.copy(home.target); controls.update();
   const views = [...document.querySelectorAll('button[data-view]')];
   const aim = new THREE.Vector3(), eye = new THREE.Vector3();
-  let view = 'tank', subject = null;
+  let view = 'tank', subject = null, lastCheck = -Infinity, lastSubject = null;
+  const sight = new THREE.Raycaster(), heading = new THREE.Vector3();
+  const ahead = new THREE.Vector3(), probe = new THREE.Vector3();
+  const angles = [[.035,.045],[.04,.138],[.128,.155],[-.1,.14],[.03,-.094]];
+  let angle = 0, holdUntil = 0;
+  function followEye(target, i, out) {
+    const [x,y] = angles[i];
+    return out.set(target.x+x, clampVal(target.y+y,.12,.445),
+      Math.max(.29, target.z + Math.max(.24,.17/camera.aspect)));
+  }
+  // Check the predicted sight line at 6 Hz. Hold a clear angle through each pass
+  // behind the arch, then ease back towards a near-level view.
+  function track(now) {
+    if (lastSubject !== subject) {
+      lastSubject=subject; lastCheck=-Infinity; angle=0; holdUntil=0;
+    }
+    if (now-lastCheck >= 160) {
+      lastCheck=now;
+      ahead.copy(subject.pos).addScaledVector(subject.vel,paused ? 0 : .18);
+      function clear(i) {
+        followEye(ahead,i,probe);
+        heading.subVectors(ahead,probe);
+        sight.far=heading.length();
+        sight.set(probe,heading.normalize());
+        return !sight.intersectObject(hardscape,true).length;
+      }
+      if (!clear(angle)) {
+        const best=angles.findIndex((_,i)=>i!==angle && clear(i));
+        if (best>=0) { angle=best;holdUntil=now+850; }
+      } else if (angle!==0 && now>holdUntil && clear(0)) angle=0;
+    }
+    followEye(subject.pos,angle,eye);
+  }
   function chooseView(name) {
     view = name;
     for (const b of views) b.setAttribute('aria-pressed', String(b.dataset.view === view));
@@ -176,6 +211,8 @@ async function start(startPaused) {
     // Pick the actual fish under the pointer. Keep taps on open water for feeding cues.
     const picked = ray.intersectObject(fish.schoolGroup,true)[0];
     if (picked) {
+      const obstacle = ray.intersectObject(hardscape,true)[0];
+      if (obstacle && obstacle.distance < picked.distance) return;
       const chosen = fish.boids.find(b => b.mesh === picked.object.parent);
       if (chosen) {
         subject = chosen;
@@ -223,8 +260,7 @@ async function start(startPaused) {
           subject = fish.boids.reduce((best, b) => b.pos.z > best.pos.z ? b : best);
         }
         aim.copy(subject.pos);
-        eye.copy(aim).add(drift.set(.035,.016,Math.max(.24,.17/camera.aspect)));
-        eye.z = Math.max(.29,eye.z);
+        track(now);
       } else if (view === 'arch') {
         subject = null;
         aim.set(.211,.194,.119);

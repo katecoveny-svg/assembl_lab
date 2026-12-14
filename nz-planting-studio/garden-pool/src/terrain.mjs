@@ -1,10 +1,11 @@
-import {bush,verge} from '../../../shared/garden/coast.mjs'
+import {plank} from './craft.mjs?v=studio5'
+import {bush,verge} from '../../../shared/garden/coast.mjs?v=studio5'
 import {boardPitch,endDeck} from './model.mjs'
 import * as T from 'three'
 import {random} from '../../../shared/garden/random.mjs'
 export function terrain(s,{box,add,finish}){
   const rand=random(151)
-  const lime=finish('#f8f9f3')
+  const lime=finish('#f4eedf','plaster'),paver=finish('#d8cebc','limestone')
   box(-6.55,1.02,-1.66,.2,2.04,7.42,lime)
   box(-6.55,2.06,-1.66,.25,.07,7.48,lime)
   box(-5.54,.85,-4.99,2,1.7,.12,lime)
@@ -12,20 +13,24 @@ export function terrain(s,{box,add,finish}){
   const paverCount=Math.ceil(s.length/.92)
   for(let i=0;i<paverCount;i++){
     const w=s.length/paverCount,gap=5-s.deck+s.z-depth-.18
-    if(gap>.04)box(s.x-half+(i+.5)*w,.023,-5+s.deck+gap/2,w-.007,.056,gap,lime)
+    if(gap>.04)box(s.x-half+(i+.5)*w,.023,-5+s.deck+gap/2,w-.007,.056,gap,paver)
   }
   for(const side of [-1,1]){
     const boards=s.endBoards,{offset,run}=endDeck(s)
-    for(let i=0;i<boards;i++)
-      box(s.x+side*(offset+boardPitch*(i+.5)),.026,s.z,boardPitch-.004,.064,run,
-        finish(['#c1c5c0','#aeb6b6','#d1d1ca'][i%3],true))
+    if(boards)box(s.x+side*(offset+boards*boardPitch/2),.007,s.z,boards*boardPitch-.01,.031,run-.011,finish('#3b3a32'))
+    for(let i=0;i<boards;i++){
+      const face=finish(['#c1ae96','#a99984','#bca992','#c9b9a4'][i%4],true)
+      face.vertexColors=true
+      const g=plank(run,boardPitch-.004,.042,x=>.96-.11*Math.cos(x*2.6+i*.8),i+side*.47)
+      add(g,face,s.x+side*(offset+boardPitch*(i+.5)),.059,s.z).rotation.y=Math.PI/2
+    }
   }
   // Rolling, illustrative backdrop beyond the garden boundary.
   // Silhouettes below the ridge line, outside the costed garden.
   const belt=[]
   for(let i=0;i<16;i++)belt.push([-13-rand()*6,-.58,-11+i*1.93,2+rand()*1.44,1.31+rand()*2.58])
   for(let i=0;i<9;i++)belt.push([-10+i*2.54,-.45,11+rand()*3,2.74,1.6+rand()*2.8])
-  bush(add,belt)
+  bush(add,belt,327,true)
   const bare=s.items.filter(p=>['Pond','Gravel','Paving','Moss'].includes(p.type))
   verge(add,[[-7.8,5.4,1.94,4.7],[-7.8,-4.41,-4.15,1.94]],.003,(x,z)=>
     (Math.abs(x-s.x)<half+.26+s.endBoards*boardPitch&&Math.abs(z-s.z)<depth+.26)||
@@ -41,7 +46,7 @@ export function terrain(s,{box,add,finish}){
       p.setZ(i,-.38*y+.02*rand())
     }
     g.computeVertexNormals()
-    const slope=add(g,finish(['#7d9846','#4f7a52','#436865'][j]),-23-j*8,0,0)
+    const slope=add(g,finish(['#657457','#4b6657','#496061'][j]),-23-j*8,0,0)
     slope.rotation.y=Math.PI/2
   }
 }

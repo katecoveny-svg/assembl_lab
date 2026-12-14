@@ -47,8 +47,8 @@ let current,study,imported=false
 addEventListener('drop',()=>{imported=true},true)
 addEventListener('change',e=>{if(e.target.type==='file')imported=true},true)
 async function finishes(app,built,slot,example){
-  const [{CanvasTexture},{finishStudy,reliefMap}]=await Promise.all([
-    import('../served-three-adapter.mjs'),import('./finishes.mjs')
+  const [{aq:CanvasTexture},{finishStudy,reliefMap}]=await Promise.all([
+    import('../assets/twin-AVUBZyAj.js'),import('./finishes.mjs?v=surface2')
   ])
   if(current!==built||app.built!==built)return
   study=finishStudy(app.modelRoot,kind=>reliefMap(CanvasTexture,kind))

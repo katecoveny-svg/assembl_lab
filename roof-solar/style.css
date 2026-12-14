@@ -249,3 +249,8 @@ nav.pill a:hover { background: rgba(245, 241, 242, .14); color: #fff; }
   .planes .rs-tbl td:nth-child(6) { grid-area: u; }
   .planes .rs-tbl td:nth-child(5) small { display: none; }
 }
+
+@media (max-width: 490px) {
+  #twinControls .views { overflow-x: auto; justify-content: flex-start; }
+  #twinControls .seg { flex: 1 0 auto; font-size: 12px; padding: 0 6px; }
+}

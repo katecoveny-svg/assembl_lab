@@ -9,6 +9,7 @@ export const stops=[
   ['Rails','Along the rail','Match the handrail, feet and cleats to the paint. Drag for a closer look.',['hardware',Object.keys(hardware)]],
   ['Platform','What fits aft?',null,['cargo',['Clear',rib,ski]],['extension',[0,.4]]],
   ['Saloon','Inside at anchor','Compare the upholstery, cabinetry and stone together under the same light.',['palette',Object.keys(schemes)]],
+  ['Joinery','At the helm seats','Compare the stitched hide, curved timber and contrasting pocket on each chair. Drag to inspect the fittings.',['palette',Object.keys(schemes)]],
   ['Upper lounge','Up on the flybridge','Look down the teak deck to the second helm. Compare the covered lounge with the open sky.',['skyOpen',[false,true]]],
   ['Upper table','Drinks on deck','See how stone and woven cushions change in evening light.',['palette',Object.keys(schemes)],['light',['Afternoon','Sunset','Blue hour']]],
   ['Upper helm','Take the helm','Try the panoramic display. All readings are simulated.',['sounder',['Radar','Sonar','Energy','Engines']]],

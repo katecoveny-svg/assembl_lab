@@ -15,11 +15,12 @@ const noiseGLSL=`
                 mix(mix(fireHash(i+vec3(0,0,1)),fireHash(i+vec3(1,0,1)),f.x),mix(fireHash(i+vec3(0,1,1)),fireHash(i+1.),f.x),f.y),f.z);
     return n*2.-1.;
   }`
-export function hearth({add,root},x,z,{day=false}={}){
+export function hearth({add,root},x,z,{day=false,enclosed=false,level=1}={}){
   const clock={value:0},flick={value:1}
-  const y0=.665
+  const y0=enclosed?.314:.665
   const light=new T.PointLight(0xff9a4a,day?2.6:6,day?3.6:6.2,1.7)
-  light.position.set(x,y0+.42,z)
+  light.intensity*=level
+  light.position.set(x,y0+.42,z+(enclosed?.29:0))
   root.add(light)
   // Charred logs, crossing in the bowl, with heat glowing through cracks underneath.
   const logs=[]
@@ -50,7 +51,7 @@ export function hearth({add,root},x,z,{day=false}={}){
     const a=rnd()*6.28,d=Math.sqrt(rnd())*.36
     c.translate(x+d*Math.cos(a),y0+.012,z+d*Math.sin(a))
     c.setAttribute('charUV',new T.BufferAttribute(new Float32Array(c.attributes.position.count*2).fill(-100),2))
-    logs.push(c.toNonIndexed())
+    logs.push(c.index?c.toNonIndexed():c)
   }
   // Deeply charred: near-black alligator checking with a faint sheen, glowing
   // orange in the cracks towards the heart of the fire, and only small flecks
@@ -155,6 +156,14 @@ export function hearth({add,root},x,z,{day=false}={}){
     flames.rotation.y=Math.atan2(camera.position.x-x,camera.position.z-z)
     flames.updateMatrixWorld()
     flames.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse,flames.matrixWorld)
+  }
+  if(enclosed){
+    const base=light.intensity
+    return t=>{
+      clock.value=t
+      flick.value=flickerAt(t)
+      light.intensity=base*(flick.value/.86)**2
+    }
   }
   // A few sparks lifting off the fire.
   const count=18,motes=new Float32Array(count*3),dust=new T.BufferGeometry()

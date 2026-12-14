@@ -1,9 +1,10 @@
-import {exterior} from './framing.mjs'
+import {eased} from './tailoring.mjs'
+import {exterior} from './framing.mjs?v=tailor2'
 import {fine} from './fine.mjs'
 import {cabbageTrees,flight} from './grove.mjs'
 import {barkFramework} from './bark.mjs'
-import {hearth} from './hearth.mjs'
-import {rippleCurtains,japandiLoft,warm} from './loft.mjs'
+import {hearth} from './hearth.mjs?v=tailor2'
+import {rippleCurtains,japandiLoft,warm} from './loft.mjs?v=tailor1'
 import {tintBoards,stainedGrain,honedBasalt,floorVessel} from './finishes.mjs'
 import {takeoff} from './products.mjs'
 import {spanAt,pathWidth,pathLength,centreAt,leftAt,taper} from './platform.mjs'
@@ -185,10 +186,22 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   const fridge=Math.min(.822,edge(top*.69)-A-.06)
   for(const [low,high] of [[.05,top*.34],[top*.34+.009,top*.71],[top*.71+.009,top]]){
     const width=Math.min(fridge,edge(high)-A-.02)
-    box(A+width/2,(low+high)/2,zEnd+.006,width,high-low,.031,black)
+    eased(add,A+width/2,(low+high)/2,zEnd+.006,width,high-low,.031,black,.005)
     rod([A+.085,high-.06,zEnd+.053],[A+width-.065,high-.06,zEnd+.053],.012,graphite)
   }
-  box(k,.407,counter,run-.067,.812,.731,black)
+  // Set the black core back, with a recessed plinth, grain-matched
+  // drawers, slim shadow gaps and a folded bronze pull on the upper lip.
+  box(k,.045,counter,run-.115,.09,.617,graphite)
+  box(k,.449,counter,run-.067,.722,.731,graphite)
+  const banks=Math.max(2,Math.round(run/.69)),bankWidth=(run-.076)/banks
+  for(let i=0;i<banks;i++){
+    const x=k+(i-(banks-1)*.5)*bankWidth
+    for(const [low,high] of i===0?[[.093,.797]]:[[.093,.348],[.355,.61],[.617,.797]]){
+      eased(add,x,(low+high)/2,counter+.379,bankWidth-.006,high-low,.026,black,.004,.24*i)
+      eased(add,x,high-.024,counter+.399,bankWidth*.42,.006,.029,room.metal,.002)
+      eased(add,x,high-.029,counter+.413,bankWidth*.42,.014,.005,room.metal,.002)
+    }
+  }
   room.island(k,.919,counter,run,.813,-run*.215,0,.391,.401)
   for(const sign of [-1,1])box(k+sign*(run-.033)*.5,.421,counter,.033,.841,.812,room.stone)
   const hob=k+run*.179
@@ -248,9 +261,17 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     rod([living-.329,.331,z],[living+.327,.331,z],.012,steel)
   }
   room.pad(living,.364,-1.71,.815,.084,seat,sofa)
+  // Recessed upholstered backing catches the gaps between the channels.
+  const backing=eased(add,living+.446,.751,-1.71,.09,.681,seat-.035,sofa,.042)
+  backing.rotation.z=-.242
+  for(const end of [-1,1]){
+    const z=-1.71+end*.856
+    rod([living+.319,.33,z],[living+.51,1.051,z],.012,steel)
+    room.shade(living+.318,0,z,.193,.193,.52)
+  }
   for(let i=0;i<6;i++){
-    room.pad(living-.346+i*.12,.426,-1.71,.136,.084,seat,sofa)
-    room.pad(living+.302+.026*i,.482+.105*i,-1.71,.147,.124,seat,sofa)
+    room.pad(living-.346+i*.12,.426,-1.71,.14,.094,seat,sofa)
+    room.pad(living+.302+.026*i,.482+.105*i,-1.71,.16,.136,seat,sofa)
   }
   for(const [z,tilt,material] of [[-1.02,.17,room.olive],[-1.47,-.12,room.bone]]){
     const cushion=room.pillow(living+.12,.69,z,.43,.46,.18,material,.18,tilt)
@@ -262,15 +283,39 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     const t=pts.getX(j)+.5,u=pts.getY(j)+.5,fold=.014*Math.sin(u*29+t*7)+.009*Math.sin(u*49-t)
     const drop=Math.max(0,(t-.75)*4)
     const y=.496+fold+.572*Math.max(0,1-t*3.8)**2-.413*drop
+    cloth.attributes.uv.setXY(j,t*3.19,u*1.37)
     pts.setXYZ(j,living+.393-1.16*Math.min(.765,t)+drop*fold,y,-2.59+.521*u+.087*Math.sin(3*t+u))
   }
   cloth.computeVertexNormals()
   const throwMat=room.bone.clone()
   throwMat.side=T.DoubleSide
-  add(cloth,throwMat)
+  const blanket=add(cloth,throwMat)
+  for(const col of [36,38]){
+    room.line(Array.from({length:37},(_,row)=>{
+      const i=col+row*41
+      return [pts.getX(i)-.001,pts.getY(i),pts.getZ(i)]
+    }),.0017,room.olive)
+  }
+  // Uneven bundles of knotted fringe, in a single line buffer.
+  const threads=[]
+  for(let j=0;j<36;j++){
+    const a=new T.Vector3().fromBufferAttribute(pts,j*41+40)
+    const b=new T.Vector3().fromBufferAttribute(pts,(j+1)*41+40)
+    for(let l=0;l<6;l++){
+      const v=a.clone().lerp(b,.12+.13*l),u=v.clone()
+      u.x-=.006+.005*Math.sin(j*4+l)
+      u.y-=.043+.009*Math.cos(j*7+l*.72)
+      u.z+=.004*Math.sin(j+l*2)
+      threads.push(...v.toArray(),...u.toArray())
+    }
+  }
+  const fringe=new T.BufferGeometry()
+  fringe.setAttribute('position',new T.Float32BufferAttribute(threads,3))
+  blanket.add(new T.LineSegments(fringe,new T.LineBasicMaterial({color:0xc9bba2})))
   const dining=-Math.min(.237*w,2.12)
   room.shade(dining,0,-1.572,1.82,1.95)
-  add(new T.CylinderGeometry(.55,.55,.02,96),black,dining,.744,-1.572)
+  room.turn(dining,.726,-1.572,[[0,0],[.445,0],[.508,.006],[.545,.013],[.55,.02],[.547,.027],[.48,.028],[0,.028]],black)
+  for(const sign of [-1,1])room.coffee(dining+.243*sign,.755,-1.572+.257*sign,sign)
   add(new T.CylinderGeometry(.29,.29,.02,72),black,dining,.011,-1.572)
   for(let i=0;i<20;i++){
     const a=i*Math.PI/10
@@ -585,9 +630,9 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     if(label==='Loft')return [[-.095,4.26,-l+.01],[.155,3.98,-.52],phone?83:67]
     if(label==='Plan')return [[0,Math.max(d+deck,(b+2*pathLength)/aspect)*1.19,(deck-d)/2+.01],[0,0,(deck-d)/2],54]
     if(label==='Outlook')return [[-.759,1.37,cz-.76],[.19,1.38,-.35],phone?92:79]
-    if(label==='Living')return [[-.675,1.24,-.149],[living-.45,.63,-1.585],phone?89:64]
+    if(label==='Living')return [[-.5,1.25,-.223],[living-.52,.57,-1.74],phone?76:49]
     if(label==='Inside')return [[-.696,1.26,-.18],[-.013,1.267,cz],phone?94:77]
-    if(label==='Kitchen')return [[-1.17,1.44,cz-.53],[k+.19,1.194,counter-.18],phone?76:68]
+    if(label==='Kitchen')return [[-1.17,1.44,cz-.53],[k+.19,1.194,counter-.18],phone?76:62]
     if(label==='Grove')return [[-half-3.88,4.38,Math.max(deck+4.55,10.62)+(phone?5.26:0)],[0,h*.46,0],phone?62:51]
     if(label==='Profile')return [[-Math.max(16,1.04*(d+deck)/aspect),7.2,-2.1],[0,h*.35,-d*.24],46]
     return exterior(s,aspect)

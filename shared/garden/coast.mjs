@@ -51,23 +51,43 @@ function foliage(points,colors,normals,indices){
 
 // A patch of folded evergreen leaf sprays. Reuse buffers per belt, varying
 // the crown profile, orientation, colour and height across the hillside.
-export function bush(add,centres,seed=327){
+export function bush(add,centres,seed=327,detail=false){
   const rand=random(seed),xyz=[],norm=[],rgb=[],ix=[]
   for(let b=0;b<66;b++){
     const phi=b*2.39996,up=rand()*1.95-.95
     const r=Math.sqrt(1-up*up)*(.53+.4*rand())
     const cx=r*Math.cos(phi),cz=r*Math.sin(phi),cy=.75+.72*up
     const base=new T.Color([0x436637,0x254432,0x617439,0x3c5e36,0x294732][b%5])
-    for(let j=0;j<42;j++){
+    for(let j=0;j<(detail?33:42);j++){
       const u=rand()*2-1,a=rand()*6.283,v=Math.sqrt(1-u*u)
       const dx=v*Math.cos(a),dz=v*Math.sin(a)
       const x=cx+.26*dx,y=cy+.28*u,z=cz+.26*dz
       const size=.038+.062*rand(),angle=phi+rand()*5
       const ex=size*Math.cos(angle),ez=size*Math.sin(angle)
       const k=xyz.length/3
-      xyz.push(x-ex,y-.048,z-ez, x+ez*.56,y+.015,z-ex*.56,x-ez*.56,y+.038,z+ex*.56, x+ex,y+.08,z+ez)
       const c=base.clone().multiplyScalar((.49+.69*rand())*Math.max(.21,y)*(.87+.32*u))
       const n=new T.Vector3(dx+cx,u+up+.85,dz+cz).normalize()
+      if(detail){
+        // Uneven elliptic leaf sprays. Keep the silhouette fine enough
+        // against a bright sky to avoid visible rows of diamond cards.
+        const pitch=(rand()-.37)*size*1.55,tilt=(rand()-.5)*size*.85
+        const width=.37+.27*rand()
+        const vein=size*.19
+        xyz.push(x-ex,y-pitch,z-ez,
+          x-ex*.53+ez*width,y-.53*pitch+tilt,z-ez*.53-ex*width,
+          x-ex*.53-ez*width,y-.53*pitch-tilt,z-ez*.53+ex*width,
+          x+ex*.32+ez*width*.92,y+.32*pitch+tilt+vein,z+ez*.32-ex*width*.92,
+          x+ex*.32-ez*width*.92,y+.32*pitch-tilt+vein,z+ez*.32+ex*width*.92,
+          x+ex,y+pitch-vein*.41,z+ez)
+        c.lerp(new T.Color(0x627365),.12)
+        for(const f of [.31,.79,.65,1.11,.85,1.23]){
+          rgb.push(c.r*f,c.g*f,c.b*f)
+          norm.push(n.x,n.y,n.z)
+        }
+        ix.push(k,k+1,k+2, k+1,k+3,k+2, k+2,k+3,k+4, k+3,k+5,k+4)
+        continue
+      }
+      xyz.push(x-ex,y-.048,z-ez, x+ez*.56,y+.015,z-ex*.56,x-ez*.56,y+.038,z+ex*.56, x+ex,y+.08,z+ez)
       for(const f of [.44,.87,1,1.21]){
         rgb.push(c.r*f,c.g*f,c.b*f)
         norm.push(n.x,n.y,n.z)

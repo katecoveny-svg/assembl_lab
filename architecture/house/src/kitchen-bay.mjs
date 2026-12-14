@@ -23,14 +23,13 @@ function honed(stone){
   }
   return new T.MeshPhysicalMaterial({color:stone==='Basalt'?0x655d55:stone==='Marble'?0xfffdfb:0xecd6b6,map:quarry,bumpMap:quarry,bumpScale:.00037,roughness:.35,clearcoat:.21})
 }
-export function kitchenBay(s,{root,add,box,rod,slab,frontSlab,left,z,canopy,hinge,black,inner,cedar,bright}){
-  const stone=honed(s.stone),prep=left+.89,mid=left+.486
+export function kitchenBay(s,{root,room,finishes,add,box,rod,slab,frontSlab,left,z,canopy,hinge,black,inner,cedar,bright}){
+  const stone=finishes?.slab??honed(s.stone),prep=left+.89,mid=left+.486
   const bronze=brushedMetal(0xcf975a,.28),brass=brushedMetal(0xf8d1a0,.26)
   const porcelain=new T.MeshPhysicalMaterial({color:0xf3e4ca,roughness:.38,clearcoat:.34})
   const sage=new T.MeshPhysicalMaterial({color:0x516352,roughness:.25,clearcoat:.44})
   const dusk=s.time==='Dusk'
   const light=new T.MeshStandardMaterial({color:0xffdfad,emissive:0xffae55,emissiveIntensity:dusk?3:1.52})
-  const rand=random(195)
   // A shadow line, a run of narrow reeded staves, and three continuous pulls.
   for(const [cx,width,ny] of [[left,.75,1],[prep,.977,3]]){
     const n=Math.floor(width/.031)
@@ -55,10 +54,24 @@ export function kitchenBay(s,{root,add,box,rod,slab,frontSlab,left,z,canopy,hing
   }
   function randOffset(i){return Math.cos(i*17)*.4}
   // The upstand sits behind the full sweep of the lid, including when open.
-  frontSlab(mid,1.1,z-.576,1.99,1.72,.056,.023,stone)
-  slab(prep,.872,z-.114,1.053,.069,.822,.014,stone)
-  slab(prep+.513,.456,z-.114,.057,.897,.81,.012,stone)
-  slab(left-.418,.484,z-.114,.057,.946,.81,.01,stone)
+  const upstand=frontSlab(mid,1.1,z-.576,1.99,1.72,.056,.023,stone)
+  const worktop=slab(prep,.872,z-.114,1.053,.069,.822,.014,stone)
+  const waterfall=slab(prep+.513,.456,z-.114,.057,.897,.81,.012,stone)
+  const cheek=slab(left-.418,.484,z-.114,.057,.946,.81,.01,stone)
+  // Unfold the CC0 surface maps over the right mitre. An end panel
+  // should read as the next cut from the same slab, even up close.
+  if(finishes)for(const part of [worktop,waterfall,cheek,upstand]){
+    const {position:p,uv,normal:n}=part.geometry.attributes
+    const pitch=finishes.stonePitch
+    for(let j=0;j<p.count;j++){
+      let a=p.getX(j),b=p.getZ(j)
+      if(part===upstand){a+=mid-prep;b+=.82}
+      else if(part===waterfall||part===cheek){
+        a=(part===waterfall?1:-1)*(.5265+.4505-p.getY(j))
+      }else if(Math.abs(n.getZ(j))>.75)b+=Math.sign(b)*(.0345-p.getY(j))
+      uv.setXY(j,.5+a/pitch,.5+b/pitch)
+    }
+  }
   slab(mid,1.646,z-.434,1.99,.042,.271,.012,cedar)
   box(mid,1.621,z-.347,1.951,.009,.012,light)
   box(mid,1.668,z-.307,1.99,.006,.012,bronze)
@@ -114,19 +127,7 @@ export function kitchenBay(s,{root,add,box,rod,slab,frontSlab,left,z,canopy,hing
   }
   const vx=prep+.31,vz=z-.282
   clay(vx,.907,vz,[[0,0],[.068,0],[.088,.038],[.099,.142],[.09,.181],[.054,.205],[.041,.246],[.033,.246],[.032,.21],[0,.192]],porcelain,1)
-  const leaves=[0x687943,0x344628,0x506735].map(color=>new T.MeshStandardMaterial({color,roughness:.53}))
-  for(let i=0;i<11;i++){
-    const a=i*2.4,reach=.087+rand()*.176,dy=.172+rand()*.264
-    const at=t=>[vx+Math.cos(a)*reach*t,1.139+dy*t,vz+Math.sin(a)*reach*t*.68]
-    rod(at(0),at(1),.002,leaves[1])
-    for(let j=1;j<=9;j++){
-      const [x,y,zz]=at(j*.1)
-      const leaf=add(new T.SphereGeometry(1,10,6),leaves[(j+i)%3],x,y,zz)
-      leaf.scale.set(.017,.049,.005)
-      leaf.rotation.set(.29*Math.sin(j*4),a*.63,(j%2?1:-1)*.81,'YXZ')
-      leaf.translateY(.038)
-    }
-  }
+  room.cuttings(vx,1.139,vz,.55,195)
   for(let i=0;i<2;i++){
     const x=prep+.054-i*.096
     clay(x,.907,z-.246,[[0,0],[.039,0],[.042,.01],[.042,.156],[.017,.19],[.017,.232],[0,.232]],i?sage:porcelain)
