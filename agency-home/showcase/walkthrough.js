@@ -12,6 +12,48 @@ function startWalk({automatic,enabled}){
   const tickFor=seconds=>Math.min(1000,Math.round(Math.min(575,Math.floor(24*seconds+.001))*1000/575))
   let visible=false,armed=automatic,pose=0,want=null,failed=false,mediaTick=0,frameId=0,shown=0
   let gettingCopy=false,localCopy='',resume=false,requested=null,reattached=false
+  const origin=new URL(base).origin
+  let scene=null,startTimer=0,closed=false,frames=0,lastFrame=0,inShot=false
+  function sendPose(){
+    scene?.contentWindow?.postMessage({type:'assembl-walk-pose',t:pose},origin)
+  }
+  function detach(){
+    clearTimeout(startTimer)
+    scene?.remove()
+    scene=null;frames=0;lastFrame=0
+  }
+  function mount(){
+    if(!inShot||scene||closed||document.hidden||!visible||failed||
+       navigator.connection?.saveData||!window.WebGL2RenderingContext)return
+    scene=document.createElement('iframe')
+    scene.tabIndex=-1
+    scene.title='Coastal House'
+    scene.className='walk-render'
+    scene.src=new URL('walk.html',base).href
+    scene.addEventListener('load',sendPose)
+    wrap.append(scene)
+  }
+  function schedule(){
+    clearTimeout(startTimer)
+    if(!scene&&inShot&&!closed&&(automatic||shown>0))startTimer=setTimeout(mount,video.paused?120:1450)
+  }
+  addEventListener('message',e=>{
+    if(!scene||e.source!==scene.contentWindow||e.origin!==origin)return
+    const data=e.data
+    if(data?.type==='assembl-walk-error'){closed=true;detach();return}
+    if(data?.type!=='assembl-walk-frame'||!Number.isInteger(data.t))return
+    const now=performance.now()
+    const aligned=Math.abs(data.t-pose)<(video.paused?1:6)
+    if(!video.paused){
+      const smooth=aligned&&lastFrame&&now-lastFrame<84
+      frames=smooth?frames+1:0
+      lastFrame=now
+    }
+    scene.classList.toggle('in-sync',aligned&&(video.paused||frames>=5))
+  })
+  addEventListener('pagehide',detach)
+  addEventListener('pageshow',schedule)
+  document.addEventListener('visibilitychange',()=>document.hidden?detach():schedule())
   const buttonText=()=>{
     const playing=!video.paused&&!video.ended
     button.setAttribute('aria-label',playing?'Pause walkthrough':video.ended||pose===1000?'Replay walkthrough':'Play walkthrough')
@@ -19,6 +61,10 @@ function startWalk({automatic,enabled}){
   }
   function update(t){
     pose=t
+    if(scene){
+      if(video.seeking||(!video.paused&&performance.now()-lastFrame>145))scene.classList.remove('in-sync')
+      sendPose()
+    }
     const s=fresh()
     s.t=t
     if(t>375&&t<859)s.focus=t<610?2:3
@@ -89,7 +135,7 @@ function startWalk({automatic,enabled}){
   }
   function still(){
     failed=true;gettingCopy=false;want=null;armed=false;pause();update(0)
-    video.hidden=true;setFocus(false)
+    detach();video.hidden=true;setFocus(false)
     if(localCopy){URL.revokeObjectURL(localCopy);localCopy=''}
     panel.querySelector('.walk-controls').hidden=true
     stamp.textContent='Still view'
@@ -151,7 +197,7 @@ function startWalk({automatic,enabled}){
     want=null;update(tickFor(video.currentTime));buttonText()
     if(resume){resume=false;play()}
   })
-  video.addEventListener('playing',()=>{buttonText();watch()})
+  video.addEventListener('playing',()=>{buttonText();watch();schedule()})
   video.addEventListener('play',buttonText)
   video.addEventListener('pause',buttonText)
   video.addEventListener('stalled',()=>{
@@ -196,6 +242,11 @@ function startWalk({automatic,enabled}){
     wrap.hidden=opacity<=0
     panel.style.opacity=opacity
     const next=p<.026
+    if(inShot!==(p<.014)){
+      inShot=p<.014
+      if(inShot)schedule()
+      else detach()
+    }
     if(next===visible)return
     visible=next
     root.classList.toggle('architecture-first',visible)

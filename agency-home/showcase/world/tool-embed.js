@@ -1,18 +1,5 @@
-// Live tool moments (Kate, 13 Dec 2026: "use some of the new code from the pool config etc from astra 6 to get the home
-// page up to par"). At chosen chapters the journey hands the screen to one of Astra's real tools on lab.assembl.co.nz:
-// the frame eases in over the journey with a sharp poster of the tool's own view, the live tool loads behind it and
-// takes over, and the chapter's words sit on a plum panel with "Try it here" (use the tool's real controls in place) and
-// "Open full screen" (go to the tool). Scrolling on hands back to the journey.
-//
-// Rules this keeps:
-//  - One WebGL thing at a time: the journey's frame loop is paused (main.js reads `paused`) only while the frame fully
-//    covers it; the tool's iframe is created then, and is parked off screen (browsers stop drawing off-screen cross-origin
-//    frames) the moment the frame starts to leave, so the poster is what shrinks away. Far from its chapter it is unloaded.
-//  - Never a blank frame: the poster sits under the iframe, which only fades in once the tool has had time to draw.
-//  - Phones (and touch tablets under 820 px): the poster only, live after a tap on "Try it here".
-//  - Reduced motion or no WebGL: no animated hand-overs and no live embed until asked.
-//  - Astra's tools are not edited. Their header (wordmark, undo) and bottom controls are cropped out of view by sizing
-//    the iframe larger than the frame; "Try it here" shows the bottom controls again.
+// Activate one studio at a time. Ignore load events and recovery screens.
+// Only an authenticated first-draw notification reveals a live tool.
 const LAB = 'https:' + '//lab.assembl.co.nz';
 const ramp = (v, a, b) => Math.min(1, Math.max(0, (v - a) / (b - a)));
 const sm = (t) => t * t * (3 - 2 * t);
@@ -40,6 +27,7 @@ export function createToolMoments({ live = true, reduced = false, gl = true, ver
   const list = MOMENTS.map((m) => ({ ...m, el: document.querySelector(`[data-beat="${m.beat}"]`) })).filter((m) => m.el);
   if (!list.length) return { update() {}, get paused() { return false; } };
   const animate = live && !reduced;
+  const automatic = m => animate && gl && !navigator.connection?.saveData && (!phone() || m.poster === 'pool');
 
   // ---- one frame layer for all moments, between the journey canvas (z 0) and the chapter words (z 10)
   const layer = document.createElement('div');
@@ -52,7 +40,9 @@ export function createToolMoments({ live = true, reduced = false, gl = true, ver
   // the strip shown while the visitor is using the tool: the way back, and the full tool
   const strip = document.createElement('div'); strip.className = 'tm-strip';
   strip.innerHTML = '<button type="button" class="tm-back">← Back to the journey</button><span class="tm-name mono"></span><a class="tm-full">Open full screen <i>↗</i></a>';
-  layer.append(strip);
+  const status=document.createElement('span');
+  status.className='tm-status'; status.setAttribute('role','status');
+  layer.append(strip,status);
   document.querySelector('.stage').after(layer);
   // the frame takes clicks itself (a click on the tool's view means "let me use it"), so the journey's own canvas clicks
   // (paint, open-in-lab) never fire through it; wheel and touch still scroll the page
@@ -101,10 +91,10 @@ export function createToolMoments({ live = true, reduced = false, gl = true, ver
     if (m.frame) { park(m, false); return; }
     clearTimeout(settleTimer);
     settleTimer = setTimeout(() => {
-      if (cur === m && coverK >= 0.999 && !document.hidden && !phone()) {
+      if (cur === m && coverK >= 0.999 && !document.hidden && automatic(m) && !m.failed) {
         mount(m); sync();
       }
-    }, 220);
+    }, 100);
   }
   const posterSrc = (m, tall) => `/showcase/tool-posters/${m.poster}-${tall ? 'tall' : 'wide'}.webp?v=${version}`;
   function showPoster(m) {
@@ -122,46 +112,50 @@ export function createToolMoments({ live = true, reduced = false, gl = true, ver
 
   // ---- the live tool: created only once the frame fully covers the journey
   function mount(m) {
-    if (m.frame) return;
+    if (m.frame || m.failed) return;
+    for(const other of list) if(other!==m) unload(other);
     const f = document.createElement('iframe');
     f.className = 'tm-frame'; f.title = `${m.name}, live`; f.src = m.url; f.loading = 'eager';
     f.setAttribute('allow', 'fullscreen'); f.inert = true;
     f.style.setProperty('--ct', m.crop[0] + 'px'); f.style.setProperty('--cb', m.crop[1] + 'px'); f.style.setProperty('--cx', m.crop[2] + 'px'); f.style.setProperty('--cxb', (m.crop[3] || 0) + 'px');
     f.style.setProperty('--ch', m.phoneHead + 'px');
     m.ready = false; m.parked = false;
-    let done = false;
-    const go = () => { if (done || m.frame !== f) return; done = true; m.ready = true; sync(); };
-    // the tools announce nothing yet, so give the 3D time to build and draw its first frames after the page has loaded
-    // (Astra could post {type: 'assembl-tool-ready'} to the parent on the first live frame; it is listened for below)
-    f.addEventListener('load', () => setTimeout(go, phone() ? 2600 : 2000));
-    setTimeout(go, 12000);
-    m.onReady = go;
     slot.appendChild(f); m.frame = f;
+    m.timeout=setTimeout(()=>{ if(m.frame===f&&!m.ready) fail(m); },20000);
   }
-  addEventListener('message', (e) => {
-    if (e.origin !== LAB || !e.data || e.data.type !== 'assembl-tool-ready') return;
-    for (const m of list) if (m.frame && e.source === m.frame.contentWindow && m.onReady) m.onReady();
+  function fail(m){
+    m.failed=true; m.wanted=false;
+    if(cur===m && trying)stopTrying();
+    unload(m); sync();
+  }
+  addEventListener('message', e=>{
+    if (e.origin !== LAB || !e.data) return;
+    const m=list.find(item=>item.frame && e.source===item.frame.contentWindow);
+    if(!m)return;
+    if(e.data.type==='assembl-tool-error'){fail(m);return}
+    if(e.data.type!=='assembl-tool-ready')return;
+    clearTimeout(m.timeout);m.ready=true;sync();
   });
   // another tool in the same chapter: the poster changes at once, the live tool reloads behind it
   function switchView(m, i, pick) {
     if (m.sel === i) return;
     for (const [j, b] of [...pick.children].entries()) b.setAttribute('aria-pressed', String(j === i));
     const wasTrying = trying && cur === m;
-    unload(m); select(m, i);
+    unload(m); m.failed=false; select(m, i);
     if (cur === m) {
       showPoster(m); prefetch(m);
-      if (coverK >= 0.999 && (m.wanted || (animate && !phone() && gl))) { mount(m); park(m, false); }
+      if (coverK >= 0.999 && (m.wanted || automatic(m))) { mount(m); park(m, false); }
       if (wasTrying) tryIt(m);
     }
     sync();
   }
   function park(m, on) { if (!m.frame || m.parked === on) return; m.parked = on; m.frame.classList.toggle('parked', on); }
-  function unload(m) { if (!m.frame) return; m.frame.src = 'about:blank'; m.frame.remove(); m.frame = null; m.ready = false; m.parked = true; }
+  function unload(m) { clearTimeout(m.timeout); if (!m.frame) return; m.frame.src = 'about:blank'; m.frame.remove(); m.frame = null; m.ready = false; m.parked = true; }
 
   function tryIt(m) {
     if (!m || !gl) return;
     if (cur !== m || coverK < 0.999) return;
-    trying = true; m.wanted = true;
+    trying = true; m.wanted = true; m.failed=false;
     mount(m); park(m, false);
     doc.classList.add('tm-trying'); layer.removeAttribute('aria-hidden');
     strip.querySelector('.tm-name').textContent = m.name;
@@ -185,6 +179,10 @@ export function createToolMoments({ live = true, reduced = false, gl = true, ver
     if (!m) return;
     const f = m.frame;
     const showLive = !!f && m.ready && !m.parked && coverK >= 0.999;
+    layer.classList.toggle('pending',!!f&&!m.ready);
+    layer.classList.toggle('failed',!!m.failed);
+    const label=m.failed?'3D unavailable here. Try Open full screen.':f&&!m.ready?'assembling':'';
+    if(status.textContent!==label)status.textContent=label;
     if (f) f.classList.toggle('shown', showLive);
     layer.classList.toggle('live-on', showLive);
   }
@@ -212,14 +210,14 @@ export function createToolMoments({ live = true, reduced = false, gl = true, ver
       // the card it stays parked (stopped) for a quick return
       if (m.frame && (p < m.in[0] - 0.025 || p > m.out[1] + 0.025) && !(trying && cur === m)) unload(m);
     }
-    if (best !== cur) { if (trying) stopTrying(); if (cur) park(cur, true); cur = best; }
+    if (best !== cur) { if (trying) stopTrying(); if (cur) { unload(cur); cur.failed=false; cur.wanted=false; } cur = best; }
     if (cur && !fast) showPoster(cur);
     setFrame(bestK);
     if (cur && !fast) {
       const full = bestK >= 0.999;
-      // live on wide screens without reduced motion; on phones and with reduced motion only after "Try it here"
+      // Enable the moving pool on touch devices too.
       if (full && cur.wanted) { mount(cur); park(cur, false); }
-      else if (full && animate && !phone() && gl) afterScroll(cur);
+      else if (full && automatic(cur) && !cur.failed) afterScroll(cur);
       if (!full) { if (trying) stopTrying(); park(cur, true); }
     }
     sync();
@@ -233,7 +231,7 @@ export function createToolMoments({ live = true, reduced = false, gl = true, ver
       update(at);
     },
     // the journey stops drawing while a frame covers it completely (main.js frame loop)
-    get paused() { return !!cur && coverK >= 0.999; },
+    get paused() { return !!cur?.frame && !cur.parked && coverK >= 0.999; },
     get state() { return { id: cur && cur.id, k: +coverK.toFixed(3), live: !!(cur && cur.frame && cur.ready && !cur.parked), trying }; },
   };
   window.__showcaseTools = api;   // for the checks

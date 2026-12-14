@@ -63,7 +63,7 @@ export function makeRockGeometry(seed, detail = 4) {
 }
 
 // instanced shore rock along both banks of the inlet: shoreline stones half in the water, submerged reef stones in the
-// shallows and big bedded boulders at the foot of the banks. Several shapes, each one draw call.
+// shallows. Several shapes, each one draw call.
 export function buildShoreRock({ stone, low = false, wl, channelW, bankHeight, zFrom = 30.5, zTo = 67.5 }) {
   const group = new THREE.Group(); group.name = 'inletShoreRock';
   const NSHAPE = low ? 3 : 5, detail = low ? 3 : 4;
@@ -76,7 +76,9 @@ export function buildShoreRock({ stone, low = false, wl, channelW, bankHeight, z
     // A water level isn't a rock footing. Always seat the centre in the bed.
     // The broad base remains embedded even under a tilted, asymmetric rock.
     const bed = bankHeight(x, z);
-    y = Math.min(y, bed - 0.03 * s);
+    const edge = bankHeight(x - Math.sign(x) * s * .42, z);
+    if (bed - edge > s * .42) return;
+    y = Math.min(y, bed - .11 * s, edge + .05 * s);
     m4.compose(pv.set(x, y, z), q, sv.set(s * (0.85 + R() * 0.4), s * flat * (0.75 + R() * 0.4), s * (0.85 + R() * 0.4)));
     lists[Math.floor(R() * NSHAPE)].push(m4.clone());
   };
@@ -90,7 +92,7 @@ export function buildShoreRock({ stone, low = false, wl, channelW, bankHeight, z
       // Find the actual contour on this bank. channelW measures the channel
       // floor and sits several metres offshore in the middle of the inlet.
       const jitter = R() - 0.5, bz = z + (R() - 0.5) * 1.4;
-      const s = 0.8 + R() * 1.3;
+      const s = 0.23 + R() ** 2 * 0.68;
       let lo = 1.8, hi = W + 10;
       const level = wl + jitter * Math.min(0.85, s * 0.52);
       for (let i = 0; i < 12; i++) {
@@ -99,19 +101,14 @@ export function buildShoreRock({ stone, low = false, wl, channelW, bankHeight, z
         else lo = mid;
       }
       const bx = side * (lo + hi) / 2;
-      put(bx, bankHeight(bx, bz), bz, s);
+      if (R() > .27) put(bx, bankHeight(bx, bz), bz, s, .74, .12);
       // a smaller stone tucked against it now and then, so they read as a scatter, not a row
       if (R() > 0.45) { const ax = bx - side * (0.6 + R() * 0.9), az = bz + (R() - 0.5) * 1.6, as = s * (0.3 + R() * 0.3); put(ax, wl - 0.12 + (R() - 0.5) * 0.2, az, as); }
       // submerged reef stone in the shallows: catches the caustics and shows the depth
       if (R() > 0.35) {
         const rx = bx - side * (0.62 + R() * 1.56), rz = z + (R() - 0.5) * 1.6;
-        const rs = 0.6 + R() * 1.0;
+        const rs = 0.22 + R() * 0.52;
         put(rx, Math.min(wl - 0.35, bankHeight(rx, rz) + 0.12 * rs), rz, rs, 0.8, 0.2);
-      }
-      // big bedded boulder at the foot of the bank, mostly above the tide line
-      if (!low && R() > 0.62) {
-        const gx = bx + side * (0.55 + R() * 1.48), gz = z + (R() - 0.5) * 2.0, gs = 1.8 + R() * 1.8;
-        put(gx, bankHeight(gx, gz) + 0.1 * gs, gz, gs, 0.9, 0.35);
       }
     }
   }

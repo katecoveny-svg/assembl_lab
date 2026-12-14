@@ -4,12 +4,12 @@
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
 import { followScroll, cameraTiming, BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261214r54';
-import { createToolMoments } from './world/tool-embed.js?v=20261214r81';   // [tools] Astra's live studios at their chapters
+import { createToolMoments } from './world/tool-embed.js?v=20261215r84';   // [tools] Astra's live studios at their chapters
 
 import { opening, slowOpening } from './world/first-light.js?v=20261214r81';
 import { contact } from './world/brief.js?v=20261214r80';
-import { walk, reduced, returning } from './walkthrough.js?v=20261214r83';
-const V = '20261214r58';
+import { walk, reduced, returning } from './walkthrough.js?v=20261215r84';
+const V = '20261215r84';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -133,10 +133,10 @@ const BUILD = [[0.115, 'Set-out'], [0.175, 'Slab'], [0.3, 'Walls'], [0.36, 'Glaz
 const buildBar = $('build-bar'), buildStep = $('build-step'), buildPct = $('build-pct');
 const labels = { live: $('live-label'), tank: $('credit-tank'), sky: $('credit-sky') };
 const progress = $('progress'), scrim = $('scrim');
-const css = (el, tf, op, blur) => { if (!el) return; el.style.transform = tf; el.style.opacity = op; el.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : 'none'; };
+const css = (el, tf, op) => { if (!el) return; el.style.transform = tf; el.style.opacity = op; };
 const SPAN = FADE * 2.4;   // how long a chapter's words take to come in (and to go)
 function heroDOM(c, p) {
-  // the title lifts away as the camera moves in: each line at its own rate (parallax), growing, blurring and fading
+  // the title lifts away as the camera moves in: each line at its own rate (parallax), fading
   const k = sm(ramp(p, 0.002, 0.07)), vh = innerHeight / 100;
   const o1 = 1 - sm(ramp(p, 0.018, HERO_OUT)), o2 = 1 - sm(ramp(p, 0.01, HERO_OUT - 0.006)), os = 1 - sm(ramp(p, 0.008, 0.039));
   if (reduced) { css(c.t1, 'none', o1, 0); css(c.t2, 'none', o2, 0); css(c.sub, 'none', os, 0); css(c.acts, 'none', os, 0); }
@@ -187,13 +187,13 @@ function kinDOM(c, p) {
   c.words.forEach((w, i) => {
     const wi = reduced ? kin : sm(ramp(p, c.inS + i * st, c.a - DI * 0.3 + i * st)), wo = c.b >= 1 ? 0 : reduced ? kout : sm(ramp(p, c.b + i * so, c.b + DO * 0.7 + i * so));
     const y = reduced ? 0 : (1 - wi) * 0.75 - wo * 0.55;
-    css(w, `translate3d(0, ${y.toFixed(3)}em, 0) rotate(${reduced ? 0 : ((1 - wi) * 3).toFixed(2)}deg)`, Math.round(wi * (1 - wo) * 1000) / 1000, reduced ? 0 : (1 - wi) * 10 + wo * 9);
+    css(w, `translate3d(0, ${y.toFixed(3)}em, 0) rotate(${reduced ? 0 : ((1 - wi) * 3).toFixed(2)}deg)`, Math.round(wi * (1 - wo) * 1000) / 1000);
   });
   const part = (el, lag) => {
     if (!el) return;
     // fully in (sharp, opaque) by the time the headline is: no line left blurred under a finished headline
     const a = sm(ramp(p, c.a - DI * (1 - lag * 0.5), c.a - DI * 0.05)), o = a * (1 - kout);
-    css(el, `translate3d(0, ${(reduced ? 0 : (1 - a) * 6).toFixed(1)}px, 0)`, Math.round(o * 1000) / 1000, reduced ? 0 : (1 - a) * 6);
+    css(el, `translate3d(0, ${(reduced ? 0 : (1 - a) * 6).toFixed(1)}px, 0)`, Math.round(o * 1000) / 1000);
   };
   part(c.k, 0.1); part(c.say, 0.45); part(c.build, 0.55); c.tools.forEach((el) => part(el, 0.65));
   return c.side === 'center' ? vis * 0.35 : vis;
@@ -645,25 +645,24 @@ async function boot(onFirstFrame) {
     P.groundFn = (x, z) => (z > 25.5 && Math.abs(x) > 6 ? bankHeight(x, z) : gf(x, z));
     let h = 7; const r = () => ((h = (h * 16807) % 2147483647) / 2147483647);
     const spots = { pohutukawa: [], ponga: [], tikouka: [], nikau: [], kowhai: [] };
-    const pickFrom = ['pohutukawa', 'pohutukawa', 'ponga', 'ponga', 'tikouka', 'kowhai', 'nikau', 'ponga'];
-    let pohu = 0;
-    for (let z = 27.5; z <= 70; z += LOW ? 3.4 : 2.1) for (const side of [-1, 1]) for (let row = 0; row < (LOW ? 2 : 3); row++) {
-      const x = side * (channelW(z) + 1.6 + row * 4.2 + r() * 3.2), y = bankHeight(x, z + r());
-      if (y < WL + 0.8) continue;
-      let sp = pickFrom[Math.floor(r() * pickFrom.length)];
-      if (sp === 'pohutukawa' && (pohu >= (LOW ? 4 : 9) || row > 0)) sp = ['ponga', 'tikouka', 'nikau'][Math.floor(r() * 3)];
-      if (sp === 'pohutukawa') pohu++;
-      if (sp === 'ponga' || sp === 'kowhai') continue;   // the old stick kōwhai and paper tree ferns are out until they are rebuilt (13 Dec)
-      spots[sp].push([x, z + r() * 1.5, (sp === 'pohutukawa' ? 1.15 : 1.0) + r() * 0.5]);
+    // Sample the actual root coordinate. Keep tall trees off steep faces.
+    for (let z = 35; z <= 69; z += LOW ? 4.6 : 3.7) for (const side of [-1, 1]) {
+      const tz = z + r() * 1.6;
+      const x = side * (channelW(tz) + 7.8 + r() * 3.7);
+      const y = bankHeight(x, tz);
+      const drop = y - bankHeight(x - side * .52, tz);
+      if (y < WL + 1.45 || drop > .26 || Math.abs(y - bankHeight(x,tz+.5)) > .32) continue;
+      const sp = r() < .57 ? 'pohutukawa' : 'tikouka';
+      spots[sp].push([x, tz, .76 + r() * .28]);
     }
     // the water's edge: harakeke, toetoe, rengarenga and carex where the bank meets the water
     const shore = { harakeke: [], toetoe: [], rengarenga: [], carex_testacea: [] }, shoreSp = Object.keys(shore);
     for (let z = 36; z <= 69; z += LOW ? 1.7 : 1.05) for (const side of [-1, 1]) {   // nearer the garden: the arrival's own shore planting
       for (let t = 0; t < 4; t++) {
-        const x = side * (channelW(z) - 1.4 + t * 0.9 + r() * 0.8), y = bankHeight(x, z);
+        const x = side * (channelW(z) + 1.4 + t * .86 + r() * .7), y = bankHeight(x, z);
         if (y < WL + 0.06 || y > WL + 2.2) continue;
         const sp = shoreSp[Math.floor(r() * (y < WL + 0.6 ? 2 : 4))];
-        shore[sp].push([x, z + (r() - 0.5) * 0.9, 0.8 + r() * 0.5]);
+        shore[sp].push([x, z, .64 + r() * .36]);
         break;
       }
     }
