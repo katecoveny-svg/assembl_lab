@@ -92,6 +92,7 @@
           <div id="options" role="group" aria-label="Choose a finish"></div>
           <div class="flex actions">
             <button id="inspect" hidden>Inspect</button>
+            <button id="compare" hidden>Compare</button>
             <button id="utility" hidden></button>
           </div>
           <div class="add flex">
@@ -137,6 +138,8 @@
       <input id="url" aria-label="Link to this room" readonly hidden>
       <button class="wide" id="card">Download decision card ↓</button>
       <p class="fine">Includes your view, a summary and a QR code to reopen the example. Your notes stay private.</p>
+      <button class="arrow row" id="showFilm" hidden><span id="filmName">Make a product clip</span><span>↗</span></button>
+      <button class="arrow row" id="openPrint" hidden>Make a print-size still <span>↗</span></button>
       <button class="arrow row" id="make">Make a campaign image <span>↗</span></button>
       <button class="arrow row" id="openList">Review shortlist <span>→</span></button>
       <details><summary>About this example</summary>
@@ -175,7 +178,45 @@
       <button class="primary wide" id="saveImage">Save artwork ↓</button>
       <div class="flex"><button id="caption">Caption ↓</button><button id="still">Clean still ↓</button></div>
       <button class="wide" id="campaignBrief">Brief for an AI copywriter ↓</button>
+      <button class="arrow row" id="campaignFilm" hidden>Make a product clip <span>↗</span></button>
       <p class="fine">The caption follows a template. No AI service is called. This example needs approved product details and human review before publication.</p>
+    </section>
+    <section id="pairPane" hidden>
+      <p id="pairLegend"></p>
+      <div class="pair-choices">
+        <label>Compare<select id="pairKind"><option value="finish">Finishes</option><option value="light">Light</option><option value="lamp">Lamp</option><option value="rug">Rug</option></select></label>
+        <label>A<select id="leftChoice"></select></label>
+        <label>B<select id="rightChoice"></select></label>
+      </div>
+      <div id="pairStage" aria-busy="true">
+        <div id="pairBar"></div>
+        <span id="leftLabel"></span><span id="rightLabel"></span>
+        <input id="wipe" type="range" min="0" max="100" value="50" aria-label="Reveal more of option A" aria-describedby="pairLegend">
+      </div>
+      <p class="fine">Drag the line to compare. The camera and exposure stay fixed. These are illustrative finishes. Confirm colours against physical samples.</p>
+      <div class="flex"><button id="pairCopy">Copy pair link</button><button id="pairFile">Save pair ↓</button><button class="primary" id="takeB">Use B in the room</button></div>
+      <input id="pairUrl" readonly aria-label="Link to this comparison" hidden>
+    </section>
+    <section id="printPane" hidden>
+      <h3 id="printView"></h3>
+      <p>Make a 7,680 × 4,320 px landscape JPEG. The camera keeps its direction and frames the scene at 16:9. Each section is drawn directly from the 3D scene.</p>
+      <p class="fine">For a desktop with memory to spare. Keep this tab open. The working image alone takes about 127 MB. This is a still export only.</p>
+      <progress id="printProgress" value="0" max="24" aria-label="Preparing print file" hidden></progress>
+      <a id="savePrint" class="primary wide" download hidden>Save JPEG ↓</a>
+      <button class="wide" id="startPrint">Prepare print file</button>
+      <button class="wide" id="stopPrint" hidden>Stop rendering</button>
+      <p class="fine">Illustrative design study. Confirm materials against physical samples. Review product rights before publishing.</p>
+    </section>
+    <section id="filmPane" hidden>
+      <h3 id="filmTitle"></h3>
+      <p id="filmIntro"></p>
+      <video id="filmPreview" playsinline controls preload="metadata" aria-label="Silent preview of the selected example" hidden></video>
+      <a id="filmDownload" class="primary wide" download hidden>Save MP4 ↓</a>
+      <label class="check"><input id="filmHD" type="checkbox"> HD · 1,280 × 720</label>
+      <progress id="filmProgress" value="0" max="144" aria-label="Rendering clip" hidden></progress>
+      <button class="wide" id="filmStart">Prepare MP4</button>
+      <button class="wide" id="filmStop" hidden>Stop rendering</button>
+      <p class="fine">Silent review copy. The default is 960 × 540. Keep this tab open while it renders. On slower devices this can take several minutes. No visitor notes, screen recording or uploads.</p>
     </section>
     <section id="spacesPane" hidden>
       <p>Explore Coastal House in the House studio. Save your living room first to come back to these choices.</p>

@@ -67,6 +67,38 @@
 #preview canvas{display:block;width:auto;height:auto;max-height:34dvh;max-width:100%}
 #campaignPane .flex button{font-size:14px;padding-inline:10px}
 #campaignPane .check{min-height:32px;font-size:14px}
+#filmPreview{display:block;width:100%;aspect-ratio:16/9;background:var(--plum)}
+#filmProgress,#printProgress{width:100%;accent-color:var(--plum)}
+#filmDownload,#savePrint{text-decoration:none}
+#filmPane h3{font-size:21px;line-height:1.25}
+dialog.recording::backdrop{background:var(--plum)}
+#showFilm #filmName{font-size:16px}
+#sheet:has(#pairPane:not([hidden])){width:min(842px,calc(100vw - 24px))}
+#pairPane{gap:12px}
+.pair-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pair-choices label{display:grid;gap:3px;min-width:0}
+.pair-choices select{min-height:44px;width:100%;padding:6px 9px;font-size:16px;border-radius:12px;background:var(--chalk);border:1px solid var(--line)}
+#pairStage{position:relative;width:min(100%,75dvh);margin:auto;aspect-ratio:3/2;background:var(--chalk);overflow:hidden}
+#pairStage :is(canvas,input){position:absolute;inset:0;width:100%;height:100%;margin:0}
+#pairStage .pair-a{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#pairStage[aria-busy=true] canvas{visibility:hidden}
+#pairBar{position:absolute;inset:0 auto 0 var(--split);width:2px;background:var(--paper);box-shadow:0 0 6px #240b2166}
+#pairBar:before{content:'↔';position:absolute;left:1px;top:50%;display:grid;place-items:center;width:44px;height:44px;transform:translate(-50%,-50%);background:var(--paper);border-radius:50%;font-size:24px}
+#pairStage:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+#pairStage input{opacity:0;cursor:ew-resize;touch-action:pan-y}
+#pairStage span{position:absolute;top:10px;border-radius:18px;background:var(--paper);font-size:14px;line-height:1.15;padding:7px 11px;max-width:46%}
+#leftLabel{left:10px}
+#rightLabel{right:10px}
+#pairUrl{padding:9px 12px;border:1px solid var(--line);width:100%;border-radius:9px}
+@media(max-width:540px){
+  #sheet:has(#pairPane:not([hidden])){padding-inline:12px}
+  .pair-choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .pair-choices label:first-child{grid-column:1/-1;display:flex;align-items:center;gap:12px}
+  .pair-choices select{padding:6px}
+  #pairStage span{font-size:11px;padding:5px 8px}
+  #pairPane button{font-size:14px;padding-inline:13px}
+  #pairPane #takeB{min-width:100%}
+}
 .delivery{display:grid;grid-template-rows:minmax(0,1fr) auto;padding:62px 22px 12px;background:var(--chalk)}
 #plan,#plan svg{display:block;min-height:0;width:100%;height:100%}
 #progressText{position:relative;z-index:2;text-align:center;font-size:12px;pointer-events:none}

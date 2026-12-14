@@ -6,10 +6,8 @@ const motion = document.querySelector('.motion')
 const ocean = document.querySelector('[data-preview="ocean"] video')
 const summer = document.querySelector('[data-preview="summer"] video')
 const boat = document.querySelector('#boat-view')
-const yacht = document.querySelector('#boat-view video')
 
-// Keep the small yacht render moving until its interactive canvas is ready.
-// A blocked video leaves the matched poster and all studio links in place.
+// The yacht's opening clip belongs to the first scene in home.js.
 function playback(video,active){
   if(!video)return
   if(!active){
@@ -114,9 +112,6 @@ function sync(){
   clearTimeout(boot)
   clearTimeout(rotate)
   const move=!quiet()
-  const hero=boat.getBoundingClientRect()
-  playback(yacht,move && (boat.hasAttribute('data-loading')||boat.hasAttribute('data-preview-only')) &&
-    Math.min(innerHeight,hero.bottom)-Math.max(0,hero.top)>40)
   const visible=[]
   // Let the first yacht frame land before building secondary 3D cards.
   // Software renderers keep the matched posters and terrace preview.
@@ -163,7 +158,7 @@ for(const card of cards){
   link.addEventListener('focus',()=>{focus=card;schedule()})
   link.addEventListener('blur',()=>{if(focus===card){focus=null;schedule()}})
 }
-for(const video of [ocean,summer,yacht]){
+for(const video of [ocean,summer]){
   video?.addEventListener('playing',()=>video.classList.add('visible'))
   video?.addEventListener('error',()=>video.classList.remove('visible'))
 }

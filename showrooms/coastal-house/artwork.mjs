@@ -8,14 +8,18 @@ export async function artwork(room,s,url,crop,large){
   const label=lights[s.light].toUpperCase()
   const scale=large?2:1
   const [w,h]=({wide:[1440,900],square:[1080,1080],tall:[1080,1350]})[crop]
-  const img=room.capture(large?2880:1440)
+  const top=93,bottom=crop==='wide'?141:202
+  const aspect=w/(h-top-bottom)
+  // Reframe the real model to the print window. A portrait export on a
+  // desktop has the same width of field as one made on a narrow phone.
+  const fit=[.87,.78,.93,.96,1,.79][index]
+  const img=room.capture(large?2880:1440,aspect,{...s,zoom:s.zoom*fit})
   const canvas=document.createElement('canvas')
   canvas.width=w*scale;canvas.height=h*scale
   await document.fonts.ready
   const x=canvas.getContext('2d')
   x.scale(scale,scale)
   x.fillStyle='#fffdfb';x.fillRect(0,0,w,h)
-  const top=93,bottom=crop==='wide'?141:202
   const k=Math.min(w/img.width,(h-top-bottom)/img.height)
   const rw=img.width*k,rh=img.height*k,dx=(w-rw)*.5,dy=top+(h-top-bottom-rh)*.5
   x.fillStyle='#f5f1f2';x.fillRect(0,top,w,h-top-bottom)

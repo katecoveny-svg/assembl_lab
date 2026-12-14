@@ -15,6 +15,7 @@ float n(vec2 p){
 }
 float fbm(vec2 p){return .55*n(p)+.29*n(p*2.3+5.)+.16*n(p*4.6-10.);}
 uniform vec3 zenith,haze,sun,glint,sea;
+uniform float moment;
 varying vec3 w;
 `
 function material(uniforms,body){
@@ -34,7 +35,7 @@ function material(uniforms,body){
   })
 }
 export function coast(root){
-  const u={sun:{value:new T.Vector3()},leaf:{value:new T.Color()}}
+  const u={sun:{value:new T.Vector3()},leaf:{value:new T.Color()},moment:{value:0}}
   const ridgeMap={value:headlands(root,u,material)}
   for(const k of ['zenith','haze','glint','sea'])u[k]={value:new T.Color()}
   const sky=new T.Mesh(new T.SphereGeometry(510,36,22),material(u,`
@@ -53,8 +54,8 @@ export function coast(root){
       vec3 v=normalize(cameraPosition-w);
       vec2 p=w.xz;
       float macro=fbm(p*vec2(.055,.117));
-      float fold=fbm(p*vec2(1.4,4.9)+2.*macro+.31*sin(p.x*.96));
-      float tip=n(p*vec2(2.9,17.)+fold);
+      float fold=fbm(p*vec2(1.4,4.9)+2.*macro+.31*sin(p.x*.96+moment*.72)+moment*vec2(.28,-.63));
+      float tip=n(p*vec2(2.9,17.)+fold+moment*vec2(-.32,1.1));
       float t=smoothstep(.013,.2,v.y);
       float rip=(fold-.51)*.181+(tip-.45)*.091*t;
       vec3 normal=normalize(vec3((macro-.5)*.082+(tip-.5)*.054,1.,rip));
@@ -123,7 +124,13 @@ export function coast(root){
   g.setAttribute('position',new T.Float32BufferAttribute(blades,3))
   g.setAttribute('color',new T.Float32BufferAttribute(tones,3));g.computeVertexNormals()
   root.add(new T.Mesh(g,new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})))
-  return function setSky(light){
+  function tide(seconds){
+    u.moment.value=seconds
+    boat.position.y=-4.86+.043*Math.sin(1.49*seconds)
+    boat.rotation.x=.023*Math.sin(1.35*seconds)
+    boat.rotation.z=.018*Math.sin(1.67*seconds)
+  }
+  function setSky(light){
     const [zenith,haze,glint,sea,dir]=[
       [0x468fcf,0xc4d9e4,0xffdf9f,0x11555d,[.19,.465,1]],
       [0x303766,0xec885f,0xffb45c,0x062d45,[.435,.093,1]],
@@ -134,4 +141,5 @@ export function coast(root){
     u.haze.value.multiplyScalar([.92,.81,.98][light])
     u.leaf.value.setHex([0x304a34,0x18182c,0x38554a][light])
   }
+  return {setSky,tide}
 }

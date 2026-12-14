@@ -14,6 +14,12 @@
 .lib-home .lib-word { margin-right: auto; }
 .lib-home .lib-nav__in { gap: clamp(12px,2.3vw,38px); }
 .lib-home .lib-nav .lib-btn { min-height: 44px; padding: 0 20px; font-size: 15px; }
+.tool-total { font:500 12px/1 var(--lib-mono); opacity:.88 }
+.lib-home a.home-link { min-width:44px; justify-content:center }
+@media(max-width:460px) {
+  .lib-home .lib-nav .lib-btn { gap:7px; white-space:nowrap }
+  .lib-home .lib-nav .lib-btn svg { display:none }
+}
 .home-link,.motion,.next { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; text-decoration: none; }
 .motion::before { content: ''; box-sizing: content-box; width: 4px; height: 13px; border-inline: 3px solid currentColor; }
 .motion[data-paused]::before { width: 0; height: 0; border: 7px solid transparent; border-left: 9px solid currentColor; border-right: none; }
@@ -105,6 +111,8 @@
 @media(max-width:370px) {
   .lib-home .lib-nav__in { gap: 6px; }
   .lib-home .lib-nav .lib-btn { padding: 0 11px; }
+  .lib-home .lib-word { font-size:17px; white-space:nowrap }
+  .lib-home .lib-nav__in { padding-inline:10px }
   .deck button { font-size: 13px; }
   .light button::before { width: 12px; height: 12px; }
   .directory { font-size: 45px; }

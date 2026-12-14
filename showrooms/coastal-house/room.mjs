@@ -206,7 +206,7 @@ export function buildRoom(invalidate){
   }
   // Static shell, not including any independent product or shadow.
   batch(shell)
-  const setSky=coast(scene)
+  const {setSky,tide}=coast(scene)
   const sky=new T.HemisphereLight(0xf4f8ff,0xeac69c,1.24)
   const soft=new T.DirectionalLight(0xffeddb,.54)
   soft.position.set(-2,4,-1)
@@ -225,6 +225,25 @@ export function buildRoom(invalidate){
   scene.add(sky,sun,sun.target,lamp,spill,spill.target,soft)
   const irradiance=roomLighting(scene,invalidate)
   const slabs=[palette]
+  const stone=i=>slabs[i]??=surfaces({...study,stone:['Travertine','Marble','Basalt'][i]},invalidate)
+  // Let the ordinary room open at once. For deliberate A/B proofs and
+  // filming, wait for the actual selected maps so a one-pixel placeholder
+  // cannot be mistaken for a different finish halfway through.
+  async function prepare(states,signal,strict=false){
+    const materials=[palette.veneer,...states.map(s=>stone(s.f3).slab)]
+    const maps=materials.flatMap(m=>[m.map,m.normalMap,m.roughnessMap]).filter(Boolean)
+    const deadline=performance.now()+15000
+    while(maps.some(t=>!(t.image?.width>1))){
+      signal?.throwIfAborted()
+      if(performance.now()>deadline)throw Error('Material maps unavailable')
+      await new Promise(resolve=>setTimeout(resolve,90))
+    }
+    // A tiled export must never acquire extra bounce light between tiles.
+    // Interactive pairs are painted together in one uninterrupted call.
+    if(strict)await irradiance.ready
+    else await Promise.race([irradiance.ready,new Promise(resolve=>setTimeout(resolve,4200))])
+    signal?.throwIfAborted()
+  }
   let currentLight=-1,currentRug
   function update(s){
     const changes=s.light!==currentLight||s.rug!==currentRug
@@ -244,7 +263,7 @@ export function buildRoom(invalidate){
         }
       }
     }
-    const p=slabs[s.f3]??=surfaces({...study,stone:['Travertine','Marble','Basalt'][s.f3]},invalidate)
+    const p=stone(s.f3)
     for(const m of stones){
       if(m.material===p.slab)continue
       m.material=p.slab
@@ -275,5 +294,5 @@ export function buildRoom(invalidate){
     shade.emissiveIntensity=s.lamp?[.29,1.28,.27][i]:0
     return changes
   }
-  return {scene,pieces,update}
+  return {scene,pieces,update,tide,prepare}
 }

@@ -26,11 +26,11 @@ export async function createRoom({canvas,get,onFrame,onError}){
   const camera=new T.PerspectiveCamera(50,1,.032,685)
   const pickRay=new T.Raycaster()
   const room=buildRoom(request)
-  let route,azimuth=39,elevation=42,repaint=false
+  let route,azimuth=39,elevation=42,repaint=false,recording=false
   function orbit(x,y){azimuth=clamp(azimuth+x,-65,112);elevation=clamp(elevation+y,21,83);request()}
   function centre(){azimuth=39;elevation=42;request()}
   function request(){
-    if(!raf&&!disposed)raf=requestAnimationFrame(render)
+    if(!raf&&!disposed&&!recording)raf=requestAnimationFrame(render)
   }
   function position(s,aspect){
     const [start,target,fov]=cameras[s.view]
@@ -62,7 +62,7 @@ export async function createRoom({canvas,get,onFrame,onError}){
   }
   function render(){
     raf=0
-    if(disposed)return
+    if(disposed||recording)return
     const s=get()
     if(s.mode&&canvas.parentElement.id!=='turnbox')return
     try{
@@ -105,17 +105,72 @@ export async function createRoom({canvas,get,onFrame,onError}){
     }
     return -1
   }
-  // Explicit output only. Keep the view's aspect and restore the interactive
-  // canvas immediately. No WebGL drawing buffer is retained between frames.
-  function capture(edge=1920,layout=0){
-    if(disposed)throw Error('3D unavailable')
+  // Reuse the interactive scene and WebGL context for explicit exports.
+  // Frame *i* is rendered at its own camera pose and model time. Closing
+  // the sheet or cancelling restores the original size, light and orbit.
+  function sequence(state,width,height){
+    if(disposed||recording)throw Error('Room busy')
+    const w=canvas.width,h=canvas.height,aspect=width/height
+    renderer.setSize(width,height,false)
+    recording=true
+    let previous=''
+    function draw(frame){
+      if(disposed||!recording||renderer.getContext().isContextLost())throw Error('Room unavailable')
+      const path=frame.shot==='passage'
+      const s={...state,...frame,mode:path?1:0}
+      const dirty=room.update(s)
+      room.tide(frame.seconds)
+      if(path){
+        route??=delivery(room.pieces)
+        route.render(renderer,s,aspect,frame.azimuth,frame.elevation)
+      }else{
+        const tile=frame.tile
+        position(s,tile?tile.width/tile.height:aspect)
+        if(tile)camera.setViewOffset(tile.width,tile.height,tile.left,tile.top,tile.bufferW,tile.bufferH)
+        if(frame.dolly){
+          camera.position.x+=frame.dolly*.58
+          camera.position.z+=frame.dolly*.67
+          camera.position.y-=frame.dolly*.11
+          camera.lookAt(4.258,.91,-2.919)
+        }
+        if(!previous||previous==='passage'||dirty)renderer.shadowMap.needsUpdate=true
+        renderer.toneMappingExposure=[1.08,1.22,1.05][s.light]
+        renderer.render(room.scene,camera)
+      }
+      previous=frame.shot
+      return canvas
+    }
+    function end(){
+      if(!recording)return
+      recording=false
+      camera.clearViewOffset()
+      room.tide(0);repaint=true
+      renderer.setSize(w,h,false)
+      request()
+    }
+    return {draw,end}
+  }
+  async function matched(states,signal){
+    await room.prepare(states,signal)
+    const exposure=states[0].light===states[1].light?[1.08,1.22,1.05][states[0].light]:1.12
+    try{
+      return states.map(s=>capture(1200,1.5,s,exposure))
+    }finally{
+      room.update(get())
+      repaint=true;request()
+    }
+  }
+  // Explicit output only. Restore the interactive canvas immediately.
+  // No WebGL drawing buffer is retained between frames.
+  function capture(edge=1920,layout=0,state=get(),exposure=0){
+    if(disposed||recording)throw Error('3D unavailable')
     const {width:w,height:h}=canvas
     const aspect=layout||w/h,edgeSize=Math.min(edge,renderer.capabilities.maxTextureSize,2880)
     const target=document.createElement('canvas')
     target.width=Math.round(edgeSize*Math.min(1,aspect));target.height=Math.round(edgeSize*Math.min(1,1/aspect))
     const context=target.getContext('2d')
     try{
-      const s=get()
+      const s=state
       if(room.update(s))renderer.shadowMap.needsUpdate=true
       renderer.setSize(target.width,target.height,false)
       if(s.mode){
@@ -124,7 +179,7 @@ export async function createRoom({canvas,get,onFrame,onError}){
         repaint=true
       }else{
         position(s,aspect)
-        renderer.toneMappingExposure=[1.08,1.22,1.05][s.light]
+        renderer.toneMappingExposure=exposure||[1.08,1.22,1.05][s.light]
         renderer.render(room.scene,camera)
       }
       context.drawImage(canvas,0,0)
@@ -135,5 +190,5 @@ export async function createRoom({canvas,get,onFrame,onError}){
   }
   function close(){disposed=true;cancelAnimationFrame(raf);resize.disconnect();renderer.dispose()}
   request()
-  return {request,pick,capture,close,locate,orbit,centre}
+  return {request,pick,capture,sequence,prepare:room.prepare,matched,close,locate,orbit,centre}
 }

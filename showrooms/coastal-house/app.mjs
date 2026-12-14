@@ -13,7 +13,11 @@ const button=(label,fn)=>{const b=document.createElement('button');b.type='butto
 const store=sceneStore(coastal)
 const isSmall=matchMedia('(max-width:760px),(max-height:480px)')
 const query=new URLSearchParams(location.search)
-const modes=['share','list','brief','campaign','spaces']
+const modes=['share','list','brief','campaign','spaces','film','pair','print']
+const desktopPrint=()=>matchMedia('(pointer:fine) and (min-width:1080px) and (min-height:620px)').matches
+  &&(!navigator.deviceMemory||navigator.deviceMemory>=4)
+let pairTask=null
+let pairPending=store.source==='shared'?new URLSearchParams(location.hash.slice(1)).get('compare'):null
 const qty=products.map(()=>1),undo=[]
 const zero={pan:0,tilt:0,zoom:100}
 let s=store.value,room,frameReady=false,attempted=false,showPins=false,timer,lastPoster=-1,pressedView=false
@@ -23,7 +27,7 @@ if(store.source==='new'&&query.has('product')){
   const id=products.findIndex(p=>p.id===query.get('product'))
   if(id>=0)s=store.patch({selected:id,view:id+1})
 }
-const started=performance.now(),metric={},renders=[]
+const started=performance.now(),metric={},renders=[],clips=[]
 function mark(name){
   if(metric[name]==null){
     metric[name]=Math.round((performance.now()-started)/100)/10
@@ -160,12 +164,17 @@ function styleRoom(){
 function visibles(){
   for(const k of ['markers','reverse','full'])visible(k,frameReady)
   visible('inspect',frameReady||stills())
+  visible('compare',frameReady)
   visible('view',frameReady?s.view>0:stills()&&isDetail(s))
   visible('utility',frameReady&&(s.selected===2||s.selected===5))
   visible('pins',frameReady&&showPins)
   document.querySelector('.zoom').hidden=!frameReady
   $('exports').parentElement.hidden=!frameReady
   $('make').hidden=!frameReady
+  const canFilm=frameReady&&!!window.VideoEncoder&&!!window.VideoFrame
+  visible('showFilm',canFilm)
+  visible('campaignFilm',canFilm)
+  visible('openPrint',frameReady&&desktopPrint()&&!s.mode)
   $('room').tabIndex=frameReady?0:-1
   reference()
   if(frameReady){
@@ -265,6 +274,7 @@ function update(){
 }
 function unready(err){
   if(err)console.warn('Coastal House, using reference views',err.message||err)
+  if(pairTask)close()
   frameReady=false
   $('room').classList.remove('drawn')
   document.body.dataset.render='stills'
@@ -273,6 +283,7 @@ function unready(err){
   text('notice','Inspect one finish at a time. Other pieces and the whole room use the original palette. Confirm colours against physical samples.')
   setProjection()
   if(s.mode)draw()
+  if(pairPending){pairPending=null;message('The room is open. Matched comparisons need 3D graphics.')}
 }
 async function boot(){
   attempted=true
@@ -287,6 +298,11 @@ async function boot(){
         document.body.dataset.render='webgl'
         mark('first-draw')
         visibles()
+        if(pairPending){
+          const requested=pairPending
+          pairPending=null
+          if(!s.mode&&!$('sheet').open)openPair(requested)
+        }
       }
       if(stats.delivery){
         if(!routeDrawn){routeDrawn=true;setProjection();mark('delivery-drawn')}
@@ -307,7 +323,10 @@ function modal(which,title){
   if(!$('sheet').open)$('sheet').showModal()
   $('sheet').scrollTop=0;$('close').focus({preventScroll:true})
 }
-function close(){$('sheet').close();$('preview').replaceChildren();campaign=null;buildId++}
+function close(){
+  pairTask?.abort();pairTask=null
+  resetFilm();resetPrint();$('sheet').close();$('preview').replaceChildren();campaign=null;buildId++
+}
 tap('close',close)
 $('sheet').addEventListener('cancel',close)
 $('sheet').addEventListener('click',ev=>{
@@ -316,6 +335,8 @@ $('sheet').addEventListener('click',ev=>{
   if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)close()
 })
 tap('share',()=>{
+  visible('openPrint',frameReady&&desktopPrint()&&!s.mode)
+  text('filmName',s.mode?'Make a delivery clip':'Make a product clip')
   visible('url',false)
   $('restore').disabled=!store.read()
   const values=Object.entries(metric).map(([k,v])=>k.replaceAll('-',' ')+' '+v+' s')
@@ -439,7 +460,7 @@ async function prepareArt(){
   text('exportInfo','Preparing the artwork…')
   all('[data-crop]').forEach(b=>pressed(b,b.dataset.crop===crop))
   try{
-    const {artwork}=await import('./artwork.mjs')
+    const [{artwork}]=await Promise.all([import('./artwork.mjs'),room.prepare([s])])
     if(revision!==buildId)return
     const file=await artwork(room,s,store.url(),crop,$('hires').checked)
     if(revision!==buildId)return
@@ -470,10 +491,150 @@ function savePicture(canvas,name){
 }
 tap('saveImage',()=>savePicture(campaign.canvas,campaign.name))
 tap('still',()=>savePicture(campaign.img,campaign.name+'-room'))
+async function openPair(value){
+  if(!frameReady||s.mode||job)return
+  pairTask?.abort()
+  const controller=new AbortController(),state=s,url=store.url()
+  pairTask=controller
+  const {signal}=controller
+  try{
+    const {readPair,compareRoom}=await import('./pairs.mjs')
+    if(signal.aborted||state!==s||$('sheet').open)return
+    const initial=readPair(value)
+    if(value&&!initial){message('That comparison could not be read.');return}
+    modal('pair','Compare this view')
+    compareRoom({state,room,url,initial,signal,copy:copyLink,save:savePicture,
+      notice:value=>text('sheetStatus',value),
+      choose:next=>{close();change(next);expand(false);mark('comparison-applied')}
+    })
+    mark('compared')
+  }catch{
+    if(!signal.aborted){close();message('Couldn’t open the comparison. Try another finish.')}
+  }
+}
+tap('compare',()=>openPair(null))
 tap('caption',()=>{asFile(campaign.copy,campaign.name+'-caption.txt');mark('caption-saved')})
 tap('campaignBrief',()=>{asFile(campaign.direction,campaign.name+'-brief.txt');mark('copy-brief-saved')})
+let stillURL=''
+function resetPrint(){
+  if(stillURL)URL.revokeObjectURL(stillURL)
+  stillURL=''
+  $('savePrint').removeAttribute('href')
+  visible('savePrint',false)
+  $('printProgress').value=0
+}
+function printBusy(busy){
+  $('sheet').classList.toggle('recording',busy)
+  visible('startPrint',!busy)
+  visible('stopPrint',busy)
+  visible('printProgress',busy)
+}
+tap('openPrint',()=>{
+  if(!frameReady||s.mode||job)return
+  resetPrint();printBusy(false)
+  text('printView',views[s.view]+' · '+lights[s.light]+' light')
+  modal('print','Print-size still')
+})
+tap('stopPrint',()=>job?.abort())
+tap('savePrint',()=>mark('print-saved'))
+tap('startPrint',async()=>{
+  if(job||!frameReady||s.mode)return
+  resetPrint()
+  const state=s,controller=new AbortController(),start=performance.now()
+  const {signal}=controller
+  job=controller
+  printBusy(true)
+  text('sheetStatus','Loading the chosen finishes…')
+  const progress=(n,total)=>{
+    $('printProgress').max=total
+    $('printProgress').value=n
+    text('sheetStatus',n===total?'Preparing the JPEG…':'Rendering section '+n+' of '+total)
+  }
+  try{
+    const {printStill}=await import('./print.mjs')
+    const file=await printStill({state,room,signal,progress})
+    if(signal.aborted)return
+    stillURL=URL.createObjectURL(file)
+    $('savePrint').href=stillURL
+    $('savePrint').download='coastal-house-'+lights[state.light].toLowerCase()+'-view-'+state.view+'-7680.jpg'
+    visible('savePrint',true);mark('print-ready')
+    text('sheetStatus','JPEG · '+(file.size/1000000).toFixed(1)+' MB · made in '+Math.round((performance.now()-start)/1000)+' s')
+  }catch{
+    if($('sheet').open&&!$('printPane').hidden)text('sheetStatus',signal.aborted?'Stopped. The scene is unchanged.':'Couldn’t finish the large file. Try a clean still in Campaign artwork.')
+  }finally{
+    printBusy(false);job=null
+  }
+})
+let job=null,filmURL=''
+function resetFilm(){
+  job?.abort()
+  const video=$('filmPreview')
+  if(filmURL){
+    video.pause();video.removeAttribute('src');video.load()
+    $('filmDownload').removeAttribute('href')
+    URL.revokeObjectURL(filmURL);filmURL=''
+  }
+  visible('filmPreview',false);visible('filmDownload',false)
+  $('filmProgress').value=0
+}
+function running(busy){
+  $('sheet').classList.toggle('recording',busy)
+  visible('filmStart',!busy)
+  visible('filmStop',busy)
+  visible('filmProgress',busy)
+  $('filmHD').disabled=busy
+}
+function openFilm(){
+  if(!frameReady||job)return
+  resetFilm()
+  const i=s.mode?s.item:s.selected,item=products[i]
+  if(!s.mode&&i===2&&!s.rug)change({rug:1})
+  text('filmTitle',item.name+' · '+item.options[s['f'+i]][0]+' · '+lights[s.light]+' light')
+  text('filmIntro',s.mode?'Seven seconds. The piece stops at the first obstruction. A clear path ends with a view in the room. Confirm the actual route with your supplier.':
+    'Six seconds. Move from the inlet view to the selected piece and finish. Includes an example label and product code.')
+  text('filmStart','Prepare MP4')
+  running(false)
+  modal('film',s.mode?'Delivery clip':'Product clip')
+}
+tap('showFilm',openFilm);tap('campaignFilm',openFilm)
+tap('filmStop',()=>job?.abort())
+document.addEventListener('visibilitychange',()=>{if(document.hidden)job?.abort()})
+tap('filmDownload',()=>mark('clip-saved'))
+tap('filmStart',async()=>{
+  if(job||!frameReady)return
+  resetFilm()
+  const state=s,controller=new AbortController(),start=performance.now()
+  job=controller
+  const {signal}=controller
+  const progress=(done,total)=>{
+    $('filmProgress').max=total
+    $('filmProgress').value=done
+    // Update the live region in tenths. The progress bar tracks every frame.
+    text('sheetStatus','Rendering on this device · '+10*Math.floor(10*done/total)+'%')
+  }
+  running(true);text('sheetStatus','Preparing the camera…')
+  try{
+    const {makeFilm}=await import('./film.mjs')
+    const result=await makeFilm({state,room,signal,large:$('filmHD').checked,progress})
+    if(signal.aborted)return
+    filmURL=URL.createObjectURL(result.blob)
+    $('filmPreview').src=filmURL
+    $('filmDownload').href=filmURL
+    $('filmDownload').download=result.file
+    visible('filmPreview',true);visible('filmDownload',true)
+    text('filmStart','Make again')
+    const secs=(performance.now()-start)/1000
+    clips.push(secs);mark('clip-ready')
+    text('sheetStatus',result.seconds+' s · '+result.width+' × '+result.height+' · 24 fps · made in '+Math.round(secs)+' s')
+  }catch(err){
+    if($('sheet').open&&!$('filmPane').hidden)text('sheetStatus',signal.aborted?'Stopped. The scene is unchanged.':'MP4 export is unavailable on this device. Download the decision card instead.')
+  }finally{
+    running(false)
+    job=null
+  }
+})
 tap('trial',()=>{
-  const report=timingReport(s,document.body.dataset.render,metric,renders)
+  const report=timingReport(s,document.body.dataset.render,metric,renders,clips)
   asFile(JSON.stringify(report,null,2)+'\n','coastal-house-session.json','application/json')
 })
 
@@ -611,7 +772,15 @@ window.addEventListener('hashchange',()=>{
   const token=new URLSearchParams(location.hash.slice(1)).get('decision')
   if(!token)return
   const next=coastal.unpack(token)
-  if(next){pause();close();change(next);expand(false)}
+  if(next){
+    const requested=new URLSearchParams(location.hash.slice(1)).get('compare')
+    pause();close();change(next);expand(false)
+    if(requested&&!s.mode){
+      if(frameReady)openPair(requested)
+      else if(!stills())pairPending=requested
+      else message('The room is open. Matched comparisons need 3D graphics.')
+    }
+  }
   else message('That room link could not be read.')
 })
 update()

@@ -61,10 +61,15 @@ export function lighting(scene,invalidate){
   // decoders, data-saving clients and interrupted downloads use direct light.
   async function load(){
     if(!globalThis.DecompressionStream||navigator.connection?.saveData)return
-    const response=await fetch(new URL('./daylight.bin',import.meta.url),{priority:'low'})
-    if(!response.ok||!response.body)return
-    const stream=response.body.pipeThrough(new DecompressionStream('deflate'))
-    const bytes=new Uint8Array(await new Response(stream).arrayBuffer())
+    const controller=new AbortController()
+    const cutoff=setTimeout(()=>controller.abort(),20000)
+    let bytes
+    try{
+      const response=await fetch(new URL('./daylight.bin',import.meta.url),{priority:'low',signal:controller.signal})
+      if(!response.ok||!response.body)return
+      const stream=response.body.pipeThrough(new DecompressionStream('deflate'))
+      bytes=new Uint8Array(await new Response(stream).arrayBuffer())
+    }finally{clearTimeout(cutoff)}
     if(bytes.length!==X*Y*Z*4)return
     const old=roomGrid.value
     roomGrid.value=grid(bytes,X,Y,Z)
@@ -72,10 +77,12 @@ export function lighting(scene,invalidate){
     performance.mark('coastal-irradiance')
     invalidate()
   }
-  load().catch(()=>{})
-  return function update(s,slab){
+  const ready=load().catch(()=>{})
+  function update(s,slab){
     apply(slab)
     const i=s.light
     roomLights.value.set(active&&!s.mode?1:0,i===0?1.13:0,i===1?1.63:0,[1.45,.46,.91][i])
   }
+  update.ready=ready
+  return update
 }

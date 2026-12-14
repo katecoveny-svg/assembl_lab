@@ -51,3 +51,24 @@ Test the fallback at `/showrooms/coastal-house/?view=stills` by selecting a
 different finish and light, copying the decision link, checking the shortlist
 and reopening the link with and without WebGL. Keep branded items and
 supplier data out of this example until approved for use.
+
+## Verify the desktop and film outputs
+
+The room renders to the existing WebGL context. The print export uses a
+6 × 4 set of perspective windows, each 1280 × 1080 plus an eight-pixel
+gutter on every side. A 2D canvas joins their interiors and creates the
+JPEG. The larger action is reserved for desktops. Regular campaign crops
+and the showroom itself keep their independent size limits.
+
+The optional silent MP4 uses WebCodecs and the repository’s existing
+single-track AVC writer. The JavaScript copy in `showrooms/shared/mp4.mjs`
+is generated from `plan-studio/twins/src/twin/mp4Mux.ts` with
+`node:module` and `stripTypeScriptTypes(source, {mode:'transform'})`.
+Keep the two provenance lines at the top when regenerating. The existing
+Plan code and API do not depend on this copy.
+
+Verify both a clear carry and an obstruction. The failed path never cuts
+to an arrival. Validate the downloaded files with an independent decoder,
+check cancellation, compare the first frame after returning to the room
+and inspect both sides of every print window. No microphone or screen
+capture is involved.

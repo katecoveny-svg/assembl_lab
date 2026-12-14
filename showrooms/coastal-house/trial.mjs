@@ -5,11 +5,12 @@ import {products,lights,selection} from '../shared/coastal.mjs'
 // A configured draft is not a lead. Receipt and qualification need a person.
 const steps=['controls','first-draw','inspection','finish','light','delivery','delivery-drawn',
   'path-played','shortlisted','saved','copied','prepared-brief','schedule','copied-brief',
-  'saved-brief','artwork-ready','image-saved','caption-saved','copy-brief-saved']
+  'saved-brief','artwork-ready','image-saved','caption-saved','copy-brief-saved','clip-ready','clip-saved',
+  'compared','comparison-applied','print-ready','print-saved']
 function duration(seconds){
   return typeof seconds==='number'&&Number.isFinite(seconds)&&seconds>=0?Math.round(seconds*1000)/1000:null
 }
-export function timingReport(s,view,metric,renders){
+export function timingReport(s,view,metric,renders,clips=[]){
   const lines=selection(s)
   const milestones=Object.fromEntries(steps.flatMap(k=>{
     const value=duration(metric[k]);return value===null?[]:[[k,value]]
@@ -23,6 +24,7 @@ export function timingReport(s,view,metric,renders){
     savedBrief:milestones['saved-brief']!=null||milestones['copied-brief']!=null,
     secondsSinceControlsOpened:milestones,
     artworkSeconds:renders.map(duration).filter(v=>v!==null),
+    clipSeconds:clips.map(duration).filter(v=>v!==null),
     received:null,qualified:null,productionMinutes:null
   }
 }
