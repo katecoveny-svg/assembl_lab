@@ -275,9 +275,12 @@ html:not(.js) .tm-acts { opacity: 1; pointer-events: auto; } html:not(.js) .tm-t
 .stills-why { left:var(--pad); top:calc(4vh + 57px); bottom:auto; transform:none; padding:5px 10px; font-size:10px; }
 @media(max-width:1050px) {
   #chapters { display:none; }
-  .scene-menu { display:flex; align-items:center; gap:10px; flex:1; }
+  .scene-menu { position:relative; display:flex; align-items:center; gap:10px; flex:1; min-width:0; max-width:232px; margin-right:auto; }
   .scene-menu .mono { font-size:10px; color:#f3d5db; }
-  .rail select { min-height:46px; font-size:16px; }
+  /* WebKit can draw a white native button beneath the light scene name. */
+  .rail select { -webkit-appearance:none; appearance:none; min-height:46px; min-width:0; flex:1; font-size:16px; padding:0 30px 0 12px; border-radius:24px; border:1px solid #fff6; color:var(--paper); background:#241023ed; }
+  .rail select:focus-visible { outline:2px solid var(--paper); outline-offset:2px; }
+  .scene-menu::after { content:""; position:absolute; right:15px; top:50%; width:6px; height:6px; border:solid var(--paper); border-width:0 1.5px 1.5px 0; transform:translateY(-75%) rotate(45deg); pointer-events:none; }
   .rail option { color:var(--plum); background:var(--paper); }
 }
 @media(max-width:760px) {
