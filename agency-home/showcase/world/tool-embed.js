@@ -11,20 +11,22 @@ const sm = (t) => t * t * (3 - 2 * t);
 // views: a chapter can offer more than one tool (a row of choices on its panel); the first is the one it opens on.
 export const MOMENTS = [
   { id: 'pool', beat: 'garden', in: [0.336, 0.354], out: [0.432, 0.447], views: [
-    { label: 'Pool', name: 'Garden & pool studio', path: '/nz-planting-studio/garden-pool/?view=pool', poster: 'pool', crop: [60, 84, 0, 58], phoneHead: 56 }] },
+    { label: 'Pool', name: 'Garden & pool studio', destination: 'pool', poster: 'pool', crop: [60, 84, 0, 58], phoneHead: 56 }] },
   // chapter 03: once the journey's own house has assembled (houseS done by p 0.535), the Coastal House opens live
   { id: 'house', beat: 'arch', in: [0.546, 0.563], out: [0.605, 0.62], views: [
-    { label: 'Coastal House', name: 'House studio · Coastal House', path: '/architecture/house/?house=coastal', poster: 'coastal', crop: [60, 84, 0, 0], phoneHead: 56 },
+    { label: 'Coastal House', name: 'House studio · Coastal House', destination: 'house', poster: 'coastal', crop: [60, 84, 0, 0], phoneHead: 56 },
     // the yacht studio's place picker sits inside its 3D view (16 px down, 44 px tall): a 72 px band is cropped off the top.
     // Its terrain licence is in the tool's panel, which the crop hides, so the credit is repeated on the homepage panel.
-    { label: 'Yacht', name: 'Yacht studio', path: '/architecture/yacht/?hero=1', poster: 'yacht', crop: [60, 84, 72, 0], phoneHead: 56,
+    { label: 'Yacht', name: 'Yacht studio', destination: 'yacht', poster: 'yacht', crop: [60, 84, 72, 0], phoneHead: 56,
       credit: 'Bay of Islands terrain: Northland LiDAR via Toitū Te Whenua LINZ, © Northland Regional Council, CC BY 4.0' }] },
 ];
 
 export function createToolMoments({ live = true, reduced = false, gl = true, version = '' } = {}) {
   const doc = document.documentElement;
   const phone = () => innerWidth <= 800 || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820);
-  const list = MOMENTS.map((m) => ({ ...m, el: document.querySelector(`[data-beat="${m.beat}"]`) })).filter((m) => m.el);
+  const list = MOMENTS.map((m) => ({ ...m, views: m.views.map(v => ({
+    ...v, url: document.querySelector('a[data-destination="' + v.destination + '"]').href
+  })), el: document.querySelector(`[data-beat="${m.beat}"]`) })).filter((m) => m.el);
   if (!list.length) return { update() {}, get paused() { return false; } };
   const animate = live && !reduced;
   const automatic = m => animate && gl && !navigator.connection?.saveData && (!phone() || m.poster === 'pool');
@@ -53,7 +55,7 @@ export function createToolMoments({ live = true, reduced = false, gl = true, ver
 
   // ---- each chapter: its words get a panel and the two buttons (and a row of choices where it offers more than one tool)
   const select = (m, i) => {
-    m.sel = i; Object.assign(m, { credit: '' }, m.views[i]); m.url = LAB + m.path;
+    m.sel = i; Object.assign(m, { credit: '' }, m.views[i]);
     if (m.openA) m.openA.href = m.url;
     if (m.creditEl) { m.creditEl.textContent = m.credit; m.creditEl.hidden = !m.credit; }
   };

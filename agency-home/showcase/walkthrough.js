@@ -13,14 +13,14 @@ function startWalk({automatic,enabled}){
   let visible=false,armed=automatic,pose=0,want=null,failed=false,mediaTick=0,frameId=0,shown=0
   let gettingCopy=false,localCopy='',resume=false,requested=null,reattached=false
   const origin=new URL(base).origin
-  let scene=null,startTimer=0,closed=false,frames=0,lastFrame=0,inShot=false
+  let scene=null,startTimer=0,closed=false,frames=0,missed=0,lastFrame=0,inShot=false
   function sendPose(){
     scene?.contentWindow?.postMessage({type:'assembl-walk-pose',t:pose},origin)
   }
   function detach(){
     clearTimeout(startTimer)
     scene?.remove()
-    scene=null;frames=0;lastFrame=0
+    scene=null;frames=0;missed=0;lastFrame=0
   }
   function mount(){
     if(!inShot||scene||closed||document.hidden||!visible||failed||
@@ -43,13 +43,20 @@ function startWalk({automatic,enabled}){
     if(data?.type==='assembl-walk-error'){closed=true;detach();return}
     if(data?.type!=='assembl-walk-frame'||!Number.isInteger(data.t))return
     const now=performance.now()
-    const aligned=Math.abs(data.t-pose)<(video.paused?1:6)
-    if(!video.paused){
-      const smooth=aligned&&lastFrame&&now-lastFrame<84
-      frames=smooth?frames+1:0
-      lastFrame=now
+    // Tolerate the odd dropped frame without switching between a cropped
+    // film and an aspect-correct lens on each missed deadline.
+    const gap=Math.abs(data.t-pose)
+    if(video.paused){
+      scene.classList.toggle('in-sync',gap===0)
+      frames=0;missed=0
+    }else{
+      const ok=gap<=5&&now-lastFrame<92
+      frames=ok?frames+1:0
+      missed=ok?0:missed+1
+      if(frames>=3)scene.classList.add('in-sync')
+      if(missed>=3||gap>12)scene.classList.remove('in-sync')
     }
-    scene.classList.toggle('in-sync',aligned&&(video.paused||frames>=5))
+    lastFrame=now
   })
   addEventListener('pagehide',detach)
   addEventListener('pageshow',schedule)
@@ -62,7 +69,7 @@ function startWalk({automatic,enabled}){
   function update(t){
     pose=t
     if(scene){
-      if(video.seeking||(!video.paused&&performance.now()-lastFrame>145))scene.classList.remove('in-sync')
+      if(video.seeking||(!video.paused&&performance.now()-lastFrame>230))scene.classList.remove('in-sync')
       sendPose()
     }
     const s=fresh()

@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, lstatSync, existsSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveDestinations } from './destinations.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -50,6 +51,9 @@ export function build(out) {
       const html = readFileSync(src, 'utf8').replace('./home.css?v=20261122c', './agency.css?v=20261122d').replace('./home.js?v=20261122a', './agency.js?v=20261122d');
       writeFileSync(dst, html);
     } else copyFileSync(src, dst);
+    if (target === 'index.html' || target === 'showcase/index.html') {
+      writeFileSync(dst, resolveDestinations(readFileSync(dst,'utf8')));
+    }
     if (preview && reviewFiles.has(target)) {
       let text = readFileSync(dst, 'utf8');
       if (!text.includes('lab.assembl.co.nz')) throw new Error('Missing review link in ' + target);

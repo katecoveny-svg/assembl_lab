@@ -153,6 +153,7 @@ html:not(.js) .panels .tool { font: 500 15px/1.4 var(--sans); text-transform:non
 html:not(.js) .panels .kin { width:100%; }
 html:not(.js) .panels .kin .lines { font-size:clamp(30px,5vw,68px); }
 html:not(.js) .hero, html:not(.js) .kin, html:not(.js) .ask { position: relative; inset: auto; transform: none; opacity: 1; visibility: visible; }
+.plain-tools{position:relative;z-index:10;padding:24px;background:var(--plum);color:white}
 html:not(.js) .track, html:not(.js) .rail { display: none; }
 /* clean frames for the reduced-motion stills */
 .clean .panels, .clean .topbar, .clean .small, .clean .rail, .clean .progress, .clean .vignette, .clean .skip { display: none !important; }

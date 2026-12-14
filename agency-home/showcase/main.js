@@ -4,11 +4,11 @@
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
 import { followScroll, cameraTiming, BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261214r54';
-import { createToolMoments } from './world/tool-embed.js?v=20261215r84';   // [tools] Astra's live studios at their chapters
+import { createToolMoments } from './world/tool-embed.js?v=20261215r85';   // [tools] Astra's live studios at their chapters
 
 import { opening, slowOpening } from './world/first-light.js?v=20261214r81';
 import { contact } from './world/brief.js?v=20261214r80';
-import { walk, reduced, returning } from './walkthrough.js?v=20261215r84';
+import { walk, reduced, returning } from './walkthrough.js?v=20261215r85';
 const V = '20261215r84';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
@@ -57,19 +57,6 @@ for (const el of document.querySelectorAll('[data-split]')) {
     const word = document.createElement('span');
     word.className = 'w'; word.textContent = part;
     el.appendChild(word);
-  }
-}
-// Wire Auckland Fireworks into the Matariki / Showpieces finale beat
-{
-  const skyBeat = document.querySelector('[data-beat="sky"]');
-  if (skyBeat && !skyBeat.querySelector('[data-fireworks-link]')) {
-    const fw = document.createElement('a');
-    fw.className = 'tool mono';
-    fw.dataset.fireworksLink = '1';
-    fw.href = 'https://' + 'lab.assembl.co.nz/auckland/fireworks/';
-    fw.style.marginLeft = '1.4em';
-    fw.innerHTML = 'Watch Auckland fireworks <i>→</i>';
-    skyBeat.appendChild(fw);
   }
 }
 const panels = BEATS.map((b) => {
@@ -121,13 +108,12 @@ for (const a of document.querySelectorAll('[data-jump]')) {
   const b = BEATS.find((x) => x.id === a.dataset.jump);
   if (!b) continue;
   a.addEventListener('click', (e) => {
+    if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button)return;
     e.preventDefault();
+    if(location.hash!==a.hash&&!/^#(spec|decision|visit)=/.test(location.hash))history.pushState(null,'',a.hash);
     jumpToBeat(b);
     if (a.classList.contains('skip')) requestAnimationFrame(() => $('ask-text').focus({preventScroll:true}));
   });
-}
-for (const a of document.querySelectorAll('[data-lab-path]')) {
-  a.href = 'https:' + '//lab.assembl.co.nz' + a.dataset.labPath;
 }
 const BUILD = [[0.115, 'Set-out'], [0.175, 'Slab'], [0.3, 'Walls'], [0.36, 'Glazing'], [0.43, 'Roof'], [0.5, 'Fit-out'], [9, 'Built']];
 const buildBar = $('build-bar'), buildStep = $('build-step'), buildPct = $('build-pct');
@@ -221,6 +207,15 @@ function updateDOM(p) {
 }
 
 contact(() => jumpToBeat(BEATS.find(b => b.id === 'ask')));
+
+// Preserve direct chapter links, including the legacy architecture fragment.
+function chapterFromHash(){
+  const key=location.hash.slice(1);
+  const match=BEATS.find(b=>b.id===(key==='architecture'?'arch':key));
+  if(match&&key!=='ask')requestAnimationFrame(()=>jumpToBeat(match));
+}
+addEventListener('hashchange',chapterFromHash);
+chapterFromHash();
 
 // ---------------------------------------------------------------- stills (reduced motion, no WebGL)
 const STILLS = [[0, 'cave'], [0.15, 'dawn'], [0.2, 'inlet'], [0.33, 'garden'], [0.5, 'build'], [0.6, 'built'], [0.7, 'inside'], [0.76, 'tank'], [0.84, 'dusk'], [0.9, 'sky'], [0.97, 'cluster']];
