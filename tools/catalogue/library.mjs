@@ -27,8 +27,8 @@ const shelfOf = (data, id) => data.groups.find((g) => g.id === id);
 const W = (t, w) => t.poster.replace(/\.webp$/, `-${w}.webp`);
 const lsrc = (t) => (t.widths || []).map((w) => `${W(t, w)} ${w}w`).join(', ');
 const psrc = (t) => (t.pwidths || []).map((w) => `${W(t, 'p' + w)} ${w}w`).join(', ');
-function picture(t, { eager = false, alt = t.alt, cls = '', sizes = '100vw', portrait = true } = {}) {
-  const img = `<img${cls ? ` class="${cls}"` : ''} src="${t.widths?.length ? W(t, t.widths.includes(1920) ? 1920 : t.widths[t.widths.length - 1]) : t.poster}"${t.widths?.length ? ` srcset="${lsrc(t)}" sizes="${sizes}"` : ''} width="${t.poster_w}" height="${t.poster_h}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" alt="${esc(alt)}">`;
+function picture(t, { eager = false, alt = t.alt, cls = '', sizes = '100vw', portrait = true, low = false } = {}) {
+  const img = `<img${cls ? ` class="${cls}"` : ''} src="${t.widths?.length ? W(t, t.widths.includes(1920) ? 1920 : t.widths[t.widths.length - 1]) : t.poster}"${t.widths?.length ? ` srcset="${lsrc(t)}" sizes="${sizes}"` : ''} width="${t.poster_w}" height="${t.poster_h}" ${eager ? 'fetchpriority="high"' : low ? 'loading="lazy" fetchpriority="low"' : 'loading="lazy"'} decoding="async" alt="${esc(alt)}">`;
   return portrait && t.pwidths?.length ? `<picture><source media="(max-width: 760px) and (orientation: portrait)" srcset="${psrc(t)}" sizes="100vw">${img}</picture>` : img;
 }
 
@@ -165,18 +165,20 @@ const head = ({ home = false, title, desc, canonical, preload = [] }) => `<!doct
   <link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
   <link rel="canonical" href="${canonical}">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
+${home ? `  <link rel="preload" as="image" fetchpriority="high" href="/lab/ui/anchorage.webp">
+  <link rel="preload" as="font" type="font/woff" crossorigin href="/lab/v3/instrument.woff">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>` : `  <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
-${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href="${t.poster}"${t.widths?.length ? ` imagesrcset="${lsrc(t)}" imagesizes="${t.side ? '64vw' : '100vw'}"` : ''} media="(min-aspect-ratio: 4/5)">`).join('\n')}
+${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href="${t.poster}"${t.widths?.length ? ` imagesrcset="${lsrc(t)}" imagesizes="${t.side ? '64vw' : '100vw'}"` : ''} media="(min-aspect-ratio: 4/5)">`).join('\n')}`}
   <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
   <link rel="stylesheet" href="/lab/ui/library.css?v=gallery2">
   <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
-  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=deck9">
-  <script src="/lab/ui/home.js?v=deck10" defer></script>
-  <script type="module" src="/lab/ui/cards.mjs?v=labcards5"></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
+  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=deck11">
+  <script src="/lab/ui/home.js?v=deck11" defer></script>
+  <script type="module" src="/lab/ui/cards.mjs?v=labcards6"></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
 </head>`;
 
 export function homePage(data) {
@@ -204,7 +206,7 @@ export function homePage(data) {
   const panels = picks.filter(([slug])=>find(slug)).map(([slug,group,line,href])=>{
     const t=find(slug);
     return `<a class="work" data-kind="${group}" href="${esc(href||t.url)}">
-      <div data-preview="${slug}">${picture(t,{alt:t.alt||t.title,sizes:'(max-width:650px) 93vw, 31vw',portrait:false})}</div>
+      <div data-preview="${slug}">${picture(t,{alt:t.alt||t.title,sizes:'(max-width:650px) 93vw, 31vw',portrait:false,low:true})}</div>
       <h3>${esc(t.title)} ${arrow}</h3><p>${esc(line)}</p></a>`;
   }).join('\n');
   const credits = '<p>Yacht studio uses terrain adapted from <a href="https://github.com/katecoveny-svg/assembl_lab/blob/ca28e9198344269d9d9f5ccd9cf504160b21fba1/architecture/yacht/BAY.md">Northland LiDAR 2018–20</a> via Toitū Te Whenua LINZ, © Northland Regional Council, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Water and light are simulated.</p><p>Building outlines from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> via OpenFreeMap and OpenMapTiles (ODbL). Roof elevations use the LINZ survey where available, with mapped or estimated heights elsewhere. Terrain beyond the survey uses LINZ 8 m DEM via AWS Terrain Tiles, © Regional Software Holdings Ltd (CC BY 4.0). Façades, foliage, landmarks, reflections and the ferry crossing are simulated.</p>';
@@ -304,9 +306,9 @@ export function homePage(data) {
       <span class="height-key" hidden>0 <i></i> 230+ m · NZVD2016</span>
       <picture>
         <source media="(max-width: 759px)" srcset="/landing/still-tall.webp">
-        <img src="/landing/still-wide.webp" width="1440" height="900" loading="lazy" alt="Central Auckland and the wharves from the Waitematā, rendered from LINZ survey heights">
+        <img src="/landing/still-wide.webp" width="1440" height="900" loading="lazy" fetchpriority="low" alt="Central Auckland and the wharves from the Waitematā, rendered from LINZ survey heights">
       </picture>
-      <img hidden src="/landing/pulse.webp" width="720" height="450" loading="lazy" alt="LiDAR returns at the crown and ground of one tree in Auckland Domain">
+      <img hidden src="/landing/pulse.webp" width="720" height="450" loading="lazy" fetchpriority="low" alt="LiDAR returns at the crown and ground of one tree in Auckland Domain">
       <small>Toitū Te Whenua LINZ · LiDAR 2024 · Aerial photos 2024–25 · CC BY 4.0 · © OpenStreetMap contributors</small>
     </div>
     <div class="deck">
