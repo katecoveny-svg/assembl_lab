@@ -11,10 +11,10 @@ const parcel=siteView({angle:incomingSite.point?180:0,...incomingSite,onParcel:s
   history.replaceState(null,'',location.pathname+location.search+hash)
 }})
 import {specifyPanel,productLink,pendants,choose} from './products.mjs'
-import {guide} from './journey.mjs'
+import {guide} from './journey.mjs?v=bay1'
 import {run} from '../../../shared/design/studio.mjs'
-import {createHouse,views} from './scene.mjs?v=tent06'
-import {lidOptions,louvreOptions,summerFits} from './summer.mjs?v=summer03'
+import {createHouse,views} from './scene.mjs?v=bay1'
+import {lidOptions,louvreOptions,summerFits} from './summer.mjs?v=bay1'
 import {mountSummerFallback} from './summer-fallback.mjs'
 import {initial,types,house,measures,presets,tent,coastal,geometry} from './model.mjs'
 
@@ -22,7 +22,7 @@ function credit(s){
   if(siteNote)siteNote.hidden=!tent(s)
   for(const button of document.querySelectorAll('#views button')){
     if(['Loft','Threshold','Fire deck'].includes(button.textContent))button.hidden=!tent(s)
-    if(['Doorway','Shade','Pool','Bloom','Shelf','Terrace','Joinery'].includes(button.textContent))button.hidden=!coastal(s)||!s.summer||button.textContent==='Bloom'&&s.bed==='Clear'
+    if(['Arrival','Doorway','Shade','Pool','Bloom','Shelf','Terrace','Joinery'].includes(button.textContent))button.hidden=!coastal(s)||!s.summer||button.textContent==='Bloom'&&s.bed==='Clear'
   }
   return tent(s)?'Tent House · Design by Chris Tate · Approximate reconstruction':s.type+' · Concept in 3D'
 }
@@ -130,11 +130,12 @@ if(summer&&query.get('view')?.toLowerCase()==='citrus'){
   history.replaceState(history.state,'',location.pathname+'?'+query+location.hash)
 }
 const tentViews=["Exterior","Threshold","Living","Loft","Kitchen","Inside","Outlook","Fire deck","Grove","Profile","Plan"]
-const availableViews=summer?['Terrace','Kitchen','Doorway','Shade','Pool','Shelf','Bloom','Joinery',...views.filter(v=>v!=='Kitchen')]:tentViews
+const availableViews=summer?['Arrival','Terrace','Joinery','Kitchen','Doorway','Shade','Pool','Shelf','Bloom',...views.filter(v=>v!=='Kitchen')]:tentViews
 const openingViews=summer||tent(opening())?availableViews:views
 const selected=query.get('view')==='fire'&&openingViews===tentViews?'Fire deck':openingViews.find(name=>name.toLowerCase()===query.get('view')?.toLowerCase())
 const order=selected?[selected,...availableViews.filter(name=>name!==selected)]:availableViews
 if(summer){
+  document.documentElement.classList.add('summer-house')
   document.title='Kiwi Summer · Coastal House · assembl'
   document.querySelector('header h1').textContent='Kiwi Summer'
   if(siteNote)siteNote.hidden=true

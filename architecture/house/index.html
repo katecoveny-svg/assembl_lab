@@ -33,6 +33,23 @@
 .journey button:first-child[aria-pressed=true]{background:#654a4e}
 @media(max-width:800px){.journey:not([hidden]){padding:2px 8px;gap:4px}.journey button{padding:0 9px;font-size:13px;flex:1}}
 @media(max-height:525px){.journey:not([hidden]){padding-block:0}.journey button{min-height:34px}}
+
+.summer-house{--paper:#faf8f2;--ink:#202925;--rose:#995842}
+.summer-house section{position:relative}
+.summer-house #loading{position:absolute;top:17px;left:18px;padding:8px 11px;background:#18231fc9;color:white;border-radius:6px;pointer-events:none;max-width:95%}
+.summer-house header h1{letter-spacing:-.03em;border-left:1px solid #23201835;padding-left:20px}
+.summer-house .journey:not([hidden]){background:#202925;padding:9px 16px;gap:9px;flex:none}
+.summer-house .journey button{border:1px solid #ffffff47;background:#ffffff08;color:#fff;border-radius:60px;flex:none}
+.summer-house .journey button:first-child,.summer-house .journey button[aria-pressed=true]{background:#efd2bb;color:#20251f}
+.summer-house .journey button:first-child:before{content:'▶';font-size:10px;margin-right:8px}
+.summer-house .journey button[aria-pressed=true]:first-child:before{content:'■'}
+.summer-house .journey button:hover{border-color:#fff}
+.summer-house #views{gap:2px;scrollbar-width:thin}
+.summer-house #views button{font-size:15px;border:0;padding:0 13px}
+.summer-house #views button:hover:not([aria-pressed=true]){background:#e8e5dd}
+.summer-house main:not(.open) #toggle{height:45px;bottom:10px}
+@media(max-width:800px){.summer-house .journey:not([hidden]){padding:5px 10px}.summer-house #loading{left:9px;top:9px;font-size:9px}.summer-house #views button{padding:0 10px}.summer-house main:not(.open) #toggle{bottom:auto}}
+@media(max-height:525px){.summer-house #loading{display:none}}
 </style>
 <header><a href="/">assembl</a><h1>House studio</h1><button id="undo">Undo</button><button id="redo">Redo</button></header>
 <main>
@@ -53,6 +70,6 @@
 </div>
 </aside>
 </main>
-<script type="module" src="src/app.mjs?v=tent06"></script>
+<script type="module" src="src/app.mjs?v=bay1"></script>
 <script type="module" src="../../shared/design/clip.mjs"></script>
 </html>

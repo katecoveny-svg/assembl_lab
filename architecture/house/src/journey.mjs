@@ -78,7 +78,29 @@ export function guide({canvas,controls,showView,read,change}){
     const angle=read().louvres
     change({louvres:angle==='Closed'?'Half shade':angle==='Open'?'Closed':'Open'})
   })
+  const light=button(()=>{
+    const t=read().time
+    change({time:t==='Golden hour'?'Dusk':t==='Dusk'?'Daylight':'Golden hour'})
+  })
+  const lid=button(()=>{change({grillLid:read().grillLid==='Open'?'Closed':'Open'});showView('Joinery')})
+  const timber=button(()=>{
+    const t=read().outdoorTimber
+    change({outdoorTimber:t==='Smoked'?'Natural':t==='Natural'?'Charcoal':'Smoked'})
+    showView('Joinery')
+  })
+  const bench=button(()=>{
+    const t=read().stone
+    change({stone:t==='Travertine'?'Basalt':t==='Basalt'?'Marble':'Travertine'})
+    showView('Joinery')
+  })
   function sync(){
+    light.hidden=!summer()
+    light.textContent=read().time==='Golden hour'?'See dusk':read().time==='Dusk'?'See daylight':'See golden hour'
+    lid.hidden=timber.hidden=bench.hidden=!summer()||read().deck<2.7
+    lid.textContent=read().grillLid==='Open'?'Close grill':'Open grill'
+    timber.textContent='Timber · '+read().outdoorTimber
+    bench.textContent='Stone · '+read().stone
+
     bar.hidden=!summer()&&read().type!=='Waiheke Tent House'
     if(!active)cancel()
     weather.hidden=!summer()

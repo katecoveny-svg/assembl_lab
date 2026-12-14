@@ -1,3 +1,4 @@
+import {kitchenBay} from './kitchen-bay.mjs'
 import {summerFood} from './summer-food.mjs'
 import * as T from 'three'
 import {brushedMetal,easedSlab,oiledTeak,outdoorDining,foldedLinen} from './summer-furnishings.mjs?v=summer03'
@@ -67,11 +68,10 @@ export function summerTerrace(s,{root,add,box,rod,finish}){
   // approvals, supply or installation for a particular appliance.
   const left=-s.width*.435, z=s.deck*.49, canopy=-s.width*.235
   const dark=s.outdoorTimber==='Charcoal',honey=s.outdoorTimber==='Natural'
-  const black=finish('#323936'),cedar=oiledTeak(dark?0x424850:honey?0xe3d7c1:0x979791)
-  const stone=finish(s.stone==='Basalt'?'#514c48':s.stone==='Marble'?'#e3ded4':'#c4b8a5')
+  const black=finish('#323936'),cedar=oiledTeak(dark?0x424850:honey?0xe3d7c1:0xc8b397)
   const inner=new T.MeshStandardMaterial({color:0x242926,roughness:.64,metalness:.68})
   const steel=brushedMetal(0x9ea5a2,.29)
-  const lid=brushedMetal(0xaeb5b5,.255)
+  const lid=brushedMetal(0x383838,.19)
   const bright=brushedMetal(0xb2b7b5,.21),cabinet=oiledTeak(dark?0x2f3438:honey?0xb7ab95:0x67665f)
   const darkGap=finish('#2b302e')
   function slab(x,y,z,w,h,d,r,m){return add(easedSlab(w,h,d,r,.003),m,x,y,z)}
@@ -79,12 +79,6 @@ export function summerTerrace(s,{root,add,box,rod,finish}){
     const panel=add(easedSlab(w,depth,h,r,.0021),m,x,y,z)
     panel.rotation.x=Math.PI/2
     return panel
-  }
-  function seamFrame(x,y,z,w,h,material){
-    for(const side of [-1,1]){
-      frontSlab(x+side*(w*.5-.018),y,z,.036,h,.025,.007,material)
-      frontSlab(x,y+side*(h*.5-.019),z,w-.072,.038,.025,.006,material)
-    }
   }
   const hinge=new T.Group()
   hinge.position.set(left,.965,z-.28)
@@ -124,13 +118,6 @@ export function summerTerrace(s,{root,add,box,rod,finish}){
   slab(left,.438,z,.754,.75,.565,.032,cabinet)
   slab(left,.045,z,.768,.102,.557,.024,black)
   frontSlab(left,.467,z+.283,.741,.635,.032,.013,darkGap)
-  for(const side of [-1,1]){
-    const dx=left+side*.188
-    frontSlab(dx,.468,z+.298,.349,.606,.022,.025,cabinet)
-    seamFrame(dx,.468,z+.315,.347,.608,cedar)
-    for(let j=-1;j<=1;j++)frontSlab(dx+j*.082,.473,z+.314,.077,.521,.019,.008,cabinet)
-    frontSlab(dx,.708,z+.329,.094,.014,.019,.005,steel)
-  }
   slab(left,.870,z,.773,.166,.557,.027,inner)
   frontSlab(left,.869,z+.282,.749,.153,.028,.018,steel)
   slab(left,.955,z,.757,.028,.569,.023,inner)
@@ -151,17 +138,7 @@ export function summerTerrace(s,{root,add,box,rod,finish}){
   slab(prep,.433,z,1.03,.821,.53,.022,cabinet)
   slab(prep,.045,z,1.028,.102,.52,.027,black)
   frontSlab(prep,.454,z+.266,1.015,.740,.033,.012,darkGap)
-  for(let i=0;i<3;i++){
-    const yy=.235+i*.235
-    frontSlab(prep,yy,z+.290,.984,.226,.031,.027,cabinet)
-    const grain=frontSlab(prep,yy,z+.310,.947,.196,.019,.011,cedar)
-    const {uv}=grain.geometry.attributes
-    for(let k=0;k<uv.count;k++)uv.setXY(k,uv.getX(k)*.61,uv.getY(k)*.7+.25*i)
-    grain.castShadow=false
-    frontSlab(prep,yy+.062,z+.325,.318,.014,.029,.004,darkGap)
-    frontSlab(prep,yy+.064,z+.336,.291,.009,.021,.002,bright)
-  }
-  slab(prep,.872,z,1.067,.069,.577,.039,stone)
+  kitchenBay(s,{root,add,box,rod,slab,frontSlab,left,z,canopy,hinge,black,inner,cedar,bright})
   summerFood(root,prep+.22,.9065,z+.067)
   foldedLinen(add,prep-.228,.9065,z+.014)
   const low=.76, high=s.deck-.32, cy=2.51, span=Math.min(2.55,s.width*.188)

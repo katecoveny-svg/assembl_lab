@@ -7,7 +7,7 @@ import {breeze} from './breeze.mjs?v=tent06'
 import {drawBoards} from './decking.mjs'
 import {coastal} from './model.mjs'
 import {coastalFront} from './coastal.mjs'
-import {summerTerrace,summerFits} from './summer.mjs?v=summer03'
+import {summerTerrace,summerFits} from './summer.mjs?v=bay1'
 import {kawakawa} from '../../../shared/garden/understory.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
 import {interior} from './interior.mjs?v=house04'
@@ -504,10 +504,13 @@ export function createHouse(){
       if(summer&&label==='Pool')return [[.62,1.29,deck+.65],[-.33,-.21,deck+3.84],aspect<1?78:57]
       if(summer&&label==='Bloom')return [[-2.46,.61,deck+2.29],[-3.18,.55,deck+3.52],aspect<1?61:42]
       if(summer&&label==='Shelf')return [[-1.18,.44,deck+1.48],[-1.7,-.55,deck+3.26],aspect<1?72:51]
+      if(summer&&label==='Arrival')return aspect<1?
+        [[-1.6,2.75,deck+9.4],[-1.6,.94,deck*.8],64]:
+        [[3.18,1.9,deck+7.49],[-1.5,1.04,deck*.66],36]
       if(summer&&label==='Terrace')return aspect<1?
-        [[-w*.324,1.68,deck+4.55],[-w*.318,1.23,deck*.48],62]:
-        [[-w*.388,1.68,deck+2.89],[-w*.323,1.11,deck*.52],39]
-      if(summer&&terrace&&label==='Joinery')return [[-w*.435+.15,1.43,deck*.49+1.44],[-w*.435+.64,.83,deck*.49+.11],aspect<1?75:49]
+        [[-w*.324,1.62,deck+4.55],[-w*.318,1.19,deck*.48],62]:
+        [[-w*.392,1.48,deck+2.63],[-w*.326,1.21,deck*.54],37]
+      if(summer&&label==='Joinery')return [[-w*.435+.86,1.426,deck*.49+1.83],[-w*.435+.492,1.03,deck*.49],aspect<1?83:55]
       if(coast&&label==='Inside')return [[-w*.199,1.28,-.49],[-w*.35,.82,-2.86],aspect<1?77:58]
       if(label==='Inside')return [[-w*.36,1.44,-2.1],[w*.2,1.39,-2.5],64]
       const narrow=aspect<1
