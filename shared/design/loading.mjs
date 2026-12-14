@@ -2,11 +2,15 @@
 // small shell. Each entry awaits scene.start() before enabling its controls.
 const byId=id=>document.getElementById(id)
 const entry=byId('studio-entry')
-byId('studio-font').media='all'
+// Only send a render status. The embedding window checks origin and source.
+function report(type){
+  if(window.parent!==window)window.parent.postMessage({type},'*')
+}
 const studio=entry.dataset.studio
 const yacht=studio==='yacht',garden=studio==='garden'
 const main=document.querySelector('main')
 const canvas=byId('viewport').querySelector('canvas')
+canvas.addEventListener('webglcontextlost',()=>report('assembl-tool-error'),{once:true})
 const cover=byId('studio-start')
 const message=cover.querySelector('span')
 const query=new URLSearchParams(location.search)
@@ -189,11 +193,13 @@ try{
   }else{
     main.inert=false
     cover.remove()
+    requestAnimationFrame(()=>requestAnimationFrame(()=>report('assembl-tool-ready')))
   }
 }catch(error){
   console.error('Studio startup failed',error)
   recovery('The studio files could not load. Check your connection, then retry.')
 }finally{
+  if(cover.isConnected)report('assembl-tool-error')
   observer.disconnect()
   clearTimeout(slow)
 }

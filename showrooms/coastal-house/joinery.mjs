@@ -90,7 +90,7 @@ export function joinery({root,add,box,rod,room,palette,atelier}){
   counter.material=slab
   for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/stonePitch,uv.getY(i)/stonePitch)
   room.shade(x,.001,z,w*1.47,1.77,.62)
-  room.bowl(x+.922,.938,z+.084)
+  // Leave the worktop clear along the living-room camera path.
   for(let i=-1;i<=1;i++)bentwoodStool({root,room,add,rod,smoke,bronze,veneer:palette.veneer,pitch,seatFabric},
     x+i*.795,z+.679+(i===0?.078:0),i===0?.073:i*.17)
   const lamps=root.children.length

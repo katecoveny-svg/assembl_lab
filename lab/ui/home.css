@@ -2,8 +2,8 @@
 @font-face { font-family: LabSans; src: url('/lab/v3/instrument.woff') format('woff'); font-display: swap; }
 @font-face { font-family: LabMono; src: url('/lab/v3/plex-mono.woff2') format('woff2'); font-display: swap; }
 .lib-home {
-  --lib-sans: 'Instrument Sans', LabSans, sans-serif;
-  --lib-mono: 'IBM Plex Mono', LabMono, monospace;
+  --lib-sans: LabSans, sans-serif;
+  --lib-mono: LabMono, monospace;
 }
 .lib-home [hidden] { display: none !important; }
 .lib-home svg { width: 1em; height: 1em; stroke: currentColor; stroke-width: 1.6; fill: none; flex-shrink: 0; }

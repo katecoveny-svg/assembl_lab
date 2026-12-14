@@ -109,13 +109,13 @@
     opening.muted = true;
     opening.play()?.catch(() => opening.dispatchEvent(new Event('previewblocked')));
   }
-  // Fetch 3D in parallel. Give the compositor three real video frames before
+  // Fetch 3D in parallel. Give the compositor a real video frame before
   // synchronous scene creation. A stalled or denied video cannot hold the
   // viewer, and every yacht camera is an ordinary link throughout startup.
   function openingFrames() {
     if (!opening?.requestVideoFrameCallback || opening.error) return;
     return new Promise(resolve => {
-      const timer = setTimeout(finish, 1200);
+      const timer = setTimeout(finish, 420);
       let frames = 0, id;
       function finish() {
         clearTimeout(timer);
@@ -124,7 +124,7 @@
         resolve();
       }
       function frame() {
-        if (++frames >= 3) finish();
+        if (++frames >= 1) finish();
         else id = opening.requestVideoFrameCallback(frame);
       }
       for (const type of ['previewblocked','error','pause']) opening.addEventListener(type,finish);
@@ -310,8 +310,9 @@
     const stop = !visible || failedBoat;
     if (preview.paused !== stop) last = null;
     preview.paused = stop;
+    // Put the small moving cover ahead of the 3D module graph.
+    playOpening(visible && (!canvas || starting || failedBoat));
     if (!stop && !starting && !canvas) startBoat();
-    playOpening(visible && (starting || failedBoat));
     if (move && flying && !flight && !failedAir && !starting) startFlight();
     motion.hidden = quiet;
     const label = paused ? 'Play motion' : 'Pause motion';
@@ -337,7 +338,7 @@
   addEventListener('pageshow',sync);
   addEventListener('pagehide',() => playOpening(false));
   // Allow the browser to land on an initial fragment before fetching a scene.
-  schedule();
+  sync();
 })();
 
 // The full selection remains usable when scripts, motion or WebGL are disabled.

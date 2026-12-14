@@ -22,7 +22,7 @@ export async function createRoom({canvas,get,onFrame,onError,atelier}){
   renderer.toneMapping=T.ACESFilmicToneMapping
   renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false
   renderer.shadowMap.type=T.PCFSoftShadowMap
-  let raf=0,disposed=false,n=0,first=true,pixelCap=Math.min(1.65,devicePixelRatio||1)
+  let raf=0,disposed=false,n=0,first=true,pixelCap=Math.min(2,devicePixelRatio||1)
   const camera=new T.PerspectiveCamera(50,1,.032,685)
   const pickRay=new T.Raycaster()
   const room=buildRoom(request,atelier)
@@ -44,9 +44,11 @@ export async function createRoom({canvas,get,onFrame,onError,atelier}){
     const horiz=Math.hypot(offset.x,offset.z)
     offset.y=horiz*Math.tan(vertical+s.tilt*radians*.51)
     camera.position.copy(aim).add(offset)
-    camera.position.x=clamp(camera.position.x,-1.1,6.14)
+    // In the wide living view the orbit grazes the kitchen island at
+    // the left limit. Keep the lens on the aisle side of its end panel.
+    camera.position.x=clamp(camera.position.x,s.view===0 ? .88:-1.1,6.14)
     camera.position.z=clamp(camera.position.z,-6.93,-.175)
-    camera.position.y=clamp(camera.position.y,.19,2.764)
+    camera.position.y=clamp(camera.position.y,s.view===0?1.18:.19,2.764)
     camera.aspect=aspect
     const narrow=clamp((1.42-aspect)/.7)
     camera.fov=s.view===7&&aspect<1?78:fov+narrow*(s.view===0?21:11)
@@ -69,7 +71,8 @@ export async function createRoom({canvas,get,onFrame,onError,atelier}){
     try{
       const w=canvas.clientWidth,h=canvas.clientHeight
       if(w<4||h<4)return
-      const pixels=s.moving?(w<710?235000:625000):s.mode?1160000:2240000
+      const pixels=s.presentation?(w<710?2100000:6400000):
+        s.moving?(w<710?620000:1350000):s.mode?1160000:4200000
       const ratio=Math.min(pixelCap,Math.sqrt(pixels/(w*h)))
       const rw=Math.round(w*ratio),rh=Math.round(h*ratio)
       if(canvas.width!==rw||canvas.height!==rh)renderer.setSize(rw,rh,false)

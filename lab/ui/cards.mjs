@@ -113,6 +113,8 @@ function sync(){
   clearTimeout(rotate)
   const move=!quiet()
   const visible=[]
+  const bounds=boat.getBoundingClientRect()
+  const sailing=move && bounds.top<innerHeight-40 && bounds.bottom>40
   // Let the first yacht frame land before building secondary 3D cards.
   // Software renderers keep the matched posters and terrace preview.
   const loading=boat.hasAttribute('data-loading')
@@ -122,13 +124,13 @@ function sync(){
     const h=Math.min(innerHeight,r.bottom)-Math.max(0,r.top)
     card.area=move && r.width>0 && h>Math.min(46,r.height*.25)?h/r.height:0
     if(card.kind==='ocean'){
-      playback(ocean,card.area)
-    }else if(card.kind==='summer'&&(still||card.failed)){
-      playback(summer,card.area)
-    }else if(!loading&&!still&&card.area&&!card.failed)visible.push(card)
+      playback(ocean,card.area&&!loading)
+    }else if(card.kind==='summer'&&(sailing||still||card.failed)){
+      playback(summer,card.area&&!loading)
+    }else if(!loading&&!sailing&&!still&&card.area&&!card.failed)visible.push(card)
   }
   const priority=c=>c===focus?4:c===hover?3:c.kind==='summer'?2:0
-  const count=phone.matches?1:(navigator.deviceMemory||8)<6?2:3
+  const count=1
   visible.sort((a,b)=>priority(b)-priority(a)||Number(!!b.session)-Number(!!a.session)||b.area-a.area||a.lastUsed-b.lastUsed)
   const chosen=visible.slice(0,count)
   for(const card of cards)if(card.session&&!chosen.includes(card))release(card)
