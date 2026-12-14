@@ -50,6 +50,10 @@
 .summer-house main:not(.open) #toggle{height:45px;bottom:10px}
 @media(max-width:800px){.summer-house .journey:not([hidden]){padding:5px 10px}.summer-house #loading{left:9px;top:9px;font-size:9px}.summer-house #views button{padding:0 10px}.summer-house main:not(.open) #toggle{bottom:auto}}
 @media(max-height:525px){.summer-house #loading{display:none}}
+@media(min-width:801px){
+  main:not(.open) #views{margin-right:206px;padding-right:10px;scrollbar-width:thin}
+  main:not(.open) #toggle{bottom:10px}
+}
 </style>
 <header><a href="/">assembl</a><h1>House studio</h1><button id="undo">Undo</button><button id="redo">Redo</button></header>
 <main>

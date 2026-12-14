@@ -192,7 +192,7 @@ export function homePage(data) {
     ['garden', 'Design', 'Place native planting and lay out a pool.'],
     ['auckland-live', 'Aotearoa', 'Follow a ferry across the Waitematā.', '/auckland/live/?view=3d'],
     ['interior-lighting', 'Spaces', 'Balance the pendants, joinery and hearth.'],
-    ['pool', 'Design', 'Compare linings, water volume and cost.'],
+    ['pool', 'Design', 'Try the lights at dusk and compare pool linings.'],
     ['plan-drop', 'Spaces', 'Bring a plan into a 3D walkthrough.'],
     ['waitomo', 'Aotearoa', 'Take a boat under a ceiling of glow-worms.'],
     ['roof-solar', 'Design', 'Explore the solar potential of a roof.'],
@@ -245,7 +245,7 @@ export function homePage(data) {
   <div class="highlights">
     <a class="feature" href="${ocean.url}">
       <img src="${ocean.poster}" width="1088" height="612" alt="">
-      <div><small>Interactive film · 52 s</small><strong>Ocean Studio ${arrow}</strong><span>Dive with two humpbacks</span></div>
+      <div><small>Hauraki Gulf · 52 s</small><strong>Ocean Studio ${arrow}</strong><span>Dive with humpbacks · Explore Auckland tides</span></div>
     </a>
     <a class="feature" href="${esc(summer)}">
       <img src="/lab/ui/terrace.svg" width="896" height="560" alt="">
@@ -257,6 +257,8 @@ export function homePage(data) {
     <span class="lib-label">Go straight to</span>
     <a href="${esc(summer)}&amp;view=joinery">Outdoor kitchen ${arrow}</a>
     <a href="${esc(summer)}&amp;weather=rain&amp;view=pool">Rain on the pool ${arrow}</a>
+    <a href="/ocean/?at=20&amp;tides=1">Auckland tides ${arrow}</a>
+    <a href="/architecture/yacht/?view=upper%20table&amp;time=dusk">Flybridge at dusk ${arrow}</a>
     <a href="/ocean/?at=37.5">Mother &amp; calf ${arrow}</a>
     <a href="/architecture/yacht/?view=saloon">Yacht saloon ${arrow}</a>
     <a href="#auckland">Fly over Auckland ↓</a>

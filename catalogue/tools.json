@@ -100,7 +100,12 @@
    "promise": "Compare pool shapes, linings and coping. Check volume and estimate costs.",
    "group": "landscape",
    "url": "/nz-planting-studio/garden-pool/?view=pool",
-   "also": [],
+   "also": [
+    {
+     "label": "Shallow end",
+     "url": "/nz-planting-studio/garden-pool/?view=Shallows"
+    }
+   ],
    "scene": true,
    "place": "tr",
    "ink": "dark",
@@ -150,6 +155,10 @@
     {
      "label": "Saloon",
      "url": "/architecture/yacht/?view=saloon"
+    },
+    {
+     "label": "Flybridge at dusk",
+     "url": "/architecture/yacht/?view=upper%20table&time=dusk"
     }
    ],
    "place": "tl",
@@ -168,10 +177,14 @@
   {
    "slug": "ocean",
    "title": "Ocean Studio",
-   "promise": "Take the camera underwater, follow a humpback and her calf, and record a clip.",
+   "promise": "Follow two humpbacks through the Hauraki Gulf. Try the light and reef depth at a predicted Auckland tide.",
    "group": "water",
    "url": "/ocean/",
    "also": [
+    {
+     "label": "Auckland tides",
+     "url": "/ocean/?at=20&tides=1"
+    },
     {
      "label": "Breach",
      "url": "/ocean/?at=3.3"
@@ -196,7 +209,12 @@
     "water",
     "wildlife",
     "film",
-    "sea"
+    "sea",
+    "Waitematā",
+    "LINZ",
+    "tides",
+    "Hauraki Gulf",
+    "sunlight"
    ],
    "poster": "/ocean/breach.svg",
    "poster_w": 1088,

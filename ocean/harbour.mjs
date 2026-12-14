@@ -74,6 +74,7 @@ export function harbour({redraw,closeEditor,params}){
   slider.oninput=()=>{chosen=origin+Number(slider.value);linked=true;sync()}
   $('now').onclick=()=>{chosen=null;linked=true;sync()}
   $('linkCoast').onclick=()=>{linked=!linked;sync()}
+  if(params.get('tides')==='1')queueMicrotask(()=>show(true))
   fetch('../waitemata-tides/data/events.json').then(r=>{
     if(!r.ok)throw Error('Table unavailable')
     return r.json()
