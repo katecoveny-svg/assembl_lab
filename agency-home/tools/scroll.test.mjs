@@ -1,6 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { slowOpening } from '../showcase/world/first-light.js';
 import { OUT_KEYS, followScroll, cameraTiming } from '../showcase/world/journey.js';
+
+test('retain the full world on steady 30–120 Hz screens and an isolated layout delay', () => {
+  for (const hz of [30, 60, 90, 120]) {
+    assert.equal(slowOpening(Array(8).fill(1000 / hz), 120), false);
+  }
+  assert.equal(slowOpening([16, 16, 183, 16, 16, 16, 16, 16], 20), false);
+});
+
+test('defer the world after repeated misses or costly setup followed by a slow frame', () => {
+  assert.equal(slowOpening([65, 16, 80, 33, 16, 17, 16, 16], 12), true);
+  assert.equal(slowOpening([45, 45, 45, 45, 45, 33, 16, 16], 23), true);
+  assert.equal(slowOpening([60, 22, 14, 18, 13, 16, 16, 16], 65), true);
+});
 
 test('same travel at 30, 60, 90 and 120 Hz through every chapter', () => {
   for (const hz of [30, 60, 90, 120]) {

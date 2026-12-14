@@ -6,7 +6,7 @@
 import { followScroll, cameraTiming, BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261214r54';
 import { createToolMoments } from './world/tool-embed.js?v=20261214r54';   // [tools] Astra's live studios at their chapters
 
-import { opening } from './world/first-light.js?v=20261214r59';
+import { opening, slowOpening } from './world/first-light.js?v=20261214r62';
 import { contact } from './world/brief.js?v=20261214r60';
 const V = '20261214r58';
 const QS = new URLSearchParams(location.search);
@@ -35,7 +35,7 @@ const hasGL = !!intro || (() => { try { return !!document.createElement('canvas'
 // Software WebGL can animate the opening in a few milliseconds, but linking
 // the entire world can block user input for seconds. A motion preference
 // controls movement, it must never override a renderer limitation.
-const lite = !!intro?.software && !CAPTURE;
+let lite = !!intro?.software && !CAPTURE;
 const LIVE = hasGL && !reduced && !QS.has('stills') && !lite;
 // longest main-thread tasks (Long Tasks API), kept for the checks: window.__showcaseLong
 const LONG = (window.__showcaseLong = []);
@@ -224,8 +224,10 @@ const STILLS = [[0, 'cave'], [0.15, 'dawn'], [0.2, 'inlet'], [0.33, 'garden'], [
 // the requested chapter and leave the previous image up until it is ready.
 const host = $('stills');
 let visibleStill = host.querySelector('img'), desired = '', previewing = true;
+let openingBar;
 function preview() {
   const p = clamp(scrollY / trackMax());
+  if (openingBar) openingBar.hidden = p > 0.15;
   updateDOM(p);
   let name = 'cave';
   for (const [from, chapter] of STILLS) if (p >= from) name = chapter;
@@ -256,16 +258,34 @@ function startPreview() {
   preview();
   document.documentElement.setAttribute('data-journey', '');
 }
-function stillsMode() {
+function stillsMode(loadWorld) {
   // say plainly why these are stills, and offer the live journey where it can run
   const why = document.createElement('div'); why.className = 'stills-why';
   if (lite) {
     why.innerHTML = '<span>Lightweight view</span><button type="button">Pause lights</button>';
+    openingBar = why;
+    why.hidden = previousProgress > 0.15;
     const button = why.querySelector('button');
     button.addEventListener('click', () => {
       const paused = intro.pause();
       button.textContent = paused ? 'Play lights' : 'Pause lights';
     });
+    if (loadWorld) {
+      why.querySelector('span').textContent = 'Lighter view';
+      why.setAttribute('aria-live', 'polite');
+      const load = document.createElement('button');
+      load.type = 'button';
+      load.textContent = 'Full 3D';
+      load.addEventListener('click', () => {
+        lite = false;
+        button.hidden = true;
+        load.textContent = 'assembling';
+        load.disabled = true;
+        const dismiss = () => { why.remove(); openingBar = null; };
+        loadWorld(dismiss).finally(dismiss);
+      }, { once:true });
+      why.appendChild(load);
+    }
   } else if (hasGL && reduced) {
     why.innerHTML = '<span>Reduced motion</span><button type="button">Play motion</button>';
     why.querySelector('button').addEventListener('click', () => {
@@ -279,20 +299,43 @@ function stillsMode() {
 }
 startPreview();
 if (!LIVE) stillsMode();
-else (async () => {
-  // The opening can draw with the big journey module still in flight. Keep
-  // the primary links usable even when a later import is slow or fails.
-  if (intro) {
-    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
-    if (scrollY === 0) await new Promise(r => setTimeout(r, 540));
-  }
-  await boot();
-})().catch((e) => {
+else startWorld().catch(stayOnPreview);
+function stayOnPreview(e) {
   console.error('showcase: live scene failed, showing stills', e); window.__showcaseErr = String(e && e.stack || e);
   document.documentElement.classList.remove('live');
   startPreview();
   stillsMode();
-});
+}
+async function startWorld() {
+  // The opening can draw with the big journey module still in flight. Keep
+  // the primary links usable even when a later import is slow or fails.
+  if (intro) {
+    const touch = coarse && Math.min(screen.width, screen.height) < 820;
+    const gaps = [];
+    let first, previous;
+    await new Promise(resolve => {
+      const check = t => {
+        if (previous != null && t > previous) gaps.push(t - previous);
+        first ??= t;
+        previous = t;
+        if (gaps.length >= (touch ? 8 : 2) || t - first >= 560) resolve();
+        else requestAnimationFrame(check);
+      };
+      requestAnimationFrame(check);
+    });
+    // Do not infer performance from a private or generic renderer string.
+    // Keep real opening motion and the same direct routes on a slow phone.
+    if (touch && slowOpening(gaps, intro.setupMs)) {
+      lite = true;
+      performance.mark('assembl-opening-lightweight');
+      stillsMode(onFirstFrame => boot(onFirstFrame).catch(stayOnPreview));
+      return;
+    }
+    const remaining = touch ? 590 - (previous - first) : 540;
+    if (scrollY === 0 && remaining > 0) await new Promise(r => setTimeout(r, remaining));
+  }
+  await boot();
+}
 
 // hand the main thread back for a moment without waiting for a frame (scheduler.yield where there is one)
 const fastYield = (go) => { if (globalThis.scheduler && scheduler.yield) scheduler.yield().then(go); else { const ch = new MessageChannel(); ch.port1.onmessage = go; ch.port2.postMessage(0); } };
@@ -319,7 +362,7 @@ function shareInstancePrograms(THREE) {
 }
 
 // ---------------------------------------------------------------- the live world
-async function boot() {
+async function boot(onFirstFrame) {
   const THREE = await import('/pavilion/vendor/three.webgpu.min.js');
   shareInstancePrograms(THREE);
   const [{ createRig }, { buildCave }, { buildInlet, WL, ZC, bankHeight, bankRaw, channelW }, YF, { makeBloom }, { createFlora }] = await Promise.all([
@@ -1058,6 +1101,7 @@ async function boot() {
       firstFrame = true; window.__showcaseFirstFrameT = performance.now();
       requestAnimationFrame(() => {
         intro?.end();
+        onFirstFrame?.();
         if (!previewing) document.documentElement.classList.add('live');
       });
     }

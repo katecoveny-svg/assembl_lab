@@ -56,7 +56,14 @@ function createProgram(gl){
   gl.useProgram(program)
   return program
 }
+// Check for repeated misses or a long synchronous WebGL setup followed by
+// another slow frame. An isolated layout delay on a fast page is harmless.
+export function slowOpening(gaps,setupMs=0){
+  const missed=gaps.filter(dt=>dt>=42).length
+  return (setupMs>=50 && missed>0) || gaps.filter(dt=>dt>=55).length>=2 || missed>=5
+}
 export function opening(canvas,progress){
+  const started=performance.now()
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,powerPreference:'low-power',depth:false,stencil:false})
   if(!gl)return null
   // Some cloud and compatibility renderers expose WebGL2 but lack a GPU.
@@ -135,5 +142,5 @@ export function opening(canvas,progress){
     else{pausedAt=now;cancelAnimationFrame(id);id=0}
     return !!pausedAt
   }
-  return {software,end,pause}
+  return {software,end,pause,setupMs:performance.now()-started}
 }
