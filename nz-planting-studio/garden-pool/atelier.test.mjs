@@ -123,3 +123,15 @@ test('expiry, wrong unit, unknown currency, backorders, duplicates and changed s
     assert.equal((await onRequest({request:new Request('https://lab.assembl.co.nz/api/garden-prices'+path,opts)})).status,status)
   }
 })
+
+test('anonymous Worker lookups use a fixed endpoint and never forward browser-only options',async()=>{
+  let request,status
+  await readList(lists[2],async (url,opts)=>{
+    request={url,opts};return new Response('Gone',{status:404})
+  },()=>now,s=>status=s)
+  assert.equal(request.url,'https://www.itmstratford.co.nz/wp-json/wc/store/v1/products?include=2872,17391,3154')
+  assert.deepEqual(request.opts.headers,{Accept:'application/json'})
+  assert.equal(Object.hasOwn(request.opts,'credentials'),false)
+  assert.equal(request.opts.redirect,'manual')
+  assert.equal(status,'unavailable')
+})
