@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d2528">
 <title>Ocean Studio · assembl lab</title>
-<meta name="description" content="Follow two humpbacks through a simulated Aotearoa seascape. Direct the light, set the swell and record your shot.">
-<link rel="stylesheet" href="studio.css?v=reef4">
+<meta name="description" content="Follow snapper, blue maomao and kahawai on an interactive Hauraki Gulf reef. Explore Auckland tides or watch the humpback film.">
+<link rel="stylesheet" href="studio.css?v=fish1">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
 </head>
 <body>
 <main id="scene">
@@ -15,6 +16,7 @@
   <header>
     <a href="/" aria-label="Go to the Assembl Lab">assembl<span>.</span> <small>lab</small></a>
     <h1>Ocean Studio</h1>
+    <a id="switch" href="?mode=film">Whale film ↗</a>
     <button id="tides" aria-expanded="false" aria-controls="coast">Auckland tides</button>
     <button id="sound" aria-pressed="false" class="live">Sound off</button>
     <button id="edit" class="live" aria-controls="settings" aria-expanded="false">Edit scene</button>
@@ -31,6 +33,39 @@
     <nav aria-label="Jump to shot" id="shots"></nav>
     <div id="fallback" hidden>Still gallery · 3D needs WebGPU or WebGL 2. <a href="./?gl=1">Retry with WebGL</a></div>
   </section>
+  <section hidden id="dive" aria-label="Explore the Hauraki Gulf reef">
+    <div id="lens" role="group" aria-label="View controls">
+      <button id="pauseReef" title="Pause swimming" aria-label="Pause swimming">Ⅱ</button>
+      <button id="closer" title="Zoom in" aria-label="Zoom in">+</button>
+      <button id="farther" title="Zoom out" aria-label="Zoom out">−</button>
+      <button id="centre" title="Reset camera" aria-label="Reset camera"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></svg></button>
+    </div>
+    <div id="field">
+      <div class="kicker">Hauraki Gulf &nbsp; / &nbsp; Reef simulation</div>
+      <div id="identity" aria-live="polite"><h2 id="animal">Snapper</h2><span id="scientific"></span></div>
+      <p id="cue">Tap a fish to follow it. Drag to look around.</p>
+      <div id="reefbar">
+        <nav id="swimmers" aria-label="Choose a fish">
+          <button id="overview">Whole reef</button>
+        </nav>
+        <div id="games">
+          <button id="learn" aria-controls="guidebook" aria-expanded="false">Field notes</button>
+          <button id="challenge">Identify fish</button>
+          <button id="next" hidden>Next fish →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <aside id="guidebook" hidden aria-label="New Zealand fish field notes">
+    <button id="hideGuide" aria-label="Close field notes">×</button>
+    <span class="eyebrow">New Zealand · Field notes</span>
+    <h2 id="guideTitle"></h2><i id="binomial"></i>
+    <p id="marks"></p>
+    <p id="angleHint"></p>
+    <button id="inspect">Inspect markings</button>
+    <p><a id="reference" target="_blank" rel="noopener">NZ fish identification guide ↗</a></p>
+    <p>Illustrative 3D models and swimming behaviour. Fish positions are simulated.</p>
+  </aside>
   <aside hidden id="coast" aria-label="Waitematā tide and sun study">
     <button id="dismiss" aria-label="Close tides">×</button>
     <span class="eyebrow">Auckland · LINZ 070</span>
@@ -69,7 +104,7 @@
     <a href="/architecture/yacht/?hero=1">Go to Yacht Studio ↗</a>
   </aside>
 </main>
-<script type="module" src="studio.mjs?v=reef6"></script>
+<script type="module" src="enter.mjs?v=fish1"></script>
 <script type="module" src="../shared/design/clip.mjs"></script>
 </body>
 </html>

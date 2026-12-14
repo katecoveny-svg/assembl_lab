@@ -245,7 +245,7 @@ export function homePage(data) {
   <div class="highlights">
     <a class="feature" href="${ocean.url}">
       <img src="${ocean.poster}" width="1088" height="612" alt="">
-      <div><small>Hauraki Gulf · 52 s</small><strong>Ocean Studio ${arrow}</strong><span>Dive with humpbacks · Explore Auckland tides</span></div>
+      <div><small>Hauraki Gulf · Interactive reef</small><strong>Ocean Studio ${arrow}</strong><span>Follow a snapper · Learn to identify NZ fish</span></div>
     </a>
     <a class="feature" href="${esc(summer)}">
       <img src="/lab/ui/terrace.svg" width="896" height="560" alt="">

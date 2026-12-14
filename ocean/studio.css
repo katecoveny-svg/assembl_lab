@@ -77,3 +77,97 @@ aside output,p{color:#4b5858;font-size:14px}
 @media(max-width:890px){#tides{position:absolute;top:calc(68px + env(safe-area-inset-top));left:var(--space);padding-inline:14px;font-size:13px}}
 @media(max-width:400px){header a{font-size:21px}header button{font-size:13px;padding-inline:9px}h1{font-size:12px}}
 @media(max-height:485px){#tides{top:54px;min-height:36px}}
+#switch{font:500 15px/1.1 Lab,Arial,sans-serif;letter-spacing:0;min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:32px;background:#f5ede1;color:#133036;white-space:nowrap}
+#switch:hover{background:white}
+#scene.reef:before{background:linear-gradient(180deg,#001926a6,transparent 20%,transparent 62%,#001723ed)}
+.reef #c{cursor:grab}
+#dive{position:absolute;inset:0;pointer-events:none}
+#dive button,#dive nav{pointer-events:auto}
+#dive button{background:#082c37a6;border:1px solid #eeffff50;backdrop-filter:blur(12px);font-size:15px}
+#dive button:hover,#dive [aria-pressed=true],#dive #challenge,#dive #next{color:#0c3033;background:#f7f3e9}
+#dive #challenge{background:#f3ceae;border-color:transparent}
+#dive #lens{position:absolute;right:var(--space);top:48%;display:grid;gap:7px;transform:translateY(-50%)}
+#lens button{width:44px;padding:0;font-size:24px}
+#lens #pauseReef{font-size:16px}
+#field{position:absolute;bottom:max(26px,env(safe-area-inset-bottom));left:var(--space);right:var(--space);text-shadow:0 2px 12px #061518aa}
+#identity,#reefbar,#games{display:flex;align-items:center;gap:10px}
+#identity{gap:20px;flex-wrap:wrap}
+#identity h2{font-size:clamp(39px,4vw,68px);line-height:1.12;margin-top:9px}
+#scientific{font-style:italic;font-size:17px;color:#eeffffdd}
+#cue{font-size:16px;margin:7px 0 14px;color:#f4f9f9}
+#reefbar{justify-content:space-between;flex-wrap:wrap}
+#swimmers{padding:0;scrollbar-width:thin}
+#swimmers button{display:inline-flex;gap:10px;align-items:center}
+#swimmers button:before{content:"";background:var(--tint);width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1px #15323220}
+#swimmers #overview:before{display:none}
+#hideGuide{float:right;font-size:23px}
+#guidebook{z-index:3;box-shadow:0 14px 54px #071e2466}
+#guidebook p{font-size:16px;line-height:1.45}
+#guidebook h2{padding-top:22px;padding-bottom:1px}
+#guidebook p:last-child{font-size:13px}
+#swimmers button:disabled{opacity:.72;cursor:default}
+#flow{margin-bottom:9px}
+#motionHint{line-height:1.5}
+#flowLabel{margin-bottom:8px}
+#dive.testing #identity h2{font-size:clamp(25px,2.7vw,43px)}
+#dive.testing #cue{font-size:18px}
+.reef #games button,.reef #swimmers button{touch-action:manipulation}
+@media(max-width:960px){
+  #dive button{font-size:14px;padding-inline:12px}
+  #dive #lens button{padding:0}
+  #reefbar,#games{gap:6px}
+  #field{bottom:max(14px,env(safe-area-inset-bottom))}
+  #swimmers{gap:6px}
+}
+@media(max-width:720px){
+  #switch{font-size:13px;padding:0 11px}
+  #scientific{font-size:13px}
+  #identity{gap:5px 12px}
+  #identity h2{font-size:33px;margin-top:3px}
+  #cue,#dive.testing #cue{font-size:14px;margin:6px 0 10px}
+  #dive #lens{transform:none;top:calc(65px + env(safe-area-inset-top));display:flex;gap:4px}
+  #lens #farther,#lens #closer{display:none}
+  #field .kicker{font-size:9px}
+  #swimmers,#games{width:100%;gap:5px}
+  #dive #swimmers button,#dive #games button{justify-content:center;flex:1;font-size:13px;padding-inline:8px;gap:6px}
+  #swimmers button:before{width:8px;height:8px}
+}
+@media(max-width:510px){
+  header h1{display:none}
+  header a:first-child{margin-right:auto}
+  .reef #tides{max-width:calc(100vw - 140px);overflow:hidden;text-overflow:ellipsis}
+  #swimmers button:before{display:none}
+  #field{left:12px;right:12px}
+  #dive #swimmers button{padding-inline:6px;letter-spacing:-.02em}
+}
+@media(max-height:560px){
+  #field{bottom:5px}
+  #dive .kicker,#scientific{display:none}
+  #identity h2{font-size:23px}
+  #dive #lens{display:flex;top:55px;transform:none}
+  #dive #lens button{font-size:15px;width:36px;min-height:36px}
+  #cue,#dive.testing #cue{font-size:13px;margin:2px 0 6px}
+  #dive #swimmers button,#dive #games button{min-height:36px;font-size:12px;padding-inline:9px}
+  #swimmers,#games{width:auto}
+  #swimmers button:before{display:none}
+}
+.pulse{position:absolute;border:1px solid #bbf4fa99;border-radius:100%;width:32px;height:32px;animation:scatter .58s ease-out forwards}
+@keyframes scatter{from{transform:translate(-50%,-50%) scale(.3)}to{transform:translate(-50%,-50%) scale(4);opacity:0}}
+#swimmers{max-width:100%}
+#dive #lens button{font-size:22px}
+#dive #lens #pauseReef{font-size:15px}
+#cue{max-width:75ch}
+#guidebook .eyebrow{font:11px/1.5 monospace;text-transform:uppercase;letter-spacing:.08em}
+@media(max-width:550px){
+ header{gap:5px;padding-inline:12px}header h1{display:none}header a:first-child{margin-right:auto}
+ main:not(.reef) header button:not(#tides),main:not(.reef) #switch{font-size:12px;padding-inline:8px}
+}
+@media(max-width:365px){
+ main:not(.reef) #sound{position:absolute;right:12px;top:calc(68px + env(safe-area-inset-top))}
+ main:not(.reef) #tides{max-width:calc(100% - 110px);overflow:hidden;text-overflow:ellipsis}
+ #dive #swimmers button{padding-inline:4px;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){.pulse{display:none}}
+.reef.gallery #still{height:77%;top:6%;object-fit:contain}
+.reef.gallery #dive #field{background:linear-gradient(transparent,#0a2227 55%)}
+@media(max-width:600px){.reef.gallery #still{height:60%;top:11%}}

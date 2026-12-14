@@ -1,7 +1,7 @@
-import {harbour} from './harbour.mjs?v=reef6'
+import {harbour} from './harbour.mjs?v=fish1'
 import {chapters,frame,duration,clamp} from './voyage.mjs?v=reef4'
 import {renderer} from './renderer.mjs?v=reef5'
-import {build} from './coast.mjs?v=reef5'
+import {build} from './coast.mjs?v=fish1'
 
 const $=id=>document.getElementById(id),canvas=$('c')
 const params=new URLSearchParams(location.search)

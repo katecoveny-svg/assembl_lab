@@ -28,7 +28,7 @@
    "id": "water",
    "name": "On the water",
    "short": "Water",
-   "lede": "Configure a yacht or follow a humpback below the surface."
+   "lede": "Configure a yacht, follow a snapper or dive with humpbacks."
   },
   {
    "id": "live-data",
@@ -177,10 +177,22 @@
   {
    "slug": "ocean",
    "title": "Ocean Studio",
-   "promise": "Follow two humpbacks through the Hauraki Gulf. Try the light and reef depth at a predicted Auckland tide.",
+   "promise": "Follow a fish through the Hauraki Gulf reef. Identify three species, try a predicted Auckland tide or watch the whale film.",
    "group": "water",
    "url": "/ocean/",
    "also": [
+    {
+     "label": "Whole reef",
+     "url": "/ocean/?mode=reef&fish=all"
+    },
+    {
+     "label": "Blue maomao",
+     "url": "/ocean/?mode=reef&fish=maomao"
+    },
+    {
+     "label": "Whale film",
+     "url": "/ocean/?mode=film"
+    },
     {
      "label": "Auckland tides",
      "url": "/ocean/?at=20&tides=1"
@@ -204,6 +216,15 @@
    "keywords": [
     "WebGPU",
     "ocean",
+    "snapper",
+    "tāmure",
+    "tamure",
+    "kahawai",
+    "blue maomao",
+    "fish",
+    "reef",
+    "identify",
+    "Three.js",
     "whale",
     "marine",
     "water",
@@ -216,11 +237,12 @@
     "Hauraki Gulf",
     "sunlight"
    ],
-   "poster": "/ocean/breach.svg",
+   "poster": "/ocean/snapper.svg",
    "poster_w": 1088,
    "poster_h": 612,
-   "alt": "Humpback alongside a sailing yacht in the simulated bay",
+   "alt": "Tāmure above rippled sand in the simulated Hauraki Gulf reef",
    "stills": [
+    "/ocean/snapper.svg",
     "/ocean/breach.svg",
     "/ocean/pair.svg",
     "/ocean/kelp.svg"

@@ -66,7 +66,7 @@ export function harbour({redraw,closeEditor,params}){
       $(key).disabled=!event
       $(key).onclick=()=>{chosen=event.t;linked=true;sync()}
     }
-    $('linkCoast').textContent=linked?'Return to film light':'Apply tide & sunlight'
+    $('linkCoast').textContent=linked?'Reset light & depth':'Apply tide & sunlight'
     $('linkCoast').setAttribute('aria-pressed',String(linked))
     $('harbourLink').href='../waitemata-tides/?at='+t
     redraw()

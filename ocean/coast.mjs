@@ -1,3 +1,4 @@
+import {species,profile} from './fish.mjs?v=1'
 // Original geometry for Ocean Studio. Each vertex stores position / material,
 // normal / seed and colour / bend. Shared interleaved layout for both APIs.
 const {PI,sin,cos,exp,sqrt,hypot,abs,max,min}=Math,tau=2*PI
@@ -234,15 +235,47 @@ export function build(small=false){
     const pigment=rand()>.76?[.86,.697,.55]:[.36,.343,.287]
     ball(5,[x,bed(x,z)-.009,z],[r,.49*r,r*.69],pigment,4,1)
   }
-  // A school of kahawai-like coastal fish. The tail beat is evaluated on the GPU.
+  // The moving film shoal uses the same species profiles as the interactive
+  // reef, with fewer segments and the film's positive-X heading.
   for(let i=0;i<(small?94:162);i++){
-    const len=.56+.66*rand()
-    skin(7,18,16,(u,v)=>[len*(u-.5),len*sin(PI*u)*(.108+.046*u)*cos(tau*v),len*.076*sin(PI*u)*sin(tau*v)],(u,v)=>cos(tau*v)>.28?[.093,.179,.214]:cos(tau*v)>.1?[.57,.53,.19]:[.78,.87,.85],i)
-    for(const s of [-1,1]){
-      grid(1,1,(u,v)=>point([len*(-.443-.176*v+.04*u),len*s*(u*.048+v*(.155-.066*u)),0],[0,.15,1],[.39,.47,.34],7,i,v))
-      grid(5,6,(u,v)=>point([len*(.14-.173*v+.064*u*(1-v)),len*(-.015-.102*v+.012*u),s*len*(.065+.083*v+.024*sin(PI*u)*sin(PI*v))],[.09,.46,s*.94],[.139,.236,.22],7,i,v))
-      grid(2,4,(u,v)=>point([len*(.134-.139*v-.185*u*(1-v)),len*(.124+.058*v),s*.004],[.19,.14,s],[.129,.186,.193],7,i,v))
-      ball(7,[len*.312,len*.019,s*.04*len],[.021,.021,.01],black,3,i)
+    const kind=i%11===0?0:i%11<7?1:2
+    const f=species[kind],len=f.length*(1.19+.85*rand())
+    const end=f.body.at(-1)[0]
+    const [back,flank,belly,fin]=[
+      [[.81,.24,.17],[.99,.52,.39],[.85,.85,.81],[.78,.39,.31]],
+      [[.027,.101,.254],[.085,.53,.982],[.29,.68,.922],[.11,.319,.68]],
+      [[.066,.229,.217],[.54,.729,.711],[.92,.94,.91],[.27,.37,.31]]
+    ][kind]
+    const stations=Array.from({length:25},(_,k)=>profile(f,end*(1-k/24)))
+    grid(24,16,(u,v,k)=>{
+      const [h,b,w]=stations[k],q=cos(tau*v),z=sin(tau*v)
+      const [h0,b0,w0]=stations[max(0,k-1)],[h1,b1,w1]=stations[min(24,k+1)]
+      const slope=(q*(h1+b1-h0-b0+q*(h1-b1-h0+b0))*.5+(w1-w0)*z*z)*12/end
+      const shade=q>.08?back:belly,m=q>.08?max(0,(q-.08)/.92):min(1,(.08-q)*1.6)
+      const col=flank.map((c,j)=>c+(shade[j]-c)*m)
+      point([.5-end*(1-u),(h+b+(h-b)*q)*.5,w*z].map(x=>len*x),unit([-slope,q*.64,z]),col,7,i,v)
+    })
+    grid(16,3,(u,v)=>{
+      const s=2*u-1,e=abs(s),root=.742+.227*e**1.65
+      const tip=f.fork+(1-f.fork)*e**2.37
+      point([len*(.5-root-(tip-root)*v),len*(.006+s*f.tail[0]),0],[0,.2,1],fin,7,i,v)
+    })
+    for(const side of [-1,1]){
+      const [start,stop,height,rays]=side>0?f.crest:f.anal
+      grid(22,2,(u,v)=>{
+        const x=start+(stop-start)*u,[h,b]=profile(f,x)
+        const sail=sin(PI*u)**.59
+        const shape=kind===2&&side>0?.25+.75*(sin(2*PI*u)**2):1
+        const notch=1-.12*abs(sin(PI*u*rays))
+        point([len*(.5-x-.07*v*sail),len*((side>0?h:b)+side*(height*sail*shape*notch*v-.004)),0],[0,.23*side,1],fin,7,i,v)
+      })
+      const [x,y,r]=f.eye,[h,b,w]=profile(f,x)
+      const z=side*len*w*sqrt(1-((2*y-h-b)/(h-b))**2)
+      ball(7,[len*(.5-x),len*y,z],[len*r,len*r,len*r*.46],black,4,i)
+      ball(7,[len*(.5-x+r*.21),len*(y+.35*r),z+side*r*len*.44],[len*r*.25,len*r*.25,len*r*.17],white,2,i)
+      const root=profile(f,.24)[2]
+      grid(6,3,(u,v)=>point([len*(.263-.027*u-v*(.181-.092*u)),len*(-.016-.032*u-.052*v),
+        len*side*(root+.046*v)],[.03,.24,side],fin,7,i,v))
     }
   }
   const reefEnd=end
