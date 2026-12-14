@@ -211,3 +211,15 @@
   // Allow the browser to land on an initial fragment before fetching a scene.
   schedule();
 })();
+
+// The full selection remains usable when scripts, motion or WebGL are disabled.
+(() => {
+  const filters=document.querySelector('#studios .choose')
+  if(!filters)return
+  const works=document.querySelectorAll('#studios [data-kind]')
+  for(const btn of filters.children)btn.addEventListener('click',()=>{
+    for(const b of filters.children)b.setAttribute('aria-pressed',String(b===btn))
+    for(const work of works)work.hidden=btn.textContent!=='All'&&work.dataset.kind!==btn.textContent
+  })
+  filters.hidden=false
+})()

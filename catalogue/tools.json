@@ -28,7 +28,7 @@
    "id": "water",
    "name": "On the water",
    "short": "Water",
-   "lede": "Boats on the Waitematā."
+   "lede": "Configure a yacht or follow a humpback below the surface."
   },
   {
    "id": "live-data",
@@ -164,6 +164,49 @@
    "poster_w": 1510,
    "poster_h": 694,
    "alt": "Motor yacht configurator in the browser"
+  },
+  {
+   "slug": "ocean",
+   "title": "Ocean Studio",
+   "promise": "Take the camera underwater, follow a humpback and her calf, and record a clip.",
+   "group": "water",
+   "url": "/ocean/",
+   "also": [
+    {
+     "label": "Breach",
+     "url": "/ocean/?at=3.3"
+    },
+    {
+     "label": "Kelp forest",
+     "url": "/ocean/?at=26"
+    },
+    {
+     "label": "Mother and calf",
+     "url": "/ocean/?at=37.5"
+    }
+   ],
+   "label": "simulation",
+   "place": "bl",
+   "ink": "light",
+   "keywords": [
+    "WebGPU",
+    "ocean",
+    "whale",
+    "marine",
+    "water",
+    "wildlife",
+    "film",
+    "sea"
+   ],
+   "poster": "/ocean/breach.svg",
+   "poster_w": 1088,
+   "poster_h": 612,
+   "alt": "Humpback alongside a sailing yacht in the simulated bay",
+   "stills": [
+    "/ocean/breach.svg",
+    "/ocean/pair.svg",
+    "/ocean/kelp.svg"
+   ]
   },
   {
    "slug": "garden",

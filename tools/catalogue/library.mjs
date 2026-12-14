@@ -174,8 +174,8 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
   <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
-  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=2">
-  <script src="/lab/ui/home.js?v=2" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
+  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=studios3">
+  <script src="/lab/ui/home.js?v=studios3" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
 </head>`;
 
 export function homePage(data) {
@@ -183,6 +183,27 @@ export function homePage(data) {
   const { tree, grids } = JSON.parse(readFileSync(join(ROOT, 'landing/meta.json'), 'utf8'));
   const span = (grids.ov.east - grids.ov.west) / 1000;
   const arrow = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg>';
+  const find = slug => data.tools.find(t=>t.slug===slug);
+  const summer = find('house').also.find(t=>t.label==='Kiwi Summer').url;
+  const coast = find('house').also.find(t=>t.label==='Coastal house').url;
+  const ocean = find('ocean');
+  const picks = [
+    ['house', 'Spaces', 'Walk from the loft to the fire deck at dusk.'],
+    ['garden', 'Design', 'Place native planting and lay out a pool.'],
+    ['auckland-live', 'Aotearoa', 'Follow a ferry across the Waitematā.', '/auckland/live/?view=3d'],
+    ['interior-lighting', 'Spaces', 'Balance the pendants, joinery and hearth.'],
+    ['pool', 'Design', 'Compare linings, water volume and cost.'],
+    ['plan-drop', 'Spaces', 'Bring a plan into a 3D walkthrough.'],
+    ['waitomo', 'Aotearoa', 'Take a boat under a ceiling of glow-worms.'],
+    ['roof-solar', 'Design', 'Explore the solar potential of a roof.'],
+    ['waitemata-tides', 'Aotearoa', 'See the harbour change with the tide.']
+  ];
+  const panels = picks.map(([slug,group,line,href])=>{
+    const t=find(slug);
+    return `<a class="work" data-kind="${group}" href="${esc(href||t.url)}">
+      <div>${picture(t,{alt:'',sizes:'(max-width:650px) 93vw, 31vw',portrait:false})}</div>
+      <h3>${esc(t.title)} ${arrow}</h3><p>${esc(line)}</p></a>`;
+  }).join('\n');
   const credits = '<p>Yacht studio uses terrain adapted from <a href="https://github.com/katecoveny-svg/assembl_lab/blob/ca28e9198344269d9d9f5ccd9cf504160b21fba1/architecture/yacht/BAY.md">Northland LiDAR 2018–20</a> via Toitū Te Whenua LINZ, © Northland Regional Council, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Water and light are simulated.</p><p>Building outlines from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> via OpenFreeMap and OpenMapTiles (ODbL). Roof elevations use the LINZ survey where available, with mapped or estimated heights elsewhere. Terrain beyond the survey uses LINZ 8 m DEM via AWS Terrain Tiles, © Regional Software Holdings Ltd (CC BY 4.0). Façades, foliage, landmarks, reflections and the ferry crossing are simulated.</p>';
   return `${head({ home: true, title: 'assembl lab | Working 3D tools you can open in your browser', desc: data.description, canonical: 'https://lab.assembl.co.nz/', preload: [open] })}
 <body class="lib lib-home">
@@ -198,24 +219,55 @@ export function homePage(data) {
 </header>
 <main id="main">
   <nav class="studios" aria-label="Open a studio">
-    <a href="/architecture/house/?house=coastal&amp;study=summer">Kiwi Summer ${arrow}</a>
-    <a href="/architecture/house/?house=coastal">Coastal House</a>
+    <a href="#studios">Explore studios ↓</a>
+    <a href="${ocean.url}">Ocean Studio ${arrow}</a>
+    <a href="${esc(summer)}">Kiwi Summer ${arrow}</a>
+    <a href="${esc(coast)}">Coastal House</a>
     ${['garden','pool','house','plan-drop','roof-solar'].map(slug=>data.tools.find(t=>t.slug===slug)).filter(Boolean).map(t=>`<a href="${esc(t.url)}">${esc(t.title)}</a>`).join('')}
   </nav>
+  <div class="opening">
   <section class="chapter" id="yacht" aria-labelledby="boat-title">
     <div class="view" id="boat-view">
+      <a class="step-in" href="${esc(open.url)}" aria-label="Open Yacht studio">Step aboard ${arrow}</a>
       ${open.slug === 'yacht' ? `<picture><source media="(max-aspect-ratio: 4/5)" srcset="/lab/ui/yacht-portrait.webp">${picture(open, {eager:true,portrait:false})}</picture>` : picture(open, {eager:true})}
     </div>
     <div class="deck">
       <div>
-        <p class="lib-label"><span>01 / 02</span> <span lang="mi">Pēwhairangi</span> · Bay of Islands</p>
+        <p class="lib-label"><span>Marine</span> <span lang="mi">Pēwhairangi</span> · Bay of Islands</p>
         <h1 id="boat-title"><a class="studio-link" href="${open.url}">${esc(open.title)}${arrow}</a></h1>
       </div>
       <div class="light" role="group" aria-label="Simulated light" hidden>
         ${['Afternoon','Sunset','Blue hour'].map((name) => `<button type="button" aria-pressed="${name === 'Sunset'}">${name}</button>`).join('')}
       </div>
-      <a class="next" href="#auckland">Explore Auckland in LiDAR ${arrow}</a>
+      <a class="next" href="#studios">More studios ${arrow}</a>
     </div>
+  </section>
+  <div class="highlights">
+    <a class="feature" href="${ocean.url}">
+      <img src="${ocean.poster}" width="1088" height="612" alt="">
+      <div><small>Interactive film · 52 s</small><strong>Ocean Studio ${arrow}</strong><span>Dive with two humpbacks</span></div>
+    </a>
+    <a class="feature" href="${esc(summer)}">
+      <img src="/lab/ui/terrace.svg" width="896" height="560" alt="">
+      <div><small>Coastal House · Showroom</small><strong>Kiwi Summer ${arrow}</strong><span>Walk from kitchen to pool</span></div>
+    </a>
+  </div>
+  </div>
+  <nav class="moments" aria-label="Open a scene">
+    <span class="lib-label">Go straight to</span>
+    <a href="${esc(summer)}&amp;view=joinery">Outdoor kitchen ${arrow}</a>
+    <a href="${esc(summer)}&amp;weather=rain&amp;view=pool">Rain on the pool ${arrow}</a>
+    <a href="/ocean/?at=37.5">Mother &amp; calf ${arrow}</a>
+    <a href="/architecture/yacht/?view=saloon">Yacht saloon ${arrow}</a>
+    <a href="#auckland">Fly over Auckland ↓</a>
+  </nav>
+  <section id="studios" aria-labelledby="studio-label">
+    <div class="shelf-title"><div><p class="lib-label">Selected tools · Aotearoa</p><h2 id="studio-label">Inside the Lab</h2></div>
+    <div class="choose" role="group" aria-label="Filter studios" hidden>
+      ${['All','Spaces','Design','Aotearoa'].map(s=>`<button aria-pressed="${s==='All'}">${s}</button>`).join('')}
+    </div></div>
+    <div class="collection">${panels}</div>
+    <a class="full-list" href="/catalogue/#everything">Browse all ${entries(data).length} tools ${arrow}</a>
   </section>
   <section class="chapter" id="auckland" aria-labelledby="air-title">
     <div class="view" id="air-view">
@@ -238,7 +290,7 @@ export function homePage(data) {
     </div>
     <div class="deck">
       <div>
-        <p class="lib-label"><span>02 / 02</span> <span lang="mi">Tāmaki Makaurau</span> · LiDAR</p>
+        <p class="lib-label"><span>Survey</span> <span lang="mi">Tāmaki Makaurau</span> · LiDAR</p>
         <h2 id="air-title"><a href="/tamaki-from-the-air/">Auckland from the air${arrow}</a></h2>
       </div>
       <div class="path" hidden>

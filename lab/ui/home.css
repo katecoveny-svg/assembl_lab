@@ -149,3 +149,71 @@ html:has(.motion[data-paused]) { scroll-behavior: auto; }
 .studios a:first-child { color:var(--lib-ink); }
 .studios a:hover,.studios a:focus-visible { text-decoration:underline; text-underline-offset:5px; }
 #yacht { height:calc(100svh - var(--lib-nav-h) - 50px); }
+
+/* The yacht retains the only live canvas above the fold. The adjacent
+   frames are rendered from the studios and link directly into them. */
+.opening{display:grid;grid-template-columns:minmax(0,1.98fr) minmax(0,1fr);gap:5px}
+.opening #yacht{min-width:0;height:clamp(550px,calc(100svh - var(--lib-nav-h) - 114px),1020px);min-height:0;grid-template-rows:1fr}
+#yacht .deck{grid-column:1/-1;padding:22px var(--lib-gut);position:relative}
+#yacht .deck h1{font-size:clamp(32px,3.5vw,74px)}
+#yacht .next{display:none}
+#yacht .light{gap:18px}
+#yacht .light button{font-size:14px}
+#boat-view .step-in{position:absolute;z-index:2;right:24px;bottom:21px;color:#fffdfb;padding:0 18px;border-radius:40px;background:#231421d6;display:flex;align-items:center;gap:10px;text-decoration:none;font:500 15px var(--lib-sans);min-height:46px}
+#boat-view .step-in:hover{background:#240b21}
+.highlights{display:grid;grid-template-rows:1fr 1fr;gap:5px;min-width:0}
+.feature{isolation:isolate;display:flex;align-items:flex-end;position:relative;overflow:hidden;color:#fffcf7;text-decoration:none;background:#1d3536}
+.feature img,.feature:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.feature:after{content:'';z-index:-1;background:linear-gradient(transparent 33%,#10141914 40%,#0d141ad6)}
+.feature div{padding:clamp(18px,2vw,40px);display:grid;gap:6px;width:100%}
+.feature small{font:500 11px var(--lib-mono);letter-spacing:.09em;text-transform:uppercase}
+.feature strong{display:flex;align-items:center;justify-content:space-between;font:500 clamp(32px,3.16vw,62px)/1.1 var(--lib-sans);letter-spacing:-.05em}
+.feature strong svg{font-size:.61em}
+.feature span{font-size:16px}
+.moments{padding:10px var(--lib-gut);display:flex;gap:clamp(18px,2.6vw,52px);border-block:1px solid var(--lib-line);overflow:auto;align-items:center;white-space:nowrap;background:#f4efea}
+.moments a,.full-list{display:inline-flex;align-items:center;gap:10px;text-decoration:none;min-height:44px;font:500 16px var(--lib-sans)}
+.moments a:hover,.full-list:hover{text-decoration:underline;text-underline-offset:5px}
+#studios{padding:clamp(48px,5.6vw,110px) var(--lib-gut);scroll-margin-top:var(--lib-nav-h)}
+.shelf-title{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:34px}
+.shelf-title p{color:var(--lib-rose);margin:0 0 13px}
+.shelf-title h2{font:500 clamp(46px,6vw,115px)/1 var(--lib-sans);margin:0;letter-spacing:-.068em}
+.choose{display:flex;gap:7px;flex-wrap:wrap}
+.choose button,.full-list{min-height:44px;padding:0 18px;border:1px solid var(--lib-line);border-radius:50px;color:var(--lib-ink)}
+.choose button[aria-pressed=true],.full-list{background:var(--lib-ink);color:var(--lib-paper)}
+.collection{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(36px,3.9vw,68px) 1.75vw}
+.work{display:block;min-width:0;text-decoration:none;color:var(--lib-ink)}
+.work div{aspect-ratio:1.62;overflow:hidden;background:var(--lib-chalk)}
+.work img{width:100%;height:100%;display:block;object-fit:cover}
+.work h3{font:500 clamp(23px,2.04vw,48px)/1.13 var(--lib-sans);letter-spacing:-.044em;margin:16px 0 8px;display:flex;align-items:center;justify-content:space-between}
+.work svg{font-size:.66em}
+.work p{font:400 clamp(16px,1.12vw,21px)/1.38 var(--lib-sans);color:var(--lib-body);margin:0}
+.full-list{margin-top:38px;min-height:52px;gap:18px}
+@media(prefers-reduced-motion:no-preference){
+  :is(.feature,.work) img{transition:transform .7s ease}
+  :is(.feature,.work):is(:hover,:focus-visible) img{transform:scale(1.04)}
+}
+@media(max-width:1120px){
+  .opening{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+  #yacht .deck{display:block}
+  #yacht .light{max-width:340px;margin:15px 0 0}
+  .collection{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:800px){
+  .opening{display:block}
+  .opening #yacht{height:clamp(394px,56svh,580px)}
+  #yacht .deck{padding:16px var(--lib-gut)}
+  #yacht .light{margin-top:4px}
+  #boat-view .step-in{right:12px;bottom:10px;min-height:44px;font-size:14px}
+  .highlights{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto}
+  .feature{aspect-ratio:1.14}
+  .feature div{padding:14px}.feature strong{font-size:clamp(18px,4.5vw,34px)}
+  .feature small,.feature span{display:none}
+  .moments{padding-block:5px}
+}
+@media(max-width:620px){
+  .collection{grid-template-columns:minmax(0,1fr)}
+  .choose{gap:4px}.choose button{font-size:14px;padding:0 10px}
+  .feature{aspect-ratio:.94}.feature div{padding:10px}
+  .shelf-title{gap:18px;margin-bottom:18px}
+}
+.lib-home a.feature,.lib-home a.full-list{color:#fffcf7}
