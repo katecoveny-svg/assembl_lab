@@ -6,7 +6,9 @@
 import { followScroll, cameraTiming, BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261214r54';
 import { createToolMoments } from './world/tool-embed.js?v=20261214r54';   // [tools] Astra's live studios at their chapters
 
-const V = '20261214r54';
+import { opening } from './world/first-light.js?v=20261214r58';
+import { contact } from './world/brief.js?v=20261214r57';
+const V = '20261214r58';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -23,9 +25,15 @@ const phoneUI = () => innerWidth <= 760;
 // behind) is for phones and small tablets (touch-first, small screen). A narrow window on a laptop keeps the full path;
 // its layout still follows the window (phoneUI, portrait).
 const LOW = QS.get('quality') === 'low' || (QS.get('quality') !== 'high' && coarse && Math.min(screen.width, screen.height) < 820);
-const hasGL = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
-const LIVE = hasGL && !reduced && !QS.has('stills');
 const track = $('track');
+let intro = null;
+if (!reduced && !CAPTURE && !QS.has('stills')) {
+  try { intro = opening($('first-light'), () => clamp(scrollY / trackMax())); }
+  catch (e) { console.warn('showcase: opening lights', e); }
+}
+const hasGL = !!intro || (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
+const lite = !!intro?.software && !QS.has('motion') && !CAPTURE;
+const LIVE = hasGL && !reduced && !QS.has('stills') && !lite;
 // longest main-thread tasks (Long Tasks API), kept for the checks: window.__showcaseLong
 const LONG = (window.__showcaseLong = []);
 try { new PerformanceObserver((l) => { for (const e of l.getEntries()) LONG.push({ t: Math.round(e.startTime), ms: Math.round(e.duration) }); }).observe({ type: 'longtask', buffered: true }); } catch { /* not supported */ }
@@ -65,14 +73,43 @@ const panels = BEATS.map((b) => {
     t1: q('.t1')[0], t2: q('.t2')[0], sub: q('.sub')[0], acts: q('.sub-acts')[0] };
 });
 const TOOLS = createToolMoments({ live: LIVE, reduced, gl: hasGL, version: V });   // [tools] live tool moments (world/tool-embed.js)
-let jumpToBeat = (b) => window.scrollTo({ top: Math.round((b.a === 0 ? 0 : b.a + FADE * 1.2) * trackMax()), behavior: 'auto' });
-const rail = $('rail'), railBtns = [];
-for (const el of document.querySelectorAll('[data-rail]')) {
-  const b = BEATS.find((x) => x.id === el.dataset.beat), i = railBtns.length;
-  const btn = document.createElement('button'); btn.type = 'button';
-  btn.innerHTML = `<span>${String(i + 1).padStart(2, '0')}</span>${el.dataset.rail}`;
+// Land within a fully readable hold, with both studios ready to use.
+const stops = {cave:0, titiwai:.09, daylight:.23, garden:.39, arch:.58, inside:.71, detail:.78, sky:.91, ask:1};
+const destination = b => Math.round(stops[b.id] * trackMax());
+let jumpToBeat = b => window.scrollTo({top:destination(b), behavior:'auto'});
+const chapters = $('chapters'), picker = $('scene'), count = $('chapter-count');
+const prev = $('prev'), next = $('next');
+const scenes = BEATS.map(b => {
+  const label = document.querySelector('[data-beat="'+b.id+'"]').dataset.rail;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = label;
   btn.addEventListener('click', () => jumpToBeat(b));
-  rail.appendChild(btn); railBtns.push({ btn, b });
+  chapters.appendChild(btn);
+  picker.add(new Option(label,b.id));
+  return {btn,b};
+});
+let active = -1;
+picker.addEventListener('change', () => jumpToBeat(scenes[picker.selectedIndex].b));
+function step(direction) {
+  const i = active + direction;
+  if (scenes[i]) jumpToBeat(scenes[i].b);
+}
+prev.addEventListener('click', () => step(-1));
+next.addEventListener('click', () => step(1));
+function updateChapters(p) {
+  let index = 0;
+  for (let i = 1; i < scenes.length; i++) if (p >= scenes[i].b.a - FADE) index = i;
+  if (index === active) return;
+  active = index;
+  scenes.forEach(({btn},i) => {
+    if (i === active) btn.setAttribute('aria-current','step');
+    else btn.removeAttribute('aria-current');
+  });
+  picker.selectedIndex = index;
+  count.textContent = String(index+1).padStart(2,'0')+' / '+String(scenes.length).padStart(2,'0');
+  prev.setAttribute('aria-disabled', String(index === 0));
+  next.setAttribute('aria-disabled', String(index === scenes.length-1));
 }
 for (const a of document.querySelectorAll('[data-jump]')) {
   const b = BEATS.find((x) => x.id === a.dataset.jump);
@@ -80,6 +117,7 @@ for (const a of document.querySelectorAll('[data-jump]')) {
   a.addEventListener('click', (e) => {
     e.preventDefault();
     jumpToBeat(b);
+    if (a.classList.contains('skip')) requestAnimationFrame(() => $('ask-text').focus({preventScroll:true}));
   });
 }
 for (const a of document.querySelectorAll('[data-lab-path]')) {
@@ -94,7 +132,7 @@ const SPAN = FADE * 2.4;   // how long a chapter's words take to come in (and to
 function heroDOM(c, p) {
   // the title lifts away as the camera moves in: each line at its own rate (parallax), growing, blurring and fading
   const k = sm(ramp(p, 0.002, 0.07)), vh = innerHeight / 100;
-  const o1 = 1 - sm(ramp(p, 0.018, HERO_OUT)), o2 = 1 - sm(ramp(p, 0.01, HERO_OUT - 0.006)), os = 1 - sm(ramp(p, 0.0, 0.022));
+  const o1 = 1 - sm(ramp(p, 0.018, HERO_OUT)), o2 = 1 - sm(ramp(p, 0.01, HERO_OUT - 0.006)), os = 1 - sm(ramp(p, 0.008, 0.039));
   if (reduced) { css(c.t1, 'none', o1, 0); css(c.t2, 'none', o2, 0); css(c.sub, 'none', os, 0); css(c.acts, 'none', os, 0); }
   else {
     css(c.t1, `translate3d(0, ${(-k * 26 * vh).toFixed(1)}px, 0)`, o1, 0);
@@ -102,8 +140,10 @@ function heroDOM(c, p) {
     css(c.sub, `translate3d(0, ${(-k * 7 * vh).toFixed(1)}px, 0)`, os, 0);
     css(c.acts, `translate3d(0, ${(-k * 5 * vh).toFixed(1)}px, 0)`, os, 0);
   }
+  c.el.style.setProperty('--veil',o1.toFixed(3));
   const on = o1 > 0.004;
   c.el.style.visibility = on ? 'visible' : 'hidden';
+  if (c.el.inert !== (os <= 0.6)) c.el.inert = os <= 0.6;
   c.el.style.pointerEvents = os > 0.6 ? 'auto' : 'none';
   return 0;
 }
@@ -127,6 +167,7 @@ function kinDOM(c, p) {
   if (vis < 0.002 && c.o === 0) return 0;
   c.o = vis < 0.002 ? 0 : vis;
   c.el.style.visibility = vis > 0.002 ? 'visible' : 'hidden';
+  if (c.el.inert !== (vis <= 0.6)) c.el.inert = vis <= 0.6;
   c.el.style.pointerEvents = vis > 0.6 ? 'auto' : 'none';
   if (c.id === 'ask') {
     const lift = reduced ? 0 : (1 - kin) * 16;
@@ -164,9 +205,7 @@ function updateDOM(p) {
     if (buildPct.textContent !== pct) buildPct.textContent = pct;
     if (buildStep.textContent !== step) buildStep.textContent = step;
   }
-  let active = 0; railBtns.forEach((r, i) => { if (p >= r.b.a - FADE * 1.5) active = i; });
-  railBtns.forEach((r, i) => r.btn.classList.toggle('on', i === active));
-  rail.classList.toggle('off', p > 0.955 || p < 0.06);
+  updateChapters(p);
   labels.tank.classList.toggle('on', p > 0.75 && p < 0.795);
   labels.sky.classList.toggle('on', p > 0.86);
   labels.live.classList.toggle('on', document.documentElement.classList.contains('live') && p > 0.075 && p < 0.955);
@@ -174,18 +213,7 @@ function updateDOM(p) {
   TOOLS.update(p);   // [tools]
 }
 
-// the landing: chips and words go into the visitor's own email
-{
-  const form = $('ask'), chips = [...form.querySelectorAll('.chip-btn')];
-  chips.forEach((c) => c.addEventListener('click', () => c.setAttribute('aria-pressed', String(c.getAttribute('aria-pressed') !== 'true'))));
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const picked = chips.filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => c.textContent.trim());
-    const words = $('ask-text').value.trim();
-    const body = ['What should we assembl?', picked.length ? picked.join(', ') : '', words].filter(Boolean).join('\n\n');
-    location.href = `mailto:assembl@assembl.co.nz?subject=${encodeURIComponent('Start a project')}&body=${encodeURIComponent(body + '\n')}`;
-  });
-}
+contact(() => jumpToBeat(BEATS.find(b => b.id === 'ask')));
 
 // ---------------------------------------------------------------- stills (reduced motion, no WebGL)
 const STILLS = [[0, 'cave'], [0.15, 'dawn'], [0.2, 'inlet'], [0.33, 'garden'], [0.5, 'build'], [0.6, 'built'], [0.7, 'inside'], [0.76, 'tank'], [0.84, 'dusk'], [0.9, 'sky'], [0.97, 'cluster']];
@@ -228,16 +256,25 @@ function startPreview() {
 function stillsMode() {
   // say plainly why these are stills, and offer the live journey where it can run
   const why = document.createElement('div'); why.className = 'stills-why';
-  if (hasGL && reduced) {
-    why.innerHTML = '<span>Showing stills: Reduce motion is on.</span><button type="button">Play the 3D journey</button>';
-    why.querySelector('button').addEventListener('click', () => { try { localStorage.setItem('assembl-motion', '1'); } catch { /* private mode */ } const u = new URL(location.href); u.searchParams.set('motion', ''); location.replace(u.toString().replace('motion=', 'motion')); });
-  } else if (!hasGL) why.innerHTML = '<span>Showing stills: this browser has 3D graphics switched off.</span>';
-  else if (window.__showcaseErr) why.innerHTML = '<span>Showing stills: the live 3D could not start in this browser.</span>';
+  if (hasGL && (reduced || lite)) {
+    why.innerHTML = '<span>Reduced motion</span><button type="button">Play the 3D journey</button>';
+    if (lite) why.querySelector('span').textContent = 'Lightweight view';
+    why.querySelector('button').addEventListener('click', () => { try { if (!lite) localStorage.setItem('assembl-motion', '1'); } catch { /* private mode */ } const u = new URL(location.href); u.searchParams.set('motion', ''); location.replace(u.toString().replace('motion=', 'motion')); });
+  } else if (!hasGL) why.innerHTML = '<span>Still views · WebGL unavailable</span>';
+  else if (window.__showcaseErr) why.innerHTML = '<span>Still views · 3D unavailable</span>';
   if (why.innerHTML) document.body.appendChild(why);
 }
 startPreview();
 if (!LIVE) stillsMode();
-else boot().catch((e) => {
+else (async () => {
+  // The opening can draw with the big journey module still in flight. Keep
+  // the primary links usable even when a later import is slow or fails.
+  if (intro) {
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
+    if (scrollY === 0) await new Promise(r => setTimeout(r, 540));
+  }
+  await boot();
+})().catch((e) => {
   console.error('showcase: live scene failed, showing stills', e); window.__showcaseErr = String(e && e.stack || e);
   document.documentElement.classList.remove('live');
   startPreview();
@@ -449,12 +486,7 @@ async function boot() {
   // loader progress: the house build reports its sections (about HOUSE_SECTIONS of them), then assets, then compiling
   const HOUSE_SECTIONS = LOW ? 64 : 64;
   let loadPhase = 0;
-  // the loader never holds anyone: after LOADER_MAX ms of visible time (a slow device, a stalled download, a lost GL
-  // context) the page reveals with whatever is ready and keeps loading behind it (some first-sight stalls, no dead end)
-  const LOADER_MAX = +(QS.get('ldmax') || 20000);   // ?ldmax=ms for checks on slow test machines
-  let bailed = false, bailNow = () => {}, houseP = null, skyP = null;
-  const bailP = new Promise((r) => { bailNow = r; });
-  const until = (pr) => Promise.race([pr, bailP]);
+  let houseP = null, skyP = null;
   const progress = (f) => { PERF.progress = f; };
   const yieldTo = (label) => {
     const now = performance.now(); if (secT) sections.push([secLabel, Math.round(now - secT), Math.round(secT)]); secLabel = label;
@@ -474,7 +506,7 @@ async function boot() {
   // the inlet banks get the same native planting as the garden (the house scene's planting engine), standing on the banks
   function plantBanks() {
     const P = H.planting, gf = P.groundFn;
-    P.groundFn = (x, z) => (z > 25.5 && Math.abs(x) > 6 ? Math.max(gf(x, z), bankHeight(x, z)) : gf(x, z));
+    P.groundFn = (x, z) => (z > 25.5 && Math.abs(x) > 6 ? bankHeight(x, z) : gf(x, z));
     let h = 7; const r = () => ((h = (h * 16807) % 2147483647) / 2147483647);
     const spots = { pohutukawa: [], ponga: [], tikouka: [], nikau: [], kowhai: [] };
     const pickFrom = ['pohutukawa', 'pohutukawa', 'ponga', 'ponga', 'tikouka', 'kowhai', 'nikau', 'ponga'];
@@ -584,7 +616,7 @@ async function boot() {
     try {
       const { createAstraFlora } = await import(`./world/astra-flora.js?v=${V}`);
       const a = createAstraFlora({ rig, low: LOW }); a.setHouseBox(hb, (x, z) => H.planting.groundFn(x, z));
-      stats.astraPlanting = a.adoptPlanting(H.planting, { tikouka: ['ti', 4.2], harakeke: ['harakeke', 1.9], toetoe: ['toetoe', 2.5], carex_testacea: ['sedge', 0.5], hebe: ['hebe', 0.95], koromiko: ['hebe', 0.72],
+      stats.astraPlanting = a.adoptPlanting(H.planting, { nikau: ['nikau', 4.75], tikouka: ['ti', 4.2], harakeke: ['harakeke', 1.9], toetoe: ['toetoe', 2.5], carex_testacea: ['sedge', 0.5], hebe: ['hebe', 0.95], koromiko: ['hebe', 0.72],
         ponga: ['mamaku', 3.6], oioi: ['sedge', 0.6] });
       astra = a;
     } catch (e) { console.warn('showcase: astra planting', e); }
@@ -594,7 +626,7 @@ async function boot() {
     if (CAPTURE) window.__realTrees = flora;
     await yieldTo('garden arrival planting');
     stats.arrival = GA.plantArrival({ group: H.gardenGroup, groundFn: H.groundHeight, rig, low: LOW });
-    if (astra) stats.astraSandbox = astra.adoptSandbox(H.gardenGroup, { 'ti-kouka': ['ti', 1.4], harakeke: ['harakeke', 1.1], toetoe: ['toetoe', 1.2], carex: ['sedge', 1.0], oioi: ['sedge', 1.1], 'red-tussock': ['sedge', 1.15], hebe: ['hebe', 1.0],
+    if (astra) stats.astraSandbox = astra.adoptSandbox(H.gardenGroup, { nikau: ['nikau', 1.22], 'ti-kouka': ['ti', 1.4], harakeke: ['harakeke', 1.1], toetoe: ['toetoe', 1.2], carex: ['sedge', 1.0], oioi: ['sedge', 1.1], 'red-tussock': ['sedge', 1.15], hebe: ['hebe', 1.0],
       kowhai: null });   // the stick kōwhai leave the beds; the low flowering drifts stay until Astra's equivalents are as dense
     H.gardenGroup.traverse((o) => { if (o.isInstancedMesh && /^sandbox-/.test(o.name)) arrivalMeshes.push(o); });
     await yieldTo('camera corridor'); clearCorridor();
@@ -612,9 +644,14 @@ async function boot() {
 
   // [I1] the wall aquarium is a planted tank with no fish (Kate, 13 Dec: "funny fake little fish"; a fake fish is worse
   // than none). Its school is taken out before the warm-up, so its three fish materials are never compiled.
-  function noFish() {
-    const school = H && H.archWallsGroup.getObjectByName('amano-school');
-    if (school && school.parent) { school.parent.remove(school); stats.fishRemoved = true; }
+  async function plantTank() {
+    const school = H?.archWallsGroup.getObjectByName('amano-school');
+    if (school?.parent) { school.parent.remove(school); stats.fishRemoved = true; }
+    if (!H) return;
+    try {
+      const { understory } = await import(`./world/aquascape.js?v=${V}`);
+      stats.tank = understory(H.archWallsGroup, LOW);
+    } catch (error) { console.warn('showcase: using base planting', error); }
   }
 
   // ---- the stars (lab Matariki sky data and code), loaded during the house chapters
@@ -717,7 +754,7 @@ async function boot() {
     syncLights();
     const pending = [];
     let i = 0, per = LOW ? 3 : 6;
-    while (i < items.length && !bailed) {
+    while (i < items.length) {
       const chunk = items.slice(i, i + per);
       for (const o of chunk) { o.visible = true; compiled.add(o); }
       const t = performance.now();
@@ -729,16 +766,16 @@ async function boot() {
       progress(0.56 + 0.34 * (i / items.length));
       await new Promise(fastYield);
     }
-    await until(Promise.all(pending));
+    await Promise.all(pending);
     for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; }
-    if (bailed) return;
+
     stats.openingItems = items.length; stats.compileMs = Math.round(performance.now() - t0); stats.compilePrograms = PERF.programs - prog0;
     const cull = []; scene.traverse((o) => { if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } });
     renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.setViewport(0, 0, 1, 1);
-    for (const [k, pw] of [0, 0.06, 0.11].entries()) { if (bailed) break; render(pw, 1 / 60, true); progress(0.9 + 0.1 * (k + 1) / 3); await new Promise(fastYield); }
+    for (const [k, pw] of [0, 0.06, 0.11].entries()) { render(pw, 1 / 60, true); progress(0.9 + 0.1 * (k + 1) / 3); await new Promise(fastYield); }
     renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
     for (const o of cull) o.frustumCulled = true;
-    if (renderer.waitForGPU && !bailed) { try { await until(renderer.waitForGPU()); } catch { /* not on every backend */ } }
+    if (renderer.waitForGPU) { try { await renderer.waitForGPU(); } catch { /* not on every backend */ } }
     PERF.warmMs = Math.round(performance.now() - t0);
   }
   // background warm-up after the reveal [S1]
@@ -897,12 +934,11 @@ async function boot() {
   const NIGHT_VOID = new THREE.Color(0x02040a);
   // Direct beat jump: bypasses smooth-scroll cave-mouth stalls and ensures the pavilion loads immediately
   jumpToBeat = (b) => {
-    const top = Math.round((b.a === 0 ? 0 : b.a + FADE * 1.2) * trackMax());
+    const top = destination(b);
     window.scrollTo({ top, behavior: 'auto' });
     ys = top;
     if (!revealed) return; // The poster follows native scroll until warm-up finishes.
-    if (houseState === 'idle') loadHouse();
-    if (b.a > 0.7 && skyState === 'idle' && houseState === 'ready') loadSky();
+    // One background build owns all chapter changes, including fast jumps.
     request();
   };
   function render(p, dt, warm = false) {
@@ -993,7 +1029,7 @@ async function boot() {
 
     syncLights();
     // [S1] the sun's shadow map: redrawn when the sun, the build, the garden front or the shown groups change (light.js)
-    if (H && !LOW) {
+    if (houseState === 'ready' && H && !LOW) {
       // (the garden front only matters once it is inside the shadow map's 18 m around the house)
       const sigS = `${HOST.houseS.toFixed(3)}|${Math.round(Math.min(20, bloomFront(p)))}|${+H.gardenGroup.visible}${+H.pav.visible}${+H.yacht.root.visible}${p > 0.45 ? 1 : 0}`;
       if (warm) shadowPolicy.kick(1);
@@ -1005,7 +1041,13 @@ async function boot() {
     if (warm) return;
     stats.frames++;
     if (QS.has('stats') || PERF.on) { stats.calls = renderer.info.render.drawCalls; stats.triangles = renderer.info.render.triangles; stats.points = renderer.info.render.points; }
-    if (!firstFrame) { firstFrame = true; window.__showcaseFirstFrameT = performance.now(); requestAnimationFrame(() => document.documentElement.classList.add('live')); }
+    if (!firstFrame) {
+      firstFrame = true; window.__showcaseFirstFrameT = performance.now();
+      requestAnimationFrame(() => {
+        intro?.end();
+        if (!previewing) document.documentElement.classList.add('live');
+      });
+    }
   }
 
   let queued = false, resting = false; const perf = { n: 0, t: 0, good: 0 };
@@ -1021,6 +1063,25 @@ async function boot() {
     // Decide ownership using this frame. Resume drawing on the very first
     // uncovered frame, including on a fast reversal through a chapter.
     updateDOM(p);
+    // While later scenes build, let native scroll and the chapter picker
+    // select their own poster. Never paint an empty house or half a sky.
+    const waiting = !CAPTURE && p > 0.12 && (!warmG.pav || !warmG.garden ||
+      !warmG.ocean || !warmG.yacht || (p > 0.85 && skyState !== 'ready'));
+    if (waiting) {
+      warmWant = true;
+      if (!previewing) {
+        previewing = true;
+        document.documentElement.classList.remove('live');
+      }
+      preview();
+      resting = ys === target;
+      if (!document.hidden && !resting) request();
+      return;
+    }
+    if (previewing) {
+      previewing = false;
+      if (firstFrame) document.documentElement.classList.add('live');
+    }
     if (TOOLS.paused && firstFrame) {
       perf.n = 0; perf.t = 0;
       resting = ys === target;
@@ -1169,7 +1230,7 @@ async function boot() {
     };
   }
 
-  // ---- load everything, compile everything, then reveal
+  // Capture mode prepares every chapter. Visitors see the living cave first.
   const reveal = (why) => {
     if (revealed) return;
     previewing = false;
@@ -1185,41 +1246,48 @@ async function boot() {
     } else request();
     PERF.progress = 1;
   };
-  if (!CAPTURE) {
-    let vis = 0, last = performance.now();
-    const wd = setInterval(() => {
-      const now = performance.now(); if (!document.hidden) vis += now - last; last = now;
-      if (revealed) { clearInterval(wd); return; }
-      if (vis > LOADER_MAX) {
-        clearInterval(wd); bailed = true; bailNow();
-        console.warn('showcase: loader time limit reached, revealing with what is ready');
-        // warm-up restores the scene's visibility before it hands back; anything else stuck is simply left behind
-        if (!inWarm) setTimeout(() => reveal('time limit'), 0);
-      }
-    }, 500);
-  }
   progress(0.02);
   const tLoad = performance.now();
   loadPhase = 1;
   const loadHouseOnce = () => houseP || (houseP = loadHouse()), loadSkyOnce = () => skyP || (skyP = loadSky());
-  await until(loadHouseOnce());
+  if (!CAPTURE) {
+    // Slice compilation of the cave only. No later asset is on the path
+    // from the first light draw to the first complete cave frame.
+    await warmUp();
+    reveal('cave');
+    // Issue two actual opening draws before assigning any time to the
+    // pavilion. A jump to a later chapter can skip the opening entirely.
+    await slot(); await slot();
+    stats.backgroundAt = Math.round(performance.now());
+    try {
+      await loadHouseOnce();
+      loadPhase = 2;
+      await Promise.all([loadSkyOnce(), H.ensureAquariumLoaded(), HOST.envReady]);
+      await plantTank();
+      if (LOW) stats.texScaled = capTextures(1024);
+      pinLights();
+      stats.loadMs = Math.round(performance.now() - tLoad);
+      await bgWarm();
+    } catch (e) {
+      stats.backgroundError = String(e);
+      console.warn('showcase: keeping chapter stills', e);
+    }
+    request();
+    return;
+  }
+  // Only the explicit capture harness waits for every scene here.
+  await loadHouseOnce();
   loadPhase = 2; progress(0.5);
-  await until(loadSkyOnce());
-  if (H) await until(Promise.all([H.ensureAquariumLoaded(), H.ensureFranklinLoaded(), HOST.envReady]));
-  noFish();
-  await until(settle(10000));
+  await loadSkyOnce();
+  if (H) await Promise.all([H.ensureAquariumLoaded(), HOST.envReady]);
+  await plantTank();
+  await settle(10000);
   stats.loadMs = Math.round(performance.now() - tLoad);
   progress(0.56);
-  if (!bailed) {
-    if (LOW) stats.texScaled = capTextures(1024);
-    pinLights();
-    await warmUp();
-    reveal(bailed ? 'time limit' : 'ready');
-    if (!CAPTURE) bgWarm().catch((e) => console.warn('showcase: background warm-up', e));
-    else { await bgWarm(); window.__showcaseReady = true; }
-  } else {
-    // revealed early: finish loading behind the page, then fix the light set once the house world exists
-    const finish = async () => { await loadHouseOnce(); await loadSkyOnce(); if (H) { await Promise.all([H.ensureAquariumLoaded(), H.ensureFranklinLoaded(), HOST.envReady]); noFish(); pinLights(); await bgWarm(); } request(); };
-    finish().catch((e) => console.warn('showcase: late load', e));
-  }
+  if (LOW) stats.texScaled = capTextures(1024);
+  pinLights();
+  await warmUp();
+  reveal('ready');
+  await bgWarm();
+  window.__showcaseReady = true;
 }
