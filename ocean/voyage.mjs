@@ -25,10 +25,10 @@ const keys=[
  [8,.6,.54,14,1,-1,0,43],
  [10,1,-2.6,11,1,-4,0,46],
  [14,4,-6.7,15,1,-5.19,0,40],
- [19,-3,-7,14,1,-5,0,42],
- [22,-5,-9,10,1,-8,0,50],
- [26,-1,-10.44,5.5,6,-8.66,-4,50],
- [29,1,-10,5.4,5,-8.7,-5,50],
+ [19,-2.6,-6.55,14,1,-5.39,0,42],
+ [22,-3.1,-8.6,11.7,1,-7.1,0,47],
+ [26,-1.2,-10.73,6.25,5.3,-9.38,-4,52],
+ [29,1,-10.39,5.55,5,-8.87,-5,50],
  [33,5,-8,12,1,-5,0,49],
  [37.5,3,-6.9,16,.85,-3.93,0,40],
  [42,-3,-6,13,.3,-4.1,0,42],
@@ -43,9 +43,11 @@ function track(t){
   const d=b[0]-a[0],u=(t-a[0])/d
   return a.map((x,i)=>x+(b[i]-x)*u*u*(3-2*u)+d*u*(1-u)*((1-u)*(b[i]-p[i])/(b[0]-p[0])-u*(q[i]-x)/(q[0]-a[0])))
 }
-export function frame(t,aspect,{swell=1,light=.25,shoal=1,yaw=0,pitch=0,zoom=1}={}){
+export function frame(t,aspect,{swell=1,light=.25,shoal=1,yaw=0,pitch=0,zoom=1,tide=0,night=0,altitude,solar}={}){
   t=clamp(t,0,duration)
   let [,x,y,z,tx,ty,tz,fov]=track(t)
+  y-=tide*curve(-7,-10,y)
+  ty-=tide*curve(-7,-10,ty)
   const surface=water(x,z,t,swell)
   y+=surface*curve(-1,.4,y)*.68
   tx+=clamp((1.13-aspect)*1.6,0,1.22)*(1-curve(5,8,t))
@@ -62,12 +64,13 @@ export function frame(t,aspect,{swell=1,light=.25,shoal=1,yaw=0,pitch=0,zoom=1}=
   const boatX=-16.4+sin(.2*t)*1.6,boatZ=-18
   const boatH=water(boatX,boatZ,t,swell)
   const boatRoll=(water(boatX,boatZ+1,t,swell)-water(boatX,boatZ-1,t,swell))*.33
-  const sun=unit([-.31,.064+light*light*.71,-1])
+  const sun=solar===undefined?unit([-.31,.064+light*light*.71,-1]):[sin(solar)*cos(altitude),sin(altitude),-cos(solar)*cos(altitude)]
   return new Float32Array([
     x,y,z,t,...forward,lens,...right,aspect,...up,swell,...sun,light,
     depth,shoal,tail,curve(1.5,4.8,t),
     clamp((t-3.38)*1.82,-5,1.75),adultY,0,.064*cos(t*.9)+lift*(.47-.43*leap),
     -1.8+1.11*sin(t*.55),Math.min(-1.63,adultY-lift*8+1.99+sin(t*1.25)*.35),3.2+sin(t*.54),.14*cos(t*1.25),
-    boatX,boatH,boatZ,boatRoll
+    boatX,boatH,boatZ,boatRoll,
+    tide,night,0,0
   ])
 }

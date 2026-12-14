@@ -1,6 +1,7 @@
-import {chapters,frame,duration,clamp} from './voyage.mjs'
-import {renderer} from './renderer.mjs?v=2'
-import {build} from './coast.mjs'
+import {harbour} from './harbour.mjs?v=reef4'
+import {chapters,frame,duration,clamp} from './voyage.mjs?v=reef4'
+import {renderer} from './renderer.mjs?v=reef4'
+import {build} from './coast.mjs?v=reef4'
 
 const $=id=>document.getElementById(id),canvas=$('c')
 const params=new URLSearchParams(location.search)
@@ -48,12 +49,15 @@ $('reset').onclick=centre
 $('clock').oninput=e=>{playing=false;t=+e.target.value;dirty=true;update()}
 $('full').hidden=!document.fullscreenEnabled
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('scene').requestFullscreen()
+const coast=harbour({redraw,params,closeEditor(){if(!$('settings').hidden)panel(false)}})
 function panel(on){
+  if(on)coast.close()
   $('settings').hidden=!on;$('edit').setAttribute('aria-expanded',on)
   $(on?'close':'edit').focus()
 }
 $('edit').onclick=()=>panel(true);$('close').onclick=()=>panel(false)
-function settings(){
+function settings(e){
+  if(e?.target===$('light'))coast.unlink()
   state.swell=$('swell').value/100;state.light=$('light').value/100;state.shoal=+$('shoal').checked
   $('lightVal').textContent=state.light<.15?'Sunset':state.light<.47?'Golden hour':state.light<.8?'Morning':'Daylight'
   $('swellVal').textContent=state.swell.toFixed(2)+'×'
@@ -63,6 +67,7 @@ $('settings').oninput=settings;settings()
 $('share').onclick=async()=>{
   const url=new URL(location.href)
   url.search=new URLSearchParams({at:t.toFixed(2),...Object.fromEntries(Object.entries(state).map(([k,v])=>[k,v.toFixed(4)]))})
+  if(coast.timestamp())url.searchParams.set('coast',coast.timestamp())
   try{await navigator.clipboard.writeText(url.href);$('share').textContent='View copied'}
   catch{prompt('Copy this view',url.href)}
   setTimeout(()=>$('share').textContent='Copy this view',2200)
@@ -158,7 +163,7 @@ function tick(now){
   if(canvas.width!==Math.round(w*density)||canvas.height!==Math.round(h*density)){
     canvas.width=Math.round(w*density);canvas.height=Math.round(h*density)
   }
-  const view=frame(t,w/h,state)
+  const view=frame(t,w/h,{...state,...coast.scene()})
   try{engine.draw(view)}catch(error){console.error(error);fallback();return}
   if(!$('still').hidden)$('still').hidden=true
   listen(view[20]>0);update();dirty=false

@@ -53,3 +53,27 @@ aside output,p{color:#4b5858;font-size:14px}
  .kicker{font-size:9px}
 }
 @media(max-height:520px){#display{bottom:4px}.kicker,#title h2{display:none}#reset{position:absolute;bottom:112px}nav{padding-top:3px}header{padding-top:8px}main:before{background:linear-gradient(#05121167,transparent 25%,transparent 65%,#001619dc)}}
+#tides{font-size:14px;background:#0d232b9e;backdrop-filter:blur(12px)}
+#tides[aria-expanded=true],#tides:hover{background:#fbf8ef;color:#142927}
+#coast{z-index:4;width:min(392px,100% - 28px);box-shadow:0 12px 52px #06161466}
+#dismiss{float:right;font-size:22px;line-height:1}
+#coast .eyebrow,#ticks{font:11px/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em}
+#coast h2{padding:3px 0 14px}
+#clockSummary,#elevation{font-size:14px;color:#516661}
+#level{font-size:32px;font-weight:400;letter-spacing:-.04em}
+#curve{position:relative;margin:14px 0 5px;background:linear-gradient(transparent 49%,#61727526 50%,transparent 51%)}
+#curve svg{width:100%;color:#267c73;stroke-width:2.3}
+#marker{fill:#bc674b;stroke:#fff7ed}
+#curve input{position:absolute;inset:0;height:100%;opacity:0;cursor:ew-resize}
+#curve:focus-within{outline:2px solid #bc674b}
+#ticks,#turns,#coast-actions{display:flex;gap:7px;justify-content:space-between;align-items:stretch}
+#turns button,#coast-actions button{font-size:14px;padding:7px 12px;white-space:normal}
+#turns button{flex:1;border:1px solid #2848393d;color:#213d35;background:transparent;border-radius:12px}
+#coast-actions{margin:12px 0 16px}
+#linkCoast{flex:1}
+#linkCoast[aria-pressed=true]{background:#efd1b9}
+#coast button:hover{background:#d4e4dc;color:#1d3636}
+#coast p{font-size:13px;line-height:1.5}
+@media(max-width:890px){#tides{position:absolute;top:calc(68px + env(safe-area-inset-top));left:var(--space);padding-inline:14px;font-size:13px}}
+@media(max-width:400px){header a{font-size:21px}header button{font-size:13px;padding-inline:9px}h1{font-size:12px}}
+@media(max-height:485px){#tides{top:54px;min-height:36px}}

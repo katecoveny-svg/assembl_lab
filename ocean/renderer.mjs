@@ -1,4 +1,5 @@
-import {glVertex,glFragment,wgsl} from './light.mjs?v=2'
+import {lightField} from './flux.mjs?v=reef4'
+import {glVertex,glFragment,wgsl,waveFunction} from './light.mjs?v=reef4'
 
 async function gpu(canvas,g,onLost){
   const adapter=await navigator.gpu?.requestAdapter()
@@ -14,7 +15,8 @@ async function gpu(canvas,g,onLost){
     }
   }
   const format=navigator.gpu.getPreferredCanvasFormat()
-  const layout=device.createBindGroupLayout({entries:[{binding:0,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type:'uniform'}}]})
+  const layout=device.createBindGroupLayout({entries:[{binding:0,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type:'uniform'}},
+    {binding:1,visibility:GPUShaderStage.FRAGMENT,texture:{}},{binding:2,visibility:GPUShaderStage.FRAGMENT,sampler:{}}]})
   const pipelineLayout=device.createPipelineLayout({bindGroupLayouts:[layout]})
   const pipeline=transparent=>device.createRenderPipelineAsync({
     layout:pipelineLayout,
@@ -32,8 +34,9 @@ async function gpu(canvas,g,onLost){
   }
   const vertex=upload(g.vertices,GPUBufferUsage.VERTEX)
   const index=upload(g.indices,GPUBufferUsage.INDEX)
-  const uniforms=device.createBuffer({size:144,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
-  const bind=device.createBindGroup({layout,entries:[{binding:0,resource:{buffer:uniforms}}]})
+  const uniforms=device.createBuffer({size:160,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
+  const field=await lightField(device,uniforms,waveFunction)
+  const bind=device.createBindGroup({layout,entries:[{binding:0,resource:{buffer:uniforms}},{binding:1,resource:field.view},{binding:2,resource:field.sampler}]})
   const ctx=canvas.getContext('webgpu')
   ctx.configure({device,format,alphaMode:'opaque'})
   device.lost.then(onLost)
@@ -46,6 +49,7 @@ async function gpu(canvas,g,onLost){
     }
     device.queue.writeBuffer(uniforms,0,state)
     const cmd=device.createCommandEncoder()
+    if(state[20]>0)field.draw(cmd)
     const pass=cmd.beginRenderPass({colorAttachments:[{view:ctx.getCurrentTexture().createView(),loadOp:'clear',clearValue:[0,0,0,1],storeOp:'store'}],
       depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'discard'}})
     pass.setPipeline(solid);pass.setBindGroup(0,bind);pass.setVertexBuffer(0,vertex);pass.setIndexBuffer(index,'uint32')

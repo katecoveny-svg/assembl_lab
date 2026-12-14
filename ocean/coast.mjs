@@ -12,7 +12,7 @@ function sample(rows,t){
 export function build(small=false){
   let state=148
   const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)
-  let verts=new Float32Array((small?395000:640000)*12),indices=new Uint32Array((small?395000:640000)*6)
+  let verts=new Float32Array((small?520000:820000)*12),indices=new Uint32Array((small?520000:820000)*6)
   let count=0,end=0
   function point(p,n,c,kind,id,w){
     const k=count++*12
@@ -121,48 +121,128 @@ export function build(small=false){
     grid(24,90,(u,v,i,j)=>point(sail(u,v),[.34*(u-.5),.12,1],i===24?teak:j%11===0?[.85,.72,.57]:linen,4,1,v))
   }
   const boatEnd=end
-  // Basalt ledges and a sand channel, kept below the low camera path.
-  const bed=(x,z)=>-14.2+.48*cos(x*.61+z*.4)+.35*sin(z*1.4)+1.12*cos(x*.28-z*.34)+.25*cos(x*1.3+z)
-  grid(136,120,(u,v)=>{
-    const x=u*96-48,z=v*84-42
-    point([x,bed(x,z),z],unit([bed(x-.1,z)-bed(x+.1,z),.2,bed(x,z-.1)-bed(x,z+.1)]),[.72,.68,.51],5,0,0)
-  })
-  for(let j=0;j<(small?112:198);j++){
-    let x=(rand()-.5)*59,z=(rand()-.54)*44
-    if(z>1&&z<11&&abs(x)<6)continue
-    const r=.43+rand()*2.26
-    skin(5,13,18,(u,v)=>{
-      const a=(u-.5)*3.13,b=tau*v,k=r*(.88+.08*cos(4*b+u*9)+.048*sin(7*b-u*17))
-      return [x+k*cos(a)*cos(b),bed(x,z)+k*sin(a)*.74,z+k*cos(a)*sin(b)]
-    },[.24,.23,.18],1)
+  // Leave the whole dive path and the school a channel through the forest.
+  // The low camera looks along this bed, not through a clump at the lens.
+  const bed=(x,z)=>-14.35+.42*cos(x*.57+z*.25)+.22*sin(z*.8)+.56*cos(x*.36-z*.32)+.12*cos(x*1.32+z)
+  const corridor=(x,z)=>min(hypot(x+1.4,max(0,5-z,z-16))*.82,hypot(x-3,max(0,1-z,z-13)),hypot(x+5,z-9))
+  const rockCount=small?92:148
+  const outcrops=[]
+  const kelp=[]
+  for(let j=0;j<rockCount;j++){
+    const x=(rand()-.5)*42,z=(rand()-.47)*32
+    const edge=corridor(x,z)
+    const r=min(.51+rand()**2*2.8,edge*.46)
+    if(r<.27)continue
+    outcrops.push([x,z,r])
   }
-  for(let i=0;i<(small?390:665);i++){
-    const x=(rand()-.5)*42,z=(rand()-.54)*31
-    if((z>2&&z<9&&abs(x)<5.6)||(abs(x-4)<1.75&&z<1))continue
-    const h=1.3+rand()*3.64,root=bed(x,z)-.27
-    for(let b=0;b<7;b++){
-      const a=b*2.4+i,s=sin(a),c=cos(a),length=h*(.42+rand()*.69),w=.064+rand()*.116
-      grid(1,12,(u,v)=>{
-        const spread=(.4+length*.23)*v
-        const l=(u*2-1)*w*(.31+.7*sin(PI*v))*(1+.3*sin(v*29+i))*(1-v**5)
-        point([x+c*spread+s*l+.145*sin(v*8+i),root+length*v,z+s*spread-c*l+.17*sin(v*9+b)],unit([c+.6*sin(v*8),.24,s]),[.17+.28*v,.228+.227*v,.075],6,i,v*v)
+  // Small crowns grow at the two sides of the channel. Vary stipe length,
+  // fluting, blade width and frond count independently within each bed.
+  for(let i=0;i<(small?142:234);i++){
+    const x=rand()*32-16,z=rand()*27-13,d=corridor(x,z)
+    if(d<3.7||outcrops.some(([a,b,r])=>hypot(x-a,z-b)<r*.86))continue
+    const h=min(1.4+rand()**1.3*5.2,(d-2)*1.04)
+    kelp.push([x,z,h])
+  }
+  // Taller kelp at the western lip of the gully and behind the school.
+  for(const [cx,cz] of [[-3.6,-.45],[.4,-3.8],[5.95,3.85],[9,1.6],[9.4,-7.4],[-6.1,2.3]]){
+    for(let i=0;i<(small?4:8);i++){
+      const x=cx+rand()*2-1,z=cz+rand()*2-1
+      if(outcrops.some(([a,b,r])=>hypot(a-x,b-z)<r*.68))continue
+      kelp.push([x,z,3.25+rand()*3.53])
+    }
+  }
+  // Bake soft contact at the sand and the foot of the reef in vertex colour.
+  function shelter(x,z){
+    let a=1
+    for(const [cx,cz,r] of outcrops){
+      const dx=(cx-x)/r,dz=(cz-z)/r,d=dx*dx+dz*dz
+      if(d<5)a*=1-.85*exp(-d*.94)
+    }
+    for(const [cx,cz,h] of kelp){
+      const dx=cx-x,dz=cz-z,d=dx*dx+dz*dz
+      if(d<6)a*=1-.70*exp(-d*1.9/h)
+    }
+    return .13+.87*a
+  }
+  const floorRes=small?138:212
+  grid(floorRes,floorRes,(u,v)=>{
+    const x=32*(u*2-1)**3+17*(u*2-1),z=25*(v*2-1)**3+18*(v*2-1)
+    const a=shelter(x,z)
+    point([x,bed(x,z),z],unit([bed(x-.1,z)-bed(x+.1,z),.2,bed(x,z-.1)-bed(x,z+.1)]),[.86*a,.74*a,.54*a],5,0,0)
+  })
+  for(const [x,z,r] of outcrops){
+    const h=.54+rand()*.64,tilt=(rand()-.5)*.45
+    const crag=(u,v)=>{
+      const a=(u-.5)*PI,b=tau*v
+      const pow=t=>Math.sign(t)*abs(t)**.73
+      const X=pow(cos(a)*cos(b)),Z=pow(cos(a)*sin(b)),Y=pow(sin(a))
+      const k=r*(.92+.074*sin(6*X+2*Y+3*Z)+.05*cos(9*Z-6*Y)+.026*sin(11*X-13*Z))
+      return [x+k*(X+tilt*Y),bed(x,z)+k*(Y*h+tilt*X)-r*.19,z+k*Z*.82]
+    }
+    skin(5,small?10:16,small?14:22,crag,(u,v,p)=>{
+      const a=.36+.64*min(1,max(0,(p[1]-bed(x,z))/r*1.53))
+      return [.38*a,.297*a,.232*a]
+    },1,-1)
+    // Clumps of grazing urchins, only on exposed foreground ledges.
+    if(r<.72||abs(x)>11||abs(z)>11)continue
+    for(let j=0;j<3;j++){
+      const p=crag(.78+rand()*.19,rand()),size=.07+.079*rand()
+      ball(5,p,[size,size*.74,size],[.064,.072,.046],5,2)
+      for(let l=0;l<44;l++){
+        const a=l*2.39996,b=l/44,o=sqrt(1-b*b),dx=o*cos(a),dz=o*sin(a)
+        const e=[p[0]+dx*size*1.51,p[1]+b*size*1.31,p[2]+dz*size*1.51]
+        const c=[.22,.197,.095]
+        grid(1,1,(u,v)=>point([p[0]+(e[0]-p[0])*v+.008*dz*(2*u-1)*(1-v),p[1]+(e[1]-p[1])*v,p[2]+(e[2]-p[2])*v-.008*dx*(2*u-1)*(1-v)],[dx,b,dz],c,5,2,0))
+      }
+    }
+  }
+  for(let i=0;i<kelp.length;i++){
+    const [x,z,h]=kelp[i],root=bed(x,z)-.084
+    const reach=.47*h
+    const stalk=v=>[x+.19*v*sin(4*v+i),root+v*reach,z+.13*v*cos(5*v-i)]
+    const near=abs(x)<12&&z>-7
+    const segments=near?14:9
+    for(let j=0;j<5;j++){
+      const a=stalk(j/5),b=stalk((j+1)/5)
+      grid(1,5,(v,u)=>point([a[0]*(1-v)+b[0]*v+.025*cos(u*tau),a[1]*(1-v)+b[1]*v,a[2]*(1-v)+b[2]*v+.025*sin(u*tau)],[cos(u*tau),.01,sin(u*tau)],[.23,.118,.027],6,i,((j+v)*.094)**2))
+    }
+    const pigment=.72+rand()*.72
+    for(let b=0;b<(near?11:7);b++){
+      const a=b*2.4+i,leaf=h*(.26+rand()*.56),w=.081+rand()*.184,ph=rand()*tau
+      const start=.35+.65*b/(near?10:6),origin=stalk(start)
+      const ang=.17+rand()*.88+.6*(1-start)
+      function blade(u,v){
+        const rot=a+.77*sin(4*v+ph),l=2*u-1
+        const edge=w*l*(.31+.84*sin(PI*v))*(.87+.13*sin(29*v+i))*(1-v**7)
+        const crinkle=w*l*l*(.36+.32*sin(39*v+ph))
+        const spread=leaf*v*sin(ang+.45*v)+crinkle
+        return [origin[0]+spread*cos(a)+edge*sin(rot)+.122*v*cos(9*v+ph),
+          origin[1]+leaf*v*cos(ang+.46*v*v)+crinkle*.52,
+          origin[2]+spread*sin(a)-edge*cos(rot)+.136*v*sin(7*v+ph)]
+      }
+      grid(near?4:2,segments,(u,v)=>{
+        const n=unit(cross(sub(blade(u+.003,v),blade(u-.003,v)),sub(blade(u,v+.003),blade(u,v-.003))))
+        const m=pigment*(.29+.71*v)*(.86+.14*sin(37*v+i))*(1+.43*abs(2*u-1))
+        point(blade(u,v),n,[.89*m,.346*m,.043*m],6,i+u*.49,(start*.47+v*leaf/h)**2)
       })
     }
   }
   // A school of kahawai-like coastal fish. The tail beat is evaluated on the GPU.
   for(let i=0;i<(small?94:162);i++){
     const len=.56+.66*rand()
-    skin(7,9,8,(u,v)=>[len*(u-.5),len*sin(PI*u)*(.108+.046*u)*cos(tau*v),len*.076*sin(PI*u)*sin(tau*v)],(u,v)=>cos(tau*v)>.38?[.11,.21,.24]:[.78,.87,.85],i)
+    skin(7,14,12,(u,v)=>[len*(u-.5),len*sin(PI*u)*(.108+.046*u)*cos(tau*v),len*.076*sin(PI*u)*sin(tau*v)],(u,v)=>cos(tau*v)>.28?[.093,.179,.214]:cos(tau*v)>.1?[.57,.53,.19]:[.78,.87,.85],i)
     for(const s of [-1,1]){
       grid(1,1,(u,v)=>point([len*(-.443-.176*v+.04*u),len*s*(u*.048+v*(.155-.066*u)),0],[0,.15,1],[.39,.47,.34],7,i,v))
+      grid(3,4,(u,v)=>point([len*(.175-.22*v+.058*u),len*(-.015-.12*v),s*len*(.065+.128*v*(1-u))],[.09,.84,s*.5],[.29,.39,.39],7,i,v))
+      grid(2,4,(u,v)=>point([len*(.138-.135*v-.18*u*(1-v)),len*(.124+.099*v),s*.004],[.19,.14,s],[.129,.186,.193],7,i,v))
       ball(7,[len*.312,len*.019,s*.04*len],[.021,.021,.01],black,3,i)
     }
   }
   const reefEnd=end
   // Camera-facing droplets, entrained air and suspended plankton.
-  for(let i=0;i<(small?4400:8200);i++){
+  for(let i=0;i<(small?6100:12700);i++){
     const seed=[rand(),rand(),rand()]
-    grid(1,1,(u,v)=>point(seed,[2*u-1,2*v-1,0],white,8,i/(small?4400:8200),0))
+    grid(1,1,(u,v)=>point(seed,[2*u-1,2*v-1,0],white,8,i/(small?6100:12700),0))
   }
   if(count*12>verts.length||end>indices.length)throw Error('geometry capacity')
   return {vertices:verts.slice(0,count*12),indices:indices.slice(0,end),waterEnd,boatEnd,reefEnd}
