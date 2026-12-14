@@ -1,7 +1,7 @@
 import {species,anatomy} from './fish.mjs?v=1'
 import {fishVertex,fishFragment} from './skin.mjs?v=1'
 import {reef} from './reef-world.mjs?v=1'
-import {school,step,scatter} from './shoal.mjs?v=1'
+import {school,step,scatter} from './shoal.mjs?v=2'
 
 export function createReef(T,compact=false){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.018,48)
@@ -22,7 +22,7 @@ export function createReef(T,compact=false){
     scene.add(mesh)
   }
   reef(T,scene,shared,compact)
-  let time=0,selected=0,yaw=.061,pitch=.052,zoom=1,wide=false,pending=false
+  let time=0,selected=0,broadside=0,bearing=.061,yaw=.061,pitch=.052,zoom=1,wide=false,pending=false
   const focus=new T.Vector3(),target=new T.Vector3(),eye=new T.Vector3(),ray=new T.Raycaster()
   const pickable=members.map(m=>m.mesh)
   const stepSize=1/60
@@ -55,21 +55,29 @@ export function createReef(T,compact=false){
     const vert=wide?.14:.078
     if(wide)target.set(0,.014,-.39)
     else target.copy(a.mesh.position)
-    target.y-=radius*fov*vert
+    target.y=Math.max(-.54-shared.depthShift.value,target.y-radius*fov*vert)
     const k=snap?1:1-Math.exp(-8.8*dt)
+    const oldRange=camera.position.distanceTo(focus)
     focus.lerp(target,k)
-    const az=yaw+(wide?0:a.yaw),el=pitch+(wide?.07:0)
+    // Track the animal's position, leaving the reef stable as it turns.
+    // Interpolate around the focus, so turning the camera never flies it
+    // through the body to reach the opposite side.
+    const desired=yaw+(wide?0:broadside),el=pitch+(wide?.07:0)
+    const arc=Math.atan2(Math.sin(desired-bearing),Math.cos(desired-bearing))
+    bearing=snap?desired:bearing+arc*k
+    const az=bearing
     eye.set(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)).multiplyScalar(radius).add(target)
     eye.y=Math.max(-.59-shared.depthShift.value,eye.y)
-    camera.position.lerp(eye,k)
-    pending=camera.position.distanceToSquared(eye)>1e-8||target.distanceToSquared(focus)>1e-8
+    const range=eye.distanceTo(target)
+    camera.position.copy(eye).sub(target).setLength(oldRange+(range-oldRange)*k).add(focus)
+    camera.position.y=Math.max(-.59-shared.depthShift.value,camera.position.y)
+    pending=(!snap&&Math.abs(arc)>.0001)||camera.position.distanceToSquared(eye)>1e-8||target.distanceToSquared(focus)>1e-8
     shared.sightline.value.copy(focus)
     camera.lookAt(focus)
     camera.updateMatrixWorld()
     const separation=new T.Vector3(),line=focus.clone().sub(camera.position)
     for(const b of members){
-      // In close-up, fade out of contention any schoolmate between the eye
-      // and the selected specimen. Nothing can occlude a close inspection.
+      // Cull schoolmates that would obscure the selected specimen.
       b.mesh.visible=true
       if(!wide&&b.id!==selected){
         const off=separation.subVectors(b.mesh.position,camera.position)
@@ -101,7 +109,11 @@ export function createReef(T,compact=false){
     ray.setFromCamera(new T.Vector2(x/width*2-1,1-y/height*2),camera)
     scatter(members,ray.ray.origin.toArray(),ray.ray.direction.toArray())
   }
-  function reset(){yaw=.061;pitch=.052;zoom=1}
+  function reset(){
+    yaw=.061;pitch=.052;zoom=1
+    const heading=members[selected].yaw
+    broadside=wide?0:heading-Math.round(heading/Math.PI)*Math.PI
+  }
   function choose(id){
     if(id==null){wide=true;reset();return}
     selected=id;wide=false

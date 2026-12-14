@@ -15,7 +15,7 @@ if(film){
   el('still').src='snapper.svg'
   el('still').alt='A simulated tāmure above the Hauraki Gulf reef'
   try{
-    const {explore}=await import('./explore.mjs?v=1')
+    const {explore}=await import('./explore.mjs?v=2')
     const T=params.get('still')==='1'?null:await import('three').catch(()=>null)
     explore(T,params)
   }catch(error){

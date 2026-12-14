@@ -1,4 +1,4 @@
-import {createReef} from './reef-scene.mjs?v=1'
+import {createReef} from './reef-scene.mjs?v=2'
 import {species} from './fish.mjs?v=1'
 import {fieldTest} from './modes.mjs?v=1'
 import {harbour} from './harbour.mjs?v=fish1'

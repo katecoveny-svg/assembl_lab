@@ -80,3 +80,27 @@ test('Raycasts follow the visible fish across aspect ratios, paused zoom and tid
     }
   }
 })
+test('Following a turning schoolmate keeps the horizon steady and reset restores broadside',{skip:!T},()=>{
+  const rig=createReef(T,true)
+  const f=rig.members.find(m=>!m.guide&&m.type===1)
+  rig.choose(f.id);rig.advance(0);rig.look(1.7,0,true)
+  const forward=()=>rig.camera.getWorldDirection(new T.Vector3())
+  const initial=forward()
+  let maxTurn=0
+  for(let frame=0;frame<300;frame++){
+    const before=f.yaw
+    rig.advance(1/30);rig.look(1.7,1/30)
+    maxTurn=Math.max(maxTurn,Math.abs(f.yaw))
+    assert.ok(Math.abs(f.yaw-before)<.095)
+    assert.ok(initial.angleTo(forward())<.001)
+  }
+  assert.ok(maxTurn>.35)
+  rig.reset();rig.look(1.7,0,true)
+  assert.ok(Math.abs(Math.abs(forward().dot(new T.Vector3(Math.cos(f.yaw),0,-Math.sin(f.yaw))))-Math.sin(rig.yaw)*Math.cos(rig.pitch))<.001)
+  rig.orbit(Math.PI,0)
+  for(let frame=0;frame<90;frame++){
+    rig.look(1.7,1/30)
+    assert.ok(rig.camera.position.distanceTo(f.mesh.position)>f.size*.6)
+  }
+  assert.equal(rig.moving,false)
+})

@@ -69,7 +69,7 @@ export function step(all,dt,t,current=1){
     const turn=a.yaw+Math.atan2(sin(delta),cos(delta))*min(1,hypot(v[2],forward)*9)
     const ease=1-exp(-4.7*dt),pulse=.5+.5*sin(t*1.77+a.id*.52)
     a.turn+=(clamp((turn-a.yaw)*3.4,-1,1)-a.turn)*ease
-    a.yaw+=(turn-a.yaw)*ease
+    a.yaw+=clamp((turn-a.yaw)*ease,-dt*2.75,dt*2.75)
     a.pitch+=(Math.atan2(-v[1],speed)-a.pitch)*ease
     a.bank+=(a.turn*.31-a.bank)*ease
     a.amplitude+=(clamp(.28+.35*current+.31*pulse+.8*hypot(...v),.35,1.49)-a.amplitude)*ease
