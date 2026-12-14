@@ -191,7 +191,7 @@ export function homePage(data) {
   const ocean = find('ocean');
   const reef = ocean?.also?.find(a=>a.label==='Blue maomao')?.url || ocean?.url || open.url;
   const picks = [
-    ['coastal-showroom', 'Spaces', 'Change a finish, check delivery and take away a shortlist.'],
+    ['coastal-showroom', 'Spaces', 'Compare two schemes in Coastal House and take away a selections schedule.'],
     ['pool', 'Design', 'Compare pool linings in different light.'],
     ['garden', 'Design', 'Lay out native planting on a garden plan.', '/nz-planting-studio/garden-pool/?view=plan'],
     ['house', 'Spaces', 'Step into the tent house and choose a time of day.', '/architecture/house/?house=tent&view=living'],
@@ -222,7 +222,7 @@ export function homePage(data) {
 </header>
 <main id="main">
   <nav class="studios" aria-label="Open a studio">
-    ${coast?`<a href="${esc(coast)}">Coastal House ${arrow}</a>`:''}
+    ${coast?`<a href="${esc(coast)}">Specification Studio ${arrow}</a>`:''}
     <a href="#studios">Explore studios ↓</a>
     <a href="/showrooms/studies/?scene=seasons">Time studies ${arrow}</a>
     <a href="${esc(summer)}">Kiwi Summer ${arrow}</a>
@@ -269,7 +269,7 @@ export function homePage(data) {
   </div>
   <nav class="moments" aria-label="Open a scene">
     <span class="lib-label">Go straight to</span>
-        ${find('coastal-showroom')?`<a href="${esc(coast)}?mode=delivery">Will the sofa fit? ${arrow}</a>`:''}
+        ${find('coastal-showroom')?`<a href="${esc(coast)}">Material Atelier ${arrow}</a>`:''}
     <a href="/showrooms/studies/?scene=build">Check a delivery opening ${arrow}</a>
     <a href="/architecture/yacht/?view=helm&amp;time=sunset">Fit out a helm ${arrow}</a>
     <a href="${esc(summer)}&amp;view=kitchen">Outdoor kitchen ${arrow}</a>

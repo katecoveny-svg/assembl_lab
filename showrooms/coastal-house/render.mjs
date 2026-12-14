@@ -16,7 +16,7 @@ const cameras=[
   [[.868,1.215,-.23],[2.515,.755,-2.46],57]
 ]
 const vec=(...a)=>new T.Vector3(...a),yAxis=vec(0,1,0),radians=Math.PI/180
-export async function createRoom({canvas,get,onFrame,onError}){
+export async function createRoom({canvas,get,onFrame,onError,atelier}){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false})
   renderer.outputColorSpace=T.SRGBColorSpace
   renderer.toneMapping=T.ACESFilmicToneMapping
@@ -25,7 +25,7 @@ export async function createRoom({canvas,get,onFrame,onError}){
   let raf=0,disposed=false,n=0,first=true,pixelCap=Math.min(1.65,devicePixelRatio||1)
   const camera=new T.PerspectiveCamera(50,1,.032,685)
   const pickRay=new T.Raycaster()
-  const room=buildRoom(request)
+  const room=buildRoom(request,atelier)
   let route,azimuth=39,elevation=42,repaint=false,recording=false
   function orbit(x,y){azimuth=clamp(azimuth+x,-65,112);elevation=clamp(elevation+y,21,83);request()}
   function centre(){azimuth=39;elevation=42;request()}
@@ -33,6 +33,7 @@ export async function createRoom({canvas,get,onFrame,onError}){
     if(!raf&&!disposed&&!recording)raf=requestAnimationFrame(render)
   }
   function position(s,aspect){
+    if(atelier&&s.atelier)return atelier.position(camera,s,aspect)
     const [start,target,fov]=cameras[s.view]
     const aim=vec(...target)
     const offset=vec(...start).sub(aim)
@@ -55,7 +56,7 @@ export async function createRoom({canvas,get,onFrame,onError}){
     camera.updateProjectionMatrix()
   }
   function locate(){
-    return points.map(xyz=>{
+    return (atelier?.points??points).map(xyz=>{
       const p=vec(...xyz).project(camera)
       return [(p.x+1)*.5,(1-p.y)*.5,p.z<1&&p.z>-1]
     })
@@ -68,7 +69,8 @@ export async function createRoom({canvas,get,onFrame,onError}){
     try{
       const w=canvas.clientWidth,h=canvas.clientHeight
       if(w<4||h<4)return
-      const ratio=Math.min(pixelCap,Math.sqrt((s.mode?1160000:2240000)/(w*h)))
+      const pixels=s.moving?(w<710?235000:625000):s.mode?1160000:2240000
+      const ratio=Math.min(pixelCap,Math.sqrt(pixels/(w*h)))
       const rw=Math.round(w*ratio),rh=Math.round(h*ratio)
       if(canvas.width!==rw||canvas.height!==rh)renderer.setSize(rw,rh,false)
       if(s.mode){
@@ -96,6 +98,7 @@ export async function createRoom({canvas,get,onFrame,onError}){
   function pick(x,y){
     const r=canvas.getBoundingClientRect()
     pickRay.setFromCamera({x:(x-r.x)/r.width*2-1,y:1-(y-r.y)/r.height*2},camera)
+    if(atelier)return atelier.pick(pickRay)
     const objects=Object.values(room.pieces).filter(g=>g.visible&&g.userData.index>=0)
     for(const {object} of pickRay.intersectObjects(objects,true)){
       if(object.material.transparent)continue
@@ -150,11 +153,11 @@ export async function createRoom({canvas,get,onFrame,onError}){
     }
     return {draw,end}
   }
-  async function matched(states,signal){
+  async function matched(states,signal,layout=1.5,edge=1200){
     await room.prepare(states,signal)
     const exposure=states[0].light===states[1].light?[1.08,1.22,1.05][states[0].light]:1.12
     try{
-      return states.map(s=>capture(1200,1.5,s,exposure))
+      return states.map(s=>capture(edge,layout,s,exposure))
     }finally{
       room.update(get())
       repaint=true;request()

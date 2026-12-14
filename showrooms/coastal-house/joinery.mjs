@@ -7,14 +7,17 @@ import {bentwoodStool} from '../../architecture/house/src/bentwood.mjs'
 import {hearth} from '../../architecture/house/src/hearth.mjs'
 import {eased} from '../../architecture/house/src/tailoring.mjs'
 
-export function joinery({root,add,box,rod,room,palette}){
-  const {veneer,slab,pitch,stonePitch}=palette
+export function joinery({root,add,box,rod,room,palette,atelier}){
+  const {pitch,stonePitch}=palette
+  const veneer=atelier?.fronts??palette.veneer
+  let slab=atelier?.worktop??palette.slab
   const mat=(color,roughness=.61,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness})
   const smoke=mat(0x423129,.44,.35),bronze=mat(0xcfac75,.32,.48)
   const lining=mat(0x191616),enamel=mat(0x252125,.23,.31),porcelain=mat(0xf4e4c9)
   const led=mat(0xffe8c5);led.emissive.setHex(0xffd19a)
   const seatFabric=room.fabric.clone();seatFabric.color.set(0xbaa990)
   const timber=veneer.clone()
+  if(atelier)timber.userData.shadow=.9
   timber.color.multiplyScalar(.9)
   let variant=0
   function panel(x,y,z,w,h,d,m,r=.004){
@@ -74,21 +77,28 @@ export function joinery({root,add,box,rod,room,palette}){
   const w=2.797
   panel(x,.047,z-.153,w-.154,.094,.692,smoke)
   panel(x,.456,z-.147,w-.092,.724,.726,timber)
-  for(let i=0;i<43;i++)box(x-1.312+.0625*i,.459,z+.231,.037,.732,.052,veneer)
+  for(let i=0;i<43;i++){
+    const slat=box(x-1.312+.0625*i,.459,z+.231,.037,.732,.052,veneer)
+    if(atelier)atelier.slat(slat,i)
+  }
   for(const i of [-1,1])panel(x+i*(w/2-.032),.43,z,.056,.86,1.055,slab,.006)
   const start=root.children.length
   room.island(x,.935,z,w,1.067,-.242,-.089,.484,.353)
+  atelier?.mixers(start,x,z)
   // Cut the return surface from the same travertine as the rear worktop.
   const counter=root.children[start],uv=counter.geometry.attributes.uv
   counter.material=slab
   for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/stonePitch,uv.getY(i)/stonePitch)
   room.shade(x,.001,z,w*1.47,1.77,.62)
   room.bowl(x+.922,.938,z+.084)
-  for(let i=-1;i<=1;i++)bentwoodStool({root,room,add,rod,smoke,bronze,veneer,pitch,seatFabric},
+  for(let i=-1;i<=1;i++)bentwoodStool({root,room,add,rod,smoke,bronze,veneer:palette.veneer,pitch,seatFabric},
     x+i*.795,z+.679+(i===0?.078:0),i===0?.073:i*.17)
+  const lamps=root.children.length
   for(const i of [-1,1])rod([x+i*.777,2.954,z],[x+i*.777,2.033,z],.006,smoke)
   panel(x,2.008,z,2.064,.068,.064,bronze,.009)
   panel(x,1.975,z,2.034,.011,.045,led,.003)
+  atelier?.pendants(lamps,x,z)
+  slab=palette.slab
   // The worktop sits well back from the glazing,
   // so use a short task light over it instead of raising general exposure.
   const task=new T.PointLight(0xffcf94,1.8,3.86,1.82)

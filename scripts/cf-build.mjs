@@ -32,7 +32,7 @@ const tooBig = [];
 const reviewAgency = process.env.CF_PAGES_BRANCH === 'flagship/lab-dec14'
   ? 'https://flagship-agency-dec14-assembl-home-site.assembl-studio.workers.dev' : null;
 const returnFiles = new Set(['showrooms/coastal-house/index.html', 'showrooms/coastal-house/app.mjs',
-  'showrooms/studies/index.html', 'showrooms/shared/journeys.mjs']);
+  'showrooms/studies/index.html', 'showrooms/shared/journeys.mjs', 'showrooms/coastal-house/specification/index.html']);
 for (const f of tracked) {
   if (ignored.has(f) || FIXED.some((re) => re.test(f))) continue;
   let st;

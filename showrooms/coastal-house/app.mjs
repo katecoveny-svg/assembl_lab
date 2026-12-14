@@ -2,6 +2,7 @@ import {sceneStore,playhead,clamp,download,copyLink} from '../shared/decision.mj
 import {coastal,products,rooms,lights,views,describe,selection,brief,schedule,fit,fitText,limit,pose,sizeText} from '../shared/coastal.mjs'
 import {plan} from './fit.mjs'
 import {timingReport,campaignBrief} from './trial.mjs'
+import {fromFurniture,pack,studioPath} from '../shared/specification.mjs'
 
 const $=id=>document.getElementById(id)
 const all=sel=>[...document.querySelectorAll(sel)]
@@ -18,6 +19,7 @@ const desktopPrint=()=>matchMedia('(pointer:fine) and (min-width:1080px) and (mi
   &&(!navigator.deviceMemory||navigator.deviceMemory>=4)
 let pairTask=null
 let pairPending=store.source==='shared'?new URLSearchParams(location.hash.slice(1)).get('compare'):null
+let atelierToken=store.source==='shared'?new URLSearchParams(location.hash.slice(1)).get('atelier'):null
 const qty=products.map(()=>1),undo=[]
 const zero={pan:0,tilt:0,zoom:100}
 let s=store.value,room,frameReady=false,attempted=false,showPins=false,timer,lastPoster=-1,pressedView=false
@@ -254,6 +256,10 @@ const clock=playhead({get:()=>s.progress,set:p=>{
 function pause(){clock.pause();if(s.mode)draw(true)}
 function update(){
   const mode=s.mode===1
+  const {state:spec,omitted}=fromFurniture(s,atelierToken)
+  $('atelierBack').href=studioPath+'#spec='+pack(spec,{hideRates:true})
+  text('routeNote','Use these finishes and the shortlist in scheme '+(spec.side?'B':'A')+'. The schedule allows one of each piece. Quantities and the access check stay here.'+
+    (omitted.length?' Outside this palette, so the scheme keeps its original finish for '+omitted.join(', ')+'.':''))
   if(mode){sampleRevision++;sampleKey='';visible('sample',false)}
   for(const id of ['draft','timeline','deliveryPanel'])visible(id,mode)
   for(const id of ['art','controls','style'])visible(id,!mode)
@@ -364,7 +370,7 @@ tap('card',async()=>{
     }
     const f=fit(state),n=selection(state).reduce((a,x)=>a+x.qty,0)
     await card({
-      title:state.mode?'Room Fit & Delivery':'Coastal House',
+      title:state.mode?'Coastal House · Furniture access':'Coastal House',
       section:state.mode?'TIME STUDIES   01 / 05':'LIVING ROOM   /   EXAMPLE',
       subtitle:state.mode?p.name+' · '+f.reason:flat&&!sample?'Reference room · '+lights[state.light]+' light':p.name+' · '+finish+' · '+lights[state.light]+' light',
       filename:state.mode?'room-fit':'coastal-house',image,url,bg:'#f5f0ea',
@@ -774,6 +780,7 @@ window.addEventListener('hashchange',()=>{
   const next=coastal.unpack(token)
   if(next){
     const requested=new URLSearchParams(location.hash.slice(1)).get('compare')
+    atelierToken=new URLSearchParams(location.hash.slice(1)).get('atelier')
     pause();close();change(next);expand(false)
     if(requested&&!s.mode){
       if(frameReady)openPair(requested)

@@ -133,7 +133,7 @@ function reed({part,add,rod,kit}){
   return shade
 }
 
-export function buildRoom(invalidate){
+export function buildRoom(invalidate,atelier){
   const scene=new T.Scene()
   scene.background=new T.Color(0x98afb8)
   const shell=new T.Group(),pieces={},bounds=[],colour=[],stones=[]
@@ -160,12 +160,15 @@ export function buildRoom(invalidate){
   }
   const palette=surfaces(study,invalidate)
   const oak=palette.veneer
-  const kit=interior(study,{invalidate,add,box,rod,finish,oak,part})
+  const plan={...study}
+  const kit=interior(plan,{invalidate,add,box,rod,finish,oak,part})
   kit.floor(14,8,palette)
+  atelier?.begin({shell,plan,palette,add,box,rod,kit,invalidate})
   architecture({add,box,rod,kit,oak})
-  const lighting=joinery({root:shell,add,box,rod,room:kit,palette})
+  const lighting=joinery({root:shell,add,box,rod,room:kit,palette,atelier})
   const shade=reed({part,add,rod,kit})
   kit.lounge(2.66,-2.65,3.3,2.5,-1.37,1.22)
+  atelier?.gallery()
   // Two of the four sofa glides sit outside the rectangular pile when
   // angled. Extend those feet all the way to the oak, including on a close-up.
   const pads=new T.Group(),glide=finish(0x342724)
@@ -206,6 +209,7 @@ export function buildRoom(invalidate){
   }
   // Static shell, not including any independent product or shadow.
   batch(shell)
+  atelier?.bind(scene)
   const {setSky,tide}=coast(scene)
   const sky=new T.HemisphereLight(0xf4f8ff,0xeac69c,1.24)
   const soft=new T.DirectionalLight(0xffeddb,.54)
@@ -230,7 +234,7 @@ export function buildRoom(invalidate){
   // filming, wait for the actual selected maps so a one-pixel placeholder
   // cannot be mistaken for a different finish halfway through.
   async function prepare(states,signal,strict=false){
-    const materials=[palette.veneer,...states.map(s=>stone(s.f3).slab)]
+    const materials=[palette.veneer,...states.map(s=>stone(s.f3).slab),...(atelier?.prepare(states)??[])]
     const maps=materials.flatMap(m=>[m.map,m.normalMap,m.roughnessMap]).filter(Boolean)
     const deadline=performance.now()+15000
     while(maps.some(t=>!(t.image?.width>1))){
@@ -246,7 +250,8 @@ export function buildRoom(invalidate){
   }
   let currentLight=-1,currentRug
   function update(s){
-    const changes=s.light!==currentLight||s.rug!==currentRug
+    const fittings=atelier?.apply(s)
+    const changes=s.light!==currentLight||s.rug!==currentRug||!!fittings
     for(const {idx,m,original,ratio} of colour){
       const f=s['f'+idx]
       if(f===0)m.color.copy(original)

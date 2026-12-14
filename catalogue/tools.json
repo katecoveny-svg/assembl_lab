@@ -53,14 +53,14 @@
  "tools": [
   {
    "slug": "coastal-showroom",
-   "title": "Coastal House",
-   "promise": "Compare six pieces in three lights. Check a doorway and share a shortlist.",
+   "title": "Assembl Specification Studio",
+   "promise": "Walk through Coastal House, compare two schemes and export a priced selections schedule.",
    "group": "architecture",
-   "url": "/showrooms/coastal-house/",
+   "url": "/showrooms/coastal-house/specification/",
    "also": [
     {
-     "label": "Room Fit & Delivery",
-     "url": "/showrooms/coastal-house/?mode=delivery"
+     "label": "Furniture study",
+     "url": "/showrooms/coastal-house/"
     },
     {
      "label": "Coastal kitchen",
@@ -68,10 +68,10 @@
     }
    ],
    "label": "illustrative",
-   "keywords": ["furniture", "showroom", "fabric", "supplier", "fit", "daylight", "sofa", "campaign", "brief"],
-   "poster": "/showrooms/coastal-house/day.webp",
+   "keywords": ["Coastal House", "Material Atelier", "architecture", "paint", "interiors", "showroom", "furniture", "finish", "shortlist", "NZD", "lighting", "walkthrough", "GLB"],
+   "poster": "/showrooms/coastal-house/specification/a-0-0.webp",
    "poster_w": 1440,
-   "poster_h": 976,
+   "poster_h": 900,
    "alt": "A low wool sofa and timber chair facing the islands in the Coastal House example"
   },
   {
