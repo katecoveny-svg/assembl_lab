@@ -42,25 +42,26 @@ export function terraceLight(s,summer,{renderer,scene,sky,sun,ambient}){
   if(panorama){
     scene.environment=panorama
     scene.environmentRotation.y=-.98
-    scene.environmentIntensity=day?1.47:gold?1.08:.44
+    scene.environmentIntensity=day?1.31:gold?.89:.44
   }
   renderer.toneMapping=T.ACESFilmicToneMapping
   renderer.toneMappingExposure=day?.93:gold?.99:1.07
   ambient.color.set(day?0xdfeafa:gold?0xc1d3ee:0x8798c7)
   ambient.groundColor.set(day?0xc7b19a:gold?0xd5a37c:0x7b5e58)
   ambient.intensity=day?.67:gold?.58:.43
-  sun.position.set(day?7.1:9.7,day?9.8:4.1,day?5.2:6.8)
+  sun.position.set(day?7.1:5.6,day?9.8:3.45,day?5.2:9.4)
   sun.intensity=day?3.45:gold?3.2:.09
   sun.color.set(day?0xfff5e3:gold?0xffce93:0xb8cdfd)
   sun.shadow.radius=day?2.1:2.85
   sun.shadow.normalBias=.003
-  scene.fog.density=.024
-  scene.fog.color.set(day?0xb7c2c4:gold?0xb3a895:0x3a424f)
+  // Keep the foreground clear. Passing showers add their own extinction.
+  scene.fog.density=day?.0068:gold?.0084:.011
+  scene.fog.color.set(day?0xb4c9d2:gold?0xabb6ba:0x3a424f)
   const grade=sky.material.onBeforeCompile
   sky.material.onBeforeCompile=shader=>{
     grade(shader)
     shader.fragmentShader=shader.fragmentShader.replace('#include <colorspace_fragment>',
-      'gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722))),.19);\n#include <colorspace_fragment>')
+      'gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722))),.065);\n#include <colorspace_fragment>')
   }
 }
 
