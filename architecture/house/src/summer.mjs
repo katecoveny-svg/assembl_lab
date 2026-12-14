@@ -1,7 +1,7 @@
-import {kitchenBay} from './kitchen-bay.mjs?v=tailor1'
+import {kitchenBay} from './kitchen-bay.mjs?v=terrace12'
 import {summerFood} from './summer-food.mjs'
 import * as T from 'three'
-import {brushedMetal,easedSlab,oiledTeak,outdoorDining,foldedLinen} from './summer-furnishings.mjs?v=summer03'
+import {brushedMetal,easedSlab,oiledTeak,outdoorDining,foldedLinen} from './summer-furnishings.mjs?v=terrace12'
 
 export const summerEvenings=['Late afternoon','Dusk']
 export const louvreOptions=['Open','Half shade','Closed']
@@ -181,7 +181,7 @@ export function summerTerrace(s,{root,room,finishes,add,box,rod,finish}){
     }
     blades.push(blade)
   }
-  outdoorDining(s,{root,add,rod,tableX:canopy,tableZ:s.deck*.60})
+  outdoorDining(s,{root,room,add,rod,tableX:canopy,tableZ:s.deck*.60})
   if(s.time==='Dusk'){
     const lamp=new T.MeshStandardMaterial({color:0xffd8a4,emissive:0xffa853,emissiveIntensity:2.8})
     box(canopy,cy-.086,low+.022,span-.19,.014,.026,lamp)

@@ -25,13 +25,14 @@ export function summerPool(s,state,kit,boards){
   for(let i=-2;i<=2;i++)box(i*.69,-.37,s.deck+1.302,.674,.109,.603,limestone)
   // Keep the sight line across the shallow shelf open. Tall seed heads
   // catch low sun behind it, with smaller flowering stems in front.
-  poolBorder(root,x,z,s.bed!=='Clear')
-  const wind=s.bed==='Clear'?()=>{}:flowers(root,x-3.78,z-.86)
+  const bend={value:0},clock={value:0}
+  poolBorder(root,x,z,s.bed!=='Clear',bend,clock)
+  const wind=s.bed==='Clear'?()=>{}:flowers(root,x-3.78,z-.86,bend,clock)
   const weather=passingShower(s,state,kit,boards,pool.material)
   return time=>{weather(time);wind(time,s.wind,state.rain)}
 }
 
-function flowers(root,x,z){
+function flowers(root,x,z,bend,time){
   const rand=random(1597),v=(...a)=>new T.Vector3(...a)
   const data=[],col=[],flex=[],ids=[]
   function point(p,c,h){
@@ -39,32 +40,35 @@ function flowers(root,x,z){
     data.push(...p.toArray());col.push(...c.toArray());flex.push(h)
     return i
   }
-  const dark=new T.Color(0x47612e),lime=new T.Color(0x8c9b42),stem=new T.Color(0x685238)
+  const dark=new T.Color(0x415333),lime=new T.Color(0x808850),stem=new T.Color(0x685238)
   function ribbon(start,end,bow,across,width,c,rootY,blade=false){
-    const n=blade?10:4
+    const n=blade?14:4
     for(let j=0;j<=n;j++){
       const t=j/n,centre=start.clone().lerp(end,t).addScaledVector(bow,t*(1-t)*4)
-      const w=width*(blade?Math.pow(1-t,.61):1-.46*t)
+      const w=width*(blade?.012+.988*(1-t**2.54):1-.46*t)
+      const roll=blade?.63*Math.sin(3.87*t+start.x+end.z):0
+      const span=across.clone().applyAxisAngle(end.clone().sub(start).normalize(),roll)
       const edge=c.clone().multiplyScalar(.54+.64*t)
       const h=Math.max(0,centre.y-rootY)**1.8
-      const i=point(centre.clone().addScaledVector(across,-w),edge,h)
+      const i=point(centre.clone().addScaledVector(span,-w),edge,h)
       point(centre.clone().addScaledVector(v(0,1,0),w*.42),edge.clone().multiplyScalar(1.21),h)
-      point(centre.clone().addScaledVector(across,w),edge,h)
+      point(centre.clone().addScaledVector(span,w),edge,h)
       if(j)ids.push(i-3,i,i-2,i-2,i,i+1,i-2,i+1,i-1,i-1,i+1,i+2)
     }
   }
   for(let i=0;i<38;i++){
     const a=rand()*6.283
     const origin=i<9?v(x-rand()*.72,-.386,z+rand()*2.88-.44):v(-4.87+rand()*10.7,-.386,z+2.99+rand()*1.34)
-    for(let j=0;j<28;j++){
+    const low=i>=9&&origin.x>-5.8&&origin.x<5.4
+    for(let j=0;j<33;j++){
       const angle=a+j*2.4,out=v(Math.cos(angle),0,Math.sin(angle))
       const high=rand(),tip=origin.clone().addScaledVector(out,(.25+.43*(1-high))*(i<9?.6:.96))
-      tip.y+=.09+.83*high
-      ribbon(origin,tip,v(0,.13+.14*rand(),0),v(-out.z,.13,out.x),.012+.023*rand(),dark.clone().lerp(lime,rand()),origin.y,true)
+      tip.y+=.09+(low?.48:.83)*high
+      ribbon(origin,tip,v(0,.13+.14*rand(),0),v(-out.z,.13,out.x),.007+.014*rand(),dark.clone().lerp(lime,rand()),origin.y,true)
     }
-    if(i%3===0)continue
+    if(i%3===0||low&&i%2===0)continue
     for(let j=0;j<4;j++){
-      const top=origin.clone().add(v(rand()*.36-.18,.66+rand()*.58,rand()*.44-.22))
+      const top=origin.clone().add(v(rand()*.36-.18,(low?.44:.66)+rand()*(low?.32:.58),rand()*.44-.22))
       ribbon(origin,top,v(.043,0,0),v(.9,0,.34),.005,stem,origin.y)
       const red=new T.Color().setHSL(.007+.033*rand(),.76,.41+rand()*.13)
       for(let k=0;k<54;k++){
@@ -79,29 +83,9 @@ function flowers(root,x,z){
       }
     }
   }
-  // Low grass skirt between the formal pool edge and the outer trees.
-  // Keep stems low around the inspection camera, on dry land only.
-  for(let i=0;i<620;i++){
-    const rear=i<245,sign=i%2?1:-1
-    const centre=rear?v(rand()*18-9,-.386,z+4.1+rand()*5.8):
-      v(.65+sign*(4.43+rand()*4.38),-.386,z+rand()*5.75-.74)
-    const height=.22+rand()*.54+.12*Math.cos(centre.x*3.7)
-    const tawny=new T.Color(0xe2bd75)
-    const shade=dark.clone().lerp(tawny,.13+.5*rand())
-    for(let j=0;j<14;j++){
-      const a=j*2.4+rand(),r=.14+.35*rand()
-      const out=v(Math.cos(a),0,Math.sin(a))
-      const tip=centre.clone().addScaledVector(out,r)
-      tip.y+=height*(.65+.57*rand())
-      const edge=v(-out.z,.11,out.x)
-      ribbon(centre,tip,v(0,.083,0),edge,.008+.018*rand(),shade,centre.y)
-      if(j===0)ribbon(tip,tip.clone().addScaledVector(out,.086).add(v(0,.12,0)),v(0,.02,0),edge,.012,tawny,centre.y)
-    }
-  }
   const g=new T.BufferGeometry()
   for(const [name,array,n] of [['position',data,3],['color',col,3],['flex',flex,1]])g.setAttribute(name,new T.Float32BufferAttribute(array,n))
   g.setIndex(ids);g.computeVertexNormals()
-  const bend={value:0},time={value:0}
   const mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.68})
   mat.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,{bend,botanyTime:time})
@@ -125,7 +109,7 @@ function flowers(root,x,z){
 
 // The timber landing meets a band of washed shingle. Place individual
 // stones at the lip, grading to a dense, broken carpet of foliage further out.
-function poolBorder(root,x,z,planted){
+function poolBorder(root,x,z,planted,bend,time){
   const rand=random(188)
   const pose=new T.Object3D(),tint=new T.Color()
   const pebble=new T.IcosahedronGeometry(1,0)
@@ -156,44 +140,131 @@ function poolBorder(root,x,z,planted){
   root.add(stones)
   if(!planted)return
 
-  // A single instanced patch. A dark root and sunlit tips give depth even
-  // at the limits of the directional shadow map.
-  const pos=[],col=[],idx=[]
-  for(let b=0;b<68;b++){
-    const a=b*2.4,r=Math.sqrt(rand()),h=(1.08-.75*r)*(.42+.58*rand())
-    const c=Math.cos(a),s=Math.sin(a),w=.025+rand()*.043
-    const start=pos.length/3
-    for(let j=0;j<=3;j++){
-      const t=j/3,d=r*(.67+.32*t*t),width=w*(1-t**3)
-      for(const side of [-1,1]){
-        pos.push(d*c-side*width*s,h*(t+.28*Math.sin(t*3.14)),d*s+side*width*c)
-        const light=(.12+.87*t)*(.67+.33*rand())
-        col.push(light,light,light*.84)
+  const mat=duneMaterial(bend,time)
+  for(const layer of ['sedge','straw','low']){
+    const low=layer==='low',tall=layer==='straw'
+    const count=low?420:tall?242:537
+    const cover=new T.InstancedMesh(tussock(tall,low),mat,count)
+    const palette=tall?[0xb29464,0x8b754d,0x94905d,0xbda77b]:[0x6f7647,0x63663b,0x525c3c,0x465432,0x677247]
+    for(let i=0;i<count;i++){
+      const rear=i<count*.6,side=i%2?1:-1
+      const row=i<count*.74?rand()**1.69:rand()
+      const t=rand()*2-1
+      const dx=low?t*7:rear?t*10:side*(4.26+row*5+.19*Math.sin(t*9))
+      const dz=low?2.71+row*5.44:rear?2.88+row*8+.21*Math.sin(t*13):1.7+t*4.12
+      const w=low?.23+.37*rand():.43+row*.47+.28*rand()
+      const approach=x+dx>-5.8&&x+dx<5.4&&dz>.44&&dz<6.44
+      const h=(.39+.39*rand()+row*.47)*(.93+.19*Math.sin(dx*2.1+dz))*(tall?1.34:1.)
+      pose.position.set(x+dx,-.396,z+dz)
+      pose.rotation.set(0,rand()*6.28,0)
+      pose.scale.set(w,low?.11+.19*rand():approach?Math.min(h,tall?.58:.49):h,w*.93)
+      pose.updateMatrix()
+      cover.setMatrixAt(i,pose.matrix)
+      cover.setColorAt(i,tint.set(palette[Math.floor(rand()*palette.length)]))
+    }
+    cover.receiveShadow=true
+    root.add(cover)
+  }
+}
+
+// The fine Carex skirt and the taller seed heads use separate patch
+// geometry. Each blade follows a constant-length arc with its own roll.
+function tussock(tall,low){
+  const rand=random(tall?1937:4119)
+  const pos=[],col=[],veins=[],idx=[]
+  const {sin,cos,PI}=Math
+  const count=low?24:tall?29:53
+  const steps=low?5:tall?9:7
+  for(let j=0;j<count;j++){
+    const maturity=Math.sqrt(rand()),a=j*2.39996+.51*rand()
+    const ca=cos(a),sa=sin(a)
+    const radius=.18*maturity
+    const initial=.06+maturity*.45,arch=.12+maturity*(tall?1.61:2.48)+.21*rand()
+    const length=(tall?1.14:.96)*(.69+.47*rand())*(1-.22*maturity)
+    const half=(tall?.0032:.0046)+rand()*(tall?.0042:.0068)
+    const twist=(rand()-.5)*2.3,spread=(rand()-.5)*.53
+    const warm=rand()*.37+.41*maturity
+    const exposure=.64+.38*rand()
+    let x=ca*radius,y=.001,z=sa*radius
+    const base=pos.length/3
+    for(let k=0;k<=steps;k++){
+      const t=k/steps,angle=a+spread*t
+      const lean=initial+arch*t**1.42
+      const turn=twist*sin(t*2.1)+cos(j*2.3)*.51
+      const c=cos(angle),s=sin(angle)
+      if(k){
+        const d=length/steps
+        x+=d*sin(lean)*c;z+=d*sin(lean)*s
+        y=Math.max(.012,y+d*cos(lean))
       }
-      const k=start+2*j
-      if(j)idx.push(k-2,k-1,k,k,k-1,k+1)
+      const width=half*(.02+.98*(1-t**2.27))
+      const dx=width*(cos(turn)*s+sin(turn)*c*cos(lean))
+      const dz=width*(-cos(turn)*c+sin(turn)*s*cos(lean))
+      const dy=-width*sin(turn)*sin(lean)
+      for(const side of [-1,1]){
+        pos.push(x+side*dx,y+side*dy,z+side*dz)
+        // Crowded root shade, olive mid-blade and weathered tips.
+        const light=exposure*(.19+Math.sqrt(t)*.96)*(.93+.083*side)
+        const straw=warm*t*t
+        col.push(light*(.79+.61*straw),light*(1.-.22*straw),light*(.88+.24*straw))
+        veins.push(side,t,j*.371)
+      }
+      const n=base+k*2
+      if(k)idx.push(n-2,n-1,n,n,n-1,n+1)
+    }
+    if(tall&&j%5===0){
+      // Paired spikelets on a tapering culm. Attach each to the actual
+      // blade tip and let the entire head bend with the same gust.
+      for(let k=0;k<8;k++){
+        const side=k%2?1:-1,d=k*.011
+        const sx=x+d*ca*.4,sz=z+d*sa*.4
+        const n=pos.length/3
+        pos.push(sx-.002*sa,y+d,sz+.002*ca,sx+.002*sa,y+d,sz-.002*ca,
+          sx+.017*ca+.012*sa*side,y+d+.032,sz+.017*sa-.012*ca*side)
+        col.push(1.24,.97,.66,1.14,.93,.69,1.61,1.34,1.)
+        veins.push(-1,1,j,1,1,j,0,1,j)
+        idx.push(n,n+1,n+2)
+      }
     }
   }
-  const patch=new T.BufferGeometry()
-  patch.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-  patch.setAttribute('color',new T.Float32BufferAttribute(col,3))
-  patch.setIndex(idx);patch.computeVertexNormals()
-  const cover=new T.InstancedMesh(patch,new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true}),610)
-  const olives=[0x929849,0x596438,0x85884b,0x485531,0x78893f,0x88854b]
-  for(let i=0;i<cover.count;i++){
-    const rear=i<330,side=i%2?1:-1
-    const row=i<460?rand()**1.8:rand()
-    const t=rand()*2-1
-    const dx=rear?t*10:side*(4.06+row*5+.21*Math.sin(t*9))
-    const dz=rear?2.71+row*8+.22*Math.sin(t*13):1.7+t*4.12
-    const w=.31+row*.97+.29*rand()
-    pose.position.set(x+dx,-.396,z+dz)
-    pose.rotation.set(0,rand()*6.28,0)
-    pose.scale.set(w,(.23+rand()*.34+row*.64)*(.89+.28*Math.sin(dx*2.1+dz)),w*.93)
-    pose.updateMatrix()
-    cover.setMatrixAt(i,pose.matrix)
-    cover.setColorAt(i,tint.set(olives[Math.floor(rand()*olives.length)]))
+  const g=new T.BufferGeometry()
+  for(const [name,data] of [['position',pos],['color',col],['blade',veins]])
+    g.setAttribute(name,new T.Float32BufferAttribute(data,3))
+  g.setIndex(idx);g.computeVertexNormals()
+  return g
+}
+
+function duneMaterial(bend,clock){
+  const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.74})
+  m.onBeforeCompile=shader=>{
+    shader.uniforms.duneTime=clock
+    shader.uniforms.duneBend=bend
+    shader.vertexShader='attribute vec3 blade; varying vec3 vBlade; uniform float duneTime,duneBend;\n'+
+      shader.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        vec3 site=(instanceMatrix*vec4(position,1.)).xyz;
+        float phase=dot(site.xz,vec2(1.18,.61))+duneTime*1.83;
+        float sweep=sin(phase)+.23*sin(phase*2.36+blade.z);
+        float weight=blade.y*blade.y*duneBend;
+        vec2 shift=vec2(sweep,.37*cos(.81*phase))*weight;
+        mat2 basis=mat2(instanceMatrix[0].xz,instanceMatrix[2].xz);
+        transformed.xz+=shift*basis/max(.12,length(basis[0]));
+        transformed.y-=abs(sweep)*weight*.23;
+        vBlade=blade;
+      `)
+    shader.fragmentShader='varying vec3 vBlade;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      float glint=1.-smoothstep(.04,.28,abs(vBlade.x));
+      float detail=1.-smoothstep(.14,1.2,fwidth(vBlade.x));
+      diffuseColor.rgb*=1.+detail*(.17*glint+.07*cos(23.*vBlade.x+vBlade.z));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.203,.073),.49*smoothstep(.83,1.,vBlade.y+.06*cos(vBlade.z)));
+    `).replace('#include <lights_fragment_end>',`
+      #include <lights_fragment_end>
+      #if NUM_DIR_LIGHTS > 0
+        float through=max(0.,dot(-normal,directionalLights[0].direction));
+        reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.32,.27,.15)*through*vBlade.y*min(1.,directionalLights[0].color.g);
+      #endif
+    `)
   }
-  cover.receiveShadow=true
-  root.add(cover)
+  return m
 }

@@ -1,20 +1,22 @@
+import {roomLight} from './daylight-depth.mjs'
+import {summerView} from './summer-views.mjs?v=optics2'
 import {hearth} from './hearth.mjs?v=tailor2'
 import {eased} from './tailoring.mjs'
 import {showerState} from '../../../shared/garden/wetness.mjs'
-import {summerPool} from './pool-walk.mjs'
+import {summerPool} from './pool-walk.mjs?v=foliage7'
 import {coastalKitchen} from './coastal-kitchen.mjs'
 import {surfaces} from './coastal-surfaces.mjs'
-import {terraceLight,weatheredDeck,groundTerrace,drapes} from './summer-light.mjs?v=tailor2'
+import {terraceLight,weatheredDeck,groundTerrace,drapes} from './summer-light.mjs?v=terrace12'
 import {breeze} from './breeze.mjs?v=tent06'
 import {drawBoards} from './decking.mjs'
 import {coastal} from './model.mjs'
-import {coastalFront} from './coastal.mjs?v=tailor2'
-import {summerTerrace,summerFits} from './summer.mjs?v=tailor1'
+import {coastalFront} from './coastal.mjs?v=terrace12'
+import {summerTerrace,summerFits} from './summer.mjs?v=terrace12'
 import {kawakawa} from '../../../shared/garden/understory.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
-import {interior} from './interior.mjs?v=tailor1'
+import {interior} from './interior.mjs?v=bay1'
 import {drawTent} from './tent.mjs?v=labcards1'
-import {summerWoodland,guardTerrace,underTrees} from './summer-wood.mjs?v=tent06'
+import {summerWoodland,underTrees} from './summer-wood.mjs?v=foliage7'
 import {woodland} from '../../../shared/garden/woodland.mjs'
 import * as T from 'three'
 import {plant} from '../../../shared/garden/plants.mjs'
@@ -84,7 +86,6 @@ export function createHouse({previewPlanting}={}){
       result.fire?.(time)
       result.weather?.(time)
       if(dirty&&grove.classify){
-        guardTerrace(kit.camera,activeView,s.width,s.deck)
         grove.classify(kit.camera)
       }
       if(s.wind!=='Still')grove.sway(time,result.weather&&s.weather==='Shower'?'Gusts':s.wind)
@@ -461,11 +462,12 @@ export function createHouse({previewPlanting}={}){
     }
     }
     if(!coast)box(kitchen,1.59,-d+.43,len,.03,.048,zone(1,kitchen,1.45,-d+.67,0xffcc83))
-    const lx=living-seat*.5-.2
+    const lx=living-seat*.5+(coast&&w>=12.6&&d>=6.75 ? .24 : -.2)
     rod([lx,0,-2.75],[lx,1.58,-2.75],.019,brass)
     add(new T.SphereGeometry(.066,24,16),zone(2,lx,1.47,-2.55,0xffcf93),lx,1.56,-2.75)
     room.pendant(lx,1.56,-2.75,0,lights[2],.88)
     add(new T.CylinderGeometry(.143,.153,.028,48),brass,lx,.014,-2.75)
+    if(coast)roomLight(root,s)
     // The fixed Lab cameras never turn away from the building. Avoid
     // constructing the entire off-camera orbit and high-detail tree bank.
     if(previewPlanting){
@@ -550,18 +552,10 @@ export function createHouse({previewPlanting}={}){
     const weather=summer?summerPool(s,weatherState,{root,box,finish,sun,sky,scene,ambient},decking):null
     return {terrace,weather,fire,positions(label,aspect){
       aimSun(label)
-      if(summer&&label==='Doorway')return [[w*.049,1.54,-.41],[.88,1.05,deck+.61],aspect<1?79:62]
-      if(summer&&label==='Shade')return [[w*.049,1.45,deck*.54],[-w*.28,1.37,deck*.55],aspect<1?81:62]
-      if(summer&&label==='Pool')return [[.62,1.29,deck+.65],[-.33,-.21,deck+3.84],aspect<1?78:57]
-      if(summer&&label==='Bloom')return [[-2.46,.61,deck+2.29],[-3.18,.55,deck+3.52],aspect<1?61:42]
-      if(summer&&label==='Shelf')return [[-1.18,.44,deck+1.48],[-1.7,-.55,deck+3.26],aspect<1?72:51]
-      if(summer&&label==='Arrival')return aspect<1?
-        [[-1.6,2.75,deck+9.4],[-1.6,.94,deck*.8],64]:
-        [[3.18,1.88,deck+7.89],[-1.5,1.32,deck*.66],38]
-      if(summer&&label==='Terrace')return aspect<1?
-        [[-w*.324,1.62,deck+4.55],[-w*.318,1.19,deck*.48],62]:
-        [[-w*.392,1.48,deck+2.63],[-w*.326,1.21,deck*.54],37]
-      if(summer&&label==='Joinery')return [[-w*.435+.86,1.426,deck*.49+1.83],[-w*.435+.492,1.03,deck*.49],aspect<1?83:55]
+      if(summer){
+        const pose=summerView(s,label,aspect)
+        if(pose)return pose
+      }
       if(coast&&label==='Inside')return [[-w*.199,1.28,-.49],[-w*.354,.905,-2.86],aspect<1?77:52]
       if(label==='Inside')return [[-w*.36,1.44,-2.1],[w*.2,1.39,-2.5],64]
       const narrow=aspect<1

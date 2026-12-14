@@ -1,3 +1,4 @@
+import {bay} from './living-bay.mjs?v=bay1'
 import {tailored,eased,linenMap} from './tailoring.mjs'
 import {taper} from './platform.mjs'
 import * as T from 'three'
@@ -59,6 +60,20 @@ export function interior(s,{invalidate,add,box,rod,finish,oak}){
     return 211+12*sin(n*PI*.5)+16*sin(.7854*n+.9*sin(2*u))+13*sin(n*PI/16)+29*(r-.5)
   })
   const boards=new T.MeshStandardMaterial({color:s.timber==='Oak'?0xe3ceb0:0x865f4b,map:grain,bumpMap:grain,bumpScale:.00032,roughness:.54})
+  let root,palette
+  const generous=warm && s.width>=12.6 && s.length>=6.75
+  // Keep the original meshes as direct children, including the loose throw fringe,
+  // so the studio can still batch, pick and dispose each piece.
+  function local(x,z,yaw,build){
+    const begin=root.children.length,axis=new T.Vector3(0,1,0)
+    build()
+    const turn=new T.Quaternion().setFromAxisAngle(axis,yaw)
+    for(const node of root.children.slice(begin)){
+      node.position.applyQuaternion(turn)
+      node.position.x+=x;node.position.z+=z
+      node.quaternion.premultiply(turn)
+    }
+  }
   function floor(w,d,finishes){
     if(s.type==='Waiheke Tent House'){
       const chip=tile('aggregate',(x,y,n)=>n<.057?52+840*n:n>.948?246:201+21*n+6*sin(x*.086)*cos(y*.079),6)
@@ -73,7 +88,8 @@ export function interior(s,{invalidate,add,box,rod,finish,oak}){
       return
     }
     const n=Math.ceil(w/.185),b=w/n
-    box(0,-.072,-d/2,w,.096,d,dark)
+    root=box(0,-.072,-d/2,w,.096,d,dark).parent
+    palette=finishes
     for(let j=0;j<n;j++){
       const plank=box(-w/2+(j+.5)*b,-.012,-d/2,d,.024,b-.0019,finishes?.veneer??boards)
       plank.rotation.y=PI/2
@@ -179,28 +195,41 @@ export function interior(s,{invalidate,add,box,rod,finish,oak}){
     add(g,m).parent.add(new T.LineSegments(strands,thread))
   }
   function lounge(x,z,b,tx,tz,r){
-    rug(tx,tz,r)
-    shade(x,.016,z,b*1.65,1.67)
-    shade(x,0,z,b*1.86,2)
-    for(const i of [-1,1])for(const j of [-1,1]){
-      const fx=x+i*(b/2-.125),fz=z+j*.351
-      rod([fx,.014,fz],[fx,.161,fz],.022,dark)
-      shade(fx,.016,fz,.29,.29)
+    const layout=generous&&root?bay(s,{add,box,rod,line,pad,pillow,shade,turn,cuttings,local,finish,cloth,veneer:palette?.veneer??boards,stone:palette?.slab??stone,metal}):null
+    if(layout){
+      tx=layout.tx;tz=layout.tz;x=z=0
+    }else rug(tx,tz,r)
+    const upholstery=layout?cloth(s.fabric==='Ivory wool'?0xb9a78e:0x65766d):fabric
+    if(layout){
+      upholstery.sheen=.19
+      upholstery.bumpScale=.00082
+      upholstery.sheenColor.multiplyScalar(.69)
     }
-    box(x,.121,z,b-.14,.067,.856,oak)
-    pad(x,.214,z,b,.164,1,fabric)
-    pad(x,.49,z-.394,b,.657,.201,fabric)
-    for(const i of [-1,1])pad(x+i*(b/2-.098),.409,z,.199,.476,.97,fabric)
-    const n=b>2.5?3:2,span=(b-.37)/n
-    for(let i=0;i<n;i++){
-      const px=x+(i-(n-1)/2)*span
-      pad(px,.372,z+.084,span-.009,.192,.799,fabric)
-      pillow(px,.677,z-.136,span+.021,.513,.257,fabric,.22+.09*cos(i*5),.074*sin(i*4.2))
+    const seat=()=>{
+      shade(x,.016,z,b*1.65,1.67)
+      shade(x,0,z,b*1.86,2)
+      for(const i of [-1,1])for(const j of [-1,1]){
+        const fx=x+i*(b/2-.125),fz=z+j*.351
+        rod([fx,.014,fz],[fx,.161,fz],.022,dark)
+        shade(fx,.016,fz,.29,.29)
+      }
+      box(x,.121,z,b-.14,.067,.856,oak)
+      pad(x,.214,z,b,.164,1,upholstery)
+      pad(x,.49,z-.394,b,.657,.201,upholstery)
+      for(const i of [-1,1])pad(x+i*(b/2-.098),.409,z,.199,.476,.97,upholstery)
+      const n=b>2.5?3:2,span=(b-.37)/n
+      for(let i=0;i<n;i++){
+        const px=x+(i-(n-1)/2)*span
+        pad(px,.372,z+.084,span-.009,.192,.799,upholstery)
+        pillow(px,.677,z-.136,span+.021,.513,.257,upholstery,.22+.09*cos(i*5),.074*sin(i*4.2))
+      }
+      pillow(x-b*.5+.406,.627,z+.093,.462,.44,.22,warm?ochre:ink,.29,.31)
+      pillow(x+b*.5-.449,.659,z-.031,.47,.432,.209,warm?rust:ink,.38,-.21)
+      pillow(x+b*.5-.63,.554,z+.242,.453,.253,.175,warm?oat:bone,.42,.09)
+      throwBlanket(x+b*.5-.105,z)
     }
-    pillow(x-b*.5+.406,.627,z+.093,.462,.44,.22,warm?ochre:ink,.29,.31)
-    pillow(x+b*.5-.449,.659,z-.031,.47,.432,.209,warm?rust:ink,.38,-.21)
-    pillow(x+b*.5-.63,.554,z+.242,.453,.253,.175,warm?oat:bone,.42,.09)
-    throwBlanket(x+b*.5-.105,z)
+    if(layout)local(layout.sx,layout.sz,-1.355,seat)
+    else seat()
     const radius=r*.456
     shade(tx,.016,tz,radius*3.15,radius*3.15,.91)
     turn(tx,.016,tz,[[.17,0],[.19,.012],[.184,.042],[.124,.264],[.197,.317],[.25,.324]],oak)
@@ -374,21 +403,25 @@ export function interior(s,{invalidate,add,box,rod,finish,oak}){
     }
   }
   function planter(x,z,height){
+    if(generous){
+      // Keep the plant in the light, away from the fire surround.
+      x=s.width*.418;z=-.87;height=1.91
+    }
     shade(x,0,z,1,.92)
     turn(x,0,z,[[.133,0],[.159,.014],[.213,.26],[.205,.364],[.188,.368],[.181,.313]],paper)
     add(new T.CylinderGeometry(.185,.184,.012,40),dark,x,.327,z)
     const leaves=[],colours=[],idx=[]
     const lush=[0x36482b,0x5e752c,0x839247,0x466037]
-    for(let i=0;i<9;i++){
+    for(let i=0;i<(generous?13:9);i++){
       const a=i*2.4,length=(.49+rng()*.53)*(height-.34),r=.183+.226*rng()
       const stem=t=>new T.Vector3(x+cos(a)*r*t*t,.33+length*t,z+sin(a)*r*t*t)
       line([0,.34,.67,1].map(t=>stem(t).toArray()),.006,oak)
       for(let j=0;j<14;j++){
         const t=.32+.68*j/13,p=stem(t),b=j*2.4+a
         const colour=new T.Color(lush[(i+j)%4])
-        const reach=.123+.119*rng()
+        const reach=(generous?.214:.123)+.119*rng()
         for(let k=0;k<=9;k++){
-          const u=k/9,v=.052*sin(PI*u)**.73,o=leaves.length/3
+          const u=k/9,v=(generous?.088:.052)*sin(PI*u)**.73,o=leaves.length/3
           for(let side=-1;side<=1;side++){
             leaves.push(p.x+reach*u*cos(b)-side*v*sin(b),p.y+reach*u*(t-.68*u)+abs(side)*v*.35,p.z+reach*u*sin(b)+side*v*cos(b))
             colours.push(...colour.clone().multiplyScalar(.46+.72*u+.18*side).toArray())
@@ -449,6 +482,7 @@ export function interior(s,{invalidate,add,box,rod,finish,oak}){
   }
   // Small diptych built from overlapping, shallow ceramic reliefs.
   function relief(x,z,side){
+    if(generous&&root)return
     for(const sign of [-1,1]){
       const centre=z+sign*.51
       box(x,1.521,centre,.054,1.28,.912,dark)

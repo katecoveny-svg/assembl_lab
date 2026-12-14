@@ -1,3 +1,4 @@
+import {summerOrbit} from './summer-orbit.mjs'
 import {studioLight} from './optics.mjs?v=1'
 import {compareOptions} from './comparison.mjs'
 import {outdoors} from '../garden/coast.mjs?v=studio5'
@@ -51,6 +52,9 @@ export function stage(canvas,design){
     return mesh
   }
   let active=design.views[0],state,dirty=true,ready=false,animate,positions,guard,look=false
+  const requestedEye=new T.Vector3(),previousAim=new T.Vector3(),requestedRotation=new T.Quaternion()
+  let manualOrbit=false
+  const summer=()=>!design.preview&&state?.summer&&state.type==='Coastal house'
   const kit={scene,camera,renderer,root,sun,ambient,sky,finish,add,box,rod,invalidate:()=>{dirty=true}}
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   // Optional soft crossfade between saved views: the camera jumps while a
@@ -90,13 +94,14 @@ export function stage(canvas,design){
       fadeStart=null
     }
     active=label
+    manualOrbit=false
     const [eye,at,fov]=positions(label,camera.aspect)
     camera.position.set(...eye)
     camera.fov=baseFov=fov
     camera.updateProjectionMatrix()
     // Room views turn the head in place instead of orbiting a point a metre
     // or two away, so dragging never swings the camera through a wall or roof.
-    look=!!design.look?.(label)
+    look=!!design.look?.(label)||(summer()&&label==='Joinery'&&state.deck<2.7)
     if(look){
       const ahead=new T.Vector3(...at).sub(camera.position).normalize()
       controls.target.copy(camera.position).addScaledVector(ahead,.02)
@@ -104,6 +109,11 @@ export function stage(canvas,design){
     }else{
       controls.target.set(...at)
       Object.assign(controls,{minDistance:.45,maxDistance:42,minPolarAngle:0,maxPolarAngle:Math.PI*.496,enableZoom:true,enablePan:true,rotateSpeed:1})
+    }
+    if(summer()&&!look){
+      // A low saved viewpoint may deliberately look slightly upward.
+      controls.maxPolarAngle=Math.max(controls.maxPolarAngle,
+        new T.Spherical().setFromVector3(camera.position.clone().sub(controls.target)).phi)
     }
     controls.update()
     dirty=true
@@ -133,7 +143,8 @@ export function stage(canvas,design){
   }
   let last=-100,started=null,stopped=false
   const intro=new T.Vector3()
-  controls.addEventListener('start',()=>stopped=true)
+  function navigate(){stopped=true;manualOrbit=true}
+  controls.addEventListener('start',navigate)
   function draw(t){
     if(!ready||document.hidden||design.preview?.paused)return
     const glide=!stopped&&!reduce.matches&&(design.preview||['Exterior','Outside'].includes(active))
@@ -170,8 +181,26 @@ export function stage(canvas,design){
     // Outside views keep the eye clear of the building shell when orbiting,
     // zooming or using the keys; the design supplies the solid volume.
     if(guard&&!look)guard(camera.position,controls.target)
-    if(animate)animate(reduce.matches?0:t/1000,dirty)
-    light()
+    const project=manualOrbit&&!look&&summer()
+    if(project){
+      requestedEye.copy(camera.position)
+      requestedRotation.copy(camera.quaternion)
+      previousAim.copy(controls.target)
+      summerOrbit(state,active,camera.position,controls.target)
+      // Apply any bounded pan to the control rig as well.
+      requestedEye.add(controls.target).sub(previousAim)
+      camera.lookAt(controls.target)
+    }
+    try{
+      if(animate)animate(reduce.matches?0:t/1000,dirty)
+      light()
+    }finally{
+      if(project){
+        camera.position.copy(requestedEye)
+        camera.quaternion.copy(requestedRotation)
+        camera.updateMatrixWorld()
+      }
+    }
     const dt=t-last
     if(!design.preview&&animate&&!reduce.matches&&dt>0&&dt<300){
       slow=dt>55?slow+1:Math.max(0,slow-1)
@@ -189,7 +218,7 @@ export function stage(canvas,design){
     draw(0)
     renderer.setAnimationLoop(draw)
   }
-  return {start,rebuild,view,controls,stopMotion:()=>stopped=true}
+  return {start,rebuild,view,controls,stopMotion:navigate}
 }
 
 export async function run(design){

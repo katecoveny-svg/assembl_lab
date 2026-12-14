@@ -1,3 +1,4 @@
+import {plantedBed} from './terrace-bed.mjs'
 import {drape} from './loft.mjs?v=tailor1'
 import {eased} from './tailoring.mjs'
 import * as T from 'three'
@@ -171,7 +172,8 @@ export function coastalFront(s,{root,add,box,rod,finish,room,frame,oak,shell,whi
         specimen(type,x,onWall?.129:-.374,z,i,(onWall?.68:.97)+.12*Math.sin(i*7))
       }
     }
-    if(deck>=2.3){
+    if(deck>=2.7&&s.summer)plantedBed(s,{root,add,specimen})
+    else if(deck>=2.3){
       box(cx,.22,deck-.493,cw+.27,.442,.593,dark)
       for(let j=-2;j<=2;j++){
         const type=s.bed==='Daisies'?'Marlborough rock daisy':s.bed==='Flax'||j===0?'Harakeke':'Carex testacea'

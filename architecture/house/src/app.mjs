@@ -11,10 +11,10 @@ const parcel=siteView({angle:incomingSite.point?180:0,...incomingSite,onParcel:s
   history.replaceState(null,'',location.pathname+location.search+hash)
 }})
 import {specifyPanel,productLink,pendants,choose} from './products.mjs'
-import {guide} from './journey.mjs?v=deck4'
-import {run} from '../../../shared/design/studio.mjs?v=optics1'
-import {createHouse,views} from './scene.mjs?v=tailor2'
-import {lidOptions,louvreOptions,summerFits} from './summer.mjs?v=tailor1'
+import {guide} from './journey.mjs?v=optics2'
+import {run} from '../../../shared/design/studio.mjs?v=optics2'
+import {createHouse,views} from './scene.mjs?v=optics2'
+import {lidOptions,louvreOptions,summerFits} from './summer.mjs?v=terrace12'
 import {mountSummerFallback} from './summer-fallback.mjs'
 import {initial,types,house,measures,presets,tent,coastal,geometry} from './model.mjs'
 
@@ -151,7 +151,7 @@ function opening(){
 }
 // Begin lighting before drawing the first frame. Limit the delay on
 // uncached connections and use the procedural environment if unavailable.
-const {warmLight}=await import('./summer-light.mjs?v=tailor2')
+const {warmLight}=await import('./summer-light.mjs?v=terrace12')
 const preload=[warmLight()]
 if(summer)preload.push(import('./summer-food.mjs').then(m=>m.loadFruit()))
 await Promise.race([Promise.allSettled(preload),new Promise(resolve=>setTimeout(resolve,summer?3500:900))])

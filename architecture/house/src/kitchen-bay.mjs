@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {brushedMetal,oiledTeak} from './summer-furnishings.mjs?v=summer03'
+import {brushedMetal,oiledTeak} from './summer-furnishings.mjs?v=terrace12'
 import {random} from '../../../shared/garden/random.mjs'
 
 // Continuous bookmatched stone across the slab, return and splashback.
@@ -133,21 +133,62 @@ export function kitchenBay(s,{root,room,finishes,add,box,rod,slab,frontSlab,left
     clay(x,.907,z-.246,[[0,0],[.039,0],[.042,.01],[.042,.156],[.017,.19],[.017,.232],[0,.232]],i?sage:porcelain)
     add(new T.CylinderGeometry(.015,.015,.02,24),bronze,x,1.144,z-.246)
   }
-  // Woven pendants hang beneath the fixed cross rails.
-  const cane=new T.MeshStandardMaterial({color:0xbb864c,emissive:0x69340c,emissiveIntensity:dusk?.92:.18})
-  const dz=s.deck*.6
-  for(const a of [-1,1]){
-    const x=canopy+a*.398,y=1.69+.071*a
-    rod([x,2.363,dz],[x,y+.228,dz],.004,black)
-    add(new T.SphereGeometry(.079,28,17),light,x,y+.08,dz)
-    for(let i=0;i<33;i++){
-      const theta=i*2*Math.PI/33
-      const points=[[.177,0],[.205,.089],[.159,.211],[.054,.278]].map(([r,h])=>new T.Vector3(x+r*Math.cos(theta),y+h,dz+r*Math.sin(theta)))
-      add(new T.TubeGeometry(new T.CatmullRomCurve3(points),12,.004,5),cane)
-    }
-    for(const [r,h] of [[.177,0],[.183,.012],[.205,.089],[.16,.211],[.054,.279]])add(new T.TorusGeometry(r,.005,6,48),cane,x,y+h,dz).rotation.x=Math.PI/2
-  }
-  box(canopy,2.37,dz,Math.min(2.55,s.width*.188),.035,.041,black)
+  wovenPendants(s,canopy,{add,box,rod,black,bronze,brass,light,dusk})
   const linear=new T.PointLight(0xffbd72,dusk?1.74:.81,2.78,1.8)
   linear.position.set(prep-.24,1.524,z-.207);root.add(linear)
+}
+
+// Two open-weave shades. Each cane strip is a ruled ribbon that passes
+// alternately over and under its neighbours. Width and tint vary by reed.
+function wovenPendants(s,canopy,{add,box,rod,black,bronze,brass,light,dusk}){
+  const dz=s.deck*.6
+  box(canopy,2.37,dz,Math.min(2.55,s.width*.188),.035,.041,black)
+  const cane=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,
+    emissive:0xbc6225,emissiveIntensity:dusk?.24:.042,roughness:.76})
+  const binding=new T.MeshStandardMaterial({color:0x94613a,roughness:.66})
+  for(const side of [-1,1]){
+    const x=canopy+side*.373, y=1.664+.057*side, k=side<0?1.08:.89
+    const pos=[],tint=[],tri=[]
+    const count=38, turns=12, tau=Math.PI*2
+    const shape=new T.SplineCurve([[.212,0],[.237,.025],[.243,.076],[.214,.148],[.144,.206],[.07,.253],[.039,.292]].map(a=>new T.Vector2(...a)))
+    // Alternating raised crosses and shadowed crossings in the fibre.
+    for(const direction of [-1,1])for(let i=0;i<count;i++){
+      const tone=new T.Color(i%3===0?0xc88e55:i%3===1?0xe7b880:0xd3a671)
+      const width=.028+.004*Math.sin(i*5)
+      for(let j=0;j<=turns*5;j++){
+        const t=j/(turns*5)
+        const angle=(i+direction*t*turns/2)*tau/count
+        const over=direction*Math.cos(t*turns*Math.PI)
+        const v=shape.getPoint(t), radius=v.x+.0021*over
+        for(const edge of [-1,1]){
+          const a=angle+edge*width
+          pos.push(radius*Math.cos(a),v.y,radius*Math.sin(a))
+          const l=(.86+.12*over+.04*edge)*(.91+.09*Math.sin(j*.71+i))
+          tint.push(tone.r*l,tone.g*l,tone.b*l)
+        }
+        if(j){
+          const b=pos.length/3-1
+          tri.push(b-3,b-1,b-2,b-2,b-1,b)
+        }
+      }
+    }
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+    g.setAttribute('color',new T.Float32BufferAttribute(tint,3))
+    g.setIndex(tri);g.computeVertexNormals()
+    add(g,cane,x,y,dz).scale.setScalar(k)
+    for(const [r,h,b] of [[.212,.003,.006],[.222,.011,.0035],[.24,.082,.003],[.04,.286,.005]]){
+      add(new T.TorusGeometry(r*k,b*k,7,60),binding,x,y+h*k,dz).rotation.x=Math.PI/2
+    }
+    // Satin opal diffuser, brass ferrule, strain relief and ceiling rose.
+    const shell=[[0,.034],[.059,.034],[.089,.043],[.105,.071],[.105,.114],[.088,.146],[.059,.173],[.034,.185],[.026,.189],[0,.19]]
+    const diffuser=add(new T.LatheGeometry(shell.map(a=>new T.Vector2(...a)),42),light,x,y,dz)
+    diffuser.scale.setScalar(k);diffuser.castShadow=false
+    for(const [r,h,b,m] of [[.031,.193,.021,brass],[.019,.238,.086,bronze],[.042,.294,.016,bronze],[.023,.312,.021,brass],[.009,.333,.029,black]]){
+      add(new T.CylinderGeometry(r*k,r*k,b*k,24),m,x,y+h*k,dz)
+    }
+    rod([x,2.34,dz],[x,y+.335*k,dz],.0045,black)
+    add(new T.CylinderGeometry(.041,.038,.022,32),bronze,x,2.343,dz)
+    add(new T.CylinderGeometry(.011,.008,.021,18),black,x,2.326,dz)
+  }
 }

@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {oiledTeak} from './summer-furnishings.mjs?v=summer03'
+import {windowBed} from './terrace-bed.mjs'
+import {oiledTeak,easedSlab} from './summer-furnishings.mjs?v=terrace12'
 
 // Studio-only IBL. Natural sky and ground radiance supply diffuse bounce
 // and blur progressively across roughness levels. The hot solar disc was
@@ -72,15 +73,17 @@ export function drapes(s,{add,box}){
     side:T.DoubleSide,roughness:.96,vertexColors:true,sheen:.40,sheenColor:0xdad2bd})
   const edge=new T.MeshStandardMaterial({color:0x433e37,roughness:.74})
   box(x,top,-.177,w+.079,.034,.027,edge)
+  recessedShutters(s,add,box,w,x)
+
   for(const side of [-1,1]){
     const geo=new T.PlaneGeometry(1,1,260,28)
     const p=geo.attributes.position,uv=geo.attributes.uv,col=[]
     for(let j=0;j<p.count;j++){
       const a=uv.getX(j),u=side>0?a:1-a,v=uv.getY(j),fall=1-v
-      const t=(u*9+side*.17)*Math.PI*2+.49*Math.sin(16*u+side*2)+.21*Math.cos(4*v+9*u)
-      const wave=Math.cos(t)+.20*Math.cos(t*2+.77)
+      const t=(u*10.8+side*.17)*Math.PI*2+.64*Math.sin(16*u+side*2)+.34*Math.cos(4*v+9*u)+.077*Math.sin(v*11+21*u)
+      const wave=Math.cos(t)+.23*Math.cos(t*2+.77)+.045*Math.cos(t*3.8+6*v)
       const r=.75+.19*Math.sin(13*u+.8*fall)+.08*Math.cos(u*21)
-      const z=(.052+.021*fall)*r*wave
+      const z=(.042+.017*fall)*r*wave
       p.setXYZ(j,side*(u*(w*.5+.072)-.01+.011*Math.sin(v*4.2+side)),height*v+.009*wave*fall**4,z+side*.005)
       const hem=v<.045||v>.95||u<.02?.82:1
       const shade=(.68+.30*wave)*hem*(1-.32*v**5)
@@ -113,7 +116,11 @@ export function groundTerrace(s,{add}){
   const x=-w*.235,z=d*.60,prep=-w*.435
   for(let i=0;i<7;i++)mark(prep-.24+.25*i,d*.49,.94,1.12,.54)
   mark(prep+.51,d*.49,3.6,1.86,.24)
-  mark(x,z,3.36,3.15,.33)
+  mark(x,z,3.18,2.72,.41)
+  if(s.bed!=='Clear'){
+    const bed=windowBed(s)
+    for(let i=0;i<7;i++)mark(bed.x+bed.width*(i/7-.43),d-.493,.92,1.07,.35)
+  }
   for(const side of [-1,1]){
     const cx=x+(side>0?.207:-.235),cz=z+side*.615
     mark(cx,cz,1.38,1.23,.29)
@@ -177,4 +184,43 @@ export function weatheredDeck(s,{add,box,finish}){
   g.setIndex(idx);const boards=add(g,mat)
   box(0,-.083,d*.5,w,.069,d,finish('#282622'))
   return boards
+}
+
+// A pair of wooden blinds in the bedroom reveal. The right-hand blind is
+// partly lifted to expose the drape, the left shields the service area.
+function recessedShutters(s,add,box,width,x){
+  const timber=oiledTeak(0xb9a891)
+  const tape=new T.MeshStandardMaterial({color:0x6f604e,roughness:.84})
+  const top=s.height-.25, low=.486
+  const full=Math.ceil((top-low)/.067)
+  const pitch=(top-low)/full
+  const span=width*.5-.079
+  const slat=easedSlab(span,.009,.074,.009,.0014)
+  const u=slat.attributes.uv, p=slat.attributes.position
+  for(let j=0;j<p.count;j++)u.setXY(j,p.getX(j),p.getZ(j)+p.getY(j))
+  const lifted=Math.round(full*.38)
+  const blinds=new T.InstancedMesh(slat,timber,full+lifted)
+  const pose=new T.Object3D()
+  let index=0
+  for(const side of [-1,1]){
+    const cx=x+side*width*.25, n=side<0?full:lifted, bottom=top-n*pitch
+    const tilt=side<0?-.73:-.46
+    for(let j=0;j<n;j++){
+      pose.position.set(cx,top-(j+.5)*pitch,-.062)
+      pose.rotation.x=tilt
+      pose.updateMatrix()
+      blinds.setMatrixAt(index,pose.matrix)
+      const k=.79+.155*Math.sin(j*11.5+side*3.3)
+      blinds.setColorAt(index++,new T.Color(k,k*.96,k*.90))
+    }
+    box(cx,top,-.064,span,.038,.081,timber)
+    box(cx,bottom,-.064,span,.024,.078,timber)
+    for(const a of [-1,1])box(cx+a*.34*span,(bottom+top)/2,-.026,.012,top-bottom,.002,tape)
+    // Compressed slat ends stack just above the lifted bottom rail.
+    if(side>0)for(let i=1;i<=5;i++)box(cx,bottom+i*.011,-.064,span,.009,.072,timber)
+  }
+  // Same parent as the existing cloth. No per-slat scene traversal.
+  const anchor=add(slat,timber,0,0,0)
+  anchor.parent.add(blinds);anchor.removeFromParent()
+  blinds.castShadow=blinds.receiveShadow=true
 }

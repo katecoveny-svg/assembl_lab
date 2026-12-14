@@ -2,7 +2,7 @@
 // canvas dimensions and visibility. No local RAF, observers or input layer.
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {createHouse} from '../../architecture/house/src/scene.mjs?v=labcards1'
+import {createHouse} from '../../architecture/house/src/scene.mjs?v=optics2'
 import {initial,house,presets} from '../../architecture/house/src/model.mjs'
 import {daylight,material} from '../../shared/garden/surface.mjs'
 import {bush,outdoors} from '../../shared/garden/coast.mjs'

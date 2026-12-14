@@ -176,7 +176,7 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
 </script>
   ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=deck7">
   <script src="/lab/ui/home.js?v=deck7" defer></script>
-  <script type="module" src="/lab/ui/cards.mjs?v=labcards1"></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
+  <script type="module" src="/lab/ui/cards.mjs?v=labcards2"></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
 </head>`;
 
 export function homePage(data) {

@@ -1,23 +1,30 @@
 // A walking camera follows the clear bay through the open slider. Entry,
 // inspection and loft shots deliberately remain separate fixed viewpoints.
 
+import {summerView} from './summer-views.mjs?v=optics2'
 const smooth=u=>u*u*(3-2*u)
 export function walkPose(s,aspect,elapsed){
-  const wide=aspect>=1,w=s.width,d=s.deck
-  const start=-Math.min(s.length-2.25,Math.max(5.15,s.length*.66))+(wide?3.13:3.04)
+  const wide=aspect>=1,d=s.deck
+  const station=(time,name)=>{
+    const [eye,aim,fov]=summerView(s,name,aspect)
+    const [x,y,z]=aim.map((v,j)=>v-eye[j])
+    return [time,...eye,Math.atan2(x,z),Math.atan2(y,Math.hypot(x,z)),fov]
+  }
   const keys=[
-    [0,-w*.043-(wide?.59:.39),1.484,start,Math.PI-.15,-.08,wide?43:66],
-    [1.1,-w*.043-(wide?.59:.39),1.484,start,Math.PI-.15,-.08,wide?43:66],
-    [4.1,w*.049,1.56,-.74,-.06,-.12,wide?67:81],
-    [6.2,w*.049,1.53,d*.47,-1.39,-.05,wide?66:79],
-    [8.5,w*.049,1.53,d*.47,-1.39,-.05,wide?66:79],
+    station(0,'Kitchen'),station(1.1,'Kitchen'),
+    station(4.1,'Doorway'),station(6.2,'Shade'),station(8.5,'Shade'),
     [10.6,.62,1.51,d-.32,-.22,-.24,wide?60:80],
-    [12.6,.62,1.29,d+.65,Math.atan2(-.95,3.19),Math.atan2(-1.5,Math.hypot(.95,3.19)),wide?57:78]
+    station(12.6,'Pool')
   ]
   const next=keys.findIndex(k=>k[0]>elapsed)
   const i=next<0?keys.length-1:Math.max(1,next)
   const a=keys[i-1],b=keys[i],u=smooth(Math.min(1,Math.max(0,(elapsed-a[0])/(b[0]-a[0]))))
-  const [,x,y,z,yaw,pitch,fov]=a.map((v,j)=>v+(b[j]-v)*u)
+  let [,x,y,z,yaw,pitch,fov]=a.map((v,j)=>v+(b[j]-v)*u)
+  // On long plans, finish moving past the lamp before crossing the lounge.
+  if(i===2&&a[3]<-2.55){
+    const across=Math.max(0,Math.min(1,(z+3.18)/(b[3]+3.18)))
+    x=a[1]+(b[1]-a[1])*u*smooth(across)
+  }
   return {eye:[x,y,z],dir:[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)],fov,done:elapsed>=12.6}
 }
 

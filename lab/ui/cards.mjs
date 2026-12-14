@@ -53,7 +53,7 @@ async function start(card){
   node.dataset.stage=card.still?'resuming':'loading'
   canvas.addEventListener('webglcontextlost',()=>fail(card,session),{once:true})
   try {
-    const mod=await import('./'+modules[kind]+'.mjs?v=labcards1')
+    const mod=await import('./'+modules[kind]+'.mjs?v=labcards2')
     if(controller.signal.aborted)return
     const draw=await mod.start(kind,canvas,controller.signal)
     if(controller.signal.aborted)return

@@ -118,12 +118,12 @@ function roundPath(w,d,r,y){
   return p
 }
 function vessel(profile){return new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),56)}
-export function outdoorDining(s,{root,add,rod,tableX,tableZ}){
+export function outdoorDining(s,{root,room,add,rod,tableX,tableZ}){
   const x=tableX,z=tableZ
   const timbers=[wood(0xbebbb2),wood(0xb1b1ab),wood(0xb8b3aa)]
   const teak=timbers[1],bead=wood(0xb4956f)
   const glazes=[
-    new T.MeshPhysicalMaterial({color:0xd2bd96,roughness:.31,clearcoat:.61,clearcoatRoughness:.28}),
+    new T.MeshPhysicalMaterial({color:0xeadac1,roughness:.31,clearcoat:.61,clearcoatRoughness:.28}),
     new T.MeshPhysicalMaterial({color:0x9d644d,roughness:.37,clearcoat:.43,clearcoatRoughness:.31}),
     new T.MeshPhysicalMaterial({color:0xbcc4a9,roughness:.34,clearcoat:.59,clearcoatRoughness:.25})
   ]
@@ -148,7 +148,7 @@ export function outdoorDining(s,{root,add,rod,tableX,tableZ}){
     slab(x+side*.588,.725,z,.082,.043,.642,.018,teak,.002)
     for(const end of [-1,1]){
       const leg=slab(x+side*.580,.366,z+end*.271,.054,.717,.054,.015,teak,.0032)
-      leg.rotation.set(end*.052,0,side*.060)
+      leg.rotation.set(-end*.044,0,side*.060)
       slab(x+side*.60,.004,z+end*.286,.051,.020,.052,.013,bead,.001)
     }
   }
@@ -204,16 +204,7 @@ export function outdoorDining(s,{root,add,rod,tableX,tableZ}){
   // viewed from above; they are not closed cylinders with a top decal.
   const cup=[[0,0],[.034,0],[.034,.006],[.041,.009],[.048,.032],[.052,.069],[.051,.083],[.049,.086],[.046,.086],[.044,.083],[.044,.073],[.041,.030],[.035,.014],[0,.011]]
   const plate=[[0,0],[.055,0],[.061,.006],[.108,.009],[.132,.019],[.137,.024],[.137,.028],[.131,.030],[.118,.022],[.080,.014],[0,.012]]
-  for(const [side,mat] of [[-1,glazes[1]],[1,glazes[2]]]){
-    const xx=x+side*.332,zz=z+side*.111
-    add(vessel(plate),glazes[0],xx,.783,zz)
-    add(vessel(cup),mat,xx,.796,zz)
-    const loop=[[side*.047,.063,0],[side*.075,.072,0],[side*.087,.052,0],[side*.074,.030,0],[side*.046,.034,0]]
-    add(pipe(loop,.0058,false,34),mat,xx,.796,zz)
-  }
-  const tray=[[0,0],[.079,0],[.082,.007],[.13,.019],[.146,.037],[.148,.043],[.144,.049],[.139,.048],[.129,.036],[.109,.024],[.070,.013],[0,.011]]
-  add(vessel(tray),glazes[0],x,.784,z-.021)
-  add(cushion(.146,.014,.104),textile,x-.163,.794,z+.177).rotation.y=.29
+  setTable({add,room,glazes,cup,plate,x,z})
 }
 
 // The linen is a continuous folded surface with overlocked hems, not
@@ -250,5 +241,123 @@ export function foldedLinen(add,x,y,z){
     add(pipe(pts,.0024,false,33),seam,x,y-.0015,z).rotation.y=.19
     const edge=Array.from({length:29},(_,j)=>point(j/28,side))
     add(pipe(edge,.0034,false,32),under,x,y-.002,z).rotation.y=.19
+  }
+}
+
+// A woven runner resting over the eased edge. Top and hanging panels share
+// a continuous texture coordinate so the selvedge bends around both ends.
+function oatRunner(add,x,z){
+  const width=.269, columns=52, rows=128
+  const g=new T.PlaneGeometry(1,1,columns,rows)
+  const {position,uv}=g.attributes
+  const shades=[]
+  const at=(u,v)=>{
+    const along=v-.5, h=Math.abs(along)
+    const side=along<0?-1:1
+    const turn=clamp((h-.358)/.01885)*Math.PI/2
+    const drop=Math.max(0,h-.37685)
+    const free=drop/.13, wave=Math.sin(17*u+v*2)+.31*Math.sin(33*u+.52)
+    const z1=Math.min(.358,h)+.012*Math.sin(turn)+free*(.007*wave+.007)
+    const y=.784-.012*(1-Math.cos(turn))-drop+.005*free*wave
+    return [width*(u-.5)+.004*Math.sin(v*8)+.012*along,y+.0016*Math.sin(u*9+along*13),side*z1]
+  }
+  for(let i=0;i<position.count;i++){
+    const u=uv.getX(i),v=uv.getY(i),ed=Math.abs(.5-u)
+    position.setXYZ(i,...at(u,v))
+    const stripe=ed>.445&&ed<.48||ed>.394&&ed<.413
+    const tone=stripe?.24:v<.035||v>.965?.74:.97
+    shades.push(tone,tone,tone)
+    uv.setXY(i,u*width,v)
+  }
+  g.setAttribute('color',new T.Float32BufferAttribute(shades,3))
+  g.computeVertexNormals()
+  const flax=fabric(0xe8dfc8)
+  flax.vertexColors=true; flax.side=T.DoubleSide
+  add(g,flax,x,0,z)
+  const edge=fabric(0xa29575)
+  for(const u of [0,1])add(pipe(Array.from({length:129},(_,i)=>at(u,i/128)),.00135,false,134),edge,x,0,z)
+  for(const v of [0,1])add(pipe(Array.from({length:25},(_,i)=>at(i/24,v)),.002,false,35),edge,x,0,z)
+}
+
+let fleckMap
+function setTable({add,room,glazes,cup,plate,x,z}){
+  oatRunner(add,x,z)
+  if(!fleckMap)fleckMap=texture(192,192,(_u,_v,i,j)=>{
+    const grain=n(i,j), pin=n(Math.floor(i/2),Math.floor(j/2))
+    const shade=grain>.987?.43:pin>.993?.68:.92+.08*grain
+    return [shade,shade,shade]
+  })
+  const glaze=new T.MeshPhysicalMaterial({color:0x3f5348,clearcoat:.43,roughness:.41})
+  for(const m of [...glazes,glaze]){
+    m.map=fleckMap
+    m.bumpMap=fleckMap
+    m.bumpScale=.00013
+  }
+  const slip=new T.MeshStandardMaterial({color:0x76523c,roughness:.54})
+  const latte=new T.MeshStandardMaterial({color:0x814628,roughness:.26})
+  const crema=new T.MeshStandardMaterial({color:0xedbf81,roughness:.35})
+  const nickel=brushedMetal(0xe4cfa9,.29)
+  const rim=(r,b,h,xx,zz,m)=>{const o=add(new T.TorusGeometry(r,b,6,48),m,xx,h,zz);o.rotation.x=Math.PI/2}
+  const napkin=fabric(0xb4b59b)
+  for(const [side,mat] of [[-1,glazes[1]],[1,glazes[2]]]){
+    const xx=x+side*.326,zz=z+side*.121
+    room.shade(xx,.780,zz,.366,.336,.55)
+    add(vessel(plate),glazes[0],xx,.7804,zz)
+    rim(.132,.00135,.810,xx,zz,slip)
+    rim(.12,.00078,.803,xx,zz,slip)
+    const cx=xx+side*.013,cz=zz-side*.006
+    add(vessel(cup),mat,cx,.793,cz)
+    const handle=[[side*.047,.063,0],[side*.075,.072,0],[side*.087,.052,0],[side*.074,.030,0],[side*.046,.034,0]]
+    add(pipe(handle,.0058,false,25),mat,cx,.793,cz).rotation.y=.14
+    rim(.048,.00115,.879,cx,cz,slip)
+    // A recessed meniscus and a narrow ring of crema inside each cup.
+    add(new T.CircleGeometry(.044,40),latte,cx,.866,cz).rotation.x=-Math.PI/2
+    rim(.041,.0017,.866,cx,cz,crema)
+    const nx=x+side*.566
+    room.shade(nx,.780,zz,.252,.341,.43)
+    for(const k of [0,1]){
+      const linen=add(easedSlab(.137-k*.016,.007,.23,.008,.002),napkin,nx+side*k*.004,.784+k*.006,zz)
+      linen.rotation.y=-.04+k*.054
+    }
+    // Pressed bowl, tapered neck and an eased handle on the folded linen.
+    const spoon=add(new T.SphereGeometry(1,18,10),nickel,nx,.797,zz-side*.052)
+    spoon.scale.set(.018,.004,.026)
+    add(easedSlab(.012,.004,.117,.005,.001),nickel,nx,.797,zz+side*.024)
+  }
+  // A small ribbed stoneware vase on the runner, with folded kōhūhū tips.
+  const vx=x-.029,vz=z-.148
+  const profile=[[0,0],[.048,0],[.052,.009],[.072,.03],[.08,.089],[.073,.138],[.057,.171],[.028,.204],[.028,.246],[.022,.247],[.021,.19],[0,.17]]
+  const jar=new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),96)
+  const p=jar.attributes.position
+  for(let i=0;i<p.count;i++){
+    const a=Math.atan2(p.getX(i),p.getZ(i))
+    const r=1+.025*Math.cos(24*a)*clamp((.215-p.getY(i))*12)
+    p.setX(i,r*p.getX(i));p.setZ(i,r*p.getZ(i))
+  }
+  jar.computeVertexNormals()
+  add(jar,glaze,vx,.785,vz)
+  room.shade(vx,.785,vz,.201,.198,.59)
+  rim(.025,.002,1.032,vx,vz,slip)
+  room.cuttings(vx,1.024,vz,.79,12)
+  const bowl=[[0,0],[.055,0],[.06,.009],[.092,.026],[.114,.057],[.115,.063],[.111,.064],[.102,.048],[.085,.032],[.063,.021],[0,.016]]
+  const bx=x+.018,bz=z+.118
+  add(vessel(bowl),glazes[0],bx,.785,bz)
+  rim(.113,.0017,.848,bx,bz,slip)
+  room.shade(bx,.785,bz,.236,.224,.51)
+  const fruit=[0xdb8a21,0xc75a20,0xb58c31].map(color=>new T.MeshStandardMaterial({color,roughness:.54,bumpMap:fleckMap,bumpScale:.00063}))
+  for(const [i,[dx,h,dz,r]] of [[-.045,.842,.022,.043],[.041,.841,.03,.041],[.012,.843,-.05,.044],[-.008,.899,.001,.039]].entries()){
+    const skin=new T.SphereGeometry(r,23,16)
+    const v=skin.attributes.position
+    for(let j=0;j<v.count;j++){
+      const a=Math.atan2(v.getX(j),v.getZ(j)),t=v.getY(j)/r
+      v.setY(j,r*(.879*t-.111*t**17+.008*Math.sin(a*9)*(1-t*t)))
+    }
+    skin.computeVertexNormals()
+    add(skin,fruit[i%3],bx+dx,h,bz+dz)
+    add(new T.CylinderGeometry(.002,.005,.006,8),glaze,bx+dx,h+.779*r,bz+dz)
+  }
+  for(const side of [-1,1]){
+    const leaf=add(new T.SphereGeometry(1,12,8),glaze,bx-.008+side*.022,.934,bz-.006)
+    leaf.scale.set(.027,.0021,.011);leaf.rotation.set(.25,side*.4,side*.18)
   }
 }

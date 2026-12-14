@@ -2,19 +2,105 @@
 // small twig-borne sprays. Not a botanical scan. See vendor/procthreetree/.
 import * as T from 'three'
 import {junction,fitJunction} from './vendor/procthreetree/junction.js'
-import {strips,foliageMaterial} from '../../../shared/garden/woodland.mjs'
 import {random} from '../../../shared/garden/random.mjs'
 const V=(...a)=>new T.Vector3(...a)
 const {sin,cos,PI}=Math
 const radial=(a,r,y)=>V(r*cos(a),y,r*sin(a))
 const ring=(g,name,a,n=3)=>g.setAttribute(name,new T.Float32BufferAttribute(a,n))
 
+// A single shoot has a bent central twig and staggered, separate leaves.
+// The same seed and attachments drive every LOD. Reduce the cross section
+// and omit smaller shoots in the distance, keeping a solid canopy outline.
+function canopy(level){
+  const positions=[],colours=[],veins=[],uv=[],indices=[]
+  const rows=[5,3,2][level],fold=level===0
+  function vertex(p,c,f,across,length,seed,flex){
+    const i=positions.length/3
+    positions.push(p.x,p.y,p.z)
+    colours.push(c.r*f,c.g*f,c.b*f)
+    veins.push(across,length,seed)
+    uv.push(.5+.5*across,flex)
+    return i
+  }
+  const palette=[0x809356,0x6d844d,0x687f56,0x839351,0x697941,0x8d9a59]
+  function shoot(start,end,slot){
+    const total=[15,10,7][level]
+    const baseColour=new T.Color(palette[slot%palette.length])
+    const bark=new T.Color(0x705939)
+    for(let i=0;i<total;i++){
+      const rand=random(slot*2197+533+i*7789)
+      const t=.08+.92*((i*.6180339+rand()*.075)%1)
+      const origin=start.clone().lerp(end,t)
+      const heading=i*2.4+slot+.43*rand()
+      const dir=radial(heading,1,0),cross=radial(heading+PI/2,1,0)
+      const reach=(.135+.104*rand())*[1,1.065,1.13][level]
+      const rise=rand()*.92-.35,curve=.38*(rand()-.5)
+      const at=u=>origin.clone().addScaledVector(dir,u*reach)
+        .addScaledVector(cross,reach*curve*u*u)
+        .add(V(0,reach*(rise*u+.52*u*(1-u)),0))
+      const n=level===0?5:2
+      for(let j=0;j<=n;j++){
+        const u=j/n,axis=at(u),radius=.0019*(1-.78*u)
+        const a=vertex(axis.clone().addScaledVector(cross,-radius),bark,.77,0,u,-1,u)
+        vertex(axis.clone().addScaledVector(cross,radius),bark,1.1,0,u,-1,u)
+        if(j)indices.push(a-2,a-1,a,a,a-1,a+1)
+      }
+      const twist=rand()*PI,leaves=level===2?6:8
+      for(let j=0;j<leaves;j++){
+        const u=.065+.925*(j+rand()*.23)/leaves
+        const front=at(u),sign=j%2?1:-1,angle=heading+sign*(.57+rand()*.69)
+        const along=radial(angle,1,.51*rand()-.18)
+        const side=radial(angle+PI/2,1,0)
+        const l=reach*(.168+.109*rand())*[1,1.23,1.54][level]
+        const width=l*(.205+.069*rand())
+        const roll=.79*sin(4.15*j+twist),droop=.064+.18*rand()
+        const seed=.01+rand(),lift=.42*(rand()-.5)
+        const dye=baseColour.clone().lerp(new T.Color(0xa4a468),.28*u*seed)
+        // The studio applies a common warm tint to retained planting.
+        const ao=(.94+.72*t+.48*u)*(.76+.39*rand())
+        let prev=vertex(front,dye,ao*.57,0,0,seed,u)
+        for(let row=1;row<=rows;row++){
+          const v=row/(rows+1),a=roll+lift*v
+          const centre=front.clone().addScaledVector(along,l*v)
+          centre.y+=l*(.41*v*(1-v)-droop*v*v)
+          const w=width*sin(PI*v)**.74*(.84+.34*v)*(1+.074*sin(v*14+seed*24))
+          const edge=positions.length/3
+          for(const c of fold?[-1,0,1]:[-1,1]){
+            const p=centre.clone().addScaledVector(side,c*w*cos(a))
+            p.y+=w*(c*sin(a)+(!c?.26:.053*sin(v*18+c*seed)))
+            vertex(p,dye,ao*(.79+.19*v+.083*c+(!c?.13:0)),c,v,seed,u+.23*v)
+          }
+          if(row===1){
+            indices.push(prev,edge,edge+1)
+            if(fold)indices.push(prev,edge+1,edge+2)
+          }else for(let k=0;k<(fold?2:1);k++)indices.push(prev+k,edge+k,prev+k+1,prev+k+1,edge+k,edge+k+1)
+          prev=edge
+        }
+        const tip=front.clone().addScaledVector(along,l)
+        tip.y-=l*droop
+        const last=vertex(tip,dye,ao*1.08,0,1,seed,u+.23)
+        indices.push(prev,last,prev+1)
+        if(fold)indices.push(prev+1,last,prev+2)
+      }
+    }
+  }
+  function geometry(){
+    const g=new T.BufferGeometry()
+    ring(g,'position',positions);ring(g,'color',colours)
+    ring(g,'venation',veins);ring(g,'uv',uv,2)
+    g.setIndex(indices)
+    g.computeVertexNormals()
+    return g
+  }
+  return {shoot,geometry}
+}
+
 // All tiers share trunk, fork positions and spray origins. Tapered sweeps,
 // never independent cylinders at the elbows. ProcThreeTree expects UV seams
 // and a trunk-first buffer; its collar roots sit just inside the parent.
 export function scaffold(level){
   const wood={pos:[],nor:[],tint:[],uv:[]},idx=[],joints=[]
-  const leaves=strips(),stats={collars:0,secondary:0,primary:0}
+  const leaves=canopy(level),stats={collars:0,secondary:0,primary:0}
   const detail=[16,12,8][level],steps=[24,18,12][level]
   const sample=(path,n)=>new T.CatmullRomCurve3(path).getPoints(n)
   function sweep(points,radius,sides,fit=null,main=false){
@@ -55,24 +141,6 @@ export function scaffold(level){
     V(.072,.91,.033),V(.041,1.19,.082),V(.121,1.45,.064)],steps)
   sweep(path,.058,detail,null,true)
   const parent={path,sides:detail,wood,loops:1}
-  function sprays(start,end,slot){
-    const rand=random(slot*2197+533)
-    const color=new T.Color([0x8fba5f,0xb9cc80,0x7c9a53,0x91aa64,0xc1ca83][slot%5])
-    const count=[19,12,7][level]
-    for(let i=0;i<count;i++){
-      const t=.13+.87*((i*.6180339+rand()*.12)%1)
-      const root=start.clone().lerp(end,t)
-      const heading=i*2.4+slot,roll=rand()*1.9-.95
-      const length=(.12+.15*rand())*[1,1.19,1.48][level]
-      const slope=.56*rand()-.125,turn=.67*(rand()-.5)
-      const tint=color.clone().multiplyScalar((.57+.55*t)*(.85+.35*rand()))
-      leaves.ribbon((u,w)=>{
-        const a=heading+turn*u,reach=length*u,across=w*cos(roll+.5*u)
-        return [root.x+reach*cos(a)-across*sin(a),root.y+length*(slope*u+.31*sin(PI*u))+w*sin(roll+.5*u),
-          root.z+reach*sin(a)+across*cos(a)]
-      },level===0?3:2,length*.31,tint,i%2)
-    }
-  }
   function twigs(points,a,slot){
     const n=points.length-1
     for(let i=0;i<6;i++){
@@ -81,7 +149,7 @@ export function scaffold(level){
       const end=base.clone().add(radial(b,.23+.095*cos(slot*3+i),.13+.145*sin(i*2.1+slot)))
       // Sampling this straight twig for every spray prevents detached cards.
       sweep([base,end],.0066,level===0?5:3)
-      sprays(base,end,slot*6+i)
+      leaves.shoot(base,end,slot*6+i)
       stats.secondary++
     }
   }
@@ -112,38 +180,87 @@ export function scaffold(level){
   return {bark,leaf:leaves.geometry(),stats}
 }
 
-function barkMaterial(){
-  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.93,emissive:0x17140f})
+// Noise in branch coordinates stays attached as the wind displaces the
+// canopy. Blend away the finest features before they become subpixel.
+const grain=`
+  float treeHash(vec2 p){
+    vec3 a=fract(p.xyx*vec3(.101,.137,.107));
+    a+=dot(a,a.yzx+31.91);
+    return fract((a.x+a.y)*a.z);
+  }
+  float treeNoise(vec2 p){
+    vec2 cell=floor(p),v=fract(p);
+    v=v*v*(3.-2.*v);
+    return mix(mix(treeHash(cell),treeHash(cell+vec2(1,0)),v.x),
+      mix(treeHash(cell+vec2(0,1)),treeHash(cell+1.),v.x),v.y);
+  }
+`
+function canopyMaterial(bark){
+  const mat=new T.MeshStandardMaterial({
+    vertexColors:true,roughness:bark?.9:.61,side:bark?T.FrontSide:T.DoubleSide,alphaToCoverage:true
+  })
+  mat.userData[bark?'anchored':'shoot']=true
+  mat.customProgramCacheKey=()=>bark?'summer-bark7':'summer-leaf7'
   mat.onBeforeCompile=shader=>{
-    shader.vertexShader='varying vec2 grainUV;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\ngrainUV=uv;')
-    shader.fragmentShader='varying vec2 grainUV;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
-      #include <color_fragment>
-      float a=grainUV.x*6.2831853,y=grainUV.y;
-      float f=sin(a*17.+sin(y*7.+sin(a*3.))*1.1+.68*sin(y*13.-a*7.));
-      float close=1.-smoothstep(.03,.2,length(fwidth(grainUV)));
-      float checks=sin(a*51.+f*4.+sin(y*21.))*sin(y*17.+sin(a*37.));
-      diffuseColor.rgb*=1.+close*(.22*f+.19*checks-.19*smoothstep(.42,.91,f));
+    const v='varying vec3 vBotany;\n'
+    shader.vertexShader=v+(bark?'':'attribute vec3 venation;\n')+shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nvBotany='+(bark?'vec3(uv,0.)':'venation')+';')
+    shader.fragmentShader=v+grain+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+      #include <clipping_planes_fragment>
+      if(length(vViewPosition)<1.6) discard;
+    `).replace('#include <opaque_fragment>',`
+      #include <opaque_fragment>
+      gl_FragColor.a*=smoothstep(1.6,2.05,length(vViewPosition));
     `)
+    if(bark){
+      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        vec2 grainUV=vBotany.xy;
+        float a=grainUV.x*6.2831853,y=grainUV.y;
+        vec2 p=vec2(a*5.+.29*sin(7.*a+y)+.58*sin(3.*a-y*2.),y*2.6);
+        float ridge=treeNoise(p),split=treeNoise(p*vec2(3.6,2.1)+ridge);
+        float flakes=treeNoise(p*vec2(5.,21.));
+        float roughBark=.49*ridge+.32*split+.19*flakes;
+        float moss=treeNoise(vec2(cos(a)*4.+y,sin(a)*4.-y*.72));
+        float close=1.-smoothstep(.012,.18,length(fwidth(grainUV)));
+        diffuseColor.rgb*=1.19+close*(1.49*(roughBark-.5)-.42*smoothstep(.63,.84,split));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.159,.165,.107),.61*smoothstep(.66,.82,moss+.15*(flakes-.5)));
+      `).replace('#include <normal_fragment_maps>',`
+        #include <normal_fragment_maps>
+        vec2 ridgeSlope=vec2(dFdx(roughBark),dFdy(roughBark));
+        normal=normalize(normal+close*vec3(ridgeSlope,.0)*.72);
+      `)
+    }else{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        float x=abs(vBotany.x),y=vBotany.y;
+        float micro=1.-smoothstep(.024,.37,length(fwidth(vBotany.xy)));
+        float tissue=step(.0,vBotany.z);
+        float vein=1.-smoothstep(.017,.09,x);
+        float rib=abs(fract((y-.21*x-.06*x*x)*6.8+vBotany.z)-.5);
+        float sideVein=(1.-smoothstep(.009,.067,rib))*(1.-x);
+        float freckles=treeNoise(vBotany.xy*vec2(7.,21.)+vBotany.z*19.);
+        float patina=treeNoise(vBotany.xy*vec2(2.,4.)+vBotany.z*45.);
+        float pale=vein*.32+sideVein*.23+.21*smoothstep(.89,1.,x);
+        diffuseColor.rgb*=1.+tissue*micro*(pale+.27*(freckles-.5)+.37*(patina-.5));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.091,.029),tissue*micro*.49*smoothstep(.79,.98,freckles+.11*x));
+      `).replace('#include <lights_fragment_end>',`
+        #include <lights_fragment_end>
+        #if NUM_DIR_LIGHTS > 0
+          vec3 sunDir=directionalLights[0].direction;
+          float through=max(0.,dot(-normal,sunDir));
+          float rim=pow(max(0.,dot(-normalize(vViewPosition),sunDir)),4.);
+          reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.91,1.,.42)*tissue*through*(.19+.42*rim)*min(1.,directionalLights[0].color.g);
+        #endif
+      `)
+    }
   }
   return mat
 }
 
 // Exactly two batches per occupied tier across the surrounding belt.
 export function summerWoodland(add,sites){
-  const bark=barkMaterial(),leaf=foliageMaterial(false)
-  bark.userData.anchored=true
-  leaf.userData.shoot=true
-  // Ease only leaf fragments right at the lens, not whole trees. A close
-  // inspection must still show the wood, whether or not its fork is tidy.
-  const light=leaf.onBeforeCompile
-  leaf.onBeforeCompile=function(shader,renderer){
-    light.call(this,shader,renderer)
-    shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',`
-      diffuseColor.a*=smoothstep(.55,1.23,length(vViewPosition));
-      #include <alphatest_fragment>
-    `)
-  }
+  const bark=canopyMaterial(true),leaf=canopyMaterial(false)
   const batches=[0,1,2].map(level=>{
     const model=scaffold(level)
     return ['bark','leaf'].map(part=>{
@@ -170,7 +287,11 @@ export function summerWoodland(add,sites){
     let changed=false
     for(const tree of trees){
       const d=tree.centre.distanceTo(camera.position)
-      const next=d<5?0:d<13?1:2
+      // Keep a thin hysteresis band so an orbit resting on the threshold
+      // does not reassign every instance on alternating frames.
+      const near=tree.lod===0?5.35:4.95
+      const middle=tree.lod===2?12.5:13.25
+      const next=d<near?0:d<middle?1:2
       if(tree.lod!==next){tree.lod=next;changed=true}
     }
     if(!changed)return
@@ -244,6 +365,19 @@ export function underTrees(base,sites,span){
   m.map.minFilter=T.LinearMipmapLinearFilter
   m.map.generateMipmaps=true
   m.map.needsUpdate=true
+  m.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec2 vSoil;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nvSoil=position.xz;')
+    shader.fragmentShader='varying vec2 vSoil;\n'+grain+shader.fragmentShader.replace('#include <map_fragment>',`
+      #include <map_fragment>
+      float pocket=treeNoise(vSoil*.96)+.53*treeNoise(vSoil*5.1);
+      float grit=treeNoise(vSoil*67.);
+      float nearby=1.-smoothstep(.016,.093,length(fwidth(vSoil)));
+      diffuseColor.rgb*=mix(vec3(.58,.49,.38),vec3(1.04,1.15,.83),smoothstep(.23,1.23,pocket));
+      diffuseColor.rgb*=1.+.81*nearby*(grit-.5);
+    `)
+  }
+  m.customProgramCacheKey=()=>'summer-soil7'
   m.userData.ownsMap=true
   return m
 }
