@@ -17,6 +17,7 @@
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 import { plant } from '/shared/garden/plants.mjs';
 import { borderStock } from '/nz-planting-studio/garden-pool/src/border.mjs';
+import { nikau } from './nikau.js?v=20261214r58';
 
 const { Fn, If, attribute, vec2, vec3, float, fract, floor, dot, mix, smoothstep, clamp, max, min, pow, sin, normalize, positionLocal, positionWorld, cameraPosition, uniform } = THREE.TSL;
 
@@ -224,6 +225,7 @@ function thinPieces(geo, keep, seed, woodMin = 0) {
 // thin: the share of leaves kept at the near, mid and far levels; cull: low plants beyond this (m) are not drawn; cast: tall enough to show in the water's mirror and
 // to throw a shadow anyone sees (low plants get no stand-in at all)
 const SPECIES = {
+  nikau: { make: (s) => [{ geometry: nikau(s), local: new THREE.Matrix4() }], seeds: [3, 11], lod: [18, 45], lodLow: [9, 28], thin: [1, 0.73, 0.43], mat: 'plant', cast: true },
   ti: { make: (s) => [plant('Tī kōuka', s, 7, 12)], seeds: [3, 14], lod: [18, 40], lodLow: [10, 26], thin: [1, 0.5, 0.22], mat: 'plant', cast: true },
   harakeke: { make: (s) => [plant('Harakeke', s, 7, 12)], seeds: [5, 9], lod: [9, 22], lodLow: [5, 14], thin: [1, 0.42, 0.15], mat: 'plant', cast: true },
   toetoe: { make: (s) => [{ geometry: toetoe(s), local: new THREE.Matrix4() }], seeds: [4, 11], lod: [9, 22], lodLow: [5, 14], thin: [1, 0.4, 0.14], mat: 'plant', cast: true },
@@ -354,7 +356,7 @@ export function createAstraFlora({ rig, low = false } = {}) {
       for (let i = 0; i < o.count; i++) {
         o.getMatrixAt(i, m4); m4.decompose(e, qq, ss); eu.setFromQuaternion(qq, 'YXZ');
         if (ss.y < 1e-3) continue;
-        add(to, e.x, e.y + 0.055, e.z, sizeFor(to, gh * ss.y * k), eu.y);
+        add(to, e.x, ground ? ground(e.x, e.z) - 0.035 : e.y, e.z, sizeFor(to, gh * ss.y * k), eu.y);
       }
     });
     for (const o of gone) { o.count = 0; o.removeFromParent(); }

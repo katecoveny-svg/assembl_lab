@@ -7,9 +7,9 @@ const {
   Fn, If, uniform, float, vec2, vec3, positionWorld, positionLocal, normalWorld, cameraPosition, mix, max, min, clamp, smoothstep, exp, pow,
   length, normalize, dot, reflect, sin, cos, abs, mx_noise_float, mx_noise_vec3, mx_worley_noise_float, time, texture, uv, vec4, transformNormalToView
 } = THREE.TSL;
-import { arrivalGround, Z1 } from './garden-arrival.js?v=20261214r54';
+import { arrivalGround, Z1 } from './garden-arrival.js?v=20261214r58';
 import { makeInletWater } from './water.js?v=20261214r54';
-import { buildShoreRock } from './rocks.js?v=20261214r54';
+import { buildShoreRock } from './rocks.js?v=20261215r84';
 
 export const WL = -0.56;          // water level of the inlet (the house scene's garden water)
 export const ZC = 80;             // the cave group's origin: cave space z = 8 (the mouth) lands at world z = 72
@@ -35,8 +35,8 @@ const fbm2 = (x, z, o = 4) => { let a = 0.5, s = 0; for (let i = 0; i < o; i++) 
 // height of the banks either side of the channel (world space), before they meet the garden
 export function bankRaw(x, z) {
   const W = channelW(z), ax = Math.abs(x);
-  const bankUp = sstep(W - 1.5, W + 7, ax);
-  let y = -3.2 + bankUp * (8.2 + 5.5 * fbm2(x * 0.05, z * 0.05, 4) + 1.6 * fbm2(x * 0.2, z * 0.2, 3));
+  const bankUp = sstep(W - 1.8, W + 10.8, ax);
+  let y = -3.2 + bankUp * (7.5 + 3.4 * fbm2(x * 0.05, z * 0.05, 4) + 0.78 * fbm2(x * 0.2, z * 0.2, 3));
   y -= Math.max(0, ax - 78) * 0.35;                                        // falls away to the coast far out
   return y;
 }

@@ -13,7 +13,7 @@
 // with the fit-out and is compiled by the page's background warm-up with the rest of the pavilion (main.js bgWarm).
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 import { mergeGeometries } from '/pavilion/vendor/BufferGeometryUtils.js';
-import { interior } from '/architecture/house/src/interior.mjs?v=20261213i1';
+import { interior } from '/architecture/house/src/interior.mjs?v=20261214r58';
 import { coastalKitchen } from '/architecture/house/src/coastal-kitchen.mjs?v=20261213i1';
 import { surfaces } from '/architecture/house/src/coastal-surfaces.mjs?v=20261213i1';
 
@@ -124,7 +124,18 @@ export async function furnish({ H, yieldTo = async () => {}, low = false }) {
   // House settings (brass mixer)
   {
     const root = new THREE.Group(), k = kit(root);
-    const room = interior({ ...S, type: 'Waiheke Tent House' }, { ...k, finish, oak });
+    // The compact sofa needs the lumbar tucked into the blanket fold.
+    // Adjust the parent as a whole so its sewn edge follows it.
+    const add = (g, m, x, y, z) => {
+      const o = k.add(g, m, x, y, z);
+      if (y === .554 && Math.abs(z - SOFA[1] - .242) < .001) {
+        o.position.y -= .012;
+        o.position.x -= .058;
+        o.position.z -= .061;
+      }
+      return o;
+    };
+    const room = interior({ ...S, type: 'Waiheke Tent House' }, { ...k, add, finish, oak });
     const b = 2.5, tz = SOFA[1] + 1.28;
     room.lounge(SOFA[0], SOFA[1], b, SOFA[0] - 0.16, tz, 1.22);
     // no cut stems on the table: no plants inside the house on the homepage

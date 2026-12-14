@@ -10,13 +10,16 @@
   <meta property="og:image" content="/img/og.jpg" />
   <link rel="canonical" href="https://www.assembl.co.nz/" />
   <!-- Astra's lab modules (shared/garden, the Garden & pool studio, architecture/house) import bare 'three': the homepage's own copy. Must come before any module script or modulepreload. -->
-  <script type="importmap">{"imports":{"three":"/pavilion/vendor/three.webgpu.min.js","three/addons/geometries/RoundedBoxGeometry.js":"/pavilion/vendor/RoundedBoxGeometry.js","three/addons/lights/RectAreaLightUniformsLib.js":"/showcase/world/stub-rectarea.js"}}</script>
-  <link rel="modulepreload" href="/showcase/main.js?v=20261214r54" />
-  <link rel="modulepreload" href="/pavilion/vendor/three.webgpu.min.js" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
-  <link rel="stylesheet" href="/showcase/showcase.css?v=20261214r54" />
+  <script type="importmap">{"imports":{"three":"/pavilion/vendor/three.webgpu.min.js","three/addons/utils/BufferGeometryUtils.js":"/pavilion/vendor/BufferGeometryUtils.js","three/addons/geometries/RoundedBoxGeometry.js":"/pavilion/vendor/RoundedBoxGeometry.js","three/addons/lights/RectAreaLightUniformsLib.js":"/showcase/world/stub-rectarea.js"}}</script>
+  <link rel="preload" as="image" href="/showcase/architecture.webp" fetchpriority="high" />
+  <link rel="modulepreload" href="/showcase/walkthrough.js?v=20261215r86" />
+  <link rel="modulepreload" href="/showrooms/shared/specification.mjs" />
+  <link rel="modulepreload" href="/showrooms/shared/decision.mjs" />
+  <link rel="modulepreload" href="/showrooms/shared/coastal.mjs" />
+  <link rel="modulepreload" href="/showcase/main.js?v=20261215r86" />
+  <link rel="preload" as="font" href="/pavilion/assets/instrument.woff" type="font/woff" crossorigin />
+  <link rel="preconnect" href="https://lab.assembl.co.nz" />
+  <link rel="stylesheet" href="/showcase/showcase.css?v=20261215r85" />
   <script>
     document.documentElement.classList.add('js');
     // A failed module download should leave a readable, scrolling document.
@@ -26,28 +29,33 @@
   </script>
 </head>
 <body>
-  <a class="skip" href="#ask">Skip the 3D journey</a>
+  <a class="skip" href="#ask" data-jump="ask">Skip the 3D journey</a>
 
   <header class="topbar">
-    <a class="brand glass" href="/" aria-label="assembl home">assembl</a>
-    <nav class="nav glass" aria-label="Primary">
+    <a class="brand" href="/" aria-label="assembl home">assembl<span>.</span></a>
+    <nav class="nav" aria-label="Primary">
+      <a class="nav-hide-xs" data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/" data-studio>Specification Studio</a>
       <a class="nav-hide-xs" href="#garden" data-jump="garden">Landscape</a>
-      <a class="nav-hide-xs" href="#architecture" data-jump="arch">Architecture</a>
-      <a class="nav-hide-xs" href="/work/" data-lab-path="/architecture/yacht/?hero=1">Marine</a>
-      <a class="nav-hide-xs" href="/work/" data-lab-path="/">3D Gallery</a>
-      <a class="nav-cta" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a>
+      <a class="nav-hide-xs" data-destination="yacht" href="https://lab.assembl.co.nz/architecture/yacht/?hero=1">Marine</a>
+      <a href="https://lab.assembl.co.nz/">Lab ↗</a>
+      <a class="nav-cta" href="#ask" data-jump="ask">Start a project</a>
     </nav>
   </header>
 
-  <!-- One canvas, one renderer, one camera. A still stands in until the first frame is drawn, and is all there is with
-       reduced motion or without WebGL (one still per beat). -->
+  <!-- The architectural walkthrough uses the same lens and camera path as
+       the interactive room. Later chapters keep their own fallback views. -->
   <div class="stage" aria-hidden="true">
     <canvas id="world"></canvas>
     <div class="stills" id="stills">
       <picture>
         <source media="(max-aspect-ratio: 17/20)" srcset="/showcase/stills/cave-tall.webp">
-        <img class="still on" data-from="0" src="/showcase/stills/cave-wide.webp" alt="" fetchpriority="high" decoding="async" />
+        <img class="still on" data-from="0" src="/showcase/stills/cave-wide.webp" alt="" fetchpriority="low" decoding="async" />
       </picture>
+    </div>
+    <canvas id="first-light" hidden></canvas>
+    <div id="architecture-opening">
+      <img src="/showcase/architecture.webp" alt="" fetchpriority="high" width="1440" height="900" />
+      <video id="walkthrough" muted playsinline preload="none" disablepictureinpicture data-film="/showcase/walkthrough.mp4"></video>
     </div>
     <div class="vignette" id="vignette"></div>
     <div class="scrim" id="scrim"></div>
@@ -57,90 +65,139 @@
        chapter is a few lines of kinetic type in a quiet corner, its words moving in and out with the scroll
        (world/journey.js BEATS sets where; main.js sets how), and a small link to the working lab tool it came from. -->
   <div class="panels" id="panels">
-    <section class="hero" data-beat="cave" data-rail="Glow-worm caves">
-      <h1 class="title" aria-label="assembl what’s possible."><span class="t1" data-split>assembl</span><span class="t2" data-split>what’s possible.</span></h1>
-      <p class="sub">Strategy, digital journeys and interactive 3D tools for Aotearoa businesses, built to show what you sell before it’s built.</p>
-      <p class="sub-acts"><a class="tlink" href="mailto:assembl@assembl.co.nz?subject=Start%20a%20project">Start a project</a><span class="mono hint">Scroll to travel</span></p>
+    <section class="hero" data-beat="cave" data-rail="Coastal House">
+      <p class="discipline mono">Architecture &nbsp; / &nbsp; Aotearoa New Zealand</p>
+      <h1 class="title" aria-label="Walk through your design."><span class="t1" data-split>Walk through</span><span class="t2" data-split>your design.</span></h1>
+      <p class="sub">We turn architects’ plans and models into interactive 3D. Pause in a room with your client, try finishes and fittings, and see the difference in NZD.</p>
+      <p class="sub-acts"><a class="btn" data-primary data-studio data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/">Open the studio <span aria-hidden="true">↗</span></a><a class="tlink" href="/work/" id="examples">More 3D &amp; AI <span aria-hidden="true">↓</span></a></p>
+      <div id="walk-panel" role="group" aria-label="Coastal House walkthrough" hidden>
+        <div class="walk-caption"><span>Coastal House <span>· Example</span></span><output id="walk-position" aria-live="off">00 / 24 s</output></div>
+        <div class="walk-controls">
+          <button id="walk-play" aria-label="Play walkthrough" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></button>
+          <input id="walk-time" type="range" min="0" max="1000" value="0" aria-label="Walkthrough position" />
+          <button id="walk-focus" aria-pressed="false" aria-label="See the room without the title" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+        </div>
+      </div>
     </section>
-    <section class="kin" data-beat="titiwai">
+    <section class="kin" data-beat="titiwai" data-rail="Caves">
       <p class="mono k"><span>01</span> Tourism &amp; destinations</p>
       <h2 class="lines"><span class="ln" data-split>Let visitors feel the place</span><span class="ln" data-split>before they book.</span></h2>
       <p class="say">Explorable 3D previews of your place or experience, on your own website.</p>
-      <a class="tool mono" href="/work/" data-lab-path="/worlds/milford-bioluminescence.html" style="margin-right:1.4em">Milford Sound glow <i>→</i></a>
-      <a class="tool mono" href="https://lab.assembl.co.nz/nz-planting-studio/waitomo-glowworm-caves">Open the glow-worm cave <i>→</i></a>
+      <a class="tool mono" href="https://lab.assembl.co.nz/worlds/milford-bioluminescence.html" style="margin-right:1.4em">Milford Sound glow <i>→</i></a>
+      <a class="tool mono" data-destination="cave" href="https://lab.assembl.co.nz/nz-planting-studio/waitomo-glowworm-caves">Open the glow-worm cave <i>→</i></a>
     </section>
-    <section class="kin wide" data-beat="daylight">
+    <section class="kin wide" data-beat="daylight" data-rail="Inlet">
       <h2 class="lines big"><span class="ln" data-split>Show what you sell</span><span class="ln" data-split>before it’s built.</span></h2>
     </section>
-    <section class="kin" data-beat="garden" data-rail="Landscape &amp; pools">
+    <section class="kin" id="garden" data-beat="garden" data-rail="Garden">
       <p class="mono k"><span>02</span> Landscapers &amp; pool builders</p>
       <h2 class="lines"><span class="ln" data-split>Win the job with the garden</span><span class="ln" data-split>already growing.</span></h2>
       <p class="say">Design planting, decks and pools on the client’s own site, with an indicative NZ price as you go.</p>
-      <p class="tm-acts"><button type="button" class="tm-try">Try it here</button><a class="tm-open" href="https://lab.assembl.co.nz/nz-planting-studio/garden-pool/?view=pool">Open full screen</a></p>   <!-- [tools] the live pool studio (world/tool-embed.js) -->
+      <p class="tm-acts"><button type="button" class="tm-try">Try it here</button><a class="tm-open" data-destination="pool" href="https://lab.assembl.co.nz/nz-planting-studio/garden-pool/?view=pool">Open full screen</a></p>   <!-- [tools] the live pool studio (world/tool-embed.js) -->
       <p style="margin-top:16px"><button type="button" class="paint-toggle glass mono" id="paint-toggle" aria-pressed="false">Paint native plants here</button></p>
-      <a class="tool mono" href="/work/" data-lab-path="/nz-planting-studio/garden-pool/?hero=1" style="margin-right:1.4em">Open the garden and pool studio <i>→</i></a>
-      <a class="tool mono" href="/work/" data-lab-path="/nz-planting-studio/garden-pool/?view=pool">Open the pool configurator <i>→</i></a>
+      <a class="tool mono" data-destination="garden" href="https://lab.assembl.co.nz/nz-planting-studio/garden-pool/?hero=1" style="margin-right:1.4em">Open the garden and pool studio <i>→</i></a>
+      <a class="tool mono" data-destination="pool" href="https://lab.assembl.co.nz/nz-planting-studio/garden-pool/?view=pool">Open the pool configurator <i>→</i></a>
     </section>
-    <section class="kin" data-beat="arch" data-rail="Architecture">
+    <section class="kin" id="architecture" data-beat="arch" data-rail="Architecture">
       <p class="mono k"><span>03</span> Architects &amp; builders</p>
       <h2 class="lines"><span class="ln" data-split>Turn a plan set into a home</span><span class="ln" data-split>clients can walk through.</span></h2>
-      <p class="say">Send a floor-plan PDF, Revit export or IFC file. We place the building on its real New Zealand site.</p>
-      <p class="tm-acts"><button type="button" class="tm-try">Try it here</button><a class="tm-open" href="https://lab.assembl.co.nz/architecture/house/?house=coastal">Open full screen</a></p>   <!-- [tools] the live Coastal House (world/tool-embed.js) -->
-      <a class="tool mono" href="/work/" data-lab-path="/architecture/house/?house=coastal" style="margin-right:1.4em">Coastal house studio <i>→</i></a>
-      <a class="tool mono" href="/work/" data-lab-path="/architecture/yacht/?hero=1" style="margin-right:1.4em">Explore the yacht configurator <i>→</i></a>
-      <a class="tool mono" href="https://lab.assembl.co.nz/plan-studio/twins/drop/">Drop a plan, get a twin <i>→</i></a>
+      <p class="say">Start with your plan or model. Give clients a walkthrough and a choice of design schemes before you agree the specification.</p>
+      <p class="tm-acts"><button type="button" class="tm-try">Try it here</button><a class="tm-open" data-destination="house" href="https://lab.assembl.co.nz/architecture/house/?house=coastal">Open full screen</a></p>   <!-- [tools] the live Coastal House (world/tool-embed.js) -->
+      <a class="tool mono" data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/" style="margin-right:1.4em">Assembl Specification Studio <i>→</i></a>
+      <a class="tool mono" data-destination="plan" href="https://lab.assembl.co.nz/plan-studio/twins/drop/" style="margin-right:1.4em">Start from a plan <i>→</i></a>
+      <a class="tool mono" data-destination="build" href="https://lab.assembl.co.nz/showrooms/studies/?scene=build">Check site access <i>→</i></a>
     </section>
-    <section class="kin right" data-beat="inside" data-rail="Walk-throughs">
-      <p class="mono k"><span>04</span> Developers &amp; agents</p>
-      <h2 class="lines"><span class="ln" data-split>Sell off the plans with a</span><span class="ln" data-split>walk-through from one link.</span></h2>
-      <p class="say">Buyers walk every room on a phone or laptop. No app, no headset.</p>
-      <a class="tool mono" href="/work/" data-lab-path="/architecture/house/?house=pavilion&amp;view=living&amp;time=dusk" style="margin-right:1.4em">Interior lighting study <i>→</i></a>
-      <a class="tool mono" href="/work/" data-lab-path="/architecture/house/?hero=1" style="margin-right:1.4em">House configurator <i>→</i></a>
-      <a class="tool mono" href="https://lab.assembl.co.nz/architecture/house/?house=tent">Waiheke Tent House <i>→</i></a>
+    <section class="kin right" data-beat="inside" data-rail="Interiors">
+      <p class="mono k"><span>04</span> Interiors &amp; specification</p>
+      <h2 class="lines"><span class="ln" data-split>Two schemes.</span><span class="ln" data-split>The same light.</span></h2>
+      <p class="say">Compare the finishes, lighting and furniture from one viewpoint. Share your shortlist and the change in cost.</p>
+      <a class="tool mono" data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/" style="margin-right:1.4em">Try Material Atelier <i>→</i></a>
+      <a class="tool mono" data-destination="lighting" href="https://lab.assembl.co.nz/architecture/house/?house=pavilion&amp;view=living&amp;time=dusk&amp;study=lighting" style="margin-right:1.4em">Interior lighting study <i>→</i></a>
+      <a class="tool mono" href="https://lab.assembl.co.nz/architecture/house/?hero=1" style="margin-right:1.4em">House configurator <i>→</i></a>
+      <a class="tool mono" data-destination="tent" href="https://lab.assembl.co.nz/architecture/house/?house=tent&amp;view=living&amp;brief=tent">Waiheke Tent House <i>→</i></a>
     </section>
-    <section class="kin compact" data-beat="detail" data-rail="Craft &amp; detail">
+    <section class="kin compact" data-beat="detail" data-rail="Details">
       <p class="mono k"><span>05</span> Products &amp; interiors</p>
       <h2 class="lines"><span class="ln" data-split>Let customers choose every</span><span class="ln" data-split>finish and see it straight away.</span></h2>
       <p class="say">Configurators for homes, boats and products, with your options and your pricing.</p>
+      <a class="tool mono" style="margin-right:1.4em" data-destination="joinery" href="https://lab.assembl.co.nz/architecture/house/?house=coastal&amp;study=summer&amp;view=joinery">Compare outdoor kitchen finishes <i>→</i></a>
+      <a class="tool mono" data-destination="room" href="https://lab.assembl.co.nz/showrooms/coastal-house/">Try the Coastal House finishes <i>→</i></a>
     </section>
-    <section class="kin" data-beat="sky" data-rail="Interactive worlds">
+    <section class="kin" data-beat="sky" data-rail="Night sky">
       <p class="mono k"><span>06</span> Brands &amp; campaigns</p>
-      <h2 class="lines"><span class="ln" data-split>Campaigns people explore,</span><span class="ln" data-split>not scroll past.</span></h2>
-      <p class="say">Interactive 3D worlds, live data and night-sky studies that run in any browser.</p>
+      <h2 class="lines"><span class="ln" data-split>Give people a place</span><span class="ln" data-split>to explore your brand.</span></h2>
+      <p class="say">In Ocean Studio, follow a fish through a simulated Hauraki Gulf reef, frame the shot and record a clip.</p>
+      <a class="tool mono" style="margin-right:1.4em" data-destination="ocean" href="https://lab.assembl.co.nz/ocean/?mode=reef&amp;fish=maomao">Film a reef journey <i>→</i></a>
+      <a class="tool mono" data-fireworks-link style="margin-right:1.4em" href="https://lab.assembl.co.nz/auckland/fireworks/">Watch Auckland fireworks <i>→</i></a>
       <a class="tool mono" href="https://lab.assembl.co.nz/matariki-sky/">Open the Matariki sky <i>→</i></a>
     </section>
 
-    <!-- The landing: what should we assembl? (Kate, 8 Dec 2026). The chips and the words go into the email. -->
-    <form class="ask" id="ask" data-beat="ask" action="mailto:assembl@assembl.co.nz" method="get" aria-labelledby="ask-h">
-      <h2 id="ask-h">What should we <span>assembl</span>?</h2>
-      <p>Tell us what you sell. We’ll show you how it could look.</p>
-      <div class="chips" role="group" aria-label="What should we assembl">
-        <button type="button" class="chip-btn" aria-pressed="false">A garden</button>
-        <button type="button" class="chip-btn" aria-pressed="false">A house</button>
-        <button type="button" class="chip-btn" aria-pressed="false">A configurator</button>
-        <button type="button" class="chip-btn" aria-pressed="false">A showpiece</button>
-        <button type="button" class="chip-btn" aria-pressed="false">Something else</button>
+    <form class="ask" id="ask" data-beat="ask" data-rail="Enquire" method="dialog" aria-labelledby="ask-h">
+      <h2 id="ask-h">Tell us about <span>your project.</span></h2>
+      <p>What would you like your client to see or choose?</p>
+      <div id="context" hidden></div>
+      <div class="chips" role="group" aria-label="Project interests">
+        <button type="button" class="chip-btn" aria-pressed="false">3D showroom</button>
+        <button type="button" class="chip-btn" aria-pressed="false">Architecture</button>
+        <button type="button" class="chip-btn" aria-pressed="false">Product configurator</button>
+        <button type="button" class="chip-btn" aria-pressed="false">AI workflow</button>
+        <button type="button" class="chip-btn" aria-pressed="false">Campaign</button>
       </div>
-      <label class="field"><span class="sr">In your words</span><input id="ask-text" name="words" type="text" maxlength="240" autocomplete="off" placeholder="Or say it in a few words" /></label>
-      <button class="btn btn-big" type="submit">Start a project</button>
+      <label class="field"><span class="sr">Describe your project and the decision you want to help with</span><textarea id="ask-text" rows="2" maxlength="480" autocomplete="off" placeholder="We have a house model and two kitchen schemes. We’d like to compare finishes and costs with our client."></textarea></label>
+      <button class="btn btn-big" type="submit" disabled>Review enquiry →</button>
+      <p class="fine" id="draft-note" hidden>You’ll see the draft before you open your email app.</p>
+      <p id="direct-contact"><a class="btn" href="mailto:assembl@assembl.co.nz">Email assembl ↗</a></p>
     </form>
   </div>
 
+  <noscript><p class="plain-tools"><a data-destination="catalogue" href="https://lab.assembl.co.nz/catalogue/#everything">Browse every tool ↗</a> · <a data-destination="gallery" href="/work/">See all work</a></p></noscript>
   <p class="small mono live-label" id="live-label">Drawn live in your browser. Not a photograph.</p>
   <p class="small mono credit" id="credit-tank">Aquarium: stones and plants modelled in code</p>
   <p class="small mono credit" id="credit-sky">Stars: HYG v4.4 and Gaia DR3, CC BY-SA</p>
 
+  <dialog class="buyer" id="buyer" aria-labelledby="buyer-title">
+    <div class="dialog-head"><h2 id="buyer-title">Selected studies</h2><button class="close" aria-label="Close examples">×</button></div>
+    <p>Choose a finish in a 3D room, then take the selections into a client brief. We build AI workflows for NZ teams to check product details and draft campaign copy for review.</p>
+    <div class="paths">
+      <a data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/"><span>Architecture<small>Compare two schemes and their NZD allowances</small></span><i>↗</i></a>
+      <a data-destination="room" href="https://lab.assembl.co.nz/showrooms/coastal-house/"><span>Furniture &amp; finishes<small>Compare fabrics in the same room</small></span><i>↗</i></a>
+      <a href="https://lab.assembl.co.nz/architecture/house/?house=coastal&amp;study=summer&amp;view=terrace&amp;brief=summer"><span>Outdoor living<small>Try the terrace in different weather</small></span><i>↗</i></a>
+      <a href="https://lab.assembl.co.nz/nz-planting-studio/garden-pool/?view=pool&amp;brief=pool"><span>Pools<small>Choose a shape and lining</small></span><i>↗</i></a>
+      <a href="https://lab.assembl.co.nz/architecture/yacht/?view=helm&amp;time=sunset&amp;brief=yacht"><span>Boatbuilding<small>Compare a helm fit-out</small></span><i>↗</i></a>
+      <a data-destination="tent" href="https://lab.assembl.co.nz/architecture/house/?house=tent&amp;view=living&amp;brief=tent"><span>Stays &amp; venues<small>Walk through a Waiheke tent house</small></span><i>↗</i></a>
+      <a data-destination="build" href="https://lab.assembl.co.nz/showrooms/studies/?scene=build"><span>Builders<small>Check a delivery opening on site</small></span><i>↗</i></a>
+      <a href="https://lab.assembl.co.nz/roof-solar/?study=pavilion&amp;studyHour=14&amp;tier=low&amp;brief=roof"><span>Solar installers<small>Move the sun across a pavilion roof</small></span><i>↗</i></a>
+      <a href="https://lab.assembl.co.nz/nz-planting-studio/garden-pool/?view=plan&amp;brief=garden"><span>Landscaping<small>Lay out a native garden</small></span><i>↗</i></a>
+      <a href="https://lab.assembl.co.nz/tamaki-from-the-air/?brief=flight"><span>Property &amp; places<small>Fly over Auckland’s LiDAR landscape</small></span><i>↗</i></a>
+      <a href="https://lab.assembl.co.nz/ocean/?mode=reef&amp;fish=maomao&amp;brief=reef"><span>Marine education<small>Inspect blue maomao on the reef</small></span><i>↗</i></a>
+    </div>
+    <div class="more"><a href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/?panel=brief">AI review prompt ↗</a><a data-destination="gallery" href="/work/">See all work ↗</a><a data-destination="catalogue" href="https://lab.assembl.co.nz/catalogue/#everything">Browse every tool ↗</a><a href="https://lab.assembl.co.nz/showrooms/studies/?scene=seasons">Five time studies ↗</a></div>
+  </dialog>
+  <dialog class="buyer draft" id="draft" aria-labelledby="draft-title">
+    <div class="dialog-head"><h2 id="draft-title">Your project brief</h2><button class="close" aria-label="Edit project details">×</button></div>
+    <p id="draft-status" role="status">Nothing has been sent.</p>
+    <textarea id="copy-body" aria-label="Edit your project brief" rows="10" autocomplete="off"></textarea>
+    <div class="more"><button class="btn" id="copy-draft">Copy draft</button><a id="mail-link" href="mailto:assembl@assembl.co.nz">Open email app ↗</a></div>
+  </dialog>
+
   <div class="canvas-tip glass mono" id="canvas-tip" aria-hidden="true"></div>
-  <nav class="rail" id="rail" aria-label="What assembl offers"></nav>
+  <nav class="rail" id="rail" aria-label="Explore the scenes">
+    <div id="chapters"></div>
+    <label class="scene-menu"><span class="mono" id="chapter-count"></span><select id="scene" aria-label="Choose a scene"></select></label>
+    <button class="step" id="prev" type="button" aria-label="Previous scene">←</button>
+    <button class="step" id="next" type="button" aria-label="Next scene">→</button>
+  </nav>
   <div class="progress" aria-hidden="true"><i id="progress"></i></div>
 
   <!-- the scroll track: the journey is a function of how far down this the page is -->
   <div class="track" id="track"></div>
   <footer class="foot mono">
     <span>© 2026 assembl · Tāmaki Makaurau, Aotearoa</span>
-    <span><a href="/work/">What we do</a><a href="/privacy/">Privacy</a></span>
+    <span>Stars · HYG v4.4 and Gaia DR3, CC BY-SA</span>
+    <span><a data-destination="gallery" href="/work/">See all work</a><a href="/privacy/">Privacy</a></span>
   </footer>
 
-  <script type="module" src="/showcase/main.js?v=20261214r54"></script>
+  <script type="module" async src="/showcase/walkthrough.js?v=20261215r86"></script>
+  <script type="module" src="/showcase/main.js?v=20261215r86"></script>
 </body>
 </html>
