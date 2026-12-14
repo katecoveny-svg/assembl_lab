@@ -3,8 +3,8 @@ import {ferryGeometry} from '../auckland/live/vehicles.js';
 import {createFerryBuilding} from '../auckland/live/ferry-building.js';
 import {GLTFLoader} from '../assets/vendor/three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from '../assets/vendor/three/addons/libs/meshopt_decoder.module.js';
-import {readGrid,resource,terrain,buildings,leaves} from './survey.js';
-import {vertex,sky,city,ground,sea,backgroundShader} from './light.js';
+import {readGrid,resource,terrain,buildings,leaves,canopyLight} from './survey.js?v=3';
+import {vertex,sky,city,ground,sea,backgroundShader} from './light.js?v=3';
 
 const data='/auckland/live/data/';
 const wait=()=>new Promise(resolve=>setTimeout(resolve,0));
@@ -48,6 +48,8 @@ export async function makeWorld(canvas,small){
   }
   outer.computeVertexNormals();
   const hills=mesh(outer,backgroundShader);
+  // The modelled canopy affects light only, never the measured surface.
+  uniforms.treeLight={value:canopyLight(grids.find(g=>g.id==='tr'),sun)};
   const floor=mesh(terrain(grids),ground);
   await wait();
   const towers=mesh(buildings(grids,blocks),city);

@@ -29,10 +29,14 @@ vec3 horizon(vec3 d){
 vec3 skyColour(vec3 d){
   float s=clamp(dot(d,sun),0.,1.);
   float h=max(d.y,0.);
-  vec3 col=mix(horizon(d),vec3(.19,.366,.592),1.-exp(-h*5.6));
+  vec3 col=mix(horizon(d),vec3(.213,.368,.543),1.-exp(-h*5.6));
   vec2 q=d.xz/(h+.075)*vec2(.94,2.5);
   float m=noise(q)*.54+noise(q*2.3+.6)*.26+noise(q*4.7)*.14+noise(q*11.)*.06;
-  col=mix(col,vec3(1.,.942,.857),smoothstep(.46,.76,m)*.66*smoothstep(.01,.17,h));
+  // Warm cloud rims, cooler bases, with the contrast fading into sea haze.
+  float density=smoothstep(.42,.81,m);
+  vec3 vapour=mix(vec3(.98,.90,.79),vec3(.62,.675,.735),density*density);
+  vapour+=vec3(.17,.12,.074)*pow(s,7.);
+  col=mix(col,vapour,density*.77*smoothstep(.01,.17,h));
   return col+vec3(.32,.215,.13)*pow(s,15.)+vec3(.7,.52,.38)*pow(s,350.)+vec3(1.)*smoothstep(.99984,.99996,s);
 }
 vec3 air(vec3 c,vec3 w){
@@ -90,12 +94,26 @@ vec3 surface(vec2 p){
 `;
 
 export const ground=common+aerial+`
+uniform sampler2D treeLight;
 varying vec3 w,n;
 void main(){
  vec3 c=surface(w.xz);
  float lit=shadow(w)*max(0.,dot(normalize(n),sun));
  c=(c-.28)*1.15+.28;
  vec3 base=c*(vec3(.58,.71,.83)+vec3(.94,.7,.4)*lit);
+ vec2 plot=(w.xz-vec2(286.,964.))/240.;
+ vec2 edge=min(plot,1.-plot);
+ float inside=smoothstep(0.,.084,min(edge.x,edge.y));
+ if(inside>0. && scan<.5){
+   vec2 shadeAt=texture2D(treeLight,plot).rg;
+   // Retain the actual photographed colour and avoid double-darkening
+   // existing dark patches of lawn in the source aerial.
+   float lawn=smoothstep(.08,.34,dot(c,vec3(.26,.59,.15)));
+   float fade=inside*lawn;
+   float dapple=.75+.25*noise(w.xz*1.72);
+   base*=1.-fade*shadeAt.x*.26;
+   base*=1.-fade*shadeAt.y*dapple*vec3(.34,.27,.16);
+ }
  if (w.z< -800. && w.y<2.2)base=mix(vec3(.15,.165,.17),base,smoothstep(1.25,2.2,w.y));
  gl_FragColor=vec4(air(base,w),1.);
 }
@@ -133,10 +151,40 @@ void main(){
    vec3 reflection=mix(vec3(.207,.272,.344),horizon(ref)*.91,reflectivity);
    reflection+=.19*vec3(.87,.68,.56)*noise(vec2(floor(cell.x)*.64+seed,uv.y*.04)); reflection*=mix(.70,1.12,blinds)*(.64+.36*lit);
    reflection+=pow(max(dot(ref,sun),0.),50.)*vec3(1.,.765,.45)*lit;
+   // Match the projected size of each bay. Once the sill falls below
+   // a pixel, converge on the average glass coverage to avoid flicker.
+   vec2 span=fwidth(cell);
+   float resolved=1.-smoothstep(.14,.72,max(span.x,span.y));
+   if(scan<.5){
+     windows=mix(4.*edge.x*edge.y*smoothstep(0.,1.5,height-uv.y),windows,resolved);
+     // Per-bay reflection of the horizon; a taller silhouette to either
+     // side of a glazed wall breaks the continuous bright sky stripe.
+     vec3 axis=vec3(-N.z,0.,N.x);
+     float slope=dot(ref,axis);
+     float block=hash(vec2(floor(slope*7.+seed*4.),seed));
+     float skyline=1.-smoothstep(.04*block-.09,.21*block+.035,ref.y);
+     reflection*=1.-vec3(.24,.19,.13)*skyline*resolved;
+     c*=.935+.083*noise(vec2(uv.x*.33,uv.y*.055)+seed*38.);
+     if(resolved>.01){
+       vec2 inner=fract(cell)-.5;
+       // Self-shading reveals, a slim top rail and a recessed interior.
+       vec2 offset=vec2(dot(d,axis),d.y)*.18/max(.35,abs(dot(d,N)));
+       vec2 back=inner+offset;
+       float inset=(1.-smoothstep(.12,.22,length(back/edge)*.17));
+       float blind=step(.72,blinds)*smoothstep(.55-blinds,.63-blinds,inner.y);
+       float reveal=1.-smoothstep(.0,.10,min(edge.x-f.x,edge.y-f.y));
+       vec3 lining=mix(vec3(.11,.134,.14),vec3(.31,.275,.215),blind)*(.68+.32*inset);
+       float graz=pow(1.-clamp(abs(dot(d,N)),0.,1.),3.);
+       reflection=mix(reflection,lining,resolved*(.3-.22*graz));
+       reflection*=1.-.41*resolved*reveal;
+       float lip=1.-smoothstep(.016,.035+span.y,abs(inner.y-edge.y));
+       c+=vec3(.19,.14,.085)*lip*light*resolved;
+     }
+   }
    c=mix(c,reflection,windows);
    float stripe=step(.8,fract((floor(cell.x)+seed*17.)*.19));
-   c+=stripe*vec3(.064,.054,.05)*high;
-   c+=vec3(.23,.191,.125)*step(.985,blinds)*windows;
+   c+=stripe*vec3(.064,.054,.05)*high*mix(resolved,1.,scan);
+   c+=vec3(.23,.191,.125)*step(.985,blinds)*windows*mix(resolved,1.,scan);
    c*=.65+.35*smoothstep(-3.,22.,uv.y);
    c+=vec3(.22,.175,.10)*(1.-smoothstep(.0,.7,height-uv.y))*lit;
  }
@@ -150,38 +198,59 @@ uniform mat4 mirrorMatrix;
 uniform float clock;
 uniform vec2 ferryPos;
 varying vec3 w;
-float waves(vec2 p){
- vec2 t=vec2(clock*.48,clock*.12);
- return noise(p*.56+t)*.55+noise(p*1.27-t)*.28+noise(p*3.5+t.yx)*.17;
+// Wave slopes in metres. Cull wavelengths smaller than the water
+// footprint of a pixel to preserve the distant skyline reflection.
+vec2 ripple(vec2 p,vec2 heading,float k,float amp,float footprint){
+ float fade=1.-smoothstep(1.4,3.6,footprint*k);
+ return heading*(amp*fade*cos(dot(p,heading)*k-clock*sqrt(9.81*k)));
 }
 void main(){
+ if(scan>.5){gl_FragColor=vec4(.034,.095,.14,1.);return;}
  vec3 view=normalize(cameraPosition-w);
- vec2 p=w.xz*vec2(.104,.39);
- float r=waves(p);
- vec3 N=normalize(vec3((r-waves(p+vec2(.41,0.)))*.23,1.,(r-waves(p+vec2(0.,.43)))*.46));
+ vec2 p=w.xz;
+ float footprint=max(length(dFdx(p)),length(dFdy(p)));
+ float nearWater=1.-smoothstep(2.,13.,footprint);
+ vec2 slope=ripple(p,vec2(.865,.502),.38,.024,footprint)
+           +ripple(p,vec2(-.38,.925),.69,.026,footprint)
+           +ripple(p,vec2(.62,.785),1.61,.019,footprint)
+           +ripple(p,vec2(-.91,.414),2.75,.018,footprint);
+ vec2 drift=vec2(clock*.21,-clock*.31);
+ vec2 chop=vec2(noise(p*vec2(.25,.59)-drift),noise(p*.92+drift))-.5;
+ slope+=chop*vec2(.071,.116)*nearWater;
+ // The illustrative ferry faces -X. Two narrow propeller washes begin at
+ // the transoms. A wider pair of bow waves also bends the mirror image.
+ vec2 wake=p-ferryPos;
+ float side=abs(wake.y),aft=wake.x+15.;
+ float foam=0.;
+ if(aft>0.&&aft<210.&&side<80.){
+   float envelope=smoothstep(0.,8.,aft)*(1.-smoothstep(52.,210.,aft));
+   float churn=noise(vec2(aft*.3-clock*1.83,wake.y*.69));
+   float line=side-(3.45+aft*.317)+churn-.5;
+   float wing=exp(-abs(line)*.24)*smoothstep(-15.,-2.,line);
+   float wash=smoothstep(29.,34.,aft)*exp(-abs(side-3.38)/max(1.,(aft-22.)*.056));
+   float phase=line*1.77-clock*.93;
+   float surf=wing*(.5+.5*cos(phase));
+   slope+=vec2(-.317,sign(wake.y))*.13*sin(phase)*wing*envelope;
+   slope+=chop*.46*wash*envelope;
+   foam=envelope*(surf*.64+wash*.94)*smoothstep(.08,1.27,churn+chop.x+.5);
+ }
+ vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
  vec3 ray=reflect(-view,N);
  vec4 q=mirrorMatrix*vec4(w,1.);
- vec2 uv=q.xy/q.w*.5+.5;
- uv+=N.xz*vec2(.074,.21);
- vec3 refl=texture2D(reflected,clamp(uv,.002,.998)).rgb;
- vec3 deep=mix(vec3(.025,.20,.236),vec3(.085,.356,.37),noise(p*.008));
- float fresnel=.14+.79*pow(1.-max(0.,dot(view,N)),3.);
- vec3 col=mix(deep,mix(refl,skyColour(ray),.17),fresnel);
- col+=vec3(.12,.073,.04)*pow(max(0.,dot(ray,sun)),6.);
- float spec=pow(max(dot(sun,ray),0.),170.);
- col+=vec3(1.,.77,.46)*spec*1.9;
- col+=vec3(.05,.07,.076)*(r-.5);
+ vec2 uv=q.xy/max(.001,q.w)*.5+.5;
+ uv+=N.xz*vec2(.094,.29);
+ vec2 limit=min(uv,1.-uv);
+ float valid=smoothstep(0.,.055,min(limit.x,limit.y));
+ vec3 reflectedColour=texture2D(reflected,clamp(uv,.002,.998)).rgb;
+ vec3 sky=skyColour(ray);
+ vec3 deep=mix(vec3(.045,.182,.204),vec3(.125,.314,.324),noise(p*.006));
+ float fresnel=.087+.862*pow(1.-clamp(dot(view,N),0.,1.),4.);
+ vec3 col=mix(deep,mix(sky,reflectedColour,.9*valid),fresnel);
+ float sheen=max(0.,dot(sun,ray));
+ col+=vec3(.115,.072,.042)*pow(sheen,6.);
+ col+=vec3(1.,.79,.52)*(pow(sheen,112.)*.26+pow(sheen,890.)*1.87);
+ col=mix(col,vec3(.805,.869,.84),clamp(foam,0.,.86));
  col=mix(col,skyColour(-view),smoothstep(3000.,5500.,length(cameraPosition-w)));
- vec2 wake=w.xz-ferryPos;
- float side=abs(wake.y),aft=wake.x+15.;
- if(aft>0.&&aft<210.&&side<60.){
-   float wakeLine=abs(side-3.7-aft*.238);
-   float edge=1.-smoothstep(.45,1.75+aft*.025,wakeLine);
-   float trail=(1.-smoothstep(3.,9.+aft*.08,side))*smoothstep(22.,33.,aft);
-   float churn=.35+.65*noise(w.xz*1.22+clock);
-   float foam=(edge*.76+trail*.82)*churn*(1.-smoothstep(25.,210.,aft));
-   col=mix(col,vec3(.89,.94,.91),foam);
- }
- gl_FragColor=vec4(mix(col,vec3(.034,.095,.14),scan),1.);
+ gl_FragColor=vec4(col,1.);
 }
 `;

@@ -1,6 +1,6 @@
 // Positions relative to NZTM 1758000 E, 5920100 N. No vertical scale factor.
 import * as T from 'three';
-import {common} from './light.js';
+import {common} from './light.js?v=3';
 
 export async function resource(path){
   const response=await fetch(path);
@@ -124,6 +124,69 @@ export function buildings(grids,buf){
   geo.setIndex(indices);geo.userData={count,measured};return geo;
 }
 
+// Shared classification for the dense grid and its illustrative lighting.
+// Do not count green rooftops elsewhere or project marks into coarse tiles.
+function canopyCell(g,k,x,z,target){
+  const r=g.col[4*k],v=g.col[4*k+1],b=g.col[4*k+2];
+  return g.obj[k]>=11&&g.obj[k]<=170&&(target||(z>=-820&&v>=r*.975&&v>=b*1.04&&v*2-r-b>=9));
+}
+
+// Bake diffuse occlusion and an oblique cast from canopy samples once. A
+// projected penumbra is illustrative, not a measured shadow or a heat map.
+export function canopyLight(g,sun){
+  const {w,h}=g,data=new Uint8Array(w*h*4);
+  function stamp(x,z,channel,weight){
+    const i=Math.round(x),j=Math.round(z);
+    for(let y=j-1;y<=j+1;y++)for(let q=i-1;q<=i+1;q++){
+      if(y<0||q<0||y>=h||q>=w)continue;
+      const off=(y*w+q)*4+channel;
+      const shade=Math.max(0,1.-.39*((q-x)**2+(y-z)**2));
+      data[off]=Math.min(255,data[off]+shade*weight);
+    }
+  }
+  for(let k=0;k<w*h;k++){
+    const i=k%w,j=Math.floor(k/w),x=g.x+(i+.5)*g.cell,z=g.z+(j+.5)*g.cell;
+    if(!canopyCell(g,k,x,z,Math.hypot(x-401.5,z-1087.5)<12.5))continue;
+    stamp(i,j,0,59);
+    const reach=(g.top[k]-g.land[k])/(sun.y*g.cell);
+    for(let f=.65;f<1.01;f+=.05)stamp(i-sun.x*reach*f,j-sun.z*reach*f,1,14);
+  }
+  const tex=new T.DataTexture(data,w,h);
+  tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;
+  tex.generateMipmaps=true;tex.needsUpdate=true;
+  return tex;
+}
+
+// Small, deterministic branch silhouettes for the last few metres. Each
+// sampled crown keeps its own world position, seed, hue and projected size.
+function sprigs(){
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+  const ctx=canvas.getContext('2d');
+  let seed=359;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  for(let i=0;i<16;i++){
+    ctx.save();ctx.translate((i%4)*64+32,Math.floor(i/4)*64+32);
+    ctx.rotate(random()*Math.PI*2);
+    for(let j=0;j<8;j++){
+      ctx.rotate(2.4);
+      const length=13+9*random();
+      ctx.strokeStyle='#666';ctx.lineWidth=1.1;
+      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-length);ctx.stroke();
+      for(let n=0;n<5;n++){
+        ctx.save();ctx.translate(0,-length*(n+1)/5);
+        ctx.rotate((n%2?1:-1)*(.55+.52*random()));
+        const brightness=105+Math.floor(145*random());
+        ctx.fillStyle='rgb('+brightness+','+brightness+','+brightness+')';
+        ctx.beginPath();ctx.ellipse(0,-3,2+random()*1.4,4+random()*2,0,0,Math.PI*2);ctx.fill();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+  const tex=new T.CanvasTexture(canvas);tex.flipY=false;
+  return tex;
+}
+
 export function leaves(grids,uniforms,small){
   let seed=1345;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -133,7 +196,7 @@ export function leaves(grids,uniforms,small){
     if(gridAt(grids,x,z)[0]!==g||g.obj[k]<11||g.obj[k]>170)continue;
     const [r,v,b]=[g.col[4*k],g.col[4*k+1],g.col[4*k+2]];
     const target=Math.hypot(x-401.5,z-1087.5)<12.5;
-    if(!target&&(z< -820 || v<r*.975||v<b*1.04||v*2-r-b<9))continue;
+    if(!canopyCell(g,k,x,z,target))continue;
     const H=g.top[k]-g.land[k],dense=g.id==='tr';
     if(dense&&!target&&H>2.6&&g.top[k]>=Math.max(g.top[k-1],g.top[k+1],g.top[k-g.w],g.top[k+g.w]))stems.push([x,g.land[k]-.6,z,H-.35]);
     // Drop partial crown clusters where the 4 m survey ends and coarse terrain begins.
@@ -155,24 +218,40 @@ export function leaves(grids,uniforms,small){
   g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
   g.setAttribute('foliage',new T.Float32BufferAttribute(tone,3));
   g.setAttribute('crown',new T.Float32BufferAttribute(crowns,3));
-  const trees=new T.Points(g,new T.ShaderMaterial({uniforms,vertexShader:`
+  const trees=new T.Points(g,new T.ShaderMaterial({uniforms:{...uniforms,leafAtlas:{value:sprigs()}},vertexShader:`
     attribute vec3 foliage,crown;
     uniform float scale,scan;
-    varying vec3 c,w;varying float seed;
+    varying vec3 c,w;varying float seed,detail;
     void main(){
       w=position;seed=crown.y;c=foliage;
       vec4 p=modelViewMatrix*vec4(position,1.);
       gl_Position=projectionMatrix*p;
       gl_PointSize=clamp(crown.x*scale/max(.1,-p.z)*mix(1.,.18,scan),1.,80.);
+      detail=(1.-scan)*smoothstep(5.,12.,gl_PointSize)*step(crown.x,.6);
     }`,fragmentShader:common+`
-    varying vec3 c,w;varying float seed;
+    varying vec3 c,w;varying float seed,detail;
+    uniform sampler2D leafAtlas;
     void main(){
       vec2 q=gl_PointCoord*2.-1.;
       float fine=hash(floor(q*13.)+seed);
       float r=dot(q,q)+.57*noise(q*5.+seed*70.)+.33*fine;
-      if(r>1.19)discard;
+      if(detail>.001){
+        float id=floor(seed*16.);
+        vec2 uv=(vec2(mod(id,4.),floor(id*.25))+gl_PointCoord)*.25;
+        vec4 leaf=textureLod(leafAtlas,uv,max(0.,log2(32.*fwidth(q.x))));
+        if(mix(1.19-r,leaf.a-.33,detail)<0.)discard;
+        fine=mix(fine,(leaf.r-.4)*1.55,detail);
+      }else if(r>1.19)discard;
       float light=max(0.,.46-.51*q.y+.55*q.x);
       vec3 col=c*(.48+.6*light+.44*fine)*mix(vec3(.65,.85,1.),vec3(1.22,.96,.58),light);
+      if(detail>.001){
+        vec3 toward=mat3(viewMatrix)*sun;
+        vec3 normal=normalize(vec3(q.x,-q.y,.63));
+        float key=max(dot(normal,toward),0.);
+        vec3 tint=mix(vec3(.64,.76,.89),vec3(1.32,1.12,.74),key);
+        float bounce=.74+.26*smoothstep(79.,88.,w.y);
+        col=mix(col,c*tint*bounce*(.94+.58*fine),detail);
+      }
       gl_FragColor=vec4(air(col,w),1.);
      }`}));
   trees.userData.stems=stems;

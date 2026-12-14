@@ -99,7 +99,13 @@ function buildCave() {
   for (let i = 0; i <= NS; i++) {
     const s = i / NS, F = frame(s), g = grotto(s);
     for (let j = 0; j <= NT; j++) {
-      const th = TH0 + (TH1 - TH0) * j / NT, p = surface(s, th, F), k = i * (NT + 1) + j;
+      // surface() raises the horizontal radius to .55. Uniform angle steps
+      // left nearly 3 m between vertices at the crown on phones, cutting
+      // straight across the pockets where the colonies hang. Redistribute
+      // these same vertices, preserving both edges and the original shape.
+      const a = j * 2 / NT - 1;
+      const th = Math.PI / 2 + (TH1 - TH0) * .5 * Math.sign(a) * Math.pow(Math.abs(a), 1/.55);
+      const p = surface(s, th, F), k = i * (NT + 1) + j;
       pos.set([p.x, p.y, p.z], k * 3);
       cen.set([F.c.x, F.c.y + 2.2 + 3 * g, F.c.z, s], k * 4);
     }
@@ -125,11 +131,19 @@ function buildStalactites() {
     const len = big ? 0.8 + rnd() * 2.2 : 0.12 + rnd() * 0.7 * rnd();
     const rad = len * (0.09 + rnd() * 0.08) + (big ? 0.08 : 0.01);
     const cone = new THREE.ConeGeometry(rad, len, 11, 6, true);
-    cone.rotateX(Math.PI); cone.translate(0, -len / 2 + 0.15, 0);
+    const collar = Math.min(.15, len*.23);
+    cone.rotateX(Math.PI); cone.translate(0, -len / 2 + collar, 0);
     const pa = cone.attributes.position;
+    // A bell-shaped deposit at the roof runs into a thinner, fluted tip.
+    // The drift follows gravity, easing off below the irregular collar.
     for (let v = 0; v < pa.count; v++) {
-      const x = pa.getX(v), y = pa.getY(v), z = pa.getZ(v), w = 1 + 0.35 * vnoise(x * 9 + n, y * 5, z * 9);
-      pa.setXYZ(v, x * w, y, z * w);
+      const x = pa.getX(v), y = pa.getY(v), z = pa.getZ(v);
+      const h = Math.max(0,Math.min(1,(collar-y)/len));
+      const angle = Math.atan2(z,x);
+      const flute = .12*Math.cos(5*angle+n+.56*h) + .06*Math.sin(3*angle+n);
+      const w = (.71 + .72*Math.exp(-6*h) + flute) * (1 + .31*vnoise(x*9+n,y*5,z*9));
+      const bend = rad*.36*(1-Math.exp(-4*h));
+      pa.setXYZ(v, x*w+bend*Math.cos(n*7), y, z*w+bend*Math.sin(n*7));
     }
     cone.translate(p.x, p.y, p.z);
     const cen = new Float32Array(pa.count * 4);
@@ -166,11 +180,12 @@ const U = {
 const rockMat = new THREE.ShaderMaterial({
   uniforms: U,
   vertexShader: /* glsl */`
-    attribute vec4 aCen; varying vec3 vP; varying vec3 vN; varying vec4 vCen;
-    void main(){ vP = (modelMatrix*vec4(position,1.)).xyz; vN = normalize(mat3(modelMatrix)*normal); vCen = aCen;
+    attribute vec4 aCen; attribute float aSpill; varying float vSpill; varying vec3 vP; varying vec3 vN; varying vec4 vCen;
+    void main(){ vP = (modelMatrix*vec4(position,1.)).xyz; vN = normalize(mat3(modelMatrix)*normal); vCen = aCen; vSpill = aSpill;
       gl_Position = projectionMatrix*viewMatrix*vec4(vP,1.); }`,
   fragmentShader: /* glsl */`
     uniform float uTime, uDark, uLampK; uniform vec3 uEntr, uGlowCol, uLamp, uLampCol; uniform sampler2D tCol, tNrm;
+    uniform vec4 uDist; varying float vSpill;
     varying vec3 vP; varying vec3 vN; varying vec4 vCen;
     ${NOISE_GLSL}
     void main(){
@@ -228,6 +243,13 @@ const rockMat = new THREE.ShaderMaterial({
       float bounce = (1.-smoothstep(.05,1.55,vP.y))*(.45+.55*max(-n.y,0.));
       col += bounce * lime * (.013*uGlowCol*glow + uLampCol*la*.26);
       col *= mix(.75,1.13,pore);
+      // Indirect light is strongest directly around a colony. The same
+      // disturbance as the larvae dims this light where the visitor taps.
+      float dt = max(0., uTime-uDist.w);
+      vec3 away = vP-uDist.xyz;
+      float recovery = (1.-exp(-dt*1.2))*exp(-dt/16.);
+      float spill = vSpill*(1.-.94*exp(-dot(away,away)/6.76)*min(1.,1.4*recovery));
+      col += mix(uGlowCol,vec3(.53,.82,.88),.38)*spill*(.014+.043*lime)*(.75+.36*wet);
       // lights out: the rock falls away to near black, only what the glow-worms light remains
       col *= mix(1., .6, uDark);
       float d = length(cameraPosition - vP);
@@ -436,6 +458,43 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0, 0, 0);
 const cave = new THREE.Mesh(buildCave(), rockMat); cave.frustumCulled = false;
 const stal = new THREE.Mesh(buildStalactites(), rockMat); stal.frustumCulled = false;
+
+// Bake the short throw of the actual points onto both limestone meshes.
+// Deposit and sample trilinearly, so neighbouring tiles share the glow.
+// One temporary 1.3 MiB grid at startup, no GPU textures or extra passes.
+function lightColonies(geometries) {
+  const nx=64, ny=22, nz=232, plane=nx*ny;
+  const field=new Float32Array(plane*nz);
+  const pitch=.65;
+  function scatter(x,y,z,amount) {
+    x=x/pitch+nx/2; y=y/pitch+4; z=(12-z)/pitch;
+    const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z);
+    if(i<0||j<0||k<0||i+1>=nx||j+1>=ny||k+1>=nz) return 0;
+    x-=i; y-=j; z-=k;
+    const base=i+nx*j+plane*k;
+    let sum=0;
+    for(let dz=0;dz<2;dz++) for(let dy=0;dy<2;dy++) {
+      const a=base+dz*plane+dy*nx;
+      const weight=(dy?y:1-y)*(dz?z:1-z);
+      if(amount>0) {
+        field[a]+=amount*weight*(1-x);
+        field[a+1]+=amount*weight*x;
+      } else sum+=weight*(field[a]*(1-x)+field[a+1]*x);
+    }
+    return sum;
+  }
+  for(let i=0;i<G.placed;i++) scatter(G.P[i*3],G.P[i*3+1],G.P[i*3+2],G.A[i*4]*(LOW?2.7:1));
+  for(const geo of geometries) {
+    const p=geo.attributes.position;
+    const spill=new Float32Array(p.count);
+    for(let i=0;i<p.count;i++) {
+      const intensity=scatter(p.getX(i),p.getY(i),p.getZ(i),0);
+      spill[i]=intensity/(intensity+5);
+    }
+    geo.setAttribute('aSpill',new THREE.BufferAttribute(spill,1));
+  }
+}
+lightColonies([cave.geometry,stal.geometry]);
 scene.add(cave, stal, glowPts, threads, beads, motes);
 // entrance: a soft daylight opening behind the boat at the start (homepage ride only)
 const entr = new THREE.Mesh(new THREE.PlaneGeometry(40, 24), new THREE.ShaderMaterial({

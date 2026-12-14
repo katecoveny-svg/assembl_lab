@@ -1,4 +1,4 @@
-import {makeWorld} from './world.js';
+import {makeWorld} from './world.js?v=3';
 import {createExplainer,wireAbout} from './lidar-explainer.js';
 const stage=document.querySelector('#flight'), canvas=stage.querySelector('canvas');
 const Q=new URLSearchParams(location.search);
@@ -19,15 +19,29 @@ const stops=[
   [.95,401.5,80,1087.5,66,242,22,30],
   [1,401.5,80,1087.5,54,227,28,32]
 ];
+// Monotone cubic tangents in scroll space. Preserve every survey waypoint
+// exactly, without changing direction abruptly or overshooting a stop.
+const slopes=stops.map((row,i)=>row.map((v,j)=>{
+  const before=stops[i-1],after=stops[i+1];
+  const a=before&&(v-before[j])/(row[0]-before[0]);
+  const b=after&&(after[j]-v)/(after[0]-row[0]);
+  if(!before)return b;
+  if(!after)return a;
+  if(a*b<=0)return 0;
+  const h0=row[0]-before[0],h1=after[0]-row[0];
+  return 3*(h0+h1)/((h0+2*h1)/a+(2*h0+h1)/b);
+}));
+function waypoint(t){
+  let i=0;
+  while(i<stops.length-2&&stops[i+1][0]<t)i++;
+  const a=stops[i],b=stops[i+1],h=b[0]-a[0],x=clamp((t-a[0])/h),y=1-x;
+  return a.map((v,j)=>mix(v,b[j],smooth(x))+h*x*y*(y*slopes[i][j]-x*slopes[i+1][j]));
+}
 let target=0,p=-1,orbit=0,yaw=0,survey=false,world,explainer,last=0,dirty=true,drawn=false;
 let elapsed=0;
 const mobile=()=>innerWidth<760;
 function pose(t,time){
-  let i=0;
-  while(i<stops.length-2&&stops[i+1][0]<t)i++;
-  const a=stops[i],b=stops[i+1],x=clamp((t-a[0])/(b[0]-a[0]));
-  const k=mix(x,smooth(x),.65);
-  const [,X,Y,Z,dist,az,el,fov]=a.map((v,j)=>mix(v,b[j],k));
+  const [,X,Y,Z,dist,az,el,fov]=waypoint(t);
   const narrow=clamp((1.35-innerWidth/innerHeight)*1.35);
   const drift=reduced.matches||still!==null?0:Math.sin(time*.00016)*3.1;
   const bearing=az+drift+yaw;

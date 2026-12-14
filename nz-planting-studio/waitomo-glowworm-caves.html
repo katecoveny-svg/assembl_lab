@@ -123,7 +123,20 @@
   @keyframes fadeout2 { from { opacity:1 } to { opacity:0 } }
 </style>
   <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/examples/jsm/":"/assets/vendor/three/addons/"}}</script>
-  <script type="module" src="./waitomo-glow-src/main.js?v=flow2"></script>
+  <script type="module">
+    // Older WebGL2 browsers without import maps can still run the self-contained edition.
+    const entry = HTMLScriptElement.supports?.('importmap')
+      ? './waitomo-glow-src/main.js?v=flow3'
+      : './waitomo-glow/waitomo-glowworm-caves-oWFJWNO5.js';
+    import(entry).catch(error => {
+      console.error('Waitomo could not start', error);
+      if (document.body.classList.contains('nogl')) return;
+      document.body.classList.add('nogl');
+      const message = document.getElementById('fallback');
+      message.textContent = 'The cave could not load. Reload to try again or open “About titiwai” for the field notes.';
+      message.style.display = 'grid';
+    });
+  </script>
 </head>
 <body>
 <canvas id="c" aria-label="A boat on still black water in a limestone cave, under dense colonies of blue-green glow-worm lights with beaded silk threads, mirrored in the water"></canvas>
