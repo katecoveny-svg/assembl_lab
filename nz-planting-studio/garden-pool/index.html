@@ -6,10 +6,12 @@
 <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="src/style.css?v=wind-1">
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
+{"imports":{"three":"/lab/v3/r187/three.mjs","three/addons/":"/lab/v3/r187/"}}
 </script>
+<link rel="stylesheet" href="src/atelier.css?v=1">
+<link rel="modulepreload" href="/lab/v3/r187/three.mjs" media="(min-width: 701px)">
 <link rel="stylesheet" id="studio-font" href="/shared/design/assembl.css?v=1">
-<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=studio5b" data-studio="garden">
+<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=atelier1" data-studio="garden">
 <style>
   body:has(#studio-start) header :is(button,#tour-link){display:none}
   #studio-start{position:fixed;inset:var(--bar,60px) 0 0;z-index:200;background:#f8f6f1;color:#20332e;display:grid;place-items:center;overflow:auto;text-align:center;padding:24px}
@@ -17,20 +19,21 @@
 </style>
 <header><a href="/" aria-label="assembl">assembl.</a><h1>Garden &amp; pool</h1><button id="undo">Undo</button><button id="redo">Redo</button></header>
 <div id="studio-start">
-  <div role="status"><span>assembling</span><progress aria-label="assembling Garden and pool"></progress></div>
+  <div role="status"><span>assembling</span><progress aria-label="assembling Garden and pool"></progress><div class="foyer"><a href="/">Back to Lab</a><a id="plan-now" href="?mode=plan">Edit in 2D</a></div></div>
   <noscript><style>#studio-start [role=status]{display:none}</style>Enable JavaScript to open this studio. <a href="/">Back to the Lab</a></noscript>
 </div>
 <main inert>
 <section>
 <div id="viewport"><span id="still" style="display:none"></span><canvas tabindex="0" aria-label="Garden. Drag to orbit, pinch or scroll to zoom. Arrow keys move the planting point. Enter paints."></canvas></div>
+<div id="atelier"></div>
 <footer id="loading" role="status">Concept · assembling</footer>
 <nav id="views" aria-label="Views"></nav>
 </section>
 <aside>
 <button id="toggle" aria-expanded="false">Edit garden</button>
 <div id="panel">
-<h2>Shape your garden</h2>
-<p>Paint a bed, change the pool or compare two designs.</p>
+<h2>Garden &amp; pool</h2>
+<p>Set dimensions, check prices or compare designs.</p>
 <assembl-clip data-scene="garden"></assembl-clip>
 <div id="tabs"></div>
 <div id="tools"></div>

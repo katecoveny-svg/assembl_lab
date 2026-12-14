@@ -4,7 +4,7 @@ import * as T from 'three'
 // every editable bed. The soft edge follows the year and the root position.
 export function groundShade(items,age){
   const n=512,values=new Uint8Array(n*n).fill(255)
-  const sizes={Mamaku:1.07,Hebe:.72,Harakeke:.87,'Carex testacea':.55,'Marlborough rock daisy':.48,
+  const sizes={Mamaku:1.07,Hebe:.72,Harakeke:.87,'Harakeke purpureum':.87,'Carex testacea':.55,'Carex comans bronze':.53,'Marlborough rock daisy':.48,
     'Tī kōuka':.44,'Kōhūhū':.64,'Pōhutukawa':.72,'Italian cypress':.49,Bougainvillea:.8}
   for(const {x,z,type} of items){
     if(!sizes[type])continue

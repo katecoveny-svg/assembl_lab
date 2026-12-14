@@ -11,6 +11,9 @@ export const fragment=`
 varying vec2 screen;
 uniform sampler2D colourPlate, depthPlate;
 uniform vec2 clipRange, inverseFocal, pixel;
+#ifdef SUBJECT_FOCUS
+  uniform float subjectFocus;
+#endif
 vec3 pointAt(vec2 p){
   float d=texture2D(depthPlate,p).r;
   float z=clipRange.x*clipRange.y/(clipRange.y-d*(clipRange.y-clipRange.x));
@@ -68,6 +71,27 @@ void main(){
     vec3 avg=(texture2D(colourPlate,screen-offset).rgb+texture2D(colourPlate,screen+offset).rgb)*.5;
     colour+=clamp(avg-centre,vec3(-.24),vec3(.24))*amount*.47*light;
   #endif
+  #ifdef SUBJECT_FOCUS
+    // A soft disk of confusion only beyond the subject. Reject samples
+    // on the near side of the silhouette to protect feathers and antennae.
+    if(subjectFocus>.001&&depth>subjectFocus*1.26){
+      float farField=1.-subjectFocus/max(depth,subjectFocus);
+      float blur=smoothstep(.21,.79,farField);
+      float radiusPx=blur*min(10.,.011/pixel.y);
+      vec3 sum=colour;
+      float total=1.;
+      vec2 disk=vec2(.173,.985);
+      for(int n=0;n<FOCUS_SAMPLES;n++){
+        disk=rotateStep*disk;
+        vec2 p=screen+disk*pixel*radiusPx*sqrt((float(n)+.5)/float(FOCUS_SAMPLES));
+        float z=-pointAt(p).z;
+        float w=smoothstep(1.19,1.52,z/subjectFocus);
+        sum+=clamp(texture2D(colourPlate,p).rgb,0.,3.)*w;
+        total+=w;
+      }
+      colour=mix(colour,sum/total,min(1.,blur*2.));
+    }
+  #endif
   vec2 frame=screen*2.-1.;
   colour*=1.014-.054*dot(frame,frame);
   gl_FragColor=vec4(max(colour,vec3(0.)),1.);
@@ -75,10 +99,10 @@ void main(){
   #include <colorspace_fragment>
 }`
 
-export function studioLight(T,renderer,scene,camera,enable=true){
+export function studioLight(T,renderer,scene,camera,enable=true,portrait=null){
   const simple=()=>renderer.render(scene,camera)
   if(!enable||!renderer.extensions.has('EXT_color_buffer_float'))return simple
-  const phone=matchMedia('(pointer:coarse)').matches
+  const phone=portrait?.software||matchMedia('(pointer:coarse)').matches
   const gl=renderer.getContext()
   const samples=phone?0:Math.min(2,renderer.capabilities.maxSamples)
   const size=new T.Vector2()
@@ -86,10 +110,16 @@ export function studioLight(T,renderer,scene,camera,enable=true){
     colourPlate:{value:null},depthPlate:{value:null},clipRange:{value:new T.Vector2()},
     inverseFocal:{value:new T.Vector2()},pixel:{value:new T.Vector2()}
   }
+  const defines={STEPS:phone?8:14,SMOOTH_EDGES:1}
+  if(portrait?.focus){
+    uniforms.subjectFocus=portrait.focus
+    defines.SUBJECT_FOCUS=1
+    defines.FOCUS_SAMPLES=phone?14:28
+  }
   const screen=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,0,1)
   const plane=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     vertexShader:vertex,fragmentShader:fragment,uniforms,
-    defines:{STEPS:phone?8:14,SMOOTH_EDGES:1},
+    defines,
     depthTest:false,depthWrite:false
   }))
   plane.frustumCulled=false

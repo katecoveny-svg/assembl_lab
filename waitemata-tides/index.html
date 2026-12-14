@@ -4,26 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Waitematā tides | assembl lab</title>
-  <meta name="description" content="The next high and low tide on the Waitematā, from LINZ predictions for Auckland, with the harbour drawn live at that height. Times in New Zealand time, heights in metres above chart datum.">
+  <meta name="description" content="See the predicted tide in Auckland, the next high and low, and recent changes recorded by GeoNet gauges around New Zealand.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Waitematā tides | assembl lab">
-  <meta property="og:description" content="The next high and low tide on the Waitematā, from LINZ predictions, with the harbour drawn live at that height.">
+  <meta property="og:description" content="Compare Auckland’s predicted tide with recent changes recorded by coastal gauges.">
   <meta property="og:image" content="https://lab.assembl.co.nz/waitemata-tides/media/still-wide.webp">
   <meta property="og:url" content="https://lab.assembl.co.nz/waitemata-tides/">
   <meta name="theme-color" content="#240B21">
   <link rel="canonical" href="https://lab.assembl.co.nz/waitemata-tides/">
   <link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="preload" as="font" href="/lab/v3/instrument.woff" type="font/woff" crossorigin>
   <link rel="preload" href="media/still-wide.webp" as="image" media="(min-width: 761px)">
   <link rel="preload" href="media/still-tall.webp" as="image" media="(max-width: 760px)">
   <link rel="modulepreload" href="tide.js">
   <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="watch.css?v=water1">
   <script>document.documentElement.classList.add('js')</script>
-  <script type="module" src="app.js?v=intertidal1"></script>
+  <script type="module" src="app.js?v=water1"></script>
 </head>
 <body>
 <a class="skip" href="#week">Skip to the week's tides</a>
@@ -42,18 +41,19 @@
       </picture>
       <div class="gl" id="gl"></div>
       <span class="chip glass" id="chip" hidden aria-hidden="true"></span>
-      <p class="credit mono" id="credit"><span class="live-only">Drawn live in your browser. Not a photograph.</span><span class="poster-only">A still of the harbour scene. The tide times are live.</span></p>
+      <p class="credit mono" id="credit"><span class="live-only">3D harbour study · predicted water level.</span><span class="poster-only">Harbour illustration · tide predictions below.</span></p>
     </div>
 
     <div class="panel glass glass-dense" id="panel">
       <h1 id="title" class="chap-k mono"><span>Waitematā tides</span> Auckland · LINZ station 070</h1>
-      <noscript><style>.panel .next,.panel .day,.now-line{display:none}</style><p class="noscript">The live answer needs JavaScript. The <a href="tables/">monthly tide tables</a> work without it.</p></noscript>
+      <noscript><style>.panel .next,.panel .day,.now-line{display:none}</style><p class="noscript">The current reading needs JavaScript. The <a href="tables/">monthly tide tables</a> work without it.</p></noscript>
       <div class="next">
         <button type="button" class="nx" id="nextHigh"><span class="mono">Next high</span><strong>--:--</strong><span class="h"></span><span class="when"></span></button>
         <button type="button" class="nx" id="nextLow"><span class="mono">Next low</span><strong>--:--</strong><span class="h"></span><span class="when"></span></button>
       </div>
       <p class="now-line" id="nowLine" aria-live="polite">Loading the predictions…</p>
-      <p class="unit mono">Metres above chart datum · NZ time</p>
+      <p class="unit mono">Forecast in metres above Auckland chart datum</p>
+      <div id="portGauge"></div>
 
       <div class="day">
         <div class="dayhead">
@@ -66,7 +66,7 @@
         <ol class="events" id="events" aria-label="Published highs and lows for this day"></ol>
         <div class="readrow"><p class="reading mono" id="reading" aria-live="polite"></p><button type="button" class="tb play" id="play" aria-pressed="false"><svg viewBox="0 0 12 12" aria-hidden="true"><path class="i-play" d="M3 1.8v8.4L10 6z"/><path class="i-pause" d="M2.5 1.5h2.6v9H2.5zM6.9 1.5h2.6v9H6.9z"/></svg><span>Play the day</span></button></div>
       </div>
-      <p class="fine mono">Dots: LINZ predictions · line between them: computed · not for navigation</p>
+      <p class="fine mono">Dots show LINZ predictions. The curve is estimated. Not for navigation.</p>
     </div>
   </section>
 
@@ -92,7 +92,7 @@
       <div class="cols">
         <div>
           <h3>The source</h3>
-          <p>Tide times and heights are predictions from Toitū Te Whenua Land Information New Zealand (LINZ) for Auckland, station 070, the standard port for the Waitematā. LINZ publishes them to the minute and to 0.1 m. This page carries 2025 to 2029; the files were checked against LINZ on 24 November 2026.</p>
+          <p>Tide times and heights are predictions from Toitū Te Whenua Land Information New Zealand (LINZ) for Auckland, station 070, the standard port for the Waitematā. LINZ publishes them to the minute and to 0.1 m. This page carries 2025 to 2029. We checked the source files on 15 December 2026 NZDT.</p>
           <p class="mono src">Contains Crown copyright data from LINZ, licensed for reuse under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <a href="https://www.linz.govt.nz/products-services/tides-and-tidal-streams/tide-predictions">LINZ tide predictions ↗</a></p>
         </div>
         <div>
@@ -102,14 +102,19 @@
         </div>
         <div>
           <h3>Before you go out</h3>
-          <p>These are predictions, not measurements. Wind and air pressure can raise or lower the water. Not for navigation.</p>
+          <p>The gauge shows recent change, separate from the prediction. Wind and air pressure affect the actual water level. Do not use this page for navigation, access or safety decisions.</p>
           <p><a href="https://www.metservice.com/marine/recreational/locations/waitemata">Waitematā marine forecast ↗</a><br><a href="https://www.coastguard.nz/boating-essentials/safety-on-the-water/safety-articles/skippers-checklist">Coastguard skipper’s checklist ↗</a></p>
           <p>In an emergency, call 111 or use VHF channel 16.</p>
         </div>
         <div>
+          <h3>Observed changes</h3>
+          <p>Open NZ stations for water level changes over the last 30 minutes. The Auckland gauge is at a different point from the standard port. The readings are provisional and relative to each pressure sensor. They do not establish a chart height.</p>
+          <p><a href="https://www.geonet.org.nz/tsunami/gauges">GeoNet coastal gauges</a> · © Earth Sciences New Zealand, <a href="https://creativecommons.org/licenses/by/3.0/nz/">CC BY 3.0 NZ</a>.</p>
+        </div>
+        <div>
           <h3>The picture</h3>
-          <p>The bay, jetty and boats are made up for this page. Rangitoto, Motutapu and the North Shore sit at their real bearings and distances from the eastern bays. The water height, the sun and the moon are set for the time you choose.</p>
-          <p>Drawn live in your browser. Not a photograph.</p>
+          <p>The bay, jetty and boats are made up for this page. The Rangitoto and Motutapu skyline uses a reduced land model viewed from the eastern bays. No seabed survey is shown. Sourced from the <a href="https://data.linz.govt.nz/layer/121859-new-zealand-lidar-1m-dem/">LINZ Data Service</a> and licensed by Toitū Te Whenua Land Information New Zealand, for re-use under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Underlying <a href="https://data.linz.govt.nz/layer/122580-auckland-part-2-lidar-1m-dem-2024/">Auckland Council LiDAR, 2024</a>. The North Shore is approximate. The sun, moon and predicted water level follow your selected time.</p>
+          <p>3D harbour study · predicted water level.</p>
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 // An illustrative intertidal section, not a chart or a surveyed coastline.
 // Local metres, +Y up from chart datum. The lens faces bearing 28° at yaw 0.
 // Water and shelf heights are separate inputs and keep the same vertical scale.
+import {islands,projectIslands} from '../waitemata-tides/rangitoto.js'
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 function smooth(a,b,x){const u=clamp((x-a)/(b-a),0,1);return u*u*(3-2*u)}
 function hash(x,z){
@@ -263,6 +264,34 @@ float distanceAt(vec2 q){
  float z=texture2D(depthMap,q).r;
  return clip.x*clip.y/(clip.y-z*(clip.y-clip.x));
 }
+uniform sampler2D reliefMap;
+vec3 projectCoast(vec3 d,vec3 sky){
+  // Local forward is 28 degrees east of true north. The map has no
+  // simulated bumps or image-space displacement along the skyline.
+  float b=atan(d.x,-d.z)+.48869219;
+  float v=d.y/max(.001,length(d.xz));
+  if(b<-.08||b>1.||v<-.005||v>.05)return sky;
+  vec4 q=texture2D(reliefMap,vec2((b+.08)/1.08,max(0.,v)*20.));
+  if(q.a<.001)return sky;
+  vec2 slopes=(q.rg/q.a-.5)*2.;
+  float metres=q.b/q.a*16000.;
+  // Gentle local relief contrast, leaving the elevations untouched.
+  vec3 n=normalize(vec3(slopes.x*2.4,sqrt(max(.04,1.-dot(slopes,slopes))),slopes.y*2.4));
+  vec3 L=vec3(.882948*sun.x-.469472*sun.z,sun.y,.469472*sun.x+.882948*sun.z);
+  float key=max(0.,dot(n,L))*smoothstep(-.047,.16,L.y);
+  float pasture=smoothstep(8100.,9500.,metres)*smoothstep(.44,.59,b);
+  vec2 ground=vec2(b*metres,v*metres);
+  float cover=.5*noise(ground*.057)+.3*noise(ground*.25)+.2*noise(ground*.013);
+  vec3 fern=mix(vec3(.049,.146,.137),vec3(.22,.303,.15),pasture);
+  float flank=.53+.86*key+.34*cover+.12*n.y;
+  vec3 land=fern*flank*mix(.38,1.,day);
+  land+=vec3(.05,.09,.115)*day;
+  land+=vec3(.3,.145,.065)*key*dusk;
+  float air=sat((metres-1900.)/19400.+.025*(1.-cover)+.075*exp(-v*180.));
+  vec3 haze=mix(vec3(.083,.153,.221),vec3(.58,.747,.826),day);
+  haze=mix(haze,vec3(.89,.656,.52),dusk*.56);
+  return mix(sky,mix(land,haze,air),smoothstep(.03,.97,q.a));
+}
 vec3 horizon(vec3 d){
  vec3 col=skyLight(d);
  float h=max(d.y,0.),face=sat(dot(d,sun)),light=smoothstep(-.024,.028,sun.y);
@@ -276,23 +305,7 @@ vec3 horizon(vec3 d){
  vapour=mix(vapour,vec3(1.,.658,.457),dusk*.53);
  col=mix(col,vapour,cover);
  col+=keyColour()*(.087*pow(face,6.)+.26*pow(face,72.)+1.8*smoothstep(.99990,.99998,face))*light*(1.-cover*.83);
- // Approximate Rangitoto's shield, cone and notched crest at 21° true
- // with the lower Motutapu profile behind its eastern shoulder.
- float bearing=atan(d.x,-d.z);
- float r=abs(bearing+.122)*2.49;
- float rim=noise(vec2(166.*bearing,0.))-.5;
- float shield=.032*pow(sat(1.-r),1.43);
- float crown=.009*sat(1.-r/.16)+.0027*exp(-abs(r-.098)*71.)-.0036*exp(-r*41.);
- float distant=.009*(.6+.4*noise(vec2(43.*bearing,2.)))*sat(1.-abs(bearing-.33)*2.71);
- float land=max(distant,shield+crown+rim*.0021*sat(1.-r));
- float edge=max(.00034,.69/screen.y);
- vec3 mist=mix(vec3(.098,.142,.178),vec3(.432,.528,.578),day);
- col=mix(col,mist,smoothstep(.0001,.001,land)*(1.-smoothstep(land-edge,land+edge,h)));
- float forest=.23*noise(vec2(51.*bearing,h*142.))+.77*noise(vec2(147.*bearing,h*74.));
- vec3 slopes=mix(vec3(.068,.116,.158),vec3(.206,.321,.348)+.062*forest,day);
- slopes=mix(slopes,vec3(.353,.337,.34),dusk*.45);
- float near=shield+crown+rim*.0021*sat(1.-r);
- return mix(col,slopes,smoothstep(.0001,.001,near)*(1.-smoothstep(near-edge,near+edge,h)));
+ return projectCoast(d,col);
 }
 // Directional gravity waves with distance-filtered capillary detail.
 vec2 ripple(vec2 p,vec2 dir,float k,float amp,float size){
@@ -336,11 +349,7 @@ vec3 surf(vec3 d,float path){
  vec3 refl=reflect(d,N);
  float ndv=sat(dot(N,-d));
  float fresnel=.024+mix(.87,.51,distant)*pow(1.-ndv,4.6);
- vec3 sky=skyLight(refl);
- float seaBearing=atan(refl.x,-refl.z);
- float island=sat(1.-2.49*abs(seaBearing+.122));
- float cover=smoothstep(.0,.043,pow(island,1.55)*.042-refl.y*.57)*island;
- sky*=1.-.54*cover;
+ vec3 sky=projectCoast(refl,skyLight(refl));
  float radius=max(abs(p.x),abs(p.y));
  float shelfEdge=level+swellY-heightAt(p);
  // Darken the reflection where the reflected ray meets the rock shoulder.
@@ -414,6 +423,7 @@ void main(){
 
 export async function ledge(T,canvas,signal){
   signal.throwIfAborted()
+  const terrain=islands(T,signal).catch(()=>null)
   let image
   try{
     const response=await fetch(new URL('./reef-bed.webp',import.meta.url),{signal})
@@ -422,11 +432,15 @@ export async function ledge(T,canvas,signal){
     if(signal.aborted)throw e
   }
   if(signal.aborted){image?.close();signal.throwIfAborted()}
+  const geometry=await terrain
+  if(!geometry){image?.close();throw Error('Measured island mesh unavailable')}
+  if(signal.aborted){geometry.dispose();image?.close();signal.throwIfAborted()}
   const small=(canvas.clientWidth||globalThis.innerWidth||1024)<760
   const N=small?240:360
   let renderer
   try{renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'})}
-  catch(error){image?.close();throw error}
+  catch(error){geometry.dispose();image?.close();throw error}
+  const skyline=projectIslands(T,renderer,geometry,small)
   const {geo,field}=shore(T,N),capillary=windTexture(T)
   const atlas=image?new T.Texture(image):new T.DataTexture(new Uint8Array([86,78,65,255]),1,1)
   atlas.flipY=false;atlas.anisotropy=4;atlas.needsUpdate=true
@@ -440,7 +454,7 @@ export async function ledge(T,canvas,signal){
     clip:{value:new T.Vector2(camera.near,camera.far)},eye:{value:camera.position},world:{value:camera.matrixWorld},
     field:{value:field},span:{value:N/(N+1)/24},atlas:{value:atlas},photo:{value:image?1:0}}
   const landMat=new T.ShaderMaterial({uniforms:U,vertexShader:rockVS,fragmentShader:rockFS})
-  const lensMat=new T.ShaderMaterial({uniforms:{...U,stone:{value:target.texture},depthMap:{value:depth},capillary:{value:capillary}},
+  const lensMat=new T.ShaderMaterial({uniforms:{...U,stone:{value:target.texture},depthMap:{value:depth},capillary:{value:capillary},reliefMap:{value:skyline.texture}},
     vertexShader:lensVS,fragmentShader:lensFS,depthTest:false,depthWrite:false})
   const quad=new T.PlaneGeometry(2,2)
   const ground=new T.Mesh(geo,landMat),lens=new T.Mesh(quad,lensMat)
@@ -449,11 +463,11 @@ export async function ledge(T,canvas,signal){
   const free=()=>{
     signal.removeEventListener('abort',free)
     landMat.dispose();lensMat.dispose();quad.dispose();geo.dispose()
-    target.dispose();field.dispose();capillary.dispose();atlas.dispose();image?.close()
+    skyline.dispose();target.dispose();field.dispose();capillary.dispose();atlas.dispose();image?.close()
     renderer.dispose()
   }
   signal.addEventListener('abort',free,{once:true})
-  return function draw({time=0,height=1.85,shelf=1.8,alt=32,az=350,aspect,yaw=0,pitch=0,zoom=1}){
+  return function draw({time=0,height=1.85,shelf=1.8,alt=32,az=350,aspect,island=false,yaw=0,pitch=0,zoom=1}){
     if(signal.aborted)return
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(!(w>0&&h>0))return
@@ -469,16 +483,26 @@ export async function ledge(T,canvas,signal){
     U.day.value=.19+.81*smooth(-8,10,alt)
     U.dusk.value=smooth(-8,-1,alt)*(1-smooth(3,22,alt))
     const ratioView=Number.isFinite(aspect)&&aspect>0?aspect:W/H
-    const fov=portrait?65:53
+    const fov=portrait?61:47
     camera.fov=fov
-    const tilt=(portrait?.353:.288)+clamp(pitch,-.15,.32)
+    const tilt=(portrait?.293:.227)+clamp(pitch,-.15,.32)
     const orbit=clamp(yaw,-.62,.62)
     const distance=Math.max(8.4,5.94/(ratioView*Math.tan(fov*Math.PI/360)))/clamp(zoom,.8,1.45)
     const wet=Math.max(0,height-shelf)
     const above=Math.max(Math.sin(tilt)*distance,1.42+wet*.29,2.05-shelf)
     camera.position.set(Math.sin(orbit)*distance*Math.cos(tilt),shelf+wet*.68+above,Math.cos(orbit)*distance*Math.cos(tilt))
     camera.lookAt(0,shelf+wet*.61,0)
-    camera.setViewOffset(W,H,portrait?0:W*.102,portrait?H*.078:H*.023,W,H)
+    camera.setViewOffset(W,H,portrait?-W*.07:W*.03,portrait?H*.046:H*.009,W,H)
+    if(island){
+      // A longer lens aimed at the measured summit. Changing the field of
+      // view changes both axes together. Do not stretch the mountain.
+      camera.fov=clamp(360/Math.PI*Math.atan(Math.tan(.397)/ratioView)/zoom,10,61)
+      const angle=-.122-2*orbit*.37
+      const sight=-.135*Math.tan(camera.fov*Math.PI/360)+.4*pitch
+      camera.position.set(0,height+2,-12.4)
+      camera.lookAt(Math.sin(angle),camera.position.y+sight,-12.4-Math.cos(angle))
+      camera.setViewOffset(W,H,0,0,W,H)
+    }
     camera.updateMatrixWorld()
     U.rays.value.extractRotation(camera.matrixWorld).multiply(camera.projectionMatrixInverse)
     renderer.setRenderTarget(target)

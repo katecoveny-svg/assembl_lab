@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {borderStock} from './border.mjs?v=studio5'
+import {borderStock} from './border.mjs?v=atelier1'
 import {species} from './model.mjs'
 
 // Seeded variants share buffers. Editing a wall or pool should never

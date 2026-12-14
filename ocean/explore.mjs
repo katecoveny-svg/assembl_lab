@@ -2,7 +2,7 @@ import {createReef} from './reef-scene.mjs?v=4'
 import {reefLens} from './lens.mjs?v=3'
 import {species} from './fish.mjs?v=1'
 import {fieldTest} from './modes.mjs?v=1'
-import {harbour} from './harbour.mjs?v=fish1'
+import {harbour} from './harbour.mjs?v=water1'
 
 export async function explore(T,params){
   const $=id=>document.getElementById(id)

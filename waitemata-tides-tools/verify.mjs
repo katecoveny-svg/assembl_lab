@@ -14,7 +14,7 @@ const ok = (m) => { n++; console.log('ok', m); };
   await page.waitForSelector('#events li');
   assert.match(await page.locator('#nextHigh').innerText(), /19:50[\s\S]*3\.\d m[\s\S]*Today/);
   assert.match(await page.locator('#nextLow').innerText(), /13:32/);
-  assert.match(await page.locator('#nowLine').innerText(), /Now about \d\.\d m and (rising|falling)/);
+  assert.match(await page.locator('#nowLine').innerText(), /Predicted 12:00 NZDT · ≈ \d\.\d\d m · (rising|falling)/);
   ok('next high 19:50 and next low 13:32 on 24 Nov 2026, shown in NZ time to a visitor in New York');
   assert.match(await page.locator('#reading').innerText(), /^12:00 NZDT · about \d\.\d m, (rising|falling) · computed$/);
   ok('the playhead reads the clock in NZ time and labels the in-between height as computed');

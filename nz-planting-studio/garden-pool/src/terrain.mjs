@@ -1,6 +1,7 @@
+import {timber} from './strokes.mjs'
 import {plank} from './craft.mjs?v=studio5'
 import {bush,verge} from '../../../shared/garden/coast.mjs?v=studio5'
-import {boardPitch,endDeck} from './model.mjs'
+import {boardPitch,endDeck,courses} from './model.mjs'
 import * as T from 'three'
 import {random} from '../../../shared/garden/random.mjs'
 export function terrain(s,{box,add,finish}){
@@ -16,13 +17,14 @@ export function terrain(s,{box,add,finish}){
     if(gap>.04)box(s.x-half+(i+.5)*w,.023,-5+s.deck+gap/2,w-.007,.056,gap,paver)
   }
   for(const side of [-1,1]){
-    const boards=s.endBoards,{offset,run}=endDeck(s)
-    if(boards)box(s.x+side*(offset+boards*boardPitch/2),.007,s.z,boards*boardPitch-.01,.031,run-.011,finish('#3b3a32'))
+    const {count:boards,step,gap,thick}=courses(s,true),{offset,run}=endDeck(s)
+    if(boards)box(s.x+side*(offset+boards*step/2),.007,s.z,boards*step-.01,.031,run-.011,finish('#3b3a32'))
     for(let i=0;i<boards;i++){
-      const face=finish(['#c1ae96','#a99984','#bca992','#c9b9a4'][i%4],true)
+      const face=finish(timber(s,i,true),true,'boards.'+i%4+'.end')
+      face.userData.brush='boards'
       face.vertexColors=true
-      const g=plank(run,boardPitch-.004,.042,x=>.96-.11*Math.cos(x*2.6+i*.8),i+side*.47)
-      add(g,face,s.x+side*(offset+boardPitch*(i+.5)),.059,s.z).rotation.y=Math.PI/2
+      const g=plank(run,step-gap,thick,x=>.96-.11*Math.cos(x*2.6+i*.8),i+side*.47)
+      add(g,face,s.x+side*(offset+step*(i+.5)),.080-thick/2,s.z).rotation.y=Math.PI/2
     }
   }
   // Rolling, illustrative backdrop beyond the garden boundary.

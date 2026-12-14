@@ -167,12 +167,11 @@ const head = ({ home = false, title, desc, canonical, preload = [] }) => `<!doct
   <link rel="canonical" href="${canonical}">
 ${home ? `  <link rel="preload" as="image" fetchpriority="high" href="/lab/ui/anchorage.webp">
   <link rel="preload" as="font" type="font/woff" crossorigin href="/lab/v3/instrument.woff">
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>` : `  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>` : `  <link rel="preload" as="font" type="font/woff" crossorigin href="/lab/v3/instrument.woff">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="/lab/v3/plex-medium.woff2">
 ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href="${t.poster}"${t.widths?.length ? ` imagesrcset="${lsrc(t)}" imagesizes="${t.side ? '64vw' : '100vw'}"` : ''} media="(min-aspect-ratio: 4/5)">`).join('\n')}`}
   <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
-  <link rel="stylesheet" href="/lab/ui/library.css?v=gallery2">
+  <link rel="stylesheet" href="/lab/ui/library.css?v=gallery3">
   <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>

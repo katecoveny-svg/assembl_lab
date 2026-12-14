@@ -200,7 +200,8 @@
  .reef #tides:before{content:"Tides";font-size:13px}
 }
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
+<link rel="stylesheet" href="../waitemata-tides/watch.css?v=water1">
+<script type="importmap">{"imports":{"three":"/lab/v3/r187/three.mjs"}}</script>
 </head>
 <body>
 <main id="scene">
@@ -257,6 +258,7 @@
     <button id="dismiss" aria-label="Close tides">×</button>
     <span class="eyebrow">Auckland · LINZ 070</span>
     <h2>Waitematā tides</h2>
+    <div id="reefGauge"></div>
     <div id="clockSummary">Loading predictions…</div>
     <div hidden id="readings">
       <strong id="level"></strong>
@@ -271,7 +273,7 @@
       <div id="coast-actions"><button id="now">Now</button><button id="linkCoast"></button></div>
     </div>
     <a href="../waitemata-tides/" id="harbourLink">Full harbour tide table ↗</a>
-    <p>Highs and lows are predictions in NZ time above Auckland chart datum. Between them we estimate the height. No live gauge or wildlife tracking. The reef and lighting are illustrative. Unsuitable for navigation.</p>
+    <p>Highs and lows are predictions in NZ time above Auckland chart datum. Between them we estimate the height. The separate gauge shows recorded change. The reef, wildlife and lighting are illustrative. Unsuitable for navigation.</p>
     <p>Contains Crown copyright data from <a href="https://www.linz.govt.nz/products-services/tides-and-tidal-streams/tide-predictions">Toitū Te Whenua LINZ</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
   </aside>
   <aside hidden id="settings" aria-label="Edit scene">
@@ -280,7 +282,7 @@
     <assembl-clip data-scene="ocean"></assembl-clip>
   </aside>
 </main>
-<script type="module" src="enter.mjs?v=reef4"></script>
+<script type="module" src="enter.mjs?v=water1"></script>
 <script type="module" src="../shared/design/clip.mjs"></script>
 <script type="module" src="/showrooms/shared/return.mjs"></script>
 </body>

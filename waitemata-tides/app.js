@@ -18,8 +18,8 @@ let events = [], days = null, first = '', lastDay = '';
 let date = '';          // the selected Auckland date
 let at = 0;             // the playhead, seconds
 let followNow = true;   // the playhead follows the clock
-let scene = null, playing = null, sweep = null;
-const nowS = () => Date.now() / 1000;
+let scene = null, playing = null;
+const nowS = () => Math.floor(Date.now()/60000)*60;
 
 // ---- formatting ----
 const dayWord = (d) => {
@@ -44,7 +44,7 @@ function showNext() {
     box.dataset.t = e.t;
   }
   const now = T.heightAt(events, t);
-  $('nowLine').textContent = now ? `Now about ${m1(now.h)} m and ${now.rising ? 'rising' : 'falling'}` : 'Outside the published predictions (2025 to 2029)';
+  $('nowLine').textContent = now ? `Predicted ${T.clockOf(t)} ${T.zoneName(t)} · ${now.exact ? now.from.height : "≈ "+now.h.toFixed(2)} m · ${now.exact ? now.from.kind : now.rising ? "rising" : "falling"}` : 'Outside the published predictions (2025 to 2029)';
 }
 
 // ---- the day: the curve, the published events and the playhead ----
@@ -146,7 +146,7 @@ function placeChip() {
   const ok = r && p && !p.behind && p.x > 30 && p.x < stage.clientWidth - 30 && p.y > 40 && p.y < stage.clientHeight - 20;
   chip.hidden = !ok;
   if (!ok) return;
-  chip.textContent = m1(r.h) + ' m';
+  chip.textContent = 'Predicted ' + m1(r.h) + ' m';
   chip.style.transform = `translate(${Math.round(p.x + 20)}px, ${Math.round(p.y - 13)}px)`;
 }
 
@@ -163,6 +163,8 @@ function pick(d, opts = {}) {
     const url = new URL(location.href);
     if (d === today && followNow) url.searchParams.delete('date'); else url.searchParams.set('date', d);
     url.searchParams.delete('event');
+    if (opts.t!=null) url.searchParams.set('at',String(Math.round(at)));
+    else url.searchParams.delete('at');
     history.replaceState(null, '', url);
   }
 }
@@ -171,7 +173,6 @@ function pick(d, opts = {}) {
 function stopPlay() { if (playing) { cancelAnimationFrame(playing.raf); playing = null; } $('play').setAttribute('aria-pressed', 'false'); $('play').querySelector('span').textContent = 'Play the day'; }
 function play() {
   if (playing) { stopPlay(); return; }
-  stopSweep();
   followNow = false; root.classList.add('off-now');
   const span = dayT1 - dayT0, dur = 20000;
   let start = performance.now() - (at - dayT0) / span * dur;
@@ -185,18 +186,7 @@ function play() {
   };
   playing = { raf: requestAnimationFrame(step) };
 }
-// on arrival, the water runs in from earlier in the day to now, so the tide is seen moving
-function stopSweep() { if (sweep) { cancelAnimationFrame(sweep); sweep = null; } }
-function arrive() {
-  if (reduced || STILL || !followNow) return;
-  const end = nowS(), from = Math.max(dayT0, end - 5 * 3600), t0 = performance.now(), dur = 3200;
-  const step = () => {
-    const f = Math.min(1, (performance.now() - t0) / dur), e = 1 - Math.pow(1 - f, 3);
-    setPlayhead(from + (nowS() - from) * e);
-    if (f < 1) sweep = requestAnimationFrame(step); else sweep = null;
-  };
-  sweep = requestAnimationFrame(step);
-}
+// Start at the selected NZ minute. Only Play the day may advance a study.
 
 // ---- the week ahead ----
 function showWeek() {
@@ -220,10 +210,10 @@ async function startScene() {
   const stage = $('stage');
   if (!hasWebGL2() || QS.has('poster')) { root.classList.add('no3d'); return; }
   try {
-    const { createScene } = await import('./scene.js?v=intertidal1');
+    const { createScene } = await import('./scene.js?v=water2');
     scene = await createScene($('gl'), {
       low: LOW, phone: phone(), reduced, still: STILL, capture: QS.has('capture'), debug: QS.get('debug') || '', cam: QS.get('cam') ? QS.get('cam').split(',').map(Number) : null,
-      onReady() { root.classList.add('live'); window.__tidesReady = true; pushScene(); arrive(); if (EMBED && document.referrer) try { parent.postMessage({ type: 'assembl:plate-ready' }, new URL(document.referrer).origin); } catch { /* not framed */ } },
+      onReady() { root.classList.add('live'); window.__tidesReady = true; pushScene(); if (EMBED && document.referrer) try { parent.postMessage({ type: 'assembl:plate-ready' }, new URL(document.referrer).origin); } catch { /* not framed */ } },
       onFrame: placeChip,
       onLost() { root.classList.remove('live'); root.classList.add('no3d'); $('chip').hidden = true; },
     });
@@ -241,19 +231,24 @@ function curveInput() {
   const svg = $('curve');
   const toT = (e) => { const r = svg.getBoundingClientRect(); return tOfX((e.clientX - r.left) / r.width * VB.w); };
   let dragging = false;
-  svg.addEventListener('pointerdown', (e) => { dragging = true; svg.setPointerCapture(e.pointerId); stopPlay(); stopSweep(); setPlayhead(toT(e), { fromUser: true }); });
+  svg.addEventListener('pointerdown', (e) => { dragging = true; svg.setPointerCapture(e.pointerId); stopPlay(); setPlayhead(toT(e), { fromUser: true }); });
   svg.addEventListener('pointermove', (e) => { if (dragging) setPlayhead(toT(e), { fromUser: true }); });
   svg.addEventListener('pointerup', () => { dragging = false; });
   svg.addEventListener('pointercancel', () => { dragging = false; });
   svg.addEventListener('keydown', (e) => {
     const step = e.shiftKey ? 3600 : 900;
     const map = { ArrowLeft: -step, ArrowDown: -step, ArrowRight: step, ArrowUp: step };
-    if (e.key in map) { e.preventDefault(); stopPlay(); stopSweep(); setPlayhead(at + map[e.key], { fromUser: true }); }
+    if (e.key in map) { e.preventDefault(); stopPlay(); setPlayhead(at + map[e.key], { fromUser: true }); }
     if (e.key === 'Home') { e.preventDefault(); setPlayhead(dayT0, { fromUser: true }); }
     if (e.key === 'End') { e.preventDefault(); setPlayhead(dayT1 - 60, { fromUser: true }); }
   });
 }
 
+function gauge(events) {
+  if (EMBED || QS.has('clean') || QS.has('capture')) return;
+  import('./watch.js?v=water1').then(({mountGauge})=>mountGauge($('portGauge'),{events}))
+    .catch(()=>{$('portGauge').textContent='Gauge unavailable';});
+}
 async function main() {
   try {
     const res = await fetch('data/events.json');
@@ -262,9 +257,11 @@ async function main() {
   } catch {
     $('nowLine').textContent = 'The predictions could not load. The monthly tables still work.';
     root.classList.add('nodata');
+    gauge(null);
     return;
   }
   events = T.flatten(days);
+  gauge(events);
   const keys = Object.keys(days).sort(); first = keys[0]; lastDay = keys.at(-1);
   $('day').min = first; $('day').max = lastDay;
 
@@ -272,9 +269,10 @@ async function main() {
   const req = QS.get('date');
   if (atParam) {
     const t = /^\d+$/.test(atParam) ? Number(atParam) : Date.parse(atParam) / 1000;
-    pick(T.dateOf(t), { t, fromUser: true });
+    if (Number.isFinite(t) && t >= events[0].t && t <= events.at(-1).t) pick(T.dateOf(t), { t, fromUser: true });
+    else pick(T.dateOf(nowS()));
   } else if (req && days[req]) {
-    const evi = Number(QS.get('event'));
+    const evi = QS.has('event') ? Number(QS.get('event')) : -1;
     const list = events.filter((e) => e.date === req);
     pick(req, Number.isInteger(evi) && list[evi] ? { t: list[evi].t, fromUser: true } : {});
   } else pick(T.dateOf(nowS()));
@@ -286,10 +284,10 @@ async function main() {
   $('next').onclick = () => { stopPlay(); pick(T.addDays(date, 1)); };
   $('day').onchange = (e) => { stopPlay(); if (e.target.value) pick(e.target.value); };
   $('day').addEventListener('click', (e) => { try { e.target.showPicker(); } catch { /* the browser opens its own picker */ } });
-  $('now').onclick = () => { stopPlay(); stopSweep(); pick(T.dateOf(nowS())); };
+  $('now').onclick = () => { stopPlay(); pick(T.dateOf(nowS())); };
   $('play').onclick = play;
-  $('events').addEventListener('click', (e) => { const b = e.target.closest('button[data-t]'); if (b) { stopPlay(); stopSweep(); setPlayhead(Number(b.dataset.t), { fromUser: true }); } });
-  for (const id of ['nextHigh', 'nextLow']) $(id).addEventListener('click', () => { const t = Number($(id).dataset.t); if (t) { stopPlay(); stopSweep(); pick(T.dateOf(t), { t, fromUser: true }); } });
+  $('events').addEventListener('click', (e) => { const b = e.target.closest('button[data-t]'); if (b) { stopPlay(); setPlayhead(Number(b.dataset.t), { fromUser: true }); } });
+  for (const id of ['nextHigh', 'nextLow']) $(id).addEventListener('click', () => { const t = Number($(id).dataset.t); if (t) { stopPlay(); pick(T.dateOf(t), { t, fromUser: true }); } });
   $('weekRows').addEventListener('click', (e) => { const a = e.target.closest('a[data-day]'); if (!a) return; e.preventDefault(); stopPlay(); pick(a.dataset.day); $('panel').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'end' }); });
 
   // keep the answer current: the clock moves on, and the day turns over at midnight in Auckland
@@ -298,9 +296,10 @@ async function main() {
     const t = nowS(), today = T.dateOf(t);
     showNext();
     if (today !== lastToday) { lastToday = today; showWeek(); if (followNow) pick(today); }
-    else if (followNow && !playing && !sweep) setPlayhead(t);
+    else if (followNow && !playing) setPlayhead(t);
   };
-  setInterval(tick, 20000);
+  let previous = nowS();
+  setInterval(() => { if (!document.hidden && previous !== nowS()) { previous=nowS(); tick(); } }, 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
   addEventListener('resize', () => placeChip());
 

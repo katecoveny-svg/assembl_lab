@@ -9,12 +9,14 @@ const ui=`
     <span class="rule" id="waterLine"><b>Water level</b></span>
   </div>
   <div id="shoreTitle">
-    <div class="kicker">Waitematā · Auckland 070</div>
-    <h2>Shore study</h2>
+    <div class="kicker">Shore study · Auckland 070</div>
+    <h2>Waitematā</h2>
     <p id="relative"></p>
     <div id="shoreView"><span id="sceneHelp">Loading 3D · Cross-section</span>
       <button type="button" id="homeCamera" hidden>Reset view</button>
+      <button type="button" id="frameIsland" aria-pressed="false" hidden>Rangitoto</button>
       <button type="button" id="diagram" hidden>Section</button></div>
+    <div id="stationNow"></div>
   </div>
   <div id="model">
     <div class="row"><label for="shelf">Rock ledge height</label><output for="shelf" id="elevationValue"></output></div>
@@ -27,7 +29,10 @@ const ui=`
   </div>
   <div id="hoursPanel">
     <div class="row">
-      <div><strong id="localTime"></strong><span id="tideValue"></span></div>
+      <div>
+        <span class="time-tag" id="timeMode">Predicted tide</span>
+        <div class="time-heading"><strong id="localTime"></strong><span id="tideValue"></span></div>
+      </div>
       <div class="dateGroup">
         <input type="date" id="studyDay" aria-label="Study date in Auckland">
         <button id="realTime">Now</button>
@@ -51,6 +56,8 @@ const ui=`
   <h2>How to read this</h2>
   <p>Set the height of the flat rock, then drag the white line or choose a high or low. The dashed line is the ledge. The blue line estimates the tide. Daylight is shaded gold.</p>
   <p>The time buttons show the intervals when the modelled surface is below the ledge and the centre of the sun is above the horizon. Select an interval to inspect its midpoint.</p>
+  <p>The Auckland gauge shows the change measured over the last 30 minutes. Open NZ stations to see the observation time, the two sensors and the independent LINZ estimate in each port. The gauge reading always refers to recent conditions, even when you study another day.</p>
+  <p>Rangitoto and Motutapu use a reduced land model at true scale from a fixed viewpoint off the eastern bays. The ledge is illustrative. No seabed survey is shown. Sourced from the <a href="https://data.linz.govt.nz/layer/121859-new-zealand-lidar-1m-dem/">LINZ Data Service</a> and licensed by Toitū Te Whenua Land Information New Zealand, for re-use under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Underlying <a href="https://data.linz.govt.nz/layer/122580-auckland-part-2-lidar-1m-dem-2024/">Auckland Council LiDAR, 2024</a>.</p>
   <p>The surface ripples in 3D are illustrative and do not affect the calculation. We use published Auckland high and low predictions and estimate heights between them with a cosine curve. Exposure uses one-minute samples, Auckland time and an approximate solar position. This is a design study of an invented shore. It does not establish safe access.</p>
   <p>Contains Crown copyright data from <a href="https://www.linz.govt.nz/products-services/tides-and-tidal-streams/tide-predictions">Toitū Te Whenua LINZ</a> licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
   <a id="toTables" href="../waitemata-tides/">Full harbour predictions ↗</a>
@@ -63,29 +70,33 @@ export async function openShore(params){
   const min=addDays(events[0].date,1),max=addDays(events.at(-1).date,-1)
   const now=()=>Math.floor(Date.now()/60000)*60
   const today=()=>dateOf(now())
-  const stamp=Number(params.get('coast'))
-  const seed=stamp>=events[0].t&&stamp<=events.at(-1).t?stamp:0
-  const date=seed?dateOf(seed):today()
-  let day=calendar(events,date)||calendar(events,min)
-  let minute=seed?clamp(Math.round((seed-day.start)/60),0,day.samples.length-1):day.best
+  const stamp=Number(params.get('coast')??params.get('at'))
+  const seed=Number.isInteger(stamp)&&stamp>=events[0].t&&stamp<=events.at(-1).t&&
+    dateOf(stamp)>=min&&dateOf(stamp)<=max?stamp:0
+  const inRange=()=>today()>=min&&today()<=max
+  let following=!seed&&inRange()
+  let day=calendar(events,seed?dateOf(seed):inRange()?today():today()<min?min:max)
+  let minute=following||seed?clamp(Math.floor(((seed||now())-day.start)/60),0,day.samples.length-1):day.best
   const scene=$('scene'),canvas=$('c')
   scene.classList.add('shore')
   scene.insertAdjacentHTML('beforeend',ui)
   document.title='Shore study · Ocean Studio · assembl lab'
   const input=$('shelf'),slider=$('studyMinute'),picker=$('studyDay')
   picker.min=min;picker.max=max
+  import('../waitemata-tides/watch.js?v=water1').then(({mountGauge})=>mountGauge($('stationNow'),{events}))
+    .catch(()=>{$('stationNow').textContent='Auckland gauge unavailable'})
   if(params.has('shelf')&&Number.isFinite(+params.get('shelf')))input.value=clamp(+params.get('shelf'),.1,3.9)
   let shelf=+input.value
   const graphX=i=>i*800/(day.samples.length-1)
   const graphY=h=>74-17*h
-  let draw,time=0,raf=0,last=0,drag=null,zoom=1,yaw=0,pitch=0
+  let island=false,draw,time=0,raf=0,last=0,drag=null,zoom=1,yaw=0,pitch=0
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const controller=new AbortController()
   function fail(){
     draw=null
     controller.abort()
     $('section').hidden=false
-    $('diagram').hidden=$('homeCamera').hidden=canvas.hidden=true
+    $('diagram').hidden=$('frameIsland').hidden=$('homeCamera').hidden=canvas.hidden=true
     $('sceneHelp').textContent='Interactive cross-section'
   }
   function tick(ms){
@@ -94,7 +105,7 @@ export async function openShore(params){
     const s=day.samples[minute]
     if(last&&!reduced.matches)time+=Math.min(.09,(ms-last)*.001)
     last=ms
-    try{draw({...s,time,shelf,aspect:canvas.clientWidth/Math.max(1,canvas.clientHeight),yaw,pitch,zoom})}
+    try{draw({...s,time,shelf,island,aspect:canvas.clientWidth/Math.max(1,canvas.clientHeight),yaw,pitch,zoom})}
     catch(error){console.warn('Using the tide cross-section',error);fail();return}
     if(!reduced.matches)request()
   }
@@ -102,12 +113,16 @@ export async function openShore(params){
   function perspective(asSection){
     $('section').hidden=!asSection
     canvas.hidden=asSection
-    $('homeCamera').hidden=asSection
+    $('homeCamera').hidden=$('frameIsland').hidden=asSection
     $('diagram').textContent=asSection?'3D view':'Section'
-    $('sceneHelp').textContent=asSection?'Interactive cross-section':'Drag to look around'
+    $('sceneHelp').textContent=asSection?'Interactive cross-section':island?'LINZ · eastern bays':'Drag to look around'
     request()
   }
-  function select(i){
+  function select(i,manual=false){
+    if(manual)following=false
+    $('realTime').setAttribute('aria-pressed',String(following))
+    $('realTime').disabled=!inRange()
+    $('timeMode').textContent=following?'Predicted now · chart datum':inRange()?'Study · predicted tide':'Study · today outside tables'
     minute=clamp(Math.round(i),0,day.samples.length-1)
     const s=day.samples[minute]
     slider.value=minute
@@ -119,8 +134,8 @@ export async function openShore(params){
     $('waterLine').firstElementChild.textContent='Water '+s.height.toFixed(2)+' m'
     $('timeRule').setAttribute('d','M'+graphX(minute)+' 0v76')
     slider.setAttribute('aria-valuetext',local(s.t)+' · '+desc)
-    $('toTables').href='../waitemata-tides/?at='+s.t
-    $('switch').href='?mode=reef&coast='+s.t+'&fish=all'
+    $('toTables').href='../waitemata-tides/'+(following?'':'?at='+s.t)
+    $('switch').href='?mode=reef'+(following?'':'&coast='+s.t)
     $('copyStudy').textContent='Copy study'
     request()
   }
@@ -128,7 +143,7 @@ export async function openShore(params){
     const b=document.createElement('button')
     b.type='button'
     b.textContent=label
-    b.onclick=()=>select(i)
+    b.onclick=()=>select(i,true)
     parent.append(b)
   }
   function level(){
@@ -166,20 +181,33 @@ export async function openShore(params){
     const next=calendar(events,date)
     if(!next){picker.value=dateOf(day.start);return}
     day=next
+    following=live
     minute=live?(now()-day.start)/60:day.best
     plot()
   }
   picker.onchange=()=>choose(picker.value)
-  $('realTime').disabled=today()<min||today()>max
   $('realTime').onclick=()=>choose(today(),true)
+  function onClock(){
+    if(document.hidden)return
+    $('realTime').disabled=!inRange()
+    if(!following)return
+    if(!inRange()){following=false;select(minute);return}
+    if(dateOf(day.start)!==today())choose(today(),true)
+    else if(day.samples[minute].t!==now())select((now()-day.start)/60)
+  }
+  setInterval(onClock,1000)
+  document.addEventListener('visibilitychange',onClock)
+  window.addEventListener('pageshow',onClock)
   input.oninput=level
-  slider.oninput=()=>select(+slider.value)
+  slider.oninput=()=>select(+slider.value,true)
   $('sourceInfo').onclick=()=>{$('method').hidden=false;$('hideMethod').focus()}
   $('hideMethod').onclick=()=>{$('method').hidden=true;$('sourceInfo').focus()}
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('method').hidden)$('hideMethod').click()})
   $('copyStudy').onclick=async()=>{
     const url=new URL(location.pathname,location.origin)
     url.search=new URLSearchParams({mode:'shore',coast:day.samples[minute].t,shelf:shelf.toFixed(2)})
+    if(island)url.searchParams.set('view','rangitoto')
+    if(canvas.hidden)url.searchParams.set('view','section')
     try{await navigator.clipboard.writeText(url.href);$('copyStudy').textContent='Link copied'}
     catch{window.prompt('Copy this study',url.href)}
   }
@@ -189,7 +217,15 @@ export async function openShore(params){
     yaw=clamp(yaw+dx,-.62,.62);pitch=clamp(pitch+dy,-.15,.32);zoom=clamp(zoom+dz,.8,1.45)
     request()
   }
-  $('homeCamera').onclick=()=>{yaw=pitch=0;zoom=1;request()}
+  function frame(value){
+    island=value
+    $('frameIsland').setAttribute('aria-pressed',String(value))
+    $('sceneHelp').textContent=value?'LINZ · eastern bays':'Drag to look around'
+    yaw=pitch=0;zoom=1
+    request()
+  }
+  $('homeCamera').onclick=()=>frame(false)
+  $('frameIsland').onclick=()=>frame(!island)
   $('diagram').onclick=()=>perspective(!canvas.hidden)
   canvas.onpointerdown=e=>{if(e.isPrimary){canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]}}
   canvas.onpointermove=e=>{
@@ -211,11 +247,12 @@ export async function openShore(params){
   const limit=setTimeout(()=>{if(!draw)fail()},16000)
   // The analytical section is usable immediately, including on a device
   // without a GPU. Never make data interactions wait for a shader download.
-  Promise.all([import('three'),import('./ledge.mjs?v=1')]).then(async([T,{ledge}])=>{
+  Promise.all([import('three'),import('./ledge.mjs?v=water1')]).then(async([T,{ledge}])=>{
     draw=await ledge(T,canvas,controller.signal)
     clearTimeout(limit)
     if(controller.signal.aborted){draw=null;return}
     $('diagram').hidden=false
-    perspective(false)
+    if(params.get('view')==='rangitoto')frame(true)
+    perspective(params.get('view')==='section')
   }).catch(()=>{clearTimeout(limit);fail()})
 }

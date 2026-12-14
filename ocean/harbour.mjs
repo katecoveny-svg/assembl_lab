@@ -17,7 +17,12 @@ export function harbour({redraw,closeEditor,params}){
   const panel=$('coast'),button=$('tides'),slider=$('hours')
   let events,linked=false,chosen,origin,selection=null
   const now=minuteEpoch
+  let gauge
   function show(open){
+    if(open&&!gauge)gauge=import('../waitemata-tides/watch.js?v=water1')
+      .then(({mountGauge})=>mountGauge($('reefGauge'),{events,auto:false}))
+      .catch(()=>{$('reefGauge').textContent='Gauge unavailable'})
+    gauge?.then(g=>g?.activate(!panel.hidden))
     if(open)closeEditor()
     panel.hidden=!open
     button.setAttribute('aria-expanded',open)
@@ -54,13 +59,13 @@ export function harbour({redraw,closeEditor,params}){
     const at=clockOf(t)+' '+zoneName(t)
     const desc=(s.now.exact?s.now.from.kind:'≈')+' '+s.now.h.toFixed(1)+' m'+(s.now.exact?'':s.now.rising?' rising':' falling')
     $('clockSummary').textContent=shortDate(dateOf(t))+' · '+at
-    $('level').textContent=desc
+    $('level').textContent='Predicted · '+desc
     $('elevation').textContent='Sun '+Math.round(s.alt)+'° · '+(s.alt<0?'Below horizon':'Above horizon')
     slider.value=t-origin
     slider.setAttribute('aria-valuetext',at+' · '+desc)
     $('marker').setAttribute('cx',(t-origin)/300)
     $('marker').setAttribute('cy',74-s.now.h*17)
-    button.textContent='Auckland tides · '+(chosen==null?'Now ':clockOf(t)+' ')+(s.now.exact?'':'≈')+s.now.h.toFixed(1)+' m '+(s.now.rising?'↑':'↓')
+    button.textContent='Auckland prediction · '+(chosen==null?'Now ':clockOf(t)+' ')+(s.now.exact?'':'≈')+s.now.h.toFixed(1)+' m '+(s.now.rising?'↑':'↓')
     for(const [key,event] of [['high',s.high],['low',s.low]]){
       $(key).textContent=eventLabel(event,t)
       $(key).disabled=!event

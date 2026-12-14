@@ -53,7 +53,7 @@ function canvasCloth(stripe){
   m.customProgramCacheKey=()=>stripe?'striped':'linen'
   return dress(m,'linen')
 }
-export function terrace(s,{add,box,finish}){
+export function terrace(s,{add,box,finish,layer}){
   const white=finish('#ebe7d8'),rim=finish('#b3a48d'),frame=finish('#a4774d',true)
   const steel=new T.MeshStandardMaterial({color:0x928573,roughness:.26,metalness:.87})
   const towelCloth=dress(new T.MeshStandardMaterial({color:0xd2c1a2,vertexColors:true,side:T.DoubleSide}),'linen')
@@ -104,7 +104,9 @@ export function terrace(s,{add,box,finish}){
   const count=s.house>=7?2:1
   if(s.deck>=2.5)for(let i=0;i<count;i++){
     const centre=(i-(count-1)/2)*3.55
+    layer("shades")
     shade(centre,z+.42)
+    layer()
     for(const x of [centre-.81,centre+.81]){
       for(const side of [-1,1]){
         const sx=x+side*.364
