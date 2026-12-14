@@ -184,6 +184,22 @@ tap('keep',()=>{
 })
 tap('restart',()=>{const local=store.read();if(local){modal.close();change(local);toggle(false);toast('Saved decision restored.')}})
 tap('copy',async()=>write('sheetStatus',await copyLink(link(),$('manual'))?'Decision link copied.':'Select and copy the link above.'))
+tap('card',async()=>{
+  const snapshot=store.token,detail=data,url=link(),state=store.value
+  const flat=manualPlan||!view
+  $('card').disabled=true
+  write('sheetStatus','Preparing the image on this device…')
+  try{
+    const {card,fromPlan}=await import('../shared/card.mjs')
+    if(!modal.open||snapshot!==store.token)return
+    const image=flat?await fromPlan(draw(id,state,detail)):view.capture()
+    await card({title:study.title,section:'TIME STUDIES   '+study.id+' / 05',subtitle:detail.headline,
+      metrics:detail.metrics,caution:study.caution,filename:id,image,url})
+    write('sheetStatus','Decision card prepared. The code reopens this example.')
+  }catch(e){
+    write('sheetStatus','Image unavailable here. Copy the link or download the brief.')
+  }finally{$('card').disabled=false}
+})
 tap('export',()=>{
   download(new Blob([$('text').value],{type:'text/plain;charset=utf-8'}),'assembl-'+id+'-decision.txt')
   write('sheetStatus','Brief prepared on this device.')

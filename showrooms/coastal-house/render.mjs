@@ -6,7 +6,7 @@ import {delivery} from './delivery.mjs'
 // The reverse camera is the original House studio's living-room view.
 // The other views target real features, including the seam and folded hem.
 const cameras=[
-  [[.19,1.40,-6.52],[4.57,.93,-2.61],47],
+  [[1.046,1.42,-6.884],[4.258,.91,-2.919],49.2],
   [[2.04,1.025,-3.33],[4.9,.54,-2.62],41],
   [[3.44,1.17,-2.73],[2.1,.503,-3.61],43],
   [[1.67,2.25,-.22],[3.62,0,-2.48],54],
@@ -48,7 +48,7 @@ export async function createRoom({canvas,get,onFrame,onError}){
     camera.position.y=clamp(camera.position.y,.19,2.764)
     camera.aspect=aspect
     const narrow=clamp((1.42-aspect)/.7)
-    camera.fov=s.view===7&&aspect<1?78:fov+narrow*(s.view===0?18:11)
+    camera.fov=s.view===7&&aspect<1?78:fov+narrow*(s.view===0?21:11)
     camera.zoom=s.zoom/100
     camera.lookAt(aim)
     camera.updateMatrixWorld()
@@ -80,7 +80,7 @@ export async function createRoom({canvas,get,onFrame,onError}){
         first=false;return
       }
       position(s,w/h)
-      renderer.toneMappingExposure=[1.11,1.16,1.05][s.light]
+      renderer.toneMappingExposure=[1.08,1.22,1.05][s.light]
       if(room.update(s)||repaint)renderer.shadowMap.needsUpdate=true
       repaint=false
       const t=performance.now()
@@ -107,18 +107,26 @@ export async function createRoom({canvas,get,onFrame,onError}){
   }
   // Explicit output only. Keep the view's aspect and restore the interactive
   // canvas immediately. No WebGL drawing buffer is retained between frames.
-  function capture(edge=1920){
+  function capture(edge=1920,layout=0){
     if(disposed)throw Error('3D unavailable')
     const {width:w,height:h}=canvas
-    const aspect=w/h,scale=Math.min(edge,renderer.capabilities.maxTextureSize,2880)/Math.max(w,h)
+    const aspect=layout||w/h,edgeSize=Math.min(edge,renderer.capabilities.maxTextureSize,2880)
     const target=document.createElement('canvas')
-    target.width=Math.round(w*scale);target.height=Math.round(h*scale)
+    target.width=Math.round(edgeSize*Math.min(1,aspect));target.height=Math.round(edgeSize*Math.min(1,1/aspect))
     const context=target.getContext('2d')
     try{
-      position(get(),aspect)
-      if(room.update(get()))renderer.shadowMap.needsUpdate=true
+      const s=get()
+      if(room.update(s))renderer.shadowMap.needsUpdate=true
       renderer.setSize(target.width,target.height,false)
-      renderer.render(room.scene,camera)
+      if(s.mode){
+        route??=delivery(room.pieces)
+        route.render(renderer,s,aspect,azimuth,elevation)
+        repaint=true
+      }else{
+        position(s,aspect)
+        renderer.toneMappingExposure=[1.08,1.22,1.05][s.light]
+        renderer.render(room.scene,camera)
+      }
       context.drawImage(canvas,0,0)
     }finally{
       renderer.setSize(w,h,false);request()

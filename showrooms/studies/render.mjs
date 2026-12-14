@@ -70,6 +70,9 @@ export function create(canvas,lens,id,lost){
     const width=mount.clientWidth,height=mount.clientHeight
     if(!width||!height)return
     if(w!==width||h!==height){w=width;h=height;renderer.setSize(w,h,false)}
+    renderFrame()
+  }
+  function renderFrame(){
     const [s,d]=current
     const cfg=model.update(s,d)
     const dir=cfg.light||[-.44,1,.55]
@@ -95,6 +98,26 @@ export function create(canvas,lens,id,lost){
     camera.lookAt(anchor)
     renderer.render(scene,camera)
     if(!alive){dead=true;lost()}
+  }
+  // Reframe the same model at print size. A close inspection zoom or a
+  // phone's aspect ratio must never cut a result off the shared picture.
+  function capture(){
+    const backup=[w,h,scale,angle,pitch,renderer.getPixelRatio()]
+    const out=document.createElement('canvas')
+    out.width=1200;out.height=672
+    try{
+      w=out.width;h=out.height;scale=1;angle=pitch=0
+      renderer.setPixelRatio(1)
+      renderer.setSize(w,h,false)
+      renderFrame()
+      out.getContext('2d').drawImage(canvas,0,0)
+    }finally{
+      ;[w,h,scale,angle,pitch]=backup
+      renderer.setPixelRatio(backup[5])
+      renderer.setSize(w,h,false)
+      request()
+    }
+    return out
   }
   function request(){
     if(!queued&&!dead){
@@ -127,7 +150,7 @@ export function create(canvas,lens,id,lost){
   on(canvas,'webglcontextlost',e=>{e.preventDefault();alive=false;lost()})
   const observer=new ResizeObserver(request)
   observer.observe(mount)
-  return {reset,update(s,d){current=[s,d];draw()},dispose(){
+  return {reset,capture,update(s,d){current=[s,d];draw()},dispose(){
     dead=true;controller.abort();observer.disconnect()
     const materials=new Set()
     scene.traverse(o=>{o.geometry?.dispose();if(o.material)materials.add(o.material)})

@@ -33,6 +33,11 @@
           <source media="(max-width:700px) and (orientation:portrait)" srcset="day-tall.webp">
           <img src="day.webp" alt="Illustrative coastal lounge with a wool sofa, woven rug and an open view across an inlet" fetchpriority="high" decoding="async">
         </picture>
+        <canvas id="sample" width="720" height="504" role="img" hidden></canvas>
+        <div id="samples">
+          <div class="sample-title"><div><span id="sampleCode" class="mono"></span><h2 id="sampleName"></h2></div><button id="quickAdd" class="primary">Add to shortlist</button></div>
+          <div id="alternatives" role="group" aria-label="Compare finishes in this light"></div>
+        </div>
         <canvas id="room" aria-label="3D living room. Drag to look around or use the view controls." tabindex="0"></canvas>
         <div id="pins" hidden></div>
         <div class="hud">
@@ -130,6 +135,8 @@
       <button class="primary wide" id="copy">Copy room link</button>
       <div class="flex"><button id="save">Save on this device</button><button id="restore">Restore save</button></div>
       <input id="url" aria-label="Link to this room" readonly hidden>
+      <button class="wide" id="card">Download decision card ↓</button>
+      <p class="fine">Includes your view, a summary and a QR code to reopen the example. Your notes stay private.</p>
       <button class="arrow row" id="make">Make a campaign image <span>↗</span></button>
       <button class="arrow row" id="openList">Review shortlist <span>→</span></button>
       <details><summary>About this example</summary>

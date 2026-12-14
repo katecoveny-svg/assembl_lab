@@ -7,6 +7,7 @@ import {surfaces} from '../../architecture/house/src/coastal-surfaces.mjs'
 import {joinery} from './joinery.mjs'
 import {products} from '../shared/coastal.mjs'
 import {coast} from './coast.mjs'
+import {lighting as roomLighting} from './lighting.mjs'
 
 const v=(...xyz)=>new T.Vector3(...xyz), up=v(0,1,0)
 const keys=['sofa','chair','rug','table','throw','lamp']
@@ -40,7 +41,7 @@ function batch(group){
   }
 }
 
-function architecture({add,box,kit,oak}){
+function architecture({add,box,rod,kit,oak}){
   const plaster=finish(0xc2b59f),bronze=finish(0x382e26,.46),teak=oak.clone()
   teak.color.lerp(new T.Color(0xeddec7),.22)
   const lining=teak.clone()
@@ -49,6 +50,22 @@ function architecture({add,box,kit,oak}){
   lining.normalScale.setScalar(.23)
   lining.color.setHex(0xd7e6f6).multiplyScalar(1.43)
   teak.roughness=1.0
+  const outside=teak.clone()
+  outside.roughnessMap=null
+  outside.roughness=.82
+  outside.color.multiplyScalar(.84)
+  const shadowGap=finish(0x342723)
+  box(3.34,2.901,-7.578,2.213,.089,.48,shadowGap)
+  for(const z of [-.018,.011,.039,.069])box(0,.036,z,13.64,.015,.007,bronze)
+  // Recessed downlight, angled at the painting. The emitter below and its
+  // cylinder share the centre line at the ceiling.
+  const trim=finish(0x2e2524,.36)
+  add(new T.CylinderGeometry(.094,.094,.019,40),trim,5.038,2.945,-2.866)
+  const aim=rod([5.028,2.957,-2.866],[5.151,2.839,-2.866],.056,trim)
+  const beam=finish(0xffebbe)
+  beam.emissive.setHex(0xffcf8d)
+  const tip=add(new T.CylinderGeometry(.044,.044,.005,32),beam,5.152,2.838,-2.866)
+  tip.quaternion.copy(aim.quaternion)
   box(0,1.49,-8.025,14,3,.105,plaster)
   box(-6.98,1.49,-4,.15,3,8,plaster)
   box(0,3.057,-3.9,14,.14,8.58,bronze)
@@ -65,7 +82,7 @@ function architecture({add,box,kit,oak}){
   box(0,.017,.02,14,.029,.097,bronze)
   box(0,2.883,.01,14,.145,.225,teak)
   for(let j=0;j<23;j++){
-    const deck=box(0,-.045,.124+j*.144,14,.078,.14,teak)
+    const deck=box(0,-.045,.124+j*.144,14,.078,.14,outside)
     const uv=deck.geometry.attributes.uv
     for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getY(i)*.08+j*.481,uv.getX(i)*7.6+j*.245)
   }
@@ -145,7 +162,7 @@ export function buildRoom(invalidate){
   const oak=palette.veneer
   const kit=interior(study,{invalidate,add,box,rod,finish,oak,part})
   kit.floor(14,8,palette)
-  architecture({add,box,kit,oak})
+  architecture({add,box,rod,kit,oak})
   const lighting=joinery({root:shell,add,box,rod,room:kit,palette})
   const shade=reed({part,add,rod,kit})
   kit.lounge(2.66,-2.65,3.3,2.5,-1.37,1.22)
@@ -194,17 +211,19 @@ export function buildRoom(invalidate){
   const soft=new T.DirectionalLight(0xffeddb,.54)
   soft.position.set(-2,4,-1)
   const sun=new T.DirectionalLight(0xffe6c4,2.88)
-  sun.target.position.set(3.35,0,-2.56)
+  sun.target.position.set(2.57,1.33,-3.11)
   sun.castShadow=true
   sun.shadow.mapSize.setScalar(Math.min(innerWidth,innerHeight)<600?1024:2048)
-  Object.assign(sun.shadow.camera,{left:-5.42,right:5.42,top:4.7,bottom:-4.7,near:.5,far:25})
+  Object.assign(sun.shadow.camera,{left:-6.25,right:6.25,top:5.77,bottom:-5.37,near:.5,far:25})
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.normalBias=.008;sun.shadow.bias=-.00024;sun.shadow.radius=3
   const lamp=new T.PointLight(0xffac5c,1.41,4.2,1.84)
   lamp.position.set(5.07,1.361,-5.14)
-  const spill=new T.PointLight(0xffb97c,.85,6,1.67)
-  spill.position.set(5.32,2.61,-2.17)
-  scene.add(sky,sun,sun.target,lamp,spill,soft)
+  const spill=new T.SpotLight(0xffc890,.85,5.72,.815,.9,1.64)
+  spill.position.set(5.17,2.821,-2.866)
+  spill.target.position.set(6.644,1.452,-2.87)
+  scene.add(sky,sun,sun.target,lamp,spill,spill.target,soft)
+  const irradiance=roomLighting(scene,invalidate)
   const slabs=[palette]
   let currentLight=-1,currentRug
   function update(s){
@@ -233,6 +252,7 @@ export function buildRoom(invalidate){
       for(let j=0;j<position.count;j++)uv.setXY(j,.5+position.getX(j)/p.stonePitch,.5+position.getZ(j)/p.stonePitch)
       uv.needsUpdate=true
     }
+    irradiance(s,p.slab)
     pads.visible=pieces.rug.visible=!!s.rug
     for(const k of ['sofa','chair','table','throw','nest'])pieces[k].position.y=s.rug?0:-.015
     const i=s.light
@@ -241,18 +261,18 @@ export function buildRoom(invalidate){
       lighting(i)
       sky.color.setHex([0xe5f2ff,0x768bd1,0xffffff][i])
       sky.groundColor.setHex([0xe2be94,0xce885b,0xe7e6e2][i])
-      sky.intensity=[1.65,.89,2.35][i]
+      sky.intensity=[1.53,1.02,2.57][i]
       soft.color.setHex([0xe6f1ff,0xb6bdd6,0xffffff][i])
-      soft.intensity=[.92,.49,1.12][i]
+      soft.intensity=[.57,.41,1.12][i]
       sun.color.setHex([0xffe3c1,0xff9c52,0xe6f0fd][i])
-      sun.intensity=[3.78,2.55,.52][i]
-      sun.position.copy(sun.target.position).add(v(-4.1,[4.67,2.12,6.2][i],9.7))
-      spill.intensity=[.27,2.34,.06][i]
+      sun.intensity=[4.18,2.69,.52][i]
+      sun.position.copy(sun.target.position).add(v(...[ [.19,.465,1],[.435,.093,1],[.54,.86,1] ][i]).normalize().multiplyScalar(11.5))
+      spill.intensity=[.58,4.61,0][i]
       currentLight=i
     }
     currentRug=s.rug
     lamp.intensity=s.lamp?[1.18,2.86,.94][i]:0
-    shade.emissiveIntensity=s.lamp?[.64,1.63,.51][i]:0
+    shade.emissiveIntensity=s.lamp?[.29,1.28,.27][i]:0
     return changes
   }
   return {scene,pieces,update}

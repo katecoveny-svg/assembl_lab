@@ -57,13 +57,70 @@ function select(i,inspect=false){
   if(inspect){expand(false);mark('inspection')}
   else if(isSmall.matches){displayMode(false);expand(true)}
 }
+// A single on-demand sheet per piece, with lighting by row and finish by
+// column. The other pieces keep the original palette in these renders.
+const stills=()=>!frameReady&&document.body.dataset.render==='stills'
+const isDetail=state=>state.view>0&&state.view<=products.length
+let sampleSheet,sampleRevision=0,sampleKey=''
+async function sampleFor(state){
+  const i=state.selected
+  if(sampleSheet?.i!==i){
+    const img=new Image()
+    img.src='finish-'+(i+1)+'.webp'
+    sampleSheet={i,img,ready:img.decode()}
+  }
+  const current=sampleSheet,{img}=current
+  try{await current.ready}catch(err){if(current===sampleSheet)sampleSheet=null;throw err}
+  const tile=document.createElement('canvas'),w=img.naturalWidth/3,h=img.naturalHeight/3
+  if(w!==720||h!==504)throw Error('Unexpected sample dimensions')
+  tile.width=w;tile.height=h
+  tile.getContext('2d').drawImage(img,state['f'+i]*w,state.light*h,w,h,0,0,w,h)
+  return tile
+}
+async function reference(){
+  const state=s,i=state.selected,p=products[i],finish=p.options[state['f'+i]][0]
+  const active=stills()&&!state.mode&&isDetail(state)
+  const key=active?[i,state['f'+i],state.light].join('-'):''
+  const label='Sample · '+finish+' · '+lights[state.light]
+  if(active)text('quickAdd',state['q'+i]?'Review shortlist':'Add × '+qty[i])
+  if(active&&key===sampleKey&&!$('sample').hidden){text('source',label);return}
+  const revision=++sampleRevision
+  sampleKey=''
+  visible('sample',false)
+  if(!stills())return
+  visible('poster',true)
+  if(!active){if(!s.mode)text('source','Room view · original finishes');return}
+  text('source','Opening the finish sample…')
+  try{
+    const tile=await sampleFor(state)
+    if(revision!==sampleRevision)return
+    const canvas=$('sample')
+    canvas.getContext('2d').drawImage(tile,0,0)
+    canvas.setAttribute('aria-label',p.name+' in '+finish+', '+lights[state.light].toLowerCase()+' light. Other pieces have their original finishes.')
+    canvas.dataset.sample=key
+    text('sampleCode',p.id+'  /  '+lights[state.light])
+    text('sampleName',p.name)
+    const sheet=sampleSheet.img
+    all('#alternatives button').forEach((button,j)=>{
+      const tile=button.querySelector('canvas')
+      tile.getContext('2d').drawImage(sheet,j*720,state.light*504,720,504,0,0,tile.width,tile.height)
+      button.lastChild.textContent=p.options[j][0]
+      pressed(button,j===state['f'+i])
+    })
+    sampleKey=key
+    visible('sample',true);visible('poster',false)
+    text('source',label)
+  }catch{
+    if(revision===sampleRevision)text('source','Sample unavailable · original room')
+  }
+}
 function styleRoom(){
   const i=s.selected,p=products[i],f=s['f'+i],q=s['q'+i]
   text('number',String(i+1).padStart(2,'0')+' / 06')
   text('product',p.name)
   text('handleName',p.name+' · '+p.options[f][0])
   text('meta',p.id+'  ·  '+p.size)
-  text('description',p.detail)
+  text('description',stills()&&(i===2||i===5)?p.detail.split('. ')[0]+'.':p.detail)
   text('kind',p.kind);text('choice',p.options[f][0])
   text('view',views[s.view]+'  ×')
   text('qty',q||qty[i]);text('add',q?'Review shortlist':'Add to shortlist')
@@ -72,7 +129,6 @@ function styleRoom(){
   text('inspect',s.view===i+1?'Whole room':'Inspect detail')
   text('reverse',s.view===7?'Room view':'Other side')
   text('utility',i===2?s.rug?'Hide rug':'Show rug':s.lamp?'Lamp off':'Lamp on')
-  visible('utility',i===2||i===5)
   visible('delivery',i<=1)
   $('delivery').parentElement.hidden=i>1
   visibles()
@@ -102,14 +158,16 @@ function styleRoom(){
   }
 }
 function visibles(){
-  for(const k of ['inspect','markers','reverse','full'])visible(k,frameReady)
-  visible('view',frameReady&&s.view>0)
+  for(const k of ['markers','reverse','full'])visible(k,frameReady)
+  visible('inspect',frameReady||stills())
+  visible('view',frameReady?s.view>0:stills()&&isDetail(s))
+  visible('utility',frameReady&&(s.selected===2||s.selected===5))
   visible('pins',frameReady&&showPins)
   document.querySelector('.zoom').hidden=!frameReady
   $('exports').parentElement.hidden=!frameReady
   $('make').hidden=!frameReady
   $('room').tabIndex=frameReady?0:-1
-  if(!frameReady&&document.body.dataset.render==='stills')text('source','Still view · finishes in shortlist only')
+  reference()
   if(frameReady){
     text('source','Drawn live in your browser. Not a photograph.')
     text('notice','Example pieces by assembl. Colours vary by screen. Confirm a physical sample before specifying.')
@@ -187,6 +245,7 @@ const clock=playhead({get:()=>s.progress,set:p=>{
 function pause(){clock.pause();if(s.mode)draw(true)}
 function update(){
   const mode=s.mode===1
+  if(mode){sampleRevision++;sampleKey='';visible('sample',false)}
   for(const id of ['draft','timeline','deliveryPanel'])visible(id,mode)
   for(const id of ['art','controls','style'])visible(id,!mode)
   const count=selection(s).reduce((n,p)=>n+p.qty,0)
@@ -208,12 +267,10 @@ function unready(err){
   if(err)console.warn('Coastal House, using reference views',err.message||err)
   frameReady=false
   $('room').classList.remove('drawn')
-  lastPoster=-1;styleRoom()
-  visible('poster',true);visible('pending',false)
-  visibles()
-  text('notice','Reference views show the original finishes. Your choices still update the swatches, delivery check and shortlist.')
-  if(!s.mode)text('source','Still view · finishes in shortlist only')
   document.body.dataset.render='stills'
+  visible('poster',true);visible('pending',false)
+  lastPoster=-1;styleRoom()
+  text('notice','Inspect one finish at a time. Other pieces and the whole room use the original palette. Confirm colours against physical samples.')
   setProjection()
   if(s.mode)draw()
 }
@@ -264,6 +321,40 @@ tap('share',()=>{
   const values=Object.entries(metric).map(([k,v])=>k.replaceAll('-',' ')+' '+v+' s')
   text('milestones','Session only · elapsed from opening the controls. '+values.join(' · ')+'. No activity is sent.')
   modal('share','Save this room')
+})
+tap('card',async()=>{
+  const snapshot=store.token,state=s,url=store.url()
+  const flat=!frameReady||(state.mode&&measured)
+  $('card').disabled=true
+  text('sheetStatus','Preparing the image on this device…')
+  try{
+    const {card,fromPlan}=await import('../shared/card.mjs')
+    if(!$('sheet').open||snapshot!==store.token)return
+    const i=state.mode?state.item:state.selected,p=products[i],finish=p.options[state['f'+i]][0]
+    let image
+    const sample=flat&&!state.mode&&isDetail(state)
+    if(!flat)image=room.capture(1200,1200/672)
+    else if(state.mode)image=await fromPlan(plan(state))
+    else if(sample)image=await sampleFor(state)
+    else{
+      const still=new Image()
+      still.src=lights[state.light].toLowerCase()+'.webp'
+      await still.decode();image=still
+    }
+    const f=fit(state),n=selection(state).reduce((a,x)=>a+x.qty,0)
+    await card({
+      title:state.mode?'Room Fit & Delivery':'Coastal House',
+      section:state.mode?'TIME STUDIES   01 / 05':'LIVING ROOM   /   EXAMPLE',
+      subtitle:state.mode?p.name+' · '+f.reason:flat&&!sample?'Reference room · '+lights[state.light]+' light':p.name+' · '+finish+' · '+lights[state.light]+' light',
+      filename:state.mode?'room-fit':'coastal-house',image,url,bg:'#f5f0ea',
+      metrics:state.mode?[[sizeText(f.across),'Door width'],[sizeText(f.above),'Headroom'],[sizeText(f.pivot),'Square turn']]:
+        [[p.id+'-'+(state['f'+i]+1),'Option'],[finish,'Finish'],[String(n),'Shortlisted units']],
+      caution:state.mode?'Example · '+state.door+' × '+state.head+' mm opening, '+state.turn+' mm square and '+state.clear+' mm per edge. Check the full route with your supplier.':
+        (sample?'Sample only. Other pieces use original finishes. ':flat?'Reference image with original finishes. ':'')+'Illustrative pieces by assembl. Confirm colours, materials and dimensions against a physical sample.'
+    })
+    text('sheetStatus','Decision card prepared on this device.')
+  }catch(e){text('sheetStatus','Image unavailable here. Copy the link to keep the decision.')}
+  finally{$('card').disabled=false}
 })
 tap('save',()=>{
   if(store.save()){message('Saved on this device.');$('restore').disabled=false;mark('saved')}
@@ -400,12 +491,17 @@ for(const [i,p] of products.entries()){
 for(let j=0;j<3;j++){
   const b=button('',()=>{
     const i=s.selected
-    change({['f'+i]:j,...(i===2?{rug:1}:{})})
+    change({['f'+i]:j,...(i===2?{rug:1}:{}),...(stills()?home(i+1):{})})
     mark('finish')
     if(isSmall.matches)expand(false)
   })
   b.append(document.createElement('span'));$('options').append(b)
+  const thumb=button('',()=>b.click())
+  const detail=document.createElement('canvas')
+  detail.width=240;detail.height=168;detail.setAttribute('aria-hidden','true')
+  thumb.append(detail,document.createElement('span'));$('alternatives').append(thumb)
 }
+tap('quickAdd',()=>$('add').click())
 all('[data-light]').forEach(b=>b.addEventListener('click',()=>{change({light:+b.dataset.light});mark('light')}))
 tap('expand',()=>expand(!smallOpen()))
 tap('previous',()=>select((s.selected+products.length-1)%products.length))
