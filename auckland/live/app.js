@@ -9,8 +9,9 @@ import { createLidarIntro } from './lidar-intro.mjs';
 import { heroPose, HERO_EMBED_ORIGIN_OK } from './hero-path.mjs';
 import { harbourTourAt, positionState, retryPositionsMs } from './harbour-tour.mjs';
 
-const POSITIONS_URL = 'https://wurwcrgxjjwqdaxqceey.supabase.co/functions/v1/bus-positions';
-const AT_LIVE_URL = 'https://wurwcrgxjjwqdaxqceey.supabase.co/functions/v1/at-live';
+const POSITIONS_URL = '/api/auckland-positions';
+// Positions are the first migration. Enable a separately verified arrivals/alerts endpoint here later.
+const AT_LIVE_URL = null;
 const DATA = new URL('./data/', import.meta.url).href;
 const qs = new URLSearchParams(location.search);
 // ?embed=hero: homepage hero mode. No chrome, poster first, the parent page drives the camera (see landing/EMBED.md).
@@ -34,7 +35,7 @@ let nearController, stopRun = 0, locationRun = 0, shapesRequest;
 let refreshSearch = () => {}, schoolDetailRoute;
 let savedStops = []; try { savedStops = readSavedStops(localStorage); } catch {}
 let positionFailures = 0, stopHarbourTour = () => {};
-const S = { index: null, shapes: null, positions: null, posSource: 'live', posError: null, updates: new Map(), alerts: [], atLive: { state: 'checking' },
+const S = { index: null, shapes: null, positions: null, posSource: 'live', posError: null, updates: new Map(), alerts: [], atLive: { state: AT_LIVE_URL ? 'checking' : 'off' },
   mode: 'all', sel: null, arrivals: null, weather: null, world: null };
 
 // ------------------------------------------------------------------------------------------------ start
@@ -68,18 +69,20 @@ wireUi(); wireHarbourTour(); render(); fitInset();
 function fitInset() { if (S.world) S.world.setInset(phone && innerWidth < 900 ? $('#panel').getBoundingClientRect().height : 0); }
 addEventListener('resize', fitInset); if (window.ResizeObserver) new ResizeObserver(fitInset).observe($('#panel'));
 const startupSelection = locationRun;
-void loadAtLive();
+if (AT_LIVE_URL) void loadAtLive();
 void loadWeather();
 const firstPositions = loadPositions();
 const vehicleLink = qs.has('vehicle');
 if (!vehicleLink) deepLink(); // A route or stop can open before optional data and live fixes.
 function pollPositions() { setTimeout(() => { if (document.hidden) pollPositions(); else void loadPositions().finally(pollPositions); }, retryPositionsMs(positionFailures, document.hidden)); }
 void firstPositions.then(pollPositions);
-setInterval(() => !document.hidden && S.atLive.state === 'on' ? loadAtLive() : null, 20000);
-setInterval(() => !document.hidden && S.atLive.state !== 'on' ? loadAtLive() : null, 120000);
+if (AT_LIVE_URL) {
+  setInterval(() => !document.hidden && S.atLive.state === 'on' ? loadAtLive() : null, 20000);
+  setInterval(() => !document.hidden && S.atLive.state !== 'on' ? loadAtLive() : null, 120000);
+}
 setInterval(() => { if (!skyNote && S.world) S.world.setTime(Date.now(), S.weather?.cloudPct ?? null); }, 5 * 60000);
 setInterval(renderTruth, 5000);
-setInterval(() => { if (!document.hidden && S.sel?.kind === 'stop') void refreshDepartures(S.sel); }, 45000);
+if (AT_LIVE_URL) setInterval(() => { if (!document.hidden && S.sel?.kind === 'stop') void refreshDepartures(S.sel); }, 45000);
 // Live data never holds back the scenic introduction.
 void firstPositions.then(() => {
   if ((vehicleLink || (qs.has('route')&&!S.sel)) && locationRun === startupSelection) deepLink(); // Never override a newer user selection.
@@ -96,7 +99,9 @@ async function loadPositions() {
     if (qs.has('sample')) throw new Error('sample asked for in the address');
     const j = await getJSON(POSITIONS_URL);
     if (!Array.isArray(j?.vehicles) || j?.error) throw new Error('No valid positions returned');
-    S.positions = X.parsePositions(j); S.posSource = 'live'; S.posError = null; positionFailures = 0;
+    const snapshot = X.parsePositions(j);
+    if (!X.timestampFresh(snapshot.newestFix, Math.floor(Date.now() / 1000))) throw new Error('No recent AT fix');
+    S.positions = snapshot; S.posSource = 'live'; S.posError = null; positionFailures = 0;
     X.addLiveSchoolRoutes(S.index,S.positions.vehicles);
   } catch (e) {
     positionFailures++;
@@ -196,9 +201,9 @@ async function select(sel, { fly = true, closeUp = false } = {}) { // a later ch
   }
   else if (sel?.kind === 'stop') {
     const s = S.index.stops.get(sel.id); w?.showRoute(null); const p = X.toWorld(s.lat, s.lon); w?.showStop(p.x, p.z); if (fly && X.inArea(s.lat, s.lon)) w?.flyTo([p.x, 0, p.z], 700, 0.55);
-    render(); S.arrivals = { loading: true }; render();
+    render(); S.arrivals = AT_LIVE_URL ? { loading: true } : { off: true }; render();
     if(X.inArea(s.lat,s.lon))void streetsNear(sel,s);
-    void refreshDepartures(sel);
+    if (AT_LIVE_URL) void refreshDepartures(sel);
   } else if (sel?.kind === 'vehicle') {
     const v = S.positions?.vehicles.find((x) => x.id === sel.id);
     if (closeUp) w?.showRoute(null);
@@ -387,8 +392,8 @@ function arrivalsHtml(s) {
   if (!a || a.loading) return `<p class="muted">Checking…</p>`;
   if (a.off || a.failed) {
     const near = X.vehiclesForStop(s, S.positions?.vehicles || []);
-    let h = `<p class="note">${a.failed ? 'The timetable for this stop could not be read just now.' : "Live arrival times need Auckland Transport's trip updates, which are not connected to this page yet."} Meanwhile, these vehicles are out on routes that stop here, nearest first. Distance is a straight line, not a time, and a vehicle may be heading away.</p>`;
-    h += near.length ? `<ul class="rows">${near.map((v) => { const r = S.index.routes.get(v.routeId); return `<li><button type="button" class="row" data-vehicle="${esc(v.id)}"><span class="r">${esc(r?.short || v.routeId)}</span><span class="h">${'Direction not confirmed'}<small>reported ${ago(v.ts)}</small></span><span class="w">${v.metres < 1000 ? v.metres + ' m' : (v.metres / 1000).toFixed(1) + ' km'}<small>away</small></span></button></li>`; }).join('')}</ul>` : `<p class="muted">No vehicle on these routes is in the live feed right now.</p>`;
+    let h = `<p class="note">${a.failed ? 'The timetable for this stop could not be read just now.' : "Live arrival times need Auckland Transport's trip updates, which are not connected to this page yet."} Vehicles from the available position snapshot are shown nearest first. Distance is a straight line, not a time, and a vehicle may be heading away.</p>`;
+    h += near.length ? `<ul class="rows">${near.map((v) => { const r = S.index.routes.get(v.routeId); return `<li><button type="button" class="row" data-vehicle="${esc(v.id)}"><span class="r">${esc(r?.short || v.routeId)}</span><span class="h">${'Direction not confirmed'}<small>reported ${ago(v.ts)}</small></span><span class="w">${v.metres < 1000 ? v.metres + ' m' : (v.metres / 1000).toFixed(1) + ' km'}<small>away</small></span></button></li>`; }).join('')}</ul>` : `<p class="muted">No vehicle on these routes is in the available position snapshot.</p>`;
     return h;
   }
   // Recompute when an update ages out or a subsequent poll fails. Never freeze a once-fresh ETA.

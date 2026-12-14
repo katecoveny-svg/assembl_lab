@@ -1,0 +1,24 @@
+name = "assembl-at-positions"
+main = "src/worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+[triggers]
+crons = ["* * * * *"]
+
+[[durable_objects.bindings]]
+name = "AT_POSITIONS_SNAPSHOT"
+class_name = "AtPositionsSnapshot"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["AtPositionsSnapshot"]
+
+[observability]
+enabled = true
+
+# Attach only this read endpoint; Pages continues to serve the website.
+[[routes]]
+pattern = "https://lab.assembl.co.nz/api/auckland-positions"
+zone_name = "assembl.co.nz"
