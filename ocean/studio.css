@@ -41,7 +41,7 @@ aside input[type=range],#share{width:100%;margin:0;accent-color:#a25f49}
 label{display:flex;justify-content:space-between;align-items:center;min-height:36px;margin-top:6px}
 input[type=checkbox]{width:20px;height:20px;accent-color:#18362f}
 aside output,p{color:#4b5858;font-size:14px}
-.gallery .live{display:none}
+.gallery .live{display:none!important}
 .gallery #still{object-fit:contain}
 .gallery canvas{display:none}
 @media(max-width:680px){
