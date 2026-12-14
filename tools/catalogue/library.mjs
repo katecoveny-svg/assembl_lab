@@ -222,6 +222,7 @@ export function homePage(data) {
   <nav class="studios" aria-label="Open a studio">
     <a href="#studios">Explore studios ↓</a>
     <a href="${ocean.url}">Ocean Studio ${arrow}</a>
+    <a href="/ocean/?mode=shore">Shore study ${arrow}</a>
     <a href="${esc(summer)}">Kiwi Summer ${arrow}</a>
     <a href="${esc(coast)}">Coastal House</a>
     ${['garden','pool','house','plan-drop','roof-solar'].map(slug=>data.tools.find(t=>t.slug===slug)).filter(Boolean).map(t=>`<a href="${esc(t.url)}">${esc(t.title)}</a>`).join('')}
@@ -270,7 +271,7 @@ export function homePage(data) {
     <a href="/nz-planting-studio/garden-pool/?view=Terrace">Pool terrace ${arrow}</a>
     <a href="/ocean/?mode=reef&amp;tides=1">Auckland tides ${arrow}</a>
     <a href="/architecture/yacht/?view=upper%20table&amp;time=dusk">Flybridge at dusk ${arrow}</a>
-    <a href="/ocean/?mode=reef&amp;fish=all">Explore the reef ${arrow}</a>
+    <a href="/ocean/?mode=shore">Study the shoreline ${arrow}</a>
     <a href="/architecture/yacht/?view=saloon">Yacht saloon ${arrow}</a>
     <a href="#auckland">Fly over Auckland ↓</a>
   </nav>

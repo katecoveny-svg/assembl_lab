@@ -54,7 +54,10 @@ export function createReef(T,compact=false){
     camera.fov=360/Math.PI*Math.atan(Math.tan(21*Math.PI/180)/Math.max(.42,Math.min(aspect,1)))
     camera.updateProjectionMatrix()
     const fov=Math.tan(camera.fov*Math.PI/360)
-    const radius=wide?Math.max(.985,1.04/aspect)/fov/zoom:a.size*Math.max(.63,Math.max(.55,.669/aspect)/fov/zoom)
+    // At a three-quarter angle the snout can project half a body length
+    // towards the lens. Preserve space below the jaw above the controls.
+    const facing=wide?0:Math.abs(Math.sin(yaw+broadside-a.yaw))
+    const radius=wide?Math.max(.985,1.04/aspect)/fov/zoom:a.size*Math.max(1.08+.16*facing,Math.max(.57,.669/aspect)/fov/zoom)
     const vert=wide?.14:.078
     if(wide)target.set(0,.014,-.39)
     else target.copy(a.mesh.position)
@@ -130,5 +133,5 @@ export function createReef(T,compact=false){
     get moving(){return pending},get selected(){return members[selected]},get wide(){return wide},
     get zoom(){return zoom},get yaw(){return yaw},get pitch(){return pitch},
     orbit(dx,dy){yaw+=dx;pitch=T.MathUtils.clamp(pitch+dy,-1.03,1.13)},
-    scale(v){zoom=T.MathUtils.clamp(v,wide?.76:.69,wide?1.72:2.48)}}
+    scale(v){zoom=T.MathUtils.clamp(v,wide?.76:.69,wide?1.72:1.52)}}
 }

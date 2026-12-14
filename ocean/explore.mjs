@@ -1,4 +1,4 @@
-import {createReef} from './reef-scene.mjs?v=3'
+import {createReef} from './reef-scene.mjs?v=4'
 import {reefLens} from './lens.mjs?v=3'
 import {species} from './fish.mjs?v=1'
 import {fieldTest} from './modes.mjs?v=1'
@@ -9,7 +9,7 @@ export async function explore(T,params){
   const canvas=$('c'),panel=$('settings'),guide=$('guidebook')
   const compact=matchMedia('(pointer:coarse), (max-width:760px)').matches
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-  let renderer,rig,lens
+  let renderer,rig,lens,dirty=true
   try{
     if(T){
       renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:true})
@@ -22,17 +22,35 @@ export async function explore(T,params){
         texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
         set(texture)
       }
-      await Promise.allSettled([surface('scales.webp',rig.setScales),surface('reef-bed.webp',rig.setSubstrate)])
+      const maps=Promise.allSettled([surface('scales.webp',rig.setScales),surface('reef-bed.webp',rig.setSubstrate)])
+      await Promise.race([maps,new Promise(resolve=>setTimeout(resolve,8000))])
+      maps.then(()=>redraw())
     }
-  }catch(error){console.warn('Using the still guide',error)}
+  }catch(error){rig=null;console.warn('Using the field guide',error)}
   // Keep species selection, notes and quiz usable without a GPU or CDN.
   const still=!rig
   if(still){
+    const demo=document.createElement('video')
+    demo.id='reefDemo';demo.muted=true;demo.playsInline=true;demo.loop=true
+    demo.setAttribute('aria-hidden','true')
+    demo.hidden=true
+    const prefersGuide=params.get('still')==='1'||reduced||navigator.connection?.saveData
+    if(!prefersGuide){
+      $('scene').append(demo)
+      demo.onplaying=()=>{if(rig.selected.type===0&&!rig.wide)demo.hidden=false}
+      demo.onerror=()=>{demo.hidden=true}
+    }
     rig={
       members:species.map((_,type)=>({type,id:type})),
       choose(id){
         this.wide=id===null
         this.selected=this.members[id??0]
+        if(!prefersGuide){
+          if(id===0){
+            if(!demo.src)demo.src='../lab/ui/reef.mp4'
+            demo.play()?.catch(()=>{})
+          }else{demo.pause();demo.hidden=true}
+        }
         $('still').src=(this.wide?'school':species[id].id)+'.svg?v=3'
         $('still').alt=this.wide?'Three species on the simulated reef':species[id].name+' on the simulated reef'
       }
@@ -45,7 +63,7 @@ export async function explore(T,params){
   rig.choose(params.get('fish')==='all'?null:leader(Math.max(0,initial)))
   if(!still)rig.orbit(value('yaw',.061,-Math.PI,Math.PI)-.061,value('pitch',.052,-1.03,1.13)-.052)
   if(!still)rig.scale(value('zoom',1,.6,2.5))
-  let dirty=true,playing=params.has('play')?params.get('play')!=='0':!reduced
+  let playing=params.has('play')?params.get('play')!=='0':!reduced
   let flow=value('flow',1,.45,1.9),rate=[.35,.65,1].includes(+params.get('rate'))?+params.get('rate'):1
   let game=null,feedback='',aperture=value('aperture',1,0,1.65)
   function redraw(){dirty=true}
@@ -54,7 +72,7 @@ export async function explore(T,params){
     $('edit').setAttribute('aria-expanded','false')
     $('learn').setAttribute('aria-expanded','false')
   }
-  const coast=still?{close(){}}:harbour({redraw,closeEditor,params})
+  const coast=harbour({redraw,closeEditor,params})
   function closeAll(){closeEditor();coast.close()}
   function toggle(name,button){
     const opening=$(name).hidden
@@ -155,7 +173,7 @@ export async function explore(T,params){
     $('cue').textContent=asking?species[game.target].clue:game?f.note:wide?
       'Tap a fish to follow it. Tap open water to scatter the school.':
       'Drag to turn. Pinch or scroll to zoom. Tap another fish to follow it.'
-    if(still&&!game)$('cue').textContent='Still guide · Choose a fish below. Animation needs Three.js and WebGL 2.'
+    if(still&&!game)$('cue').textContent='Choose a species or try the quiz. The 3D reef needs WebGL 2.'
     $('guideTitle').textContent=f.name
     $('binomial').textContent=local+f.latin
     $('marks').textContent=f.note
@@ -192,10 +210,13 @@ export async function explore(T,params){
   if(still){
     $('scene').classList.add('gallery')
     $('dive').hidden=false
-    $('dive').querySelector('.kicker').textContent='Hauraki Gulf · Still guide'
+    $('dive').querySelector('.kicker').textContent='Hauraki Gulf · Field guide'
     $('lens').hidden=$('inspect').hidden=$('angleHint').hidden=true
     $('tides').disabled=false
-    $('tides').onclick=()=>{location.href='?at=20&tides=1'}
+    $('still').hidden=false
+    $('edit').hidden=true
+    $('linkCoast').hidden=true
+    $('readings').querySelector('p').textContent='Drag the curve to compare estimated Auckland water levels.'
     document.addEventListener('keydown',e=>{
       if(e.key==='Escape'){if(!guide.hidden)$('hideGuide').click();else if(game)endQuiz()}
     })
@@ -320,6 +341,6 @@ export async function explore(T,params){
   canvas.addEventListener('webglcontextrestored',()=>location.reload())
   play(playing);size();update();render(0,true)
   $('still').hidden=true;$('dive').hidden=false
-  $('edit').disabled=$('tides').disabled=false
+  $('edit').hidden=$('edit').disabled=$('tides').disabled=false
   requestAnimationFrame(tick)
 }

@@ -1,7 +1,8 @@
-// Preserve all camera, programme and shared tide links from the original film.
+// Retired programme bookmarks open the interactive coast. Reef parameters
+// are no longer mistaken for a request to start the old film.
 export function route(query){
   if(query.get('mode')==='reef')return 'reef'
-  return query.get('mode')==='film'||['at','coast','gl','yaw','pitch','light','shoal','zoom','swell','tides'].some(k=>query.has(k))?'film':'reef'
+  return ['shore','film'].includes(query.get('mode'))||query.has('at')?'shore':'reef'
 }
 export function fieldTest(order=[0,2,1]){
   let index=0,found=false

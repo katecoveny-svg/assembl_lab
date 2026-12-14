@@ -171,3 +171,99 @@ aside output,p{color:#4b5858;font-size:14px}
 .reef.gallery #still{height:77%;top:6%;object-fit:contain}
 .reef.gallery #dive #field{background:linear-gradient(transparent,#0a2227 55%)}
 @media(max-width:600px){.reef.gallery #still{height:60%;top:11%}}
+#launch{position:absolute;inset:0;background:radial-gradient(ellipse 88% 106% at 45% -10%,#177a80,#073643 59%,#081f2b);display:grid;place-items:center;z-index:-1;overflow:hidden}
+#launch span{font-size:clamp(21px,2vw,32px);letter-spacing:-.035em}
+#launch span::after{content:'';display:block;height:2px;margin-top:12px;background:linear-gradient(90deg,#eef9ff24 5%,#bcfdf5 47%,#eef9ff24 94%) 0 0 / 220% 100%;animation:shimmer 1.8s linear infinite}
+@keyframes shimmer{to{background-position:200% 0}}
+@media(prefers-reduced-motion:reduce){#launch span::after{animation:none}}
+@media(max-width:670px){
+ .reef #tides{max-width:88px;overflow:hidden;text-overflow:ellipsis;padding-inline:10px}
+ .reef header button{padding-inline:10px}
+}
+@media(max-width:390px){.reef #tides{max-width:64px}.reef header a:first-child{font-size:18px}.reef header{padding-inline:7px}.reef #switch{padding-inline:8px}}
+
+/* A tide study remains operable while the perspective is being prepared. */
+#scene.shore{--panel:clamp(286px,22vw,362px);--pad:clamp(15px,2.2vw,44px);background:#0d2934}
+#scene.shore:before{background:linear-gradient(180deg,#092531ac,transparent 23%,transparent 46%,#031925bb 81%,#061a22ea)}
+.shore header{position:relative;z-index:2;padding-inline:var(--pad)}
+.shore #c{object-fit:fill}
+.shore h1{margin-right:auto}
+.shore #switch{margin-left:auto}
+#study{position:absolute;inset:0;pointer-events:none}
+#study :is(input,button,a){pointer-events:auto}
+#study input[type=range]{width:100%;margin:0;display:block;accent-color:#f9cda4;cursor:pointer}
+#study button{font-size:14px;padding:0 14px;line-height:1;background:#082e3994}
+#study button:hover{background:#fff7ec;color:#153338}
+#study .row,#study .dateGroup,#shoreView,#windows,#extremes{display:flex;align-items:center;gap:8px}
+#study .row,#extremes{justify-content:space-between}
+#shoreTitle{position:absolute;bottom:calc(var(--pad) + 194px);left:var(--pad);text-shadow:0 1px 16px #001117ad}
+#shoreTitle h2{font-size:clamp(36px,4.1vw,80px);line-height:1.08;margin:7px 0}
+#relative{font-size:clamp(17px,1.34vw,23px);margin:0}
+#shoreView{margin-top:9px;font-size:13px}
+#model,#hoursPanel{position:absolute;bottom:max(var(--pad),env(safe-area-inset-bottom));background:#071e27bb;backdrop-filter:blur(17px);border:1px solid #ffffff35;border-radius:20px;pointer-events:auto}
+#model{right:var(--pad);width:var(--panel);padding:19px}
+#model label{margin:0}
+#model output{font-size:18px;color:#ffd6b4;font-variant-numeric:tabular-nums}
+#model small,#model p{font-size:13px;color:#d0dcd9}
+#model p{margin:12px 0 10px}
+#model #exposure{padding:15px 0 10px;margin-top:16px;border-top:1px solid #ffffff35}
+#windows{flex-wrap:wrap;font-size:14px}
+#study #windows button{border-color:#f6c89a90;color:#ffe2c5;padding:0 12px;font-variant-numeric:tabular-nums}
+#study #windows button:hover{color:#06232b}
+#study #sourceInfo{padding:0;text-decoration:underline;text-underline-offset:3px;background:none;border:0}
+#study #sourceInfo:hover{color:#fbcaa2}
+#study #copyStudy{background:#f9e7d7;color:#162f35;border-color:#f9e7d7}
+#hoursPanel{left:var(--pad);right:calc(2 * var(--pad) + var(--panel));padding:10px 19px 13px}
+#studyDay{color:inherit;min-height:44px;font:inherit;background:none;max-width:165px;border:0;color-scheme:dark}
+#localTime{font:500 clamp(19px,1.5vw,27px)/1 Lab,Arial;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+#tideValue{font-size:16px;margin-left:16px}
+#plot{position:relative;margin:3px 0 9px}
+#plot svg{width:calc(100% - 16px);height:63px}
+#plot #studyMinute{position:absolute;inset:0;height:100%;appearance:none;background:transparent}
+#studyMinute::-webkit-slider-thumb{appearance:none;width:16px;height:16px;border-radius:50%;background:white;box-shadow:0 0 0 5px #ffffff3d}
+#studyMinute::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:white}
+#studyMinute::-moz-range-track{background:transparent}
+#extremes button{flex:auto}
+#method{z-index:5;width:min(394px,100% - 28px)}
+#hideMethod{float:right}
+#section{position:absolute;left:var(--pad);right:calc(2 * var(--pad) + var(--panel));top:94px;bottom:calc(var(--pad) + 366px);overflow:hidden;background:repeating-linear-gradient(to top,#bfdcea1a 0 1px,transparent 1px 12.5%)}
+#section .rule{position:absolute;width:100%;height:0;left:0;border-top:2px solid #96e4f9}
+#section .rule::before{content:'';position:absolute;top:0;width:100%;height:110vh;background:#389bb64a}
+#section .rule b{position:absolute;top:-15px;right:0;font:500 15px/28px Lab,Arial;letter-spacing:0;background:#a6e9e7;color:#132833;padding-inline:10px;border-radius:6px}
+#section #ledgeLine{border-top:2px dashed #feb379}
+#section #ledgeLine b{left:0;right:auto;background:#ffcf9f;z-index:1}
+#section #ledgeLine:before{width:48%;background:linear-gradient(140deg,#906b52,#27373a);clip-path:polygon(0 0,100% 0,95% 12%,72% 19%,55% 36%,0 90%)}
+@media(max-width:940px){#study button{font-size:13px;padding:0 10px}#tideValue{display:block;margin:3px 0 0;font-size:14px}}
+@media(max-width:800px),(max-height:650px){
+ #scene.shore{height:auto;min-height:100dvh;overflow:visible;--view:clamp(330px,52dvh,655px);--pad:14px}
+ .shore #c{height:var(--view)}
+ #scene.shore:before{height:var(--view);background:linear-gradient(#00152091,transparent 24%,transparent 57%,#071f28)}
+ .shore header{position:absolute;inset:0 0 auto}
+ #study{position:relative;display:flex;flex-direction:column;gap:8px;padding:0 var(--pad) 22px}
+ #section{inset:76px var(--pad) auto;height:calc(var(--view) - 203px)}
+ #section .rule b{font-size:13px}
+ #shoreTitle{position:static;display:flex;align-items:start;justify-content:end;flex-direction:column;height:var(--view);padding-bottom:8px}
+ #shoreTitle h2{font-size:30px;margin:3px 0}
+ #shoreTitle .kicker{font-size:9px}
+ #shoreView{margin-top:4px}
+ #model,#hoursPanel{position:static;width:100%;border-radius:15px;padding:10px 12px;background:#09232d}
+ #hoursPanel{order:1}
+ #model{order:2}
+ #model #exposure{margin-top:9px;padding:9px 0}
+ #model label{min-height:32px}
+ #study .dateGroup,#extremes{gap:4px}
+ #plot svg{height:49px}
+ #studyDay{font-size:14px;min-width:0;width:125px}
+ #study button{min-height:40px;padding-inline:10px}
+ #extremes button{font-size:12px;padding-inline:5px}
+ #localTime{font-size:18px}
+ #method{position:fixed}
+}
+@media(max-width:395px){#studyDay{width:109px;font-size:12px}#localTime{font-size:16px}#tideValue{font-size:12px}#extremes button{padding:3px;font-size:11px;white-space:normal}#study #extremes{gap:3px}}
+@media(min-width:801px) and (max-height:800px){#section{bottom:338px}#shoreTitle h2{font-size:36px}#shoreView{margin-top:4px}}
+#reefDemo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+@media(max-aspect-ratio:4/5){#reefDemo{height:58%;top:12%;object-fit:contain}}
+@media(max-width:670px){
+ .reef #tides{font-size:0;max-width:none}
+ .reef #tides:before{content:"Tides";font-size:13px}
+}

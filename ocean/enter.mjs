@@ -1,32 +1,32 @@
-import {route} from './modes.mjs?v=1'
+import {route} from './modes.mjs?v=4'
 const el=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
-const film=route(params)==='film'
+const shore=route(params)==='shore'
 const jump=el('switch')
-if(film){
-  el('still').src='breach.svg';el('still').alt='A 3D study of a breaching humpback near a sailing yacht'
-  jump.href='?mode=reef';jump.textContent='Explore fish ↗'
-  await import('./studio.mjs?v=fish1')
+const load=el('launch')
+if(shore){
+  jump.href='?mode=reef'
+  jump.textContent='Explore fish ↗'
+  el('tides').hidden=true
+  load.querySelector('span').textContent='Reading Auckland tides…'
 }else{
   el('scene').classList.add('reef')
-  el('sound').hidden=el('display').hidden=true
-  el('edit').textContent='Options'
-  el('edit').disabled=el('tides').disabled=true
   el('c').setAttribute('aria-label','Hauraki Gulf reef. Select a fish to follow it. Drag or use arrows to turn. Use pinch, plus or minus to zoom.')
-  el('still').src='snapper.svg?v=3'
-  el('still').alt='A simulated tāmure above the Hauraki Gulf reef'
-  try{
-    const {explore}=await import('./explore.mjs?v=3')
-    const T=params.get('still')==='1'?null:await import('three').catch(()=>null)
-    await explore(T,params)
-  }catch(error){
-    console.warn('Reef could not start',error)
-    el('display').hidden=false;el('dive').hidden=true
-    el('scene').classList.add('gallery')
-    el('tides').hidden=true
-    el('engine').textContent='Still view'
-    el('title').querySelector('h2').textContent='Snapper'
-    el('fallback').hidden=false
-    el('fallback').innerHTML='The interactive reef needs Three.js and WebGL 2. <a href="?mode=film">Open the whale film</a>'
-  }
 }
+try{
+  if(shore){
+    const {openShore}=await import('./shore.mjs?v=1')
+    await openShore(params)
+  }else{
+    const [{explore},T]=await Promise.all([import('./explore.mjs?v=4'),
+      params.get('still')==='1'?null:Promise.race([import('three').catch(()=>null),new Promise(resolve=>setTimeout(resolve,10000,null))])])
+    await explore(T,params)
+  }
+}catch(error){
+  console.warn('Ocean Studio could not start',error)
+  el('display').hidden=false
+  el('dive').hidden=el('tides').hidden=el('edit').hidden=true
+  el('engine').textContent=shore?'Auckland predictions unavailable':'The reef could not load'
+  el('fallback').hidden=false
+  el('fallback').innerHTML='<a href="">Try again</a> · <a href="../waitemata-tides/tables/">Read the Auckland tide tables</a> · <a href="?mode=reef&still=1">Fish guide</a>'
+}finally{load.hidden=true}

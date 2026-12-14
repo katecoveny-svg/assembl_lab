@@ -5,12 +5,12 @@ import {school,step,scatter} from './shoal.mjs'
 import {fieldTest,route} from './modes.mjs'
 import {createReef} from './reef-scene.mjs'
 
-test('Reef entry is default and legacy film bookmarks keep their programme',()=>{
-  for(const s of ['','?mode=reef&fish=maomao&coast=1797224400','?fish=all','?mode=reef&yaw=.1&tides=1']){
+test('Reef controls stay interactive and retired programme bookmarks open the coast',()=>{
+  for(const s of ['','?gl=1','?light=.09','?zoom=1.4&shoal=0','?tides=1','?coast=1797224400','?mode=reef&fish=maomao&coast=1797224400','?fish=all','?mode=reef&yaw=.1&tides=1']){
     assert.equal(route(new URLSearchParams(s)),'reef')
   }
-  for(const s of ['?mode=film','?gl=1','?at=37.5','?at=20&tides=1','?coast=1797224400','?light=.09','?zoom=1.4&shoal=0']){
-    assert.equal(route(new URLSearchParams(s)),'film')
+  for(const s of ['?mode=film','?at=37.5','?at=20&tides=1','?mode=shore']){
+    assert.equal(route(new URLSearchParams(s)),'shore')
   }
 })
 test('Fish identification requires all three correct answers and tolerates retries',()=>{
@@ -70,6 +70,7 @@ test('Raycasts follow the visible fish across aspect ratios, paused zoom and tid
         rig.advance(0,1,{tide:1.8,night:0,light:1,solar:2,altitude:.6})
         rig.look(aspect,0,true)
         assert.deepEqual(f.pos,pos);assert.equal(hit(),f.id)
+        assert.ok(rig.camera.position.distanceTo(f.mesh.position)>f.size*1.06)
         assert.ok(rig.shared.depthShift.value>0)
       }
       rig.choose(null);rig.look(aspect,0,true)

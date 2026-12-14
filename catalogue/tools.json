@@ -28,7 +28,7 @@
    "id": "water",
    "name": "On the water",
    "short": "Water",
-   "lede": "Configure a yacht, follow a snapper or dive with humpbacks."
+   "lede": "Configure a yacht, follow a snapper or model a tide."
   },
   {
    "id": "live-data",
@@ -177,7 +177,7 @@
   {
    "slug": "ocean",
    "title": "Ocean Studio",
-   "promise": "Follow a fish through the Hauraki Gulf reef. Identify three species, try a predicted Auckland tide or watch the whale film.",
+   "promise": "Identify three New Zealand reef fish or compare an intertidal ledge with Auckland tide predictions.",
    "group": "water",
    "url": "/ocean/",
    "also": [
@@ -190,31 +190,22 @@
      "url": "/ocean/?mode=reef&fish=maomao"
     },
     {
-     "label": "Whale film",
-     "url": "/ocean/?mode=film"
+     "label": "Shore study",
+     "url": "/ocean/?mode=shore"
     },
     {
      "label": "Auckland tides",
-     "url": "/ocean/?at=20&tides=1"
+     "url": "/ocean/?mode=reef&tides=1"
     },
     {
-     "label": "Breach",
-     "url": "/ocean/?at=3.3"
-    },
-    {
-     "label": "Kelp forest",
-     "url": "/ocean/?at=26"
-    },
-    {
-     "label": "Mother and calf",
-     "url": "/ocean/?at=37.5"
+     "label": "Kahawai",
+     "url": "/ocean/?mode=reef&fish=kahawai"
     }
    ],
    "label": "simulation",
    "place": "bl",
    "ink": "light",
    "keywords": [
-    "WebGPU",
     "ocean",
     "snapper",
     "tāmure",
@@ -225,17 +216,17 @@
     "reef",
     "identify",
     "Three.js",
-    "whale",
     "marine",
     "water",
     "wildlife",
-    "film",
     "sea",
     "Waitematā",
     "LINZ",
     "tides",
     "Hauraki Gulf",
-    "sunlight"
+    "sunlight",
+    "shore",
+    "exposure"
    ],
    "poster": "/ocean/snapper.svg",
    "poster_w": 1088,
@@ -243,10 +234,13 @@
    "alt": "Tāmure above rippled sand in the simulated Hauraki Gulf reef",
    "stills": [
     "/ocean/snapper.svg",
-    "/ocean/breach.svg",
-    "/ocean/pair.svg",
-    "/ocean/kelp.svg"
-   ]
+    "/ocean/maomao.svg",
+    "/ocean/kahawai.svg",
+    "/ocean/school.svg"
+   ],
+   "loop": {
+    "mp4": "/lab/ui/reef.mp4"
+   }
   },
   {
    "slug": "garden",
