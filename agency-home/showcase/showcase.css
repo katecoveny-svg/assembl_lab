@@ -303,6 +303,10 @@ html:not(.js) .tm-acts { opacity: 1; pointer-events: auto; } html:not(.js) .tm-t
   :root { --pad:12px; }
   .sub-acts .tlink { font-size:12px; }
   .scene-menu { gap:4px; }
+  /* Keep Coastal House legible beside both full-size arrow buttons at 320px. */
+  .scene-menu .mono { white-space:nowrap; letter-spacing:0; word-spacing:-.4em; }
+  .rail select { padding:0 24px 0 10px; }
+  .scene-menu::after { right:12px; }
   .nav a,.nav .nav-cta { padding:8px; }
 }
 @media(max-height:675px) {

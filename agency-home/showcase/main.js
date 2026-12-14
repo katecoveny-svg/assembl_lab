@@ -8,7 +8,7 @@ import { createToolMoments } from './world/tool-embed.js?v=20261214r81';   // [t
 
 import { opening, slowOpening } from './world/first-light.js?v=20261214r81';
 import { contact } from './world/brief.js?v=20261214r80';
-import { walk, reduced, returning } from './walkthrough.js?v=20261214r82';
+import { walk, reduced, returning } from './walkthrough.js?v=20261214r83';
 const V = '20261214r58';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
