@@ -16,7 +16,7 @@ import {plant} from '../../../shared/garden/plants.mjs'
 import {woodland} from '../../../shared/garden/woodland.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
 
-export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell,oak,fabric,g,room,planting}){
+export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell,oak,fabric,g,room,planting,previewPlanting}){
   const {width:w,length:d,height:h,projection:p,deck}=s
   const {front:f,back,deckWidth:b,loftDepth:l,loftWidth:q,heightAt}=g
   const half=w/2, radius=z=>half*taper(z,d)
@@ -417,6 +417,12 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
       landing.position.set(-.82,.53,Math.min(1.28,deck*.55))
       root.add(landing)
     }
+  }
+  // The Lab preview faces the glazed gable, with a compact native belt.
+  // The studio still constructs the full side court and orbital planting.
+  if(previewPlanting){
+    planting(root,s)
+    return {fire:flight(root),positions:(_,aspect)=>exterior(s,aspect)}
   }
   // A side boardwalk leads up to the separate fire deck seen in the garden photographs.
   const fireX=-b/2-pathLength+.57,fireZ=-6.54

@@ -3,16 +3,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Garden &amp; pool · assembl</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" id="studio-font" media="print" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=IBM+Plex+Mono:wght@500&display=swap">
 <link rel="stylesheet" href="src/style.css?v=wind-1">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
+<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=studio5b" data-studio="garden">
+<style>
+  body:has(#studio-start) header :is(button,#tour-link){display:none}
+  #studio-start{position:fixed;inset:var(--bar,60px) 0 0;z-index:200;background:#f8f6f1;color:#20332e;display:grid;place-items:center;overflow:auto;text-align:center;padding:24px}
+  #studio-start progress{display:block;accent-color:#8b5c49;width:min(240px,60vw);height:6px;margin:18px auto}
+</style>
 <header><a href="/">assembl</a><h1>Garden &amp; pool</h1><button id="undo">Undo</button><button id="redo">Redo</button></header>
-<main>
+<div id="studio-start">
+  <div role="status"><span>Opening Garden and pool</span><progress aria-label="Opening Garden and pool"></progress></div>
+  <noscript><style>#studio-start [role=status]{display:none}</style>Enable JavaScript to open this studio. <a href="/">Back to the Lab</a></noscript>
+</div>
+<main inert>
 <section>
-<div id="viewport"><picture id="still"><source media="(max-aspect-ratio: 4/5)" srcset="views/courtyard-phone.jpg?v=coast-2"><img src="views/courtyard-desktop.jpg?v=coast-2" alt="Rendered view of the courtyard pool with flowering rock daisies, mamaku and white parasols in late sun"></picture><canvas tabindex="0" aria-label="Garden. Drag to orbit, pinch or scroll to zoom. Arrow keys move the planting point. Enter paints."></canvas></div>
-<footer id="loading" role="status">Concept · Rendered still · Preparing 3D…</footer>
+<div id="viewport"><span id="still" style="display:none"></span><canvas tabindex="0" aria-label="Garden. Drag to orbit, pinch or scroll to zoom. Arrow keys move the planting point. Enter paints."></canvas></div>
+<footer id="loading" role="status">Concept · Preparing studio…</footer>
 <nav id="views" aria-label="Views"></nav>
 </section>
 <aside>
@@ -27,6 +37,6 @@
 </div>
 </aside>
 </main>
-<script type="module" src="src/app.mjs?v=studio5b"></script>
+<script type="module" src="../../shared/design/loading.mjs?v=studio1"></script>
 <script type="module" src="../../shared/design/clip.mjs"></script>
 </html>

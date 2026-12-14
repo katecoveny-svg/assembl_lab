@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>House studio · assembl</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" id="studio-font" media="print" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=IBM+Plex+Mono:wght@500&display=swap">
 <link rel="stylesheet" href="../../nz-planting-studio/garden-pool/src/style.css?v=58dd260">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
@@ -55,8 +55,18 @@
   main:not(.open) #toggle{bottom:10px}
 }
 </style>
+<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=tailor2b" data-studio="house">
+<style>
+  body:has(#studio-start) header :is(button,#tour-link){display:none}
+  #studio-start{position:fixed;inset:var(--bar,60px) 0 0;z-index:200;background:#f8f6f1;color:#20332e;display:grid;place-items:center;overflow:auto;text-align:center;padding:24px}
+  #studio-start progress{display:block;accent-color:#8b5c49;width:min(240px,60vw);height:6px;margin:18px auto}
+</style>
 <header><a href="/">assembl</a><h1>House studio</h1><button id="undo">Undo</button><button id="redo">Redo</button></header>
-<main>
+<div id="studio-start">
+  <div role="status"><span>Opening House studio</span><progress aria-label="Opening House studio"></progress></div>
+  <noscript><style>#studio-start [role=status]{display:none}</style>Enable JavaScript to open this studio. <a href="/">Back to the Lab</a></noscript>
+</div>
+<main inert>
 <section>
 <div id="viewport"><canvas tabindex="0" aria-label="Drag or use arrow keys to orbit. Pinch or use plus and minus to zoom."></canvas></div>
 <footer id="loading" role="status">Concept · Preparing 3D…</footer>
@@ -74,6 +84,6 @@
 </div>
 </aside>
 </main>
-<script type="module" src="src/app.mjs?v=tailor2b"></script>
+<script type="module" src="../../shared/design/loading.mjs?v=studio1"></script>
 <script type="module" src="../../shared/design/clip.mjs"></script>
 </html>

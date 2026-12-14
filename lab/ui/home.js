@@ -95,6 +95,7 @@
   }
   async function startBoat() {
     starting = true;
+    boat.toggleAttribute('data-loading',true);
     try {
       const [{ stage }, { createYacht }, { initial }, { exterior }] = await Promise.all([
         import('/shared/design/studio.mjs?v=hero6'),
@@ -145,6 +146,7 @@
       fallbackBoat();
     } finally {
       starting = false;
+      boat.toggleAttribute('data-loading',false);
       sync();
     }
   }
@@ -256,7 +258,7 @@
     preview.paused = stop;
     if (!stop && !starting && !canvas) startBoat();
     if (move && flying && !flight && !failedAir && !starting) startFlight();
-    motion.hidden = quiet || (failedBoat && failedAir);
+    motion.hidden = quiet;
     const label = paused ? 'Play motion' : 'Pause motion';
     if (motion.textContent !== label) motion.textContent = label;
     motion.toggleAttribute('data-paused', paused);

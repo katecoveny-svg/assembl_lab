@@ -174,8 +174,9 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
   <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
-  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=deck6">
-  <script src="/lab/ui/home.js?v=deck6" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
+  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=deck7">
+  <script src="/lab/ui/home.js?v=deck7" defer></script>
+  <script type="module" src="/lab/ui/cards.mjs?v=labcards1"></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
 </head>`;
 
 export function homePage(data) {
@@ -201,7 +202,7 @@ export function homePage(data) {
   const panels = picks.map(([slug,group,line,href])=>{
     const t=find(slug);
     return `<a class="work" data-kind="${group}" href="${esc(href||t.url)}">
-      <div>${picture(t,{alt:'',sizes:'(max-width:650px) 93vw, 31vw',portrait:false})}</div>
+      <div data-preview="${slug}">${picture(t,{alt:'',sizes:'(max-width:650px) 93vw, 31vw',portrait:false})}</div>
       <h3>${esc(t.title)} ${arrow}</h3><p>${esc(line)}</p></a>`;
   }).join('\n');
   const credits = '<p>Yacht studio uses terrain adapted from <a href="https://github.com/katecoveny-svg/assembl_lab/blob/ca28e9198344269d9d9f5ccd9cf504160b21fba1/architecture/yacht/BAY.md">Northland LiDAR 2018–20</a> via Toitū Te Whenua LINZ, © Northland Regional Council, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Water and light are simulated.</p><p>Building outlines from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> via OpenFreeMap and OpenMapTiles (ODbL). Roof elevations use the LINZ survey where available, with mapped or estimated heights elsewhere. Terrain beyond the survey uses LINZ 8 m DEM via AWS Terrain Tiles, © Regional Software Holdings Ltd (CC BY 4.0). Façades, foliage, landmarks, reflections and the ferry crossing are simulated.</p>';
@@ -249,11 +250,12 @@ export function homePage(data) {
     </div>
   </section>
   <div class="highlights">
-    <a class="feature" href="${ocean.url}">
+    <a class="feature" data-preview="ocean" href="${ocean.url}">
       <img src="${ocean.poster}?v=3" width="1088" height="612" alt="">
-      <div><small>Hauraki Gulf · Interactive reef</small><strong>Ocean Studio ${arrow}</strong><span>Follow a snapper · Learn to identify NZ fish</span></div>
+      <video data-src="/lab/ui/reef.mp4" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"></video>
+      <div><small>Hauraki Gulf · Interactive reef</small><strong>Ocean Studio ${arrow}</strong><span>Follow a fish · Identify three NZ species</span></div>
     </a>
-    <a class="feature" href="${esc(summer)}">
+    <a class="feature" data-preview="summer" href="${esc(summer)}">
       <img src="/lab/ui/terrace.svg" width="896" height="560" alt="">
       <div><small>Coastal House · Showroom</small><strong>Kiwi Summer ${arrow}</strong><span>Walk from kitchen to pool</span></div>
     </a>
@@ -266,9 +268,9 @@ export function homePage(data) {
     <a href="${esc(summer)}&amp;weather=rain&amp;view=pool">Rain on the pool ${arrow}</a>
     <a href="/ocean/?mode=reef&amp;fish=maomao&amp;zoom=1.33">Blue maomao ${arrow}</a>
     <a href="/nz-planting-studio/garden-pool/?view=Terrace">Pool terrace ${arrow}</a>
-    <a href="/ocean/?at=20&amp;tides=1">Auckland tides ${arrow}</a>
+    <a href="/ocean/?mode=reef&amp;tides=1">Auckland tides ${arrow}</a>
     <a href="/architecture/yacht/?view=upper%20table&amp;time=dusk">Flybridge at dusk ${arrow}</a>
-    <a href="/ocean/?at=37.5">Mother &amp; calf ${arrow}</a>
+    <a href="/ocean/?mode=reef&amp;fish=all">Explore the reef ${arrow}</a>
     <a href="/architecture/yacht/?view=saloon">Yacht saloon ${arrow}</a>
     <a href="#auckland">Fly over Auckland ↓</a>
   </nav>

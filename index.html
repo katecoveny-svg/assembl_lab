@@ -33,8 +33,9 @@
   <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
-  <link rel="stylesheet" href="/lab/ui/home.css?v=deck6">
-  <script src="/lab/ui/home.js?v=deck6" defer></script>
+  <link rel="stylesheet" href="/lab/ui/home.css?v=deck7">
+  <script src="/lab/ui/home.js?v=deck7" defer></script>
+  <script type="module" src="/lab/ui/cards.mjs?v=labcards1"></script>
 </head>
 <body class="lib lib-home">
   <a class="lib-skip" href="/catalogue/">Skip to all tools</a>
@@ -79,11 +80,12 @@
     </div>
   </section>
   <div class="highlights">
-    <a class="feature" href="/ocean/">
+    <a class="feature" data-preview="ocean" href="/ocean/">
       <img src="/ocean/snapper.svg?v=3" width="1088" height="612" alt="">
-      <div><small>Hauraki Gulf · Interactive reef</small><strong>Ocean Studio <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></strong><span>Follow a snapper · Learn to identify NZ fish</span></div>
+      <video data-src="/lab/ui/reef.mp4" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"></video>
+      <div><small>Hauraki Gulf · Interactive reef</small><strong>Ocean Studio <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></strong><span>Follow a fish · Identify three NZ species</span></div>
     </a>
-    <a class="feature" href="/architecture/house/?house=coastal&amp;study=summer">
+    <a class="feature" data-preview="summer" href="/architecture/house/?house=coastal&amp;study=summer">
       <img src="/lab/ui/terrace.svg" width="896" height="560" alt="">
       <div><small>Coastal House · Showroom</small><strong>Kiwi Summer <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></strong><span>Walk from kitchen to pool</span></div>
     </a>
@@ -96,9 +98,9 @@
     <a href="/architecture/house/?house=coastal&amp;study=summer&amp;weather=rain&amp;view=pool">Rain on the pool <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
     <a href="/ocean/?mode=reef&amp;fish=maomao&amp;zoom=1.33">Blue maomao <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
     <a href="/nz-planting-studio/garden-pool/?view=Terrace">Pool terrace <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-    <a href="/ocean/?at=20&amp;tides=1">Auckland tides <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+    <a href="/ocean/?mode=reef&amp;tides=1">Auckland tides <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
     <a href="/architecture/yacht/?view=upper%20table&amp;time=dusk">Flybridge at dusk <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-    <a href="/ocean/?at=37.5">Mother &amp; calf <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+    <a href="/ocean/?mode=reef&amp;fish=all">Explore the reef <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
     <a href="/architecture/yacht/?view=saloon">Yacht saloon <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
     <a href="#auckland">Fly over Auckland ↓</a>
   </nav>
@@ -108,31 +110,31 @@
       <button aria-pressed="true">All</button><button aria-pressed="false">Spaces</button><button aria-pressed="false">Design</button><button aria-pressed="false">Aotearoa</button>
     </div></div>
     <div class="collection"><a class="work" data-kind="Spaces" href="/architecture/house/?house=tent">
-      <div><img src="/catalogue/media/tent-studio.jpg" width="1510" height="694" loading="lazy" decoding="async" alt=""></div>
+      <div data-preview="house"><img src="/catalogue/media/tent-studio.jpg" width="1510" height="694" loading="lazy" decoding="async" alt=""></div>
       <h3>Waiheke Tent House <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Walk from the loft to the fire deck at dusk.</p></a>
 <a class="work" data-kind="Design" href="/nz-planting-studio/garden-pool/?hero=1">
-      <div><img src="/catalogue/media/garden-1920.webp" srcset="/catalogue/media/garden-480.webp 480w, /catalogue/media/garden-1280.webp 1280w, /catalogue/media/garden-1920.webp 1920w, /catalogue/media/garden-2880.webp 2880w" sizes="(max-width:650px) 93vw, 31vw" width="2880" height="1800" loading="lazy" decoding="async" alt=""></div>
+      <div data-preview="garden"><img src="/catalogue/media/garden-1920.webp" srcset="/catalogue/media/garden-480.webp 480w, /catalogue/media/garden-1280.webp 1280w, /catalogue/media/garden-1920.webp 1920w, /catalogue/media/garden-2880.webp 2880w" sizes="(max-width:650px) 93vw, 31vw" width="2880" height="1800" loading="lazy" decoding="async" alt=""></div>
       <h3>Garden and pool studio <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Place native planting and lay out a pool.</p></a>
 <a class="work" data-kind="Aotearoa" href="/auckland/live/?view=3d">
-      <div><img src="/catalogue/media/auckland-live-1920.webp" srcset="/catalogue/media/auckland-live-480.webp 480w, /catalogue/media/auckland-live-1280.webp 1280w, /catalogue/media/auckland-live-1920.webp 1920w, /catalogue/media/auckland-live-2880.webp 2880w" sizes="(max-width:650px) 93vw, 31vw" width="2880" height="1800" loading="lazy" decoding="async" alt=""></div>
+      <div data-preview="auckland-live"><img src="/catalogue/media/auckland-live-1920.webp" srcset="/catalogue/media/auckland-live-480.webp 480w, /catalogue/media/auckland-live-1280.webp 1280w, /catalogue/media/auckland-live-1920.webp 1920w, /catalogue/media/auckland-live-2880.webp 2880w" sizes="(max-width:650px) 93vw, 31vw" width="2880" height="1800" loading="lazy" decoding="async" alt=""></div>
       <h3>Auckland Live <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Follow a ferry across the Waitematā.</p></a>
 <a class="work" data-kind="Spaces" href="/architecture/house/?house=pavilion&amp;view=living&amp;time=dusk&amp;study=lighting">
-      <div><img src="/catalogue/media/lighting-studio.jpg" width="1560" height="800" loading="lazy" decoding="async" alt=""></div>
+      <div data-preview="interior-lighting"><img src="/catalogue/media/lighting-studio.jpg" width="1560" height="800" loading="lazy" decoding="async" alt=""></div>
       <h3>Waiheke pavilion lighting <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Balance the pendants, joinery and hearth.</p></a>
 <a class="work" data-kind="Design" href="/nz-planting-studio/garden-pool/?view=pool">
-      <div><img src="/catalogue/media/swim-studio.jpg" width="1560" height="800" loading="lazy" decoding="async" alt=""></div>
+      <div data-preview="pool"><img src="/catalogue/media/swim-studio.jpg" width="1560" height="800" loading="lazy" decoding="async" alt=""></div>
       <h3>Pool configurator <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Try the lights at dusk and compare pool linings.</p></a>
 <a class="work" data-kind="Spaces" href="/plan-studio/twins/drop/">
-      <div><img src="/catalogue/media/plan-drop-1920.webp" srcset="/catalogue/media/plan-drop-480.webp 480w, /catalogue/media/plan-drop-1280.webp 1280w, /catalogue/media/plan-drop-1920.webp 1920w, /catalogue/media/plan-drop-2784.webp 2784w" sizes="(max-width:650px) 93vw, 31vw" width="2784" height="1740" loading="lazy" decoding="async" alt=""></div>
+      <div data-preview="plan-drop"><img src="/catalogue/media/plan-drop-1920.webp" srcset="/catalogue/media/plan-drop-480.webp 480w, /catalogue/media/plan-drop-1280.webp 1280w, /catalogue/media/plan-drop-1920.webp 1920w, /catalogue/media/plan-drop-2784.webp 2784w" sizes="(max-width:650px) 93vw, 31vw" width="2784" height="1740" loading="lazy" decoding="async" alt=""></div>
       <h3>Plan to twin <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Bring a plan into a 3D walkthrough.</p></a>
 <a class="work" data-kind="Aotearoa" href="/nz-planting-studio/waitomo-glowworm-caves">
-      <div><img src="/catalogue/media/waitomo-1920.webp" srcset="/catalogue/media/waitomo-480.webp 480w, /catalogue/media/waitomo-1280.webp 1280w, /catalogue/media/waitomo-1920.webp 1920w, /catalogue/media/waitomo-2880.webp 2880w" sizes="(max-width:650px) 93vw, 31vw" width="2880" height="1800" loading="lazy" decoding="async" alt=""></div>
+      <div data-preview="waitomo"><img src="/catalogue/media/waitomo-1920.webp" srcset="/catalogue/media/waitomo-480.webp 480w, /catalogue/media/waitomo-1280.webp 1280w, /catalogue/media/waitomo-1920.webp 1920w, /catalogue/media/waitomo-2880.webp 2880w" sizes="(max-width:650px) 93vw, 31vw" width="2880" height="1800" loading="lazy" decoding="async" alt=""></div>
       <h3>Glow-worm caves <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Take a boat under a ceiling of glow-worms.</p></a>
 <a class="work" data-kind="Design" href="/roof-solar/">
-      <div><img src="/catalogue/media/roof-solar-1920.webp" srcset="/catalogue/media/roof-solar-480.webp 480w, /catalogue/media/roof-solar-1280.webp 1280w, /catalogue/media/roof-solar-1920.webp 1920w, /catalogue/media/roof-solar-2880.webp 2880w" sizes="(max-width:650px) 93vw, 31vw" width="2880" height="1800" loading="lazy" decoding="async" alt=""></div>
+      <div data-preview="roof-solar"><img src="/catalogue/media/roof-solar-1920.webp" srcset="/catalogue/media/roof-solar-480.webp 480w, /catalogue/media/roof-solar-1280.webp 1280w, /catalogue/media/roof-solar-1920.webp 1920w, /catalogue/media/roof-solar-2880.webp 2880w" sizes="(max-width:650px) 93vw, 31vw" width="2880" height="1800" loading="lazy" decoding="async" alt=""></div>
       <h3>Roof solar <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Explore the solar potential of a roof.</p></a>
 <a class="work" data-kind="Aotearoa" href="/waitemata-tides/">
-      <div><img src="/catalogue/media/waitemata-tides-1920.webp" srcset="/catalogue/media/waitemata-tides-480.webp 480w, /catalogue/media/waitemata-tides-1280.webp 1280w, /catalogue/media/waitemata-tides-1920.webp 1920w, /catalogue/media/waitemata-tides-2880.webp 2880w" sizes="(max-width:650px) 93vw, 31vw" width="2880" height="1800" loading="lazy" decoding="async" alt=""></div>
+      <div data-preview="waitemata-tides"><img src="/catalogue/media/waitemata-tides-1920.webp" srcset="/catalogue/media/waitemata-tides-480.webp 480w, /catalogue/media/waitemata-tides-1280.webp 1280w, /catalogue/media/waitemata-tides-1920.webp 1920w, /catalogue/media/waitemata-tides-2880.webp 2880w" sizes="(max-width:650px) 93vw, 31vw" width="2880" height="1800" loading="lazy" decoding="async" alt=""></div>
       <h3>Waitematā tides <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>See the harbour change with the tide.</p></a></div>
     <a class="full-list" href="/catalogue/#everything">Browse all 16 tools <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
   </section>

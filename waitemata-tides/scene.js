@@ -641,19 +641,20 @@ const dirOf = (alt, az) => { const a = alt * Math.PI / 180, z = az * Math.PI / 1
 
 // ---------------------------------------------------------------------------------------------------------------
 export async function createScene(holder, opts = {}) {
-  const low = !!opts.low, phone = !!opts.phone;
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opts.capture });
+  const low = !!opts.low, phone = !!opts.phone, card = !!opts.card;
+  const renderer = new THREE.WebGLRenderer({ ...(card ? {canvas: opts.canvas} : {}), antialias: !card, alpha: false, powerPreference: card ? 'default' : 'high-performance', preserveDrawingBuffer: !!opts.capture });
+  if (card) opts.onRenderer?.(renderer);
   if (!renderer.capabilities.isWebGL2) { renderer.dispose(); throw new Error('WebGL 2 is not available'); }
   let shaderFailed = false;
   renderer.debug.onShaderError = () => { shaderFailed = true; };
   const dprCap = opts.dpr || (low ? 1.25 : phone ? 2 : 1.75);
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, dprCap));
+  if (!card) renderer.setPixelRatio(Math.min(devicePixelRatio || 1, dprCap));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
   const canvas = renderer.domElement;
-  canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', 'A sandy Waitematā bay with a pōhutukawa on the rocky point, a jetty with a tide board and moored boats, looking out to Rangitoto. The water stands at the predicted height for the time shown.');
+  if (!card) canvas.setAttribute('role', 'img');
+  if (!card) canvas.setAttribute('aria-label', 'A sandy Waitematā bay with a pōhutukawa on the rocky point, a jetty with a tide board and moored boats, looking out to Rangitoto. The water stands at the predicted height for the time shown.');
 
   const scene = new THREE.Scene();
   const fogCol = new THREE.Color();
@@ -815,7 +816,7 @@ export async function createScene(holder, opts = {}) {
   }
 
   // water and the passes it needs
-  const [normals,shore] = await Promise.all([
+  const [normals,shore] = card ? opts.surfaces : await Promise.all([
     new THREE.TextureLoader().loadAsync(new URL('./vendor/waternormals.jpg',import.meta.url).href),
     new THREE.TextureLoader().loadAsync(new URL('../ocean/reef-bed.webp',import.meta.url).href).catch(()=>null)
   ]);
@@ -849,7 +850,7 @@ export async function createScene(holder, opts = {}) {
   const sizeV = new THREE.Vector2();
 
   function frame() {
-    const w = holder.clientWidth, h = holder.clientHeight;
+    const w = card ? canvas.width : holder.clientWidth, h = card ? canvas.height : holder.clientHeight;
     if (w < 2 || h < 2) return false;
     if (w !== width || h !== height) {
       width = w; height = h; renderer.setSize(w, h, false);
@@ -869,7 +870,8 @@ export async function createScene(holder, opts = {}) {
   }
 
   function placeCamera(t) {
-    const drift = opts.reduced || opts.still ? 0 : 1;
+    const drift = card ? 1 : opts.reduced || opts.still ? 0 : 1;
+    if (card) t *= 7;
     const dx = Math.sin(t * 0.045) * 0.5 * drift, dy = Math.sin(t * 0.071) * 0.08 * drift;
     camera.position.set(camBase.pos.x + dx, camBase.pos.y + dy, camBase.pos.z);
     const look = camBase.look.clone();
@@ -969,9 +971,44 @@ export async function createScene(holder, opts = {}) {
     frameCount++;
     if (!ready) {
       if (shaderFailed || gl.isContextLost()) throw new Error('The harbour scene did not draw');
-      ready = true; holder.prepend(canvas); opts.onReady?.();
+      ready = true; if (!card) holder.prepend(canvas); opts.onReady?.();
     }
     opts.onFrame?.();
+  }
+
+  // Gallery previews use an existing canvas and a single external clock. Never
+  // install the full-page drag controls, observers or second animation loop.
+  if (card) {
+    time = opts.daylight;
+    applyLight();
+    return {
+      drawCard(seconds, tide, retreat, lastHigh) {
+        if (!active) return;
+        if (gl.isContextLost()) throw new Error('The harbour preview lost its context');
+        clock = seconds; level = tide; wetTo = retreat; strand = lastHigh;
+        draw();
+      },
+      dispose() {
+        if (!active) return;
+        active = false;
+        const resources = new Set();
+        for (const graph of [scene, envScene]) graph.traverse(o => {
+          if (o.geometry) resources.add(o.geometry);
+          if (o.material) {
+            const materials = Array.isArray(o.material) ? o.material : [o.material];
+            for (const m of materials) {
+              resources.add(m);
+              if (m.map) resources.add(m.map);
+            }
+          }
+          if (o.isInstancedMesh) resources.add(o);
+          if (o.shadow) resources.add(o.shadow);
+        });
+        for (const resource of resources) resource.dispose();
+        rtScene.dispose(); rtMirror.dispose(); envRT?.dispose(); pmrem.dispose();
+        renderer.dispose();
+      },
+    };
   }
 
   // look around a little: drag sideways (and up and down with a mouse); the page still scrolls on phones

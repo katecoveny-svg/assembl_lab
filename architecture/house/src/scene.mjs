@@ -13,7 +13,7 @@ import {summerTerrace,summerFits} from './summer.mjs?v=tailor1'
 import {kawakawa} from '../../../shared/garden/understory.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
 import {interior} from './interior.mjs?v=tailor1'
-import {drawTent} from './tent.mjs?v=tailor2'
+import {drawTent} from './tent.mjs?v=labcards1'
 import {summerWoodland,guardTerrace,underTrees} from './summer-wood.mjs?v=tent06'
 import {woodland} from '../../../shared/garden/woodland.mjs'
 import * as T from 'three'
@@ -22,7 +22,7 @@ import {glazing} from '../../../shared/garden/surface.mjs'
 import {geometry,tent} from './model.mjs'
 
 export const views=['Exterior','Living','Kitchen','Inside','Outlook','Grove','Profile','Plan']
-export function createHouse(){
+export function createHouse({previewPlanting}={}){
   const weatherState=showerState()
   const vegetation=new Map()
   // The studio disposes transient objects before every edit. Keep just one
@@ -45,7 +45,7 @@ export function createHouse(){
       for(const g of geometries)g.dispose()
     }
     const start=root.children.length
-    const classify=build()
+    const classify=previewPlanting?previewPlanting(s,root):build()
     const nodes=root.children.slice(start)
     for(const node of nodes)node.userData.retain=true
     grove={key,nodes,classify,sway:breeze(nodes,tent(s))}
@@ -240,7 +240,7 @@ export function createHouse(){
       }
       for(let j=0;j<3;j++)box(0,-.105-.105*j,deck+.322+.32*j,w*.56,.018,.014,lamp)
     }
-    if(a)return drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell,oak,fabric,g,room,planting})
+    if(a)return drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell,oak,fabric,g,room,planting,previewPlanting})
     // The glazing and perimeter are measured on centre lines.
     const coast=coastal(s)
     const finishes=coast?surfaces(s,invalidate):null
@@ -321,8 +321,9 @@ export function createHouse(){
     const terrace=summer&&summerFits(s)?summerTerrace(s,{root,room,finishes,add,box,rod,finish}):null
     if(terrace)groundTerrace(s,{add})
     if(summer)drapes(s,{add,box})
-    if(coast)coastalFront(s,{root,add,box,rod,finish,room,frame,oak,shell,white,vegetation})
-    else for(let i=-4;i<=4;i++){
+    if(coast){
+      if(!previewPlanting||summer)coastalFront(s,{root,add,box,rod,finish,room,frame,oak,shell,white,vegetation})
+    }else for(let i=-4;i<=4;i++){
       const y=h
       box(i*w/10,y/2,0,.044,y,.088,frame)
     }
@@ -330,7 +331,7 @@ export function createHouse(){
     // Island, cooking wall and living area share the same four light zones.
     const kitchen=coast?-w*.043:-w*.23,living=w*.19,z=coast?-Math.min(d-2.25,Math.max(5.15,d*.66)):-d*.61
     const len=Math.min(3,w*.36)
-    if(coast)coastalKitchen(s,{root,room,add,rod,x:kitchen,z,finishes})
+    if(coast&&!(previewPlanting&&summer))coastalKitchen(s,{root,room,add,rod,x:kitchen,z,finishes})
     else{
       box(kitchen,.427,z,len,.854,.87,oak)
       for(let i=0;i<34;i++)box(kitchen+len*(i/34-.49),.44,z+.45,.028,.85,.046,oak)
@@ -373,10 +374,12 @@ export function createHouse(){
       vase(living-.68,1.302,-d+.22,.94,true)
       for(let j=0;j<8;j++)box(living+.18+j*.069,1.47,-d+.22,.062,.29+.037*Math.sin(j),.21,[oak,white,frame][j%3])
     }
+    if(!previewPlanting||summer){
     room.planter(half-.76,-d*.695,2.093)
     if(!coast)room.planter(-half+.756,-d+1.48,1.81)
     room.lounge(living,-2.65,seat,living-.16,-1.37,1.22)
     for(const side of coast?[1]:[-1,1])room.relief(side*(half-.096),-2.57,side)
+    }
     if(!coast){
       room.bowl(kitchen+len*.31,.98,z)
       for(let i=-2;i<=2;i++){
@@ -408,7 +411,7 @@ export function createHouse(){
     const chimney=Math.max(.65,h-1.24)
     eased(add,fx,1.06+chimney/2,fz+.103,width,chimney,.947,surround,.008)
     eased(add,fx,1.055,fz+.125,width,.011,.946,liner)
-    const fire=lights[3]>.001?hearth({root,add},fx,fz+.173,{day,enclosed:true,level:lights[3]}):null
+    const fire=!previewPlanting&&lights[3]>.001?hearth({root,add},fx,fz+.173,{day,enclosed:true,level:lights[3]}):null
     if(!fire)for(const i of [-1,1]){
       rod([fx-.278,.37,fz+.182+.125*i],[fx+.247,.42,fz+.199-.125*i],.054,liner)
     }
@@ -463,6 +466,12 @@ export function createHouse(){
     add(new T.SphereGeometry(.066,24,16),zone(2,lx,1.47,-2.55,0xffcf93),lx,1.56,-2.75)
     room.pendant(lx,1.56,-2.75,0,lights[2],.88)
     add(new T.CylinderGeometry(.143,.153,.028,48),brass,lx,.014,-2.75)
+    // The fixed Lab cameras never turn away from the building. Avoid
+    // constructing the entire off-camera orbit and high-detail tree bank.
+    if(previewPlanting){
+      if(summer)box(0,-.44,0,94,.12,94,finish('#53543c'))
+      planting(root,s)
+    }else{
     const ground=box(0,-.44,0,94,.12,94,finish(summer?'#53543c':'#708441'))
     for(let i=0;i<34;i++){
       const type=i<6?'Tī kōuka':i%4===0?'Harakeke':i%3?'Carex testacea':'Marlborough rock daisy'
@@ -512,6 +521,7 @@ export function createHouse(){
       if(summer)return summerWoodland(add,wood)
       woodland(add,wood)
     })
+    }
     // Low coastal ridges outside the concept site.
     for(let j=0;j<3;j++){
       const land=new T.PlaneGeometry(140,12,240,6)
