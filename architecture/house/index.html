@@ -27,6 +27,12 @@
   #tent-site a{font-size:12px;line-height:2.25}
   #loading{font-size:10px;padding-bottom:0}
 }
+.journey:not([hidden]){display:flex;align-items:center;gap:6px;padding:3px 16px;overflow:auto}
+.journey button{font-size:14px;min-height:44px;border-radius:8px}
+.journey button:first-child,.journey button[aria-pressed=true]{background:#240b21;color:#fffdfb}
+.journey button:first-child[aria-pressed=true]{background:#654a4e}
+@media(max-width:800px){.journey:not([hidden]){padding:2px 8px;gap:4px}.journey button{padding:0 9px;font-size:13px;flex:1}}
+@media(max-height:525px){.journey:not([hidden]){padding-block:0}.journey button{min-height:34px}}
 </style>
 <header><a href="/">assembl</a><h1>House studio</h1><button id="undo">Undo</button><button id="redo">Redo</button></header>
 <main>

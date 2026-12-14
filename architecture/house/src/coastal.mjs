@@ -23,7 +23,7 @@ export function coastalFront(s,{root,add,box,rod,finish,room,frame,oak,shell,whi
   for(let i=-1;i<=1;i++)box(bedroom+i*w*.104,h/2+.11,.016,.054,h-.62,.116,frame)
   for(let j=0;j<5;j++)box(w*(-.02+j*.13),h/2,.016,.052,h,.124,frame)
   for(let j=0;j<2;j++)box(-.02*w+.079+j*.063,1,.097,.017,.382,.026,frame)
-  for(const x of [w*.031,w*.436]){
+  for(const x of (s.summer?[w*.402,w*.47]:[w*.031,w*.436])){
     const curtain=new T.PlaneGeometry(1,h-.24,98,12),p=curtain.attributes.position
     for(let i=0;i<p.count;i++){
       const u=p.getX(i),v=p.getY(i)/h
@@ -106,17 +106,17 @@ export function coastalFront(s,{root,add,box,rod,finish,room,frame,oak,shell,whi
     root.add(mesh)
   }
   // Break the approach into individual slabs and planted shoulders.
-  for(let j=0;j<9;j++){
+  if(!s.summer)for(let j=0;j<9;j++){
     box(.22,-.367,deck+1.36+j*.59,1.51,.085,.523,concrete)
   }
   if(s.bed!=='Clear'){
-    for(const sign of [-1,1])for(let j=0;j<15;j++){
+    if(!s.summer)for(const sign of [-1,1])for(let j=0;j<15;j++){
       const x=.22+sign*(1.392+.311*(j%4)+.152*Math.sin(j*2))
       const kind=s.bed==='Flax'?'Harakeke':s.bed==='Daisies'||j%3?'Marlborough rock daisy':'Carex testacea'
       specimen(kind,x,-.374,deck+1.84+j*.245,j,.747+.254*Math.cos(j))
     }
     for(const sign of [-1,1]){
-      for(let i=0;i<19;i++){
+      for(let i=0;i<(s.summer?7:19);i++){
         const type=s.bed==='Flax'?'Harakeke':s.bed==='Daisies'?'Marlborough rock daisy':
           ['Carex testacea','Marlborough rock daisy','Harakeke','Marlborough rock daisy','Hebe'][i%5]
         const onWall=i<7

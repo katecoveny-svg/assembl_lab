@@ -149,13 +149,7 @@ export function garden(canvas) {
     sun.color.setHex(late?0xffd69a:0xfff6eb)
     sun.intensity=late?4.29:3.22
     scene.environmentIntensity=late?.29:.38
-    // The shared surface's glint is fixed to an unrelated sun direction.
-    // Steer it with the same light as the shadows and soften the caustics.
-    water.material.uniforms.sunward={value:sun.position.clone().normalize()}
-    water.material.fragmentShader='uniform vec3 sunward;\n'+water.material.fragmentShader
-      .replace('normalize(vec3(-.88,.46,-.23))','sunward')
-      .replace('1.06*spark','.57*spark')
-      .replace('lace*=.78+.61*band','lace*=.39+.31*band')
+    water.material.uniforms.sunward.value.copy(sun.position).normalize()
     if(s.lining==='Lagoon')water.material.uniforms.lining.value.setHex(late?0x568677:0x68bcb4)
     renderer.shadowMap.needsUpdate=true
     dirty=true

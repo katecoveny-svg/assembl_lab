@@ -11,6 +11,7 @@ const parcel=siteView({angle:incomingSite.point?180:0,...incomingSite,onParcel:s
   history.replaceState(null,'',location.pathname+location.search+hash)
 }})
 import {specifyPanel,productLink,pendants,choose} from './products.mjs'
+import {guide} from './journey.mjs'
 import {run} from '../../../shared/design/studio.mjs'
 import {createHouse,views} from './scene.mjs?v=tent06'
 import {lidOptions,louvreOptions,summerFits} from './summer.mjs?v=summer03'
@@ -21,17 +22,23 @@ function credit(s){
   if(siteNote)siteNote.hidden=!tent(s)
   for(const button of document.querySelectorAll('#views button')){
     if(['Loft','Threshold','Fire deck'].includes(button.textContent))button.hidden=!tent(s)
+    if(['Doorway','Shade','Pool','Bloom','Shelf','Terrace','Joinery'].includes(button.textContent))button.hidden=!coastal(s)||!s.summer||button.textContent==='Bloom'&&s.bed==='Clear'
   }
   return tent(s)?'Tent House · Design by Chris Tate · Approximate reconstruction':s.type+' · Concept in 3D'
 }
 function panel(tab,s,{field,action,note,update,view}){
   if(tab==='Summer'&&coastal(s)&&s.summer){
     field('time','Light',['Golden hour','Dusk','Daylight'])
+    field('weather','Weather',['Clear','Shower','After rain'])
+    field('lining','Pool lining',['Porcelain','Lagoon','Basalt','Cobalt'])
+    field('wind','Wind',['Still','Breeze','Gusts'])
     field('grillLid','Grill lid',lidOptions)
     field('louvres','Louvres',louvreOptions)
     field('outdoorTimber','Timber',['Smoked','Natural','Charcoal'])
     field('stone','Countertops',['Travertine','Basalt','Marble'])
     action('Outdoor kitchen view',()=>view('Terrace'))
+    action('Inspect the shallow shelf',()=>view('Shelf'))
+    note('The illustrative garden pool is excluded from house costs and site placement.')
     if(!summerFits(s))note('The illustrative terrace is hidden below 2.7 m deck depth.')
     note('Concept visualization only. No manufacturer dimensions, installation or clearance assessment.')
     return
@@ -123,7 +130,7 @@ if(summer&&query.get('view')?.toLowerCase()==='citrus'){
   history.replaceState(history.state,'',location.pathname+'?'+query+location.hash)
 }
 const tentViews=["Exterior","Threshold","Living","Loft","Kitchen","Inside","Outlook","Fire deck","Grove","Profile","Plan"]
-const availableViews=summer?['Terrace','Joinery',...views]:tentViews
+const availableViews=summer?['Terrace','Kitchen','Doorway','Shade','Pool','Shelf','Bloom','Joinery',...views.filter(v=>v!=='Kitchen')]:tentViews
 const openingViews=summer||tent(opening())?availableViews:views
 const selected=query.get('view')==='fire'&&openingViews===tentViews?'Fire deck':openingViews.find(name=>name.toLowerCase()===query.get('view')?.toLowerCase())
 const order=selected?[selected,...availableViews.filter(name=>name!==selected)]:availableViews
@@ -136,7 +143,7 @@ function opening(){
   const state=initial()
   if(query.get('house')==='coastal')Object.assign(state,house('Coastal house'),{cladding:'Charred timber',stone:'Travertine'})
   if(query.get('house')==='pavilion')Object.assign(state,house('Waiheke Pavilion'),{stone:'Travertine'})
-  if(summer)Object.assign(state,house('Coastal house'),{summer:true,cladding:'Charred timber',stone:'Travertine',terrace:'Clear',time:'Golden hour',grillLid:'Closed',louvres:'Half shade',outdoorTimber:'Smoked',cove:.38,uplights:.35})
+  if(summer)Object.assign(state,house('Coastal house'),{summer:true,weather:query.get('weather')==='rain'?'Shower':'Clear',lining:'Porcelain',cladding:'Charred timber',stone:'Travertine',terrace:'Clear',time:'Golden hour',grillLid:'Closed',louvres:'Half shade',outdoorTimber:'Smoked',cove:.38,uplights:.35})
   if(query.get('time')==='dusk')Object.assign(state,{time:'Dusk',cove:.72,uplights:.48})
   if(query.get('study')==='lighting')Object.assign(state,{time:'Dusk',lights:presets.Dinner,cove:.72,uplights:.42})
   return productLink(state,query)
@@ -146,8 +153,8 @@ if(summer){
   const {loadFruit}=await import('./summer-food.mjs')
   await Promise.race([Promise.allSettled([warmLight(),loadFruit()]),new Promise(resolve=>setTimeout(resolve,3500))])
 }
-const rooms=['Threshold','Living','Loft','Kitchen','Inside','Outlook']
-await run({credit,initial:opening,draw:createHouse(),panel,views:order,measures,crossfade:true,look:label=>rooms.includes(label),cta:summer?'Configure terrace':'Edit house',tabs:summer?['Summer','House','Finishes','Light','Site','Specify','Costs']:incomingSite.point?['Site','House','Finishes','Specify','Light','Costs']:query.get('study')==='lighting'?['Light','Specify','House','Finishes','Site','Costs']:query.has('pendant')||query.has('mixer')||query.has('board')?['Specify','House','Finishes','Light','Site','Costs']:['House','Finishes','Specify','Light','Site','Costs']})
+const rooms=['Doorway','Pool','Shelf','Bloom','Shade','Threshold','Living','Loft','Kitchen','Inside','Outlook']
+await run({guide,credit,initial:opening,draw:createHouse(),panel,views:order,measures,crossfade:true,look:label=>rooms.includes(label),cta:summer?'Configure terrace':'Edit house',tabs:summer?['Summer','House','Finishes','Light','Site','Specify','Costs']:incomingSite.point?['Site','House','Finishes','Specify','Light','Costs']:query.get('study')==='lighting'?['Light','Specify','House','Finishes','Site','Costs']:query.has('pendant')||query.has('mixer')||query.has('board')?['Specify','House','Finishes','Light','Site','Costs']:['House','Finishes','Specify','Light','Site','Costs']})
 
 if(summer&&document.getElementById('toggle').disabled)mountSummerFallback(opening().time)
 if(summer&&!document.getElementById('toggle').disabled){

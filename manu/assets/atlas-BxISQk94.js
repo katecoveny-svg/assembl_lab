@@ -1,1 +1,138 @@
-import{W as Se,S as Pe,P as Ee,N as Ae,a as ze,O as Re,b as Ie,H as Be,D as de,G as he,l as Le,c as qe,d as Ce,p as Ge,Q as me,E as Oe,V as We,M as X,e as I,f as _,g as Fe,h as H,B as De,i as ue,L as Xe}from"./flora-DQLnFpmS.js";import{R as Ye}from"./RoomEnvironment-DTCoY9ld.js";async function Ue(K,fe,J,we){const s=K.parentElement,u=matchMedia("(prefers-reduced-motion: reduce)"),c=new Se({canvas:K,alpha:!0,antialias:!0,powerPreference:"low-power"});c.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.4:1.8)),c.outputColorSpace=Pe,c.shadowMap.enabled=!0,c.shadowMap.type=Ee,c.toneMapping=Ae;const B=new ze,r=new Re(-1,1,1,-1,.01,30),$=new Ye,ee=new Ie(c),ge=ee.fromScene($,.04);B.environment=ge.texture,$.dispose(),ee.dispose();const te=new Be(16775403,7828583,1.18),f=new de(16773589,1.65),N=new de(14412031,1);f.position.set(-2.5,3.6,3.2),N.position.set(3,2,-3),f.castShadow=!0,f.shadow.mapSize.setScalar(innerWidth<650?512:1024),Object.assign(f.shadow.camera,{left:-1.6,right:1.6,bottom:-1.6,top:1.6,near:.2,far:12}),f.shadow.bias=-.001,f.shadow.normalBias=.016,B.add(te,f,N);const i=new he,x=new he;i.add(x),B.add(i);const Q=(await Le("/manu/models/perch.glb").catch(()=>qe())).group;Ce(Q,"kowhai");const xe=Ge(Q);x.add(Q);const be=new I,ne=new I,ae=new I,ye=new I(0,1,0),Me=new I(1,0,0),oe=new me,L=new me;L.setFromEuler(new Oe(.06,1.06,0,"YXZ")),i.quaternion.copy(L);let n=null,b="",d=1,q=1,Y=!1,y=!1,j=!1,T=!1,h=0,U=!0,S=0,se=0,P=0,E=0,A=0,z=!1,re=2,C=1,ie=1,w=1,M=1;const R=new Map;let G=0;const O=()=>{d=1,y=!1,J(!1),P=0,E=0,A=0,z=!0};function v(e,t){i.quaternion.premultiply(oe.setFromAxisAngle(ye,e)).premultiply(oe.setFromAxisAngle(Me,t))}function W(e){y=!1,d=X.clamp(d*e,.55,3.4),J(d>2.2),a()}function ce(){w=Math.max(1,s.clientWidth),M=Math.max(1,s.clientHeight),c.setSize(w,M,!1),a()}function a(){!S&&U&&!document.hidden&&(S=requestAnimationFrame(le))}function le(e){if(S=0,!U||document.hidden||!n)return;const t=Math.min(.05,(e-se)/1e3||.016);se=e;const m=u.matches?1:1-Math.exp(-t*8);if(q=X.lerp(q,d,m),h=X.lerp(h,+T,m),c.toneMappingExposure=1.11-.1*h,B.environmentIntensity=.78-.5*h,te.intensity=.85-.43*h,N.intensity=1+h*.85,f.color.setRGB(1,.91-h*.24,.75-h*.37),z&&(i.quaternion.slerp(L,m),i.quaternion.angleTo(L)<.001&&(z=!1)),!R.size){const pe=P*m;P-=pe,v(pe+E*t,A*t),E*=Math.exp(-t*6),A*=Math.exp(-t*6)}!j&&!u.matches&&n.update(t),C=Math.min(1,C+t/.36),i.position.x=ie*.18*(1-C)**3;const l=Y?ue[b].length/500:1;i.scale.setScalar(l),x.position.copy(ne).multiplyScalar(-1),y&&(ae.copy(n.rig.rest.head.worldPos).add(n.root.position),x.position.lerp(ae.negate(),.78));const o=we?.()??{x:0,y:0,fill:1},F=(Y?2.1:re)/q/(o.fill??1),p=w/M,g=F/2/Math.min(1,p);r.left=-g*p,r.right=g*p,r.top=g,r.bottom=-g;const k=2*g/M,V=o.x*k,Z=o.y*k;r.left-=V,r.right-=V,r.top-=Z,r.bottom-=Z,r.position.set(0,0,6),r.lookAt(be),r.updateProjectionMatrix();const D=M/(2*g)*l*Xe*50/ue[b].length;fe.style.width=D+"px",c.render(B,r),(C<1||!j&&!u.matches||z||Math.abs(P)>1e-5||Math.abs(E)+Math.abs(A)>.002||Math.abs(d-q)>.001||Math.abs(h-+T)>.002)&&a()}function ve(e){if(!_[e])throw Error("Unknown bird");n&&(x.remove(n.root),n.dispose());const t=Object.keys(_);ie=Math.sign(t.indexOf(e)-t.indexOf(b)),C=b&&e!==b&&!u.matches?0:1,b=e;const m=_[e];n=Fe({species:{...m,plumage:{density:w<650?.85:.62,fuzzLayers:w<650?2:4}}}),w<650&&(n.feathers.contour.castShadow=!1),n.root.position.x=H,n.layer("hop").home=H,n.setPerch(xe,[H,H]),n.mind.quiet=!0,n.mind.pinGaze=[18,6,0],x.add(n.root),n.update(0);const l=new De,o=new I;n.root.updateMatrixWorld(!0);const F=x.matrixWorld.clone().invert();l.makeEmpty(),n.root.traverse(g=>{const k=g;if(!k.isSkinnedMesh)return;const V=F.clone().multiply(k.matrixWorld),Z=k.geometry.getAttribute("position");for(let D=0;D<Z.count;D+=19)l.expandByPoint(k.getVertexPosition(D,o).applyMatrix4(V))}),l.getCenter(ne);const p=l.getSize(o);re=Math.max(p.z,p.y,p.x)*1.42,O(),i.quaternion.copy(L),q=1,z=!1,S&&cancelAnimationFrame(S),S=0,le(performance.now()),a()}s.onpointerdown=e=>{e.button===0&&(z=!1,P=E=A=0,R.set(e.pointerId,new We(e.clientX,e.clientY)),s.setPointerCapture(e.pointerId),G=0)},s.onpointermove=e=>{const t=R.get(e.pointerId);if(!t)return;const m=e.clientX-t.x,l=e.clientY-t.y;if(t.set(e.clientX,e.clientY),R.size===2){const[o,F]=[...R.values()],p=o.distanceTo(F);G>0&&W(p/G),G=p}else{const o=Math.PI/Math.max(240,Math.min(w,M)*.72);v(m*o,l*o),E=u.matches?0:X.clamp(m*o*13,-1.8,1.8),A=u.matches?0:X.clamp(l*o*13,-1.8,1.8)}a()};const ke=e=>{R.delete(e.pointerId),G=0,a()};return s.onpointerup=s.onpointercancel=ke,s.addEventListener("wheel",e=>{e.preventDefault(),W(Math.exp(-e.deltaY*(e.ctrlKey?.009:.0017)))},{passive:!1}),s.ondblclick=()=>{O(),a()},s.onkeydown=e=>{let t=!0;switch(e.key){case"ArrowLeft":v(-.18,0);break;case"ArrowRight":v(.18,0);break;case"ArrowUp":v(0,-.18);break;case"ArrowDown":v(0,.18);break;case"+":case"=":W(1.25);break;case"-":W(.8);break;case"0":O();break;default:t=!1}t&&(e.preventDefault(),a())},new ResizeObserver(ce).observe(s),new IntersectionObserver(([e])=>{U=e.isIntersecting,U&&a()}).observe(s),document.addEventListener("visibilitychange",a),u.addEventListener("change",a),ce(),{select:ve,zoom:W,turn(e){u.matches?v(e,0):P+=e,a()},reset(){O(),a()},detail(){return y=d<=2.2,d=y?2.35:1,a(),y},scale(e){Y=e,O(),a()},dusk(e){T=e,a()},pause(e){j=e,a()},refresh(){a()},get state(){return{bird:b,zoom:d,shared:Y,close:y,dusk:T,paused:j,rotation:i.quaternion.toArray(),width:w,height:M,scale:i.scale.x,draws:c.info.render.calls}}}}export{Ue as openPlate};
+import {W as WebGLRenderer,S as SRGBColorSpace,P as PCFShadowMap,N as NeutralToneMapping,a as Scene,O as OrthographicCamera,b as PMREMGenerator,H as HemisphereLight,D as DirectionalLight,G as Group,l as loadBranch,c as createBranch,d as dressBranch,p as perchFrames,Q as Quaternion,E as Euler,V as Vector2,M as MathUtils,e as Vector3,f as NZ_SPECIES,g as createBird,h as GRIP_X,B as Box3,i as MEASURED,L as LM} from "./flora-DQLnFpmS.js"
+import {R as RoomEnvironment} from "./RoomEnvironment-DTCoY9ld.js"
+/** Where the bird should sit on a full-bleed stage: a shift of its centre in CSS px (positive x moves it right,
+ *  positive y moves it up), so the chrome over the scene (a panel, a dock) never covers it. */
+
+
+export async function openPlate(canvas, scaleMark, showDetail, framing) {
+  const stage = canvas.parentElement;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const renderer = new WebGLRenderer({canvas, alpha:true, antialias:true, powerPreference:'low-power'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 700 ? 1.7 : 2));
+  renderer.outputColorSpace = SRGBColorSpace;
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=PCFShadowMap;
+  renderer.toneMapping=NeutralToneMapping;
+  const scene=new Scene(), camera=new OrthographicCamera(-1,1,1,-1,.01,30);
+  const env=new RoomEnvironment(), generator=new PMREMGenerator(renderer);
+  const reflections=generator.fromScene(env,.04);scene.environment=reflections.texture;env.dispose();generator.dispose();
+  const sky=new HemisphereLight(0xfff8eb,0x777467,1.18);
+  const key=new DirectionalLight(0xfff1d5,1.65), rim=new DirectionalLight(0xdbe8ff,1);
+  key.position.set(-2.5,3.6,3.2);rim.position.set(3,2,-3);
+  key.castShadow=true;key.shadow.mapSize.setScalar(innerWidth<650?1024:2048);
+  Object.assign(key.shadow.camera,{left:-1.6,right:1.6,bottom:-1.6,top:1.6,near:.2,far:12});
+  key.shadow.bias=-.001;key.shadow.normalBias=.006;key.shadow.radius=2.2;scene.add(sky,key,rim);
+  const spin=new Group(), holder=new Group();spin.add(holder);scene.add(spin);
+  const branch = (await loadBranch('/manu/models/perch.glb').catch(() => createBranch())).group;
+  dressBranch(branch, 'kowhai');
+  const contact=perchFrames(branch);holder.add(branch);
+  const target=new Vector3(), normalCentre=new Vector3(), head=new Vector3();
+  const worldY=new Vector3(0,1,0), worldX=new Vector3(1,0,0), q=new Quaternion();
+  const home=new Quaternion();
+  // The bird faces +Z; seen from +Z, a positive yaw brings the bill to screen right.
+  home.setFromEuler(new Euler(.06,1.06,0,'YXZ'));spin.quaternion.copy(home);
+  let bird                =null, current='', zoom=1, magnification=1, shared=false, close=false, paused=false;
+  let dusk=false, light=0, visible=true, frame=0, last=0, turn=0, vx=0, vy=0, resetTurn=false, baseSpan=2;
+  let entrance=1, direction=1;
+  let width=1,height=1; const pointers=new Map                      ();
+  let lastDistance=0;
+  // Mount alongside the existing head detail toggle on every species page.
+  const grip=document.createElement('button');
+  grip.type='button';grip.className='chip-btn';grip.textContent='Inspect perch';
+  document.getElementById('plate-detail')?.after(grip);
+  let perch=false,focus=0;
+  function gripMode(on){
+    perch=on;grip.setAttribute('aria-pressed',String(on));
+  }
+  gripMode(false);
+  grip.onclick=()=>{
+    gripMode(!perch);close=false;showDetail(false);
+    zoom=perch?3.2:1;turn=vx=vy=0;wake();
+  };
+  const resetZoom=()=>{gripMode(false);focus=0;zoom=1;close=false;showDetail(false);turn=0;vx=0;vy=0;resetTurn=true;};
+  function rotate(y,x){spin.quaternion.premultiply(q.setFromAxisAngle(worldY,y)).premultiply(q.setFromAxisAngle(worldX,x));}
+  function adjustZoom(factor){gripMode(false);close=false;zoom=MathUtils.clamp(zoom*factor,.55,3.4);showDetail(zoom>2.2);wake();}
+  function measure(){
+    width=Math.max(1,stage.clientWidth);height=Math.max(1,stage.clientHeight);
+    renderer.setSize(width,height,false);wake();
+  }
+  function wake(){if(!frame&&visible&&!document.hidden)frame=requestAnimationFrame(draw);}
+  function draw(now){
+    frame=0;if(!visible||document.hidden||!bird)return;
+    const dt=Math.min(.05,(now-last)/1000||.016);last=now;
+    const blend=reduced.matches?1:1-Math.exp(-dt*8);
+    magnification=MathUtils.lerp(magnification,zoom,blend);
+    light=MathUtils.lerp(light,+dusk,blend);renderer.toneMappingExposure=1.11-.1*light;
+    scene.environmentIntensity=.78-.50*light;sky.intensity=.85-.43*light;rim.intensity=1+light*.85;
+    key.color.setRGB(1,.91-light*.24,.75-light*.37);
+    if(resetTurn){spin.quaternion.slerp(home,blend);if(spin.quaternion.angleTo(home)<.001)resetTurn=false;}
+    if(!pointers.size){
+      const step=turn*blend;turn-=step;rotate(step+vx*dt,vy*dt);
+      vx*=Math.exp(-dt*6);vy*=Math.exp(-dt*6);
+    }
+    if(!paused&&!reduced.matches)bird.update(dt);
+    entrance=Math.min(1,entrance+dt/.36);
+    spin.position.x=direction*.18*(1-entrance)**3;
+    const physical=shared?MEASURED[current].length/500:1;
+    spin.scale.setScalar(physical);holder.position.copy(normalCentre).multiplyScalar(-1);
+    focus=MathUtils.lerp(focus,+perch,blend);
+    if(focus>.001){
+      const ankle=bird.rig.ankle;
+      head.copy(ankle.L).lerp(ankle.R,.5).add(bird.root.position);
+      holder.position.lerp(head.negate(),focus);
+    }
+    if(close){head.copy(bird.rig.rest.head.worldPos).add(bird.root.position);holder.position.lerp(head.negate(),.78);}
+    const f=framing?.()??{x:0,y:0,fill:1};
+    const span=(shared?2.1:baseSpan)/magnification/(f.fill??1);
+    const aspect=width/height,half=span/2/Math.min(1,aspect);camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;
+    // shift the frustum, not the bird: the specimen keeps its pose and scale, the stage just frames it off-centre
+    const perPx=2*half/height,ox=f.x*perPx,oy=f.y*perPx;camera.left-=ox;camera.right-=ox;camera.top-=oy;camera.bottom-=oy;
+    camera.position.set(0,0,6);camera.lookAt(target);camera.updateProjectionMatrix();
+    const pixels=height/(2*half)*physical*LM*50/MEASURED[current].length;
+    scaleMark.style.width=pixels+'px';
+    renderer.render(scene,camera);
+    if(Math.abs(focus-(+perch))>.002||entrance<1||!paused&&!reduced.matches||resetTurn||Math.abs(turn)>1e-5||Math.abs(vx)+Math.abs(vy)>.002||Math.abs(zoom-magnification)>.001||Math.abs(light-(+dusk))>.002)wake();
+  }
+  function select(id) {
+    if(!NZ_SPECIES[id])throw Error('Unknown bird');
+    if(bird){holder.remove(bird.root);bird.dispose();}
+    const order=Object.keys(NZ_SPECIES);
+    direction=Math.sign(order.indexOf(id)-order.indexOf(current));
+    entrance=current&&id!==current&&!reduced.matches?0:1;
+    current=id;const species=NZ_SPECIES[id];
+    bird=createBird({species:{...species,plumage:{density:width < 650 ? .9 : 1,fuzzLayers:width<650?2:4}}});
+    if(width<650)bird.feathers.contour.castShadow=false;
+    bird.root.position.x=GRIP_X;bird.layer     ('hop').home=GRIP_X;bird.setPerch(contact,[GRIP_X,GRIP_X]);
+    bird.mind.quiet=true;bird.mind.pinGaze=[18,6,0];holder.add(bird.root);bird.update(0);
+    const box=new Box3(),pt=new Vector3();
+    bird.root.updateMatrixWorld(true);
+
+    // Sample in holder space even when the visitor switches from a rotated or zoomed view.
+    const localInv=holder.matrixWorld.clone().invert();
+    // AABB must be sampled before external presentation transforms.
+    box.makeEmpty();bird.root.traverse(o=>{const m=o;if(!m.isSkinnedMesh)return;const mx=localInv.clone().multiply(m.matrixWorld);
+      const pos=m.geometry.getAttribute('position');for(let i=0;i<pos.count;i+=19)box.expandByPoint(m.getVertexPosition(i,pt).applyMatrix4(mx));
+    });
+    box.getCenter(normalCentre);const size=box.getSize(pt);baseSpan=Math.max(size.z,size.y,size.x)*1.42;
+    resetZoom();spin.quaternion.copy(home);magnification=1;resetTurn=false;if(frame)cancelAnimationFrame(frame);frame=0;draw(performance.now());wake();
+  }
+  stage.onpointerdown=e=>{if(e.button!==0)return;resetTurn=false;turn=vx=vy=0;pointers.set(e.pointerId,new Vector2(e.clientX,e.clientY));stage.setPointerCapture(e.pointerId);lastDistance=0;};
+  stage.onpointermove=e=>{const p=pointers.get(e.pointerId);if(!p)return;
+    const dx=e.clientX-p.x,dy=e.clientY-p.y;p.set(e.clientX,e.clientY);
+    if(pointers.size===2){const [a,b]=[...pointers.values()],d=a.distanceTo(b);if(lastDistance>0)adjustZoom(d/lastDistance);lastDistance=d;}
+    else{const k=Math.PI/Math.max(240,Math.min(width,height)*.72);rotate(dx*k,dy*k);vx=reduced.matches?0:MathUtils.clamp(dx*k*13,-1.8,1.8);vy=reduced.matches?0:MathUtils.clamp(dy*k*13,-1.8,1.8);}
+    wake();
+  };
+  const release=(e)=>{pointers.delete(e.pointerId);lastDistance=0;wake();};stage.onpointerup=stage.onpointercancel=release;
+  stage.addEventListener('wheel',e=>{e.preventDefault();adjustZoom(Math.exp(-e.deltaY*(e.ctrlKey ? .009 : .0017)));},{passive:false});
+  stage.ondblclick=()=>{resetZoom();wake();};stage.onkeydown=e=>{let yes=true;switch(e.key){
+    case 'ArrowLeft':rotate(-.18,0);break;case 'ArrowRight':rotate(.18,0);break;case 'ArrowUp':rotate(0,-.18);break;case 'ArrowDown':rotate(0,.18);break;
+    case '+':case '=':adjustZoom(1.25);break;case '-':adjustZoom(.8);break;case '0':resetZoom();break;default:yes=false;
+  }if(yes){e.preventDefault();wake();}};
+  new ResizeObserver(measure).observe(stage);
+  new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)wake();}).observe(stage);
+  document.addEventListener('visibilitychange',wake);reduced.addEventListener('change',wake);measure();
+  return {select,zoom:adjustZoom,turn(n){if(reduced.matches)rotate(n,0);else turn+=n;wake();},reset(){resetZoom();wake();},
+    detail(){const wasPerch=perch;gripMode(false);close=wasPerch||zoom<=2.2;zoom=close?2.35:1;wake();return close;},scale(on){shared=on;resetZoom();wake();},
+    dusk(on){dusk=on;wake();},pause(on){paused=on;wake();},refresh(){wake();},get state(){return {bird:current,perch,zoom,shared,close,dusk,paused,rotation:spin.quaternion.toArray(),width,height,scale:spin.scale.x,draws:renderer.info.render.calls};}};
+}

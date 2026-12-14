@@ -403,6 +403,22 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   tintBoards(planksOutside,13)
   const silverDeck=silver.clone()
   silverDeck.vertexColors=true
+  // Low amber pools under the eight actual path lights. Apply the falloff
+  // on the boards in local space, without eight additional scene lights.
+  if(lit){
+    silverDeck.customProgramCacheKey=()=> 'boardwalk-at-dusk'
+    silverDeck.onBeforeCompile=shader=>{
+      shader.uniforms.pathCentre={value:fireX}
+      shader.vertexShader='varying vec2 boardwalk;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\nboardwalk=position.xz;')
+      shader.fragmentShader='uniform float pathCentre;varying vec2 boardwalk;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+        float row=clamp(floor(-boardwalk.y/1.2),0.,3.);
+        vec2 delta=vec2(abs(boardwalk.x-pathCentre)-.468,boardwalk.y+.6+1.2*row);
+        float falloff=1./(1.+dot(delta,delta)*33.);
+        outgoingLight+=diffuseColor.rgb*vec3(2.8,1.22,.43)*falloff*falloff;
+        #include <opaque_fragment>`)
+    }
+  }
   add(mergeGeometries(planksOutside),silverDeck)
   for(const geo of planksOutside)geo.dispose()
   for(let i=-3;i<=3;i++)box(fireX+i*.53,.157,fireZ,.104,.19,3.69,dark)

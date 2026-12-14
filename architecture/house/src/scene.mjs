@@ -1,3 +1,5 @@
+import {showerState} from '../../../shared/garden/wetness.mjs'
+import {summerPool} from './pool-walk.mjs'
 import {coastalKitchen} from './coastal-kitchen.mjs'
 import {surfaces} from './coastal-surfaces.mjs'
 import {terraceLight,weatheredDeck,groundTerrace,drapes} from './summer-light.mjs'
@@ -19,6 +21,7 @@ import {geometry,tent} from './model.mjs'
 
 export const views=['Exterior','Living','Kitchen','Inside','Outlook','Grove','Profile','Plan']
 export function createHouse(){
+  const weatherState=showerState()
   const vegetation=new Map()
   // The studio disposes transient objects before every edit. Keep just one
   // placement set across light and material changes and free it on resize.
@@ -75,13 +78,14 @@ export function createHouse(){
         return true
       }
     }else terraceMotion=null
-    if(s.wind!=='Still'||tilt||grove.classify||result.fire)result.animate=(time,dirty)=>{
+    if(result.weather||s.wind!=='Still'||tilt||grove.classify||result.fire)result.animate=(time,dirty)=>{
       result.fire?.(time)
+      result.weather?.(time)
       if(dirty&&grove.classify){
         guardTerrace(kit.camera,activeView,s.width,s.deck)
         grove.classify(kit.camera)
       }
-      if(s.wind!=='Still')grove.sway(time,s.wind)
+      if(s.wind!=='Still')grove.sway(time,result.weather&&s.weather==='Shower'?'Gusts':s.wind)
       const moved=tilt?.(time)
       if(moved)kit.renderer.shadowMap.needsUpdate=true
       for(const mirror of mirrors)if(dirty||moved)mirror.userData.refresh=true
@@ -231,12 +235,12 @@ export function createHouse(){
     aimSun(activeView)
     room.floor(w,d,finishes)
     const boards=Math.ceil(deck/.135)
-    if(summer&&s.board==='Concept')weatheredDeck(s,{add,box,finish})
-    else if(!drawBoards(s,g.deckWidth,{add,box,finish}))for(let j=0;j<boards;j++)slab(0,-.066,(j+.5)*deck/boards,g.deckWidth,deck/boards-.004,
+    const decking=summer&&s.board==='Concept'?weatheredDeck(s,{add,box,finish}):drawBoards(s,g.deckWidth,{add,box,finish})
+    if(!decking)for(let j=0;j<boards;j++)slab(0,-.066,(j+.5)*deck/boards,g.deckWidth,deck/boards-.004,
       finish(['#c1b9a8','#d5cabc','#c9c1b3','#cdc6b9'][j%4],true))
     for(let j=0;j<3;j++)slab(0,-.12-j*.105,deck+.16+.32*j,w*.57,.32,shell)
-    const glass=glazing(coast?w*.52:w,h)
-    if(coast)glass.position.x=w*.24
+    const glass=glazing(summer?w*.39:coast?w*.52:w,h)
+    if(coast)glass.position.x=w*(summer?.305:.24)
     glass.position.z=.008
 
     if(!coast&&!day)glass.material.fragmentShader=glass.material.fragmentShader.replace('.36+.45','.10+.42')
@@ -453,6 +457,13 @@ export function createHouse(){
       if(Math.abs(i)>1)wood.push([i*3,-.38,23.2,2.47,3.12+Math.cos(i*1.72)])
       if(Math.abs(i)>2)wood.push([i*2.66,-.38,8,2,1.4+.71*Math.sin(i)])
     }
+    if(summer){
+      for(let i=0;i<18;i++){
+        const side=i%2?1:-1
+        wood.push([side*(half+2.41+1.13*Math.sin(4.15*i)),-.38,deck+2.72+i*.54,
+          1.8+.81*Math.cos(i*2.7),2.3+.72*Math.cos(2.65*i)])
+      }
+    }
     if(summer)ground.material=underTrees(ground.material,wood,94)
     planting(root,s,()=>{
       kawakawa(add,border)
@@ -484,8 +495,15 @@ export function createHouse(){
         mesh.material.color.set(summer?0xa89b84:0xffffff)
       }
     }
-    return {terrace,positions(label,aspect){
+    if(summer&&decking?.isInstancedMesh)decking.material=decking.material.clone()
+    const weather=summer?summerPool(s,weatherState,{root,box,finish,sun,sky,scene,ambient},decking):null
+    return {terrace,weather,positions(label,aspect){
       aimSun(label)
+      if(summer&&label==='Doorway')return [[w*.049,1.54,-.41],[.88,1.05,deck+.61],aspect<1?79:62]
+      if(summer&&label==='Shade')return [[w*.049,1.45,deck*.54],[-w*.28,1.37,deck*.55],aspect<1?81:62]
+      if(summer&&label==='Pool')return [[.62,1.29,deck+.65],[-.33,-.21,deck+3.84],aspect<1?78:57]
+      if(summer&&label==='Bloom')return [[-2.46,.61,deck+2.29],[-3.18,.55,deck+3.52],aspect<1?61:42]
+      if(summer&&label==='Shelf')return [[-1.18,.44,deck+1.48],[-1.7,-.55,deck+3.26],aspect<1?72:51]
       if(summer&&label==='Terrace')return aspect<1?
         [[-w*.324,1.68,deck+4.55],[-w*.318,1.23,deck*.48],62]:
         [[-w*.388,1.68,deck+2.89],[-w*.323,1.11,deck*.52],39]

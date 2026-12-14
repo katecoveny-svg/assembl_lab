@@ -138,3 +138,14 @@ html:has(.motion[data-paused]) { scroll-behavior: auto; }
   .height-key { top: 62px; left: 10px; }
 }
 @media(max-width:339px) { .flight-controls button { font-size: 12px; padding: 0 6px; } }
+
+/* Native scroll keeps each studio within reach on narrow phones. */
+.studios {
+  display:flex; align-items:center; gap:clamp(20px,2.6vw,50px);
+  padding:0 var(--lib-gut); overflow-x:auto; height:50px;
+  white-space:nowrap; border-bottom:1px solid var(--lib-line);
+}
+.studios a { display:inline-flex; align-items:center; gap:7px; min-height:44px; font:500 15px var(--lib-sans); text-decoration:none; }
+.studios a:first-child { color:var(--lib-ink); }
+.studios a:hover,.studios a:focus-visible { text-decoration:underline; text-underline-offset:5px; }
+#yacht { height:calc(100svh - var(--lib-nav-h) - 50px); }

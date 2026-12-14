@@ -28,5 +28,5 @@ export function drawBoards(s,width,{add,box,finish}){
     }
   }
   box(0,-.079,s.deck*.5,width,.094,s.deck,finish('#383c3b'))
-  return true
+  return boards
 }

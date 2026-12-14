@@ -304,7 +304,12 @@ export async function createWorld(canvas, { phone = false, capture = false, time
   const reflectionMatrix = reflection ? reflection.material.uniforms.textureMatrix.value.clone() : new T.Matrix4();
   const inverseReceiver = reflection ? reflection.matrixWorld.clone().invert() : new T.Matrix4();
 
+  // The selected moving ferry disturbs only the water material. Never emit
+  // motion from an old, synthetic, duplicated or stationary position fix.
+  const wakePose = {value:new T.Vector4()}, wakeAmount = {value:0};
   wMat.onBeforeCompile = (s) => {
+    s.uniforms.wakePose=wakePose;
+    s.uniforms.wakeAmount=wakeAmount;
     s.uniforms.uT = wMat.userData.t;
     s.uniforms.uSunDir = wMat.userData.uSunDir;
     s.uniforms.uDay = wMat.userData.uDay;
@@ -316,7 +321,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
       s.uniforms.uReflect = reflected; s.uniforms.uMirrorMatrix = { value: reflectionMatrix };
     }
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nuniform float uT;\nuniform vec3 uSunDir;\nuniform float uDay;\nuniform float uNight;\nuniform float uCloud;\nuniform sampler2D uShore;' + NOISE + (reflection ? '\nuniform sampler2D uMirror; uniform float uReflect; uniform mat4 uMirrorMatrix;' : ''))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nuniform float uT;\nuniform vec3 uSunDir;\nuniform float uDay;\nuniform float uNight;\nuniform float uCloud;\nuniform vec4 wakePose; uniform float wakeAmount; uniform sampler2D uShore;' + NOISE + (reflection ? '\nuniform sampler2D uMirror; uniform float uReflect; uniform mat4 uMirrorMatrix;' : ''))
       .replace('#include <normal_fragment_maps>', `
         vec2 drift = vec2(sin(vWPos.z * 0.019 + vWPos.x * 0.004), cos(vWPos.x * 0.017 - vWPos.z * 0.003));
         vec2 wa = vWPos.xz / 32.7 + drift * 0.14 + vec2(uT * 0.013, uT * 0.003),
@@ -399,6 +404,20 @@ export async function createWorld(canvas, { phone = false, capture = false, time
         vec3 localReflection = texture2D(uMirror, clamp(reflUV,vec2(0.003),vec2(0.997))).rgb;
         outgoingLight = mix(outgoingLight, localReflection * vec3(.64,.74,.73), min(.50,fresnel*.80) * uReflect * edge);
       }` : ''}
+      if(wakeAmount>0.001) {
+        vec2 delta=vWPos.xz-wakePose.xy;
+        float aft=-dot(delta,wakePose.zw);
+        float across=abs(dot(delta,vec2(wakePose.w,-wakePose.z)));
+        if(aft>4. && aft<115. && across<44.) {
+          float a=smoothstep(4.,14.,aft)*(1.-smoothstep(35.,115.,aft));
+          float edge=across-(2.6+aft*.32);
+          float phase=edge*2.35+.83*sin(.83*aft+uT*2.)+uT*2.6;
+          float wing=exp(-abs(edge)*.39)*(.52+.48*cos(phase));
+          float churn=exp(-across*.22-aft*.021)*(.63+.35*sin(2.*across+aft-uT*4.));
+          vec3 foam=vec3(.65,.83,.85)*(.24+.76*uDay);
+          outgoingLight=mix(outgoingLight,foam,clamp((wing+churn)*a*wakeAmount,0.,.78));
+        }
+      }
       // Sunlit specular glitter path sparkling across the Waitematā ripples
       vec3 Lworld = normalize(uSunDir);
       vec3 wHalf = normalize(Lworld + Vworld);
@@ -653,6 +672,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
   const views = {
     harbour: { t: [-1830, 12, -305], p: [-1515, 645, -736] },
     'ferry-building': { t: [-1755, 15.2, -382], p: [-1737, 43, -492] },
+    wharf: { t:[-1755,10,-382], p:[-1850,18,-535] },
     waterfront: { t: [-1880, 71, -358], p: [-1540, 184, -869] },
     city: { t: [-2150, 45, 315], p: [-1450, 420, -690] },
     overview: { t: [-900, 0, 1500], p: [5200, 9000, -9500] },
@@ -705,6 +725,10 @@ export async function createWorld(canvas, { phone = false, capture = false, time
       if (!s) { state.set(v.id, { ...v, y, fx: v.x, fz: v.z, fy: y, tx: v.x, tz: v.z, ty: y, t0: now, h: v.heading ?? 0 }); continue; }
       const moved = Math.hypot(v.x - s.tx, v.z - s.tz);
       let heading = v.heading; if (heading == null && moved > 8) heading = Math.atan2(v.x - s.tx, -(v.z - s.tz)); if (heading == null) heading = s.h;
+      if(v.mode==='ferry' && v.observed && s.observed && v.observed>s.observed){
+        const seconds=v.observed-s.observed, speed=moved/seconds;
+        s.moving=seconds<=100&&moved>6&&speed>1.5&&speed<22&&moved<800 ? Math.min(1,speed/7) : 0;
+      } else if(!v.observed||v.observed!==s.observed) s.moving=0;
       Object.assign(s, v, { fx: s.x ?? v.x, fz: s.z ?? v.z, fy: s.y ?? y, tx: v.x, tz: v.z, ty: y, t0: now, h: heading });
       if (reducedMotion.matches || moved > 3000) { s.fx = v.x; s.fz = v.z; s.fy = y; } // a jump: do not glide across the harbour
     }
@@ -718,6 +742,14 @@ export async function createWorld(canvas, { phone = false, capture = false, time
       list.push({ id: s.id, mode: s.mode, x: s.x, y: s.y, z: s.z, heading: s.h, colour: s.colour, route: s.route });
     }
     const selected=state.get(selectedId);
+    wakeAmount.value=0;
+    if(selected?.mode==='ferry' && selected.moving && selected.observed && !reducedMotion.matches){
+      const age=Date.now()/1000-selected.observed;
+      if(age>=0 && age<60){
+        wakePose.value.set(selected.x,selected.z,Math.sin(selected.h),-Math.cos(selected.h));
+        wakeAmount.value=selected.moving*Math.min(1,(60-age)/20);
+      }
+    }
     const range=selected ? camera.position.distanceTo(v3.set(selected.x,selected.y,selected.z)) : Infinity;
     fleet.update(list,selectedId,range);beacons.update(list,selectedId,range<150);
   }

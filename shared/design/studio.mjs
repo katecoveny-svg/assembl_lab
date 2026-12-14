@@ -10,6 +10,7 @@ export function stage(canvas,design){
   // drop to 2x while it moves, so stills are sharp and motion stays smooth.
   const sharp=design.preview?1:Math.min(devicePixelRatio,3),fluid=design.preview?1:Math.min(devicePixelRatio,2)
   let ratio=fluid,moved=-1e9
+  let adaptive=sharp,slow=0,fast=0
   renderer.setPixelRatio(ratio)
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
@@ -142,7 +143,9 @@ export function stage(canvas,design){
     }
     const now=performance.now()
     if(glide||fading)moved=now
-    const want=now-moved>300?sharp:fluid
+    // Count rendered frames only. Ignore background gaps and the deliberate
+    // idle throttle. Hysteresis prevents oscillation near the budget.
+    const want=Math.min(adaptive,now-moved>300?sharp:fluid)
     if(want!==ratio){
       ratio=want
       renderer.setPixelRatio(ratio)
@@ -162,6 +165,13 @@ export function stage(canvas,design){
     if(guard&&!look)guard(camera.position,controls.target)
     if(animate)animate(reduce.matches?0:t/1000,dirty)
     renderer.render(scene,camera)
+    const dt=t-last
+    if(!design.preview&&animate&&!reduce.matches&&dt>0&&dt<300){
+      slow=dt>55?slow+1:Math.max(0,slow-1)
+      fast=dt<39?fast+1:0
+      if(slow>=10){adaptive=Math.max(.8,ratio*.8);slow=0}
+      if(fast>=100){adaptive=Math.min(sharp,adaptive+.2);fast=0}
+    }
     last=t
     dirty=false
   }
@@ -263,7 +273,9 @@ export async function run(design){
     })
     compareOptions(state,saved,design.measures,tools,save)
   }
+  let syncGuide
   function refresh(){
+    syncGuide?.()
     if(design.credit)status.textContent=design.credit(state)
     el('undo').disabled=!history.length
     el('redo').disabled=!future.length
@@ -318,6 +330,7 @@ export async function run(design){
     camera.position.copy(target).add(offset.setFromSpherical(s))
     studio.controls.update()
   }
+  syncGuide=design.guide?.({canvas,controls:studio.controls,showView,read:()=>state,change:update})
   el('save').onclick=()=>canvas.toBlob(b=>save('assembl.png',b))
   refresh()
 }

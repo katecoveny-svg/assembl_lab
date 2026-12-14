@@ -37,7 +37,9 @@ export function breeze(nodes,nearFade=false){
           float gust=.65+.35*sin(.47*windClock+origin.z*.33);
           float lever=smoothstep(.04,2.15,length(tip));
           float swing=${mat.userData.shoot?'(.28*uv.y*uv.y) * ':''}windPower*lever*gust*(.095*sin(phase)+.04*sin(phase*1.7+tip.z));
-          vec3 drift=vec3(swing,.24*swing*sin(3.*phase),.33*swing);
+          // Broad branches lag the gust, while small leaf tips twist quickly.
+          float flick=windPower*gust*lever*.009*sin(4.47*phase+11.1*tip.y+origin.x);
+          vec3 drift=vec3(swing,.24*swing*sin(3.*phase)+flick,.33*swing+.48*flick);
           transformed+=transpose(mat3(instanceMatrix))*drift/
             max(.04,dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz));
         #endif

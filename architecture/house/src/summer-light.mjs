@@ -167,6 +167,7 @@ export function weatheredDeck(s,{add,box,finish}){
   }
   const g=new T.BufferGeometry()
   for(const [key,values,size] of [['position',pos,3],['color',rgb,3],['normal',nor,3],['uv',uv,2]])g.setAttribute(key,new T.Float32BufferAttribute(values,size))
-  g.setIndex(idx);add(g,mat)
+  g.setIndex(idx);const boards=add(g,mat)
   box(0,-.083,d*.5,w,.069,d,finish('#282622'))
+  return boards
 }

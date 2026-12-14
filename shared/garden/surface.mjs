@@ -125,12 +125,23 @@ const basinGLSL=`
     bool wall=q.y>-.9999*depth&&abs(q.y+.28)>.0001;
     vec2 uv=wall?vec2(q.x+q.z,q.y):q.xz;
     // Advect the refracted sunlight across the floor and sidewalls.
-    vec2 p=(uv+vec2(.21,.32)*q.y)*3.28;
+    // Trace back to the water surface. One light field continues over the
+    // shelf, riser and floor. Darken the parts shadowed by the coping.
+    vec3 towards=-refract(-sunward,vec3(0.,1.,0.),.75019);
+    vec2 entry=q.xz-q.y*towards.xz/max(.01,towards.y);
+    vec2 rim=halfSize-abs(entry);
+    float edgeDistance=min(rim.x,rim.y);
+    if(shapeKind==1.)edgeDistance=(1.-length(entry/halfSize))*min(halfSize.x,halfSize.y);
+    if(shapeKind==2.)edgeDistance=min(edgeDistance,max(.3*halfSize.x-entry.x,-entry.y));
+    float light=smoothstep(-.04,.08,edgeDistance)*daylightFactor*(1.-.84*rain);
+    vec2 p=entry*3.28;
     p+=.16*sin(p.yx*3.15+time)+.11*sin(p*4.7+p.yx*4.-time);
     p+=.046*sin(p.yx*8.+1.5*time);
     float lace=focusBands(p)+.36*focusBands(p.yx*1.41+1.17);
     float band=sin(p.x*1.15+p.y*1.54+time)*cos(p.y*1.21-time*.7);
-    lace*=.78+.61*band;
+    lace*=(.51+.38*band)*light*(1.-smoothstep(.04,.29,length(fwidth(entry))));
+    // Fine grain within a tile. Fade it before it becomes subpixel.
+    float grain=fract(sin(dot(floor(uv*295.),vec2(41.,7.)))*277.9)-.5;
     vec2 clearance=halfSize-abs(q.xz);
     float edge=min(clearance.x,clearance.y);
     float bounce=wall?smoothstep(.0,.22,depth+q.y):smoothstep(0.,.25,edge);
@@ -143,10 +154,16 @@ const basinGLSL=`
     vec3 tile=lining*(wall?.9:1.)*(1.+variation*.14*detail);
     tile*=1.-line*.19*(1.-smoothstep(.006,.032,length(fwidth(uv))));
     if(wall&&q.y>-.086)tile*=vec3(.16,.62,.73);
-    tile*=shade*(.93+.044*band);
+    tile*=shade*(.55+.42*light+.04*band);
+    tile+=grain*.082*(1.-smoothstep(.001,.006,length(fwidth(uv))))*tile;
+    tile+=.088*exp(-abs(q.y+.09)*55.)*light;
+    if(shelf>0.&&shapeKind!=1.&&abs(q.y+.28)<.0001){
+      float lip=abs(shelf-halfSize.x-q.x);
+      tile+=vec3(.21,.24,.22)*(1.-smoothstep(.01,.034,lip));
+    }
     tile+=mix(.26,1.,sqrt(lining.g))*lace*vec3(.75,1.05,.92)*(wall?.39:1.04);
     vec3 through=exp(-t*vec3(2.8,.49,.33));
-    return mix(vec3(.001,.29,.39),tile,through);
+    return mix(vec3(.003,.254,.345)*(.54+.46*daylightFactor)*(1.-.39*rain),tile,through);
   }
 `
 export function poolSurface(geometry,state){
@@ -156,6 +173,9 @@ export function poolSurface(geometry,state){
   m.transparent=true
   m.depthWrite=false
   m.uniforms.time={value:0}
+  m.uniforms.rain={value:0}
+  m.uniforms.daylightFactor={value:1}
+  m.uniforms.sunward={value:new T.Vector3(-.88,.46,-.23).normalize()}
   m.uniforms.depth={value:depth}
   m.uniforms.lining={value:new T.Color(({Lagoon:0xa3fefb,Porcelain:0xf2f1db,Basalt:0x365361,Cobalt:0x407ad1})[state.lining]??0xa3fefb)}
   m.uniforms.pitch={value:state.lining==='Porcelain'?.3:.055}
@@ -164,7 +184,8 @@ export function poolSurface(geometry,state){
   m.uniforms.shelf={value:shelf}
   m.uniforms.shapeKind={value:['Rectangle','Oval','L'].indexOf(shape)}
   reflectionProgram(m,`
-    uniform float time,depth,pitch;
+    uniform float time,depth,pitch,rain,daylightFactor;
+    uniform vec3 sunward;
     uniform vec3 lining;
       vec2 offsetAt(vec2 cell){
         vec3 n=fract(vec3(cell.xyx)*vec3(.1031,.103,.0973));
@@ -192,12 +213,19 @@ export function poolSurface(geometry,state){
       p+=.025*sin(p.yx*5.7+time);
       vec2 waves=vec2(swell(p),swell(p.yx+2.5))+.23*vec2(swell(p*2.51),swell(p.yx*2.19));
       waves+=.13*sin(p.yx*6.34+time*1.2);
+      if(rain>.01){
+        vec2 cell=floor(p*3.);
+        vec2 v=fract(p*3.)-.5;
+        float age=fract(time*1.9+fract(sin(dot(cell,vec2(21.7,19.6)))*332.));
+        float d=length(v)-age*.48;
+        waves+=rain*v*sin(d*95.)*exp(-14.*abs(d))*(1.-age)*6.;
+      }
       vec3 eye=normalize(cameraPosition-world);
       float fresnel=.033+.94*pow(1.-clamp(eye.y+.064*waves.x,0.,1.),3.6);
       vec3 reflected=texture2D(tDiffuse,vUv.xy/vUv.w+waves*vec2(.011,.038)).rgb;
-      float spark=pow(max(0.,dot(reflect(-eye,normalize(vec3(waves.x*.19,1.,waves.y*.21))),normalize(vec3(-.88,.46,-.23)))),260.);
+      float spark=pow(max(0.,dot(reflect(-eye,normalize(vec3(waves.x*.19,1.,waves.y*.21))),sunward)),260.);
       vec3 tint=submerged(eye,waves);
-      vec4 base=vec4(mix(tint,reflected,fresnel)+1.06*spark,.983);
+      vec4 base=vec4(mix(tint,reflected,fresnel)+.65*spark*daylightFactor*(1.-rain),.983);
     `)
   return water
 }

@@ -30,7 +30,8 @@ function tile(name,paint,repeats=1){
 export function interior(s,{add,box,rod,finish,oak}){
   const rng=random(971)
   const flax=tile('linen',(x,y,r)=>190+30*cos(PI*x/2)*sin(PI*y/2)+24*cos(PI*(x+y)/4)+74*(r-.5),3)
-  const cloth=color=>new T.MeshStandardMaterial({color,map:flax,bumpMap:flax,bumpScale:.000095,roughness:.94})
+  const cloth=color=>new T.MeshPhysicalMaterial({color,map:flax,bumpMap:flax,bumpScale:.00019,
+    sheen:.39,sheenColor:new T.Color(color).lerp(new T.Color(0xfff5e6),.27),sheenRoughness:.81,roughness:.91})
   const fabric=cloth(s.fabric==='Ivory wool'?0xf5ede1:0x92aaa0)
   const bone=cloth(0xfffcf2),ink=cloth(0x33373a),olive=cloth(0x939476)
   // Coastal House lounge cushions: ochre, rust and oat on the ivory sofa, as on the homepage (Kate, 13 Dec 2026: the
@@ -177,7 +178,20 @@ export function interior(s,{add,box,rod,finish,oak}){
     const m=olive.clone()
     m.side=T.DoubleSide
     m.vertexColors=true
-    add(g,m)
+    // Fine twisted yarns follow the deformed front hem, in one batch.
+    const fringe=[],thread=new T.LineBasicMaterial({color:0xb7ad8e})
+    const edge=i=>new T.Vector3().fromBufferAttribute(p,i)
+    for(let i=0;i<74;i++)for(let j=0;j<3;j++){
+      const a=edge(i).lerp(edge(i+1),j/3)
+      const length=.025+.024*(.5+.5*sin(i*33+j*7))
+      for(let k=0;k<4;k++){
+        const b=a.clone().add(new T.Vector3(.002*cos(i*9+j+k*2),-length/4,.0025*sin(i+k)))
+        fringe.push(...a.toArray(),...b.toArray());a.copy(b)
+      }
+    }
+    const strands=new T.BufferGeometry()
+    strands.setAttribute('position',new T.Float32BufferAttribute(fringe,3))
+    add(g,m).parent.add(new T.LineSegments(strands,thread))
   }
   function lounge(x,z,b,tx,tz,r){
     rug(tx,tz,r)

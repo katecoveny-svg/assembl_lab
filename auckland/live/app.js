@@ -167,7 +167,7 @@ function pushVehicles() {
     const { r, st, mode } = vehicleInfo(v); counts[mode]++;
     if (S.mode !== 'all' && S.mode !== mode) continue;
     const p = X.toWorld(v.lat, v.lon);
-    out.push({ id: v.id, mode, x: p.x, z: p.z, heading: v.bearing == null ? null : v.bearing * Math.PI / 180, route: r?.short || (v.routeId ? v.routeId.split('-')[0] : ''), colour: statusColour(st) });
+    out.push({ id: v.id, mode, observed: freshMappedVehicle(v) ? v.ts : null, x: p.x, z: p.z, heading: v.bearing == null ? null : v.bearing * Math.PI / 180, route: r?.short || (v.routeId ? v.routeId.split('-')[0] : ''), colour: statusColour(st) });
   }
   for (const k of Object.keys(counts)) document.querySelector(`[data-count="${k}"]`).textContent = counts[k];
   S.counts = counts; S.world?.setVehicles(out);
@@ -502,7 +502,7 @@ function wireUi() {
     w.flyCinematic(dest, { fromHarbour: !!subject });
   };
   document.querySelectorAll('[data-view]').forEach((b) => b.onclick = () => {
-    const w = S.world, view = w?.views[b.dataset.view]; if (!view) return; stopHarbourTour(); w.unfollow(); w.setView(view);
+    const w = S.world, view = w?.views[b.dataset.view]; if (!view) return; stopHarbourTour(); w.unfollow(); w.flyCinematic(view);
   });
   const lightBtn = $('#light-mode');
   if (lightBtn) {

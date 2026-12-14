@@ -97,6 +97,7 @@ export function mountSummerFallback(time='Golden hour'){
     <label>Light<select data-key="light"><option value="Golden hour">Late afternoon</option><option>Dusk</option><option>Daylight</option></select></label>
     <label>Grill lid<select data-key="lid"><option>Open</option><option>Closed</option></select></label>
     <label>Louvres<select data-key="louvres"><option>Open</option><option selected>Half shade</option><option>Closed</option></select></label>
+    <a class="summer-back" href="/nz-planting-studio/garden-pool/?view=pool">Pool configurator</a>
     <a class="summer-back" href="?house=coastal">Back to Coastal House</a>
   </div>`
   viewport.append(section)

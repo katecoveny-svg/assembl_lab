@@ -67,6 +67,10 @@
      "url": "/architecture/house/?view=kitchen"
     },
     {
+     "label": "Kiwi Summer",
+     "url": "/architecture/house/?house=coastal&study=summer"
+    },
+    {
      "label": "LINZ site plan",
      "url": "/architecture/house/site"
     }
@@ -81,6 +85,8 @@
     "architecture",
     "LINZ",
     "house configurator",
+    "Kiwi Summer",
+    "terrace kitchen finishes rain pool louvres",
     "pavilion"
    ],
    "poster": "/catalogue/media/tent-studio.jpg",

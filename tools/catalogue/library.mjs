@@ -197,6 +197,11 @@ export function homePage(data) {
   </nav>
 </header>
 <main id="main">
+  <nav class="studios" aria-label="Open a studio">
+    <a href="/architecture/house/?house=coastal&amp;study=summer">Kiwi Summer ${arrow}</a>
+    <a href="/architecture/house/?house=coastal">Coastal House</a>
+    ${['garden','pool','house','plan-drop','roof-solar'].map(slug=>data.tools.find(t=>t.slug===slug)).filter(Boolean).map(t=>`<a href="${esc(t.url)}">${esc(t.title)}</a>`).join('')}
+  </nav>
   <section class="chapter" id="yacht" aria-labelledby="boat-title">
     <div class="view" id="boat-view">
       ${open.slug === 'yacht' ? `<picture><source media="(max-aspect-ratio: 4/5)" srcset="/lab/ui/yacht-portrait.webp">${picture(open, {eager:true,portrait:false})}</picture>` : picture(open, {eager:true})}
