@@ -10,6 +10,7 @@ export const stops=[
   ['Platform','What fits aft?',null,['cargo',['Clear',rib,ski]],['extension',[0,.4]]],
   ['Saloon','Inside at anchor','Compare the upholstery, cabinetry and stone together under the same light.',['palette',Object.keys(schemes)]],
   ['Upper lounge','Up on the flybridge','Look down the teak deck to the second helm. Compare the covered lounge with the open sky.',['skyOpen',[false,true]]],
+  ['Upper table','Drinks on deck','See how stone and woven cushions change in evening light.',['palette',Object.keys(schemes)],['light',['Afternoon','Sunset','Blue hour']]],
   ['Upper helm','Take the helm','Try the panoramic display. All readings are simulated.',['sounder',['Radar','Sonar','Energy','Engines']]],
   ['Lounge','Stay for sunset','Watch the cabin lights and table lamp change with the sky.',['light',['Afternoon','Sunset','Blue hour']]],
   ['Harbour','Your shortlist','Request a quote opens an email draft. Add your builder’s address to ask for pricing and a fit check.']
@@ -53,7 +54,7 @@ export function voyage(s,update,view){
     }
     card.replaceChildren()
     const info=node('div','')
-    node('small',end?'ASSEMBL   /   20.4 M':i?'ON BOARD   /   0'+i+' OF 08':'BAY OF ISLANDS   /   20.4 M',info)
+    node('small',end?'ASSEMBL   /   20.4 M':i?'ON BOARD   /   '+String(i).padStart(2,'0')+' OF '+String(stops.length-2).padStart(2,'0'):'BAY OF ISLANDS   /   20.4 M',info)
     const heading=node('h2',title,info)
     heading.tabIndex=-1
     node('p',copy??fit(s),info)

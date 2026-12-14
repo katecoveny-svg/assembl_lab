@@ -11,7 +11,7 @@ const parcel=siteView({angle:incomingSite.point?180:0,...incomingSite,onParcel:s
   history.replaceState(null,'',location.pathname+location.search+hash)
 }})
 import {specifyPanel,productLink,pendants,choose} from './products.mjs'
-import {guide} from './journey.mjs?v=bay1'
+import {guide} from './journey.mjs?v=deck4'
 import {run} from '../../../shared/design/studio.mjs'
 import {createHouse,views} from './scene.mjs?v=bay1'
 import {lidOptions,louvreOptions,summerFits} from './summer.mjs?v=bay1'

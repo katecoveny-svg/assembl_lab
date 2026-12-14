@@ -1,9 +1,9 @@
+import {furnish} from './upper-deck.mjs?v=4'
 import * as T from 'three'
 
 // Upper-deck datum 3.799 m. Keep the central passage aft open between settees.
 export function flybridge(s,{root,add,rod,line,soft,hull,teak,trim,bright,ink,carbon,glass,cloth,detail,instrument,warmLine}){
   const cushion=detail?.linen??cloth,stone=detail?.top??trim
-  const accent=new T.MeshStandardMaterial({color:s.fabric==='Marine'?0xc99468:0x234052,roughness:.84})
   const ring=(x,y,z,r,t,m)=>{const o=add(new T.TorusGeometry(r,t,8,40),m,x,y,z);o.rotation.x=Math.PI/2;return o}
   const post=(x,z,y,h,r,m)=>rod([x,y,z],[x,y+h,z],r,m)
   function grouped(fn,x,y,z,scale){
@@ -40,14 +40,6 @@ export function flybridge(s,{root,add,rod,line,soft,hull,teak,trim,bright,ink,ca
     soft(-4.667,4.32,1.05*d,.196,.388,.67,cushion,.094)
     line([[-4.885,4.593,z],[-4.896,4.624,d*1.32],[-4.896,4.624,d*.682],[-4.903,4.558,d*.593],[-4.903,3.799,d*.593]],.022,bright)
     post(-4.903,d*.593,3.788,.049,.062,bright)
-    const throwPad=soft(-4.351,4.409,1.015*d,.444,.419,.184,accent,.091)
-    throwPad.rotation.set(.25*d,.36*d,.17)
-    const welt=new T.Vector3()
-    const loop=Array.from({length:49},(_,i)=>{
-      const t=i*Math.PI/24,round=a=>Math.sign(a)*Math.abs(a)**.47
-      return welt.set(.222*round(Math.cos(t)),.21*round(Math.sin(t)),0).applyEuler(throwPad.rotation).add(throwPad.position).toArray()
-    })
-    line(loop,.004,trim)
     // Reuse the lower bridge's curved seats and electronic display textures.
     const c=.543*d
     post(-.903,c,3.8,.038,.202,bright)
@@ -72,6 +64,7 @@ export function flybridge(s,{root,add,rod,line,soft,hull,teak,trim,bright,ink,ca
     ring(x,4.386,-.402,.063,.005,bright)
     post(x,-.402,4.383,.003,.058,ink)
   }
+  furnish(s,{root,add,line,soft,trim,ring,post,bright})
   soft(.416,4.182,0,.782,.755,2.84,hull,.087)
   soft(.016,4.238,0,.063,.589,2.638,trim,.027)
   soft(-.068,4.506,0,.056,.017,2.368,warmLine)

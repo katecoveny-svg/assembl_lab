@@ -21,6 +21,7 @@ export function walkPose(s,aspect,elapsed){
   return {eye:[x,y,z],dir:[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)],fov,done:elapsed>=12.6}
 }
 
+import {proof} from '../../../shared/design/proof.mjs?v=4'
 export function guide({canvas,controls,showView,read,change}){
   let stop=()=>{},active=false
   const bar=document.createElement('div')
@@ -94,14 +95,14 @@ export function guide({canvas,controls,showView,read,change}){
     showView('Joinery')
   })
   function sync(){
-    light.hidden=!summer()
+    light.hidden=false
     light.textContent=read().time==='Golden hour'?'See dusk':read().time==='Dusk'?'See daylight':'See golden hour'
     lid.hidden=timber.hidden=bench.hidden=!summer()||read().deck<2.7
     lid.textContent=read().grillLid==='Open'?'Close grill':'Open grill'
     timber.textContent='Timber · '+read().outdoorTimber
     bench.textContent='Stone · '+read().stone
 
-    bar.hidden=!summer()&&read().type!=='Waiheke Tent House'
+    start.hidden=!summer()&&read().type!=='Waiheke Tent House'
     if(!active)cancel()
     weather.hidden=!summer()
     weather.textContent=read().weather==='Clear'?'Start shower':read().weather==='Shower'?'Stop rain':'Dry deck'
@@ -109,6 +110,12 @@ export function guide({canvas,controls,showView,read,change}){
     shade.hidden=!summer()||read().deck<2.7
     shade.textContent=read().louvres==='Open'?'Close roof':read().louvres==='Closed'?'Half shade':'Open roof'
   }
+  proof({bar,canvas,studio:'House studio',beforePin:cancel,describe:()=>{
+    const s=read()
+    const view=document.querySelector('#views [aria-pressed=true]')?.textContent
+    return [s.type,view,s.time,...(summer()?[s.weather,s.louvres,s.outdoorTimber,s.stone,s.grillLid]:[s.cladding,s.roof])].filter(Boolean).join(' · ')
+  }})
+  bar.insertBefore(bar.lastElementChild,start.nextSibling)
   document.querySelector('#views').before(bar)
   for(const e of ['pointerdown','wheel','keydown'])canvas.addEventListener(e,cancel)
   document.querySelector('#views').addEventListener('click',cancel,true)

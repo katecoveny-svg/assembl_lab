@@ -1,4 +1,4 @@
-import {flybridge} from './flybridge.mjs'
+import {flybridge} from './flybridge.mjs?v=4'
 import {outfit,coatings,hardware,overhead} from './deck.mjs'
 import {fitOut} from './fittings.mjs'
 import {veneer,cabinContact} from './finishes.mjs'
@@ -14,17 +14,19 @@ export const views=['Exterior','Bow','Stern','Above','Saloon','Helm','Harbour','
 const colours={'Kauri bronze':0x967255,'Deep jade':0x095351,'Pacific pearl':0xd7e3e5,Titanium:0x78868d,Midnight:0x132434,Champagne:0xf6c587,Porcelain:0xf8f6ef,'Harbour blue':0x1c415b,Graphite:0x394451,'Sea mist':0x90b7b3,Ink:0x142336,Silver:0xbec6cc,Copper:0xad6233}
 const vec=p=>new T.Vector3(...p)
 
-function sea(camera,root,wind,light){
+function sea(camera,root,wind,light,L,B){
   const size=camera.aspect<1?512:1024
   const sea=new Reflector(new T.PlaneGeometry(1350,1350),{textureWidth:size,textureHeight:size,multisample:0,clipBias:.002})
   sea.rotation.x=-Math.PI/2
   const m=sea.material
+  m.uniforms.keel={value:new T.Vector2(L*.48,B*.439)}
   m.uniforms.clock={value:0}
   m.uniforms.wind={value:{Calm:.32,Breeze:1,Chop:1.65}[wind]}
   m.uniforms.light={value:light==='Blue hour'?.16:light==='Sunset'?.62:1}
   reflectionProgram(m,`
     uniform float light;
     uniform float clock,wind;
+    uniform vec2 keel;
     vec2 waterSlope(vec2 p){
       vec2 s=vec2(0.);
       float phase=clock*.83;
@@ -61,9 +63,14 @@ function sea(camera,root,wind,light){
     vec3 sunRay=normalize(vec3(-.38,mix(.16,.43,smoothstep(.63,1.,light)),-.82));
     float glint=pow(max(0.,dot(R,sunRay)),390.)*smoothstep(.18,.6,light);
     vec3 sparkle=mix(vec3(1.6,.86,.38),vec3(1.,1.,.94),smoothstep(.65,1.,light));
-    float adjacent=1.-smoothstep(0.,1.36,length(max(abs(world.xz)-vec2(8.2,2.1),0.)));
+    float along=clamp(.5+.5*world.x/keel.x,0.,1.);
+    float beam=keel.y*(.84+.16*smoothstep(.0,.3,along))*(1.-pow(along,4.2));
+    float sideDistance=length(max(abs(world.xz)-vec2(keel.x,beam),0.));
+    float adjacent=exp(-sideDistance*1.85);
     vec3 ocean=mix(colour*light*(1.-.64*adjacent),reflectCol,f)+sparkle*glint*light*1.67+vec3(.47,.59,.65)*caps*light*.11;
     ocean+=vec3(.0,.3,.34)*adjacent*(1.-light)*pow(.5+.5*cos(world.x*3.7+waves.x*6.),4.);
+    float caustic=sin(6.8*bands.x-1.8*clock+4.9*waves.x)+cos(9.1*bands.y+clock+waves.y*7.8);
+    ocean+=vec3(.015,.26,.31)*(1.-light)*adjacent*exp(-abs(caustic)*4.8);
     float aerial=smoothstep(.52,.94,eye.y);
     float shoal=.54+.24*sin(bands.x*.54+sin(bands.y*.48))+.22*cos(bands.y*.75+sin(bands.x*.22));
     float ripple=clamp(dot(waves,vec2(.78,.61))+.16,0.,.55);
@@ -531,7 +538,7 @@ export function createYacht(interior){
     if(s.location==='Waitematā')waitemataHarbour(add,night,warm)
     else bayOfIslands(add,night,warm)
     fitOut(detail?{...s,audio:'Standard'}:s,{add,soft,line,rod,chrome,ink,white,carbon,teak,stripe,stern,B,L,station})
-    const waves=sea(camera,root,s.sea,s.light)
+    const waves=sea(camera,root,s.sea,s.light,L,B)
     const animate=(time,dirty)=>{
       waves(time,dirty)
       detail?.animate(time)
@@ -554,6 +561,7 @@ export function createYacht(interior){
         case 'Bow':return [[L*.65,3.45,1.15],[1,2.26,0],phone?69:50]
         case 'Stern':return [[stern-7.75*zoom,4.26*zoom,4.2],[stern+3,2,0],49]
         case 'Upper lounge':return [[-5.29,5.164,.32],[-2.708,4.491,-.112],phone?82:61]
+        case 'Upper table':return [[-4.177,4.969,.56],[-3.334,4.506,-.466],phone?71:42]
         case 'Upper helm':return [[-1.047,5.235,.215],[.191,4.788,.31],phone?79:63]
         case 'Above':return overhead(s,aspect)
         case 'Rails':return [[.405*L,3.13,B*.77],[.268*L,1.91,B*.348],phone?68:48]

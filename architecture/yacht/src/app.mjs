@@ -1,4 +1,4 @@
-import {readChoices,voyage} from './voyage.mjs'
+import {readChoices,voyage} from './voyage.mjs?v=4'
 import {coatings,hardware} from './deck.mjs'
 let journey,upper=false
 import {sizes,changeSize,custom,sizeField} from './sizing.mjs'
@@ -8,7 +8,7 @@ import {schemes,tops,moods,presentation} from './palettes.mjs'
 import {cabin} from './cabin.mjs'
 import {equipment,craft} from './equipment.mjs'
 import {run} from '../../../shared/design/studio.mjs'
-import {createYacht,views} from './scene.mjs'
+import {createYacht,views} from './scene.mjs?v=4'
 import {initial,measures,locations} from './model.mjs'
 
 const locationPicker=document.getElementById('location')
@@ -72,6 +72,7 @@ function panel(tab,s,{field,action,note,update,view}){
     })
     if(s.style==='Flybridge'){
       action('Upper lounge',()=>{if(s.cut)update({cut:false});view('Upper lounge')})
+      action('Upper table',()=>{if(s.cut)update({cut:false});view('Upper table')})
       action('Upper helm',()=>{if(s.cut)update({cut:false});view('Upper helm')})
       action(s.skyOpen?'Fit hardtop':'Remove hardtop',()=>{update({cut:false,skyOpen:!s.skyOpen});view('Above')})
     }
@@ -135,7 +136,7 @@ if(tour){
 }
 const choice=query.get('boat')
 const study=query.get('bow')==='both'
-const options=[...views,'Upper lounge','Upper helm','Rails','Lounge','Joinery','Skipper','Fit plan','Davit']
+const options=[...views,'Upper lounge','Upper table','Upper helm','Rails','Lounge','Joinery','Skipper','Fit plan','Davit']
 const requested=new URLSearchParams(location.search).get('view')?.toLowerCase()
 const first=tour?'Above':options.find(name=>name.toLowerCase()===requested)??(study?'Fit plan':null)
 const order=first?[first,...options.filter(v=>v!==first)]:options
@@ -151,7 +152,37 @@ function opening(){
     ...(query.get('demo')==='radar'?{sounder:'Radar',drive:'Panoramic'}:{}),
     loads:study?'Both':query.get('bow')==='tender'||first==='Davit'||first==='Fit plan'?'Tender':'Off',hook:first==='Davit'?'Run':'Parked'}
 }
-await run({initial:opening,draw,panel,views:order,measures,cta:'Edit yacht',tabs:['Yacht','Equipment','Interior','Dimensions','Bow fit','Costs']})
+import {proof} from '../../../shared/design/proof.mjs?v=4'
+function deckGuide({canvas,read,change,showView}){
+  const action=proof({canvas,studio:'Yacht studio',describe:()=>{
+    const s=read()
+    return [currentView,s.light,s.hull,s.fabric,s.trim,s.top,s.style==='Flybridge'?(s.skyOpen?'Open sky':'Hardtop'):s.style].join(' · ')
+  }})
+  function fly(label){
+    if(!upper)change({style:'Flybridge',cut:false})
+    showView(label)
+  }
+  action('Flybridge',()=>fly('Upper lounge'))
+  action('Drinks on deck',()=>fly('Upper table'))
+  const times=['Afternoon','Sunset','Blue hour']
+  const nextTime=()=>times[(times.indexOf(read().light)+1)%times.length]
+  const light=action('',()=>change({light:nextTime()}))
+  const looks=Object.keys(schemes)
+  const nextLook=()=>looks[(looks.findIndex(n=>schemes[n].fabric===read().fabric)+1)%looks.length]
+  const look=action('',()=>{
+    change({...schemes[nextLook()]})
+    if(!['Upper table','Upper lounge','Upper helm','Saloon','Lounge','Joinery','Skipper'].includes(currentView))showView('Saloon')
+  })
+  const roof=action('',()=>change({skyOpen:!read().skyOpen}))
+  return ()=>{
+    if(currentView?.startsWith('Upper ')&&!upper)showView('Exterior')
+    light.textContent='See '+nextTime().toLowerCase()
+    look.textContent='Try '+nextLook()
+    roof.hidden=!upper
+    roof.textContent=read().skyOpen?'Fit hardtop':'Open sky'
+  }
+}
+await run({guide:tour?undefined:deckGuide,initial:opening,draw,panel,views:order,measures,cta:'Edit yacht',tabs:['Yacht','Equipment','Interior','Dimensions','Bow fit','Costs']})
 
 const toggle=document.getElementById('toggle')
 const tools=document.getElementById('panel')
@@ -186,7 +217,7 @@ else if(!toggle.disabled){
   })
   toggle.addEventListener('click',()=>{tools.scrollTop=0})
   document.addEventListener('keydown',event=>{
-    if(compact.matches&&event.key==='Escape'&&main.classList.contains('open')){
+    if(!event.defaultPrevented&&compact.matches&&event.key==='Escape'&&main.classList.contains('open')){
       toggle.click()
       toggle.focus({preventScroll:true})
     }
