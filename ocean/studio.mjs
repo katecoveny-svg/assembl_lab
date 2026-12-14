@@ -1,5 +1,5 @@
 import {chapters,frame,duration,clamp} from './voyage.mjs'
-import {renderer} from './renderer.mjs'
+import {renderer} from './renderer.mjs?v=2'
 import {build} from './coast.mjs'
 
 const $=id=>document.getElementById(id),canvas=$('c')

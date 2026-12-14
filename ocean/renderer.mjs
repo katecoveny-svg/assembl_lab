@@ -1,10 +1,18 @@
-import {glVertex,glFragment,wgsl} from './light.mjs'
+import {glVertex,glFragment,wgsl} from './light.mjs?v=2'
 
 async function gpu(canvas,g,onLost){
   const adapter=await navigator.gpu?.requestAdapter()
   if(!adapter)throw Error('No WebGPU adapter')
   const device=await adapter.requestDevice()
   const module=device.createShaderModule({code:wgsl})
+  if(module.getCompilationInfo){
+    const info=await module.getCompilationInfo()
+    const errors=info.messages.filter(m=>m.type==='error')
+    if(errors.length){
+      device.destroy()
+      throw Error(errors.map(m=>m.lineNum+' '+m.message).join(' | '))
+    }
+  }
   const format=navigator.gpu.getPreferredCanvasFormat()
   const layout=device.createBindGroupLayout({entries:[{binding:0,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type:'uniform'}}]})
   const pipelineLayout=device.createPipelineLayout({bindGroupLayouts:[layout]})

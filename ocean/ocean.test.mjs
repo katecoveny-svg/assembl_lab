@@ -31,3 +31,15 @@ test('Two entry points share a nine-vector uniform block and the same animation'
   assert.doesNotMatch(wgsl,/\b(?:vec[234]|float|uniform vec)\b/)
   for(const source of [wgsl,glVertex,glFragment])assert.ok(source.includes('phase7'))
 })
+test('Generated shader helpers never write to their read-only WGSL inputs',()=>{
+  const helpers=wgsl.split('@vertex')[0].split('fn ').slice(1)
+  assert.ok(helpers.length>=8)
+  for(const src of helpers){
+    const params=src.slice(src.indexOf('(')+1,src.indexOf(')')).split(',')
+    for(const param of params){
+      const id=param.trim().split(':')[0]
+      const assigns=new RegExp('\\b'+id+'(?:\\.[xyzw]+)?\\s*=(?!=)')
+      assert.doesNotMatch(src.slice(src.indexOf('{')),assigns)
+    }
+  }
+})

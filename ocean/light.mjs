@@ -16,8 +16,8 @@ float noise2(vec2 p){
 }
 float folds(vec2 p){
  float n=noise2(p);
- p=vec2(1.8*p.x-1.1*p.y,1.1*p.x+1.8*p.y);
- return 0.51*n+0.265*noise2(p)+0.14*noise2(p*2.03)+0.085*noise2(p*4.2);
+ vec2 rot=vec2(1.8*p.x-1.1*p.y,1.1*p.x+1.8*p.y);
+ return 0.51*n+0.265*noise2(rot)+0.14*noise2(rot*2.03)+0.085*noise2(rot*4.2);
 }
 vec3 sea(vec2 p,float t){
  vec3 o=vec3(0.0);
@@ -174,8 +174,8 @@ float caustic(vec3 p){
  float b=abs(sin(flow.x+1.71*flow.y+0.71*t)+cos(flow.x*1.42-0.6*t));
  return exp(-a*10.0)+0.56*exp(-b*9.0);
 }
-vec3 outputColour(vec3 c){
- c=max(c,vec3(0.0));
+vec3 outputColour(vec3 radiance){
+ vec3 c=max(radiance,vec3(0.0));
  return clamp(c*(1.32*c+vec3(0.19))/(c*(1.21*c+vec3(0.38))+vec3(0.076)),vec3(0.0),vec3(1.0));
 }
 `
