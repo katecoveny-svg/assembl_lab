@@ -89,6 +89,7 @@
   };
   function fallbackBoat() {
     failedBoat = true;
+    boat.toggleAttribute('data-preview-only',true);
     canvas?.remove();
     lights.hidden = true;
     sync();

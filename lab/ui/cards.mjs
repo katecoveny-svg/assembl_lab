@@ -4,6 +4,24 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const phone = matchMedia('(max-width:760px), (pointer:coarse)')
 const motion = document.querySelector('.motion')
 const ocean = document.querySelector('[data-preview="ocean"] video')
+const summer = document.querySelector('[data-preview="summer"] video')
+const boat = document.querySelector('#boat-view')
+const yacht = document.querySelector('#boat-view video')
+
+// Only load the rendered alternatives if the real-time scenes fail.
+// Preserve direct studio links even if autoplay is disallowed.
+function playback(video,active){
+  if(!video)return
+  if(!active){
+    if(!video.paused)video.pause()
+    return
+  }
+  if(!video.hasAttribute('src'))video.src=video.dataset.src
+  if(video.paused){
+    video.muted=true
+    video.play()?.catch(()=>{})
+  }
+}
 const modules = {
   summer:'house-cards',house:'house-cards','interior-lighting':'house-cards',
   garden:'garden-cards',pool:'garden-cards','auckland-live':'site-cards',
@@ -94,16 +112,18 @@ function sync(){
   clearTimeout(boot)
   clearTimeout(rotate)
   const move=!quiet()
+  const hero=boat.getBoundingClientRect()
+  playback(yacht,move && boat.hasAttribute('data-preview-only') &&
+    Math.min(innerHeight,hero.bottom)-Math.max(0,hero.top)>40)
   const visible=[]
   for(const card of cards){
     const r=card.node.getBoundingClientRect()
     const h=Math.min(innerHeight,r.bottom)-Math.max(0,r.top)
     card.area=move && r.width>0 && h>Math.min(46,r.height*.25)?h/r.height:0
     if(card.kind==='ocean'){
-      if(card.area){
-        if(!ocean.hasAttribute('src'))ocean.src=ocean.dataset.src
-        if(ocean.paused)ocean.play()?.catch(()=>{})
-      }else ocean.pause()
+      playback(ocean,card.area)
+    }else if(card.kind==='summer'&&card.failed){
+      playback(summer,card.area)
     }else if(card.area&&!card.failed)visible.push(card)
   }
   const priority=c=>c===focus?4:c===hover?3:c.kind==='summer'?2:0
@@ -137,8 +157,11 @@ for(const card of cards){
   link.addEventListener('focus',()=>{focus=card;schedule()})
   link.addEventListener('blur',()=>{if(focus===card){focus=null;schedule()}})
 }
-ocean.addEventListener('playing',()=>ocean.classList.add('visible'))
-ocean.addEventListener('error',()=>ocean.classList.remove('visible'))
+for(const video of [ocean,summer,yacht]){
+  video?.addEventListener('playing',()=>video.classList.add('visible'))
+  video?.addEventListener('error',()=>video.classList.remove('visible'))
+}
+new MutationObserver(sync).observe(boat,{attributes:true,attributeFilter:['data-preview-only']})
 new MutationObserver(sync).observe(motion,{attributes:true,attributeFilter:['data-paused']})
 document.querySelector('.choose').addEventListener('click',schedule)
 reduced.addEventListener('change',sync)

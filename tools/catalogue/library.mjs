@@ -174,9 +174,9 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
   <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
-  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=deck7">
-  <script src="/lab/ui/home.js?v=deck7" defer></script>
-  <script type="module" src="/lab/ui/cards.mjs?v=labcards2"></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
+  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=deck8">
+  <script src="/lab/ui/home.js?v=deck8" defer></script>
+  <script type="module" src="/lab/ui/cards.mjs?v=labcards3"></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
 </head>`;
 
 export function homePage(data) {
@@ -206,7 +206,7 @@ export function homePage(data) {
       <h3>${esc(t.title)} ${arrow}</h3><p>${esc(line)}</p></a>`;
   }).join('\n');
   const credits = '<p>Yacht studio uses terrain adapted from <a href="https://github.com/katecoveny-svg/assembl_lab/blob/ca28e9198344269d9d9f5ccd9cf504160b21fba1/architecture/yacht/BAY.md">Northland LiDAR 2018–20</a> via Toitū Te Whenua LINZ, © Northland Regional Council, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Water and light are simulated.</p><p>Building outlines from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> via OpenFreeMap and OpenMapTiles (ODbL). Roof elevations use the LINZ survey where available, with mapped or estimated heights elsewhere. Terrain beyond the survey uses LINZ 8 m DEM via AWS Terrain Tiles, © Regional Software Holdings Ltd (CC BY 4.0). Façades, foliage, landmarks, reflections and the ferry crossing are simulated.</p>';
-  return `${head({ home: true, title: 'assembl lab | Working 3D tools you can open in your browser', desc: data.description, canonical: 'https://lab.assembl.co.nz/', preload: [open] })}
+  return `${head({ home: true, title: 'assembl lab | Working 3D tools you can open in your browser', desc: data.description, canonical: 'https://lab.assembl.co.nz/', preload: open.slug === 'yacht' ? [{poster:'/lab/ui/anchorage.webp'}] : [open] })}
 <body class="lib lib-home">
   <a class="lib-skip" href="/catalogue/">Skip to all tools</a>
 <header class="lib-nav">
@@ -237,7 +237,8 @@ export function homePage(data) {
         <a data-camera="Upper table" href="/architecture/yacht/?view=upper%20table&amp;palette=soundings&amp;time=sunset">Flybridge</a>
       </nav>
       <a class="step-in" href="${esc(open.url)}" aria-label="Open Yacht studio">Step aboard ${arrow}</a>
-      ${open.slug === 'yacht' ? `<picture><source media="(max-aspect-ratio: 4/5)" srcset="/lab/ui/yacht-portrait.webp">${picture(open, {eager:true,portrait:false})}</picture>` : picture(open, {eager:true})}
+      ${open.slug === 'yacht' ? `<picture><img src="/lab/ui/anchorage.webp" width="832" height="624" fetchpriority="high" alt="Sport cruiser in the Bay of Islands"></picture>
+      <video data-src="/lab/ui/anchorage.mp4" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"></video>` : picture(open, {eager:true})}
     </div>
     <div class="deck">
       <div>
@@ -252,12 +253,13 @@ export function homePage(data) {
   </section>
   <div class="highlights">
     <a class="feature" data-preview="ocean" href="${ocean.url}">
-      <img src="${ocean.poster}?v=3" width="1088" height="612" alt="">
+      <img src="/lab/ui/reef.webp" width="736" height="414" alt="">
       <video data-src="/lab/ui/reef.mp4" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"></video>
       <div><small>Hauraki Gulf · Interactive reef</small><strong>Ocean Studio ${arrow}</strong><span>Follow a fish · Identify three NZ species</span></div>
     </a>
     <a class="feature" data-preview="summer" href="${esc(summer)}">
-      <img src="/lab/ui/terrace.svg" width="896" height="560" alt="">
+      <img src="/lab/ui/terrace.webp" width="640" height="480" alt="">
+      <video data-src="/lab/ui/terrace.mp4" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"></video>
       <div><small>Coastal House · Showroom</small><strong>Kiwi Summer ${arrow}</strong><span>Walk from kitchen to pool</span></div>
     </a>
   </div>
