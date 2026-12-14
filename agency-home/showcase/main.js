@@ -7,7 +7,7 @@ import { followScroll, cameraTiming, BEATS, FADE, OUT_KEYS, tod, expMul, houseS,
 import { createToolMoments } from './world/tool-embed.js?v=20261214r54';   // [tools] Astra's live studios at their chapters
 
 import { opening } from './world/first-light.js?v=20261214r59';
-import { contact } from './world/brief.js?v=20261214r59';
+import { contact } from './world/brief.js?v=20261214r60';
 const V = '20261214r58';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
@@ -210,7 +210,7 @@ function updateDOM(p) {
   }
   updateChapters(p);
   labels.tank.classList.toggle('on', p > 0.75 && p < 0.795);
-  labels.sky.classList.toggle('on', p > 0.86);
+  labels.sky.classList.toggle('on', p > 0.86 && p < 0.95);
   labels.live.classList.toggle('on', document.documentElement.classList.contains('live') && p > 0.075 && p < 0.955);
   progress.style.transform = `scaleX(${p.toFixed(4)})`;
   TOOLS.update(p);   // [tools]

@@ -1,14 +1,30 @@
 // An enquiry is always a local draft. Only the explicit email link hands it
 // to a mail client. A shared room carries codes and dimensions, never notes.
-import {coastal,selection,describe,brief,basePath} from '/showrooms/shared/coastal.mjs'
+import {coastal,selection,describe,fitText,fit,sizeText,basePath} from '/showrooms/shared/coastal.mjs'
 import {copyLink} from '/showrooms/shared/decision.mjs'
 import {interest} from '/showrooms/shared/journeys.mjs'
 
 const $=id=>document.getElementById(id)
+const servicesByName={
+  '3D showroom':'an interactive 3D showroom',
+  'Product configurator':'a product configurator',
+  'AI workflow':'an AI workflow',
+  'Campaign':'a campaign'
+}
+const joinServices=values=>typeof Intl.ListFormat==='function'?
+  new Intl.ListFormat('en-NZ',{style:'long',type:'conjunction'}).format(values):values.join(' and ')
+// The Lab's supplier worksheet asks about stock, samples and delivery.
+// This is a separate business-to-business brief about building a showroom.
+function exampleRoom(s,url){
+  return ['Coastal House · illustrative furniture',describe(s),
+    ...selection(s).map(p=>p.qty+' × '+p.name+' · '+p.id+' / '+p.finish+' ('+p.option+') · '+p.size),
+    ...(s.mode||s.progress?['Example delivery check · '+fitText(s)]:[]),
+    'Reopen the example',url].join('\n')
+}
 export function contact(go){
   const form=$('ask'),chips=[...form.querySelectorAll('.chip-btn')]
   const context=$('context'),box=$('buyer'),draft=$('draft'),body=$('copy-body')
-  let example=null
+  let example=null,subject='assembl',previous=''
   for(const chip of chips)chip.addEventListener('click',()=>chip.setAttribute('aria-pressed',String(chip.getAttribute('aria-pressed')!=='true')))
   function route(){
     const params=new URLSearchParams(location.hash.slice(1))
@@ -34,7 +50,7 @@ export function contact(go){
       example=visit.description
     }else if(state){
       const url='https://lab.assembl.co.nz'+basePath+'#decision='+coastal.pack(state)
-      example=brief(state,url)
+      example=exampleRoom(state,url)
       const a=document.createElement('a')
       a.textContent='Coastal House ↗';a.href=url
       const description=document.createElement('span')
@@ -43,6 +59,13 @@ export function contact(go){
       for(const item of selection(state)){
         const li=document.createElement('li')
         li.textContent=item.qty+' × '+item.name+' · '+item.finish+' · '+item.option
+        list.append(li)
+      }
+      if(state.mode||state.progress){
+        const {across,above,pivot}=fit(state)
+        const margin=Math.min(across,above,pivot)
+        const where=margin===across?'door width':margin===above?'door height':'turn'
+        const li=document.createElement('li');li.textContent='Delivery · '+sizeText(margin)+' at the '+where
         list.append(li)
       }
       context.append(a,description,list)
@@ -56,12 +79,20 @@ export function contact(go){
     event.preventDefault()
     const services=chips.filter(c=>c.getAttribute('aria-pressed')==='true').map(c=>c.textContent.trim())
     const goal=$('ask-text').value.trim()
-    const intro=services.length?'I’m interested in '+services.join(', ')+'.':'I’d like to discuss a project with assembl.'
+    const intro=services.length?'I’d like to discuss '+joinServices(services.map(s=>servicesByName[s]||s))+' for my business.':'I’d like to discuss a project with assembl.'
     const content=[intro,goal,example?'Example for discussion\n'+example:''].filter(Boolean).join('\n\n')
-    body.value=content
-    $('mail-link').href='mailto:assembl@assembl.co.nz?subject='+encodeURIComponent('Project enquiry · '+(services[0]||'assembl'))+'&body='+encodeURIComponent(content)
+    if(content!==previous){body.value=content;previous=content}
+    subject=services[0]||'assembl'
+    syncEmail()
     $('draft-status').textContent='Nothing has been sent.'
     draft.showModal()
+  })
+  function syncEmail(){
+    $('mail-link').href='mailto:assembl@assembl.co.nz?subject='+encodeURIComponent('Project enquiry · '+subject)+'&body='+encodeURIComponent(body.value)
+  }
+  body.addEventListener('input',()=>{
+    syncEmail()
+    $('draft-status').textContent='Draft edited. Nothing has been sent.'
   })
   $('copy-draft').addEventListener('click',async()=>{
     const ok=await copyLink(body.value,body)

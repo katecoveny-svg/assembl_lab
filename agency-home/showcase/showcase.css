@@ -343,6 +343,27 @@ html:not(.js) .tm-acts { opacity: 1; pointer-events: auto; } html:not(.js) .tm-t
 .ask h2{font-size:clamp(38px,5.6vw,78px);letter-spacing:-.06em}
 .ask>p{max-width:32em;margin:0 auto 20px;font-size:clamp(15px,1.35vw,19px);line-height:1.36;text-wrap:balance}
 .ask .field{max-width:530px}
+.ask .field textarea{display:block;width:100%;padding:12px 16px;resize:vertical;color:var(--chalk);border-radius:14px;border:1px solid #f5f1f269;background:#170e1dc9;font:400 16px/1.36 var(--sans)}
+.ask .field textarea:focus-visible{outline:2px solid #e3c9ce;outline-offset:3px}
+.ask .field textarea::placeholder{color:#f5f1f2c2}
+.ask #context{max-height:min(24dvh,184px);overflow:auto;overscroll-behavior:contain}
+.ask #context li+li{margin-top:4px}
+@media(max-width:480px){
+  .ask #context{padding:10px 12px;margin-bottom:12px}
+  .ask #context a{min-height:0;font-size:16px}
+  .ask #context span{display:block}
+  .ask #context ul,.ask #context span{font-size:13.5px}
+  .ask .field{margin-bottom:12px}
+}
+@media(max-width:360px),(max-height:735px){
+  .js .ask h2{font-size:clamp(28px,9vw,38px);margin-bottom:8px}
+  .js .ask>p{font-size:14px;margin-bottom:10px}
+  .js .ask .fine{font-size:12px}
+  .js .ask .chips{margin-bottom:10px}
+  .js .ask .field textarea{padding:8px 12px}
+  .ask #context span{display:none}
+}
+.draft #copy-body{height:min(42dvh,335px)}
 .ask .field input,.ask .chip-btn{font-size:16px;font-weight:400;min-height:46px}
 .ask .chips{gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .ask .btn-big{min-height:51px;font-size:16px;font-weight:500}

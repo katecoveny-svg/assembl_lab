@@ -11,10 +11,10 @@
   <link rel="canonical" href="https://www.assembl.co.nz/" />
   <!-- Astra's lab modules (shared/garden, the Garden & pool studio, architecture/house) import bare 'three': the homepage's own copy. Must come before any module script or modulepreload. -->
   <script type="importmap">{"imports":{"three":"/pavilion/vendor/three.webgpu.min.js","three/addons/utils/BufferGeometryUtils.js":"/pavilion/vendor/BufferGeometryUtils.js","three/addons/geometries/RoundedBoxGeometry.js":"/pavilion/vendor/RoundedBoxGeometry.js","three/addons/lights/RectAreaLightUniformsLib.js":"/showcase/world/stub-rectarea.js"}}</script>
-  <link rel="modulepreload" href="/showcase/main.js?v=20261214r59" />
+  <link rel="modulepreload" href="/showcase/main.js?v=20261214r60" />
   <link rel="preload" as="font" href="/pavilion/assets/instrument.woff" type="font/woff" crossorigin />
   <link rel="preconnect" href="https://lab.assembl.co.nz" />
-  <link rel="stylesheet" href="/showcase/showcase.css?v=20261214r59" />
+  <link rel="stylesheet" href="/showcase/showcase.css?v=20261214r60" />
   <script>
     document.documentElement.classList.add('js');
     // A failed module download should leave a readable, scrolling document.
@@ -112,7 +112,7 @@
 
     <form class="ask" id="ask" data-beat="ask" data-rail="Enquire" method="dialog" aria-labelledby="ask-h">
       <h2 id="ask-h">What would you like <span>buyers to try?</span></h2>
-      <p>Tell us what you sell and what customers need to decide. Choose the parts you want us to build.</p>
+      <p>Tell us what you sell and what customers need to decide.</p>
       <div id="context" hidden></div>
       <div class="chips" role="group" aria-label="Project interests">
         <button type="button" class="chip-btn" aria-pressed="false">3D showroom</button>
@@ -120,7 +120,7 @@
         <button type="button" class="chip-btn" aria-pressed="false">AI workflow</button>
         <button type="button" class="chip-btn" aria-pressed="false">Campaign</button>
       </div>
-      <label class="field"><span class="sr">Your business and the decision you want to help with</span><input id="ask-text" type="text" maxlength="480" autocomplete="off" placeholder="We make outdoor furniture and want to show…" /></label>
+      <label class="field"><span class="sr">Your business and the decision you want to help with</span><textarea id="ask-text" rows="2" maxlength="480" autocomplete="off" placeholder="We sell sofas. Can we show fabric choices in a customer’s own room?"></textarea></label>
       <button class="btn btn-big" type="submit" disabled>Review enquiry →</button>
       <p class="fine" id="draft-note" hidden>You’ll see the draft before you open your email app.</p>
       <p id="direct-contact"><a class="btn" href="mailto:assembl@assembl.co.nz">Email assembl ↗</a></p>
@@ -151,7 +151,7 @@
   <dialog class="buyer draft" id="draft" aria-labelledby="draft-title">
     <div class="dialog-head"><h2 id="draft-title">Your project brief</h2><button class="close" aria-label="Edit project details">×</button></div>
     <p id="draft-status" role="status">Nothing has been sent.</p>
-    <textarea id="copy-body" readonly aria-label="Project brief" rows="9"></textarea>
+    <textarea id="copy-body" aria-label="Edit your project brief" rows="10" autocomplete="off"></textarea>
     <div class="more"><button class="btn" id="copy-draft">Copy draft</button><a id="mail-link" href="mailto:assembl@assembl.co.nz">Open email app ↗</a></div>
   </dialog>
 
@@ -168,9 +168,10 @@
   <div class="track" id="track"></div>
   <footer class="foot mono">
     <span>© 2026 assembl · Tāmaki Makaurau, Aotearoa</span>
+    <span>Stars · HYG v4.4 and Gaia DR3, CC BY-SA</span>
     <span><a href="/work/">What we do</a><a href="/privacy/">Privacy</a></span>
   </footer>
 
-  <script type="module" src="/showcase/main.js?v=20261214r59"></script>
+  <script type="module" src="/showcase/main.js?v=20261214r60"></script>
 </body>
 </html>
