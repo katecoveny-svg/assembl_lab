@@ -117,7 +117,27 @@ function estimate(){
   note((count?'Priced subtotal '+sum.toLocaleString('en-NZ',{style:'currency',currency:'NZD'}):'No rates entered')+' · '+(rows.length-count)+' unpriced')
   button(tools,'Export CSV',()=>download('indicative-NZD-ex-GST.csv',csv.join('\n')))
 }
+import {proof} from '../../../shared/design/proof.mjs?v=4'
+let refreshStudy
+function study(){
+  const seasons=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+  const action=proof({canvas,studio:'Garden and pool',describe:()=>{
+    const camera=document.querySelector('#views [aria-pressed=true]')?.textContent
+    return [camera,state.light,state.lining,state.stone,seasons[state.month-1],'Year '+state.age,state.depth+' m deep'].join(' · ')
+  }})
+  function option(key,items,label){
+    const next=()=>items[(items.indexOf(state[key])+1)%items.length]
+    const b=action('',()=>update({...state,[key]:next()}))
+    return ()=>b.textContent=label(next())
+  }
+  const light=option('light',['Late sun','Dusk','Midday'],v=>'See '+v.toLowerCase())
+  const lining=option('lining',['Lagoon','Porcelain','Basalt','Cobalt'],v=>'Try '+v.toLowerCase())
+  const growth=option('age',[1,7,15],v=>'See year '+v)
+  const season=option('month',[12,3,6,9],v=>'See '+seasons[v-1])
+  return ()=>{light();lining();growth();season()}
+}
 function render(){
+  refreshStudy?.()
   el('undo').disabled=!undo.length
   el('redo').disabled=!redo.length
   tools.replaceChildren()
@@ -139,7 +159,7 @@ function render(){
     age.append(text,slider)
     tools.append(age)
     const months=['January','February','March','April','May','June','July','August','September','October','November','December']
-    if(!flat)option('light','Light study','Late sun','Midday')
+    if(!flat)option('light','Light study','Late sun','Midday','Dusk')
     field('Season',months[state.month-1],months,m=>update({...state,month:months.indexOf(m)+1}))
     note('Illustrative growth and flowering. Choose a brush, then tap the ground.')
     choices(tools,['Orbit','Mix',...brushes,'Erase'],brush,v=>{
@@ -149,7 +169,7 @@ function render(){
     })
     button(tools,'Clear planting',()=>update({...state,items:[]}))
   }else if(active==='Pool'){
-    if(!flat)option('light','Light study','Late sun','Midday')
+    if(!flat)option('light','Light study','Late sun','Midday','Dusk')
     option('shape','Shape','Rectangle','Oval','L')
     option('length','Length · m',4,12,.1)
     option('width','Width · m',2,6,.1)
@@ -228,16 +248,16 @@ async function launch(usePlan){
     document.querySelector('footer').textContent='Concept · 2D planting plan'
     canvas.setAttribute('aria-label','Garden plan. Arrow keys move the planting point. Enter paints.')
   }else{
-    const {garden}=await import('./scene.mjs?v=wind-1')
+    const {garden}=await import('./scene.mjs?v=pool4')
     scene=garden(canvas)
   }
   const views=['Garden','Pool','Plan','Deck']
-  if(!usePlan)views.push('Border')
+  if(!usePlan)views.splice(2,0,'Shallows','Border')
   const requested=flatURL.searchParams.get('view')?.toLowerCase()
   const opening=usePlan?'Plan':views.find(v=>v.toLowerCase()===requested)||'Garden'
-  if(!usePlan&&opening!=='Garden')scene.view(opening)
-  if(!usePlan&&opening==='Pool')active='Pool'
+  if(!usePlan&&['Pool','Shallows'].includes(opening))active='Pool'
   await scene.start(state)
+  if(!usePlan){scene.view(opening);refreshStudy=study()}
   el('still').remove()
   if(!usePlan)el('loading').textContent='Concept · Drawn live in your browser. Not a photograph.'
   el('toggle').textContent=editLabel

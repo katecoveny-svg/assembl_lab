@@ -92,7 +92,7 @@ export function reflectionProgram(m,body){
 }
 const basinGLSL=`
   uniform vec2 centre,halfSize;
-  uniform float shelf,shapeKind;
+  uniform float shelf,shapeKind,poolLights;
   float rayBox(vec3 start,vec3 ray,vec3 hi) {
     vec3 t=(hi-start)/ray;
     return min(t.x,min(t.y,t.z));
@@ -162,6 +162,17 @@ const basinGLSL=`
       tile+=vec3(.21,.24,.22)*(1.-smoothstep(.01,.034,lip));
     }
     tile+=mix(.26,1.,sqrt(lining.g))*lace*vec3(.75,1.05,.92)*(wall?.39:1.04);
+    if(poolLights>.0){
+      // A pair of recessed lights on the long, uninterrupted wall.
+      float offset=shapeKind==1.?.8660254:1.;
+      vec3 fixture=vec3(halfSize.x*.5,-min(.19,depth*.45),-halfSize.y*offset);
+      vec3 delta=vec3(abs(q.x),q.y,q.z)-fixture;
+      float radius=length(delta);
+      float softPool=1./(1.+2.9*radius*radius);
+      float ring=1.-smoothstep(.039,.067,radius);
+      float scatter=.82+.18*sin(12.*q.x+8.*q.z+5.*waves.x+time);
+      tile=tile*.27+poolLights*(vec3(.20,.82,1.)*softPool*(1.3+.58*scatter)+ring*vec3(3.,4.,4.));
+    }
     vec3 through=exp(-t*vec3(2.8,.49,.33));
     return mix(vec3(.003,.254,.345)*(.54+.46*daylightFactor)*(1.-.39*rain),tile,through);
   }
@@ -175,6 +186,7 @@ export function poolSurface(geometry,state){
   m.uniforms.time={value:0}
   m.uniforms.rain={value:0}
   m.uniforms.daylightFactor={value:1}
+  m.uniforms.poolLights={value:0}
   m.uniforms.sunward={value:new T.Vector3(-.88,.46,-.23).normalize()}
   m.uniforms.depth={value:depth}
   m.uniforms.lining={value:new T.Color(({Lagoon:0xa3fefb,Porcelain:0xf2f1db,Basalt:0x365361,Cobalt:0x407ad1})[state.lining]??0xa3fefb)}

@@ -6,7 +6,7 @@ import {pavilion} from './pavilion.mjs'
 import {terrain} from './terrain.mjs'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
-import {daylight,material,poolSurface,glazing,cacheMirror} from '../../../shared/garden/surface.mjs'
+import {daylight,material,poolSurface,glazing,cacheMirror} from '../../../shared/garden/surface.mjs?v=pool4'
 import {nursery} from './specimens.mjs?v=wind-1'
 import {outline,species} from './model.mjs'
 
@@ -31,9 +31,12 @@ export function garden(canvas) {
     sky.material.uniforms.late=lightStudy
     sky.material.fragmentShader='uniform float late;\n'+sky.material.fragmentShader.replace(
       '#include <colorspace_fragment>',`
+      float evening=smoothstep(1.,2.,late);
       vec3 haze=mix(vec3(1.08,.82,.6),vec3(.16,.4,.66),smoothstep(-.02,.5,n.y));
       float clearSky=1.-smoothstep(.48,.66,cover);
-      gl_FragColor.rgb=mix(gl_FragColor.rgb,haze,late*(.19+.52*clearSky));
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,haze,min(late,1.)*(.19+.52*clearSky));
+      vec3 afterglow=mix(vec3(.69,.265,.127),vec3(.032,.078,.176),smoothstep(-.04,.41,n.y));
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,afterglow*(.63+.42*cover),evening);
       #include <colorspace_fragment>
     `)
   }
@@ -59,14 +62,18 @@ export function garden(canvas) {
   function view(name){
     current=name
     const narrow=camera.aspect<1
+    const {x,z,width:w,length:l,shape,shelf}=design??{x:0,z:0,width:3.4,length:7}
+    const lip=shape==='Oval'||!shelf?l*.24:l*.5-shelf
     const views={
       Garden:narrow?[4.35,1.68,3.17]:[4.6,1.52,3.0],
-      Pool:[2.9,.64,1.26],Plan:[0,18,.01],Deck:[3.84,1.58,-2.15],Border:[3.97,1.08,2.72]
+      Pool:[x+l*(shape==='L'?.095:.39),.67,z+w*.29],Shallows:[x-lip+1.27,1.16,z+w*.183],Plan:[0,18,.01],Deck:[3.84,1.58,-2.15],Border:[3.97,1.08,2.72]
     }
     camera.position.set(...views[name])
     camera.fov=name==='Plan'?(narrow?94:62):name==='Border'?(narrow?54:38):narrow?63:56
     camera.updateProjectionMatrix()
     controls.target.set(name==='Garden'?-.65:0,name==='Garden'?.63:.35,name==='Garden'?-.76:0)
+    if(name==='Pool')controls.target.set(x-l*.15,.056,z-w*.09)
+    if(name==='Shallows')controls.target.set(x-lip,-.23,z-w*.04)
     if(name==='Border')controls.target.set(1,.47,2.12)
     controls.update()
     dirty=true
@@ -90,7 +97,9 @@ export function garden(canvas) {
   }
   const shade={value:null}
   function rebuild(s){
+    const moved=design&&['x','z','width','length','shape','shelf'].some(k=>s[k]!==design[k])
     design=s
+    if(moved&&['Shallows','Pool'].includes(current))view(current)
     water?.dispose()
     pane?.dispose()
     group.traverse(o=>{
@@ -142,13 +151,30 @@ export function garden(canvas) {
       box(x,.009,z,.5,.018,.5,finish(surfaces[type]))
     }
     // Light studies, not a prediction of solar position at the parcel.
-    const late=s.light==='Late sun'
+    const dusk=s.light==='Dusk'
+    const late=s.light==='Late sun'||dusk
+    const ambient=scene.children.find(o=>o.isHemisphereLight)
+    ambient.intensity=dusk?.37:1.10
+    ambient.color.setHex(dusk?0x87a9e6:0xd9f1ff)
+    if(dusk){
+      const strip=new T.MeshBasicMaterial({color:0xffcf87})
+      box(0,s.height-.087,-4.1,s.house+.19,.021,.037,strip)
+      for(const d of [-1,1]){
+        const x=d*s.house*.29
+        const lamp=new T.PointLight(0xffad62,10,6.5,2)
+        lamp.position.set(x,s.height-.27,-4.19)
+        group.add(lamp)
+        box(x,s.height-.078,-4.52,.188,.023,.188,strip)
+      }
+      water.material.uniforms.daylightFactor.value=.085
+      water.material.uniforms.poolLights.value=1
+    }
     const season=Math.cos(s.month*Math.PI/6)
-    lightStudy.value=late?1:0
+    lightStudy.value=dusk?2:late?1:0
     sun.position.set(late?-7:6,late?4.8+season:10,late?6.4:1.4+season*3)
     sun.color.setHex(late?0xffd69a:0xfff6eb)
-    sun.intensity=late?4.29:3.22
-    scene.environmentIntensity=late?.29:.38
+    sun.intensity=dusk?.36:late?4.29:3.22
+    scene.environmentIntensity=dusk?.07:late?.29:.38
     water.material.uniforms.sunward.value.copy(sun.position).normalize()
     if(s.lining==='Lagoon')water.material.uniforms.lining.value.setHex(late?0x568677:0x68bcb4)
     renderer.shadowMap.needsUpdate=true
