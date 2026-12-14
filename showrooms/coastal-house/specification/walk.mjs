@@ -23,7 +23,8 @@ async function start(){
       onError:stop,
       onFrame(){
         if(!ready||finished)return
-        parent.postMessage({type:'assembl-walk-frame',t:spec.t},origin)
+        parent.postMessage({type:'assembl-walk-frame',t:spec.t,
+          width:canvas.clientWidth,height:canvas.clientHeight,dpr:devicePixelRatio},origin)
       }
     })
     if(finished){engine.close();return}
