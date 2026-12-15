@@ -141,6 +141,9 @@ test('the first room is complete on the homepage connection and full selections 
   };
   const entry = readFileSync(new URL('../showcase/entry.js', import.meta.url), 'utf8');
   assert.match(entry, /const to=location\.origin/);
+  // Warming the Studio must never include room or client state.
+  assert.match(entry, /link\.href=target\.origin\+studioPath\s*\n/);
+  assert.ok(entry.includes("link.referrerPolicy='no-referrer'"));
   assert.equal(files[folder + 'index.html'], undefined);
   assert.equal(files[folder + 'studio.mjs'], undefined);
   const page = source(folder + 'walk.html');

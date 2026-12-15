@@ -34,6 +34,19 @@ function start(){
    if(t||where)dest.hash='spec='+pack(spec)+(where?'&eye='+where:'')
    for(const link of links)link.href=dest.href
  }
+ // The public Studio is a separate site. Hint its small HTML once the
+ // requested walk starts, with no camera, selections or referring URL.
+ // This never runs the Studio or fetches a second set of 3D assets.
+ let hinted=false
+ function hintStudio(){
+   if(hinted||!motion||depth>=.025||navigator.connection?.saveData)return
+   hinted=true
+   const link=document.createElement('link')
+   link.rel='prefetch';link.as='document'
+   link.href=target.origin+studioPath
+   link.referrerPolicy='no-referrer'
+   document.head.append(link)
+ }
  function write(){
    const show=depth<.068&&!document.hidden
    const args=[pose,active,show,motion]
@@ -106,6 +119,7 @@ function start(){
    if(m?.type==='assembl-room-error'){fail();return}
    if(m?.type==='assembl-room-loading'&&!ready&&['scene','materials','draw'].includes(m.stage)){
      watchdog()
+     if(m.stage==='scene')hintStudio()
      performance.mark('assembl-room-'+m.stage)
      return
    }
