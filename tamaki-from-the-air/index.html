@@ -53,7 +53,14 @@
   <style>
 @media (max-width:800px), (pointer:coarse) {
   header.top nav.glass a {min-height:44px;min-width:44px;box-sizing:border-box}
-  header.top nav.glass a:not([hidden]) {display:inline-flex;align-items:center;justify-content:center}
+  header.top nav.glass a:not(.top__hide):not([hidden]) {display:inline-flex;align-items:center;justify-content:center}
+}
+@media(max-width:480px){
+  header.top nav.glass .top__hide{display:none}
+  header.top nav.glass a:not(.top__hide){padding-inline:7px}
+}
+@media(max-width:350px){
+  header.top nav.glass a:first-child:not(.top__hide):not([hidden]){display:none}
 }
 :where(button,a,select,summary,canvas[tabindex]):focus-visible {outline:2px solid currentColor;outline-offset:2px}
 </style>
