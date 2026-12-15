@@ -117,7 +117,7 @@ const server=createServer(async(req,res)=>{
    const section=new URL(req.url,'http://127.0.0.1').searchParams.get('chapter')
    if(!['what','marine','linework','contact','cave','finish'].includes(section)){res.end();return}
    res.setHeader('Content-Type','text/html; charset=utf-8')
-   return res.end(`<!doctype html><style>body{margin:0}iframe{width:100vw;height:100vh;border:0;display:block}</style><iframe src="/" onload="const d=this.contentDocument;const s='${section}';if(s==='linework'){d.getElementById('trace').click()}else{this.contentWindow.location.hash=s;}"></iframe>`)
+   return res.end(`<!doctype html><style>body{margin:0}iframe{width:100vw;height:100vh;border:0;display:block}</style><iframe src="/" onload="const d=this.contentDocument;const s='${section}';if(s==='linework'){setTimeout(()=>d.getElementById('trace').click(),380)}else{this.contentWindow.location.hash=s;}"></iframe>`)
   }
   if(path==='/test'){
    res.setHeader('Content-Type','text/html; charset=utf-8')
@@ -143,9 +143,10 @@ try{
 // Bounded review proofs of the public pages, using a fresh anonymous profile.
  const local='http://127.0.0.1:'+server.address().port+'/'
  const shots=[
-   ['phone',390,844,local],['tablet',734,861,local+'review?chapter=linework'],['desktop',1440,900,local],
-   ['timber',980,790,local+'review?chapter=what'],['marine',390,844,local+'review?chapter=marine'],
-   ['bedroom',1380,900,'https://7d8c230e.assembl-lab.pages.dev/architecture/house/?house=coastal&study=summer&view=inside']
+   ['tablet',734,861,local+'review?chapter=linework'],
+   ['marine',390,844,local+'review?chapter=marine'],
+   ['timber',780,852,local+'review?chapter=cave'],
+   ['desktop',1440,900,local+'review?chapter=contact']
  ]
  for(const [name,width,height,url] of shots){
    const path=resolve(profile,name+'.png')

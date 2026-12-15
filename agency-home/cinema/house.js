@@ -78,6 +78,9 @@ function applyDrawing(toggle){
   trace.setAttribute('aria-pressed',String(drawing))
   trace.querySelector('span').textContent=drawing?'Finishes':'Linework'
 }
+// Continue the tour until a deliberate pause, scrub, or reduced-motion request.
+if(auto&&!location.hash)film.loop=true
+$('walk-time').addEventListener('input',()=>{film.loop=false})
 function ready(){
   if(!walk||!poster.naturalWidth)return
   trace.hidden=false
@@ -104,7 +107,9 @@ function cancelDrawing(){
 }
 $('walk-play').addEventListener('click',cancelDrawing)
 $('walk-time').addEventListener('input',cancelDrawing)
-addEventListener('resize',()=>{if(drawing)cancelDrawing()})
+addEventListener('resize',()=>{
+  if(drawing)outline(film.readyState>=2?film:poster)
+})
 const stageObserver=new IntersectionObserver(([e])=>{
   seen=e.isIntersecting&&e.intersectionRatio>=.12
   if(!seen){cancelDrawing();walk?.progress(.05,0)}
@@ -154,6 +159,7 @@ function finishes(){
   if(!reduced){
     stage.onpointermove=e=>{
       if(e.pointerType==='touch')return
+      $('what').classList.remove('show-sample')
       const r=stage.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height
       sheet.style.transform='rotateX('+(22-y*20)+'deg) rotateY('+(-38+x*42)+'deg) rotateZ(-6deg)'
       $('stone').style.setProperty('--light',(y-.5)*24+'%')
@@ -205,12 +211,16 @@ function sync(){
  if(video){
    if(!run||paused)video.pause()
    else{
-     if(!video.hasAttribute('src'))video.src=video.dataset.movie
+     if(!video.hasAttribute('src')){
+       video.style.opacity='0'
+       video.onloadeddata=()=>{video.style.opacity='1'}
+       video.src=video.dataset.movie
+     }
      video.muted=true
      video.play()?.catch(err=>{
        if(err.name!=='AbortError'&&video===active.querySelector('video')){
           paused=true;playLabel(pause,true)
-          if(video.error){pause.hidden=true;video.removeAttribute('src');video.load()}
+          if(video.error){pause.hidden=true;video.style.opacity='0';video.removeAttribute('src');video.load()}
        }
      })
    }
@@ -225,6 +235,8 @@ document.addEventListener('visibilitychange',sync)
 let loadTimer
 for(const chapter of chapters){
   const launch=chapter.querySelector('.embed'),a=chapter.querySelector('.full')
+  const preview=chapter.querySelector('video')
+  if(preview)preview.style.opacity='0'
   if(!demo.showModal)continue
   launch.hidden=false
   launch.onclick=()=>{
@@ -315,7 +327,13 @@ const observer=new IntersectionObserver(entries=>{
  for(const e of entries){
   if(e.target===$('chapters'))visible=e.isIntersecting
   else if(e.target===$('contact'))atEnd=e.isIntersecting
-  else if(e.isIntersecting)e.target.classList.add('arrive')
+  else if(e.isIntersecting){
+    e.target.classList.add('arrive')
+    if(e.target.id==='what'&&auto){
+      e.target.classList.add('show-sample')
+      observer.unobserve(e.target)
+    }
+  }
  }
  sync()
 })

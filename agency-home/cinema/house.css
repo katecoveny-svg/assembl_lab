@@ -220,3 +220,26 @@ dialog::backdrop{background:#080611db}
  #walk-panel .walk-controls{margin-top:0}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* Keep the subject above the copy at portrait widths. */
+.chapter:focus{outline:0}
+.take{background:#100d16}
+.take video,.take img{filter:saturate(1.13)}
+.frame img,.frame video,.frame iframe{filter:saturate(1.12) contrast(1.035)}
+@media(max-width:705px){
+ .chapter{min-height:0;padding-top:clamp(230px,70vw,400px);padding-bottom:97px}
+ .chapter .take{height:clamp(295px,89vw,465px)}
+ .chapter .take:after{background:linear-gradient(0deg,#0c1519 0%,#0c1519a6 17%,transparent 38%)}
+ .chapter .script .over{color:var(--gold);text-shadow:0 1px 5px #000}
+ .chapter .script .lead{margin-block:.86em 1.13em}
+ #tabs{margin-top:4px}
+ #tabs a{min-height:44px}
+ #what{padding-top:40px}
+ .sample{aspect-ratio:1.4}
+}
+@media(prefers-reduced-motion:no-preference){
+ .finish.show-sample #slats{animation:unfold 3.8s cubic-bezier(.24,.68,.24,1) both}
+ .finish.show-sample #stone{animation:raking 3.8s ease-out both}
+}
+@keyframes unfold{from{transform:rotateX(2deg) rotateY(27deg) rotateZ(4deg)}}
+@keyframes raking{from{transform:rotate(-25deg) translateY(-27%)}}
