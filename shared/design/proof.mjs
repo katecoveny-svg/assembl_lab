@@ -94,7 +94,7 @@ export function proof({canvas,studio,describe,bar,beforePin}){
         .row{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:5px;padding:5px 8px}
         .row button{padding-inline:7px;min-height:44px}
         .row button:nth-of-type(n+3){display:none}
-        select{display:block;width:100%;min-width:0;height:44px;font:inherit;font-size:16px;
+        select{display:block;order:1;width:100%;min-width:0;height:44px;font:inherit;font-size:16px;
           background:#1c2c2b;color:white;border:1px solid #ffffff60;border-radius:24px;padding-inline:8px}
       }
       @media(max-width:419px){
@@ -104,7 +104,7 @@ export function proof({canvas,studio,describe,bar,beforePin}){
     ui.append(css)
     let choices=[]
     const refresh=()=>{
-      choices=[...row.querySelectorAll('button:not(#pin)')].filter(b=>!b.hidden && !b.getClientRects().length)
+      choices=[...row.querySelectorAll('button:not(#pin)')].filter(b=>!b.hidden && getComputedStyle(b).display==='none')
       menu.replaceChildren(prompt,...choices.map((b,i)=>new Option(b.textContent,String(i),false,false)))
       menu.selectedIndex=0
     }

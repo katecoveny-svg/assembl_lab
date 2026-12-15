@@ -87,8 +87,8 @@ function sea(camera,root,wind,light,L,B,sunward){
     ocean=mix(ocean,vec3(.79,.84,.78)*light,scum*air*.42);
     float aerial=smoothstep(.52,.94,eye.y);
     float shoal=.54+.24*sin(bands.x*.54+sin(bands.y*.48))+.22*cos(bands.y*.75+sin(bands.x*.22));
-    float patch=sin(bands.x*.24+1.6*shoal)+cos(bands.y*.37+1.1*shoal);
-    float depthMix=smoothstep(-1.45,1.65,patch+.38*drift);
+    float shoalField=sin(bands.x*.24+1.6*shoal)+cos(bands.y*.37+1.1*shoal);
+    float depthMix=smoothstep(-1.45,1.65,shoalField+.38*drift);
     ocean*=mix(vec3(1.),mix(vec3(.72,.74,.88),vec3(1.08,1.11,1.04),depthMix),aerial*(1.-adjacent));
     float ripple=clamp(dot(waves,vec2(.78,.61))+.16,0.,.55);
     ocean+=aerial*light*(1.-adjacent)*vec3(.024,.125,.12)*(shoal*.53+ripple);
