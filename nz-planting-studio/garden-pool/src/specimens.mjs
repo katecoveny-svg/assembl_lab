@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {borderStock} from './border.mjs?v=atelier1'
+import {borderStock} from './border.mjs?v=fan1'
 import {species} from './model.mjs'
 
 // Seeded variants share buffers. Editing a wall or pool should never
@@ -48,7 +48,7 @@ export function nursery(growth){
       if(!batches.has(key))batches.set(key,[])
       batches.get(key).push({point:p,i:seed(p)})
     }
-    const dummy=new T.Object3D()
+    const dummy=new T.Object3D(),tint=new T.Color()
     for(const [key,list] of batches)for(const m of stock.get(key)){
       const batch=new T.InstancedMesh(m.geometry,m.material,list.length)
       batch.castShadow=batch.receiveShadow=true
@@ -59,6 +59,11 @@ export function nursery(growth){
         const factor=(.38+.62*Math.sqrt(state.age/7))
         dummy.scale.set(factor,factor*(.9+.18*Math.sin(i*11)),factor)
         dummy.updateMatrix()
+        // Subtle variations across the bed survive erasing and repainting.
+        // Keep flower whites nearly neutral and all parts of a crown in sync.
+        const exposure=.97+.082*Math.sin(1.27*x-.38*z)+.048*Math.cos(i*3.17)
+        const warm=.05*Math.sin(i*2.18)
+        batch.setColorAt(j,tint.setRGB(1+warm,1,.99-warm).multiplyScalar(exposure))
         batch.setMatrixAt(j,dummy.matrix.multiply(m.local))
         growth?.keep(group,batch,point,j,dummy.matrix)
       })

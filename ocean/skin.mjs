@@ -13,33 +13,56 @@ float detail(vec2 p){
  mat2 r=mat2(.86,-.51,.51,.86);
  return noise(p)*.54+.27*noise(r*p*2.22)+.13*noise(p*5.32)+.06*noise(r*p*11.13);
 }
+// Ray toward the sky refracted into seawater. Use the same moving
+// footprint for the reef, kelp and fish so light stays put on camera turns.
+vec3 reefSun(){
+ vec2 xz=sun.xz*.748;
+ return vec3(xz.x,sqrt(max(.001,1.-dot(xz,xz))),xz.y);
+}
+vec2 litSurface(vec3 p){
+ vec3 key=reefSun();
+ return p.xz+key.xz*((3.2-p.y)/key.y);
+}
+// Display-referred approximation. The atlas is balanced around fish height.
+// Selective downwelling loss grows below that plane even on close views.
+vec3 depthLight(float height){
+ float path=clamp(.18-height,-.85,3.)/reefSun().y;
+ return exp(-path*vec3(.161,.083,.062));
+}
 float ripple(vec3 p){
- vec2 q=(p.xz-sun.xz*p.y)*3.5;
+ vec2 q=litSurface(p)*3.5;
  float a=elapsed*.62;
  q+=.46*sin(q.yx*1.9+vec2(a,-a*1.2))+.33*cos(2.55*q+vec2(a));
  float v=abs(sin(q.x+a)+cos(q.y-a*.87)+.44*sin(q.x+q.y*1.37+a*.51));
  float w=abs(sin(q.y*1.7-a)+cos(q.x*1.8+a*.62));
- return .66*exp(-v*7.2)+.44*exp(-w*7.1);
+ // Ease unresolved lines into their average instead of flickering.
+ float blur=smoothstep(.24,1.75,max(fwidth(q.x),fwidth(q.y)));
+ return mix(.66*exp(-v*7.2)+.44*exp(-w*7.1),.12,blur)*(.35+.65*smoothstep(.26,.95,daylight));
 }
 float windowLight(vec3 p){
- vec2 q=p.xz-p.y*sun.xz/max(.29,sun.y);
+ vec2 q=litSurface(p);
  return smoothstep(.18,.79,detail(q*1.31+vec2(elapsed*.095,elapsed*-.069)));
 }
 vec3 waterColour(vec3 d){
  float h=smoothstep(-.53,.68,d.y);
- float l=pow(sat(dot(sun,d)),3.);
+ vec3 key=reefSun();
+ float l=pow(sat(dot(key,d)),3.);
  vec3 c=mix(vec3(.009,.047,.065),vec3(.057,.261,.302),h);
  c+=vec3(.083,.185,.197)*h*h*l;
- vec2 q=vec2((d.x-d.y*sun.x/max(.31,sun.y))*.96+d.z*.38,d.y*.17);
- float ray=detail(q*10.+vec2(cameraPosition.x*.9-.043*elapsed,.012*elapsed));
- float veil=pow(ray,4.51)*smoothstep(-.43,.36,d.y)*(.42+l);
- return (c*(.81+.36*ray)+vec3(.48,.77,.83)*veil)*(.17+.86*daylight);
+ // A broad light shaft samples the same sunlit surface as the sand.
+ // Mid-water sampling avoids a separate volume pass on mobile.
+ vec2 q=litSurface(cameraPosition+d*2.6);
+ float ray=detail(q*1.31+vec2(elapsed*.095,elapsed*-.069));
+ float veil=smoothstep(.48,.84,ray)*smoothstep(-.52,.42,d.y)*(.28+.72*l);
+ c*=.91+.19*ray;
+ c+=vec3(.062,.127,.126)*veil*daylight;
+ return c*(.17+.86*daylight)*depthLight(cameraPosition.y);
 }
 vec3 submerged(vec3 c,vec3 w){
  vec3 v=w-cameraPosition;
  float l=max(0.,length(v)-.27);
  vec3 trans=exp(-l*vec3(.436,.305,.294));
- return mix(waterColour(normalize(v)),c*(.19+.84*daylight),trans);
+ return mix(waterColour(normalize(v)),c*depthLight(w.y)*(.19+.84*daylight),trans);
 }
 `
 export const fishVertex=`
@@ -106,7 +129,7 @@ void main(){
  vec3 view=normalize(cameraPosition-world);
  vec3 n=normalize(axis+vec3(.000001));
  if(dot(n,view)<0.)n=-n;
- vec3 key=normalize(vec3(-.14,.63,.16)+sun*.59);
+ vec3 key=normalize(vec3(-.14,.63,.16)+reefSun()*.59);
  vec3 halfWay=normalize(view+key);
  float x=rest.x+.5,y=rest.y,opacity=1.;
  bool pink=kind<.5,blue=kind>.5&&kind<1.5;

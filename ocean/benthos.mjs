@@ -1,7 +1,7 @@
 // A small benthic community for an illustrative northern NZ rocky reef.
 // Holdfasts follow the triangulated rock. Dynamic patches grow from the
 // same fixed attachment as time passes. All vertices share a single draw.
-import {waterLight} from './skin.mjs?v=gulf'
+import {waterLight} from './skin.mjs?v=depth1'
 const vertex=`
   attribute vec3 bio;
   attribute vec4 root;
@@ -42,7 +42,7 @@ const fragment=waterLight+`
     float along=-dot(axis,toEye)/max(.0001,dot(axis,axis));
     float cut=min(1.,length(axis)*1.37);
     if(M.x<1.5&&along<.98&&along>.0&&length(toEye+axis*along)<cut*(.055+.139*along))discard;
-    float sunFace=abs(dot(normal,sun));
+    float sunFace=abs(dot(normal,reefSun()));
     float light=windowLight(P);
     float flash=ripple(P);
     float spec=pow(sat(abs(dot(normal,normalize(V+sun)))),26.);
@@ -90,7 +90,7 @@ const fragment=waterLight+`
     }
     col*=(.34+.76*occlusion)*(.75+.42*light+.64*flash)*(.27+.79*daylight);
     vec3 depth=exp(-max(0.,range-.46)*vec3(.307,.239,.203));
-    vec3 c=mix(waterColour(-V),col,depth);
+    vec3 c=mix(waterColour(-V),col*depthLight(P.y),depth);
     gl_FragColor=vec4(c,1.);
   }
 `

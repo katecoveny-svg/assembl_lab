@@ -11,7 +11,7 @@ const C=n=>new T.Color(n)
 // The optional border profile keeps folded leaves, branches and rosettes
 // but joins the smallest structures into sprays at their viewing distance.
 // The normal close-study profile is unchanged.
-export function plant(kind,seed,age,month,detailed=false,border=false) {
+export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=false) {
   const rand=random(Math.imul(seed+137,74149))
   const xyz=[],rgb=[],index=[],woody=[]
   const ribs=detailed&&['Harakeke','Tī kōuka'].includes(kind)?[]:null
@@ -75,7 +75,12 @@ export function plant(kind,seed,age,month,detailed=false,border=false) {
       const x=vertex(mid.clone().addScaledVector(side,-width),color,.77)
       const y=vertex(mid.clone().addScaledVector(side,width),color,.98)
       const end=vertex(p.clone().add(radial(a,lift*l,l)),color,1.12)
-      index.push(base,x,y,y,x,end)
+      // Fold the nearest broad leaves over a raised centre vein. Leave
+      // the many thousands of small, distant tree leaflets on two faces.
+      if(courtyard && kind==='Hebe'){
+        const ridge=vertex(mid.clone().add(V(0,width*.34,0)),color,1.14)
+        index.push(base,x,ridge,base,ridge,y,ridge,x,end,y,ridge,end)
+      }else index.push(base,x,y,y,x,end)
       return
     }
     // Fine leaves are only millimetres across. Keep the fold but use
@@ -396,6 +401,8 @@ export function plant(kind,seed,age,month,detailed=false,border=false) {
     const height=ti?1.05+rand()*1.38:0
     if(ti)limb([V(0,0,0),V(.02,height*.5,-.05),V(.16,height,0)],.11,.062,bark,true)
     const axis=rand()*PI
+    // Keep the flower and trunk seed stream stable as leaf shapes evolve.
+    const fanShape=courtyard&&!!ribs,detail=fanShape&&random(seed*4369+83)
     for(let i=0;i<(ti?3:1);i++){
       const origin=ti?radial(i*2.094,height+.48+rand()*.43,.46):V(0,0,0)
       if(ti)limb([V(.16,height,0),V(origin.x*.54,height+.26,origin.z*.56),origin],.06,.036,bark)
@@ -404,16 +411,45 @@ export function plant(kind,seed,age,month,detailed=false,border=false) {
         const u=j/count,a=ti||carex?j*2.4:axis+j%2*PI+rand()*.4+floorFan(j)
         const length=(carex?.63:ti?1.12:1.43)*(.68+rand()*.46)
         const color=C(carex?(rand()<.5?0xd79745:0x90813d):ti?0x789236:rand()<.5?0x455b31:0x838833).multiplyScalar(.63+rand()*.65)
+        // Four offsets form a flax clump. Each has its own upright centre
+        // and older outer pairings. Cabbage trees keep their spiral crown.
+        const fan=Math.floor(j/15),pair=(j%15)/(fan===3?11:14)
+        let lean,arc,reach,spread,skirt,center
+        if(fanShape){
+          const maturity=ti?u:pair
+          center=ti?origin.clone():radial(axis+fan*2.4,-.012,fan ? .13 : 0)
+          lean=.055+maturity*(ti?.71:.52)+.11*detail()
+          arc=.15+maturity*(ti?2.03:1.81)+.27*detail()
+          reach=length*(ti?1.02:1.12-.18*maturity)
+          spread=.84+.27*detail()
+          // Older cabbage-tree leaves hinge down around the base of a head.
+          skirt=ti?Math.max(0,(maturity-.73)/.27):0
+          color.lerp(C(ti?0xa3ad62:0x9ba156),.14*(1-maturity))
+          if(maturity>.8)color.lerp(C(0x9d713d),(.15+.41*detail())*(maturity-.8)*5)
+        }
         const lateral=radial(a+PI/2,0,1)
+        function angleAt(t){
+          const bend=lean+arc*t*(.38+.62*t)
+          return skirt?bend+skirt*(1.13+1.84*(1-(1-t)**4)-bend):bend
+        }
         for(let k=0;k<=9;k++){
-          const t=k/9,curve=t*(.2+.96*u)+t*t*u*(ti?1.18:carex?.88:.65)
-          const center=origin.clone().add(radial(a,length*t*cos(curve),length*t*sin(curve)))
-          const width=(carex?.006:ti?.021:.045)*(1-t**3)
+          const t=k/9
+          let curve=t*(.2+.96*u)+t*t*u*(ti?1.18:carex?.88:.65)
+          if(fanShape){
+            // Integrate the tangent along a fixed-length blade. Rotating
+            // the entire tip around the base sends it through the lawn.
+            curve=angleAt(t)
+            if(k){
+              const angle=angleAt((k-.5)/9)
+              center.add(radial(a,reach/9*cos(angle),reach/9*sin(angle)))
+            }
+          }else center=origin.clone().add(radial(a,length*t*cos(curve),length*t*sin(curve)))
+          const width=(carex?.006:ti?.021:.045)*(1-t**3)*(fanShape?spread*(.67+.33*sin(PI*t)) : 1)
           if(ribs){
             // Fan leaves fold around a longitudinal keel and twist as
             // they droop. The margin and veins follow the moving leaf.
             const normal=radial(a,-sin(curve),cos(curve))
-            const twist=.77*sin(4.91*j+2.*t)*t
+            const twist=.77*sin(4.91*j+2.*t)*t+(fanShape ? .22*sin(7*a+4*t)*t : 0)
             const cross=lateral.clone().multiplyScalar(cos(twist)).addScaledVector(normal,sin(twist))
             const keel=normal.multiplyScalar(cos(twist)).addScaledVector(lateral,-sin(twist))
             const n=xyz.length/3

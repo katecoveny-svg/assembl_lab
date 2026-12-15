@@ -253,7 +253,7 @@ export async function openShore(params){
   const limit=setTimeout(()=>{if(!draw)fail()},16000)
   // The analytical section is usable immediately, including on a device
   // without a GPU. Never make data interactions wait for a shader download.
-  Promise.all([import('three'),import('./ledge.mjs?v=water1')]).then(async([T,{ledge}])=>{
+  Promise.all([import('three'),import('./ledge.mjs?v=depth1')]).then(async([T,{ledge}])=>{
     draw=await ledge(T,canvas,controller.signal)
     clearTimeout(limit)
     if(controller.signal.aborted){draw=null;return}

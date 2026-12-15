@@ -188,7 +188,7 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
   ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=deck15qa1">
-  <script src="/lab/ui/home.js?v=deck15" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
+  <script src="/lab/ui/home.js?v=sky1" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
 </head>`;
 
 export function homePage(data) {

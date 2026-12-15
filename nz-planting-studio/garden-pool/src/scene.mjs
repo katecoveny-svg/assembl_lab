@@ -14,7 +14,7 @@ import {terrain,surrounds} from './terrain.mjs?v=canopy2'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {daylight,material,poolSurface,glazing,cacheMirror} from '../../../shared/garden/surface.mjs?v=studio5'
-import {nursery,sprouting} from './specimens.mjs?v=atelier2'
+import {nursery,sprouting} from './specimens.mjs?v=fan1'
 import {outline,species,wideDeck} from './model.mjs'
 
 export function garden(canvas) {
@@ -44,16 +44,45 @@ export function garden(canvas) {
   const lightStudy={value:0}
   if(sky){
     sky.material.uniforms.late=lightStudy
-    sky.material.fragmentShader='uniform float late;\n'+sky.material.fragmentShader.replace(
-      '#include <colorspace_fragment>',`
-      float evening=smoothstep(1.,2.,late);
-      vec3 haze=mix(vec3(1.08,.82,.6),vec3(.16,.4,.66),smoothstep(-.02,.5,n.y));
-      float clearSky=1.-smoothstep(.48,.66,cover);
-      gl_FragColor.rgb=mix(gl_FragColor.rgb,haze,min(late,1.)*(.19+.52*clearSky));
-      vec3 afterglow=mix(vec3(.69,.265,.127),vec3(.032,.078,.176),smoothstep(-.04,.41,n.y));
-      gl_FragColor.rgb=mix(gl_FragColor.rgb,afterglow*(.63+.42*cover),evening);
+    sky.material.uniforms.gardenSun={value:sun.position}
+    const source=sky.material.fragmentShader
+    // Keep the shared sky's noise functions and its colour-management hook.
+    sky.material.fragmentShader=source.slice(0,source.indexOf('void main()'))+`
+    uniform float late;
+    uniform vec3 gardenSun;
+    void main(){
+      vec3 ray=normalize(dir);
+      vec3 key=normalize(gardenSun);
+      float high=smoothstep(-.10,.72,ray.y);
+      float facing=max(dot(ray,key),0.);
+      float towards=max(dot(normalize(ray.xz+vec2(.00001)),normalize(key.xz)),0.);
+      float dusk=smoothstep(1.,2.,late);
+      float gold=min(late,1.)-dusk;
+      float rim=exp(-9.*abs(ray.y-.015));
+      // A cooler horizon on the side opposite the evening light.
+      vec3 low=mix(vec3(.78,.869,.91),vec3(.79,.697,.611),gold);
+      low=mix(low,vec3(.124,.165,.259),dusk);
+      vec3 highSky=mix(vec3(.075,.298,.628),vec3(.104,.243,.476),gold);
+      highSky=mix(highSky,vec3(.009,.027,.077),dusk);
+      vec3 radiance=mix(low,highSky,pow(high,.67));
+      radiance+=vec3(.64,.244,.096)*(gold*.64+dusk*.79)*rim*(.16+.84*towards*towards);
+      // Light the cloud bank from the same direction as shadows and pool glints.
+      vec2 p=ray.xz*vec2(1.37,1.87)/(max(ray.y,.015)+.134);
+      float density=vapour(p);
+      float edge=vapour(p+key.xz*.125);
+      float scatter=clamp(.48+3.5*(density-edge),0.,1.);
+      float cloud=smoothstep(.477,.682,density)*smoothstep(.018,.174,ray.y);
+      vec3 lightColour=mix(vec3(1.15,1.105,1.024),vec3(1.32,.907,.57),gold);
+      lightColour=mix(lightColour,vec3(.355,.203,.184),dusk);
+      vec3 underside=mix(low,highSky,.36)*(.85-.29*smoothstep(.56,.83,density));
+      vec3 cloudColour=mix(underside,lightColour,scatter*(.53+.44*facing));
+      radiance=mix(radiance,cloudColour,cloud);
+      float glare=.135*pow(facing,9.)+.39*pow(facing,106.)+1.15*pow(facing,1500.);
+      radiance+=lightColour*(1.-.86*cloud)*glare*(1.-.93*dusk);
+      gl_FragColor=vec4(radiance,1.);
       #include <colorspace_fragment>
-    `)
+    }
+    `
   }
   const group=new T.Group()
   let part=group,sections={}
@@ -379,8 +408,13 @@ export function garden(canvas) {
     const dusk=s.light==='Dusk'
     const late=s.light==='Late sun'||dusk
     const ambient=scene.children.find(o=>o.isHemisphereLight)
-    ambient.intensity=dusk?.37:1.10
-    ambient.color.setHex(dusk?0x87a9e6:0xd9f1ff)
+    // Keep shadow-side foliage cool while warm light rakes the timber.
+    ambient.intensity=dusk?.46:late?.92:1.10
+    ambient.color.setHex(dusk?0x95b9ee:late?0xd2e3ff:0xd9f1ff)
+    ambient.groundColor.setHex(dusk?0x947e79:late?0xe4c8a6:0xcbd2bd)
+    scene.fog.color.setHex(dusk?0x677695:late?0xe7cbb4:0xcbe1ee)
+    scene.fog.density=dusk?.016:late?.014:.012
+    sun.shadow.radius=dusk?2.65:late?2.15:1.65
     if(dusk){
       layer("house")
       const strip=new T.MeshBasicMaterial({color:0xffcf87})
@@ -399,8 +433,8 @@ export function garden(canvas) {
     const season=Math.cos(s.month*Math.PI/6)
     lightStudy.value=dusk?2:late?1:0
     sun.position.set(late?-7:6,late?4.8+season:10,late?6.4:1.4+season*3)
-    sun.color.setHex(late?0xffd69a:0xfff6eb)
-    sun.intensity=dusk?.36:late?4.29:3.22
+    sun.color.setHex(dusk?0xffbf9b:late?0xffd6a6:0xfff6eb)
+    sun.intensity=dusk?.31:late?3.86:3.22
     environment=dusk?.07:late?.29:.38
     water.material.uniforms.sunward.value.copy(sun.position).normalize()
     for(const g of [group,...Object.values(sections)])batchTrim(g)

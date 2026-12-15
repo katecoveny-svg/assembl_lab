@@ -1,6 +1,6 @@
 import {anchorage} from './anchorage.mjs'
 import {pedestal} from './pedestal.mjs'
-import {flybridge} from './flybridge.mjs?v=qa1'
+import {flybridge} from './flybridge.mjs?v=turn1'
 import {outfit,coatings,hardware,overhead} from './deck.mjs'
 import {fitOut} from './fittings.mjs'
 import {veneer,cabinContact} from './finishes.mjs?v=5'
@@ -117,7 +117,10 @@ export function createYacht(interior){
     const rippleClock={value:0}
     sky.material.customProgramCacheKey=()=>s.light
     sky.material.onBeforeCompile=sh=>{
-      sh.fragmentShader=sh.fragmentShader.replace('#include <colorspace_fragment>',`
+      sh.fragmentShader=sh.fragmentShader
+        .replace('normalize(vec3(.84,1.,.12))',solar)
+        .replace('p+vec2(.04,.14)','p+('+solar+').xz*.13')
+        .replace('#include <colorspace_fragment>',`
         gl_FragColor.rgb*= ${night?'vec3(.047,.089,.159)':warm?'vec3(1.,.61,.44)':'vec3(.85,.93,1.)'};
         vec3 solar=${solar};
         float azimuth=max(0.,dot(normalize(n.xz+vec2(.00001)),normalize(solar.xz)));
@@ -128,7 +131,7 @@ export function createYacht(interior){
         // low sun to pick out the thinner, transmitting edge of each bank.
         vec2 bank=n.xz*vec2(1.9,3.4)/(max(n.y,0.)+.205);
         float density=vapour(bank);
-        float transmission=clamp(.46+(density-vapour(bank+vec2(.06,.18)))*3.7,0.,1.);
+        float transmission=clamp(.46+(density-vapour(bank+solar.xz*.19))*3.7,0.,1.);
         float wisps=smoothstep(.44,.68,density)*smoothstep(.024,.124,n.y);
         vec3 shade=${warm?'vec3(.43,.33,.325)':night?'vec3(.042,.06,.12)':'vec3(.44,.59,.71)'};
         vec3 lining=${warm?'vec3(1.36,.89,.55)':night?'vec3(.15,.185,.24)':'vec3(1.11,1.16,1.24)'};

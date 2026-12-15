@@ -4,8 +4,8 @@ import {newJelly,drift,pilot} from './passage.mjs'
 import {moon,jelly} from './moon.mjs'
 import {species} from './fish.mjs?v=1'
 import {anatomy} from './specimen.mjs?v=gulf'
-import {fishVertex,fishFragment} from './skin.mjs?v=gulf'
-import {reef} from './reef-world.mjs?v=gulf'
+import {fishVertex,fishFragment} from './skin.mjs?v=depth1'
+import {reef} from './reef-world.mjs?v=depth1'
 import {school,step,scatter} from './shoal.mjs?v=gulf'
 
 export function createReef(T,compact=false){

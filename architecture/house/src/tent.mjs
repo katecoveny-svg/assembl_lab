@@ -47,7 +47,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   white=day?chalk(fine(new T.MeshStandardMaterial({color:0xf8f8f6,roughness:.9})))
     :warm(fine(white,{tone:'#efebe3'}),0)
   const dark=finish('#181f23'),cream=fine(finish('#fffdf5'),{tone:'#f3f0e8',edge:.16,broad:.03})
-  const panel=new T.MeshStandardMaterial({color:s.roof==='FlaxPod'?0x182431:0xafbec0,metalness:.32,roughness:.38,side:T.DoubleSide})
+  const panel=new T.MeshStandardMaterial({color:s.roof==='FlaxPod'?0x182431:0xafbec0,metalness:.10,roughness:.405,side:T.DoubleSide})
   const plaster=new T.MeshStandardMaterial({color:day?0xf8f8f6:0xf2eee6,side:T.DoubleSide,roughness:.9})
   // Soften the junction of the interior lining and the deck-level floor.
   plaster.onBeforeCompile=shader=>{
@@ -59,8 +59,8 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   fine(plaster,{broad:.07,speck:.03,edge:.06},true)
   if(day)chalk(plaster)
   else warm(plaster,0)
-  function lining(faces){
-    // Smooth only the interior lining. Each strip of the tapered roof is
+  function skin(faces){
+    // Share the continuous normals across both skins. Each strip of the tapered roof is
     // triangulated, but there is no physical fold along those diagonals.
     const vertices=[],indices=[],seen=new Map()
     for(const point of faces.flat()){
@@ -75,7 +75,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
     geo.setIndex(indices)
     geo.computeVertexNormals()
-    add(geo,plaster,0,-.114,0)
+    return geo
   }
   function surface(faces,m){
     const geo=new T.BufferGeometry()
@@ -93,21 +93,34 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     const e=half*sign
     if(sign<0||!s.cut){
       const outside=g.faces.map(face=>face.map(([x,y,z])=>[x*sign,y,z]))
-      surface(outside,panel)
-      lining(outside)
+      const sheet=skin(outside)
+      add(sheet,panel)
+      add(sheet,plaster,0,-.114,0)
       surface([[[e,0,0],[0,h,p],[0,h-.114,p]],[[e,0,0],[0,h-.114,p],[e,-.114,0]]],panel)
       rod([e,0,0],[0,h,p],.046,panel)
       rod([e*taper(-d,d),0,-d],[e,0,0],.047,panel)
+      // One folded profile per joint. A narrow cap catches the sky above
+      // a recessed vertical web. Batch the joints into a single mesh per side.
+      const folds=[]
+      const joint=(z)=>{
+        const cross=(dz,rise)=>{
+          const at=z+dz,edge=at<=0?e*taper(at,d):e*(1-at/p)
+          const bottom=at<=0?0:h*at/p,top=heightAt(at)
+          const nx=sign*(top-bottom),ny=Math.abs(edge),scale=rise/Math.hypot(nx,ny)
+          return [[edge+nx*scale,bottom+ny*scale,at],[nx*scale,top+ny*scale,at]]
+        }
+        let [a,b]=cross(-.006,-.006)
+        for(const [dz,rise] of [[-.006,.026],[-.009,.028],[-.009,.033],[.009,.033],[.009,.028],[.006,.026],[.006,-.006]]){
+          const [c,d]=cross(dz,rise)
+          folds.push([a,b,c],[b,d,c])
+          a=c;b=d
+        }
+      }
       const count=Math.ceil(d/.265)
-      for(let j=0;j<=count;j++){
-        const z=-d*j/count
-        rod([e*taper(z,d),0,z],[0,heightAt(z),z],.019,panel)
-      }
-      // The seams terminate on the diagonal barge, following the rake.
-      for(let j=1;j<9;j++){
-        const t=j/9
-        rod([e*(1-t),h*t,t*p],[0,heightAt(t*p),t*p],.019,panel)
-      }
+      for(let j=1;j<count;j++)joint(-d*j/count)
+      // The projecting tip is a separate plane. End seams on its diagonal barge.
+      for(let j=1;j<9;j++)joint(j*p/9)
+      surface(folds,panel)
     }
     rod([e,0,0],[0,f,0],.048,frame)
     const edge=(z,y)=>[centreAt(b,deck,z)+sign*spanAt(b,deck,z)/2,y,z]
