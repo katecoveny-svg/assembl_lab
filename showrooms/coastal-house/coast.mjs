@@ -1,145 +1,178 @@
-// An invented New Zealand inlet. The land, sea and atmospheric perspective
-// are geometry and shaders, shared by all the room views. No map or forecast.
+// An invented New Zealand inlet. All geometry is local and all distances are
+// metres. A single supplied time controls the water, sloop, wind and sky. No
+// weather, tide, current, site measurement or navigational inference is made.
 import * as T from 'three'
-import {headlands,reflection} from './headlands.mjs'
-const noise=/* glsl */`
-float hash(vec2 p){
-  vec3 q=fract(p.xyx*vec3(.1031,.1137,.1379));
-  q+=dot(q,q.yzx+19.19);
-  return fract((q.x+q.y)*q.z);
-}
-float n(vec2 p){
-  vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
-  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
-             mix(hash(i+vec2(0,1)),hash(i+vec2(1)),f.x),f.y);
-}
-float fbm(vec2 p){return .55*n(p)+.29*n(p*2.3+5.)+.16*n(p*4.6-10.);}
-uniform vec3 zenith,haze,sun,glint,sea;
-uniform float moment;
-varying vec3 w;
+import {mesh,level,surface,windField} from './inlet-surface.mjs'
+import {bush} from './inlet-bush.mjs'
+import {bank} from './inlet-bank.mjs'
+import {headlands,greywacke,reflection} from './headlands.mjs'
+import {sloop,hullEcho} from './inlet-sloop.mjs'
+
+const sky=/* glsl */`
+  float vapour(vec2 p){
+    vec2 f=fract(p);
+    return noiseAt(floor(p)+f*f*(3.-2.*f)).r;
+  }
+  float weather(vec2 p){
+    mat2 rot=mat2(1.69,-1.21,1.21,1.69);
+    float n=.47*vapour(p);
+    p=rot*p+vec2(37.,7.);
+    n+=.245*vapour(p);
+    p=rot*p;
+    n+=.147*vapour(p);
+    p=rot*p;
+    n+=.091*vapour(p);
+    p=rot*p;
+    return n+.047*vapour(p);
+  }
+  void main(){
+    vec3 d=normalize(w-cameraPosition);
+    float h=max(0.,d.y);
+    float dst=length(d-sun);
+    float lowSun=1.-smoothstep(.09,.37,sun.y);
+    float overcast=smoothstep(.47,.61,sun.y);
+    float shine=exp(-3.2*dst);
+    vec3 horizon=mix(haze,glint,lowSun*.58*exp(-2.9*dst));
+    float grade=1.-exp(-h*(6.41+lowSun*1.41));
+    vec3 sky=mix(horizon,zenith,grade);
+    sky+=glint*(.247*shine+.82*exp(-dst*12.))*(1.-overcast);
+    // Two cloud decks seen in perspective, slower high haze and broken
+    // coastal cumulus. Sample neighbouring density along the solar direction
+    // for luminous edges and the cool, thicker undersides.
+    vec2 p=d.xz/(h+.092);
+    vec2 wind=moment*vec2(.0019,-.0011);
+    vec2 cirrus=mat2(2.12,-2.49,.49,4.81)*p+wind*2.;
+    float veil=weather(cirrus+53.7);
+    float cover=smoothstep(.38,.79,veil)*smoothstep(.01,.22,h);
+    sky=mix(sky,mix(haze,glint,.32*shine),cover*(.22+overcast*.19));
+    vec2 parcel=vec2(.98,1.39)*p+wind*6.+vec2(31.8,17.2);
+    parcel+=vec2(.54,.31)*(veil-.5);
+    float bulk=weather(parcel);
+    float behind=weather(parcel+sun.xz*.14);
+    float density=smoothstep(.464-.058*overcast,.647,bulk)*smoothstep(.036,.19,h);
+    float roll=clamp(1.64-1.76*behind+2.83*(bulk-behind),0.,1.);
+    vec3 base=mix(shade,haze,.175+.32*shine)*(.77+.41*h);
+    vec3 lit=mix(haze,glint,.31+lowSun*.32)*(1.64-overcast*.41);
+    vec3 clouds=mix(base,lit,roll*(1.-.54*overcast));
+    clouds+=glint*.79*shine*(1.-smoothstep(.48,.64,behind));
+    vec3 c=mix(sky,clouds,density);
+    float disc=1.-smoothstep(.004-.5*fwidth(dst),.005+.5*fwidth(dst),dst);
+    c+=glint*(.82*exp(-dst*38.)+disc*18.)*(1.-.83*density)*(1.-overcast);
 `
-function material(uniforms,body){
-  return new T.ShaderMaterial({
-    side:T.DoubleSide,uniforms,
-    vertexShader:`
-      varying vec3 w;
-      void main(){
-        w=(modelMatrix*vec4(position,1.)).xyz;
-        gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
-      }
-    `,fragmentShader:noise+body+`
-        gl_FragColor=vec4(c,1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`
-  })
+
+// The same phases drive actual displacement around the waterline, normals
+// on the wider sea and boat attitude. The shorter waves are normal detail.
+const waves=[
+  [.029,.242,.382,2.106],
+  [.016,-.428,.538,2.597],
+  [.009,.127,.772,2.771]
+]
+function roll(x,z,t){
+  let h=0
+  for(const [a,dx,dz,rate] of waves)h+=a*Math.sin(x*dx+z*dz-rate*t)
+  return h
 }
-export function coast(root){
-  const u={sun:{value:new T.Vector3()},leaf:{value:new T.Color()},moment:{value:0}}
-  const ridgeMap={value:headlands(root,u,material)}
-  for(const k of ['zenith','haze','glint','sea'])u[k]={value:new T.Color()}
-  const sky=new T.Mesh(new T.SphereGeometry(510,36,22),material(u,`
-    void main(){
-      vec3 d=normalize(w-cameraPosition);
-      float dz=length(d-sun);
-      vec3 c=mix(haze,zenith,smoothstep(-.04,.32,d.y));
-      vec2 coords=d.xz/max(.045,d.y+.08);
-      float cloud=smoothstep(.44,.74,fbm(coords*vec2(1.6,3.2)+3.*fbm(coords*2.)));
-      c=mix(c,haze,cloud*smoothstep(.02,.22,d.y)*.42);
-      c+=glint*(.025*exp(-dz*3.)+pow(max(0.,1.-dz*2.32),4.)*.35+(1.-smoothstep(.006,.009,dz))*7.);
-  `))
-  const ocean=new T.Mesh(new T.PlaneGeometry(740,450),material({...u,ridgeMap},`
-    ${reflection}
-    void main(){
-      vec3 v=normalize(cameraPosition-w);
-      vec2 p=w.xz;
-      float macro=fbm(p*vec2(.055,.117));
-      float fold=fbm(p*vec2(1.4,4.9)+2.*macro+.31*sin(p.x*.96+moment*.72)+moment*vec2(.28,-.63));
-      float tip=n(p*vec2(2.9,17.)+fold+moment*vec2(-.32,1.1));
-      float t=smoothstep(.013,.2,v.y);
-      float rip=(fold-.51)*.181+(tip-.45)*.091*t;
-      vec3 normal=normalize(vec3((macro-.5)*.082+(tip-.5)*.054,1.,rip));
-      vec3 refl=reflect(-v,normal);
-      float flare=pow(max(0.,dot(sun,refl)),1740.)*(.25+tip);
-      float fade=smoothstep(.036,.48,refl.y);
-      float Fr=.027+.72*pow(clamp(1.-dot(v,normal),0.,1.),4.);
-      float shore=shelter(w,refl);
-      vec3 sky=mix(haze,zenith,fade)*vec3(.57,.79,.98);
-      vec3 echo=mix(sky,leaf*(.72+.64*tip)+haze*.042,shore);
-      vec3 c=mix(sea*(.58+macro*.83+.15*tip),echo,Fr);
-      c+=glint*flare*4.15*(1.-shore)+t*.036*tip;
-      float shade=exp(-abs(w.x-22.-.38*(w.z-61.))*.77-abs(w.z-61.)*.76);
-      c*=1.-.54*shade;
-      float mast=abs(w.x-22.-.32*(w.z-61.)+.47*rip);
-      c+=vec3(.12,.14,.14)*(1.-smoothstep(.01,.24,mast))*smoothstep(53.,61.,w.z)*step(w.z,61.)*tip;
-      c=mix(c,haze,.095*exp(-v.y*15.));
-  `))
-  ocean.position.set(0,-4.9,204);ocean.rotation.x=-Math.PI/2
-  root.add(sky,ocean)
-  // A moored cutter for scale. The hull, mast and rig are individual
-  // silhouettes, set in the opening between the foreground headlands.
-  const enamel=new T.MeshLambertMaterial({color:0xebe6da,side:T.DoubleSide})
-  const sheer=new T.MeshBasicMaterial({color:0x213b42,side:T.DoubleSide})
-  const boat=new T.Group()
-  const verts=[],indices=[]
-  for(let j=0;j<=22;j++){
-    const a=j/22,x=(a-.5)*6.26,r=(1-Math.pow(a,4))*(.8+.34*Math.sin(a*Math.PI))
-    for(const [y,b] of [[.42,-1],[.19,-1],[-.12,-.84],[-.12,.84],[.19,1],[.42,1]]){
-      verts.push(x,y+.19*Math.pow(a,5),b*r*.63)
-      const i=verts.length/3-1
-      if(j&&i%6)indices.push(i-7,i-1,i,i-7,i,i-6)
-    }
-  }
-  const hull=new T.BufferGeometry()
-  hull.setAttribute('position',new T.Float32BufferAttribute(verts,3));hull.setIndex(indices)
-  hull.computeVertexNormals()
-  boat.add(new T.Mesh(hull,enamel))
-  for(const [x,y,w,h,d,m] of [[-.54,.54,2.41,.31,1,enamel],[-.44,.61,1.73,.12,1.1,sheer],[.29,3.8,.043,7.1,.05,enamel],[-1,1.43,2.68,.094,.08,enamel]]){
-    const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,0);boat.add(o)
-  }
-  boat.add(new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(-3,.41,0),new T.Vector3(.29,7.34,0),new T.Vector3(3,.6,0)]),new T.LineBasicMaterial({color:0xfffcf2,transparent:true,opacity:.55})))
-  boat.position.set(22,-4.86,61)
-  boat.rotation.y=-.39
-  boat.scale.setScalar(.63)
-  root.add(boat)
-  const canvas=new T.Mesh(new T.CylinderGeometry(.101,.09,2.34,9),sheer)
-  canvas.position.set(-1,1.41,.01);canvas.rotation.z=-Math.PI/2
-  boat.add(canvas)
-  // A second, near shoreline. Reeds stand in the soil below deck level.
-  const blades=[],tones=[]
-  for(let i=0;i<1360;i++){
-    const x=Math.sin(i*.173)*9+3,z=4.5+Math.cos(i*5)*.55
-    const t=.5+.5*Math.sin(i*127.15)
-    const y=-1.5+(Math.cos(x*1.8)+Math.sin(x*1.3))*.18
-    const h=.77+.9*t,d=Math.sin(i*2.59)
-    for(let j=0;j<5;j++){
-      const a=j/5,b=(j+1)/5
-      const e=(u,w)=>[x+.86*d*u*u+.04*w*(1-u),y+h*u*(1.53-.54*u),z+Math.cos(i)*u*u]
-      blades.push(...e(a,-1),...e(a,1),...e(b,1),...e(a,-1),...e(b,1),...e(b,-1))
-      const f=(.1+.6*t)*(.35+.72*a)
-      for(let k=0;k<6;k++)tones.push(.24*f,.33*f,.09*f)
-    }
-  }
-  const g=new T.BufferGeometry()
-  g.setAttribute('position',new T.Float32BufferAttribute(blades,3))
-  g.setAttribute('color',new T.Float32BufferAttribute(tones,3));g.computeVertexNormals()
-  root.add(new T.Mesh(g,new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})))
-  function tide(seconds){
+const cycle=(dx,dz,rate)=>`dot(w.xz,vec2(${dx},${dz}))-${rate}*moment`
+const heave=waves.map(([a,dx,dz,rate])=>`${a}*sin(${cycle(dx,dz,rate)})`).join('+')
+const normal=waves.map(([a,dx,dz,rate])=>
+  `vec2(${dx},${dz})*${a}*cos(${cycle(dx,dz,rate)})`).join('+')
+const waveVertex=`
+  w.y+=(${heave})*(1.-smoothstep(7.4,13.,length(w.xz-vec2(22.,61.))));
+`
+const water=/* glsl */`
+  ${reflection}
+  ${hullEcho}
+  vec2 wave(vec2 p){return texture2D(field,p).rg-.5;}
+  void main(){
+    vec3 v=normalize(cameraPosition-w);
+    vec2 p=w.xz;
+    vec2 delta=p-yachtPose.xy;
+    float chine=boatDist(delta);
+    float height=max(.002,v.y);
+    float wash=smoothstep(.018,.173,height);
+    vec2 a=noiseAt(p*.106+vec2(3.,.022*moment));
+    vec2 swell=${normal};
+    vec2 l=wave(p*.113+moment*vec2(.007,-.061));
+    vec2 m=wave(mat2(.263,.064,-.064,.263)*p+moment*vec2(-.031,-.098));
+    vec2 s=wave(mat2(.52,-.29,.29,.52)*p+moment*vec2(.043,-.163));
+    float strength=.75+.42*a.y;
+    vec2 capillary=l*.143+m*.123+s*.087;
+    vec2 slope=(swell+capillary*strength)*(.57+.43*smoothstep(.012,.115,height));
+    slope*=.36+.64*smoothstep(-.28,1.05,chine);
+    vec3 n=normalize(vec3(-slope.x,1.,-slope.y));
+    vec3 dir=reflect(-v,n);
+    float h=max(.013,dir.y);
+    vec3 dome=mix(haze,zenith,1.-exp(-4.6*h));
+    dome+=glint*.31*exp(-4.2*length(dir-sun));
+    float gap;
+    vec3 echo=coastEcho(dome*vec3(.66,.81,.93),dir,gap);
+    vec3 dt=normalize(mix(reflect(-v,vec3(0.,1.,0.)),dir,.68));
+    echo=mirrorHull(echo,dt,delta,chine);
+    float fresnel=.035+.856*pow(1.-clamp(dot(n,v),0.,1.),4.5);
+    vec3 pool=sea*(.73+.43*a.x+.19*a.y+.92*(l.y-m.y));
+    pool+=sea*vec3(.45,.61,.36)*(1.-smoothstep(6.,34.,length(p)));
+    float contact=1.-smoothstep(-.33,.64,chine+.15*l.y);
+    float shadow=1.-smoothstep(-.63,1.96,boatDist(delta+sun.xz*1.57));
+    pool*=1.-.41*shadow;
+    vec3 c=mix(pool,echo,fresnel);
+    c*=1.-.51*contact;
+    // Broaden the reflected sun when a pixel covers several ripples.
+    float glitter=1.-smoothstep(.47,.61,sun.y);
+    float focus=mix(371.,1470.,wash);
+    float spec=pow(max(0.,dot(sun,dir)),focus);
+    float shine=pow(max(0.,dot(sun,dir)),39.);
+    c+=glint*(spec*(1.38+3.3*wash)+shine*.081)*gap*glitter*(1.-contact);
+    c=mix(c,shade,.18*(1.-smoothstep(.008,.052,height)));
+`
+
+// A metre-scale mesh around the mooring. The same surface extends beneath
+// every headland. Keep the original cut-off and the entire camera path
+// inside the enclosing skydome and the far clipping plane.
+function basin(){
+  const axes=(c,n)=>[-449,-174,-79,-29,c-20,...Array.from({length:n+1},(_,i)=>c-14+i*28/n),c+20,133,267,449]
+  const xs=axes(22,56),zs=axes(61,56)
+  const g=new T.PlaneGeometry(1,1,xs.length-1,zs.length-1)
+  g.rotateX(-Math.PI/2)
+  const p=g.attributes.position
+  for(let j=0;j<zs.length;j++)for(let i=0;i<xs.length;i++)p.setXYZ(j*xs.length+i,xs[i],0,zs[j])
+  return g
+}
+
+export function coast(scene){
+  const root=new T.Group()
+  root.name='Inlet'
+  scene.add(root)
+  const u={field:{value:windField()},sun:{value:new T.Vector3()},moment:{value:0}}
+  const colours=['zenith','haze','glint','sea','shade','ambient','day']
+  for(const k of colours)u[k]={value:new T.Color()}
+  const grove=bush(u),rock=greywacke(u)
+  u.ranges={value:headlands(root,u,grove,rock)}
+  bank(root,u,grove,rock)
+  const move=sloop(root,u)
+  const ocean=mesh(root,'Open water',basin(),surface(u,water,waveVertex,{side:T.FrontSide}))
+  ocean.position.y=level
+  // Draw the enclosing shell after opaque surfaces so unseen sky fragments
+  // cost very little when the architect turns back into the house.
+  const dome=mesh(root,'Atmosphere',new T.SphereGeometry(512,32,18),
+    surface(u,sky,'',{side:T.BackSide,depthWrite:false}))
+  dome.renderOrder=100
+  function tide(seconds=0){
     u.moment.value=seconds
-    boat.position.y=-4.86+.043*Math.sin(1.49*seconds)
-    boat.rotation.x=.023*Math.sin(1.35*seconds)
-    boat.rotation.z=.018*Math.sin(1.67*seconds)
+    const at=(x,z)=>roll(22+x,61+z,seconds)
+    const bow=at(3.58,.767),stern=at(-3.58,-.767),mid=at(0,0)
+    const rollAngle=(at(.26,-1.22)-at(-.26,1.22))*.36
+    move(.42*mid+.29*(bow+stern),(bow-stern)*.128,rollAngle)
   }
   function setSky(light){
-    const [zenith,haze,glint,sea,dir]=[
-      [0x468fcf,0xc4d9e4,0xffdf9f,0x11555d,[.19,.465,1]],
-      [0x303766,0xec885f,0xffb45c,0x062d45,[.435,.093,1]],
-      [0xafc8d2,0xe2edea,0x9cadba,0x548b8a,[.54,.86,1]]
+    const [dir,...inks]=[
+      [[.19,.465,1],0x1357a1,0xadcbdc,0xffe5b6,0x0b5361,0x92b6cc,0xc2d7e4,0xffe2b6],
+      [[.435,.093,1],0x383966,0xe7a584,0xffac51,0x0b354b,0x976f84,0x7a81b5,0xf39554],
+      [[.54,.86,1],0x8cacc2,0xdde8ed,0xd3e2ed,0x326470,0xacbec6,0xe6edf0,0xbac9d4]
     ][light]
     u.sun.value.fromArray(dir).normalize()
-    for(const [k,v] of Object.entries({zenith,haze,glint,sea}))u[k].value.setHex(v)
-    u.haze.value.multiplyScalar([.92,.81,.98][light])
-    u.leaf.value.setHex([0x304a34,0x18182c,0x38554a][light])
+    colours.forEach((k,i)=>u[k].value.setHex(inks[i]))
   }
+  setSky(0)
+  tide(0)
   return {setSky,tide}
 }

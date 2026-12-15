@@ -21,15 +21,16 @@ if(!nav){nav=document.createElement('nav');nav.id='al-nav';nav.className='lab-mi
   '#al-nav.lab-min{all:initial;box-sizing:border-box;position:relative;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:58px;padding:0 clamp(16px,3.4vw,56px);background:#FFFDFB;color:#654A4E;border-bottom:1px solid rgba(101,74,78,.2);font:400 14px/1.3 "Instrument Sans","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}'+
   '#al-nav.lab-min *{box-sizing:border-box;border-radius:0}'+
   '#al-nav.lab-min a{color:#654A4E;text-decoration:none;background:none;border:0;margin:0;padding:0}'+
-  '#al-nav.lab-min .lm-mark{display:inline-flex;align-items:center;gap:10px;font:600 21px/1 "Instrument Sans","Helvetica Neue",Arial,sans-serif;letter-spacing:-.05em}'+
-  '#al-nav.lab-min .lm-mark i{font-style:normal;opacity:.55}'+
-  '#al-nav.lab-min .lm-mark em{font:500 11px/1 "IBM Plex Mono",ui-monospace,Menlo,monospace;font-style:normal;letter-spacing:.08em;text-transform:uppercase;padding:4px 6px;background:#654A4E;color:#FFFDFB}'+
+  '#al-nav.lab-min .lm-mark{display:inline-flex;align-items:center;gap:7px;min-height:44px;font:400 clamp(18px,1.48vw,24px)/1 "Instrument Sans","Helvetica Neue",Arial,sans-serif;letter-spacing:-.04em}'+
+  '#al-nav.lab-min .lm-mark span{display:block;width:clamp(86px,7.8vw,134px);aspect-ratio:220/47;overflow:hidden;text-indent:-150%;background:url("/lab/ui/assembl.svg") no-repeat center / contain}'+
+  '#al-nav.lab-min .lm-mark em{font:inherit;padding-top:.17em;letter-spacing:inherit}'+
+  '@media(forced-colors:active){#al-nav.lab-min .lm-mark span{width:auto;aspect-ratio:auto;text-indent:0;background:none}}'+
   '#al-nav.lab-min .lm-out{display:inline-flex;align-items:center;min-height:44px;border-bottom:1px solid transparent}'+
   '#al-nav.lab-min .lm-out span{display:inline-block;padding:3px 0;border-bottom:1px solid transparent}'+
   '#al-nav.lab-min .lm-out:hover span{border-bottom-color:#654A4E}'+
   '#al-nav.lab-min a:focus-visible{outline:1.5px solid #654A4E;outline-offset:3px}'+
   '@media print{#al-nav.lab-min{display:none}}';document.head.append(st)}
-  nav.innerHTML=`<a class="lm-mark" href="${LAB}/" aria-label="assembl lab home"><span>assembl<i>.</i></span><em>lab</em></a><a class="lm-out" href="https://www.assembl.co.nz/" target="_top"><span>assembl.co.nz&nbsp;↗</span></a>`;
+  nav.innerHTML=`<a class="lm-mark" href="${LAB}/" aria-label="assembl lab home"><span>assembl.</span><em>lab</em></a><a class="lm-out" href="https://www.assembl.co.nz/" target="_top"><span>assembl.co.nz&nbsp;↗</span></a>`;
   // after a page's own skip link, so "Skip to …" stays the first tab stop
   const first=document.body.firstElementChild;
   if(first&&first.matches('a.skip,a.skip-link,a[class*="skip"]'))first.after(nav);else document.body.prepend(nav);

@@ -1,8 +1,8 @@
-import {atelier} from './atelier.mjs?v=3'
+import {atelier} from './atelier.mjs?v=4'
 import {decode} from './share.mjs'
 import {mosaic} from './book.mjs'
-import {cost,compareCosts,NZD,nzTime,schedule} from './pricing.mjs'
-import {difference} from './cost-panel.mjs'
+import {cost,NZD,nzTime,schedule} from './pricing.mjs?v=delta2'
+import {comparison} from './cost-panel.mjs?v=delta2'
 const poolEntry=new URLSearchParams(location.search).get('view')?.toLowerCase()==='pool'
 const editLabel=poolEntry?'Edit pool':'Edit garden'
 function source(name,url){
@@ -214,8 +214,7 @@ function render(){
     const now=paintbox.prices.summary
     note('Current '+NZD(now.total)+' incl GST · '+now.pending+' gaps')
     if(saved){
-      const {delta,comparable}=compareCosts(snapshot,now)
-      note('Kept '+NZD(snapshot.total)+' → '+NZD(now.total)+' · '+difference(delta)+' incl GST on priced items.'+(comparable?'':' Different items are priced.'))
+      note('Kept '+comparison(snapshot,now))
       for(const k of ['shape','length','width','depth','shelf','lining','stone','boards','finish','age','month','light']){
         if(saved[k]!==state[k])note(k+' · '+saved[k]+' → '+state[k])
       }

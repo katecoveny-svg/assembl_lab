@@ -2,11 +2,111 @@ import {bay} from './living-bay.mjs?v=bay1'
 import {tailored,eased,linenMap} from './tailoring.mjs'
 import {taper} from './platform.mjs'
 import * as T from 'three'
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
 import {random} from '../../../shared/garden/random.mjs'
 import {warm as warmFill} from './loft.mjs?v=tailor1'
 
 const {PI,sin,cos,abs,pow}=Math
 const textures=new Map()
+
+// Physical dimensions here are in millimetres. Original parametric studies,
+// not supplier CAD. The short fitting uses the T101KM 125 mm overall height
+// and 207 mm spout projection. Keep each finish in one draw per fitting.
+export function millimetreParts(add,x,y,z,assembly,side=1){
+  const bins=new Map()
+  function place(g,m,x=0,y=0,z=0){
+    if(!bins.has(m))bins.set(m,[])
+    bins.get(m).push(g.translate(x,y,z))
+  }
+  const block=(m,x,y,z,w,h,d,r)=>place(mergeVertices(new RoundedBoxGeometry(w,h,d,2,r)),m,x,y,z)
+  const cut=(section,n=40)=>new T.LatheGeometry(section.map(([r,y])=>new T.Vector2(r,y)),n)
+  function finish(){
+    for(const [m,parts] of bins){
+      const g=mergeGeometries(parts,false)
+      g.scale(.001,.001,.001)
+      if(side<0)g.rotateY(PI)
+      const o=add(g,m,x,y,z)
+      o.userData.assembly=assembly
+      if(m.isMeshPhysicalMaterial||m.emissive.getHex())o.castShadow=false
+      for(const p of parts)p.dispose()
+    }
+  }
+  return {place,block,cut,finish}
+}
+
+// The deck gasket, swivel, spindle and control are separate seats with
+// intentional overlap. Both outlets point down into the actual sink cut-out.
+export function kitchenMixer(add,x,y,z,ink=false,side=1,environment){
+  const {place,block,cut,finish}=millimetreParts(add,x,y,z,'mixer',side)
+  const metal=(color,roughness,metalness)=>new T.MeshStandardMaterial({color,roughness,metalness})
+  const skin=ink?metal(0x353431,.31,.51):metal(0xdfe4e6,.18,.98)
+  if(environment?.envMap){
+    skin.envMap=environment.envMap
+    skin.envMapIntensity=environment.envMapIntensity
+  }
+  const rubber=metal(0x181918,.61,.07)
+  function outlet(dx,base){
+    // Hollow, turned outlet. The recessed screen is visible looking up.
+    place(cut([[10,2],[10,.45],[10.4,0],[11.6,0],[12,.55],[12,5.1],
+      [11.65,5.55],[11.65,6.25],[12.2,6.75],[12.2,11],[11,12]]),skin,dx,base)
+    place(new T.CylinderGeometry(10.6,10.6,4,32),rubber,dx,base+3.7)
+    for(let i=1;i<=4;i++){
+      place(new T.TorusGeometry(i*2.25,.28,4,22).rotateX(PI/2),skin,dx,base+1.68)
+    }
+  }
+  if(ink){
+    // Powder coated square section. The L is made from two mitred pieces.
+    block(rubber,0,1.2,0,51,2.4,51,1)
+    block(skin,0,4.8,0,53,6.4,53,1.5)
+    block(skin,0,69.5,0,43,128,43,2.25)
+    place(new T.CylinderGeometry(20.6,20.6,6,36),rubber,0,134)
+    block(skin,0,221.3,0,43,173.4,43,2.25)
+    block(skin,93,317,0,229,22,43,2.25)
+    // Cartridge projects through the side of the riser. The paddle is
+    // inset into its cap and extends above the pivot alongside the stem.
+    place(cut([[16,16],[18.75,21],[18.75,28],[18,29],[16,29],[16,34],
+      [18,34],[18.6,34.8],[18.6,46],[17.5,47.2],[16,47.6],[0,47.6]]).rotateX(PI/2),skin,0,72)
+    place(new T.CylinderGeometry(17.1,17.1,3.4,32).rotateX(PI/2),rubber,0,72,30.45)
+    block(skin,0,130,40.5,16,103,12,2.5)
+    outlet(191,296.5)
+  }else{
+    place(new T.CylinderGeometry(28.7,28.7,3,44),rubber,0,1.5)
+    // Escutcheon, stem and domed bearing under the lever.
+    place(cut([[28,1.35],[29,1.45],[29.25,2.2],[29.25,4.5],[28.9,5.2],
+      [28,5.5],[25,5.5],[24,6.45],[23.6,8],[23.6,35],[23.4,35.6],
+      [22,36],[22,37.2],[23.5,37.4],[23.8,38],[23.8,75.3],
+      [23.3,76],[21,76],[21,77],[23,77.4],[23,79],[22.5,80],
+      [20,82],[18.8,85],[16.6,89],[15.6,96],[0,96]]),skin)
+    // A single curved cast tube runs into the body, swells there, and
+    // turns down at its nose. The tube ends inside the outlet housing.
+    const centre=new T.CubicBezierCurve3(new T.Vector3(9,55,0),new T.Vector3(81,57,0),
+      new T.Vector3(209,114,0),new T.Vector3(207,73,0))
+    const tube=new T.TubeGeometry(centre,32,12,20)
+    const p=tube.attributes.position
+    for(let i=0;i<p.count;i++){
+      const spread=Math.max(0,1-p.getX(i)/115)
+      p.setZ(i,p.getZ(i)*(1+.54*spread**2))
+    }
+    tube.computeVertexNormals()
+    place(tube,skin)
+    outlet(207,64)
+    // Pivot skirt encloses the cartridge. The blade springs directly
+    // from its crown, with a rolled tip and finger clearance underneath.
+    place(cut([[15,90],[21.4,89.2],[22.1,89.6],[22.45,91],[22,104],
+      [21.5,106],[20,108],[17,109.8],[9,110.8],[0,111]]),skin)
+    const paddle=mergeVertices(new RoundedBoxGeometry(113,12,30,3,5.85))
+    const q=paddle.attributes.position
+    for(let i=0;i<q.count;i++){
+      const t=.5+q.getX(i)/113
+      q.setXYZ(i,q.getX(i)+41,q.getY(i)*(1.24-.36*t)+105+15.4*t,q.getZ(i)*(1.14-.47*t))
+    }
+    paddle.computeVertexNormals()
+    place(paddle,skin)
+  }
+  finish()
+}
+
 // Small tileable, linear textures shared between rebuilds. No image requests.
 function tile(name,paint,repeats=1){
   if(textures.has(name))return textures.get(name)
@@ -367,25 +467,23 @@ export function interior(s,{invalidate,add,box,rod,finish,oak,part}){
     }
   }
   function tap(x,y,z,side=1){
-    if(s.mixer==='Heirloom 101'){
-      const chrome=new T.MeshStandardMaterial({color:0xe3e6e7,metalness:.84,roughness:.2})
-      rod([x,y,z],[x,y+.101,z],.026,chrome)
-      rod([x,y+.117,z],[x+.096*side,y+.117,z],.008,chrome)
-      line([[x,y+.066,z],[x+.077*side,y+.077,z],[x+.182*side,y+.092,z],[x+.207*side,y+.078,z]],.012,chrome)
-      rod([x+.207*side,y+.078,z],[x+.207*side,y+.061,z],.014,chrome)
-      return
-    }
-    if(s.mixer==='Elementi Neo Black'){
-      box(x,y+.163,z,.043,.326,.043,dark)
-      box(x+.094*side,y+.317,z,.226,.022,.043,dark)
-      rod([x+.191*side,y+.316,z],[x+.191*side,y+.288,z],.012,dark)
-      box(x,y+.115,z+.038,.017,.124,.014,dark)
-      rod([x,y+.072,z],[x,y+.072,z+.042],.018,dark)
+    if(s.mixer==='Heirloom 101'||s.mixer==='Elementi Neo Black'){
+      kitchenMixer(add,x,y,z,s.mixer==='Elementi Neo Black',side,metal)
       return
     }
     const metalFinish=s.type==='Waiheke Tent House'?dark:metal
-    line([[x,y,z],[x,y+.274,z],[x+.036*side,y+.329,z],[x+.105*side,y+.349,z],
-      [x+.171*side,y+.325,z],[x+.203*side,y+.275,z],[x+.203*side,y+.19,z]],.013,metalFinish)
+    const curve=new T.CatmullRomCurve3([[0,.004],[0,.19],[.006,.274],[.036,.329],
+      [.105,.349],[.171,.325],[.199,.275],[.203,.19]]
+      .map(([dx,dy])=>new T.Vector3(x+dx*side,y+dy,z)))
+    add(new T.TubeGeometry(curve,38,.013,18),metalFinish)
+    // The tall Coastal island supplies its own brass sleeves. Fit the other
+    // concept kitchens with a continuous foot and a closed outlet.
+    if(s.type!=='Coastal house'){
+      add(new T.CylinderGeometry(.028,.029,.009,34),metalFinish,x,y+.0045,z)
+      add(new T.CylinderGeometry(.018,.02,.107,32),metalFinish,x,y+.058,z)
+      add(new T.CylinderGeometry(.015,.014,.026,32),metalFinish,x+.203*side,y+.192,z)
+    }
+    add(new T.CylinderGeometry(.011,.011,.003,26),dark,x+.203*side,y+(s.type==='Coastal house'?.177:.179),z)
     rod([x,y+.06,z],[x,y+.06,z+.075],.014,metalFinish)
     rod([x,y+.06,z+.07],[x,y+.165,z+.07],.006,metalFinish)
   }

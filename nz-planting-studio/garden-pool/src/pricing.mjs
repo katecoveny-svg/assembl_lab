@@ -104,10 +104,23 @@ export function cost(s,snapshot,now=Date.now()){
   return {rows,total,confirmed,pending,checks,checked:book?.checked,dims:allowance(s)}
 }
 export function compareCosts(a,b){
-  // A delta on the priced subset is not a whole-project saving.
+  // Value the kept quantities of identical products at today's active
+  // rates. Use the same per-line GST rounding as cost(). The dated
+  // snapshot and its export remain untouched.
   const complete=a.pending===0&&b.pending===0
-  return {delta:b.total-a.total,complete,comparable:a.rows.every(r=>b.rows.find(q=>q.key===r.key)?.included===r.included)
-    &&b.rows.every(r=>a.rows.some(q=>q.key===r.key))}
+  const delta=b.total-a.total
+  const next=new Map(b.rows.map(r=>[r.key,r]))
+  let comparable=next.size===a.rows.length,rateDelta=0,ratesChanged=false
+  for(const prior of a.rows){
+    const row=next.get(prior.key)
+    if(!row||row.included!==prior.included){comparable=false;continue}
+    if(!row.included||prior.sku!==row.sku||prior.rateKey!==row.rateKey||prior.unit!==row.unit)continue
+    if(prior.rate===row.rate&&prior.basis===row.basis)continue
+    const repriced=Math.round(prior.qty*row.rate*(row.basis==='excl GST'?1.15:1))
+    rateDelta+=repriced-prior.incl
+    ratesChanged=true
+  }
+  return {delta,complete,comparable,ratesChanged,rateDelta,designDelta:comparable?delta-rateDelta:null}
 }
 function csvCell(v){
   const safe=String(v??'')

@@ -16,7 +16,7 @@ const cameras=[
   [[.868,1.215,-.23],[2.515,.755,-2.46],57]
 ]
 const vec=(...a)=>new T.Vector3(...a),yAxis=vec(0,1,0),radians=Math.PI/180
-export async function createRoom({canvas,get,onFrame,onError,atelier}){
+export async function createRoom({canvas,get,onFrame,onError,atelier,opening=false}){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false})
   renderer.outputColorSpace=T.SRGBColorSpace
   renderer.toneMapping=T.ACESFilmicToneMapping
@@ -25,12 +25,58 @@ export async function createRoom({canvas,get,onFrame,onError,atelier}){
   let raf=0,disposed=false,n=0,first=true,pixelCap=Math.min(2,devicePixelRatio||1)
   const camera=new T.PerspectiveCamera(50,1,.032,685)
   const pickRay=new T.Raycaster()
+  // An embedded room is covered until its maps are available. Do not
+  // submit an expensive, untextured frame that will never be shown.
+  let waiting=opening==='embedded',queued=false,presentTimer=0,pending=null,resolveFirst=null,coalesce=0
   const room=buildRoom(request,atelier)
   let route,azimuth=39,elevation=42,repaint=false,recording=false
+  const gl=renderer.getContext(),extension=gl.getExtension('WEBGL_debug_renderer_info')
+  const software=extension&&/SwiftShader|llvmpipe|softpipe|software rasterizer/i.test(gl.getParameter(extension.UNMASKED_RENDERER_WEBGL))
+  if(software&&opening==='studio'){
+    waiting=true
+    coalesce=setTimeout(present,550)
+  }
+  function present(){
+    clearTimeout(coalesce)
+    if(waiting){waiting=false;request()}
+  }
+  let ambientTimer=0,fence=null,elapsed=0,last=0
+  function idleTick(){
+    if(disposed||recording||document.hidden||!get().ambient)return
+    // Let the last image finish before scheduling the next. Water should
+    // never build a GPU queue ahead of a pointer or touch gesture.
+    if(fence){
+      if(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED){
+        ambientTimer=setTimeout(idleTick,42);return
+      }
+      gl.deleteSync(fence);fence=null
+    }
+    request()
+  }
+  function resume(){if(!document.hidden&&!disposed)request()}
+  document.addEventListener('visibilitychange',resume)
   function orbit(x,y){azimuth=clamp(azimuth+x,-65,112);elevation=clamp(elevation+y,21,83);request()}
   function centre(){azimuth=39;elevation=42;request()}
   function request(){
-    if(!raf&&!disposed&&!recording)raf=requestAnimationFrame(render)
+    if(waiting||disposed||recording)return
+    if(pending){queued=true;return}
+    if(!raf)raf=requestAnimationFrame(render)
+  }
+  function completed(){
+    if(disposed||!pending)return
+    const result=gl.clientWaitSync(pending,0,0)
+    if(result===gl.TIMEOUT_EXPIRED){
+      presentTimer=setTimeout(completed,software?25:8)
+      return
+    }
+    gl.deleteSync(pending);pending=null
+    if(gl.isContextLost()){onError(Error('3D unavailable'));return}
+    if(resolveFirst){
+      const announce=resolveFirst
+      resolveFirst=null
+      announce()
+    }
+    if(queued){queued=false;request()}
   }
   function position(s,aspect){
     if(atelier&&s.atelier)return atelier.position(camera,s,aspect)
@@ -67,11 +113,12 @@ export async function createRoom({canvas,get,onFrame,onError,atelier}){
     raf=0
     if(disposed||recording)return
     const s=get()
+    clearTimeout(ambientTimer)
     if(s.mode&&canvas.parentElement.id!=='turnbox')return
     try{
       const w=canvas.clientWidth,h=canvas.clientHeight
       if(w<4||h<4)return
-      const pixels=s.presentation?(w<710?2100000:6400000):
+      const pixels=s.presentation&&!s.moving?(w<710?2100000:6400000):
         s.moving?(w<710?620000:1350000):s.mode?1160000:4200000
       const ratio=Math.min(pixelCap,Math.sqrt(pixels/(w*h)))
       const rw=Math.round(w*ratio),rh=Math.round(h*ratio)
@@ -89,10 +136,34 @@ export async function createRoom({canvas,get,onFrame,onError,atelier}){
       if(room.update(s)||repaint)renderer.shadowMap.needsUpdate=true
       repaint=false
       const t=performance.now()
+      if(s.ambient){
+        elapsed+=Math.max(0,Math.min(160,t-(last||t)))/1000
+        last=t
+      }else last=0
+      room.tide(elapsed)
       renderer.render(room.scene,camera)
-      if(n>1&&performance.now()-t>105)pixelCap=Math.max(.8,pixelCap*.83)
+      if(s.ambient&&!s.moving&&!document.hidden&&!software){
+        if(fence)gl.deleteSync(fence)
+        fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+        ambientTimer=setTimeout(idleTick,canvas.clientWidth<700?63:43)
+      }
+      // Reduce the moving target only. A stopped camera should recover its
+      // sharpness even after a slow shader compilation.
+      if(n>1&&s.moving&&performance.now()-t>105)pixelCap=Math.max(1,pixelCap*.84)
+      if(!s.moving)pixelCap=Math.min(2,devicePixelRatio||1)
       n++
-      onFrame(locate(),{first,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles})
+      const marks=locate(),metrics={first,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles}
+      // On slower GPUs don't queue up an entire walk in front of the
+      // visitor. When the GPU catches up, draw the most recent pose.
+      if(opening&&(first||s.moving||software)){
+        pending=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+        if(pending){
+          gl.flush()
+          presentTimer=setTimeout(completed,software?25:8)
+        }
+      }
+      if(first&&pending)resolveFirst=()=>onFrame(marks,metrics)
+      else onFrame(marks,metrics)
       first=false
     }catch(err){onError(err)}
   }
@@ -176,6 +247,7 @@ export async function createRoom({canvas,get,onFrame,onError,atelier}){
     target.width=Math.round(edgeSize*Math.min(1,aspect));target.height=Math.round(edgeSize*Math.min(1,1/aspect))
     const context=target.getContext('2d')
     try{
+      room.tide(0)
       const s=state
       if(room.update(s))renderer.shadowMap.needsUpdate=true
       renderer.setSize(target.width,target.height,false)
@@ -194,7 +266,15 @@ export async function createRoom({canvas,get,onFrame,onError,atelier}){
     }
     return target
   }
-  function close(){disposed=true;cancelAnimationFrame(raf);resize.disconnect();renderer.dispose()}
+  function close(){
+    disposed=true;cancelAnimationFrame(raf);clearTimeout(ambientTimer)
+    clearTimeout(coalesce);clearTimeout(presentTimer)
+    if(pending){gl.deleteSync(pending);pending=null}
+    resolveFirst=null
+    document.removeEventListener('visibilitychange',resume)
+    if(fence){gl.deleteSync(fence);fence=null}
+    resize.disconnect();renderer.dispose()
+  }
   request()
-  return {request,pick,capture,sequence,prepare:room.prepare,matched,close,locate,orbit,centre}
+  return {request,present,pick,capture,sequence,prepare:room.prepare,matched,close,locate,orbit,centre}
 }

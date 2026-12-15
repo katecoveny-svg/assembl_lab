@@ -1,5 +1,5 @@
 import {shadeKitchen} from './coastal-shade.mjs'
-import {bentwoodStool} from './bentwood.mjs'
+import {bentwoodStool} from './bentwood.mjs?v=craft3'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js'

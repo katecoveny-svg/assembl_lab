@@ -218,7 +218,15 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     const z=counter+.636
     for(const side of [-1,1]){
       const a=x+.177*side
-      room.line([[a,.63,z-.158],[a,.061,z-.158],[a,.017,z-.131],[a,.014,z+.148],[a,.057,z+.175],[a,.63,z+.171]],.009,graphite)
+      // Flat floor return with tangent bends into each upright. A single
+      // smooth interpolation between the upright ends bows through the floor.
+      const p=(y,d)=>new T.Vector3(a,y,z+d),path=new T.CurvePath()
+      path.add(new T.LineCurve3(p(.625,-.17),p(.049,-.17)))
+      path.add(new T.CubicBezierCurve3(p(.049,-.17),p(.02691,-.17),p(.009,-.15209),p(.009,-.13)))
+      path.add(new T.LineCurve3(p(.009,-.13),p(.009,.13)))
+      path.add(new T.CubicBezierCurve3(p(.009,.13),p(.009,.15209),p(.02691,.17),p(.049,.17)))
+      path.add(new T.LineCurve3(p(.049,.17),p(.625,.17)))
+      add(new T.TubeGeometry(path,80,.009,8),graphite)
       rod([x-.186,.625,z+.17*side],[x+.186,.625,z+.17*side],.011,graphite)
     }
     for(let j=-5;j<=5;j++)rod([x+j*.034,.637,z-.177],[x+j*.034,.637,z+.177],.007,graphite)

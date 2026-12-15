@@ -19,16 +19,55 @@ const chunk=/* glsl */`
   vec3 secondary = min(1.32,centre*diffuse)*vec3(.98,1.,1.02)
     + bounce*vec3(1.10,.67,.38);
   vec3 R=reflect(normalize(point-cameraPosition),N);
-  float span=-point.z/max(.024,R.z);
+  float span=max(.001,-point.z)/max(.024,R.z);
   vec2 opening=point.xy+R.xy*span;
-  float w=max(.025,material.roughness*span*.39);
+  float w=max(.025,material.roughness*span*.28);
   float window=1.-smoothstep(-w,w,max(abs(opening.x)-6.7,abs(opening.y-1.42)-1.43));
   float grazing=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);
   float glaze=(1.-material.roughness)*(1.-material.roughness);
   vec3 F=material.specularColor+grazing*(1.-material.specularColor);
-  vec3 reflected=window*step(.0,R.z)*glaze*roomLights.w*vec3(.8,.95,1.)*F;
+  vec3 reflected=window*step(.0,R.z)*glaze*roomLights.w*vec3(.8,.95,1.)*F*centre;
+  #ifdef COASTAL_METAL
+    // Box-project the reflected ray onto the actual bounds of the room.
+    // Keep the large sources visible in polished fittings when the reflected
+    // direction misses the opening. Convolve narrow details by roughness.
+    vec3 limit=mix(vec3(-6.9,.0,-7.31),vec3(6.88,2.95,.02),step(vec3(.0),R));
+    vec3 dist=abs(limit-point)/max(abs(R),vec3(.0001));
+    float depth=min(min(dist.x,dist.y),dist.z);
+    vec3 hit=point+depth*R;
+    float blur=max(.004,depth*material.roughness*.24);
+    float high=smoothstep(2.95-blur,2.95+blur,hit.y)*2.;
+    float low=2.*(1.-smoothstep(-blur,blur,hit.y));
+    float nearWall=1.-smoothstep(-7.31,-7.31+blur,hit.z);
+    vec3 timber=vec3(.30,.234,.187);
+    vec3 lining=mix(vec3(.49,.449,.409),timber,nearWall);
+    lining=mix(lining,timber*.63,high);
+    lining=mix(lining,timber*1.23,low);
+    float lit=.56+.51*smoothstep(-6.,-.65,hit.z);
+    float strip=1.-smoothstep(.025,.039+blur,abs(hit.y-1.61));
+    vec3 reflectedRoom=lining*lit+vec3(1.,.78,.48)*strip*nearWall*.74;
+    float posts=min(min(abs(opening.x-.15),abs(opening.x-3.81)),abs(opening.x+3.15));
+    float post=(1.-smoothstep(.018,.038+w*.62,posts))*.23/(w+.23);
+    float sky=smoothstep(.68-w*.45,1.18+w*.45,opening.y);
+    vec3 outside=mix(vec3(.59,.50,.39),vec3(1.28,1.57,1.85),sky);
+    vec3 radiance=mix(reflectedRoom,outside*(1.-.89*post),window*step(.0,R.z));
+    // Preserve a diffuse lobe on satin metals as the sharp lobe broadens.
+    reflected=F*roomLights.w*(radiance*(.29+.72*glaze)+.072*(1.-glaze));
+  #endif
+  #ifdef COASTAL_GALLERY
+    // Local contact within the probe spacing at the frame and console.
+    // Evaluate in wall coordinates so a paint stroke keeps the same relief.
+    vec2 centreline=point.zy+vec2(2.9,-1.59);
+    vec2 edge=max(abs(centreline)-vec2(1.114,.655),vec2(0.));
+    vec2 console=max(abs(point.zy+vec2(2.9,-.285))-vec2(1.96,.261),vec2(0.));
+    float frame=length(edge);
+    float corners=min(min(2.98-point.y,point.y-.116),point.z+7.89);
+    float ao=1.-.27*exp(-frame*14.)-.22*exp(-frame*64.)
+        -.44*exp(-length(console)*8.)-.29*exp(-max(corners,.0)*6.7);
+    reflectedLight.indirectDiffuse*=max(.28,ao);
+  #endif
   reflectedLight.indirectDiffuse *= mix(vec3(1.),secondary,blend);
-  reflectedLight.indirectSpecular += blend*reflected*centre;
+  reflectedLight.indirectSpecular += (1.-smoothstep(-.03,.37,point.z))*reflected;
 }
 `
 function grid(bytes,x,y,z){
@@ -46,13 +85,15 @@ export function lighting(scene,invalidate){
     if(!m?.isMeshStandardMaterial||m.transparent||registered.has(m))return
     registered.add(m)
     const compose=m.onBeforeCompile,key=m.customProgramCacheKey()
-    m.customProgramCacheKey=()=>key+'-coastal-irradiance'
+    const metal=m.metalness>.19
+    const gallery=m.userData.gallery
+    m.customProgramCacheKey=()=>key+'-coastal-irradiance'+(metal?'-metal':'')+(gallery?'-gallery':'')
     m.onBeforeCompile=function(shader,renderer){
       compose.call(this,shader,renderer)
       const target='#include <aomap_fragment>'
       if(!shader.fragmentShader.includes(target))return
       Object.assign(shader.uniforms,{roomGrid,roomLights})
-      shader.fragmentShader='uniform highp sampler3D roomGrid;\nuniform vec4 roomLights;\n'
+      shader.fragmentShader=(metal?'#define COASTAL_METAL\n':'')+(gallery?'#define COASTAL_GALLERY\n':'')+'uniform highp sampler3D roomGrid;\nuniform vec4 roomLights;\n'
         +shader.fragmentShader.replace(target,target+'\n'+chunk)
     }
   }
@@ -81,7 +122,7 @@ export function lighting(scene,invalidate){
   function update(s,slab){
     apply(slab)
     const i=s.light
-    roomLights.value.set(active&&!s.mode?1:0,i===0?1.13:0,i===1?1.63:0,[1.45,.46,.91][i])
+    roomLights.value.set(active&&!s.mode?1:0,i===0?1.13:0,i===1?1.63:0,s.mode?0:[1.45,.46,.91][i])
   }
   update.ready=ready
   return update

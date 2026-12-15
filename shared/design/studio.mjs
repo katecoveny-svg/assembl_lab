@@ -66,9 +66,14 @@ export function stage(canvas,design){
     veil.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;visibility:hidden'
     canvas.after(veil)
   }
+  let pendingSize
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight
-    renderer.setSize(w,h,false)
+    if(!w||!h)return
+    // Changing the drawing buffer clears it immediately. Leave the last
+    // complete frame visible while the previous GPU submission finishes.
+    if(ready&&!design.preview&&design.studioLighting)pendingSize=[w,h]
+    else renderer.setSize(w,h,false)
     const portrait=camera.aspect<1
     camera.aspect=w/h
     if(ready&&(design.preview||portrait!==(camera.aspect<1)))view(active)
@@ -229,6 +234,10 @@ export function stage(canvas,design){
       camera.lookAt(controls.target)
     }
     try{
+      if(pendingSize){
+        renderer.setSize(...pendingSize,false)
+        pendingSize=null
+      }
       if(animate)animate(reduce.matches?0:t/1000,dirty)
       light()
       if(previewGL)previewFence=previewGL.fenceSync(previewGL.SYNC_GPU_COMMANDS_COMPLETE,0)

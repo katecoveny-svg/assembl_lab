@@ -16,9 +16,9 @@ const markup='<div class="model-top"><div class="row"><div><span class="ref">Mat
   '<output id="modelError" role="status"></output></div>'+
   '<div id="modelStudy" hidden><section class="model-stage">'+
   '<canvas tabindex="0" id="localCanvas" aria-label="Local model. Tap a surface, drag to look. Arrow keys look around."></canvas>'+
-  '<div class="glass group"><button id="localA" aria-pressed="true">A</button><button id="localB" aria-pressed="false">B</button>'+
+  '<div class="control group"><button id="localA" aria-pressed="true">A</button><button id="localB" aria-pressed="false">B</button>'+
   '<label class="pick"><span id="modelLightName">Neutral</span>'+icon('down')+'<select id="modelLight" aria-label="Model light"><option>Daylight</option><option>Dusk</option><option selected>Neutral</option></select></label></div>'+
-  '<div class="glass model-motion"><button id="modelPlay">Play</button><input id="modelWalk" type="range" min="0" max="1000" value="0" aria-label="Local view position">'+
+  '<div class="control model-motion"><button id="modelPlay">Play</button><input id="modelWalk" type="range" min="0" max="1000" value="0" aria-label="Local view position">'+
   '<button id="modelReset" class="icon" aria-label="Centre camera">'+icon('target')+'</button></div></section>'+
   '<div class="model-body"><span class="eyebrow" id="modelSummary"></span>'+
   '<label class="formLabel">Surface in model<select id="modelPart"></select></label>'+

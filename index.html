@@ -28,11 +28,11 @@
   <link rel="preload" as="font" type="font/woff" crossorigin href="/lab/v3/instrument.woff">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
-  <link rel="stylesheet" href="/lab/ui/library.css?v=gallery3">
+  <link rel="stylesheet" href="/lab/ui/library.css?v=index5">
   <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
-  <link rel="stylesheet" href="/lab/ui/home.css?v=deck11">
+  <link rel="stylesheet" href="/lab/ui/home.css?v=deck14">
   <script src="/lab/ui/home.js?v=deck12" defer></script>
   <script type="module" src="/lab/ui/cards.mjs?v=labcards6"></script>
 </head>
@@ -40,23 +40,15 @@
   <a class="lib-skip" href="/catalogue/">Skip to all tools</a>
 <header class="lib-nav">
   <nav class="lib-nav__in" aria-label="Lab">
-    <a class="lib-word" href="/" aria-label="assembl lab, home">assembl<span class="lib-dot">.</span><span class="lib-word__lab">lab</span></a>
+    <a class="lib-word" href="/" aria-label="assembl lab, home"><span class="lib-mark">assembl.</span><span class="lib-word__lab">lab</span></a>
     <a class="home-link" href="#yacht">Yacht</a>
+    <a class="home-link" href="#studios">Studios</a>
     <a class="home-link" href="#auckland">LiDAR</a>
     <button class="motion" type="button" hidden>Pause motion</button>
-    <a class="lib-btn" href="/catalogue/">All tools <span class="tool-total">17</span> <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+    <a class="lib-btn" href="/catalogue/">All tools <span class="tool-total">16</span> <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
   </nav>
 </header>
 <main id="main">
-  <nav class="studios" aria-label="Open a studio">
-    <a href="/showrooms/coastal-house/specification/">Specification Studio <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-    <a href="#studios">Explore studios ↓</a>
-    <a href="/showrooms/studies/?scene=seasons">Time studies <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-    <a href="/architecture/house/?house=coastal&amp;study=summer">Kiwi Summer <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-    <a href="/ocean/?mode=reef&amp;fish=aurelia">Ocean Studio <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-    <a href="/ocean/?mode=shore">Shore study <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-    <a href="/nz-planting-studio/garden-pool/?paint=Flora">Garden and pool studio</a><a href="/nz-planting-studio/garden-pool/?view=pool">Pool configurator</a><a href="/architecture/house/?house=tent&amp;view=living">Waiheke Tent House</a><a href="/plan-studio/twins/drop/?example=1&amp;tier=low">Plan to twin</a><a href="/roof-solar/?study=pavilion&amp;studyHour=14&amp;tier=low">Roof solar</a>
-  </nav>
   <div class="opening">
   <section class="chapter" id="yacht" aria-labelledby="boat-title">
     <div class="view" id="boat-view">
@@ -72,8 +64,8 @@
     </div>
     <div class="deck">
       <div>
-        <p class="lib-label"><span>Marine</span> <span lang="mi">Pēwhairangi</span> · Bay of Islands</p>
-        <h1 id="boat-title"><a class="studio-link" href="/architecture/yacht/?hero=1">Yacht studio<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a></h1>
+        <p class="lib-label"><span>Simulation</span> <span lang="mi">Pēwhairangi</span> · Bay of Islands</p>
+        <h1 id="boat-title"><a class="studio-link" href="/architecture/yacht/?hero=1">Yacht Studio<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a></h1>
       </div>
       <div class="light" role="group" aria-label="Simulated light" hidden>
         <button type="button" aria-pressed="false">Afternoon</button><button type="button" aria-pressed="true">Sunset</button><button type="button" aria-pressed="false">Blue hour</button>
@@ -85,33 +77,42 @@
     <a class="feature" data-preview="ocean" href="/ocean/?mode=reef&amp;fish=aurelia">
       <img src="/ocean/aurelia.webp" width="1088" height="612" alt="Moon jelly and fish in a Hauraki Gulf reef simulation">
       <video data-src="/lab/ui/gulf-drift.mp4" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"></video>
-      <div><small>Hauraki Gulf · Interactive reef</small><strong>Ocean Studio <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></strong><span>Swim as a moon jelly or follow a fish</span></div>
+      <div><small>Hauraki Gulf · Reef simulation</small><strong>Ocean Studio <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></strong><span>Follow a moon jelly or inspect a fish</span></div>
     </a>
     <a class="feature" data-preview="summer" href="/architecture/house/?house=coastal&amp;study=summer">
       <img src="/lab/ui/terrace.webp" width="640" height="480" alt="A timber terrace between the summer kitchen and the pool">
       <video data-src="/lab/ui/terrace.mp4" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"></video>
-      <div><small>Coastal House · Showroom</small><strong>Kiwi Summer <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></strong><span>Walk from kitchen to pool</span></div>
+      <div><small>Coastal House · Showroom</small><strong>Kiwi Summer <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></strong><span>Try the terrace in sun or rain</span></div>
     </a>
   </div>
   </div>
-  <nav class="moments" aria-label="Open a scene">
-    <span class="lib-label">Go straight to</span>
-        <a href="/showrooms/coastal-house/specification/">Material Atelier <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-    <a href="/showrooms/studies/?scene=build">Check a delivery opening <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-    <a href="/architecture/yacht/?view=helm&amp;time=sunset">Fit out a helm <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-    <a href="/architecture/house/?house=coastal&amp;study=summer&amp;view=kitchen">Outdoor kitchen <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-    <a href="/architecture/house/?house=coastal&amp;study=summer&amp;weather=rain&amp;view=pool">Rain on the pool <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-    <a href="/ocean/?mode=reef&amp;fish=maomao&amp;zoom=1.33">Blue maomao <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-    <a href="/nz-planting-studio/garden-pool/?view=pool&amp;paint=Pool">Paint the pool <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-    <a href="/nz-planting-studio/garden-pool/?view=garden&amp;paint=Sizes">Pool sizes and prices <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-    <a href="/nz-planting-studio/garden-pool/?paint=Wildlife">Add a tūī <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-    <a href="/nz-planting-studio/garden-pool/?view=plan">Garden plan <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-    <a href="/waitemata-tides/">Waitematā Tides <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-    <a href="/architecture/yacht/?view=upper%20table&amp;time=dusk">Flybridge at dusk <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-    <a href="/ocean/?mode=shore">Study the shoreline <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-    <a href="/architecture/yacht/?view=saloon">Yacht saloon <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-    <a href="#auckland">Fly over Auckland ↓</a>
-  </nav>
+  <div class="shortcuts">
+    <nav class="studios" aria-label="Open a studio">
+      <a href="/showrooms/coastal-house/specification/">Specification Studio <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+      <a href="#studios">Explore studios ↓</a>
+      <a href="#auckland">Auckland LiDAR ↓</a>
+    </nav>
+    <details class="scene-index">
+      <summary>Scene index</summary>
+      <nav class="moments" aria-label="Open a scene">
+        <a href="/showrooms/studies/?scene=seasons">Backyard Seasons <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+        <a href="/showrooms/studies/?scene=build">Before You Build <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+        <a href="/architecture/yacht/?view=helm&amp;time=sunset">Fit out a helm <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+        <a href="/architecture/house/?house=coastal&amp;study=summer&amp;view=kitchen">Outdoor kitchen <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+        <a href="/architecture/house/?house=coastal&amp;study=summer&amp;weather=rain&amp;view=pool">Rain on the pool <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+        <a href="/ocean/?mode=reef&amp;fish=maomao&amp;zoom=1.33">Blue maomao <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+        <a href="/nz-planting-studio/garden-pool/?view=pool&amp;paint=Pool">Paint the pool <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+        <a href="/nz-planting-studio/garden-pool/?view=garden&amp;paint=Sizes">Pool sizes and estimates <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+        <a href="/nz-planting-studio/garden-pool/?paint=Wildlife">Add a tūī <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+        <a href="/nz-planting-studio/garden-pool/?view=plan">Garden plan <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+        <a href="/waitemata-tides/">Waitematā Tides <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+        <a href="/architecture/yacht/?view=upper%20table&amp;time=dusk">Flybridge at dusk <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+        <a href="/ocean/?mode=shore">Shore study <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+        <a href="/architecture/yacht/?view=saloon">Yacht saloon <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+        <a href="#auckland">Fly over Auckland ↓</a>
+      </nav>
+    </details>
+  </div>
   <section id="studios" aria-labelledby="studio-label">
     <div class="shelf-title"><div><p class="lib-label">Selected tools · Aotearoa</p><h2 id="studio-label">Inside the Lab</h2></div>
     <div class="choose" role="group" aria-label="Filter studios" hidden>
@@ -119,16 +120,16 @@
     </div></div>
     <div class="collection"><a class="work" data-kind="Spaces" href="/showrooms/coastal-house/specification/">
       <div data-preview="coastal-showroom"><img src="/showrooms/coastal-house/specification/a-0-0.webp" width="1440" height="900" loading="lazy" fetchpriority="low" decoding="async" alt="A low wool sofa and timber chair facing the islands in the Coastal House example"></div>
-      <h3>Assembl Specification Studio <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Compare two schemes in Coastal House and take away a selections schedule.</p></a>
+      <h3>Assembl Specification Studio <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Compare finishes and NZD allowances in Material Atelier. Export a selections schedule.</p></a>
 <a class="work" data-kind="Design" href="/nz-planting-studio/garden-pool/?view=pool">
       <div data-preview="pool"><img src="/catalogue/media/swim-studio.jpg" width="1560" height="800" loading="lazy" fetchpriority="low" decoding="async" alt="Pool configurator in the browser"></div>
-      <h3>Pool configurator <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Compare pool linings in different light.</p></a>
+      <h3>Pool configurator <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Try a shape and lining, then compare material quantities.</p></a>
 <a class="work" data-kind="Design" href="/nz-planting-studio/garden-pool/?paint=Flora">
       <div data-preview="garden"><img src="/catalogue/media/garden-1920.webp" srcset="/catalogue/media/garden-480.webp 480w, /catalogue/media/garden-1280.webp 1280w, /catalogue/media/garden-1920.webp 1920w, /catalogue/media/garden-2880.webp 2880w" sizes="(max-width:650px) 93vw, 31vw" width="2880" height="1800" loading="lazy" fetchpriority="low" decoding="async" alt="Garden and pool studio, captured from the tool in a browser"></div>
-      <h3>Garden and pool studio <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Paint native plants, birds and pool finishes. Check NZ supply prices.</p></a>
+      <h3>Garden and pool studio <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Place native plants, add a tūī and check selected NZD supply estimates.</p></a>
 <a class="work" data-kind="Spaces" href="/architecture/house/?house=tent&amp;view=living">
       <div data-preview="house"><img src="/catalogue/media/tent-studio.jpg" width="1510" height="694" loading="lazy" fetchpriority="low" decoding="async" alt="House configurator in the browser"></div>
-      <h3>Waiheke Tent House <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Step into the tent house and choose a time of day.</p></a>
+      <h3>Waiheke Tent House <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Walk an illustrative model of the house in changing light.</p></a>
 <a class="work" data-kind="Spaces" href="/plan-studio/twins/drop/?example=1&amp;tier=low">
       <div data-preview="plan-drop"><img src="/catalogue/media/plan-drop-1920.webp" srcset="/catalogue/media/plan-drop-480.webp 480w, /catalogue/media/plan-drop-1280.webp 1280w, /catalogue/media/plan-drop-1920.webp 1920w, /catalogue/media/plan-drop-2784.webp 2784w" sizes="(max-width:650px) 93vw, 31vw" width="2784" height="1740" loading="lazy" fetchpriority="low" decoding="async" alt="Plan to twin, captured from the tool in a browser"></div>
       <h3>Plan to twin <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Inspect a detailed example house. Best on a desktop with 3D graphics.</p></a>
@@ -137,14 +138,14 @@
       <h3>Roof solar <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Move the sun across a timber pavilion roof.</p></a>
 <a class="work" data-kind="Aotearoa" href="/waitemata-tides/">
       <div data-preview="waitemata-tides"><img src="/catalogue/media/waitemata-tides-1920.webp" srcset="/catalogue/media/waitemata-tides-480.webp 480w, /catalogue/media/waitemata-tides-1280.webp 1280w, /catalogue/media/waitemata-tides-1920.webp 1920w, /catalogue/media/waitemata-tides-2880.webp 2880w" sizes="(max-width:650px) 93vw, 31vw" width="2880" height="1800" loading="lazy" fetchpriority="low" decoding="async" alt="Waitematā tides, captured from the tool in a browser"></div>
-      <h3>Waitematā tides <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Compare predicted tides with recent changes at six NZ gauges.</p></a>
+      <h3>Waitematā tides <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>See predicted Auckland tides and relative gauge changes when available.</p></a>
 <a class="work" data-kind="Spaces" href="/architecture/house/?house=pavilion&amp;view=living&amp;time=dusk&amp;study=lighting">
       <div data-preview="interior-lighting"><img src="/catalogue/media/lighting-studio.jpg" width="1560" height="800" loading="lazy" fetchpriority="low" decoding="async" alt="Waiheke pavilion lighting in the browser"></div>
-      <h3>Waiheke pavilion lighting <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Balance the pendants, joinery and hearth.</p></a>
+      <h3>Waiheke pavilion lighting <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Balance simulated light across the joinery and hearth.</p></a>
 <a class="work" data-kind="Aotearoa" href="/nz-planting-studio/waitomo-glowworm-caves">
       <div data-preview="waitomo"><img src="/catalogue/media/waitomo-1920.webp" srcset="/catalogue/media/waitomo-480.webp 480w, /catalogue/media/waitomo-1280.webp 1280w, /catalogue/media/waitomo-1920.webp 1920w, /catalogue/media/waitomo-2880.webp 2880w" sizes="(max-width:650px) 93vw, 31vw" width="2880" height="1800" loading="lazy" fetchpriority="low" decoding="async" alt="Glow-worm caves, captured from the tool in a browser"></div>
-      <h3>Glow-worm caves <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Take a boat under a ceiling of glow-worms.</p></a></div>
-    <a class="full-list" href="/catalogue/#everything">Browse all 17 tools <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+      <h3>Glow-worm caves <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Take an illustrated boat trip through a glow-worm cave.</p></a></div>
+    <a class="full-list" href="/catalogue/#everything">Browse all 16 tools <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
   </section>
   <section class="chapter" id="auckland" aria-labelledby="air-title">
     <div class="view" id="air-view">
@@ -179,23 +180,23 @@
         </div>
       </div>
       <div class="notes">
-        <p role="status" aria-atomic="true" data-note>Fly across the 3.4 km survey or drag sideways to turn above the Waitematā.</p>
+        <p role="status" aria-atomic="true" data-note>The survey spans 3.4 km east to west. Compare the waterfront with one tree in Auckland Domain.</p>
         <span hidden data-domain>Above Auckland Domain, switch on Height tint to compare the museum roof with the surrounding canopy.</span>
         <span hidden data-tree>One tree in Auckland Domain stands 16.2 m tall. Its crown is 88.8 m above the survey datum and the ground is 72.6 m.</span>
         <a href="/tamaki-from-the-air/#lidar-about">How LiDAR works <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
       </div>
     </div>
   </section>
-  <a class="directory" href="/catalogue/">All tools <span class="lib-label">17 tools + archive</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+  <a class="directory" href="/catalogue/">All tools <span class="lib-label">16 tools + archive</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
   <noscript><p><a href="/tamaki-from-the-air/#flight">Open the flight</a> · <a href="/tamaki-from-the-air/#lidar-about">What is LiDAR?</a></p></noscript>
 </main>
 <footer class="lib-close">
   <div class="lib-close__in">
-    <h2>A tool like these, made for your business.</h2>
-    <p class="lib-close__p">Tell us what you want your clients to see before it is built.</p>
-    <a class="lib-btn" href="https://assembl.co.nz/#start">Start a project</a>
-    <details class="lib-fold"><summary>Data sources</summary><p>Yacht studio uses terrain adapted from <a href="https://github.com/katecoveny-svg/assembl_lab/blob/ca28e9198344269d9d9f5ccd9cf504160b21fba1/architecture/yacht/BAY.md">Northland LiDAR 2018–20</a> via Toitū Te Whenua LINZ, © Northland Regional Council, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Water and light are simulated.</p><p>Building outlines from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> via OpenFreeMap and OpenMapTiles (ODbL). Roof elevations use the LINZ survey where available, with mapped or estimated heights elsewhere. Terrain beyond the survey uses LINZ 8 m DEM via AWS Terrain Tiles, © Regional Software Holdings Ltd (CC BY 4.0). Façades, foliage, landmarks, reflections and the ferry crossing are simulated.</p><p>Tāmaki Makaurau from the air is built from Toitū Te Whenua LINZ open data: <a href="https://github.com/linz/elevation">New Zealand LiDAR 1 m DSM and DEM</a> (Auckland Part 1 LiDAR, 2024, licensed by Regional Software Holdings Limited) and Auckland 0.075 m Urban Aerial Photos (2024–2025, licensed by Auckland Council), under the <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International licence</a>. Tide heights are LINZ predictions, CC BY 4.0. Earthquakes are from GeoNet. Transport positions are from Auckland Transport. Simulations use fictional or example data. Gallery images show the tools running in a browser.</p></details>
-    <details class="lib-fold"><summary>More from the lab</summary><ul role="list"><li><a href="https://www.assembl.co.nz/">assembl.co.nz</a></li><li><a href="/catalogue/">Everything, with search</a></li><li><a href="/auckland/live/?view=3d">Auckland Live in 3D</a></li><li><a href="/nz-planting-studio/garden-pool/">Planting studio</a></li><li><a href="/waitemata-tides/tables/">Monthly tide tables</a></li><li><a href="https://assembl-waitemata-tides.pages.dev/">Waitematā tides, first edition</a></li><li><a href="/evidence/">Public evidence behind the models</a></li><li><a href="/catalogue/#archive">Archive: older pages</a></li></ul></details>
+    <h2>What would you like your client to see?</h2>
+    <p class="lib-close__p">Tell us about your plans or products and the choices you want to show.</p>
+    <a class="lib-btn" href="https://www.assembl.co.nz/#ask">Discuss a project</a>
+    <details class="lib-fold"><summary>Data sources</summary><p>Yacht studio uses terrain adapted from <a href="https://github.com/katecoveny-svg/assembl_lab/blob/ca28e9198344269d9d9f5ccd9cf504160b21fba1/architecture/yacht/BAY.md">Northland LiDAR 2018–20</a> via Toitū Te Whenua LINZ, © Northland Regional Council, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Water and light are simulated.</p><p>Building outlines from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> via OpenFreeMap and OpenMapTiles (ODbL). Roof elevations use the LINZ survey where available, with mapped or estimated heights elsewhere. Terrain beyond the survey uses LINZ 8 m DEM via AWS Terrain Tiles, © Regional Software Holdings Ltd (CC BY 4.0). Façades, foliage, landmarks, reflections and the ferry crossing are simulated.</p><p>Tāmaki Makaurau from the air is built from Toitū Te Whenua LINZ open data: <a href="https://github.com/linz/elevation">New Zealand LiDAR 1 m DSM and DEM</a> (Auckland Part 1 LiDAR, 2024, licensed by Regional Software Holdings Limited) and Auckland 0.075 m Urban Aerial Photos (2024–2025, licensed by Auckland Council), under the <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International licence</a>. Auckland tide predictions are from LINZ, CC BY 4.0. Relative gauge changes and earthquake reports use GeoNet data when available. Vehicle positions depend on Auckland Transport reports. Simulations use fictional or example data. Gallery images show the tools running in a browser.</p></details>
+    <details class="lib-fold"><summary>More from the lab</summary><ul role="list"><li><a href="https://www.assembl.co.nz/">assembl.co.nz</a></li><li><a href="/catalogue/">Everything, with search</a></li><li><a href="/auckland/live/?view=3d">Auckland in 3D</a></li><li><a href="/nz-planting-studio/garden-pool/">Planting studio</a></li><li><a href="/waitemata-tides/tables/">Monthly tide tables</a></li><li><a href="https://assembl-waitemata-tides.pages.dev/">Waitematā tides, first edition</a></li><li><a href="/evidence/">Public evidence behind the models</a></li><li><a href="/catalogue/#archive">Archive of earlier versions</a></li></ul></details>
   </div>
   <p class="lib-foot lib-label"><span>© 2026 assembl · <span lang="mi">Tāmaki Makaurau</span>, Aotearoa</span><span><a href="https://www.assembl.co.nz/work/">What we do</a><a href="https://www.assembl.co.nz/privacy/">Privacy</a><a href="https://www.assembl.co.nz/terms/">Terms</a></span></p>
 </footer>

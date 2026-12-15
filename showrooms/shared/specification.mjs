@@ -146,6 +146,7 @@ export function unpack(value){
 export function clientView(s,agreed=[]){
  const visible=new Set(agreed)
  const v=unpack(pack(s,{hideRates:true}))
+ if(s.eye)v.eye={...s.eye}
  for(const [id,r] of Object.entries(s.rates)){
   const k=Number(id),i=Math.floor(k/3),j=k%3
   if(!visible.has(k)||r.kind===2||![selected(s,i,0),selected(s,i,1)].includes(j))continue
@@ -209,7 +210,7 @@ export function roomFor(s,side=s.side){
   r['q'+i]=isPinned(s,i+6,side)?1:0
  }
  r.selected=Math.max(0,s.focus-6)
- return {...r,atelier:Array.from({length:6},(_,i)=>selected(s,i,side)),travel:s.t}
+ return {...r,...s.eye?{eye:s.eye}:{},atelier:Array.from({length:6},(_,i)=>selected(s,i,side)),travel:s.t}
 }
 // The furniture study allows order quantities and access tests separately.
 // A specification models one of each piece and respects the curated palette.
