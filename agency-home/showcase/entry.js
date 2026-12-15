@@ -1,6 +1,6 @@
 // This module owns the first room independently of the rest of the journey.
 // A stopped Three.js camera is the only part of the session passed to Lab.
-import {fresh,pack} from '/showrooms/shared/specification.mjs'
+import {fresh,pack,studioPath} from '/showrooms/shared/specification.mjs'
 
 const root=document.documentElement, $=id=>document.getElementById(id)
 const qs=new URLSearchParams(location.search)
@@ -13,14 +13,14 @@ function start(){
  const links=[...document.querySelectorAll('[data-studio]')]
  if(!wrap||!frame||!panel||!button||!links.length)return
  if(qs.has('capture')||qs.has('clean')){wrap.hidden=true;return}
- const target=new URL(links[0].href),to=target.origin
- const base=new URL('./',target)
- // Cloudflare Pages serves the extensionless path. Local file servers
- // can still load the original HTML file without a rewrite rule.
- const href=new URL(target.protocol==='https:'?'walk?room=2':'walk.html?room=2',base)
+ const target=new URL(links[0].href)
  const local=location.hostname==='localhost'||location.hostname==='127.0.0.1'
- const safe=/^https:\/\/(?:lab\.assembl\.co\.nz|[a-z0-9-]+\.assembl-lab\.pages\.dev)$/.test(to)
- if(!safe&&!(local&&target.hostname===location.hostname))return
+ const safe=/^https:\/\/(?:lab\.assembl\.co\.nz|[a-z0-9-]+\.assembl-lab\.pages\.dev)$/.test(target.origin)
+ if(target.pathname!==studioPath||(!safe&&!(local&&target.hostname===location.hostname)))return
+ // The small walk uses the same approved source as Lab, but on this
+ // connection. Only the full studio link crosses to the other site.
+ const to=location.origin
+ const href=new URL(studioPath+(local?'walk.html?room=2':'walk?room=2'),to)
  const motion=!reduced&&!qs.has('stills')&&!navigator.connection?.saveData
  let forced=false,active=false,ready=false,failed=false,mounted=false,loaded=false
  let depth=0,pose=0,eye='',last='',timer,off,timeout,focusWhenReady=false
