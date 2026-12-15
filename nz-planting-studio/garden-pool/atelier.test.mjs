@@ -5,6 +5,7 @@ import {cutaway} from './src/clearance.mjs'
 import {stroke,flyers,grass,flax,areaUnder} from './src/strokes.mjs'
 import {reading,cost,allowance,compareCosts,schedule,enquiry} from './src/pricing.mjs'
 import {encode,decode} from './src/share.mjs'
+import {comparison} from './src/cost-panel.mjs'
 import {retailLine,planting,lists,mosaic} from './src/book.mjs'
 import {readList,onRequest} from '../../functions/api/garden-prices.js'
 
@@ -12,6 +13,25 @@ const now=Date.parse('2026-12-14T22:08:02Z')
 const s={...initial(),lining:'Crystal'}
 const quote={checked:now,currency:'NZD',entries:[['CRWH5x5',790],['carcobT',695],['phortpP',1495],
   ['cora1.0l',1895],['metexc60',2995],['LSTLA3613',1495]].map(([sku,cents])=>({sku,cents,status:'priced',asOf:now-5000}))}
+test('Retail refresh is separate from design changes and kept CSV prices',()=>{
+  const a=cost(s,quote,now),csv=schedule(s,a)
+  const updated={...quote,checked:now+1000,entries:quote.entries.map(e=>e.sku==='CRWH5x5'?{...e,cents:890,asOf:now+1000}:e)}
+  const b=cost(s,updated,now+1000),d=compareCosts(a,b)
+  assert.equal(a.rows.find(r=>r.sku==='CRWH5x5').qty,565)
+  assert.equal(d.delta,56500)
+  assert.equal(d.rateDelta,56500)
+  assert.equal(d.designDelta,0)
+  assert.match(comparison(a,b),/Price change \+NZ\$565\.00.*Design change NZ\$0\.00/)
+  assert.equal(schedule(s,a),csv)
+  assert.notEqual(schedule(s,b),csv)
+  const next={...s,width:s.width-.2}
+  const c=cost(next,updated,now+1000)
+  assert.equal(compareCosts(a,c).designDelta,c.total-b.total)
+  assert.equal(compareCosts(b,a).designDelta,0)
+  const missing=cost(s,null,now)
+  assert.equal(compareCosts(a,missing).designDelta,null)
+  assert.doesNotMatch(comparison(a,missing),/Design change/)
+})
 test('the camera reported above the roof sees the water, with the house intact on return',()=>{
   const target={x:-1.05,y:.056,z:-.306}
   assert.deepEqual(cutaway(s,{x:-.970,y:5.753,z:-5.821},target),{house:true,shades:true})

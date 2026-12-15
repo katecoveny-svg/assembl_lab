@@ -46,7 +46,21 @@ export function mountPanels(api){
     $('sheetTitle').focus({preventScroll:true})
     return cancel.signal
   }
+  let paint
+  const priceButton=()=>'<button id="checkPacks" class="list"><span>'+(paint?.label()??'Check NZ paint prices')+
+    '<small>Gallery wall · Compare retail packs separately</small></span>'+icon('out')+'</button>'
+  async function openPaint(){
+    if(paint)return paint.open()
+    const signal=show('Paint for the wall','<p role="status">Opening pack calculator…</p>','Material Atelier · PT-01')
+    try{
+      const {priceTools}=await import('./packs.mjs?v=packs1')
+      if(signal.aborted)return
+      paint=priceTools({...api,budget,show,swatch,close})
+      paint.open()
+    }catch{if(!signal.aborted)message('Price tools unavailable. Your schedule is unchanged.')}
+  }
   function reset(){
+    paint?.clear()
     change(fresh());close();toast('Example restored · Undo to return')
   }
   function role(){
@@ -101,6 +115,7 @@ export function mountPanels(api){
       '<div class="actions">'+(active?'<button class="ink" id="short">'+icon('bookmark')+(p.status==='Shortlisted'?'Remove from shortlist':'Shortlist')+'</button>':
         '<button class="ink" id="use" '+(isAllowed(s,i,j)?'':'disabled')+'>Apply to '+letter(s.side)+'</button>')+
         '<button class="outline" id="look">View in room</button></div>'+
+      (i===0?priceButton():'')+
       (i===11?'<button class="outline" id="lampPower">'+(s.lamp?'Switch lamp off':'Switch lamp on')+'</button>':'')+
       '<div class="block"><div class="row"><strong class="rate">'+money(p.cents)+(p.cents!=null?' / '+p.unit:'')+'</strong><span class="small">'+standard+'</span></div>'+
       sourceLine(p)+'<p class="small">'+(like?(active?'B − A':'If applied, B − A')+' for this item · '+money(delta,true):'Outside the comparison. A price is missing or the scopes differ.')+'</p></div>'+
@@ -115,6 +130,7 @@ export function mountPanels(api){
     if(active)$('short').onclick=()=>{change(pin(s,i));details(j)}
     else $('use').onclick=()=>{change(choose(s,i,j));close();toast(p.finish+' · applied to scheme '+letter(s.side))}
     $('look').onclick=()=>{close();choosePart(i,true)}
+    if(i===0)$('checkPacks').onclick=openPaint
     if(i===11)$('lampPower').onclick=()=>{change({...s,lamp:1-s.lamp});close()}
     if(canEdit){
       $('editRate').onclick=()=>editRate(i,j)
@@ -170,10 +186,12 @@ export function mountPanels(api){
       (l.missing.length?' Excluded on both sides · '+l.missing.join(', ')+'.':'')+'</p>'+
       '<div class="actions keep"><button id="download" class="ink">Export CSV</button><button id="review" class="outline">Save &amp; share</button>'+
       '<button id="pinned" aria-pressed="false">Shortlist ('+l.shortlist.length+')</button></div>'+
+      priceButton()+
       '<div class="budget"><div class="comparison ref"><span>Selection</span><span>Scheme A</span><span>Scheme B</span><span>B − A</span></div>'+rows.join('')+'</div>'+
       '<p class="small" id="emptyPins" hidden>Use the bookmark in Material Atelier to keep a choice, or open a row in this schedule and choose Shortlist.</p>'+
       '<p class="small">CH-CP-01 · Illustrative practice budget, '+date(published)+'. Two independent public tap references are identified in MX-01. Prices, product matches and site allowances need checking. The CSV includes both schemes and any custom rates. No selection is an approval or order.</p>',
       'Coastal House · Design review',true)
+    $('checkPacks').onclick=openPaint
     $('download').onclick=()=>exportCsv(s)
     $('review').onclick=()=>save(false)
     $('pinned').onclick=()=>{
@@ -222,7 +240,7 @@ export function mountPanels(api){
     const choices=rates.map(({k,item},n)=>'<label class="check"><input type="checkbox" id="'+(n?'include'+k:'include')+'" data-price="'+k+'"><span>'+item.code+' · '+item.finish+
       '<small>'+money(item.cents)+' / '+item.unit+' incl GST · '+item.scope+'</small></span></label>').join('')
     let stored=null
-    try{stored=unpack(localStorage.getItem(savedKey))}catch{}
+    try{const value=localStorage.getItem(savedKey);if(value)stored=api.decode('spec='+value)}catch{}
     const signal=show(drafting?'Your project enquiry':'Keep this decision',
       '<p><strong>Scheme '+letter(s.side)+' · '+schemeNames[s.side]+'</strong> · '+lightNames[s.light]+' · '+(s.t/10)+'% along the walkthrough</p>'+
       '<p class="small">The link contains two example schemes, the palette, shortlist, view and light. Anyone who has it can edit their own copy. Opening a link gives no approval.</p>'+
@@ -256,11 +274,11 @@ export function mountPanels(api){
     $('writing').onclick=writing
     $('download').onclick=()=>exportCsv(publicState(),true)
     $('local').onclick=()=>{
-      try{localStorage.setItem(savedKey,pack(s));save();message('Saved in this browser.')}
+      try{localStorage.setItem(savedKey,url(s,true).split("#spec=")[1]);save();message('Saved in this browser.')}
       catch{message('This browser blocks local saves. Use the decision link instead.')}
     }
     if(stored){
-      $('restore').onclick=()=>{change(stored);close();toast('Saved copy restored')}
+      $('restore').onclick=()=>{paint?.clear();change(stored);close();toast('Saved copy restored')}
       $('forget').onclick=()=>{
         try{localStorage.removeItem(savedKey);save();message('Saved copy removed.')}
         catch{message('Browser storage unavailable.')}
@@ -279,5 +297,6 @@ export function mountPanels(api){
       }finally{target.disabled=false}
     }
   }
-  return {details:()=>details(),budget,save,project,role,writing}
+  return {details:()=>details(),budget,save,project,role,writing,
+    badges:()=>paint?.badges(),forget:()=>paint?.clear()}
 }

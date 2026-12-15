@@ -12,9 +12,11 @@
   <link rel="preload" as="font" type="font/woff" crossorigin href="/lab/v3/instrument.woff">
   <link rel="modulepreload" href="../../shared/specification.mjs">
   <link rel="modulepreload" href="../../shared/decision.mjs">
-  <link rel="stylesheet" href="./atelier.css">
+  <link rel="stylesheet" href="./atelier.css?v=travel1">
+  <link rel="stylesheet" href="./move.css?v=travel1">
   <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
-  <script type="module" src="./studio.mjs"></script>
+  <noscript><style>header nav,#line,#note,#tray,#view{display:none!important}</style></noscript>
+  <script type="module" src="./studio.mjs?v=travel1"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -36,7 +38,7 @@
     <symbol id="loupe" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m15.5 15.5 6 6M6 10h8m-4-4v8"/></symbol>
   </defs></svg>
   <header>
-    <a class="mark" href="/" aria-label="Assembl Lab">assembl<span>.</span></a>
+    <a class="mark" href="/" aria-label="Assembl Lab"><img src="/lab/ui/assembl.svg" width="102" height="22" alt="assembl."></a>
     <h1>Specification Studio</h1>
     <nav aria-label="Project">
       <button id="role" aria-haspopup="dialog"><span>Client</span> <svg><use href="#down"/></svg></button>
@@ -46,8 +48,12 @@
   </header>
   <main>
     <section id="frame" aria-label="Coastal House, example interior">
-      <img id="cover" src="a-0-0.webp" alt="Pumice scheme in daylight. A low sofa and a timber lounge chair face an inlet beyond the terrace." fetchpriority="high">
-      <canvas id="view" aria-label="Explore in 3D. Drag to look, tap a surface to inspect it. Arrow keys look around, plus or minus zoom, Home resets the view." tabindex="0"></canvas>
+      <picture id="opening">
+        <source media="(max-aspect-ratio: 29/50)" srcset="arrival-portrait.webp">
+        <source media="(max-aspect-ratio: 29/30)" srcset="arrival-tablet.webp">
+        <img id="cover" src="arrival.webp" alt="Pumice scheme in daylight. A low sofa and a timber lounge chair face an inlet beyond the terrace." fetchpriority="high">
+      </picture>
+      <canvas id="view" aria-label="Explore in 3D. Drag to look. Click the floor to walk. WASD moves, arrows look, plus or minus zoom and Home resets. Select a finish in Material Atelier." tabindex="0"></canvas>
       <div id="pair" hidden>
         <canvas id="left" aria-label="Scheme A"></canvas><canvas id="right" aria-label="Scheme B"></canvas>
         <div id="edge"><span><svg><use href="#slide"/></svg></span></div>
@@ -57,26 +63,26 @@
       <span id="hit" hidden></span>
     </section>
     <div id="line">
-      <div class="crumb glass">
+      <div class="crumb control">
         <button id="project" aria-haspopup="dialog">Coastal House <span class="minor">· Example</span> <svg><use href="#down"/></svg></button>
       </div>
-      <div id="schemes" class="glass group" role="group" aria-label="Design scheme">
+      <div id="schemes" class="control group" role="group" aria-label="Design scheme">
         <button id="schemeA" aria-pressed="true" aria-label="Scheme A, Pumice">A <span>Pumice</span></button>
         <button id="schemeB" aria-pressed="false" aria-label="Scheme B, Estuary">B <span>Estuary</span></button>
         <button id="compare" aria-pressed="false"><svg><use href="#split"/></svg> Compare</button>
       </div>
-      <button id="cost" class="glass" aria-haspopup="dialog">
+      <button id="cost" class="control" aria-haspopup="dialog">
         <svg><use href="#book"/></svg><span><strong id="delta">See budget</strong><small id="scope">B − A · NZD incl GST</small></span>
       </button>
     </div>
-    <div id="note" class="glass" role="status">Room study · assembling 3D</div>
-    <aside id="tray" class="glass" aria-label="Material Atelier">
+    <div id="note" class="control" role="status">assembling</div>
+    <aside id="tray" class="control" aria-label="Material Atelier">
       <div class="tools">
         <button id="toggle" aria-expanded="true" aria-controls="material"><svg><use href="#down"/></svg> Material Atelier</button>
         <div class="cluster">
           <button id="undo" class="icon" disabled aria-label="Undo" title="Undo"><svg><use href="#back"/></svg></button>
           <button id="redo" class="icon" disabled aria-label="Redo" title="Redo"><svg><use href="#back"/></svg></button>
-          <button id="brush" aria-pressed="false" title="Choose a sample, then touch its surface"><svg><use href="#pencil"/></svg> Brush</button>
+          <button id="brush" aria-pressed="false" title="Choose a sample and paint the surface. Lift to apply."><svg><use href="#pencil"/></svg> Brush</button>
           <button id="schedule" aria-haspopup="dialog"><svg><use href="#book"/></svg><span>Schedule</span> <span id="favs">0</span></button>
         </div>
       </div>
@@ -102,8 +108,14 @@
           <select id="light" aria-label="Light"><option>Daylight</option><option>Dusk</option><option>Neutral</option></select></label>
       </div>
     </aside>
-    <output id="toast" class="glass" aria-live="polite" hidden></output>
-    <noscript><div class="static">Coastal House · Daylight example. Enable JavaScript to try the room and compare costs. <a href="b-0-0.webp">View Estuary</a> · <a href="a-1-1.webp">View the kitchen at dusk</a> · <a href="../">Furniture study</a></div></noscript>
+    <output id="toast" class="control" aria-live="polite" hidden></output>
+    <noscript>
+      <section class="static" aria-label="Coastal House stills">
+        <h2>Coastal House</h2>
+        <p>Daylight · Pumice. Enable JavaScript to walk through the room and compare costs.</p>
+        <div><a href="b-0-0.webp">Estuary</a><a href="a-1-1.webp">Kitchen at dusk</a><a href="../">Furniture study</a></div>
+      </section>
+    </noscript>
   </main>
   <dialog id="sheet" aria-labelledby="sheetTitle">
     <div class="head"><span class="eyebrow" id="context">Coastal House</span>

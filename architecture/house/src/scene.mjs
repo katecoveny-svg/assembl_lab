@@ -5,7 +5,7 @@ import {hearth} from './hearth.mjs?v=tailor2'
 import {eased} from './tailoring.mjs'
 import {showerState} from '../../../shared/garden/wetness.mjs'
 import {summerPool} from './pool-walk.mjs?v=foliage7'
-import {coastalKitchen} from './coastal-kitchen.mjs'
+import {coastalKitchen} from './coastal-kitchen.mjs?v=craft3'
 import {surfaces} from './coastal-surfaces.mjs'
 import {terraceLight,weatheredDeck,groundTerrace,drapes} from './summer-light.mjs?v=terrace13'
 import {breeze} from './breeze.mjs?v=tent06'
@@ -15,8 +15,8 @@ import {coastalFront} from './coastal.mjs?v=linen1'
 import {summerTerrace,summerFits,louvreAngle,lidAngle} from './summer.mjs?v=terrace12'
 import {kawakawa} from '../../../shared/garden/understory.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
-import {interior} from './interior.mjs?v=bay1'
-import {drawTent} from './tent.mjs?v=frame2'
+import {interior} from './interior.mjs?v=craft3'
+import {drawTent} from './tent.mjs?v=craft3'
 import {summerWoodland,underTrees} from './summer-wood.mjs?v=foliage7'
 import {woodland} from '../../../shared/garden/woodland.mjs'
 import * as T from 'three'
@@ -351,7 +351,7 @@ export function createHouse({previewPlanting}={}){
       for(let i=0;i<34;i++)box(kitchen+len*(i/34-.49),.44,z+.45,.028,.85,.046,oak)
       room.island(kitchen,.98,z,len+.12,1.03,.28,0,.526,.395)
       for(const sign of [-1,1])box(kitchen+sign*(len/2+.03),.45,z,.06,.9,1.03,stone)
-      box(kitchen,.47,-d+.36,len,.94,.64,oak)
+      box(kitchen,.472,-d+.36,len,.944,.64,oak)
       box(kitchen,.98,-d+.36,len,.075,.7,stone)
       for(let i=0;i<6;i++)box(kitchen+len*((i+.5)/6-.5),2,-d+.25,len/6-.012,.76,.45,oak)
       for(const side of [-1,1]){
@@ -359,7 +359,9 @@ export function createHouse({previewPlanting}={}){
         box(x,1.187,-d+.356,.826,2.374,.666,oak)
         for(let i=-1;i<=1;i+=2){
           box(x+.201*i,1.231,-d+.712,.394,2.29,.049,oak)
-          box(x+.043*i,1.172,-d+.755,.016,.55,.023,room.metal)
+          const pull=x+.043*i
+          box(pull,1.172,-d+.774,.016,.55,.023,room.metal)
+          for(const y of [.947,1.397])rod([pull,y,-d+.73],[pull,y,-d+.774],.0075,room.metal)
         }
       }
       for(let i=-1;i<=1;i++){

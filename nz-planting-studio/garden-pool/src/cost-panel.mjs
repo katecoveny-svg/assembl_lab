@@ -1,4 +1,4 @@
-import {cost,reading,schedule,enquiry,NZD,nzTime,compareCosts} from './pricing.mjs'
+import {cost,reading,schedule,enquiry,NZD,nzTime,compareCosts} from './pricing.mjs?v=delta2'
 import {poolURL,mosaic,boards,cladding} from './book.mjs'
 import {shells,shellFor,shellURL,shellScope} from './shells.mjs'
 import {clientLink} from './share.mjs'
@@ -16,6 +16,13 @@ function href(host,label,url){
   return a
 }
 export const difference=v=>(v<0?'−':v>0?'+':'')+NZD(Math.abs(v))
+export function comparison(a,b){
+  const change=compareCosts(a,b)
+  const totals=NZD(a.total)+' → '+NZD(b.total)+' incl GST on priced items.'
+  if(!change.comparable)return totals+' Different lines are priced. Review the gaps before comparing designs.'
+  if(!change.ratesChanged)return totals+' Change '+difference(change.delta)+'.'
+  return totals+' Price change '+difference(change.rateDelta)+' on kept quantities. Design change '+difference(change.designDelta)+' at current rates.'
+}
 export function budget({getState,scene,download,manual,notify}){
   let book=null,pending=false,notice='',kept,previous,deadline
   const dialog=make(document.body,'dialog',undefined,'gp-prices')
@@ -123,9 +130,7 @@ export function budget({getState,scene,download,manual,notify}){
     make(right,'div',dims.area.toFixed(2)+' m² wet area · '+dims.edge.toFixed(2)+' m edge')
     const previousReport=kept||previous
     if(previousReport){
-      const {delta,comparable}=compareCosts(previousReport,result)
-      make(bodyContent,'p',(kept?'Pinned estimate':'Before edit')+' '+NZD(previousReport.total)+' → '+NZD(result.total)+
-        ' ('+difference(delta)+' incl GST on priced items). '+(comparable?'':'Different lines are priced. Review the gaps below.'),'gp-delta')
+      make(bodyContent,'p',(kept?'Pinned estimate':'Before edit')+' '+comparison(previousReport,result),'gp-delta')
     }
     if(s.lining==='Fibreglass'){
       make(bodyContent,'p',shellFor(s)?'Nominal 3 m wide shell · 1.5 m deep, modelled with 1.4 m of water and no shelf. The visual and calculated fill use a simplified rectangular interior. Confirm dimensions, capacity and engineering.':'Custom size. No standard shell rate applies. Check the revised scope with the supplier.')
