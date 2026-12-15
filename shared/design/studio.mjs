@@ -1,5 +1,6 @@
+import {takeRig} from './take.mjs'
 import {summerOrbit} from './summer-orbit.mjs'
-import {studioLight} from './optics.mjs?v=1'
+import {studioLight} from './optics.mjs?v=film2'
 import {compareOptions} from './comparison.mjs'
 import {outdoors} from '../garden/coast.mjs?v=studio5'
 import * as T from 'three'
@@ -19,7 +20,7 @@ export function stage(canvas,design){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.035,120)
   const shaded=!!design.studioLighting&&!design.preview
   const house=shaded&&document.getElementById('studio-entry')?.dataset.studio==='house'
-  const light=studioLight(T,renderer,scene,camera,shaded&&new URLSearchParams(location.search).get('lighting')!=='direct')
+  const light=studioLight(T,renderer,scene,camera,shaded&&new URLSearchParams(location.search).get('lighting')!=='direct',{film:!!design.film})
   if(shaded)renderer.toneMapping=T.NeutralToneMapping
   const controls=new OrbitControls(camera,canvas)
   controls.maxPolarAngle=Math.PI*.496
@@ -190,6 +191,11 @@ export function stage(canvas,design){
   // as gallery previews. User input can update the next camera immediately.
   const previewGL=design.preview?.limitQueuedFrames||!design.preview&&design.studioLighting
     ?renderer.getContext():null
+  const take=design.film?takeRig(canvas,camera,controls.target,()=>{
+    dirty=true
+    stopped=true
+    moved=performance.now()
+  }):null
   let previewFence,pendingStill,firstPreview=!!design.preview?.limitQueuedFrames
   function draw(t,exporting=false){
     if(!ready||document.hidden||design.preview?.paused)return
@@ -221,7 +227,9 @@ export function stage(canvas,design){
       }
     }
     const now=performance.now()
-    if(glide||fading)moved=now
+    const filming=take?.active&&!exporting
+    if(filming)dirty=true
+    if(glide||fading||filming)moved=now
     // Resolve once after the final camera change, even if a prior outdoor
     // animation dropped adaptive to 0.8. Keep the Kiwi Summer bedroom's
     // existing exception for turning back towards the moving terrace.
@@ -262,6 +270,10 @@ export function stage(canvas,design){
         ratio=want
         pendingSize=null
       }
+      if(filming){
+        take.apply(now)
+        if(guard&&!look)guard(camera.position,controls.target)
+      }
       if(animate)animate(reduce.matches?0:(exporting&&last>=0?last:t)/1000,dirty)
       light()
       if(previewGL)previewFence=previewGL.fenceSync(previewGL.SYNC_GPU_COMMANDS_COMPLETE,0)
@@ -270,6 +282,7 @@ export function stage(canvas,design){
         design.preview.firstFrame()
       }
     }finally{
+      if(filming)take.restore()
       if(project){
         camera.position.copy(requestedEye)
         camera.quaternion.copy(requestedRotation)

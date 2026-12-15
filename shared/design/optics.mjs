@@ -67,6 +67,35 @@ void main(){
   vec3 colour=centre*light + .065*(glare-centre*energy)/float(STEPS);
   // Subpixel smoothing when the target is single-sampled.
   #if defined(SMOOTH_EDGES)
+    #ifdef INTERIOR_FILM
+    // Detect diagonal railings, mullions and leaf edges in compressed
+    // luminance. A single hot light must not dominate the edge direction.
+    vec2 h=vec2(pixel.x,0.),v=vec2(0.,pixel.y);
+    vec3 a=texture2D(colourPlate,screen-h).rgb,b=texture2D(colourPlate,screen+h).rgb;
+    vec3 c=texture2D(colourPlate,screen-v).rgb,e=texture2D(colourPlate,screen+v).rgb;
+    vec4 l=sqrt(max(vec4(signal(a),signal(b),signal(c),signal(e)),0.));
+    float mid=sqrt(max(0.,signal(centre)));
+    float lo=min(mid,min(min(l.x,l.y),min(l.z,l.w)));
+    float hi=max(mid,max(max(l.x,l.y),max(l.z,l.w)));
+    float contrast=hi-lo;
+    if(contrast>max(.035,.105*hi)){
+      vec2 g=l.xz-l.yw;
+      vec2 tangent=vec2(-g.y,g.x)/max(length(g),.0001);
+      vec2 stepUV=pixel*tangent;
+      vec3 nearPair=(texture2D(colourPlate,screen-stepUV*.54).rgb+
+                     texture2D(colourPlate,screen+stepUV*.54).rgb)*.5;
+      vec3 farPair=(texture2D(colourPlate,screen-stepUV*1.52).rgb+
+                    texture2D(colourPlate,screen+stepUV*1.52).rgb)*.5;
+      // Reject samples beyond the local range at corners. Give fine
+      // subpixel highlights a small footprint even with zero gradient.
+      float y=signal(farPair);
+      vec3 edgeColour=mix(nearPair,farPair,.42*step(lo*lo,y)*step(y,hi*hi));
+      float isolated=smoothstep(.35,.95,abs(dot(l,vec4(.25))-mid)/contrast);
+      edgeColour=mix(edgeColour,(a+b+c+e)*.25,.46*isolated);
+      float strength=.78*smoothstep(.10,.46,contrast/max(hi,.001));
+      colour+=clamp(edgeColour-centre,vec3(-.55),vec3(.55))*strength*light;
+    }
+    #else
     vec2 h=vec2(pixel.x,0.),v=vec2(0.,pixel.y);
     vec3 a=texture2D(colourPlate,screen-h).rgb,b=texture2D(colourPlate,screen+h).rgb;
     vec3 c=texture2D(colourPlate,screen-v).rgb,e=texture2D(colourPlate,screen+v).rgb;
@@ -76,6 +105,7 @@ void main(){
     vec2 offset=along*pixel*.72;
     vec3 avg=(texture2D(colourPlate,screen-offset).rgb+texture2D(colourPlate,screen+offset).rgb)*.5;
     colour+=clamp(avg-centre,vec3(-.24),vec3(.24))*amount*.47*light;
+    #endif
   #endif
   #ifdef SUBJECT_FOCUS
     // A soft disk of confusion only beyond the subject. Reject samples
@@ -98,6 +128,15 @@ void main(){
       colour=mix(colour,sum/total,min(1.,blur*2.));
     }
   #endif
+  #ifdef INTERIOR_FILM
+    // Soft contrast pivot at 18% grey, bounded at both ends so white
+    // plaster, chrome and shadow detail survive the output tone map.
+    float lum=max(signal(colour),0.);
+    float zone=lum/(lum+.18);
+    colour*=1.+.48*(zone-.5)*(1.-zone);
+    // Reduce colour contamination in very dark foliage and reflections.
+    colour=mix(vec3(signal(colour)),colour,.83+.17*smoothstep(.0,.17,lum));
+  #endif
   vec2 frame=screen*2.-1.;
   colour*=1.014-.054*dot(frame,frame);
   gl_FragColor=vec4(max(colour,vec3(0.)),1.);
@@ -117,6 +156,7 @@ export function studioLight(T,renderer,scene,camera,enable=true,portrait=null){
     inverseFocal:{value:new T.Vector2()},pixel:{value:new T.Vector2()}
   }
   const defines={STEPS:phone?8:14,SMOOTH_EDGES:1}
+  if(portrait?.film)defines.INTERIOR_FILM=1
   if(portrait?.focus){
     uniforms.subjectFocus=portrait.focus
     uniforms.principal={value:new T.Vector2()}

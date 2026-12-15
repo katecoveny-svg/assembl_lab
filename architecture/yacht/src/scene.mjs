@@ -8,7 +8,7 @@ import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {cacheMirror,reflectionProgram} from '../../../shared/garden/surface.mjs'
 import {shell,section,station,strip,wing} from './model.mjs'
-import {saloonFurniture} from './saloon.mjs'
+import {saloonFurniture} from './saloon.mjs?v=take1'
 import {bayOfIslands} from './bay.mjs'
 import {waitemataHarbour} from './waitemata.mjs'
 
@@ -643,6 +643,3 @@ export function createYacht(interior){
     }}
   }
 }
-
-
-

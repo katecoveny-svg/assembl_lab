@@ -9,22 +9,32 @@ export function breeze(nodes,nearFade=false){
     touched.add(mat)
     if(nearFade)mat.alphaToCoverage=true
     const original=mat.onBeforeCompile,key=mat.customProgramCacheKey()
-    mat.customProgramCacheKey=()=>key+(nearFade?'-clear-view-soft':'')+'-coastal-wind'+(mat.userData.shoot?'-tips':'')
+    mat.customProgramCacheKey=()=>key+(nearFade?'-clear-view-canopy':'')+'-coastal-wind'+(mat.userData.shoot?'-tips':'')
     mat.onBeforeCompile=function(shader,renderer){
       original.call(this,shader,renderer)
       // Dissolve foliage immediately around the lens as the orbit enters a
       // canopy. Keep solid geometry elsewhere and leave the depth pass alone.
       if(nearFade){
-        const declaration='varying float lensRange;\n'
+        const declaration='varying float lensRange; varying float crownLight;\n'
         shader.vertexShader=declaration+shader.vertexShader.replace('#include <project_vertex>',
-          '#include <project_vertex>\n lensRange=length(mvPosition.xyz);')
+          '#include <project_vertex>\n lensRange=length(mvPosition.xyz);'+
+          'vec4 grovePoint=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n grovePoint=instanceMatrix*grovePoint;\n#endif\n'+
+          'vec3 groveP=(modelMatrix*grovePoint).xyz;'+
+          'float gap=sin(dot(groveP.xz,vec2(1.27,.84))+.37*groveP.y)*sin(dot(groveP.xz,vec2(-.72,1.62)));'+
+          'crownLight=.58+.42*smoothstep(-.55,4.6,groveP.y)+.21*gap;')
         // A soft coverage fade (alpha to coverage under MSAA) instead of a
         // screen-door dither, so near leaves thin out without a dotted pattern.
         shader.fragmentShader=declaration+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
           #include <clipping_planes_fragment>
           if(lensRange<1.25) discard;`).replace('#include <alphatest_fragment>',`
           #include <alphatest_fragment>
-          diffuseColor.a*=smoothstep(1.25,2.65,lensRange);`)
+          diffuseColor.a*=smoothstep(1.25,2.65,lensRange);
+          // Layer the shaded understorey, leaving the upper crowns open
+          // to light. Broad patches follow each swaying spray in space.
+          float forestDepth=smoothstep(6.,29.,lensRange);
+          float greenLuma=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(greenLuma),.09+.29*forestDepth);
+          diffuseColor.rgb*=crownLight*mix(vec3(1.,1.,1.),vec3(.86,.96,1.13),forestDepth);`)
       }
       shader.uniforms.windClock=clock
       shader.uniforms.windPower=strength

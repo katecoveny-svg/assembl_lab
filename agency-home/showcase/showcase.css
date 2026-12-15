@@ -442,6 +442,8 @@ html:not(.js) #buyer {
   .nav a::after, .btn::after, .tool::after, .step svg, .paths i { transition: transform .26s var(--ease); }
   /* Crossfade above a ready canvas. On the return to a cover, the
      canvas may already be hidden, so never fade in from an empty stage. */
+  /* Dissolve only into a drawn frame. Release must instantly restore the still. */
+  #architecture-opening.is-ready #room-frame { transition: opacity .38s var(--ease); }
   .live .stills, .vignette::after { transition: opacity .24s var(--ease); }
   @media (hover: hover) {
     .btn:hover::after, .tool:hover::after { transform: scaleX(.68); }
