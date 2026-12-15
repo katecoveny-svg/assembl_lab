@@ -32,11 +32,10 @@ function picture(t, { eager = false, alt = t.alt, cls = '', sizes = '100vw', por
   return portrait && t.pwidths?.length ? `<picture><source media="(max-width: 760px) and (orientation: portrait)" srcset="${psrc(t)}" sizes="100vw">${img}</picture>` : img;
 }
 
-/** The small tile: the Everything list's thumbnail (poster, and the loop on hover or focus). */
+/** A native still remains visible through scroll, focus and hover. */
 export function tile(t) {
   const img = picture(t, { alt: '', sizes: '(max-width: 700px) 94vw, (max-width: 1100px) 46vw, 31vw', portrait: false });
-  const vid = t.loop ? `<video data-loop data-hover-only="1" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture>${t.loop.webm ? `<source data-src="${t.loop.webm}" type="video/webm">` : ''}<source data-src="${t.loop.mp4}" type="video/mp4"></video>` : '';
-  return `<div class="lib-tile"${t.fx || t.fy ? ` style="${t.fx ? `--fx:${esc(t.fx)};` : ''}${t.fy ? `--fy:${esc(t.fy)};` : ''}"` : ''}>${img}${vid}</div>`;
+  return `<div class="lib-tile"${t.fx || t.fy ? ` style="${t.fx ? `--fx:${esc(t.fx)};` : ''}${t.fy ? `--fy:${esc(t.fy)};` : ''}"` : ''}>${img}</div>`;
 }
 
 function media(t, eager) {
@@ -177,19 +176,19 @@ const head = ({ home = false, title, desc, canonical, preload = [] }) => `<!doct
   <link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
   <link rel="canonical" href="${canonical}">
-${home ? `  <link rel="preload" as="image" fetchpriority="high" href="/lab/ui/anchorage.webp">
+${home ? `  <link rel="preload" as="image" fetchpriority="high" media="(max-width:540px) and (orientation:portrait)" href="/lab/ui/bay-phone.webp">
+  <link rel="preload" as="image" fetchpriority="high" media="(min-width:541px), (orientation:landscape)" imagesrcset="/lab/ui/bay.webp 1600w, /lab/ui/bay-wide.webp 2688w" imagesizes="(max-width:850px) 100vw, 67vw">
   <link rel="preload" as="font" type="font/woff" crossorigin href="/lab/v3/instrument.woff">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>` : `  <link rel="preload" as="font" type="font/woff" crossorigin href="/lab/v3/instrument.woff">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="/lab/v3/plex-mono.woff2">
 ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href="${t.poster}"${t.widths?.length ? ` imagesrcset="${lsrc(t)}" imagesizes="${t.side ? '64vw' : '100vw'}"` : ''} media="(min-aspect-ratio: 4/5)">`).join('\n')}`}
   <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
-  <link rel="stylesheet" href="/lab/ui/library.css?v=index5">
+  <link rel="stylesheet" href="/lab/ui/library.css?v=index6">
   <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
-  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=deck14">
-  <script src="/lab/ui/home.js?v=deck12" defer></script>
-  <script type="module" src="/lab/ui/cards.mjs?v=labcards6"></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
+  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=deck15">
+  <script src="/lab/ui/home.js?v=deck15" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
 </head>`;
 
 export function homePage(data) {
@@ -207,7 +206,7 @@ export function homePage(data) {
     ['coastal-showroom', 'Spaces', 'Compare finishes and NZD allowances in Material Atelier. Export a selections schedule.'],
     ['pool', 'Design', 'Try a shape and lining, then compare material quantities.'],
     ['garden', 'Design', 'Place native plants, add a tūī and check selected NZD supply estimates.'],
-    ['house', 'Spaces', 'Walk an illustrative model of the house in changing light.', '/architecture/house/?house=tent&view=living'],
+    ['house', 'Spaces', 'Walk an illustrative model of the house in changing light.', '/architecture/house/?house=tent&view=exterior'],
     ['plan-drop', 'Spaces', 'Inspect a detailed example house. Best on a desktop with 3D graphics.', '/plan-studio/twins/drop/?example=1&tier=low'],
     ['roof-solar', 'Design', 'Move the sun across a timber pavilion roof.', '/roof-solar/?study=pavilion&studyHour=14&tier=low'],
     ['waitemata-tides', 'Aotearoa', 'See predicted Auckland tides and relative gauge changes when available.'],
@@ -217,11 +216,11 @@ export function homePage(data) {
   const panels = picks.filter(([slug])=>find(slug)).map(([slug,group,line,href])=>{
     const t=find(slug);
     return `<a class="work" data-kind="${group}" href="${esc(href||t.url)}">
-      <div data-preview="${slug}">${picture(t,{alt:t.alt||t.title,sizes:'(max-width:650px) 93vw, 31vw',portrait:false,low:true})}</div>
+      <div data-preview="${slug}">${picture(t,{alt:t.alt||t.title,sizes:'(max-width:660px) 95vw, (max-width:1080px) 48vw, 32vw',portrait:false,low:true})}</div>
       <h3>${esc(t.title)} ${arrow}</h3><p>${esc(line)}</p></a>`;
   }).join('\n');
   const credits = '<p>Yacht studio uses terrain adapted from <a href="https://github.com/katecoveny-svg/assembl_lab/blob/ca28e9198344269d9d9f5ccd9cf504160b21fba1/architecture/yacht/BAY.md">Northland LiDAR 2018–20</a> via Toitū Te Whenua LINZ, © Northland Regional Council, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Water and light are simulated.</p><p>Building outlines from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> via OpenFreeMap and OpenMapTiles (ODbL). Roof elevations use the LINZ survey where available, with mapped or estimated heights elsewhere. Terrain beyond the survey uses LINZ 8 m DEM via AWS Terrain Tiles, © Regional Software Holdings Ltd (CC BY 4.0). Façades, foliage, landmarks, reflections and the ferry crossing are simulated.</p>';
-  return `${head({ home: true, title: 'assembl lab | Working 3D tools you can open in your browser', desc: data.description, canonical: 'https://lab.assembl.co.nz/', preload: open.slug === 'yacht' ? [{poster:'/lab/ui/anchorage.webp'}] : [open] })}
+  return `${head({ home: true, title: 'assembl lab | Working 3D tools you can open in your browser', desc: data.description, canonical: 'https://lab.assembl.co.nz/' })}
 <body class="lib lib-home">
   <a class="lib-skip" href="/catalogue/">Skip to all tools</a>
 <header class="lib-nav">
@@ -245,8 +244,10 @@ export function homePage(data) {
         <a data-camera="Upper table" href="/architecture/yacht/?view=upper%20table&amp;palette=soundings&amp;time=sunset">Flybridge</a>
       </nav>
       <a class="step-in" href="${esc(open.url)}" aria-label="Open Yacht studio">Step aboard ${arrow}</a>
-      ${open.slug === 'yacht' ? `<picture><img src="/lab/ui/anchorage.webp" width="832" height="624" fetchpriority="high" alt="Sport cruiser in the Bay of Islands"></picture>
-      <video data-src="/lab/ui/anchorage.mp4" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"></video>` : picture(open, {eager:true})}
+      ${open.slug === 'yacht' ? `<picture>
+        <source media="(max-width:540px) and (orientation:portrait)" srcset="/lab/ui/bay-phone.webp" width="1080" height="1160">
+        <img src="${open.poster}" srcset="/lab/ui/bay.webp 1600w, /lab/ui/bay-wide.webp 2688w" sizes="(max-width:850px) 100vw, 67vw" width="1600" height="1250" fetchpriority="high" alt="Sport cruiser in the Bay of Islands">
+      </picture>` : picture(open, {eager:true})}
     </div>
     <div class="deck">
       <div>
@@ -261,13 +262,11 @@ export function homePage(data) {
   </section>
   <div class="highlights">
     <a class="feature" data-preview="ocean" href="${esc(reef)}">
-      <img src="/ocean/aurelia.webp" width="1088" height="612" alt="Moon jelly and fish in a Hauraki Gulf reef simulation">
-      <video data-src="/lab/ui/gulf-drift.mp4" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"></video>
+      <img src="/lab/ui/reef-cover.webp" width="1760" height="1060" alt="Moon jelly and fish in a Hauraki Gulf reef simulation">
       <div><small>Hauraki Gulf · Reef simulation</small><strong>Ocean Studio ${arrow}</strong><span>Follow a moon jelly or inspect a fish</span></div>
     </a>
     <a class="feature" data-preview="summer" href="${esc(summer)}">
-      <img src="/lab/ui/terrace.webp" width="640" height="480" alt="A timber terrace between the summer kitchen and the pool">
-      <video data-src="/lab/ui/terrace.mp4" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"></video>
+      <img src="/lab/ui/summer.webp" width="1664" height="1056" alt="A timber terrace between the summer kitchen and the pool">
       <div><small>Coastal House · Showroom</small><strong>Kiwi Summer ${arrow}</strong><span>Try the terrace in sun or rain</span></div>
     </a>
   </div>
@@ -320,10 +319,10 @@ export function homePage(data) {
       </div>
       <span class="height-key" hidden>0 <i></i> 230+ m · NZVD2016</span>
       <picture>
-        <source media="(max-width: 759px)" srcset="/landing/still-tall.webp">
-        <img src="/landing/still-wide.webp" width="1440" height="900" loading="lazy" fetchpriority="low" alt="Central Auckland and the wharves from the Waitematā, rendered from LINZ survey heights">
+        <source media="(max-width: 759px), (max-width: 1152px) and (orientation: portrait)" srcset="/landing/still-tall.webp 780w, /lab/ui/survey-phone.webp 2304w" sizes="max(100vw, calc(75vh - 176px))">
+        <img src="/landing/still-wide.webp" srcset="/landing/still-wide.webp 1600w, /lab/ui/survey.webp 3840w" sizes="max(100vw, calc(180vh - 380px))" width="1600" height="900" loading="lazy" fetchpriority="low" alt="Central Auckland and the wharves from the Waitematā, rendered from LINZ survey heights">
       </picture>
-      <img hidden src="/landing/pulse.webp" width="720" height="450" loading="lazy" fetchpriority="low" alt="LiDAR returns at the crown and ground of one tree in Auckland Domain">
+      <img hidden src="/landing/pulse.webp" srcset="/landing/pulse.webp 720w, /lab/ui/tree.webp 2880w" sizes="min(100vw, 130vh, 1440px)" width="720" height="450" loading="lazy" fetchpriority="low" alt="LiDAR returns at the crown and ground of one tree in Auckland Domain">
       <small>Toitū Te Whenua LINZ · LiDAR 2024 · Aerial photos 2024–25 · CC BY 4.0 · © OpenStreetMap contributors</small>
     </div>
     <div class="deck">

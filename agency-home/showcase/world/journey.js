@@ -21,7 +21,7 @@ export const FADE = 0.016;
 export const BEATS = [
   { id: 'cave', a: 0.0, b: 0.012, side: 'center' },        // the title: centred, it lifts away from p 0 to 0.06 (main.js)
   { id: 'titiwai', a: 0.072, b: 0.112, side: 'left' },
-  { id: 'daylight', a: 0.205, b: 0.262, side: 'center' },
+  { id: 'daylight', a: 0.205, b: 0.262, side: 'left' },
   { id: 'garden', a: 0.352, b: 0.432, side: 'left' },
   { id: 'arch', a: 0.47, b: 0.605, side: 'left' },
   { id: 'inside', a: 0.69, b: 0.727, side: 'right' },
@@ -38,7 +38,10 @@ export const tod = curve([[0, 1.2], [0.1, 1.35], [0.135, 1.65], [0.165, 1.85], [
 // exposure lift while the eye is in the dark cave
 export const expMul = curve([[0, 1.0], [1, 1.0]]);   // the cave lifts its own glow (cave.js U.gain); exposure stays one
 // the house scene's own build clock: assembles briskly and cleanly as you arrive at the architecture vantage
-export const houseS = curve([[0.42, 0.08], [0.465, 0.22], [0.535, 0.5], [0.62, 0.5]]);
+// Align the build meter and actual geometry. Set-out starts on approach,
+// the structure assembles in view and a jump to .58 always lands complete.
+export const houseS = curve([[.417, .075], [.452, .115], [.471, .175],
+  [.505, .30], [.522, .36], [.547, .43], [.575, .50]]);
 // the garden grows in ahead of the walker: the front of the bloom, in world z
 export const bloomFront = curve([[0.22, 44], [0.3, 16], [0.4, -14]]);   // grown by the time the walker sees it from the landing
 // phones (0.7 M triangle budget): the house garden's own beds grow in a little later, just ahead of the walker
@@ -49,11 +52,14 @@ export const bloomFrontLow = curve([[0.24, 44], [0.32, 24], [0.44, -14]]);
 // After the mouth: [p, position, look target, vertical fov (landscape), vertical fov (portrait)]
 const W = WL;
 export const OUT_KEYS = [
-  [0.160, [0.6, W + 1.12, 63.0], [-1.6, W + 1.7, 40.0], 54, 70],
-  // out of the mouth the eye glides low down the middle of the inlet toward the garden, rising as it reaches the bank
-  [0.200, [-0.9, W + 1.25, 55.5], [-0.2, W + 2.0, 30.0], 52, 68],
-  [0.245, [-1.4, W + 1.35, 48.5], [0.2, W + 2.1, 22.0], 52, 66],
-  [0.290, [-1.0, W + 1.45, 41.5], [0.2, W + 1.9, 16.0], 50, 64],
+  // Swing out from the mouth, then follow the starboard quarter down
+  // the channel towards the ladder. The tall lens tracks the flybridge.
+  [0.160, [0.3, W+1.27, 65.2], [1.6,1.21,47.8], 54, 70],
+  [0.193, [-2.35,1.35,62.4], [3.2,1.42,48.7], 52, 70, [[.54,1.48,64.28],[3.4,1.64,49.6]]],
+  [0.230, [-3.3,2.42,60.33], [5.02,1.71,48.8], 54, 74, [[.64,2.32,62.64],[4.30,1.71,50.89]]],
+  [0.249, [-4.72,2.49,54.1], [4.6,1.81,47.45], 51, 69, [[-2.1,2.59,57.8],[4.45,1.78,48.48]]],
+  [0.268, [-3.95,2.14,49.6], [3.32,1.77,44.7], 51, 63],
+  [0.294, [-1.84,1.43,43.7], [0.05,1.17,35.7], 50, 64],
   [0.322, [-0.6, W + 1.75, 36.4], [0.0, 1.5, 16.0], 50, 64],
   [0.350, [-0.3, 1.80, 32.6], [0.0, 1.40, 18.0], 50, 62],
   [0.380, [-0.2, 1.75, 27.6], [0.2, 1.20, 14.0], 50, 62],

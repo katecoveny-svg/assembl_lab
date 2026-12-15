@@ -24,17 +24,17 @@
   <link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
   <link rel="canonical" href="https://lab.assembl.co.nz/">
-  <link rel="preload" as="image" fetchpriority="high" href="/lab/ui/anchorage.webp">
+  <link rel="preload" as="image" fetchpriority="high" media="(max-width:540px) and (orientation:portrait)" href="/lab/ui/bay-phone.webp">
+  <link rel="preload" as="image" fetchpriority="high" media="(min-width:541px), (orientation:landscape)" imagesrcset="/lab/ui/bay.webp 1600w, /lab/ui/bay-wide.webp 2688w" imagesizes="(max-width:850px) 100vw, 67vw">
   <link rel="preload" as="font" type="font/woff" crossorigin href="/lab/v3/instrument.woff">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
-  <link rel="stylesheet" href="/lab/ui/library.css?v=index5">
+  <link rel="stylesheet" href="/lab/ui/library.css?v=index6">
   <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
-  <link rel="stylesheet" href="/lab/ui/home.css?v=deck14">
-  <script src="/lab/ui/home.js?v=deck12" defer></script>
-  <script type="module" src="/lab/ui/cards.mjs?v=labcards6"></script>
+  <link rel="stylesheet" href="/lab/ui/home.css?v=deck15">
+  <script src="/lab/ui/home.js?v=deck15" defer></script>
 </head>
 <body class="lib lib-home">
   <a class="lib-skip" href="/catalogue/">Skip to all tools</a>
@@ -59,8 +59,10 @@
         <a data-camera="Upper table" href="/architecture/yacht/?view=upper%20table&amp;palette=soundings&amp;time=sunset">Flybridge</a>
       </nav>
       <a class="step-in" href="/architecture/yacht/?hero=1" aria-label="Open Yacht studio">Step aboard <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-      <picture><img src="/lab/ui/anchorage.webp" width="832" height="624" fetchpriority="high" alt="Sport cruiser in the Bay of Islands"></picture>
-      <video data-src="/lab/ui/anchorage.mp4" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"></video>
+      <picture>
+        <source media="(max-width:540px) and (orientation:portrait)" srcset="/lab/ui/bay-phone.webp" width="1080" height="1160">
+        <img src="/lab/ui/bay.webp" srcset="/lab/ui/bay.webp 1600w, /lab/ui/bay-wide.webp 2688w" sizes="(max-width:850px) 100vw, 67vw" width="1600" height="1250" fetchpriority="high" alt="Sport cruiser in the Bay of Islands">
+      </picture>
     </div>
     <div class="deck">
       <div>
@@ -75,13 +77,11 @@
   </section>
   <div class="highlights">
     <a class="feature" data-preview="ocean" href="/ocean/?mode=reef&amp;fish=aurelia">
-      <img src="/ocean/aurelia.webp" width="1088" height="612" alt="Moon jelly and fish in a Hauraki Gulf reef simulation">
-      <video data-src="/lab/ui/gulf-drift.mp4" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"></video>
+      <img src="/lab/ui/reef-cover.webp" width="1760" height="1060" alt="Moon jelly and fish in a Hauraki Gulf reef simulation">
       <div><small>Hauraki Gulf · Reef simulation</small><strong>Ocean Studio <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></strong><span>Follow a moon jelly or inspect a fish</span></div>
     </a>
     <a class="feature" data-preview="summer" href="/architecture/house/?house=coastal&amp;study=summer">
-      <img src="/lab/ui/terrace.webp" width="640" height="480" alt="A timber terrace between the summer kitchen and the pool">
-      <video data-src="/lab/ui/terrace.mp4" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"></video>
+      <img src="/lab/ui/summer.webp" width="1664" height="1056" alt="A timber terrace between the summer kitchen and the pool">
       <div><small>Coastal House · Showroom</small><strong>Kiwi Summer <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></strong><span>Try the terrace in sun or rain</span></div>
     </a>
   </div>
@@ -125,25 +125,25 @@
       <div data-preview="pool"><img src="/catalogue/media/swim-studio.jpg" width="1560" height="800" loading="lazy" fetchpriority="low" decoding="async" alt="Pool configurator in the browser"></div>
       <h3>Pool configurator <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Try a shape and lining, then compare material quantities.</p></a>
 <a class="work" data-kind="Design" href="/nz-planting-studio/garden-pool/?paint=Flora">
-      <div data-preview="garden"><img src="/catalogue/media/garden-1920.webp" srcset="/catalogue/media/garden-480.webp 480w, /catalogue/media/garden-1280.webp 1280w, /catalogue/media/garden-1920.webp 1920w, /catalogue/media/garden-2880.webp 2880w" sizes="(max-width:650px) 93vw, 31vw" width="2880" height="1800" loading="lazy" fetchpriority="low" decoding="async" alt="Garden and pool studio, captured from the tool in a browser"></div>
+      <div data-preview="garden"><img src="/catalogue/media/garden-1920.webp" srcset="/catalogue/media/garden-480.webp 480w, /catalogue/media/garden-1280.webp 1280w, /catalogue/media/garden-1920.webp 1920w, /catalogue/media/garden-2880.webp 2880w" sizes="(max-width:660px) 95vw, (max-width:1080px) 48vw, 32vw" width="2880" height="1800" loading="lazy" fetchpriority="low" decoding="async" alt="Garden and pool studio, captured from the tool in a browser"></div>
       <h3>Garden and pool studio <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Place native plants, add a tūī and check selected NZD supply estimates.</p></a>
-<a class="work" data-kind="Spaces" href="/architecture/house/?house=tent&amp;view=living">
-      <div data-preview="house"><img src="/catalogue/media/tent-studio.jpg" width="1510" height="694" loading="lazy" fetchpriority="low" decoding="async" alt="House configurator in the browser"></div>
+<a class="work" data-kind="Spaces" href="/architecture/house/?house=tent&amp;view=exterior">
+      <div data-preview="house"><img src="/catalogue/media/tent-studio.jpg" width="1700" height="1000" loading="lazy" fetchpriority="low" decoding="async" alt="Exterior of the Waiheke Tent House model"></div>
       <h3>Waiheke Tent House <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Walk an illustrative model of the house in changing light.</p></a>
 <a class="work" data-kind="Spaces" href="/plan-studio/twins/drop/?example=1&amp;tier=low">
-      <div data-preview="plan-drop"><img src="/catalogue/media/plan-drop-1920.webp" srcset="/catalogue/media/plan-drop-480.webp 480w, /catalogue/media/plan-drop-1280.webp 1280w, /catalogue/media/plan-drop-1920.webp 1920w, /catalogue/media/plan-drop-2784.webp 2784w" sizes="(max-width:650px) 93vw, 31vw" width="2784" height="1740" loading="lazy" fetchpriority="low" decoding="async" alt="Plan to twin, captured from the tool in a browser"></div>
+      <div data-preview="plan-drop"><img src="/catalogue/media/plan-drop-1920.webp" srcset="/catalogue/media/plan-drop-480.webp 480w, /catalogue/media/plan-drop-1280.webp 1280w, /catalogue/media/plan-drop-1920.webp 1920w, /catalogue/media/plan-drop-2784.webp 2784w" sizes="(max-width:660px) 95vw, (max-width:1080px) 48vw, 32vw" width="2784" height="1740" loading="lazy" fetchpriority="low" decoding="async" alt="Plan to twin, captured from the tool in a browser"></div>
       <h3>Plan to twin <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Inspect a detailed example house. Best on a desktop with 3D graphics.</p></a>
 <a class="work" data-kind="Design" href="/roof-solar/?study=pavilion&amp;studyHour=14&amp;tier=low">
-      <div data-preview="roof-solar"><img src="/catalogue/media/roof-solar-1920.webp" srcset="/catalogue/media/roof-solar-480.webp 480w, /catalogue/media/roof-solar-1280.webp 1280w, /catalogue/media/roof-solar-1920.webp 1920w, /catalogue/media/roof-solar-2880.webp 2880w" sizes="(max-width:650px) 93vw, 31vw" width="2880" height="1800" loading="lazy" fetchpriority="low" decoding="async" alt="Roof solar, captured from the tool in a browser"></div>
+      <div data-preview="roof-solar"><img src="/catalogue/media/roof-solar-1920.webp" srcset="/catalogue/media/roof-solar-480.webp 480w, /catalogue/media/roof-solar-1280.webp 1280w, /catalogue/media/roof-solar-1920.webp 1920w, /catalogue/media/roof-solar-2880.webp 2880w" sizes="(max-width:660px) 95vw, (max-width:1080px) 48vw, 32vw" width="2880" height="1800" loading="lazy" fetchpriority="low" decoding="async" alt="Roof solar, captured from the tool in a browser"></div>
       <h3>Roof solar <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Move the sun across a timber pavilion roof.</p></a>
 <a class="work" data-kind="Aotearoa" href="/waitemata-tides/">
-      <div data-preview="waitemata-tides"><img src="/catalogue/media/waitemata-tides-1920.webp" srcset="/catalogue/media/waitemata-tides-480.webp 480w, /catalogue/media/waitemata-tides-1280.webp 1280w, /catalogue/media/waitemata-tides-1920.webp 1920w, /catalogue/media/waitemata-tides-2880.webp 2880w" sizes="(max-width:650px) 93vw, 31vw" width="2880" height="1800" loading="lazy" fetchpriority="low" decoding="async" alt="Waitematā tides, captured from the tool in a browser"></div>
+      <div data-preview="waitemata-tides"><img src="/catalogue/media/waitemata-tides-1920.webp" srcset="/catalogue/media/waitemata-tides-480.webp 480w, /catalogue/media/waitemata-tides-1280.webp 1280w, /catalogue/media/waitemata-tides-1920.webp 1920w, /catalogue/media/waitemata-tides-2880.webp 2880w" sizes="(max-width:660px) 95vw, (max-width:1080px) 48vw, 32vw" width="2880" height="1800" loading="lazy" fetchpriority="low" decoding="async" alt="Waitematā tides, captured from the tool in a browser"></div>
       <h3>Waitematā tides <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>See predicted Auckland tides and relative gauge changes when available.</p></a>
 <a class="work" data-kind="Spaces" href="/architecture/house/?house=pavilion&amp;view=living&amp;time=dusk&amp;study=lighting">
-      <div data-preview="interior-lighting"><img src="/catalogue/media/lighting-studio.jpg" width="1560" height="800" loading="lazy" fetchpriority="low" decoding="async" alt="Waiheke pavilion lighting in the browser"></div>
+      <div data-preview="interior-lighting"><img src="/catalogue/media/lighting-studio.jpg" width="1560" height="936" loading="lazy" fetchpriority="low" decoding="async" alt="Waiheke Pavilion at dusk with a linen floor lamp, sofa, travertine hearth and lit oak shelves"></div>
       <h3>Waiheke pavilion lighting <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Balance simulated light across the joinery and hearth.</p></a>
 <a class="work" data-kind="Aotearoa" href="/nz-planting-studio/waitomo-glowworm-caves">
-      <div data-preview="waitomo"><img src="/catalogue/media/waitomo-1920.webp" srcset="/catalogue/media/waitomo-480.webp 480w, /catalogue/media/waitomo-1280.webp 1280w, /catalogue/media/waitomo-1920.webp 1920w, /catalogue/media/waitomo-2880.webp 2880w" sizes="(max-width:650px) 93vw, 31vw" width="2880" height="1800" loading="lazy" fetchpriority="low" decoding="async" alt="Glow-worm caves, captured from the tool in a browser"></div>
+      <div data-preview="waitomo"><img src="/catalogue/media/waitomo-1920.webp" srcset="/catalogue/media/waitomo-480.webp 480w, /catalogue/media/waitomo-1280.webp 1280w, /catalogue/media/waitomo-1920.webp 1920w, /catalogue/media/waitomo-2880.webp 2880w" sizes="(max-width:660px) 95vw, (max-width:1080px) 48vw, 32vw" width="2880" height="1800" loading="lazy" fetchpriority="low" decoding="async" alt="Glow-worm caves, captured from the tool in a browser"></div>
       <h3>Glow-worm caves <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Take an illustrated boat trip through a glow-worm cave.</p></a></div>
     <a class="full-list" href="/catalogue/#everything">Browse all 16 tools <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
   </section>
@@ -160,10 +160,10 @@
       </div>
       <span class="height-key" hidden>0 <i></i> 230+ m · NZVD2016</span>
       <picture>
-        <source media="(max-width: 759px)" srcset="/landing/still-tall.webp">
-        <img src="/landing/still-wide.webp" width="1440" height="900" loading="lazy" fetchpriority="low" alt="Central Auckland and the wharves from the Waitematā, rendered from LINZ survey heights">
+        <source media="(max-width: 759px), (max-width: 1152px) and (orientation: portrait)" srcset="/landing/still-tall.webp 780w, /lab/ui/survey-phone.webp 2304w" sizes="max(100vw, calc(75vh - 176px))">
+        <img src="/landing/still-wide.webp" srcset="/landing/still-wide.webp 1600w, /lab/ui/survey.webp 3840w" sizes="max(100vw, calc(180vh - 380px))" width="1600" height="900" loading="lazy" fetchpriority="low" alt="Central Auckland and the wharves from the Waitematā, rendered from LINZ survey heights">
       </picture>
-      <img hidden src="/landing/pulse.webp" width="720" height="450" loading="lazy" fetchpriority="low" alt="LiDAR returns at the crown and ground of one tree in Auckland Domain">
+      <img hidden src="/landing/pulse.webp" srcset="/landing/pulse.webp 720w, /lab/ui/tree.webp 2880w" sizes="min(100vw, 130vh, 1440px)" width="720" height="450" loading="lazy" fetchpriority="low" alt="LiDAR returns at the crown and ground of one tree in Auckland Domain">
       <small>Toitū Te Whenua LINZ · LiDAR 2024 · Aerial photos 2024–25 · CC BY 4.0 · © OpenStreetMap contributors</small>
     </div>
     <div class="deck">

@@ -1,0 +1,171 @@
+// This module owns the first room independently of the rest of the journey.
+// A stopped Three.js camera is the only part of the session passed to Lab.
+import {fresh,pack} from '/showrooms/shared/specification.mjs'
+
+const root=document.documentElement, $=id=>document.getElementById(id)
+const qs=new URLSearchParams(location.search)
+const optedIn=(()=>{try{return localStorage.getItem('assembl-motion')==='1'}catch{return false}})()
+export const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches&&!qs.has('motion')&&!optedIn
+export const returning=/^#(?:spec=|decision=|visit=|ask$)/.test(location.hash)
+
+function start(){
+ const wrap=$('architecture-opening'),frame=$('room-frame'),panel=$('walk-panel'),button=$('walk-focus')
+ const links=[...document.querySelectorAll('[data-studio]')]
+ if(!wrap||!frame||!panel||!button||!links.length)return
+ if(qs.has('capture')||qs.has('clean')){wrap.hidden=true;return}
+ const target=new URL(links[0].href),to=target.origin
+ const base=new URL('./',target)
+ const href=new URL('walk.html?room=2',base)
+ const local=location.hostname==='localhost'||location.hostname==='127.0.0.1'
+ const safe=/^https:\/\/(?:lab\.assembl\.co\.nz|[a-z0-9-]+\.assembl-lab\.pages\.dev)$/.test(to)
+ if(!safe&&!(local&&target.hostname===location.hostname))return
+ const motion=!reduced&&!qs.has('stills')&&!navigator.connection?.saveData
+ let forced=false,active=false,ready=false,failed=false,mounted=false,loaded=false
+ let depth=0,pose=0,eye='',last='',timer,off,timeout,focusWhenReady=false
+ const label=button.querySelector('span')
+ let supports=!!window.WebGL2RenderingContext
+ function address(t,where){
+   const spec=fresh()
+   spec.t=t
+   if(t>375&&t<859)spec.focus=t<610?2:3
+   const dest=new URL(target)
+   if(t||where)dest.hash='spec='+pack(spec)+(where?'&eye='+where:'')
+   for(const link of links)link.href=dest.href
+ }
+ function write(){
+   const show=depth<.068&&!document.hidden
+   const args=[pose,active,show,motion]
+   const key=args.join(',')
+   if(!loaded||last===key)return
+   last=key
+   frame.contentWindow.postMessage({type:'assembl-room-view',t:pose,focus:active,visible:show,motion,eye},to)
+ }
+ function focus(want,restore=false){
+   active=want
+   root.classList.toggle('walk-focus',active)
+   frame.inert=!active
+   frame.tabIndex=active?0:-1
+   button.setAttribute('aria-pressed',String(active))
+   label.textContent=active?'Back to the journey':'Explore the room'
+   if(active){
+     focusWhenReady=!ready
+     if(ready)frame.focus({preventScroll:true})
+   }else{
+     focusWhenReady=false
+     if(restore)button.focus({preventScroll:true})
+   }
+   write()
+ }
+ function controls(){
+   const pending=mounted&&!ready
+   panel.hidden=!supports||failed||depth>.024
+   button.disabled=pending
+   const name=active?'Back to the journey':pending?'assembling':'Explore the room'
+   if(label.textContent!==name)label.textContent=name
+ }
+ function release(){
+   if(!mounted)return
+   clearTimeout(timeout)
+   loaded=mounted=ready=false
+   wrap.classList.remove('is-ready')
+   frame.removeAttribute('src')
+   controls()
+   last=''
+ }
+ function fail(){
+   failed=true
+   const hadFocus=active
+   if(active)focus(false)
+   release()
+   panel.hidden=true
+   wrap.removeAttribute('aria-busy')
+   if(hadFocus)links[0].focus({preventScroll:true})
+ }
+ function watchdog(){
+   clearTimeout(timeout)
+   timeout=setTimeout(()=>{if(!ready&&!document.hidden&&mounted)fail()},75000)
+ }
+ function load(){
+   if(mounted||document.hidden||failed||!supports||depth>=.025)return
+   mounted=true;controls()
+   wrap.setAttribute('aria-busy','true')
+   frame.src=href.href
+   watchdog()
+ }
+ frame.addEventListener('load',()=>{
+   if(!mounted)return
+   loaded=true;last='';watchdog();write()
+ })
+ addEventListener('message',event=>{
+   if(!mounted||event.source!==frame.contentWindow||event.origin!==to)return
+   const m=event.data
+   if(m?.type==='assembl-room-exit'){if(active)focus(false,true);return}
+   if(m?.type==='assembl-room-error'){fail();return}
+   if(m?.type==='assembl-room-loading'&&!ready&&['scene','materials','draw'].includes(m.stage)){
+     watchdog()
+     performance.mark('assembl-room-'+m.stage)
+     return
+   }
+   if(m?.type!=='assembl-room-pose'||!Number.isInteger(m.t)||m.t<0||m.t>1000)return
+   if(typeof m.eye!=='string'||(m.eye&&!/^-?\d{1,5}(,-?\d{1,5}){4}$/.test(m.eye)))return
+   if(!ready){
+     ready=true;clearTimeout(timeout);controls()
+     wrap.setAttribute('aria-busy','false')
+     wrap.classList.add('is-ready')
+     performance.mark('assembl-room-visible')
+     if(focusWhenReady&&depth<.014){focusWhenReady=false;focus(true)}
+   }
+   if(m.eye||active)eye=m.eye
+   if(active||eye)pose=m.t
+   address(m.t,eye)
+ })
+ button.onclick=()=>{
+   if(active){focus(false,true);return}
+   if(!ready){
+     // Reduced motion and data-saving both wait for an explicit invitation.
+     // The direct Studio link remains usable during loading.
+     forced=true;focusWhenReady=true;load();return
+   }
+   focus(true)
+ }
+ addEventListener('keydown',event=>{if(event.key==='Escape'&&active)focus(false,true)})
+ document.addEventListener('visibilitychange',()=>{
+   if(!document.hidden&&depth<.014&&(forced||motion))load()
+   if(!document.hidden&&mounted&&!ready)watchdog()
+   write()
+ })
+ addEventListener('pagehide',()=>{if(active)focus(false);release()})
+ addEventListener('pageshow',e=>{if(e.persisted)progress(depth,Number(wrap.style.opacity)||1)})
+ function progress(p,opacity){
+   depth=p
+   wrap.style.opacity=String(opacity)
+   wrap.hidden=opacity<=0
+   panel.style.opacity=String(opacity)
+   root.classList.toggle('architecture-first',p<.026)
+   root.classList.toggle('room-active',p<=.014)
+   if(p>=.026){focusWhenReady=false;if(active)focus(false)}
+   if(!eye&&!active)pose=motion?Math.round(214*Math.min(1,p/.054)):0
+   if(p<.014){
+     clearTimeout(off);off=0
+     if(!mounted&&!failed&&!timer&&(forced||motion)&&!returning){
+       timer=requestAnimationFrame(()=>{timer=0;load()})
+     }
+   }else if(p>.075&&mounted&&!off){
+     off=setTimeout(()=>{off=0;if(depth>.075)release()},750)
+   }
+   controls()
+   write()
+ }
+ function capabilities(hasGL){
+   supports=!!hasGL
+   if(!supports){
+     if(active)focus(false,true)
+     release()
+     wrap.removeAttribute('aria-busy')
+   }
+   controls()
+ }
+ return {progress,capabilities}
+}
+export const walk=start()
+walk?.progress(returning||location.hash&&location.hash!=='#cave'&&location.hash!=='#what'?1:0,returning?0:1)

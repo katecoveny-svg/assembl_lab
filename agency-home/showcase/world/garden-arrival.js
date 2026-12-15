@@ -10,7 +10,7 @@
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 import { floraVariants, FLORA } from './sandbox-flora.js?v=20261210st';
 import { makeRockGeometry } from './rocks.js?v=20261214r58';
-import { buildWaterfront } from './waterfront.js?v=20261214r54';
+import { buildWaterfront } from './waterfront.js?v=20261215r94';
 const {
   Fn, float, vec2, vec3, positionWorld, positionLocal, normalWorld, cameraPosition, mix, max, clamp, smoothstep, exp, pow, abs,
   If, normalize, dot, sin, cos, select, mx_noise_float, mx_noise_vec3, mx_worley_noise_float, time, uv, attribute, transformNormalToView,
@@ -92,7 +92,8 @@ export function makeGardenColor(ru) {
     // the path: a soft mown band along the house scene's path line, ragged at its edges
     const px = float(0.35).add(sin(p.z.mul(0.16)).mul(0.72));
     const edge = abs(p.x.sub(px)).add(mx_noise_float(p.xz.mul(0.8)).mul(0.45)).add(mx_noise_float(p.xz.mul(4.0)).mul(0.12));
-    const bed = smoothstep(1.35, 2.1, edge).mul(smoothstep(8.6, 10.2, p.z));
+    const verge = smoothstep(10.1, 11.5, p.z).mul(float(1).sub(smoothstep(22,24,p.z)));
+    const bed = smoothstep(1.35, 2.1, edge.add(verge.mul(.53))).mul(smoothstep(8.6, 10.2, p.z));
     // patches of low groundcover (panakenake, moss) in the beds
     const cover = smoothstep(0.58, 0.75, f01(mx_noise_float(p.xz.mul(0.9).add(7.0)))).mul(0.7);
     let land = mix(lawn, mix(mulch, lawn.mul(vec3(0.85, 0.92, 0.75)), cover), bed);
@@ -294,6 +295,23 @@ export function plantArrival({ group, groundFn, rig, low }) {
     if (z > zsh - 0.9 || Math.abs(x - pathX(z)) < 1.6) continue;
     if (groundFn(x, z) > 1.2) continue;
     put(drift(['carex', 'chatham-fmn', 'libertia', 'rengarenga', 'dianella'], x, z, 21.7), x, z, 0.85 + r() * 0.3);
+  }
+  // Fold the planting back towards the walk in three drifts. Leave
+  // pockets between the taller plants clear for the garden brush.
+  put('ti-kouka',-2.01,15.96,1.16);
+  put('nikau',-2.81,13.95,.91);
+  for (const side of [-1,1]) {
+    const edge=['carex','rengarenga','libertia','carex','libertia','rengarenga','carex','chatham-fmn'];
+    for (let k=0;k<18;k++) {
+      const z=11.52+k*.626+r()*.17;
+      const x=pathX(z)+side*(1.037+r()*.218);
+      put(edge[(k+(side<0?2:0))%edge.length],x,z,.78+r()*.28);
+      if (k%3===1) {
+        const outer=pathX(z)+side*(1.72+r()*.20);
+        const sp=['toetoe','harakeke','hebe','harakeke','hebe','toetoe'];
+        put(sp[(Math.floor(k/3)+(side<0?2:0))%sp.length],outer,z+.32,.72+r()*.17);
+      }
+    }
   }
   // build: per species, two sandbox variants, foliage and bloom as instanced meshes sharing one set of matrices
   const folMat = floraMaterial(rig.u, false), blmMat = floraMaterial(rig.u, true);

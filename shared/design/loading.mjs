@@ -19,7 +19,7 @@ const summer=studio==='house'&&query.get('study')==='summer'
 const house=summer?'coastal':query.get('house')
 const pool=/^(pool|shallows)$/i.test(query.get('view'))
 const title=yacht?'Yacht studio':garden?(plan?'Garden plan':pool?'Pool configurator':'Garden and pool'):
-  summer?'Kiwi Summer':house==='coastal'?'Coastal House':house==='pavilion'?'Waiheke pavilion':'Waiheke Tent House'
+  summer?'Kiwi Summer':house==='coastal'?'Coastal House':house==='pavilion'?'Waiheke Pavilion':'Waiheke Tent House'
 const style=document.createElement('style')
 style.textContent=`
   #studio-start {background:radial-gradient(ellipse at 70% 5%,#fcfaf4 15%,#f2eee6 65%,#e4e7df);line-height:1.4}
@@ -50,6 +50,21 @@ style.textContent=`
     #studio-start .recovery {grid-template-columns:minmax(0,1fr);gap:24px;max-width:560px}
     #studio-start .more {gap:4px 16px;margin-top:10px}
   }
+  #studio-start.pavilion-plate{
+    --tools-space:127px;grid-template-rows:minmax(0,1fr) min(var(--tools-space),42dvh);
+    grid-template-columns:minmax(0,1fr);place-items:stretch;padding:0;
+    background:var(--paper,#fffdfb);color:var(--ink,#29241c)
+  }
+  #studio-start.pavilion-plate>img{display:block;width:100%;height:100%;object-fit:cover;min-height:0}
+  #studio-start.pavilion-plate [role=status]{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;
+    padding:12px clamp(16px,3vw,48px);text-align:left;column-gap:8px
+  }
+  #studio-start.pavilion-plate small{margin:0;text-transform:none;letter-spacing:.02em}
+  #studio-start.pavilion-plate span{grid-column:1}
+  #studio-start.pavilion-plate progress{grid-column:1;height:2px;width:min(22vw,176px);margin:9px 0 0}
+  #studio-start.pavilion-plate a{grid-column:2;grid-row:1/4;align-self:center}
+  @media(max-width:800px){#studio-start.pavilion-plate{--tools-space:183px}}
   @media(prefers-reduced-motion:reduce){
     #studio-start progress {appearance:none;border:0;background:#995842;height:2px}
     #studio-start progress::-webkit-progress-bar {background:#995842}
@@ -59,14 +74,45 @@ document.head.append(style)
 const status=message.parentElement
 // These two aspect-specific captures are drawn by the same default Living
 // camera. Do not imply that a saved, edited or differently lit room matches.
+const outside=studio==='house'&&(!house||house==='tent')&&
+    (!query.has('view')||query.get('view')?.toLowerCase()==='exterior')&&
+    !location.hash&&[...query.keys()].every(k=>['house','view','brief','hero'].includes(k))
 const living=studio==='house'&&house==='tent'&&query.get('view')?.toLowerCase()==='living'&&
     !location.hash&&[...query.keys()].every(k=>['house','view','brief'].includes(k))
-if(living){
+// Studio screenshots only fit the unedited Dusk Living study. Keep
+// equipment links, other times and saved parcels on the neutral loader.
+const pavilion=studio==='house'&&house==='pavilion'&&query.get('view')==='living'&&
+  query.get('study')==='lighting'&&query.get('time')==='dusk'&&!location.hash&&
+  [...query.keys()].every(k=>['house','view','study','time','brief'].includes(k))
+const pavilionPlate=()=>'/architecture/house/views/'+
+  (innerWidth<innerHeight-(innerWidth<=800?239:187)?'pavilion-portrait.webp':'pavilion.webp')
+if(pavilion){
+  const image=new Image()
+  image.alt='Waiheke Pavilion · Saved view at dusk'
+  image.fetchPriority='high'
+  image.onload=()=>{
+    if(!status.isConnected)return
+    cover.classList.add('pavilion-plate')
+    cover.prepend(image)
+    if(!status.querySelector('a'))link(status,'Back to the Lab','/')
+  }
+  image.src=pavilionPlate()
+  // Start the same six selected CC0 images while the environment loads.
+  // The shared cache retains textures, never these temporary materials.
+  // No additional wait before entry or when opening the WebGL fallback.
+  import('../../architecture/house/src/coastal-surfaces.mjs').then(({surfaces})=>{
+    const {veneer,slab}=surfaces({timber:'Oak',stone:'Travertine'})
+    veneer.dispose()
+    slab.dispose()
+  }).catch(()=>{}) // scene and fallback handle missing dependencies
+}
+if(living||outside){
   const image=document.createElement('img')
   image.alt=''
   image.fetchPriority='high'
+  const shot=outside?'exterior':'living'
   const preview=matchMedia('(max-aspect-ratio: 4/5)').matches
-    ?'/architecture/house/views/living-portrait.jpg':'/architecture/house/views/living.jpg'
+    ?'/architecture/house/views/'+shot+'-portrait.jpg?v=slope4':'/architecture/house/views/'+shot+'.jpg?v=slope4'
   image.onload=()=>{
     if(!status.isConnected)return
     image.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none'
@@ -99,6 +145,7 @@ function link(parent,label,href){
 }
 
 function artwork(){
+  if(pavilion)return [pavilionPlate(),'Waiheke Pavilion · Dusk lighting study']
   if(living)return ['/architecture/house/views/living.jpg','Waiheke Tent House · Design by Chris Tate · Approximate reconstruction']
   if(yacht)return ['boat-studio.jpg','Yacht exterior']
   if(garden)return pool?['swim-studio.jpg','Pool study']:['garden-1280.webp','Courtyard garden']
@@ -135,6 +182,7 @@ async function platformCheck(controls){
 }
 
 function recovery(reason){
+  if(pavilion)cover.classList.remove('pavilion-plate')
   main.inert=true
   const options=new URL(location.href)
   cover.innerHTML=`
@@ -167,7 +215,7 @@ function recovery(reason){
       card.classList.add('no-art')
       cover.querySelector('small').textContent='Assembl Lab'
     }
-    figure.querySelector('figcaption').textContent=label+(file?' · Earlier concept':'')
+    figure.querySelector('figcaption').textContent=label+(file&&!pavilion?' · Earlier concept':'')
     figure.prepend(picture)
     picture.src=file?(file.startsWith('/')?file:'/catalogue/media/'+file):'/lab/ui/terrace.svg'
   }
@@ -196,6 +244,7 @@ function recovery(reason){
 }
 
 const slow=setTimeout(()=>{
+  if(pavilion&&status.querySelector('a'))return
   const help=document.createElement('div')
   help.className='routes'
   link(help,'Back to the Lab','/')

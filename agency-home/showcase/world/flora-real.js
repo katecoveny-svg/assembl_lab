@@ -126,6 +126,7 @@ export function createFlora({ rig, low = false, tex = '/showcase/tex/' } = {}) {
     geo.setAttribute('aI', new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4));
     geo.setAttribute('aJ', new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4));
     const mesh = new THREE.InstancedMesh(geo, MAT[kind], cap);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.name = name; mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;
     mesh.userData.tris = g.idx.length / 3;
     return mesh;

@@ -60,6 +60,23 @@ html.clean .brand, html.clean .bar, html.clean .hint, html.clean .credit, html.c
 .reef-entry:hover { text-decoration: underline; }
 .reef-entry:focus-visible { outline: 2px solid #f5dbe4; outline-offset: 2px; }
 html.clean .reef-entry { display: none !important; }
+/* Give the still a useful caption instead of controls that cannot operate. */
+html:not(.live) :is(.credit,.bar,.hint,.skip) { display:none }
+html:not(.live) .note { top:auto; bottom:max(18px,env(safe-area-inset-bottom)); transform:none; background:#180b18ed }
+html:not(.live) .note p:has(+[hidden]) { margin:0 }
+@media (max-width:355px) {
+  .brand {gap:7px;padding-inline:10px}
+  .brand span {font-size:12px}
+  .reef-entry {padding-inline:9px}
+  #controls button {padding-inline:7px}
+}
+@media (max-width:760px) {
+  #controls button {min-width:44px; justify-content:center}
+  #feed .ico {display:none}
+  #feed .lbl {display:inline}
+  .credit {max-width:calc(100vw - 2 * var(--gut)); padding:4px 8px; border-radius:8px; color:#fffdfb; background:#180b18be; font-size:10px}
+  .hint {max-width:calc(100vw - 2 * var(--gut)); white-space:normal; text-align:center}
+}
 
 .bar.lenses { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 61px); gap: 1px; }
 .hint { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 124px); pointer-events:none; }

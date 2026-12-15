@@ -31,6 +31,13 @@
 .atlas[data-dusk] .fg-stage::after { background: linear-gradient(180deg, rgba(30, 34, 41, 0), rgba(22, 25, 31, .6)); }
 .fg-gl { position: absolute; inset: 0; z-index: 1; cursor: grab; touch-action: none; }
 .fg-gl:active { cursor: grabbing; }
+/* A still needs native page scrolling. Keep specimen choice, comparison
+   size and the working expand button, without presenting dead 3D controls. */
+.atlas[data-still] .fg-gl { cursor: default; touch-action: auto; pointer-events: none; }
+.atlas[data-still] .fg-rail :is(:disabled,.sep), .atlas[data-still] .fg-toggles { display: none; }
+.cmp-hero:not([data-ready]) :is(#cmp-pause,#cmp-reset,#cmp-stage) { visibility: hidden; pointer-events: none; }
+.atlas[data-still] .fg-status { background: #341b30; max-width: calc(100% - 24px); text-align: center; white-space: normal; }
+
 .fg-gl canvas, .fg-gl > img { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* the still shows until the first frame is drawn, then the swap is instant (no fade to stall) */
 .fg-gl > img { object-fit: contain; transform: translate(var(--fx, 0px), var(--fy, 0px)) scale(calc(var(--fill, 1) * .86)); }
@@ -172,7 +179,8 @@ nav.pill a[aria-current="page"] { background: var(--chalk); color: var(--plum); 
   nav.pill .nav-all { display: none; }
   .fg-credit { top: calc(max(12px, env(safe-area-inset-top)) + 54px); right: auto; left: 12px; bottom: auto; font-size: 8px; padding: 3px 8px; }
   .fg-status { bottom: 108px; font-size: 9px; }
-  .fg-scale { right: 12px; top: calc(max(12px, env(safe-area-inset-top)) + 54px); padding: 6px 9px 5px; gap: 3px; max-width: calc(100% - 24px); }
+  .atlas .fg-credit {background:#341b30db}
+  .fg-scale { right: 12px; top: calc(max(12px, env(safe-area-inset-top)) + 79px); padding: 6px 9px 5px; gap: 3px; max-width: calc(100% - 24px); }
   .fg-scale span { font-size: 8.5px; }
   .fg-dock { left: 8px; right: 8px; bottom: 26px; width: auto; max-width: none; margin: 0; padding: 4px; border-radius: 20px; }
   .fg-dock [role=tab] { min-width: 58px; padding: 4px 4px 5px; gap: 2px; font-size: 11px; border-radius: 16px; }

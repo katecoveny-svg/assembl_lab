@@ -104,7 +104,13 @@ body.still #scene, body.still .here, body.still #scrub, body.still .clock, body.
 body.still .still-say { display: inline; }
 body.still .bar { width: auto; }
 body.still .kin .w { opacity: 1; transform: none; }
-body.nogl .bar { display: none; }
+/* The list is still useful when the 3D renderer cannot start. Leave a
+   working handle to reopen it, with no playback or sound over a static image. */
+body.nogl :is(#play,.still-say,#barges), body.nogl .toggle { display: none; }
+body.still .note { display: none; }
+body.nogl .bar { justify-content:center }
+body.nogl #spots-grip { min-height:44px }
+@media(max-width:380px) { body.still .still-say { display:none } }
 
 /* the homepage hero embed and ?ui=0: the picture only, plus the licence line */
 body.embed .top, body.embed .spots, body.embed .bar, body.embed .here, body.embed .note, body.embed .kin { display: none; }
@@ -123,11 +129,11 @@ body.bare .top, body.bare .spots, body.bare .bar, body.bare .here, body.bare .ki
   .spots { top: auto; left: 0; width: auto; height: min(64vh, 560px); padding: 46px 12px calc(max(26px, env(safe-area-inset-bottom) + 18px) + 64px); background: linear-gradient(0deg, rgba(5, 4, 10, .9) 0%, rgba(5, 4, 10, .8) 72%, rgba(5, 4, 10, 0) 100%); transform: translateY(104%); }
   .spots__head { margin-left: 8px; }
   body.spots-open .kin { opacity: 0; }
-  .bar { width: calc(100vw - 20px); gap: 2px; }
+  .bar { width: calc(100vw - 20px); gap: 2px; bottom:calc(38px + env(safe-area-inset-bottom)); }
   .pill-btn { padding: 0 12px; } .pill-btn b { display: none; }
   .clock { display: none; }
   .note { right: auto; left: 12px; bottom: max(20px, calc(env(safe-area-inset-bottom) + 0px)); font-size: .6rem; }
-  .credit { left: 12px; font-size: .58rem; bottom: max(6px, calc(env(safe-area-inset-bottom) - 14px)); }
-  .note { bottom: max(18px, calc(env(safe-area-inset-bottom) - 2px)); }
+  .credit { left: 12px; right:10px; font-size: .58rem; bottom: calc(4px + env(safe-area-inset-bottom)); }
+  .note { bottom: calc(20px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .kin .w { opacity: 1; transform: none; } }

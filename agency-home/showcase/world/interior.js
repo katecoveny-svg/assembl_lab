@@ -13,8 +13,9 @@
 // with the fit-out and is compiled by the page's background warm-up with the rest of the pavilion (main.js bgWarm).
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 import { mergeGeometries } from '/pavilion/vendor/BufferGeometryUtils.js';
-import { interior } from '/architecture/house/src/interior.mjs?v=20261214r58';
-import { coastalKitchen } from '/architecture/house/src/coastal-kitchen.mjs?v=20261213i1';
+import { RoundedBoxGeometry } from '/pavilion/vendor/RoundedBoxGeometry.js';
+import { interior } from '/architecture/house/src/interior.mjs?v=20261215r93';
+import { coastalKitchen } from '/architecture/house/src/coastal-kitchen.mjs?v=20261215r93';
 import { surfaces } from '/architecture/house/src/coastal-surfaces.mjs?v=20261213i1';
 
 const FLOOR = 0.13;   // top of the pavilion's floor slab (house-kit: 12.2 x 0.26 x 6.2 box centred at y 0)
@@ -192,4 +193,241 @@ export async function furnish({ H, yieldTo = async () => {}, low = false }) {
   for (const o of G.children) if (/^astra-/.test(o.name)) o.traverse((m) => { if (m.isMesh) { meshes++; tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; } });
   stats.meshes = meshes; stats.triangles = Math.round(tris);
   return stats;
+}
+
+// Work in the finished pavilion's coordinates. Capture these once, *after*
+// furnishing and the tank have joined, never from a halfway assembly pose.
+const ease = (s, a, b) => {
+  const u = Math.min(1, Math.max(0, (s - a) / (b - a)));
+  return u * u * (3 - 2 * u);
+};
+
+// Fixed pieces in one material share a single draw. Rows give the centre,
+// dimensions and optional pitch. UV density stays constant across a run.
+function joinery(parent, name, mat, rows, bevel = 0) {
+  const parts = rows.map(([x, y, z, w, h, d, pitch = 0]) => {
+    const g = bevel ? new RoundedBoxGeometry(w, h, d, 1, bevel) : new THREE.BoxGeometry(w, h, d);
+    const { position, normal, uv } = g.attributes;
+    for (let i = 0; i < position.count; ++i) {
+      const side = Math.abs(normal.getX(i)) > .65, top = Math.abs(normal.getY(i)) > .65;
+      const u = side ? z + position.getZ(i) : x + position.getX(i);
+      const v = top ? z + position.getZ(i) : y + position.getY(i);
+      uv.setXY(i, u * .32, v * .32);
+    }
+    return g.rotateX(pitch).translate(x, y, z);
+  });
+  const mesh = new THREE.Mesh(mergeGeometries(parts, false), mat);
+  for (const g of parts) g.dispose();
+  mesh.name = name;
+  mesh.castShadow = mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+// Hinged back, timber bearer and two rails meet at a common pivot. A thin
+// deck-level plane used to intersect both cushions and leave their ends
+// hanging. Keep the contact on the terrace even as the backrest rotates.
+function sunBeds(fit, wood, metal) {
+  const beds = fit.children.filter(o => o.isGroup && Math.abs(o.position.x - 4.85) < .001);
+  for (const bed of beds) {
+    const linen = bed.children[1]?.material;
+    if (!linen) continue;
+    for (const part of [...bed.children]) { part.geometry?.dispose(); bed.remove(part); }
+    bed.name = 'deck-chaise';
+    bed.position.y = .12;
+    const rails = [], feet = [];
+    for (const x of [-.338, .338]) {
+      rails.push([x,.173,0, .056,.083,1.96]);
+      for (const z of [-.769,.769]) feet.push([x,.07,z, .045,.14,.072]);
+      feet.push([x,.303,-.755, .028,.274,.041,.47]);
+    }
+    for (let i=0; i<14; i++) rails.push([0,.188,-.92+i*.141,.64,.031,.119]);
+    joinery(bed,'deck-rails',wood,rails,.005);
+    joinery(bed,'deck-feet',metal,feet,.003);
+    const run = .67, hinge = -.273, pitch = .52;
+    const z = hinge - Math.cos(pitch)*run/2, y = .26 + Math.sin(pitch)*run/2;
+    // Include the back support directly under the linen instead of a plank
+    // lying on the deck behind it.
+    joinery(bed,'deck-recline',wood,[[0,y-.071,z-.038,.736,.045,run,pitch]],.008);
+    joinery(bed,'deck-cushions',linen,[[0,.268,.35,.72,.117,1.23],[0,y,z,.72,.117,run,pitch]],.032);
+  }
+}
+
+function detailPavilion(H) {
+  const {archBaseGroup: base, archWallsGroup: walls, archGlassGroup: glass,
+    archRoofGroup: roof, archInteriorGroup: fit} = H;
+  const metal = glass.children[0].material;
+  const glazing = glass.children.find(o => o.geometry?.type === 'PlaneGeometry').material;
+  const wood = roof.children.find(o => o.geometry?.parameters?.height === .06).material;
+  const stone = base.children.find(o => near(o, 4.95, -.01, 2.6)).material;
+  const charcoal = walls.children.find(o => near(o, -6.65,1.65,-3.4)).material;
+
+  // Ground both cantilevered edges. Extend below grade to meet the cut
+  // through the headland, with a recessed charcoal reveal under the lip.
+  joinery(base,'deck-plinth',charcoal,[
+    [5.244,-.372,2.58,2.734,.51,8.972],[-.6,-.365,-3.4,12.04,.51,6.04],
+    [-1.46,-.371,.798,10.415,.49,2.171]
+  ]);
+  joinery(base,'deck-treads',stone,[
+    [5.344,-.004,7.39,2.694,.147,.391],[5.344,-.194,7.591,2.694,.247,.794],
+    [5.344,-.429,7.791,2.694,.245,1.203]
+  ],.008);
+  const joints = [];
+  for (let z = .075; z < 7.19; z += .79) {
+    const x = z < 2.97 ? 5.637 : 4.958, w = z < 2.97 ? 2.068 : 3.42;
+    joints.push([x,.1208,z,w,.001,.005]);
+  }
+  joinery(base,'deck-joints',charcoal,joints).castShadow = false;
+  sunBeds(fit, wood, metal);
+
+  // The east return previously stopped 1.75 m short of the front. Return
+  // the glazing into a timber screen with real negative space at the corner.
+  joinery(walls,'east-lining',charcoal,[[5.624,1.716,-4.292,.047,3.162,4.412]]);
+  const fins = [];
+  for (let i=0; i<40; ++i) fins.push([5.687,1.707,-6.391+i*.148,.107,3.126,.084]);
+  joinery(walls,'east-screen',wood,fins,.004);
+  joinery(glass,'east-jambs',metal,[
+    [5.453,1.706,-2.078,.113,3.178,.079],[5.453,1.706,-.35,.113,3.178,.079],
+    [5.453,3.271,-1.214,.113,.068,1.78],[5.453,.172,-1.214,.113,.076,1.78],
+    [5.35,1.706,-.35,.16,3.178,.079]
+  ]);
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.67,3.07),glazing);
+  pane.name='east-glass'; pane.rotation.y=Math.PI/2; pane.position.set(5.453,1.715,-1.214); glass.add(pane);
+  // A folded edge, shadow gap, fascia and fine rain line, in profile.
+  joinery(roof,'soffit-fascia',metal,[
+    [-.4,3.592,1.365,14.242,.057,.045],[-.4,3.372,1.354,14.242,.041,.036],
+    [6.706,3.592,-2.75,.052,.057,8.212],[6.706,3.372,-2.75,.043,.041,8.212]
+  ],.004);
+  joinery(roof,'soffit-edge',wood,[[-.4,3.318,1.072,13.594,.087,.059]]);
+
+  // The pair on the inside track clears the camera before it crosses the
+  // threshold. The open central span is 4.8 m between existing mullions.
+  const doors = [];
+  for (const side of [-1,1]) {
+    const door = new THREE.Group(); door.name = 'sliding-door';
+    const x = -.55 + side*1.2;
+    door.position.set(x,.175,-.244);
+    const light = new THREE.Mesh(new THREE.PlaneGeometry(2.34,3.042),glazing);
+    light.position.y = 1.527; door.add(light);
+    const grip = -side*1.076;
+    joinery(door,'sliding-door-frame',metal,[
+      [-1.179,1.532,0,.042,3.064,.071],[1.179,1.532,0,.042,3.064,.071],
+      [0,.019,0,2.36,.038,.07],[0,3.045,0,2.36,.038,.07],
+      [grip,.97,.059,.027,.41,.026],[grip,.783,.024,.027,.027,.067],
+      [grip,1.157,.024,.027,.027,.067]
+    ],.003);
+    glass.add(door); doors.push({door,x,side});
+  }
+  return doors;
+}
+
+// The exposed kit has an embed mode in which it leaves the whole building
+// visible. Play its finished parts here, on the shared native scroll clock.
+export function assemblePavilion(H) {
+  const {archBaseGroup: base, archWallsGroup: walls, archGlassGroup: glass,
+    archRoofGroup: roof, archInteriorGroup: fit, pav} = H;
+  const doors = detailPavilion(H);
+  const motions = [];
+  const schedule = (o, a, b, draw) => {
+    const pos = o.position.clone(), scale = o.scale.clone();
+    motions.push(s => {
+      const t = ease(s,a,b);
+      o.visible = t > .0001;
+      o.position.copy(pos); o.scale.copy(scale);
+      if (t < 1 && o.visible) draw(o,t);
+    });
+  };
+  const rise = (item, t) => {
+    item.position.y = .127 + (item.position.y-.127)*t;
+    item.scale.y *= t;
+  };
+  const inPlace = (item,t) => item.scale.multiplyScalar(t);
+  const spread = (x) => Math.min(1,Math.max(0,(x+6.9)/13.8));
+  for (const item of base.children) {
+    if (item.isLight) continue;
+    const isPit = item.isGroup || near(item,4.95,.126,5.15);
+    if (isPit) schedule(item,.442,.488,inPlace);
+    else {
+      const delay = .027*Math.min(1,Math.max(0,(item.position.z+3.4)/11.3));
+      schedule(item,.112+delay,.169+delay,(o,t)=>{o.position.y -= .565*(1-t);});
+    }
+  }
+  for (const item of walls.children) {
+    if (item.isLight) continue;
+    if (item.isGroup) {
+      schedule(item,.403,.457,inPlace);
+      continue;
+    }
+    const lag = item.name === 'east-screen' ? .092 : .068*spread(item.position.x);
+    schedule(item,.169+lag,.258+lag,rise);
+  }
+  for (const item of glass.children) {
+    const lag = .028*spread(item.position.x);
+    schedule(item,.284+lag,.343+lag,rise);
+  }
+  for (const item of roof.children) {
+    if (item.isLight) continue;
+    const chimney = item.position.y > 3.82 || near(item,-4.65,3.50,-6.45);
+    const lag = chimney ? .064 : .028*spread(item.position.x);
+    schedule(item,.347+lag,.406+lag,(o,t)=>{
+      // Timber and standing seams land in sequence, the flue seats last.
+      o.position.y += (chimney ? .66 : 1.58)*(1-t);
+      o.scale.x *= Math.min(1, t*2.1);
+      o.scale.z *= Math.min(1, t*2.1);
+    });
+  }
+  for (const item of fit.children) {
+    if (item.isLight) continue;
+    const lag = .035*spread(item.position.x);
+    schedule(item,.423+lag,.465+lag,inPlace);
+  }
+
+  // A temporary site surface closes the cut below the pool before any
+  // concrete arrives. Profile boards match the slab corners in metres.
+  const site = new THREE.Group(); site.name='setout'; pav.add(site);
+  const timber = walls.getObjectByName('east-screen').material;
+  const posts = [], string = [];
+  for (const x of [-6.7,5.5]) for (const z of [-6.5,-.3]) {
+    const b = z === -.3 ? 1 : -1;
+    for (const dx of [-.425,.425]) posts.push([x+dx,.357,z+.53*b,.068,.802,.068]);
+    posts.push([x,.642,z+.5*b,.978,.132,.038]);
+    string.push([x,.724,z+.5*b,.018,.018,1.03]);
+  }
+  for (const z of [-6.5,-.3]) string.push([-.6,.721,z,12.64,.024,.024]);
+  for (const x of [-6.7,5.5]) string.push([x,.721,-3.4,.024,.024,7.25]);
+  const boards=joinery(site,'setout-timber',timber,posts);
+  const lines=joinery(site,'setout-lines',new THREE.MeshBasicMaterial({color:0xffe6ab}),string);
+  // Carry the neighbouring turf and its exact UV projection over the cut,
+  // including one ring of sloped edge vertices on both terrain grids.
+  const turf = new THREE.PlaneGeometry(12.06,7.08,16,8)
+    .rotateX(-Math.PI/2).translate(-1.51,-.343,4.51);
+  const { position, uv } = turf.attributes;
+  for (let i=0; i<position.count; i++) {
+    uv.setXY(i, .5+position.getX(i)/84, .5-(position.getZ(i)-6)/72);
+  }
+  const cap = new THREE.Mesh(turf,H.headland.material);
+  cap.name='setout-ground'; cap.receiveShadow=true; pav.add(cap);
+  site.position.y=-.35;
+  let previous = -1;
+  return {
+    count: motions.length,
+    update(s,p) {
+      if (s !== previous) {
+        previous=s;
+        site.visible=s>.075 && s<.233;
+        site.scale.y = Math.max(.0001,ease(s,.075,.11)*(1-ease(s,.188,.233)));
+        boards.visible=site.visible;
+        lines.visible=s>.102 && s<.185;
+        lines.scale.x=Math.max(.0001,ease(s,.102,.123));
+        cap.visible=s<.149;
+        cap.position.y=-3.15*ease(s,.127,.149);
+        base.visible=s>.112; walls.visible=s>.169; glass.visible=s>.284;
+        roof.visible=s>.347; fit.visible=s>.423;
+        for (const motion of motions) motion(s);
+      }
+      const open=ease(p,.582,.659);
+      for (const {door,x,side} of doors) door.position.x=x+side*2.404*open;
+      return open;
+    }
+  };
 }

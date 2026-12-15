@@ -1,5 +1,6 @@
 // Exercise the built HTML with the runner's Chrome. Only local assets are used.
 // No visits to customer sites, no external frames or mail client launches.
+import {resolveDestinations} from './destinations.mjs'
 import {createServer} from 'node:http'
 import {readFile, mkdtemp, rm} from 'node:fs/promises'
 import {resolve, extname, sep} from 'node:path'
@@ -9,6 +10,73 @@ import {promisify} from 'node:util'
 import assert from 'node:assert/strict'
 const root=resolve(process.argv[2])
 const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.html':'text/html','.webp':'image/webp','.woff':'font/woff','.woff2':'font/woff2','.mp4':'video/mp4','.png':'image/png'}
+const browser=process.env.CHROME_BIN||'google-chrome'
+// Exercise the actual root through its low-power route. Keep the preceding
+// film entry as a local-only rollback fixture to retain its regression tests.
+const journey=async()=>{
+ const put=s=>document.querySelector('output').textContent=s
+ const check=(ok,msg)=>{if(!ok)throw Error(msg)}
+ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+ const records=[]
+ try{
+  for(const [width,height] of [[320,658],[390,844],[430,932],[734,861],[844,390],[1024,768],[1440,900]]){
+   const frame=document.createElement('iframe')
+   frame.width=width;frame.height=height;frame.style.border=0
+   const loaded=new Promise(resolve=>frame.onload=resolve)
+   frame.src=width===390?'/#what':'/'
+   document.body.append(frame)
+   await loaded
+   const win=frame.contentWindow,d=frame.contentDocument,q=s=>d.querySelector(s)
+   const test=(ok,msg)=>check(ok,width+' '+msg)
+   await d.fonts.ready
+   const cover=q('#architecture-opening img')
+   await cover.decode()
+   const shape=width/height
+   const variant=shape<=29/50?'-portrait':shape<=29/30?'-tablet':''
+   test(cover.currentSrc.endsWith('/showcase/architecture'+variant+'.webp'),'opening image')
+   test(cover.complete&&cover.naturalWidth>=740,'missing full opening image')
+   test(!q('video,.chapter-glance'),'film or enlarged thumbnail on the root')
+   test(q('#scene').options.length>=9,'scene selector')
+   test(q('#walk-panel').hidden,'no-GL control shown')
+   test(!q('#room-frame').hasAttribute('src'),'unsupported renderer started')
+   const rect=s=>q(s).getBoundingClientRect()
+   const fits=()=>test(d.documentElement.scrollWidth<=width+1,'horizontal overflow')
+   const studio=q('[data-primary][data-studio]')
+   test(studio.pathname==='/showrooms/coastal-house/specification/','Studio route')
+   test(['lab.assembl.co.nz','flagship-lab-dec14.assembl-lab.pages.dev'].includes(studio.hostname),'Studio origin')
+   await wait(150)
+   fits()
+   for(const selector of ['.brand','#scene','.nav-cta','[data-primary]']){
+    const r=rect(selector),hit=d.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
+    test(r.height>10&&hit?.closest(selector),'unusable '+selector)
+   }
+   if(rect('#examples').height>0){
+    q('#examples').click()
+    test(q('#buyer').open,'work dialog')
+    test(!q('#buyer').innerText.includes('Matariki'),'unreviewed work')
+    q('#buyer .close').click()
+   }
+   const menu=q('#scene')
+   menu.value='arch';menu.dispatchEvent(new win.Event('change'))
+   await wait(100)
+   test(win.scrollY>0,'chapter movement')
+   q('.nav-cta').click()
+   await wait(100)
+   test(win.location.hash==='#ask','enquiry navigation')
+   q('#ask .chip-btn:nth-child(2)').click()
+   q('#ask-text').value='Test only · Tāmaki Makaurau & 3D'
+   q('#ask').requestSubmit()
+   const body=q('#copy-body').value
+   test(q('#draft').open&&body.includes('an architectural walkthrough'),'project intent')
+   test(body.includes('Tāmaki Makaurau & 3D'),'NZ email accents')
+   test(new URL(q('#mail-link').href).searchParams.get('body')===body,'draft encoding')
+   fits()
+   records.push(width+'x'+height)
+   frame.remove()
+  }
+  put('PASSED '+records.join(', '))
+ }catch(e){put('FAILED '+e.message+' '+e.stack.slice(0,140))}
+}
 const sample=async()=>{
  const put=s=>document.querySelector('output').textContent=s
  const sleep=ms=>new Promise(r=>setTimeout(r,ms))
@@ -18,7 +86,7 @@ const sample=async()=>{
    const frame=document.createElement('iframe')
    frame.width=734;frame.height=861
    const loaded=new Promise(r=>frame.onload=r)
-   frame.src='/'
+   frame.src='/cinema-fixture'
    document.body.append(frame)
    await loaded
    const d=frame.contentDocument,q=id=>d.getElementById(id)
@@ -51,7 +119,7 @@ const sample=async()=>{
    const frame=document.createElement('iframe')
    frame.width=width;frame.height=height;frame.style.border=0
    const loaded=new Promise(r=>frame.onload=r)
-   frame.src='/'
+   frame.src='/cinema-fixture'
    document.body.append(frame)
    await loaded
    const d=frame.contentDocument,q=id=>d.getElementById(id)
@@ -117,9 +185,26 @@ const sample=async()=>{
   put('PASSED '+records.join(', '))
  }catch(error){put('FAILED '+error.message+' '+error.stack.slice(0,180))}
 }
+// Chrome's virtual clock can expire while the image decoder still runs.
+// Hold this local test page's load event until all real frame checks finish.
+let releasePage
+const checked=new Promise(done=>{releasePage=done})
 const server=createServer(async(req,res)=>{
+ if(req.url==='/wait-for-checks'){await checked;res.writeHead(204);return res.end()}
+ if(req.url==='/checks-done'){releasePage();res.writeHead(204);return res.end()}
  try{
   const path=new URL(req.url,'http://127.0.0.1').pathname
+  if(path==='/cinema-fixture'){
+   // Never publish a duplicate root. Resolve the rollback HTML only inside this test server.
+   const source=await readFile(new URL('../cinema/index.html',import.meta.url),'utf8')
+   res.setHeader('Content-Type','text/html; charset=utf-8')
+   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-src 'none'; form-action 'none'")
+   return res.end(resolveDestinations(source))
+  }
+  if(path==='/journey-test'){
+   res.setHeader('Content-Type','text/html; charset=utf-8')
+   return res.end('<!doctype html><output>waiting</output><img hidden src="/wait-for-checks"><script>('+journey.toString()+')().finally(()=>fetch("/checks-done"))</script>')
+  }
   if(path==='/test'){
    res.setHeader('Content-Type','text/html; charset=utf-8')
    return res.end('<!doctype html><output>waiting</output><script>('+sample.toString()+')()</script>')
@@ -134,11 +219,15 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r))
 const profile=await mkdtemp(resolve(tmpdir(),'assembl-chrome-'))
 try{
- const {stdout}=await promisify(execFile)('google-chrome',['--headless','--disable-gpu','--force-prefers-reduced-motion','--disable-background-networking','--no-first-run','--user-data-dir='+profile,'--virtual-time-budget=22000','--dump-dom','http://127.0.0.1:'+server.address().port+'/test'],{timeout:60000,maxBuffer:1e7})
+ const {stdout:home}=await promisify(execFile)(browser,['--headless','--disable-gpu','--disable-webgl','--force-prefers-reduced-motion','--disable-background-networking','--no-first-run','--user-data-dir='+profile,'--dump-dom','http://127.0.0.1:'+server.address().port+'/journey-test'],{timeout:60000,maxBuffer:1e7})
+ const result=home.match(/<output>([^<]+)/)?.[1]||'Missing homepage test'
+ console.log('Interactive journey',result)
+ assert.match(result,/^PASSED /)
+ const {stdout}=await promisify(execFile)(browser,['--headless','--disable-gpu','--force-prefers-reduced-motion','--disable-background-networking','--no-first-run','--user-data-dir='+profile,'--virtual-time-budget=22000','--dump-dom','http://127.0.0.1:'+server.address().port+'/test'],{timeout:60000,maxBuffer:1e7})
  const report=stdout.match(/<output>([^<]+)/)?.[1]||'Missing test output'
  console.log('Cinema browser test',report)
  assert.match(report,/^PASSED /)
- const {stdout:motion}=await promisify(execFile)('google-chrome',['--headless','--disable-gpu','--disable-background-networking','--no-first-run','--user-data-dir='+profile,'--virtual-time-budget=6000','--dump-dom','http://127.0.0.1:'+server.address().port+'/test?motion'],{timeout:30000,maxBuffer:1e7})
+ const {stdout:motion}=await promisify(execFile)(browser,['--headless','--disable-gpu','--disable-background-networking','--no-first-run','--user-data-dir='+profile,'--virtual-time-budget=6000','--dump-dom','http://127.0.0.1:'+server.address().port+'/test?motion'],{timeout:30000,maxBuffer:1e7})
  const play=motion.match(/<output>([^<]+)/)?.[1]||'Missing playback report'
  console.log('Cinema browser test',play)
  assert.match(play,/^PASSED /)

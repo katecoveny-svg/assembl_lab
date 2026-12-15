@@ -14,21 +14,31 @@ const fresnel = (ndv) => float(0.02).add(float(0.98).mul(pow(float(1.0).sub(ndv)
 export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mouthZ = 72, uCave = uniform(0), resolutionScale = 0.3 }) {
   const uMirror = uniform(1);   // 0: the mirror pass is skipped and the water shows the sky only (set by mirror.enabled)
   const mirrorState = { enabled: true, renders: 0, skipped: 0, n: 0 };
-  let refl = null;
+  const berth = uniform(new THREE.Vector4(1000,0,1,0));
+  let refl = null, refresh = true;
   if (!low) {
     refl = reflector({ resolutionScale, bounces: false });
     refl.target.rotateX(-Math.PI / 2);
     refl.target.position.y = wl;
-    // The mirror draws the world a second time (at 0.3 of the screen's resolution), so it is redrawn every second frame,
-    // always: the ripples still move every frame (they distort the lookup), only the reflected view lags one frame.
-    // (It used to drop to every second frame only once frames were already slow, so a fast machine paid for it every
-    // frame until it was slow.) Off entirely while no open water is on screen (inlet.update).
+    // One low-resolution mirror pass every other frame. A chapter jump
+    // needs a fresh image before showing the dock again.
     const base = refl.reflector, orig = base.updateBefore.bind(base);
+    const eye = new THREE.Vector3(), angle = new THREE.Quaternion();
     base.updateBefore = (frame) => {
       if (!mirrorState.enabled) return;
-      if ((mirrorState.n++ & 1) && mirrorState.renders > 0) { mirrorState.skipped++; return; }
+      const cam=frame.camera;
+      if ((mirrorState.n++ & 1) && !refresh && eye.distanceToSquared(cam.position)<4 &&
+          Math.abs(angle.dot(cam.quaternion))>.993) { mirrorState.skipped++; return; }
+      eye.copy(cam.position); angle.copy(cam.quaternion); refresh=false;
       mirrorState.renders++;
-      return orig(frame);
+      // r180 copies the asymmetric frustum directly, but flips the
+      // texture horizontally. With the 6% editorial camera offset this
+      // moves the reflection a full 12% away from the hull. Later Three
+      // revisions negate this entry on their virtual camera themselves.
+      const matrix=cam.projectionMatrix.elements, offset=matrix[8];
+      if (THREE.REVISION!=='180' || !offset) return orig(frame);
+      try { matrix[8]=-offset; return orig(frame); }
+      finally { matrix[8]=offset; }
     };
   }
   const p = positionWorld;
@@ -67,7 +77,25 @@ export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mout
     // phones: no mirror pass; the banks' dark bush and the sky are suggested in the reflection as before
     const bankShadow = smoothstep(4.2, 11.5, abs(p.x)).mul(smoothstep(0.38, 0.02, R.y));
     const bankTint = mix(vec3(0.022, 0.055, 0.032), vec3(0.065, 0.115, 0.058), ru.day);
-    const fakeMirror = mix(sky.mul(0.86), bankTint, bankShadow.mul(0.76));
+    let fakeMirror = mix(sky.mul(0.86), bankTint, bankShadow.mul(0.76));
+    // Keel shadow stays on the water when the launch rolls. On phones
+    // approximate the hull reflection by testing the rippled ray against
+    // two sections of its loft instead of rendering a second camera.
+    const keel = q=>{
+      const x = dot(q,vec2(berth.z,berth.w.negate())), z = dot(q,berth.zw.yx);
+      const r = max(float(0),z.sub(.4));
+      const width = float(2.045).sub(r.mul(r).mul(.026));
+      return max(abs(x).sub(width),abs(z.sub(.45)).sub(8.87));
+    };
+    const local = p.xz.sub(berth.xy);
+    const contact = smoothstep(-.24,.88,keel(local));
+    if (low) {
+      const ray = R.xz.div(max(.1,R.y));
+      const chine = keel(local.add(ray.mul(.52)));
+      const rail = keel(local.add(ray.mul(1.31)));
+      const obscured = smoothstep(-.45,.30,chine.min(rail));
+      fakeMirror = mix(vec3(.009,.042,.062),fakeMirror,obscured);
+    }
     const mirror = refl ? mix(fakeMirror, refl.rgb, uMirror) : fakeMirror;
     const H = normalize(ru.sunDir.add(V));
     const nh = max(dot(N, H), 0.0);
@@ -95,6 +123,7 @@ export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mout
     const a = float(1.0).sub(float(1.0).sub(aBody).mul(float(1.0).sub(fR)));
     let rgb = body.mul(aBody).add(bedLight.mul(float(1.0).sub(aBody.mul(0.7)))).mul(float(1.0).sub(fR)).add(mirror.mul(fR)).add(ru.sunCol.mul(spec));
     rgb = mix(rgb, vec3(0.82, 0.88, 0.88).mul(a), foam);
+    rgb = rgb.mul(contact.mul(.37).add(.63));
     // The water under and just outside the cave mouth lies in the cliff's shade. This used to be switched by the scroll
     // (uCave: full while the eye was in the cave, fading to none over p 0.125 to 0.155), so the whole foreground changed
     // colour as the punt left the cave. It is now a fixed gradient on the water itself: the eye glides out of the shade.
@@ -110,15 +139,22 @@ export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mout
   const seen = new WeakSet();   // instanced meshes known to stand tall enough for the mirror (markMirror)
   const mirror = {
     state: mirrorState,
+    dock(boat) {
+      const {x,z} = boat.position, {y} = boat.rotation;
+      berth.value.set(x,z,Math.cos(y),Math.sin(y));
+    },
     // enabled: whether the mirror pass is drawn this frame. mix: how much of the real mirror the water shows (0 = the
     // analytic sky and bank tint only). They are separate so that a frame without the pass keeps the last reflection
     // instead of flicking to the analytic one.
-    set enabled(v) { mirrorState.enabled = !!refl && !!v; },
+    set enabled(v) {
+      if (!v) refresh=true;
+      mirrorState.enabled = !!refl && !!v;
+    },
     get enabled() { return mirrorState.enabled; },
     set mix(k) { uMirror.value = refl ? Math.min(1, Math.max(0, k)) : 0; },
     get mix() { return uMirror.value; },
     // true when the next frame will redraw the mirror (main.js keeps the shadow map's redraw off those frames)
-    get due() { return mirrorState.enabled && (!(mirrorState.n & 1) || mirrorState.renders === 0); },
+    get due() { return mirrorState.enabled && (refresh || !(mirrorState.n & 1)); },
     // The virtual camera draws layer 4 only, and markMirror puts on layer 4 everything that can show in the reflection
     // (every object keeps layer 0, so the main camera, shadows and picking are unchanged). Left out: the cave's black
     // mirror water and the mist (layer 1), the cave behind the eye, the house interior's aquarium and the Franklin model
@@ -128,7 +164,7 @@ export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mout
     // banks, rock and headlands, plants that stand at least 1.1 m tall, and single pieces at least 2 m across (roof,
     // walls, decks). Left out as before: the cave, the aquarium, the Franklin model, layer-1 things; and now also low
     // groundcover and flowers (their reflection is a few pixels at the water's edge) and the house's small fittings.
-    // skip: objects whose whole subtree can never show in the inlet (the yacht and the harbour beyond the house)
+    // skip: objects whose whole subtree can never show in the inlet (the harbour beyond the house)
     markMirror(scene, skip = null) {
       if (!refl) return 0;
       const v = new THREE.Vector3(), m4 = new THREE.Matrix4();

@@ -28,24 +28,25 @@ html:has(.motion[data-paused]) { scroll-behavior: auto; }
   .lib-home .lib-mark { width: 79px; }
 }
 
-/* The active 3D view, its fallback and each moving preview occupy one frame. */
+/* Only the yacht and the survey draw live. Keep their stills under the
+   scene until its first rendered frame is ready. */
 .opening { display: grid; grid-template-columns: minmax(0, 1.96fr) minmax(0, 1fr); gap: 4px; }
 .chapter { display: grid; grid-template-rows: minmax(0,1fr) auto; min-width: 0; }
-#yacht {
-  height: clamp(540px, calc(100svh - var(--lib-nav-h) - 64px), 1100px);
-  min-height: calc(26vw + 170px); max-height: calc(72vw + 86px);
-}
+/* The exterior camera preserves horizontal framing from 1.28 to 2.20.
+   Crop the 1.28 plate vertically in that same range. Size the viewport
+   directly so revealing the controls below never reframes the boat. */
+#yacht { grid-template-rows: auto auto; }
+#boat-view { height: clamp(30vw, calc(100svh - var(--lib-nav-h) - clamp(164px, 8vw + 74px, 239px)), 51vw); }
 .view { position: relative; overflow: hidden; isolation: isolate; background: #1b3033; }
-.view :is(img, video, canvas, iframe, picture), [data-preview] :is(canvas,video) {
+.view :is(img, canvas, iframe, picture) {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; pointer-events: none;
 }
-.view iframe, .view canvas, .view video, .feature video { opacity: 0; }
-.view .ready, .view video.visible, .feature video.visible { opacity: 1; }
-#boat-view { container-type: size; }
+.view iframe, .view canvas { opacity: 0; }
+.view .ready { opacity: 1; }
 #boat-view::after {
   content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background: linear-gradient(to bottom, #08151cc9, #08151c90 58px, transparent 122px),
-              linear-gradient(to top, #08151cc9, #08151c94 52px, transparent 116px);
+              linear-gradient(to top, #08151cc9 var(--inset, 0px), #08151c94 calc(52px + var(--inset, 0px)), transparent calc(116px + var(--inset, 0px)));
 }
 .perspectives, .step-in { position: absolute; z-index: 3; color: var(--lib-paper); }
 .perspectives {
@@ -65,10 +66,6 @@ html:has(.motion[data-paused]) { scroll-behavior: auto; }
   left: var(--lib-gut); color: var(--lib-paper); font-size: .86rem; pointer-events: none; z-index: 2;
 }
 #boat-view[data-loading]::before { content: 'assembling'; }
-/* Keep the bow and the radar clear of the controls on a wide phone. */
-@container (aspect-ratio > 21/10) {
-  #boat-view :is(picture img,video) { object-position: center 59%; }
-}
 .deck {
   display: flex; align-items: center; justify-content: space-between; gap: clamp(14px, 1.7vw, 34px);
   padding: clamp(22px, 2.2vw, 48px) var(--lib-gut);
@@ -98,7 +95,6 @@ html:has(.motion[data-paused]) { scroll-behavior: auto; }
 .feature img, .feature::after {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2;
 }
-.feature :is(canvas,video) { z-index: -2; object-position: center 60%; }
 .feature::after { content: ''; z-index: -1; background: linear-gradient(to top, #07121bee, #07121b9c 34%, transparent 68%); }
 .feature div { padding: clamp(20px, 2.4vw, 58px); display: grid; gap: 6px; width: 100%; }
 .feature small { font: 400 clamp(.73rem,.88vw,1.12rem)/1.4 var(--lib-sans); letter-spacing: .01em; }
@@ -108,15 +104,16 @@ html:has(.motion[data-paused]) { scroll-behavior: auto; }
 }
 .feature strong svg { font-size: .56em; stroke-width: 1.15; }
 .feature span { font-size: clamp(.98rem,1.06vw,1.25rem); }
-[data-preview=ocean] :is(video,img) { object-position: 46% 66%; }
+[data-preview=ocean] img { object-position: 46% 66%; }
 
 @media (max-width: 1150px) {
   #yacht .deck { display: block; padding-block: 18px; }
   #yacht .light { max-width: 350px; margin-top: 6px; }
+  #boat-view[data-loading] + .deck:has(.light[hidden])::after { content: ''; display: block; height: 50px; }
 }
 @media (max-width: 850px) {
   .opening { display: block; }
-  #yacht { height: clamp(400px, 60svh, 625px); min-height: 0; max-height: calc(108vw + 87px); }
+  #boat-view { height: clamp(max(45.5vw, min(275px, 78vw)), calc(100svh - var(--lib-nav-h) - 14px), 61.25vw); }
   #yacht .deck { padding-block: 16px; }
   .perspectives { top: 9px; gap: clamp(18px, 5.3vw, 36px); }
   .lib a.step-in { right: var(--lib-gut); bottom: 12px; }
@@ -125,6 +122,15 @@ html:has(.motion[data-paused]) { scroll-behavior: auto; }
   .feature div { padding: 16px; }
   .feature strong { font-size: clamp(1.2rem,4.9vw,2rem); }
   .feature span { display: none; }
+}
+@media (max-width: 850px) and (orientation: landscape) {
+  #boat-view { --inset: max(0px, calc(45.5vw + var(--lib-nav-h) - 100svh)); }
+  .lib a.step-in { bottom: calc(12px + var(--inset)); }
+  #boat-view:is([data-preview-only],[data-loading])::before { bottom: calc(23px + var(--inset)); }
+}
+/* The first 3D frame and its plate share a portrait camera on phones. */
+@media (max-width:540px) and (orientation:portrait) {
+  #boat-view { height: auto; aspect-ratio: 27 / 29; }
 }
 @media (max-width: 620px) {
   .perspectives a, .lib a.step-in { font-size: .91rem; }
@@ -187,13 +193,7 @@ html:has(.motion[data-paused]) { scroll-behavior: auto; }
 }
 .work svg { font-size: .65em; margin-left: 12px; }
 .work p { color: var(--lib-body); font-size: clamp(1rem,1.09vw,1.28rem); margin: 0; max-width: 47ch; text-wrap: pretty; }
-.work [data-preview] { position: relative; isolation: isolate; background: #21403f; }
-.work [data-stage=loading]::before, .work [data-stage=moving]::before {
-  content: 'assembling'; position: absolute; bottom: 0; left: 0; z-index: 1;
-  color: var(--lib-ink); background: var(--lib-paper); padding: 5px 9px;
-  font-size: .8rem; pointer-events: none;
-}
-.work [data-stage=moving]::before { content: '3D preview'; }
+.work [data-preview] { background: #21403f; }
 .full-list { margin-top: 36px; font-size: 1.1rem; gap: 18px; border-bottom: 1px solid currentColor; }
 @media (max-width: 1080px) { .collection { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 660px) {
@@ -204,7 +204,7 @@ html:has(.motion[data-paused]) { scroll-behavior: auto; }
 /* LiDAR has its own survey source, controls and full-screen route. */
 #auckland { height: calc(100svh - var(--lib-nav-h)); min-height: 600px; }
 #air-view { background: #dce3e6; }
-#air-view > img { object-fit: contain; background: #cad1ca; }
+#air-view > img { object-fit: scale-down; background: #cad1ca; }
 #air-view small {
   position: absolute; bottom: 0; left: 0; right: 0; width: fit-content; padding: 6px 10px;
   font: 400 11px/1.38 var(--lib-mono); background: var(--lib-paper);
@@ -257,13 +257,9 @@ html:has(.motion[data-paused]) { scroll-behavior: auto; }
 }
 @media (max-width: 360px) { .flight-controls button { padding: 0 8px; font-size: .78rem; } }
 @media (prefers-reduced-motion: no-preference) {
-  .view .ready { transition: opacity .32s; }
   :is(.deck a, .step-in, .work, .directory) svg { transition: transform .3s ease; }
   :is(.deck a, .step-in, .work, .directory):hover svg { transform: translate(3px,-3px); }
-  :is(.feature,.work) img { transition: transform .7s ease; }
-  :is(.feature,.work):is(:hover,:focus-visible) img { transform: scale(1.025); }
 }
-@media (prefers-reduced-motion: reduce) { #boat-view video { display: none; } }
 @media (forced-colors: active) {
   .perspectives, .lib a.step-in, .feature div { background: Canvas; color: CanvasText; }
   .choose button[aria-pressed=true] { outline: 2px solid Highlight; }
