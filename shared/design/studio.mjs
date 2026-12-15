@@ -187,12 +187,21 @@ export function stage(canvas,design){
     if(glide||fading)moved=now
     // Count rendered frames only. Ignore background gaps and the deliberate
     // idle throttle. Hysteresis prevents oscillation near the budget.
-    const want=Math.min(adaptive,now-moved>300?sharp:fluid)
+    // A closed bedroom has no moving subject in the saved composition.
+    // Resolve it once at inspection density even if outdoor frames ran slow.
+    // Keep the normal adaptive path on a drag, a walk or a moving view.
+    const stillRoom=summer()&&active==='Inside'&&now-moved>320&&!fading&&
+      (!manualOrbit||camera.matrixWorld.elements[10]>.56)
+    const want=stillRoom
+      ? Math.min(Math.max(1.5,sharp),Math.sqrt((canvas.clientWidth<770?2180000:5100000)/
+          Math.max(1,canvas.clientWidth*canvas.clientHeight)))
+      : Math.min(adaptive,now-moved>300?sharp:fluid)
     if(want!==ratio){
       ratio=want
       renderer.setPixelRatio(ratio)
       dirty=true
     }
+    if(stillRoom&&!dirty)return
     if(!dirty&&(!animate&&!glide||reduce.matches||t-last<(design.preview?40:33)))return
     if(glide){
       if(started===null){started=t||performance.now();intro.copy(camera.position).sub(controls.target)}
@@ -232,7 +241,7 @@ export function stage(canvas,design){
       }
     }
     const dt=t-last
-    if(!design.preview&&animate&&!reduce.matches&&dt>0&&dt<300){
+    if(!stillRoom&&!design.preview&&animate&&!reduce.matches&&dt>0&&dt<300){
       slow=dt>55?slow+1:Math.max(0,slow-1)
       fast=dt<39?fast+1:0
       if(slow>=10){adaptive=Math.max(.8,ratio*.8);slow=0}

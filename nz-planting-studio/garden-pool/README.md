@@ -54,3 +54,9 @@ The two JPEGs in views/ are direct exports of the 3D canvas on the opening
 Garden route, with reduced motion. The initial still is labelled and is
 removed on WebGL startup. Validate hardware performance separately; a
 software WebGL screenshot does not establish mobile frame rate.
+
+## Ground and reflection detail
+
+The lawn uses the sRGB albedo and OpenGL normal from [Grass 004 by ambientCG](https://ambientcg.com/view?id=Grass004) under [CC0](https://docs.ambientcg.com/license/). The 1K-JPG archive has SHA-256 `4b63495f459db8481f4d5144e4e9069345c81cf898cc71f2216f5dd3bb344469`. The two mobile WebP derivatives are 768 px and 512 px square. The surface repeats at the source scale of 1.4 m, with local blade geometry and contact shade. The textures load independently of the controls.
+
+Pool and glazing reflections use a reduced index for distant subpixel detail. The camera, picking, dimensions and brush still use the full model. The last camera position after an orbit always triggers a new reflection.

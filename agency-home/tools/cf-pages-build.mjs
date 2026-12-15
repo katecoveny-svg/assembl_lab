@@ -12,8 +12,13 @@ for (const d of [work, out]) if (existsSync(d)) rmSync(d, { recursive: true, for
 const run = (file, ...args) => execFileSync(process.execPath, [resolve(here, file), ...args], { cwd: root, stdio: 'inherit' });
 run('check-syntax.mjs');
 run('check-refs.mjs');
+// Keep indirect imports of the Lab furniture in the reviewed static bundle.
+run('scroll.test.mjs');
 run('build-public.mjs', 'build', work);
 run('build-public.mjs', 'verify', work);
 renameSync(resolve(work, 'public'), out);
 rmSync(work, { recursive: true, force: true });
 console.log('Homepage bundle ready in agency-home-dist');
+
+// Keep review checks on the CI runner. The deployed bundle is unchanged.
+if (process.env.GITHUB_ACTIONS === 'true') run('cinema.test.mjs', out);

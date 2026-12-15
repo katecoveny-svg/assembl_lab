@@ -19,7 +19,7 @@ export function summerView(s,label,aspect){
       return [[grill+.86,1.41,deck*.49+(phone?2.14:1.68)],
         [grill+.4,1.14,deck*.49],phone?87:49]
     case 'Kitchen':
-      return [[kitchen-(phone?.59:1.16),1.465,island+(phone?3.28:3.54)],
+      return [[kitchen-(phone?.59:1.16),1.465,island+(phone?3.28:3.64)],
         [kitchen+.08,1.16,island-.525],phone?66:42]
     case 'Doorway':
       return [[w*.049,1.54,-.3],[.35,.78,deck+.6],phone?76:56]
@@ -37,14 +37,14 @@ export function summerView(s,label,aspect){
     case 'Living':
       return [[w*.043,1.235,-.41],[w*.19+.17,.945,-2.81],phone?73:52]
     case 'Inside':
-      return [[-w*.202,1.26,-.54],[-w*.356,1.02,-2.86],phone?73:51]
+      return [[-w*(phone?.267:.202),phone?1.38:1.26,phone?-.245:-.54],[-w*(phone?.366:.356),phone?.865:.96,-2.86],phone?80:51]
     case 'Outlook':
       return [[w*.19+.78,1.65,-4.04],[w*.05,1,-.09],phone?75:51]
     case 'Grove':
       return [[-4.1,3.4,deck+7.2],[1.1,1.22,deck*.56],phone?59:49]
     case 'Profile':
       // A low side-on view passes through the windbreak. Look over it.
-      return [[-w*.5-7.9,h+7.65,deck+5.34],[0,h*.36,-d*.09],phone?72:44]
+      return [[-w*.5-7.9,Math.max(h+7.65,6.96+(w*.5-.1)*.56),deck+5.34],[0,h*.36,-d*.09],phone?72:44]
     case 'Plan':{
       const far=-d-.62,near=deck+5.91,z=(near+far)/2
       const span=Math.max((w+1.6)/aspect,near-far)

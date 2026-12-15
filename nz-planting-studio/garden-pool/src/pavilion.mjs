@@ -1,7 +1,7 @@
-import {terrace,upholstery} from './terrace.mjs?v=atelier1'
+import {terrace,upholstery} from './terrace.mjs?v=atelier4'
 import {courses,wallCourses} from './model.mjs'
 import {timber,timberTrim} from './strokes.mjs'
-import {plank,dress} from './craft.mjs?v=studio5'
+import {plank,dress} from './craft.mjs?v=atelier4'
 import * as T from 'three'
 
 
@@ -53,7 +53,7 @@ export function pavilion(s,{box,add,finish,layer}){
         const face=plank(h-.035,pitch-.004,.018,(x)=>{
           const t=.5-x*U.y/h
           return grain*(.94+.044*Math.cos(x*2.7+i*.75)-.26*Math.exp(-t*12)-.32*Math.exp((t-1)*11))
-        },i*3.47+side)
+        },i*3.47+side,.209)
         const m=side?add(face,plane,side*(w*.5+.073),h*.5+.013,-5-d*.5+k)
           :add(face,plane,k,h*.5+.013,-5-d-.078)
         m.quaternion.setFromRotationMatrix(basis)

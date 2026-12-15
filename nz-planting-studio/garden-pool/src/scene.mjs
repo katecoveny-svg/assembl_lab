@@ -1,14 +1,16 @@
 import {studioLight} from '../../../shared/design/optics.mjs?v=garden-depth2'
-import {loadFinishes,dress,eased,batchTrim} from './craft.mjs?v=studio5'
-import {outdoors} from '../../../shared/garden/coast.mjs?v=studio5'
+import {loadFinishes,dress,eased,batchTrim} from './craft.mjs?v=atelier4'
+import {outdoors} from '../../../shared/garden/coast.mjs?v=crown1'
 import {groundShade} from './roots.mjs?v=atelier1'
+import {turf} from './grounds.mjs'
+import {reflectionViews} from './reflection.mjs'
 import {wildlife} from './wildlife.mjs?v=flight1'
 import {mosaic} from './book.mjs'
 import {areaUnder,timber,timberTrim} from './strokes.mjs'
-import {poolCoping,poolLinerWalls} from './edge.mjs?v=studio5'
+import {poolCoping,poolLinerWalls} from './edge.mjs?v=atelier4'
 import {floorHeight,cutaway} from './clearance.mjs?v=atelier1'
-import {pavilion} from './pavilion.mjs?v=atelier3'
-import {terrain,surrounds} from './terrain.mjs?v=atelier1'
+import {pavilion} from './pavilion.mjs?v=atelier4'
+import {terrain,surrounds} from './terrain.mjs?v=canopy2'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {daylight,material,poolSurface,glazing,cacheMirror} from '../../../shared/garden/surface.mjs?v=studio5'
@@ -179,7 +181,11 @@ export function garden(canvas) {
     dirty=true
   }
   view(current)
+  let orbiting=false,reflected=-Infinity,passes=0
+  controls.addEventListener('start',()=>{orbiting=true;passes=0})
   controls.addEventListener('change',()=>dirty=true)
+  // Final camera and reflection are exact, even after wheel or touch end.
+  controls.addEventListener('end',()=>{orbiting=false;dirty=true})
   function add(geo,mat,x,y,z){
     const mesh=new T.Mesh(geo,mat)
     mesh.position.set(x,y,z)
@@ -196,6 +202,7 @@ export function garden(canvas) {
     return mesh
   }
   const shade={value:null}
+  const dressLawn=turf(()=>{dirty=true})
   let facing=[]
   // Keep one slot for each trim, grain variant and lining. A paint gesture
   // changes existing material uniforms without remeshing the property.
@@ -237,10 +244,12 @@ export function garden(canvas) {
     })
     g.clear()
   }
+  const simplify=reflectionViews(group,beds,backdrop)
   function mirror(reflector){
     // Protect the two facing mirrors from cumulative half-float glints.
     const m=reflector.material
     m.fragmentShader=m.fragmentShader.replace('gl_FragColor=base;', 'gl_FragColor=vec4(clamp(base.rgb,0.,4.),base.a);')
+    simplify(reflector)
     cacheMirror(reflector,camera)
   }
   function rebuildBasin(s,reuse){
@@ -253,18 +262,7 @@ export function garden(canvas) {
     ground.holes.push(new T.Path(coords.map(v=>v.clone().add(new T.Vector2(s.x,-s.z)))))
     const lawn=finish('#78834f')
     if(!reuse){shade.value?.dispose();shade.value=groundShade(s.items,s.age)}
-    lawn.onBeforeCompile=shader=>{
-      shader.uniforms.rootShade=shade
-      shader.fragmentShader='uniform sampler2D rootShade;\n'+shader.fragmentShader
-      shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
-        vec2 p=vMapUv;
-        float tuft=texture2D(map,p*.28).r;
-        float mottling=texture2D(map,p*.03).r;
-        float soil=texture2D(rootShade,vec2(p.x,-p.y)/20.+.5).r;
-        diffuseColor.rgb*=mix(vec3(.57,.42,.38),vec3(1.),soil)*soil;
-        diffuseColor.rgb*=clamp(.85+2.7*(tuft-.83)+3.7*(mottling-.83),.43,1.35);
-      `)
-    }
+    dressLawn(lawn,shade)
     flat(ground,lawn,0,0,0)
     const stone=finish('#d7cdb7',false,'stone')
     const liner=finish('#50bac7',false,'lining')
@@ -459,7 +457,7 @@ export function garden(canvas) {
       pending=null
     }
     if(size){renderer.setSize(size.w,size.h,false);size=null}
-    const dt=previous===null||paused||reduce.matches?0:Math.max(0,Math.min(.12,(t-previous)*.001))
+    const dt=previous===null||paused||reduce.matches?0:Math.max(0,Math.min(close&&close!=='Kahukura'?.216:.12,(t-previous)*.001))
     if(!paused&&!reduce.matches){
       elapsed+=dt
       previous=t
@@ -490,7 +488,12 @@ export function garden(canvas) {
       }
       water.material.uniforms.awning.value.z=design.deck>=2.5&&!slice.shades?1:0
       canvas.dataset.section=slice.house||slice.shades?'cut':'full'
-      if(!shown&&!testing){water.userData.invalidate();pane.userData.invalidate()}
+      // Reproject the last texture while orbiting. Refresh at most
+      // every third moving frame and always when the interaction ends.
+      if(!shown&&!testing&&(!orbiting||(++passes>=3&&t-reflected>=108))){
+        water.userData.invalidate();pane.userData.invalidate()
+        reflected=t;passes=0
+      }
       bounce.intensity=close?(design.light==='Dusk'?.86:1.92):current==='Pavilion'?(design.light==='Dusk'?.21:1.14):0
       scene.environmentIntensity=close?Math.max(.32,environment*2.08):environment
       if(close||current==='Pavilion'){

@@ -1,6 +1,6 @@
 import {timber} from './strokes.mjs'
-import {plank} from './craft.mjs?v=studio5'
-import {bush,verge} from '../../../shared/garden/coast.mjs?v=studio5'
+import {plank} from './craft.mjs?v=atelier4'
+import {windbreak,tuftedEdges} from './grounds.mjs'
 import {boardPitch,endDeck,courses} from './model.mjs'
 import * as T from 'three'
 import {random} from '../../../shared/garden/random.mjs'
@@ -19,12 +19,12 @@ export function terrain(s,{box,add,finish}){
       const face=finish(timber(s,i,true),true,'boards.'+i%4+'.end')
       face.userData.brush='boards'
       face.vertexColors=true
-      const g=plank(run,step-gap,thick,x=>.96-.11*Math.cos(x*2.6+i*.8),i+side*.47)
+      const g=plank(run,step-gap,thick,x=>.96-.11*Math.cos(x*2.6+i*.8),i+side*.47,.226)
       add(g,face,s.x+side*(offset+step*(i+.5)),.080-thick/2,s.z).rotation.y=Math.PI/2
     }
   }
   const bare=s.items.filter(p=>['Pond','Gravel','Paving','Moss'].includes(p.type))
-  verge(add,[[-7.8,5.4,1.94,4.7],[-7.8,-4.41,-4.15,1.94]],.003,(x,z)=>
+  tuftedEdges(add,[[-7.8,5.4,1.94,4.7],[-7.8,-4.41,-4.15,1.94]],.003,(x,z)=>
     (Math.abs(x-s.x)<half+.26+s.endBoards*boardPitch&&Math.abs(z-s.z)<depth+.26)||
     (Math.abs(x)<s.house/2+.1&&z< -5+s.deck+.05)||
     bare.some(p=>Math.abs(x-p.x)<.28&&Math.abs(z-p.z)<.28))
@@ -40,7 +40,12 @@ export function surrounds({box,add,finish}){
   const belt=[]
   for(let i=0;i<16;i++)belt.push([-13-rand()*6,-.58,-11+i*1.93,2+rand()*1.44,1.31+rand()*2.58])
   for(let i=0;i<9;i++)belt.push([-10+i*2.54,-.45,11+rand()*3,2.74,1.6+rand()*2.8])
-  bush(add,belt,327,true)
+  // The distant hedge continues round the side and behind the pavilion.
+  // Keep all backdrop centres well outside the editable site.
+  const row=random(714)
+  for(let i=0;i<12;i++)belt.push([-14+i*2.76,-.52,-16.8-row()*3,2.8+row(),1.7+row()*4])
+  for(let i=0;i<11;i++)belt.push([14+row()*2,-.45,-13+i*2.79,2.5+row(),1.3+row()*3])
+  windbreak(add,belt)
   for(let j=0;j<3;j++){
     const g=new T.PlaneGeometry(95,16,160,20)
     const p=g.attributes.position

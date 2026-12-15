@@ -48,7 +48,8 @@ export function buildCave({ low = false, tex = null } = {}) {
     const wall = Math.abs(cs);
     d += wall * 0.10 * Math.sin(p.x * 3.1 + p.z * 1.7 + 4 * fbm(p.x * 0.5, p.y * 0.15, p.z * 0.5, 2));
     d += Math.max(0, sn) * 0.4 * Math.abs(fbm(p.x * 0.6, 0, p.z * 0.6, 3));
-    return p.addScaledVector(out, d);
+    // Preserve an open passage when displacements peak at the arch.
+    return p.addScaledVector(out, Math.max(d, -.38 - .65 * g));
   }
 
   // ---------- cave mesh and stalactites, from main.js ----------
@@ -79,7 +80,9 @@ export function buildCave({ low = false, tex = null } = {}) {
       const s = 0.03 + rnd() * 0.94, th = Math.PI / 2 + (rnd() - 0.5) * 2.2, F = frame(s);
       const p = surface(s, th, F);
       const big = rnd() < 0.12 * grotto(s);
-      const len = big ? 0.8 + rnd() * 2.2 : 0.12 + rnd() * 0.7 * rnd();
+      const drip = big ? .6 + rnd() * 1.12 : .1 + rnd() * .48 * rnd();
+      if (p.y < 2.45 || s < .074) continue;
+      const len = Math.min(drip, p.y - 2.32);
       const rad = len * (0.09 + rnd() * 0.08) + (big ? 0.08 : 0.01);
       const cone = new THREE.ConeGeometry(rad, len, 10, 10, true);
       cone.rotateX(Math.PI); cone.translate(0, -len / 2 + 0.15, 0);
@@ -124,13 +127,13 @@ export function buildCave({ low = false, tex = null } = {}) {
       const cl = Math.floor(rnd() * 97);
       const k = 1 + Math.floor(Math.pow(rnd(), 2) * 7);
       for (let c = 0; c < k && placed < N; c++) {
-        const gr = Math.sqrt(-2 * Math.log(1 - rnd() * 0.999)) * 0.14;
+        const gr = Math.sqrt(-2 * Math.log(1 - rnd() * 0.999)) * 0.056;
         const p = (c === 0 || !crack.pc) ? (crack.pc = surface(s, th, F)).clone() : crack.pc.clone();
         const u = rnd() * 2 - 1, phi = rnd() * 6.2832, sq = Math.sqrt(1 - u * u);
         p.x += sq * Math.cos(phi) * gr; p.y += u * gr * 0.5; p.z += sq * Math.sin(phi) * gr;
-        if (p.y < 1.2) continue;
+        if (p.y < 1.86 || (s < .18 && p.y < 2.38)) continue;
         const inward = new THREE.Vector3(F.c.x, p.y - 0.5, F.c.z).sub(p).normalize();
-        p.addScaledVector(inward, 0.16);
+        p.addScaledVector(inward, 0.074);
         const br = 0.35 + 0.65 * Math.pow(rnd(), 1.6);
         P.push(p.x, p.y, p.z); A.push(br, (cl % 97) / 97, rnd(), s);
         // snares: each larva lets down a curtain of silk threads beaded with droplets (Waitomo threads run to ~40 cm).
@@ -158,7 +161,7 @@ export function buildCave({ low = false, tex = null } = {}) {
         if (th < 0.4 || th > Math.PI - 0.4) continue;
         const F = frame(s), p = surface(s, th, F);
         if (p.y < 1.6) continue;
-        const inward = new THREE.Vector3(F.c.x, p.y - 0.5, F.c.z).sub(p).normalize(); p.addScaledVector(inward, 0.16);
+        const inward = new THREE.Vector3(F.c.x, p.y - 0.5, F.c.z).sub(p).normalize(); p.addScaledVector(inward, 0.074);
         const br = 0.45 + 0.55 * Math.pow(rnd(), 1.4);
         P.push(p.x, p.y, p.z); A.push(br, (pc % 97) / 97, rnd(), s); placed++; made++;
         const nt = rnd() < (low ? 0.5 : 0.75) ? 1 + Math.floor(rnd() * (low ? 2 : 3)) : 0;
@@ -181,7 +184,7 @@ export function buildCave({ low = false, tex = null } = {}) {
       if (p.y < 1.4) continue;
       const field = fbm(p.x * 0.35, p.y * 0.35, p.z * 0.35, 3) + 0.25 * fbm(p.x * 1.4, p.y * 1.4, p.z * 1.4, 2);
       if (field < (open ? -0.12 : -0.02) + rnd() * 0.18) continue;
-      const inward = new THREE.Vector3(F.c.x, p.y - 0.5, F.c.z).sub(p).normalize(); p.addScaledVector(inward, 0.16);
+      const inward = new THREE.Vector3(F.c.x, p.y - 0.5, F.c.z).sub(p).normalize(); p.addScaledVector(inward, 0.074);
       P.push(p.x, p.y, p.z); A.push(0.34 + 0.66 * Math.pow(rnd(), 2.0), rnd(), rnd(), s); placed++; made++;
     }
     const NS1 = Math.floor(N * 0.25);

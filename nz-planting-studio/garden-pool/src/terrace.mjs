@@ -1,4 +1,4 @@
-import {dress,mill} from './craft.mjs?v=studio5'
+import {dress,mill} from './craft.mjs?v=atelier4'
 import * as T from 'three'
 const V=(...args)=>new T.Vector3(...args)
 const {sin,cos,PI}=Math
