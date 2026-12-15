@@ -64,9 +64,16 @@ const ui=`
 </aside>`
 
 export async function openShore(params){
-  const response=await fetch('../waitemata-tides/data/events.json',{signal:AbortSignal.timeout?.(12000)})
-  if(!response.ok)throw Error('Tide table unavailable')
-  const events=flatten(await response.json())
+  // Start instruments independently. If the local table is slow or fails
+  // the gauge remains useful, including in a shared non-Auckland view.
+  const host=document.createElement('div')
+  const table=fetch('../waitemata-tides/data/events.json',{signal:AbortSignal.timeout?.(12000)})
+    .then(r=>{if(!r.ok)throw Error('Tide table unavailable');return r.json()}).then(flatten)
+  import('../waitemata-tides/watch.js?v=water2').then(({mountGauge})=>mountGauge(host,{table}))
+    .catch(()=>{host.textContent='Auckland gauge unavailable'})
+  let events
+  try{events=await table}
+  catch(error){$('fallback').after(host);throw error}
   const min=addDays(events[0].date,1),max=addDays(events.at(-1).date,-1)
   const now=()=>Math.floor(Date.now()/60000)*60
   const today=()=>dateOf(now())
@@ -83,8 +90,7 @@ export async function openShore(params){
   document.title='Shore study · Ocean Studio · assembl lab'
   const input=$('shelf'),slider=$('studyMinute'),picker=$('studyDay')
   picker.min=min;picker.max=max
-  import('../waitemata-tides/watch.js?v=water1').then(({mountGauge})=>mountGauge($('stationNow'),{events}))
-    .catch(()=>{$('stationNow').textContent='Auckland gauge unavailable'})
+  $('stationNow').append(host)
   if(params.has('shelf')&&Number.isFinite(+params.get('shelf')))input.value=clamp(+params.get('shelf'),.1,3.9)
   let shelf=+input.value
   const graphX=i=>i*800/(day.samples.length-1)

@@ -28,14 +28,18 @@ function sensor(series,code,now){
     !['40','41'].includes(id.sensorCode)||id.method!=='15s'||id.aspect!=='nil'||
     valueUnit!=='m'||!Number.isFinite(latitude)||!Number.isFinite(longitude)||
     Math.abs(latitude-stations[code].lat)>.001||Math.abs(longitude-stations[code].lon)>.001||
-    !Array.isArray(data)||data.length>1600) return null
-  const points = new Map()
+    !Array.isArray(data)||data.length>3200) return null
+  // A six-hour response may contain overlapping publications (including
+  // a full repeated block). A repeated timestamp is only one observation.
+  // Quarantine the whole two-minute window when its versions disagree,
+  // without losing valid observations from a different part of the day.
+  const points = new Map(),ambiguous = new Set()
   for(const r of data){
     if(!r||r.qc!==''||!Number.isFinite(r.val)||r.val<=0||r.val>30||
       typeof r.ts!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(r.ts))continue
     const t=Date.parse(r.ts)/1000
     if(!Number.isFinite(t)||t%15||t>now||now-t>7*3600)continue
-    if(points.has(t)&&points.get(t)!==r.val)return null
+    if(points.has(t)&&points.get(t)!==r.val)ambiguous.add(t)
     points.set(t,r.val)
   }
   if(!points.size)return null
@@ -43,7 +47,9 @@ function sensor(series,code,now){
   const windowAt=end=>{
     const rows=[]
     for(let i=0;i<8;i++){
-      const sample=points.get(end-i*15)
+      const time=end-i*15
+      if(ambiguous.has(time))return null
+      const sample=points.get(time)
       if(sample!==undefined)rows.push(sample)
     }
     if(rows.length<6)return null

@@ -1,7 +1,7 @@
 // Shared by the Auckland harbour, shore and the dive's optional tide drawer.
 // These readings never drive the animated water surface or predict currents.
 import {clockOf,zoneName,glance,dateOf,shortDate,flatten,heightAt} from './tide.js'
-import {stations,validCode,source,current,observation} from './gauge.js'
+import {stations,validCode,source,current,observation} from './gauge.js?v=windows2'
 const stamp=()=>Math.floor(Date.now()/1000)
 const label=t=>clockOf(t)+' '+zoneName(t)
 const localDay=t=>shortDate(dateOf(t))
@@ -64,7 +64,7 @@ const markup=`
     <p class="gauge-caution">For exploration only. Do not use for navigation, access, currents or safety decisions.</p>
     <details><summary>Sources and method</summary>
       <p>The gauge compares water levels recorded 30 minutes apart by the same pressure sensor. Two-minute medians soften short waves. The line traces relative change over the past three hours. Its last point is the reference. Gaps stay blank. Sensors 40 and 41 have different zero points. We check their changes against each other when both are recent. Blank quality flags mean the data remain provisional.</p>
-      <p>We check every two minutes while this page is visible. After five minutes the reading expires. No pressure value is converted to chart datum. A rising water level does not indicate current direction.</p>
+      <p>We check every two minutes while this page is visible. Conflicting samples leave gaps. A conflict in either comparison window excludes that sensor. After five minutes the reading expires. No pressure value is converted to chart datum. A rising water level does not indicate current direction.</p>
       <p>Gauge data from the <a data-origin href="https://www.geonet.org.nz/tsunami/gauges">GeoNet coastal network</a> and sponsors NHC, Earth Sciences NZ, LINZ, NEMA and MBIE. © Earth Sciences New Zealand (GNS Science), <a href="https://creativecommons.org/licenses/by/3.0/nz/">CC BY 3.0 NZ</a>. <a href="https://doi.org/10.21420/EJ6W-RC96">Dataset DOI</a> · <a data-feed>Selected series</a>.</p>
       <p>Heights above each port’s chart datum come from the 2025–29 LINZ high and low tables. We estimate intermediate heights with a half-cosine. Actual water levels can differ. The gauge and port can be at different locations.</p>
       <p>Contains Crown copyright predictions from <a href="https://www.linz.govt.nz/products-services/tides-and-tidal-streams/tide-predictions">Toitū Te Whenua LINZ</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <a data-table>Source CSV</a>.</p>
@@ -72,7 +72,7 @@ const markup=`
     </details>
   </div>`
 
-export function mountGauge(host,{events=null,auto=true}={}){
+export function mountGauge(host,{events=null,table=null,auto=true}={}){
   const btn=document.createElement('button')
   btn.type='button'
   btn.className='gauge-toggle'
@@ -92,7 +92,14 @@ export function mountGauge(host,{events=null,auto=true}={}){
   let code='AUCT',record=null,inFlight=null,lastStart=0,failed=false,active=auto
   const tables=new Map()
   if(events)tables.set('AUCT',events)
-  const inProgress=new Set()
+  const inProgress=new Set(),recent=new Map()
+  if(table){
+    inProgress.add('AUCT')
+    table.then(rows=>tables.set('AUCT',rows),()=>{}).finally(()=>{
+      inProgress.delete('AUCT')
+      if(code==='AUCT')render()
+    })
+  }
   const visible=()=>!document.hidden&&(sheet.open||active)
   function render(){
     const now=stamp(),s=stations[code]
@@ -182,7 +189,14 @@ export function mountGauge(host,{events=null,auto=true}={}){
       record=record||{code,status:'unavailable'}
     }finally{
       clearTimeout(abort)
-      if(inFlight===controller){inFlight=null;render()}
+      if(inFlight===controller){
+        inFlight=null
+        // Reopening a station in the same page keeps its actual sample
+        // timestamp. Never extend freshness or persist a pressure series.
+        if(record?.status==='observed')recent.set(id,{record,lastStart,failed})
+        else recent.delete(id)
+        render()
+      }
     }
   }
   function choose(id){
@@ -190,6 +204,12 @@ export function mountGauge(host,{events=null,auto=true}={}){
     if(id!==code){
       inFlight?.abort()
       record=inFlight=null;lastStart=0;failed=false;code=id
+      const saved=recent.get(id)
+      if(saved&&current(saved.record,stamp()).status==='observed'){
+        record=saved.record
+        lastStart=saved.lastStart
+        failed=saved.failed
+      }
     }
     pick.value=code
     poll()

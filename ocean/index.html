@@ -218,7 +218,7 @@
 <link rel="stylesheet" href="../waitemata-tides/watch.css?v=water1">
 <link rel="stylesheet" href="swim.css?v=gulf">
 <script type="importmap">{"imports":{"three":"/lab/v3/r187/three.mjs"}}</script>
-<link rel="modulepreload" href="./enter.mjs?v=coast">
+<link rel="modulepreload" href="./enter.mjs?v=coast2">
 <link rel="modulepreload" href="./modes.mjs?v=4">
 <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
 <script>
@@ -227,8 +227,8 @@
 {
   const p=new URLSearchParams(location.search),mode=p.get('mode')
   const shore=mode!=='reef'&&(mode==='shore'||mode==='film'||p.has('at'))
-  const modules=shore?['./shore.mjs?v=water1','../waitemata-tides/tide.js']:
-    ['./explore.mjs?v=gulf','./reef-scene.mjs?v=gulf','./reef-world.mjs?v=gulf','./moon.mjs']
+  const modules=shore?['./shore.mjs?v=water2','../waitemata-tides/tide.js','../waitemata-tides/watch.js?v=water2','../waitemata-tides/gauge.js?v=windows2']:
+    ['./explore.mjs?v=gulf2','./reef-scene.mjs?v=gulf','./reef-world.mjs?v=gulf','./moon.mjs']
   if(!shore&&p.get('still')!=='1')modules.push('/lab/v3/r187/three.mjs')
   for(const href of modules){
     const link=document.createElement('link')
@@ -342,7 +342,7 @@
     <a href="../waitemata-tides/tables/">Auckland tide tables ↗</a>
   </section>
 </noscript>
-<script type="module" src="enter.mjs?v=coast"></script>
+<script type="module" src="enter.mjs?v=coast2"></script>
 <script type="module" src="../shared/design/clip.mjs"></script>
 <script type="module" src="/showrooms/shared/return.mjs"></script>
 </body>

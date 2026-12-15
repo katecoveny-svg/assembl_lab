@@ -246,7 +246,7 @@ function curveInput() {
 
 function gauge(events) {
   if (EMBED || QS.has('clean') || QS.has('capture')) return;
-  import('./watch.js?v=water1').then(({mountGauge})=>mountGauge($('portGauge'),{events}))
+  import('./watch.js?v=water2').then(({mountGauge})=>mountGauge($('portGauge'),{events}))
     .catch(()=>{$('portGauge').textContent='Gauge unavailable';});
 }
 async function main() {

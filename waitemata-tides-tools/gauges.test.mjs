@@ -56,6 +56,31 @@ test('wrong station, units, aspect, QC, spikes and missing samples cannot turn i
   assert.equal(validCode('__proto__'),false)
   assert.throws(()=>source('AUCT/../test'))
 })
+test('overlapping GeoNet publications are checked in the windows used for the observation',()=>{
+  const s=sensor('41',-.21,5)
+  const reference=read(s)
+  const repeat=structuredClone(s)
+  repeat.data.push(...s.data,...s.data.slice(0,20))
+  assert.deepEqual(read(repeat),reference)
+  const historic=structuredClone(repeat)
+  // Conflict inside a mid-trace window only. Never publish either value.
+  historic.data.push({...s.data[328],val:s.data[328].val+.016})
+  for(const d of [historic.data,historic.data.slice().reverse()]){
+    const a=read({...historic,data:d})
+    assert.equal(a.cm,reference.cm)
+    assert.equal(a.t,t)
+    assert.equal(a.trace[90-41],null)
+    assert.equal(a.trace.filter(v=>v===null).length,1)
+  }
+  for(const i of [0,1,7,120,123,127]){
+    const clash=structuredClone(historic)
+    clash.data.push({...s.data[i],val:s.data[i].val+.001},s.data[i])
+    assert.equal(read(clash).status,'unavailable')
+    assert.equal(read(clash,sensor('40',-.22,5)).count,1)
+  }
+  const excess={...s,data:Array(4).fill(s.data).flat()}
+  assert.equal(read(excess).status,'unavailable')
+})
 const data=key=>readFileSync(new URL('../waitemata-tides/data/'+key,import.meta.url))
 test('six complete sets of LINZ extrema maintain local clock and boundaries through daylight saving',()=>{
  let count=0
