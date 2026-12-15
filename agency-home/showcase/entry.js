@@ -1,6 +1,6 @@
 // This module owns the first room independently of the rest of the journey.
 // A stopped Three.js camera is the only part of the session passed to Lab.
-import {fresh,pack} from '/showrooms/shared/specification.mjs'
+import {fresh,pack,studioPath} from '/showrooms/shared/specification.mjs'
 
 const root=document.documentElement, $=id=>document.getElementById(id)
 const qs=new URLSearchParams(location.search)
@@ -13,14 +13,14 @@ function start(){
  const links=[...document.querySelectorAll('[data-studio]')]
  if(!wrap||!frame||!panel||!button||!links.length)return
  if(qs.has('capture')||qs.has('clean')){wrap.hidden=true;return}
- const target=new URL(links[0].href),to=target.origin
- const base=new URL('./',target)
- // Cloudflare Pages serves the extensionless path. Local file servers
- // can still load the original HTML file without a rewrite rule.
- const href=new URL(target.protocol==='https:'?'walk?room=2':'walk.html?room=2',base)
+ const target=new URL(links[0].href)
  const local=location.hostname==='localhost'||location.hostname==='127.0.0.1'
- const safe=/^https:\/\/(?:lab\.assembl\.co\.nz|[a-z0-9-]+\.assembl-lab\.pages\.dev)$/.test(to)
- if(!safe&&!(local&&target.hostname===location.hostname))return
+ const safe=/^https:\/\/(?:lab\.assembl\.co\.nz|[a-z0-9-]+\.assembl-lab\.pages\.dev)$/.test(target.origin)
+ if(target.pathname!==studioPath||(!safe&&!(local&&target.hostname===location.hostname)))return
+ // The small walk uses the same approved source as Lab, but on this
+ // connection. Only the full studio link crosses to the other site.
+ const to=location.origin
+ const href=new URL(studioPath+(local?'walk.html?room=2':'walk?room=2'),to)
  const motion=!reduced&&!qs.has('stills')&&!navigator.connection?.saveData
  let forced=false,active=false,ready=false,failed=false,mounted=false,loaded=false
  let depth=0,pose=0,eye='',last='',timer,off,timeout,focusWhenReady=false
@@ -33,6 +33,19 @@ function start(){
    const dest=new URL(target)
    if(t||where)dest.hash='spec='+pack(spec)+(where?'&eye='+where:'')
    for(const link of links)link.href=dest.href
+ }
+ // The public Studio is a separate site. Hint its small HTML once the
+ // requested walk starts, with no camera, selections or referring URL.
+ // This never runs the Studio or fetches a second set of 3D assets.
+ let hinted=false
+ function hintStudio(){
+   if(hinted||!motion||depth>=.025||navigator.connection?.saveData)return
+   hinted=true
+   const link=document.createElement('link')
+   link.rel='prefetch';link.as='document'
+   link.href=target.origin+studioPath
+   link.referrerPolicy='no-referrer'
+   document.head.append(link)
  }
  function write(){
    const show=depth<.068&&!document.hidden
@@ -70,6 +83,7 @@ function start(){
    clearTimeout(timeout)
    loaded=mounted=ready=false
    wrap.classList.remove('is-ready')
+   wrap.removeAttribute('aria-busy')
    frame.removeAttribute('src')
    controls()
    last=''
@@ -105,6 +119,7 @@ function start(){
    if(m?.type==='assembl-room-error'){fail();return}
    if(m?.type==='assembl-room-loading'&&!ready&&['scene','materials','draw'].includes(m.stage)){
      watchdog()
+     if(m.stage==='scene')hintStudio()
      performance.mark('assembl-room-'+m.stage)
      return
    }
@@ -152,6 +167,12 @@ function start(){
      if(!mounted&&!failed&&!timer&&(forced||motion)&&!returning){
        timer=requestAnimationFrame(()=>{timer=0;load()})
      }
+   }else if(p>=.068&&mounted&&!ready){
+     // The room is out of sight. Abort a cold start before the heavy
+     // geometry task can block the caves. Keep the grace period only
+     // for an already drawn room a visitor may scroll right back to.
+     clearTimeout(off);off=0
+     release()
    }else if(p>.075&&mounted&&!off){
      off=setTimeout(()=>{off=0;if(depth>.075)release()},750)
    }

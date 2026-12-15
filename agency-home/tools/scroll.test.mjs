@@ -130,3 +130,45 @@ test('the cave, sky and shore share a small, seamless field without a texture do
     assert.ok(min < 50 && max > 205);
   }
 });
+
+test('the first room is complete on the homepage connection and full selections stay in Lab', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { files } = JSON.parse(readFileSync(new URL('./public-files.json', import.meta.url)));
+  const folder = 'showrooms/coastal-house/specification/';
+  const source = path => {
+    assert.equal(files[path], path, 'Missing or forked room file: ' + path);
+    return readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
+  };
+  const entry = readFileSync(new URL('../showcase/entry.js', import.meta.url), 'utf8');
+  assert.match(entry, /const to=location\.origin/);
+  // Warming the Studio must never include room or client state.
+  assert.match(entry, /link\.href=target\.origin\+studioPath\s*\n/);
+  assert.ok(entry.includes("link.referrerPolicy='no-referrer'"));
+  assert.equal(files[folder + 'index.html'], undefined);
+  assert.equal(files[folder + 'studio.mjs'], undefined);
+  const page = source(folder + 'walk.html');
+  const imports = JSON.parse(page.match(/<script type="importmap">(.+?)<\/script>/)[1]).imports;
+  const seen = new Set();
+  function visit(path, parent) {
+    const file = new URL(path === 'three' ? imports.three : path.replace(/^three\/addons\//, imports['three/addons/']), 'https://www.assembl.co.nz/' + parent).pathname.slice(1);
+    if (seen.has(file)) return;
+    seen.add(file);
+    const js = source(file);
+    if (file.startsWith('assets/vendor/') || !/\.m?js$/.test(file)) return;
+    for (const [, dep] of js.matchAll(/(?:^\s*(?:import|export)\s+(?:[^'";]*?\s+from\s*)?|\bimport\(\s*)['"]([^'"]+)['"]/gm)) visit(dep, file);
+  }
+  for (const [, dep] of page.matchAll(/(?:src|href)="([^"]+)"/g)) visit(dep, folder + 'walk.html');
+  assert.ok(seen.has('showrooms/coastal-house/room.mjs'));
+  assert.ok(seen.has('architecture/house/src/bentwood.mjs'));
+  for (const name of ['saddle', 'marl', 'shale', 'estuary', 'tidal']) {
+    const path = 'showrooms/coastal-house/interior/' + name + '.webp';
+    assert.equal(files[path], path);
+  }
+  for (const name of ['oak_veneer_01', 'Travertine009']) {
+    for (const kind of ['diff', 'nor', 'rough']) {
+      const path = 'architecture/house/materials/' + name + '-' + kind + '.webp';
+      assert.equal(files[path], path);
+    }
+  }
+  for (const path of ['lab/v3/instrument.woff', 'shared/design/finishes.webp', 'showrooms/coastal-house/daylight.bin']) assert.equal(files[path], path);
+});
