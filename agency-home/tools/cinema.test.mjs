@@ -85,7 +85,8 @@ const sample=async()=>{
    check(q('buyer').open,report('examples dialog'))
    q('buyer').querySelector('.close').click()
    for(const link of q('tabs').children){
-    link.click();await sleep(40)
+    const changed=new Promise(resolve=>frame.contentWindow.addEventListener('hashchange',resolve,{once:true}))
+    link.click();await changed
     const chapter=q(link.hash.slice(1))
     check(!chapter.hidden,report('hidden '+link.hash))
     check(chapter.querySelector('.full').href===chapter.querySelector('a.solid').href,report('link mismatch'))
@@ -94,7 +95,7 @@ const sample=async()=>{
    d.querySelector('.chapter:not([hidden]) .embed').click()
    check(q('viewer').childElementCount===1,report('missing demo'))
    check(q('outside').href===q('viewer').firstElementChild.src,report('full-screen URL'))
-   q('demo').close();await sleep(80)
+   q('demo').close();await Promise.resolve()
    check(q('viewer').childElementCount===0,report('stale frame'))
    q('head').querySelector('a[href="#ask"]').click()
    await sleep(60)

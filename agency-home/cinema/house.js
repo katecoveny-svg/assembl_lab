@@ -252,8 +252,16 @@ for(const chapter of chapters){
   }
 }
 demo.querySelector('button').onclick=()=>demo.close()
-demo.addEventListener('close',()=>{clearTimeout(loadTimer);$('viewer').replaceChildren()})
+// The close event may be deferred until the next frame. Release the GPU
+// on the open-attribute change before resuming any other movie or scene.
+function removeViewer(){
+ if(demo.open||!$('viewer').firstChild)return
+ clearTimeout(loadTimer)
+ $('viewer').replaceChildren()
+}
+demo.addEventListener('close',removeViewer)
 new MutationObserver(()=>{
+ removeViewer()
  if(openDialog())walk?.progress(.05,0)
  else if(seen)walk?.progress(0,1)
  sync()
