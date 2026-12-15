@@ -95,6 +95,25 @@ try{
  const report=stdout.match(/<output>([^<]+)/)?.[1]||'Missing test output'
  console.log('Cinema browser test',report)
  assert.match(report,/^PASSED /)
+// Bounded review proofs of the public pages, using a fresh anonymous profile.
+ const local='http://127.0.0.1:'+server.address().port+'/'
+ const shots=[
+   ['phone',390,844,local],['tablet',734,861,local],['desktop',1440,900,local],
+   ['timber',980,790,local+'#what'],['marine',390,844,local+'#marine'],
+   ['bedroom',1380,900,'https://7d8c230e.assembl-lab.pages.dev/architecture/house/?house=coastal&study=summer&view=inside']
+ ]
+ for(const [name,width,height,url] of shots){
+   const path=resolve(profile,name+'.png')
+   try{
+     await promisify(execFile)('google-chrome',['--headless','--no-first-run','--disable-background-networking','--force-prefers-reduced-motion',
+       '--window-size='+width+','+height,'--user-data-dir='+profile,'--virtual-time-budget='+(name==='bedroom'?8000:1100),
+       '--screenshot='+path,url],{timeout:48000,maxBuffer:2e6})
+     const {stdout:proof}=await promisify(execFile)('convert',[path,'-resize','920x890>','-quality','79','jpeg:-'],{encoding:'buffer',maxBuffer:1e6})
+     const lines=proof.toString('base64').match(/.{1,4096}/g)
+     console.log('Rendered '+name+' '+lines.length+' parts')
+     for(const l of lines)console.log('Proof/'+name+' '+l)
+   }catch(e){console.warn('Preview unavailable '+name+': '+e.message.slice(0,130))}
+ }
 }finally{
  server.close()
  await rm(profile,{recursive:true,force:true,maxRetries:3})

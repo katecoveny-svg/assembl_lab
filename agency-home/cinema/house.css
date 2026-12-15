@@ -210,11 +210,11 @@ dialog::backdrop{background:#080611db}
 @media(max-height:565px) and (orientation:landscape){
  :root{--nav:58px}
  #head .brand{font-size:1.65rem}
- .opening{padding-top:calc(var(--nav) + 29px);padding-bottom:10px}
+ .opening{padding-top:calc(var(--nav) + 12px);padding-bottom:6px}
  .intro .over{display:none}
  h1{font-size:clamp(2.35rem,7.8vw,4rem)}
  .intro .lead{font-size:1rem;max-width:48ch;margin:.7em 0}
- .desk{margin-top:16px;padding-top:6px}
+ .desk{margin-top:10px;padding-top:5px}
  #walk-panel{display:flex}
  .walk-caption span{display:none}
  #walk-panel .walk-controls{margin-top:0}
