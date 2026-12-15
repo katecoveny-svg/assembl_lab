@@ -79,7 +79,7 @@
    "title": "Waiheke Tent House",
    "promise": "Explore an illustrative model of the rooms, change the deck and try a site layout.",
    "group": "architecture",
-   "url": "/architecture/house/?house=tent",
+   "url": "/architecture/house/?house=tent&view=exterior",
    "also": [
     {
      "label": "Coastal house",
@@ -113,9 +113,9 @@
     "pavilion"
    ],
    "poster": "/catalogue/media/tent-studio.jpg",
-   "poster_w": 1510,
-   "poster_h": 694,
-   "alt": "House configurator in the browser"
+   "poster_w": 1700,
+   "poster_h": 1000,
+   "alt": "Exterior of the Waiheke Tent House model"
   },
   {
    "slug": "pool",
@@ -145,7 +145,7 @@
   {
    "slug": "interior-lighting",
    "title": "Waiheke pavilion lighting",
-   "promise": "Adjust the simulated light over the island, joinery and hearth at dusk.",
+   "promise": "Adjust the simulated light on the oak shelves, sofa and hearth at dusk.",
    "group": "architecture",
    "url": "/architecture/house/?house=pavilion&view=living&time=dusk&study=lighting",
    "also": [],
@@ -161,8 +161,8 @@
    ],
    "poster": "/catalogue/media/lighting-studio.jpg",
    "poster_w": 1560,
-   "poster_h": 800,
-   "alt": "Waiheke pavilion lighting in the browser"
+   "poster_h": 936,
+   "alt": "Waiheke Pavilion at dusk with a linen floor lamp, sofa, travertine hearth and lit oak shelves"
   },
   {
    "slug": "yacht",
@@ -192,9 +192,9 @@
     "marine",
     "hull"
    ],
-   "poster": "/lab/ui/anchorage.webp",
-   "poster_w": 832,
-   "poster_h": 624,
+   "poster": "/lab/ui/bay.webp",
+   "poster_w": 1600,
+   "poster_h": 1250,
    "alt": "Sport cruiser in the Bay of Islands"
   },
   {
@@ -264,9 +264,9 @@
     "shore",
     "exposure"
    ],
-   "poster": "/ocean/aurelia.webp",
-   "poster_w": 1088,
-   "poster_h": 612,
+   "poster": "/lab/ui/reef-cover.webp",
+   "poster_w": 1760,
+   "poster_h": 1060,
    "alt": "Moon jelly, tāmure and blue maomao on an illustrated Hauraki Gulf reef",
    "stills": [
     "/ocean/aurelia.webp",

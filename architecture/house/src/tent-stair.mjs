@@ -6,7 +6,7 @@ import {fine} from './fine.mjs'
 
 const {PI,sin,cos,abs,min,max}=Math
 const levels=16,height=3,start=-1.2,end=2*PI-.35,travel=end-start
-const thickness=.038,skin=.018,post=.086
+const thickness=.038,skin=.018,post=.086,tenon=.014
 const angle=i=>start+travel*i/levels
 const level=i=>height*i/levels
 
@@ -83,7 +83,8 @@ function tread(outer){
   const bevel=.0019,half=travel/(2*levels)-.008
   const plan=new T.Shape()
   plan.absarc(0,0,outer,-half,half,false)
-  plan.absarc(0,0,post-.008,half,-half,true)
+  // Recess each tread 14 mm into the continuous mast before easing the edges.
+  plan.absarc(0,0,post-tenon,half,-half,true)
   plan.closePath()
   const g=new T.ExtrudeGeometry(plan,{depth:.05,curveSegments:9,bevelSegments:2,
     bevelThickness:bevel,bevelSize:bevel})
@@ -91,31 +92,45 @@ function tread(outer){
   return g.rotateX(-PI/2).translate(0,-.05-bevel,0)
 }
 
-export function winder({add,room,cream,loftDepth,heightAt,radius}){
+export function winder({add,room,cream,loftDepth,heightAt,radius,chalk}){
   const lining=(x,z)=>heightAt(z)*(1-abs(x)/radius(z))-.114
   const layoutData=layout(loftDepth,lining)
   const {x,z,r,bridge}=layoutData
   const named=(mesh,label)=>{mesh.name='Tent House · '+label;return mesh}
   const paint=fine(new T.MeshStandardMaterial({color:0xf3eee2,roughness:.68,vertexColors:true}),
     {edge:.104,broad:.036,speck:.021})
+  if(chalk){
+    paint.color.set(0xf8f8f6)
+    chalk(paint)
+    // The same smooth painted finish wraps the column, treads and landing.
+    cream=chalk(fine(new T.MeshStandardMaterial({color:0xf8f8f6,roughness:.68}),
+      {edge:.104,broad:.036,speck:.021}))
+  }
   named(add(shield(layoutData,lining),paint),'winder balustrade')
   const mastTop=min(3.92,lining(x+post,z-post)-.018)
-  named(add(new T.CylinderGeometry(post,post,mastTop,48),cream,x,mastTop/2,z),'stair mast')
-  const collars=[new T.CylinderGeometry(.112,.116,.028,40).translate(x,.014,z)]
+  named(add(new T.CylinderGeometry(post,post,mastTop,96),cream,x,mastTop/2,z),'stair mast')
   const template=tread(r-skin)
+  if(chalk){
+    // Like the inner face of the curved screen, the underside sees less
+    // diffuse sky. Carry the shading over the small radii at the nosing.
+    const normals=template.getAttribute('normal'),tones=[]
+    for(let j=0;j<normals.count;j++){
+      const y=normals.getY(j),tone=.94+.06*max(0,y)+.12*min(0,y)
+      tones.push(tone,tone,tone)
+    }
+    template.setAttribute('color',new T.Float32BufferAttribute(tones,3))
+  }
   const pieces=[]
   for(let i=0;i<levels;i++){
     const top=level(i+1)
     const step=template.clone().rotateY(angle(i+.5)-PI/2).translate(x,top,z)
     pieces.push(step)
-    collars.push(new T.CylinderGeometry(.104,.094,.031,28).translate(x,top-.06,z))
   }
-  // A visible root bearing on the mast, and about 20 mm of each outer
-  // nosing inside the closed shell. Merge repeats without losing pitch.
-  named(add(mergeGeometries(pieces),cream),'winder treads')
-  named(add(mergeGeometries(collars),cream),'stair bearings')
+  // The outer tenon ends 18 mm shy of the face of the 38 mm shell.
+  // Merge the flight without exposing separate hardware around the mast.
+  named(add(mergeGeometries(pieces),chalk?paint:cream),'winder treads')
   template.dispose()
-  for(const g of [...pieces,...collars])g.dispose()
+  for(const g of pieces)g.dispose()
   // The upper radial edge needs a return to the flat loft slab. The step
   // bears on this return and the mast rather than ending over open air.
   const left=(r-skin)*sin(end)

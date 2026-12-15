@@ -1,4 +1,5 @@
 import {summerSite,sleepSuite} from './summer-site.mjs?v=linen1'
+import {waiheke} from './waiheke.mjs'
 import {roomLight} from './daylight-depth.mjs'
 import {summerView} from './summer-views.mjs?v=linen1'
 import {hearth} from './hearth.mjs?v=tailor2'
@@ -16,7 +17,7 @@ import {summerTerrace,summerFits,louvreAngle,lidAngle} from './summer.mjs?v=terr
 import {kawakawa} from '../../../shared/garden/understory.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
 import {interior} from './interior.mjs?v=craft3'
-import {drawTent} from './tent.mjs?v=craft3'
+import {drawTent} from './tent.mjs?v=slope4'
 import {summerWoodland,underTrees} from './summer-wood.mjs?v=foliage7'
 import {woodland} from '../../../shared/garden/woodland.mjs'
 import * as T from 'three'
@@ -257,7 +258,9 @@ export function createHouse({previewPlanting}={}){
     if(a)return drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell,oak,fabric,g,room,planting,previewPlanting})
     // The glazing and perimeter are measured on centre lines.
     const coast=coastal(s)
-    const finishes=coast?surfaces(s,invalidate):null
+    const pavilion=s.type==='Waiheke Pavilion'&&!previewPlanting
+    const finishes=coast||pavilion?surfaces(s,invalidate):null
+    const studio=pavilion?waiheke(s,{root,room,add,box,rod,finish,finishes,sun,ambient,scene}):null
     // Low raking light reaches the interior through the real front glazing.
     // Restore the normal exterior light on view change; the summer study
     // keeps its own camera and sun calibration.
@@ -270,7 +273,7 @@ export function createHouse({previewPlanting}={}){
       renderer.shadowMap.needsUpdate=true
     }
     aimSun(activeView)
-    room.floor(w,d,finishes)
+    room.floor(w,d,studio?.floor??finishes)
     const boards=Math.ceil(deck/.135)
     const decking=summer&&s.board==='Concept'?weatheredDeck(s,{add,box,finish}):drawBoards(s,g.deckWidth,{add,box,finish})
     if(!decking)for(let j=0;j<boards;j++)slab(0,-.066,(j+.5)*deck/boards,g.deckWidth,deck/boards-.004,
@@ -310,9 +313,10 @@ export function createHouse({previewPlanting}={}){
       }
       if(!s.cut){
         box(0,h+.115,-d/2,g.span,.23,g.run,roof)
-        slab(0,h-.06,-d/2,g.span-.05,g.run-.05,oak)
+        slab(0,h-.06,-d/2,g.span-.05,g.run-.05,studio?.soffit??oak)
         for(let i=0;i<g.span/.38;i++)box(i*.38-g.span/2,h+.238,-d/2,.024,.032,g.run,roof)
-        for(let i=0;i<g.span/.16;i++)box(i*.16-g.span/2,h-.13,-d/2,.034,.055,g.run,oak)
+        if(studio)studio.battens(g)
+        else for(let i=0;i<g.span/.16;i++)box(i*.16-g.span/2,h-.13,-d/2,.034,.055,g.run,oak)
       }
       for(let i=0;i<13;i++)box(half-1.54+i*.125,h/2,.2,.055,h,.18,shell).rotation.y=.32
     }
@@ -345,7 +349,8 @@ export function createHouse({previewPlanting}={}){
     // Island, cooking wall and living area share the same four light zones.
     const kitchen=coast?-w*.043:-w*.23,living=w*.19,z=coast?-Math.min(d-2.25,Math.max(5.15,d*.66)):-d*.61
     const len=Math.min(3,w*.36)
-    if(coast&&!(previewPlanting&&summer))coastalKitchen(s,{root,room,add,rod,x:kitchen,z,finishes})
+    if(studio)studio.kitchen(kitchen,z,len)
+    else if(coast&&!(previewPlanting&&summer))coastalKitchen(s,{root,room,add,rod,x:kitchen,z,finishes})
     else{
       box(kitchen,.427,z,len,.854,.87,oak)
       for(let i=0;i<34;i++)box(kitchen+len*(i/34-.49),.44,z+.45,.028,.85,.046,oak)
@@ -389,7 +394,8 @@ export function createHouse({previewPlanting}={}){
       add(new T.LatheGeometry(curve.getPoints(40),48),clay,x,y,z)
       room.cuttings(x,y+.29*scale,z,shelf?scale*.83:scale,shelf?35:11)
     }
-    if(!coast){
+    if(studio)studio.library(living)
+    else if(!coast){
       vase(kitchen-len*.32,.99,z,1)
       for(let j=0;j<35;j++)box(living+(j-17)*.107,h*.5,-d+.086,.068,h,.069,oak)
       for(const y of [.43,1.27,2.1])box(living,y,-d+.22,2.95,.06,.35,oak)
@@ -399,10 +405,11 @@ export function createHouse({previewPlanting}={}){
     if(!previewPlanting||summer){
     room.planter(half-.76,-d*.695,2.093)
     if(!coast)room.planter(-half+.756,-d+1.48,1.81)
-    room.lounge(living,-2.65,seat,living-.16,-1.37,1.22)
+    if(studio)studio.lounge(living,-2.65,seat)
+    else room.lounge(living,-2.65,seat,living-.16,-1.37,1.22)
     for(const side of coast?[1]:[-1,1])room.relief(side*(half-.096),-2.57,side)
     }
-    if(!coast){
+    if(!coast&&!studio){
       room.bowl(kitchen+len*.31,.98,z)
       for(let i=-2;i<=2;i++){
         const x=kitchen+i*len/5
@@ -418,7 +425,7 @@ export function createHouse({previewPlanting}={}){
     const fx=w*.405,fz=-d+.44
     // A recessed firebox in a slab surround. Match the finish study and
     // room lighting control, including a fully cold hearth at zero.
-    const surround=finishes?.slab??room.stone
+    const surround=studio?.hearth??finishes?.slab??room.stone
     const width=w*.16,opening=Math.min(width-.195,1.37)
     const liner=finish('#211e1a')
     eased(add,fx,.134,fz+.264,width+.13,.268,1.195,surround,.015)
@@ -446,7 +453,7 @@ export function createHouse({previewPlanting}={}){
     }
     // Indirect light is approximated with local fills. These aren't photometric files.
     const fill=(x,y,z,intensity,range)=>root.add(new T.PointLight(0xffc185,intensity,range,1.65).translateX(x).translateY(y).translateZ(z))
-    for(const sign of [-1,1]){
+    if(!studio)for(const sign of [-1,1]){
       fill(kitchen+sign*.87,2.50,-d+.62,s.cove*2.7,3.4)
       fill(living+sign*1.18,.32,-d+.58,s.uplights*3.4,4)
     }
@@ -473,7 +480,7 @@ export function createHouse({previewPlanting}={}){
         add(new T.SphereGeometry(r,40,28),opal,...centre).castShadow=false
       }
       for(const sign of [-1,1])fill(kitchen+sign*.39,y-.09,z,2.38*lights[0],5.5)
-    }else if(!coast){
+    }else if(!coast&&!studio){
     const pendant=zone(0,kitchen,1.91,z,0xffce8a)
     box(kitchen,2.03,z,len*.78,.065,.075,brass)
     box(kitchen,1.993,z,len*.76,.015,.068,pendant)
@@ -482,12 +489,16 @@ export function createHouse({previewPlanting}={}){
       rod([x,2.04,z],[x,h,z],.007,charcoal)
     }
     }
-    if(!coast)box(kitchen,1.59,-d+.43,len,.03,.048,zone(1,kitchen,1.45,-d+.67,0xffcc83))
+    if(!coast&&!studio)box(kitchen,1.59,-d+.43,len,.03,.048,zone(1,kitchen,1.45,-d+.67,0xffcc83))
+    if(studio)studio.reading(living-seat*.5-.2)
+    else{
     const lx=living-seat*.5+(coast&&w>=12.6&&d>=6.75 ? .24 : -.2)
     rod([lx,0,-2.75],[lx,1.58,-2.75],.019,brass)
     add(new T.SphereGeometry(.066,24,16),zone(2,lx,1.47,-2.55,0xffcf93),lx,1.56,-2.75)
     room.pendant(lx,1.56,-2.75,0,lights[2],.88)
     add(new T.CylinderGeometry(.143,.153,.028,48),brass,lx,.014,-2.75)
+    }
+    studio?.complete()
     if(summer&&!previewPlanting)sleepSuite(s,{box,add,room,oak})
     if(coast)roomLight(root,s)
     // The fixed Lab cameras never turn away from the building. Avoid

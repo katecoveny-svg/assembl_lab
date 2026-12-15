@@ -101,11 +101,23 @@
   /* embed (homepage iframe) keeps only the truth line */
   body.embed .bar, body.embed #fold, body.embed #foldClose, body.embed .hint, body.embed .ghost, body.embed .kin { display:none }
   body.embed .proof { top:auto; bottom:10px; left:12px; font-size:9.5px; opacity:.7 }
-  #fallback { position:fixed; inset:0; display:none; place-items:center; text-align:center; padding:24px; color:rgba(245,241,242,.8); font-size:15px; z-index:8 }
-  body.nogl .bar button:not(#bInfo) { display:none }
+  /* Keep the still caption clear of both the notes and their controls. */
+  #fallback { position:fixed; display:none; z-index:3; left:50%; bottom:calc(max(16px, env(safe-area-inset-bottom)) + 68px);
+    transform:translateX(-50%); width:min(420px,calc(100% - 32px)); padding:14px 18px; border-radius:16px;
+    background:#100e16e8; color:var(--chalk); font-size:15px; line-height:1.4; pointer-events:none }
+  body:not(.live) :is(.proof,.hint), body.fold #fallback, body:not(.dark) .ghost { display:none !important }
+  body.nogl :is(.proof,.hint,.ghost), body.dark:not(.nogl) .bar { visibility:hidden }
+  body.nogl:not(.embed) .bar { display:flex; opacity:1; pointer-events:auto; transform:translateX(-50%) }
+  body.nogl .bar a.mark { display:inline-flex; align-items:center; min-height:44px }
+  .bar button, #foldClose { min-height:44px }
+  @media (max-width:500px) {
+    body:not(.nogl) .bar { flex-wrap:wrap; justify-content:center; width:max-content; border-radius:24px }
+    body:not(.nogl) .kin { bottom:132px }
+  }
+  body.nogl .bar button:not(#bInfo), body.fold:not(.embed) .bar { display:none }
 
   @media (max-width:640px){
-    .bar a.mark { display:none } .bar .sep:first-of-type { display:none }
+    .bar a.mark { display:inline-flex; align-items:center; min-height:44px } .bar .sep:first-of-type { display:none }
     .bar button { padding:10px 10px; font-size:12.5px }
     .hint { display:none }
     .kin { bottom:104px }
@@ -114,6 +126,11 @@
   }
   @media (max-width:380px){ .bar button { padding:10px 8px; font-size:12px } }
   /* reduced motion: words and the fold appear without moving */
+  @media (prefers-reduced-motion: reduce) {
+    body.fold #fold, body.fold #foldClose, body.fold #fold :is(li,h3,p,h2) {
+      animation:none !important; transition:none !important; opacity:1; transform:none
+    }
+  }
   body.rm .kin .l, body.rm .kin .sub { transform:none !important }
   body.rm .kin.in .l, body.rm .kin.in .sub { animation:fadein .4s linear forwards !important }
   body.rm .kin.in.out .l, body.rm .kin.in.out .sub { animation:fadeout2 .4s linear forwards !important }
@@ -183,11 +200,22 @@
 
 <button id="saveDark" class="ghost" data-save>Save still</button>
 <button id="exitDark" class="ghost">Lights on</button>
-<div id="fallback">This piece needs WebGL2. Try a recent browser; the notes under “About titiwai” still work.</div>
+<div role="status" id="fallback">Still of the cave. The boat ride needs WebGL 2. Open “About titiwai” for the field notes.</div>
 <script>
   // the bar works before the 3D does (and without it)
-  document.getElementById('bInfo').addEventListener('click', function () { if (document.body.classList.contains('nogl')) { var o = document.body.classList.toggle('fold'); this.setAttribute('aria-expanded', o); } });
-  document.getElementById('foldClose').addEventListener('click', function () { if (document.body.classList.contains('nogl')) document.body.classList.remove('fold'); });
+  const info = document.getElementById('bInfo'), closeNotes = document.getElementById('foldClose');
+  function stillNotes(open) {
+    if (!document.body.classList.contains('nogl')) return;
+    document.body.classList.toggle('fold', open);
+    info.setAttribute('aria-expanded', String(open));
+    if (open) document.getElementById('fold').scrollTop = 0;
+    (open ? closeNotes : info).focus({preventScroll:true});
+  }
+  info.addEventListener('click', () => stillNotes(!document.body.classList.contains('fold')));
+  closeNotes.addEventListener('click', () => stillNotes(false));
+  addEventListener('keydown', event => {
+    if (event.key === 'Escape' && document.body.classList.contains('fold')) stillNotes(false);
+  });
   addEventListener('pointerdown', function () { document.body.classList.add('used'); }, { once: true });
   addEventListener('wheel', function () { document.body.classList.add('used'); }, { once: true, passive: true });
 </script>

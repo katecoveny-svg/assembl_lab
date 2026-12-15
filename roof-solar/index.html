@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="./style.css?v=module2">
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
 <script>{const q=new URLSearchParams(location.search),c=document.documentElement.classList;c.add('js');if(q.get('view')==='plate')c.add('roof-plate');if(q.has('clean'))c.add('clean');if(!q.has('lat')&&(q.get('hero')==='1'||q.get('study')==='pavilion'||q.has('studyHour'))&&q.get('view')!=='plate'){c.add('poster-on');const l=document.createElement('link');l.rel='preload';l.as='image';l.href=matchMedia('(max-width: 760px)').matches?'media/still-tall.webp':'media/still-wide.webp';document.head.append(l)}}</script>
-<link rel="stylesheet" href="./src/site.css">
+<link rel="stylesheet" href="./src/site.css?v=preview1">
 </head>
 <body class="rs">
 <a class="skip" href="#find">Skip to choosing a roof</a>
@@ -41,7 +41,7 @@
       <canvas id="gl" aria-label="3D view of the roof, its neighbours and the sun. Drag to turn, pinch or scroll to zoom. Tap another building to work on it."></canvas>
       <div id="twinView" class="rs-twin" hidden></div>
     </div>
-      <p class="credit mono" id="credit">Simulation · Drawn live in your browser. Not a photograph.</p>
+      <p class="credit mono" id="credit">Example still · Timber pavilion study</p>
 
 
     <div class="panel glass glass-dense" id="panel">
@@ -146,7 +146,7 @@
     </div>
   </section>
 </main>
-<script type="module" src="./app.mjs?v=module2"></script>
+<script type="module" src="./app.mjs?v=preview1"></script>
 <script type="module" src="../shared/design/clip.mjs"></script>
 <script type="module" src="/showrooms/shared/return.mjs"></script>
 </body>

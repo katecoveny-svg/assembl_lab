@@ -1,13 +1,14 @@
 import {eased} from './tailoring.mjs'
-import {exterior} from './framing.mjs?v=tailor2'
+import {exterior} from './framing.mjs?v=slope4'
 import {fine} from './fine.mjs'
 import {cabbageTrees,flight} from './grove.mjs'
 import {barkFramework} from './bark.mjs'
 import {hearth} from './hearth.mjs?v=tailor2'
 import {rippleCurtains,japandiLoft,warm} from './loft.mjs?v=tailor1'
 import {tintBoards,stainedGrain,honedBasalt} from './finishes.mjs'
-import {winder} from './tent-stair.mjs'
-import {loungeSuite} from './tent-living.mjs'
+import {winder} from './tent-stair.mjs?v=chalk4'
+import {loungeSuite} from './tent-living.mjs?v=wool4'
+import {gardenEdge,deckChairs,fireBenches} from './tent-exterior.mjs'
 import {takeoff} from './products.mjs'
 import {spanAt,pathWidth,pathLength,centreAt,leftAt,taper} from './platform.mjs'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -22,11 +23,32 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   const {width:w,length:d,height:h,projection:p,deck}=s
   const {front:f,back,deckWidth:b,loftDepth:l,loftWidth:q,heightAt}=g
   const half=w/2, radius=z=>half*taper(z,d)
-  // Painted whites carry a fine tone and soft edge shading instead of flat white.
-  white=warm(fine(white,{tone:'#efebe3'}),0)
+  // The panorama's ground is warm timber. In the white room, approximate
+  // a second diffuse bounce off the lining and balance the lamp spill
+  // against natural light. Preserve variations in diffuse intensity, the
+  // specular response and the original evening light.
+  const day=s.time==='Daylight'
+  function chalk(m){
+    const base=m.customProgramCacheKey(),prior=m.onBeforeCompile
+    m.onBeforeCompile=(shader,renderer)=>{
+      prior.call(m,shader,renderer)
+      shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',
+        `#include <lights_fragment_end>
+        const vec3 chalkWeights=vec3(.2126,.7152,.0722);
+        vec3 keyLight=reflectedLight.directDiffuse;
+        vec3 bounce=reflectedLight.indirectDiffuse;
+        float reflected=dot(bounce,chalkWeights);
+        reflectedLight.directDiffuse=mix(keyLight,vec3(dot(keyLight,chalkWeights)),.52);
+        reflectedLight.indirectDiffuse=mix(bounce,vec3(reflected),.93)+vec3(reflected)*.60;`)
+    }
+    m.customProgramCacheKey=()=>base+'|chalk'
+    return m
+  }
+  white=day?chalk(fine(new T.MeshStandardMaterial({color:0xf8f8f6,roughness:.9})))
+    :warm(fine(white,{tone:'#efebe3'}),0)
   const dark=finish('#181f23'),cream=fine(finish('#fffdf5'),{tone:'#f3f0e8',edge:.16,broad:.03})
   const panel=new T.MeshStandardMaterial({color:s.roof==='FlaxPod'?0x182431:0xafbec0,metalness:.32,roughness:.38,side:T.DoubleSide})
-  const plaster=new T.MeshStandardMaterial({color:0xf2eee6,side:T.DoubleSide,roughness:.9})
+  const plaster=new T.MeshStandardMaterial({color:day?0xf8f8f6:0xf2eee6,side:T.DoubleSide,roughness:.9})
   // Soften the junction of the interior lining and the deck-level floor.
   plaster.onBeforeCompile=shader=>{
     shader.vertexShader='varying float aboveFloor;\n'+shader.vertexShader.replace('#include <begin_vertex>',
@@ -34,9 +56,9 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     shader.fragmentShader='varying float aboveFloor;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',
       'outgoingLight *= 1. - .49*exp(-abs(aboveFloor)*3.7);\n#include <opaque_fragment>')
   }
-  // A soft limewash feel: gentle cloudy tone, and the indirect fill tinted warm
-  // as if bounced off the oak and linen, so the lining no longer reads cold.
-  warm(fine(plaster,{broad:.07,speck:.03,edge:.06},true),0)
+  fine(plaster,{broad:.07,speck:.03,edge:.06},true)
+  if(day)chalk(plaster)
+  else warm(plaster,0)
   function lining(faces){
     // Smooth only the interior lining. Each strip of the tapered roof is
     // triangulated, but there is no physical fold along those diagonals.
@@ -143,7 +165,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   // The loft is furnished as a calm Japandi bedroom (presentation only).
   const loft=japandiLoft({add,room,s,finish,fine,loftDepth:l,loftWidth:q,heightAt,radius,lights:s.lights})
   rippleCurtains({add,frame,room,s,span,front:f,heightAt,radius})
-  const {z:cz}=winder({add,room,cream,loftDepth:l,heightAt,radius})
+  const {z:cz}=winder({add,room,cream,loftDepth:l,heightAt,radius,chalk:day?chalk:null})
 
   // Black kitchen core sits behind the stair, leaving a passage on the left.
   // Black-stained timber joinery with a fine grain; honed basalt has no veins.
@@ -289,28 +311,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   deckWood.vertexColors=true
   add(mergeGeometries(planks),deckWood)
   for(const plank of planks)plank.dispose()
-  if(deck>3.3){
-    const chair=new T.Shape()
-    chair.moveTo(-.83,.89)
-    chair.bezierCurveTo(-.49,.89,-.53,.133,-.03,.133)
-    chair.bezierCurveTo(.37,.133,.46,.43,.89,.29)
-    chair.lineTo(.89,.23)
-    chair.bezierCurveTo(.45,.34,.38,.012,-.08,.012)
-    chair.bezierCurveTo(-.62,.012,-.57,.79,-.83,.82)
-    chair.closePath()
-    const geo=new T.ExtrudeGeometry(chair,{depth:.646,curveSegments:34,bevelSegments:5,bevelSize:.018,bevelThickness:.02})
-    for(const x of [-.48,.48]){
-      add(geo,cream,x+.31+centreAt(b,deck,deck*.32),.01,deck*.32).rotation.y=-Math.PI/2
-      room.shade(x+centreAt(b,deck,deck*.32),-.006,deck*.32,1.19,1.91,.61)
-    }
-  }
-  // Fine adjustable black café seats beside the edge of the deck.
-  if(deck>2.65)for(const z of [.46,1.09]){
-    const x=centreAt(b,deck,z+.23)+spanAt(b,deck,z+.23)/2-.44
-    add(new T.CylinderGeometry(.218,.208,.026,56),dark,x,.453,z)
-    for(const a of [-1,1])for(const c of [-1,1])rod([x+a*.165,.009,z+c*.171],[x+a*.139,.45,z+c*.141],.013,dark)
-    room.line([[x-.14,.47,z-.167],[x-.139,.656,z-.205],[x+.149,.762,z-.198],[x+.228,.802,z],[x+.149,.762,z+.198],[x-.139,.656,z+.205],[x-.14,.47,z+.167]],.019,dark)
-  }
+  deckChairs({add,room,dark,cream,wood},b,deck)
   for(const side of [-1,1])for(const z of [-.49,-l+.52]){
     box(side*q*.32,2.875,z,.123,.019,.123,dark)
     add(new T.CylinderGeometry(.033,.033,.018,18),new T.MeshBasicMaterial({color:s.time==='Dusk'?0xffde9d:0x82827e}),side*q*.32,2.86,z)
@@ -395,23 +396,13 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   // The fire burns whenever garden lighting is on; unlit logs otherwise.
   const burning=s.outdoor!=='Off'
   if(!burning)for(let i=-1;i<=1;i++)rod([fireX-.35,.66,fireZ+i*.125],[fireX+.36,.67,fireZ+i*.125],.071,dark)
-  for(const side of [-1,1]){
-    const x=fireX+side*1.43
-    room.shade(x,.301,fireZ,1.03,2.41,.92)
-    for(const end of [-1,1]){
-      room.pad(x,.811,fireZ+.414*end,.418,.124,.81,oat)
-      room.shade(x,.301,fireZ+.56*end,.74,.38,.88)
-    }
-    room.pad(x+.225*side,1.019,fireZ,.102,.429,1.65,room.olive)
-    for(const end of [-1,1])rod([x+.236*side,.689,fireZ+.72*end],[x+.271*side,1.152,fireZ+.72*end],.022,iron)
-    for(let i=-2;i<=2;i++)box(fireX+side*1.43+i*.081,.724,fireZ,.076,.065,1.6,wood)
-    for(const z of [-.56,.56])box(fireX+side*1.43,.504,fireZ+z,.38,.41,.078,dark)
-  }
+  fireBenches({add,room,dark,wood,oat},fireX,fireZ)
   let fire
   if(burning)fire=hearth({add,root},fireX,fireZ,{day:!night})
   if(lit){
     for(const z of [-.51,-3.23])root.add(new T.PointLight(0xffb766,1.68,3.82,1.72).translateX(fireX+.36).translateY(.62).translateZ(z))
   }
+  const setback=gardenEdge(s,b,fireX,fireZ)
   const clear=([x,,z])=>!(Math.abs(x-fireX)<1.16&&z<1.52&&z>-4.69)&&!(Math.abs(x-fireX)<2.4&&Math.abs(z-fireZ)<2.42)
   const belt=[],ferns=[]
   const flax=plant('Harakeke',44,6,5)
@@ -425,7 +416,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
       tuft.position.set(sign*(b/2+1.45+.34*Math.cos(j*4.5)),-.76,z)
       tuft.rotation.y=j*1.74
       tuft.scale.setScalar(.88+.31*Math.cos(j*1.25))
-      if(clear(tuft.position.toArray()))root.add(tuft)
+      if(clear(tuft.position.toArray()))root.add(setback.tuft(tuft,1.61))
       if(j%3===0)ferns.push([x+sign*.16,-.75,z,.55+.32*wave,1.21+.41*wave])
       if((sign>0||z<-9)&&j%2===0)belt.push([x+sign*3.2,-.79,z,2.97,4.3+1.76*Math.cos(j)])
       if(j%2===1&&(sign>0||z<4))belt.push([x+sign*4.4,-.79,z,1.82,1.61])
@@ -435,7 +426,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
       tuft.position.set(sign*(b*.5+.64+.18*Math.sin(j*4)),-.77,deck+.5-j*.64)
       tuft.scale.setScalar(.95+.41*Math.cos(j*5.31))
       tuft.rotation.y=j
-      if(clear(tuft.position.toArray()))root.add(tuft)
+      if(clear(tuft.position.toArray()))root.add(setback.tuft(tuft,.71))
     }
     ferns.push([sign*(b/2+1.9),-.76,deck*.37,sign<0?4.89:3.72,2.62],[sign*(b/2+1.37),-.78,sign<0?-d-1.41:-5.2,4.96,3.05])
   }
@@ -448,7 +439,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     sprig.position.set(i*.64,-.79,deck+.55+.31*Math.sin(i))
     sprig.rotation.y=i*2.4
     sprig.scale.setScalar(.44+.24*Math.cos(i*1.5))
-    if(clear(sprig.position.toArray()))root.add(sprig)
+    if(clear(sprig.position.toArray()))root.add(setback.tuft(sprig,1.61))
   }
   for(let i=-5;i<=5;i++){
     const x=i*.84+.26*Math.cos(i*2.6)
@@ -492,8 +483,8 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
       [fireX-3.4,-7.66,5.46],[fireX-4.64,-1.34,4.24],
       [fireX+.55,fireZ-3.52,3.27],[5.34,deck+5.1,3.24],
       [-8.72,deck+4.32,3.44],[4.12,-d-2,7.7]
-    ])
-    kawakawa(add,understory.filter(clear))
+    ].map(setback.cabbage))
+    kawakawa(add,understory.filter(clear).map(setback.shrub))
     // Layer the banks along the taper while keeping the approach clear.
     for(const side of [-1,1])for(let i=1;i<9;i++){
       const z=deck*i/9
@@ -517,12 +508,12 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
       // Low scrub under the canopy as seen from the mezzanine.
       belt.push([x,-.78,deck+17.5+Math.sin(i*6),1.46,1.48+.45*Math.cos(i*3.83)])
     }
-    woodland(add,belt.filter(clear),208,{framework:barkFramework})
+    woodland(add,belt.filter(clear).map(setback.tree),208,{framework:barkFramework})
     for(const side of [-1,1]){
       ferns.push([fireX+side*2.55,-.77,fireZ-.66,4.2+side*.72,2.13])
       ferns.push([fireX+side*1.54,-.77,-2.31+side*.72,3.17+side*.47,1.74])
     }
-    treeFerns(add,ferns.filter(clear))
+    treeFerns(add,ferns.filter(clear).map(setback.fern))
   })
   const fly=flight(root)
   // A generous solid around the shell, deck canopy and ridge overhang. Outside

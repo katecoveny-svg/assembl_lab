@@ -141,7 +141,17 @@
       .caption-title { font-family: var(--mono); font-size: 10.5px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--chalk); }
       .caption-hint { margin-top: 3px; font-family: var(--mono); font-size: 9.5px; letter-spacing: .03em; color: rgba(232, 207, 213, .86); }
       .stage-credit { position: absolute; z-index: 5; left: var(--gut); top: calc(max(14px, env(safe-area-inset-top)) + 122px); margin: 0; padding: 3px 9px; border-radius: 999px; background: rgba(36, 11, 33, .34); color: rgba(245, 241, 242, .94); font-family: var(--mono); font-size: 9px; letter-spacing: .08em; text-transform: uppercase; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); pointer-events: none; }
-      body.webgl-still .stage-credit { display: none; }
+      body.webgl-still :is(.stage-credit,.plate-caption,.action-bar,.notes-panel .panel-section:not(:first-child)) { display:none }
+      body.webgl-still:not(.embed-hero) .atlas-fallback { inset:70px 350px 12px 0; padding:12px; overflow:auto }
+      body.webgl-still .fallback-plate { margin:auto }
+      .fallback-plate svg[hidden] { display:none }
+      .fallback-plate img { width:100%; height:clamp(92px,24svh,240px); object-fit:contain }
+      @media(max-width:900px) {
+        body.webgl-still:not(.embed-hero) .atlas-fallback { inset:calc(max(10px,env(safe-area-inset-top)) + 96px) 0 0 }
+        body.webgl-still .notes-panel { margin-top:0 }
+        body.webgl-still .fallback-plate { padding:14px; gap:8px }
+        body.webgl-still .fallback-plate svg { height:105px }
+      }
 
       /* the action bar, at the foot of the picture */
       .action-bar {
@@ -1026,12 +1036,52 @@ if(sf)sf.style.display="none";
 if(fallbackEl)fallbackEl.hidden=!1;
 if(Rb)Rb.textContent="STILL FALLBACK";
 document.body.classList.add("webgl-still");
+// Keep the existing species data and share selection available without a GPU.
+// The Kōtare icon belongs only to its own plate.
+if (!isEmbedHero && fallbackEl) {
+  const tabs = [...document.querySelectorAll(".sp-tab")];
+  const plate = fallbackEl.querySelector(".fallback-plate");
+  const icon = plate.querySelector("svg");
+  const field = selector => document.querySelector(selector);
+  const copy = field(".fallback-copy");
+  function selectNotes(id) {
+    const meta = Qs[id];
+    if (!meta) return;
+    y = id;
+    const selected = tabs.find(tab => tab.dataset.specimen === id);
+    for (const tab of tabs) {
+      tab.classList.toggle("active", tab === selected);
+      tab.setAttribute("aria-selected", String(tab === selected));
+    }
+    selected?.scrollIntoView({block:"nearest",inline:"center"});
+    field("#sp-eyebrow").textContent = "SPECIMEN PLATE · " + meta.index;
+    field("#sp-name").textContent = meta.name;
+    field("#sp-sci").textContent = meta.scientific + " · " + meta.english;
+    field("#sp-desc").textContent = meta.desc;
+    field(".fallback-eyebrow").textContent = "Taonga Atlas · " + meta.index;
+    field(".fallback-title").textContent = meta.name + " · " + meta.scientific;
+    icon.toggleAttribute("hidden", id !== "kotare");
+    plate.querySelector("img")?.remove();
+    copy.textContent = "3D unavailable. Choose a species to read its notes.";
+    if (["tui", "kereru", "piwakawaka"].includes(id)) {
+      const still = new Image();
+      still.alt = meta.name + " from the Manu field guide";
+      still.src = "/manu/stills/" + id + "-640.webp";
+      still.addEventListener("error", () => still.remove(), {once:true});
+      icon.after(still);
+    }
+  }
+  field(".notes-panel").setAttribute("aria-live", "polite");
+  for (const tab of tabs) tab.addEventListener("click", () => selectNotes(tab.dataset.specimen));
+  selectNotes(y);
+}
 if(isEmbedHero){window.__assemblHeroReady=!0;try{window.parent.postMessage({type:"assembl-hero-ready"},"*");}catch(_){}}
 }
 function getShareUrl(){
 const u=new URL(window.location.href);
 if(u.protocol==="http:"||u.protocol==="https:"){
 u.searchParams.delete("embed");
+u.searchParams.delete("species");
 if(y&&y!=="kotare")u.searchParams.set("specimen",y);
 else u.searchParams.delete("specimen");
 return u.toString();
@@ -1061,7 +1111,7 @@ const ta=document.createElement("textarea");ta.value=url;ta.setAttribute("readon
 });
 }
 const m=params.get("specimen")||params.get("species");
-let y=m&&Qs[m]?m:"kotare";
+let y=m&&Object.hasOwn(Qs,m)?m:"kotare";
 let a;
 try{
 a=new IN({canvas:sf,antialias:!0,alpha:!0,forceWebGL:!0});

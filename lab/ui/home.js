@@ -102,47 +102,6 @@
     lights.hidden = true;
     sync();
   }
-  const opening = boat.querySelector('video');
-  let wanted = false;
-  opening?.addEventListener('playing', () => opening.classList.add('visible'));
-  opening?.addEventListener('error', () => opening.classList.remove('visible'));
-  function playOpening(active) {
-    if (!opening || wanted === active) return;
-    wanted = active;
-    if (!active) {
-      opening.pause();
-      return;
-    }
-    if (!opening.hasAttribute('src')) opening.src = opening.dataset.src;
-    opening.muted = true;
-    opening.play()?.catch(() => opening.dispatchEvent(new Event('previewblocked')));
-  }
-  // The boat is already sailing. Protect a short first gesture before
-  // building a WebGL scene that would outlive a quick click. Do not hold the
-  // viewer, and every yacht camera is an ordinary link throughout startup.
-  function openingFrames() {
-    // Even a denied clip must leave time to follow an ordinary link.
-    if (!opening?.requestVideoFrameCallback || opening.error) return new Promise(resolve => setTimeout(resolve, 420));
-    return new Promise(resolve => {
-      const earliest = performance.now() + 420;
-      const timer = setTimeout(finish, 880);
-      let frames = 0, id;
-      function finish() {
-        clearTimeout(timer);
-        opening.cancelVideoFrameCallback?.(id);
-        for (const type of ['previewblocked','error','pause']) opening.removeEventListener(type,finish);
-        const remaining = earliest - performance.now();
-        if (remaining > 0) setTimeout(resolve, remaining);
-        else resolve();
-      }
-      function frame() {
-        if (++frames >= 15) finish();
-        else id = opening.requestVideoFrameCallback(frame);
-      }
-      for (const type of ['previewblocked','error','pause']) opening.addEventListener(type,finish);
-      id = opening.requestVideoFrameCallback(frame);
-    });
-  }
   function onDeck() {
     const r = boat.getBoundingClientRect();
     const visible = Math.min(innerHeight, r.bottom) - Math.max(0, r.top);
@@ -158,7 +117,8 @@
         import('/architecture/yacht/src/scene.mjs?v=6'),
         import('/architecture/yacht/src/model.mjs'),
         import('/architecture/yacht/src/framing.mjs?v=hero6'),
-        openingFrames()
+        // Let the ordinary camera links and first paint lead the module setup.
+        new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
       ]);
       if (!onDeck()) return;
       canvas = document.createElement('canvas');
@@ -193,11 +153,14 @@
       };
       function draw(s, kit) {
         const model = s.interior ? onboard(s,kit) : hull(s,kit);
-        const shadow=software?512:compact?1024:1536;
+        const shadow=compact||software?1024:1536;
         kit.sun.shadow.mapSize.set(shadow,shadow);
-        if(software)kit.renderer.setPixelRatio(Math.min(.9,780/Math.max(1,canvas.clientWidth)));
+        // Keep the live canvas as sharp as the opening across typical DPR2
+        // windows. Bound total work on ultra-wide or very high-density displays.
+        const area=Math.max(1,canvas.clientWidth*canvas.clientHeight);
+        kit.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2,Math.sqrt(5100000/area)));
         // A reflection target larger than the canvas cannot add detail.
-        const reflection=software?224:compact?384:768;
+        const reflection=software?512:compact?768:1024;
         kit.root.traverse(o=>{
           if(o.isReflector)o.getRenderTarget().setSize(reflection,reflection);
         });
@@ -340,12 +303,10 @@
     const stop = !visible || failedBoat;
     if (preview.paused !== stop) last = null;
     preview.paused = stop;
-    // Put the small moving cover ahead of the 3D module graph.
     const rendered = canvas?.classList.contains('ready');
-    playOpening(visible && (!rendered || starting || failedBoat));
     if (!stop && !starting && !canvas && onDeck()) startBoat();
     offerFlight(move && flying && area(other) >= Math.min(innerHeight * .38, other.height * .57));
-    motion.hidden = quiet;
+    motion.hidden = quiet || (failedBoat && failedAir);
     const label = paused ? 'Play motion' : 'Pause motion';
     if (motion.textContent !== label) motion.textContent = label;
     motion.toggleAttribute('data-paused', paused);
@@ -370,7 +331,6 @@
   },{passive:true});
   addEventListener('resize',schedule);
   addEventListener('pageshow',sync);
-  addEventListener('pagehide',() => playOpening(false));
   // Allow the browser to land on an initial fragment before fetching a scene.
   sync();
 })();

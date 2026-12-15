@@ -227,10 +227,21 @@ body.embed.ready .poster { opacity: 0; pointer-events: none; }
 /* Dec 2026 (follow-up): phones stack credit, Google attribution and footer in one flow box so they cannot overlap; --stack-h (set from app.js) lifts the controls above it. Desktop keeps its fixed corners (display: contents). */
 :root { --stack-h: 36px; }
 .bstack { display: contents; }
+/* The shortcut row used to set the minimum width of the entire header.
+   Keep the mode switch, search and every shortcut inside a narrow screen. */
+@media (max-width: 374px) {
+  .top { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .top :is(.quick,.search,.modes) { min-width:0; }
+  .quick :is(button,a) { padding-inline:7px; }
+  .quick svg { display:none; }
+  .modes button { padding-inline:8px; }
+}
 @media (max-width: 899px) {
   .bstack { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; position: fixed; z-index: 6; left: 10px; right: 10px; bottom: calc(8px + var(--safe-b)); pointer-events: none; }
   .bstack > .credit, .bstack > .g-attr, .bstack > .truth { position: static; inset: auto; margin: 0; max-width: 100%; box-sizing: border-box; }
-  .bstack > .truth { align-self: stretch; }
+  .bstack > .truth { align-self: stretch; pointer-events: auto; }
+  .data-sources summary { display:list-item; padding-block:8px; }
+  #source-detail { overscroll-behavior:contain; }
   .bstack > .g-attr { padding: 6px 10px; }
   .bstack > .g-attr[hidden], .bstack > .credit[hidden] { display: none; }
   .panel { bottom: calc(var(--stack-h) + 10px + var(--safe-b)); }

@@ -44,9 +44,21 @@ export function priceTools({show,get,change,swatch,close,budget,choosePart,sampl
     if(current(book))render()
     else check()
   }
+  // These outbound links use fixed public pack identifiers only. A failed
+  // lookup never sets a price or exposes a decision token or referrer.
+  function manualPacks(){
+    const s=get(),choices=new Set([selected(s,0,0),selected(s,0,1)])
+    return '<p>Check the reference packs at Resene. Confirm the size and colour on the product page.</p>'+
+      [...choices].map(j=>{
+        const {finish,colour,packs}=references[j]
+        return '<strong>'+finish+' · '+colour+' reference</strong><div class="actions">'+
+          packs.map(v=>'<a class="button outline" target="_blank" rel="noopener noreferrer" href="'+
+            v.url.replaceAll('&','&amp;')+'" aria-label="Resene '+colour+' '+v.size+'">'+v.size+' ↗</a>').join('')+'</div>'
+      }).join('')
+  }
   function unavailable(reason){
     $('packView').innerHTML='<p role="status"><strong>'+reason+'</strong> No pack price applied. You can keep painting with the schedule rates.</p>'+
-      '<div class="actions"><button id="retryPack" class="ink">Check again</button><button id="backRoom">Back to room</button></div>'
+      '<div class="actions"><button id="retryPack" class="ink">Check again</button><button id="backRoom">Back to room</button></div>'+manualPacks()
     $('retryPack').onclick=check
     $('backRoom').onclick=close
   }
