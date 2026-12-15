@@ -70,6 +70,7 @@ function start(){
    clearTimeout(timeout)
    loaded=mounted=ready=false
    wrap.classList.remove('is-ready')
+   wrap.removeAttribute('aria-busy')
    frame.removeAttribute('src')
    controls()
    last=''
@@ -152,6 +153,12 @@ function start(){
      if(!mounted&&!failed&&!timer&&(forced||motion)&&!returning){
        timer=requestAnimationFrame(()=>{timer=0;load()})
      }
+   }else if(p>=.068&&mounted&&!ready){
+     // The room is out of sight. Abort a cold start before the heavy
+     // geometry task can block the caves. Keep the grace period only
+     // for an already drawn room a visitor may scroll right back to.
+     clearTimeout(off);off=0
+     release()
    }else if(p>.075&&mounted&&!off){
      off=setTimeout(()=>{off=0;if(depth>.075)release()},750)
    }
