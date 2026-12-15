@@ -409,9 +409,9 @@ export function garden(canvas) {
     const late=s.light==='Late sun'||dusk
     const ambient=scene.children.find(o=>o.isHemisphereLight)
     // Keep shadow-side foliage cool while warm light rakes the timber.
-    ambient.intensity=dusk?.46:late?.92:1.10
-    ambient.color.setHex(dusk?0x95b9ee:late?0xd2e3ff:0xd9f1ff)
-    ambient.groundColor.setHex(dusk?0x947e79:late?0xe4c8a6:0xcbd2bd)
+    ambient.intensity=dusk?.64:late?.92:1.10
+    ambient.color.setHex(dusk?0xa4c6f2:late?0xd2e3ff:0xd9f1ff)
+    ambient.groundColor.setHex(dusk?0xb89983:late?0xe4c8a6:0xcbd2bd)
     scene.fog.color.setHex(dusk?0x677695:late?0xe7cbb4:0xcbe1ee)
     scene.fog.density=dusk?.016:late?.014:.012
     sun.shadow.radius=dusk?2.65:late?2.15:1.65
@@ -435,7 +435,7 @@ export function garden(canvas) {
     sun.position.set(late?-7:6,late?4.8+season:10,late?6.4:1.4+season*3)
     sun.color.setHex(dusk?0xffbf9b:late?0xffd6a6:0xfff6eb)
     sun.intensity=dusk?.31:late?3.86:3.22
-    environment=dusk?.07:late?.29:.38
+    environment=dusk?.11:late?.29:.38
     water.material.uniforms.sunward.value.copy(sun.position).normalize()
     for(const g of [group,...Object.values(sections)])batchTrim(g)
     recoated(s)
@@ -528,7 +528,12 @@ export function garden(canvas) {
         water.userData.invalidate();pane.userData.invalidate()
         reflected=t;passes=0
       }
-      bounce.intensity=close?(design.light==='Dusk'?.86:1.92):current==='Pavilion'?(design.light==='Dusk'?.21:1.14):0
+      // Reuse the existing fill for a soft, stationary lift from the lit pool.
+      // Keep the rest of the dusk scene dark and the plants legible against the lawn.
+      const poolBounce=design.light==='Dusk'&&!close&&(current==='Planting'||current==='Garden')
+      bounce.color.setHex(poolBounce?0xa9e0e5:0xfff2de)
+      bounce.intensity=poolBounce?.43:close?(design.light==='Dusk'?.86:1.92):current==='Pavilion'?(design.light==='Dusk'?.21:1.14):0
+      if(poolBounce)bounce.position.set(0,.56,-1)
       scene.environmentIntensity=close?Math.max(.32,environment*2.08):environment
       if(close||current==='Pavilion'){
         bounce.position.copy(camera.position).sub(controls.target).normalize()
