@@ -11,7 +11,26 @@ const {
   smoothstep, exp, pow, length, normalize, dot, abs, mx_noise_float, mx_noise_vec3, time, fract, texture
 } = THREE.TSL;
 
-export function buildCave({ low = false, tex = null } = {}) {
+// Existing callers get the synchronous builder. A caller providing a
+// scheduler can instead interleave input between courses of the same mesh.
+export function buildCave(options = {}) {
+  const work = caveParts(options);
+  if (!options.pause) return work.next().value;
+  return (async () => {
+    let step = work.next();
+    while (!step.done) {
+      await options.pause();
+      step = work.next();
+    }
+    return step.value;
+  })();
+}
+
+function* caveParts({ low = false, tex = null, pause, grain }) {
+  // Yield without consuming any random samples between rock courses
+  // and clusters. The same seed still gives the same set of threads.
+  let since=performance.now();
+  const due=()=>pause && performance.now()-since>10;
   // ---------- noise (CPU), from main.js ----------
   function h3(x, y, z) { let n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - Math.floor(n); }
   function vnoise(x, y, z) {
@@ -55,9 +74,10 @@ export function buildCave({ low = false, tex = null } = {}) {
   // ---------- cave mesh and stalactites, from main.js ----------
   const NS = low ? 220 : 400, NT = low ? 56 : 96;
   const TH0 = -0.35, TH1 = Math.PI + 0.35;
-  function buildCaveGeo() {
+  function* buildCaveGeo() {
     const pos = new Float32Array((NS + 1) * (NT + 1) * 3), cen = new Float32Array((NS + 1) * (NT + 1) * 4);
     for (let i = 0; i <= NS; i++) {
+      if ((i & 7)===0 && due()) { yield; since=performance.now(); }
       const s = i / NS, F = frame(s), g = grotto(s);
       for (let j = 0; j <= NT; j++) {
         const th = TH0 + (TH1 - TH0) * j / NT, p = surface(s, th, F), k = i * (NT + 1) + j;
@@ -73,10 +93,11 @@ export function buildCave({ low = false, tex = null } = {}) {
     geo.setIndex(idx); geo.computeVertexNormals();
     return geo;
   }
-  function buildStalactites() {
+  function* buildStalactites() {
     const parts = [];
     const N = low ? 160 : 380;
     for (let n = 0; n < N; n++) {
+      if ((n & 7)===0 && due()) { yield; since=performance.now(); }
       const s = 0.03 + rnd() * 0.94, th = Math.PI / 2 + (rnd() - 0.5) * 2.2, F = frame(s);
       const p = surface(s, th, F);
       const big = rnd() < 0.12 * grotto(s);
@@ -107,11 +128,12 @@ export function buildCave({ low = false, tex = null } = {}) {
   }
 
   // ---------- glow-worms, threads and droplets, from main.js ----------
-  function buildGlow() {
+  function* buildGlow() {
     const N = low ? 10000 : 22000;
     const P = [], A = [], TH = [], TA = [], BP = [], BA = [];
     let placed = 0, guard = 0, crack = null;
     while (placed < N && guard++ < N * 20) {
+      if ((guard & 63)===0 && due()) { yield; since=performance.now(); }
       if (!crack || crack.left <= 0) {
         let s0; do { s0 = 0.04 + rnd() * 0.95; } while (rnd() > 0.44 + grotto(s0) + 0.32 * smooth(0.14, 0.42, s0) + 0.3 * smooth(0.68, 0.9, s0));
         crack = { s: s0, th: Math.PI / 2 + (rnd() - 0.5) * 2.7, a: rnd() * 6.2832, left: 3 + Math.floor(rnd() * 8) };
@@ -154,6 +176,7 @@ export function buildCave({ low = false, tex = null } = {}) {
     // follow the damp seams, every larva with its curtain of snares
     const NC = low ? 4200 : 8000;
     for (let pc = 0, made = 0; made < NC && pc < 400; pc++) {
+      if ((pc & 15)===0 && due()) { yield; since=performance.now(); }
       const s0 = 0.10 + rnd() * 0.52, th0 = Math.PI / 2 + (rnd() - 0.5) * 1.55, ang = rnd() * 6.2832, k = 18 + Math.floor(rnd() * 55);
       for (let m = 0; m < k && made < NC; m++) {
         const along = (rnd() - 0.5) * 1.6, across = (rnd() - 0.5) * 0.35 * (0.4 + rnd());
@@ -177,6 +200,7 @@ export function buildCave({ low = false, tex = null } = {}) {
     // eye looks up into it from the punt and it must read as a sky of lights (s 0.28 to 0.58 is the whole in-cave ride)
     const NR = low ? 6000 : 14000, NO = low ? 14000 : 42000, NH = low ? 12000 : 48000;
     for (let made = 0, g3 = 0; made < NR + NO + NH && g3 < (NR + NO + NH) * 30; g3++) {
+      if ((g3 & 127)===0 && due()) { yield; since=performance.now(); }
       const open = made >= NR, hero = made >= NR + NO;
       // the hero frame (the title over the grotto, p 0 to 0.03) looks up at the roof between s 0.45 and 0.56
       const s = hero ? 0.45 + rnd() * 0.11 : open ? 0.28 + rnd() * 0.30 : 0.06 + rnd() * 0.62, th = Math.PI / 2 + (rnd() - 0.5) * (open ? 2.2 : 2.5);
@@ -189,6 +213,7 @@ export function buildCave({ low = false, tex = null } = {}) {
     }
     const NS1 = Math.floor(N * 0.25);
     for (let n = 0, g2 = 0; n < NS1 && g2 < NS1 * 20; g2++) {
+      if ((g2 & 63)===0 && due()) { yield; since=performance.now(); }
       const s = 0.05 + rnd() * 0.94; if (rnd() > 0.42 + grotto(s)) continue;
       const th = Math.PI / 2 + (rnd() - 0.5) * 2.9, F = frame(s), p = surface(s, th, F);
       if (p.y < 1.0) continue;
@@ -208,12 +233,17 @@ export function buildCave({ low = false, tex = null } = {}) {
   };
 
   // ---------- rock (main.js rockMat, in TSL) ----------
+  // The water copy uses the same limestone shader. Only the reflected
+  // eye height, attenuation and daylight at the opening differ.
+  const noise3 = grain?.vector || mx_noise_vec3;
+  const noise1 = grain?.scalar || mx_noise_float;
   const rockColor = (mirror) => Fn(() => {
+    const pass=uniform(new THREE.Vector3(mirror ? -1 : 1, mirror ? .36 : 1, mirror ? .82 : 0));
     // the mirror copy shows each point as seen from the camera's reflection in the water
-    const P = positionLocal, cen = attribute('aCen', 'vec4'), cam = mirror ? U.cam.mul(vec3(1, -1, 1)) : U.cam;
+    const P = positionLocal, cen = attribute('aCen', 'vec4'), cam = U.cam.mul(vec3(1, pass.x, 1));
     let n = normalize(normalLocal);
     // limestone is knobbly at every scale: broad lumps and pockets, then grain (the smooth look was a single fine octave)
-    n = normalize(n.sub(mx_noise_vec3(P.mul(0.85)).mul(0.32)).sub(mx_noise_vec3(P.mul(3.1)).mul(0.09)).sub(mx_noise_vec3(P.mul(9.0)).mul(0.04)));
+    n = normalize(n.sub(noise3(P.mul(0.85)).mul(0.32)).sub(noise3(P.mul(3.1)).mul(0.09)).sub(noise3(P.mul(9.0)).mul(0.04)));
     const lumA = attribute('aLum', 'float');
     // CC0 limestone (ambientCG Rock023), triplanar: its colour breaks up the strata and its normal map gives the rock grain
     let texCol = vec3(1.0);
@@ -226,15 +256,15 @@ export function buildCave({ low = false, tex = null } = {}) {
       n = normalize(n.add(vec3(0.0, tX.y, tX.x).mul(w.x).add(vec3(tY.x, 0.0, tY.y).mul(w.y)).add(vec3(tZ.x, tZ.y, 0.0).mul(w.z)).mul(0.9)));
     }
     const f01 = (v) => v.mul(0.5).add(0.5);
-    const strata = mix(float(0.5), sin(P.y.mul(5.0).add(f01(mx_noise_float(P.mul(0.45))).mul(11.0))).mul(0.5).add(0.5), 0.16);
-    const streak = f01(mx_noise_float(vec3(P.x.mul(4.0), P.y.mul(0.35), P.z.mul(4.0))));
+    const strata = mix(float(0.5), sin(P.y.mul(5.0).add(f01(noise1(P.mul(0.45))).mul(11.0))).mul(0.5).add(0.5), 0.16);
+    const streak = f01(noise1(vec3(P.x.mul(4.0), P.y.mul(0.35), P.z.mul(4.0))));
     let lime = mix(vec3(0.50, 0.47, 0.42), vec3(0.66, 0.62, 0.55), strata);
     lime = mix(lime, vec3(0.78, 0.70, 0.58), smoothstep(0.55, 0.75, streak).mul(0.6));
-    lime = lime.mul(f01(mx_noise_float(P.mul(1.7))).mul(0.5).add(0.65));
+    lime = lime.mul(f01(noise1(P.mul(1.7))).mul(0.5).add(0.65));
     lime = lime.mul(texCol.mul(1.6).add(0.12));
     const wl = smoothstep(1.15, 0.0, P.y);
     lime = mix(lime, vec3(0.20, 0.22, 0.19), wl.mul(0.58));
-    const mossy = smoothstep(18.0, 2.5, length(P.sub(U.entr))).mul(smoothstep(0.32, 0.62, f01(mx_noise_float(P.mul(2.3)))));
+    const mossy = smoothstep(18.0, 2.5, length(P.sub(U.entr))).mul(smoothstep(0.32, 0.62, f01(noise1(P.mul(2.3)))));
     lime = mix(lime, vec3(0.14, 0.21, 0.11), mossy.mul(0.68));
     const wet = clamp(smoothstep(0.45, 0.7, streak).mul(0.9).add(0.35).add(wl.mul(1.2)), 0.0, 1.0);
     const V = normalize(cam.sub(P));
@@ -264,13 +294,13 @@ export function buildCave({ low = false, tex = null } = {}) {
     const d = length(cam.sub(P));
     const fog = float(1.0).sub(exp(d.mul(-0.065)));
     col = mix(col, U.day.mul(ent).mul(0.003), fog);
-    const mouthFade = mirror ? float(1.0).sub(smoothstep(3.5, 8.2, P.z).mul(0.82)) : float(1.0);
-    return min(col.mul(U.gain).mul(mirror ? 0.36 : 1.0).mul(mouthFade), vec3(20.0));
+    const mouthFade = float(1.0).sub(smoothstep(3.5, 8.2, P.z).mul(pass.z));
+    return min(col.mul(U.gain).mul(pass.y).mul(mouthFade), vec3(20.0));
   })();
   const rockMat = (mirror) => { const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false }); m.colorNode = rockColor(mirror); return m; };
 
   // ---------- glow-worms as instanced sprites (main.js glowMat, in TSL); sizes in device pixels ----------
-  const G = buildGlow();
+  const G = yield* buildGlow();
   const glowPos = new THREE.InstancedBufferAttribute(new Float32Array(G.P), 3);
   const glowA = new THREE.InstancedBufferAttribute(new Float32Array(G.A), 4);
   const glowSprites = (mirror) => {
@@ -433,7 +463,7 @@ export function buildCave({ low = false, tex = null } = {}) {
   // Deep in the cave the only light is the glow-worms themselves, hanging a few centimetres off the rock. Each rock vertex
   // sums the larvae within about 1.6 m (gaussian falloff, brightness-weighted), so rock shows only as a faint blue sheen
   // around the colonies and is black everywhere else, instead of being lit evenly from the tunnel's centreline.
-  function colonyLight(geo) {
+  function* colonyLight(geo) {
     const CELL = 1.6, grid = new Map(), key = (x, y, z) => ((x + 512) * 1024 + (y + 512)) * 1024 + (z + 512);
     // every third larva, weighted three times: the light is the same to the eye and the build three times quicker
     for (let i = 0; i < G.placed; i += 3) {
@@ -443,6 +473,7 @@ export function buildCave({ low = false, tex = null } = {}) {
     }
     const pa = geo.attributes.position, lum = new Float32Array(pa.count);
     for (let v = 0; v < pa.count; v++) {
+      if ((v & 511)===0 && due()) { yield; since=performance.now(); }
       const x = pa.getX(v), y = pa.getY(v), z = pa.getZ(v);
       const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL), cz = Math.floor(z / CELL);
       let L = 0;
@@ -460,8 +491,8 @@ export function buildCave({ low = false, tex = null } = {}) {
 
   // ---------- assemble ----------
   const group = new THREE.Group(); group.name = 'cave';
-  const caveGeo = buildCaveGeo(), stalGeo = buildStalactites();
-  colonyLight(caveGeo); colonyLight(stalGeo);
+  const caveGeo = yield* buildCaveGeo(), stalGeo = yield* buildStalactites();
+  yield* colonyLight(caveGeo); yield* colonyLight(stalGeo);
   const real = new THREE.Group(), mirror = new THREE.Group(); mirror.scale.y = -1; real.name = 'cave-real'; mirror.name = 'cave-mirror';
   const rockR = new THREE.Mesh(caveGeo, rockMat(false)), stalR = new THREE.Mesh(stalGeo, rockMat(false)); rockR.name = 'rock'; stalR.name = 'stalactites';
   real.add(rockR, stalR, hazeSprites(false), glowSprites(false), threads, beads);

@@ -91,17 +91,20 @@ export function linenMap(fallback,invalidate){
       const canvas=document.createElement('canvas')
       canvas.width=width
       canvas.height=height
-      const ctx=canvas.getContext('2d')
+      // Read this small swatch on the CPU. Requesting a compositor
+      // readback can drain every queued 3D command during a walkthrough.
+      const ctx=canvas.getContext('2d',{willReadFrequently:true})
       const w=image.width/2,h=image.height/2
       ctx.drawImage(image,6,h+6,w-12,h-12,0,0,width,height)
       const swatch=ctx.getImageData(0,0,width,height).data
       let average=0
       for(let i=1;i<swatch.length;i+=4)average+=swatch[i]/(width*height)
+      const pixels=cloth.image.data
       for(let j=0;j<height;j++)for(let i=0;i<width;i++){
         const k=4*(j*width+i)
         const blend=Math.min(1,Math.min(i,j,width-i-1,height-j-1)/16)
         const lum=data[k]+blend*(swatch[k+1]-average)*1.35
-        cloth.image.data.fill(Math.max(40,Math.min(255,lum)),k,k+3)
+        pixels[k]=pixels[k+1]=pixels[k+2]=Math.max(40,Math.min(255,lum))
       }
       cloth.needsUpdate=true
       for(const draw of waiting)draw()

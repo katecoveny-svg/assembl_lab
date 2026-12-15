@@ -440,7 +440,9 @@ html:not(.js) #buyer {
 .clean :is(.panels,.topbar,.small,.progress,.vignette,.scrim,.skip,.foot,.stills-why,#architecture-opening) { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .nav a::after, .btn::after, .tool::after, .step svg, .paths i { transition: transform .26s var(--ease); }
-  .stills, .still, .vignette::after { transition: opacity .24s var(--ease); }
+  /* Crossfade above a ready canvas. On the return to a cover, the
+     canvas may already be hidden, so never fade in from an empty stage. */
+  .live .stills, .vignette::after { transition: opacity .24s var(--ease); }
   @media (hover: hover) {
     .btn:hover::after, .tool:hover::after { transform: scaleX(.68); }
     #prev:hover:not([aria-disabled=true]) svg { transform: translateX(-3px); }

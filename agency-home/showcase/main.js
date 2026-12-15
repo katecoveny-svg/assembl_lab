@@ -25,10 +25,12 @@ const mobileGeometry = QS.get('quality') === 'low' || (QS.get('quality') !== 'hi
 const track = $('track');
 let gradeLights = true;
 setTimeout(() => { gradeLights = false; }, 1300);
-let intro = null;
+let intro = null, introResting = false;
 if (!reduced && !CAPTURE && !returning && !QS.has('stills')) {
   try { intro = opening($('first-light'), () => {
     const p = clamp(scrollY / trackMax());
+    // Leave the static chapter in charge of slow software frame handoff.
+    if (introResting) return 1;
     // Only the room remains active at the start of the journey.
     return walk && !gradeLights && p < .014 ? 1 : p;
   }); }
@@ -226,7 +228,7 @@ const host = $('stills');
 let visibleStill = host.querySelector('img'), desired = '', previewing = true;
 // Use the full-resolution frame for the requested stop as soon as it
 // decodes. Waiting for the wheel to become idle strands the camera in the
-// cave throughout a long scroll. Keep just two other frames for reversal.
+// cave throughout a long scroll. Retain nearby frames for reversal.
 const openingImage = host.querySelector('picture img');
 const nearby = new Map();
 let direction = 1, lastDepth = 0, openingBar, motionTimer;
@@ -255,7 +257,16 @@ function decodeFrame(n, priority) {
     image.src = '/showcase/stills/' + key + '.webp?v=' + V;
   });
   nearby.set(key, {image,promise});
-  while (nearby.size > 3) nearby.delete(nearby.keys().next().value);
+  // On wide CPU sessions the inlet and garden can both be revisited
+  // while this camera completes. Only retain frames already requested.
+  const limit = introResting && !coarse && navigator.deviceMemory >= 4 ? 5 : 3;
+  while (nearby.size > limit) {
+    // A direct return from the cave should reuse the already decoded
+    // inlet and garden. Retain these within the existing five slots.
+    const victim = [...nearby.keys()].find(k => k !== key && k !== desired &&
+      (limit === 3 || (k !== stillName(2) && k !== stillName(3))));
+    nearby.delete(victim ?? nearby.keys().next().value);
+  }
   return promise;
 }
 function presentStill(n) {
@@ -320,10 +331,13 @@ function stillsMode(loadWorld) {
       load.addEventListener('click', () => {
         lite = false;
         button.hidden = true;
+        why.querySelector('span').textContent='';
         load.textContent = 'assembling';
         load.disabled = true;
         const dismiss = () => { why.remove(); openingBar = null; };
-        loadWorld(dismiss).finally(dismiss);
+        // Keep this acknowledgement until the first presented frame.
+        // Loading scene data can finish a long time before compilation.
+        loadWorld(dismiss).then(() => { if (window.__showcaseErr) dismiss(); });
       }, { once:true });
       why.appendChild(load);
     }
@@ -440,8 +454,8 @@ async function boot(onFirstFrame) {
   const THREE = await import('/pavilion/vendor/three.webgpu.min.js');
   shareInstancePrograms(THREE);
   const [{ createRig }, { buildCave }, { buildInlet, WL, ZC, bankHeight, bankRaw, channelW }, { makeBloom }, { createFlora }] = await Promise.all([
-    import(`./world/rig.js?v=${V}`), import(`./world/cave.js?v=${V}`), import(`./world/inlet.js?v=${V}`), import(`./world/garden-bloom.js?v=${V}`), import(`./world/flora-real.js?v=${V}`)]);
-  const GA = await import(`./world/garden-arrival.js?v=${V}`);
+    import(`./world/rig.js?v=${V}`), import('./world/cave.js?v=20261215r98'), import('./world/inlet.js?v=20261215r98'), import(`./world/garden-bloom.js?v=${V}`), import(`./world/flora-real.js?v=${V}`)]);
+  const GA = await import('./world/garden-arrival.js?v=20261215r98');
   const { createShadowPolicy } = await import(`./world/light.js?v=${V}`);   // [S1] the shadow map is redrawn on change, not every frame
   const shadowPolicy = createShadowPolicy();
   let mirrorSkip = null;   // Leave the distant harbour out of the inlet's reflection.
@@ -456,6 +470,7 @@ async function boot(onFirstFrame) {
   const LOW = mobileGeometry || (software && QS.get('quality')!=='high');
   // A software frame may take several presentation intervals. Retain
   // that image between draws and drop multisampling only on this path.
+  let bufferVersion = 0;
   const context=software ? canvas.getContext('webgl2', {
     alpha:false, antialias:false, preserveDrawingBuffer:true
   }) : undefined;
@@ -496,15 +511,29 @@ async function boot(onFirstFrame) {
   const loadShow = (name, srgb = true) => { const t = texLoader.load(`/showcase/tex/${name}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   const ROCK = { col: loadShow('limestone-col'), nrm: loadShow('limestone-nrm', false) };
   const MOSS = { col: loadShow('mossrock-col') };
-  const cave = buildCave({ low: LOW, tex: ROCK });
+  const pause = CAPTURE ? null : () => new Promise(fastYield);
+  // Keep the original procedural shaders on GPUs and in high quality.
+  // An optional CPU acceleration module must never be a hard dependency.
+  let grain;
+  if (software && LOW) {
+    try {
+      const { makeGrain } = await import('./world/grain.js?v=20261215r98');
+      grain = await makeGrain(THREE, pause);
+    } catch (err) {
+      console.warn('showcase: using procedural shaders', err);
+    }
+  }
+  const cave = await buildCave({ low: LOW, tex: ROCK, pause, grain });
   cave.group.rotation.y = Math.PI; cave.group.position.set(0, WL, ZC);
   scene.add(cave.group);
   // The eye rides inside the punt. Its unseen hull stays out of the warm-up.
-  const inlet = buildInlet({ rig, cave, low: LOW, loadTex, rock: ROCK, moss: MOSS });
+  if (pause) await pause();
+  const inlet = buildInlet({ rig, cave, grain, low: LOW, loadTex, rock: ROCK, moss: MOSS });
   scene.add(inlet.group);
   // ---- the garden arrival: the shore, beach and garden ground from the inlet to the house (always drawn: the house
   // world's garden planting stands on it in every later chapter)
-  const arrival = GA.buildArrivalGround({ rig, low: LOW, stone: inlet.stone, stoneBuilders: inlet.stoneBuilders, bankRaw });
+  if (pause) await pause();
+  const arrival = GA.buildArrivalGround({ rig, grain, low: LOW, stone: inlet.stone, stoneBuilders: inlet.stoneBuilders, bankRaw });
   scene.add(arrival.ground);
   const toWorld = (v) => new THREE.Vector3(-v.x, v.y + WL, ZC - v.z);
   // the daylight at the mouth, seen from deep in the cave: a soft halo over the opening and its reflection. The opening
@@ -775,7 +804,7 @@ async function boot(onFirstFrame) {
     H.planting.syncInstances();
     if (CAPTURE) window.__realTrees = flora;
     await yieldTo('garden arrival planting');
-    stats.arrival = GA.plantArrival({ group: H.gardenGroup, groundFn: H.groundHeight, rig, low: LOW, rock: ROCK, moss: MOSS });
+    stats.arrival = GA.plantArrival({ grain, group: H.gardenGroup, groundFn: H.groundHeight, rig, low: LOW, rock: ROCK, moss: MOSS });
     if (astra) stats.astraSandbox = astra.adoptSandbox(H.gardenGroup, { nikau: ['nikau', 1.22], 'ti-kouka': ['ti', 1.4], harakeke: ['harakeke', 1.1], toetoe: ['toetoe', .91], carex: ['sedge', 1.0], oioi: ['sedge', 1.1], 'red-tussock': ['sedge', 1.15], hebe: ['hebe', 1.0],
       kowhai: null });   // the stick kōwhai leave the beds; the low flowering drifts stay until Astra's equivalents are as dense
     H.gardenGroup.traverse((o) => { if (o.isInstancedMesh && /^sandbox-/.test(o.name)) arrivalMeshes.push(o); });
@@ -813,14 +842,14 @@ async function boot(onFirstFrame) {
   async function loadSky() {
     if (skyState !== 'idle') return; skyState = 'loading';
     try {
-      const mod = await import(`./world/sky.js?v=${V}`);
-      sky = await mod.buildSky({ THREE, low: LOW, rig, renderer });
+      const mod = await import('./world/sky.js?v=20261215r98');
+      sky = await mod.buildSky({ THREE, low: LOW, rig, renderer, grain });
       scene.add(sky.group);
       skyState = 'ready'; if (revealed) request();
     } catch (e) { console.warn('sky:', e); skyState = 'failed'; }
   }
 
-  // ---- one fixed set of lights for the whole journey
+  // ---- one fixed set of lights for the hardware journey
   // three builds a material's shader for the exact set of lights it is drawn with. The house world's lights live in
   // groups that come and go (the house, the build stages, the fire, the lamp, the aquarium), so each time one appeared
   // or disappeared every lit material in view was rebuilt and relinked: the mid-scroll freezes. Here the sun, sky and rim
@@ -846,11 +875,21 @@ async function boot(onFirstFrame) {
     if (H) mirrorSkip = [H.ocean];
   }
   const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  // Keep the hardware lighting set stable for its ahead-of-time compile.
+  // In CPU mode a zero-intensity point light still adds work per fragment.
+  let activePins = 0;
   function syncLights() {
+    let lit = false;
     for (const [L, P] of lightPins) {
       L.getWorldPosition(P.position);
       P.color.copy(L.color); P.distance = L.distance; P.decay = L.decay;
       P.intensity = shown(L) ? L.intensity : 0;
+      if (P.intensity) lit = true;
+    }
+    if (software) {
+      activePins = lit ? 1 : 0;
+      for (const [, P] of lightPins) P.visible = lit;
+      stats.roomLights = lit;
     }
     if (!houseRoot.visible) for (const L of houseLights) L.intensity = 0;   // the house world's sun is not up in the cave
   }
@@ -934,7 +973,7 @@ async function boot(onFirstFrame) {
     PERF.warmMs = Math.round(performance.now() - t0);
   }
   // background warm-up after the reveal [S1]
-  let lastInput = 0;
+  let lastInput = software ? performance.now() : 0;
   for (const ev of ['wheel', 'touchstart', 'touchmove', 'keydown', 'pointerdown']) addEventListener(ev, () => { lastInput = performance.now(); }, { passive: true });
   const calm = () => performance.now() - lastInput > 400 && Math.abs(scrollY - ys) < 1;
   // which of the later groups have their shaders linked (render() shows a group only once it has)
@@ -1010,7 +1049,7 @@ async function boot(onFirstFrame) {
   }
 
   // ---- per frame
-  const stats = { frames: 0, arrivalGroundTris: arrival.tris,
+  const stats = { frames: 0, arrivalGroundTris: arrival.tris, cachedGrain: !!grain,
     backend: renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL2' };
   window.__showcaseStats = stats;
   const DAYGLOW = new THREE.Color(0.74, 0.82, 0.86), BLACK = new THREE.Color(0, 0, 0);
@@ -1052,7 +1091,7 @@ async function boot(onFirstFrame) {
       activeHit=null; tip?.classList.remove('on'); document.body.style.cursor='';
     }
     depth=p;
-    const ready = !!astra?.paint && warmG.garden && p>.336 && p<.448;
+    const ready = !!astra?.paint && warmG.garden && (!software || !previewing) && p>.336 && p<.448;
     if (!ready && paintOn) endPainting();
     if (paintBtn && paintBtn.hidden===ready) paintBtn.hidden=!ready;
   }
@@ -1262,14 +1301,68 @@ async function boot(onFirstFrame) {
       shadowPolicy.update(sigS, !calm(), !(inlet.mirror && inlet.mirror.due));
     }
     const prog0 = PERF.programs;
-    renderer.render(scene, camera);
-    if (revealed) PERF.sightPrograms += PERF.programs - prog0;
-    stats.frames++;
-    // Capture the completed frame before three resets its counters on rAF.
-    const info=renderer.info.render;
-    stats.calls=info.drawCalls; stats.renders=info.calls;
-    stats.triangles=info.triangles; stats.points=info.points;
-    if (!firstFrame && !software) present();
+    const submit = () => {
+      renderer.render(scene, camera);
+      if (revealed) PERF.sightPrograms += PERF.programs - prog0;
+      stats.frames++;
+      // Capture the completed frame before three resets its counters on rAF.
+      const info=renderer.info.render;
+      stats.calls=info.drawCalls; stats.renders=info.calls;
+      stats.triangles=info.triangles; stats.points=info.points;
+      if (!firstFrame && !software) present();
+    };
+    if (!software) { submit(); return; }
+    return prepareVisible(p, submit);
+  }
+  // A software GL context can synchronously link a new program behind
+  // every earlier draw. Prepare only the current view in the same render
+  // context, without any geometry or clears reaching the back buffer.
+  // Hold the chapter cover and restart at the latest camera after input.
+  const primed = new WeakMap();
+  async function prepareVisible(p, submit) {
+    const previous = renderer.getRenderObjectFunction(), clear = renderer.autoClear;
+    const lights = houseState === 'ready', generation = bufferVersion;
+    const valid = () => !stopped && !document.hidden && !openingVisible() &&
+      generation === bufferVersion && sameView(p, clamp(scrollY / trackMax())) &&
+      (houseState === 'ready') === lights;
+    let remaining = true;
+    // Bound retries if a custom material changes its version every pass.
+    for (let pass = 0; remaining && pass < 160; pass++) {
+      if (!valid()) return false;
+      remaining = false;
+      const start = performance.now();
+      let count = 0;
+      renderer.autoClear = false;
+      renderer.setRenderObjectFunction((...args) => {
+        const [object, , , geometry, material] = args;
+        let known = primed.get(object);
+        if (!known) { known = new WeakMap(); primed.set(object, known); }
+        const key = material.version + ':' + lights + ':' + activePins;
+        if (known.get(material) === key) return;
+        if (count && performance.now() - start > 17) { remaining = true; return; }
+        const n = geometry.drawRange.count;
+        try {
+          geometry.drawRange.count = 0;
+          renderer.renderObject(...args);
+          known.set(material, key);
+          count++;
+        } finally {
+          geometry.drawRange.count = n;
+        }
+      });
+      try {
+        renderer.render(scene, camera);
+      } finally {
+        renderer.autoClear = clear;
+        renderer.setRenderObjectFunction(previous);
+      }
+      stats.slices = (stats.slices || 0) + 1;
+      stats.warmSlow = Math.max(stats.warmSlow || 0, Math.round(performance.now() - start));
+      if (remaining) await new Promise(fastYield);
+    }
+    if (!valid()) return false;
+    submit();
+    return true;
   }
   function present() {
     firstFrame=true;
@@ -1284,7 +1377,7 @@ async function boot(onFirstFrame) {
 
   let queued = false, resting = false, softwareBusy=false; const perf = { n: 0, t: 0, good: 0 };
   function setDpr(v) { if (v === dpr) return; dpr = v; renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr); stats.dpr = dpr; }
-  let softwarePose=-1, settleTimer=0;
+  let softwarePose=-1, settleTimer=0, coldFrameMs=0;
   // A software draw can finish several chapters after the input.
   // Keep the native chapter cover until this camera actually completes.
   const sameView = (a,b) => Math.abs(a-b)<.016 &&
@@ -1297,7 +1390,7 @@ async function boot(onFirstFrame) {
       labels.live.classList.remove('on');
       previewing=true;desired='';
     }
-    if (previewing) preview();
+    if (previewing) {gardenControls(p);preview();}
   }
   function tick(now) {
     queued = false;
@@ -1331,9 +1424,14 @@ async function boot(onFirstFrame) {
     }
     if (software) {
       followCover();
-      if (!softwareBusy && performance.now()-lastInput<155) {
+      // A cold software draw cannot be cancelled once submitted. Keep
+      // navigation responsive during a series of jumps. Use the measured
+      // first-draw cost only on a new camera, never on a tool interaction.
+      const quiet = previewing ? Math.min(1600, Math.max(220, coldFrameMs * .1)) : 0;
+      const wait=quiet-(performance.now()-lastInput);
+      if (!softwareBusy && wait>0) {
         clearTimeout(settleTimer);
-        settleTimer=setTimeout(request,160);
+        settleTimer=setTimeout(request,wait+1);
         return;
       }
     } else if (previewing) {
@@ -1369,7 +1467,9 @@ async function boot(onFirstFrame) {
     // the adaptive ratio. A pause restores all available physical pixels.
     if (Math.abs(ys-target)>8) setDpr(motionDpr);
     else if (calm()) setDpr(DPR_MAX);
-    render(p, dt);
+    const generation=bufferVersion;
+    const coldStart=software && previewing ? performance.now() : 0;
+    const submitted=render(p, dt);
     if (firstFrame && !software) document.documentElement.classList.add('live');
     // An explicitly requested software renderer can finish much later
     // than rAF. Never queue a backlog of obsolete poses. Controls and
@@ -1378,12 +1478,20 @@ async function boot(onFirstFrame) {
       softwareBusy=true;
       // The preserved buffer can wait off the compositor. Exposing a
       // still-busy drawing surface forces the first swap to wait on it.
-      renderer.waitForGPU().then(()=>{
+      submitted.then(async sent => {
+        if (sent) await renderer.waitForGPU();
+        return sent;
+      }).then(sent => {
         if (stopped) return;
+        if (sent && coldStart) {
+          coldFrameMs = Math.max(coldFrameMs, performance.now() - coldStart);
+          stats.coldFrameMs = Math.round(coldFrameMs);
+        }
         const current=clamp(scrollY / trackMax());
-        if (sameView(p,current) && !openingVisible()) {
+        if (sent && generation===bufferVersion && sameView(p,current) && !document.hidden && !openingVisible()) {
           softwarePose=p;
           previewing=false;
+          gardenControls(current);
           if (!firstFrame) present();
           document.documentElement.classList.add('live');
           labels.live.classList.toggle('on',current>.075 && current<.955);
@@ -1425,6 +1533,7 @@ async function boot(onFirstFrame) {
     if (!revealed) return;
     clearTimeout(resizeTimer);
     const resize = () => {
+      ++bufferVersion;
       DPR_MAX = maxDpr(); DPR_MIN = Math.min(DPR_MAX, LOW ? 1.25 : 1.5);
       dpr = motionDpr = DPR_MAX;
       renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr);
@@ -1451,7 +1560,7 @@ async function boot(onFirstFrame) {
     return { ready: revealed, quality: LOW ? 'low' : 'high', fps: Math.round(fps), worstFrameMs: Math.round(Math.max(0, ...fr.slice(1).map((f) => f[1]))),
       longTasks: after.length, longestTaskMs: Math.max(0, ...after.map((l) => l.ms)), stalls: PERF.stalls, worstStallMs: PERF.worstStall,
       backend: stats.backend, drawCalls: stats.calls, renderCalls: stats.renders, triangles: stats.triangles, points: stats.points,
-      programs: PERF.programs, programsAfterReveal: revealed ? PERF.programs - PERF.programsAtReveal : 0, programsOnSight: PERF.sightPrograms, lastScroll: PERF.scroll.last, shadowDrawn: shadowPolicy.stats.drawn, shadowKept: shadowPolicy.stats.kept, mirror: inlet.mirror ? { ...inlet.mirror.state } : null, warmSliceMaxMs: PERF.warmSliceMax || 0, warmed: bgDone ? 'all' : `${bg.done}/${bg.total}`, programsAfterWarm: bgDone ? PERF.programs - PERF.programsAtWarm : null, warmUpMs: PERF.warmMs, revealAtMs: Math.round(PERF.revealT),
+      programs: PERF.programs, programsAfterReveal: revealed ? PERF.programs - PERF.programsAtReveal : 0, programsOnSight: PERF.sightPrograms, lastScroll: PERF.scroll.last, shadowDrawn: shadowPolicy.stats.drawn, shadowKept: shadowPolicy.stats.kept, mirror: inlet.mirror ? { ...inlet.mirror.state } : null, warmSliceMaxMs: PERF.warmSliceMax || 0, warmed: software ? 'visible' : bgDone ? 'all' : `${bg.done}/${bg.total}`, programsAfterWarm: !software && bgDone ? PERF.programs - PERF.programsAtWarm : null, warmUpMs: PERF.warmMs, revealAtMs: Math.round(PERF.revealT),
       dpr, screenDpr: devicePixelRatio, canvas: `${cv.width}x${cv.height}`, css: `${innerWidth}x${innerHeight}`, p: +clamp(ys / trackMax()).toFixed(3), progress: PERF.progress };
   };
   // estimated GPU memory (MB): textures (with mips), vertex and index buffers, the shadow map and the drawing buffer
@@ -1545,6 +1654,9 @@ async function boot(onFirstFrame) {
   const reveal = (why) => {
     if (revealed) return;
     if (!software) previewing = false;
+    // Pause the introductory draw before a software driver has to
+    // service both queues. Dispose it only after the first real pose.
+    if (software) introResting=true;
     // Native listeners keep a waiting chapter in sync during shader work.
     renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr); buildPath();
     revealed = true; PERF.revealT = performance.now(); PERF.programsAtReveal = PERF.programs;
@@ -1561,16 +1673,16 @@ async function boot(onFirstFrame) {
   loadPhase = 1;
   const loadHouseOnce = () => houseP || (houseP = loadHouse()), loadSkyOnce = () => skyP || (skyP = loadSky());
   if (!CAPTURE) {
-    // Slice compilation of the cave only. No later asset is on the path
-    // from the first light draw to the first complete cave frame.
+    // Precompile just the opening on hardware. A software renderer
+    // prepares visible materials in slices after the user stops.
     if (scrollY<trackMax()*.47) {
-      await warmUp();
+      if (!software) await warmUp();
       warmG.opening=true;
     }
     if (stopped) return;
     reveal(warmG.opening ? 'cave' : 'deep-link');
-    // Issue two actual opening draws before assigning any time to the
-    // pavilion. A jump to a later chapter can skip the opening entirely.
+    // Yield two turns for the opening before starting the pavilion.
+    // Software renders only the chapter the visitor actually stops on.
     await slot(); await slot();
     if (stopped) return;
     stats.backgroundAt = Math.round(performance.now());
@@ -1582,9 +1694,17 @@ async function boot(onFirstFrame) {
       if (LOW) stats.texScaled = capTextures(1024);
       pinLights();
       stats.loadMs = Math.round(performance.now() - tLoad);
-      await bgWarm();
+      if (software) {
+        for (const k of ['opening','garden','pav','ocean','yacht','horizon']) warmG[k] = true;
+        bgDone=true;
+        request();
+        await loadSkyOnce();
+        warmG.sky=!!sky;
+        if (!sky && !firstFrame && scrollY / trackMax() > .82) { stopRendering(new Error('Sky rendering unavailable')); return; }
+      } else await bgWarm();
     } catch (e) {
       stats.backgroundError = String(e);
+      if (software && !firstFrame) { stopRendering(e); return; }
       console.warn('showcase: keeping chapter stills', e);
     }
     request();
