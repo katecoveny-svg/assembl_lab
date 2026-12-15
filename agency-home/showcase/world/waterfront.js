@@ -188,8 +188,25 @@ export function buildWaterfront({ groundFn, rig, wl, pathX, low = false }) {
     const yaw = Math.atan2(pathX(z - 0.5) - pathX(z + 0.5), -1.0) + (rnd() - 0.5) * 0.03, U = [Math.cos(yaw), 0, -Math.sin(yaw)], V = [Math.sin(yaw), 0, Math.cos(yaw)];
     for (let k = -1; k <= 1; k++) box(G, [x + V[0] * k * 0.146, y + 0.028, z + V[2] * k * 0.146], U, V, [0.82, 0.03, 0.07], mulc(k ? C.deck : C.deckWarm, 0.84 + 0.28 * rnd()), M.deck, 1.5);
   }
+  // Honed stepping stones from the timber walk to the lawn. Sample all
+  // four corners on the curved path. Each stone sits on a recessed bed
+  // that extends into the swale rather than hovering at the low edge.
+  for (let i=0; i<17; i++) {
+    const z=22.63-i*.697, x=pathX(z);
+    const yaw=Math.atan(pathX(z+.5)-pathX(z-.5));
+    const U=[Math.cos(yaw),0,-Math.sin(yaw)], V=[Math.sin(yaw),0,Math.cos(yaw)];
+    const hw=.683, hd=.262;
+    const samples=[groundFn(x,z)];
+    for (const a of [-hw,hw]) for(const b of [-hd,hd]) {
+      samples.push(groundFn(x+a*U[0]+b*V[0],z+a*U[2]+b*V[2]));
+    }
+    const y=Math.max(...samples)+.018, floor=Math.min(...samples)-.12;
+    box(G,[x,(y+floor)/2-.024,z],U,V,[hw-.022,(y-floor)/2,hd-.015],mulc(C.conc,.47),M.conc,1.25,.84);
+    box(G,[x,y-.019,z],U,V,[hw,.019,hd],mulc(C.conc,.87+.105*rnd()),M.conc,1.25,.82);
+  }
   // ---- low square bollard lights beside the landing and the path: dark bronze, a slot of warm light facing down the path
   const bollards = [[-1.62, -0.35], [1.62, -0.35], [-1.45, -3.7], [1.45, -3.7]].map(([lx, lz]) => W(lx, 0, lz)).concat([[pathX(26.1) - 1.05, 0, 26.1], [pathX(24.2) + 1.05, 0, 24.2]]);
+  for (const [s,z] of [[-1,21],[1,18.3],[-1,15.5],[1,12.7]]) bollards.push([pathX(z)+s*.855,0,z]);
   for (const b of bollards) {
     const gy = Math.max(groundFn(b[0], b[2]), wl + 0.05), h = 0.46;
     box(G, [b[0], gy + h / 2, b[2]], Ux, Uz, [0.045, h / 2, 0.045], C.bronze, M.bronze, 1, 1);

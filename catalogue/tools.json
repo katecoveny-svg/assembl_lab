@@ -1,9 +1,9 @@
 {
  "about": "The one list of assembl lab tools, curated by hand: shelves (groups), order (best first), honest status, one line each, and the poster and loop filmed from each tool. Both the lab home (/) and /catalogue/ are written from it by tools/catalogue/library.mjs; run it after any change, and run it with --check before committing.",
  "version": 2,
- "generated": "2026-12-12",
+ "generated": "2026-12-15",
  "intro": "Working 3D tools from assembl. Open any of them in your browser.",
- "description": "Working 3D tools from assembl, open in your browser: architecture walk-throughs, gardens and pools, live Auckland and worlds of Aotearoa.",
+ "description": "Walk through a design, change its materials, explore gardens and pools, or fly over Auckland’s LiDAR landscape in assembl lab’s interactive 3D studies.",
  "status": {
   "live": "Ready to use, on real data or your own input",
   "prototype": "Working, still being shaped",
@@ -32,9 +32,9 @@
   },
   {
    "id": "live-data",
-   "name": "Live Aotearoa",
-   "short": "Live",
-   "lede": "Public New Zealand data, drawn in 3D."
+   "name": "Aotearoa data",
+   "short": "Data",
+   "lede": "Survey data, predictions and reported observations from New Zealand."
   },
   {
    "id": "showpieces",
@@ -52,9 +52,32 @@
  ],
  "tools": [
   {
+   "slug": "coastal-showroom",
+   "title": "Assembl Specification Studio",
+   "promise": "Compare two schemes in Coastal House. Export a selections schedule with NZD allowances where available.",
+   "group": "architecture",
+   "url": "/showrooms/coastal-house/specification/",
+   "also": [
+    {
+     "label": "Furniture study",
+     "url": "/showrooms/coastal-house/"
+    },
+    {
+     "label": "Coastal kitchen",
+     "url": "/architecture/house/?house=coastal&view=kitchen"
+    }
+   ],
+   "label": "illustrative",
+   "keywords": ["Coastal House", "Material Atelier", "architecture", "paint", "interiors", "showroom", "furniture", "finish", "shortlist", "NZD", "lighting", "walkthrough", "GLB"],
+   "poster": "/showrooms/coastal-house/specification/a-0-0.webp",
+   "poster_w": 1440,
+   "poster_h": 900,
+   "alt": "A low wool sofa and timber chair facing the islands in the Coastal House example"
+  },
+  {
    "slug": "house",
    "title": "Waiheke Tent House",
-   "promise": "Walk the rooms, specify the deck and place the house on a parcel.",
+   "promise": "Explore an illustrative model of the rooms, change the deck and try a site layout.",
    "group": "architecture",
    "url": "/architecture/house/?house=tent",
    "also": [
@@ -64,7 +87,7 @@
     },
     {
      "label": "Kitchen finishes",
-     "url": "/architecture/house/?view=kitchen"
+     "url": "/architecture/house/?house=coastal&study=summer&view=joinery"
     },
     {
      "label": "Kiwi Summer",
@@ -97,7 +120,7 @@
   {
    "slug": "pool",
    "title": "Pool configurator",
-   "promise": "Compare pool shapes, linings and coping. Check volume and estimate costs.",
+   "promise": "Compare shapes, linings and coping. See the change in volume and estimated supply cost.",
    "group": "landscape",
    "url": "/nz-planting-studio/garden-pool/?view=pool",
    "also": [
@@ -122,7 +145,7 @@
   {
    "slug": "interior-lighting",
    "title": "Waiheke pavilion lighting",
-   "promise": "Adjust the island, joinery, reading lamp and hearth in the pavilion at dusk.",
+   "promise": "Adjust the simulated light over the island, joinery and hearth at dusk.",
    "group": "architecture",
    "url": "/architecture/house/?house=pavilion&view=living&time=dusk&study=lighting",
    "also": [],
@@ -143,8 +166,8 @@
   },
   {
    "slug": "yacht",
-   "title": "Yacht studio",
-   "promise": "Choose a cruiser, compare hull finishes and step aboard.",
+   "title": "Yacht Studio",
+   "promise": "Choose a cruiser, compare hull finishes and step aboard in the Bay of Islands.",
    "group": "water",
    "url": "/architecture/yacht/?hero=1",
    "also": [
@@ -169,18 +192,26 @@
     "marine",
     "hull"
    ],
-   "poster": "/catalogue/media/boat-studio.jpg",
-   "poster_w": 1510,
-   "poster_h": 694,
-   "alt": "Motor yacht configurator in the browser"
+   "poster": "/lab/ui/anchorage.webp",
+   "poster_w": 832,
+   "poster_h": 624,
+   "alt": "Sport cruiser in the Bay of Islands"
   },
   {
    "slug": "ocean",
    "title": "Ocean Studio",
-   "promise": "Identify three New Zealand reef fish or compare an intertidal ledge with Auckland tide predictions.",
+   "promise": "Follow a moon jelly or one of three NZ fish on a simulated reef. Inspect the markings in the field guide.",
    "group": "water",
    "url": "/ocean/",
    "also": [
+    {
+     "label": "Moon jelly",
+     "url": "/ocean/?mode=reef&fish=aurelia"
+    },
+    {
+     "label": "Jelly life cycle",
+     "url": "/ocean/?mode=reef&fish=aurelia&cycle=10"
+    },
     {
      "label": "Whole reef",
      "url": "/ocean/?mode=reef&fish=all"
@@ -192,6 +223,10 @@
     {
      "label": "Shore study",
      "url": "/ocean/?mode=shore"
+    },
+    {
+     "label": "Rangitoto",
+     "url": "/ocean/?mode=shore&view=rangitoto"
     },
     {
      "label": "Auckland tides",
@@ -207,6 +242,7 @@
    "ink": "light",
    "keywords": [
     "ocean",
+    "moon jelly", "Aurelia", "kelp", "jellyfish", "GeoNet", "Rangitoto", "swim",
     "snapper",
     "tāmure",
     "tamure",
@@ -228,27 +264,44 @@
     "shore",
     "exposure"
    ],
-   "poster": "/ocean/snapper.svg",
+   "poster": "/ocean/aurelia.webp",
    "poster_w": 1088,
    "poster_h": 612,
-   "alt": "Tāmure above rippled sand in the simulated Hauraki Gulf reef",
+   "alt": "Moon jelly, tāmure and blue maomao on an illustrated Hauraki Gulf reef",
    "stills": [
-    "/ocean/snapper.svg",
-    "/ocean/maomao.svg",
-    "/ocean/kahawai.svg",
-    "/ocean/school.svg"
+    "/ocean/aurelia.webp",
+    "/ocean/snapper.webp",
+    "/ocean/maomao.webp",
+    "/ocean/kahawai.webp",
+    "/ocean/all.webp"
    ],
    "loop": {
-    "mp4": "/lab/ui/reef.mp4"
+    "mp4": "/lab/ui/gulf-drift.mp4"
    }
   },
   {
    "slug": "garden",
    "title": "Garden and pool studio",
-   "promise": "Plant a garden, shape the pool and price your design using your own rates.",
+   "promise": "Brush in native plants, add a tūī and compare pool or pavilion finishes with selected supply estimates.",
    "group": "landscape",
-   "url": "/nz-planting-studio/garden-pool/?hero=1",
+   "url": "/nz-planting-studio/garden-pool/?paint=Flora",
    "also": [
+    {
+     "label": "Paint the pool",
+     "url": "/nz-planting-studio/garden-pool/?view=pool&paint=Pool"
+    },
+    {
+     "label": "Pool sizes and estimates",
+     "url": "/nz-planting-studio/garden-pool/?view=garden&paint=Sizes"
+    },
+    {
+     "label": "Birds and butterflies",
+     "url": "/nz-planting-studio/garden-pool/?paint=Wildlife"
+    },
+    {
+     "label": "Pavilion finishes",
+     "url": "/nz-planting-studio/garden-pool/?view=garden&paint=Architecture"
+    },
     {
      "label": "Planting plan",
      "url": "/nz-planting-studio/garden-pool/?view=plan"
@@ -268,6 +321,7 @@
     "planting",
     "native",
     "pōhutukawa",
+    "Tūī", "Pīwakawaka", "Kererū", "Kahukura", "butterflies", "garden paint", "NZ prices", "Material Atelier",
     "flowers",
     "landscape",
     "sandbox"
@@ -356,8 +410,8 @@
   },
   {
    "slug": "auckland-live",
-   "title": "Auckland Live",
-   "promise": "Find your bus, train or ferry and see where it last reported, on the 3D city.",
+   "title": "Auckland in 3D",
+   "promise": "Explore the waterfront and harbour. Vehicle positions depend on the Auckland Transport feed.",
    "group": "live-data",
    "url": "/auckland/live/",
    "also": [
@@ -366,13 +420,14 @@
      "url": "/tamaki-from-the-air/"
     },
     {
-     "label": "New Year fireworks",
+     "label": "Fireworks simulation",
      "url": "/auckland/fireworks/"
     }
    ],
    "place": "bl",
    "ink": "dark",
    "keywords": [
+    "Auckland Live",
     "bus",
     "train",
     "ferry",
@@ -394,12 +449,12 @@
     780,
     1170
    ],
-   "alt": "Auckland Live, captured from the tool in a browser"
+   "alt": "A model of Auckland and the waterfront"
   },
   {
    "slug": "waitemata-tides",
    "title": "Waitematā tides",
-   "promise": "The next high and low tide, from LINZ predictions, with the bay drawn at that height.",
+   "promise": "See predicted Auckland highs and lows. Compare relative changes at six GeoNet gauges when readings are available.",
    "group": "live-data",
    "url": "/waitemata-tides/",
    "also": [
@@ -433,7 +488,7 @@
   {
    "slug": "ruaumoko",
    "title": "Rūaumoko: earthquakes under Aotearoa",
-   "promise": "Recent GeoNet earthquakes at their real depth, under an illustrative crust.",
+   "promise": "Explore GeoNet earthquakes at their reported depths beneath an illustrative crust.",
    "group": "live-data",
    "url": "/worlds/ruaumoko-live.html",
    "also": [],
@@ -505,7 +560,7 @@
   {
    "slug": "aquarium",
    "title": "Aquarium",
-   "promise": "A planted aquarium with a school of rummy-nose tetras: change the light, feed the fish, or just watch.",
+   "promise": "Change the light or feed a school of rummy-nose tetras in a planted aquarium.",
    "group": "showpieces",
    "url": "/aquarium/",
    "also": [],
@@ -530,36 +585,6 @@
     1170
    ],
    "alt": "Aquarium, captured from the tool in a browser"
-  },
-  {
-   "slug": "matariki-sky",
-   "title": "Matariki sky",
-   "promise": "Watch Matariki rise before dawn, move in on its stars, then fly out to the cluster.",
-   "group": "showpieces",
-   "url": "/matariki-sky/",
-   "also": [],
-   "place": "tl",
-   "ink": "light",
-   "keywords": [
-    "stars",
-    "Matariki",
-    "sky",
-    "Pleiades"
-   ],
-   "poster": "/catalogue/media/matariki-sky.webp",
-   "poster_w": 2708,
-   "poster_h": 1684,
-   "widths": [
-    480,
-    1280,
-    1920,
-    2708
-   ],
-   "pwidths": [
-    780,
-    1170
-   ],
-   "alt": "Matariki sky, captured from the tool in a browser"
   },
   {
    "slug": "mammograms",
@@ -1046,14 +1071,14 @@
    "note": ""
   }
  ],
- "sources": "Tāmaki Makaurau from the air is built from Toitū Te Whenua LINZ open data: <a href=\"https://github.com/linz/elevation\">New Zealand LiDAR 1 m DSM and DEM</a> (Auckland Part 1 LiDAR, 2024, licensed by Regional Software Holdings Limited) and Auckland 0.075 m Urban Aerial Photos (2024–2025, licensed by Auckland Council), under the <a href=\"https://creativecommons.org/licenses/by/4.0/\">Creative Commons Attribution 4.0 International licence</a>. Tide heights are LINZ predictions, CC BY 4.0. Earthquakes are from GeoNet. Transport positions are from Auckland Transport. Simulations use fictional or example data. Gallery images show the tools running in a browser.",
+ "sources": "Tāmaki Makaurau from the air is built from Toitū Te Whenua LINZ open data: <a href=\"https://github.com/linz/elevation\">New Zealand LiDAR 1 m DSM and DEM</a> (Auckland Part 1 LiDAR, 2024, licensed by Regional Software Holdings Limited) and Auckland 0.075 m Urban Aerial Photos (2024–2025, licensed by Auckland Council), under the <a href=\"https://creativecommons.org/licenses/by/4.0/\">Creative Commons Attribution 4.0 International licence</a>. Auckland tide predictions are from LINZ, CC BY 4.0. Relative gauge changes and earthquake reports use GeoNet data when available. Vehicle positions depend on Auckland Transport reports. Simulations use fictional or example data. Gallery images show the tools running in a browser.",
  "more": [
   {
    "label": "Everything, with search",
    "url": "/catalogue/"
   },
   {
-   "label": "Auckland Live in 3D",
+   "label": "Auckland in 3D",
    "url": "/auckland/live/?view=3d"
   },
   {
@@ -1073,7 +1098,7 @@
    "url": "/evidence/"
   },
   {
-   "label": "Archive: older pages",
+   "label": "Archive of earlier versions",
    "url": "/catalogue/#archive"
   }
  ]

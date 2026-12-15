@@ -3,13 +3,13 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { followScroll, cameraTiming, BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261214r54';
-import { createToolMoments } from './world/tool-embed.js?v=20261215r85';   // [tools] Astra's live studios at their chapters
+import { followScroll, cameraTiming, BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261215r92';
+import { createToolMoments } from './world/tool-embed.js?v=20261215r92';   // [tools] Astra's live studios at their chapters
 
 import { opening, slowOpening } from './world/first-light.js?v=20261214r81';
-import { contact } from './world/brief.js?v=20261214r80';
-import { walk, reduced, returning } from './walkthrough.js?v=20261215r86';
-const V = '20261215r84';
+import { contact } from './world/brief.js?v=20261215r92';
+import { walk, reduced, returning } from './entry.js?v=20261215r92';
+const V = '20261215r92';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -29,12 +29,13 @@ let intro = null;
 if (!reduced && !CAPTURE && !returning && !QS.has('stills')) {
   try { intro = opening($('first-light'), () => {
     const p = clamp(scrollY / trackMax());
-    // After timing the opening, park the hidden renderer behind the film.
+    // Only the room remains active at the start of the journey.
     return walk && !gradeLights && p < .014 ? 1 : p;
   }); }
   catch (e) { console.warn('showcase: opening lights', e); }
 }
 const hasGL = !!intro || (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
+walk?.capabilities(hasGL);
 // Software WebGL can animate the opening in a few milliseconds, but linking
 // the entire world can block user input for seconds. A motion preference
 // controls movement, it must never override a renderer limitation.
@@ -218,7 +219,10 @@ addEventListener('hashchange',chapterFromHash);
 chapterFromHash();
 
 // ---------------------------------------------------------------- stills (reduced motion, no WebGL)
-const STILLS = [[0, 'cave'], [0.15, 'dawn'], [0.2, 'inlet'], [0.33, 'garden'], [0.5, 'build'], [0.6, 'built'], [0.7, 'inside'], [0.76, 'tank'], [0.84, 'dusk'], [0.9, 'sky'], [0.97, 'cluster']];
+const STILLS = [[0, 'cave'], [0.15, 'dawn'], [0.2, 'inlet'], [0.33, 'garden'], [0.5, 'build'], [0.6, 'built'], [0.7, 'inside'], [0.76, 'tank'], [0.8, 'kitchen'], [0.84, 'dusk'], [0.9, 'sky'], [0.97, 'cluster']];
+// Old caches can still return the 256×5544 or 536×3674 eleven-frame
+// strip. Its lounge represented both interiors before the kitchen hold.
+const legacyGlance = STILLS.map(([,name])=>name).filter(name=>name!=='kitchen');
 // The poster and page remain interactive throughout the 3D build. Decode only
 // the requested chapter and leave the previous image up until it is ready.
 const host = $('stills');
@@ -239,7 +243,7 @@ function overview() {
     sheet.decoding = 'async';
     sheet.fetchPriority = 'low';
     sheet.onload = () => { if (glimpse >= 0 && previewing) glance(glimpse); };
-    sheet.src = '/showcase/chapters-' + aspect + '.webp';
+    sheet.src = '/showcase/chapters-' + aspect + '.webp?v=' + V;
     strip.set(aspect, sheet);
   }
   return strip.get(aspect);
@@ -249,10 +253,12 @@ function glance(n) {
   if (n < 0) { proof.hidden = true; return; }
   const sheet = overview();
   if (!sheet.naturalHeight || !sheet.complete) return;
-  const w = sheet.naturalWidth, h = sheet.naturalHeight / STILLS.length;
+  const legacy = sheet.naturalHeight===5544 || sheet.naturalHeight===3674;
+  const w = sheet.naturalWidth, h = sheet.naturalHeight / (legacy ? legacyGlance.length : STILLS.length);
+  const frame = legacy ? legacyGlance.indexOf(STILLS[n][1]==='kitchen' ? 'inside' : STILLS[n][1]) : n;
   if (!proof.hidden && proof.dataset.chapter === STILLS[n][1] && proof.width === w) return;
   if (proof.width !== w || proof.height !== h) { proof.width = w; proof.height = h; }
-  proof.getContext('2d', {alpha:false}).drawImage(sheet, 0, n * h, w, h, 0, 0, w, h);
+  proof.getContext('2d', {alpha:false}).drawImage(sheet, 0, frame * h, w, h, 0, 0, w, h);
   proof.dataset.chapter = STILLS[n][1];
   proof.hidden = false;
 }
@@ -281,7 +287,7 @@ function preview() {
     clearTimeout(motionTimer);
     motionTimer = setTimeout(settleView, 94);
   }
-  if (openingBar) openingBar.hidden = p > 0.15;
+  if (openingBar) openingBar.querySelector('button').hidden = p > .15 || !lite;
   updateDOM(p);
   let n = 0;
   while (n + 1 < STILLS.length && p >= STILLS[n + 1][0]) n++;
@@ -321,7 +327,7 @@ function stillsMode(loadWorld) {
   if (lite) {
     why.innerHTML = '<span>Lightweight view</span><button type="button">Pause lights</button>';
     openingBar = why;
-    why.hidden = previousProgress > 0.15;
+    why.querySelector('button').hidden = previousProgress > .15;
     const button = why.querySelector('button');
     button.addEventListener('click', () => {
       const paused = intro.pause();
@@ -355,7 +361,9 @@ function stillsMode(loadWorld) {
   if (why.innerHTML) document.body.appendChild(why);
 }
 startPreview();
-if (!LIVE) stillsMode();
+if (!LIVE) stillsMode(lite && hasGL && !reduced && !returning && !QS.has('stills')
+  ? onFirstFrame => boot(onFirstFrame).catch(stayOnPreview)
+  : undefined);
 else startWorld().catch(stayOnPreview);
 function stayOnPreview(e) {
   console.error('showcase: live scene failed, showing stills', e); window.__showcaseErr = String(e && e.stack || e);
@@ -440,18 +448,25 @@ function shareInstancePrograms(THREE) {
 async function boot(onFirstFrame) {
   const THREE = await import('/pavilion/vendor/three.webgpu.min.js');
   shareInstancePrograms(THREE);
-  const [{ createRig }, { buildCave }, { buildInlet, WL, ZC, bankHeight, bankRaw, channelW }, YF, { makeBloom }, { createFlora }] = await Promise.all([
-    import(`./world/rig.js?v=${V}`), import(`./world/cave.js?v=${V}`), import(`./world/inlet.js?v=${V}`), import(`./world/yacht-finish.js?v=${V}`), import(`./world/garden-bloom.js?v=${V}`), import(`./world/flora-real.js?v=${V}`)]);
+  const [{ createRig }, { buildCave }, { buildInlet, WL, ZC, bankHeight, bankRaw, channelW }, { makeBloom }, { createFlora }] = await Promise.all([
+    import(`./world/rig.js?v=${V}`), import(`./world/cave.js?v=${V}`), import(`./world/inlet.js?v=${V}`), import(`./world/garden-bloom.js?v=${V}`), import(`./world/flora-real.js?v=${V}`)]);
   const GA = await import(`./world/garden-arrival.js?v=${V}`);
   const { createShadowPolicy } = await import(`./world/light.js?v=${V}`);   // [S1] the shadow map is redrawn on change, not every frame
   const shadowPolicy = createShadowPolicy();
-  let mirrorSkip = null;   // [S1] what the water's mirror never needs: the yacht and the harbour beyond the house
+  let mirrorSkip = null;   // Leave the distant harbour out of the inlet's reflection.
 
   const canvas = $('world');
   // WebGL 2 everywhere unless ?webgpu: it is the path every check runs on. (On iPhones WebGPU is on, and a draw WebGL
   // shrugs off makes WebGPU drop the whole frame.) Antialiasing stays on for phones: on their tile GPUs it is nearly free,
   // and without it the planting turns to speckle.
-  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance', forceWebGL: !QS.has('webgpu') });
+  const software = !!intro?.software && !CAPTURE && !QS.has('webgpu');
+  // A software frame may take several presentation intervals. Retain
+  // that image between draws and drop multisampling only on this path.
+  const context=software ? canvas.getContext('webgl2', {
+    alpha:false, antialias:false, preserveDrawingBuffer:true
+  }) : undefined;
+  if (software && !context) throw new Error('Full WebGL canvas unavailable');
+  const renderer = new THREE.WebGPURenderer({ canvas, context, antialias: !software, powerPreference: 'high-performance', forceWebGL: !QS.has('webgpu') });
   await renderer.init();
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -461,10 +476,12 @@ async function boot(onFirstFrame) {
   // 786x1704, ~1.3 MP); textures, shadow maps and render targets are, and those stay lean on the LOW path. If frames run
   // slow for a sustained stretch (frames that overlap a long task or a stall are not counted), the ratio steps down
   // (never below 1.5 on laptops or 1.25 on phones unless the screen itself is lower) and steps back up once frames recover.
-  const DPR_MAX = Math.min(devicePixelRatio || 1, 2), DPR_MIN = Math.min(DPR_MAX, LOW ? 1.25 : 1.5);
-  let dpr = DPR_MAX;
-  renderer.setPixelRatio(dpr);
-  renderer.setSize(innerWidth, innerHeight, false);
+  // Use the display density on a settled chapter. A 390×844 phone can
+  // resolve the joinery at 2× without allocating a 3× multisample target.
+  const maxDpr = () => Math.min(devicePixelRatio || 1, 2, Math.sqrt((LOW ? 1680000 : 5400000)/(innerWidth*innerHeight)));
+  let DPR_MAX = maxDpr(), DPR_MIN = Math.min(DPR_MAX, LOW ? 1.25 : 1.5);
+  let dpr = DPR_MAX, motionDpr = dpr;
+  renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr);
   // programs linked (the readout and the checks): counted on the WebGL 2 context three draws with
   const PERF = { programs: 0, programsAtReveal: 0, warmMs: 0, revealT: 0, frames: [], stalls: 0, worstStall: 0, sightPrograms: 0, scroll: { on: false, worst: 0, n: 0, t: 0, last: null } };
   { const gl = renderer.backend && renderer.backend.gl; if (gl && gl.createProgram) { const cp = gl.createProgram.bind(gl); gl.createProgram = () => { PERF.programs++; return cp(); }; } }
@@ -473,6 +490,8 @@ async function boot(onFirstFrame) {
   scene.background = new THREE.Color(0x000000);
   scene.fog = new THREE.FogExp2(0x000000, 0.002);
   const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.08, 2600);
+  // Match the inlet camera during compilation, including the cave layer.
+  camera.layers.enable(1);
   // Always render directly to the backbuffer: avoids mid-scroll FBO->backbuffer shader recompile stall at the cave mouth
   const rig = createRig();
   const texLoader = new THREE.TextureLoader();
@@ -486,7 +505,7 @@ async function boot(onFirstFrame) {
   const cave = buildCave({ low: LOW, tex: ROCK });
   cave.group.rotation.y = Math.PI; cave.group.position.set(0, WL, ZC);
   scene.add(cave.group);
-  scene.add(cave.punt);
+  // The eye rides inside the punt. Its unseen hull stays out of the warm-up.
   const inlet = buildInlet({ rig, cave, low: LOW, loadTex, rock: ROCK, moss: MOSS });
   scene.add(inlet.group);
   // ---- the garden arrival: the shore, beach and garden ground from the inlet to the house (always drawn: the house
@@ -510,48 +529,18 @@ async function boot(onFirstFrame) {
   })();
   const toCave = (v, out) => out.set(-v.x, v.y - WL, ZC - v.z);
 
-  // ---- phones: free and rebuild the cave interior (rock, stalactites, glow-worms, threads, beads and their mirror)
-  function freeCave() {
-    for (const g of [cave.real, cave.mirror]) {
-      for (const o of [...g.children]) {
-        if (o.material) o.material.dispose();
-        if (o.geometry && !o.isSprite) o.geometry.dispose();   // sprites share three's one quad: not theirs to free
-        g.remove(o);
-      }
+  // Unload the large shared rock and thread buffers once the camera is
+  // away. Keep the original arrays, shaders and uniforms. On a reversal,
+  // three re-uploads the buffers without regenerating the whole colony or
+  // leaving an empty cave while another copy is compiled.
+  function releaseCaveBuffers() {
+    const geometry = new Set();
+    for (const group of [cave.real,cave.mirror]) {
+      for (const o of group.children) if (o.geometry && !o.isSprite) geometry.add(o.geometry);
     }
-    cave.freed = true; stats.caveFreed = (stats.caveFreed || 0) + 1;
-  }
-  function rebuildCave() {
-    const t0 = performance.now(), fresh = buildCave({ low: LOW, tex: ROCK });
-    for (const [from, to] of [[fresh.real, cave.real], [fresh.mirror, cave.mirror]]) for (const o of [...from.children]) { from.remove(o); to.add(o); }
-    fresh.mouth.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
-    fresh.punt.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
-    cave.U = fresh.U;                                         // the rebuilt materials read the fresh uniforms
-    cave.freed = false; stats.caveRebuiltMs = Math.round(performance.now() - t0);
-  }
-  // phones, scrolling back up: the cave is rebuilt a little ahead of where it is seen (p 0.47; it is drawn from p 0.36)
-  // and its fresh materials are compiled one object at a time before it is shown, so the way back has no shader stall
-  let caveJob = null;
-  function rebuildCaveAhead() {
-    if (caveJob) return;
-    caveJob = (async () => {
-      cave.pending = true;
-      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
-      rebuildCave();
-      const objs = []; for (const g of [cave.real, cave.mirror]) g.traverse((o) => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && o.material) objs.push(o); });
-      for (const o of objs) { await compileOnly([o]); await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))); }
-      cave.pending = false; caveJob = null; request();
-    })();
-  }
-  // compile just these objects, exactly as the scene would draw them (everything else hidden for that moment)
-  async function compileOnly(objs) {
-    const keep = [];
-    scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && o.material) { keep.push([o, o.visible, o.frustumCulled]); o.visible = false; } });
-    const anc = []; for (const o of objs) { o.visible = true; o.frustumCulled = false; for (let a = o.parent; a; a = a.parent) if (!a.visible) { anc.push(a); a.visible = true; } }
-    const pr = renderer.compileAsync(scene, camera).catch(() => {});
-    for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; }
-    for (const a of anc) a.visible = false;
-    await pr;
+    for (const g of geometry) g.dispose();
+    cave.freed=true;
+    stats.caveFreed=(stats.caveFreed || 0)+1;
   }
 
   // ---- the camera path: the lab cave's own ride (eye 1.05 m over the water), then the keys in journey.js
@@ -581,7 +570,7 @@ async function boot(onFirstFrame) {
       pos: new THREE.CatmullRomCurve3(keys.map((k) => k.pos), false, 'centripetal'), look: new THREE.CatmullRomCurve3(keys.map((k) => k.look), false, 'centripetal') };
   }
   buildPath();
-  const pose = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 58 }, gardenLookP = new THREE.Vector3(-4.6, 0.5, 15.0);
+  const pose = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 58 }, gardenLookP = new THREE.Vector3(.24, .34, 14.2);
   function poseAt(p, out = pose, path = pathCache) {
     const K = path.keys, n = K.length, P = path.P;
     let idx = n - 1;
@@ -589,7 +578,6 @@ async function boot(onFirstFrame) {
     else for (let i = 1; i < n; i++) if (p <= K[i].p) { idx = i - 1 + (p - K[i - 1].p) / (K[i].p - K[i - 1].p); break; }
     path.pos.getPoint(path.positionAt(idx), out.pos);
     path.look.getPoint(path.targetAt(idx), out.look);
-    if (P) { const bw = sm(ramp(p, 0.14, 0.17)) * (1 - sm(ramp(p, 0.29, 0.325))); if (bw > 0) { out.pos.x -= 2.6 * bw; out.look.x -= 7.5 * bw; } }
     if (P) { const gp = sm(ramp(p, 0.335, 0.37)) * (1 - sm(ramp(p, 0.41, 0.44))); if (gp > 0) out.look.lerp(gardenLookP, gp * 0.6); }
     const i0 = Math.floor(idx), f = sm(idx - i0), i1 = Math.min(n - 1, i0 + 1);
     out.fov = K[i0].fov + (K[i1].fov - K[i0].fov) * f;
@@ -610,6 +598,8 @@ async function boot(onFirstFrame) {
   const houseRoot = new THREE.Group(); houseRoot.name = 'house-world'; houseRoot.visible = false; scene.add(houseRoot);
   const arrivalMeshes = [];
   let H = null, houseUpdate = null, bloom = null, houseState = 'idle', dome = null, flora = null, astra = null, fire = null;
+  let assembly = null;
+  let berth = null, yachtTargets = [], poolTargets = [];
   const inGardenZ = (x, z) => z < 27.5;   // the garden (grows in behind the bloom front) rather than the inlet banks
   // the house is built in chunks: between its sections the browser gets the main thread back (the cave keeps drawing)
   const sections = (window.__houseSections = []);
@@ -623,7 +613,11 @@ async function boot(onFirstFrame) {
     const now = performance.now(); if (secT) sections.push([secLabel, Math.round(now - secT), Math.round(secT)]); secLabel = label;
     if (!revealed && loadPhase === 1) progress(0.06 + 0.44 * Math.min(1, sections.length / HOUSE_SECTIONS));
     // Yield between sections so scroll and chapter controls remain responsive.
-    return new Promise((r) => { const go = () => { secT = performance.now(); r(); }; if (CAPTURE || !revealed) fastYield(go); else requestAnimationFrame(() => setTimeout(go, 22)); });
+    return new Promise((r) => {
+      const go = () => { secT = performance.now(); r(); };
+      if (CAPTURE || !revealed || previewing) fastYield(go);
+      else requestAnimationFrame(() => setTimeout(go, 0));
+    });
   };
   const HOST = { renderer, scene, root: houseRoot, camera, isMobile: LOW, eventTarget: document.createElement('div'), rig, birds: false, houseS: 0, yield: yieldTo,
     onMoods: (M) => rig.setMoods(M), expose: (o) => { H = o; }, setUpdate: (f) => { houseUpdate = f; },
@@ -633,7 +627,8 @@ async function boot(onFirstFrame) {
     headRows: LOW ? 72 : 144,
     headY: (x, z, y) => y - 0.6 * sm(ramp(z, GA.Z0, GA.Z0 + 0.5)) - 3 * sm(ramp(z, GA.Z0 + 0.5, GA.Z0 + 2.5)),
     groundColor: (col, wp, nW) => THREE.TSL.mix(col, arrival.gardenColor(wp, nW), THREE.TSL.smoothstep(9.0, 10.8, wp.z)),
-    garden: { pathZ: 26.0, noGrass: (x, z) => z > GA.shoreZ(x) - 1.4 || bankHeight(x, z) < WL + 0.36 || (z > 27.4 && Math.abs(x - GA.pathX(z)) < 1.6) } };   // no lawn tufts through the landing and its pavers
+    garden: { pathZ: 26.0, noGrass: (x, z) => z > GA.shoreZ(x) - 1.4 || bankHeight(x, z) < WL + 0.36 ||
+      (z > 11.1 && Math.abs(x - GA.pathX(z)) < (z>27.4 ? 1.6 : .86)) } };
   // the inlet banks get the same native planting as the garden (the house scene's planting engine), standing on the banks
   function plantBanks() {
     const P = H.planting, gf = P.groundFn;
@@ -708,17 +703,42 @@ async function boot(onFirstFrame) {
     if (houseState !== 'idle') return; houseState = 'loading';
     const t0 = performance.now();
     stats.importStart = Math.round(performance.now());
-    const kit = await import(`./world/house-kit.js?v=${V}`);
+    const [kit, launch] = await Promise.all([
+      import(`./world/house-kit.js?v=${V}`), import(`./world/yacht-finish.js?v=${V}`)
+    ]);
     stats.importEnd = Math.round(performance.now());
     secT = performance.now();
     await kit.boot(HOST);
     // the r12 garden water and the harbour yacht berth give way to the inlet; the launch ties up at the jetty
     if (CAPTURE) window.__H = H;
-    H.rideWater.visible = false;
-    // the box-stack yacht, its launch and the plank jetty are not to the showpiece standard (Kate, 9 Dec 2026): not shown.
-    // world/yacht-finish.js stays for the configurator chapter when a properly modelled hull replaces them.
-    H.rideBoat.visible = false;
-    H.yacht.root.visible = true;
+    // The inlet already owns the water and landing here. The old launch
+    // and water plane were hidden, yet still compiled in the background.
+    H.rideWater.removeFromParent();
+    H.rideBoat.removeFromParent();
+    // Reuse the actual animated launch. The inlet and remote harbour
+    // placements are never in the same frustum. One hull, one GPU budget.
+    const vessel=H.yacht.root;
+    const finish = launch.refit(H.yacht, rig.u);
+    const harbour=vessel.position.clone(), heading=vessel.rotation.y;
+    const wake=vessel.children.find(o=>o.isMesh && o.position.z===-18.5);
+    vessel.userData.showcase={label:'Yacht Studio',path:'/architecture/yacht/'};
+    vessel.children[0].traverse(o=>{
+      if (!o.isMesh || o.material?.isMeshBasicMaterial) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      yachtTargets.push(o);
+    });
+    poolTargets=H.archBaseGroup.children.filter(o=>o.userData?.showcase?.path?.includes('pool'));
+    berth = p=>{
+      const near=p<.335;
+      if (near) vessel.position.set(4.18,WL-.058,47.1);
+      else vessel.position.copy(harbour);
+      vessel.rotation.y=near ? .105 : heading;
+      inlet.mirror.dock(vessel);
+      if (wake) wake.visible=!near;
+      if (near) finish(sm(ramp(p,.168,.213)));
+      else finish(1);
+    };
+    berth(0);
     houseRoot.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.type === 'SphereGeometry' && o.geometry.parameters.radius === 340) dome = o; });
     if (dome) dome.renderOrder = -10;
     // [I1] the pavilion's furniture comes from Astra's House studio (world/interior.js: lounge, honed-stone island
@@ -763,11 +783,11 @@ async function boot(onFirstFrame) {
     await yieldTo('planting budget');
     bloom = await makeBloom(H.gardenGroup, { width: 7, inGarden: (x, z) => z < 27.5, low: true, yieldTo });
     H.gardenGroup.add(flora.group); flora.shadowsFrom(scene);
-    if (astra) { H.gardenGroup.add(astra.group); astra.shadowsFrom(scene); if (CAPTURE) window.__astraFlora = astra; }
+    if (astra) { astra.fitBuffers(); H.gardenGroup.add(astra.group); astra.shadowsFrom(scene); if (CAPTURE) window.__astraFlora = astra; }
     stats.leanPasses = flora.leanPasses(H.planting, H.gardenGroup);   // low planting stays out of the mirror and the shadow pass   // after the bloom is set up: these plants keep their own levels of detail
     // Skip compileAsync: on WebGL2 (forceWebGL: true) it runs synchronously on the main thread and stalls scroll
     await yieldTo('done');
-    houseState = 'ready';
+    houseState = 'built';
     stats.houseMs = Math.round(performance.now() - t0); stats.bloom = bloom.stats();
     if (revealed) request();
   }
@@ -782,6 +802,10 @@ async function boot(onFirstFrame) {
       const { understory } = await import(`./world/aquascape.js?v=${V}`);
       stats.tank = understory(H.archWallsGroup, LOW);
     } catch (error) { console.warn('showcase: using base planting', error); }
+    const { assemblePavilion } = await import(`./world/interior.js?v=${V}`);
+    assembly = assemblePavilion(H);
+    stats.assemblyParts = assembly.count;
+    houseState = 'ready';
   }
 
   // ---- the stars (lab Matariki sky data and code), loaded during the house chapters
@@ -819,7 +843,7 @@ async function boot(onFirstFrame) {
     }
     stats.lightPins = lightPins.length; stats.rootLights = houseLights.length;
     if (H) shadowPolicy.attach(H.sunLight);   // [S1] world/light.js
-    if (H) mirrorSkip = [H.yacht.root, H.ocean];
+    if (H) mirrorSkip = [H.ocean];
   }
   const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
   function syncLights() {
@@ -853,46 +877,52 @@ async function boot(onFirstFrame) {
     return n;
   }
 
-  // ---- warm-up, in two parts
-  // Before the reveal only the opening (the cave, the inlet, the shore, the sky and headlands seen through the mouth) is
-  // compiled: each pass hands three a slice of the scene (everything else hidden for that moment), so no task builds more
-  // than about 40 ms of shaders, and three links them with KHR_parallel_shader_compile where the browser has it. Then the
-  // opening is drawn once into a 1x1 corner of the still-hidden canvas so its textures and buffers are on the GPU.
-  // [S1, water helper] After the reveal the rest of the journey is compiled in the background a slice at a time, straight
-  // after each drawn frame, WHETHER OR NOT the visitor is scrolling (it used to wait for idle moments, so anyone who kept
-  // scrolling or jumped ahead met everything uncompiled: 53 programs built in one frame at p 0.165, a 2.7 s freeze on
-  // Kate's M5). The slices are small while a finger is on the page and larger when it is idle. The groups that come
-  // after the cave (garden and bank planting, pavilion, harbour, yacht) are compiled first, in that order, and each is
-  // switched on only once its own shaders are linked (render(), warmG): someone who outruns the warm-up sees a group
-  // arrive a moment late instead of a frozen page. When all is compiled and the page is idle, each chapter is drawn
-  // once into a 1x1 corner (and the real frame redrawn in the same task, so nothing flashes) to upload its buffers.
-  const WARM_P = [0.16, 0.26, 0.38, 0.5, 0.62, 0.7, 0.76, 0.84, 0.88, 0.93, 0.97, 1];
+  // Prepare materials in slices, then upload their decoded images. A 1×1
+  // scissor still submitted every vertex, reflection and shadow pass and
+  // duplicated a full draw on return. Never scrub the user's scene to warm it.
   const isR = (o) => (o.isMesh || o.isSprite || o.isPoints || o.isLine) && o.material;
   const compiled = new WeakSet();
-  let inWarm = false, bgDone = false, bgDrawn = false, bg = { done: 0, total: 0 };
+  const uploaded = new WeakSet();
+  let bgDone = false, bg = { done: 0, total: 0 };
+  function prepareImages(chunk) {
+    for (const o of chunk) for (const mat of [].concat(o.material)) {
+      for (const tex of Object.values(mat)) {
+        if (!tex?.isTexture || uploaded.has(tex) || tex.isRenderTargetTexture ||
+            !tex.image?.width || tex.image.complete === false) continue;
+        uploaded.add(tex);
+        renderer.initTexture(tex);
+      }
+    }
+  }
+  function compileChunk(chunk) {
+    prepareImages(chunk);
+    return renderer.compileAsync(scene, camera).catch(error => {
+      if (!stats.compileErrors) console.warn('showcase: material warm-up', error);
+      stats.compileErrors = (stats.compileErrors || 0) + 1;
+    });
+  }
   function openingItems() {
     const roots = [cave.group, inlet.group, arrival.ground, mouthGlow.a, mouthGlow.b];
     if (H) for (const c of houseRoot.children) if (c !== H.gardenGroup && c !== H.pav && c !== H.yacht.root && c !== H.ocean) roots.push(c);
     const out = []; for (const r of roots) r.traverse((o) => { if (isR(o)) out.push(o); }); return out;
   }
-  async function warmUp() { inWarm = true; try { await warmOpening(); } finally { inWarm = false; } }
-  async function warmOpening() {
+  async function warmUp() {
     const t0 = performance.now(), prog0 = PERF.programs;
     const keep = [], items = openingItems();
     scene.traverse((o) => { keep.push([o, o.visible, o.frustumCulled]); o.visible = true; });
     scene.traverse((o) => { if (isR(o)) { o.frustumCulled = false; o.visible = false; } });
     syncLights();
     const pending = [];
-    let i = 0, per = LOW ? 3 : 6;
+    let i = 0, per = CAPTURE ? 3 : 1;
     while (i < items.length) {
       const chunk = items.slice(i, i + per);
       for (const o of chunk) { o.visible = true; compiled.add(o); }
       const t = performance.now();
-      pending.push(renderer.compileAsync(scene, camera).catch(() => {}));
+      pending.push(compileChunk(chunk));
       const ms = performance.now() - t;
       for (const o of chunk) o.visible = false;
       i += chunk.length;
-      per = Math.max(1, Math.min(32, Math.round(per * (ms > 40 ? 0.6 : ms < 12 ? 1.6 : 1))));
+      per = Math.max(1, Math.min(12, Math.round(per * (ms > 15 ? .5 : ms < 4 ? 1.6 : 1))));
       progress(0.56 + 0.34 * (i / items.length));
       await new Promise(fastYield);
     }
@@ -900,25 +930,18 @@ async function boot(onFirstFrame) {
     for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; }
 
     stats.openingItems = items.length; stats.compileMs = Math.round(performance.now() - t0); stats.compilePrograms = PERF.programs - prog0;
-    const cull = []; scene.traverse((o) => { if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } });
-    renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.setViewport(0, 0, 1, 1);
-    for (const [k, pw] of [0, 0.06, 0.11].entries()) { render(pw, 1 / 60, true); progress(0.9 + 0.1 * (k + 1) / 3); await new Promise(fastYield); }
-    renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
-    for (const o of cull) o.frustumCulled = true;
-    if (renderer.waitForGPU) { try { await renderer.waitForGPU(); } catch { /* not on every backend */ } }
     PERF.warmMs = Math.round(performance.now() - t0);
   }
   // background warm-up after the reveal [S1]
   let lastInput = 0;
   for (const ev of ['wheel', 'touchstart', 'touchmove', 'keydown', 'pointerdown']) addEventListener(ev, () => { lastInput = performance.now(); }, { passive: true });
   const calm = () => performance.now() - lastInput > 400 && Math.abs(scrollY - ys) < 1;
-  const idle = () => new Promise((r) => { const go = () => (calm() ? r() : setTimeout(() => wait(), 120)); const wait = () => (globalThis.requestIdleCallback ? requestIdleCallback(go, { timeout: 600 }) : setTimeout(go, 50)); wait(); });
   // which of the later groups have their shaders linked (render() shows a group only once it has)
-  const warmG = { garden: false, pav: false, ocean: false, yacht: false };
+  const warmG = { opening:false, garden: false, pav: false, ocean: false, yacht: false, horizon: false, sky: false };
   let warmWant = false;   // render(): a group the visitor should be seeing is still waiting, so the slices get bigger
   // the next slice: straight after a drawn frame (a hidden tab has no frames, so a timer backs it up)
   const slot = () => new Promise((r) => {
-    if (CAPTURE) { fastYield(r); return; }
+    if (CAPTURE || previewing) { fastYield(r); return; }
     let done = false; const go = () => { if (!done) { done = true; r(); } };
     requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 300);
   });
@@ -926,21 +949,39 @@ async function boot(onFirstFrame) {
     const t0 = performance.now(), prog0 = PERF.programs;
     const all = []; scene.traverse((o) => { if (isR(o)) all.push(o); });
     const queue = [];
-    if (H) for (const [key, root] of [['garden', H.gardenGroup], ['pav', H.pav], ['ocean', H.ocean], ['yacht', H.yacht.root]]) {
+    const deferred=[];
+    if (!warmG.opening) {
+      for (const root of [cave.group,inlet.group,mouthGlow.a,mouthGlow.b]) {
+        root.traverse(o=>{ if (isR(o)) { compiled.add(o); deferred.push(o); } });
+      }
+    }
+    if (H) for (const [key, root] of [['garden', H.gardenGroup], ['ocean', H.ocean], ['yacht', H.yacht.root], ['pav', H.pav], ['sky',sky?.group]]) {
+      if (!root) continue;
       const list = []; root.traverse((o) => { if (isR(o) && !compiled.has(o)) { compiled.add(o); list.push(o); } });
       queue.push([key, list]);
     }
-    queue.push([null, all.filter((o) => !compiled.has(o))]);
+    queue.unshift(['horizon', all.filter((o) => !compiled.has(o))]);
+    if (scrollY > trackMax() * .85 && queue.at(-1)[0] === 'sky') queue.unshift(queue.pop());
+    if (deferred.length) queue.push(['opening',deferred]);
+    if (!sky) queue.push(['sky',[]]);
     bg.total = queue.reduce((n, q) => n + q[1].length, 0);
     const groupsDone = [];
     let per = LOW ? 1 : 2;
     for (const [key, list] of queue) {
+      // The star atlas is an optional final chapter. An unreachable atlas
+      // must never hold up a garden visit or an architectural deep link.
+      if (key==='sky' && !sky) {
+        await loadSkyOnce();
+        if (!sky) continue;
+        sky.group.traverse(o=>{ if (isR(o)) { all.push(o); list.push(o); } });
+        bg.total+=list.length;
+      }
       const pending = [];
       for (let i = 0; i < list.length;) {
         await slot();
         // time allowed after this frame: generous when the page is idle or a group is overdue, small under a moving
         // finger. A single material can still exceed the budget.
-        const tS = performance.now(), T = CAPTURE ? 80 : calm() ? (warmWant ? 22 : 16) : (warmWant ? 6 : 4);
+        const tS = performance.now(), T = CAPTURE ? 50 : calm() ? (warmWant ? 13 : 9) : 4;
         let ms = 0;
         do {
           // only this slice drawable, its shaders built, everything put back before the next frame
@@ -948,7 +989,7 @@ async function boot(onFirstFrame) {
           for (const o of all) o.visible = false;
           for (const o of chunk) { o.visible = true; o.frustumCulled = false; for (let a = o.parent; a; a = a.parent) if (!a.visible) { anc.push(a); a.visible = true; } }
           const t = performance.now();
-          pending.push(renderer.compileAsync(scene, camera).catch(() => {}));
+          pending.push(compileChunk(chunk));
           ms = performance.now() - t;
           for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; }
           for (const a of anc) a.visible = false;
@@ -963,96 +1004,116 @@ async function boot(onFirstFrame) {
     bgDone = true; PERF.programsAtWarm = PERF.programs;
     stats.bgCompileMs = Math.round(performance.now() - t0); stats.bgPrograms = PERF.programs - prog0;
     request();
-    // each chapter drawn once into a 1x1 corner, then the real frame redrawn in the same task (idle moments only)
-    for (const pw of WARM_P) {
-      await idle();
-      const cull = []; scene.traverse((o) => { if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } });
-      renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.setViewport(0, 0, 1, 1);
-      render(pw, 0, true);
-      renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
-      for (const o of cull) o.frustumCulled = true;
-      render(clamp(ys / trackMax()), 0, true);
-    }
-    bgDrawn = true; stats.bgMs = Math.round(performance.now() - t0); stats.bgDrawPrograms = PERF.programs - PERF.programsAtWarm;
-    request();
+    stats.bgMs = Math.round(performance.now() - t0);
   }
 
   // ---- per frame
-  const stats = { frames: 0, arrivalGroundTris: arrival.tris };
+  const stats = { frames: 0, arrivalGroundTris: arrival.tris,
+    backend: renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL2' };
   window.__showcaseStats = stats;
   const DAYGLOW = new THREE.Color(0.74, 0.82, 0.86), BLACK = new THREE.Color(0, 0, 0);
   // Clickable 3D tools + Live Garden Painting right on the 3D hillside
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), tip = $('canvas-tip'), paintBtn = $('paint-toggle');
-  const PAINT_SP = ['harakeke', 'toetoe', 'rengarenga', 'nikau', 'carex_testacea', 'pohutukawa'];
-  let activeHit = null, paintOn = false, painting = false, paintedCount = 0, lastPaintX = 999, lastPaintZ = 999;
+  const overUI = ev => ev.target?.closest?.('a,button,input,select,textarea,form,nav,header,footer,dialog,[role="button"]');
+  let activeHit = null, paintOn = false, painting = false, paintedCount = 0, depth = 0;
   const setPaintUI = () => {
     if (!paintBtn) return;
     paintBtn.setAttribute('aria-pressed', paintOn ? 'true' : 'false');
-    paintBtn.textContent = paintOn ? (paintedCount ? `Painting · ${paintedCount} planted (Done)` : 'Click or drag garden (Done)') : (paintedCount ? `Paint more plants (${paintedCount})` : 'Paint native plants here');
+    paintBtn.textContent = paintOn ? (paintedCount ? `${paintedCount} planted · Done` : 'Tap a garden bed · Done') : (paintedCount ? `Paint more plants (${paintedCount})` : 'Paint native plants here');
   };
-  if (paintBtn) paintBtn.addEventListener('click', () => { paintOn = !paintOn; setPaintUI(); if (!paintOn && tip) tip.classList.remove('on'); });
+  function endPainting() {
+    paintOn = painting = false;
+    tip?.classList.remove('on'); document.body.style.cursor='';
+    setPaintUI();
+  }
+  function gardenControls(p) {
+    if (activeHit && Math.abs(depth-p)>.0001) {
+      activeHit=null; tip?.classList.remove('on'); document.body.style.cursor='';
+    }
+    depth=p;
+    const ready = !!astra?.paint && warmG.garden && p>.336 && p<.448;
+    if (!ready && paintOn) endPainting();
+    if (paintBtn && paintBtn.hidden===ready) paintBtn.hidden=!ready;
+  }
+  if (paintBtn) {
+    paintBtn.hidden=true;
+    paintBtn.addEventListener('click', () => {
+      if (paintOn) endPainting();
+      else if (!paintBtn.hidden) { paintOn=true; setPaintUI(); }
+    });
+    addEventListener('keydown', ev=>{ if (paintOn && ev.key==='Escape') endPainting(); });
+  }
   const paintAt = (ev) => {
-    if (!paintOn || houseState !== 'ready' || !H || !H.planting || !houseRoot.visible) return false;
+    if (!paintOn || paintedCount>=48 || !astra || !houseRoot.visible || previewing) return false;
     const r = canvas.getBoundingClientRect();
     ptr.x = ((ev.clientX - r.left) / r.width) * 2 - 1; ptr.y = -((ev.clientY - r.top) / r.height) * 2 + 1;
     ray.setFromCamera(ptr, camera);
-    const targets = [arrival.ground, H.headland].filter(Boolean);
-    const hits = ray.intersectObjects(targets, false);
-    if (!hits.length) return false;
-    const pt = hits[0].point;
-    if (Math.hypot(pt.x - lastPaintX, pt.z - lastPaintZ) < 0.85) return true;
-    lastPaintX = pt.x; lastPaintZ = pt.z;
-    const sp = PAINT_SP[paintedCount % PAINT_SP.length];
-    const sc = sp === 'pohutukawa' ? 1.15 : 0.85 + (paintedCount % 4) * 0.14;
-    H.planting.addFeatureGroup(sp, [[pt.x, pt.z, sc]]);
-    H.planting.syncInstances();
+    const hit = ray.intersectObjects([arrival.ground,H.headland], false)[0];
+    if (!hit || hit.distance>18) return false;
+    const pt=hit.point;
+    if (pt.y<WL+.04 || pt.z<9.5 || pt.z>28 || Math.abs(pt.x-GA.pathX(pt.z))<.88 || !astra.paint(pt)) return false;
     shadowPolicy.kick();
-    paintedCount++;
-    setPaintUI();
+    stats.painted=++paintedCount;
+    setPaintUI(); request();
     return true;
   };
+  const picks = [];
   const findShowcaseHit = (ev) => {
-    if (houseState !== 'ready' || !H || !houseRoot.visible) return null;
+    if (previewing || !H || !houseRoot.visible) return null;
+    // The distant boat can remain visible in the harbour behind the
+    // pavilion. Don't let a click there tunnel through the garden or pool.
+    const yacht = depth>.153 && depth<.305;
+    if (!yacht && !(depth>.472 && depth<.663)) return null;
+    const targets = yacht ? yachtTargets : poolTargets;
+    if (!shown(yacht ? H.yacht.root : H.archBaseGroup)) return null;
     const r = canvas.getBoundingClientRect();
     ptr.x = ((ev.clientX - r.left) / r.width) * 2 - 1; ptr.y = -((ev.clientY - r.top) / r.height) * 2 + 1;
     ray.setFromCamera(ptr, camera);
-    const hits = ray.intersectObjects([H.yacht.root, H.archBaseGroup], true);
-    for (const h of hits) {
-      let o = h.object;
-      while (o) {
-        const sc = o.userData && o.userData.showcase;
-        if (sc && (sc.path.includes('yacht') || sc.path.includes('pool'))) return sc;
-        o = o.parent;
-      }
+    // Targets within a chapter have the same destination. Stop on the
+    // first visible triangle instead of testing and sorting every fitting.
+    picks.length=0;
+    for (const mesh of targets) {
+      if (!mesh.visible || !ray.layers.test(mesh.layers)) continue;
+      mesh.raycast(ray,picks);
+      if (picks.length) return yacht ? H.yacht.root.userData.showcase : mesh.userData.showcase;
     }
     return null;
   };
   addEventListener('pointerdown', (ev) => {
-    if (!paintOn || (ev.target && ev.target.closest('a,button,form,nav,header,footer'))) return;
-    painting = true; lastPaintX = 999; lastPaintZ = 999; paintAt(ev);
+    if (!paintOn || overUI(ev) || !ev.isPrimary || ev.button!==0) return;
+    painting = ev.pointerType!=='touch';
+    paintAt(ev);
   });
   addEventListener('pointerup', () => { painting = false; });
+  addEventListener('pointercancel', () => { painting = false; });
+  let pointerFrame=0, latestMove;
   addEventListener('pointermove', (ev) => {
+    latestMove=ev;
+    if (!pointerFrame) pointerFrame=requestAnimationFrame(trackPointer);
+  }, { passive: true });
+  function trackPointer() {
+    pointerFrame=0;
+    const ev=latestMove;
+    if (ev.pointerType==='touch' || overUI(ev)) { activeHit=null; tip?.classList.remove('on'); document.body.style.cursor=''; return; }
     if (paintOn) {
       if (painting) paintAt(ev);
       if (tip) {
-        tip.textContent = 'Click or drag to paint NZ native plants';
+        tip.textContent = paintedCount>=48 ? 'Garden full' : 'Paint a bed beside the path';
         tip.style.transform = `translate3d(${Math.min(innerWidth - 280, ev.clientX + 16)}px, ${Math.max(64, ev.clientY - 38)}px, 0)`;
         tip.classList.add('on');
       }
       document.body.style.cursor = 'crosshair';
       return;
     }
-    if (ev.pointerType === 'touch' || (ev.target && ev.target.closest('a,button,form,nav,header,footer'))) { activeHit = null; if (tip) tip.classList.remove('on'); document.body.style.cursor = ''; return; }
     activeHit = findShowcaseHit(ev);
     if (activeHit && tip) {
       tip.textContent = `${activeHit.label} →`;
       tip.style.transform = `translate3d(${Math.min(innerWidth - 260, ev.clientX + 16)}px, ${Math.max(64, ev.clientY - 38)}px, 0)`;
       tip.classList.add('on'); document.body.style.cursor = 'pointer';
     } else { if (tip) tip.classList.remove('on'); document.body.style.cursor = ''; }
-  }, { passive: true });
+  }
   addEventListener('click', (ev) => {
-    if (paintOn || (ev.target && ev.target.closest('a,button,form,nav,header,footer'))) return;
+    if (paintOn || overUI(ev)) return;
     const hit = findShowcaseHit(ev);
     if (hit?.path) {
       const path = hit.path.includes('yacht') ? '/architecture/yacht/?hero=1' : '/nz-planting-studio/garden-pool/?view=pool';
@@ -1071,7 +1132,8 @@ async function boot(onFirstFrame) {
     // One background build owns all chapter changes, including fast jumps.
     request();
   };
-  function render(p, dt, warm = false) {
+  function render(p, dt) {
+    gardenControls(p);
     clockT += dt;
     // camera
     poseAt(p);
@@ -1099,19 +1161,18 @@ async function boot(onFirstFrame) {
     }
     // Keep sky/fog background until the house sky dome is visible (never flash a black sky outside the cave mouth)
     const inFlightVoid = flying && p > 0.918;
-    const skyLive = houseState === 'ready' && !inFlightVoid;
+    const skyLive = houseState === 'ready' && warmG.horizon && !inFlightVoid;
     scene.background.copy(skyLive ? BLACK : (inFlightVoid ? NIGHT_VOID : scene.fog.color));
 
     // cave and inlet
     const inCave = 1 - ramp(p, 0.125, 0.155);
     cave.group.visible = p < 0.36;
-    if (LOW && !warm && !cave.freed && !cave.pending && p > 0.5) freeCave();
-    else if (LOW && !warm && cave.freed && p < 0.47) rebuildCaveAhead();
+    if (LOW && !cave.freed && p>.5) releaseCaveBuffers();
+    if (p<.24) cave.freed=false;
     cave.mirror.visible = p < 0.16;
     mouthGlow.k.value = 0.26 * (1 - sm(ramp(p, 0.07, 0.115))); mouthGlow.col.value.copy(rig.cur.haze);
     mouthGlow.a.visible = mouthGlow.b.visible = p < 0.12;
     cave.real.visible = p < 0.24;
-    if (cave.pending || cave.freed) cave.real.visible = cave.mirror.visible = false;
     toCave(camera.position, camLocal); cave.U.cam.value.copy(camLocal);
     cave.U.day.value.copy(rig.cur.haze).multiplyScalar(1.15);
     cave.U.dayK.value = 1.0; cave.U.gain.value = 2.45;
@@ -1135,7 +1196,7 @@ async function boot(onFirstFrame) {
       HOST.houseS = houseS(p);
       // the whole world is compiled before the reveal, so it is simply there: deep in the cave the mouth opens onto the
       // real dawn inlet, sky and headlands (it was a flat fog-coloured cut-out, the white blob at p 0.06)
-      houseRoot.visible = !inFlightVoid;
+      houseRoot.visible = skyLive;
       arrival.ground.visible = !inFlightVoid;
       if (dome) dome.visible = !inFlightVoid;
       H.headland.visible = true;
@@ -1143,11 +1204,13 @@ async function boot(onFirstFrame) {
       const gW = warmG.garden, pW = warmG.pav, oW = warmG.ocean, yW = warmG.yacht;
       H.gardenGroup.visible = gW && p > 0.04 && !(p > 0.735 && p < 0.814);
       H.ocean.visible = oW && p > 0.1;   // the harbour beyond the house: from the cave it only showed through gaps under the mirror water
-      H.pav.visible = pW && p > 0.04;
-      H.yacht.root.visible = yW && p > 0.04;
-      if (!warm) warmWant = p > 0.1 && !(gW && pW && oW && yW);
+      H.pav.visible = pW && p > 0.185;
+      berth(p);
+      H.yacht.root.visible = yW && p>.065 && (p<.322 || p>.352);
+      warmWant = p > 0.1 && !(gW && pW && oW && yW);
       if (houseUpdate) houseUpdate();
-      if (fire && fire.tick) fire.tick(clockT, camera);   // [I2] after the house kit's own light flicker, before syncLights
+      if (assembly) stats.doorTravel = assembly.update(HOST.houseS,p);
+      if (H.archWallsGroup.visible && fire?.tick) fire.tick(clockT, camera);
       bloom.update((LOW ? bloomFrontLow : bloomFront)(p), camera);
       flora.update({ camera, dt, front: (LOW ? bloomFrontLow : bloomFront)(p) });
       if (astra) astra.update({ camera, dt, front: (LOW ? bloomFrontLow : bloomFront)(p), grows: inGardenZ });
@@ -1155,49 +1218,54 @@ async function boot(onFirstFrame) {
       if (p > 0.45) H.ensureAquariumLoaded();
       if (p > 0.48) H.ensureFranklinLoaded();
     }
-    if (sky) sky.update(p, camera, rig, { dpr, flying });
+    if (sky && warmG.sky) sky.update(p, camera, rig, { dpr, flying });
 
     syncLights();
     // [S1] the sun's shadow map: redrawn when the sun, the build, the garden front or the shown groups change (light.js)
     if (houseState === 'ready' && H && !LOW) {
       // (the garden front only matters once it is inside the shadow map's 18 m around the house)
-      const sigS = `${HOST.houseS.toFixed(3)}|${Math.round(Math.min(20, bloomFront(p)))}|${+H.gardenGroup.visible}${+H.pav.visible}${+H.yacht.root.visible}${p > 0.45 ? 1 : 0}`;
-      if (warm) shadowPolicy.kick(1);
-      shadowPolicy.update(sigS, !calm(), warm || !(inlet.mirror && inlet.mirror.due));
+      const sigS = `${HOST.houseS.toFixed(3)}|${Math.round((stats.doorTravel||0)*100)}|${Math.round(Math.min(20, bloomFront(p)))}|${+H.gardenGroup.visible}${+H.pav.visible}${+H.yacht.root.visible}${p > 0.45 ? 1 : 0}`;
+      shadowPolicy.update(sigS, !calm(), !(inlet.mirror && inlet.mirror.due));
     }
     const prog0 = PERF.programs;
     renderer.render(scene, camera);
-    if (!warm && revealed) PERF.sightPrograms += PERF.programs - prog0;   // programs built because something was drawn uncompiled
-    if (warm) return;
+    if (revealed) PERF.sightPrograms += PERF.programs - prog0;
     stats.frames++;
-    if (QS.has('stats') || PERF.on) { stats.calls = renderer.info.render.drawCalls; stats.triangles = renderer.info.render.triangles; stats.points = renderer.info.render.points; }
-    if (!firstFrame) {
-      firstFrame = true; window.__showcaseFirstFrameT = performance.now();
-      requestAnimationFrame(() => {
-        intro?.end();
-        onFirstFrame?.();
-        if (!previewing) document.documentElement.classList.add('live');
-      });
-    }
+    // Capture the completed frame before three resets its counters on rAF.
+    const info=renderer.info.render;
+    stats.calls=info.drawCalls; stats.renders=info.calls;
+    stats.triangles=info.triangles; stats.points=info.points;
+    if (!firstFrame && !software) present();
+  }
+  function present() {
+    firstFrame=true;
+    window.__showcaseFirstFrameT = performance.now();
+    requestAnimationFrame(() => {
+      intro?.end();
+      onFirstFrame?.();
+      if (!previewing) document.documentElement.classList.add('live');
+    });
   }
 
-  let queued = false, resting = false; const perf = { n: 0, t: 0, good: 0 };
-  function setDpr(v) { if (v === dpr) return; dpr = v; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); stats.dpr = dpr; }
+  let queued = false, resting = false, softwareBusy=false; const perf = { n: 0, t: 0, good: 0 };
+  function setDpr(v) { if (v === dpr) return; dpr = v; renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr); stats.dpr = dpr; }
   function tick(now) {
     queued = false;
     const raw = resting ? 1000 / 60 : now - lastT;
     const dt = Math.min(0.1, Math.max(0.001, raw / 1000));
     lastT = now; resting = false;
     const target = scrollY;
-    ys = reduced || CAPTURE ? target : followScroll(ys, target, dt);
+    ys = reduced || CAPTURE || software ? target : followScroll(ys, target, dt);
     const p = clamp(ys / trackMax());
     // Decide ownership using this frame. Resume drawing on the very first
     // uncovered frame, including on a fast reversal through a chapter.
     updateDOM(p);
     // While later scenes build, let native scroll and the chapter picker
     // select their own poster. Never paint an empty house or half a sky.
-    const waiting = !CAPTURE && p > 0.12 && (!warmG.pav || !warmG.garden ||
-      !warmG.ocean || !warmG.yacht || (p > 0.85 && skyState !== 'ready'));
+    const waiting = !CAPTURE && ((!warmG.opening && p<.47) || (p > .12 && (
+      !warmG.horizon || !warmG.garden || !warmG.ocean ||
+      !warmG.yacht || (p > .40 && !warmG.pav) ||
+      (p > .82 && (!warmG.sky || skyState !== 'ready')))));
     if (waiting) {
       warmWant = true;
       if (!previewing) {
@@ -1213,7 +1281,7 @@ async function boot(onFirstFrame) {
       previewing = false;
       if (firstFrame) document.documentElement.classList.add('live');
     }
-    if (TOOLS.paused && firstFrame) {
+    if (softwareBusy || openingVisible() || (TOOLS.paused && firstFrame)) {
       perf.n = 0; perf.t = 0;
       resting = ys === target;
       if (!CAPTURE && !document.hidden && !resting) request();
@@ -1228,8 +1296,8 @@ async function boot(onFirstFrame) {
       perf.n++; perf.t += raw;
       if (perf.n >= 90) {
         const avg = perf.t / perf.n;
-        if (avg > 30 && dpr > DPR_MIN) { setDpr(Math.max(DPR_MIN, Math.round((dpr - 0.25) * 100) / 100)); perf.good = 0; }
-        else if (avg < 19 && dpr < DPR_MAX) { if (++perf.good >= 3) { setDpr(Math.min(DPR_MAX, Math.round((dpr + 0.25) * 100) / 100)); perf.good = 0; } }
+        if (avg > 30 && motionDpr > DPR_MIN) { motionDpr = Math.max(DPR_MIN, motionDpr - .25); perf.good = 0; }
+        else if (avg < 19 && motionDpr < DPR_MAX) { if (++perf.good >= 3) { motionDpr = Math.min(DPR_MAX, motionDpr + .25); perf.good = 0; } }
         else perf.good = 0;
         perf.n = 0; perf.t = 0;
       }
@@ -1239,10 +1307,43 @@ async function boot(onFirstFrame) {
       if (moving && !S.on) { S.on = true; S.worst = 0; S.n = 0; S.t = 0; S.prog0 = PERF.sightPrograms; }
       else if (moving) { S.worst = Math.max(S.worst, raw); S.n++; S.t += raw; }
       else if (S.on) { S.on = false; if (S.n > 2) S.last = { worstMs: Math.round(S.worst), avgMs: Math.round(S.t / S.n * 10) / 10, frames: S.n, programs: PERF.sightPrograms - S.prog0 }; } }
+    // Hold the sharp buffer for a tap or hover. Only real travel uses
+    // the adaptive ratio. A pause restores all available physical pixels.
+    if (Math.abs(ys-target)>8) setDpr(motionDpr);
+    else if (calm()) setDpr(DPR_MAX);
     render(p, dt);
+    // An explicitly requested software renderer can finish much later
+    // than rAF. Never queue a backlog of obsolete poses. Controls and
+    // native scrolling keep running while that single frame completes.
+    if (software) {
+      softwareBusy=true;
+      // The preserved buffer can wait off the compositor. Exposing a
+      // still-busy drawing surface forces the first swap to wait on it.
+      renderer.waitForGPU().then(()=>{
+        if (!firstFrame) present();
+        softwareBusy=false;
+        if (!document.hidden) request();
+      }).catch(e=>{
+        stats.fenceError=String(e);
+        stayOnPreview(e);
+      });
+      return;
+    }
     if (!CAPTURE && !document.hidden) request();
   }
   function request() { if (!queued && !CAPTURE) { queued = true; requestAnimationFrame(tick); } }
+  function openingVisible() {
+    return !CAPTURE && document.documentElement.matches('.room-active,.walk-focus');
+  }
+  // A failed or dismissed room can uncover the world without a scroll.
+  if (!CAPTURE) {
+    let covered=openingVisible();
+    new MutationObserver(()=>{
+      const next=openingVisible();
+      if (covered!==next && revealed) request();
+      covered=next;
+    }).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+  }
   // Mobile browser chrome changes height many times during one swipe.
   // Resize the buffer once after it settles, rebuilding the path only on rotation.
   let resizeTimer;
@@ -1250,7 +1351,9 @@ async function boot(onFirstFrame) {
     if (!revealed) return;
     clearTimeout(resizeTimer);
     const resize = () => {
-      renderer.setSize(innerWidth, innerHeight, false);
+      DPR_MAX = maxDpr(); DPR_MIN = Math.min(DPR_MAX, LOW ? 1.25 : 1.5);
+      dpr = motionDpr = DPR_MAX;
+      renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr);
       if (pathCache.P !== portrait()) buildPath();
       request();
     };
@@ -1269,7 +1372,7 @@ async function boot(onFirstFrame) {
     const cv = renderer.domElement;
     return { ready: revealed, quality: LOW ? 'low' : 'high', fps: Math.round(fps), worstFrameMs: Math.round(Math.max(0, ...fr.slice(1).map((f) => f[1]))),
       longTasks: after.length, longestTaskMs: Math.max(0, ...after.map((l) => l.ms)), stalls: PERF.stalls, worstStallMs: PERF.worstStall,
-      drawCalls: renderer.info.render.drawCalls, renderCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles, points: renderer.info.render.points,
+      backend: stats.backend, drawCalls: stats.calls, renderCalls: stats.renders, triangles: stats.triangles, points: stats.points,
       programs: PERF.programs, programsAfterReveal: revealed ? PERF.programs - PERF.programsAtReveal : 0, programsOnSight: PERF.sightPrograms, lastScroll: PERF.scroll.last, shadowDrawn: shadowPolicy.stats.drawn, shadowKept: shadowPolicy.stats.kept, mirror: inlet.mirror ? { ...inlet.mirror.state } : null, warmSliceMaxMs: PERF.warmSliceMax || 0, warmed: bgDone ? 'all' : `${bg.done}/${bg.total}`, programsAfterWarm: bgDone ? PERF.programs - PERF.programsAtWarm : null, warmUpMs: PERF.warmMs, revealAtMs: Math.round(PERF.revealT),
       dpr, screenDpr: devicePixelRatio, canvas: `${cv.width}x${cv.height}`, css: `${innerWidth}x${innerHeight}`, p: +clamp(ys / trackMax()).toFixed(3), progress: PERF.progress };
   };
@@ -1310,7 +1413,7 @@ async function boot(onFirstFrame) {
         updateDOM(pp);
         for (let i = 0; i < frames; i++) render(pp, 1 / 30);
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-        return { p: pp, tod: rig.tod, house: houseState, sky: skyState, calls: renderer.info.render.drawCalls, triangles: renderer.info.render.triangles, dpr };
+        return { p: pp, tod: rig.tod, house: houseState, sky: skyState, calls: stats.calls, triangles: stats.triangles, dpr };
       },
       async loadAll() { await loadHouse(); await loadSky(); return { house: houseState, sky: skyState, houseMs: stats.houseMs, bloom: stats.bloom }; },
       stats,
@@ -1322,7 +1425,7 @@ async function boot(onFirstFrame) {
         let tris = 0, sprites = 0, objs = 0, draws = 0;
         const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
         scene.traverseVisible((o) => {
-          if (!o.geometry || !(o.isMesh || o.isSprite || o.isLine)) return;
+          if (!o.geometry || !o.layers.test(camera.layers) || !(o.isMesh || o.isSprite || o.isLine)) return;
           objs++;
           let inView = true;
           if (o.frustumCulled && !o.isSprite) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); inView = fr.intersectsObject(o); }
@@ -1333,13 +1436,12 @@ async function boot(onFirstFrame) {
           const g = o.geometry, n = g.index ? g.index.count : g.attributes.position.count;
           tris += (n / 3) * (o.isInstancedMesh ? o.count : 1);
         });
-        const r = renderer.info.render;
         return { drawCalls: draws, objects: objs, triangles: Math.round(tris), sprites };
       },
       probe() {
         const info = {}; for (const [k, v] of Object.entries(renderer.info.render)) if (typeof v === 'number') info[k] = v;
         const list = [];
-        scene.traverseVisible((o) => { if (!o.isMesh || !o.geometry) return; const g = o.geometry, n = g.index ? g.index.count : g.attributes.position.count; const t = (n / 3) * (o.isInstancedMesh ? o.count : 1); let c = o, path = []; while (c && path.length < 3) { path.push(c.name || c.type); c = c.parent; } list.push([Math.round(t), path.join('<'), o.isInstancedMesh ? o.count : 1]); });
+        scene.traverseVisible((o) => { if (!o.isMesh || !o.geometry || !o.layers.test(camera.layers)) return; const g = o.geometry, n = g.index ? g.index.count : g.attributes.position.count; const t = (n / 3) * (o.isInstancedMesh ? o.count : 1); let c = o, path = []; while (c && path.length < 3) { path.push(c.name || c.type); c = c.parent; } list.push([Math.round(t), path.join('<'), o.isInstancedMesh ? o.count : 1]); });
         list.sort((a, b) => b[0] - a[0]);
         return { info, top: list.slice(0, 12) };
       },
@@ -1367,7 +1469,7 @@ async function boot(onFirstFrame) {
     previewing = false;
     removeEventListener('scroll', preview);
     removeEventListener('resize', preview);
-    renderer.setSize(innerWidth, innerHeight, false); buildPath();
+    renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr); buildPath();
     revealed = true; PERF.revealT = performance.now(); PERF.programsAtReveal = PERF.programs;
     stats.revealMs = Math.round(PERF.revealT); stats.revealWhy = why;
     ys = scrollY;
@@ -1384,8 +1486,11 @@ async function boot(onFirstFrame) {
   if (!CAPTURE) {
     // Slice compilation of the cave only. No later asset is on the path
     // from the first light draw to the first complete cave frame.
-    await warmUp();
-    reveal('cave');
+    if (scrollY<trackMax()*.47) {
+      await warmUp();
+      warmG.opening=true;
+    }
+    reveal(warmG.opening ? 'cave' : 'deep-link');
     // Issue two actual opening draws before assigning any time to the
     // pavilion. A jump to a later chapter can skip the opening entirely.
     await slot(); await slot();
@@ -1393,7 +1498,7 @@ async function boot(onFirstFrame) {
     try {
       await loadHouseOnce();
       loadPhase = 2;
-      await Promise.all([loadSkyOnce(), H.ensureAquariumLoaded(), HOST.envReady]);
+      await Promise.all([H.ensureAquariumLoaded(), HOST.envReady]);
       await plantTank();
       if (LOW) stats.texScaled = capTextures(1024);
       pinLights();
@@ -1418,6 +1523,7 @@ async function boot(onFirstFrame) {
   if (LOW) stats.texScaled = capTextures(1024);
   pinLights();
   await warmUp();
+  warmG.opening=true;
   reveal('ready');
   await bgWarm();
   window.__showcaseReady = true;

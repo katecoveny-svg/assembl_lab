@@ -1,0 +1,104 @@
+main{grid-template-columns:minmax(0,1fr) clamp(340px,29vw,400px)}
+.stage{grid-template-rows:minmax(0,1fr) auto}
+.art{background:#f4f1eb}
+#drawing{position:absolute;inset:0;display:grid;place-items:center}
+#drawing svg{width:100%;height:100%;max-width:1150px}
+#series{display:inline-flex;gap:8px;align-items:center;text-decoration:none}
+#corner{position:absolute;left:var(--edge);top:24px;color:var(--plum);pointer-events:none}
+#count{color:#745f58}
+.closeup #corner,.closeup #status{background:var(--paper);border-radius:12px;padding:9px 13px}
+.closeup #status{padding-block:6px}
+h1{font-size:clamp(21px,2.05vw,35px);line-height:1.25;margin-top:2px;letter-spacing:-.045em}
+#status{position:absolute;bottom:18px;left:var(--edge);max-width:calc(100% - 182px);pointer-events:none;font-size:12px}
+.viewTools,#lens{position:absolute;display:flex;align-items:center;gap:2px;right:17px;border-radius:26px;background:var(--paper);padding:3px;box-shadow:0 4px 20px #35231010}
+.viewTools{top:22px}
+#lens{bottom:14px}
+.viewTools button,#lens button{min-height:39px;border:none;background:transparent;padding:7px 15px;font-size:14px}
+.viewTools button[aria-pressed=true]{background:var(--plum);color:var(--paper)}
+#lens button{font-size:20px;padding:0;width:41px}
+.timelineBlock{padding:12px var(--edge) max(17px,var(--inset));border-top:1px solid var(--line)}
+.first{justify-content:space-between;gap:12px}
+.first button{font-size:14px;min-height:38px;flex:none}
+#headline{font-size:clamp(17px,1.51vw,26px);font-weight:500;letter-spacing:-.035em;line-height:1.12}
+.rail{display:flex;align-items:center;gap:19px}
+.rail button{min-width:78px;padding:11px 14px}
+.scrubber{flex:1;min-width:0}
+#time{display:block;cursor:ew-resize}
+#ticks{display:flex;justify-content:space-between;font:500 10px/1.2 Plex,monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.045em;margin-top:-3px}
+#metrics{margin-top:21px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#metrics div{display:flex;flex-direction:column;gap:3px;border-left:1px solid var(--line);padding-left:clamp(10px,2vw,30px)}
+#metrics div:first-child{border:none;padding-left:0}
+#metrics strong{font-weight:500;letter-spacing:-.045em;line-height:1.05;font-size:clamp(20px,1.94vw,32px)}
+#metrics small{font-size:14px;color:var(--muted)}
+#details{padding-inline:clamp(19px,2.1vw,35px);padding-top:14px}
+#details .eyebrow{margin-bottom:11px}
+#intro{margin:13px 0 18px;color:var(--muted)}
+#options>div,#options>details{border-top:1px solid var(--line);padding:16px 0 13px}
+#options .title{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:16px;letter-spacing:-.02em;font-weight:500}
+#options output{font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums}
+#options .flex{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px;gap:6px}
+#options .flex:has(>button:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+#options .flex button{min-height:44px;font-size:14px;padding:9px 6px;line-height:1.25;white-space:normal;min-width:0;overflow-wrap:anywhere}
+#options .flex button i{display:block;width:29px;height:9px;border-radius:10px;margin:0 auto 5px;border:1px solid #493b3422}
+#options .flex button:has(i){display:block;line-height:1.1;padding-block:7px;overflow-wrap:normal;font-size:13px}
+@media(max-width:340px){#options .flex button:has(i){font-size:12px;padding-inline:2px}}
+#options input{display:block}
+#options .fine{margin-top:5px}
+#options details{padding-block:5px}
+#options details>div{margin-bottom:10px}
+#options summary{font-weight:500;line-height:1.28;padding:14px 0}
+#outcome{font-size:15px;line-height:1.45;background:var(--chalk);padding:15px 16px;border-radius:6px;overflow-wrap:anywhere}
+#outcome p+p{margin-top:8px}
+#outcome strong{font-weight:500}
+#brief{width:100%;margin:16px 0 12px;min-height:48px}
+.further{display:flex;text-decoration:none;min-height:48px;margin-top:16px;border-top:1px solid var(--line);font-weight:500}
+#list a{display:flex;gap:15px;align-items:center;text-decoration:none;border-top:1px solid var(--line);padding-top:14px;font-size:21px;letter-spacing:-.04em}
+#list span{flex:1}
+#list small{font:500 11px Plex,monospace;color:var(--muted)}
+#list em{display:block;font-size:14px;font-style:normal;letter-spacing:-.01em;color:var(--muted)}
+#list [aria-current=page] span{font-weight:500}
+#list [aria-current=page] small{background:var(--plum);color:white;padding:6px;border-radius:4px}
+#text{line-height:1.48;font-size:15px}
+#method h3{margin-top:7px}
+#sheetStatus{overflow-wrap:anywhere}
+@media(max-width:970px){#details{padding-inline:17px}#metrics{gap:6px}#metrics div{padding-left:10px}#metrics strong{font-size:19px}#metrics small{font-size:12px}#status{font-size:11px}.first{gap:6px}}
+@media(max-width:760px),(max-height:480px){
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  #series{font-size:14px}
+  #corner{top:13px;left:15px}
+  #status{left:14px;bottom:12px}
+  #drawing svg{width:108%;height:90%;margin-left:-4%}
+  h1{display:block!important;font-size:21px;margin-top:0}
+  .viewTools{top:14px;right:10px}
+  #lens{bottom:9px;right:10px}
+  .timelineBlock{padding:6px 16px 14px}
+  .first button{font-size:13px}
+  .first{margin-bottom:3px}
+  #metrics{margin-top:15px}
+  #metrics strong{font-size:18px}
+  #metrics div{min-width:0;padding-left:9px}
+  #metrics small{line-height:1.2;font-size:12px}
+  #count{font-size:10px}
+  .closeup #corner{padding:7px 10px;top:10px;left:9px}
+  .closeup #status{padding:5px 7px;left:8px;max-width:calc(100% - 148px)}
+  #details{padding-top:0}
+  #expand span{font-size:15px;letter-spacing:-.025em;color:var(--muted)}
+  .rail{gap:13px}
+  .rail button{min-width:69px}
+  #ticks{font-size:9px;letter-spacing:0}
+  #sources{display:none}
+  #details .eyebrow{margin:0}
+}
+@media(max-height:550px) and (orientation:landscape){
+  main{grid-template-columns:minmax(280px,1fr) 285px;grid-template-rows:minmax(0,1fr)}
+  #expand{display:none}
+  aside #details{display:block;padding:0 15px 14px}
+  .timelineBlock{padding:0 12px 5px}
+  #metrics{margin-top:6px}
+  #metrics strong{font-size:15px}
+  #corner{top:7px}
+  h1{font-size:17px}
+  #status,#lens{display:none}
+  .viewTools{top:6px}
+}
+@media(max-width:370px){#series{font-size:13px}#metrics strong{font-size:16px}header{padding-inline:10px}.first button{font-size:12px}#headline{font-size:16px}h1{font-size:18px}.viewTools button{padding-inline:10px}}

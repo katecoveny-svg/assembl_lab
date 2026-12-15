@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Time studies · assembl lab</title>
+  <meta name="description" content="Try four Aotearoa scenarios over time, from summer shade and marine fit-outs to site access and a weekend away. Save a decision to review together.">
+  <meta name="theme-color" content="#fffdfb">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/site-v2/mark-a-32.png">
+  <link rel="preload" as="font" href="/lab/v3/instrument.woff" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="../shared/studio.css">
+  <link rel="stylesheet" href="study.css">
+  <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+<header>
+  <a class="mark" href="/" aria-label="assembl lab home">assembl<span>.</span></a>
+  <button class="text" id="series" aria-haspopup="dialog">Time studies ↓</button>
+  <nav aria-label="Decision">
+    <button class="text" id="sources">Method</button>
+    <button class="primary" id="save">Save &amp; share</button>
+  </nav>
+</header>
+<main>
+  <section class="stage" aria-label="Scenario over time">
+    <div id="art" class="art">
+      <div id="drawing" role="img" aria-label="Interactive plan"></div>
+      <canvas tabindex="0" aria-label="3D scene. Drag left or right to turn. Use the arrow keys to turn and plus or minus to zoom." hidden></canvas>
+      <div class="viewTools" role="group" aria-label="Scene view">
+        <button id="scene" aria-pressed="false" hidden>3D</button>
+        <button id="plan" aria-pressed="true">Plan</button>
+      </div>
+      <div id="lens" hidden>
+        <button aria-label="Zoom out">−</button>
+        <button aria-label="Reset camera">↺</button>
+        <button aria-label="Zoom in">+</button>
+      </div>
+      <div id="corner"><span class="mono" id="count"></span><h1></h1></div>
+      <div id="status" class="fine"></div>
+    </div>
+    <div class="timelineBlock">
+      <div class="flex first"><output id="headline" for="time"></output><button id="moment" class="text"></button></div>
+      <div class="rail">
+        <button id="play" class="primary">Play</button>
+        <div class="scrubber">
+          <input id="time" type="range" min="0" max="100" step="1" aria-label="Time">
+          <div id="ticks"></div>
+        </div>
+      </div>
+      <div id="metrics"></div>
+    </div>
+    <p id="fallback" hidden></p>
+  </section>
+  <aside>
+    <button id="expand" aria-controls="details" aria-expanded="false" class="handle"><span>Adjust the example</span><strong>Change options ↑</strong></button>
+    <div id="details">
+      <div class="eyebrow mono"><span class="truth">Illustrative</span><button class="text" id="reset">Reset</button></div>
+      <h2 id="question"></h2>
+      <p id="intro"></p>
+      <div id="options"></div>
+      <div id="outcome"></div>
+      <button class="primary" id="brief">Review decision ↗</button>
+      <p class="fine" id="caution"></p>
+      <a class="arrow further" id="further" href="/">Explore the Lab ↗</a>
+    </div>
+  </aside>
+</main>
+<dialog aria-labelledby="sheetTitle">
+  <div class="sheet-head"><h2 id="sheetTitle"></h2><button id="close" aria-label="Close dialog">×</button></div>
+  <section id="list" hidden>
+    <p>Adjust an example, then pause on the decision you want to share.</p>
+    <a href="../coastal-house/?mode=delivery"><small>01</small><span>Coastal House<em>Furniture access and placement</em></span>↗</a>
+    <a href="?scene=seasons"><small>02</small><span>Backyard Seasons<em>Where will the shade fall?</em></span>↗</a>
+    <a href="?scene=berth"><small>03</small><span>Berth to Bay<em>Which refit makes room for the tender?</em></span>↗</a>
+    <a href="?scene=build"><small>04</small><span>Before You Build<em>What changes on delivery day?</em></span>↗</a>
+    <a href="?scene=stay"><small>05</small><span>Stay the Weekend<em>What works if it rains?</em></span>↗</a>
+  </section>
+  <section id="method" hidden></section>
+  <section id="decision" hidden>
+    <p id="context"></p>
+    <textarea id="text" aria-label="Review the decision" rows="10" readonly></textarea>
+    <div class="flex">
+      <button id="copy" class="primary">Copy link</button>
+      <button id="keep">Save here</button>
+    </div>
+    <input id="manual" type="text" aria-label="Decision link" readonly hidden>
+    <button class="wide" id="card">Download decision card ↓</button>
+    <p class="fine">The PNG includes the scene, three results and a QR code that reopens this decision.</p>
+    <button class="wide" id="export">Download brief ↓</button>
+    <a class="row arrow" id="agency" href="https://www.assembl.co.nz/#ask">Discuss this example with assembl <span>↗</span></a>
+    <p class="fine">The link stores only the chosen options and time. Anyone with it can reopen this example. Nothing is sent to a supplier.</p>
+    <button id="restart" class="text" hidden>Restore my saved example</button>
+  </section>
+  <p id="sheetStatus" role="status"></p>
+</dialog>
+<div id="toast" role="status" class="toast" hidden></div>
+<noscript>These examples need JavaScript to update. <a href="../coastal-house/">Open Coastal House</a> or <a href="/catalogue/">browse the Lab</a>.</noscript>
+</body>
+</html>

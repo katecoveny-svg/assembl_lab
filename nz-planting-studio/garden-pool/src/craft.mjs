@@ -91,11 +91,13 @@ export function eased(w,h,d,material,x,y,z){
 
 // A 3 mm arris catches the low sun. The same bevel follows the full board,
 // including the two sides facing into the dark drainage joint.
-export function plank(length,width,lift,shade,seed){
+export function plank(length,width,lift,shade,seed,pitch=.136){
   const half=width*.5,bevel=.003,points=[],uv=[],colour=[],index=[]
   const profile=[[-half,-lift,.42],[-half,-bevel,.65],[-half+.001,-.001,.91],[-half+bevel,0,1],
     [half-bevel,0,1],[half-.001,-.001,.88],[half,-bevel,.59],[half,-lift,.35]]
-  const n=Math.ceil(length/.087)
+  // Only the soft contact shadow varies along the full-length arris.
+  // Use a closer spacing on decking near chair feet than on cladding.
+  const n=Math.ceil(length/pitch)
   for(let j=0;j<=n;j++){
     const x=length*(j/n-.5)
     for(const [z,y,c] of profile){

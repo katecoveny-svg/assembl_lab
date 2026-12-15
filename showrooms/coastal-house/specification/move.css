@@ -1,0 +1,20 @@
+/* Movement controls stay in the frame. The material strip and the camera share
+   the same amount of safe space on a short touch screen. */
+.ramble {position:absolute;inset:0;pointer-events:none;color:#fffdf8;z-index:1;--gap:clamp(14px,2vw,36px)}
+.ramble[hidden],.ramble [hidden] {display:none!important}
+.ramble .walk-ring {position:absolute;width:36px;height:15px;border:1.5px solid currentColor;border-radius:50%;box-shadow:0 1px 3px #251d16aa,inset 0 1px 3px #251d1670;transform:translate(-50%,-50%)}
+.ramble .walk-guide {position:absolute;bottom:calc(22px + env(safe-area-inset-bottom));left:var(--gap);font:400 14px/1.35 Instrument,system-ui,sans-serif;letter-spacing:.002em;padding:7px 12px;background:#211f1c;color:#fffdf8;border-radius:3px}
+.ramble .walk-pad {position:absolute;display:none;left:var(--gap);bottom:calc(30px + env(safe-area-inset-bottom));height:70px;width:70px;border-radius:50%;border:1px solid #fff9eddb;background:#302e29c9;padding:0;color:#fff;pointer-events:auto;touch-action:none;user-select:none;cursor:pointer}
+.ramble .walk-pad svg {stroke:currentColor;fill:none;width:66px;height:66px;stroke-width:1.4;pointer-events:none}
+.ramble .walk-pad i {position:absolute;width:21px;height:21px;top:50%;left:50%;border-radius:50%;background:#fffdf6;transform:translate(calc(var(--dx,0px) - 50%),calc(var(--dy,0px) - 50%));pointer-events:none}
+main .ramble .walk-pad,main .ramble .walk-guide {bottom:calc(var(--bottom,16px) + var(--tray-height,184px) + 14px)}
+main:has(#toast:not([hidden])) .ramble .walk-guide,main:has(#note:not([hidden])) .ramble .walk-guide{display:none}
+#view.can-step:not(:active),canvas.can-step:not(:active){cursor:pointer}
+@media (pointer:coarse),(max-width:710px) {
+ .ramble .walk-pad {display:grid;place-items:center}
+ .ramble .walk-guide {bottom:calc(112px + env(safe-area-inset-bottom));font-size:13px}
+ main .ramble .walk-guide {left:calc(var(--gap) + 80px);right:var(--gap);width:max-content;max-width:calc(100% - 2 * var(--gap) - 80px)}
+}
+@media(max-height:520px){.ramble .walk-guide{display:none}}
+@media(min-width:1240px) and (pointer:fine){main .ramble .walk-guide {bottom:var(--bottom);max-width:calc((100vw - 770px)/2 - 2 * var(--gap))}}
+@media (forced-colors:active){.ramble .walk-pad i {background:ButtonText}}

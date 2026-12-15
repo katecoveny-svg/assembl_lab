@@ -28,17 +28,17 @@ float windowLight(vec3 p){
 vec3 waterColour(vec3 d){
  float h=smoothstep(-.53,.68,d.y);
  float l=pow(sat(dot(sun,d)),3.);
- vec3 c=mix(vec3(.018,.071,.089),vec3(.09,.319,.349),h);
- c+=vec3(.129,.226,.192)*h*h*l;
+ vec3 c=mix(vec3(.009,.047,.065),vec3(.057,.261,.302),h);
+ c+=vec3(.083,.185,.197)*h*h*l;
  vec2 q=vec2((d.x-d.y*sun.x/max(.31,sun.y))*.96+d.z*.38,d.y*.17);
  float ray=detail(q*10.+vec2(cameraPosition.x*.9-.043*elapsed,.012*elapsed));
- float veil=pow(ray,3.35)*smoothstep(-.43,.42,d.y)*(.35+l);
- return (c*(.81+.36*ray)+vec3(.56,.81,.77)*veil)*(.17+.86*daylight);
+ float veil=pow(ray,4.51)*smoothstep(-.43,.36,d.y)*(.42+l);
+ return (c*(.81+.36*ray)+vec3(.48,.77,.83)*veil)*(.17+.86*daylight);
 }
 vec3 submerged(vec3 c,vec3 w){
  vec3 v=w-cameraPosition;
  float l=max(0.,length(v)-.27);
- vec3 trans=exp(-l*vec3(.74,.415,.365));
+ vec3 trans=exp(-l*vec3(.436,.305,.294));
  return mix(waterColour(normalize(v)),c*(.19+.84*daylight),trans);
 }
 `

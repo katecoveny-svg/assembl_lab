@@ -1,21 +1,22 @@
+import {summerSite,sleepSuite} from './summer-site.mjs?v=linen1'
 import {roomLight} from './daylight-depth.mjs'
-import {summerView} from './summer-views.mjs?v=optics2'
+import {summerView} from './summer-views.mjs?v=linen1'
 import {hearth} from './hearth.mjs?v=tailor2'
 import {eased} from './tailoring.mjs'
 import {showerState} from '../../../shared/garden/wetness.mjs'
 import {summerPool} from './pool-walk.mjs?v=foliage7'
-import {coastalKitchen} from './coastal-kitchen.mjs'
+import {coastalKitchen} from './coastal-kitchen.mjs?v=craft3'
 import {surfaces} from './coastal-surfaces.mjs'
-import {terraceLight,weatheredDeck,groundTerrace,drapes} from './summer-light.mjs?v=terrace12'
+import {terraceLight,weatheredDeck,groundTerrace,drapes} from './summer-light.mjs?v=terrace13'
 import {breeze} from './breeze.mjs?v=tent06'
 import {drawBoards} from './decking.mjs'
 import {coastal} from './model.mjs'
-import {coastalFront} from './coastal.mjs?v=terrace12'
-import {summerTerrace,summerFits} from './summer.mjs?v=terrace12'
+import {coastalFront} from './coastal.mjs?v=linen1'
+import {summerTerrace,summerFits,louvreAngle,lidAngle} from './summer.mjs?v=terrace12'
 import {kawakawa} from '../../../shared/garden/understory.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
-import {interior} from './interior.mjs?v=bay1'
-import {drawTent} from './tent.mjs?v=labcards1'
+import {interior} from './interior.mjs?v=craft3'
+import {drawTent} from './tent.mjs?v=craft3'
 import {summerWoodland,underTrees} from './summer-wood.mjs?v=foliage7'
 import {woodland} from '../../../shared/garden/woodland.mjs'
 import * as T from 'three'
@@ -68,10 +69,21 @@ export function createHouse({previewPlanting}={}){
     const terrace=result.terrace
     let tilt
     if(terrace){
-      const from=terraceMotion?.shown??terrace.targets
-      const to=terrace.targets,started=performance.now()/1000
+      let from=terraceMotion?.shown??terrace.targets
+      let to=terrace.targets,started=performance.now()/1000
       const state=terraceMotion={shown:from}
       terrace.set(from)
+      // A hinge change reuses the installed roof, kitchen and planting.
+      // Lighting, fabric, site or dimension changes still rebuild the house.
+      result.retarget=(previous,next)=>{
+        const keys=Object.keys(next)
+        if(keys.length!==Object.keys(previous).length||
+           keys.some(k=>k!=='louvres'&&k!=='grillLid'&&(!Object.hasOwn(previous,k)||previous[k]!==next[k])))return false
+        from=state.shown
+        to=[lidAngle(next.grillLid),louvreAngle(next.louvres)]
+        started=performance.now()/1000
+        return true
+      }
       tilt=time=>{
         const u=time?Math.max(0,Math.min(1,(time-started)/.55)):1
         const eased=1-(1-u)**3
@@ -190,7 +202,8 @@ export function createHouse({previewPlanting}={}){
     sky.material.needsUpdate=true
     // A distant ridge and a nearer, broken treeline continue beyond
     // the visible planting when looking back out through the front glass.
-    for(let j=0;j<2;j++){
+    if(summer&&!previewPlanting)summerSite(add)
+    if(!summer||previewPlanting)for(let j=0;j<2;j++){
       const ridge=new T.PlaneGeometry(109,1,280,1)
       const pos=ridge.attributes.position
       for(let i=0;i<pos.count;i++){
@@ -338,7 +351,7 @@ export function createHouse({previewPlanting}={}){
       for(let i=0;i<34;i++)box(kitchen+len*(i/34-.49),.44,z+.45,.028,.85,.046,oak)
       room.island(kitchen,.98,z,len+.12,1.03,.28,0,.526,.395)
       for(const sign of [-1,1])box(kitchen+sign*(len/2+.03),.45,z,.06,.9,1.03,stone)
-      box(kitchen,.47,-d+.36,len,.94,.64,oak)
+      box(kitchen,.472,-d+.36,len,.944,.64,oak)
       box(kitchen,.98,-d+.36,len,.075,.7,stone)
       for(let i=0;i<6;i++)box(kitchen+len*((i+.5)/6-.5),2,-d+.25,len/6-.012,.76,.45,oak)
       for(const side of [-1,1]){
@@ -346,7 +359,9 @@ export function createHouse({previewPlanting}={}){
         box(x,1.187,-d+.356,.826,2.374,.666,oak)
         for(let i=-1;i<=1;i+=2){
           box(x+.201*i,1.231,-d+.712,.394,2.29,.049,oak)
-          box(x+.043*i,1.172,-d+.755,.016,.55,.023,room.metal)
+          const pull=x+.043*i
+          box(pull,1.172,-d+.774,.016,.55,.023,room.metal)
+          for(const y of [.947,1.397])rod([pull,y,-d+.73],[pull,y,-d+.774],.0075,room.metal)
         }
       }
       for(let i=-1;i<=1;i++){
@@ -354,9 +369,15 @@ export function createHouse({previewPlanting}={}){
         room.shade(x,0,z+.85,.77,.77)
         room.pad(x,.705,z+.85,.413,.094,.409,room.ink,true)
         add(new T.TorusGeometry(.161,.012,8,48),room.metal,x,.233,z+.85).rotation.x=Math.PI/2
+        // Three radial braces seat the foot ring on the centre post.
+        add(new T.CylinderGeometry(.043,.043,.028,28),room.metal,x,.233,z+.85)
+        for(let j=0;j<3;j++){
+          const a=2*Math.PI*j/3
+          rod([x,.233,z+.85],[x+.161*Math.sin(a),.233,z+.85+.161*Math.cos(a)],.007,room.metal)
+        }
         rod([x,.02,z+.85],[x,.63,z+.85],.035,frame)
         add(new T.CylinderGeometry(.2,.19,.07,48),oak,x,.65,z+.85)
-        add(new T.CylinderGeometry(.19,.23,.036,48),frame,x,.02,z+.85)
+        add(new T.CylinderGeometry(.19,.23,.036,48),frame,x,.018,z+.85)
       }
     }
     const seat=Math.min(w*.32,3.3)
@@ -467,6 +488,7 @@ export function createHouse({previewPlanting}={}){
     add(new T.SphereGeometry(.066,24,16),zone(2,lx,1.47,-2.55,0xffcf93),lx,1.56,-2.75)
     room.pendant(lx,1.56,-2.75,0,lights[2],.88)
     add(new T.CylinderGeometry(.143,.153,.028,48),brass,lx,.014,-2.75)
+    if(summer&&!previewPlanting)sleepSuite(s,{box,add,room,oak})
     if(coast)roomLight(root,s)
     // The fixed Lab cameras never turn away from the building. Avoid
     // constructing the entire off-camera orbit and high-detail tree bank.
@@ -525,7 +547,7 @@ export function createHouse({previewPlanting}={}){
     })
     }
     // Low coastal ridges outside the concept site.
-    for(let j=0;j<3;j++){
+    if(!summer||previewPlanting)for(let j=0;j<3;j++){
       const land=new T.PlaneGeometry(140,12,240,6)
       const p=land.attributes.position
       for(let i=0;i<p.count;i++){

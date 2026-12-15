@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d2528">
 <title>Ocean Studio · assembl lab</title>
-<meta name="description" content="Follow snapper, blue maomao and kahawai on an interactive Hauraki Gulf reef. Model the daylight exposure of a coastal ledge with Auckland tide predictions.">
+<meta name="description" content="Swim as a moon jelly, snapper, blue maomao or kahawai on a simulated Hauraki Gulf reef. Model the daylight exposure of a coastal ledge with Auckland tide predictions.">
 <link rel="stylesheet" href="studio.css?v=base5">
 <!-- Keep the controls and their layout in the same document version. -->
 <style>
@@ -104,6 +104,21 @@
 .reef.gallery #dive #field{background:linear-gradient(transparent,#0a2227 55%)}
 @media(max-width:600px){.reef.gallery #still{height:60%;top:11%}}
 #launch{position:absolute;inset:0;background:radial-gradient(ellipse 88% 106% at 45% -10%,#177a80,#073643 59%,#081f2b);display:grid;place-items:center;z-index:-1;overflow:hidden}
+#launch>div{text-align:center}
+#launch span{display:inline-block}
+#launch nav{display:flex;justify-content:center;align-items:center;margin-top:27px;gap:10px}
+#launch nav :is(button,a){font:500 15px/1.1 Lab,Arial,sans-serif;display:inline-flex;align-items:center;min-height:44px;border-radius:32px;border:1px solid #fff6;padding:0 16px;text-decoration:none}
+#launch nav a:hover{background:#fff8ea;color:#123}
+#pocket{position:fixed;inset:0;width:min(420px,94vw);max-height:92dvh;overflow:auto;border:0;border-radius:20px;padding:clamp(16px,4vw,30px);background:#fbf4e7;color:#0e2b33}
+#pocket:not(:popover-open){display:none}
+#pocket::backdrop{background:#03151e87;backdrop-filter:blur(4px)}
+#pocket button{float:right;width:44px;height:44px;font-size:23px;padding:0;border-color:#143c3b4a;background:none}
+#pocket h2{font-size:32px;letter-spacing:-.045em;font-weight:500;margin:0}
+#pocket p{margin:6px 0 18px}
+#pocket dt{border-top:1px solid #10384225;padding:11px 0 4px;font-size:18px;font-weight:600}
+#pocket dd{font-size:15px;margin:0 0 10px}
+#pocket a{display:inline-block;padding:12px 0}
+@supports not selector(:popover-open){#pocket,#launch button{display:none}}
 #launch span{font-size:clamp(21px,2vw,32px);letter-spacing:-.035em}
 #launch span::after{content:'';display:block;height:2px;margin-top:12px;background:linear-gradient(90deg,#eef9ff24 5%,#bcfdf5 47%,#eef9ff24 94%) 0 0 / 220% 100%;animation:shimmer 1.8s linear infinite}
 @keyframes shimmer{to{background-position:200% 0}}
@@ -200,12 +215,52 @@
  .reef #tides:before{content:"Tides";font-size:13px}
 }
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
+<link rel="stylesheet" href="../waitemata-tides/watch.css?v=water1">
+<link rel="stylesheet" href="swim.css?v=gulf">
+<script type="importmap">{"imports":{"three":"/lab/v3/r187/three.mjs"}}</script>
+<link rel="modulepreload" href="./enter.mjs?v=coast3">
+<link rel="modulepreload" href="./modes.mjs?v=4">
+<link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
+<script>
+// Fetch only the requested scene's critical modules while the HTML parses.
+// The published tables and species descriptions below need no WebGL.
+{
+  const p=new URLSearchParams(location.search),mode=p.get('mode')
+  const shore=mode!=='reef'&&(mode==='shore'||mode==='film'||p.has('at'))
+  const modules=shore?['./shore.mjs?v=water3','../waitemata-tides/tide.js','../waitemata-tides/watch.js?v=water3','../waitemata-tides/gauge.js?v=windows2']:
+    ['./explore.mjs?v=gulf3','./reef-scene.mjs?v=gulf','./reef-world.mjs?v=gulf','./moon.mjs']
+  if(!shore&&p.get('still')!=='1')modules.push('/lab/v3/r187/three.mjs')
+  for(const href of modules){
+    const link=document.createElement('link')
+    link.rel='modulepreload';link.href=href
+    document.head.append(link)
+  }
+}
+</script>
 </head>
 <body>
 <main id="scene">
-  <div id="launch" role="status"><span>Preparing the reef…</span></div>
-  <img id="still" hidden alt="A simulated tāmure above the Hauraki Gulf reef">
+  <div id="launch">
+    <div><span role="status">assembling</span>
+      <nav aria-label="Available while loading">
+        <button type="button" popovertarget="pocket">NZ species</button>
+        <a href="../waitemata-tides/tables/">Tide tables ↗</a>
+      </nav>
+    </div>
+  </div>
+  <aside id="pocket" popover aria-labelledby="pocket-title">
+    <button type="button" aria-label="Close species guide" popovertarget="pocket" popovertargetaction="hide">×</button>
+    <h2 id="pocket-title">Hauraki Gulf</h2>
+    <p>Look for these features as you swim.</p>
+    <dl>
+      <dt>Moon jelly</dt><dd>Four horseshoe shapes show through its bell.</dd>
+      <dt>Snapper · Tāmure</dt><dd>Blue spots scatter over a copper-pink back.</dd>
+      <dt>Blue maomao</dt><dd>Oval blue flanks taper to a deeply forked tail.</dd>
+      <dt>Kahawai</dt><dd>Dark flecks run along a green-blue back above silver sides.</dd>
+    </dl>
+    <a href="?mode=reef&amp;still=1">Open the illustrated guide ↗</a>
+  </aside>
+  <img id="still" hidden alt="A moon jelly on an illustrated Hauraki Gulf reef">
   <canvas id="c" tabindex="0" aria-label="Ocean in 3D. Drag or use arrow keys to look. Pinch or scroll to zoom. Press R to reset."></canvas>
   <header>
     <a href="/" aria-label="Go to the Assembl Lab">assembl<span>.</span> <small>lab</small></a>
@@ -229,11 +284,11 @@
     </div>
     <div id="field">
       <div class="kicker">Hauraki Gulf &nbsp; / &nbsp; Reef simulation</div>
-      <div id="identity" aria-live="polite"><h2 id="animal">Snapper</h2><span id="scientific"></span></div>
+      <div id="identity" aria-live="polite"><h2 id="animal">Moon jelly</h2><span id="scientific"></span></div>
       <p id="cue">Tap a fish to follow it. Drag to look around.</p>
       <div id="reefbar">
-        <nav id="swimmers" aria-label="Choose a fish">
-          <button id="overview">Whole reef</button>
+        <nav id="swimmers" aria-label="Choose a reef species">
+          <button id="overview" aria-label="Whole reef">Reef</button>
         </nav>
         <div id="games">
           <button id="learn" aria-controls="guidebook" aria-expanded="false">Field notes</button>
@@ -243,7 +298,7 @@
       </div>
     </div>
   </section>
-  <aside id="guidebook" hidden aria-label="New Zealand fish field notes">
+  <aside id="guidebook" hidden aria-label="New Zealand marine field notes">
     <button id="hideGuide" aria-label="Close field notes">×</button>
     <span class="eyebrow">New Zealand · Field notes</span>
     <h2 id="guideTitle"></h2><i id="binomial"></i>
@@ -257,6 +312,7 @@
     <button id="dismiss" aria-label="Close tides">×</button>
     <span class="eyebrow">Auckland · LINZ 070</span>
     <h2>Waitematā tides</h2>
+    <div id="reefGauge"></div>
     <div id="clockSummary">Loading predictions…</div>
     <div hidden id="readings">
       <strong id="level"></strong>
@@ -271,7 +327,7 @@
       <div id="coast-actions"><button id="now">Now</button><button id="linkCoast"></button></div>
     </div>
     <a href="../waitemata-tides/" id="harbourLink">Full harbour tide table ↗</a>
-    <p>Highs and lows are predictions in NZ time above Auckland chart datum. Between them we estimate the height. No live gauge or wildlife tracking. The reef and lighting are illustrative. Unsuitable for navigation.</p>
+    <p>Highs and lows are predictions in NZ time above Auckland chart datum. Between them we estimate the height. The separate gauge shows recorded change. The reef, wildlife and lighting are illustrative. Unsuitable for navigation.</p>
     <p>Contains Crown copyright data from <a href="https://www.linz.govt.nz/products-services/tides-and-tidal-streams/tide-predictions">Toitū Te Whenua LINZ</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
   </aside>
   <aside hidden id="settings" aria-label="Edit scene">
@@ -280,7 +336,14 @@
     <assembl-clip data-scene="ocean"></assembl-clip>
   </aside>
 </main>
-<script type="module" src="enter.mjs?v=reef4"></script>
+<noscript>
+  <style>#launch,header button{display:none}#nojs{position:absolute;inset:30% var(--space) auto;max-width:39ch}</style>
+  <section id="nojs"><h2>Hauraki Gulf</h2><p>Enable JavaScript to explore the reef or check a station. The published predictions work without it.</p>
+    <a href="../waitemata-tides/tables/">Auckland tide tables ↗</a>
+  </section>
+</noscript>
+<script type="module" src="enter.mjs?v=coast3"></script>
 <script type="module" src="../shared/design/clip.mjs"></script>
+<script type="module" src="/showrooms/shared/return.mjs"></script>
 </body>
 </html>

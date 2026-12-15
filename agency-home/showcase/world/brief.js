@@ -40,7 +40,13 @@ export function contact(go){
     example=null
     if(!token&&!visit&&!spec&&location.hash!=='#ask')return
     if(room){
-      const returned='https://lab.assembl.co.nz'+studioPath+'#spec='+writeSpec(room)
+      // Only a bounded numeric camera can accompany the selection. Lab
+      // validates it again against the occupied floor cells before use.
+      const raw=params.get('eye')||''
+      const [x,y,z,yaw,pitch]=(/^-?\d{1,5}(,-?\d{1,5}){4}$/.test(raw)?raw.split(',').map(Number):[])
+      const eye=x>=-7000&&x<7000&&z>=-8000&&z<3300&&y>=1150&&y<=1770&&yaw>=-18000&&yaw<18000&&pitch>=-7800&&pitch<=7600?
+        '&eye='+[x,y,z,yaw,pitch].join(','):''
+      const returned='https://lab.assembl.co.nz'+studioPath+'#spec='+writeSpec(room)+eye
       const budget=ledger(room),side=room.side?'B':'A'
       const a=document.createElement('a'),line=document.createElement('span'),list=document.createElement('ul')
       a.href=returned;a.textContent='Coastal House · '+side+' ↗'

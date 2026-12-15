@@ -1,0 +1,24 @@
+/*!
+The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+*/
+import{BoxGeometry as u,Vector3 as f}from"three";var h=new f;function c(M,s,i,l,g,e){let y=2*Math.PI*g/4,m=Math.max(e-2*g,0),x=Math.PI/4;h.copy(s),h[l]=0,h.normalize();let t=.5*y/(y+m),z=1-h.angleTo(M)/x;return Math.sign(h[i])===1?z*t:m/(y+m)+t+t*(1-z)}var k=class M extends u{constructor(s=1,i=1,l=1,g=2,e=.1){let y=g*2+1;if(e=Math.min(s/2,i/2,l/2,e),super(1,1,1,y,y,y),this.type="RoundedBoxGeometry",this.parameters={width:s,height:i,depth:l,segments:g,radius:e},y===1)return;let m=this.toNonIndexed();this.index=null,this.attributes.position=m.attributes.position,this.attributes.normal=m.attributes.normal,this.attributes.uv=m.attributes.uv;let x=new f,t=new f,z=new f(s,i,l).divideScalar(2).subScalar(e),b=this.attributes.position.array,p=this.attributes.normal.array,r=this.attributes.uv.array,S=b.length/6,n=new f,v=.5/y;for(let a=0,o=0;a<b.length;a+=3,o+=2)switch(x.fromArray(b,a),t.copy(x),t.x-=Math.sign(t.x)*v,t.y-=Math.sign(t.y)*v,t.z-=Math.sign(t.z)*v,t.normalize(),b[a+0]=z.x*Math.sign(x.x)+t.x*e,b[a+1]=z.y*Math.sign(x.y)+t.y*e,b[a+2]=z.z*Math.sign(x.z)+t.z*e,p[a+0]=t.x,p[a+1]=t.y,p[a+2]=t.z,Math.floor(a/S)){case 0:n.set(1,0,0),r[o+0]=c(n,t,"z","y",e,l),r[o+1]=1-c(n,t,"y","z",e,i);break;case 1:n.set(-1,0,0),r[o+0]=1-c(n,t,"z","y",e,l),r[o+1]=1-c(n,t,"y","z",e,i);break;case 2:n.set(0,1,0),r[o+0]=1-c(n,t,"x","z",e,s),r[o+1]=c(n,t,"z","x",e,l);break;case 3:n.set(0,-1,0),r[o+0]=1-c(n,t,"x","z",e,s),r[o+1]=1-c(n,t,"z","x",e,l);break;case 4:n.set(0,0,1),r[o+0]=1-c(n,t,"x","y",e,s),r[o+1]=1-c(n,t,"y","x",e,i);break;case 5:n.set(0,0,-1),r[o+0]=c(n,t,"x","y",e,s),r[o+1]=1-c(n,t,"y","x",e,i);break}}static fromJSON(s){return new M(s.width,s.height,s.depth,s.segments,s.radius)}};export{k as RoundedBoxGeometry};

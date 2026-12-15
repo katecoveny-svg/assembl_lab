@@ -2,11 +2,15 @@
 // small shell. Each entry awaits scene.start() before enabling its controls.
 const byId=id=>document.getElementById(id)
 const entry=byId('studio-entry')
-byId('studio-font').media='all'
+// Only send a render status. The embedding window checks origin and source.
+function report(type){
+  if(window.parent!==window)window.parent.postMessage({type},'*')
+}
 const studio=entry.dataset.studio
 const yacht=studio==='yacht',garden=studio==='garden'
 const main=document.querySelector('main')
 const canvas=byId('viewport').querySelector('canvas')
+canvas.addEventListener('webglcontextlost',()=>report('assembl-tool-error'),{once:true})
 const cover=byId('studio-start')
 const message=cover.querySelector('span')
 const query=new URLSearchParams(location.search)
@@ -53,14 +57,36 @@ style.textContent=`
 `
 document.head.append(style)
 const status=message.parentElement
+// These two aspect-specific captures are drawn by the same default Living
+// camera. Do not imply that a saved, edited or differently lit room matches.
+const living=studio==='house'&&house==='tent'&&query.get('view')?.toLowerCase()==='living'&&
+    !location.hash&&[...query.keys()].every(k=>['house','view','brief'].includes(k))
+if(living){
+  const image=document.createElement('img')
+  image.alt=''
+  image.fetchPriority='high'
+  const preview=matchMedia('(max-aspect-ratio: 4/5)').matches
+    ?'/architecture/house/views/living-portrait.jpg':'/architecture/house/views/living.jpg'
+  image.onload=()=>{
+    if(!status.isConnected)return
+    image.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none'
+    status.style.cssText='position:relative;align-self:end;justify-self:start;text-align:left;padding:28px clamp(18px,4vw,60px);color:#fff;width:100%;box-sizing:border-box;background:linear-gradient(transparent,#120f0dc9);padding-top:80px'
+    cover.style.padding='0'
+    cover.prepend(image)
+    status.querySelector('small').style.color='#fff'
+    status.querySelector('span').style.cssText='font-size:clamp(22px,3.5vw,46px);font-weight:400;color:#fff;letter-spacing:-.035em'
+    status.querySelector('progress').style.cssText='height:2px;width:min(200px,46vw);margin:14px 0;accent-color:#fff'
+  }
+  image.src=preview
+}
 const stage=document.createElement('small')
 status.prepend(stage)
 message.textContent=title
-stage.textContent=plan?'Opening the drawing':'Loading the studio'
+stage.textContent='assembling'
 // The renderer marks its own canvas when WebGL initialisation starts.
 // Leave progress indeterminate rather than estimating a download percentage.
 const observer=new MutationObserver(()=>{
-  if(canvas.hasAttribute('data-engine'))stage.textContent='Preparing the first view'
+  if(canvas.hasAttribute('data-engine'))stage.textContent='assembling the first view'
 })
 observer.observe(canvas,{attributes:true,attributeFilter:['data-engine']})
 
@@ -73,6 +99,7 @@ function link(parent,label,href){
 }
 
 function artwork(){
+  if(living)return ['/architecture/house/views/living.jpg','Waiheke Tent House · Design by Chris Tate · Approximate reconstruction']
   if(yacht)return ['boat-studio.jpg','Yacht exterior']
   if(garden)return pool?['swim-studio.jpg','Pool study']:['garden-1280.webp','Courtyard garden']
   if(house==='pavilion')return ['lighting-studio.jpg','Pavilion lighting']
@@ -142,7 +169,7 @@ function recovery(reason){
     }
     figure.querySelector('figcaption').textContent=label+(file?' · Earlier concept':'')
     figure.prepend(picture)
-    picture.src=file?'/catalogue/media/'+file:'/lab/ui/terrace.svg'
+    picture.src=file?(file.startsWith('/')?file:'/catalogue/media/'+file):'/lab/ui/terrace.svg'
   }
   const retry=document.createElement('button')
   retry.type='button'
@@ -189,11 +216,13 @@ try{
   }else{
     main.inert=false
     cover.remove()
+    requestAnimationFrame(()=>requestAnimationFrame(()=>report('assembl-tool-ready')))
   }
 }catch(error){
   console.error('Studio startup failed',error)
   recovery('The studio files could not load. Check your connection, then retry.')
 }finally{
+  if(cover.isConnected)report('assembl-tool-error')
   observer.disconnect()
   clearTimeout(slow)
 }

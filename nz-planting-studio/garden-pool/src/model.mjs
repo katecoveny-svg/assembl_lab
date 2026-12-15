@@ -1,4 +1,4 @@
-export const species = ['Harakeke', 'Tī kōuka', 'Hebe', 'Pōhutukawa', 'Carex testacea','Marlborough rock daisy','Bougainvillea','Italian cypress','Kōhūhū','Mamaku']
+export const species = ['Harakeke', 'Tī kōuka', 'Hebe', 'Pōhutukawa', 'Carex testacea','Marlborough rock daisy','Bougainvillea','Italian cypress','Kōhūhū','Mamaku','Carex comans bronze','Harakeke purpureum']
 export const brushes = [...species, 'Moss', 'Lawn', 'Gravel', 'Paving', 'Pond']
 import {random} from '../../../shared/garden/random.mjs'
 export function initial() {
@@ -26,7 +26,7 @@ export function initial() {
   for(let i=0;i<9;i++)place('Marlborough rock daisy',-5.06-rand()*.20,i*.43-2)
   for(let i=0;i<11;i++)place(i%3?'Hebe':'Tī kōuka',6.34+rand()*.49,i*.62-3)
   return {length:7,width:3.4,depth:1.5,shelf:1,shape:'Rectangle',x:0,z:0,
-    house:9,span:4,height:3,deck:2.9,finish:'Silvered timber',stone:'Limestone',lining:'Lagoon',cleaner:false,
+    house:9,span:4,height:3,deck:2.9,boards:'Honey',wild:[],finish:'Silvered timber',stone:'Limestone',lining:'Lagoon',cleaner:false,
     endBoards:9,age:7,month:12,light:'Late sun',items,rates:{}}
 }
 // Counterclockwise in ground coordinates. Shelf occupies the left end.
@@ -50,6 +50,17 @@ export function area(ring) {
 }
 // Board cover includes the 4 mm drainage gap.
 export const boardPitch=.126
+// Measured runs are shared by both views and the selections schedule.
+// 140 mm stock with a nominal 5 mm gap. Keep a consistent pool footprint
+// when a narrower or wider board replaces the original end deck.
+export const wideDeck=s=>s.boards==='Kwila 140'||s.boards==='Smooth 140'
+export function courses(s,ends=false){
+  const span=ends?s.endBoards*boardPitch:s.deck
+  const pitch=wideDeck(s)?.145:ends?boardPitch:.128
+  const n=Math.ceil(span/pitch-1e-8)
+  return {count:n,step:span/(n||1),gap:wideDeck(s)?.005:.004,thick:s.boards==='Kwila 140'?.019:s.boards==='Smooth 140'?.032:ends?.042:.039}
+}
+export const wallCourses=s=>Math.ceil(s.height/.19-1e-8)
 export function endDeck(s){
   return {width:s.endBoards*boardPitch,run:s.width+.42,offset:s.length/2+.21}
 }

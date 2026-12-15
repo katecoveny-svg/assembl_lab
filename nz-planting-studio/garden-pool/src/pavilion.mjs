@@ -1,22 +1,24 @@
-import {terrace,upholstery} from './terrace.mjs?v=studio5'
-import {plank,dress} from './craft.mjs?v=studio5'
+import {terrace,upholstery} from './terrace.mjs?v=atelier4'
+import {courses,wallCourses} from './model.mjs'
+import {timber,timberTrim} from './strokes.mjs'
+import {plank,dress} from './craft.mjs?v=atelier4'
 import * as T from 'three'
 
 
 // Deep eave, sliding glass, open lounge and sunbeds.
-export function pavilion(s,{box,add,finish}){
-  const wood=finish(s.finish==='Silvered timber'?'#beb3a1':'#323333',true)
+export function pavilion(s,{box,add,finish,layer}){
+  const wood=finish(timberTrim(s),true,'finish.0')
   const oak=finish('#ab845c',true),dark=finish('#333934'),linen=finish('#e6dccc','linen')
-  const chalk=finish('#d9d4bf','limestone'),iron=finish('#50504c'),plaster=finish('#f3efdf','plaster')
+  const chalk=finish('#d9d4bf','limestone'),iron=finish('#50504c'),plaster=finish(timberTrim(s,true),true,'finish.1')
   const {height:h,house:w,span:d}=s
-  const n=Math.ceil(s.deck/.128)
+  const {count:n,gap,thick}=courses(s)
   box(0,.031,-5+s.deck/2,w-.012,.052,s.deck-.025,dark)
   // Soft, local contact shade beneath the daybeds and along the planter.
   for(let i=0;i<n;i++){
-    const board=finish(["#bba88a","#beae96","#bdac94","#b6a58f","#b29d84"][i%5],true)
+    const board=finish(timber(s,i),true,'boards.'+i%20)
     const centreZ=-5+(i+.5)*s.deck/n
     const centres=s.deck<2.5?[]:s.house>=7?[-1.775,1.775]:[0]
-    const cover=plank(w,s.deck/n-.004,.039,(x,dzLocal)=>{
+    const cover=plank(w,s.deck/n-gap,thick,(x,dzLocal)=>{
       const z=centreZ+dzLocal
       const dz=z+5-s.deck+1.08
       let gain=1-.37*Math.exp(-((z+4.52)**2)*20)
@@ -27,18 +29,55 @@ export function pavilion(s,{box,add,finish}){
       }
       return gain
     },i)
+    board.userData.brush='boards'
     board.vertexColors=true
-    add(cover,board,0,.09,centreZ)
+    add(cover,board,0,.1095-thick/2,centreZ)
   }
+  layer("house")
   box(0,.04,-5-d/2,w,.09,d,oak)
   box(0,h/2,-5-d,w,h,.12,wood)
   for(const sign of [-1,1])box(sign*w/2,h/2,-5-d/2,.11,h,d,wood)
+  if(s.finish!=='Rustic'){
+    // A tongue-and-groove study. The short bevel throws a narrow line of
+    // shade even at noon. Align the long grain up each individual board.
+    const plane=finish(timberTrim(s),true,'finish.2')
+    plane.vertexColors=true
+    function run(length,side){
+      const count=Math.ceil(length/.137),pitch=length/count
+      const U=new T.Vector3(0,side===-1?1:-1,0)
+      const N=new T.Vector3(side,0,side?0:-1)
+      const basis=new T.Matrix4().makeBasis(U,N,new T.Vector3().crossVectors(U,N))
+      for(let i=0;i<count;i++){
+        const k=(i+.5)*pitch-length/2
+        const grain=.93+.077*Math.cos(i*5.313)+.044*Math.sin(i*12.71)
+        const face=plank(h-.035,pitch-.004,.018,(x)=>{
+          const t=.5-x*U.y/h
+          return grain*(.94+.044*Math.cos(x*2.7+i*.75)-.26*Math.exp(-t*12)-.32*Math.exp((t-1)*11))
+        },i*3.47+side,.209)
+        const m=side?add(face,plane,side*(w*.5+.073),h*.5+.013,-5-d*.5+k)
+          :add(face,plane,k,h*.5+.013,-5-d-.078)
+        m.quaternion.setFromRotationMatrix(basis)
+      }
+    }
+    run(d,-1)
+    run(d,1)
+    run(w,0)
+  }
+  if(s.finish==='Rustic'){
+    const rows=wallCourses(s),pitch=h/rows
+    // Overlapping horizontal weatherboards on the outer three walls.
+    for(let i=0;i<rows;i++){
+      const y=(i+.5)*pitch
+      box(0,y,-5-d-.079,w+.17,pitch+.024,.019,wood).rotation.x=.095
+      for(const dir of [-1,1])box(dir*(w/2+.072),y,-5-d/2,.019,pitch+.024,d+.063,wood).rotation.z=dir*.095
+    }
+  }
   box(0,h+.16,-5-d/2,w+1.64,.24,d+2.34,plaster)
   box(0,h+.31,-5-d/2,w+1.7,.055,d+2.39,iron)
   box(0,h,-5-d/2,w+1.62,.09,d+2.3,wood)
   box(0,h+.061,-3.823,w+1.64,.032,.025,dark)
   box(0,h-.047,-4.54,w+1.59,.018,1.38,dark)
-  for(let i=0;i<18;i++)box(0,h-.063,-5.11+i*.071,w+1.59,.026,.062,oak)
+  for(let i=0;i<18;i++)box(0,h-.063,-5.11+i*.071,w+1.59,.026,.062,wood)
   for(let i=0;i<=3;i++)box(0,.098,-4.998+i*.018,w,.019,.011,iron)
   for(let i=0;i<=8;i++){
     const x=w*(i/8-.5)
@@ -104,5 +143,6 @@ export function pavilion(s,{box,add,finish}){
     add(new T.CylinderGeometry(.053,.191,.114,40,1,true),oak,x,1.783,z)
     add(new T.SphereGeometry(.088,22,16),new T.MeshStandardMaterial({color:0xffefcd,roughness:.38,emissive:0xffbd6b,emissiveIntensity:s.light==='Dusk'?1.7:.17}),x,1.735,z)
   }
-  terrace(s,{add,box,finish})
+  layer()
+  terrace(s,{add,box,finish,layer})
 }

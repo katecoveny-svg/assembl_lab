@@ -66,9 +66,14 @@ export function stage(canvas,design){
     veil.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;visibility:hidden'
     canvas.after(veil)
   }
+  let pendingSize
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight
-    renderer.setSize(w,h,false)
+    if(!w||!h)return
+    // Changing the drawing buffer clears it immediately. Leave the last
+    // complete frame visible while the previous GPU submission finishes.
+    if(ready&&!design.preview&&design.studioLighting)pendingSize=[w,h]
+    else renderer.setSize(w,h,false)
     const portrait=camera.aspect<1
     camera.aspect=w/h
     if(ready&&(design.preview||portrait!==(camera.aspect<1)))view(active)
@@ -82,7 +87,11 @@ export function stage(canvas,design){
     if(design.preview){
       started=null
       stopped=label!=='Exterior'
-    }else if(ready)stopped=true
+    }else if(ready){
+      stopped=!(poolIntro&&label==='Pool')
+      poolIntro=false
+      started=null
+    }
     moved=performance.now()
     if(ready&&veil&&(!design.preview||label!==active)&&!reduce.matches&&canvas.width&&canvas.height){
       veil.width=canvas.width
@@ -118,7 +127,13 @@ export function stage(canvas,design){
     controls.update()
     dirty=true
   }
+  let retarget
   function rebuild(next,reset=false){
+    if(!reset&&retarget?.(state,next)){
+      state=next
+      dirty=true
+      return
+    }
     const old=new Set()
     root.traverse(o=>{
       if(o.userData.retain)return
@@ -134,6 +149,7 @@ export function stage(canvas,design){
     root.clear()
     state=next
     const output=design.draw(state,kit)
+    retarget=output.retarget
     positions=output.positions
     guard=output.guard
     animate=output.animate
@@ -141,13 +157,29 @@ export function stage(canvas,design){
     if(reset)view(active)
     dirty=true
   }
+  const framedPool=window.parent!==window && location.pathname.includes('/garden-pool/')
+  let poolIntro=framedPool
   let last=-100,started=null,stopped=false
   const intro=new T.Vector3()
   function navigate(){stopped=true;manualOrbit=true}
   controls.addEventListener('start',navigate)
+  // A preview must release the GPU to the next page as soon as someone
+  // follows a studio link. Poll without waiting. Never queue another view
+  // behind a reflection pass that is still drawing.
+  // Keep at most one GPU submission in flight for the full House as well
+  // as gallery previews. User input can update the next camera immediately.
+  const previewGL=design.preview?.limitQueuedFrames||!design.preview&&design.studioLighting
+    ?renderer.getContext():null
+  let previewFence, firstPreview=!!design.preview?.limitQueuedFrames
   function draw(t){
     if(!ready||document.hidden||design.preview?.paused)return
-    const glide=!stopped&&!reduce.matches&&(design.preview||['Exterior','Outside'].includes(active))
+    if(firstPreview&&!design.preview.onDeck())return
+    if(previewFence){
+      if(previewGL.clientWaitSync(previewFence,0,0)===previewGL.TIMEOUT_EXPIRED)return
+      previewGL.deleteSync(previewFence)
+      previewFence=null
+    }
+    const glide=!stopped&&!reduce.matches&&(design.preview||['Exterior','Outside'].includes(active)||(framedPool&&active==='Pool'))
     if(fading){
       if(fadeStart===null){fadeStart=t;dirty=true}
       else{
@@ -163,20 +195,30 @@ export function stage(canvas,design){
     if(glide||fading)moved=now
     // Count rendered frames only. Ignore background gaps and the deliberate
     // idle throttle. Hysteresis prevents oscillation near the budget.
-    const want=Math.min(adaptive,now-moved>300?sharp:fluid)
+    // A closed bedroom has no moving subject in the saved composition.
+    // Resolve it once at inspection density even if outdoor frames ran slow.
+    // Keep the normal adaptive path on a drag, a walk or a moving view.
+    const stillRoom=summer()&&active==='Inside'&&now-moved>320&&!fading&&
+      (!manualOrbit||camera.matrixWorld.elements[10]>.56)
+    const want=stillRoom
+      ? Math.min(Math.max(1.5,sharp),Math.sqrt((canvas.clientWidth<770?2180000:5100000)/
+          Math.max(1,canvas.clientWidth*canvas.clientHeight)))
+      : Math.min(adaptive,now-moved>300?sharp:fluid)
     if(want!==ratio){
       ratio=want
       renderer.setPixelRatio(ratio)
       dirty=true
     }
+    if(stillRoom&&!dirty)return
     if(!dirty&&(!animate&&!glide||reduce.matches||t-last<(design.preview?40:33)))return
     if(glide){
       if(started===null){started=t||performance.now();intro.copy(camera.position).sub(controls.target)}
       const u=Math.min(1,Math.max(0,t-started)/4600)
-      const angle=design.preview?design.preview.angle(t):.24*(1-u)**3
+      const pool=framedPool&&active==='Pool'
+      const angle=design.preview?design.preview.angle(t):pool ? .056*Math.sin((t-started)/4100):.24*(1-u)**3
       camera.position.copy(intro).applyAxisAngle(camera.up,angle).add(controls.target)
       camera.lookAt(controls.target)
-      if(!design.preview&&u===1)stopped=true
+      if(!design.preview&&!pool&&u===1)stopped=true
     }
     // Outside views keep the eye clear of the building shell when orbiting,
     // zooming or using the keys; the design supplies the solid volume.
@@ -192,8 +234,17 @@ export function stage(canvas,design){
       camera.lookAt(controls.target)
     }
     try{
+      if(pendingSize){
+        renderer.setSize(...pendingSize,false)
+        pendingSize=null
+      }
       if(animate)animate(reduce.matches?0:t/1000,dirty)
       light()
+      if(previewGL)previewFence=previewGL.fenceSync(previewGL.SYNC_GPU_COMMANDS_COMPLETE,0)
+      if(firstPreview){
+        firstPreview=false
+        design.preview.firstFrame()
+      }
     }finally{
       if(project){
         camera.position.copy(requestedEye)
@@ -202,7 +253,7 @@ export function stage(canvas,design){
       }
     }
     const dt=t-last
-    if(!design.preview&&animate&&!reduce.matches&&dt>0&&dt<300){
+    if(!stillRoom&&!design.preview&&animate&&!reduce.matches&&dt>0&&dt<300){
       slow=dt>55?slow+1:Math.max(0,slow-1)
       fast=dt<39?fast+1:0
       if(slow>=10){adaptive=Math.max(.8,ratio*.8);slow=0}
@@ -213,7 +264,17 @@ export function stage(canvas,design){
   }
   async function start(s){
     rebuild(s,true)
-    await renderer.compileAsync(scene,camera)
+    // Let a gesture land between setup, shader preparation and the first
+    // reflection. If the visitor has already scrolled past, do not queue
+    // several seconds of work on devices with a slow graphics driver.
+    if(firstPreview){
+      const settle=()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+      await settle()
+      if(design.preview.onDeck()){
+        await renderer.compileAsync(scene,camera)
+        await settle()
+      }
+    }else await renderer.compileAsync(scene,camera)
     ready=true
     draw(0)
     renderer.setAnimationLoop(draw)

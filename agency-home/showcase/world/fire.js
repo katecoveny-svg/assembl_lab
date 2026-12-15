@@ -123,6 +123,29 @@ export function buildFire({ H }) {
   const flames = new THREE.Mesh(mergeGeometries(tongues, false), flameMat); flames.name = 'fire-flames'; flames.renderOrder = 6; flames.frustumCulled = false;
   flamesGroup.add(flames);
 
+  // Share the hearth's flame geometry, shader, flicker and clock. The
+  // terrace is seen almost end-on, so re-lay the split logs in two courses.
+  const pit = H.archBaseGroup.children.find(o => o.isGroup &&
+    Math.abs(o.position.x-4.95)<.001 && Math.abs(o.position.z-5.15)<.001);
+  let terrace;
+  if (pit) {
+    let i=0;
+    for (const part of [...pit.children]) {
+      const geom=part.geometry;
+      if (geom?.type === 'ConeGeometry') pit.remove(part);
+      if (geom?.type === 'CylinderGeometry' && geom.parameters.radiusTop===.042) {
+        const cross=i>1, offset=i%2 ? .122 : -.122;
+        part.rotation.set(Math.PI/2, cross ? Math.PI/2 : 0, 0, 'YXZ');
+        part.position.set(cross ? 0 : offset, cross ? .506 : .413, cross ? offset : 0);
+        i++;
+      }
+    }
+    terrace=flames.clone();
+    terrace.position.y=.416; terrace.name='deck-fire';
+    terrace.scale.set(1.03,1.23,1); terrace.frustumCulled=true;
+    pit.add(terrace);
+  }
+
   // ---- a few sparks lifting off the fire
   const nS = 14, spGeo = new THREE.IcosahedronGeometry(0.0045, 0);
   const spMat = new THREE.MeshBasicMaterial({ color: 0xffb04a, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
@@ -134,7 +157,7 @@ export function buildFire({ H }) {
   if (hearthLight) hearthLight.position.set(0, Y0 + 0.32, D + 0.18);
 
   return {
-    stats: { removed: removed.length, draws: 5, light: !!hearthLight },
+    stats: { removed: removed.length, draws: terrace ? 6 : 5, light: !!hearthLight },
     // after the house kit's own update, before the page copies the light (main.js render)
     tick(t, camera) {
       const f = flickerAt(t);
@@ -145,6 +168,10 @@ export function buildFire({ H }) {
       camL.copy(camera.position); g.worldToLocal(camL);
       const yaw = Math.atan2(camL.x - flamesGroup.position.x, camL.z - flamesGroup.position.z);
       flamesGroup.rotation.y = Math.max(-1.1, Math.min(1.1, yaw));
+      if (terrace && pit.visible) {
+        pit.worldToLocal(camL.copy(camera.position));
+        terrace.rotation.y=Math.atan2(camL.x,camL.z);
+      }
       for (let i = 0; i < nS; i++) {
         const s = sp[i], life = (s.ph + t * s.v * 0.6) % 1;
         dm.position.set(s.x + Math.sin(t * 3.1 + s.w) * 0.03 * life, Y0 + 0.08 + life * 0.5, s.z + Math.cos(t * 2.3 + s.w) * 0.02 * life);

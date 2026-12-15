@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Assembl Specification Studio · Coastal House</title>
+  <meta name="description" content="Walk through a coastal home. Try finishes, fittings and furnishings in place, compare two design schemes and take away a selections schedule with an indicative NZD budget.">
+  <meta name="theme-color" content="#faf8f5">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="/site-v2/mark-a-32.png">
+  <link rel="canonical" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/">
+  <link rel="preload" as="font" type="font/woff" crossorigin href="/lab/v3/instrument.woff">
+  <link rel="modulepreload" href="../../shared/specification.mjs">
+  <link rel="modulepreload" href="../../shared/decision.mjs">
+  <link rel="stylesheet" href="./atelier.css?v=travel1">
+  <link rel="stylesheet" href="./move.css?v=travel1">
+  <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
+  <noscript><style>header nav,#line,#note,#tray,#view{display:none!important}</style></noscript>
+  <script type="module" src="./studio.mjs?v=travel1"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+    <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></symbol>
+    <symbol id="bookmark" viewBox="0 0 24 24"><path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4Z"/></symbol>
+    <symbol id="split" viewBox="0 0 24 24"><path d="M9 5H3v14h6m6 0h6V5h-6M12 2v20"/></symbol>
+    <symbol id="pencil" viewBox="0 0 24 24"><path d="m16 5 1-1c1-1 2-1 3 0s1 2 0 3l-1 1m-3-3-9 9 3 3 9-9M16 5l3 3M7 14c-5 1-1 4-5 7 4 0 8 0 8-4"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M4 9h10a6 6 0 1 1 0 12h-3M4 9l6-6M4 9l6 6"/></symbol>
+    <symbol id="playShape" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8Z" fill="currentColor"/></symbol>
+    <symbol id="pauseShape" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.7"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+    <symbol id="target" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M3 3h18v18H3ZM3 9h18M3 15h18M9 3v18"/></symbol>
+    <symbol id="send" viewBox="0 0 24 24"><path d="M12 2v13m-5-8 5-5 5 5M5 11H3v10h18V11h-2"/></symbol>
+    <symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="slide" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4"/></symbol>
+    <symbol id="loupe" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m15.5 15.5 6 6M6 10h8m-4-4v8"/></symbol>
+  </defs></svg>
+  <header>
+    <a class="mark" href="/" aria-label="Assembl Lab"><img src="/lab/ui/assembl.svg" width="102" height="22" alt="assembl."></a>
+    <h1>Specification Studio</h1>
+    <nav aria-label="Project">
+      <button id="role" aria-haspopup="dialog"><span>Client</span> <svg><use href="#down"/></svg></button>
+      <button id="save" aria-haspopup="dialog" aria-label="Save and share"><svg><use href="#send"/></svg><span>Save &amp; share</span></button>
+      <a id="enquire" class="ink" href="https://www.assembl.co.nz/#ask">Enquire <svg><use href="#out"/></svg></a>
+    </nav>
+  </header>
+  <main>
+    <section id="frame" aria-label="Coastal House, example interior">
+      <picture id="opening">
+        <source media="(max-aspect-ratio: 29/50)" srcset="arrival-portrait.webp">
+        <source media="(max-aspect-ratio: 29/30)" srcset="arrival-tablet.webp">
+        <img id="cover" src="arrival.webp" alt="Pumice scheme in daylight. A low sofa and a timber lounge chair face an inlet beyond the terrace." fetchpriority="high">
+      </picture>
+      <canvas id="view" aria-label="Explore in 3D. Drag to look. Click the floor to walk. WASD moves, arrows look, plus or minus zoom and Home resets. Select a finish in Material Atelier." tabindex="0"></canvas>
+      <div id="pair" hidden>
+        <canvas id="left" aria-label="Scheme A"></canvas><canvas id="right" aria-label="Scheme B"></canvas>
+        <div id="edge"><span><svg><use href="#slide"/></svg></span></div>
+        <input id="divider" type="range" min="0" max="100" value="50" aria-label="Reveal scheme A over scheme B">
+        <div class="pair-name start">A <span>· Pumice</span></div><div class="pair-name end">B <span>· Estuary</span></div>
+      </div>
+      <span id="hit" hidden></span>
+    </section>
+    <div id="line">
+      <div class="crumb control">
+        <button id="project" aria-haspopup="dialog">Coastal House <span class="minor">· Example</span> <svg><use href="#down"/></svg></button>
+      </div>
+      <div id="schemes" class="control group" role="group" aria-label="Design scheme">
+        <button id="schemeA" aria-pressed="true" aria-label="Scheme A, Pumice">A <span>Pumice</span></button>
+        <button id="schemeB" aria-pressed="false" aria-label="Scheme B, Estuary">B <span>Estuary</span></button>
+        <button id="compare" aria-pressed="false"><svg><use href="#split"/></svg> Compare</button>
+      </div>
+      <button id="cost" class="control" aria-haspopup="dialog">
+        <svg><use href="#book"/></svg><span><strong id="delta">See budget</strong><small id="scope">B − A · NZD incl GST</small></span>
+      </button>
+    </div>
+    <div id="note" class="control" role="status">assembling</div>
+    <aside id="tray" class="control" aria-label="Material Atelier">
+      <div class="tools">
+        <button id="toggle" aria-expanded="true" aria-controls="material"><svg><use href="#down"/></svg> Material Atelier</button>
+        <div class="cluster">
+          <button id="undo" class="icon" disabled aria-label="Undo" title="Undo"><svg><use href="#back"/></svg></button>
+          <button id="redo" class="icon" disabled aria-label="Redo" title="Redo"><svg><use href="#back"/></svg></button>
+          <button id="brush" aria-pressed="false" title="Choose a sample and paint the surface. Lift to apply."><svg><use href="#pencil"/></svg> Brush</button>
+          <button id="schedule" aria-haspopup="dialog"><svg><use href="#book"/></svg><span>Schedule</span> <span id="favs">0</span></button>
+        </div>
+      </div>
+      <section id="material" aria-label="Apply a finish">
+        <div class="subject">
+          <label class="pick">
+            <span id="targetName">Gallery wall</span><svg><use href="#down"/></svg>
+            <select id="part" aria-label="Select a surface, fitting or furnishing"></select>
+          </label>
+          <button id="inspect" aria-haspopup="dialog"><svg><use href="#loupe"/></svg><span>Inspect &amp; price</span></button>
+        </div>
+        <div id="swatches" role="group" aria-label="Choose finish"></div>
+        <button class="icon" id="pin" aria-pressed="false" aria-label="Shortlist selection" title="Shortlist selection"><svg><use href="#bookmark"/></svg></button>
+      </section>
+      <div id="brushTip" hidden><span></span><button id="apply">Apply</button></div>
+      <div class="timeline">
+        <button id="play" aria-label="Play walkthrough"><svg><use href="#playShape"/></svg><span>Walkthrough</span></button>
+        <input type="range" id="time" min="0" max="1000" value="0" aria-label="Walkthrough position">
+        <label class="pick roomSelect"><span id="stageName">Living room</span><svg><use href="#down"/></svg>
+          <select id="stop" aria-label="Jump to a view"></select></label>
+        <button class="icon" id="reframe" aria-label="Centre the current view" title="Centre view"><svg><use href="#target"/></svg></button>
+        <label class="pick lightSelect"><svg><use href="#sun"/></svg><span id="lightName">Daylight</span><svg><use href="#down"/></svg>
+          <select id="light" aria-label="Light"><option>Daylight</option><option>Dusk</option><option>Neutral</option></select></label>
+      </div>
+    </aside>
+    <output id="toast" class="control" aria-live="polite" hidden></output>
+    <noscript>
+      <section class="static" aria-label="Coastal House stills">
+        <h2>Coastal House</h2>
+        <p>Daylight · Pumice. Enable JavaScript to walk through the room and compare costs.</p>
+        <div><a href="b-0-0.webp">Estuary</a><a href="a-1-1.webp">Kitchen at dusk</a><a href="../">Furniture study</a></div>
+      </section>
+    </noscript>
+  </main>
+  <dialog id="sheet" aria-labelledby="sheetTitle">
+    <div class="head"><span class="eyebrow" id="context">Coastal House</span>
+      <button class="icon" id="close" aria-label="Close panel"><svg><use href="#cross"/></svg></button></div>
+    <div class="body"><h2 id="sheetTitle" tabindex="-1"></h2><div id="details"></div></div>
+  </dialog>
+  <dialog id="model" aria-label="Private model study"></dialog>
+</body>
+</html>

@@ -37,27 +37,28 @@ function mamaku(seed,wind){
 // Fine arching Carex testacea. Integrate the tangent so each blade keeps
 // its length as the tip bends down. Crowded inner blades stay olive green;
 // the outer skirt bleaches to bronze and curls back onto the soil.
-function sedge(seed,wind){
+function sedge(seed,wind,bronze=false,border=false){
   const rand=random(seed*19171),xyz=[],colors=[],indices=[],motion=[]
   const {sin,cos,PI}=Math
-  for(let i=0;i<440;i++){
+  const segments=border?7:12
+  for(let i=0;i<(border?215:440);i++){
     const maturity=Math.sqrt(rand()),a=i*2.39996+.46*rand()
     const reach=.54+.26*rand()+.09*maturity
     const lean=.025+.53*maturity+.14*rand()
     const bend=.26+1.95*maturity+.45*rand()
     const twist=rand()-.5,roll=rand()*PI
-    const width=.0021+.002*rand()
+    const width=(.0021+.002*rand())*(border?1.48:1)
     const root=.126*maturity
     let x=root*cos(a),y=-.008,z=root*sin(a)
     const olive=new T.Color(0x65712e).lerp(new T.Color(0x433214),maturity*.76)
     const bronze=new T.Color([0xbb6630,0xd69647,0xe2b572,0xa77132,0xb7883c][i%5])
     const fade=.5+.68*rand()
-    for(let j=0;j<=12;j++){
-      const t=j/12,theta=lean+bend*t**1.28,az=a+t*twist
+    for(let j=0;j<=segments;j++){
+      const t=j/segments,theta=lean+bend*t**1.28,az=a+t*twist
       if(j){
-        x+=cos(az)*sin(theta)*reach/12
-        z+=sin(az)*sin(theta)*reach/12
-        y=Math.max(.006,y+cos(theta)*reach/12)
+        x+=cos(az)*sin(theta)*reach/segments
+        z+=sin(az)*sin(theta)*reach/segments
+        y=Math.max(.006,y+cos(theta)*reach/segments)
       }
       const hue=olive.clone().lerp(bronze,Math.min(1,(maturity*.8+t*.53)**2*t))
       const half=width*(1-.98*t**3),r=roll*sin(t*3.4+2*a)
@@ -89,15 +90,25 @@ function sedge(seed,wind){
       #endif
     `)
   }
+  if(bronze)material.color.setHex(0xd58751)
   breeze(material,wind,'blade',.084)
   return [{geometry,material,local:new T.Matrix4()}]
 }
 
-export function borderStock(type,seed,month,wind){
+export function borderStock(type,seed,month,wind,border=false){
   if(type==='Mamaku')return mamaku(seed,wind)
-  if(type==='Carex testacea')return sedge(seed,wind)
+  if(type==='Carex testacea'||type==='Carex comans bronze')return sedge(seed,wind,type==='Carex comans bronze',border)
+  const purple=type==='Harakeke purpureum'
+  if(purple)type='Harakeke'
   const folded=type==='Harakeke'||type==='Tī kōuka'
-  const m=plant(type,seed,7,month,true)
+  const m=plant(type,seed,7,month,true,border)
+  if(purple){
+    const dye=m.geometry.getAttribute('color')
+    if(dye)for(let i=0;i<dye.count;i++){
+      const a=dye.getX(i),b=dye.getY(i),c=dye.getZ(i)
+      if(b>a*.88)dye.setXYZ(i,b*.89,b*.27,b*.41+c*.19)
+    }
+  }
   const original=m.material.onBeforeCompile
   const baseKey=m.material.customProgramCacheKey()
   m.material.customProgramCacheKey=()=>baseKey+'-silk-'+folded

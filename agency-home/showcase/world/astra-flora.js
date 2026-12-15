@@ -270,6 +270,10 @@ export function createAstraFlora({ rig, low = false } = {}) {
   }
   function makeMesh(geo, mat, cap, name) {
     const mesh = new THREE.InstancedMesh(geo, mat, cap);
+    // r180 can upload the identity matrices during compileAsync(), then
+    // skip the first static upload when a tier comes into view. A dynamic
+    // attribute carries the actual root positions even on its first draw.
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.name = name; mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = !low;
     mesh.userData.tris = geo.index.count / 3;
     group.add(mesh);
@@ -299,6 +303,20 @@ export function createAstraFlora({ rig, low = false } = {}) {
   }
 
   let houseBox = null, ground = null;
+  // The original stock pools reserve 700 transforms per tier. Keep enough
+  // for all planted specimens in one tier and for the remaining brush taps.
+  function fitBuffers() {
+    for (const set of sets.values()) {
+      const spare = palette.some(([id])=>id===set.id) ? 12 : 0;
+      set.cap = Math.min(set.cap,Math.max(1,set.plants.length+spare));
+      for (const variant of set.variants) {
+        for (const {mesh} of [...variant.tiers.flat(),...variant.proxy,...variant.shade]) {
+          const data=mesh.instanceMatrix.array.slice(0,set.cap*16);
+          mesh.instanceMatrix=new THREE.InstancedBufferAttribute(data,16).setUsage(THREE.DynamicDrawUsage);
+        }
+      }
+    }
+  }
   /** add a plant: x, y (ground), z, scale (studio size = 1), turn, variant */
   function add(id, x, y, z, sc, rot = hash1(x, z) * 6.2832, v = -1) {
     const set = sets.get(id); if (!set || set.plants.length >= set.cap) return false;
@@ -325,6 +343,20 @@ export function createAstraFlora({ rig, low = false } = {}) {
    */
   // the studio's plant at size 1, as a height: plants are sized to the height they replace
   const sizeFor = (id, target) => { const set = sets.get(id), h = set.variants.reduce((a, V) => a + V.h, 0) / set.variants.length; return Math.min(1.6, Math.max(0.45, target / h)); };
+
+  // Keep the plant in the same instance pool as its neighbours. The
+  // camera, wind and bloom layers will still own it on the return journey.
+  const handPlanted = [];
+  const palette = [['harakeke',1.24], ['hebe',.81], ['sedge',.68], ['toetoe',1.44]];
+  function paint({x,y,z}) {
+    if (handPlanted.length>=48 || handPlanted.some(p=>Math.hypot(x-p.x,z-p.z)<.51)) return false;
+    const [id,height] = palette[handPlanted.length % palette.length];
+    if (!sets.has(id) || !add(id,x,y-.025,z,sizeFor(id,height))) return false;
+    const pl = sets.get(id).plants.at(-1);
+    handPlanted.push({id,x:pl.x,y:pl.y,z:pl.z});
+    pl.painted = true;
+    return true;
+  }
   function adoptPlanting(P, map) {
     const ids = Object.keys(map), mine = new Set(ids);
     const taken = P.plants.filter((p) => mine.has(p.speciesId));
@@ -403,7 +435,7 @@ export function createAstraFlora({ rig, low = false } = {}) {
       const n = set.variants.map(() => [0, 0, 0]), np = set.variants.map(() => 0), ns = set.variants.map(() => 0);
       for (const pl of set.plants) {
         if (pl.cut) continue;
-        const g = grows && grows(pl.x, pl.z) ? sstep(front - width, front, pl.z) : 1;
+        const g = !pl.painted && grows && grows(pl.x, pl.z) ? sstep(front - width, front, pl.z) : 1;
         if (g < 0.002) continue;
         const V = set.variants[pl.v];
         if (pl.z > 18) { for (const part of V.proxy) write(part, np[pl.v], pl, g); np[pl.v]++; }
@@ -444,5 +476,5 @@ export function createAstraFlora({ rig, low = false } = {}) {
 
   // the shadow stand-ins' layer: every shadow camera sees it
   const shadowsFrom = (scene) => scene.traverse((o) => { if (o.isLight && o.shadow) o.shadow.camera.layers.enable(SHADOW_LAYER); });
-  return { group, U, shadowsFrom, prepare, add, adoptPlanting, adoptSandbox, clearCorridor, update, stats, setHouseBox: (b, groundFn = null) => { houseBox = b; ground = groundFn; }, species: Object.keys(SPECIES) };
+  return { group, U, shadowsFrom, prepare, add, paint, fitBuffers, paintings: () => handPlanted.slice(), adoptPlanting, adoptSandbox, clearCorridor, update, stats, setHouseBox: (b, groundFn = null) => { houseBox = b; ground = groundFn; }, species: Object.keys(SPECIES) };
 }

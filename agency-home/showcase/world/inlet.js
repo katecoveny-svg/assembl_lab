@@ -8,7 +8,7 @@ const {
   length, normalize, dot, reflect, sin, cos, abs, mx_noise_float, mx_noise_vec3, mx_worley_noise_float, time, texture, uv, vec4, transformNormalToView
 } = THREE.TSL;
 import { arrivalGround, Z1 } from './garden-arrival.js?v=20261214r58';
-import { makeInletWater } from './water.js?v=20261214r54';
+import { makeInletWater } from './water.js?v=20261215r94';
 import { buildShoreRock } from './rocks.js?v=20261215r84';
 
 export const WL = -0.56;          // water level of the inlet (the house scene's garden water)

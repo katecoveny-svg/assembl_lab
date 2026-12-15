@@ -1,4 +1,5 @@
 import { siteStudy } from "./src/site-controls.mjs";
+import {journeys} from "../showrooms/shared/journeys.mjs";
 // roof-solar · the page. Choose a place, read it from open data, work out the roof and a year of sun, draw it.
 import { RoofScene, RAMP } from "./scene.mjs?v=module2";
 import { loadSite, askAddress, pickBuilding, inNZ, ADDRESS_CREDIT, OUTLINE_CREDIT } from "./site.mjs";
@@ -126,6 +127,16 @@ function linkedStudyHour() {
   const hour = Number(values[0]);
   return hour >= Number(studySun.min) && hour <= Number(studySun.max) ? hour : null;
 }
+// Keep a second, explicitly illustrative study accessible while the
+// detailed renderer starts or falls back. Carry just the selected hour.
+function daylightPlan(hour){
+ const link=document.createElement('a'),codec=journeys.seasons.codec
+ link.href='/showrooms/studies/?scene=seasons&view=plan#decision='+codec.pack({...codec.make(),clock:(hour??14)*4})
+ link.className='rs-chipbtn';link.id='shadePlan'
+ link.style.cssText='display:inline-flex;align-items:center;padding:12px 14px;margin-top:8px;text-decoration:none'
+ link.textContent='Try a different example in 2D · Auckland sun and shade ↗'
+ $("#result").append(link)
+}
 async function showSampleStudy(initialHour=null){
  study.clear(); clearProperty(); S.abort?.abort(); const run=++S.run;
  S.study=true; S.site=null; S.plan=null; S.ready=false; S.twin=null;
@@ -133,8 +144,9 @@ async function showSampleStudy(initialHour=null){
  delete document.documentElement.dataset.ready;
  $("#clay").checked=$("#heat").checked=false; $("#clay").disabled=$("#heat").disabled=true;
  $("#sampleStudy").setAttribute("aria-pressed","true"); $("#legend").hidden=$("#roofs").hidden=true; setLive(false); setPlay(false); cancelAnimationFrame(S.raf);
- badge("Preparing the timber pavilion study",true); $("#kind").textContent="Design study"; $("#monthBody").innerHTML=MONTH_EMPTY;
- $("#result").innerHTML='<p class="place">Two timber pavilions</p><p class="rs-msg">Preparing the proposed timber homes.</p>';
+ badge("assembling",true); $("#kind").textContent="Design study"; $("#monthBody").innerHTML=MONTH_EMPTY;
+ $("#result").innerHTML='<p class="place">Two timber pavilions</p><p class="rs-msg">Explore the proposed buildings when the 3D view opens, or try an illustrated sun study.</p>';
+ daylightPlan(initialHour);
  try{
   $("#gl").hidden=$("#measuredControls").hidden=true;
   $("#twinControls").hidden=true;
@@ -159,7 +171,15 @@ async function showSampleStudy(initialHour=null){
   if(document.documentElement.classList.contains('roof-plate')){
    if(plateOrigin)parent.postMessage({type:'assembl:plate-ready',hour:Number($('#studySun').value)},plateOrigin);
   }
- }catch(e){if(run!==S.run)return;$("#twinView").replaceChildren();badge("Could not open the design study");$("#result").innerHTML='<p class="place">Two timber pavilions</p><p class="rs-msg" role="alert">'+esc(e.message)+'</p><p class="rs-msg">Use the address search, the map or the public landmark for a measured estimate.</p>';}
+ }catch(e){
+  if(run!==S.run)return;
+  $("#twinView").replaceChildren();
+  $("#twinView").hidden=true;
+  badge("Pavilion preview · still image");
+  $("#result").innerHTML='<p class="place">Two timber pavilions</p><p class="rs-msg" role="status">This browser could not open the 3D study. Try the interactive sun and shade plan, or select Timber pavilion study to retry.</p>';
+  daylightPlan(initialHour);
+ }
+
 }
 $("#sampleStudy").addEventListener('click',()=>{if(!S.study||!S.ready)showSampleStudy();});
 const seg=(id)=>{for(const b of ["#houseView","#roofView","#moduleView","#siteView"])$(b).setAttribute("aria-pressed",String(b===id));};

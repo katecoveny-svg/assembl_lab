@@ -6,13 +6,16 @@ import { OUT_KEYS, followScroll, cameraTiming } from '../showcase/world/journey.
 test('the independent walkthrough and the full journey reuse exactly one camera and motion controller', async () => {
   const { readFileSync } = await import('node:fs');
   const src = path => readFileSync(new URL('../showcase/' + path, import.meta.url), 'utf8');
-  const address = src('index.html').match(/<script type="module" async src="\/showcase\/(walkthrough\.js\?v=\w+)"/);
+  const address = src('index.html').match(/<script type="module" async src="\/showcase\/(entry\.js\?v=\w+)"/);
   assert.ok(address);
   assert.ok(src('main.js').includes("from './" + address[1] + "'"));
   for (const file of ['specification', 'coastal', 'decision']) {
     assert.ok(src('index.html').includes('rel="modulepreload" href="/showrooms/shared/' + file + '.mjs"'));
   }
-  assert.ok(!src('walkthrough.js').includes("from './world/"));
+  assert.ok(!src('entry.js').includes("from './world/"));
+  assert.ok(!src('index.html').includes('walkthrough.mp4'));
+  assert.ok(src('entry.js').includes('event.source!==frame.contentWindow||event.origin!==to'));
+  assert.ok(src('entry.js').includes("type:'assembl-room-view'"));
   assert.match(src('showcase.css'), /html:not\(\[data-journey\]\) #walk-panel[^{]*\{ pointer-events: auto/);
 });
 

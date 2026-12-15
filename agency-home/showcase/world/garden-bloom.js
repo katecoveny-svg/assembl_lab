@@ -91,6 +91,10 @@ export async function makeBloom(root, { width = 7, skip = () => false, inGarden 
         o.parent.add(lm); tiers.push(lm);
       }
     }
+    for (const tier of tiers) {
+      tier.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      tier.instanceColor?.setUsage(THREE.DynamicDrawUsage);
+    }
     sets.push({ o, n, kind, base, col, inst, pos, rad, z, rank, tiers, tris, drawn: 0 });
   }
 

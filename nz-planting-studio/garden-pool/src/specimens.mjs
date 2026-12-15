@@ -1,10 +1,10 @@
 import * as T from 'three'
-import {borderStock} from './border.mjs?v=studio5'
+import {borderStock} from './border.mjs?v=atelier1'
 import {species} from './model.mjs'
 
 // Seeded variants share buffers. Editing a wall or pool should never
 // regenerate the botanical library or compile fresh plant materials.
-export function nursery(){
+export function nursery(growth){
   const stock=new Map(),wind={value:0}
   function clear(){
     for(const parts of stock.values())for(const m of parts){m.geometry.dispose();m.material.dispose()}
@@ -23,7 +23,7 @@ export function nursery(){
   function specimen(p,month){
     const i=seed(p)
     const variant=i%(['Mamaku','Pōhutukawa'].includes(p.type)?2:5),key=p.type+variant
-    if(!stock.has(key))stock.set(key,borderStock(p.type,variant+12,month,wind))
+    if(!stock.has(key))stock.set(key,borderStock(p.type,variant+12,month,wind,true))
     return key
   }
   // Let the browser paint and handle input between batches of new meshes.
@@ -46,23 +46,74 @@ export function nursery(){
       if(!species.includes(p.type))continue
       const key=specimen(p,state.month)
       if(!batches.has(key))batches.set(key,[])
-      batches.get(key).push({...p,i:seed(p)})
+      batches.get(key).push({point:p,i:seed(p)})
     }
     const dummy=new T.Object3D()
     for(const [key,list] of batches)for(const m of stock.get(key)){
       const batch=new T.InstancedMesh(m.geometry,m.material,list.length)
       batch.castShadow=batch.receiveShadow=true
-      list.forEach(({x,z,i},j)=>{
+      list.forEach(({point,i},j)=>{
+        const {x,z}=point
         dummy.rotation.y=i*2.39996
         dummy.position.set(x,potted(key,z,state,x)?.30:0,z)
         const factor=(.38+.62*Math.sqrt(state.age/7))
         dummy.scale.set(factor,factor*(.9+.18*Math.sin(i*11)),factor)
         dummy.updateMatrix()
         batch.setMatrixAt(j,dummy.matrix.multiply(m.local))
+        growth?.keep(group,batch,point,j,dummy.matrix)
       })
       group.add(batch)
     }
   }
   return {prepare,fill,clear,wind}
+}
+// A brush stroke opens the real plant meshes around their roots. This
+// short transition has no effect on the selected year or measured quantities.
+export function sprouting(){
+  const starts=new WeakMap(),stems=new Map()
+  const matrix=new T.Matrix4()
+  function wake(items,clock){
+    items.forEach((point,i)=>{
+      if(!starts.has(point)&&species.includes(point.type))starts.set(point,clock+Math.min(.18,i*.035))
+    })
+  }
+  function keep(group,batch,point,index,full){
+    const start=starts.get(point)
+    if(start===undefined)return
+    const parts=stems.get(group)||[]
+    parts.push({batch,index,point,start,full:full.clone()})
+    stems.set(group,parts)
+  }
+  function forget(group){stems.delete(group)}
+  function update(clock,instant){
+    if(!stems.size)return false
+    const ease=t=>t*t*(3-2*t),limit=t=>Math.max(0,Math.min(1,t))
+    for(const [group,parts] of stems){
+      let live=0
+      for(const stem of parts){
+        const {batch,index,point,start,full}=stem
+        const t=instant?1:limit((clock-start)/.84)
+        if(t>=1){
+          batch.setMatrixAt(index,full)
+          starts.delete(point)
+        }else{
+          parts[live++]=stem
+          // Open the crown after the stem. Each component keeps its local
+          // offset, so neither seed heads nor leaf clusters float free.
+          const rise=.26+.74*ease(limit(t*1.37))
+          const open=.25+.75*ease(limit(t*1.13))+.046*Math.sin(t*Math.PI*2.5)*Math.sin(t*Math.PI)
+          matrix.makeScale(open,rise,open)
+          matrix.setPosition(point.x*(1-open),0,point.z*(1-open))
+          matrix.multiply(full)
+          batch.setMatrixAt(index,matrix)
+        }
+        batch.instanceMatrix.needsUpdate=true
+      }
+      if(!live)stems.delete(group)
+      else parts.length=live
+    }
+    return stems.size===0
+  }
+  return {wake,keep,forget,update}
 }
 function potted(key,z,s,x){return key.startsWith('Bougainvillea')&&z< -4.5&&z> -5&&Math.abs(x)<=s.house/2}

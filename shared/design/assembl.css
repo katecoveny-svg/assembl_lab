@@ -1,0 +1,28 @@
+/* Shared with the local font files used in the showroom and Lab. */
+@font-face{font-family:"Instrument Sans";src:url(/lab/v3/instrument.woff) format("woff");font-weight:400 700;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url(/lab/v3/plex-mono.woff2) format("woff2");font-weight:400 500;font-display:swap}
+:root,body.summer-house,html.summer-house{--ink:#240b21;--paper:#fffdfb;--chalk:#f5f1f2;--rose:#916a70;--soft:#654a4e;--rule:#240b2126}
+/* The House, Yacht and Garden shells keep the native Lab link and its text. */
+header>a:first-child{
+  display:block;flex:none;min-height:44px;width:clamp(90px,7.8vw,120px);
+  background:url('/lab/ui/assembl.svg') center/contain no-repeat;
+  overflow:hidden;white-space:nowrap;text-indent:-150%;
+  font:400 22px/44px "Instrument Sans",sans-serif;letter-spacing:-.05em
+}
+header>a:first-child:focus-visible{outline:2px solid var(--rose);outline-offset:1px}
+@media(forced-colors:active){header>a:first-child{text-indent:0;background:none}}
+header h1,.summer-house header h1{font-weight:400;letter-spacing:-.02em}
+#studio-start noscript a{
+  display:flex;align-items:center;width:fit-content;min-height:44px;margin:10px auto 0;
+  font:inherit;letter-spacing:normal;text-decoration:underline;text-underline-offset:4px
+}
+.summer-house .journey:not([hidden]){background:var(--ink)}
+.summer-house .journey button:first-child,.summer-house .journey button[aria-pressed=true]{background:var(--chalk);color:var(--ink)}
+.summer-house #views button:hover:not([aria-pressed=true]){background:var(--chalk)}
+.summer-house #loading{background:#240b21d9}
+.journey button{border-radius:60px}
+@media(max-width:500px){
+  header h1,.summer-house header h1{margin-left:2px;padding-left:4px;border:0;font-size:14px}
+  header>a:first-child{width:clamp(78px,22vw,90px)}
+  header button{font-size:13px;padding-inline:3px}
+}
