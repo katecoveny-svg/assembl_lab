@@ -15,7 +15,9 @@ function start(){
  if(qs.has('capture')||qs.has('clean')){wrap.hidden=true;return}
  const target=new URL(links[0].href),to=target.origin
  const base=new URL('./',target)
- const href=new URL('walk.html?room=2',base)
+ // Cloudflare Pages serves the extensionless path. Local file servers
+ // can still load the original HTML file without a rewrite rule.
+ const href=new URL(target.protocol==='https:'?'walk?room=2':'walk.html?room=2',base)
  const local=location.hostname==='localhost'||location.hostname==='127.0.0.1'
  const safe=/^https:\/\/(?:lab\.assembl\.co\.nz|[a-z0-9-]+\.assembl-lab\.pages\.dev)$/.test(to)
  if(!safe&&!(local&&target.hostname===location.hostname))return

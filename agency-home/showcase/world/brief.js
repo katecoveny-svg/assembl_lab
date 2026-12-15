@@ -64,7 +64,7 @@ export function contact(go){
         list.append(more)
       }
       context.append(a,line,list)
-      example=specificationBrief(room,returned)
+      example=specificationBrief(eye?{...room,eye:{x,y,z,yaw,pitch}}:room,returned)
       chips.find(c=>c.textContent==='Architecture')?.setAttribute('aria-pressed','true')
     }else if(spec){
       context.textContent='This specification link is incomplete. Describe your project below.'
