@@ -149,6 +149,7 @@ html:not([data-journey]) .hero a, html:not([data-journey]) #walk-panel { pointer
 .title, .lines, .ask h2, .buyer h2 { margin-left: -.045em; line-height: 1.01; letter-spacing: -.052em; }
 .title { font-size: clamp(3rem, min(6.15vw, 10.6dvh), 8.1rem); }
 .t1, .t2, .ln { display: block; }
+.title .t2 { white-space: nowrap; }
 .sub, .say {
   margin-top: clamp(17px, 2.7dvh, 32px);
   font-size: clamp(1rem, 1.22vw, 1.35rem); line-height: 1.46; letter-spacing: -.008em;
@@ -336,7 +337,7 @@ body:has(.buyer[open]) { overflow: hidden; }
   .hero::before, .scrim {
     background: linear-gradient(to top, rgb(7 8 10 / .80), rgb(7 8 10 / .60) 41%, rgb(7 8 10 / .36) 49%, transparent 68%);
   }
-  .title { font-size: clamp(2.45rem, min(12vw, 8.9dvh), 4.35rem); }
+  .title { font-size: clamp(2.18rem, min(11.25vw, 8.9dvh), 4.35rem); }
   .sub, .say { max-width: min(24em, calc(100vw - var(--left) - var(--right))); margin-top: 1em; line-height: 1.42; }
   .sub-acts, #walk-panel, .tool { margin-top: 1.1rem; }
   .discipline, .k { margin-bottom: 14px; font-size: .76rem; letter-spacing: .015em; }
@@ -388,7 +389,7 @@ body:has(.buyer[open]) { overflow: hidden; }
 @media (max-height: 660px) {
   :root { --cap: max(8px, env(safe-area-inset-top)); --base: max(20px, env(safe-area-inset-bottom)); }
   .discipline, .k { margin-bottom: 10px; }
-  .title { font-size: min(12vw, 8.8dvh); }
+  .title { font-size: min(11.1vw, 8.8dvh); }
   .sub, .say { margin-top: 13px; font-size: .94rem; line-height: 1.4; }
   .sub-acts, #walk-panel, .tool { margin-top: 12px; }
   .hero::before, .scrim { background: linear-gradient(to top, #08090be8, #08090b92 42%, transparent 80%); }

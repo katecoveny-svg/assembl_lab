@@ -3,13 +3,13 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { followScroll, cameraTiming, BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261215r93';
-import { createToolMoments } from './world/tool-embed.js?v=20261215r93';   // [tools] Astra's live studios at their chapters
+import { followScroll, cameraTiming, BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261215r96';
+import { createToolMoments } from './world/tool-embed.js?v=20261215r96';   // [tools] Astra's live studios at their chapters
 
 import { opening, slowOpening } from './world/first-light.js?v=20261214r81';
-import { contact } from './world/brief.js?v=20261215r93';
-import { walk, reduced, returning } from './entry.js?v=20261215r93';
-const V = '20261215r93';
+import { contact } from './world/brief.js?v=20261215r96';
+import { walk, reduced, returning } from './entry.js?v=20261215r96';
+const V = '20261215r96';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -68,7 +68,7 @@ const panels = BEATS.map((b) => {
 });
 const TOOLS = createToolMoments({ live: LIVE, reduced, gl: hasGL, version: V });   // [tools] live tool moments (world/tool-embed.js)
 // Land within a fully readable hold, with both studios ready to use.
-const stops = {cave:0, titiwai:.09, daylight:.23, garden:.39, arch:.58, inside:.71, detail:.78, sky:.91, ask:1};
+const stops = {cave:0, titiwai:.09, daylight:.23, garden:.39, arch:.58, inside:.71, detail:.78, sky:.945, ask:1};
 const destination = b => Math.round(stops[b.id] * trackMax());
 let jumpToBeat = b => window.scrollTo({top:destination(b), behavior:'auto'});
 const chapters = $('chapters'), picker = $('scene'), count = $('chapter-count');
@@ -190,7 +190,7 @@ function updateDOM(p) {
   if (p === previousProgress && innerHeight === previousHeight && innerWidth === previousWidth) return;
   previousProgress = p; previousHeight = innerHeight; previousWidth = innerWidth;
   let sh = 0;
-  for (const c of panels) { if (!c.el) continue; sh = Math.max(sh, c.id === 'cave' ? heroDOM(c, p) : kinDOM(c, p)); }
+  for (const c of panels) { if (!c.el || c.id === 'sky') continue; sh = Math.max(sh, c.id === 'cave' ? heroDOM(c, p) : kinDOM(c, p)); }
   scrim.style.opacity = sh.toFixed(3);
   if (buildBar && buildPct && buildStep) {
     const s = houseS(p), k = ramp(s, 0.115, 0.5);
@@ -219,66 +219,78 @@ addEventListener('hashchange',chapterFromHash);
 chapterFromHash();
 
 // ---------------------------------------------------------------- stills (reduced motion, no WebGL)
-const STILLS = [[0, 'cave'], [0.15, 'dawn'], [0.2, 'inlet'], [0.33, 'garden'], [0.5, 'build'], [0.6, 'built'], [0.7, 'inside'], [0.76, 'tank'], [0.8, 'kitchen'], [0.84, 'dusk'], [0.9, 'sky'], [0.97, 'cluster']];
+const STILLS = [[0, 'cave'], [0.126, 'dawn'], [0.192, 'inlet'], [0.33, 'garden'], [0.5, 'build'], [0.6, 'built'], [0.7, 'inside'], [0.76, 'tank'], [0.8, 'kitchen'], [0.84, 'dusk'], [0.9, 'sky'], [0.97, 'cluster']];
 // The poster and page remain interactive throughout the 3D build. Decode only
 // the requested chapter and leave the previous image up until it is ready.
 const host = $('stills');
 let visibleStill = host.querySelector('img'), desired = '', previewing = true;
-// Keep the last complete frame during rapid travel. Never enlarge a thumbnail.
-let openingBar, motionTimer, rushed = false, lastDepth = 0;
-// A fast sweep can cross five different multi-megapixel posters before
-// the first decoder finishes. Keep the visible frame while the target
-// changes and resolve only the settled destination. The rail stays live.
-function settleView() {
-  if (rushed) {
-    rushed = false;
-    document.documentElement.classList.remove('quick-scroll');
-    TOOLS.settled?.();
+// Use the full-resolution frame for the requested stop as soon as it
+// decodes. Waiting for the wheel to become idle strands the camera in the
+// cave throughout a long scroll. Keep just two other frames for reversal.
+const openingImage = host.querySelector('picture img');
+const nearby = new Map();
+let direction = 1, lastDepth = 0, openingBar, motionTimer;
+function stillName(n) {
+  const id = STILLS[n][1];
+  return id === 'cave' ? id : id + (portrait() ? '-tall' : '-wide');
+}
+function decodeFrame(n, priority) {
+  const key = stillName(n);
+  if (key === 'cave') return Promise.resolve(openingImage);
+  if (nearby.has(key)) {
+    const keep = nearby.get(key);
+    nearby.delete(key); nearby.set(key,keep);
+    if (priority === 'high') keep.image.fetchPriority = 'high';
+    return keep.promise;
   }
-  if (previewing) preview();
+  const image = new Image();
+  image.alt = ''; image.className = 'still'; image.decoding = 'async';
+  image.fetchPriority = priority;
+  const promise = new Promise(resolve => {
+    image.onload = async () => {
+      try { await image.decode(); } catch { /* handled by naturalWidth */ }
+      resolve(image.naturalWidth ? image : null);
+    };
+    image.onerror = () => resolve(null);
+    image.src = '/showcase/stills/' + key + '.webp?v=' + V;
+  });
+  nearby.set(key, {image,promise});
+  while (nearby.size > 3) nearby.delete(nearby.keys().next().value);
+  return promise;
+}
+function presentStill(n) {
+  const key = stillName(n);
+  if (key === desired) return;
+  desired = key;
+  decodeFrame(n, 'high').then(image => {
+    if (!previewing || key !== desired) return;
+    if (!image) { nearby.delete(key); desired = ''; return; }
+    if (image === visibleStill) return;
+    const old = visibleStill;
+    if (image !== openingImage) host.appendChild(image);
+    image.classList.add('on');
+    old.classList.remove('on');
+    if (old !== openingImage) old.remove();
+    visibleStill = image;
+  });
 }
 function preview() {
+  if (!previewing) return;
   const p = clamp(scrollY / trackMax());
-  const travel = Math.abs(p - lastDepth);
+  if (Math.abs(p - lastDepth) > .0002) direction = p > lastDepth ? 1 : -1;
   lastDepth = p;
-  if (travel > .008 || (rushed && travel > .001)) {
-    if (!rushed) {
-      rushed = true;
-      document.documentElement.classList.add('quick-scroll');
-    }
-    clearTimeout(motionTimer);
-    motionTimer = setTimeout(settleView, 94);
-  }
   if (openingBar) openingBar.querySelector('button').hidden = p > .15 || !lite;
   updateDOM(p);
   let n = 0;
-  while (n + 1 < STILLS.length && p >= STILLS[n + 1][0]) n++;
-  if (rushed) { desired = ''; return; }
-  const name = STILLS[n][1];
-  const key = name === 'cave' ? name : name + (portrait() ? '-tall' : '-wide');
-  if (desired === key) return;
-  desired = key;
-  const cover = host.querySelector('picture img');
-  const image = name === 'cave' ? cover : new Image();
-  if (image === visibleStill) return;
-  function show() {
-    if (desired !== key || !previewing) return;
-    const old = visibleStill;
-    if (image !== cover) host.appendChild(image);
-    old.classList.remove('on');
-    image.classList.add('on');
-    visibleStill = image;
-    if (old !== cover) setTimeout(() => old.remove(), 650);
+  while (n+1 < STILLS.length && p >= STILLS[n+1][0]) n++;
+  presentStill(n);
+  if (p > .009 && !navigator.connection?.saveData) {
+    const next = n + direction;
+    if (next > 0 && next < STILLS.length) decodeFrame(next, 'low');
+    if (direction > 0 && n === 0 && p > .056) decodeFrame(2, 'low');
   }
-  if (image === cover) return show();
-  image.alt = ''; image.className = 'still'; image.decoding = 'async';
-  image.onload = async () => {
-    if (desired !== key || !previewing) return;
-    try { await image.decode(); } catch { if (!image.naturalWidth) return; }
-    show();
-  };
-  image.onerror = () => { if (desired === key) desired = ''; };
-  image.src = '/showcase/stills/' + key + '.webp';
+  clearTimeout(motionTimer);
+  motionTimer = setTimeout(() => TOOLS.settled?.(), 130);
 }
 function startPreview() {
   previewing = true;
@@ -566,7 +578,7 @@ async function boot(onFirstFrame) {
   const SHIFT = (p) => {
     let x = 0, y = 0;
     for (const b of BEATS) {
-      if (b.side === 'center') continue;
+      if (b.side === 'center' || b.id === 'sky') continue;
       const w = sm(ramp(p, b.a - FADE * 2, b.a)) * (1 - sm(ramp(p, b.b, b.b + FADE * 2)));
       if (phoneUI()) y += w * (b.py ?? 0.08); else { x += w * (b.dx ?? (b.side === 'left' ? -0.06 : 0.06)); y += w * (b.dy ?? 0); }
     }
@@ -594,7 +606,7 @@ async function boot(onFirstFrame) {
     // Yield between sections so scroll and chapter controls remain responsive.
     return new Promise((r) => {
       const go = () => { secT = performance.now(); r(); };
-      if (CAPTURE || !revealed || previewing) fastYield(go);
+      if (CAPTURE || !revealed || (previewing && calm())) fastYield(go);
       else requestAnimationFrame(() => setTimeout(go, 0));
     });
   };
@@ -719,7 +731,13 @@ async function boot(onFirstFrame) {
     };
     berth(0);
     houseRoot.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.type === 'SphereGeometry' && o.geometry.parameters.radius === 340) dome = o; });
-    if (dome) dome.renderOrder = -10;
+    if (dome) {
+      dome.renderOrder = -10;
+      // Thin the same atmosphere as the lens rises. The last sky-dome
+      // pixel and the first free-space pixel share a linear colour.
+      const { mix, uniform } = THREE.TSL;
+      dome.material.colorNode = mix(dome.material.colorNode,uniform(NIGHT_VOID),atmosphereExit);
+    }
     // [I1] the pavilion's furniture comes from Astra's House studio (world/interior.js: lounge, honed-stone island
     // counter, bentwood stools). Franklin is not loaded: Kate, 13 Dec, "the dog isn't rigged correctly".
     H.ensureFranklinLoaded = () => Promise.resolve();
@@ -745,7 +763,7 @@ async function boot(onFirstFrame) {
     try {
       const { createAstraFlora } = await import(`./world/astra-flora.js?v=${V}`);
       const a = createAstraFlora({ rig, low: LOW }); a.setHouseBox(hb, (x, z) => H.planting.groundFn(x, z));
-      stats.astraPlanting = a.adoptPlanting(H.planting, { nikau: ['nikau', 4.75], tikouka: ['ti', 4.2], harakeke: ['harakeke', 1.9], toetoe: ['toetoe', 2.5], carex_testacea: ['sedge', 0.5], hebe: ['hebe', 0.95], koromiko: ['hebe', 0.72],
+      stats.astraPlanting = a.adoptPlanting(H.planting, { nikau: ['nikau', 4.75], tikouka: ['ti', 4.2], harakeke: ['harakeke', 1.9], toetoe: ['toetoe', 1.87], carex_testacea: ['sedge', 0.5], hebe: ['hebe', 0.95], koromiko: ['hebe', 0.72],
         ponga: ['mamaku', 3.6], oioi: ['sedge', 0.6] });
       astra = a;
     } catch (e) { console.warn('showcase: astra planting', e); }
@@ -754,8 +772,8 @@ async function boot(onFirstFrame) {
     H.planting.syncInstances();
     if (CAPTURE) window.__realTrees = flora;
     await yieldTo('garden arrival planting');
-    stats.arrival = GA.plantArrival({ group: H.gardenGroup, groundFn: H.groundHeight, rig, low: LOW });
-    if (astra) stats.astraSandbox = astra.adoptSandbox(H.gardenGroup, { nikau: ['nikau', 1.22], 'ti-kouka': ['ti', 1.4], harakeke: ['harakeke', 1.1], toetoe: ['toetoe', 1.2], carex: ['sedge', 1.0], oioi: ['sedge', 1.1], 'red-tussock': ['sedge', 1.15], hebe: ['hebe', 1.0],
+    stats.arrival = GA.plantArrival({ group: H.gardenGroup, groundFn: H.groundHeight, rig, low: LOW, rock: ROCK, moss: MOSS });
+    if (astra) stats.astraSandbox = astra.adoptSandbox(H.gardenGroup, { nikau: ['nikau', 1.22], 'ti-kouka': ['ti', 1.4], harakeke: ['harakeke', 1.1], toetoe: ['toetoe', .91], carex: ['sedge', 1.0], oioi: ['sedge', 1.1], 'red-tussock': ['sedge', 1.15], hebe: ['hebe', 1.0],
       kowhai: null });   // the stick kōwhai leave the beds; the low flowering drifts stay until Astra's equivalents are as dense
     H.gardenGroup.traverse((o) => { if (o.isInstancedMesh && /^sandbox-/.test(o.name)) arrivalMeshes.push(o); });
     await yieldTo('camera corridor'); clearCorridor();
@@ -921,7 +939,7 @@ async function boot(onFirstFrame) {
   let warmWant = false;   // render(): a group the visitor should be seeing is still waiting, so the slices get bigger
   // the next slice: straight after a drawn frame (a hidden tab has no frames, so a timer backs it up)
   const slot = () => new Promise((r) => {
-    if (CAPTURE || previewing) { fastYield(r); return; }
+    if (CAPTURE || (previewing && calm())) { fastYield(r); return; }
     let done = false; const go = () => { if (!done) { done = true; r(); } };
     requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 300);
   });
@@ -1122,7 +1140,8 @@ async function boot(onFirstFrame) {
   });
   const lookC = new THREE.Vector3(), camLocal = new THREE.Vector3(), puntPose = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 0 }, fwd = new THREE.Vector3();
   let ys = scrollY, lastT = performance.now(), firstFrame = false, clockT = 0;
-  const NIGHT_VOID = new THREE.Color(0x02040a);
+  const NIGHT_VOID = new THREE.Color(0x070e1c);
+  const atmosphereExit = THREE.TSL.uniform(0);
   // Direct beat jump: bypasses smooth-scroll cave-mouth stalls and ensures the pavilion loads immediately
   jumpToBeat = (b) => {
     const top = destination(b);
@@ -1138,13 +1157,24 @@ async function boot(onFirstFrame) {
     // camera
     poseAt(p);
     let flying = false;
-    if (sky && p > 0.862) {
-      // as the camera tilts up over the harbour it settles on Matariki, low in the east-north-east
-      const w = sm(ramp(p, 0.866, 0.9)); sky.lookAtCluster(pose.pos, lookC); pose.look.lerp(lookC, w * 0.92);
-      // and the lens lengthens onto it, as a photographer would: the cluster reads as Matariki, not a smudge of dots
+    if (sky && warmG.sky && p > .862) {
+      // Tilt above the horizon before the first metre of the star flight.
+      // A stop, reverse or direct jump must target the same patch of sky.
+      const w = sm(ramp(p,.866,.9));
+      sky.lookAtCluster(pose.pos, lookC, 20, p);
+      pose.look.lerp(lookC, w);
       pose.fov += ((portrait() ? 44 : 32) - pose.fov) * w;
+      if (p > FLY.a) flying = sky.flyPose(p, pose);
+      // The ground can now leave the draw list entirely above the lens
+      // edge. Resolve onto the cluster again as it fills the frame.
+      const arc = sm(ramp(p,.868,FLY.a)) * (1-sm(ramp(p,FLY.a,.937)));
+      if (arc > 0) {
+        const v = lookC.subVectors(pose.look, pose.pos);
+        const distance = Math.hypot(v.x,v.z);
+        const rise = Math.tan((pose.fov*.5+11)*Math.PI/180)*distance;
+        pose.look.y += Math.max(0,rise-v.y)*arc;
+      }
     }
-    if (sky && p > FLY.a) { flying = sky.flyPose(p, pose); }
     camera.position.copy(pose.pos); camera.lookAt(pose.look);
     if (!reduced && p < 0.33) camera.rotateZ(Math.sin(clockT * 0.4) * 0.012 * (1 - ramp(p, 0.3, 0.33)));   // the punt rocks
     if (Math.abs(camera.fov - pose.fov) > 0.001 || camera.aspect !== innerWidth / innerHeight) { camera.fov = pose.fov; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
@@ -1160,7 +1190,8 @@ async function boot(onFirstFrame) {
       scene.fog.color.lerp(DAYGLOW, (1 - sm(ramp(p, 0.085, 0.125))) * 0.18);
     }
     // Keep sky/fog background until the house sky dome is visible (never flash a black sky outside the cave mouth)
-    const inFlightVoid = flying && p > 0.918;
+    const inFlightVoid = flying;
+    atmosphereExit.value = sm(ramp(p,.881,.904));
     const skyLive = houseState === 'ready' && warmG.horizon && !inFlightVoid;
     scene.background.copy(skyLive ? BLACK : (inFlightVoid ? NIGHT_VOID : scene.fog.color));
 
@@ -1271,6 +1302,7 @@ async function boot(onFirstFrame) {
     if (waiting) {
       warmWant = true;
       if (!previewing) {
+        desired = '';
         previewing = true;
         document.documentElement.classList.remove('live');
       }
@@ -1281,7 +1313,6 @@ async function boot(onFirstFrame) {
     }
     if (previewing) {
       previewing = false;
-      if (firstFrame) document.documentElement.classList.add('live');
     }
     if (softwareBusy || openingVisible() || (TOOLS.paused && firstFrame)) {
       perf.n = 0; perf.t = 0;
@@ -1314,6 +1345,7 @@ async function boot(onFirstFrame) {
     if (Math.abs(ys-target)>8) setDpr(motionDpr);
     else if (calm()) setDpr(DPR_MAX);
     render(p, dt);
+    if (firstFrame && !software) document.documentElement.classList.add('live');
     // An explicitly requested software renderer can finish much later
     // than rAF. Never queue a backlog of obsolete poses. Controls and
     // native scrolling keep running while that single frame completes.
@@ -1323,6 +1355,7 @@ async function boot(onFirstFrame) {
       // still-busy drawing surface forces the first swap to wait on it.
       renderer.waitForGPU().then(()=>{
         if (!firstFrame) present();
+        if (!previewing && Math.abs(clamp(scrollY / trackMax()) - p)<.025) document.documentElement.classList.add('live');
         softwareBusy=false;
         if (!document.hidden) request();
       }).catch(e=>{
@@ -1473,8 +1506,7 @@ async function boot(onFirstFrame) {
   const reveal = (why) => {
     if (revealed) return;
     previewing = false;
-    removeEventListener('scroll', preview);
-    removeEventListener('resize', preview);
+    // Native listeners keep a waiting chapter in sync during shader work.
     renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr); buildPath();
     revealed = true; PERF.revealT = performance.now(); PERF.programsAtReveal = PERF.programs;
     stats.revealMs = Math.round(PERF.revealT); stats.revealWhy = why;

@@ -23,16 +23,13 @@ export function createToolMoments() {
     announce.textContent = current.dataset.rail;
   }
   // In both modes the camera leaves the aquarium for the kitchen.
-  // During loading, match the actually visible frame. The previous one
-  // stays on screen until the contact sheet or full-size image arrives.
+  // Change topic only when the matching frame has been drawn.
   const detail = pages.get('detail');
   const captions = detail.querySelectorAll('[data-detail]');
   let depth = 0, topic = 'reef', kitchenStill = false;
   const stills = document.getElementById('stills');
   function readCover() {
-    const overview = stills.querySelector('.chapter-glance:not([hidden])');
-    kitchenStill = overview ? overview.dataset.chapter === 'kitchen'
-      : !!stills.querySelector('img.on[src*="/stills/kitchen-"]');
+    kitchenStill = !!stills.querySelector('img.on[src*="/stills/kitchen-"]');
     matchDetail();
   }
   new MutationObserver(readCover).observe(stills, {

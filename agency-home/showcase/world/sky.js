@@ -111,9 +111,12 @@ export async function buildSky({ THREE, low, rig }) {
     m.colorNode = Fn(() => {
       const p = uv().mul(2.0).sub(1.0), rr = length(p);
       const px = rr.mul(vR), b = max(vRel, 0.0);
-      const sig = b.mul(0.19).add(0.68).add(b.mul(b).mul(0.02));
-      const core = exp(px.mul(px).negate().div(sig.mul(sig).mul(2.0))).mul(1.65);
-      const glow = smoothstep(0.9, 3.8, vRel);
+      // Hold the central image around a pixel on high-density screens.
+      // Only the very brightest cluster members have broad cores.
+      const sig = b.mul(isBg ? .105 : .135).add(.47).add(b.mul(b).mul(.009))
+        .mul(pow(max(U.dpr,1.0),.55));
+      const core = exp(px.mul(px).negate().div(sig.mul(sig).mul(2.0))).mul(1.42);
+      const glow = smoothstep(1.6, 5.4, vRel);
       const halo = glow.mul(0.3).mul(exp(px.negate().div(vR.mul(0.16)))).add(glow.mul(0.06).mul(exp(px.negate().div(vR.mul(0.4)))));
       const sp = smoothstep(2.2, 5.5, vRel).mul(1.05).mul(exp(abs(p.y).negate().mul(vR).div(0.72)).mul(exp(abs(p.x).mul(-2.1))).add(exp(abs(p.x).negate().mul(vR).div(0.72)).mul(exp(abs(p.y).mul(-2.1)))));
       const a = core.add(halo).add(sp).mul(vAlpha).mul(smoothstep(1.0, 0.7, rr));
@@ -300,7 +303,7 @@ export async function buildSky({ THREE, low, rig }) {
 
   // ---- the night, the rise, the flight (p from journey.js: night 0.86, risen 0.905, flight to 0.968, then the turn)
   const ramp = (v, a, b) => Math.min(1, Math.max(0, (v - a) / (b - a))), sm = (t) => t * t * (3 - 2 * t);
-  const C = new THREE.Vector3(), O = new THREE.Vector3(), tmp = new THREE.Vector3(), lookA = new THREE.Vector3();
+  const C = new THREE.Vector3(), O = new THREE.Vector3(), tmp = new THREE.Vector3();
   let haveO = false;
   const NIGHT = [0.858, 0.905], FLY = [0.905, 0.968];
   const timeAt = (p) => T0 + (T1 - T0) * sm(ramp(p, NIGHT[0], NIGHT[1]));
@@ -308,22 +311,26 @@ export async function buildSky({ THREE, low, rig }) {
 
   return {
     group, stats: { members: nM, background: nB, milkyWay: nMW, fireworks: nFW, rise: mEnd },
-    lookAtCluster(from, out, dist = 20) { clusterWorld(C); return out.copy(C).sub(from).normalize().multiplyScalar(dist).add(from); },
+    lookAtCluster(from, out, dist = 20, p = FLY[0]) {
+      rotAt(timeAt(p)); O.copy(from); haveO = true;
+      clusterWorld(C); return out.copy(C).sub(from).normalize().multiplyScalar(dist).add(from);
+    },
     // camera during the flight: out along the line of sight from the deck, then a slow turn among the stars
     flyPose(p, pose) {
       if (!haveO || p <= FLY[0]) return false;
       const q = sm(ramp(p, FLY[0], FLY[1])), turn = sm(ramp(p, FLY[1], 1.0));
       clusterWorld(C);
       const dist = C.distanceTo(O), end = 10.5 * K;                     // stop about 10 pc from the centre, as the lab does
-      lookA.copy(pose.look);                                             // where the deck view was looking
       tmp.subVectors(C, O).normalize();
       const f = 1 - Math.pow(1 - q, 2.6);
       pose.pos.copy(O).addScaledVector(tmp, (dist - end) * f);
       // a gentle turn about the cluster's centre once there (56 degrees in the lab, a little less here)
       if (turn > 0) { const a = turn * 44 * DEG, rel = pose.pos.clone().sub(C); rel.applyAxisAngle(uW, a); pose.pos.copy(C).add(rel); }
-      pose.look.copy(lookA).lerp(C, sm(Math.min(1, q * 2.2)));
+      // The camera travels hundreds of metres. A ground target 20 metres
+      // ahead would pass behind it and pitch the lens back at the terrain.
+      pose.look.copy(C);
       pose.fov = pose.fov + (52 - pose.fov) * q;
-      return q > 0.02;
+      return true;
     },
     update(p, camera, rigRef, { dpr, flying }) {
       const vis = rigRef.u.stars.value;
@@ -335,8 +342,8 @@ export async function buildSky({ THREE, low, rig }) {
       U.O.value.copy(O);
       const q = ramp(p, FLY[0], FLY[1]);
       U.sky.value = 1 - sm(ramp(q, 0.05, 0.7));
-      U.limit.value = mix1(7.8, 11.4, sm(ramp(q, 0.1, 0.9))) - 2.2 * (1 - vis);
-      U.gain.value = 1.28;
+      U.limit.value = mix1(6.55, 10.9, sm(ramp(q, 0.1, 0.9))) - 2.2 * (1 - vis);
+      U.gain.value = mix1(.9,1.05,sm(q));
       U.mwAlpha.value = low ? 0.68 : 0.62;
       U.vis.value = Math.max(vis, sm(ramp(p, 0.855, 0.878)));
       const fwFadeIn = sm(ramp(p, 0.815, 0.838));
@@ -344,15 +351,15 @@ export async function buildSky({ THREE, low, rig }) {
       U.fwVis.value = flying ? 0 : fwFadeIn * fwFadeOut;
       fireworks.visible = U.fwVis.value > 0.005;
       updateFireworksTrails(performance.now() * 0.001, U.fwVis.value);
-      U.ground.value = flying ? 0 : 1;
+      U.ground.value = 1 - sm(ramp(p,.896,.922));
       U.calm.value = 1 - 0.45 * sm(ramp(p, 0.95, 0.975));
       U.dpr.value = dpr; U.capNear.value = Math.min(14, 8 + 6 * Math.min(1, innerWidth / 1100));   // crisp points close in, not soft discs (12 Dec)
       clusterWorld(C); const dC = camera.position.distanceTo(C) / K; U.close.value = Math.min(1, Math.max(0, (60 - dC) / 45)) ** 1.5;
       // nebulosity: a faint blue breath round the cluster from the deck once the lens has settled on it, full among the stars
       const ppd = innerHeight / camera.fov, smo = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-      U.neb.value = Math.max(flying ? 0 : 0.55 * smo(14, 34, ppd) * smo(0.866, 0.9, p), smo(70, 18, dC)) * U.vis.value;
+      U.neb.value = Math.max(.51 * smo(12, 28, ppd) * smo(.866, .903, p) * (1-sm(ramp(q,.35,.85))), smo(70,18,dC)) * U.vis.value;
       for (const sp of nebulae) { sp.visible = U.neb.value > 0.003; if (!sp.visible) continue; sp.position.copy(sp.userData.at).applyMatrix3(rot).multiplyScalar(K).add(O); sp.scale.setScalar(sp.userData.rad * 2 * K); }
-      U.mirror.value = flying ? 0 : U.vis.value;
+      U.mirror.value = U.vis.value * .3 * (1 - sm(ramp(p,.861,.881)));
       membersR.visible = backgroundR.visible = U.mirror.value > 0.003;
       const pxPerDeg = innerHeight / camera.fov;
       U.fovK.value = Math.min(2.2, Math.max(1, Math.sqrt(pxPerDeg / 15)));
