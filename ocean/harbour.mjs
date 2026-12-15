@@ -19,7 +19,7 @@ export function harbour({redraw,closeEditor,params}){
   const now=minuteEpoch
   let gauge
   function show(open){
-    if(open&&!gauge)gauge=import('../waitemata-tides/watch.js?v=water2')
+    if(open&&!gauge)gauge=import('../waitemata-tides/watch.js?v=water3')
       .then(({mountGauge})=>mountGauge($('reefGauge'),{events,auto:false}))
       .catch(()=>{$('reefGauge').textContent='Gauge unavailable'})
     gauge?.then(g=>g?.activate(!panel.hidden))

@@ -5,7 +5,9 @@ import {cabbageTrees,flight} from './grove.mjs'
 import {barkFramework} from './bark.mjs'
 import {hearth} from './hearth.mjs?v=tailor2'
 import {rippleCurtains,japandiLoft,warm} from './loft.mjs?v=tailor1'
-import {tintBoards,stainedGrain,honedBasalt,floorVessel} from './finishes.mjs'
+import {tintBoards,stainedGrain,honedBasalt} from './finishes.mjs'
+import {winder} from './tent-stair.mjs'
+import {loungeSuite} from './tent-living.mjs'
 import {takeoff} from './products.mjs'
 import {spanAt,pathWidth,pathLength,centreAt,leftAt,taper} from './platform.mjs'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -141,32 +143,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   // The loft is furnished as a calm Japandi bedroom (presentation only).
   const loft=japandiLoft({add,room,s,finish,fine,loftDepth:l,loftWidth:q,heightAt,radius,lights:s.lights})
   rippleCurtains({add,frame,room,s,span,front:f,heightAt,radius})
-  // A white winder stair divides dining / living from the service end.
-  const r=.838,cz=-l-r,x0=.255
-  const start=-1.2, sweep=Math.PI*2-start, arc=sweep/32
-  const at=(t,y,radius=r)=>[x0+radius*Math.sin(t),y,cz+radius*Math.cos(t)]
-  rod([x0,0,cz],[x0,3.89,cz],.086,cream)
-  const ribbon=[]
-  const tread=new T.Shape()
-  tread.absarc(0,0,r,-arc,arc,false)
-  tread.absarc(0,0,.053,arc,-arc,true)
-  tread.closePath()
-  const step=new T.ExtrudeGeometry(tread,{depth:.049,curveSegments:12,bevelSegments:3,bevelSize:.003,bevelThickness:.003})
-  step.rotateX(-Math.PI/2)
-  for(let j=0;j<16;j++)add(step,cream,x0,(j+1)*3/16-.049,cz).rotation.y=start+(j+.5)*arc*2-Math.PI/2
-  for(let j=0;j<96;j++){
-    const a=start+j*sweep/96,b=a+sweep/96,y=j/32
-    const A=at(a,y),B=at(b,y+1/32),C=at(a,y+.94),D=at(b,y+.94+1/32)
-    if(j<93){
-      if(j<6)A[1]=0
-      if(j<5)B[1]=0
-      ribbon.push([A,B,D],[A,D,C])
-    }
-  }
-  lining(ribbon.map(face=>face.map(([x,y,z])=>[x,y+.114,z])))
-  room.line(Array.from({length:94},(_,j)=>at(start+j*sweep/96,j/32+.94)),.009,cream)
-  room.line(Array.from({length:94},(_,j)=>at(start+j*sweep/96,j<6?0:j/32)),.011,cream)
-  room.shade(x0,0,cz,2.44,2.27)
+  const {z:cz}=winder({add,room,cream,loftDepth:l,heightAt,radius})
 
   // Black kitchen core sits behind the stair, leaving a passage on the left.
   // Black-stained timber joinery with a fine grain; honed basalt has no veins.
@@ -248,70 +225,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   }
   // Preserve the sightline along the low side of the wedge.
   add(triangle(heightAt(-d*.84)-.14),white,0,0,-d*.84).scale.x=taper(-d*.84,d)
-  const living=Math.min(2.19,w*.276),seat=1.92
-  const sofa=room.ink.clone()
-  sofa.color.set(s.fabric==='Sage linen'?0x738572:0x443c38)
-  const steel=new T.MeshStandardMaterial({color:0xd5dadf,metalness:.82,roughness:.24})
-  room.rug(living-.66,-1.674,.996)
-  room.shade(living,.015,-1.694,1.65,3.26,.7)
-  for(const sign of [-1,1]){
-    const z=-1.71+.82*sign
-    rod([living-.329,.017,z],[living-.329,.361,z],.012,steel)
-    rod([living+.313,.017,z],[living+.323,.361,z],.012,steel)
-    rod([living-.329,.331,z],[living+.327,.331,z],.012,steel)
-  }
-  room.pad(living,.364,-1.71,.815,.084,seat,sofa)
-  // Recessed upholstered backing catches the gaps between the channels.
-  const backing=eased(add,living+.446,.751,-1.71,.09,.681,seat-.035,sofa,.042)
-  backing.rotation.z=-.242
-  for(const end of [-1,1]){
-    const z=-1.71+end*.856
-    rod([living+.319,.33,z],[living+.51,1.051,z],.012,steel)
-    room.shade(living+.318,0,z,.193,.193,.52)
-  }
-  for(let i=0;i<6;i++){
-    room.pad(living-.346+i*.12,.426,-1.71,.14,.094,seat,sofa)
-    room.pad(living+.302+.026*i,.482+.105*i,-1.71,.16,.136,seat,sofa)
-  }
-  for(const [z,tilt,material] of [[-1.02,.17,room.olive],[-1.47,-.12,room.bone]]){
-    const cushion=room.pillow(living+.12,.69,z,.43,.46,.18,material,.18,tilt)
-    cushion.rotateOnWorldAxis(new T.Vector3(0,1,0),-Math.PI/2)
-  }
-  // A folded woven throw drapes across the rear end and down to the floor.
-  const cloth=new T.PlaneGeometry(1,1,40,36),pts=cloth.attributes.position
-  for(let j=0;j<pts.count;j++){
-    const t=pts.getX(j)+.5,u=pts.getY(j)+.5,fold=.014*Math.sin(u*29+t*7)+.009*Math.sin(u*49-t)
-    const drop=Math.max(0,(t-.75)*4)
-    const y=.496+fold+.572*Math.max(0,1-t*3.8)**2-.413*drop
-    cloth.attributes.uv.setXY(j,t*3.19,u*1.37)
-    pts.setXYZ(j,living+.393-1.16*Math.min(.765,t)+drop*fold,y,-2.59+.521*u+.087*Math.sin(3*t+u))
-  }
-  cloth.computeVertexNormals()
-  const throwMat=room.bone.clone()
-  throwMat.side=T.DoubleSide
-  const blanket=add(cloth,throwMat)
-  for(const col of [36,38]){
-    room.line(Array.from({length:37},(_,row)=>{
-      const i=col+row*41
-      return [pts.getX(i)-.001,pts.getY(i),pts.getZ(i)]
-    }),.0017,room.olive)
-  }
-  // Uneven bundles of knotted fringe, in a single line buffer.
-  const threads=[]
-  for(let j=0;j<36;j++){
-    const a=new T.Vector3().fromBufferAttribute(pts,j*41+40)
-    const b=new T.Vector3().fromBufferAttribute(pts,(j+1)*41+40)
-    for(let l=0;l<6;l++){
-      const v=a.clone().lerp(b,.12+.13*l),u=v.clone()
-      u.x-=.006+.005*Math.sin(j*4+l)
-      u.y-=.043+.009*Math.cos(j*7+l*.72)
-      u.z+=.004*Math.sin(j+l*2)
-      threads.push(...v.toArray(),...u.toArray())
-    }
-  }
-  const fringe=new T.BufferGeometry()
-  fringe.setAttribute('position',new T.Float32BufferAttribute(threads,3))
-  blanket.add(new T.LineSegments(fringe,new T.LineBasicMaterial({color:0xc9bba2})))
+  const {living,lx,lz}=loungeSuite({add,rod,room,s,cream,black,finish,radius,heightAt,loftDepth:l})
   const dining=-Math.min(.237*w,2.12)
   room.shade(dining,0,-1.572,1.82,1.95)
   room.turn(dining,.726,-1.572,[[0,0],[.445,0],[.508,.006],[.545,.013],[.55,.02],[.547,.027],[.48,.028],[0,.028]],black)
@@ -324,13 +238,6 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     add(g,black,dining+.154*Math.sin(a),.377,-1.572+.154*Math.cos(a)).rotation.y=a
   }
   room.bowl(dining,.755,-1.572)
-  const lx=living-.051,lz=-.592
-  add(new T.CylinderGeometry(.164,.162,.491,52),black,lx,.246,lz)
-  add(new T.CylinderGeometry(.109,.112,.016,52),cream,lx,.504,lz)
-  rod([lx,.512,lz],[lx,.841,lz],.009,cream)
-  const dome=new T.MeshStandardMaterial({color:0xfffefa,side:T.DoubleSide,emissive:0xffdbad,emissiveIntensity:1.8*s.lights[2]})
-  add(new T.SphereGeometry(.129,64,26,0,Math.PI*2,0,Math.PI/2),dome,lx,.811,lz)
-  floorVessel({add,room,finish},living+.546,-.514)
   // Square recessed fittings and circular flush grilles under the loft.
   for(const sign of [-1,1]){
     for(const z of [-.442,-l+.39]){
@@ -636,7 +543,12 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     if(label==='Loft')return [[-.095,4.26,-l+.01],[.155,3.98,-.52],phone?83:67]
     if(label==='Plan')return [[0,Math.max(d+deck,(b+2*pathLength)/aspect)*1.19,(deck-d)/2+.01],[0,0,(deck-d)/2],54]
     if(label==='Outlook')return [[-.759,1.37,cz-.76],[.19,1.38,-.35],phone?92:79]
-    if(label==='Living')return [[-.5,1.25,-.223],[living-.52,.57,-1.74],phone?76:49]
+    if(label==='Living'){
+      // Frame the whole curve, not just the edge of its balustrade.
+      const eye=phone?[-1.468,1.169,-.196]:[-.761,1.137,-.227]
+      const target=phone?[living-.886,.829,-2.065]:[living-.656,.774,-2.056]
+      return [eye,target,phone?93:Math.max(45,Math.min(63,98/aspect))]
+    }
     if(label==='Inside')return [[-.696,1.26,-.18],[-.013,1.267,cz],phone?94:77]
     if(label==='Kitchen')return [[-1.17,1.44,cz-.53],[k+.19,1.194,counter-.18],phone?76:62]
     if(label==='Grove')return [[-half-3.88,4.38,Math.max(deck+4.55,10.62)+(phone?5.26:0)],[0,h*.46,0],phone?62:51]
