@@ -1,6 +1,6 @@
 import QRCode from '../../../ar/vendor/qrcode/qrcode.module.js'
 import {download} from '../../shared/decision.mjs'
-import {ledger,money,roomFor,entry,lightNames,schemeNames} from '../../shared/specification.mjs'
+import {viewLabel,ledger,money,roomFor,entry,lightNames,schemeNames} from '../../shared/specification.mjs'
 
 // Full matched viewpoints, including portrait. Only the deliberately shared
 // version of the rates and statuses is drawn or encoded.
@@ -49,7 +49,7 @@ export async function board(engine,s,url,signal){
   label('NZD including GST    /    '+l.count+' of '+l.rows.length+' comparable items',pad,info+159,29,textWidth)
   label(l.missing.length?'Excluded on both sides · '+l.missing.join(', '):'The two schemes have matching cost scopes.',pad,info+204,24,textWidth,stone)
   label('Illustrative budget. Review sources, scope and dated rates in the selections schedule.',pad,info+240,24,textWidth,stone)
-  label(lightNames[s.light].toUpperCase()+'    /    '+s.t/10+'%    /    SAME CAMERA AND EXPOSURE',pad,info+301,21,textWidth,stone,true)
+  label(lightNames[s.light].toUpperCase()+'    /    '+viewLabel(s).toUpperCase()+'    /    SAME CAMERA AND EXPOSURE',pad,info+301,21,textWidth,stone,true)
   line(footer+7)
   label('Example interior    /    Confirm selections and prices before ordering.',pad,footer+58,25,width-2*pad-378)
   label('Scan for this decision',width-pad,footer+58,25,330,plum,false,'right')

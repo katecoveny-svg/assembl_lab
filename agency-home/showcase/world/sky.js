@@ -34,7 +34,7 @@ function loadScript(src) {
   return new Promise((res, rej) => { if (window.Astronomy) return res(); const s = document.createElement('script'); s.src = src; s.async = true; s.onload = () => res(); s.onerror = rej; document.head.appendChild(s); });
 }
 
-export async function buildSky({ THREE, low, rig }) {
+export async function buildSky({ THREE, low, rig, grain }) {
   const {
     Fn, uniform, instancedBufferAttribute, float, vec2, vec3, uv, mix, max, min, clamp, smoothstep, exp, pow, log, length, normalize, dot, abs, sin, cos, fract, step, cameraPosition, time, mx_noise_float
   } = THREE.TSL;
@@ -147,19 +147,21 @@ export async function buildSky({ THREE, low, rig }) {
   // soft streaked wisps, drawn, not measured; one billboard per bright star plus a wide faint veil, sized in parsecs
   const NEB = [['Merope', 1.9, 1.0], ['Maia', 1.5, 0.8], ['Alcyone', 1.7, 0.75], ['Electra', 1.4, 0.65], ['Taygeta', 1.1, 0.5], ['Atlas', 1.0, 0.4], ['Celaeno', 0.8, 0.35], [null, 4.2, 0.3]];
   const f01 = (v) => v.mul(0.5).add(0.5);
-  const nfbm = (p) => f01(mx_noise_float(vec3(p, 0.0))).mul(0.5).add(f01(mx_noise_float(vec3(p.mul(2.03), 1.7))).mul(0.25)).add(f01(mx_noise_float(vec3(p.mul(4.1), 3.1))).mul(0.125)).add(f01(mx_noise_float(vec3(p.mul(8.3), 5.3))).mul(0.0625));
+  const noise1 = grain?.scalar || mx_noise_float;
+  const nfbm = (p) => f01(noise1(vec3(p, 0.0))).mul(0.5).add(f01(noise1(vec3(p.mul(2.03), 1.7))).mul(0.25)).add(f01(noise1(vec3(p.mul(4.1), 3.1))).mul(0.125)).add(f01(noise1(vec3(p.mul(8.3), 5.3))).mul(0.0625));
   const nebulae = NEB.map(([name, rad, str], b) => {
     const mi = name ? M.findIndex((x) => x.iau === name) : -1;
     const at = new THREE.Vector3(...(mi >= 0 ? [mPos[mi * 3], mPos[mi * 3 + 1], mPos[mi * 3 + 2]] : [cen.x * CLUSTER_PC, cen.y * CLUSTER_PC, cen.z * CLUSTER_PC]));
     const seedN = (b * 0.137 + 0.21) % 1;
     const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false });
+    const shape=uniform(new THREE.Vector4(Math.cos(seedN*6.283), Math.sin(seedN*6.283), seedN, str));
     m.colorNode = Fn(() => {
-      const pp = uv().mul(2.0).sub(1.0), r = length(pp), a = seedN * 6.283;
-      const q = vec2(pp.x.mul(Math.cos(a)).sub(pp.y.mul(Math.sin(a))), pp.x.mul(Math.sin(a)).add(pp.y.mul(Math.cos(a))));
+      const pp = uv().mul(2.0).sub(1.0), r = length(pp);
+      const q = vec2(pp.x.mul(shape.x).sub(pp.y.mul(shape.y)), pp.x.mul(shape.y).add(pp.y.mul(shape.x)));
       const wq = q.add(vec2(nfbm(q.mul(2.4).add(4.0)), nfbm(q.mul(2.4).add(11.0))).mul(0.22));
-      const w = nfbm(wq.mul(vec2(2.2, 11.0)).add(seedN * 31.0)), w2 = nfbm(wq.mul(vec2(5.0, 23.0)).add(seedN * 57.0));
+      const w = nfbm(wq.mul(vec2(2.2, 11.0)).add(shape.z.mul(31.0))), w2 = nfbm(wq.mul(vec2(5.0, 23.0)).add(shape.z.mul(57.0)));
       const fall = pow(max(float(1.0).sub(r), 0.0), 2.5);
-      const v = fall.mul(smoothstep(0.30, 0.80, w).mul(0.60).add(smoothstep(0.38, 0.80, w2).mul(0.32)).add(0.16)).mul(str * 0.46).mul(U.neb);
+      const v = fall.mul(smoothstep(0.30, 0.80, w).mul(0.60).add(smoothstep(0.38, 0.80, w2).mul(0.32)).add(0.16)).mul(shape.w.mul(0.46)).mul(U.neb);
       return vec3(0.26, 0.56, 1.0).mul(v).add(vec3(0.54, 0.82, 1.0).mul(v.mul(v)).mul(0.5));
     })();
     const sp = new THREE.Sprite(m); sp.frustumCulled = false; sp.renderOrder = 4; sp.userData = { at, rad };

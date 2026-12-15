@@ -2,7 +2,7 @@ import {clamp,playhead} from '../../shared/decision.mjs'
 import {basePath,coastal} from '../../shared/coastal.mjs'
 import {selections,entry,ledger,money,fresh,pack,unpack,selected,choose,isAllowed,isPinned,pin,roomFor,
   schemeNames,stageNames,lightNames,studioPath} from '../../shared/specification.mjs'
-import {mountPanels,swatch,icon} from './panels.mjs?v=nz2'
+import {mountPanels,swatch,icon} from './panels.mjs?v=view1'
 import {movement} from './move.mjs'
 import {code,suffix,readEye} from './navigation.mjs'
 const still=matchMedia('(prefers-reduced-motion: reduce)')

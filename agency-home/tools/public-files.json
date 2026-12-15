@@ -410,6 +410,7 @@
     "showcase/world/rig.js": "agency-home/showcase/world/rig.js",
     "showcase/world/journey.js": "agency-home/showcase/world/journey.js",
     "showcase/world/cave.js": "agency-home/showcase/world/cave.js",
+    "showcase/world/grain.js": "agency-home/showcase/world/grain.js",
     "showcase/world/inlet.js": "agency-home/showcase/world/inlet.js",
     "showcase/world/water.js": "agency-home/showcase/world/water.js",
     "showcase/world/light.js": "agency-home/showcase/world/light.js",
