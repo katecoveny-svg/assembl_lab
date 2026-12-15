@@ -5,6 +5,7 @@
 **/review/**
 **/tests/**
 **/tools/**
+/waitemata-tides-tools/
 **/*.test.*
 **/*.spec.*
 **/*.md

@@ -27,7 +27,7 @@ function station(rows,x){
   return [1,2,3].map(k=>mix(a[k],b[k],t*t*(3-2*t))+d*t*(1-t)*
     ((1-t)*(b[k]-prev[k])/(b[0]-prev[0])-t*(next[k]-a[k])/(next[0]-a[0])))
 }
-export function anatomy(T,index,detailed){
+export function anatomy(T,index,detailed,compact=false){
   const f=forms[index],rows=f.stations,p=[],tex=[],coords=[],parts=[],faces=[]
   const [ex,ey,r]=f.eye,[lip,corner,hinge,thick,span]=f.chin
   const at=x=>station(rows,x)
@@ -56,7 +56,10 @@ export function anatomy(T,index,detailed){
     const relief=5*bell((d-1.10)/.24)-9*bell(d/.83)+5*cheek+4*jaw+4*operculum
     return (z*(1+a*.067-.16*a*a)+relief)*curve
   }
-  const nx=detailed?210:68,ny=detailed?96:32
+  // Resolve the face and fin silhouette at inspection distance. The
+  // smaller mesh shares the same atlas and stations for the background.
+  const nx=detailed?(compact?108:184):(compact?29:44)
+  const ny=detailed?(compact?52:80):(compact?14:20)
   const muzzle=(s,c)=>{
     const d=span*.91
     return [f.nose+(.34*d)*s*s,lip+(hinge-lip)*.19*s*s-.32*thick*c,d*s]
@@ -91,14 +94,14 @@ export function anatomy(T,index,detailed){
   })
   for(const x of [end]){
     const [h,b]=at(x)
-    sheet(0,4,28,(u,v)=>{
+    sheet(0,detailed?4:1,detailed?24:8,(u,v)=>{
       const y=mix(h,b,v)
       return [x,y,width(x,y)*(2*u-1),x+7,y,3]
     })
   }
   for(const side of [-1,1]){
     // A continuous convex cornea and a fleshy rim, seated in the orbit.
-    sheet(1,detailed?62:24,detailed?22:7,(u,v)=>{
+    sheet(1,detailed?(compact?38:56):13,detailed?(compact?12:19):4,(u,v)=>{
       const a=2*PI*u,rr=v*1.11
       const x=ex+r*rr*cos(a),y=ey+r*.953*rr*sin(a)
       const bulge=r*(.52*(1-min(1,rr*rr))+.061*bell((rr-.99)/.09))
@@ -106,7 +109,7 @@ export function anatomy(T,index,detailed){
       return [x,y,side*w,x,y,rr]
     })
   }
-  sheet(3,ny/2,7,(u,v)=>{
+  sheet(3,ny/2,detailed?7:2,(u,v)=>{
     const theta=(u-.5)*PI,s=sin(theta),c=cos(theta)
     const [x,y,z]=muzzle(s,c*(1-2*v))
     return [x-1+sin(PI*v)*c*4,y,z,corner,hinge,v*fit(2.5*c)]
@@ -114,7 +117,7 @@ export function anatomy(T,index,detailed){
   const solid=faces.length
   for(const sign of [-1,1]){
     const [a,b,rays]=sign<0?f.dorsal:f.ventral
-    sheet(sign<0?5:9,rays*(detailed?5:2),detailed?10:4,(u,v)=>{
+    sheet(sign<0?5:9,rays*(detailed?(compact?3:5):1),detailed?(compact?8:10):2,(u,v)=>{
       const x=mix(a,b,u),y=at(x)[sign<0?0:1],envelope=sin(PI*u)**.54
       const crest=index===0?35+48*bell((u-.19)/.23):index===1?24+25*bell((u-.78)/.22):63*bell((u-.15)/.17)+37*bell((u-.73)/.16)
       const height=sign<0?crest:((index===0?38:index===1?49:40)*(.61+.56*sin(PI*u)))
@@ -125,7 +128,7 @@ export function anatomy(T,index,detailed){
     })
   }
   const [notch,top,bottom,base]=f.fork
-  sheet(6,detailed?98:34,detailed?17:6,(u,v)=>{
+  sheet(6,detailed?(compact?68:93):20,detailed?13:3,(u,v)=>{
     const s=2*u-1,e=abs(s),h=s<0?f.axis-top:bottom-f.axis
     const root=base+(1219-base)*e**1.22
     const edge=notch+(1240-notch)*e**1.69-2.6*abs(sin(PI*23*u))
@@ -134,7 +137,7 @@ export function anatomy(T,index,detailed){
   })
   for(const side of [-1,1]){
     const [x,y,baseHeight,length,drop]=f.pectoral
-    sheet(7,detailed?40:14,detailed?16:6,(u,v)=>{
+    sheet(7,detailed?(compact?32:40):7,detailed?12:3,(u,v)=>{
       const span=length*(.99-.62*u**1.72+.048*sin(PI*u)),yy=y+u*baseHeight
       const px=x+.049*span*u+span*v
       const py=yy+v*(drop*(.4+.73*u)+26*u*(1-u))+v*(1-v)*12
@@ -142,7 +145,7 @@ export function anatomy(T,index,detailed){
       return [px,py,side*z,px,py,1]
     })
     const [xx,yy,len,h]=f.pelvic
-    sheet(8,16,6,(u,v)=>{
+    sheet(8,detailed?16:6,detailed?6:2,(u,v)=>{
       const x=xx+42*u+.77*len*v*(1-.52*u)
       const y=at(xx+42*u)[1]-14+h*v*(1.26-.69*u)
       return [x,y,side*(12+v*51),xx,yy,1]

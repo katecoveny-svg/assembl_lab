@@ -3,7 +3,7 @@
  "version": 2,
  "generated": "2026-12-12",
  "intro": "Working 3D tools from assembl. Open any of them in your browser.",
- "description": "Working 3D tools from assembl, open in your browser: architecture walk-throughs, gardens and pools, live Auckland and worlds of Aotearoa.",
+ "description": "Walk through a design, change its materials, explore gardens and pools, or fly over Auckland’s LiDAR landscape in assembl lab’s interactive 3D studies.",
  "status": {
   "live": "Ready to use, on real data or your own input",
   "prototype": "Working, still being shaped",
@@ -200,10 +200,18 @@
   {
    "slug": "ocean",
    "title": "Ocean Studio",
-   "promise": "Identify three New Zealand reef fish or compare an intertidal ledge with Auckland tide predictions.",
+   "promise": "Swim as a moon jelly or one of three NZ fish. Grow kelp, follow a jelly’s year or compare tide predictions with gauge observations.",
    "group": "water",
    "url": "/ocean/",
    "also": [
+    {
+     "label": "Moon jelly",
+     "url": "/ocean/?mode=reef&fish=aurelia"
+    },
+    {
+     "label": "Jelly life cycle",
+     "url": "/ocean/?mode=reef&fish=aurelia&cycle=10"
+    },
     {
      "label": "Whole reef",
      "url": "/ocean/?mode=reef&fish=all"
@@ -215,6 +223,10 @@
     {
      "label": "Shore study",
      "url": "/ocean/?mode=shore"
+    },
+    {
+     "label": "Rangitoto",
+     "url": "/ocean/?mode=shore&view=rangitoto"
     },
     {
      "label": "Auckland tides",
@@ -230,6 +242,7 @@
    "ink": "light",
    "keywords": [
     "ocean",
+    "moon jelly", "Aurelia", "kelp", "jellyfish", "GeoNet", "Rangitoto", "swim",
     "snapper",
     "tāmure",
     "tamure",
@@ -251,27 +264,44 @@
     "shore",
     "exposure"
    ],
-   "poster": "/ocean/snapper.svg",
+   "poster": "/ocean/aurelia.webp",
    "poster_w": 1088,
    "poster_h": 612,
-   "alt": "Tāmure above rippled sand in the simulated Hauraki Gulf reef",
+   "alt": "Moon jelly, tāmure and blue maomao on an illustrated Hauraki Gulf reef",
    "stills": [
-    "/ocean/snapper.svg",
-    "/ocean/maomao.svg",
-    "/ocean/kahawai.svg",
-    "/ocean/school.svg"
+    "/ocean/aurelia.webp",
+    "/ocean/snapper.webp",
+    "/ocean/maomao.webp",
+    "/ocean/kahawai.webp",
+    "/ocean/all.webp"
    ],
    "loop": {
-    "mp4": "/lab/ui/reef.mp4"
+    "mp4": "/lab/ui/gulf-drift.mp4"
    }
   },
   {
    "slug": "garden",
    "title": "Garden and pool studio",
-   "promise": "Plant a garden, shape the pool and price your design using your own rates.",
+   "promise": "Brush in native planting, invite a tūī, try pool and pavilion finishes and check selected NZ supply prices.",
    "group": "landscape",
-   "url": "/nz-planting-studio/garden-pool/?hero=1",
+   "url": "/nz-planting-studio/garden-pool/?paint=Flora",
    "also": [
+    {
+     "label": "Paint the pool",
+     "url": "/nz-planting-studio/garden-pool/?view=pool&paint=Pool"
+    },
+    {
+     "label": "Pool sizes and NZ prices",
+     "url": "/nz-planting-studio/garden-pool/?view=garden&paint=Sizes"
+    },
+    {
+     "label": "Birds and butterflies",
+     "url": "/nz-planting-studio/garden-pool/?paint=Wildlife"
+    },
+    {
+     "label": "Pavilion finishes",
+     "url": "/nz-planting-studio/garden-pool/?view=garden&paint=Architecture"
+    },
     {
      "label": "Planting plan",
      "url": "/nz-planting-studio/garden-pool/?view=plan"
@@ -291,6 +321,7 @@
     "planting",
     "native",
     "pōhutukawa",
+    "Tūī", "Pīwakawaka", "Kererū", "Kahukura", "butterflies", "garden paint", "NZ prices", "Material Atelier",
     "flowers",
     "landscape",
     "sandbox"
@@ -422,7 +453,7 @@
   {
    "slug": "waitemata-tides",
    "title": "Waitematā tides",
-   "promise": "The next high and low tide, from LINZ predictions, with the bay drawn at that height.",
+   "promise": "See the predicted Auckland tide and compare recent gauge changes across six New Zealand stations.",
    "group": "live-data",
    "url": "/waitemata-tides/",
    "also": [

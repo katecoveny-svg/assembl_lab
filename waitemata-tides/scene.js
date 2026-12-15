@@ -9,6 +9,7 @@
 // Fresnel, sun glint) and caustics from the pool (configure/pool/water.js). The mirror maths follows three.js Reflector (MIT).
 import * as THREE from './vendor/three.module.min.js';
 import { sunPosition, moonPosition } from './tide.js';
+import { islands } from './rangitoto.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -572,36 +573,22 @@ function waterMaterial(normals) {
 // ---------------------------------------------------------------------------------------------------------------
 // distant land, true to bearing and distance from the eastern bays: Rangitoto's shield and summit cone, Motutapu
 // behind it, and the low North Shore with Takarunga and Maungauika (North Head) to the west.
-function farLand(scene) {
+function farLand(scene, geometry) {
   const out = new THREE.Group();
   const place = (bearing, dist) => V3(Math.sin(bearing * Math.PI / 180) * dist, 0, -Math.cos(bearing * Math.PI / 180) * dist);
-  const island = (centre, rx, rz, heightFn, colorFn, segR = 40, segA = 120, rot = 0) => {
-    const pos = [], col = [], idx = [], c = new THREE.Color();
-    for (let i = 0; i <= segR; i++) for (let j = 0; j <= segA; j++) {
-      const r = i / segR, a = (j / segA) * Math.PI * 2;
-      const lx = Math.cos(a) * r * rx, lz = Math.sin(a) * r * rz;
-      const x = lx * Math.cos(rot) - lz * Math.sin(rot), z = lx * Math.sin(rot) + lz * Math.cos(rot);
-      const y = heightFn(r, a, x, z);
-      pos.push(centre.x + x, y, centre.z + z);
-      colorFn(c, r, y, a); col.push(c.r, c.g, c.b);
-    }
-    for (let i = 0; i < segR; i++) for (let j = 0; j < segA; j++) { const a = i * (segA + 1) + j, b = a + segA + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
-    out.add(m); return m;
-  };
-  // Rangitoto: summit 260 m, about 5.5 km across, centre about 7.4 km away at bearing 21 degrees
-  const rc = place(21, 7400);
-  island(rc, 3000, 2650, (r, a, x, z) => {
-    const shield = 200 * Math.pow(Math.max(0, 1 - r), 1.75) + 12 * Math.max(0, 1 - r);
-    const cone = 54 * Math.pow(Math.max(0, 1 - r / 0.15), 1.1) + 6 * Math.exp(-Math.pow((r - 0.12) / 0.03, 2)) * (0.6 + 0.4 * Math.sin(a * 3));
-    const crater = -16 * Math.exp(-Math.pow(r / 0.04, 2));
-    const rough = (fbm(x * 0.004, z * 0.004, 3) - 0.5) * 18 * (1 - r) * r * 4;
-    return Math.max(-4, shield + cone + crater + rough - 3 * sstep(0.92, 1, r));
-  }, (c, r, y, a) => { c.set(r > 0.94 ? '#26241f' : '#1c2a1a').lerp(new THREE.Color('#34472c'), clamp(y / 260) * (0.55 + 0.45 * h2(Math.round(a * 40), Math.round(r * 60)))); }, 56, 220);
-  // Motutapu: rolling pasture behind and to the east of Rangitoto
-  island(place(44, 10600), 2600, 1300, (r, a, x, z) => Math.max(-3, 95 * Math.pow(Math.max(0, 1 - r), 0.9) * (0.75 + 0.5 * fbm(x * 0.002 + 3, z * 0.002, 3)) - 3 * sstep(0.9, 1, r)),
-    (c, r, y) => c.set('#4d5f37').lerp(new THREE.Color('#6b7a47'), clamp(y / 120)), 24, 90, 0.6);
+  const colors=[],c=new THREE.Color(),dark=new THREE.Color('#142b25'),light=new THREE.Color('#496243'),grass=new THREE.Color('#728449');
+  const p=geometry.getAttribute('position');
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    const rough=fbm(x*.016,z*.016,3);
+    const field=sstep(8050,9220,Math.hypot(x,z))*sstep(.44,.59,Math.atan2(x,-z));
+    c.copy(dark).lerp(light,.31*rough+clamp(y/360)*.33).lerp(grass,field*(.4+.53*rough));
+    colors.push(c.r,c.g,c.b);
+  }
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  const ridge=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,side:THREE.DoubleSide}));
+  ridge.name='Rangitoto and Motutapu · LINZ BA32';
+  out.add(ridge);
   // the North Shore: a long low shore with two cones, Maungauika (North Head) and Takarunga
   const nsPos = [], nsIdx = [], nsCol = [], cc = new THREE.Color(), S = 120;
   for (let i = 0; i <= S; i++) for (let j = 0; j <= 4; j++) {
@@ -641,13 +628,20 @@ const dirOf = (alt, az) => { const a = alt * Math.PI / 180, z = az * Math.PI / 1
 
 // ---------------------------------------------------------------------------------------------------------------
 export async function createScene(holder, opts = {}) {
-  const low = !!opts.low, phone = !!opts.phone, card = !!opts.card;
+  const measuredLand = await islands(THREE,AbortSignal.timeout?.(12000));
+  const phone = !!opts.phone, card = !!opts.card;
   const renderer = new THREE.WebGLRenderer({ ...(card ? {canvas: opts.canvas} : {}), antialias: !card, alpha: false, powerPreference: card ? 'default' : 'high-performance', preserveDrawingBuffer: !!opts.capture });
   if (card) opts.onRenderer?.(renderer);
   if (!renderer.capabilities.isWebGL2) { renderer.dispose(); throw new Error('WebGL 2 is not available'); }
+  // Use the existing lightweight reflection path on software-only devices.
+  // No GPU names are retained, transmitted or used by the tide calculations.
+  const context=renderer.getContext()
+  const info=context.getExtension('WEBGL_debug_renderer_info')
+  const software=!!(info&&/SwiftShader|llvmpipe|softpipe|software rasterizer/i.test(context.getParameter(info.UNMASKED_RENDERER_WEBGL)))
+  const low=!!opts.low||(software&&!card&&!opts.still&&!opts.capture)
   let shaderFailed = false;
   renderer.debug.onShaderError = () => { shaderFailed = true; };
-  const dprCap = opts.dpr || (low ? 1.25 : phone ? 2 : 1.75);
+  const dprCap = opts.dpr || (low ? (software?.86:1.25) : phone ? 1.6 : 1.75);
   if (!card) renderer.setPixelRatio(Math.min(devicePixelRatio || 1, dprCap));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -781,7 +775,7 @@ export async function createScene(holder, opts = {}) {
   dinghy.position.set(4.6, ground(4.6, 12.2) + 0.02, 12.2); dinghy.rotation.y = 2.2; dinghy.rotation.z = 0.05;
   scene.add(dinghy);
 
-  const far = farLand(scene);
+  const far = farLand(scene, measuredLand);
 
   // sky and lights
   const sky = new THREE.Mesh(new THREE.SphereGeometry(30000, 48, 24), skyMaterial());
@@ -844,7 +838,7 @@ export async function createScene(holder, opts = {}) {
 
   // ---- state ----
   let strand = 3, width = 0, height = 0, level = 1.6, shownLevel = null, wetTo = 2, time = Date.now() / 1000, clock = 0, last = performance.now();
-  let envDirty = true, paused = !!opts.still, active = true, visible = true, ready = false, dirtyShadow = true, frameCount = 0;
+  let envDirty = true, paused = !!(opts.still || opts.reduced), active = true, visible = true, ready = false, dirtyShadow = true, frameCount = 0;
   let yaw = 0, pitch = 0, yawV = 0, pitchV = 0, drag = null;
   const camBase = { pos: V3(0, 0, 0), look: V3(0, 0, 0) };
   const sizeV = new THREE.Vector2();
@@ -1032,7 +1026,18 @@ export async function createScene(holder, opts = {}) {
   // compile everything before the first frame so it does not stall
   frame(); placeCamera(0);
   try { renderer.compile(scene, camera); } catch { /* compiled lazily instead */ }
-  renderer.setAnimationLoop(() => { if (!active || !visible || document.hidden) return; if (paused && ready) return; draw(); });
+  let submitted=null, lastPaint=0;
+  renderer.setAnimationLoop(now => {
+    if (!active || !visible || document.hidden || (paused && ready)) return;
+    if (ready && now-lastPaint < (low?64:phone?33:24)) return;
+    if (submitted) {
+      if (gl.clientWaitSync(submitted,0,0)===gl.TIMEOUT_EXPIRED) return;
+      gl.deleteSync(submitted);
+    }
+    draw();
+    lastPaint=now;
+    submitted=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+  });
 
   if (opts.debug) {
     const f = opts.debug;
@@ -1052,6 +1057,6 @@ export async function createScene(holder, opts = {}) {
     draw,
     board: () => { const p = boardFace(shownLevel ?? level); return project(p.x, p.y, p.z); },
     project, stats,
-    dispose() { active = false; renderer.setAnimationLoop(null); shore?.dispose(); normals.dispose(); renderer.dispose(); },
+    dispose() { active = false; renderer.setAnimationLoop(null); if(submitted)gl.deleteSync(submitted);shore?.dispose(); normals.dispose(); renderer.dispose(); },
   };
 }

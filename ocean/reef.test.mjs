@@ -142,6 +142,143 @@ test('Depth of field tracks the selected subject, resizes and can bypass the off
     assert.equal(u.aperture.value,rig.wide?.33:1)
     ;[width,height]=[height,width]
   }
+  // The clear bell still needs the opaque colour/depth attachments when
+  // aperture is zero. The guide quiz hides it and can bypass the pass.
+  rig.choose(rig.members.length);rig.look(1.6,0,true)
   lens.draw(0)
-  assert.deepEqual(calls,[rig.scene])
+  assert.equal(calls.length,5)
+  assert.equal(calls[1]===rig.scene,true)
+  assert.equal(calls[4].isScene,true)
+  calls.length=0;rig.hideJelly(true)
+  lens.draw(0)
+  assert.equal(calls.length,1)
+  assert.equal(calls[0]===rig.scene,true)
+})
+
+import {reefTime,pilot,newJelly,drift,packStudy} from './passage.mjs'
+import {phase} from './cycle.mjs'
+import {groundField,clearance} from './relief.mjs'
+
+test('A month per hour. Growth and undo persist locally. A shared study never writes to the local reef',()=>{
+  let clock=1797290216000,encoded=null
+  const now=()=>clock
+  const storage={
+    getItem(key){assert.equal(key,'assembl.gulf.kelp.v1');return encoded},
+    setItem(key,data){assert.equal(key,'assembl.gulf.kelp.v1');encoded=data}
+  }
+  const first=reefTime(storage,now)
+  assert.equal(first.read().month,0)
+  assert.ok(first.add())
+  const young=first.read().forest
+  clock+=60*60*1000
+  assert.equal(first.read().month,1)
+  assert.equal(first.read().life[0],1/6)
+  clock+=30*60*1000
+  assert.ok(first.add())
+  assert.ok(first.read().forest>young)
+  const before=encoded,token=first.read().share
+  assert.equal(token,'m90-0-90')
+  const copy=reefTime(storage,now,token)
+  assert.equal(copy.read().shared,true)
+  assert.deepEqual(copy.read().life,first.read().life)
+  assert.ok(copy.later())
+  copy.add();copy.undo()
+  assert.equal(encoded,before)
+  const restored=reefTime(storage,now)
+  assert.ok(restored.read().local)
+  restored.add();restored.add()
+  assert.equal(restored.add(),false)
+  clock+=6*60*60*1000
+  assert.equal(restored.read().stage,'Kelp canopy')
+  assert.equal(restored.read().season,'Winter')
+  assert.equal(restored.read().share,'m450-0-90-90-90')
+  assert.ok(restored.undo())
+  assert.equal(reefTime(storage,now).read().life.length,3)
+  assert.equal(reefTime(storage,now,'6-0-2').read().share,'6-0-2')
+  assert.equal(reefTime(storage,now,packStudy(1200,[0,1197])).read().share,'12-0-9')
+  for(const bad of ['m1-5','1400','-12','0-0-0-0-0-0','10-8-6','m009a','9.1','<script>']){
+    assert.equal(reefTime(storage,now,bad).read().shared,false)
+  }
+  assert.equal(reefTime({getItem(){throw new Error()},setItem(){throw new Error()}},now).read().local,false)
+})
+
+test('All four animals can turn, rise, dive and resume autonomous behaviour',()=>{
+  const helm=pilot(),others=school(true)
+  const swimmers=[...others.filter(a=>a.guide),newJelly(others.length,.32)]
+  for(const a of swimmers){
+    const snap=a.pos.slice(),initialHeading=a.yaw
+    helm.take(a)
+    assert.equal(helm.subject,a)
+    assert.equal(helm.distance,0)
+    helm.press('w');helm.press('w',false)
+    for(let i=0;i<24;i++)helm.advance(1/60,1)
+    assert.notDeepEqual(a.pos,snap)
+    const base=a.pos[1]
+    helm.steer(.54,1)
+    helm.press('e')
+    for(let i=0;i<89;i++)helm.advance(1/60,1)
+    assert.ok(a.yaw>initialHeading+.5)
+    assert.ok(helm.distance>.39)
+    assert.ok(a.pos[1]>base+.15)
+    helm.idle()
+    helm.press('q')
+    for(let i=0;i<270;i++)helm.advance(1/60,1)
+    assert.ok(a.pos[1]<1.31&&a.pos[1]>=clearance(a.pos[0],a.pos[2]))
+    helm.idle();helm.steer(0,1)
+    for(let i=0;i<1200;i++)helm.advance(1/60,1)
+    assert.ok(Math.hypot(a.pos[0],a.pos[2])<=4.451)
+    assert.ok([...a.pos,...a.vel,a.bank,a.yaw,a.phase,a.pitch,a.turn,a.amplitude].every(Number.isFinite))
+    const endpoint=a.pos.slice()
+    helm.release()
+    assert.deepEqual(a.pos,endpoint)
+    assert.equal(helm.subject,null)
+    assert.equal(a.controlled,false)
+    for(let i=0;i<60;i++)a.type===3?drift(a,1/60,i/60,1):step(others,1/60,i/60,1)
+    assert.notDeepEqual(a.pos,endpoint)
+  }
+})
+
+test('Seafloor sampling exactly follows the triangle split on the rendered rock',()=>{
+  const {n,floor,at}=groundField()
+  for(let j=0;j<n;j+=7)for(let i=0;i<n;i+=7){
+    const t=[at(i,j),at(i+1,j),at(i+1,j+1)]
+    const [x,y,z]=[0,1,2].map(k=>t.reduce((s,p)=>s+p[k]/3,0))
+    assert.ok(Math.abs(y-floor(x,z))<1.e-6)
+  }
+})
+test('The moon jelly, twelve illustrated phases and benthic mesh render within the same camera rig',{skip:!T},()=>{
+  const rig=createReef(T,true)
+  const id=rig.animals.at(-1).id
+  rig.choose(id)
+  rig.advance(.03);rig.look(1.59,0,true)
+  const orb=rig.selected
+  const aim=orb.mesh.position.clone().project(rig.camera)
+  assert.equal(rig.pick((aim.x+1)*795,(1-aim.y)*500,1590,1000),id)
+  assert.equal(rig.jellyVisible,true)
+  for(let i=0;i<12;i++){
+    assert.ok(phase(i)[0]&&phase(i)[1]&&phase(i)[2])
+    rig.study(i);rig.advance(.03)
+    rig.look(390/844,.08,true)
+    assert.equal(rig.stage,i)
+    assert.equal(rig.jellyVisible,i===0)
+    assert.ok(rig.camera.position.toArray().every(Number.isFinite))
+    const live=rig.scene.getObjectByName('Moon jelly nursery')
+    assert.equal(live.visible,i>0)
+    if(i>0)assert.ok(live.children.some(m=>m.visible))
+  }
+  for(const scene of [rig.scene,orb.mesh])scene.traverse(m=>{
+    if(!m.geometry)return
+    for(const a of Object.values(m.geometry.attributes))assert.ok(a.array.every(Number.isFinite),m.name)
+  })
+  rig.study(null);rig.advance(.03);rig.look(1.45,0,true)
+  assert.equal(rig.stage,null)
+  assert.equal(rig.jellyVisible,true)
+  rig.choose(null);rig.advance(.03);rig.look(1.45,0,true)
+  const plants=rig.scene.getObjectByName('Ecklonia, red algae, sponges and kina')
+  const roots=plants.geometry.attributes.root.array
+  const slots=new Set()
+  for(let i=3;i<roots.length;i+=4)slots.add(roots[i])
+  assert.deepEqual([...slots].sort(),[0,1,2,3,4])
+  rig.canopy(reefTime(null,Date.now,'6-0-1-2-6').read())
+  assert.ok(rig.shared.bed.value.x===1&&rig.shared.bed.value.w===.15)
 })

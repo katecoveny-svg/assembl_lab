@@ -5,6 +5,10 @@
    that CSS scroll-driven animations move where supported and lab/ui/library.js moves elsewhere. The resting value
    (--p: .5) is the finished frame, so no script and reduced motion still show everything. Transforms and opacity only. */
 
+/* Serve the library type with the opening HTML. No third-party CSS before the boat can move.
+   OFL terms in /lab/v3/instrument-license.txt and /lab/v3/plex-mono-license.txt. */
+@font-face { font-family: 'Instrument Sans'; font-style: normal; font-weight: 400 700; src: url('/lab/v3/instrument.woff') format('woff'); font-display: swap; }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 500; src: url('/lab/v3/plex-medium.woff2') format('woff2'); font-display: swap; }
 @property --p { syntax: '<number>'; inherits: true; initial-value: .5; }
 
 :root {

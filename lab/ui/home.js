@@ -79,6 +79,14 @@
   let last = null, elapsed = 0, aim = 0, offset = 0, pointer = 0;
   const preview = {
     paused: true,
+    limitQueuedFrames: true,
+    onDeck,
+    firstFrame() {
+      if (failedBoat) return;
+      canvas.classList.add('ready');
+      updateDestinations();
+      sync();
+    },
     angle(t) {
       const dt = last === null ? 0 : Math.min(60, Math.max(0, t - last));
       last = t;
@@ -109,40 +117,50 @@
     opening.muted = true;
     opening.play()?.catch(() => opening.dispatchEvent(new Event('previewblocked')));
   }
-  // Fetch 3D in parallel. Give the compositor a real video frame before
-  // synchronous scene creation. A stalled or denied video cannot hold the
+  // The boat is already sailing. Protect a short first gesture before
+  // building a WebGL scene that would outlive a quick click. Do not hold the
   // viewer, and every yacht camera is an ordinary link throughout startup.
   function openingFrames() {
-    if (!opening?.requestVideoFrameCallback || opening.error) return;
+    // Even a denied clip must leave time to follow an ordinary link.
+    if (!opening?.requestVideoFrameCallback || opening.error) return new Promise(resolve => setTimeout(resolve, 420));
     return new Promise(resolve => {
-      const timer = setTimeout(finish, 420);
+      const earliest = performance.now() + 420;
+      const timer = setTimeout(finish, 880);
       let frames = 0, id;
       function finish() {
         clearTimeout(timer);
         opening.cancelVideoFrameCallback?.(id);
         for (const type of ['previewblocked','error','pause']) opening.removeEventListener(type,finish);
-        resolve();
+        const remaining = earliest - performance.now();
+        if (remaining > 0) setTimeout(resolve, remaining);
+        else resolve();
       }
       function frame() {
-        if (++frames >= 1) finish();
+        if (++frames >= 15) finish();
         else id = opening.requestVideoFrameCallback(frame);
       }
       for (const type of ['previewblocked','error','pause']) opening.addEventListener(type,finish);
       id = opening.requestVideoFrameCallback(frame);
     });
   }
+  function onDeck() {
+    const r = boat.getBoundingClientRect();
+    const visible = Math.min(innerHeight, r.bottom) - Math.max(0, r.top);
+    return !document.hidden && !preview.paused &&
+      visible >= Math.min(innerHeight * .44, r.height * .62);
+  }
   async function startBoat() {
     starting = true;
     boat.toggleAttribute('data-loading',true);
     try {
       const [{ stage }, { createYacht }, { initial }, { exterior }] = await Promise.all([
-        import('/shared/design/studio.mjs?v=hero6'),
+        import('/shared/design/studio.mjs?v=hero7'),
         import('/architecture/yacht/src/scene.mjs?v=6'),
         import('/architecture/yacht/src/model.mjs'),
         import('/architecture/yacht/src/framing.mjs?v=hero6'),
         openingFrames()
       ]);
-      if (preview.paused) return;
+      if (!onDeck()) return;
       canvas = document.createElement('canvas');
       canvas.setAttribute('aria-hidden', 'true');
       canvas.addEventListener('webglcontextlost', fallbackBoat, {once:true});
@@ -189,11 +207,6 @@
       studio.controls.enabled = false;
       state = initial();
       await studio.start(state);
-      if (!failedBoat) {
-        canvas.classList.add('ready');
-        updateDestinations();
-        lights.hidden = paused || reduced.matches;
-      }
     } catch (error) {
       console.warn('Yacht preview unavailable', error);
       fallbackBoat();
@@ -205,7 +218,7 @@
   }
   views.addEventListener('click', async e => {
     const link=e.target.closest('a[data-camera]');
-    if(!link || !studio || starting || failedBoat || preview.paused || e.defaultPrevented ||
+    if(!link || !studio || !canvas?.classList.contains('ready') || starting || failedBoat || preview.paused || e.defaultPrevented ||
       e.button!==0 || e.metaKey || e.shiftKey || e.altKey || e.ctrlKey) return;
     e.preventDefault();
     const request=++ticket;
@@ -273,6 +286,23 @@
     removeFlight();
     sync();
   }
+  // Crossing the survey while scrolling to the studios below must not
+  // start a second renderer. Initialise only after settling on the survey.
+  let flightDue = 0, settle;
+  function offerFlight(visible) {
+    if (!visible || flight || failedAir || starting) {
+      clearTimeout(settle);
+      flightDue = 0;
+      return;
+    }
+    if (!flightDue) {
+      flightDue = performance.now() + 180;
+      settle = setTimeout(sync, 185);
+    } else if (performance.now() >= flightDue) {
+      flightDue = 0;
+      startFlight();
+    }
+  }
   function startFlight() {
     flight = document.createElement('iframe');
     flight.title = 'LINZ LiDAR flight over central Auckland';
@@ -311,14 +341,15 @@
     if (preview.paused !== stop) last = null;
     preview.paused = stop;
     // Put the small moving cover ahead of the 3D module graph.
-    playOpening(visible && (!canvas || starting || failedBoat));
-    if (!stop && !starting && !canvas) startBoat();
-    if (move && flying && !flight && !failedAir && !starting) startFlight();
+    const rendered = canvas?.classList.contains('ready');
+    playOpening(visible && (!rendered || starting || failedBoat));
+    if (!stop && !starting && !canvas && onDeck()) startBoat();
+    offerFlight(move && flying && area(other) >= Math.min(innerHeight * .38, other.height * .57));
     motion.hidden = quiet;
     const label = paused ? 'Play motion' : 'Pause motion';
     if (motion.textContent !== label) motion.textContent = label;
     motion.toggleAttribute('data-paused', paused);
-    lights.hidden = !canvas || starting || failedBoat || quiet;
+    lights.hidden = !rendered || starting || failedBoat || quiet;
     lights.inert = paused;
   }
   motion.addEventListener('click', () => { paused = !paused; sync(); });
@@ -333,7 +364,10 @@
   function schedule() {
     if (!frame) frame = requestAnimationFrame(() => { frame = 0; sync(); });
   }
-  addEventListener('scroll',schedule,{passive:true});
+  addEventListener('scroll',() => {
+    if (flightDue) offerFlight(false);
+    schedule();
+  },{passive:true});
   addEventListener('resize',schedule);
   addEventListener('pageshow',sync);
   addEventListener('pagehide',() => playOpening(false));

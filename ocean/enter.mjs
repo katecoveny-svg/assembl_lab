@@ -6,19 +6,19 @@ const jump=el('switch')
 const load=el('launch')
 if(shore){
   jump.href='?mode=reef'
-  jump.textContent='Explore fish ↗'
+  jump.textContent='Dive the reef ↗'
   el('tides').hidden=true
-  load.querySelector('span').textContent='Reading Auckland tides…'
+  load.querySelector('span').textContent='assembling'
 }else{
   el('scene').classList.add('reef')
-  el('c').setAttribute('aria-label','Hauraki Gulf reef. Select a fish to follow it. Drag or use arrows to turn. Use pinch, plus or minus to zoom.')
+  el('c').setAttribute('aria-label','Hauraki Gulf reef. Select a fish or jelly to follow it. W, A, S and D to swim. E rises, Q dives, X releases. Drag or use arrows to turn. Use pinch, plus or minus to zoom.')
 }
 try{
   if(shore){
-    const {openShore}=await import('./shore.mjs?v=1')
+    const {openShore}=await import('./shore.mjs?v=water2')
     await openShore(params)
   }else{
-    const [{explore},T]=await Promise.all([import('./explore.mjs?v=4'),
+    const [{explore},T]=await Promise.all([import('./explore.mjs?v=gulf2'),
       params.get('still')==='1'?null:Promise.race([import('three').catch(()=>null),new Promise(resolve=>setTimeout(resolve,10000,null))])])
     await explore(T,params)
   }

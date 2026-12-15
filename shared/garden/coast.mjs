@@ -51,18 +51,19 @@ function foliage(points,colors,normals,indices){
 
 // A patch of folded evergreen leaf sprays. Reuse buffers per belt, varying
 // the crown profile, orientation, colour and height across the hillside.
-export function bush(add,centres,seed=327,detail=false){
+export function bush(add,centres,seed=327,detail=false,leaves=detail?33:42){
+  const span=Math.min(1.52,Math.sqrt((detail?33:42)/leaves))
   const rand=random(seed),xyz=[],norm=[],rgb=[],ix=[]
   for(let b=0;b<66;b++){
     const phi=b*2.39996,up=rand()*1.95-.95
     const r=Math.sqrt(1-up*up)*(.53+.4*rand())
     const cx=r*Math.cos(phi),cz=r*Math.sin(phi),cy=.75+.72*up
     const base=new T.Color([0x436637,0x254432,0x617439,0x3c5e36,0x294732][b%5])
-    for(let j=0;j<(detail?33:42);j++){
+    for(let j=0;j<leaves;j++){
       const u=rand()*2-1,a=rand()*6.283,v=Math.sqrt(1-u*u)
       const dx=v*Math.cos(a),dz=v*Math.sin(a)
       const x=cx+.26*dx,y=cy+.28*u,z=cz+.26*dz
-      const size=.038+.062*rand(),angle=phi+rand()*5
+      const size=(.038+.062*rand())*span,angle=phi+rand()*5
       const ex=size*Math.cos(angle),ez=size*Math.sin(angle)
       const k=xyz.length/3
       const c=base.clone().multiplyScalar((.49+.69*rand())*Math.max(.21,y)*(.87+.32*u))

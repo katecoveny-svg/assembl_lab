@@ -1,0 +1,114 @@
+/* The compact reading sits beside the Auckland scenes. The station
+   dialog carries two separately labelled plots with no shared axis. */
+@font-face{font-family:'Instrument Sans';font-style:normal;font-weight:400 700;src:url('/lab/v3/instrument.woff') format('woff');font-display:swap}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;src:url('/lab/v3/plex-medium.woff2') format('woff2');font-display:swap}
+#study .gauge-toggle,.gauge-toggle,#coast .gauge-toggle{
+  color:#f3faf7;background:#082b35e8;border:1px solid #ffffff42;border-radius:16px;
+  display:flex;align-items:center;gap:10px;justify-content:space-between;min-height:61px;padding:9px 13px;
+  text-align:left;font:400 15px/1.26 'Instrument Sans',sans-serif;letter-spacing:0;white-space:normal;
+  width:100%;font-variant-numeric:tabular-nums;pointer-events:auto
+}
+#study .gauge-toggle:hover,.gauge-toggle:hover,#coast .gauge-toggle:hover{border-color:#b6ebf1;color:white;background:#093743}
+.gauge-toggle b,.gauge-toggle small{display:block;color:inherit}
+.gauge-toggle b{font-weight:500}
+.gauge-toggle small{font-size:12px;margin-top:3px;color:#d4e6e9}
+.gauge-toggle svg{min-width:0;flex:1;max-width:82px;height:30px;color:#8befe2}
+.gauge-toggle .gauge-open{color:#95ece1;white-space:nowrap;font-size:14px}
+.gauge-toggle:focus-visible,.nz-gauges :focus-visible{outline:3px solid #ffcb99;outline-offset:2px}
+#panel .gauge-toggle,#coast .gauge-toggle{margin:10px 0 0;font-size:14px;background:#001d282e;border-radius:13px;padding:8px 10px}
+#panel .gauge-toggle:hover,#coast .gauge-toggle:hover{background:#001d2875}
+#panel .gauge-open,#coast .gauge-open{font-size:13px}
+#coast .gauge-toggle svg{max-width:46px}
+#stationNow{width:min(392px,100%);margin:11px 0 0}
+#study #stationNow .gauge-toggle{box-shadow:0 7px 40px #041e2726}
+#study #realTime[aria-pressed=true]{background:#b5f0e8;color:#103039;border-color:transparent}
+#study #realTime:disabled{opacity:.6}
+#study #sourceInfo{color:white}
+#study .time-heading{display:flex;gap:9px;flex-wrap:wrap;align-items:baseline;margin:0}
+#study #tideValue{font-size:16px;margin:0}
+#study .time-tag{font:500 11px/1.3 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#a9e8e3}
+#study #relative{font-size:16px}
+#study #shoreTitle{min-width:min(382px,100% - var(--panel) - 3 * var(--pad))}
+#study #shoreTitle h2{font-size:clamp(38px,4.25vw,76px);letter-spacing:-.045em}
+#study .eyeline{display:flex;align-items:center;gap:9px}
+#study .eyeline a{font-size:13px;text-underline-offset:3px}
+#study #section{bottom:calc(var(--pad) + 428px)}
+#study #shoreView{gap:5px}
+#study #shoreView button{font-size:13px;padding-inline:12px}
+#study #shoreView #sceneHelp{margin-right:5px}
+#study #shoreView button[aria-pressed=true]{color:#102e34;background:#ffefe0}
+#study #shoreView button[hidden]{display:none}
+#study #shoreView button:hover{color:#112a31}
+#study #diagram,#study #homeCamera,#study #frameIsland{border-color:#ffffff70}
+@media(min-width:801px) and (max-width:1140px){
+  #study #shoreView #sceneHelp{display:none}
+  #study #shoreTitle{min-width:0}
+  #study .time-heading{gap:4px}
+  #study .time-tag{flex-basis:100%}
+  #study #tideValue{font-size:14px}
+  #study #studyDay{width:122px;font-size:14px}
+}
+@media(min-width:801px) and (max-height:790px){
+  #study #shoreTitle h2{font-size:35px;margin:3px 0}
+  #study #stationNow{margin-top:7px}
+  #study #section{bottom:397px;top:74px}
+  #study #shoreTitle{bottom:calc(var(--pad) + 191px)}
+}
+@media(max-width:800px),(max-height:650px){
+  #scene.shore{--view:clamp(404px,54dvh,680px)}
+  #study #section{inset:72px var(--pad) auto;height:calc(var(--view) - 287px)}
+  #study #shoreTitle{width:100%;min-width:0}
+  #study #shoreTitle h2{font-size:34px;line-height:1.02}
+  #study #relative{font-size:15px}
+  #study #shoreView #sceneHelp{display:none}
+  #study #shoreView{width:100%;max-width:394px}
+  #study #shoreView button{padding:0 10px;flex:auto;min-height:44px}
+  #study #stationNow{margin-top:7px}
+  #study #stationNow .gauge-toggle{font-size:14px;background:#092b34;padding:8px 10px;border-radius:14px}
+  #study .time-heading{gap:3px;flex-direction:column}
+  #study .time-tag{font-size:10px}
+  #study #tideValue{font-size:14px}
+}
+@media(max-width:385px){
+  .gauge-toggle svg{display:none}
+  .gauge-toggle .gauge-open{font-size:12px}
+  #study #stationNow .gauge-toggle{gap:2px;font-size:13px}
+  #study #shoreView button{font-size:12px;padding:0 7px}
+  #study #tideValue{font-size:13px}
+  #study #studyDay{width:103px;max-width:100px;font-size:12px}
+  #study #realTime{padding-inline:7px;min-height:44px}
+}
+.nz-gauges{box-sizing:border-box;margin:auto;position:fixed;inset:0;width:min(466px,100% - 24px);max-width:none;max-height:92dvh;border:1px solid #fff3;border-radius:22px;padding:0;
+  overflow-y:auto;overscroll-behavior:contain;color:#f2f8f5;background:#092731;
+  font:400 16px/1.38 'Instrument Sans',sans-serif;letter-spacing:0;font-variant-numeric:tabular-nums;box-shadow:0 24px 80px #04141866}
+.nz-gauges::backdrop{background:#021923b0}
+.nz-gauges :is(h2,small,strong,p,a,button,select,label,summary){font-family:inherit;line-height:inherit;font-style:normal;color:inherit}
+.nz-gauges a{color:#9be6df;display:inline;text-decoration:underline;text-underline-offset:3px}
+.nz-gauges *{box-sizing:border-box}
+.nz-gauges [hidden]{display:none!important}
+.nz-gauges .gauge-inner{padding:0 clamp(13px,4vw,24px) 19px}
+.nz-gauges .gauge-head{position:sticky;top:0;background:#092731;display:flex;align-items:center;justify-content:space-between;padding:12px 0 10px;z-index:2}
+.nz-gauges h2{font-size:clamp(24px,6.7vw,34px);font-weight:500;margin:0;letter-spacing:-.04em}
+.nz-gauges button,.nz-gauges select{background:#ffffff09;font-size:15px;min-height:44px;cursor:pointer;border:1px solid #ffffff4d;border-radius:23px;padding:0 16px;min-width:0;white-space:normal}
+.nz-gauges button:hover{background:#cff4ef;color:#082b34}
+.nz-gauges [data-close]{font-size:22px;width:44px;padding:0}
+.nz-gauges button:disabled{opacity:.6;cursor:wait}
+.nz-gauges label{display:inline;font-size:16px;margin-right:16px}
+.nz-gauges select{width:calc(100% - 82px);font-size:16px;color:#092731;background:#c7eeea;border:8px solid transparent;padding:0 6px}
+.nz-gauges .gauge-date{margin:10px 0 12px;font-size:15px}
+.nz-gauges section{padding:15px 0;border-top:1px solid #fff3}
+.nz-gauges small,.nz-gauges strong,.nz-gauges section span{display:block}
+.nz-gauges small{font:500 11px/1.4 'IBM Plex Mono',monospace;letter-spacing:.055em;text-transform:uppercase;color:#a1ede1}
+.nz-gauges strong{font-size:clamp(23px,6.3vw,31px);letter-spacing:-.035em;font-weight:500;margin:3px 0}
+.nz-gauges section span{font-size:15px}
+.nz-gauges svg{display:block;margin-top:10px;overflow:visible;width:100%;height:51px;color:#a1ede1;background:repeating-linear-gradient(transparent 0 16px,#ffffff11 16px 17px)}
+.nz-gauges .gauge-prediction :is(svg,small){color:#ffd19d}
+.nz-gauges .gauge-axis,.nz-gauges .gauge-actions{display:flex;align-items:center;gap:6px;justify-content:space-between}
+.nz-gauges .gauge-axis span{font-size:12px;color:#cce2e0}
+.nz-gauges .gauge-actions button{flex:auto;padding-inline:8px;font-size:14px}
+.nz-gauges button[data-copy]{color:#082b34;background:#b8eee2}
+.nz-gauges [data-turns]{margin-top:8px;font-size:15px}
+.nz-gauges p{font-size:14px;margin:9px 0 0;color:#ccdfdf}
+.nz-gauges .gauge-caution{font-size:13px;color:#ffe0b9}
+.nz-gauges summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:12px 0;font-size:15px;min-height:44px}
+html:has(.nz-gauges[open]){overflow:hidden}

@@ -1,33 +1,45 @@
-import {studioLight} from '../../../shared/design/optics.mjs?v=1'
-import {loadFinishes,dress,eased,batchTrim} from './craft.mjs?v=studio5'
-import {outdoors} from '../../../shared/garden/coast.mjs?v=studio5'
-import {groundShade} from './roots.mjs'
-import {poolCoping,poolLinerWalls} from './edge.mjs?v=studio5'
-import {floorHeight} from './clearance.mjs'
-import {pavilion} from './pavilion.mjs?v=studio5'
-import {terrain} from './terrain.mjs?v=studio5'
+import {studioLight} from '../../../shared/design/optics.mjs?v=garden-depth2'
+import {loadFinishes,dress,eased,batchTrim} from './craft.mjs?v=atelier4'
+import {outdoors} from '../../../shared/garden/coast.mjs?v=crown1'
+import {groundShade} from './roots.mjs?v=atelier1'
+import {turf} from './grounds.mjs'
+import {reflectionViews} from './reflection.mjs'
+import {wildlife} from './wildlife.mjs?v=flight1'
+import {mosaic} from './book.mjs'
+import {areaUnder,timber,timberTrim} from './strokes.mjs'
+import {poolCoping,poolLinerWalls} from './edge.mjs?v=atelier4'
+import {floorHeight,cutaway} from './clearance.mjs?v=atelier1'
+import {pavilion} from './pavilion.mjs?v=atelier4'
+import {terrain,surrounds} from './terrain.mjs?v=canopy2'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {daylight,material,poolSurface,glazing,cacheMirror} from '../../../shared/garden/surface.mjs?v=studio5'
-import {nursery} from './specimens.mjs?v=studio5'
-import {outline,species} from './model.mjs'
+import {nursery,sprouting} from './specimens.mjs?v=atelier2'
+import {outline,species,wideDeck} from './model.mjs'
 
 export function garden(canvas) {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true})
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2))
+  const gl=renderer.getContext(),hint=gl.getExtension('WEBGL_debug_renderer_info')
+  const software=!!(hint&&/SwiftShader|llvmpipe|softpipe|software rasterizer/i.test(gl.getParameter(hint.UNMASKED_RENDERER_WEBGL)))
+  const compact=matchMedia('(max-width:700px)').matches
+  renderer.setPixelRatio(Math.min(devicePixelRatio,software?1:compact?1.45:1.75))
   renderer.toneMapping=T.NeutralToneMapping
   renderer.toneMappingExposure=.93
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
   renderer.shadowMap.autoUpdate=false
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(50,1,.08,110)
-  const lightPass=studioLight(T,renderer,scene,camera,new URLSearchParams(location.search).get('lighting')!=='direct')
+  const portrait={focus:{value:0},software}
+  const lightPass=studioLight(T,renderer,scene,camera,new URLSearchParams(location.search).get('lighting')!=='direct',portrait)
   const controls=new OrbitControls(camera,canvas)
   controls.maxPolarAngle=1.51
   controls.maxDistance=32
   controls.minDistance=1
   const sun=daylight(scene)
+  const bounce=new T.DirectionalLight(0xfff2de,0)
+  scene.add(bounce,bounce.target)
   outdoors(scene,renderer)
+  if(software||compact)sun.shadow.mapSize.set(1024,1024)
   const sky=scene.children.find(o=>o.isMesh&&o.material.isShaderMaterial)
   const lightStudy={value:0}
   if(sky){
@@ -44,15 +56,54 @@ export function garden(canvas) {
     `)
   }
   const group=new T.Group()
-  const plants=nursery()
-  scene.add(group)
+  let part=group,sections={}
+  const layer=name=>{part=sections[name]||group}
+  const growth=sprouting(),plants=nursery(growth)
+  const beds=new T.Group(),preview=new T.Group()
+  scene.add(group,beds,preview)
+  const residents=wildlife(scene,error=>{
+    dirty=true
+    if(error)canvas.dispatchEvent(new CustomEvent('visitor-message',{detail:error}))
+  })
+  let close=null
+  function resetPlantGroup(g){
+    growth.forget(g)
+    g.traverse(child=>{if(child.isInstancedMesh)child.dispose()})
+    g.clear()
+  }
+  let shown=0,testing=false,environment=.38
+  function trail(list=[]){
+    if(!list.length||shown>list.length){resetPlantGroup(preview);shown=0}
+    if(list.length>shown){
+      const fresh=list.slice(shown)
+      if(!paused&&!reduce.matches)growth.wake(fresh,elapsed)
+      plants.fill(preview,{...design,items:fresh})
+      shown=list.length
+    }
+    dirty=true
+  }
+  function subject(type){
+    const shot=residents.focus(type)
+    if(!shot)return false
+    close=type
+    camera.fov=field('Wildlife',camera.aspect<1)
+    camera.near=.018
+    camera.updateProjectionMatrix()
+    controls.minDistance=shot.distance*.79
+    camera.position.copy(shot.eye)
+    controls.target.copy(shot.point)
+    controls.update()
+    dirty=true
+    return true
+  }
   const finishes=new Map()
-  function finish(color,wood=false){
+  function finish(color,wood=false,slot=''){
     const kind=wood===true?'timber':wood
-    const key=color+'-'+kind
+    const key=slot||color+'-'+kind
     if(!finishes.has(key)){
       const m=material(color,kind==='timber')
       if(kind)dress(m,kind)
+      if(slot){m.userData.slot=slot;m.userData.brush=slot.split('.')[0]}
       finishes.set(key,m)
     }
     return finishes.get(key)
@@ -60,29 +111,54 @@ export function garden(canvas) {
   let design,water,pane,dirty=true,ready=false,current='Garden'
   function field(name,portrait){
     if(name==='Plan')return portrait?94:62
+    if(name==='Wildlife')return portrait?46:34
+    if(name==='Planting')return portrait?61:44
+    if(name==='Pavilion')return portrait?60:44
+    if(name==='Boards')return portrait?57:45
     if(name==='Border')return portrait?54:38
     if(name==='Terrace')return portrait?61:45
     return portrait?63:56
   }
+  let size=null
+  const mount=document.getElementById('atelier'),main=document.querySelector('main')
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight
-    renderer.setSize(w,h,false)
-    camera.aspect=w/h
-    camera.fov=field(current,w<h)
-    camera.updateProjectionMatrix()
+    if(!w||!h)return
+    // A drawing-buffer resize clears its content. Keep the prior image
+    // until the GPU is ready to draw the new aspect in this same frame.
+    size={w,h}
+    // Continue the real perspective behind the floating paint box. The
+    // optical centre stays in the usable window. The raycaster uses this
+    // same projection over the entire canvas, including the side gutters.
+    const open=main.classList.contains('gp-open')&&!mount.hidden
+    const top=open?Math.max(0,document.querySelector('header').getBoundingClientRect().bottom):0
+    const foot=open?Math.max(0,h-mount.getBoundingClientRect().top):0
+    main.style.setProperty('--gp-foot',Math.ceil(foot)+'px')
+    const room=Math.max(h-top-foot,1)
+    const span=Math.max(room,Math.min(h,Math.max(h*.53,w*.365)))
+    camera.aspect=w/span
+    camera.fov=field(close?'Wildlife':current,w<span)
+    if(open)camera.setViewOffset(w,span,0,(span-room)*.5-top,w,h)
+    else camera.clearViewOffset()
     dirty=true
   }
-  new ResizeObserver(resize).observe(canvas)
+  const watch=new ResizeObserver(resize)
+  watch.observe(canvas);watch.observe(mount)
   resize()
   function view(name){
-    current=name
+    current=name;close=null
+    camera.near=.08;controls.minDistance=1
     const narrow=camera.aspect<1
     const {x,z,width:w,length:l,shape,shelf}=design??{x:0,z:0,width:3.4,length:7}
     const lip=shape==='Oval'||!shelf?l*.24:l*.5-shelf
     const centre=design?.house>=7?1.775:0
     const deck=design?.deck??2.9,back=-5+deck-1.08
     const sunbeds=deck>=2.5
+    const face=(design?.house??9)/2
     const views={
+      Pavilion:[face+2.93,1.51,-3.65],
+      Boards:[face-.84,.87,-5+deck+.83],
+      Planting:narrow?[1.3,3.08,7.38]:[1.8,2.63,7.48],
       Terrace:sunbeds?[centre+1.84,1.09,back+1.99]:[.66,1.58,-3.42+deck],
       Garden:narrow?[4.35,1.68,3.17]:[4.6,1.52,3.0],
       Pool:[x+l*(shape==='L'?.095:.39),.67,z+w*.29],Shallows:[x-lip+1.27,1.16,z+w*.183],Plan:[0,18,.01],Deck:[3.84,1.58,-2.15],Border:[3.97,1.08,2.72]
@@ -91,8 +167,11 @@ export function garden(canvas) {
     camera.fov=field(name,narrow)
     camera.updateProjectionMatrix()
     controls.target.set(name==='Garden'?-.65:0,name==='Garden'?.63:.35,name==='Garden'?-.76:0)
+    if(name==='Pavilion')controls.target.set(face-.09,1.50,-5.59)
+    if(name==='Boards')controls.target.set(face-1.24,.18,-5+deck-Math.min(.58,deck*.55))
     if(name==='Pool')controls.target.set(x-l*.15,.056,z-w*.09)
     if(name==='Shallows')controls.target.set(x-lip,-.23,z-w*.04)
+    if(name==='Planting')controls.target.set(narrow?.5:0,.31,narrow?4.88:4.76)
     if(name==='Border')controls.target.set(1,.47,2.12)
     if(name==='Terrace'){
       if(sunbeds)controls.target.set(centre-.23,.57,back-.30)
@@ -102,12 +181,16 @@ export function garden(canvas) {
     dirty=true
   }
   view(current)
+  let orbiting=false,reflected=-Infinity,passes=0
+  controls.addEventListener('start',()=>{orbiting=true;passes=0})
   controls.addEventListener('change',()=>dirty=true)
+  // Final camera and reflection are exact, even after wheel or touch end.
+  controls.addEventListener('end',()=>{orbiting=false;dirty=true})
   function add(geo,mat,x,y,z){
     const mesh=new T.Mesh(geo,mat)
     mesh.position.set(x,y,z)
     mesh.castShadow=mesh.receiveShadow=true
-    group.add(mesh)
+    part.add(mesh)
     return mesh
   }
   function box(x,y,z,w,h,d,mat){
@@ -119,60 +202,176 @@ export function garden(canvas) {
     return mesh
   }
   const shade={value:null}
-  function rebuild(s){
-    const moved=design&&['x','z','width','length','shape','shelf'].some(k=>s[k]!==design[k])
-    const layout=design&&(s.deck!==design.deck||s.house!==design.house)
-    design=s
-    if(layout&&current==='Terrace')view(current)
-    if(moved&&['Shallows','Pool'].includes(current))view(current)
-    water?.dispose()
-    pane?.dispose()
-    group.traverse(o=>{
+  const dressLawn=turf(()=>{dirty=true})
+  let facing=[]
+  // Keep one slot for each trim, grain variant and lining. A paint gesture
+  // changes existing material uniforms without remeshing the property.
+  function coat(s){
+    const glass=mosaic[s.lining]
+    const color=glass?.colour??({Fibreglass:'#bee3df',Porcelain:'#f2f1db',Basalt:'#365361',Cobalt:'#407ad1'})[s.lining]??'#50bac7'
+    for(const m of facing){
+      const [name,index,end]=m.userData.slot.split('.')
+      if(name==='finish')m.color.set(timberTrim(s,index==='1'))
+      if(name==='boards')m.color.set(timber(s,Number(index),!!end))
+      if(name==='stone'){
+        m.color.set(s.stone==='Limestone'?'#d7cdb7':'#656761')
+        m.roughness=s.stone==='Limestone'?.86:.72
+      }
+      if(name==='lining')m.color.set(color)
+    }
+    const {lining,pitch}=water.material.uniforms
+    lining.value.set(s.lining==='Lagoon'?(s.light==='Midday'?0x68bcb4:0x568677):color)
+    pitch.value=glass?.size??(s.lining==='Porcelain'?.3:.055)
+    water.material.uniforms.factoryFinish.value=s.lining==='Fibreglass'?1:0
+  }
+  function tryFinish(key,value){
+    testing=!!key
+    coat(testing?{...design,[key]:value}:design)
+    dirty=true
+  }
+  const basin=new T.Group(),backdrop=new T.Group()
+  part=backdrop
+  surrounds({box,add,finish})
+  batchTrim(backdrop)
+  scene.add(backdrop)
+  part=group
+  function disposeParts(g){
+    const retained=new Set(finishes.values())
+    g.traverse(o=>{
       if(o.isInstancedMesh){o.dispose();if(!o.userData.owned)return}
       o.geometry?.dispose()
-      if(o.material && ![...finishes.values()].includes(o.material)) o.material.dispose()
+      if(o.material&&!retained.has(o.material))o.material.dispose()
     })
-    group.clear()
+    g.clear()
+  }
+  const simplify=reflectionViews(group,beds,backdrop)
+  function mirror(reflector){
+    // Protect the two facing mirrors from cumulative half-float glints.
+    const m=reflector.material
+    m.fragmentShader=m.fragmentShader.replace('gl_FragColor=base;', 'gl_FragColor=vec4(clamp(base.rgb,0.,4.),base.a);')
+    simplify(reflector)
+    cacheMirror(reflector,camera)
+  }
+  function rebuildBasin(s,reuse){
+    if(water)basin.remove(water)
+    disposeParts(basin)
+    part=basin
     const ring=outline(s), coords=ring.map(([x,z])=>new T.Vector2(x,-z))
     const shape=new T.Shape(coords)
     const ground=new T.Shape([[-35,-35],[35,-35],[35,35],[-35,35]].map(v=>new T.Vector2(...v)))
     ground.holes.push(new T.Path(coords.map(v=>v.clone().add(new T.Vector2(s.x,-s.z)))))
     const lawn=finish('#78834f')
-    shade.value?.dispose()
-    shade.value=groundShade(s.items,s.age)
-    lawn.onBeforeCompile=shader=>{
-      shader.uniforms.rootShade=shade
-      shader.fragmentShader='uniform sampler2D rootShade;\n'+shader.fragmentShader
-      shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
-        vec2 p=vMapUv;
-        float tuft=texture2D(map,p*.28).r;
-        float mottling=texture2D(map,p*.03).r;
-        float soil=texture2D(rootShade,vec2(p.x,-p.y)/20.+.5).r;
-        diffuseColor.rgb*=mix(vec3(.57,.42,.38),vec3(1.),soil)*soil;
-        diffuseColor.rgb*=clamp(.85+2.7*(tuft-.83)+3.7*(mottling-.83),.43,1.35);
-      `)
-    }
+    if(!reuse){shade.value?.dispose();shade.value=groundShade(s.items,s.age)}
+    dressLawn(lawn,shade)
     flat(ground,lawn,0,0,0)
-    const stone=finish(s.stone==='Limestone'?'#d7cdb7':'#656761')
-    const liner=finish(({Porcelain:'#f2f1db',Basalt:'#365361',Cobalt:'#407ad1'})[s.lining]??'#50bac7')
+    const stone=finish('#d7cdb7',false,'stone')
+    const liner=finish('#50bac7',false,'lining')
     flat(shape,liner,s.x,-s.depth-.055,s.z)
     const walls=poolLinerWalls(s,ring,liner)
     add(walls.geometry,walls.material,s.x,0,s.z).castShadow=false
     const rim=poolCoping(s,ring,stone)
     add(rim.geometry,rim.material,s.x,0,s.z)
     if(s.shape!=='Oval'&&s.shelf) box(s.x+(s.shelf-s.length)/2,-.37,s.z,s.shelf,.07,s.width,liner)
-    water=poolSurface(new T.ShapeGeometry(shape),s)
+    if(!water){
+      water=poolSurface(new T.ShapeGeometry(shape),s)
+      // Local to this model. Keep the same optics, edge shade and caustics,
+      // with continuous gelcoat instead of a mosaic pattern on factory shells.
+      const surface=water.material
+      surface.uniforms.factoryFinish={value:0}
+      surface.fragmentShader='uniform float factoryFinish;\n'+surface.fragmentShader.replace(
+        'vec3 tile=lining*','detail*=1.-factoryFinish; vec3 tile=lining*')
+      if(compact||software)water.getRenderTarget().setSize(software?384:640,software?384:640)
+      mirror(water)
+    }else{
+      // Reuse the shader and reflection framebuffer. Change the waterline,
+      // walls and sampled floor together to prevent a stale shallow end.
+      water.geometry.dispose()
+      water.geometry=new T.ShapeGeometry(shape)
+      const u=water.material.uniforms
+      u.centre.value.set(s.x,s.z);u.halfSize.value.set(s.length/2,s.width/2)
+      u.depth.value=s.depth;u.shelf.value=s.shelf
+      u.shapeKind.value=['Rectangle','Oval','L'].indexOf(s.shape)
+    }
     if(s.deck>=2.5)water.material.uniforms.awning.value.set(-5+s.deck-1.08+.42,s.house>=7?1.775:0,1)
     water.rotation.x=-Math.PI/2
     water.position.set(s.x,-.055,s.z)
-    group.add(water)
-    pane=glazing(s.house,s.height)
-    group.add(pane)
-    for(const reflector of [water,pane])cacheMirror(reflector,camera)
-    pavilion(s,{box,add,finish})
+    basin.add(water)
     terrain(s,{box,add,finish})
+    batchTrim(basin)
+    part=group
+  }
+  function recoated(s){
+    const active=new Set()
+    group.traverse(o=>{if(o.material?.userData.slot)active.add(o.material)})
+    facing=Array.from(active)
+    coat(s)
+    renderer.shadowMap.needsUpdate=true
+    dirty=true
+  }
+  function perches(s,list){
+    // Lift a perch above adjacent foliage in the current planting year.
+    // Coordinates, plant counts and the saved decision remain unchanged.
+    residents.sync(list.map(p=>p.type==='Kahukura'?p:{...p,minimum:floorHeight(s,p,{...p,y:0})}))
+  }
+  function tryVisitor(list){
+    perches(design,list||design.wild)
+    dirty=true
+  }
+  function rebuild(s){
+    const prev=design
+    trail()
+    if(!prev||s.wild!==prev.wild||s.age!==prev.age||s.items!==prev.items)perches(s,s.wild)
+    if(close&&!s.wild?.some(v=>v.type===close))view(current)
+    const tileRows=design=>design.items.filter(p=>!species.includes(p.type))
+    // One new instance buffer per species, variant and part. A planted
+    // stroke must not recook the house, pool, shadows and coastline.
+    if(prev&&['x','z','width','length','shape','shelf','height','house','span','deck','endBoards','month','light','depth'].every(k=>s[k]===prev[k])
+      &&wideDeck(s)===wideDeck(prev)&&(!wideDeck(s)||s.boards===prev.boards)
+      &&(s.finish==='Rustic')===(prev.finish==='Rustic')
+      &&(s.items===prev.items||JSON.stringify(tileRows(prev))===JSON.stringify(tileRows(s)))){
+      design=s
+      if(['lining','stone','boards','finish'].some(k=>s[k]!==prev[k]))coat(s)
+      if(s.items!==prev.items||s.age!==prev.age){
+        resetPlantGroup(beds);plants.fill(beds,s)
+        shade.value?.dispose();shade.value=groundShade(s.items,s.age)
+        renderer.shadowMap.needsUpdate=true
+      }
+      dirty=true
+      return
+    }
+    const moved=design&&['x','z','width','length','shape','shelf'].some(k=>s[k]!==design[k])
+    const layout=design&&(s.deck!==design.deck||s.house!==design.house)
+    design=s
+    if(layout&&['Terrace','Pavilion','Boards'].includes(current))view(current)
+    if(moved&&['Shallows','Pool'].includes(current))view(current)
+    // A pool-size edit only needs the basin, coping, grass and bordering
+    // boards. Retain the entire pavilion, glazing, planting and landscape.
+    if(prev&&['height','house','span','deck','month','light','age','items','boards'].every(k=>prev[k]===s[k])
+      &&(s.finish==='Rustic')===(prev.finish==='Rustic')){
+      rebuildBasin(s,true);recoated(s)
+      return
+    }
+    if(water){
+      basin.remove(water);water.geometry.dispose();water.dispose();water=null
+    }
+    group.remove(basin)
+    pane?.dispose()
+    disposeParts(group)
+    group.add(basin)
+    sections={house:new T.Group(),shades:new T.Group()}
+    for(const [key,section] of Object.entries(sections)){
+      section.name=key
+      group.add(section)
+    }
+    rebuildBasin(s,false)
+    pane=glazing(s.house,s.height)
+    if(compact||software)pane.getRenderTarget().setSize(software?320:512,software?320:512)
+    sections.house.add(pane)
+    mirror(pane)
+    pavilion(s,{box,add,finish,layer})
     const surfaces={Moss:'#49622e',Lawn:'#83a456',Gravel:'#ae9b83',Paving:'#dacfb9',Pond:'#346c71'}
-    plants.fill(group,s)
+    resetPlantGroup(beds)
+    plants.fill(beds,s)
     for(const {x,z,type} of s.items)if(!species.includes(type)){
       box(x,.009,z,.5,.018,.5,finish(surfaces[type]))
     }
@@ -183,15 +382,17 @@ export function garden(canvas) {
     ambient.intensity=dusk?.37:1.10
     ambient.color.setHex(dusk?0x87a9e6:0xd9f1ff)
     if(dusk){
+      layer("house")
       const strip=new T.MeshBasicMaterial({color:0xffcf87})
       box(0,s.height-.087,-4.1,s.house+.19,.021,.037,strip)
       for(const d of [-1,1]){
         const x=d*s.house*.29
         const lamp=new T.PointLight(0xffad62,10,6.5,2)
         lamp.position.set(x,s.height-.27,-4.19)
-        group.add(lamp)
+        part.add(lamp)
         box(x,s.height-.078,-4.52,.188,.023,.188,strip)
       }
+      layer()
       water.material.uniforms.daylightFactor.value=.085
       water.material.uniforms.poolLights.value=1
     }
@@ -200,20 +401,35 @@ export function garden(canvas) {
     sun.position.set(late?-7:6,late?4.8+season:10,late?6.4:1.4+season*3)
     sun.color.setHex(late?0xffd69a:0xfff6eb)
     sun.intensity=dusk?.36:late?4.29:3.22
-    scene.environmentIntensity=dusk?.07:late?.29:.38
+    environment=dusk?.07:late?.29:.38
     water.material.uniforms.sunward.value.copy(sun.position).normalize()
-    if(s.lining==='Lagoon')water.material.uniforms.lining.value.setHex(late?0x568677:0x68bcb4)
-    batchTrim(group)
-    renderer.shadowMap.needsUpdate=true
-    dirty=true
+    for(const g of [group,...Object.values(sections)])batchTrim(g)
+    recoated(s)
   }
   function pick(x,y){
     const ray=new T.Raycaster(), r=canvas.getBoundingClientRect()
+    // A fast tap after a view switch must hit the new camera, even
+    // if the previous frame is still in flight.
+    camera.updateMatrixWorld(true)
     ray.setFromCamera(new T.Vector2(2*(x-r.left)/r.width-1,1-2*(y-r.top)/r.height),camera)
     return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3())
   }
+  function surface(x,y){
+    const ray=new T.Raycaster(),r=canvas.getBoundingClientRect()
+    // A fast tap after a view switch must hit the new camera, even
+    // if the previous frame is still in flight.
+    camera.updateMatrixWorld(true)
+    ray.setFromCamera(new T.Vector2(2*(x-r.left)/r.width-1,1-2*(y-r.top)/r.height),camera)
+    // Hit visible structure only. Exclude the skydome, distant landscape,
+    // instanced plant clusters and animated wildlife from the finish brush.
+    const candidates=[...group.children,...basin.children,...Object.values(sections).filter(g=>g.visible).flatMap(g=>g.children)]
+      .filter(o=>o.isMesh&&!o.isInstancedMesh&&o.visible&&(o.material.userData.brush||o===water||o.parent===sections.house))
+    const hit=ray.intersectObjects(candidates,false)[0]?.object
+    if(hit===water)return 'lining'
+    if(hit)return hit.material.userData.brush||'finish'
+    return areaUnder(design,pick(x,y))
+  }
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
-  const gl=renderer.getContext()
   let pending=null
   let last=0,elapsed=0,previous=null,paused=false
   const still=document.createElement('button')
@@ -223,6 +439,9 @@ export function garden(canvas) {
     previous=null
     still.hidden=reduce.matches
     still.setAttribute('aria-pressed',String(paused))
+    still.textContent=paused?'Play':'Still'
+    dirty=true
+    canvas.dispatchEvent(new Event('motion-change'))
   }
   still.onclick=()=>{paused=!paused;updateMotion()}
   reduce.addEventListener('change',updateMotion)
@@ -233,30 +452,71 @@ export function garden(canvas) {
     // Do not queue idle animation behind an unfinished frame. Never wait
     // synchronously for the GPU, or hold up camera and editing changes.
     if(pending){
-      if(!dirty&&gl.clientWaitSync(pending,0,0)===gl.TIMEOUT_EXPIRED)return
+      if(gl.clientWaitSync(pending,0,0)===gl.TIMEOUT_EXPIRED)return
       gl.deleteSync(pending)
       pending=null
     }
+    if(size){renderer.setSize(size.w,size.h,false);size=null}
+    const dt=previous===null||paused||reduce.matches?0:Math.max(0,Math.min(close&&close!=='Kahukura'?.216:.12,(t-previous)*.001))
     if(!paused&&!reduce.matches){
-      if(previous!==null)elapsed+=Math.min(.12,(t-previous)*.001)
+      elapsed+=dt
       previous=t
       water.material.uniforms.time.value=elapsed*.72
       plants.wind.value=elapsed
     }
-    if(dirty){
-      const floor=floorHeight(design,camera.position,controls.target)
-      if(camera.position.y<floor){camera.position.y=floor;camera.lookAt(controls.target)}
-      water.userData.invalidate();pane.userData.invalidate()
+    if(growth.update(elapsed,paused||reduce.matches)){
+      renderer.shadowMap.needsUpdate=true
+      dirty=true
     }
+    residents.update(elapsed,dt,paused||reduce.matches)
+    if(close){
+      const focus=residents.focus(close)
+      if(focus&&(close==='Kahukura'||focus.follow)){
+        if(focus.follow)camera.position.copy(focus.eye)
+        else camera.position.add(focus.point.clone().sub(controls.target))
+        controls.target.copy(focus.point);camera.lookAt(controls.target)
+      }
+      if(focus&&canvas.dataset.phase!==focus.phase)canvas.dataset.phase=focus.phase
+    }else if(canvas.hasAttribute('data-phase'))delete canvas.dataset.phase
+    if(dirty){
+      const floor=close?.12:floorHeight(design,camera.position,controls.target)
+      if(camera.position.y<floor){camera.position.y=floor;camera.lookAt(controls.target)}
+      const slice=cutaway(design,camera.position,controls.target)
+      for(const [key,section] of Object.entries(sections))if(section.visible===slice[key]){
+        section.visible=!slice[key]
+        renderer.shadowMap.needsUpdate=true
+      }
+      water.material.uniforms.awning.value.z=design.deck>=2.5&&!slice.shades?1:0
+      canvas.dataset.section=slice.house||slice.shades?'cut':'full'
+      // Reproject the last texture while orbiting. Refresh at most
+      // every third moving frame and always when the interaction ends.
+      if(!shown&&!testing&&(!orbiting||(++passes>=3&&t-reflected>=108))){
+        water.userData.invalidate();pane.userData.invalidate()
+        reflected=t;passes=0
+      }
+      bounce.intensity=close?(design.light==='Dusk'?.86:1.92):current==='Pavilion'?(design.light==='Dusk'?.21:1.14):0
+      scene.environmentIntensity=close?Math.max(.32,environment*2.08):environment
+      if(close||current==='Pavilion'){
+        bounce.position.copy(camera.position).sub(controls.target).normalize()
+        bounce.position.y+=.6
+      }
+    }
+    portrait.focus.value=close?camera.position.distanceTo(controls.target):0
     lightPass()
+    if(dirty){
+      canvas.dataset.shot=close||current
+      canvas.dispatchEvent(new Event('garden-frame'))
+    }
     pending=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
     last=t
     dirty=false
   }
-  async function start(s){
+  async function start(s,opening){
     await new Promise(resolve=>setTimeout(resolve,0))
     await Promise.all([plants.prepare(s),loadFinishes()])
+    resize()
     rebuild(s)
+    if(opening)view(opening)
     await renderer.compileAsync(scene,camera)
     ready=true
     frame(performance.now())
@@ -265,5 +525,11 @@ export function garden(canvas) {
     canvas.style.visibility='visible'
     renderer.setAnimationLoop(frame)
   }
-  return {start,rebuild,view,pick,controls}
+  return {start,rebuild,view,pick,controls,surface,trail,tryFinish,tryVisitor,subject,fly:type=>{
+    if(reduce.matches||paused||!residents.fly(type))return false
+    if(close!==type)subject(type)
+    dirty=true
+    return true
+  },get current(){return current},
+    get moving(){return !paused&&!reduce.matches},get close(){return close}}
 }

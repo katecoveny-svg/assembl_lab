@@ -1,3 +1,4 @@
+import {clearance} from './relief.mjs'
 import {species} from './fish.mjs?v=1'
 const {cos,sin,min,max,exp,hypot}=Math
 const clamp=(a,m,n)=>min(n,max(m,a))
@@ -12,6 +13,10 @@ export function school(compact=false){
     for(let i=0;i<count;i++){
       const size=species[type].length*(i?.55+random()*.38:1)
       const pos=i?[x+(random()-.5)*2.8,y+(random()-.5)*.49,-.66-random()*1.92]:[x,y,z]
+      // Schoolmates cruise above the shelf. Keep an open corridor over
+      // the low spurs so a close inspection does not bob over each rock.
+      if(i)pos[1]+=[.36,.57,.47][type]
+      else if(type===2){pos[0]=-.48;pos[1]=.395;pos[2]=-.33}
       const id=members.length
       members.push({id,type,size,guide:!i,pos,home:pos.slice(),burst:0,vel:[0,0,0],acc:[0,0,0],phase:random()*6.28,turn:0,yaw:0,bank:0,pitch:0,amplitude:.73})
     }
@@ -20,14 +25,17 @@ export function school(compact=false){
 }
 export function step(all,dt,t,current=1){
   for(const a of all){
+    if(a.controlled)continue
     const [x,y,z]=a.pos,[vx,vy,vz]=a.vel,kind=a.type
     const path=t*(.54+.14*kind)+a.id*2.2,leader=a.guide
     const [hx,hy,hz]=a.home
     const sway=sin(.6*path)+.48*cos(path*1.65)
     const sweep=leader?0:.45*sin(t*.75+kind*3.1+hz*.62)
-    const goalX=hx+(leader?.121:.48)*sway+sweep
+    const cover=a.cover||0
+    const slot=a.id%4
+    const goalX=hx+(leader?.121:.48)*sway+sweep+cover*([-.49,.37,-.21,.8][slot]-hx)
     const goalY=hy+.041*cos(path*1.26)+.034*sin(path*.49)
-    const goalZ=hz+(.075+.069*kind)*sin(path*.8)+(leader?0:.32*cos(t*.75+kind*3.1+hz*.62))
+    const goalZ=hz+(.075+.069*kind)*sin(path*.8)+(leader?0:.32*cos(t*.75+kind*3.1+hz*.62))+cover*([-.71,-.92,-1.25,-.33][slot]-hz)
     const gain=leader?2.6:1.15
     let ax=gain*(goalX-x),ay=2.45*(goalY-y),az=gain*(goalZ-z)
     let sx=0,sy=0,sz=0,near=0
@@ -55,6 +63,7 @@ export function step(all,dt,t,current=1){
     a.acc[2]=az+sz*m-1.52*vz
   }
   for(const a of all){
+    if(a.controlled)continue
     const f=species[a.type],v=a.vel
     a.burst*=exp(-3.1*dt)
     const top=.5+a.burst
@@ -62,6 +71,7 @@ export function step(all,dt,t,current=1){
       v[i]=clamp(v[i]+dt*a.acc[i],-top,top)
       a.pos[i]+=v[i]*dt
     }
+    a.pos[1]=max(a.pos[1],clearance(a.pos[0],a.pos[2])+.061,a.guide||a.visited?-.71:[.07,.425,.49][a.type])
     const forward=(a.guide?f.cruise:.16)*current-v[0]
     const speed=max(.12,hypot(forward,v[2]))
     const angle=Math.atan2(v[2],a.guide?max(.14,forward):forward)
@@ -81,6 +91,7 @@ export function step(all,dt,t,current=1){
 // the harder it accelerates away. Steering then restores the school.
 export function scatter(all,origin,dir){
   for(const a of all){
+    if(a.controlled)continue
     const d=a.pos.map((x,i)=>x-origin[i])
     const along=d[0]*dir[0]+d[1]*dir[1]+d[2]*dir[2]
     if(along<=0)continue

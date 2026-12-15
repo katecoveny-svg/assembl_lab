@@ -167,17 +167,16 @@ const head = ({ home = false, title, desc, canonical, preload = [] }) => `<!doct
   <link rel="canonical" href="${canonical}">
 ${home ? `  <link rel="preload" as="image" fetchpriority="high" href="/lab/ui/anchorage.webp">
   <link rel="preload" as="font" type="font/woff" crossorigin href="/lab/v3/instrument.woff">
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>` : `  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>` : `  <link rel="preload" as="font" type="font/woff" crossorigin href="/lab/v3/instrument.woff">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="/lab/v3/plex-medium.woff2">
 ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href="${t.poster}"${t.widths?.length ? ` imagesrcset="${lsrc(t)}" imagesizes="${t.side ? '64vw' : '100vw'}"` : ''} media="(min-aspect-ratio: 4/5)">`).join('\n')}`}
   <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
-  <link rel="stylesheet" href="/lab/ui/library.css?v=gallery2">
+  <link rel="stylesheet" href="/lab/ui/library.css?v=gallery3">
   <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
   ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=deck11">
-  <script src="/lab/ui/home.js?v=deck11" defer></script>
+  <script src="/lab/ui/home.js?v=deck12" defer></script>
   <script type="module" src="/lab/ui/cards.mjs?v=labcards6"></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
 </head>`;
 
@@ -191,15 +190,15 @@ export function homePage(data) {
   const summer = houseViews.find(t=>t.label==='Kiwi Summer')?.url || find('house')?.url || open.url;
   const coast = find('coastal-showroom')?.url || houseViews.find(t=>t.label==='Coastal house')?.url;
   const ocean = find('ocean');
-  const reef = ocean?.also?.find(a=>a.label==='Blue maomao')?.url || ocean?.url || open.url;
+  const reef = ocean?.also?.find(a=>a.label==='Moon jelly')?.url || ocean?.url || open.url;
   const picks = [
     ['coastal-showroom', 'Spaces', 'Compare two schemes in Coastal House and take away a selections schedule.'],
     ['pool', 'Design', 'Compare pool linings in different light.'],
-    ['garden', 'Design', 'Lay out native planting on a garden plan.', '/nz-planting-studio/garden-pool/?view=plan'],
+    ['garden', 'Design', 'Paint native plants, birds and pool finishes. Check NZ supply prices.'],
     ['house', 'Spaces', 'Step into the tent house and choose a time of day.', '/architecture/house/?house=tent&view=living'],
     ['plan-drop', 'Spaces', 'Inspect a detailed example house. Best on a desktop with 3D graphics.', '/plan-studio/twins/drop/?example=1&tier=low'],
     ['roof-solar', 'Design', 'Move the sun across a timber pavilion roof.', '/roof-solar/?study=pavilion&studyHour=14&tier=low'],
-    ['waitemata-tides', 'Aotearoa', 'Explore predicted tides separately from the reef.'],
+    ['waitemata-tides', 'Aotearoa', 'Compare predicted tides with recent changes at six NZ gauges.'],
     ['interior-lighting', 'Spaces', 'Balance the pendants, joinery and hearth.'],
     ['waitomo', 'Aotearoa', 'Take a boat under a ceiling of glow-worms.']
   ];
@@ -258,9 +257,9 @@ export function homePage(data) {
   </section>
   <div class="highlights">
     <a class="feature" data-preview="ocean" href="${esc(reef)}">
-      <img src="/lab/ui/reef.webp" width="736" height="414" alt="New Zealand reef fish over rippled sand">
-      <video data-src="/lab/ui/reef.mp4" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"></video>
-      <div><small>Hauraki Gulf · Interactive reef</small><strong>Ocean Studio ${arrow}</strong><span>Follow a fish · Identify three NZ species</span></div>
+      <img src="/ocean/aurelia.webp" width="1088" height="612" alt="Moon jelly and fish in a Hauraki Gulf reef simulation">
+      <video data-src="/lab/ui/gulf-drift.mp4" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"></video>
+      <div><small>Hauraki Gulf · Interactive reef</small><strong>Ocean Studio ${arrow}</strong><span>Swim as a moon jelly or follow a fish</span></div>
     </a>
     <a class="feature" data-preview="summer" href="${esc(summer)}">
       <img src="/lab/ui/terrace.webp" width="640" height="480" alt="A timber terrace between the summer kitchen and the pool">
@@ -277,7 +276,10 @@ export function homePage(data) {
     <a href="${esc(summer)}&amp;view=kitchen">Outdoor kitchen ${arrow}</a>
     <a href="${esc(summer)}&amp;weather=rain&amp;view=pool">Rain on the pool ${arrow}</a>
     <a href="/ocean/?mode=reef&amp;fish=maomao&amp;zoom=1.33">Blue maomao ${arrow}</a>
-    <a href="/nz-planting-studio/garden-pool/?view=Terrace">Pool terrace ${arrow}</a>
+    <a href="/nz-planting-studio/garden-pool/?view=pool&amp;paint=Pool">Paint the pool ${arrow}</a>
+    <a href="/nz-planting-studio/garden-pool/?view=garden&amp;paint=Sizes">Pool sizes and prices ${arrow}</a>
+    <a href="/nz-planting-studio/garden-pool/?paint=Wildlife">Add a tūī ${arrow}</a>
+    <a href="/nz-planting-studio/garden-pool/?view=plan">Garden plan ${arrow}</a>
     <a href="/waitemata-tides/">Waitematā Tides ${arrow}</a>
     <a href="/architecture/yacht/?view=upper%20table&amp;time=dusk">Flybridge at dusk ${arrow}</a>
     <a href="/ocean/?mode=shore">Study the shoreline ${arrow}</a>
