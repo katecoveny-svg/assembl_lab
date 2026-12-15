@@ -184,6 +184,9 @@ export function money(cents,sign=false){
  return (cents<0?'−':sign&&cents>0?'+':'')+'$'+(Math.abs(cents)/100).toLocaleString('en-NZ',{minimumFractionDigits:p,maximumFractionDigits:p})
 }
 const price=n=>n==null?'':(n/100).toFixed(2)
+// Personal cameras move independently of the guided walkthrough slider.
+// Only their label belongs in text exports. The decision link holds the pose.
+export const viewLabel=s=>s.eye?'My view':'Walkthrough '+(s.t/10)+'%'
 export function schedule(s,returnLink=''){
  const {rows,count,delta}=ledger(s)
  const output=[['Study','Scheme','Spec ID','Product or option ID','Selection','Finish','Status','Quantity','Unit','Scope',
@@ -193,7 +196,7 @@ export function schedule(s,returnLink=''){
   const p=line[k]
   output.push(['Coastal House · CH-01',k.toUpperCase(),p.id,p.code,p.name,p.finish,p.status,p.quantity,p.unit,p.scope,p.basis,p.source,p.date,p.url,
     p.raw==null?'':p.excl?'Excl GST':'Incl GST',price(p.raw),price(p.cents),price(p.subtotal),line.reason||'Like for like',k==='b'?price(line.delta):'',p.note,
-    lightNames[s.light]+' · '+(s.t/10)+'%',/^https?:\/\//.test(returnLink)?returnLink:''])
+    lightNames[s.light]+' · '+viewLabel(s),/^https?:\/\//.test(returnLink)?returnLink:''])
  }
  const summary=Array(output[0].length).fill('')
  summary[0]='B minus A · comparable lines only'
@@ -236,7 +239,7 @@ export function brief(s,link){
  const also=l.rows.map(r=>r[s.side?'a':'b']).filter(p=>p.status==='Shortlisted')
  const describe=p=>p.status+' · '+p.id+' / '+p.code+' · '+p.finish+' · '+p.quantity+' '+p.unit+' · '+p.scope+' · '+money(p.subtotal)+' · '+p.basis
  return ['Assembl Specification Studio · Coastal House · illustrative model',
- 'Scheme '+side+' · '+lightNames[s.light]+' · camera '+(s.t/10)+'%',
+ 'Scheme '+side+' · '+lightNames[s.light]+' · '+viewLabel(s),
  'Comparable change B minus A · NZD '+money(l.delta,true)+' incl GST · '+l.count+' of '+l.rows.length+' lines',
  ...(l.missing.length?['Outside comparison · '+l.missing.join(', ')]:[]),
  ...items.map(describe),
@@ -255,7 +258,7 @@ export function writingBrief(s){
   'Use only the selections below. Describe two material differences and identify the decisions still open.',
   'Treat a shortlist as a preference. Never infer an approval, quote, lead time, product availability or endorsement.',
   'Use the matched budget change exactly as given. Leave other amounts out. End with two specific checks before sign-off.',
-  'Light · '+lightNames[v.light]+' | Room position · '+v.t/10+'%',
+  'Light · '+lightNames[v.light]+' | Room position · '+viewLabel(s),
   'B minus A · '+money(l.delta,true)+' NZD incl GST on '+l.count+' of '+l.rows.length+' lines. Illustrative allowances and public price references only.',
   'Practice-entered rates have been removed. Confirm quantities and finishes against project documents and physical samples.',
   '',...lines].join('\n')

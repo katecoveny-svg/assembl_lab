@@ -6,6 +6,19 @@ import {mixers} from '../../architecture/house/src/products.mjs'
 import {house} from '../../architecture/house/src/model.mjs'
 import {writingBrief,fromFurniture,clientView} from './specification.mjs'
 
+test('a walked camera is named consistently without printing the playhead or its coordinates',()=>{
+ const eye={x:1897,y:1420,z:-6403,yaw:6139,pitch:-448}
+ const s={...fresh(),eye,t:270}
+ const published=clientView(s)
+ const handoff=v=>[brief(v,'https://example.test/'),schedule(v),writingBrief(v)]
+ for(const note of [...handoff(s),...handoff(published)]){
+  assert.match(note,/My view/)
+  assert.doesNotMatch(note,/Walkthrough 27%|1897,1420|-6403|6139,-448/)
+ }
+ assert.deepEqual(roomFor(published).eye,eye)
+ for(const note of handoff({...s,eye:null}))assert.match(note,/Walkthrough 27%/)
+})
+
 test('measured example, GST-inclusive allowances and two independent tap references',()=>{
  const s=fresh(),l=ledger(s),p=house('Coastal house')
  assert.equal(l.rows.length,12)
