@@ -66,7 +66,7 @@ i { font-style: normal; }
 .nav a { position: relative; gap: .22em; }
 /* Expand Work inside the existing gap without shifting the wordmark. */
 .nav #examples::before {content:"";position:absolute;inset:0 -5px}
-@media(max-width:480px){.nav #examples{min-width:44px;justify-content:center}.topbar .nav{gap:8px}.nav #examples::before{inset:0}}
+@media(max-width:480px){.nav #examples,.nav .nav-lab{min-width:44px;justify-content:center}.topbar .nav{gap:6px}header.topbar{column-gap:10px}.nav #examples::before{inset:0}}
 .nav i { font: inherit; }
 .nav a::after, .btn::after, .tool::after {
   content: ''; position: absolute; left: 0; right: 0; bottom: .25em;
