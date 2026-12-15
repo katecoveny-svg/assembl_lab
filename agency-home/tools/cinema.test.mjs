@@ -69,6 +69,11 @@ const sample=async()=>{
    check(rect('#walk-focus').right<=rect('#trace').left+1,report('controls overlap'))
    check(rect('#head .solid').right<=width,report('project action'))
    check(rect('.intro').top>=rect('#head').bottom-2,report('header overlap'))
+   for(const selector of ['#examples','[data-studio]','#head .solid','#walk-play','#walk-focus','#trace']){
+    const r=rect(selector)
+    const hit=d.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
+    check(hit&&hit.closest(selector),report('control covered '+selector))
+   }
    q('trace').click()
    check(!q('paper').hidden,report('linework missing'))
    check(q('trace').getAttribute('aria-pressed')==='true',report('linework state'))

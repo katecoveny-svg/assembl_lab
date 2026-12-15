@@ -47,8 +47,6 @@ h2,h3{font-size:clamp(3.1rem,5.7vw,7.7rem)}
 .frame video.ready,.frame iframe.in-sync{opacity:1}
 .frame iframe{transition:opacity .23s}
 .intro,.desk{position:relative;transition:opacity .3s,transform .6s}
-.intro{pointer-events:none}
-.intro a{pointer-events:auto}
 .walk-focus .intro{visibility:hidden;opacity:0}
 .walk-focus .frame:after{opacity:.08}
 .walk-focus #head:not(.down){opacity:0;pointer-events:none}
