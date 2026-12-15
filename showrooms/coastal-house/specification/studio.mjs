@@ -1,3 +1,4 @@
+import {loadRoom} from './room-start.mjs'
 import {clamp,playhead} from '../../shared/decision.mjs'
 import {basePath,coastal} from '../../shared/coastal.mjs'
 import {selections,entry,ledger,money,fresh,pack,unpack,selected,choose,isAllowed,isPinned,pin,roomFor,
@@ -294,7 +295,7 @@ async function start(){
   if(query.searchParams.get('view')==='stills'||navigator.connection?.saveData)return terminal()
   try{
     if(!canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'}))return terminal()
-    const [{createRoom},{installation}]=await Promise.all([import('../render.mjs?v=travel1'),import('./installation.mjs?v=travel1')])
+    const [{createRoom},{installation}]=await loadRoom()
     surface=installation()
     engine=await createRoom({canvas,atelier:surface,opening:'studio',get:()=>({...roomFor(state),
       moving:clock.playing||!!drag?.moved||!!walk?.moving,

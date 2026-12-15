@@ -1,8 +1,7 @@
 // Embedded Coastal House. Public agency controls can request a camera or
 // activation. Material data and personal selections never enter this frame.
 import {fresh,roomFor} from '../../shared/specification.mjs'
-import {createRoom} from '../render.mjs?v=travel1'
-import {installation} from './installation.mjs?v=travel1'
+import {loadRoom} from './room-start.mjs'
 import {movement} from './move.mjs'
 import {code,readEye} from './navigation.mjs'
 
@@ -33,6 +32,8 @@ function send(){
 async function start(){
  try{
    if(interactive)post('assembl-room-loading',{stage:'scene'})
+   const [{createRoom},{installation}]=await loadRoom()
+   if(finished)return
    const atelier=installation()
    engine=await createRoom({
      canvas,atelier,opening:'embedded',
@@ -65,7 +66,9 @@ async function start(){
 }
 function trusted(host){
  if(host==='https://www.assembl.co.nz'||host==='https://assembl.co.nz')return true
- if(location.hostname.endsWith('.assembl-lab.pages.dev')&&
+ // A Worker preview can display its own room. A paired Lab preview
+ // can also accept the agency preview, as before.
+ if((host===location.origin||location.hostname.endsWith('.assembl-lab.pages.dev'))&&
   /^https:\/\/[a-z0-9-]+-assembl-home-site\.assembl-studio\.workers\.dev$/.test(host))return true
  return (location.hostname==='127.0.0.1'||location.hostname==='localhost')&&
    /^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/.test(host)

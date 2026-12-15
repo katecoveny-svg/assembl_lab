@@ -10,20 +10,14 @@
 html,body,canvas{display:block;width:100%;height:100%;margin:0;overflow:hidden}canvas{touch-action:none;cursor:grab;outline-offset:-4px}canvas:active{cursor:grabbing}
 </style>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
-<!-- This frame is mounted only when the visitor requests or allows a live room.
-     Fetch its fixed scene dependencies together after resolving the import map. -->
-<link rel="modulepreload" href="./walk.mjs?v=travel1">
-<link rel="modulepreload" href="../render.mjs?v=travel1">
-<link rel="modulepreload" href="./installation.mjs?v=travel1">
+<!-- Keep the handshake independent of geometry, images and lighting. -->
+<link rel="modulepreload" href="./walk.mjs?v=opening1">
 <link rel="modulepreload" href="../../shared/specification.mjs">
-<link rel="modulepreload" href="../room.mjs">
-<link rel="modulepreload" href="/assets/vendor/three/three.module.min.js">
-<link rel="modulepreload" href="/assets/vendor/three/addons/utils/BufferGeometryUtils.js">
-<link rel="modulepreload" href="/architecture/house/src/interior.mjs">
-<link rel="modulepreload" href="../coast.mjs">
-<link rel="modulepreload" href="../inlet-bush.mjs">
-<link rel="modulepreload" href="/architecture/house/src/loft.mjs?v=tailor1">
-<link rel="modulepreload" href="/architecture/house/src/living-bay.mjs?v=bay1">
+<link rel="modulepreload" href="../../shared/decision.mjs">
+<link rel="modulepreload" href="../../shared/coastal.mjs">
+<link rel="modulepreload" href="./move.mjs">
+<link rel="modulepreload" href="./navigation.mjs">
+<link rel="modulepreload" href="./room-start.mjs">
 <canvas aria-hidden="true"></canvas>
-<script type="module" src="./walk.mjs?v=travel1"></script>
+<script type="module" src="./walk.mjs?v=opening1"></script>
 </html>
