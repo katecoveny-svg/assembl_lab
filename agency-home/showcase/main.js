@@ -21,7 +21,7 @@ const phoneUI = () => innerWidth <= 760;
 // The render path is chosen by the device, not the window: LOW (lighter planting, no shadow map, cave freed when far
 // behind) is for phones and small tablets (touch-first, small screen). A narrow window on a laptop keeps the full path;
 // its layout still follows the window (phoneUI, portrait).
-const LOW = QS.get('quality') === 'low' || (QS.get('quality') !== 'high' && coarse && Math.min(screen.width, screen.height) < 820);
+const mobileGeometry = QS.get('quality') === 'low' || (QS.get('quality') !== 'high' && coarse && Math.min(screen.width, screen.height) < 820);
 const track = $('track');
 let gradeLights = true;
 setTimeout(() => { gradeLights = false; }, 1300);
@@ -451,6 +451,9 @@ async function boot(onFirstFrame) {
   // shrugs off makes WebGPU drop the whole frame.) Antialiasing stays on for phones: on their tile GPUs it is nearly free,
   // and without it the planting turns to speckle.
   const software = !!intro?.software && !CAPTURE && !QS.has('webgpu');
+  // On a CPU keep the same material choices, camera and display density
+  // with the existing phone geometry. Preserve explicit high quality.
+  const LOW = mobileGeometry || (software && QS.get('quality')!=='high');
   // A software frame may take several presentation intervals. Retain
   // that image between draws and drop multisampling only on this path.
   const context=software ? canvas.getContext('webgl2', {
@@ -469,7 +472,7 @@ async function boot(onFirstFrame) {
   // (never below 1.5 on laptops or 1.25 on phones unless the screen itself is lower) and steps back up once frames recover.
   // Use the display density on a settled chapter. A 390×844 phone can
   // resolve the joinery at 2× without allocating a 3× multisample target.
-  const maxDpr = () => Math.min(devicePixelRatio || 1, 2, Math.sqrt((LOW ? 1680000 : 5400000)/(innerWidth*innerHeight)));
+  const maxDpr = () => Math.min(devicePixelRatio || 1, 2, Math.sqrt((mobileGeometry ? 1680000 : 5400000)/(innerWidth*innerHeight)));
   let DPR_MAX = maxDpr(), DPR_MIN = Math.min(DPR_MAX, LOW ? 1.25 : 1.5);
   let dpr = DPR_MAX, motionDpr = dpr;
   renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr);
@@ -1281,6 +1284,21 @@ async function boot(onFirstFrame) {
 
   let queued = false, resting = false, softwareBusy=false; const perf = { n: 0, t: 0, good: 0 };
   function setDpr(v) { if (v === dpr) return; dpr = v; renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr); stats.dpr = dpr; }
+  let softwarePose=-1, settleTimer=0;
+  // A software draw can finish several chapters after the input.
+  // Keep the native chapter cover until this camera actually completes.
+  const sameView = (a,b) => Math.abs(a-b)<.016 &&
+    STILLS.every(([depth])=>(a>=depth)===(b>=depth));
+  function followCover() {
+    if (stopped || !software || !revealed) return;
+    const p = clamp(scrollY / trackMax());
+    if (!previewing && !sameView(softwarePose,p)) {
+      document.documentElement.classList.remove('live');
+      labels.live.classList.remove('on');
+      previewing=true;desired='';
+    }
+    if (previewing) preview();
+  }
   function tick(now) {
     queued = false;
     if (stopped) return;
@@ -1311,7 +1329,14 @@ async function boot(onFirstFrame) {
       if (!document.hidden && !resting) request();
       return;
     }
-    if (previewing) {
+    if (software) {
+      followCover();
+      if (!softwareBusy && performance.now()-lastInput<155) {
+        clearTimeout(settleTimer);
+        settleTimer=setTimeout(request,160);
+        return;
+      }
+    } else if (previewing) {
       previewing = false;
     }
     if (softwareBusy || openingVisible() || (TOOLS.paused && firstFrame)) {
@@ -1354,8 +1379,18 @@ async function boot(onFirstFrame) {
       // The preserved buffer can wait off the compositor. Exposing a
       // still-busy drawing surface forces the first swap to wait on it.
       renderer.waitForGPU().then(()=>{
-        if (!firstFrame) present();
-        if (!previewing && Math.abs(clamp(scrollY / trackMax()) - p)<.025) document.documentElement.classList.add('live');
+        if (stopped) return;
+        const current=clamp(scrollY / trackMax());
+        if (sameView(p,current) && !openingVisible()) {
+          softwarePose=p;
+          previewing=false;
+          if (!firstFrame) present();
+          document.documentElement.classList.add('live');
+          labels.live.classList.toggle('on',current>.075 && current<.955);
+        } else {
+          softwarePose=-1;
+          followCover();
+        }
         softwareBusy=false;
         if (!document.hidden) request();
       }).catch(e=>{
@@ -1399,7 +1434,11 @@ async function boot(onFirstFrame) {
     if (coarse) resizeTimer = setTimeout(resize, 140);
     else resize();
   });
-  addEventListener('scroll', () => { if (revealed) request(); }, { passive: true });
+  addEventListener('scroll', () => {
+    if (!revealed) return;
+    if (software) { lastInput=performance.now(); followCover(); }
+    request();
+  }, { passive: true });
   document.addEventListener('visibilitychange', () => { if (revealed) request(); });
 
   // ---- the performance readout (?perf), also window.__showcasePerf for checks and screenshots on Kate's own devices
@@ -1505,7 +1544,7 @@ async function boot(onFirstFrame) {
   // Capture mode prepares every chapter. Visitors see the living cave first.
   const reveal = (why) => {
     if (revealed) return;
-    previewing = false;
+    if (!software) previewing = false;
     // Native listeners keep a waiting chapter in sync during shader work.
     renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr); buildPath();
     revealed = true; PERF.revealT = performance.now(); PERF.programsAtReveal = PERF.programs;
