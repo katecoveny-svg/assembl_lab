@@ -74,8 +74,13 @@ function start(){
  function controls(){
    const pending=mounted&&!ready
    panel.hidden=!supports||failed||depth>.024
+   // Reserve the space during automatic warm-up. A visitor who
+   // explicitly requested the room should still see its progress.
+   const conceal=motion&&!ready&&!focusWhenReady
+   const visibility=conceal?'hidden':''
+   if(button.style.visibility!==visibility)button.style.visibility=visibility
    button.disabled=pending
-   const name=active?'Back to the journey':pending?'assembling':'Explore the room'
+   const name=active?'Back to the journey':pending?'Opening room…':'Explore the room'
    if(label.textContent!==name)label.textContent=name
  }
  function release(){
@@ -161,7 +166,12 @@ function start(){
    root.classList.toggle('architecture-first',p<.026)
    root.classList.toggle('room-active',p<=.014)
    if(p>=.026){focusWhenReady=false;if(active)focus(false)}
-   if(!eye&&!active)pose=motion?Math.round(214*Math.min(1,p/.054)):0
+   if(!eye&&!active){
+     // Ease the camera into and out of the opening shot without adding
+     // a timer or letting it drift once scrolling has stopped.
+     const u=Math.max(0,Math.min(1,p/.054))
+     pose=motion?Math.round(214*u*u*(3-2*u)):0
+   }
    if(p<.014){
      clearTimeout(off);off=0
      if(!mounted&&!failed&&!timer&&(forced||motion)&&!returning){

@@ -1,5 +1,5 @@
 import {summerOrbit} from './summer-orbit.mjs'
-import {studioLight} from './optics.mjs?v=1'
+import {studioLight} from './optics.mjs?v=film2'
 import {compareOptions} from './comparison.mjs'
 import {outdoors} from '../garden/coast.mjs?v=studio5'
 import * as T from 'three'
@@ -19,7 +19,7 @@ export function stage(canvas,design){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.035,120)
   const shaded=!!design.studioLighting&&!design.preview
   const house=shaded&&document.getElementById('studio-entry')?.dataset.studio==='house'
-  const light=studioLight(T,renderer,scene,camera,shaded&&new URLSearchParams(location.search).get('lighting')!=='direct')
+  const light=studioLight(T,renderer,scene,camera,shaded&&new URLSearchParams(location.search).get('lighting')!=='direct',{film:!!design.film})
   if(shaded)renderer.toneMapping=T.NeutralToneMapping
   const controls=new OrbitControls(camera,canvas)
   controls.maxPolarAngle=Math.PI*.496

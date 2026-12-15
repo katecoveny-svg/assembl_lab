@@ -8,7 +8,7 @@ import {planner} from './planner.mjs'
 import {schemes,tops,moods,presentation} from './palettes.mjs'
 import {cabin} from './cabin.mjs?v=5'
 import {equipment,craft} from './equipment.mjs'
-import {run} from '../../../shared/design/studio.mjs?v=optics1'
+import {run} from '../../../shared/design/studio.mjs?v=film2'
 import {createYacht,views} from './scene.mjs?v=6'
 import {initial,measures,locations} from './model.mjs'
 
@@ -176,7 +176,7 @@ function deckGuide({canvas,read,change,showView}){
     roof.textContent=read().skyOpen?'Fit hardtop':'Open sky'
   }
 }
-await run({studioLighting:true,guide:tour?undefined:deckGuide,initial:opening,draw,panel,views:order,measures,cta:'Edit yacht',tabs:['Yacht','Equipment','Interior','Dimensions','Bow fit','Costs']})
+await run({film:true,studioLighting:true,guide:tour?undefined:deckGuide,initial:opening,draw,panel,views:order,measures,cta:'Edit yacht',tabs:['Yacht','Equipment','Interior','Dimensions','Bow fit','Costs']})
 
 const toggle=document.getElementById('toggle')
 const tools=document.getElementById('panel')
@@ -217,5 +217,3 @@ else if(!toggle.disabled){
     }
   })
 }
-
-
