@@ -3,13 +3,13 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { followScroll, cameraTiming, BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261215r92';
-import { createToolMoments } from './world/tool-embed.js?v=20261215r92';   // [tools] Astra's live studios at their chapters
+import { followScroll, cameraTiming, BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261215r93';
+import { createToolMoments } from './world/tool-embed.js?v=20261215r93';   // [tools] Astra's live studios at their chapters
 
 import { opening, slowOpening } from './world/first-light.js?v=20261214r81';
-import { contact } from './world/brief.js?v=20261215r92';
-import { walk, reduced, returning } from './entry.js?v=20261215r92';
-const V = '20261215r92';
+import { contact } from './world/brief.js?v=20261215r93';
+import { walk, reduced, returning } from './entry.js?v=20261215r93';
+const V = '20261215r93';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -220,49 +220,11 @@ chapterFromHash();
 
 // ---------------------------------------------------------------- stills (reduced motion, no WebGL)
 const STILLS = [[0, 'cave'], [0.15, 'dawn'], [0.2, 'inlet'], [0.33, 'garden'], [0.5, 'build'], [0.6, 'built'], [0.7, 'inside'], [0.76, 'tank'], [0.8, 'kitchen'], [0.84, 'dusk'], [0.9, 'sky'], [0.97, 'cluster']];
-// Old caches can still return the 256×5544 or 536×3674 eleven-frame
-// strip. Its lounge represented both interiors before the kitchen hold.
-const legacyGlance = STILLS.map(([,name])=>name).filter(name=>name!=='kitchen');
 // The poster and page remain interactive throughout the 3D build. Decode only
 // the requested chapter and leave the previous image up until it is ready.
 const host = $('stills');
 let visibleStill = host.querySelector('img'), desired = '', previewing = true;
-// A small contact sheet follows every chapter even in a very fast sweep.
-// One request for the current orientation, then a single frame at full
-// resolution when the visitor settles. Never stack eleven decoded stills.
-const proof = document.createElement('canvas');
-proof.className = 'chapter-glance';
-proof.hidden = true;
-host.appendChild(proof);
-const strip = new Map();
-let glimpse = -1;
-function overview() {
-  const aspect = portrait() ? 'tall' : 'wide';
-  if (!strip.has(aspect)) {
-    const sheet = new Image();
-    sheet.decoding = 'async';
-    sheet.fetchPriority = 'low';
-    sheet.onload = () => { if (glimpse >= 0 && previewing) glance(glimpse); };
-    sheet.src = '/showcase/chapters-' + aspect + '.webp?v=' + V;
-    strip.set(aspect, sheet);
-  }
-  return strip.get(aspect);
-}
-function glance(n) {
-  glimpse = n;
-  if (n < 0) { proof.hidden = true; return; }
-  const sheet = overview();
-  if (!sheet.naturalHeight || !sheet.complete) return;
-  const legacy = sheet.naturalHeight===5544 || sheet.naturalHeight===3674;
-  const w = sheet.naturalWidth, h = sheet.naturalHeight / (legacy ? legacyGlance.length : STILLS.length);
-  const frame = legacy ? legacyGlance.indexOf(STILLS[n][1]==='kitchen' ? 'inside' : STILLS[n][1]) : n;
-  if (!proof.hidden && proof.dataset.chapter === STILLS[n][1] && proof.width === w) return;
-  if (proof.width !== w || proof.height !== h) { proof.width = w; proof.height = h; }
-  proof.getContext('2d', {alpha:false}).drawImage(sheet, 0, frame * h, w, h, 0, 0, w, h);
-  proof.dataset.chapter = STILLS[n][1];
-  proof.hidden = false;
-}
-if (!returning && !CAPTURE && !navigator.connection?.saveData) setTimeout(overview, 320);
+// Keep the last complete frame during rapid travel. Never enlarge a thumbnail.
 let openingBar, motionTimer, rushed = false, lastDepth = 0;
 // A fast sweep can cross five different multi-megapixel posters before
 // the first decoder finishes. Keep the visible frame while the target
@@ -291,18 +253,17 @@ function preview() {
   updateDOM(p);
   let n = 0;
   while (n + 1 < STILLS.length && p >= STILLS[n + 1][0]) n++;
-  if (rushed) { desired = ''; glance(p < .018 ? -1 : n); return; }
+  if (rushed) { desired = ''; return; }
   const name = STILLS[n][1];
   const key = name === 'cave' ? name : name + (portrait() ? '-tall' : '-wide');
   if (desired === key) return;
   desired = key;
   const cover = host.querySelector('picture img');
   const image = name === 'cave' ? cover : new Image();
-  if (image === visibleStill) { glance(-1); return; }
+  if (image === visibleStill) return;
   function show() {
     if (desired !== key || !previewing) return;
     const old = visibleStill;
-    glance(-1);
     if (image !== cover) host.appendChild(image);
     old.classList.remove('on');
     image.classList.add('on');
@@ -311,7 +272,12 @@ function preview() {
   }
   if (image === cover) return show();
   image.alt = ''; image.className = 'still'; image.decoding = 'async';
-  image.onload = show;
+  image.onload = async () => {
+    if (desired !== key || !previewing) return;
+    try { await image.decode(); } catch { if (!image.naturalWidth) return; }
+    show();
+  };
+  image.onerror = () => { if (desired === key) desired = ''; };
   image.src = '/showcase/stills/' + key + '.webp';
 }
 function startPreview() {
@@ -421,7 +387,20 @@ async function startWorld() {
 }
 
 // hand the main thread back for a moment without waiting for a frame (scheduler.yield where there is one)
-const fastYield = (go) => { if (globalThis.scheduler && scheduler.yield) scheduler.yield().then(go); else { const ch = new MessageChannel(); ch.port1.onmessage = go; ch.port2.postMessage(0); } };
+// Repeated scheduler.yield continuations outrank ordinary timers. Give
+// timers and the chapter preview a turn during sustained shader work.
+let lastTimerTurn=performance.now();
+const fastYield = go => {
+  if (!CAPTURE && performance.now()-lastTimerTurn>40) {
+    lastTimerTurn=performance.now();
+    setTimeout(go,0);
+  } else if (globalThis.scheduler?.yield) scheduler.yield().then(go);
+  else {
+    const ch=new MessageChannel();
+    ch.port1.onmessage=go;
+    ch.port2.postMessage(0);
+  }
+};
 
 // ---------------------------------------------------------------- one GPU program per material, not per instanced mesh
 // three r180's InstanceNode puts the matrices of any InstancedMesh with 1000 or fewer instances in a uniform array named
@@ -915,6 +894,7 @@ async function boot(onFirstFrame) {
     const pending = [];
     let i = 0, per = CAPTURE ? 3 : 1;
     while (i < items.length) {
+      if (stopped) return;
       const chunk = items.slice(i, i + per);
       for (const o of chunk) { o.visible = true; compiled.add(o); }
       const t = performance.now();
@@ -979,6 +959,7 @@ async function boot(onFirstFrame) {
       const pending = [];
       for (let i = 0; i < list.length;) {
         await slot();
+        if (stopped) return;
         // time allowed after this frame: generous when the page is idle or a group is overdue, small under a moving
         // finger. A single material can still exceed the budget.
         const tS = performance.now(), T = CAPTURE ? 50 : calm() ? (warmWant ? 13 : 9) : 4;
@@ -1026,6 +1007,25 @@ async function boot(onFirstFrame) {
     tip?.classList.remove('on'); document.body.style.cursor='';
     setPaintUI();
   }
+  // A lost drawing device cannot replace the current still. Hand back
+  // control to the ordinary page even when a driver promise never settles.
+  let stopped=false;
+  function stopRendering(error) {
+    if (stopped) return;
+    stopped=true;
+    stats.renderError=String(error);
+    if (CAPTURE) { window.__showcaseErr=String(error); return; }
+    endPainting();
+    if (paintBtn) paintBtn.hidden=true;
+    desired='';
+    onFirstFrame?.();
+    stayOnPreview(error);
+  }
+  const markLost=renderer.onDeviceLost.bind(renderer);
+  renderer.onDeviceLost=info=>{
+    markLost(info);
+    stopRendering(new Error(info.api+' unavailable: '+info.message));
+  };
   function gardenControls(p) {
     if (activeHit && Math.abs(depth-p)>.0001) {
       activeHit=null; tip?.classList.remove('on'); document.body.style.cursor='';
@@ -1241,6 +1241,7 @@ async function boot(onFirstFrame) {
     firstFrame=true;
     window.__showcaseFirstFrameT = performance.now();
     requestAnimationFrame(() => {
+      if (stopped) return;
       intro?.end();
       onFirstFrame?.();
       if (!previewing) document.documentElement.classList.add('live');
@@ -1251,6 +1252,7 @@ async function boot(onFirstFrame) {
   function setDpr(v) { if (v === dpr) return; dpr = v; renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr); stats.dpr = dpr; }
   function tick(now) {
     queued = false;
+    if (stopped) return;
     const raw = resting ? 1000 / 60 : now - lastT;
     const dt = Math.min(0.1, Math.max(0.001, raw / 1000));
     lastT = now; resting = false;
@@ -1324,14 +1326,18 @@ async function boot(onFirstFrame) {
         softwareBusy=false;
         if (!document.hidden) request();
       }).catch(e=>{
-        stats.fenceError=String(e);
-        stayOnPreview(e);
+        // clientWaitSync may reject without a value before the browser
+        // delivers webglcontextlost. Retain a meaningful diagnostic.
+        const api=stats.backend==='WebGL2'?'WebGL':stats.backend;
+        const error=e || new Error(api+' unavailable: frame fence interrupted');
+        stats.fenceError=String(error);
+        stopRendering(error);
       });
       return;
     }
     if (!CAPTURE && !document.hidden) request();
   }
-  function request() { if (!queued && !CAPTURE) { queued = true; requestAnimationFrame(tick); } }
+  function request() { if (!stopped && !queued && !CAPTURE) { queued = true; requestAnimationFrame(tick); } }
   function openingVisible() {
     return !CAPTURE && document.documentElement.matches('.room-active,.walk-focus');
   }
@@ -1490,10 +1496,12 @@ async function boot(onFirstFrame) {
       await warmUp();
       warmG.opening=true;
     }
+    if (stopped) return;
     reveal(warmG.opening ? 'cave' : 'deep-link');
     // Issue two actual opening draws before assigning any time to the
     // pavilion. A jump to a later chapter can skip the opening entirely.
     await slot(); await slot();
+    if (stopped) return;
     stats.backgroundAt = Math.round(performance.now());
     try {
       await loadHouseOnce();

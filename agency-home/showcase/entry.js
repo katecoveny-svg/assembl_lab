@@ -168,4 +168,4 @@ function start(){
  return {progress,capabilities}
 }
 export const walk=start()
-walk?.progress(returning||location.hash&&location.hash!=='#cave'?1:0,returning?0:1)
+walk?.progress(returning||location.hash&&location.hash!=='#cave'&&location.hash!=='#what'?1:0,returning?0:1)

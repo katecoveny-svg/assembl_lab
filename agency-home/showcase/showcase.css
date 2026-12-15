@@ -93,13 +93,13 @@ html:not([data-journey]) .rail { display: none; }
    own renderer reports a frame. Edge shading is independent of text. */
 .stage, .panels { position: fixed; inset: 0; }
 .stage { z-index: 0; background: #101416; }
-#world, #first-light, .stills, .still, .chapter-glance, #architecture-opening,
+#world, #first-light, .stills, .still, #architecture-opening,
 #architecture-opening img, #room-frame, .vignette, .scrim {
   position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none;
 }
 #world { opacity: 0; pointer-events: auto; }
 #first-light { mix-blend-mode: screen; }
-.still, .chapter-glance, #architecture-opening img { object-fit: cover; }
+.still, #architecture-opening img { object-fit: cover; }
 .still, .live .stills { opacity: 0; }
 .still.on, .live #world { opacity: 1; }
 #architecture-opening { background: #514637; }

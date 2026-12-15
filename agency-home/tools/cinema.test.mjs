@@ -23,7 +23,7 @@ const journey=async()=>{
    const frame=document.createElement('iframe')
    frame.width=width;frame.height=height;frame.style.border=0
    const loaded=new Promise(resolve=>frame.onload=resolve)
-   frame.src='/'
+   frame.src=width===390?'/#what':'/'
    document.body.append(frame)
    await loaded
    const win=frame.contentWindow,d=frame.contentDocument,q=s=>d.querySelector(s)
@@ -34,7 +34,8 @@ const journey=async()=>{
    const shape=width/height
    const variant=shape<=29/50?'-portrait':shape<=29/30?'-tablet':''
    test(cover.currentSrc.endsWith('/showcase/architecture'+variant+'.webp'),'opening image')
-   test(!q('#architecture-opening video'),'passive playback on the root')
+   test(cover.complete&&cover.naturalWidth>=740,'missing full opening image')
+   test(!q('video,.chapter-glance'),'film or enlarged thumbnail on the root')
    test(q('#scene').options.length>=9,'scene selector')
    test(q('#walk-panel').hidden,'no-GL control shown')
    test(!q('#room-frame').hasAttribute('src'),'unsupported renderer started')
@@ -184,7 +185,13 @@ const sample=async()=>{
   put('PASSED '+records.join(', '))
  }catch(error){put('FAILED '+error.message+' '+error.stack.slice(0,180))}
 }
+// Chrome's virtual clock can expire while the image decoder still runs.
+// Hold this local test page's load event until all real frame checks finish.
+let releasePage
+const checked=new Promise(done=>{releasePage=done})
 const server=createServer(async(req,res)=>{
+ if(req.url==='/wait-for-checks'){await checked;res.writeHead(204);return res.end()}
+ if(req.url==='/checks-done'){releasePage();res.writeHead(204);return res.end()}
  try{
   const path=new URL(req.url,'http://127.0.0.1').pathname
   if(path==='/cinema-fixture'){
@@ -196,7 +203,7 @@ const server=createServer(async(req,res)=>{
   }
   if(path==='/journey-test'){
    res.setHeader('Content-Type','text/html; charset=utf-8')
-   return res.end('<!doctype html><output>waiting</output><script>('+journey.toString()+')()</script>')
+   return res.end('<!doctype html><output>waiting</output><img hidden src="/wait-for-checks"><script>('+journey.toString()+')().finally(()=>fetch("/checks-done"))</script>')
   }
   if(path==='/test'){
    res.setHeader('Content-Type','text/html; charset=utf-8')
@@ -212,7 +219,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r))
 const profile=await mkdtemp(resolve(tmpdir(),'assembl-chrome-'))
 try{
- const {stdout:home}=await promisify(execFile)(browser,['--headless','--disable-gpu','--disable-webgl','--force-prefers-reduced-motion','--disable-background-networking','--no-first-run','--user-data-dir='+profile,'--virtual-time-budget=25000','--dump-dom','http://127.0.0.1:'+server.address().port+'/journey-test'],{timeout:60000,maxBuffer:1e7})
+ const {stdout:home}=await promisify(execFile)(browser,['--headless','--disable-gpu','--disable-webgl','--force-prefers-reduced-motion','--disable-background-networking','--no-first-run','--user-data-dir='+profile,'--dump-dom','http://127.0.0.1:'+server.address().port+'/journey-test'],{timeout:60000,maxBuffer:1e7})
  const result=home.match(/<output>([^<]+)/)?.[1]||'Missing homepage test'
  console.log('Interactive journey',result)
  assert.match(result,/^PASSED /)
