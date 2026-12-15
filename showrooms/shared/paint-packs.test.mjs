@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {shop,product,variants,references,current,supply,requiredMl,difference,priceLifetime,packSheet} from './paint-packs.mjs'
+import {shop,product,variants,references,current,supply,requiredMl,difference,priceLifetime,packSheet,readAmount,entered,usable,dataSheet,coverage} from './paint-packs.mjs'
 import {readPaint,paintList,onRequest} from '../../functions/api/paint-prices.js'
 import {fresh,entry,pack,unpack,selections,setRate} from './specification.mjs'
 
@@ -106,4 +106,53 @@ test('Standalone pack CSV omits underlying prices, decision state, private input
   assert.equal(entry(unpack(redacted),0,0).subtotal,null)
   assert.equal(entry(unpack(v1),0,0).cents,1234567)
   assert.throws(()=>packSheet(book,list(),2340,2,10,when+priceLifetime))
+})
+
+test('Temporary pack inputs remain distinct from checked listings and expire',()=>{
+  for(const [s,c] of [['',null],['   ',null],['0.01',1],['19.5',1950],[' 45.19 ',4519],['1000',100000]]){
+    assert.equal(readAmount(s),c)
+  }
+  for(const s of ['0','09','1.234','1e2','-1','1,70','1000.01','+3','NaN','=10+2','$19','8.'])assert.throws(()=>readAmount(s))
+  const mine=entered(new Map([[variants[0].sku,'123.45']]),when)
+  assert.ok(usable(mine,when))
+  assert.equal(current(mine,when),false)
+  assert.equal(usable({...mine,state:'error'},when),false)
+  assert.equal(current({...mine,state:'unavailable'},when),false)
+  assert.equal(usable(mine,when+priceLifetime),false)
+  assert.equal(supply(mine,'Chalk',2340,2,10,when+priceLifetime).cents,null)
+  assert.throws(()=>packSheet(mine,list(),2340,2,10,when+priceLifetime))
+})
+test('Only entered packs count. No partial delta, fallback to schedule or inferred listing',()=>{
+  const values=new Map([[variants[0].sku,'123.45']])
+  const one=entered(values,when)
+  assert.equal(cost(0,2,10,one).cents,12345)
+  assert.equal(cost(1,2,10,one).cents,null)
+  assert.equal(difference(cost(0,2,10,one),cost(1,2,10,one)),null)
+  assert.equal(cost(0,2,10,{...one,state:'checked'}).cents,null)
+  values.set(variants[4].sku,'152.30')
+  const two=entered(values,when)
+  assert.equal(difference(cost(0,2,10,two),cost(1,2,10,two)),2885)
+  values.set(variants[1].sku,'52.10')
+  const three=entered(values,when)
+  assert.equal(cost(0,2,10,three).cents,10420)
+  assert.equal(cost(0,2,10,two).cents,12345)
+})
+test('Coverage assumptions, explicit entered supply basis and unpriced cells survive export',()=>{
+  const mine=entered(new Map([[variants[0].sku,'123.45']]),when)
+  assert.equal(requiredMl(2340,2,10),3432)
+  assert.equal(requiredMl(2340,2,10,11),4680)
+  assert.throws(()=>requiredMl(2340,2,10,0))
+  const plan=fresh(),before=pack(plan)
+  const state=[0,1].map(side=>entry(plan,0,side))
+  const typical=packSheet(mine,state,2340,2,10,when)
+  const theoretical=packSheet(mine,state,2340,2,10,when,11)
+  assert.ok(typical.includes(coverage))
+  assert.ok(theoretical.includes(dataSheet))
+  assert.match(theoretical,/Entered UTC/)
+  assert.match(theoretical,/Manually entered/)
+  assert.match(theoretical,/D311 theoretical/)
+  assert.match(theoretical,/"4680"/)
+  assert.match(theoretical,/"246.90"/)
+  assert.doesNotMatch(theoretical,/#spec=|1123\.20|Retail reference/)
+  assert.equal(pack(plan),before)
 })

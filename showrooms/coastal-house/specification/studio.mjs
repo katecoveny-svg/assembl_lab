@@ -2,7 +2,7 @@ import {clamp,playhead} from '../../shared/decision.mjs'
 import {basePath,coastal} from '../../shared/coastal.mjs'
 import {selections,entry,ledger,money,fresh,pack,unpack,selected,choose,isAllowed,isPinned,pin,roomFor,
   schemeNames,stageNames,lightNames,studioPath} from '../../shared/specification.mjs'
-import {mountPanels,swatch,icon} from './panels.mjs?v=travel1'
+import {mountPanels,swatch,icon} from './panels.mjs?v=nz2'
 import {movement} from './move.mjs'
 import {code,suffix,readEye} from './navigation.mjs'
 const still=matchMedia('(prefers-reduced-motion: reduce)')
@@ -182,7 +182,7 @@ function apply(j,message=true){
     const diff=after.subtotal==null||previous.subtotal==null||after.scope!==previous.scope?null:after.subtotal-previous.subtotal
     const suffix=fallback?' · schedule updated':diff==null?' · check scope and rate':diff===0?'':' · NZD '+money(diff,true)+' incl GST'
     const amounts=i===0&&panels.badges()
-    const hint=amounts?' · Packs '+amounts[j]+' · Supply only, NZD incl GST':suffix
+    const hint=amounts?(panels.isCustomPaint()?' · Your packs ':' · Retail packs ')+amounts[j]+' · Supply only, NZD incl GST':suffix
     toast((state.side?'B':'A')+' · '+after.finish+hint,amounts?3300:2350)
   }
 }
@@ -193,12 +193,12 @@ function samples(){
   $('pin').setAttribute('aria-label',isPinned(state,i)?'Remove '+r.name+' from shortlist':'Shortlist '+r.name)
   main.dataset.brush=String(brush)
   const amounts=i===0&&panels.badges()
-  $('inspect').querySelector('span').textContent=amounts?'Packs · NZD':'Inspect & price'
+  $('inspect').querySelector('span').textContent=amounts?(panels.isCustomPaint()?'Your prices':'Packs · NZD'):'Inspect & price'
   const items=r.options.map((o,k)=>{
     const p=entry(state,i,state.side,k)
     const suffix=p.cents==null?'':r.unit==='m²'?'/m²':''
     const label=amounts?amounts[k]:money(p.cents)+suffix
-    const basis=amounts?' · Pack supply only, NZD incl GST':''
+    const basis=amounts?(panels.isCustomPaint()?' · Your pack prices':' · Retail pack prices')+' · Supply only, NZD incl GST':''
     return !isAllowed(state,i,k)?'':'<button class="sample'+(brush&&k===pending?' armed':'')+'" role="radio" aria-checked="'+(k===j)+'" data-sample="'+k+'" aria-label="'+o.name+' · '+label+basis+'">'+
       swatch(i,k)+'<span class="copy">'+o.name+'<small>'+label+'</small></span></button>'
   }).filter(Boolean)
@@ -522,7 +522,7 @@ addEventListener('hashchange',()=>{
 })
 new ResizeObserver(()=>{main.style.setProperty('--tray-height',$('tray').offsetHeight+'px')}).observe($('tray'))
 new ResizeObserver(()=>pair()).observe(frame)
-const panels=mountPanels({get:()=>state,change:(s,record=true)=>{stopBrush();replace(s,record)},getRole:()=>role,setRole:r=>{role=r;refresh()},
+const panels=mountPanels({get:()=>state,change:(s,record=true)=>{stopBrush();replace(s,record)},getRole:()=>role,setRole:r=>{role=r;panels.forget();refresh()},
   getEngine:()=>ready?engine:null,decode,url,enquiry,furniture,choosePart,toast,pause,savedKey,samples})
 for(const [id,fn] of Object.entries({role:'role',project:'project',save:'save',cost:'budget',schedule:'budget',inspect:'details'})){
   $(id).onclick=()=>{walk?.stop();cancelPaint();pause();panels[fn]()}
