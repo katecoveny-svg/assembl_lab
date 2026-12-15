@@ -142,8 +142,8 @@ export function cabin(s,kit){
         cylinder(dx*k,3.249,sign*.7,.053,.005,strip)
       }
     }
-    pool(-2.66*k,3.035,0,5.2,3.52)
-    pool(.91*k,3.062,0,3.78,3.52)
+    pool(-2.66*k,2.88,0,3.35,3.84)
+    pool(.91*k,2.91,0,2.65,3.84)
   }
   const wheel=new T.Group()
   const sweep={value:0}

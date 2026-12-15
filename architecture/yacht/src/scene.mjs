@@ -79,8 +79,11 @@ function sea(camera,root,wind,light,L,B,sunward){
     float scatter=clamp(.5+waves.y*2.2+.22*drift,0.,1.);
     ocean+=vec3(.022,.14,.16)*adjacent*scatter*(.5+.5*returned)*min(wind,1.4)*(.32+.68*light);
     ocean+=vec3(.0,.105,.13)*adjacent*(1.-light)*scatter;
-    float caustic=sin(6.8*bands.x+drift*2.3-1.8*clock+4.9*waves.x)+cos(9.1*bands.y+clock+waves.y*7.8);
-    ocean+=vec3(.015,.26,.31)*(1.-light)*adjacent*exp(-abs(caustic)*4.8);
+    // Break up the regular intersecting bands near the waterline.
+    float caustic=sin(5.6*bands.x+drift*2.3-1.8*clock+9.8*waves.x)
+      +.71*cos(7.3*bands.y+clock+waves.y*10.8+returned)
+      +.46*sin(4.3*bands.y-3.8*bands.x+drift*3.+clock*.51);
+    ocean+=vec3(.017,.21,.26)*(1.-light)*adjacent*scatter*exp(-abs(caustic)*3.6);
     // A sheltered patch at the waterline catches narrow bands of foam.
     float scum=1.-smoothstep(.008,.128,abs(sideDistance-.032-.031*curl));
     float air=smoothstep(.074,.18,waves.x-waves.y)*smoothstep(.4,1.5,wind);

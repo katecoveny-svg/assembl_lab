@@ -6,10 +6,10 @@ import {sizes,changeSize,custom,sizeField} from './sizing.mjs'
 import {startLayout} from './layout.mjs'
 import {planner} from './planner.mjs'
 import {schemes,tops,moods,presentation} from './palettes.mjs'
-import {cabin} from './cabin.mjs?v=5'
+import {cabin} from './cabin.mjs?v=qa2'
 import {equipment,craft} from './equipment.mjs'
 import {run} from '../../../shared/design/studio.mjs?v=qa1'
-import {createYacht,views} from './scene.mjs?v=qa1'
+import {createYacht,views} from './scene.mjs?v=qa2'
 import {initial,measures,locations} from './model.mjs'
 
 const locationPicker=document.getElementById('location')
