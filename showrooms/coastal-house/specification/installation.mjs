@@ -1,3 +1,4 @@
+import {roomPicker} from './room-pick.mjs'
 import {rad,wrap,tilt,nearest} from './navigation.mjs'
 // An optional fit-out of the same Coastal House scene. The gallery wall,
 // floor, fronts, slab, mixer and pendants are separate material targets.
@@ -106,7 +107,7 @@ export function installation(){
    const ratio=id===3?rock(last[id]??0).stonePitch/rock(j).stonePitch:palette(last[id]??0).pitch/palette(j).pitch
    return {source,colour,roughness,ratio}
  }
- let view
+ let view,closest
  const publicAPI={
   points:stations,
   position(camera,s,aspect){
@@ -231,14 +232,9 @@ export function installation(){
    return changed[4]||changed[5]
   },
   pick(ray){
-    contact=null
-    for(const hit of ray.intersectObjects(pickable,false)){
-     const {object}=hit
-     let shown=true
-     for(let n=object;n;n=n.parent)if(!n.visible)shown=false
-     if(shown){contact=hit;return object.userData.target}
-    }
-    return -1
+    closest??=roomPicker(pickable)
+    contact=closest(ray)
+    return contact?.object.userData.target??-1
   }
  }
  return publicAPI

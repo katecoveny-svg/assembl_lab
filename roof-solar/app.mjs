@@ -81,34 +81,77 @@ $("#play").addEventListener("click", () => {
 
 // ---- loading a place --------------------------------------------------------------------------------------------------------------------
 const badge = (t, load) => { $("#badge").innerHTML = (load ? '<i class="ld" aria-hidden="true"></i>' : "") + esc(t); };
-const setLive = (on) => document.documentElement.classList.toggle("live", on);
+const setLive = (on) => {
+  document.documentElement.classList.toggle("live", on);
+  $("#credit").textContent = on ? "Simulation · Drawn live in your browser. Not a photograph."
+    : S.study ? "Example still · Timber pavilion study" : "Example still · Timber pavilions · Separate from the selected roof";
+};
+function disposeRoof() {
+  if (!S.sc) return;
+  S.sc.canvas.removeEventListener("pointerdown", pd);
+  S.sc.canvas.removeEventListener("pointerup", pu);
+  S.sc.dispose();
+  S.sc = null;
+}
+function resetView(isStudy) {
+  S.ready = false; S.study = isStudy; S.site = S.plan = S.twin = null;
+  delete document.documentElement.dataset.ready;
+  setLive(false); setPlay(false); cancelAnimationFrame(S.raf);
+  study.clear(); clearProperty();
+  $("#legend").hidden = $("#roofs").hidden = $("#twinControls").hidden = $("#measuredControls").hidden = true;
+  $("#twinView").replaceChildren(); $("#twinView").hidden = true; $("#gl").hidden = isStudy;
+  $("#sampleStudy").setAttribute("aria-pressed", String(isStudy));
+  $("#methodBody").textContent = $("#sourcesBody").textContent = "Choose a roof to see the method and sources for that site.";
+  $("#roofTable").replaceChildren(); $("#readout").textContent = "";
+  $("#monthBody").innerHTML = MONTH_EMPTY;
+  $("#addrMsg").textContent = "";
+}
 const MONTH_EMPTY = '<p class="band-p">Choose a New Zealand roof to see its months. The timber pavilion study is a design view: it has no measured place, so no yield is worked out for it.</p>';
 export async function choose(lat, lon, label) {
-  study.clear(); clearProperty(); S.study = false; S.twin = null; $("#twinView").replaceChildren(); $("#twinView").hidden = $("#twinControls").hidden = true; $("#gl").hidden = false; $("#measuredControls").hidden = true;
-  setPlay(false); cancelAnimationFrame(S.raf); $("#clay").disabled = $("#heat").disabled = false; $("#sampleStudy").setAttribute("aria-pressed","false"); document.documentElement.classList.remove("poster-on");
+  resetView(false);
+  $("#clay").disabled = $("#heat").disabled = false;
   S.abort?.abort(); const ctl = (S.abort = new AbortController()), run = ++S.run; badge("Reading LINZ's LiDAR", true);
-  $("#kind").textContent = "Likely generation"; $("#result").innerHTML = `<p class="place">${esc(label || "Your point")}</p><p class="rs-msg">Reading the roof and the sun for this place: about 2 MB from LINZ, in your browser.</p>`; $("#roofs").hidden = true; $("#monthBody").innerHTML = MONTH_EMPTY;
+  $("#kind").textContent = "Likely generation"; $("#result").innerHTML = `<p class="place">${esc(label || "Your point")}</p><p class="rs-msg">Reading the roof and the sun for this place: about 2 MB from LINZ, in your browser.</p>`;
   const propertyRead=getProperty(lat,lon,ctl.signal);
   try {
     const site = await loadSite(lat, lon, { signal: ctl.signal, onStage: (t) => run === S.run && badge(t, true) }); if (run !== S.run) return;
     if (!site.chosen) throw new Error("LINZ has no building outline within 40 m of that point. Pick a point on or beside a building.");
     S.site = site; site.label = label || null; await work(site, site.chosen, run);
     propertyRead.then((property)=>{
-      if(S.site!==site||S.study||ctl.signal.aborted)return;
+      if(S.site!==site||!S.ready||S.study||ctl.signal.aborted)return;
       site.property=property;showProperty(property);S.sc?.buildProperty(property);S.sc?.setPropertyVisible($("#propertyLayer").checked);
     });
-  } catch (e) { if (run !== S.run || e?.name === "AbortError") return; $("#measuredControls").hidden = true; badge("Could not read this place"); $("#result").innerHTML = `<p class="place">${esc(label || "Your point")}</p><p class="rs-msg" role="alert">${esc(e.message || e)}</p><p class="rs-msg">Nothing is estimated in its place.</p>`; }
+  } catch (e) {
+    if (run !== S.run || ctl.signal.aborted) return;
+    disposeRoof(); S.site = S.plan = null;
+    badge("Could not read this place");
+    const reason = e instanceof TypeError ? "The site data could not be reached. Try again or choose a different roof." : e.message;
+    $("#result").innerHTML = `<p class="place">${esc(label || "Your point")}</p><p class="rs-msg" role="alert">${esc(reason)}</p><p class="rs-msg">No estimate for this place.</p>`;
+    daylightPlan();
+  }
 }
 async function work(site, building, run) {
   badge("Reading the roof planes", true); await new Promise((r) => setTimeout(r, 30));
-  site.chosen = building; const plan = await analyse({ dsm: site.dsm, point: site.point, climate: site.climate, rings: building.rings }, { onProgress: (t) => run === S.run && badge(t, true) }); if (run !== S.run) return;
-  S.plan = plan;
-  if (!S.sc) { S.sc = new RoofScene($("#gl"), { tier: matchMedia("(max-width:700px)").matches ? "low" : "high", frame: frameShift }); S.sc.canvas.addEventListener("pointerdown", pd); S.sc.canvas.addEventListener("pointerup", pu); }
-  S.sc.setSite(site, plan); S.sc.setPropertyVisible($("#propertyLayer").checked); S.sc.setHeat($("#heat").checked); S.sc.setPaths($("#paths").checked); S.sc.setClay($("#clay").checked); $("#legend").hidden = !$("#heat").checked || !plan.panels.length;
-  study.load(site,plan,S.sc);
-  await S.sc.renderer.compileAsync?.(S.sc.scene,S.sc.camera);
-  if(run!==S.run)return;
-  badge(site.label || "Chosen roof"); sunChanged(); render(site, plan); $("#measuredControls").hidden = false; $("#roofs").hidden = false; setLive(true); S.ready = true; document.documentElement.dataset.ready = "1";
+  const plan = await analyse({ dsm: site.dsm, point: site.point, climate: site.climate, rings: building.rings }, { onProgress: (t) => run === S.run && badge(t, true) }); if (run !== S.run) return;
+  site.chosen = building; S.plan = plan;
+  // The monthly analysis is independent of the graphics context.
+  render(site, plan); $("#roofs").hidden = false;
+  try {
+    if (!S.sc) { S.sc = new RoofScene($("#gl"), { tier: matchMedia("(max-width:700px)").matches ? "low" : "high", frame: frameShift }); S.sc.canvas.addEventListener("pointerdown", pd); S.sc.canvas.addEventListener("pointerup", pu); }
+    S.sc.setSite(site, plan); S.sc.setPropertyVisible($("#propertyLayer").checked); S.sc.setHeat($("#heat").checked); S.sc.setPaths($("#paths").checked); S.sc.setClay($("#clay").checked); $("#legend").hidden = !$("#heat").checked || !plan.panels.length;
+    study.load(site,plan,S.sc);
+    await S.sc.renderer.compileAsync?.(S.sc.scene,S.sc.camera);
+    if(run!==S.run)return;
+    badge(site.label || "Chosen roof"); sunChanged(); $("#measuredControls").hidden = false; setLive(true); S.ready = true; document.documentElement.dataset.ready = "1";
+  } catch (err) {
+    if (run !== S.run) return;
+    console.warn("Roof view unavailable", err);
+    S.ready = false; delete document.documentElement.dataset.ready;
+    setLive(false); study.clear(); disposeRoof(); $("#measuredControls").hidden = $("#legend").hidden = true;
+    badge("3D unavailable · See the monthly results below");
+    $("#roofTable .change-roof")?.remove();
+    daylightPlan();
+  }
 }
 /** The timber pavilion design study: opened by its button, ?study=pavilion, ?studyHour or the homepage plate. The bare route opens the measured landmark so the estimate shows first. */
 // PostMessage bridge for embedded solar plate view.
@@ -138,21 +181,19 @@ function daylightPlan(hour){
  $("#result").append(link)
 }
 async function showSampleStudy(initialHour=null){
- study.clear(); clearProperty(); S.abort?.abort(); const run=++S.run;
- S.study=true; S.site=null; S.plan=null; S.ready=false; S.twin=null;
- if(S.sc){ S.sc.canvas.removeEventListener("pointerdown",pd); S.sc.canvas.removeEventListener("pointerup",pu); S.sc.dispose(); S.sc=null; }
- delete document.documentElement.dataset.ready;
+ S.abort?.abort(); const run=++S.run;
+ resetView(true);
+ disposeRoof();
  $("#clay").checked=$("#heat").checked=false; $("#clay").disabled=$("#heat").disabled=true;
- $("#sampleStudy").setAttribute("aria-pressed","true"); $("#legend").hidden=$("#roofs").hidden=true; setLive(false); setPlay(false); cancelAnimationFrame(S.raf);
- badge("assembling",true); $("#kind").textContent="Design study"; $("#monthBody").innerHTML=MONTH_EMPTY;
+ badge("assembling",true); $("#kind").textContent="Design study";
  $("#result").innerHTML='<p class="place">Two timber pavilions</p><p class="rs-msg">Explore the proposed buildings when the 3D view opens, or try an illustrated sun study.</p>';
  daylightPlan(initialHour);
  try{
-  $("#gl").hidden=$("#measuredControls").hidden=true;
-  $("#twinControls").hidden=true;
-  $("#readout").textContent="";
   const m=await import('./twin16a.mjs?v=module2');
-  S.twin=await m.mountTwin16a($("#twinView"),()=>run===S.run,frameShift);if(run!==S.run)return;
+  if(run!==S.run)return;
+  const twin=await m.mountTwin16a($("#twinView"),()=>run===S.run,frameShift);
+  if(run!==S.run)return;
+  S.twin=twin;
   const panels=Object.values(S.twin.units).reduce((a,b)=>a+b,0);
   $("#twinControls").hidden=false; $("#showSolar").checked=true;
   if(initialHour!==null){
@@ -173,6 +214,7 @@ async function showSampleStudy(initialHour=null){
   }
  }catch(e){
   if(run!==S.run)return;
+  S.twin = null; $("#twinControls").hidden = true;
   $("#twinView").replaceChildren();
   $("#twinView").hidden=true;
   badge("Pavilion preview · still image");
@@ -234,7 +276,7 @@ function render(site, plan) {
   const panelTotal = (count * 359).toLocaleString('en-NZ',{style:'currency',currency:'NZD'});
   $("#roofTable").innerHTML = `<p class="planes-intro"><b>Panel supply · NZD</b><br>
     ${count} × NZ$359 = ${panelTotal} · <a href="https://www.batteryworx.co.nz/products/trina-430w-vertex-s-module" target="_blank" rel="noopener noreferrer">BatteryWorx Trina Vertex S+ 430 W ↗</a><br>
-    Retail reference · 13 Dec 2026 · confirm GST and stock. Excludes installation, freight, inverter, rails and electrical work.</p><p class="planes-intro">${plan.planes.length} flat patches found in LINZ's cells inside ${site.chosen.name ? esc(site.chosen.name) + "'s" : "the"} outline (${site.chosen.areaM2} m² on the ground, ${site.how}). ${nf((plan.cellsInPlanes / Math.max(1, plan.insideCells)) * 100, 0)} % of the outline's cells belong to a plane; ridges, edges, chimneys and trees over the roof do not, and panels keep clear of them. Tap another building in the 3D view to work on it instead. A person confirms every plane before it is trusted.</p>
+    Retail reference · 13 Dec 2026 · confirm GST and stock. Excludes installation, freight, inverter, rails and electrical work.</p><p class="planes-intro">${plan.planes.length} flat patches found in LINZ's cells inside ${site.chosen.name ? esc(site.chosen.name) + "'s" : "the"} outline (${site.chosen.areaM2} m² on the ground, ${site.how}). ${nf((plan.cellsInPlanes / Math.max(1, plan.insideCells)) * 100, 0)} % of the outline's cells belong to a plane; ridges, edges, chimneys and trees over the roof do not, and panels keep clear of them. <span class="change-roof">Tap another building in the 3D view to work on it instead.</span> A person confirms every plane before it is trusted.</p>
     <div class="tablecard planes"><div class="rs-scroll"><table class="rs-tbl"><thead><tr><th>#</th><th>Faces</th><th>Pitch</th><th>Roof area</th><th>Sunlight</th><th>Panels</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
   method(site, plan); sources(site);
 }
@@ -272,9 +314,9 @@ function sources(site) {
   const open = (o) => { list.hidden = !o; input.setAttribute("aria-expanded", String(o)); if (!o) { at = -1; input.removeAttribute("aria-activedescendant"); } };
   const act = (i) => { at = i; list.querySelectorAll("li").forEach((li, j) => li.setAttribute("aria-selected", String(j === i))); if (i >= 0) input.setAttribute("aria-activedescendant", "ao" + i); };
   const pick = (i) => { const m = matches[i]; if (!m) return; open(false); input.value = m.address; msg.textContent = "Reading that place."; $("#mapBtn").focus?.(); choose(m.lat, m.lon, "Your address"); };
-  input.addEventListener("input", () => { clearTimeout(timer); const w = input.value.trim(); if (w.length < 4) { open(false); msg.textContent = ""; return; } timer = setTimeout(async () => { ctl?.abort(); ctl = new AbortController(); const my = ++n; msg.textContent = "Searching LINZ addresses."; try { const r = await askAddress(w, ctl.signal); if (my !== n) return; matches = r.matches;
-    list.innerHTML = matches.map((m, i) => { const c = m.address.indexOf(","); return `<li id="ao${i}" role="option" aria-selected="false" data-i="${i}">${esc(c < 0 ? m.address : m.address.slice(0, c))}<small>${esc(c < 0 ? "" : m.address.slice(c + 1).trim())}</small></li>`; }).join(""); open(matches.length > 0); msg.textContent = matches.length ? `${matches.length} match${matches.length > 1 ? "es" : ""}${r.more ? ", more not shown" : ""}. ${ADDRESS_CREDIT}` : "No current address matches. Check the number and street, or pick on the map."; } catch (e) { if (e?.name !== "AbortError") msg.textContent = e.message; } }, 300); });
-  input.addEventListener("keydown", (e) => { if (e.key === "ArrowDown") { e.preventDefault(); if (!list.hidden) act(Math.min(matches.length - 1, at + 1)); } else if (e.key === "ArrowUp") { e.preventDefault(); act(Math.max(0, at - 1)); } else if (e.key === "Enter" && at >= 0) { e.preventDefault(); pick(at); } else if (e.key === "Escape") open(false); });
+  input.addEventListener("input", () => { clearTimeout(timer); ctl?.abort(); const my = ++n; open(false); matches = []; const w = input.value.trim(); if (w.length < 4) { open(false); msg.textContent = ""; return; } timer = setTimeout(async () => { ctl = new AbortController(); msg.textContent = "Searching LINZ addresses."; try { const r = await askAddress(w, ctl.signal); if (my !== n) return; matches = r.matches;
+    list.innerHTML = matches.map((m, i) => { const c = m.address.indexOf(","); return `<li id="ao${i}" role="option" aria-selected="false" data-i="${i}">${esc(c < 0 ? m.address : m.address.slice(0, c))}<small>${esc(c < 0 ? "" : m.address.slice(c + 1).trim())}</small></li>`; }).join(""); open(matches.length > 0); msg.textContent = matches.length ? `${matches.length} match${matches.length > 1 ? "es" : ""}${r.more ? ", more not shown" : ""}. ${ADDRESS_CREDIT}` : "No current address matches. Check the number and street, or pick on the map."; } catch (e) { if (my === n && e?.name !== "AbortError") msg.textContent = e.message; } }, 300); });
+  input.addEventListener("keydown", (e) => { if (e.key === "ArrowDown") { e.preventDefault(); if (!list.hidden) act(Math.min(matches.length - 1, at + 1)); } else if (e.key === "ArrowUp") { e.preventDefault(); if (!list.hidden) act(Math.max(0, at - 1)); } else if (e.key === "Enter" && at >= 0) { e.preventDefault(); pick(at); } else if (e.key === "Escape") open(false); });
   list.addEventListener("mousedown", (e) => { const li = e.target.closest("li"); if (li) { e.preventDefault(); pick(+li.dataset.i); } });
   input.addEventListener("blur", () => setTimeout(() => open(false), 150));
 }
@@ -302,32 +344,50 @@ addEventListener('message',event=>{
 });
 
 // ---- 1-click assembl. Studio Still PNG export ---------------------------------------------------------------------------------------------
-function exportSolarStill() {
-  const cv = document.querySelector('#twinView canvas') && !$('#twinView').hidden
-    ? document.querySelector('#twinView canvas')
-    : $('#gl');
+function exportSolarStill(event) {
+  if (!S.ready) return;
+  const app = S.study ? S.twin?.app : null;
+  // The pavilions live in their own same-origin frame, not on #gl. Draw
+  // immediately before capture because WebGL may clear the back buffer.
+  const cv = S.study ? app?.canvas : S.sc?.canvas;
+  const button = event.currentTarget;
   if (!cv) return;
-  requestAnimationFrame(() => {
-    try {
-      const out = document.createElement('canvas');
-      out.width = cv.width;
-      out.height = cv.height;
-      const ctx = out.getContext('2d');
-      ctx.drawImage(cv, 0, 0);
-      const barH = Math.max(40, Math.round(out.height * 0.048));
-      ctx.fillStyle = 'rgba(36, 11, 33, 0.9)';
-      ctx.fillRect(0, out.height - barH, out.width, barH);
-      ctx.fillStyle = '#F5F1F2';
-      ctx.font = `600 ${Math.round(barH * 0.4)}px "Instrument Sans", system-ui, sans-serif`;
-      const place = S.study ? 'Timber pavilion study (design view)' : (S.site?.label || 'Chosen roof');
-      const kwh = !S.study && $('#kwh')?.textContent ? ` · ${$('#kwh').textContent} a year (estimate)` : '';
-      ctx.fillText(`assembl lab · Roof solar · ${place}${kwh} · ${new Date().toISOString().slice(0, 10)}`, 18, out.height - Math.round(barH * 0.34));
-      const a = document.createElement('a');
-      a.download = `assembl-roof-solar-${new Date().toISOString().slice(0, 10)}.png`;
-      a.href = out.toDataURL('image/png');
-      a.click();
-    } catch (e) { console.warn('Solar still export:', e); }
-  });
+  try {
+    if (app?.pipeline) app.pipeline.render();
+    else if (app) app.renderer.render(app.scene, app.camera);
+    else S.sc.draw();
+    const out = document.createElement('canvas');
+    out.width = cv.width;
+    out.height = cv.height;
+    const ctx = out.getContext('2d');
+    ctx.drawImage(cv, 0, 0);
+    const place = S.study ? 'Timber pavilion study (design view)' : (S.site?.label || 'Chosen roof');
+    const kwh = !S.study && $('#kwh')?.textContent ? ' · ' + $('#kwh').textContent + ' a year (estimate)' : '';
+    const stamp = new Date().toISOString().slice(0, 10);
+    const title = 'assembl lab · Roof solar · ' + place + kwh + ' · ' + stamp;
+    const size = Math.max(11, Math.round(out.width / 80));
+    ctx.font = '600 ' + size + 'px "Instrument Sans", system-ui, sans-serif';
+    const lines = [''];
+    for (const word of title.split(' ')) {
+      const last = lines.length - 1;
+      const candidate = (lines[last] + ' ' + word).trim();
+      if (ctx.measureText(candidate).width > out.width - size * 2) lines.push(word);
+      else lines[last] = candidate;
+    }
+    const lineHeight = Math.ceil(size * 1.4), top = out.height - lineHeight * lines.length - size;
+    ctx.fillStyle = 'rgba(36, 11, 33, 0.9)';
+    ctx.fillRect(0, top, out.width, out.height - top);
+    ctx.fillStyle = '#F5F1F2';
+    lines.forEach((line, i) => ctx.fillText(line, size, top + lineHeight * (i + 1)));
+    const a = document.createElement('a');
+    a.download = 'assembl-roof-solar-' + stamp + '.png';
+    a.href = out.toDataURL('image/png');
+    a.click();
+    button.textContent = 'Save a still (PNG)';
+  } catch (error) {
+    console.warn('Solar still export:', error);
+    button.textContent = 'Could not save · Try again';
+  }
 }
 $('#stillBtn')?.addEventListener('click', exportSolarStill);
 $('#stillBtnStudy')?.addEventListener('click', exportSolarStill);

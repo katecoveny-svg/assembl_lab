@@ -33,7 +33,7 @@ async function loadWind() {
     // the smoke needs the direction; a speed alone is not enough to say where the smoke goes
     if (!v || !Number.isFinite(v.windKmh) || !Number.isFinite(v.windFromDeg)) throw new Error('the feed has no wind direction');
     const at = String(v.at || '').slice(11, 16); // Auckland local time from the feed, hh:mm
-    state.wind = { fromDeg: v.windFromDeg, kmh: v.windKmh, label: at ? `live ${at}` : 'live' };
+    state.wind = { fromDeg: v.windFromDeg, kmh: v.windKmh, label: at ? `weather feed ${at}` : 'weather feed' };
   } catch (e) { state.wind = { ...TYPICAL, label: 'typical, not live' }; console.info('Live wind not available; using the typical south-westerly.', String(e.message || e)); }
 }
 const DIRNAME = { N: 'north', NE: 'north-east', E: 'east', SE: 'south-east', S: 'south', SW: 'south-west', W: 'west', NW: 'north-west' };
@@ -90,7 +90,7 @@ function setPlaying(p) {
 }
 function seek(t) { state.t = wrap(t); if (three) three.audio.seek(state.t, three.ear()); showClock(); }
 function wireUI() {
-  $('play').addEventListener('click', async () => { if (document.body.classList.contains('still')) { document.body.classList.remove('still'); await ensure3D(); setPlaying(true); return; } setPlaying(!state.playing); });
+  $('play').addEventListener('click', async () => { if (document.body.classList.contains('still')) { document.body.classList.remove('still'); await ensure3D(); if (three) setPlaying(true); return; } setPlaying(!state.playing); });
   const s = $('scrub');
   s.addEventListener('input', () => { scrubbing = true; seek(Number(s.value)); }); s.addEventListener('change', () => { scrubbing = false; });
   s.addEventListener('pointerup', () => { scrubbing = false; });
@@ -136,9 +136,9 @@ function kinSay(id, k, h, sub) {
 }
 function spotBeat() {
   const here = state.spots.find((x) => x.id === state.current);
-  if (here) return { id: 'here:' + here.id, k: 'Where you stand', h: here.name.split(' / ')[0], s: `${fmtKm(here.distance)} from the tower. The bang reaches you ${fmtDelay(here.delay)} after the flash.` };
+  if (here) return { id: 'here:' + here.id, k: 'Simulated viewpoint', h: here.name.split(' / ')[0], s: `${fmtKm(here.distance)} from the tower. The bang reaches you ${fmtDelay(here.delay)} after the flash.` };
   const best = state.spots[0]; if (!best) return null;
-  return { id: 'best:' + best.id + best.score, k: 'Best seat right now', h: best.name.split(' / ')[0], s: `${best.score} out of 100 on our rule of thumb · ${fmtKm(best.distance)} · sound +${fmtDelay(best.delay)} · ${best.smokeWord}.` };
+  return { id: 'best:' + best.id + best.score, k: 'Top score in this simulation', h: best.name.split(' / ')[0], s: `${best.score} out of 100 on our rule of thumb · ${fmtKm(best.distance)} · sound +${fmtDelay(best.delay)} · ${best.smokeWord}.` };
 }
 function makeKinetic(getBursts) {
   return (t) => {
@@ -158,6 +158,13 @@ function makeKinetic(getBursts) {
 // ---------------------------------------------------------------------------------------------- camera moves
 function goSpot(id) {
   state.current = id; for (const b of document.querySelectorAll('.spot')) b.toggleAttribute('aria-current', false), b.dataset.id === id && b.setAttribute('aria-current', 'true');
+  if (document.body.classList.contains('still')) {
+    // In reduced motion there is no camera until Play. Keep the selected
+    // row readable, and avoid leaving the previous location over the poster.
+    const beat = spotBeat();
+    if (beat) kinSay(beat.id, beat.k, beat.h, beat.s);
+    return;
+  }
   hereText(); if (matchMedia('(max-width: 760px)').matches) openList(false);
   $('wide').hidden = false;
   const s = state.spots.find((x) => x.id === id); if (three && s) three.standAt(s);
@@ -170,6 +177,7 @@ function ensure3D() { return starting || (starting = start3D().catch((e) => { co
 function fallback(msg) {
   document.body.classList.add('still', 'nogl');
   openList(true);
+  $('play').disabled = $('sound').disabled = true;
   if (msg) { $('fallback').textContent = msg; $('fallback').hidden = false; }
 }
 
@@ -393,7 +401,12 @@ async function start3D() {
     state.terrain = await loadTerrain();
     state.spots = SPOTS.map((s) => { const p = placeSpot(s, state.terrain); p.sight = sightline(p, state.terrain); return p; });
     await windReady; assessAll(); if (!EMBED) renderList();
-  } catch (e) { console.error(e); $('wind-line').textContent = 'The map data could not be loaded.'; return; }
+  } catch (e) {
+    console.error(e);
+    $('wind-line').textContent = '';
+    fallback('The map could not load. This is a still of the simulation. Reload to try the viewing spots again.');
+    return;
+  }
   if (!hasWebGL) return fallback('This browser cannot draw the 3D picture (no WebGL 2). The picture is a still from the simulation; the list is worked out the same way.');
   if (reduced) { // reduced motion: the still and the list; the moving picture only if asked for (the play button)
     document.body.classList.add('still'); openList(true);
@@ -401,5 +414,5 @@ async function start3D() {
     return;
   }
   await ensure3D();
-  if (STILL == null && !EMBED) setPlaying(true); // the show runs on its own, silent until Sound is tapped
+  if (three && STILL == null && !EMBED) setPlaying(true); // the show runs on its own, silent until Sound is tapped
 })();

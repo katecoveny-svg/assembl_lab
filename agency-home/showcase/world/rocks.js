@@ -52,12 +52,21 @@ export function makeRockGeometry(seed, detail = 4) {
     const fine = fbm3(v.x * 7.5 + oz, v.y * 7.5, v.z * 7.5 + ox, 3);
     const len = v.length() || 1;
     v.multiplyScalar(1 + (0.055 * fine - 0.05 * Math.pow(Math.max(0, cr - 0.62), 1.5) * 4) / len);
+    // Near the landing, break the silhouette where two beds intersect.
+    // This moves shared vertices before generating crease normals.
+    if (detail >= 5) {
+      const seam = v.y + .27 * v.x - .14 * v.z + .037 * fine;
+      const chip = Math.max(0,1 - Math.abs(seam-.095) / .096);
+      v.x *= 1 - .117 * chip;
+      v.z *= 1 - .08 * chip;
+      v.y += .052 * (cr - .62) + .039 * fine;
+    }
     // flat underside, so it beds into the sand and rock below
     if (v.y < -0.32 * sy) v.y = -0.32 * sy + (v.y + 0.32 * sy) * 0.18;
     pos.setXYZ(i, v.x, v.y, v.z);
   }
   // smooth across the rounded parts, crisp where a fracture face meets the next (over about 38 degrees)
-  g = toCreasedNormals(g, 0.66);
+  g = toCreasedNormals(g, detail>=5 ? .51 : .66);
   g.computeBoundingSphere();
   return g;
 }

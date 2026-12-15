@@ -212,17 +212,21 @@ function icoSphere(sub) {
 const POHU = {
   leafA: lin(0x314d2b), leafB: lin(0x3f5f35), leafC: lin(0x566f3b), felt: lin(0xaab09e), heart: lin(0x243a22),
   bark: lin(0xa8a294), barkDark: lin(0x6e685c), twig: lin(0x7d7566), root: lin(0x7a3a24), rootTip: lin(0xa15c3b),
-  red0: lin(0x680b18), red1: lin(0x961122), red2: lin(0xb41a29), gold: lin(0xd6a228),
+  red0: lin(0x680b18), red1: lin(0x811822), red2: lin(0x9c1924), gold: lin(0xd6a228),
 };
 let pohuTree = null;
 function pohutukawaTree() {
   if (pohuTree) return pohuTree;
   const seed = 61, R = rng(seed), N = noise3(seed * 7 + 3);
   // the crown: a broad flattened dome in lobes, leaning a little one way (+x), its skirt hanging lower on that side
-  const A = 3.9, H = 5.6, y0 = 2.95, B = H - y0, Bd = 1.5, C = [0.45, y0, 0.1];
+  const A = 4.05, H = 4.62, y0 = 2.64, B = H - y0, Bd = 1.55, C = [0.59, y0, 0.1];
   const radius = (d) => {
     const by = d[1] >= 0 ? B : Bd, k = Math.sqrt((d[0] * d[0] + d[2] * d[2]) / (A * A) + (d[1] * d[1]) / (by * by));
-    return (1 + 0.27 * N(d[0] * 1.3 + 5, d[1] * 1.3, d[2] * 1.3) + 0.11 * N(d[0] * 3.1, d[1] * 3.1 + 9, d[2] * 3.1)) * (1 + 0.14 * d[0]) / k;
+    // Exposed outer limbs pull the crown off-axis. Alternating lobes
+    // leave deep saddles through the top instead of a single round dome.
+    const shoulder = .42*N(d[0]*1.75+5,d[1]*1.42,d[2]*1.68);
+    const fork = .23*N(d[0]*3.71,d[1]*3+9,d[2]*3.46);
+    return Math.max(.48,1+shoulder+fork)*(1+.17*d[0]-.13*d[2])/k;
   };
   const at = (d, depth = 0) => v3.add(C, v3.mul(d, radius(d) - depth));
   const normalAt = (d) => {
@@ -356,7 +360,7 @@ function buildPohutukawa(lod) {
 
   // ---- flowers: groups of stamen brushes on the outer shell, thick in some parts of the crown and thin in others
   const RF = rng(8111);
-  const nFl = [3000, 1100, 520][lod], fs = [0.085, 0.135, 0.2][lod];
+  const nFl = [1260, 445, 154][lod], fs = [.076, .114, .164][lod];
   let made = 0, guard = 0;
   while (made < nFl && guard++ < nFl * 12) {
     const d = TR.randDir(RF);
@@ -382,7 +386,7 @@ export const SPECIES = {
     radius: 4.6, height: 5.8,            // bounds at scale 1 (metres)
     lod: [11, 32], lodLow: [0, 12],
     // the garden's trees are young (the old ones were about 5 m across); the banks' are older and lean over the water
-    sizeAt: (x, z) => (z < 27.5 ? 0.64 : 0.8),      // camera distance (to the crown's near side) where near gives way to mid, mid to far
+    sizeAt: (x, z) => (z < 27.5 ? 0.64 : .60 + .105*Math.sin(x*1.74+z*.95)),      // camera distance (to the crown's near side) where near gives way to mid, mid to far
     // the camera's path may pass under the crown but not through it or the stems
     hit: (dx, dy, dz) => (dx * dx + dz * dz < 0.9 && dy < 2.2) || (((dx - 0.45) * (dx - 0.45) + dz * dz) / (4.4 * 4.4) + ((dy - 2.95) * (dy - 2.95)) / (dy > 2.95 ? 3.0 * 3.0 : 1.75 * 1.75) < 1),
   },

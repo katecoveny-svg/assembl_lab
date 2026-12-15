@@ -5,6 +5,8 @@ description: Improve or audit the live Assembl Three.js tools at human eye level
 
 # Assembl real-time realism
 
+Read [Assembl design direction](references/assembl-direction.md) before changing the homepage journey or Lab. Keep “assembl what’s possible.” and the “assembl your …” chapter rhythm. Check the actual journey between stops before releasing.
+
 Start in the tool the person actually links to. Confirm its public route, served renderer and source commit. Identify which view they mean and capture one matched eye-level frame and one overview. Do not work in the legacy editor because it sounds like the current tool. Keep user-facing previews visual first and clear about what is real, approximate, or illustrative.
 
 ## 1. Fix the cause before changing the renderer

@@ -8,8 +8,7 @@ import {daylight,material} from '../garden/surface.mjs?v=studio5'
 
 export function stage(canvas,design){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true})
-  // Draw at up to 3x (iPhone) once the camera has been still for 300 ms and
-  // drop to 2x while it moves, so stills are sharp and motion stays smooth.
+  // The moving frame and the room inspection frame have separate budgets.
   const sharp=design.preview?1:Math.min(devicePixelRatio,3),fluid=design.preview?1:Math.min(devicePixelRatio,2)
   let ratio=fluid,moved=-1e9
   let adaptive=sharp,slow=0,fast=0
@@ -19,6 +18,7 @@ export function stage(canvas,design){
   renderer.shadowMap.autoUpdate=false
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.035,120)
   const shaded=!!design.studioLighting&&!design.preview
+  const house=shaded&&document.getElementById('studio-entry')?.dataset.studio==='house'
   const light=studioLight(T,renderer,scene,camera,shaded&&new URLSearchParams(location.search).get('lighting')!=='direct')
   if(shaded)renderer.toneMapping=T.NeutralToneMapping
   const controls=new OrbitControls(camera,canvas)
@@ -66,13 +66,28 @@ export function stage(canvas,design){
     veil.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;visibility:hidden'
     canvas.after(veil)
   }
-  let pendingSize
+  const compact=matchMedia('(pointer:coarse)').matches
+  const room=()=>house&&(active==='Living'||active==='Kitchen'||active==='Loft'||active==='Inside'||
+    summer()&&active==='Joinery'&&state.deck<2.7)
+  let pendingSize,detail=sharp,travel=fluid,openingLens
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(!w||!h)return
+    if(house){
+      // Keep the half-float lighting pass inside its mobile and desktop limits.
+      // On small desktops, supersample past the multisample cutoff and resolve
+      // just once. Cap both area and the longest edge before allocating.
+      const area=w*h,small=compact||w<770
+      const limit=Math.min(4096,renderer.capabilities.maxTextureSize)/Math.max(w,h)
+      detail=Math.min(limit,Math.sqrt((small?2180000:5100000)/area),
+        Math.max(2,sharp,compact?0:Math.min(3,Math.sqrt(1160000/area))))
+      travel=Math.min(limit,fluid,Math.sqrt((small?900000:1900000)/area))
+      if(room())moved=performance.now()
+    }
     // Changing the drawing buffer clears it immediately. Leave the last
     // complete frame visible while the previous GPU submission finishes.
     if(ready&&!design.preview&&design.studioLighting)pendingSize=[w,h]
+    else if(room())renderer.setDrawingBufferSize(w,h,ratio=travel)
     else renderer.setSize(w,h,false)
     const portrait=camera.aspect<1
     camera.aspect=w/h
@@ -104,7 +119,12 @@ export function stage(canvas,design){
     }
     active=label
     manualOrbit=false
-    const [eye,at,fov]=positions(label,camera.aspect)
+    // The controls appear after the initial camera is chosen. Selecting Living
+    // again in the same window should restore the opening crop.
+    const living=house&&state.type==='Waiheke Tent House'&&label==='Living'
+    if(living&&!ready)openingLens={w:canvas.clientWidth,h:innerHeight,aspect:camera.aspect}
+    const original=living&&openingLens?.w===canvas.clientWidth&&openingLens.h===innerHeight
+    const [eye,at,fov]=positions(label,original?openingLens.aspect:camera.aspect)
     camera.position.set(...eye)
     camera.fov=baseFov=fov
     camera.updateProjectionMatrix()
@@ -170,17 +190,26 @@ export function stage(canvas,design){
   // as gallery previews. User input can update the next camera immediately.
   const previewGL=design.preview?.limitQueuedFrames||!design.preview&&design.studioLighting
     ?renderer.getContext():null
-  let previewFence, firstPreview=!!design.preview?.limitQueuedFrames
-  function draw(t){
+  let previewFence,pendingStill,firstPreview=!!design.preview?.limitQueuedFrames
+  function draw(t,exporting=false){
     if(!ready||document.hidden||design.preview?.paused)return
     if(firstPreview&&!design.preview.onDeck())return
     if(previewFence){
-      if(previewGL.clientWaitSync(previewFence,0,0)===previewGL.TIMEOUT_EXPIRED)return
+      // A single explicit Save can follow an in-flight frame. Snapshot at the
+      // click, before later pointer events change the camera. Never block on it.
+      if(!exporting&&previewGL.clientWaitSync(previewFence,0,0)===previewGL.TIMEOUT_EXPIRED)return
       previewGL.deleteSync(previewFence)
       previewFence=null
     }
-    const glide=!stopped&&!reduce.matches&&(design.preview||['Exterior','Outside'].includes(active)||(framedPool&&active==='Pool'))
-    if(fading){
+    // A canvas read can block on a busy GPU. Wait for the submitted pose,
+    // then start encoding before any subsequent input can replace its pixels.
+    if(pendingStill){
+      const finish=pendingStill
+      pendingStill=null
+      encodeStill(finish)
+    }
+    const glide=!exporting&&!stopped&&!reduce.matches&&(design.preview||['Exterior','Outside'].includes(active)||(framedPool&&active==='Pool'))
+    if(fading&&!exporting){
       if(fadeStart===null){fadeStart=t;dirty=true}
       else{
         const u=Math.min(1,(t-fadeStart)/460),e=u*u*(3-2*u)
@@ -193,23 +222,15 @@ export function stage(canvas,design){
     }
     const now=performance.now()
     if(glide||fading)moved=now
-    // Count rendered frames only. Ignore background gaps and the deliberate
-    // idle throttle. Hysteresis prevents oscillation near the budget.
-    // A closed bedroom has no moving subject in the saved composition.
-    // Resolve it once at inspection density even if outdoor frames ran slow.
-    // Keep the normal adaptive path on a drag, a walk or a moving view.
-    const stillRoom=summer()&&active==='Inside'&&now-moved>320&&!fading&&
-      (!manualOrbit||camera.matrixWorld.elements[10]>.56)
-    const want=stillRoom
-      ? Math.min(Math.max(1.5,sharp),Math.sqrt((canvas.clientWidth<770?2180000:5100000)/
-          Math.max(1,canvas.clientWidth*canvas.clientHeight)))
-      : Math.min(adaptive,now-moved>300?sharp:fluid)
-    if(want!==ratio){
-      ratio=want
-      renderer.setPixelRatio(ratio)
-      dirty=true
-    }
-    if(stillRoom&&!dirty)return
+    // Resolve once after the final camera change, even if a prior outdoor
+    // animation dropped adaptive to 0.8. Keep the Kiwi Summer bedroom's
+    // existing exception for turning back towards the moving terrace.
+    const interior=room()&&!(summer()&&active==='Inside'&&manualOrbit&&camera.matrixWorld.elements[10]<=.56)
+    const stillRoom=interior&&!fading&&now-moved>=320
+    const want=exporting||stillRoom?detail:interior?Math.min(adaptive,travel)
+      :Math.min(adaptive,now-moved>300?sharp:fluid)
+    if(want!==ratio||exporting)dirty=true
+    if(interior&&!dirty)return
     if(!dirty&&(!animate&&!glide||reduce.matches||t-last<(design.preview?40:33)))return
     if(glide){
       if(started===null){started=t||performance.now();intro.copy(camera.position).sub(controls.target)}
@@ -234,11 +255,14 @@ export function stage(canvas,design){
       camera.lookAt(controls.target)
     }
     try{
-      if(pendingSize){
-        renderer.setSize(...pendingSize,false)
+      if(want!==ratio||pendingSize){
+        // Apply simultaneous layout and density changes with one buffer resize.
+        const [w,h]=pendingSize??[canvas.clientWidth,canvas.clientHeight]
+        renderer.setDrawingBufferSize(w,h,want)
+        ratio=want
         pendingSize=null
       }
-      if(animate)animate(reduce.matches?0:t/1000,dirty)
+      if(animate)animate(reduce.matches?0:(exporting&&last>=0?last:t)/1000,dirty)
       light()
       if(previewGL)previewFence=previewGL.fenceSync(previewGL.SYNC_GPU_COMMANDS_COMPLETE,0)
       if(firstPreview){
@@ -253,14 +277,33 @@ export function stage(canvas,design){
       }
     }
     const dt=t-last
-    if(!stillRoom&&!design.preview&&animate&&!reduce.matches&&dt>0&&dt<300){
+    if(!exporting&&!stillRoom&&!design.preview&&animate&&!reduce.matches&&dt>0&&dt<300){
       slow=dt>55?slow+1:Math.max(0,slow-1)
       fast=dt<39?fast+1:0
       if(slow>=10){adaptive=Math.max(.8,ratio*.8);slow=0}
       if(fast>=100){adaptive=Math.min(sharp,adaptive+.2);fast=0}
     }
     last=t
+    if(exporting&&interior&&!fading)moved=-1e9
     dirty=false
+  }
+  function saveStill(done){
+    if(house&&(dirty||pendingSize||ratio!==detail)){
+      const position=camera.position.clone(),rotation=camera.quaternion.clone()
+      try{
+        draw(performance.now(),true)
+      }finally{
+        camera.position.copy(position)
+        camera.quaternion.copy(rotation)
+        camera.updateMatrixWorld()
+      }
+    }
+    if(house&&previewFence)pendingStill=done
+    else encodeStill(done)
+  }
+  function encodeStill(done){
+    if(previewGL?.isContextLost())return done(null)
+    try{canvas.toBlob(done,'image/png')}catch{done(null)}
   }
   async function start(s){
     rebuild(s,true)
@@ -276,10 +319,11 @@ export function stage(canvas,design){
       }
     }else await renderer.compileAsync(scene,camera)
     ready=true
+    if(room())moved=performance.now()
     draw(0)
-    renderer.setAnimationLoop(draw)
+    renderer.setAnimationLoop(t=>draw(t))
   }
-  return {start,rebuild,view,controls,stopMotion:navigate}
+  return {start,rebuild,view,controls,stopMotion:navigate,saveStill}
 }
 
 export async function run(design){
@@ -428,6 +472,16 @@ export async function run(design){
     studio.controls.update()
   }
   syncGuide=design.guide?.({canvas,controls:studio.controls,showView,read:()=>state,change:update})
-  el('save').onclick=()=>canvas.toBlob(b=>save('assembl.png',b))
+  const still=el('save'),caption=still.textContent
+  still.onclick=()=>{
+    still.disabled=true
+    still.textContent='Saving…'
+    const finish=blob=>{
+      still.disabled=false
+      still.textContent=blob?caption:'Retry save'
+      if(blob)save('assembl.png',blob)
+    }
+    try{studio.saveStill(finish)}catch{finish(null)}
+  }
   refresh()
 }

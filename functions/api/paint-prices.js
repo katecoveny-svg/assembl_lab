@@ -47,33 +47,52 @@ export function paintList(html){
     return variants.map(v=>rows.get(v.sku)||unknown(v.sku))
   }catch{return []}
 }
+// Report only fixed outcome classes. Never echo an exception, a response
+// body, a redirect destination, a cookie or the shopper's request headers.
+const unavailable=reason=>({state:'unavailable',reason})
 export async function readPaint(load=(...args)=>fetch(...args),clock=Date.now){
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),11000)
-  let reader
+  let reader,phase='request'
   try{
     const r=await load(shop,{headers:{Accept:'text/html','Cache-Control':'no-cache'},
       redirect:'manual',signal:controller.signal})
-    if(r.status!==200||!r.body||!/^text\/html\b/i.test(r.headers.get('content-type')||'')||
-      Number(r.headers.get('content-length'))>limit)return {state:'unavailable'}
+    if(controller.signal.aborted)return {state:'timeout'}
+    if(r.headers.get('cf-mitigated')==='challenge')return unavailable('challenge')
+    if(r.status===401||r.status===403)return unavailable('denied')
+    if(r.status===429)return unavailable('throttled')
+    if(r.status>=300&&r.status<400)return unavailable('redirect')
+    if(r.status!==200)return unavailable('source')
+    if(!r.body)return unavailable('empty')
+    if(!/^text\/html\b/i.test(r.headers.get('content-type')||''))return unavailable('type')
+    const bytes=Number(r.headers.get('content-length')||0)
+    if(!Number.isSafeInteger(bytes)||bytes<0||bytes>limit)return unavailable('length')
     const now=clock(),date=Date.parse(r.headers.get('date')),age=Number(r.headers.get('age')||0)
     const asOf=Math.min(date,now-age*1000)
     if(!Number.isSafeInteger(asOf)||date>now+60000||!Number.isSafeInteger(age)||age<0||
       now-asOf>300000)return {state:'stale'}
+    phase='stream'
     reader=r.body.getReader()
+    phase='encoding'
     const decoder=new TextDecoder('utf-8',{fatal:true})
     let html='',length=0
     while(true){
+      phase='stream'
       const {done,value}=await reader.read()
+      if(controller.signal.aborted)return {state:'timeout'}
       if(done)break
       length+=value.length
       if(length>limit)return {state:'format'}
+      phase='encoding'
       html+=decoder.decode(value,{stream:true})
     }
-    const entries=paintList(html+decoder.decode())
+    phase='encoding'
+    html+=decoder.decode()
+    phase='verification'
+    const entries=paintList(html)
     const book={state:'checked',asOf,checked:clock(),currency:'NZD',gst:true,entries}
     if(!current(book,book.checked)||!entries.some(e=>e.status!=='unavailable'))return {state:'no match'}
     return book
-  }catch{return {state:controller.signal.aborted?'timeout':'unavailable'}}
+  }catch{return controller.signal.aborted?{state:'timeout'}:unavailable(phase)}
   finally{clearTimeout(timeout);if(reader)await reader.cancel().catch(()=>{})}
 }
 export async function onRequest({request}){

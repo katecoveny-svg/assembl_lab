@@ -11,7 +11,7 @@ export const journeys={
     options:['Cobalt','Porcelain','Basalt','Lagoon','Limestone','Midnight','Pale sand','Graphite']},
   yacht:{title:'Yacht Studio',topic:'Fitting out a helm',path:'/architecture/yacht/?view=helm&time=sunset',
     options:['Panoramic','Classic','Twin','Standard','Helm','Saloon','Upper table','Exterior']},
-  tent:{title:'Waiheke Tent House',topic:'Showing guests the space at different times of day',path:'/architecture/house/?house=tent&view=living',
+  tent:{title:'Waiheke Tent House',topic:'Showing guests the space at different times of day',path:'/architecture/house/?house=tent&view=exterior',
     options:['See golden hour','See dusk','See day','See midday','Living','Fire deck','Kitchen','Outlook']},
   garden:{title:'Native garden',topic:'Choosing planting on a garden plan',path:'/nz-planting-studio/garden-pool/?view=plan',
     options:['Harakeke','Tī kōuka','Marlborough rock daisy','Hebe','Pōhutukawa','Carex testacea','Mix','Border']},

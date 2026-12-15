@@ -128,12 +128,10 @@ body.lib {
 }
 .lib-row { min-width: 0; position: relative; scroll-margin-top: 10px; }
 .lib-tile { position: relative; aspect-ratio: 1.7; overflow: hidden; background: var(--lib-chalk); }
-.lib-tile img, .lib-tile > video {
+.lib-tile img {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
   object-position: var(--fx,50%) var(--fy,50%); display: block;
 }
-.lib-tile > video { opacity: 0; }
-.lib-tile > video.is-on { opacity: 1; }
 .lib-row__folio { display: flex; align-items: center; gap: 10px; margin: 1.4em 0 .8em; color: var(--lib-body); }
 .lib-row__folio span:first-child { padding-right: 10px; border-right: 1px solid var(--lib-line); }
 .lib .lib-row__name { font-size: clamp(1.5rem, 2vw, 2.4rem); line-height: 1.14; letter-spacing: -.036em; }
@@ -185,16 +183,8 @@ body.lib {
 .lib-foot { margin-top: 32px; border-top: 1px solid var(--lib-line); display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; padding-top: 14px; color: var(--lib-body); }
 .lib-foot a { margin-right: 1.1em; font: 400 .85rem var(--lib-sans); }
 @media (prefers-reduced-motion: no-preference) {
-  .lib-tile > video { transition: opacity .35s; }
   .lib-row__name a::before { transition: transform .24s ease; }
   .lib-row:is(:hover,:focus-within) .lib-row__name a::before { transform: translate(3px,-3px); }
-  @supports (animation-timeline: view()) {
-    .lib:not(.motion-off) .lib-tile img { animation: lab-shift linear both; animation-timeline: view(); }
-    @keyframes lab-shift { from { translate: 0 -3%; scale: 1.065; } to { translate: 0 3%; scale: 1.065; } }
-  }
-  @supports not (animation-timeline: view()) {
-    .lib:not(.motion-off) .lib-row .lib-tile img { translate: 0 var(--gallery-shift,0%); scale: 1.09; }
-  }
 }
 @media (forced-colors: active) {
   .lib-mark { width: auto; aspect-ratio: auto; text-indent: 0; background: none; }

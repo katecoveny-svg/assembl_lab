@@ -36,10 +36,11 @@ test('measurements: one entry per bird, in plausible ranges, matching the propor
 
 test('the field guide ships a callable viewer and a still and lesson for each tab', () => {
   const html = readFileSync(join(root, 'manu/index.html'), 'utf8');
-  const url = html.match(/await import\("(\/manu\/assets\/atlas-[^"]+\.js)"\)/)?.[1];
+  // The deployed atlas can carry a cache version. Read just its local path.
+  const url = html.match(/await import\("(\/manu\/assets\/atlas-[\w-]+\.js)(?:\?v=[\w.-]+)?"\)/)?.[1];
   assert.ok(url, 'the built page must import the atlas');
   const bundle = readFileSync(join(root, url), 'utf8');
-  assert.match(bundle, /export\s*\{[^}]*\bopenPlate\b[^}]*\}/, 'the build must preserve the viewer factory');
+  assert.match(bundle, /\bexport\s*(?:(?:async\s+)?function\s+openPlate\s*\(|\{[^}]*\bopenPlate\s*(?=[,}]))/, 'the build must preserve the viewer factory');
   for (const bird of BIRDS) {
     assert.ok(html.includes('data-bird="' + bird + '"'));
     assert.ok(existsSync(join(root, 'manu/stills', bird + '-1200.webp')));

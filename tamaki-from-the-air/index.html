@@ -24,6 +24,29 @@
   <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
   <link rel="stylesheet" href="/landing/landing.css">
   <style>.fl-end{background:var(--paper);color:var(--plum);padding:clamp(56px,9vw,112px) var(--gut)}.fl-end__in{max-width:var(--inner);margin:0 auto}.fl-end .chap-k{color:var(--rose)}.fl-end h2{margin:0;font-size:clamp(30px,4vw,52px);line-height:1.03;letter-spacing:-.045em;font-weight:500}.fl-end .chap-actions{margin-top:24px}</style>
+  <style>
+    /* Keep the standalone flight's labels readable without changing the embedded hero. */
+    .fl.is-still { height:100svh }
+    /* flight.js sets is-live after drawing. The poster and camera have different crops. */
+    .fl.is-live :is(.fl__canvas,.fl__still) {transition:none}
+    /* :target can persist after the close handler removes the URL fragment. */
+    .fl__about.enhanced:target:not([open]) {display:none}
+    .fl__about .chap-k {padding-right:68px}
+    .fl__about-x {min-height:44px;display:inline-flex;align-items:center;top:8px}
+    .fl:not(.is-live) :is(.fl__cue,.fl__move,.fl__rendered), .fl.is-live .fl__preview { display:none }
+    @media (prefers-reduced-motion:reduce) { .fl__move { display:none } }
+    @media (max-width:759px) {
+      .fl__meta {position:absolute;z-index:4;top:calc(max(14px,env(safe-area-inset-top)) + 54px);inset-inline:14px}
+      .fl__meta :is(.fl__live,.fl__src,.fl__about-chip) {position:static}
+      .fl__meta :is(.fl__live,.fl__src) {font-size:10px;line-height:1.4}
+      .fl__meta .fl__about-chip {margin-top:7px;min-height:44px;display:inline-flex;align-items:center;background:#240b21;color:#fffdfb}
+    }
+    @media (max-width:380px) { .top nav a:first-child {display:none} }
+    @media (max-height:480px) and (max-width:759px) {
+      .fl__title .chap-actions, .fl__title .chap-k {display:none}
+      .fl__title .chap-p {margin-bottom:0}
+    }
+  </style>
   <script type="importmap">{ "imports": { "three": "/assets/vendor/three/three.module.min.js", "three/addons/": "/assets/vendor/three/addons/" } }</script>
   <script src="/landing/flight.js?v=3" type="module"></script>
 <script type="module" src="/showrooms/shared/return.mjs"></script>
@@ -51,7 +74,7 @@
         <div class="fl__title panel glass glass-dense">
           <p class="mono chap-k">assembl lab · <span lang="mi">Tāmaki Makaurau</span></p>
           <h1 id="fl-h"><span lang="mi">Tāmaki Makaurau</span> from the air.</h1>
-          <p class="chap-p">Fly from the harbour down to one tree, over real heights from LINZ's 2024 LiDAR survey. Scroll to fly.</p>
+          <p class="chap-p">Explore the harbour and a tree in Auckland Domain using LINZ’s 2024 LiDAR survey.<span class="fl__move"> Scroll to fly.</span></p>
           <div class="chap-actions"><a class="btn btn-light" href="/">Back to the lab</a><a class="quiet" href="https://www.assembl.co.nz/">assembl.co.nz <span aria-hidden="true">↗</span></a></div>
         </div>
 
@@ -69,9 +92,11 @@
 
         <p class="fl__cue mono" aria-hidden="true">Scroll to fly <span>↓</span></p>
         <p class="fl__readout mono" aria-hidden="true"></p>
-        <a class="fl__about-chip glass" href="#lidar-about" data-open-about>What is LiDAR?</a>
-        <p class="fl__live mono">Drawn live in your browser. Not a photograph.</p>
-        <p class="fl__src mono">LINZ open LiDAR 1 m DSM/DEM · Auckland Part 1, Apr–Jun 2024 · Photos: Auckland 0.075 m, 2024–25 · Toitū Te Whenua LINZ, CC BY 4.0 · © OpenStreetMap contributors</p>
+        <div class="fl__meta">
+          <p class="fl__live mono"><span class="fl__rendered">Drawn live in your browser. Not a photograph.</span><span class="fl__preview">Still of the LiDAR model</span></p>
+          <p class="fl__src mono">LINZ open LiDAR 1 m DSM/DEM · Auckland Part 1, Apr–Jun 2024 · Photos: Auckland 0.075 m, 2024–25 · Toitū Te Whenua LINZ, CC BY 4.0 · © OpenStreetMap contributors</p>
+          <a class="fl__about-chip glass" href="#lidar-about" data-open-about>What is LiDAR?</a>
+        </div>
       </div>
 
       <dialog class="fl__about glass glass-dense" id="lidar-about" aria-labelledby="lidar-about-h">
@@ -146,5 +171,18 @@
     </div>
     <p class="foot mono"><span>© 2026 assembl · <span lang="mi">Tāmaki Makaurau</span>, Aotearoa</span><span><a href="https://www.assembl.co.nz/work/">What we do</a><a href="https://www.assembl.co.nz/privacy/">Privacy</a><a href="https://www.assembl.co.nz/terms/">Terms</a></span></p>
   </footer>
+  <script>
+    // A direct #lidar-about link must enter the same closable dialog as a tap.
+    function openLidarNotes() {
+      const dialog = document.getElementById('lidar-about')
+      if (location.hash === '#lidar-about' && window.flightReady && !dialog.open && dialog.showModal) {
+        dialog.classList.add('enhanced')
+        dialog.showModal()
+        dialog.querySelector('.fl__about-x').focus()
+      }
+    }
+    addEventListener('DOMContentLoaded', openLidarNotes)
+    addEventListener('hashchange', openLidarNotes)
+  </script>
 </body>
 </html>
