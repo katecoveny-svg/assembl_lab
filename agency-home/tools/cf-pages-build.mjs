@@ -19,3 +19,6 @@ run('build-public.mjs', 'verify', work);
 renameSync(resolve(work, 'public'), out);
 rmSync(work, { recursive: true, force: true });
 console.log('Homepage bundle ready in agency-home-dist');
+
+// Keep review checks on the CI runner. The deployed bundle is unchanged.
+if (process.env.GITHUB_ACTIONS === 'true') run('cinema.test.mjs', out);
