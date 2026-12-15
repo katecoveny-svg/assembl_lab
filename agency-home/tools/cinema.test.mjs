@@ -77,6 +77,11 @@ const sample=async()=>{
 const server=createServer(async(req,res)=>{
  try{
   const path=new URL(req.url,'http://127.0.0.1').pathname
+  if(/^\/proof\/(phone|tablet|desktop|timber|marine|bedroom)$/.test(path)){
+   const input=await readFile(resolve(profile,path.slice(7)+'.png'))
+   res.setHeader('Content-Type','text/html; charset=utf-8')
+   return res.end('<output></output><script>const im=new Image();im.onload=()=>{const c=document.createElement("canvas"),r=Math.min(1,960/im.width,900/im.height);c.width=im.width*r;c.height=im.height*r;c.getContext("2d").drawImage(im,0,0,c.width,c.height);document.querySelector("output").textContent=c.toDataURL("image/jpeg",.8)};im.src="data:image/png;base64,'+input.toString('base64')+'"</script>')
+  }
   if(path==='/test'){
    res.setHeader('Content-Type','text/html; charset=utf-8')
    return res.end('<!doctype html><output>waiting</output><script>('+sample.toString()+')()</script>')
@@ -106,10 +111,11 @@ try{
    const path=resolve(profile,name+'.png')
    try{
      await promisify(execFile)('google-chrome',['--headless','--no-first-run','--disable-background-networking','--force-prefers-reduced-motion',
-       '--window-size='+width+','+height,'--user-data-dir='+profile,'--virtual-time-budget='+(name==='bedroom'?8000:1100),
-       '--screenshot='+path,url],{timeout:48000,maxBuffer:2e6})
-     const {stdout:proof}=await promisify(execFile)('convert',[path,'-resize','920x890>','-quality','79','jpeg:-'],{encoding:'buffer',maxBuffer:1e6})
-     const lines=proof.toString('base64').match(/.{1,4096}/g)
+       '--window-size='+width+','+height,'--user-data-dir='+profile,'--virtual-time-budget='+(name==='bedroom'?3800:1250),
+       '--screenshot='+path,url],{timeout:59000,maxBuffer:2e6})
+     const {stdout:html}=await promisify(execFile)('google-chrome',['--headless','--no-first-run','--disable-background-networking','--user-data-dir='+profile,'--virtual-time-budget=1500','--dump-dom',local+'proof/'+name],{timeout:12000,maxBuffer:2e6})
+     const proof=html.match(/<output>data:image\/jpeg;base64,([^<]+)</)?.[1]
+     const lines=proof.match(/.{1,4096}/g)
      console.log('Rendered '+name+' '+lines.length+' parts')
      for(const l of lines)console.log('Proof/'+name+' '+l)
    }catch(e){console.warn('Preview unavailable '+name+': '+e.message.slice(0,130))}
