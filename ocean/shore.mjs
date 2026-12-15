@@ -69,7 +69,7 @@ export async function openShore(params){
   const host=document.createElement('div')
   const table=fetch('../waitemata-tides/data/events.json',{signal:AbortSignal.timeout?.(12000)})
     .then(r=>{if(!r.ok)throw Error('Tide table unavailable');return r.json()}).then(flatten)
-  import('../waitemata-tides/watch.js?v=water2').then(({mountGauge})=>mountGauge(host,{table}))
+  import('../waitemata-tides/watch.js?v=water3').then(({mountGauge})=>mountGauge(host,{table}))
     .catch(()=>{host.textContent='Auckland gauge unavailable'})
   let events
   try{events=await table}

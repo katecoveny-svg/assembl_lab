@@ -16,7 +16,7 @@ import {summerTerrace,summerFits,louvreAngle,lidAngle} from './summer.mjs?v=terr
 import {kawakawa} from '../../../shared/garden/understory.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
 import {interior} from './interior.mjs?v=bay1'
-import {drawTent} from './tent.mjs?v=labcards1'
+import {drawTent} from './tent.mjs?v=frame2'
 import {summerWoodland,underTrees} from './summer-wood.mjs?v=foliage7'
 import {woodland} from '../../../shared/garden/woodland.mjs'
 import * as T from 'three'
@@ -367,9 +367,15 @@ export function createHouse({previewPlanting}={}){
         room.shade(x,0,z+.85,.77,.77)
         room.pad(x,.705,z+.85,.413,.094,.409,room.ink,true)
         add(new T.TorusGeometry(.161,.012,8,48),room.metal,x,.233,z+.85).rotation.x=Math.PI/2
+        // Three radial braces seat the foot ring on the centre post.
+        add(new T.CylinderGeometry(.043,.043,.028,28),room.metal,x,.233,z+.85)
+        for(let j=0;j<3;j++){
+          const a=2*Math.PI*j/3
+          rod([x,.233,z+.85],[x+.161*Math.sin(a),.233,z+.85+.161*Math.cos(a)],.007,room.metal)
+        }
         rod([x,.02,z+.85],[x,.63,z+.85],.035,frame)
         add(new T.CylinderGeometry(.2,.19,.07,48),oak,x,.65,z+.85)
-        add(new T.CylinderGeometry(.19,.23,.036,48),frame,x,.02,z+.85)
+        add(new T.CylinderGeometry(.19,.23,.036,48),frame,x,.018,z+.85)
       }
     }
     const seat=Math.min(w*.32,3.3)

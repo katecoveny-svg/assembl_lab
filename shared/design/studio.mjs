@@ -161,8 +161,11 @@ export function stage(canvas,design){
   // A preview must release the GPU to the next page as soon as someone
   // follows a studio link. Poll without waiting. Never queue another view
   // behind a reflection pass that is still drawing.
-  const previewGL=design.preview?.limitQueuedFrames?renderer.getContext():null
-  let previewFence, firstPreview=!!previewGL
+  // Keep at most one GPU submission in flight for the full House as well
+  // as gallery previews. User input can update the next camera immediately.
+  const previewGL=design.preview?.limitQueuedFrames||!design.preview&&design.studioLighting
+    ?renderer.getContext():null
+  let previewFence, firstPreview=!!design.preview?.limitQueuedFrames
   function draw(t){
     if(!ready||document.hidden||design.preview?.paused)return
     if(firstPreview&&!design.preview.onDeck())return
@@ -255,7 +258,7 @@ export function stage(canvas,design){
     // Let a gesture land between setup, shader preparation and the first
     // reflection. If the visitor has already scrolled past, do not queue
     // several seconds of work on devices with a slow graphics driver.
-    if(previewGL){
+    if(firstPreview){
       const settle=()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
       await settle()
       if(design.preview.onDeck()){

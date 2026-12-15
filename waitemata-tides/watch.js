@@ -90,6 +90,9 @@ export function mountGauge(host,{events=null,table=null,auto=true}={}){
   const params=new URLSearchParams(location.search)
   const link=params.get('port'),valid=validCode(link)
   let code='AUCT',record=null,inFlight=null,lastStart=0,failed=false,active=auto
+  // Retry one transport failure while the gauge remains visible. Never
+  // extend a sample's life or retry a QC failure as if it were network lag.
+  let retry=0,retried=false
   const tables=new Map()
   if(events)tables.set('AUCT',events)
   const inProgress=new Set(),recent=new Map()
@@ -168,25 +171,36 @@ export function mountGauge(host,{events=null,table=null,auto=true}={}){
     }catch{/* A gauge can work while the prediction file is unavailable. */}
     finally{clearTimeout(abort);inProgress.delete(id);if(id===code)render()}
   }
-  async function poll(manual=false){
+  async function poll(manual=false,recover=false){
     const id=code
     if(!visible())return
     if(sheet.open)loadTable(id)
-    if(inFlight||lastStart&&(stamp()-lastStart)<(manual?10:120)){render();return}
+    if(inFlight||lastStart&&(stamp()-lastStart)<(manual||recover?10:120)){render();return}
+    if(manual||stamp()-lastStart>=120)retried=false
+    clearTimeout(retry);retry=0
     lastStart=stamp()
     const controller=new AbortController()
     inFlight=controller
-    const abort=setTimeout(()=>controller.abort(),14000)
+    // A six-hour dual-sensor reply can take longer than 14 s on mobile.
+    const abort=setTimeout(()=>controller.abort(),30000)
     render()
     try{
       const payload=await read(source(id),controller.signal,true)
       if(inFlight!==controller||id!==code)return
+      retried=false
       record=observation(payload,id)
       failed=false
     }catch{
       if(inFlight!==controller||id!==code)return
       failed=true
       record=record||{code,status:'unavailable'}
+      if(!retried&&visible()){
+        retried=true
+        retry=setTimeout(()=>{
+          retry=0
+          if(code===id&&!inFlight&&visible())poll(false,true)
+        },12000)
+      }
     }finally{
       clearTimeout(abort)
       if(inFlight===controller){
@@ -202,6 +216,7 @@ export function mountGauge(host,{events=null,table=null,auto=true}={}){
   function choose(id){
     find('[data-copy]').textContent='Copy station link'
     if(id!==code){
+      clearTimeout(retry);retry=0;retried=false
       inFlight?.abort()
       record=inFlight=null;lastStart=0;failed=false;code=id
       const saved=recent.get(id)

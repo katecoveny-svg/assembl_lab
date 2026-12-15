@@ -7,7 +7,7 @@ const animals=[...species,moon]
 import {reefLens} from './lens.mjs?v=gulf'
 import {species} from './fish.mjs?v=1'
 import {fieldTest} from './modes.mjs?v=1'
-import {harbour} from './harbour.mjs?v=water2'
+import {harbour} from './harbour.mjs?v=water3'
 
 export async function explore(T,params){
   const $=id=>document.getElementById(id)
