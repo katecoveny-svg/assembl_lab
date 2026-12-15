@@ -8,8 +8,8 @@ import {planner} from './planner.mjs'
 import {schemes,tops,moods,presentation} from './palettes.mjs'
 import {cabin} from './cabin.mjs?v=5'
 import {equipment,craft} from './equipment.mjs'
-import {run} from '../../../shared/design/studio.mjs?v=film2'
-import {createYacht,views} from './scene.mjs?v=6'
+import {run} from '../../../shared/design/studio.mjs?v=take1'
+import {createYacht,views} from './scene.mjs?v=take1'
 import {initial,measures,locations} from './model.mjs'
 
 const locationPicker=document.getElementById('location')

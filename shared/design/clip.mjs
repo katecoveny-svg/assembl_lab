@@ -6,6 +6,19 @@ export function crop(w,h,format){
   const sw=width*scale,sh=height*scale
   return [(w-sw)/2,(h-sh)/2,sw,sh,0,0,width,height]
 }
+// Optical framing for all tools, including non-Three renderers.
+export function shotCrop(w,h,format,mode,t){
+  const rect=crop(w,h,format)
+  if(mode!=='push'&&mode!=='pull')return rect
+  const u=Math.min(1,Math.max(0,t))
+  const f=u*u*(3-2*u)
+  const inset=.065*(mode==='push'?f:1-f)
+  rect[0]+=rect[2]*inset
+  rect[1]+=rect[3]*inset
+  rect[2]*=1-2*inset
+  rect[3]*=1-2*inset
+  return rect
+}
 export function formats(Recorder){
   return ['video/mp4;codecs=avc1.42E01F','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm']
     .filter(type=>Recorder.isTypeSupported(type))
@@ -34,13 +47,19 @@ function mount(el){
   <details><summary>Record a clip</summary>
     <label>Crop<select><option>9:16</option><option>1:1</option><option>16:9</option></select></label>
     <label>Length<select><option value="6">6 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option></select></label>
+    <label>Camera<select>
+      <option value="manual">Manual</option>
+      <option value="push">Slow zoom in</option>
+      <option value="pull">Slow zoom out</option>
+      ${['house','yacht'].includes(el.dataset.scene)?'<option value="dolly">Dolly forward</option><option value="slide">Slide right</option>':''}
+    </select></label>
     <label>assembl wordmark<input type="checkbox" checked></label>
     <button type="button">Record clip</button>
     <p role="status">Centred crop, silent. Move the view as you record. Only the scene is saved on this device.</p>
     <video controls playsinline muted hidden aria-label="Review recorded clip"></video>
     <a hidden>Download clip</a></details>`
   const find=s=>ui.querySelector(s)
-  const [ratio,length,brand]=ui.querySelectorAll('select,input')
+  const [ratio,length,motion,brand]=ui.querySelectorAll('select,input')
   const action=find('button'),status=find('p'),preview=find('video'),save=find('a'),title=find('summary')
   let job,url
   if(!globalThis.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){
@@ -58,13 +77,14 @@ function mount(el){
   }
   function finish(j,error){
     if(j!==job)return
+    j.take?.release?.()
     job=null
     cancelAnimationFrame(j.tick)
     clearTimeout(j.timeout)
     stopTracks(j.input)
     stopTracks(j.output)
     j.video.srcObject=null
-    action.disabled=ratio.disabled=length.disabled=brand.disabled=false
+    action.disabled=ratio.disabled=length.disabled=motion.disabled=brand.disabled=false
     action.textContent='Record clip'
     title.textContent='Record a clip'
     if(error||!j.chunks.some(c=>c.size)){
@@ -88,6 +108,7 @@ function mount(el){
       action.disabled=true
       cancelAnimationFrame(job.tick)
       clearTimeout(job.timeout)
+      job.take?.release?.()
       job.rec.stop()
     }
   }
@@ -103,7 +124,7 @@ function mount(el){
       const ctx=out.getContext('2d',{alpha:false})
       const v=j.video
       v.muted=v.playsInline=true
-      ratio.disabled=length.disabled=brand.disabled=true
+      ratio.disabled=length.disabled=motion.disabled=brand.disabled=true
       preview.pause()
       action.textContent='Cancel'
       status.textContent='Preparing. Move the view slightly if it is still.'
@@ -133,6 +154,15 @@ function mount(el){
       }
       if(!j.rec)return finish(j,'This browser has no supported video encoder.')
       const start=performance.now(),duration=1000*Number(length.value)
+      const mode=motion.value
+      if(mode==='slide'||mode==='dolly'){
+        j.take={mode,start,duration}
+        src.dispatchEvent(new CustomEvent('assembl-take',{detail:j.take}))
+        if(!j.take.release){
+          j.rec.stop()
+          return finish(j,'This view has no camera rig. Choose a slow zoom or manual recording.')
+        }
+      }
       const label=el.dataset.scene==='sun'?'Simulation':'Concept'
       const flat=el.dataset.scene==='garden'&&new URLSearchParams(location.search).get('mode')==='plan'
       let last=-100,second=-1
@@ -142,8 +172,8 @@ function mount(el){
         if(now-last>=31&&(direct||v.readyState>=2)){
           last=now
           try{
-            if(direct)ctx.drawImage(src,...crop(src.width,src.height,j.format))
-            else ctx.drawImage(v,...crop(v.videoWidth,v.videoHeight,j.format))
+            if(direct)ctx.drawImage(src,...shotCrop(src.width,src.height,j.format,mode,(now-start)/duration))
+            else ctx.drawImage(v,...shotCrop(v.videoWidth,v.videoHeight,j.format,mode,(now-start)/duration))
           }catch{return stop()}
           const size=Math.min(out.width,out.height)
           ctx.save()
@@ -166,7 +196,7 @@ function mount(el){
         }
         j.tick=requestAnimationFrame(draw)
       }
-      status.textContent='Recording the scene. Move the camera or change a finish.'
+      status.textContent=mode!=='manual'?'Recording the camera move. Hold the view steady.':'Recording the scene. Move the camera or change a finish.'
       j.timeout=setTimeout(stop,duration)
       draw(start)
     }catch{

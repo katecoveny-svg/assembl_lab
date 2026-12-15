@@ -38,7 +38,15 @@ export function loftGeometry(rings,profile){
 }
 
 export function saloonFurniture({L,B,add,line,finish,trim,cloth,carbon,chrome,warmLine,fabric,detail}){
-  if(detail)cloth=detail.linen
+  // Keep seat shading local. The same cloth also covers the helm and
+  // bow pads, whose geometry has no pressure or seam attributes.
+  cloth=(detail?.linen??cloth).clone()
+  cloth.vertexColors=true
+  cloth.userData.ownsMap=false
+  if(cloth.map){
+    cloth.bumpMap=cloth.map
+    cloth.bumpScale=.00048
+  }
   // Maintain a fixed centre aisle while seating follows the changing beam.
   const k=L/20.4,b=B/5.5
   const shell=[
@@ -54,6 +62,33 @@ export function saloonFurniture({L,B,add,line,finish,trim,cloth,carbon,chrome,wa
   const loft=(material,center,extent,rings,options)=>{
     const p=profile(...center,...extent,options)
     const g=loftGeometry(rings,p)
+    if(material===cloth){
+      const position=g.attributes.position
+      const colours=[]
+      const [height,width,depth]=extent
+      const [cx,cy,cz]=center
+      const back=height>.4,seat=height<.2
+      for(let i=0;i<position.count;i++){
+        const x=position.getX(i),y=position.getY(i),z=position.getZ(i)
+        const u=Math.abs((x-cx)/width)
+        const t=(y-cy)/height
+        const v=(z-cz)*Math.sign(cz)/depth
+        // Falloff into the seat/back joint and the narrow channels
+        // between adjacent squabs. Seam cord follows the original rings.
+        const joint=seat?T.MathUtils.smoothstep(v,.06,.81):1-T.MathUtils.smoothstep(t,.08,.46)
+        const ends=T.MathUtils.smoothstep(u,.77,1)
+        const crease=.94-.28*joint-.19*ends-.14*(1-T.MathUtils.smoothstep(t,0,.29))
+        colours.push(crease,crease*.992,crease*.98)
+        if(i===position.count-1&&seat)position.setY(i,y-.018)
+        if(back&&i<position.count-2){
+          // A little more fill across the centre of the backrest.
+          const crown=Math.sin(Math.PI*T.MathUtils.clamp(t,0,1))
+          position.setZ(i,z-Math.sign(cz)*.031*crown*Math.max(0,1-u*u))
+        }
+      }
+      g.setAttribute('color',new T.Float32BufferAttribute(colours,3))
+      g.computeVertexNormals()
+    }
     return {mesh:add(g,material),p}
   }
   const edge=(p,t,scale,r,material)=>{
