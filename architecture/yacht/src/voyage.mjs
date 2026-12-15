@@ -14,7 +14,7 @@ export const stops=[
   ['Upper table','Drinks on deck','See how stone and woven cushions change in evening light.',['palette',Object.keys(schemes)],['light',['Afternoon','Sunset','Blue hour']]],
   ['Upper helm','Take the helm','Try the panoramic display. All readings are simulated.',['sounder',['Radar','Sonar','Energy','Engines']]],
   ['Lounge','Stay for sunset','Watch the cabin lights and table lamp change with the sky.',['light',['Afternoon','Sunset','Blue hour']]],
-  ['Harbour','Your shortlist','Request a quote opens an email draft. Add your builder’s address to ask for pricing and a fit check.']
+  ['Harbour','Your shortlist','Email Assembl about this concept or send the shortlist to your own builder for pricing and a fit check.']
 ]
 export function readChoices(query){
   const state={skyOpen:false,style:'Flybridge',drive:'Panoramic',sounder:'Radar',hull:'Deep jade',light:'Afternoon',palette:'Bay linen'}
@@ -85,9 +85,11 @@ export function voyage(s,update,view){
         try{await navigator.clipboard.writeText(link);copy.textContent='Link copied'}
         catch{const field=node('input','',options);field.readOnly=true;field.value=link;field.select()}
       },options)
-      const email=node('a','Request a quote ↗',options)
+      const email=node('a','Send to my builder ↗',options)
       email.href='mailto:?subject=Assembl%20yacht%20fit-out%20enquiry&body='+encodeURIComponent('Could you review and price this concept?\n\n'+brief)
-      email.title='Opens an email draft for your chosen dealer'
+      email.title='Add your builder’s address in your email app'
+      const ask=node('a','Enquire with Assembl ↗',options)
+      ask.href='mailto:assembl@assembl.co.nz?subject=Yacht%20studio%20enquiry&body='+encodeURIComponent('Please contact me about this yacht concept.\n\n'+brief)
     }
     const nav=node('div','')
     nav.className='journey'

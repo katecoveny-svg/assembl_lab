@@ -128,13 +128,9 @@ if(living||outside){
 const stage=document.createElement('small')
 status.prepend(stage)
 message.textContent=title
+stage.style.textTransform='none'
 stage.textContent='assembling'
-// The renderer marks its own canvas when WebGL initialisation starts.
-// Leave progress indeterminate rather than estimating a download percentage.
-const observer=new MutationObserver(()=>{
-  if(canvas.hasAttribute('data-engine'))stage.textContent='assembling the first view'
-})
-observer.observe(canvas,{attributes:true,attributeFilter:['data-engine']})
+
 
 function link(parent,label,href){
   const a=document.createElement('a')
@@ -272,6 +268,5 @@ try{
   recovery('The studio files could not load. Check your connection, then retry.')
 }finally{
   if(cover.isConnected)report('assembl-tool-error')
-  observer.disconnect()
   clearTimeout(slow)
 }

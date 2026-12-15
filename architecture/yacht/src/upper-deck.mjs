@@ -28,7 +28,7 @@ function cloth(colour,stripe){
   const map=new T.DataTexture(texels,w,w)
   map.generateMipmaps=true;map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter
   map.anisotropy=4;map.needsUpdate=true
-  const m=new T.MeshStandardMaterial({map,roughness:.94,side:T.DoubleSide})
+  const m=new T.MeshStandardMaterial({map,roughness:.9,bumpMap:map,bumpScale:.00032,side:T.DoubleSide})
   m.userData.ownsMap=true
   return m
 }
@@ -91,15 +91,15 @@ export function furnish(s,{root,add,line,soft,trim,ring,post,bright}){
     const [x,y,z]=drape(i/24,1)
     line([[x,y,z],[x+.004,y-.025,z-.006],[x+.006*Math.sin(i),y-.059+.006*Math.sin(3*i),z-.012]],.0036,piping)
   }
-  const glass=new T.MeshStandardMaterial({color:0x7ebcb7,roughness:.085,transparent:true,opacity:.34,depthWrite:false})
+  const glass=new T.MeshStandardMaterial({color:0xb4d3ce,roughness:.065,transparent:true,opacity:.21,depthWrite:false})
   glass.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
     float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.);
     vec3 R=reflect(-normalize(vViewPosition),normal);
     float streak=pow(abs(R.x),18.)+pow(abs(R.z),32.);
-    outgoingLight+=vec3(.66,.85,.92)*(edge+.46*streak);
+    outgoingLight+=vec3(.66,.85,.92)*(edge*.82+.29*streak);
     diffuseColor.a=min(1.,diffuseColor.a+edge*.54+streak*.26);
     #include <opaque_fragment>`)}
-  const water=make(0x488883,.13,.17);water.transparent=true;water.opacity=.56;water.depthWrite=false
+  const water=make(0x488883,.13,.17);water.transparent=true;water.opacity=.36;water.depthWrite=false
   const china=make(0xf3ead8,.3),lemon=make(0xe9ad27,.65),lime=make(0x8f9d32,.67)
   const lathe=(x,y,z,profile,m,ribs=0)=>{
     const geom=new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),ribs?96:48)

@@ -37,6 +37,7 @@
   body:has(#studio-start) header :is(button,#tour-link){display:none}
   #studio-start{position:fixed;inset:var(--bar,60px) 0 0;z-index:200;background:#f8f6f1;color:#20332e;display:grid;place-items:center;overflow:auto;text-align:center;padding:24px}
   #studio-start progress{display:block;accent-color:#8b5c49;width:min(240px,60vw);height:6px;margin:18px auto}
+  @media(max-width:800px){body :is(#gp-camera,#gp-quote,#gp-paint,.gp-camera,.gp-quote,.gp-paint){min-height:44px;min-width:44px}}
 </style>
 <header><a href="/" aria-label="assembl">assembl.</a><h1>Garden &amp; pool</h1><button id="undo">Undo</button><button id="redo">Redo</button></header>
 <div id="studio-start">
@@ -74,7 +75,7 @@
 </div>
 </aside>
 </main>
-<script type="module" src="../../shared/design/loading.mjs?v=studio2"></script>
+<script type="module" src="../../shared/design/loading.mjs?v=qa1"></script>
 <script type="module" src="../../shared/design/clip.mjs"></script>
 <script type="module" src="/showrooms/shared/return.mjs"></script>
 </html>

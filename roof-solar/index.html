@@ -22,6 +22,13 @@
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
 <script>{const q=new URLSearchParams(location.search),c=document.documentElement.classList;c.add('js');if(q.get('view')==='plate')c.add('roof-plate');if(q.has('clean'))c.add('clean');if(!q.has('lat')&&(q.get('hero')==='1'||q.get('study')==='pavilion'||q.has('studyHour'))&&q.get('view')!=='plate'){c.add('poster-on');const l=document.createElement('link');l.rel='preload';l.as='image';l.href=matchMedia('(max-width: 760px)').matches?'media/still-tall.webp':'media/still-wide.webp';document.head.append(l)}}</script>
 <link rel="stylesheet" href="./src/site.css?v=preview1">
+<style>
+@media (max-width:800px), (pointer:coarse) {
+  header a.pill,header nav.pill a {min-height:44px;min-width:44px;box-sizing:border-box}
+  header a.pill:not([hidden]),header nav.pill a:not([hidden]) {display:inline-flex;align-items:center;justify-content:center}
+}
+:where(button,a,select,summary,canvas[tabindex]):focus-visible {outline:2px solid currentColor;outline-offset:2px}
+</style>
 </head>
 <body class="rs">
 <a class="skip" href="#find">Skip to choosing a roof</a>

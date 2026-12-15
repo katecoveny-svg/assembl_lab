@@ -22,7 +22,14 @@
     <link rel="stylesheet" href="./src/review.css">
     <script type="module" src="./src/review.mjs?v=surface2"></script>
     <link rel="stylesheet" href="../css/entry.css">
-  </head>
+  <style>
+@media (max-width:800px), (pointer:coarse) {
+  .brand a.word {min-height:44px;min-width:44px;box-sizing:border-box}
+  .brand a.word:not([hidden]) {display:inline-flex;align-items:center;justify-content:center}
+}
+:where(button,a,select,summary,canvas[tabindex]):focus-visible {outline:2px solid currentColor;outline-offset:2px}
+</style>
+</head>
   <body data-project="plan">
     <a class="skip" href="#panel">Skip to the twin controls</a>
     <header>

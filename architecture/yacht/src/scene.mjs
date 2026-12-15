@@ -1,6 +1,6 @@
 import {anchorage} from './anchorage.mjs'
 import {pedestal} from './pedestal.mjs'
-import {flybridge} from './flybridge.mjs?v=6'
+import {flybridge} from './flybridge.mjs?v=qa1'
 import {outfit,coatings,hardware,overhead} from './deck.mjs'
 import {fitOut} from './fittings.mjs'
 import {veneer,cabinContact} from './finishes.mjs?v=5'
@@ -73,8 +73,13 @@ function sea(camera,root,wind,light,L,B,sunward){
     float sideDistance=length(max(abs(world.xz)-vec2(keel.x,beam),0.));
     float adjacent=exp(-sideDistance*1.85);
     vec3 ocean=mix(colour*light*(1.-.64*adjacent),reflectCol,f)+sparkle*glint*light*1.67+vec3(.47,.59,.65)*caps*light*.11;
-    ocean+=vec3(.0,.3,.34)*adjacent*(1.-light)*pow(.5+.5*cos(world.x*3.7+waves.x*6.),4.);
-    float caustic=sin(6.8*bands.x-1.8*clock+4.9*waves.x)+cos(9.1*bands.y+clock+waves.y*7.8);
+    // Wind-driven ripples return from the hull. No propulsion wake at anchor.
+    float drift=sin(bands.y*.83-clock*.34)+.54*cos(bands.x*1.13+clock*.57);
+    float returned=sin(sideDistance*14.-clock*2.2+drift*2.1+waves.x*4.);
+    float scatter=clamp(.5+waves.y*2.2+.22*drift,0.,1.);
+    ocean+=vec3(.022,.14,.16)*adjacent*scatter*(.5+.5*returned)*min(wind,1.4)*(.32+.68*light);
+    ocean+=vec3(.0,.105,.13)*adjacent*(1.-light)*scatter;
+    float caustic=sin(6.8*bands.x+drift*2.3-1.8*clock+4.9*waves.x)+cos(9.1*bands.y+clock+waves.y*7.8);
     ocean+=vec3(.015,.26,.31)*(1.-light)*adjacent*exp(-abs(caustic)*4.8);
     // A sheltered patch at the waterline catches narrow bands of foam.
     float scum=1.-smoothstep(.008,.128,abs(sideDistance-.032-.031*curl));
@@ -82,6 +87,9 @@ function sea(camera,root,wind,light,L,B,sunward){
     ocean=mix(ocean,vec3(.79,.84,.78)*light,scum*air*.42);
     float aerial=smoothstep(.52,.94,eye.y);
     float shoal=.54+.24*sin(bands.x*.54+sin(bands.y*.48))+.22*cos(bands.y*.75+sin(bands.x*.22));
+    float patch=sin(bands.x*.24+1.6*shoal)+cos(bands.y*.37+1.1*shoal);
+    float depthMix=smoothstep(-1.45,1.65,patch+.38*drift);
+    ocean*=mix(vec3(1.),mix(vec3(.72,.74,.88),vec3(1.08,1.11,1.04),depthMix),aerial*(1.-adjacent));
     float ripple=clamp(dot(waves,vec2(.78,.61))+.16,0.,.55);
     ocean+=aerial*light*(1.-adjacent)*vec3(.024,.125,.12)*(shoal*.53+ripple);
     ocean+=aerial*light*pow(ripple*1.8,6.)*vec3(.32,.52,.53);
@@ -154,7 +162,7 @@ export function createYacht(interior){
     const [roughness,metalness,clearcoat,clearcoatRoughness]=coatings[s.coating]||coatings.Metallic
     Object.assign(hull,{roughness,metalness,clearcoat,clearcoatRoughness})
     const bright=enamel(hardware[s.hardware]??hardware.Stainless,s.hardware==='Graphite'?.32:.135)
-    bright.metalness=.82
+    bright.metalness=s.hardware==='Graphite'?.65:.94
     const trim=veneer(finish(s.trim==='Oak'?0xd3ae80:0x966649,true))
     const teak=veneer(finish(s.deck==='Teak'?0xd9ac78:0xc7c3b6,true))
     cabinContact(teak,L,B)
@@ -250,7 +258,7 @@ export function createYacht(interior){
     glass.transparent=true
     const carbon=enamel(0x101b24,.15)
     const chrome=enamel(0xd8e1e6,.15)
-    chrome.metalness=.62
+    chrome.metalness=.91
     const detail=interior?.(s,{root,camera,add,soft,rod,line,finish,cloth,chrome,carbon,trim,ink,teak,white})
     const warmLine=detail?.strip??new T.MeshBasicMaterial({color:night?0xffbc61:0xffe0ae})
     glass.opacity=night?.4:.88
@@ -341,7 +349,7 @@ export function createYacht(interior){
     }
     function line(points,r,m){
       const curve=new T.CatmullRomCurve3(points.map(vec))
-      return add(new T.TubeGeometry(curve,Math.max(16,points.length*2),r,8),m)
+      return add(new T.TubeGeometry(curve,Math.max(16,points.length*2),r,m===bright||m===chrome?16:8),m)
     }
     const path=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n))
     const body=shell(s)
@@ -524,8 +532,8 @@ export function createYacht(interior){
         soft(-1.4,3.34,0,7.42,.11,1.71,trim)
         for(let j=-9;j<=9;j++)soft(-1.4,3.28,j*.086,7.36,.03,.074,teak,.008)
         for(const x of [-2.6,.94]){
-          const light=new T.PointLight(0xffebd3,night?14:2.5,4,2)
-          light.position.set(x,3.05,0)
+          const light=new T.PointLight(0xffebd3,night?8.2:warm?1.85:1.25,4.6,2)
+          light.position.set(x,2.94,0)
           root.add(light)
         }
       }

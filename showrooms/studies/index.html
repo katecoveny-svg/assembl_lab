@@ -13,6 +13,13 @@
   <link rel="stylesheet" href="study.css">
   <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
   <script type="module" src="app.mjs"></script>
+<style>
+@media (max-width:800px), (pointer:coarse) {
+  header a.mark,.viewTools button,#lens button {min-height:44px;min-width:44px;box-sizing:border-box}
+  header a.mark:not([hidden]) {display:inline-flex;align-items:center;justify-content:center}
+}
+:where(button,a,select,summary,canvas[tabindex]):focus-visible {outline:2px solid currentColor;outline-offset:2px}
+</style>
 </head>
 <body>
 <header>

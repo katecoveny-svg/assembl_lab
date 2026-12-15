@@ -79,6 +79,46 @@ export function proof({canvas,studio,describe,bar,beforePin}){
   <footer><button class="reset">Clear pin</button><button class="save">Save both · JPG</button></footer></dialog>`
   if(bar)host.setAttribute('inline','')
   const el=sel=>ui.querySelector(sel),pin=el('#pin'),dialog=el('dialog'),area=el('.stage'),range=el('input')
+  // Keep the real actions for wide screens and mirror their current labels on phones.
+  if(!bar && studio==='Yacht studio'){
+    const row=el('.row'), menu=document.createElement('select')
+    menu.setAttribute('aria-label','Yacht actions')
+    const prompt=new Option('More actions','')
+    prompt.disabled=true
+    menu.add(prompt)
+    row.append(menu)
+    const css=document.createElement('style')
+    css.textContent=`
+      select{display:none}
+      @media(max-width:800px){
+        .row{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:5px;padding:5px 8px}
+        .row button{padding-inline:7px;min-height:44px}
+        .row button:nth-of-type(n+3){display:none}
+        select{display:block;width:100%;min-width:0;height:44px;font:inherit;font-size:16px;
+          background:#1c2c2b;color:white;border:1px solid #ffffff60;border-radius:24px;padding-inline:8px}
+      }
+      @media(max-width:419px){
+        .row{grid-template-columns:auto minmax(0,1fr)}
+        .row button:nth-of-type(n+2){display:none}
+      }`
+    ui.append(css)
+    let choices=[]
+    const refresh=()=>{
+      choices=[...row.querySelectorAll('button:not(#pin)')].filter(b=>!b.hidden && !b.getClientRects().length)
+      menu.replaceChildren(prompt,...choices.map((b,i)=>new Option(b.textContent,String(i),false,false)))
+      menu.selectedIndex=0
+    }
+    menu.onchange=()=>{
+      const action=choices[menu.selectedIndex-1]
+      menu.selectedIndex=0
+      action?.click()
+    }
+    const observer=new MutationObserver(records=>{
+      if(records.some(r=>!menu.contains(r.target)))refresh()
+    })
+    observer.observe(row,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']})
+    new ResizeObserver(refresh).observe(row)
+  }
   let a,b,timer
   function notify(msg){
     clearTimeout(timer);el('#tip').textContent=msg

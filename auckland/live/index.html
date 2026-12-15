@@ -12,6 +12,13 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="./live.css?v=waterfront2">
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/","three/examples/jsm/":"/assets/vendor/three/addons/"}}</script>
+<style>
+@media (max-width:800px), (pointer:coarse) {
+  header.top a,button[data-mode] {min-height:44px;min-width:44px;box-sizing:border-box}
+  header.top a:not([hidden]) {display:inline-flex;align-items:center;justify-content:center}
+}
+:where(button,a,select,summary,canvas[tabindex]):focus-visible {outline:2px solid currentColor;outline-offset:2px}
+</style>
 </head>
 <body>
 <canvas id="scene" aria-label="Auckland in 3D with buses, trains and ferries from the displayed data source. Drag to move, pinch or scroll to zoom, tap a vehicle to see it." tabindex="0"></canvas>
