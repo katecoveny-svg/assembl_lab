@@ -146,7 +146,17 @@ h3{font-size:21px;letter-spacing:-.035em;font-weight:500;line-height:1.17;margin
 #checkPacks{color:var(--plum);padding:13px 16px;margin:3px 0 10px;border:1px solid var(--line);border-radius:16px;background:#f5efeb}
 #checkPacks span{min-width:0}
 #checkPacks svg{flex:none}
-.paintCosts .packControls{display:grid;grid-template-columns:86px 92px 1fr;align-items:center;gap:13px;margin-block:20px}
+.checkLine,.packLine{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.checkLine{margin-top:12px;flex-wrap:wrap;font-size:15px}
+#packStatus:empty{display:none}
+.shelf{margin:10px 0 6px;padding:10px 0 0;min-width:0;border:0;border-top:1px solid var(--line)}
+.shelf legend{padding:0 8px 0 0;font-size:15px}
+.shelf .packLine{gap:6px}
+.packLine+.packLine{margin-top:6px}
+.packLine a{display:flex;align-items:center;min-height:44px;min-width:4.6em;font-size:15px}
+.shelf .packLine input:not([type=checkbox],[type=range]){text-align:right;max-width:9em;font-variant-numeric:tabular-nums}
+.shelf .packLine input[aria-invalid=true]{outline:2px solid #a23c2b}
+.paintCosts .packControls{display:grid;grid-template-columns:76px 80px 112px minmax(0,1fr);align-items:center;gap:13px;margin-block:20px}
 .packControls label{font-size:14px;color:var(--quiet)}
 .packControls label select,.tin label select{margin-top:5px}
 .packControls p{margin:0}
@@ -155,22 +165,23 @@ h3{font-size:21px;letter-spacing:-.035em;font-weight:500;line-height:1.17;margin
 .tinRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .tin{display:flex;flex-direction:column;padding:17px;border:1px solid var(--line);border-radius:17px;overflow-wrap:anywhere}
 .tin .chip{height:68px;width:61px}
-.tin .packValue{margin:18px 0 4px}
+.tin .packValue{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;justify-content:space-between;margin:14px 0 4px}
 .tin .small{margin:5px 0}
 .tin .packBase{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}
 .tin .packBase small+small{margin-top:6px}
 @media(max-width:615px){
-  .paintCosts .packControls{grid-template-columns:74px 81px 1fr;gap:8px;margin-block:14px}
+  .paintCosts .packControls{grid-template-columns:1fr 1fr 1.45fr;gap:8px;margin-block:14px}
+  .packControls p{grid-column:1/-1}
+  .packControls select{padding-inline:5px}
   .tinRows{grid-template-columns:minmax(0,1fr)}
   .tin{padding:14px}
-  .tin .packValue{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}
+  .tin .packValue{margin-top:12px}
   .tin .packValue small{text-align:right}
   .tin .packBase{margin-top:10px;padding-top:8px}
 }
 @media(max-width:358px){
   .paintCosts .packControls{grid-template-columns:1fr 1fr}
-  .packControls p{grid-column:1/-1}
-  .tin .packValue{display:block}
+  .packControls label:last-of-type{grid-column:1/-1}
   .tin .packValue small{text-align:left}
 }
 .list small,.price small{font-weight:400;margin-top:5px;letter-spacing:-.005em}

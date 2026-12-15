@@ -47,13 +47,13 @@ export function mountPanels(api){
     return cancel.signal
   }
   let paint
-  const priceButton=()=>'<button id="checkPacks" class="list"><span>'+(paint?.label()??'Check NZ paint prices')+
-    '<small>Gallery wall · Compare retail packs separately</small></span>'+icon('out')+'</button>'
+  const priceButton=()=>'<button id="checkPacks" class="list"><span>'+(paint?.label()??'Compare paint packs')+
+    '<small>Gallery wall · Check retail or enter your own prices</small></span>'+icon('out')+'</button>'
   async function openPaint(){
     if(paint)return paint.open()
-    const signal=show('Paint for the wall','<p role="status">Opening pack calculator…</p>','Material Atelier · PT-01')
+    const signal=show('Paint by the pack','<p role="status">Opening pack calculator…</p>','Material Atelier · PT-01')
     try{
-      const {priceTools}=await import('./packs.mjs?v=packs1')
+      const {priceTools}=await import('./packs.mjs?v=nz2')
       if(signal.aborted)return
       paint=priceTools({...api,budget,show,swatch,close})
       paint.open()
@@ -298,5 +298,5 @@ export function mountPanels(api){
     }
   }
   return {details:()=>details(),budget,save,project,role,writing,
-    badges:()=>paint?.badges(),forget:()=>paint?.clear()}
+    badges:()=>paint?.badges(),isCustomPaint:()=>!!paint?.custom(),forget:()=>paint?.clear()}
 }

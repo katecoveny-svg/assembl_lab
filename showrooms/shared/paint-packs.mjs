@@ -3,6 +3,7 @@
 export const shop='https://shop.resene.co.nz/spacecote-low-sheen'
 export const terms='https://shop.resene.co.nz/terms-conditions'
 export const coverage='https://www.resene.co.nz/products/labels/SpaceCote-low-sheen.pdf#page=2'
+export const dataSheet='https://www.resene.co.nz/archspec/datasheets/d311-SpaceCote-Low-Sheen.pdf'
 export const product='Resene SpaceCote Low Sheen'
 export const priceLifetime=15*60*1000
 export const spread=15
@@ -22,10 +23,31 @@ export const references=[
 ]
 export const variants=references.flatMap(r=>r.packs)
 export const validPrice=cents=>Number.isSafeInteger(cents)&&cents>0&&cents<=100000
+// An entered amount is a temporary retail assumption. Keep it out of
+// the hosted response validator and never merge the two sets of prices.
+export function readAmount(text){
+  const s=String(text??'').trim()
+  if(!s)return null
+  if(!/^(?:0|[1-9]\d{0,3})(?:\.\d{1,2})?$/.test(s))throw RangeError('Enter NZD with up to two decimals')
+  const [whole,part='']=s.split('.')
+  const cents=Number(whole)*100+Number(part.padEnd(2,'0'))
+  if(!validPrice(cents))throw RangeError('Enter NZ$0.01 to NZ$1,000 per pack')
+  return cents
+}
+export function entered(amounts,stamp=Date.now()){
+  const entries=variants.map(({sku})=>{
+    const cents=readAmount(amounts.get(sku))
+    return {sku,cents,status:cents==null?'unavailable':'priced'}
+  })
+  return {state:'entered',asOf:stamp,checked:stamp,currency:'NZD',gst:true,entries}
+}
 export function current(book,now=Date.now()){
-  if(!book||book.currency!=='NZD'||book.gst!==true||!Number.isSafeInteger(book.asOf)||
+  return (book?.state===undefined||book.state==='checked')&&usable(book,now)
+}
+export function usable(book,now=Date.now()){
+  if(!book||!['entered','checked',undefined].includes(book.state)||book.currency!=='NZD'||book.gst!==true||!Number.isSafeInteger(book.asOf)||
     !Number.isSafeInteger(book.checked)||!Number.isSafeInteger(now)||book.checked>now+60000||
-    book.checked<book.asOf||now-book.asOf>=priceLifetime||!Array.isArray(book.entries)||
+    book.asOf<=0||book.checked<book.asOf||now-book.asOf>=priceLifetime||!Array.isArray(book.entries)||
     book.entries.length!==variants.length)return false
   return variants.every(({sku})=>{
     const matches=book.entries.filter(r=>r?.sku===sku),row=matches[0]
@@ -34,22 +56,23 @@ export function current(book,now=Date.now()){
   })
 }
 // Hundredths of a square metre. Round once, up to the next millilitre.
-export function requiredMl(q100,coats,extra){
-  if(!Number.isInteger(q100)||q100<=0||q100>10000||![2,3].includes(coats)||![0,10,15].includes(extra))throw RangeError('Check wall quantities')
-  return Math.ceil(q100*coats*(100+extra)/(spread*10))
+export function requiredMl(q100,coats,extra,rate=spread){
+  if(![11,15].includes(rate)||!Number.isInteger(q100)||q100<=0||q100>10000||![2,3].includes(coats)||![0,10,15].includes(extra))throw RangeError('Check wall quantities')
+  return Math.ceil(q100*coats*(100+extra)/(rate*10))
 }
-export function supply(book,finish,q100,coats=2,extra=10,now=Date.now()){
+export function supply(book,finish,q100,coats=2,extra=10,now=Date.now(),rate=spread){
   const ref=references.find(r=>r.finish===finish)
   if(!ref)throw RangeError('No paint benchmark')
-  const need=requiredMl(q100,coats,extra)
+  const need=requiredMl(q100,coats,extra,rate)
   const empty={finish,colour:ref.colour,need,ml:null,cents:null,lines:[]}
-  if(!current(book,now))return {...empty,reason:'Recheck prices'}
+  if(!usable(book,now))return {...empty,reason:'Recheck prices'}
   const packs=ref.packs.map(p=>({...p,...book.entries.find(r=>r.sku===p.sku)}))
   // A missing variant could be the cheapest. Do not silently substitute
   // a more expensive mix or treat an unknown pack as free.
-  if(packs.some(p=>p.status==='unavailable'))return {...empty,reason:'Incomplete listing'}
+  const custom=book.state==='entered'
+  if(!custom&&packs.some(p=>p.status==='unavailable'))return {...empty,reason:'Incomplete listing'}
   const listed=packs.filter(p=>p.status==='priced')
-  if(!listed.length)return {...empty,reason:'No listed stock'}
+  if(!listed.length)return {...empty,reason:custom?'Enter a pack price':'No listed stock'}
   let best
   // A few discrete sizes and one small wall. Enumerating the positive-cost
   // solutions also covers specials where a bigger tin costs less than two.
@@ -73,24 +96,27 @@ const dollars=cents=>cents==null?'':(cents/100).toFixed(2)
 const cell=v=>'"'+String(v).replaceAll('"','""')+'"'
 // Call with finish, spec ID and selection status only. No project price
 // field, secret, decision token, draft or return link joins this file.
-export function packSheet(book,options,q100,coats,extra,now=Date.now()){
-  if(!current(book,now)||options.length!==2)throw Error('Recheck prices')
+export function packSheet(book,options,q100,coats,extra,now=Date.now(),rate=spread){
+  if(!usable(book,now)||options.length!==2)throw Error('Recheck prices')
+  const custom=book.state==='entered'
   const data=[['Scheme','Wall spec','Design finish','Selection status','Wall m²','Coats','Extra %','m²/L/coat',
-    'Required mL','Public supply reference only','Reference colour','Retail SKU','Pack mL','Packs','NZD per pack incl GST',
+    'Required mL',custom?'Supply reference only':'Public supply reference only','Reference colour','Retail SKU','Pack mL','Packs','NZD per pack incl GST',
     'NZD line incl GST','NZD scheme packs incl GST (once)','NZD B minus A incl GST (once)','Result',
-    'Listing UTC','Checked UTC','Source','Coverage','Terms','Basis']]
-  const results=options.map(o=>supply(book,o.finish,q100,coats,extra,now))
+    'Listing UTC',custom?'Entered UTC':'Checked UTC',custom?'Pack link':'Source','Coverage','Terms','Basis']]
+  const results=options.map(o=>supply(book,o.finish,q100,coats,extra,now,rate))
   const delta=difference(...results)
   results.forEach((r,k)=>{
     const o=options[k]
     if(!/^PT-01-[123]$/.test(o.code)||!['Shortlisted','For review'].includes(o.status))throw RangeError('Invalid selection')
     const rows=r.lines.length?r.lines:[null]
-    rows.forEach((p,i)=>data.push([k?'B':'A',o.code,r.finish,o.status,(q100/100).toFixed(2),coats,extra,spread,
+    rows.forEach((p,i)=>data.push([k?'B':'A',o.code,r.finish,o.status,(q100/100).toFixed(2),coats,extra,rate,
       r.need,product,r.colour,p?.sku||'',p?.ml||'',p?.count||'',dollars(p?.cents),
       p?dollars(p.count*p.cents):'',i?'':dollars(r.cents),!i&&k?dollars(delta):'',
-      r.reason||(r.partial?'Listed sizes only. Some unavailable':'Retail reference'),
-      new Date(book.asOf).toISOString(),new Date(book.checked).toISOString(),p?.url||shop,coverage,terms,
-      'Supply only. No labour, prep, primer, freight or separate PaintWise levy added. Confirm 27c/L levy, colour, coverage and stock. Independent of project budget. No approval or quote.']))
+      r.reason||(custom?'Entered prices only. Unverified':r.partial?'Listed sizes only. Some unavailable':'Retail reference'),
+      custom?'':new Date(book.asOf).toISOString(),new Date(book.checked).toISOString(),p?.url||shop,rate===11?dataSheet:coverage,terms,
+      (custom?'Manually entered. No stock or price verification. ':'')+
+      (rate===11?'D311 theoretical coverage. ':'Typical label estimate. ')+
+      'Supply only. No labour, prep, primer, freight or separate PaintWise levy added. Confirm levy, colour, coverage and stock. Independent of project budget. No approval or quote.']))
   })
   return '\uFEFF'+data.map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n'
 }

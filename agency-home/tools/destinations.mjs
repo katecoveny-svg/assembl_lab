@@ -15,7 +15,7 @@ export const destinations = Object.freeze({
   "joinery": "https://lab.assembl.co.nz/architecture/house/?house=coastal&study=summer&view=joinery",
   "ocean": "https://lab.assembl.co.nz/ocean/?mode=reef&fish=maomao",
   "catalogue": "https://lab.assembl.co.nz/catalogue/#everything",
-  "tent": "https://lab.assembl.co.nz/architecture/house/?house=tent&view=living&brief=tent",
+  "tent": "https://lab.assembl.co.nz/architecture/house/?house=tent&view=exterior&brief=tent",
   "build": "https://lab.assembl.co.nz/showrooms/studies/?scene=build",
   "bedroom": "https://lab.assembl.co.nz/architecture/house/?house=coastal&study=summer&view=inside",
   "terrace": "https://lab.assembl.co.nz/architecture/house/?house=coastal&study=summer&view=terrace",

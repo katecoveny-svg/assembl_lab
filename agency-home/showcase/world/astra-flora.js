@@ -114,7 +114,7 @@ function toetoe(seed) {
   }
   // culms and plumes
   const side = rand() * PI * 2, culms = 5 + Math.floor(rand() * 3);
-  const stalk = new THREE.Color(0xb9ad80), cream = new THREE.Color(0xeee3c4), blush = new THREE.Color(0xd9c3a0);
+  const stalk = new THREE.Color(0x968761), cream = new THREE.Color(0xd6bf92), blush = new THREE.Color(0xb89467);
   for (let k = 0; k < culms; k++) {
     const a = side + (rand() - 0.5) * 1.6, h = 2.1 + 0.7 * rand(), lean = 0.18 + 0.2 * rand();
     const pt = (t) => new THREE.Vector3(cos(a) * lean * h * t * t * 0.5 + 0.05 * cos(k * 2.4), h * t, sin(a) * lean * h * t * t * 0.5 + 0.05 * sin(k * 2.4));
@@ -131,7 +131,7 @@ function toetoe(seed) {
     // the plume: a nodding rachis with many fine drooping branchlets, denser and longer near the middle
     const top = pt(0.78), dir = new THREE.Vector3(cos(a), 0, sin(a)), len = 0.55 + 0.25 * rand();
     const rach = (t) => top.clone().addScaledVector(dir, len * 0.55 * t * t).add(new THREE.Vector3(0, len * (t - 0.62 * t * t), 0));
-    const tone = cream.clone().lerp(blush, rand() * 0.5);
+    const tone = cream.clone().lerp(blush, rand() * .81);
     for (let f = 0; f < 90; f++) {
       const t = 0.04 + 0.94 * (f / 90), o = rach(t), b = f * 2.39996 + rand() * 0.6;
       const L = (0.09 + 0.2 * Math.sin(PI * Math.min(1, t * 1.15)) ** 0.8) * (0.8 + 0.4 * rand());

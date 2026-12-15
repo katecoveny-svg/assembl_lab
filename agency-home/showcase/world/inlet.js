@@ -7,9 +7,10 @@ const {
   Fn, If, uniform, float, vec2, vec3, positionWorld, positionLocal, normalWorld, cameraPosition, mix, max, min, clamp, smoothstep, exp, pow,
   length, normalize, dot, reflect, sin, cos, abs, mx_noise_float, mx_noise_vec3, mx_worley_noise_float, time, texture, uv, vec4, transformNormalToView
 } = THREE.TSL;
-import { arrivalGround, Z1 } from './garden-arrival.js?v=20261214r58';
-import { makeInletWater } from './water.js?v=20261215r94';
-import { buildShoreRock } from './rocks.js?v=20261215r84';
+import { arrivalGround, Z1 } from './garden-arrival.js?v=20261215r96';
+import { bankColumns,bankX,plantBanks } from './headland.js?v=20261215banks3';
+import { makeInletWater } from './water.js?v=20261215boat1';
+import { buildShoreRock } from './rocks.js?v=20261215r96';
 
 export const WL = -0.56;          // water level of the inlet (the house scene's garden water)
 export const ZC = 80;             // the cave group's origin: cave space z = 8 (the mouth) lands at world z = 72
@@ -33,11 +34,28 @@ const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)
 const fbm2 = (x, z, o = 4) => { let a = 0.5, s = 0; for (let i = 0; i < o; i++) { s += a * vnoise(x, z); x *= 2.03; z *= 2.03; a *= 0.5; } return s; };
 
 // height of the banks either side of the channel (world space), before they meet the garden
-export function bankRaw(x, z) {
-  const W = channelW(z), ax = Math.abs(x);
-  const bankUp = sstep(W - 1.8, W + 10.8, ax);
-  let y = -3.2 + bankUp * (7.5 + 3.4 * fbm2(x * 0.05, z * 0.05, 4) + 0.78 * fbm2(x * 0.2, z * 0.2, 3));
-  y -= Math.max(0, ax - 78) * 0.35;                                        // falls away to the coast far out
+export function bankRaw(x,z) {
+  const flank=Math.abs(x),sign=x<0?-1:1;
+  if(flank<5.3)return -3.2;
+  // Windward toes run out as tilted ledges, divided by two small gullies.
+  // Leave the mooring and the original landing approach in open water.
+  const reach=sstep(16,32,z), toe=channelW(z)+2.54 + reach*(
+    1.13*vnoise(.108*z+sign*8,1.87)+.46*vnoise(.35*z,sign*13)+.29*Math.sin(.5*z+sign));
+  const d=flank-toe;
+  if(d<-4.1)return -3.2;
+  const flankNoise=vnoise(x*.163,z*.184);
+  const seam=vnoise(x*.48+z*.1,z*.53+sign*2);
+  const cut=d+.38*seam+.45*flankNoise;
+  let y=-3.2+2.78*sstep(-4,.26,cut);
+  y+=.49*sstep(-.08,1.01,cut)+1.44*sstep(.85,3.61,d+.53*seam);
+  y+=sstep(1,6,d)*(1.29+1.05*flankNoise+.4*seam);
+  // Asymmetric ridges, with lower saddles between the headlands. The
+  // pavilion remains on its original pad. No isolated peak behind its roof.
+  const fold=Math.sin(z*.161+sign*.98+x*.066)+.39*Math.sin(z*.58-x*.086);
+  const divide=1.34*vnoise(x*.068+8,z*.081+2.21)+.85*flankNoise+.29*seam;
+  y+=sstep(2.1,9.4,d)*(1.24+fold*.67+divide);
+  y+=sstep(5.6,17.8,d)*(4.86+2.7*fold+divide*1.47)*sstep(12,26,z);
+  y-=Math.max(0,flank-40)*.45;
   return y;
 }
 // the ground of the inlet and the garden arrival together: the banks ease down into the garden's shore and beach
@@ -61,12 +79,12 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     return normalize(n.add(vec3(0.0, tX.y, tX.x).mul(w.x).add(vec3(tY.x, 0.0, tY.y).mul(w.y)).add(vec3(tZ.x, tZ.y, 0.0).mul(w.z))));
   };
   // how much of a point is bush (gentle slopes above the tide line), with a ragged edge
-  const bushK = (p, n) => smoothstep(0.22, 0.55, n.y.add(mx_noise_float(p.mul(0.3)).mul(0.18))).mul(smoothstep(WL + 1.1, WL + 2.4, p.y.add(mx_noise_float(p.mul(0.5)).mul(0.8))));
+  const bushK = (p, n) => smoothstep(0.45, 0.8, n.y.add(mx_noise_float(p.mul(0.3)).mul(0.18))).mul(smoothstep(WL + .45, WL + 1.84, p.y.add(mx_noise_float(p.mul(0.86)).mul(0.73))));
   const makeStoneColor = () => Fn(() => {
     const p = positionWorld, n = normalWorld, w = triW(n);
-    const lime = rock ? tri(rock.col, p, w, 0.16).mul(0.96) : vec3(0.42, 0.40, 0.36);
-    const mossy = moss ? tri(moss.col, p, w, 0.22) : vec3(0.16, 0.21, 0.10);
-    const strata = sin(p.y.mul(2.5).add(f01(mx_noise_float(p.mul(0.22))).mul(6.5))).mul(0.5).add(0.5);
+    const lime = rock ? tri(rock.col, p, w, 0.42).mul(vec3(.52,.56,.53)) : vec3(0.42, 0.40, 0.36);
+    const mossy = moss ? tri(moss.col, p, w, 0.38) : vec3(0.16, 0.21, 0.10);
+    const strata = sin(p.y.mul(13.5).add(p.x.mul(1.53)).add(p.z.mul(.37)).add(mx_noise_float(p.mul(.79)).mul(2.7))).mul(0.5).add(0.5);
     const crevice = smoothstep(0.25, 0.78, f01(mx_noise_float(p.mul(0.85))));
     let col = lime.mul(mix(0.68, 1.06, strata)).mul(mix(0.74, 1.12, crevice));
     // moss and lichen on ledges and low on the faces
@@ -74,9 +92,9 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     // native planting: three scales of canopy clumps, dark under-canopy between them, lighter new growth on top
     const c1 = f01(mx_noise_float(p.mul(0.55))), c2 = f01(mx_noise_float(p.mul(1.9))), c3 = f01(mx_noise_float(p.mul(6.0)));
     const canopy = c1.mul(0.5).add(c2.mul(0.35)).add(c3.mul(0.15));
-    let bush = mix(vec3(0.015, 0.036, 0.014), vec3(0.068, 0.122, 0.042), smoothstep(0.32, 0.7, canopy));
-    bush = mix(bush, vec3(0.135, 0.195, 0.062), smoothstep(0.68, 0.86, canopy).mul(0.55));
-    bush = mix(bush, vec3(0.08, 0.11, 0.075), smoothstep(0.62, 0.8, c2).mul(smoothstep(0.5, 0.8, c1)).mul(0.32));   // silver-fern undersides and kānuka grey
+    let bush = mix(vec3(.008,.014,.009), vec3(.041,.055,.025), smoothstep(0.32, 0.7, canopy));
+    bush = mix(bush, vec3(.077,.092,.032), smoothstep(0.68, 0.86, canopy).mul(0.55));
+    bush = mix(bush, vec3(.039,.055,.036), smoothstep(0.62, 0.8, c2).mul(smoothstep(0.5, 0.8, c1)).mul(0.32));   // silver-fern undersides and kānuka grey
     col = mix(col, bush, bushK(p, n));
     // rich wet dark intertidal band at the waterline, then clear underwater rock dappled with sunlit Worley caustics
     const depth = float(WL).sub(p.y);
@@ -98,13 +116,13 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
   })();
   const makeStoneNormal = () => Fn(() => {
     const p = positionWorld, n = normalWorld, w = triW(n);
-    let nn = rock ? triN(rock.nrm, p, n, w, 0.16) : n;
+    let nn = rock ? triN(rock.nrm, p, n, w, 0.42) : n;
     // canopy: lumpy, so the low sun picks out each crown
     const bk = bushK(p, n);
     nn = normalize(mix(nn, normalize(n.add(mx_noise_vec3(p.mul(1.4)).mul(0.55)).add(mx_noise_vec3(p.mul(4.0)).mul(0.25))), bk));
     return transformNormalToView(nn);
   })();
-  const makeStoneRoughness = () => Fn(() => { const p = positionWorld; return mix(float(0.92), float(0.22), smoothstep(WL + 0.78, WL, p.y)); })();
+  const makeStoneRoughness = () => Fn(() => { const p = positionWorld; return mix(float(0.92), float(0.49), smoothstep(WL + 0.4, WL, p.y)); })();
   stone.colorNode = makeStoneColor();
   stone.normalNode = makeStoneNormal();
   stone.roughnessNode = makeStoneRoughness();
@@ -151,16 +169,17 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     cave.group.add(cliff, hill);
   }
 
+  let shoreGrid;
   // ---------- the banks either side of the inlet (world space) ----------
   {
     // from the garden arrival's far edge (its ground mesh shares this first row) to the cliff
-    const NX = low ? 116 : 230, NZ = low ? 22 : 33, pos = [], idx = [];
-    const X1 = 120, Z0 = Z1, ZE = 74;
+    const NX = bankColumns(low), NZ = low ? 35 : 55, pos = [], idx = [];
+    const Z0 = Z1, ZE = 74;
     for (let iz = 0; iz <= NZ; iz++) {
       const z = Z0 + (ZE - Z0) * iz / NZ;
       for (let ix = 0; ix <= NX; ix++) {
         // denser near the channel edge (same spacing as world/garden-arrival.js)
-        const u = ix / NX * 2 - 1, x = Math.sign(u) * (Math.pow(Math.abs(u), 1.9)) * X1;
+        const u = ix / NX * 2 - 1, x = bankX(u);
         const y = bankHeight(x, z);
         pos.push(x, y, z);
       }
@@ -169,6 +188,7 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     const banks = new THREE.Mesh(g, stone); banks.name = 'banks'; banks.receiveShadow = true;
     group.add(banks);
+    shoreGrid = g;
   }
 
   // ---------- shore rock: broken, weathered boulders along both banks, in the shallows and at the foot of the banks ----------
@@ -293,7 +313,7 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
   }
 
   return {
-    group, stone, stoneBuilders: { makeStoneColor, makeStoneNormal, makeStoneRoughness }, water: inletWater, uCave, uMist, mirror,
+    group, stone, stoneBuilders: { vegetation: ground => plantBanks(group, rig, low, ground, shoreGrid, stone), makeStoneColor, makeStoneNormal, makeStoneRoughness }, water: inletWater, uCave, uMist, mirror,
     // camera: the main camera (it also sees layer 1, the things kept out of the reflection); p: scroll progress
     update({ camera, scene = null, p, inCave = uCave.value, mirrorSkip = null }) {
       uCave.value = inCave;

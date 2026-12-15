@@ -60,7 +60,8 @@ export const label = (st) => `Hull gelcoat · ${HULLS[st.shown.hull].name}`;
 // The same launch now passes within a few metres of the camera. Use its
 // existing loft and fittings, but give the glazing a continuous raked
 // screen, and let the hull pick up the changing inlet and sky.
-export function refit({root, materials}, u) {
+export function refit(launch, u) {
+  const {root,materials}=launch;
   const boat = root.children[0];
   const { hullNavy, carbonMat } = materials;
   const { Fn, reflect, dot, normalize, cameraPosition, normalWorld, positionWorld,
@@ -84,6 +85,20 @@ export function refit({root, materials}, u) {
   })();
   const hull = new THREE.MeshPhysicalNodeMaterial({roughness:.16,clearcoat:1,clearcoatRoughness:.08});
   hull.emissiveNode = reflection(false);
+  const {positionLocal,uniform}=THREE.TSL;
+  const waterY=uniform(-.56);
+  // The boot top is painted into the skin. An offset tube leaves an
+  // apparent gap along a tapered bow when viewed from a low camera.
+  hull.colorNode=Fn(()=>{
+    const z=positionLocal.z, rise=max(z.sub(5.3),0);
+    const dy=positionLocal.y.sub(float(.389).add(rise.mul(rise).mul(.009)));
+    const boot=float(1).sub(smoothstep(.023,.033,abs(dy)));
+    const pin=float(1).sub(smoothstep(.004,.012,abs(dy.sub(.061))));
+    const paint=mix(uniform(hull.color),uniform(materials.champagneAccent.color),max(boot,pin.mul(.67)));
+    const dry=smoothstep(.004,.169,positionWorld.y.sub(waterY));
+    return paint.mul(dry.mul(.43).add(.57));
+  })();
+  root.userData.gelcoat=hull.color;
   const glass = new THREE.MeshStandardNodeMaterial({
     color:0x10222a, metalness:.38, roughness:.11, transparent:true, opacity:.86, depthWrite:false, side:THREE.DoubleSide
   });
@@ -112,7 +127,21 @@ export function refit({root, materials}, u) {
   windowMesh.name = 'raked-saloon';
   for (const o of [...boat.children]) {
     const m=o.material, {x,y,z}=o.position;
-    if (m===hullNavy) o.material=hull;
+    if (m===hullNavy) {
+      o.material=hull;
+      o.name='launch-hull';
+      o.layers.enable(4);
+      loft(o);
+    }
+    if (m===materials.champagneAccent || (o.geometry.type==='TubeGeometry' && o.geometry.parameters.radius===.032)) {
+      boat.remove(o);
+      o.geometry.dispose();
+    }
+    if (m?.metalness>.9 && o.geometry.type==='CylinderGeometry' && o.geometry.parameters.height===.58) {
+      const top=y+.29;
+      o.scale.y=(top-1.911)/.58;
+      o.position.y=(top+1.911)/2;
+    }
     if (m===materials.glassTinted) {
       if (y>3.5) { o.material=glass; o.scale.z=.076; o.position.y=3.904; }
       else boat.remove(o);
@@ -126,6 +155,7 @@ export function refit({root, materials}, u) {
   }
   boat.add(windowMesh);
   outfit(boat,materials);
+  makeBerth(launch,waterY);
   materials.hullNavy=hull;
   materials.glassTinted=glass;
   let prev=-1;
@@ -133,6 +163,35 @@ export function refit({root, materials}, u) {
     if (e!==prev) applyFinish(materials,{a:STEPS[0],b:STEPS[1],e});
     prev=e;
   };
+}
+
+// Keep the deck stations of the original asset. Close the stem and
+// transom, rake the bow forward and run the keel under every station.
+// An unsealed, upright 15 cm bow used to clear the water at peak pitch.
+function loft(mesh) {
+  const old=mesh.geometry, p=old.attributes.position;
+  const pos=[], idx=[], depth=[-.37,-.87,-1.06,-1.14,-1.03,-.91,-.81];
+  const section=(x,y,z)=>[x,y,z-Math.max(0,z-8.2)*.156*(1.82-y)];
+  for (let i=0;i<depth.length;i++) {
+    const a=i*5,w=Math.abs(p.getX(a)),c=Math.abs(p.getX(a+1)),h=p.getY(a+1);
+    const z=i===0?9.92:p.getZ(a);
+    const ring=[[-w,1.82],[-c,h],[-c*.72,h+(depth[i]-h)*.44],[0,depth[i]],
+      [c*.72,h+(depth[i]-h)*.44],[c,h],[w,1.82]];
+    for (const [x,y] of ring) pos.push(...section(x,y,z));
+    if (i===0) continue;
+    const b=i*7;
+    for (let k=0;k<6;k++) idx.push(b-7+k,b+k,b-6+k,b-6+k,b+k,b+1+k);
+  }
+  for (let k=1;k<6;k++) {
+    idx.push(0,k,k+1);
+    idx.push(42,43+k,42+k);
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  mesh.geometry=g;
+  old.dispose();
 }
 
 // Group the new edges and fittings by finish rather than drawing every
@@ -165,6 +224,23 @@ function outfit(boat,mats) {
   }
   // A full-length cockpit guard, bridge supports and a stainless pulpit.
   for (const s of [-1,1]) {
+    const sheer=[[.018,9.91],[1.08,8.2],[1.92,5.6],[2.38,2.2],[2.44,-2.6],[2.32,-6.8],[2.16,-9]];
+    for (let j=1;j<sheer.length;j++) {
+      const [xa,za]=sheer[j-1],[xb,zb]=sheer[j];
+      tube(steel,[s*(xa+.055),1.77,za],[s*(xb+.055),1.77,zb],.024);
+    }
+    // Bow returns, boarding handrails and low lifeline.
+    tube(steel,[s*.18,2.58,9.35],[0,2.58,9.46],.028);
+    tube(steel,[s*.18,2.29,9.35],[s*1.18,2.205,6.4],.009);
+    tube(steel,[s*1.18,2.205,6.4],[s*2.16,2.164,2.2],.009);
+    for (const [x,z,h] of [[.68,7.87,2.53],[1.71,4.3,2.436]]) {
+      tube(steel,[s*x,1.907,z],[s*x,h,z],.014);
+    }
+    for (const [x,z] of [[2.064,-8.38],[2.216,-4.51],[2.128,2.21],[1.083,7.77]]) {
+      block(steel,s*x,1.972,z,.104,.036,.3,.012);
+      for (const end of [-1,1]) tube(steel,[s*x,1.935,z+end*.072],[s*x,2.045,z+end*.072],.026);
+      tube(steel,[s*x,2.045,z-.199],[s*x,2.045,z+.199],.022);
+    }
     const points=[[2.16,2.38,2.2],[2.253,2.425,-1.39],[2.24,2.43,-4.2],[2.15,2.44,-6.8],[2.02,2.44,-8.51]];
     for (let i=1;i<points.length;i++) {
       const [x,y,z]=points[i], [a,b,c]=points[i-1];
@@ -209,4 +285,155 @@ function outfit(boat,mats) {
     group.name='deck-fittings'; group.receiveShadow=true;
     boat.add(group);
   }
+}
+
+// Piles belong to the fixed berth. Only their polyester lines follow the
+// launch, by an amount that dies away to zero at the fixed end. Three
+// batches, including the fenders, irrespective of the number of fittings.
+function makeBerth(launch,waterY) {
+  const {root}=launch, boat=root.children[0], V=(...v)=>new THREE.Vector3(...v);
+  const mooring=new THREE.Group();
+  mooring.name='stationary-berth';
+  root.add(mooring);
+  const dry=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.57,metalness:.05});
+  const fixed=[], aboard=[], cable=[], ties=[];
+  const add=(set,geo,hex)=>{
+    const col=new THREE.Color(hex), dst=new Float32Array(geo.attributes.position.count*3);
+    const grain=hex===0x715242||hex===0x5b554b;
+    for(let i=0;i<dst.length;i+=3) {
+      col.toArray(dst,i);
+      if (grain) {
+        const a=geo.attributes.position,j=i/3,y=a.getY(j);
+        const r=Math.atan2(a.getX(j)-px,a.getZ(j)-pz);
+        const shade=(.86+.095*Math.sin(r*17+.41*y)+.073*Math.sin(r*9-.29*y))*
+          Math.max(.57,Math.min(1,.42+1.84*y));
+        for (let k=0;k<3;k++) dst[i+k]*=shade;
+      }
+    }
+    geo.setAttribute('color',new THREE.BufferAttribute(dst,3));
+    set.push(geo);
+  };
+  const mesh=(set,parent,name)=>{
+    const merged=mergeGeometries(set,false);
+    const o=new THREE.Mesh(merged,dry);
+    o.name=name; o.layers.enable(4);
+    parent.add(o);
+    return o;
+  };
+  const cylinder=(set,x,z,y1,y2,r1,r2,color)=>{
+    const pile=color===0x715242||color===0x5b554b;
+    add(set,new THREE.CylinderGeometry(r2,r1,y2-y1,pile?42:16,pile?3:1).translate(x,(y1+y2)/2,z),color);
+  };
+  const loop=(set,x,y,z,r,b,hex)=>{
+    add(set,new THREE.TorusGeometry(r,b,6,18).rotateX(Math.PI/2).translate(x,y,z),hex);
+  };
+  const rope=0xb89a70, steel=0x879193, tar=0x243038, linen=0xdad6c7;
+  // A single outer mooring pile, driven into the same 2.64 m channel.
+  const px=-2.327,pz=5.28;
+  cylinder(fixed,px,pz,-3.25,.091,.172,.135,0x293735);
+  cylinder(fixed,px,pz,.091,.236,.135,.131,0x5b554b);
+  cylinder(fixed,px,pz,.235,1.29,.131,.124,0x715242);
+  cylinder(fixed,px,pz,1.28,1.33,.134,.127,steel);
+  cylinder(fixed,px,pz,1.33,1.369,.122,.017,tar);
+  for (const y of [.31,1.146]) loop(fixed,px,y,pz,.131,.015,tar);
+  for (const y of [.896,.937,.977,1.018]) loop(fixed,px,y,pz,.139,.019,rope);
+  // The last two inboard pile centres from the existing jetty in
+  // waterfront.js. Transform its world anchors to the stationary dock axes.
+  function pier(z,above) {
+    const l=Math.hypot(.5,6.8),a=.105;
+    const x=.35+Math.sin(32.6*.16)*.72-.04+(6.8*1.3-.5*z)/l-4.18;
+    const t=32.6+(.5*1.3+6.8*z)/l-47.1;
+    return [(Math.cos(a)*x-Math.sin(a)*t)/.94,(above+.058)/.94,
+      (Math.sin(a)*x+Math.cos(a)*t)/.94];
+  }
+  const stern=pier(4.75,.615), quarter=pier(6.45,.918);
+  for(const [x,y,z] of [stern,quarter]) {
+    for(const dy of [-.035,0,.035]) loop(fixed,x,y+dy,z,.135,.019,rope);
+  }
+  const material=(start,end,r,color=rope)=>{
+    const path=new THREE.LineCurve3(V(...start),V(...end));
+    add(aboard,new THREE.TubeGeometry(path,1,r,6,false),color);
+  };
+  // Fender eyes are tied to the rail. The shoulder is thickest at
+  // mid-height, with a soft end and a dark collar at both ends.
+  // Hang the forward fender from the actual pulpit curve. Feed its
+  // tail over the cap before it drops vertically outside the hull.
+  const pulpit=boat.children.find(o=>o.geometry?.parameters?.radius===.028 &&
+    o.geometry.parameters.path?.points?.[0].x<0)?.geometry.parameters.path;
+  const eye=V(-1.47,2.45,5.28);
+  if (pulpit) {
+    let lo=0,hi=1;
+    for (let j=0;j<14;j++) {
+      const f=(lo+hi)/2;
+      pulpit.getPoint(f,eye);
+      if (eye.z>5.28) lo=f; else hi=f;
+    }
+  }
+  for(const [x,z,rx,ry,lip] of [[-2.403,-8.08,-2.053,2.437,-2.344],[-2.531,-4.20,-2.24,2.43,-2.489],[-2.012,5.28,eye.x,eye.y,-2.059]]){
+    const y=1.07;
+    cylinder(aboard,x,z,y-.217,y+.217,.166,.166,linen);
+    for(const sign of [-1,1]){
+      const end=y+sign*.217;
+      add(aboard,new THREE.SphereGeometry(.166,12,8).scale(1,.75,1).translate(x,end,z),linen);
+      cylinder(aboard,x,z,end+sign*.122-.038,end+sign*.122+.038,
+        sign<0?.056:.137,sign<0?.137:.056,tar);
+      loop(aboard,x,end-sign*.024,z,.164,.006,0x82949c);
+    }
+    material([x,1.422,z],[lip,1.963,z],.013,0x8e8a7c);
+    material([lip,1.963,z],[rx,ry,z],.013,0x8e8a7c);
+    loop(aboard,rx,ry,z,.031,.013,0x8e8a7c);
+  }
+  const neutral=.058/.94-.2, steps=12,sides=6;
+  const line=(cleat,lead,post,sag)=>{
+    material(cleat,lead,.017);
+    add(aboard,new THREE.BoxGeometry(.12,.064,.175).translate(lead[0]+.053,1.912,lead[2]),steel);
+    for(const s of [-1,1])cylinder(aboard,lead[0]+.018,lead[2]+s*.068,1.94,2.003,.013,.017,steel);
+    loop(aboard,cleat[0],2.025,cleat[2],.086,.014,rope);
+    const a=V(...lead);a.y+=neutral;
+    const b=V(...post),m=a.clone().lerp(b,.5);m.y-=sag;
+    const u=a.clone().lerp(m,.5),v=b.clone().lerp(m,.5);
+    u.y-=sag*.32;v.y-=sag*.32;
+    const g=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a,u,m,v,b]),steps,.018,sides,false);
+    add(cable,g,rope);
+    ties.push({fairlead:V(...lead),start:a,post:b});
+  };
+  line([-2.064,2.019,-8.38],[-2.285,1.957,-8.49],stern,.12);
+  line([-2.216,2.019,-4.51],[-2.473,1.953,-4.62],quarter,.238);
+  line([-2.128,2.019,2.21],[-2.498,1.958,2.36],[px,.919,pz],.16);
+  line([-1.083,2.019,7.77],[-1.339,1.959,7.72],[px,.995,pz],.141);
+  mesh(fixed,mooring,'jetty-collars');
+  const guards=mesh(aboard,boat,'fenders');
+  const ropes=mesh(cable,mooring,'mooring-lines');
+  const pos=ropes.geometry.attributes.position,coords=pos.array.slice(),delta=V();
+  pos.setUsage(THREE.DynamicDrawUsage);
+  ropes.userData.ties=ties;
+  const state=root.userData.draft=new THREE.Vector4(.2,0,0,.94);
+  // Consume the clock the house kit already advances. The old deep-
+  // water motion allowed a 14 cm heave plus 18 cm of bow pitch at rest.
+  launch.update=t=>{
+    const docked=root.position.z>25;
+    mooring.visible=guards.visible=docked;
+    waterY.value=docked?-.56:-5.05;
+    const heave=.015*Math.sin(t*.84)+.004*Math.sin(1.35*t+.83);
+    const pitch=.0019*Math.cos(.78*t+.6), roll=.0032*Math.sin(t*1.17+.5);
+    const still=(waterY.value-root.position.y)/root.scale.y;
+    boat.position.y=(docked?still-.2:0)+heave;
+    boat.rotation.set(pitch,0,roll);
+    if (!docked) return;
+    state.set(still-boat.position.y,pitch,roll,root.scale.y);
+    boat.updateMatrix();
+    let i=0;
+    for(const tie of ties){
+      delta.copy(tie.fairlead).applyMatrix4(boat.matrix).sub(tie.start);
+      for(let j=0;j<=steps;j++){
+        const f=1-j/steps;
+        for(let k=0;k<=sides;k++,i+=3){
+          pos.array[i]=coords[i]+f*delta.x;
+          pos.array[i+1]=coords[i+1]+f*delta.y;
+          pos.array[i+2]=coords[i+2]+f*delta.z;
+        }
+      }
+    }
+    pos.needsUpdate=true;
+  };
 }
