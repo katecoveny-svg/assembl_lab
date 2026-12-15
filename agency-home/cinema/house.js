@@ -15,6 +15,8 @@ document.addEventListener('focusin',e=>{if(!menu.contains(e.target))menu.open=fa
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open){menu.open=false;menu.querySelector('summary').focus()}})
 contact(()=>$('ask').scrollIntoView({block:'center'}))
 
+if($('buyer').showModal){$('examples').hidden=false;$('no-script').hidden=true}
+
 // Reveal the actual edges of the current Coastal House frame. Only the moving
 // wipe is composited each frame. Recalculate the drawing only on a new still.
 const film=$('walkthrough'),poster=$('architecture-opening').querySelector('img')

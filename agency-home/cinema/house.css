@@ -31,7 +31,7 @@ details[open] summary:after{transform:rotate(225deg)}
 #menu div a{justify-content:start;padding:0 12px}
 #menu div a:hover{background:#ffffff09}
 h1,h2,h3{font-weight:535;line-height:.985;letter-spacing:-.065em;text-wrap:balance}
-h1{font-size:clamp(4rem,min(8.25vw,13svh),11.5rem);line-height:1.01;letter-spacing:-.074em}
+h1{font-size:clamp(4rem,min(8.25vw,13svh),11.5rem);line-height:1;letter-spacing:-.056em;word-spacing:.025em}
 h1 span{display:block}
 h1 span:last-child{color:var(--gold)}
 h2,h3{font-size:clamp(3.1rem,5.7vw,7.7rem)}
@@ -154,7 +154,7 @@ dialog::backdrop{background:#080611db}
  :root{--nav:74px}
  #head .wide{display:none}
  #menu div{position:fixed;top:var(--nav);right:var(--x)}
- h1{font-size:min(12.6vw,11.8svh)}
+ h1{font-size:min(12vw,11.8svh)}
  .intro .lead{max-width:36ch}
  .finish{grid-template-columns:1fr;gap:42px}
  .sample{aspect-ratio:1.6}
@@ -174,7 +174,7 @@ dialog::backdrop{background:#080611db}
  .opening{padding-top:max(170px,calc(var(--nav) + 16svh));padding-bottom:max(env(safe-area-inset-bottom),17px)}
  .over{font-size:.75rem;letter-spacing:.07em;gap:.7em;margin-bottom:16px}
  .over:before{width:24px}
- h1{font-size:clamp(2.75rem,13.1vw,5rem)}
+ h1{font-size:clamp(2.7rem,12.95vw,5rem)}
  h2,h3{font-size:clamp(2.25rem,11.1vw,4.45rem)}
  .lead{font-size:1.06rem;margin:1em 0 1.3em}
  .actions{gap:8px 18px}
