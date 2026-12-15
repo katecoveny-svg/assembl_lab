@@ -1,5 +1,5 @@
 import {copyLink,download} from '../../shared/decision.mjs'
-import {selections,schemeNames,lightNames,entry,ledger,money,pin,isAllowed,curate,selected,writingBrief,
+import {viewLabel,selections,schemeNames,lightNames,entry,ledger,money,pin,isAllowed,curate,selected,writingBrief,
   choose,setRate,parseRate,published,fresh,pack,unpack,schedule,scopes,basis,standard,taxSource,clientView} from '../../shared/specification.mjs'
 const $=id=>document.getElementById(id)
 export const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
@@ -242,7 +242,7 @@ export function mountPanels(api){
     let stored=null
     try{const value=localStorage.getItem(savedKey);if(value)stored=api.decode('spec='+value)}catch{}
     const signal=show(drafting?'Your project enquiry':'Keep this decision',
-      '<p><strong>Scheme '+letter(s.side)+' · '+schemeNames[s.side]+'</strong> · '+lightNames[s.light]+' · '+(s.t/10)+'% along the walkthrough</p>'+
+      '<p><strong>Scheme '+letter(s.side)+' · '+schemeNames[s.side]+'</strong> · '+lightNames[s.light]+' · '+viewLabel(s)+'</p>'+
       '<p class="small">The link contains two example schemes, the palette, shortlist, view and light. Anyone who has it can edit their own copy. Opening a link gives no approval.</p>'+
       (rates.length?'<h3>Prices to share</h3><p class="small">Tick only final client prices you can disclose. Each amount you tick is visible in the link, QR board, client schedule and draft. Other custom prices stay unpriced and outside the comparison.</p>'+choices:custom?'<p class="small">Withheld or unused custom prices stay out of this decision.</p>':'')+
       '<p id="sharedBudget"></p>'+
@@ -288,7 +288,7 @@ export function mountPanels(api){
       const target=e.currentTarget,v=publicState(),token=url(v,true)
       target.disabled=true;target.querySelector('span').textContent='Preparing the board…'
       try{
-        const {board}=await import('./board.mjs')
+        const {board}=await import('./board.mjs?v=view1')
         if(signal.aborted)return
         await board(getEngine(),v,token,signal)
         if(!signal.aborted)target.querySelector('span').textContent='Comparison board prepared · save again'
