@@ -1,15 +1,15 @@
 import {exterior} from './framing.mjs'
-import {readChoices,voyage} from './voyage.mjs?v=5'
+import {readChoices,voyage} from './voyage.mjs?v=qa1'
 import {coatings,hardware} from './deck.mjs'
 let journey,upper=false
 import {sizes,changeSize,custom,sizeField} from './sizing.mjs'
 import {startLayout} from './layout.mjs'
 import {planner} from './planner.mjs'
 import {schemes,tops,moods,presentation} from './palettes.mjs'
-import {cabin} from './cabin.mjs?v=5'
+import {cabin} from './cabin.mjs?v=qa2'
 import {equipment,craft} from './equipment.mjs'
-import {run} from '../../../shared/design/studio.mjs?v=take1'
-import {createYacht,views} from './scene.mjs?v=take1'
+import {run} from '../../../shared/design/studio.mjs?v=qa1'
+import {createYacht,views} from './scene.mjs?v=qa2'
 import {initial,measures,locations} from './model.mjs'
 
 const locationPicker=document.getElementById('location')
@@ -146,7 +146,7 @@ function opening(){
     ...(query.get('demo')==='radar'?{sounder:'Radar',drive:'Panoramic'}:{}),
     loads:study?'Both':query.get('bow')==='tender'||first==='Davit'||first==='Fit plan'?'Tender':'Off',hook:first==='Davit'?'Run':'Parked'}
 }
-import {proof} from '../../../shared/design/proof.mjs?v=4'
+import {proof} from '../../../shared/design/proof.mjs?v=qa1'
 function deckGuide({canvas,read,change,showView}){
   const action=proof({canvas,studio:'Yacht studio',describe:()=>{
     const s=read()

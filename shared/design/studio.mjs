@@ -10,7 +10,9 @@ import {daylight,material} from '../garden/surface.mjs?v=studio5'
 export function stage(canvas,design){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true})
   // The moving frame and the room inspection frame have separate budgets.
-  const sharp=design.preview?1:Math.min(devicePixelRatio,3),fluid=design.preview?1:Math.min(devicePixelRatio,2)
+  const fullStudio=!design.preview && !!design.studioLighting
+  const density=fullStudio?Math.max(1,devicePixelRatio):devicePixelRatio
+  const sharp=design.preview?1:Math.min(density,3),fluid=design.preview?1:Math.min(density,2)
   let ratio=fluid,moved=-1e9
   let adaptive=sharp,slow=0,fast=0
   renderer.setPixelRatio(ratio)
@@ -70,10 +72,12 @@ export function stage(canvas,design){
   const compact=matchMedia('(pointer:coarse)').matches
   const room=()=>house&&(active==='Living'||active==='Kitchen'||active==='Loft'||active==='Inside'||
     summer()&&active==='Joinery'&&state.deck<2.7)
+  let settledFloor=0
   let pendingSize,detail=sharp,travel=fluid,openingLens
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(!w||!h)return
+    if(fullStudio)settledFloor=Math.min(1,renderer.capabilities.maxTextureSize/Math.max(w,h),Math.sqrt(5100000/(w*h)))
     if(house){
       // Keep the half-float lighting pass inside its mobile and desktop limits.
       // On small desktops, supersample past the multisample cutoff and resolve
@@ -236,10 +240,10 @@ export function stage(canvas,design){
     const interior=room()&&!(summer()&&active==='Inside'&&manualOrbit&&camera.matrixWorld.elements[10]<=.56)
     const stillRoom=interior&&!fading&&now-moved>=320
     const want=exporting||stillRoom?detail:interior?Math.min(adaptive,travel)
-      :Math.min(adaptive,now-moved>300?sharp:fluid)
+      :now-moved>300?Math.max(settledFloor,Math.min(adaptive,sharp)):Math.min(adaptive,fluid)
     if(want!==ratio||exporting)dirty=true
     if(interior&&!dirty)return
-    if(!dirty&&(!animate&&!glide||reduce.matches||t-last<(design.preview?40:33)))return
+    if(!dirty&&(!animate&&!glide||reduce.matches||t-last<(design.preview?40:fullStudio&&now-moved<300?15:33)))return
     if(glide){
       if(started===null){started=t||performance.now();intro.copy(camera.position).sub(controls.target)}
       const u=Math.min(1,Math.max(0,t-started)/4600)

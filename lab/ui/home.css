@@ -54,7 +54,9 @@ html:has(.motion[data-paused]) { scroll-behavior: auto; }
   gap: clamp(20px, 2.6vw, 48px); max-width: calc(100% - 2 * var(--lib-gut));
 }
 .perspectives[aria-busy] a { cursor: progress; }
-.perspectives a { justify-content: center; min-width: 40px; }
+.perspectives a { justify-content: center; min-width: 44px; }
+.lib-home .home-link { min-width:44px; justify-content:center }
+.lib-home :is(.perspectives a,.motion,.step-in,.scene-index summary):focus-visible { outline:2px solid currentColor; outline-offset:2px; box-shadow:0 0 0 4px #18242466 }
 .perspectives a:is(:hover, [aria-current=true]) { text-decoration: underline; text-underline-offset: .4em; }
 .lib a.step-in {
   right: clamp(20px, 2.4vw, 46px); bottom: clamp(16px, 1.7vw, 35px);

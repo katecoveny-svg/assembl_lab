@@ -13,6 +13,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
 <link rel="stylesheet" href="../style.css">
+<style>
+@media (max-width:800px), (pointer:coarse) {
+  header.bar a.pill,header.bar nav.pill a {min-height:44px;min-width:44px;box-sizing:border-box}
+  header.bar a.pill:not([hidden]),header.bar nav.pill a:not([hidden]) {display:inline-flex;align-items:center;justify-content:center}
+}
+:where(button,a,select,summary,canvas[tabindex]):focus-visible {outline:2px solid currentColor;outline-offset:2px}
+</style>
 </head>
 <body class="tables">
 <a class="skip" href="#main">Skip to the tables</a>

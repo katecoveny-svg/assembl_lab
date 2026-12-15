@@ -1,6 +1,6 @@
 import {settee} from './settee.mjs'
 import {pedestal} from './pedestal.mjs'
-import {furnish} from './upper-deck.mjs?v=4'
+import {furnish} from './upper-deck.mjs?v=qa1'
 import * as T from 'three'
 
 // Upper-deck datum 3.799 m. Keep the central passage aft open between settees.
