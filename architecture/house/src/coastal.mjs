@@ -1,3 +1,4 @@
+import {linenBed} from './summer-linen.mjs'
 import {plantedBed} from './terrace-bed.mjs'
 import {drape} from './loft.mjs?v=tailor1'
 import {eased} from './tailoring.mjs'
@@ -61,7 +62,7 @@ export function coastalFront(s,{root,add,box,rod,finish,room,frame,oak,shell,whi
   eased(add,bedroom,1.45,-3.845,2.052,.007,.021,lamp)
   room.shade(bedroom,0,-2.69,3.47,3.92,.95)
   box(bedroom,.152,-2.711,1.631,.282,2.09,dark)
-  box(bedroom,.313,-2.711,1.991,.118,2.34,oak)
+  eased(add,bedroom,.313,-2.711,1.991,.118,2.34,oak,.011)
   room.pad(bedroom,.782,-3.74,2.025,1.289,.148,room.olive)
   for(let i=-1;i<=1;i+=2){
     const x=bedroom+i*1.275
@@ -75,34 +76,46 @@ export function coastalFront(s,{root,add,box,rod,finish,room,frame,oak,shell,whi
     room.shade(x,.543,-3.499,.365,.365,.56)
     room.shade(x,0,-3.53,1.02,.96,.42)
     room.turn(x,.545,-3.499,[[.047,0],[.071,.022],[.066,.12],[.031,.154],[.033,.18],[.026,.18]],room.bone)
-    room.pillow(bedroom+i*.448,.812,-3.348,.655,.346,.213,room.ink,.72,.076*i)
+    if(!s.summer)room.pillow(bedroom+i*.448,.812,-3.348,.655,.346,.213,room.ink,.72,.076*i)
   }
-  room.pad(bedroom,.481,-2.735,1.96,.239,2.31,room.bone)
-  // Wrap the mattress, including continuous folds around both foot
-  // corners. The turned-back sheet overlaps the duvet at the shoulders.
-  function spread(material,options){
-    const cloth=material.clone()
-    cloth.vertexColors=true
-    cloth.side=T.DoubleSide
-    return add(drape({cx:bedroom,...options}),cloth)
-  }
-  spread(room.fabric,{hw:.985,z0:-3.27,z1:-1.58,top:.635,side:.235,foot:.21,rumple:.012,seed:2.6,loft:.019,cols:86,rows:76})
-  spread(room.bone,{hw:1.003,z0:-3.27,z1:-2.96,top:.678,side:.21,foot:0,rumple:.004,seed:4.1,rows:20,headRoll:.012})
-  const wrap=spread(room.olive,{hw:1.02,z0:-2.16,z1:-1.555,top:.688,side:.215,foot:.209,rumple:.008,seed:7,cols:80,rows:44,headRoll:.016})
-  // Fine inset cords follow the irregular drape instead of floating above it.
-  const wp=wrap.geometry.attributes.position
-  for(const row of [39,41]){
-    const path=Array.from({length:81},(_,i)=>{
-      const k=row*81+i
-      return [wp.getX(k),wp.getY(k)+.0009,wp.getZ(k)]
-    })
-    room.line(path,.0018,room.bone)
+  if(s.summer)room.pad(bedroom,.481,-2.67,1.94,.239,2.16,room.bone)
+  else room.pad(bedroom,.481,-2.735,1.96,.239,2.31,room.bone)
+  if(s.summer)linenBed(s,bedroom,room,add)
+  else{
+    // Wrap the mattress, including continuous folds around both foot
+    // corners. The turned-back sheet overlaps the duvet at the shoulders.
+    function spread(material,options){
+      const cloth=material.clone()
+      cloth.vertexColors=true
+      cloth.side=T.DoubleSide
+      return add(drape({cx:bedroom,...options}),cloth)
+    }
+    spread(room.fabric,{hw:.985,z0:-3.27,z1:-1.58,top:.635,side:.235,foot:.21,rumple:.012,seed:2.6,loft:.019,cols:86,rows:76})
+    spread(room.bone,{hw:1.003,z0:-3.27,z1:-2.96,top:.678,side:.21,foot:0,rumple:.004,seed:4.1,rows:20,headRoll:.012})
+    const wrap=spread(room.olive,{hw:1.02,z0:-2.16,z1:-1.555,top:.688,side:.215,foot:.209,rumple:.008,seed:7,cols:80,rows:44,headRoll:.016})
+    // Fine inset cords follow the irregular drape instead of floating above it.
+    const wp=wrap.geometry.attributes.position
+    for(const row of [39,41]){
+      const path=Array.from({length:81},(_,i)=>{
+        const k=row*81+i
+        return [wp.getX(k),wp.getY(k)+.0009,wp.getZ(k)]
+      })
+      room.line(path,.0018,room.bone)
+    }
   }
   for(const sign of [-1,1]){
-    room.pillow(bedroom+sign*.45,.793,-3.491,.857,.475,.213,room.bone,.62,.071*sign)
+    if(!s.summer)room.pillow(bedroom+sign*.45,.793,-3.491,.857,.475,.213,room.bone,.62,.071*sign)
     room.pendant(bedroom+sign*1.21,1.293,-3.365,h-.133,s.lights[1],.55)
   }
-  const b=new T.PointLight(0xffcd92,4*s.lights[1],5)
+  if(s.summer){
+    // Each shade lights its own drawer and the oak behind it.
+    for(const side of [-1,1]){
+      const glow=new T.PointLight(0xffbd76,.9*s.lights[1],2.05,1.85)
+      glow.position.set(bedroom+side*1.21,1.176,-3.365)
+      root.add(glow)
+    }
+  }
+  const b=new T.PointLight(s.summer?0xffecd9:0xffcd92,(s.summer?1.3:4)*s.lights[1],5)
   b.position.set(bedroom,1.73,-2.81)
   root.add(b)
   // Concrete chimney and negative joints, with a separate flue and cap.
