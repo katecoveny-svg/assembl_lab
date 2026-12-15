@@ -85,3 +85,48 @@ test('the interior seen on the way through the house ships with its local depend
   }
   visit('showcase/world/interior.js');
 });
+
+test('the software renderer can load its local procedural grain module', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { files } = JSON.parse(readFileSync(new URL('./public-files.json', import.meta.url), 'utf8'));
+  assert.equal(files['showcase/world/grain.js'], 'agency-home/showcase/world/grain.js');
+});
+
+test('the cave, sky and shore share a small, seamless field without a texture download', async () => {
+  const { makeGrain } = await import('../showcase/world/grain.js');
+  const textures = [];
+  class Texture {
+    constructor(data, w, h, depth) {
+      Object.assign(this, { data, w, h, depth });
+      textures.push(this);
+    }
+  }
+  const THREE = { DataTexture: Texture, Data3DTexture: Texture, RedFormat: 'red', LinearFilter: 'linear', RepeatWrapping: 'repeat' };
+  const grain = await makeGrain(THREE, () => Promise.resolve());
+  for (const method of ['plane', 'scalar', 'vector']) assert.equal(typeof grain[method], 'function');
+  const [volume, plane] = textures;
+  assert.equal(textures.length, 2);
+  assert.ok(volume.data.length + plane.data.length <= 4 * 1024 * 1024);
+  assert.equal(volume.data.length, volume.w * volume.h * volume.depth * 4);
+  assert.equal(plane.data.length, plane.w * plane.h);
+  assert.equal(volume.wrapR, 'repeat');
+  assert.equal(plane.depth, THREE.RedFormat);
+  for (const t of textures) {
+    assert.equal(t.wrapS, 'repeat');
+    assert.equal(t.wrapT, 'repeat');
+    assert.equal(t.minFilter, 'linear');
+    assert.equal(t.magFilter, 'linear');
+    assert.ok(t.needsUpdate);
+    let sum = 0, min = 255, max = 0;
+    const stride = t === volume ? 4 : 1;
+    for (let i = 0; i < t.data.length; i += stride) {
+      const v = t.data[i];
+      min = Math.min(min, v);
+      max = Math.max(max, v);
+      sum += v;
+    }
+    const mean = sum * stride / t.data.length;
+    assert.ok(Math.abs(mean - 127.5) < 1);
+    assert.ok(min < 50 && max > 205);
+  }
+});

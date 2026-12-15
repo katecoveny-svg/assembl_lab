@@ -7,7 +7,7 @@ const {
   Fn, If, uniform, float, vec2, vec3, positionWorld, positionLocal, normalWorld, cameraPosition, mix, max, min, clamp, smoothstep, exp, pow,
   length, normalize, dot, reflect, sin, cos, abs, mx_noise_float, mx_noise_vec3, mx_worley_noise_float, time, texture, uv, vec4, transformNormalToView
 } = THREE.TSL;
-import { arrivalGround, Z1 } from './garden-arrival.js?v=20261215r96';
+import { arrivalGround, Z1 } from './garden-arrival.js?v=20261215r98';
 import { bankColumns,bankX,plantBanks } from './headland.js?v=20261215banks3';
 import { makeInletWater } from './water.js?v=20261215boat1';
 import { buildShoreRock } from './rocks.js?v=20261215r96';
@@ -62,7 +62,9 @@ export function bankRaw(x,z) {
 // (world/garden-arrival.js), one landform the water, the planting and the house world all read
 export const bankHeight = (x, z) => arrivalGround(x, z, bankRaw);
 
-export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss = null }) {
+export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss = null, grain }) {
+  const noise3 = grain?.vector || mx_noise_vec3;
+  const noise1 = grain?.scalar || mx_noise_float;
   const group = new THREE.Group(); group.name = 'inlet';
   const ru = rig.u;
 
@@ -79,18 +81,18 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     return normalize(n.add(vec3(0.0, tX.y, tX.x).mul(w.x).add(vec3(tY.x, 0.0, tY.y).mul(w.y)).add(vec3(tZ.x, tZ.y, 0.0).mul(w.z))));
   };
   // how much of a point is bush (gentle slopes above the tide line), with a ragged edge
-  const bushK = (p, n) => smoothstep(0.45, 0.8, n.y.add(mx_noise_float(p.mul(0.3)).mul(0.18))).mul(smoothstep(WL + .45, WL + 1.84, p.y.add(mx_noise_float(p.mul(0.86)).mul(0.73))));
+  const bushK = (p, n) => smoothstep(0.45, 0.8, n.y.add(noise1(p.mul(0.3)).mul(0.18))).mul(smoothstep(WL + .45, WL + 1.84, p.y.add(noise1(p.mul(0.86)).mul(0.73))));
   const makeStoneColor = () => Fn(() => {
     const p = positionWorld, n = normalWorld, w = triW(n);
     const lime = rock ? tri(rock.col, p, w, 0.42).mul(vec3(.52,.56,.53)) : vec3(0.42, 0.40, 0.36);
     const mossy = moss ? tri(moss.col, p, w, 0.38) : vec3(0.16, 0.21, 0.10);
-    const strata = sin(p.y.mul(13.5).add(p.x.mul(1.53)).add(p.z.mul(.37)).add(mx_noise_float(p.mul(.79)).mul(2.7))).mul(0.5).add(0.5);
-    const crevice = smoothstep(0.25, 0.78, f01(mx_noise_float(p.mul(0.85))));
+    const strata = sin(p.y.mul(13.5).add(p.x.mul(1.53)).add(p.z.mul(.37)).add(noise1(p.mul(.79)).mul(2.7))).mul(0.5).add(0.5);
+    const crevice = smoothstep(0.25, 0.78, f01(noise1(p.mul(0.85))));
     let col = lime.mul(mix(0.68, 1.06, strata)).mul(mix(0.74, 1.12, crevice));
     // moss and lichen on ledges and low on the faces
-    col = mix(col, mossy.mul(vec3(0.72, 0.88, 0.62)), smoothstep(0.35, 0.75, n.y).mul(smoothstep(0.32, 0.65, f01(mx_noise_float(p.mul(0.35))))).mul(0.85));
+    col = mix(col, mossy.mul(vec3(0.72, 0.88, 0.62)), smoothstep(0.35, 0.75, n.y).mul(smoothstep(0.32, 0.65, f01(noise1(p.mul(0.35))))).mul(0.85));
     // native planting: three scales of canopy clumps, dark under-canopy between them, lighter new growth on top
-    const c1 = f01(mx_noise_float(p.mul(0.55))), c2 = f01(mx_noise_float(p.mul(1.9))), c3 = f01(mx_noise_float(p.mul(6.0)));
+    const c1 = f01(noise1(p.mul(0.55))), c2 = f01(noise1(p.mul(1.9))), c3 = f01(noise1(p.mul(6.0)));
     const canopy = c1.mul(0.5).add(c2.mul(0.35)).add(c3.mul(0.15));
     let bush = mix(vec3(.008,.014,.009), vec3(.041,.055,.025), smoothstep(0.32, 0.7, canopy));
     bush = mix(bush, vec3(.077,.092,.032), smoothstep(0.68, 0.86, canopy).mul(0.55));
@@ -119,7 +121,7 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     let nn = rock ? triN(rock.nrm, p, n, w, 0.42) : n;
     // canopy: lumpy, so the low sun picks out each crown
     const bk = bushK(p, n);
-    nn = normalize(mix(nn, normalize(n.add(mx_noise_vec3(p.mul(1.4)).mul(0.55)).add(mx_noise_vec3(p.mul(4.0)).mul(0.25))), bk));
+    nn = normalize(mix(nn, normalize(n.add(noise3(p.mul(1.4)).mul(0.55)).add(noise3(p.mul(4.0)).mul(0.25))), bk));
     return transformNormalToView(nn);
   })();
   const makeStoneRoughness = () => Fn(() => { const p = positionWorld; return mix(float(0.92), float(0.49), smoothstep(WL + 0.4, WL, p.y)); })();
@@ -250,7 +252,7 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     let lit = mix(body, mirror, reflK).add(ru.sunCol.mul(spec));
 
     // Soft organic shoreline foam / lap line where water kisses rock & sand (d < 0.26 m)
-    const foamNoise = mx_noise_float(vec3(p.x.mul(2.4), p.z.mul(2.4), time.mul(0.55))).mul(0.5).add(0.5);
+    const foamNoise = noise1(vec3(p.x.mul(2.4), p.z.mul(2.4), time.mul(0.55))).mul(0.5).add(0.5);
     const foamEdge = smoothstep(0.28, 0.03, d).mul(smoothstep(0.32, 0.72, foamNoise)).mul(0.42).mul(ru.day.mul(0.75).add(0.25));
     lit = mix(lit, vec3(0.84, 0.90, 0.90), foamEdge);
 
@@ -298,7 +300,7 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
     mistMat.colorNode = ru.haze.mul(1.02);
     mistMat.opacityNode = Fn(() => {
       const p = positionWorld, q = uv();
-      const n = mx_noise_float(vec3(p.x.mul(0.08).add(time.mul(0.02)), p.y.mul(0.25), p.z.mul(0.05))).mul(0.5).add(0.5);
+      const n = noise1(vec3(p.x.mul(0.08).add(time.mul(0.02)), p.y.mul(0.25), p.z.mul(0.05))).mul(0.5).add(0.5);
       const band = smoothstep(0.0, 0.35, q.y).mul(smoothstep(1.0, 0.3, q.y)).mul(smoothstep(0.0, 0.3, q.x)).mul(smoothstep(1.0, 0.7, q.x));
       const dc = length(cameraPosition.sub(p));
       return band.mul(n.mul(n)).mul(smoothstep(3.0, 14.0, dc)).mul(0.012).mul(uMist);

@@ -78,34 +78,35 @@ export function gardenWeight(x, z, bankRaw) {
 // ---------------------------------------------------------------- colour
 // TSL: the garden ground (lawn path, bark mulch beds, beach sand, wet sand, the sand under the clear water with the
 // pool studio's Worley caustics). The lawn uses the house scene's own lawn colours so the two grounds meet unseen.
-export function makeGardenColor(ru) {
+export function makeGardenColor(ru, grain) {
+  const noise2 = grain?.plane || mx_noise_float;
   const f01 = (v) => v.mul(0.5).add(0.5);
   // shore: distance inland from the waterline (m), where known (the arrival ground carries it per vertex)
   return (p, n, shore = null) => {
     const sunFace = clamp(dot(n, ru.sunDir).mul(0.55).add(0.55), 0.0, 1.0);
     const lawn = mix(vec3(0.055, 0.125, 0.032), vec3(0.145, 0.255, 0.068), sunFace)
-      .mul(mx_noise_float(p.xz.mul(1.2)).mul(0.14).add(0.93))
-      .mul(mx_noise_float(p.xz.mul(14.0)).mul(0.09).add(0.96));
+      .mul(noise2(p.xz.mul(1.2)).mul(0.14).add(0.93))
+      .mul(noise2(p.xz.mul(14.0)).mul(0.09).add(0.96));
     // bark mulch (the sandbox's beds): warm chips, darker between them, a little leaf litter
-    const chips = f01(mx_noise_float(p.xz.mul(9.0))), fine = f01(mx_noise_float(p.xz.mul(38.0)));
+    const chips = f01(noise2(p.xz.mul(9.0))), fine = f01(noise2(p.xz.mul(38.0)));
     let mulch = mix(vec3(0.075, 0.05, 0.032), vec3(0.2, 0.135, 0.085), chips.mul(0.6).add(fine.mul(0.4)));
-    mulch = mix(mulch, vec3(0.16, 0.15, 0.07), smoothstep(0.72, 0.9, f01(mx_noise_float(p.xz.mul(3.1)))).mul(0.5));
+    mulch = mix(mulch, vec3(0.16, 0.15, 0.07), smoothstep(0.72, 0.9, f01(noise2(p.xz.mul(3.1)))).mul(0.5));
     mulch = mulch.mul(sunFace.mul(0.5).add(0.72));
     // the path: a soft mown band along the house scene's path line, ragged at its edges
     const px = float(0.35).add(sin(p.z.mul(0.16)).mul(0.72));
-    const edge = abs(p.x.sub(px)).add(mx_noise_float(p.xz.mul(0.8)).mul(0.45)).add(mx_noise_float(p.xz.mul(4.0)).mul(0.12));
+    const edge = abs(p.x.sub(px)).add(noise2(p.xz.mul(0.8)).mul(0.45)).add(noise2(p.xz.mul(4.0)).mul(0.12));
     const verge = smoothstep(10.1, 11.5, p.z).mul(float(1).sub(smoothstep(22,24,p.z)));
     const bed = smoothstep(1.35, 2.1, edge.add(verge.mul(.53))).mul(smoothstep(8.6, 10.2, p.z));
     // patches of low groundcover (panakenake, moss) in the beds
-    const cover = smoothstep(0.58, 0.75, f01(mx_noise_float(p.xz.mul(0.9).add(7.0)))).mul(0.7);
+    const cover = smoothstep(0.58, 0.75, f01(noise2(p.xz.mul(0.9).add(7.0)))).mul(0.7);
     let land = mix(lawn, mix(mulch, lawn.mul(vec3(0.85, 0.92, 0.75)), cover), bed);
     // beach: fine grey-gold sand and shell grit from the waterline up the first few hand-widths
-    const grit = f01(mx_noise_float(p.xz.mul(26.0))), pebble = smoothstep(0.8, 0.95, f01(mx_noise_float(p.xz.mul(11.0))));
+    const grit = f01(noise2(p.xz.mul(26.0))), pebble = smoothstep(0.8, 0.95, f01(noise2(p.xz.mul(11.0))));
     const sand = mix(vec3(0.42, 0.38, 0.31), vec3(0.66, 0.6, 0.49), sunFace).mul(grit.mul(0.16).add(0.9)).mul(float(1.0).sub(pebble.mul(0.35)));
     if (shore) {
       // a narrow strip of beach, wider at the landing in front of the path, its top edge ragged into the planting
       const landing = smoothstep(2.6, 0.6, abs(p.x.sub(px)));
-      const sandK = smoothstep(float(1.0).add(landing.mul(1.1)), float(0.35).add(landing.mul(0.5)), shore.add(mx_noise_float(p.xz.mul(1.7)).mul(0.35)).add(mx_noise_float(p.xz.mul(6.0)).mul(0.1)));
+      const sandK = smoothstep(float(1.0).add(landing.mul(1.1)), float(0.35).add(landing.mul(0.5)), shore.add(noise2(p.xz.mul(1.7)).mul(0.35)).add(noise2(p.xz.mul(6.0)).mul(0.1)));
       land = mix(land, sand, sandK);
       // wet sand just above the water, darker
       land = mix(land, sand.mul(0.5), smoothstep(WL + 0.07, WL + 0.005, p.y).mul(sandK));
@@ -130,8 +131,10 @@ export function makeGardenColor(ru) {
 }
 
 // ---------------------------------------------------------------- the ground mesh
-export function buildArrivalGround({ rig, low, stone, stoneBuilders = null, bankRaw }) {
-  const ru = rig.u, gardenColor = makeGardenColor(ru);
+export function buildArrivalGround({ rig, low, stone, stoneBuilders = null, bankRaw, grain }) {
+  const noise3 = grain?.vector || mx_noise_vec3;
+  const noise1 = grain?.scalar || mx_noise_float;
+  const ru = rig.u, gardenColor = makeGardenColor(ru, grain);
   // same x spacing as the inlet banks (world/inlet.js) so the two meshes share their seam row at Z1
   const NX = bankColumns(low);
   const zs = []; for (let z = Z0; z < Z1 - 1e-6; z += low ? 0.6 : 0.3) zs.push(z); zs.push(Z1);
@@ -150,19 +153,19 @@ export function buildArrivalGround({ rig, low, stone, stoneBuilders = null, bank
   m.colorNode = Fn(() => {
     const p = positionWorld, n = normalWorld;
     const f01 = (v) => v.mul(0.5).add(0.5);
-    const strata = sin(p.y.mul(13.5).add(p.x.mul(1.53)).add(p.z.mul(.37)).add(mx_noise_float(p.mul(.79)).mul(2.7))).mul(0.5).add(0.5);
-    const crevice = smoothstep(0.22, 0.78, f01(mx_noise_float(p.mul(0.95))));
-    const micro = f01(mx_noise_float(p.mul(4.5))).mul(0.18).add(0.88);
+    const strata = sin(p.y.mul(13.5).add(p.x.mul(1.53)).add(p.z.mul(.37)).add(noise1(p.mul(.79)).mul(2.7))).mul(0.5).add(0.5);
+    const crevice = smoothstep(0.22, 0.78, f01(noise1(p.mul(0.95))));
+    const micro = f01(noise1(p.mul(4.5))).mul(0.18).add(0.88);
     let rockCol = mix(vec3(.068,.067,.061), vec3(.161,.151,.135), strata).mul(mix(0.68, 1.08, crevice)).mul(micro);
     // moss & coastal lichen on gentler rock ledges
-    const mossMask = smoothstep(0.38, 0.72, n.y).mul(smoothstep(0.38, 0.68, f01(mx_noise_float(p.mul(0.42)))));
+    const mossMask = smoothstep(0.38, 0.72, n.y).mul(smoothstep(0.38, 0.68, f01(noise1(p.mul(0.42)))));
     rockCol = mix(rockCol, vec3(.044,.063,.031), mossMask.mul(0.75));
     // multi-scale native coastal canopy (deep pōhutukawa/kānuka greens, never flat pastel)
-    const c1 = f01(mx_noise_float(p.mul(0.55))), c2 = f01(mx_noise_float(p.mul(2.1))), c3 = f01(mx_noise_float(p.mul(6.2)));
+    const c1 = f01(noise1(p.mul(0.55))), c2 = f01(noise1(p.mul(2.1))), c3 = f01(noise1(p.mul(6.2)));
     const canopy = c1.mul(0.5).add(c2.mul(0.35)).add(c3.mul(0.15));
     let bush = mix(vec3(.008,.014,.009), vec3(.041,.055,.025), smoothstep(0.30, 0.74, canopy));
     bush = mix(bush, vec3(.077,.092,.032), smoothstep(0.70, 0.88, canopy).mul(0.45));
-    const bushMix = smoothstep(.45,.8,n.y.add(mx_noise_float(p.mul(.32)).mul(.18))).mul(smoothstep(WL+.45,WL+1.84,p.y.add(mx_noise_float(p.mul(.86)).mul(.73))));
+    const bushMix = smoothstep(.45,.8,n.y.add(noise1(p.mul(.32)).mul(.18))).mul(smoothstep(WL+.45,WL+1.84,p.y.add(noise1(p.mul(.86)).mul(.73))));
     let cove = mix(rockCol, bush, bushMix);
     // dark glossy wet intertidal band + underwater sunlit Worley caustics
     const depth = float(WL).sub(p.y);
@@ -188,7 +191,7 @@ export function buildArrivalGround({ rig, low, stone, stoneBuilders = null, bank
   })();
   m.normalNode = Fn(() => {
     const p = positionWorld, n = normalWorld;
-    const bump = mx_noise_vec3(p.mul(1.8)).mul(0.24).add(mx_noise_vec3(p.mul(7.5)).mul(0.10));
+    const bump = noise3(p.mul(1.8)).mul(0.24).add(noise3(p.mul(7.5)).mul(0.10));
     return transformNormalToView(normalize(n.add(bump)));
   })();
   m.roughnessNode = Fn(() => {
@@ -256,7 +259,8 @@ const LAYERS = {
   mid: ['hebe', 'harakeke', 'toetoe', 'red-tussock', 'hebe', 'manuka', 'kakabeak', 'dianella'],
   back: ['nikau', 'manuka', 'hebe', 'manuka', 'ti-kouka', 'harakeke', 'kowhai', 'pohutukawa'],
 };
-export function plantArrival({ group, groundFn, rig, low, rock, moss }) {
+export function plantArrival({ group, groundFn, rig, low, rock, moss, grain }) {
+  const noise1 = grain?.scalar || mx_noise_float;
   let seed = 977; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const spots = new Map(), taken = [];
   const cell = 0.5, grid = new Map(), key = (x, z) => `${Math.floor(x / cell)},${Math.floor(z / cell)}`;
@@ -389,10 +393,10 @@ export function plantArrival({ group, groundFn, rig, low, rock, moss }) {
   };
   const tri = (tile,p,w) => texture(tile,p.zy).rgb.mul(w.x)
     .add(texture(tile,p.xz).rgb.mul(w.y)).add(texture(tile,p.xy).rgb.mul(w.z));
-  const dry = (p) => smoothstep(WL+.017,WL+.235,p.y.add(mx_noise_float(p.mul(6)).mul(.085)));
+  const dry = (p) => smoothstep(WL+.017,WL+.235,p.y.add(noise1(p.mul(6)).mul(.085)));
   basaltMat.colorNode = Fn(() => {
     const p=positionWorld, n=normalWorld, w=weights(n);
-    const coarse=mx_noise_float(p.mul(2.65)), fleck=mx_noise_float(p.mul(21.7));
+    const coarse=noise1(p.mul(2.65)), fleck=noise1(p.mul(21.7));
     const surface=tri(rock.col,p.mul(.83),w);
     const grain = surface.mul(vec3(.52,.546,.553))
       .mul(coarse.mul(.34).add(fleck.mul(.18)).add(.94));
@@ -423,7 +427,7 @@ export function plantArrival({ group, groundFn, rig, low, rock, moss }) {
     return transformNormalToView(normalize(n.add(tangent.mul(1.38))));
   })();
   basaltMat.roughnessNode = Fn(() => clamp(dry(positionWorld).mul(.36).add(.51)
-    .add(mx_noise_float(positionWorld.mul(8.2)).mul(.095)),.43,.98))();
+    .add(noise1(positionWorld.mul(8.2)).mul(.095)),.43,.98))();
 
   // Separate outcrops, each with its own bedding angle and an apron of
   // smaller fragments on the seaward side. Keep the ladder approach clear.
