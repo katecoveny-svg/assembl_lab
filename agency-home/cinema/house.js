@@ -39,7 +39,7 @@ function outline(source){
     for(let x=0;x<width;x++,i++){
       const dx=x>0&&x<width-1?Math.abs(value[i+1]-value[i-1]):0
       const dy=y>0&&y<height-1?Math.abs(value[i+width]-value[i-width]):0
-      const stroke=Math.min(1,Math.max(0,(dx+dy-3)/52))**.73
+      const stroke=Math.min(1,Math.max(0,(dx+dy-7)/55))**.73
       const tone=value[i]*.14 + (x%50===0||y%50===0?7:0) + (value[i]<92&&(x+y)%9===0?9:0)
       c[4*i]=10+tone+stroke*235
       c[4*i+1]=18+tone*1.26+stroke*199
@@ -292,8 +292,8 @@ function sky(now=performance.now()){
    g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()
  }
 }
-let aim=.55
-$('contact').addEventListener('pointermove',e=>{if(!hold)aim=e.clientX/innerWidth})
+let aim=.55,target=.55
+$('contact').addEventListener('pointermove',e=>{if(!hold)target=e.clientX/innerWidth})
 function tide(now=performance.now()){
  if(!hold)seaTimer=requestAnimationFrame(tide)
  if(!hold&&now-lastWave<32)return
@@ -302,24 +302,39 @@ function tide(now=performance.now()){
  const ctx=canvas($('tide'))
  if(!ctx)return
  const {g,w,h}=ctx,t=curl
- const n=w>800?130:75
- g.globalCompositeOperation='lighter'
- for(let j=0;j<44;j++){
-   const z=j/43,scale=.54+1.14*z*z
-   const color=g.createLinearGradient(0,0,w,h*.32)
-   color.addColorStop(0,'rgba(173,151,255,.09)')
-   color.addColorStop(.59,'rgba(242,136,115,.37)')
-   color.addColorStop(1,'rgba(255,219,159,.82)')
-   g.fillStyle=color
-   for(let i=-n;i<=n;i++){
-     const u=i/n,x=w*(.52+u*scale)
-     if(x<0||x>w)continue
-     const a=Math.sin(u*5.8-t*1.3+z*3.4)+.36*Math.sin(12*u+z*7.8+t*2)
-     const wake=Math.exp(-Math.pow(x/w-aim,2)*8)
-     const y=h*(.55+z*z*.59-.24*x/w+a*(.135+.09*wake)+.05*Math.cos(t+z*5))
-     const r=(.7+z*z*1.45)*(.83+.32*a)
-     g.fillRect(x,y,r,r)
+ const narrow=w<830,rows=narrow?62:104,steps=narrow?60:112
+ const colors=g.createLinearGradient(0,h,w,.17*h)
+ colors.addColorStop(0,'rgba(123,100,210,.06)')
+ colors.addColorStop(.35,'rgba(134,92,147,.11)')
+ colors.addColorStop(.55,'rgba(231,87,100,.4)')
+ colors.addColorStop(.72,'rgba(255,170,112,.72)')
+ colors.addColorStop(.87,'rgba(255,224,148,.85)')
+ colors.addColorStop(1,'rgba(196,131,232,.56)')
+ g.globalCompositeOperation='lighter';g.strokeStyle=colors
+ if(!hold)aim+=(target-aim)*.08
+ const bend=(aim-.5)*.22
+ for(let j=0;j<rows;j++){
+   const z=j/(rows-1),angle=z*3.35+t*.36,b=2*z-1
+   g.lineWidth=(j%14===0?1.25:.65)
+   g.globalAlpha=(.2+.47*Math.pow(Math.sin(angle*1.55),6))*(.6+.4*Math.sin(Math.PI*z))
+   g.beginPath()
+   for(let i=0;i<=steps;i++){
+     const u=i/steps
+     const roll=Math.sin(u*5.3+angle-1.86)
+     const crest=.29*Math.sin(4.96*u+.46*Math.sin(t*.76)-.05)
+     const twist=.19*roll+.04*Math.sin(u*11-2*z+1.15*t)+bend*Math.sin(u*6.28)
+     const y=.63+crest+twist+.135*b+.036*Math.sin(10*u+z*4-t*.71)
+     const x=w*(u+.13*roll*z*Math.sin(u*Math.PI))
+     g.lineTo(x,h*(narrow?.70+.35*y:y))
    }
+   g.stroke()
+ }
+ g.globalAlpha=1
+ for(const [u,v,d,phase] of sparks){
+   const x=w*u,y=h*(v+.022*Math.sin(phase+t*.33))
+   const a=(.44+.38*Math.sin(phase+t*1.12))*(narrow?.35:u)*d
+   g.fillStyle='rgba(255,204,157,'+a+')'
+   const r=.35+1.41*d;g.fillRect(x,y,r,r)
  }
 }
 route(true)

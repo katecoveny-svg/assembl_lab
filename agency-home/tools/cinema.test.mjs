@@ -62,6 +62,7 @@ const sample=async()=>{
    check(q('walk-panel').hidden===false,report('missing walkthrough'))
    check(q('choices').hidden===false,report('finish sample did not initialise'))
    const rect=s=>d.querySelector(s).getBoundingClientRect()
+   check(rect('.opening').height<=height+1,report('hero height'))
    check(rect('.brand').right<=rect('#head nav').left,report('logo overlap'))
    check(rect('#title').bottom<rect('.actions').top,report('title overlap'))
    check(rect('.actions').bottom<=rect('.desk').top,report('desk overlap'))
@@ -70,12 +71,14 @@ const sample=async()=>{
    check(rect('.intro').top>=rect('#head').bottom-2,report('header overlap'))
    q('trace').click()
    check(!q('paper').hidden,report('linework missing'))
+   check(q('trace').getAttribute('aria-pressed')==='true',report('linework state'))
    q('trace').click()
    q('swatches').firstElementChild.click()
    check(q('estimate').textContent.includes('7,900'),report('oak allowance'))
    q('swatches').lastElementChild.click()
    check(q('estimate').textContent.includes('9,700'),report('ebonised allowance'))
    check(q('compare').hash.startsWith('#spec='),report('studio token'))
+   check(q('instructions').value.includes('Ebonised oak')&&q('instructions').value.includes('9,700'),report('prompt'))
    q('prompt').open=true
    fits()
    q('examples').click()
@@ -93,6 +96,9 @@ const sample=async()=>{
    check(q('outside').href===q('viewer').firstElementChild.src,report('full-screen URL'))
    q('demo').close();await sleep(80)
    check(q('viewer').childElementCount===0,report('stale frame'))
+   q('head').querySelector('a[href="#ask"]').click()
+   await sleep(60)
+   check(frame.contentWindow.location.hash==='#ask',report('enquiry navigation'))
    q('ask').querySelector('.chip-btn').click()
    q('ask-text').value='Test only · Tāmaki Makaurau & 3D'
    q('ask').requestSubmit()
@@ -108,17 +114,6 @@ const sample=async()=>{
 const server=createServer(async(req,res)=>{
  try{
   const path=new URL(req.url,'http://127.0.0.1').pathname
-  if(/^\/proof\/(phone|tablet|desktop|timber|marine|bedroom)$/.test(path)){
-   const input=await readFile(resolve(profile,path.slice(7)+'.png'))
-   res.setHeader('Content-Type','text/html; charset=utf-8')
-   return res.end('<output></output><script>const im=new Image();im.onload=()=>{const c=document.createElement("canvas"),r=Math.min(1,960/im.width,900/im.height);c.width=im.width*r;c.height=im.height*r;c.getContext("2d").drawImage(im,0,0,c.width,c.height);document.querySelector("output").textContent=c.toDataURL("image/jpeg",.8)};im.src="data:image/png;base64,'+input.toString('base64')+'"</script>')
-  }
-  if(path==='/review'){
-   const section=new URL(req.url,'http://127.0.0.1').searchParams.get('chapter')
-   if(!['what','marine','linework','contact','cave','finish'].includes(section)){res.end();return}
-   res.setHeader('Content-Type','text/html; charset=utf-8')
-   return res.end(`<!doctype html><style>body{margin:0}iframe{width:100vw;height:100vh;border:0;display:block}</style><iframe src="/" onload="const d=this.contentDocument;const s='${section}';if(s==='linework'){setTimeout(()=>d.getElementById('trace').click(),380)}else{this.contentWindow.location.hash=s;}"></iframe>`)
-  }
   if(path==='/test'){
    res.setHeader('Content-Type','text/html; charset=utf-8')
    return res.end('<!doctype html><output>waiting</output><script>('+sample.toString()+')()</script>')
@@ -140,27 +135,6 @@ try{
  const {stdout:motion}=await promisify(execFile)('google-chrome',['--headless','--disable-gpu','--disable-background-networking','--no-first-run','--user-data-dir='+profile,'--virtual-time-budget=6000','--dump-dom','http://127.0.0.1:'+server.address().port+'/test?motion'],{timeout:30000,maxBuffer:1e7})
  const play=motion.match(/<output>([^<]+)/)?.[1]||'Missing playback report'
  console.log('Cinema browser test',play)
-// Bounded review proofs of the public pages, using a fresh anonymous profile.
- const local='http://127.0.0.1:'+server.address().port+'/'
- const shots=[
-   ['tablet',734,861,local+'review?chapter=linework'],
-   ['marine',390,844,local+'review?chapter=marine'],
-   ['timber',780,852,local+'review?chapter=cave'],
-   ['desktop',1440,900,local+'review?chapter=contact']
- ]
- for(const [name,width,height,url] of shots){
-   const path=resolve(profile,name+'.png')
-   try{
-     await promisify(execFile)('google-chrome',['--headless','--no-first-run','--disable-background-networking','--force-prefers-reduced-motion',
-       '--window-size='+width+','+height,'--user-data-dir='+profile,'--run-all-compositor-stages-before-draw','--hide-scrollbars','--timeout=30000','--virtual-time-budget='+(name==='bedroom'?2200:1200),
-       '--screenshot='+path,url],{timeout:72000,maxBuffer:15e6})
-     const {stdout:html}=await promisify(execFile)('google-chrome',['--headless','--no-first-run','--disable-background-networking','--user-data-dir='+resolve(profile,'thumb'),'--virtual-time-budget=3500','--dump-dom',local+'proof/'+name],{timeout:12000,maxBuffer:15e6})
-     const proof=html.match(/<output>data:image\/jpeg;base64,([^<]+)</)?.[1]
-     const lines=proof.match(/.{1,4096}/g)
-     console.log('Rendered '+name+' '+lines.length+' parts')
-     for(const l of lines)console.log('Proof/'+name+' '+l)
-   }catch(e){console.warn('Preview unavailable '+name+': '+e.message.slice(0,130))}
- }
  assert.match(play,/^PASSED /)
 }finally{
  server.close()

@@ -243,3 +243,11 @@ dialog::backdrop{background:#080611db}
 }
 @keyframes unfold{from{transform:rotateX(2deg) rotateY(27deg) rotateZ(4deg)}}
 @keyframes raking{from{transform:rotate(-25deg) translateY(-27%)}}
+
+#ask{scroll-margin-top:40px}
+#head.down{background:#100c14}
+#contact{background:radial-gradient(ellipse at 76% 62%,#44202b 0%,transparent 68%),#110d16}
+#ask, #contact .email{position:relative}
+#hold{background:#110c1bd9}
+@media(max-width:830px){#contact{padding-bottom:190px}}
+@media(min-width:831px){#ask{max-width:min(62%,710px)}#tide{mask-image:linear-gradient(90deg,#0002 15%,#0005 42%,black 65%)}}
