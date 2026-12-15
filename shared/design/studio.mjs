@@ -158,8 +158,19 @@ export function stage(canvas,design){
   const intro=new T.Vector3()
   function navigate(){stopped=true;manualOrbit=true}
   controls.addEventListener('start',navigate)
+  // A preview must release the GPU to the next page as soon as someone
+  // follows a studio link. Poll without waiting. Never queue another view
+  // behind a reflection pass that is still drawing.
+  const previewGL=design.preview?.limitQueuedFrames?renderer.getContext():null
+  let previewFence, firstPreview=!!previewGL
   function draw(t){
     if(!ready||document.hidden||design.preview?.paused)return
+    if(firstPreview&&!design.preview.onDeck())return
+    if(previewFence){
+      if(previewGL.clientWaitSync(previewFence,0,0)===previewGL.TIMEOUT_EXPIRED)return
+      previewGL.deleteSync(previewFence)
+      previewFence=null
+    }
     const glide=!stopped&&!reduce.matches&&(design.preview||['Exterior','Outside'].includes(active)||(framedPool&&active==='Pool'))
     if(fading){
       if(fadeStart===null){fadeStart=t;dirty=true}
@@ -208,6 +219,11 @@ export function stage(canvas,design){
     try{
       if(animate)animate(reduce.matches?0:t/1000,dirty)
       light()
+      if(previewGL)previewFence=previewGL.fenceSync(previewGL.SYNC_GPU_COMMANDS_COMPLETE,0)
+      if(firstPreview){
+        firstPreview=false
+        design.preview.firstFrame()
+      }
     }finally{
       if(project){
         camera.position.copy(requestedEye)
@@ -227,7 +243,17 @@ export function stage(canvas,design){
   }
   async function start(s){
     rebuild(s,true)
-    await renderer.compileAsync(scene,camera)
+    // Let a gesture land between setup, shader preparation and the first
+    // reflection. If the visitor has already scrolled past, do not queue
+    // several seconds of work on devices with a slow graphics driver.
+    if(previewGL){
+      const settle=()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+      await settle()
+      if(design.preview.onDeck()){
+        await renderer.compileAsync(scene,camera)
+        await settle()
+      }
+    }else await renderer.compileAsync(scene,camera)
     ready=true
     draw(0)
     renderer.setAnimationLoop(draw)

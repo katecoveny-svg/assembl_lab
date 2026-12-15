@@ -37,6 +37,32 @@ export function pavilion(s,{box,add,finish,layer}){
   box(0,.04,-5-d/2,w,.09,d,oak)
   box(0,h/2,-5-d,w,h,.12,wood)
   for(const sign of [-1,1])box(sign*w/2,h/2,-5-d/2,.11,h,d,wood)
+  if(s.finish!=='Rustic'){
+    // A tongue-and-groove study. The short bevel throws a narrow line of
+    // shade even at noon. Align the long grain up each individual board.
+    const plane=finish(timberTrim(s),true,'finish.2')
+    plane.vertexColors=true
+    function run(length,side){
+      const count=Math.ceil(length/.137),pitch=length/count
+      const U=new T.Vector3(0,side===-1?1:-1,0)
+      const N=new T.Vector3(side,0,side?0:-1)
+      const basis=new T.Matrix4().makeBasis(U,N,new T.Vector3().crossVectors(U,N))
+      for(let i=0;i<count;i++){
+        const k=(i+.5)*pitch-length/2
+        const grain=.93+.077*Math.cos(i*5.313)+.044*Math.sin(i*12.71)
+        const face=plank(h-.035,pitch-.004,.018,(x)=>{
+          const t=.5-x*U.y/h
+          return grain*(.94+.044*Math.cos(x*2.7+i*.75)-.26*Math.exp(-t*12)-.32*Math.exp((t-1)*11))
+        },i*3.47+side)
+        const m=side?add(face,plane,side*(w*.5+.073),h*.5+.013,-5-d*.5+k)
+          :add(face,plane,k,h*.5+.013,-5-d-.078)
+        m.quaternion.setFromRotationMatrix(basis)
+      }
+    }
+    run(d,-1)
+    run(d,1)
+    run(w,0)
+  }
   if(s.finish==='Rustic'){
     const rows=wallCourses(s),pitch=h/rows
     // Overlapping horizontal weatherboards on the outer three walls.

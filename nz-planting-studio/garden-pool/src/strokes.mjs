@@ -4,6 +4,7 @@ export const grass='Carex comans bronze'
 export const flax='Harakeke purpureum'
 export const trails={
   'Coastal drift':[grass,'Marlborough rock daisy',grass,'Hebe',grass,flax],
+  'Native edge':['Hebe',grass,flax,grass,'Marlborough rock daisy',grass],
   'Canopy':[ 'Kōhūhū','Mamaku','Hebe','Tī kōuka' ],
   'Flowers':['Hebe','Marlborough rock daisy','Hebe','Bougainvillea'],
   Mix:['Harakeke','Hebe','Carex testacea']
@@ -84,8 +85,23 @@ export function stroke(s,brush,spread=1){
     changed=changed||count>0
     return before!==count||old!==last
   }
+  function result(){
+    if(!changed||(same(items,s.items)&&same(wild,s.wild||[])))return s
+    const next={...s,items,wild}
+    // The visitor belongs to the brush stroke, never to a price line.
+    // Keep a manually positioned butterfly and favour the first open hebe.
+    if(brush==='Native edge'&&!wild.some(w=>w.type==='Kahukura')){
+      const open=p=>!wild.some(w=>dist(p,w)<.38)
+      const stem=added.find(p=>p.type==='Hebe'&&open(p))||added.find(open)
+      if(stem){
+        const v={type:'Kahukura',x:stem.x,z:stem.z}
+        if(!conflict(next,v))next.wild=[...wild,v]
+      }
+    }
+    return next
+  }
   return {sample,get count(){return count},get last(){return last},get skipped(){return skipped},
-    get added(){return added},get result(){return changed&&(!same(items,s.items)||!same(wild,s.wild||[]))?{...s,items,wild}:s}}
+    get added(){return added},get result(){return result()}}
 }
 export function areaUnder(s,p){
   if(!p)return null
@@ -105,7 +121,7 @@ export function areaUnder(s,p){
 }
 export const timberTrim=(s,trim=false)=>trim
   ?({Charred:'#49433e',Cedar:'#b7835d','Silvered timber':'#e4ded1',Rustic:'#e7dfc8'})[s.finish]
-  :({'Silvered timber':'#beb3a1',Rustic:'#d9d4bd',Cedar:'#a66e47',Charred:'#323333'})[s.finish]
+  :({'Silvered timber':'#beb3a1',Rustic:'#d9d4bd',Cedar:'#a66e47',Charred:'#565452'})[s.finish]
 export function timber(s,i,end=false){
   const palettes={
     'Smooth 140':['#d2b68b','#cbb699','#d0ad7b','#cfa773'],

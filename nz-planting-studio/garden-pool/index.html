@@ -8,14 +8,15 @@
 <script type="importmap">
 {"imports":{"three":"/lab/v3/r187/three.mjs","three/addons/":"/lab/v3/r187/"}}
 </script>
-<link rel="stylesheet" href="src/atelier.css?v=2">
-<link rel="modulepreload" href="src/atelier.mjs">
+<link rel="stylesheet" href="src/atelier.css?v=4">
+<link rel="stylesheet" href="src/paintbox.css?v=2">
+<link rel="modulepreload" href="src/atelier.mjs?v=3">
 <link rel="modulepreload" href="src/model.mjs">
 <script>
 {
   const q=new URLSearchParams(location.search)
   if(q.get('mode')!=='plan'){
-    const modules=['src/scene.mjs?v=atelier2','src/border.mjs?v=atelier1','/lab/v3/r187/three.mjs','/shared/design/optics.mjs?v=garden-depth']
+    const modules=['src/scene.mjs?v=atelier3','src/border.mjs?v=atelier1','/lab/v3/r187/three.mjs','/shared/design/optics.mjs?v=garden-depth2']
     for(const href of modules){
       const link=document.createElement('link')
       link.rel='modulepreload';link.href=href
@@ -31,7 +32,7 @@
 </script>
 <link rel="modulepreload" href="/lab/v3/r187/three.mjs" media="(min-width: 701px)">
 <link rel="stylesheet" id="studio-font" href="/shared/design/assembl.css?v=1">
-<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=atelier2" data-studio="garden">
+<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=atelier3" data-studio="garden">
 <style>
   body:has(#studio-start) header :is(button,#tour-link){display:none}
   #studio-start{position:fixed;inset:var(--bar,60px) 0 0;z-index:200;background:#f8f6f1;color:#20332e;display:grid;place-items:center;overflow:auto;text-align:center;padding:24px}
@@ -42,6 +43,18 @@
   <div role="status"><span>assembling</span><progress aria-label="assembling Garden and pool"></progress><div class="foyer"><a href="/">Back to Lab</a><a id="plan-now" href="?mode=plan">Edit in 2D</a></div></div>
   <noscript><style>#studio-start [role=status]{display:none}</style>Enable JavaScript to open this studio. <a href="/">Back to the Lab</a></noscript>
 </div>
+<script>
+  {
+    const plan=new URL(location.href)
+    plan.searchParams.set('mode','plan')
+    const shortcut=document.getElementById('plan-now')
+    if(new URL(location.href).searchParams.get('mode')==='plan'){
+      plan.searchParams.delete('mode')
+      shortcut.textContent='Try 3D'
+    }
+    shortcut.href=plan.href
+  }
+</script>
 <main inert>
 <section>
 <div id="viewport"><span id="still" style="display:none"></span><canvas tabindex="0" aria-label="Garden. Drag to orbit, pinch or scroll to zoom. Arrow keys move the planting point. Enter paints."></canvas></div>

@@ -1,4 +1,4 @@
-import {atelier} from './atelier.mjs'
+import {atelier} from './atelier.mjs?v=3'
 import {decode} from './share.mjs'
 import {mosaic} from './book.mjs'
 import {cost,compareCosts,NZD,nzTime,schedule} from './pricing.mjs'
@@ -269,23 +269,19 @@ async function launch(usePlan){
     document.querySelector('footer').textContent='Concept · 2D planting plan'
     canvas.setAttribute('aria-label','Garden plan. Arrow keys move the planting point. Enter paints.')
   }else{
-    const {garden}=await import('./scene.mjs?v=atelier2')
+    const {garden}=await import('./scene.mjs?v=atelier3')
     scene=garden(canvas)
   }
   const views=['Garden','Pool','Plan','Deck']
-  if(!usePlan)views.splice(2,0,'Shallows','Terrace','Border','Planting')
+  if(!usePlan)views.splice(2,0,'Shallows','Terrace','Border','Planting','Pavilion','Boards')
   const requested=flatURL.searchParams.get('view')?.toLowerCase()
   const paintEntry=(flatURL.searchParams.get('paint')||'').toLowerCase()
   const opening=usePlan?'Plan':['flora','wildlife','ground'].includes(paintEntry)?'Planting':
+    paintEntry==='architecture'?(['Smooth 140','Kwila 140','Honey','Umber','Ash','Coal'].includes(flatURL.searchParams.get('brush'))?'Boards':'Pavilion'):
     paintEntry==='sizes'?'Garden':views.find(v=>v.toLowerCase()===requested)||(paintEntry==='pool'?'Pool':'Garden')
   if(!usePlan&&['Pool','Shallows'].includes(opening))active='Pool'
   if(!usePlan&&opening==='Terrace')active='House'
-  await scene.start(state,opening)
-  if(!usePlan)refreshStudy=study()
-  el('still').remove()
-  if(!usePlan)el('loading').textContent='Courtyard study · Illustrative 3D'
-  el('toggle').textContent=editLabel
-  el('toggle').disabled=false
+  document.querySelector('main').classList.toggle('gp-plan',usePlan)
   choices(el('views'),views,opening,selectView)
   choices(el('tabs'),['Plant','Pool','House','Site','Costs','Compare'],active,name=>{
     active=name;brush='Orbit';scene.controls.enabled=true;render()
@@ -304,7 +300,15 @@ async function launch(usePlan){
     el('tabs').scrollIntoView({block:'nearest'})
   }
   paintbox=atelier({canvas,getState:()=>state,scene,update,download,manual,flat,selectView,closeAside,legacy:v=>brush=v})
+  // Lay out the brush rail before the renderer computes its first
+  // projection. The first visible frame and the first tap share a camera.
   paintbox.start()
+  await scene.start(state,opening)
+  if(!usePlan)refreshStudy=study()
+  el('still').remove()
+  if(!usePlan)el('loading').textContent='Courtyard study · Illustrative 3D'
+  el('toggle').textContent=editLabel
+  el('toggle').disabled=false
   render()
   if(incoming)say('Shared design · for review. Private rates and site details are excluded.')
 }
@@ -315,6 +319,7 @@ try{
   await launch(flat)
 }catch(error){
 
+  paintbox?.close()
   el('loading').textContent='Concept · Rendered still · 3D requires WebGL 2. '
   el('toggle').hidden=true
   button(el('views'),'Open 2D plan',()=>location.assign(flatURL))

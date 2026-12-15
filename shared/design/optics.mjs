@@ -13,11 +13,17 @@ uniform sampler2D colourPlate, depthPlate;
 uniform vec2 clipRange, inverseFocal, pixel;
 #ifdef SUBJECT_FOCUS
   uniform float subjectFocus;
+  uniform vec2 principal;
 #endif
 vec3 pointAt(vec2 p){
   float d=texture2D(depthPlate,p).r;
   float z=clipRange.x*clipRange.y/(clipRange.y-d*(clipRange.y-clipRange.x));
-  return vec3((p*2.-1.)*inverseFocal,-1.)*z;
+  vec2 ndc=p*2.-1.;
+  #ifdef SUBJECT_FOCUS
+    // Retain the principal point when the lens is shifted over the paint tray.
+    ndc+=principal;
+  #endif
+  return vec3(ndc*inverseFocal,-1.)*z;
 }
 float signal(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
 void main(){
@@ -113,6 +119,7 @@ export function studioLight(T,renderer,scene,camera,enable=true,portrait=null){
   const defines={STEPS:phone?8:14,SMOOTH_EDGES:1}
   if(portrait?.focus){
     uniforms.subjectFocus=portrait.focus
+    uniforms.principal={value:new T.Vector2()}
     defines.SUBJECT_FOCUS=1
     defines.FOCUS_SAMPLES=phone?14:28
   }
@@ -156,6 +163,7 @@ export function studioLight(T,renderer,scene,camera,enable=true,portrait=null){
       }else renderer.setRenderTarget(target)
       const projection=camera.projectionMatrix.elements
       uniforms.inverseFocal.value.set(1/projection[0],1/projection[5])
+      uniforms.principal?.value.set(projection[8],projection[9])
       uniforms.clipRange.value.set(camera.near,camera.far)
       uniforms.pixel.value.set(1/size.x,1/size.y)
       renderer.render(scene,camera)

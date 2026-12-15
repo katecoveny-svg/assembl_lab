@@ -1,11 +1,58 @@
 import * as T from 'three'
+import {sprigs,hebeSpire} from './sprigs.mjs'
+import {circuit,duration,plumage} from './circuit.mjs'
 const V=(...p)=>new T.Vector3(...p)
 const disposeTree=root=>root.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
+
+// Split on shared edges before forming a cambered membrane. Each vertex
+// stays on the millimetre plan of its own wing so markings track the veins.
+function membrane(outline,fore){
+  const original=new T.ShapeGeometry(outline,17)
+  const attr=original.getAttribute('position')
+  const points=Array.from({length:attr.count},(_,i)=>new T.Vector3().fromBufferAttribute(attr,i))
+  const shared=new Map(),triangles=[]
+  function middle(a,b){
+    const key=Math.min(a,b)*65536+Math.max(a,b)
+    if(!shared.has(key)){
+      const m=points[a].clone().lerp(points[b],.5)
+      shared.set(key,points.length)
+      points.push(m)
+    }
+    return shared.get(key)
+  }
+  function divide(a,b,c){
+    const ab=points[a].distanceToSquared(points[b])
+    const bc=points[b].distanceToSquared(points[c])
+    const ca=points[c].distanceToSquared(points[a])
+    const longest=Math.max(ab,bc,ca)
+    if(longest<=1.96){triangles.push(a,b,c);return}
+    if(longest===bc)[a,b,c]=[b,c,a]
+    else if(longest===ca)[a,b,c]=[c,a,b]
+    const k=middle(a,b)
+    divide(a,k,c);divide(k,b,c)
+  }
+  const ix=original.index.array
+  for(let i=0;i<ix.length;i+=3)divide(ix[i],ix[i+1],ix[i+2])
+  original.dispose()
+  const coord=[]
+  for(const v of points){
+    const a=Math.atan2(v.y,v.x),r=v.length(),t=Math.min(1,r/(fore?30:23))
+    const fold=Math.sin(a*17+.25*Math.sin(.58*r))
+    const bow=1.44*Math.sin(t*Math.PI)-.94*t*t+.15*fold*fold*t
+    const scallop=(fore?.23:.43)*Math.sin(a*28+.7)*t**4
+    coord.push(v.x+scallop*Math.cos(a),v.y+scallop*Math.sin(a),-bow)
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(coord,3))
+  g.setIndex(triangles);g.computeVertexNormals()
+  return g
+}
 
 // Kahukura. Two separately articulated pairs of wings, red bars,
 // cream spots and eyespots following the wing's own surface.
 function admiral(){
-  const root=new T.Group(),wings=[],base=V()
+  const group=new T.Group(),root=new T.Group(),wings=[],point=V()
+  group.add(root,hebeSpire())
   const body=new T.MeshStandardMaterial({color:0x302124,roughness:.75})
   const torso=new T.Mesh(new T.SphereGeometry(1,16,12),body)
   torso.scale.set(.0017,.0019,.010)
@@ -13,6 +60,15 @@ function admiral(){
   for(const side of [-1,1]){
     const feeler=new T.CatmullRomCurve3([V(0,.001,.008),V(side*.003,.003,.013),V(side*.006,.004,.016)])
     root.add(new T.Mesh(new T.TubeGeometry(feeler,9,.00019,4),body))
+    const club=new T.Mesh(new T.SphereGeometry(.00042,7,5),body)
+    club.position.copy(feeler.getPoint(1));root.add(club)
+    const eye=new T.Mesh(new T.SphereGeometry(.00091,9,7),body)
+    eye.position.set(side*.0011,.0001,.0089);root.add(eye)
+    for(let k=-1;k<=1;k++){
+      const z=.002+.003*k
+      const leg=new T.CatmullRomCurve3([V(0,0,z),V(side*.0024,.0009,z),V(side*.0036,-.001,z+.001*k),V(side*.0042,-.0041,z+.0017*k)])
+      root.add(new T.Mesh(new T.TubeGeometry(leg,8,.000155,4),body))
+    }
     for(const fore of [true,false]){
       const outline=new T.Shape()
       outline.moveTo(0,0)
@@ -25,7 +81,7 @@ function admiral(){
         outline.bezierCurveTo(20,-15,10,-16,5,-13)
         outline.quadraticCurveTo(-1,-12,0,0)
       }
-      const g=new T.ShapeGeometry(outline,22)
+      const g=membrane(outline,fore)
       const film=new T.MeshStandardMaterial({roughness:.59,color:0x343036,side:T.DoubleSide})
       film.customProgramCacheKey=()=>fore?'kahukura-f':'kahukura-h'
       film.onBeforeCompile=sh=>{
@@ -38,8 +94,15 @@ function admiral(){
           'shade=mix(shade,vec3(.69,.052,.012),band);',
           fore?'float dots=min(length(p-vec2(22.,13.))-2.,min(length(p-vec2(25.,10.))-.91,length(p-vec2(24.,7.))-.75));shade=mix(shade,vec3(1.,.89,.74),1.-smoothstep(0.,.4,dots));':
             'float dotA=abs(fract(a*2.53)-.5); float dots=length(vec2((r-13.)*.82,dotA*9.)); shade=mix(shade,mix(vec3(.11,.23,.27),vec3(.016,.012,.013),smoothstep(.41,.7,dots)),1.-smoothstep(1.22,1.53,dots));',
-          'shade*=.53+.47*smoothstep(.01,.16,abs(sin(17.*a+.25*sin(.58*r))));',
-          'diffuseColor.rgb=shade*(.85+.26*fract(sin(dot(floor(p*6.),vec2(91.2,12.)))*385.));'
+          'float fold=abs(sin(17.*a+.25*sin(.58*r)));',
+          'float grains=fract(sin(dot(floor(p*14.),vec2(91.2,12.)))*385.);',
+          'float edge=smoothstep(2.1,4.,r);',
+          'float ink=1.-smoothstep(.026,.132,fold);',
+          'float traces=1.-smoothstep(.011,.064,abs(sin(42.*a+sin(r*.5))));',
+          'shade=mix(shade,vec3(.015,.009,.007),edge*(.76*ink+.24*traces));',
+          'shade*=mix(.39,1.,smoothstep(.4,11.,r));',
+          'shade+=vec3(.031,.021,.014)*pow(max(0.,1.-fold),5.);',
+          'diffuseColor.rgb=shade*(.76+.42*grains+.056*cos(78.*r+sin(a*6.)));'
         ].join('\n'))
       }
       const wing=new T.Mesh(g,film),pivot=new T.Group()
@@ -50,17 +113,32 @@ function admiral(){
     }
   }
   function update(t,dt,still){
-    const s=still?0:t,phi=.83*s
-    root.position.copy(base).add(V(.30*Math.sin(phi),.092*Math.sin(2*phi)+.023*Math.sin(9*phi),.15*Math.sin(phi*2)))
-    root.rotation.set(.26*Math.cos(phi*2),Math.atan2(Math.cos(phi),Math.cos(phi*2)),.31*Math.sin(2*phi))
-    for(const {pivot,fore,side} of wings)pivot.rotation.z=side*(.52+.69*Math.sin(43*s+(fore?.22:0)))
+    if(still)return
+    // The first few seconds are spent feeding. Then leave and land on
+    // the same hebe, keeping the lens trained on the moving body.
+    const leg=Math.max(0,Math.min(1,((t-begin)%11.8-3.7)/6.9))
+    const phi=Math.PI*2*leg
+    const lift=Math.sin(Math.PI*leg)**1.6
+    root.position.set(.184*lift*Math.sin(phi),.003+lift*(.149+.013*Math.sin(phi*6)),.092*lift*Math.sin(phi*2))
+    root.rotation.set(.17*lift*Math.cos(phi*2),.35+lift*Math.sin(phi*2)*1.2,.42*lift*Math.sin(phi))
+    const pulse=lift>.025?.63+.69*Math.sin(41*t):.48-.22*Math.cos(2.9*(t-begin))
+    for(const {pivot,fore,side} of wings)pivot.rotation.z=side*(pulse+(!fore?.092:0))
+    root.getWorldPosition(point)
   }
-  function place(p){base.set(p.x,.98,p.z);update(0,0,true)}
-  return {root,update,place,point:root.position,dispose:()=>disposeTree(root)}
+  let begin=0,first=true
+  function place(p){
+    group.position.set(p.x,1.06,p.z)
+    if(first){update(0,0,false);first=false}
+    root.getWorldPosition(point)
+  }
+  return {root:group,update:(t,dt,still)=>{
+    if(begin===0&&t>0)begin=t
+    update(t,dt,still)
+  },place,point,dispose:()=>disposeTree(group)}
 }
 
 const native={Tūī:['TUI',.30,1.79],Pīwakawaka:['PIWAKAWAKA',.16,1.26],Kererū:['KERERU',.50,2.1]}
-function perch(h,r){
+function perch(h,r,type){
   // One tapered fork, sprigs and curled leaves in a single draw. The
   // underside of the bird's toes is at h. Keep the last fork tangent there.
   const vertices=[],colors=[],faces=[]
@@ -124,6 +202,7 @@ function perch(h,r){
     twig([[...end,.006],[end.x+dir*.031,end.y+.006,end.z+.073,.004],[...sprig,.0015]],11)
     leaves(sprig,dir*1.6)
   }
+  sprigs(type,h,{twig,vertex,strip})
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
@@ -136,9 +215,8 @@ function manu(type,module){
   const scale=data[1]/1.75
   const bird=module.createBird({species:{...def,plumage:{density:.56,fuzzLayers:1}}})
   const root=new T.Group(),cradle=new T.Group()
-  const height=data[2]
-  const branch=perch(height,def.legs.perchRadius*scale)
-  root.add(branch,cradle)
+  let height=data[2],branch
+  root.add(cradle)
   cradle.scale.setScalar(scale)
   cradle.position.y=height
   cradle.add(bird.root)
@@ -146,16 +224,57 @@ function manu(type,module){
   bird.update(0)
   const point=V()
   function place(v){
+    const top=Math.max(data[2],v.minimum||0)
+    if(!branch||Math.abs(top-height)>.02){
+      height=top
+      if(branch){root.remove(branch);disposeTree(branch)}
+      branch=perch(height,def.legs.perchRadius*scale,type)
+      branch.castShadow=branch.receiveShadow=true
+      root.add(branch)
+      cradle.position.y=height
+    }
     root.position.set(v.x,0,v.z)
     root.rotation.y=v.x>0?-2.34:2.32
     point.set(v.x,height+data[1]*.201,v.z)
   }
-  let beat=0
-  return {root,point,place,bird,
+  // Keep the existing feather, eye, toe, breath and perch rig. This garden
+  // has a bounded flight route so a bird never vanishes into an "away" pose.
+  const hop=bird.layer('hop')
+  bird.layer('flee').nextAt=Infinity
+  let beat=0,clock=null,path=null,side=1
+  bird.onPose=(pose,mind)=>{
+    if(type==='Pīwakawaka'&&!path)pose.tailFan=Math.max(pose.tailFan,.57+.26*Math.sin(mind.t*3.87))
+    plumage(pose,path)
+  }
+  bird.update(0)
+  function depart(){
+    if(clock!==null||hop.busy)return false
+    side=root.position.x>0?-1:1
+    clock=0
+    hop.hold=true
+    return true
+  }
+  return {root,point,place,bird,depart,
+    get motion(){return path},
     update(t,dt,still){
       if(still)return
+      if(clock!==null){
+        clock=Math.min(duration(type),clock+dt)
+        path=circuit(type,side,clock)
+        cradle.position.set(path.x,height+path.y,path.z)
+        cradle.rotation.y=path.yaw
+        point.copy(cradle.position)
+        point.y+=data[1]*.201
+        root.localToWorld(point)
+        if(clock===duration(type)){
+          cradle.position.set(0,height,0)
+          cradle.rotation.y=0
+          clock=null
+          hop.hold=false
+        }
+      }else path=null
       for(let remaining=dt;remaining>0;remaining-=.045)bird.update(Math.min(.045,remaining))
-      if(t>beat){bird.sing(1.25);beat=t+12.4}
+      if(!path&&t>beat){bird.sing(1.25);beat=t+12.4}
     },
     dispose(){bird.dispose();disposeTree(branch)}
   }
@@ -193,10 +312,13 @@ export function wildlife(scene,notify){
     if(!b)return null
     const p=b.point.clone(),len=native[type]?.[1]||.076
     const turn=b.root.rotation.y
-    const eye=type==='Kahukura'?V(.12,.21,-.17):V(Math.sin(turn-1.08)*1.77,.33,Math.cos(turn-1.08)*1.77).multiplyScalar(len)
-    return {point:p,eye:eye.add(p),distance:len}
+    const eye=type==='Kahukura'?V(.039,.107,-.058):V(Math.sin(turn-1.08)*1.77,.33,Math.cos(turn-1.08)*1.77).multiplyScalar(len)
+    const zoom=b.motion?.zoom||0
+    eye.multiplyScalar(1+zoom*.57)
+    eye.y+=len*zoom*.26
+    return {point:p,eye:eye.add(p),distance:len,phase:b.motion?.phase||'perched',follow:!!b.motion}
   }
   return {sync,focus,
-    fly:type=>residents.get(type)?.bird?.flee()||false,
+    fly:type=>residents.get(type)?.depart?.()||false,
     update(t,dt,still){for(const b of residents.values())b.update(t,dt,still)}}
 }

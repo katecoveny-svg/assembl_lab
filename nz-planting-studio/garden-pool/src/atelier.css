@@ -152,5 +152,5 @@ footer#loading{font-size:10px;letter-spacing:.045em;padding:6px 18px;background:
 }
 
 #atelier .gp-caption small{color:inherit;text-transform:none;letter-spacing:0}
-#atelier .gp-rail .gp-proof{background-color:#f0ece1;background-image:url(../views/specimens.webp);background-size:500% 400%;background-repeat:no-repeat}
+#atelier .gp-rail .gp-proof{background-color:#f0ece1;background-image:url(../views/specimens.webp?v=2);background-size:500% 400%;background-repeat:no-repeat}
 #atelier .gp-proof:before,#atelier .gp-proof:after{display:none}
