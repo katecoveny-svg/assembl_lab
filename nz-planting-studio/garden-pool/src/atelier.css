@@ -135,3 +135,22 @@ footer#loading{font-size:10px;letter-spacing:.045em;padding:6px 18px;background:
   .gp-open #viewport .gp-tip{bottom:4px;background:#102b28b8}
 }
 @media(prefers-reduced-motion:reduce){.gp-nib{will-change:auto}}
+
+/* Nominal footprints and indicative supply prices share the brush rail. */
+#atelier .gp-caption{display:flex;flex-direction:column;text-align:left;gap:4px;}
+#atelier .gp-caption small{font:500 12px/1.1 'Instrument Sans',sans-serif;letter-spacing:0;opacity:.86}
+#atelier .sw-size{display:grid;place-items:center;background:#e5e5d7;isolation:isolate}
+#atelier .sw-size:before{content:'';width:calc(86% * var(--ratio));height:36%;background:linear-gradient(28deg,#055964,#62bbb5);border-radius:2px;box-shadow:0 0 0 2px white}
+#atelier .gp-size[aria-pressed=true] .sw-size{background:#f9efda}
+#atelier #gp-check-now{background:#f4d1a8;color:#183632;border-color:#d7ac78}
+#atelier #gp-check-now:disabled{opacity:.7}
+@media(max-width:659px){
+  #atelier .gp-mode .gp-actions button{padding-inline:10px}
+  #atelier .gp-mode .gp-actions{scroll-padding:5px}
+  #atelier .gp-size{padding-inline-end:10px}
+  #atelier .gp-caption small{font-size:11.5px}
+}
+
+#atelier .gp-caption small{color:inherit;text-transform:none;letter-spacing:0}
+#atelier .gp-rail .gp-proof{background-color:#f0ece1;background-image:url(../views/specimens.webp);background-size:500% 400%;background-repeat:no-repeat}
+#atelier .gp-proof:before,#atelier .gp-proof:after{display:none}

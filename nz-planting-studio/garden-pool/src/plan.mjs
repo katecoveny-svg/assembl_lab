@@ -53,7 +53,7 @@ export function plan(canvas){
     c.closePath()
     c.lineWidth=.43;c.strokeStyle=s.stone==='Limestone'?'#f5ead6':'#736c62';c.stroke()
     c.clip()
-    rect(mosaic[s.lining]?.colour||({Porcelain:'#b6e1e3',Basalt:'#3e6873',Cobalt:'#398bc7'})[s.lining]||'#559e9b',-7,-4,14,8)
+    rect(mosaic[s.lining]?.colour||({Fibreglass:'#93d0d5',Porcelain:'#b6e1e3',Basalt:'#3e6873',Cobalt:'#398bc7'})[s.lining]||'#559e9b',-7,-4,14,8)
     if(s.shape!=='Oval')rect('#99cebd',-s.length/2,-s.width/2,s.shelf,s.width)
     for(let i=0;i<600;i++)rect('#ffffff30',rand()*12-6,rand()*6-3,rand()*.35,.012)
     c.restore()

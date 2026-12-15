@@ -1,5 +1,6 @@
 import {budget,difference} from './cost-panel.mjs'
-import {NZD} from './pricing.mjs'
+import {chooseSize,shellFor,shells} from './shells.mjs'
+import {NZD,nzTime} from './pricing.mjs'
 import {mosaic,planting,boards,cladding} from './book.mjs'
 import {stroke,flyers,timber,flax,grass} from './strokes.mjs'
 import {conflict} from './model.mjs'
@@ -7,7 +8,7 @@ import {conflict} from './model.mjs'
 const references={...mosaic,...planting,...boards,...cladding}
 const palette={
   Flora:['Coastal drift','Canopy','Flowers',grass,flax,'Tī kōuka','Mamaku','Harakeke','Kōhūhū','Marlborough rock daisy','Hebe','Pōhutukawa','Carex testacea','Bougainvillea','Italian cypress'],
-  Wildlife:flyers,Pool:[...Object.keys(mosaic),'Lagoon','Porcelain','Basalt','Cobalt','Limestone','Dark rim'],
+  Wildlife:flyers,Pool:[...Object.keys(mosaic),'Lagoon','Porcelain','Basalt','Cobalt','Limestone','Dark rim'],Sizes:[],
   Architecture:['Cedar','Charred','Silvered timber','Rustic','Smooth 140','Kwila 140','Honey','Umber','Ash','Coal'],
   Ground:['Moss','Lawn','Gravel','Paving','Pond']
 }
@@ -16,6 +17,8 @@ const swatch={'Coastal drift':'#987144','Canopy':'#405730',Flowers:'#8c4356',Mam
   Bougainvillea:'#bf438a','Marlborough rock daisy':'#e6c874',Tūī:'#1f615f','Pīwakawaka':'#685343','Kererū':'#465a66',Kahukura:'#b3362d',
   Moss:'#516137',Lawn:'#7b904f',Gravel:'#9b8d7e',Paving:'#e0d5ba',Pond:'#346c71',Lagoon:'#52bbab',Porcelain:'#f5ead0',Cobalt:'#3867b1',
   Basalt:'#39505d',Limestone:'#d7cdb7','Dark rim':'#424342',Cedar:'#b37044',Charred:'#292621','Silvered timber':'#aea798',Rustic:'#e4dfce'}
+// The contact sheet is rendered from the same 3D nursery and avian rigs.
+const proof=[...palette.Flora,...palette.Wildlife,'Native edge']
 const labels={Flowers:'Bloom',Canopy:'Canopy',[grass]:'Bronze sedge',[flax]:'Purple flax','Marlborough rock daisy':'Rock daisy',
   'Carex testacea':'Orange sedge','Crystal':'Crystal · clearance','Dark rim':'Basalt rim',Limestone:'Limestone rim',Honey:'Honey deck',Umber:'Umber deck',Ash:'Ash deck',Coal:'Coal deck'}
 const kind=name=>palette.Pool.includes(name)?(['Dark rim','Limestone'].includes(name)?'stone':'lining'):
@@ -73,8 +76,13 @@ export function atelier({canvas,getState,scene,update,download,manual,legacy,fla
   const orbit=button(tools,'Orbit',()=>use(brush==='Orbit'?selected:'Orbit'),'','move')
   const erase=button(tools,'Erase',()=>use('Erase'),'','erase')
   const done=button(tools,'Done',()=>show(false),'gp-dark')
+  const fast=button(more,'Check NZ prices',async()=>{
+    await prices.refresh()
+    tell(prices.message,5100)
+  },'gp-fast')
+  fast.id='gp-check-now'
   const time=button(more,'Dusk',()=>{const s=getState();update({...s,light:s.light==='Dusk'?'Late sun':'Dusk'})})
-  const lens=button(more,'Brush view',()=>selectView(flat?'Plan':group==='Pool'?'Pool':group==='Architecture'?'Garden':'Planting'),'','focus')
+  const lens=button(more,'Brush view',()=>selectView(flat?'Plan':group==='Pool'?'Pool':['Architecture','Sizes'].includes(group)?'Garden':'Planting'),'','focus')
   const spread=button(more,'Width · 2',()=>{width=(width+1)%3;refresh()})
   const fill=button(more,'Apply',()=>finish(selected),'gp-dark')
   const macro=button(more,'Look closer',()=>{
@@ -94,6 +102,7 @@ export function atelier({canvas,getState,scene,update,download,manual,legacy,fla
   }
   canvas.addEventListener('visitor-message',e=>tell(e.detail))
   function use(value){
+    if(group==='Sizes'||brush==='Orbit')note.textContent=''
     cancel()
     brush=value
     if(!['Orbit','Erase'].includes(value))selected=value
@@ -101,9 +110,74 @@ export function atelier({canvas,getState,scene,update,download,manual,legacy,fla
     canvas.classList.toggle('gp-brushing',!scene.controls.enabled)
     refresh()
   }
+  function openSizes(){
+    if(!active)show(true)
+    paintPalette('Sizes')
+  }
+  function resizeTo(length){
+    const s=getState(),after=chooseSize(s,length)
+    if(!after||length===shellFor(s)?.length)return
+    const previous=prices.summary.rows.find(v=>v.key==='Pool only')
+    prices.before(s)
+    if(!update(after)){tell('The new pool overlaps the design. Review clearances in plan.');return}
+    const current=prices.summary.rows.find(v=>v.key==='Pool only')
+    const price=current.included?NZD(current.incl)+' incl GST · pool only':'price to check'
+    const delta=current.included&&previous?.included&&previous.kind===current.kind?' · '+difference(current.incl-previous.incl):''
+    tell(length+' × 3 m · '+price+delta,0)
+  }
+  function sizeChoices(){
+    for(const {length} of shells){
+      const b=button(rail,'',()=>resizeTo(length),'gp-sample gp-size')
+      b.dataset.length=length
+      const icon=element(b,'i','sw-size')
+      icon.style.setProperty('--ratio',length/7)
+      const caption=element(b,'span','gp-caption')
+      element(caption,'span','',length+' × 3 m')
+      element(caption,'small','gp-unit','Pool only')
+    }
+    rail.scrollLeft=0
+    use('Orbit')
+    if(!flat&&scene.current!=='Garden')selectView('Garden')
+  }
+  function samplePrices(s){
+    const checked=prices.status==='Checked'
+    const lookup=id=>checked&&prices.book?.entries.find(v=>v.sku===id)
+    const ref=shellFor(s)
+    for(const node of rail.children){
+      const length=Number(node.dataset.length)
+      const product=length?shells.find(x=>x.length===length):references[node.dataset.choice]
+      if(!product)continue
+      const price=lookup(product.sku),unit=node.querySelector('.gp-unit')
+      if(!unit)continue
+      if(length)press(node,ref?.length===length)
+      if(price?.status==='priced'){
+        unit.textContent=length?'NZ$'+(price.cents/100).toLocaleString('en-NZ'):
+          NZD(price.cents)+' / '+product.unit+(product.gst?'':' · GST?')
+        unit.hidden=false
+        node.title=product.source+' · '+nzTime(price.asOf)+(product.gst?' · incl GST':' · GST unconfirmed · excluded')+(length?' · indicative pool only':' · supply only')
+      }else{
+        unit.textContent=price?.status==='backorder'?'Backorder':price?.status==='out'?'Out of stock':checked?'Unpriced':length?'Pool only':''
+        unit.hidden=!unit.textContent
+        node.title='Check NZ prices · '+product.title
+      }
+    }
+    const size=group==='Sizes'
+    fast.hidden=!['Flora','Architecture','Pool','Sizes'].includes(group)||checked
+    fast.disabled=prices.pending
+    fast.textContent=prices.pending?'Checking…':'Check NZ prices'
+    if(size){
+      const from=lookup(shells[0].sku)
+      hint.textContent=from?'Indicative pool only · incl GST · '+nzTime(from.asOf)+' · excludes kit and installation.':
+        'Try a 3 m wide fibreglass pool. Replaces lining and shelf. Undo to restore.'
+      if(checked&&!from)hint.textContent='Supplier list unavailable. Try the sizes without a price or request an estimate.'
+      if(ref&&!from&&!checked)hint.textContent='1.4 m water · no shelf · pool only. Check NZ prices to compare.'
+    }
+  }
   function paintPalette(name){
+    note.textContent=''
     group=name
     rail.replaceChildren()
+    if(name==='Sizes'){sizeChoices();return}
     for(const choice of palette[name]){
       const b=button(rail,labels[choice]||choice,()=>use(choice),'gp-sample')
       b.dataset.choice=choice
@@ -111,10 +185,20 @@ export function atelier({canvas,getState,scene,update,download,manual,legacy,fla
       const tone=mosaic[choice]?.colour||swatch[choice]||(['Honey','Umber','Coal','Ash','Smooth 140','Kwila 140'].includes(choice)?timber({boards:choice},0):'#697b45')
       sw.style.setProperty('--sample',tone)
       sw.className='sw-'+(kind(choice)||name)
+      const cell=proof.indexOf(choice)
+      if(cell>=0){
+        sw.classList.add('gp-proof')
+        sw.style.backgroundPosition=(cell%5*25)+'% '+(Math.floor(cell/5)*100/3)+'%'
+      }
       if(name==='Flora')sw.dataset.flora=choice
       if(name==='Wildlife')sw.dataset.manu=choice
       b.prepend(sw)
-      if(references[choice])b.title='Check NZ prices · '+references[choice].title
+      if(references[choice]){
+        const caption=element(b,'span','gp-caption')
+        caption.append(b.childNodes[1])
+        const rate=element(caption,'small','gp-unit')
+        rate.hidden=true
+      }
     }
     rail.scrollLeft=0;use(palette[name][0])
   }
@@ -128,17 +212,22 @@ export function atelier({canvas,getState,scene,update,download,manual,legacy,fla
     mount.hidden=!active
     paint.lastChild.textContent=active?'Painting':'Material Atelier'
     if(active&&!rail.childElementCount)paintPalette(group)
-    else use(active?selected:'Orbit')
+    else use(active&&group!=='Sizes'?selected:'Orbit')
     if(!active){cursor.hidden=true;note.textContent=''}
     refresh()
   }
   function refresh(){
     const s=getState(),result=prices.summary
+    if(group==='Sizes')note.textContent=''
     quote.textContent=prices.status==='Checked'?'Subtotal '+NZD(result.total)+' ↗':'NZ prices ↗'
-    clearance.hidden=s.lining!=='Crystal'
+    clearance.hidden=!['Crystal','Fibreglass'].includes(s.lining)
+    clearance.textContent=s.lining==='Crystal'?'Crystal White · clearance · supply only · confirm stock':
+      shellFor(s)?'Fibreglass · indicative pool only · kit and installation excluded':'Custom fibreglass · request pricing'
     quote.title=result.pending+' unpriced or excluded. See the selections schedule.'
     if(!active)return
-    const painting=brush!=='Orbit',key=kind(brush),bird=flyers.includes(selected)
+    const sizing=group==='Sizes'
+    orbit.hidden=erase.hidden=sizing
+    const painting=brush!=='Orbit',key=kind(brush),bird=!sizing&&flyers.includes(selected)
     press(orbit,!painting);press(erase,brush==='Erase')
     for(const b of cats.children)press(b,b.dataset.group===group)
     for(const b of rail.children){
@@ -147,7 +236,7 @@ export function atelier({canvas,getState,scene,update,download,manual,legacy,fla
       b.toggleAttribute('data-applied',!!k&&s[k]===applyValue(b.dataset.choice))
     }
     time.hidden=flat;time.textContent=s.light==='Dusk'?'Late sun':'Dusk'
-    lens.textContent=group==='Pool'?'Pool view':group==='Architecture'?'Garden view':'Brush view'
+    lens.textContent=group==='Pool'?'Pool view':['Architecture','Sizes'].includes(group)?'Garden view':'Brush view'
     lens.hidden=flat
     spread.hidden=!painting||!!key||bird
     spread.textContent=['Fine','Natural','Wide'][width]
@@ -172,6 +261,7 @@ export function atelier({canvas,getState,scene,update,download,manual,legacy,fla
       if(prices.status==='Checked'&&entry?.status==='priced')msg=NZD(entry.cents)+' / '+item.unit+(item.gst?' incl GST':' · GST to check')+' · '+msg
     }
     hint.textContent=msg
+    samplePrices(s)
   }
 
   function finish(choice){
@@ -290,5 +380,5 @@ export function atelier({canvas,getState,scene,update,download,manual,legacy,fla
       if(group==='Flora'||group==='Wildlife')selectView(flat?'Plan':'Planting')
     }
   }
-  return {start,refresh,keyboard,prices,cancel,close(){if(active)show(false)},get active(){return active}}
+  return {start,refresh,keyboard,prices,cancel,openSizes,close(){if(active)show(false)},get active(){return active}}
 }

@@ -1,5 +1,6 @@
 import {cost,reading,schedule,enquiry,NZD,nzTime,compareCosts} from './pricing.mjs'
 import {poolURL,mosaic,boards,cladding} from './book.mjs'
+import {shells,shellFor,shellURL,shellScope} from './shells.mjs'
 import {clientLink} from './share.mjs'
 
 function make(parent,tag,text,style){
@@ -78,7 +79,7 @@ export function budget({getState,scene,download,manual,notify}){
   async function refresh(){
     if(pending)return
     pending=true;notice='Checking NZ listings. Only a fixed set of product IDs is requested.'
-    render()
+    render();notify()
     try{
       const r=await fetch('/api/garden-prices',{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',
         headers:{Accept:'application/json'},signal:AbortSignal.timeout(12500)})
@@ -86,10 +87,11 @@ export function budget({getState,scene,download,manual,notify}){
       const fresh=reading(await r.json())
       if(!fresh)throw Error('No matching current products')
       book=fresh
-      const matched=fresh.entries.filter(row=>row.status==='priced').length
-      notice=matched+' product prices checked · '+nzTime(fresh.checked)+'. Stock and quantities need confirmation.'
+      const sizeRefs=fresh.entries.filter(row=>shells.some(s=>s.sku===row.sku)).length
+      const matched=fresh.entries.filter(row=>row.status==='priced').length-sizeRefs
+      notice=matched+' product prices checked · '+(sizeRefs?sizeRefs+' indicative pool sizes':'pool list unavailable')+' · '+nzTime(fresh.checked)+'. Stock and quantities need confirmation.'
       clearTimeout(deadline)
-      deadline=setTimeout(()=>{notice='Price check expired. Recheck to include retail listings.';render();notify()},15*60*1000+50)
+      deadline=setTimeout(expire,Math.max(0,15*60*1000+fresh.checked-Date.now()+50))
     }catch{
       book=null
       notice='Retail check unavailable. Unverified listings are excluded. Use a project allowance or try again.'
@@ -97,6 +99,13 @@ export function budget({getState,scene,download,manual,notify}){
       pending=false;previous=null;render();notify()
     }
   }
+  function expire(){
+    if(!book||reading(book))return
+    notice='Price check expired. Recheck to include retail listings.'
+    book=null;render();notify()
+  }
+  window.addEventListener('pageshow',expire)
+  document.addEventListener('visibilitychange',expire)
   function render(){
     const s=getState(),result=cost(s,book),{dims}=result
     check.disabled=pending
@@ -117,6 +126,11 @@ export function budget({getState,scene,download,manual,notify}){
       const {delta,comparable}=compareCosts(previousReport,result)
       make(bodyContent,'p',(kept?'Pinned estimate':'Before edit')+' '+NZD(previousReport.total)+' → '+NZD(result.total)+
         ' ('+difference(delta)+' incl GST on priced items). '+(comparable?'':'Different lines are priced. Review the gaps below.'),'gp-delta')
+    }
+    if(s.lining==='Fibreglass'){
+      make(bodyContent,'p',shellFor(s)?'Nominal 3 m wide shell · 1.5 m deep, modelled with 1.4 m of water and no shelf. The visual and calculated fill use a simplified rectangular interior. Confirm dimensions, capacity and engineering.':'Custom size. No standard shell rate applies. Check the revised scope with the supplier.')
+      href(bodyContent,'Thermasplash Pools · public size list',shellURL)
+      make(bodyContent,'p',shellScope+'. The equipment kit does not include installation labour. No supplier affiliation. Published pages may be cached for up to six hours. Source times are shown below.')
     }
     const glass=mosaic[s.lining]
     if(glass)make(bodyContent,'p',glass.title+' · '+dims.area.toFixed(2)+' m² × '+glass.coverage+
@@ -144,14 +158,14 @@ export function budget({getState,scene,download,manual,notify}){
       if(!row.included)item.dataset.excluded=''
     }
     const guide=make(bodyContent,'div',undefined,'gp-guide')
-    make(guide,'h3','Separate installation guide')
+    make(guide,'h3','Alternative installed pool guide')
     make(guide,'p',dims.band?'NZ$'+dims.band.map(v=>v.toLocaleString('en-NZ')).join(' – NZ$')+' incl GST for a fibreglass pool supplied and installed. Length and volume guide only.':'This pool falls between published size bands. Ask for a site estimate.')
     href(guide,'Bayside Pools · 15 Dec 2026',poolURL)
     make(guide,'p','Excluded from the subtotal. Check shell type, site, equipment, excavation, crane, fencing and surrounds separately. Never add a glass finish to a fibreglass allowance without installer advice.')
     make(guide,'p','Estimate CSV includes rates. Client schedule and design link omit all prices, allowances, subtotals and deltas. Opening a link does not approve the design.')
   }
   dialog.addEventListener('keydown',e=>e.stopPropagation())
-  return {open(){render();dialog.showModal();body.scrollTop=0},get book(){return book},
+  return {refresh,get pending(){return pending},get message(){return notice},open(){render();dialog.showModal();body.scrollTop=0},get book(){return book},
     before(s){previous=cost(s,book)},get kept(){return kept},
     get status(){return reading(book)?'Checked':'Check NZ prices'},
     get summary(){return cost(getState(),book)}}

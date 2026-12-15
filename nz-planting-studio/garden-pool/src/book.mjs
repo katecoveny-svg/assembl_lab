@@ -1,5 +1,6 @@
 // The only network products are public NZ retail references. These are
 // illustrative equivalents, never partner models, contract rates or quotes.
+import {shells} from './shells.mjs'
 const nursery='https://www.greenleafnurseries.co.nz/shop/'
 const plant=(id,sku,title,path,match)=>({id,sku,title,url:nursery+path+'/',match,unit:'plant',gst:true,source:'Greenleaf Nurseries'})
 const tile=(id,sku,title,slug,coverage,colour,size,gst=false)=>({
@@ -34,7 +35,7 @@ export const cladding={
   Rustic:board(3154,'22525WRWB','Wellington Rustic · 215 × 19 mm','215-x-19-wellington-rustic-weatherboard-per-metre','215 x 19 wellington rustic weatherboard per metre')
 }
 export const lists=[Object.values(planting),Object.values(mosaic),[...Object.values(boards),...Object.values(cladding)]]
-export const publicProducts=lists.flat()
+export const publicProducts=[...lists.flat(),...shells]
 export const waterURL='https://assets.watercare.co.nz/media/Residential_Water_Ww_IGC_Charges_Other_Charges_2026_2027_rev_0aa42cb042.pdf#page=1'
 export const poolURL='https://baysidepools.co.nz/pool-cost/'
 export const freshMS=15*60*1000

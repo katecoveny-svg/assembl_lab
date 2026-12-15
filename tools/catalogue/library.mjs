@@ -277,6 +277,7 @@ export function homePage(data) {
     <a href="${esc(summer)}&amp;weather=rain&amp;view=pool">Rain on the pool ${arrow}</a>
     <a href="/ocean/?mode=reef&amp;fish=maomao&amp;zoom=1.33">Blue maomao ${arrow}</a>
     <a href="/nz-planting-studio/garden-pool/?view=pool&amp;paint=Pool">Paint the pool ${arrow}</a>
+    <a href="/nz-planting-studio/garden-pool/?view=garden&amp;paint=Sizes">Pool sizes and prices ${arrow}</a>
     <a href="/nz-planting-studio/garden-pool/?paint=Wildlife">Add a tūī ${arrow}</a>
     <a href="/nz-planting-studio/garden-pool/?view=plan">Garden plan ${arrow}</a>
     <a href="/waitemata-tides/">Waitematā Tides ${arrow}</a>

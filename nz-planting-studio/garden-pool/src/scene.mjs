@@ -8,7 +8,7 @@ import {areaUnder,timber,timberTrim} from './strokes.mjs'
 import {poolCoping,poolLinerWalls} from './edge.mjs?v=studio5'
 import {floorHeight,cutaway} from './clearance.mjs?v=atelier1'
 import {pavilion} from './pavilion.mjs?v=atelier1'
-import {terrain} from './terrain.mjs?v=atelier1'
+import {terrain,surrounds} from './terrain.mjs?v=atelier1'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {daylight,material,poolSurface,glazing,cacheMirror} from '../../../shared/garden/surface.mjs?v=studio5'
@@ -136,7 +136,7 @@ export function garden(canvas) {
     const deck=design?.deck??2.9,back=-5+deck-1.08
     const sunbeds=deck>=2.5
     const views={
-      Planting:narrow?[1.8,3.61,6.54]:[2.48,3.44,6.59],
+      Planting:narrow?[1.3,3.08,7.38]:[1.8,2.63,7.48],
       Terrace:sunbeds?[centre+1.84,1.09,back+1.99]:[.66,1.58,-3.42+deck],
       Garden:narrow?[4.35,1.68,3.17]:[4.6,1.52,3.0],
       Pool:[x+l*(shape==='L'?.095:.39),.67,z+w*.29],Shallows:[x-lip+1.27,1.16,z+w*.183],Plan:[0,18,.01],Deck:[3.84,1.58,-2.15],Border:[3.97,1.08,2.72]
@@ -147,7 +147,7 @@ export function garden(canvas) {
     controls.target.set(name==='Garden'?-.65:0,name==='Garden'?.63:.35,name==='Garden'?-.76:0)
     if(name==='Pool')controls.target.set(x-l*.15,.056,z-w*.09)
     if(name==='Shallows')controls.target.set(x-lip,-.23,z-w*.04)
-    if(name==='Planting')controls.target.set(narrow?.5:0,.26,3.94)
+    if(name==='Planting')controls.target.set(narrow?.5:0,.31,narrow?4.88:4.76)
     if(name==='Border')controls.target.set(1,.47,2.12)
     if(name==='Terrace'){
       if(sunbeds)controls.target.set(centre-.23,.57,back-.30)
@@ -179,7 +179,7 @@ export function garden(canvas) {
   // changes existing material uniforms without remeshing the property.
   function coat(s){
     const glass=mosaic[s.lining]
-    const color=glass?.colour??({Porcelain:'#f2f1db',Basalt:'#365361',Cobalt:'#407ad1'})[s.lining]??'#50bac7'
+    const color=glass?.colour??({Fibreglass:'#bee3df',Porcelain:'#f2f1db',Basalt:'#365361',Cobalt:'#407ad1'})[s.lining]??'#50bac7'
     for(const m of facing){
       const [name,index,end]=m.userData.slot.split('.')
       if(name==='finish')m.color.set(timberTrim(s,index==='1'))
@@ -193,10 +193,99 @@ export function garden(canvas) {
     const {lining,pitch}=water.material.uniforms
     lining.value.set(s.lining==='Lagoon'?(s.light==='Midday'?0x68bcb4:0x568677):color)
     pitch.value=glass?.size??(s.lining==='Porcelain'?.3:.055)
+    water.material.uniforms.factoryFinish.value=s.lining==='Fibreglass'?1:0
   }
   function tryFinish(key,value){
     testing=!!key
     coat(testing?{...design,[key]:value}:design)
+    dirty=true
+  }
+  const basin=new T.Group(),backdrop=new T.Group()
+  part=backdrop
+  surrounds({box,add,finish})
+  batchTrim(backdrop)
+  scene.add(backdrop)
+  part=group
+  function disposeParts(g){
+    const retained=new Set(finishes.values())
+    g.traverse(o=>{
+      if(o.isInstancedMesh){o.dispose();if(!o.userData.owned)return}
+      o.geometry?.dispose()
+      if(o.material&&!retained.has(o.material))o.material.dispose()
+    })
+    g.clear()
+  }
+  function mirror(reflector){
+    // Protect the two facing mirrors from cumulative half-float glints.
+    const m=reflector.material
+    m.fragmentShader=m.fragmentShader.replace('gl_FragColor=base;', 'gl_FragColor=vec4(clamp(base.rgb,0.,4.),base.a);')
+    cacheMirror(reflector,camera)
+  }
+  function rebuildBasin(s,reuse){
+    if(water)basin.remove(water)
+    disposeParts(basin)
+    part=basin
+    const ring=outline(s), coords=ring.map(([x,z])=>new T.Vector2(x,-z))
+    const shape=new T.Shape(coords)
+    const ground=new T.Shape([[-35,-35],[35,-35],[35,35],[-35,35]].map(v=>new T.Vector2(...v)))
+    ground.holes.push(new T.Path(coords.map(v=>v.clone().add(new T.Vector2(s.x,-s.z)))))
+    const lawn=finish('#78834f')
+    if(!reuse){shade.value?.dispose();shade.value=groundShade(s.items,s.age)}
+    lawn.onBeforeCompile=shader=>{
+      shader.uniforms.rootShade=shade
+      shader.fragmentShader='uniform sampler2D rootShade;\n'+shader.fragmentShader
+      shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+        vec2 p=vMapUv;
+        float tuft=texture2D(map,p*.28).r;
+        float mottling=texture2D(map,p*.03).r;
+        float soil=texture2D(rootShade,vec2(p.x,-p.y)/20.+.5).r;
+        diffuseColor.rgb*=mix(vec3(.57,.42,.38),vec3(1.),soil)*soil;
+        diffuseColor.rgb*=clamp(.85+2.7*(tuft-.83)+3.7*(mottling-.83),.43,1.35);
+      `)
+    }
+    flat(ground,lawn,0,0,0)
+    const stone=finish('#d7cdb7',false,'stone')
+    const liner=finish('#50bac7',false,'lining')
+    flat(shape,liner,s.x,-s.depth-.055,s.z)
+    const walls=poolLinerWalls(s,ring,liner)
+    add(walls.geometry,walls.material,s.x,0,s.z).castShadow=false
+    const rim=poolCoping(s,ring,stone)
+    add(rim.geometry,rim.material,s.x,0,s.z)
+    if(s.shape!=='Oval'&&s.shelf) box(s.x+(s.shelf-s.length)/2,-.37,s.z,s.shelf,.07,s.width,liner)
+    if(!water){
+      water=poolSurface(new T.ShapeGeometry(shape),s)
+      // Local to this model. Keep the same optics, edge shade and caustics,
+      // with continuous gelcoat instead of a mosaic pattern on factory shells.
+      const surface=water.material
+      surface.uniforms.factoryFinish={value:0}
+      surface.fragmentShader='uniform float factoryFinish;\n'+surface.fragmentShader.replace(
+        'vec3 tile=lining*','detail*=1.-factoryFinish; vec3 tile=lining*')
+      if(compact||software)water.getRenderTarget().setSize(software?384:640,software?384:640)
+      mirror(water)
+    }else{
+      // Reuse the shader and reflection framebuffer. Change the waterline,
+      // walls and sampled floor together to prevent a stale shallow end.
+      water.geometry.dispose()
+      water.geometry=new T.ShapeGeometry(shape)
+      const u=water.material.uniforms
+      u.centre.value.set(s.x,s.z);u.halfSize.value.set(s.length/2,s.width/2)
+      u.depth.value=s.depth;u.shelf.value=s.shelf
+      u.shapeKind.value=['Rectangle','Oval','L'].indexOf(s.shape)
+    }
+    if(s.deck>=2.5)water.material.uniforms.awning.value.set(-5+s.deck-1.08+.42,s.house>=7?1.775:0,1)
+    water.rotation.x=-Math.PI/2
+    water.position.set(s.x,-.055,s.z)
+    basin.add(water)
+    terrain(s,{box,add,finish})
+    batchTrim(basin)
+    part=group
+  }
+  function recoated(s){
+    const active=new Set()
+    group.traverse(o=>{if(o.material?.userData.slot)active.add(o.material)})
+    facing=Array.from(active)
+    coat(s)
+    renderer.shadowMap.needsUpdate=true
     dirty=true
   }
   function rebuild(s){
@@ -226,65 +315,31 @@ export function garden(canvas) {
     design=s
     if(layout&&current==='Terrace')view(current)
     if(moved&&['Shallows','Pool'].includes(current))view(current)
-    water?.dispose()
+    // A pool-size edit only needs the basin, coping, grass and bordering
+    // boards. Retain the entire pavilion, glazing, planting and landscape.
+    if(prev&&['height','house','span','deck','month','light','age','items','boards'].every(k=>prev[k]===s[k])
+      &&(s.finish==='Rustic')===(prev.finish==='Rustic')){
+      rebuildBasin(s,true);recoated(s)
+      return
+    }
+    if(water){
+      basin.remove(water);water.geometry.dispose();water.dispose();water=null
+    }
+    group.remove(basin)
     pane?.dispose()
-    group.traverse(o=>{
-      if(o.isInstancedMesh){o.dispose();if(!o.userData.owned)return}
-      o.geometry?.dispose()
-      if(o.material && ![...finishes.values()].includes(o.material)) o.material.dispose()
-    })
-    group.clear()
+    disposeParts(group)
+    group.add(basin)
     sections={house:new T.Group(),shades:new T.Group()}
     for(const [key,section] of Object.entries(sections)){
       section.name=key
       group.add(section)
     }
-    const ring=outline(s), coords=ring.map(([x,z])=>new T.Vector2(x,-z))
-    const shape=new T.Shape(coords)
-    const ground=new T.Shape([[-35,-35],[35,-35],[35,35],[-35,35]].map(v=>new T.Vector2(...v)))
-    ground.holes.push(new T.Path(coords.map(v=>v.clone().add(new T.Vector2(s.x,-s.z)))))
-    const lawn=finish('#78834f')
-    shade.value?.dispose()
-    shade.value=groundShade(s.items,s.age)
-    lawn.onBeforeCompile=shader=>{
-      shader.uniforms.rootShade=shade
-      shader.fragmentShader='uniform sampler2D rootShade;\n'+shader.fragmentShader
-      shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
-        vec2 p=vMapUv;
-        float tuft=texture2D(map,p*.28).r;
-        float mottling=texture2D(map,p*.03).r;
-        float soil=texture2D(rootShade,vec2(p.x,-p.y)/20.+.5).r;
-        diffuseColor.rgb*=mix(vec3(.57,.42,.38),vec3(1.),soil)*soil;
-        diffuseColor.rgb*=clamp(.85+2.7*(tuft-.83)+3.7*(mottling-.83),.43,1.35);
-      `)
-    }
-    flat(ground,lawn,0,0,0)
-    const stone=finish('#d7cdb7',false,'stone')
-    const liner=finish('#50bac7',false,'lining')
-    flat(shape,liner,s.x,-s.depth-.055,s.z)
-    const walls=poolLinerWalls(s,ring,liner)
-    add(walls.geometry,walls.material,s.x,0,s.z).castShadow=false
-    const rim=poolCoping(s,ring,stone)
-    add(rim.geometry,rim.material,s.x,0,s.z)
-    if(s.shape!=='Oval'&&s.shelf) box(s.x+(s.shelf-s.length)/2,-.37,s.z,s.shelf,.07,s.width,liner)
-    water=poolSurface(new T.ShapeGeometry(shape),s)
-    if(compact||software)water.getRenderTarget().setSize(software?384:640,software?384:640)
-    if(s.deck>=2.5)water.material.uniforms.awning.value.set(-5+s.deck-1.08+.42,s.house>=7?1.775:0,1)
-    water.rotation.x=-Math.PI/2
-    water.position.set(s.x,-.055,s.z)
-    group.add(water)
+    rebuildBasin(s,false)
     pane=glazing(s.house,s.height)
     if(compact||software)pane.getRenderTarget().setSize(software?320:512,software?320:512)
     sections.house.add(pane)
-    // Protect the two facing mirrors from amplifying over-range glints
-    // on successive edits, particularly with a half-float render target.
-    for(const reflector of [water,pane]){
-      const m=reflector.material
-      m.fragmentShader=m.fragmentShader.replace('gl_FragColor=base;', 'gl_FragColor=vec4(clamp(base.rgb,0.,4.),base.a);')
-      cacheMirror(reflector,camera)
-    }
+    mirror(pane)
     pavilion(s,{box,add,finish,layer})
-    terrain(s,{box,add,finish})
     const surfaces={Moss:'#49622e',Lawn:'#83a456',Gravel:'#ae9b83',Paving:'#dacfb9',Pond:'#346c71'}
     resetPlantGroup(beds)
     plants.fill(beds,s)
@@ -319,13 +374,8 @@ export function garden(canvas) {
     sun.intensity=dusk?.36:late?4.29:3.22
     environment=dusk?.07:late?.29:.38
     water.material.uniforms.sunward.value.copy(sun.position).normalize()
-    const active=new Set()
-    group.traverse(o=>{if(o.material?.userData.slot)active.add(o.material)})
-    facing=Array.from(active)
-    coat(s)
     for(const g of [group,...Object.values(sections)])batchTrim(g)
-    renderer.shadowMap.needsUpdate=true
-    dirty=true
+    recoated(s)
   }
   function pick(x,y){
     const ray=new T.Raycaster(), r=canvas.getBoundingClientRect()
@@ -343,7 +393,7 @@ export function garden(canvas) {
     ray.setFromCamera(new T.Vector2(2*(x-r.left)/r.width-1,1-2*(y-r.top)/r.height),camera)
     // Hit visible structure only. Exclude the skydome, distant landscape,
     // instanced plant clusters and animated wildlife from the finish brush.
-    const candidates=[...group.children,...Object.values(sections).filter(g=>g.visible).flatMap(g=>g.children)]
+    const candidates=[...group.children,...basin.children,...Object.values(sections).filter(g=>g.visible).flatMap(g=>g.children)]
       .filter(o=>o.isMesh&&!o.isInstancedMesh&&o.visible&&(o.material.userData.brush||o===water||o.parent===sections.house))
     const hit=ray.intersectObjects(candidates,false)[0]?.object
     if(hit===water)return 'lining'

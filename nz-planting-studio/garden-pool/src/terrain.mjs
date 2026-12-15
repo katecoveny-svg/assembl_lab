@@ -5,11 +5,7 @@ import {boardPitch,endDeck,courses} from './model.mjs'
 import * as T from 'three'
 import {random} from '../../../shared/garden/random.mjs'
 export function terrain(s,{box,add,finish}){
-  const rand=random(151)
-  const lime=finish('#f4eedf','plaster'),paver=finish('#d8cebc','limestone')
-  box(-6.55,1.02,-1.66,.2,2.04,7.42,lime)
-  box(-6.55,2.06,-1.66,.25,.07,7.48,lime)
-  box(-5.54,.85,-4.99,2,1.7,.12,lime)
+  const paver=finish('#d8cebc','limestone')
   const half=s.length/2,depth=s.width/2
   const paverCount=Math.ceil(s.length/.92)
   for(let i=0;i<paverCount;i++){
@@ -27,17 +23,24 @@ export function terrain(s,{box,add,finish}){
       add(g,face,s.x+side*(offset+step*(i+.5)),.080-thick/2,s.z).rotation.y=Math.PI/2
     }
   }
+  const bare=s.items.filter(p=>['Pond','Gravel','Paving','Moss'].includes(p.type))
+  verge(add,[[-7.8,5.4,1.94,4.7],[-7.8,-4.41,-4.15,1.94]],.003,(x,z)=>
+    (Math.abs(x-s.x)<half+.26+s.endBoards*boardPitch&&Math.abs(z-s.z)<depth+.26)||
+    (Math.abs(x)<s.house/2+.1&&z< -5+s.deck+.05)||
+    bare.some(p=>Math.abs(x-p.x)<.28&&Math.abs(z-p.z)<.28))
+}
+export function surrounds({box,add,finish}){
+  const rand=random(151)
+  const lime=finish('#f4eedf','plaster')
+  box(-6.55,1.02,-1.66,.2,2.04,7.42,lime)
+  box(-6.55,2.06,-1.66,.25,.07,7.48,lime)
+  box(-5.54,.85,-4.99,2,1.7,.12,lime)
   // Rolling, illustrative backdrop beyond the garden boundary.
   // Silhouettes below the ridge line, outside the costed garden.
   const belt=[]
   for(let i=0;i<16;i++)belt.push([-13-rand()*6,-.58,-11+i*1.93,2+rand()*1.44,1.31+rand()*2.58])
   for(let i=0;i<9;i++)belt.push([-10+i*2.54,-.45,11+rand()*3,2.74,1.6+rand()*2.8])
   bush(add,belt,327,true)
-  const bare=s.items.filter(p=>['Pond','Gravel','Paving','Moss'].includes(p.type))
-  verge(add,[[-7.8,5.4,1.94,4.7],[-7.8,-4.41,-4.15,1.94]],.003,(x,z)=>
-    (Math.abs(x-s.x)<half+.26+s.endBoards*boardPitch&&Math.abs(z-s.z)<depth+.26)||
-    (Math.abs(x)<s.house/2+.1&&z< -5+s.deck+.05)||
-    bare.some(p=>Math.abs(x-p.x)<.28&&Math.abs(z-p.z)<.28))
   for(let j=0;j<3;j++){
     const g=new T.PlaneGeometry(95,16,160,20)
     const p=g.attributes.position

@@ -104,6 +104,21 @@
 .reef.gallery #dive #field{background:linear-gradient(transparent,#0a2227 55%)}
 @media(max-width:600px){.reef.gallery #still{height:60%;top:11%}}
 #launch{position:absolute;inset:0;background:radial-gradient(ellipse 88% 106% at 45% -10%,#177a80,#073643 59%,#081f2b);display:grid;place-items:center;z-index:-1;overflow:hidden}
+#launch>div{text-align:center}
+#launch span{display:inline-block}
+#launch nav{display:flex;justify-content:center;align-items:center;margin-top:27px;gap:10px}
+#launch nav :is(button,a){font:500 15px/1.1 Lab,Arial,sans-serif;display:inline-flex;align-items:center;min-height:44px;border-radius:32px;border:1px solid #fff6;padding:0 16px;text-decoration:none}
+#launch nav a:hover{background:#fff8ea;color:#123}
+#pocket{position:fixed;inset:0;width:min(420px,94vw);max-height:92dvh;overflow:auto;border:0;border-radius:20px;padding:clamp(16px,4vw,30px);background:#fbf4e7;color:#0e2b33}
+#pocket:not(:popover-open){display:none}
+#pocket::backdrop{background:#03151e87;backdrop-filter:blur(4px)}
+#pocket button{float:right;width:44px;height:44px;font-size:23px;padding:0;border-color:#143c3b4a;background:none}
+#pocket h2{font-size:32px;letter-spacing:-.045em;font-weight:500;margin:0}
+#pocket p{margin:6px 0 18px}
+#pocket dt{border-top:1px solid #10384225;padding:11px 0 4px;font-size:18px;font-weight:600}
+#pocket dd{font-size:15px;margin:0 0 10px}
+#pocket a{display:inline-block;padding:12px 0}
+@supports not selector(:popover-open){#pocket,#launch button{display:none}}
 #launch span{font-size:clamp(21px,2vw,32px);letter-spacing:-.035em}
 #launch span::after{content:'';display:block;height:2px;margin-top:12px;background:linear-gradient(90deg,#eef9ff24 5%,#bcfdf5 47%,#eef9ff24 94%) 0 0 / 220% 100%;animation:shimmer 1.8s linear infinite}
 @keyframes shimmer{to{background-position:200% 0}}
@@ -203,10 +218,48 @@
 <link rel="stylesheet" href="../waitemata-tides/watch.css?v=water1">
 <link rel="stylesheet" href="swim.css?v=gulf">
 <script type="importmap">{"imports":{"three":"/lab/v3/r187/three.mjs"}}</script>
+<link rel="modulepreload" href="./enter.mjs?v=coast">
+<link rel="modulepreload" href="./modes.mjs?v=4">
+<link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
+<script>
+// Fetch only the requested scene's critical modules while the HTML parses.
+// The published tables and species descriptions below need no WebGL.
+{
+  const p=new URLSearchParams(location.search),mode=p.get('mode')
+  const shore=mode!=='reef'&&(mode==='shore'||mode==='film'||p.has('at'))
+  const modules=shore?['./shore.mjs?v=water1','../waitemata-tides/tide.js']:
+    ['./explore.mjs?v=gulf','./reef-scene.mjs?v=gulf','./reef-world.mjs?v=gulf','./moon.mjs']
+  if(!shore&&p.get('still')!=='1')modules.push('/lab/v3/r187/three.mjs')
+  for(const href of modules){
+    const link=document.createElement('link')
+    link.rel='modulepreload';link.href=href
+    document.head.append(link)
+  }
+}
+</script>
 </head>
 <body>
 <main id="scene">
-  <div id="launch" role="status"><span>assembling</span></div>
+  <div id="launch">
+    <div><span role="status">assembling</span>
+      <nav aria-label="Available while loading">
+        <button type="button" popovertarget="pocket">NZ species</button>
+        <a href="../waitemata-tides/tables/">Tide tables ↗</a>
+      </nav>
+    </div>
+  </div>
+  <aside id="pocket" popover aria-labelledby="pocket-title">
+    <button type="button" aria-label="Close species guide" popovertarget="pocket" popovertargetaction="hide">×</button>
+    <h2 id="pocket-title">Hauraki Gulf</h2>
+    <p>Look for these features as you swim.</p>
+    <dl>
+      <dt>Moon jelly</dt><dd>Four horseshoe shapes show through its bell.</dd>
+      <dt>Snapper · Tāmure</dt><dd>Blue spots scatter over a copper-pink back.</dd>
+      <dt>Blue maomao</dt><dd>Oval blue flanks taper to a deeply forked tail.</dd>
+      <dt>Kahawai</dt><dd>Dark flecks run along a green-blue back above silver sides.</dd>
+    </dl>
+    <a href="?mode=reef&amp;still=1">Open the illustrated guide ↗</a>
+  </aside>
   <img id="still" hidden alt="A moon jelly on an illustrated Hauraki Gulf reef">
   <canvas id="c" tabindex="0" aria-label="Ocean in 3D. Drag or use arrow keys to look. Pinch or scroll to zoom. Press R to reset."></canvas>
   <header>
@@ -289,7 +342,7 @@
     <a href="../waitemata-tides/tables/">Auckland tide tables ↗</a>
   </section>
 </noscript>
-<script type="module" src="enter.mjs?v=gulf"></script>
+<script type="module" src="enter.mjs?v=coast"></script>
 <script type="module" src="../shared/design/clip.mjs"></script>
 <script type="module" src="/showrooms/shared/return.mjs"></script>
 </body>

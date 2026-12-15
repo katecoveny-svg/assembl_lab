@@ -23,7 +23,7 @@ export function nursery(){
   function specimen(p,month){
     const i=seed(p)
     const variant=i%(['Mamaku','Pōhutukawa'].includes(p.type)?2:5),key=p.type+variant
-    if(!stock.has(key))stock.set(key,borderStock(p.type,variant+12,month,wind))
+    if(!stock.has(key))stock.set(key,borderStock(p.type,variant+12,month,wind,true))
     return key
   }
   // Let the browser paint and handle input between batches of new meshes.

@@ -178,14 +178,15 @@ function render(){
   }else if(active==='Pool'){
     if(!flat)option('light','Light study','Late sun','Midday','Dusk')
     option('shape','Shape','Rectangle','Oval','L')
-    option('length','Length · m',4,12,.1)
+    button(tools,'Compare pool sizes',()=>paintbox.openSizes()).className='primary'
+    option('length','Length · m',3,12,.1)
     option('width','Width · m',2,6,.1)
-    option('depth','Depth · m',.5,3,.1)
+    option('depth','Water depth · m',.5,3,.1)
     if(state.shape!=='Oval')option('shelf','Shelf length · m',0,2,.1)
     option('x','East · m',-6,6,.1)
     option('z','South · m',-4,5,.1)
     option('endBoards','End deck · 126 mm modules',0,14,1)
-    option('lining','Pool lining','Lagoon','Porcelain','Basalt','Cobalt',...Object.keys(mosaic))
+    option('lining','Pool lining','Fibreglass','Lagoon','Porcelain','Basalt','Cobalt',...Object.keys(mosaic))
     button(tools,'Selections & costs',()=>paintbox.prices.open())
     option('stone','Coping','Limestone','Basalt')
     const quantities=Object.fromEntries(measures(state).map(([name,unit,q])=>[name,q]))
@@ -268,7 +269,7 @@ async function launch(usePlan){
     document.querySelector('footer').textContent='Concept · 2D planting plan'
     canvas.setAttribute('aria-label','Garden plan. Arrow keys move the planting point. Enter paints.')
   }else{
-    const {garden}=await import('./scene.mjs?v=atelier1')
+    const {garden}=await import('./scene.mjs?v=atelier2')
     scene=garden(canvas)
   }
   const views=['Garden','Pool','Plan','Deck']
@@ -276,7 +277,7 @@ async function launch(usePlan){
   const requested=flatURL.searchParams.get('view')?.toLowerCase()
   const paintEntry=(flatURL.searchParams.get('paint')||'').toLowerCase()
   const opening=usePlan?'Plan':['flora','wildlife','ground'].includes(paintEntry)?'Planting':
-    views.find(v=>v.toLowerCase()===requested)||(paintEntry==='pool'?'Pool':'Garden')
+    paintEntry==='sizes'?'Garden':views.find(v=>v.toLowerCase()===requested)||(paintEntry==='pool'?'Pool':'Garden')
   if(!usePlan&&['Pool','Shallows'].includes(opening))active='Pool'
   if(!usePlan&&opening==='Terrace')active='House'
   await scene.start(state,opening)

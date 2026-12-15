@@ -291,6 +291,10 @@
      "url": "/nz-planting-studio/garden-pool/?view=pool&paint=Pool"
     },
     {
+     "label": "Pool sizes and NZ prices",
+     "url": "/nz-planting-studio/garden-pool/?view=garden&paint=Sizes"
+    },
+    {
      "label": "Birds and butterflies",
      "url": "/nz-planting-studio/garden-pool/?paint=Wildlife"
     },
