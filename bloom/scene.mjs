@@ -2,7 +2,7 @@ import * as T from '../lab/v3/r187/three.mjs'
 import {greenery} from './grass.mjs?v=4'
 import {botanics} from './botanics.mjs?v=4'
 import {wildlife} from './animals.mjs?v=4'
-import {pond,shallows} from './pond.mjs?v=4'
+import {pond,shallows} from './pond.mjs?v=5'
 import {beech} from './beech.mjs?v=4'
 import {rng,tools,tau} from './meadow.mjs'
 
@@ -62,6 +62,11 @@ function ground(scene,compact){
  g.rotateX(-Math.PI/2);g.translate(0,0,-1)
  const p=g.attributes.position,c=new T.BufferAttribute(new Float32Array(p.count*3),3)
  g.setAttribute('color',c)
+ // Track the exact editable floor at its vertices. Depth is in metres,
+ // stored as one byte per vertex for linear sampling even on phones.
+ const cols=g.parameters.widthSegments+1,rows=g.parameters.heightSegments+1
+ const depth=new T.DataTexture(new Uint8Array(p.count),cols,rows,T.RedFormat)
+ depth.magFilter=depth.minFilter=T.LinearFilter
  const m=new T.MeshStandardMaterial({vertexColors:true,roughness:1})
  m.onBeforeCompile=s=>{
    s.vertexShader='varying vec3 meadowPos;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nmeadowPos=position;')
@@ -74,12 +79,37 @@ function ground(scene,compact){
      vec2 ground=meadowPos.xz;
      vec2 scale=ground*142.;
      float sharp=1.-smoothstep(.5,1.4,length(fwidth(scale)));
+     // Submerged shingle between the larger stones, shaded into the
+     // seams. Use a warped cell domain to break up regular spacing.
+     float bed=smoothstep(-.325,-.05,meadowPos.y)*(1.-smoothstep(.0,.036,meadowPos.y));
+     vec2 cell=mat2(.8,-.6,.6,.8)*ground*vec2(18.,24.)+.34*sin(ground.yx*15.);
+     float footprint=length(fwidth(cell));
+     if(bed>.0&&footprint<1.4){
+       vec2 origin=floor(cell),offset=fract(cell),local=vec2(0.);
+       float closest=4.,rim=4.,mineral=.0;
+       for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+         vec2 stepCell=vec2(float(i),float(j));
+         vec2 id=origin+stepCell;
+         vec2 d=offset-stepCell-.09-.82*vec2(grit(id),grit(id+17.));
+         float radius=dot(d,d);
+         if(radius<closest){
+           rim=closest;
+           closest=radius;
+           mineral=grit(id-5.);
+           local=d;
+         }else rim=min(rim,radius);
+       }
+       float bevel=smoothstep(.0,.36,rim-closest);
+       vec3 stone=mix(vec3(.04,.056,.049),vec3(.213,.185,.135),mineral);
+       float tilt=clamp(.89-.53*local.x-.42*local.y-.19*closest,.34,1.3);
+       diffuseColor.rgb=mix(diffuseColor.rgb,stone*tilt*(.5+.73*bevel),bed*(1.-smoothstep(.45,1.4,footprint)));
+     }
      diffuseColor.rgb*=.78+.36*grit(floor(ground*29.))+.36*sharp*(grit(floor(scale))-.5);
    `)
  }
  const mesh=new T.Mesh(g,m)
  mesh.receiveShadow=true;scene.add(mesh)
- const wet=new T.Color(0x504735),deep=new T.Color(0x153537),moss=new T.Color(0x485021),out=new T.Color()
+ const wet=new T.Color(0x675e49),deep=new T.Color(0x152f2b),moss=new T.Color(0x485021),out=new T.Color()
  // Retain full terrain for editing and normals. Submit only the strips
  // inside the widest camera sweep, with room for yaw and reflection.
  const {widthSegments:n,heightSegments:mRows}=g.parameters,all=g.index.array.slice()
@@ -99,13 +129,16 @@ function ground(scene,compact){
    for(let i=0;i<p.count;i++){
      const x=p.getX(i),z=p.getZ(i),y=height(x,z)
      p.setY(i,y)
+     depth.image.data[i]=Math.round(clamp(-y/.42)*255)
      out.copy(wet).lerp(y>0?moss:deep,clamp(abs(y)*(y>0?8:3.5)))
      out.multiplyScalar(.87+.19*sin(x*13+z*5)*cos(z*21)+.21*sin(x*61+z*55))
      c.setXYZ(i,out.r,out.g,out.b)
    }
    g.index.array.set(all)
+   depth.needsUpdate=true
    c.needsUpdate=p.needsUpdate=true;g.computeVertexNormals();crop(aspect)
  }
+ update.depth=depth
  update.crop=crop
  return update
 }
@@ -223,7 +256,7 @@ function banks(model,compact,seed){
      const id=Math.round(10*x)*1000+Math.round(10*z),y=height(x,z)
      if(abs(y)>.115||occupied.has(id))continue
      occupied.add(id)
-     const h=.065+.43*rand()**2
+     const h=.06+.32*rand()**2
      stones.push({kind:'stone',x,y:y-h*.055,z,h,seed:302+stones.length})
      if(y>.022&&abs(x)>.61)meadow.push({kind:'sedge',x,y:y-.03,z,h:.14+.27*rand(),seed:432+stones.length})
    }
@@ -231,6 +264,22 @@ function banks(model,compact,seed){
    for(let i=0;i<10;i++){
      const x=p.x+.56*p.rx+.27*cos(i*2.4),z=p.z+.48*p.rz+.32*sin(i*2.4)
      if(height(x,z)<-.12)stones.push({kind:'lily',x,y:0,z,h:.14+.135*rand(),flower:i%6===0,pink:i===6,seed:i*704})
+   }
+ }
+ const limit=compact?130:245
+ for(const p of pools){
+   if(p.dry||stones.length>=limit)continue
+   const n=p.rx>1?110:18
+   // Gravel fans gather at the waterline. Use a separate sequence so
+   // editing gravel never shifts a plant or a flowering lily.
+   const gravel=rng(seed+Math.round(889*p.x+991*p.z))
+
+   for(let i=0;i<n*3&&stones.length<limit;i++){
+     const a=tau*gravel(),d=.77+.29*gravel()
+     const x=p.x+p.rx*d*cos(a),z=p.z+p.rz*d*sin(a),y=height(x,z)
+     if(y<-.15||y>.027)continue
+     const h=.028+.09*gravel()**2
+     stones.push({kind:'stone',x,y:y-.041*h,z,h,seed:i+866})
    }
  }
 }
@@ -256,7 +305,7 @@ export async function createGarden(canvas){
  scene.add(forest,bank,flower,creatures)
  beech(forest,[[-4.74,-1.58,5.8],[4.3,-.79,5.15],
   [-3.77,-3.92,3.37],[4.49,-3.76,3.47]].map(([x,z,h],i)=>({x,z,h,y:.085,seed:92+17*i})),wind,compact)
- const pool=pond(scene,renderer,scene,camera,wind,sun,compact)
+ const pool=pond(scene,renderer,scene,camera,wind,sun,compact,lawn.depth)
  let animate=()=>{},floraKey,bankKey,animalKey,hour,growing=0,started=null
  function refresh(){renderer.shadowMap.needsUpdate=true;pool.invalidate()}
  // Bin only render copies. A saved stroke, seed or replay lifetime belongs

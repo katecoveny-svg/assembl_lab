@@ -22,7 +22,7 @@ function sea(camera,root,wind,light,L,B,sunward){
   const sea=new Reflector(new T.PlaneGeometry(1350,1350),{textureWidth:size,textureHeight:size,multisample:0,clipBias:.002})
   sea.rotation.x=-Math.PI/2
   const m=sea.material
-  m.uniforms.keel={value:new T.Vector2(L*.48,B*.439)}
+  m.uniforms.keel={value:new T.Vector2(L*.50,B*.44)}
   m.uniforms.clock={value:0}
   m.uniforms.sunward={value:sunward}
   m.uniforms.wind={value:{Calm:.32,Breeze:1,Chop:1.65}[wind]}
@@ -32,15 +32,27 @@ function sea(camera,root,wind,light,L,B,sunward){
     uniform float clock,wind;
     uniform vec2 keel;
     uniform vec3 sunward;
-    vec2 waterSlope(vec2 p){
+    // Fixed patches of shell, rock and kelp seen through a moving surface.
+    // Optical variation only, never charted or navigable depth.
+    float shoal(vec2 p){
+      vec2 cell=floor(p),a=fract(p);
+      a=a*a*(3.-2.*a);
+      vec4 v=vec4(cell.x,cell.x+1.,cell.x,cell.x+1.)*.1031
+            +vec4(cell.y,cell.y,cell.y+1.,cell.y+1.)*.1299;
+      v=fract(v); v*=v+33.33; v=fract(v*(v+v));
+      return mix(mix(v.x,v.y,a.x),mix(v.z,v.w,a.x),a.y);
+    }
+    vec2 waterSlope(vec2 p,float footprint){
       vec2 s=vec2(0.);
       float phase=clock*.83;
       mat2 turn=mat2(.8,.6,-.6,.8);
       vec2 d=vec2(.66,.75);
       float a=.038;
-      for(int i=0;i<9;i++){
+      // Fade capillary waves before the crest is narrower than a pixel.
+      for(int i=0;i<8;i++){
         float w=dot(p,d)+phase+sin(dot(p,d.yx)*.63-phase*.42)*.8;
-        s+=d*cos(w)*a;
+        s+=d*cos(w)*a*(1.-smoothstep(.86,3.9,footprint));
+        footprint*=1.58;
         p=p*1.58+s*1.4;
         d=turn*d;
         phase=phase*1.19+4.;
@@ -53,30 +65,50 @@ function sea(camera,root,wind,light,L,B,sunward){
     float dist=length(cameraPosition-world);
     vec2 bands=vec2(dot(world.xz,vec2(.61,.79)),dot(world.xz,vec2(-.79,.61)));
     float groundSwell=.036*sin(bands.x*.49+bands.y*.028-clock*.74);
-    vec2 waves=wind*(waterSlope(world.xz*1.75)+waterSlope(world.zx*3.5+77.)*.58);
+    float pixel=min(1.,length(fwidth(world.xz))*.29);
+    vec2 waves=wind*(waterSlope(world.xz*1.75,pixel*1.75)+waterSlope(world.zx*3.5+77.,pixel*3.5).yx*.58);
     waves*=1.-.87*smoothstep(21.,110.,dist);
     waves+=vec2(.61,.79)*groundSwell*wind*(1.-smoothstep(60.,185.,dist));
+    // Return wavelets follow the actual beam and taper of the hull.
+    float along=clamp(.5+.5*world.x/keel.x,0.,1.);
+    float beam=keel.y*(.82+.18*sin(min(3.*along,1.)*1.570796))*pow(max(0.,1.-pow(along,4.2)),.83);
+    vec2 separation=abs(world.xz)-vec2(keel.x,beam);
+    float sideDistance=length(max(separation,0.));
+    float adjacent=exp(-sideDistance*1.65);
+    float drift=sin(bands.y*.83-clock*.34)+.54*cos(bands.x*1.13+clock*.57);
+    float returned=sin(sideDistance*12.-clock*2.2+drift*2.1+waves.x*4.);
+    vec2 outward=sign(world.xz)*max(separation,0.)/max(.035,sideDistance);
+    waves+=outward*returned*wind*.07*adjacent;
     vec3 normal=normalize(vec3(waves.x,1.,waves.y));
     vec2 uv=vUv.xy/vUv.w;
     vec3 reflectCol=texture2D(tDiffuse,uv+waves*vec2(.056,.104)).rgb;
-    float f=.10+.86*pow(clamp(1.-dot(eye,normal),0.,1.),4.);
-    vec3 colour=mix(vec3(.005,.03,.054),vec3(.013,.185,.181),smoothstep(-.17,.50,eye.y+waves.x));
-    float curl=sin(bands.x*2.68+sin(bands.y*.46+clock*.21)*1.3-clock*.8);
+    float cosine=clamp(dot(eye,normal),0.,1.);
+    float f=.022+.978*pow(1.-cosine,5.);
+    // A refracted ray samples a stationary, irregular shoal. Extra path
+    // length extinguishes red first. The result is a visual approximation.
+    vec3 ray=refract(-eye,normal,.75);
+    vec2 bed=world.xz+ray.xz*(3.6/max(.55,-ray.y));
+    float bar=shoal(bed*.105);
+    float gravel=shoal(bed*1.45+bar*1.8);
+    float reef=shoal(bed*.38+vec2(bar,gravel*.14));
+    float shallows=smoothstep(.24,.83,.63*bar+.37*reef);
+    float path=(8.4-5.3*shallows+.5*gravel)/max(.55,-ray.y);
+    vec3 transmission=exp(-vec3(.58,.247,.211)*path);
+    vec3 bottom=mix(vec3(.027,.078,.047),vec3(.41,.405,.258),
+        smoothstep(.26,.74,.68*reef+.32*gravel));
+    vec3 colour=mix(vec3(.006,.067,.083),bottom,transmission);
+    colour*=.84+.22*cosine+.83*dot(waves,vec2(.61,.79));
+    colour=mix(colour,vec3(.018,.064,.077),smoothstep(30.,135.,dist));
+    float curl=sin(bands.x*2.68+sin(bands.y*.46+clock*.21)*1.3-clock*.8+waves.x*7.9+waves.y*5.8);
     float caps=smoothstep(.94,.999,curl)*smoothstep(1.12,1.64,wind)*(1.-smoothstep(15.,50.,dist));
     caps*=smoothstep(.051,.126,waves.x+waves.y);
     vec3 R=reflect(-eye,normal);
     vec3 sunRay=sunward;
-    float spot=max(0.,dot(R,sunRay));
+    float spot=clamp(dot(R,sunRay),0.,1.);
     float glint=(pow(spot,186.)*.29+pow(spot,930.)*2.8)*smoothstep(.18,.6,light);
     vec3 sparkle=mix(vec3(1.6,.86,.38),vec3(1.,1.,.94),smoothstep(.65,1.,light));
-    float along=clamp(.5+.5*world.x/keel.x,0.,1.);
-    float beam=keel.y*(.84+.16*smoothstep(.0,.3,along))*(1.-pow(along,4.2));
-    float sideDistance=length(max(abs(world.xz)-vec2(keel.x,beam),0.));
-    float adjacent=exp(-sideDistance*1.85);
-    vec3 ocean=mix(colour*light*(1.-.64*adjacent),reflectCol,f)+sparkle*glint*light*1.67+vec3(.47,.59,.65)*caps*light*.11;
+    vec3 ocean=mix(colour*light*(1.-.65*adjacent),reflectCol,f)+sparkle*glint*light*1.45+vec3(.47,.59,.65)*caps*light*.18;
     // Wind-driven ripples return from the hull. No propulsion wake at anchor.
-    float drift=sin(bands.y*.83-clock*.34)+.54*cos(bands.x*1.13+clock*.57);
-    float returned=sin(sideDistance*14.-clock*2.2+drift*2.1+waves.x*4.);
     float scatter=clamp(.5+waves.y*2.2+.22*drift,0.,1.);
     ocean+=vec3(.022,.14,.16)*adjacent*scatter*(.5+.5*returned)*min(wind,1.4)*(.32+.68*light);
     ocean+=vec3(.0,.105,.13)*adjacent*(1.-light)*scatter;
@@ -86,17 +118,13 @@ function sea(camera,root,wind,light,L,B,sunward){
       +.46*sin(4.3*bands.y-3.8*bands.x+drift*3.+clock*.51);
     ocean+=vec3(.017,.21,.26)*(1.-light)*adjacent*scatter*exp(-abs(caustic)*3.6);
     // A sheltered patch at the waterline catches narrow bands of foam.
-    float scum=1.-smoothstep(.008,.128,abs(sideDistance-.032-.031*curl));
-    float air=smoothstep(.074,.18,waves.x-waves.y)*smoothstep(.4,1.5,wind);
-    ocean=mix(ocean,vec3(.79,.84,.78)*light,scum*air*.42);
-    float aerial=smoothstep(.52,.94,eye.y);
-    float shoal=.54+.24*sin(bands.x*.54+sin(bands.y*.48))+.22*cos(bands.y*.75+sin(bands.x*.22));
-    float shoalField=sin(bands.x*.24+1.6*shoal)+cos(bands.y*.37+1.1*shoal);
-    float depthMix=smoothstep(-1.45,1.65,shoalField+.38*drift);
-    ocean*=mix(vec3(1.),mix(vec3(.72,.74,.88),vec3(1.08,1.11,1.04),depthMix),aerial*(1.-adjacent));
-    float ripple=clamp(dot(waves,vec2(.78,.61))+.16,0.,.55);
-    ocean+=aerial*light*(1.-adjacent)*vec3(.024,.125,.12)*(shoal*.53+ripple);
-    ocean+=aerial*light*pow(ripple*1.8,6.)*vec3(.32,.52,.53);
+    float flecks=clamp(.5+waves.y*2.+waves.x*.88+.32*curl,0.,1.);
+    float scum=1.-smoothstep(.015,.145,abs(sideDistance-.061-.052*curl-.09*waves.x));
+    float air=smoothstep(.53,.86,flecks+.18*returned+.44*waves.y)*smoothstep(.4,1.5,wind);
+    ocean=mix(ocean,vec3(.76,.86,.81)*light,scum*air*.65);
+    float aerial=smoothstep(.39,.87,eye.y);
+    float lines=exp(-4.6*abs(caustic+gravel*4.3+reef*3.7-4.));
+    ocean+=vec3(.046,.078,.063)*aerial*light*lines*shallows*(1.-adjacent);
     vec3 horizon=mix(vec3(.056,.09,.16),mix(vec3(.61,.505,.438),vec3(.50,.67,.75),smoothstep(.65,1.,light)),smoothstep(.16,.62,light));
     vec4 base=vec4(mix(ocean,horizon,smoothstep(126.,412.,dist)*.88),1.);
   `)

@@ -586,3 +586,35 @@ html:not(.js) #buyer {
  #buyer[open]{animation:open-work .38s cubic-bezier(.2,.8,.2,1)}
  @keyframes open-work{from{opacity:0;transform:translateX(32px)}}
 }
+
+/* Keep the matching tool action and the existing specification routes. */
+.live .in-folio,html:not(.live) .in-world,html:not(.live) #credit-tank { display:none }
+.kin .in-folio.tool { margin-right:clamp(12px,2vw,30px) }
+html:not(.live) .kin .tool:not([hidden]) { gap:.6em }
+@media(max-aspect-ratio: 17/20) {
+  /* Compose the building and lunar jelly above their type rather than
+     cutting both edges off the subject on narrow screens. */
+  .stills { background:#091917 }
+  .still:is([data-chapter="tank-tall"],[data-chapter="built-tall"]) {
+    height:79%; object-position:50% 50%;
+    mask-image:linear-gradient(#000 67%,transparent);
+  }
+  .still[data-chapter="tank-tall"] { object-position:51% 50% }
+  .still[data-chapter="tarn-tall"],.still[data-chapter="garden-tall"] {object-position:48% 50%}
+}
+@media(max-width:660px) {
+  .topbar .rail {border-radius:0;background:none;border:0}
+  .scene-menu {padding-right:3px}
+  .stills-why {gap:12px;font-size:.72rem}
+  .stills-why button {font-weight:550}
+  .kin .in-folio.tool {margin-right:14px}
+  html:not(.live) :is(#garden,#architecture) .tool {font-size:clamp(.81rem,3.72vw,1rem)}
+  html:not(.live) :is(#garden,#architecture) .tool i {font-size:.9em}
+}
+@media(max-width:365px){
+  html:not(.live) :is(#garden,#architecture) .tool i {display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  .still.on[data-chapter] { animation:frame-reveal .38s ease-out }
+  @keyframes frame-reveal {from{transform:scale(1.018)}to{transform:scale(1)}}
+}

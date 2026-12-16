@@ -176,8 +176,8 @@ const head = ({ home = false, title, desc, canonical, preload = [] }) => `<!doct
   <link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
   <link rel="canonical" href="${canonical}">
-${home ? `  <link rel="preload" as="image" fetchpriority="high" media="(max-width:540px) and (orientation:portrait)" href="/lab/ui/bay-phone.webp">
-  <link rel="preload" as="image" fetchpriority="high" media="(min-width:541px), (orientation:landscape)" imagesrcset="/lab/ui/bay.webp 1600w, /lab/ui/bay-wide.webp 2688w" imagesizes="(max-width:850px) 100vw, 67vw">
+${home ? `  <link rel="preload" as="image" fetchpriority="high" media="(max-width:540px) and (orientation:portrait)" href="/lab/ui/swell-phone.jpg">
+  <link rel="preload" as="image" fetchpriority="high" media="(min-width:541px), (orientation:landscape)" imagesrcset="/lab/ui/swell.jpg 1600w" imagesizes="(max-width:850px) 100vw, 67vw">
   <link rel="preload" as="font" type="font/woff" crossorigin href="/lab/v3/instrument.woff">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>` : `  <link rel="preload" as="font" type="font/woff" crossorigin href="/lab/v3/instrument.woff">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="/lab/v3/plex-mono.woff2">
@@ -188,7 +188,7 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
   ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=folio8">
-  <script src="/lab/ui/home.js?v=folio8" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
+  <script src="/lab/ui/home.js?v=swell1" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
 </head>`;
 
 export function homePage(data) {
@@ -245,8 +245,8 @@ export function homePage(data) {
       </nav>
       <a class="step-in" href="${esc(open.url)}" aria-label="Open Yacht studio">Step aboard ${arrow}</a>
       ${open.slug === 'yacht' ? `<picture>
-        <source media="(max-width:540px) and (orientation:portrait)" srcset="/lab/ui/bay-phone.webp" width="1080" height="1160">
-        <img src="${open.poster}" srcset="/lab/ui/bay.webp 1600w, /lab/ui/bay-wide.webp 2688w" sizes="(max-width:850px) 100vw, 67vw" width="1600" height="1250" fetchpriority="high" alt="Sport cruiser in the Bay of Islands">
+        <source media="(max-width:540px) and (orientation:portrait)" srcset="/lab/ui/swell-phone.jpg" width="1080" height="1160">
+        <img src="/lab/ui/swell.jpg" srcset="/lab/ui/swell.jpg 1600w" sizes="(max-width:850px) 100vw, 67vw" width="1600" height="1250" fetchpriority="high" alt="Sport cruiser in the Bay of Islands">
       </picture>` : picture(open, {eager:true})}
     </div>
     <div class="deck">

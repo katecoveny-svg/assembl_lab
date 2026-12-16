@@ -264,7 +264,8 @@ export function headlands(root,u,grove,rock){
       const {a,r,h}=shore(profile,(i+.5)/width,row)
       const p=(row*width+i)*4
       bytes[p]=Math.round(clamp((h+(row&&h>2?(row===3?.86:1.37)-.54*exposure(a,h,row):0))/80)*255)
-      bytes[p+1]=Math.round(clamp(r/460)*255)
+      // The close shore needs sub-metre precision for wet rock contact.
+      bytes[p+1]=Math.round(clamp(row===3?(r-28)/80:r/460)*255)
       bytes[p+2]=Math.round(clamp(.48+.34*ridges(a*3,1.1))*255)
       bytes[p+3]=Math.round(255*smooth(-.5,.7,h))
     }
@@ -284,7 +285,7 @@ export const reflection=/* glsl */`
                   float slope, float row, float radius, vec3 colour){
     float offset=dot(cameraPosition.xz,vec2(az.y,-az.x))/max(8.,radius);
     vec4 band=texture2D(ranges,vec2(bearing+turns*offset,row));
-    float d=460.*band.g;
+    float d=row>.75?28.+80.*band.g:460.*band.g;
     float shore=d-dot(w.xz,az);
     float rise=max(0.,shore+d*0.012)*slope;
     float span=.59+min(3.8,fwidth(rise)*.72);

@@ -202,7 +202,7 @@ function updateDOM(p) {
     if (buildStep.textContent !== step) buildStep.textContent = step;
   }
   updateChapters(p);
-  labels.tank.classList.toggle('on', p > 0.75 && p < 0.795);
+  labels.tank.classList.toggle('on', document.documentElement.classList.contains('live') && p > 0.75 && p < 0.795);
   labels.sky.classList.toggle('on', p > 0.86 && p < 0.95);
   labels.live.classList.toggle('on', document.documentElement.classList.contains('live') && p > 0.075 && p < 0.955);
   progress.style.transform = `scaleX(${p.toFixed(4)})`;
@@ -232,8 +232,20 @@ let visibleStill = host.querySelector('img'), desired = '', previewing = true;
 const openingImage = host.querySelector('picture img');
 const nearby = new Map();
 let direction = 1, lastDepth = 0, openingBar, motionTimer;
+// These are renders of the studios linked by the captions. Keep native
+// portrait cameras, avoid stretching a desktop panorama across a phone.
+const studies = {
+  'dawn-tall':'cove-tall.jpg',
+  'inlet-tall':'swell-tall.jpg', 'inlet-wide':'swell-wide.jpg',
+  'garden-tall':'tarn-tall.jpg', 'garden-wide':'tarn-wide.jpg',
+  'build-tall':'waiheke.jpg', 'build-wide':'waiheke.jpg',
+  'built-tall':'waiheke.jpg', 'built-wide':'waiheke.jpg',
+  'tank-tall':'gulf.webp', 'tank-wide':'gulf.webp',
+  'inside-tall':'../estuary-tablet.jpg', 'inside-wide':'../estuary-wide.jpg'
+};
 function stillName(n) {
   const id = STILLS[n][1];
+  if(id==='build')return portrait()?'built-tall':'built-wide';
   return id === 'cave' ? id : id + (portrait() ? '-tall' : '-wide');
 }
 function decodeFrame(n, priority) {
@@ -254,7 +266,8 @@ function decodeFrame(n, priority) {
       resolve(image.naturalWidth ? image : null);
     };
     image.onerror = () => resolve(null);
-    image.src = '/showcase/stills/' + key + '.webp?v=' + V;
+    image.dataset.chapter = key;
+    image.src = '/showcase/stills/' + (studies[key] || key + '.webp?v=' + V);
   });
   nearby.set(key, {image,promise});
   // On wide CPU sessions the inlet and garden can both be revisited
@@ -297,7 +310,7 @@ function preview() {
   presentStill(n);
   if (p > .009 && !navigator.connection?.saveData) {
     const next = n + direction;
-    if (next > 0 && next < STILLS.length) decodeFrame(next, 'low');
+    if (next > 0 && next < STILLS.length && stillName(next)!==stillName(n)) decodeFrame(next, 'low');
     if (direction > 0 && n === 0 && p > .056) decodeFrame(2, 'low');
   }
   clearTimeout(motionTimer);

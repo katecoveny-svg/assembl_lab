@@ -6,6 +6,7 @@ export const destinations = Object.freeze({
   "studio": "https://lab.assembl.co.nz/showrooms/coastal-house/specification/",
   "room": "https://lab.assembl.co.nz/showrooms/coastal-house/",
   "garden": "https://lab.assembl.co.nz/nz-planting-studio/garden-pool/?hero=1",
+  "bloom": "https://lab.assembl.co.nz/bloom/#b1.bp.0.1.",
   "pool": "https://lab.assembl.co.nz/nz-planting-studio/garden-pool/?view=pool",
   "yacht": "https://lab.assembl.co.nz/architecture/yacht/?hero=1",
   "house": "https://lab.assembl.co.nz/architecture/house/?house=coastal",
