@@ -15,12 +15,20 @@ export function nikau(seed) {
   const H = 2.26 + rand() * 0.68, lean = (rand() - 0.43) * 0.51, crown = H + 0.58;
   const X = (y) => lean * sin(1.52 * y / crown), Z = (y) => 0.087 * sin(y * 2.1);
   let prev = -1;
-  const N = 12;
+  const N = 16, phase=rand()*2*PI;
   function ring(y, r, c, shade) {
     const start = wood.length;
     for (let j = 0; j < N; j++) {
       const a = j * 2 * PI / N;
-      v(X(y) + r * cos(a), y, Z(y) + r * sin(a), c, shade * (0.93 + rand() * 0.12), true);
+      // Each old sheath runs around the shaft on a slight bias. Carry
+      // the same irregular profile through every ring, including its lip.
+      const scar=.014*sin(a+phase+y*1.27)+.004*sin(3*a+y*2.8);
+      const foot=pow(Math.max(0,1-Math.max(0,y)/.57),2);
+      const flute=.5+.5*sin(6*a+phase+.8*y);
+      const radius=r*(1+.025*sin(3*a+phase+y)+foot*.16*flute);
+      const py=y+scar;
+      const grain=.89+.18*rand()+.06*cos(a+phase+.53*y)+foot*.13*flute;
+      v(X(py) + radius*cos(a), py, Z(py) + radius*sin(a), c, shade*grain, true);
     }
     if (prev >= 0) for (let j = 0; j < N; j++) {
       const k = (j + 1) % N;
@@ -31,16 +39,16 @@ export function nikau(seed) {
   ring(-0.27, 0.197, bark, 0.51);
   // Leaf scars have a narrow raised lip and a sheltered darker underside.
   for (let j = 0; j < 20; j++) {
-    const t = j / 20, y = t * H;
+    const t = (j+.22*sin(j*2.4+phase)*(j?1:0)) / 20, y = t * H;
     const r = 0.106 + 0.076 * pow(1 - t, 9) + 0.021 * pow(t, 8);
-    ring(y, r, bark, 0.73 + rand() * 0.2);
-    ring(y + 0.013, r + 0.0042, bark, 1.22);
-    ring(y + 0.026, r, bark, 0.97);
+    ring(y, r, bark, .58 + rand()*.19);
+    ring(y+.009, r+.0042, bark, 1.12);
+    ring(y+.024, r, bark, .97);
   }
   for (const [t, r, f] of [[0, .126, .67], [.16, .161, .86], [.52, .189, .99], [.81, .175, 1.13], [.93, .136, 1.18], [1, .076, .78]]) {
     ring(H + t * 0.58, r, shaft, f);
   }
-  const blade = [0x345423, 0x4a722f, 0x658537, 0x738d42].map(c => new T.Color(c));
+  const blade = [0x456436, 0x537c3b, 0x728949, 0x829e4f].map(c => new T.Color(c));
   for (let j = 0; j < 19; j++) {
     const age = j / 18, a = 2.39996 * j + rand() * .32;
     const dx = cos(a), dz = sin(a), rise = 1.2 + rand() * .38 + age * .34;

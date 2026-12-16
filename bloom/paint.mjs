@@ -26,7 +26,6 @@ function refresh(){
  dirty=true;pending=false
  $('time').querySelector('span').textContent=hourNames[state.hour]
  $('time').setAttribute('aria-label',hourNames[state.hour]+' · change light')
- document.body.classList.toggle('night',state.hour===2)
  $('undo').disabled=!undo.length;$('redo').disabled=!redo.length
 }
 function render(now){
@@ -55,8 +54,8 @@ function watch(){
  document.getElementById("ring").hidden=true
  $('menu').close()
  document.body.classList.add('hushed');$('exit').hidden=false
- if(film||!paused)timed()
- else dirty=true
+ // Explicit playback runs once even when ordinary motion is paused.
+ timed()
 }
 function exit(){
  document.body.classList.remove('hushed');$('exit').hidden=true
@@ -174,7 +173,7 @@ function ring(x,y){
 garden.onpointerdown=e=>{
  if(document.body.classList.contains('hushed')||pointer!==null||e.button!==0||!gl)return
  garden.setPointerCapture(e.pointerId);pointer=e.pointerId
- ring(e.clientX,e.clientY);mark(px,py,true);text('tip','')
+ text('tip','');ring(e.clientX,e.clientY);mark(px,py,true)
 }
 garden.onpointermove=e=>{
  if(document.body.classList.contains('hushed')||pointer!==null&&pointer!==e.pointerId)return
@@ -194,7 +193,7 @@ document.addEventListener('keydown',e=>{
    if(e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
    return
  }
- if(e.target!==garden||$('exit').hidden===false)return
+ if(e.target!==garden)return
  if(px<0)ring(W/2,H*.6)
  if(e.key===' '){e.preventDefault();mark(px,py,true);settle()}
  const delta={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]
@@ -263,10 +262,9 @@ $('film').onclick=()=>{
    rec.onstop=()=>{
      stream.getTracks().forEach(tr=>tr.stop())
      if(recording?.cancelled||!chunks.length)return notice('Recording interrupted')
-     if(chunks.length)download(new Blob(chunks,{type:rec.mimeType}),format.includes('mp4')?'mp4':'webm')
-     else notice('Film unavailable · try Save picture')
+     download(new Blob(chunks,{type:rec.mimeType}),format.includes('mp4')?'mp4':'webm')
    }
-   rec.onerror=()=>{exit();notice('Recording interrupted')}
+   rec.onerror=()=>{if(gl)exit();notice('Recording interrupted')}
    rec.start();film=recording={canvas,rec,end:clock+8.2}
    $('send').close();watch();text('exit','Finish film')
  }catch{stream?.getTracks().forEach(tr=>tr.stop());text('message','This browser cannot record. Try Save picture.')}
@@ -291,8 +289,8 @@ async function start(){
  view.addEventListener('webglcontextlost',failed,{once:true})
  brushes()
  text('motion',paused?'Resume motion':'Pause motion')
+ if(opening&&!paused){replaying=clock+6;notice('A garden for you · add a flower of your own')}
  resize()
- if(opening&&!paused){timed();notice('A garden for you · add a flower of your own')}
  render(performance.now())
  $('load').hidden=true
  document.body.classList.remove('loading')

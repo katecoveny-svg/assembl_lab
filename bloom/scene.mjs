@@ -112,7 +112,7 @@ function habitat(state,replay){
      const k=state.seed===421||r()<.41?kind:choices[Math.floor(5*r())]
      for(let j=0;j<count;j++){
        const t=j*2.4+r(),d=.62*Math.sqrt(j/count)
-       specimen(k,a+cos(t)*d,b+sin(t)*d*.56,h*(.67+.53*r()),replay==null?-5:replay+1.1+.35*b+.46*r())
+       specimen(k,a+cos(t)*d,b+sin(t)*d*.56,h*(.67+.53*r()),replay==null?-5:replay+1.1+.35*b+.23*(1+sin(j*7+a*3+b)))
      }
    }
    animal('fantail',-.52,1.13,1.06,.16,42)

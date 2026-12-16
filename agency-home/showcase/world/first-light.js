@@ -33,14 +33,14 @@ void main(){
   gl_PointSize=density*clamp((1.4+8.5/z)*(.7+.8*seed)*thread,1.,21.);
 }`
 const fragment=`#version 300 es
-precision mediump float;
+precision highp float;
 in float strength,thread;
 out vec4 rgba;
 void main(){
   vec2 a=thread<.1 ? vec2(0.) : gl_PointCoord*2.-1.;
   float d=dot(a,a);
-  float halo=exp(-3.6*d),core=exp(-20.*d);
-  float light=thread<.1?.155:(.46*halo+.82*core);
+  float halo=exp(-4.7*d),core=exp(-26.*d);
+  float light=thread<.1?.155:(.40*halo+1.04*core);
   vec3 glow=mix(vec3(.09,.63,.94),vec3(.81,.98,1.),core);
   rgba=vec4(glow*strength*light,min(1.,strength*light));
 }`
@@ -101,7 +101,7 @@ export function opening(canvas,progress){
   let id=0,last=-100,t0=performance.now(),frames=0,disposed=false,pausedAt=0
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE)
   function size(){
-    const scale=Math.min(devicePixelRatio||1,1.6,Math.sqrt((software?420000:1240000)/(innerWidth*innerHeight)))
+    const scale=Math.min(devicePixelRatio||1,software?1.6:2,Math.sqrt((software?420000:1550000)/Math.max(1,innerWidth*innerHeight)))
     canvas.width=Math.round(innerWidth*scale);canvas.height=Math.round(innerHeight*scale)
     gl.viewport(0,0,canvas.width,canvas.height)
     gl.uniform1f(attrs.aspect,innerWidth/innerHeight)

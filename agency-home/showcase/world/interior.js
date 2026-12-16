@@ -28,18 +28,24 @@ const finishes = new Map();
 function finish(hex, timber = false) {
   const key = hex + ':' + timber;
   if (finishes.has(key)) return finishes.get(key);
-  const n = 256, px = new Uint8Array(n * n * 4);
+  const n = 256, px = new Uint8ClampedArray(n * n * 4);
   let seed = 200; const rand = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const t = y + Math.sin(x * 0.04 + y * 0.03) * 1.5 + Math.cos(x * 0.024) * 0.8;
-    const g = timber ? Math.sin(t * 1.47) * 18 + Math.sin(t * 3.9) * 14 : Math.sin(x * 0.13 + Math.sin(y * 0.07)) * 6;
-    const v = 216 + g + rand() * 35 - 17, i = 4 * (y * n + x);
-    px[i] = px[i + 1] = px[i + 2] = v; px[i + 3] = 255;
+    // Whole cycles across the tile avoid the pale seam on long boards.
+    // Grain flows around slower growth bands, with fine pores in the cut.
+    const u = x * Math.PI * 2 / n, v = y * Math.PI * 2 / n;
+    const t = v + .049 * Math.sin(2*u + v) + .021 * Math.cos(u - 3*v);
+    const pores = Math.max(0, Math.sin(t * 73 + .54 * Math.sin(5*u))) ** 6;
+    const g = timber ? Math.sin(13*t + .74*Math.sin(4*t))*11 + Math.sin(32*t)*6 - pores*14
+      : Math.sin(5*u + Math.sin(3*v)) * 3;
+    const tone = 216 + g + rand() * 35 - 17, i = 4 * (y * n + x);
+    px[i] = px[i + 1] = px[i + 2] = tone; px[i + 3] = 255;
   }
-  const map = new THREE.DataTexture(px, n, n);
+  const map = new THREE.DataTexture(new Uint8Array(px.buffer), n, n);
+  map.anisotropy = 4;
   map.wrapS = map.wrapT = THREE.RepeatWrapping; map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearMipmapLinearFilter; map.generateMipmaps = true; map.needsUpdate = true;
   if (timber) map.repeat.set(2, 2);
-  const m = new THREE.MeshStandardMaterial({ color: hex, map, bumpMap: map, bumpScale: timber ? 0.00045 : 0.012, roughness: 0.76 });
+  const m = new THREE.MeshStandardMaterial({ color: hex, map, bumpMap: map, bumpScale: timber ? 0.00045 : 0.00023, roughness: timber ? 0.56 : 0.72 });
   finishes.set(key, m);
   return m;
 }

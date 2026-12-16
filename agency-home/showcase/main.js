@@ -6,7 +6,7 @@
 import { followScroll, cameraTiming, BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261215r96';
 import { createToolMoments } from './world/tool-embed.js?v=20261215r96';   // [tools] Astra's live studios at their chapters
 
-import { opening, slowOpening } from './world/first-light.js?v=20261214r81';
+import { opening, slowOpening } from './world/first-light.js?v=20261216lens1';
 import { contact } from './world/brief.js?v=20261215r99';
 import { walk, reduced, returning } from './entry.js?v=20261216film';
 const V = '20261215r96';
@@ -221,7 +221,7 @@ addEventListener('hashchange',chapterFromHash);
 chapterFromHash();
 
 // ---------------------------------------------------------------- stills (reduced motion, no WebGL)
-const STILLS = [[0, 'cave'], [0.126, 'dawn'], [0.192, 'inlet'], [0.33, 'garden'], [0.5, 'build'], [0.6, 'built'], [0.7, 'inside'], [0.76, 'tank'], [0.8, 'kitchen'], [0.84, 'dusk'], [0.9, 'sky'], [0.97, 'cluster']];
+const STILLS = [[0, 'cave'], [0.126, 'dawn'], [0.192, 'inlet'], [0.33, 'garden'], [0.47, 'build'], [0.575, 'built'], [0.682, 'inside'], [0.756, 'tank'], [0.8, 'kitchen'], [0.84, 'dusk'], [0.9, 'sky'], [0.97, 'cluster']];
 // The poster and page remain interactive throughout the 3D build. Decode only
 // the requested chapter and leave the previous image up until it is ready.
 const host = $('stills');
@@ -387,7 +387,7 @@ async function startWorld() {
       performance.mark('assembl-opening-lightweight');
       stillsMode(onFirstFrame => boot(onFirstFrame).catch(stayOnPreview));
     };
-    if (slowOpening(gaps, intro.setupMs) || scrollY > trackMax() * .06) return deferWorld();
+    if (slowOpening(gaps, intro.setupMs)) return deferWorld();
     // A project review can finish entirely in the first chapter. Hold the
     // unrelated world, including its shaders, until the visitor leaves it.
     if (walk && scrollY < trackMax() * .014) await new Promise(resolve => {
@@ -404,7 +404,24 @@ async function startWorld() {
       const from = scrollY / trackMax();
       await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
       const to = scrollY / trackMax();
-      if (Math.abs(to - from) > .055 || to > .13) return deferWorld();
+      if (Math.abs(to - from) > .055 || to > .13) {
+        // A deep link or chapter tap is not evidence of a slow GPU.
+        // Keep native scrolling responsive and build the requested 3D
+        // view after the last movement, including a direct landing.
+        if (navigator.connection?.saveData) return deferWorld();
+        await new Promise(resolve => {
+          let timer;
+          const settle = () => {
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+              removeEventListener('scroll', settle);
+              resolve();
+            }, 240);
+          };
+          addEventListener('scroll', settle, { passive: true });
+          settle();
+        });
+      }
     }
     const remaining = touch ? 590 - (previous - first) : 540;
     if (scrollY === 0 && remaining > 0) await new Promise(r => setTimeout(r, remaining));
@@ -454,8 +471,8 @@ async function boot(onFirstFrame) {
   const THREE = await import('/pavilion/vendor/three.webgpu.min.js');
   shareInstancePrograms(THREE);
   const [{ createRig }, { buildCave }, { buildInlet, WL, ZC, bankHeight, bankRaw, channelW }, { makeBloom }, { createFlora }] = await Promise.all([
-    import(`./world/rig.js?v=${V}`), import('./world/cave.js?v=20261215r98'), import('./world/inlet.js?v=20261215r98'), import(`./world/garden-bloom.js?v=${V}`), import(`./world/flora-real.js?v=${V}`)]);
-  const GA = await import('./world/garden-arrival.js?v=20261215r98');
+    import(`./world/rig.js?v=20261216lens1`), import('./world/cave.js?v=20261215r98'), import('./world/inlet.js?v=20261216lens1'), import(`./world/garden-bloom.js?v=${V}`), import(`./world/flora-real.js?v=${V}`)]);
+  const GA = await import('./world/garden-arrival.js?v=20261216lens1');
   const { createShadowPolicy } = await import(`./world/light.js?v=${V}`);   // [S1] the shadow map is redrawn on change, not every frame
   const shadowPolicy = createShadowPolicy();
   let mirrorSkip = null;   // Leave the distant harbour out of the inlet's reflection.
@@ -480,16 +497,19 @@ async function boot(onFirstFrame) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = !LOW;
-  // Drawing resolution: the screen's own pixel ratio up to 2, on laptops and phones alike (a 2x screen drawn at 1.15x is
-  // what made the page look soft). The backbuffer is not what ran phones out of memory (an iPhone 15 at 2x is about
-  // 786x1704, ~1.3 MP); textures, shadow maps and render targets are, and those stay lean on the LOW path. If frames run
-  // slow for a sustained stretch (frames that overlap a long task or a stall are not counted), the ratio steps down
-  // (never below 1.5 on laptops or 1.25 on phones unless the screen itself is lower) and steps back up once frames recover.
-  // Use the display density on a settled chapter. A 390×844 phone can
-  // resolve the joinery at 2× without allocating a 3× multisample target.
-  const maxDpr = () => Math.min(devicePixelRatio || 1, 2, Math.sqrt((mobileGeometry ? 1680000 : 5400000)/(innerWidth*innerHeight)));
+  // Spend the pixel budget on the final frame. Keep the existing
+  // multisample memory ceilings and let high-density phones use the
+  // spare headroom. Travelling and stationary frames have separate costs.
+  function maxDpr() {
+    const density = devicePixelRatio || 1;
+    const pixels = Math.max(1, innerWidth * innerHeight);
+    const ceiling = mobileGeometry ? 1680000 : 5400000;
+    const ratio = !software && mobileGeometry ? 2.25 : 2;
+    return Math.min(density, ratio, Math.sqrt(ceiling / pixels));
+  }
   let DPR_MAX = maxDpr(), DPR_MIN = Math.min(DPR_MAX, LOW ? 1.25 : 1.5);
-  let dpr = DPR_MAX, motionDpr = dpr;
+  let dpr = DPR_MAX, motionDpr = Math.min(dpr, LOW ? 1.75 : 2);
+  const anisotropy = LOW ? 4 : 8;
   renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr);
   // programs linked (the readout and the checks): counted on the WebGL 2 context three draws with
   const PERF = { programs: 0, programsAtReveal: 0, warmMs: 0, revealT: 0, frames: [], stalls: 0, worstStall: 0, sightPrograms: 0, scroll: { on: false, worst: 0, n: 0, t: 0, last: null } };
@@ -504,11 +524,11 @@ async function boot(onFirstFrame) {
   // Always render directly to the backbuffer: avoids mid-scroll FBO->backbuffer shader recompile stall at the cave mouth
   const rig = createRig();
   const texLoader = new THREE.TextureLoader();
-  const loadTex = (name, rx = 1, ry = 1, srgb = true) => { const t = texLoader.load('/pavilion/assets/' + name); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const loadTex = (name, rx = 1, ry = 1, srgb = true) => { const t = texLoader.load('/pavilion/assets/' + name); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = anisotropy; return t; };
 
   // ---- chapter 1: the cave, placed so its mouth opens onto the inlet facing the house
   // CC0 rock (ambientCG Rock023 limestone, Rock051 mossy rock): see tex/CREDIT.md
-  const loadShow = (name, srgb = true) => { const t = texLoader.load(`/showcase/tex/${name}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const loadShow = (name, srgb = true) => { const t = texLoader.load(`/showcase/tex/${name}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = anisotropy; return t; };
   const ROCK = { col: loadShow('limestone-col'), nrm: loadShow('limestone-nrm', false) };
   const MOSS = { col: loadShow('mossrock-col') };
   const pause = CAPTURE ? null : () => new Promise(fastYield);
@@ -774,7 +794,7 @@ async function boot(onFirstFrame) {
     // counter, bentwood stools). Franklin is not loaded: Kate, 13 Dec, "the dog isn't rigged correctly".
     H.ensureFranklinLoaded = () => Promise.resolve();
     await yieldTo('interior furniture');
-    try { const IN = await import(`./world/interior.js?v=${V}`); stats.interior = await IN.furnish({ H, yieldTo, low: LOW }); }
+    try { const IN = await import(`./world/interior.js?v=20261216lens1`); stats.interior = await IN.furnish({ H, yieldTo, low: LOW }); }
     catch (e) { console.warn('showcase: interior furniture', e); stats.interiorErr = String(e && e.message || e); }
     // [I2] a real wood fire in the fireplace (world/fire.js): the house kit's flames were drawn inside a closed box
     try { const FI = await import(`./world/fire.js?v=${V}`); fire = FI.buildFire({ H }); stats.fire = fire.stats; }
@@ -793,7 +813,7 @@ async function boot(onFirstFrame) {
     // the sandbox beds. If her modules cannot load, the old planting simply stays.
     await yieldTo('astra planting');
     try {
-      const { createAstraFlora } = await import(`./world/astra-flora.js?v=${V}`);
+      const { createAstraFlora } = await import(`./world/astra-flora.js?v=20261216lens1`);
       const a = createAstraFlora({ rig, low: LOW }); a.setHouseBox(hb, (x, z) => H.planting.groundFn(x, z));
       stats.astraPlanting = a.adoptPlanting(H.planting, { nikau: ['nikau', 4.75], tikouka: ['ti', 4.2], harakeke: ['harakeke', 1.9], toetoe: ['toetoe', 1.87], carex_testacea: ['sedge', 0.5], hebe: ['hebe', 0.95], koromiko: ['hebe', 0.72],
         ponga: ['mamaku', 3.6], oioi: ['sedge', 0.6] });
@@ -831,7 +851,7 @@ async function boot(onFirstFrame) {
       const { understory } = await import(`./world/aquascape.js?v=${V}`);
       stats.tank = understory(H.archWallsGroup, LOW);
     } catch (error) { console.warn('showcase: using base planting', error); }
-    const { assemblePavilion } = await import(`./world/interior.js?v=${V}`);
+    const { assemblePavilion } = await import(`./world/interior.js?v=20261216lens1`);
     assembly = assemblePavilion(H);
     stats.assemblyParts = assembly.count;
     houseState = 'ready';
@@ -910,8 +930,12 @@ async function boot(onFirstFrame) {
       if (!t || !t.isTexture || seen.has(t) || t.isDataTexture || t.isCompressedTexture) continue; seen.add(t);
       const im = t.image, w = im && im.width, h = im && im.height;
       if (!w || !h || Math.max(w, h) <= max || !(im instanceof HTMLImageElement || im instanceof HTMLCanvasElement || (globalThis.ImageBitmap && im instanceof ImageBitmap))) continue;
-      const k = max / Math.max(w, h), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
-      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); t.image = c; t.needsUpdate = true; n++;
+      const k = max / Math.max(w, h), c = document.createElement('canvas'); c.width = Math.max(1,Math.round(w * k)); c.height = Math.max(1,Math.round(h * k));
+      const ctx=c.getContext('2d');
+      if (!ctx) continue;
+      ctx.imageSmoothingQuality='high';
+      ctx.drawImage(im, 0, 0, c.width, c.height);
+      t.image = c; t.needsUpdate = true; n++;
     } });
     return n;
   }
@@ -1380,7 +1404,7 @@ async function boot(onFirstFrame) {
   let softwarePose=-1, settleTimer=0, coldFrameMs=0;
   // A software draw can finish several chapters after the input.
   // Keep the native chapter cover until this camera actually completes.
-  const sameView = (a,b) => Math.abs(a-b)<.016 &&
+  const sameView = (a,b) => Math.abs(a-b)*trackMax()<=1 &&
     STILLS.every(([depth])=>(a>=depth)===(b>=depth));
   function followCover() {
     if (stopped || !software || !revealed) return;
@@ -1465,8 +1489,10 @@ async function boot(onFirstFrame) {
       else if (S.on) { S.on = false; if (S.n > 2) S.last = { worstMs: Math.round(S.worst), avgMs: Math.round(S.t / S.n * 10) / 10, frames: S.n, programs: PERF.sightPrograms - S.prog0 }; } }
     // Hold the sharp buffer for a tap or hover. Only real travel uses
     // the adaptive ratio. A pause restores all available physical pixels.
+    // Do not change resolution on a direct chapter tap or when only
+    // the browser chrome is moving.
     if (Math.abs(ys-target)>8) setDpr(motionDpr);
-    else if (calm()) setDpr(DPR_MAX);
+    else if (Math.abs(ys-target)<1 && now-lastInput>135) setDpr(DPR_MAX);
     const generation=bufferVersion;
     const coldStart=software && previewing ? performance.now() : 0;
     const submitted=render(p, dt);
@@ -1535,7 +1561,8 @@ async function boot(onFirstFrame) {
     const resize = () => {
       ++bufferVersion;
       DPR_MAX = maxDpr(); DPR_MIN = Math.min(DPR_MAX, LOW ? 1.25 : 1.5);
-      dpr = motionDpr = DPR_MAX;
+      motionDpr = Math.min(DPR_MAX, Math.max(DPR_MIN, motionDpr));
+      dpr = DPR_MAX;
       renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr);
       if (pathCache.P !== portrait()) buildPath();
       request();
@@ -1561,7 +1588,7 @@ async function boot(onFirstFrame) {
       longTasks: after.length, longestTaskMs: Math.max(0, ...after.map((l) => l.ms)), stalls: PERF.stalls, worstStallMs: PERF.worstStall,
       backend: stats.backend, drawCalls: stats.calls, renderCalls: stats.renders, triangles: stats.triangles, points: stats.points,
       programs: PERF.programs, programsAfterReveal: revealed ? PERF.programs - PERF.programsAtReveal : 0, programsOnSight: PERF.sightPrograms, lastScroll: PERF.scroll.last, shadowDrawn: shadowPolicy.stats.drawn, shadowKept: shadowPolicy.stats.kept, mirror: inlet.mirror ? { ...inlet.mirror.state } : null, warmSliceMaxMs: PERF.warmSliceMax || 0, warmed: software ? 'visible' : bgDone ? 'all' : `${bg.done}/${bg.total}`, programsAfterWarm: !software && bgDone ? PERF.programs - PERF.programsAtWarm : null, warmUpMs: PERF.warmMs, revealAtMs: Math.round(PERF.revealT),
-      dpr, screenDpr: devicePixelRatio, canvas: `${cv.width}x${cv.height}`, css: `${innerWidth}x${innerHeight}`, p: +clamp(ys / trackMax()).toFixed(3), progress: PERF.progress };
+      dpr, motionDpr, settledDpr:DPR_MAX, screenDpr: devicePixelRatio, canvas: `${cv.width}x${cv.height}`, css: `${innerWidth}x${innerHeight}`, p: +clamp(ys / trackMax()).toFixed(3), progress: PERF.progress };
   };
   // estimated GPU memory (MB): textures (with mips), vertex and index buffers, the shadow map and the drawing buffer
   function memEstimate() {
@@ -1658,6 +1685,9 @@ async function boot(onFirstFrame) {
     // service both queues. Dispose it only after the first real pose.
     if (software) introResting=true;
     // Native listeners keep a waiting chapter in sync during shader work.
+    // Orientation or display density may have changed during compilation.
+    DPR_MAX = maxDpr(); DPR_MIN = Math.min(DPR_MAX, LOW ? 1.25 : 1.5);
+    dpr = DPR_MAX; motionDpr = Math.min(dpr, LOW ? 1.75 : 2);
     renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr); buildPath();
     revealed = true; PERF.revealT = performance.now(); PERF.programsAtReveal = PERF.programs;
     stats.revealMs = Math.round(PERF.revealT); stats.revealWhy = why;

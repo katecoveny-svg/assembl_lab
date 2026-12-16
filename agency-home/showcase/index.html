@@ -18,10 +18,10 @@
   <link rel="modulepreload" href="/showrooms/shared/specification.mjs" />
   <link rel="modulepreload" href="/showrooms/shared/decision.mjs" />
   <link rel="modulepreload" href="/showrooms/shared/coastal.mjs" />
-  <link rel="modulepreload" href="/showcase/main.js?v=20261216film" />
+  <link rel="modulepreload" href="/showcase/main.js?v=20261216coast3" />
   <link rel="preload" as="font" href="/pavilion/assets/instrument.woff" type="font/woff" crossorigin />
   <link rel="preconnect" href="https://lab.assembl.co.nz" />
-  <link rel="stylesheet" href="/showcase/showcase.css?v=20261216film-qa1" />
+  <link rel="stylesheet" href="/showcase/showcase.css?v=20261216coast3" />
   <script>
     document.documentElement.classList.add('js');
     // A failed module download should leave a readable, scrolling document.
@@ -89,9 +89,9 @@
        (world/journey.js BEATS sets where; main.js sets how), and a small link to the working lab tool it came from. -->
   <div class="panels" id="panels">
     <section class="hero" data-beat="cave" data-rail="Coastal House">
-      <p class="discipline mono">Architecture &nbsp; / &nbsp; Aotearoa New Zealand</p>
-      <h1 class="title" aria-label="assembl what’s possible."><span class="t1" data-split>assembl</span><span class="t2" data-split>what’s possible.</span></h1>
-      <p class="sub">Turn your plan or model into a 3D walkthrough. Choose finishes with your client and see the difference in NZD.</p>
+      <p class="discipline mono">Interactive 3D &nbsp; / &nbsp; Aotearoa New Zealand</p>
+      <h1 class="title" aria-label="Walk through your plans."><span class="t1" data-split>Walk through</span><span class="t2" data-split>your plans.</span></h1>
+      <p class="sub">We turn plans and models into spaces you can explore in a browser. Try finishes with your client and see the cost change in NZD.</p>
       <p class="sub-acts"><a class="btn" data-primary data-studio data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/">Open the studio <span aria-hidden="true">↗</span></a></p>
       <div id="walk-panel" hidden>
         <button type="button" id="walk-focus" aria-controls="room-frame" aria-pressed="false">
@@ -102,32 +102,32 @@
     </section>
     <section class="kin" id="titiwai" data-beat="titiwai" data-rail="Caves">
       <p class="k">Tourism &amp; destinations</p>
-      <h2 class="lines"><span class="ln" data-split>assembl your</span> <span class="ln" data-split>story.</span></h2>
+      <h2 class="lines"><span class="ln" data-split>Waitomo</span> <span class="ln" data-split>after dark</span></h2>
       <p class="say">Take guests into the glowworm caves before they book.</p>
       <a class="tool" data-destination="cave" href="https://lab.assembl.co.nz/nz-planting-studio/waitomo-glowworm-caves">Explore Waitomo <i aria-hidden="true">↗</i></a>
     </section>
     <section class="kin" id="daylight" data-beat="daylight" data-rail="Inlet">
       <p class="k">Boatbuilding</p>
-      <h2 class="lines"><span class="ln" data-split>assembl your</span> <span class="ln" data-split>yacht.</span></h2>
+      <h2 class="lines"><span class="ln" data-split>On the</span> <span class="ln" data-split>water</span></h2>
       <p class="say">Try the helm layout. Choose a cockpit finish.</p>
       <a class="tool" data-destination="yacht" href="https://lab.assembl.co.nz/architecture/yacht/?hero=1">Open Yacht Studio <i aria-hidden="true">↗</i></a>
     </section>
     <section class="kin" id="garden" data-beat="garden" data-rail="Garden">
       <p class="k">Landscape &amp; pools</p>
-      <h2 class="lines"><span class="ln" data-split>assembl your</span> <span class="ln" data-split>garden.</span></h2>
+      <h2 class="lines"><span class="ln" data-split>A garden</span> <span class="ln" data-split>by the sea</span></h2>
       <p class="say">Paint in native plants. See how the pool size changes the cost.</p>
       <a class="tool" data-destination="pool" href="https://lab.assembl.co.nz/nz-planting-studio/garden-pool/?view=pool">Design a pool <i aria-hidden="true">↗</i></a>
       <button type="button" class="tool paint-toggle" id="paint-toggle" hidden aria-pressed="false">Paint native plants here</button>
     </section>
     <section class="kin" id="architecture" data-beat="arch" data-rail="Architecture">
       <p class="k">Architecture</p>
-      <h2 class="lines"><span class="ln" data-split>assembl your</span> <span class="ln" data-split>design.</span></h2>
-      <p class="say">Walk your client through the house before the slab is poured.</p>
+      <h2 class="lines"><span class="ln" data-split>From plan</span> <span class="ln" data-split>to pavilion</span></h2>
+      <p class="say">Walk through the house before the slab is poured.</p>
       <a class="tool" data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/">Open Specification Studio <i aria-hidden="true">↗</i></a>
     </section>
     <section class="kin right" id="inside" data-beat="inside" data-rail="Interiors">
       <p class="k">Interiors &amp; specification</p>
-      <h2 class="lines"><span class="ln" data-split>assembl your</span> <span class="ln" data-split>palette.</span></h2>
+      <h2 class="lines"><span class="ln" data-split>One room,</span> <span class="ln" data-split>two schemes</span></h2>
       <p class="say">Compare two schemes in the same light. Save the selections.</p>
       <a class="tool" data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/">Try Material Atelier <i aria-hidden="true">↗</i></a>
     </section>
@@ -137,8 +137,8 @@
         <span data-detail="joinery" hidden>Joinery &amp; products</span>
       </p>
       <h2 class="lines">
-        <span data-detail="reef"><span class="ln" data-split>assembl your</span> <span class="ln" data-split>reef.</span></span>
-        <span data-detail="joinery" hidden><span class="ln" data-split>assembl your</span> <span class="ln" data-split>kitchen.</span></span>
+        <span data-detail="reef"><span class="ln" data-split>Below the</span> <span class="ln" data-split>surface</span></span>
+        <span data-detail="joinery" hidden><span class="ln" data-split>Kitchen</span> <span class="ln" data-split>details</span></span>
       </h2>
       <p class="say">
         <span data-detail="reef">Swim through a model of a Gulf reef as a blue maomao.</span>
@@ -150,8 +150,8 @@
     <section id="sky" data-beat="sky" data-rail="Night sky" aria-label="Night sky" hidden></section>
 
     <form class="ask" id="ask" data-beat="ask" data-rail="Enquire" method="dialog" aria-labelledby="ask-h">
-      <h2 id="ask-h"><span>What should</span> <span>we assembl?</span></h2>
-      <p>What would you like your client to see or choose?</p>
+      <h2 id="ask-h"><span>Tell us about</span> <span>your project.</span></h2>
+      <p>What would you like your client to explore or choose?</p>
       <div id="context" hidden></div>
       <div class="chips" role="group" aria-label="Project interests">
         <button type="button" class="chip-btn" aria-pressed="false">3D showroom</button>
@@ -174,7 +174,7 @@
 
   <dialog class="buyer" id="buyer" aria-labelledby="buyer-title">
     <div class="dialog-head"><h2 id="buyer-title">Selected work</h2><button class="close" aria-label="Close examples">×</button></div>
-    <p>Try a design decision in 3D and bring the selections into a brief. We also build AI workflows for New Zealand teams to check specifications and draft campaign copy for review.</p>
+    <p>Explore a working example. In Specification Studio, you can bring your selections into a project brief.</p>
     <div class="paths">
       <a data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/"><span>Specification Studio<small>Compare two schemes and their NZD allowances</small></span><i aria-hidden="true">↗</i></a>
       <a data-destination="room" href="https://lab.assembl.co.nz/showrooms/coastal-house/"><span>Furniture &amp; finishes<small>Compare fabrics in the same room</small></span><i aria-hidden="true">↗</i></a>
@@ -236,6 +236,6 @@
   </footer>
 
   <script type="module" async src="/showcase/entry.js?v=20261216film"></script>
-  <script type="module" src="/showcase/main.js?v=20261216film"></script>
+  <script type="module" src="/showcase/main.js?v=20261216coast3"></script>
 </body>
 </html>

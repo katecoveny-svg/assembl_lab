@@ -118,18 +118,27 @@ export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mout
     const mirror=mix(reflectedPaint,reflected,smoothstep(-.08,.155,gap));
     const H = normalize(ru.sunDir.add(V));
     const nh = max(dot(N, H), 0.0);
-    const spec = pow(nh, 260.0).mul(3.2).add(pow(nh, 40.0).mul(0.1)).mul(ru.day);
+    // Retain a tight near glint and roll it into a broader distant sheen
+    // as the ripples become too fine to resolve at the camera.
+    const farWater = smoothstep(12., 43., dist);
+    const focus = mix(float(385.), float(126.), farWater);
+    const spec = pow(nh, focus).mul(mix(float(3.65), float(1.13), farWater))
+      .add(pow(nh, 34.0).mul(.065)).mul(ru.day);
 
     // body: Beer-Lambert from the bank-shape depth; clear green over the shallows, dark green-blue in the channel
     const d = depthAt(p);
     const shallowCol = mix(vec3(0.02, 0.07, 0.06), vec3(0.09, 0.27, 0.22), ru.day);
     const deepCol = mix(vec3(0.004, 0.018, 0.026), vec3(0.008, 0.05, 0.07), ru.day);
-    let body = mix(deepCol, shallowCol, exp(d.mul(-0.75)));
+    // The refracted ray travels farther at grazing angles. Red light
+    // attenuates more rapidly than the remaining blue-green channels.
+    const path = max(0., d).mul(float(1.).add(float(1.).sub(ndv).mul(.43)));
+    const transmission = exp(vec3(-1.12,-.68,-.54).mul(path));
+    const body = mix(deepCol, shallowCol, transmission);
     // sunlit caustics on the shallow bed (two Worley layers, as the pool studio). Worley noise is the costly part of
     // this shader, so it is only evaluated where it can show: over the shallows and within 48 m of the eye.
     const shallowCaust = causticAt(p, nm, d, dist).mul(ru.day);
     // the caustic light lies on the bed, so it shows through the clear water whatever the body's own opacity
-    const bedLight = vec3(0.7, 0.95, 0.86).mul(shallowCaust).mul(2.1);
+    const bedLight = vec3(0.72, 0.95, 0.89).mul(shallowCaust).mul(1.78);
 
     // how much the water hides the bed: clear over the shallows, opaque in the channel
     const aBody = clamp(mix(float(0.16), float(0.95), smoothstep(0.05, 2.4, d)), 0.12, 0.96);
@@ -137,7 +146,7 @@ export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mout
     const fR = clamp(F.mul(1.05).add(0.03), 0.03, 0.97);
     // lap line where the water meets rock and sand
     const foamN = mx_noise_float(vec3(p.x.mul(2.4), p.z.mul(2.4), time.mul(0.55))).mul(0.5).add(0.5);
-    const foam = smoothstep(0.24, 0.02, d).mul(smoothstep(0.35, 0.75, foamN)).mul(0.38).mul(ru.day.mul(0.75).add(0.25));
+    const foam = float(1).sub(smoothstep(0.02, 0.24, d)).mul(smoothstep(0.35, 0.75, foamN)).mul(0.38).mul(ru.day.mul(0.75).add(0.25));
     // premultiplied pieces: what the water itself adds, and how much of the bed shows through
     const a = float(1.0).sub(float(1.0).sub(aBody).mul(float(1.0).sub(fR)));
     let rgb = body.mul(aBody).add(bedLight.mul(float(1.0).sub(aBody.mul(0.7)))).mul(float(1.0).sub(fR)).add(mirror.mul(fR)).add(ru.sunCol.mul(spec));

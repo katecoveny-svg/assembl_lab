@@ -9,7 +9,7 @@ const {
 } = THREE.TSL;
 import { arrivalGround, Z1 } from './garden-arrival.js?v=20261215r98';
 import { bankColumns,bankX,plantBanks } from './headland.js?v=20261215banks3';
-import { makeInletWater } from './water.js?v=20261215boat1';
+import { makeInletWater } from './water.js?v=20261216lens1';
 import { buildShoreRock } from './rocks.js?v=20261215r96';
 
 export const WL = -0.56;          // water level of the inlet (the house scene's garden water)
@@ -324,7 +324,7 @@ export function buildInlet({ rig, cave, low = false, loadTex, rock = null, moss 
       // the inlet. (The mirror used to switch on at p 0.128, at the lip: from inside the cave the water outside was a
       // flat grey sheet that jumped to the teal mirror as the punt left. Kate, 13 Dec: "the water changes colour and
       // flicks from one scene to the next".) The pass itself is drawn only while open water is on screen.
-      mirror.mix = p < 0.42 ? 1 : 0;   // past p 0.4 the inlet is behind the eye for good
+      mirror.mix = Math.max(0, Math.min(1, (0.4 - p) / .036));   // past p 0.4 the inlet is behind the eye for good
       let on = p > MIRROR_FROM && p < 0.4;
       if (on && camera) {
         on = false;

@@ -17,7 +17,7 @@
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 import { plant } from '/shared/garden/plants.mjs';
 import { borderStock } from '/nz-planting-studio/garden-pool/src/border.mjs';
-import { nikau } from './nikau.js?v=20261214r58';
+import { nikau } from './nikau.js?v=scar1';
 
 const { Fn, If, attribute, vec2, vec3, float, fract, floor, dot, mix, smoothstep, clamp, max, min, pow, sin, normalize, positionLocal, positionWorld, cameraPosition, uniform } = THREE.TSL;
 
@@ -63,7 +63,7 @@ function plantMaterial(ru, U, { roughness = 0.79, sedge = false } = {}) {
   const col = attribute('color', 'vec3');
   m.colorNode = Fn(() => {
     const c = col.toVar();
-    if (sedge) return c;
+    if (sedge) return c.mul(vec3(1.07,1.04,1.12));
     If(wood.greaterThan(0.5), () => {
       // bark: blotches, furrow grain, flecks, dark fissures and pale lichen (plants.mjs, isBark branch)
       const uv0 = vec2(p.x.add(p.z.mul(0.66)), p.y.add(p.z.mul(0.27)));
@@ -74,7 +74,7 @@ function plantMaterial(ru, U, { roughness = 0.79, sedge = false } = {}) {
       c.mulAssign(float(1.0).sub(smoothstep(0.67, 0.78, blotch.add(grain.mul(0.08))).mul(0.49)));
       c.assign(mix(c, vec3(0.51, 0.54, 0.405), smoothstep(0.66, 0.77, float(1.0).sub(blotch)).mul(0.53)));
     }).Else(() => {
-      c.mulAssign(float(0.75).add(clamp(p.y, 0.0, 1.0).mul(0.27)).add(grainB(vec2(p.x, p.z).mul(31.0)).mul(0.14)));
+      c.mulAssign(float(0.82).add(clamp(p.y, 0.0, 1.0).mul(0.29)).add(grainB(vec2(p.x, p.z).mul(31.0)).mul(0.14)));
     });
     return c;
   })();
@@ -82,7 +82,7 @@ function plantMaterial(ru, U, { roughness = 0.79, sedge = false } = {}) {
   const V = normalize(cameraPosition.sub(positionWorld));
   const g = pow(max(dot(V, ru.sunDir.negate()), 0.0), 3.0);
   const tissue = float(1.0).sub(wood).mul(min(float(1.0), p.y.mul(2.0)));
-  m.emissiveNode = col.mul(vec3(0.85, 1.0, 0.47)).mul(g.mul(0.43).add(0.05)).mul(tissue).mul(ru.day).mul(sedge ? 0.5 : 0.62);
+  m.emissiveNode = col.mul(vec3(.97, 1.0, .66)).mul(g.mul(.53).add(.105)).mul(tissue).mul(ru.day).mul(sedge ? 0.5 : 0.62);
   return m;
 }
 
