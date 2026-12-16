@@ -72,6 +72,23 @@ const journey=async()=>{
    test(body.includes('Tāmaki Makaurau & 3D'),'NZ email accents')
    test(new URL(q('#mail-link').href).searchParams.get('body')===body,'draft encoding')
    fits()
+   const galleryLoaded=new Promise(resolve=>frame.onload=resolve)
+   frame.src='/folio-fixture'
+   await galleryLoaded
+   const lab=frame.contentDocument
+   const gallery=lab.querySelector('.collection.reel')
+   test(gallery && gallery.scrollWidth>gallery.clientWidth,'studio gallery missing')
+   test(lab.documentElement.scrollWidth<=width+1,'Lab overflow')
+   lab.querySelector('[aria-label="Next studio"]').click()
+   await wait(100)
+   test(gallery.scrollLeft>0,'gallery movement')
+   lab.querySelector('.choose button:nth-child(2)').click()
+   for(const card of gallery.children) test(card.hidden===(card.dataset.kind!=='Spaces'),'studio filter')
+   const mode=lab.querySelector('.folio-controls button:nth-child(2)')
+   mode.click()
+   test(!gallery.matches('.reel') && lab.documentElement.scrollWidth<=width+1,'grid layout')
+   mode.click()
+   test(gallery.matches('.reel'),'gallery restore')
    records.push(width+'x'+height)
    frame.remove()
   }
@@ -195,6 +212,13 @@ const server=createServer(async(req,res)=>{
  if(req.url==='/checks-done'){releasePage();res.writeHead(204);return res.end()}
  try{
   const path=new URL(req.url,'http://127.0.0.1').pathname
+  // Use the generated Lab and its actual controls without starting remote scenes.
+  if(['/folio-fixture','/lab/ui/home.js','/lab/ui/home.css','/lab/ui/assembl-lab.css','/lab/ui/library.css'].includes(path)){
+   const file=path==='/folio-fixture'?'index.html':path.slice(1)
+   const data=await readFile(new URL('../../'+file,import.meta.url))
+   res.writeHead(200,{'Content-Type':types[extname(file)],'Content-Security-Policy':"default-src 'self'; img-src 'none'; frame-src 'none'; connect-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"})
+   return res.end(data)
+  }
   if(path==='/cinema-fixture'){
    // Never publish a duplicate root. Resolve the rollback HTML only inside this test server.
    const source=await readFile(new URL('../cinema/index.html',import.meta.url),'utf8')

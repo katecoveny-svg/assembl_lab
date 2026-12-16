@@ -187,8 +187,8 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
   <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
-  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=deck15qa1">
-  <script src="/lab/ui/home.js?v=grow1" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
+  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=folio8">
+  <script src="/lab/ui/home.js?v=folio8" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
 </head>`;
 
 export function homePage(data) {
@@ -299,7 +299,7 @@ export function homePage(data) {
     </details>
   </div>
   <section id="studios" aria-labelledby="studio-label">
-    <div class="shelf-title"><div><p class="lib-label">Selected tools · Aotearoa</p><h2 id="studio-label">Inside the Lab</h2></div>
+    <div class="shelf-title"><div><p class="lib-label">Selected tools · Aotearoa</p><h2 id="studio-label">Inside <span>the Lab</span></h2></div>
     <div class="choose" role="group" aria-label="Filter studios" hidden>
       ${['All','Spaces','Design','Aotearoa'].map(s=>`<button aria-pressed="${s==='All'}">${s}</button>`).join('')}
     </div></div>
