@@ -51,6 +51,48 @@ function layBoard(mesh,material,x,y,z,w,h,d){
   mesh.material=material
 }
 
+// A single instance buffer used to submit the whole woodland even from
+// inside a room. Reuse the same geometry and material in small stands so
+// the eye and shadow cameras can cull their own off-screen plots.
+function partitionGrove(root,start){
+  const matrix=new T.Matrix4(),tint=new T.Color()
+  for(const bed of root.children.slice(start)){
+    if(!bed.isInstancedMesh||bed.count<12||bed.morphTexture||bed.material.userData.anchored)continue
+    const plots=new Map()
+    for(let i=0;i<bed.count;i++){
+      bed.getMatrixAt(i,matrix)
+      const x=Math.floor(matrix.elements[12]/6),z=Math.floor(matrix.elements[14]/6)
+      const key=x+','+z
+      if(!plots.has(key))plots.set(key,[])
+      plots.get(key).push(i)
+    }
+    if(plots.size===1)continue
+    for(const ids of plots.values()){
+      const plot=new T.InstancedMesh(bed.geometry,bed.material,ids.length)
+      plot.position.copy(bed.position)
+      plot.quaternion.copy(bed.quaternion)
+      plot.scale.copy(bed.scale)
+      plot.castShadow=bed.castShadow
+      plot.receiveShadow=bed.receiveShadow
+      plot.renderOrder=bed.renderOrder
+      plot.layers.mask=bed.layers.mask
+      for(let j=0;j<ids.length;j++){
+        bed.getMatrixAt(ids[j],matrix)
+        plot.setMatrixAt(j,matrix)
+        if(bed.instanceColor){
+          bed.getColorAt(ids[j],tint)
+          plot.setColorAt(j,tint)
+        }
+      }
+      plot.computeBoundingSphere()
+      plot.boundingSphere.radius+=.38 // include the maximum lateral gust
+      root.add(plot)
+    }
+    bed.removeFromParent()
+    bed.dispose()
+  }
+}
+
 // The low west profile looks through a bank of trees. An eye-distance
 // fade alone cannot clear a branch halfway between the lens and the roof.
 // In house-relative space measure each sightline's closest approach to the
@@ -121,6 +163,7 @@ export function createHouse({previewPlanting}={}){
     }
     const start=root.children.length
     const classify=previewPlanting?previewPlanting(s,root):build()
+    if(tent(s)&&!previewPlanting)partitionGrove(root,start)
     const nodes=root.children.slice(start)
     for(const node of nodes)node.userData.retain=true
     grove={key,nodes,classify,sway:breeze(nodes,tent(s))}

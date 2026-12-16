@@ -256,10 +256,10 @@ export function stage(canvas,design){
   const intro=new T.Vector3()
   function navigate(){stopped=true;manualOrbit=true}
   controls.addEventListener('start',navigate)
-  // Preserve single-frame backpressure for previews, touch and House.
-  // Desktop Marine may submit one more frame while the previous one
+  // Preserve single-frame backpressure for previews and touch.
+  // Desktop Marine and House may submit one more frame while the previous one
   // finishes. A late poll no longer has to cost an entire display refresh.
-  const capacity=marine&&!compact?2:1
+  const capacity=(marine||house)&&!compact?2:1
   const fences=[]
   const previewGL=design.preview?.limitQueuedFrames||!design.preview&&design.studioLighting
     ?renderer.getContext():null
@@ -380,7 +380,7 @@ export function stage(canvas,design){
       if(slow>=10){
         // Preserve native CSS pixels during a normal desktop orbit. On
         // larger screens travel still enforces the moving pixel budget.
-        const floor=marine&&!compact?1:.78
+        const floor=(marine||house)&&!compact?1:.78
         adaptive=Math.min(sharp,Math.max(floor,ratio*.84))
         slow=0
       }
