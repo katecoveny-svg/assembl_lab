@@ -11,7 +11,7 @@ import {interior} from '../../architecture/house/src/interior.mjs'
 import {surfaces} from '../../architecture/house/src/coastal-surfaces.mjs'
 import {joinery} from './joinery.mjs'
 import {products} from '../shared/coastal.mjs'
-import {coast} from './coast.mjs?v=limb2'
+import {coast} from './coast.mjs?v=grove3'
 import {lighting as roomLighting} from './lighting.mjs'
 
 const v=(...xyz)=>new T.Vector3(...xyz), up=v(0,1,0)

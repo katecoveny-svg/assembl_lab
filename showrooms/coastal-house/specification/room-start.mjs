@@ -9,8 +9,8 @@ const modules=[
   '/architecture/house/src/loft.mjs?v=tailor1',
   '/architecture/house/src/living-bay.mjs?v=bay1',
   '/architecture/house/src/bentwood.mjs',
-  '../room.mjs?v=limb2','../joinery.mjs','../kitchen-seat.mjs','../workshop.mjs',
-  '../coast.mjs?v=limb2','../inlet-bush.mjs?v=limb2','../inlet-bank.mjs?v=limb2','../inlet-sprays.mjs?v=limb2'
+  '../room.mjs?v=grove3','../joinery.mjs','../kitchen-seat.mjs','../workshop.mjs',
+  '../coast.mjs?v=grove3','../inlet-bush.mjs?v=grove3','../inlet-bank.mjs?v=grove3','../inlet-sprays.mjs?v=grove3'
 ]
 function hint(rel,path,as){
   const link=document.createElement('link')
@@ -39,5 +39,5 @@ export function loadRoom(){
     hint('preload','/shared/design/finishes.webp','image')
     if(globalThis.DecompressionStream)hint('preload','../daylight.bin','fetch')
   }
-  return Promise.all([import('../render.mjs?v=limb2'),import('./installation.mjs?v=fixture2')])
+  return Promise.all([import('../render.mjs?v=grove3'),import('./installation.mjs?v=fixture2')])
 }
