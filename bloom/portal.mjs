@@ -136,7 +136,7 @@ async function stream(version){
      lite(version,true)
      return
    }
-   landscape??=Promise.all([import('./walk-world.mjs'),import('./paint.mjs?v=spring')])
+   landscape??=Promise.all([import('./walk-world.mjs?v=spring3'),import('./paint.mjs?v=spring')])
      .then(async ([{visit},{project}])=>{
         world=await visit(canvas,selection,availability)
         return project

@@ -2,13 +2,13 @@ import * as T from '../lab/v3/r187/three.mjs'
 import {habitat,lens} from './habitat.mjs'
 import {wildlife} from './animals.mjs?v=4'
 import {walkCamera} from './walk-camera.mjs'
-import {createWater} from './walk-water.mjs'
+import {createWater} from './walk-water.mjs?v=spring3'
 import {plantBeds} from './walk-bed.mjs'
-import {makeBank,clearing} from './walk-bank.mjs'
-import {stillBank} from './walk-cache.mjs'
+import {makeBank,clearing} from './walk-bank.mjs?v=spring3'
+import {stillBank} from './walk-cache.mjs?v=spring3'
 import {canopy} from './walk-light.mjs'
 import {soundscape} from './walk-sound.mjs'
-import {makeSpring} from './walk-spring.mjs'
+import {makeSpring} from './walk-spring.mjs?v=spring3'
 
 export async function visit(canvas,notify,onLoss){
  const context=canvas.getContext('webgl2',{alpha:false,antialias:false})
@@ -40,7 +40,7 @@ export async function visit(canvas,notify,onLoss){
  const wind={value:0},plane=new T.Plane(new T.Vector3(0,1,0),0),ray=new T.Raycaster()
  let water,plants,visitors,spring,signature,shadow,latest
  let running=false,playing=false,frame,dirty=true,previous=0,impulse=0,clock=0,surfaceTime=0
- let slow=0,stationary=0,limited=false,travelling=false
+ let slow=0,limited=false,travelling=false
  let budget=compact?800000:1900000,avg=0,count=0,loss=false
  const rig=walkCamera(T,camera,canvas,notify,(x,y)=>{
     ray.setFromCamera(new T.Vector2(2*x-1,1-2*y),camera)
@@ -92,19 +92,19 @@ export async function visit(canvas,notify,onLoss){
    const dt=Math.min(elapsed,.2)
    const moved=rig.update(dt,playing)
    if(sound&&listening&&(moved||dirty))sound.locate(camera,wet)
-   if(!dirty&&!moved&&!playing&&impulse<=0)return
+   // A paused flight still owes the final full-resolution frame.
+   if(!dirty&&!moved&&!playing&&!travelling&&impulse<=0)return
    if(playing){clock+=dt;wind.value=clock;plants.update(clock);visitors(clock);spring(clock)}
    impulse=Math.max(0,impulse-dt)
    surfaceTime+=dt
-   water.update(surfaceTime,moved)
    if(elapsed>.060&&elapsed<1)slow++
    else if(elapsed>0)slow=Math.max(0,slow-1)
    if(slow>=5)limited=true
-   stationary=moved||dirty?0:stationary+1
    if(limited&&moved!==travelling){
      travelling=moved;size()
    }
-   cache.draw(limited&&stationary>1)
+   water.update(surfaceTime,moved,travelling)
+   cache.draw(limited&&!moved,dirty)
    dirty=false
    if(playing&&elapsed>0&&elapsed<.55){
      avg+=elapsed;count++
