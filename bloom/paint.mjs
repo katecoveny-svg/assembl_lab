@@ -15,7 +15,7 @@ const land=surface(),reduce=matchMedia('(prefers-reduced-motion: reduce)')
 const hourNames=['Daylight','Sunset','Moonlight']
 let sheet,model,mask,W,H,d,gl,brush=0,clock=0,previous,paused=reduce.matches,film,replaying=false,dirty=true,terrain=true
 let pointer=null,px=-500,py=-500,lastKey='',noticeID,activeBed=layers[2],lastFrame=0
-const study=frameStudy(layers[0])
+const study=frameStudy(layers[0]),coarse=matchMedia('(pointer:coarse)')
 const text=(id,s)=>$(id).textContent=s
 function notice(s){
  text('tip',s);clearTimeout(noticeID);noticeID=setTimeout(()=>text('tip',''),4100)
@@ -75,7 +75,7 @@ function render(now){
 function loop(t){
  requestAnimationFrame(loop)
  if(document.hidden||paused&&!dirty&&!film&&!replaying)return
- if(!dirty&&t-lastFrame<(film||matchMedia('(pointer:coarse)').matches?30:14))return
+ if(!dirty&&t-lastFrame<(film||coarse.matches?30:0))return
  lastFrame=t;render(t)
 }
 function timed(){
@@ -95,6 +95,7 @@ function timed(){
  dirty=true
 }
 function watch(){
+ document.getElementById("ring").hidden=true
  $('menu').close()
  document.body.classList.add('hushed');$('exit').hidden=false
  if(!reduce.matches)timed()
@@ -185,7 +186,9 @@ let lastX=0,lastY=0,hitAudio=0
 function mark(x,y,first){
  const size=+$('size').value
  if(state.marks.length>=500){notice('Garden full · undo a stroke or start a new meadow');return}
+ if(brush>=10&&brush<=13&&model.fauna.filter(f=>f.kind===tools[brush]).length>=[18,4,4,12][brush-10]){notice('Try another species or erase one first');return}
  if(first)memory()
+ state.aspect??=Math.round(1000*W/H)
  const single=brush>=10&&brush<=13
  const dist=Math.hypot(x-lastX,y-lastY)
  const gap=Math.max(15,size*.01*Math.min(H,W*1.38)*(single?.88:brush===9?.29:.38))
@@ -260,10 +263,16 @@ function download(blob,name){
  const url=URL.createObjectURL(blob),a=document.createElement('a')
  a.href=url;a.download='Garden-Bloom.'+name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)
 }
+let postcard
+$('send').addEventListener('close',()=>{postcard=null})
 const capture=()=>compose(Object.assign(surface(),{width:layers[0].width,height:layers[0].height}))
 $('share').onclick=()=>{
+ replaying=false
+ for(const m of state.marks)delete m.born
+ refresh();render(performance.now())
+ postcard=capture()
  $('address').hidden=true;text('message','')
- $('postcard').src=capture().toDataURL('image/jpeg',.9)
+ $('postcard').src=postcard.toDataURL('image/jpeg',.9)
  $('send').showModal()
 }
 $('native').hidden=!navigator.share
@@ -275,7 +284,7 @@ $('copy').onclick=async()=>{
  try{await navigator.clipboard.writeText(link());text('message','Garden link copied')}
  catch{$('address').hidden=false;$('address').value=link();$('address').select();text('message','Select and copy the link above.')}
 }
-$('save').onclick=()=>capture().toBlob(blob=>download(blob,'png'),'image/png')
+$('save').onclick=()=>postcard.toBlob(blob=>download(blob,'png'),'image/png')
 const format=window.MediaRecorder&&['video/mp4;codecs=avc1.42E01F','video/webm;codecs=vp9','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))
 $('film').hidden=!format||!HTMLCanvasElement.prototype.captureStream
 $('film').onclick=()=>{
@@ -286,13 +295,15 @@ $('film').onclick=()=>{
    stream=canvas.captureStream(30)
    const rec=new MediaRecorder(stream,{mimeType:format,videoBitsPerSecond:6500000}),chunks=[]
    rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+   let recording
    rec.onstop=()=>{
      stream.getTracks().forEach(tr=>tr.stop())
+     if(recording?.cancelled||!chunks.length)return notice('Recording interrupted')
      if(chunks.length)download(new Blob(chunks,{type:rec.mimeType}),format.includes('mp4')?'mp4':'webm')
      else notice('Film unavailable · try Save picture')
    }
    rec.onerror=()=>{exit();notice('Recording interrupted')}
-   rec.start();film={canvas,rec,end:clock+8.2}
+   rec.start();film=recording={canvas,rec,end:clock+8.2}
    $('send').close();watch();text('exit','Finish film')
  }catch{stream?.getTracks().forEach(tr=>tr.stop());text('message','This browser cannot record. Try Save picture.')}
 }
@@ -302,7 +313,7 @@ function finishFilm(){
  if(rec.state!=='inactive')rec.stop()
  text('exit','Back to painting');document.body.classList.remove('hushed');$('exit').hidden=true
 }
-document.addEventListener('visibilitychange',()=>{previous=null;if(document.hidden)finishFilm()})
+document.addEventListener('visibilitychange',()=>{previous=null;if(document.hidden&&film){film.cancelled=true;exit()}})
 function fallback(){
  const replacement=surface();activeBed.replaceWith(replacement)
  replacement.id='bed';layers[2]=activeBed=replacement;gl=null
@@ -312,6 +323,9 @@ async function start(){
  resize();landscape()
  sheet=atlas(surface());brushes();motion()
  render(performance.now());$('load').hidden=true
+ window.addEventListener('resize',resize)
+ if(opening&&!paused){timed();notice('A garden for you · add a flower of your own')}
+ requestAnimationFrame(loop)
  const gpu=await wind
  if(gpu){
    const fresh=surface()
@@ -319,11 +333,9 @@ async function start(){
      gl=gpu.meadowGL(fresh,sheet)
      fresh.addEventListener('webglcontextlost',fallback,{once:true})
      fresh.id='bed';activeBed.replaceWith(fresh);activeBed=layers[2]=fresh
-     resize()
+     gl.resize(W,H,d);gl.fill(model.flora,state.hour);dirty=true
    }catch{fallback()}
  }
- window.addEventListener('resize',resize)
- if(opening&&!paused){timed();notice('A garden for you · add a flower of your own')}
- requestAnimationFrame(loop)
+
 }
 start().catch(()=>{text('load','Could not start the garden. Refresh to retry.');$('load').hidden=false})

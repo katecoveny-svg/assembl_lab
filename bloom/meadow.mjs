@@ -3,7 +3,19 @@ export const names=['daisy','hebe','poppy','flax','lupin','fern','grass','chatha
 export const tools=['mix',...names.slice(0,7),'pond','erase','bee','fantail','tui','fish','chatham']
 export const tau=Math.PI*2
 export function rng(seed){let a=seed|0;return ()=>((a=(Math.imul(1664525,a)+1013904223)|0)>>>0)/4294967296}
-export function plan({seed,empty,marks},W,H){
+// Preserve the original erase, pond and plant decisions on a second screen.
+// Project anchors to the new viewport without stretching individual flowers.
+export function plan({seed,empty,marks,aspect},W,H){
+ if(aspect&&Math.round(W/H*1000)!==aspect){
+   const scene=plan({seed,empty,marks},aspect,1000)
+   const scale=Math.min(H,W*1.38)/Math.min(1000,aspect*1.38)
+   for(const f of scene.flora){
+     f.x*=W/aspect;f.y=(f.y-.65*f.h)*H/1000+.65*f.h*scale;f.h*=scale
+   }
+   for(const p of scene.water){p.rx*=W/aspect;p.ry*=H/1000;p.x*=W/aspect;p.y*=H/1000}
+   for(const a of scene.fauna){a.x*=W/aspect;a.y*=H/1000}
+   return scene
+ }
  let r=rng(seed);const ratio=W/H,size=Math.min(H,W*1.38),flora=[],water=[],fauna=[]
  let count=0
  const plant=(kind,x,y,h,birth=-5)=>{
@@ -66,6 +78,7 @@ export function plan({seed,empty,marks},W,H){
    if(m.t===8||m.t===9)continue
    if(m.t>=10&&m.t<14){
      if(kind==='fish'&&!water.some(p=>Math.hypot((x-p.x)/p.rx,(y-p.y)/p.ry)<.88))water.push({x,y,rx:s*.84,ry:s*.52,id})
+     if(fauna.filter(f=>f.kind===kind).length>={tui:4,fantail:4,bee:18,fish:12}[kind])continue
      fauna.push({x,y,id,kind,scale:m.size/22})
    }else{
      const multi=kind==='mix'
@@ -84,20 +97,21 @@ export function encode(state){
    const x=Math.round(m.x*1023),y=Math.round(m.y*1023)
    raw+=String.fromCharCode(m.t+(m.start?16:0),m.size,x>>2,y>>2,((x&3)<<2)+(y&3))
  }
- return ['b1',state.seed.toString(36),+state.empty,state.hour,btoa(raw).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')].join('.')
+ return ['b1',state.seed.toString(36),+state.empty,state.hour,btoa(raw).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')].join('.')+(state.aspect?'.'+state.aspect:'')
 }
 export function decode(hash){
  try{
-   const [id,key,empty,hour,payload,extra]=hash.split('.')
+   const [id,key,empty,hour,payload,aspect,extra]=hash.split('.')
+   if(aspect!=null&&(!/^[0-9]{1,6}$/.test(aspect)||+aspect<1))return null
    if(id!=='b1'||!(/^[a-z0-9]{1,6}$/).test(key)||!/^[01]$/.test(empty)||!/^[012]$/.test(hour)||extra!=null||payload.length>4000)return null
    const bytes=Uint8Array.from(atob(payload.replaceAll('-','+').replaceAll('_','/')),s=>s.charCodeAt(0))
-   if(bytes.length%5)return null
+   if(bytes.length%5||bytes.length>2500)return null
    const marks=[]
    for(let i=0;i<bytes.length;i+=5){
      const [flags,size,a,b,tails]=bytes.subarray(i,i+5)
      if(flags>=32||(flags&15)>=tools.length||size<10||size>40||tails>15)return null
      marks.push({t:flags&15,size,x:(a*4+(tails>>2))/1023,y:(b*4+(tails&3))/1023,start:!!(flags&16)})
    }
-   return {seed:parseInt(key,36),empty:!!+empty,hour:+hour,marks}
+   return {...(aspect?{aspect:+aspect}:{}),seed:parseInt(key,36),empty:!!+empty,hour:+hour,marks}
  }catch{return null}
 }

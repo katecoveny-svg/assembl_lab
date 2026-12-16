@@ -52,7 +52,7 @@ export function meadowGL(canvas,sheet){
    vec3 lit=ink.rgb*shade.x;
    lit=mix(lit,vec3(1.,.87,.74)*ink.a,shade.y*.94);
    lit*=mix(vec3(1.),vec3(.72,.8,1.05),dusk);
-   gl_FragColor=vec4(lit,ink.a*smoothstep(.0,.12,shade.z+.04));
+   gl_FragColor=vec4(lit,ink.a)*smoothstep(.0,.12,shade.z+.04);
  }`})
  const bed=new T.Mesh(geo,mat);bed.frustumCulled=false;scene.add(bed)
  return {
