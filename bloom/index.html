@@ -22,8 +22,8 @@
 <link rel="modulepreload" href="./animals.mjs?v=4">
 <link rel="modulepreload" href="./reflector.mjs">
 </template>
-<link rel="stylesheet" href="./spring.css">
-<script type="module" src="./portal.mjs"></script>
+<link rel="stylesheet" href="./spring.css?v=bank1">
+<script type="module" src="./portal.mjs?v=bank1"></script>
 </head>
 <body class="loading" data-page="explore">
 <div id="bar">
@@ -37,7 +37,21 @@
 </div>
 <section id="arrival" aria-label="Alpine spring">
   <img id="vista" alt="A tūī and a fantail above a clear alpine pond, framed by harakeke and white daisies" width="1672" height="941" fetchpriority="high">
-  <canvas id="water" aria-hidden="true"></canvas>
+  <canvas id="ripple" aria-hidden="true" hidden></canvas>
+  <canvas id="water" aria-label="Explore your garden in 3D. Drag to look around, scroll or pinch to move, or use arrow keys and Q and E to change height." hidden></canvas>
+  <div id="walkStatus" role="status">assembling the garden…</div>
+  <div id="paths" hidden>
+    <span id="walkTip">Drag to look around · Scroll to move</span>
+    <div id="viewpoints" role="group" aria-label="Garden viewpoints">
+      <button data-view="overview" aria-pressed="true">Overview</button>
+      <button data-view="falls" aria-pressed="false">Falls</button>
+      <button data-view="water" aria-pressed="false">Waterline</button>
+      <button data-view="meadow" aria-pressed="false">Meadow</button>
+    </div>
+  </div>
+  <button id="quality" hidden>Light view</button>
+  <button id="listen" hidden aria-label="Listen to the garden" aria-pressed="false" title="Listen to the garden"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3ZM17 9l5 6m-5 0 5-6"/></svg></button>
+  <button id="hideTools" aria-label="Hide controls" title="Hide controls" hidden><svg viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M8 20H4v-4m12 4h4v-4"/></svg></button>
   <div id="intro">
     <div class="folio">Aotearoa &nbsp; / &nbsp; Alpine spring</div>
     <h1>Garden <em>Bloom</em></h1>

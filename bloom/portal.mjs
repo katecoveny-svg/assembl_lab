@@ -2,26 +2,119 @@ const $=id=>document.getElementById(id)
 const tabs=[...$('tabs').children]
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 const photo=$('vista')
-let current,water,landscape,plan,serial=0,still=reduce.matches||!!navigator.connection?.saveData
+let current,world,landscape,plan,serial=0,still=reduce.matches||!!navigator.connection?.saveData
+let light=new URLSearchParams(location.search).get('mode')==='light'||!!navigator.connection?.saveData
+let surface,soft,unsupported=false
+const toggle=$('quality'),listen=$('listen')
+listen.onclick=async()=>{
+ const enabled=listen.getAttribute('aria-pressed')!=='true'
+ try{
+   await world.listen(enabled)
+   listen.setAttribute('aria-pressed',String(enabled))
+   const label=enabled?'Mute the garden':'Listen to the garden'
+   listen.setAttribute('aria-label',label);listen.title=label
+   listen.querySelector('path').setAttribute('d','M3 9h4l6-5v16l-6-5H3Z'+(enabled?'M17 8q4 4 0 8m3-11q7 7 0 14':'M17 9l5 6m-5 0 5-6'))
+ }catch{listen.hidden=true}
+}
 function motion(){
  $('still').setAttribute('aria-label',still?'Play motion':'Pause motion')
  $('still').querySelector('path').setAttribute('d',still?'M6 4L20 12 6 20Z':'M8 5v14M16 5v14')
  $('pondControls').querySelector('span').textContent=still?'Motion paused':'Tap the pond'
- water?.setRunning(!still&&current==='explore')
+ world?.motion(!still)
+ surface?.setRunning(light&&!still&&current==='explore')
 }
 $('still').onclick=()=>{still=!still;motion()}
 reduce.addEventListener('change',()=>{still=reduce.matches;motion()})
-async function stream(){
+const canvas=$('water'),arrival=$('arrival')
+const stops=[...document.querySelectorAll('[data-view]')]
+const message=$('walkStatus')
+const hide=$('hideTools')
+toggle.onclick=()=>{
+ light=!light
+ toggle.hidden=true
+ show('explore')
+}
+function lite(version,failed=false){
+ canvas.hidden=$('paths').hidden=hide.hidden=listen.hidden=true
+ world?.hide()
+ arrival.classList.remove('roaming','ready')
+ clearView(false)
+ $('ripple').hidden=false
+ message.hidden=!failed
+ if(failed)message.textContent='The garden walk needs WebGL 2'
+ toggle.hidden=failed
+ toggle.textContent='Walk in 3D'
+ soft??=Promise.all([import('./water.mjs'),photo.decode()]).then(([{spring}])=>spring($('ripple'),photo)).catch(()=>null)
+ soft.then(effect=>{
+   if(serial!==version)return
+   surface=effect
+   $('pondControls').hidden=!surface?.active
+   motion()
+ })
+}
+function selection(name){
+ for(const b of stops)b.setAttribute('aria-pressed',String(b.dataset.view===name))
+ arrival.classList.toggle('roaming',name!=='overview')
+}
+for(const b of stops)b.onclick=()=>world?.go(b.dataset.view)
+function clearView(state){
+ document.body.classList.toggle('scenic',state)
+ const label=state?'Show controls':'Hide controls'
+ hide.setAttribute('aria-label',label)
+ hide.title=label
+ hide.querySelector('path').setAttribute('d',state?'M4 8h4V4m12 4h-4V4M4 16h4v4m12-4h-4v4':'M8 4H4v4m12-4h4v4M8 20H4v-4m12 4h4v-4')
+}
+hide.onclick=()=>clearView(!document.body.classList.contains('scenic'))
+window.addEventListener('keydown',e=>{
+ if(current==='explore'&&e.key==='Escape')clearView(false)
+})
+if(matchMedia('(pointer:coarse)').matches)$('walkTip').textContent='Drag to look around · Pinch to move'
+let lost=false
+function availability(unavailable){
+ lost=unavailable
+ if(current!=='explore'||light)return
+ canvas.hidden=$('paths').hidden=$('pondControls').hidden=hide.hidden=unavailable
+ toggle.hidden=unavailable
+ listen.hidden=unavailable||!window.AudioContext
+ toggle.textContent='Light view'
+ message.hidden=!unavailable
+ arrival.classList.toggle('ready',!unavailable)
+ if(unavailable){
+   clearView(false)
+   message.textContent='Still view · The garden walk needs WebGL 2'
+ }
+}
+function poster(){
+ if(photo.hasAttribute('src'))return
  photo.draggable=false
  photo.sizes='(max-width:720px) 390px, 1672px'
  photo.srcset='./spring-small.webp 1200w, ./spring.webp 1672w'
  photo.src='./spring.webp'
+}
+async function stream(version){
+ if(light){lite(version,unsupported);return}
+ message.hidden=false
+ message.textContent='assembling the garden…'
+ surface?.setRunning(false)
+ $('ripple').hidden=true
  try{
-   const [{spring}]=await Promise.all([import('./water.mjs'),photo.decode()])
-   water=spring($('water'),photo)
-   $('pondControls').hidden=!water.active
-   motion()
- }catch{ $('pondControls').hidden=true }
+   landscape??=Promise.all([import('./walk-world.mjs'),import('./paint.mjs?v=spring')])
+     .then(async ([{visit},{project}])=>{
+        world=await visit(canvas,selection,availability)
+        return project
+     })
+   const project=await landscape
+   if(version!==serial)return
+   if(lost){availability(true);return}
+   canvas.hidden=false
+   world.show(project.state,!still)
+   arrival.classList.toggle('roaming',!stops[0].matches('[aria-pressed=true]'))
+   availability(false)
+ }catch(error){
+   console.warn('Walk unavailable',error.message)
+   world?.hide()
+   if(version===serial){light=unsupported=true;lite(version,true)}
+ }
 }
 async function show(page,kind){
  const version=++serial
@@ -32,7 +125,12 @@ async function show(page,kind){
  $('plan').hidden=page!=='plan'
  $('birds').hidden=page!=='birds'
  motion()
- if(!$('arrival').hidden){landscape??=stream();return}
+ if(!arrival.hidden)poster()
+ if(page==='explore'){await stream(version);return}
+ clearView(false)
+ world?.hide()
+ canvas.hidden=true
+ if(page==='birds')return
  try{
    const editor=await import('./paint.mjs?v=spring')
    if(serial!==version)return
@@ -73,7 +171,7 @@ photo.onpointerdown=e=>{
 photo.onpointermove=e=>{
  if(!drag||!e.isPrimary)return
  const x=Math.max(0,Math.min(100,drag.offset+100*(drag.start-e.clientX)/drag.span))
- photo.style.setProperty('--shore',x+'%');water?.align?.()
+ photo.style.setProperty('--shore',x+'%');surface?.align?.()
 }
 photo.onlostpointercapture=()=>{drag=null}
 // Following another shared garden in the same document must replace the
