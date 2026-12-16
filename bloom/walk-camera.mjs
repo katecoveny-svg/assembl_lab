@@ -30,9 +30,10 @@ export function walkCamera(T, camera, canvas, notify = () => {}, tap = () => {})
 
   function enter(){
     if(!first || reduce.matches)return
-    pose.splice(0,5,-1.16,1.13,3.37,-.194,-.205)
+    pose.splice(0,5,...poses.overview)
     go('overview')
-    flight.duration=5.5
+    target.splice(0,5,-.44,1.32,3.97,-.165,-.071)
+    flight.duration=3.6
     flight.arc=.06
     flight.arriving=true
     apply()

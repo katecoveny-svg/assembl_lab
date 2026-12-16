@@ -805,7 +805,7 @@ function buildDriftwood(scene) {
       const t = i / steps, centre = spine.getPointAt(t);
       const f = t * (radii.length - 1), k = Math.min(radii.length - 2, Math.floor(f));
       const r = THREE.MathUtils.lerp(radii[k], radii[k + 1], f - k);
-      if (steps > 50 && i % 6 === 0) hardscapeColliders.push({center:centre, radius:r * 1.2, topY:centre.y+r, wood:true});
+      if ((steps > 50 && i % 6 === 0) || (steps <= 50 && centre.y >= .235 && i % 4 === 0)) hardscapeColliders.push({center:centre, radius:r * 1.2, topY:centre.y+r, wood:true});
       for (let j = 0; j <= sides; j++) {
         const angle = j / sides * Math.PI * 2, a = angle + t * 1.6 + .1 * Math.sin(11 * t);
         const groove = Math.sin(angle * 6 + .55 * Math.sin(19 * t) + phase);
@@ -900,6 +900,8 @@ function buildHardscape(scene) {
     mesh.receiveShadow = true;
 
     hardscapeColliders.push({
+      // A low sphere alone misses the high, tilted peak at spawn.
+      bounds: new THREE.Box3().setFromBufferAttribute(p),
       center: pos.clone(),
       radius: Math.max(rx, rz) * 1.05,
       topY: pos.y + ry * 0.90
@@ -1889,6 +1891,9 @@ function buildFishSystem(scene) {
     STATE.species = speciesId;
     const rand = mulberry32(speciesId.length * 9137 + 77);
 
+    // Keep habitat rejection independent of the existing species seed,
+    // so a single intercepted spawn does not re-roll the whole shoal.
+    const retry = mulberry32(10213 + speciesId.length);
     const configs = {
       rummynose: { count: 34, len: 0.048, hw: 0.0046, hh: 0.0080, prof: 'tetra',  tLen: 0.015, tSp: 0.0092, veil: false, speed: 0.150 },
       cardinal:  { count: 34, len: 0.042, hw: 0.0044, hh: 0.0074, prof: 'tetra',  tLen: 0.012, tSp: 0.0076, veil: false, speed: 0.145 },
@@ -1936,6 +1941,16 @@ function buildFishSystem(scene) {
         0.29 + (rand() - 0.5) * 0.10,
         (rand() - 0.5) * 0.16
       );
+      // The first frame can be paused. Start in the water, clear of the
+      // actual stone extents and the branch spheres, before steering runs.
+      const reach = (halfLen + cfg.tLen) * root.scale.x;
+      for (let attempt = 0; attempt < 32; attempt++) {
+        const blocked = hardscapeColliders.some(c => c.wood
+          ? c.center.distanceToSquared(pos) < (c.radius + reach) ** 2
+          : c.bounds.distanceToPoint(pos) < reach);
+        if (!blocked) break;
+        pos.set(.05 + (retry() - .5) * .56, .28 + retry() * .105, (retry() - .5) * .27);
+      }
       const vel = new THREE.Vector3((rand() - 0.5) * cfg.speed, 0, (rand() - 0.5) * cfg.speed * 0.4);
       root.position.copy(pos);
       schoolGroup.add(root);

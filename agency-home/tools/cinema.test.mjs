@@ -9,6 +9,13 @@ import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
 import assert from 'node:assert/strict'
 const root=resolve(process.argv[2])
+// Confirm the delivered agency assets are the actual opening views from
+// the released 3D walk, even if an unrelated poster has identical dimensions.
+for (const [shape,source] of [['wide','walk-open'],['tall','walk-phone']]) {
+ const copy=await readFile(resolve(root,'showcase/stills/bloom-'+shape+'.webp'))
+ const walk=await readFile(new URL('../../bloom/'+source+'.webp',import.meta.url))
+ assert.ok(copy.equals(walk),'Garden Bloom '+shape+' capture differs from the 3D walk')
+}
 const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.html':'text/html','.jpg':'image/jpeg','.webp':'image/webp','.woff':'font/woff','.woff2':'font/woff2','.mp4':'video/mp4','.png':'image/png'}
 const browser=process.env.CHROME_BIN||'google-chrome'
 // Exercise the actual root through its low-power route. Keep the preceding
@@ -55,6 +62,7 @@ const journey=async()=>{
    if(rect('#examples').height>0){
     q('#examples').click()
     test(q('#buyer').open,'work dialog')
+    test(q('#buyer [data-destination=bloom] img')?.getAttribute('src')==='/showcase/stills/bloom-wide.webp?v=walk13','Work garden capture')
     test(q('#buyer').scrollWidth<=q('#buyer').clientWidth+1,'work overflow')
     test(!q('#buyer').innerText.includes('Matariki'),'unreviewed work')
     for(const [key,url] of Object.entries(gardens)){
@@ -69,7 +77,7 @@ const journey=async()=>{
    const cut=width/height<.85?'tall':'wide'
    for(const [key,asset,destination] of [
     ['daylight','swell-'+cut+'.jpg','yacht'],
-    ['garden','bloom-'+cut+'.webp','bloom'],
+    ['garden','bloom-'+cut+'.webp?v=walk13','bloom'],
     ['arch','waiheke.jpg','tent'],
     ['detail','gulf.webp','ocean']
    ]){
@@ -78,10 +86,10 @@ const journey=async()=>{
     for(let i=0;i<120&&!loaded();i++)await wait(20)
     test(win.scrollY>0,'chapter movement')
     const frameImage=q('#stills img.on')
-    // Native 2x phone and desktop captures from the Garden Bloom painter.
+    // Native phone and desktop captures from the Garden Bloom 3D walk.
     const framed=key==='garden' ? (cut==='tall'
-      ? frameImage.naturalWidth===780 && frameImage.naturalHeight===1688
-      : frameImage.naturalWidth===1536 && frameImage.naturalHeight===864)
+      ? frameImage.naturalWidth===630 && frameImage.naturalHeight===1260
+      : frameImage.naturalWidth===1440 && frameImage.naturalHeight===810)
       : frameImage.naturalWidth>=900
     test(loaded()&&framed,'wrong frame for '+key+' '+q('#stills img.on')?.currentSrc)
     if(key==='garden'){
@@ -133,7 +141,7 @@ const journey=async()=>{
    lab.querySelector('.choose button').click()
    test(lab.querySelector('#preview-bloom:not([hidden])'),'reset collection')
    test(lab.querySelector('[data-preview=bloom]')?.getAttribute('href')==='/bloom/','garden link')
-   test(lab.querySelector('[data-preview=bloom] img')?.getAttribute('src')==='/bloom/spring.webp','spring garden poster')
+   test(lab.querySelector('[data-preview=bloom] img')?.getAttribute('src')==='/bloom/walk-open.webp','garden walk capture')
    test(lab.querySelector('[data-preview=bloom] small')?.offsetHeight>0,'cover label hidden')
    for(const url of Object.values(gardens)){
     test(lab.querySelector('.scene-index a[href="'+url+'"]'),'garden scene '+url)

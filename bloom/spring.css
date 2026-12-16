@@ -197,3 +197,11 @@ body.scenic :is(#quality,#listen),body[data-page=birds] :is(#quality,#listen,#ri
  #arrival:not(.ready) #pondControls{top:calc(var(--top) + 56px);bottom:auto}
 }
 @media(max-width:530px) and (max-height:480px){body[data-page=explore] .lab{display:none}#intro .start{display:none}}
+
+#firstFrame{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#arrival.frames #walkTip{visibility:visible}
+#arrival.frames #firstFrame{object-position:var(--frame,50%) center}
+#arrival.frames #firstFrame[data-stop=falls]{--frame:36%}
+#arrival.frames #firstFrame[data-stop=meadow]{--frame:67%}
+#arrival.frames #firstFrame[data-stop=water]{--frame:42%}
+@media(max-height:480px){#arrival.frames #walkTip{display:block;font-size:12px}}

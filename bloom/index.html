@@ -8,7 +8,7 @@
 <meta name="description" content="Paint an Aotearoa garden. Grow wildflowers, draw a pond and send a friend a living garden they can grow too.">
 <meta property="og:title" content="A garden for you · Garden Bloom">
 <meta property="og:description" content="Open the garden, watch it grow and add a flower of your own.">
-<meta property="og:image" content="https://lab.assembl.co.nz/bloom/spring.webp">
+<meta property="og:image" content="https://lab.assembl.co.nz/bloom/walk-open.webp">
 <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="garden.css?v=spring">
 <template id="assets">
@@ -22,8 +22,8 @@
 <link rel="modulepreload" href="./animals.mjs?v=4">
 <link rel="modulepreload" href="./reflector.mjs">
 </template>
-<link rel="stylesheet" href="./spring.css?v=bank1">
-<script type="module" src="./portal.mjs?v=bank1"></script>
+<link rel="stylesheet" href="./spring.css?v=bank2">
+<script type="module" src="./portal.mjs?v=bank2"></script>
 </head>
 <body class="loading" data-page="explore">
 <div id="bar">
@@ -36,7 +36,8 @@
   </div>
 </div>
 <section id="arrival" aria-label="Alpine spring">
-  <img id="vista" alt="A tūī and a fantail above a clear alpine pond, framed by harakeke and white daisies" width="1672" height="941" fetchpriority="high">
+  <img id="firstFrame" alt="An alpine pond edged by a waterfall, native grasses and wildflowers" fetchpriority="high" hidden>
+  <img id="vista" hidden alt="A tūī and a fantail above a clear alpine pond, framed by harakeke and white daisies" width="1672" height="941" fetchpriority="high">
   <canvas id="ripple" aria-hidden="true" hidden></canvas>
   <canvas id="water" aria-label="Explore your garden in 3D. Drag to look around, scroll or pinch to move, or use arrow keys and Q and E to change height." hidden></canvas>
   <div id="walkStatus" role="status">assembling the garden…</div>
