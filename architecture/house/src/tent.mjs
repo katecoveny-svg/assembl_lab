@@ -1,8 +1,8 @@
 import {eased} from './tailoring.mjs'
 import {exterior} from './framing.mjs?v=slope4'
 import {fine} from './fine.mjs'
-import {cabbageTrees,flight} from './grove.mjs'
-import {barkFramework} from './bark.mjs'
+import {cabbageTrees,flight} from './grove.mjs?v=wood1'
+import {barkFramework} from './bark.mjs?v=wood1'
 import {hearth} from './hearth.mjs?v=tailor2'
 import {rippleCurtains,japandiLoft,warm} from './loft.mjs?v=tailor1'
 import {tintBoards,stainedGrain,honedBasalt} from './finishes.mjs'
@@ -12,13 +12,13 @@ import {gardenEdge,deckChairs,fireBenches} from './tent-exterior.mjs'
 import {takeoff} from './products.mjs'
 import {spanAt,pathWidth,pathLength,centreAt,leftAt,taper} from './platform.mjs'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {kawakawa} from '../../../shared/garden/understory.mjs'
+import {kawakawa} from '../../../shared/garden/understory.mjs?v=canopy3'
 import * as T from 'three'
 import {glazing,reflectionProgram} from '../../../shared/garden/surface.mjs'
 import {frontPane,coatedRoof} from '../../../shared/design/nz-finishes.mjs'
 import {plant} from '../../../shared/garden/plants.mjs'
-import {woodland} from '../../../shared/garden/woodland.mjs'
-import {treeFerns} from '../../../shared/garden/fern.mjs'
+import {woodland} from '../../../shared/garden/woodland.mjs?v=wood1'
+import {treeFerns} from '../../../shared/garden/fern.mjs?v=canopy3'
 
 export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell,oak,fabric,g,room,planting,previewPlanting}){
   const {width:w,length:d,height:h,projection:p,deck}=s
@@ -563,7 +563,16 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     if(label==='Inside')return [[-.696,1.26,-.18],[-.013,1.267,cz],phone?94:77]
     if(label==='Kitchen')return [[-1.17,1.44,cz-.53],[k+.19,1.194,counter-.18],phone?76:62]
     if(label==='Grove')return [[-half-3.88,4.38,Math.max(deck+4.55,10.62)+(phone?5.26:0)],[0,h*.46,0],phone?62:51]
-    if(label==='Profile')return [[-Math.max(16,1.04*(d+deck)/aspect),7.2,-2.1],[0,h*.35,-d*.24],46]
+    if(label==='Profile'){
+      // Keep both ends of the taper inside the frame even on a narrow
+      // phone. OrbitControls limits the eye to 42 m from its target.
+      const mid=(deck-d)*.5,at=h*.43
+      const rise=Math.max(4.1,h*.63)
+      const extent=Math.max(h*.78,(d+deck)*.59/Math.max(.2,aspect))
+      const reach=Math.min(40,Math.max(17.6,extent/Math.tan(23*Math.PI/180)+half))
+      const fov=Math.max(46,Math.atan2(extent,reach-half)*360/Math.PI)
+      return [[-reach,at+rise,mid+1.35],[0,at,mid],fov]
+    }
     return exterior(s,aspect)
   }}
 }

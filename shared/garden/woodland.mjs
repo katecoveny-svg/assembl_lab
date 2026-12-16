@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {random} from './random.mjs'
+import {barkFramework as framework} from './bark.mjs?v=wood1'
 
 // Procedural cutouts in linear colour. Each bent strip carries a single
 // secondary frond or a terminal twig, never a silhouette of a whole plant.
@@ -151,58 +152,77 @@ export function woodland(add,sites,seed=208,{framework:frame=framework}={}){
       },3,length*.32,c,j%2)
     }
   }
+  const ends=[]
+  // Independent stream per site. Changing the order of a bed cannot reroll
+  // the entire stand. Keep the canopy envelope inside the existing setback.
   for(const [x,y,z,w,h] of sites){
     if(h<2.15){placements.push([x,y,z,w,h]);continue}
-    const foot=new T.Vector3(x,y,z)
-    const fork=foot.clone().add(new T.Vector3(w*(rand()-.5)*.46,h*.56,w*(rand()-.5)*.52))
-    const bend=foot.clone().lerp(fork,.53)
-    bend.z+=w*.11
-    limbs.push([foot,bend,w*.079,w*.043],[bend,fork,w*.047,w*.036])
+    const grow=random(seed^Math.round(x*73856093)^Math.round(z*19349663))
+    const radius=w*(.049+grow()*.017)
+    const angle=grow()*Math.PI*2
+    const at=(dx,dy,dz)=>new T.Vector3(x+w*dx,y+h*dy,z+w*dz)
+    const foot=at(0,0,0)
+    const bend=at(.085*Math.sin(angle),.19,.051*Math.cos(angle))
+    const crotch=at(.19*Math.sin(angle+.51),.30+.083*grow(),.14*Math.cos(angle+.38))
+    const fork=at(.163*Math.sin(angle+.20),.47+.061*grow(),.162*Math.cos(angle-.4))
+    const leader=at(.12*Math.sin(angle-.4),.57+.04*grow(),.14*Math.cos(angle-.7))
+    const chain=(kind,points,radii)=>{
+      for(let i=1;i<points.length;i++)limbs.push([points[i-1],points[i],radii[i-1],radii[i],kind])
+    }
+    // A buried, lobed flare meets the soil. Side roots neck down below
+    // grade instead of exposing the open underside of a trunk.
+    chain('trunk',[foot.clone().setY(y-.16),foot,bend,crotch,fork,leader],
+      [radius*1.61,radius*1.41,radius,radius*.83,radius*.63,radius*.38])
+    for(let r=0;r<4;r++){
+      const a=angle+r*1.57+grow()*.38,reach=.158+.084*grow()
+      chain('root',[foot.clone().lerp(bend,.27),at(.09*Math.cos(a),.009,.09*Math.sin(a)),
+        at(reach*Math.cos(a),0,reach*Math.sin(a)).setY(y-.11)],[radius*.49,radius*.37,.024])
+    }
     for(let j=0;j<6;j++){
-      const a=j*2.4+x
-      const radius=j===5?.16:.49+.24*rand()
-      const tip=new T.Vector3(x+Math.cos(a)*radius*w,y+h*(j===5?1.33:.61+rand()*.57),z+Math.sin(a)*radius*w)
-      const joint=fork.clone().lerp(tip,.52)
-      joint.y-=h*.12
-      const wide=w*(.39+.28*rand())
+      const a=j*2.4+angle+(grow()-.5)*.47
+      const length=j===5?.16:.49+.24*grow()
+      const base=j<2?crotch:j<4?fork:leader
+      const tip=at(Math.cos(a)*length,j===5?1.20+.13*grow():.64+grow()*.49,Math.sin(a)*length)
+      const wide=w*(.39+.28*grow())
       placements.push([tip.x,tip.y-wide*.5,tip.z,wide,wide*.96])
-      limbs.push([fork,joint,w*.036,w*.021],[joint,tip,w*.024,.013])
+      // Asymmetric forks at three different heights. Thicker primary limbs
+      // reach sideways, then turn up. Split wood follows the actual joint.
+      const elbow=base.clone().lerp(tip,.37)
+      const knuckle=base.clone().lerp(tip,.73)
+      const curl=(grow()-.5)*w*.21
+      elbow.x+=Math.sin(a)*curl;elbow.z-=Math.cos(a)*curl
+      elbow.y-=(tip.y-base.y)*(.09+.16*grow())
+      knuckle.x-=Math.sin(a)*curl*.39;knuckle.z+=Math.cos(a)*curl*.39
+      const girth=radius*(.41+.08*grow()-.029*j)
+      chain('limb',[base,elbow,knuckle,tip],[girth,girth*.73,girth*.42,.008])
+      ends.push([tip.x,tip.y-.01,tip.z,.29,.31])
       for(let k=0;k<3;k++){
-        const b=a+2.4*k
-        const end=tip.clone().add(new T.Vector3(.54*wide*Math.cos(b),wide*.32,.54*wide*Math.sin(b)))
-        limbs.push([joint.clone().lerp(tip,.72),end,w*.012,.009])
+        const b=a+2.4*k+grow()*.66
+        const reach=wide*(.29+.26*grow())
+        const end=tip.clone().add(new T.Vector3(reach*Math.cos(b),wide*(.12+.24*grow()),reach*Math.sin(b)))
+        const start=k===2?elbow:knuckle
+        const node=start.clone().lerp(end,.48)
+        node.y-=wide*.073
+        node.x+=wide*.096*Math.sin(b)
+        node.z-=wide*.096*Math.cos(b)
+        chain('twig',[start,node,end],[girth*(k===2?.39:.30),girth*.186,.005])
+        ends.push([end.x,end.y-.009,end.z,.22+.08*grow(),.24+.09*grow()])
       }
     }
   }
   frame(add,limbs)
-  instances(add,sprays.geometry(),foliageMaterial(false),placements,rand)
-}
-
-// The exposed branch framework is merged into one buffer. Segments narrow
-// towards the crown and branch tips end inside the foliage.
-function framework(add,limbs){
-  const xyz=[],rgb=[],idx=[]
-  for(const [p,q,r0,r1] of limbs){
-    const tangent=q.clone().sub(p).normalize()
-    const normal=tangent.clone().cross(new T.Vector3(0,0,1)).normalize()
-    const side=tangent.clone().cross(normal)
-    const start=xyz.length/3
-    for(let i=0;i<=8;i++){
-      const a=i*Math.PI/4,v=normal.clone().multiplyScalar(Math.cos(a)).addScaledVector(side,Math.sin(a))
-      const shade=.38+.17*Math.sin(12*a+.71*p.x)+.17*Math.sin(a*7+.1*q.z)
-      for(const [o,r] of [[p,r0],[q,r1]]){
-        xyz.push(...o.clone().addScaledVector(v,r).toArray())
-        rgb.push(.14*shade,.121*shade,.086*shade)
-      }
-      const k=start+i*2
-      if(i)idx.push(k-2,k,k-1,k,k+1,k-1)
+  const leaves=foliageMaterial(false)
+  instances(add,sprays.geometry(),leaves,placements,rand)
+  if(ends.length){
+    // Place real terminal sprays on the wood as well as the loose crown.
+    // Four diverging shoots share one geometry across the whole stand.
+    const tips=strips()
+    for(let j=0;j<4;j++){
+      const a=2.4*j,reach=.78-.16*j
+      tips.ribbon((t,w)=>[reach*t*Math.cos(a)-w*Math.sin(a),
+        (.41+.15*j)*t+.10*Math.sin(3.1*t)+w*.42,reach*t*Math.sin(a)+w*Math.cos(a)],
+        3,.26,new T.Color([0x75874e,0x687b48,0x93a45d,0xa0aa67][j]),j%2)
     }
+    instances(add,tips.geometry(),leaves,ends,rand)
   }
-  if(!xyz.length)return
-  const g=new T.BufferGeometry()
-  g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
-  g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
-  g.setIndex(idx)
-  g.computeVertexNormals()
-  add(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
 }

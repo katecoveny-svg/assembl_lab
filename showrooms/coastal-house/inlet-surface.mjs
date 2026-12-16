@@ -144,9 +144,12 @@ const illumination=/* glsl */`
     // A stronger, cooler scattering component in the last ridge. Preserve true
     // black in nearby branches and the full luminance range at the waterline.
     float d=length(w-cameraPosition);
-    float veil=1.-exp(-.00035*d-.000005*d*d);
+    float elevation=max(0.,w.y-level);
+    float heightFade=exp(-.018*elevation);
+    float veil=1.-exp(-(.00054*d+.00000336*d*d)*(.77+.54*heightFade));
     float forward=pow(max(0.,dot(sun,normalize(w-cameraPosition))),6.);
-    vec3 light=mix(shade,haze*.75,.37*forward);
+    vec3 marine=mix(shade*vec3(.67,.82,.97),shade,heightFade);
+    vec3 light=mix(marine,haze*.85,(.15+.17*heightFade)*forward);
     return mix(c,light,veil);
   }
 `

@@ -539,6 +539,7 @@
     "shared/garden/plants.mjs": "shared/garden/plants.mjs",
     "shared/garden/random.mjs": "shared/garden/random.mjs",
     "shared/garden/fern.mjs": "shared/garden/fern.mjs",
+    "shared/garden/bark.mjs": "shared/garden/bark.mjs",
     "shared/garden/woodland.mjs": "shared/garden/woodland.mjs",
     "nz-planting-studio/garden-pool/src/border.mjs": "nz-planting-studio/garden-pool/src/border.mjs"
   }

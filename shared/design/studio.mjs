@@ -22,7 +22,8 @@ export function stage(canvas,design){
   renderer.shadowMap.autoUpdate=false
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.035,120)
   const shaded=!!design.studioLighting&&!design.preview
-  const house=shaded&&document.getElementById('studio-entry')?.dataset.studio==='house'
+  const studioName=shaded&&document.getElementById('studio-entry')?.dataset.studio
+  const house=studioName==='house',marine=studioName==='yacht'
   const light=studioLight(T,renderer,scene,camera,shaded&&new URLSearchParams(location.search).get('lighting')!=='direct',{film:!!design.film})
   if(shaded)renderer.toneMapping=T.NeutralToneMapping
   const controls=new OrbitControls(camera,canvas)
@@ -33,6 +34,10 @@ export function stage(canvas,design){
   const sun=daylight(scene)
   outdoors(scene,renderer)
   const sky=scene.children.find(o=>o.isMesh)
+  // The yacht sky is an opaque, depth-tested dome with a costly layered
+  // cloud shader. Fill only the gaps left by the nearer opaque surfaces.
+  // Transparent glass and spray still draw after the opaque pass.
+  if(marine&&sky?.material?.depthTest&&!sky.material.transparent)sky.renderOrder=100
   const ambient=scene.children.find(o=>o.isHemisphereLight)
   const surfaces=new Map()
   function finish(hex,timber=false){
@@ -83,6 +88,12 @@ export function stage(canvas,design){
     if(fullStudio){
       const budget=compact||w<770?820000:1680000
       travel=Math.min(fluid,Math.sqrt(budget/(w*h)))
+      if(marine){
+        // Keep stills in the same HDR processing path as the live scene.
+        const limit=renderer.capabilities.maxTextureSize/Math.max(w,h)
+        detail=Math.min(sharp,limit,Math.sqrt((compact?2400000:5100000)/(w*h)))
+        travel=Math.min(travel,detail)
+      }
     }
     if(house){
       // Keep the half-float lighting pass inside its mobile and desktop limits.
@@ -158,6 +169,19 @@ export function stage(canvas,design){
     controls.update()
     dirty=true
   }
+  // The sea is rendered from a mirrored camera when the viewpoint changes.
+  // Reduce only that offscreen pass during movement. Restore its original
+  // dimensions on settle and before reading a full-resolution still.
+  const mirrors=[]
+  function waterDetail(moving){
+    for(const {mesh,target,edge} of mirrors){
+      const side=moving?Math.min(edge,compact?384:640):edge
+      if(target.width===side)continue
+      target.setSize(side,side)
+      mesh.userData.invalidate()
+      dirty=true
+    }
+  }
   let retarget
   function rebuild(next,reset=false){
     if(!reset&&retarget?.(state,next)){
@@ -180,6 +204,14 @@ export function stage(canvas,design){
     root.clear()
     state=next
     const output=design.draw(state,kit)
+    if(marine){
+      mirrors.length=0
+      root.traverse(mesh=>{
+        if(!mesh.isReflector||!mesh.material?.uniforms?.keel||!mesh.userData.invalidate)return
+        const target=mesh.getRenderTarget()
+        mirrors.push({mesh,target,edge:target.width})
+      })
+    }
     retarget=output.retarget
     positions=output.positions
     guard=output.guard
@@ -194,11 +226,11 @@ export function stage(canvas,design){
   const intro=new T.Vector3()
   function navigate(){stopped=true;manualOrbit=true}
   controls.addEventListener('start',navigate)
-  // A preview must release the GPU to the next page as soon as someone
-  // follows a studio link. Poll without waiting. Never queue another view
-  // behind a reflection pass that is still drawing.
-  // Keep at most one GPU submission in flight for the full House as well
-  // as gallery previews. User input can update the next camera immediately.
+  // Preserve single-frame backpressure for previews, touch and House.
+  // Desktop Marine may submit one more frame while the previous one
+  // finishes. A late poll no longer has to cost an entire display refresh.
+  const capacity=marine&&!compact?2:1
+  const fences=[]
   const previewGL=design.preview?.limitQueuedFrames||!design.preview&&design.studioLighting
     ?renderer.getContext():null
   const take=design.film?takeRig(canvas,camera,controls.target,()=>{
@@ -206,16 +238,18 @@ export function stage(canvas,design){
     stopped=true
     moved=performance.now()
   }):null
-  let previewFence,pendingStill,firstPreview=!!design.preview?.limitQueuedFrames
+  let pendingStill,firstPreview=!!design.preview?.limitQueuedFrames
   function draw(t,exporting=false){
     if(!ready||document.hidden||design.preview?.paused)return
     if(firstPreview&&!design.preview.onDeck())return
-    if(previewFence){
-      // A single explicit Save can follow an in-flight frame. Snapshot at the
-      // click, before later pointer events change the camera. Never block on it.
-      if(!exporting&&previewGL.clientWaitSync(previewFence,0,0)===previewGL.TIMEOUT_EXPIRED)return
-      previewGL.deleteSync(previewFence)
-      previewFence=null
+    // Poll the oldest fence first. A still must drain the whole queue so
+    // the canvas cannot be overwritten before its pixels have been read.
+    while(fences.length){
+      if(!exporting&&previewGL.clientWaitSync(fences[0],0,0)===previewGL.TIMEOUT_EXPIRED){
+        if(pendingStill||fences.length>=capacity)return
+        break
+      }
+      previewGL.deleteSync(fences.shift())
     }
     // A canvas read can block on a busy GPU. Wait for the submitted pose,
     // then start encoding before any subsequent input can replace its pixels.
@@ -246,8 +280,10 @@ export function stage(canvas,design){
     // existing exception for turning back towards the moving terrace.
     const interior=room()&&!(summer()&&active==='Inside'&&manualOrbit&&camera.matrixWorld.elements[10]<=.56)
     const stillRoom=interior&&!fading&&now-moved>=320
+    const travelling=now-moved<=300
+    if(marine)waterDetail(travelling&&!exporting)
     const want=design.preview?renderer.getPixelRatio():exporting||stillRoom?detail:interior?Math.min(adaptive,travel)
-      :now-moved>300?Math.max(settledFloor,Math.min(adaptive,sharp)):Math.min(adaptive,travel)
+      :travelling?Math.min(adaptive,travel):Math.max(settledFloor,Math.min(adaptive,marine?detail:sharp))
     if(want!==ratio||exporting)dirty=true
     if(interior&&!dirty)return
     if(!dirty&&(!animate&&!glide||reduce.matches||t-last<(design.preview||fullStudio?(compact?31:15):33)))return
@@ -288,7 +324,10 @@ export function stage(canvas,design){
       if(animate)animate(reduce.matches?0:(exporting&&last>=0?last:t)/1000,dirty)
       light()
       if(!exporting)study?.frame()
-      if(previewGL)previewFence=previewGL.fenceSync(previewGL.SYNC_GPU_COMMANDS_COMPLETE,0)
+      if(previewGL){
+        const fence=previewGL.fenceSync(previewGL.SYNC_GPU_COMMANDS_COMPLETE,0)
+        if(fence)fences.push(fence)
+      }
       if(firstPreview){
         firstPreview=false
         design.preview.firstFrame()
@@ -305,7 +344,13 @@ export function stage(canvas,design){
     if(!exporting&&!stillRoom&&!design.preview&&(animate||now-moved<300)&&!reduce.matches&&dt>0&&dt<300){
       slow=dt>(compact?40:23)?slow+(dt>70?3:1):Math.max(0,slow-1)
       fast=dt<(compact?35:18)?fast+1:0
-      if(slow>=10){adaptive=Math.min(sharp,Math.max(.78,ratio*.84));slow=0}
+      if(slow>=10){
+        // Preserve native CSS pixels during a normal desktop orbit. On
+        // larger screens travel still enforces the moving pixel budget.
+        const floor=marine&&!compact?1:.78
+        adaptive=Math.min(sharp,Math.max(floor,ratio*.84))
+        slow=0
+      }
       if(fast>=150){adaptive=Math.min(sharp,adaptive+.2);fast=0}
     }
     last=t
@@ -313,7 +358,11 @@ export function stage(canvas,design){
     dirty=false
   }
   function saveStill(done){
-    if(house&&(dirty||pendingSize||ratio!==detail)){
+    // During a recorded take the camera has already returned to its
+    // interactive pose. Keep the displayed take frame for the snapshot.
+    if(marine&&take?.active)return encodeStill(done)
+    const needsMirror=marine&&mirrors.some(({target,edge})=>target.width!==edge)
+    if((house||marine)&&(dirty||pendingSize||ratio!==detail||needsMirror)){
       const position=camera.position.clone(),rotation=camera.quaternion.clone()
       try{
         draw(performance.now(),true)
@@ -323,7 +372,7 @@ export function stage(canvas,design){
         camera.updateMatrixWorld()
       }
     }
-    if(house&&previewFence)pendingStill=done
+    if((house||marine)&&fences.length)pendingStill=done
     else encodeStill(done)
   }
   function encodeStill(done){

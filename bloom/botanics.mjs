@@ -1,0 +1,363 @@
+// Garden Bloom. All whorls, ligules, anthers and foliage have real depth.
+// Distances within a specimen are fractions of its mature height.
+import * as T from 'three'
+const {sin,cos,PI}=Math, TAU=PI*2, gold=PI*(3-Math.sqrt(5))
+const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), up=V(0,1,0)
+const C=hex=>new T.Color(hex)
+const radial=(a,h,r)=>V(cos(a)*r,h,sin(a)*r)
+const point=(o,d,l)=>o.clone().addScaledVector(d,l)
+function random(seed){
+  let n=seed|0
+  return (a=0,b=1)=>{
+    n=(Math.imul(n,1664525)+1013904223)|0
+    return a+(b-a)*(n>>>0)/4294967296
+  }
+}
+function axes(n) {
+  const i=V().crossVectors(Math.abs(n.y)>.84?V(0,0,-1):up,n).normalize()
+  return [i,V().crossVectors(n,i)]
+}
+function ray(pair,a){return pair[0].clone().multiplyScalar(cos(a)).addScaledVector(pair[1],sin(a))}
+const green=C(0x527128),stem=C(0x84933e), sage=C(0x87a269), jade=C(0x447653), brown=C(0x61362b)
+const goldTip=C(0xffce48), ochre=C(0xc58419), maroon=C(0x48192a)
+const ivory=C(0xfff9e9), white=C(0xfffdf6), salmon=C(0xff7248)
+
+function specimen(kind,variant,compact) {
+  const r=random(3754+variant*9973),pos=[],col=[],vein=[],ix=[]
+  const lod=(wide,small)=>compact?small:wide
+  function vert(p,c,k=1,x=0,t=0,skin=0){
+    pos.push(p.x,p.y,p.z);col.push(c.r*k,c.g*k,c.b*k);vein.push(x,t,skin)
+    return pos.length/3-1
+  }
+  function grid(m,n,make,loop=false){
+    const start=pos.length/3,stride=loop?n:n+1
+    for(let j=0;j<=m;j++){
+      for(let i=0;i<stride;i++)make(i/n,j/m,i,j)
+      if(!j)continue
+      for(let i=0;i<n;i++){
+        const a=start+(j-1)*stride+i,b=a+1-(loop&&i===n-1?n:0)
+        ix.push(a,b,a+stride,b,b+stride,a+stride)
+      }
+    }
+  }
+  function stemLine(a,b,ra,rb,color,m=1,n=4,curve=V()){
+    const d=b.clone().sub(a),pair=axes(d.clone().normalize())
+    const path=t=>point(point(a,d,t),curve,4*t*(1-t))
+    grid(m,n,(u,t)=>vert(point(path(t),ray(pair,u*TAU),ra+(rb-ra)*t),color,.52+.48*t),true)
+    return path
+  }
+  function bead(o,n,h,radius,color,m=3,sides=6){
+    const pair=axes(n)
+    grid(m,sides,(u,t)=>{
+      const v=(t-.5)*PI
+      vert(point(point(o,n,h*sin(v)),ray(pair,u*TAU),radius*Math.max(.03,cos(v))),color,.47+.56*t)
+    },true)
+  }
+  function pointBud(o,n,rad,ht,color){
+    const basis=axes(n),tip=vert(point(o,n,ht),color,1.13)
+    for(let i=0;i<4;i++)vert(point(o,ray(basis,i*PI*.5),rad),color,.55)
+    for(let i=0;i<4;i++)ix.push(tip,tip+i+1,tip+(i+1)%4+1)
+  }
+  function leaf(base,a,len,width,lift,fall,tint,steps=4,splits=2,shape='sword'){
+    const curl=r(-.17,.17),tilt=r(-.37,.37)
+    grid(steps,splits,(u,t)=>{
+      const s=2*u-1,wa=shape==='heart'?Math.sqrt(Math.max(.001,sin(PI*t**.72))):Math.pow(Math.max(.001,sin(t*PI)),shape==='spoon'?.48:.76)
+      const w=width*(.04+wa*(shape==='spoon'?.46+.67*t:1))
+      const angle=a+curl*t*t
+      const center=radial(angle,len*t*(lift-t*fall),len*t*(.52+.44*t))
+      center.add(base).add(radial(angle+PI/2,w*(s*tilt+Math.abs(s)*.25),s*w))
+      vert(center,tint,(.41+t*.64)*(1-.17*s),s,t,-1)
+    })
+  }
+  // A tapered, cupped strip. Five or more longitudinal rows describe the
+  // keel and the independently curling edges. Local coordinates drive striae.
+  function rayPetal(o,n,pair,a,R,w,angle,droop,colour,m=4,cols=2,ruffle=0) {
+    const d=ray(pair,a),side=ray(pair,a+PI*.5)
+    const bend=r(-.21,.21),twist=r(-.27,.27),tone=r(.83,1.04),phase=r(0,TAU)
+    grid(m,cols,(u,t)=>{
+      const s=2*u-1,ss=s*s
+      const profile=.09+.91*Math.pow(Math.max(.001,sin(t*(ruffle?2.44:2.816))),.51)
+      const roll=ruffle*(.091*sin(9.2*s+phase)+.051*cos(13*s-t*2.1))*t*t
+      const x=t*R*(1-.092*ss*t*t+.67*roll)
+      const y=R*t*(angle+droop*t+roll)+w*profile*(.28*ss+twist*s)
+      const z=w*(s*profile+bend*t*t)
+      const p=point(point(point(o,d,x),side,z),n,y)
+      vert(p,colour,tone*(.43+.56*Math.sqrt(t)+.075*ss),s,t,1)
+    })
+  }
+  function cup(o,n,R,sepals){
+    bead(point(o,n,-.052*R),n,.14*R,.34*R,green,2,8)
+    const frame=axes(n)
+    for(let i=0;i<sepals;i++)rayPetal(point(o,n,-.15*R),n,frame,i*TAU/sepals,R*.46,R*.12,.46,-.31,green,2,1)
+  }
+  function daisy(o,n,R,side=false) {
+    const frame=axes(n),N=side?lod(15,11):lod(19,15)
+    cup(o,n,R,side?4:9)
+    for(let row=0;row<(side?1:2);row++){
+      const tint=variant===1?C(row?0xfff6ee:0xfedfd8):row?white:ivory
+      for(let j=0;j<N;j++){
+        const a=(j+row*.48)*TAU/N+r(-.048,.048),open=row?.85:1
+        rayPetal(o,n,frame,a,R*r(.84,1.08)*open,R*(side?.189:.143),r(.18,.34)+row*.12,r(-.53,-.17),tint,side?lod(3,2):lod(6,4),2)
+      }
+    }
+    const centre=point(o,n,.068*R),count=side?lod(23,12):lod(75,39)
+    bead(centre,n,.152*R,.322*R,ochre,3,side?7:12)
+    for(let j=0;j<count;j++){
+      const d=Math.sqrt(j/count),dir=ray(frame,j*gold)
+      const base=point(point(centre,dir,R*.306*d),n,R*.135*Math.sqrt(1-d*d))
+      const normal=point(n,dir,.94*d*d).normalize()
+      const tint=j<count*.19?ochre:j%4?goldTip:C(0xffb21b)
+      pointBud(base,normal,R*(side?.064:.044),R*r(.04,.082),tint)
+    }
+  }
+  function poppy(o,n,R) {
+    const frame=axes(n),petal=[salmon,C(0xf95136),C(0xffb07c)][variant]
+    cup(o,n,R,4)
+    for(let i=0;i<6;i++){
+      const a=i*TAU/6+r(-.21,.21)
+      rayPetal(point(o,n,i*.006*R),n,frame,a,R*r(.86,1.04),R*r(.58,.82),
+        r(.55,.81)+(i%2)*.19,r(-.49,-.21),petal,lod(8,5),lod(11,7),1)
+    }
+    const crown=point(o,n,R*.115)
+    bead(crown,n,R*.156,R*.23,maroon,3,10)
+    const N=lod(38,14)
+    for(let i=0;i<N;i++){
+      const d=ray(frame,i*gold),end=point(point(o,d,R*r(.18,.34)),n,R*r(.23,.39))
+      stemLine(point(crown,d,R*.105),end,R*.012,R*.008,maroon,1,3)
+      pointBud(end,d,R*.027,R*.053,i%5?C(0x402330):goldTip)
+    }
+    const bulb=point(o,n,R*.265)
+    bead(bulb,n,.145*R,.125*R,C(0x929748),4,9)
+    for(let i=0;i<8;i++){
+      const top=point(bulb,n,.147*R)
+      pointBud(top,ray(frame,i*PI/4),R*.017,R*.108,C(0x62462c))
+    }
+  }
+  function single(){
+    const pap=kind==='poppy'
+    const a=r(0,TAU),top=radial(a,.922,r(.07,.145))
+    const face=radial(a+.42,1,r(.38,1.19)).normalize()
+    const stalk=stemLine(V(),top,.007,.0041,stem,lod(10,7),lod(6,4),radial(a+1.37,0,r(.045,.096)))
+    if(pap) {
+      poppy(top,face,.161)
+      const end=radial(a+PI*.67,.61,.18)
+      stemLine(stalk(.22),end,.004,.0026,green,6,4,radial(a+.34,.171,.067))
+      const axis=radial(a+1,-1,.65).normalize()
+      bead(point(end,axis,.035),axis,.046,.031,sage,lod(5,3),7)
+      for(let j=0;j<5;j++){
+        const b=j*gold,L=r(.1,.21),base=stalk(.04+.107*j),direction=radial(b,.74,1)
+        const rib=stemLine(base,point(base,direction,L),.004,.001,green,2,3)
+        for(let i=1;i<=4;i++){
+          for(let v of [-1,1])leaf(rib(i*.19),b+v*r(.66,1.3),L*(.6-i*.065),.014,.82,.38,green,lod(3,2))
+        }
+      }
+    }else {
+      daisy(top,face,.16)
+      if(variant!==1){
+        const q=a+2.18,off=radial(q,r(.58,.73),.21)
+        stemLine(V(),off,.006,.0037,stem,6,4,radial(q+1,0,.047))
+        daisy(off,radial(q,1,.54).normalize(),.11,true)
+      }
+      for(let i=0;i<lod(16,11);i++){
+        const L=r(.165,.34)
+        leaf(V(),i*gold,L,r(.021,.036),r(1.05,1.81),.87,i%2?sage:jade,lod(6,4),2,'spoon')
+      }
+    }
+  }
+
+  function chatham(){
+    // Kopakopa. Fleshy cordate leaves, branching cymes, blue five-lobed cups.
+    for(let j=0;j<lod(10,8);j++){
+      const a=gold*j,rise=r(.1,.3),foot=radial(a,rise,.184)
+      stemLine(V(),foot,.018,.011,jade,2,4)
+      leaf(foot,a,r(.19,.31),r(.128,.16),1.63,r(.81,1.47),jade,lod(6,4),lod(5,4),'heart')
+    }
+    const p=[C(0x598def),C(0x476bd8),C(0x789aec),C(0x7566c8)]
+    const N=lod(22,17)
+    for(let j=0;j<2;j++){
+      const top=radial(j*PI,.76-j*.2,.14+j*.08)
+      stemLine(V(),top,.018,.009,jade,4,5,radial(2.52,0,.049))
+      const count=j?Math.floor(N*.57):N
+      for(let i=0;i<count;i++){
+        const v=Math.sqrt(i/count)
+        const n=radial(i*gold,1.16-v,1.08*v).normalize(),pair=axes(n)
+        const origin=point(top,n,r(.122,.155)*(j?.79:1)),R=r(.041,.056)
+        stemLine(top,origin,.004,.0023,green,1,3)
+        const color=p[(i+variant)%4]
+        for(let k=0;k<5;k++)rayPetal(origin,n,pair,k*TAU/5,R,R*.67,.62,-.34,color,2,lod(2,1))
+        pointBud(origin,n,.26*R,.32*R,C(0xacc6fa))
+      }
+    }
+  }
+
+  function spire(){
+    const pea=kind==='lupin', spikes=pea?1:3
+    const lilac=pea?(variant?C(0xe2a8bc):C(0x9666cb)):C(0xc09ade)
+    const violet=pea?(variant?C(0x9a416c):C(0x594296)):C(0x7b4eb1)
+    for(let j=0;j<spikes;j++){
+      const theta=j*gold+.6,top=radial(theta,.97-j*.11,(pea?.063:.094)+j*.086)
+      const stalk=stemLine(V(),top,.009,.0028,green,7,4,radial(theta+1,.018,.047))
+      const count=pea?lod(54,29):lod(17,13)
+      for(let i=0;i<count;i++){
+        const t=i/count, a=i*gold+j
+        const pos=stalk(1-(1-t)*(pea?.48:.39)),length=(pea?.083:.068)*(1-.73*t**2)
+        const n=radial(a,.27+.83*t,1).normalize(),q=axes(n)
+        const throat=point(pos,n,length*.53)
+        const tone=violet.clone().lerp(lilac,r(.14,.66)+.31*t)
+        pointBud(pos,n,length*.307,length,tone)
+        if(pea){
+          rayPetal(throat,n,q,1.57,length*.68,length*.49,.68,-.49,tone,2,2)
+          for(let d of [-1,1])rayPetal(throat,n,q,1.57+d*2.08,length*.506,length*.41,.86,-.11,lilac,2,2)
+          pointBud(point(throat,n,.42*length),n,length*.133,length*.084,i%4?ivory:goldTip)
+        }else{
+          for(let l=0;l<4;l++)rayPetal(throat,n,q,l*PI/2,length*.44,length*.31,.6,-.21,lilac,2,lod(2,1))
+          if(i%2===0)pointBud(point(pos,n,length*.89),n,length*.064,length*.29,ivory)
+        }
+      }
+      for(let i=0;i<5;i++){
+        const a=i*gold+j,root=stalk(.058+i*.092)
+        if(pea){
+          const end=radial(a,.174+i*.091,.161)
+          stemLine(root,end,.005,.0028,green,1,3)
+          for(let v=0;v<7;v++)leaf(end,v*TAU/7+a,.178,.025,r(.23,.81),.32,jade,lod(4,2))
+        }else for(let v of [0,PI])leaf(root,v+a,.145,.043,.93,.52,jade,lod(3,2))
+      }
+    }
+  }
+  function korari(){
+    for(let i=0;i<lod(22,14);i++){
+      const len=r(.154,.436),a=r(-.17,.17)+(i%2)*PI+variant*1.64
+      const base=radial(a+1.56,.001,r(-.063,.063))
+      leaf(base,a,len,.029,r(1.71,2.45),.98,i%3?green:C(0x717936),lod(7,5))
+    }
+    const apex=radial(1.09,.926,.074),stalk=stemLine(V(),apex,.014,.006,brown,8,5)
+    const carmine=C(0xb51f28),vermilion=C(0xeb4224)
+    for(let j=0;j<6;j++) {
+      const a=gold*j,b=stalk(.53+j*.079)
+      const branch=stemLine(b,point(b,radial(a,.34,1),.16-j*.013),.008,.004,brown,3,4,radial(a,-.016,.008))
+      const count=lod(7,4)
+      for(let i=0;i<count;i++){
+        const base=branch(.25+.73*i/count),n=radial(a+(i%2?1:-1)*.65,1,r(.32,1.1)).normalize()
+        const tip=point(base,n,r(.039,.067))
+        stemLine(base,tip,.009,.006,i%3?carmine:vermilion,2,4)
+        for(let k=0;k<lod(2,1);k++){
+          const end=point(point(tip,n,.023),radial(a+k*PI,0,1),.008)
+          stemLine(tip,end,.0015,.0008,vermilion,1,3)
+          pointBud(end,n,.0024,.008,goldTip)
+        }
+      }
+    }
+  }
+  if(kind==='chatham')chatham()
+  else if(kind==='flax')korari()
+  else if(kind==='hebe'||kind==='lupin')spire()
+  else single()
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  g.setAttribute('color',new T.Float32BufferAttribute(col,3))
+  g.setAttribute('botanic',new T.Float32BufferAttribute(vein,3))
+  g.setIndex(ix)
+  g.computeVertexNormals()
+  return g
+}
+
+// Apply the same rooted bend and growth to the visible and depth passes.
+function motion(shader,wind){
+  shader.uniforms.breezeTime=wind
+  shader.vertexShader='uniform float breezeTime;\nattribute float germination;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+    #include <begin_vertex>
+    vec3 root=instanceMatrix[3].xyz;
+    float u=clamp((breezeTime-germination)*1.64,0.,1.);
+    float phase=breezeTime*1.77+root.x*1.1-root.z*.34;
+    float gust=sin(phase)+.39*sin(2.7*phase+root.z*2.9);
+    float angle=position.y*.053*gust;
+    // Inverse rotation of the wind field keeps neighbouring flowers in phase.
+    vec3 windDir=normalize(vec3(.94,.0,.34)*mat3(instanceMatrix));
+    transformed+=windDir*position.y*angle;
+    transformed.y*=1.-.5*angle*angle;
+    transformed*=max(.0001,1.-pow(1.-u,3.)+.071*sin(u*3.1415926));
+  `)
+}
+function surface(wind){
+  const material=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.69})
+  material.onBeforeCompile=s=>{
+    motion(s,wind)
+    s.vertexShader='attribute vec3 botanic;\nvarying vec3 vTissue;\n'+s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\nvTissue=botanic;')
+    // Use Three's shadowed directional irradiance for thin petal transmission.
+    const lights=T.ShaderChunk.lights_fragment_begin.replace(
+      /RE_Direct\( directLight,[^;]+;/g,
+      `$&
+       reflectedLight.directDiffuse+=diffuseColor.rgb*directLight.color*RECIPROCAL_PI*
+         max(0.,-dot(geometryNormal,directLight.direction))*tissueLight;
+      `)
+    s.fragmentShader='varying vec3 vTissue;\n'+s.fragmentShader
+      .replace('#include <lights_fragment_begin>',lights)
+      .replace('#include <color_fragment>',`
+      #include <color_fragment>
+      float widthCoord=abs(vTissue.x);
+      float skin=abs(vTissue.z);
+      float petal=max(vTissue.z,0.);
+      float along=vTissue.y;
+      float frequency=widthCoord*(35.+along*10.)+sin(along*6.);
+      float fade=1.-smoothstep(.43,2.5,fwidth(frequency));
+      float rib=1.-smoothstep(0.,.086,widthCoord);
+      float thread=sin(frequency)*sin(frequency*.38)*.059;
+      float tissueLight=(.21*skin+.23*petal)*(.7+.3*along);
+      diffuseColor.rgb*=1.+skin*fade*(thread+rib*.14);
+      diffuseColor.rgb*=1.-.17*petal*(1.-smoothstep(.04,.48,along));
+    `)
+  }
+  return material
+}
+
+// Templates contain only CPU attributes. Per-bed instanced attributes,
+// materials and shadow data are owned by the caller's scene.
+const templates=new Map()
+export function botanics(group,plants,wind,compact=false) {
+  const batches=new Map()
+  for(const p of plants){
+    if(!(p.h>0))continue
+    const n=p.kind==='daisy'||p.kind==='poppy'?3:2
+    const variant=Math.abs(p.seed|0)%n,key=p.kind+variant+(compact?'s':'l')
+    if(!batches.has(key)){
+      if(!templates.has(key))templates.set(key,specimen(p.kind,variant,compact))
+      batches.set(key,[])
+    }
+    batches.get(key).push(p)
+  }
+  const material=surface(wind)
+  const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide})
+  depth.onBeforeCompile=s=>motion(s,wind)
+  const helper=new T.Object3D()
+  for(const [key,list] of batches){
+    const g=templates.get(key).clone()
+    const births=new T.InstancedBufferAttribute(new Float32Array(list.length),1)
+    g.setAttribute('germination',births)
+    const mesh=new T.InstancedMesh(g,material,list.length)
+    list.forEach((p,i)=>{
+      const rnd=random(Math.imul(p.seed|0,2790179))
+      helper.position.set(p.x,p.y,p.z)
+      helper.scale.set(p.h*rnd(.87,1.16),p.h,p.h*rnd(.87,1.16))
+      helper.rotation.set(rnd(-.096,.096),rnd(0,TAU),rnd(-.074,.074))
+      helper.updateMatrix()
+      mesh.setMatrixAt(i,helper.matrix)
+      mesh.setColorAt(i,new T.Color(rnd(.85,1.06),rnd(.84,1.03),rnd(.81,1.04)))
+      births.setX(i,Number.isFinite(p.born)?p.born:-10)
+    })
+    mesh.name='Bloom • '+key
+    mesh.customDepthMaterial=depth
+    mesh.castShadow=true
+    mesh.receiveShadow=true
+    group.add(mesh)
+  }
+  return {dispose(){
+    for(const mesh of group.children.slice()){
+      if(mesh.material!==material)continue
+      group.remove(mesh)
+      mesh.geometry.dispose()
+      mesh.dispose()
+    }
+    depth.dispose()
+    material.dispose()
+  }}
+}

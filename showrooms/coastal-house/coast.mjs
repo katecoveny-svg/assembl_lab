@@ -51,9 +51,11 @@ const sky=/* glsl */`
     float behind=weather(parcel+sun.xz*.14);
     float density=smoothstep(.464-.058*overcast,.647,bulk)*smoothstep(.036,.19,h);
     float roll=clamp(1.64-1.76*behind+2.83*(bulk-behind),0.,1.);
-    vec3 base=mix(shade,haze,.175+.32*shine)*(.77+.41*h);
+    vec3 base=mix(shade,haze,.175+.32*shine)*(.65+.35*h);
     vec3 lit=mix(haze,glint,.31+lowSun*.32)*(1.64-overcast*.41);
     vec3 clouds=mix(base,lit,roll*(1.-.54*overcast));
+    float veilEdge=smoothstep(.51,.77,bulk);
+    clouds*=.84+.24*veil+.27*(1.-veilEdge);
     clouds+=glint*.79*shine*(1.-smoothstep(.48,.64,behind));
     vec3 c=mix(sky,clouds,density);
     float disc=1.-smoothstep(.004-.5*fwidth(dst),.005+.5*fwidth(dst),dst);
@@ -95,8 +97,13 @@ const water=/* glsl */`
     vec2 l=wave(p*.113+moment*vec2(.007,-.061));
     vec2 m=wave(mat2(.263,.064,-.064,.263)*p+moment*vec2(-.031,-.098));
     vec2 s=wave(mat2(.52,-.29,.29,.52)*p+moment*vec2(.043,-.163));
-    float strength=.75+.42*a.y;
-    vec2 capillary=l*.143+m*.123+s*.087;
+    // Patches of still water lie between catspaws of crosswind. Filter
+    // the higher frequencies along the receding surface before sampling.
+    vec2 lee=vec2(p.x+.46*p.y,p.y-.19*p.x);
+    float gust=mottled(lee*vec2(.071,.263)+vec2(moment*.031,-moment*.083));
+    float strength=.38+.2*a.y+.84*smoothstep(.31,.69,gust);
+    float pixel=length(fwidth(p));
+    vec2 capillary=l*.135+m*.116+s*.11*(1.-smoothstep(.03,.25,pixel));
     vec2 slope=(swell+capillary*strength)*(.57+.43*smoothstep(.012,.115,height));
     slope*=.36+.64*smoothstep(-.28,1.05,chine);
     vec3 n=normalize(vec3(-slope.x,1.,-slope.y));
@@ -105,17 +112,31 @@ const water=/* glsl */`
     vec3 dome=mix(haze,zenith,1.-exp(-4.6*h));
     dome+=glint*.31*exp(-4.2*length(dir-sun));
     float gap;
-    vec3 echo=coastEcho(dome*vec3(.66,.81,.93),dir,gap);
+    float bankGlow=mottled(dir.xz/(h+.21)*2.4+moment*.0031);
+    dome=mix(dome,haze,.5*smoothstep(.49,.69,bankGlow));
+    vec3 echo=coastEcho(dome*vec3(.61,.78,.94),dir,gap);
     vec3 dt=normalize(mix(reflect(-v,vec3(0.,1.,0.)),dir,.68));
     echo=mirrorHull(echo,dt,delta,chine);
     float fresnel=.035+.856*pow(1.-clamp(dot(n,v),0.,1.),4.5);
     vec3 pool=sea*(.73+.43*a.x+.19*a.y+.92*(l.y-m.y));
-    pool+=sea*vec3(.45,.61,.36)*(1.-smoothstep(6.,34.,length(p)));
+    // Shallow aprons track the measured angular outline of each modelled
+    // shore. Turquoise returning light gives way to a darker channel.
+    float bearing=atan(p.x,p.y)*turns+.5;
+    vec4 rim=texture2D(ranges,vec2(bearing,.875));
+    float shore=rim.g*460.-length(p);
+    float shoal=rim.a*(1.-smoothstep(1.,12.,abs(shore)+3.*(a.y-.5)));
+    float foam=(1.-smoothstep(.12,1.48,abs(shore-.98+.48*m.x)))*rim.a;
+    float close=1.-smoothstep(11.,37.,length(p)+6.*(a.x-.5));
+    pool*=.8+.46*gust;
+    pool+=sea*vec3(.31,.72,.38)*(close+.8*shoal);
+    pool+=vec3(.008,.023,.013)*(a.x+a.y)*shoal;
     float contact=1.-smoothstep(-.33,.64,chine+.15*l.y);
     float shadow=1.-smoothstep(-.63,1.96,boatDist(delta+sun.xz*1.57));
     pool*=1.-.41*shadow;
     vec3 c=mix(pool,echo,fresnel);
     c*=1.-.51*contact;
+    c*=1.-.41*shoal;
+    c+=foam*mix(day,ambient,.65)*.24*smoothstep(.46,.72,noiseAt(p*3.+moment*.14).r);
     // Broaden the reflected sun when a pixel covers several ripples.
     float glitter=1.-smoothstep(.47,.61,sun.y);
     float focus=mix(371.,1470.,wash);
@@ -165,7 +186,7 @@ export function coast(scene){
   }
   function setSky(light){
     const [dir,...inks]=[
-      [[.19,.465,1],0x1357a1,0xadcbdc,0xffe5b6,0x0b5361,0x92b6cc,0xc2d7e4,0xffe2b6],
+      [[.19,.465,1],0x1d5890,0xabc8dd,0xffe4bc,0x0f5365,0x86a9c1,0xc6d9e5,0xffe7c5],
       [[.435,.093,1],0x383966,0xe7a584,0xffac51,0x0b354b,0x976f84,0x7a81b5,0xf39554],
       [[.54,.86,1],0x8cacc2,0xdde8ed,0xd3e2ed,0x326470,0xacbec6,0xe6edf0,0xbac9d4]
     ][light]
