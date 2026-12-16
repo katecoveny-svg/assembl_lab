@@ -142,6 +142,7 @@ html:has(.motion[data-paused]) { scroll-behavior: auto; }
   .feature { aspect-ratio: 1.04; }
   .feature div { padding: 13px; }
   .feature small { display: none; }
+  .feature[data-preview=bloom] small { display: block; text-shadow: 0 1px 3px #07121b; }
 }
 @media (max-width: 370px) {
   .deck .lib-label { font-size: .635rem; }
@@ -165,12 +166,19 @@ html:has(.motion[data-paused]) { scroll-behavior: auto; }
 }
 .moments a { justify-content: space-between; min-height: 56px; border-top: 1px solid var(--lib-line); }
 .moments svg { font-size: .83em; }
-@media (max-width: 800px) {
+@media (max-width: 990px) {
   .studios a[href="#auckland"] { display: none; }
+}
+@media (max-width: 800px) {
+  .studios a[href="#studios"] { display: none; }
   .moments { grid-template-columns: repeat(2, minmax(0,1fr)); }
 }
+@media (max-width: 600px) {
+  .studios { position: static; display: grid; height: auto; gap: 0; }
+  .studios a { min-height: 48px; justify-content: space-between; }
+  .scene-index summary { justify-content: space-between; width: 100%; min-height: 48px; }
+}
 @media (max-width: 540px) {
-  .studios a[href="#studios"] { display: none; }
   .moments { grid-template-columns: 1fr; }
   .moments a { min-height: 48px; }
 }

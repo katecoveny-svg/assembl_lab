@@ -16,7 +16,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 export const ROOT = resolve(HERE, '..', '..');
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const LABEL = { simulation: 'Simulation', illustrative: 'Illustrative', concept: 'Concept', generated: 'Generated images', nodiagnosis: 'Not a diagnosis' };
+const LABEL = { simulation: 'Simulation', illustrative: 'Illustrative', concept: 'Concept', generated: 'Generated images', cover: 'AI cover art', nodiagnosis: 'Not a diagnosis' };
 const words = (title) => title.split(/\s+/).map((w, i) => `<span class="w"><span style="--i:${i}">${esc(w)}</span></span>`).join(' ');
 const truth = (t, tag = 'p') => (LABEL[t.label] ? `<${tag} class="lib-truth lib-label">${LABEL[t.label]}</${tag}>` : '');
 /** top-level entries (one per tool family); scenes may add a featured "also inside" screen after its parent */
@@ -187,7 +187,7 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
   <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
-  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=field1">
+  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=garden1">
   <script src="/lab/ui/home.js?v=field1" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
 </head>`;
 
@@ -197,6 +197,8 @@ export function homePage(data) {
   const span = (grids.ov.east - grids.ov.west) / 1000;
   const arrow = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg>';
   const find = slug => data.tools.find(t=>t.slug===slug);
+  const nativeGarden = find('garden').also.find(a=>a.label==='Native Garden Studio');
+  const bloom = find('bloom');
   const houseViews = find('house')?.also || [];
   const summer = houseViews.find(t=>t.label==='Kiwi Summer')?.url || find('house')?.url || open.url;
   const coast = find('coastal-showroom')?.url || houseViews.find(t=>t.label==='Coastal house')?.url;
@@ -204,6 +206,7 @@ export function homePage(data) {
   const reef = ocean?.also?.find(a=>a.label==='Moon jelly')?.url || ocean?.url || open.url;
   const picks = [
     ['bloom', 'Design', 'Paint flowers along the water’s edge. Send someone a garden they can grow.'],
+    ['garden-paint', 'Design', 'Brush in planting mixes and draw paths. Check the estimated cost.'],
     ['manu', 'Aotearoa', 'Turn a tūī in the light or compare the scale of eight native birds.'],
     ['fiordland', 'Aotearoa', 'Trace the glow of plankton on the water at Piopiotahi.'],
     ['ruaumoko', 'Aotearoa', 'Explore GeoNet earthquakes in section and compare their recorded depths.'],
@@ -229,7 +232,7 @@ export function homePage(data) {
         <a href="${link}" aria-label="Open ${title}"><span>${title}</span>${arrow}</a></div>`,
       plate:`<a id="preview-${slug}" class="plate" href="${link}"${i?' hidden':''}>
         ${picture(t,{alt:t.alt,sizes:'auto, (max-width:740px) 96vw, 58vw',portrait:false,low:true})}
-        <div><span class="lib-label">${number} &nbsp; / &nbsp; ${group}</span>
+        <div><span class="lib-label">${number} &nbsp; / &nbsp; ${group}${t.label==='cover'?' · '+LABEL[t.label]:''}</span>
         <h3>${title} ${arrow}</h3><p>${esc(line)}</p></div></a>`
     }
   })
@@ -279,22 +282,25 @@ export function homePage(data) {
       <img src="/lab/ui/reef-cover.webp" width="1760" height="1060" alt="Moon jelly and fish in a Hauraki Gulf reef simulation">
       <div><small>Hauraki Gulf · Reef simulation</small><strong>Ocean Studio ${arrow}</strong><span>Follow a moon jelly or inspect a fish</span></div>
     </a>
-    <a class="feature" data-preview="bloom" href="/bloom/#b1.bp.0.1.">
-      <img src="/bloom/meadow1.webp" width="1500" height="900" alt="A wildflower meadow and a pond in evening light" decoding="async">
-      <div><small>Alpine garden · Sunset</small><strong>Garden Bloom ${arrow}</strong><span>Paint a garden and share it</span></div>
+    <a class="feature" data-preview="bloom" href="${esc(bloom.url)}">
+      <img src="${esc(bloom.poster)}" width="${bloom.poster_w}" height="${bloom.poster_h}" alt="${esc(bloom.alt)}" decoding="async">
+      <div><small>Spring · ${LABEL[bloom.label]}</small><strong>Garden Bloom ${arrow}</strong><span>Paint a garden and share it</span></div>
     </a>
   </div>
   </div>
   <div class="shortcuts">
     <nav class="studios" aria-label="Open a studio">
       ${coast?`<a href="${esc(coast)}">Specification Studio ${arrow}</a>`:''}
+      <a href="${esc(nativeGarden.url)}">${esc(nativeGarden.label)} ${arrow}</a>
       <a href="#studios">Explore studios ↓</a>
       <a href="#auckland">Auckland LiDAR ↓</a>
     </nav>
     <details class="scene-index">
       <summary>Scene index</summary>
       <nav class="moments" aria-label="Open a scene">
-        <a href="${esc(find('bloom').url)}">Garden Bloom ${arrow}</a>
+        <a href="${esc(nativeGarden.url)}">${esc(nativeGarden.label)} ${arrow}</a>
+        <a href="${esc(find('garden-paint').url)}">Landscape Paint Studio ${arrow}</a>
+        <a href="${esc(bloom.url)}">Garden Bloom ${arrow}</a>
         <a href="/manu/">Manu · Native birds ${arrow}</a>
         <a href="/showrooms/studies/?scene=seasons">Backyard Seasons ${arrow}</a>
         <a href="/showrooms/studies/?scene=build">Before You Build ${arrow}</a>

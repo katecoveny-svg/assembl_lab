@@ -3,7 +3,7 @@ import {Reflector} from './reflector.mjs'
 
 // The terrain itself clips the waterline. Keep the fish and stone bed in
 // the main depth buffer, with a second, cached view for reflected light only.
-export function pond(group,renderer,scene,camera,wind,sun,compact,depth){
+export function pond(group,renderer,scene,camera,wind,sun,compact,depth,creatures){
   const side=compact?448:768
   const sheet=new Reflector(new T.PlaneGeometry(38,38),{
     textureWidth:side,textureHeight:side,multisample:0,clipBias:.0004
@@ -114,9 +114,14 @@ export function pond(group,renderer,scene,camera,wind,sun,compact,depth){
     // animate at the full frame rate even with a still reflection.
     const now=performance.now()
     if(!dirty&&(world.equals(c.matrixWorld)&&projection.equals(c.projectionMatrix)
-        ||now-last<(compact?165:98)))return
+        ||now-last<(compact?200:130)))return
     world.copy(c.matrixWorld);projection.copy(c.projectionMatrix)
-    reflect.call(this,r,s,c)
+    // A cached reflection would freeze a moving bird on the surface
+    // after it has flown away. Keep the dynamic rigs in the main pass.
+    const wasVisible=creatures?.visible
+    if(creatures)creatures.visible=false
+    try{reflect.call(this,r,s,c)}
+    finally{if(creatures)creatures.visible=wasVisible}
     dirty=false
     last=now
   }

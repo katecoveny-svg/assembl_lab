@@ -50,11 +50,17 @@ const journey=async()=>{
     const r=rect(selector),hit=d.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
     test(r.height>10&&hit?.closest(selector),'unusable '+selector)
    }
+   const gardens={bloom:'/bloom/',nativegarden:'/landscape/?stage=garden',gardenpaint:'/nz-planting-studio/paint-studio.html?studio=landscape'}
+   test(q('[data-destination=bloom]').href===studio.origin+'/bloom/','garden landing')
    if(rect('#examples').height>0){
     q('#examples').click()
     test(q('#buyer').open,'work dialog')
     test(q('#buyer').scrollWidth<=q('#buyer').clientWidth+1,'work overflow')
     test(!q('#buyer').innerText.includes('Matariki'),'unreviewed work')
+    for(const [key,url] of Object.entries(gardens)){
+     const link=q('#buyer [data-destination='+key+']')
+     test(link?.href===studio.origin+url && link.offsetHeight>=44,'work garden '+key)
+    }
     q('#buyer .close').click()
    }
    const menu=q('#scene')
@@ -95,7 +101,7 @@ const journey=async()=>{
    const gallery=lab.querySelector('#studios.interactive .entries')
    test(gallery && gallery.children.length>=13,'studio index missing')
    test(lab.documentElement.scrollWidth<=width+1,'Lab overflow')
-   for(const id of ['bloom','manu','ruaumoko','fiordland','plan-drop']){
+   for(const id of ['bloom','garden-paint','manu','ruaumoko','fiordland','plan-drop']){
     const row=gallery.querySelector('[data-id="'+id+'"]')
     const button=row.querySelector('button')
     button.click()
@@ -112,7 +118,13 @@ const journey=async()=>{
    }
    lab.querySelector('.choose button').click()
    test(lab.querySelector('#preview-bloom:not([hidden])'),'reset collection')
-   test(lab.querySelector('[data-preview=bloom]')?.hash==='#b1.bp.0.1.','garden link')
+   test(lab.querySelector('[data-preview=bloom]')?.getAttribute('href')==='/bloom/','garden link')
+   test(lab.querySelector('[data-preview=bloom] img')?.getAttribute('src')==='/bloom/spring.webp','spring garden poster')
+   test(lab.querySelector('[data-preview=bloom] small')?.offsetHeight>0,'cover label hidden')
+   for(const url of Object.values(gardens)){
+    test(lab.querySelector('.scene-index a[href="'+url+'"]'),'garden scene '+url)
+    test(lab.querySelector('.studios a[href="'+url+'"], .entry a[href="'+url+'"]')?.offsetHeight>=44,'garden entry '+url)
+   }
    test(lab.querySelector('.scene-index a[href*="study=summer"]'),'terrace route missing')
    if([320,390,844,1440].includes(width)){
     const bloomReady=new Promise(resolve=>frame.onload=resolve)

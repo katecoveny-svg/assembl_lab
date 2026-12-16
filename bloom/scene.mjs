@@ -1,25 +1,16 @@
+import {angle,eye,stand,lens,half,habitat} from './habitat.mjs'
+import {cascade} from './cascade.mjs'
 import * as T from '../lab/v3/r187/three.mjs'
-import {greenery} from './grass.mjs?v=5'
-import {botanics} from './botanics.mjs?v=5'
+import {greenery} from './grass.mjs?v=8'
+import {botanics} from './botanics.mjs?v=8'
 import {wildlife} from './animals.mjs?v=4'
-import {pond,shallows} from './pond.mjs?v=6'
+import {pond,shallows} from './pond.mjs?v=8'
 import {beech} from './beech.mjs?v=5'
 import {rng,tools,tau} from './meadow.mjs'
 
 const {sin,cos,hypot,min,max,abs}=Math
 const clamp=(x,a=0,b=1)=>min(b,max(a,x))
 const ease=t=>t*t*(3-2*t)
-const angle=.128,eye=1.39,stand=4.58
-const lens=a=>47+8*clamp((1.05-a)*1.5)
-const half=a=>Math.tan(lens(a)*Math.PI/360)
-// A common camera for saved strokes. Reproject on resize without changing metres.
-function foot(u,v,aspect,level){
- const q=(2*v-1)*half(aspect),dy=sin(angle)+q*cos(angle)
- const ray=(eye-level)/max(.14,dy)
- const depth=clamp(ray*(cos(angle)-q*sin(angle)),1.82,8.22)
- const x=(u-.5)*2*aspect*half(aspect)*depth/(cos(angle)-q*sin(angle))
- return {x:clamp(x,-7.75,7.75),z:stand-depth}
-}
 function reset(layer){
  const resources=new Set()
  layer.traverse(m=>{
@@ -31,41 +22,6 @@ function reset(layer){
  resources.forEach(r=>r?.dispose())
 }
 
-// The edge is broken at several scales. Pool stamps form a union and an
-// eraser fills over earlier water. A spatial index bounds per-vertex work.
-function field(patches){
- const bins=new Map()
- for(const p of patches){
-   for(let i=Math.floor(p.x-p.rx-.51);i<=p.x+p.rx+.51;i++)
-    for(let j=Math.floor(p.z-p.rz-.51);j<=p.z+p.rz+.51;j++){
-     const k=i*100+j
-     if(!bins.has(k))bins.set(k,[])
-     bins.get(k).push(p)
-    }
- }
- return (x,z)=>{
-   let d=1
-   const nearby=bins.get(Math.floor(x)*100+Math.floor(z))
-   if(nearby){
-     const ripple=.064*sin(4.9*x+2.74*z)+.043*sin(7*z-2.31*x)+.019*sin(14.7*x+9.2*z)
-     for(const p of nearby){
-       const u=(x-p.x)/p.rx,v=(z-p.z)/p.rz
-       const distance=(Math.sqrt(u*u+v*v)-1)*min(p.rx,p.rz)+ripple*min(1,p.rx)
-       // Blend intersecting edges over a palm's width. Preserve stroke
-       // order so a subsequent pool still cuts through an eraser mark.
-       const a=p.dry?-d:d
-       const join=max(0,.11-abs(a-distance))
-       const merged=min(a,distance)-join*join/.44
-       d=p.dry?-merged:merged
-     }
-   }
-   const roll=.027*sin(3.9*x+.83*z)+.015*sin(8.1*z-4*x)+.005*sin(x*19+z*6.2)
-   const dry=ease(clamp((d+.084)*2.48))
-   // Keep the tide line shallow, including at the base of raised banks.
-   const inland=.119+roll+.21*ease(clamp((abs(x)-1.5)*.45))+.034*cos(2*x-z)
-   return dry*inland+(1-dry)*(-.329*ease(clamp(-d*1.87))-.019+.23*roll)
- }
-}
 function ground(scene,compact){
  const g=new T.PlaneGeometry(20,9,compact?224:330,compact?104:152)
  g.rotateX(-Math.PI/2);g.translate(0,0,-1)
@@ -169,96 +125,6 @@ function ground(scene,compact){
  update.crop=crop
  return update
 }
-function habitat(state,replay){
- const r=rng(state.seed),flora=[],fauna=[],pools=[],stones=[],meadow=[]
- const stamp=(x,z,rx,rz,dry=false)=>pools.push({x,z,rx,rz,dry})
- const animal=(kind,x,y,z,h,seed)=>fauna.push({kind,x,y,z,h,seed})
- const specimen=(kind,x,z,h,born=-5)=>flora.push({kind,x,z,h,born,seed:Math.floor(r()*100000)})
- if(!state.empty){
-   stamp(-.13,.11,1.82,1.54)
-   stamp(1.12,-.52,.97,.96)
-   const drifts=[
-     [-1.42,1.68,.51,'daisy',15],[-1,2.22,.61,'poppy',6],[1.05,1.74,.46,'chatham',12],
-     [1.73,1.17,.76,'lupin',8],[2.6,-.6,.92,'flax',4],[-2.34,.29,.73,'hebe',8],
-     [-2.72,-.5,.93,'lupin',7],[-1.6,-1.47,.6,'poppy',7],[-1.68,-1.84,.66,'daisy',9],
-     [.92,-1.85,.46,'daisy',9],[1.88,-1.57,.53,'hebe',6],[2.62,.47,.67,'daisy',11],
-     [-.54,2.42,.36,'daisy',6],[.79,2.34,.55,'poppy',5],[2.31,-1.83,.8,'lupin',6],
-     [-2.7,1.4,.91,'flax',3],[-.52,-1.86,.4,'chatham',6],[.27,1.92,.28,'daisy',6]
-   ]
-   const choices=['daisy','chatham','hebe','poppy','lupin']
-   for(const [a,b,h,kind,count] of drifts){
-     const k=state.seed===421||r()<.41?kind:choices[Math.floor(5*r())]
-     for(let j=0;j<count;j++){
-       const t=j*2.4+r(),d=.62*Math.sqrt(j/count)
-       specimen(k,a+cos(t)*d,b+sin(t)*d*.56,h*(.67+.53*r()),replay==null?-5:replay+1.1+.35*b+.23*(1+sin(j*7+a*3+b)))
-     }
-   }
-   animal('fantail',-.52,1.13,1.06,.16,42)
-   animal('tui',1.33,1.24,-.92,.30,21)
-   for(let i=0;i<5;i++)animal('fish',-.92+i*.445,-.085-.034*r(),.53*sin(i*5),.206+.092*r(),i*7+1)
-   for(let i=0;i<5;i++){
-     const f=flora[[0,16,22,39,104][i]]
-     animal('bee',f.x,.155+f.h,f.z,.022,i*5)
-   }
- }
- const remove=(items,x,z,s)=>{for(let j=items.length-1;j>=0;j--){
-   const p=items[j]
-   if(hypot(p.x-x,p.z-z)<s)items.splice(j,1)
- }}
- const a=clamp((state.aspect||1778)/1000,.25,4)
- state.marks.forEach((m,i)=>{
-   const k=tools[m.t],s=m.size/22,seed=state.seed+837*i
-   const flying=['bee','fantail','tui'].includes(k)
-   const edit=k==='erase'||k==='pond'||k==='fish'
-   const {x,z}=foot(m.x,m.y,a,edit?.025:.13+.27*s)
-   const radius=clamp(.008*m.size*(stand-z)*half(a)*min(1,a*1.55),.23,.96)
-   if(edit){
-     if(k==='erase'){
-       // A click on a flower head, fish or flying insect must also erase it.
-       for(const items of [flora,fauna])for(let j=items.length-1;j>=0;j--){
-         const p=items[j],dz=stand-p.z
-         const dy=eye-(p.y??(.12+.55*p.h)),w=2*half(a)*(dz*cos(angle)+dy*sin(angle))
-         const u=.5+p.x/(w*a),v=.5+(dy*cos(angle)-dz*sin(angle))/w
-         if(hypot((u-m.x)*a,v-m.y)<.006*m.size*min(1,a*1.55))items.splice(j,1)
-       }
-       remove(fauna,x,z,radius*1.22);remove(flora,x,z,radius*1.22)
-     }
-     else remove(flora,x,z,radius*.98)
-     const size=k==='fish'?max(.64,radius*1.15):radius*1.23
-     stamp(x,z,size,size*.97,k==='erase')
-     if(k==='fish'&&fauna.filter(p=>p.kind===k).length<12)animal(k,x,-.085,z,.245,seed)
-   }else if(flying){
-     if(fauna.filter(p=>p.kind===k).length>={bee:18,fantail:4,tui:4}[k])return
-     const q=k==='bee'?2.1:3.6
-     const v=(2*m.y-1)*half(a)
-     animal(k,(m.x-.5)*2*a*half(a)*q,max(k==='bee'?.42:.8,eye-q*(sin(angle)+v*cos(angle))),
-       stand-q*(cos(angle)-v*sin(angle)),k==='bee'?.022:k==='tui'?.313:.17,seed)
-   }else{
-     const count=k==='mix'?3:1
-     for(let j=0;j<count;j++){
-       const plant=k==='mix'?['daisy','chatham','lupin','hebe','poppy'][(seed+j)%5]:k
-       specimen(plant,x+(j===0?0:j===1?-.17:.17)*s,z+.053*j,s*(.52+.19*r()),replay==null?m.born??-5:replay+2.5+2.5*i/state.marks.length)
-       flora.at(-1).painted=true
-     }
-   }
- })
- const height=field(pools)
- // Plant water strokes on floating leaves. Roots follow the waterline
- // without modifying the bed, displacing fish or rebuilding the banks.
- const planted=flora.filter(p=>{
-   const y=height(p.x,p.z)
-   p.y=y-.012
-   if(!p.painted)return p.y>.005
-   p.afloat=y<-.018
-   p.y=max(-.006,p.y)
-   return true
- })
- for(let j=fauna.length-1;j>=0;j--){
-   const f=fauna[j]
-   if(f.kind==='fish'&&height(f.x,f.z)>-.11)fauna.splice(j,1)
- }
- return {height,planted,fauna,stones,meadow,pools}
-}
 function banks(model,compact,seed){
  const {height,stones,meadow,pools}=model
  const rand=rng(seed+889)
@@ -287,7 +153,7 @@ function banks(model,compact,seed){
      if(abs(y)>.115||occupied.has(id))continue
      occupied.add(id)
      const h=.06+.32*rand()**2
-     stones.push({kind:'stone',x,y:y-h*.055,z,h,seed:302+stones.length})
+     stones.push({kind:'stone',x,y:y-h*.17,z,h,seed:302+stones.length})
      if(y>.022&&abs(x)>.61)meadow.push({kind:'sedge',x,y:y-.03,z,h:.14+.27*rand(),seed:432+stones.length})
    }
    if(p.rx<.82)continue
@@ -323,7 +189,7 @@ export async function createGarden(canvas){
  const wind={value:0},sun=new T.DirectionalLight(),bounce=new T.HemisphereLight()
  scene.add(sun,bounce,sun.target)
  sun.castShadow=true
- sun.shadow.mapSize.setScalar(compact?1024:2048)
+ sun.shadow.mapSize.setScalar(compact?1024:1536)
  Object.assign(sun.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:.2,far:23})
  sun.shadow.normalBias=.007;sun.shadow.bias=-.00019;sun.shadow.radius=1.45
  const photo=await new T.TextureLoader().loadAsync(new URL('./alpine.jpg',import.meta.url).href)
@@ -332,43 +198,127 @@ export async function createGarden(canvas){
  range.rotation.x=-angle;scene.add(range)
  const lawn=ground(scene,compact)
  const forest=new T.Group(),bank=new T.Group(),flower=new T.Group(),creatures=new T.Group()
+ flower.renderOrder=-3;bank.renderOrder=-2;forest.renderOrder=-1;range.renderOrder=2
  scene.add(forest,bank,flower,creatures)
  beech(forest,[[-4.74,-1.58,5.8],[4.3,-.79,5.15],
   [-3.77,-3.92,3.37],[4.49,-3.76,3.47]].map(([x,z,h],i)=>({x,z,h,y:.085,seed:92+17*i})),wind,compact)
- const pool=pond(scene,renderer,scene,camera,wind,sun,compact,lawn.depth)
+ const pool=pond(scene,renderer,scene,camera,wind,sun,compact,lawn.depth,creatures)
  let animate=()=>{},floraKey,bankKey,animalKey,hour,growing=0,started=null
+ const rigs=new Map()
+ function syncAnimals(animals){
+   const pending=new Set(rigs.keys())
+   for(const a of animals){
+     const id=JSON.stringify(a)
+     pending.delete(id)
+     if(rigs.has(id))continue
+     const group=new T.Group()
+     creatures.add(group)
+     const move=wildlife(group,[a],wind,compact||a.kind==='bee'||a.kind==='fish')
+     rigs.set(id,{group,move})
+   }
+   for(const id of pending){
+     const {group}=rigs.get(id)
+     reset(group);creatures.remove(group);rigs.delete(id)
+   }
+   animate=t=>{for(const rig of rigs.values())rig.move(t)}
+ }
  function refresh(){renderer.shadowMap.needsUpdate=true;pool.invalidate()}
  // Bin only render copies. A saved stroke, seed or replay lifetime belongs
  // to the complete habitat regardless of viewport or camera motion.
  let border,flowers,framing=0
  function visible(p){
-   const d=stand-p.z,r=p.h+.08
-   return abs(p.x)<(d+.32+r)*framing+.34+.06*d+r
+   // The side envelope includes the tour sway and full plant spread.
+   const d=stand-p.z,r=(p.kind==='grass'?.86:p.kind==='fern'?1.22:.75)*p.h+.06
+   return abs(p.x)<(d+.25+r)*framing+.29+.051*d+r
  }
  function edge(){
    reset(bank)
    greenery(bank,border.meadow.filter(visible),wind,true)
    shallows(bank,border.stones.filter(visible),wind)
+   if(border.spring&&border.height(-1.1,-.62)<-.08) cascade(bank,wind)
  }
+ // Only the changed species and detail levels need new GPU buffers.
+ // Keep one group per batch type, not one per plant or brush mark.
+ const beds=new Map()
  function petals(){
-   reset(flower)
-   const blades=[],near=[],far=[],pads=[]
+   const batches=new Map()
+   function add(type,p){
+     if(!batches.has(type))batches.set(type,[])
+     batches.get(type).push(p)
+   }
+   // Keep close heads detailed even after a long stroke. Budget by angular size.
+   const rank=p=>{
+     const distance=max(.5,stand-p.z)
+     const radius=['hebe','lupin','flax'].includes(p.kind)?.10:p.kind==='chatham'?.14:.16
+     if(abs(p.x)>camera.aspect*distance*half(camera.aspect)+p.h*.43)return 0
+     return radius*p.h/distance
+   }
+   const close=new Set(flowers.filter(p=>p.kind!=='grass'&&p.kind!=='fern'&&rank(p)>.016)
+      .sort((a,b)=>rank(b)-rank(a)||a.seed-b.seed).slice(0,compact?18:48))
    for(const p of flowers){
      if(!visible(p))continue
-     if(p.afloat)pads.push({kind:'lily',x:p.x,z:p.z,h:clamp(.39*p.h,.118,.31),
+     if(p.afloat)add('pads',{kind:'lily',x:p.x,z:p.z,h:clamp(.39*p.h,.118,.31),
        seed:p.seed,flower:false,rosette:true})
-     if(p.kind==='fern'||p.kind==='grass')blades.push(p)
-     else if(compact||flowers.length>190||(!p.painted&&p.z<.75))far.push(p)
-     else near.push(p)
+     if(p.kind==='fern'||p.kind==='grass')add('blades',p)
+     else add((close.has(p)?'near-':'far-')+p.kind,p)
    }
-   if(pads.length)shallows(flower,pads,wind)
-   if(blades.length)greenery(flower,blades,wind,compact)
-   if(near.length)botanics(flower,near,wind,false)
-   if(far.length)botanics(flower,far,wind,true)
+   for(const [key,{group}] of beds)if(!batches.has(key)){
+     reset(group);flower.remove(group);beds.delete(key)
+   }
+   for(const [key,list] of batches){
+     const signature=JSON.stringify(list)
+     const prior=beds.get(key)
+     if(prior?.signature===signature)continue
+     const group=prior?.group??new T.Group()
+     group.renderOrder=flower.renderOrder
+     if(prior)reset(group)
+     else flower.add(group)
+     if(key==='pads')shallows(group,list,wind)
+     else if(key==='blades')greenery(group,list,wind,compact)
+     else{
+       const distant=key.startsWith('far-')
+       botanics(group,list,wind,distant,distant)
+     }
+     beds.set(key,{group,signature})
+   }
+ }
+ // A tree's bounding sphere can touch the corner of the frame even
+ // when most of its canopy is above it. Put the visible faces first.
+ // Only the still paint camera uses this prefix. The moving camera,
+ // shadows and mirrored view always retain the entire canopy.
+ let treeAspect
+ function cropTrees(aspect){
+   if(aspect===treeAspect)return
+   treeAspect=aspect
+   const f=half(aspect),s=sin(angle),c=cos(angle)
+   for(const mesh of forest.children){
+     const g=mesh.geometry,p=g.attributes.position
+     if(!g.index)g.setIndex(new T.BufferAttribute(
+       (p.count<65535?Uint16Array:Uint32Array).from({length:p.count},(_,i)=>i),1))
+     const index=g.index.array
+     const source=mesh.userData.source??=index.slice()
+     const out=new Uint8Array(p.count)
+     for(let i=0;i<p.count;i++){
+       const x=p.getX(i)+mesh.position.x,y=p.getY(i)+mesh.position.y-eye
+       const d=stand-p.getZ(i)-mesh.position.z
+       const height=(d*c-y*s)*f,side=height*aspect+.08
+       out[i]=(x < -side?1:x>side?2:0)|(y*c+d*s>height+.08?4:0)
+     }
+     let n=0,k=index.length
+     for(let i=0;i<source.length;i+=3){
+       const a=source[i],b=source[i+1],q=source[i+2]
+       const j=out[a]&out[b]&out[q]?(k-=3):(n+=3)-3
+       index[j]=a;index[j+1]=b;index[j+2]=q
+     }
+     g.index.needsUpdate=true
+     mesh.onBeforeRender=(_r,_s,cam)=>g.setDrawRange(0,cam===camera&&started===null?n:Infinity)
+     mesh.onAfterRender=()=>g.setDrawRange(0,Infinity)
+   }
  }
  function resize(w,h,d){
    const a=w/h
-   lawn.crop(a)
+   camera.aspect=a
+   lawn.crop(a);cropTrees(a)
    const span=Math.ceil(a*half(a)*12)/12
    if(framing!==span){
      framing=span
@@ -376,7 +326,7 @@ export async function createGarden(canvas){
      if(flowers)petals()
    }
    renderer.setPixelRatio(Math.min(2,d));renderer.setSize(w,h,false)
-   camera.aspect=a;camera.fov=lens(a);camera.updateProjectionMatrix()
+   camera.fov=lens(a);camera.updateProjectionMatrix()
    const full=2*half(a)*72,height=Math.max(.68,a/2.29)*full
    range.scale.set(height*1942/809,height,1)
    range.position.set(0,0,-72).add(new T.Vector3(a<1?-.05*height:0,.068*full+.19*height,0))
@@ -405,13 +355,20 @@ export async function createGarden(canvas){
    const fkey=JSON.stringify(model.planted)
    if(fkey!==floraKey){
      floraKey=fkey
+     // Keep the last full shadow/reflection while a fresh stroke
+     // emerges. Clearing, undo and instant stills refresh immediately.
+     const sprouting=replay==null && flowers && model.planted.length>flowers.length &&
+       model.planted.slice(flowers.length).every(p=>p.born>=wind.value)
      flowers=model.planted;petals()
-     growing=wind.value+(replay!=null?6:.82)
-     refresh()
+     growing=0
+     for(const p of flowers)if(p.born+.96>wind.value)growing=max(growing,p.born+.96)
+     if(!sprouting)refresh()
    }
    const akey=JSON.stringify(model.fauna)
    if(akey!==animalKey){
-     animalKey=akey;reset(creatures);animate=wildlife(creatures,model.fauna,wind,compact);refresh()
+     // The fauna receive shadows and are excluded from the cached
+     // reflection. Adding a bird should only upload that bird's rig.
+     animalKey=akey;syncAnimals(model.fauna)
    }
    return model
  }

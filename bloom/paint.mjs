@@ -4,8 +4,9 @@ import {bee,tui,fantail,fish} from './wildlife.mjs'
 import {frameStudy} from '../shared/design/frame-study.mjs'
 const $=id=>document.getElementById(id),surface=()=>document.createElement('canvas')
 const opening=decode(location.hash.slice(1))
-let state=opening||{seed:421,marks:[],empty:false,hour:0},undo=[],redo=[]
-const garden=$('garden'),view=$('view'),context=el=>el.getContext('2d')
+let state=opening||{seed:742,marks:[],empty:false,hour:0},undo=[],redo=[]
+const garden=$('garden'),context=el=>el.getContext('2d')
+let view=$('view')
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 const hourNames=['Daylight','Sunset','Moonlight']
 let model,W,H,d,gl,brush=0,clock=0,previous,paused=reduce.matches,film,replaying=false,dirty=true
@@ -15,9 +16,30 @@ const text=(id,s)=>$(id).textContent=s
 function notice(s){
  text('tip',s);clearTimeout(noticeID);noticeID=setTimeout(()=>text('tip',''),4100)
 }
+// Scale only supersampling, never below one device pixel per CSS pixel
+// unless the existing two megapixel ceiling already requires it.
+let ceiling=2,windowStart=0,frames=0,slowWindows=0,manual=false
+function trackCost(t){
+ if(!windowStart||paused||film||(!opening&&replaying)||document.body.classList.contains('hushed')){
+   frames=0;windowStart=t;slowWindows=0;return
+ }
+ frames++
+ const elapsed=t-windowStart
+ if(elapsed<2200)return
+ const fps=1000*frames/elapsed,target=coarse.matches?30:55
+ // Two sustained low-rate samples trigger the same full-quality still
+ // mode as Pause motion. Every edit remains live. A manual restart wins.
+ slowWindows=fps<12?slowWindows+1:0
+ if(slowWindows>=2&&!manual){
+   paused=true;motion()
+   notice('Motion paused for smoother painting · resume in garden options')
+ }else if(fps<target*.88&&d>1){ceiling=Math.max(1,d*.8);resize()}
+ else if(fps>target*1.07&&d<devicePixelRatio&&ceiling<2){ceiling=Math.min(2,ceiling+.12);resize()}
+ windowStart=t;frames=0
+}
 function resize(){
  W=Math.max(1,garden.clientWidth);H=Math.max(1,garden.clientHeight)
- d=Math.min(devicePixelRatio||1,2,Math.sqrt(2000000/(W*H)))
+ d=Math.min(devicePixelRatio||1,ceiling,Math.sqrt(2000000/(W*H)))
  gl.resize(W,H,d)
  // Rendering a new viewport does not change the saved planting model.
  if(!model)refresh()
@@ -44,10 +66,10 @@ function render(now){
 function loop(t){
  if(!gl)return
  requestAnimationFrame(loop)
- if(document.hidden||paused&&!dirty&&!film&&!replaying)return
+ if($('editor').hidden||document.hidden||paused&&!dirty&&!film&&!replaying){windowStart=0;return}
  // Coalesce continuous touch painting as well as ambient animation.
- if((!dirty||pending)&&t-lastFrame<(film||coarse.matches?30:0))return
- lastFrame=t;render(t)
+ if((!dirty||pending)&&t-lastFrame<(film||mesh&&coarse.matches?30:0))return
+ lastFrame=t;render(t);trackCost(t)
 }
 function timed(){
  replaying=clock+6
@@ -71,7 +93,7 @@ function memory(){
  redo=[];replaying=false
 }
 function settle(){
- if(location.hash||state.marks.length||state.empty||state.hour!==0||state.seed!==421)history.replaceState(null,'','#'+encode(state))
+ if(location.hash||state.marks.length||state.empty||state.hour!==0||state.seed!==742)history.replaceState(null,'','#'+encode(state))
 }
 function back(stack,target){
  if(!stack.length||film)return
@@ -97,7 +119,7 @@ function motion(){
  if(paused&&gl){replaying=false;for(const m of state.marks)delete m.born;refresh()}
  previous=null
 }
-$('motion').onclick=()=>{paused=!paused;motion();$('menu').close()}
+$('motion').onclick=()=>{manual=true;paused=!paused;motion();$('menu').close()}
 reduce.addEventListener('change',()=>{paused=reduce.matches;motion()})
 const labels=['Wild mix','Daisy','Hebe','Poppy','Harakeke','Lupin','Fern','Grasses','Pond','Erase','Bees','Pīwakawaka','Tūī','Fish','Chatham']
 const help=['Drag to plant a ribbon of wildflowers','Mountain daisy · creamy white petals','Hebe · lilac flowering spikes','Garden poppy · warm coral petals','Harakeke · scarlet flower stalks','Garden lupin · pink and violet spires','Fern · unfurl a koru','Grasses · add soft golden seed heads','Drag to shape water and invite fish','Brush away plants, ponds and wildlife','Tap to add a bee','Tap to invite a pīwakawaka','Tap to invite a tūī','Tap to add a fish and water','Chatham Island forget-me-not']
@@ -130,7 +152,7 @@ function brushes(){
  for(const i of [0,1,8,10,11,14,4,2,3,5,6,7,12,13,9]){
    const b=document.createElement('button'),icon=surface()
    b.value=i;icon.width=icon.height=96
-   swatch(context(icon),tools[i])
+   if(!gl.icon?.(context(icon),tools[i]))swatch(context(icon),tools[i])
    b.append(icon,labels[i]);b.title=help[i]
    if(i===11)b.style.flexBasis='79px'
    b.onclick=()=>{select(i);b.scrollIntoView({inline:'nearest',block:'nearest',behavior:reduce.matches?'instant':'smooth'})}
@@ -152,9 +174,18 @@ function mark(x,y,first){
  if(state.marks.length>=500){notice('Garden full · undo a stroke or start a new meadow');return}
  if(pending&&single)refresh()
  if(single&&model.fauna.filter(f=>f.kind===tools[brush]).length>=[18,4,4,12][brush-10]){notice('Try another species or erase one first');return}
+ // Use a common frame for new gardens. Never clamp a rotated or shared
+ // garden's out-of-frame brush into a line along its original edge.
+ const frame=state.aspect??(state.marks.length?1778:Math.min(4000,Math.max(2200,Math.round(1000*W/H))))
+ const where=gl.anchor(x/W,y/H,frame)
+ if(where.x<0||where.x>1||where.y<0||where.y>1){
+   if(first)pointer=null
+   notice('Outside the saved view · move closer to the centre')
+   return
+ }
  if(first)memory()
  // Old links with marks but no aspect use the 16:9 habitat camera.
- state.aspect??=state.marks.length?1778:Math.round(1000*W/H)
+ state.aspect=frame
  const dist=Math.hypot(x-lastX,y-lastY)
  const gap=Math.max(15,size*.01*Math.min(H,W*1.38)*(single?.88:brush===9?.29:.38))
  if(!first&&dist<gap)return
@@ -192,7 +223,7 @@ garden.onpointercancel=garden.onlostpointercapture=garden.onpointerup=e=>{
  pointer=null;settle();$('ring').hidden=true
 }
 document.addEventListener('keydown',e=>{
- if($('menu').open||$('send').open)return
+ if($('editor').hidden||$('menu').open||$('send').open)return
  if(e.key==='Escape'&&!$('exit').hidden){exit();return}
  if(!$('exit').hidden||!gl)return
  if(e.metaKey||e.ctrlKey){
@@ -224,9 +255,10 @@ $('mute').onclick=async()=>{
 function compose(canvas){
  const c=context(canvas)
  c.drawImage(view,0,0,canvas.width,canvas.height)
+ 
  return canvas
 }
-const link=()=>location.origin+location.pathname+'#'+encode(state)
+const link=()=>location.origin+location.pathname+(mesh?'?render=mesh':'')+'#'+encode(state)
 function download(blob,name){
  if(!blob){text('message','Could not make this file. Try saving the picture again.');return}
  const url=URL.createObjectURL(blob),a=document.createElement('a')
@@ -283,7 +315,7 @@ function finishFilm(){
 }
 document.addEventListener('visibilitychange',()=>{previous=null;if(document.hidden&&film){film.cancelled=true;exit()}})
 // These are captures of the initial meadow, never of a visitor's edits.
-const standard=()=>state.seed===421&&!state.empty&&!state.marks.length&&!state.aspect
+const standard=()=>state.seed===742&&!state.empty&&!state.marks.length&&!state.aspect
 const portrait=matchMedia('(max-aspect-ratio: 4/5)')
 const studyButtons=[...$('study').querySelectorAll('.hours button')]
 let slide=null,requested=0,hour=state.hour,reason=''
@@ -297,7 +329,7 @@ function showStudy(i){
  photo.onload=()=>{
    if(id!==requested||!document.body.classList.contains('loading'))return
    if(slide)slide.replaceWith(photo)
-   else document.body.prepend(photo)
+   else $('editor').prepend(photo)
    slide=photo
    hour=i
    if(!$('study').hidden)$('reason').textContent=reason
@@ -316,35 +348,105 @@ function failed(error){
  $('load').hidden=true
  $('study').hidden=false
  $('ring').hidden=true
- $('reason').textContent=reason=(error?.type==='webglcontextlost'?'3D paused. ':'3D could not start. ')+
-   (standard()?'Preview the light here. ':'Showing a sample garden. Your link is unchanged. ')+'Painting needs WebGL 2.'
+ $('reason').textContent=reason=(error?.type==='webglcontextlost'?'3D paused. ':'Garden assets could not load. ')+
+   (standard()?'Preview the light here. ':'Showing a sample garden. Your link is unchanged. ')+'Reload to resume painting.'
  studyButtons.forEach((button,i)=>button.onclick=()=>showStudy(i))
- $('retry').onclick=()=>location.reload()
+ $('retry').onclick=()=>{history.replaceState(null,'','#'+encode(state));location.reload()}
  showStudy(state.hour)
  document.body.classList.remove('hushed');$('exit').hidden=true
 }
 portrait.addEventListener('change',()=>{
  if(!$('study').hidden||(!$('load').hidden&&standard()))showStudy(hour)
 })
-async function start(){
- // Reuse the application's single context. If 3D is unavailable, skip
- // Three.js, the distant environment and the scene-only dependencies.
+// Both studies read the same saved projection. A deliberate switch preserves
+// the undo stack, can be reversed, and never requests a mesh on first use.
+const meshRequested=new URLSearchParams(location.search).get('render')==='mesh'
+let mesh=meshRequested
+async function create(view,full){
+ if(!full){
+   const {createAlpine}=await import('./alpine.mjs')
+   return createAlpine(view)
+ }
  if(!view.getContext('webgl2',{alpha:true,depth:true,stencil:false,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:true}))
-   return failed()
- if(standard())showStudy(state.hour)
+   throw Error('No WebGL 2')
  document.head.append($('assets').content.cloneNode(true))
- const {createGarden}=await import('./scene.mjs?v=6')
- gl=await createGarden(view)
- view.addEventListener('webglcontextlost',failed,{once:true})
+ const {createGarden}=await import('./scene.mjs?v=8')
+ const engine=await createGarden(view)
+ view.addEventListener('webglcontextlost',e=>{if(mesh)failed(e)},{once:true})
+ return engine
+}
+const modes=new Map()
+function label(){
+ text('geometry',mesh?'Return to alpine garden':'Open full 3D study')
+}
+$('geometry').onclick=async()=>{
+ const btn=$('geometry')
+ btn.disabled=true;text('geometry','assembling…')
+ try{
+   if(!modes.has(!mesh)){
+     const frame=surface()
+     modes.set(!mesh,{engine:await create(frame,!mesh),canvas:frame})
+   }
+   const next=modes.get(!mesh)
+   view.replaceWith(next.canvas)
+   view=next.canvas;view.id='view';gl=next.engine;mesh=!mesh
+   pointer=null;replaying=false;manual=false;windowStart=0;slowWindows=0
+   model=null;resize();label()
+   $('menu').close();notice(mesh?'Full geometry · best with a dedicated GPU':'Alpine garden')
+ }catch{
+   $('menu').close();notice('That view is unavailable. Your current garden is safe.')
+ }finally{btn.disabled=false;label()}
+}
+async function start(){
+ if(standard()&&!mesh)showStudy(state.hour)
+ try{gl=await create(view,mesh)}
+ catch(e){
+   if(!mesh)throw e
+   const other=surface();view.replaceWith(other);view=other;view.id='view'
+   gl=await create(view,false);mesh=false
+ }
+ modes.set(mesh,{engine:gl,canvas:view})
+ label()
  brushes()
  text('motion',paused?'Resume motion':'Pause motion')
- if(opening&&!paused){replaying=clock+6;notice('A garden for you · add a flower of your own')}
+ if(opening&&!paused&&!changed){replaying=clock+6;notice('A garden for you · add a flower of your own')}
  resize()
  render(performance.now())
  $('load').hidden=true
  document.body.classList.remove('loading')
  requested++;slide?.remove();slide=null
- window.addEventListener('resize',()=>{if(gl)resize()})
+ window.addEventListener('resize',()=>{if(gl&&!$('editor').hidden)resize()})
  requestAnimationFrame(loop)
 }
-start().catch(e=>{console.error(e);failed(e)})
+let started,changed=false
+export async function openPaint(kind){
+ started??=start().catch(e=>{console.error(e);failed(e)})
+ await started
+ if($('editor').hidden)return
+ if(!gl){showStudy(state.hour);return}
+ if(changed){refresh();changed=false}
+ previous=null;windowStart=0
+ if(W!==garden.clientWidth||H!==garden.clientHeight)resize()
+ if(kind&&tools.includes(kind)){
+   select(tools.indexOf(kind))
+   $('brushes').querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'center'})
+ }
+}
+export const project={
+ get state(){return state},
+ get canUndo(){return !!undo.length},
+ get canRedo(){return !!redo.length},
+ put(m,aspect,first){
+   if(state.marks.length>=500)return false
+   if(first)memory()
+   state.aspect??=aspect
+   state.marks.push(m);changed=true;settle()
+   return true
+ },
+ step(forward){
+   const [from,to]=forward?[redo,undo]:[undo,redo]
+   if(!from.length)return
+   replaying=false;to.push(encode(state));state=decode(from.pop())
+   changed=true;settle()
+ }
+}
