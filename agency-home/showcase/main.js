@@ -36,7 +36,7 @@ if (!reduced && !CAPTURE && !returning && !navigator.connection?.saveData && !QS
   }); }
   catch (e) { console.warn('showcase: opening lights', e); }
 }
-const hasGL = !!intro || (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
+const hasGL = !!intro || !navigator.connection?.saveData && (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
 walk?.capabilities(hasGL);
 // Software WebGL can animate the opening in a few milliseconds, but linking
 // the entire world can block user input for seconds. A motion preference
@@ -93,6 +93,10 @@ function sceneOnly(on) {
   unframe.setAttribute('aria-pressed',String(on));
   unframe.title=on?'Show captions':'Hide captions';
   unframe.querySelector('span').textContent=on?'Show captions':'Scene only';
+  if (!on && gardenView !== 'overview') {
+    gardenView = 'overview';
+    if (previewing && !gardenViews.hidden) presentStill(gardenIndex);
+  }
 }
 unframe.addEventListener('click',()=>sceneOnly(unframe.getAttribute('aria-pressed')!=='true'));
 addEventListener('keydown',event=>{
@@ -254,6 +258,19 @@ let visibleStill = host.querySelector('img'), desired = '', previewing = true;
 const openingImage = host.querySelector('picture img');
 const nearby = new Map();
 let direction = 1, lastDepth = 0, openingBar, motionTimer;
+// On the lightweight route, reveal the walk's other viewpoints only when
+// visitors clear the captions. Reuse the same bounded image cache and
+// decode guard as scrolling. Never warm a secondary camera in advance.
+const gardenViews = $('garden-views');
+const gardenIndex = STILLS.findIndex(([,id]) => id === 'garden');
+let gardenView = 'overview';
+for (const button of gardenViews.children) {
+  button.addEventListener('click', () => {
+    if (!previewing || gardenViews.hidden) return;
+    gardenView = button.dataset.stop;
+    presentStill(gardenIndex);
+  });
+}
 // These are renders of the studios linked by the captions. Keep native
 // portrait cameras, avoid stretching a desktop panorama across a phone.
 const studies = {
@@ -261,6 +278,7 @@ const studies = {
   'inlet-tall':'swell-tall.jpg', 'inlet-wide':'swell-wide.jpg',
   // The same 3D walk at its opening camera, rendered separately for both aspects.
   'garden-tall':'bloom-tall.webp?v=walk13', 'garden-wide':'bloom-wide.webp?v=walk13',
+  'garden-falls':'bloom-falls.webp', 'garden-water':'bloom-water.webp', 'garden-meadow':'bloom-meadow.webp',
   'build-tall':'waiheke.jpg', 'build-wide':'waiheke.jpg',
   'built-tall':'waiheke.jpg', 'built-wide':'waiheke.jpg',
   'tank-tall':'gulf.webp', 'tank-wide':'gulf.webp',
@@ -268,6 +286,7 @@ const studies = {
 };
 function stillName(n) {
   const id = STILLS[n][1];
+  if (id === 'garden' && gardenView !== 'overview') return 'garden-' + gardenView;
   if(id==='build')return portrait()?'built-tall':'built-wide';
   return id === 'cave' ? id : id + (portrait() ? '-tall' : '-wide');
 }
@@ -315,6 +334,9 @@ function presentStill(n) {
   decodeFrame(n, 'high').then(image => {
     if (!previewing || key !== desired) return;
     if (!image) { nearby.delete(key); desired = ''; return; }
+    if (n === gardenIndex) {
+      for (const b of gardenViews.children) b.setAttribute('aria-pressed', String(b.dataset.stop === gardenView));
+    }
     if (image === visibleStill) return;
     finishSwap?.();
     const old = visibleStill;
@@ -350,6 +372,8 @@ function preview() {
   updateDOM(p);
   let n = 0;
   while (n+1 < STILLS.length && p >= STILLS[n+1][0]) n++;
+  if (n !== gardenIndex) gardenView = 'overview';
+  if (gardenViews.hidden !== (n !== gardenIndex)) gardenViews.hidden = n !== gardenIndex;
   presentStill(n);
   if (p > .009 && !navigator.connection?.saveData) {
     const next = n + direction;
@@ -408,7 +432,8 @@ function stillsMode(loadWorld) {
       const u = new URL(location.href); u.searchParams.set('motion', '');
       location.replace(u.toString().replace('motion=', 'motion'));
     });
-  } else if (!hasGL) why.innerHTML = '<span>Still views · WebGL unavailable</span>';
+  } else if (navigator.connection?.saveData) why.innerHTML = '<span>Still views · Data saver</span>';
+  else if (!hasGL) why.innerHTML = '<span>Still views · WebGL unavailable</span>';
   else if (window.__showcaseErr) why.innerHTML = '<span>Still views · 3D unavailable</span>';
   if (why.innerHTML) document.body.appendChild(why);
 }

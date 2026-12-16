@@ -9,9 +9,9 @@ import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
 import assert from 'node:assert/strict'
 const root=resolve(process.argv[2])
-// Confirm the delivered agency assets are the actual opening views from
+// Confirm the delivered agency assets are the actual viewpoints from
 // the released 3D walk, even if an unrelated poster has identical dimensions.
-for (const [shape,source] of [['wide','walk-open'],['tall','walk-phone']]) {
+for (const [shape,source] of [['wide','walk-open'],['tall','walk-phone'],['falls','walk-falls'],['water','walk-water'],['meadow','walk-meadow']]) {
  const copy=await readFile(resolve(root,'showcase/stills/bloom-'+shape+'.webp'))
  const walk=await readFile(new URL('../../bloom/'+source+'.webp',import.meta.url))
  assert.ok(copy.equals(walk),'Garden Bloom '+shape+' capture differs from the 3D walk')
@@ -97,7 +97,24 @@ const journey=async()=>{
       test(eye.offsetHeight>=44,'scene view button missing')
       eye.click()
       test(!q('#panels').offsetHeight && eye.getAttribute('aria-pressed')==='true','scene mode')
+      const stops=q('#garden-views')
+      test(stops.children.length===4,'missing garden stops')
+      for(const button of stops.children){
+        const r=button.getBoundingClientRect()
+        test(r.height>=44 && r.width>=44 && r.x>=0 && r.right<=width && d.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===button,'garden viewpoint target')
+      }
+      if(width===390||width===1440){
+        for(const stop of ['falls','water','meadow']){
+          const button=stops.querySelector('[data-stop="'+stop+'"]')
+          button.click()
+          const atStop=()=>q('#stills img.on')?.currentSrc.endsWith('/bloom-'+stop+'.webp')
+          for(let i=0;i<120&&!atStop();i++)await wait(20)
+          test(atStop() && button.getAttribute('aria-pressed')==='true','missing viewpoint '+stop)
+        }
+      }
       win.dispatchEvent(new win.KeyboardEvent('keydown',{key:'Escape'}))
+      for(let i=0;i<120&&!loaded();i++)await wait(20)
+      test(!stops.offsetHeight && loaded(),'garden overview not restored')
       test(q('#panels').offsetHeight && top===win.scrollY && eye.getAttribute('aria-pressed')==='false','restore scene')
     }
     const link=q('[data-beat="'+key+'"] a[data-destination="'+destination+'"]')
@@ -140,6 +157,16 @@ const journey=async()=>{
    }
    lab.querySelector('.choose button').click()
    test(lab.querySelector('#preview-bloom:not([hidden])'),'reset collection')
+   const preview=lab.querySelector('#preview-bloom').getBoundingClientRect()
+   const open=lab.querySelector('.garden-open')
+   const target=open.getBoundingClientRect()
+   test(target.height>=44 && target.top>=preview.top && target.bottom<=preview.bottom,'garden walk outside preview')
+   open.click()
+   const dialog=lab.querySelector('.garden-live')
+   test(dialog.open && !dialog.querySelector('canvas') && dialog.querySelector('.garden-stops').offsetHeight>=44,'no-GL garden controls')
+   dialog.querySelector('[data-stop=water]').click()
+   test(dialog.querySelector('img')?.getAttribute('src')==='/bloom/walk-water.webp','waterline source')
+   dialog.close()
    test(lab.querySelector('[data-preview=bloom]')?.getAttribute('href')==='/bloom/','garden link')
    test(lab.querySelector('[data-preview=bloom] img')?.getAttribute('src')==='/bloom/walk-open.webp','garden walk capture')
    test(lab.querySelector('[data-preview=bloom] small')?.offsetHeight>0,'cover label hidden')
