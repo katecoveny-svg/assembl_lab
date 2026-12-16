@@ -18,7 +18,7 @@ import {summerTerrace,summerFits,louvreAngle,lidAngle} from './summer.mjs?v=terr
 import {kawakawa} from '../../../shared/garden/understory.mjs?v=canopy4'
 import {treeFerns} from '../../../shared/garden/fern.mjs?v=canopy4'
 import {interior} from './interior.mjs?v=craft3'
-import {drawTent} from './tent.mjs?v=canopy4'
+import {drawTent} from './tent.mjs?v=grove6'
 import {summerWoodland,underTrees} from './summer-wood.mjs?v=foliage7'
 import {woodland} from '../../../shared/garden/woodland.mjs?v=wood1'
 import * as T from 'three'
@@ -93,51 +93,6 @@ function partitionGrove(root,start){
   }
 }
 
-// The low west profile looks through a bank of trees. An eye-distance
-// fade alone cannot clear a branch halfway between the lens and the roof.
-// In house-relative space measure each sightline's closest approach to the
-// shell. Only near-side vegetation dissolves. Far trees, side framing and
-// the unmodified shadow map remain. Works for zoom, pan and saved cutaways.
-function clearTentSightline(nodes,s){
-  const centre={value:new T.Vector3(0,s.height*.43,(s.deck-s.length)*.5)}
-  const scale={value:new T.Vector3(1/(s.width*.72),1/(s.height*.79),1/((s.length+s.deck)*.77))}
-  const touched=new Set()
-  for(const mesh of nodes){
-    const m=mesh.material
-    if(!m||touched.has(m))continue
-    touched.add(m)
-    const compile=m.onBeforeCompile,key=m.customProgramCacheKey()
-    m.alphaToCoverage=true
-    m.customProgramCacheKey=()=>key+'-tent-sightline-3'
-    m.onBeforeCompile=function(shader,renderer){
-      compile.call(this,shader,renderer)
-      shader.uniforms.tentCentre=centre
-      shader.uniforms.tentScale=scale
-      const shared='varying vec3 plantView; uniform vec3 tentCentre, tentScale;\n'
-      shader.vertexShader=shared+shader.vertexShader.replace('#include <project_vertex>',`
-        #include <project_vertex>
-        plantView=mvPosition.xyz;`)
-      shader.fragmentShader=shared+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
-        #include <clipping_planes_fragment>
-        float eyeGap=length(plantView);
-        if(eyeGap<1.55)discard;
-        vec3 sight=(plantView*mat3(viewMatrix))*tentScale;
-        vec3 eye=(cameraPosition-tentCentre)*tentScale;
-        vec3 axis=normalize(sight);
-        vec3 samplePoint=eye+sight;
-        float behind=-dot(samplePoint,axis);
-        float sightEdge=length(samplePoint+axis*behind);
-        float outside=smoothstep(.46,.89,length(eye));
-        float occlusion=outside*smoothstep(-.025,.115,behind)*(1.-smoothstep(.96,1.29,sightEdge));
-        float keep=smoothstep(1.55,3.1,eyeGap)*(1.-occlusion);
-        if(keep<.22)discard;`)
-        .replace('#include <alphatest_fragment>',`
-        #include <alphatest_fragment>
-        diffuseColor.a*=keep;`)
-    }
-  }
-}
-
 export const views=['Exterior','Living','Kitchen','Inside','Outlook','Grove','Profile','Plan']
 export function createHouse({previewPlanting}={}){
   const weatherState=showerState()
@@ -167,7 +122,7 @@ export function createHouse({previewPlanting}={}){
     const nodes=root.children.slice(start)
     for(const node of nodes)node.userData.retain=true
     grove={key,nodes,classify,sway:breeze(nodes,tent(s))}
-    if(tent(s)&&!previewPlanting)clearTentSightline(nodes,s)
+
   }
   return function draw(s,kit){
     const result=build(s,kit)

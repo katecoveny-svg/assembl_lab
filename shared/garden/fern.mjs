@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {random} from './random.mjs'
-import {strips,foliageMaterial,instances} from './woodland.mjs?v=wood1'
+import {strips,foliageMaterial,instances} from './woodland.mjs?v=grove6'
 
 // Mamaku study. Crown sites are [x, ground, z, trunk height, frond radius].
 // Every pinna grows from its local tangent, including the drooping outer
@@ -42,7 +42,7 @@ function crown(add,crowns,form,seed,leafMat,stemMat){
     const axis=new T.Vector3(-sin(a),0,cos(a))
     const rachis=new T.Color(age<.27?0x514435:0x829043)
     for(const dir of [axis,new T.Vector3(0,1,0)]){
-      ribs.ribbon((t,w)=>curve(t).addScaledVector(dir,w*(1-.92*t)).toArray(),36,.009,rachis,0)
+      ribs.ribbon((t,w)=>curve(t).addScaledVector(dir,w*(1-.92*t)).toArray(),22,.009,rachis,0)
     }
     const count=(form===2?18:32)+Math.floor(rand()*6)
     for(let j=0;j<count;j++)for(const sign of [-1,1]){
@@ -61,7 +61,7 @@ function crown(add,crowns,form,seed,leafMat,stemMat){
         p.addScaledVector(along,extent*v*(pitch+.18*v)+w)
         p.y+=extent*v*(offset-roll*v)+w*(.18+.43*v)
         return p.toArray()
-      },form===2?4:6,extent*(form===2?.29:.205),c,j%2)
+      },form===2?2:3,extent*(form===2?.29:.205),c,j%2)
     }
   }
   if(form!==2){

@@ -116,11 +116,15 @@ const leaf=/* glsl */`
     float groveTone=mottled(p);
     float halfLight=mottled(p*4.39+groveTone);
     float edge=smoothstep(.46,.72,halfLight+.21*(1.-sprig.a));
-    float side=.45+.55*sin(.56*w.x+.32*w.z);
+    // A wind-pruned crown has a lit shoulder and a shaded foot.
+    float shoulder=fract(st.y*2.);
+    float side=clamp(.34+.39*shoulder+.32*sin(.56*w.x+.32*w.z+2.1*groveTone),0.,1.);
     vec3 mineral=mix(vec3(.63,.85,.93),vec3(1.27,1.02,.71),smoothstep(.29,.77,groveTone));
     vec3 key=day*(.09+.21*side+.23*edge);
     vec3 l=(base*base*.84+base*.067)*(ambient*.89+key)*tint*mineral;
-    l*=.92+.43*halfLight;
+    l*=.75+.45*halfLight+.29*shoulder;
+    float back=pow(max(0.,dot(normalize(w-cameraPosition),sun)),4.);
+    l+=day*vec3(.051,.065,.019)*back*edge*shoulder;
     l+=vec3(.014,.019,.006)*smoothstep(.38,.76,halfLight)*day;
     l+=day*vec3(.019,.021,.007)*edge*(1.-sprig.a);
     float red=smoothstep(.071,.35,base.r-base.g);
@@ -163,10 +167,10 @@ export class Stand extends Surface {
     const start=this.points.length/3
     for(let j=0;j<3;j++){
       const t=j*.5,dx=breadth*(t-.5)
-      const dz=breadth*(j===1?0:.11)
+      const dz=breadth*(j===1?0:.11+.09*tint)
       for(let h=0;h<=1;h++){
         const value=brightness*(h===0?.61:1.12)*(.85+.25*rng())
-        this.vertex(x+(dx+h*height*bend)*ax-dz*az,y+height*h,z+(dx+h*height*bend)*az+dz*ax,
+        this.vertex(x+(dx+h*height*bend)*ax-dz*az,y+height*h*(1+(t-.5)*bend*1.85),z+(dx+h*height*bend)*az+dz*ax,
           value*(.69+russet),value*(.82+.15*tint),value*(1.05-.43*tint),u+(.012+.976*(flip?1-t:t))/cols,v+(.008+.984*h)/rows)
       }
       if(j){const n=start+2*j;this.panel(n-2,n-1,n+1,n)}

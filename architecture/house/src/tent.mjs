@@ -17,8 +17,8 @@ import * as T from 'three'
 import {glazing,reflectionProgram} from '../../../shared/garden/surface.mjs'
 import {frontPane,coatedRoof} from '../../../shared/design/nz-finishes.mjs'
 import {plant} from '../../../shared/garden/plants.mjs'
-import {woodland} from '../../../shared/garden/woodland.mjs?v=wood1'
-import {treeFerns} from '../../../shared/garden/fern.mjs?v=canopy4'
+import {woodland} from '../../../shared/garden/woodland.mjs?v=grove6'
+import {treeFerns} from '../../../shared/garden/fern.mjs?v=grove6'
 
 // A repeating 2.8 m soil sample, packed once for every material edit.
 // Red carries relief, green roughness, blue the leaf / moss mix and
@@ -587,7 +587,23 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     understory.push([side*(half-.413),-.78,deck+1.68,1.41,1.96])
   }
   belt.push([half+2.12,-.78,deck+1.41,3.41,5.36])
-  for(let i=-3;i<=3;i++)belt.push([2.92*i,-.79,deck+20.4,2.9,2.79+Math.sin(i*4)])
+  // Leave a real approach through the grove. Keep the eye line clear
+  // even during the long pullback from Threshold. The west side frames
+  // Profile. No screen-space clipping of crowns, limbs or shadows.
+  for(const site of belt){
+    const [x,,z,w,h]=site
+    if(h<2.15)continue
+    if(z>deck+6 || (z>deck && x<0)){
+      const side=x<0?-1:1
+      site[0]=side*Math.max(Math.abs(x),half+3.3+w+.29*(z-deck))
+      site[2]+=.94*Math.sin(x*4.93)
+    }
+    if(x<0 && z<0 && z>-d-1 && z<-d*.48)site[2]-=3.65
+  }
+  for(const sign of [-1,1])for(let i=0;i<5;i++){
+    const a=i*2.4+sign
+    belt.push([sign*(half+10.3+2.4*Math.cos(a)),-.79,deck+18+3.8*Math.sin(a),2.2+.46*Math.sin(a),3.5+1.7*Math.cos(3*a)])
+  }
   slab(0,-.83,0,84,84,forestFloor(s,belt.concat(understory).filter(clear),fireX,fireZ))
   planting(root,s,()=>{
     cabbageTrees(root,[
@@ -618,7 +634,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     for(let i=0;i<13;i++){
       const x=i*1.44-8.56
       // Low scrub under the canopy as seen from the mezzanine.
-      belt.push([x,-.78,deck+17.5+Math.sin(i*6),1.46,1.48+.45*Math.cos(i*3.83)])
+      belt.push([x,-.78,deck+17.5+Math.sin(i*6),1.46,Math.abs(x)<5?.34:.96+.35*Math.cos(i*3.83)])
     }
     woodland(add,belt.filter(clear).map(setback.tree),208,{framework:barkFramework})
     for(const side of [-1,1]){
