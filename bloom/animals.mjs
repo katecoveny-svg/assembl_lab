@@ -1,6 +1,6 @@
 // Bloom fauna. Local +X faces forward, +Y is up. Each animal spans 100
 // modelling units from its tail to the tip of its nose. No texture requests.
-import * as T from 'three'
+import * as T from '../lab/v3/r187/three.mjs'
 const {sin, cos, atan2, PI, hypot, abs, max} = Math, tau = PI*2
 const vec = (x,y,z)=>new T.Vector3(x,y,z)
 const point = a=>vec(...a)

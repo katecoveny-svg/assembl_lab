@@ -276,15 +276,20 @@ function finishFilm(){
  text('exit','Back to painting');document.body.classList.remove('hushed');$('exit').hidden=true
 }
 document.addEventListener('visibilitychange',()=>{previous=null;if(document.hidden&&film){film.cancelled=true;exit()}})
-function failed(){
+function failed(error){
  if(film){film.cancelled=true;finishFilm()}
  gl=null;pointer=null;document.body.classList.add('loading')
- text('load','3D garden unavailable. Reload with WebGL enabled to retry.')
+ text('load',error?.type==='webglcontextlost'?'The browser paused 3D rendering. ':'The garden could not finish loading. ')
+ const retry=document.createElement('button')
+ retry.type='button';retry.textContent='Reload garden'
+ retry.style.cssText='display:block;margin:16px auto;padding:12px 20px;background:#fffdf5;color:#16342a;border-radius:24px'
+ retry.onclick=()=>location.reload()
+ $('load').append(retry)
  $('load').hidden=false
  document.body.classList.remove('hushed');$('exit').hidden=true
 }
 async function start(){
- const {createGarden}=await import('./scene.mjs?v=3')
+ const {createGarden}=await import('./scene.mjs?v=4')
  gl=await createGarden(view)
  view.addEventListener('webglcontextlost',failed,{once:true})
  brushes()
@@ -297,4 +302,4 @@ async function start(){
  window.addEventListener('resize',()=>{if(gl)resize()})
  requestAnimationFrame(loop)
 }
-start().catch(e=>{console.error(e);failed()})
+start().catch(e=>{console.error(e);failed(e)})
