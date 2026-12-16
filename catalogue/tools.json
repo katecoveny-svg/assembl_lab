@@ -134,10 +134,23 @@
   {
    "slug": "bloom",
    "title": "Garden Bloom",
-   "promise": "Paint a wildflower meadow, shape a pond and send your garden to a friend.",
+   "promise": "Walk beside the falls, shape a pond and paint a wildflower garden to share.",
    "group": "landscape",
    "url": "/bloom/",
-   "also": [],
+   "also": [
+    {
+     "label": "Plan a garden",
+     "url": "/bloom/?view=plan"
+    },
+    {
+     "label": "Paint flowers",
+     "url": "/bloom/?view=paint"
+    },
+    {
+     "label": "Birds and bees",
+     "url": "/bloom/?view=birds"
+    }
+   ],
    "place": "bl",
    "ink": "light",
    "keywords": [
