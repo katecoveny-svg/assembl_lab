@@ -15,10 +15,10 @@ import {drawBoards} from './decking.mjs'
 import {coastal} from './model.mjs'
 import {coastalFront} from './coastal.mjs?v=linen1'
 import {summerTerrace,summerFits,louvreAngle,lidAngle} from './summer.mjs?v=terrace12'
-import {kawakawa} from '../../../shared/garden/understory.mjs?v=canopy3'
-import {treeFerns} from '../../../shared/garden/fern.mjs?v=canopy3'
+import {kawakawa} from '../../../shared/garden/understory.mjs?v=canopy4'
+import {treeFerns} from '../../../shared/garden/fern.mjs?v=canopy4'
 import {interior} from './interior.mjs?v=craft3'
-import {drawTent} from './tent.mjs?v=canopy3'
+import {drawTent} from './tent.mjs?v=canopy4'
 import {summerWoodland,underTrees} from './summer-wood.mjs?v=foliage7'
 import {woodland} from '../../../shared/garden/woodland.mjs?v=wood1'
 import * as T from 'three'
@@ -225,14 +225,14 @@ export function createHouse({previewPlanting}={}){
     }
     sun.shadow.radius=afternoon?2.4:1.65
     if(a){
-      scene.fog.density=twilight?.019:.016
+      scene.fog.density=twilight?.012:.009
       if(afternoon){
         sun.position.set(-7.6,5.3,7.4)
         sun.color.set(0xffe2c2)
         sun.intensity=3.35
         ambient.intensity=.74
         scene.fog.color.set(0xcfd6d4)
-        scene.fog.density=.0105
+        scene.fog.density=.0065
       }
       if(twilight){
         scene.fog.color.set(0x46566b)

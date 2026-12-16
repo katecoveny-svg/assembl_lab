@@ -284,7 +284,7 @@ function failed(){
  document.body.classList.remove('hushed');$('exit').hidden=true
 }
 async function start(){
- const {createGarden}=await import('./scene.mjs')
+ const {createGarden}=await import('./scene.mjs?v=2')
  gl=await createGarden(view)
  view.addEventListener('webglcontextlost',failed,{once:true})
  brushes()

@@ -100,11 +100,11 @@ function habitat(state,replay){
    stamp(-.13,.11,1.82,1.54)
    stamp(1.12,-.52,.97,.96)
    const drifts=[
-     [-1.51,1.72,.52,'daisy',15],[-1,2.22,.61,'poppy',6],[1.32,1.64,.46,'chatham',12],
+     [-1.42,1.68,.51,'daisy',15],[-1,2.22,.61,'poppy',6],[1.05,1.74,.46,'chatham',12],
      [1.73,1.17,.76,'lupin',8],[2.6,-.6,.92,'flax',4],[-2.34,.29,.73,'hebe',8],
      [-2.72,-.5,.93,'lupin',7],[-1.6,-1.47,.6,'poppy',7],[-1.68,-1.84,.66,'daisy',9],
      [.92,-1.85,.46,'daisy',9],[1.88,-1.57,.53,'hebe',6],[2.62,.47,.67,'daisy',11],
-     [-.64,2.59,.38,'daisy',6],[.64,2.46,.52,'poppy',5],[2.31,-1.83,.8,'lupin',6],
+     [-.54,2.42,.36,'daisy',6],[.79,2.34,.55,'poppy',5],[2.31,-1.83,.8,'lupin',6],
      [-2.7,1.4,.91,'flax',3],[-.52,-1.86,.4,'chatham',6],[.27,1.92,.28,'daisy',6]
    ]
    const choices=['daisy','chatham','hebe','poppy','lupin']
@@ -135,7 +135,16 @@ function habitat(state,replay){
    const {x,z}=foot(m.x,m.y,a,edit?.025:.13+.27*s)
    const radius=clamp(.008*m.size*(stand-z)*half(a)*min(1,a*1.55),.23,.96)
    if(edit){
-     if(k==='erase'){remove(fauna,x,z,radius*1.35);remove(flora,x,z,radius*1.35)}
+     if(k==='erase'){
+       // A click on a flower head, fish or flying insect must also erase it.
+       for(const items of [flora,fauna])for(let j=items.length-1;j>=0;j--){
+         const p=items[j],dz=stand-p.z
+         const dy=eye-(p.y??(.12+.55*p.h)),w=2*half(a)*(dz*cos(angle)+dy*sin(angle))
+         const u=.5+p.x/(w*a),v=.5+(dy*cos(angle)-dz*sin(angle))/w
+         if(hypot((u-m.x)*a,v-m.y)<.006*m.size*min(1,a*1.55))items.splice(j,1)
+       }
+       remove(fauna,x,z,radius*1.22);remove(flora,x,z,radius*1.22)
+     }
      else remove(flora,x,z,radius*.98)
      const size=k==='fish'?max(.64,radius*1.15):radius*1.23
      stamp(x,z,size,size*.97,k==='erase')
@@ -177,14 +186,15 @@ function banks(model,compact,seed){
      const z=rand()*7.45-4.24
      const x=(rand()-.5)*min(13,(stand-z)*1.82)
      const y=height(x,z)
+     if(kind==='fern'&&abs(x)<1.05&&z>1)continue
      if(y<.029||kind==='shrub'&&abs(x)<2.65||kind==='sedge'&&abs(x)<1.1)continue
      meadow.push({kind,x,y:y-.029,z,h:h+spread*rand(),seed:i+37})
    }
  }
- sample('grass',compact?1600:2900,.076,.184)
- sample('sedge',330,.21,.39)
- sample('fern',76,.34,.53)
- sample('shrub',74,.58,1.21)
+ sample('grass',compact?1420:2210,.076,.184)
+ sample('sedge',248,.17,.34)
+ sample('fern',51,.26,.29)
+ sample('shrub',59,.49,1.07)
  const occupied=new Set()
  for(const p of pools){
    if(p.dry||stones.length>240)continue
@@ -197,7 +207,7 @@ function banks(model,compact,seed){
      occupied.add(id)
      const h=.065+.43*rand()**2
      stones.push({kind:'stone',x,y:y-h*.055,z,h,seed:302+stones.length})
-     if(y>.022)meadow.push({kind:'sedge',x,y:y-.03,z,h:.14+.27*rand(),seed:432+stones.length})
+     if(y>.022&&abs(x)>.61)meadow.push({kind:'sedge',x,y:y-.03,z,h:.14+.27*rand(),seed:432+stones.length})
    }
    if(p.rx<.82)continue
    for(let i=0;i<10;i++){
@@ -220,13 +230,13 @@ export async function createGarden(canvas){
  Object.assign(sun.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:.2,far:23})
  sun.shadow.normalBias=.007;sun.shadow.bias=-.00019;sun.shadow.radius=1.45
  const photo=await new T.TextureLoader().loadAsync(new URL('./alpine.jpg',import.meta.url).href)
- photo.colorSpace=T.SRGBColorSpace
+ photo.colorSpace=T.SRGBColorSpace;photo.minFilter=T.LinearFilter;photo.generateMipmaps=false
  const range=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:photo,toneMapped:false,fog:false}))
  range.rotation.x=-angle;scene.add(range)
  const lawn=ground(scene,compact)
  const forest=new T.Group(),bank=new T.Group(),flower=new T.Group(),creatures=new T.Group()
  scene.add(forest,bank,flower,creatures)
- beech(forest,[[-4.74,-1.58,5.8],[4.3,-.79,5.15],[-5.6,-3.38,4.63],[6.36,-3.71,5.85],
+ beech(forest,[[-4.74,-1.58,5.8],[4.3,-.79,5.15],
   [-3.77,-3.92,3.37],[4.49,-3.76,3.47]].map(([x,z,h],i)=>({x,z,h,y:.085,seed:92+17*i})),wind,compact)
  const pool=pond(scene,renderer,scene,camera,wind,sun,compact)
  let animate=()=>{},floraKey,bankKey,animalKey,hour,growing=0,started=null
@@ -245,19 +255,19 @@ export async function createGarden(canvas){
    if(hour!==state.hour){
      hour=state.hour
      const [key,fill,sky,soil,intensity,ambient,tint]=[
-       [0xffedcc,6.5,0xe4f1ff,0x928466,3.74,1.79,0xffffff],
+       [0xffeaca,5.4,0xeaf6ff,0xb3a580,4.28,2.16,0xffffff],
        [0xffbc76,2.8,0xffebe2,0x94644e,4.45,1.48,0xffc497],
        [0xabcfff,5,0x97c0ff,0x526182,.58,.54,0x5273ab]
      ][hour]
-     sun.position.set(-5,fill,-3.3);sun.color.set(key);sun.intensity=intensity
+     sun.position.set(-4.6,fill,-1.36);sun.color.set(key);sun.intensity=intensity
      range.material.color.set(tint);bounce.color.set(sky);bounce.groundColor.set(soil);bounce.intensity=ambient
-     scene.background=new T.Color(sky);refresh()
+     scene.background=new T.Color(sky);renderer.toneMappingExposure=hour===2?.82:1.06;refresh()
    }
    const model=habitat(state,replay)
    const k=JSON.stringify([state.seed,model.pools])
    if(k!==bankKey){
      bankKey=k;reset(bank);lawn(model.height);banks(model,compact,state.seed)
-     greenery(bank,model.meadow,wind,compact);shallows(bank,model.stones,wind);refresh()
+     greenery(bank,model.meadow,wind,true);shallows(bank,model.stones,wind);refresh()
    }
    const fkey=JSON.stringify(model.planted)
    if(fkey!==floraKey){
@@ -265,7 +275,7 @@ export async function createGarden(canvas){
      reset(flower)
      const green=p=>p.kind==='fern'||p.kind==='grass'
      greenery(flower,model.planted.filter(green),wind,compact)
-     botanics(flower,model.planted.filter(p=>!green(p)),wind,compact||model.planted.length>218)
+     botanics(flower,model.planted.filter(p=>!green(p)),wind,compact||model.planted.length>190)
      growing=wind.value+(replay!=null?6:.82)
      refresh()
    }

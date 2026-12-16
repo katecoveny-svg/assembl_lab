@@ -19,7 +19,11 @@ function ridges(a,s){
 }
 function shore(profile,t,row){
   const a=t*tau-Math.PI
-  const bearing=t*360-180
+  const heading=t*360-180
+  // The short point on the near island narrows into a shelf beneath
+  // the water. Keep the far shoulders and open channel in place.
+  const point=row===3?1-smooth(15,30,Math.abs(heading+11)):0
+  const bearing=heading+point*(heading+11)*.216
   let i=1
   while(i<profile.length-1&&profile[i][0]<bearing)i++
   const p=profile[i-1],q=profile[i],f=smooth(p[0],q[0],bearing)
@@ -28,7 +32,7 @@ function shore(profile,t,row){
   const detail=ridges(fold*2,3.8+row)+.23*ridges(a*7,2+row)+.055*Math.sin(233*a+row)
   const height=h+(.36+Math.max(0,h)*(row===0?.124:.158))*detail
   const r=mix(p[1],q[1],f)+3.2*ridges(a*2,1.3+row)+1.2*ridges(5*a,row)
-  return {a,h:height,r}
+  return {a,h:height*(1-.14*point),r:r+3*point}
 }
 // South-facing scarps, sheltered saddles and occasional bare spurs.
 // Use the same field for the actual rock relief and the planting boundary.
@@ -108,7 +112,13 @@ const terrain=/* glsl */`
     vec3 scrub=vec3(.227,.183,.068)*(.55+.82*brake+.44*detail);
     float shoulder=sin(.201*w.x+.072*w.z)+.39*cos(.45*w.z);
     float clearing=smoothstep(.49,.73,mass+.094*brake+.115*shoulder)*smoothstep(.31,.69,st.x);
-    vec3 woodland=mix(tree,scrub,clearing*.78);
+    float treeline=1.-smoothstep(132.,328.,length(w.xz));
+    float salt=1.-smoothstep(79.,103.,length(w.xz));
+    float straw=smoothstep(.37,.64,brake+.11*detail+.06*mass)*salt;
+    vec3 woodland=mix(tree,scrub,clearing*(.065+.31*treeline)+.19*straw);
+    vec2 grass=noiseAt(p*vec2(17.4,9.5)+.37*detail);
+    woodland*=1.+treeline*.88*(grass.y-.5);
+    woodland+=vec3(.021,.027,.012)*smoothstep(.36,.7,grass.x)*treeline;
     // Thin beds of fractured greywacke. The alternating dip and lateral
     // erosion follow world metres so ribs meet their neighbours at seams.
     vec2 face=vec2(w.x*.85+w.z*.42,w.y+w.x*.26-w.z*.11);
@@ -126,15 +136,21 @@ const terrain=/* glsl */`
     float breakLine=.41+st.y*(1.34+1.65*mass)+1.21*(brake-.5)+.58*(detail-.5);
     vec3 base=mix(stone,woodland,smoothstep(breakLine-.14,breakLine+.27,coast));
     float faceLight=max(0.,dot(n,sun));
+    // Distance and the waterline soften the far shore. Hold contrast on
+    // steep nearby bluffs, including the bases of the wave-cut strata.
+    float farShore=smoothstep(134.,321.,length(w.xz));
+    base*=1.-.54*farShore*(1.-smoothstep(.51,3.1,coast));
     float skyline=.5+.5*sin(w.x*.18+w.z*.07+2.*mass);
     float skylight=.65+.42*max(n.y,0.)+.17*cap;
     base*=.73+.43*skyline+.31*detail;
     float lee=1.-smoothstep(40.,250.,length(w.xz));
     vec3 c=air(base*(ambient*skylight+day*(.17+.81*faceLight)));
     c*=1.+(1.-lee)*.063*(skyline-.5)*smoothstep(.1,.7,st.x);
+    c=mix(c,shade,.065*farShore*(1.-smoothstep(.24,9.,coast)));
   `
 export function headlands(root,u,grove,rock){
   const rand=seeded(812943),ground=surface(u,terrain)
+  const salt=seeded(32417)
   const bytes=new Uint8Array(width*4*profiles.length)
   for(const [row,profile] of profiles.entries()){
     const g=new Surface(),trees=new Stand(),shelf=new Surface()
@@ -147,6 +163,8 @@ export function headlands(root,u,grove,rock){
       const cut=exposure(a,h,row)
       const edgeHeight=level+.41+cut*(1.61+1.24*rand())
       const clearing=smooth(.38,.93,Math.sin(14*a-.06)+.45*Math.cos(25*a+1.3))
+      const near=row===3&&Math.abs(a+.18)<.5
+      const drift=smooth(-.39,.93,Math.cos(32*a+1.73)+.42*Math.cos(69*a)+.24*Math.cos(99*a-.5))
       const points=layers.map(t=>slope(a,r,h,t,cut))
       for(let j=0;j<layers.length;j++){
         const f=.57+.21*rand()+.22*j/layers.length
@@ -175,13 +193,18 @@ export function headlands(root,u,grove,rock){
           const layer=q<.35?points.length-1:1+Math.floor(rand()*(points.length-1))
           const p=points[layer],b=prev[layer],t=rand()
           const x=mix(b[0],p[0],t),z=mix(b[2],p[2],t),y=mix(b[1],p[1],t)
-          if(y<edgeHeight||layer>2&&clearing>.63&&q<.65)continue
+          if(y<edgeHeight||(layer>2&&clearing>.63&&q<.65))continue
           const f=layer===1?.74:1
           const h0=Math.min(.8+.64*h,.81+3.28*rand()**1.54)*(row===1?1.35:1)*f*(1-.23*cut)
           if(layer===points.length-1&&rand()<.5*cut)continue
           const k=rand()>.69?6+Math.floor(rand()*2):Math.floor(6*rand())
           const lit=(.63+.87*rand())*(layer===1?.73:1)*(.81+.35*Math.cos(9*a))
-          trees.add(rand,x,y-.24*h0,z,h0*(.87+1.21*rand()),h0,a+rand()*.78-.39,lit,k)
+          const exposed=layer===points.length-1
+          const height=h0*(exposed?.72:1)
+          const vigour=near?.28+.54*drift:row===2?.84:1
+          const crown=height*vigour
+          const variety=near&&drift>.52&&salt()>.26?4:k===4?1:k
+          trees.add(rand,x,y-.17*crown,z,h0*vigour*(.9+1.1*rand()),crown,a+rand()*.78-.39,lit,variety)
         }
       }
       if(prev&&h>.58&&row){
@@ -193,10 +216,34 @@ export function headlands(root,u,grove,rock){
           const a0=prev[l],b=points[l],c=points[l+1],d=prev[l+1]
           const f=rand(),r=rand()
           const loc=i=>f>r?(1-f)*a0[i]+(f-r)*b[i]+r*c[i]:(1-r)*a0[i]+f*c[i]+(r-f)*d[i]
-          if(loc(1)<edgeHeight||l>1&&clearing>.65&&r<.72)continue
-          const size=(.56+1.51*rand()**1.62)*(row===1?2.13:row===2?1.38:1)
+          if(loc(1)<edgeHeight||(l>1&&clearing>.65&&r<.72))continue
+          const size=(.58+1.43*rand()**1.62)*(row===1?2.13:row===2?1.38:1)
           const brightness=(.74+.42*rand())*(.79+.21*Math.cos(a*42-.4))*(l>0?1:.67)
-          trees.thicket(rand,loc(0),loc(1),loc(2),size*(1.28+rand()*1.18),size,a+.69*(rand()-.5),brightness)
+          const shrub=size*(near?.37+.46*drift:row===2?.9:1)
+          trees.thicket(rand,loc(0),loc(1),loc(2),shrub*(1.17+rand()*1.05),shrub,a+.69*(rand()-.5),brightness)
+        }
+      }
+      // Scree piles up in the lee of rocks. Salt-pruned sprays follow
+      // creases in the cliff, leaving open runs of grass and bare stone.
+      if(near&&h>.14&&prev){
+        for(let j=0;j<11;j++){
+          const l=j%6
+          const lo=prev[l],hi=points[l],tip=points[l+1]
+          const t=salt(),f=salt()*t
+          const [x,y,z]=lo.map((v,k)=>v*(1-t)+hi[k]*(t-f)+tip[k]*f)
+          const altitude=y-level
+          if(altitude<.06)continue
+          if(altitude<1.14&&salt()>.18){
+            const scale=.046+.22*salt()**2
+            stone(shelf,salt,x,y-.16*scale,z,scale,scale*.77,scale*.65,a+salt(),4)
+          }
+          if(altitude<.52)continue
+          const pocket=drift+.17*Math.sin(4.1*x+6.17*y+z)-.26*cut
+          if(pocket+salt()*.47<.35)continue
+          const height=(.29+salt()*.67)*(.55+.71*drift)
+          const kind=salt()<.37&&pocket>.54?4:salt()<.42?6:2
+          trees.add(salt,x,y-.086*height,z,height*(.91+.84*salt()),height,
+            a+.95*(salt()-.5),.94+.51*salt(),kind)
         }
       }
       prev=points
@@ -207,7 +254,7 @@ export function headlands(root,u,grove,rock){
     for(let i=0;i<width;i++){
       const {a,r,h}=shore(profile,(i+.5)/width,row)
       const p=(row*width+i)*4
-      bytes[p]=Math.round(clamp((h+(row&&h>2?1.51-.62*exposure(a,h,row):0))/80)*255)
+      bytes[p]=Math.round(clamp((h+(row&&h>2?(row===3?.86:1.37)-.54*exposure(a,h,row):0))/80)*255)
       bytes[p+1]=Math.round(clamp(r/460)*255)
       bytes[p+2]=Math.round(clamp(.48+.34*ridges(a*3,1.1))*255)
       bytes[p+3]=Math.round(255*smooth(-.5,.7,h))

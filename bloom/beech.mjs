@@ -20,6 +20,7 @@ function map(w,h,sample){
   t.generateMipmaps=true
   t.magFilter=T.LinearFilter
   t.minFilter=T.LinearMipmapLinearFilter
+  t.needsUpdate=true
   return t
 }
 function leafMap(){
@@ -85,7 +86,7 @@ function tree(group,{x,y,z,h,seed},bark,foliage,shadow,compact){
   seed=Math.imul(seed|0,0x45d9f3b)
   const r=random(seed),leafRand=random(seed^845369),grain=random(seed^25077)
   const vertices=[],colours=[],indices=[],uv=[]
-  const count=compact?12:27,limbs=11,shoots=5
+  const count=compact?11:18,limbs=11,shoots=5
   const cap=limbs*4*shoots*3*count*3
   const pos=new Float32Array(3*cap),norm=new Int8Array(3*cap)
   const rgb=new Uint8Array(3*cap),st=new Uint8Array(2*cap)
@@ -94,7 +95,7 @@ function tree(group,{x,y,z,h,seed},bark,foliage,shadow,compact){
   const width=r(.014,.021)*h
   const barkColour=new T.Color(0xaa9e8b),wood=new T.Color(0x625139)
   const leafGreen=new T.Color(0x345024),spring=new T.Color(0x98b64a)
-  const hue=r(-.08,.08),broad=compact?1.43:1
+  const hue=r(-.08,.08),broad=compact?1.54:1.29
   const tip=(o,a,length,rise)=>V(o.x+length*cos(a),o.y+rise,o.z+length*sin(a))
   // Tubes share vertex rings. Transport the cross-section along a bend,
   // rather than flipping the bark UV seam as the tangent crosses vertical.

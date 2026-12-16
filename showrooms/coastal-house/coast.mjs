@@ -32,24 +32,28 @@ const sky=/* glsl */`
     float lowSun=1.-smoothstep(.09,.37,sun.y);
     float overcast=smoothstep(.47,.61,sun.y);
     float shine=exp(-3.2*dst);
+    float afternoon=(1.-overcast)*(1.-lowSun);
     vec3 horizon=mix(haze,glint,lowSun*.58*exp(-2.9*dst));
-    float grade=1.-exp(-h*(6.41+lowSun*1.41));
+    float grade=1.-exp(-h*(6.41+lowSun*1.41+afternoon*4.2));
     vec3 sky=mix(horizon,zenith,grade);
-    sky+=glint*(.247*shine+.82*exp(-dst*12.))*(1.-overcast);
+    sky+=vec3(.22,.19,.16)*exp(-h*15.)*afternoon;
+    sky+=glint*((.247-.13*afternoon)*shine+.72*exp(-dst*12.))*(1.-overcast);
     // Two cloud decks seen in perspective, slower high haze and broken
     // coastal cumulus. Sample neighbouring density along the solar direction
     // for luminous edges and the cool, thicker undersides.
-    vec2 p=d.xz/(h+.092);
+    vec2 p=d.xz/(h+.092+.023*afternoon);
     vec2 wind=moment*vec2(.0019,-.0011);
     vec2 cirrus=mat2(2.12,-2.49,.49,4.81)*p+wind*2.;
     float veil=weather(cirrus+53.7);
     float cover=smoothstep(.38,.79,veil)*smoothstep(.01,.22,h);
-    sky=mix(sky,mix(haze,glint,.32*shine),cover*(.22+overcast*.19));
+    sky=mix(sky,mix(haze,glint,.32*shine),cover*(.22+overcast*.19-.12*afternoon));
     vec2 parcel=vec2(.98,1.39)*p+wind*6.+vec2(31.8,17.2);
+    parcel+=afternoon*(vec2(.57,-.52)+vec2(.27*p.x,.17*p.y));
     parcel+=vec2(.54,.31)*(veil-.5);
     float bulk=weather(parcel);
     float behind=weather(parcel+sun.xz*.14);
-    float density=smoothstep(.464-.058*overcast,.647,bulk)*smoothstep(.036,.19,h);
+    float density=smoothstep(.464-.058*overcast+.109*afternoon,.647+.069*afternoon,bulk)
+                 *smoothstep(.036,.19+.034*afternoon,h);
     float roll=clamp(1.64-1.76*behind+2.83*(bulk-behind),0.,1.);
     vec3 base=mix(shade,haze,.175+.32*shine)*(.65+.35*h);
     vec3 lit=mix(haze,glint,.31+lowSun*.32)*(1.64-overcast*.41);
@@ -57,7 +61,10 @@ const sky=/* glsl */`
     float veilEdge=smoothstep(.51,.77,bulk);
     clouds*=.84+.24*veil+.27*(1.-veilEdge);
     clouds+=glint*.79*shine*(1.-smoothstep(.48,.64,behind));
+    float silver=smoothstep(.51,.67,bulk)*smoothstep(.09,.23,h)*(1.-smoothstep(.53,.66,behind));
+    clouds+=afternoon*silver*vec3(.76,.72,.65);
     vec3 c=mix(sky,clouds,density);
+    c+=afternoon*vec3(.032,.034,.038)*smoothstep(.41,.64,veil);
     float disc=1.-smoothstep(.004-.5*fwidth(dst),.005+.5*fwidth(dst),dst);
     c+=glint*(.82*exp(-dst*38.)+disc*18.)*(1.-.83*density)*(1.-overcast);
 `
@@ -101,10 +108,22 @@ const water=/* glsl */`
     // the higher frequencies along the receding surface before sampling.
     vec2 lee=vec2(p.x+.46*p.y,p.y-.19*p.x);
     float gust=mottled(lee*vec2(.071,.263)+vec2(moment*.031,-moment*.083));
-    float strength=.38+.2*a.y+.84*smoothstep(.31,.69,gust);
+    vec2 drift=vec2(.062,-.028)*moment;
+    float wake=mottled(lee*vec2(.08,.51)+drift+a*.61+vec2(.39,.21)*sin(p.yx*.21));
+    float lane=smoothstep(.39,.64,wake+.21*gust-.11);
+    float stripe=smoothstep(.29,.72,noiseAt(lee*vec2(.16,1.74)+drift+a*.42).y);
+    float gustMask=smoothstep(.064,.19,height);
+    lane=mix(.5,lane, .24+.76*gustMask);
+    stripe=mix(.5,stripe,gustMask);
+    float strength=.22+.14*a.y+.47*smoothstep(.31,.69,gust)+.79*lane+.18*stripe;
     float pixel=length(fwidth(p));
+    // At grazing angles the hardware mip selection hides the horizontal
+    // breakup of small wavelets. Filter the long axis separately.
+    float remote=1.-smoothstep(.035,.145,height);
+    vec2 fardrift=wave(p*vec2(.096,.011)+vec2(moment*.018,-moment*.012));
     vec2 capillary=l*.135+m*.116+s*.11*(1.-smoothstep(.03,.25,pixel));
-    vec2 slope=(swell+capillary*strength)*(.57+.43*smoothstep(.012,.115,height));
+    vec2 slope=(swell+capillary*strength)*(.72+.28*smoothstep(.012,.115,height));
+    slope+=vec2(.029,.051)*(a-.5)*remote+fardrift*vec2(.089,.056)*remote;
     slope*=.36+.64*smoothstep(-.28,1.05,chine);
     vec3 n=normalize(vec3(-slope.x,1.,-slope.y));
     vec3 dir=reflect(-v,n);
@@ -113,8 +132,10 @@ const water=/* glsl */`
     dome+=glint*.31*exp(-4.2*length(dir-sun));
     float gap;
     float bankGlow=mottled(dir.xz/(h+.21)*2.4+moment*.0031);
-    dome=mix(dome,haze,.5*smoothstep(.49,.69,bankGlow));
+    float afternoon=smoothstep(.16,.37,sun.y)*(1.-smoothstep(.47,.61,sun.y));
+    dome=mix(dome,haze,(.5-.24*afternoon)*smoothstep(.49,.69,bankGlow));
     vec3 echo=coastEcho(dome*vec3(.61,.78,.94),dir,gap);
+    echo*=1.-afternoon*(.32-.14*lane-.05*stripe);
     vec3 dt=normalize(mix(reflect(-v,vec3(0.,1.,0.)),dir,.68));
     echo=mirrorHull(echo,dt,delta,chine);
     float fresnel=.035+.856*pow(1.-clamp(dot(n,v),0.,1.),4.5);
@@ -127,15 +148,23 @@ const water=/* glsl */`
     float shoal=rim.a*(1.-smoothstep(1.,12.,abs(shore)+3.*(a.y-.5)));
     float foam=(1.-smoothstep(.12,1.48,abs(shore-.98+.48*m.x)))*rim.a;
     float close=1.-smoothstep(11.,37.,length(p)+6.*(a.x-.5));
-    pool*=.8+.46*gust;
+    float sandbar=smoothstep(.29,.73,mottled(lee*vec2(.081,.124)+vec2(.36,4.6)));
+    float shallows=smoothstep(.13,.96,close*.64+shoal*.8+sandbar*.72);
+    pool*=.75+.38*gust+.21*lane;
+    pool+=vec3(.008,.014,.013)*max(.0,fardrift.x+fardrift.y)*remote;
     pool+=sea*vec3(.31,.72,.38)*(close+.8*shoal);
     pool+=vec3(.008,.023,.013)*(a.x+a.y)*shoal;
+    vec3 green=vec3(.008,.104,.081)*(.83+.32*lane+.11*stripe);
+    pool=mix(pool,green,afternoon*shallows*.83);
+    pool+=vec3(.004,.008,.013)*afternoon*lane;
     float contact=1.-smoothstep(-.33,.64,chine+.15*l.y);
     float shadow=1.-smoothstep(-.63,1.96,boatDist(delta+sun.xz*1.57));
     pool*=1.-.41*shadow;
     vec3 c=mix(pool,echo,fresnel);
     c*=1.-.51*contact;
-    c*=1.-.41*shoal;
+    c*=1.-.37*shoal;
+    c*=1.+remote*(.26*fardrift.x+.14*fardrift.y);
+    c*=vec3(1.,1.,1.)-afternoon*vec3(.035,.091,.16)*(1.-.54*lane);
     c+=foam*mix(day,ambient,.65)*.24*smoothstep(.46,.72,noiseAt(p*3.+moment*.14).r);
     // Broaden the reflected sun when a pixel covers several ripples.
     float glitter=1.-smoothstep(.47,.61,sun.y);
@@ -143,7 +172,7 @@ const water=/* glsl */`
     float spec=pow(max(0.,dot(sun,dir)),focus);
     float shine=pow(max(0.,dot(sun,dir)),39.);
     c+=glint*(spec*(1.38+3.3*wash)+shine*.081)*gap*glitter*(1.-contact);
-    c=mix(c,shade,.18*(1.-smoothstep(.008,.052,height)));
+    c=mix(c,shade,(.16+.061*afternoon)*(1.-smoothstep(.008,.069,height)));
 `
 
 // A metre-scale mesh around the mooring. The same surface extends beneath
@@ -186,7 +215,7 @@ export function coast(scene){
   }
   function setSky(light){
     const [dir,...inks]=[
-      [[.19,.465,1],0x1d5890,0xabc8dd,0xffe4bc,0x0f5365,0x86a9c1,0xc6d9e5,0xffe7c5],
+      [[.19,.465,1],0x1c5b93,0xa3cde1,0xffeac5,0x153d4e,0x81a5c4,0xcad9e1,0xffe5b2],
       [[.435,.093,1],0x383966,0xe7a584,0xffac51,0x0b354b,0x976f84,0x7a81b5,0xf39554],
       [[.54,.86,1],0x8cacc2,0xdde8ed,0xd3e2ed,0x326470,0xacbec6,0xe6edf0,0xbac9d4]
     ][light]

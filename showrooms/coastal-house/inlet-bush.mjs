@@ -30,6 +30,20 @@ function atlas(){
         dab(mix(x,endX,f)+Math.sin(f*Math.PI)*twist,mix(y,endY,f),u,u+.35,0,v,v*.83,v*.63)
       }
     }
+    if(k===6){
+      // Thin folded tussock blades and arching seed heads on exposed faces.
+      for(let i=0;i<94;i++){
+        const lean=(rng()-.5)*127,h=52+78*rng(),fall=11+Math.abs(lean)*.79
+        const tone=.56+.49*rng(),a=82+7*(rng()-.5),tip=rng()>.83
+        for(let j=0;j<=93;j++){
+          const t=j/93,x=a+lean*t*t+8*t,y=7+h*t-fall*t*t*t
+          const l=(.29+.71*t)*tone
+          dab(x,y,1.42-.92*t,.95,lean*.004,139*l,138*l,72*l)
+          if(tip&&j>78)dab(x,y,.86,1.03,.15,201*l,171*l,107*l)
+        }
+      }
+      continue
+    }
     const bush=k>4,wind=(rng()-.58)*39
     const reach=[.82,1.14,1.03,.71,1.08,.94,1.11,.86][k]
     const fork=bush?17:25+rng()*17
@@ -47,7 +61,7 @@ function atlas(){
       for(let m=0;m<(bush?9:5);m++){
         const tx=clamp(px+35*(rng()-.5),15,145),ty=clamp(py+(m>3?-42*rng():33*(rng()-.5)),26,139)
         limb(mix(bx,px,.6),mix(by,py,.6),tx,ty,1.1)
-        tips.push([tx,ty,5+10*rng(),6+10*rng(),m===4,.72+.54*rng()])
+        tips.push([tx,ty,4+8*rng(),4+8*rng(),m===4,.79+.43*rng()])
       }
     }
     // Build lobes from shaded cores out to brighter, oblique leaf sprays.
@@ -60,7 +74,7 @@ function atlas(){
         const tx=clamp(x+w*r*Math.cos(phi),6,tile-7),ty=clamp(y+h*r*Math.sin(phi),9,tile-8)
         const ink=tone*(.68+1.07*saturate(r*Math.sin(phi)+.2))*(.71+.6*rng())
         dab(tx,ty,2+2.4*rng(),2+1.8*rng(),.42,35*ink,47*ink,32*ink)
-        const bloom=(k===2||k===4)&&rng()<.066&&ty>82
+        const bloom=k===4&&rng()<.12&&ty>68
         for(let j=0;j<13;j++){
           const angle=tau*rng(),f=1+4.7*rng()
           const lum=ink*(.4+.72*rng()+.32*Math.sin(angle))
@@ -73,6 +87,18 @@ function atlas(){
         }
       }
     }
+    // Compact scarlet brushes only on the outer, sunlit tips. Small gold
+    // anthers break the silhouette of the crimson stamens.
+    if(k===4)for(const [x,y] of tips){
+      if(y<72||rng()<.42)continue
+      const r=3+rng()*5
+      for(let i=0;i<22;i++){
+        const angle=(rng()-.5)*2.74,extent=r*(.47+.58*rng())
+        const lum=.58+.45*rng(),dx=Math.sin(angle),dy=Math.cos(angle)
+        for(let j=0;j<extent;j++)dab(x+j*dx,y+j*dy,.96,.95,0,218*lum,42*lum,21*lum)
+        dab(x+dx*extent,y+dy*extent,.79,.78,0,232,125*lum,45*lum)
+      }
+    }
   }
   return pixels(data,size,tile*rows,false)
 }
@@ -80,7 +106,7 @@ function saturate(x){return Math.max(0,Math.min(1,x))}
 const leaf=/* glsl */`
   uniform sampler2D grove;
   void main(){
-    vec4 sprig=texture2D(grove,st);
+    vec4 sprig=texture2D(grove,st,-.61);
     sprig.a*=smoothstep(.24,.77,w.y-level);
     if(sprig.a<.24)discard;
     // Premultiplied by the empty texels when mipmapped. A partial correction
@@ -97,6 +123,10 @@ const leaf=/* glsl */`
     l*=.92+.43*halfLight;
     l+=vec3(.014,.019,.006)*smoothstep(.38,.76,halfLight)*day;
     l+=day*vec3(.019,.021,.007)*edge*(1.-sprig.a);
+    float red=smoothstep(.071,.35,base.r-base.g);
+    l=mix(l,l*vec3(.73,.76,.71)+vec3(.086,.004,.002)*(.42+day*.58),red);
+    vec2 twig=noiseAt(w.xz*6.72+w.y*vec2(4.64,3.11));
+    l*=.69+.61*twig.g;
     vec3 c=air(l);
 `
 export function bush(uniforms,texture=atlas()){
