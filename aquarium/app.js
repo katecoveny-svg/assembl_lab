@@ -7,7 +7,7 @@ import {
   TANK, STATE, uTime, uRippleCenter, uRippleTime, uSunTint, uDuskMix, uMoonMix, clampVal, getSubstrateHeight,
   createStudioEnvironment, buildTankAndStudio, buildSubstrate, buildHardscape, buildAquaticFlora,
   buildWaterAndParticles, buildFishSystem
-} from '/aquarium/tank.js?v=20261214track';
+} from '/aquarium/tank.js?v=20261217surface';
 
 const QS = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -70,10 +70,20 @@ async function start(startPaused) {
   const keyLight = new THREE.DirectionalLight(LIGHTS.day.keyCol, LIGHTS.day.key);
   keyLight.position.set(-0.48, 1.58, 0.64);
   keyLight.castShadow = true;
-  const sm = phone() ? 1024 : 2048;
+  // CPU-backed WebGL has no dedicated raster hardware. Use the existing
+  // compact planting budget and a smaller shadow atlas there, while
+  // retaining native display resolution and all fish and controls.
+  const gl = backend === 'webgl2' ? renderer.getContext() : null;
+  const info = gl?.getExtension('WEBGL_debug_renderer_info');
+  const cpu = !!info && /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+  const sm = cpu ? 512 : phone() ? 1024 : 2048;
   keyLight.shadow.mapSize.set(sm, sm);
   Object.assign(keyLight.shadow.camera, { near: 0.3, far: 3.2, left: -0.75, right: 0.75, top: 0.75, bottom: -0.75 });
   keyLight.shadow.bias = -0.0004;
+  // Only foliage casts moving shadows, swaying by millimetres. Keep the
+  // static key projection and refresh it on the simulation clock.
+  keyLight.shadow.autoUpdate = false;
+  let lastShadow = -Infinity;
   scene.add(keyLight);
   const hemiLight = new THREE.HemisphereLight(0xdaf0f4, 0x162b2c, LIGHTS.day.hemi);
   scene.add(hemiLight);
@@ -84,7 +94,7 @@ async function start(startPaused) {
   buildHardscape(hardscape);
   scene.add(hardscape);
   hardscape.updateMatrixWorld(true);  // Direct links can request tracking before the first render.
-  buildAquaticFlora(scene,phone());
+  buildAquaticFlora(scene,phone() || cpu);
   const { waterMesh, updateParticles } = buildWaterAndParticles(scene);
   const fish = buildFishSystem(scene);
   const food = buildFood(scene);
@@ -140,14 +150,16 @@ async function start(startPaused) {
     }
     followEye(subject.pos,angle,eye);
   }
+  let dirty = true;
   function chooseView(name) {
+    dirty = true;
     view = name;
     for (const b of views) b.setAttribute('aria-pressed', String(b.dataset.view === view));
   }
   for (const button of views) button.addEventListener('click', () => chooseView(button.dataset.view));
   if (views.some(b => b.dataset.view === QS.get('view'))) chooseView(QS.get('view'));
   let steering = false;
-  controls.addEventListener('change', () => { if (steering && view !== 'free') { subject = null; chooseView('free'); } });
+  controls.addEventListener('change', () => { dirty = true; if (steering && view !== 'free') { subject = null; chooseView('free'); } });
   controls.addEventListener('start', () => { steering = true; });
   controls.addEventListener('end', () => { steering = false; });
 
@@ -181,6 +193,7 @@ async function start(startPaused) {
   // ---------------------------------------------------------------- pause
   let paused = false;
   function setPaused(v) {
+    dirty = true;
     paused = v;
     const b = $('pause');
     b.setAttribute('aria-pressed', String(v));
@@ -191,7 +204,7 @@ async function start(startPaused) {
   $('pause').addEventListener('click', () => setPaused(!paused));
 
   // ---------------------------------------------------------------- feed: flakes land on the water, sink, and the school comes up for them
-  const ripple = (x, z) => { uRippleCenter.value.set(clampVal(x, -0.53, 0.53), clampVal(z, -0.20, 0.20)); uRippleTime.value = STATE.elapsed; };
+  const ripple = (x, z) => { dirty = true; uRippleCenter.value.set(clampVal(x, -0.53, 0.53), clampVal(z, -0.20, 0.20)); uRippleTime.value = STATE.elapsed; };
   function feed(x = (Math.random() - 0.5) * 0.6, z = 0.02 + (Math.random() - 0.5) * 0.12) {
     food.drop(x, z);
     ripple(x, z);
@@ -233,6 +246,7 @@ async function start(startPaused) {
   });
 
   addEventListener('resize', () => {
+    dirty = true;
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
     frameHome();
@@ -244,6 +258,7 @@ async function start(startPaused) {
   function frame(now) {
     const raw = Math.min((now - last) / 1000, 0.5), dt = Math.min(raw, 0.05);
     last = now;
+    if (document.hidden) return;
     if (!paused) {
       STATE.elapsed += dt;
       uTime.value = STATE.elapsed;
@@ -251,6 +266,7 @@ async function start(startPaused) {
       food.update(dt, fish);
       fish.updateBoids(dt);
     }
+    if (lt < 1) dirty = true;
     stepLight(raw);   // the light change takes 1.4 s of real time, however slow the frames
     // Manual inspection stays where the user left it until they choose another view.
     if (view !== 'free' && !steering) {
@@ -273,11 +289,21 @@ async function start(startPaused) {
         aim.copy(home.target).addScaledVector(drift,.92);
         eye.copy(home.pos).add(drift);
       }
-      const k = reduced || first ? 1 : 1 - Math.exp(-dt * (view === 'shoal' ? 8 : 4));
+      // Do not let the fish integration time cap slow a camera transition.
+      if (camera.position.distanceToSquared(eye) > 1e-9 || controls.target.distanceToSquared(aim) > 1e-9) dirty = true;
+      const k = reduced || first ? 1 : 1 - Math.exp(-Math.min(raw,.24) * (view === 'shoal' ? 8 : 4));
       camera.position.lerp(eye,k);
       controls.target.lerp(aim,k);
     }
     controls.update();
+    // OrbitControls damping emits change events. Keep lighting, camera
+    // changes and explicit QA stepping live even when swimming is paused.
+    if (paused && !dirty && frames >= 3) return;
+    dirty = false;
+    if (STATE.elapsed - lastShadow >= .125 || (paused && STATE.elapsed !== lastShadow)) {
+      keyLight.shadow.needsUpdate = true;
+      lastShadow = STATE.elapsed;
+    }
     renderer.render(scene, camera);
     frames++;
     if (first) {
@@ -301,7 +327,7 @@ async function start(startPaused) {
   AQ.inst = () => { const out = []; scene.traverseVisible((o) => { if (o.isInstancedMesh) { const g = o.geometry; out.push([o.material.name || o.material.type, Math.round((g.index ? g.index.count : g.attributes.position.count) / 3), o.count]); } }); return out; };
   AQ.probe = () => { const rows = {}; scene.traverseVisible((o) => { if (!o.isMesh || !o.geometry) return; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); const k = (o.isInstancedMesh ? 'inst:' : '') + g.type + ':' + (o.material.type || ''); rows[k] = rows[k] || [0, 0]; rows[k][0] += Math.round(n); rows[k][1]++; }); return Object.entries(rows).sort((a, b) => b[1][0] - a[1][0]).slice(0, 18); };
   AQ.pause = setPaused;
-  AQ.advance = (sec) => { for (let i = 0; i < Math.round(sec * 30); i++) { STATE.elapsed += 1 / 30; uTime.value = STATE.elapsed; food.update(1 / 30, fish); fish.updateBoids(1 / 30); updateParticles(STATE.elapsed); } };
+  AQ.advance = (sec) => { dirty = true; for (let i = 0; i < Math.round(sec * 30); i++) { STATE.elapsed += 1 / 30; uTime.value = STATE.elapsed; food.update(1 / 30, fish); fish.updateBoids(1 / 30); updateParticles(STATE.elapsed); } };
 }
 
 // Food flakes: small warm flakes that float a moment, sink with a little drift, and are eaten when a fish reaches them.

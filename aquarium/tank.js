@@ -8,7 +8,7 @@ import * as THREE from 'three/webgpu';
 import {
   Fn, uniform, uv, positionLocal, positionWorld, normalWorld, modelPosition,
   cameraPosition, vec2, vec3, float, sin, cos, dot, mix, clamp, smoothstep,
-  pow, abs, length, normalize, max, exp
+  pow, abs, length, normalize, max, exp, varying, transformNormalToView, texture
 } from 'three/tsl';
 
 // =========================================================================
@@ -661,7 +661,14 @@ function buildTankAndStudio(scene) {
     const x = uv().x.add(t.mul(0.12));
     const shade = sin(x.mul(25).add(cos(t.mul(9)))).add(cos(x.mul(51).sub(t.mul(8))));
     const canopy = smoothstep(float(-1.3), float(1.6), shade.add(sin(x.mul(83).add(t.mul(15))).mul(0.55)));
-    const light = canopy.mul(0.44).add(0.62).mul(vig);
+    // A narrow band of downwelling light drifts under the surface.
+    // The rays soften into shade at the substrate and stop at the waterline.
+    const phase = uTime.mul(.48).mul(uFlow);
+    const ray = x.mul(38).add(sin(x.mul(15).sub(phase)).mul(1.8));
+    const shaft = smoothstep(.18,1.38,cos(ray.add(phase)).add(sin(ray.mul(2.65).sub(phase)).mul(.42)));
+    const depth = smoothstep(.06,.9,t).mul(float(1).sub(smoothstep(.90,.924,t)));
+    const light = canopy.mul(.35).add(.46).add(shaft.mul(depth).mul(.36)).mul(vig);
+
     return mix(bot, top, smoothstep(float(0.04), float(0.94), t)).mul(light);
   })();
 
@@ -745,8 +752,10 @@ function buildSubstrate(scene) {
     const wp = positionWorld;
     const mossPatch = smoothstep(float(-0.14), float(0.18), wp.z)
       .mul(sin(wp.x.mul(11.0)).mul(cos(wp.z.mul(13.0))).mul(0.25).add(0.75));
-    const soilBase = vec3(0.085, 0.078, 0.072);
-    const mossTint = vec3(0.065, 0.145, 0.055);
+    // colorNode replaces the standard map path. Recover the actual soil
+    // aggregate, at the same UV scale as the existing relief map.
+    const soilBase = texture(map).rgb.mul(2.7).add(vec3(.016,.014,.012));
+    const mossTint = vec3(0.042, 0.082, 0.035);
     return mix(soilBase, mossTint, mossPatch.mul(0.55));
   })();
   subMat.emissiveNode = Fn(() => {
@@ -1462,8 +1471,8 @@ function buildAquaticFlora(scene, mobile = false) {
   mcMat.colorNode = Fn(() => {
     const wp = positionWorld;
     const patch = sin(wp.x.mul(16.0)).mul(cos(wp.z.mul(14.0))).mul(0.5).add(0.5);
-    const deep = vec3(0.075, 0.265, 0.088);
-    const bright = vec3(0.245, 0.580, 0.165);
+    const deep = vec3(0.022, 0.101, 0.039);
+    const bright = vec3(0.143, 0.374, 0.083);
     const ao = mix(float(0.45), float(1.0), smoothstep(float(0.0), float(0.8), uv().y));
     return mix(deep, bright, patch.mul(0.65).add(uv().y.mul(0.35))).mul(ao);
   })();
@@ -1529,7 +1538,7 @@ function buildAquaticFlora(scene, mobile = false) {
   grassMat.colorNode = Fn(() => {
     const t = uv().y;
     const ao = mix(float(0.32), float(1.0), smoothstep(float(0.0), float(0.75), t));
-    return mix(vec3(0.055, 0.195, 0.068), vec3(0.295, 0.560, 0.155), pow(t, float(0.85))).mul(ao);
+    return mix(vec3(0.019, 0.092, 0.033), vec3(0.193, 0.360, 0.095), pow(t, float(0.85))).mul(ao);
   })();
   grassMat.emissiveNode = makeSubsurfaceEmissive(vec3(0.20, 0.44, 0.11), 0.16)();
 
@@ -1570,7 +1579,7 @@ function buildWaterAndParticles(scene) {
   const waterMat = new THREE.MeshPhysicalNodeMaterial({
     color: 0xd8f0f0,
     roughness: 0.03,
-    metalness: 0.08,
+    metalness: 0,
     transparent: true,
     opacity: 0.45,
     ior: 1.333,
@@ -1580,27 +1589,38 @@ function buildWaterAndParticles(scene) {
     depthWrite: false
   });
 
-  waterMat.positionNode = Fn(() => {
-    const p = positionLocal.toVar();
+  // Height and both partial derivatives at each vertex. Pass the smooth
+  // wave normal to the fragment stage for Fresnel and studio reflections.
+  const surface = Fn(() => {
+    const p = positionLocal;
     const t = uTime.mul(1.9).mul(uFlow);
-    const w1 = sin(p.x.mul(11.0).add(t)).mul(cos(p.z.mul(9.2).sub(t.mul(0.85)))).mul(0.0020);
-    const w2 = sin(p.x.mul(26.0).sub(p.z.mul(20.0)).add(t.mul(2.4))).mul(0.0009);
-    const w3 = cos(p.x.mul(52.0).add(p.z.mul(44.0)).sub(t.mul(4.8))).mul(0.0004);
-
-    const dClick = length(p.xz.sub(uRippleCenter));
-    const age = max(uTime.sub(uRippleTime), float(0.0));
-    const env = exp(age.mul(-1.55)).mul(exp(abs(dClick.sub(age.mul(0.45))).mul(-18.0)));
-    const clickWave = sin(dClick.mul(54.0).sub(age.mul(17.0))).mul(env).mul(0.0050);
-
-    p.y.addAssign(w1.add(w2).add(w3).add(clickWave));
-    return p;
-  })();
-
+    const a = p.x.mul(11).add(t), b = p.z.mul(9.2).sub(t.mul(.85));
+    const c = p.x.mul(26).sub(p.z.mul(20)).add(t.mul(2.4));
+    const d = p.x.mul(52).add(p.z.mul(44)).sub(t.mul(4.8));
+    const r = p.xz.sub(uRippleCenter);
+    const dist = length(r);
+    const age = max(uTime.sub(uRippleTime), 0);
+    const offset = dist.sub(age.mul(.45));
+    const env = exp(age.mul(-1.55).sub(abs(offset).mul(18))).mul(.005);
+    const phase = dist.mul(54).sub(age.mul(17));
+    const ring = sin(phase).mul(env);
+    const slope = cos(phase).mul(54).mul(env)
+      .sub(ring.mul(18).mul(clamp(offset.mul(250),-1,1)));
+    const radial = r.mul(slope.div(max(dist,.001)));
+    const height = sin(a).mul(cos(b)).mul(.002).add(sin(c).mul(.0009)).add(cos(d).mul(.0004)).add(ring);
+    const dx = cos(a).mul(cos(b)).mul(.022).add(cos(c).mul(.0234)).sub(sin(d).mul(.0208)).add(radial.x);
+    const dz = sin(a).mul(sin(b)).mul(-.0184).sub(cos(c).mul(.018)).sub(sin(d).mul(.0176)).add(radial.y);
+    return vec3(dx,height,dz);
+  })().toVar();
+  waterMat.positionNode = positionLocal.add(vec3(0,surface.y,0));
+  const wave = normalize(varying(vec3(surface.x.negate(),1,surface.z.negate())));
+  waterMat.normalNode = transformNormalToView(wave);
+  waterMat.clearcoatNormalNode = waterMat.normalNode;
   waterMat.opacityNode = Fn(() => {
     const viewDir = normalize(cameraPosition.sub(positionWorld));
-    const ndv = abs(dot(normalize(normalWorld), viewDir));
-    const fresnel = pow(float(1.0).sub(ndv), float(2.5));
-    return clamp(float(0.14).add(fresnel.mul(0.76)), float(0.12), float(0.90));
+    const ndv = clamp(abs(dot(wave, viewDir)),0,1);
+    const fresnel = pow(float(1).sub(ndv), 5).mul(.98).add(.02);
+    return fresnel.mul(.76).add(.10);
   })();
 
   const waterMesh = new THREE.Mesh(waterGeo, waterMat);

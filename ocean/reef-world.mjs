@@ -1,6 +1,6 @@
-import {waterLight} from './skin.mjs?v=depth1'
+import {waterLight} from './skin.mjs?v=shoal2'
 import {groundField} from './relief.mjs'
-import {benthos} from './benthos.mjs?v=depth1'
+import {benthos} from './benthos.mjs?v=shoal2'
 export const oceanVS=`
 varying vec3 w;
 void main(){
@@ -99,11 +99,20 @@ void main(){
   float steep=1.-smoothstep(.18,.79,abs(normal.y));
   float stratum=detail(crag*8.3+local.z);
   float rust=mix(detail(point*5.4),stratum,.66*steep);
-  float grain=.57*noise(point*185.)+.43*noise(crag*169.);
+  // Estimate the projected footprint in metres. Once the pixel spans
+  // several grains, shade their mean and skip the unresolved noise.
+  float footprint=length(fwidth(local));
+  float fine=1.-smoothstep(.004,.010,footprint);
+  float grain=.5;
+  if(fine>.0)grain=mix(.5,.57*noise(point*185.)+.43*noise(crag*169.),fine);
   float light=sat(dot(normal,reefSun()));
   float sunPatch=windowLight(w);
-  vec3 c;
-  if(meta.x<.5){
+  // Use continuous bed elevation, not a binary category at each vertex.
+  // Rippled sand collects against the broken shelf at the original tide
+  // datum. Isolated rubble keeps its own stone material at any elevation.
+  float bed=meta.x<.5?smoothstep(-1.015,-.878,local.y+.067*(rust-.5)+.042*steep):1.;
+  vec3 c=vec3(0.);
+  if(bed<1.){
     float dune=sin(w.x*26.3+w.z*13.+3.*detail(point*1.7)+.61*rust);
     vec3 shell=tile(point*2.24+.041*rust,vec2(.5,0.));
     shell=mix(shell,tile(point*1.29+.033*rust,vec2(.5,0.)),.4*rust);
@@ -111,7 +120,9 @@ void main(){
     c*=vec3(.81,1.01,.992)*(.74+.13*rust+.09*grain+.049*dune+.54*lace);
     c*=(.14+.86*meta.z)*(.71+.23*light)*(.63+.69*sunPatch);
     c*=1.-fishShadow(shadowA)-fishShadow(shadowB)-fishShadow(shadowC);
-  }else if(meta.x<1.5){
+  }
+  if(bed>0.&&meta.x<1.5){
+    vec3 sand=c;
     vec3 axis=pow(abs(normal),vec3(3.));
     axis/=max(.001,axis.x+axis.y+axis.z);
     vec3 q=local*1.81+rust*.017;
@@ -136,14 +147,17 @@ void main(){
     c*=mix(vec3(.84,1.08,1.02),vec3(1.07,1.29,.84),moss);
     c=mix(c,coating*(.57+1.03*fringe),.52*shade);
     c*=(.42+.54*light+.31*grain+.71*lace)*(.64+.63*sunPatch);
-    float pits=axis.x*noise(local.yz*139.)+axis.y*noise(local.xz*149.)+axis.z*noise(local.xy*131.);
+    float pores=1.-smoothstep(.005,.012,footprint);
+    float pits=.5;
+    if(pores>.0)pits=mix(.5,axis.x*noise(local.yz*139.)+axis.y*noise(local.xz*149.)+axis.z*noise(local.xy*131.),pores);
     float barnacle=smoothstep(.23,.77,rose)*smoothstep(.62,.85,pits);
     c*=.76+.421*pits;
     c+=vec3(.257,.269,.163)*barnacle;
     c*=.29+.86*smoothstep(.095,.82,meta.y);
     c*=1.-.41*fishShadow(shadowA)-.3*fishShadow(shadowB)-.34*fishShadow(shadowC);
     c+=vec3(.27,.27,.229)*pow(sat(dot(normal,normalize(sun+dir))),19.)*grain;
-  }else{
+    c=mix(sand,c,bed);
+  }else if(meta.x>1.5){
     float edge=2.*abs(tex.x-.5);
     float small=noise(tex*vec2(23.,54.)+meta.z*52.);
     if(edge>.67&&small>.98-.165*edge*edge)discard;
@@ -210,11 +224,10 @@ export function reef(T,scene,shared,compact){
       const d=((x-cx)**2+(z-cz)**2)/(r*r)
       if(d<4)a*=1-.91*exp(-.98*d)
     }
-    const stone=y>-.944
     const bend=(floor(x+.041,z)+floor(x-.041,z)+floor(x,z+.041)+floor(x,z-.041))*.25-y
     const shelter=1.-Math.min(.81,max(0,bend*8.7))
     p.push(x,y,z);uv.push(i/n,j/n)
-    nature.push(stone?1:0,shelter,a)
+    nature.push(0,shelter,a)
     if(i*j)faces.push(k-n-2,k-n-1,k,k-n-2,k,k-1)
   }
   for(let i=0;i<(compact?25:62);i++){

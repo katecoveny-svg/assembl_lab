@@ -1,7 +1,7 @@
 // A small benthic community for an illustrative northern NZ rocky reef.
 // Holdfasts follow the triangulated rock. Dynamic patches grow from the
 // same fixed attachment as time passes. All vertices share a single draw.
-import {waterLight} from './skin.mjs?v=depth1'
+import {waterLight} from './skin.mjs?v=shoal2'
 const vertex=`
   attribute vec3 bio;
   attribute vec4 root;
@@ -19,7 +19,14 @@ const vertex=`
       delta.x+=current*(.081+.074*vel)*reach;
       delta.z+=current*.043*cos(flow*.9)*reach;
       delta.y+=.027*sin(3.*flow+delta.z*3.)*reach;
-      if(bio.x<.5)delta*=.876+.245*canopy;
+      if(bio.x<.5){
+        // Ease a whole tuft down together as the camera moves through
+        // the canopy. Keep the holdfast attached instead of cutting a
+        // hard-edged tunnel out of the middle of a blade.
+        vec3 observer=cameraPosition+vec3(0.,depthShift,0.);
+        float clear=smoothstep(.48,1.34,distance(root.xyz,observer));
+        delta*=(.876+.245*canopy)*mix(.14,1.,clear);
+      }
     }
     P=root.xyz+delta*extent;
     P.y-=depthShift;
@@ -47,7 +54,10 @@ const fragment=waterLight+`
     float flash=ripple(P);
     float spec=pow(sat(abs(dot(normal,normalize(V+sun)))),26.);
     vec2 p=P.xz+vec2(P.y,-P.y)*.73;
-    float salt=noise(p*217.);
+    // Suppress swimming subpixel flecks on distant algae and sponge.
+    float resolved=1.-smoothstep(.48,1.5,length(fwidth(p))*217.);
+    float salt=.5;
+    if(resolved>.0)salt=mix(.5,noise(p*217.),resolved);
     float scatter=noise(p*42.);
     float gold=M.y;
     float occlusion=clamp(M.z,.11,1.);
@@ -71,8 +81,8 @@ const fragment=waterLight+`
     }else if(M.x<1.5){
       // Branching red algae. Dark stems carry red and carmine growing tips.
       float edge=abs(st.x-.5)*2.;
-      col=mix(vec3(.332,.022,.064),vec3(.9,.122,.087),gold);
-      col=mix(col,vec3(.56,.063,.239),.48*scatter);
+      col=mix(vec3(.268,.053,.043),vec3(.731,.201,.123),gold);
+      col=mix(col,vec3(.462,.098,.173),.52*scatter);
       col*=.41+.48*sunFace+.28*edge+.5*salt+.31*pow(st.y,4.);
       col+=vec3(.924,.436,.303)*(.45*spec+.14*flash);
     }else if(M.x<2.5){

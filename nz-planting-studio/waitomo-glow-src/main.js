@@ -165,8 +165,9 @@ float fbm(vec3 p){ float a=.5,s=0.; for(int i=0;i<4;i++){ s+=a*noise(p); p*=2.07
 
 // limestone textures (ambientCG Rock023, CC0): colour + OpenGL normal, triplanar in the rock shader
 const tl = new THREE.TextureLoader();
-const texCol = tl.load(TEX_COL, () => { texReady++; }), texNrm = tl.load(TEX_NRM, () => { texReady++; });
 let texReady = 0;
+function textureReady() { texReady++; invalidate(); }
+const texCol = tl.load(TEX_COL, textureReady), texNrm = tl.load(TEX_NRM, textureReady);
 for (const t of [texCol, texNrm]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); }
 texCol.colorSpace = THREE.NoColorSpace; // the shader works in its own (roughly linear) units, as the homepage cave does
 
@@ -261,16 +262,40 @@ const rockMat = new THREE.ShaderMaterial({
 });
 
 // ---------- glow-worms, snares and droplets (placement as the homepage cave) ----------
+// Anchor each larva to the same triangle the rasteriser sees. Evaluating
+// the smooth cave function independently buried whole patches between
+// the coarser phone vertices, especially along the central roof.
+const shell = buildCave();
+function anchor(s, th) {
+  const u = s * NS;
+  const angle = (th - Math.PI/2) * 2 / (TH1 - TH0);
+  const v = NT * .5 * (1 + Math.sign(angle) * Math.pow(Math.abs(angle), .55));
+  const i = Math.floor(u), j = Math.floor(v), stride = NT + 1;
+  const a = i * stride + j, x = u - i, y = v - j;
+  const { position, normal } = shell.attributes;
+  const p = new THREE.Vector3(), n = new THREE.Vector3(), tmp = new THREE.Vector3();
+  function blend(index, weight) {
+    p.addScaledVector(tmp.fromBufferAttribute(position, index), weight);
+    n.addScaledVector(tmp.fromBufferAttribute(normal, index), weight);
+  }
+  // The two triangles meet on (a+1, a+stride).
+  if (x+y <= 1) {
+    blend(a,1-x-y); blend(a+1,y); blend(a+stride,x);
+  } else {
+    blend(a+1,1-x); blend(a+stride,1-y); blend(a+stride+1,x+y-1);
+  }
+  return p.addScaledVector(n.normalize(), .021);
+}
 const PATCHES = []; // colony patch centres, for the close-up view
 function buildGlow() {
   const N = LOW ? 11000 : 30000, NC = LOW ? 13000 : 36000;
   const P = [], A = [], TH = [], TA = [], BP = [], BA = [];
   let placed = 0, guard = 0, crack = null;
   const snare = (p, br, L, nbK) => {
-    const ox = (rnd() - 0.5) * 0.07, oz = (rnd() - 0.5) * 0.07, x = p.x + ox, z = p.z + oz;
+    const ox = (rnd() - 0.5) * 0.028, oz = (rnd() - 0.5) * 0.028, x = p.x + ox, z = p.z + oz;
     TH.push(x, p.y, z, x, p.y - L, z); TA.push(br, L);
     const nb = 2 + Math.floor(L * nbK);
-    for (let b = 0; b < nb; b++) { const f = (b + 0.5 + (rnd() - 0.5) * 0.6) / nb; BP.push(x, p.y - L * f, z); BA.push(f, br * (0.6 + rnd() * 0.6), rnd()); }
+    for (let b = 0; b < nb; b++) { const f = (b + 0.5 + (rnd() - 0.5) * 0.6) / nb; BP.push(x, p.y - L * f, z); BA.push(f, br * (0.6 + rnd() * 0.6), rnd(), L); }
   };
   // fractures in the roof: short random-walk cracks; larvae cluster along them
   while (placed < N && guard++ < N * 20) {
@@ -284,18 +309,15 @@ function buildGlow() {
     crack.s += Math.cos(crack.a) * step / LEN; crack.th += Math.sin(crack.a) * step / 7;
     if (crack.s < 0.05 || crack.s > 0.999 || crack.th < 0.45 || crack.th > Math.PI - 0.45) { crack.left = 0; continue; }
     if (rnd() < 0.2) continue;
-    const s = crack.s, th = crack.th, F = frame(s);
-    crack.pc = null;
+    const s = crack.s, th = crack.th;
     const cl = Math.floor(rnd() * 97);
     const k = 1 + Math.floor(Math.pow(rnd(), 2) * 7);
     for (let c = 0; c < k && placed < N; c++) {
       const gr = Math.sqrt(-2 * Math.log(1 - rnd() * 0.999)) * 0.14;
-      const p = (c === 0 || !crack.pc) ? (crack.pc = surface(s, th, F)).clone() : crack.pc.clone();
       const u = rnd() * 2 - 1, phi = rnd() * 6.2832, sq = Math.sqrt(1 - u * u);
-      p.x += sq * Math.cos(phi) * gr; p.y += u * gr * 0.5; p.z += sq * Math.sin(phi) * gr;
+      const p = anchor(THREE.MathUtils.clamp(s + sq * Math.sin(phi) * gr / LEN, 0, .99999),
+        th + sq * Math.cos(phi) * gr / 8);
       if (p.y < 1.2) continue;
-      const inward = new THREE.Vector3(F.c.x, p.y - 0.5, F.c.z).sub(p).normalize();
-      p.addScaledVector(inward, 0.06);
       const br = (0.2 + 0.8 * Math.pow(rnd(), 2.4)) * (0.7 + 0.6 * h3(cl, 3, 7));
       P.push(p.x, p.y, p.z); A.push(br, (cl % 97) / 97, rnd(), s);
       // snares: up to ~40 cm in the still cave air (Te Ara: cave lines reach half a metre)
@@ -305,17 +327,19 @@ function buildGlow() {
       placed++;
     }
   }
+  // Sample patch offsets across the physical span, not the polar angle.
+  // The fractional power in surface() otherwise leaves the centre bare.
+  const acrossRoof = offset => Math.PI/2 + .75 * Math.sign(offset) * Math.pow(Math.abs(offset)/.75,1/.55);
   // the colonies: crowded patches along the damp seams of the grotto roof, each larva with its curtain of snares
   for (let pc = 0, made = 0; made < NC && pc < 700; pc++) {
-    const s0 = 0.43 + rnd() * 0.19, th0 = Math.PI / 2 + (rnd() - 0.5) * 1.5, ang = rnd() * 6.2832, k = 30 + Math.floor(rnd() * 90);
-    PATCHES.push({ s: s0, th: th0, k });
+    const s0 = 0.43 + rnd() * 0.19, th0 = (rnd() - 0.5) * 1.5, ang = rnd() * 6.2832, k = 30 + Math.floor(rnd() * 90);
+    PATCHES.push({ s: s0, th: acrossRoof(th0), k });
     for (let m = 0; m < k && made < NC; m++) {
       const rr = Math.sqrt(rnd()), aa = rnd() * 6.2832, along = Math.cos(aa) * rr * 0.9, across = Math.sin(aa) * rr * 0.55;
-      const s = s0 + (Math.cos(ang) * along - Math.sin(ang) * across) / LEN, th = th0 + (Math.sin(ang) * along + Math.cos(ang) * across) / 6;
+      const s = s0 + (Math.cos(ang) * along - Math.sin(ang) * across) / LEN, th = acrossRoof(th0 + (Math.sin(ang) * along + Math.cos(ang) * across) / 12);
       if (th < 0.4 || th > Math.PI - 0.4) continue;
-      const F = frame(s), p = surface(s, th, F);
+      const p = anchor(s,th);
       if (p.y < 1.6) continue;
-      const inward = new THREE.Vector3(F.c.x, p.y - 0.5, F.c.z).sub(p).normalize(); p.addScaledVector(inward, 0.05);
       const br = (0.3 + 0.7 * Math.pow(rnd(), 2.0)) * (0.75 + 0.5 * h3(pc, 5, 1));
       P.push(p.x, p.y, p.z); A.push(br, (pc % 97) / 97, rnd(), s); placed++; made++;
       const nt = rnd() < (LOW ? 0.5 : 0.75) ? 1 + Math.floor(rnd() * (LOW ? 2 : 3)) : 0;
@@ -326,9 +350,8 @@ function buildGlow() {
   const NS1 = Math.floor(N * 0.35);
   for (let n = 0, g2 = 0; n < NS1 && g2 < NS1 * 20; g2++) {
     const s = 0.12 + rnd() * 0.88; if (rnd() > 0.1 + grotto(s)) continue;
-    const th = Math.PI / 2 + (rnd() - 0.5) * 2.3, F = frame(s), p = surface(s, th, F);
+    const th = Math.PI / 2 + (rnd() - 0.5) * 2.3, p = anchor(s, th);
     if (p.y < 1.4) continue;
-    const inward = new THREE.Vector3(F.c.x, p.y - 0.5, F.c.z).sub(p).normalize(); p.addScaledVector(inward, 0.06);
     P.push(p.x, p.y, p.z); A.push(0.12 + 0.5 * Math.pow(rnd(), 2), rnd(), rnd(), s); n++; placed++;
   }
   return { P, A, TH, TA, BP, BA, placed };
@@ -339,27 +362,31 @@ glowGeo.setAttribute('position', new THREE.Float32BufferAttribute(G.P, 3));
 glowGeo.setAttribute('aA', new THREE.Float32BufferAttribute(G.A, 4));
 const GLOW_FN = /* glsl */`
   uniform float uTime, uDark, uBreathA; uniform vec4 uDist;
+  float disturbance(vec3 p){
+    vec3 delta = p-uDist.xyz;
+    float dt = max(0.,uTime-uDist.w);
+    float dim = min(1.,1.4*(1.-exp(-dt*1.2))*exp(-dt/16.));
+    return 1. - .94*exp(-dot(delta,delta)/6.76)*dim;
+  }
   float worm(vec3 p, vec4 a){
     // a slow breathing pulse rolling along the roof, plus each cluster's own slow drift
     float wave = 1. + uBreathA*sin(uTime*.9 - p.z*.16 + p.x*.21);
     float br = .8 + .2*sin(uTime*(.18+.1*a.y) + a.y*40. + a.z*1.5)*step(.001,uBreathA);
     // dimming when disturbed (sped up here; Te Ara notes a real larva takes several minutes to shut its light off)
-    float dt = uTime - uDist.w;
-    float near = exp(-pow(length(p - uDist.xyz)/2.6, 2.));
-    float dim = (dt > 0.) ? (1. - exp(-dt*1.2)) * exp(-dt/16.) : 0.;
-    return a.x * br * wave * (1. - .94*near*clamp(dim*1.4,0.,1.));
+    return a.x * br * wave * disturbance(p);
   }`;
 const glowMat = new THREE.ShaderMaterial({
   uniforms: { ...U, uPx: { value: 1 }, uCap: { value: 9 }, uGain: { value: 1 } },
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: /* glsl */`
-    attribute vec4 aA; uniform float uPx, uCap, uGain; varying float vB; varying float vHot;
+    attribute vec4 aA; uniform float uPx, uCap, uGain; varying float vB; varying float vHot; varying float vSpectral;
     ${GLOW_FN}
     void main(){
       vec3 wp = (modelMatrix*vec4(position,1.)).xyz;
       vec4 mv = viewMatrix*vec4(wp,1.);
       float d = max(-mv.z, .05);
       vB = worm(wp, aA) * uGain;
+      vSpectral = .54 * aA.z + .46 * aA.y;
       // world size of the light ~5 cm of glow: sharp at any distance, never a soft orb up close
       float sz0 = uPx*20./d, sz = min(sz0, uCap);
       vB *= exp(-d*.02) * smoothstep(.2, .9, d) * min(1., pow(uCap/sz0, .45));
@@ -370,11 +397,14 @@ const glowMat = new THREE.ShaderMaterial({
       gl_Position = projectionMatrix*mv;
     }`,
   fragmentShader: /* glsl */`
-    uniform vec3 uGlowCol; uniform float uDark; varying float vB; varying float vHot;
+    uniform vec3 uGlowCol; uniform float uDark; varying float vB; varying float vHot; varying float vSpectral;
     void main(){
       vec2 c = gl_PointCoord*2.-1.; float r2 = dot(c,c); if(r2>1.) discard;
       float core = exp(-r2*7.), hot = exp(-r2*26.), halo = exp(-r2*2.6)*.07;
-      vec3 col = uGlowCol*(core + halo) + vec3(.75,1.,1.)*hot*(.35+.65*vHot);
+      // A blue-green fringe, a narrower luminous core and subtle variation
+      // across neighbouring clusters. Preserve the colour in bright areas.
+      vec3 light = mix(vec3(.08,.48,1.), vec3(.17,1.,.81), vSpectral);
+      vec3 col = light*(core*.83 + halo*1.35) + vec3(.61,.90,1.)*hot*(.22+.58*vHot);
       gl_FragColor = vec4(min(col*vB*(1.+.45*uDark)*4.6, vec3(8.)), 1.);
     }`,
 });
@@ -393,9 +423,11 @@ thrGeo.setAttribute('position', new THREE.Float32BufferAttribute(thrPos, 3));
 thrGeo.setAttribute('aT', new THREE.Float32BufferAttribute(thrA, 4));
 thrGeo.setIndex(thrIdx);
 const thrMat = new THREE.ShaderMaterial({
-  uniforms: { ...U, uPx: glowMat.uniforms.uPx, uGain: glowMat.uniforms.uGain }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-  vertexShader: /* glsl */`attribute vec4 aT; uniform float uPx, uTime, uBreathA; varying vec4 vT; varying float vD; varying float vW; varying vec3 vP;
+  uniforms: { ...U, uPx: glowMat.uniforms.uPx, uGain: glowMat.uniforms.uGain }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true,
+  vertexShader: /* glsl */`${GLOW_FN}
+    attribute vec4 aT; uniform float uPx; varying vec4 vT; varying float vD; varying float vW; varying vec3 vP;
     void main(){ vT=aT; vec3 p = position;
+      vT.y *= disturbance(p + vec3(0.,aT.x*aT.w,0.));
       // a faint sway down the thread (the air is still, so barely)
       p.x += sin(uTime*.5 + position.z*3. + position.x*2.)*.006*aT.x*aT.w*step(.001,uBreathA);
       vP = (modelMatrix*vec4(p,1.)).xyz;
@@ -413,16 +445,23 @@ const threads = new THREE.Mesh(thrGeo, thrMat); threads.frustumCulled = false;
 
 const beadGeo = new THREE.BufferGeometry();
 beadGeo.setAttribute('position', new THREE.Float32BufferAttribute(G.BP, 3));
-beadGeo.setAttribute('aB', new THREE.Float32BufferAttribute(G.BA, 3));
+beadGeo.setAttribute('aB', new THREE.Float32BufferAttribute(G.BA, 4));
 const beadMat = new THREE.ShaderMaterial({
   uniforms: { ...U, uPx: glowMat.uniforms.uPx, uCap: glowMat.uniforms.uCap, uGain: glowMat.uniforms.uGain }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  vertexShader: /* glsl */`attribute vec3 aB; uniform float uPx, uTime, uCap, uLampK, uGain; uniform vec3 uLamp; varying float vB; varying float vL;
-    void main(){ vec3 wp=(modelMatrix*vec4(position,1.)).xyz; vec4 mv=viewMatrix*vec4(wp,1.); float d=max(-mv.z,.05);
+  vertexShader: /* glsl */`${GLOW_FN}
+    attribute vec4 aB; uniform float uPx, uCap, uLampK, uGain; uniform vec3 uLamp; varying float vB; varying float vL;
+    void main(){
+      vec3 p=position;
+      p.x += sin(uTime*.5 + p.z*3. + p.x*2.)*.006*aB.x*aB.w*step(.001,uBreathA);
+      vec3 wp=(modelMatrix*vec4(p,1.)).xyz;
+      vec4 mv=viewMatrix*vec4(wp,1.); float d=max(-mv.z,.05);
       float sz = min(uPx*(0.016*400.)/d, uCap*.7); gl_PointSize=max(sz,1.6);
       // droplets catch the larva's light above them, and glint as the eye moves
       float glint = .4+.6*pow(.5+.5*sin(aB.z*60. + d*3.0 + uTime*.3), 6.);
       vB = smoothstep(.4,1.4,d)*aB.y*(1.-aB.x*.7)*glint*clamp(sz/1.2,.25,1.)*(1.-smoothstep(1.5,8.,d))*uGain;
-      float dl = length(uLamp-wp); vL = uLampK*glint/(1.+dl*dl*.6)*clamp(sz/1.2,.25,1.);
+      vB *= disturbance(position + vec3(0.,aB.x*aB.w,0.));
+      float dl = length(uLamp-wp);
+      vL = uLampK*glint/(1.+dl*dl*.6)*clamp(sz/1.2,.25,1.)*(1.-smoothstep(6.,9.,dl));
       gl_Position=projectionMatrix*mv; }`,
   fragmentShader: /* glsl */`uniform vec3 uGlowCol, uLampCol; uniform float uDark; varying float vB; varying float vL;
     void main(){
@@ -436,6 +475,32 @@ const beadMat = new THREE.ShaderMaterial({
       gl_FragColor=vec4((mix(uGlowCol,vec3(.8,1.,1.),.45)*vB*3.6*(1.+.6*uDark) + uLampCol*vL*1.6)*k,1.); }`,
 });
 const beads = new THREE.Points(beadGeo, beadMat); beads.frustumCulled = false;
+
+// Bucket the tiny close-range detail by metre of channel. One static
+// index per mesh, one contiguous draw per view, including the mirror.
+// The roof lights themselves always render across the whole chamber.
+function indexChannel(geo, width, step) {
+  const z = geo.attributes.position;
+  const primitiveCount = z.count / step;
+  const bins = new Uint32Array(161);
+  const bucket = i => THREE.MathUtils.clamp(Math.floor(16 - z.getZ(i*step)),0,159);
+  for (let i=0;i<primitiveCount;i++) bins[bucket(i)+1] += width;
+  for (let i=1;i<bins.length;i++) bins[i] += bins[i-1];
+  const cursor = bins.slice();
+  const idx = new Uint32Array(primitiveCount * width);
+  const src = geo.index?.array;
+  for (let i=0;i<primitiveCount;i++) {
+    const bin=bucket(i);
+    for (let j=0;j<width;j++) idx[cursor[bin]++] = src ? src[i*width+j] : i;
+  }
+  geo.setIndex(new THREE.BufferAttribute(idx,1));
+  return (eyeZ, range) => {
+    const start=bins[Math.max(0,Math.floor(16-eyeZ-range))];
+    const end=bins[Math.min(160,Math.ceil(16-eyeZ+range))];
+    geo.setDrawRange(start,end-start);
+  };
+}
+const trimThreads=indexChannel(thrGeo,6,4), trimBeads=indexChannel(beadGeo,1,1);
 
 // drifting motes near the boat (dim, glow-lit and lamp-lit)
 const MN = LOW ? 250 : 700, mp = new Float32Array(MN * 3);
@@ -456,7 +521,7 @@ const motes = new THREE.Points(moteGeo, moteMat); motes.frustumCulled = false;
 // ---------- scene ----------
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0, 0, 0);
-const cave = new THREE.Mesh(buildCave(), rockMat); cave.frustumCulled = false;
+const cave = new THREE.Mesh(shell, rockMat); cave.frustumCulled = false;
 const stal = new THREE.Mesh(buildStalactites(), rockMat); stal.frustumCulled = false;
 
 // Bake the short throw of the actual points onto both limestone meshes.
@@ -707,6 +772,10 @@ bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragm
 bloom.materialHighPassFilter.needsUpdate = true;
 // keep bloom tight: only the two smallest mips, so a light gets a halo, never a smear
 bloom.compositeMaterial.uniforms.bloomFactors.value = [0.6, 0.16, 0.0, 0.0, 0.0];
+// Radius is fixed at zero. The final three levels have no weight, so
+// avoid their six full-screen passes and bind a valid texture in their slots.
+bloom.nMips = 2;
+for (let n=3;n<=5;n++) bloom.compositeMaterial.uniforms['blurTexture'+n].value = bloom.renderTargetsVertical[1].texture;
 let useBloom = !Q.has('nobloom');
 const finalMat = new THREE.ShaderMaterial({
   uniforms: { tC: { value: rt.texture }, uExp: { value: 1.6 }, uTime: { value: 0 }, uDark: U.uDark, uGrain: { value: STILL !== null ? 0.006 : 0.01 } },
@@ -731,7 +800,14 @@ const finalMat = new THREE.ShaderMaterial({
 });
 const fsq = new FullScreenQuad(finalMat);
 
+// A paused view, a still and the notes page need no idle frames. Collect
+// input, resize, texture and export requests into a single pending frame.
+let pending = 0, paused = TOOL && REDUCED && STILL === null;
+function invalidate() {
+  if (!pending) pending = requestAnimationFrame(frameLoop);
+}
 function resize() {
+  invalidate();
   const w = innerWidth, h = innerHeight;
   renderer.setPixelRatio(DPR);
   renderer.setSize(w, h, false);
@@ -763,8 +839,15 @@ let lastInput = performance.now();
 const VIEW_CLOSE = Q.get('view') === 'close';
 let closeK = (TOOL && STILL === null && !REDUCED) || VIEW_CLOSE ? 1 : 0, closeT = VIEW_CLOSE ? 1 : 0;
 let introHold = TOOL && STILL === null && !REDUCED ? 2.2 : 0; // seconds held close before the opening glide down
-function wake(user = true) { lastInput = performance.now(); if (user && introHold > 0) introHold = 0; }
-if (!EMBED) addEventListener('wheel', e => { if (foldOpen) return; sTarget += e.deltaY * 0.00012; closeT = 0; wake(); }, { passive: true });
+function wake(user = true) { invalidate(); lastInput = performance.now(); if (user && introHold > 0) introHold = 0; }
+function selectClose(on) {
+  closeT = on ? 1 : 0;
+  if (paused) closeK = closeT;
+  introHold = 0;
+  $('bClose').setAttribute('aria-pressed', !!closeT);
+  wake(false);
+}
+if (!EMBED) addEventListener('wheel', e => { if (foldOpen) return; sTarget += e.deltaY * 0.00012; selectClose(false); }, { passive: true });
 addEventListener('message', e => {
   if (!ORIGIN_OK(e.origin) || !e.data || e.data.type !== 'assembl-hero-scroll') return;
   parentOrigin = e.origin;
@@ -780,7 +863,7 @@ canvas.addEventListener('pointermove', e => {
     if (e.pointerType === 'touch' && !EMBED && closeT === 0) sTarget -= dy * 0.03;
     if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 8) drag.moved = true;
     drag.x = e.clientX; drag.y = e.clientY; wake();
-  } else if (e.pointerType === 'mouse') {
+  } else if (e.pointerType === 'mouse' && !paused) {
     yawT = -(e.clientX / innerWidth - 0.5) * 0.9; pitchT = basePitch - (e.clientY / innerHeight - 0.5) * 0.5;
     document.documentElement.style.setProperty('--px', ((e.clientX / innerWidth - 0.5) * 2).toFixed(3));
     document.documentElement.style.setProperty('--py', ((e.clientY / innerHeight - 0.5) * 2).toFixed(3));
@@ -793,10 +876,15 @@ canvas.addEventListener('pointerup', e => {
   }
   drag = null;
 });
+canvas.addEventListener('pointercancel', () => { drag = null; });
 addEventListener('keydown', e => {
+  if (foldOpen && e.key !== 'Escape') return;
+  if (TOOL && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    yawT += e.key === 'ArrowLeft' ? .14 : -.14; wake();
+  }
   if (e.target && /INPUT|TEXTAREA|BUTTON|A/.test(e.target.tagName) && e.key === ' ') return;
-  if (e.key === 'ArrowDown' || e.key === ' ') { sTarget += 0.02; closeT = 0; wake(); }
-  if (e.key === 'ArrowUp') { sTarget -= 0.02; closeT = 0; wake(); }
+  if (e.key === 'ArrowDown' || e.key === ' ') { sTarget += 0.02; selectClose(false); }
+  if (e.key === 'ArrowUp') { sTarget -= 0.02; selectClose(false); }
   if (e.key === 'Escape') { if (foldOpen) setFold(false); else if (document.body.classList.contains('dark')) setDark(false); }
 });
 const ray = new THREE.Raycaster();
@@ -804,7 +892,8 @@ function disturb(cx, cy) {
   ray.setFromCamera(new THREE.Vector2(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1), camera);
   const hit = ray.intersectObject(cave, false)[0];
   const p = hit ? hit.point : ray.ray.at(6, new THREE.Vector3());
-  U.uDist.value.set(p.x, p.y, p.z, clock);
+  U.uDist.value.set(p.x, p.y, p.z, paused ? clock-2 : clock);
+  invalidate();
   sound.drip(0.5);
 }
 
@@ -869,7 +958,10 @@ let beatI = 0;
 // ---------- UI ----------
 let foldOpen = false;
 function setFold(on) {
-  foldOpen = on; document.body.classList.toggle('fold', on);
+  foldOpen = on; prev = performance.now();
+  if (on && window.__shown && !saveReq) { cancelAnimationFrame(pending); pending = 0; }
+  else invalidate();
+  document.body.classList.toggle('fold', on);
   $('bInfo').setAttribute('aria-expanded', on);
   if (on) { $('fold').scrollTop = 0; $('foldClose').focus({ preventScroll: true }); } else $('bInfo').focus({ preventScroll: true });
 }
@@ -880,7 +972,7 @@ async function setDark(on) {
   document.body.classList.remove('peek');
   $('bDark').setAttribute('aria-pressed', on);
   if (foldOpen) setFold(false);
-  darkAt = clock;
+  darkAt = paused ? -99 : clock; invalidate();
   sound.click();
   if (on) say('Lights out', 'Titiwai: lights reflected in water.', 'Te Ara', 3800);
   else say('Lights on', '', '', 1600);
@@ -900,8 +992,23 @@ if (!EMBED) {
   $('bSound').onclick = () => $('bSound').setAttribute('aria-pressed', sound.toggle());
   $('bDark').onclick = () => setDark(!document.body.classList.contains('dark'));
   $('exitDark').onclick = () => setDark(false);
-  $('bClose').onclick = () => { closeT = closeT ? 0 : 1; introHold = 0; $('bClose').setAttribute('aria-pressed', !!closeT); wake(false); };
-  for (const b of document.querySelectorAll('[data-save]')) b.onclick = () => { saveReq = true; };
+  $('bClose').setAttribute('aria-pressed', !!closeT);
+  $('bClose').onclick = () => selectClose(!closeT);
+  if (TOOL && STILL === null) {
+    const pauseButton = $('bPause');
+    pauseButton.hidden = false;
+    pauseButton.textContent = paused ? 'Play' : 'Pause';
+    pauseButton.onclick = () => {
+      paused = !paused;
+      if (paused) { sTarget = sNow; yawT = yaw; pitchT = pitch; }
+      prev = performance.now();
+      pauseButton.textContent = paused ? 'Play' : 'Pause';
+      if (paused && window.__shown && !saveReq && texReady >= 2) {
+        cancelAnimationFrame(pending); pending = 0;
+      } else wake(false);
+    };
+  }
+  for (const b of document.querySelectorAll('[data-save]')) b.onclick = () => { saveReq = true; invalidate(); };
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('dark') && !Q.has('dark')) setDark(false); });
 }
 
@@ -947,7 +1054,7 @@ const closeCam = new THREE.Vector3(), closeLook = new THREE.Vector3();
   const cands = PATCHES.filter(p => p.s > 0.455 && p.s < 0.53 && Math.abs(p.th - Math.PI / 2) > 0.25 && Math.abs(p.th - Math.PI / 2) < 0.7).slice(0, 80);
   let best = null, bn = -1;
   for (const p of cands) {
-    const c = surface(p.s, p.th); let n = 0;
+    const c = anchor(p.s, p.th); let n = 0;
     for (let i = 0; i < G.P.length; i += 3) { const dx = G.P[i] - c.x, dy = G.P[i + 1] - c.y, dz = G.P[i + 2] - c.z; if (dx * dx + dy * dy + dz * dz < 0.5) n++; }
     if (n > bn) { bn = n; best = { p, c }; }
   }
@@ -982,10 +1089,10 @@ const ease = t => t * t * (3 - 2 * t);
 function renderFrame(dt) {
   const dark = document.body.classList.contains('dark');
   sTarget = Math.min(S1, Math.max(SMIN, sTarget));
-  sNow += (sTarget - sNow) * (STILL !== null ? 1 : Math.min(1, dt * 1.6));
+  sNow += (sTarget - sNow) * (STILL !== null || paused ? 1 : Math.min(1, dt * 1.6));
   yaw += (yawT - yaw) * Math.min(1, dt * 3); pitch += (pitchT - pitch) * Math.min(1, dt * 3);
   pitchT = Math.max(-0.4, Math.min(0.95, pitchT)); yawT = Math.max(-1.6, Math.min(1.6, yawT));
-  if (STILL !== null) { yaw = yawT; pitch = pitchT; }
+  if (STILL !== null || paused) { yaw = yawT; pitch = pitchT; }
   const F = frame(sNow);
   const bob = REDUCED ? 0 : Math.sin(clock * 0.6) * (RIDE ? 0.02 : 0.012);
   eye.copy(F.c).addScaledVector(UP, 1.05 + bob);
@@ -995,8 +1102,8 @@ function renderFrame(dt) {
   look.copy(eye).add(fwd).addScaledVector(UP, Math.tan(pitch) - (RIDE ? 0.2 : 0));
   // close-up blend (tool only): hold under the colony, then glide down to the boat
   if (TOOL) {
-    if (STILL === null) { if (introHold > 0) introHold -= dt; else closeK += (closeT - closeK) * Math.min(1, dt * (closeT ? 0.9 : 0.42)); }
-    else closeK = closeT;
+    if (STILL === null && !paused) { if (introHold > 0) introHold -= dt; else closeK += (closeT - closeK) * Math.min(1, dt * (closeT ? 0.9 : 0.42)); }
+    else if (STILL !== null) closeK = closeT;
     const k = ease(Math.min(1, Math.max(0, closeK)));
     if (k > 0.0005) {
       const cl = tmp.copy(closeLook).add(new THREE.Vector3(Math.sin(yaw) * 0.6, (pitch - basePitch) * 0.8, 0));
@@ -1022,11 +1129,11 @@ function renderFrame(dt) {
 
   // lights out: the lamp flickers and goes, the eye adapts, the glow carries the scene
   const tgt = dark ? 1 : 0;
-  if (STILL !== null) darkK = tgt; else darkK += (tgt - darkK) * Math.min(1, dt * (REDUCED ? 3 : 0.55));
+  if (STILL !== null || paused) darkK = tgt; else darkK += (tgt - darkK) * Math.min(1, dt * (REDUCED ? 3 : 0.55));
   const since = clock - darkAt;
   let lk = TOOL ? 1 - tgt : 0;
-  if (dark && !REDUCED && STILL === null && since < 0.9) lk = since < 0.12 ? 1 : since < 0.2 ? 0.25 : since < 0.34 ? 0.8 : since < 0.5 ? 0.1 : 0;
-  lampK += (lk - lampK) * (STILL !== null ? 1 : Math.min(1, dt * (dark ? 18 : 2.5)));
+  if (dark && !paused && !REDUCED && STILL === null && since < 0.9) lk = since < 0.12 ? 1 : since < 0.2 ? 0.25 : since < 0.34 ? 0.8 : since < 0.5 ? 0.1 : 0;
+  lampK += (lk - lampK) * (STILL !== null || paused ? 1 : Math.min(1, dt * (dark ? 18 : 2.5)));
   U.uLampK.value = lampK;
   U.uDark.value = darkK; U.uTime.value = clock; finalMat.uniforms.uTime.value = clock;
   glowMat.uniforms.uGain.value = 1 + 0.35 * darkK;
@@ -1037,13 +1144,25 @@ function renderFrame(dt) {
   finalMat.uniforms.uExp.value = ex;
   bloom.strength *= 0.25 + 0.75 * adaptEye;
 
+  // Bound the visible channel length by the farthest corner of the
+  // detail frustum. Reflection across y=0 doesn't change its z extent.
+  const halfHeight = Math.tan(camera.fov * Math.PI / 360);
+  const corner = Math.hypot(1,halfHeight,halfHeight*camera.aspect);
+  trimThreads(eye.z, 6.6 * corner);
+  trimBeads(eye.z, Math.max(8.1 * corner, Math.abs(lamp.position.z-eye.z)+9.1));
+  // Looking up can put the whole water plane below the lowest frustum
+  // ray. Skip the mirror render only when even that ray points upward.
+  camera.updateMatrix();
+  const m = camera.matrix.elements;
+  water.visible = -m[9] < halfHeight*(Math.abs(m[5])+Math.abs(m[1])*camera.aspect)+.001;
   renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, camera);
   if (useBloom) bloom.render(renderer, null, rt, dt, false);
   renderer.setRenderTarget(null); fsq.render(renderer);
 }
 function frameLoop(now) {
+  pending = 0;
   const dms = now - prev, dt = Math.min(0.05, dms / 1000); prev = now;
-  if (STILL === null) {
+  if (STILL === null && !paused && !foldOpen) {
     clock += dt;
     if (!REDUCED && !EMBED && !foldOpen && now - lastInput > 2500 && introHold <= 0 && closeK < 0.3) sTarget += dt * 0.0016;
     if (clock > nextDrip) { addDrip(clock); nextDrip = clock + 0.8 + Math.random() * 2.2; }
@@ -1058,11 +1177,11 @@ function frameLoop(now) {
     if (EMBED && window.parent !== window && parentOrigin) window.parent.postMessage({ type: 'assembl-hero-ready' }, parentOrigin);
   }
   if (STILL !== null) { window.__frames = (window.__frames || 0) + 1; if (window.__frames > 2 && texReady >= 2) window.__ready = true; }
-  requestAnimationFrame(frameLoop);
+  if (!window.__shown || (STILL === null && !paused && !foldOpen)) invalidate();
 }
 window.__glow = { count: G.placed, threads: G.TH.length / 6, beads: G.BP.length / 3, low: LOW, dpr: DPR, reduced: REDUCED, webgl2: renderer.capabilities.isWebGL2 };
-window.__save = () => { saveReq = true; };
+window.__save = () => { saveReq = true; invalidate(); };
 (Q.get('hide') || '').split(',').forEach(k => { const o = { glow: glowPts, beads, threads, motes, rope, boat, stal, mouth, shaft, lamp }[k]; if (o) o.visible = false; });
 if (Q.has('yaw')) yawT = yaw = +Q.get('yaw');
 if (Q.has('pitch')) pitchT = pitch = +Q.get('pitch');
-requestAnimationFrame(frameLoop);
+invalidate();
