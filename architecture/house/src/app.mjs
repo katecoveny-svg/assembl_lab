@@ -14,7 +14,8 @@ const parcel=siteView({angle:incomingSite.point?180:0,...incomingSite,onParcel:s
 import {specifyPanel,productLink,pendants,choose} from './products.mjs'
 import {guide} from './journey.mjs?v=optics2'
 import {run} from '../../../shared/design/studio.mjs?v=canopy5'
-import {createHouse,views} from './scene.mjs?v=grove6'
+import {warmBark} from '../../../shared/garden/bark.mjs?v=plates2'
+import {createHouse,views} from './scene.mjs?v=plates2'
 import {lidOptions,louvreOptions,summerFits} from './summer.mjs?v=terrace12'
 import {mountSummerFallback} from './summer-fallback.mjs'
 import {initial,types,house,measures,presets,tent,coastal,geometry} from './model.mjs'
@@ -154,7 +155,7 @@ function opening(){
 // Begin lighting before drawing the first frame. Limit the delay on
 // uncached connections and use the procedural environment if unavailable.
 const {warmLight}=await import('./summer-light.mjs?v=pleat1')
-const preload=[warmLight()]
+const preload=[warmLight(),warmBark()]
 if(summer)preload.push(import('./summer-food.mjs').then(m=>m.loadFruit()))
 await Promise.race([Promise.allSettled(preload),new Promise(resolve=>setTimeout(resolve,summer?750:480))])
 const rooms=['Doorway','Pool','Shelf','Bloom','Shade','Threshold','Living','Loft','Kitchen','Inside','Outlook']

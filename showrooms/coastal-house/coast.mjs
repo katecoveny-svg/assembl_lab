@@ -3,9 +3,9 @@
 // weather, tide, current, site measurement or navigational inference is made.
 import * as T from 'three'
 import {mesh,level,surface,windField,seeded,pixels} from './inlet-surface.mjs'
-import {bush} from './inlet-bush.mjs'
-import {bank} from './inlet-bank.mjs'
-import {headlands,greywacke,reflection} from './headlands.mjs?v=shingle1'
+import {bush} from './inlet-bush.mjs?v=limb2'
+import {bank} from './inlet-bank.mjs?v=limb2'
+import {headlands,greywacke,reflection} from './headlands.mjs?v=limb2'
 import {sloop,hullEcho} from './inlet-sloop.mjs'
 
 const sky=/* glsl */`

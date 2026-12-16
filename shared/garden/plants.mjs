@@ -11,10 +11,11 @@ const C=n=>new T.Color(n)
 // The optional border profile keeps folded leaves, branches and rosettes
 // but joins the smallest structures into sprays at their viewing distance.
 // The normal close-study profile is unchanged.
-export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=false) {
+export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=false,mappedBark=false) {
   let rand=random(Math.imul(seed+137,74149))
   const petals=random(Math.imul(seed+271,15731))
   const xyz=[],rgb=[],index=[],woody=[]
+  const barkUV=mappedBark?[]:null,seams=[]
   const ribs=detailed&&['Harakeke','Tī kōuka'].includes(kind)?[]:null
   // Give inflorescences their own random stream. A season change must
   // leave every branch and leaf in place. Negative tissue marks petals,
@@ -29,6 +30,7 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
   }
   function vertex(p,color,light=1){
     woody.push(0)
+    if(barkUV)barkUV.push(0,0)
     if(ribs)ribs.push(0,0,0)
     xyz.push(p.x,p.y,p.z)
     rgb.push(color.r*light,color.g*light,color.b*light)
@@ -56,8 +58,37 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
     const path=new T.CatmullRomCurve3(points)
     const steps=border?(base>.06?10:base>.022?5:3):base>.06?26:base>.022?12:6
     const sides=border?(base>.06?12:base>.022?6:4):base>.06?28:base>.022?13:7
-    const frame=path.computeFrenetFrames(steps,false)
     const phase=rand()*PI*2
+    if(mappedBark){
+      // Preserve the nursery seed stream, including the old colour jitter.
+      for(let i=0;i<(steps+1)*sides;i++)rand()
+      const n=flared?Math.max(steps,21):base>.045?Math.max(steps,8):steps
+      const repeats=kind==='Tī kōuka'?3:kind==='Kōhūhū'?2:1
+      const ring=flared?Math.max(sides,24):Math.max(sides,base>.045?10:6)
+      const frame=path.computeFrenetFrames(n,false)
+      const length=path.getLength(),period=Math.max(.28,2*PI*base)
+      for(let k=0;k<=n;k++){
+        const t=k/n,p=path.getPointAt(t),foot=Math.exp(-t*9)
+        const flare=flared?.83*foot:.24*Math.exp(-((t-.09)**2)*90)
+        const radius=base*(1-t+flare)+tip*t
+        const start=woody.length
+        for(let j=0;j<=ring;j++){
+          const a=(j%ring)*2*PI/ring
+          const ridge=.064*sin(3*a+phase-2*t)+.049*sin(5*a-phase+.7*sin(9*t))
+          const toe=flared?.17*foot*sin(a*6+phase):0
+          const r=radius*(1+ridge+toe+.025*cos(a*2+13*t))
+          const pos=p.clone().addScaledVector(frame.normals[k],cos(a)*r).addScaledVector(frame.binormals[k],sin(a)*r)
+          const i=vertex(pos,col,(.97+ridge+toe)*(1-.34*foot))
+          woody[i]=1
+          barkUV[i*2]=repeats*j/ring+phase/(2*PI)+.018*sin(4*t+phase)
+          barkUV[i*2+1]=length*t/period*(kind==='Kōhūhū'?1.7:1)+phase*.37
+          if(k&&j)join(i-ring-2,i-ring-1,i-1,i)
+        }
+        seams.push(start,start+ring)
+      }
+      return
+    }
+    const frame=path.computeFrenetFrames(steps,false)
     for(let k=0;k<=steps;k++){
       const t=k/steps,p=path.getPointAt(t)
       const R=base*(1-t)+tip*t+(flared?base*.81*Math.exp(-t*9):0)
@@ -215,6 +246,7 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
   function tree(spreading){
     const fork=V(.05,1.29+rand()*.18,0)
     const waist=V(-.058,.41,.036)
+    if(mappedBark)waist.add(radial(seed*2.4,0,spreading?.082:.043))
     const axis=fork.clone().add(V(-.11,.61,.095))
     limb([V(0,-.08,0),waist,V(.018,.79,.02),fork,axis],.105,.045,bark,true)
     for(let i=0;i<6;i++){
@@ -530,6 +562,17 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
   g.setAttribute('wood',new T.Float32BufferAttribute(woody,1))
   g.setIndex(index)
   g.computeVertexNormals()
+  if(barkUV){
+    g.setAttribute('uv',new T.Float32BufferAttribute(barkUV,2))
+    // Duplicate UV endpoints need a common normal along the entire join.
+    const normal=g.getAttribute('normal'),a=V(),b=V()
+    for(let i=0;i<seams.length;i+=2){
+      const u=seams[i],v=seams[i+1]
+      a.fromBufferAttribute(normal,u).add(b.fromBufferAttribute(normal,v)).normalize()
+      normal.setXYZ(u,a.x,a.y,a.z)
+      normal.setXYZ(v,a.x,a.y,a.z)
+    }
+  }
   const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.79}))
   m.material.customProgramCacheKey=()=>courtyard?'courtyard-leaf-v2':'plant-v1'
   m.material.onBeforeCompile=shader=>{

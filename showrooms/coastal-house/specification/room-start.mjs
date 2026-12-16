@@ -9,8 +9,8 @@ const modules=[
   '/architecture/house/src/loft.mjs?v=tailor1',
   '/architecture/house/src/living-bay.mjs?v=bay1',
   '/architecture/house/src/bentwood.mjs',
-  '../room.mjs?v=shingle1','../joinery.mjs','../kitchen-seat.mjs','../workshop.mjs',
-  '../coast.mjs?v=shingle1','../inlet-bush.mjs','../inlet-bank.mjs','../inlet-sprays.mjs'
+  '../room.mjs?v=limb2','../joinery.mjs','../kitchen-seat.mjs','../workshop.mjs',
+  '../coast.mjs?v=limb2','../inlet-bush.mjs?v=limb2','../inlet-bank.mjs?v=limb2','../inlet-sprays.mjs?v=limb2'
 ]
 function hint(rel,path,as){
   const link=document.createElement('link')
@@ -39,5 +39,5 @@ export function loadRoom(){
     hint('preload','/shared/design/finishes.webp','image')
     if(globalThis.DecompressionStream)hint('preload','../daylight.bin','fetch')
   }
-  return Promise.all([import('../render.mjs?v=shingle1'),import('./installation.mjs?v=fixture2')])
+  return Promise.all([import('../render.mjs?v=limb2'),import('./installation.mjs?v=fixture2')])
 }

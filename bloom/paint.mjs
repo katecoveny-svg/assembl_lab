@@ -321,6 +321,11 @@ portrait.addEventListener('change',()=>{
  if(!$('study').hidden||(!$('load').hidden&&standard()))showStudy(hour)
 })
 async function start(){
+ // Reuse the application's single context. If 3D is unavailable, skip
+ // Three.js, the distant environment and the scene-only dependencies.
+ if(!view.getContext('webgl2',{alpha:true,depth:true,stencil:false,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:true}))
+   return failed()
+ document.head.append($('assets').content.cloneNode(true))
  const {createGarden}=await import('./scene.mjs?v=5')
  gl=await createGarden(view)
  view.addEventListener('webglcontextlost',failed,{once:true})

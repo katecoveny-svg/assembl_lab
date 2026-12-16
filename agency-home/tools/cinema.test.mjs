@@ -115,10 +115,10 @@ const journey=async()=>{
     const lighting=bloom.querySelectorAll('.hours button')
     for(const i of [1,2,0]){
      const src='/bloom/coast'+(width/height<=.8?'-phone':'')+i+'.webp'
-     const ready=()=>bloom.querySelector('img.plate')?.currentSrc.endsWith(src)&&lighting[i]?.getAttribute('aria-pressed')==='true'
+     const ready=()=>!bloom.querySelector('#study').hidden&&bloom.querySelector('img.plate')?.naturalWidth>0&&bloom.querySelector('img.plate').currentSrc.endsWith(src)&&lighting[i]?.getAttribute('aria-pressed')==='true'
      if(i!==1)lighting[i].click()
      for(let attempt=0;attempt<160&&!ready();attempt++)await wait(25)
-     test(ready()&&!bloom.querySelector('#study').hidden,'preview missing '+src)
+     test(ready()&&!bloom.querySelector('#study').hidden,'preview missing '+src+' '+bloom.querySelector('img.plate')?.currentSrc+' '+bloom.body.innerText.slice(0,150))
      test(frame.contentWindow.location.hash==='#b1.bp.0.1.','changed painted link')
      test(bloom.documentElement.scrollWidth<=width+1,'garden overflow')
      for(const button of [...lighting,bloom.querySelector('#retry'),bloom.querySelector('.return a')]){

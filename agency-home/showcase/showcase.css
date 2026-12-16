@@ -174,7 +174,7 @@ html:not([data-journey]) .hero a, html:not([data-journey]) #walk-panel { pointer
 
 /* Only the two exits sit above the room once the visitor takes control. */
 .walk-focus { overflow: hidden; }
-.walk-focus :is(.skip,.topbar,.progress,.vignette,.small,.stills-why,.foot,.discipline,.title,.sub),
+.walk-focus :is(.skip,.topbar,.progress,.vignette,.small,.stills-why,.foot,.discipline,.title,.sub,.next-scene),
 .walk-focus .hero::before { visibility: hidden; }
 .walk-focus .hero { pointer-events: none !important; }
 .walk-focus #room-frame { pointer-events: auto; }
@@ -479,7 +479,7 @@ html:not(.js) #buyer {
     linear-gradient(0deg, rgb(10 11 14 / .35), transparent 37%);
 }
 .hero .title, .kin .lines, .ask h2, .buyer h2 { letter-spacing: -.056em; line-height: .99; font-weight: 455; }
-.hero .title { font-size: clamp(3rem,min(6.15vw,10.1dvh),8.15rem); }
+.hero .title { font-size: clamp(3rem,min(8.5vw,13.6dvh),11rem); line-height:.89; letter-spacing:-.066em; }
 .discipline,.k {
   display: flex; gap: .9rem; align-items: center;
   font-size: clamp(.69rem,.8vw,.85rem); font-weight: 590; text-transform: uppercase; letter-spacing: .108em;
@@ -530,7 +530,7 @@ html:not(.js) #buyer {
   .nav .nav-cta:hover { background: var(--paper); color: var(--ink); text-shadow: none; }
 }
 @media (max-width: 660px) {
-  .hero .title { font-size: min(12.55vw,8.2dvh); }
+  .hero .title { font-size: min(17.5vw,9.7dvh); }
   .brand { width: clamp(5.35rem,22vw,6.35rem); }
   .hero { column-gap: 15px; }
   .hero .btn { padding: 0 .9em; gap: .7em; font-size: .94rem; }
@@ -558,9 +558,57 @@ html:not(.js) #buyer {
 }
 
 /* Frame the live room with print-like captions and quiet controls. */
-.hero .title .t2{color:#e0e5e2}
+.hero .title .t2 { margin-top:.045em; }
+.hero .title .stop { font-size:0; }
+.hero .title .t2::after {
+  content:''; display:inline-block; width:.105em; height:.105em;
+  margin-left:.055em; background:var(--rose);
+}
+.hero .sub { text-wrap: balance; max-width:min(25em,calc(100vw - var(--left) - var(--right))); }
+.discipline > span { color:var(--rose); }
+#buyer > p a { display:inline-block; text-underline-offset:.22em; text-decoration:underline; color:var(--ink); }
+.next-scene {
+  position:absolute; bottom:var(--base); right:var(--right);
+  display:flex; min-height:50px; align-items:center; gap:1.1em;
+  font-weight:500; letter-spacing:-.02em; line-height:1.3;
+  text-shadow:0 1px 5px #1119; opacity:var(--cue,1);
+}
+.next-scene small {
+  display:block; font:500 .67rem/1.35 var(--sans); text-transform:uppercase;
+  margin-bottom:.34em; letter-spacing:.11em;
+}
+.next-scene svg {
+  width:44px; height:44px; padding:10px; border:1px solid #fffc; border-radius:50%;
+  stroke:currentColor; stroke-width:1.4; fill:none;
+}
+.next-scene:is(:hover,:focus-visible) svg { background:var(--paper); color:var(--ink); }
+@media (prefers-reduced-motion:no-preference) {
+  .next-scene svg { transition:background-color .3s, color .3s; }
+  .next-scene:hover path { animation:next-scene-arrow .65s var(--ease); }
+  @keyframes next-scene-arrow {
+    45% {transform:translateY(26px)}
+    46% {transform:translateY(-26px)}
+  }
+  .hero .title { animation:type-in .7s var(--ease); }
+  @keyframes type-in { from { transform:translateY(.11em); opacity:.55; } }
+}
+@media (max-width:760px), (max-height:540px) {
+  .next-scene { display:none; }
+}
+@media (min-width:761px) and (min-height:541px) {
+  .hero::before {
+    background:radial-gradient(ellipse 55% 76% at 0 85%,#0c1114dc,#0b10148c 47%,transparent 95%),
+      linear-gradient(0deg,#0c1114ac,transparent 32%);
+  }
+}
 .hero .btn,.ask .btn-big,.nav .nav-cta,.rail,#walk-focus{border-radius:32px}
-.topbar .rail{background:#0c1d21bf}
+.topbar .rail { background:none; border-color:transparent; }
+.topbar .step { border-radius:50%; }
+#chapter-count { font-variant-numeric:tabular-nums; letter-spacing:.035em; }
+@media (min-width:661px) {
+  #chapter-count { border-right:1px solid #fff7; padding-right:1.25em; }
+  .rail .scene-menu { gap:.8em; }
+}
 .hero .btn,.ask .btn-big{background:#fffcf0;color:#100f0f}
 .hero .btn span{display:inline-block}
 .hero .discipline,.kin .k{letter-spacing:.085em;font-weight:500}
@@ -574,9 +622,7 @@ html:not(.js) #buyer {
 @media(min-width:920px){
  #buyer>.paths{grid-template-columns:repeat(6,minmax(0,1fr))}
  #buyer>.paths>a{grid-column:span 3}
- #buyer>.paths>.project-tile{grid-column:span 2}
- #buyer>.paths>.project-tile:nth-child(-n+2){grid-column:span 3}
- #buyer>.paths>.project-tile:nth-child(6){grid-column:span 3}
+ #buyer>.paths>.project-tile{grid-column:span 3}
 }
 @media(max-width:660px){#buyer>.paths{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:no-preference){

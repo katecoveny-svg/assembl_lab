@@ -1,7 +1,7 @@
 import * as T from 'three'
-import {borderStock} from './border.mjs?v=leaf2'
+import {borderStock} from './border.mjs?v=twig1'
 import {groundCover} from './cover.mjs?v=leaf2'
-import {flowering} from '../../../shared/garden/plants.mjs?v=leaf2'
+import {flowering} from '../../../shared/garden/plants.mjs?v=twig1'
 import {species} from './model.mjs'
 
 // Seeded variants share buffers. Editing a wall or pool should never

@@ -4,7 +4,7 @@
 // and a tilted wave-cut shelf. No part of the terrain faces the camera.
 import * as T from 'three'
 import {level,tau,seeded,mix,smooth,clamp,pixels,surface,Surface} from './inlet-surface.mjs'
-import {Stand} from './inlet-bush.mjs'
+import {Stand} from './inlet-bush.mjs?v=limb2'
 
 const profiles=[
  [[-180,365,40],[-130,330,24],[-71,351,41],[-41,362,19],[-13,377,47],[-7,368,53],[2,371,32],[9,382,55],[13,378,64],[19,365,38],[27,391,18],[36,375,41],[52,344,54],[70,353,35],[110,347,47],[180,365,40]],

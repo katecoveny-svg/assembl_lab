@@ -26,7 +26,7 @@ const track = $('track');
 let gradeLights = true;
 setTimeout(() => { gradeLights = false; }, 1300);
 let intro = null, introResting = false;
-if (!reduced && !CAPTURE && !returning && !QS.has('stills')) {
+if (!reduced && !CAPTURE && !returning && !navigator.connection?.saveData && !QS.has('stills')) {
   try { intro = opening($('first-light'), () => {
     const p = clamp(scrollY / trackMax());
     // Leave the static chapter in charge of slow software frame handoff.
@@ -42,7 +42,7 @@ walk?.capabilities(hasGL);
 // the entire world can block user input for seconds. A motion preference
 // controls movement, it must never override a renderer limitation.
 let lite = !!intro?.software && !CAPTURE;
-const LIVE = hasGL && !reduced && !QS.has('stills') && !lite && !returning;
+const LIVE = hasGL && !navigator.connection?.saveData && !reduced && !QS.has('stills') && !lite && !returning;
 // longest main-thread tasks (Long Tasks API), kept for the checks: window.__showcaseLong
 const LONG = (window.__showcaseLong = []);
 try { new PerformanceObserver((l) => { for (const e of l.getEntries()) LONG.push({ t: Math.round(e.startTime), ms: Math.round(e.duration) }); }).observe({ type: 'longtask', buffered: true }); } catch { /* not supported */ }
@@ -66,7 +66,7 @@ const panels = BEATS.map((b) => {
   const el = document.querySelector(`[data-beat="${b.id}"]`);
   const q = (sel) => (el ? [...el.querySelectorAll(sel)] : []);
   return { ...b, el, o: -1, words: q('.w'), k: q('.k')[0], say: q('.say')[0], tools: q('.tool'), build: q('.build')[0],
-    t1: q('.t1')[0], t2: q('.t2')[0], sub: q('.sub')[0], acts: q('.sub-acts')[0] };
+    discipline: q('.discipline')[0], t1: q('.t1')[0], t2: q('.t2')[0], sub: q('.sub')[0], acts: q('.sub-acts')[0] };
 });
 const TOOLS = createToolMoments({ live: LIVE, reduced, gl: hasGL, version: V });   // [tools] live tool moments (world/tool-embed.js)
 // Land within a fully readable hold, with both studios ready to use.
@@ -135,7 +135,10 @@ function heroDOM(c, p) {
     css(c.sub, `translate3d(0, ${(-k * 7 * vh).toFixed(1)}px, 0)`, os, 0);
     css(c.acts, `translate3d(0, ${(-k * 5 * vh).toFixed(1)}px, 0)`, os, 0);
   }
+  // The eyebrow goes with its line so the rising type never crosses it.
+  css(c.discipline, c.t1.style.transform, os);
   c.el.style.setProperty('--veil',o1.toFixed(3));
+  c.el.style.setProperty('--cue',os.toFixed(3));
   walk?.progress(p, 1 - sm(ramp(p, .018, .068)));
   const on = o1 > 0.004;
   c.el.style.visibility = on ? 'visible' : 'hidden';
@@ -366,7 +369,7 @@ function stillsMode(loadWorld) {
   if (why.innerHTML) document.body.appendChild(why);
 }
 startPreview();
-if (!LIVE) stillsMode(lite && hasGL && !reduced && !returning && !QS.has('stills')
+if (!LIVE) stillsMode(lite && hasGL && !reduced && !returning && !navigator.connection?.saveData && !QS.has('stills')
   ? onFirstFrame => boot(onFirstFrame).catch(stayOnPreview)
   : undefined);
 else startWorld().catch(stayOnPreview);

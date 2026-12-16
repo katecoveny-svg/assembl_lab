@@ -3,7 +3,7 @@
 import * as T from 'three'
 import {random} from '../../../shared/garden/random.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
-import {plant} from '../../../shared/garden/plants.mjs?v=leaf2'
+import {plant} from '../../../shared/garden/plants.mjs?v=twig1'
 
 // Unpack the woodland generator once per seed. Store each surface with its
 // local transform, so the nursery can instance it across an editable bed.
@@ -86,13 +86,56 @@ function sedge(seed,wind,bronze=false,border=false){
   return [{geometry,material,local:new T.Matrix4()}]
 }
 
+// Share a single pair of maps between all beds. Until both arrive, the
+// original procedural grain stays visible, including on a failed request.
+let barkAtlas
+function mappedWood(material){
+  if(!barkAtlas){
+    const loader=new T.TextureLoader(),ready={value:0}
+    let remaining=2
+    const map=file=>{
+      const texture=loader.load('/shared/garden/'+file,()=>{
+        if(--remaining===0)ready.value=1
+      })
+      texture.wrapS=texture.wrapT=T.RepeatWrapping
+      texture.anisotropy=4
+      return texture
+    }
+    const color=map('bark-col.webp')
+    color.colorSpace=T.SRGBColorSpace
+    barkAtlas={color,normal:map('bark-nrm.webp'),ready}
+  }
+  material.normalMap=barkAtlas.normal
+  material.normalScale.set(.67,.67)
+  const previous=material.onBeforeCompile
+  material.customProgramCacheKey=()=> 'courtyard-wood-v1'
+  material.onBeforeCompile=function(shader,renderer){
+    previous.call(this,shader,renderer)
+    shader.uniforms.barkColor={value:barkAtlas.color}
+    shader.uniforms.barkReady=barkAtlas.ready
+    shader.fragmentShader='uniform sampler2D barkColor; uniform float barkReady;\n'+shader.fragmentShader
+      .replace('if(isBark>.5){',`
+        if(isBark>.5 && barkReady>.5){
+          vec3 bark=texture2D(barkColor,vNormalMapUv).rgb;
+          diffuseColor.rgb*=vec3(.09)+bark*vec3(3.7,3.45,3.18);
+        }else if(isBark>.5){`)
+      .replace('#include <normal_fragment_maps>',`
+        if(isBark>.5 && barkReady>.5){
+          #include <normal_fragment_maps>
+        }
+      `)
+  }
+}
+
 export function borderStock(type,seed,month,wind,border=false,tint=new T.Color()){
   if(type==='Mamaku')return mamaku(seed,wind)
   if(type==='Carex testacea'||type==='Carex comans bronze')return sedge(seed,wind,type==='Carex comans bronze',border)
   const purple=type==='Harakeke purpureum'
   if(purple)type='Harakeke'
   const folded=type==='Harakeke'||type==='Tī kōuka'
-  const m=plant(type,seed,7,month,true,border,true)
+  const mapped=['Pōhutukawa','Kōhūhū','Tī kōuka'].includes(type)
+  const m=plant(type,seed,7,month,true,border,true,mapped)
+  if(mapped&&typeof Image!=='undefined')mappedWood(m.material)
   if(purple){
     const dye=m.geometry.getAttribute('color')
     if(dye)for(let i=0;i<dye.count;i++){

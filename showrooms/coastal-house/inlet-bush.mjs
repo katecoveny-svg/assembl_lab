@@ -107,6 +107,9 @@ const leaf=/* glsl */`
   uniform sampler2D grove;
   void main(){
     vec4 sprig=texture2D(grove,st,-.61);
+    #ifdef BANK_SPRAYS
+      if(st.x<0.)sprig=vec4(.33,.244,.173,1.);
+    #endif
     sprig.a*=smoothstep(.24,.77,w.y-level);
     if(sprig.a<.24)discard;
     // Premultiplied by the empty texels when mipmapped. A partial correction
@@ -131,15 +134,31 @@ const leaf=/* glsl */`
     l=mix(l,l*vec3(.73,.76,.71)+vec3(.086,.004,.002)*(.42+day*.58),red);
     vec2 twig=noiseAt(w.xz*6.72+w.y*vec2(4.64,3.11));
     l*=.69+.61*twig.g;
+    #ifdef BANK_SPRAYS
+      if(st.x>=0.&&st.y>.5){
+        vec3 face=normalize(N)*(gl_FrontFacing?1.:-1.);
+        float incidence=dot(face,sun);
+        float transmission=max(0.,-incidence);
+        l*=.89+.53*max(0.,incidence);
+        l+=day*base*base*vec3(.32,.49,.18)*transmission*(.37+.63*shoulder);
+        vec3 halfRay=normalize(sun+normalize(cameraPosition-w));
+        l+=day*.031*pow(max(0.,dot(face,halfRay)),21.)*halfLight;
+      }
+    #endif
     vec3 c=air(l);
 `
-export function bush(uniforms,texture=atlas()){
+export function bush(uniforms,texture=atlas(),near=false){
   const sway=`
     float crown=fract(st.y*2.);
     float gust=.61*sin(.85*moment+w.x*.36+w.z*.48)+.39*sin(moment*1.47+w.z*.69+w.y*1.1);
+    #ifdef BANK_SPRAYS
+      // The attached shoots bend less than the grasses on the lower row.
+      if(st.y>.5)crown*=.39;
+    #endif
     w.xz+=vec2(.051,-.016)*gust*crown*crown;
   `
   const material=surface({...uniforms,grove:{value:texture}},leaf,sway,{alphaToCoverage:true})
+  if(near)material.defines.BANK_SPRAYS=1
   material.fragmentShader=material.fragmentShader.replace('vec4(c,1.)','vec4(c,smoothstep(.24,.75,sprig.a))')
   return material
 }

@@ -1,3 +1,16 @@
+// Native trees are emitted in adjacent trunk and crown batches. Keep one
+// matching near batch, flax and cabbage trees. This
+// changes visibility only, leaving the survey and all instance data intact.
+function compactBush(bush) {
+  const parts = bush.children
+  const i = parts.findIndex(part => part.name === 'kanuka_wood_1')
+  if (i < 0 || parts[i + 1]?.name !== 'kanuka_foliage_1' ||
+      parts[i].count !== parts[i + 1].count) return
+  const hidden = parts.filter((part, j) => part.visible && j !== i && j !== i + 1 &&
+    !['harakeke', 'ti_kouka'].includes(part.name))
+  return full => { for (const part of hidden) part.visible = full }
+}
+
 // Public twin entrances only. Leave the embedded solar and plate viewers to
 // their hosts. A visitor's plan, project or shared link gets no sample image.
 if (window === window.top) {
@@ -44,8 +57,7 @@ if (window === window.top) {
     stage.append(cover)
   }
   // This single illustrative layer costs several million triangles per
-  // draw on the house example. A low-tier software renderer starts without
-  // it. Use the normal control so the full layer can be restored at any time.
+  // draw on the house example. Keep a smaller canopy on software renderers.
   function prepareExample(app) {
     if (!sample || project !== 'plan' || params.get('tier') !== 'low' || !app?.lowTier) return
     const gl = app.renderer?.backend?.gl
@@ -55,6 +67,22 @@ if (window === window.top) {
     const row = document.getElementById('layers')?.children[index]
     const toggle = row?.querySelector('input[type=checkbox]')
     if (!toggle?.checked || !row.textContent.startsWith('Bush')) return
+    const setFull = compactBush(app.built.layers[index].object)
+    if (setFull) {
+      const detail = document.createElement('label')
+      detail.className = 'row'
+      const full = document.createElement('input')
+      full.type = 'checkbox'
+      detail.append(full, 'Full bush detail (slower)')
+      row.parentElement.append(detail)
+      setFull(false)
+      full.addEventListener('change', () => {
+        setFull(full.checked)
+        app.controls.dispatchEvent({type: 'change'})
+      })
+      toggle.addEventListener('change', () => { full.disabled = !toggle.checked })
+      return
+    }
     toggle.checked = false
     toggle.dispatchEvent(new Event('change'))
     row.querySelector('small')?.prepend('Off initially for faster rendering. ')

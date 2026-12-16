@@ -3,9 +3,9 @@
 // trees share the same metre-scale surface, including their root positions.
 import * as T from 'three'
 import {level,seeded,clamp,smooth,mix,tau,pixels,surface,Surface} from './inlet-surface.mjs'
-import {Stand} from './inlet-bush.mjs'
-import {Sprays,sprays} from './inlet-sprays.mjs'
-import {stone} from './headlands.mjs'
+import {Stand} from './inlet-bush.mjs?v=limb2'
+import {Sprays,sprays} from './inlet-sprays.mjs?v=limb2'
+import {stone} from './headlands.mjs?v=limb2'
 
 function rim(x){
   return 10.36+.61*Math.cos(x*.71)+.53*Math.sin(x*.43)+.17*Math.sin(x*1.51)
@@ -203,34 +203,137 @@ function platform(g,rng,x,y,z,w,h,d,angle,n=6){
     }
   }
 }
+// ambientCG Bark001 CC0, as on the inlet trees. Fall back independently
+// while a scan decodes or if a visitor loses their connection.
+function barkMaterial(u){
+  const color={value:null},normal={value:null}
+  const loaded={value:new T.Vector2()}
+  const mat=surface({...u,barkMap:color,barkNormal:normal,loaded},bark)
+  const loader=new T.TextureLoader()
+  let closed=false
+  function scan(name,slot,key){
+    loader.load('/shared/garden/bark-'+name+'.webp',map=>{
+      if(closed){map.dispose();return}
+      if(name==='col')map.colorSpace=T.SRGBColorSpace
+      map.wrapS=map.wrapT=T.RepeatWrapping
+      map.anisotropy=4
+      slot.value=map
+      loaded.value[key]=1
+    })
+  }
+  scan('col',color,'x')
+  scan('nrm',normal,'y')
+  mat.addEventListener('dispose',()=>{
+    closed=true
+    color.value?.dispose()
+    normal.value?.dispose()
+  })
+  return mat
+}
 const bark=/* glsl */`
+  uniform sampler2D barkMap,barkNormal;
+  uniform vec2 loaded;
   void main(){
     vec3 n=normalize(N);
-    float grain=mottled(st*vec2(26.,2.2));
-    float fissure=mottled(st*vec2(86.,5.)+grain);
-    vec3 c=air(tint*(ambient*.36+day*.56*max(0.,dot(n,sun)))*(.21+.77*grain+.496*fissure));
-  `
-function branch(g,rng,a,b,r,s){
-  const dir=b.clone().sub(a).normalize()
-  const U=new T.Vector3(0,0,1).cross(dir).normalize()
-  const V=dir.clone().cross(U)
-  const first=g.points.length/3,sections=r>.081?4:1
-  const length=a.distanceTo(b)
-  for(let i=0;i<8;i++){
-    const angle=tau*i/8
-    const v=U.clone().multiplyScalar(Math.cos(angle)).addScaledVector(V,Math.sin(angle))
-    const f=.52+.69*rng()
-    for(let j=0;j<=sections;j++){
-      const t=j/sections
-      const radius=mix(r,s,t)*(.88+.15*f+.19*Math.sin(6.44*t))
-      const u=a.clone().lerp(b,t)
-      u.addScaledVector(U,Math.sin(Math.PI*t)*length*.09)
-      u.addScaledVector(V,-Math.sin(t*Math.PI)*length*.071)
-      u.addScaledVector(dir,(t-.5)*r).addScaledVector(v,radius)
-      g.vertex(u.x,u.y,u.z,.185*f,.142*f,.116*f,i/8,t)
+    vec3 a=cross(dFdy(w),n),b=cross(n,dFdx(w));
+    vec2 dx=dFdx(st),dy=dFdy(st);
+    vec3 t=a*dx.x+b*dy.x,bit=a*dx.y+b*dy.y;
+    t*=inversesqrt(max(1.e-18,dot(t,t)));
+    bit*=inversesqrt(max(1.e-18,dot(bit,bit)));
+    vec3 relief=texture2D(barkNormal,st).xyz*2.-1.;
+    vec3 grain=texture2D(barkMap,st).rgb;
+    if(loaded.x<.5){
+      float crack=mottled(st*vec2(76.,11.));
+      grain=vec3(.13,.108,.086)*(.38+1.28*crack);
     }
-    const p=first+(sections+1)*i,q=first+(sections+1)*((i+1)%8)
-    for(let j=0;j<sections;j++)g.panel(p+j,p+j+1,q+j+1,q+j)
+    vec3 m=normalize(n+loaded.y*(t*relief.x+bit*relief.y)*1.38);
+    float fissure=smoothstep(.017,.24,grain.g);
+    float wrap=max(0.,dot(m,sun)+.055);
+    float sky=clamp(.61+.25*n.y+.22*m.y,.18,1.1);
+    vec3 light=ambient*(.28+.29*fissure)*sky+day*wrap*(.32+.52*fissure);
+    float damp=mottled(vec2(w.x+w.z*.62,w.y)*2.4);
+    float moss=smoothstep(.5,.76,damp)*smoothstep(-.5,.72,n.y);
+    vec3 warm=mix(vec3(.73,.78,.73),vec3(1.11,1.04,.95),damp);
+    vec3 c=air(grain*tint*light*mix(warm,vec3(.52,.81,.32),moss));
+  `
+
+// Sweep an uneven cross-section along each bough, including its elbow.
+// Project the last ring's frame onto the next tangent to avoid UV spins
+// at bends. The paired edge vertices share normals but sit one or more
+// whole repeats apart, so a UV seam never stretches across the cylinder.
+function branch(g,rng,a,b,r,s,knee=null){
+  const trunk=r>.3,small=r<.075&&a.distanceToSquared(b)<.41
+  const sides=trunk?22:knee?14:small?5:7
+  const steps=knee?14:trunk?10:small?2:4
+  // Preserve random draws for every subsequent branch and leaf spray.
+  const seed=Array.from({length:knee?16:8},()=>rng())
+  // Stagger the seven leaders down the upper trunk, keeping their
+  // attachment points inside its wood and the original leaf tips fixed.
+  if(knee){
+    a=a.clone()
+    a.y-=r*(.37+1.24*seed[9])
+    a.x+=r*(seed[11]-.5)*.43
+  }
+  const axis=b.clone().sub(a).normalize()
+  const U=new T.Vector3(0,Math.abs(axis.z)>.93?1:0,1).cross(axis).normalize()
+  const V=axis.clone().cross(U)
+  const span=a.distanceTo(b),phase=tau*seed[0]
+  const path=[]
+  for(let j=0;j<=steps;j++){
+    const f=j/steps
+    const p=knee?(f<.5?a.clone().lerp(knee,f*2):knee.clone().lerp(b,f*2-1)):a.clone().lerp(b,f)
+    if(knee&&f<.5){
+      const q=f*2,h=q*q*(1.91-.91*q)
+      p.x=mix(a.x,knee.x,h);p.z=mix(a.z,knee.z,h)
+    }
+    const sway=span*Math.sin(f*Math.PI)*(trunk?.046:.085)
+    p.addScaledVector(U,sway*(seed[1]*1.5-.46+.36*Math.sin(7*f+phase)))
+    p.addScaledVector(V,sway*(seed[2]*1.4-.92+.28*Math.cos(9*f+phase)))
+    path.push(p)
+  }
+  if(knee)path[steps/2].lerp(path[steps/2-1].clone().lerp(path[steps/2+1],.5),.61)
+  let length=0
+  const repeats=Math.max(1,Math.round(tau*(.63*r+.37*s)/.41))
+  const scale=clamp(.41,.27,tau*r*1.1)
+  const start=g.points.length/3
+  const seams=g.seams??=[]
+  for(let j=0;j<=steps;j++){
+    const f=j/steps,p=path[j]
+    if(j)length+=p.distanceTo(path[j-1])
+    const tangent=path[Math.min(j+1,steps)].clone().sub(path[Math.max(0,j-1)]).normalize()
+    U.addScaledVector(tangent,-tangent.dot(U)).normalize()
+    V.crossVectors(tangent,U)
+    const collar=trunk?.42*(1-f)**6+.29*f**5:.31*Math.exp(-((length/r-1.1)**2)*1.25)
+    const bulge=1+collar+.051*Math.sin(13*f+phase)+.064*Math.sin(7*f)
+    const factor=mix(r,s,f)*bulge
+    const occlusion=trunk?.75+.19*Math.sin(Math.PI*f)-.33*f**3:.40+.60*smooth(0,2.6*r,length)
+    for(let i=0;i<=sides;i++){
+      const ang=tau*i/sides
+      const alpha=ang+.15*Math.sin(3.7*f+phase)
+      const lobe=.11*Math.sin(ang*3+phase+1.2*f)+.049*Math.sin(ang*5+phase-2*f)
+      const rad=factor*(1+lobe+.037*Math.cos(7*ang+7*f))
+      const offset=p.clone().addScaledVector(U,rad*Math.cos(alpha)).addScaledVector(V,rad*Math.sin(alpha))
+      const tone=occlusion*(.86+.18*seed[4]+lobe*.6)
+      const k=g.vertex(offset.x,offset.y,offset.z,tone*.91,tone*.79,tone*.69,
+        seed[5]+i*repeats/sides,seed[6]+length/scale)
+      if(i&&j)g.panel(k-sides-2,k-sides-1,k,k-1)
+    }
+    const first=start+(sides+1)*j
+    seams.push(first,first+sides)
+    if(j===0||j===steps){
+      const cap=p.clone().addScaledVector(tangent,(j?s:-r)*.42)
+      const k=g.vertex(cap.x,cap.y,cap.z,.54,.41,.36,seed[5]+.5,seed[6]+length/scale+(j?s:-r)/scale)
+      for(let i=0;i<sides;i++)g.indices.push(k,first+i+(j?0:1),first+i+(j?1:0))
+    }
+  }
+}
+function finishWood(wood,root,u){
+  const mesh=wood.build(root,'Branches',barkMaterial(u),'bank')
+  const n=mesh.geometry.getAttribute('normal'),v=new T.Vector3(),other=new T.Vector3()
+  for(let i=0;i<wood.seams.length;i+=2){
+    const a=wood.seams[i],b=wood.seams[i+1]
+    v.fromBufferAttribute(n,a).add(other.fromBufferAttribute(n,b)).normalize()
+    n.setXYZ(a,v.x,v.y,v.z);n.setXYZ(b,v.x,v.y,v.z)
   }
 }
 // Pōhutukawa extend laterally above the bank, framing the view from the end
@@ -247,8 +350,7 @@ function tree(wood,sprouts,rng,x,z,size,sign,ground){
     knee.y+=h*.47
     const elbow=knee.clone().addScaledVector(direction,size*(.6+.56*rng()))
     elbow.y+=h*.56
-    branch(wood,rng,fork,knee,.16*size,.103*size)
-    branch(wood,rng,knee,elbow,.119*size,.061*size)
+    branch(wood,rng,fork,elbow,.16*size,.061*size,knee)
     sprouts.fan(seeded(i*915+273),elbow,size*.68,.76)
     for(let j=0;j<5;j++){
       const tip=elbow.clone().addScaledVector(direction,size*rng())
@@ -375,7 +477,7 @@ export function bank(root,u,grove,rock){
   sprouts.build(root,'Bush',sprays(u),'bank')
   g.build(root,'Foreshore',surface({...u,soil:{value:map}},earth),'arc')
   stacks.build(root,'Rock',rock,'bank')
-  wood.build(root,'Branches',surface(u,bark),'bank')
+  finishWood(wood,root,u)
   canopy.build(root,'Bush',grove,'bank')
   blades.build(root,'Flax',blade,'bank')
 }

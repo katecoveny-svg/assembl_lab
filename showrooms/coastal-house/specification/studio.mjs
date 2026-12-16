@@ -1,4 +1,4 @@
-import {loadRoom} from './room-start.mjs?v=shingle1'
+import {loadRoom} from './room-start.mjs?v=limb2'
 import {clamp,playhead} from '../../shared/decision.mjs'
 import {basePath,coastal} from '../../shared/coastal.mjs'
 import {selections,entry,ledger,money,fresh,pack,unpack,selected,choose,isAllowed,isPinned,pin,roomFor,
