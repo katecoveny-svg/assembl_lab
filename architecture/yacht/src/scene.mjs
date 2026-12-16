@@ -22,6 +22,8 @@ function sea(camera,root,wind,light,L,B,sunward){
   const sea=new Reflector(new T.PlaneGeometry(1350,1350),{textureWidth:size,textureHeight:size,multisample:0,clipBias:.002})
   sea.rotation.x=-Math.PI/2
   const m=sea.material
+  // Compile out the extra reflection read for portrait or touch devices.
+  if(camera.aspect<1||globalThis.matchMedia?.('(pointer: coarse)').matches)m.defines.LIGHT_MIRROR=1
   m.uniforms.keel={value:new T.Vector2(L*.50,B*.44)}
   m.uniforms.clock={value:0}
   m.uniforms.sunward={value:sunward}
@@ -32,6 +34,7 @@ function sea(camera,root,wind,light,L,B,sunward){
     uniform float clock,wind;
     uniform vec2 keel;
     uniform vec3 sunward;
+    uniform mat4 textureMatrix;
     // Fixed patches of shell, rock and kelp seen through a moving surface.
     // Optical variation only, never charted or navigable depth.
     float shoal(vec2 p){
@@ -50,6 +53,9 @@ function sea(camera,root,wind,light,L,B,sunward){
       float a=.038;
       // Fade capillary waves before the crest is narrower than a pixel.
       for(int i=0;i<8;i++){
+        // The mask is exactly zero from here on and footprint grows
+        // monotonically. Skip unresolved octaves, including their trig.
+        if(footprint>=3.9)break;
         float w=dot(p,d)+phase+sin(dot(p,d.yx)*.63-phase*.42)*.8;
         s+=d*cos(w)*a*(1.-smoothstep(.86,3.9,footprint));
         footprint*=1.58;
@@ -65,47 +71,91 @@ function sea(camera,root,wind,light,L,B,sunward){
     float dist=length(cameraPosition-world);
     vec2 bands=vec2(dot(world.xz,vec2(.61,.79)),dot(world.xz,vec2(-.79,.61)));
     float groundSwell=.036*sin(bands.x*.49+bands.y*.028-clock*.74);
-    float pixel=min(1.,length(fwidth(world.xz))*.29);
-    vec2 waves=wind*(waterSlope(world.xz*1.75,pixel*1.75)+waterSlope(world.zx*3.5+77.,pixel*3.5).yx*.58);
-    waves*=1.-.87*smoothstep(21.,110.,dist);
+    float pixel=length(fwidth(world.xz))*.29;
+    // Broad smooth streaks run with the wind. Their slow drift is independent
+    // of the shorter waves, so the reflected sky opens and closes in patches.
+    float fetch=shoal(bands*vec2(.061,.21)-vec2(clock*.043,0.));
+    float gust=mix(.58,1.22,smoothstep(.13,.91,fetch));
+    // Spend the fine capillary spectrum once. A shorter cross sea
+    // intersects it, with a separate phase speed and wave direction.
+    vec2 crossSea=vec2(.028,-.013)*sin(3.5*bands.y+.77*groundSwell-clock*1.43)
+                 +vec2(.012,.021)*cos(6.8*bands.x-bands.y*1.13+clock*2.19);
+    vec2 waves=wind*(waterSlope(world.xz*1.75,pixel*1.75)
+                   +crossSea*(1.-smoothstep(.14,.73,pixel)));
+    waves*=gust*(1.-.65*smoothstep(21.,110.,dist));
     waves+=vec2(.61,.79)*groundSwell*wind*(1.-smoothstep(60.,185.,dist));
-    // Return wavelets follow the actual beam and taper of the hull.
-    float along=clamp(.5+.5*world.x/keel.x,0.,1.);
-    float beam=keel.y*(.82+.18*sin(min(3.*along,1.)*1.570796))*pow(max(0.,1.-pow(along,4.2)),.83);
-    vec2 separation=abs(world.xz)-vec2(keel.x,beam);
-    float sideDistance=length(max(separation,0.));
-    float adjacent=exp(-sideDistance*1.65);
+    // At five metres from the envelope the return is below .03%.
+    float sideDistance=5.,adjacent=0.,returned=0.;
     float drift=sin(bands.y*.83-clock*.34)+.54*cos(bands.x*1.13+clock*.57);
-    float returned=sin(sideDistance*12.-clock*2.2+drift*2.1+waves.x*4.);
-    vec2 outward=sign(world.xz)*max(separation,0.)/max(.035,sideDistance);
-    waves+=outward*returned*wind*.07*adjacent;
+    if(all(lessThan(abs(world.xz),keel+5.))){
+      // Return wavelets follow the actual beam and taper of the hull.
+      // Approximate the inverse rake at v=0 from section() in model.mjs, so the foam
+      // line terminates at the stem below the deck overhang.
+      float along=clamp(.5+.5*world.x/keel.x,0.,1.);
+      float estimate=along+.014*pow(along,5.);
+      along=min(1.,along+.014*pow(estimate,5.));
+      float beam=keel.y*(.82+.18*sin(min(3.*along,1.)*1.570796))*pow(max(0.,1.-pow(along,4.2)),.83);
+      vec2 separation=vec2(max(-world.x-keel.x,world.x-.972*keel.x),abs(world.z)-beam);
+      sideDistance=length(max(separation,0.));
+      adjacent=exp(-sideDistance*1.65);
+      returned=sin(sideDistance*12.-clock*2.2+drift*2.1+waves.x*4.);
+      vec2 outward=sign(world.xz)*max(separation,0.)/max(.035,sideDistance);
+      waves+=outward*returned*wind*.07*adjacent;
+    }
     vec3 normal=normalize(vec3(waves.x,1.,waves.y));
-    vec2 uv=vUv.xy/vUv.w;
-    vec3 reflectCol=texture2D(tDiffuse,uv+waves*vec2(.056,.104)).rgb;
+    // Project the departure from a flat reflection through the same
+    // mirrored lens that captured this frame. textureMatrix expects a
+    // local direction on the -90° rotated plane, not a screen-space slope.
+    vec3 R=reflect(-eye,normal);
+    vec3 bend=R-vec3(-eye.x,eye.y,-eye.z);
+    float reach=mix(.123,.047,adjacent)*min(dist,58.);
+    vec4 q=vUv+textureMatrix*vec4(bend.x,-bend.z,bend.y,0.)*reach;
+    vec2 uv=vUv.xy/max(.001,vUv.w);
+    vec2 shift=q.xy/max(.001,q.w)-uv;
+    vec2 border=min(1.-uv,uv);
+    // Avoid stretching the edge texel on a moving or off-centre camera.
+    shift*=smoothstep(vec2(0.),abs(shift)+.009,border);
+    // Two taps along the foreshortened footprint soften reflected
+    // shorelines at grazing angles, without blurring the actual coastline.
+    vec2 sampleUV=uv+shift;
+    #ifdef LIGHT_MIRROR
+      vec3 reflectCol=texture2D(tDiffuse,sampleUV).rgb;
+    #else
+      vec2 span=clamp(.24*dFdy(shift),vec2(-.009),vec2(.009));
+      vec3 reflectCol=.5*(texture2D(tDiffuse,sampleUV-span).rgb
+                         +texture2D(tDiffuse,sampleUV+span).rgb);
+    #endif
     float cosine=clamp(dot(eye,normal),0.,1.);
     float f=.022+.978*pow(1.-cosine,5.);
     // A refracted ray samples a stationary, irregular shoal. Extra path
     // length extinguishes red first. The result is a visual approximation.
-    vec3 ray=refract(-eye,normal,.75);
-    vec2 bed=world.xz+ray.xz*(3.6/max(.55,-ray.y));
-    float bar=shoal(bed*.105);
-    float gravel=shoal(bed*1.45+bar*1.8);
-    float reef=shoal(bed*.38+vec2(bar,gravel*.14));
-    float shallows=smoothstep(.24,.83,.63*bar+.37*reef);
-    float path=(8.4-5.3*shallows+.5*gravel)/max(.55,-ray.y);
-    vec3 transmission=exp(-vec3(.58,.247,.211)*path);
-    vec3 bottom=mix(vec3(.027,.078,.047),vec3(.41,.405,.258),
-        smoothstep(.26,.74,.68*reef+.32*gravel));
-    vec3 colour=mix(vec3(.006,.067,.083),bottom,transmission);
-    colour*=.84+.22*cosine+.83*dot(waves,vec2(.61,.79));
-    colour=mix(colour,vec3(.018,.064,.077),smoothstep(30.,135.,dist));
-    float curl=sin(bands.x*2.68+sin(bands.y*.46+clock*.21)*1.3-clock*.8+waves.x*7.9+waves.y*5.8);
+    // Preserve the distant-water limit without evaluating underwater
+    // gravel and transmission where their contribution is identically zero.
+    vec3 colour=vec3(.018,.064,.077);
+    float shallows=0.,reef=0.,gravel=0.;
+    if(dist<135.){
+      vec3 ray=refract(-eye,normal,.75);
+      vec2 bed=world.xz+ray.xz*(3.6/max(.55,-ray.y));
+      float bar=shoal(bed*.105);
+      gravel=shoal(bed*1.45+bar*1.8);
+      reef=shoal(bed*.38+vec2(bar,gravel*.14));
+      shallows=smoothstep(.24,.83,.63*bar+.37*reef);
+      float path=(8.4-5.3*shallows+.5*gravel)/max(.55,-ray.y);
+      vec3 transmission=exp(-vec3(.58,.247,.211)*path);
+      vec3 bottom=mix(vec3(.027,.078,.047),vec3(.41,.405,.258),
+          smoothstep(.26,.74,.68*reef+.32*gravel));
+      colour=mix(vec3(.006,.067,.083),bottom,transmission);
+      colour*=.84+.22*cosine+.83*dot(waves,vec2(.61,.79));
+      colour=mix(colour,vec3(.018,.064,.077),smoothstep(30.,135.,dist));
+    }
+    float curl=0.;
+    if(wind>1.12||sideDistance<.31)curl=sin(bands.x*2.68+sin(bands.y*.46+clock*.21)*1.3-clock*.8+waves.x*7.9+waves.y*5.8);
     float caps=smoothstep(.94,.999,curl)*smoothstep(1.12,1.64,wind)*(1.-smoothstep(15.,50.,dist));
     caps*=smoothstep(.051,.126,waves.x+waves.y);
-    vec3 R=reflect(-eye,normal);
     vec3 sunRay=sunward;
     float spot=clamp(dot(R,sunRay),0.,1.);
-    float glint=(pow(spot,186.)*.29+pow(spot,930.)*2.8)*smoothstep(.18,.6,light);
+    float glint=0.;
+    if(spot>.95)glint=(pow(spot,186.)*.29+pow(spot,930.)*2.8)*smoothstep(.18,.6,light);
     vec3 sparkle=mix(vec3(1.6,.86,.38),vec3(1.,1.,.94),smoothstep(.65,1.,light));
     vec3 ocean=mix(colour*light*(1.-.65*adjacent),reflectCol,f)+sparkle*glint*light*1.45+vec3(.47,.59,.65)*caps*light*.18;
     // Wind-driven ripples return from the hull. No propulsion wake at anchor.
@@ -113,18 +163,25 @@ function sea(camera,root,wind,light,L,B,sunward){
     ocean+=vec3(.022,.14,.16)*adjacent*scatter*(.5+.5*returned)*min(wind,1.4)*(.32+.68*light);
     ocean+=vec3(.0,.105,.13)*adjacent*(1.-light)*scatter;
     // Break up the regular intersecting bands near the waterline.
-    float caustic=sin(5.6*bands.x+drift*2.3-1.8*clock+9.8*waves.x)
-      +.71*cos(7.3*bands.y+clock+waves.y*10.8+returned)
-      +.46*sin(4.3*bands.y-3.8*bands.x+drift*3.+clock*.51);
-    ocean+=vec3(.017,.21,.26)*(1.-light)*adjacent*scatter*exp(-abs(caustic)*3.6);
-    // A sheltered patch at the waterline catches narrow bands of foam.
-    float flecks=clamp(.5+waves.y*2.+waves.x*.88+.32*curl,0.,1.);
-    float scum=1.-smoothstep(.015,.145,abs(sideDistance-.061-.052*curl-.09*waves.x));
-    float air=smoothstep(.53,.86,flecks+.18*returned+.44*waves.y)*smoothstep(.4,1.5,wind);
-    ocean=mix(ocean,vec3(.76,.86,.81)*light,scum*air*.65);
     float aerial=smoothstep(.39,.87,eye.y);
-    float lines=exp(-4.6*abs(caustic+gravel*4.3+reef*3.7-4.));
-    ocean+=vec3(.046,.078,.063)*aerial*light*lines*shallows*(1.-adjacent);
+    float caustic=0.;
+    if(aerial>0.||adjacent>.001){
+      caustic=sin(5.6*bands.x+drift*2.3-1.8*clock+9.8*waves.x)
+        +.71*cos(7.3*bands.y+clock+waves.y*10.8+returned)
+        +.46*sin(4.3*bands.y-3.8*bands.x+drift*3.+clock*.51);
+      ocean+=vec3(.017,.21,.26)*(1.-light)*adjacent*scatter*exp(-abs(caustic)*3.6);
+    }
+    if(sideDistance<.31&&wind>.4){
+      // A sheltered patch at the waterline catches narrow bands of foam.
+      float flecks=clamp(.5+waves.y*2.+waves.x*.88+.32*curl,0.,1.);
+      float scum=1.-smoothstep(.015,.145,abs(sideDistance-.061-.052*curl-.09*waves.x));
+      float air=smoothstep(.53,.86,flecks+.18*returned+.44*waves.y)*smoothstep(.4,1.5,wind);
+      ocean=mix(ocean,vec3(.76,.86,.81)*light,scum*air*.65);
+    }
+    if(aerial>0.){
+      float lines=exp(-4.6*abs(caustic+gravel*4.3+reef*3.7-4.));
+      ocean+=vec3(.046,.078,.063)*aerial*light*lines*shallows*(1.-adjacent);
+    }
     vec3 horizon=mix(vec3(.056,.09,.16),mix(vec3(.61,.505,.438),vec3(.50,.67,.75),smoothstep(.65,1.,light)),smoothstep(.16,.62,light));
     vec4 base=vec4(mix(ocean,horizon,smoothstep(126.,412.,dist)*.88),1.);
   `)

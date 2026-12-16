@@ -229,7 +229,7 @@ function basin(){
   return g
 }
 
-export function coast(scene){
+export function coast(scene,invalidate){
   const root=new T.Group()
   root.name='Inlet'
   scene.add(root)
@@ -238,7 +238,7 @@ export function coast(scene){
   for(const k of colours)u[k]={value:new T.Color()}
   const grove=bush(u),rock=greywacke(u)
   u.ranges={value:headlands(root,u,grove,rock)}
-  bank(root,u,grove,rock)
+  bank(root,u,grove,rock,invalidate)
   const move=sloop(root,u)
   const ocean=mesh(root,'Open water',basin(),surface({...u,gravel:{value:shingle()}},water,waveVertex,{side:T.FrontSide}))
   ocean.position.y=level

@@ -20,7 +20,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,75..100,400..700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
   <link rel="preload" href="/landing/still-wide.webp" as="image" media="(min-width: 760px)">
   <link rel="preload" href="/landing/still-tall.webp" as="image" media="(max-width: 759px)">
-  <link rel="preload" href="/landing/meta.json" as="fetch" crossorigin>
   <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
   <link rel="stylesheet" href="/landing/landing.css">
   <style>.fl-end{background:var(--paper);color:var(--plum);padding:clamp(56px,9vw,112px) var(--gut)}.fl-end__in{max-width:var(--inner);margin:0 auto}.fl-end .chap-k{color:var(--rose)}.fl-end h2{margin:0;font-size:clamp(30px,4vw,52px);line-height:1.03;letter-spacing:-.045em;font-weight:500}.fl-end .chap-actions{margin-top:24px}</style>
@@ -48,7 +47,52 @@
     }
   </style>
   <script type="importmap">{ "imports": { "three": "/assets/vendor/three/three.module.min.js", "three/addons/": "/assets/vendor/three/addons/" } }</script>
-  <script src="/landing/flight.js?v=3" type="module"></script>
+  <script type="module">
+    const stage = document.querySelector('#flight')
+    const launch = stage.querySelector('.fl-launch')
+    const toggle = stage.querySelector('.fl-frame')
+    const args = new URLSearchParams(location.search)
+    const manual = !['embed','still','poster'].some(key => args.has(key)) &&
+      (navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches)
+    function setClear(on) {
+      stage.classList.toggle('fl-clear',on)
+      toggle.setAttribute('aria-pressed',String(on))
+      toggle.textContent = on ? 'Show notes' : 'Clear view'
+    }
+    toggle.onclick = () => setClear(!stage.classList.contains('fl-clear'))
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && stage.classList.contains('fl-clear') && !stage.querySelector('dialog[open]')) setClear(false)
+    })
+    const observe = new MutationObserver(() => {
+      const live = stage.classList.contains('is-live')
+      if (!live && !stage.classList.contains('is-still')) return
+      if (!live) setClear(false)
+      toggle.hidden = !live || args.has('embed') || args.has('poster') || args.has('still')
+      if (live && document.activeElement === launch) toggle.focus({preventScroll:true})
+      launch.hidden = live || !manual
+      if (!live) { launch.textContent = '3D unavailable'; launch.disabled = true }
+    })
+    observe.observe(stage,{attributes:true,attributeFilter:['class']})
+    async function start() {
+      launch.onclick = null
+      launch.textContent = 'Loading 3D…'
+      launch.setAttribute('aria-disabled','true')
+      try { await import('/landing/flight.js?v=3'); openLidarNotes() }
+      catch { stage.classList.add('is-still') }
+    }
+    if (manual) {
+      document.documentElement.classList.remove('js')
+      launch.hidden = false
+      launch.onclick = start
+    } else start()
+  </script>
+  <style>
+    .fl-launch,.fl-frame {min-height:44px;cursor:pointer;padding:8px 15px;border:1px solid #ffffff45;border-radius:24px;font:500 13px/1.2 var(--sans);background:#12323bea;color:#fff}
+    .fl-launch {margin-top:10px}
+    .fl-frame {position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + 55px);left:var(--gut);z-index:5}
+    .fl-clear .fl__title,.fl-clear .fl__tail,.fl-clear .fl__cue {display:none}
+    @media(max-width:759px){.fl-frame {position:static;margin-left:5px}}
+  </style>
 <script type="module" src="/showrooms/shared/return.mjs"></script>
   <style>
 @media (max-width:800px), (pointer:coarse) {
@@ -89,6 +133,7 @@
           <p class="mono chap-k">assembl lab · <span lang="mi">Tāmaki Makaurau</span></p>
           <h1 id="fl-h"><span lang="mi">Tāmaki Makaurau</span> from the air.</h1>
           <p class="chap-p">Explore the harbour and a tree in Auckland Domain using LINZ’s 2024 LiDAR survey.<span class="fl__move"> Scroll to fly.</span></p>
+          <button class="fl-launch" type="button" hidden>Open 3D survey</button>
           <div class="chap-actions"><a class="btn btn-light" href="/">Back to the lab</a><a class="quiet" href="https://www.assembl.co.nz/">assembl.co.nz <span aria-hidden="true">↗</span></a></div>
         </div>
 
@@ -110,6 +155,7 @@
           <p class="fl__live mono"><span class="fl__rendered">Drawn live in your browser. Not a photograph.</span><span class="fl__preview">Still of the LiDAR model</span></p>
           <p class="fl__src mono">LINZ open LiDAR 1 m DSM/DEM · Auckland Part 1, Apr–Jun 2024 · Photos: Auckland 0.075 m, 2024–25 · Toitū Te Whenua LINZ, CC BY 4.0 · © OpenStreetMap contributors</p>
           <a class="fl__about-chip glass" href="#lidar-about" data-open-about>What is LiDAR?</a>
+          <button class="fl-frame" type="button" aria-pressed="false" hidden>Clear view</button>
         </div>
       </div>
 

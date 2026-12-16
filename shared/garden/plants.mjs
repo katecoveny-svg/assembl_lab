@@ -62,29 +62,43 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
     if(mappedBark){
       // Preserve the nursery seed stream, including the old colour jitter.
       for(let i=0;i<(steps+1)*sides;i++)rand()
-      const n=flared?Math.max(steps,21):base>.045?Math.max(steps,8):steps
+      const n=flared?Math.max(steps,26):base>.045?Math.max(steps,10):steps
       const repeats=kind==='Tī kōuka'?3:kind==='Kōhūhū'?2:1
       const ring=flared?Math.max(sides,24):Math.max(sides,base>.045?10:6)
       const frame=path.computeFrenetFrames(n,false)
       const length=path.getLength(),period=Math.max(.28,2*PI*base)
       for(let k=0;k<=n;k++){
         const t=k/n,p=path.getPointAt(t),foot=Math.exp(-t*9)
-        const flare=flared?.83*foot:.24*Math.exp(-((t-.09)**2)*90)
-        const radius=base*(1-t+flare)+tip*t
+        const flare=flared?.89*foot:.29*Math.exp(-((t-.09)**2)*90)
+        // Recess the first ring into the parent limb. The swollen collar
+        // must not leave a flat cut visible when viewed from underneath.
+        const junction=kind==='Tī kōuka'?.88:.53
+        const radius=(base*(1-t+flare)+tip*t)*(!flared&&k===0?junction:1)
         const start=woody.length
         for(let j=0;j<=ring;j++){
           const a=(j%ring)*2*PI/ring
           const ridge=.064*sin(3*a+phase-2*t)+.049*sin(5*a-phase+.7*sin(9*t))
-          const toe=flared?.17*foot*sin(a*6+phase):0
-          const r=radius*(1+ridge+toe+.025*cos(a*2+13*t))
+          const toe=flared?.21*foot*sin(a*6+phase):0
+          // Vertical flutes persist into the fork. Localised knots break
+          // the outline of older limbs without ridging the entire trunk.
+          const collar=flared||base>.045?.19*Math.exp(-10*(1-cos(a+phase))-230*(t-.51-.17*sin(phase))**2):0
+          const r=radius*(1+ridge+toe+collar+.025*cos(a*2+13*t))
           const pos=p.clone().addScaledVector(frame.normals[k],cos(a)*r).addScaledVector(frame.binormals[k],sin(a)*r)
-          const i=vertex(pos,col,(.97+ridge+toe)*(1-.34*foot))
+          const i=vertex(pos,col,(.96+ridge+toe-.8*collar)*(1-.41*foot))
           woody[i]=1
-          barkUV[i*2]=repeats*j/ring+phase/(2*PI)+.018*sin(4*t+phase)
+          barkUV[i*2]=repeats*j/ring+phase/(2*PI)+.025*sin(5*t+phase)+.03*sin(2*a-4*t)+.24*collar
           barkUV[i*2+1]=length*t/period*(kind==='Kōhūhū'?1.7:1)+phase*.37
           if(k&&j)join(i-ring-2,i-ring-1,i-1,i)
         }
         seams.push(start,start+ring)
+        if(k===n){
+          // Close exposed tips rather than showing a hollow tube in plan.
+          const cap=vertex(p,col,.51)
+          woody[cap]=1
+          barkUV[cap*2]=barkUV[start*2]+.5
+          barkUV[cap*2+1]=barkUV[start*2+1]+.05
+          for(let j=0;j<ring;j++)index.push(start+j,start+j+1,cap)
+        }
       }
       return
     }
@@ -112,6 +126,30 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
     const side=radial(a+PI/2,tilt,1)
     if(border){
       const tree=kind==='Kōhūhū'||kind==='Pōhutukawa'
+      if(tree&&mappedBark){
+        // Broader through the shoulder, with a downturn towards the tip.
+        // Two differently pitched pairs replace the flat diamond silhouette.
+        const len=l*(kind==='Kōhūhū'?1.79:1.52),half=w*(1.69+.23*sin(7*a))
+        const start=vertex(p,color,.49)
+        const q=p.clone().add(radial(a,len*(.31*lift+.093),.31*len))
+        const v=p.clone().add(radial(a,len*(.75*lift+.074),.75*len))
+        vertex(q.clone().addScaledVector(side,-half*.92),color,.76)
+        vertex(q.addScaledVector(side,half*.92),color,.94)
+        side.y+=.22*sin(a*2)
+        vertex(v.clone().addScaledVector(side,-half*.82),color,1.13)
+        vertex(v.addScaledVector(side,half*.82),color,.98)
+        vertex(p.clone().add(radial(a,lift*len,len)),color,1.16)
+        // Reuse the bark channel for leaf coordinates. Midrib at zero,
+        // signed distance across the blade and fractional stem-to-tip.
+        const root=2*start
+        barkUV[root+2]=-.92;barkUV[root+4]=.92
+        barkUV[root+3]=barkUV[root+5]=.31
+        barkUV[root+6]=-.82;barkUV[root+8]=.82
+        barkUV[root+7]=barkUV[root+9]=.75
+        barkUV[root+11]=1
+        index.push(start,start+1,start+2,start+1,start+3,start+2,start+3,start+4,start+2,start+3,start+5,start+4)
+        return
+      }
       const width=w*(tree?1.97:1.32)
       if(tree)l*=1.38
       const base=vertex(p,color,.53)
@@ -201,13 +239,15 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
   function crown(origin,a,span,pohutukawa){
     const out=origin.clone().add(radial(a,.16+rand()*.51,span))
     const elbow=origin.clone().lerp(out,.43).add(radial(a+PI/2,-.09,.13))
-    limb([origin,elbow,out],.043,.012,bark)
+    limb([origin,elbow,out],mappedBark?.029:.043,mappedBark?.008:.012,bark)
     // Alternate dark twigs and folded, rippled blades. Keep the brighter
     // tips on the outside of the crown and shade the wood at junctions.
     const twig=C(pohutukawa?0x665d46:0x332d2b)
-    for(let j=0;j<(border?9:pohutukawa?17:26);j++){
+    const shoots=mappedBark?(pohutukawa?6:7):9
+    for(let j=0;j<(border?shoots:pohutukawa?17:26);j++){
       const angle=j*2.4+.4*rand()
       const tip=out.clone().add(radial(angle,rand()*.69-.32,.13+.36*rand()))
+      if(mappedBark)tip.y+=.17*sin(j*3.4+a)
       const joint=out.clone().lerp(tip,.53).add(radial(angle+1.57,.03,.045))
       stem(out,joint,.007,.0038,twig)
       stem(joint,tip,.0038,.0012,twig)
@@ -238,15 +278,55 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
         const red=C(rand()<.5?0xe33123:0xb21531)
         for(let k=0;k<(border?12:25);k++){
           const v=tip.clone().add(radial(k*2.4,.018+.063*rand(),.02+.055*rand()))
-          stem(tip,v,border?.0032:.0018,.0008,red,3)
+          stem(tip,v,border&&!mappedBark?.0032:.0018,.0008,red,3)
         }
       })
     }
   }
+  // Courtyard trees are viewed from below as well as in plan. Carry
+  // foliage along the boughs, with each shoot starting on its parent arc.
+  function coastalTree(spreading){
+    const shape=random(Math.imul(49309,seed+511))
+    const wind=shape()*PI*2,drift=spreading?.46:.19
+    const lean=radial(wind,0,drift*(.67+.58*shape()))
+    const axis=[
+      V(0,-.07,0),
+      radial(wind+1.21,.39,.092),
+      lean.clone().multiplyScalar(.73).add(radial(wind-.73,.91,.11)),
+      lean.clone().add(radial(wind+1.45,1.42,.21)),
+      lean.clone().multiplyScalar(1.18).add(radial(wind+.54,spreading?1.85:2.23,.14))
+    ]
+    const trunk=new T.CatmullRomCurve3(axis),girth=spreading?.148:.114
+    limb(axis,girth,.044,bark,true)
+    for(let j=0;j<6;j++){
+      const a=wind+j*2.4+.41*shape()
+      const reach=(.41+.29*shape())*(spreading?1:.77)
+      limb([trunk.getPoint(.09+.13*shape()),radial(a,.063,.17),
+        radial(a+.19,.022,reach*.68),radial(a-.15,-.055,reach)],.078-.005*j,.009,bark)
+      const root=trunk.getPoint(.31+.109*j+.04*shape())
+      const span=(spreading?1.59:.89)*(.79+.3*shape())*(1-.065*j)
+      const altitude=(spreading?.68:.91)+.64*shape()-.061*j
+      const direction=a+.26*sin(4*j+wind)
+      const points=[root,
+        root.clone().add(radial(direction+.26,altitude*.29,.21*span)),
+        root.clone().add(radial(direction-.13,altitude*(.32+.33*shape()),.56*span)),
+        root.clone().add(radial(direction+.05,altitude*.78,.79*span)),
+        root.clone().add(radial(direction,altitude,span))]
+      const bough=new T.CatmullRomCurve3(points)
+      limb(points,(spreading?.091:.076)-j*.006,.025,bark)
+      for(let i=0;i<4;i++){
+        const node=bough.getPoint(.35+.209*i)
+        const side=i%2?-1:1
+        crown(node,direction+side*(.52+1.17*shape()),.23+.29*shape(),spreading)
+      }
+      if(spreading)crown(points[4],direction+.38*shape(),.37,spreading)
+    }
+    for(let i=0;i<4;i++)crown(trunk.getPoint(.81+i*.063),wind+i*2.4,.39,spreading)
+  }
   function tree(spreading){
+    if(mappedBark)return coastalTree(spreading)
     const fork=V(.05,1.29+rand()*.18,0)
     const waist=V(-.058,.41,.036)
-    if(mappedBark)waist.add(radial(seed*2.4,0,spreading?.082:.043))
     const axis=fork.clone().add(V(-.11,.61,.095))
     limb([V(0,-.08,0),waist,V(.018,.79,.02),fork,axis],.105,.045,bark,true)
     for(let i=0;i<6;i++){
@@ -469,13 +549,23 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
   }else{
     const ti=kind==='Tī kōuka',carex=kind==='Carex testacea'
     const height=ti?1.05+rand()*1.38:0
-    if(ti)limb([V(0,0,0),V(.02,height*.5,-.05),V(.16,height,0)],.11,.062,bark,true)
+    const lean=mappedBark&&ti?radial(seed*1.383,0,.14):V()
+    const fork=V(.16,height,0).add(lean)
+    if(ti)limb([V(0,0,0),V(.02,height*.5,-.05).addScaledVector(lean,.76),fork],.11,.062,bark,true)
     const axis=rand()*PI
     // Keep the flower and trunk seed stream stable as leaf shapes evolve.
     const fanShape=courtyard&&!!ribs,detail=fanShape&&random(seed*4369+83)
     for(let i=0;i<(ti?3:1);i++){
       const origin=ti?radial(i*2.094,height+.48+rand()*.43,.46):V(0,0,0)
-      if(ti)limb([V(.16,height,0),V(origin.x*.54,height+.26,origin.z*.56),origin],.06,.036,bark)
+      if(ti){
+        const elbow=V(origin.x*.54,height+.26,origin.z*.56)
+        if(mappedBark){
+          const a=i*2.094+seed*1.13
+          origin.add(radial(a,.23*sin(a),.19)).add(lean)
+          elbow.add(radial(a+.93,.075*cos(a),.136)).add(lean)
+        }
+        limb([fork,elbow,origin],.06,.036,bark)
+      }
       const count=carex?150:ti?96:57
       for(let j=0;j<count;j++){
         const u=j/count,a=ti||carex?j*2.4:axis+j%2*PI+rand()*.4+floorFan(j)

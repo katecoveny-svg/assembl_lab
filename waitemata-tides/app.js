@@ -146,8 +146,10 @@ function placeChip() {
   const ok = r && p && !p.behind && p.x > 30 && p.x < stage.clientWidth - 30 && p.y > 40 && p.y < stage.clientHeight - 20;
   chip.hidden = !ok;
   if (!ok) return;
-  chip.textContent = 'Predicted ' + m1(r.h) + ' m';
-  chip.style.transform = `translate(${Math.round(p.x + 20)}px, ${Math.round(p.y - 13)}px)`;
+  const caption = 'Predicted ' + m1(r.h) + ' m';
+  if (chip.textContent !== caption) chip.textContent = caption;
+  const position = `translate(${Math.round(p.x + 20)}px, ${Math.round(p.y - 13)}px)`;
+  if (chip.style.transform !== position) chip.style.transform = position;
 }
 
 function pick(d, opts = {}) {
@@ -224,6 +226,40 @@ async function startScene() {
     root.classList.add('no3d'); window.__tidesErr = String(err?.message || err);
   }
   stage.dataset.state = scene ? 'live' : 'poster';
+}
+
+// Keep one playhead, curve, date, datum and navigation warning in both views.
+function offerHarbour() {
+  if (EMBED || STILL || QS.has('poster') || QS.has('clean') || QS.has('capture')) return startScene();
+  const focus = $('focusHarbour'), open = $('openHarbour');
+  const wide = on => {
+    root.classList.toggle('harbour-wide', on);
+    focus.setAttribute('aria-pressed', String(on));
+    focus.textContent = on ? 'Show readings' : 'Wider view';
+  };
+  focus.onclick = () => wide(!root.classList.contains('harbour-wide'));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && root.classList.contains('harbour-wide')) wide(false);
+  });
+  const status = new MutationObserver(() => {
+    if (root.classList.contains('no3d')) {
+      status.disconnect();
+      wide(false);
+      focus.hidden = open.hidden = true;
+    } else if (root.classList.contains('live')) {
+      focus.hidden = false;
+      if (document.activeElement === open) focus.focus({ preventScroll:true });
+      open.hidden = true;
+    }
+  });
+  status.observe(root, { attributes:true, attributeFilter:['class'] });
+  if (!navigator.connection?.saveData) return startScene();
+  open.hidden = false;
+  open.onclick = () => {
+    open.onclick = null;
+    open.textContent = 'Loading harbour…';
+    startScene();
+  };
 }
 
 // ---- wiring ----
@@ -304,6 +340,6 @@ async function main() {
   addEventListener('resize', () => placeChip());
 
   window.__tidesData = { events: events.length, first, lastDay };
-  startScene();
+  offerHarbour();
 }
 main();

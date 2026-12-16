@@ -50,7 +50,7 @@ const drawLine=(parent,pts,color,opacity,overlay=false)=>{
 // Measure the steepest horizon per spoke. Skip out-of-grid samples, so no
 // dark wall is invented along the crop. Baked once, including on mobile.
 function reliefLight(grid) {
-  const rgb=new Float32Array(grid.length*3);
+  const rgb=new Uint8Array(grid.length*3);
   const rays=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
   const scales=[1,2,4,8,15];
   for(let i=0;i<grid.length;i++){
@@ -68,9 +68,9 @@ function reliefLight(grid) {
       occluded+=rise/Math.sqrt(1+rise*rise);
     }
     const k=occluded/8;
-    rgb[3*i]=1-.76*k;rgb[3*i+1]=1-.68*k;rgb[3*i+2]=1-.53*k;
+    rgb[3*i]=Math.round(255*(1-.76*k));rgb[3*i+1]=Math.round(255*(1-.68*k));rgb[3*i+2]=Math.round(255*(1-.53*k));
   }
-  return new T.BufferAttribute(rgb,3);
+  return new T.BufferAttribute(rgb,3,true);
 }
 // Soft studio contact shadow for the tilted relief only.
 const contact=new T.Mesh(new T.PlaneGeometry(W+4,L+4).rotateX(-Math.PI/2),new T.ShaderMaterial({
@@ -430,9 +430,12 @@ function initFlat(){
 }
 function pick(){
   let start;
-  canvas.onpointerdown=e=>{start=[e.clientX,e.clientY]};
+  // A second finger cancels both taps until the next primary contact.
+  canvas.onpointerdown=e=>{start=e.isPrimary?[e.clientX,e.clientY,e.pointerId]:null};
+  canvas.onpointercancel=()=>{start=null};
   canvas.onpointerup=e=>{
-    if(!start||flight||Math.hypot(e.clientX-start[0],e.clientY-start[1])>6)return;
+    const down=start;start=null;
+    if(!down||down[2]!==e.pointerId||flight||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
     let best=20,index=-1;
     const tryHit=(i,[x,y])=>{
       const distance=Math.hypot(x-e.clientX,y-e.clientY);
@@ -453,11 +456,25 @@ function frame(){
 }
 function init(){
   renderer=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<780?1.45:1.65));
+
   controls=new OrbitControls(camera,canvas);
+  controls.zoomToCursor=true;
   controls.minZoom=.58;controls.maxZoom=5;controls.maxPolarAngle=Math.PI/2;
   controls.addEventListener('change',paint);
-  const resize=()=>{renderer.setSize(innerWidth,innerHeight);reset()};
+  let width=0;
+  const resize=()=>{
+    // Avoid double allocation on resize, and keep the user's focal point
+    // when the browser toolbar hides or shows while inspecting the relief.
+    const dpr=Math.min(devicePixelRatio||1,innerWidth<780?1.45:1.65,
+      Math.sqrt(4500000/(innerWidth*innerHeight)));
+    renderer.setDrawingBufferSize(innerWidth,innerHeight,dpr);
+    canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';
+    if(width===innerWidth&&!profile&&!flight&&camera.zoom!==1){
+      const zoom=camera.zoom;
+      fit();camera.zoom=zoom;camera.updateProjectionMatrix();paint();
+    }else reset();
+    width=innerWidth;
+  };
   addEventListener('resize',resize); resize();
   $('section').onclick=()=>{profile=true;mapView=false;reset(true)};
   $('relief').onclick=()=>{profile=mapView=false;reset(true)};

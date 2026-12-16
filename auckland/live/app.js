@@ -4,8 +4,8 @@ import * as X from './transit.js';
 import { nearbyStops, readSavedStops } from './passenger.js';
 import { SCHOOL_ROUTES, AT_SCHOOL_TIMETABLE } from './at-school-routes.js';
 import { statusColour } from './status.js';
-import { checkCloudflareTilesProxy } from './photomesh-tiles.mjs?v=20261209a';
-import { createLidarIntro } from './lidar-intro.mjs';
+// The aerial and transit list don't need the WebGL module graph.
+let checkCloudflareTilesProxy, createLidarIntro;
 import { heroPose, HERO_EMBED_ORIGIN_OK } from './hero-path.mjs';
 import { harbourTourAt, positionState, retryPositionsMs } from './harbour-tour.mjs';
 
@@ -41,12 +41,12 @@ const S = { index: null, shapes: null, positions: null, posSource: 'live', posEr
 // ------------------------------------------------------------------------------------------------ start
 const canvas = $('#scene');
 // The credits, Google's attribution and the footer share one bottom stack on phones; its height drives what sits above it, so they can never overlap.
-{ const stack = document.getElementById('bstack'); if (stack) { const sync = () => document.documentElement.style.setProperty('--stack-h', stack.offsetHeight + 'px'); sync(); if (window.ResizeObserver) new ResizeObserver(sync).observe(stack); addEventListener('resize', sync); } }
+{ const stack = document.getElementById('bstack'); if (stack) { const sync = () => document.documentElement.style.setProperty('--stack-h', stack.offsetHeight + 'px'); sync(); if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(sync)).observe(stack); addEventListener('resize', sync); } }
 const [routesJson, stopsJson] = await Promise.all([fetch(DATA + 'routes.json').then((r) => r.json()), fetch(DATA + 'stops.json').then((r) => r.json())]);
 S.index = X.buildIndex(routesJson, stopsJson, SCHOOL_ROUTES); S.gtfs = routesJson;
 const mode = qs.get('view');
 const listOnly = !EMBED && mode === 'list';
-let aerial = !EMBED && !listOnly && mode !== '3d' && (phone || matchMedia('(prefers-reduced-motion: reduce)').matches);
+let aerial = !EMBED && !listOnly && mode !== '3d' && (phone || navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches);
 const switchView = $('#switch-view');
 function viewLink(view) {
   const url = new URL(location.href);
@@ -55,7 +55,14 @@ function viewLink(view) {
 }
 document.body.classList.toggle('list-only', listOnly);
 if (!listOnly && !aerial) try {
-  const { createWorld } = await import('./scene.js?v=harbour3');
+  const [city, mesh, intro] = await Promise.all([
+    import('./scene.js?v=harbour3'),
+    import('./photomesh-tiles.mjs?v=20261209a'),
+    qs.get('intro') === '0' ? null : import('./lidar-intro.mjs'),
+  ]);
+  checkCloudflareTilesProxy = mesh.checkCloudflareTilesProxy;
+  createLidarIntro = intro?.createLidarIntro;
+  const { createWorld } = city;
   S.world = await createWorld(canvas, { phone, capture: qs.has('capture'), timeMs: skyMs });
   window.liveWorld = S.world;
 } catch (e) {

@@ -24,13 +24,25 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="watch.css?v=water1">
   <script>document.documentElement.classList.add('js')</script>
-  <script type="module" src="app.js?v=water3"></script>
+  <script type="module" src="app.js?v=water4"></script>
 <style>
 @media (max-width:800px), (pointer:coarse) {
   header.top a.pill,header.top nav.pill a {min-height:44px;min-width:44px;box-sizing:border-box}
   header.top a.pill:not([hidden]),header.top nav.pill a:not([hidden]) {display:inline-flex;align-items:center;justify-content:center}
 }
 :where(button,a,select,summary,canvas[tabindex]):focus-visible {outline:2px solid currentColor;outline-offset:2px}
+.harbour-toggle {position:absolute;right:var(--gut);top:calc(max(14px,env(safe-area-inset-top)) + 60px);z-index:6;min-height:44px;border-radius:25px;font-size:14px;padding:0 18px;background:#162c32ed;color:white;border:1px solid #ffffff45}
+.harbour-toggle[hidden],.embed .harbour-toggle,.clean .harbour-toggle,.still .harbour-toggle {display:none}
+.harbour-wide .panel>:is(.next,.now-line,#portGauge),.harbour-wide .events {display:none}
+.harbour-wide .panel {width:min(420px,calc(100vw - 24px));padding:14px}
+.harbour-wide .curve {height:68px}
+.harbour-wide .day {border:0;margin-top:6px;padding-top:0}
+.harbour-wide .panel h1 {margin-bottom:3px}
+@media(max-width:760px) {
+  .harbour-wide .stage {height:100svh;max-height:none;min-height:580px}
+  .harbour-wide .panel {position:absolute;left:12px;bottom:max(12px,env(safe-area-inset-bottom));border-radius:18px}
+  .harbour-wide .credit {top:calc(max(14px,env(safe-area-inset-top)) + 115px);bottom:auto}
+}
 </style>
 </head>
 <body>
@@ -49,13 +61,27 @@
         <img src="media/still-wide.webp" width="1600" height="900" alt="A sandy Waitematā bay with a pōhutukawa in flower on the rocky point, a jetty with a tide board and moored boats, looking out to Rangitoto.">
       </picture>
       <div class="gl" id="gl"></div>
+      <button type="button" class="harbour-toggle glass" id="openHarbour" hidden>Open 3D harbour</button>
+      <button type="button" class="harbour-toggle glass" id="focusHarbour" aria-pressed="false" aria-controls="panel" hidden>Wider view</button>
       <span class="chip glass" id="chip" hidden aria-hidden="true"></span>
       <p class="credit mono" id="credit"><span class="live-only">3D harbour study · predicted water level.</span><span class="poster-only">Harbour illustration · tide predictions below.</span></p>
     </div>
 
     <div class="panel glass glass-dense" id="panel">
       <h1 id="title" class="chap-k mono"><span>Waitematā tides</span> Auckland · LINZ station 070</h1>
-      <noscript><style>.panel .next,.panel .day,.now-line{display:none}</style><p class="noscript">The current reading needs JavaScript. The <a href="tables/">monthly tide tables</a> work without it.</p></noscript>
+      <noscript><style>.panel .next,.panel .day,.now-line{display:none}.harbour-toggle {position:absolute;right:var(--gut);top:calc(max(14px,env(safe-area-inset-top)) + 60px);z-index:6;min-height:44px;border-radius:25px;font-size:14px;padding:0 18px;background:#162c32ed;color:white;border:1px solid #ffffff45}
+.harbour-toggle[hidden],.embed .harbour-toggle,.clean .harbour-toggle,.still .harbour-toggle {display:none}
+.harbour-wide .panel>:is(.next,.now-line,#portGauge),.harbour-wide .events {display:none}
+.harbour-wide .panel {width:min(420px,calc(100vw - 24px));padding:14px}
+.harbour-wide .curve {height:68px}
+.harbour-wide .day {border:0;margin-top:6px;padding-top:0}
+.harbour-wide .panel h1 {margin-bottom:3px}
+@media(max-width:760px) {
+  .harbour-wide .stage {height:100svh;max-height:none;min-height:580px}
+  .harbour-wide .panel {position:absolute;left:12px;bottom:max(12px,env(safe-area-inset-bottom));border-radius:18px}
+  .harbour-wide .credit {top:calc(max(14px,env(safe-area-inset-top)) + 115px);bottom:auto}
+}
+</style><p class="noscript">The current reading needs JavaScript. The <a href="tables/">monthly tide tables</a> work without it.</p></noscript>
       <div class="next">
         <button type="button" class="nx" id="nextHigh"><span class="mono">Next high</span><strong>--:--</strong><span class="h"></span><span class="when"></span></button>
         <button type="button" class="nx" id="nextLow"><span class="mono">Next low</span><strong>--:--</strong><span class="h"></span><span class="when"></span></button>

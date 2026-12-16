@@ -128,14 +128,17 @@ export function movement({canvas,enabled,start,pose,point,change,tap,home,finish
  // Capture-phase listeners leave the canvas free for the atelier's brush
  // whenever a sample is loaded. A click on joinery still inspects that object.
  canvas.addEventListener('pointerdown',e=>{
-   if(!enabled()||e.button||!e.isPrimary)return
+   // Let the other thumb steer the view while the pad owns the walk.
+   // A second touch on the canvas alone still belongs to the browser.
+   if(!enabled()||e.button||drag||(!e.isPrimary&&!(stick&&e.pointerType==='touch')))return
    e.stopImmediatePropagation()
-   stop()
+   const walking=!!stick||keys.size>0
+   if(!walking)stop()
    canvas.focus({preventScroll:true})
    const v=pose()
    if(!v)return
    begin()
-   drag={id:e.pointerId,x:e.clientX,y:e.clientY,v,moved:false}
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:walking}
    canvas.setPointerCapture(e.pointerId)
  },true)
  canvas.addEventListener('pointermove',e=>{
@@ -146,7 +149,11 @@ export function movement({canvas,enabled,start,pose,point,change,tap,home,finish
    if(!drag.moved&&Math.hypot(x,y)<5)return
    drag.moved=true;begin()
    const speed=clamp(13300/canvas.clientWidth,7.7,23)
-   set(turn(drag.v,x*speed,y*speed))
+   // Turn the current pose so a look never rewinds the last walking step.
+   const v=pose()
+   if(!v){stop();return}
+   drag.x=e.clientX;drag.y=e.clientY
+   set(turn(v,x*speed,y*speed))
  },true)
  canvas.addEventListener('pointerup',e=>{
    if(!drag||drag.id!==e.pointerId)return
@@ -154,11 +161,14 @@ export function movement({canvas,enabled,start,pose,point,change,tap,home,finish
    const single=!drag.moved
    drag=null
    if(!on())return
+   if(stick||keys.size)return
    if(single&&!walk(point(e.clientX,e.clientY))){stop();tap?.(e.clientX,e.clientY)}
    else if(!frame)stop()
  },true)
  for(const event of ['lostpointercapture','pointercancel'])canvas.addEventListener(event,e=>{
-   if(drag?.id===e.pointerId)stop()
+   if(drag?.id!==e.pointerId)return
+   drag=null
+   if(!stick&&!keys.size)stop()
  },true)
  canvas.addEventListener('pointerleave',ringOff)
  canvas.addEventListener('wheel',e=>{
@@ -181,6 +191,7 @@ export function movement({canvas,enabled,start,pose,point,change,tap,home,finish
    if(e.target!==document.body&&e.target!==canvas&&e.target!==pad&&e.target!==document.documentElement)return
    e.preventDefault();e.stopImmediatePropagation()
    if(e.repeat||!pose())return
+   if(drag)drag.moved=true
    held=e.shiftKey;begin();route=[]
    keys.add(e.code)
    // A discrete key tap also has a visible result if keyup precedes rAF.
@@ -197,10 +208,17 @@ export function movement({canvas,enabled,start,pose,point,change,tap,home,finish
    if(e.key==='Escape'&&active)stop()
    keyboard(e)
  },true)
- addEventListener('keyup',e=>{if(keys.delete(e.code)&&!keys.size&&!stick)stop()})
+ addEventListener('keyup',e=>{
+   if(!keys.delete(e.code)||keys.size)return
+   held=false
+   if(!stick&&!drag)stop()
+ })
  pad.addEventListener('pointerdown',e=>{
-   if(!enabled()||!e.isPrimary||e.button)return
-   e.preventDefault();stop();begin()
+   if(!enabled()||stick||e.button||(!e.isPrimary&&!(drag&&e.pointerType==='touch')))return
+   e.preventDefault()
+   if(drag)drag.moved=true
+   else if(!keys.size)stop()
+   begin()
    pad.setPointerCapture(e.pointerId)
    const r=pad.getBoundingClientRect()
    stick={id:e.pointerId,x:0,z:1};pad.classList.add('steering')
@@ -216,7 +234,9 @@ export function movement({canvas,enabled,start,pose,point,change,tap,home,finish
  })
  pad.addEventListener('pointermove',e=>{if(stick?.id===e.pointerId)stick.update(e.clientX,e.clientY)})
  for(const ev of ['pointercancel','pointerup','lostpointercapture'])pad.addEventListener(ev,e=>{
-   if(stick?.id===e.pointerId)stop()
+   if(stick?.id!==e.pointerId)return
+   if(drag||keys.size)resetPad()
+   else stop()
  })
  pad.onclick=e=>{if(e.detail===0&&enabled()&&pose()){begin();set(step(pose(),420),false);stop()}}
  addEventListener('blur',stop)
