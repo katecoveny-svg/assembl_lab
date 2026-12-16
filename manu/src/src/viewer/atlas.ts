@@ -125,7 +125,12 @@ export async function openPlate(canvas: HTMLCanvasElement, scaleMark: HTMLElemen
     if(!bird || bird.preening || paused || reduced.matches)return;
     if(bird.preen()){resetZoom();wake();}
   };
-  let perch=false,focus=0;
+  let perch=false,focus=0,portrait=0;
+  // In a paused study the camera and light colour can change without
+  // moving any caster. Reuse the depth map until the pose or species changes.
+  renderer.shadowMap.autoUpdate=false;
+  const shadowRotation=spin.quaternion.clone(),shadowCentre=holder.position.clone();
+  let shadowScale=0,shadowEntrance=0,shadowDirty=true;
   function gripMode(on:boolean){
     perch=on;grip.setAttribute('aria-pressed',String(on));
   }
@@ -134,9 +139,14 @@ export async function openPlate(canvas: HTMLCanvasElement, scaleMark: HTMLElemen
     gripMode(!perch);close=false;showDetail(false);
     zoom=perch?3.2:1;turn=vx=vy=0;wake();
   };
-  const resetZoom=()=>{gripMode(false);focus=0;zoom=1;close=false;showDetail(false);turn=0;vx=0;vy=0;resetTurn=true;};
+  const resetZoom=()=>{gripMode(false);zoom=1;close=false;showDetail(false);turn=0;vx=0;vy=0;resetTurn=true;};
   function rotate(y:number,x:number){spin.quaternion.premultiply(q.setFromAxisAngle(worldY,y)).premultiply(q.setFromAxisAngle(worldX,x));}
-  function adjustZoom(factor:number){gripMode(false);close=false;zoom=THREE.MathUtils.clamp(zoom*factor,.55,3.4);showDetail(zoom>2.2);wake();}
+  function adjustZoom(factor:number){
+    // Pinch, wheel and keys all keep the selected subject under the lens.
+    zoom=THREE.MathUtils.clamp(zoom*factor,.55,close||perch?4.25:3.4);
+    if(zoom<=1){close=false;gripMode(false);showDetail(false);}
+    wake();
+  }
   function measure(){
     width=Math.max(1,stage.clientWidth);height=Math.max(1,stage.clientHeight);
     renderer.setSize(width,height,false);wake();
@@ -171,9 +181,11 @@ export async function openPlate(canvas: HTMLCanvasElement, scaleMark: HTMLElemen
       preen.title=paused?'Resume movement to watch preening':reduced.matches?'Unavailable with reduced motion':'';
     }
     if(resetTurn){spin.quaternion.slerp(home,blend);if(spin.quaternion.angleTo(home)<.001)resetTurn=false;}
-    if(!pointers.size){
+    if(!pointers.size&&(turn||vx||vy)){
       const step=turn*blend;turn-=step;rotate(step+vx*dt,vy*dt);
       vx*=Math.exp(-dt*6);vy*=Math.exp(-dt*6);
+      if(Math.abs(vx)+Math.abs(vy)<.002)vx=vy=0;
+      if(Math.abs(turn)<1e-5)turn=0;
     }
     if(!paused&&!reduced.matches)bird.update(dt);
     entrance=Math.min(1,entrance+dt/.36);
@@ -181,12 +193,18 @@ export async function openPlate(canvas: HTMLCanvasElement, scaleMark: HTMLElemen
     const physical=shared?MEASURED[current].length/500:1;
     spin.scale.setScalar(physical);holder.position.copy(normalCentre).multiplyScalar(-1);
     focus=THREE.MathUtils.lerp(focus,+perch,blend);
+    if(Math.abs(focus-(+perch))<.002)focus=+perch;
     if(focus>.001){
       const ankle=bird.rig.ankle;
       head.copy(ankle.L).lerp(ankle.R,.5).add(bird.root.position);
       holder.position.lerp(head.negate(),focus);
     }
-    if(close){head.copy(bird.rig.rest.head.worldPos).add(bird.root.position);holder.position.lerp(head.negate(),.78);}
+    portrait=THREE.MathUtils.lerp(portrait,+close,blend);
+    if(Math.abs(portrait-(+close))<.002)portrait=+close;
+    if(portrait>0){
+      head.copy(bird.rig.rest.head.worldPos).add(bird.root.position);
+      holder.position.lerp(head.negate(),.93*portrait);
+    }
     const f=framing?.()??{x:0,y:0,fill:1};
     const span=(shared?2.1:baseSpan)/magnification/(f.fill??1);
     const aspect=width/height,half=span/2/Math.min(1,aspect);camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;
@@ -195,8 +213,16 @@ export async function openPlate(canvas: HTMLCanvasElement, scaleMark: HTMLElemen
     camera.position.set(0,0,6);camera.lookAt(target);camera.updateProjectionMatrix();
     const pixels=height/(2*half)*physical*LM*50/MEASURED[current].length;
     scaleMark.style.width=pixels+'px';
+    const live=!paused&&!reduced.matches;
+    if(live||shadowDirty||shadowScale!==physical||shadowEntrance!==spin.position.x||
+       !shadowRotation.equals(spin.quaternion)||!shadowCentre.equals(holder.position)){
+      renderer.shadowMap.needsUpdate=true;
+      shadowRotation.copy(spin.quaternion);shadowCentre.copy(holder.position);
+      shadowScale=physical;shadowEntrance=spin.position.x;shadowDirty=false;
+    }
     renderer.render(scene,camera);
-    if(Math.abs(focus-(+perch))>.002||entrance<1||!paused&&!reduced.matches||resetTurn||Math.abs(turn)>1e-5||Math.abs(vx)+Math.abs(vy)>.002||Math.abs(zoom-magnification)>.001||Math.abs(light-(+dusk))>.002)wake();
+    const coasting=!pointers.size&&(Math.abs(turn)>1e-5||Math.abs(vx)+Math.abs(vy)>.002);
+    if(portrait!==+close||Math.abs(focus-(+perch))>.002||entrance<1||live||resetTurn||coasting||Math.abs(zoom-magnification)>.001||Math.abs(light-(+dusk))>.002)wake();
   }
   function select(id:string) {
     if(!NZ_SPECIES[id])throw Error('Unknown bird');
@@ -220,7 +246,7 @@ export async function openPlate(canvas: HTMLCanvasElement, scaleMark: HTMLElemen
       const pos=m.geometry.getAttribute('position');for(let i=0;i<pos.count;i+=19)box.expandByPoint(m.getVertexPosition(i,pt).applyMatrix4(mx));
     });
     box.getCenter(normalCentre);const size=box.getSize(pt);baseSpan=Math.max(size.z,size.y,size.x)*1.42;
-    resetZoom();spin.quaternion.copy(home);magnification=1;resetTurn=false;if(frame)cancelAnimationFrame(frame);frame=0;draw(performance.now());wake();
+    shadowDirty=true;focus=portrait=0;resetZoom();spin.quaternion.copy(home);magnification=1;resetTurn=false;if(frame)cancelAnimationFrame(frame);frame=0;draw(performance.now());
   }
   stage.onpointerdown=e=>{if(e.button!==0)return;resetTurn=false;turn=vx=vy=0;pointers.set(e.pointerId,new THREE.Vector2(e.clientX,e.clientY));stage.setPointerCapture(e.pointerId);lastDistance=0;};
   stage.onpointermove=e=>{const p=pointers.get(e.pointerId);if(!p)return;
@@ -239,6 +265,6 @@ export async function openPlate(canvas: HTMLCanvasElement, scaleMark: HTMLElemen
   new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)wake();}).observe(stage);
   document.addEventListener('visibilitychange',wake);reduced.addEventListener('change',wake);measure();
   return {select,zoom:adjustZoom,turn(n:number){if(reduced.matches)rotate(n,0);else turn+=n;wake();},reset(){resetZoom();wake();},
-    detail(){const wasPerch=perch;gripMode(false);close=wasPerch||zoom<=2.2;zoom=close?2.35:1;wake();return close;},scale(on:boolean){shared=on;resetZoom();wake();},
+    detail(){gripMode(false);close=!close;zoom=close?2.85:1;turn=vx=vy=0;wake();return close;},scale(on:boolean){shared=on;resetZoom();wake();},
     dusk(on:boolean){dusk=on;wake();},pause(on:boolean){paused=on;wake();},refresh(){wake();},get state(){return {bird:current,perch,zoom,shared,close,dusk,paused,canopy,preening:bird?.preening??false,rotation:spin.quaternion.toArray(),width,height,scale:spin.scale.x,draws:renderer.info.render.calls};}};
 }

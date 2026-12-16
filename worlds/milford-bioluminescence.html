@@ -64,6 +64,10 @@
         <button id="btnCamera">Drift</button>
         <button id="reset">Reset view</button>
       </div>
+      <div class="actions" style="margin-top:8px">
+        <button id="shore">Waterline</button>
+        <button id="pass">High pass</button>
+      </div>
       <label for="slGlow">Noctiluca glow <output id="valGlow"></output><input id="slGlow" type="range" min=".2" max="2.4" step=".05"></label>
       <label for="slMist">Waterfall mist <output id="valMist"></output><input id="slMist" type="range" min=".1" max="1.6" step=".05"></label>
       <label for="slBloom">Bloom <output id="valBloom"></output><input id="slBloom" type="range" min=".1" max="1.6" step=".02"></label>
@@ -97,7 +101,7 @@ const mirror = new THREE.PerspectiveCamera();
 const reflection = new THREE.WebGLRenderTarget(1,1);
 const controls = new OrbitControls(camera, canvas);
 Object.assign(controls, {enableDamping:true, enablePan:false, minDistance:51,maxDistance:95,
-  minPolarAngle:1.42,maxPolarAngle:1.604,minAzimuthAngle:-.15,maxAzimuthAngle:.15});
+  minPolarAngle:1.315,maxPolarAngle:1.619,minAzimuthAngle:-.23,maxAzimuthAngle:.23});
 controls.target.set(0,5.7,-22);
 camera.position.set(0,4,65);
 controls.update();
@@ -168,7 +172,8 @@ const dome=surface(new THREE.SphereGeometry(450,48,24),`
       ((1.-smoothstep(.012,.013,r))*(.87+.12*f(m*375.))+bloom*(.46*exp(-r*64.)+.27*exp(-r*10.)));
     gl_FragColor=vec4(col,1.);
   }`,{side:THREE.BackSide, depthWrite:false});
-dome.renderOrder=-5;
+// Depth-test the sky after the cliffs and water in both passes.
+dome.renderOrder=5;
 function hash2(x, y) {
   const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
   return s - Math.floor(s);
@@ -195,18 +200,25 @@ function fbm(x, y) {
 // Each ridge is displaced along rock strata, from a specified skyline down to the waterline.
 function ridge(z,points,relief){
   const width=points.at(-1)[0]-points[0][0];
-  const geo=new THREE.PlaneGeometry(1,1,Math.ceil(width*2.3),64);
+  const columns=Math.ceil(width*2.3)+1;
+  const geo=new THREE.PlaneGeometry(1,1,columns-1,64);
+  const skyline=new Float64Array(columns),base=new Float64Array(columns);
   const pos=geo.attributes.position;
   for(let i=0;i<pos.count;i++){
     const x=points[0][0]+width*(.5+pos.getX(i)), v=pos.getY(i)+.5;
-    let j=1;
-    while(j<points.length-1 && x>points[j][0]) j++;
-    const [a,b]=points[j-1], [c,d]=points[j];
-    const h=b+(d-b)*(x-a)/(c-a);
-    const y=v*(h+1+(fbm(x*.44,z)-.5)*Math.min(7,h*.24)) - 1;
+    const col=i%columns;
+    if(i<columns){
+      let j=1;
+      while(j<points.length-1 && x>points[j][0]) j++;
+      const [a,b]=points[j-1], [c,d]=points[j];
+      const h=b+(d-b)*(x-a)/(c-a);
+      skyline[col]=h+1+(fbm(x*.44,z)-.5)*Math.min(7,h*.24);
+      base[col]=fbm(x*.058,z)*6;
+    }
+    const y=v*skyline[col]-1;
     const r=x+.10*y*Math.sin(x*.12+z)+fbm(x*.25,y*.27)*1.7;
     const gullies=Math.abs(fbm(r*.19+z,y*.09)-.49)*7+fbm(r*.63,y*.25);
-    pos.setXYZ(i,x+.32*(fbm(x*2,y*2)-.5),y,z+relief*(gullies-v*4+fbm(x*.058,z)*6));
+    pos.setXYZ(i,x+.32*(fbm(x*2,y*2)-.5),y,z+relief*(gullies-v*4+base[col]));
   }
   surface(geo,`
     void main(){
@@ -218,8 +230,12 @@ function ridge(z,points,relief){
       float snow=smoothstep(27.,34.,p.y+veins*8.+normal.y*4.+grain*3.);
       float detail=(.12+veins*grain*1.8)*(.05+light);
       vec3 col=vec3(.009,.036,.058)+vec3(.12,.21,.25)*detail;
+      // Green pockets on sheltered ledges, bare rock on the steep faces.
+      float scrub=smoothstep(.23,.64,normal.y*.46+veins*.55+grain*.32)
+        *(1.-smoothstep(6.,18.,p.y+veins*4.));
+      col=mix(col,vec3(.012,.056,.053)+vec3(.14,.31,.17)*detail, scrub);
       col+=snow*vec3(.54,.73,.92)*(.13+.8*light)*(.47+veins);
-      col+=dawn*vec3(.51,.31,.16)*detail*(.6+snow);
+      col+=dawn*vec3(.51,.31,.16)*detail*(.6+snow-.43*scrub);
       float dist=distance(p,cameraPosition);
       float vapor=f(vec2(p.x*.092+t*.009,p.y*.6)+p.z*.123);
       float fog=smoothstep(25.,205.,dist)*(.56+.24*dawn)+mist*
@@ -258,15 +274,24 @@ const water=surface(new THREE.PlaneGeometry(440,440).rotateX(-Math.PI/2),`
         wake+=w*(exp(-abs(delta)*3.)+exp(-r*.76)*.7);
       }
     }
-    float tilt=(slow-.5)*.12+(waves-.5)*.13+.023*(froth-.5)+ripple*.04;
+    float capillary=sin(q.y*9.+q.x*1.8+t*1.9+slow*5.);
+    float tilt=(slow-.5)*.063+(waves-.5)*.078+.018*(froth-.5)+ripple*.04+.004*capillary;
     vec2 uv=vec2(screen.x,1.-screen.y)+vec2(.09*(waves-.5),tilt)*(.23+.77*fade);
     vec3 c=texture2D(sky,uv).rgb;
-    c=mix(c*vec3(.73,.88,.96),vec3(.003,.04,.088),.07+.51*fade);
+    // Schlick reflectance of water. Broaden the celestial path with surface slope.
+    vec3 eye=normalize(cameraPosition-p);
+    float incidence=clamp(eye.y+tilt,0.,1.);
+    float fresnel=.02+.98*pow(1.-incidence,5.);
+    vec3 deep=mix(vec3(.006,.045,.071),vec3(.021,.122,.149),dawn);
+    c=mix(deep,c*vec3(.82,.93,.98),.15+.82*fresnel);
+    vec3 halfRay=normalize(eye+normalize(vec3(.105,.217,-1.)));
+    float glint=exp(-abs(halfRay.x+(waves-.5)*.23)*28.-abs(halfRay.z+tilt*2.)*12.);
+    c+=mix(vec3(.34,.56,.76),vec3(1.,.72,.38),dawn)*glint*(.14+froth)*bloom;
     float plankton=f(q*.35+t*.035+slow*2.);
     float stream=smoothstep(.47,.9,plankton+.27*(waves-.5));
     float crest=smoothstep(.54,.85,waves+.14*(froth-.5));
     float sparks=pow(froth,9.);
-    float bio=glow*(.2+.8*fade)*(stream*(.22+crest*1.5+sparks*1.8)+wake*(.32+sparks+crest));
+    float bio=glow*(.16+.84*fade)*(stream*(.14+crest*1.2+sparks*1.8)*(1.-.88*dawn)+wake*(.32+sparks+crest));
     c+=vec3(.015,.69,1.)*bio*(.56+.6*bloom);
     c+=vec3(.58,.96,.97)*bio*sparks;
     vec2 delta=q-boat;
@@ -296,6 +321,7 @@ function fall(x,z,height,width){
       float alpha=(veil+.42*spray*mist*exp(-abs(x)*6.))*smoothstep(.0,.18,1.-y);
       gl_FragColor=vec4(.83,.94,1.,alpha);
     }`,{transparent:true,depthWrite:false});
+  mesh.material.forceSinglePass=true;
   const pos=mesh.geometry.attributes.position;
   for(let i=0;i<pos.count;i++){
     const r=1-mesh.geometry.attributes.uv.getY(i);
@@ -346,9 +372,10 @@ function drift(t){
 drift(0);
 const $=id=>document.getElementById(id);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-let paused=reduced.matches;
+let paused=reduced.matches,flight=null;
 function pause(value){
   paused=value;
+  if(value)flight=null;
   $('motion').textContent=value?'Play':'Pause';
   controls.enableDamping=!value;
   $('fpsReadout').textContent=value?'Motion paused':'';
@@ -357,7 +384,18 @@ pause(paused);
 $('motion').onclick=()=>pause(!paused);
 reduced.addEventListener('change',e=>{ if(e.matches) pause(true) });
 let drifting=true;
+function viewpoint(x,y,z){
+  setDrift(false);
+  const to=new THREE.Vector3(x,y,z);
+  flight={from:camera.position.clone(),to,start:performance.now()};
+  if(paused||reduced.matches){camera.position.copy(to);flight=null}
+  $('options').open=false;
+  dirty=true;
+}
+$('shore').onclick=()=>viewpoint(-3,2,54);
+$('pass').onclick=()=>viewpoint(8,23,62);
 function setDrift(value){
+  flight=null;
   drifting=value;
   $('btnCamera').setAttribute('aria-pressed',value);
 }
@@ -492,8 +530,7 @@ function resize(){
   camera.aspect=innerWidth/innerHeight;
   camera.fov=camera.aspect<1 ? Math.min(69,44/camera.aspect) : 44;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(2300000/(innerWidth*innerHeight))));
-  renderer.setSize(innerWidth,innerHeight);
+  renderer.setDrawingBufferSize(innerWidth,innerHeight,Math.min(devicePixelRatio,1.5,Math.sqrt(2300000/(innerWidth*innerHeight))));
   renderer.getDrawingBufferSize(u.resolution.value);
   reflection.setSize(Math.ceil(canvas.width*.55), Math.ceil(canvas.height*.55));
 }
@@ -509,6 +546,11 @@ function tick(now){
   const dt=Math.min((now-last)*.001,.06);
   last=now;
   if(document.hidden || (paused && !dirty && mediaRecorder?.state!=='recording')) return;
+  if(flight){
+    const f=THREE.MathUtils.clamp((now-flight.start)/1250,0,1);
+    camera.position.lerpVectors(flight.from,flight.to,f*f*(3-2*f));
+    if(f>=1)flight=null;
+  }
   if(!paused){
     const t=u.t.value+=dt;
     drift(t);
@@ -528,7 +570,7 @@ function tick(now){
   }
   controls.update();
   render();
-  dirty=false;
+  dirty=!!flight;
 }
 requestAnimationFrame(tick);
 </script></body></html>

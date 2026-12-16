@@ -16,7 +16,10 @@ export function stage(canvas,design){
   const sharp=design.preview?1:Math.min(density,3),fluid=design.preview?1:Math.min(density,2)
   let ratio=fluid,moved=-1e9
   let adaptive=sharp,slow=0,fast=0
-  renderer.setPixelRatio(ratio)
+  // Allocate the first studio buffer once the CSS dimensions and the
+  // travel budget are known. A large unbounded DPR buffer may fail before
+  // the first shader can even be compiled.
+  if(!fullStudio)renderer.setPixelRatio(ratio)
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
   renderer.shadowMap.autoUpdate=false
@@ -34,10 +37,10 @@ export function stage(canvas,design){
   const sun=daylight(scene)
   outdoors(scene,renderer)
   const sky=scene.children.find(o=>o.isMesh)
-  // The yacht sky is an opaque, depth-tested dome with a costly layered
+  // The studio sky is an opaque, depth-tested dome with a costly layered
   // cloud shader. Fill only the gaps left by the nearer opaque surfaces.
   // Transparent glass and spray still draw after the opaque pass.
-  if(marine&&sky?.material?.depthTest&&!sky.material.transparent)sky.renderOrder=100
+  if((marine||house)&&sky?.material?.depthTest&&!sky.material.transparent)sky.renderOrder=100
   const ambient=scene.children.find(o=>o.isHemisphereLight)
   const surfaces=new Map()
   function finish(hex,timber=false){
@@ -80,11 +83,13 @@ export function stage(canvas,design){
   const mirrorPose={eye:new T.Vector3(),orientation:new T.Quaternion(),time:-Infinity}
   const room=()=>house&&(active==='Living'||active==='Kitchen'||active==='Loft'||active==='Inside'||
     summer()&&active==='Joinery'&&state.deck<2.7)
-  let settledFloor=0
+  let settledFloor=0,settledCeiling=sharp,lastWidth,lastHeight
   let pendingSize,detail=sharp,travel=fluid,openingLens
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(!w||!h)return
+    if(fullStudio&&lastWidth===w&&lastHeight===h)return
+    lastWidth=w;lastHeight=h
     if(fullStudio)settledFloor=Math.min(1,renderer.capabilities.maxTextureSize/Math.max(w,h),Math.sqrt(5100000/(w*h)))
     if(fullStudio){
       const budget=compact||w<770?820000:1680000
@@ -107,10 +112,14 @@ export function stage(canvas,design){
       travel=Math.min(limit,fluid,Math.sqrt((small?820000:1680000)/area))
       if(room())moved=performance.now()
     }
+    if(house||marine){
+      settledCeiling=Math.min(sharp,detail)
+      settledFloor=Math.min(settledFloor,settledCeiling)
+    }
     // Changing the drawing buffer clears it immediately. Leave the last
     // complete frame visible while the previous GPU submission finishes.
     if(ready&&!design.preview&&design.studioLighting)pendingSize=[w,h]
-    else if(room())renderer.setDrawingBufferSize(w,h,ratio=travel)
+    else if(fullStudio)renderer.setDrawingBufferSize(w,h,ratio=travel)
     else renderer.setSize(w,h,false)
     const portrait=camera.aspect<1
     camera.aspect=w/h
@@ -121,6 +130,8 @@ export function stage(canvas,design){
   resize()
   new ResizeObserver(resize).observe(canvas)
   controls.addEventListener('change',()=>{dirty=true;moved=performance.now()})
+  const pinchGesture=controls.touches.TWO
+  let span=0
   function view(label){
     mirrorPose.time=-Infinity
     if(design.preview){
@@ -155,6 +166,10 @@ export function stage(canvas,design){
     // Room views turn the head in place instead of orbiting a point a metre
     // or two away, so dragging never swings the camera through a wall or roof.
     look=!!design.look?.(label)||(summer()&&label==='Joinery'&&state.deck<2.7)
+    // OrbitControls keeps its single-finger rotation when both dolly and
+    // pan are disabled. Release its two-finger gesture in fixed-eye views.
+    controls.touches.TWO=look?null:pinchGesture
+    span=0
     if(look){
       const ahead=new T.Vector3(...at).sub(camera.position).normalize()
       controls.target.copy(camera.position).addScaledVector(ahead,.02)
@@ -256,6 +271,38 @@ export function stage(canvas,design){
   const intro=new T.Vector3()
   function navigate(){stopped=true;manualOrbit=true}
   controls.addEventListener('start',navigate)
+  // Inspect joinery or a view through glass without moving through walls.
+  // Scale tan(fov/2) so the same pinch doubles the image at any saved FOV.
+  function inspect(scale){
+    if(!look||!ready||!controls.enabled||!(scale>0))return false
+    navigate()
+    if(fading){fading=false;veil.style.visibility='hidden'}
+    const lens=Math.tan(baseFov*Math.PI/360)
+    const next=Math.tan(camera.fov*Math.PI/360)/scale
+    const focal=Math.min(lens,Math.max(lens/2.4,next))
+    camera.fov=360/Math.PI*Math.atan(focal)
+    camera.updateProjectionMatrix()
+    controls.rotateSpeed=-.38*focal/lens
+    dirty=true
+    moved=performance.now()
+    return true
+  }
+  if(!design.preview){
+    canvas.addEventListener('wheel',e=>{
+      if(!look||e.metaKey||e.altKey||!e.deltaY)return
+      const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1)
+      if(inspect(Math.exp(Math.max(-.38,Math.min(.38,-delta*(e.ctrlKey?.01:.0015))))))e.preventDefault()
+    },{passive:false})
+    function pinch(e){
+      if(!look||e.touches.length!==2){span=0;return}
+      const [a,b]=e.touches
+      const next=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)
+      if(span>8&&next>8)inspect(next/span)
+      span=next
+    }
+    for(const event of ['touchstart','touchmove','touchend','touchcancel'])
+      canvas.addEventListener(event,pinch,{passive:true})
+  }
   // Preserve single-frame backpressure for previews and touch.
   // Desktop Marine and House may submit one more frame while the previous one
   // finishes. A late poll no longer has to cost an entire display refresh.
@@ -313,7 +360,7 @@ export function stage(canvas,design){
     const travelling=now-moved<=300
     if(marine)waterDetail(travelling&&!exporting)
     const want=design.preview?renderer.getPixelRatio():exporting||stillRoom?detail:interior?Math.min(adaptive,travel)
-      :travelling?Math.min(adaptive,travel):Math.max(settledFloor,Math.min(adaptive,marine?detail:sharp))
+      :travelling?Math.min(adaptive,travel):Math.max(settledFloor,Math.min(adaptive,settledCeiling))
     if(want!==ratio||exporting)dirty=true
     if(interior&&!dirty)return
     if(!dirty&&(!animate&&!glide||reduce.matches||t-last<(design.preview||fullStudio?(compact?31:15):33)))return
@@ -430,7 +477,7 @@ export function stage(canvas,design){
     draw(0)
     renderer.setAnimationLoop(t=>draw(t))
   }
-  return {start,rebuild,view,controls,stopMotion:navigate,saveStill}
+  return {start,rebuild,view,controls,inspect,stopMotion:navigate,saveStill}
 }
 
 export async function run(design){
@@ -564,9 +611,12 @@ export async function run(design){
   el('undo').onclick=()=>{if(history.length){future.push(state);apply(history.pop())}}
   el('redo').onclick=()=>{if(future.length){history.push(state);apply(future.pop())}}
   canvas.onkeydown=e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey)return
+    const key=e.key==='='?'+':e.key
+    if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-'].includes(key))return
     studio.stopMotion()
-    if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-'].includes(e.key))return
     e.preventDefault()
+    if((key==='+'||key==='-')&&studio.inspect(key==='+'?1.15:1/1.15))return
     const {object:camera,target}=studio.controls
     const offset=camera.position.clone().sub(target)
     const s=new T.Spherical().setFromVector3(offset)
@@ -574,7 +624,7 @@ export async function run(design){
       s.theta+=e.key==='ArrowLeft'?-.1:e.key==='ArrowRight'?.1:0
       s.phi+=e.key==='ArrowUp'?-.1:e.key==='ArrowDown'?.1:0
       s.makeSafe()
-    }else s.radius*=e.key==='+'?.9:1.1
+    }else s.radius*=key==='+'?.9:1.1
     camera.position.copy(target).add(offset.setFromSpherical(s))
     studio.controls.update()
   }

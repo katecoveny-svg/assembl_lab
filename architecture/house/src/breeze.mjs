@@ -9,26 +9,38 @@ export function breeze(nodes,nearFade=false){
     touched.add(mat)
     if(nearFade)mat.alphaToCoverage=true
     const original=mat.onBeforeCompile,key=mat.customProgramCacheKey()
-    mat.customProgramCacheKey=()=>key+(nearFade?'-clear-view-canopy':'')+'-coastal-wind'+(mat.userData.shoot?'-tips':'')
+    mat.customProgramCacheKey=()=>key+(nearFade?'-bank-depth-canopy':'')+'-coastal-wind'+(mat.userData.shoot?'-tips':'')
     mat.onBeforeCompile=function(shader,renderer){
       original.call(this,shader,renderer)
       // Dissolve foliage immediately around the lens as the orbit enters a
       // canopy. Keep solid geometry elsewhere and leave the depth pass alone.
       if(nearFade){
-        const declaration='varying float lensRange; varying float crownLight;\n'
+        const multisampled=renderer.getContext().getContextAttributes()?.antialias
+        const declaration='varying float lensRange; varying float lensDepth; varying float crownLight;\n'
         shader.vertexShader=declaration+shader.vertexShader.replace('#include <project_vertex>',
           '#include <project_vertex>\n lensRange=length(mvPosition.xyz);'+
           'vec4 grovePoint=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n grovePoint=instanceMatrix*grovePoint;\n#endif\n'+
           'vec3 groveP=(modelMatrix*grovePoint).xyz;'+
           'float gap=sin(dot(groveP.xz,vec2(1.27,.84))+.37*groveP.y)*sin(dot(groveP.xz,vec2(-.72,1.62)));'+
+          // A sphere around the lens cuts a visible circular hole through
+          // a stand. Fade by distance along the viewing axis instead, with
+          // a slight world-anchored offset so sprays thin at different depths.
+          'lensDepth=-mvPosition.z+.14*gap;'+
           'crownLight=.58+.42*smoothstep(-.55,4.6,groveP.y)+.21*gap;')
-        // A soft coverage fade (alpha to coverage under MSAA) instead of a
-        // screen-door dither, so near leaves thin out without a dotted pattern.
+        // A browser can decline MSAA. In that case an opaque material
+        // ignores alpha, so resolve partial coverage explicitly, only in
+        // the shallow transition band. Keep the foliage map's own cutout.
         shader.fragmentShader=declaration+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
           #include <clipping_planes_fragment>
-          if(lensRange<1.25) discard;`).replace('#include <alphatest_fragment>',`
+          if(lensDepth<1.25) discard;`).replace('#include <alphatest_fragment>',`
           #include <alphatest_fragment>
-          diffuseColor.a*=smoothstep(1.25,2.65,lensRange);
+          float cover=smoothstep(1.25,2.65,lensDepth);
+          ${multisampled?'diffuseColor.a*=cover;':`
+          if(cover<1.){
+            float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+            if(cover<=noise) discard;
+          }`}
+
           // Layer the shaded understorey, leaving the upper crowns open
           // to light. Broad patches follow each swaying spray in space.
           float forestDepth=smoothstep(6.,29.,lensRange);

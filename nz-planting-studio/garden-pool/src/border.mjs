@@ -3,7 +3,7 @@
 import * as T from 'three'
 import {random} from '../../../shared/garden/random.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
-import {plant} from '../../../shared/garden/plants.mjs?v=twig1'
+import {plant} from '../../../shared/garden/plants.mjs?v=coastal2'
 
 // Unpack the woodland generator once per seed. Store each surface with its
 // local transform, so the nursery can instance it across an editable bed.
@@ -89,7 +89,7 @@ function sedge(seed,wind,bronze=false,border=false){
 // Share a single pair of maps between all beds. Until both arrive, the
 // original procedural grain stays visible, including on a failed request.
 let barkAtlas
-function mappedWood(material){
+function mappedWood(material,ti){
   if(!barkAtlas){
     const loader=new T.TextureLoader(),ready={value:0}
     let remaining=2
@@ -106,9 +106,9 @@ function mappedWood(material){
     barkAtlas={color,normal:map('bark-nrm.webp'),ready}
   }
   material.normalMap=barkAtlas.normal
-  material.normalScale.set(.67,.67)
+  material.normalScale.setScalar(ti?.44:.77)
   const previous=material.onBeforeCompile
-  material.customProgramCacheKey=()=> 'courtyard-wood-v1'
+  material.customProgramCacheKey=()=> 'courtyard-wood-v2-'+ti
   material.onBeforeCompile=function(shader,renderer){
     previous.call(this,shader,renderer)
     shader.uniforms.barkColor={value:barkAtlas.color}
@@ -117,12 +117,58 @@ function mappedWood(material){
       .replace('if(isBark>.5){',`
         if(isBark>.5 && barkReady>.5){
           vec3 bark=texture2D(barkColor,vNormalMapUv).rgb;
-          diffuseColor.rgb*=vec3(.09)+bark*vec3(3.7,3.45,3.18);
+          diffuseColor.rgb*=vec3(.084)+bark*vec3(3.35,3.23,3.12);
         }else if(isBark>.5){`)
       .replace('#include <normal_fragment_maps>',`
         if(isBark>.5 && barkReady>.5){
           #include <normal_fragment_maps>
         }
+      `)
+      .replace('#include <roughnessmap_fragment>',`
+        #include <roughnessmap_fragment>
+        if(isBark>.5){
+          // Anchor the damp zone and colonies to the wood, including
+          // across UV joins. Keep the scan's fissures beneath the lichen.
+          vec2 plane=localPoint.xy+vec2(.64,-.53)*localPoint.z;
+          float small=grainB(plane*143.);
+          float colony=.57*grainB(plane*9.)+.28*grainB(plane*31.)+.15*small;
+          float damp=1.-smoothstep(.02,.58,localPoint.y+.37*(colony-.5));
+          float lichen=smoothstep(.64,.74,colony+.042*damp);
+          if(barkReady<.5){
+            // Follow the curved limb when a scan is unavailable. Whole
+            // cycles meet on the split UV seam and fade at a distance.
+            float arc=vNormalMapUv.x*6.283185+.086*colony;
+            vec2 radial=vec2(sin(arc),cos(arc));
+            float plate=grainB(vec2(radial.x*13.,vNormalMapUv.y*8.+radial.y*3.));
+            float strand=grainB(vec2(radial.y*28.,vNormalMapUv.y*14.+radial.x*6.));
+            float fissure=smoothstep(.59,.79,.58*plate+.28*strand+.14*small);
+            diffuseColor.rgb*=.86+.23*strand-.75*fissure*(1.-smoothstep(.03,.19,fwidth(arc)));
+          }
+          diffuseColor.rgb*=mix(vec3(1.),vec3(.56,.67,.48),damp);
+          diffuseColor.rgb=mix(diffuseColor.rgb,
+            diffuseColor.rgb*vec3(.57,.72,.69)+vec3(.15,.18,.12)*small,lichen);
+          roughnessFactor=mix(.91-.16*damp,.98,lichen);
+          ${ti?`
+            // Broken rings of old leaf bases on cabbage-tree stems.
+            float band=localPoint.y*28.+.29*grainB(plane*8.)+.12*small;
+            float scar=1.-smoothstep(.028,.145,abs(fract(band)-.5));
+            diffuseColor.rgb*=1.-.48*scar*(1.-smoothstep(.15,.48,fwidth(band)));
+          `:``}
+        }
+        ${ti?'':`
+          if(abs(isBark)<.5){
+            vec2 blade=vNormalMapUv;
+            float s=abs(blade.x);
+            float width=fwidth(blade.x);
+            float vein=1.-smoothstep(.018,.048+width,s);
+            float ribs=abs(fract(blade.y*9.-s*2.2)-.5);
+            float sideVein=(1.-smoothstep(.012,.128,ribs))*(1.-s);
+            float detail=1.-smoothstep(.045,.25,width);
+            float mottling=grainB(blade*vec2(16.,29.))-.5;
+            diffuseColor.rgb*=1.+detail*(.54*vein+.2*sideVein+.23*mottling);
+            diffuseColor.rgb*=mix(vec3(1.),vec3(.84,.75,.55),smoothstep(.72,.94,s));
+          }
+        `}
       `)
   }
 }
@@ -135,7 +181,7 @@ export function borderStock(type,seed,month,wind,border=false,tint=new T.Color()
   const folded=type==='Harakeke'||type==='Tī kōuka'
   const mapped=['Pōhutukawa','Kōhūhū','Tī kōuka'].includes(type)
   const m=plant(type,seed,7,month,true,border,true,mapped)
-  if(mapped&&typeof Image!=='undefined')mappedWood(m.material)
+  if(mapped&&typeof Image!=='undefined')mappedWood(m.material,type==='Tī kōuka')
   if(purple){
     const dye=m.geometry.getAttribute('color')
     if(dye)for(let i=0;i<dye.count;i++){

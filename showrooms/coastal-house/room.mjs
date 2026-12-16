@@ -146,7 +146,7 @@ export function buildRoom(invalidate,atelier){
   // Static shell, not including any independent product or shadow.
   batch(shell)
   atelier?.bind(scene)
-  const {setSky,tide}=coast(scene)
+  const {setSky,tide}=coast(scene,invalidate)
   const sky=new T.HemisphereLight(0xf4f8ff,0xeac69c,1.24)
   const soft=new T.DirectionalLight(0xffeddb,.54)
   soft.position.set(-2,4,-1)

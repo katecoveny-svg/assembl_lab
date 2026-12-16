@@ -205,7 +205,7 @@ function platform(g,rng,x,y,z,w,h,d,angle,n=6){
 }
 // ambientCG Bark001 CC0, as on the inlet trees. Fall back independently
 // while a scan decodes or if a visitor loses their connection.
-function barkMaterial(u){
+function barkMaterial(u,invalidate){
   const color={value:null},normal={value:null}
   const loaded={value:new T.Vector2()}
   const mat=surface({...u,barkMap:color,barkNormal:normal,loaded},bark)
@@ -219,6 +219,9 @@ function barkMaterial(u){
       map.anisotropy=4
       slot.value=map
       loaded.value[key]=1
+      // The first still frame may have used the fallback. Wake a paused
+      // room when each scan decodes, even if wind and tides are disabled.
+      invalidate?.()
     })
   }
   scan('col',color,'x')
@@ -320,15 +323,19 @@ function branch(g,rng,a,b,r,s,knee=null){
     }
     const first=start+(sides+1)*j
     seams.push(first,first+sides)
-    if(j===0||j===steps){
-      const cap=p.clone().addScaledVector(tangent,(j?s:-r)*.42)
-      const k=g.vertex(cap.x,cap.y,cap.z,.54,.41,.36,seed[5]+.5,seed[6]+length/scale+(j?s:-r)/scale)
-      for(let i=0;i<sides;i++)g.indices.push(k,first+i+(j?0:1),first+i+(j?1:0))
-    }
+  }
+  // Keep all rings contiguous. Inserting the first cap between rings
+  // shifts every seam by a vertex and stitches the first strip to its tip.
+  for(const j of [0,steps]){
+    const first=start+(sides+1)*j
+    const cap=path[j].clone().sub(path[j?j-1:1]).setLength((j?s:r)*.42).add(path[j])
+    const v=seed[6]+((j?length+s:-r)/scale)
+    const k=g.vertex(cap.x,cap.y,cap.z,.54,.41,.36,seed[5]+.5,v)
+    for(let i=0;i<sides;i++)g.indices.push(k,first+i+(j?0:1),first+i+(j?1:0))
   }
 }
-function finishWood(wood,root,u){
-  const mesh=wood.build(root,'Branches',barkMaterial(u),'bank')
+function finishWood(wood,root,u,invalidate){
+  const mesh=wood.build(root,'Branches',barkMaterial(u,invalidate),'bank')
   const n=mesh.geometry.getAttribute('normal'),v=new T.Vector3(),other=new T.Vector3()
   for(let i=0;i<wood.seams.length;i+=2){
     const a=wood.seams[i],b=wood.seams[i+1]
@@ -361,7 +368,7 @@ function tree(wood,sprouts,rng,x,z,size,sign,ground){
   }
 }
 
-export function bank(root,u,grove,rock){
+export function bank(root,u,grove,rock,invalidate){
   const rand=seeded(217051),g=new Surface(),stacks=new Surface(),blades=new Surface()
   const sprouts=new Sprays(),wood=new Surface(),canopy=new Stand(),{plant,map}=contacts()
   for(let i=0;i<=148;i++){
@@ -477,7 +484,7 @@ export function bank(root,u,grove,rock){
   sprouts.build(root,'Bush',sprays(u),'bank')
   g.build(root,'Foreshore',surface({...u,soil:{value:map}},earth),'arc')
   stacks.build(root,'Rock',rock,'bank')
-  finishWood(wood,root,u)
+  finishWood(wood,root,u,invalidate)
   canopy.build(root,'Bush',grove,'bank')
   blades.build(root,'Flax',blade,'bank')
 }
