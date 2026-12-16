@@ -85,6 +85,22 @@ const scenes = BEATS.map(b => {
   picker.add(new Option(label,b.id));
   return {btn,b};
 });
+// A clear view uses the same running camera and native scroll position.
+// Restore the controls automatically before the enquiry form comes into view.
+const unframe = $('unframe');
+function sceneOnly(on) {
+  document.documentElement.classList.toggle('scene-only',on);
+  unframe.setAttribute('aria-pressed',String(on));
+  unframe.title=on?'Show captions':'Hide captions';
+  unframe.querySelector('span').textContent=on?'Show captions':'Scene only';
+}
+unframe.addEventListener('click',()=>sceneOnly(unframe.getAttribute('aria-pressed')!=='true'));
+addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&unframe.getAttribute('aria-pressed')==='true'){
+    sceneOnly(false);
+    unframe.focus({preventScroll:true});
+  }
+});
 let active = -1;
 picker.addEventListener('change', () => jumpToBeat(scenes[picker.selectedIndex].b));
 function step(direction) {
@@ -205,6 +221,9 @@ function updateDOM(p) {
     if (buildStep.textContent !== step) buildStep.textContent = step;
   }
   updateChapters(p);
+  const closing=p>=.95;
+  if(closing && unframe.getAttribute('aria-pressed')==='true')sceneOnly(false);
+  if(unframe.hidden!==closing)unframe.hidden=closing;
   labels.tank.classList.toggle('on', document.documentElement.classList.contains('live') && p > 0.75 && p < 0.795);
   labels.sky.classList.toggle('on', p > 0.86 && p < 0.95);
   labels.live.classList.toggle('on', document.documentElement.classList.contains('live') && p > 0.075 && p < 0.955);
@@ -240,7 +259,7 @@ let direction = 1, lastDepth = 0, openingBar, motionTimer;
 const studies = {
   'dawn-tall':'cove-tall.jpg',
   'inlet-tall':'swell-tall.jpg', 'inlet-wide':'swell-wide.jpg',
-  'garden-tall':'alpine-tall.jpg', 'garden-wide':'alpine-wide.jpg',
+  'garden-tall':'bloom-tall.webp', 'garden-wide':'bloom-wide.webp',
   'build-tall':'waiheke.jpg', 'build-wide':'waiheke.jpg',
   'built-tall':'waiheke.jpg', 'built-wide':'waiheke.jpg',
   'tank-tall':'gulf.webp', 'tank-wide':'gulf.webp',
@@ -285,6 +304,9 @@ function decodeFrame(n, priority) {
   }
   return promise;
 }
+// Keep the outgoing decoded frame behind the new one for a short dissolve.
+// Rapid reversals finish the previous swap first, bounding memory to two layers.
+let finishSwap;
 function presentStill(n) {
   const key = stillName(n);
   if (key === desired) return;
@@ -293,12 +315,29 @@ function presentStill(n) {
     if (!previewing || key !== desired) return;
     if (!image) { nearby.delete(key); desired = ''; return; }
     if (image === visibleStill) return;
+    finishSwap?.();
     const old = visibleStill;
     if (image !== openingImage) host.appendChild(image);
     image.classList.add('on');
     old.classList.remove('on');
-    if (old !== openingImage) old.remove();
     visibleStill = image;
+    if (old === openingImage) return;
+    if (reduced || navigator.connection?.saveData || !old.animate || document.hidden) {
+      old.remove();
+      return;
+    }
+    // Keep the selection class exclusive so the action always follows
+    // the incoming image, including on the reef to kitchen transition.
+    old.style.zIndex = '1';
+    const dissolve = old.animate([{opacity:1},{opacity:0}],{duration:285,easing:'ease-out'});
+    finishSwap = () => {
+      dissolve.onfinish = null;
+      dissolve.cancel();
+      old.style.zIndex = '';
+      old.remove();
+      finishSwap = null;
+    };
+    dissolve.onfinish = finishSwap;
   });
 }
 function preview() {
@@ -313,8 +352,12 @@ function preview() {
   presentStill(n);
   if (p > .009 && !navigator.connection?.saveData) {
     const next = n + direction;
-    if (next > 0 && next < STILLS.length && stillName(next)!==stillName(n)) decodeFrame(next, 'low');
-    if (direction > 0 && n === 0 && p > .056) decodeFrame(2, 'low');
+    // Don't download a full-size neighbouring scene simply because
+    // someone paused on the current one. Warm it at the approach.
+    const boundary = direction > 0 ? STILLS[next]?.[0] : STILLS[n][0];
+    const near = Math.abs(boundary - p) < .038;
+    if (near && next > 0 && next < STILLS.length && stillName(next)!==stillName(n)) decodeFrame(next, 'low');
+
   }
   clearTimeout(motionTimer);
   motionTimer = setTimeout(() => TOOLS.settled?.(), 130);

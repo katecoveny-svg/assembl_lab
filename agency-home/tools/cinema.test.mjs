@@ -69,7 +69,7 @@ const journey=async()=>{
    const cut=width/height<.85?'tall':'wide'
    for(const [key,asset,destination] of [
     ['daylight','swell-'+cut+'.jpg','yacht'],
-    ['garden','alpine-'+cut+'.jpg','bloom'],
+    ['garden','bloom-'+cut+'.webp','bloom'],
     ['arch','waiheke.jpg','tent'],
     ['detail','gulf.webp','ocean']
    ]){
@@ -77,7 +77,21 @@ const journey=async()=>{
     const loaded=()=>q('#stills img.on')?.currentSrc.endsWith('/'+asset)
     for(let i=0;i<120&&!loaded();i++)await wait(20)
     test(win.scrollY>0,'chapter movement')
-    test(loaded()&&q('#stills img.on').naturalWidth>=900,'wrong frame for '+key+' '+q('#stills img.on')?.currentSrc)
+    const frameImage=q('#stills img.on')
+    // Native 2x phone and desktop captures from the Garden Bloom painter.
+    const framed=key==='garden' ? (cut==='tall'
+      ? frameImage.naturalWidth===780 && frameImage.naturalHeight===1688
+      : frameImage.naturalWidth===1536 && frameImage.naturalHeight===864)
+      : frameImage.naturalWidth>=900
+    test(loaded()&&framed,'wrong frame for '+key+' '+q('#stills img.on')?.currentSrc)
+    if(key==='garden'){
+      const eye=q('#unframe'),top=win.scrollY
+      test(eye.offsetHeight>=44,'scene view button missing')
+      eye.click()
+      test(!q('#panels').offsetHeight && eye.getAttribute('aria-pressed')==='true','scene mode')
+      win.dispatchEvent(new win.KeyboardEvent('keydown',{key:'Escape'}))
+      test(q('#panels').offsetHeight && top===win.scrollY && eye.getAttribute('aria-pressed')==='false','restore scene')
+    }
     const link=q('[data-beat="'+key+'"] a[data-destination="'+destination+'"]')
     const r=link.getBoundingClientRect()
     test(r.height>=44&&r.bottom<=height+1&&d.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('a')===link,'action '+key)

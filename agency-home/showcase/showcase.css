@@ -664,3 +664,38 @@ html:not(.live) .kin .tool:not([hidden]) { gap:.6em }
   .still.on[data-chapter] { animation:frame-reveal .38s ease-out }
   @keyframes frame-reveal {from{transform:scale(1.018)}to{transform:scale(1)}}
 }
+
+/* A single tap clears the margins. The camera, scroll track, hover
+   targets and native scene navigation are not rebuilt. */
+#unframe {
+  position:fixed; top:calc(var(--cap) + 55px); right:var(--right); z-index:20;
+  display:inline-flex; align-items:center; justify-content:center; gap:9px;
+  height:44px; min-width:44px; padding:0 16px; border:1px solid #fff4;
+  border-radius:28px; color:var(--paper); background:#121f21aa; font-size:.82rem;
+}
+#unframe svg {width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.5}
+#unframe:is(:hover,:focus-visible){background:#12201ee6}
+.scene-only #unframe {top:var(--cap);opacity:.66}
+.scene-only #unframe:is(:hover,:focus-visible){opacity:1}
+.scene-only #unframe svg {transform:rotate(45deg) scale(.8)}
+.scene-only .foot {visibility:hidden}
+.scene-only :is(.topbar,.panels,.progress,.vignette,.scrim,.small,.stills-why,.skip),
+:is(.clean,.walk-focus) #unframe, body:has(#paint-toggle[aria-pressed=true]) #unframe {display:none}
+body:has(#unframe:not([hidden])) .small{right:calc(var(--right) + 144px)}
+#garden [data-destination="bloom"]{margin-right:clamp(12px,2vw,30px)}
+@media(max-width:920px){
+  #unframe {padding:0}
+  #unframe span {display:none}
+  body:has(#unframe:not([hidden])) .small{right:calc(var(--right) + 54px)}
+}
+@media(max-width:660px){
+  #garden .tool{font-size:clamp(.81rem,3.72vw,1rem);gap:.6em}
+  #garden [data-destination="bloom"]{margin-right:14px}
+  #garden .paint-toggle{display:flex;margin:4px 0 0}
+  #garden .paint-toggle[hidden], html:not(.live) #garden .paint-toggle{display:none}
+  body:has(#unframe:not([hidden])) :is(.credit,.stills-why){max-width:calc(100vw - var(--left) - var(--right) - 55px)}
+}
+@media(max-height:460px){
+  #unframe{top:calc(var(--cap) + 44px)}
+  #garden .paint-toggle{margin-top:0}
+}

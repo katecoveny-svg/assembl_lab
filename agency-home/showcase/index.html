@@ -17,10 +17,10 @@
   <link rel="modulepreload" href="/showrooms/shared/specification.mjs" />
   <link rel="modulepreload" href="/showrooms/shared/decision.mjs" />
   <link rel="modulepreload" href="/showrooms/shared/coastal.mjs" />
-  <link rel="modulepreload" href="/showcase/main.js?v=harbour11" />
+  <link rel="modulepreload" href="/showcase/main.js?v=glen12" />
   <link rel="preload" as="font" href="/pavilion/assets/instrument.woff" type="font/woff" crossorigin />
   <link rel="preconnect" href="https://lab.assembl.co.nz" />
-  <link rel="stylesheet" href="/showcase/showcase.css?v=harbour11" />
+  <link rel="stylesheet" href="/showcase/showcase.css?v=glen12" />
   <script>
     document.documentElement.classList.add('js');
     // A failed module download should leave a readable, scrolling document.
@@ -61,6 +61,10 @@
     </nav>
   </header>
 
+  <button type="button" id="unframe" aria-pressed="false" aria-label="Scene only" title="Hide captions" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></svg>
+    <span>Scene only</span>
+  </button>
   <!-- The first frame and the room share the same model and lens. -->
   <div class="stage">
     <canvas id="world"></canvas>
@@ -115,8 +119,8 @@
     <section class="kin" id="garden" data-beat="garden" data-rail="Garden">
       <p class="k">Landscape &amp; pools</p>
       <h2 class="lines"><span class="ln" data-split>A garden</span> <span class="ln" data-split>in bloom</span></h2>
-      <p class="say"><span class="in-world">Plant a native garden with your client and see how pool size changes the cost.</span><span class="in-folio">Paint wildflowers around a pond, or plan a pool for your own garden.</span></p>
-      <a class="tool in-folio" data-destination="bloom" href="https://lab.assembl.co.nz/bloom/">Paint a garden <i aria-hidden="true">↗</i></a>
+      <p class="say"><span class="in-world">Plant a native garden with your client and see how pool size changes the cost.</span><span class="in-folio">Plant wildflowers beside an alpine pond or design a pool for your site.</span></p>
+      <a class="tool" data-destination="bloom" href="https://lab.assembl.co.nz/bloom/">Garden Bloom <i aria-hidden="true">↗</i></a>
       <a class="tool" data-destination="pool" href="https://lab.assembl.co.nz/nz-planting-studio/garden-pool/?view=pool">Design a pool <i aria-hidden="true">↗</i></a>
       <button type="button" class="tool paint-toggle" id="paint-toggle" hidden aria-pressed="false">Paint native plants here</button>
     </section>
@@ -179,19 +183,19 @@
     <p>Try a studio or <a data-destination="gallery" href="/work/">browse the full gallery <span aria-hidden="true">↗</span></a>.</p>
     <div class="paths">
       <a data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/" class="project-tile"><img loading="lazy" decoding="async" alt="" src="/showcase/estuary-wide.jpg"><span>Specification Studio<small>Compare finishes and costs in NZD</small></span><i aria-hidden="true">↗</i></a>
+      <a data-destination="bloom" href="https://lab.assembl.co.nz/bloom/" class="project-tile"><img loading="lazy" decoding="async" alt="" src="/showcase/stills/bloom-wide.webp"><span>Garden Bloom<small>Plan the beds and paint wildflowers by the pond</small></span><i aria-hidden="true">↗</i></a>
       <a data-destination="room" href="https://lab.assembl.co.nz/showrooms/coastal-house/" class="project-tile"><img loading="lazy" decoding="async" alt="" src="/showcase/stills/inside-wide.webp"><span>Furniture &amp; finishes<small>Compare fabrics in the same room</small></span><i aria-hidden="true">↗</i></a>
       <a href="https://lab.assembl.co.nz/architecture/house/?house=coastal&amp;study=summer&amp;view=terrace&amp;brief=summer" class="project-tile"><img loading="lazy" decoding="async" alt="" src="https://lab.assembl.co.nz/lab/ui/summer.webp"><span>Outdoor living<small>Try the terrace in different weather</small></span><i aria-hidden="true">↗</i></a>
       <a href="https://lab.assembl.co.nz/nz-planting-studio/garden-pool/?view=pool&amp;brief=pool" class="project-tile"><img loading="lazy" decoding="async" alt="" src="https://lab.assembl.co.nz/catalogue/media/swim-studio.jpg"><span>Pools<small>Choose a shape and lining</small></span><i aria-hidden="true">↗</i></a>
       <a href="https://lab.assembl.co.nz/architecture/yacht/?view=helm&amp;time=sunset&amp;brief=yacht" class="project-tile"><img loading="lazy" decoding="async" alt="" src="/showcase/stills/swell-wide.jpg"><span>Yacht Studio<small>Compare helm layouts and finishes</small></span><i aria-hidden="true">↗</i></a>
       <a data-destination="tent" href="https://lab.assembl.co.nz/architecture/house/?house=tent&amp;view=exterior&amp;brief=tent" class="project-tile"><img loading="lazy" decoding="async" alt="" src="/showcase/stills/waiheke.jpg"><span>Stays &amp; venues<small>Walk through a Waiheke tent house</small></span><i aria-hidden="true">↗</i></a>
+      <a href="https://lab.assembl.co.nz/ocean/?mode=reef&amp;fish=maomao&amp;brief=reef" class="project-tile"><img loading="lazy" decoding="async" alt="" src="/showcase/stills/gulf.webp"><span>Marine education<small>Inspect blue maomao on the reef</small></span><i aria-hidden="true">↗</i></a>
       <a data-destination="build" href="https://lab.assembl.co.nz/showrooms/studies/?scene=build"><span>Builders<small>Check a delivery opening on site</small></span><i aria-hidden="true">↗</i></a>
       <a href="https://lab.assembl.co.nz/roof-solar/?study=pavilion&amp;studyHour=14&amp;tier=low&amp;brief=roof"><span>Solar installers<small>Move the sun across a pavilion roof</small></span><i aria-hidden="true">↗</i></a>
       <a data-destination="nativegarden" href="https://lab.assembl.co.nz/landscape/?stage=garden"><span>Native Garden Studio<small>See how a planting bed changes with the seasons</small></span><i aria-hidden="true">↗</i></a>
       <a data-destination="gardenpaint" href="https://lab.assembl.co.nz/nz-planting-studio/paint-studio.html?studio=landscape"><span>Landscape Paint Studio<small>Draw paths and compare planting costs</small></span><i aria-hidden="true">↗</i></a>
-      <a data-destination="bloom" href="https://lab.assembl.co.nz/bloom/"><span>Garden Bloom<small>Paint a meadow and share it with a friend</small></span><i aria-hidden="true">↗</i></a>
-      <a href="https://lab.assembl.co.nz/nz-planting-studio/garden-pool/?view=plan&amp;brief=garden"><span>Garden and pool plan<small>Plan a pool alongside the planting</small></span><i aria-hidden="true">↗</i></a>
       <a href="https://lab.assembl.co.nz/tamaki-from-the-air/?brief=flight"><span>Auckland from above<small>Fly over the city and the harbour</small></span><i aria-hidden="true">↗</i></a>
-      <a href="https://lab.assembl.co.nz/ocean/?mode=reef&amp;fish=maomao&amp;brief=reef"><span>Marine education<small>Inspect blue maomao on the reef</small></span><i aria-hidden="true">↗</i></a>
+      <a href="https://lab.assembl.co.nz/nz-planting-studio/garden-pool/?view=plan&amp;brief=garden"><span>Garden and pool plan<small>Plan a pool alongside the planting</small></span><i aria-hidden="true">↗</i></a>
     </div>
     <details class="other-studies">
       <summary>More from the Lab</summary>
@@ -241,6 +245,6 @@
   </footer>
 
   <script type="module" async src="/showcase/entry.js?v=20261216film"></script>
-  <script type="module" src="/showcase/main.js?v=harbour11"></script>
+  <script type="module" src="/showcase/main.js?v=glen12"></script>
 </body>
 </html>

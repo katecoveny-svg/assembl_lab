@@ -25,10 +25,12 @@ const shelfOf = (data, id) => data.groups.find((g) => g.id === id);
 
 // sharp pictures: each poster comes in widths (srcset) and, for phones held upright, a portrait cut of its own
 const W = (t, w) => t.poster.replace(/\.webp$/, `-${w}.webp`);
-const lsrc = (t) => (t.widths || []).map((w) => `${W(t, w)} ${w}w`).join(', ');
+const lsrc = (t) => t.slug === 'bloom' && t.poster === '/bloom/spring.webp'
+  ? '/bloom/spring-small.webp 1200w, /bloom/spring.webp 1672w'
+  : (t.widths || []).map((w) => `${W(t, w)} ${w}w`).join(', ');
 const psrc = (t) => (t.pwidths || []).map((w) => `${W(t, 'p' + w)} ${w}w`).join(', ');
 function picture(t, { eager = false, alt = t.alt, cls = '', sizes = '100vw', portrait = true, low = false } = {}) {
-  const img = `<img${cls ? ` class="${cls}"` : ''} src="${t.widths?.length ? W(t, t.widths.includes(1920) ? 1920 : t.widths[t.widths.length - 1]) : t.poster}"${t.widths?.length ? ` srcset="${lsrc(t)}" sizes="${sizes}"` : ''} width="${t.poster_w}" height="${t.poster_h}" ${eager ? 'fetchpriority="high"' : low ? 'loading="lazy" fetchpriority="low"' : 'loading="lazy"'} decoding="async" alt="${esc(alt)}">`;
+  const img = `<img${cls ? ` class="${cls}"` : ''} src="${t.widths?.length ? W(t, t.widths.includes(1920) ? 1920 : t.widths[t.widths.length - 1]) : t.poster}"${lsrc(t) ? ` srcset="${lsrc(t)}" sizes="${sizes}"` : ''} width="${t.poster_w}" height="${t.poster_h}" ${eager ? 'fetchpriority="high"' : low ? 'loading="lazy" fetchpriority="low"' : 'loading="lazy"'} decoding="async" alt="${esc(alt)}">`;
   return portrait && t.pwidths?.length ? `<picture><source media="(max-width: 760px) and (orientation: portrait)" srcset="${psrc(t)}" sizes="100vw">${img}</picture>` : img;
 }
 
@@ -187,8 +189,8 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
   <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
-  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=garden1">
-  <script src="/lab/ui/home.js?v=field1" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
+  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=walk1">
+  <script src="/lab/ui/home.js?v=walk1" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
 </head>`;
 
 export function homePage(data) {
@@ -205,7 +207,7 @@ export function homePage(data) {
   const ocean = find('ocean');
   const reef = ocean?.also?.find(a=>a.label==='Moon jelly')?.url || ocean?.url || open.url;
   const picks = [
-    ['bloom', 'Design', 'Paint flowers along the water’s edge. Send someone a garden they can grow.'],
+    ['bloom', 'Design', 'Walk from the falls to the meadow. Plant wildflowers and share your garden.'],
     ['garden-paint', 'Design', 'Brush in planting mixes and draw paths. Check the estimated cost.'],
     ['manu', 'Aotearoa', 'Turn a tūī in the light or compare the scale of eight native birds.'],
     ['fiordland', 'Aotearoa', 'Trace the glow of plankton on the water at Piopiotahi.'],
@@ -279,12 +281,12 @@ export function homePage(data) {
   </section>
   <div class="highlights">
     <a class="feature" data-preview="ocean" href="${esc(reef)}">
-      <img src="/lab/ui/reef-cover.webp" width="1760" height="1060" alt="Moon jelly and fish in a Hauraki Gulf reef simulation">
+      <img src="/lab/ui/reef-cover.webp" width="1760" height="1060" alt="Moon jelly and fish in a Hauraki Gulf reef simulation" decoding="async">
       <div><small>Hauraki Gulf · Reef simulation</small><strong>Ocean Studio ${arrow}</strong><span>Follow a moon jelly or inspect a fish</span></div>
     </a>
     <a class="feature" data-preview="bloom" href="${esc(bloom.url)}">
-      <img src="${esc(bloom.poster)}" width="${bloom.poster_w}" height="${bloom.poster_h}" alt="${esc(bloom.alt)}" decoding="async">
-      <div><small>Spring · ${LABEL[bloom.label]}</small><strong>Garden Bloom ${arrow}</strong><span>Paint a garden and share it</span></div>
+      ${picture(bloom,{sizes:'(max-width:850px) 50vw, 34vw',portrait:false})}
+      <div><small>Spring · ${LABEL[bloom.label]}</small><strong>Garden Bloom ${arrow}</strong><span>Walk the pond edge or paint a garden</span></div>
     </a>
   </div>
   </div>
@@ -327,11 +329,27 @@ export function homePage(data) {
       ${['All','Spaces','Design','Aotearoa'].map(s=>`<button aria-pressed="${s==='All'}">${s}</button>`).join('')}
     </div></div>
     <div class="collection">
-      <div class="plates">${selected.map(s=>s.plate).join('\n')}</div>
+      <div class="plates">${selected.map(s=>s.plate).join('\n')}
+        <button class="garden-open" type="button" hidden aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m6 0h4v-4"/></svg>Walk in 3D</button>
+      </div>
       <div class="entries">${selected.map(s=>s.row).join('\n')}</div>
     </div>
     <a class="full-list" href="/catalogue/#everything">Browse all ${entries(data).length} tools ${arrow}</a>
   </section>
+  <dialog class="garden-live" aria-label="Garden Bloom walk">
+    <div class="garden-head">
+      <a href="${esc(bloom.url)}">Garden Bloom ${arrow}</a>
+      <button type="button" class="garden-motion" hidden>Pause</button>
+      <button type="button" class="garden-close" autofocus>Close</button>
+    </div>
+    <div class="garden-foot">
+      <span role="status"></span>
+      <div class="garden-stops" role="group" aria-label="Garden viewpoints" hidden>
+        ${[['overview','Overview'],['falls','Falls'],['water','Waterline'],['meadow','Meadow']].map(([id,label])=>`<button type="button" data-stop="${id}" aria-pressed="${id==='overview'}">${label}</button>`).join('')}
+      </div>
+      <a href="${esc(bloom.url)}?view=paint">Paint your garden ${arrow}</a>
+    </div>
+  </dialog>
   <section class="chapter" id="auckland" aria-labelledby="air-title">
     <div class="view" id="air-view">
       <div class="flight-controls" hidden>

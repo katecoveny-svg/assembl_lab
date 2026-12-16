@@ -1,6 +1,7 @@
 // Only the nearer scene draws. The yacht's own studio loop observes preview.paused.
 // The flight embed has no pause message, so remove it before resuming the studio.
 (() => {
+  const garden = document.querySelector('.garden-live');
   const boat = document.querySelector('#boat-view');
   const air = document.querySelector('#air-view');
   const views = boat.querySelector('.perspectives');
@@ -290,7 +291,7 @@
 
   function sync() {
     const quiet = reduced.matches || !!navigator.connection?.saveData;
-    const move = !quiet && !paused && !document.hidden;
+    const move = !quiet && !paused && !document.hidden && !garden?.open;
     const rect = boat.getBoundingClientRect();
     const other = air.getBoundingClientRect();
     const area = r => Math.max(0, Math.min(innerHeight,r.bottom) - Math.max(0,r.top));
@@ -331,6 +332,80 @@
   },{passive:true});
   addEventListener('resize',schedule);
   addEventListener('pageshow',sync);
+  // Open the same garden as the full tool only on request. No second
+  // scene runs under the dialog. Leave ordinary links intact on old browsers.
+  const enter = document.querySelector('.garden-open');
+  if (enter && garden?.showModal) {
+    const cameras = garden.querySelector('.garden-stops');
+    const playGarden = garden.querySelector('.garden-motion');
+    const hint = garden.querySelector('[role=status]');
+    const select = name => {
+      for (const b of cameras.children) b.setAttribute('aria-pressed',String(name===b.dataset.stop));
+    };
+    const instructions = () => fine.matches ? 'Drag to look around · Scroll to move' : 'Drag to look around · Pinch to move';
+    const unavailable = 'This walk needs WebGL 2. You can still paint a garden.';
+    let active, still, sequence = 0;
+    function release(item) {
+      if (!item) return;
+      item.world?.dispose();
+      // Dispose the renderer and drop the backing store. Let the browser
+      // retire the context naturally if another page is about to open.
+      item.canvas.width = item.canvas.height = 1;
+      item.canvas.remove();
+    }
+    const toggle = () => {
+      playGarden.textContent = still ? 'Play' : 'Pause';
+      active?.world?.motion(!still);
+    };
+    playGarden.onclick = () => { still = !still; toggle(); };
+    reduced.addEventListener('change', () => {
+      if (garden.open && reduced.matches) { still = true; toggle(); }
+    });
+    for (const b of cameras.children) b.onclick = () => active?.world?.go(b.dataset.stop);
+    garden.querySelector('.garden-close').onclick = () => garden.close();
+    garden.addEventListener('close', () => {
+      ++sequence;
+      release(active);
+      active = null;
+      sync();
+    });
+    enter.addEventListener('click', async () => {
+      const request = ++sequence;
+      still = paused || reduced.matches || !!navigator.connection?.saveData;
+      hint.textContent = 'assembling the garden…';
+      cameras.hidden = playGarden.hidden = true;
+      garden.showModal();
+      sync();
+      const surface = document.createElement('canvas');
+      surface.setAttribute('aria-label','Move around Garden Bloom with the arrow keys or drag. Press Escape to close.');
+      const item = {canvas:surface};
+      const current = () => request===sequence && garden.open;
+      try {
+        const {visit} = await import('/bloom/walk-world.mjs');
+        if (!current()) return;
+        garden.prepend(surface);
+        item.world = await visit(surface, select, lost => {
+          if (!current()) return;
+          playGarden.hidden = cameras.hidden = lost;
+          hint.textContent = lost ? unavailable : instructions();
+        });
+        if (!current()) return release(item);
+        active = item;
+        select('overview');
+        item.world.show({seed:742,hour:0,empty:false,marks:[]}, !still);
+        hint.textContent = instructions();
+        cameras.hidden = playGarden.hidden = false;
+        toggle();
+      } catch (error) {
+        release(item);
+        if (!current()) return;
+        active = null;
+        hint.textContent = unavailable;
+        console.warn('Garden preview unavailable',error);
+      }
+    });
+    enter.hidden = false;
+  }
   // Allow the browser to land on an initial fragment before fetching a scene.
   sync();
 })();
