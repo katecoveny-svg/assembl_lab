@@ -113,8 +113,8 @@
     boat.toggleAttribute('data-loading',true);
     try {
       const [{ stage }, { createYacht }, { initial }, { exterior }] = await Promise.all([
-        import('/shared/design/studio.mjs?v=hero7'),
-        import('/architecture/yacht/src/scene.mjs?v=6'),
+        import('/shared/design/studio.mjs?v=qa1'),
+        import('/architecture/yacht/src/scene.mjs?v=sky1'),
         import('/architecture/yacht/src/model.mjs'),
         import('/architecture/yacht/src/framing.mjs?v=hero6'),
         // Let the ordinary camera links and first paint lead the module setup.
@@ -141,7 +141,7 @@
       // loaded together only on a visitor's first request to go aboard.
       prepare = async () => {
         const [{cabin},{startLayout},{changeSize},{schemes}] = await Promise.all([
-          import('/architecture/yacht/src/cabin.mjs?v=5'),
+          import('/architecture/yacht/src/cabin.mjs?v=qa2'),
           import('/architecture/yacht/src/layout.mjs'),
           import('/architecture/yacht/src/sizing.mjs'),
           import('/architecture/yacht/src/palettes.mjs')

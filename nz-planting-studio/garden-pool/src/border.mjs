@@ -3,7 +3,7 @@
 import * as T from 'three'
 import {random} from '../../../shared/garden/random.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
-import {plant} from '../../../shared/garden/plants.mjs?v=studio5'
+import {plant} from '../../../shared/garden/plants.mjs?v=fan1'
 
 // Unpack the woodland generator once per seed. Store each surface with its
 // local transform, so the nursery can instance it across an editable bed.
@@ -101,7 +101,7 @@ export function borderStock(type,seed,month,wind,border=false){
   const purple=type==='Harakeke purpureum'
   if(purple)type='Harakeke'
   const folded=type==='Harakeke'||type==='Tī kōuka'
-  const m=plant(type,seed,7,month,true,border)
+  const m=plant(type,seed,7,month,true,border,true)
   if(purple){
     const dye=m.geometry.getAttribute('color')
     if(dye)for(let i=0;i<dye.count;i++){
@@ -147,7 +147,7 @@ export function borderStock(type,seed,month,wind,border=false){
   m.geometry.computeBoundingBox()
   const height=Math.max(.1,m.geometry.boundingBox.max.y)
   const amount=type==='Marlborough rock daisy'?.056:type==='Harakeke'?.075:.044
-  breeze(m.material,wind,'stem',amount,height)
+  breeze(m.material,wind,folded?'fan':'stem',amount,height)
   m.updateMatrix()
   return [{geometry:m.geometry,material:m.material,local:m.matrix}]
 }
@@ -179,8 +179,16 @@ function breeze(material,wind,kind,amount,height=1){
       float bend=${weight}*windProfile.x*gust;
       float sweep=.84*sin(wave)+.23*ripple;
       vec2 flow=vec2(sweep,.38*sweep+.18*ripple);
+      ${kind==='fan'?`
+        // Flex the unsupported end of each blade independently. Root and
+        // tip weights vary continuously along the existing rib coordinates.
+        float flutter=sin(3.4*windTime+rib.z*2.4-dot(site,vec2(1.26,.58)));
+        float tipFlex=rib.y*rib.y*windProfile.x*gust;
+        vec2 flick=tipFlex*vec2(.29*flutter,.38*ripple);
+        transformed.y+=tipFlex*.26*flutter;
+      `:''}
       mat2 basis=mat2(instanceMatrix[0].xz,instanceMatrix[2].xz);
-      transformed.xz+=bend*(flow*basis)/length(basis[0]);
+      transformed.xz+=((bend*flow${kind==='fan'?'+flick':''})*basis)/length(basis[0]);
       ${kind==='crown'?'transformed.y+=bend*(.48*sweep+.18*ripple);':''}
     `)
   }

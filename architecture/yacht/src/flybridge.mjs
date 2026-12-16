@@ -81,8 +81,8 @@ export function flybridge(s,{root,add,rod,line,soft,hull,teak,trim,bright,ink,ca
   // recessed housing, aperture and narrow illuminated status bar.
   for(const d of [-1,1]){
     const a=d*.841
-    rod([-.113,4.601,a],[-.079,4.601,a],.055,bright)
-    rod([-.139,4.601,a],[-.111,4.601,a],.049,ink)
+    turned(4.601,a,[[-.116,0],[-.116,.051],[-.113,.055],[-.109,.055],[-.107,.053],[-.09,.053],[-.088,.057],[-.078,.057],[-.078,0]],bright)
+    turned(4.601,a,[[-.139,0],[-.139,.044],[-.137,.048],[-.134,.049],[-.119,.049],[-.116,.046],[-.115,0]],ink)
     rod([-.14,4.62,a],[-.14,4.643,a],.0022,warmLine)
   }
   soft(-.096,4.608,-.326,.04,.103,.631,ink,.018)
@@ -94,6 +94,13 @@ export function flybridge(s,{root,add,rod,line,soft,hull,teak,trim,bright,ink,ca
   grouped(()=>{instrument(true,-.51);instrument(false,.51)},.215-2.52*.763,4.826-2.741*.763,0,.763)
   soft(.744,4.89,0,.039,.775,2.835,glass,.015).rotation.z=.34
   rod([.613,5.254,-1.413],[.613,5.254,1.413],.018,bright)
+  // Lathe the boss and controls about the console axis. The bright
+  // shoulder and dark centre meet at the gasket, just behind the spoke plane.
+  function turned(y,z,points,m,segments=40){
+    const profile=points.map(([x,r])=>new T.Vector2(r,x))
+    const g=new T.LatheGeometry(profile,segments).rotateZ(-Math.PI/2)
+    return add(g,m,0,y,z)
+  }
   const w=[-.284,4.568,.525]
   const rim=add(new T.TorusGeometry(.202,.023,10,56),carbon,...w)
   rim.rotation.y=Math.PI/2
@@ -110,11 +117,15 @@ export function flybridge(s,{root,add,rod,line,soft,hull,teak,trim,bright,ink,ca
       rod(spoke(.034,a+.4*d),spoke(.201,a+.055*d),.008,bright)
     }
   }
-  rod([-.334,w[1],w[2]],w,.059,bright)
-  rod([-.34,w[1],w[2]],[-.334,w[1],w[2]],.043,carbon)
+  turned(w[1],w[2],[[-.337,0],[-.337,.044],[-.339,.047],[-.339,.054],[-.336,.058],[-.331,.059],[-.321,.059],[-.319,.057],[-.316,.057],[-.314,.060],[-.281,.064],[-.278,.061],[-.278,0]],bright,56)
+  turned(w[1],w[2],[[-.344,0],[-.342,.035],[-.34,.041],[-.337,.043],[-.336,0]],carbon,48)
   soft(.24,4.702,.9,.278,.044,.221,bright,.021)
   soft(.24,4.726,.9,.261,.017,.202,carbon,.008)
   for(const z of [.861,.942]){
+    // Cut the boot to the angle of the throttle shaft.
+    const boot=new T.LatheGeometry([[0,0],[.03,0],[.031,.006],[.027,.011],
+      [.028,.015],[.022,.019],[.023,.023],[.017,.029],[.016,.03]].map(v=>new T.Vector2(...v)),24)
+    add(boot,ink,.218,4.729,z).rotation.z=.647
     rod([.258,4.673,z],[.134,4.837,z],.016,bright)
     soft(.13,4.846,z,.114,.062,.074,ink,.031)
     soft(.13,4.874,z,.083,.011,.051,bright,.005)
@@ -132,8 +143,8 @@ export function flybridge(s,{root,add,rod,line,soft,hull,teak,trim,bright,ink,ca
     post(x,z,5.76,.008,.047,warmLine)
   }
   if(s.light!=='Afternoon'&&s.mood!=='Off'){
-    const lamp=new T.PointLight(0xffd4a2,s.light==='Blue hour'?4.6:1.8,3.5,2)
-    lamp.position.set(-2.52,5.52,0)
+    const lamp=new T.PointLight(0xffd4a2,s.light==='Blue hour'?3.4:1.48,3.85,2)
+    lamp.position.set(-2.52,5.39,0)
     root.add(lamp)
   }
 }

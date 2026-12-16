@@ -6,7 +6,7 @@ import {hearth} from './hearth.mjs?v=tailor2'
 import {eased} from './tailoring.mjs'
 import {showerState} from '../../../shared/garden/wetness.mjs'
 import {summerPool} from './pool-walk.mjs?v=foliage7'
-import {coastalKitchen} from './coastal-kitchen.mjs?v=craft3'
+import {coastalKitchen} from './coastal-kitchen.mjs?v=turn1'
 import {surfaces} from './coastal-surfaces.mjs'
 import {terraceLight,weatheredDeck,groundTerrace,drapes} from './summer-light.mjs?v=terrace13'
 import {breeze} from './breeze.mjs?v=take1'
@@ -17,13 +17,37 @@ import {summerTerrace,summerFits,louvreAngle,lidAngle} from './summer.mjs?v=terr
 import {kawakawa} from '../../../shared/garden/understory.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
 import {interior} from './interior.mjs?v=craft3'
-import {drawTent} from './tent.mjs?v=slope4'
+import {drawTent} from './tent.mjs?v=fold1'
 import {summerWoodland,underTrees} from './summer-wood.mjs?v=foliage7'
 import {woodland} from '../../../shared/garden/woodland.mjs'
 import * as T from 'three'
 import {plant} from '../../../shared/garden/plants.mjs'
 import {glazing} from '../../../shared/garden/surface.mjs'
 import {geometry,tent} from './model.mjs'
+
+// The existing grain texture runs along U with two repeats per unit.
+// Retain the same UV scale when clients resize their house. Offset each cut
+// deterministically to prevent identical timbers side by side.
+function layBoard(mesh,material,x,y,z,w,h,d){
+  const {position:p,normal:n,uv}=mesh.geometry.attributes
+  const along=h>=w&&h>=d?1:w>=d?0:2
+  const u=(along+1)%3,v=(along+2)%3
+  const seed=x*17.29+y*31.87+z*23.67
+  const start=.5*Math.sin(seed),offset=.5*Math.cos(seed*3.71)
+  const tone=.975+.052*Math.sin(seed*5.3)+.035*Math.cos(seed*1.39)
+  const tint=new Float32Array(p.count*3)
+  for(let i=0;i<p.count;i++){
+    const j=3*i
+    const end=Math.abs(n.array[j+along])>.5
+    const across=Math.abs(n.array[j+u])>.5?v:u
+    const long=end?p.array[j+v]:p.array[j+along]
+    uv.setXY(i,long/(end?.95:4.8)+start,p.array[j+across]/.86+offset)
+    const level=tone*(end?.78:1)
+    tint[j]=level;tint[j+1]=level;tint[j+2]=level*(1+.025*Math.sin(seed))
+  }
+  mesh.geometry.setAttribute('color',new T.BufferAttribute(tint,3))
+  mesh.material=material
+}
 
 export const views=['Exterior','Living','Kitchen','Inside','Outlook','Grove','Profile','Plan']
 export function createHouse({previewPlanting}={}){
@@ -112,7 +136,16 @@ export function createHouse({previewPlanting}={}){
     }
     return result
   }
-  function build(s,{invalidate,renderer,scene,root,add,finish,box,rod,sun,sky,ambient}){
+  function build(s,{invalidate,renderer,scene,root,add,finish,box:plainBox,rod,sun,sky,ambient}){
+    // Grain coordinates follow the cut length, including upright fins and horizontal
+    // soffit strips. Do not alter the scanned veneer UVs or the appliance models.
+    const timberCuts=new Map()
+    function box(x,y,z,w,h,d,m){
+      const board=plainBox(x,y,z,w,h,d,m)
+      const finish=timberCuts.get(m)
+      if(finish)layBoard(board,finish,x,y,z,w,h,d)
+      return board
+    }
     const {width:w,height:h,length:d,deck,lights}=s
     const g=geometry(s),a=tent(s),half=w/2
     const summer=coastal(s)&&s.summer
@@ -216,12 +249,21 @@ export function createHouse({previewPlanting}={}){
       add(ridge,finish(j?'#768f94':'#496853'),0,0,31+j*11).rotation.y=Math.PI
     }
     const shell=finish({'Silvered timber':'#b8b7ac','Charred timber':'#30383b','Cedar':'#bd946b'}[s.cladding],true)
-    const roof=finish(s.roof==='FlaxPod'?'#313739':'#ced3d2'),white=finish('#f9f7ef')
-    const frame=finish(s.frame==='Graphite'?'#293338':'#e6e4da')
+    // Coated aluminium and steel have a dielectric finish. Eliminate the old
+    // 12 mm generic noise relief which was breaking up narrow window highlights.
+    const roof=new T.MeshStandardMaterial({color:s.roof==='FlaxPod'?0x2f3537:0xbfc7c6,roughness:.39,metalness:.08})
+    const frame=new T.MeshStandardMaterial({color:s.frame==='Graphite'?0x283135:0xd9d8cf,roughness:.32,metalness:.06})
+    const white=finish('#f9f7ef')
     const oak=finish(s.timber==='Oak'?'#d1b48f':'#885d45',true)
     for(const wood of [shell,oak]){
       wood.bumpScale=.00045
       wood.map.repeat.set(2,2)
+      wood.map.anisotropy=4
+      const cut=wood.clone()
+      cut.vertexColors=true
+      cut.roughness=wood===shell?.71:.49
+      cut.bumpScale=wood===shell?.00038:.00014
+      timberCuts.set(wood,cut)
     }
     const room=interior(s,{invalidate,add,box,rod,finish,oak})
     const {fabric,stone}=room

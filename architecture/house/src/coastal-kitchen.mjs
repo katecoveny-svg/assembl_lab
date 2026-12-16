@@ -66,10 +66,12 @@ export function coastalKitchen(s,{root,room,add,rod,x,z,finishes}){
     area(0xffdfb5,lights[0]*17,1.96,.047,x,1.954,z,x,.91,z)
     panel(x,1.991,z,2.046,.064,.064,bronze,.009)
     panel(x,1.959,z,2.014,.006,.049,silk,.002)
+    // An inset shadow line separates the extruded brass rail from the light tray.
+    panel(x,1.968,z+.032,2.022,.003,.0016,smoke,.0006)
     for(const side of [-1,1]){
       const X=x+side*.764
       rod([X,2.02,z],[X,h-.142,z],.0024,ink)
-      rod([X,2.02,z],[X,2.057,z],.007,bronze)
+      lathe(X,2.02,z,[[.011,0],[.011,.008],[.008,.01],[.008,.032],[.006,.036],[.003,.037]],bronze)
       rod([X,h-.18,z],[X,h-.122,z],.027,smoke)
     }
   }
@@ -137,7 +139,9 @@ export function coastalKitchen(s,{root,room,add,rod,x,z,finishes}){
           for(const sign of [-1,1]){
             const X=col+sign*.207
             rod([X,y+b/2-.128,wall+.72],[X,y+b/2-.128,wall+.766],.009,steel)
-            rod([X,y+b/2-.052,wall+.726],[X,y+b/2-.052,wall+.746],.022,smoke)
+            const centre=y+b/2-.052
+            lathe(X,centre,wall+.728,[[.026,0],[.026,.003],[.022,.005],[.022,.021],[.021,.023],[.017,.023],[.016,.022],[0,.022]],smoke).rotation.x=PI/2
+            panel(X,centre+.011,wall+.751,.002,.011,.002,steel,.0006)
           }
           rod([col-.243,y+b/2-.128,wall+.764],[col+.243,y+b/2-.128,wall+.764],.011,steel)
           panel(col,y+b/2-.052,wall+.729,.118,.031,.003,enamel)
@@ -191,7 +195,7 @@ export function coastalKitchen(s,{root,room,add,rod,x,z,finishes}){
     panel(basinX,.809,basinZ+.205*i,.542,.145,.011,steel)
   }
   disk(basinX,.745,basinZ,.045,.004,ink)
-  disk(basinX,.748,basinZ,.032,.005,steel)
+  lathe(basinX,.748,basinZ,[[.033,0],[.033,.002],[.031,.004],[.025,.004],[.023,.002],[0,.002]],steel)
   const tapX=x+cut-.336
   room.tap(tapX,top,basinZ)
   if(s.mixer==='Concept'){

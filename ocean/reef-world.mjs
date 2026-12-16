@@ -1,6 +1,6 @@
-import {waterLight} from './skin.mjs?v=gulf'
+import {waterLight} from './skin.mjs?v=depth1'
 import {groundField} from './relief.mjs'
-import {benthos} from './benthos.mjs'
+import {benthos} from './benthos.mjs?v=depth1'
 export const oceanVS=`
 varying vec3 w;
 void main(){
@@ -27,13 +27,17 @@ void main(){
    float facet=.39*swell+.29*cap+.22*wind+.1*rough;
    float glints=smoothstep(.51,.71,facet)+.29*smoothstep(.53,.74,wind)*rough;
    float lookup=smoothstep(.19,.56,d.y+.095*(cap-.43));
-   vec3 lightRay=normalize(vec3(sun.x*.51,sun.y*.78,sun.z));
+   vec3 lightRay=reefSun();
    float hl=pow(sat(dot(d,lightRay)),14.);
    float shine=pow(sat(dot(d,lightRay)),52.);
    float streak=sin(shade.x*3.1+t*.66+sin(4.79*shade.y-t));
-   float ring=smoothstep(.32,.84,d.y+(swell-.5)*.127);
+   // Approximate Snell's window at cos(theta) = sqrt(1 - 1 / 1.337²).
+   // Sloping facets break up the edge of the reflected underside.
+   float facing=d.y+(cap-.5)*.15+(wind-.5)*.11+(swell-.5)*.085;
+   float ring=smoothstep(.606,.721,facing);
    vec3 glass=mix(vec3(.021,.126,.143),vec3(.066,.292,.335),facet+.06*streak);
-   glass+=vec3(.17,.253,.264)*ring*(.73+.52*cap);
+   glass*=mix(vec3(.56,.74,.81),vec3(1.),ring);
+   glass+=vec3(.212,.285,.289)*ring*(.73+.52*cap);
    vec3 reflected=vec3(.44,.73,.725)*glints*(.22+.24*ring+.61*hl);
    vec3 flashWindow=vec3(.985,.974,.915)*(.71*shine+.15*hl)*(.19+.18*wind+1.1*glints);
    c=mix(c,(glass+reflected+flashWindow)*daylight,.94*lookup);
@@ -96,7 +100,7 @@ void main(){
   float stratum=detail(crag*8.3+local.z);
   float rust=mix(detail(point*5.4),stratum,.66*steep);
   float grain=.57*noise(point*185.)+.43*noise(crag*169.);
-  float light=sat(dot(normal,sun));
+  float light=sat(dot(normal,reefSun()));
   float sunPatch=windowLight(w);
   vec3 c;
   if(meta.x<.5){
@@ -153,7 +157,7 @@ void main(){
     c+=vec3(.15,.205,.149)*pow(sat(dot(normal,normalize(sun+dir))),26.)*.57;
   }
   vec3 loss=exp(-max(0.,length(cameraPosition-w)-.39)*vec3(.317,.23,.221));
-  gl_FragColor=vec4(mix(waterColour(-dir),c*(.19+.84*daylight),loss),1.);
+  gl_FragColor=vec4(mix(waterColour(-dir),c*depthLight(w.y)*(.19+.84*daylight),loss),1.);
 }`
 export function reef(T,scene,shared,compact){
   let seed=31337
@@ -244,13 +248,14 @@ export function reef(T,scene,shared,compact){
   dust.setAttribute('position',new T.Float32BufferAttribute(pts,3))
   scene.add(new T.Points(dust,new T.ShaderMaterial({uniforms:shared,transparent:true,depthWrite:false,vertexShader:`
     varying float alpha;
-    uniform float elapsed,current;
+    uniform float elapsed,current,daylight;
     void main(){
       vec3 p=position;
       p.x=mod(p.x+elapsed*.029*current+4.5,9.)-4.5;
       p.y+=.072*sin(elapsed*.6+p.z*40.);
       float d=length(cameraPosition-p);
-      alpha=smoothstep(.14,.81,d)*(1.-smoothstep(2.,5.,d))*.59;
+      float drift=.5+.5*sin(p.x*2.3+p.y*3.8+1.7*p.z-elapsed*.16);
+      alpha=smoothstep(.14,.81,d)*(1.-smoothstep(2.,5.,d))*(.15+.36*drift)*daylight;
       gl_PointSize=clamp(3.9/d,1.2,6.);
       gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
     }`,fragmentShader:`

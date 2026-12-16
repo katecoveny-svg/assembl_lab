@@ -378,8 +378,15 @@ vec3 surf(vec3 d,float path){
  vec3 tint=mix(vec3(.029,.176,.212),vec3(.084,.346,.364),turbidity);
  tint*=mix(vec3(.34,.49,.57),vec3(1.),day);
  vec3 deep=mix(tint,vec3(.08,.227,.293)*(.38+.62*day),smoothstep(14.,66.,reach));
- float travel=thickness/sqrt(.47+.53*ndv*ndv);
- vec3 transmission=exp(-vec3(.31,.138,.109)*travel);
+ // Light crosses the water twice. The viewing ray and refracted sun
+ // have different path lengths, especially around dawn and low tide.
+ float depth=max(thickness,0.);
+ float travel=depth*inversesqrt(.44+.56*ndv*ndv);
+ float source=depth*inversesqrt(.44+.56*max(0.,sun.y)*max(0.,sun.y));
+ float turbidityScale=mix(.82,1.24,turbidity);
+ vec3 transmission=exp(-turbidityScale*(travel*vec3(.248,.119,.101)+source*vec3(.165,.071,.048)));
+ // Filter the warm seabed return quickly, preserving the cool shelf in shadow.
+ deep*=mix(vec3(1.10,1.09,1.045),vec3(.68,.76,.90),smoothstep(.18,3.6,depth));
  vec2 hit=eye.xz+d.xz*min(path,200.);
  transmission*=1.-smoothstep(8.1,11.84,max(abs(hit.x),abs(hit.y)));
  vec3 c=mix(deep,bed,transmission);

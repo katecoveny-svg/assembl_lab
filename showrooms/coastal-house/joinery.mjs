@@ -2,10 +2,32 @@
 // target ids. Building components are separate from supplier stock.
 import * as T from 'three'
 import {counterStool} from './kitchen-seat.mjs'
+import {millimetreParts} from '../../architecture/house/src/interior.mjs'
 import {hearth} from '../../architecture/house/src/hearth.mjs'
 import {eased} from '../../architecture/house/src/tailoring.mjs'
 import {deckMixer,islandLight} from './kitchen-fittings.mjs'
 import {islandTop,taskWash} from './kitchen-worktop.mjs'
+
+// Appliance details in mm about the front of the oven. Batch the dials,
+// handle and ventilation slots with the existing cabinet materials.
+function ovenHardware(add,x,bronze,smoke,lining){
+  const {place,block,cut,finish}=millimetreParts(add,x,1.553,-7.272,'cabinet')
+  for(const side of [-1,1]){
+    const dx=side*205
+    const dial=(profile,m)=>place(cut(profile,32).rotateX(Math.PI/2),m,dx)
+    dial([[0,-2],[34,-2],[36,0],[36,2],[35,3],[30,3],[30,6],[0,6]],smoke)
+    dial([[0,4],[27,4],[29,6],[29,8],[28,9],[28,30],[27,32],
+      [25,33],[23,33],[22,32],[0,32]],bronze)
+    place(new T.BoxGeometry(2.4,13,2),lining,dx,19,32.6)
+    // Protective collars keep the brushed pull clear of the glass.
+    block(smoke,side*223,-83,5,24,27,10,3)
+    block(bronze,side*223,-83,29,16,19,43,3)
+    for(let i=0;i<4;i++)place(new T.BoxGeometry(62,4,3),lining,side*(36+i*67),-46,1)
+  }
+  const pull=cut([[0,-242],[8,-242],[10,-240],[10,240],[8,242],[0,242]],20)
+  place(pull.rotateZ(Math.PI/2),bronze,0,-83,55)
+  finish()
+}
 
 export function joinery({root,add,box,rod,room,palette,atelier}){
   const {pitch,stonePitch}=palette
@@ -57,12 +79,9 @@ export function joinery({root,add,box,rod,room,palette,atelier}){
     if(side>0&&j===0){
       panel(a,1.176,-7.298,.609,.905,.053,enamel)
       panel(a,1.109,-7.266,.525,.661,.019,lining)
-      for(const side of [-1,1])panel(a+side*.223,1.47,-7.242,.02,.024,.064,bronze)
-      panel(a,1.47,-7.218,.483,.024,.022,bronze)
-      panel(a,1.507,-7.268,.551,.005,.01,smoke)
+      ovenHardware(add,a,bronze,smoke,lining)
       panel(a,.758,-7.269,.548,.011,.01,smoke)
       panel(a,1.544,-7.263,.112,.024,.021,lining)
-      for(const b of [-1,1])rod([a+b*.205,1.553,-7.233],[a+b*.205,1.553,-7.292],.033,bronze)
       panel(a,.402,-7.3,.615,.611,.057,veneer)
       panel(a,1.765,-7.3,.615,.253,.057,veneer)
     }else{
