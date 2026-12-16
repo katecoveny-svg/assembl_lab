@@ -259,7 +259,8 @@ let direction = 1, lastDepth = 0, openingBar, motionTimer;
 const studies = {
   'dawn-tall':'cove-tall.jpg',
   'inlet-tall':'swell-tall.jpg', 'inlet-wide':'swell-wide.jpg',
-  'garden-tall':'bloom-tall.webp', 'garden-wide':'bloom-wide.webp',
+  // The same 3D walk at its opening camera, rendered separately for both aspects.
+  'garden-tall':'bloom-tall.webp?v=walk13', 'garden-wide':'bloom-wide.webp?v=walk13',
   'build-tall':'waiheke.jpg', 'build-wide':'waiheke.jpg',
   'built-tall':'waiheke.jpg', 'built-wide':'waiheke.jpg',
   'tank-tall':'gulf.webp', 'tank-wide':'gulf.webp',

@@ -16,7 +16,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 export const ROOT = resolve(HERE, '..', '..');
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const LABEL = { simulation: 'Simulation', illustrative: 'Illustrative', concept: 'Concept', generated: 'Generated images', cover: 'AI cover art', nodiagnosis: 'Not a diagnosis' };
+const LABEL = { simulation: 'Simulation', illustrative: 'Illustrative', concept: 'Concept', generated: 'Generated images', cover: 'AI cover art', scene: '3D scene', nodiagnosis: 'Not a diagnosis' };
 const words = (title) => title.split(/\s+/).map((w, i) => `<span class="w"><span style="--i:${i}">${esc(w)}</span></span>`).join(' ');
 const truth = (t, tag = 'p') => (LABEL[t.label] ? `<${tag} class="lib-truth lib-label">${LABEL[t.label]}</${tag}>` : '');
 /** top-level entries (one per tool family); scenes may add a featured "also inside" screen after its parent */
@@ -25,9 +25,7 @@ const shelfOf = (data, id) => data.groups.find((g) => g.id === id);
 
 // sharp pictures: each poster comes in widths (srcset) and, for phones held upright, a portrait cut of its own
 const W = (t, w) => t.poster.replace(/\.webp$/, `-${w}.webp`);
-const lsrc = (t) => t.slug === 'bloom' && t.poster === '/bloom/spring.webp'
-  ? '/bloom/spring-small.webp 1200w, /bloom/spring.webp 1672w'
-  : (t.widths || []).map((w) => `${W(t, w)} ${w}w`).join(', ');
+const lsrc = (t) => (t.widths || []).map((w) => `${W(t, w)} ${w}w`).join(', ');
 const psrc = (t) => (t.pwidths || []).map((w) => `${W(t, 'p' + w)} ${w}w`).join(', ');
 function picture(t, { eager = false, alt = t.alt, cls = '', sizes = '100vw', portrait = true, low = false } = {}) {
   const img = `<img${cls ? ` class="${cls}"` : ''} src="${t.widths?.length ? W(t, t.widths.includes(1920) ? 1920 : t.widths[t.widths.length - 1]) : t.poster}"${lsrc(t) ? ` srcset="${lsrc(t)}" sizes="${sizes}"` : ''} width="${t.poster_w}" height="${t.poster_h}" ${eager ? 'fetchpriority="high"' : low ? 'loading="lazy" fetchpriority="low"' : 'loading="lazy"'} decoding="async" alt="${esc(alt)}">`;
@@ -235,7 +233,7 @@ export function homePage(data) {
         <a href="${link}" aria-label="Open ${title}"><span>${title}</span>${arrow}</a></div>`,
       plate:`<a id="preview-${slug}" class="plate" href="${link}"${i?' hidden':''}>
         ${picture(t,{alt:t.alt,sizes:'auto, (max-width:740px) 96vw, 58vw',portrait:false,low:true})}
-        <div><span class="lib-label">${number} &nbsp; / &nbsp; ${group}${t.label==='cover'?' · '+LABEL[t.label]:''}</span>
+        <div><span class="lib-label">${number} &nbsp; / &nbsp; ${group}${['cover','scene'].includes(t.label)?' · '+LABEL[t.label]:''}</span>
         <h3>${title} ${arrow}</h3><p>${esc(line)}</p></div></a>`
     }
   })
@@ -287,7 +285,7 @@ export function homePage(data) {
     </a>
     <a class="feature" data-preview="bloom" href="${esc(bloom.url)}">
       ${picture(bloom,{sizes:'(max-width:850px) 50vw, 34vw',portrait:false})}
-      <div><small>Spring · ${LABEL[bloom.label]}</small><strong>Garden Bloom ${arrow}</strong><span>Walk the pond edge or paint a garden</span></div>
+      <div><small>${LABEL[bloom.label]}</small><strong>Garden Bloom ${arrow}</strong><span>Walk the pond edge or paint a garden</span></div>
     </a>
   </div>
   </div>

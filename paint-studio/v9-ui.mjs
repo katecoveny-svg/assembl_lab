@@ -201,6 +201,42 @@ function explore() {
   }, true);
 }
 
+// The native renderer also drives camera damping, wind, seasonal playback
+// and bird movement. Retain that loop, sleeping only after the scene settles.
+function conserve() {
+  const r = api.renderer, tick = r?.getAnimationLoop?.();
+  if (!tick || !r.setAnimationLoop || Q.has('still') || Q.has('embed') || Q.has('quality') || Q.has('project')) return;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let until = 0, last = 0, strained = 0, pending = 0, background;
+  const wake = () => {
+    until = performance.now() + 4000;
+    pending = 3;
+  };
+  wake();
+  for (const event of ['pointerdown','pointerup','pointermove','wheel','keydown','keyup','click','input','change','resize','pageshow','focus'])
+    addEventListener(event, wake, {capture:true, passive:true});
+  document.addEventListener('visibilitychange', wake);
+  api.controls.addEventListener('change', wake);
+  r.domElement.addEventListener('webglcontextrestored', wake);
+  reduce.addEventListener('change', wake);
+  // Four consecutive frames slower than 20 fps signal a struggling device.
+  // Never count the interval spent asleep toward the next sample.
+  r.setAnimationLoop((...args) => {
+    if (document.hidden) { last = 0; return; }
+    // The sky arrives asynchronously and can change while the user waits.
+    if (api.scene?.background !== background) { background = api.scene.background; wake(); }
+    const now = performance.now();
+    if (!api.state.playingSeason && !pending && now > until && (reduce.matches || strained >= 4)) {
+      last = 0;
+      return;
+    }
+    if (last) strained = now - last > 50 ? Math.min(4, strained + 1) : 0;
+    last = now;
+    if (pending) pending--;
+    tick(...args);
+  });
+}
+
 // Reuse the renderer's half-second readings. No additional animation loop.
 // Only trim excess device pixels when the device repeatedly misses budget.
 function balance() {
@@ -431,7 +467,22 @@ function prepare(s) {
 }
 
 async function boot() {
-  while (!window.__nzStudio) await new Promise(r => setTimeout(r, 120));
+  // The engine sets its backend badge and exposes its API in one task.
+  // Stage the correct garden before the engine's first animation frame.
+  if (EMBED || Q.has('embed')) {
+    while (!window.__nzStudio) await new Promise(r => setTimeout(r, 120));
+  } else if (!window.__nzStudio) await new Promise(resolve => {
+    const ready = () => {
+      if (!window.__nzStudio) return;
+      observer.disconnect();
+      clearInterval(fallback);
+      resolve();
+    };
+    const observer = new MutationObserver(ready);
+    const badge = $('backend-badge');
+    if (badge) observer.observe(badge, { childList: true });
+    const fallback = setInterval(ready, 120);
+  });
   api = window.__nzStudio; D = api.data;
   try { api.setStage?.('garden'); } catch {}
   prepare(api);
@@ -440,6 +491,7 @@ async function boot() {
   api.showpiece?.start();
   explore();
   balance();
+  conserve();
   S.initial = Object.fromEntries(['arch-preset', 'cladding-select', 'pool-preset', 'pool-finish', 'pool-fence'].filter($).map(id => [id, $(id).value]));
   // open on the finished design with nothing in the way; a tool's tray opens when it is chosen
   pick('look', false); S.open = false; ui.tray.hidden = true;

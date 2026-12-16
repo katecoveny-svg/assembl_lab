@@ -1,7 +1,19 @@
 const $=id=>document.getElementById(id)
 const tabs=[...$('tabs').children]
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
-const photo=$('vista')
+const photo=$('vista'),frame=$('firstFrame')
+const portrait=matchMedia('(max-aspect-ratio: 3/4)')
+const captions={overview:'Alpine pond from the garden',falls:'Waterfall among the ferns',water:'Looking across the pond',meadow:'Meadow above the pond'}
+function cover(name='overview'){
+ const src='./walk-'+(name==='overview'?(portrait.matches?'phone':'open'):name)+'.webp'
+ frame.dataset.stop=name
+ frame.alt=captions[name]
+ if(frame.getAttribute('src')!==src)frame.src=src
+ frame.hidden=false
+}
+portrait.addEventListener('change',()=>{
+ if(!frame.hidden&&frame.dataset.stop==='overview')cover()
+})
 let current,world,landscape,plan,serial=0,still=reduce.matches||!!navigator.connection?.saveData
 let light=new URLSearchParams(location.search).get('mode')==='light'||!!navigator.connection?.saveData
 let surface,soft,unsupported=false
@@ -39,9 +51,21 @@ function lite(version,failed=false){
  world?.hide()
  arrival.classList.remove('roaming','ready')
  clearView(false)
+ message.hidden=true
+ if(failed){
+   // These are on-demand renders of the opening garden. The editor and
+   // the plan remain usable even when the WebGL runtime cannot start.
+   photo.hidden=$('ripple').hidden=$('pondControls').hidden=toggle.hidden=true
+   arrival.classList.add('frames','ready')
+   $('paths').hidden=hide.hidden=false
+   $('walkTip').textContent='Still views · WebGL 2 needed to walk'
+   const name=frame.dataset.stop||'overview'
+   cover(name)
+   selection(name)
+   return
+ }
+ poster()
  $('ripple').hidden=false
- message.hidden=!failed
- if(failed)message.textContent='The garden walk needs WebGL 2'
  toggle.hidden=failed
  toggle.textContent='Walk in 3D'
  soft??=Promise.all([import('./water.mjs'),photo.decode()]).then(([{spring}])=>spring($('ripple'),photo)).catch(()=>null)
@@ -56,7 +80,12 @@ function selection(name){
  for(const b of stops)b.setAttribute('aria-pressed',String(b.dataset.view===name))
  arrival.classList.toggle('roaming',name!=='overview')
 }
-for(const b of stops)b.onclick=()=>world?.go(b.dataset.view)
+for(const b of stops)b.onclick=()=>{
+ const name=b.dataset.view
+ if(!unsupported){world?.go(name);return}
+ cover(name)
+ selection(name)
+}
 function clearView(state){
  document.body.classList.toggle('scenic',state)
  const label=state?'Show controls':'Hide controls'
@@ -85,6 +114,8 @@ function availability(unavailable){
  }
 }
 function poster(){
+ frame.hidden=true
+ photo.hidden=false
  if(photo.hasAttribute('src'))return
  photo.draggable=false
  photo.sizes='(max-width:720px) 390px, 1672px'
@@ -93,11 +124,18 @@ function poster(){
 }
 async function stream(version){
  if(light){lite(version,unsupported);return}
+ if(!world)cover()
+ photo.hidden=true
  message.hidden=false
  message.textContent='assembling the garden…'
  surface?.setRunning(false)
  $('ripple').hidden=true
  try{
+   if(!landscape&&!canvas.getContext('webgl2',{alpha:false,antialias:false})){
+     light=unsupported=true
+     lite(version,true)
+     return
+   }
    landscape??=Promise.all([import('./walk-world.mjs'),import('./paint.mjs?v=spring')])
      .then(async ([{visit},{project}])=>{
         world=await visit(canvas,selection,availability)
@@ -108,6 +146,7 @@ async function stream(version){
    if(lost){availability(true);return}
    canvas.hidden=false
    world.show(project.state,!still)
+   frame.hidden=true
    arrival.classList.toggle('roaming',!stops[0].matches('[aria-pressed=true]'))
    availability(false)
  }catch(error){
@@ -125,7 +164,7 @@ async function show(page,kind){
  $('plan').hidden=page!=='plan'
  $('birds').hidden=page!=='birds'
  motion()
- if(!arrival.hidden)poster()
+ if(page==='birds')poster()
  if(page==='explore'){await stream(version);return}
  clearView(false)
  world?.hide()
