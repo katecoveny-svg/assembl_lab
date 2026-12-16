@@ -23,14 +23,14 @@ export function stillBank(T,renderer,scene,camera){
  screen.add(copy)
  let valid=false
  return {
-   draw(hold){
+   draw(hold,dirty){
      try{
        if(!hold){
          valid=false
          renderer.render(scene,camera)
          return
        }
-       if(!valid){
+       if(!valid||dirty){
          const {width,height}=renderer.domElement
          target.setSize(width,height)
          renderer.setRenderTarget(target)
@@ -40,8 +40,9 @@ export function stillBank(T,renderer,scene,camera){
          valid=true
        }
        camera.layers.enableAll()
-       renderer.render(screen,camera)
+       // The copy covers colour and depth at every pixel. No clear needed.
        renderer.autoClear=false
+       renderer.render(screen,camera)
        camera.layers.set(1)
        renderer.render(scene,camera)
      }finally{

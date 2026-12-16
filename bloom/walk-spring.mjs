@@ -88,9 +88,9 @@ export function makeSpring(T,scene,model,falls){
     vertexShader:`
       attribute vec3 tint;
       varying vec2 stoneUV;
-      varying vec3 shade,rock;
+      varying vec3 shade,rock,slope;
       void main(){
-        stoneUV=uv;rock=position;
+        stoneUV=uv;rock=position;slope=normal;
         float sun=max(0.,dot(normal,normalize(vec3(-.56,.78,.24))));
         shade=tint*(.68+.52*sun)*mix(.39,1.,smoothstep(.003,.094,position.y));
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
@@ -99,7 +99,7 @@ export function makeSpring(T,scene,model,falls){
       uniform sampler2D map;
       uniform vec3 day;
       varying vec2 stoneUV;
-      varying vec3 shade,rock;
+      varying vec3 shade,rock,slope;
       void main(){
         vec3 base=texture2D(map,stoneUV).rgb;
         // Fine quartz veins in metre coordinates retain their scale on
@@ -111,7 +111,13 @@ export function makeSpring(T,scene,model,falls){
         vec3 mica=texture2D(map,vec2(.514,.38)+g*vec2(.263,.113)).rgb;
         float grain=clamp(4.7*chips.g+4.3*mica.g,.13,1.46);
         vec3 surface=mix(base*.67,chips,.24)*(.4+grain)+.36*mica;
-        gl_FragColor=vec4((surface+.006)*shade*day,1.);
+        // A darkened channel with patches of grazing reflection on the lip.
+        float course=abs(rock.x+1.24-.48*(rock.z+1.32)+.037*grain);
+        float wet=(1.-smoothstep(.105,.32,course))*smoothstep(-1.47,-1.3,rock.z);
+        vec3 N=normalize(slope+vec3(.22*(grain-.58),0.,.28*(chips.g-.07)));
+        vec3 R=reflect(normalize(rock-cameraPosition),N);
+        float sheen=smoothstep(-.14,.78,R.y+grain*.71)*(.013+.183*smoothstep(.24,.87,grain));
+        gl_FragColor=vec4(day*((surface+.006)*shade*(1.-.34*wet)+vec3(.76,.86,.93)*sheen*wet),1.);
         #include <colorspace_fragment>
       }`
   })
@@ -120,6 +126,8 @@ export function makeSpring(T,scene,model,falls){
 
   // A single transparent pass for free-falling strands, spray and bubbles.
   const xyz=[],uv=[],idx=[],kind=[]
+  // Pack flight seconds (< .5), spray radius (1 + metres) or foam (2)
+  // with a per-sheet seed in one shared attribute.
   function ribbon(steps,type,seed,fn){
     for(let j=0;j<=steps;j++)for(const side of [-1,1]){
       const t=j/steps
@@ -128,68 +136,115 @@ export function makeSpring(T,scene,model,falls){
       if(j&&side===1)idx.push(i-3,i-2,i,i-3,i,i-1)
     }
   }
-  function jet(x,y,z,dx,drop,dz,width,count){
-    for(let i=0;i<count;i++){
-      const q=(i+.45*rand())/count-.5, w=width/count*(.28+.87*rand())
-      const vx=dx+(rand()-.5)*.072,vz=dz+(rand()-.5)*.04
-      ribbon(10,0,rand(),(t,side)=>[
-        x+q*width+vx*t+w*side*(1-.42*t),y-drop*t*t,
-        z+vz*t+.014*sin(13*q)])
-    }
+  // The lateral coordinate curves around each crest. One wide sheet
+  // narrows as it accelerates. Several slimmer flows leave by side channels.
+  function pour(x,y,z,dx,dz,width,drop,seed){
+    const arc=.023*seed
+    ribbon(15,Math.sqrt(2*drop/9.81),seed,(t,side)=>[
+      x+dx*t+side*width*(1-.42*t+.045*cos(seed*49+t*11))+arc*t*t,
+      y-drop*t*t+side*.006*(.5-seed),
+      z+dz*t+side*.016*sin(15*seed+t*3.2)])
   }
-  jet(-1.24,.519,-1.345,.09,.157,.289,.215,14)
-  jet(-1.072,.38,-1.115,.093,.399,.4,.125,12)
-  jet(-1.216,.395,-1.121,.054,.414,.35,.089,7)
-  jet(-1.328,.383,-1.105,.039,.402,.304,.033,3)
-  for(let i=0;i<78;i++){
-    const x=(i%4?-.98:-1.17)+(rand()-.5)*.105,z=-.723+(rand()-.5)*.084
-    ribbon(1,1,rand(),(t,side)=>[x+side*.0028,t*.009,z])
+  pour(-1.235,.523,-1.35,.071,.295,.144,.17,.83)
+  pour(-1.322,.516,-1.34,.07,.265,.069,.177,.34)
+  pour(-1.135,.517,-1.32,.032,.245,.05,.159,.2)
+  pour(-1.076,.388,-1.055,.078,.368,.115,.406,.94)
+  pour(-1.205,.382,-1.069,.007,.348,.067,.402,.73)
+  pour(-1.211,.374,-1.052,.071,.372,.033,.39,.47)
+  pour(-1.294,.372,-1.048,.056,.318,.026,.39,.3)
+  pour(-.992,.372,-1.059,.015,.33,.025,.393,.42)
+  // Spray at each impact, including the shorter hop on the middle step.
+  for(let i=0;i<102;i++){
+    const upper=i%5===0
+    const x=(upper?-1.16:i%3?-.981:-1.165)+(rand()-.5)*.139
+    const z=(upper?-1.051:i%3?-.683:-.728)+(rand()-.5)*.108
+    const radius=.0015+rand()*.0033
+    ribbon(1,1+radius,rand(),()=>[x,upper?.36:0,z])
   }
-  ribbon(1,2,0,(t,side)=>[-1.015+side*.55,.005,-.73+(t-.5)*1.1])
+  ribbon(1,2,0,(t,side)=>[-1.061+side*.549,.005,-.699+(t-.5)*.91])
+  ribbon(1,2,1,(t,side)=>[-1.143+side*.32,.369,-1.057+(t-.5)*.246])
   const flow=mesh('Spring · falling water',xyz,uv,idx,{
     uniforms:{clock,day},
     vertexShader:`
       uniform float clock;
       attribute vec2 info;
       varying vec2 st,code;
+      varying float life;
       void main(){
         vec3 p=position;
-        code=info;st=uv;
+        code=info;st=uv;life=1.;
         float seed=info.y;
         if(info.x<.5){
-          p.x+=.004*sin(seed*23.+uv.y*13.-clock*14.)*uv.y;
+          float shift=uv.y*8.-clock*24.+seed*23.;
+          p.xz+=uv.y*vec2(.009*sin(shift),.011*cos(.77*shift));
         }else if(info.x<1.5){
-          float t=fract(clock*(3.8+seed*2.)+seed*25.);
+          float flight=(.113+.161*seed)*(position.y>.31?.56:1.);
+          float t=fract(clock/flight+seed*25.);
           float a=seed*127.;
-          p.xz+=vec2(cos(a),sin(a))*t*(.064+.1*seed);
-          p.y+=t*(1.-t)*(.074+.238*seed);
-          st.y=t;
+          p.xz+=vec2(cos(a),sin(a))*t*flight*(.46+.24*seed);
+          p.y+=t*(1.-t)*4.905*flight*flight;
+          st.y=uv.y*2.-1.;
+          life=sin(t*3.14159);
         }
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+        vec4 point=modelViewMatrix*vec4(p,1.);
+        if(info.x>1.&&info.x<1.5)point.xy+=st*(info.x-1.);
+        gl_Position=projectionMatrix*point;
       }`,
     fragmentShader:`
       uniform float clock;
       uniform vec3 day;
       varying vec2 st,code;
+      varying float life;
+      // Layer small, continuous eddies in sheet coordinates. Time down
+      // the spill is linear in st.y while its height follows gravity.
+      float hash(vec2 p){
+        vec3 v=fract(p.xyx*vec3(.11369,.13787,.10547));
+        v+=dot(v,v.zyx+19.19);
+        return fract((v.x+v.y)*v.z);
+      }
+      float field(vec2 p){
+        vec2 a=floor(p),f=fract(p);
+        f=f*f*(3.-2.*f);
+        return mix(mix(hash(a),hash(a+vec2(1.,0.)),f.x),
+          mix(hash(a+vec2(0.,1.)),hash(a+1.),f.x),f.y);
+      }
       void main(){
         float a;
+        vec3 col=vec3(.81,.91,.97);
         if(code.x<.5){
-          float phase=st.y*18.-clock*13.4+code.y*37.;
-          float flicker=sin(phase)+.69*cos(phase*1.93+code.y*22.);
-          a=(.23+.156*flicker+.2*code.y)*(.96-.62*abs(st.x));
+          float x=st.x,y=st.y,seed=code.y,z=y-clock/code.x;
+          float drift=field(vec2(x*3.+seed*61.,z*3.1))-.5;
+          float q=x+drift*(.29+.27*y)+.06*sin(y*31.+seed*17.);
+          float streak=field(vec2(q*9.+seed*21.,z*2.9));
+          float gap=field(vec2(q*3.4-seed*41.,z*3.6));
+          float gloss=field(vec2(q*17.+drift,z*12.));
+          float edge=1.-smoothstep(.53,.98,abs(q));
+          float air=smoothstep(.28,.88,y)*streak+.29*gap;
+          float light=smoothstep(.35,.9,streak)+.34*gloss;
+          col=mix(vec3(.018,.037,.048),vec3(.75,.87,.96),.06+.54*light+.29*air);
+          col+=.43*smoothstep(.66,.95,gloss);
+          a=edge*(.11+.45*streak+.22*air+.12*gloss)*(.48+.52*seed);
+          a*=smoothstep(.15,.56,gap+.21*(1.-y))*smoothstep(.0,.15,y)*(1.-smoothstep(.91,1.,y));
         }else if(code.x<1.5){
-          a=.58*sin(st.y*3.14159);
+          a=.84*life*(1.-smoothstep(.13,1.,dot(st,st)));
         }else{
           vec2 q=vec2(st.x,st.y*2.-1.);
           float d=length(q);
-          float fleck=sin(q.x*118.+clock*8.)*cos(q.y*102.-clock*5.);
-          float r=d+.017*sin(q.x*31.+clock)+.011*sin(q.y*22.);
-          float ripple=smoothstep(.79,.99,cos(r*51.-clock*5.1));
-          float froth=length(q*vec2(.78,1.39))+.045*fleck;
-          a=.133*(1.-smoothstep(.14,.92,d))*ripple*max(.0,.69+.47*sin(q.x*20.-q.y*6.+clock))
-            +(.28+.22*fleck)*(1.-smoothstep(.034,.336,froth));
+          float t=clock*.92;
+          float swirl=field(q*11.+vec2(t,-t))-.5;
+          float fleck=field(q*41.+vec2(t*1.8,-t*4.)+swirl);
+          float front=d+.055*swirl+.02*cos(q.x*23.+t);
+          float ripple=smoothstep(.79,.99,cos(front*44.-t*7.));
+          vec2 hit=q*vec2(.89,1.39-.54*code.y);
+          float x=.141*(1.-code.y);
+          float foam=min(length(hit-vec2(x,.04)),length(hit+vec2(x,.05))+.036);
+          foam+=.17*swirl+.087*(fleck-.5);
+          float bubbles=(1.-smoothstep(.04,.42,foam))*(.23+.72*fleck);
+          col=mix(vec3(.23,.42,.47),col,.27+fleck*.83);
+          float ring=.2*(1.-smoothstep(.14,.96,d))*ripple*max(.0,.55+swirl);
+          a=(bubbles+ring*(1.-code.y))*(1.-code.y*.28);
         }
-        gl_FragColor=vec4(day*vec3(.79,.89,.95),a);
+        gl_FragColor=vec4(day*col,a);
         #include <colorspace_fragment>
       }`
   },true)

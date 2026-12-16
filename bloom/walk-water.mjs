@@ -27,12 +27,33 @@ export function createWater(T,scene,renderer,camera,model,compact){
   bed.minFilter=bed.magFilter=T.LinearFilter
   bed.needsUpdate=true
   const side=compact?352:576
-  const water=new Reflector(new T.PlaneGeometry(width,length),{
+  // Keep only tiles that can reach the edge of the water. A bilinear
+  // sample cannot exceed the greatest byte in the tile, including its
+  // shared edge. The same depth test still cuts the exact shoreline.
+  const nx=Math.ceil((cols-1)/8),nz=Math.ceil((rows-1)/8)
+  const sheet=new T.PlaneGeometry(width,length,nx,nz)
+  const faces=[]
+  for(let j=0;j<nz;j++){
+    const y0=Math.floor(j*(rows-1)/nz),y1=Math.ceil((j+1)*(rows-1)/nz)
+    for(let i=0;i<nx;i++){
+      const x0=Math.floor(i*(cols-1)/nx),x1=Math.ceil((i+1)*(cols-1)/nx)
+      let keep=false
+      for(let y=y0;y<=y1&&!keep;y++)for(let x=x0;x<=x1;x++){
+        if(data[y*cols+x]>=19){keep=true;break}
+      }
+      if(!keep)continue
+      const a=j*(nx+1)+i,b=a+nx+1
+      faces.push(a,b,a+1,b,b+1,a+1)
+    }
+  }
+  sheet.setIndex(faces)
+  const water=new Reflector(sheet,{
     textureWidth:side,textureHeight:side,multisample:0,clipBias:.00035
   })
   // LDR is ample for the walk's photographic canopy, including on GPUs
   // which cannot render to floating point attachments.
-  water.getRenderTarget().texture.type=T.UnsignedByteType
+  const target=water.getRenderTarget()
+  target.texture.type=T.UnsignedByteType
   water.name='Spring pool'
   water.rotation.x=-Math.PI/2
   water.position.set(x0+width/2,0,z0+length/2)
@@ -137,7 +158,14 @@ export function createWater(T,scene,renderer,camera,model,compact){
     // Reproject that image between updates, then settle on a fresh sample.
     const now=performance.now()
     const same=view.equals(c.matrixWorld)&&proj.equals(c.projectionMatrix)
-    if(oldLight===uniforms.light.value&&(same||moving&&now-last<(compact?84:48)))return
+    const low=target.width<side
+    // Bound mirror reuse by both time and displacement on slow devices.
+    // The projection still follows every rendered camera pose.
+    const v=view.elements,m=c.matrixWorld.elements
+    const near=low&&Math.hypot(v[12]-m[12],v[13]-m[13],v[14]-m[14])<.085
+      &&v[8]*m[8]+v[9]*m[9]+v[10]*m[10]>.9994
+    const interval=near?180:compact?84:48
+    if(oldLight===uniforms.light.value&&(same||moving&&now-last<interval))return
     const hidden=[]
     scene.traverse(o=>{
       if(o.visible&&o.userData.noReflect){hidden.push(o);o.visible=false}
@@ -154,7 +182,14 @@ export function createWater(T,scene,renderer,camera,model,compact){
   }
   scene.add(water)
   return {
-    update(t,inMotion=false){
+    update(t,inMotion=false,travelling=false){
+      // Match the mirror budget to the smaller moving canvas on slow devices.
+      // A resize discards the old target; always refresh, including on arrival.
+      const resolution=travelling?Math.round(side*.5):side
+      if(target.width!==resolution){
+        target.setSize(resolution,resolution)
+        oldLight=undefined
+      }
       current=t
       moving=inMotion
       uniforms.clock.value=t

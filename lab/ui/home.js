@@ -430,7 +430,7 @@
           enter.lastChild.textContent = 'View garden';
           return gallery('Still views · WebGL 2 needed to walk');
         }
-        const {visit} = await import('/bloom/walk-world.mjs');
+        const {visit} = await import('/bloom/walk-world.mjs?v=spring3');
         if (!current()) return;
         item.world = await visit(surface, select, lost => {
           if (!current()) return;

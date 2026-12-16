@@ -19,6 +19,8 @@ export function clearing(T,scene,image) {
  g.setIndex(idx)
  image.wrapS=image.wrapT=T.MirroredRepeatWrapping
  const sky=new T.Mesh(g,new T.MeshBasicMaterial({map:image,side:T.DoubleSide}))
+ // Opaque stems, gravel and soil can depth-reject the background.
+ sky.renderOrder=9
  sky.name='Southern Alps'
  scene.add(sky)
 }
@@ -79,18 +81,30 @@ export function makeBank(T,scene,model,image,compact){
    }`
  })
  const soil=new T.Mesh(bank,material)
+ soil.renderOrder=8
  soil.name='Moss and shingle';soil.userData.noReflect=true
  scene.add(soil)
  if(!model.pools.some(p=>!p.dry))return
  const rand=rng(2294),rock=new T.IcosahedronGeometry(1,0)
- const xyz=[],col=[],P=rock.attributes.position,c=new T.Color()
+ const xyz=[],col=[],indices=[],P=rock.attributes.position,c=new T.Color()
+ // Schist is vertex-coloured without UV seams or flat normals. Reuse each
+ // of its twelve corners across the five faces that meet there.
+ const corners=[],faces=[],lookup=new Map()
+ for(let i=0;i<P.count;i++){
+   const key=[P.getX(i),P.getY(i),P.getZ(i)].join(',')
+   if(!lookup.has(key)){lookup.set(key,corners.length);corners.push(i)}
+   faces.push(lookup.get(key))
+ }
+ rock.dispose()
  function stone(x,y,z,r){
    const a=rand()*6.28,skew=rand()*.46-.23
    const sx=r*(.94+.78*rand()),sy=r*(.33+.57*rand()),sz=r*(.61+.45*rand())
    const l=rand(),shade=(.45+.79*rand())*(y<0?.75:1)
    c.setRGB(.15+.11*l,.153+.072*l,.145+.037*l)
    const moss=y>-.033&&rand()<.36
-   for(let j=0;j<P.count;j++){
+   const offset=xyz.length/3
+   for(const face of faces)indices.push(offset+face)
+   for(const j of corners){
      const u=P.getX(j),v=P.getY(j),w=P.getZ(j)
      const n=.93+.19*sin(9*u+5*v+7.3*w+3*a),dx=u*n*sx,dz=w*n*sz
      const yy=sy*(v*n+u*skew)
@@ -116,6 +130,7 @@ export function makeBank(T,scene,model,image,compact){
  const stones=new T.BufferGeometry()
  stones.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
  stones.setAttribute('color',new T.Float32BufferAttribute(col,3))
+ stones.setIndex(indices)
  const scatter=new T.Mesh(stones,new T.MeshBasicMaterial({vertexColors:true}))
  scatter.userData.noReflect=true;scatter.name='Schist gravel'
  scene.add(scatter)
