@@ -113,8 +113,8 @@
     boat.toggleAttribute('data-loading',true);
     try {
       const [{ stage }, { createYacht }, { initial }, { exterior }] = await Promise.all([
-        import('/shared/design/studio.mjs?v=qa1'),
-        import('/architecture/yacht/src/scene.mjs?v=sky1'),
+        import('/shared/design/studio.mjs?v=flow1'),
+        import('/architecture/yacht/src/scene.mjs?v=grow1'),
         import('/architecture/yacht/src/model.mjs'),
         import('/architecture/yacht/src/framing.mjs?v=hero6'),
         // Let the ordinary camera links and first paint lead the module setup.
@@ -158,7 +158,7 @@
         // Keep the live canvas as sharp as the opening across typical DPR2
         // windows. Bound total work on ultra-wide or very high-density displays.
         const area=Math.max(1,canvas.clientWidth*canvas.clientHeight);
-        kit.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2,Math.sqrt(5100000/area)));
+        kit.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2,Math.sqrt((software?650000:compact?970000:2060000)/area)));
         // A reflection target larger than the canvas cannot add detail.
         const reflection=software?512:compact?768:1024;
         kit.root.traverse(o=>{

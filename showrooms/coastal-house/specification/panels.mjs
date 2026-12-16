@@ -1,6 +1,6 @@
 import {copyLink,download} from '../../shared/decision.mjs'
 import {viewLabel,selections,schemeNames,lightNames,entry,ledger,money,pin,isAllowed,curate,selected,writingBrief,
-  choose,setRate,parseRate,published,fresh,pack,unpack,schedule,scopes,basis,standard,taxSource,clientView} from '../../shared/specification.mjs'
+  choose,setRate,rateKey,rateSlot,parseRate,published,fresh,pack,unpack,schedule,scopes,basis,standard,taxSource,clientView} from '../../shared/specification.mjs?v=fixture2'
 const $=id=>document.getElementById(id)
 export const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
 const safe=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -92,7 +92,7 @@ export function mountPanels(api){
       link(furniture(s),'Furniture study','Inspect the six finishes, adjust quantities or check access. Save custom rates first. They stay out of the study and its return link.')+
       '<h3>What the model shows</h3><p>The example floor is 14 × 8 m. The measured wall is 7.88 × 2.97 m. Dimensions and lighting refer to this model only. Daylight and dusk are art directed. Neutral light reduces colour cast for comparison.</p>'+
       '<p>Furnishings and fittings are design studies. Swatches indicate character, not colour accuracy. Confirm dimensions, finishes, lead times and supplier terms against physical samples and project documentation.</p>'+
-      '<h3>What the budget covers</h3><p>CH-CP-01 uses example practice allowances and two public tap references. It excludes unpriced and differently scoped items on both sides. It is not a project estimate or a supplier offer.</p>'+
+      '<h3>What the budget covers</h3><p>CH-CP-01 uses example practice allowances and public prices for selected taps and lights. It excludes unpriced and differently scoped items on both sides. It is not a project estimate or a supplier offer.</p>'+
       '<p class="small">Model finishes use the existing Assembl material library and original geometry. <a href="'+taxSource+'" target="_blank" rel="noopener noreferrer">GST basis · Inland Revenue ↗</a></p>'+
       '<div class="actions"><button class="outline" id="reset">Reset example</button><a class="button ink" href="'+enquiry(s)+'">Draft an enquiry '+icon('out')+'</a></div>'+
       '<p class="small">Custom rates are left unpriced in this enquiry. Use Save &amp; share to include them.</p>','Assembl Specification Studio')
@@ -119,7 +119,9 @@ export function mountPanels(api){
       (i===11?'<button class="outline" id="lampPower">'+(s.lamp?'Switch lamp off':'Switch lamp on')+'</button>':'')+
       '<div class="block"><div class="row"><strong class="rate">'+money(p.cents)+(p.cents!=null?' / '+p.unit:'')+'</strong><span class="small">'+standard+'</span></div>'+
       sourceLine(p)+'<p class="small">'+(like?(active?'B − A':'If applied, B − A')+' for this item · '+money(delta,true):'Outside the comparison. A price is missing or the scopes differ.')+'</p></div>'+
-      '<p>'+r.note+'</p><p class="small">Check a physical sample. Image and texture scale are indicative. '+(p.url?'Retail reference only. The fitting is an approximation.':'')+'</p>'+
+      '<p>'+p.note+'</p>'+
+      (p.drawing?'<a class="small" target="_blank" rel="noopener noreferrer" href="'+p.drawing+'">Product specification ↗</a>':'')+
+      '<p class="small">Check a physical sample. Image and texture scale are indicative. '+(p.url?'Retail reference only. The fitting is an approximation.':'')+'</p>'+
       (canEdit?'<h3>Architect tools</h3><div class="actions"><button id="editRate" class="ink">Edit unit rate</button>'+
         '<button class="outline" id="visibility" '+(inUse?'disabled':'')+'>'+(isAllowed(s,i,j)?'Hide choice':'Offer choice')+'</button></div>'+
         '<p class="small">'+(inUse?'In use in a scheme. Change that selection before hiding this option.':'Hidden choices remain in the architect view only.')+'</p>':'')+
@@ -139,7 +141,7 @@ export function mountPanels(api){
     $('showBudget').onclick=budget
   }
   function editRate(i,j){
-    const s=get(),p=entry(s,i,s.side,j),r=s.rates[3*i+j]
+    const s=get(),p=entry(s,i,s.side,j),r=s.rates[rateKey(i,j)]
     const kind=r?.kind??(p.cents==null?2:0)
     show('Set a unit rate','<p><strong>'+p.name+' · '+p.finish+'</strong><br>'+p.quantity+' '+p.unit+' in this room. The rate applies to this option in either scheme.</p>'+
       '<form id="rateForm" class="quote"><label class="full">Price source<select id="rateKind">'+options(basis,kind)+'</select></label>'+
@@ -175,11 +177,11 @@ export function mountPanels(api){
     const s=get(),l=ledger(s)
     const summaries=[['A · Pumice',l.a],['B · Estuary',l.b],['Difference · B − A',l.delta]]
     const item=(p,k)=>'<div class="block"><span class="ref">'+letter(k)+' · '+p.code+'</span><p><strong>'+p.finish+'</strong> · '+p.status+'</p>'+
-        sourceLine(p)+'<div class="actions"><button class="outline" data-pin="'+p.row+'-'+k+'">'+(p.status==='Shortlisted'?'Remove':'Shortlist')+'</button>'+
+        sourceLine(p)+'<p class="small">'+p.note+'</p><div class="actions"><button class="outline" data-pin="'+p.row+'-'+k+'">'+(p.status==='Shortlisted'?'Remove':'Shortlist')+'</button>'+
         '<button data-go="'+p.row+'-'+k+'">View '+letter(k)+' '+icon('out')+'</button></div></div>'
     const sum=p=>'<span>'+p.finish+'<small>'+money(p.subtotal)+(p.status==='Shortlisted'?' · Saved':'')+'</small></span>'
     const rows=l.rows.map(({a,b,reason,delta},i)=>'<details id="line'+i+'"><summary><span>'+a.name+'<small>'+a.id+' · '+a.quantity+' '+a.unit+'</small></span>'+
-      sum(a)+sum(b)+'<span>'+(reason||money(delta,true))+'</span></summary><div class="sources">'+item(a,0)+item(b,1)+'</div><p class="small">'+a.note+'</p></details>')
+      sum(a)+sum(b)+'<span>'+(reason||money(delta,true))+'</span></summary><div class="sources">'+item(a,0)+item(b,1)+'</div></details>')
     show('Selections schedule','<div class="costs">'+summaries.map(([label,value],i)=>'<span><small>'+label+'</small>'+money(value,i===2)+'</span>').join('')+'</div>'+
       '<p><strong>'+standard+' · '+l.count+' of '+l.rows.length+' matched items</strong></p>'+
       '<p class="small">Comparable subtotals only. No whole-project total. Each item below shows the source, date, units, supply and installation basis.'+
@@ -189,7 +191,7 @@ export function mountPanels(api){
       priceButton()+
       '<div class="budget"><div class="comparison ref"><span>Selection</span><span>Scheme A</span><span>Scheme B</span><span>B − A</span></div>'+rows.join('')+'</div>'+
       '<p class="small" id="emptyPins" hidden>Use the bookmark in Material Atelier to keep a choice, or open a row in this schedule and choose Shortlist.</p>'+
-      '<p class="small">CH-CP-01 · Illustrative practice budget, '+date(published)+'. Two independent public tap references are identified in MX-01. Prices, product matches and site allowances need checking. The CSV includes both schemes and any custom rates. No selection is an approval or order.</p>',
+      '<p class="small">CH-CP-01 · Illustrative practice budget, '+date(published)+'. MX-01 and LT-01 include public retail references. Check the date on each option. Prices, product matches and site allowances need checking. The CSV includes both schemes and any custom rates. No selection is an approval or order.</p>',
       'Coastal House · Design review',true)
     $('checkPacks').onclick=openPaint
     $('download').onclick=()=>exportCsv(s)
@@ -233,7 +235,7 @@ export function mountPanels(api){
   function save(drafting=false){
     const s=get(),custom=Object.keys(s.rates).length>0
     const rates=Object.entries(s.rates).flatMap(([key,r])=>{
-      const k=+key,i=Math.floor(k/3),j=k%3
+      const k=+key,[i,j]=rateSlot(k)
       if(r.kind===2||![selected(s,i,0),selected(s,i,1)].includes(j))return []
       return [{k,item:entry(s,i,s.side,j)}]
     })

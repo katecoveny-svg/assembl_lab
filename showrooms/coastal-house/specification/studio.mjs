@@ -1,9 +1,9 @@
-import {loadRoom} from './room-start.mjs'
+import {loadRoom} from './room-start.mjs?v=fixture2'
 import {clamp,playhead} from '../../shared/decision.mjs'
 import {basePath,coastal} from '../../shared/coastal.mjs'
 import {selections,entry,ledger,money,fresh,pack,unpack,selected,choose,isAllowed,isPinned,pin,roomFor,
-  schemeNames,stageNames,lightNames,studioPath} from '../../shared/specification.mjs'
-import {mountPanels,swatch,icon} from './panels.mjs?v=view1'
+  schemeNames,stageNames,lightNames,studioPath} from '../../shared/specification.mjs?v=fixture2'
+import {mountPanels,swatch,icon} from './panels.mjs?v=fixture2'
 import {movement} from './move.mjs'
 import {code,suffix,readEye} from './navigation.mjs'
 const still=matchMedia('(prefers-reduced-motion: reduce)')

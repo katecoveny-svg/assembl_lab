@@ -4,6 +4,7 @@ import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js'
 import {random} from '../../../shared/garden/random.mjs'
+import {stoneCut} from '../../../shared/design/nz-finishes.mjs'
 
 const {PI,cos,sin}=Math
 let ltc=false
@@ -42,6 +43,8 @@ export function coastalKitchen(s,{root,room,add,rod,x,z,finishes}){
   const first=root.children.length
   const {veneer,slab,pitch,stonePitch}=finishes
   const {height:h,length:d,lights}=s,wall=-d,top=.92
+  const sheet=stoneCut(s.stone)
+  const skin=sheet?.thickness??.042,underside=top-skin
   const day=s.time==='Daylight',gold=s.time==='Golden hour',rand=random(784)
   const standard=(color,roughness=.64,metalness=0,extra={})=>
     new T.MeshStandardMaterial({color,roughness,metalness,...extra})
@@ -87,7 +90,12 @@ export function coastalKitchen(s,{root,room,add,rod,x,z,finishes}){
         const side=Math.abs(n.getX(i))>.65,horizontal=Math.abs(n.getY(i))>.65
         const u=side?p.getZ(i)+(Z<z-.85?Z+d:Z-z):p.getX(i)+X-x
         const v=horizontal?p.getZ(i)+(Z<z-.85?Z+d:Z-z):p.getY(i)+Y
-        uv.setXY(i,(wood?.27:.103)+u/scale,(wood?.09:.036)+v/scale)
+        if(!wood&&sheet){
+          // Each return and the splashback take a separate, centred cut.
+          const u=side?p.getZ(i):p.getX(i)
+          const v=horizontal&&!side?p.getZ(i):p.getY(i)
+          uv.setXY(i,.5+u/sheet.length,.5+v/sheet.width)
+        }else uv.setXY(i,(wood?.27:.103)+u/scale,(wood?.09:.036)+v/scale)
       }
     }
     return add(g,mat,X,Y,Z)
@@ -112,8 +120,10 @@ export function coastalKitchen(s,{root,room,add,rod,x,z,finishes}){
   panel(x,(1.63+cap)/2,wall+.3,3,cap-1.63,.35,recess)
   panel(x,.059,wall+.392,5.42,.118,.43,ink)
   panel(x,.489,wall+.395,3,.755,.53,recess)
-  panel(x,.899,wall+.409,3,.042,.607,slab)
-  panel(x,1.267,wall+.16,3,.698,.03,slab)
+  if(sheet)panel(x,(underside+.878)/2,wall+.405,2.998,underside-.878,.58,smoke)
+  panel(x,top-skin/2,wall+.409,3,skin,.607,slab)
+  const splash=sheet?.thickness??.03
+  panel(x,1.267,wall+.1105+splash/2,3,.698,splash,slab)
   // Recess the splashback behind the edge of the wall units and benchtop.
   panel(x,1.612,wall+.315,2.998,.028,.371,smoke)
   panel(x,1.595,wall+.424,2.925,.01,.03,strip)
@@ -168,7 +178,12 @@ export function coastalKitchen(s,{root,room,add,rod,x,z,finishes}){
     panel(X,.478,z+.198,.481,.757,.026,veneer)
     for(let j=0;j<3;j++)panel(X,.225+j*.252,z-.475,.481,.234,.024,veneer)
   }
-  for(const side of [-1,1])panel(x+side*1.503,.439,z,.044,.878,1.015,slab,.004)
+  const end=sheet?.thickness??.044
+  for(const side of [-1,1]){
+    panel(x+side*(1.525-end/2),underside/2,z,end,underside,1.015,slab,.003)
+    // Recess the support rails behind the drawer fronts, clear of the sink.
+    if(sheet)panel(x,underside-.013,z-.14+side*.324,2.954,.026,.024,smoke)
+  }
   room.shade(x,0,z-.064,5.14,2.29,.68)
   room.shade(x,0,wall+.629,8.74,1.38,.72)
   const cut=.214
@@ -182,17 +197,28 @@ export function coastalKitchen(s,{root,room,add,rod,x,z,finishes}){
   hole.quadraticCurveTo(a,.285,a,.253);hole.lineTo(a,-.093)
   hole.quadraticCurveTo(a,-.125,a+.032,-.125);hole.closePath()
   outline.holes.push(hole)
-  const counter=new T.ExtrudeGeometry(outline,{depth:.038,bevelThickness:.002,bevelSize:.002,bevelSegments:3})
-  const uv=counter.attributes.uv
-  for(let i=0;i<uv.count;i++)uv.setXY(i,.103+uv.getX(i)/stonePitch,.036+uv.getY(i)/stonePitch)
-  add(counter,slab,x,top-.04,z).rotation.x=-PI/2
+  // The two bevels add 4 mm to the extrusion. Keep the finished worktop
+  // and all tap, vessel and appliance contacts at the original 920 mm.
+  const counter=new T.ExtrudeGeometry(outline,{depth:skin-.004,bevelThickness:.002,bevelSize:.002,bevelSegments:3})
+  const {uv,position,normal}=counter.attributes
+  for(let i=0;i<uv.count;i++){
+    if(sheet){
+      // Roll the grain inwards along the sink cut and the polished edge.
+      const fall=skin-.002-position.getZ(i)
+      const u=position.getX(i)-fall*normal.getX(i)
+      const v=position.getY(i)-fall*normal.getY(i)
+      uv.setXY(i,.5+u/sheet.length,.5+v/sheet.width)
+    }else uv.setXY(i,.103+uv.getX(i)/stonePitch,.036+uv.getY(i)/stonePitch)
+  }
+  add(counter,slab,x,underside+.002,z).rotation.x=-PI/2
   // Inset the steel walls and drainer below the opening without a solid
   // carcass intersecting the bowl.
   const basinX=x+cut,basinZ=z-.08
   panel(basinX,.735,basinZ,.555,.016,.421,steel)
+  const bowlDepth=underside-.7365,bowlY=underside-bowlDepth/2
   for(const i of [-1,1]){
-    panel(basinX+.272*i,.809,basinZ,.01,.145,.415,steel)
-    panel(basinX,.809,basinZ+.205*i,.542,.145,.011,steel)
+    panel(basinX+.272*i,bowlY,basinZ,.01,bowlDepth,.415,steel)
+    panel(basinX,bowlY,basinZ+.205*i,.542,bowlDepth,.011,steel)
   }
   disk(basinX,.745,basinZ,.045,.004,ink)
   lathe(basinX,.748,basinZ,[[.033,0],[.033,.002],[.031,.004],[.025,.004],[.023,.002],[0,.002]],steel)

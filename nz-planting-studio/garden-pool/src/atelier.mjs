@@ -105,6 +105,17 @@ export function atelier({canvas,getState,scene,update,download,manual,legacy,fla
   new ResizeObserver(line).observe(rail)
   const mode=element(box,'div','gp-mode')
   const hint=element(mode,'span','gp-hint')
+  const guidance=element(hint,'span')
+  const season=element(hint,'select','gp-season')
+  season.setAttribute('aria-label','New Zealand season')
+  const seasons=['Summer','Autumn','Winter','Spring']
+  const months=[12,3,6,9]
+  for(const [i,name] of seasons.entries())season.add(new Option(name,months[i]))
+  season.onchange=()=>{
+    const s=getState(),month=Number(season.value)
+    if(update({...s,month}))tell(['December · summer bloom','March · late flowers','June · winter foliage','September · new growth'][months.indexOf(month)],2000)
+    else refresh()
+  }
   const more=element(mode,'div','gp-actions')
   const orbit=button(tools,'Orbit',()=>use(brush==='Orbit'?selected:'Orbit'),'','move')
   const erase=button(tools,'Erase',()=>use('Erase'),'','erase')
@@ -228,10 +239,10 @@ export function atelier({canvas,getState,scene,update,download,manual,legacy,fla
     fast.textContent=prices.pending?'Checking…':'Check NZ prices'
     if(size){
       const from=lookup(shells[0].sku)
-      hint.textContent=from?'Indicative pool only · incl GST · '+nzTime(from.asOf)+' · excludes kit and installation.':
+      guidance.textContent=from?'Indicative pool only · incl GST · '+nzTime(from.asOf)+' · excludes kit and installation.':
         'Try a 3 m wide fibreglass pool. Replaces lining and shelf. Undo to restore.'
-      if(checked&&!from)hint.textContent='Supplier list unavailable. Try the sizes without a price or request an estimate.'
-      if(ref&&!from&&!checked)hint.textContent='1.4 m water · no shelf · pool only. Check NZ prices to compare.'
+      if(checked&&!from)guidance.textContent='Supplier list unavailable. Try the sizes without a price or request an estimate.'
+      if(ref&&!from&&!checked)guidance.textContent='1.4 m water · no shelf · pool only. Check NZ prices to compare.'
     }
   }
   function paintPalette(name){
@@ -347,7 +358,9 @@ export function atelier({canvas,getState,scene,update,download,manual,legacy,fla
     else if(painting&&group==='Flora'&&brush!=='Erase'&&!['Coastal drift','Canopy','Flowers','Native edge'].includes(brush)){
       msg='No listed rate · draw on open soil.'
     }
-    hint.textContent=msg
+    guidance.textContent=msg
+    season.hidden=flat||group!=='Flora'
+    season.value=String(months[Math.floor((s.month%12)/3)])
     samplePrices(s)
     requestAnimationFrame(line)
   }

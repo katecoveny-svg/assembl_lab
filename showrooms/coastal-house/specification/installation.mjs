@@ -4,11 +4,12 @@ import {rad,wrap,tilt,nearest} from './navigation.mjs'
 // floor, fronts, slab, mixer and pendants are separate material targets.
 // Neither the legacy House page nor the furniture fallback is replaced.
 import * as T from 'three'
+import {gooseneck,strand} from './fixtures.mjs'
 import {deckMixer,islandLight} from '../kitchen-fittings.mjs'
 import {brushField} from './sweep.mjs?v=1'
 import {surfaces} from '../../../architecture/house/src/coastal-surfaces.mjs'
 import {points as pieces} from '../room.mjs'
-import {selections} from '../../shared/specification.mjs'
+import {selections} from '../../shared/specification.mjs?v=fixture2'
 import {clamp} from '../../shared/decision.mjs'
 
 const xyz=(...a)=>new T.Vector3(...a)
@@ -39,7 +40,11 @@ export function lens(camera,s,aspect){
  // frame. The correction is continuous and identical in both schemes.
  const narrow=clamp((.96-aspect)/.48)
  const living=clamp(1-Math.max(0,t-90)/194)
- const angle=aim.sub(eye).normalize().applyAxisAngle(axis,-s.pan*.012+narrow*living*.115)
+ // Centre the full island set at the kitchen stop in portrait. Ease
+ // back to the surveyed walkthrough before reaching the mixer close-up.
+ const falloff=clamp(1-Math.abs(t-528)/93)
+ const kitchen=falloff*falloff*(3-2*falloff)
+ const angle=aim.sub(eye).normalize().applyAxisAngle(axis,-s.pan*.012+narrow*(living*.115+kitchen*.099))
  const right=angle.clone().cross(axis).normalize()
  angle.applyAxisAngle(right,s.tilt*.011-narrow*(.028+.086*living))
  if(s.eye){
@@ -50,6 +55,7 @@ export function lens(camera,s,aspect){
  camera.position.copy(eye)
  camera.aspect=aspect
  camera.fov=a[7]+(b[7]-a[7])*f+clamp((1.38-aspect)/.91)*24
+ camera.fov+=kitchen*clamp((.55-aspect)/.13)*9
  camera.zoom=s.zoom/100
  camera.lookAt(eye.clone().add(angle))
  camera.updateMatrixWorld()
@@ -161,7 +167,9 @@ export function installation(){
    const start=shell.children.length
    deckMixer(add,x,z,true)
    const black=groupFrom(shell,start,4)
-   mixer=[chrome,black]
+   const last=shell.children.length
+   gooseneck(add,x,z)
+   mixer=[chrome,black,groupFrom(shell,last,4)]
    for(const g of mixer)g.userData.assembly='mixer'
   },
   pendants(first,x,z){
@@ -171,7 +179,12 @@ export function installation(){
    const globes=groupFrom(shell,start,5)
    light=new T.PointLight(0xffd797,0,3.75,1.7)
    light.position.set(x,1.736,z);shell.add(light)
-   pendant={groups:[bar,globes],opal}
+   // Both powder coats share one cage. The two render passes update
+   // its finish independently, including in split comparison mode.
+   const firstCage=shell.children.length
+   const coat=strand(add,x,z,opal)
+   const cage=groupFrom(shell,firstCage,5)
+   pendant={groups:[bar,globes,cage],opal,coat}
    for(const g of pendant.groups)g.userData.assembly='pendant'
   },
   bind(scene){
@@ -222,10 +235,10 @@ export function installation(){
     for(let n=0;n<uv.array.length;n++)uv.array[n]=original[n]*ratio
     uv.needsUpdate=true
    }
-   for(let i=0;i<2;i++){
-    mixer[i].visible=i===values[4];pendant.groups[i].visible=i===values[5]
-   }
-   const on=values[5]===1&&s.light!==2
+   for(const [i,g] of mixer.entries())g.visible=i===values[4]
+   for(const [i,g] of pendant.groups.entries())g.visible=i===Math.min(values[5],2)
+   if(changed[5]&&values[5]>=2)pendant.coat.color.set(selections[5].options[values[5]].colour)
+   const on=values[5]!==0&&s.light!==2
    pendant.opal.emissiveIntensity=on?(s.light===1?1.87:.51):.04
    light.intensity=on?(s.light===1?2.13:.48):0
    last=values.slice()

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Garden Bloom · assembl.</title>
+<meta name="theme-color" content="#fae4c9">
+<meta name="description" content="Paint an Aotearoa garden. Grow wildflowers, draw a pond and send a friend a living garden they can grow too.">
+<meta property="og:title" content="A garden for you · Garden Bloom">
+<meta property="og:description" content="Open the garden, watch it grow and add a flower of your own.">
+<meta property="og:image" content="https://lab.assembl.co.nz/bloom/meadow.jpg">
+<link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="garden.css">
+<link rel="modulepreload" href="./life.mjs">
+<link rel="modulepreload" href="/lab/v3/r187/three.mjs">
+<script type="module" src="./paint.mjs"></script>
+</head>
+<body>
+<main id="garden" tabindex="0" aria-label="Paint your garden. Use the arrow keys and press Space to plant.">
+<canvas id="ground"></canvas><canvas id="water"></canvas><canvas id="bed"></canvas><canvas id="air"></canvas>
+<div id="ring" hidden></div>
+</main>
+<p id="load">assembling <i>Garden Bloom</i></p>
+<header>
+<div class="signature"><a href="/" aria-label="Back to Assembl Lab">assembl.</a><h1>Garden Bloom</h1></div>
+<nav aria-label="Garden controls">
+<div class="glass">
+<button id="time" title="Change the light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg><span>Sunset</span></button>
+<button id="mute" title="Garden sounds" aria-label="Garden sounds" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3ZM17 9l5 6m-5 0 5-6"/></svg></button>
+<button id="more" aria-label="Garden options" title="Garden options"><svg viewBox="0 0 24 24"><path d="M4 6h8m4 0h4m-16 6h3m4 0h9M4 18h8m4 0h4"/><circle cx="14" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg></button>
+</div>
+<button id="share">Share <svg viewBox="0 0 24 24"><path d="M12 16V3M7 8l5-5 5 5M4 13v7h16v-7"/></svg></button>
+</nav>
+</header>
+<section id="deck" aria-label="Painting tools">
+<div id="tip" role="status">Drag to plant a ribbon of wildflowers</div>
+<div id="shelf" class="glass">
+<div class="pair"><button id="undo" title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M4 10h10a5 5 0 0 1 0 10H9M9 5l-5 5 5 5"/></svg></button><button id="redo" title="Redo" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="M20 10H10a5 5 0 0 0 0 10h5m0-15 5 5-5 5"/></svg></button></div>
+<div id="brushes" role="group" aria-label="Brushes"></div>
+<div class="pair"><button id="show" title="Watch it grow" aria-label="Watch it grow"><svg viewBox="0 0 24 24"><path d="m8 6 10 6-10 6z"/><path d="M3 7V3h4m10 0h4v4M3 17v4h4m10 0h4v-4"/></svg></button></div>
+</div>
+</section>
+<button id="exit" hidden>Back to painting</button>
+<dialog id="menu"><form method="dialog"><button aria-label="Close">×</button></form>
+<h2>Your garden</h2>
+<label>Brush size <output id="sizeVal">22</output><input type="range" min="10" max="40" value="22" id="size"></label>
+<button id="motion">Pause motion</button><button id="watch">Watch it grow</button>
+<button id="shuffle">Surprise me</button><button id="clear">Start with a blank meadow</button>
+<details><summary>What grows here?</summary>
+<p>Mountain daisies, hebe, harakeke, Chatham Island forget-me-not and ferns grow alongside garden poppies, lupins and fine grasses in this imagined New Zealand valley.</p>
+<p>Brush in a pond to invite ornamental fish. Look out for the white throat tuft of the tūī and the spread tail of the pīwakawaka.</p>
+<a href="/nz-planting-studio/garden-pool/?view=garden&amp;paint=Flora">Plan a real garden in the 3D studio ↗</a></details></dialog>
+<dialog id="send"><form method="dialog"><button aria-label="Close">×</button></form>
+<h2>Send a garden</h2><img id="postcard" alt="Your garden without the painting tools">
+<p>Anyone with the link can watch your garden grow and paint their own version.</p>
+<button id="native">Share garden</button><button id="copy">Copy garden link</button>
+<input id="address" readonly hidden aria-label="Garden link">
+<button id="save">Save picture</button><button id="film">Save a short film</button>
+<p id="message" role="status"></p></dialog>
+<noscript>Enable JavaScript to paint in this garden.</noscript>
+</body></html>

@@ -1,3 +1,4 @@
+import {frameStudy} from '../shared/design/frame-study.mjs'
 import {createReef} from './reef-scene.mjs?v=depth1'
 import {moon} from './moon.mjs'
 import {reefTime} from './passage.mjs'
@@ -314,6 +315,7 @@ export async function explore(T,params){
     }
     e.preventDefault();redraw()
   })
+  const study=frameStudy(canvas)
   let last=0,quality=1,slow=0,fast=0,aspect=1
   function size(){
     const w=canvas.clientWidth||1,h=canvas.clientHeight||1
@@ -332,6 +334,7 @@ export async function explore(T,params){
     rig.look(aspect,dt,snap||reduced||soft&&!playing)
     lens.draw(aperture)
     dashboard.frame(life)
+    study?.frame()
     const gl=renderer.getContext()
     gate=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
     canvas.dataset.subject=rig.wide?'all':animals[rig.selected.type].id
@@ -349,11 +352,11 @@ export async function explore(T,params){
     }
     const delta=last?(now-last)*.001:0;last=now
     if(playing&&delta>0&&delta<1.4){
-      slow=delta>.14?slow+6:delta>.07?slow+3:delta>.038?slow+1:Math.max(0,slow-1)
-      fast=delta<.022?fast+1:0
+      slow=delta>.14?slow+6:delta>.07?slow+3:delta>(compact?.038:.024)?slow+1:Math.max(0,slow-1)
+      fast=delta<(compact?.034:.018)?fast+1:0
       const minimum=soft?.57:.67
-      if((slow>16&&quality>minimum)||(fast>170&&quality<1)){
-        quality=slow>16?Math.max(minimum,quality-(delta>.11?.225:.1)):Math.min(1,quality+.07)
+      if((slow>11&&quality>minimum)||(fast>170&&quality<1)){
+        quality=slow>11?Math.max(minimum,quality-(delta>.11?.225:.1)):Math.min(1,quality+.07)
         slow=fast=0;size()
       }
     }

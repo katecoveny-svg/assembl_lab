@@ -1,3 +1,4 @@
+import {frameStudy} from './frame-study.mjs'
 import {takeRig} from './take.mjs'
 import {summerOrbit} from './summer-orbit.mjs'
 import {studioLight} from './optics.mjs?v=film2'
@@ -25,6 +26,7 @@ export function stage(canvas,design){
   const light=studioLight(T,renderer,scene,camera,shaded&&new URLSearchParams(location.search).get('lighting')!=='direct',{film:!!design.film})
   if(shaded)renderer.toneMapping=T.NeutralToneMapping
   const controls=new OrbitControls(camera,canvas)
+  const study=frameStudy(canvas,design.preview?null:controls)
   controls.maxPolarAngle=Math.PI*.496
   controls.minDistance=.45
   controls.maxDistance=42
@@ -78,15 +80,19 @@ export function stage(canvas,design){
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(!w||!h)return
     if(fullStudio)settledFloor=Math.min(1,renderer.capabilities.maxTextureSize/Math.max(w,h),Math.sqrt(5100000/(w*h)))
+    if(fullStudio){
+      const budget=compact||w<770?820000:1680000
+      travel=Math.min(fluid,Math.sqrt(budget/(w*h)))
+    }
     if(house){
       // Keep the half-float lighting pass inside its mobile and desktop limits.
       // On small desktops, supersample past the multisample cutoff and resolve
       // just once. Cap both area and the longest edge before allocating.
       const area=w*h,small=compact||w<770
       const limit=Math.min(4096,renderer.capabilities.maxTextureSize)/Math.max(w,h)
-      detail=Math.min(limit,Math.sqrt((small?2180000:5100000)/area),
+      detail=Math.min(limit,Math.sqrt((small?1640000:3350000)/area),
         Math.max(2,sharp,compact?0:Math.min(3,Math.sqrt(1160000/area))))
-      travel=Math.min(limit,fluid,Math.sqrt((small?900000:1900000)/area))
+      travel=Math.min(limit,fluid,Math.sqrt((small?820000:1680000)/area))
       if(room())moved=performance.now()
     }
     // Changing the drawing buffer clears it immediately. Leave the last
@@ -218,6 +224,7 @@ export function stage(canvas,design){
       pendingStill=null
       encodeStill(finish)
     }
+    if(!exporting)study?.move()
     const glide=!exporting&&!stopped&&!reduce.matches&&(design.preview||['Exterior','Outside'].includes(active)||(framedPool&&active==='Pool'))
     if(fading&&!exporting){
       if(fadeStart===null){fadeStart=t;dirty=true}
@@ -239,11 +246,11 @@ export function stage(canvas,design){
     // existing exception for turning back towards the moving terrace.
     const interior=room()&&!(summer()&&active==='Inside'&&manualOrbit&&camera.matrixWorld.elements[10]<=.56)
     const stillRoom=interior&&!fading&&now-moved>=320
-    const want=exporting||stillRoom?detail:interior?Math.min(adaptive,travel)
-      :now-moved>300?Math.max(settledFloor,Math.min(adaptive,sharp)):Math.min(adaptive,fluid)
+    const want=design.preview?renderer.getPixelRatio():exporting||stillRoom?detail:interior?Math.min(adaptive,travel)
+      :now-moved>300?Math.max(settledFloor,Math.min(adaptive,sharp)):Math.min(adaptive,travel)
     if(want!==ratio||exporting)dirty=true
     if(interior&&!dirty)return
-    if(!dirty&&(!animate&&!glide||reduce.matches||t-last<(design.preview?40:fullStudio&&now-moved<300?15:33)))return
+    if(!dirty&&(!animate&&!glide||reduce.matches||t-last<(design.preview||fullStudio?(compact?31:15):33)))return
     if(glide){
       if(started===null){started=t||performance.now();intro.copy(camera.position).sub(controls.target)}
       const u=Math.min(1,Math.max(0,t-started)/4600)
@@ -280,6 +287,7 @@ export function stage(canvas,design){
       }
       if(animate)animate(reduce.matches?0:(exporting&&last>=0?last:t)/1000,dirty)
       light()
+      if(!exporting)study?.frame()
       if(previewGL)previewFence=previewGL.fenceSync(previewGL.SYNC_GPU_COMMANDS_COMPLETE,0)
       if(firstPreview){
         firstPreview=false
@@ -294,11 +302,11 @@ export function stage(canvas,design){
       }
     }
     const dt=t-last
-    if(!exporting&&!stillRoom&&!design.preview&&animate&&!reduce.matches&&dt>0&&dt<300){
-      slow=dt>55?slow+1:Math.max(0,slow-1)
-      fast=dt<39?fast+1:0
-      if(slow>=10){adaptive=Math.max(.8,ratio*.8);slow=0}
-      if(fast>=100){adaptive=Math.min(sharp,adaptive+.2);fast=0}
+    if(!exporting&&!stillRoom&&!design.preview&&(animate||now-moved<300)&&!reduce.matches&&dt>0&&dt<300){
+      slow=dt>(compact?40:23)?slow+(dt>70?3:1):Math.max(0,slow-1)
+      fast=dt<(compact?35:18)?fast+1:0
+      if(slow>=10){adaptive=Math.min(sharp,Math.max(.78,ratio*.84));slow=0}
+      if(fast>=150){adaptive=Math.min(sharp,adaptive+.2);fast=0}
     }
     last=t
     if(exporting&&interior&&!fading)moved=-1e9

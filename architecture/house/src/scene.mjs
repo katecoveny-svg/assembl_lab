@@ -1,3 +1,4 @@
+import {coastalLight,contactShade} from '../../../shared/design/coastal-light.mjs?v=sky2'
 import {summerSite,sleepSuite} from './summer-site.mjs?v=linen1'
 import {waiheke} from './waiheke.mjs'
 import {roomLight} from './daylight-depth.mjs'
@@ -6,9 +7,9 @@ import {hearth} from './hearth.mjs?v=tailor2'
 import {eased} from './tailoring.mjs'
 import {showerState} from '../../../shared/garden/wetness.mjs'
 import {summerPool} from './pool-walk.mjs?v=foliage7'
-import {coastalKitchen} from './coastal-kitchen.mjs?v=turn1'
+import {coastalKitchen} from './coastal-kitchen.mjs?v=slab1'
 import {surfaces} from './coastal-surfaces.mjs'
-import {terraceLight,weatheredDeck,groundTerrace,drapes} from './summer-light.mjs?v=terrace13'
+import {terraceLight,weatheredDeck,groundTerrace,drapes} from './summer-light.mjs?v=pleat1'
 import {breeze} from './breeze.mjs?v=take1'
 import {drawBoards} from './decking.mjs'
 import {coastal} from './model.mjs'
@@ -17,12 +18,13 @@ import {summerTerrace,summerFits,louvreAngle,lidAngle} from './summer.mjs?v=terr
 import {kawakawa} from '../../../shared/garden/understory.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
 import {interior} from './interior.mjs?v=craft3'
-import {drawTent} from './tent.mjs?v=fold1'
+import {drawTent} from './tent.mjs?v=glass1'
 import {summerWoodland,underTrees} from './summer-wood.mjs?v=foliage7'
 import {woodland} from '../../../shared/garden/woodland.mjs'
 import * as T from 'three'
 import {plant} from '../../../shared/garden/plants.mjs'
-import {glazing} from '../../../shared/garden/surface.mjs'
+import {glazing,reflectionProgram} from '../../../shared/garden/surface.mjs'
+import {finishes as references,frontPane,coatedRoof} from '../../../shared/design/nz-finishes.mjs'
 import {geometry,tent} from './model.mjs'
 
 // The existing grain texture runs along U with two repeats per unit.
@@ -252,6 +254,7 @@ export function createHouse({previewPlanting}={}){
     // Coated aluminium and steel have a dielectric finish. Eliminate the old
     // 12 mm generic noise relief which was breaking up narrow window highlights.
     const roof=new T.MeshStandardMaterial({color:s.roof==='FlaxPod'?0x2f3537:0xbfc7c6,roughness:.39,metalness:.08})
+    if(s.roof==='FlaxPod')coatedRoof(roof)
     const frame=new T.MeshStandardMaterial({color:s.frame==='Graphite'?0x283135:0xd9d8cf,roughness:.32,metalness:.06})
     const white=finish('#f9f7ef')
     const oak=finish(s.timber==='Oak'?'#d1b48f':'#885d45',true)
@@ -284,6 +287,7 @@ export function createHouse({previewPlanting}={}){
     }
     scene.environmentIntensity=summer?(day?.72:evening?.57:.24):day?.39:evening?.21:twilight?.155:.06
     terraceLight(s,summer,{renderer,scene,sky,sun,ambient})
+    coastalLight(sun,ambient,day?'day':evening?'low':'dusk','timber')
     if(!a&&!coastal(s)){
       const lit=!day&&!evening&&s.outdoor!=='Off'
       const bronze=finish('#413831'),brass=finish('#ae8051')
@@ -321,12 +325,10 @@ export function createHouse({previewPlanting}={}){
     if(!decking)for(let j=0;j<boards;j++)slab(0,-.066,(j+.5)*deck/boards,g.deckWidth,deck/boards-.004,
       finish(['#c1b9a8','#d5cabc','#c9c1b3','#cdc6b9'][j%4],true))
     for(let j=0;j<3;j++)slab(0,-.12-j*.105,deck+.16+.32*j,w*.57,.32,shell)
-    const glass=glazing(summer?w*.39:coast?w*.52:w,h)
+    const glass=frontPane(glazing,reflectionProgram,summer?w*.39:coast?w*.52:w,h)
     if(coast)glass.position.x=w*(summer?.305:.24)
     glass.position.z=.008
 
-    if(!coast&&!day)glass.material.fragmentShader=glass.material.fragmentShader.replace('.36+.45','.10+.42')
-    if(coast)glass.material.fragmentShader=glass.material.fragmentShader.replace('.36+.45','.165+.58')
     const plinth=finish('#444745')
     box(0,-.231,(deck-d)/2,w-.16,.224,d+deck-.1,plinth)
     // Long planters at the entrance frame the approach and separate the steps.
@@ -348,10 +350,14 @@ export function createHouse({previewPlanting}={}){
       }
     }
     {
+      const [face,projection]=references.timber.batten.map(mm=>mm/1000)
+      const [depth,thickness]=references.timber.fin.map(mm=>mm/1000)
+      const strips=Math.max(1,Math.round(d/.108))
       box(0,h/2,-d,w,h,.12,shell)
       for(const side of [-1,1]){
         box(side*half,h/2,-d/2,.125,h,d,shell)
-        for(let i=0;i<d/.108;i++)box(side*(half+.072),h/2,-.054-i*.108,.039,h,.054,shell)
+        // Centre each cut on its bay and keep the full section at both ends.
+        for(let i=0;i<strips;i++)box(side*(half+.0625+projection/2),h/2,-(i+.5)*d/strips,projection,h,face,shell)
       }
       if(!s.cut){
         box(0,h+.115,-d/2,g.span,.23,g.run,roof)
@@ -360,13 +366,14 @@ export function createHouse({previewPlanting}={}){
         if(studio)studio.battens(g)
         else for(let i=0;i<g.span/.16;i++)box(i*.16-g.span/2,h-.13,-d/2,.034,.055,g.run,oak)
       }
-      for(let i=0;i<13;i++)box(half-1.54+i*.125,h/2,.2,.055,h,.18,shell).rotation.y=.32
+      for(let i=0;i<13;i++)box(half-1.54+i*.125,h/2,.2,thickness,h,depth,shell).rotation.y=.32
     }
     if(!coast&&deck>=2.35){
+      contactShade(T,root,[[0,-.006,deck*.56,.19,.19,.14],...[-1.02,1.02].flatMap(x=>[-1,1].flatMap(a=>[-1,1].map(b=>[x+a*.38,-.006,deck*.56+b*.33,.023,.023,.08])))])
       for(const x of [-1.02,1.02]){
         const z=deck*.56
         for(const side of [-1,1])for(const k of [-1,1]){
-          rod([x+side*.38,.014,z+k*.33],[x+side*.33,.41,z+k*.28],.023,frame)
+          rod([x+side*.38,-.006,z+k*.33],[x+side*.33,.41,z+k*.28],.023,frame)
         }
         round(x,.36,z,.88,.17,.79,white)
         round(x,.61,z-.33,.88,.59,.16,white).rotation.x=-.21
@@ -374,7 +381,7 @@ export function createHouse({previewPlanting}={}){
         round(x,.638,z-.19,.49,.37,.152,fabric).rotation.x=-.32
       }
       add(new T.CylinderGeometry(.29,.29,.05,48),stone,0,.44,deck*.56)
-      add(new T.CylinderGeometry(.095,.19,.41,48),white,0,.207,deck*.56)
+      add(new T.CylinderGeometry(.095,.19,.421,48),white,0,.2045,deck*.56)
     }
     if(!s.cut)root.add(glass)
     else {glass.geometry.dispose();glass.dispose()}

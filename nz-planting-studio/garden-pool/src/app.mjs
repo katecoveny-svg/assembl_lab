@@ -1,4 +1,4 @@
-import {atelier} from './atelier.mjs?v=4'
+import {atelier} from './atelier.mjs?v=leaf2'
 import {decode} from './share.mjs'
 import {mosaic} from './book.mjs'
 import {cost,NZD,nzTime,schedule} from './pricing.mjs?v=delta2'
@@ -268,7 +268,7 @@ async function launch(usePlan){
     document.querySelector('footer').textContent='Concept · 2D planting plan'
     canvas.setAttribute('aria-label','Garden plan. Arrow keys move the planting point. Enter paints.')
   }else{
-    const {garden}=await import('./scene.mjs?v=sky1')
+    const {garden}=await import('./scene.mjs?v=leaf2')
     scene=garden(canvas)
   }
   const views=['Garden','Pool','Plan','Deck']

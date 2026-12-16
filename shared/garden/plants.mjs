@@ -12,9 +12,21 @@ const C=n=>new T.Color(n)
 // but joins the smallest structures into sprays at their viewing distance.
 // The normal close-study profile is unchanged.
 export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=false) {
-  const rand=random(Math.imul(seed+137,74149))
+  let rand=random(Math.imul(seed+137,74149))
+  const petals=random(Math.imul(seed+271,15731))
   const xyz=[],rgb=[],index=[],woody=[]
   const ribs=detailed&&['Harakeke','Tī kōuka'].includes(kind)?[]:null
+  // Give inflorescences their own random stream. A season change must
+  // leave every branch and leaf in place. Negative tissue marks petals,
+  // fruit and flower stems so neither wood grain nor leaf tint affects them.
+  function flower(draw){
+    if(!courtyard){draw();return}
+    const previous=rand,start=woody.length
+    rand=petals
+    draw()
+    rand=previous
+    woody.fill(-1,start)
+  }
   function vertex(p,color,light=1){
     woody.push(0)
     if(ribs)ribs.push(0,0,0)
@@ -33,6 +45,7 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
       const t=.7+.48*rand()
       const i=vertex(base.clone().addScaledVector(dir,r1),color,t)
       vertex(end.clone().addScaledVector(dir,r2),color,t)
+      if(courtyard)woody[i]=woody[i+1]=-1
       const next=j===sides-1?start:i+2
       join(i,i+1,next,next+1)
     }
@@ -150,6 +163,9 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
     }
   }
   const bloom=month===12||month<=2
+  // Indicative NZ flowering windows, with sparse shoulders. Keep the full
+  // December display, including the established rock daisy planting.
+  const flowers=courtyard?flowering(kind,month):Number(bloom)
   const bark=C(kind==='Kōhūhū'?0x9c9988:0x827f73),green=C(0x365132)
   function crown(origin,a,span,pohutukawa){
     const out=origin.clone().add(radial(a,.16+rand()*.51,span))
@@ -170,9 +186,11 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
         if(d)stem(root,end,.0025,.0009,twig,4)
         const leaves=border?5:pohutukawa?6:9
         for(let k=0;k<leaves;k++){
-          const u=(k+.6)/leaves
+          const pair=courtyard&&pohutukawa
+          const u=pair?(.79+Math.floor(k/2))/Math.ceil(leaves/2):(k+.6)/leaves
           const q=root.clone().lerp(end,u)
-          const phi=angle+d*1.19+(k%2?1:-1)*(1.28-.68*u)+rand()*.57
+          const phi=pair?angle+d*1.19+Math.floor(k/2)*PI*.5+(k%2)*PI+.15*rand():
+            angle+d*1.19+(k%2?1:-1)*(1.28-.68*u)+rand()*.57
           const blade=C(u>.79&&rand()<.58?0x8eae4d:rand()<.43?0x44682b:0x203d27)
           blade.multiplyScalar((.52+.76*rand())*(d?1.2:.68))
           const len=pohutukawa?.064+.046*rand():.059+.022*rand()
@@ -184,13 +202,14 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
         const u=(k+1)/tips
         leaf(joint.clone().lerp(tip,u),angle+k*2.4,pohutukawa?.083:.065,pohutukawa?.022:.011,rand()-.54,C(u>.8?0x83a539:0x446a35))
       }
-      if(pohutukawa&&bloom&&rand()<.32){
+      if(pohutukawa&&flowers)flower(()=>{
+        if(rand()>=.32*flowers)return
         const red=C(rand()<.5?0xe33123:0xb21531)
         for(let k=0;k<(border?12:25);k++){
           const v=tip.clone().add(radial(k*2.4,.018+.063*rand(),.02+.055*rand()))
           stem(tip,v,border?.0032:.0018,.0008,red,3)
         }
-      }
+      })
     }
   }
   function tree(spreading){
@@ -271,7 +290,7 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
           const q=end.clone().lerp(tail,b/nodes)
           if(detailed){
             leaf(q,b*2.4+.6*rand(),.086+.054*rand(),.034,.71*rand()-.3,C(rand()<.5?0x49613d:0x2e4531))
-            if(bloom&&rand()<.58)blossom(q,b*2.4,.044)
+            if(flowers)flower(()=>{if(rand()<.58*flowers)blossom(q,b*2.4,.044)})
           }else{
             leaf(q,b*2.4,.15,.048,.22,C(0x226530))
             if(bloom)for(let k=0;k<3;k++)leaf(q,b*2.4+k*.48,.088,.043,.4+rand(),C(k===1?0xf41a85:0xba005c))
@@ -284,7 +303,9 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
         stem(q,tip,.003,.001,green,3)
         if(detailed){
           for(let b=0;b<5;b++)leaf(q.clone().lerp(tip,b*.24),b*2.4+.46*rand(),.075+.045*rand(),.036,.04+.65*rand(),C(rand()<.4?0x4e6745:0x364b2d))
-          if((bloom||month===3||month===11)&&rand()<.77)blossom(tip,k,.046)
+          if(courtyard){
+            if(flowers)flower(()=>{if(rand()<.77*flowers)blossom(tip,k,.046)})
+          }else if((bloom||month===3||month===11)&&rand()<.77)blossom(tip,k,.046)
           continue
         }
         for(let b=0;b<5;b++)leaf(q.clone().lerp(tip,b*.24),b*2.4,.10,.043,.27,C(0x38713b))
@@ -346,41 +367,44 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
           }
         }
       }
-      if(!bloom)continue
-      for(let j=0;j<3;j++){
-        const tip=o.clone().add(radial(k+j*2,.19+rand()*.22,.12))
-        const lean=.45*sin(k+j*4)
-        stem(o,tip,.003,.002,silver)
-        for(let i=0;i<28;i++){
-          const a=i*PI/14
-          const length=.032+rand()*.012,arch=.009*rand()-.005+length*lean*sin(a)
-          const edge=radial(a+PI/2,lean*cos(a),1)
-          if(border){
-            // One short, tapered, two-sided ray per petal. The outer edge
-            // arches to the sun and the gold disc remains a solid form.
-            const mid=tip.clone().add(radial(a,.003+arch*.7,.73*length))
-            const n=vertex(tip.clone().add(radial(a,.002,.011)),ivory,.78)
-            vertex(mid.clone().addScaledVector(edge,.0055),ivory,1)
-            vertex(mid.clone().addScaledVector(edge,-.0055),ivory,.93)
-            vertex(tip.clone().add(radial(a,arch,length)),ivory,1.14)
-            index.push(n,n+1,n+2,n+2,n+1,n+3)
-            continue
+      if(!flowers)continue
+      flower(()=>{
+        for(let j=0;j<3;j++){
+          if(flowers<1&&rand()>flowers)continue
+          const tip=o.clone().add(radial(k+j*2,.19+rand()*.22,.12))
+          const lean=.45*sin(k+j*4)
+          stem(o,tip,.003,.002,silver)
+          for(let i=0;i<28;i++){
+            const a=i*PI/14
+            const length=.032+rand()*.012,arch=.009*rand()-.005+length*lean*sin(a)
+            const edge=radial(a+PI/2,lean*cos(a),1)
+            if(border){
+              // One short, tapered, two-sided ray per petal. The outer edge
+              // arches to the sun and the gold disc remains a solid form.
+              const mid=tip.clone().add(radial(a,.003+arch*.7,.73*length))
+              const n=vertex(tip.clone().add(radial(a,.002,.011)),ivory,.78)
+              vertex(mid.clone().addScaledVector(edge,.0055),ivory,1)
+              vertex(mid.clone().addScaledVector(edge,-.0055),ivory,.93)
+              vertex(tip.clone().add(radial(a,arch,length)),ivory,1.14)
+              index.push(n,n+1,n+2,n+2,n+1,n+3)
+              continue
+            }
+            // A narrow ray floret, bent along the centre and rounded at its tip.
+            const start=xyz.length/3
+            for(let k=0;k<5;k++){
+              const t=[.26,.58,.85,.969,1][k]
+              const centre=tip.clone().add(radial(a,t*arch+.004*sin(PI*t),t*length))
+              const radius=[.0017,.0037,.0047,.0035,.0009][k]
+              vertex(centre.clone().addScaledVector(edge,radius),ivory,.94+.22*t)
+              vertex(centre.clone().addScaledVector(edge,-radius),ivory,.74+.34*t)
+              const n=start+2*k
+              if(k)join(n-2,n-1,n,n+1)
+            }
           }
-          // A narrow ray floret, bent along the centre and rounded at its tip.
-          const start=xyz.length/3
-          for(let k=0;k<5;k++){
-            const t=[.26,.58,.85,.969,1][k]
-            const centre=tip.clone().add(radial(a,t*arch+.004*sin(PI*t),t*length))
-            const radius=[.0017,.0037,.0047,.0035,.0009][k]
-            vertex(centre.clone().addScaledVector(edge,radius),ivory,.94+.22*t)
-            vertex(centre.clone().addScaledVector(edge,-radius),ivory,.74+.34*t)
-            const n=start+2*k
-            if(k)join(n-2,n-1,n,n+1)
-          }
+          stem(tip,tip.clone().add(V(0,.009,0)),.017,.013,gold,12)
+          stem(tip.clone().add(V(0,.009,0)),tip.clone().add(V(0,.012,0)),.013,0,gold,12)
         }
-        stem(tip,tip.clone().add(V(0,.009,0)),.017,.013,gold,12)
-        stem(tip.clone().add(V(0,.009,0)),tip.clone().add(V(0,.012,0)),.013,0,gold,12)
-      }
+      })
     }
   }else if(kind==='Pōhutukawa'||kind==='Kōhūhū'){
     tree(kind==='Pōhutukawa')
@@ -393,8 +417,22 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
       const angle=i*2.4,reach=rand()*.48
       const end=radial(angle,.4+rand()*.36-reach*.37,reach)
       stem(V(0,0,0),end,.008,.004,green,3)
-      for(let j=0;j<14;j++)leaf(end.clone().multiplyScalar(.24+j*.054),angle+j*1.58,.07+rand()*.05,.019,.62,C(rand()<.3?0x899c42:0x466334))
-      if(bloom&&rand()<.78)sprig(end,angle,.09+rand()*.09,C(seed%4?0xfff6ed:0xc883b6))
+      if(courtyard){
+        // Seven opposite pairs, quarter-turned at each node. Internodes
+        // shorten near the bud, where smaller blades stand more upright.
+        for(let node=0;node<7;node++){
+          const t=node/6,axis=angle+node*PI/2+.14*rand()
+          const root=end.clone().multiplyScalar(.22+.76*(1-(1-t)**1.34))
+          for(const sign of [0,PI]){
+            const size=1-.37*t**3
+            leaf(root,axis+sign,(.084+rand()*.034)*size,.019*size,.27+.69*t,
+              C(t>.75?0x839449:rand()<.33?0x576c36:0x375431))
+          }
+        }
+      }else for(let j=0;j<14;j++)leaf(end.clone().multiplyScalar(.24+j*.054),angle+j*1.58,.07+rand()*.05,.019,.62,C(rand()<.3?0x899c42:0x466334))
+      if(flowers)flower(()=>{
+        if(rand()<.78*flowers)sprig(end,angle,.09+rand()*.09,C(seed%4?0xfff6ed:0xc883b6))
+      })
     }
   }else{
     const ti=kind==='Tī kōuka',carex=kind==='Carex testacea'
@@ -470,8 +508,9 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
         }
       }
     }
-    if(!ti&&!carex&&bloom){
+    if(!ti&&!carex&&flowers)flower(()=>{
       for(let k=0;k<2;k++){
+        if(flowers<1&&rand()>flowers)continue
         const top=radial(axis+k*PI,1.52+rand()*.55,.32)
         stem(V(0,0,0),top,.014,.006,C(0x793a21))
         for(let j=0;j<6;j++){
@@ -481,7 +520,7 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
           sprig(tip,a,.15,C(0xf74112))
         }
       }
-    }
+    })
   }
   function floorFan(j){return Math.floor(j/15)*.82}
   const g=new T.BufferGeometry()
@@ -492,6 +531,7 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
   g.setIndex(index)
   g.computeVertexNormals()
   const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.79}))
+  m.material.customProgramCacheKey=()=>courtyard?'courtyard-leaf-v2':'plant-v1'
   m.material.onBeforeCompile=shader=>{
     shader.vertexShader='attribute float wood; varying vec3 localPoint; varying float isBark;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalPoint=position;isBark=wood;')
     shader.fragmentShader=`
@@ -520,7 +560,8 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
       }else{
         diffuseColor.rgb*=.75+.27*clamp(p.y,0.,1.)+.14*grainB(p.xz*31.);
       }
-    `).replace('#include <lights_fragment_end>',`
+    `)
+    if(!courtyard)shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`
       #include <lights_fragment_end>
       #if NUM_DIR_LIGHTS > 0
         // A warm transmission lobe on thin tissue, suppressed on wood.
@@ -534,4 +575,16 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
   m.scale.setScalar((.87+random(seed*7431)()*.23)*(.38+.62*Math.sqrt(age/7)))
   m.castShadow=m.receiveShadow=true
   return m
+}
+
+// Factors describe a visual display, not a flowering forecast.
+const display={
+  'Marlborough rock daisy':[1,.66,.18,0,0,0,0,0,.08,.28,.69,1],
+  Hebe:[.89,.56,.24,.08,0,0,0,0,.1,.42,.78,1],
+  Harakeke:[.86,.26,0,0,0,0,0,0,0,.12,.62,1],
+  'Pōhutukawa':[.67,.07,0,0,0,0,0,0,0,0,.23,1],
+  Bougainvillea:[1,.93,.72,.4,.16,0,0,0,.08,.24,.68,1]
+}
+export function flowering(kind,month){
+  return display[kind==='Harakeke purpureum'?'Harakeke':kind]?.[month-1]??0
 }

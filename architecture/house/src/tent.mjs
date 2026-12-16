@@ -14,7 +14,8 @@ import {spanAt,pathWidth,pathLength,centreAt,leftAt,taper} from './platform.mjs'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {kawakawa} from '../../../shared/garden/understory.mjs'
 import * as T from 'three'
-import {glazing} from '../../../shared/garden/surface.mjs'
+import {glazing,reflectionProgram} from '../../../shared/garden/surface.mjs'
+import {frontPane,coatedRoof} from '../../../shared/design/nz-finishes.mjs'
 import {plant} from '../../../shared/garden/plants.mjs'
 import {woodland} from '../../../shared/garden/woodland.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
@@ -48,6 +49,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     :warm(fine(white,{tone:'#efebe3'}),0)
   const dark=finish('#181f23'),cream=fine(finish('#fffdf5'),{tone:'#f3f0e8',edge:.16,broad:.03})
   const panel=new T.MeshStandardMaterial({color:s.roof==='FlaxPod'?0x182431:0xafbec0,metalness:.10,roughness:.405,side:T.DoubleSide})
+  if(s.roof==='FlaxPod')coatedRoof(panel)
   const plaster=new T.MeshStandardMaterial({color:day?0xf8f8f6:0xf2eee6,side:T.DoubleSide,roughness:.9})
   // Soften the junction of the interior lining and the deck-level floor.
   plaster.onBeforeCompile=shader=>{
@@ -146,13 +148,10 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   }
   rod([0,back,-d],[0,h,p],.065,panel)
   if(!s.cut){
-    const glass=glazing(w,f)
+    const glass=frontPane(glazing,reflectionProgram,w,f)
     glass.geometry.dispose()
     glass.geometry=triangle(f)
     glass.position.set(0,0,.013)
-    // Float glass: a faint green-grey cast in the reflection, and a softer
-    // rise at grazing angles so the gable never turns into a mirror.
-    glass.material.fragmentShader=glass.material.fragmentShader.replace('.36+.45',s.time==='Daylight'?'.3+.44':'.155+.38').replace('vec3(.54,.68,.72)','vec3(.55,.65,.63)')
     root.add(glass)
   }
   const span=w*(1-3/f)

@@ -1,3 +1,5 @@
+import {frameStudy} from '../../../shared/design/frame-study.mjs'
+import {coastalLight,contactShade,solarStudy} from '../../../shared/design/coastal-light.mjs?v=sky2'
 import {studioLight} from '../../../shared/design/optics.mjs?v=garden-depth2'
 import {loadFinishes,dress,eased,batchTrim} from './craft.mjs?v=atelier4'
 import {outdoors} from '../../../shared/garden/coast.mjs?v=crown1'
@@ -14,7 +16,7 @@ import {terrain,surrounds} from './terrain.mjs?v=canopy2'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {daylight,material,poolSurface,glazing,cacheMirror} from '../../../shared/garden/surface.mjs?v=studio5'
-import {nursery,sprouting} from './specimens.mjs?v=fan1'
+import {nursery,sprouting} from './specimens.mjs?v=leaf2'
 import {outline,species,wideDeck} from './model.mjs'
 
 export function garden(canvas) {
@@ -22,7 +24,9 @@ export function garden(canvas) {
   const gl=renderer.getContext(),hint=gl.getExtension('WEBGL_debug_renderer_info')
   const software=!!(hint&&/SwiftShader|llvmpipe|softpipe|software rasterizer/i.test(gl.getParameter(hint.UNMASKED_RENDERER_WEBGL)))
   const compact=matchMedia('(max-width:700px)').matches
-  renderer.setPixelRatio(Math.min(devicePixelRatio,software?1:compact?1.45:1.75))
+  const mobile=compact||matchMedia('(pointer:coarse)').matches
+  const targetMs=1000/(mobile?30:55)
+  let detail,travel,adaptive,slow=0,fast=0
   renderer.toneMapping=T.NeutralToneMapping
   renderer.toneMappingExposure=.93
   renderer.shadowMap.enabled=true
@@ -32,10 +36,12 @@ export function garden(canvas) {
   const portrait={focus:{value:0},software}
   const lightPass=studioLight(T,renderer,scene,camera,new URLSearchParams(location.search).get('lighting')!=='direct',portrait)
   const controls=new OrbitControls(camera,canvas)
+  const study=frameStudy(canvas,controls)
   controls.maxPolarAngle=1.51
   controls.maxDistance=32
   controls.minDistance=1
   const sun=daylight(scene)
+  const ambient=scene.children.find(o=>o.isHemisphereLight)
   const bounce=new T.DirectionalLight(0xfff2de,0)
   scene.add(bounce,bounce.target)
   outdoors(scene,renderer)
@@ -106,7 +112,7 @@ export function garden(canvas) {
     if(list.length>shown){
       const fresh=list.slice(shown)
       if(!paused&&!reduce.matches)growth.wake(fresh,elapsed)
-      plants.fill(preview,{...design,items:fresh})
+      plants.fill(preview,{...design,items:fresh},true)
       shown=list.length
     }
     dirty=true
@@ -156,6 +162,13 @@ export function garden(canvas) {
     // A drawing-buffer resize clears its content. Keep the prior image
     // until the GPU is ready to draw the new aspect in this same frame.
     size={w,h}
+    const limit=Math.min(4096,renderer.capabilities.maxTextureSize)/Math.max(w,h)
+    detail=Math.min(devicePixelRatio,limit,software?1:mobile?1.45:1.75,
+      Math.sqrt((software?1200000:mobile?2100000:4500000)/(w*h)))
+    travel=Math.min(detail,software?.78:mobile?1.18:1.55,
+      Math.sqrt((software?520000:mobile?780000:1580000)/(w*h)))
+    adaptive=travel
+    slow=fast=0
     // Continue the real perspective behind the floating paint box. The
     // optical centre stays in the usable window. The raycaster uses this
     // same projection over the entire canvas, including the side gutters.
@@ -210,9 +223,12 @@ export function garden(canvas) {
     dirty=true
   }
   view(current)
-  let orbiting=false,reflected=-Infinity,passes=0
-  controls.addEventListener('start',()=>{orbiting=true;passes=0})
-  controls.addEventListener('change',()=>dirty=true)
+  let orbiting=false,reflected=-Infinity,passes=0,lastMotion=-Infinity,inMotion=false
+  controls.addEventListener('start',()=>{orbiting=true;if(!inMotion)passes=0})
+  controls.addEventListener('change',()=>{
+    dirty=true
+    if(ready&&(orbiting||study))lastMotion=performance.now()
+  })
   // Final camera and reflection are exact, even after wheel or touch end.
   controls.addEventListener('end',()=>{orbiting=false;dirty=true})
   function add(geo,mat,x,y,z){
@@ -346,6 +362,18 @@ export function garden(canvas) {
     perches(design,list||design.wild)
     dirty=true
   }
+  function seasonLight(s){
+    const dusk=s.light==='Dusk',late=s.light==='Late sun'
+    // Start from the same palette on both full and month-only updates.
+    // The house has a fixed model bearing. Dusk uses a low skylight proxy.
+    ambient.color.setHex(dusk?0xa4c6f2:late?0xd2e3ff:0xd9f1ff)
+    ambient.groundColor.setHex(dusk?0xb89983:late?0xe4c8a6:0xcbd2bd)
+    if(dusk)sun.position.set(-7,1.2,6.4)
+    else sun.position.set(...solarStudy(s.month,late?16:12,-36.85,26)).multiplyScalar(16)
+    coastalLight(sun,ambient,dusk?'dusk':late?'low':'day','garden')
+    water.material.uniforms.sunward.value.copy(sun.position).normalize()
+    renderer.shadowMap.needsUpdate=true
+  }
   function rebuild(s){
     const prev=design
     trail()
@@ -354,15 +382,17 @@ export function garden(canvas) {
     const tileRows=design=>design.items.filter(p=>!species.includes(p.type))
     // One new instance buffer per species, variant and part. A planted
     // stroke must not recook the house, pool, shadows and coastline.
-    if(prev&&['x','z','width','length','shape','shelf','height','house','span','deck','endBoards','month','light','depth'].every(k=>s[k]===prev[k])
+    if(prev&&['x','z','width','length','shape','shelf','height','house','span','deck','endBoards','light','depth'].every(k=>s[k]===prev[k])
       &&wideDeck(s)===wideDeck(prev)&&(!wideDeck(s)||s.boards===prev.boards)
       &&(s.finish==='Rustic')===(prev.finish==='Rustic')
       &&(s.items===prev.items||JSON.stringify(tileRows(prev))===JSON.stringify(tileRows(s)))){
       design=s
       if(['lining','stone','boards','finish'].some(k=>s[k]!==prev[k]))coat(s)
-      if(s.items!==prev.items||s.age!==prev.age){
+      const seasonal=s.month!==prev.month
+      if(seasonal)seasonLight(s)
+      if(s.items!==prev.items||s.age!==prev.age||seasonal){
         resetPlantGroup(beds);plants.fill(beds,s)
-        shade.value?.dispose();shade.value=groundShade(s.items,s.age)
+        if(s.items!==prev.items||s.age!==prev.age){shade.value?.dispose();shade.value=groundShade(s.items,s.age)}
         renderer.shadowMap.needsUpdate=true
       }
       dirty=true
@@ -377,6 +407,7 @@ export function garden(canvas) {
     // boards. Retain the entire pavilion, glazing, planting and landscape.
     if(prev&&['height','house','span','deck','month','light','age','items','boards'].every(k=>prev[k]===s[k])
       &&(s.finish==='Rustic')===(prev.finish==='Rustic')){
+      if(moved||s.endBoards!==prev.endBoards)plants.refreshCover(beds,s)
       rebuildBasin(s,true);recoated(s)
       return
     }
@@ -407,11 +438,8 @@ export function garden(canvas) {
     // Light studies, not a prediction of solar position at the parcel.
     const dusk=s.light==='Dusk'
     const late=s.light==='Late sun'||dusk
-    const ambient=scene.children.find(o=>o.isHemisphereLight)
     // Keep shadow-side foliage cool while warm light rakes the timber.
     ambient.intensity=dusk?.64:late?.92:1.10
-    ambient.color.setHex(dusk?0xa4c6f2:late?0xd2e3ff:0xd9f1ff)
-    ambient.groundColor.setHex(dusk?0xb89983:late?0xe4c8a6:0xcbd2bd)
     scene.fog.color.setHex(dusk?0x677695:late?0xe7cbb4:0xcbe1ee)
     scene.fog.density=dusk?.016:late?.014:.012
     sun.shadow.radius=dusk?2.65:late?2.15:1.65
@@ -430,14 +458,17 @@ export function garden(canvas) {
       water.material.uniforms.daylightFactor.value=.085
       water.material.uniforms.poolLights.value=1
     }
-    const season=Math.cos(s.month*Math.PI/6)
     lightStudy.value=dusk?2:late?1:0
-    sun.position.set(late?-7:6,late?4.8+season:10,late?6.4:1.4+season*3)
-    sun.color.setHex(dusk?0xffbf9b:late?0xffd6a6:0xfff6eb)
     sun.intensity=dusk?.31:late?3.86:3.22
     environment=dusk?.11:late?.29:.38
-    water.material.uniforms.sunward.value.copy(sun.position).normalize()
+    seasonLight(s)
     for(const g of [group,...Object.values(sections)])batchTrim(g)
+    // Same floor datum and dimensions as the sofa, table and island in pavilion().
+    contactShade(T,sections.house,[
+      [-s.house*.17,.085,-5-s.span*.59,s.house*.16,.45,.21],
+      [-s.house*.17,.085,-5-s.span*.22,.349,.155,.17],
+      [s.house*.135,.085,-4.98-s.span*.75,s.house*.115,.425,.2]
+    ])
     recoated(s)
   }
   function pick(x,y){
@@ -482,7 +513,13 @@ export function garden(canvas) {
   document.addEventListener('visibilitychange',updateMotion)
   updateMotion()
   function frame(t){
-    if(!ready||document.hidden||(!dirty&&(paused||reduce.matches||t-last<65))) return
+    if(!ready||document.hidden)return
+    if(!paused)study?.move()
+    // Keep adjacent wheel and touch events in one motion window. Redraw
+    // the exact final camera and reflections even when animation is off.
+    const moving=t-lastMotion<210
+    if(inMotion&&!moving)dirty=true
+    if(!dirty&&(paused||reduce.matches||t-last<65))return
     // Do not queue idle animation behind an unfinished frame. Never wait
     // synchronously for the GPU, or hold up camera and editing changes.
     if(pending){
@@ -490,7 +527,24 @@ export function garden(canvas) {
       gl.deleteSync(pending)
       pending=null
     }
-    if(size){renderer.setSize(size.w,size.h,false);size=null}
+    // Measure completed draws, including skipped callbacks while a GPU
+    // fence was pending. Downshift quickly, recover only after stable input.
+    if(moving&&inMotion&&t-last>0&&t-last<300){
+      const ms=t-last
+      slow=ms>targetMs*1.14?slow+(ms>65?3:1):Math.max(0,slow-1)
+      fast=ms<targetMs?fast+1:0
+      if(slow>=8){
+        adaptive=Math.min(travel,Math.max(software?.5:.72,adaptive*.84))
+        slow=0
+      }
+      if(fast>=100){adaptive=Math.min(travel,adaptive+.12);fast=0}
+    }else slow=fast=0
+    inMotion=moving
+    const ratio=moving?adaptive:detail
+    if(size||renderer.getPixelRatio()!==ratio){
+      renderer.setDrawingBufferSize(size?.w??canvas.clientWidth,size?.h??canvas.clientHeight,ratio)
+      size=null
+    }
     const dt=previous===null||paused||reduce.matches?0:Math.max(0,Math.min(close&&close!=='Kahukura'?.216:.12,(t-previous)*.001))
     if(!paused&&!reduce.matches){
       elapsed+=dt
@@ -524,7 +578,7 @@ export function garden(canvas) {
       canvas.dataset.section=slice.house||slice.shades?'cut':'full'
       // Reproject the last texture while orbiting. Refresh at most
       // every third moving frame and always when the interaction ends.
-      if(!shown&&!testing&&(!orbiting||(++passes>=3&&t-reflected>=108))){
+      if(!shown&&!testing&&(!moving||(++passes>=3&&t-reflected>=108))){
         water.userData.invalidate();pane.userData.invalidate()
         reflected=t;passes=0
       }
@@ -542,6 +596,7 @@ export function garden(canvas) {
     }
     portrait.focus.value=close?camera.position.distanceTo(controls.target):0
     lightPass()
+    study?.frame()
     if(dirty){
       canvas.dataset.shot=close||current
       canvas.dispatchEvent(new Event('garden-frame'))
