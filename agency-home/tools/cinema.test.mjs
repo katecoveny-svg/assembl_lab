@@ -63,7 +63,7 @@ const journey=async()=>{
    const cut=width/height<.85?'tall':'wide'
    for(const [key,asset,destination] of [
     ['daylight','swell-'+cut+'.jpg','yacht'],
-    ['garden','tarn-'+cut+'.jpg','bloom'],
+    ['garden','alpine-'+cut+'.jpg','bloom'],
     ['arch','waiheke.jpg','tent'],
     ['detail','gulf.webp','ocean']
    ]){
@@ -92,19 +92,26 @@ const journey=async()=>{
    frame.src='/folio-fixture'
    await galleryLoaded
    const lab=frame.contentDocument
-   const gallery=lab.querySelector('.collection.reel')
-   test(gallery && gallery.scrollWidth>gallery.clientWidth,'studio gallery missing')
+   const gallery=lab.querySelector('#studios.interactive .entries')
+   test(gallery && gallery.children.length>=13,'studio index missing')
    test(lab.documentElement.scrollWidth<=width+1,'Lab overflow')
-   lab.querySelector('[aria-label="Next studio"]').click()
-   await wait(100)
-   test(gallery.scrollLeft>0,'gallery movement')
-   lab.querySelector('.choose button:nth-child(2)').click()
-   for(const card of gallery.children) test(card.hidden===(card.dataset.kind!=='Spaces'),'studio filter')
-   const mode=lab.querySelector('.folio-controls button:nth-child(2)')
-   mode.click()
-   test(!gallery.matches('.reel') && lab.documentElement.scrollWidth<=width+1,'grid layout')
-   mode.click()
-   test(gallery.matches('.reel'),'gallery restore')
+   for(const id of ['bloom','manu','ruaumoko','fiordland','plan-drop']){
+    const row=gallery.querySelector('[data-id="'+id+'"]')
+    const button=row.querySelector('button')
+    button.click()
+    const selected=lab.querySelector('.plate:not([hidden])')
+    test(selected.id==='preview-'+id && selected.href===row.querySelector('a').href,'preview mismatch '+id)
+    test(button.getAttribute('aria-pressed')==='true' && button.offsetHeight>=44,'preview target '+id)
+    test(lab.documentElement.scrollWidth<=width+1,'selection overflow '+id)
+   }
+   for(const filter of lab.querySelectorAll('.choose button')){
+    filter.click()
+    const first=gallery.querySelector('.entry:not([hidden])')
+    for(const card of gallery.children) test(card.hidden===(filter.textContent!=='All'&&card.dataset.kind!==filter.textContent),'studio filter')
+    test(lab.querySelector('.plate:not([hidden])').id==='preview-'+first.dataset.id,'filter out of sync')
+   }
+   lab.querySelector('.choose button').click()
+   test(lab.querySelector('#preview-bloom:not([hidden])'),'reset collection')
    test(lab.querySelector('[data-preview=bloom]')?.hash==='#b1.bp.0.1.','garden link')
    test(lab.querySelector('.scene-index a[href*="study=summer"]'),'terrace route missing')
    if([320,390,844,1440].includes(width)){
@@ -114,7 +121,7 @@ const journey=async()=>{
     const bloom=frame.contentDocument
     const lighting=bloom.querySelectorAll('.hours button')
     for(const i of [1,2,0]){
-     const src='/bloom/coast'+(width/height<=.8?'-phone':'')+i+'.webp'
+     const src='/bloom/meadow'+(width/height<=.8?'-phone':'')+i+'.webp'
      const ready=()=>!bloom.querySelector('#study').hidden&&bloom.querySelector('img.plate')?.naturalWidth>0&&bloom.querySelector('img.plate').currentSrc.endsWith(src)&&lighting[i]?.getAttribute('aria-pressed')==='true'
      if(i!==1)lighting[i].click()
      for(let attempt=0;attempt<160&&!ready();attempt++)await wait(25)

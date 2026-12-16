@@ -32,7 +32,7 @@ function leafMap(){
     const t=Math.atan2(x,y-.5)
     const edge=.472+.012*cos(t*12)+.004*cos(t*24)+.008*sin(t*5)
     const rib=a<.013*(1.24-y)?30:Math.abs(sin(PI*6*(y-a*.51)))<.13?10:0
-    const tone=178+21*y+18*Math.sign(x)+rib-18*d
+    const tone=min(250,172+41*y+14*Math.tanh(12*x)+rib+28*d)
     return [tone+5,tone,tone*.91,255*min(1,max(0,.5+36*(edge-d)))]
   })
 }
@@ -66,18 +66,16 @@ function leafWind(m,wind){
       transformed.z+=s*.47*breeze;
     `)
     if(m.isMeshStandardMaterial){
-      shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`
-        #include <lights_fragment_end>
-        #if NUM_DIR_LIGHTS > 0
-          // Thin green lamina transmits low sun. The shadowed face still
-          // carries the local occlusion baked at its branch junction.
-          vec3 solar=directionalLights[0].direction;
-          float back=max(0.,-dot(normal,solar));
-          float glow=pow(max(0.,dot(normalize(-vViewPosition),solar)),5.);
-          reflectedLight.directDiffuse+=diffuseColor.rgb*directionalLights[0].color*
-            vec3(1.25,1.,.51)*back*(.088+.12*glow);
-        #endif
+      // Use the irradiance after the shadow lookup. Sunlit leaves
+      // transmit amber-green light, the inner canopy keeps its cool shade.
+      const lights=T.ShaderChunk.lights_fragment_begin.replace(
+        /RE_Direct\( directLight,[^;]+;/g,
+        `$&
+        reflectedLight.directDiffuse+=diffuseColor.rgb*directLight.color*
+          vec3(1.15,1.04,.51)*max(0.,-dot(geometryNormal,directLight.direction))*
+          (.155+.22*pow(saturate(dot(-geometryViewDir,directLight.direction)),5.));
       `)
+      shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',lights)
     }
   }
 }
@@ -94,7 +92,7 @@ function tree(group,{x,y,z,h,seed},bark,foliage,shadow,compact){
   const root=V(x,y,z),lean=r(0,tau),shift=r(.046,.147)*h
   const width=r(.014,.021)*h
   const barkColour=new T.Color(0xaa9e8b),wood=new T.Color(0x625139)
-  const leafGreen=new T.Color(0x345024),spring=new T.Color(0x98b64a)
+  const leafGreen=new T.Color(0x244b31),spring=new T.Color(0xa4c958)
   const hue=r(-.08,.08),broad=compact?1.54:1.29
   const tip=(o,a,length,rise)=>V(o.x+length*cos(a),o.y+rise,o.z+length*sin(a))
   // Tubes share vertex rings. Transport the cross-section along a bend,

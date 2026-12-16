@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { endpoint, width as W, length as L, base as B, km, eventsForBlock } from './geo.mjs';
+import { position, endpoint, width as W, length as L, base as B, km, eventsForBlock } from './geo.mjs';
 
 const $ = id=>document.getElementById(id);
 let canvas=$('c');
@@ -116,15 +116,15 @@ async function loadEarth(){
         float f=depth/650.;
         float along=p.x+p.z;
         float x=abs(2.*u.x-1.);
-        vec3 c=mix(vec3(.085,.225,.27),vec3(.046,.090,.123),smoothstep(.0,.58,f));
-        c=mix(c,vec3(.21,.138,.133),pow(f,3.5));
+        vec3 c=mix(vec3(.094,.255,.3),vec3(.046,.090,.123),smoothstep(.0,.58,f));
+        c=mix(c,vec3(.045,.081,.144),pow(f,3.5));
         c+=vec3(.16,.25,.28)*exp(-f*45.);
         // Soft strip light along the outer corners and the rim of the cut.
         float corner=exp(-min(u.x,1.-u.x)*240.);
         float lip=exp(-(1.-u.y)*110.);
         c*=.89+.21*x-.16*step(8.79,abs(p.x))-.14*exp(-u.y*28.);
         c+=vec3(.085,.104,.098)*(corner*(.34+.66*u.x)+lip);
-        c+=vec3(.44,.64,.66)*(.23*rule(depth/100.)+.045*rule(depth/20.)+
+        c+=vec3(.44,.64,.66)*(.21*rule(depth/100.)+.027*rule(depth/20.)+
           .046*rule(along*1.11)+.17*rule(u.x)+.17*rule(u.y));
         c+=.012*(fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)-.5);
         gl_FragColor=vec4(c,1.);
@@ -160,8 +160,8 @@ function texture(draw){
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return map;
 }
 scene.background=texture(ctx=>{
-  const g=ctx.createRadialGradient(67,52,2,64,58,82);
-  g.addColorStop(0,'#213b46');g.addColorStop(.57,'#101f29');g.addColorStop(1,'#060d12');
+  const g=ctx.createRadialGradient(60,42,1,63,50,88);
+  g.addColorStop(0,'#264859');g.addColorStop(.57,'#102638');g.addColorStop(1,'#06111e');
   ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
 });
 const glow=texture(ctx=>{
@@ -231,7 +231,7 @@ function project(x,y,z){
 function fit(){
   const small=innerWidth<780;
   const landscape=innerHeight<=480&&innerWidth>=660;
-  const head=embedded?0:landscape&&!profile&&!mapView ? 27 : Math.max(document.querySelector('.intro').getBoundingClientRect().bottom,document.querySelector('.views').getBoundingClientRect().bottom);
+  const head=embedded?0:Math.max(document.querySelector('.intro').getBoundingClientRect().bottom,document.querySelector('.views').getBoundingClientRect().bottom);
   const bottom=embedded?innerHeight:document.querySelector('.dashboard').getBoundingClientRect().top;
   const corners=[];
   for(const x of [-W/2,W/2])for(const y of [-B,.68])for(const z of [-L/2,L/2])corners.push(vector(x,y,z));
@@ -242,7 +242,7 @@ function fit(){
   $('profile-key').hidden=!profile;
   $('profile-key').textContent='SW → NE   /   DEPTH × '+stretch.toFixed(1);
   $('profile-key').style.top=(head+14)+'px';
-  const padX=landscape&&!profile&&!mapView?innerWidth*.42:profile?88:small?28:95;
+  const padX=profile?88:small?28:95;
   const padY=landscape?12:profile?48:small?20:25;
   const factor=Math.min((innerWidth-padX)/(rect.max.x-rect.min.x),(avail-padY)/((rect.max.y-rect.min.y)*stretch));
   scale=Math.max(1,factor);
@@ -259,7 +259,7 @@ function reset(glide=false){
   const narrow=innerWidth/innerHeight<.8;
   controls.target.set(0,-B/2,0);
   const next=profile ? vector(0,0,36) : mapView ? (narrow?vector(-.004,36,.0000001):vector(0,36,.004))
-    : narrow ? vector(-24,47,6):vector(4,34,28);
+    : narrow ? vector(-20,53,3.7):vector(2.8,40,27);
   flight=glide&&!reduce.matches ? {start:performance.now(),mix:profileMix,a:new T.Spherical().setFromVector3(was),b:new T.Spherical().setFromVector3(next)}:null;
   controls.enableRotate=!profile&&!mapView;
   controls.enablePan=!profile;
@@ -279,7 +279,57 @@ function advance(){
   controls.update();fit();
   if(f===1)flight=null;
 }
+// Reference cities use the terrain projection. Labels yield to selected
+// earthquakes, other markers and the edge of the viewport as the view turns.
+const places=[
+  ['Auckland',174.76,-36.85],['Wellington',174.78,-41.29],
+  ['Christchurch',172.63,-43.53],['Dunedin',170.50,-45.87],
+  ['Whangārei',174.32,-35.72],['Gisborne',178.02,-38.67],
+  ['Queenstown',168.66,-45.03]
+].map(([name,lon,lat])=>{
+  const label=document.createElement('span'),pin=document.createElement('i');
+  label.textContent=name;
+  $('cities').append(pin,label);
+  return {label,pin,point:position(lon,lat)};
+});
+function landmarks(top,bottom){
+  const hide=embedded||profile||!!flight||innerHeight<470;
+  $('cities').hidden=hide;
+  const bar=$('scale');
+  bar.hidden=hide||!mapView;
+  if(hide)return;
+  if(mapView){
+    const ratio=(fallback?flat.unit:scale*camera.zoom)/km;
+    const distance=[500,200,100,50,25,10,5,1].find(n=>n*ratio<=Math.min(innerWidth*.21,126))||1;
+    bar.style.width=distance*ratio+'px';bar.style.top=top+10+'px';
+    bar.textContent='≈ '+distance+' km';
+  }
+  const occupied=events.map(q=>project(q.x,pointY(q),q.z)).map(([x,y],i)=>
+    i===active?[x-61,y-56,x+61,y+53]:[x-6,y-6,x+6,y+6]);
+  occupied.push([innerWidth-100,top,innerWidth,top+86]);
+  if(mapView)occupied.push([0,top,innerWidth*.25+30,top+38]);
+  for(const {point:[x,z],pin,label} of places){
+    const [u,v]=project(x,surfaceY(x,z)+.012,z);
+    pin.hidden=label.hidden=true;
+    if(u<8||v<top+8||u>innerWidth-8||v>bottom-8)continue;
+    const width=label.textContent.length*6.6+12;
+    for(const [a,b] of [[u+7,v-9],[u-width-7,v-9],[u-width/2,v-26],[u-width/2,v+7]]){
+      if(a<8||b<top+4||a+width>innerWidth-8||b+20>bottom)continue;
+      if(occupied.some(([l,t,r,d])=>a<r&&a+width>l&&b<d&&b+20>t))continue;
+      occupied.push([a-4,b-4,a+width+4,b+22]);
+      label.style.transform='translate('+a+'px,'+b+'px)';
+      pin.style.transform='translate('+(u-2.5)+'px,'+(v-2.5)+'px)';
+      pin.hidden=label.hidden=false;
+      break;
+    }
+  }
+}
+
 function annotate(){
+  const top=Math.max(document.querySelector('.intro').getBoundingClientRect().bottom,document.querySelector('.views').getBoundingClientRect().bottom);
+  const bottom=document.querySelector('.dashboard').getBoundingClientRect().top;
+  landmarks(top,bottom);
+  $('bearing').style.top=top+30+'px';
   const q=events[active];
   const bearing=$('bearing');bearing.hidden=profile||!!flight||embedded||innerHeight<500;
   if(!bearing.hidden){
@@ -289,8 +339,6 @@ function annotate(){
   $('readout').hidden=true;$('ring').hidden=!q||!!flight;
   if(!q||flight)return;
   const [x,y]=project(q.x,pointY(q),q.z);
-  const top=Math.max(document.querySelector('.intro').getBoundingClientRect().bottom,document.querySelector('.views').getBoundingClientRect().bottom);
-  const bottom=document.querySelector('.dashboard').getBoundingClientRect().top;
   const visible=y>top&&y<bottom&&x>0&&x<innerWidth;
   $('ring').hidden=!visible;
   if(!visible)return;
@@ -345,7 +393,7 @@ function drawFlat(){
   const unit=Math.min((w-44)/(portrait?L:W),(bottom-top-32)/(portrait?W:L));
   flat={unit,portrait,x:w/2,y:(top+bottom)/2};
   const bg=ctx.createRadialGradient(flat.x,flat.y,0,flat.x,flat.y,Math.max(w,h)*.75);
-  bg.addColorStop(0,'#233d46');bg.addColorStop(1,'#060d12');
+  bg.addColorStop(0,'#233d46');bg.addColorStop(1,'#06111e');
   ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
   if(map2D?.naturalWidth){
     ctx.save();ctx.translate(flat.x,flat.y);if(portrait)ctx.rotate(-Math.PI/2);
@@ -439,7 +487,7 @@ function choose(i){
   $('when').title=stamp(q.time);
   $('mag').textContent='M'+q.mag.toFixed(1);$('mag').style.color=hue(q);
   $('place').textContent=q.locality;
-  $('when').textContent=Math.round(q.depth)+' km deep · '+stamp(q.time).replace(' NZ','')+(q.quality==='best'?'':' · '+q.quality);
+  $('when').textContent=Math.round(q.depth)+' km deep · '+stamp(q.time)+(q.quality==='best'?'':' · '+q.quality);
   $('chosen').setAttribute('aria-label', 'Open GeoNet record for M'+q.mag.toFixed(1)+', '+q.locality+', '+Math.round(q.depth)+' km deep, '+stamp(q.time));
   $('chosen').disabled=false;$('chosen').onclick=()=>window.open('https://www.geonet.org.nz/earthquake/'+q.id,'_blank','noopener');
   paint();
@@ -523,13 +571,22 @@ $('btn-rec').onclick=()=>{
       const url=URL.createObjectURL(new Blob(chunks,{type:clip.mimeType}));
       save(url,clip.mimeType.startsWith('video/mp4')?'mp4':'webm');
       setTimeout(()=>URL.revokeObjectURL(url),60000);
-      stream.getTracks().forEach(t=>t.stop());recorder=null;$('btn-rec').textContent='Rec 10s';
+      stream.getTracks().forEach(t=>t.stop());recorder=null;$('btn-rec').setAttribute('aria-pressed','false');$('btn-rec').setAttribute('aria-label','Record up to ten seconds');$('btn-rec').lastChild.textContent='Rec 10s';
     };
-    clip.start();paint();$('btn-rec').textContent='Stop';
+    clip.start();paint();$('btn-rec').setAttribute('aria-pressed','true');$('btn-rec').setAttribute('aria-label','Stop recording');$('btn-rec').lastChild.textContent='Stop';
     setTimeout(()=>{if(clip.state==='recording')clip.stop()},10000);
   }catch{stream.getTracks().forEach(t=>t.stop());recorder=null;say('Recording unavailable')}
 };
+// A long event name, a wrapped source line or a changed font can shift the safe map area.
+if(!embedded && typeof ResizeObserver!=='undefined'){
+  const reflow=new ResizeObserver(()=>{
+    if(!fallback&&controls&&!flight&&camera.zoom===1)fit();
+    else paint();
+  });
+  for(const selector of ['.intro','.dashboard','.views'])reflow.observe(document.querySelector(selector));
+}
 try{init()}catch{initFlat()}
 paint();
 refresh();setInterval(refresh,120000);setInterval(status,30000);
 addEventListener('visibilitychange',()=>{if(!document.hidden)paint();if(!document.hidden&&(!lastCheck||Date.now()-lastCheck>120000))refresh()});
+

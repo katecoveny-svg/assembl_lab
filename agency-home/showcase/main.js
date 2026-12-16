@@ -240,7 +240,7 @@ let direction = 1, lastDepth = 0, openingBar, motionTimer;
 const studies = {
   'dawn-tall':'cove-tall.jpg',
   'inlet-tall':'swell-tall.jpg', 'inlet-wide':'swell-wide.jpg',
-  'garden-tall':'tarn-tall.jpg', 'garden-wide':'tarn-wide.jpg',
+  'garden-tall':'alpine-tall.jpg', 'garden-wide':'alpine-wide.jpg',
   'build-tall':'waiheke.jpg', 'build-wide':'waiheke.jpg',
   'built-tall':'waiheke.jpg', 'built-wide':'waiheke.jpg',
   'tank-tall':'gulf.webp', 'tank-wide':'gulf.webp',
