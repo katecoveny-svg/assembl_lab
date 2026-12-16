@@ -30,7 +30,10 @@ function shore(profile,t,row){
   const h=mix(p[2],q[2],f)
   const fold=a+.014*Math.sin(a*23+row)+.004*Math.sin(a*49-row)
   const detail=ridges(fold*2,3.8+row)+.23*ridges(a*7,2+row)+.055*Math.sin(233*a+row)
-  const height=h+(.36+Math.max(0,h)*(row===0?.124:.158))*detail
+  // Weathered spurs descend into saddles at a different frequency on each ridge.
+  const gully=Math.abs(Math.sin(11*a+row+.72*Math.sin(27*a+row)))
+  const height=h+(.31+Math.max(0,h)*(row===0?.068:.139))*detail
+    +Math.max(h,0)*(.13*(gully-.58)+.054*Math.cos(19*a+row))
   const r=mix(p[1],q[1],f)+3.2*ridges(a*2,1.3+row)+1.2*ridges(5*a,row)
   return {a,h:height*(1-.14*point),r:r+3*point}
 }
@@ -141,6 +144,12 @@ const terrain=/* glsl */`
     float farShore=smoothstep(134.,321.,length(w.xz));
     base*=1.-.54*farShore*(1.-smoothstep(.51,3.1,coast));
     float skyline=.5+.5*sin(w.x*.18+w.z*.07+2.*mass);
+    // Grassy shoulders and folded, cooler gullies on the far hills.
+    float fold=sin(.091*w.x+.054*w.z+.018*coast+1.45*mass);
+    float spur=smoothstep(-.65,.83,fold+.62*(brake-.5));
+    base*=mix(1.,.63+.65*spur,farShore);
+    base=mix(base,vec3(.176,.163,.073)*(.61+.55*brake),
+      farShore*smoothstep(.56,.87,mass)*smoothstep(.18,.8,st.x)*.54);
     float skylight=.65+.42*max(n.y,0.)+.17*cap;
     base*=.73+.43*skyline+.31*detail;
     float lee=1.-smoothstep(40.,250.,length(w.xz));

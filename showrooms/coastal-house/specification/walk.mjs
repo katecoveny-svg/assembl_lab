@@ -90,3 +90,7 @@ addEventListener('message',e=>{
  if(!origin){origin=e.origin;start()}
  else engine?.request()
 })
+
+// Standalone plate for the responsive loading covers. Fixed first pose,
+// no postMessage bridge, autoplay, stored selections or control overlay.
+if(parent===window && !interactive && new URLSearchParams(location.search).has('plate'))start()

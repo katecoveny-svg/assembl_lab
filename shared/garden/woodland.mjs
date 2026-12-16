@@ -74,6 +74,11 @@ export function foliageMaterial(fern){
   mat.onBeforeCompile=shader=>{
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
       float edge = 1. - abs(dot(normal,normalize(vViewPosition)));
+      #if NUM_DIR_LIGHTS > 0
+        vec3 L = directionalLights[0].direction;
+        float rim = pow(max(0.,dot(-L,normalize(vViewPosition))),3.);
+        outgoingLight += diffuseColor.rgb * vec3(1.,1.14,.62) * rim * (.12+.28*edge) * min(directionalLights[0].color,vec3(2.));
+      #endif
       outgoingLight += diffuseColor.rgb * ( .036 + .071*edge ) * clamp(length(irradiance),0.,1.);
       #include <opaque_fragment>
     `)
@@ -141,15 +146,18 @@ export function woodland(add,sites,seed=208,{framework:frame=framework}={}){
     for(let j=0;j<14;j++){
       const a=angle+(rand()-.5)*4.9
       const cos=Math.cos(a),sin=Math.sin(a)
-      const length=.22+.26*rand(),rise=.34*(rand()-.15)+up*.12
+      const length=.195+.29*rand(),rise=.34*(rand()-.15)+up*.12
       const px=x+.34*(rand()-.5),pz=z+.34*(rand()-.5),py=y+.31*(rand()-.5)
       const roll=rand()*2.64-1.32
-      const c=tint.clone().multiplyScalar((.49+.73*rand())*(.51+.69*y))
+      const c=tint.clone().multiplyScalar((.47+.69*rand())*(.49+.77*y))
+      // Copper new flush on the exposed tips and a cooler shaded underside.
+      if(y>1.05&&j%5===0)c.lerp(new T.Color(0xc39454),.29)
+      if(y<.6)c.b*=1.16
       sprays.ribbon((t,w)=>{
         const d=length*t
         const v=w*Math.cos(roll+t*.54)
         return [px+d*cos-v*sin,py+t*rise+.084*Math.sin(t*2.46)+w*Math.sin(roll+t*.54),pz+d*sin+v*cos]
-      },3,length*.32,c,j%2)
+      },2,length*.32,c,j%2)
     }
   }
   const ends=[]
