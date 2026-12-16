@@ -1,6 +1,6 @@
 // Garden Bloom. All whorls, ligules, anthers and foliage have real depth.
 // Distances within a specimen are fractions of its mature height.
-import * as T from 'three'
+import * as T from '../lab/v3/r187/three.mjs'
 const {sin,cos,PI}=Math, TAU=PI*2, gold=PI*(3-Math.sqrt(5))
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), up=V(0,1,0)
 const C=hex=>new T.Color(hex)

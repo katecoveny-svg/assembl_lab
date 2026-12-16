@@ -1,6 +1,6 @@
 // Live, world-space foliage. One small set of reusable plants per species,
 // rooted at the designer's marks. No quads turned towards the camera.
-import * as T from 'three'
+import * as T from '../lab/v3/r187/three.mjs'
 
 const {PI,cos,sin,sqrt}=Math, turn=2.39996323
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)

@@ -1,9 +1,9 @@
-import * as T from 'three'
-import {greenery} from './grass.mjs'
-import {botanics} from './botanics.mjs'
-import {wildlife} from './animals.mjs'
-import {pond,shallows} from './pond.mjs'
-import {beech} from './beech.mjs'
+import * as T from '../lab/v3/r187/three.mjs'
+import {greenery} from './grass.mjs?v=4'
+import {botanics} from './botanics.mjs?v=4'
+import {wildlife} from './animals.mjs?v=4'
+import {pond,shallows} from './pond.mjs?v=4'
+import {beech} from './beech.mjs?v=4'
 import {rng,tools,tau} from './meadow.mjs'
 
 const {sin,cos,hypot,min,max,abs}=Math

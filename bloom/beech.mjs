@@ -1,7 +1,7 @@
 // Tāwhai. Short, alternating leaves grow on horizontal, stepped branchlets.
 // One cut-out triangle per leaf. Each crown is built once in its own local
 // space so that off-camera trees drop out of both reflection and colour passes.
-import * as T from 'three'
+import * as T from '../lab/v3/r187/three.mjs'
 const {PI,sin,cos,sqrt,max,min}=Math, tau=2*PI, golden=2.39996323
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
 const up=V(0,1,0),south=V(0,0,1)

@@ -1,5 +1,5 @@
-import * as T from 'three'
-import {Reflector} from 'three/addons/objects/Reflector.js'
+import * as T from '../lab/v3/r187/three.mjs'
+import {Reflector} from './reflector.mjs'
 
 // The terrain itself clips the waterline. Keep the fish and stone bed in
 // the main depth buffer, with a second, cached view for reflected light only.
