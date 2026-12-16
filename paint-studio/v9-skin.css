@@ -111,3 +111,25 @@ html.hero-embed body{background:var(--poster-w) center/cover no-repeat!important
 html.hero-embed #canvas-wrap{position:fixed!important;inset:0!important;opacity:0;transition:opacity .9s ease}
 html.hero-embed.hero-drawn #canvas-wrap{opacity:1}
 @media (prefers-reduced-motion:reduce){html.hero-embed #canvas-wrap{transition:none}}
+
+/* A small, reversible camera strip, outside the drawing controls. */
+#pui #pui-enter,#pui #pui-views{display:flex;align-items:center;gap:6px;position:fixed;z-index:62;border-radius:30px;font-size:13px;font-weight:500;line-height:1.15}
+#pui #pui-enter{top:74px;left:14px;min-height:44px;padding:0 16px 0 13px}
+#pui .note{left:164px;top:86px}
+#pui #pui-views{bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:4px;gap:0;background-color:#210e20ab}
+#pui #pui-views button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:30px;min-width:44px;min-height:44px}
+#pui #pui-enter:hover,#pui #pui-views button:hover{background-color:#31182dc9}
+#pui #pui-view-name{width:128px;text-align:center}
+#pui #pui-views #pui-exit{background:var(--chalk);color:var(--ink);padding:0 13px;margin-left:4px}
+#pui #pui-views svg,#pui #pui-enter svg{width:18px;height:18px}
+#pui.exploring>:not(#pui-views),#pui #pui-views[hidden],#pui #pui-enter[hidden],#pui #pui-tray[hidden]{display:none!important}
+@media (max-width:760px){
+  #pui #pui-enter{top:60px;left:10px}
+  #pui .note{left:auto;right:10px;top:72px}
+  #pui .toast{top:112px}
+  #pui #pui-view-name{width:min(122px,40vw)}
+}
+@media (max-height:510px){
+  #pui .note{display:none}
+  #pui .tray{overflow-y:auto;max-height:37vh}
+}

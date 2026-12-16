@@ -18,7 +18,7 @@ try{
     const {openShore}=await import('./shore.mjs?v=depth1')
     await openShore(params)
   }else{
-    const [{explore},T]=await Promise.all([import('./explore.mjs?v=flow1'),
+    const [{explore},T]=await Promise.all([import('./explore.mjs?v=shoal2'),
       params.get('still')==='1'?null:Promise.race([import('three').catch(()=>null),new Promise(resolve=>setTimeout(resolve,10000,null))])])
     await explore(T,params)
   }

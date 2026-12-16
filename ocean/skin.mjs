@@ -49,13 +49,16 @@ vec3 waterColour(vec3 d){
  float l=pow(sat(dot(key,d)),3.);
  vec3 c=mix(vec3(.009,.047,.065),vec3(.057,.261,.302),h);
  c+=vec3(.083,.185,.197)*h*h*l;
- // A broad light shaft samples the same sunlit surface as the sand.
- // Mid-water sampling avoids a separate volume pass on mobile.
- vec2 q=litSurface(cameraPosition+d*2.6);
- float ray=detail(q*1.31+vec2(elapsed*.095,elapsed*-.069));
- float veil=smoothstep(.48,.84,ray)*smoothstep(-.52,.42,d.y)*(.28+.72*l);
- c*=.91+.19*ray;
- c+=vec3(.062,.127,.126)*veil*daylight;
+ // Integrate short shafts along the view ray using four noise samples,
+ // the same budget as one detail() call. Sweep through the world-space
+ // patch field shared with fish and rock, keeping rays aligned to the sun.
+ vec2 q=litSurface(cameraPosition)*1.31+vec2(elapsed*.095,elapsed*-.069);
+ vec2 r=(d.xz-key.xz*(d.y/key.y))*1.31;
+ float ray=.17*noise(q+r*1.21)+.33*noise(q+r*1.95)
+          +.32*noise(q+r*2.64)+.18*noise(q+r*3.51);
+ float veil=smoothstep(.41,.84,ray)*smoothstep(-.55,.43,d.y)*(.33+.67*l);
+ c*=.86+.29*ray;
+ c+=vec3(.085,.182,.176)*veil*daylight;
  return c*(.17+.86*daylight)*depthLight(cameraPosition.y);
 }
 vec3 submerged(vec3 c,vec3 w){

@@ -1,7 +1,5 @@
-import { siteStudy } from "./src/site-controls.mjs";
 import {journeys} from "../showrooms/shared/journeys.mjs";
 // roof-solar · the page. Choose a place, read it from open data, work out the roof and a year of sun, draw it.
-import { RoofScene, RAMP } from "./scene.mjs?v=module2";
 import { loadSite, askAddress, pickBuilding, inNZ, ADDRESS_CREDIT, OUTLINE_CREDIT } from "./site.mjs";
 import { analyse } from "./plan.mjs";
 import { ASSUME, blocked } from "./pv.mjs";
@@ -23,7 +21,29 @@ const q = new URLSearchParams(location.search), reduce = matchMedia("(prefers-re
 const year = new Date().getFullYear();
 
 const S = { site: null, plan: null, sc: null, abort: null, run: 0, playing: false, raf: 0 };
-const study=siteStudy($("#siteStudy"),year);
+// The public pavilion uses the embedded twin renderer. Avoid fetching a
+// second copy of Three.js, SSAO and the LiDAR scene for that journey.
+let study;
+const expand = $("#sceneExpand");
+const canExpand = window === window.top && !document.documentElement.matches(".clean,.roof-plate");
+let returnScroll = 0;
+function focusScene(on) {
+  if (on === document.body.classList.contains("sun-focus")) return;
+  if (on) returnScroll = window.scrollY;
+  document.body.classList.toggle("sun-focus", on);
+  expand.setAttribute("aria-expanded",String(!on));
+  expand.querySelector("span").textContent = on ? "Show details" : "Expand view";
+  if (on) $(".hero").scrollIntoView({block:"start", behavior:"instant"});
+  else window.scrollTo({top:returnScroll,behavior:"instant"});
+}
+expand.addEventListener("click",()=>focusScene(!document.body.classList.contains("sun-focus")));
+function restoreScene(e){
+  if (e.key !== "Escape" || !document.body.classList.contains("sun-focus")) return;
+  focusScene(false);
+  expand.focus({preventScroll:true});
+}
+window.addEventListener("keydown", restoreScene);
+$(".skip").addEventListener("click",()=>focusScene(false));
 for(const bar of document.querySelectorAll('.sunbar')){
   const opts=bar.querySelector('details.opts')
   $("#find").before(opts)
@@ -38,7 +58,7 @@ const doyDate = (doy) => { const d = new Date(Date.UTC(year, 0, doy)); return { 
 const sunInstant = () => { const { month, day } = doyDate(+$("#day").value); return new Date(nzMidnight(year, month, day).getTime() + +$("#min").value * 60e3); };
 const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 function sunChanged() {
-  study.date(doyDate(+$("#day").value));
+  study?.date(doyDate(+$("#day").value));
   const d = sunInstant(); $("#dayOut").textContent = nzDayLabel(d); $("#minOut").textContent = hhmm(+$("#min").value) + " NZ time";
   if (!S.sc) return; S.sc.setSun(d); const p = S.sc.sunPos; let line = p.elevation > 0 ? `Sun ${p.elevation.toFixed(0)}° up, bearing ${p.azimuth.toFixed(0)}° (${compass(p.azimuth)})` : "Sun below the horizon";
   if (S.plan?.panels.length && p.elevation > 0) { const v = sunVector(p); let lit = 0; for (const pn of S.plan.panels) { const cos = v[0] * pn.normal[0] + v[1] * pn.normal[1] + v[2] * pn.normal[2]; if (cos > 0 && panelPoints(pn).filter((pt, i) => i % 2 === 0).some((pt) => !blocked(S.site.dsm, pt[0], pt[1], pt[2], v))) lit++; }
@@ -83,6 +103,9 @@ $("#play").addEventListener("click", () => {
 const badge = (t, load) => { $("#badge").innerHTML = (load ? '<i class="ld" aria-hidden="true"></i>' : "") + esc(t); };
 const setLive = (on) => {
   document.documentElement.classList.toggle("live", on);
+  expand.hidden = !on || !canExpand;
+  if (!on && document.body.classList.contains("sun-focus")) focusScene(false);
+  if (on && canExpand && S.twin) S.twin.frame.contentWindow.addEventListener("keydown", restoreScene);
   $("#credit").textContent = on ? "Simulation · Drawn live in your browser. Not a photograph."
     : S.study ? "Example still · Timber pavilion study" : "Example still · Timber pavilions · Separate from the selected roof";
 };
@@ -97,7 +120,7 @@ function resetView(isStudy) {
   S.ready = false; S.study = isStudy; S.site = S.plan = S.twin = null;
   delete document.documentElement.dataset.ready;
   setLive(false); setPlay(false); cancelAnimationFrame(S.raf);
-  study.clear(); clearProperty();
+  study?.clear(); clearProperty();
   $("#legend").hidden = $("#roofs").hidden = $("#twinControls").hidden = $("#measuredControls").hidden = true;
   $("#twinView").replaceChildren(); $("#twinView").hidden = true; $("#gl").hidden = isStudy;
   $("#sampleStudy").setAttribute("aria-pressed", String(isStudy));
@@ -137,8 +160,14 @@ async function work(site, building, run) {
   // The monthly analysis is independent of the graphics context.
   render(site, plan); $("#roofs").hidden = false;
   try {
+    const [{ RoofScene }, { siteStudy }] = await Promise.all([
+      import("./scene.mjs?v=module2"), import("./src/site-controls.mjs")
+    ]);
+    if (run !== S.run) return;
+    study ??= siteStudy($("#siteStudy"),year);
     if (!S.sc) { S.sc = new RoofScene($("#gl"), { tier: matchMedia("(max-width:700px)").matches ? "low" : "high", frame: frameShift }); S.sc.canvas.addEventListener("pointerdown", pd); S.sc.canvas.addEventListener("pointerup", pu); }
     S.sc.setSite(site, plan); S.sc.setPropertyVisible($("#propertyLayer").checked); S.sc.setHeat($("#heat").checked); S.sc.setPaths($("#paths").checked); S.sc.setClay($("#clay").checked); $("#legend").hidden = !$("#heat").checked || !plan.panels.length;
+    study.date(doyDate(+$("#day").value));
     study.load(site,plan,S.sc);
     await S.sc.renderer.compileAsync?.(S.sc.scene,S.sc.camera);
     if(run!==S.run)return;
@@ -147,7 +176,7 @@ async function work(site, building, run) {
     if (run !== S.run) return;
     console.warn("Roof view unavailable", err);
     S.ready = false; delete document.documentElement.dataset.ready;
-    setLive(false); study.clear(); disposeRoof(); $("#measuredControls").hidden = $("#legend").hidden = true;
+    setLive(false); study?.clear(); disposeRoof(); $("#measuredControls").hidden = $("#legend").hidden = true;
     badge("3D unavailable · See the monthly results below");
     $("#roofTable .change-roof")?.remove();
     daylightPlan();
@@ -239,7 +268,7 @@ $("#studySun").addEventListener("input",e=>{if(!S.twin)return;const hour=+e.targ
 $("#showSolar").addEventListener("change",e=>{if(S.twin)S.twin.overlay.visible=e.target.checked;});
 // click a building in the 3D view to work on that one
 let pdown = null; const pd = (e) => { pdown = { x: e.clientX, y: e.clientY, t: performance.now() }; };
-const pu = async (e) => { if (!pdown || Math.hypot(e.clientX - pdown.x, e.clientY - pdown.y) > 5 || performance.now() - pdown.t > 450) return; const hit = S.sc.pick(e.clientX, e.clientY); pdown = null; if (!hit || study.place(hit)) return;
+const pu = async (e) => { if (!pdown || Math.hypot(e.clientX - pdown.x, e.clientY - pdown.y) > 5 || performance.now() - pdown.t > 450) return; const hit = S.sc.pick(e.clientX, e.clientY); pdown = null; if (!hit || study?.place(hit)) return;
   const b = S.site.buildings.filter((x) => inRings(hit.e, hit.n, x.rings)).sort((a, c) => a.areaM2 - c.areaM2)[0]; if (!b || b === S.site.chosen) return; const run = ++S.run; try { await work(S.site, b, run); } catch (err) { badge("Could not work out that roof"); } };
 
 // ---- the answer ---------------------------------------------------------------------------------------------------------------------------

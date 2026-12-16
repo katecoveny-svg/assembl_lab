@@ -180,14 +180,15 @@ const head = ({ home = false, title, desc, canonical, preload = [] }) => `<!doct
   <link rel="canonical" href="${canonical}">
 ${home ? `  <link rel="preload" as="image" fetchpriority="high" media="(max-width:540px) and (orientation:portrait)" href="/lab/ui/swell-phone.jpg">
   <link rel="preload" as="image" fetchpriority="high" media="(min-width:541px), (orientation:landscape)" imagesrcset="/lab/ui/swell.jpg 1600w" imagesizes="(max-width:850px) 100vw, 67vw">
-  <link rel="preload" as="font" type="font/woff" crossorigin href="/lab/v3/instrument.woff">
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>` : `  <link rel="preload" as="font" type="font/woff" crossorigin href="/lab/v3/instrument.woff">
+  <link rel="preload" as="font" type="font/woff" crossorigin href="/lab/v3/instrument.woff">` : `  <link rel="preload" as="font" type="font/woff" crossorigin href="/lab/v3/instrument.woff">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="/lab/v3/plex-mono.woff2">
 ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href="${t.poster}"${t.widths?.length ? ` imagesrcset="${lsrc(t)}" imagesizes="${t.side ? '64vw' : '100vw'}"` : ''} media="(min-aspect-ratio: 4/5)">`).join('\n')}`}
   <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
   <link rel="stylesheet" href="/lab/ui/library.css?v=index6">
   <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
+{"imports":${home
+  ? '{"three":"/lab/v3/r187/three.mjs","three/addons/":"/lab/v3/r187/"}'
+  : '{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}'}}
 </script>
   ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=walk1">
   <script src="/lab/ui/home.js?v=walk1" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}

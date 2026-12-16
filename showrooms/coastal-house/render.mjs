@@ -118,6 +118,9 @@ export async function createRoom({canvas,get,onFrame,onError,atelier,opening=fal
     try{
       const w=canvas.clientWidth,h=canvas.clientHeight
       if(w<4||h<4)return
+      // A paused or reduced-motion room may draw just one frame after
+      // movement. Restore resolution before sizing that final frame.
+      if(!s.moving)pixelCap=Math.min(2,devicePixelRatio||1)
       const pixels=s.presentation&&!s.moving?(w<710?2100000:6400000):
         s.moving?(w<710?620000:1350000):s.mode?1160000:4200000
       const ratio=Math.min(pixelCap,Math.sqrt(pixels/(w*h)))
@@ -150,7 +153,6 @@ export async function createRoom({canvas,get,onFrame,onError,atelier,opening=fal
       // Reduce the moving target only. A stopped camera should recover its
       // sharpness even after a slow shader compilation.
       if(n>1&&s.moving&&performance.now()-t>105)pixelCap=Math.max(1,pixelCap*.84)
-      if(!s.moving)pixelCap=Math.min(2,devicePixelRatio||1)
       n++
       const marks=locate(),metrics={first,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles}
       // On slower GPUs don't queue up an entire walk in front of the

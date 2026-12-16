@@ -14,6 +14,10 @@ const ATLAS = i => `/nz-planting-studio/study-assets/plant-atlas-${i}.webp`;
 const START = 'https://assembl.co.nz/#start';
 
 const I = {
+  view: '<path d="M3 9V4h5M16 4h5v5M3 15v5h5M16 20h5v-5"/><circle cx="12" cy="12" r="3"/>',
+  back: '<path d="m15 5-7 7 7 7"/>',
+  next: '<path d="m9 5 7 7-7 7"/>',
+  close: '<path d="m6 6 12 12M6 18 18 6"/>',
   look: '<circle cx="12" cy="12" r="8.5"/><path d="M15.6 8.4 13.4 13.4 8.4 15.6 10.6 10.6Z"/>',
   mix: '<path d="M12 20v-7M12 13c-4 0-6-3-6-7 4 0 6 3 6 7Zm0-1c0-4 2-7 6-7 0 4-2 7-6 7ZM5 20h14"/>',
   tree: '<path d="M12 21v-6m0 0-3-3m3 3 3-2M12 3a6 6 0 0 0-6 6c0 2 1 3 2 4h8c1-1 2-2 2-4a6 6 0 0 0-6-6Z"/>',
@@ -72,7 +76,14 @@ function shell() {
       <section class="tray g" id="pui-tray" hidden aria-live="polite"></section>
       <div class="bar g" role="toolbar" aria-label="Tools"></div>
     </div>
-    <div class="note">Drawn live in your browser. Not a photograph.</div>`;
+    <button class="g" id="pui-enter" aria-controls="pui-views">${ico('view')}Walk the site</button>
+    <div class="g" id="pui-views" role="group" aria-label="Viewpoints" hidden>
+      <button id="pui-back" aria-label="Previous view">${ico('back')}</button>
+      <span id="pui-view-name" aria-live="polite" aria-atomic="true"></span>
+      <button id="pui-next" aria-label="Next view">${ico('next')}</button>
+      <button id="pui-exit" aria-label="Return to the editor">${ico('close')}Edit</button>
+    </div>
+    <div class="note">Live 3D · Illustrative planting</div>`;
   document.body.appendChild(root);
   const bar = root.querySelector('.bar');
   for (const id of SETS[STUDIO]) {
@@ -89,6 +100,128 @@ function shell() {
   };
   $('pui-est').onclick = () => { const sh = $('pui-sheet'), open = sh.hidden; sh.hidden = !open; $('pui-est').setAttribute('aria-expanded', String(open)); if (open) cost(true); };
   return { bar, tray: $('pui-tray') };
+}
+
+// World-space camera positions above the actual terrain. The camera and
+// orbit target are separate so the same view remains draggable at every stop.
+const VIEWS = {
+  landscape: [
+    ['Coastal border', [4.2, 1.72, 8.6], [-2.6, .8, -4.8]],
+    ['Fern glade', [-2.9, 1.63, 3.9], [-8.3, .95, -.6]],
+    ['Flower garden', [-3.8, 1.45, 5.4], [-8.2, .72, 7.6]],
+    ['Tussock bank', [3.9, 1.6, 1.3], [10.2, .7, -7.1]]
+  ],
+  combined: [
+    ['Pool terrace', [10.6, 2.1, .8], [4.6, .8, -8]],
+    ['Coastal border', [4.2, 1.72, 8.6], [-2.6, .8, -4.8]],
+    ['Fern glade', [-2.9, 1.63, 3.9], [-8.3, .95, -.6]]
+  ],
+  architecture: [
+    ['Garden elevation', [-3.4, 2.5, 7.4], [-5.6, 1.6, -8.6]],
+    ['Terrace', [-4.3, 1.83, 3.4], [-6.2, 1.21, -8.8]],
+    ['Roof and site', [2.4, 8.6, 12], [-5.4, 1.4, -8.8]]
+  ]
+};
+
+function explore() {
+  const root = $('pui'), bar = $('pui-views'), enter = $('pui-enter');
+  const { camera, controls, terrainEngine } = api;
+  if (!camera || !controls?.target || !api.setCamera) { enter.hidden = true; return; }
+  const stops = VIEWS[STUDIO], reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const pose = () => [...camera.position.toArray(), ...controls.target.toArray()];
+  const height = (x, z) => terrainEngine?.getHeight(x, z) || 0;
+  let saved, index, frame;
+  const stop = () => cancelAnimationFrame(frame);
+  controls.addEventListener('start', stop);
+
+  function visit(i) {
+    stop();
+    index = (i + stops.length) % stops.length;
+    const [label, eye, look] = stops[index];
+    $('pui-view-name').textContent = label;
+    const start = pose(), dest = [...eye, ...look];
+    dest[1] += height(eye[0], eye[2]);
+    dest[4] += height(look[0], look[2]);
+    // Keep a nonzero orbit radius even when two views face one another.
+    const yaw = p => Math.atan2(p[3] - p[0], p[5] - p[2]);
+    const span = p => Math.hypot(p[3] - p[0], p[5] - p[2]);
+    const turn = yaw(dest) - yaw(start);
+    const delta = Math.atan2(Math.sin(turn), Math.cos(turn));
+    const at = performance.now();
+    function glide(now) {
+      const t = reduce.matches ? 1 : Math.max(0, Math.min(1, (now - at) / 950));
+      if (t === 1) { api.setCamera(...dest); return; }
+      const ease = t * t * (3 - 2 * t);
+      const p = start.map((v, j) => v + (dest[j] - v) * ease);
+      const a = yaw(start) + delta * ease, radius = span(start) + (span(dest) - span(start)) * ease;
+      p[3] = p[0] + Math.sin(a) * radius;
+      p[5] = p[2] + Math.cos(a) * radius;
+      // Lift through the middle of a cut across a bed, settle at eye level.
+      p[1] = Math.max(p[1], height(p[0], p[2]) + 1.32) + .85 * Math.sin(Math.PI * t);
+      api.setCamera(...p);
+      frame = requestAnimationFrame(glide);
+    }
+    glide(at);
+  }
+  function exit() {
+    stop();
+    bar.hidden = true;
+    root.classList.remove('exploring');
+    api.setCamera(...saved.pose);
+    api.setTool(saved.tool);
+    saved = null;
+    sizeSheet();
+    enter.focus({preventScroll:true});
+  }
+  enter.onclick = () => {
+    saved = { pose: pose(), tool: api.state.tool };
+    api.setTool('orbit');
+    root.classList.add('exploring');
+    bar.hidden = false;
+    phoneFrame();
+    visit(0);
+    $('pui-next').focus({preventScroll:true});
+  };
+  $('pui-back').onclick = () => visit(index - 1);
+  $('pui-next').onclick = () => visit(index + 1);
+  $('pui-exit').onclick = exit;
+  addEventListener('keydown', e => {
+    if (!saved || e.altKey || e.ctrlKey || e.metaKey) return;
+    // The editor also binds arrows to motion and numbers to paint tools.
+    // Keep those shortcuts out of the tour while retaining WASD movement.
+    if (e.key === 'Escape') exit();
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      if (!e.repeat) visit(index + (e.key === 'ArrowRight' ? 1 : -1));
+    } else if (e.code === 'Space' && bar.contains(e.target)) {
+      e.stopImmediatePropagation(); // retain the button's native activation
+      return;
+    } else if (!/^[1-7\[\]]$/.test(e.key)) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+  }, true);
+}
+
+// Reuse the renderer's half-second readings. No additional animation loop.
+// Only trim excess device pixels when the device repeatedly misses budget.
+function balance() {
+  const r = api.renderer, badge = $('fps-badge');
+  if (!r || !badge || Q.has('quality') || Q.has('still')) return;
+  const max = r.getPixelRatio();
+  if (max <= 1.25) return;
+  const mobile = matchMedia('(pointer: coarse), (max-width: 740px)');
+  let slow = 0, fast = 0, cooldown = 4;
+  new MutationObserver(() => {
+    if (document.hidden) { slow = fast = 0; cooldown = 3; return; }
+    if (cooldown > 0) { cooldown--; return; }
+    const fps = parseFloat(badge.textContent), ratio = r.getPixelRatio();
+    slow = fps < (mobile.matches ? 30 : 55) ? slow + 1 : 0;
+    fast = fps >= (mobile.matches ? 46 : 59) ? fast + 1 : 0;
+    const next = slow >= 4 ? Math.max(1.25, ratio - .25) : fast >= 24 ? Math.min(max, ratio + .25) : ratio;
+    if (next !== ratio) {
+      r.setPixelRatio(next);
+      slow = fast = 0; cooldown = 6;
+    }
+  }).observe(badge, {childList:true});
 }
 
 let toastT;
@@ -305,13 +438,20 @@ async function boot() {
   if (EMBED) { api.showpiece?.start(); return; }
   ui = shell();
   api.showpiece?.start();
+  explore();
+  balance();
   S.initial = Object.fromEntries(['arch-preset', 'cladding-select', 'pool-preset', 'pool-finish', 'pool-fence'].filter($).map(id => [id, $(id).value]));
   // open on the finished design with nothing in the way; a tool's tray opens when it is chosen
   pick('look', false); S.open = false; ui.tray.hidden = true;
   if (!Q.has('still')) setTimeout(() => toast('Choose a tool below to change the design.'), 900);
   cost(true);
-  setInterval(cost, 1500);
-  addEventListener('pointerup', () => setTimeout(refresh, 300));
+  setInterval(() => { if (!document.hidden && $('pui-views').hidden) cost(); }, 1500);
+  let refreshTimer;
+  addEventListener('pointerup', () => {
+    if (!$('pui-views').hidden || api.state.tool === 'orbit') return;
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(refresh, 300);
+  });
   addEventListener('resize', sizeSheet);
   sizeSheet();
   document.documentElement.classList.add('pui-ready');
