@@ -51,8 +51,8 @@ function landscape(){
  terrain=false
 }
 function render(now){
- const dt=previous==null?0:Math.min(.1,(now-previous)/1000)
- previous=now
+ const dt=previous==null?0:Math.max(0,Math.min(.1,(now-previous)/1000))
+ previous=Math.max(previous??now,now)
  if(!paused||film||replaying)clock+=dt
  if(terrain)landscape()
  water.clearRect(0,0,W,H)
@@ -261,7 +261,7 @@ const link=()=>location.origin+location.pathname+'#'+encode(state)
 function download(blob,name){
  if(!blob){text('message','Could not make this file. Try saving the picture again.');return}
  const url=URL.createObjectURL(blob),a=document.createElement('a')
- a.href=url;a.download='Garden-Bloom.'+name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)
+ a.href=url;a.download='Garden-Bloom.'+name;a.click();const summary=(name==='png'?'Picture':'Film')+' ready · '+Math.ceil(blob.size/1024)+' KB';if($('send').open)text('message',summary);else notice(summary);setTimeout(()=>URL.revokeObjectURL(url),60000)
 }
 let postcard
 $('send').addEventListener('close',()=>{postcard=null})
