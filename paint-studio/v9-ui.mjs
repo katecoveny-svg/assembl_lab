@@ -466,6 +466,46 @@ function prepare(s) {
   if (STUDIO === 'architecture') setSelect('pool-preset', 'none');
 }
 
+// The renderer reports initialization failure on its own badge. Respond to
+// that signal instead of probing a second GPU context or timing out slow GPUs.
+function showPreview() {
+  const title = { landscape: 'Landscape studio', architecture: 'Architecture studio', combined: 'House, pool and garden' }[STUDIO];
+  const root = document.createElement('main');
+  root.id = 'pui';
+  root.setAttribute('aria-labelledby', 'preview-title');
+  root.innerHTML = `
+    <style>
+      #pui .studio-preview{position:fixed;inset:0;z-index:100;overflow:auto;background:#23342e;color:#fff;font:16px/1.45 var(--sans,system-ui)}
+      #pui .preview-copy{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;min-height:100%;padding:clamp(22px,5vw,80px);padding-bottom:max(6vh,env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(11,17,14,.95),rgba(11,17,14,.74) 32%,transparent 88%)}
+      #pui .studio-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+      #pui .studio-preview h1{font:500 clamp(32px,5.5vw,80px)/1.02 var(--sans,system-ui);letter-spacing:-.045em;color:inherit;margin:12px 0 0;text-wrap:balance}
+      #pui .studio-preview p{max-width:43ch;margin:15px 0 19px;color:inherit}
+      #pui .studio-preview nav{display:flex;align-items:center;flex-wrap:wrap;gap:4px 20px}
+      #pui .studio-preview nav>*{display:inline-flex;align-items:center;min-height:44px;font-weight:500;text-decoration:underline;text-underline-offset:4px}
+      #pui .studio-preview nav a:first-child{background:#fffaf4;color:#22141e;border-radius:25px;padding:0 19px;gap:9px;text-decoration:none}
+      @media(max-width:440px){#pui .studio-preview nav{display:grid;grid-template-columns:auto auto;width:100%;column-gap:12px}#pui .studio-preview nav a:first-child{grid-column:span 2;justify-content:center}#pui .studio-preview nav a:last-child{justify-content:center}}
+      @media(max-height:480px){#pui .preview-copy{padding:16px 24px;background:rgba(11,17,14,.74)}#pui .studio-preview p{margin:8px 0}}
+    </style>
+    <div class="studio-preview">
+      <picture>
+        <source media="(max-aspect-ratio: 4/5)" srcset="/paint-studio/posters/${STUDIO}-tall.webp?v=5">
+        <img alt="" src="/paint-studio/posters/${STUDIO}-wide.webp?v=5">
+      </picture>
+      <div class="preview-copy">
+        <span>assembl. &nbsp; / &nbsp; Still preview</span>
+        <h1 id="preview-title">${title}</h1>
+        <p>The 3D editor couldn’t start in this browser. You can still plan a garden in 2D with Garden Bloom.</p>
+        <nav aria-label="Studio options">
+          <a href="/bloom/?view=plan">Plan in Garden Bloom <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3H13V12" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
+          <button id="retry-studio">Retry 3D</button>
+          <a href="/">All tools</a>
+        </nav>
+      </div>
+    </div>`;
+  document.body.appendChild(root);
+  $('retry-studio').onclick = () => location.reload();
+}
+
 async function boot() {
   // The engine sets its backend badge and exposes its API in one task.
   // Stage the correct garden before the engine's first animation frame.
@@ -473,7 +513,7 @@ async function boot() {
     while (!window.__nzStudio) await new Promise(r => setTimeout(r, 120));
   } else if (!window.__nzStudio) await new Promise(resolve => {
     const ready = () => {
-      if (!window.__nzStudio) return;
+      if (!window.__nzStudio && badge?.textContent !== 'Init Error') return;
       observer.disconnect();
       clearInterval(fallback);
       resolve();
@@ -482,7 +522,9 @@ async function boot() {
     const badge = $('backend-badge');
     if (badge) observer.observe(badge, { childList: true });
     const fallback = setInterval(ready, 120);
+    ready();
   });
+  if (!window.__nzStudio) return showPreview();
   api = window.__nzStudio; D = api.data;
   try { api.setStage?.('garden'); } catch {}
   prepare(api);
