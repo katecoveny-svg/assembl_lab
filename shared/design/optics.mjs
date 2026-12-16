@@ -47,6 +47,12 @@ void main(){
   float energy=0.;
   vec2 d=vec2(.857493,.514496);
   mat2 rotateStep=mat2(-.737369,.67549,-.67549,-.737369);
+  // The ocean and sky already carry analytical glints. In the Marine
+  // distance pass, avoid reading a ring of neighbours at every pixel
+  // beyond the range where contact shadows can be visible.
+  #ifdef WATER_VIEW
+  if(depth<24.){
+  #endif
   for(int i=0;i<STEPS;i++){
     float t=(float(i)+.65)/float(STEPS);
     d=rotateStep*d;
@@ -63,6 +69,9 @@ void main(){
     glare+=min(s,vec3(5.))*k;
     energy+=k;
   }
+  #ifdef WATER_VIEW
+  }
+  #endif
   float light=1.-clamp(2.1*occ*valid/float(STEPS),0.,.45);
   vec3 colour=centre*light + .065*(glare-centre*energy)/float(STEPS);
   // Subpixel smoothing when the target is single-sampled.
@@ -157,6 +166,10 @@ export function studioLight(T,renderer,scene,camera,enable=true,portrait=null){
   }
   const defines={STEPS:phone?8:14,SMOOTH_EDGES:1}
   if(portrait?.film)defines.INTERIOR_FILM=1
+  if(portrait?.marine){
+    defines.WATER_VIEW=1
+    defines.STEPS=phone?6:8
+  }
   if(portrait?.focus){
     uniforms.subjectFocus=portrait.focus
     uniforms.principal={value:new T.Vector2()}

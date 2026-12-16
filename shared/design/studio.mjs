@@ -1,7 +1,7 @@
 import {frameStudy} from './frame-study.mjs'
 import {takeRig} from './take.mjs'
 import {summerOrbit} from './summer-orbit.mjs'
-import {studioLight} from './optics.mjs?v=film2'
+import {studioLight} from './optics.mjs?v=sea3'
 import {compareOptions} from './comparison.mjs'
 import {outdoors} from '../garden/coast.mjs?v=studio5'
 import * as T from 'three'
@@ -24,7 +24,7 @@ export function stage(canvas,design){
   const shaded=!!design.studioLighting&&!design.preview
   const studioName=shaded&&document.getElementById('studio-entry')?.dataset.studio
   const house=studioName==='house',marine=studioName==='yacht'
-  const light=studioLight(T,renderer,scene,camera,shaded&&new URLSearchParams(location.search).get('lighting')!=='direct',{film:!!design.film})
+  const light=studioLight(T,renderer,scene,camera,shaded&&new URLSearchParams(location.search).get('lighting')!=='direct',{film:!!design.film,marine})
   if(shaded)renderer.toneMapping=T.NeutralToneMapping
   const controls=new OrbitControls(camera,canvas)
   const study=frameStudy(canvas,design.preview?null:controls)
@@ -77,6 +77,7 @@ export function stage(canvas,design){
     canvas.after(veil)
   }
   const compact=matchMedia('(pointer:coarse)').matches
+  const mirrorPose={eye:new T.Vector3(),orientation:new T.Quaternion(),time:-Infinity}
   const room=()=>house&&(active==='Living'||active==='Kitchen'||active==='Loft'||active==='Inside'||
     summer()&&active==='Joinery'&&state.deck<2.7)
   let settledFloor=0
@@ -121,6 +122,7 @@ export function stage(canvas,design){
   new ResizeObserver(resize).observe(canvas)
   controls.addEventListener('change',()=>{dirty=true;moved=performance.now()})
   function view(label){
+    mirrorPose.time=-Infinity
     if(design.preview){
       started=null
       stopped=label!=='Exterior'
@@ -173,11 +175,38 @@ export function stage(canvas,design){
   // Reduce only that offscreen pass during movement. Restore its original
   // dimensions on settle and before reading a full-resolution still.
   const mirrors=[]
+  // The Reflector stores its projection with the captured texture. During a
+  // small orbit the water shader still projects each world-space surface
+  // point through that same textureMatrix. Only parallax grows stale.
+  // Limit that error in metres and angle as well as elapsed time.
+  function refreshSea(now,moving,force){
+    if(!mirrors.length)return dirty
+    const saved=mirrorPose
+    const limit=Math.max(.075,Math.min(.68,camera.position.distanceTo(controls.target)*.028))
+    const jump=saved.label!==active||saved.aspect!==camera.aspect||
+      Math.abs(saved.fov-camera.fov)>.42||
+      Math.abs(saved.orientation.dot(camera.quaternion))<.99987||
+      saved.eye.distanceToSquared(camera.position)>limit*limit
+    const settled=saved.moving&&!moving
+    if(!force&&!jump&&!settled){
+      if(!moving&&!dirty)return false
+      if(moving&&now-saved.time<96)return false
+    }
+    saved.eye.copy(camera.position)
+    saved.orientation.copy(camera.quaternion)
+    saved.fov=camera.fov
+    saved.aspect=camera.aspect
+    saved.label=active
+    saved.time=now
+    saved.moving=moving
+    return true
+  }
   function waterDetail(moving){
     for(const {mesh,target,edge} of mirrors){
       const side=moving?Math.min(edge,compact?384:640):edge
       if(target.width===side)continue
       target.setSize(side,side)
+      mirrorPose.time=-Infinity
       mesh.userData.invalidate()
       dirty=true
     }
@@ -205,6 +234,7 @@ export function stage(canvas,design){
     state=next
     const output=design.draw(state,kit)
     if(marine){
+      mirrorPose.time=-Infinity
       mirrors.length=0
       root.traverse(mesh=>{
         if(!mesh.isReflector||!mesh.material?.uniforms?.keel||!mesh.userData.invalidate)return
@@ -321,7 +351,10 @@ export function stage(canvas,design){
         take.apply(now)
         if(guard&&!look)guard(camera.position,controls.target)
       }
-      if(animate)animate(reduce.matches?0:(exporting&&last>=0?last:t)/1000,dirty)
+      // Marine uses this flag solely for its cached planar reflection.
+      // Surface normals, lighting and the yacht still animate every frame.
+      const refresh=marine?refreshSea(now,travelling,exporting||filming):dirty
+      if(animate)animate(reduce.matches?0:(exporting&&last>=0?last:t)/1000,refresh)
       light()
       if(!exporting)study?.frame()
       if(previewGL){
@@ -361,7 +394,7 @@ export function stage(canvas,design){
     // During a recorded take the camera has already returned to its
     // interactive pose. Keep the displayed take frame for the snapshot.
     if(marine&&take?.active)return encodeStill(done)
-    const needsMirror=marine&&mirrors.some(({target,edge})=>target.width!==edge)
+    const needsMirror=marine&&mirrors.length>0
     if((house||marine)&&(dirty||pendingSize||ratio!==detail||needsMirror)){
       const position=camera.position.clone(),rotation=camera.quaternion.clone()
       try{
