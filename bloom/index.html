@@ -8,27 +8,81 @@
 <meta name="description" content="Paint an Aotearoa garden. Grow wildflowers, draw a pond and send a friend a living garden they can grow too.">
 <meta property="og:title" content="A garden for you · Garden Bloom">
 <meta property="og:description" content="Open the garden, watch it grow and add a flower of your own.">
-<meta property="og:image" content="https://lab.assembl.co.nz/bloom/meadow0.webp">
+<meta property="og:image" content="https://lab.assembl.co.nz/bloom/spring.webp">
 <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="garden.css?v=tarn6">
+<link rel="stylesheet" href="garden.css?v=spring">
 <template id="assets">
 <link rel="preload" as="image" href="./alpine.jpg" crossorigin fetchpriority="high">
-<link rel="modulepreload" href="./scene.mjs?v=6">
+<link rel="modulepreload" href="./scene.mjs?v=8">
 <link rel="modulepreload" href="/lab/v3/r187/three.mjs">
 <link rel="modulepreload" href="./beech.mjs?v=5">
-<link rel="modulepreload" href="./grass.mjs?v=5">
-<link rel="modulepreload" href="./botanics.mjs?v=5">
-<link rel="modulepreload" href="./pond.mjs?v=6">
+<link rel="modulepreload" href="./grass.mjs?v=8">
+<link rel="modulepreload" href="./botanics.mjs?v=8">
+<link rel="modulepreload" href="./pond.mjs?v=8">
 <link rel="modulepreload" href="./animals.mjs?v=4">
 <link rel="modulepreload" href="./reflector.mjs">
 </template>
-<link rel="modulepreload" href="./meadow.mjs">
-<link rel="modulepreload" href="./flowers.mjs">
-<link rel="modulepreload" href="./wildlife.mjs">
-<link rel="modulepreload" href="/shared/design/frame-study.mjs">
-<script type="module" src="./paint.mjs?v=tarn9"></script>
+<link rel="stylesheet" href="./spring.css">
+<script type="module" src="./portal.mjs"></script>
 </head>
-<body class="loading">
+<body class="loading" data-page="explore">
+<div id="bar">
+  <a class="lab" href="/" aria-label="Assembl Lab"><img src="/lab/ui/assembl.svg" alt="assembl." width="128" height="28"></a>
+  <div id="tabs" role="group" aria-label="Garden views">
+    <button data-page="explore" aria-controls="arrival" aria-pressed="true">Explore</button>
+    <button data-page="plan" aria-controls="plan" aria-pressed="false">Plan</button>
+    <button data-page="paint" aria-controls="editor" aria-pressed="false">Paint</button>
+    <button data-page="birds" aria-controls="birds" aria-pressed="false">Birds</button>
+  </div>
+</div>
+<section id="arrival" aria-label="Alpine spring">
+  <img id="vista" alt="A tūī and a fantail above a clear alpine pond, framed by harakeke and white daisies" width="1672" height="941" fetchpriority="high">
+  <canvas id="water" aria-hidden="true"></canvas>
+  <div id="intro">
+    <div class="folio">Aotearoa &nbsp; / &nbsp; Alpine spring</div>
+    <h1>Garden <em>Bloom</em></h1>
+    <button class="start" data-go="paint">Paint your garden <svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+  </div>
+  <div id="pondControls" hidden><span>Tap the pond</span>
+    <button id="still" aria-label="Pause motion"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  </div>
+  <aside class="fieldnote" id="birds" hidden aria-label="Birds and bees">
+    <div class="folio">Garden visitors</div>
+    <h2>Birds <em>&amp; bees</em></h2>
+    <p>Choose a visitor, then tap the garden in Paint to place it.</p>
+    <button data-tool="tui"><strong>Tūī</strong><span>Nectar among the harakeke</span></button>
+    <button data-tool="fantail"><strong>Pīwakawaka</strong><span>A fantail hunting insects in flight</span></button>
+    <button data-tool="bee"><strong>Bees</strong><span>Pollinators for the wildflowers</span></button>
+    <a href="/manu/">Explore Manu birds ↗</a>
+  </aside>
+</section>
+<section id="plan" hidden aria-label="Garden plan">
+  <div class="plot">
+    <div id="actions">
+      <button id="planUndo" disabled aria-label="Undo planting"><svg viewBox="0 0 24 24"><path d="M4 10h10a5 5 0 0 1 0 10H9M9 5l-5 5 5 5"/></svg></button>
+      <button id="planRedo" disabled aria-label="Redo planting"><svg viewBox="0 0 24 24"><path d="M20 10H10a5 5 0 0 0 0 10h5M15 5l5 5-5 5"/></svg></button>
+    </div>
+    <canvas id="drawing" tabindex="0" aria-label="Garden plan. Tap to plant. Or move with the arrow keys and press Space to plant."></canvas>
+    <div id="planHint" role="status"></div>
+  </div>
+  <div class="schedule">
+    <div class="folio">Garden Bloom &nbsp; / &nbsp; Plan</div>
+    <h2>Your garden</h2>
+    <div class="totals"></div>
+    <div id="palette" role="group" aria-label="Plant palette"></div>
+    <div class="planLinks">
+      <button data-go="paint" class="start">Open in Paint →</button>
+      <button id="plantList">Plant list ↓</button>
+    </div>
+    <details><summary>More landscape studios</summary>
+      <p>Start a separate design with detailed site and seasonal controls.</p>
+      <a href="/landscape/?stage=garden">Native Garden Studio ↗</a>
+      <a href="/nz-planting-studio/paint-studio.html?studio=landscape">Landscape Paint Studio ↗</a>
+      <a href="/nz-planting-studio/garden-pool/?view=garden&amp;paint=Flora">Garden &amp; Pool Studio ↗</a>
+    </details>
+  </div>
+</section>
+<div id="editor" hidden>
 <main id="garden" tabindex="0" aria-label="Paint your garden. Use the arrow keys and press Space to plant.">
 <canvas id="view"></canvas>
 <div id="ring" hidden></div>
@@ -43,7 +97,7 @@
   <div class="return"><button id="retry" type="button">Retry 3D</button><a href="/#studios">Back to the Lab</a></div>
 </section>
 <header>
-<div class="signature"><a href="/" aria-label="Back to Assembl Lab">assembl.</a><h1>Garden Bloom</h1></div>
+
 <nav aria-label="Garden controls">
 <div class="glass">
 <button id="time" title="Change the light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg><span>Daylight</span></button>
@@ -66,8 +120,10 @@
 <h2>Your garden</h2>
 <label>Brush size <output id="sizeVal">22</output><input type="range" min="10" max="40" value="22" id="size"></label>
 <button id="motion">Pause motion</button><button id="watch">Watch it grow</button>
+<button id="geometry">Open full 3D study</button>
 <button id="shuffle">Surprise me</button><button id="clear">Start with a blank meadow</button>
 <details><summary>What grows here?</summary>
+<p>Paint uses a fixed alpine setting, projected plants and animated wildlife. For a fully modelled meadow, try the 3D study on a computer with a dedicated graphics card. Both views share your plan.</p>
 <p>Mountain daisies, hebe, harakeke, Chatham Island forget-me-not and ferns grow alongside garden poppies, lupins and fine grasses in this imagined New Zealand valley.</p>
 <p>Brush in a pond to invite ornamental fish. Look out for the white throat tuft of the tūī and the spread tail of the pīwakawaka.</p>
 <a href="/nz-planting-studio/garden-pool/?view=garden&amp;paint=Flora">Plan a real garden in the 3D studio ↗</a></details></dialog>
@@ -78,5 +134,6 @@
 <input id="address" readonly hidden aria-label="Garden link">
 <button id="save">Save picture</button><button id="film">Save a short film</button>
 <p id="message" role="status"></p></dialog>
+</div>
 <noscript>Enable JavaScript to paint in this garden.</noscript>
 </body></html>

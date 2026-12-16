@@ -18,11 +18,11 @@ function axes(n) {
   return [i,V().crossVectors(n,i)]
 }
 function ray(pair,a){return pair[0].clone().multiplyScalar(cos(a)).addScaledVector(pair[1],sin(a))}
-const green=C(0x527128),stem=C(0x84933e), sage=C(0x87a269), jade=C(0x447645), brown=C(0x61362b)
+const green=C(0x516537),stem=C(0x788444), sage=C(0x859972), jade=C(0x457354), brown=C(0x61362b)
 const goldTip=C(0xffce48), ochre=C(0xc58419), maroon=C(0x48192a)
-const ivory=C(0xfff9e9), white=C(0xfffdf6), salmon=C(0xff6846)
+const ivory=C(0xfff9e9), white=C(0xfffdf6), salmon=C(0xeb685e)
 
-function specimen(kind,variant,compact) {
+function specimen(kind,variant,compact,distant) {
   const r=random(3754+variant*9973),pos=[],col=[],vein=[],ix=[]
   const lod=(wide,small)=>compact?small:wide
   function vert(p,c,k=1,x=0,t=0,skin=0){
@@ -42,12 +42,14 @@ function specimen(kind,variant,compact) {
   }
   function stemLine(a,b,ra,rb,color,m=1,n=4,curve=V()){
     const d=b.clone().sub(a),pair=axes(d.clone().normalize())
+    if(distant){m=Math.max(1,Math.ceil(m*.6));n=3}
     const path=t=>point(point(a,d,t),curve,4*t*(1-t))
     grid(m,n,(u,t)=>vert(point(path(t),ray(pair,u*TAU),ra+(rb-ra)*t),color,.52+.48*t),true)
     return path
   }
   function bead(o,n,h,radius,color,m=3,sides=6){
     const pair=axes(n)
+    if(distant){m=2;sides=Math.min(sides,6)}
     grid(m,sides,(u,t)=>{
       const v=(t-.5)*PI
       vert(point(point(o,n,h*sin(v)),ray(pair,u*TAU),radius*Math.max(.03,cos(v))),color,.47+.56*t)
@@ -62,6 +64,7 @@ function specimen(kind,variant,compact) {
     const curl=r(-.17,.17),tilt=r(-.37,.37)
     const broad=shape==='heart'
     const pigment=broad?tint.clone().lerp(C(0x93ae48),.12+.11*sin(a*4)):tint
+    if(distant){steps=broad?4:Math.max(2,Math.ceil(.6*steps));splits=broad?2:1}
     grid(steps,splits,(u,v)=>{
       // Extra samples at the rounded shoulders of a Chatham leaf. Arch
       // either side of the petiole backwards to form the basal notch.
@@ -83,13 +86,18 @@ function specimen(kind,variant,compact) {
     const bend=r(-.21,.21),twist=r(-.27,.27),tone=r(.83,1.04),phase=r(0,TAU)
     const ligule=kind==='daisy'&&colour!==green
     const tissue=colour===green?-1:ruffle?2:ligule?3:kind==='chatham'?4:5
+    // Preserve the whorl and random sequence. Simplify each tiny
+    // face separately so a distant plant still has a complete silhouette.
+    if(distant){m=ruffle?4:2;cols=ruffle?7:1}
     grid(m,cols,(u,t)=>{
       const s=2*u-1,ss=s*s
       const profile=.075+.925*Math.pow(Math.max(.001,sin(t*(ruffle?2.04:ligule?2.47:2.39))),.62)
-      const roll=ruffle*(.048*sin(8.4*s+phase)+.024*cos(13*s-t*2.1))*t*t
+      // Pleats start at the claw and fan out to an asymmetric, torn rim.
+      const ridge=ruffle?sin(s*11.3+phase+t*1.31)+.46*sin(17.4*s-t*1.8):0
+      const roll=ruffle*(.038*ridge+.078*sin(3.6*s+phase))*t*t
       const end=ruffle?.28*ss+.048*ss*ss:ligule?.046*ss+.041*ss*ss+.014*cos(6.28*s):.23*ss
-      const x=t*R*(1.-end*t*t+.44*roll)
-      const y=R*t*(angle+droop*t+roll)+w*profile*((ruffle?.20:.29)*ss+twist*s)
+      const x=t*R*(1.-end*t*t+.52*roll+.024*ridge*t**4)
+      const y=R*t*(angle+droop*t+roll)+w*profile*((ruffle?.16:.29)*ss+twist*s)
       const z=w*(s*profile+bend*t*t)
       const p=point(point(point(o,d,x),side,z),n,y)
       vert(p,colour,tone*(.38+.60*Math.sqrt(t)+.12*ss),s,t,tissue)
@@ -106,8 +114,8 @@ function specimen(kind,variant,compact) {
     for(let row=0;row<(side?1:2);row++){
       const tint=variant===1?C(row?0xfff6ee:0xfedfd8):row?white:ivory
       for(let j=0;j<N;j++){
-        const a=(j+row*.48)*TAU/N+r(-.032,.032),open=row?.85:1
-        rayPetal(o,n,frame,a,R*r(.84,1.08)*open,R*(side?.172:.157),r(.18,.34)+row*.12,r(-.53,-.17),tint,side?lod(3,2):4,side?2:lod(4,2))
+        const a=(j+row*.48)*TAU/N+r(-.056,.056),open=row?.8:1
+        rayPetal(o,n,frame,a,R*r(.79,1.09)*open,R*(side?.153:.136),r(.13,.39)+row*.13,r(-.58,-.15),tint,side?lod(3,2):4,side?2:lod(4,2))
       }
     }
     const centre=point(o,n,.068*R),count=side?lod(23,12):lod(75,39)
@@ -117,16 +125,22 @@ function specimen(kind,variant,compact) {
       const base=point(point(centre,dir,R*.306*d),n,R*.135*Math.sqrt(1-d*d))
       const normal=point(n,dir,.94*d*d).normalize()
       const tint=j<count*.19?ochre:j%4?goldTip:C(0xffb21b)
-      pointBud(base,normal,R*(side?.064:.044),R*r(.04,.082),tint)
+      const height=R*r(.04,.082)
+      if(!distant||j%4===0)pointBud(base,normal,R*(side?.064:.044),height,tint)
     }
   }
   function poppy(o,n,R) {
-    const frame=axes(n),petal=[salmon,C(0xf32f3a),C(0xff9a72)][variant]
-    cup(o,n,R,4)
-    for(let i=0;i<6;i++){
-      const a=i*TAU/6+r(-.21,.21)
-      rayPetal(point(o,n,i*.006*R),n,frame,a,R*r(.86,1.04),R*r(.59,.77),
-        r(.55,.81)+(i%2)*.19,r(-.49,-.21),petal,lod(6,5),lod(16,9),1)
+    // Two offset, overlapping pairs. The inner pair holds its cup
+    // as the outer pair unfurls. Keep the maroon centre in the shade.
+    const frame=axes(n),petal=[salmon,C(0xd83e4b),C(0xffb6a1)][variant]
+    const lift=[.62,.81,.49][variant],phase=r(0,TAU)
+    cup(o,n,R,3)
+    for(let i=0;i<4;i++){
+      const inner=i>=2
+      const a=phase+(i%2)*PI+(inner?PI/2:0)+r(-.13,.13)
+      const tint=petal.clone().lerp(ivory,r(.006,.062))
+      rayPetal(point(o,n,inner?.036*R:0),n,frame,a,R*r(.92,1.03),R*r(.87,1.03),
+        lift+r(-.11,.11)+(inner?.17:0),r(-.55,-.27),tint,lod(7,5),lod(20,13),1)
     }
     const crown=point(o,n,R*.115)
     bead(crown,n,R*.156,R*.23,maroon,3,10)
@@ -145,11 +159,11 @@ function specimen(kind,variant,compact) {
   }
   function single(){
     const pap=kind==='poppy'
-    const a=r(0,TAU),top=radial(a,.922,r(.07,.145))
-    const face=radial(a+.42,1,r(.38,1.19)).normalize()
-    const stalk=stemLine(V(),top,.007,.0041,stem,lod(10,7),lod(6,4),radial(a+1.37,0,r(.045,.096)))
+    const a=r(0,TAU),top=radial(a,r(.81,.99),r(.062,.187))
+    const face=radial(a+r(-.52,.6),1,r(.26,1.16)).normalize()
+    const stalk=stemLine(V(),top,.006,.0034,stem,lod(10,7),lod(6,4),radial(a+1.37,0,r(.021,.113)))
     if(pap) {
-      poppy(top,face,.171)
+      poppy(top,face,[.143,.126,.158][variant])
       const end=radial(a+PI*.67,.61,.18)
       stemLine(stalk(.22),end,.004,.0026,green,6,4,radial(a+.34,.171,.067))
       const axis=radial(a+1,-1,.65).normalize()
@@ -162,11 +176,11 @@ function specimen(kind,variant,compact) {
         }
       }
     }else {
-      daisy(top,face,.19)
+      daisy(top,face,[.139,.146,.163][variant])
       if(variant!==1){
         const q=a+2.18,off=radial(q,r(.58,.73),.21)
         stemLine(V(),off,.006,.0037,stem,6,4,radial(q+1,0,.047))
-        daisy(off,radial(q,1,.54).normalize(),.119,true)
+        daisy(off,radial(q,1,.54).normalize(),.097,true)
       }
       for(let i=0;i<lod(16,11);i++){
         const L=r(.165,.34)
@@ -182,16 +196,16 @@ function specimen(kind,variant,compact) {
       stemLine(V(),foot,.018,.011,jade,2,4)
       leaf(foot,a,r(.19,.31),r(.128,.16),1.63,r(.81,1.47),jade,lod(8,6),lod(6,4),'heart')
     }
-    const p=[C(0x5badff),C(0x416deb),C(0x88bafd),C(0x7566dc)]
+    const p=[C(0x77a9dc),C(0x526eb9),C(0xaac6de),C(0x8290d4)]
     const N=lod(19,13)
     for(let j=0;j<2;j++){
-      const top=radial(j*PI,.76-j*.2,.14+j*.08)
+      const top=radial(j*PI+r(-.33,.33),r(.69,.86)-j*.2,r(.094,.169)+j*.08)
       stemLine(V(),top,.018,.009,jade,4,5,radial(2.52,0,.049))
       const count=j?Math.floor(N*.57):N
       for(let i=0;i<count;i++){
         const v=Math.sqrt(i/count)
-        const n=radial(i*gold,1.16-v,1.08*v).normalize(),pair=axes(n)
-        const origin=point(top,n,r(.122,.155)*(j?.79:1)),R=r(.044,.059)
+        const n=radial(i*gold+r(-.18,.18),1.16-v,1.08*v).normalize(),pair=axes(n)
+        const origin=point(top,n,r(.102,.166)*(j?.79:1)),R=r(.033,.051)
         stemLine(top,origin,.004,.0023,green,1,3)
         const color=p[(i+variant)%4]
         for(let k=0;k<5;k++)rayPetal(origin,n,pair,k*TAU/5,R,R*.59,.68,-.36,color,2,2)
@@ -202,15 +216,15 @@ function specimen(kind,variant,compact) {
 
   function spire(){
     const pea=kind==='lupin', spikes=pea?1:3
-    const lilac=pea?(variant?C(0xe2a8bc):C(0x9666cb)):C(0xc09ade)
-    const violet=pea?(variant?C(0x9a416c):C(0x594296)):C(0x7b4eb1)
+    const lilac=pea?(variant?C(0xe6c6c8):C(0xb6a5d9)):C(0xd8cce8)
+    const violet=pea?(variant?C(0x954864):C(0x493b81)):C(0x735688)
     for(let j=0;j<spikes;j++){
-      const theta=j*gold+.6,top=radial(theta,.97-j*.11,(pea?.063:.094)+j*.086)
+      const theta=j*gold+r(.35,.84),top=radial(theta,r(.84,1.04)-j*.11,r(.033,.117)+j*.086)
       const stalk=stemLine(V(),top,.009,.0028,green,7,4,radial(theta+1,.018,.047))
       const count=pea?lod(49,28):lod(16,11)
       for(let i=0;i<count;i++){
-        const t=i/count, a=i*gold+j
-        const pos=stalk(1-(1-t)*(pea?.48:.39)),length=(pea?.083:.068)*(1-.73*t**2)
+        const t=(i+r(0,.43))/count, a=i*gold+j+r(-.23,.23)
+        const pos=stalk(1-(1-t)*(pea?.48:.39)),length=(pea?.069:.056)*(1-.77*t**2)*r(.83,1.11)
         const n=radial(a,.27+.83*t,1).normalize(),q=axes(n)
         const throat=point(pos,n,length*.53)
         const tone=violet.clone().lerp(lilac,r(.14,.66)+.31*t)
@@ -322,7 +336,7 @@ function surface(wind){
       }else if(vTissue.z>.5){
         float tip=smoothstep(.61,1.,along);
         float edge=smoothstep(.82,1.,max(along,across));
-        float stripe=vTissue.x*(22.+8.*along)+.5*sin(8.*along);
+        float stripe=vTissue.x*(25.+10.*along)+.8*sin(8.*along);
         float lines=cos(stripe)+.48*sin(stripe*1.84+.72);
         float fade=1.-smoothstep(.04,.125,widthPx+.25*lengthPx);
         diffuseColor.rgb*=.89+.15*tip+.19*edge+.074*lines*fade;
@@ -330,15 +344,19 @@ function surface(wind){
         if(vTissue.z<2.5){
           // Dark papery basal blotch fading out into coral, then gold.
           float flare=smoothstep(.22,.49,along+.13*across+.03*lines*fade);
-          diffuseColor.rgb*=mix(vec3(.15,.045,.52),vec3(1.,.84,.83),flare);
-          diffuseColor.rgb+=tip*vec3(.05,.112,.043);
+          diffuseColor.rgb*=mix(vec3(.11,.045,.34),vec3(1.,.97,1.),flare);
+          // A pale, translucent petal margin. Fade the finer fluting
+          // to the base colour when it becomes smaller than a pixel.
+          float flute=sin(2.5*stripe-.63*along)*fade;
+          diffuseColor.rgb+=vec3(.065,.066,.054)*tip*(1.+.35*flute);
+          tissueLight*=.88+.27*tip+.14*flute;
           tissueLight*=flare;
         }else if(vTissue.z<3.5){
           diffuseColor.rgb*=mix(vec3(.92,.59,.40),vec3(1.),smoothstep(.18,.64,along));
         }else if(vTissue.z<4.5){
           diffuseColor.rgb=mix(vec3(.86,.90,1.),diffuseColor.rgb,smoothstep(.13,.43,along+.16*across));
         }else{
-          diffuseColor.rgb*=mix(vec3(.57,.33,.75),vec3(1.11,1.,1.05),smoothstep(.19,.93,along));
+          diffuseColor.rgb*=mix(vec3(.54,.45,.72),vec3(1.09,1.,1.04),smoothstep(.19,.93,along));
         }
       }
     `)
@@ -349,14 +367,14 @@ function surface(wind){
 // Templates contain only CPU attributes. Per-bed instanced attributes,
 // materials and shadow data are owned by the caller's scene.
 const templates=new Map()
-export function botanics(group,plants,wind,compact=false) {
+export function botanics(group,plants,wind,compact=false,distant=false) {
   const batches=new Map()
   for(const p of plants){
     if(!(p.h>0))continue
     const n=p.kind==='daisy'||p.kind==='poppy'?3:2
-    const variant=Math.abs(p.seed|0)%n,key=p.kind+variant+(compact?'s':'l')
+    const variant=Math.abs(p.seed|0)%n,key=p.kind+variant+(distant?'d':compact?'s':'l')
     if(!batches.has(key)){
-      if(!templates.has(key))templates.set(key,specimen(p.kind,variant,compact))
+      if(!templates.has(key))templates.set(key,specimen(p.kind,variant,compact,distant))
       batches.set(key,[])
     }
     batches.get(key).push(p)
@@ -373,8 +391,10 @@ export function botanics(group,plants,wind,compact=false) {
     list.forEach((p,i)=>{
       const rnd=random(Math.imul(p.seed|0,2790179))
       helper.position.set(p.x,p.y,p.z)
-      helper.scale.set(p.h*rnd(.87,1.16),p.h,p.h*rnd(.87,1.16))
-      helper.rotation.set(rnd(-.096,.096),rnd(0,TAU),rnd(-.074,.074))
+      // Independent growth proportions without adding geometry batches.
+      const spread=rnd(.79,1.12)
+      helper.scale.set(p.h*spread,p.h*rnd(.91,1.08),p.h*spread*rnd(.88,1.14))
+      helper.rotation.set(rnd(-.154,.154),rnd(0,TAU),rnd(-.148,.148))
       helper.updateMatrix()
       mesh.setMatrixAt(i,helper.matrix)
       mesh.setColorAt(i,new T.Color(rnd(.85,1.06),rnd(.84,1.03),rnd(.81,1.04)))

@@ -68,16 +68,35 @@ function surface(){
   // A bent, tapering lamina. The two shoulders turn independently
   // towards the light. Local coordinates survive the bend for venation.
   function leaf(base,end,side,width,tone,shade,tissue){
-    const fern=tissue===2
-    const w=width*(fern?.57:.88)
-    const first=fern?.21:.30, second=fern?.59:.70
+    if(tissue===2){
+      // Narrow sickle-shaped pinnae with a widened upper shoulder.
+      // In cross light their two margins catch different highlights.
+      const p=push(base,tone,shade*.48,0,0,2)
+      for(const t of [.17,.44,.72]){
+        const mid=base.clone().lerp(end,t)
+        mid.y+=width*.78*4*t*(1-t)
+        const hook=.78*t*t
+        for(const dir of [-1,1]){
+          const edge=dir<0 ? (t<.2?.8:t<.5?.89:.47) : (t<.2?1:t<.5?.79:.42)
+          const v=mid.clone().addScaledVector(side,width*(hook+dir*edge))
+          v.y+=width*(dir*.31*(.4-t)-.12*edge)
+          push(v,tone,shade*(.70+.43*t+.08*dir),dir,t,2,.24*t)
+        }
+      }
+      push(end.clone().addScaledVector(side,width*.78),tone,shade*1.19,0,1,2,.28)
+      indices.push(p,p+1,p+2)
+      strip(p+1,p+3);strip(p+3,p+5)
+      indices.push(p+5,p+7,p+6)
+      return
+    }
+    const w=width*.88,first=.30,second=.70
     const curve=(t,a)=>{
       const p=base.clone().lerp(end,t)
-      p.y+=w*(fern?.95:.48)*4*t*(1-t)
-      return p.addScaledVector(side,w*(a+(fern?.67:.22)*t*t))
+      p.y+=w*.48*4*t*(1-t)
+      return p.addScaledVector(side,w*(a+.22*t*t))
     }
     const i=push(base,tone,shade*.44,0,0,tissue)
-    const spread=fern?.98:.88, tip=fern?.71:.94
+    const spread=.88,tip=.94
     push(curve(first,-spread),tone,shade*.76,-spread,first,tissue,.06)
     push(curve(first,spread),tone,shade*.94,spread,first,tissue,.06)
     push(curve(second,-tip),tone,shade*.91,-tip,second,tissue,.15)
@@ -143,40 +162,40 @@ function attached(path,n,t){
 // Ground fern. Pinnae grow in alternating rows along the bent rachis.
 // New fronds rise curled from the heart, old tips fall under their weight.
 function fern(mesh,r,compact){
-  const fronds=compact?7:11,pairs=compact?12:15
+  const fronds=compact?6:9,pairs=compact?12:15,steps=compact?8:11
   for(let f=0;f<fronds;f++){
-    const age=(f+.45)/fronds,a=f*turn+.31*r()
+    const age=(f+.29+.42*r())/fronds,a=f*turn+.51*r()
     const span=(.4+.73*age)*(.92+.17*r())
-    const rise=1.03-.27*age+.13*r(),drop=.087+.66*age**1.8
+    const rise=.99-.28*age+.20*r(),drop=.073+(.50+.16*r())*age**1.8
     const lean=.43*(r()-.5),roll=.71*(r()-.5)
-    const tone=colour(0x285032).lerp(colour(0x85ac50),.8*(1-age)+.13*r())
+    const tone=colour(0x194437).lerp(colour(0x789954),.72*(1-age)+.14*r())
     const petiole=colour(0x536224).lerp(colour(0x756335),age)
     const curve=t=>radial(a+lean*t,span*t*(.65+.35*t),rise*(1-(1-t)**2.38)-drop*t**2.86)
-    mesh.stalk(curve,.013,petiole,pairs+2,.99-.16*age)
+    mesh.stalk(curve,.009,petiole,steps,.99-.16*age)
     for(let i=0;i<pairs;i++)for(const side of [1,-1]){
       const u=(i+(side===1?.22:.62))/pairs
-      const t=.16+.823*u
-      const o=attached(curve,pairs+2,t)
+      const t=.21+.776*(1.25*u-.25*u*u)
+      const o=attached(curve,steps,t)
       const tangent=curve(t+.001).sub(curve(t-.001)).normalize()
       const lateral=radial(a+lean*t+PI*.5,side)
       const normal=lateral.clone().cross(tangent).multiplyScalar(side).normalize()
-      const len=.181*sin((u*.95+.043)*PI)**.64*(1.16-.49*u)*(.86+.28*r())
+      const len=.184*sin((u*.96+.039)*PI)**.61*(1.18-.54*u)*(.81+.28*r())
       const end=o.clone().addScaledVector(lateral,len).addScaledVector(tangent,len*(.30+.63*u))
       end.y+=len*(roll*side-.23*age+.10*r())
       const across=tangent.clone().addScaledVector(lateral,-.33-.27*u).addScaledVector(normal,.36*side+.42*roll).normalize()
       const shade=(.68+.44*r())*(.81+.23*(1-age))
-      mesh.leaf(o,end,across,Math.min(.055,len*.27)*(compact?1.08:.96),tone,shade,2)
+      mesh.leaf(o,end,across,Math.min(.022,len*.17)*(compact?1.12:1),tone,shade,2)
     }
   }
   // An unrolling crozier with a narrowing spiral, carried by a round stem.
   for(let k=0;k<(compact?1:2);k++){
-    const a=turn*k+.22*r(),h=.8+.16*r()
+    const a=turn*k+.72*r(),h=.52+.26*r()
     const curl=t=>{
       const angle=Math.max(0,t-.58)*20
-      const radius=.063*(1-angle*.092)
-      return radial(a,.049*Math.min(t/.58,1)+.063-cos(angle)*radius,h*Math.min(t/.58,1)+sin(angle)*radius)
+      const radius=.045*(1-angle*.092)
+      return radial(a,.049*Math.min(t/.58,1)+.045-cos(angle)*radius,h*Math.min(t/.58,1)+sin(angle)*radius)
     }
-    mesh.stalk(curl,.015,colour(0x97a847),compact?14:18,1.1,true)
+    mesh.stalk(curl,.009,colour(0x889952),compact?14:18,1,true)
   }
 }
 
@@ -268,7 +287,7 @@ function tissue(shader){
     if(vBlade.z>.5){
       float nearView=1.-smoothstep(.10,.54,px);
       float vein=1.-smoothstep(.01,.085+.25*px,across);
-      float wave=along*6.-across*(1.38-.62*across);
+      float wave=along*(vBlade.z<2.5?10.:6.)-across*(1.38-.62*across);
       float veinlet=1.-smoothstep(.015,.108,abs(fract(wave+.5)-.5));
       float fade=1.-smoothstep(.018,.069,py);
       float striae=vBlade.z<1.5?sin(31.*across)*.12*(1.-smoothstep(.04,.12,px)):fade*(veinlet*.25+.068*cos(6.28*wave));

@@ -50,11 +50,17 @@ const journey=async()=>{
     const r=rect(selector),hit=d.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
     test(r.height>10&&hit?.closest(selector),'unusable '+selector)
    }
+   const gardens={bloom:'/bloom/',nativegarden:'/landscape/?stage=garden',gardenpaint:'/nz-planting-studio/paint-studio.html?studio=landscape'}
+   test(q('[data-destination=bloom]').href===studio.origin+'/bloom/','garden landing')
    if(rect('#examples').height>0){
     q('#examples').click()
     test(q('#buyer').open,'work dialog')
     test(q('#buyer').scrollWidth<=q('#buyer').clientWidth+1,'work overflow')
     test(!q('#buyer').innerText.includes('Matariki'),'unreviewed work')
+    for(const [key,url] of Object.entries(gardens)){
+     const link=q('#buyer [data-destination='+key+']')
+     test(link?.href===studio.origin+url && link.offsetHeight>=44,'work garden '+key)
+    }
     q('#buyer .close').click()
    }
    const menu=q('#scene')
@@ -95,7 +101,7 @@ const journey=async()=>{
    const gallery=lab.querySelector('#studios.interactive .entries')
    test(gallery && gallery.children.length>=13,'studio index missing')
    test(lab.documentElement.scrollWidth<=width+1,'Lab overflow')
-   for(const id of ['bloom','manu','ruaumoko','fiordland','plan-drop']){
+   for(const id of ['bloom','garden-paint','manu','ruaumoko','fiordland','plan-drop']){
     const row=gallery.querySelector('[data-id="'+id+'"]')
     const button=row.querySelector('button')
     button.click()
@@ -112,16 +118,45 @@ const journey=async()=>{
    }
    lab.querySelector('.choose button').click()
    test(lab.querySelector('#preview-bloom:not([hidden])'),'reset collection')
-   test(lab.querySelector('[data-preview=bloom]')?.hash==='#b1.bp.0.1.','garden link')
+   test(lab.querySelector('[data-preview=bloom]')?.getAttribute('href')==='/bloom/','garden link')
+   test(lab.querySelector('[data-preview=bloom] img')?.getAttribute('src')==='/bloom/spring.webp','spring garden poster')
+   test(lab.querySelector('[data-preview=bloom] small')?.offsetHeight>0,'cover label hidden')
+   for(const url of Object.values(gardens)){
+    test(lab.querySelector('.scene-index a[href="'+url+'"]'),'garden scene '+url)
+    test(lab.querySelector('.studios a[href="'+url+'"], .entry a[href="'+url+'"]')?.offsetHeight>=44,'garden entry '+url)
+   }
    test(lab.querySelector('.scene-index a[href*="study=summer"]'),'terrace route missing')
    if([320,390,844,1440].includes(width)){
     const bloomReady=new Promise(resolve=>frame.onload=resolve)
     frame.src='/bloom/index.html#b1.bp.0.1.'
     await bloomReady
+    // WebGL is disabled for this journey. A saved garden should still be
+    // editable, keep its original light and support undo and redo.
+    const editor=frame.contentDocument
+    const readyToPaint=()=>!editor.body.classList.contains('loading')&&editor.querySelector('#brushes button')
+    for(let attempt=0;attempt<200&&!readyToPaint();attempt++)await wait(25)
+    test(readyToPaint()&&editor.querySelector('#study').hidden,'paint did not start without WebGL')
+    test(editor.querySelector('#time span').textContent==='Sunset','old link lighting')
+    test(frame.contentWindow.location.hash==='#b1.bp.0.1.','old link changed on open')
+    const garden=editor.querySelector('#garden')
+    garden.focus()
+    garden.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown',{key:' ',bubbles:true}))
+    const planted=frame.contentWindow.location.hash
+    test(planted!=='#b1.bp.0.1.'&&planted.startsWith('#b1.'),'keyboard planting')
+    for(let attempt=0;attempt<100&&editor.querySelector('#undo').disabled;attempt++)await wait(20)
+    editor.querySelector('#undo').click()
+    test(frame.contentWindow.location.hash==='#b1.bp.0.1.','undo planting')
+    editor.querySelector('#redo').click()
+    test(frame.contentWindow.location.hash===planted,'redo planting')
+    // Exercise the original three lighting previews independently by
+    // withholding one essential texture on a second local fixture path.
+    const fallbackReady=new Promise(resolve=>frame.onload=resolve)
+    frame.src='/bloom-offline/index.html#b1.bp.0.1.'
+    await fallbackReady
     const bloom=frame.contentDocument
     const lighting=bloom.querySelectorAll('.hours button')
     for(const i of [1,2,0]){
-     const src='/bloom/meadow'+(width/height<=.8?'-phone':'')+i+'.webp'
+     const src='/bloom-offline/meadow'+(width/height<=.8?'-phone':'')+i+'.webp'
      const ready=()=>!bloom.querySelector('#study').hidden&&bloom.querySelector('img.plate')?.naturalWidth>0&&bloom.querySelector('img.plate').currentSrc.endsWith(src)&&lighting[i]?.getAttribute('aria-pressed')==='true'
      if(i!==1)lighting[i].click()
      for(let attempt=0;attempt<160&&!ready();attempt++)await wait(25)
@@ -256,7 +291,9 @@ const server=createServer(async(req,res)=>{
  if(req.url==='/wait-for-checks'){await checked;res.writeHead(204);return res.end()}
  if(req.url==='/checks-done'){releasePage();res.writeHead(204);return res.end()}
  try{
-  const path=new URL(req.url,'http://127.0.0.1').pathname
+  const url=new URL(req.url,'http://127.0.0.1').pathname
+  if(url==='/bloom-offline/clearing.webp'){res.writeHead(404);return res.end()}
+  const path=url.replace(/^\/bloom-offline\//,'/bloom/')
   if(/^\/bloom\/[a-z0-9.-]+$/.test(path)||['/shared/design/frame-study.mjs','/lab/v3/r187/three.mjs','/lab/v3/instrument.woff'].includes(path)){
    const data=await readFile(new URL('../..'+path,import.meta.url))
    res.writeHead(200,{'Content-Type':types[extname(path)],'Content-Security-Policy':"default-src 'self'; object-src 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'"})

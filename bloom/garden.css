@@ -8,7 +8,7 @@ body{margin:0;overflow:hidden;background:linear-gradient(#617f89,#b5b99c 33%,#3b
 #ring{position:absolute;transform:translate(-50%,-50%);border:1px solid #fffefa;border-radius:50%;box-shadow:0 0 0 1px #15322b59;pointer-events:none}
 .loading header nav,.loading #deck{display:none}
 #load{position:absolute;left:50%;top:48%;text-align:center;transform:translate(-50%,-50%);font-size:16px;color:#fff;text-shadow:0 2px 12px #0f1d19c4}
-body:not(.hushed)::before{content:"";pointer-events:none;position:absolute;z-index:1;inset:0 0 auto;height:clamp(92px,18vh,170px);background:linear-gradient(#0b1f2580,transparent)}
+body:not(.hushed) #editor::before{content:"";pointer-events:none;position:absolute;z-index:1;inset:0 0 auto;height:clamp(92px,18vh,170px);background:linear-gradient(#0b1f2580,transparent)}
 header{z-index:2}
 #load i{display:block;font:italic 34px Georgia,serif}
 header,nav,.glass,.signature,#shelf,.pair,#brushes{display:flex;align-items:center}
@@ -61,7 +61,7 @@ summary{cursor:pointer;padding:14px 0;min-height:44px}
 #message:empty{display:none}
 @media(max-width:800px){
  header{top:max(12px,env(safe-area-inset-top));left:12px;right:12px;gap:2px}
- .signature{display:block;position:relative} .signature a{font-size:18px;display:inline-block;min-height:44px;line-height:1;letter-spacing:-1px}h1{font-size:21px;border:none;padding:0;position:absolute;top:19px;white-space:nowrap;pointer-events:none}
+ .signature{display:block;position:relative} .signature a{font-size:18px;display:inline-block;min-height:44px;line-height:1;letter-spacing:-1px}.signature h1{font-size:21px;border:none;padding:0;position:absolute;top:19px;white-space:nowrap;pointer-events:none}
  #time span{display:none}#time{padding:0}nav{gap:5px}nav .glass{padding:0}
  #share{padding:0 13px;min-height:46px;font-size:14px}#share svg{display:none}
  #shelf{padding:4px;gap:0;border-radius:24px}
@@ -71,7 +71,7 @@ summary{cursor:pointer;padding:14px 0;min-height:44px}
  .pair:first-child{position:absolute;bottom:calc(100% + 8px);left:0;background:#111f20bd;border-radius:24px;box-shadow:var(--shade)}
  #tip{margin-left:94px;justify-self:end;max-width:calc(100% - 94px);padding:7px 12px;min-height:44px;display:grid;place-items:center}
 }
-@media(max-width:365px){header{left:7px;right:7px}h1{font-size:19px}#share{padding:0 9px}}
+@media(max-width:365px){header{left:7px;right:7px}.signature h1{font-size:19px}#share{padding:0 9px}}
 @media(max-height:480px){header{top:6px}#deck{bottom:5px}#tip{display:none!important}#shelf{padding-block:2px}#brushes button{grid-template-rows:31px 16px}#brushes canvas{width:32px;height:32px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* A still can help with lighting choices while keeping painted links intact. */

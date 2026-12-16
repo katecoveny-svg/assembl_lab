@@ -9,6 +9,44 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./style.css" />
+  <style>
+    /* Keep a clear painting area when arriving directly at the Garden inspector. */
+    .garden-entry .top-bar { overflow-x: auto; }
+    .garden-entry #stage-btn-garden { scroll-margin-inline: 18px; }
+    .garden-entry .stage-panel:has(#pane-garden.active) { max-height: max(140px, calc(100vh - 320px)); }
+    @media (max-width: 720px), (max-height: 560px) {
+      .garden-entry .stage-panel:has(#pane-garden.active) {
+        max-height: min(21vh, 176px);
+        padding: 10px;
+      }
+      .garden-entry .bottom-dock { max-height: 32vh; overflow-y: auto; }
+      .garden-entry .bottom-dock > * { flex-shrink: 0; }
+      .garden-entry .dock-top-row { gap: 5px; }
+      .garden-entry :is(.mode-strip, .tab-group) {
+        width: 100%;
+        justify-content: space-between;
+        max-width: 100%;
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+      .garden-entry .top-bar {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 4px;
+      }
+      .garden-entry .stage-nav {
+        grid-area: 1 / 1 / auto / -1;
+        justify-content: space-between;
+        overflow-x: auto;
+      }
+      .garden-entry .top-right { overflow-x: auto; white-space: nowrap; }
+      .garden-entry :is(.stage-panel, .draw-hint) { top: 100px; }
+      .garden-entry #stage-btn-garden { scroll-margin-inline: 0; }
+      .garden-entry .stage-pill { min-height: 30px; padding-inline: clamp(5px, 2vw, 10px); }
+      .garden-entry .timeline-wrap { min-width: 132px; }
+      .garden-entry :is(.tool-btn, .tab-btn) { padding-inline: clamp(3px, 4vw - 10px, 9px); }
+    }
+  </style>
 </head>
 <body>
   <!-- Full-bleed Site Photo-Match Backdrop directly behind transparent WebGPU canvas -->
@@ -307,5 +345,6 @@
   </section>
 
   <script type="module" src="./assets/landscape-app.js"></script>
+  <script type="module" src="./garden-entry.mjs"></script>
 </body>
 </html>
