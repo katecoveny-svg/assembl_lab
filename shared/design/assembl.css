@@ -26,3 +26,20 @@ header h1,.summer-house header h1{font-weight:400;letter-spacing:-.02em}
   header>a:first-child{width:clamp(78px,22vw,90px)}
   header button{font-size:13px;padding-inline:3px}
 }
+
+/* House, Yacht and Garden share these controls. */
+:root,body.summer-house,html.summer-house{
+ --ink:#100f0f;--paper:#fcfbf8;--chalk:#eeeee9;--soft:#575653;--rose:#206965;--rule:#100f0f24
+}
+header h1,.summer-house header h1{font-weight:500;letter-spacing:-.035em}
+header button:is(#undo,#redo){text-decoration:none;font-weight:450}
+header button:is(#undo,#redo):enabled:hover{text-decoration:underline}
+#tabs button{font-weight:450;letter-spacing:-.018em;border-color:transparent;background:var(--chalk)}
+#tabs button[aria-pressed=true],#tabs button[aria-selected=true],#toggle{
+ background:#122f30;color:#fffcf0;box-shadow:0 3px 9px #102a301a
+}
+#tabs button:enabled:not([aria-pressed=true]):not([aria-selected=true]):hover{background:#dce8e4;color:#100f0f}
+#tabs button:focus-visible,#toggle:focus-visible{outline:2px solid #206965;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+ #tabs button,#toggle{transition:transform .18s ease-out,background-color .22s,color .22s}
+}

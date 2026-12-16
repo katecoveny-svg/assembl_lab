@@ -11,8 +11,7 @@
   <link rel="canonical" href="https://www.assembl.co.nz/" />
   <!-- Astra's lab modules (shared/garden, the Garden & pool studio, architecture/house) import bare 'three': the homepage's own copy. Must come before any module script or modulepreload. -->
   <script type="importmap">{"imports":{"three":"/pavilion/vendor/three.webgpu.min.js","three/addons/utils/BufferGeometryUtils.js":"/pavilion/vendor/BufferGeometryUtils.js","three/addons/geometries/RoundedBoxGeometry.js":"/pavilion/vendor/RoundedBoxGeometry.js","three/addons/lights/RectAreaLightUniformsLib.js":"/showcase/world/stub-rectarea.js"}}</script>
-  <link rel="preload" as="image" href="/showcase/estuary-portrait.jpg" media="(aspect-ratio &lt;= 29/50)" fetchpriority="high" />
-  <link rel="preload" as="image" href="/showcase/estuary-tablet.jpg" media="(29/50 &lt; aspect-ratio &lt;= 29/30)" fetchpriority="high" />
+  <link rel="preload" as="image" href="/showcase/estuary-tablet.jpg" media="(max-aspect-ratio: 29/30)" fetchpriority="high" />
   <link rel="preload" as="image" href="/showcase/estuary-wide.jpg" media="(aspect-ratio &gt; 29/30)" fetchpriority="high" />
   <link rel="modulepreload" href="/showcase/entry.js?v=20261216film" />
   <link rel="modulepreload" href="/showrooms/shared/specification.mjs" />
@@ -21,7 +20,7 @@
   <link rel="modulepreload" href="/showcase/main.js?v=20261216estuary6" />
   <link rel="preload" as="font" href="/pavilion/assets/instrument.woff" type="font/woff" crossorigin />
   <link rel="preconnect" href="https://lab.assembl.co.nz" />
-  <link rel="stylesheet" href="/showcase/showcase.css?v=20261216estuary6" />
+  <link rel="stylesheet" href="/showcase/showcase.css?v=folio8" />
   <script>
     document.documentElement.classList.add('js');
     // A failed module download should leave a readable, scrolling document.
@@ -74,7 +73,6 @@
     <canvas id="first-light" hidden></canvas>
     <div id="architecture-opening">
       <picture>
-        <source media="(max-aspect-ratio: 29/50)" srcset="/showcase/estuary-portrait.jpg" />
         <source media="(max-aspect-ratio: 29/30)" srcset="/showcase/estuary-tablet.jpg" />
         <img src="/showcase/estuary-wide.jpg" alt="" fetchpriority="high" width="1920" height="1080" />
       </picture>
@@ -91,7 +89,7 @@
     <section class="hero" data-beat="cave" data-rail="Coastal House">
       <p class="discipline mono">Interactive 3D &nbsp; / &nbsp; Aotearoa New Zealand</p>
       <h1 class="title" aria-label="Walk through your plans."><span class="t1" data-split>Walk through</span><span class="t2" data-split>your plans.</span></h1>
-      <p class="sub">We turn plans and models into spaces you can explore in a browser. Try finishes with your client and see the cost change in NZD.</p>
+      <p class="sub">Explore a coastal home with your client. Swap finishes, compare rooms and see the difference in NZD.</p>
       <p class="sub-acts"><a class="btn" data-primary data-studio data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/">Open the studio <span aria-hidden="true">↗</span></a></p>
       <div id="walk-panel" hidden>
         <button type="button" id="walk-focus" aria-controls="room-frame" aria-pressed="false">
@@ -173,15 +171,15 @@
   <p class="small mono credit" id="credit-sky">Stars · HYG v4.4 and Gaia DR3, CC BY-SA</p>
 
   <dialog class="buyer" id="buyer" aria-labelledby="buyer-title">
-    <div class="dialog-head"><h2 id="buyer-title">Selected work</h2><button class="close" aria-label="Close examples">×</button></div>
+    <div class="dialog-head"><h2 id="buyer-title">Selected <span>work</span></h2><button class="close" aria-label="Close examples">×</button></div>
     <p>Explore a working example. In Specification Studio, you can bring your selections into a project brief.</p>
     <div class="paths">
-      <a data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/"><span>Specification Studio<small>Compare two schemes and their NZD allowances</small></span><i aria-hidden="true">↗</i></a>
-      <a data-destination="room" href="https://lab.assembl.co.nz/showrooms/coastal-house/"><span>Furniture &amp; finishes<small>Compare fabrics in the same room</small></span><i aria-hidden="true">↗</i></a>
-      <a href="https://lab.assembl.co.nz/architecture/house/?house=coastal&amp;study=summer&amp;view=terrace&amp;brief=summer"><span>Outdoor living<small>Try the terrace in different weather</small></span><i aria-hidden="true">↗</i></a>
-      <a href="https://lab.assembl.co.nz/nz-planting-studio/garden-pool/?view=pool&amp;brief=pool"><span>Pools<small>Choose a shape and lining</small></span><i aria-hidden="true">↗</i></a>
-      <a href="https://lab.assembl.co.nz/architecture/yacht/?view=helm&amp;time=sunset&amp;brief=yacht"><span>Boatbuilding<small>Compare a helm fit-out</small></span><i aria-hidden="true">↗</i></a>
-      <a data-destination="tent" href="https://lab.assembl.co.nz/architecture/house/?house=tent&amp;view=exterior&amp;brief=tent"><span>Stays &amp; venues<small>Walk through a Waiheke tent house</small></span><i aria-hidden="true">↗</i></a>
+      <a data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/" class="project-tile"><img loading="lazy" decoding="async" alt="" src="/showcase/estuary-tablet.jpg"><span>Specification Studio<small>Compare two schemes and their NZD allowances</small></span><i aria-hidden="true">↗</i></a>
+      <a data-destination="room" href="https://lab.assembl.co.nz/showrooms/coastal-house/" class="project-tile"><img loading="lazy" decoding="async" alt="" src="/showcase/estuary-portrait.jpg"><span>Furniture &amp; finishes<small>Compare fabrics in the same room</small></span><i aria-hidden="true">↗</i></a>
+      <a href="https://lab.assembl.co.nz/architecture/house/?house=coastal&amp;study=summer&amp;view=terrace&amp;brief=summer" class="project-tile"><img loading="lazy" decoding="async" alt="" src="https://lab.assembl.co.nz/lab/ui/summer.webp"><span>Outdoor living<small>Try the terrace in different weather</small></span><i aria-hidden="true">↗</i></a>
+      <a href="https://lab.assembl.co.nz/nz-planting-studio/garden-pool/?view=pool&amp;brief=pool" class="project-tile"><img loading="lazy" decoding="async" alt="" src="https://lab.assembl.co.nz/catalogue/media/swim-studio.jpg"><span>Pools<small>Choose a shape and lining</small></span><i aria-hidden="true">↗</i></a>
+      <a href="https://lab.assembl.co.nz/architecture/yacht/?view=helm&amp;time=sunset&amp;brief=yacht" class="project-tile"><img loading="lazy" decoding="async" alt="" src="/img/flagship-yacht.webp"><span>Boatbuilding<small>Compare a helm fit-out</small></span><i aria-hidden="true">↗</i></a>
+      <a data-destination="tent" href="https://lab.assembl.co.nz/architecture/house/?house=tent&amp;view=exterior&amp;brief=tent" class="project-tile"><img loading="lazy" decoding="async" alt="" src="https://lab.assembl.co.nz/catalogue/media/tent-studio.jpg"><span>Stays &amp; venues<small>Walk through a Waiheke tent house</small></span><i aria-hidden="true">↗</i></a>
       <a data-destination="build" href="https://lab.assembl.co.nz/showrooms/studies/?scene=build"><span>Builders<small>Check a delivery opening on site</small></span><i aria-hidden="true">↗</i></a>
       <a href="https://lab.assembl.co.nz/roof-solar/?study=pavilion&amp;studyHour=14&amp;tier=low&amp;brief=roof"><span>Solar installers<small>Move the sun across a pavilion roof</small></span><i aria-hidden="true">↗</i></a>
       <a href="https://lab.assembl.co.nz/nz-planting-studio/garden-pool/?view=plan&amp;brief=garden"><span>Landscaping<small>Lay out a native garden</small></span><i aria-hidden="true">↗</i></a>

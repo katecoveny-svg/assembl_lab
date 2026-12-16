@@ -9,7 +9,7 @@ import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
 import assert from 'node:assert/strict'
 const root=resolve(process.argv[2])
-const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.html':'text/html','.webp':'image/webp','.woff':'font/woff','.woff2':'font/woff2','.mp4':'video/mp4','.png':'image/png'}
+const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.html':'text/html','.jpg':'image/jpeg','.webp':'image/webp','.woff':'font/woff','.woff2':'font/woff2','.mp4':'video/mp4','.png':'image/png'}
 const browser=process.env.CHROME_BIN||'google-chrome'
 // Exercise the actual root through its low-power route. Keep the preceding
 // film entry as a local-only rollback fixture to retain its regression tests.
@@ -32,8 +32,8 @@ const journey=async()=>{
    const cover=q('#architecture-opening img')
    await cover.decode()
    const shape=width/height
-   const variant=shape<=29/50?'-portrait':shape<=29/30?'-tablet':''
-   test(cover.currentSrc.endsWith('/showcase/architecture'+variant+'.webp'),'opening image')
+   const variant=shape<=29/30?'tablet':'wide'
+   test(cover.currentSrc.endsWith('/showcase/estuary-'+variant+'.jpg'),'opening image')
    test(cover.complete&&cover.naturalWidth>=740,'missing full opening image')
    test(!q('video,.chapter-glance'),'film or enlarged thumbnail on the root')
    test(q('#scene').options.length>=9,'scene selector')
@@ -53,6 +53,7 @@ const journey=async()=>{
    if(rect('#examples').height>0){
     q('#examples').click()
     test(q('#buyer').open,'work dialog')
+    test(q('#buyer').scrollWidth<=q('#buyer').clientWidth+1,'work overflow')
     test(!q('#buyer').innerText.includes('Matariki'),'unreviewed work')
     q('#buyer .close').click()
    }

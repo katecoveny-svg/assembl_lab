@@ -556,3 +556,33 @@ html:not(.js) #buyer {
 @media (prefers-reduced-motion: reduce) {
   .btn > span, .tool > i { transition: none; }
 }
+
+/* Frame the live room with print-like captions and quiet controls. */
+.hero .title .t2{color:#e0e5e2}
+.hero .btn,.ask .btn-big,.nav .nav-cta,.rail,#walk-focus{border-radius:32px}
+.topbar .rail{background:#0c1d21bf}
+.hero .btn,.ask .btn-big{background:#fffcf0;color:#100f0f}
+.hero .btn span{display:inline-block}
+.hero .discipline,.kin .k{letter-spacing:.085em;font-weight:500}
+#buyer{--paper:#f8f8f5;--ink:#100f0f;width:min(72rem,100vw)}
+#buyer-title span{color:#686967}
+#buyer>.paths{gap:0 20px;margin-bottom:18px}
+#buyer .project-tile{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-content:start;border:0;padding:0 0 24px}
+.project-tile img{grid-column:1/-1;width:100%;aspect-ratio:1.87;object-fit:cover;border-radius:15px;background:#d4dedb}
+.project-tile i{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#e6ebe8}
+#buyer .project-tile:is(:hover,:focus-visible) i{background:#100f0f;color:#fffcf0}
+@media(min-width:920px){
+ #buyer>.paths{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #buyer>.paths>a{grid-column:span 3}
+ #buyer>.paths>.project-tile{grid-column:span 2}
+ #buyer>.paths>.project-tile:nth-child(-n+2){grid-column:span 3}
+ #buyer>.paths>.project-tile:nth-child(6){grid-column:span 3}
+}
+@media(max-width:660px){#buyer>.paths{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){
+ .project-tile img,.hero .btn span{transition:transform .42s cubic-bezier(.18,.78,.2,1)}
+ .project-tile:hover img{transform:translateY(-4px)}
+ .hero .btn:hover span{transform:translate(2px,-2px)}
+ #buyer[open]{animation:open-work .38s cubic-bezier(.2,.8,.2,1)}
+ @keyframes open-work{from{opacity:0;transform:translateX(32px)}}
+}
