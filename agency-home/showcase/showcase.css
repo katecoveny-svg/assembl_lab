@@ -679,6 +679,17 @@ html:not(.live) .kin .tool:not([hidden]) { gap:.6em }
 .scene-only #unframe:is(:hover,:focus-visible){opacity:1}
 .scene-only #unframe svg {transform:rotate(45deg) scale(.8)}
 .scene-only .foot {visibility:hidden}
+#garden-views {display:none}
+.scene-only:not(.live) #garden-views {
+  display:flex; position:fixed; bottom:max(var(--cap),env(safe-area-inset-bottom));
+  left:50%; transform:translateX(-50%); z-index:20; padding:4px;
+  background:#10251de6; border-radius:32px; font-size:clamp(.8125rem,3.5vw,1rem);
+}
+#garden-views button {min-width:44px; min-height:44px; padding:0 clamp(6px,2.4vw,22px); border-radius:28px}
+#garden-views button:hover {background:#223c32}
+#garden-views [aria-pressed=true], #garden-views [aria-pressed=true]:hover {color:#10251d;background:var(--paper)}
+#garden-views button:focus-visible {outline-color:var(--paper)}
+
 .scene-only :is(.topbar,.panels,.progress,.vignette,.scrim,.small,.stills-why,.skip),
 :is(.clean,.walk-focus) #unframe, body:has(#paint-toggle[aria-pressed=true]) #unframe {display:none}
 body:has(#unframe:not([hidden])) .small{right:calc(var(--right) + 144px)}

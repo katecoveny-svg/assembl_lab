@@ -343,7 +343,35 @@
       for (const b of cameras.children) b.setAttribute('aria-pressed',String(name===b.dataset.stop));
     };
     const instructions = () => fine.matches ? 'Drag to look around · Scroll to move' : 'Drag to look around · Pinch to move';
-    const unavailable = 'This walk needs WebGL 2. You can still paint a garden.';
+    // Use the same four camera renders as /bloom/. The picture is also the
+    // loading screen, so opening the walk never replaces the pond with a void.
+    const portrait = matchMedia('(max-aspect-ratio: 3/4)');
+    const views = {
+      overview:'Alpine pond from the garden', falls:'Waterfall among the ferns',
+      water:'Looking across the pond', meadow:'Meadow above the pond'
+    };
+    let frame, reason;
+    function cover(name) {
+      const shot = name==='overview' ? (portrait.matches ? 'phone' : 'open') : name;
+      frame.dataset.stop = name;
+      frame.alt = views[name];
+      const src = '/bloom/walk-' + shot + '.webp';
+      if (frame.getAttribute('src')!==src) frame.src = src;
+      frame.hidden = false;
+      select(name);
+    }
+    function gallery(message) {
+      reason = message;
+      hint.textContent = reason;
+      playGarden.hidden = true;
+      cameras.hidden = false;
+      const selected = cameras.querySelector('[aria-pressed=true]');
+      cover(selected?.dataset.stop || 'overview');
+      if (active) active.canvas.hidden = true;
+    }
+    portrait.addEventListener('change', () => {
+      if (garden.open && !frame?.hidden && frame?.dataset.stop==='overview') cover('overview');
+    });
     let active, still, sequence = 0;
     function release(item) {
       if (!item) return;
@@ -361,38 +389,64 @@
     reduced.addEventListener('change', () => {
       if (garden.open && reduced.matches) { still = true; toggle(); }
     });
-    for (const b of cameras.children) b.onclick = () => active?.world?.go(b.dataset.stop);
+    for (const b of cameras.children) b.onclick = () => {
+      if (!reason) return active?.world?.go(b.dataset.stop);
+      hint.textContent = reason;
+      cover(b.dataset.stop);
+    };
     garden.querySelector('.garden-close').onclick = () => garden.close();
     garden.addEventListener('close', () => {
       ++sequence;
       release(active);
       active = null;
+      frame?.remove();
+      frame = null;
       sync();
     });
     enter.addEventListener('click', async () => {
       const request = ++sequence;
-      still = paused || reduced.matches || !!navigator.connection?.saveData;
+      still = paused || reduced.matches;
+      reason = '';
+      frame = new Image();
+      frame.draggable = false;
+      frame.onerror = () => {
+        if (sequence===request && !frame.hidden) hint.textContent = 'This view could not load. Try another viewpoint.';
+      };
+      garden.prepend(frame);
+      cover('overview');
       hint.textContent = 'assembling the garden…';
       cameras.hidden = playGarden.hidden = true;
       garden.showModal();
       sync();
+      if (navigator.connection?.saveData) return gallery('Still views · Data saver');
       const surface = document.createElement('canvas');
       surface.setAttribute('aria-label','Move around Garden Bloom with the arrow keys or drag. Press Escape to close.');
       const item = {canvas:surface};
       const current = () => request===sequence && garden.open;
       try {
+        // The walk reuses this context. Avoid fetching Three and the scene
+        // modules altogether if the browser cannot run the renderer.
+        if (!surface.getContext('webgl2',{alpha:false,antialias:false})) {
+          enter.lastChild.textContent = 'View garden';
+          return gallery('Still views · WebGL 2 needed to walk');
+        }
         const {visit} = await import('/bloom/walk-world.mjs');
         if (!current()) return;
-        garden.prepend(surface);
         item.world = await visit(surface, select, lost => {
           if (!current()) return;
-          playGarden.hidden = cameras.hidden = lost;
-          hint.textContent = lost ? unavailable : instructions();
+          if (lost) return gallery('Still views · 3D connection interrupted');
+          reason = '';
+          surface.hidden = playGarden.hidden = false;
+          frame.hidden = true;
+          item.world.go(frame.dataset.stop);
+          hint.textContent = instructions();
         });
         if (!current()) return release(item);
         active = item;
+        garden.prepend(surface);
         select('overview');
         item.world.show({seed:742,hour:0,empty:false,marks:[]}, !still);
+        frame.hidden = true;
         hint.textContent = instructions();
         cameras.hidden = playGarden.hidden = false;
         toggle();
@@ -400,10 +454,11 @@
         release(item);
         if (!current()) return;
         active = null;
-        hint.textContent = unavailable;
+        gallery('Still views · 3D unavailable');
         console.warn('Garden preview unavailable',error);
       }
     });
+    if (navigator.connection?.saveData) enter.lastChild.textContent = 'View garden';
     enter.hidden = false;
   }
   // Allow the browser to land on an initial fragment before fetching a scene.
@@ -417,6 +472,7 @@
   const filters = section.querySelector('.choose')
   const entries = [...section.querySelectorAll('.entry')]
   const previews = entries.map(row => document.getElementById('preview-' + row.dataset.id))
+  const hover = matchMedia('(hover:hover) and (pointer:fine)')
   let active = 0
   function show(i) {
     if (entries[i].hidden || active === i) return
@@ -431,8 +487,10 @@
     button.hidden = false
     button.addEventListener('click', () => show(i))
     entry.addEventListener('focusin', () => show(i))
-    entry.addEventListener('pointerenter', e => {
-      if (e.pointerType === 'mouse') show(i)
+    // Scrolling the list beneath a resting pointer must not swap previews
+    // or fetch image after image. In data saver only explicit picks load.
+    entry.addEventListener('pointermove', e => {
+      if (e.pointerType === 'mouse' && hover.matches && !navigator.connection?.saveData) show(i)
     })
   })
   for (const button of filters.children) button.addEventListener('click', () => {
