@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {pleatPlan} from '../../../shared/design/nz-finishes.mjs'
 import {windowBed} from './terrace-bed.mjs'
 import {oiledTeak,easedSlab} from './summer-furnishings.mjs?v=terrace12'
 
@@ -76,18 +77,23 @@ export function drapes(s,{add,box}){
   box(x,top,-.177,w+.079,.034,.027,edge)
   recessedShutters(s,add,box,w,x)
 
+  const width=w*.5+.072
+  const {count,amplitude}=pleatPlan(width)
   for(const side of [-1,1]){
-    const geo=new T.PlaneGeometry(1,1,260,28)
+    const geo=new T.PlaneGeometry(1,1,count*16,22)
     const p=geo.attributes.position,uv=geo.attributes.uv,col=[]
     for(let j=0;j<p.count;j++){
       const a=uv.getX(j),u=side>0?a:1-a,v=uv.getY(j),fall=1-v
-      const t=(u*10.8+side*.17)*Math.PI*2+.64*Math.sin(16*u+side*2)+.34*Math.cos(4*v+9*u)+.077*Math.sin(v*11+21*u)
-      const wave=Math.cos(t)+.23*Math.cos(t*2+.77)+.045*Math.cos(t*3.8+6*v)
-      const r=.75+.19*Math.sin(13*u+.8*fall)+.08*Math.cos(u*21)
-      const z=(.042+.017*fall)*r*wave
-      p.setXYZ(j,side*(u*(w*.5+.072)-.01+.011*Math.sin(v*4.2+side)),height*v+.009*wave*fall**4,z+side*.005)
-      const hem=v<.045||v>.95||u<.02?.82:1
-      const shade=(.68+.30*wave)*hem*(1-.32*v**5)
+      // The structured header relaxes towards the hem. Bias and slub
+      // variation are visual details independent of the reference pitch.
+      const t=u*count*Math.PI*2+fall*(.57*Math.sin(16*u+side*2)+.34*Math.cos(4*v+9*u)+.077*Math.sin(v*11+21*u))
+      const fold=Math.cos(t)
+      const wave=fold+fall*(.19*Math.cos(t*2+.77)+.045*Math.cos(t*3.8+6*v))
+      const z=amplitude*wave*(1+fall*(.19*Math.sin(13*u+.8*fall)+.08*Math.cos(u*21)))
+      p.setXYZ(j,side*(u*width-.01+.011*Math.sin(v*4.2+side)),height*v+.009*wave*fall**4,z+side*.005)
+      const hem=v<.046||v>.95||u<.02?.82:1
+      const slub=.986+.014*Math.sin(u*711+v*3.7)
+      const shade=(.73+.24*wave)*hem*(1-.32*v**5)*slub
       col.push(shade,shade,shade)
     }
     geo.setAttribute('color',new T.Float32BufferAttribute(col,3))

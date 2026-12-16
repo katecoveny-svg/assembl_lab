@@ -1,3 +1,4 @@
+import {solarStudy,coastalLight,contactShade} from '../../../shared/design/coastal-light.mjs?v=sky2'
 import {anchorage} from './anchorage.mjs'
 import {pedestal} from './pedestal.mjs'
 import {flybridge} from './flybridge.mjs?v=turn1'
@@ -112,17 +113,22 @@ export function createYacht(interior){
     const night=s.light==='Blue hour',warm=s.light==='Sunset'
     scene.environmentIntensity=night?.092:warm?.32:.45
     // One light direction for warm sky, shadows and water highlights.
-    const sunward=new T.Vector3(-.62,warm?.315:night?.12:1.17,.81).normalize()
-    const solar='vec3('+sunward.toArray().map(v=>v.toFixed(6)).join(',')+')'
+    // A March light study at the selected harbour latitude. Keep a soft
+    // sky key during blue hour, after the visible sun has set.
+    const latitude=s.location==='Waitematā'?-36.85:-35.22
+    const sunward=night?new T.Vector3(-.89,.11,.44).normalize()
+      :new T.Vector3(...solarStudy(3,warm?17.45:14.15,latitude,7))
+    sky.material.uniforms.yachtSun??={value:sunward}
+    sky.material.uniforms.yachtSun.value=sunward
     const rippleClock={value:0}
     sky.material.customProgramCacheKey=()=>s.light
     sky.material.onBeforeCompile=sh=>{
-      sh.fragmentShader=sh.fragmentShader
-        .replace('normalize(vec3(.84,1.,.12))',solar)
-        .replace('p+vec2(.04,.14)','p+('+solar+').xz*.13')
+      sh.fragmentShader='uniform vec3 yachtSun;\n'+sh.fragmentShader
+        .replace('normalize(vec3(.84,1.,.12))','yachtSun')
+        .replace('p+vec2(.04,.14)','p+yachtSun.xz*.13')
         .replace('#include <colorspace_fragment>',`
         gl_FragColor.rgb*= ${night?'vec3(.047,.089,.159)':warm?'vec3(1.,.61,.44)':'vec3(.85,.93,1.)'};
-        vec3 solar=${solar};
+        vec3 solar=yachtSun;
         float azimuth=max(0.,dot(normalize(n.xz+vec2(.00001)),normalize(solar.xz)));
         float veil=exp(-abs(n.y)*12.);
         gl_FragColor.rgb=mix(gl_FragColor.rgb,${warm?'vec3(.66,.48,.39)':night?'vec3(.060,.091,.156)':'vec3(.70,.82,.88)'},veil*.41);
@@ -141,7 +147,7 @@ export function createYacht(interior){
         float lightDistance=length(n-solar);
         float visible=(1.-.93*wisps)*(1.-.76*smoothstep(.47,.68,cover));
         float halo=.48*exp(-lightDistance*5.)+.92*exp(-lightDistance*23.);
-        float disk=1.-smoothstep(.004,.0065,lightDistance);
+        float disk=${night?'0.':'1.-smoothstep(.004,.0065,lightDistance)'};
         gl_FragColor.rgb+=${night?'vec3(.026,.041,.07)':warm?'vec3(1.21,.61,.29)':'vec3(1.09,1.015,.91)'}*visible*(halo+disk*3.);
         #include <colorspace_fragment>
       `)
@@ -151,10 +157,9 @@ export function createYacht(interior){
     scene.fog.color.set(night?0x445779:warm?0xc4aa9c:0xa7c3d2)
     sun.position.copy(sunward).multiplyScalar(16)
     sun.shadow.radius=2.25
-    sun.shadow.normalBias=.0035
     ambient.color.set(night?0x97bdee:warm?0xdce6fa:0xd7ecff)
     ambient.groundColor.set(night?0x838ea4:warm?0xc89f86:0xc6ccc9)
-    sun.color.set(night?0xc4d6ff:warm?0xffcb94:0xfff8eb)
+    coastalLight(sun,ambient,night?'dusk':warm?'low':'day','sea')
     sun.intensity=night?.23:warm?2.85:3.48
     ambient.intensity=night?.47:warm?.62:.89
     camera.far=820
@@ -605,6 +610,12 @@ export function createYacht(interior){
       for(const u of [0,1])patch(strip(t=>[canopy(u,2*t-1),canopy(u,2*t-1,-.127)],44),carbon)
       if(s.style==='Flybridge'){
         flybridge(s,{root,add,rod,line,soft,hull,teak,trim,bright,ink,carbon,glass,cloth,detail,instrument,warmLine})
+        // Keep these separate from the chair and sofa shade in cabinContact.
+        if(detail)contactShade(T,root,[
+          [-3.68,3.799,-.409,.132,.132,.155],
+          [-3.02,3.799,-.409,.132,.132,.155],
+          [.416,3.799,0,.325,1.35,.07]
+        ])
       }else{
         soft(-1.72,3.674,0,1.59,.185,.72,carbon,.088)
         soft(-1.4,3.774,0,.67,.086,.55,chrome,.042)

@@ -56,7 +56,13 @@
 }
 </style>
 <link rel="stylesheet" id="studio-font" href="/shared/design/assembl.css?v=mark2">
-<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=fold1" data-studio="house">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js">
+<link rel="modulepreload" href="/shared/design/studio.mjs?v=flow1">
+<link rel="modulepreload" href="src/scene.mjs?v=grow1">
+<link rel="preload" href="materials/sundowner-512.hdr" as="fetch" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/loaders/HDRLoader.js">
+<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=grow1" data-studio="house">
 <style>
   body:has(#studio-start) header :is(button,#tour-link){display:none}
   #studio-start{position:fixed;inset:var(--bar,60px) 0 0;z-index:200;background:#f8f6f1;color:#20332e;display:grid;place-items:center;overflow:auto;text-align:center;padding:24px}

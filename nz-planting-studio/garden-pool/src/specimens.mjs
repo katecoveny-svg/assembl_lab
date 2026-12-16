@@ -1,19 +1,36 @@
 import * as T from 'three'
-import {borderStock} from './border.mjs?v=fan1'
+import {borderStock} from './border.mjs?v=leaf2'
+import {groundCover} from './cover.mjs?v=leaf2'
+import {flowering} from '../../../shared/garden/plants.mjs?v=leaf2'
 import {species} from './model.mjs'
 
 // Seeded variants share buffers. Editing a wall or pool should never
 // regenerate the botanical library or compile fresh plant materials.
 export function nursery(growth){
   const stock=new Map(),wind={value:0}
-  function clear(){
-    for(const parts of stock.values())for(const m of parts){m.geometry.dispose();m.material.dispose()}
-    stock.clear()
+  const cover=groundCover(),leaf=new T.Color()
+  function release(parts){
+    for(const m of parts){m.geometry.dispose();m.material.dispose()}
   }
-  let flowering
+  function clear(){
+    for(const {parts} of stock.values())release(parts)
+    stock.clear()
+    cover.dispose()
+  }
+  let month
   function season(state){
-    const bloom=[12,1,2].includes(state.month)?2:[3,11].includes(state.month)?1:0
-    if(bloom!==flowering){clear();flowering=bloom}
+    if(month===state.month)return
+    month=state.month
+    // Retain evergreen buffers and the fern canopy across seasons.
+    for(const [key,entry] of stock)if(entry.bloom!==flowering(entry.kind,month)){
+      release(entry.parts)
+      stock.delete(key)
+    }
+    // Subtle spring flush and sun-cured autumn tones on evergreen leaves.
+    const flush=Math.max(0,Math.cos((month-10)*Math.PI/6))
+    const dry=Math.max(0,Math.cos((month-3)*Math.PI/6))
+    const cool=Math.max(0,Math.cos((month-6)*Math.PI/6))
+    leaf.setRGB(1+.17*dry+.09*flush-.09*cool,1+.16*flush-.06*cool,1-.13*dry+.12*cool)
   }
   // Derive variation from the stem location. Erasing one shrub must not
   // change every other crown or turn the whole border through an angle.
@@ -23,7 +40,8 @@ export function nursery(growth){
   function specimen(p,month){
     const i=seed(p)
     const variant=i%(['Mamaku','Pōhutukawa'].includes(p.type)?2:5),key=p.type+variant
-    if(!stock.has(key))stock.set(key,borderStock(p.type,variant+12,month,wind,true))
+    if(!stock.has(key))stock.set(key,{kind:p.type,bloom:flowering(p.type,month),
+      parts:borderStock(p.type,variant+12,month,wind,true,leaf)})
     return key
   }
   // Let the browser paint and handle input between batches of new meshes.
@@ -39,7 +57,7 @@ export function nursery(growth){
       }
     }
   }
-  function fill(group,state){
+  function fill(group,state,preview=false){
     season(state)
     const batches=new Map()
     for(const p of state.items){
@@ -49,7 +67,7 @@ export function nursery(growth){
       batches.get(key).push({point:p,i:seed(p)})
     }
     const dummy=new T.Object3D(),tint=new T.Color()
-    for(const [key,list] of batches)for(const m of stock.get(key)){
+    for(const [key,list] of batches)for(const m of stock.get(key).parts){
       const batch=new T.InstancedMesh(m.geometry,m.material,list.length)
       batch.castShadow=batch.receiveShadow=true
       list.forEach(({point,i},j)=>{
@@ -63,14 +81,22 @@ export function nursery(growth){
         // Keep flower whites nearly neutral and all parts of a crown in sync.
         const exposure=.97+.082*Math.sin(1.27*x-.38*z)+.048*Math.cos(i*3.17)
         const warm=.05*Math.sin(i*2.18)
-        batch.setColorAt(j,tint.setRGB(1+warm,1,.99-warm).multiplyScalar(exposure))
+        tint.setRGB(1+warm,1,.99-warm).multiplyScalar(exposure)
+        if(m.geometry.attributes.flex||m.material.map)tint.multiply(leaf)
+        batch.setColorAt(j,tint)
         batch.setMatrixAt(j,dummy.matrix.multiply(m.local))
         growth?.keep(group,batch,point,j,dummy.matrix)
       })
       group.add(batch)
     }
+    if(!preview)cover.fill(group,state,leaf)
   }
-  return {prepare,fill,clear,wind}
+  function refreshCover(group,state){
+    const prior=group.children.find(m=>m.userData.lowGrass)
+    if(prior){group.remove(prior);prior.dispose()}
+    cover.fill(group,state,leaf)
+  }
+  return {prepare,fill,clear,wind,refreshCover}
 }
 // A brush stroke opens the real plant meshes around their roots. This
 // short transition has no effect on the selected year or measured quantities.

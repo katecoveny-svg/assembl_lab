@@ -10,7 +10,7 @@
   <link rel="icon" href="/site-v2/mark-a-32.png">
   <link rel="canonical" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/">
   <link rel="preload" as="font" type="font/woff" crossorigin href="/lab/v3/instrument.woff">
-  <link rel="modulepreload" href="../../shared/specification.mjs">
+  <link rel="modulepreload" href="../../shared/specification.mjs?v=fixture2">
   <link rel="modulepreload" href="../../shared/decision.mjs">
   <link rel="stylesheet" href="./atelier.css?v=nz2">
   <link rel="stylesheet" href="./move.css?v=travel1">
@@ -18,16 +18,38 @@
   <link rel="modulepreload" href="../../shared/coastal.mjs">
   <link rel="modulepreload" href="./move.mjs">
   <link rel="modulepreload" href="./navigation.mjs">
-  <link rel="modulepreload" href="./room-start.mjs">
-  <link rel="modulepreload" href="./panels.mjs?v=view1">
-  <noscript><style>header nav,#line,#note,#tray,#view{display:none!important}</style></noscript>
-  <script type="module" src="./studio.mjs?v=opening1"></script>
+  <link rel="modulepreload" href="./room-start.mjs?v=fixture2">
+  <link rel="modulepreload" href="./panels.mjs?v=fixture2">
+  <noscript><style>header nav,#line,#note,#tray,#view{display:none!important}/* All four pendant choices remain visible without a swipe. */
+#swatches:has(.sample:nth-child(4)) .sample{min-width:0;gap:5px}
+#swatches:has(.sample:nth-child(4)) .copy{min-width:0;overflow-wrap:anywhere}
+@media(min-width:646px){
+  #swatches:has(.sample:nth-child(4)) .swatch{width:clamp(16px,3.1vw,36px)}
+}
+@media(min-width:646px) and (max-width:780px), (orientation:landscape) and (max-height:520px){
+  #swatches:has(.sample:nth-child(4)) .sample{padding-inline:2px;font-size:12px}
+  #swatches:has(.sample:nth-child(4)) .swatch{width:15px}
+  #swatches:has(.sample:nth-child(4)) .copy{font-size:12px}
+}
+</style></noscript>
+  <script type="module" src="./studio.mjs?v=fixture2"></script>
 <style>
 @media (max-width:800px), (pointer:coarse) {
   header a.mark,header #role,header #save,header #enquire {min-height:44px;min-width:44px;box-sizing:border-box}
   header a.mark:not([hidden]) {display:inline-flex;align-items:center;justify-content:center}
 }
 :where(button,a,select,summary,canvas[tabindex]):focus-visible {outline:2px solid currentColor;outline-offset:2px}
+/* All four pendant choices remain visible without a swipe. */
+#swatches:has(.sample:nth-child(4)) .sample{min-width:0;gap:5px}
+#swatches:has(.sample:nth-child(4)) .copy{min-width:0;overflow-wrap:anywhere}
+@media(min-width:646px){
+  #swatches:has(.sample:nth-child(4)) .swatch{width:clamp(16px,3.1vw,36px)}
+}
+@media(min-width:646px) and (max-width:780px), (orientation:landscape) and (max-height:520px){
+  #swatches:has(.sample:nth-child(4)) .sample{padding-inline:2px;font-size:12px}
+  #swatches:has(.sample:nth-child(4)) .swatch{width:15px}
+  #swatches:has(.sample:nth-child(4)) .copy{font-size:12px}
+}
 </style>
 </head>
 <body>

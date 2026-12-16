@@ -3,7 +3,7 @@
 import * as T from 'three'
 import {random} from '../../../shared/garden/random.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
-import {plant} from '../../../shared/garden/plants.mjs?v=fan1'
+import {plant} from '../../../shared/garden/plants.mjs?v=leaf2'
 
 // Unpack the woodland generator once per seed. Store each surface with its
 // local transform, so the nursery can instance it across an editable bed.
@@ -81,21 +81,12 @@ function sedge(seed,wind,bronze=false,border=false){
   geometry.setIndex(indices)
   geometry.computeVertexNormals()
   const material=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.78,vertexColors:true})
-  material.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`
-      #include <lights_fragment_end>
-      #if NUM_DIR_LIGHTS > 0
-        float through=clamp(dot(-normal,directionalLights[0].direction),0.,1.);
-        reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.33,.27,.13)*through;
-      #endif
-    `)
-  }
   if(bronze)material.color.setHex(0xd58751)
   breeze(material,wind,'blade',.084)
   return [{geometry,material,local:new T.Matrix4()}]
 }
 
-export function borderStock(type,seed,month,wind,border=false){
+export function borderStock(type,seed,month,wind,border=false,tint=new T.Color()){
   if(type==='Mamaku')return mamaku(seed,wind)
   if(type==='Carex testacea'||type==='Carex comans bronze')return sedge(seed,wind,type==='Carex comans bronze',border)
   const purple=type==='Harakeke purpureum'
@@ -114,6 +105,8 @@ export function borderStock(type,seed,month,wind,border=false){
   m.material.customProgramCacheKey=()=>baseKey+'-silk-'+folded
   m.material.onBeforeCompile=function(shader,renderer){
     original.call(this,shader,renderer)
+    shader.uniforms.leafTint={value:tint}
+    shader.fragmentShader='uniform vec3 leafTint;\n'+shader.fragmentShader
     if(folded){
       shader.vertexShader='attribute vec3 rib; varying vec3 bladeUV;\n'+
         shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nbladeUV=rib;')
@@ -121,7 +114,8 @@ export function borderStock(type,seed,month,wind,border=false){
     }
     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
-      if(isBark<.5){
+      if(abs(isBark)<.5){
+        diffuseColor.rgb*=leafTint;
         float agePatch=grainB(vec2(localPoint.x+localPoint.z,localPoint.y)*7.);
         float dull=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dull,dull,dull*.94),.18);
@@ -155,12 +149,34 @@ export function borderStock(type,seed,month,wind,border=false){
 // Local flex, shared travelling gust. All nursery instances have yaw and
 // uniform horizontal scale, so the transposed XZ basis cancels their yaw.
 // Bend adjacent stem/leaf vertices together, without per-frame buffer edits.
+// Fold a thin-leaf lobe into the shadowed directional light already
+// evaluated by r187. No transparent passes and no second shadow lookup.
+function transmit(shader,kind){
+  const source=T.ShaderChunk.lights_fragment_begin
+  const start=source.indexOf('getDirectionalLightInfo(')
+  const direct=source.indexOf('RE_Direct(',start)
+  if(start<0||direct<0)return
+  const tissue=kind==='crown'?'.43':kind==='blade'?'.37':
+    kind==='fan'?'(1.-abs(isBark))*(.18+.21*abs(bladeUV.x))':
+    '(1.-abs(isBark))*.52'
+  const lobe=`
+    #if UNROLLED_LOOP_INDEX == 0
+      float backlit=saturate(dot(-geometryNormal,directLight.direction));
+      float towardSun=saturate(dot(-geometryViewDir,directLight.direction));
+      float scatter=backlit*(.46+.85*towardSun*towardSun)*${tissue};
+      reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.92,1.,.54)*directLight.color*RECIPROCAL_PI*scatter;
+    #endif
+  `
+  shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',
+    source.slice(0,direct)+lobe+source.slice(direct))
+}
 function breeze(material,wind,kind,amount,height=1){
   const previous=material.onBeforeCompile
   const key=material.customProgramCacheKey()
   material.customProgramCacheKey=()=>key+'-courtyard-'+kind
   material.onBeforeCompile=function(shader,renderer){
     previous.call(this,shader,renderer)
+    if(kind!=='crown'||material.map)transmit(shader,kind)
     shader.uniforms.windTime=wind
     shader.uniforms.windProfile={value:new T.Vector2(amount,height)}
     const weight=kind==='blade'?'flex.x':

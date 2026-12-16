@@ -30,6 +30,15 @@ const pieceRates=[
  [210000,246000,null],[null,null,null],[87000,79000,89500]
 ]
 const pieceViews=[1,1,0,0,1,1]
+// NZ retail references checked 16 December 2026. The orderable unit in
+// LT-01 stays a set, including for user-entered rates and older links.
+const checked='2026-12-16'
+const strand=(code,finish,colour)=>standardOption('Strand · '+finish,colour,3*20196,null,{
+ code,source:'NZ Lighting Systems · CLA',kind:'Retail set · 3 × NZ$201.96',date:checked,
+ url:'https://www.nzlightingltd.co.nz/product/x_sku/02424.html',
+ drawing:'https://www.clalighting.co.nz/products/industrial-modern-dome-shape-cage-pendant-light',
+ note:'Set of three CLA '+code+' pendants. Powder-coated iron and wood. Each shade measures Ø400 × 295 mm with a Ø110 × 25 mm canopy. Drop shown is illustrative. Lamps, freight and installation excluded.'
+})
 export const selections=[
  row('PT-01','Gallery wall',2340,'m²',1,1,'Gross face 7.88 × 2.97 m, rounded to 0.01 m². Artwork and low joinery are not deducted. Includes preparation and finish.',[
    standardOption('Chalk','#c5b9a4',3400),standardOption('Kelp wash','#617369',4800),standardOption('Fired clay','#955e48',5400)]),
@@ -41,9 +50,16 @@ export const selections=[
    standardOption('Travertine','#d8cab3',675000,travertine),standardOption('Pale marble','#ebe8e0',883000,marble),standardOption('Charcoal stone','#595956',null,basalt)]),
  row('MX-01','Sink mixer',100,'each',0,3,'One tap at the island. Fixture only. Check pressure, dimensions, plumbing, availability and current price with the supplier.',[
    standardOption('101 · chrome','#bbbcb8',25178,null,{code:'T101KM',source:'Heirloom · 101 Series',kind:'Public list price',url:'https://heirloom.co.nz/product/101-series-kitchen-mixer'}),
-   standardOption('Neo · black','#282828',42900,null,{code:'350902',source:'Mitre 10 · Elementi Neo',kind:'Public RRP · promotion excluded',url:'https://www.mitre10.co.nz/shop/elementi-neo-kitchen-mixer-black/p/350902'})]),
+   standardOption('Neo · black','#282828',42900,null,{code:'350902',source:'Mitre 10 · Elementi Neo',kind:'Public RRP · promotion excluded',url:'https://www.mitre10.co.nz/shop/elementi-neo-kitchen-mixer-black/p/350902'}),
+   standardOption('Form · brushed brass','#ba915a',29900,null,{
+     code:'PT-32000BB',source:'The Bathroom People · Form',kind:'Regular retail price',date:checked,
+     url:'https://thebathroompeople.co.nz/products/code-form-gooseneck-kitchen-mixer?variant=68336663298138',
+     drawing:'https://cdn.shopify.com/s/files/1/0735/4341/7946/files/PSS_Premiere_304SS_Gooseneck_Sink_Mixer_-_PT-32000.pdf?v=1774490603',
+     note:'One Code Interiors PT-32000 gooseneck. Brushed brass PVD on 304 stainless steel. Nominal height 352 mm, reach 188 mm, outlet height 247 mm. Fixture only. Check site pressure and fit.'
+   })]),
  row('LT-01','Island pendant',100,'set',0,2,'A single suspended linear fitting or a group of three opal pendants. Wiring, installation and lighting calculations excluded.',[
-   standardOption('Linear · aged brass','#aa8153',142000),standardOption('Opal trio','#eee7d8',206000)]),
+   standardOption('Linear · aged brass','#aa8153',142000),standardOption('Opal trio','#eee7d8',206000),
+   strand('STRAND1','black','#29272a'),strand('STRAND2','white','#e7e6df')]),
  ...products.map((p,i)=>row(p.id,p.name,100,'each',0,pieceViews[i],p.size+' · One example piece. Supply only. Freight and positioning excluded.',
    p.options.map(([name,colour],j)=>standardOption(name,colour,pieceRates[i][j],
     i===3?[travertine,marble,basalt][j]:null))))
@@ -57,10 +73,18 @@ for(const [i,r] of selections.entries()){
  limits['b'+i]=[0,max,second[i]]
  limits['m'+i]=[1,mask,mask]
 }
-// as1 identifies this option set and dated allowance book. A changed
-// price book needs a new version. Never silently update existing links.
-const shape=schema('as1',limits)
-const key=(i,j)=>i*3+j
+// as1 retains its original two-option menus and dated prices. Preserve
+// masks, including choices a practice hid, and exact private rate ids.
+// New reviews use as2. An old review changes format only when its palette
+// or rates include new options. Never remap a previous furniture rate.
+const legacy=schema('as1',{...limits,
+ a4:[0,1,0],b4:[0,1,1],m4:[1,3,3],a5:[0,1,0],b5:[0,1,1],m5:[1,3,3]})
+const shape=schema('as2',limits)
+export const rateKey=(i,j)=>i===5&&j===3?36:i*3+j
+export const rateSlot=k=>k===36?[5,3]:[Math.floor(k/3),k%3]
+function currentBook(s){
+ return s.m4>3||s.m5>3||[14,17,36].some(k=>s.rates[k]!=null)?shape:legacy
+}
 export const selected=(s,i,which=s.side)=>s[(which?'b':'a')+i]
 export const pins=(s,side=s.side)=>s[side?'favB':'favA']
 export const isPinned=(s,i,side=s.side)=>!!(pins(s,side)&(1<<i))
@@ -100,7 +124,7 @@ function valid(r){
 }
 export function setRate(s,i,j,r){
  if(!selections[i]?.options[j]||r!==null&&!valid(r))throw RangeError('Invalid rate or date')
- const rates={...s.rates},id=key(i,j)
+ const rates={...s.rates},id=rateKey(i,j)
  if(r==null)delete rates[id]
  else rates[id]={...r}
  return {...s,rates}
@@ -112,10 +136,11 @@ function check(s){
 }
 export function pack(s,{hideRates=false}={}){
  check(s)
- const tokens=[shape.pack(s)]
+ const tokens=[currentBook(s).pack(s)]
  for(const [id,r] of Object.entries(s.rates)){
   const k=Number(id)
-  if(!validInt(k,35)||String(k)!==id||!selections[Math.floor(k/3)].options[k%3]||!valid(r))throw RangeError('Invalid rate')
+  const [i,j]=rateSlot(k)
+  if(!validInt(k,36)||String(k)!==id||!selections[i]?.options[j]||!valid(r))throw RangeError('Invalid rate')
   const fields=[k,hideRates?0:r.amount,hideRates?2:r.kind,r.scope,hideRates?0:r.excl,day(r.date)]
   tokens.push(fields.map(n=>n.toString(36)).join('.'))
  }
@@ -124,8 +149,8 @@ export function pack(s,{hideRates=false}={}){
 export function unpack(value){
  if(typeof value!=='string'||value.length>1100||!/^[\da-z.~\-]+$/.test(value))return null
  const [head,...tail]=value.split('~')
- const s=shape.unpack(head)
- if(!s||tail.length>36)return null
+ const s=shape.unpack(head)??legacy.unpack(head)
+ if(!s||tail.length>37)return null
  s.rates={}
  try{
   let previous=-1
@@ -133,7 +158,7 @@ export function unpack(value){
    const parts=text.split('.')
    if(parts.length!==6||!parts.every(x=>/^[\da-z]+$/.test(x)))return null
    const [k,amount,kind,scope,excl,t]=parts.map(x=>parseInt(x,36))
-   if(!validInt(k,35)||k<=previous||!validInt(t,50000))return null
+   if(!validInt(k,36)||k<=previous||!validInt(t,50000))return null
    previous=k
    s.rates[k]={amount,kind,scope,excl,date:new Date(t*86400000).toISOString().slice(0,10)}
   }
@@ -148,7 +173,7 @@ export function clientView(s,agreed=[]){
  const v=unpack(pack(s,{hideRates:true}))
  if(s.eye)v.eye={...s.eye}
  for(const [id,r] of Object.entries(s.rates)){
-  const k=Number(id),i=Math.floor(k/3),j=k%3
+  const k=Number(id),[i,j]=rateSlot(k)
   if(!visible.has(k)||r.kind===2||![selected(s,i,0),selected(s,i,1)].includes(j))continue
   v.rates[k]={amount:include(r.amount,r.excl),kind:r.kind,scope:r.scope,date:r.date,excl:0}
  }
@@ -156,13 +181,13 @@ export function clientView(s,agreed=[]){
 }
 export function entry(s,i,side=s.side,alt){
  const r=selections[i],j=alt??selected(s,i,side),o=r.options[j]
- const rate=s.rates[key(i,j)]
+ const rate=s.rates[rateKey(i,j)]
  const cents=rate?(rate.kind===2?null:include(rate.amount,rate.excl)):o.cents
  const source=rate?(rate.kind===2?'No shared price':'Practice input · unverified'):(o.source||(cents==null?'No rate supplied':costPlan))
  const basisText=rate?basis[rate.kind]:(o.kind||(cents==null?'Unpriced':'Example allowance'))
  const subtotal=cents==null?null:Math.floor((cents*r.q100+50)/100)
  return {row:i,id:r.id,name:r.name,code:o.code,finish:o.name,scope:scopes[rate?.scope??r.scope],quantity:r.q100/100,unit:r.unit,
-   source,basis:basisText,cents,subtotal,note:r.note,date:rate?.date??(cents==null?'':published),url:rate?'':(o.url||''),
+   source,basis:basisText,cents,subtotal,note:o.note??r.note,drawing:o.drawing,date:rate?.date??(cents==null?'':o.date??published),url:rate?'':(o.url||''),
    status:isPinned(s,i,side)?'Shortlisted':'For review',raw:rate?.kind===2?null:rate?.amount??cents,excl:rate?.excl??0}
 }
 // Compare only the same measured items and cost scope. Missing or unlike

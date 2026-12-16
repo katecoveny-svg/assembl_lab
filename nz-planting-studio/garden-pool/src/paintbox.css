@@ -262,3 +262,18 @@ main.gp-plan #atelier .gp-box,main.gp-plan #atelier .gp-bar{box-shadow:none}
   main.gp-plan #viewport .gp-dock #gp-quote{white-space:normal;min-width:0;line-height:1.13;padding-inline:8px;min-height:42px;max-height:none}
   main:not(.gp-open) #viewport .gp-dock #gp-paint{flex:none}
 }
+
+#atelier .gp-hint:has(.gp-season:not([hidden])){
+  display:flex;align-items:center;justify-content:space-between;gap:7px;flex:1 1 auto;min-height:44px;
+}
+#atelier .gp-hint .gp-season{
+  width:auto;min-height:44px;flex:none;border:1px solid #ffffff55;border-radius:24px;
+  font:inherit;letter-spacing:-.01em;padding:0 8px;color:inherit;
+  color-scheme:dark;background:#ffffff0d;cursor:pointer;
+}
+#atelier .gp-season option{color:#fffaf0;background:#291d26}
+@media(max-height:540px){
+  #atelier .gp-hint:has(.gp-season:not([hidden])){flex:none}
+  #atelier .gp-hint:has(.gp-season:not([hidden])) span{display:none}
+  #atelier .gp-mode:has(.gp-season:not([hidden])) .gp-actions{max-width:calc(100% - 116px)}
+}

@@ -188,7 +188,7 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
   ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=deck15qa1">
-  <script src="/lab/ui/home.js?v=sky1" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
+  <script src="/lab/ui/home.js?v=grow1" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
 </head>`;
 
 export function homePage(data) {
@@ -204,6 +204,7 @@ export function homePage(data) {
   const reef = ocean?.also?.find(a=>a.label==='Moon jelly')?.url || ocean?.url || open.url;
   const picks = [
     ['coastal-showroom', 'Spaces', 'Compare finishes and NZD allowances in Material Atelier. Export a selections schedule.'],
+    ['bloom', 'Design', 'Paint wildflowers, draw a pond and share a garden that grows.'],
     ['pool', 'Design', 'Try a shape and lining, then compare material quantities.'],
     ['garden', 'Design', 'Place native plants, add a tūī and check selected NZD supply estimates.'],
     ['house', 'Spaces', 'Walk an illustrative model of the house in changing light.', '/architecture/house/?house=tent&view=exterior'],
@@ -288,6 +289,7 @@ export function homePage(data) {
         <a href="/ocean/?mode=reef&amp;fish=maomao&amp;zoom=1.33">Blue maomao ${arrow}</a>
         <a href="/nz-planting-studio/garden-pool/?view=pool&amp;paint=Pool">Paint the pool ${arrow}</a>
         <a href="/nz-planting-studio/garden-pool/?view=garden&amp;paint=Sizes">Pool sizes and estimates ${arrow}</a>
+        <a href="/bloom/">Paint a wildflower meadow ${arrow}</a>
         <a href="/nz-planting-studio/garden-pool/?paint=Wildlife">Add a tūī ${arrow}</a>
         <a href="/nz-planting-studio/garden-pool/?view=plan">Garden plan ${arrow}</a>
         <a href="/waitemata-tides/">Waitematā Tides ${arrow}</a>
