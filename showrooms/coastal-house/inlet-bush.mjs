@@ -2,6 +2,7 @@
 // card depicts the sprays of one crown, including the forked structure and
 // the open areas underneath. Cards stand in the terrain, in banks and on
 // real branches. Neither position nor face direction follows the camera.
+import {CustomBlending,OneFactor,ZeroFactor,OneMinusSrcAlphaFactor} from 'three'
 import {seeded,clamp,tau,mix,pixels,surface,Surface} from './inlet-surface.mjs'
 const tile=160,cols=4,rows=2
 const size=tile*cols
@@ -157,7 +158,12 @@ export function bush(uniforms,texture=atlas(),near=false){
     #endif
     w.xz+=vec2(.051,-.016)*gust*crown*crown;
   `
-  const material=surface({...uniforms,grove:{value:texture}},leaf,sway,{alphaToCoverage:true})
+  // Coverage controls MSAA sample selection only. Keep the already opaque
+  // backdrop alpha so the browser cannot bleed the page through leaf edges.
+  const material=surface({...uniforms,grove:{value:texture}},leaf,sway,{
+    alphaToCoverage:true,blending:CustomBlending,
+    blendSrc:OneFactor,blendDst:ZeroFactor,blendSrcAlpha:OneFactor,blendDstAlpha:OneMinusSrcAlphaFactor
+  })
   if(near)material.defines.BANK_SPRAYS=1
   material.fragmentShader=material.fragmentShader.replace('vec4(c,1.)','vec4(c,smoothstep(.24,.75,sprig.a))')
   return material

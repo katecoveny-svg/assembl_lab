@@ -3,9 +3,9 @@
 // trees share the same metre-scale surface, including their root positions.
 import * as T from 'three'
 import {level,seeded,clamp,smooth,mix,tau,pixels,surface,Surface} from './inlet-surface.mjs'
-import {Stand} from './inlet-bush.mjs?v=limb2'
-import {Sprays,sprays} from './inlet-sprays.mjs?v=limb2'
-import {stone} from './headlands.mjs?v=limb2'
+import {Stand} from './inlet-bush.mjs?v=grove3'
+import {Sprays,sprays} from './inlet-sprays.mjs?v=grove3'
+import {stone} from './headlands.mjs?v=grove3'
 
 function rim(x){
   return 10.36+.61*Math.cos(x*.71)+.53*Math.sin(x*.43)+.17*Math.sin(x*1.51)
@@ -83,13 +83,16 @@ const leaves=/* glsl */`
     float through=max(0.,-facing)*(.34+.59*pow(max(0.,dot(-v,sun)),3.));
     vec2 fleck=noiseAt(vec2(st.x*18.+w.x*.21,st.y*2.+w.z*.35));
     float rib=1.-smoothstep(.012,.115,edge);
-    float margin=smoothstep(.89,.999,edge+.054*(fleck.g-.5));
+    // Fine longitudinal fibres only resolve on the broad, close blades.
+    float fibre=visible*(fleck.r-.5);
+    float fold=1.-smoothstep(.06,.39,edge);
+    float margin=smoothstep(.854,.99,edge+.067*(fleck.g-.5));
     float papery=smoothstep(.83,1.08,st.y+.16*(fleck.y-.5));
-    vec3 leaf=tint*(.90+visible*(.23*(fleck.r-.5)+.18*rib));
-    leaf*=mix(vec3(1.),vec3(1.28,.71,.53),.48*margin*visible+.72*papery);
+    vec3 leaf=tint*(.99+.41*fibre+visible*(.29*rib-.12*fold));
+    leaf*=mix(vec3(1.),vec3(1.58,.73,.47),min(1.,.86*margin*visible+.88*papery));
     float gloss=pow(max(0.,dot(reflect(-v,n),sun)),33.);
-    vec3 light=ambient*(.48+.24*n.y)+day*(.84*max(0.,facing)+vec3(.94,1.,.55)*through);
-    vec3 c=air(leaf*light+glint*gloss*.026*st.y);
+    vec3 light=ambient*(.58+.19*n.y)+day*(.84*max(0.,facing)+vec3(.94,1.,.55)*through);
+    vec3 c=air(leaf*light+glint*gloss*.036*st.y);
   `
 const breeze=/* glsl */`
   float mass=st.y*st.y;
@@ -104,33 +107,41 @@ const breeze=/* glsl */`
 // keeps each arch continuous as an outer, older leaf folds back downhill.
 function fan(g,rng,x,y,z,scale,bearing){
   const hue=rng(),detail=seeded(Math.round(x*3919-z*271))
+  // Older tips are more likely to buckle. Each fan shares an exposure,
+  // but neighbouring blades roll independently as they unfold.
+  const exposure=detail(),gust=.12*(detail()-.5)
   for(let i=0;i<13;i++){
     const side=i%2?-1:1,t=(i+.33)/13
-    const a=bearing+(rng()-.5)*(.27+.22*t)
+    const a=bearing+(rng()-.5)*(.34+.49*t)
     const dx=Math.sin(a)*side,dz=Math.cos(a)*side
-    const h=scale*(.89+.34*rng()-.16*t)
-    const spread=.041+.36*t+.12*rng()
+    const h=scale*(.77+.43*rng()-.12*t)
+    const spread=.041+.36*t+.13*rng()
     const width=scale*(.019+.016*rng())
-    const twist=(rng()-.5)*1.63
-    const bend=.14+(.23*rng())+2.16*t**1.83
+    const twist=(rng()-.5)*2.11
+    const bend=.11+.31*rng()+(1.34+.81*detail())*t**1.54
+    const hinge=.46+.29*detail()
+    const fold=t>.35&&detail()<.46?.34+.55*detail():0
+    const pitchAt=v=>spread+bend*v**1.39+fold*smooth(hinge-.13,hinge+.15,v)
+    const roll=(detail()-.5)*1.37,veer=gust+.19*(detail()-.5)
     const rust=t>.82&&rng()<.59
-    const f=.73+.48*rng(),scorch=.70+.28*detail()
+    const f=.76+.56*rng(),scorch=.57+.38*detail()
     // Cool glaucous inner leaves and warmer, wind-dried older margins.
-    const r=.062+.034*hue+.031*t,green=.107+.045*hue+.013*t,b=.046+.025*hue
+    const r=.063+.031*hue+.037*t,green=.116+.043*hue+.025*t,b=.061+.019*hue-.018*t
     let cx=x+.061*t*scale*dx,cz=z+.061*t*scale*dz,cy=y
     for(let j=0;j<=8;j++){
-      const v=j/8,theta=spread+bend*v**1.48
+      const v=j/8,theta=pitchAt(v)
       if(j){
-        const pitch=spread+bend*((j-.5)/8)**1.48
-        cx+=dx*h/8*Math.sin(pitch)
-        cz+=dz*h/8*Math.sin(pitch)
+        const pitch=pitchAt((j-.5)/8)
+        cx+=h/8*(dx*Math.sin(pitch)+dz*v*veer)
+        cz+=h/8*(dz*Math.sin(pitch)-dx*v*veer)
         cy+=h/8*Math.cos(pitch)
       }
       const sz=width*(.62+.44*Math.sin(v*Math.PI))*(1-.994*v**4)
-      const c=Math.cos(v*twist),s=Math.sin(v*twist),C=Math.cos(theta),S=Math.sin(theta)
-      const dry=clamp((rust?.6:.1)*t+smooth(scorch,1.11,v)*(.26+.48*t))
+      const curl=v*twist+roll*v*(1-v)*2.4
+      const c=Math.cos(curl),s=Math.sin(curl),C=Math.cos(theta),S=Math.sin(theta)
+      const dry=clamp((rust?.64:.07)*t+smooth(scorch,1.04,v)*(.27+.31*exposure+.36*t))
       for(let u=-1;u<=1;u++){
-        const crease=u===0?.52-.24*v:0
+        const crease=u===0?.64-.42*v:0
         const cross=c*u-s*crease,along=(s*u+c*crease)
         const lift=(.10+.91*smooth(.01,.71,v))*f*(u===-1?.77:u===1?.96:1.08)
         const p=g.vertex(cx+sz*(dz*cross+dx*C*along),cy-sz*S*along,cz+sz*(-dx*cross+dz*C*along),
@@ -141,7 +152,10 @@ function fan(g,rng,x,y,z,scale,bearing){
   }
 }
 function sedge(g,rng,x,y,z,scale,bronze,nBlades=38){
-  const tone=rng(),lean=.093*Math.sin(x*2.19+z)
+  const tone=rng(),lean=.141*Math.sin(x*2.19+z)
+  // Spend segments on long foreground strands. Keep rooted tips buried
+  // with the common bank clearance pass regardless of the tessellation.
+  const steps=scale<.49?3:scale>.81?5:4
   for(let n=0;n<nBlades;n++){
     // Alternating short inner blades and bent outer strands. Each section
     // twists away from its original plane, rather than tapering a flat card.
@@ -152,13 +166,13 @@ function sedge(g,rng,x,y,z,scale,bronze,nBlades=38){
     const bend=.37+1.77*age**1.58+.34*rng(),f=.74+.62*rng()
     const angle=.95*Math.sin(n*1.27+a),curl=.66*Math.cos(n*.82+a)
     let px=x+.112*age*scale*dx,pz=z+.112*age*scale*dz,py=y
-    for(let j=0;j<=4;j++){
-      const v=j/4,theta=reach+bend*v**1.3
+    for(let j=0;j<=steps;j++){
+      const v=j/steps,theta=reach+bend*v**1.3
       if(j){
-        const t=(j-.5)/4,phi=reach+bend*t**1.3
-        px+=s*.25*(dx*Math.sin(phi)+lean*t)
-        pz+=s*.25*dz*Math.sin(phi)
-        py+=s*.25*Math.cos(phi)
+        const t=(j-.5)/steps,phi=reach+bend*t**1.3
+        px+=s/steps*(dx*Math.sin(phi)+lean*t)
+        pz+=s/steps*dz*Math.sin(phi)
+        py+=s/steps*Math.cos(phi)
       }
       const roll=angle+curl*v,w=width*(1-.94*v**2.1)
       const cross=w*Math.cos(roll),along=w*Math.sin(roll)
