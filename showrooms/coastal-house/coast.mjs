@@ -2,10 +2,10 @@
 // metres. A single supplied time controls the water, sloop, wind and sky. No
 // weather, tide, current, site measurement or navigational inference is made.
 import * as T from 'three'
-import {mesh,level,surface,windField} from './inlet-surface.mjs'
+import {mesh,level,surface,windField,seeded,pixels} from './inlet-surface.mjs'
 import {bush} from './inlet-bush.mjs'
 import {bank} from './inlet-bank.mjs'
-import {headlands,greywacke,reflection} from './headlands.mjs'
+import {headlands,greywacke,reflection} from './headlands.mjs?v=shingle1'
 import {sloop,hullEcho} from './inlet-sloop.mjs'
 
 const sky=/* glsl */`
@@ -88,7 +88,35 @@ const normal=waves.map(([a,dx,dz,rate])=>
 const waveVertex=`
   w.y+=(${heave})*(1.-smoothstep(7.4,13.,length(w.xz-vec2(22.,61.))));
 `
+// A four metre patch of rounded shingle, packed in linear light. Larger
+// stones overlap the fine gravel. Wrap the strokes across the texture edges
+// so mipmaps see a continuous bed. The shallow shelf is an artistic estimate.
+function shingle(){
+  const size=256,rng=seeded(42996),bytes=new Uint8Array(size*size*4)
+  for(let i=0;i<bytes.length;i+=4){
+    const v=28+36*rng()
+    bytes[i]=v;bytes[i+1]=v*.91;bytes[i+2]=v*.71;bytes[i+3]=255
+  }
+  for(let i=0;i<2600;i++){
+    const cx=rng()*size,cz=rng()*size
+    const r=1.3+Math.pow(i/2600,3)*(3+8*rng()),h=r*(.44+.51*rng())
+    const a=rng()*Math.PI,c=Math.cos(a),s=Math.sin(a)
+    const warm=rng(),tone=18+Math.pow(rng(),1.6)*114,cut=rng()*.58
+    for(let z=Math.floor(cz-r-1);z<=cz+r+1;z++)for(let x=Math.floor(cx-r-1);x<=cx+r+1;x++){
+      const dx=x-cx,dz=z-cz,u=(dx*c+dz*s)/r,v=(dz*c-dx*s)/h
+      const l=u*u+v*v+cut*u*v*(u-v)*.46
+      const j=4*((x&255)+size*(z&255))
+      if(l>1.31)continue
+      if(l>1){for(let k=0;k<3;k++)bytes[j+k]*=.71+.91*(l-1);continue}
+      const lift=.39+.5*Math.sqrt(1-l)+.32*dz/r+.22*rng()
+      const g=tone*lift
+      bytes[j]=g*(.86+.3*warm);bytes[j+1]=g;bytes[j+2]=g*(.94-.37*warm)
+    }
+  }
+  return pixels(bytes,size,size)
+}
 const water=/* glsl */`
+  uniform sampler2D gravel;
   ${reflection}
   ${hullEcho}
   vec2 wave(vec2 p){return texture2D(field,p).rg-.5;}
@@ -144,31 +172,44 @@ const water=/* glsl */`
     // shore. Turquoise returning light gives way to a darker channel.
     float bearing=atan(p.x,p.y)*turns+.5;
     vec4 rim=texture2D(ranges,vec2(bearing,.875));
-    float shore=rim.g*460.-length(p);
-    float shoal=rim.a*(1.-smoothstep(1.,12.,abs(shore)+3.*(a.y-.5)));
-    float foam=(1.-smoothstep(.12,1.48,abs(shore-.98+.48*m.x)))*rim.a;
-    float close=1.-smoothstep(11.,37.,length(p)+6.*(a.x-.5));
-    float sandbar=smoothstep(.29,.73,mottled(lee*vec2(.081,.124)+vec2(.36,4.6)));
-    float shallows=smoothstep(.13,.96,close*.64+shoal*.8+sandbar*.72);
-    pool*=.75+.38*gust+.21*lane;
-    pool+=vec3(.008,.014,.013)*max(.0,fardrift.x+fardrift.y)*remote;
-    pool+=sea*vec3(.31,.72,.38)*(close+.8*shoal);
-    pool+=vec3(.008,.023,.013)*(a.x+a.y)*shoal;
-    vec3 green=vec3(.008,.104,.081)*(.83+.32*lane+.11*stripe);
-    pool=mix(pool,green,afternoon*shallows*.83);
-    pool+=vec3(.004,.008,.013)*afternoon*lane;
+    float shore=28.+rim.g*80.-length(p);
+    float shelf=rim.a*(1.-smoothstep(.4,10.,abs(shore)+2.8*(a.y-.5)));
+    float wavelet=.24*sin(2.7*shore+.9*p.x-.96*moment)+.47*l.y;
+    float foam=(1.-smoothstep(.14,1.14,abs(shore-1.12+wavelet)))*rim.a;
+    float beach=smoothstep(9.,24.,length(p));
+    float sandbar=mottled(lee*vec2(.081,.124)+vec2(.36,4.6));
+    // The ledge falls into the channel. Break up its outer edge with
+    // patches of dark weed. Transmit less red than blue or green at depth.
+    float depth=max(.35,.53+beach*5.4+1.7*(.5-sandbar)+.76*(a.y-.5)-4.93*shelf);
+    vec3 path=exp(-vec3(.94,.39,.50)*depth*(1.35-.51*height));
+    vec3 ray=refract(-v,n,.751);
+    vec2 bed=p+ray.xz*depth/max(.52,-ray.y);
+    vec3 chips=texture2D(gravel,bed*.25).rgb;
+    vec3 sand=texture2D(gravel,mat2(.119,.097,-.097,.119)*bed+.31).rgb;
+    float kelp=smoothstep(.43,.72,sandbar+.48*(sand.g-.22));
+    vec3 gravelLight=mix(chips,sand,.38)*mix(vec3(.86,.81,.73),vec3(.15,.26,.16),kelp);
+    float ribbons=1.-smoothstep(.0,.077,abs(l.x+m.y*.71+s.y*.35));
+    float caustic=1.+.46*ribbons*(1.-smoothstep(.036,.28,pixel));
+    vec3 bedLight=gravelLight*(.55*ambient+day*(.24+sun.y*1.17)*caustic);
+    pool*=.64+.37*gust+.24*lane;
+    pool=mix(pool,bedLight,path);
+    pool+=vec3(.004,.014,.008)*afternoon*(lane+.88*shelf);
     float contact=1.-smoothstep(-.33,.64,chine+.15*l.y);
     float shadow=1.-smoothstep(-.63,1.96,boatDist(delta+sun.xz*1.57));
     pool*=1.-.41*shadow;
     vec3 c=mix(pool,echo,fresnel);
     c*=1.-.51*contact;
-    c*=1.-.37*shoal;
+    // Dark wet contact directly under the shelf gives way to a pale
+    // rubble apron before the deep-water reflection takes over.
+    c*=1.-.52*rim.a*(1.-smoothstep(.18,2.74,abs(shore-.65+wavelet)));
+    c+=shelf*(1.-fresnel)*sea*vec3(.09,.52,.24);
     c*=1.+remote*(.26*fardrift.x+.14*fardrift.y);
     c*=vec3(1.,1.,1.)-afternoon*vec3(.035,.091,.16)*(1.-.54*lane);
-    c+=foam*mix(day,ambient,.65)*.24*smoothstep(.46,.72,noiseAt(p*3.+moment*.14).r);
+    vec2 lace=noiseAt(p*vec2(4.6,2.2)+vec2(.09,-.25)*moment+l*.24);
+    c+=foam*mix(day,ambient,.65)*.19*smoothstep(.48,.74,lace.x*.64+lace.y*.36+.19*(a.x-.5));
     // Broaden the reflected sun when a pixel covers several ripples.
     float glitter=1.-smoothstep(.47,.61,sun.y);
-    float focus=mix(371.,1470.,wash);
+    float focus=mix(278.,1360.,wash)*(.82+.45*lane);
     float spec=pow(max(0.,dot(sun,dir)),focus);
     float shine=pow(max(0.,dot(sun,dir)),39.);
     c+=glint*(spec*(1.38+3.3*wash)+shine*.081)*gap*glitter*(1.-contact);
@@ -199,7 +240,7 @@ export function coast(scene){
   u.ranges={value:headlands(root,u,grove,rock)}
   bank(root,u,grove,rock)
   const move=sloop(root,u)
-  const ocean=mesh(root,'Open water',basin(),surface(u,water,waveVertex,{side:T.FrontSide}))
+  const ocean=mesh(root,'Open water',basin(),surface({...u,gravel:{value:shingle()}},water,waveVertex,{side:T.FrontSide}))
   ocean.position.y=level
   // Draw the enclosing shell after opaque surfaces so unseen sky fragments
   // cost very little when the architect turns back into the house.

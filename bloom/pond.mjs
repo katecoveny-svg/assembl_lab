@@ -3,7 +3,7 @@ import {Reflector} from './reflector.mjs'
 
 // The terrain itself clips the waterline. Keep the fish and stone bed in
 // the main depth buffer, with a second, cached view for reflected light only.
-export function pond(group,renderer,scene,camera,wind,sun,compact){
+export function pond(group,renderer,scene,camera,wind,sun,compact,depth){
   const side=compact?448:768
   const sheet=new Reflector(new T.PlaneGeometry(38,38),{
     textureWidth:side,textureHeight:side,multisample:0,clipBias:.0004
@@ -18,6 +18,7 @@ export function pond(group,renderer,scene,camera,wind,sun,compact){
   m.transparent=true
   m.depthWrite=false
   m.name='Spring · reflected canopy'
+  m.uniforms.floorMap={value:depth}
   m.uniforms.clock=wind
   m.uniforms.key={value:sun.position}
   m.uniforms.keyColour={value:sun.color}
@@ -32,7 +33,7 @@ export function pond(group,renderer,scene,camera,wind,sun,compact){
       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
     }`
   m.fragmentShader=`
-    uniform sampler2D tDiffuse;
+    uniform sampler2D tDiffuse,floorMap;
     uniform vec3 key,keyColour;
     uniform float clock,irradiance;
     varying vec4 projected;
@@ -72,10 +73,15 @@ export function pond(group,renderer,scene,camera,wind,sun,compact){
       float glint=pow(light,164.)*.12+pow(light,2150.)*2.3;
 
       // A shallow, gently converging patch of light. Trace the incident
-      // ray to a representative gravel depth, then back toward the sun.
+      // ray to the painted gravel depth, then back toward the sun.
       vec3 ray=refract(-eye,n,.7502);
       vec3 back=-refract(-solar,vec3(0.,1.,0.),.7502);
-      vec2 s=p+.32*(ray.xz/max(.35,-ray.y)+back.xz/max(.35,back.y));
+      // Match the rotated 20 x 9 m terrain centred on z = -1.
+      // A texel centre corresponds to a vertex of the painted heightfield.
+      vec2 grid=vec2(textureSize(floorMap,0));
+      vec2 bedUV=(p+vec2(10.,5.5))/vec2(20.,9.);
+      float column=.42*texture2D(floorMap,(bedUV*(grid-1.)+.5)/grid).r;
+      vec2 s=p+column*(ray.xz/max(.35,-ray.y)+back.xz/max(.35,back.y));
       s=s*8.2+.52*sin(s.yx*9.3+time)+.29*sin(s*17.3-time*.63);
       vec2 bands=sin(s+1.22*cos(s.yx*1.31+time*.82));
       float line=abs(bands.x+bands.y+.32*sin(s.x*1.98-s.y*1.36-time));
@@ -83,11 +89,12 @@ export function pond(group,renderer,scene,camera,wind,sun,compact){
       float keyLight=irradiance*smoothstep(.02,.41,solar.y);
       // The main render supplies the actual transmitted colours. A thin
       // turquoise veil adds more absorption along longer, grazing paths.
-      float water=.23+.16*(1.-facing);
+      float path=column/max(.55,-ray.y);
+      float water=.032+.62*(1.-exp(-1.6*path));
       float alpha=fresnel+water*(1.-fresnel);
-      vec3 scatter=mix(vec3(.012,.114,.112),vec3(.028,.21,.184),facing)*(.36+.64*keyLight);
+      vec3 scatter=mix(vec3(.047,.13,.08),vec3(.009,.074,.069),smoothstep(.015,.33,column))*(.23+.77*keyLight);
       vec3 colour=canopy*fresnel+scatter*water*(1.-fresnel);
-      colour+=keyColour*keyLight*(glint+.036*lace*(1.-fresnel));
+      colour+=keyColour*keyLight*(glint+.059*lace*(1.-fresnel)*(1.-smoothstep(.12,.37,column)));
       gl_FragColor=vec4(colour/alpha,alpha);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -115,6 +122,7 @@ export function pond(group,renderer,scene,camera,wind,sun,compact){
       if(disposed)return
       disposed=true
       sheet.removeFromParent()
+      depth.dispose()
       sheet.geometry.dispose()
       sheet.dispose()
     }
@@ -204,6 +212,7 @@ export function shallows(group,points,wind){
       const mesh=new T.Mesh(g,m)
       mesh.name=name
       mesh.receiveShadow=true
+      mesh.castShadow=!floating
       mesh.raycast=()=>{}
       group.add(mesh)
       batches.push(mesh)
@@ -218,7 +227,7 @@ export function shallows(group,points,wind){
     if(!(h>0))continue
     const r=rng(p.seed??(x*713+z*917)),a=tau*r(),R=h*.5
     if(p.kind==='stone'){
-      const aspect=.58+.36*r(),height=R*(.38+.39*r())
+      const aspect=.54+.385*r(),height=R*(.32+.29*r())
       const c=new T.Color(stoneTones[Math.floor(r()*stoneTones.length)])
       const twist=tau*r(),band=r()*.6-.3,quartz=r()<.27
       const small=h<.135||points.length>550
@@ -226,11 +235,11 @@ export function shallows(group,points,wind){
       stones.patch(small?5:8,small?8:13,true,(t,u)=>{
         const b=tau*u,lat=(t-.5)*PI
         const rad=R*Math.pow(Math.max(.008,cos(lat)),.76)*
-          (1+.068*sin(3*b+twist)+.046*cos(5*b-3*t+twist))
+          (1+.113*sin(3*b+twist)+.065*cos(5*b-3*t+twist))
         const dx=rad*cos(b),dz=rad*aspect*sin(b)
-        const yy=y+height*(sin(lat)+.088*dx/R+.028*cos(3*b+twist)*cos(lat))
+        const yy=y+height*(sin(lat)+.15*dx/R+.043*cos(3*b+twist)*cos(lat))
         const line=(dz+.4*dx)/R+band+.07*sin(6*dx/R)
-        const tone=(.42+.58*t)*(.91+.17*r())
+        const tone=(.24+.74*t)*(.83+.31*r())
         stones.vertex(x+dx*cos(a)-dz*sin(a),yy,z+dx*sin(a)+dz*cos(a),c,
           tone*(quartz?1+.76*Math.exp(-line*line*60):1))
       })

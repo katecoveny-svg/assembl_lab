@@ -17,10 +17,10 @@
   <link rel="modulepreload" href="/showrooms/shared/specification.mjs" />
   <link rel="modulepreload" href="/showrooms/shared/decision.mjs" />
   <link rel="modulepreload" href="/showrooms/shared/coastal.mjs" />
-  <link rel="modulepreload" href="/showcase/main.js?v=20261216estuary6" />
+  <link rel="modulepreload" href="/showcase/main.js?v=harbour9" />
   <link rel="preload" as="font" href="/pavilion/assets/instrument.woff" type="font/woff" crossorigin />
   <link rel="preconnect" href="https://lab.assembl.co.nz" />
-  <link rel="stylesheet" href="/showcase/showcase.css?v=folio8" />
+  <link rel="stylesheet" href="/showcase/showcase.css?v=harbour9" />
   <script>
     document.documentElement.classList.add('js');
     // A failed module download should leave a readable, scrolling document.
@@ -112,16 +112,18 @@
     </section>
     <section class="kin" id="garden" data-beat="garden" data-rail="Garden">
       <p class="k">Landscape &amp; pools</p>
-      <h2 class="lines"><span class="ln" data-split>A garden</span> <span class="ln" data-split>by the sea</span></h2>
-      <p class="say">Paint in native plants. See how the pool size changes the cost.</p>
+      <h2 class="lines"><span class="ln" data-split>A garden</span> <span class="ln" data-split>in bloom</span></h2>
+      <p class="say"><span class="in-world">Paint native plants and see how pool size changes the cost.</span><span class="in-folio">Paint wildflowers around a pond, or plan a pool for your own garden.</span></p>
+      <a class="tool in-folio" data-destination="bloom" href="https://lab.assembl.co.nz/bloom/#b1.bp.0.1.">Paint a garden <i aria-hidden="true">↗</i></a>
       <a class="tool" data-destination="pool" href="https://lab.assembl.co.nz/nz-planting-studio/garden-pool/?view=pool">Design a pool <i aria-hidden="true">↗</i></a>
       <button type="button" class="tool paint-toggle" id="paint-toggle" hidden aria-pressed="false">Paint native plants here</button>
     </section>
     <section class="kin" id="architecture" data-beat="arch" data-rail="Architecture">
       <p class="k">Architecture</p>
-      <h2 class="lines"><span class="ln" data-split>From plan</span> <span class="ln" data-split>to pavilion</span></h2>
-      <p class="say">Walk through the house before the slab is poured.</p>
-      <a class="tool" data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/">Open Specification Studio <i aria-hidden="true">↗</i></a>
+      <h2 class="lines"><span class="ln" data-split>From plan</span> <span class="ln" data-split>to home</span></h2>
+      <p class="say"><span class="in-world">Walk through the house before the slab is poured.</span><span class="in-folio">Explore a model of Chris Tate’s Tent House on Waiheke Island.</span></p>
+      <a class="tool in-folio" data-destination="tent" href="https://lab.assembl.co.nz/architecture/house/?house=tent&amp;view=exterior&amp;brief=tent">Enter Tent House <i aria-hidden="true">↗</i></a>
+      <a class="tool" data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/"><span class="in-world">Open Specification Studio</span><span class="in-folio">Specify finishes</span> <i aria-hidden="true">↗</i></a>
     </section>
     <section class="kin right" id="inside" data-beat="inside" data-rail="Interiors">
       <p class="k">Interiors &amp; specification</p>
@@ -139,7 +141,7 @@
         <span data-detail="joinery" hidden><span class="ln" data-split>Kitchen</span> <span class="ln" data-split>details</span></span>
       </h2>
       <p class="say">
-        <span data-detail="reef">Swim through a model of a Gulf reef as a blue maomao.</span>
+        <span data-detail="reef">Follow a blue maomao through the kelp forests of the Hauraki Gulf.</span>
         <span data-detail="joinery" hidden>Try timber and stone together, at room scale.</span>
       </p>
       <a class="tool" data-detail="reef" data-destination="ocean" href="https://lab.assembl.co.nz/ocean/?mode=reef&amp;fish=maomao">Explore the reef <i aria-hidden="true">↗</i></a>
@@ -178,8 +180,8 @@
       <a data-destination="room" href="https://lab.assembl.co.nz/showrooms/coastal-house/" class="project-tile"><img loading="lazy" decoding="async" alt="" src="/showcase/stills/inside-wide.webp"><span>Furniture &amp; finishes<small>Compare fabrics in the same room</small></span><i aria-hidden="true">↗</i></a>
       <a href="https://lab.assembl.co.nz/architecture/house/?house=coastal&amp;study=summer&amp;view=terrace&amp;brief=summer" class="project-tile"><img loading="lazy" decoding="async" alt="" src="https://lab.assembl.co.nz/lab/ui/summer.webp"><span>Outdoor living<small>Try the terrace in different weather</small></span><i aria-hidden="true">↗</i></a>
       <a href="https://lab.assembl.co.nz/nz-planting-studio/garden-pool/?view=pool&amp;brief=pool" class="project-tile"><img loading="lazy" decoding="async" alt="" src="https://lab.assembl.co.nz/catalogue/media/swim-studio.jpg"><span>Pools<small>Choose a shape and lining</small></span><i aria-hidden="true">↗</i></a>
-      <a href="https://lab.assembl.co.nz/architecture/yacht/?view=helm&amp;time=sunset&amp;brief=yacht" class="project-tile"><img loading="lazy" decoding="async" alt="" src="/img/flagship-yacht.webp"><span>Boatbuilding<small>Compare a helm fit-out</small></span><i aria-hidden="true">↗</i></a>
-      <a data-destination="tent" href="https://lab.assembl.co.nz/architecture/house/?house=tent&amp;view=exterior&amp;brief=tent" class="project-tile"><img loading="lazy" decoding="async" alt="" src="https://lab.assembl.co.nz/catalogue/media/tent-studio.jpg"><span>Stays &amp; venues<small>Walk through a Waiheke tent house</small></span><i aria-hidden="true">↗</i></a>
+      <a href="https://lab.assembl.co.nz/architecture/yacht/?view=helm&amp;time=sunset&amp;brief=yacht" class="project-tile"><img loading="lazy" decoding="async" alt="" src="/showcase/stills/swell-wide.jpg"><span>Boatbuilding<small>Compare a helm fit-out</small></span><i aria-hidden="true">↗</i></a>
+      <a data-destination="tent" href="https://lab.assembl.co.nz/architecture/house/?house=tent&amp;view=exterior&amp;brief=tent" class="project-tile"><img loading="lazy" decoding="async" alt="" src="/showcase/stills/waiheke.jpg"><span>Stays &amp; venues<small>Walk through a Waiheke tent house</small></span><i aria-hidden="true">↗</i></a>
       <a data-destination="build" href="https://lab.assembl.co.nz/showrooms/studies/?scene=build"><span>Builders<small>Check a delivery opening on site</small></span><i aria-hidden="true">↗</i></a>
       <a href="https://lab.assembl.co.nz/roof-solar/?study=pavilion&amp;studyHour=14&amp;tier=low&amp;brief=roof"><span>Solar installers<small>Move the sun across a pavilion roof</small></span><i aria-hidden="true">↗</i></a>
       <a href="https://lab.assembl.co.nz/nz-planting-studio/garden-pool/?view=plan&amp;brief=garden"><span>Landscaping<small>Lay out a native garden</small></span><i aria-hidden="true">↗</i></a>
@@ -234,6 +236,6 @@
   </footer>
 
   <script type="module" async src="/showcase/entry.js?v=20261216film"></script>
-  <script type="module" src="/showcase/main.js?v=20261216estuary6"></script>
+  <script type="module" src="/showcase/main.js?v=harbour9"></script>
 </body>
 </html>

@@ -19,7 +19,7 @@ const journey=async()=>{
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
  const records=[]
  try{
-  for(const [width,height] of [[320,658],[390,844],[430,932],[734,861],[844,390],[1024,768],[1440,900]]){
+  for(const [width,height] of [[320,658],[360,800],[390,844],[430,932],[734,861],[768,1024],[844,390],[1024,768],[1366,768],[1440,900],[1920,1080]]){
    const frame=document.createElement('iframe')
    frame.width=width;frame.height=height;frame.style.border=0
    const loaded=new Promise(resolve=>frame.onload=resolve)
@@ -58,9 +58,25 @@ const journey=async()=>{
     q('#buyer .close').click()
    }
    const menu=q('#scene')
-   menu.value='arch';menu.dispatchEvent(new win.Event('change'))
-   await wait(100)
-   test(win.scrollY>0,'chapter movement')
+   // Check what customers actually see when the full WebGL journey is
+   // unavailable. The scene identifier alone does not verify the displayed frame.
+   const cut=width/height<.85?'tall':'wide'
+   for(const [key,asset,destination] of [
+    ['daylight','swell-'+cut+'.jpg','yacht'],
+    ['garden','tarn-'+cut+'.jpg','bloom'],
+    ['arch','waiheke.jpg','tent'],
+    ['detail','gulf.webp','ocean']
+   ]){
+    menu.value=key;menu.dispatchEvent(new win.Event('change'))
+    const loaded=()=>q('#stills img.on')?.currentSrc.endsWith('/'+asset)
+    for(let i=0;i<120&&!loaded();i++)await wait(20)
+    test(win.scrollY>0,'chapter movement')
+    test(loaded()&&q('#stills img.on').naturalWidth>=900,'wrong frame for '+key+' '+q('#stills img.on')?.currentSrc)
+    const link=q('[data-beat="'+key+'"] a[data-destination="'+destination+'"]')
+    const r=link.getBoundingClientRect()
+    test(r.height>=44&&r.bottom<=height+1&&d.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('a')===link,'action '+key)
+    fits()
+   }
    q('.nav-cta').click()
    await wait(100)
    test(win.location.hash==='#ask','enquiry navigation')
@@ -244,11 +260,11 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r))
 const profile=await mkdtemp(resolve(tmpdir(),'assembl-chrome-'))
 try{
- const {stdout:home}=await promisify(execFile)(browser,['--headless','--disable-gpu','--disable-webgl','--force-prefers-reduced-motion','--disable-background-networking','--no-first-run','--user-data-dir='+profile,'--dump-dom','http://127.0.0.1:'+server.address().port+'/journey-test'],{timeout:60000,maxBuffer:1e7})
+ const {stdout:home}=await promisify(execFile)(browser,['--headless','--disable-gpu','--disable-webgl','--force-prefers-reduced-motion','--disable-background-networking','--no-first-run','--user-data-dir='+profile,'--dump-dom','http://127.0.0.1:'+server.address().port+'/journey-test'],{timeout:90000,maxBuffer:1e7})
  const result=home.match(/<output>([^<]+)/)?.[1]||'Missing homepage test'
  console.log('Interactive journey',result)
  assert.match(result,/^PASSED /)
- const {stdout}=await promisify(execFile)(browser,['--headless','--disable-gpu','--force-prefers-reduced-motion','--disable-background-networking','--no-first-run','--user-data-dir='+profile,'--virtual-time-budget=22000','--dump-dom','http://127.0.0.1:'+server.address().port+'/test'],{timeout:60000,maxBuffer:1e7})
+ const {stdout}=await promisify(execFile)(browser,['--headless','--disable-gpu','--force-prefers-reduced-motion','--disable-background-networking','--no-first-run','--user-data-dir='+profile,'--virtual-time-budget=22000','--dump-dom','http://127.0.0.1:'+server.address().port+'/test'],{timeout:90000,maxBuffer:1e7})
  const report=stdout.match(/<output>([^<]+)/)?.[1]||'Missing test output'
  console.log('Cinema browser test',report)
  assert.match(report,/^PASSED /)
