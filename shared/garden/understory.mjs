@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {instances,strips} from './woodland.mjs'
+import {instances,strips} from './woodland.mjs?v=wood1'
 import {random} from './random.mjs'
 
 // Kawakawa study. Curled heart-shaped blades with radiating ribs,

@@ -1,104 +1,61 @@
-import {tools,encode,decode,plan} from './meadow.mjs'
-import {atlas,still,flight,light} from './life.mjs'
-import {valley,pools,swimmers} from './valley.mjs'
+import {tools,encode,decode} from './meadow.mjs'
 import {blossom} from './flowers.mjs'
 import {bee,tui,fantail,fish} from './wildlife.mjs'
 import {frameStudy} from '../shared/design/frame-study.mjs'
 const $=id=>document.getElementById(id),surface=()=>document.createElement('canvas')
 const opening=decode(location.hash.slice(1))
-let state=opening||{seed:421,marks:[],empty:false,hour:1},undo=[],redo=[]
-const wind=import('./wind.mjs').catch(()=>null)
-const garden=$('garden'),layers=['ground','water','bed','air'].map($)
-const context=el=>el.getContext('2d')
-const [base,water,,air]=layers.map((l,i)=>i===2?null:context(l))
-const land=surface(),reduce=matchMedia('(prefers-reduced-motion: reduce)')
+let state=opening||{seed:421,marks:[],empty:false,hour:0},undo=[],redo=[]
+const garden=$('garden'),view=$('view'),context=el=>el.getContext('2d')
+const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 const hourNames=['Daylight','Sunset','Moonlight']
-let sheet,model,mask,W,H,d,gl,brush=0,clock=0,previous,paused=reduce.matches,film,replaying=false,dirty=true,terrain=true
-let pointer=null,px=-500,py=-500,lastKey='',noticeID,activeBed=layers[2],lastFrame=0
-const study=frameStudy(layers[0]),coarse=matchMedia('(pointer:coarse)')
+let model,W,H,d,gl,brush=0,clock=0,previous,paused=reduce.matches,film,replaying=false,dirty=true
+let pointer=null,px=-500,py=-500,noticeID,lastFrame=0,pending=false
+const study=frameStudy(view),coarse=matchMedia('(pointer:coarse)')
 const text=(id,s)=>$(id).textContent=s
 function notice(s){
  text('tip',s);clearTimeout(noticeID);noticeID=setTimeout(()=>text('tip',''),4100)
 }
 function resize(){
- W=garden.clientWidth;H=garden.clientHeight
+ W=Math.max(1,garden.clientWidth);H=Math.max(1,garden.clientHeight)
  d=Math.min(devicePixelRatio||1,2,Math.sqrt(2000000/(W*H)))
- for(const l of [...layers,land]){
-   if(gl&&l===activeBed)continue
-   l.width=Math.round(W*d);l.height=Math.round(H*d)
-   context(l).scale(d,d)
- }
- gl?.resize(W,H,d)
- lastKey='';refresh(true)
+ gl.resize(W,H,d)
+ refresh()
 }
-function refresh(background=false){
- model=plan(state,W,H)
- gl?.fill(model.flora,state.hour)
- terrain=terrain||background;dirty=true
+function refresh(){
+ model=gl.fill(state,replaying?replaying-6:null)
+ dirty=true;pending=false
  $('time').querySelector('span').textContent=hourNames[state.hour]
  $('time').setAttribute('aria-label',hourNames[state.hour]+' · change light')
- document.body.classList.toggle('night',state.hour===2)
  $('undo').disabled=!undo.length;$('redo').disabled=!redo.length
-}
-function landscape(){
- const key=state.hour+'-'+state.seed
- if(key!==lastKey){
-   valley(context(land),W,H,state.seed,state.hour)
-   lastKey=key
- }
- base.drawImage(land,0,0,W,H)
- mask=pools(base,W,H,model.water,state.hour)
- terrain=false
 }
 function render(now){
  const dt=previous==null?0:Math.max(0,Math.min(.1,(now-previous)/1000))
  previous=Math.max(previous??now,now)
  if(!paused||film||replaying)clock+=dt
- if(terrain)landscape()
- water.clearRect(0,0,W,H)
- swimmers(water,mask,model.water,model.fauna,W,H,clock)
- if(gl)gl.draw(clock,paused?-800:px,paused?-800:py)
- else if(dirty||replaying){
-   const c=context(activeBed);c.clearRect(0,0,W,H);still(c,model.flora,sheet,H,clock)
- }
- air.clearRect(0,0,W,H)
- light(air,W,H,state.hour)
- flight(air,model,W,H,clock,state.hour)
+ if(pending)refresh()
+ gl.draw(clock,document.body.classList.contains('hushed'))
  if(film)compose(film.canvas)
- if(replaying&&clock>=replaying){
-   replaying=false
-   if(film)finishFilm()
- }
- if(film&&clock>film.end)finishFilm()
  study?.frame();dirty=false
+ if(replaying&&clock>=replaying)replaying=false
+ if(film&&clock>=film.end){finishFilm();refresh()}
 }
 function loop(t){
+ if(!gl)return
  requestAnimationFrame(loop)
  if(document.hidden||paused&&!dirty&&!film&&!replaying)return
  if(!dirty&&t-lastFrame<(film||coarse.matches?30:0))return
  lastFrame=t;render(t)
 }
 function timed(){
- const start=clock,total=state.marks.length
- for(let i=0;i<model.flora.length;i++){
-   const f=model.flora[i]
-   f.birth=start+.14+1.8*f.y/H+.35*Math.sin(f.x*.01)+f.phase*.073
- }
- // Replay the user's flowers in the order they were planted.
- if(total){
-   const copy={...state,marks:state.marks.map((m,i)=>({...m,born:start+2.6+i/total*3.4}))}
-   const filled=plan(copy,W,H).flora
-   filled.forEach((f,i)=>{if(f.birth>=start)model.flora[i].birth=f.birth})
- }
- replaying=start+(total?6.9:3.6)
- gl?.fill(model.flora,state.hour)
- dirty=true
+ replaying=clock+6
+ refresh()
 }
 function watch(){
  document.getElementById("ring").hidden=true
  $('menu').close()
  document.body.classList.add('hushed');$('exit').hidden=false
- if(!reduce.matches)timed()
+ // Explicit playback runs once even when ordinary motion is paused.
+ timed()
 }
 function exit(){
  document.body.classList.remove('hushed');$('exit').hidden=true
@@ -111,21 +68,21 @@ function memory(){
  redo=[];replaying=false
 }
 function settle(){
- if(location.hash||state.marks.length||state.empty||state.hour!==1||state.seed!==421)history.replaceState(null,'','#'+encode(state))
+ if(location.hash||state.marks.length||state.empty||state.hour!==0||state.seed!==421)history.replaceState(null,'','#'+encode(state))
 }
 function back(stack,target){
  if(!stack.length||film)return
- pointer=null;target.push(encode(state));state=decode(stack.pop());refresh(true);settle()
+ pointer=null;target.push(encode(state));state=decode(stack.pop());refresh();settle()
 }
 $('undo').onclick=()=>back(undo,redo)
 $('redo').onclick=()=>back(redo,undo)
 $('time').onclick=()=>{
- memory();state.hour=(state.hour+1)%3;refresh(true);settle();notice(hourNames[state.hour])
+ memory();state.hour=(state.hour+1)%3;refresh();settle();notice(hourNames[state.hour])
 }
 function startOver(empty){
- memory();state={...state,seed:empty?state.seed:Math.ceil(Math.random()*999999),marks:[],empty}
- refresh(true);settle();$('menu').close()
- if(!empty&&!paused)timed()
+ memory();state={hour:state.hour,seed:empty?state.seed:Math.ceil(Math.random()*999999),marks:[],empty}
+ if(!empty&&!paused)timed();else refresh()
+ settle();$('menu').close()
  notice(empty?'Your meadow is ready to paint':'A new wildflower mix')
 }
 $('shuffle').onclick=()=>startOver(false)
@@ -134,7 +91,7 @@ $('more').onclick=()=>$('menu').showModal()
 $('size').oninput=()=>text('sizeVal',$('size').value)
 function motion(){
  text('motion',paused?'Resume motion':'Pause motion')
- if(paused){replaying=false;for(const m of state.marks)delete m.born;refresh()}
+ if(paused&&gl){replaying=false;for(const m of state.marks)delete m.born;refresh()}
  previous=null
 }
 $('motion').onclick=()=>{paused=!paused;motion();$('menu').close()}
@@ -184,8 +141,10 @@ $('brushes').addEventListener('wheel',e=>{
 },{passive:false})
 let lastX=0,lastY=0,hitAudio=0
 function mark(x,y,first){
+ if(!gl||film)return
  const size=+$('size').value
  if(state.marks.length>=500){notice('Garden full · undo a stroke or start a new meadow');return}
+ if(pending&&brush>=10&&brush<=13)refresh()
  if(brush>=10&&brush<=13&&model.fauna.filter(f=>f.kind===tools[brush]).length>=[18,4,4,12][brush-10]){notice('Try another species or erase one first');return}
  if(first)memory()
  state.aspect??=Math.round(1000*W/H)
@@ -196,10 +155,13 @@ function mark(x,y,first){
  const n=first?1:Math.min(8,Math.floor(dist/gap),500-state.marks.length)
  for(let i=1;i<=n;i++){
    const snap=q=>Math.round(Math.min(1,Math.max(0,q))*1023)/1023
-   state.marks.push({t:brush,size,x:snap((lastX+(x-lastX)*i/n)/W),y:snap((lastY+(y-lastY)*i/n)/H),start:first&&i===1,born:paused||!gl?-5:clock})
+   const xx=(lastX+(x-lastX)*i/n)/W,yy=(lastY+(y-lastY)*i/n)/H
+   const a=state.aspect===Math.round(1000*W/H)?{x:xx,y:yy}:gl.anchor(xx,yy,state.aspect)
+   state.marks.push({t:brush,size,x:snap(a.x),y:snap(a.y),start:first&&i===1,...(paused?{}:{born:clock})})
  }
  lastX=x;lastY=y
- refresh(brush===8||brush===9||brush===13)
+ // Rebuild only once per rendered frame during a fast brush stroke.
+ pending=dirty=true
  if(clock-hitAudio>.13){chime(x/W);hitAudio=clock}
 }
 function ring(x,y){
@@ -209,9 +171,9 @@ function ring(x,y){
  $('ring').hidden=false
 }
 garden.onpointerdown=e=>{
- if(document.body.classList.contains('hushed')||pointer!==null||e.button!==0||!sheet)return
+ if(document.body.classList.contains('hushed')||pointer!==null||e.button!==0||!gl)return
  garden.setPointerCapture(e.pointerId);pointer=e.pointerId
- ring(e.clientX,e.clientY);mark(px,py,true);text('tip','')
+ text('tip','');ring(e.clientX,e.clientY);mark(px,py,true)
 }
 garden.onpointermove=e=>{
  if(document.body.classList.contains('hushed')||pointer!==null&&pointer!==e.pointerId)return
@@ -225,12 +187,13 @@ garden.onpointercancel=garden.onlostpointercapture=garden.onpointerup=e=>{
 }
 document.addEventListener('keydown',e=>{
  if($('menu').open||$('send').open)return
- if(e.key==='Escape'){exit();return}
+ if(e.key==='Escape'&&!$('exit').hidden){exit();return}
+ if(!$('exit').hidden||!gl)return
  if(e.metaKey||e.ctrlKey){
    if(e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
    return
  }
- if(e.target!==garden||$('exit').hidden===false)return
+ if(e.target!==garden)return
  if(px<0)ring(W/2,H*.6)
  if(e.key===' '){e.preventDefault();mark(px,py,true);settle()}
  const delta={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]
@@ -254,7 +217,7 @@ $('mute').onclick=async()=>{
 }
 function compose(canvas){
  const c=context(canvas)
- for(const l of layers)c.drawImage(l,0,0,canvas.width,canvas.height)
+ c.drawImage(view,0,0,canvas.width,canvas.height)
  return canvas
 }
 const link=()=>location.origin+location.pathname+'#'+encode(state)
@@ -265,7 +228,7 @@ function download(blob,name){
 }
 let postcard
 $('send').addEventListener('close',()=>{postcard=null})
-const capture=()=>compose(Object.assign(surface(),{width:layers[0].width,height:layers[0].height}))
+const capture=()=>compose(Object.assign(surface(),{width:view.width,height:view.height}))
 $('share').onclick=()=>{
  replaying=false
  for(const m of state.marks)delete m.born
@@ -290,8 +253,8 @@ $('film').hidden=!format||!HTMLCanvasElement.prototype.captureStream
 $('film').onclick=()=>{
  let stream
  try{
-   const canvas=surface(),q=Math.min(1,1440/Math.max(layers[0].width,layers[0].height))
-   canvas.width=2*Math.round(layers[0].width*q/2);canvas.height=2*Math.round(layers[0].height*q/2)
+   const canvas=surface(),q=Math.min(1,1440/Math.max(view.width,view.height))
+   canvas.width=2*Math.round(view.width*q/2);canvas.height=2*Math.round(view.height*q/2)
    stream=canvas.captureStream(30)
    const rec=new MediaRecorder(stream,{mimeType:format,videoBitsPerSecond:6500000}),chunks=[]
    rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
@@ -299,10 +262,9 @@ $('film').onclick=()=>{
    rec.onstop=()=>{
      stream.getTracks().forEach(tr=>tr.stop())
      if(recording?.cancelled||!chunks.length)return notice('Recording interrupted')
-     if(chunks.length)download(new Blob(chunks,{type:rec.mimeType}),format.includes('mp4')?'mp4':'webm')
-     else notice('Film unavailable · try Save picture')
+     download(new Blob(chunks,{type:rec.mimeType}),format.includes('mp4')?'mp4':'webm')
    }
-   rec.onerror=()=>{exit();notice('Recording interrupted')}
+   rec.onerror=()=>{if(gl)exit();notice('Recording interrupted')}
    rec.start();film=recording={canvas,rec,end:clock+8.2}
    $('send').close();watch();text('exit','Finish film')
  }catch{stream?.getTracks().forEach(tr=>tr.stop());text('message','This browser cannot record. Try Save picture.')}
@@ -314,28 +276,25 @@ function finishFilm(){
  text('exit','Back to painting');document.body.classList.remove('hushed');$('exit').hidden=true
 }
 document.addEventListener('visibilitychange',()=>{previous=null;if(document.hidden&&film){film.cancelled=true;exit()}})
-function fallback(){
- const replacement=surface();activeBed.replaceWith(replacement)
- replacement.id='bed';layers[2]=activeBed=replacement;gl=null
- resize();notice('Painting mode · still flowers')
+function failed(){
+ if(film){film.cancelled=true;finishFilm()}
+ gl=null;pointer=null;document.body.classList.add('loading')
+ text('load','3D garden unavailable. Reload with WebGL enabled to retry.')
+ $('load').hidden=false
+ document.body.classList.remove('hushed');$('exit').hidden=true
 }
 async function start(){
- resize();landscape()
- sheet=atlas(surface());brushes();motion()
- render(performance.now());$('load').hidden=true
- window.addEventListener('resize',resize)
- if(opening&&!paused){timed();notice('A garden for you · add a flower of your own')}
+ const {createGarden}=await import('./scene.mjs?v=2')
+ gl=await createGarden(view)
+ view.addEventListener('webglcontextlost',failed,{once:true})
+ brushes()
+ text('motion',paused?'Resume motion':'Pause motion')
+ if(opening&&!paused){replaying=clock+6;notice('A garden for you · add a flower of your own')}
+ resize()
+ render(performance.now())
+ $('load').hidden=true
+ document.body.classList.remove('loading')
+ window.addEventListener('resize',()=>{if(gl)resize()})
  requestAnimationFrame(loop)
- const gpu=await wind
- if(gpu){
-   const fresh=surface()
-   try{
-     gl=gpu.meadowGL(fresh,sheet)
-     fresh.addEventListener('webglcontextlost',fallback,{once:true})
-     fresh.id='bed';activeBed.replaceWith(fresh);activeBed=layers[2]=fresh
-     gl.resize(W,H,d);gl.fill(model.flora,state.hour);dirty=true
-   }catch{fallback()}
- }
-
 }
-start().catch(()=>{text('load','Could not start the garden. Refresh to retry.');$('load').hidden=false})
+start().catch(e=>{console.error(e);failed()})

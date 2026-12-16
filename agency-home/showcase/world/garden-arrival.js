@@ -84,7 +84,7 @@ export function makeGardenColor(ru, grain) {
   // shore: distance inland from the waterline (m), where known (the arrival ground carries it per vertex)
   return (p, n, shore = null) => {
     const sunFace = clamp(dot(n, ru.sunDir).mul(0.55).add(0.55), 0.0, 1.0);
-    const lawn = mix(vec3(0.055, 0.125, 0.032), vec3(0.145, 0.255, 0.068), sunFace)
+    const lawn = mix(vec3(.062,.122,.048), vec3(.172,.273,.103), sunFace)
       .mul(noise2(p.xz.mul(1.2)).mul(0.14).add(0.93))
       .mul(noise2(p.xz.mul(14.0)).mul(0.09).add(0.96));
     // bark mulch (the sandbox's beds): warm chips, darker between them, a little leaf litter
@@ -98,8 +98,13 @@ export function makeGardenColor(ru, grain) {
     const verge = smoothstep(10.1, 11.5, p.z).mul(float(1).sub(smoothstep(22,24,p.z)));
     const bed = smoothstep(1.35, 2.1, edge.add(verge.mul(.53))).mul(smoothstep(8.6, 10.2, p.z));
     // patches of low groundcover (panakenake, moss) in the beds
-    const cover = smoothstep(0.58, 0.75, f01(noise2(p.xz.mul(0.9).add(7.0)))).mul(0.7);
-    let land = mix(lawn, mix(mulch, lawn.mul(vec3(0.85, 0.92, 0.75)), cover), bed);
+    const patch = f01(noise2(p.xz.mul(.91).add(7.0)));
+    // Feather the ground carpet into the mow line. Keep exposed chips
+    // below the older shrubs without a continuous strip of brown earth.
+    const cover = smoothstep(.26,.66,patch.mul(.75).add(chips.mul(.25))).mul(.57).add(.32);
+    const creeping = mix(vec3(.065,.107,.041), vec3(.18,.237,.077),fine)
+      .mul(sunFace.mul(.46).add(.61)).mul(patch.mul(.52).add(.76));
+    let land = mix(lawn, mix(mulch, creeping, cover), bed);
     // beach: fine grey-gold sand and shell grit from the waterline up the first few hand-widths
     const grit = f01(noise2(p.xz.mul(26.0))), pebble = smoothstep(0.8, 0.95, f01(noise2(p.xz.mul(11.0))));
     const sand = mix(vec3(0.42, 0.38, 0.31), vec3(0.66, 0.6, 0.49), sunFace).mul(grit.mul(0.16).add(0.9)).mul(float(1.0).sub(pebble.mul(0.35)));
@@ -246,9 +251,9 @@ function floraMaterial(ru, bloom) {
   m.positionNode = positionLocal.add(vec3(a, c, l));
   const u = attribute('color', 'vec3'), h = max(u.g.sub(max(u.r, u.b)), 0.0);
   const col = vec3(u.r.add(h.mul(0.14)), u.g, u.b.mul(float(1.0).sub(h.mul(0.08))));
-  m.colorNode = col;
+  m.colorNode = bloom ? col : col.mul(vec3(1.09,1.04,1.13));
   const V = normalize(cameraPosition.sub(positionWorld)), g = pow(max(dot(V, ru.sunDir.negate()), 0.0), 3.0);
-  m.emissiveNode = col.mul(vec3(1.12, 1.02, 0.72)).mul(g).mul(smoothstep(0.18, 1.0, s)).mul(bloom ? 0.34 : 0.24).mul(ru.day);
+  m.emissiveNode = col.mul(vec3(1.12, 1.02, 0.72)).mul(g.add(bloom ? .02 : .19)).mul(smoothstep(0.08, .78, s)).mul(bloom ? .34 : .31).mul(ru.day);
   return m;
 }
 
@@ -259,6 +264,55 @@ const LAYERS = {
   mid: ['hebe', 'harakeke', 'toetoe', 'red-tussock', 'hebe', 'manuka', 'kakabeak', 'dianella'],
   back: ['nikau', 'manuka', 'hebe', 'manuka', 'ti-kouka', 'harakeke', 'kowhai', 'pohutukawa'],
 };
+// A low, spreading carpet underneath the taller fans. The whole rosette
+// shares the existing wind/foliage material and the same bloom culling.
+function coastalVerge(group, groundFn, material, low) {
+  const p=[],rgb=[],uvs=[],index=[];
+  let seed=8034;
+  const rnd=()=>((seed= Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  const v=(x,y,z,hue,lit,u,flex)=>{
+    p.push(x,y,z);rgb.push(hue.r*lit,hue.g*lit,hue.b*lit);uvs.push(u,flex);
+  };
+  const hues=[0x627448,0x738749,0x81905d,0x617f55].map(c=>new THREE.Color(c));
+  for(let j=0;j<(low?11:16);j++){
+    const a=j*2.39996+.27*rnd(),dx=Math.cos(a),dz=Math.sin(a),age=Math.sqrt(rnd());
+    const reach=.073+.168*age, lift=.074+.072*(1-age), fold=.012+.011*rnd();
+    const hue=hues[j%4],bias=.84+.32*rnd(),twist=(rnd()-.5)*.027;
+    let last;
+    for(let k=0;k<=3;k++){
+      const t=k/3, r=reach*t, height=lift*Math.sin(1.47*t)+.043*Math.sin(t*Math.PI);
+      const w=[.003,.019,.039,.007][k]*(.89+.17*age);
+      const base=p.length/3;
+      for(let s=-1;s<=1;s++){
+        const across=w*s, rolled=twist*t*s+(s?0:fold*Math.sin(t*3.14));
+        v(dx*r-dz*across,height+rolled,dz*r+dx*across,hue,bias*(.32+.75*t)*(s?1:1.21),.5+.5*s,t*.39);
+      }
+      if(k) for(let i=0;i<2;i++) index.push(last+i,last+i+1,base+i,base+i,last+i+1,base+i+1);
+      last=base;
+    }
+  }
+  const geo=new THREE.BufferGeometry();
+  for(const [name,data,n] of [['position',p,3],['color',rgb,3],['uv',uvs,2]])geo.setAttribute(name,new THREE.Float32BufferAttribute(data,n));
+  geo.setIndex(index);geo.computeVertexNormals();
+  const drifts=low?15:24,plants=low?4:6;
+  const mesh=new THREE.InstancedMesh(geo,material,drifts*plants*2);
+  const pose=new THREE.Object3D();let n=0;
+  for(const side of [-1,1]) for(let i=0;i<drifts;i++){
+    const z0=11.9+(i+rnd())*10.4/drifts, offset=.98+rnd()**1.8*1.87;
+    for(let j=0;j<plants;j++){
+      const z=z0+(rnd()-.5)*.93, x=pathX(z)+side*Math.max(.845,offset+(rnd()-.5)*.67);
+      const y=groundFn(x,z);if(y<WL+.035)continue;
+      pose.position.set(x,y-.026,z);pose.rotation.y=rnd()*6.283;
+      const size=.83+.58*rnd();
+      pose.scale.set(size,.82+.53*rnd(),size);
+      pose.updateMatrix();mesh.setMatrixAt(n++,pose.matrix);
+    }
+  }
+  mesh.name='sandbox-verge-0';mesh.count=n;mesh.frustumCulled=false;
+  mesh.receiveShadow=true;mesh.castShadow=false;group.add(mesh);
+  return {n,tris:index.length/3*n};
+}
+
 export function plantArrival({ group, groundFn, rig, low, rock, moss, grain }) {
   const noise1 = grain?.scalar || mx_noise_float;
   let seed = 977; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -314,13 +368,15 @@ export function plantArrival({ group, groundFn, rig, low, rock, moss, grain }) {
   }
   // Fold the planting back towards the walk in three drifts. Leave
   // pockets between the taller plants clear for the garden brush.
-  put('ti-kouka',-2.01,15.96,1.16);
-  put('nikau',-2.81,13.95,.91);
+  // Let the inlet remain visible above the flower bed. The palms sit
+  // deeper in the shelter belt away from the walking line.
+  put('toetoe',-2.01,15.96,.89);
+  put('hebe',-2.81,13.95,1.04);
   for (const side of [-1,1]) {
     const edge=['carex','rengarenga','libertia','carex','libertia','rengarenga','carex','chatham-fmn'];
     for (let k=0;k<18;k++) {
       const z=11.52+k*.626+r()*.17;
-      const x=pathX(z)+side*(1.037+r()*.218);
+      const x=pathX(z)+side*(1.12+r()*.25+.19*Math.sin(k*1.13+side));
       put(edge[(k+(side<0?2:0))%edge.length],x,z,.78+r()*.28);
       if (k%3===1) {
         const outer=pathX(z)+side*(1.72+r()*.20);
@@ -328,6 +384,13 @@ export function plantArrival({ group, groundFn, rig, low, rock, moss, grain }) {
         put(sp[(Math.floor(k/3)+(side<0?2:0))%sp.length],outer,z+.32,.72+r()*.17);
       }
     }
+  }
+  // Repeat a small palette in uneven pockets behind the front ribbon.
+  for (const side of [-1,1]) for(let i=0;i<(low?4:7);i++){
+    const z=12.4+i*(low?2.22:1.34)+r()*.61;
+    const x=pathX(z)+side*(2.05+1.11*r());
+    const sp=['rengarenga','chatham-fmn','libertia','dianella'][(i+(side<0?1:0))%4];
+    for(let j=0;j<(low?1:3);j++)put(sp,x+(r()-.5)*1.18,z+(r()-.5)*1.11,.73+r()*.38);
   }
   // build: per species, two sandbox variants, foliage and bloom as instanced meshes sharing one set of matrices
   const folMat = floraMaterial(rig.u, false), blmMat = floraMaterial(rig.u, true);
@@ -359,6 +422,8 @@ export function plantArrival({ group, groundFn, rig, low, rock, moss, grain }) {
       count += mine.length;
     }
   }
+  const cover=coastalVerge(group,groundFn,folMat,low);
+  count+=cover.n;tris+=cover.tris;
   // 4. Lightweight architectural coastal arrival (6 InstancedMeshes total, ~1k tris, zero dynamic lights):
   //    low Kwila timber jetty, honed stone retaining steps, boardwalk sleepers, bronze coastal bollards & basalt boulders
   const propsGroup = new THREE.Group(); propsGroup.name = 'coastal-arrival-craft';

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {random} from './random.mjs'
-import {strips,foliageMaterial,instances} from './woodland.mjs'
+import {strips,foliageMaterial,instances} from './woodland.mjs?v=wood1'
 
 // Mamaku study. Crown sites are [x, ground, z, trunk height, frond radius].
 // Every pinna grows from its local tangent, including the drooping outer

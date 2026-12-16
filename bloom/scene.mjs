@@ -1,0 +1,303 @@
+import * as T from 'three'
+import {greenery} from './grass.mjs'
+import {botanics} from './botanics.mjs'
+import {wildlife} from './animals.mjs'
+import {pond,shallows} from './pond.mjs'
+import {beech} from './beech.mjs'
+import {rng,tools,tau} from './meadow.mjs'
+
+const {sin,cos,hypot,min,max,abs}=Math
+const clamp=(x,a=0,b=1)=>min(b,max(a,x))
+const ease=t=>t*t*(3-2*t)
+const angle=.128,eye=1.39,stand=4.58
+const lens=a=>47+8*clamp((1.05-a)*1.5)
+const half=a=>Math.tan(lens(a)*Math.PI/360)
+// A common camera for saved strokes. Reproject on resize without changing metres.
+function foot(u,v,aspect,level){
+ const q=(2*v-1)*half(aspect),dy=sin(angle)+q*cos(angle)
+ const ray=(eye-level)/max(.14,dy)
+ const depth=clamp(ray*(cos(angle)-q*sin(angle)),1.82,8.22)
+ const x=(u-.5)*2*aspect*half(aspect)*depth/(cos(angle)-q*sin(angle))
+ return {x:clamp(x,-7.75,7.75),z:stand-depth}
+}
+function reset(layer){
+ const resources=new Set()
+ layer.traverse(m=>{
+   if(!m.isMesh)return
+   if(m.isInstancedMesh)m.dispose()
+   resources.add(m.geometry);resources.add(m.material);resources.add(m.customDepthMaterial)
+ })
+ layer.clear()
+ resources.forEach(r=>r?.dispose())
+}
+
+// The edge is broken at several scales. Pool stamps form a union and an
+// eraser fills over earlier water. A spatial index bounds per-vertex work.
+function field(patches){
+ const bins=new Map()
+ for(const p of patches){
+   for(let i=Math.floor(p.x-p.rx-.35);i<=p.x+p.rx+.35;i++)
+    for(let j=Math.floor(p.z-p.rz-.35);j<=p.z+p.rz+.35;j++){
+     const k=i*100+j
+     if(!bins.has(k))bins.set(k,[])
+     bins.get(k).push(p)
+    }
+ }
+ return (x,z)=>{
+   const ripple=.068*sin(4.9*x+2.74*z)+.046*sin(7*z-2.31*x)+.027*sin(14.7*x+9.2*z)
+   let d=1
+   const nearby=bins.get(Math.floor(x)*100+Math.floor(z))
+   if(nearby)for(const p of nearby){
+     const distance=(hypot((x-p.x)/p.rx,(z-p.z)/p.rz)-1)*min(p.rx,p.rz)+ripple*min(1,p.rx)
+     d=p.dry?max(d,-distance):min(d,distance)
+   }
+   const dry=ease(clamp((d+.1)*2.6))
+   const roll=.034*sin(3.9*x+.83*z)+.02*sin(8.1*z-4*x)+.011*sin(x*19+z*6.2)
+   return dry*(.128+roll+.21*ease(clamp((abs(x)-1.5)*.45))+.039*cos(2*x-z))+
+     (1-dry)*(-.34*ease(clamp(-d*2.2))-.019+.32*clamp(d,0,.18)+.31*roll)
+ }
+}
+function ground(scene,compact){
+ const g=new T.PlaneGeometry(20,9,compact?224:330,compact?104:152)
+ g.rotateX(-Math.PI/2);g.translate(0,0,-1)
+ const p=g.attributes.position,c=new T.BufferAttribute(new Float32Array(p.count*3),3)
+ g.setAttribute('color',c)
+ const m=new T.MeshStandardMaterial({vertexColors:true,roughness:1})
+ m.onBeforeCompile=s=>{
+   s.vertexShader='varying vec3 meadowPos;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nmeadowPos=position;')
+   s.fragmentShader=`varying vec3 meadowPos;
+   float grit(vec2 p){
+     vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
+     q+=dot(q,q.yzx+33.33);
+     return fract((q.x+q.y)*q.z);
+   }\n`+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+     vec2 ground=meadowPos.xz;
+     vec2 scale=ground*142.;
+     float sharp=1.-smoothstep(.5,1.4,length(fwidth(scale)));
+     diffuseColor.rgb*=.78+.36*grit(floor(ground*29.))+.36*sharp*(grit(floor(scale))-.5);
+   `)
+ }
+ const mesh=new T.Mesh(g,m)
+ mesh.receiveShadow=true;scene.add(mesh)
+ const wet=new T.Color(0x504735),deep=new T.Color(0x153537),moss=new T.Color(0x485021),out=new T.Color()
+ return height=>{
+   for(let i=0;i<p.count;i++){
+     const x=p.getX(i),z=p.getZ(i),y=height(x,z)
+     p.setY(i,y)
+     out.copy(wet).lerp(y>0?moss:deep,clamp(abs(y)*(y>0?8:3.5)))
+     out.multiplyScalar(.87+.19*sin(x*13+z*5)*cos(z*21)+.21*sin(x*61+z*55))
+     c.setXYZ(i,out.r,out.g,out.b)
+   }
+   c.needsUpdate=p.needsUpdate=true;g.computeVertexNormals()
+ }
+}
+function habitat(state,replay){
+ const r=rng(state.seed),flora=[],fauna=[],pools=[],stones=[],meadow=[]
+ const stamp=(x,z,rx,rz,dry=false)=>pools.push({x,z,rx,rz,dry})
+ const animal=(kind,x,y,z,h,seed)=>fauna.push({kind,x,y,z,h,seed})
+ const specimen=(kind,x,z,h,born=-5)=>flora.push({kind,x,z,h,born,seed:Math.floor(r()*100000)})
+ if(!state.empty){
+   stamp(-.13,.11,1.82,1.54)
+   stamp(1.12,-.52,.97,.96)
+   const drifts=[
+     [-1.42,1.68,.51,'daisy',15],[-1,2.22,.61,'poppy',6],[1.05,1.74,.46,'chatham',12],
+     [1.73,1.17,.76,'lupin',8],[2.6,-.6,.92,'flax',4],[-2.34,.29,.73,'hebe',8],
+     [-2.72,-.5,.93,'lupin',7],[-1.6,-1.47,.6,'poppy',7],[-1.68,-1.84,.66,'daisy',9],
+     [.92,-1.85,.46,'daisy',9],[1.88,-1.57,.53,'hebe',6],[2.62,.47,.67,'daisy',11],
+     [-.54,2.42,.36,'daisy',6],[.79,2.34,.55,'poppy',5],[2.31,-1.83,.8,'lupin',6],
+     [-2.7,1.4,.91,'flax',3],[-.52,-1.86,.4,'chatham',6],[.27,1.92,.28,'daisy',6]
+   ]
+   const choices=['daisy','chatham','hebe','poppy','lupin']
+   for(const [a,b,h,kind,count] of drifts){
+     const k=state.seed===421||r()<.41?kind:choices[Math.floor(5*r())]
+     for(let j=0;j<count;j++){
+       const t=j*2.4+r(),d=.62*Math.sqrt(j/count)
+       specimen(k,a+cos(t)*d,b+sin(t)*d*.56,h*(.67+.53*r()),replay==null?-5:replay+1.1+.35*b+.23*(1+sin(j*7+a*3+b)))
+     }
+   }
+   animal('fantail',-.52,1.13,1.06,.16,42)
+   animal('tui',1.33,1.24,-.92,.30,21)
+   for(let i=0;i<5;i++)animal('fish',-.92+i*.445,-.085-.034*r(),.53*sin(i*5),.206+.092*r(),i*7+1)
+   for(let i=0;i<5;i++){
+     const f=flora[[0,16,22,39,104][i]]
+     animal('bee',f.x,.155+f.h,f.z,.022,i*5)
+   }
+ }
+ const remove=(items,x,z,s)=>{for(let j=items.length-1;j>=0;j--){
+   const p=items[j]
+   if(hypot(p.x-x,p.z-z)<s)items.splice(j,1)
+ }}
+ const a=clamp((state.aspect||1778)/1000,.25,4)
+ state.marks.forEach((m,i)=>{
+   const k=tools[m.t],s=m.size/22,seed=state.seed+837*i
+   const flying=['bee','fantail','tui'].includes(k)
+   const edit=k==='erase'||k==='pond'||k==='fish'
+   const {x,z}=foot(m.x,m.y,a,edit?.025:.13+.27*s)
+   const radius=clamp(.008*m.size*(stand-z)*half(a)*min(1,a*1.55),.23,.96)
+   if(edit){
+     if(k==='erase'){
+       // A click on a flower head, fish or flying insect must also erase it.
+       for(const items of [flora,fauna])for(let j=items.length-1;j>=0;j--){
+         const p=items[j],dz=stand-p.z
+         const dy=eye-(p.y??(.12+.55*p.h)),w=2*half(a)*(dz*cos(angle)+dy*sin(angle))
+         const u=.5+p.x/(w*a),v=.5+(dy*cos(angle)-dz*sin(angle))/w
+         if(hypot((u-m.x)*a,v-m.y)<.006*m.size*min(1,a*1.55))items.splice(j,1)
+       }
+       remove(fauna,x,z,radius*1.22);remove(flora,x,z,radius*1.22)
+     }
+     else remove(flora,x,z,radius*.98)
+     const size=k==='fish'?max(.64,radius*1.15):radius*1.23
+     stamp(x,z,size,size*.97,k==='erase')
+     if(k==='fish'&&fauna.filter(p=>p.kind===k).length<12)animal(k,x,-.085,z,.245,seed)
+   }else if(flying){
+     if(fauna.filter(p=>p.kind===k).length>={bee:18,fantail:4,tui:4}[k])return
+     const q=k==='bee'?2.1:3.6
+     const v=(2*m.y-1)*half(a)
+     animal(k,(m.x-.5)*2*a*half(a)*q,max(k==='bee'?.42:.8,eye-q*(sin(angle)+v*cos(angle))),
+       stand-q*(cos(angle)-v*sin(angle)),k==='bee'?.022:k==='tui'?.313:.17,seed)
+   }else{
+     const count=k==='mix'?3:1
+     for(let j=0;j<count;j++){
+       const plant=k==='mix'?['daisy','chatham','lupin','hebe','poppy'][(seed+j)%5]:k
+       specimen(plant,x+(j===0?0:j===1?-.17:.17)*s,z+.053*j,s*(.52+.19*r()),replay==null?m.born??-5:replay+2.5+2.5*i/state.marks.length)
+       flora.at(-1).painted=true
+     }
+   }
+ })
+ let height=field(pools)
+ // A blossom painted over deep water grows from a little planted hummock.
+ const islands=flora.filter(p=>p.painted&&height(p.x,p.z)<.018)
+ if(islands.length){
+   for(const p of islands)stamp(p.x,p.z,.22,.22,true)
+   height=field(pools)
+ }
+ const planted=flora.filter(p=>(p.y=height(p.x,p.z)-.012)>.005)
+ for(let j=fauna.length-1;j>=0;j--){
+   const f=fauna[j]
+   if(f.kind==='fish'&&height(f.x,f.z)>-.11)fauna.splice(j,1)
+ }
+ return {height,planted,fauna,stones,meadow,pools}
+}
+function banks(model,compact,seed){
+ const {height,stones,meadow,pools}=model
+ const rand=rng(seed+889)
+ const sample=(kind,n,h,spread)=>{
+   for(let i=0;i<n;i++){
+     const z=rand()*7.45-4.24
+     const x=(rand()-.5)*min(13,(stand-z)*1.82)
+     const y=height(x,z)
+     if(kind==='fern'&&abs(x)<1.05&&z>1)continue
+     if(y<.029||kind==='shrub'&&abs(x)<2.65||kind==='sedge'&&abs(x)<1.1)continue
+     meadow.push({kind,x,y:y-.029,z,h:h+spread*rand(),seed:i+37})
+   }
+ }
+ sample('grass',compact?1420:2210,.076,.184)
+ sample('sedge',248,.17,.34)
+ sample('fern',51,.26,.29)
+ sample('shrub',59,.49,1.07)
+ const occupied=new Set()
+ for(const p of pools){
+   if(p.dry||stones.length>240)continue
+   const n=p.rx>1?110:18
+   for(let i=0;i<n;i++){
+     const a=tau*rand(),d=.87+.29*rand()
+     const x=p.x+p.rx*d*cos(a),z=p.z+p.rz*d*sin(a)
+     const id=Math.round(10*x)*1000+Math.round(10*z),y=height(x,z)
+     if(abs(y)>.115||occupied.has(id))continue
+     occupied.add(id)
+     const h=.065+.43*rand()**2
+     stones.push({kind:'stone',x,y:y-h*.055,z,h,seed:302+stones.length})
+     if(y>.022&&abs(x)>.61)meadow.push({kind:'sedge',x,y:y-.03,z,h:.14+.27*rand(),seed:432+stones.length})
+   }
+   if(p.rx<.82)continue
+   for(let i=0;i<10;i++){
+     const x=p.x+.56*p.rx+.27*cos(i*2.4),z=p.z+.48*p.rz+.32*sin(i*2.4)
+     if(height(x,z)<-.12)stones.push({kind:'lily',x,y:0,z,h:.14+.135*rand(),flower:i%6===0,pink:i===6,seed:i*704})
+   }
+ }
+}
+export async function createGarden(canvas){
+ const compact=matchMedia('(pointer:coarse)').matches||innerWidth<750
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:true})
+ renderer.toneMapping=T.NeutralToneMapping
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
+ renderer.shadowMap.autoUpdate=false
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(47,1,.05,190)
+ const wind={value:0},sun=new T.DirectionalLight(),bounce=new T.HemisphereLight()
+ scene.add(sun,bounce,sun.target)
+ sun.castShadow=true
+ sun.shadow.mapSize.setScalar(compact?1024:2048)
+ Object.assign(sun.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:.2,far:23})
+ sun.shadow.normalBias=.007;sun.shadow.bias=-.00019;sun.shadow.radius=1.45
+ const photo=await new T.TextureLoader().loadAsync(new URL('./alpine.jpg',import.meta.url).href)
+ photo.colorSpace=T.SRGBColorSpace;photo.minFilter=T.LinearFilter;photo.generateMipmaps=false
+ const range=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:photo,toneMapped:false,fog:false}))
+ range.rotation.x=-angle;scene.add(range)
+ const lawn=ground(scene,compact)
+ const forest=new T.Group(),bank=new T.Group(),flower=new T.Group(),creatures=new T.Group()
+ scene.add(forest,bank,flower,creatures)
+ beech(forest,[[-4.74,-1.58,5.8],[4.3,-.79,5.15],
+  [-3.77,-3.92,3.37],[4.49,-3.76,3.47]].map(([x,z,h],i)=>({x,z,h,y:.085,seed:92+17*i})),wind,compact)
+ const pool=pond(scene,renderer,scene,camera,wind,sun,compact)
+ let animate=()=>{},floraKey,bankKey,animalKey,hour,growing=0,started=null
+ function refresh(){renderer.shadowMap.needsUpdate=true;pool.invalidate()}
+ function resize(w,h,d){
+   const a=w/h
+   renderer.setPixelRatio(Math.min(2,d));renderer.setSize(w,h,false)
+   camera.aspect=a;camera.fov=lens(a);camera.updateProjectionMatrix()
+   const full=2*half(a)*72,height=Math.max(.68,a/2.29)*full
+   range.scale.set(height*1942/809,height,1)
+   range.position.set(0,0,-72).add(new T.Vector3(a<1?-.05*height:0,.068*full+.19*height,0))
+   range.position.applyQuaternion(range.quaternion).add(new T.Vector3(0,eye,stand))
+   refresh()
+ }
+ function fill(state,replay=null){
+   if(hour!==state.hour){
+     hour=state.hour
+     const [key,fill,sky,soil,intensity,ambient,tint]=[
+       [0xffeaca,5.4,0xeaf6ff,0xb3a580,4.28,2.16,0xffffff],
+       [0xffbc76,2.8,0xffebe2,0x94644e,4.45,1.48,0xffc497],
+       [0xabcfff,5,0x97c0ff,0x526182,.58,.54,0x5273ab]
+     ][hour]
+     sun.position.set(-4.6,fill,-1.36);sun.color.set(key);sun.intensity=intensity
+     range.material.color.set(tint);bounce.color.set(sky);bounce.groundColor.set(soil);bounce.intensity=ambient
+     scene.background=new T.Color(sky);renderer.toneMappingExposure=hour===2?.82:1.06;refresh()
+   }
+   const model=habitat(state,replay)
+   const k=JSON.stringify([state.seed,model.pools])
+   if(k!==bankKey){
+     bankKey=k;reset(bank);lawn(model.height);banks(model,compact,state.seed)
+     greenery(bank,model.meadow,wind,true);shallows(bank,model.stones,wind);refresh()
+   }
+   const fkey=JSON.stringify(model.planted)
+   if(fkey!==floraKey){
+     floraKey=fkey
+     reset(flower)
+     const green=p=>p.kind==='fern'||p.kind==='grass'
+     greenery(flower,model.planted.filter(green),wind,compact)
+     botanics(flower,model.planted.filter(p=>!green(p)),wind,compact||model.planted.length>190)
+     growing=wind.value+(replay!=null?6:.82)
+     refresh()
+   }
+   const akey=JSON.stringify(model.fauna)
+   if(akey!==animalKey){
+     animalKey=akey;reset(creatures);animate=wildlife(creatures,model.fauna,wind,compact);refresh()
+   }
+   return model
+ }
+ function draw(t,view){
+   if(view&&started===null)started=t
+   if(!view)started=null
+   const q=started===null?0:sin((t-started)*.4)
+   camera.position.set(.29*q,eye-.11*q*q,stand-.68*q*q)
+   camera.rotation.set(-angle-.031*q*q,.049*q,0,'YXZ')
+   wind.value=t;animate(t)
+   if(growing&&t>=growing){growing=0;refresh()}
+   renderer.render(scene,camera)
+ }
+ function anchor(x,y,aspect){
+    const a=aspect/1000
+    return {x:.5+(x-.5)*half(camera.aspect)*camera.aspect/(half(a)*a),y:.5+(y-.5)*half(camera.aspect)/half(a)}
+ }
+ return {draw,resize,fill,anchor}
+}

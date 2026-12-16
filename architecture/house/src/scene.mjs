@@ -15,12 +15,12 @@ import {drawBoards} from './decking.mjs'
 import {coastal} from './model.mjs'
 import {coastalFront} from './coastal.mjs?v=linen1'
 import {summerTerrace,summerFits,louvreAngle,lidAngle} from './summer.mjs?v=terrace12'
-import {kawakawa} from '../../../shared/garden/understory.mjs'
-import {treeFerns} from '../../../shared/garden/fern.mjs'
+import {kawakawa} from '../../../shared/garden/understory.mjs?v=canopy4'
+import {treeFerns} from '../../../shared/garden/fern.mjs?v=canopy4'
 import {interior} from './interior.mjs?v=craft3'
-import {drawTent} from './tent.mjs?v=glass1'
+import {drawTent} from './tent.mjs?v=canopy4'
 import {summerWoodland,underTrees} from './summer-wood.mjs?v=foliage7'
-import {woodland} from '../../../shared/garden/woodland.mjs'
+import {woodland} from '../../../shared/garden/woodland.mjs?v=wood1'
 import * as T from 'three'
 import {plant} from '../../../shared/garden/plants.mjs'
 import {glazing,reflectionProgram} from '../../../shared/garden/surface.mjs'
@@ -51,6 +51,51 @@ function layBoard(mesh,material,x,y,z,w,h,d){
   mesh.material=material
 }
 
+// The low west profile looks through a bank of trees. An eye-distance
+// fade alone cannot clear a branch halfway between the lens and the roof.
+// In house-relative space measure each sightline's closest approach to the
+// shell. Only near-side vegetation dissolves. Far trees, side framing and
+// the unmodified shadow map remain. Works for zoom, pan and saved cutaways.
+function clearTentSightline(nodes,s){
+  const centre={value:new T.Vector3(0,s.height*.43,(s.deck-s.length)*.5)}
+  const scale={value:new T.Vector3(1/(s.width*.72),1/(s.height*.79),1/((s.length+s.deck)*.77))}
+  const touched=new Set()
+  for(const mesh of nodes){
+    const m=mesh.material
+    if(!m||touched.has(m))continue
+    touched.add(m)
+    const compile=m.onBeforeCompile,key=m.customProgramCacheKey()
+    m.alphaToCoverage=true
+    m.customProgramCacheKey=()=>key+'-tent-sightline-3'
+    m.onBeforeCompile=function(shader,renderer){
+      compile.call(this,shader,renderer)
+      shader.uniforms.tentCentre=centre
+      shader.uniforms.tentScale=scale
+      const shared='varying vec3 plantView; uniform vec3 tentCentre, tentScale;\n'
+      shader.vertexShader=shared+shader.vertexShader.replace('#include <project_vertex>',`
+        #include <project_vertex>
+        plantView=mvPosition.xyz;`)
+      shader.fragmentShader=shared+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+        #include <clipping_planes_fragment>
+        float eyeGap=length(plantView);
+        if(eyeGap<1.55)discard;
+        vec3 sight=(plantView*mat3(viewMatrix))*tentScale;
+        vec3 eye=(cameraPosition-tentCentre)*tentScale;
+        vec3 axis=normalize(sight);
+        vec3 samplePoint=eye+sight;
+        float behind=-dot(samplePoint,axis);
+        float sightEdge=length(samplePoint+axis*behind);
+        float outside=smoothstep(.46,.89,length(eye));
+        float occlusion=outside*smoothstep(-.025,.115,behind)*(1.-smoothstep(.96,1.29,sightEdge));
+        float keep=smoothstep(1.55,3.1,eyeGap)*(1.-occlusion);
+        if(keep<.22)discard;`)
+        .replace('#include <alphatest_fragment>',`
+        #include <alphatest_fragment>
+        diffuseColor.a*=keep;`)
+    }
+  }
+}
+
 export const views=['Exterior','Living','Kitchen','Inside','Outlook','Grove','Profile','Plan']
 export function createHouse({previewPlanting}={}){
   const weatherState=showerState()
@@ -59,7 +104,7 @@ export function createHouse({previewPlanting}={}){
   // placement set across light and material changes and free it on resize.
   let grove,terraceMotion,activeView
   function planting(root,s,build){
-    const key=[s.type,s.summer,s.width,s.length,s.deck].join('/')
+    const key=[s.type,s.summer,s.width,s.length,s.deck,s.height].join('/')
     if(grove?.key===key){
       for(const node of grove.nodes)root.add(node)
       return
@@ -79,6 +124,7 @@ export function createHouse({previewPlanting}={}){
     const nodes=root.children.slice(start)
     for(const node of nodes)node.userData.retain=true
     grove={key,nodes,classify,sway:breeze(nodes,tent(s))}
+    if(tent(s)&&!previewPlanting)clearTentSightline(nodes,s)
   }
   return function draw(s,kit){
     const result=build(s,kit)
@@ -179,14 +225,14 @@ export function createHouse({previewPlanting}={}){
     }
     sun.shadow.radius=afternoon?2.4:1.65
     if(a){
-      scene.fog.density=twilight?.019:.016
+      scene.fog.density=twilight?.012:.009
       if(afternoon){
         sun.position.set(-7.6,5.3,7.4)
         sun.color.set(0xffe2c2)
         sun.intensity=3.35
         ambient.intensity=.74
         scene.fog.color.set(0xcfd6d4)
-        scene.fog.density=.0105
+        scene.fog.density=.0065
       }
       if(twilight){
         scene.fog.color.set(0x46566b)

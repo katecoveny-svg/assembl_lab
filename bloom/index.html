@@ -4,20 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Garden Bloom · assembl.</title>
-<meta name="theme-color" content="#fae4c9">
+<meta name="theme-color" content="#253730">
 <meta name="description" content="Paint an Aotearoa garden. Grow wildflowers, draw a pond and send a friend a living garden they can grow too.">
 <meta property="og:title" content="A garden for you · Garden Bloom">
 <meta property="og:description" content="Open the garden, watch it grow and add a flower of your own.">
-<meta property="og:image" content="https://lab.assembl.co.nz/bloom/meadow.jpg">
+<meta property="og:image" content="https://lab.assembl.co.nz/bloom/alpine.jpg">
 <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="garden.css">
-<link rel="modulepreload" href="./life.mjs">
+<link rel="stylesheet" href="garden.css?v=alpine2">
+<script type="importmap">{"imports":{"three":"/lab/v3/r187/three.mjs","three/addons/":"/lab/v3/r187/"}}</script>
+<link rel="preload" as="image" href="./alpine.jpg" crossorigin fetchpriority="high">
+<link rel="modulepreload" href="./scene.mjs?v=2">
 <link rel="modulepreload" href="/lab/v3/r187/three.mjs">
-<script type="module" src="./paint.mjs"></script>
+<link rel="modulepreload" href="./beech.mjs">
+<link rel="modulepreload" href="./grass.mjs">
+<link rel="modulepreload" href="./botanics.mjs">
+<link rel="modulepreload" href="./pond.mjs">
+<link rel="modulepreload" href="./animals.mjs">
+<link rel="modulepreload" href="./meadow.mjs">
+<link rel="modulepreload" href="./flowers.mjs">
+<link rel="modulepreload" href="./wildlife.mjs">
+<link rel="modulepreload" href="/lab/v3/r187/objects/Reflector.js">
+<link rel="modulepreload" href="/shared/design/frame-study.mjs">
+<script type="module" src="./paint.mjs?v=alpine2"></script>
 </head>
-<body>
+<body class="loading">
 <main id="garden" tabindex="0" aria-label="Paint your garden. Use the arrow keys and press Space to plant.">
-<canvas id="ground"></canvas><canvas id="water"></canvas><canvas id="bed"></canvas><canvas id="air"></canvas>
+<canvas id="view"></canvas>
 <div id="ring" hidden></div>
 </main>
 <p id="load">assembling <i>Garden Bloom</i></p>
@@ -25,7 +37,7 @@
 <div class="signature"><a href="/" aria-label="Back to Assembl Lab">assembl.</a><h1>Garden Bloom</h1></div>
 <nav aria-label="Garden controls">
 <div class="glass">
-<button id="time" title="Change the light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg><span>Sunset</span></button>
+<button id="time" title="Change the light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg><span>Daylight</span></button>
 <button id="mute" title="Garden sounds" aria-label="Garden sounds" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3ZM17 9l5 6m-5 0 5-6"/></svg></button>
 <button id="more" aria-label="Garden options" title="Garden options"><svg viewBox="0 0 24 24"><path d="M4 6h8m4 0h4m-16 6h3m4 0h9M4 18h8m4 0h4"/><circle cx="14" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg></button>
 </div>

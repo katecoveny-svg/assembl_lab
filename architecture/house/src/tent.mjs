@@ -1,8 +1,8 @@
 import {eased} from './tailoring.mjs'
 import {exterior} from './framing.mjs?v=slope4'
 import {fine} from './fine.mjs'
-import {cabbageTrees,flight} from './grove.mjs'
-import {barkFramework} from './bark.mjs'
+import {cabbageTrees,flight} from './grove.mjs?v=wood1'
+import {barkFramework} from './bark.mjs?v=wood1'
 import {hearth} from './hearth.mjs?v=tailor2'
 import {rippleCurtains,japandiLoft,warm} from './loft.mjs?v=tailor1'
 import {tintBoards,stainedGrain,honedBasalt} from './finishes.mjs'
@@ -12,13 +12,112 @@ import {gardenEdge,deckChairs,fireBenches} from './tent-exterior.mjs'
 import {takeoff} from './products.mjs'
 import {spanAt,pathWidth,pathLength,centreAt,leftAt,taper} from './platform.mjs'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {kawakawa} from '../../../shared/garden/understory.mjs'
+import {kawakawa} from '../../../shared/garden/understory.mjs?v=canopy4'
 import * as T from 'three'
 import {glazing,reflectionProgram} from '../../../shared/garden/surface.mjs'
 import {frontPane,coatedRoof} from '../../../shared/design/nz-finishes.mjs'
 import {plant} from '../../../shared/garden/plants.mjs'
-import {woodland} from '../../../shared/garden/woodland.mjs'
-import {treeFerns} from '../../../shared/garden/fern.mjs'
+import {woodland} from '../../../shared/garden/woodland.mjs?v=wood1'
+import {treeFerns} from '../../../shared/garden/fern.mjs?v=canopy4'
+
+// A repeating 2.8 m soil sample, packed once for every material edit.
+// Red carries relief, green roughness, blue the leaf / moss mix and
+// alpha a low-frequency field sampled separately to break up the repeat.
+let forestSample
+function litter(){
+  if(forestSample)return forestSample
+  let seed=1087
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
+  const n=256,bytes=new Uint8ClampedArray(n*n*4)
+  const grid=Float32Array.from({length:n*n},rand)
+  const noise=(i,j,k)=>{
+    const x=i*k/n,y=j*k/n,a=x|0,b=y|0
+    const u=x-a,v=y-b,x1=(a+1)%k,y1=((b+1)%k)*n
+    return (grid[a+b*n]*(1-u)+grid[x1+b*n]*u)*(1-v)+(grid[a+y1]*(1-u)+grid[x1+y1]*u)*v
+  }
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const k=4*(i+j*n)
+    const cloud=.64*noise(i,j,4)+.36*noise(i,j,8)
+    const mound=.43*noise(i,j,16)+.32*noise(i,j,32)+.25*noise(i,j,64)
+    const grit=rand()-.5
+    bytes[k]=54+71*mound+54*cloud+grit*97
+    bytes[k+1]=183+52*cloud+19*rand()
+    bytes[k+2]=128+(cloud-.5)*282+(mound-.5)*182+grit*74
+    bytes[k+3]=cloud*255
+  }
+  // Press a shadow under each curling leaf and twig. Wrap the strokes
+  // across both seams. A fine centre vein catches glancing sunlight.
+  for(let s=0;s<1050;s++){
+    const x=rand()*n,y=rand()*n,a=rand()*6.283,c=Math.cos(a),d=Math.sin(a)
+    const stick=s%8===0,l=stick?7+rand()*17:2+rand()*6
+    const w=stick?.55+rand()*.8:l*(.18+.26*rand())
+    const arc=(rand()-.5)*l*.48,tone=102+124*rand(),colour=stick?34:rand()*86
+    for(let u=-l;u<=l;u+=.76){
+      const q=u/l,b=stick?w:w*Math.sqrt(1-q*q)
+      for(let v=-b;v<=b;v+=.72){
+        const h=v+arc*q*q,i=Math.floor(x+u*c-d*h),j=Math.floor(y+u*d+c*h)
+        const k=4*((i&255)+((j&255)<<8)),shade=4*(((i+1)&255)+(((j+1)&255)<<8))
+        bytes[shade]=Math.min(84,bytes[shade])
+        bytes[k]=tone+(Math.abs(v)<.39?24:0)+v*8
+        bytes[k+1]=stick?219:178+28*q
+        bytes[k+2]=colour
+      }
+    }
+  }
+  const tex=new T.DataTexture(new Uint8Array(bytes.buffer),n,n)
+  tex.wrapS=tex.wrapT=T.RepeatWrapping
+  tex.magFilter=T.LinearFilter
+  tex.minFilter=T.LinearMipmapLinearFilter
+  tex.repeat.set(30,30)
+  tex.anisotropy=4
+  tex.generateMipmaps=true;tex.needsUpdate=true
+  return forestSample=tex
+}
+function forestFloor(s,sites,fireX,fireZ){
+  // Keep natural cast shadows from the full stand. Add soft contact
+  // underneath roots and decks even when the orbit clears the near bank.
+  const size=192,span=42,pixel=size/span
+  const ao=new Uint8Array(size*size).fill(255)
+  for(const [x,,z,width] of sites){
+    const cx=size*.5+x*pixel-.5,cy=size*.5-z*pixel-.5
+    const rad=Math.max(2.3,width*pixel)
+    for(let j=Math.max(0,Math.floor(cy-rad));j<=Math.min(size-1,cy+rad);j++)
+      for(let i=Math.max(0,Math.floor(cx-rad));i<=Math.min(size-1,cx+rad);i++){
+        const q=((i-cx)**2+(j-cy)**2)/(rad*rad)
+        ao[i+j*size]*=1-.45*Math.exp(-31*q)-.32*Math.exp(-4*q)
+      }
+  }
+  const contact=new T.DataTexture(ao,size,size,T.RedFormat)
+  contact.magFilter=contact.minFilter=T.LinearFilter
+  contact.needsUpdate=true
+  const material=new T.MeshStandardMaterial({map:contact,bumpMap:litter(),bumpScale:.004,
+    roughnessMap:litter(),roughness:1,metalness:0})
+  material.userData.ownsMap=true
+  material.customProgramCacheKey=()=>'waiheke-floor-1'
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.houseFoot={value:new T.Vector4(s.width*.5,s.length,fireX,-fireZ)}
+    shader.fragmentShader='uniform vec4 houseFoot;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+      vec2 earth=(vMapUv-.5)*84.;
+      vec2 swale=mat2(.8,.6,-.6,.8)*earth;
+      float patchiness=texture2D(bumpMap,swale*.047).a;
+      float scatter=texture2D(bumpMap,swale*.29).a;
+      // Cross the grain at an incommensurate pitch in damp hollows.
+      vec4 humus=mix(texture2D(bumpMap,vBumpMapUv),texture2D(bumpMap,swale*.427),
+                     .08+.78*smoothstep(.32,.69,scatter));
+      float cover=smoothstep(.21,.80,humus.b+.72*(patchiness-.5)+.43*(scatter-.5));
+      vec3 loam=mix(vec3(.125,.068,.031),vec3(.19,.121,.051),humus.r);
+      vec3 moss=mix(vec3(.048,.068,.019),vec3(.115,.149,.043),patchiness);
+      vec2 edgeHouse=abs(earth-vec2(0.,houseFoot.y*.5))-vec2(houseFoot.x,.5*houseFoot.y);
+      vec2 edgeCourt=abs(earth-houseFoot.zw)-vec2(1.93,1.86);
+      float baseShade=smoothstep(-.8,.68,min(max(edgeHouse.x,edgeHouse.y),max(edgeCourt.x,edgeCourt.y)));
+      float underTree=texture2D(map,.5+earth/42.).r;
+      underTree=mix(underTree,1.,smoothstep(19.,21.,max(abs(earth.x),abs(earth.y))));
+      float dappling=.68+.61*smoothstep(.24,.77,scatter*.63+patchiness*.37);
+      diffuseColor.rgb*=mix(loam,moss,cover)*(.22+1.56*humus.r)*dappling*underTree*mix(.22,1.,baseShade);
+    `)
+  }
+  return material
+}
 
 export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell,oak,fabric,g,room,planting,previewPlanting}){
   const {width:w,length:d,height:h,projection:p,deck}=s
@@ -335,7 +434,6 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     light.position.set(x,y,z)
     root.add(light)
   })
-  slab(0,-.83,0,84,84,finish('#38462b'))
   if(night){
     const wash=new T.PointLight(0xffd6ad,s.lights[2]*6.3,5)
     wash.position.set(1.4,2,1.6)
@@ -349,6 +447,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   // The Lab preview faces the glazed gable, with a compact native belt.
   // The studio still constructs the full side court and orbital planting.
   if(previewPlanting){
+    slab(0,-.83,0,84,84,finish('#38462b'))
     planting(root,s)
     return {fire:flight(root),positions:(_,aspect)=>exterior(s,aspect)}
   }
@@ -489,6 +588,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   }
   belt.push([half+2.12,-.78,deck+1.41,3.41,5.36])
   for(let i=-3;i<=3;i++)belt.push([2.92*i,-.79,deck+20.4,2.9,2.79+Math.sin(i*4)])
+  slab(0,-.83,0,84,84,forestFloor(s,belt.concat(understory).filter(clear),fireX,fireZ))
   planting(root,s,()=>{
     cabbageTrees(root,[
       [b*.5+1.14,deck+.86,4.21],[b*.5+3.72,-4.6,7.25],
@@ -563,7 +663,16 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     if(label==='Inside')return [[-.696,1.26,-.18],[-.013,1.267,cz],phone?94:77]
     if(label==='Kitchen')return [[-1.17,1.44,cz-.53],[k+.19,1.194,counter-.18],phone?76:62]
     if(label==='Grove')return [[-half-3.88,4.38,Math.max(deck+4.55,10.62)+(phone?5.26:0)],[0,h*.46,0],phone?62:51]
-    if(label==='Profile')return [[-Math.max(16,1.04*(d+deck)/aspect),7.2,-2.1],[0,h*.35,-d*.24],46]
+    if(label==='Profile'){
+      // Keep both ends of the taper inside the frame even on a narrow
+      // phone. OrbitControls limits the eye to 42 m from its target.
+      const mid=(deck-d)*.5,at=h*.43
+      const rise=Math.max(4.1,h*.63)
+      const extent=Math.max(h*.78,(d+deck)*.59/Math.max(.2,aspect))
+      const reach=Math.min(40,Math.max(17.6,extent/Math.tan(23*Math.PI/180)+half))
+      const fov=Math.max(46,Math.atan2(extent,reach-half)*360/Math.PI)
+      return [[-reach,at+rise,mid+1.35],[0,at,mid],fov]
+    }
     return exterior(s,aspect)
   }}
 }

@@ -8,7 +8,7 @@ import {planner} from './planner.mjs'
 import {schemes,tops,moods,presentation} from './palettes.mjs'
 import {cabin} from './cabin.mjs?v=qa2'
 import {equipment,craft} from './equipment.mjs'
-import {run} from '../../../shared/design/studio.mjs?v=flow1'
+import {run} from '../../../shared/design/studio.mjs?v=coast2'
 import {createYacht,views} from './scene.mjs?v=grow1'
 import {initial,measures,locations} from './model.mjs'
 

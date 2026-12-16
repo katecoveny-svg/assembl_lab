@@ -76,71 +76,130 @@ const leaves=/* glsl */`
   void main(){
     vec3 v=normalize(cameraPosition-w);
     vec3 n=normalize(N);
-    float light=.51+.49*abs(dot(n,sun));
-    float rim=smoothstep(.81,.996,abs(st.x));
-    float tip=smoothstep(.83,1.,st.y);
-    float stripe=1.-smoothstep(.0,.126+fwidth(st.x),abs(st.x));
-    float linear=.76+.21*noiseAt(vec2(st.x*13.+w.x*.215,st.y*1.26)).r;
-    float gloss=pow(max(0.,dot(reflect(-v,n),sun)),51.);
-    vec3 leaf=tint*linear*(1.+.23*stripe);
-    leaf=mix(leaf,leaf*vec3(1.68,.67,.48),.57*rim+.31*tip);
-    vec3 c=leaf*(ambient*.59+day*light*.83)+glint*gloss*.084;
-    c=air(c);
+    if(dot(n,v)<0.)n=-n;
+    float facing=dot(n,sun);
+    float edge=abs(st.x);
+    float visible=1.-smoothstep(.09,.72,fwidth(st.x));
+    float through=max(0.,-facing)*(.34+.59*pow(max(0.,dot(-v,sun)),3.));
+    vec2 fleck=noiseAt(vec2(st.x*18.+w.x*.21,st.y*2.+w.z*.35));
+    float rib=1.-smoothstep(.012,.115,edge);
+    float margin=smoothstep(.89,.999,edge+.054*(fleck.g-.5));
+    float papery=smoothstep(.83,1.08,st.y+.16*(fleck.y-.5));
+    vec3 leaf=tint*(.90+visible*(.23*(fleck.r-.5)+.18*rib));
+    leaf*=mix(vec3(1.),vec3(1.28,.71,.53),.48*margin*visible+.72*papery);
+    float gloss=pow(max(0.,dot(reflect(-v,n),sun)),33.);
+    vec3 light=ambient*(.48+.24*n.y)+day*(.84*max(0.,facing)+vec3(.94,1.,.55)*through);
+    vec3 c=air(leaf*light+glint*gloss*.026*st.y);
   `
 const breeze=/* glsl */`
   float mass=st.y*st.y;
-  float swing=.022*sin(w.x*1.23+w.z*.75+moment*1.27)
-             +.009*sin(w.x*2.71+w.y*2.32+moment*2.11);
+  float wave=1.16*w.x+.61*w.z+moment*1.41;
+  float gust=.69+.31*sin(wave*.57+moment*.22);
+  float swing=gust*(.031*sin(wave)+.012*sin(wave*2.4+w.y*2.67));
   w.x+=swing*mass;
   w.z+=.38*swing*mass;
 `
 
-// Blades grow in fans. Their paired halves meet on a folded midrib. Spread
-// and droop vary along the fan, from upright young leaves to spent, bent tips.
+// Paired blades rise from a flattened fan. Integrating the blade's tangent
+// keeps each arch continuous as an outer, older leaf folds back downhill.
 function fan(g,rng,x,y,z,scale,bearing){
-  const hue=rng()
+  const hue=rng(),detail=seeded(Math.round(x*3919-z*271))
   for(let i=0;i<13;i++){
     const side=i%2?-1:1,t=(i+.33)/13
-    const a=bearing+(rng()-.5)*.53
-    const dx=Math.sin(a),dz=Math.cos(a)
-    const h=scale*(.88+.37*rng()-.24*t)
-    const reach=scale*(.105+.64*t+.37*rng())*side
-    const width=scale*(.021+.016*rng())
-    const twist=(rng()-.5)*1.26
-    const bend=.052+.025*rng()+.87*t*t
+    const a=bearing+(rng()-.5)*(.27+.22*t)
+    const dx=Math.sin(a)*side,dz=Math.cos(a)*side
+    const h=scale*(.89+.34*rng()-.16*t)
+    const spread=.041+.36*t+.12*rng()
+    const width=scale*(.019+.016*rng())
+    const twist=(rng()-.5)*1.63
+    const bend=.14+(.23*rng())+2.16*t**1.83
     const rust=t>.82&&rng()<.59
-    const f=.63+.69*rng()
-    const [r,green,b]=rust?[.316,.157,.046]:[.104+.048*hue,.18+.057*hue,.043+.019*hue]
-    const first=g.points.length/3
+    const f=.73+.48*rng(),scorch=.70+.28*detail()
+    // Cool glaucous inner leaves and warmer, wind-dried older margins.
+    const r=.062+.034*hue+.031*t,green=.107+.045*hue+.013*t,b=.046+.025*hue
+    let cx=x+.061*t*scale*dx,cz=z+.061*t*scale*dz,cy=y
     for(let j=0;j<=8;j++){
-      const v=j/8,sz=width*(.46+.58*smooth(0,.28,v))*(1-.995*v**4)
-      const cx=x+dx*reach*(.073+v*v*.93),cz=z+dz*reach*(.073+v*v*.93)
-      const cy=y+h*v*(1.46-.46*v-bend*v*v)
-      const wx=Math.cos(a+twist*v),wz=-Math.sin(a+twist*v)
+      const v=j/8,theta=spread+bend*v**1.48
+      if(j){
+        const pitch=spread+bend*((j-.5)/8)**1.48
+        cx+=dx*h/8*Math.sin(pitch)
+        cz+=dz*h/8*Math.sin(pitch)
+        cy+=h/8*Math.cos(pitch)
+      }
+      const sz=width*(.62+.44*Math.sin(v*Math.PI))*(1-.994*v**4)
+      const c=Math.cos(v*twist),s=Math.sin(v*twist),C=Math.cos(theta),S=Math.sin(theta)
+      const dry=clamp((rust?.6:.1)*t+smooth(scorch,1.11,v)*(.26+.48*t))
       for(let u=-1;u<=1;u++){
-        const crease=side*(u===0?.68:.04)
-        const lift=(.09+.91*smooth(.01,.81,v))*f*(u===-1?.82:1)
-        const p=g.vertex(cx+sz*(wx*u+dx*crease),cy-.18*sz*Math.abs(u),
-          cz+sz*(wz*u+dz*crease),r*lift,green*lift,b*lift,u,v)
-        if(j&&p>first&&u>-1)g.panel(p-4,p-1,p,p-3)
+        const crease=u===0?.52-.24*v:0
+        const cross=c*u-s*crease,along=(s*u+c*crease)
+        const lift=(.10+.91*smooth(.01,.71,v))*f*(u===-1?.77:u===1?.96:1.08)
+        const p=g.vertex(cx+sz*(dz*cross+dx*C*along),cy-sz*S*along,cz+sz*(-dx*cross+dz*C*along),
+          mix(r,.247,dry)*lift,mix(green,.132,dry)*lift,mix(b,.049,dry)*lift,u,v)
+        if(j&&u>-1)g.panel(p-4,p-1,p,p-3)
       }
     }
   }
 }
 function sedge(g,rng,x,y,z,scale,bronze,nBlades=38){
-  const tone=rng()
-  const [r,green,b]=bronze?[.212+.135*tone,.147+.112*tone,.055+.046*tone]:[.124,.154+.061*tone,.063]
+  const tone=rng(),lean=.093*Math.sin(x*2.19+z)
   for(let n=0;n<nBlades;n++){
-    const a=rng()*tau,dx=Math.cos(a),dz=Math.sin(a)
-    const s=scale*(.51+.58*rng()),reach=scale*(.072+.53*rng())
-    const width=.0037+.0056*rng(),bent=.55+.78*rng(),f=.66+.95*rng()
+    // Alternating short inner blades and bent outer strands. Each section
+    // twists away from its original plane, rather than tapering a flat card.
+    const a=n*2.39996+.48*rng(),dx=Math.cos(a),dz=Math.sin(a)
+    const age=Math.sqrt((n+.5)/nBlades)
+    const s=scale*(.78+.42*rng()),reach=.034+.53*age+.18*rng()
+    const width=(.0044+.0042*rng())*(.81+.24*scale)
+    const bend=.37+1.77*age**1.58+.34*rng(),f=.74+.62*rng()
+    const angle=.95*Math.sin(n*1.27+a),curl=.66*Math.cos(n*.82+a)
+    let px=x+.112*age*scale*dx,pz=z+.112*age*scale*dz,py=y
     for(let j=0;j<=4;j++){
-      const v=j/4,radius=reach*(.064+v*v),l=(.17+.83*v)*f
-      for(const t of [-1,1]){
-        const p=g.vertex(x+dx*radius+t*dz*width*(1-.93*v),y+s*v*(1.57-bent*v),
-          z+dz*radius-t*dx*width*(1-.93*v),r*l,green*l,b*l,t,v)
-        if(j&&t>0)g.panel(p-3,p-1,p,p-2)
+      const v=j/4,theta=reach+bend*v**1.3
+      if(j){
+        const t=(j-.5)/4,phi=reach+bend*t**1.3
+        px+=s*.25*(dx*Math.sin(phi)+lean*t)
+        pz+=s*.25*dz*Math.sin(phi)
+        py+=s*.25*Math.cos(phi)
       }
+      const roll=angle+curl*v,w=width*(1-.94*v**2.1)
+      const cross=w*Math.cos(roll),along=w*Math.sin(roll)
+      const dry=clamp((bronze?.37:.09)*age+.59*v**1.32*age+.17*(tone-.5))
+      const r=mix(.058,.303,dry),green=mix(.097+.036*tone,.176+.044*tone,dry),b=mix(.036,.071,dry)
+      for(const side of [-1,1]){
+        const lift=(.13+.93*Math.sqrt(v))*f*(1+.13*side)
+        const p=g.vertex(px+side*(dz*cross+dx*along*Math.cos(theta)),py-side*along*Math.sin(theta),
+          pz+side*(-dx*cross+dz*along*Math.cos(theta)),r*lift,green*lift,b*lift,side,v)
+        if(j&&side>0)g.panel(p-3,p-1,p,p-2)
+      }
+    }
+  }
+}
+
+// Keep the existing chip topology and shared rock material. Adjacent chips
+// share a bedding direction, with torn caps, dark joints, pale seams and
+// a green-black intertidal band. No extra draw calls or surface layers.
+function platform(g,rng,x,y,z,w,h,d,angle,n=6){
+  const start=g.points.length
+  const grain=seeded(Math.round(x*12083+z*391))
+  const strike=.28+.16*Math.sin(x*.47+z*.21)+.29*angle
+  const width=w*(.94+.25*grain()),height=h*(.69+.32*grain())
+  stone(g,rng,x,y,z,width,height,d*(.74+.31*grain()),strike,n)
+  const cool=grain(),tone=.86+.23*grain()
+  for(let i=start;i<g.points.length;i+=9){
+    const joint=grain()<.19
+    const ridge=joint?-.19:grain()*.096
+    const fracture=joint?.57:.91+.14*grain()
+    for(let layer=0;layer<3;layer++){
+      const j=i+3*layer
+      const px=g.points[j],pz=g.points[j+2]
+      const seam=px*.21+pz*.33
+      g.points[j+1]+=height*(layer===0?-.22:ridge+.04*Math.sin(seam*13.1))
+      const intertidal=1-smooth(.03,.68,g.points[j+1]-level)
+      const oxide=.5+.5*Math.sin(seam*4.3+g.points[j+1]*2.3)
+      const wear=layer===2&&!joint?1+.09*oxide:1
+      const gain=fracture*tone*wear
+      g.rgb[j]*=gain*(.84+.11*oxide-.10*cool-.16*intertidal)
+      g.rgb[j+1]*=gain*(.93+.06*cool-.035*intertidal)
+      g.rgb[j+2]*=gain*(.96+.14*cool-.07*oxide-.09*intertidal)
     }
   }
 }
@@ -218,13 +277,13 @@ export function bank(root,u,grove,rock){
   for(let i=0;i<310;i++){
     const x=(rand()-.5)*50,z=rim(x)+rand()*2.54-1.04
     const size=.142+rand()**2*.97
-    stone(stacks,rand,x,Math.min(ground(x,z),level+.57)-.071,z,
+    platform(stacks,rand,x,Math.min(ground(x,z),level+.57)-.071,z,
       size,.12+size*.57,size*(.49+rand()*.51),rand()*.89)
   }
   for(let i=0;i<142;i++){
     const x=(rand()-.5)*32,z=4.47+rand()*4.81
     const y=ground(x,z),r=.077+rand()**2*.54
-    stone(stacks,rand,x,y-.056,z,r,.13+.46*r,.83*r,rand()*.41-.2,8)
+    platform(stacks,rand,x,y-.056,z,r,.13+.46*r,.83*r,rand()*.41-.2,8)
     plant(x-.14*r,z-.21*r,r*1.55,r*1.37,.91)
   }
   for(const s of [-1,1]){
@@ -242,7 +301,7 @@ export function bank(root,u,grove,rock){
     const s=k%2?1:-1,x=s*(9.61+outcrop()*14.4)
     const z=rim(x)-outcrop()*2.28,y=ground(x,z)
     const r=.21+.97*outcrop()
-    stone(stacks,outcrop,x,y-.139,z,r,.32+r*.52,r*.82,.52*outcrop(),7)
+    platform(stacks,outcrop,x,y-.139,z,r,.32+r*.52,r*.82,.52*outcrop(),7)
   }
   const shrub=seeded(912)
   for(const side of [-1,1])for(let i=0;i<52;i++){
@@ -299,6 +358,19 @@ export function bank(root,u,grove,rock){
     const radius=.11+.26*rand()
     sprouts.fan(rand,new T.Vector3(x,y-.041,z),radius,.57+.46*rand())
     plant(x,z,radius,radius,.72)
+  }
+  // Anchor each edge, not only the fan centre. A 60 mm displacement
+  // across a steep face is enough to expose a root or bury a curled tip.
+  // Follow the actual triangulated bank and leave clearance for the wind.
+  const positions=blades.points,uv=blades.uv
+  for(let i=0,j=1;i<positions.length;i+=3,j+=2){
+    const t=uv[j],y=positions[i+1],floor=ground(positions[i],positions[i+2])
+    if(t===0)positions[i+1]=Math.min(y,floor-.014)
+    else{
+      const clearance=.009+.063*t*t
+      const lift=floor+clearance-y
+      if(lift>-.045)positions[i+1]+=lift>=.045?lift:(lift+.045)**2/.18
+    }
   }
   sprouts.build(root,'Bush',sprays(u),'bank')
   g.build(root,'Foreshore',surface({...u,soil:{value:map}},earth),'arc')

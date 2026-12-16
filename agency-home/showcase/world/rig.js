@@ -17,8 +17,8 @@ const KEYS = [
   { name: 'dawn', sun: V(-0.57, 0.05, -0.82), sunCol: C(0xffb478), sunInt: 1.55, hemiSky: C(0x88a8cc), hemiGnd: C(0x3a322a), hemiInt: 0.52, rimCol: C(0xffcaa0), rimInt: 0.45,
     fog: C(0xc8b4a2), fogD: 0.0020, exp: 1.0, skyH: L(1.0, 0.68, 0.44), skyM: L(0.36, 0.52, 0.72), skyZ: L(0.11, 0.22, 0.44), haze: L(0.84, 0.70, 0.58), cldW: L(1.0, 0.80, 0.60), cldS: L(0.38, 0.42, 0.50), dusk: 0.25, stars: 0.0 },
   null,   // 2 morning: scene.js MOODS.morning
-  { name: 'midday', sun: V(-0.18, 0.92, -0.34), sunCol: C(0xfff6ea), sunInt: 3.3, hemiSky: C(0xa8cdf8), hemiGnd: C(0x625a48), hemiInt: 0.95, rimCol: C(0xe2eeff), rimInt: 0.55,
-    fog: C(0xd2dfea), fogD: 0.0012, exp: 1.0, skyH: L(0.90, 0.92, 0.92), skyM: L(0.30, 0.58, 0.92), skyZ: L(0.10, 0.34, 0.76), haze: L(0.84, 0.89, 0.94), cldW: L(1.0, 1.0, 0.98), cldS: L(0.58, 0.62, 0.70), dusk: 0.0, stars: 0.0 },
+  { name: 'midday', sun: V(-0.18, 0.92, -0.34), sunCol: C(0xfff4e3), sunInt: 3.16, hemiSky: C(0xb4d1ef), hemiGnd: C(0x817563), hemiInt: 1.04, rimCol: C(0xd1e6fb), rimInt: 0.42,
+    fog: C(0xc8d9e6), fogD: 0.00105, exp: 1.0, skyH: L(0.90, 0.92, 0.92), skyM: L(0.30, 0.58, 0.92), skyZ: L(0.10, 0.34, 0.76), haze: L(0.84, 0.89, 0.94), cldW: L(1.0, 1.0, 0.98), cldS: L(0.58, 0.62, 0.70), dusk: 0.0, stars: 0.0 },
   null,   // 4 golden: scene.js MOODS.golden
   null,   // 5 dusk: scene.js MOODS.dusk
   { name: 'night', sun: V(-0.6, -0.42, -0.68), sunCol: C(0x7090b8), sunInt: 0.0, hemiSky: C(0x182c4c), hemiGnd: C(0x090c12), hemiInt: 0.22, rimCol: C(0x4c6890), rimInt: 0.16,
@@ -43,9 +43,16 @@ export function createRig() {
   const keys = KEYS.slice();
   const setMoods = (M) => {
     // the morning sun comes from the east (-x) in this world; the scene's golden and dusk keep their own direction
-    keys[2] = fromMood(M.morning, 'morning', { sun: V(-0.62, 0.52, 0.30), fogD: 0.0014, stars: 0 });
+    keys[2] = fromMood(M.morning, 'morning', { sun: V(-0.72, 0.53, -0.22), fogD: 0.00124, stars: 0 });
     keys[4] = fromMood(M.golden, 'golden', { fogD: 0.0016, stars: 0 });
-    keys[5] = fromMood(M.dusk, 'dusk', { fogD: 0.0024, stars: 0.12, exp: 1.1 });
+    keys[5] = fromMood(M.dusk, 'dusk', { fogD: 0.0021, stars: 0.12, exp: 1.1 });
+    // Shape indirect light on the undersides of timber, hulls and leaves.
+    // Grade cloned keys only, keeping the standalone studios unchanged.
+    keys[2].hemiGnd.lerp(C(0x948675),.32);
+    keys[4].hemiGnd.lerp(C(0xb29173),.29);
+    keys[4].hemiSky.lerp(C(0xc8d7ea),.17);
+    keys[5].hemiGnd.lerp(C(0x534237),.18);
+    keys[5].hemiSky.lerp(C(0x688aae),.19);
   };
   setMoods(MOODS_FALLBACK);
 
