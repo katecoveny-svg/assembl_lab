@@ -11,9 +11,9 @@
   <link rel="canonical" href="https://www.assembl.co.nz/" />
   <!-- Astra's lab modules (shared/garden, the Garden & pool studio, architecture/house) import bare 'three': the homepage's own copy. Must come before any module script or modulepreload. -->
   <script type="importmap">{"imports":{"three":"/pavilion/vendor/three.webgpu.min.js","three/addons/utils/BufferGeometryUtils.js":"/pavilion/vendor/BufferGeometryUtils.js","three/addons/geometries/RoundedBoxGeometry.js":"/pavilion/vendor/RoundedBoxGeometry.js","three/addons/lights/RectAreaLightUniformsLib.js":"/showcase/world/stub-rectarea.js"}}</script>
-  <link rel="preload" as="image" href="/showcase/architecture-portrait.webp" media="(aspect-ratio &lt;= 29/50)" fetchpriority="high" />
-  <link rel="preload" as="image" href="/showcase/architecture-tablet.webp" media="(29/50 &lt; aspect-ratio &lt;= 29/30)" fetchpriority="high" />
-  <link rel="preload" as="image" href="/showcase/architecture.webp" media="(aspect-ratio &gt; 29/30)" fetchpriority="high" />
+  <link rel="preload" as="image" href="/showcase/estuary-portrait.jpg" media="(aspect-ratio &lt;= 29/50)" fetchpriority="high" />
+  <link rel="preload" as="image" href="/showcase/estuary-tablet.jpg" media="(29/50 &lt; aspect-ratio &lt;= 29/30)" fetchpriority="high" />
+  <link rel="preload" as="image" href="/showcase/estuary-wide.jpg" media="(aspect-ratio &gt; 29/30)" fetchpriority="high" />
   <link rel="modulepreload" href="/showcase/entry.js?v=20261216film" />
   <link rel="modulepreload" href="/showrooms/shared/specification.mjs" />
   <link rel="modulepreload" href="/showrooms/shared/decision.mjs" />
@@ -74,9 +74,9 @@
     <canvas id="first-light" hidden></canvas>
     <div id="architecture-opening">
       <picture>
-        <source media="(max-aspect-ratio: 29/50)" srcset="/showcase/architecture-portrait.webp" />
-        <source media="(max-aspect-ratio: 29/30)" srcset="/showcase/architecture-tablet.webp" />
-        <img src="/showcase/architecture.webp" alt="" fetchpriority="high" width="2376" height="1080" />
+        <source media="(max-aspect-ratio: 29/50)" srcset="/showcase/estuary-portrait.jpg" />
+        <source media="(max-aspect-ratio: 29/30)" srcset="/showcase/estuary-tablet.jpg" />
+        <img src="/showcase/estuary-wide.jpg" alt="" fetchpriority="high" width="1920" height="1080" />
       </picture>
       <iframe id="room-frame" title="Explore Coastal House in 3D" referrerpolicy="origin" allow="fullscreen" tabindex="-1" inert></iframe>
     </div>
