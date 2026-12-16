@@ -80,7 +80,22 @@ function ground(scene,compact){
  const mesh=new T.Mesh(g,m)
  mesh.receiveShadow=true;scene.add(mesh)
  const wet=new T.Color(0x504735),deep=new T.Color(0x153537),moss=new T.Color(0x485021),out=new T.Color()
- return height=>{
+ // Retain full terrain for editing and normals. Submit only the strips
+ // inside the widest camera sweep, with room for yaw and reflection.
+ const {widthSegments:n,heightSegments:mRows}=g.parameters,all=g.index.array.slice()
+ let aspect=1
+ function crop(a){
+   aspect=a
+   let count=0
+   for(let j=0;j<mRows;j++){
+     const d=stand-p.getZ(j*(n+1)),reach=(d+.5)*half(a)*a+.56+.065*d
+     const cut=max(0,Math.floor(n*(.5-reach/20)))
+     g.index.array.set(all.subarray((j*n+cut)*6,((j+1)*n-cut)*6),count)
+     count+=(n-2*cut)*6
+   }
+   g.setDrawRange(0,count);g.index.needsUpdate=true
+ }
+ function update(height){
    for(let i=0;i<p.count;i++){
      const x=p.getX(i),z=p.getZ(i),y=height(x,z)
      p.setY(i,y)
@@ -88,8 +103,11 @@ function ground(scene,compact){
      out.multiplyScalar(.87+.19*sin(x*13+z*5)*cos(z*21)+.21*sin(x*61+z*55))
      c.setXYZ(i,out.r,out.g,out.b)
    }
-   c.needsUpdate=p.needsUpdate=true;g.computeVertexNormals()
+   g.index.array.set(all)
+   c.needsUpdate=p.needsUpdate=true;g.computeVertexNormals();crop(aspect)
  }
+ update.crop=crop
+ return update
 }
 function habitat(state,replay){
  const r=rng(state.seed),flora=[],fauna=[],pools=[],stones=[],meadow=[]
@@ -241,8 +259,40 @@ export async function createGarden(canvas){
  const pool=pond(scene,renderer,scene,camera,wind,sun,compact)
  let animate=()=>{},floraKey,bankKey,animalKey,hour,growing=0,started=null
  function refresh(){renderer.shadowMap.needsUpdate=true;pool.invalidate()}
+ // Bin only render copies. A saved stroke, seed or replay lifetime belongs
+ // to the complete habitat regardless of viewport or camera motion.
+ let border,flowers,framing=0
+ function visible(p){
+   const d=stand-p.z,r=p.h+.08
+   return abs(p.x)<(d+.32+r)*framing+.34+.06*d+r
+ }
+ function edge(){
+   reset(bank)
+   greenery(bank,border.meadow.filter(visible),wind,true)
+   shallows(bank,border.stones.filter(visible),wind)
+ }
+ function petals(){
+   reset(flower)
+   const blades=[],near=[],far=[]
+   for(const p of flowers){
+     if(!visible(p))continue
+     if(p.kind==='fern'||p.kind==='grass')blades.push(p)
+     else if(compact||flowers.length>190||(!p.painted&&p.z<.75))far.push(p)
+     else near.push(p)
+   }
+   if(blades.length)greenery(flower,blades,wind,compact)
+   if(near.length)botanics(flower,near,wind,false)
+   if(far.length)botanics(flower,far,wind,true)
+ }
  function resize(w,h,d){
    const a=w/h
+   lawn.crop(a)
+   const span=Math.ceil(a*half(a)*12)/12
+   if(framing!==span){
+     framing=span
+     if(border)edge()
+     if(flowers)petals()
+   }
    renderer.setPixelRatio(Math.min(2,d));renderer.setSize(w,h,false)
    camera.aspect=a;camera.fov=lens(a);camera.updateProjectionMatrix()
    const full=2*half(a)*72,height=Math.max(.68,a/2.29)*full
@@ -257,25 +307,22 @@ export async function createGarden(canvas){
      const [key,fill,sky,soil,intensity,ambient,tint]=[
        [0xffeaca,5.4,0xeaf6ff,0xb3a580,4.28,2.16,0xffffff],
        [0xffbc76,2.8,0xffebe2,0x94644e,4.45,1.48,0xffc497],
-       [0xabcfff,5,0x97c0ff,0x526182,.58,.54,0x5273ab]
+       [0xb0d3ff,5,0xa2c7ff,0x5e6a8a,.68,.67,0x597ab2]
      ][hour]
      sun.position.set(-4.6,fill,-1.36);sun.color.set(key);sun.intensity=intensity
      range.material.color.set(tint);bounce.color.set(sky);bounce.groundColor.set(soil);bounce.intensity=ambient
-     scene.background=new T.Color(sky);renderer.toneMappingExposure=hour===2?.82:1.06;refresh()
+     scene.background=new T.Color(sky);renderer.toneMappingExposure=hour===2?.89:1.06;refresh()
    }
    const model=habitat(state,replay)
    const k=JSON.stringify([state.seed,model.pools])
    if(k!==bankKey){
-     bankKey=k;reset(bank);lawn(model.height);banks(model,compact,state.seed)
-     greenery(bank,model.meadow,wind,true);shallows(bank,model.stones,wind);refresh()
+     bankKey=k;lawn(model.height);banks(model,compact,state.seed)
+     border=model;edge();refresh()
    }
    const fkey=JSON.stringify(model.planted)
    if(fkey!==floraKey){
      floraKey=fkey
-     reset(flower)
-     const green=p=>p.kind==='fern'||p.kind==='grass'
-     greenery(flower,model.planted.filter(green),wind,compact)
-     botanics(flower,model.planted.filter(p=>!green(p)),wind,compact||model.planted.length>190)
+     flowers=model.planted;petals()
      growing=wind.value+(replay!=null?6:.82)
      refresh()
    }
