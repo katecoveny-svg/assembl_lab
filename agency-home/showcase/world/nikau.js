@@ -5,9 +5,12 @@ import * as T from '/pavilion/vendor/three.webgpu.min.js';
 export function nikau(seed) {
   const rand = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
   const { sin, cos, PI, pow } = Math;
-  const xyz = [], wood = [], rgb = [], idx = [];
-  function v(x, y, z, c, f, stem = false) {
+  const xyz = [], wood = [], growth = [], rgb = [], idx = [];
+  function v(x, y, z, c, f, stem = false, flex = 0) {
     xyz.push(x, y, z); rgb.push(c.r * f, c.g * f, c.b * f); wood.push(stem ? 1 : 0);
+    // Ring scars on a nīkau are smoother than the fissured bark of
+    // tī kōuka. Keep the green crownshaft and leaf stems clear of bark.
+    growth.push(flex, c === bark ? .27 : 0);
     return wood.length - 1;
   }
   const quad = (a, b, c, d) => idx.push(a, b, c, b, d, c);
@@ -76,7 +79,7 @@ export function nikau(seed) {
       for (let s = 0; s <= 4; s++) {
         const u = s / 4, w = .025 * (.12 + sin(PI * u) ** .75);
         const h = u * (lift - sag * u), run = len * u * .63;
-        const row = [-1, 0, 1].map(k => v(...P(t, side * span * u, h + (k ? 0 : w * .51), run + w * k), c, light * (k === 0 ? 1.27 : (k > 0 ? .88 : .69))));
+        const row = [-1, 0, 1].map(k => v(...P(t, side * span * u, h + (k ? 0 : w * .51), run + w * k), c, light * (k === 0 ? 1.27 : (k > 0 ? .88 : .69)), false, u));
         if (s) for (let k = 0; k < 2; k++) quad(last[k], row[k], last[k + 1], row[k + 1]);
         last = row;
       }
@@ -86,6 +89,7 @@ export function nikau(seed) {
   g.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
   g.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
   g.setAttribute('wood', new T.Float32BufferAttribute(wood, 1));
+  g.setAttribute('growth', new T.Float32BufferAttribute(growth, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
   return g;

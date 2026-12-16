@@ -276,18 +276,50 @@ function finishFilm(){
  text('exit','Back to painting');document.body.classList.remove('hushed');$('exit').hidden=true
 }
 document.addEventListener('visibilitychange',()=>{previous=null;if(document.hidden&&film){film.cancelled=true;exit()}})
+// These are captures of the initial meadow, never of a visitor's edits.
+const standard=()=>state.seed===421&&!state.empty&&!state.marks.length&&!state.aspect
+const portrait=matchMedia('(max-aspect-ratio: 4/5)')
+const studyButtons=[...$('study').querySelectorAll('.hours button')]
+let slide=null,requested=0,hour=state.hour
+function showStudy(i){
+ const id=++requested
+ const photo=new Image()
+ photo.className='plate'
+ photo.alt=''
+ photo.decoding='async'
+ photo.fetchPriority='low'
+ photo.onload=()=>{
+   if(id!==requested||!document.body.classList.contains('loading'))return
+   if(slide)slide.replaceWith(photo)
+   else document.body.prepend(photo)
+   slide=photo
+   hour=i
+   studyButtons.forEach((button,j)=>button.setAttribute('aria-pressed',String(j===hour)))
+ }
+ photo.onerror=()=>{
+   if(id===requested&&!$('study').hidden)$('reason').textContent='This preview could not load. Check your connection or try another light.'
+ }
+ photo.src='./coast'+(portrait.matches?'-phone':'')+i+'.webp'
+}
+if(standard())showStudy(state.hour)
 function failed(error){
  if(film){film.cancelled=true;finishFilm()}
  gl=null;pointer=null;document.body.classList.add('loading')
- text('load',error?.type==='webglcontextlost'?'The browser paused 3D rendering. ':'The garden could not finish loading. ')
- const retry=document.createElement('button')
- retry.type='button';retry.textContent='Reload garden'
- retry.style.cssText='display:block;margin:16px auto;padding:12px 20px;background:#fffdf5;color:#16342a;border-radius:24px'
- retry.onclick=()=>location.reload()
- $('load').append(retry)
- $('load').hidden=false
+ for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close()
+ garden.inert=true
+ $('load').hidden=true
+ $('study').hidden=false
+ $('ring').hidden=true
+ $('reason').textContent=(error?.type==='webglcontextlost'?'3D paused. ':'3D could not start. ')+
+   (standard()?'Preview the light here. ':'Showing a sample garden. Your link is unchanged. ')+'Painting needs WebGL 2.'
+ studyButtons.forEach((button,i)=>button.onclick=()=>showStudy(i))
+ $('retry').onclick=()=>location.reload()
+ showStudy(state.hour)
  document.body.classList.remove('hushed');$('exit').hidden=true
 }
+portrait.addEventListener('change',()=>{
+ if(!$('study').hidden||(!$('load').hidden&&standard()))showStudy(hour)
+})
 async function start(){
  const {createGarden}=await import('./scene.mjs?v=5')
  gl=await createGarden(view)
@@ -299,6 +331,7 @@ async function start(){
  render(performance.now())
  $('load').hidden=true
  document.body.classList.remove('loading')
+ requested++;slide?.remove();slide=null
  window.addEventListener('resize',()=>{if(gl)resize()})
  requestAnimationFrame(loop)
 }

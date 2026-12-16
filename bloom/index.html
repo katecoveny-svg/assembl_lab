@@ -8,9 +8,9 @@
 <meta name="description" content="Paint an Aotearoa garden. Grow wildflowers, draw a pond and send a friend a living garden they can grow too.">
 <meta property="og:title" content="A garden for you · Garden Bloom">
 <meta property="og:description" content="Open the garden, watch it grow and add a flower of your own.">
-<meta property="og:image" content="https://lab.assembl.co.nz/bloom/alpine.jpg">
+<meta property="og:image" content="https://lab.assembl.co.nz/bloom/coast0.webp">
 <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="garden.css?v=alpine2">
+<link rel="stylesheet" href="garden.css?v=tarn6">
 <link rel="preload" as="image" href="./alpine.jpg" crossorigin fetchpriority="high">
 <link rel="modulepreload" href="./scene.mjs?v=5">
 <link rel="modulepreload" href="/lab/v3/r187/three.mjs">
@@ -24,14 +24,22 @@
 <link rel="modulepreload" href="./wildlife.mjs">
 <link rel="modulepreload" href="./reflector.mjs">
 <link rel="modulepreload" href="/shared/design/frame-study.mjs">
-<script type="module" src="./paint.mjs?v=alpine5"></script>
+<script type="module" src="./paint.mjs?v=tarn6"></script>
 </head>
 <body class="loading">
 <main id="garden" tabindex="0" aria-label="Paint your garden. Use the arrow keys and press Space to plant.">
 <canvas id="view"></canvas>
 <div id="ring" hidden></div>
 </main>
-<p id="load">assembling <i>Garden Bloom</i></p>
+<div id="load" role="status">assembling <i>Garden Bloom</i></div>
+<section id="study" hidden aria-label="Garden Bloom lighting preview">
+  <h2>Garden Bloom</h2>
+  <p id="reason" role="status"></p>
+  <div class="hours" role="group" aria-label="Preview the light">
+    <button type="button">Daylight</button><button type="button">Sunset</button><button type="button">Moonlight</button>
+  </div>
+  <div class="return"><button id="retry" type="button">Retry 3D</button><a href="/#studios">Back to the Lab</a></div>
+</section>
 <header>
 <div class="signature"><a href="/" aria-label="Back to Assembl Lab">assembl.</a><h1>Garden Bloom</h1></div>
 <nav aria-label="Garden controls">

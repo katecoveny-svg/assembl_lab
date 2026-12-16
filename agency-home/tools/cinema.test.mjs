@@ -105,6 +105,28 @@ const journey=async()=>{
    test(!gallery.matches('.reel') && lab.documentElement.scrollWidth<=width+1,'grid layout')
    mode.click()
    test(gallery.matches('.reel'),'gallery restore')
+   test(lab.querySelector('[data-preview=bloom]')?.hash==='#b1.bp.0.1.','garden link')
+   test(lab.querySelector('.scene-index a[href*="study=summer"]'),'terrace route missing')
+   if([320,390,844,1440].includes(width)){
+    const bloomReady=new Promise(resolve=>frame.onload=resolve)
+    frame.src='/bloom/index.html#b1.bp.0.1.'
+    await bloomReady
+    const bloom=frame.contentDocument
+    const lighting=bloom.querySelectorAll('.hours button')
+    for(const i of [1,2,0]){
+     const src='/bloom/coast'+(width/height<=.8?'-phone':'')+i+'.webp'
+     const ready=()=>bloom.querySelector('img.plate')?.currentSrc.endsWith(src)&&lighting[i]?.getAttribute('aria-pressed')==='true'
+     if(i!==1)lighting[i].click()
+     for(let attempt=0;attempt<160&&!ready();attempt++)await wait(25)
+     test(ready()&&!bloom.querySelector('#study').hidden,'preview missing '+src)
+     test(frame.contentWindow.location.hash==='#b1.bp.0.1.','changed painted link')
+     test(bloom.documentElement.scrollWidth<=width+1,'garden overflow')
+     for(const button of [...lighting,bloom.querySelector('#retry'),bloom.querySelector('.return a')]){
+      const b=button.getBoundingClientRect()
+      test(b.height>=44&&bloom.elementFromPoint(b.x+b.width/2,b.y+b.height/2)===button,'garden button blocked')
+     }
+    }
+   }
    records.push(width+'x'+height)
    frame.remove()
   }
@@ -228,6 +250,11 @@ const server=createServer(async(req,res)=>{
  if(req.url==='/checks-done'){releasePage();res.writeHead(204);return res.end()}
  try{
   const path=new URL(req.url,'http://127.0.0.1').pathname
+  if(/^\/bloom\/[a-z0-9.-]+$/.test(path)||['/shared/design/frame-study.mjs','/lab/v3/r187/three.mjs','/lab/v3/instrument.woff'].includes(path)){
+   const data=await readFile(new URL('../..'+path,import.meta.url))
+   res.writeHead(200,{'Content-Type':types[extname(path)],'Content-Security-Policy':"default-src 'self'; object-src 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'"})
+   return res.end(data)
+  }
   // Use the generated Lab and its actual controls without starting remote scenes.
   if(['/folio-fixture','/lab/ui/home.js','/lab/ui/home.css','/lab/ui/assembl-lab.css','/lab/ui/library.css'].includes(path)){
    const file=path==='/folio-fixture'?'index.html':path.slice(1)

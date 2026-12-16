@@ -9,7 +9,7 @@ import {schemes,tops,moods,presentation} from './palettes.mjs'
 import {cabin} from './cabin.mjs?v=qa2'
 import {equipment,craft} from './equipment.mjs'
 import {run} from '../../../shared/design/studio.mjs?v=sea3'
-import {createYacht,views} from './scene.mjs?v=swell1'
+import {createYacht,views} from './scene.mjs?v=swell2'
 import {initial,measures,locations} from './model.mjs'
 
 const locationPicker=document.getElementById('location')

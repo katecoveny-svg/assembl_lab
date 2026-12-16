@@ -188,7 +188,7 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
   ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=folio8">
-  <script src="/lab/ui/home.js?v=swell1" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
+  <script src="/lab/ui/home.js?v=swell2" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
 </head>`;
 
 export function homePage(data) {
@@ -265,9 +265,9 @@ export function homePage(data) {
       <img src="/lab/ui/reef-cover.webp" width="1760" height="1060" alt="Moon jelly and fish in a Hauraki Gulf reef simulation">
       <div><small>Hauraki Gulf · Reef simulation</small><strong>Ocean Studio ${arrow}</strong><span>Follow a moon jelly or inspect a fish</span></div>
     </a>
-    <a class="feature" data-preview="summer" href="${esc(summer)}">
-      <img src="/lab/ui/summer.webp" width="1664" height="1056" alt="A timber terrace between the summer kitchen and the pool">
-      <div><small>Coastal House · Showroom</small><strong>Kiwi Summer ${arrow}</strong><span>Try the terrace in sun or rain</span></div>
+    <a class="feature" data-preview="bloom" href="/bloom/#b1.bp.0.1.">
+      <img src="/bloom/coast1.webp" width="1500" height="900" alt="A wildflower meadow and a pond in evening light" decoding="async">
+      <div><small>Alpine garden · Sunset</small><strong>Garden Bloom ${arrow}</strong><span>Paint a garden and share it</span></div>
     </a>
   </div>
   </div>
@@ -283,6 +283,7 @@ export function homePage(data) {
         <a href="/showrooms/studies/?scene=seasons">Backyard Seasons ${arrow}</a>
         <a href="/showrooms/studies/?scene=build">Before You Build ${arrow}</a>
         <a href="/architecture/yacht/?view=helm&amp;time=sunset">Fit out a helm ${arrow}</a>
+        <a href="${esc(summer)}">Kiwi Summer ${arrow}</a>
         <a href="${esc(summer)}&amp;view=kitchen">Outdoor kitchen ${arrow}</a>
         <a href="${esc(summer)}&amp;weather=rain&amp;view=pool">Rain on the pool ${arrow}</a>
         <a href="/ocean/?mode=reef&amp;fish=maomao&amp;zoom=1.33">Blue maomao ${arrow}</a>

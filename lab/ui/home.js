@@ -114,7 +114,7 @@
     try {
       const [{ stage }, { createYacht }, { initial }, { exterior }] = await Promise.all([
         import('/shared/design/studio.mjs?v=flow1'),
-        import('/architecture/yacht/src/scene.mjs?v=swell1'),
+        import('/architecture/yacht/src/scene.mjs?v=swell2'),
         import('/architecture/yacht/src/model.mjs'),
         import('/architecture/yacht/src/framing.mjs?v=hero6'),
         // Let the ordinary camera links and first paint lead the module setup.

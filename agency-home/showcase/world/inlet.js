@@ -9,7 +9,7 @@ const {
 } = THREE.TSL;
 import { arrivalGround, Z1 } from './garden-arrival.js?v=20261215r98';
 import { bankColumns,bankX,plantBanks } from './headland.js?v=20261215banks3';
-import { makeInletWater } from './water.js?v=20261216lens1';
+import { makeInletWater } from './water.js?v=inlet6';
 import { buildShoreRock } from './rocks.js?v=20261215r96';
 
 export const WL = -0.56;          // water level of the inlet (the house scene's garden water)

@@ -74,3 +74,17 @@ summary{cursor:pointer;padding:14px 0;min-height:44px}
 @media(max-width:365px){header{left:7px;right:7px}h1{font-size:19px}#share{padding:0 9px}}
 @media(max-height:480px){header{top:6px}#deck{bottom:5px}#tip{display:none!important}#shelf{padding-block:2px}#brushes button{grid-template-rows:31px 16px}#brushes canvas{width:32px;height:32px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* A still can help with lighting choices while keeping painted links intact. */
+.plate{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+body.loading #garden{pointer-events:none;visibility:hidden}
+#load{top:auto;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;padding:.65rem 1.5rem;border-radius:30px;background:#11201fd9}
+#load i{display:inline;font:inherit;margin-left:3px}
+#study{position:absolute;inset:auto 0 0;z-index:3;color:white;max-height:100dvh;overflow:auto;padding:clamp(56px,11vh,114px) 5vw max(24px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(7,21,21,.78) 32%,#071517f2)}
+#study h2{margin:0;font:500 clamp(30px,4vw,65px)/1.05 Instrument,Arial,sans-serif;letter-spacing:-.055em}
+#study p{max-width:42ch;line-height:1.45;margin:10px 0 16px}
+.hours{display:inline-flex;background:#0b1d1bc9;border:1px solid #ffffff72;padding:3px;border-radius:32px;max-width:100%}
+.hours button{padding:0 clamp(9px,2.1vw,24px);font-size:clamp(13px,3.8vw,16px)}
+.hours button[aria-pressed=true]{background:#fffaf0;color:#182e29}
+.return{display:flex;gap:22px;align-items:center;margin-top:8px}
+.return a,#retry{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+@media(max-height:450px){#study{padding-top:48px;padding-bottom:6px}#study h2{display:none}#study p{max-width:none;margin-bottom:6px}.return{margin-top:0}}

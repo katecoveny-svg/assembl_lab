@@ -484,7 +484,7 @@ async function boot(onFirstFrame) {
   const THREE = await import('/pavilion/vendor/three.webgpu.min.js');
   shareInstancePrograms(THREE);
   const [{ createRig }, { buildCave }, { buildInlet, WL, ZC, bankHeight, bankRaw, channelW }, { makeBloom }, { createFlora }] = await Promise.all([
-    import(`./world/rig.js?v=20261216lens1`), import('./world/cave.js?v=20261215r98'), import('./world/inlet.js?v=20261216lens1'), import(`./world/garden-bloom.js?v=${V}`), import(`./world/flora-real.js?v=${V}`)]);
+    import(`./world/rig.js?v=20261216lens1`), import('./world/cave.js?v=20261215r98'), import('./world/inlet.js?v=inlet6'), import(`./world/garden-bloom.js?v=${V}`), import(`./world/flora-real.js?v=grove2`)]);
   const GA = await import('./world/garden-arrival.js?v=20261216lens1');
   const { createShadowPolicy } = await import(`./world/light.js?v=${V}`);   // [S1] the shadow map is redrawn on change, not every frame
   const shadowPolicy = createShadowPolicy();
@@ -826,8 +826,8 @@ async function boot(onFirstFrame) {
     // the sandbox beds. If her modules cannot load, the old planting simply stays.
     await yieldTo('astra planting');
     try {
-      const { createAstraFlora } = await import(`./world/astra-flora.js?v=20261216lens1`);
-      const a = createAstraFlora({ rig, low: LOW }); a.setHouseBox(hb, (x, z) => H.planting.groundFn(x, z));
+      const { createAstraFlora } = await import(`./world/astra-flora.js?v=grove2`);
+      const a = createAstraFlora({ rig, low: LOW, bark: flora.bark }); a.setHouseBox(hb, (x, z) => H.planting.groundFn(x, z));
       stats.astraPlanting = a.adoptPlanting(H.planting, { nikau: ['nikau', 4.75], tikouka: ['ti', 4.2], harakeke: ['harakeke', 1.9], toetoe: ['toetoe', 1.87], carex_testacea: ['sedge', 0.5], hebe: ['hebe', 0.95], koromiko: ['hebe', 0.72],
         ponga: ['mamaku', 3.6], oioi: ['sedge', 0.6] });
       astra = a;

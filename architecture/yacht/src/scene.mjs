@@ -136,6 +136,67 @@ function sea(camera,root,wind,light,L,B,sunward){
   }
 }
 
+// Only the Lab overview is rigid. The editable yacht, glass and objects
+// with their own render behaviour keep their original meshes. The incoming
+// geometries haven't been submitted to the GPU and remain unmodified.
+function batchHull(root){
+  const groups=new Map()
+  for(const mesh of root.children){
+    const {geometry:g,material:m}=mesh
+    if(mesh.constructor!==T.Mesh || !mesh.visible || mesh.children.length ||
+       !mesh.castShadow || !mesh.receiveShadow || mesh.renderOrder || mesh.layers.mask!==1 ||
+       mesh.onBeforeRender!==T.Mesh.prototype.onBeforeRender || mesh.onAfterRender!==T.Mesh.prototype.onAfterRender ||
+       !m?.isMaterial || m.transparent || !m.depthWrite || m.transmission || m.isShaderMaterial ||
+       !g.index || g.drawRange.start || g.drawRange.count!==Infinity || Object.keys(g.morphAttributes).length)continue
+    const {position,normal,uv}=g.attributes
+    if(Object.keys(g.attributes).length!==3 || position?.itemSize!==3 || normal?.itemSize!==3 || uv?.itemSize!==2 ||
+       [position,normal,uv].some(a=>a.count!==position.count || a.normalized || !(a.array instanceof Float32Array) || a.isInterleavedBufferAttribute))continue
+    if(mesh.matrixAutoUpdate)mesh.updateMatrix()
+    if(mesh.matrix.determinant()<=0)continue
+    if(!groups.has(m))groups.set(m,[])
+    groups.get(m).push(mesh)
+  }
+  const normalMatrix=new T.Matrix3(),identity=new T.Matrix4(),noRotation=new T.Matrix3()
+  for(const [material,list] of groups){
+    if(list.length<4)continue
+    let vertices=0,count=0
+    for(const mesh of list){
+      vertices+=mesh.geometry.attributes.position.count
+      count+=mesh.geometry.index.count
+    }
+    const positions=new T.BufferAttribute(new Float32Array(vertices*3),3)
+    const normals=new T.BufferAttribute(new Float32Array(vertices*3),3)
+    const uvs=new T.BufferAttribute(new Float32Array(vertices*2),2)
+    const indices=vertices>=65535?new Uint32Array(count):new Uint16Array(count)
+    let v=0,k=0
+    for(const mesh of list){
+      const {attributes:{position,normal,uv},index}=mesh.geometry
+      const end=v+position.count
+      positions.array.set(position.array,v*3)
+      normals.array.set(normal.array,v*3)
+      uvs.array.set(uv.array,v*2)
+      // Most strips are already expressed in hull space and most boxes
+      // are only translated. Don't renormalise unrotated normals.
+      if(!mesh.matrix.equals(identity)){
+        new T.BufferAttribute(positions.array.subarray(v*3,end*3),3).applyMatrix4(mesh.matrix)
+        if(!normalMatrix.getNormalMatrix(mesh.matrix).equals(noRotation))
+          new T.BufferAttribute(normals.array.subarray(v*3,end*3),3).applyNormalMatrix(normalMatrix)
+      }
+      for(let i=0;i<index.count;i++)indices[k++]=index.array[i]+v
+      v=end
+      root.remove(mesh)
+    }
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',positions)
+    g.setAttribute('normal',normals)
+    g.setAttribute('uv',uvs)
+    g.setIndex(new T.BufferAttribute(indices,1))
+    const merged=new T.Mesh(g,material)
+    merged.castShadow=merged.receiveShadow=true
+    root.add(merged)
+  }
+}
+
 export function createYacht(interior){
   return function draw(s,{root,scene,camera,add,finish,rod,sun,ambient,sky}){
     const night=s.light==='Blue hour',warm=s.light==='Sunset'
@@ -652,6 +713,7 @@ export function createYacht(interior){
       }
     }
     outfit(s,{line,rod,soft,hull,carbon,chrome,bright,teak,ink,white,station,section})
+    if(!interior)batchHull(root)
     if(s.location==='Waitematā')waitemataHarbour(add,night,warm)
     else bayOfIslands(add,night,warm)
     fitOut(detail?{...s,audio:'Standard'}:s,{add,soft,line,rod,chrome,ink,white,carbon,teak,stripe,stern,B,L,station})

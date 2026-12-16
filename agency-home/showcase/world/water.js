@@ -1,15 +1,64 @@
 // The inlet's open water: a real planar mirror of the world (the house, the pōhutukawa, the banks and the sky, rippled by
 // the swell), Fresnel-weighted like real water, over clear shallows that show the rock and sand below with sunlit
 // caustics, deepening to dark green-blue in the channel. Phones (low) keep the analytic sky reflection, no mirror pass.
-// The caustics follow the lab pool studio's Worley caustics (nz-planting-studio/studio-src/src/extras/caustics.js).
+
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 const {
-  Fn, If, uniform, float, vec2, vec3, positionWorld, cameraPosition, mix, max, clamp, smoothstep, exp, pow, length, normalize,
-  dot, reflect, abs, mx_noise_float, mx_worley_noise_float, time, texture, screenUV, reflector,
+  uniform, float, vec2, vec3, positionWorld, cameraPosition, mix, max, clamp, smoothstep, exp, pow, length, normalize,
+  dot, reflect, abs, refract, time, texture, screenUV, reflector,
 } = THREE.TSL;
 
 // Real water: Schlick with F0 = 0.02 (n = 1.33)
 const fresnel = (ndv) => float(0.02).add(float(0.98).mul(pow(float(1.0).sub(ndv), 5.0)));
+
+// A periodic 2.7 m bed of shingle in linear light. Bake the caustic
+// network into the spare channel once, instead of evaluating two
+// 3D Worley fields per fragment. Wrapped edges keep the mip chain seamless.
+function shingle(){
+  let seed=42996;
+  const rng=()=>{seed=Math.imul(seed,1664525)+1013904223|0;return (seed>>>0)/4294967296};
+  const size=256,bytes=new Uint8Array(size*size*4)
+  for(let i=0;i<bytes.length;i+=4){
+    const v=28+36*rng()
+    bytes[i]=v;bytes[i+1]=v*.91;bytes[i+2]=v*.71;bytes[i+3]=255
+  }
+  for(let i=0;i<2600;i++){
+    const cx=rng()*size,cz=rng()*size
+    const r=1.3+Math.pow(i/2600,3)*(3+8*rng()),h=r*(.44+.51*rng())
+    const a=rng()*Math.PI,c=Math.cos(a),s=Math.sin(a)
+    const warm=rng(),tone=18+Math.pow(rng(),1.6)*114,cut=rng()*.58
+    for(let z=Math.floor(cz-r-1);z<=cz+r+1;z++)for(let x=Math.floor(cx-r-1);x<=cx+r+1;x++){
+      const dx=x-cx,dz=z-cz,u=(dx*c+dz*s)/r,v=(dz*c-dx*s)/h
+      const l=u*u+v*v+cut*u*v*(u-v)*.46
+      const j=4*((x&255)+size*(z&255))
+      if(l>1.31)continue
+      if(l>1){for(let k=0;k<3;k++)bytes[j+k]*=.71+.91*(l-1);continue}
+      const lift=.39+.5*Math.sqrt(1-l)+.32*dz/r+.22*rng()
+      const g=tone*lift
+      bytes[j]=g*(.86+.3*warm);bytes[j+1]=g;bytes[j+2]=g*(.94-.37*warm)
+    }
+  }
+
+  const sites=Float32Array.from({length:8*8*2},()=>.1+.8*rng());
+  for(let z=0;z<size;z++)for(let x=0;x<size;x++){
+    const u=x/32,v=z/32;
+    let a=4,b=4;
+    for(let j=(z>>5)-1;j<=(z>>5)+1;j++)for(let i=(x>>5)-1;i<=(x>>5)+1;i++){
+      const k=2*((i&7)+8*(j&7));
+      const dx=u-i-sites[k],dz=v-j-sites[k+1],dist=dx*dx+dz*dz;
+      if(dist<a){b=a;a=dist;}else if(dist<b)b=dist;
+    }
+    const gap=(Math.sqrt(b)-Math.sqrt(a))*11;
+    bytes[(x+size*z)*4+3]=255/(1+gap*gap);
+  }
+  const tile=new THREE.DataTexture(bytes,size,size);
+  tile.wrapS=tile.wrapT=THREE.RepeatWrapping;
+  tile.generateMipmaps=true;
+  tile.minFilter=THREE.LinearMipmapLinearFilter;
+  tile.magFilter=THREE.LinearFilter;
+  tile.needsUpdate=true;
+  return tile;
+}
 
 export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mouthZ = 72, uCave = uniform(0), resolutionScale = 0.3 }) {
   const uMirror = uniform(1);   // 0: the mirror pass is skipped and the water shows the sky only (set by mirror.enabled)
@@ -79,19 +128,7 @@ export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mout
     refl.uvNode = screenUV.flipX().add(vec2(nm.x, nm.y).mul(k));
   }
 
-  const causticAt = Fn(([pp, nn, dd, ds]) => {
-    const c = float(0).toVar();
-    If(dd.greaterThan(0.02).and(dd.lessThan(5.0)).and(ds.lessThan(48.0)), () => {
-      const cUv = pp.xz.mul(1.5).add(nn.xy.mul(0.35));
-      const ca1 = mx_worley_noise_float(vec3(cUv.x, cUv.y, time.mul(0.34)));
-      const ca2 = mx_worley_noise_float(vec3(cUv.x.mul(1.37).add(3.1), cUv.y.mul(1.37).sub(1.7), time.mul(0.43).add(5.0)));
-      const net1 = smoothstep(0.3, 0.82, ca1), net2 = smoothstep(0.3, 0.82, ca2);
-      const caust = pow(net1.mul(net2), 1.2).mul(2.4).add(net1.add(net2).mul(0.16));
-      c.assign(caust.mul(exp(dd.mul(-0.78))).mul(smoothstep(0.02, 0.18, dd)).mul(smoothstep(48.0, 10.0, ds)));
-    });
-    return c;
-  });
-
+  const gravel=shingle();
   const parts = () => {
     const N = normalize(vec3(nm.x.mul(0.16), 1.0, nm.y.mul(0.16)));
     const V = normalize(cameraPosition.sub(p));
@@ -121,8 +158,8 @@ export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mout
     // Retain a tight near glint and roll it into a broader distant sheen
     // as the ripples become too fine to resolve at the camera.
     const farWater = smoothstep(12., 43., dist);
-    const focus = mix(float(385.), float(126.), farWater);
-    const spec = pow(nh, focus).mul(mix(float(3.65), float(1.13), farWater))
+    const focus = mix(float(534.), float(126.), farWater);
+    const spec = pow(nh, focus).mul(mix(float(1.72), float(.83), farWater))
       .add(pow(nh, 34.0).mul(.065)).mul(ru.day);
 
     // body: Beer-Lambert from the bank-shape depth; clear green over the shallows, dark green-blue in the channel
@@ -134,22 +171,34 @@ export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mout
     const path = max(0., d).mul(float(1.).add(float(1.).sub(ndv).mul(.43)));
     const transmission = exp(vec3(-1.12,-.68,-.54).mul(path));
     const body = mix(deepCol, shallowCol, transmission);
-    // sunlit caustics on the shallow bed (two Worley layers, as the pool studio). Worley noise is the costly part of
-    // this shader, so it is only evaluated where it can show: over the shallows and within 48 m of the eye.
-    const shallowCaust = causticAt(p, nm, d, dist).mul(ru.day);
-    // the caustic light lies on the bed, so it shows through the clear water whatever the body's own opacity
-    const bedLight = vec3(0.72, 0.95, 0.89).mul(shallowCaust).mul(1.78);
 
-    // how much the water hides the bed: clear over the shallows, opaque in the channel
+    // Snell's law for the first intersection with a locally level bed.
+    // Displace the light patterns in opposing directions around that
+    // point. Both are modulated by stone albedo so they cannot glow white.
+    const rayDown=refract(V.negate(),N,1/1.333);
+    const bedUV=p.xz.add(rayDown.xz.mul(d.div(max(.5,rayDown.y.negate())))).mul(.369);
+    const stone=texture(gravel,bedUV);
+    const flow=bedUV.add(nm.xy.mul(.053));
+    const ca=texture(gravel,flow.add(vec2(.019,-.013).mul(time))).a;
+    const cb=texture(gravel,flow.yx.mul(1.36).add(vec2(.017,.026).mul(time))).a;
+    const rays=ca.add(cb).mul(.35).add(ca.mul(cb).mul(.66));
+    const lit=ru.day.mul(smoothstep(.02,.22,d)).mul(float(1).sub(smoothstep(8,32,dist)));
+    const sand=stone.rgb.mul(vec3(.85,.96,.81)).mul(ru.day.mul(.84).add(.16))
+      .mul(rays.mul(lit).add(.84));
+    const bed=mix(deepCol,sand,transmission);
+    // Continue to see underwater geometry through the gravel tint.
+    const cover=float(1).sub(smoothstep(.45,2.75,d)).mul(.78);
     const aBody = clamp(mix(float(0.16), float(0.95), smoothstep(0.05, 2.4, d)), 0.12, 0.96);
+    const layer=mix(aBody,float(1),cover);
+    const floorLight=body.mul(aBody).mul(float(1).sub(cover)).add(bed.mul(cover));
     // mirror weight: physical Fresnel, a touch lifted so even the near water carries the scene
     const fR = clamp(F.mul(1.05).add(0.03), 0.03, 0.97);
     // lap line where the water meets rock and sand
-    const foamN = mx_noise_float(vec3(p.x.mul(2.4), p.z.mul(2.4), time.mul(0.55))).mul(0.5).add(0.5);
-    const foam = float(1).sub(smoothstep(0.02, 0.24, d)).mul(smoothstep(0.35, 0.75, foamN)).mul(0.38).mul(ru.day.mul(0.75).add(0.25));
+    const foamN=ca.mul(.21).add(cb.mul(.15)).add(nm.y.mul(.91)).add(.25);
+    const foam = float(1).sub(smoothstep(0.02, 0.24, d)).mul(smoothstep(0.35, 0.75, foamN)).mul(0.21).mul(ru.day.mul(0.75).add(0.25));
     // premultiplied pieces: what the water itself adds, and how much of the bed shows through
-    const a = float(1.0).sub(float(1.0).sub(aBody).mul(float(1.0).sub(fR)));
-    let rgb = body.mul(aBody).add(bedLight.mul(float(1.0).sub(aBody.mul(0.7)))).mul(float(1.0).sub(fR)).add(mirror.mul(fR)).add(ru.sunCol.mul(spec));
+    const a = float(1.0).sub(float(1.0).sub(layer).mul(float(1.0).sub(fR)));
+    let rgb = floorLight.mul(float(1.0).sub(fR)).add(mirror.mul(fR)).add(ru.sunCol.mul(spec));
     rgb = mix(rgb, vec3(0.82, 0.88, 0.88).mul(a), foam);
     rgb = rgb.mul(contact.mul(.47).add(.53));
     const wash=float(1).sub(smoothstep(.008,.095,abs(gap.sub(.026))));
@@ -163,6 +212,7 @@ export function makeInletWater({ ru, normTex, depthAt, low = false, wl = 0, mout
   };
 
   const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: true, fog: true });
+  mat.addEventListener("dispose", () => gravel.dispose());
   const q = parts();
   mat.colorNode = q.rgb.div(max(q.a, 0.001));
   mat.opacityNode = q.a.mul(smoothstep(mouthZ + 12.5, mouthZ - 2.5, p.z));

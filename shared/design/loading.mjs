@@ -143,7 +143,7 @@ function link(parent,label,href){
 function artwork(){
   if(pavilion)return [pavilionPlate(),'Waiheke Pavilion · Dusk lighting study']
   if(living)return ['/architecture/house/views/living.jpg','Waiheke Tent House · Design by Chris Tate · Approximate reconstruction']
-  if(yacht)return ['boat-studio.jpg','Yacht exterior']
+  if(yacht)return [matchMedia('(max-aspect-ratio:4/5)').matches?'/lab/ui/swell-phone.jpg':'/lab/ui/swell.jpg','Yacht Studio · Exterior study at sunset']
   if(garden)return pool?['swim-studio.jpg','Pool study']:['garden-1280.webp','Courtyard garden']
   if(house==='pavilion')return ['lighting-studio.jpg','Pavilion lighting']
   if(house==='coastal')return [null,'Coastal terrace illustration']
@@ -211,7 +211,7 @@ function recovery(reason){
       card.classList.add('no-art')
       cover.querySelector('small').textContent='Assembl Lab'
     }
-    figure.querySelector('figcaption').textContent=label+(file&&!pavilion?' · Earlier concept':'')
+    figure.querySelector('figcaption').textContent=label+(file&&!pavilion&&!yacht?' · Earlier concept':'')
     figure.prepend(picture)
     picture.src=file?(file.startsWith('/')?file:'/catalogue/media/'+file):'/lab/ui/terrace.svg'
   }
