@@ -1,7 +1,7 @@
 {
  "about": "The one list of assembl lab tools, curated by hand: shelves (groups), order (best first), honest status, one line each, and the poster and loop filmed from each tool. Both the lab home (/) and /catalogue/ are written from it by tools/catalogue/library.mjs; run it after any change, and run it with --check before committing.",
  "version": 2,
- "generated": "2026-12-15",
+ "generated": "2026-12-16",
  "intro": "Working 3D tools from assembl. Open any of them in your browser.",
  "description": "Walk through a design, change its materials, explore gardens and pools, or fly over Auckland’s LiDAR landscape in assembl lab’s interactive 3D studies.",
  "status": {
@@ -68,7 +68,21 @@
     }
    ],
    "label": "illustrative",
-   "keywords": ["Coastal House", "Material Atelier", "architecture", "paint", "interiors", "showroom", "furniture", "finish", "shortlist", "NZD", "lighting", "walkthrough", "GLB"],
+   "keywords": [
+    "Coastal House",
+    "Material Atelier",
+    "architecture",
+    "paint",
+    "interiors",
+    "showroom",
+    "furniture",
+    "finish",
+    "shortlist",
+    "NZD",
+    "lighting",
+    "walkthrough",
+    "GLB"
+   ],
    "poster": "/showrooms/coastal-house/specification/a-0-0.webp",
    "poster_w": 1440,
    "poster_h": 900,
@@ -116,6 +130,30 @@
    "poster_w": 1700,
    "poster_h": 1000,
    "alt": "Exterior of the Waiheke Tent House model"
+  },
+  {
+   "slug": "bloom",
+   "title": "Garden Bloom",
+   "promise": "Paint a wildflower meadow, shape a pond and send your garden to a friend.",
+   "group": "landscape",
+   "url": "/bloom/#b1.bp.0.1.",
+   "also": [],
+   "place": "bl",
+   "ink": "light",
+   "keywords": [
+    "bloom",
+    "garden",
+    "wildflowers",
+    "paint",
+    "bees",
+    "pond",
+    "fish",
+    "birds"
+   ],
+   "poster": "/bloom/meadow1.webp",
+   "poster_w": 1500,
+   "poster_h": 900,
+   "alt": "Daisies and lupins around an alpine pond in evening light"
   },
   {
    "slug": "pool",
@@ -242,7 +280,13 @@
    "ink": "light",
    "keywords": [
     "ocean",
-    "moon jelly", "Aurelia", "kelp", "jellyfish", "GeoNet", "Rangitoto", "swim",
+    "moon jelly",
+    "Aurelia",
+    "kelp",
+    "jellyfish",
+    "GeoNet",
+    "Rangitoto",
+    "swim",
     "snapper",
     "tāmure",
     "tamure",
@@ -321,7 +365,14 @@
     "planting",
     "native",
     "pōhutukawa",
-    "Tūī", "Pīwakawaka", "Kererū", "Kahukura", "butterflies", "garden paint", "NZ prices", "Material Atelier",
+    "Tūī",
+    "Pīwakawaka",
+    "Kererū",
+    "Kahukura",
+    "butterflies",
+    "garden paint",
+    "NZ prices",
+    "Material Atelier",
     "flowers",
     "landscape",
     "sandbox"
@@ -363,20 +414,10 @@
     "twin",
     "walk-through"
    ],
-   "poster": "/catalogue/media/plan-drop.webp",
-   "poster_w": 2784,
-   "poster_h": 1740,
-   "widths": [
-    480,
-    1280,
-    1920,
-    2784
-   ],
-   "pwidths": [
-    780,
-    1170
-   ],
-   "alt": "Plan to twin, captured from the tool in a browser"
+   "poster": "/plan-studio/twins/drop/hero.webp",
+   "poster_w": 1540,
+   "poster_h": 1036,
+   "alt": "An example home in Plan to twin"
   },
   {
    "slug": "roof-solar",
@@ -487,7 +528,7 @@
   },
   {
    "slug": "ruaumoko",
-   "title": "Rūaumoko: earthquakes under Aotearoa",
+   "title": "Rūaumoko · Earthquakes",
    "promise": "Explore GeoNet earthquakes at their reported depths beneath an illustrative crust.",
    "group": "live-data",
    "url": "/worlds/ruaumoko-live.html",
@@ -518,7 +559,7 @@
   },
   {
    "slug": "manu",
-   "title": "Native birds",
+   "title": "Manu · Native birds",
    "promise": "Eight native birds at the same scale. Turn one to see its bill, feet and tail.",
    "group": "showpieces",
    "url": "/manu/",
@@ -646,6 +687,51 @@
     1170
    ],
    "alt": "Glow-worm caves, captured from the tool in a browser"
+  },
+  {
+   "slug": "fiordland",
+   "title": "Fiordland after dark",
+   "promise": "Draw a trail of bioluminescence on the water at Piopiotahi.",
+   "group": "showpieces",
+   "url": "/worlds/milford-bioluminescence.html",
+   "also": [],
+   "place": "bl",
+   "ink": "light",
+   "keywords": [
+    "fiordland",
+    "milford",
+    "sound",
+    "Piopiotahi",
+    "aurora",
+    "night",
+    "water"
+   ],
+   "poster": "/catalogue/media/fiordland.jpg",
+   "poster_w": 950,
+   "poster_h": 534,
+   "alt": "A small boat beneath steep moonlit cliffs in a simulated fiord"
+  },
+  {
+   "slug": "tamaki",
+   "title": "Auckland from the air",
+   "promise": "Fly over the waterfront and inspect Auckland’s city centre in a LiDAR survey.",
+   "group": "live-data",
+   "url": "/tamaki-from-the-air/",
+   "also": [],
+   "place": "bl",
+   "ink": "light",
+   "keywords": [
+    "Auckland",
+    "LiDAR",
+    "survey",
+    "Tāmaki",
+    "Makaurau",
+    "terrain"
+   ],
+   "poster": "/landing/still-wide.webp",
+   "poster_w": 1600,
+   "poster_h": 900,
+   "alt": "Central Auckland from the Waitematā, rendered from survey data"
   }
  ],
  "upgrading": [],
@@ -659,11 +745,6 @@
    "title": "Waiheke tent house",
    "url": "/architecture/house/?hero=1",
    "note": "Now in the house configurator"
-  },
-  {
-   "title": "Piopiotahi Milford Sound at night",
-   "url": "/worlds/milford-bioluminescence.html",
-   "note": "Being rebuilt as a homepage chapter"
   },
   {
    "title": "Coastal superyacht studio",

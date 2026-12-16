@@ -17,7 +17,7 @@
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
 import { plant } from '/shared/garden/plants.mjs';
 import { borderStock } from '/nz-planting-studio/garden-pool/src/border.mjs';
-import { nikau } from './nikau.js?v=scar1';
+import { nikau } from './nikau.js?v=grove2';
 
 const { Fn, If, attribute, vec2, vec3, float, fract, floor, dot, mix, smoothstep, clamp, max, min, pow, sin, normalize, positionLocal, positionWorld, cameraPosition, uniform } = THREE.TSL;
 
@@ -40,11 +40,12 @@ const grainB = Fn(([p]) => {
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 });
 
-function plantMaterial(ru, U, { roughness = 0.79, sedge = false } = {}) {
+function plantMaterial(ru, U, { roughness = 0.79, sedge = false, bark = null } = {}) {
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness, metalness: 0 });
   m.name = sedge ? 'astra-sedge' : 'astra-plant';
   const p = positionLocal;
   const wood = sedge ? float(0) : attribute('wood', 'float');
+  const profile = bark ? attribute('growth', 'vec2') : null;
   // wind: the leaves move, the wood does not. Sedge blades carry their own flex (border.mjs), plants sway with height.
   m.positionNode = Fn(() => {
     const q = positionLocal.toVar();
@@ -55,15 +56,42 @@ function plantMaterial(ru, U, { roughness = 0.79, sedge = false } = {}) {
       q.x.addAssign(o); q.z.addAssign(o.mul(0.38));
     } else {
       const h = clamp(q.y.div(1.3), 0.0, 1.0);
-      const o = float(1.0).sub(wood).mul(h.mul(h)).mul(sin(ph).mul(0.016).add(sin(ph.mul(2.3).add(q.x.mul(3.0))).mul(0.006))).mul(U.gust);
+      const o = (profile ? profile.x : float(1.0).sub(wood)).mul(h.mul(h)).mul(sin(ph).mul(0.016).add(sin(ph.mul(2.3).add(q.x.mul(3.0))).mul(0.006))).mul(U.gust);
       q.x.addAssign(o); q.z.addAssign(o.mul(0.6));
     }
     return q;
   })();
+  // The trees use the same two scanned Bark001 maps as the pōhutukawa.
+  // Blend side projections in the tree's own frame. A single projection
+  // smears into lines around a circular trunk. Cotangents come from the
+  // corresponding UV derivatives, including the instance's turn and scale.
+  let surface;
+  if (bark) {
+    const { texture, dFdx, dFdy, cross, normalViewGeometry, inverseSqrt } = THREE.TSL;
+    const side = smoothstep(.43, .87, attribute('normal', 'vec3').x.abs());
+    const base = attribute('position', 'vec3');
+    const u = base.xy.mul(vec2(1.75, 1.16)), v = base.zy.mul(vec2(1.75, 1.16));
+    const N = normalViewGeometry, a = cross(dFdy(positionWorld), N), b = cross(N, dFdx(positionWorld));
+    const relief = uv => {
+      const slope = texture(bark.normal, uv).xy.mul(2).sub(1);
+      const dx = dFdx(uv), dy = dFdy(uv);
+      const T = a.mul(dx.x).add(b.mul(dy.x)), B = a.mul(dx.y).add(b.mul(dy.y));
+      const k = inverseSqrt(max(max(dot(T,T), dot(B,B)), 1e-12));
+      return T.mul(slope.x).add(B.mul(slope.y)).mul(k);
+    };
+    const mask = profile.y;
+    m.normalNode = normalize(N.add(mix(relief(u), relief(v), side).mul(.95).mul(mask)));
+    surface = mix(texture(bark.color, u).rgb, texture(bark.color, v).rgb, side);
+  }
   const col = attribute('color', 'vec3');
   m.colorNode = Fn(() => {
     const c = col.toVar();
     if (sedge) return c.mul(vec3(1.07,1.04,1.12));
+    if (bark) {
+      const mask = profile.y;
+      const tint = mix(vec3(1), surface.mul(3.15), mask);
+      return c.mul(tint).mul(mix(float(1.03),float(.72),mask.mul(float(1).sub(smoothstep(0,.56,p.y)))));
+    }
     If(wood.greaterThan(0.5), () => {
       // bark: blotches, furrow grain, flecks, dark fissures and pale lichen (plants.mjs, isBark branch)
       const uv0 = vec2(p.x.add(p.z.mul(0.66)), p.y.add(p.z.mul(0.27)));
@@ -220,14 +248,74 @@ function thinPieces(geo, keep, seed, woodMin = 0) {
   return g;
 }
 
+// The studio's folded fan profile has ten three-vertex sections per blade.
+// Keep five spans on this wider camera path. This retains both sides of
+// the keel within the triangle budget of the old flat leaves.
+function fan(kind, seed) {
+  const tree = kind === 'Tī kōuka';
+  const specimen = plant(kind, seed, 7, 12, true, false, true);
+  const g = specimen.geometry, rib = g.attributes.rib, wood = g.attributes.wood;
+  if (!rib) {
+    if (tree) g.setAttribute('growth',new THREE.BufferAttribute(Float32Array.from(
+      { length: wood.count * 2 }, (_,i) => i%2 ? wood.getX(i>>1) : 1 - wood.getX(i>>1)), 2));
+    return specimen;
+  }
+  const growth = tree ? new Float32Array(wood.count * 2) : null;
+  // Bend the whole specimen together, including branch junctions.
+  // The two stocks have different exposures to coastal wind.
+  const pos = g.attributes.position;
+  if (tree) {
+    const direction = seed % 2 ? 1 : -1;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      pos.setXYZ(i, x + direction * (.037*y*y - .052*Math.sin(y*2.6)),
+        y + direction * (.16*z - .105*x) * sstep(.9,2.2,y), z + .072*Math.sin(y*2.5));
+    }
+  }
+  const src = g.index.array, idx = [];
+  for (let i = 0; i < src.length; i += 3) {
+    if (!rib.getZ(src[i])) idx.push(src[i],src[i+1],src[i+2]);
+  }
+  const rgb = g.attributes.color;
+  for (let i = 0; i < rib.count; i++) {
+    if (!rib.getZ(i)) {
+      if (tree) growth[2*i+1] = Math.max(0,wood.getX(i));
+      else if (wood.getX(i)<0) wood.setX(i,0); // flower stems flex like the rest of the plant
+      continue;
+    }
+    const t = rib.getY(i);
+    if (tree) growth[2*i] = t*t;
+    const amber = tree && rib.getZ(i) > 80;
+    rgb.setXYZ(i, rgb.getX(i)*(amber ? .87 : .61), rgb.getY(i)*(amber ? .68 : .78), rgb.getZ(i)*1.13);
+    if (rib.getX(i) !== -1 || t !== 0) continue;
+    let a=i;
+    // Fall back to the source ribbon when its tessellation changes.
+    if (i+29 >= rib.count || rib.getY(i+29) !== 1 || rib.getZ(i+29) !== rib.getZ(i)) {
+      if (tree) g.setAttribute('growth',new THREE.BufferAttribute(Float32Array.from(
+        { length: wood.count * 2 }, (_,j) => j%2 ? wood.getX(j>>1) : 1 - wood.getX(j>>1)), 2));
+      return specimen;
+    }
+    for (const span of [2,4,6,8,9]) {
+      const b=i+span*3;
+      idx.push(a,a+1,b,b,a+1,b+1,a+1,a+2,b+1,b+1,a+2,b+2);
+      a=b;
+    }
+  }
+  if (tree) g.setAttribute('growth',new THREE.BufferAttribute(growth,2));
+  g.deleteAttribute('rib');
+  g.setIndex(idx);
+  if (tree) g.computeVertexNormals();
+  return specimen;
+}
+
 // ---------------------------------------------------------------- species
 // kind: how the stock is built; size: the studio's scale at maturity times this; lod: [near, mid] distances (m);
 // thin: the share of leaves kept at the near, mid and far levels; cull: low plants beyond this (m) are not drawn; cast: tall enough to show in the water's mirror and
 // to throw a shadow anyone sees (low plants get no stand-in at all)
 const SPECIES = {
-  nikau: { make: (s) => [{ geometry: nikau(s), local: new THREE.Matrix4() }], seeds: [3, 11], lod: [18, 45], lodLow: [9, 28], thin: [1, 0.73, 0.43], mat: 'plant', cast: true },
-  ti: { make: (s) => [plant('Tī kōuka', s, 7, 12)], seeds: [3, 14], lod: [18, 40], lodLow: [10, 26], thin: [1, 0.5, 0.22], mat: 'plant', cast: true },
-  harakeke: { make: (s) => [plant('Harakeke', s, 7, 12)], seeds: [5, 9], lod: [9, 22], lodLow: [5, 14], thin: [1, 0.42, 0.15], mat: 'plant', cast: true },
+  nikau: { make: (s) => [{ geometry: nikau(s), local: new THREE.Matrix4() }], seeds: [3, 11], lod: [18, 45], lodLow: [9, 28], thin: [1, 0.73, 0.43], mat: 'tree', cast: true },
+  ti: { make: (s) => [fan('Tī kōuka', s)], seeds: [3, 14], lod: [18, 40], lodLow: [10, 26], thin: [.88, .44, .19], mat: 'tree', cast: true },
+  harakeke: { make: (s) => [fan('Harakeke', s)], seeds: [5, 9], lod: [9, 22], lodLow: [5, 14], thin: [1, 0.42, 0.15], mat: 'plant', cast: true },
   toetoe: { make: (s) => [{ geometry: toetoe(s), local: new THREE.Matrix4() }], seeds: [4, 11], lod: [9, 22], lodLow: [5, 14], thin: [1, 0.4, 0.14], mat: 'plant', cast: true },
   sedge: { make: (s) => borderStock('Carex testacea', s, 12, { value: 0 }), seeds: [12], lod: [6, 13], lodLow: [4, 9], thin: [0.45, 0.13, 0.04], mat: 'sedge', cast: false, cull: 48 },
   hebe: { make: (s) => [plant('Hebe', s, 7, 12)], seeds: [13], lod: [6, 13], lodLow: [4, 9], thin: [0.36, 0.12, 0.035], mat: 'plant', cast: false, cull: 48 },
@@ -236,11 +324,12 @@ const SPECIES = {
   mamaku: { make: (s) => borderStock('Mamaku', s, 12, { value: 0 }), seeds: [12], lod: [14, 34], lodLow: [8, 20], thin: [1, 0.6, 0.3], mat: 'plant', cast: true, keepMapped: true },
 };
 
-export function createAstraFlora({ rig, low = false } = {}) {
+export function createAstraFlora({ rig, low = false, bark = null } = {}) {
   const group = new THREE.Group(); group.name = 'astra-flora';
   group.layers.set(1);   // water.js markMirror leaves this subtree alone: the stand-ins carry the mirror's layer themselves
   const U = { time: uniform(0), gust: uniform(1) };
   const MAT = { plant: plantMaterial(rig.u, U), sedge: plantMaterial(rig.u, U, { roughness: 0.78, sedge: true }) };
+  MAT.tree = bark ? plantMaterial(rig.u, U, { roughness: .86, bark }) : MAT.plant;
   const sets = new Map();
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p3 = new THREE.Vector3(), s3 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), box = new THREE.Box3();
 

@@ -1,6 +1,7 @@
 // Kiwi Summer only. A kōhūhū study: slender rising stems, spreading scaffold,
 // small twig-borne sprays. Not a botanical scan. See vendor/procthreetree/.
 import * as T from 'three'
+import {barkMaps} from '../../../shared/garden/bark.mjs?v=plates2'
 import {junction,fitJunction} from './vendor/procthreetree/junction.js'
 import {random} from '../../../shared/garden/random.mjs'
 const V=(...a)=>new T.Vector3(...a)
@@ -168,10 +169,13 @@ export function scaffold(level){
     twigs(pts,a,j)
   }
   twigs(path.slice(Math.floor(steps*.72)),.3,7)
+  // Parent and limb each wind once around their axis. Blending those
+  // coordinates across a collar stretches the grain into long streaks.
+  // Keep the arc-length UVs from fitJunction. Tone the join like the
+  // protected bark just inside a fork.
   for(let i=0;i<joints.length;i+=4){
-    const [id,u,v,w]=joints.slice(i,i+4)
-    wood.uv[2*id]+=w*(u-wood.uv[2*id])
-    wood.uv[2*id+1]+=w*(v-wood.uv[2*id+1])
+    const id=3*joints[i],shade=1-.18*joints[i+3]
+    for(let k=id;k<id+3;k++)wood.tint[k]*=shade
   }
   const bark=new T.BufferGeometry()
   ring(bark,'position',wood.pos);ring(bark,'normal',wood.nor)
@@ -199,8 +203,12 @@ function canopyMaterial(bark){
   const mat=new T.MeshStandardMaterial({
     vertexColors:true,roughness:bark?.9:.61,side:bark?T.FrontSide:T.DoubleSide,alphaToCoverage:true
   })
+  if(bark){
+    Object.assign(mat,barkMaps())
+    mat.normalScale.set(.86,.86)
+  }
   mat.userData[bark?'anchored':'shoot']=true
-  mat.customProgramCacheKey=()=>bark?'summer-bark7':'summer-leaf7'
+  mat.customProgramCacheKey=()=>bark?'summer-bark8':'summer-leaf7'
   mat.onBeforeCompile=shader=>{
     const v='varying vec3 vBotany;\n'
     shader.vertexShader=v+(bark?'':'attribute vec3 venation;\n')+shader.vertexShader.replace(
@@ -216,19 +224,12 @@ function canopyMaterial(bark){
       shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 grainUV=vBotany.xy;
+        // Scanned albedo and normal maps supply the grain. Lichen
+        // remains a slower variation tied to the axis of the branch.
         float a=grainUV.x*6.2831853,y=grainUV.y;
-        vec2 p=vec2(a*5.+.29*sin(7.*a+y)+.58*sin(3.*a-y*2.),y*2.6);
-        float ridge=treeNoise(p),split=treeNoise(p*vec2(3.6,2.1)+ridge);
-        float flakes=treeNoise(p*vec2(5.,21.));
-        float roughBark=.49*ridge+.32*split+.19*flakes;
         float moss=treeNoise(vec2(cos(a)*4.+y,sin(a)*4.-y*.72));
-        float close=1.-smoothstep(.012,.18,length(fwidth(grainUV)));
-        diffuseColor.rgb*=1.19+close*(1.49*(roughBark-.5)-.42*smoothstep(.63,.84,split));
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.159,.165,.107),.61*smoothstep(.66,.82,moss+.15*(flakes-.5)));
-      `).replace('#include <normal_fragment_maps>',`
-        #include <normal_fragment_maps>
-        vec2 ridgeSlope=vec2(dFdx(roughBark),dFdy(roughBark));
-        normal=normalize(normal+close*vec3(ridgeSlope,.0)*.72);
+        diffuseColor.rgb*=1.58;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.159,.165,.107),.46*smoothstep(.68,.86,moss));
       `)
     }else{
       shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`

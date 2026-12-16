@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>assembl. Interactive 3D for architects and their clients in New Zealand</title>
-  <meta name="description" content="Turn an architectural plan or model into a 3D walkthrough. Compare finishes, lighting, fittings and furnishings with clients and see the cost difference in NZD. Explore AI and 3D work by assembl in Aotearoa New Zealand." />
+  <title>assembl. what’s possible. Interactive 3D for New Zealand businesses</title>
+  <meta name="description" content="assembl builds interactive 3D showrooms and tours in Aotearoa New Zealand. Walk through a home, try a yacht fit-out or compare finishes and costs in NZD." />
   <meta name="theme-color" content="#0b0609" />
   <link rel="icon" type="image/png" href="/pavilion/assets/brand-favicon.png" />
   <meta property="og:image" content="/img/og.jpg" />
@@ -17,10 +17,10 @@
   <link rel="modulepreload" href="/showrooms/shared/specification.mjs" />
   <link rel="modulepreload" href="/showrooms/shared/decision.mjs" />
   <link rel="modulepreload" href="/showrooms/shared/coastal.mjs" />
-  <link rel="modulepreload" href="/showcase/main.js?v=harbour9" />
+  <link rel="modulepreload" href="/showcase/main.js?v=harbour11" />
   <link rel="preload" as="font" href="/pavilion/assets/instrument.woff" type="font/woff" crossorigin />
   <link rel="preconnect" href="https://lab.assembl.co.nz" />
-  <link rel="stylesheet" href="/showcase/showcase.css?v=harbour9" />
+  <link rel="stylesheet" href="/showcase/showcase.css?v=harbour11" />
   <script>
     document.documentElement.classList.add('js');
     // A failed module download should leave a readable, scrolling document.
@@ -82,38 +82,40 @@
     <div class="scrim" id="scrim"></div>
   </div>
 
-  <!-- The journey's words. No cards: the title is centred over the opening and clears as the camera moves in; each
-       chapter is a few lines of kinetic type in a quiet corner, its words moving in and out with the scroll
-       (world/journey.js BEATS sets where; main.js sets how), and a small link to the working lab tool it came from. -->
+  <!-- Captions share the camera timeline in world/journey.js. -->
   <div class="panels" id="panels">
     <section class="hero" data-beat="cave" data-rail="Coastal House">
-      <p class="discipline mono">Interactive 3D &nbsp; / &nbsp; Aotearoa New Zealand</p>
-      <h1 class="title" aria-label="Walk through your plans."><span class="t1" data-split>Walk through</span><span class="t2" data-split>your plans.</span></h1>
-      <p class="sub">Explore a coastal home with your client. Swap finishes, compare rooms and see the difference in NZD.</p>
-      <p class="sub-acts"><a class="btn" data-primary data-studio data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/">Open the studio <span aria-hidden="true">↗</span></a></p>
+      <p class="discipline mono">Interactive 3D <span aria-hidden="true">/</span> Aotearoa New Zealand</p>
+      <h1 class="title" aria-label="assembl. what’s possible."><span class="t1">what’s</span> <span class="t2">possible<span class="stop">.</span></span></h1>
+      <p class="sub">We build 3D showrooms and tours so your customers can try a layout, compare finishes and see what each choice costs.</p>
+      <p class="sub-acts"><a class="btn" data-primary data-studio data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/">Try finishes <span aria-hidden="true">↗</span></a></p>
       <div id="walk-panel" hidden>
         <button type="button" id="walk-focus" aria-controls="room-frame" aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="2.5"/></svg>
           <span>Explore the room</span>
         </button>
       </div>
+      <a class="next-scene" href="#titiwai" data-jump="titiwai">
+        <span><small>Next scene</small>Waitomo caves</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v19m-8-8 8 8 8-8"/></svg>
+      </a>
     </section>
-    <section class="kin" id="titiwai" data-beat="titiwai" data-rail="Caves">
+    <section class="kin" id="titiwai" data-beat="titiwai" data-rail="Waitomo">
       <p class="k">Tourism &amp; destinations</p>
       <h2 class="lines"><span class="ln" data-split>Waitomo</span> <span class="ln" data-split>after dark</span></h2>
-      <p class="say">Take guests into the glowworm caves before they book.</p>
+      <p class="say">Give visitors a glimpse of the glowworm caves before they book a tour.</p>
       <a class="tool" data-destination="cave" href="https://lab.assembl.co.nz/nz-planting-studio/waitomo-glowworm-caves">Explore Waitomo <i aria-hidden="true">↗</i></a>
     </section>
-    <section class="kin" id="daylight" data-beat="daylight" data-rail="Inlet">
+    <section class="kin" id="daylight" data-beat="daylight" data-rail="Yacht Studio">
       <p class="k">Boatbuilding</p>
       <h2 class="lines"><span class="ln" data-split>On the</span> <span class="ln" data-split>water</span></h2>
-      <p class="say">Try the helm layout. Choose a cockpit finish.</p>
+      <p class="say">Let buyers try a helm layout and choose a cockpit finish before you quote the fit-out.</p>
       <a class="tool" data-destination="yacht" href="https://lab.assembl.co.nz/architecture/yacht/?hero=1">Open Yacht Studio <i aria-hidden="true">↗</i></a>
     </section>
     <section class="kin" id="garden" data-beat="garden" data-rail="Garden">
       <p class="k">Landscape &amp; pools</p>
       <h2 class="lines"><span class="ln" data-split>A garden</span> <span class="ln" data-split>in bloom</span></h2>
-      <p class="say"><span class="in-world">Paint native plants and see how pool size changes the cost.</span><span class="in-folio">Paint wildflowers around a pond, or plan a pool for your own garden.</span></p>
+      <p class="say"><span class="in-world">Plant a native garden with your client and see how pool size changes the cost.</span><span class="in-folio">Paint wildflowers around a pond, or plan a pool for your own garden.</span></p>
       <a class="tool in-folio" data-destination="bloom" href="https://lab.assembl.co.nz/bloom/#b1.bp.0.1.">Paint a garden <i aria-hidden="true">↗</i></a>
       <a class="tool" data-destination="pool" href="https://lab.assembl.co.nz/nz-planting-studio/garden-pool/?view=pool">Design a pool <i aria-hidden="true">↗</i></a>
       <button type="button" class="tool paint-toggle" id="paint-toggle" hidden aria-pressed="false">Paint native plants here</button>
@@ -121,15 +123,15 @@
     <section class="kin" id="architecture" data-beat="arch" data-rail="Architecture">
       <p class="k">Architecture</p>
       <h2 class="lines"><span class="ln" data-split>From plan</span> <span class="ln" data-split>to home</span></h2>
-      <p class="say"><span class="in-world">Walk through the house before the slab is poured.</span><span class="in-folio">Explore a model of Chris Tate’s Tent House on Waiheke Island.</span></p>
+      <p class="say"><span class="in-world">Check the view from each room with your client before you pour the slab.</span><span class="in-folio">Explore a model of Chris Tate’s Tent House on Waiheke Island.</span></p>
       <a class="tool in-folio" data-destination="tent" href="https://lab.assembl.co.nz/architecture/house/?house=tent&amp;view=exterior&amp;brief=tent">Enter Tent House <i aria-hidden="true">↗</i></a>
       <a class="tool" data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/"><span class="in-world">Open Specification Studio</span><span class="in-folio">Specify finishes</span> <i aria-hidden="true">↗</i></a>
     </section>
     <section class="kin right" id="inside" data-beat="inside" data-rail="Interiors">
       <p class="k">Interiors &amp; specification</p>
       <h2 class="lines"><span class="ln" data-split>One room,</span> <span class="ln" data-split>two schemes</span></h2>
-      <p class="say">Compare two schemes in the same light. Save the selections.</p>
-      <a class="tool" data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/">Try Material Atelier <i aria-hidden="true">↗</i></a>
+      <p class="say">Show clients two finishes in the same light. Save their choices for the project brief.</p>
+      <a class="tool" data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/">Compare finishes <i aria-hidden="true">↗</i></a>
     </section>
     <section class="kin" id="detail" data-beat="detail" data-rail="Details">
       <p class="k">
@@ -142,7 +144,7 @@
       </h2>
       <p class="say">
         <span data-detail="reef">Follow a blue maomao through the kelp forests of the Hauraki Gulf.</span>
-        <span data-detail="joinery" hidden>Try timber and stone together, at room scale.</span>
+        <span data-detail="joinery" hidden>See how a timber cabinet sits against a stone bench at full scale.</span>
       </p>
       <a class="tool" data-detail="reef" data-destination="ocean" href="https://lab.assembl.co.nz/ocean/?mode=reef&amp;fish=maomao">Explore the reef <i aria-hidden="true">↗</i></a>
       <a class="tool" data-detail="joinery" data-destination="joinery" href="https://lab.assembl.co.nz/architecture/house/?house=coastal&amp;study=summer&amp;view=joinery" hidden>Compare kitchen finishes <i aria-hidden="true">↗</i></a>
@@ -151,7 +153,7 @@
 
     <form class="ask" id="ask" data-beat="ask" data-rail="Enquire" method="dialog" aria-labelledby="ask-h">
       <h2 id="ask-h"><span>Tell us about</span> <span>your project.</span></h2>
-      <p>What would you like your client to explore or choose?</p>
+      <p>What would you like your customers to explore or choose?</p>
       <div id="context" hidden></div>
       <div class="chips" role="group" aria-label="Project interests">
         <button type="button" class="chip-btn" aria-pressed="false">3D showroom</button>
@@ -174,18 +176,18 @@
 
   <dialog class="buyer" id="buyer" aria-labelledby="buyer-title">
     <div class="dialog-head"><h2 id="buyer-title">Selected <span>work</span></h2><button class="close" aria-label="Close examples">×</button></div>
-    <p>Explore a working example. In Specification Studio, you can bring your selections into a project brief.</p>
+    <p>Try a studio or <a data-destination="gallery" href="/work/">browse the full gallery <span aria-hidden="true">↗</span></a>.</p>
     <div class="paths">
-      <a data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/" class="project-tile"><img loading="lazy" decoding="async" alt="" src="/showcase/estuary-wide.jpg"><span>Specification Studio<small>Compare two schemes and their NZD allowances</small></span><i aria-hidden="true">↗</i></a>
+      <a data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/" class="project-tile"><img loading="lazy" decoding="async" alt="" src="/showcase/estuary-wide.jpg"><span>Specification Studio<small>Compare finishes and costs in NZD</small></span><i aria-hidden="true">↗</i></a>
       <a data-destination="room" href="https://lab.assembl.co.nz/showrooms/coastal-house/" class="project-tile"><img loading="lazy" decoding="async" alt="" src="/showcase/stills/inside-wide.webp"><span>Furniture &amp; finishes<small>Compare fabrics in the same room</small></span><i aria-hidden="true">↗</i></a>
       <a href="https://lab.assembl.co.nz/architecture/house/?house=coastal&amp;study=summer&amp;view=terrace&amp;brief=summer" class="project-tile"><img loading="lazy" decoding="async" alt="" src="https://lab.assembl.co.nz/lab/ui/summer.webp"><span>Outdoor living<small>Try the terrace in different weather</small></span><i aria-hidden="true">↗</i></a>
       <a href="https://lab.assembl.co.nz/nz-planting-studio/garden-pool/?view=pool&amp;brief=pool" class="project-tile"><img loading="lazy" decoding="async" alt="" src="https://lab.assembl.co.nz/catalogue/media/swim-studio.jpg"><span>Pools<small>Choose a shape and lining</small></span><i aria-hidden="true">↗</i></a>
-      <a href="https://lab.assembl.co.nz/architecture/yacht/?view=helm&amp;time=sunset&amp;brief=yacht" class="project-tile"><img loading="lazy" decoding="async" alt="" src="/showcase/stills/swell-wide.jpg"><span>Boatbuilding<small>Compare a helm fit-out</small></span><i aria-hidden="true">↗</i></a>
+      <a href="https://lab.assembl.co.nz/architecture/yacht/?view=helm&amp;time=sunset&amp;brief=yacht" class="project-tile"><img loading="lazy" decoding="async" alt="" src="/showcase/stills/swell-wide.jpg"><span>Yacht Studio<small>Compare helm layouts and finishes</small></span><i aria-hidden="true">↗</i></a>
       <a data-destination="tent" href="https://lab.assembl.co.nz/architecture/house/?house=tent&amp;view=exterior&amp;brief=tent" class="project-tile"><img loading="lazy" decoding="async" alt="" src="/showcase/stills/waiheke.jpg"><span>Stays &amp; venues<small>Walk through a Waiheke tent house</small></span><i aria-hidden="true">↗</i></a>
       <a data-destination="build" href="https://lab.assembl.co.nz/showrooms/studies/?scene=build"><span>Builders<small>Check a delivery opening on site</small></span><i aria-hidden="true">↗</i></a>
       <a href="https://lab.assembl.co.nz/roof-solar/?study=pavilion&amp;studyHour=14&amp;tier=low&amp;brief=roof"><span>Solar installers<small>Move the sun across a pavilion roof</small></span><i aria-hidden="true">↗</i></a>
       <a href="https://lab.assembl.co.nz/nz-planting-studio/garden-pool/?view=plan&amp;brief=garden"><span>Landscaping<small>Lay out a native garden</small></span><i aria-hidden="true">↗</i></a>
-      <a href="https://lab.assembl.co.nz/tamaki-from-the-air/?brief=flight"><span>Auckland LiDAR<small>Fly over the city and the harbour</small></span><i aria-hidden="true">↗</i></a>
+      <a href="https://lab.assembl.co.nz/tamaki-from-the-air/?brief=flight"><span>Auckland from above<small>Fly over the city and the harbour</small></span><i aria-hidden="true">↗</i></a>
       <a href="https://lab.assembl.co.nz/ocean/?mode=reef&amp;fish=maomao&amp;brief=reef"><span>Marine education<small>Inspect blue maomao on the reef</small></span><i aria-hidden="true">↗</i></a>
     </div>
     <details class="other-studies">
@@ -236,6 +238,6 @@
   </footer>
 
   <script type="module" async src="/showcase/entry.js?v=20261216film"></script>
-  <script type="module" src="/showcase/main.js?v=harbour9"></script>
+  <script type="module" src="/showcase/main.js?v=harbour11"></script>
 </body>
 </html>

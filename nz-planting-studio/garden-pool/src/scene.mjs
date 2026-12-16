@@ -16,7 +16,7 @@ import {terrain,surrounds} from './terrain.mjs?v=canopy2'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {daylight,material,poolSurface,glazing,cacheMirror} from '../../../shared/garden/surface.mjs?v=studio5'
-import {nursery,sprouting} from './specimens.mjs?v=leaf2'
+import {nursery,sprouting} from './specimens.mjs?v=twig1'
 import {outline,species,wideDeck} from './model.mjs'
 
 export function garden(canvas) {

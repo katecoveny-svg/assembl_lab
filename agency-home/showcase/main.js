@@ -26,7 +26,7 @@ const track = $('track');
 let gradeLights = true;
 setTimeout(() => { gradeLights = false; }, 1300);
 let intro = null, introResting = false;
-if (!reduced && !CAPTURE && !returning && !QS.has('stills')) {
+if (!reduced && !CAPTURE && !returning && !navigator.connection?.saveData && !QS.has('stills')) {
   try { intro = opening($('first-light'), () => {
     const p = clamp(scrollY / trackMax());
     // Leave the static chapter in charge of slow software frame handoff.
@@ -42,7 +42,7 @@ walk?.capabilities(hasGL);
 // the entire world can block user input for seconds. A motion preference
 // controls movement, it must never override a renderer limitation.
 let lite = !!intro?.software && !CAPTURE;
-const LIVE = hasGL && !reduced && !QS.has('stills') && !lite && !returning;
+const LIVE = hasGL && !navigator.connection?.saveData && !reduced && !QS.has('stills') && !lite && !returning;
 // longest main-thread tasks (Long Tasks API), kept for the checks: window.__showcaseLong
 const LONG = (window.__showcaseLong = []);
 try { new PerformanceObserver((l) => { for (const e of l.getEntries()) LONG.push({ t: Math.round(e.startTime), ms: Math.round(e.duration) }); }).observe({ type: 'longtask', buffered: true }); } catch { /* not supported */ }
@@ -66,7 +66,7 @@ const panels = BEATS.map((b) => {
   const el = document.querySelector(`[data-beat="${b.id}"]`);
   const q = (sel) => (el ? [...el.querySelectorAll(sel)] : []);
   return { ...b, el, o: -1, words: q('.w'), k: q('.k')[0], say: q('.say')[0], tools: q('.tool'), build: q('.build')[0],
-    t1: q('.t1')[0], t2: q('.t2')[0], sub: q('.sub')[0], acts: q('.sub-acts')[0] };
+    discipline: q('.discipline')[0], t1: q('.t1')[0], t2: q('.t2')[0], sub: q('.sub')[0], acts: q('.sub-acts')[0] };
 });
 const TOOLS = createToolMoments({ live: LIVE, reduced, gl: hasGL, version: V });   // [tools] live tool moments (world/tool-embed.js)
 // Land within a fully readable hold, with both studios ready to use.
@@ -135,7 +135,10 @@ function heroDOM(c, p) {
     css(c.sub, `translate3d(0, ${(-k * 7 * vh).toFixed(1)}px, 0)`, os, 0);
     css(c.acts, `translate3d(0, ${(-k * 5 * vh).toFixed(1)}px, 0)`, os, 0);
   }
+  // The eyebrow goes with its line so the rising type never crosses it.
+  css(c.discipline, c.t1.style.transform, os);
   c.el.style.setProperty('--veil',o1.toFixed(3));
+  c.el.style.setProperty('--cue',os.toFixed(3));
   walk?.progress(p, 1 - sm(ramp(p, .018, .068)));
   const on = o1 > 0.004;
   c.el.style.visibility = on ? 'visible' : 'hidden';
@@ -237,7 +240,7 @@ let direction = 1, lastDepth = 0, openingBar, motionTimer;
 const studies = {
   'dawn-tall':'cove-tall.jpg',
   'inlet-tall':'swell-tall.jpg', 'inlet-wide':'swell-wide.jpg',
-  'garden-tall':'tarn-tall.jpg', 'garden-wide':'tarn-wide.jpg',
+  'garden-tall':'alpine-tall.jpg', 'garden-wide':'alpine-wide.jpg',
   'build-tall':'waiheke.jpg', 'build-wide':'waiheke.jpg',
   'built-tall':'waiheke.jpg', 'built-wide':'waiheke.jpg',
   'tank-tall':'gulf.webp', 'tank-wide':'gulf.webp',
@@ -366,7 +369,7 @@ function stillsMode(loadWorld) {
   if (why.innerHTML) document.body.appendChild(why);
 }
 startPreview();
-if (!LIVE) stillsMode(lite && hasGL && !reduced && !returning && !QS.has('stills')
+if (!LIVE) stillsMode(lite && hasGL && !reduced && !returning && !navigator.connection?.saveData && !QS.has('stills')
   ? onFirstFrame => boot(onFirstFrame).catch(stayOnPreview)
   : undefined);
 else startWorld().catch(stayOnPreview);
@@ -484,7 +487,7 @@ async function boot(onFirstFrame) {
   const THREE = await import('/pavilion/vendor/three.webgpu.min.js');
   shareInstancePrograms(THREE);
   const [{ createRig }, { buildCave }, { buildInlet, WL, ZC, bankHeight, bankRaw, channelW }, { makeBloom }, { createFlora }] = await Promise.all([
-    import(`./world/rig.js?v=20261216lens1`), import('./world/cave.js?v=20261215r98'), import('./world/inlet.js?v=20261216lens1'), import(`./world/garden-bloom.js?v=${V}`), import(`./world/flora-real.js?v=${V}`)]);
+    import(`./world/rig.js?v=20261216lens1`), import('./world/cave.js?v=20261215r98'), import('./world/inlet.js?v=inlet6'), import(`./world/garden-bloom.js?v=${V}`), import(`./world/flora-real.js?v=grove2`)]);
   const GA = await import('./world/garden-arrival.js?v=20261216lens1');
   const { createShadowPolicy } = await import(`./world/light.js?v=${V}`);   // [S1] the shadow map is redrawn on change, not every frame
   const shadowPolicy = createShadowPolicy();
@@ -826,8 +829,8 @@ async function boot(onFirstFrame) {
     // the sandbox beds. If her modules cannot load, the old planting simply stays.
     await yieldTo('astra planting');
     try {
-      const { createAstraFlora } = await import(`./world/astra-flora.js?v=20261216lens1`);
-      const a = createAstraFlora({ rig, low: LOW }); a.setHouseBox(hb, (x, z) => H.planting.groundFn(x, z));
+      const { createAstraFlora } = await import(`./world/astra-flora.js?v=grove2`);
+      const a = createAstraFlora({ rig, low: LOW, bark: flora.bark }); a.setHouseBox(hb, (x, z) => H.planting.groundFn(x, z));
       stats.astraPlanting = a.adoptPlanting(H.planting, { nikau: ['nikau', 4.75], tikouka: ['ti', 4.2], harakeke: ['harakeke', 1.9], toetoe: ['toetoe', 1.87], carex_testacea: ['sedge', 0.5], hebe: ['hebe', 0.95], koromiko: ['hebe', 0.72],
         ponga: ['mamaku', 3.6], oioi: ['sedge', 0.6] });
       astra = a;

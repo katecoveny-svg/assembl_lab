@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {random} from './random.mjs'
-import {barkFramework as framework} from './bark.mjs?v=wood1'
+import {barkFramework as framework} from './bark.mjs?v=plates2'
 
 // Procedural cutouts in linear colour. Each bent strip carries a single
 // secondary frond or a terminal twig, never a silhouette of a whole plant.

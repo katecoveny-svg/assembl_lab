@@ -312,5 +312,5 @@ export function createFlora({ rig, low = false, tex = '/showcase/tex/' } = {}) {
     return [moved, stilled];
   }
 
-  return { group, U, takeOver, retire, leanPasses, clearCorridor, update, stats, prepare, shadowsFrom, addPlant: (id, ...a) => addPlant(sets.get(id), ...a), setGround: (f) => { groundFn = f; } };
+  return { group, U, bark: { color: barkCol, normal: barkNrm }, takeOver, retire, leanPasses, clearCorridor, update, stats, prepare, shadowsFrom, addPlant: (id, ...a) => addPlant(sets.get(id), ...a), setGround: (f) => { groundFn = f; } };
 }

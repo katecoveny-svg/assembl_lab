@@ -5,9 +5,61 @@ import {random} from './random.mjs'
 // references, not a species ID. NZPCN Kunzea robusta, bark description
 // https://www.nzpcn.org.nz/site/assets/files/0/13/747/12052018_74254_p_m_.pdf#page=9
 // As in Manu's perch, lichen follows the wood and moss favours upper faces.
-// This original texture is shared across trees, without a network request.
-let atlas
-function barkMaps(){
+// A local procedural fallback remains available if either scan cannot load.
+let atlas,loading
+function texture(data,width,height){
+  const t=new T.DataTexture(data,width,height)
+  t.wrapS=t.wrapT=T.RepeatWrapping
+  t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter
+  t.magFilter=T.LinearFilter;t.anisotropy=4;t.needsUpdate=true
+  return t
+}
+
+// Existing CC0 ambientCG Bark001 pair (agency-home/showcase/tex/CREDIT.md).
+// These are surface references, not a survey of a particular NZ species.
+// Both maps are decoded before either replaces the procedural fallback.
+// UVs follow the actual tapered branches and turn with every instance.
+async function decode(url){
+  const image=new Image()
+  image.src=url
+  await image.decode()
+  return image
+}
+export function warmBark(){
+  if(loading)return loading
+  if(typeof document==='undefined'||typeof Image==='undefined')return Promise.resolve(false)
+  loading=Promise.all([decode('/shared/garden/bark-col.webp'),decode('/shared/garden/bark-nrm.webp')]).then(([albedo,normals])=>{
+    const size=512
+    const canvas=document.createElement('canvas')
+    canvas.width=canvas.height=size
+    const ctx=canvas.getContext('2d',{willReadFrequently:true})
+    ctx.translate(0,size)
+    ctx.scale(1,-1)
+    const pixels=image=>{
+      ctx.drawImage(image,0,0,size,size)
+      return new Uint8Array(ctx.getImageData(0,0,size,size).data.buffer)
+    }
+    const colour=pixels(albedo),normal=pixels(normals)
+    // Vertex colours already carry the local hue, footing and moss. Use
+    // scan channel values as a relative linear modulation of those colours.
+    for(let i=0;i<colour.length;i+=4){
+      for(let k=i;k<i+3;k++)colour[k]=Math.min(255,Math.max(27,colour[k]*1.56-31))
+    }
+    if(!atlas)atlas={map:texture(colour,size,size),normalMap:texture(normal,size,size)}
+    else for(const [map,data] of [[atlas.map,colour],[atlas.normalMap,normal]]){
+      // Existing instances retain their texture references. Release the
+      // old GPU allocation before increasing its dimensions.
+      map.dispose()
+      map.image={data,width:size,height:size}
+      map.needsUpdate=true
+    }
+    return true
+  }).catch(()=>false)
+  return loading
+}
+
+export function barkMaps(){
+  warmBark()
   if(atlas)return atlas
   const W=256,H=512,L=W*H,rand=random(4723)
   const colour=new Uint8Array(L*4),height=new Float32Array(L),normal=new Uint8Array(L*4)
@@ -47,14 +99,7 @@ function barkMaps(){
     const r=.5/Math.sqrt(1+a*a+b*b)
     normal.set([byte(.5+r*a),byte(.5+r*b),byte(.5+r),255],4*i)
   }
-  function texture(data){
-    const t=new T.DataTexture(data,W,H)
-    t.wrapS=t.wrapT=T.RepeatWrapping
-    t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter
-    t.magFilter=T.LinearFilter;t.anisotropy=4;t.needsUpdate=true
-    return t
-  }
-  return atlas={map:texture(colour),normalMap:texture(normal)}
+  return atlas={map:texture(colour,W,H),normalMap:texture(normal,W,H)}
 }
 
 export function barkMaterial({color=0xffffff,furrow=38,stretch=5}={}){
@@ -105,7 +150,10 @@ export function barkTubes(chains,{tint=[.15,.128,.095],seed=1}={}){
         const damp=Math.min(1,Math.max(0,Math.sin(a+phase+length*2.86))*(Math.max(0,v.y)*1.14+footing*.73))
         const value=grain*(1+.16*rib+.14*Math.cos(length*4.42+phase)+.19*swell)*(1-.48*footing)
         rgb.push(tint[0]*value*(1-.31*damp),tint[1]*value*(1+.39*damp),tint[2]*value*(1-.59*damp))
-        uv.push(k/sides*wraps+offset,phase+length/1.12)
+        // A small drift follows the grain around the knot. Both sides
+        // of the seam use the same offset and an integer number of wraps.
+        uv.push(k/sides*wraps+offset+.027*Math.sin(3*a+phase+length*4.5)+swell*.13,
+          phase+length/.77+.047*Math.sin(2*a+length*2.4))
         if(i&&k){
           const q=xyz.length/3-1
           idx.push(q-sides-2,q-sides-1,q-1,q-1,q-sides-1,q)
@@ -115,7 +163,7 @@ export function barkTubes(chains,{tint=[.15,.128,.095],seed=1}={}){
     // A low domed terminal closes the cut even through a gap in the leaves.
     const pole=xyz.length/3,tip=radii.at(-1)*.47
     xyz.push(p.x+t.x*tip,p.y+t.y*tip,p.z+t.z*tip)
-    rgb.push(...tint);uv.push(.5+offset,phase+length/1.12+.01)
+    rgb.push(...tint);uv.push(.5+offset,phase+length/.77+.01)
     const end=start+steps*(sides+1)
     for(let k=0;k<sides;k++)idx.push(end+k,end+k+1,pole)
   }

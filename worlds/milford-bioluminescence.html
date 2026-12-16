@@ -2,111 +2,46 @@
 <html lang="en-NZ">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Piopiotahi / Milford Bioluminescent Fjord — assembl. lab</title>
-<meta name="description" content="Interactive 3D Milford Sound (Piopiotahi) bioluminescent fjord in Three.js: Mitre Peak, shader waterfalls, volumetric mist, Matariki star dome, and pointer-reactive Noctiluca water wakes.">
+<meta name="description" content="Interactive 3D Milford Sound (Piopiotahi) bioluminescent fjord in Three.js: Mitre Peak, shader waterfalls, drifting mist, Matariki star dome, and pointer-reactive Noctiluca water wakes.">
 <style>
-  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-  :root{
-    --bg:#040912;
-    --ink:#f1f6fb;
-    --muted:rgba(218,234,248,.68);
-    --line:rgba(130,210,255,.16);
-    --glass:rgba(6,13,24,.72);
-    --cyan:#53e2ff;
-    --teal:#26c6b8;
-    --aurora:#6df7b8;
+  *{box-sizing:border-box}
+  body{margin:0;background:#05111b;color:#f2faff;font:14px/1.45 system-ui,sans-serif;overflow:hidden}
+  canvas,body::after{position:fixed;inset:0;width:100%;height:100%}
+  canvas{touch-action:none;cursor:crosshair}
+  body::after{content:'';pointer-events:none;background:linear-gradient(#02111c7a,transparent 22% 73%,#010712a8)}
+  header,footer{position:fixed;z-index:1;display:flex;align-items:center;gap:8px}
+  header{z-index:2;top:max(18px,env(safe-area-inset-top));left:3%;right:3%;pointer-events:none}
+  a,button,summary,input,details{pointer-events:auto}
+  a{color:inherit;text-decoration:none;font-weight:650;letter-spacing:-.04em;font-size:18px;padding:10px 0}
+  header a{margin-right:auto}
+  button,summary,.strip,aside{background:#061824db;color:inherit;border:1px solid #bbddff40;border-radius:30px;backdrop-filter:blur(18px)}
+  button,summary{padding:0 16px;min-height:44px;font:500 13px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap}
+  summary::-webkit-details-marker{display:none}
+  button:hover,summary:hover{background:#265266}
+  button[aria-pressed=true]{background:#e2faff;color:#012130}
+  :focus-visible{outline:3px solid #81ebff;outline-offset:2px}
+  aside{position:absolute;right:0;top:calc(100% + 6px);width:min(320px,94vw);padding:20px;border-radius:20px;max-height:calc(100dvh - 90px);overflow:auto;background:#061824f5}
+  label{display:grid;grid-template-columns:1fr auto;margin:12px 0;gap:3px}
+  input{grid-column:span 2;width:100%;accent-color:#95f2ff;min-height:24px}
+  .actions{display:flex;gap:6px;justify-content:space-between}
+  output{font-variant-numeric:tabular-nums;color:#aaeaff}
+  footer{bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);flex-direction:column;white-space:nowrap;text-shadow:0 1px 8px #000}
+  h1{font:400 clamp(26px,2.4vw,42px) Georgia,serif;margin:0;letter-spacing:-.025em}
+  .strip{display:flex;padding:4px;margin-top:6px;text-shadow:none}
+  .strip button{background-color:transparent;border:0;backdrop-filter:none}
+  .strip button:hover{background:#245269}
+  .strip button[aria-pressed=true]{background:#dbf8ff}
+  #btnPulse{color:#88eeff}
+  #toast{position:fixed;top:20%;left:50%;transform:translateX(-50%);z-index:3;background:#061824ef;border-radius:24px;padding:10px 20px;opacity:0;pointer-events:none}
+  #toast.show{opacity:1}
+  @media(max-width:550px){
+    header button,summary{padding:0 12px}
+    .strip button{padding:0 10px;font-size:12px}
+    footer{font-size:12px}
   }
-  html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
-  #stage{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
-
-  .hud-top{
-    position:fixed;top:16px;left:16px;right:16px;z-index:20;
-    display:flex;align-items:flex-start;justify-content:space-between;gap:12px;pointer-events:none;
-  }
-  .brand{
-    pointer-events:auto;display:flex;flex-direction:column;gap:4px;
-    padding:12px 16px;border-radius:14px;background:var(--glass);
-    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
-    border:1px solid var(--line);max-width:360px;
-  }
-  .brand-row{display:flex;align-items:center;gap:10px}
-  .wordmark{font-weight:700;font-size:15px;letter-spacing:-.02em;color:#fff;text-decoration:none}
-  .badge{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);background:rgba(83,226,255,.12);border:1px solid rgba(83,226,255,.28);padding:2px 7px;border-radius:999px}
-  .title{font-size:16px;font-weight:600;letter-spacing:-.015em;color:#fff;margin-top:2px}
-  .subtitle{font-size:12px;line-height:1.4;color:var(--muted)}
-
-  .actions{
-    pointer-events:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;
-  }
-  .btn{
-    appearance:none;border:1px solid var(--line);background:var(--glass);color:var(--ink);
-    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-    padding:8px 12px;border-radius:10px;font-size:12px;font-weight:500;cursor:pointer;
-    transition:border-color .2s,background .2s,transform .15s;text-decoration:none;
-    display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
-  }
-  .btn:hover{border-color:rgba(83,226,255,.55);background:rgba(12,26,44,.86)}
-  .btn:active{transform:translateY(1px)}
-  .btn.active{border-color:var(--cyan);background:rgba(36,120,165,.32);color:#fff}
-  .btn.rec{border-color:rgba(255,107,107,.5);color:#ffd5d5}
-  .btn.rec.recording{background:rgba(220,38,38,.45);border-color:#ff6b6b;color:#fff}
-
-  .panel{
-    position:fixed;left:16px;bottom:16px;z-index:20;
-    width:min(340px,calc(100vw - 32px));
-    padding:14px 16px;border-radius:16px;background:var(--glass);
-    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-    border:1px solid var(--line);display:flex;flex-direction:column;gap:12px;
-  }
-  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .panel-label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-  .fps{font-size:11px;font-variant-numeric:tabular-nums;color:var(--cyan)}
-  .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-  .preset{
-    border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--ink);
-    padding:7px 6px;border-radius:9px;font-size:11px;font-weight:500;cursor:pointer;
-    transition:all .2s;text-align:center;
-  }
-  .preset:hover{border-color:rgba(83,226,255,.45)}
-  .preset.active{border-color:var(--cyan);background:rgba(83,226,255,.18);color:#fff}
-
-  .sliders{display:flex;flex-direction:column;gap:9px}
-  .slider-row{display:flex;flex-direction:column;gap:4px}
-  .slider-meta{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
-  .slider-meta strong{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
-  input[type=range]{
-    -webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:999px;
-    background:rgba(180,220,255,.18);outline:none;cursor:pointer;
-  }
-  input[type=range]::-webkit-slider-thumb{
-    -webkit-appearance:none;width:13px;height:13px;border-radius:50%;
-    background:var(--cyan);box-shadow:0 0 10px rgba(83,226,255,.7);border:2px solid #04101d;
-  }
-
-  .hint{
-    position:fixed;right:16px;bottom:16px;z-index:20;
-    padding:10px 14px;border-radius:12px;background:var(--glass);
-    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-    border:1px solid var(--line);font-size:11px;line-height:1.45;color:var(--muted);
-    max-width:260px;text-align:right;
-  }
-  .hint b{color:#fff;font-weight:600}
-
-  .toast{
-    position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);
-    opacity:0;pointer-events:none;z-index:40;
-    padding:9px 15px;border-radius:999px;background:rgba(8,22,38,.92);
-    border:1px solid rgba(83,226,255,.45);color:#fff;font-size:12px;
-    transition:opacity .25s,transform .25s;
-  }
-  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-
-  @media (max-width:680px){
-    .hint{display:none}
-    .brand{max-width:220px;padding:10px 12px}
-    .subtitle{display:none}
-  }
+  @media(max-height:550px){footer{bottom:8px}footer h1,footer span{display:none}}
 </style>
 <script type="importmap">
 {
@@ -118,121 +53,122 @@
 </script>
 </head>
 <body>
-<canvas id="stage"></canvas>
-
-<header class="hud-top">
-  <div class="brand">
-    <div class="brand-row">
-      <a class="wordmark" href="/">assembl.</a>
-      <span class="badge">Piopiotahi Live</span>
-    </div>
-    <div class="title">Milford Sound Bioluminescent Fjord</div>
-    <div class="subtitle">Mitre Peak, glacial waterfalls, Matariki star dome, and pointer-reactive <em>Noctiluca</em> wakes.</div>
-  </div>
-  <div class="actions">
-    <button class="btn" id="btnPulse" type="button">Pulse Bloom</button>
-    <button class="btn" id="btnCamera" type="button">Drift Cam</button>
-    <button class="btn" id="btnStill" type="button">Still PNG</button>
-    <button class="btn rec" id="btnRec" type="button">Rec 10s</button>
-    <a class="btn" href="/">All Lab Tools</a>
-  </div>
+<canvas id="stage" aria-label="Milford Sound at night. Drag to orbit or touch the water to create luminous ripples."></canvas>
+<header>
+  <a href="/" aria-label="Back to assembl. lab">← assembl.</a>
+  <button id="motion">Pause</button>
+  <details id="options">
+    <summary>Adjust</summary>
+    <aside>
+      <div class="actions">
+        <button id="btnCamera">Drift</button>
+        <button id="reset">Reset view</button>
+      </div>
+      <label for="slGlow">Noctiluca glow <output id="valGlow"></output><input id="slGlow" type="range" min=".2" max="2.4" step=".05"></label>
+      <label for="slMist">Waterfall mist <output id="valMist"></output><input id="slMist" type="range" min=".1" max="1.6" step=".05"></label>
+      <label for="slBloom">Bloom <output id="valBloom"></output><input id="slBloom" type="range" min=".1" max="1.6" step=".02"></label>
+      <div class="actions">
+        <button id="btnStill">Save PNG</button>
+        <button id="btnRec">Record 10s</button>
+      </div>
+      <p>Drag to orbit. Scroll or pinch to zoom.</p>
+      <span id="fpsReadout"></span>
+    </aside>
+  </details>
 </header>
-
-<aside class="panel" aria-label="Fjord controls">
-  <div class="panel-head">
-    <span class="panel-label">Atmosphere</span>
-    <span class="fps" id="fpsReadout">60 fps</span>
+<footer>
+  <h1>Piopiotahi / Milford Sound</h1>
+  <span>Trace the water to stir the plankton</span>
+  <div class="strip" role="group" aria-label="Atmosphere and water">
+    <button data-preset="biolum">Night</button>
+    <button data-preset="aurora">Aurora</button>
+    <button data-preset="dawn">Dawn</button>
+    <button id="btnPulse">✧ Pulse</button>
   </div>
-  <div class="presets">
-    <button class="preset active" data-preset="biolum" type="button">Biolum Night</button>
-    <button class="preset" data-preset="aurora" type="button">Aurora Australis</button>
-    <button class="preset" data-preset="dawn" type="button">Dawn Mist</button>
-  </div>
-  <div class="sliders">
-    <div class="slider-row">
-      <div class="slider-meta"><span>Noctiluca Glow</span><strong id="valGlow">1.35</strong></div>
-      <input id="slGlow" type="range" min="0.2" max="2.4" step="0.05" value="1.35">
-    </div>
-    <div class="slider-row">
-      <div class="slider-meta"><span>Waterfall Mist</span><strong id="valMist">0.85</strong></div>
-      <input id="slMist" type="range" min="0.1" max="1.6" step="0.05" value="0.85">
-    </div>
-    <div class="slider-row">
-      <div class="slider-meta"><span>Bloom Intensity</span><strong id="valBloom">0.78</strong></div>
-      <input id="slBloom" type="range" min="0.1" max="1.6" step="0.02" value="0.78">
-    </div>
-  </div>
-</aside>
-
-<div class="hint">
-  <b>Sweep pointer over the fjord</b> to stir live <em>Noctiluca</em> bioluminescent wakes.<br>
-  Drag to orbit · Scroll to zoom · Click water for a shock-ripple.
-</div>
-<div class="toast" id="toast"></div>
-
+</footer>
+<div id="toast" role="status"></div>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-
 const canvas = document.getElementById('stage');
-const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
-const MAX_DPR = isMobile ? 1.35 : 1.75;
-
-const renderer = new THREE.WebGLRenderer({
-  canvas,
-  antialias: !isMobile,
-  powerPreference: 'high-performance',
-  preserveDrawingBuffer: true
-});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_DPR));
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.00;
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color('#040a14');
-scene.fog = new THREE.FogExp2('#06111e', 0.0046);
-
-const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.5, 900);
-camera.position.set(0, 14.5, 76);
-
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.dampingFactor = 0.05;
-controls.maxPolarAngle = Math.PI * 0.492;
-controls.minPolarAngle = Math.PI * 0.14;
-controls.minDistance = 24;
-controls.maxDistance = 175;
-controls.target.set(0, 11, -34);
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(44, 1, .15, 650);
+const mirror = new THREE.PerspectiveCamera();
+const reflection = new THREE.WebGLRenderTarget(1,1);
+const controls = new OrbitControls(camera, canvas);
+Object.assign(controls, {enableDamping:true, enablePan:false, minDistance:51,maxDistance:95,
+  minPolarAngle:1.42,maxPolarAngle:1.604,minAzimuthAngle:-.15,maxAzimuthAngle:.15});
+controls.target.set(0,5.7,-22);
+camera.position.set(0,4,65);
 controls.update();
 
-const composer = new EffectComposer(renderer);
-const renderPass = new RenderPass(scene, camera);
-composer.addPass(renderPass);
-const bloomPass = new UnrealBloomPass(
-  new THREE.Vector2(window.innerWidth, window.innerHeight),
-  0.78,
-  0.62,
-  0.34
-);
-composer.addPass(bloomPass);
+let seed=4715;
+function random(){ return (seed=seed*16807%2147483647)/2147483647 }
+const bytes = Uint8Array.from({length:256*256},()=>random()*256);
+const grain = new THREE.DataTexture(bytes,256,256,THREE.RedFormat);
+grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
+grain.magFilter = grain.minFilter = THREE.LinearFilter;
+grain.needsUpdate=true;
+const wakes = Array.from({length:16},()=>new THREE.Vector4(0,0,-10,0));
+let cursor=0;
+const u = {
+  t:{value:0}, field:{value:grain}, sky:{value:reflection.texture}, wakes:{value:wakes},
+  glow:{value:1.35}, mist:{value:.85}, bloom:{value:.78}, dawn:{value:0}, lights:{value:0},
+  boat:{value:new THREE.Vector2()}, resolution:{value:new THREE.Vector2()}
+};
+function addWake(x,z,power) {
+  wakes[cursor++ % wakes.length].set(x,z,u.t.value,power);
+}
 
-// Lighting
-const hemiLight = new THREE.HemisphereLight('#4b79a8', '#061522', 0.72);
-scene.add(hemiLight);
-
-const moonLight = new THREE.DirectionalLight('#9ed8ff', 1.35);
-moonLight.position.set(-48, 92, -60);
-scene.add(moonLight);
-
-const rimLight = new THREE.DirectionalLight('#2ee2d4', 0.55);
-rimLight.position.set(42, 26, 38);
-scene.add(rimLight);
-
-// Deterministic pseudo-noise helpers for glacial fjord walls & Mitre Peak
+// Shared light and layered noise. The reflection buffer and the display use the same palette.
+const common = `
+uniform float t, glow, mist, bloom, dawn, lights;
+uniform sampler2D field;
+varying vec3 p;
+varying vec2 st;
+float n(vec2 q){return texture2D(field,q/256.).r;}
+float f(vec2 q){
+  return .49*n(q)+.27*n(q*2.07)+.15*n(q*4.17)+.09*n(q*8.67);
+}
+vec3 haze(){return mix(vec3(.34,.61,.75), vec3(1.,.78,.64),dawn);}
+`;
+function surface(geo,frag,options={}) {
+  const mesh=new THREE.Mesh(geo,new THREE.ShaderMaterial({
+    uniforms:u, side:THREE.DoubleSide, ...options,
+    vertexShader:`varying vec3 p;varying vec2 st;
+      void main(){p=(modelMatrix*vec4(position,1.)).xyz; st=uv;
+        gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    fragmentShader:common+frag
+  }));
+  scene.add(mesh);
+  return mesh;
+}
+const dome=surface(new THREE.SphereGeometry(450,48,24),`
+  float stars(vec2 q) {
+    vec2 c=floor(q);
+    float bright=n(c+.5);
+    vec2 d=fract(q)-.24-.52*vec2(n(c+3.5),n(c+14.5));
+    return smoothstep(.94,1.,bright)*exp(-dot(d,d)*126.);
+  }
+  void main(){
+    vec3 ray=normalize(p-cameraPosition);
+    vec2 q=ray.xy/max(.12,-ray.z);
+    float a=max(0.,ray.y);
+    vec3 col=mix(mix(vec3(.016,.036,.105),vec3(.22,.45,.71),dawn),haze(),exp(-5.6*a));
+    float cloud=f(q*vec2(5.,24.)+t*.005+f(q*7.));
+    col+=vec3(.12,.18,.26)*smoothstep(.40,.83,cloud)*(1.-a)*(.28+dawn);
+    float band=q.y-.218-.041*sin(q.x*8.+t*.09)-.028*sin(q.x*13.-t*.13);
+    float silk=f(vec2(q.x*16.+q.y*3.+t*.09,q.y*2.));
+    col+=mix(vec3(.04,.87,.54),vec3(.37,.16,.87),smoothstep(.01,.19,band))
+      *(.075+lights)*silk*smoothstep(-.05,.015,band)*exp(-max(band,0.)*9.);
+    col+=(stars(q*73.)+.55*stars(q*117.))*(1.-dawn)*smoothstep(.05,.28,a)*.85;
+    vec2 m=q-vec2(.105,.217);
+    float r=length(m);
+    col+=mix(vec3(.75,.9,1.),vec3(1.,.76,.48),dawn)*
+      ((1.-smoothstep(.012,.013,r))*(.87+.12*f(m*375.))+bloom*(.46*exp(-r*64.)+.27*exp(-r*10.)));
+    gl_FragColor=vec4(col,1.);
+  }`,{side:THREE.BackSide, depthWrite:false});
+dome.renderOrder=-5;
 function hash2(x, y) {
   const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
   return s - Math.floor(s);
@@ -256,545 +192,213 @@ function fbm(x, y) {
   return v;
 }
 
-// Sculpted Piopiotahi fjord terrain (Mitre Peak + towering east/west glacial cliffs)
-function buildFjordTerrain() {
-  const segX = isMobile ? 110 : 156;
-  const segZ = isMobile ? 110 : 156;
-  const geo = new THREE.PlaneGeometry(360, 360, segX, segZ);
-  geo.rotateX(-Math.PI / 2);
-
-  const pos = geo.attributes.position;
-  const colors = new Float32Array(pos.count * 3);
-  const cDeep = new THREE.Color('#0a131c');
-  const cWetRock = new THREE.Color('#14202b');
-  const cMoss = new THREE.Color('#132c28');
-  const cGranite = new THREE.Color('#2c3a47');
-  const cSnow = new THREE.Color('#a8c5dc');
-  const tmp = new THREE.Color();
-
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const z = pos.getZ(i);
-
-    // Narrow S-curving fjord channel along Z
-    const channelCenter = Math.sin(z * 0.017) * 16 - 4;
-    const distFromChannel = Math.abs(x - channelCenter);
-    const halfWidth = 22 + Math.sin(z * 0.025 + 1.1) * 5;
-
-    let h = -8;
-    if (distFromChannel > halfWidth) {
-      const wallT = Math.min(1, (distFromChannel - halfWidth) / 56);
-      const steep = Math.pow(wallT, 1.18) * 96;
-      const ridge = fbm(x * 0.024 + 4.2, z * 0.024 - 1.7) * 44 * wallT;
-      const striations = Math.abs(Math.sin(x * 0.14 + fbm(x * 0.06, z * 0.06) * 3.5)) * 6.5 * wallT;
-      h = -3 + steep + ridge + striations;
-    } else {
-      h = -8 + (distFromChannel / halfWidth) * 3.2;
-    }
-
-    // Iconic Mitre Peak pyramidal spire rising from the southern/center-left backdrop
-    const mx = x + 14;
-    const mz = z + 96;
-    const mDist = Math.hypot(mx * 1.05, mz * 0.92);
-    if (mDist < 78) {
-      const spire = Math.pow(1 - mDist / 78, 1.55) * 142;
-      const facets = Math.abs(Math.cos(Math.atan2(mz, mx) * 3.0 + 0.6)) * 12 * (1 - mDist / 78);
-      const detail = fbm(x * 0.055, z * 0.055) * 14 * (1 - mDist / 78);
-      h = Math.max(h, spire + facets + detail - 4);
-    }
-
-    // Distant Pembroke / Bowen mountain wall closing the horizon
-    if (z < -118) {
-      const backT = Math.min(1, (-118 - z) / 62);
-      const backH = backT * 84 + fbm(x * 0.03, z * 0.03) * 36 * backT;
-      h = Math.max(h, backH - 6);
-    }
-
-    pos.setY(i, h);
+// Each ridge is displaced along rock strata, from a specified skyline down to the waterline.
+function ridge(z,points,relief){
+  const width=points.at(-1)[0]-points[0][0];
+  const geo=new THREE.PlaneGeometry(1,1,Math.ceil(width*2.3),64);
+  const pos=geo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const x=points[0][0]+width*(.5+pos.getX(i)), v=pos.getY(i)+.5;
+    let j=1;
+    while(j<points.length-1 && x>points[j][0]) j++;
+    const [a,b]=points[j-1], [c,d]=points[j];
+    const h=b+(d-b)*(x-a)/(c-a);
+    const y=v*(h+1+(fbm(x*.44,z)-.5)*Math.min(7,h*.24)) - 1;
+    const r=x+.10*y*Math.sin(x*.12+z)+fbm(x*.25,y*.27)*1.7;
+    const gullies=Math.abs(fbm(r*.19+z,y*.09)-.49)*7+fbm(r*.63,y*.25);
+    pos.setXYZ(i,x+.32*(fbm(x*2,y*2)-.5),y,z+relief*(gullies-v*4+fbm(x*.058,z)*6));
   }
+  surface(geo,`
+    void main(){
+      vec3 normal=normalize(cross(dFdx(p),dFdy(p)));
+      vec2 q=vec2(p.x+.2*p.y+.23*p.z,p.y*.62);
+      float veins=f(q*1.5+f(q*.45)*4.);
+      float grain=f(q*9.);
+      float light=max(0.,dot(normal,normalize(vec3(.96,.42,-.19))));
+      float snow=smoothstep(27.,34.,p.y+veins*8.+normal.y*4.+grain*3.);
+      float detail=(.12+veins*grain*1.8)*(.05+light);
+      vec3 col=vec3(.009,.036,.058)+vec3(.12,.21,.25)*detail;
+      col+=snow*vec3(.54,.73,.92)*(.13+.8*light)*(.47+veins);
+      col+=dawn*vec3(.51,.31,.16)*detail*(.6+snow);
+      float dist=distance(p,cameraPosition);
+      float vapor=f(vec2(p.x*.092+t*.009,p.y*.6)+p.z*.123);
+      float fog=smoothstep(25.,205.,dist)*(.56+.24*dawn)+mist*
+        (.5*exp(-max(p.y,0.)*.38)+.23*exp(-abs(p.y-7.)*.42))*vapor;
+      gl_FragColor=vec4(mix(col,haze(),clamp(fog,0.,.96)),1.);
+    }`);
+}
+ridge(-114,[[-180,52],[-73,39],[-27,48],[-3,23],[14,16],[25,21],[32,18],[57,38],[180,52]],2);
+ridge(-69,[[-110,41],[-34,28],[-8,11],[4,13],[11,4],[34,20],[41,17],[57,35],[110,28]],1.4);
+ridge(-29,[[-98,44],[-53,23],[-41,28],[-34,26],[-23,35],[-19,28],[-15,25],[-12,15],[1,4],[10,-2]],1.65);
+ridge(-19,[[6,-2],[18,7],[26,10],[38,24],[45,21],[65,41],[106,38]],1.6);
+ridge(8,[[-96,36],[-39,37],[-29,15],[-23,12],[-16,1],[-11,-2]],1.5);
+ridge(16,[[12,-2],[17,3],[22,6],[25,19],[34,27],[97,39]],1.15);
 
-  // Hydraulic droplet erosion + thermal talus passes (TerraBanana-style glacial waterfall chutes & couloirs)
-  const stride = segX + 1;
-  const hMap = new Float32Array(pos.count);
-  const wearMap = new Float32Array(pos.count);
-  const depMap = new Float32Array(pos.count);
-  for (let i = 0; i < pos.count; i++) hMap[i] = pos.getY(i);
-
-  let rng = 4201;
-  const rand = () => ((rng = (rng * 16807) % 2147483647) - 1) / 2147483646;
-  const dropCount = isMobile ? 1200 : 3000;
-  for (let d = 0; d < dropCount; d++) {
-    let px = 2 + rand() * (segX - 4), pz = 2 + rand() * (segZ - 4);
-    let dx = 0, dz = 0, speed = 1.2, water = 1, sed = 0;
-    for (let step = 0; step < 36; step++) {
-      const ix = Math.floor(px), iz = Math.floor(pz);
-      if (ix < 1 || ix >= segX - 1 || iz < 1 || iz >= segZ - 1) break;
-      const idx = iz * stride + ix;
-      if (hMap[idx] < 0.2) break; // stop at fjord waterline
-      const fx = px - ix, fz = pz - iz;
-      const h00 = hMap[idx], h10 = hMap[idx + 1], h01 = hMap[idx + stride], h11 = hMap[idx + stride + 1];
-      const gx = (h10 - h00) * (1 - fz) + (h11 - h01) * fz;
-      const gz = (h01 - h00) * (1 - fx) + (h11 - h10) * fx;
-      dx = dx * 0.22 - gx * 0.78; dz = dz * 0.22 - gz * 0.78;
-      const len = Math.hypot(dx, dz);
-      if (len < 1e-5) break;
-      dx /= len; dz /= len;
-      const nx = px + dx, nz = pz + dz;
-      const nix = Math.floor(nx), niz = Math.floor(nz);
-      if (nix < 1 || nix >= segX - 1 || niz < 1 || niz >= segZ - 1) break;
-      const nfx = nx - nix, nfz = nz - niz, nIdx = niz * stride + nix;
-      const hOld = h00 * (1 - fx) * (1 - fz) + h10 * fx * (1 - fz) + h01 * (1 - fx) * fz + h11 * fx * fz;
-      const hNew = hMap[nIdx] * (1 - nfx) * (1 - nfz) + hMap[nIdx + 1] * nfx * (1 - nfz) + hMap[nIdx + stride] * (1 - nfx) * nfz + hMap[nIdx + stride + 1] * nfx * nfz;
-      const dh = hNew - hOld;
-      const cap = Math.max(-dh * speed * water * 2.8, 0.05);
-      if (sed > cap || dh > 0) {
-        const dep = dh > 0 ? Math.min(dh, sed) : (sed - cap) * 0.26;
-        sed -= dep;
-        hMap[idx] += dep * (1 - fx) * (1 - fz);
-        hMap[idx + 1] += dep * fx * (1 - fz);
-        hMap[idx + stride] += dep * (1 - fx) * fz;
-        hMap[idx + stride + 1] += dep * fx * fz;
-        depMap[idx] += dep * 0.45;
-      } else {
-        const erode = Math.min((cap - sed) * 0.24, -dh);
-        sed += erode;
-        hMap[idx] -= erode * (1 - fx) * (1 - fz);
-        hMap[idx + 1] -= erode * fx * (1 - fz);
-        hMap[idx + stride] -= erode * (1 - fx) * fz;
-        hMap[idx + stride + 1] -= erode * fx * fz;
-        wearMap[idx] += erode * 0.55;
-      }
-      speed = Math.sqrt(Math.max(0.08, speed * speed + dh * 3.4));
-      water *= 0.96;
-      px = nx; pz = nz;
-    }
-  }
-  const talus = 2.6;
-  for (let pass = 0; pass < 3; pass++) {
-    for (let j = 1; j < segZ; j++) {
-      for (let i = 1; i < segX; i++) {
-        const idx = j * stride + i, h = hMap[idx];
-        if (h < 0.2) continue;
-        for (const nIdx of [idx - 1, idx + 1, idx - stride, idx + stride]) {
-          const diff = h - hMap[nIdx];
-          if (diff > talus) {
-            const move = (diff - talus) * 0.16;
-            hMap[idx] -= move; hMap[nIdx] += move;
-          }
-        }
+// Projected reflections use the actual sky and cliff geometry.
+const water=surface(new THREE.PlaneGeometry(440,440).rotateX(-Math.PI/2),`
+  uniform sampler2D sky;
+  uniform vec2 resolution, boat;
+  uniform vec4 wakes[16];
+  void main(){
+    vec2 q=p.xz;
+    vec2 screen=gl_FragCoord.xy/resolution;
+    float dist=distance(cameraPosition,p);
+    float fade=1.-smoothstep(16.,105.,dist);
+    float slow=f(q*vec2(.44,1.3)+vec2(.03,-.22)*t);
+    float waves=f(q*vec2(1.7,5.4)+vec2(.09,.52)*t+slow*3.);
+    float froth=n(q*vec2(5.,16.)+t*.67+slow*4.);
+    float ripple=0., wake=0.;
+    for(int i=0;i<16;i++){
+      float age=t-wakes[i].z;
+      if(age>=0.&&age<5.){
+        float r=length(q-wakes[i].xy);
+        float delta=r-age*3.+(slow-.5)*.62;
+        float w=wakes[i].w*exp(-age*.92);
+        ripple+=sin(10.*delta)*exp(-abs(delta)*1.8)*w;
+        wake+=w*(exp(-abs(delta)*3.)+exp(-r*.76)*.7);
       }
     }
+    float tilt=(slow-.5)*.12+(waves-.5)*.13+.023*(froth-.5)+ripple*.04;
+    vec2 uv=vec2(screen.x,1.-screen.y)+vec2(.09*(waves-.5),tilt)*(.23+.77*fade);
+    vec3 c=texture2D(sky,uv).rgb;
+    c=mix(c*vec3(.73,.88,.96),vec3(.003,.04,.088),.07+.51*fade);
+    float plankton=f(q*.35+t*.035+slow*2.);
+    float stream=smoothstep(.47,.9,plankton+.27*(waves-.5));
+    float crest=smoothstep(.54,.85,waves+.14*(froth-.5));
+    float sparks=pow(froth,9.);
+    float bio=glow*(.2+.8*fade)*(stream*(.22+crest*1.5+sparks*1.8)+wake*(.32+sparks+crest));
+    c+=vec3(.015,.69,1.)*bio*(.56+.6*bloom);
+    c+=vec3(.58,.96,.97)*bio*sparks;
+    vec2 delta=q-boat;
+    c+=vec3(1.,.54,.17)*exp(-abs(delta.x+tilt*24.)*3.-abs(delta.y)*.38)*(.46+crest);
+    gl_FragColor=vec4(c,1.);
+  }`);
+function render(){
+  mirror.copy(camera);
+  mirror.position.y*=-1;
+  mirror.lookAt(controls.target.x,-controls.target.y,controls.target.z);
+  water.visible=false;
+  renderer.setRenderTarget(reflection);
+  renderer.render(scene,mirror);
+  renderer.setRenderTarget(null);
+  water.visible=true;
+  renderer.render(scene,camera);
+}
+// A fall flows over a lip and widens into a plume at the waterline.
+function fall(x,z,height,width){
+  const mesh=surface(new THREE.PlaneGeometry(width,height,4,30),`
+    void main(){
+      float y=st.y;
+      float spray=exp(-y*12.);
+      float x=(st.x-.5)/(1.+spray*2.);
+      float strands=f(vec2(x*54.,sqrt(1.01-y)*14.-t*3.2));
+      float veil=smoothstep(.32,.81,strands)*exp(-abs(x)*13.);
+      float alpha=(veil+.42*spray*mist*exp(-abs(x)*6.))*smoothstep(.0,.18,1.-y);
+      gl_FragColor=vec4(.83,.94,1.,alpha);
+    }`,{transparent:true,depthWrite:false});
+  const pos=mesh.geometry.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const r=1-mesh.geometry.attributes.uv.getY(i);
+    pos.setZ(i,Math.sqrt(r)*9-8);
   }
-  for (let i = 0; i < pos.count; i++) pos.setY(i, hMap[i]);
-  geo.computeVertexNormals();
-
-  // Slope, altitude, and hydraulic wear PBR splatting (sheer dark granite faces, wet waterfall chutes, mossy ledges, alpine snow shoulders)
-  const norm = geo.attributes.normal;
-  const cChute = new THREE.Color('#0d1822');
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i), h = pos.getY(i);
-    const ny = Math.max(0, Math.min(1, norm.getY(i)));
-    const slope = Math.min(1, Math.max(0, (1 - ny) * 2.4));
-    const wear = Math.min(1, wearMap[i]);
-    const dep = Math.min(1, depMap[i]);
-    const n = fbm(x * 0.09, z * 0.09);
-
-    if (h < 2.2) {
-      tmp.copy(cDeep);
-    } else if (h < 18) {
-      tmp.copy(cWetRock).lerp(cMoss, Math.min(1, (h - 2.2) / 14) * (1 - slope * 0.85) * (0.45 + 0.55 * n));
-    } else if (h < 72) {
-      tmp.copy(cMoss).lerp(cGranite, Math.min(1, slope * 1.15 + ((h - 18) / 52) * 0.65));
-    } else {
-      const snowMix = Math.max(0, Math.min(1, ((h - 78) / 42 + (n - 0.42) * 0.5) * (1 - slope * 0.72)));
-      tmp.copy(cGranite).lerp(cSnow, snowMix);
-    }
-    tmp.lerp(cChute, Math.min(0.82, wear * 0.75 + dep * 0.35));
-    const ao = Math.max(0.72, 1 - wear * 0.24 - dep * 0.1);
-    colors[i * 3] = tmp.r * ao;
-    colors[i * 3 + 1] = tmp.g * ao;
-    colors[i * 3 + 2] = tmp.b * ao;
-  }
-
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-
-  const mat = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.86,
-    metalness: 0.08,
-    flatShading: false
-  });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.set(0, 0, -28);
-  return mesh;
+  mesh.position.set(x,height*.5,z);
 }
-scene.add(buildFjordTerrain());
+fall(30,-6,13,4.5);
+fall(-28,-16,15,2.7);
 
-// Pointer-reactive Noctiluca bioluminescent water shader (16 rolling wake pulses + Schlick Fresnel + caustic shimmer)
-const MAX_WAKES = 16;
-const wakePositions = Array.from({ length: MAX_WAKES }, () => new THREE.Vector4(0, 0, -999, 0));
-let wakeCursor = 0;
-
-function addWake(wx, wz, strength = 1.0) {
-  wakePositions[wakeCursor].set(wx, wz, clock.getElapsedTime(), strength);
-  wakeCursor = (wakeCursor + 1) % MAX_WAKES;
-}
-
-const waterUniforms = {
-  uTime: { value: 0 },
-  uGlow: { value: 1.35 },
-  uDeepColor: { value: new THREE.Color('#020a15') },
-  uShallowColor: { value: new THREE.Color('#072338') },
-  uBiolumColor: { value: new THREE.Color('#3cf2ff') },
-  uAuroraColor: { value: new THREE.Color('#4ff7b7') },
-  uAuroraMix: { value: 0.25 },
-  uSkyTint: { value: new THREE.Color('#132944') },
-  uWakes: { value: wakePositions }
-};
-
-const waterGeo = new THREE.PlaneGeometry(340, 340, isMobile ? 96 : 150, isMobile ? 96 : 150);
-waterGeo.rotateX(-Math.PI / 2);
-
-const waterMat = new THREE.ShaderMaterial({
-  uniforms: waterUniforms,
-  transparent: false,
-  vertexShader: /* glsl */`
-    uniform float uTime;
-    uniform vec4 uWakes[16];
-    varying vec3 vWorldPos;
-    varying float vRipple;
-
-    void main() {
-      vec3 pos = position;
-      vec4 wp = modelMatrix * vec4(pos, 1.0);
-      float w1 = sin(wp.x * 0.16 + uTime * 1.15) * cos(wp.z * 0.14 - uTime * 0.85) * 0.22;
-      float w2 = sin((wp.x * 0.34 - wp.z * 0.28) + uTime * 1.9) * 0.09;
-      float rip = 0.0;
-      for (int i = 0; i < 16; i++) {
-        float age = uTime - uWakes[i].z;
-        if (age > 0.0 && age < 6.0) {
-          float d = length(wp.xz - uWakes[i].xy);
-          float ring = exp(-pow(d - age * 5.2, 2.0) / (6.5 + age * 2.2));
-          float decay = exp(-age * 0.58) * uWakes[i].w;
-          rip += ring * decay;
-        }
-      }
-      pos.y += w1 + w2 + rip * 0.28;
-      wp = modelMatrix * vec4(pos, 1.0);
-      vWorldPos = wp.xyz;
-      vRipple = rip;
-      gl_Position = projectionMatrix * viewMatrix * wp;
-    }
-  `,
-  fragmentShader: /* glsl */`
-    uniform float uTime;
-    uniform float uGlow;
-    uniform vec3 uDeepColor;
-    uniform vec3 uShallowColor;
-    uniform vec3 uBiolumColor;
-    uniform vec3 uAuroraColor;
-    uniform float uAuroraMix;
-    uniform vec3 uSkyTint;
-    uniform vec4 uWakes[16];
-
-    varying vec3 vWorldPos;
-    varying float vRipple;
-
-    float hash(vec2 p) {
-      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-    }
-    float noise(vec2 p) {
-      vec2 i = floor(p);
-      vec2 f = fract(p);
-      vec2 u = f * f * (3.0 - 2.0 * f);
-      return mix(
-        mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
-        mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-        u.y
-      );
-    }
-
-    void main() {
-      vec2 p = vWorldPos.xz;
-      float n1 = noise(p * 0.22 + vec2(uTime * 0.18, -uTime * 0.14));
-      float n2 = noise(p * 0.55 - vec2(uTime * 0.28, uTime * 0.21));
-      float caustics = pow(clamp(n1 * n2 * 2.1, 0.0, 1.0), 2.4);
-
-      vec3 N = normalize(vec3(
-        (n1 - 0.5) * 0.28 + sin(p.x * 0.25 + uTime) * 0.06,
-        1.0,
-        (n2 - 0.5) * 0.28 + cos(p.y * 0.22 - uTime * 0.9) * 0.06
-      ));
-      vec3 V = normalize(cameraPosition - vWorldPos);
-      float fresnel = pow(1.0 - max(dot(N, V), 0.0), 4.0);
-
-      // Shoreline & ambient Noctiluca bloom drift
-      float shoreBand = exp(-pow(abs(p.x - (sin(p.y * 0.017) * 16.0 - 4.0)) - 19.0, 2.0) * 0.045);
-      float planktonField = smoothstep(0.58, 0.92, noise(p * 0.18 + vec2(0.0, uTime * 0.09))) * (0.35 + shoreBand * 1.15);
-
-      // Interactive wake glow
-      float wakeGlow = 0.0;
-      for (int i = 0; i < 16; i++) {
-        float age = uTime - uWakes[i].z;
-        if (age > 0.0 && age < 6.5) {
-          float d = length(p - uWakes[i].xy);
-          float core = exp(-d * d / (8.0 + age * 9.0));
-          float ring = exp(-pow(d - age * 5.2, 2.0) / (4.5 + age * 2.4));
-          float sparkle = 0.65 + 0.55 * noise(p * 2.4 + uTime * 1.8);
-          wakeGlow += (core * 0.72 + ring * 1.15) * exp(-age * 0.52) * uWakes[i].w * sparkle;
-        }
-      }
-
-      vec3 col = mix(uDeepColor, uShallowColor, fresnel * 0.65 + caustics * 0.25);
-      col += uSkyTint * fresnel * 0.9;
-
-      // Aurora / moonlight reflection ribbon down the center of the fjord
-      float ribbon = exp(-pow(p.x * 0.032 + sin(p.y * 0.025 + uTime * 0.22) * 0.45, 2.0));
-      col += mix(uBiolumColor, uAuroraColor, 0.65) * ribbon * fresnel * (0.25 + uAuroraMix * 0.75);
-
-      // Bioluminescence emission
-      vec3 bioCol = mix(uBiolumColor, vec3(0.72, 0.98, 1.0), clamp(wakeGlow * 0.55, 0.0, 1.0));
-      float bioTotal = (wakeGlow * 1.45 + planktonField * 0.42 + caustics * 0.28 * shoreBand) * uGlow;
-      col += bioCol * bioTotal;
-
-      // Distance atmospheric fog blend
-      float dist = length(cameraPosition - vWorldPos);
-      float fogAmt = 1.0 - exp(-pow(dist * 0.0046, 2.0));
-      col = mix(col, vec3(0.024, 0.067, 0.118), clamp(fogAmt, 0.0, 0.94));
-
-      gl_FragColor = vec4(col, 1.0);
-    }
-  `
-});
-
-const waterMesh = new THREE.Mesh(waterGeo, waterMat);
-waterMesh.position.set(0, 0, -28);
-scene.add(waterMesh);
-
-// Animated shader waterfalls plunging down the east & west cliffs (Stirling & Bowen inspired)
-const waterfallUniforms = {
-  uTime: { value: 0 },
-  uOpacity: { value: 0.78 },
-  uTint: { value: new THREE.Color('#9ee8ff') }
-};
-
-const waterfallMat = new THREE.ShaderMaterial({
-  uniforms: waterfallUniforms,
-  transparent: true,
-  depthWrite: false,
-  blending: THREE.AdditiveBlending,
-  side: THREE.DoubleSide,
-  vertexShader: /* glsl */`
-    varying vec2 vUv;
-    void main() {
-      vUv = uv;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }
-  `,
-  fragmentShader: /* glsl */`
-    uniform float uTime;
-    uniform float uOpacity;
-    uniform vec3 uTint;
-    varying vec2 vUv;
-
-    float hash(vec2 p) { return fract(sin(dot(p, vec2(41.1, 289.7))) * 43758.5453); }
-    float noise(vec2 p) {
-      vec2 i = floor(p), f = fract(p);
-      vec2 u = f * f * (3.0 - 2.0 * f);
-      return mix(mix(hash(i), hash(i+vec2(1.,0.)), u.x), mix(hash(i+vec2(0.,1.)), hash(i+vec2(1.,1.)), u.x), u.y);
-    }
-
-    void main() {
-      float edge = smoothstep(0.0, 0.24, vUv.x) * smoothstep(1.0, 0.76, vUv.x);
-      float topFade = smoothstep(1.0, 0.85, vUv.y);
-      float streak1 = noise(vec2(vUv.x * 16.0, vUv.y * 5.5 + uTime * 2.4));
-      float streak2 = noise(vec2(vUv.x * 32.0 + 3.1, vUv.y * 10.0 + uTime * 3.8));
-      float spray = smoothstep(0.28, 0.0, vUv.y) * 0.65;
-      float alpha = (streak1 * 0.65 + streak2 * 0.45 + spray) * edge * topFade * uOpacity;
-      gl_FragColor = vec4(uTint * (0.7 + streak2 * 0.6), alpha);
-    }
-  `
-});
-
-const fallsSpecs = [
-  { x: 25.5, y: 24, z: -26, w: 4.8, h: 48, ry: -Math.PI * 0.42 },
-  { x: -30.5, y: 27, z: -56, w: 6.0, h: 54, ry: Math.PI * 0.38 },
-  { x: 31.0, y: 21, z: -76, w: 3.6, h: 42, ry: -Math.PI * 0.46 }
-];
-for (const f of fallsSpecs) {
-  const wf = new THREE.Mesh(new THREE.PlaneGeometry(f.w, f.h, 1, 1), waterfallMat);
-  wf.position.set(f.x, f.y, f.z);
-  wf.rotation.y = f.ry;
-  scene.add(wf);
-}
-
-// Volumetric fjord mist puffs & waterfall spray particles
-function createSoftDiscTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const ctx = c.getContext('2d');
-  const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
-  g.addColorStop(0, 'rgba(205,240,255,0.55)');
-  g.addColorStop(0.45, 'rgba(130,205,240,0.18)');
-  g.addColorStop(1, 'rgba(10,30,50,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 128, 128);
-  const tex = new THREE.CanvasTexture(c);
-  tex.needsUpdate = true;
-  return tex;
-}
-const mistTex = createSoftDiscTexture();
-
-const mistCount = isMobile ? 48 : 84;
-const mistPositions = new Float32Array(mistCount * 3);
-const mistSeeds = new Float32Array(mistCount);
-for (let i = 0; i < mistCount; i++) {
-  if (i < 24) {
-    const f = fallsSpecs[i % fallsSpecs.length];
-    mistPositions[i * 3] = f.x + (Math.random() - 0.5) * 9;
-    mistPositions[i * 3 + 1] = 1.5 + Math.random() * 8;
-    mistPositions[i * 3 + 2] = f.z + (Math.random() - 0.5) * 9;
-  } else {
-    mistPositions[i * 3] = (Math.random() - 0.5) * 120;
-    mistPositions[i * 3 + 1] = 8 + Math.random() * 34;
-    mistPositions[i * 3 + 2] = -10 - Math.random() * 140;
-  }
-  mistSeeds[i] = Math.random() * Math.PI * 2;
-}
-const mistGeo = new THREE.BufferGeometry();
-mistGeo.setAttribute('position', new THREE.BufferAttribute(mistPositions, 3));
-const mistMat = new THREE.PointsMaterial({
-  map: mistTex,
-  size: 28,
-  transparent: true,
-  opacity: 0.24,
-  depthWrite: false,
-  blending: THREE.NormalBlending,
-  color: '#9ad0eb'
-});
-const mistPoints = new THREE.Points(mistGeo, mistMat);
-scene.add(mistPoints);
-
-// Southern sky + Matariki cluster starfield
-function buildStarDome() {
-  const count = isMobile ? 1100 : 2100;
-  const pos = new Float32Array(count * 3);
-  const col = new Float32Array(count * 3);
-  const cBlue = new THREE.Color('#b6dcff');
-  const cWarm = new THREE.Color('#ffebd1');
-  const cWhite = new THREE.Color('#ffffff');
-
-  for (let i = 0; i < count; i++) {
-    const theta = Math.random() * Math.PI * 2;
-    const phi = Math.acos(0.12 + Math.random() * 0.88);
-    const r = 340 + Math.random() * 40;
-    pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-    pos[i * 3 + 1] = r * Math.cos(phi);
-    pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta) - 30;
-
-    const pick = Math.random();
-    const c = pick < 0.35 ? cBlue : pick < 0.55 ? cWarm : cWhite;
-    const b = 0.45 + Math.random() * 0.55;
-    col[i * 3] = c.r * b;
-    col[i * 3 + 1] = c.g * b;
-    col[i * 3 + 2] = c.b * b;
-  }
-
-  // Highlighted Matariki 9-star cluster above Mitre Peak
-  const matarikiOffsets = [
-    [0, 0], [-4.5, 2.2], [4.1, 1.4], [-2.1, -3.1], [2.8, -2.5],
-    [-6.2, -1.1], [6.4, 3.2], [0.8, 4.4], [-1.2, 2.6]
-  ];
-  for (let k = 0; k < matarikiOffsets.length; k++) {
-    const idx = k * 3;
-    pos[idx] = -18 + matarikiOffsets[k][0] * 1.4;
-    pos[idx + 1] = 152 + matarikiOffsets[k][1] * 1.4;
-    pos[idx + 2] = -245;
-    col[idx] = 0.78;
-    col[idx + 1] = 0.94;
-    col[idx + 2] = 1.0;
-  }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const mat = new THREE.PointsMaterial({
-    size: 1.9,
-    vertexColors: true,
-    transparent: true,
-    opacity: 0.92,
-    depthWrite: false
-  });
-  return new THREE.Points(geo, mat);
-}
-const stars = buildStarDome();
+// Nine points of Matariki above the western ridge.
+const cluster=new THREE.BufferGeometry();
+cluster.setAttribute('position',new THREE.Float32BufferAttribute(
+ [[0,0],[-4.5,2.2],[4.1,1.4],[-2.1,-3.1],[2.8,-2.5],[-6.2,-1.1],[6.4,3.2],[.8,4.4],[-1.2,2.6]]
+ .flatMap(([x,y])=>[x-34,116+y,-282]),3));
+const stars=new THREE.Points(cluster,new THREE.PointsMaterial({size:1.,transparent:true}));
 scene.add(stars);
 
-// Aurora Australis vertical curtain shader above the fjord
-const auroraUniforms = {
-  uTime: { value: 0 },
-  uStrength: { value: 0.38 }
+const skiff=new THREE.Group();
+scene.add(skiff);
+function part(geo,color,y,z){
+  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color}));
+  m.position.set(0,y,z);
+  skiff.add(m);
+  return m;
+}
+const hull=new THREE.SphereGeometry(1,32,16);
+const verts=hull.attributes.position;
+for(let i=0;i<verts.count;i++){
+  const z=verts.getZ(i);
+  verts.setXYZ(i,verts.getX(i)*.52*(1-z*z*.75),verts.getY(i)*.22+.2*z*z,z*2.6);
+}
+part(hull,0x091323,.055,0);
+part(new THREE.SphereGeometry(.35),0x020916,.19,0).scale.set(1,.33,2.);
+part(new THREE.CylinderGeometry(.035,.045,.54),0x815840,.38,1.25);
+part(new THREE.CylinderGeometry(.11,.12,.22),0xffedb8,.71,1.25);
+part(new THREE.ConeGeometry(.17,.13),0x271916,.88,1.25);
+const flare=surface(new THREE.PlaneGeometry(3,3),`
+ void main(){gl_FragColor=vec4(1.,.55,.13,exp(-length(st-.5)*11.)*bloom);}
+`,{transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
+function drift(t){
+  const x=2.4+Math.sin(t*.102)*2, z=42-Math.sin(t*.09)*4;
+  skiff.position.set(x,Math.sin(t*1.4)*.044,z);
+  skiff.rotation.set(.016*Math.sin(t),-.96+Math.sin(t*.12)*.19,.06*Math.cos(t*1.1));
+  flare.position.copy(skiff.localToWorld(new THREE.Vector3(0,.71,1.25)));
+  u.boat.value.set(flare.position.x,flare.position.z);
+}
+drift(0);
+const $=id=>document.getElementById(id);
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let paused=reduced.matches;
+function pause(value){
+  paused=value;
+  $('motion').textContent=value?'Play':'Pause';
+  controls.enableDamping=!value;
+  $('fpsReadout').textContent=value?'Motion paused':'';
+}
+pause(paused);
+$('motion').onclick=()=>pause(!paused);
+reduced.addEventListener('change',e=>{ if(e.matches) pause(true) });
+let drifting=true;
+function setDrift(value){
+  drifting=value;
+  $('btnCamera').setAttribute('aria-pressed',value);
+}
+setDrift(true);
+$('btnCamera').onclick=()=>setDrift(!drifting);
+controls.addEventListener('start',()=>setDrift(false));
+$('reset').onclick=()=>{
+  camera.position.set(0,4,65);
+  controls.target.set(0,5.7,-22);
+  controls.update();
+  setDrift(false);
 };
-const auroraMat = new THREE.ShaderMaterial({
-  uniforms: auroraUniforms,
-  transparent: true,
-  depthWrite: false,
-  side: THREE.DoubleSide,
-  blending: THREE.AdditiveBlending,
-  vertexShader: /* glsl */`
-    uniform float uTime;
-    varying vec2 vUv;
-    void main() {
-      vUv = uv;
-      vec3 p = position;
-      p.z += sin(p.x * 0.025 + uTime * 0.35) * 14.0;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-    }
-  `,
-  fragmentShader: /* glsl */`
-    uniform float uTime;
-    uniform float uStrength;
-    varying vec2 vUv;
-
-    void main() {
-      float curtain = sin(vUv.x * 24.0 + uTime * 0.55) * 0.5 + 0.5;
-      float curtain2 = sin(vUv.x * 47.0 - uTime * 0.85) * 0.5 + 0.5;
-      float vFade = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.15, vUv.y);
-      float hFade = smoothstep(0.0, 0.18, vUv.x) * smoothstep(1.0, 0.82, vUv.x);
-      vec3 col = mix(vec3(0.16, 0.94, 0.68), vec3(0.24, 0.68, 1.0), vUv.y);
-      float a = (curtain * 0.65 + curtain2 * 0.35) * vFade * hFade * uStrength;
-      gl_FragColor = vec4(col, a);
-    }
-  `
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') $('options').open=false;
 });
-const auroraMesh = new THREE.Mesh(new THREE.PlaneGeometry(240, 88, 64, 4), auroraMat);
-auroraMesh.position.set(0, 128, -195);
-scene.add(auroraMesh);
-
-// Drifting glowing kayak lantern gliding silently up the fjord
-const skiffGroup = new THREE.Group();
-const hullGeo = new THREE.CapsuleGeometry(0.42, 3.2, 6, 12);
-hullGeo.rotateX(Math.PI / 2);
-hullGeo.scale(1, 0.45, 1);
-const hullMesh = new THREE.Mesh(
-  hullGeo,
-  new THREE.MeshStandardMaterial({ color: '#1b2632', roughness: 0.4, metalness: 0.25 })
-);
-skiffGroup.add(hullMesh);
-
-const lanternMesh = new THREE.Mesh(
-  new THREE.SphereGeometry(0.22, 12, 12),
-  new THREE.MeshBasicMaterial({ color: '#ffdf9e' })
-);
-lanternMesh.position.set(0, 0.55, 1.1);
-skiffGroup.add(lanternMesh);
-
-const lanternLight = new THREE.PointLight('#ffd280', 4.5, 16, 1.8);
-lanternLight.position.set(0, 0.75, 1.1);
-skiffGroup.add(lanternLight);
-scene.add(skiffGroup);
-
-// Pointer raycast onto water plane for live Noctiluca wakes
+document.addEventListener('pointerdown',e=>{
+  if(!$('options').contains(e.target)) $('options').open=false;
+});
+const presets={biolum:[1.35,.85,.78],aurora:[1.55,.95,1.02],dawn:[.6,1.35,.48]};
+function preset(key){
+  u.dawn.value=Number(key==='dawn');
+  u.lights.value=Number(key==='aurora');
+  stars.material.opacity=1-u.dawn.value;
+  ['Glow','Mist','Bloom'].forEach((name,i)=>{
+    const input=$('sl'+name);
+    input.value=presets[key][i];
+    input.oninput=()=>{
+      u[name.toLowerCase()].value=+input.value;
+      $('val'+name).textContent=(+input.value).toFixed(2);
+    };
+    input.oninput();
+  });
+  document.querySelectorAll('[data-preset]').forEach(btn=>{
+    btn.setAttribute('aria-pressed',key===btn.dataset.preset);
+    btn.onclick=()=>preset(btn.dataset.preset);
+  });
+}
+preset('biolum');
+$('btnPulse').onclick=()=>{
+  for(let i=0;i<7;i++) addWake((random()-.5)*22,camera.position.z-12-random()*18,1.45);
+};
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 const waterPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -824,75 +428,6 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   triggerPointerWake(e.clientX, e.clientY, 1.85);
 });
 
-// Presets & UI controls
-const PRESETS = {
-  biolum: {
-    bg: '#040a14', fog: '#06111e', hemiSky: '#4b79a8', moon: '#9ed8ff', moonInt: 1.35,
-    auroraStrength: 0.32, auroraMix: 0.25, glow: 1.35, bloom: 0.78, mist: 0.85, starOp: 0.92
-  },
-  aurora: {
-    bg: '#030d16', fog: '#061824', hemiSky: '#3ca89a', moon: '#7cf7d4', moonInt: 1.45,
-    auroraStrength: 0.95, auroraMix: 0.88, glow: 1.65, bloom: 1.02, mist: 0.95, starOp: 0.96
-  },
-  dawn: {
-    bg: '#132234', fog: '#1c3147', hemiSky: '#a8bfd6', moon: '#ffd9b3', moonInt: 1.65,
-    auroraStrength: 0.08, auroraMix: 0.12, glow: 0.62, bloom: 0.48, mist: 1.35, starOp: 0.28
-  }
-};
-
-const slGlow = document.getElementById('slGlow');
-const slMist = document.getElementById('slMist');
-const slBloom = document.getElementById('slBloom');
-const valGlow = document.getElementById('valGlow');
-const valMist = document.getElementById('valMist');
-const valBloom = document.getElementById('valBloom');
-
-function applyPreset(key) {
-  const p = PRESETS[key];
-  if (!p) return;
-  scene.background.set(p.bg);
-  scene.fog.color.set(p.fog);
-  hemiLight.color.set(p.hemiSky);
-  moonLight.color.set(p.moon);
-  moonLight.intensity = p.moonInt;
-  auroraUniforms.uStrength.value = p.auroraStrength;
-  waterUniforms.uAuroraMix.value = p.auroraMix;
-  waterUniforms.uGlow.value = p.glow;
-  bloomPass.strength = p.bloom;
-  mistMat.opacity = 0.28 * p.mist;
-  waterfallUniforms.uOpacity.value = Math.min(1.0, 0.65 * p.mist + 0.2);
-  stars.material.opacity = p.starOp;
-
-  slGlow.value = p.glow; valGlow.textContent = p.glow.toFixed(2);
-  slMist.value = p.mist; valMist.textContent = p.mist.toFixed(2);
-  slBloom.value = p.bloom; valBloom.textContent = p.bloom.toFixed(2);
-
-  document.querySelectorAll('.preset').forEach((el) => {
-    el.classList.toggle('active', el.dataset.preset === key);
-  });
-}
-
-document.querySelectorAll('.preset').forEach((btn) => {
-  btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
-});
-
-slGlow.addEventListener('input', () => {
-  const v = parseFloat(slGlow.value);
-  waterUniforms.uGlow.value = v;
-  valGlow.textContent = v.toFixed(2);
-});
-slMist.addEventListener('input', () => {
-  const v = parseFloat(slMist.value);
-  mistMat.opacity = 0.28 * v;
-  waterfallUniforms.uOpacity.value = Math.min(1.0, 0.65 * v + 0.2);
-  valMist.textContent = v.toFixed(2);
-});
-slBloom.addEventListener('input', () => {
-  const v = parseFloat(slBloom.value);
-  bloomPass.strength = v;
-  valBloom.textContent = v.toFixed(2);
-});
-
 const toastEl = document.getElementById('toast');
 let toastTimer = 0;
 function showToast(msg) {
@@ -901,32 +436,9 @@ function showToast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
 }
-
-document.getElementById('btnPulse').addEventListener('click', () => {
-  for (let i = 0; i < 6; i++) {
-    addWake((Math.random() - 0.5) * 32, -8 - Math.random() * 54, 1.9);
-  }
-  showToast('Noctiluca bloom pulse triggered across Piopiotahi');
-});
-
-let driftCam = true;
-const btnCamera = document.getElementById('btnCamera');
-btnCamera.classList.add('active');
-btnCamera.addEventListener('click', () => {
-  driftCam = !driftCam;
-  btnCamera.classList.toggle('active', driftCam);
-  showToast(driftCam ? 'Cinematic fjord drift on' : 'Free orbit camera');
-});
-controls.addEventListener('start', () => {
-  if (driftCam) {
-    driftCam = false;
-    btnCamera.classList.remove('active');
-  }
-});
-
 // Still PNG export
 document.getElementById('btnStill').addEventListener('click', () => {
-  composer.render();
+  render();
   const a = document.createElement('a');
   a.download = 'assembl-piopiotahi-bioluminescence.png';
   a.href = canvas.toDataURL('image/png');
@@ -937,13 +449,13 @@ document.getElementById('btnStill').addEventListener('click', () => {
 // 60fps 10s WebM video capture
 const btnRec = document.getElementById('btnRec');
 let mediaRecorder = null;
-let recChunks = [];
+let timer;
 btnRec.addEventListener('click', () => {
   if (mediaRecorder && mediaRecorder.state === 'recording') {
     mediaRecorder.stop();
     return;
   }
-  if (!canvas.captureStream || typeof MediaRecorder === 'undefined') {
+  if (!canvas.captureStream || typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported('video/webm')) {
     showToast('Video capture not supported in this browser');
     return;
   }
@@ -951,12 +463,13 @@ btnRec.addEventListener('click', () => {
   const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
     ? 'video/webm;codecs=vp9'
     : 'video/webm';
-  recChunks = [];
+  const recChunks = [];
   mediaRecorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000 });
   mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recChunks.push(e.data); };
   mediaRecorder.onstop = () => {
+    clearTimeout(timer);stream.getTracks().forEach(track=>track.stop());
     btnRec.classList.remove('recording');
-    btnRec.textContent = 'Rec 10s';
+    btnRec.textContent = 'Record 10s';
     const blob = new Blob(recChunks, { type: mime });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -964,81 +477,58 @@ btnRec.addEventListener('click', () => {
     a.href = url;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    showToast('Saved 10s Piopiotahi video clip');
+    showToast('Saved Piopiotahi video');
   };
   mediaRecorder.start();
   btnRec.classList.add('recording');
   btnRec.textContent = 'Recording...';
-  showToast('Recording 10s clip at 60fps');
-  setTimeout(() => {
+  showToast('Recording up to 10 seconds');
+  timer=setTimeout(() => {
     if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
   }, 10000);
 });
 
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+function resize(){
+  camera.aspect=innerWidth/innerHeight;
+  camera.fov=camera.aspect<1 ? Math.min(69,44/camera.aspect) : 44;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_DPR));
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  composer.setSize(window.innerWidth, window.innerHeight);
-});
-
-const clock = new THREE.Clock();
-const fpsEl = document.getElementById('fpsReadout');
-let frames = 0, fpsLast = performance.now(), skiffWakeTimer = 0;
-
-// Seed gentle opening wakes
-addWake(0, 12, 1.35);
-addWake(-9, -18, 1.15);
-addWake(11, -36, 1.25);
-
-function animate() {
-  requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.05);
-  const t = clock.getElapsedTime();
-
-  waterUniforms.uTime.value = t;
-  waterfallUniforms.uTime.value = t;
-  auroraUniforms.uTime.value = t;
-
-  // Drift kayak skiff along the channel and emit soft bioluminescent wakes
-  const skiffZ = 24 - ((t * 2.1) % 92);
-  const skiffX = Math.sin(skiffZ * 0.022) * 8.5 - 2;
-  skiffGroup.position.set(skiffX, 0.25 + Math.sin(t * 2.1) * 0.08, skiffZ);
-  skiffGroup.rotation.y = Math.PI + Math.cos(skiffZ * 0.022) * 0.22;
-  skiffWakeTimer += dt;
-  if (skiffWakeTimer > 0.42) {
-    skiffWakeTimer = 0;
-    addWake(skiffX, skiffZ + 1.4, 0.85);
-  }
-
-  // Gentle mist drift
-  const mp = mistGeo.attributes.position;
-  for (let i = 0; i < mistCount; i++) {
-    const x = mp.getX(i) + Math.sin(t * 0.25 + mistSeeds[i]) * dt * 0.65;
-    const y = mp.getY(i) + Math.cos(t * 0.3 + mistSeeds[i]) * dt * 0.14;
-    mp.setXY(i, x, y);
-  }
-  mp.needsUpdate = true;
-
-  if (driftCam) {
-    camera.position.x = Math.sin(t * 0.11) * 14;
-    camera.position.y = 13.5 + Math.sin(t * 0.18) * 2.2;
-    camera.position.z = 74 + Math.cos(t * 0.09) * 8;
-    controls.target.set(Math.sin(t * 0.08) * 5, 11.5, -38);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(2300000/(innerWidth*innerHeight))));
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.getDrawingBufferSize(u.resolution.value);
+  reflection.setSize(Math.ceil(canvas.width*.55), Math.ceil(canvas.height*.55));
+}
+resize();
+window.addEventListener('resize',resize);
+let last=performance.now(), stamp=last,frames=0,lastWake=-1;
+let dirty=true;
+for(const type of ['input','pointerdown','pointermove','resize','click','wheel'])
+  window.addEventListener(type,()=>dirty=true,{passive:true});
+controls.addEventListener('change',()=>dirty=true);
+function tick(now){
+  requestAnimationFrame(tick);
+  const dt=Math.min((now-last)*.001,.06);
+  last=now;
+  if(document.hidden || (paused && !dirty && mediaRecorder?.state!=='recording')) return;
+  if(!paused){
+    const t=u.t.value+=dt;
+    drift(t);
+    if(t-lastWake>.88){
+      lastWake=t;
+      addWake(skiff.position.x,skiff.position.z,.57);
+    }
+    if(drifting){
+      camera.position.lerp(new THREE.Vector3(Math.sin(t*.085)*3,4+.35*Math.sin(t*.18),65+Math.sin(t*.09)*2),dt*2);
+    }
+    frames++;
+    if(now-stamp>750){
+      $('fpsReadout').textContent=Math.round(1000*frames/(now-stamp))+' fps';
+      stamp=now;
+      frames=0;
+    }
   }
   controls.update();
-  composer.render();
-
-  frames++;
-  const now = performance.now();
-  if (now - fpsLast >= 600) {
-    fpsEl.textContent = `${Math.round((frames * 1000) / (now - fpsLast))} fps`;
-    frames = 0;
-    fpsLast = now;
-  }
+  render();
+  dirty=false;
 }
-animate();
-</script>
-</body>
-</html>
+requestAnimationFrame(tick);
+</script></body></html>

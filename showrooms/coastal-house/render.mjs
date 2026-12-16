@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {buildRoom,points} from './room.mjs?v=shingle1'
+import {buildRoom,points} from './room.mjs?v=limb2'
 import {clamp} from '../shared/decision.mjs'
 import {delivery} from './delivery.mjs'
 

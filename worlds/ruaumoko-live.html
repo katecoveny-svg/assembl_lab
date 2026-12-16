@@ -15,18 +15,31 @@
     }
   }
   </script>
-<link rel="stylesheet" href="./ruaumoko/section.css">
+<link rel="stylesheet" href="./ruaumoko/section.css?v=atlas3">
 </head>
 <body>
 <canvas id="c" aria-label="Drag to rotate the terrain, pinch to zoom or select a quake below."></canvas>
-<header><a class="brand" href="/">assembl<span>.</span></a>
-<nav><button id="btn-still">Still PNG</button><button id="btn-rec">Rec 10s</button><button id="btn-share">Share</button><button id="about" aria-label="Data and sources">Data</button></nav></header>
+<header>
+ <a class="brand" href="/" aria-label="assembl home">assembl<span>.</span></a>
+ <nav aria-label="Atlas tools">
+  <button id="btn-still" aria-label="Download PNG" title="Download PNG"><svg viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5"/></svg><span>PNG</span></button>
+  <button id="btn-rec" aria-pressed="false" aria-label="Record up to ten seconds" title="Record up to ten seconds"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/></svg><span>Rec 10s</span></button>
+  <button id="btn-share" aria-label="Copy link" title="Copy link"><svg viewBox="0 0 24 24"><path d="m9 15 6-6m-5-1 3-3a4.25 4.25 0 0 1 6 6l-3 3m-8-4-3 3a4.25 4.25 0 0 0 6 6l3-3"/></svg><span>Share</span></button>
+  <button id="about" aria-label="Data and sources" title="Data and sources"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></svg><span>Data</span></button>
+ </nav>
+</header>
 <section class="intro">
- <div class="over">Aotearoa &nbsp; / &nbsp; Seismic atlas</div>
- <h1>Rūaumoko <em id="current"></em></h1>
- <div id="feed" role="status">Checking GeoNet…</div>
+ <div class="identity"><h1>Rūaumoko</h1><span class="over">Aotearoa seismic atlas</span></div>
+ <div class="status"><em id="current"></em><span id="feed" role="status">Checking GeoNet…</span></div>
 </section>
-<div class="views"><button id="map" aria-pressed="false">Map</button><button id="relief" aria-pressed="true">Relief</button><button id="section" aria-pressed="false">Cross-section</button><button id="reset">Reset</button></div>
+<div class="views" role="group" aria-label="View">
+ <button id="map" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6 3V6"/></svg>Map</button>
+ <button id="relief" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 18 10 5l4 7 3-4 5 10ZM7 10l3 2 3-2"/></svg>Relief</button>
+ <button id="section" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m3 8 9-5 9 5-9 5Zm0 4 9 5 9-5M3 16l9 5 9-5"/></svg>Cross-section</button>
+ <button id="reset" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg></button>
+</div>
+<div id="cities" aria-hidden="true"></div>
+<div id="scale" hidden></div>
 <div id="guide" aria-hidden="true"></div>
 <div id="profile-key" hidden></div><div id="readout" hidden></div>
 <div id="ring" hidden></div>
@@ -38,16 +51,16 @@
   <span id="hint">Drag to rotate · Tap a quake</span>
  </div>
  <div class="rail">
-  <button id="chosen" aria-label="View this earthquake at GeoNet" disabled><b id="mag">—</b><span><strong id="place">Waiting for GeoNet</strong><small id="when"></small></span></button>
+  <button id="chosen" aria-live="polite" aria-label="View this earthquake at GeoNet" disabled><b id="mag">—</b><span><strong id="place">Waiting for GeoNet</strong><small id="when"></small></span></button>
   <div class="step"><button id="prev" aria-label="Previous event">‹</button><button id="next" aria-label="Next event">›</button></div>
   <div class="stats"><button id="largest"><small>Largest</small><b>—</b></button><button id="deep"><small>Deepest</small><b>—</b></button><button id="browse"><small>Events</small><b>—</b></button></div>
  </div>
  <footer><span>GeoNet · Mapzen Terrain &nbsp; / &nbsp; <button id="details">Model &amp; credits</button></span><span>Not an alert service</span></footer>
 </section>
-<dialog id="events"><form method="dialog"><button>Close</button></form><h2>Earthquakes</h2><p id="eventStatus"></p><div id="rows"></div></dialog>
-<dialog id="info"><form method="dialog"><button>Close</button></form>
+<dialog id="events" aria-label="Earthquakes"><form method="dialog"><button>Close</button></form><h2>Earthquakes</h2><p id="eventStatus"></p><div id="rows"></div></dialog>
+<dialog id="info" aria-label="Reading the cutaway"><form method="dialog"><button>Close</button></form>
 <h2>Reading the cutaway</h2>
-<p>Map and relief show the surface location of each earthquake. The side of the model projects the same earthquakes onto its depth scale. Switch to cross-section to read the reported depths. Colour indicates depth and larger points indicate higher magnitude. A white ring marks your selection. Tap the event name for the GeoNet record.</p>
+<p>Map and relief show the surface location of each earthquake. The side of the model projects the same earthquakes onto its depth scale. Switch to cross-section to read the reported depths. Colour indicates depth and larger points indicate higher magnitude. Small squares mark cities for orientation. A white ring marks your selection. Tap the event name for the GeoNet record.</p>
 <p>The land and seafloor relief are exaggerated for visibility. The depth grid is a scale, not a description of subsurface rock. In narrow portrait mode the section also stretches the vertical axis by the factor shown. Below sea level, depth is linear (approximately 111 km per map unit before vertical scaling). The section looks northwest, projecting all events onto one plane from southwest to northeast. The shoreline, ridges and seafloor contours come from elevation data. No fault geometry or future events are inferred.</p>
 <p id="source"></p>
 <p>GeoNet’s <a href="https://api.geonet.org.nz/quake?MMI=2">quake feed</a> requests MMI 2 and returns at most 100 records. Only events inside the displayed area and depth range are shown, excluding deleted records. Intensity is not magnitude. Preliminary locations can change. Not an alert service. See <a href="https://www.geonet.org.nz/earthquake">GeoNet</a> for official information.</p>
@@ -56,5 +69,6 @@
 <p><a href="https://www.assembl.co.nz/#start">Put this on your site</a></p>
 </dialog>
 <div id="toast" role="status"></div>
-<script type="module" src="./ruaumoko/section.js?v=relief2"></script>
+<script type="module" src="./ruaumoko/section.js?v=atlas3"></script>
 </body></html>
+

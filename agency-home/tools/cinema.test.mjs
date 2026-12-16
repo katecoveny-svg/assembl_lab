@@ -63,7 +63,7 @@ const journey=async()=>{
    const cut=width/height<.85?'tall':'wide'
    for(const [key,asset,destination] of [
     ['daylight','swell-'+cut+'.jpg','yacht'],
-    ['garden','tarn-'+cut+'.jpg','bloom'],
+    ['garden','alpine-'+cut+'.jpg','bloom'],
     ['arch','waiheke.jpg','tent'],
     ['detail','gulf.webp','ocean']
    ]){
@@ -92,19 +92,48 @@ const journey=async()=>{
    frame.src='/folio-fixture'
    await galleryLoaded
    const lab=frame.contentDocument
-   const gallery=lab.querySelector('.collection.reel')
-   test(gallery && gallery.scrollWidth>gallery.clientWidth,'studio gallery missing')
+   const gallery=lab.querySelector('#studios.interactive .entries')
+   test(gallery && gallery.children.length>=13,'studio index missing')
    test(lab.documentElement.scrollWidth<=width+1,'Lab overflow')
-   lab.querySelector('[aria-label="Next studio"]').click()
-   await wait(100)
-   test(gallery.scrollLeft>0,'gallery movement')
-   lab.querySelector('.choose button:nth-child(2)').click()
-   for(const card of gallery.children) test(card.hidden===(card.dataset.kind!=='Spaces'),'studio filter')
-   const mode=lab.querySelector('.folio-controls button:nth-child(2)')
-   mode.click()
-   test(!gallery.matches('.reel') && lab.documentElement.scrollWidth<=width+1,'grid layout')
-   mode.click()
-   test(gallery.matches('.reel'),'gallery restore')
+   for(const id of ['bloom','manu','ruaumoko','fiordland','plan-drop']){
+    const row=gallery.querySelector('[data-id="'+id+'"]')
+    const button=row.querySelector('button')
+    button.click()
+    const selected=lab.querySelector('.plate:not([hidden])')
+    test(selected.id==='preview-'+id && selected.href===row.querySelector('a').href,'preview mismatch '+id)
+    test(button.getAttribute('aria-pressed')==='true' && button.offsetHeight>=44,'preview target '+id)
+    test(lab.documentElement.scrollWidth<=width+1,'selection overflow '+id)
+   }
+   for(const filter of lab.querySelectorAll('.choose button')){
+    filter.click()
+    const first=gallery.querySelector('.entry:not([hidden])')
+    for(const card of gallery.children) test(card.hidden===(filter.textContent!=='All'&&card.dataset.kind!==filter.textContent),'studio filter')
+    test(lab.querySelector('.plate:not([hidden])').id==='preview-'+first.dataset.id,'filter out of sync')
+   }
+   lab.querySelector('.choose button').click()
+   test(lab.querySelector('#preview-bloom:not([hidden])'),'reset collection')
+   test(lab.querySelector('[data-preview=bloom]')?.hash==='#b1.bp.0.1.','garden link')
+   test(lab.querySelector('.scene-index a[href*="study=summer"]'),'terrace route missing')
+   if([320,390,844,1440].includes(width)){
+    const bloomReady=new Promise(resolve=>frame.onload=resolve)
+    frame.src='/bloom/index.html#b1.bp.0.1.'
+    await bloomReady
+    const bloom=frame.contentDocument
+    const lighting=bloom.querySelectorAll('.hours button')
+    for(const i of [1,2,0]){
+     const src='/bloom/meadow'+(width/height<=.8?'-phone':'')+i+'.webp'
+     const ready=()=>!bloom.querySelector('#study').hidden&&bloom.querySelector('img.plate')?.naturalWidth>0&&bloom.querySelector('img.plate').currentSrc.endsWith(src)&&lighting[i]?.getAttribute('aria-pressed')==='true'
+     if(i!==1)lighting[i].click()
+     for(let attempt=0;attempt<160&&!ready();attempt++)await wait(25)
+     test(ready()&&!bloom.querySelector('#study').hidden,'preview missing '+src+' '+bloom.querySelector('img.plate')?.currentSrc+' '+bloom.body.innerText.slice(0,150))
+     test(frame.contentWindow.location.hash==='#b1.bp.0.1.','changed painted link')
+     test(bloom.documentElement.scrollWidth<=width+1,'garden overflow')
+     for(const button of [...lighting,bloom.querySelector('#retry'),bloom.querySelector('.return a')]){
+      const b=button.getBoundingClientRect()
+      test(b.height>=44&&bloom.elementFromPoint(b.x+b.width/2,b.y+b.height/2)===button,'garden button blocked')
+     }
+    }
+   }
    records.push(width+'x'+height)
    frame.remove()
   }
@@ -228,6 +257,11 @@ const server=createServer(async(req,res)=>{
  if(req.url==='/checks-done'){releasePage();res.writeHead(204);return res.end()}
  try{
   const path=new URL(req.url,'http://127.0.0.1').pathname
+  if(/^\/bloom\/[a-z0-9.-]+$/.test(path)||['/shared/design/frame-study.mjs','/lab/v3/r187/three.mjs','/lab/v3/instrument.woff'].includes(path)){
+   const data=await readFile(new URL('../..'+path,import.meta.url))
+   res.writeHead(200,{'Content-Type':types[extname(path)],'Content-Security-Policy':"default-src 'self'; object-src 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'"})
+   return res.end(data)
+  }
   // Use the generated Lab and its actual controls without starting remote scenes.
   if(['/folio-fixture','/lab/ui/home.js','/lab/ui/home.css','/lab/ui/assembl-lab.css','/lab/ui/library.css'].includes(path)){
    const file=path==='/folio-fixture'?'index.html':path.slice(1)

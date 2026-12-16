@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {random} from '../../../shared/garden/random.mjs'
-import {barkTubes,barkMaterial} from './bark.mjs?v=wood1'
+import {barkTubes,barkMaterial} from './bark.mjs?v=plates2'
 
 // Tī kōuka. One indexed crown of folded, drooping straps instanced at
 // branching tips, with a shorter skirt of spent leaves below the new growth.

@@ -65,19 +65,25 @@ function surface(){
       }
     }
   }
-  // Fold a blade on the vein. Consistent winding on both sides allows
-  // Three to reverse the undersides without coincident back faces.
-  function leaf(base,end,side,width,tone,shade,tissue,fold=true){
-    const mid=base.clone().lerp(end,.52)
-    mid.y+=width*.38
-    const ridge=push(base,tone,shade*.56,0,0,tissue)
-    const left=push(mid.clone().addScaledVector(side,-width),tone,shade*.84,-1,.52,tissue,.12)
-    const right=push(mid.clone().addScaledVector(side,width),tone,shade,1,.52,tissue,.12)
-    const tip=push(end,tone,shade*1.14,0,1,tissue,.28)
-    if(fold){
-      const vein=push(mid.addScaledVector(up,width*.32),tone,shade*1.15,0,.52,tissue,.11)
-      indices.push(ridge,left,vein,ridge,vein,right,left,tip,vein,vein,tip,right)
-    }else indices.push(ridge,left,right,right,left,tip)
+  // A bent, tapering lamina. The two shoulders turn independently
+  // towards the light. Local coordinates survive the bend for venation.
+  function leaf(base,end,side,width,tone,shade,tissue){
+    const fern=tissue===2
+    const w=width*(fern?.57:.88)
+    const first=fern?.21:.30, second=fern?.59:.70
+    const curve=(t,a)=>{
+      const p=base.clone().lerp(end,t)
+      p.y+=w*(fern?.95:.48)*4*t*(1-t)
+      return p.addScaledVector(side,w*(a+(fern?.67:.22)*t*t))
+    }
+    const i=push(base,tone,shade*.44,0,0,tissue)
+    const spread=fern?.98:.88, tip=fern?.71:.94
+    push(curve(first,-spread),tone,shade*.76,-spread,first,tissue,.06)
+    push(curve(first,spread),tone,shade*.94,spread,first,tissue,.06)
+    push(curve(second,-tip),tone,shade*.91,-tip,second,tissue,.15)
+    push(curve(second,tip),tone,shade*1.07,tip,second,tissue,.15)
+    push(curve(1,0),tone,shade*1.26,0,1,tissue,.28)
+    indices.push(i,i+1,i+2,i+1,i+3,i+2,i+2,i+3,i+4,i+3,i+5,i+4)
   }
   return {push,strip,stalk,leaf,finish,indices}
 }
@@ -85,10 +91,10 @@ function surface(){
 // Integrate each arch from the sheathing base to the papery tip. Older
 // Carex blades curl out and over, leaving the inner growth more upright.
 function tussock(mesh,r,compact,carex){
-  const count=carex?(compact?38:64):(compact?6:12)
-  const steps=carex?(compact?3:4):2
-  const green=colour(carex?0x687531:0x5c762d)
-  const fresh=colour(carex?0x9ba541:0xa0ac4b)
+  const count=carex?(compact?30:57):(compact?6:12)
+  const steps=carex?(compact?4:5):2
+  const green=colour(carex?0x52682f:0x426033)
+  const fresh=colour(carex?0xacb560:0xa6bd59)
   const straw=colour(carex?0xc58138:0xb29856)
   const amber=.35+.63*r()
   for(let i=0;i<count;i++){
@@ -98,7 +104,7 @@ function tussock(mesh,r,compact,carex){
     const reach=(.78+.32*r())*(carex?1:1.12-.41*age)
     const root=radial(a,(carex?.22:.34)*age,-.012)
     const twist=.72*r()-.36,roll=PI*r(),bend=r()-.5
-    const w=(carex?.0078:.018)*(compact?1.35:1)*(.64+.62*r())
+    const w=(carex?.009:.018)*(compact?1.35:1)*(.64+.62*r())
     const tone=green.clone().lerp(fresh,r()*.66)
     const dried=carex?amber*age**2:age>.94?.33:.04
     const gain=(.62+.62*r())*(1.07-age*.16)
@@ -143,7 +149,7 @@ function fern(mesh,r,compact){
     const span=(.4+.73*age)*(.92+.17*r())
     const rise=1.03-.27*age+.13*r(),drop=.087+.66*age**1.8
     const lean=.43*(r()-.5),roll=.71*(r()-.5)
-    const tone=colour(0x346035).lerp(colour(0x8da748),.8*(1-age)+.13*r())
+    const tone=colour(0x285032).lerp(colour(0x85ac50),.8*(1-age)+.13*r())
     const petiole=colour(0x536224).lerp(colour(0x756335),age)
     const curve=t=>radial(a+lean*t,span*t*(.65+.35*t),rise*(1-(1-t)**2.38)-drop*t**2.86)
     mesh.stalk(curve,.013,petiole,pairs+2,.99-.16*age)
@@ -151,15 +157,15 @@ function fern(mesh,r,compact){
       const u=(i+(side===1?.22:.62))/pairs
       const t=.16+.823*u
       const o=attached(curve,pairs+2,t)
-      const tangent=curve(t+.001).sub(o).normalize()
+      const tangent=curve(t+.001).sub(curve(t-.001)).normalize()
       const lateral=radial(a+lean*t+PI*.5,side)
       const normal=lateral.clone().cross(tangent).multiplyScalar(side).normalize()
       const len=.181*sin((u*.95+.043)*PI)**.64*(1.16-.49*u)*(.86+.28*r())
-      const end=o.clone().addScaledVector(lateral,len).addScaledVector(tangent,len*(.26+.58*u))
+      const end=o.clone().addScaledVector(lateral,len).addScaledVector(tangent,len*(.30+.63*u))
       end.y+=len*(roll*side-.23*age+.10*r())
       const across=tangent.clone().addScaledVector(lateral,-.33-.27*u).addScaledVector(normal,.36*side+.42*roll).normalize()
       const shade=(.68+.44*r())*(.81+.23*(1-age))
-      mesh.leaf(o,end,across,Math.min(.055,len*.31)*(compact?1.3:1),tone,shade,2)
+      mesh.leaf(o,end,across,Math.min(.055,len*.27)*(compact?1.08:.96),tone,shade,2)
     }
   }
   // An unrolling crozier with a narrowing spiral, carried by a round stem.
@@ -177,7 +183,7 @@ function fern(mesh,r,compact){
 // Broad-leaved hebe. Shoots fork from a woody scaffold, and each
 // successive opposite pair turns a quarter turn as the internodes close.
 function hebe(mesh,r,compact){
-  const limbs=compact?6:8,shoots=compact?4:5,nodes=compact?5:6
+  const limbs=compact?6:8,shoots=compact?4:5,nodes=compact?4:6
   const bark=colour(0x644931),stalk=colour(0x6b682e)
   for(let k=0;k<limbs;k++){
     const a=k*turn+.23*r(),age=k/limbs
@@ -195,12 +201,12 @@ function hebe(mesh,r,compact){
         const origin=shoot(t),axis=heading+PI*j/2+.24*r()
         const shade=(.42+.53*t)*(.84+.27*r())
         for(const side of [0,PI]){
-          const hue=colour(0x294529).lerp(colour(0x91a448),n**3*.61+.14*r())
+          const hue=colour(0x204938).lerp(colour(0x87ac4b),n**3*.61+.14*r())
           const size=(.101+.048*r())*(1-.34*n**4)
           const angle=axis+side
           const end=origin.clone().add(radial(angle,size,size*(.17+n*.81)))
           const cross=radial(angle+PI/2,1,.51*(r()-.5))
-          mesh.leaf(origin,end,cross,size*.342,hue,shade,3,!compact&&j===nodes-1)
+          mesh.leaf(origin,end,cross,size*.351,hue,shade,3)
         }
       }
     }
@@ -240,7 +246,7 @@ function growth(shader,wind){
 
 // Re-use the renderer's shadowed directional irradiance for backlighting.
 // The leaf is opaque to the depth buffer, including at grazing angles.
-function tissue(shader,compact){
+function tissue(shader){
   const chunk=T.ShaderChunk.lights_fragment_begin
   const start=chunk.indexOf('getDirectionalLightInfo(')
   const at=chunk.indexOf('RE_Direct(',start)
@@ -249,26 +255,24 @@ function tissue(shader,compact){
       float facingSun=saturate(dot(-geometryViewDir,directLight.direction));
       float back=saturate(dot(-geometryNormal,directLight.direction));
       float wax=pow(saturate(dot(reflect(-directLight.direction,geometryNormal),geometryViewDir)),24.);
-      float thin=step(.5,vBlade.z)*(vBlade.z<2.5?.48:.30);
+      float thin=step(.5,vBlade.z)*(vBlade.z<2.5?.57:.43);
       float scatter=thin*back*(.48+.81*facingSun*facingSun);
       vec3 through=diffuseColor.rgb*vec3(1.02,1.,.43)*scatter;
       float sheen=thin*wax*(vBlade.z>2.5?.29:.095);
       reflectedLight.directDiffuse+=(through+vec3(sheen))*directLight.color*RECIPROCAL_PI;
     #endif
   `
-  const leaf=compact?'':`
+  const leaf=`
+    float across=abs(vBlade.x),along=vBlade.y;
+    float px=fwidth(vBlade.x), py=fwidth(along);
     if(vBlade.z>.5){
-      float across=abs(vBlade.x),along=vBlade.y;
-      float nearView=1.-smoothstep(.04,.42,fwidth(across));
-      float vein=1.-smoothstep(.01,.13,across);
-      float striae=vBlade.z<1.5?sin(38.*across):sin(79.*along-7.*across);
-      diffuseColor.rgb*=1.+nearView*(.24*vein+.055*striae);
-      if(vBlade.z>1.5&&vBlade.z<2.5){
-        // Pale bands along each pinna and a brighter finely toothed edge.
-        float width=min(along/.52,(1.-along)/.48);
-        float lip=smoothstep(width-.1,width,across);
-        diffuseColor.rgb*=1.+nearView*lip*(.15+.19*striae);
-      }
+      float nearView=1.-smoothstep(.10,.54,px);
+      float vein=1.-smoothstep(.01,.085+.25*px,across);
+      float wave=along*6.-across*(1.38-.62*across);
+      float veinlet=1.-smoothstep(.015,.108,abs(fract(wave+.5)-.5));
+      float fade=1.-smoothstep(.018,.069,py);
+      float striae=vBlade.z<1.5?sin(31.*across)*.12*(1.-smoothstep(.04,.12,px)):fade*(veinlet*.25+.068*cos(6.28*wave));
+      diffuseColor.rgb*=1.+vec3(1.,.72,.37)*nearView*(.52*vein*(1.-.47*along)+striae+.17*across*across);
     }
   `
   shader.fragmentShader='varying vec3 vBlade;\n'+shader.fragmentShader
@@ -299,7 +303,7 @@ export function greenery(group,plants,wind,compact=false){
   if(!batches.size)return
   const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
   material.customProgramCacheKey=()=>compact?'bloom-foliage-low':'bloom-foliage'
-  material.onBeforeCompile=shader=>{growth(shader,wind);tissue(shader,compact)}
+  material.onBeforeCompile=shader=>{growth(shader,wind);tissue(shader)}
   const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide})
   depth.customProgramCacheKey=()=>'bloom-growth-depth'
   depth.onBeforeCompile=shader=>growth(shader,wind)

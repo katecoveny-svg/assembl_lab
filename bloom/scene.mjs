@@ -1,9 +1,9 @@
 import * as T from '../lab/v3/r187/three.mjs'
-import {greenery} from './grass.mjs?v=4'
-import {botanics} from './botanics.mjs?v=4'
+import {greenery} from './grass.mjs?v=5'
+import {botanics} from './botanics.mjs?v=5'
 import {wildlife} from './animals.mjs?v=4'
-import {pond,shallows} from './pond.mjs?v=5'
-import {beech} from './beech.mjs?v=4'
+import {pond,shallows} from './pond.mjs?v=6'
+import {beech} from './beech.mjs?v=5'
 import {rng,tools,tau} from './meadow.mjs'
 
 const {sin,cos,hypot,min,max,abs}=Math
@@ -36,53 +36,80 @@ function reset(layer){
 function field(patches){
  const bins=new Map()
  for(const p of patches){
-   for(let i=Math.floor(p.x-p.rx-.35);i<=p.x+p.rx+.35;i++)
-    for(let j=Math.floor(p.z-p.rz-.35);j<=p.z+p.rz+.35;j++){
+   for(let i=Math.floor(p.x-p.rx-.51);i<=p.x+p.rx+.51;i++)
+    for(let j=Math.floor(p.z-p.rz-.51);j<=p.z+p.rz+.51;j++){
      const k=i*100+j
      if(!bins.has(k))bins.set(k,[])
      bins.get(k).push(p)
     }
  }
  return (x,z)=>{
-   const ripple=.068*sin(4.9*x+2.74*z)+.046*sin(7*z-2.31*x)+.027*sin(14.7*x+9.2*z)
    let d=1
    const nearby=bins.get(Math.floor(x)*100+Math.floor(z))
-   if(nearby)for(const p of nearby){
-     const distance=(hypot((x-p.x)/p.rx,(z-p.z)/p.rz)-1)*min(p.rx,p.rz)+ripple*min(1,p.rx)
-     d=p.dry?max(d,-distance):min(d,distance)
+   if(nearby){
+     const ripple=.064*sin(4.9*x+2.74*z)+.043*sin(7*z-2.31*x)+.019*sin(14.7*x+9.2*z)
+     for(const p of nearby){
+       const u=(x-p.x)/p.rx,v=(z-p.z)/p.rz
+       const distance=(Math.sqrt(u*u+v*v)-1)*min(p.rx,p.rz)+ripple*min(1,p.rx)
+       // Blend intersecting edges over a palm's width. Preserve stroke
+       // order so a subsequent pool still cuts through an eraser mark.
+       const a=p.dry?-d:d
+       const join=max(0,.11-abs(a-distance))
+       const merged=min(a,distance)-join*join/.44
+       d=p.dry?-merged:merged
+     }
    }
-   const dry=ease(clamp((d+.1)*2.6))
-   const roll=.034*sin(3.9*x+.83*z)+.02*sin(8.1*z-4*x)+.011*sin(x*19+z*6.2)
-   return dry*(.128+roll+.21*ease(clamp((abs(x)-1.5)*.45))+.039*cos(2*x-z))+
-     (1-dry)*(-.34*ease(clamp(-d*2.2))-.019+.32*clamp(d,0,.18)+.31*roll)
+   const roll=.027*sin(3.9*x+.83*z)+.015*sin(8.1*z-4*x)+.005*sin(x*19+z*6.2)
+   const dry=ease(clamp((d+.084)*2.48))
+   // Keep the tide line shallow, including at the base of raised banks.
+   const inland=.119+roll+.21*ease(clamp((abs(x)-1.5)*.45))+.034*cos(2*x-z)
+   return dry*inland+(1-dry)*(-.329*ease(clamp(-d*1.87))-.019+.23*roll)
  }
 }
 function ground(scene,compact){
  const g=new T.PlaneGeometry(20,9,compact?224:330,compact?104:152)
  g.rotateX(-Math.PI/2);g.translate(0,0,-1)
- const p=g.attributes.position,c=new T.BufferAttribute(new Float32Array(p.count*3),3)
- g.setAttribute('color',c)
+ const p=g.attributes.position
  // Track the exact editable floor at its vertices. Depth is in metres,
  // stored as one byte per vertex for linear sampling even on phones.
  const cols=g.parameters.widthSegments+1,rows=g.parameters.heightSegments+1
  const depth=new T.DataTexture(new Uint8Array(p.count),cols,rows,T.RedFormat)
  depth.magFilter=depth.minFilter=T.LinearFilter
- const m=new T.MeshStandardMaterial({vertexColors:true,roughness:1})
+ // One small, mipmapped noise field supplies fine silt, moss and pebble
+ // variation. Use unrelated rotations and wavelengths to avoid a grid.
+ const seed=rng(8402)
+ const grain=new T.DataTexture(Uint8Array.from({length:128*128},()=>seed()*256),128,128,T.RedFormat)
+ grain.wrapS=grain.wrapT=T.RepeatWrapping
+ grain.magFilter=T.LinearFilter;grain.minFilter=T.LinearMipmapLinearFilter
+ grain.generateMipmaps=grain.needsUpdate=true
+ const m=new T.MeshStandardMaterial({roughness:1})
  m.onBeforeCompile=s=>{
+   s.uniforms.meadowGrain={value:grain}
    s.vertexShader='varying vec3 meadowPos;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nmeadowPos=position;')
    s.fragmentShader=`varying vec3 meadowPos;
+   uniform sampler2D meadowGrain;
    float grit(vec2 p){
      vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
      q+=dot(q,q.yzx+33.33);
      return fract((q.x+q.y)*q.z);
    }\n`+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
      vec2 ground=meadowPos.xz;
-     vec2 scale=ground*142.;
-     float sharp=1.-smoothstep(.5,1.4,length(fwidth(scale)));
-     // Submerged shingle between the larger stones, shaded into the
-     // seams. Use a warped cell domain to break up regular spacing.
-     float bed=smoothstep(-.325,-.05,meadowPos.y)*(1.-smoothstep(.0,.036,meadowPos.y));
-     vec2 cell=mat2(.8,-.6,.6,.8)*ground*vec2(18.,24.)+.34*sin(ground.yx*15.);
+     mat2 tiltAxis=mat2(.8,-.6,.6,.8);
+     vec2 strata=tiltAxis*ground;
+     float loam=texture2D(meadowGrain,strata*.042).r;
+     float mid=texture2D(meadowGrain,ground*.181).r;
+     float fine=texture2D(meadowGrain,strata*.91).r;
+     float sand=texture2D(meadowGrain,ground*2.18).r;
+     float humus=loam*.58+mid*.32+fine*.1;
+     float level=meadowPos.y+.054*(humus-.5);
+     vec3 moss=mix(vec3(.030,.049,.009),vec3(.098,.116,.028),humus);
+     vec3 bank=mix(vec3(.123,.094,.058),moss,smoothstep(.005,.117,level));
+     vec3 soil=mix(vec3(.008,.029,.025),bank,smoothstep(-.35,.008,level));
+     // The detail decays with depth and footprint. Warp and compress the
+     // gravel coordinates on slopes so stones stay round on steep banks.
+     float bed=smoothstep(-.344,-.054,level)*(1.-smoothstep(-.026,.065,level));
+     vec2 cell=tiltAxis*(ground+vec2(.17,-.59)*meadowPos.y)*vec2(22.,27.)
+       +.27*sin(ground.yx*15.)+.17*vec2(loam,mid);
      float footprint=length(fwidth(cell));
      if(bed>.0&&footprint<1.4){
        vec2 origin=floor(cell),offset=fract(cell),local=vec2(0.);
@@ -99,17 +126,20 @@ function ground(scene,compact){
            local=d;
          }else rim=min(rim,radius);
        }
-       float bevel=smoothstep(.0,.36,rim-closest);
-       vec3 stone=mix(vec3(.04,.056,.049),vec3(.213,.185,.135),mineral);
-       float tilt=clamp(.89-.53*local.x-.42*local.y-.19*closest,.34,1.3);
-       diffuseColor.rgb=mix(diffuseColor.rgb,stone*tilt*(.5+.73*bevel),bed*(1.-smoothstep(.45,1.4,footprint)));
+       float shoulder=smoothstep(.0,.22,rim-closest);
+       float oval=dot(local,local*vec2(.93,1.07));
+       float bevel=shoulder*(1.-smoothstep(.115,.43,oval));
+       vec3 stone=mix(vec3(.033,.044,.038),vec3(.236,.195,.147),mineral);
+       stone=mix(stone,vec3(.154,.188,.183),smoothstep(.54,.86,loam)*.67);
+       float tilt=clamp(.89-.81*local.x-.41*local.y-.31*oval,.42,1.4);
+       vec3 shingle=mix(vec3(.043,.044,.033),stone*tilt,bevel);
+       soil=mix(soil,shingle,bed*(1.-smoothstep(.39,1.36,footprint)));
      }
-     diffuseColor.rgb*=.78+.36*grit(floor(ground*29.))+.36*sharp*(grit(floor(scale))-.5);
+     diffuseColor.rgb=soil*(1.+.31*(mid-.5)+.54*(fine-.5)+.39*(sand-.5));
    `)
  }
  const mesh=new T.Mesh(g,m)
  mesh.receiveShadow=true;scene.add(mesh)
- const wet=new T.Color(0x675e49),deep=new T.Color(0x152f2b),moss=new T.Color(0x485021),out=new T.Color()
  // Retain full terrain for editing and normals. Submit only the strips
  // inside the widest camera sweep, with room for yaw and reflection.
  const {widthSegments:n,heightSegments:mRows}=g.parameters,all=g.index.array.slice()
@@ -130,13 +160,10 @@ function ground(scene,compact){
      const x=p.getX(i),z=p.getZ(i),y=height(x,z)
      p.setY(i,y)
      depth.image.data[i]=Math.round(clamp(-y/.42)*255)
-     out.copy(wet).lerp(y>0?moss:deep,clamp(abs(y)*(y>0?8:3.5)))
-     out.multiplyScalar(.87+.19*sin(x*13+z*5)*cos(z*21)+.21*sin(x*61+z*55))
-     c.setXYZ(i,out.r,out.g,out.b)
    }
    g.index.array.set(all)
    depth.needsUpdate=true
-   c.needsUpdate=p.needsUpdate=true;g.computeVertexNormals();crop(aspect)
+   p.needsUpdate=true;g.computeVertexNormals();crop(aspect)
  }
  update.depth=depth
  update.crop=crop
@@ -215,14 +242,17 @@ function habitat(state,replay){
      }
    }
  })
- let height=field(pools)
- // A blossom painted over deep water grows from a little planted hummock.
- const islands=flora.filter(p=>p.painted&&height(p.x,p.z)<.018)
- if(islands.length){
-   for(const p of islands)stamp(p.x,p.z,.22,.22,true)
-   height=field(pools)
- }
- const planted=flora.filter(p=>(p.y=height(p.x,p.z)-.012)>.005)
+ const height=field(pools)
+ // Plant water strokes on floating leaves. Roots follow the waterline
+ // without modifying the bed, displacing fish or rebuilding the banks.
+ const planted=flora.filter(p=>{
+   const y=height(p.x,p.z)
+   p.y=y-.012
+   if(!p.painted)return p.y>.005
+   p.afloat=y<-.018
+   p.y=max(-.006,p.y)
+   return true
+ })
  for(let j=fauna.length-1;j>=0;j--){
    const f=fauna[j]
    if(f.kind==='fish'&&height(f.x,f.z)>-.11)fauna.splice(j,1)
@@ -322,13 +352,16 @@ export async function createGarden(canvas){
  }
  function petals(){
    reset(flower)
-   const blades=[],near=[],far=[]
+   const blades=[],near=[],far=[],pads=[]
    for(const p of flowers){
      if(!visible(p))continue
+     if(p.afloat)pads.push({kind:'lily',x:p.x,z:p.z,h:clamp(.39*p.h,.118,.31),
+       seed:p.seed,flower:false,rosette:true})
      if(p.kind==='fern'||p.kind==='grass')blades.push(p)
      else if(compact||flowers.length>190||(!p.painted&&p.z<.75))far.push(p)
      else near.push(p)
    }
+   if(pads.length)shallows(flower,pads,wind)
    if(blades.length)greenery(flower,blades,wind,compact)
    if(near.length)botanics(flower,near,wind,false)
    if(far.length)botanics(flower,far,wind,true)
@@ -366,6 +399,7 @@ export async function createGarden(canvas){
    const k=JSON.stringify([state.seed,model.pools])
    if(k!==bankKey){
      bankKey=k;lawn(model.height);banks(model,compact,state.seed)
+     pool.setWet(model.pools.some(p=>!p.dry))
      border=model;edge();refresh()
    }
    const fkey=JSON.stringify(model.planted)

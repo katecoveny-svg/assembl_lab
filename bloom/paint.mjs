@@ -19,7 +19,9 @@ function resize(){
  W=Math.max(1,garden.clientWidth);H=Math.max(1,garden.clientHeight)
  d=Math.min(devicePixelRatio||1,2,Math.sqrt(2000000/(W*H)))
  gl.resize(W,H,d)
- refresh()
+ // Rendering a new viewport does not change the saved planting model.
+ if(!model)refresh()
+ else dirty=true
 }
 function refresh(){
  model=gl.fill(state,replaying?replaying-6:null)
@@ -43,7 +45,8 @@ function loop(t){
  if(!gl)return
  requestAnimationFrame(loop)
  if(document.hidden||paused&&!dirty&&!film&&!replaying)return
- if(!dirty&&t-lastFrame<(film||coarse.matches?30:0))return
+ // Coalesce continuous touch painting as well as ambient animation.
+ if((!dirty||pending)&&t-lastFrame<(film||coarse.matches?30:0))return
  lastFrame=t;render(t)
 }
 function timed(){
@@ -72,7 +75,7 @@ function settle(){
 }
 function back(stack,target){
  if(!stack.length||film)return
- pointer=null;target.push(encode(state));state=decode(stack.pop());refresh();settle()
+ pointer=null;replaying=false;target.push(encode(state));state=decode(stack.pop());refresh();settle()
 }
 $('undo').onclick=()=>back(undo,redo)
 $('redo').onclick=()=>back(redo,undo)
@@ -142,16 +145,19 @@ $('brushes').addEventListener('wheel',e=>{
 let lastX=0,lastY=0,hitAudio=0
 function mark(x,y,first){
  if(!gl||film)return
+ const single=brush>=10&&brush<=13
+ // Do not run a pending terrain rebuild from a touchmove on a tap-only brush.
+ if(single&&!first)return
  const size=+$('size').value
  if(state.marks.length>=500){notice('Garden full · undo a stroke or start a new meadow');return}
- if(pending&&brush>=10&&brush<=13)refresh()
- if(brush>=10&&brush<=13&&model.fauna.filter(f=>f.kind===tools[brush]).length>=[18,4,4,12][brush-10]){notice('Try another species or erase one first');return}
+ if(pending&&single)refresh()
+ if(single&&model.fauna.filter(f=>f.kind===tools[brush]).length>=[18,4,4,12][brush-10]){notice('Try another species or erase one first');return}
  if(first)memory()
- state.aspect??=Math.round(1000*W/H)
- const single=brush>=10&&brush<=13
+ // Old links with marks but no aspect use the 16:9 habitat camera.
+ state.aspect??=state.marks.length?1778:Math.round(1000*W/H)
  const dist=Math.hypot(x-lastX,y-lastY)
  const gap=Math.max(15,size*.01*Math.min(H,W*1.38)*(single?.88:brush===9?.29:.38))
- if(!first&&(dist<gap||single))return
+ if(!first&&dist<gap)return
  const n=first?1:Math.min(8,Math.floor(dist/gap),500-state.marks.length)
  for(let i=1;i<=n;i++){
    const snap=q=>Math.round(Math.min(1,Math.max(0,q))*1023)/1023
@@ -276,20 +282,58 @@ function finishFilm(){
  text('exit','Back to painting');document.body.classList.remove('hushed');$('exit').hidden=true
 }
 document.addEventListener('visibilitychange',()=>{previous=null;if(document.hidden&&film){film.cancelled=true;exit()}})
+// These are captures of the initial meadow, never of a visitor's edits.
+const standard=()=>state.seed===421&&!state.empty&&!state.marks.length&&!state.aspect
+const portrait=matchMedia('(max-aspect-ratio: 4/5)')
+const studyButtons=[...$('study').querySelectorAll('.hours button')]
+let slide=null,requested=0,hour=state.hour,reason=''
+function showStudy(i){
+ const id=++requested
+ const photo=new Image()
+ photo.className='plate'
+ photo.alt=''
+ photo.decoding='async'
+ photo.fetchPriority=$('study').hidden?'low':'high'
+ photo.onload=()=>{
+   if(id!==requested||!document.body.classList.contains('loading'))return
+   if(slide)slide.replaceWith(photo)
+   else document.body.prepend(photo)
+   slide=photo
+   hour=i
+   if(!$('study').hidden)$('reason').textContent=reason
+   studyButtons.forEach((button,j)=>button.setAttribute('aria-pressed',String(j===hour)))
+ }
+ photo.onerror=()=>{
+   if(id===requested&&!$('study').hidden)$('reason').textContent='This preview could not load. Check your connection or try another light.'
+ }
+ photo.src='./meadow'+(portrait.matches?'-phone':'')+i+'.webp'
+}
 function failed(error){
  if(film){film.cancelled=true;finishFilm()}
  gl=null;pointer=null;document.body.classList.add('loading')
- text('load',error?.type==='webglcontextlost'?'The browser paused 3D rendering. ':'The garden could not finish loading. ')
- const retry=document.createElement('button')
- retry.type='button';retry.textContent='Reload garden'
- retry.style.cssText='display:block;margin:16px auto;padding:12px 20px;background:#fffdf5;color:#16342a;border-radius:24px'
- retry.onclick=()=>location.reload()
- $('load').append(retry)
- $('load').hidden=false
+ for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close()
+ garden.inert=true
+ $('load').hidden=true
+ $('study').hidden=false
+ $('ring').hidden=true
+ $('reason').textContent=reason=(error?.type==='webglcontextlost'?'3D paused. ':'3D could not start. ')+
+   (standard()?'Preview the light here. ':'Showing a sample garden. Your link is unchanged. ')+'Painting needs WebGL 2.'
+ studyButtons.forEach((button,i)=>button.onclick=()=>showStudy(i))
+ $('retry').onclick=()=>location.reload()
+ showStudy(state.hour)
  document.body.classList.remove('hushed');$('exit').hidden=true
 }
+portrait.addEventListener('change',()=>{
+ if(!$('study').hidden||(!$('load').hidden&&standard()))showStudy(hour)
+})
 async function start(){
- const {createGarden}=await import('./scene.mjs?v=5')
+ // Reuse the application's single context. If 3D is unavailable, skip
+ // Three.js, the distant environment and the scene-only dependencies.
+ if(!view.getContext('webgl2',{alpha:true,depth:true,stencil:false,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:true}))
+   return failed()
+ if(standard())showStudy(state.hour)
+ document.head.append($('assets').content.cloneNode(true))
+ const {createGarden}=await import('./scene.mjs?v=6')
  gl=await createGarden(view)
  view.addEventListener('webglcontextlost',failed,{once:true})
  brushes()
@@ -299,6 +343,7 @@ async function start(){
  render(performance.now())
  $('load').hidden=true
  document.body.classList.remove('loading')
+ requested++;slide?.remove();slide=null
  window.addEventListener('resize',()=>{if(gl)resize()})
  requestAnimationFrame(loop)
 }

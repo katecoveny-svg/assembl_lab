@@ -85,7 +85,11 @@ export function pond(group,renderer,scene,camera,wind,sun,compact,depth){
       s=s*8.2+.52*sin(s.yx*9.3+time)+.29*sin(s*17.3-time*.63);
       vec2 bands=sin(s+1.22*cos(s.yx*1.31+time*.82));
       float line=abs(bands.x+bands.y+.32*sin(s.x*1.98-s.y*1.36-time));
-      float lace=exp(-line*10.)*detail;
+      float lace=exp(-line*8.)*detail;
+      float rippleLight=sin(2.28*s.x+bands.y)*cos(1.85*s.y+bands.x);
+      // Pebbles and stems catch a fine, uneven wet highlight at the edge.
+      float film=(1.-smoothstep(.0,.026,column))*(.5+.5*rippleLight);
+      float focus=.024*lace+.01*rippleLight;
       float keyLight=irradiance*smoothstep(.02,.41,solar.y);
       // The main render supplies the actual transmitted colours. A thin
       // turquoise veil adds more absorption along longer, grazing paths.
@@ -94,7 +98,8 @@ export function pond(group,renderer,scene,camera,wind,sun,compact,depth){
       float alpha=fresnel+water*(1.-fresnel);
       vec3 scatter=mix(vec3(.047,.13,.08),vec3(.009,.074,.069),smoothstep(.015,.33,column))*(.23+.77*keyLight);
       vec3 colour=canopy*fresnel+scatter*water*(1.-fresnel);
-      colour+=keyColour*keyLight*(glint+.059*lace*(1.-fresnel)*(1.-smoothstep(.12,.37,column)));
+      colour+=keyColour*keyLight*(glint+.046*film+(focus+.044*lace*(1.-smoothstep(.1,.38,column)))*(1.-fresnel));
+      colour=max(colour,vec3(0.));
       gl_FragColor=vec4(colour/alpha,alpha);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -118,6 +123,7 @@ export function pond(group,renderer,scene,camera,wind,sun,compact,depth){
   group.add(sheet)
   return {
     invalidate(){dirty=true},
+    setWet(present){sheet.visible=present},
     dispose(){
       if(disposed)return
       disposed=true
@@ -201,8 +207,12 @@ export function shallows(group,points,wind){
               vec3 fleck=fract(floor(gravel*630.)*vec3(.193,.107,.157));
               fleck+=dot(fleck,fleck.yzx+27.3);
               float grit=fract((fleck.x+fleck.y)*fleck.z);
-              float visible=1.-smoothstep(.0008,.004,length(fwidth(gravel)));
-              diffuseColor.rgb*=(.84+.16*dry)*(1.+(grit-.5)*.54*visible);
+              float visible=1.-smoothstep(.001,.008,length(fwidth(gravel)));
+              float quartz=dot(gravel,vec3(53.,92.,-47.));
+              quartz+=.96*sin(dot(gravel,vec3(66.,-48.,27.)))+.23*sin(gravel.z*201.);
+              float vein=1.-smoothstep(.0,.32+fwidth(quartz),abs(sin(quartz)));
+              vein*=1.-smoothstep(.32,1.52,fwidth(quartz));
+              diffuseColor.rgb*=(.73+.27*dry)*(1.+(grit-.5)*.64*visible+.18*vein);
             `).replace('#include <roughnessmap_fragment>',`
               #include <roughnessmap_fragment>
               roughnessFactor=mix(.27,.68,dry)+visible*.092*(grit-.5);
@@ -250,6 +260,27 @@ export function shallows(group,points,wind){
     const phase=tau*r(),width=.86+.12*r(),split=.16+r()*.25
     const datum=y+.0025+r()*.0014
     leaves.phase(phase);flowers.phase(phase)
+    if(p.rosette){
+      // A small fan of buoyant, spoon-shaped leaves around each painted
+      // stem. Vary leaf curl and spacing independently of the dry bank.
+      const count=4+Math.floor(3*r())
+      for(let j=0;j<count;j++){
+        const theta=a+j*tau/count+.28*r()
+        const dx=cos(theta),dz=sin(theta),len=R*(.69+.56*r())
+        const width=len*(.34+.2*r()),rise=.0015+.009*r(),curl=r()-.5
+        const tint=new T.Color(leafTones[Math.floor(r()*leafTones.length)])
+        leaves.patch(4,4,false,(t,u)=>{
+          const across=2*u-1
+          const l=len*t*(1-.207*across*across*t)
+          const w=width*(.03+.97*Math.pow(sin(t*2.51),.74))
+          const off=w*(across+.23*curl*t)
+          const y=datum+rise*t*t+.004*across*across*t+.003*curl*across
+          leaves.vertex(x+dx*l-dz*off,y,z+dz*l+dx*off,tint,
+            (.53+.57*t)*(u===.5?1.13:.98+.17*across))
+        })
+      }
+      continue
+    }
     // The radial slit stays open. The curled lobes fade to russet at the edge.
     const ribs=h<.15?8:12
     leaves.patch(5,ribs*4,false,(t,u)=>{

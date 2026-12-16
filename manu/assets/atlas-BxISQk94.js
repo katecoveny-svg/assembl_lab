@@ -1,3 +1,4 @@
+import { dressSpecimen } from './specimen.js';
 import {W as WebGLRenderer,S as SRGBColorSpace,P as PCFShadowMap,N as NeutralToneMapping,a as Scene,O as OrthographicCamera,b as PMREMGenerator,H as HemisphereLight,D as DirectionalLight,G as Group,l as loadBranch,c as createBranch,d as dressBranch,p as perchFrames,Q as Quaternion,E as Euler,V as Vector2,M as MathUtils,e as Vector3,f as NZ_SPECIES,g as createBird,h as GRIP_X,B as Box3,i as MEASURED,L as LM} from "./flora-DQLnFpmS.js"
 import {R as RoomEnvironment} from "./RoomEnvironment-DTCoY9ld.js"
 /** Where the bird should sit on a full-bleed stage: a shift of its centre in CSS px (positive x moves it right,
@@ -16,7 +17,7 @@ function forestLight() {
   let seed=471;
   const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
   const glow=c.createRadialGradient(636,272,16,580,280,703);
-  glow.addColorStop(0,'#e4dfbc');glow.addColorStop(.39,'#98a687');
+  glow.addColorStop(0,'#e1dbb5');glow.addColorStop(.39,'#98a687');
   glow.addColorStop(.8,'#586d55');glow.addColorStop(1,'#193933');
   c.fillStyle=glow;c.fillRect(0,0,1152,768);
   const layer=document.createElement('canvas');layer.width=1152;layer.height=768;
@@ -45,10 +46,10 @@ function forestLight() {
     c.globalAlpha=[.48,.36,.32][depth]; c.drawImage(layer,0,0);
     c.filter='none';
     for(let i=0;i<74;i++){
-      const x=1152*rand(),y=rand()**2*575,r=7+rand()*23;
+      const x=1152*rand(),y=rand()**2*575,r=8+rand()*28;
       const hole=c.createRadialGradient(x,y,r*.58,x,y,r);
       hole.addColorStop(0,'#fffbde');hole.addColorStop(.54,'#fff6d8');hole.addColorStop(1,'rgba(252,254,225,0)');
-      c.fillStyle=hole;c.globalAlpha=.04+rand()**3*.34;
+      c.fillStyle=hole;c.globalAlpha=.025+rand()**3*.22;
       c.fillRect(x-r,y-r,2*r,2*r);
     }
   }
@@ -68,6 +69,7 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=PCFShadowMap;
   renderer.toneMapping=NeutralToneMapping;
+  const msaa=!!renderer.getContext().getContextAttributes()?.antialias;
   const scene=new Scene(), camera=new OrthographicCamera(-1,1,1,-1,.01,30);
   const env=new RoomEnvironment(), generator=new PMREMGenerator(renderer);
   const reflections=generator.fromScene(env,.04);scene.environment=reflections.texture;env.dispose();generator.dispose();
@@ -78,14 +80,19 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
   Object.assign(key.shadow.camera,{left:-1.6,right:1.6,bottom:-1.6,top:1.6,near:.2,far:12});
   key.shadow.bias=-.001;key.shadow.normalBias=.006;key.shadow.radius=2.2;scene.add(sky,key,rim);
   const spin=new Group(), holder=new Group();spin.add(holder);scene.add(spin);
-  const branch = (await loadBranch('/manu/models/perch.glb').catch(() => createBranch())).group;
+  const branch = (await loadBranch('/manu/models/perch.glb').catch(() => {
+    const fallback=createBranch();
+    // The generic twig already carries buds. Keep just its stem before dressing it.
+    for(const o of fallback.group.children.slice(2)) fallback.group.remove(o);
+    return fallback;
+  })).group;
   dressBranch(branch, 'kowhai');
   const contact=perchFrames(branch);holder.add(branch);
   const target=new Vector3(), normalCentre=new Vector3(), head=new Vector3();
   const worldY=new Vector3(0,1,0), worldX=new Vector3(1,0,0), q=new Quaternion();
   const home=new Quaternion();
   // The bird faces +Z; seen from +Z, a positive yaw brings the bill to screen right.
-  home.setFromEuler(new Euler(.06,1.06,0,'YXZ'));spin.quaternion.copy(home);
+  home.setFromEuler(new Euler(.06,.88,0,'YXZ'));spin.quaternion.copy(home);
   let bird                =null, current='', zoom=1, magnification=1, shared=false, close=false, paused=false;
   let dusk=false, light=0, visible=true, frame=0, last=0, turn=0, vx=0, vy=0, resetTurn=false, baseSpan=2;
   let entrance=1, direction=1;
@@ -189,10 +196,11 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
     direction=Math.sign(order.indexOf(id)-order.indexOf(current));
     entrance=current&&id!==current&&!reduced.matches?0:1;
     current=id;const species=NZ_SPECIES[id];
-    bird=createBird({species:{...species,plumage:{density:width < 650 ? .9 : 1,fuzzLayers:width<650?2:4}}});
+    bird=createBird({species:{...species,plumage:{density:width < 650 ? .9 : .82,fuzzLayers:species.plumage?.fuzzLayers ?? (width<650?2:4)}}});
     if(width<650)bird.feathers.contour.castShadow=false;
     bird.root.position.x=GRIP_X;bird.layer     ('hop').home=GRIP_X;bird.setPerch(contact,[GRIP_X,GRIP_X]);
     bird.mind.quiet=true;bird.mind.pinGaze=[18,6,0];holder.add(bird.root);bird.update(0);
+    dressSpecimen(bird,branch,contact,msaa);
     const box=new Box3(),pt=new Vector3();
     bird.root.updateMatrixWorld(true);
 
