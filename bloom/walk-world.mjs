@@ -1,0 +1,169 @@
+import * as T from '../lab/v3/r187/three.mjs'
+import {habitat,lens} from './habitat.mjs'
+import {wildlife} from './animals.mjs?v=4'
+import {walkCamera} from './walk-camera.mjs'
+import {createWater} from './walk-water.mjs'
+import {plantBeds} from './walk-bed.mjs'
+import {makeBank,clearing} from './walk-bank.mjs'
+import {stillBank} from './walk-cache.mjs'
+import {canopy} from './walk-light.mjs'
+import {soundscape} from './walk-sound.mjs'
+import {makeSpring} from './walk-spring.mjs'
+
+export async function visit(canvas,notify,onLoss){
+ const context=canvas.getContext('webgl2',{alpha:false,antialias:false})
+ if(!context)throw Error('WebGL 2 unavailable')
+ let sound,listening=false,wet=false
+ const compact=matchMedia('(pointer:coarse), (max-width:720px)').matches
+ const renderer=new T.WebGLRenderer({canvas,context,alpha:false,antialias:false})
+ const loader=new T.TextureLoader()
+ const assets=await Promise.all([
+   new URL('./clearing.webp',import.meta.url).href,
+   new URL('./flora.webp',import.meta.url).href,
+   new URL('./falls.webp',import.meta.url).href
+ ].map(async url=>{
+   const tex=await loader.loadAsync(url)
+   tex.colorSpace=T.SRGBColorSpace
+   tex.anisotropy=Math.min(compact?2:4,renderer.capabilities.getMaxAnisotropy())
+   return tex
+ }))
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(47,1,.045,95)
+ const light=new T.DirectionalLight(0xffeed1,2.08)
+ light.position.set(4.6,5.2,-3.9)
+ const skyLight=new T.HemisphereLight(0xe8f1fc,0x787661,1.72)
+ for(const o of [light,skyLight,camera])o.layers.enableAll()
+ scene.add(light,skyLight)
+ const cache=stillBank(T,renderer,scene,camera)
+ clearing(T,scene,assets[0])
+ const space=new T.Group()
+ scene.add(space)
+ const wind={value:0},plane=new T.Plane(new T.Vector3(0,1,0),0),ray=new T.Raycaster()
+ let water,plants,visitors,spring,signature,shadow,latest
+ let running=false,playing=false,frame,dirty=true,previous=0,impulse=0,clock=0,surfaceTime=0
+ let slow=0,stationary=0,limited=false,travelling=false
+ let budget=compact?800000:1900000,avg=0,count=0,loss=false
+ const rig=walkCamera(T,camera,canvas,notify,(x,y)=>{
+    ray.setFromCamera(new T.Vector2(2*x-1,1-2*y),camera)
+    const hit=ray.ray.intersectPlane(plane,new T.Vector3())
+    if(water?.tap(hit))impulse=2.48
+ })
+ function size(){
+   const w=canvas.clientWidth,h=canvas.clientHeight
+   if(!w||!h)return
+   camera.fov=lens(w/h);camera.aspect=w/h;camera.updateProjectionMatrix()
+   const d=Math.min(window.devicePixelRatio||1,Math.sqrt((travelling?Math.min(budget,195000):budget)/(w*h)))
+   renderer.setSize(Math.round(w*d),Math.round(h*d),false)
+   dirty=true
+ }
+ function empty(){
+   water?.dispose()
+   shadow?.dispose()
+   plants?.dispose()
+   const materials=new Set(),geometries=new Set()
+   space.traverse(o=>{if(o.isMesh||o.isPoints){materials.add(o.material);geometries.add(o.geometry)}})
+   for(const resource of [...materials,...geometries])resource.dispose()
+   space.clear()
+ }
+ function rebuild(state){
+   const key=JSON.stringify(state)
+   if(key===signature)return
+   empty()
+   const model=habitat(state)
+   model.hour=state.hour
+   wet=model.spring&&model.height(-.85,-.72)<-.045&&model.height(-.43,-.72)<-.045
+   canvas.dataset.hour=state.hour
+   makeBank(T,space,model,assets[0],compact)
+   plants=plantBeds(T,space,model,assets[1],compact)
+   spring=makeSpring(T,space,model,assets[2])
+   shadow=canopy(T,renderer,scene,compact,model.hour)
+   const fauna=new T.Group()
+   space.add(fauna)
+   visitors=wildlife(fauna,model.fauna,wind,true)
+   for(const animal of fauna.children)animal.userData.noReflect=true
+   water=createWater(T,scene,renderer,camera,model,compact)
+   fauna.traverse(o=>o.layers.set(1))
+   scene.traverse(o=>{if(o.name==='Spring pool'||o.name.includes('Spring')&&o.material?.transparent)o.layers.set(1)})
+   signature=key
+   dirty=true
+ }
+ function draw(t){
+   const elapsed=previous?Math.max(0,(t-previous)/1000):0
+   previous=t
+   const dt=Math.min(elapsed,.2)
+   const moved=rig.update(dt,playing)
+   if(sound&&listening&&(moved||dirty))sound.locate(camera,wet)
+   if(!dirty&&!moved&&!playing&&impulse<=0)return
+   if(playing){clock+=dt;wind.value=clock;plants.update(clock);visitors(clock);spring(clock)}
+   impulse=Math.max(0,impulse-dt)
+   surfaceTime+=dt
+   water.update(surfaceTime,moved)
+   if(elapsed>.060&&elapsed<1)slow++
+   else if(elapsed>0)slow=Math.max(0,slow-1)
+   if(slow>=5)limited=true
+   stationary=moved||dirty?0:stationary+1
+   if(limited&&moved!==travelling){
+     travelling=moved;size()
+   }
+   cache.draw(limited&&stationary>1)
+   dirty=false
+   if(playing&&elapsed>0&&elapsed<.55){
+     avg+=elapsed;count++
+     if(count===50){
+       if(avg>(compact?1.92:1.11)&&budget>490000&&canvas.width*canvas.height>505000){
+          budget=Math.max(490000,Math.floor(canvas.width*canvas.height*.76))
+          size()
+       }
+       avg=count=0
+     }
+   }
+ }
+ function tick(t){
+   if(!running||loss||document.hidden)return
+   draw(t);frame=requestAnimationFrame(tick)
+ }
+ function schedule(){
+   cancelAnimationFrame(frame);previous=0
+   if(sound){
+     if(running&&!loss&&!document.hidden&&listening)sound.start().catch(()=>{})
+     else sound.stop().catch(()=>{})
+   }
+   if(running&&!loss&&!document.hidden)frame=requestAnimationFrame(tick)
+ }
+ const observer=new ResizeObserver(size)
+ observer.observe(canvas)
+ document.addEventListener('visibilitychange',schedule)
+ function lost(e){e.preventDefault();loss=true;schedule();onLoss(true)}
+ function restored(){
+   loss=false;signature=null;dirty=true
+   if(latest&&running)rebuild(latest)
+   onLoss(false);schedule()
+ }
+ canvas.addEventListener('webglcontextlost',lost)
+ canvas.addEventListener('webglcontextrestored',restored)
+ return {
+   show(state,animate){
+     latest=state;running=true;playing=animate;previous=0
+     size();rebuild(state);if(animate)rig.enter();draw(performance.now());schedule()
+   },
+   hide(){running=false;schedule()},
+   async listen(value){
+     sound??=soundscape()
+     if(value){sound.locate(camera,wet);await sound.start()}
+     else await sound.stop()
+     listening=value
+     if(!running||document.hidden)await sound.stop()
+   },
+   motion(value){playing=value;dirty=true},
+   go:rig.go,
+   dispose(){
+     running=false;schedule()
+     document.removeEventListener('visibilitychange',schedule)
+     canvas.removeEventListener('webglcontextlost',lost)
+     canvas.removeEventListener('webglcontextrestored',restored)
+     observer.disconnect();rig.dispose();empty();cache.dispose()
+     scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
+     for(const texture of assets)texture.dispose()
+     sound?.dispose();renderer.dispose()
+   }
+ }
+}
