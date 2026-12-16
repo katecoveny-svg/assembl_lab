@@ -346,3 +346,58 @@
   })
   filters.hidden=false
 })()
+
+;(() => {
+  const strip = document.querySelector('#studios .collection')
+  if (!strip || !window.IntersectionObserver) return
+  const cards = [...strip.querySelectorAll('.work')]
+  const bar = document.createElement('div')
+  bar.className = 'folio-controls'
+  bar.setAttribute('role','group')
+  bar.setAttribute('aria-label','Studio gallery')
+  bar.innerHTML = '<button aria-label="Previous studio">←</button><button>Show grid</button><button aria-label="Next studio">→</button>'
+  const [prev,mode,next] = bar.children
+  const motion = matchMedia('(prefers-reduced-motion:no-preference)')
+  let active, frame
+  function refresh() {
+    frame = 0
+    const list = cards.filter(c => !c.hidden)
+    if (!strip.classList.contains('reel') || !list.length) return
+    const centre = strip.getBoundingClientRect().left + strip.clientWidth / 2
+    const offsets = list.map(c => { const box=c.getBoundingClientRect(); return box.left+box.width/2-centre })
+    const nearest = offsets.reduce((best,x,i) => Math.abs(x)<Math.abs(offsets[best]) ? i : best,0)
+    if (active === list[nearest]) return
+    active = list[nearest]
+    prev.disabled = !nearest
+    next.disabled = nearest === list.length-1
+    list.forEach((card,i) => {
+      card.style.setProperty('--lean', Math.sign(nearest-i)*13+'deg')
+      card.style.setProperty('--scale', i===nearest ? 1 : .9)
+    })
+  }
+  function centreCard(card) {
+    if (!card) return
+    const box=card.getBoundingClientRect()
+    strip.scrollBy({left:box.left+box.width/2-strip.getBoundingClientRect().left-strip.clientWidth/2,behavior:motion.matches?'smooth':'instant'})
+  }
+  function step(delta) {
+    const list = cards.filter(c=>!c.hidden)
+    centreCard(list[list.indexOf(active)+delta])
+  }
+  prev.onclick = () => step(-1)
+  next.onclick = () => step(1)
+  mode.onclick = () => {
+    const reel = strip.classList.toggle('reel')
+    next.hidden = prev.hidden = !reel
+    mode.textContent = reel ? 'Show grid' : 'Show gallery'
+    if (reel) refresh()
+    document.getElementById('studios').scrollIntoView({block:'start'})
+  }
+  strip.addEventListener('focusin',e=>{if(strip.classList.contains('reel')) centreCard(e.target.closest('.work'))})
+  strip.addEventListener('scroll',()=>{if(!frame) frame=requestAnimationFrame(refresh)},{passive:true})
+  window.addEventListener('resize',refresh)
+  document.querySelector('#studios .choose').addEventListener('click',()=>{active=null;strip.scrollLeft=0;refresh()})
+  strip.after(bar)
+  strip.classList.add('reel')
+  refresh()
+})()

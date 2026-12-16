@@ -608,9 +608,9 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   planting(root,s,()=>{
     cabbageTrees(root,[
       [b*.5+1.14,deck+.86,4.21],[b*.5+3.72,-4.6,7.25],
-      [fireX-3.4,-7.66,5.46],[fireX-4.64,-1.34,4.24],
+      [fireX-3.4,-7.66,5.46],[fireX-6.24,-2.5,3.65],
       [fireX+.55,fireZ-3.52,3.27],[5.34,deck+5.1,3.24],
-      [-8.72,deck+4.32,3.44],[4.12,-d-2,7.7]
+      [-11.82,deck+5.85,3.04],[4.12,-d-2,7.7]
     ].map(setback.cabbage))
     kawakawa(add,understory.filter(clear).map(setback.shrub))
     // Layer the banks along the taper while keeping the approach clear.

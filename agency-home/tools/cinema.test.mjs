@@ -9,7 +9,7 @@ import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
 import assert from 'node:assert/strict'
 const root=resolve(process.argv[2])
-const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.html':'text/html','.webp':'image/webp','.woff':'font/woff','.woff2':'font/woff2','.mp4':'video/mp4','.png':'image/png'}
+const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.html':'text/html','.jpg':'image/jpeg','.webp':'image/webp','.woff':'font/woff','.woff2':'font/woff2','.mp4':'video/mp4','.png':'image/png'}
 const browser=process.env.CHROME_BIN||'google-chrome'
 // Exercise the actual root through its low-power route. Keep the preceding
 // film entry as a local-only rollback fixture to retain its regression tests.
@@ -32,8 +32,8 @@ const journey=async()=>{
    const cover=q('#architecture-opening img')
    await cover.decode()
    const shape=width/height
-   const variant=shape<=29/50?'-portrait':shape<=29/30?'-tablet':''
-   test(cover.currentSrc.endsWith('/showcase/architecture'+variant+'.webp'),'opening image')
+   const variant=shape<=29/30?'tablet':'wide'
+   test(cover.currentSrc.endsWith('/showcase/estuary-'+variant+'.jpg'),'opening image')
    test(cover.complete&&cover.naturalWidth>=740,'missing full opening image')
    test(!q('video,.chapter-glance'),'film or enlarged thumbnail on the root')
    test(q('#scene').options.length>=9,'scene selector')
@@ -53,6 +53,7 @@ const journey=async()=>{
    if(rect('#examples').height>0){
     q('#examples').click()
     test(q('#buyer').open,'work dialog')
+    test(q('#buyer').scrollWidth<=q('#buyer').clientWidth+1,'work overflow')
     test(!q('#buyer').innerText.includes('Matariki'),'unreviewed work')
     q('#buyer .close').click()
    }
@@ -71,6 +72,23 @@ const journey=async()=>{
    test(body.includes('Tāmaki Makaurau & 3D'),'NZ email accents')
    test(new URL(q('#mail-link').href).searchParams.get('body')===body,'draft encoding')
    fits()
+   const galleryLoaded=new Promise(resolve=>frame.onload=resolve)
+   frame.src='/folio-fixture'
+   await galleryLoaded
+   const lab=frame.contentDocument
+   const gallery=lab.querySelector('.collection.reel')
+   test(gallery && gallery.scrollWidth>gallery.clientWidth,'studio gallery missing')
+   test(lab.documentElement.scrollWidth<=width+1,'Lab overflow')
+   lab.querySelector('[aria-label="Next studio"]').click()
+   await wait(100)
+   test(gallery.scrollLeft>0,'gallery movement')
+   lab.querySelector('.choose button:nth-child(2)').click()
+   for(const card of gallery.children) test(card.hidden===(card.dataset.kind!=='Spaces'),'studio filter')
+   const mode=lab.querySelector('.folio-controls button:nth-child(2)')
+   mode.click()
+   test(!gallery.matches('.reel') && lab.documentElement.scrollWidth<=width+1,'grid layout')
+   mode.click()
+   test(gallery.matches('.reel'),'gallery restore')
    records.push(width+'x'+height)
    frame.remove()
   }
@@ -194,6 +212,13 @@ const server=createServer(async(req,res)=>{
  if(req.url==='/checks-done'){releasePage();res.writeHead(204);return res.end()}
  try{
   const path=new URL(req.url,'http://127.0.0.1').pathname
+  // Use the generated Lab and its actual controls without starting remote scenes.
+  if(['/folio-fixture','/lab/ui/home.js','/lab/ui/home.css','/lab/ui/assembl-lab.css','/lab/ui/library.css'].includes(path)){
+   const file=path==='/folio-fixture'?'index.html':path.slice(1)
+   const data=await readFile(new URL('../../'+file,import.meta.url))
+   res.writeHead(200,{'Content-Type':types[extname(file)],'Content-Security-Policy':"default-src 'self'; img-src 'none'; frame-src 'none'; connect-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"})
+   return res.end(data)
+  }
   if(path==='/cinema-fixture'){
    // Never publish a duplicate root. Resolve the rollback HTML only inside this test server.
    const source=await readFile(new URL('../cinema/index.html',import.meta.url),'utf8')

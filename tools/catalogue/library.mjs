@@ -187,8 +187,8 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
   <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
-  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=deck15qa1">
-  <script src="/lab/ui/home.js?v=grow1" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
+  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=folio8">
+  <script src="/lab/ui/home.js?v=folio8" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
 </head>`;
 
 export function homePage(data) {
@@ -216,7 +216,7 @@ export function homePage(data) {
   const panels = picks.filter(([slug])=>find(slug)).map(([slug,group,line,href])=>{
     const t=find(slug);
     return `<a class="work" data-kind="${group}" href="${esc(href||t.url)}">
-      <div data-preview="${slug}">${picture(t,{alt:t.alt||t.title,sizes:'(max-width:660px) 95vw, (max-width:1080px) 48vw, 32vw',portrait:false,low:true})}</div>
+      <div data-preview="${slug}">${picture(t,{alt:t.alt||t.title,sizes:'auto, (max-width:700px) 82vw, min(62vw, 92vh, 960px)',portrait:false,low:true})}</div>
       <h3>${esc(t.title)} ${arrow}</h3><p>${esc(line)}</p></a>`;
   }).join('\n');
   const credits = '<p>Yacht studio uses terrain adapted from <a href="https://github.com/katecoveny-svg/assembl_lab/blob/ca28e9198344269d9d9f5ccd9cf504160b21fba1/architecture/yacht/BAY.md">Northland LiDAR 2018–20</a> via Toitū Te Whenua LINZ, © Northland Regional Council, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Water and light are simulated.</p><p>Building outlines from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> via OpenFreeMap and OpenMapTiles (ODbL). Roof elevations use the LINZ survey where available, with mapped or estimated heights elsewhere. Terrain beyond the survey uses LINZ 8 m DEM via AWS Terrain Tiles, © Regional Software Holdings Ltd (CC BY 4.0). Façades, foliage, landmarks, reflections and the ferry crossing are simulated.</p>';
@@ -299,7 +299,7 @@ export function homePage(data) {
     </details>
   </div>
   <section id="studios" aria-labelledby="studio-label">
-    <div class="shelf-title"><div><p class="lib-label">Selected tools · Aotearoa</p><h2 id="studio-label">Inside the Lab</h2></div>
+    <div class="shelf-title"><div><p class="lib-label">Selected tools · Aotearoa</p><h2 id="studio-label">Inside <span>the Lab</span></h2></div>
     <div class="choose" role="group" aria-label="Filter studios" hidden>
       ${['All','Spaces','Design','Aotearoa'].map(s=>`<button aria-pressed="${s==='All'}">${s}</button>`).join('')}
     </div></div>
