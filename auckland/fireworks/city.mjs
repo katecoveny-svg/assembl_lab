@@ -214,9 +214,9 @@ export function createCity({ renderer, scene, terrain, phone = false, reflect = 
         } else if (vPart < 1.5) { // glazed pod floors: warm interior bands
           float band = smoothstep(0.25, 0.4, fract(h / 3.6)) * (1.0 - smoothstep(0.8, 0.95, fract(h / 3.6)));
           float seg = 0.55 + 0.45 * step(0.3, hash12(vec2(floor(atan(vW.z - ${TOWER.z.toFixed(1)}, vW.x - (${TOWER.x.toFixed(1)})) * 14.0), floor(h / 3.6))));
-          col = vec3(1.0, 0.8, 0.55) * band * seg * 1.5 + vec3(0.2, 0.26, 0.3) * (fl * 0.8 + 0.02) + uTower * 0.1;
+          col = vec3(1.0, 0.8, 0.55) * band * seg * 0.72 + vec3(0.2, 0.26, 0.3) * (fl * 0.8 + 0.02) + uTower * 0.1;
         } else if (vPart < 2.5) { // collars and crown: washed in the tower's colour
-          col = vec3(0.8, 0.82, 0.83) * (uTower * 0.9 + fl * 0.4 + 0.015);
+          col = vec3(0.8, 0.82, 0.83) * (uTower * 0.41 + fl * 0.4 + 0.015);
         } else { // mast: lattice, lit along its length
           col = vec3(0.86, 0.87, 0.86) * (uTower * 0.7 + fl * 0.4 + 0.02);
         }
@@ -260,10 +260,10 @@ export function createCity({ renderer, scene, terrain, phone = false, reflect = 
         vec3 n = normalize(vN); vec3 fl = flashLight(vW, n); float h = vW.y - ${towerY.toFixed(1)}; vec3 col;
         if (uKind < 0.5) {        // tower concrete and ribs: floodlit from the base and under the pod, plus the bursts
           float flood = 0.14 + 0.5 * exp(-h / 70.0) + 0.34 * smoothstep(120.0, 182.0, h) * (1.0 - smoothstep(200.0, 240.0, h)) + 0.22 * smoothstep(240.0, 330.0, h);
-          col = uBase * (uTower * flood * 0.85 + fl * 0.55 + 0.012);
+          col = uBase * (uTower * flood * (0.29 + 0.44 * max(dot(n,normalize(vec3(-0.7,0.18,0.55))),0.0)) + fl * 0.55 + 0.012);
         } else if (uKind < 1.5) { // pod glazing: warm floors behind glass, and the bursts' sheen on it
           float band = smoothstep(0.25, 0.4, fract(h / 3.6)) * (1.0 - smoothstep(0.8, 0.95, fract(h / 3.6)));
-          col = vec3(1.0, 0.8, 0.55) * band * 1.1 + uBase * (fl * 0.9 + 0.03) + uTower * 0.05;
+          col = vec3(1.0, 0.8, 0.55) * band * (0.16 + 0.59 * step(0.38, hash12(floor(vec2(atan(n.z,n.x)*12.0,h/3.6))))) + uBase * (fl * 0.9 + 0.03) + uTower * 0.05;
         } else if (uKind < 2.5) { // bridge steel, piers and roadway: night, lamp spill from the deck, and the bursts
           col = uBase * (vec3(0.02, 0.024, 0.034) + vec3(0.16, 0.11, 0.06) * exp(-max(vW.y - 8.0, 0.0) / 26.0) * 0.6 + fl * 0.85);
         } else {                  // aviation beacons

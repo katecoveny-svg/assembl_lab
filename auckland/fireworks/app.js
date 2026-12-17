@@ -203,7 +203,7 @@ async function start3D() {
   const T = await import('three');
   const [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }, { ShaderPass }, { createCity }, { createFireworks }, { createAudio }] = await Promise.all([
     import('three/addons/postprocessing/EffectComposer.js'), import('three/addons/postprocessing/RenderPass.js'), import('three/addons/postprocessing/UnrealBloomPass.js'), import('three/addons/postprocessing/OutputPass.js'), import('three/addons/postprocessing/ShaderPass.js'),
-    import('./city.mjs'), import('./fireworks.mjs'), import('./audio.mjs')]);
+    import('./city.mjs?v=night3'), import('./fireworks.mjs'), import('./audio.mjs')]);
   const canvas = $('scene'), terrain = state.terrain;
   canvas.addEventListener('webglcontextlost', () => {
     if (EMBED) parent.postMessage({ type: 'assembl-hero-error' }, '*');
@@ -343,7 +343,7 @@ async function start3D() {
     // yaw: from the camera to the tower (0 = north); dist: metres from the aim point; camH: the camera's height above the
     // water; up: the aim point's height above the tower's base
     // close: the tower and its bursts fill the frame, the Waitematā takes the lower third and carries their light
-    let o = state.barges ? { yaw: Math.PI * 0.915, dist: 2700, camH: 40, up: 200, fov: tall ? 60 : 38 } : (tall ? { yaw: 2.95, dist: 1450, camH: 16, up: 370, fov: 41 } : { yaw: 2.95, dist: 2000, camH: 22, up: 290, fov: 27 });
+    let o = state.barges ? { yaw: Math.PI * 0.915, dist: 2700, camH: 40, up: 200, fov: tall ? 60 : 38 } : (tall ? { yaw: 2.95, dist: 1880, camH: 26, up: 295, fov: 40 } : { yaw: 2.95, dist: 2380, camH: 34, up: 254, fov: 29 });
     if (chapter && !state.barges) o = { yaw: 2.95, dist: tall ? 2050 : 2150, camH: 32, up: tall ? 345 : 232, fov: tall ? 34 : 28 };
     if (camArg.length === 5 && camArg.every(Number.isFinite)) o = { yaw: camArg[0], dist: camArg[1], camH: camArg[2], up: camArg[3], fov: camArg[4] };
     // a narrow or short free area (the list open beside or under the show) needs more distance to keep the bursts whole
@@ -394,7 +394,7 @@ async function start3D() {
   // gestures: drag to look or orbit, pinch or wheel to zoom, arrows to turn, WASD to walk when standing
   const ptr = new Map(); let pinch = 0;
   canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); cam.fly = cam.fly && null; if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
-  const zoom = (f) => { if (cam.mode === 'orbit') cam.dist = Math.min(14000, Math.max(260, cam.dist * f)); else cam.fov = Math.min(70, Math.max(6, cam.fov * f)); };
+  const zoom = (f) => { if (cam.mode === 'orbit') cam.dist = Math.min(14000, Math.max(680 / (2 * Math.tan(cam.fov * Math.PI / 360)), cam.dist * f)); else cam.fov = Math.min(70, Math.max(16, cam.fov * f)); };
   canvas.addEventListener('pointermove', (e) => {
     const p = ptr.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; ptr.set(e.pointerId, [e.clientX, e.clientY]);
     if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch > 0) zoom(pinch / d); pinch = d; return; }
@@ -445,7 +445,7 @@ async function start3D() {
   const tc = new T.Vector3(...towerCol(state.t));
 
   // -------- hero embed path: t 0 → 1, wide over the harbour → low on the water → close on the tower
-  const HERO = [{ yaw: Math.PI * 1.04, pitch: 0.03, dist: 3900, fov: 40 }, { yaw: Math.PI * 0.94, pitch: 0.09, dist: 2250, fov: 36 }, { yaw: Math.PI * 0.8, pitch: -0.1, dist: 820, fov: 46 }];
+  const HERO = [{ yaw: Math.PI * 1.04, pitch: 0.03, dist: 3900, fov: 40 }, { yaw: Math.PI * 0.94, pitch: 0.09, dist: 2250, fov: 36 }, { yaw: Math.PI * 0.8, pitch: -0.1, dist: 1830, fov: 36 }];
   function heroPose(t) {
     const x = Math.min(1, Math.max(0, Number(t) || 0)) * (HERO.length - 1), i = Math.min(HERO.length - 2, Math.floor(x)), k = x - i, s = k * k * (3 - 2 * k), a = HERO[i], b = HERO[i + 1];
     cam.mode = 'orbit'; cam.fly = null; for (const key of ['yaw', 'pitch', 'dist', 'fov']) cam[key] = a[key] + (b[key] - a[key]) * s; if (portrait()) { cam.dist *= 1.35; cam.fov += 10; }
