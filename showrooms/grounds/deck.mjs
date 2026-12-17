@@ -65,7 +65,7 @@ export function deck({T,layout,plan,group,tex,low}){
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  function piece(l,r,b,t){
   if(r-l<gap*2||t-b<gap*2)return
-  blocks.push({x:(l+r)*.5,z:(b+t)*.5,w:r-l-gap,h:t-b-gap,shade:(timber?.66:.91)+rand()*(timber?.32:.09),at:.12*rand()+.67*(b-d.z0)/(d.z1-d.z0)})
+  blocks.push({x:(l+r)*.5,z:(b+t)*.5,w:r-l-gap,h:t-b-gap,shade:(timber?.66:.87)+rand()*(timber?.32:.13),at:.12*rand()+.67*(b-d.z0)/(d.z1-d.z0)})
  }
  for(let z=d.z0,row=0;z<d.z1;z+=tileZ,row++)for(let x=d.x0-(timber?row%4*.87:0);x<d.x1;x+=tileX){
   const l=Math.max(x,d.x0),r=Math.min(x+tileX,d.x1),b=z,t=Math.min(z+tileZ,d.z1)
@@ -80,10 +80,10 @@ export function deck({T,layout,plan,group,tex,low}){
  const lip=p?new T.Vector4(p.x,p.z,(p.x1-p.x0)*.5+.28,(p.z1-p.z0)*.5+.28):new T.Vector4()
  const reveal={value:0}
  const mat=new T.MeshStandardMaterial({
-  color:timber?0xb99066:0xf4ecdd,roughness:timber?.66:.57,
+  color:timber?0xb99066:0xe3e5e4,roughness:timber?.66:.46,
   map:tex(timber?'brown_planks_08.webp':'/architecture/house/materials/Travertine009-diff.webp',timber?.26:.42,timber?.85:.42),
-  normalMap:tex(timber?'brown_planks_08-n.webp':'concrete_wall_006-n.webp',.51,.51,true),
-  normalScale:new T.Vector2(timber?.34:.165,timber?.34:.165)
+  normalMap:timber?tex('brown_planks_08-n.webp',.51,.51,true):tex('/agency-home/showcase/tex/limestone-nrm.webp',1,1,true),
+  normalScale:new T.Vector2(timber?.34:.38,timber?.34:.38)
  })
  mat.onBeforeCompile=shader=>{
   shader.uniforms.shadeMap={value:occlusion}
@@ -98,7 +98,12 @@ export function deck({T,layout,plan,group,tex,low}){
    pavingEdge=position.xz;
    vec2 planeUv = abs(normal.y)>.7 ? board.xz : vec2(board.x+board.z,board.y);
    vMapUv=(mapTransform*vec3(planeUv,1.)).xy + vec2(instanceColor.r*17.,instanceColor.g*26.);
-   vNormalMapUv=(normalMapTransform*vec3(planeUv,1.)).xy;
+   vNormalMapUv=(normalMapTransform*vec3(planeUv,1.)).xy+vec2(instanceColor.r*17.,instanceColor.g*26.);
+  `)
+  if(!timber)shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+   vec3 bedding=texture2D(map,vMapUv).rgb;
+   vec3 mineral=texture2D(map,vMapUv.yx*1.62).rgb;
+   diffuseColor.rgb*=mix(bedding,mineral,.45)*vec3(.92,1.065,1.29);
   `)
   // The 41 mm coping is too fine to resolve in the small texture. Use
   // exact distance from its perimeter, including around outside corners.
@@ -126,6 +131,7 @@ export function deck({T,layout,plan,group,tex,low}){
    reflectedLight.directDiffuse*=1.-.31*rim;
   `)
  }
+ mat.customProgramCacheKey=()=>timber?'boards':'stone'
  const mesh=new T.InstancedMesh(geo,mat,blocks.length)
  mesh.receiveShadow=mesh.castShadow=true;mesh.frustumCulled=false;group.add(mesh)
  const matrix=new T.Matrix4(),tint=new T.Color()
@@ -133,7 +139,7 @@ export function deck({T,layout,plan,group,tex,low}){
   const b=blocks[i]
   mesh.setColorAt(i,tint.setScalar(b.shade))
  }
- const grout=new T.MeshStandardMaterial({color:timber?0x392c22:0x837a68,roughness:.93})
+ const grout=new T.MeshStandardMaterial({color:timber?0x392c22:0x6e665a,roughness:.93})
  const bed=new T.Group()
  group.add(bed)
  function slab(x0,x1,z0,z1){

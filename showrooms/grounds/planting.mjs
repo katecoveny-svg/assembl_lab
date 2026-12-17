@@ -22,40 +22,53 @@ export function planting({T,group,low,plan,layout,tex,shadow,reduced}){
   const newBatch=()=>({p:[],uv:[],colour:[],index:[],grow:[]})
   const wood=newBatch(),leaf=newBatch(),sprays=newBatch(),fern=newBatch()
   const tones=new Map()
-  let plant,rand,delay
+  const half=T.DataUtils.toHalfFloat
+  let rootX,rootZ,rand,delay
   const pick=a=>a[Math.floor(rand(0,a.length))]
   function vertex(b,p,tint,k,flex=0,u=0,v=0){
-    if(!tones.has(tint))tones.set(tint,new T.Color(tint))
-    const c=tones.get(tint),i=b.p.length/3
+    let c=tones.get(tint)
+    if(!c){c=new T.Color(tint);tones.set(tint,c)}
+    const i=b.p.length/3
     b.p.push(p.x,p.y,p.z)
-    b.uv.push(u,v)
-    b.colour.push(c.r*k,c.g*k,c.b*k)
-    b.grow.push(plant.x,plant.z,delay,flex)
+    b.uv.push(half(u),half(v))
+    b.colour.push(half(c.r*k),half(c.g*k),half(c.b*k))
+    b.grow.push(rootX,rootZ,delay,flex?half(flex):0)
     return i
   }
   const quad=(b,i,j,k,l)=>b.index.push(i,j,k,j,l,k)
   // Grain follows the bending limb, with a parallel-transport frame and
   // scarred, non-circular sections. Twigs terminate inside their leaf sprays.
   function limb(pts,ra,rb,rings,sides=6,tint=0xc7b09a,b=wood){
-    const curve=new T.CatmullRomCurve3(pts)
+    // Flower spurs and young hebe stems are straight. Their two ring
+    // centres and shared tangent are already known.
+    const straight=pts.length===2&&rings===1
+    const curve=straight?null:new T.CatmullRomCurve3(pts)
+    const tangent=straight?pts[1].clone().sub(pts[0]).normalize():null
+    const frondScars=tint===0xb8a583
     let norm=V(0,0,1),last,p,dist=0
     const phase=rand(0,6.28)
     for(let j=0;j<=rings;j++){
-      const t=j/rings,axis=curve.getTangent(t),c=curve.getPoint(t)
+      const t=j/rings,axis=tangent||curve.getTangent(t),c=straight?pts[j]:curve.getPoint(t)
       if(p)dist+=p.distanceTo(c)
       p=c
       if(abs(norm.dot(axis))>.98)norm=V(1,0,0)
       norm.addScaledVector(axis,-norm.dot(axis)).normalize()
       const side=V().crossVectors(axis,norm)
       const radius=rb+(ra-rb)*(1-t)**1.49
+      const collar=frondScars?1-.43*t**4:tint===0xe7d9bc?.77+.23*sin(t*PI):1
+      const repeat=max(1,Math.round(ra*7))
       const row=b.p.length/3
       for(let i=0;i<=sides;i++){
         const a=i*2*PI/sides
         const flute=sin(a*3+phase+1.2*t)*.082+cos(7*a-3*t)*.034
         const r=radius*(1+flute)
         const q=c.clone().addScaledVector(norm,cos(a)*r).addScaledVector(side,sin(a)*r)
-        const value=(.87+flute*1.6+.09*sin(6*a+dist*3))*clamp((q.y+.54)*1.5,.41,1)
-        vertex(b,q,tint,value,0,(i/sides)*max(1,Math.round(ra*7)),dist/.88)
+        const value=(.87+flute*1.6+.09*sin(6*a+dist*3))*clamp((q.y+.54)*1.5,.41,1)*collar
+        // Old frond attachments corrugate the ponga trunk across its
+        // axis. Wood on the other trees splits along its grain.
+        const u=i/sides*repeat
+        if(frondScars)vertex(b,q,tint,value,0,dist/1.24+.029*sin(4*a+phase+2.4*j),u)
+        else vertex(b,q,tint,value,0,u,dist/.88)
         if(j&&i)quad(b,last+i-1,last+i,row+i-1,row+i)
       }
       last=row
@@ -138,28 +151,35 @@ export function planting({T,group,low,plan,layout,tex,shadow,reduced}){
       }
     }
   }
-  // Strap leaves follow a quadratic arc and twist around a raised central rib.
+  // Rotate the strap across the tangent of its curve. A vertical plant
+  // needs a horizontal crease at the root, rotating up as its tip hangs.
   function blade(p,a,len,w,reach,lift,bow,curl,tint,shade,flex,n,fold=false){
     const turn=rand(-.44,.44),twist=rand(-.95,1.12),drift=rand(-.1,.1)
     const stride=fold?3:2
+    const ax=cos(a),az=sin(a)
     for(let j=0;j<=n;j++){
       const f=j/n,m=f*(1-f)
       const c=offset(p,a,len*(reach*f+curl*m),len*(lift*f+bow*m))
-      c.x-=sin(a)*len*drift*f*f;c.z+=cos(a)*len*drift*f*f
-      const width=w*(.48+.16*sin(f*PI))*(1-.98*f**3)
-      const tilt=turn+twist*f*f
-      const d=V(-sin(a)*cos(tilt),sin(tilt),cos(a)*cos(tilt)).multiplyScalar(width)
-      const k=shade*(.095+1.02*sqrt(f)),bend=flex*f*f
-      const l=vertex(leaf,c.clone().sub(d),tint,k*.81,bend,0,f)
-      if(fold)vertex(leaf,c.clone().add(V(0,width*.37,0)),tint,k*1.24,bend,.5,f)
-      vertex(leaf,c.clone().add(d),tint,k,bend,1,f)
+      c.x-=az*len*drift*f*f;c.z+=ax*len*drift*f*f
+      const width=w*(.48+.15*sin(f*PI))*(1-.965*f**4)
+      const tilt=turn+twist*f*(.36+.64*f)
+      const dx=reach+curl*(1-2*f),dy=lift+bow*(1-2*f)
+      const scale=width/sqrt(dx*dx+dy*dy+1e-7),C=width*cos(tilt),S=scale*sin(tilt)
+      const d=V(-az*C-ax*S*dy,S*dx,ax*C-az*S*dy)
+      const k=shade*(.12+.97*sqrt(f)),bend=flex*f*f
+      const l=vertex(leaf,c.clone().sub(d),tint,k*.73,bend,0,f)
+      if(fold){
+        const q=scale*(.64-.46*f)
+        vertex(leaf,V(c.x-ax*dy*q,c.y+dx*q,c.z-az*dy*q),tint,k*1.24,bend,.5,f)
+      }
+      vertex(leaf,c.add(d),tint,k,bend,1,f)
       if(j){
         quad(leaf,l-stride,l-stride+1,l,l+1)
         if(fold)quad(leaf,l-2,l-1,l+1,l+2)
       }
     }
   }
-  const olive=[0x566024,0x75803e,0x42491c,0x566722,0x92904b,0x465926]
+  const olive=[0x647235,0x738344,0x495824,0x526739,0x9c954f,0x455830]
   const straw=[0xb89a68,0xc19c5e,0x845435,0x785137,0x79502e,0x9c7d58]
   function ti(p,h){
     // A flowering crown branches again at its tip. Split off the two
@@ -202,13 +222,13 @@ export function planting({T,group,low,plan,layout,tex,shadow,reduced}){
     if(tall){
       const heel=p.clone().add(V(0,-.1,0))
       const bend=p.clone().lerp(crown,.56).add(V(.13,0,-.045))
-      limb([heel,bend,crown],.166,.115,9,9,0xb8a583)
+      limb([heel,bend,crown],.173,.122,9,9,0xb8a583)
       // Old stipes form a shaggy, russet collar below the living crown.
       for(let i=0;i<36;i++){
         const a=golden*i,k=i/36
-        const start=offset(crown,a,.101,.028-k*.34)
-        blade(start,a,rand(.11,.47),rand(.026,.057),rand(.036,.29),-1,.52,.43,
-          pick(straw),rand(.21,.54),.008,3)
+        const start=offset(crown,a,.098,.018-k*.23)
+        blade(start,a,rand(.21,.68),rand(.038,.072),rand(.071,.34),-1,.22,.69,
+          pick(straw),rand(.24,.61),.008,3)
       }
       limb([bend.clone().lerp(crown,.8),crown,crown.clone().add(V(0,.21,0))],
         .101,.026,4,8,0x7d6238)
@@ -234,14 +254,14 @@ export function planting({T,group,low,plan,layout,tex,shadow,reduced}){
       const age=(j+.5)/n,a=phase+j*golden+rand(-.21,.21)
       const l=size*rand(.89,1.13)*(tall?1.18:1.10)*(.64+.36*sin(PI*age)**.67)
       const tint=pick([0x698236,0x587b3d,0x648537,0x52773b,0x495e2c,0x607d36])
-      const k=rand(.79,1.28)*(1.13-.58*age)
+      const k=rand(.84,1.29)*(1.19-.57*age)
       const segments=tall?(low?20:27):(low?8:(crowded?9:11))
-      const width=(tall?.143:.19)*rand(.85,1.15)
+      const width=(tall?.148:.19)*rand(.86,1.1)
       const origin=offset(crown,a,tall?.048:.012,tall?.062-.19*age:0)
       // Integrate constant curvature along the frond. An evenly spaced
       // series of pairs continues naturally over the hanging tip.
-      const start=1.40-.57*age+rand(-.095,.095)
-      const bendAngle=start+(tall?2.10:1.54)*age-.06
+      const start=1.44-.82*age+rand(-.11,.11)
+      const bendAngle=start+(tall?2.28:1.35)*age+.12*sin(phase+17*age)
       const lean=rand(-.23,.23)
       const point=f=>{
         const bend=start-bendAngle*f
@@ -253,10 +273,29 @@ export function planting({T,group,low,plan,layout,tex,shadow,reduced}){
         const f=i/segments,tip=point(f)
         const twist=a+2*lean*f*f
         const axis=point(f+.013).sub(tip).normalize()
-        const w=(tall?.015:.009)*(1-.69*f)
+        const w=.018*(1-.66*f)
         const across=V(-sin(twist),0,cos(twist))
         const normal=V().crossVectors(across,axis).normalize()
         const flex=.061*f*f
+        // The small, low rosettes are a single folded blade. Their
+        // notched leaflets are narrower than one pixel from the house.
+        if(!tall){
+          const slope=turn*sin(PI*f)+.13*sin(8*f+phase)
+          across.addScaledVector(normal,slope).normalize()
+          const ridge=l*width*(.52+.48*sin(PI*f))
+          const mid=tip.clone().addScaledVector(normal,.13*ridge)
+          const u=.002+.496*f,v=j%3===0?.813:.9375
+          const light=k*(.28+1.18*sqrt(f))
+          const r=vertex(fern,mid.clone().addScaledVector(across,-ridge),tint,light*.9,flex,u,v-.061)
+          vertex(fern,tip,tint,light,flex,u,v)
+          vertex(fern,mid.addScaledVector(across,ridge),tint,light*.83,flex,u,v+.061)
+          if(i){
+            quad(fern,prev,prev+1,r,r+1)
+            quad(fern,prev+1,prev+2,r+1,r+2)
+          }
+          prev=r
+          continue
+        }
         const r=vertex(leaf,tip.clone().addScaledVector(across,w),0x829449,k*.61,flex)
         vertex(leaf,tip.clone().addScaledVector(normal,w),0x879b42,k,flex)
         vertex(leaf,tip.clone().addScaledVector(across,-w),0x556d31,k,flex)
@@ -265,7 +304,7 @@ export function planting({T,group,low,plan,layout,tex,shadow,reduced}){
           quad(leaf,prev+1,prev+2,r+1,r+2)
         }
         prev=r
-        if(i===segments||i===0||tall&&f<.14)continue
+        if(i===segments||f<.14)continue
         const broad=l*width*(.07+sin(PI*((f-.068)/.932)**.75)**.69)
         const stride=l/segments
         const tipFlex=turn*sin(PI*f)+.22*sin(f*8+phase)
@@ -275,21 +314,23 @@ export function planting({T,group,low,plan,layout,tex,shadow,reduced}){
           const across=V(-sin(twist)*side,side*tipFlex,cos(twist)*side).normalize()
           const sweep=length*(.15+.42*f+rand(-.067,.125))
           const drop=length*rand(.11,.44)
-          const half=stride*rand(.49,.74)*(.78+.27*sin(PI*f))
-          const airy=tall&&rand()<.17
+          const halfWidth=stride*rand(.55,.83)*(.74+.27*sin(PI*f))
+          const airy=rand()<.095
           const u=airy?.502:(rand()>.5?.502:.002),v=airy?.813:.9375
-          const light=(.44+.61*sqrt(f))*k
+          const light=(.32+.78*sqrt(f))*k
           // Most of the arc is carried by the rachis. Fold each long
           // lateral segment down across its own vein, alternating sides.
-          const folds=tall&&!low&&i%3===0?2:1
+          const folds=!low&&i%3===0?2:1
           for(let m=0;m<=folds;m++){
             const q=m/folds,mid=foot.clone().addScaledVector(across,length*q)
               .addScaledVector(axis,sweep*q)
             mid.y-=drop*q*q
-            const w=half*(1-.17*q)
+            const w=halfWidth*(1-.17*q)
             const strength=light*(.72+.89*q)
-            const index=vertex(fern,mid.clone().addScaledVector(axis,-w),tint,strength,flex+.015*q,u+q*.496,v-.061)
-            vertex(fern,mid.clone().addScaledVector(axis,w),tint,strength*1.12,flex+.015*q,u+q*.496,v+.061)
+            // Trim the transparent heel so each side vein joins the rachis.
+            const row=u+.045+q*.451
+            const index=vertex(fern,mid.clone().addScaledVector(axis,-w),tint,strength,flex+.015*q,row,v-.061)
+            vertex(fern,mid.addScaledVector(axis,w),tint,strength*1.12,flex+.015*q,row,v+.061)
             if(m)quad(fern,index-2,index-1,index,index+1)
           }
         }
@@ -312,18 +353,18 @@ export function planting({T,group,low,plan,layout,tex,shadow,reduced}){
   function bloom(p,h,red,a){
     const end=offset(p,a,h*rand(.32,.75),h*rand(1.18,1.56))
     const bent=p.clone().lerp(end,.61).add(V(0,.07,0))
-    const scape=limb([p,bent,end],red?.017:.006,.003,4,3,red?0x673324:0x728042,leaf)
+    const scape=limb([p,bent,end],red?.021:.006,red?.008:.003,3,3,red?0x673324:0x728042,leaf)
     const count=red?7:5
     for(let j=0;j<count;j++){
       const heel=scape.getPoint(.64+.36*j/count),az=a+j*golden
       const base=offset(heel,az,red?.089:.045,red?.076:.016)
-      limb([heel,base],.004,.0015,1,3,red?0x79351b:0x708123,leaf)
+      limb([heel,base],red?.009:.004,red?.004:.0015,1,3,red?0x79351b:0x708123,leaf)
       const col=red?pick([0xaa2e16,0xb15322,0x7d3018]):0xfff3dd
       const k=vertex(leaf,base,red?0xffad37:0xeeb94b,1)
       for(let i=0;i<6;i++){
         const a=i*PI/3
-        const tip=offset(base,a,red?.027:.03,red?.043:rand(-.009,.016))
-        const d=V(-sin(a),0,cos(a)).multiplyScalar(.009)
+        const tip=offset(base,a,red?.032:.03,red?.064+.022*sin(i*3+j):rand(-.009,.016))
+        const d=V(-sin(a),0,cos(a)).multiplyScalar(red?.013:.009)
         const q=vertex(leaf,tip.clone().sub(d),col,.9)
         vertex(leaf,tip.clone().add(d),col,1.08)
         leaf.index.push(k,q,q+1)
@@ -335,17 +376,21 @@ export function planting({T,group,low,plan,layout,tex,shadow,reduced}){
     const base=rand(0,6.28)
     const n=copies(flax?40:lily?34:86,flax||lily?(crowded?11:15):22)
     for(let i=0;i<n;i++){
-      const age=sqrt((i+.5)/n),a=flax?base+(i%2)*PI+(i%3)*.85+rand(-.16,.16):base+golden*i
-      const origin=offset(p,a,age*h*rand(.018,.17),-.005)
+      const age=sqrt((i+.5)/n),a=flax?base+(i%2)*PI+(i%3)*1.07+rand(-.24,.24):base+golden*i
+      const origin=offset(p,a,age*h*rand(.018,flax?.23:.17),-.005)
       const l=h*rand(.71,1.25)
       if(flax||lily){
         const tint=flax?pick(olive):pick([0x40582d,0x617336,0x405339,0x47623a])
-        blade(origin,a,l,flax?rand(.045,.089):rand(.039,.069),.11+.89*age,
-          1.23-1.03*age*age,flax?.08+age*.74:.14+age*1.35,.12,tint,rand(.77,1.35),.024,low?4:5,i%(low?5:crowded?3:2)===0)
+        // Younger leaves clasp the central fan. Older leaves bend under
+        // their weight and turn down beyond the upright, folded bases.
+        const arch=age*age
+        blade(origin,a,l,flax?rand(.06,.096):rand(.045,.076),.085+.88*age,
+          1.17-1.13*arch,flax?.1+arch*1.89:.32+arch*1.57,-.27*age,tint,
+          rand(.8,1.41)*(1.12-.27*arch),.027,low?4:5,i%(low?4:crowded?3:2)===0)
       }else{
         const spread=rand(.09,1.01)
         const tint=reed?pick([0x967341,0x596535,0xa79457,0x696538]):pick(straw)
-        blade(origin,a,l,rand(.005,.014)*(low?1.5:1),spread*(reed?.52:1.09),1.1-spread*spread*(reed?.68:1.38),
+        blade(origin,a,l,rand(.007,.018)*(low?1.55:1),spread*(reed?.52:1.09),1.1-spread*spread*(reed?.68:1.20),
           spread*(reed?.43:2.13),.18,tint,rand(.72,1.23),rand(.012,.045),low?3:4)
       }
     }
@@ -358,15 +403,16 @@ export function planting({T,group,low,plan,layout,tex,shadow,reduced}){
       for(let j=0;j<9;j++){
         const a=base+j*golden
         const heel=offset(p,a,rand(.015,.09),.006)
-        blade(heel,a,h*rand(.29,.74),rand(.022,.066),.91,rand(.03,.4),.98,.17,
+        blade(heel,a,h*rand(.38,.84),rand(.039,.071),.91,rand(.03,.4),1.14,-.12,
           j%3===0?pick(straw):pick(olive),rand(.64,1.11),.015,4)
       }
     }
   }
   for(const [i,item] of roots.entries()){
-    plant=item
+    rootX=half(item.x)
+    rootZ=half(item.z)
     rand=random(item.seed)
-    delay=.62*(i+rand())/count
+    delay=half(.62*(i+rand())/count)
     const p=V(item.x,-.145,item.z),h=item.height
     if(item.kind==='pohutukawa')pohutukawa(p,h)
     else if(item.kind==='ti')ti(p,h)
@@ -480,9 +526,7 @@ export function planting({T,group,low,plan,layout,tex,shadow,reduced}){
     // Leave world positions and normals in full precision. Small-range
     // colours and growth offsets need just half the memory on the GPU.
     for(const [key,arr,n] of [['color',b.colour,3],['rootGrowth',b.grow,4],['uv',b.uv,2]]){
-      const packed=new T.Float16BufferAttribute(arr.length,n)
-      for(let i=0;i<arr.length;i++)packed.array[i]=T.DataUtils.toHalfFloat(arr[i])
-      g.setAttribute(key,packed)
+      g.setAttribute(key,new T.Float16BufferAttribute(arr,n))
     }
     g.setIndex(b.index)
     // BufferGeometry owns the packed arrays once uploaded. Release the

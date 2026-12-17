@@ -24,8 +24,9 @@ export function createCoast({reduced,portrait,hasGL,standalone=false,onChange}) 
   let live=!optedOut&&hasGL,on=false,failed=!hasGL,shown='',seq=0
   let model=null,canvas=null,raf=0,idle=0,last=0,time=0,drag=null
   let tone=Number(value('time')==='dusk'),closed=Number(value('doors')==='closed')
-  let saved={step:+value('step')||(value('view')==='close'?.52:0),x:+value('x'),y:+value('y'),shift:+value('shift')}
+  let saved={step:+value('step')||(value('view')==='close'?.52:0),x:+value('x'),y:+value('y'),shift:+value('shift'),zoom:clamp(+value('zoom')||1,.62,1.25)}
   let slide=closed,t=tone,wasWalking=false
+  const contacts=new Map()
   const path=document.createElement('div'),range=document.createElement('input')
   const resetButton=document.createElement('button'),turn=document.createElement('button')
   path.id='coast-path';path.hidden=true
@@ -100,7 +101,7 @@ export function createCoast({reduced,portrait,hasGL,standalone=false,onChange}) 
     controls()
   }
   function pause(){
-    cancelAnimationFrame(raf);raf=0;last=0;drag=null
+    cancelAnimationFrame(raf);raf=0;last=0;drag=null;contacts.clear()
     canvas?.classList.remove('moving')
   }
   function release(){
@@ -170,20 +171,51 @@ export function createCoast({reduced,portrait,hasGL,standalone=false,onChange}) 
   }
   function interact(c){
     c.tabIndex=0
-    c.setAttribute('aria-label','3D coastal pavilion. Drag to look around. W and S walk, A and D sidestep. Enter slides the doors. Home resets the view.')
+    c.setAttribute('aria-label','3D coastal pavilion. Drag to look around. Pinch or press plus and minus to zoom. W and S walk, A and D sidestep. Enter slides the doors. Home resets the view.')
+    const distance=()=>{
+      const [a,b]=contacts.values()
+      return Math.max(8,Math.hypot(a.x-b.x,a.y-b.y))
+    }
+    function magnify(rate){
+      if(!model)return
+      if(model.walk.touring)model.walk.stop()
+      model.walk.zoom(rate)
+      wake()
+    }
     c.addEventListener('pointerdown',e=>{
-      if(e.button!==0||!e.isPrimary)return
-      drag={id:e.pointerId,x:e.clientX,y:e.clientY,d:0}
+      if(e.button!==0||contacts.size>=2||!model)return
+      const contact={id:e.pointerId,x:e.clientX,y:e.clientY,d:0}
+      contacts.set(e.pointerId,contact)
+      if(contacts.size===1)drag=contact
+      else{
+        // Neither finger may trigger a step, open a door or tap the pool.
+        for(const finger of contacts.values())finger.d=10
+        drag=null
+      }
       c.setPointerCapture(e.pointerId);c.classList.add('moving')
     })
     c.addEventListener('pointermove',e=>{
+      const contact=contacts.get(e.pointerId)
+      if(!contact)return
+      if(contacts.size===2){
+        const span=distance()
+        contact.x=e.clientX;contact.y=e.clientY
+        magnify(span/distance())
+        return
+      }
       if(e.pointerId!==drag?.id)return
       const dx=drag.x-e.clientX,dy=drag.y-e.clientY
       drag.d+=Math.hypot(dx,dy);drag.x=e.clientX;drag.y=e.clientY
       if(drag.d>4){model.walk.move(dx/c.clientWidth,dy/c.clientHeight);wake()}
     })
     function end(e){
-      if(e.pointerId!==drag?.id)return
+      if(!contacts.delete(e.pointerId))return
+      if(contacts.size){
+        drag=contacts.values().next().value
+        drag.d=10
+        return
+      }
+      if(e.pointerId!==drag?.id||!model)return
       if(e.type==='pointerup'&&drag.d<6){
         const hit=model.tap(e.clientX/c.clientWidth,e.clientY/c.clientHeight)
         if(hit==='door')doors()
@@ -198,10 +230,19 @@ export function createCoast({reduced,portrait,hasGL,standalone=false,onChange}) 
       c.classList.remove('moving');drag=null;sync()
     }
     for(const type of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(type,end)
+    // Keep page scrolling available when this canvas is a homepage chapter.
+    if(standalone)c.addEventListener('wheel',e=>{
+      if(e.ctrlKey||e.metaKey||!model)return
+      e.preventDefault()
+      magnify(Math.exp(clamp(e.deltaY*(e.deltaMode?.022:.0014),-.19,.19)))
+      sync()
+    },{passive:false})
     c.addEventListener('keydown',e=>{
       if(e.metaKey||e.ctrlKey||e.altKey)return
       if(e.key==='Home')reset()
       else if(e.key==='Enter')doors()
+      else if(e.key==='+'||e.key==='=')magnify(.9)
+      else if(e.key==='-')magnify(1/.9)
       else if(model.walk.walk(e.key))closed=0
       else return
       e.preventDefault();e.stopPropagation();controls();wake()
@@ -214,7 +255,7 @@ export function createCoast({reduced,portrait,hasGL,standalone=false,onChange}) 
     photo.replaceChildren();shown=''
     button.hidden=dolly.hidden=path.hidden=true
     try{
-      const {createModel}=await import('./palm-coast.js?v=field2')
+      const {createModel}=await import('./palm-coast.js?v=sun3')
       if(!on||ticket!==seq)return
       const c=document.createElement('canvas');c.hidden=true
       const candidate=await createModel(c,reduced)

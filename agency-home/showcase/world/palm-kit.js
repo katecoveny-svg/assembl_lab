@@ -35,7 +35,7 @@ function radiance(buffer){
 
 export { RoundedBoxGeometry } from '/assets/vendor/three/addons/geometries/RoundedBoxGeometry.js'
 export { mergeGeometries } from '/assets/vendor/three/addons/utils/BufferGeometryUtils.js'
-import {pool} from '/showrooms/grounds/pool.mjs?v=field2'
+import {pool} from '/showrooms/grounds/pool.mjs?v=sun3'
 
 export function environment({canvas,low,reduced,coast=false}){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(53,innerWidth/innerHeight,.045,1800)
@@ -114,7 +114,7 @@ export function court(ctx){
   const mesh=new T.InstancedMesh(slab,rock,n*m)
   for(let i=0;i<n;i++)for(let j=0;j<m;j++){
    const x=x0+(i+.5)*w/n,z=z0+(j+.5)*d/m
-   const v=.948+.051*Math.sin(x*40+z*113)
+   const v=.935+.065*Math.sin(x*40+z*113)
    const mat=new T.Matrix4().makeScale(w/n-.004,.145,d/m-.004).setPosition(x,-.0725,z)
    mesh.setMatrixAt(i*m+j,mat)
    mesh.setColorAt(i*m+j,new T.Color(v,v*.995,v*.98))
@@ -126,22 +126,28 @@ export function court(ctx){
  }
  const tile=[false,true].map(inside=>{
   const material=new T.MeshStandardMaterial({
-   color:inside?0xe8dac7:0xf6ead2,roughness:inside?.4:.73,
+   color:inside?0xe9e1dc:0xefe9de,roughness:inside?.37:.56,
    map:tex('/architecture/house/materials/Travertine009-diff.webp',1,1),
-   normalMap:tex('/architecture/house/materials/Travertine009-nor.webp',1,1,true),
-   normalScale:new T.Vector2(.21,.21)
+   normalMap:tex('/agency-home/showcase/tex/limestone-nrm.webp',1,1,true),
+   normalScale:new T.Vector2(.218,.218)
   })
   material.onBeforeCompile=shader=>{
-   shader.vertexShader='varying vec3 floorWorld;\n'+shader.vertexShader.replace('#include <worldpos_vertex>',
-    '#include <worldpos_vertex>\n floorWorld=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;')
-   shader.fragmentShader='varying vec3 floorWorld;\n'+shader.fragmentShader
+   shader.vertexShader='varying vec2 pFloor, seam;\n'+shader.vertexShader.replace('#include <uv_vertex>',`
+     #include <uv_vertex>
+     pFloor=(instanceMatrix*vec4(position,1.)).xz;
+     seam=position.xz;
+     vec2 cutOffset=fract(instanceColor.r*vec2(43.41,92.08));
+     vMapUv=pFloor*vec2(.32,.42)+cutOffset;
+     vNormalMapUv=pFloor*.83+cutOffset;
+   `)
+   shader.fragmentShader='varying vec2 pFloor, seam;\n'+shader.fragmentShader
     .replace('#include <map_fragment>',`
-     vec2 pFloor=floorWorld.xz;
-     vec2 tileCoord=pFloor*0.391+0.131;
-     #ifdef USE_INSTANCING_COLOR
-       tileCoord+=floor(vColor.r*22.)*.081;
-     #endif
-     diffuseColor*=texture2D(map,tileCoord);
+     vec3 vein=texture2D(map,vMapUv).rgb;
+     vec3 crossCut=texture2D(map,vMapUv.yx*1.46).rgb;
+     diffuseColor.rgb*=mix(vein,crossCut,.38)*vec3(.971,1.032,1.13);
+     vec2 footprint=max(vec2(.0001),fwidth(seam));
+     vec2 edge=(1.-smoothstep(vec2(0.),.006+footprint,.5-abs(seam)))*min(vec2(1.),.004/footprint);
+     diffuseColor.rgb*=1.-.32*max(edge.x,edge.y);
      float inset=smoothstep(-1.25,1.,-pFloor.y)*smoothstep(-8.8,-7.9,-abs(pFloor.x));
      float gap=min(8.49-abs(pFloor.x),pFloor.y+7.);
      float contact=mix(1.,.61+.39*smoothstep(.0,.55,gap),inset);
@@ -150,7 +156,7 @@ export function court(ctx){
   }
   return material
  })
- const slab=new T.BoxGeometry(1,1,1),joint=new T.MeshStandardMaterial({color:0x9e8e74,roughness:.88})
+ const slab=new T.BoxGeometry(1,1,1),joint=new T.MeshStandardMaterial({color:0x847664,roughness:.88})
  area(-10,10,-8,0,true)
  area(-10,10,0,3.1)
  area(-10,-5.7,3.1,7.3)

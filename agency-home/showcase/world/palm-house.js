@@ -1,6 +1,6 @@
 // Desert courtyard. Everything shares one floor datum and a single folded
 // roof line. Work in metres, with the open frontage looking down +Z.
-import {RoundedBoxGeometry,mergeGeometries} from './palm-kit.js?v=field2'
+import {RoundedBoxGeometry,mergeGeometries} from './palm-kit.js?v=sun3'
 
 export function house({T,group,low,tex}){
   const pi=Math.PI,turn=2*pi
@@ -15,9 +15,9 @@ export function house({T,group,low,tex}){
   const timber=stain(0xffddb8,.48,0,{map:redwood,bumpMap:redwood,bumpScale:.004})
   const walnut=stain(0xffeedb,.38,0,{map:walnutMap,bumpMap:walnutMap,bumpScale:.003})
   walnut.color.multiplyScalar(1.33)
-  const quartz=stain(0xfff7df,.44,0,{map:tex(path+'Travertine009-diff.webp'),normalMap:tex(path+'Travertine009-nor.webp',1,1,true)})
+  const quartz=stain(0xfff7df,.44,0,{map:tex(path+'Travertine009-diff.webp'),normalMap:tex('/agency-home/showcase/tex/limestone-nrm.webp',1,1,true),normalScale:new T.Vector2(.136,.136)})
   const ivory=stain(0xfff8e9,.79,0,{normalMap:tex('plastered_wall_04-n.webp',1,1,true),normalScale:new T.Vector2(.32,.32)})
-  const rock=stain(0xffebcf,.83,0,{map:tex('studio-limestone.webp'),normalMap:tex('rock_face_03-normal.webp',1,1,true),normalScale:new T.Vector2(.56,.56),normalScale:new T.Vector2(.65,.65)})
+  const rock=stain(0xffebcf,.83,0,{map:tex('studio-limestone.webp'),normalMap:tex('rock_face_03-normal.webp',1,1,true),normalScale:new T.Vector2(.58,.58)})
   const steel=stain(0x292523,.39,.58),brass=stain(0xd4a665,.31,.71)
   const enamel=stain(0x17191b,.28,.27)
   const glass=stain(0xc1d4d5,.055,.05,{transparent:true,depthWrite:false,opacity:.074,side:T.DoubleSide,forceSinglePass:true})

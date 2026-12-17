@@ -58,7 +58,7 @@ function occupancy(T,nodes,centre,size,n){
  }
  const tex=new T.Data3DTexture(voxels,n,ny,n)
  tex.format=T.RedFormat
- tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter
+ tex.minFilter=T.LinearMipmapNearestFilter;tex.magFilter=T.LinearFilter
  tex.generateMipmaps=true;tex.needsUpdate=true
  return {tex,uv:new T.Vector3(1/n,1/ny,1/n),scale:new T.Vector4(ox,0,oz,scale)}
 }
@@ -66,10 +66,30 @@ function occupancy(T,nodes,centre,size,n){
 // One repeatable, filtered sample for microscopic variations in gloss.
 // All colour work stays in linear light, before the shared tone mapper.
 function poreMap(T){
- const d=new Uint8Array(128*128*4)
+ // Channels carry the same micrograin for all finishes. Reserve alpha for
+ // clusters of open pores in sedimentary stone. The pattern wraps in XY.
+ const n=256,mask=n-1,d=new Uint8Array(n*n*4)
  let seed=319
- for(let i=0;i<d.length;i++)d[i]=(seed=Math.imul(seed,1664525)+1013904223>>>0)>>>24
- const t=new T.DataTexture(d,128,128)
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ for(let i=0;i<d.length;i+=4){
+  d[i]=rand()*256;d[i+1]=rand()*256;d[i+2]=rand()*256
+ }
+ for(let i=0;i<570;i++){
+  const cx=n*rand(),cy=n*rand(),w=1+rand()**4*3.3,h=.54+rand()*1.48
+  const strength=61+rand()*193
+  for(let j=0;j<4;j++){
+   const x=cx+w*rand()*2.4,y=cy+h*rand()*1.9
+   for(let v=(y-h)|0;v<y+h+1;v++)for(let u=(x-w)|0;u<x+w+1;u++){
+    const s=(u-x)/w,t=(v-y)/h
+    const q=1-s*s-t*t
+    if(q>0){
+     const k=4*((u&mask)+(v&mask)*n)+3
+     d[k]=Math.max(d[k],strength*q*(.64+.36*d[k]/255))
+    }
+   }
+  }
+ }
+ const t=new T.DataTexture(d,n,n)
  t.wrapT=t.wrapS=T.RepeatWrapping
  t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.needsUpdate=true
  return t
@@ -88,10 +108,11 @@ const ambient=`{
  vec3 roomUV=cell*cellUV;
  vec3 inside=min(roomUV,1.-roomUV);
  float mask=roomAmount*smoothstep(0.,.039,min(inside.x,inside.z));
- float nearShade=textureLod(roomField,(cell+occN*1.25)*cellUV,.42).r;
- float midShade=textureLod(roomField,(cell+occN*2.62)*cellUV,1.78).r;
- float farShade=textureLod(roomField,(cell+occN*5.2)*cellUV,3.03).r;
- float shadowing=mask*min(.64,.43*nearShade+.69*midShade+.85*farShade);
+ // Only integer levels are used. Trilinear filtering within each level
+ // preserves soft edges without fetching the adjacent volume mip.
+ float nearShade=textureLod(roomField,(cell+occN*1.34)*cellUV,1.).r;
+ float farShade=textureLod(roomField,(cell+occN*4.5)*cellUV,3.).r;
+ float shadowing=mask*min(.67,.84*nearShade+1.09*farShade);
  vec2 roomEdge=roomBounds.zw-abs(worldFinish.xz-roomBounds.xy);
  float cover=smoothstep(-1.0,1.9,min(roomEdge.x,roomEdge.y))*mask;
  cover*=1.-smoothstep(2.88,3.27,worldFinish.y)*smoothstep(.25,.9,occN.y);
@@ -104,20 +125,25 @@ const ambient=`{
 `
 const types={
  wood:`
-   vec4 grain=texture2D(poreMap,vMapUv*vec2(1.7,5.5))-.5;
+   vec4 grain=texture2D(poreMap,vMapUv*vec2(.71,2.4))-.5;
    float streak=clamp(dot(diffuseColor.rgb,vec3(.26,.67,.07))-.25,-.25,.5);
    diffuseColor.rgb*=1.+.08*grain.x+.15*streak;
    roughnessFactor=clamp(roughnessFactor+.17*grain.y-.18*streak,.29,.83);
  `,
  stone:`
-   vec3 grainPoint=worldFinish*4.6;
-   vec4 pits=texture2D(poreMap,grainPoint.xz+grainPoint.y*vec2(.59,.71))-.5;
-   float bite=max(0.,pits.r-.19);
-   roughnessFactor=clamp(roughnessFactor+.19*pits.g+.5*bite,.24,.87);
-   diffuseColor.rgb*=1.-.55*bite+.067*pits.b;
+   // Split the mineral grain across the cut faces, including the returns
+   // on the kitchen island. Keep millimetre-scale detail fixed in space.
+   vec2 cut=worldFinish.xz+worldFinish.y*vec2(.71,.93);
+   vec4 pore=texture2D(poreMap,cut*1.89);
+   vec4 strata=texture2D(poreMap,cut*vec2(.084,.168));
+   float lime=dot(diffuseColor.rgb,vec3(.21,.68,.11));
+   float openPore=pore.a*(1.3-.72*lime);
+   float fleck=(strata.b-.5)*.115-.103*strata.a;
+   roughnessFactor=clamp(roughnessFactor+.21*(pore.g-.5)+.45*openPore-.19*(lime-.52)+fleck,.25,.87);
+   diffuseColor.rgb*=1.+fleck-.64*openPore+.124*(pore.b-.5);
  `,
  alloy:`
-   vec2 brushed=vec2((worldFinish.x+worldFinish.z)*1.6,worldFinish.y*13.);
+   vec2 brushed=vec2((worldFinish.x+worldFinish.z)*.46,worldFinish.y*5.);
    float scuff=texture2D(poreMap,brushed).r-.5;
    roughnessFactor=clamp(roughnessFactor+.2*scuff,.17,.87);
  `

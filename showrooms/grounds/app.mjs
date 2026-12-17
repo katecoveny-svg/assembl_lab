@@ -304,7 +304,7 @@ async function start(){
   fallback('Plan view · WebGL 2 unavailable');return
  }
  try{
-  const [{world},{poolVolume}]=await Promise.all([import('./world.mjs?v=field2'),import('./pool.mjs?v=field2')])
+  const [{world},{poolVolume}]=await Promise.all([import('./world.mjs?v=sun3'),import('./pool.mjs?v=sun3')])
   stage=world(canvas,events);volume=poolVolume
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)show('motion',false)
   refresh()

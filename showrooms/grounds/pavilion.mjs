@@ -28,13 +28,28 @@ export function pavilion(ctx){
   const timber=mat(oak?0xfff2e0:char?0xffefd9:0xffd8b5,.5,0,{map:board,bumpMap:board,bumpScale:.004})
   timber.color.multiplyScalar(oak?1.94:char?1.65:.93)
   const stone=mat(0xf5efe7,.56,0,{map:tex(palette+'Travertine009-diff.webp'),
-    normalMap:tex(palette+'Travertine009-nor.webp',1,1,true)})
+    normalMap:tex('/agency-home/showcase/tex/limestone-nrm.webp',1,1,true),normalScale:new T.Vector2(.147,.147)})
   const graphite=mat(0x373534,.36,.56),bronze=mat(0xdeb780,.29,.76)
-  const ceramic=mat(0xeadfcb,.33),glaze=mat(0x495148,.27,0,{normalMap:tex('studio-glaze-normal.webp',2,2,true),normalScale:new T.Vector2(.19,.19)})
+  const ceramic=mat(0xeadfcb,.33),glaze=mat(0x476359,.212,0,{normalMap:tex('studio-glaze-normal.webp',2,2,true),normalScale:new T.Vector2(.19,.19)})
   const copper=mat(0x90603e,.5,.5)
   const reed=mat(0xc39562,.75,0,{side:T.DoubleSide})
   const light=mat(0xfff4d8,.44,0,{emissive:0xffbc69})
-  const leaf=mat(0x718545,.64,0,{side:T.DoubleSide,emissive:0x111808,emissiveIntensity:.51})
+  const leaf=mat(0x879545,.54,0,{side:T.DoubleSide,emissive:0x111808,emissiveIntensity:.51})
+  // Iron-rich celadon gathers at the foot and catches on the turned lip.
+  // Use the existing lathe coordinates, so the finish follows each vessel.
+  glaze.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      vec2 kilnUV=vNormalMapUv*vec2(.5,1.);
+      vec2 speck=texture2D(normalMap,kilnUV*2.7).xy-.5;
+      float flux=smoothstep(.05,.72,kilnUV.y+.27*speck.x);
+      float rim=smoothstep(.68,.76,kilnUV.y);
+      diffuseColor.rgb*=mix(vec3(.43,.56,.55),vec3(1.19,1.23,1.08),flux);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.224,.153,.063),rim*.55);
+      diffuseColor.rgb*=1.+.48*speck.y;
+      roughnessFactor+=.075*speck.x;
+    `)
+  }
   const side=w/2,front=d/2,back=-front
   const H=2.74+Math.min(.19,(w-4)*.036),pitch=.052
   const height=q=>H+pitch*q
@@ -271,26 +286,30 @@ export function pavilion(ctx){
   // A few small objects cast scale-appropriate shadows along the bench.
   const props=stage('Ceramics and branches',.79,.95,V(0,.906,wall),'y')
   const pot=half-.207
-  lathe(glaze,pot,.905,bench,[[0,0],[.066,0],[.124,.072],[.122,.173],
-    [.094,.246],[.044,.272],[.043,.318],[.035,.318],[.032,.269]])
+  lathe(glaze,pot,.905,bench,[[0,0],[.061,0],[.064,.003],[.064,.009],
+    [.075,.014],[.094,.026],[.109,.045],[.120,.071],[.125,.102],[.124,.138],
+    [.119,.17],[.109,.202],[.096,.225],[.077,.241],[.053,.253],[.044,.263],
+    [.041,.28],[.041,.305],[.044,.311],[.044,.315],[.041,.318],[.035,.318],
+    [.032,.313],[.032,.282],[.052,.242],[.089,.213],[.097,.119],[0,.037]],low?26:42)
   for(let i=0;i<7;i++){
     const a=i*2.4,h=.24+rand()*.31,l=.13+rand()*.13
     const foot=V(pot,1.213,bench),dir=V(l*Math.sin(a),h,l*Math.cos(a)*.67)
     const point=k=>foot.clone().addScaledVector(dir,k)
-    link(copper,foot,point(1),.003,.001,4)
+    link(copper,foot,point(1),.0022,.00071,4)
     for(let j=0;j<7;j++){
       const t=.23+j*.111,side=a+(j%2?-1:1)*1.06
       const g=new T.PlaneGeometry(1,1,2,low?4:6),p=g.attributes.position
-      const tip=.078+.037*Math.sin(2.16*j+i),incline=.33+.48*t
+      const tip=.076+.034*Math.sin(2.16*j+i),incline=.27+.57*t
+      const flex=Math.sin(4.35*j+i*7.42)
       for(let k=0;k<p.count;k++){
         const v=.5-p.getY(k),b=p.getX(k)
         const s=Math.pow(Math.max(.0001,Math.sin(v*Math.PI)),.76)
-        p.setXYZ(k,b*.034*s,v*tip*incline+.01*s-.006*b*b-.029*v*v,.86*v*tip+.005*s)
+        p.setXYZ(k,b*.038*s+.011*flex*v*v,v*tip*incline+.012*s+.007*Math.abs(b)*s-(.023+.013*flex)*v*v,.86*v*tip+.005*s)
       }
       g.computeVertexNormals()
-      g.rotateZ(.32*Math.sin(i+j*3)).rotateY(side)
+      g.rotateZ(.51*Math.sin(i+j*3)).rotateY(side+flex*.19)
       const c=point(t)
-      add(leaf,g,c.x,c.y,c.z,.59+rand()*.62)
+      add(leaf,g,c.x,c.y,c.z,.64+rand()*.92)
     }
   }
   for(let i=0;i<(service<2.96?2:3);i++){

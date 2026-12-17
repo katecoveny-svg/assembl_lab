@@ -1,14 +1,14 @@
 // Palm Springs · a freestanding, modelled house in metre coordinates.
 // Architectural surfaces use tiled material maps. All viewpoints share one world.
-import {daylight} from '/showrooms/grounds/daylight.mjs?v=field2'
-import {environment,court} from './palm-kit.js?v=field2'
-import {passage,clearScene} from './palm-walk.js?v=field2'
-import {house} from './palm-house.js?v=field2'
-import {terrace} from './palm-terrace.js?v=field2'
-import {dining} from './palm-dining.js?v=field2'
-import {lounge} from './palm-lounge.js?v=field2'
-import {desert} from './palm-desert.js?v=field2'
-import {oasis} from './palm-oasis.js?v=field2'
+import {daylight} from '/showrooms/grounds/daylight.mjs?v=sun3'
+import {environment,court} from './palm-kit.js?v=sun3'
+import {passage,clearScene} from './palm-walk.js?v=sun3'
+import {house} from './palm-house.js?v=sun3'
+import {terrace} from './palm-terrace.js?v=sun3'
+import {dining} from './palm-dining.js?v=sun3'
+import {lounge} from './palm-lounge.js?v=sun3'
+import {desert} from './palm-desert.js?v=sun3'
+import {oasis} from './palm-oasis.js?v=sun3'
 
 export async function createSummer(options){
  const ctx=environment(options),{T,scene,camera,renderer,low,reduced}=ctx

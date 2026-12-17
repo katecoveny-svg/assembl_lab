@@ -1,5 +1,5 @@
 // Pool terrace, metres. Local X runs from the chaise hinge towards the pool.
-import { RoundedBoxGeometry, mergeGeometries } from './palm-kit.js?v=field2'
+import { RoundedBoxGeometry, mergeGeometries } from './palm-kit.js?v=sun3'
 
 export function terrace(ctx){
   const {T,group,tex,low,swatch}=ctx
