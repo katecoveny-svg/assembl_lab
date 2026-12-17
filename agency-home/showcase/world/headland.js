@@ -49,12 +49,12 @@ function sprays() {
         fork(x,y,tx,ty,1.7,90);
         const values=Array.from({length:5},()=>new Path2D());
         const light=86+64*r()+42*(1-ty/250);
-        const width=13+r()*21, inclination=(r()-.5)*.86;
-        for(let i=0;i<57;i++){
+        const width=14+r()*25, inclination=(r()-.5)*.86;
+        for(let i=0;i<45;i++){
           const dir=6.28319*r(),rad=Math.sqrt(r());
           const dx=Math.sin(dir)*rad,dy=Math.cos(dir)*rad;
           const u=tx+width*dx, v=ty+width*(dy*.72+dx*inclination);
-          const size=(k===1?1.8:2.18)+r()*3.9;
+          const size=(k===1?1.55:1.97)+r()*3.55;
           const m=values[Math.max(0,Math.min(4,Math.floor(1.4-1.7*dy+r()*2.1)))];
           m.moveTo(u,v);
           m.ellipse(u,v,size*(.29+.36*r()),size,.8*dx+(r()-.5)*2.1,0,6.28319);
@@ -87,11 +87,14 @@ function crowns(rig) {
     const u=rig.u, n=normalize(facing);
     const key=smoothstep(-.25,.88,dot(n,u.sunDir));
     const shift=clamp(n.y.mul(.56).add(.48),0,1);
-    const room=mix(vec3(.19,.22,.22),vec3(.59,.69,.73),shift);
-    const lit=room.add(u.sunCol.mul(key.mul(1.25)));
-    const foliage=tint.mul(tex.r.mul(1.27)).mul(lit).mul(u.day.mul(.88).add(.12));
+    // The centre of each spray sees mostly cool skylight. Pale leaf tips
+    // catch the grazing sun on the outer, windward side of the canopy.
+    const room=mix(vec3(.14,.18,.22),vec3(.63,.74,.83),shift);
+    const edge=smoothstep(.58,.95,tex.r).mul(shift);
+    const lit=room.add(u.sunCol.mul(key.mul(1.12).add(edge.mul(.32))));
+    const foliage=tint.mul(tex.r.mul(1.18)).mul(lit).mul(u.day.mul(.88).add(.12));
     // Cool the distant ridge but leave the near trunks dark.
-    const air=smoothstep(12,76,length(cameraPosition.sub(positionWorld))).mul(.155);
+    const air=smoothstep(9,54,length(cameraPosition.sub(positionWorld))).mul(.116);
     return mix(foliage,u.haze.mul(.64),air);
   })();
   return mat;
@@ -129,32 +132,44 @@ function reefs(group,low,stone,sample) {
       return (a+b)*.5;
     }
     for(let z=36.15+random();z<67.8;z+=2.1+random()*2.9){
-      const length=1.94+random()*1.87, layers=low?2:3;
-      const skew=.19+v()*.55;
+      // Close-packed strata on projecting noses. Leave the occasional
+      // softer cove open to shingle and small foreground rocks.
+      const nose=.5+.5*Math.sin(.58*z+side*2.1);
+      const length=2.5+random()*2.26, layers=(low?3:4)+Math.round(2*nose);
+      const skew=.31*Math.sin(.26*z+side*2.6)+v()*.21;
+      const toe=contour(z,-.49);
+      const shoulder=sample(side*(toe+3.58),z);
+      const rise=Math.min(1.68+.52*nose,Math.max(.69,shoulder+.12));
       for(let layer=0;layer<layers;layer++){
-        const fraction=layer/layers, h=-.535+fraction*.99+v()*.16;
-        const axis=z+.33*layer+v()*.26,radius=length*(.76+v()*.38);
+        const fraction=layer/layers, h=-.51+fraction*rise+v()*.095;
+        const axis=z+layer*skew*.64+v()*.34,radius=length*(.82+v()*.32-.2*fraction);
         const mid=contour(axis,h);
-        const depth=(1.06+v()*.31)*(1-fraction*.48);
-        const steps=[[-.58,-.22],[-.34,-1],[.38,-.91],[.53,-.29],[.35,.65],[-.49,.57]];
-        const lowRim=[],rim=[],top=[];
+        if(mid>=16.92||Math.abs(mid-toe)>3.64)continue;
+        const depth=(.92+nose*.28+v()*.27)*(1-fraction*.33);
+        const steps=[[-.58,-.22],[-.38,-.87],[-.19,-1.02],[.06,-.89],[.21,-1.04],[.38,-.85],[.53,-.29],[.35,.65],[-.49,.57]];
+        const lowRim=[],seam=[],rim=[],top=[];
         for(const [along,out] of steps){
           const tz=axis+along*radius+v()*.16;
           const ax=mid+out*depth+along*skew+v()*.09;
-          const level=h+.195+along*skew*.57+out*.115+v()*.06;
-          const buried=Math.min(sample(ax*side,tz)-.11,level-.42);
-          minBite=Math.min(minBite,sample(ax*side,tz)-buried);
-          lowRim.push([ax*side,buried,tz]);
+          const level=h+.233+along*skew*.93+out*.112+v()*.081;
+          const foot=(ax-out*.046)*side, bed=sample(foot,tz);
+          const buried=Math.min(bed-.11,level-.42);
+          minBite=Math.min(minBite,bed-buried);
+          // Differential erosion undercuts the leading lip. Every
+          // fracture still meets the underlying triangulated shore.
+          lowRim.push([foot,buried,tz]);
+          seam.push([(ax-out*(.09+random()*.1))*side,level-.29+v()*.057,tz+v()*.055]);
           rim.push([ax*side,level-.09,tz]);
           top.push([(ax-out*.083)*side,level,tz-along*.11]);
         }
-        if(side===-1){lowRim.reverse();rim.reverse();top.reverse();}
+        if(side===-1){lowRim.reverse();seam.reverse();rim.reverse();top.reverse();}
         const cap=[mid*side,h+.266,axis];
         // Positive y faces the sky on both banks. Keep individual bedding
         // edges sharp, so a sun graze catches each break in the wet rock.
         for(let i=0;i<rim.length;i++){
           const j=(i+1)%rim.length;
-          face(lowRim[i],lowRim[j],rim[j],rim[i]);
+          face(lowRim[i],lowRim[j],seam[j],seam[i]);
+          face(seam[i],seam[j],rim[j],rim[i]);
           face(rim[i],rim[j],top[j],top[i]);
           p.push(...top[i],...top[j],...cap);
         }
@@ -175,7 +190,7 @@ function reefs(group,low,stone,sample) {
 export function plantBanks(group,rig,low,ground,boundary,stone) {
   const material=crowns(rig), nx=bankColumns(low);
   // Olive coastal scrub, grey mānuka tips, darker broadleaf, pale new growth.
-  const palette=[0x354b30,0x344c35,0x394434,0x465735,0x516946,0x273d28,0x34492b,0x556635].map(x=>new THREE.Color(x));
+  const palette=[0x334031,0x354837,0x474938,0x525e39,0x5e6e4e,0x26382f,0x3f5033,0x5e6339].map(x=>new THREE.Color(x));
   const bark=new THREE.Color(0x352f29);
   const sample=(x,z)=>groundAt(z>=41?boundary:ground,x,z,nx);
   reefs(group,low,stone,sample);
@@ -220,9 +235,9 @@ export function plantBanks(group,rig,low,ground,boundary,stone) {
         const n=near?(low?3:4):3;
         for(let j=0;j<n;j++){
           const az=a+j*2.4, ca=Math.sin(az),sa=Math.cos(az);
-          const reach=radius*(.37+.39*r()), height=h*(.32+.27*r())*(j===1?1.27:1);
+          const reach=radius*(.37+.39*r()), height=h*(.28+.27*r())*(j===1?1.18:1);
           quad(bx+dx*.74,by+dy*.74,bz+dz*.74,ca*reach+lean*.14, height,sa*reach,
-            radius*(1.09+.49*r()),u*.59+ca*.29,.35+.4*r(),v*.59+sa*.29,
+            radius*(.87+.56*r()),u*.59+ca*.29,.35+.4*r(),v*.59+sa*.29,
             leaf,flux*(.64+.68*r()),j===0?cell:(r()*4)|0,(r()-.5)*.49);
         }
       }
@@ -236,9 +251,9 @@ export function plantBanks(group,rig,low,ground,boundary,stone) {
         const x=ax+r()*(near?1.25:2.8), zz=tz+(r()-.5)*(near?2.1:4.5);
         const outcrop=Math.sin(x*.87+zz*.37+side)*.48+Math.sin(x*.31-zz*.54)*.52;
         const grow=ease(.09,2.75,sample(x*side,zz));
-        const h=(.86+3.36*grow)*(.68+r()*.53)*(.86+.21*outcrop);
+        const h=(.78+3.20*grow)*(.65+r()*.63)*(.88+.24*outcrop);
         if((near||r()>.13)&&zz>13&&zz<=70&&grow>.015)
-          tree(x,zz,h,Math.max(.67,h*(near?.65:.84)),near);
+          tree(x,zz,h,Math.max(.67,h*(near?.59:.79)),near);
         ax+=(near?1.57:3.35)*(low?1.26:1)+r()*.68;
       }
     }

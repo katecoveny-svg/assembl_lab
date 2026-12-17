@@ -7,7 +7,7 @@ import { followScroll, cameraTiming, BEATS, FADE, OUT_KEYS, tod, expMul, houseS,
 import { createToolMoments } from './world/tool-embed.js?v=20261215r96';   // [tools] Astra's live studios at their chapters
 
 import { createCoast } from './world/coast-study.js?v=spatial1';
-import { createViewControls } from './world/view-controls.js?v=orbit1';
+import { createViewControls } from './world/view-controls.js?v=orbit2';
 import { opening, slowOpening } from './world/first-light.js?v=inlet5';
 import { contact } from './world/brief.js?v=agency6';
 import { walk, reduced, returning } from './entry.js?v=spatial1';
@@ -227,6 +227,19 @@ function kinDOM(c, p) {
   part(c.k, 0.1); part(c.say, 0.45); part(c.build, 0.55); c.tools.forEach((el) => part(el, 0.65));
   return c.side === 'center' ? vis * 0.35 : vis;
 }
+// Only mark a chapter live after its renderer has presented a frame.
+function worldStatus(p) {
+  const live=document.documentElement.classList.contains('live');
+  const waiting=LIVE && !live && !window.__showcaseErr;
+  const show=!coastAt(p) && p>.058 && p<.955 && (live || waiting);
+  labels.live.classList.toggle('on',show);
+  if(!show)return;
+  const canDrag=(p<.149 || (p>.154 && p<.305) || (p>.326 && p<.45) ||
+    (p>.678 && p<.838) || (p>.886 && p<.957));
+  const message=live ? (canDrag?'Drag to explore in 3D':'Real-time 3D'):
+    (window.__showcaseStats?.backgroundError?'Still view':'assembling 3D');
+  if(labels.live.textContent!==message)labels.live.textContent=message;
+}
 let previousProgress = -1, previousHeight = 0, previousWidth = 0;
 function updateDOM(p) {
   if (p === previousProgress && innerHeight === previousHeight && innerWidth === previousWidth) return;
@@ -248,7 +261,7 @@ function updateDOM(p) {
   if(unframe.hidden!==closing)unframe.hidden=closing;
   labels.tank.classList.toggle('on', document.documentElement.classList.contains('live') && p > 0.75 && p < 0.795);
   labels.sky.classList.toggle('on', p > 0.86 && p < 0.95);
-  labels.live.classList.toggle('on', !coastAt(p) && document.documentElement.classList.contains('live') && p > 0.075 && p < 0.955);
+  worldStatus(p);
   progress.style.transform = `scaleX(${p.toFixed(4)})`;
   TOOLS.update(p);   // [tools]
 }
@@ -435,6 +448,7 @@ else startWorld().catch(stayOnPreview);
 function stayOnPreview(e) {
   console.error('showcase: live scene failed, showing stills', e); window.__showcaseErr = String(e && e.stack || e);
   document.documentElement.classList.remove('live');
+  labels.live.classList.remove('on');
   startPreview();
   stillsMode();
 }
@@ -563,8 +577,8 @@ async function boot() {
   const THREE = await import('/pavilion/vendor/three.webgpu.min.js');
   shareInstancePrograms(THREE);
   const [{ createRig }, { buildCave }, { buildInlet, WL, ZC, bankHeight, bankRaw, channelW }, { makeBloom }, { createFlora }] = await Promise.all([
-    import(`./world/rig.js?v=20261216lens1`), import('./world/cave.js?v=20261215r98'), import('./world/inlet.js?v=inlet6'), import(`./world/garden-bloom.js?v=${V}`), import(`./world/flora-real.js?v=grove2`)]);
-  const GA = await import('./world/garden-arrival.js?v=20261216lens1');
+    import(`./world/rig.js?v=20261216lens1`), import('./world/cave.js?v=light2'), import('./world/inlet.js?v=shore2'), import(`./world/garden-bloom.js?v=shore2`), import(`./world/flora-real.js?v=grove2`)]);
+  const GA = await import('./world/garden-arrival.js?v=shore2');
   const { createShadowPolicy } = await import(`./world/light.js?v=${V}`);   // [S1] the shadow map is redrawn on change, not every frame
   const shadowPolicy = createShadowPolicy();
   let mirrorSkip = null;   // Leave the distant harbour out of the inlet's reflection.
@@ -843,11 +857,18 @@ async function boot() {
     const t0 = performance.now();
     stats.importStart = Math.round(performance.now());
     const [kit, launch] = await Promise.all([
-      import(`./world/house-kit.js?v=${V}`), import(`./world/yacht-finish.js?v=${V}`)
+      import(`./world/house-kit.js?v=${V}`), import(`./world/yacht-finish.js?v=shore2`)
     ]);
     stats.importEnd = Math.round(performance.now());
     secT = performance.now();
     await kit.boot(HOST);
+    // The island strips supplied by the kit use an unlit shader, but the
+    // shared node pipeline also reads their normals during preparation.
+    for (const o of houseRoot.children) {
+      const g = o.geometry;
+      if (o.isMesh && !o.isSprite && g?.index && g.attributes.position && !g.attributes.normal)
+        g.computeVertexNormals();
+    }
     // the r12 garden water and the harbour yacht berth give way to the inlet; the launch ties up at the jetty
     if (CAPTURE) window.__H = H;
     // The inlet already owns the water and landing here. The old launch
@@ -890,7 +911,7 @@ async function boot() {
     // counter, bentwood stools). Franklin is not loaded: Kate, 13 Dec, "the dog isn't rigged correctly".
     H.ensureFranklinLoaded = () => Promise.resolve();
     await yieldTo('interior furniture');
-    try { const IN = await import(`./world/interior.js?v=20261216lens1`); stats.interior = await IN.furnish({ H, yieldTo, low: LOW }); }
+    try { const IN = await import(`./world/interior.js?v=light2`); stats.interior = await IN.furnish({ H, yieldTo, low: LOW }); }
     catch (e) { console.warn('showcase: interior furniture', e); stats.interiorErr = String(e && e.message || e); }
     await yieldTo('bank planting'); plantBanks();
     // the real planting (world/flora-real.js) takes these species over from the house scene's planting engine
@@ -944,7 +965,7 @@ async function boot() {
       const { understory } = await import(`./world/aquascape.js?v=${V}`);
       stats.tank = understory(H.archWallsGroup, LOW);
     } catch (error) { console.warn('showcase: using base planting', error); }
-    const { assemblePavilion } = await import(`./world/interior.js?v=20261216lens1`);
+    const { assemblePavilion } = await import(`./world/interior.js?v=light2`);
     assembly = assemblePavilion(H);
     stats.assemblyParts = assembly.count;
     houseState = 'ready';
@@ -955,7 +976,7 @@ async function boot() {
   async function loadSky() {
     if (skyState !== 'idle') return; skyState = 'loading';
     try {
-      const mod = await import('./world/sky.js?v=20261215r98');
+      const mod = await import('./world/sky.js?v=light2');
       sky = await mod.buildSky({ THREE, low: LOW, rig, renderer, grain });
       scene.add(sky.group);
       skyState = 'ready'; if (revealed) request();
@@ -1319,6 +1340,12 @@ async function boot() {
     clockT += dt;
     // camera
     poseAt(p);
+    // Let the eye follow the glow-worm ceiling before looking out of
+    // the cave. Leave the punt and the planting clearance spline alone.
+    if (p > .044 && p < .133) {
+      const lift = sm(ramp(p,.044,.078)) * (1-sm(ramp(p,.10,.133)));
+      pose.look.y += (portrait() ? .73 : 1.35) * lift;
+    }
     let flying = false;
     if (sky && warmG.sky && p > .862) {
       // Tilt above the horizon before the first metre of the star flight.
@@ -1350,7 +1377,7 @@ async function boot() {
     rig.set(t); rig.apply(scene, renderer, expMul(p));
     // deep in the cave the far mouth is a soft glow, not a picture: the outside is fogged until the punt nears the lip
     if (p < 0.125) {
-      scene.fog.density = rig.cur.fogD + (0.0045 - rig.cur.fogD) * (1 - sm(ramp(p, 0.06, 0.125)));
+      scene.fog.density = rig.cur.fogD + (0.016 - rig.cur.fogD) * (1 - sm(ramp(p, 0.094, 0.125)));
       scene.fog.color.lerp(DAYGLOW, (1 - sm(ramp(p, 0.085, 0.125))) * 0.18);
     }
     // Keep sky/fog background until the house sky dome is visible (never flash a black sky outside the cave mouth)
@@ -1365,7 +1392,7 @@ async function boot() {
     if (LOW && !cave.freed && p>.5) releaseCaveBuffers();
     if (p<.24) cave.freed=false;
     cave.mirror.visible = p < 0.16;
-    mouthGlow.k.value = 0.26 * (1 - sm(ramp(p, 0.07, 0.115))); mouthGlow.col.value.copy(rig.cur.haze);
+    mouthGlow.k.value = 0.17 * (1 - sm(ramp(p, 0.078, 0.115))); mouthGlow.col.value.copy(rig.cur.haze);
     mouthGlow.a.visible = mouthGlow.b.visible = p < 0.12;
     cave.real.visible = p < 0.24;
     toCave(camera.position, camLocal); cave.U.cam.value.copy(camLocal);
@@ -1492,6 +1519,7 @@ async function boot() {
       if (stopped) return;
       intro?.end();
       if (!previewing) document.documentElement.classList.add('live');
+      worldStatus(clamp(scrollY/trackMax()));
     });
   }
 
@@ -1507,7 +1535,7 @@ async function boot() {
     const p = clamp(scrollY / trackMax());
     if (!previewing && !sameView(softwarePose,p)) {
       document.documentElement.classList.remove('live');
-      labels.live.classList.remove('on');
+      worldStatus(p);
       previewing=true;desired='';
     }
     if (previewing) {gardenControls(p);preview();}
@@ -1545,6 +1573,7 @@ async function boot() {
         document.documentElement.classList.remove('live');
       }
       preview();
+      worldStatus(p);
       resting = ys === target;
       if (!document.hidden && !resting) request();
       return;
@@ -1599,7 +1628,10 @@ async function boot() {
     const generation=bufferVersion;
     const coldStart=software && previewing ? performance.now() : 0;
     const submitted=render(p, dt);
-    if (firstFrame && !software) document.documentElement.classList.add('live');
+    if (firstFrame && !software && !document.documentElement.classList.contains('live')) {
+      document.documentElement.classList.add('live');
+      worldStatus(p);
+    }
     // A software renderer can finish much later
     // than rAF. Never queue a backlog of obsolete poses. Controls and
     // native scrolling keep running while that single frame completes.
@@ -1623,7 +1655,7 @@ async function boot() {
           gardenControls(current);
           if (!firstFrame) present();
           document.documentElement.classList.add('live');
-          labels.live.classList.toggle('on',current>.075 && current<.955);
+          worldStatus(current);
         } else {
           softwarePose=-1;
           followCover();
@@ -1837,6 +1869,7 @@ async function boot() {
       } else await bgWarm();
     } catch (e) {
       stats.backgroundError = String(e);
+      worldStatus(clamp(scrollY/trackMax()));
       if (software && !firstFrame) { stopRendering(e); return; }
       console.warn('showcase: keeping chapter stills', e);
     }

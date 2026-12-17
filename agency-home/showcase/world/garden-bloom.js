@@ -45,6 +45,9 @@ export function lightPlant(geo, k, s, keepAbove = 8) {
 }
 
 export async function makeBloom(root, { width = 7, skip = () => false, inGarden = () => true, low = false, yieldTo = null } = {}) {
+  // The coastal garden occupies the future pavilion pad only while the
+  // visitor is approaching from the jetty. Keep it out of the room tour.
+  const outlook = root.getObjectByName('coastal-outlook');
   const sets = [], singles = [], m4 = new THREE.Matrix4(), v = new THREE.Vector3(), box = new THREE.Box3();
   root.updateMatrixWorld(true);
   // count how many meshes use each per-instance attribute: a shared one (a plant and its leaf cards) keeps one order
@@ -52,6 +55,7 @@ export async function makeBloom(root, { width = 7, skip = () => false, inGarden 
   root.traverse((o) => { if (o.isInstancedMesh) for (const a of Object.values(o.geometry.attributes)) if (a.isInstancedBufferAttribute) users.set(a, (users.get(a) || 0) + 1); });
   const meshes = []; root.traverse((o) => { if (o.isMesh && !skip(o)) meshes.push(o); });
   for (const o of meshes) {
+    if (o === outlook) continue;
     if (!o.isInstancedMesh) {
       if (!o.geometry) continue;
       if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
@@ -108,6 +112,12 @@ export async function makeBloom(root, { width = 7, skip = () => false, inGarden 
     stats: () => ({ sets: sets.length, instances: sets.reduce((a, b) => a + b.n, 0), trees: sets.filter((x) => x.kind === 'tree').length, meadow: sets.filter((x) => x.kind === 'meadow').length, fixed: sets.filter((x) => x.kind === 'fixed').length, singles: singles.length }),
     update(F, camera, force = false) {
       camera.updateMatrixWorld(); camP.setFromMatrixPosition(camera.matrixWorld); camera.getWorldDirection(dir);
+      if (outlook) {
+        const open = sstep(16.5,20.5,camP.z) * (1-sstep(37,49,camP.z));
+        outlook.visible = open > .001;
+        outlook.scale.y = Math.max(.001,open);
+        outlook.position.y = -.35 - (1-open)*.19;
+      }
       const projKey = camera.fov * 1000 + (camera.view && camera.view.enabled ? camera.view.offsetX * 7 + camera.view.offsetY * 13 : 0);
       const moved = camP.distanceToSquared(lastCam) > 0.25 || dir.dot(lastDir) < 0.9995 || Math.abs(projKey - lastProj) > 2;
       const grew = lastF === null || Math.abs(F - lastF) > 0.08;

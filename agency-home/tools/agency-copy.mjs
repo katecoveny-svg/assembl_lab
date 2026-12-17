@@ -1,7 +1,7 @@
 // Shared by the root and /showcase/ builds. Keep the headline, examples and
 // enquiry in the first HTML response, even on a browser without JavaScript.
 const examples = {
-  titiwai: ['Tourism advertising', 'Before they', 'book', 'We build ads around the questions travellers ask. How dark is the cave? What will I see from the boat?'],
+  titiwai: ['Tourism advertising', 'Before they', 'book', 'Let travellers see the glow-worms from the boat before they book a tour.'],
   daylight: ['Marine sales', 'Quote the', 'right boat', 'Let buyers choose a hull finish and helm layout. Give the dealer those choices with the enquiry.'],
   garden: ['Landscape design', 'What fits', 'the budget?', 'Plant a bed, change the pool size and see how the estimate changes before you commit to a design.'],
   architecture: ['Architecture · AI concept', 'Coastal', 'pavilion', 'Let buyers compare afternoon sun and evening lighting before the build.'],
@@ -42,7 +42,7 @@ export function agencyCopy(template) {
   set(/<a class="tool in-folio" data-destination="tent"[^>]+>.*?<\/a>\s*<a class="tool" data-destination="studio"[^>]+>.*?<\/a>/, '<a class="tool" data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/">Compare finishes in 3D <i aria-hidden="true">↗</i></a>')
   set('<div class="vignette"', '<div id="coast-study" hidden><div class="coast-photo"></div><span role="status"></span></div>\n    <div class="vignette"')
   set('<div id="garden-views"', '<button type="button" id="coast-light" hidden aria-controls="coast-study" aria-pressed="false">View at dusk</button>\n  <div id="garden-views"')
-  set('Follow a blue maomao through the kelp forests of the Hauraki Gulf.', 'Take a class below the waterline. Find the blue maomao in a Hauraki Gulf kelp forest.')
+  set('Follow a blue maomao through the kelp forests of the Hauraki Gulf.', 'Start at the aquarium. Open the reef to explore a Hauraki Gulf kelp forest with your class.')
   set('See how a timber cabinet sits against a stone bench at full scale.', 'Let buyers compare timber and stone together before they order a kitchen.')
   set('What would you like your customers to explore or choose?', 'Where are you losing customers, time or money?')
   set('Compare two kitchen schemes and their costs with our client.', 'We get leads, but quoting takes three days.')
@@ -50,6 +50,7 @@ export function agencyCopy(template) {
   set(/\/showcase\/estuary-(wide|tablet)\.jpg/g, (_, shape) => '/showcase/stills/room-day-' + (shape === 'tablet' ? 'tall' : 'wide') + '.webp')
   set('width="1920" height="1080"', 'width="2160" height="1215"')
   set(/(\/showcase\/(?:main\.js|entry\.js|showcase\.css))\?v=[\w.-]+/g, '$1?v=spatial1')
+  set(/\/showcase\/main\.js\?v=spatial1/g,'/showcase/main.js?v=journey3')
   set('</body>', '<script type="module" src="/showcase/services.js?v=agency6"></script></body>')
   return html
 }

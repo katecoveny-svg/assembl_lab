@@ -273,13 +273,13 @@ function* caveParts({ low = false, tex = null, pause, grain }) {
     const Lg = normalize(cen.xyz.sub(P)), dg = length(cen.xyz.sub(P));
     const diff = max(dot(n, Lg), 0.0).mul(0.75).add(max(n.y.negate(), 0.0).mul(0.25));
     // a whisper of fill from the whole roof (so silhouettes exist), then each patch lit by its own colony
-    let col = lime.mul(U.glow).mul(diff).mul(glow).mul(float(0.005).div(dg.mul(0.085).add(1.0)));
+    let col = lime.mul(U.glow).mul(diff).mul(glow).mul(float(0.012).div(dg.mul(0.085).add(1.0)));
     const self = lumA.mul(lumA);
-    col = col.add(lime.mul(U.glow).mul(self).mul(max(dot(n, V), 0.0).mul(0.6).add(0.4)).mul(0.15));
+    col = col.add(lime.mul(U.glow).mul(self).mul(max(dot(n, V), 0.0).mul(0.6).add(0.4)).mul(0.24));
     // wet limestone: glints of the colony's light on the damp skin, strongest at grazing angles
     const Hh = normalize(Lg.add(V));
     const sp = pow(max(dot(n, Hh), 0.0), mix(30.0, 180.0, wet));
-    col = col.add(U.glow.mul(sp).mul(wet).mul(lumA.mul(0.9).add(0.04)).mul(0.10));
+    col = col.add(U.glow.mul(sp).mul(wet).mul(lumA.mul(0.9).add(0.04)).mul(0.16));
     const rim = pow(float(1.0).sub(max(dot(n, V), 0.0)), 3.0);
     col = col.add(U.glow.mul(rim).mul(wet).mul(lumA).mul(0.05));
     const LeV = U.entr.sub(P), de = length(LeV), Le = LeV.div(de);
@@ -292,7 +292,7 @@ function* caveParts({ low = false, tex = null, pause, grain }) {
     const waterFresnel = pow(float(1.0).sub(max(dot(n, V), 0.0)), 3.0).mul(wet).mul(ent).mul(0.22);
     col = col.add(U.day.mul(vec3(0.75, 0.92, 0.94)).mul(waterFresnel));
     const d = length(cam.sub(P));
-    const fog = float(1.0).sub(exp(d.mul(-0.065)));
+    const fog = float(1.0).sub(exp(d.mul(-0.042)));
     col = mix(col, U.day.mul(ent).mul(0.003), fog);
     const mouthFade = float(1.0).sub(smoothstep(3.5, 8.2, P.z).mul(pass.z));
     return min(col.mul(U.gain).mul(pass.y).mul(mouthFade), vec3(20.0));

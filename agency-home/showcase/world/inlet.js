@@ -7,8 +7,8 @@ const {
   Fn, If, uniform, float, vec2, vec3, positionWorld, positionLocal, normalWorld, cameraPosition, mix, max, min, clamp, smoothstep, exp, pow,
   length, normalize, dot, reflect, sin, cos, abs, mx_noise_float, mx_noise_vec3, mx_worley_noise_float, time, texture, uv, vec4, transformNormalToView
 } = THREE.TSL;
-import { arrivalGround, Z1 } from './garden-arrival.js?v=20261215r98';
-import { bankColumns,bankX,plantBanks } from './headland.js?v=20261215banks3';
+import { arrivalGround, Z1 } from './garden-arrival.js?v=shore2';
+import { bankColumns,bankX,plantBanks } from './headland.js?v=shore2';
 import { makeInletWater } from './water.js?v=inlet6';
 import { buildShoreRock } from './rocks.js?v=20261215r96';
 
