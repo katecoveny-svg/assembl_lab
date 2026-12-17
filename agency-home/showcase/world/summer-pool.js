@@ -9,6 +9,8 @@ const at=(u,v,d)=>V((u-W/2)*d/F,eye+(level-v)*d/F,-d)
 const floor=(u,v,h=0)=>at(u,v,(eye-h)*F/(v-level))
 const bounded=(n,a,b)=>max(a,min(n,b))
 const mix=(a,b,t)=>a+(b-a)*t
+// The mesh and refracted ray intersections use the same pool dimensions.
+const waterline=-.092, baseY=-1.7, stepCount=6, rise=.225, tread=.29, firstRadius=.57
 const SURF=1,DECK=2,LEAF=3,LAND=4,SEA=5,SKY=6,FABRIC=7,STONE=8,GLASS=9,SHRUB=10,SAIL=11,TEAK=12,RIDGE=13,CRAG=14,OLIVE=15,BARK=16,BACKROW=17
 
 // Batch indexed geometry by motion. All meshes use the same linear-light
@@ -61,6 +63,8 @@ function textileMaterial(atlas){
   const uniforms={
     atlas:{value:atlas},clock:{value:0},
     cloth:{value:V(1,1,1)},
+    stepOrigin:{value:new T.Vector2()},
+    walls:{value:[]},
     impacts:{value:[0,1,2].map(()=>new T.Vector3(0,0,-50))}
   }
   const common=`
@@ -70,18 +74,24 @@ function textileMaterial(atlas){
     varying vec3 world;
     varying vec3 norm;
     varying vec2 zone;
-    float heightAt(vec2 p) {
-      float h=.005*cos(dot(p,vec2(7.2,3.6))+clock*1.5)+.004*sin(dot(p,vec2(-6.4,8.7))-clock*1.72)
-         +.0025*sin(dot(p,vec2(13.5,-10.2))+clock*2.35);
+    // Height and analytic gradients, including the transient ring fronts.
+    vec3 waveAt(vec2 p) {
+      vec2 a=vec2(7.2,3.6), b=vec2(-6.4,8.7), c=vec2(13.5,-10.2);
+      float u=dot(p,a)+clock*1.5, v=dot(p,b)-clock*1.72, w=dot(p,c)+clock*2.35;
+      float h=.005*cos(u)+.004*sin(v)+.0025*sin(w);
+      vec2 grad=-.005*sin(u)*a+.004*cos(v)*b+.0025*cos(w)*c;
       for(int i=0;i<3;i++) {
         float t=clock-impacts[i].z;
         if(t>=0. && t<4.5) {
-          float r=distance(p,impacts[i].xy);
+          vec2 delta=p-impacts[i].xy;
+          float r=length(delta);
           float f=r-t*1.16;
-          h+=.03*sin(f*19.)*exp(-6.*f*f-t*.72)*smoothstep(0.,.16,t);
+          float envelope=.03*exp(-6.*f*f-t*.72)*smoothstep(0.,.16,t);
+          h+=envelope*sin(f*19.);
+          grad+=envelope*(19.*cos(f*19.)-12.*f*sin(f*19.))*delta/max(.001,r);
         }
       }
-      return h;
+      return vec3(h,grad);
     }
   `
   const material=new T.ShaderMaterial({
@@ -91,7 +101,7 @@ function textileMaterial(atlas){
       void main(){
         vec3 p=position;
         zone=finish;survey=position;
-        if(finish.x==1.0)p.y+=heightAt(p.xz);
+        if(finish.x==1.0)p.y+=waveAt(p.xz).x;
         if(finish.x==5.0)p.y+=.054*sin(dot(p.xz,vec2(.51,.66))+clock);
         if(finish.y>0.&&finish.x!=1.){
           float bend=sin(dot(p.xz,vec2(.97,.76))+clock*1.63)+.35*sin(clock*2.71+p.y*2.21);
@@ -106,6 +116,8 @@ function textileMaterial(atlas){
     fragmentShader:common+`
       uniform sampler2D atlas;
       uniform vec3 cloth;
+      uniform vec2 stepOrigin;
+      uniform vec3 walls[4];
       vec2 projectPoint(vec3 p){
         return vec2(836.,85.7)+vec2(p.x,2.7-p.y)*1610./max(.05,-p.z);
       }
@@ -126,10 +138,61 @@ function textileMaterial(atlas){
                    mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
       }
       const vec3 sun=vec3(-.65,.70,.28);
-      vec3 water(vec2 p,vec3 view){
-        vec2 a=world.xz;
-        float h=heightAt(a);
-        vec2 slope=(vec2(heightAt(a+vec2(.014,0.)),heightAt(a+vec2(0.,.014)))-h)/.014;
+      // causticLace, water.glsl (MIT, Copyright 2026 gokayfem).
+      float causticLace(vec2 p, float time, float footprint) {
+        vec2 q=p+0.22*vec2(sin(1.7*p.y+time),cos(1.3*p.x-0.7*time));
+        float f=sin(2.9*q.x+q.y)+0.80*sin(2.6*q.y-1.2*q.x);
+        float width=clamp(2.0*footprint,0.015,0.30);
+        float line=1.0-smoothstep(0.055,0.055+width,abs(f));
+        return mix(line,0.085,smoothstep(0.08,0.32,footprint));
+      }
+
+      // Trace the transmitted ray to the nearest physical lining, including
+      // vertical walls and the quarter-circle treads at the far left corner.
+      float receiverDistance(vec3 ray) {
+        float invY=1./max(.001,-ray.y);
+        float hit=(world.y - ${baseY})*invY;
+        for(int i=0;i<4;i++){
+          vec3 w=walls[i];
+          float dist=dot(w,vec3(world.xz,1.));
+          hit=min(hit,max(0.,dist)/max(1e-5,-dot(w.xy,ray.xz)));
+        }
+        vec2 v=world.xz-stepOrigin;
+        if(dot(v,v)<18.){
+          float A=max(.0001,dot(ray.xz,ray.xz)),B=dot(v,ray.xz);
+          for(int i=0;i<${stepCount};i++) {
+            float top=(world.y - ${waterline}+(float(i)+1.)*${rise})*invY;
+            float rad=${firstRadius}+float(i)*${tread};
+            float D=B*B-A*(dot(v,v)-rad*rad);
+            float root=sqrt(max(0.,D));
+            float entry=max(top,(-B-root)/A);
+            if(D>=0. && entry<=(-B+root)/A)hit=min(hit,entry);
+          }
+        }
+        return hit;
+      }
+
+      float poolLight(vec3 hit,vec3 bed,float path) {
+        // Backproject to the pool surface along the refracted sun ray.
+        // Wall and stair faces inherit the same light as adjoining tiles.
+        vec3 beam=refract(-normalize(sun),vec3(0.,1.,0.),.75188);
+        vec2 uv=hit.xz+beam.xz*((${waterline}-hit.y)/beam.y);
+        vec2 k=uv*3.82;
+        // Break up straight runs while keeping metres consistent across
+        // the wall, the curved risers and the bottom.
+        k+=.24*sin(.87*k.yx+vec2(-.27,.36)*clock);
+        vec2 dx=dFdx(k),dy=dFdy(k);
+        float footprint=max(.028,1.17*max(length(dx),length(dy)));
+        float t=clock*.73;
+        float mainLace=causticLace(k,t,footprint);
+        vec2 secondary=mat2(1.04,.82,-.82,1.04)*k;
+        float fine=causticLace(secondary+vec2(2.5,1.9),-.77*t,1.325*footprint);
+        float sunlit=mix(.25,1.,smoothstep(.12,.45,bed.g));
+        float loss=exp(-.18*path);
+        return 1.+sunlit*loss*(.62*(mainLace-.085)+.28*(fine-.085));
+      }
+      vec3 water(vec3 view){
+        vec2 slope=waveAt(world.xz).yz;
         vec3 n=normalize(vec3(-slope.x,1.,-slope.y));
         vec3 r=reflect(-view,n);
         float fresnel=.022+.965*pow(1.-clamp(dot(n,view),0.,1.),5.);
@@ -142,13 +205,16 @@ function textileMaterial(atlas){
         float lo=max(144.+(y-437.)*1.259,544.-(y-399.)*7.95);
         float hi=min(1668.,544.+(y-401.)*2.81);
         float x=reflectRange(uv.x,min(lo,hi-1.),hi);
-        vec3 bed=sampleAt(vec2(x,y));
-        // A second, finer caustic lattice moves across the tile risers.
-        vec2 k=a*vec2(7.,10.);
-        float t=clock*.67;
-        float beams=sin(k.x+.84*cos(k.y+t)+t)+cos(k.y+.81*cos(k.x-t)+t*.69);
-        float streak=pow(max(0.,1.-abs(beams)),8.);
-        float light=.91+.20*streak+.09*sin(k.x*.82+k.y*.65+t)+slope.x*.7;
+        vec2 tile=vec2(x/1672.,1.-y/941.);
+        vec3 bed=texture2D(atlas,tile).rgb;
+        // Remove the brightest fixed filaments while keeping joints,
+        // coloured lane tiles and the existing dappled shadow intact.
+        vec3 diffuse=textureLod(atlas,tile,2.5).rgb;
+        float baked=smoothstep(.019,.29,bed.r)*smoothstep(.17,.51,bed.g);
+        bed-=.79*baked*max(vec3(0.),bed-diffuse);
+        float path=receiverDistance(transmission);
+        vec3 hit=world+path*transmission;
+        float light=poolLight(hit,bed,path);
         vec3 reflection=mix(vec3(.035,.09,.083),vec3(.38,.73,.94),smoothstep(.22,.46,r.y+.1*sin(r.x*13.)));
         float spark=pow(max(dot(r,normalize(sun)),0.),540.);
         return mix(bed*light,reflection,fresnel*.57)+spark*4.;
@@ -209,7 +275,7 @@ function textileMaterial(atlas){
         vec3 n=normalize(norm);
         vec3 col;
         if(id==1){
-          col=water(q,view);
+          col=water(view);
         }else if(id==2){
           col=deck(q);
         }else if(id==6){
@@ -328,17 +394,33 @@ function textileMaterial(atlas){
   return {uniforms,material}
 }
 
-function poolside(g,pool,low) {
-  const y=-.092
+function poolside(g,pool,low,uniforms) {
+  const y=waterline
   const a=floor(140,436),b=floor(544,388),c=floor(1668,789),d=floor(773,940)
   const dir1=d.clone().sub(a).normalize(),dir2=c.clone().sub(b).normalize()
   const left=a.clone().addScaledVector(dir1,11.4),right=b.clone().addScaledVector(dir2,11.4)
   // A coping ring, an inset waterline and a submerged bed. Leave the
   // overflow return below the terrace datum on all three long sides.
   const down=(p,h=y)=>p.clone().setY(h)
-  const side=(a,b)=>g.quad(a,b,down(b,-1.7),down(a,-1.7),0)
+  const side=(a,b)=>g.quad(a,b,down(b,baseY),down(a,baseY),0)
   side(a,b);side(b,right);side(left,a);side(right,left)
-  g.quad(down(a,-1.7),down(b,-1.7),down(right,-1.7),down(left,-1.7),8)
+  g.quad(down(a,baseY),down(b,baseY),down(right,baseY),down(left,baseY),STONE)
+  uniforms.stepOrigin.value.set(a.x,a.z)
+  const loop=[a,b,right,left]
+  for(let i=0;i<4;i++){
+    const u=loop[i],v=loop[(i+1)%4]
+    const n=V(u.z-v.z,v.x-u.x,0).normalize()
+    n.z=-(n.x*u.x+n.y*u.z)
+    uniforms.walls.value.push(n)
+  }
+  const heading=Math.atan2(b.z-a.z,b.x-a.x)
+  const angle=Math.atan2(dir1.z,dir1.x)-heading
+  for(let i=0;i<stepCount;i++){
+    const h=y-(i+1)*rise, r=firstRadius+tread*i
+    const point=(s,rad,height)=>V(a.x+rad*cos(heading+angle*s),height,a.z+rad*sin(heading+angle*s))
+    g.patch(24,1,STONE,(s,t)=>point(s,mix(i?r-tread:0,r,t),h))
+    g.patch(24,1,STONE,(s,t)=>point(s,r,mix(h,i===stepCount-1?baseY:h-rise,t)))
+  }
   const lateral=b.clone().sub(a).normalize()
   const nw=a.clone().addScaledVector(lateral,-6)
   const ne=b.clone()
@@ -633,11 +715,13 @@ export async function createSummer({canvas,low=false,reduced=false}){
   const {material,uniforms}=textileMaterial(atlas)
   const stat=batch(),shades=batch(),tide=batch(),boats=batch()
   coast(stat,boats,compact)
-  poolside(stat,tide,compact)
+  poolside(stat,tide,compact,uniforms)
   fittings(stat,shades)
   stat.mesh('Waiheke • terrace, people and landscape',material,scene)
   const umbrellas=shades.mesh('Canvas sunshades',material,scene)
   const water=tide.mesh('Ripple pool',material,scene)
+  // Opaque optical composite. Let early depth testing reject the hidden bed.
+  water.renderOrder=-1
   const ships=boats.mesh('Swing moorings',material,scene)
   const ray=new T.Raycaster()
   let aspect=1,pan=0,pitch=0,dolly=1,x=0,y=0,z=1,swatch=0,ripple=0

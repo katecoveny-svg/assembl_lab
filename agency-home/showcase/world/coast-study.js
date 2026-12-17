@@ -198,11 +198,11 @@ export function createCoast({reduced,portrait,hasGL,standalone=false,onChange}) 
   }
   async function mount(){
     const ticket=++seq
-    status.textContent='Loading pavilion…'
+    status.textContent='assembling'
     photo.replaceChildren();shown=''
     button.hidden=dolly.hidden=true
     try{
-      const {createModel}=await import('./coast-model.js?v=materials2')
+      const {createModel}=await import('./coast-model.js?v=solstice3')
       if(!on||ticket!==seq)return
       let candidate,c
       for(const legacy of (navigator.gpu&&!qs.has('webgl')?[false,true]:[true])){

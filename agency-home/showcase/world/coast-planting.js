@@ -1,6 +1,6 @@
 // Coastal garden, in metres. Only the principal planting positions are
 // surveyed in image space. Each blade and branch grows in world space.
-export function makePlanting({ T, scene, at, low = false }) {
+export function makePlanting({ T, scene, at, light, low = false }) {
   const V = (x=0,y=0,z=0) => new T.Vector3(x,y,z)
   const {sin,cos,PI,abs,max,min} = Math
   let seed = 871019
@@ -18,11 +18,26 @@ export function makePlanting({ T, scene, at, low = false }) {
   const count = n => Math.ceil(n*(low ? .66 : 1))
   const batch = () => ({pos:[], rgb:[], index:[], uv:[], flex:[]})
   const timber = batch(), leaves = batch(), stone = batch(), earth = batch()
-  function vertex(b,p,col,k=1,s=0,t=0) {
+  // One rest frame per strap or shoot, shared by its two faces. Keeping
+  // the original flex attribute also preserves the artist's stiffness map.
+  const roots=[], axes=[], thickness=[]
+  let anchor, strength, axis=V(), span
+  function root(base,x,y,z,tip) {
+    anchor=base
+    strength=tip
+    span=max(.015,Math.hypot(x,y,z))
+    axis.set(x/span,y/span,z/span)
+  }
+  function vertex(b,p,col,k=1,s=0,t=.47) {
     const i = b.pos.length/3, c = colour(col)
     b.pos.push(p.x,p.y,p.z)
     b.rgb.push(c.r*k,c.g*k,c.b*k)
-    if (b===leaves) b.flex.push(s)
+    if (b===leaves) {
+      b.flex.push(s)
+      roots.push(anchor.x,anchor.y,anchor.z,strength)
+      axes.push(axis.x,axis.y,axis.z,span)
+      thickness.push(t)
+    }
     else b.uv.push(s,t)
     return i
   }
@@ -33,7 +48,12 @@ export function makePlanting({ T, scene, at, low = false }) {
     attr('position',b.pos,3)
     attr('color',b.rgb,3)
     if (b.uv.length) attr('uv',b.uv,2)
-    if (b.flex.length) attr('flex',b.flex,1)
+    if (b.flex.length) {
+      attr('flex',b.flex,1)
+      attr('leafBase',roots,4)
+      attr('leafAxis',axes,4)
+      attr('vein',thickness,1)
+    }
     g.setIndex(b.index)
     g.computeVertexNormals()
     const mesh = new T.Mesh(g,material)
@@ -87,6 +107,7 @@ export function makePlanting({ T, scene, at, low = false }) {
     const dx=cos(a), dz=sin(a)
     const twist=r(-1.05,1.05), wave=r(-.1,.1)*len, turn=r(-.3,.3)
     const stride=fold?3:2
+    root(base,dx*len*reach,len*lift,dz*len*reach,flex)
     for (let j=0;j<=n;j++) {
       const t=j/n, bow=t*(1-t), bend=turn+twist*t*t
       const forward=len*(t*reach+bow*curl)
@@ -97,9 +118,9 @@ export function makePlanting({ T, scene, at, low = false }) {
       const c=cos(bend)*w, s=sin(bend)*w
       const light=k*(.34+.8*Math.sqrt(t))*(1-.1*t*t)
       const m=flex*t*t
-      const i=vertex(leaves,V(x-dz*c,y+s,z+dx*c),tint,light*.94,m)
-      if(fold) vertex(leaves,V(x+dx*.16*w,y+.33*w,z+dz*.16*w),tint,light*1.32,m)
-      vertex(leaves,V(x+dz*c,y-s,z-dx*c),tint,light*.78,m)
+      const i=vertex(leaves,V(x-dz*c,y+s,z+dx*c),tint,light*.94,m,.14+.38*(1-t))
+      if(fold) vertex(leaves,V(x+dx*.16*w,y+.33*w,z+dz*.16*w),tint,light*1.16,m,.96-.22*t)
+      vertex(leaves,V(x+dz*c,y-s,z-dx*c),tint,light*.78,m,.21+.4*(1-t))
       if(j) {
         quad(leaves,i-stride,i-stride+1,i,i+1)
         if(fold) quad(leaves,i-2,i-1,i+1,i+2)
@@ -109,24 +130,26 @@ export function makePlanting({ T, scene, at, low = false }) {
   // Tī kōuka. The outer leaf bases persist as dry skirts below each rosette.
   function crown(u,v,d,size) {
     const p=at(u,v,d), scale=size*d/1185
-    const live=[0x404516,0x656522,0x58571d,0x42491a,0x838038,0x363e16,0x545e20]
-    const skirt=[0x865532,0xa7855e,0x4c3421,0x684529,0x6a5136,0x49321f]
+    const live=[0x475320,0x78813b,0x686a23,0x425127,0x929540,0x344419,0x647434]
+    const skirt=[0x876041,0xb09a70,0x584531,0x796344,0x6a5136,0x49321f]
     const phi=r(0,6)
     for(let i=0,n=count(69);i<n;i++) {
       const a=i*2.39996+phi, k=i/n
       const pt=V().copy(p).add(V(.047*cos(a),-.07-.16*k,.047*sin(a)))
-      strap(pt,a,scale*r(.34,1.05),r(.011,.043),r(.015,.28),-1,r(.03,.54),r(-.02,.25),
+      strap(pt,a,scale*r(.31,.81),r(.013,.041),r(.015,.30),-1,r(.06,.63),r(-.02,.25),
         pick(skirt),r(.6,1.7),r(.009,.028),4,false)
     }
     for(let i=0,n=count(137);i<n;i++) {
       const age=(i+.5)/n, a=phi+2.39996*i+r(-.16,.16)
-      const stretch=scale*r(.77,1.18)
-      const reach=.08+.98*sin(.12+age*2.87)
-      const rise=1.08-age*2.17+r(-.15,.12)
+      // Young spears stand in a tight tuft. Mature blades fan almost
+      // horizontally, then fold under their own weight into a russet skirt.
+      const stretch=scale*r(.78,1.15)*(.68+.32*sin(PI*age))
+      const reach=.045+.9*sin(.04+age*3.01)
+      const rise=1.01-2.13*age+r(-.12,.14)
       const tint=age>.91 && rand()<.36 ? pick(skirt) : pick(live)
       const pt=V().copy(p).add(V(.034*cos(a),.09*(1-age),.034*sin(a)))
-      strap(pt,a,stretch,r(.033,.064),reach,rise,r(.08,.6)+.56*age,r(.63,1.44),
-        tint,r(.85,1.8)*(1-.21*age)*(i%11===0?2:1),r(.011,.039),low?5:7,i%5===0)
+      strap(pt,a,stretch,r(.029,.055),reach,rise,r(.07,.29)+.7*age,r(.42,1.19)+.5*age,
+        tint,r(.88,1.74)*(1-.31*age)*(i%11===0?1.6:1),r(.011,.039),low?6:8,!low||i%3===0)
     }
   }
   const crotch=at(4,564,5.52)
@@ -212,17 +235,17 @@ export function makePlanting({ T, scene, at, low = false }) {
       }
     }
   }
-  function tussock(u,v,h,far=false) {
+  function tussock(u,v,h,far=false,compact=far) {
     const p=bank(u,v,far), size=-p.z*h/1185, phase=r(0,6.28)
     const straw=[0x976438,0x966b39,0xd7ad79,0xb6874f,0xb18a54,0x72421e,0x876337,0xc4a56b,0x624927]
-    for(let j=0,n=count(far?70:161);j<n;j++) {
+    for(let j=0,n=count(compact?70:161);j<n;j++) {
       const a=phase+2.4*j, spread=Math.sqrt(rand()), blade=size*r(.61,1.08)
       const root=p.clone().add(V(.15*spread*size*cos(a),-.044,.15*spread*size*sin(a)))
       const col=pick(straw)
       const stem=j%13===0
       const x=.14+1.08*spread, y=1.04-1.13*spread*spread
       strap(root,a,blade*(stem?1.27:1),r(.003,.011)*(low?1.18:1),x,y,.17+spread*.07,.32+spread*1.87,
-        col,r(.78,1.61)*(1.24-spread*.37),r(.007,.032),far?3:5,false)
+        col,r(.78,1.61)*(1.24-spread*.37),r(.007,.032),compact?3:5,false)
 
     }
   }
@@ -246,19 +269,20 @@ export function makePlanting({ T, scene, at, low = false }) {
   const silver=[0x384934,0x4a5732,0x3e513f,0x2e3d2e,0x6e774f,0x627050,0x354235,0x465744]
   function leaf(p,a,size,rise,c,k,close) {
     const x=cos(a)*size,z=sin(a)*size, w=close ? .235 : .32, y=rise*size
-    const v=vertex(leaves,p,c,k*.46)
+    root(p,x,y+.03*size,z,close?.007:.008)
+    const v=vertex(leaves,p,c,k*.46,0,.88)
     const pt=(t,s,b)=>V(p.x+x*t+z*s,p.y+y*t+size*b,p.z+z*t-x*s)
     if(!close) {
       vertex(leaves,pt(.53,w,.17),c,k,.004)
       vertex(leaves,pt(.5,-w,.13),c,k*.7,.004)
-      vertex(leaves,pt(1,0,.03),c,k*1.24,.008)
+      vertex(leaves,pt(1,0,.03),c,k*1.24,.008,.24)
       leaves.index.push(v,v+1,v+2,v+2,v+1,v+3)
       return
     }
     vertex(leaves,pt(.53,w,.19),c,k*.93,.003)
-    vertex(leaves,pt(.51,0,.11),c,k*1.27,.004)
+    vertex(leaves,pt(.51,0,.11),c,k*1.19,.004,.94)
     vertex(leaves,pt(.52,-w,.16),c,k*.72,.003)
-    vertex(leaves,pt(1,0,.03),c,k*.96,.007)
+    vertex(leaves,pt(1,0,.03),c,k*.96,.007,.18)
     leaves.index.push(v,v+1,v+2,v,v+2,v+3,v+1,v+4,v+2,v+2,v+4,v+3)
   }
   function shrub(u,v,h,far=false) {
@@ -294,6 +318,7 @@ export function makePlanting({ T, scene, at, low = false }) {
   // Wind-pruned pōhutukawa. Zig-zag secondaries carry overlapping, flattened
   // clusters of branchlets. Individual scarlet brushes sit above the canopy.
   function heart(p,d,c) {
+    root(p,0,d,0,.005)
     const bottom=vertex(leaves,V(p.x,p.y-.11*d,p.z),c,.22)
     vertex(leaves,V(p.x,p.y+.43*d,p.z),c,.77,.005)
     for(let j=0;j<7;j++) {
@@ -407,6 +432,17 @@ export function makePlanting({ T, scene, at, low = false }) {
   }
   tussock(-98,928,163)
   tussock(-58,960,132)
+  // An outward fork carries the lower rosette. Join it to the parent
+  // in depth as well as in projection when looking along the terrace.
+  branch([at(120,253,6.21),at(174,215,6.26),at(223,174,6.31),at(236,112,6.28)],
+    [.069,.063,.055,.047],10,10,.76)
+  // Stagger low clumps over the bank lip. They break the hard land/sea
+  // silhouette but leave the outlook across the pool clear.
+  for(const [u,v,h] of [[-160,624,87],[-79,626,74],[4,626,96],[79,633,64],
+    [139,628,73],[199,656,57],[254,672,46]])tussock(u,v,h,false,true)
+  flax(-121,635,118,1.48)
+  tussock(391,613,42,true)
+  tussock(666,527,49,true)
   const flags={vertexColors:true,side:T.DoubleSide}
   const bark=new T.MeshStandardMaterial({...flags,roughness:.96})
   const rock=new T.MeshStandardMaterial({...flags,roughness:.86})
@@ -414,10 +450,74 @@ export function makePlanting({ T, scene, at, low = false }) {
   const leafOptions={...flags,shininess:17,specular:0x141308}
   const blade=wind?new T.MeshPhongNodeMaterial(leafOptions):new T.MeshPhongMaterial(leafOptions)
   if(wind) {
-    const {positionLocal,attribute,vec3,sin}=T.TSL
-    const phase=wind.mul(1.54).add(positionLocal.x.mul(3.3)).add(positionLocal.z.mul(2.21))
-    const sway=sin(phase).add(sin(phase.mul(.37)).mul(.35)).mul(attribute('flex','float'))
-    blade.positionNode=positionLocal.add(vec3(sway,sway.mul(-.14),sway.mul(.47)))
+    // TSL adaptations of foliage.glsl and transfer.glsl (MIT, see
+    // SHADER-NOTICES.txt). The frame is expressed in object space, metres.
+    const {positionGeometry,normalGeometry,attribute,vec3,dot,cross,normalize,
+      varying,sin,cos,smoothstep,float,exp,transformNormalToView,faceDirection}=T.TSL
+    const base=attribute('leafBase','vec4'),stem=attribute('leafAxis','vec4')
+    const flex=attribute('flex','float'),vein=attribute('vein','float')
+    const axis=stem.xyz
+    // Convert the original quadratic flex envelope into normalised distance
+    // along the blade. Unlike projected height, this works for hanging tips.
+    const u=flex.div(base.w).clamp(0,1).sqrt()
+    const s=flex.div(base.w).mul(float(3).sub(u.mul(2)))
+    const slope=u.mul(float(1).sub(u)).mul(6).div(stem.w)
+    const breeze=vec3(.91,.075,.407)
+    const bendAxis=normalize(breeze.sub(axis.mul(dot(axis,breeze))))
+    function foliageWindGust() {
+      // A seven-second wind front crosses neighbouring shrubs together.
+      // Four harmonics use two trig calls and angle-doubling identities.
+      const phase=wind.mul(2*PI/7.3).sub(dot(base.xyz,vec3(.48,.084,.22)))
+      const c=cos(phase),h=sin(phase)
+      const c2=c.mul(c).mul(2).sub(1),h2=h.mul(c).mul(2)
+      function harmonic(n,cn,sn) {
+        const ratio=n/3.35,re=1-ratio*ratio,loss=.48*ratio
+        return cn.mul(re).add(sn.mul(loss)).div(re*re+loss*loss)
+      }
+      const bend=float(35).sub(harmonic(1,c,h).mul(56))
+        .add(harmonic(2,c2,h2).mul(28))
+        .sub(harmonic(3,c2.mul(c).sub(h2.mul(h)),h2.mul(c).add(c2.mul(h))).mul(8))
+        .add(harmonic(4,c2.mul(c2).mul(2).sub(1),h2.mul(c2).mul(2))).mul(.79/128)
+      const load=float(.5).sub(c.mul(.5)).pow(4).mul(.79)
+      const flutter=smoothstep(.18,.76,load)
+      const edge=phase.mul(8).add(dot(base.xyz,vec3(9,21,17))).add(axis.x.mul(3))
+      const roll=load.mul(.16).add(flutter.mul(.43).mul(sin(edge.sub(.55))))
+      const ripple=flutter.mul(sin(edge.sub(1.18)))
+      return {bend:bend.mul(1.48).add(ripple.mul(.18)).add(sin(phase.mul(2)).mul(.16)).mul(base.w),
+        roll:roll.mul(.25)}
+    }
+    const pose=foliageWindGust()
+    const angle=pose.roll.mul(s)
+    const c=cos(angle),h=sin(angle)
+    const rest=positionGeometry.sub(base.xyz)
+    const arm=rest.sub(axis.mul(dot(rest,axis)))
+    const radial=arm.mul(c).add(cross(axis,arm).mul(h))
+    function foliageDeformPoint() {
+      // Zero flex gives an exact identity for vertices attached to bark.
+      return positionGeometry.add(radial.sub(arm)).add(bendAxis.mul(pose.bend.mul(s)))
+    }
+    function foliageDeformNormal() {
+      // Inverse-transpose shear for the same bend and twist as the position.
+      const n=normalGeometry
+      const rolled=n.mul(c).add(cross(axis,n).mul(h))
+        .add(axis.mul(dot(axis,n).mul(float(1).sub(c))))
+      const shear=cross(axis,radial).mul(pose.roll).add(bendAxis.mul(pose.bend)).mul(slope)
+      return normalize(rolled.sub(axis.mul(dot(rolled,shear))))
+    }
+    function leafBeerTransmittance(pigment,absorption,mask) {
+      return pigment.mul(exp(absorption.mul(mask).negate()))
+    }
+    blade.positionNode=foliageDeformPoint()
+    const normal=varying(foliageDeformNormal())
+    blade.normalNode=transformNormalToView(normalize(normal))
+    // Light passing through a thin edge is warmer than the thick midrib.
+    // Match the pavilion sun and fade transmitted radiance at dusk.
+    const sun=normalize(vec3(-9,6,4))
+    const through=dot(normalize(normal),sun).mul(faceDirection).negate().max(0)
+    const daylight=light?float(1).sub(light.mul(.91)):float(1)
+    const tissue=leafBeerTransmittance(varying(attribute('color','vec3')),
+      vec3(1.4,.84,2.3),varying(vein))
+    blade.emissiveNode=tissue.mul(vec3(1.21,1.08,.61)).mul(through.mul(.87).add(.085)).mul(daylight)
   }
   draw(timber,bark,'Bark · forks and branchlets')
   draw(stone,rock,'Lichen · coastal greywacke')
