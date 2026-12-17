@@ -41,12 +41,17 @@ header>*,footer>*{pointer-events:auto}
 #logo{width:clamp(103px,9.4vw,172px);filter:brightness(0) invert(1)}
 nav{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:clamp(14px,1.6vw,30px)}
 nav span{opacity:.65}
-nav a{position:relative;text-shadow:inherit}
+nav a{position:relative;text-shadow:inherit;white-space:nowrap}
 nav a::after{content:"";position:absolute;bottom:4px;height:1px;left:0;right:0;background:currentColor;transform:scaleX(0);transition:transform .2s}
 nav a[aria-current]::after,nav a:hover::after{transform:scaleX(1)}
 aside{display:flex;align-items:center;gap:clamp(18px,2vw,40px)}
 aside a{gap:4px}
 aside a svg{width:17px}
+@media (min-width:651px) and (max-width:990px), (max-width:370px) {
+  aside {gap:10px}
+  #plan {font-size:0;gap:0}
+  #plan::after {content:"Brief ↗";font-size:15px}
+}
 #frame{width:44px;border-radius:50%;border:1px solid #fffc;background:#0c22282e}
 footer{bottom:var(--base);align-items:end}
 h1{font-size:clamp(44px,min(6.1vw,9dvh),100px);font-weight:400;letter-spacing:-.058em;line-height:1;margin:0 0 clamp(15px,2.3vh,25px)}
@@ -82,10 +87,9 @@ body.clear #frame{position:fixed;right:var(--right);top:var(--cap);opacity:.75;b
   #fabric,.lens{min-height:46px;font-size:15px}
   #fabric{padding:0 16px 0 10px;gap:9px}
   .lens{padding:0 1px}
-  .lens button{width:43px}
   #tone{display:none}
 }
-@media(max-width:355px){:root{--edge:13px}.lens button{width:39px}#fabric{padding:0 10px;gap:6px;font-size:14px}}
+@media(max-width:355px){:root{--edge:13px}#fabric{padding:0 10px;gap:6px;font-size:14px}}
 @media(max-height:500px) and (orientation:landscape){
   :root{--edge:20px;--cap:max(8px,env(safe-area-inset-top));--base:max(12px,env(safe-area-inset-bottom))}
   nav{top:auto;gap:10px}
@@ -97,11 +101,17 @@ body.clear #frame{position:fixed;right:var(--right);top:var(--cap);opacity:.75;b
 #passage{display:flex;align-items:center;justify-content:center;gap:12px;padding:0 15px;position:fixed;z-index:3;left:50%;top:calc(var(--cap) + 56px);transform:translateX(-50%);width:max-content;max-width:calc(100vw - 20px);background:#071f26bb;backdrop-filter:blur(12px);border:1px solid #fff5;border-radius:28px}
 #passage input{accent-color:white;width:clamp(75px,18vw,225px);min-width:40px;cursor:pointer;margin:0;min-height:44px}
 #passage button{min-height:44px;font-size:14px;white-space:nowrap;padding:0}
-#night{border-left:1px solid #fff4;padding-left:12px!important}
+#night{min-width:44px;border-left:1px solid #fff4;padding-left:12px!important}
 .clear #passage,#passage[hidden]{display:none}
 @media(max-width:650px){#passage{top:calc(var(--cap) + 104px)}}
 @media(max-width:530px){#passage{font-size:13px;gap:9px;padding:0 12px}#passage button{font-size:13px}nav{gap:6px;font-size:14px}#night{padding-left:9px!important}}
-@media(max-width:380px){nav{font-size:12px;gap:4px}header{gap:4px}#logo{width:78px}#passage{gap:6px}#passage button{font-size:12px}}
+@media(max-width:380px){header{gap:4px}#logo{width:86px}#passage{gap:6px}#passage input{width:19vw}}
+@media(max-width:348px){#passage{padding-inline:9px}#passage input{width:16vw}#passage button{font-size:12px}}
+@media(max-width:650px){.lens button{width:44px}}
+@media(max-height:500px) and (max-width:650px) and (orientation:landscape){
+  header nav{top:44px}
+  #passage{top:calc(var(--cap) + 89px)}
+}
 </style>
 </head>
 <body>
@@ -113,6 +123,7 @@ body.clear #frame{position:fixed;right:var(--right);top:var(--cap);opacity:.75;b
     <a href="?scene=launch" data-place="launch">Wānaka</a>
   </nav>
   <aside>
+    <a id="plan" aria-label="Build a brief" href="https://lab.assembl.co.nz/brief/?sector=outdoor&amp;need=options#plan">Build a brief ↗</a>
     <a href="https://lab.assembl.co.nz/">Lab <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     <button id="frame" aria-label="Hide controls" title="Hide controls" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
   </aside>
@@ -312,11 +323,12 @@ async function openScene(){
   try{
     next.gl=canvas.getContext('webgl2',{antialias:true,powerPreference:'high-performance'})
     if(!next.gl)throw Error('WebGL 2 unavailable')
-    const {createSummer}=await import(root+'/showcase/world/summer-'+id+'.js?v=sun3')
+    const {createSummer}=await import(root+'/showcase/world/summer-'+id+'.js?v=brief4')
     if(ticket!==serial){discard(next);return}
     const world=next.world=await createSummer({canvas,low:matchMedia('(pointer:coarse)').matches,reduced:reduced.matches})
     if(ticket!==serial){discard(next);return}
     world.restore(state)
+    $('plan').href='https://lab.assembl.co.nz/brief/?sector='+(id==='pool'?'outdoor':'marine')+'&need=options#plan'
     world.resize(stage.clientWidth,stage.clientHeight)
     clock=impulse=0
     world.render(0,1/30,0)

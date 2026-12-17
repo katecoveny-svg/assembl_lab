@@ -173,3 +173,15 @@ test('the first room is complete on the homepage connection and full selections 
   }
   for (const path of ['lab/v3/instrument.woff', 'shared/design/finishes.webp', 'showrooms/coastal-house/daylight.bin']) assert.equal(files[path], path);
 });
+
+test('the published page keeps the agency, sales brief, studio and enquiry together', async () => {
+  const { readFileSync } = await import('node:fs')
+  const source = readFileSync(new URL('../showcase/index.html', import.meta.url),'utf8')
+  const html = agencyCopy(source)
+  for(const marker of ['assembl what’s possible.', 'marketing &amp; advertising agency', 'AI agents', 'data-primary data-studio', 'id="services"', 'id="ask-text"']){
+    assert.ok(html.includes(marker),marker)
+  }
+  assert.match(html, /id="pilot" href="\/work\/">Build a brief/)
+  assert.equal((html.match(/id="pilot"/g)||[]).length,1)
+  assert.ok(html.includes('What do customers ask before you can quote?'))
+})
