@@ -106,14 +106,13 @@ function start(){
  }
  function controls(){
    const pending=mounted&&!ready
-   panel.hidden=!supports||failed||depth>.024
-   // Reserve the space during automatic warm-up. A visitor who
-   // explicitly requested the room should still see its progress.
-   const conceal=motion&&!ready&&!focusWhenReady
+   panel.hidden=!supports||depth>.024
+   // Show the retry action even when an automatic launch failed.
+   const conceal=motion&&!ready&&!focusWhenReady&&!failed
    const visibility=conceal?'hidden':''
    if(button.style.visibility!==visibility)button.style.visibility=visibility
    button.disabled=pending
-   const name=active?'Back to the journey':pending?'Opening room…':'Explore the room'
+   const name=active?'Back to the journey':failed?'Retry 3D room':pending?'Opening room…':'Explore the room'
    if(label.textContent!==name)label.textContent=name
  }
  function release(){
@@ -129,12 +128,11 @@ function start(){
  }
  function fail(){
    failed=true
-   const hadFocus=active
+   const hadFocus=active||focusWhenReady
    if(active)focus(false)
+   focusWhenReady=false
    release()
-   panel.hidden=true
-   wrap.removeAttribute('aria-busy')
-   if(hadFocus)links[0].focus({preventScroll:true})
+   if(hadFocus&&!panel.hidden)button.focus({preventScroll:true})
  }
  function watchdog(){
    clearTimeout(timeout)
@@ -181,7 +179,9 @@ function start(){
    if(!ready){
      // Reduced motion and data-saving both wait for an explicit invitation.
      // The direct Studio link remains usable during loading.
-     forced=true;focusWhenReady=true;load();return
+     // A transient frame, network or context failure must not permanently
+     // lock a supported browser out of the walkthrough. Retry only on tap.
+     failed=false;forced=true;focusWhenReady=true;load();return
    }
    focus(true)
  }
@@ -209,8 +209,14 @@ function start(){
    }
    if(p<.014){
      clearTimeout(off);off=0
-     if(!mounted&&!failed&&!timer&&(forced||motion)&&!returning){
-       timer=requestAnimationFrame(()=>{timer=0;load()})
+     if(!mounted&&!failed&&!timer&&(forced||motion)){
+       timer=requestAnimationFrame(()=>{
+         timer=0
+         // A returned brief jumps to the enquiry on its first frame,
+         // before the scroll event has necessarily updated depth.
+         if(returning && depth===0 && scrollY>0)return
+         load()
+       })
      }
    }else if(p>=.068&&mounted&&!ready){
      // The room is out of sight. Abort a cold start before the heavy

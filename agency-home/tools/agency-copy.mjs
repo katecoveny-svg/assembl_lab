@@ -49,8 +49,7 @@ export function agencyCopy(template) {
   set(/(<div class="chips"[^>]*>)[\s\S]*?<\/div>/, '$1\n' + interests.map(name => `        <button type="button" class="chip-btn" aria-pressed="false">${name}</button>`).join('\n') + '\n      </div>')
   set(/\/showcase\/estuary-(wide|tablet)\.jpg/g, (_, shape) => '/showcase/stills/room-day-' + (shape === 'tablet' ? 'tall' : 'wide') + '.webp')
   set('width="1920" height="1080"', 'width="2160" height="1215"')
-  set(/(\/showcase\/(?:main\.js|entry\.js|showcase\.css))\?v=[\w.-]+/g, '$1?v=agency6')
-  set(/(\/showcase\/(?:main\.js|showcase\.css))\?v=agency6/g, '$1?v=coast1')
+  set(/(\/showcase\/(?:main\.js|entry\.js|showcase\.css))\?v=[\w.-]+/g, '$1?v=spatial1')
   set('</body>', '<script type="module" src="/showcase/services.js?v=agency6"></script></body>')
   return html
 }

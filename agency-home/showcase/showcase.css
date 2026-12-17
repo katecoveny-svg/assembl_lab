@@ -771,7 +771,7 @@ html:not(.walk-focus) .hero [data-studio]{padding-inline:0;color:var(--paper);ba
   text-align:center;color:#fffefa;font-size:.95rem;letter-spacing:.01em;
 }
 .coast-active :is(.stills-why,#live-label) {display:none}
-#coast-light {
+:is(#coast-light,#coast-move) {
   position:fixed;z-index:20;top:calc(var(--cap) + 55px);left:var(--left);
   display:inline-flex;align-items:center;justify-content:center;gap:9px;
   min-height:44px;padding:0 17px;font-size:.86rem;font-weight:500;
@@ -779,9 +779,9 @@ html:not(.walk-focus) .hero [data-studio]{padding-inline:0;color:var(--paper);ba
 }
 #coast-light:before {content:'';width:14px;height:14px;border:1px solid currentColor;border-radius:50%;background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
 #coast-light[aria-pressed=true]:before {background:currentColor}
-#coast-light:is(:hover,:focus-visible){background:#17221f}
-.scene-only #coast-light {top:var(--cap)}
-.clean #coast-light {display:none}
+:is(#coast-light,#coast-move):is(:hover,:focus-visible){background:#17221f}
+.scene-only :is(#coast-light,#coast-move) {top:var(--cap)}
+.clean :is(#coast-light,#coast-move) {display:none}
 #architecture .ln {display:inline}
 #architecture .say {max-width:22em}
 #architecture {pointer-events:none!important}
@@ -794,7 +794,27 @@ html:not(.walk-focus) .hero [data-studio]{padding-inline:0;color:var(--paper);ba
   #architecture .tool {margin-top:10px}
 }
 @media(max-height:540px) and (orientation:landscape){
-  #coast-light {top:calc(var(--cap) + 44px)}
+  :is(#coast-light,#coast-move) {top:calc(var(--cap) + 44px)}
   #architecture .lines {font-size:min(5vw,8.4dvh)}
   #architecture .say {max-width:28em}
+}
+#coast-study .coast-photo {inset:0}
+#coast-study img {object-fit:cover;object-position:48% 55%}
+#coast-study canvas {position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y pinch-zoom}
+#coast-study canvas.moving {cursor:grabbing}
+#coast-study canvas:focus-visible {outline:2px solid #fff9;outline-offset:-5px}
+#coast-move {left:calc(var(--left) + var(--shift,150px))}
+@media(max-width:540px) {
+  #coast-light,#coast-move {font-size:.78rem;padding:0 12px;gap:6px}
+  #coast-light:before {width:11px;height:11px}
+}
+@media(max-width:359px) {
+  #coast-light,#coast-move {font-size:.75rem;padding:0 9px}
+  #coast-light:before {display:none}
+}
+@media(min-width:761px) and (min-aspect-ratio:17/20) {
+  body:has(#inside:not([inert])) .scrim {
+    transform:none;
+    background:radial-gradient(ellipse 72% 82% at right bottom,#070c10ea 8%,#11100db3 46%,transparent 93%);
+  }
 }

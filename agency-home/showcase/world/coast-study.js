@@ -1,104 +1,234 @@
-// The coastal pavilion is an architectural concept with two authored exposures.
-// Only the water surface is simulated. Use the same view on all rendering tiers.
-const cuts = {
-  wide: {w:1672,h:941,mask:[[340,619],[410,610],[1672,783],[1672,941],[1189,941],[590,753],[476,703],[358,669]]},
-  tall: {w:941,h:1672,mask:[[101,914],[122,915],[941,1037],[941,1672],[168,1672],[174,1380],[144,1182],[114,1090]]}
-}
-export function createCoast({reduced,portrait}) {
-  const root = document.documentElement
-  const layer = document.getElementById('coast-study')
-  const photo = layer.querySelector('.coast-photo')
-  const status = layer.querySelector('[role=status]')
-  const button = document.getElementById('coast-light')
-  let on=false, shown='', desired='', tone='day', pool, load=0
-  function fit(cut) {
-    const {w,h}=cuts[cut], scale=Math.max(innerWidth/w,innerHeight/h)
-    const width=Math.ceil(scale*w), height=Math.ceil(scale*h)
-    Object.assign(photo.style, {width:width+'px',height:height+'px',
-      left:Math.round((innerWidth-width)*(cut==='wide' ? .49 : .45))+'px',
-      top:Math.round((innerHeight-height)*(cut==='wide' ? .55 : .5))+'px'})
-  }
-  function label() {
-    const dusk=tone==='dusk'
-    button.textContent=dusk?'View by day':'View at dusk'
-    button.setAttribute('aria-pressed',String(dusk))
+// The pavilion owns one lazy, pausable 3D view. A still is only mounted
+// when requested, under data/motion preferences or after renderer failure.
+export function createCoast({reduced,portrait,hasGL}) {
+  const root=document.documentElement
+  const layer=document.getElementById('coast-study')
+  const photo=layer.querySelector('.coast-photo')
+  const status=layer.querySelector('[role=status]')
+  const button=document.getElementById('coast-light')
+  const dolly=document.createElement('button')
+  dolly.id='coast-move'
+  dolly.type='button'
+  dolly.hidden=true
+  dolly.setAttribute('aria-controls','coast-study')
+  button.after(dolly)
+  const qs=new URLSearchParams(location.search)
+  const optedOut=qs.has('stills')||reduced||navigator.connection?.saveData
+  const clamp=(a,l=-1,r=1)=>Math.min(r,Math.max(l,a))
+  const unsupported=!hasGL&&!navigator.gpu
+  let live=!optedOut&&!unsupported,on=false,failed=unsupported,shown='',tone=0,seq=0
+  let model=null,canvas=null,raf=0,idle=0,last=0,time=0,dirty=true
+  let slide=0,closed=0,tx=0,ty=0,tz=0,x=0,y=0,z=0,t=0,drag=null,start=0,intro=true
+  const stillKey=()=> (tone?'dusk-':'day-')+(portrait()?'tall':'wide')
+  function controls(){
+    const ready=live?!!model:!!shown
+    button.hidden=dolly.hidden=!on||!ready
     button.disabled=false
+    button.textContent=tone?'View by day':'View at dusk'
+    button.setAttribute('aria-pressed',String(!!tone))
+    dolly.textContent=live?(tz?'Step back':'Move closer'):(failed?'Retry 3D':'Explore in 3D')
+    dolly.title=live?'Drag to look around. Double click to reset.':(failed?'3D unavailable. Try again.':'Still view')
+    dolly.style.setProperty('--shift',Math.ceil(button.getBoundingClientRect().width+7)+'px')
+    const line=document.querySelector('#architecture .say')
+    const eyebrow=document.querySelector('#architecture .k')
+    if(eyebrow)eyebrow.textContent='Architecture · '+(live&&model?'3D · '+model.backend:'Still view')
+    if(line)line.textContent=live&&model?'Drag to look around. Tap the glass to '+(closed?'open':'close')+' the sliding doors.':
+      'Compare afternoon sun and evening lighting before the build.'
   }
-  async function surface(cut,seq) {
-    if(reduced||navigator.connection?.saveData)return
-    try {
-      const {mountPool}=await import('./coast-pool.js?v=coast1')
-      if(!on||seq!==load)return
-      const {w,h,mask}=cuts[cut]
-      pool=mountPool(photo,mask.map(([x,y])=>[x/w,y/h]),{
-        width:cut==='wide'?11:7,depth:7,glint:tone==='dusk' ? .68 : .32,
-        strength:tone==='dusk' ? .65 : .86
-      })
-    } catch { /* The light study also works without canvas. */ }
-  }
-  async function choose(next) {
-    const cut=portrait()?'tall':'wide', key=next+'-'+cut
-    if(desired===key)return
-    desired=key
-    const seq=++load
-    if(shown===key) {label();return}
+  async function still(){
+    const key=stillKey()
+    if(shown===key){controls();return}
+    const ticket=++seq
     const img=new Image()
-    img.alt='Coastal pavilion concept at '+(next==='dusk'?'dusk':'late afternoon')+', with a timber roof over the terrace, a pool and a view across the bay.'
+    img.alt='Still view of the coastal pavilion at '+(tone?'dusk':'late afternoon')
     img.decoding='async'
-    img.fetchPriority='high'
-    if(shown)button.textContent='Changing light…'
-    else status.textContent='assembling'
-    button.disabled=true
     img.src='/showcase/stills/coast-'+key+'.webp'
-    try {
-      await img.decode()
-    } catch {
-      if(seq!==load||!on)return
-      desired=shown
-      label()
-      if(!shown)button.textContent='Retry image'
-      status.textContent='This view couldn’t load. Please try again.'
+    button.disabled=true
+    if(!shown)status.textContent='assembling'
+    try{await img.decode()}catch{
+      if(ticket!==seq)return
+      status.textContent='Image unavailable'
+      dolly.hidden=false;dolly.textContent='Retry 3D'
       return
     }
-    if(seq!==load||!on)return
+    if(ticket!==seq||!on||live)return
     status.textContent=''
-    // A rotation or second tap can land during a previous light change.
-    // Complete that exposure before fitting a different photograph.
-    for(const stale of photo.querySelectorAll('img:not(.on)')) stale.remove()
-    const old=photo.querySelector('img.on')
-    old?.getAnimations?.().forEach(a=>a.finish())
-    pool?.dispose();pool=null
-    fit(cut)
     img.className='on'
-    photo.append(img)
-    old?.classList.remove('on')
-    old?.setAttribute('aria-hidden','true')
-    const blend=shown.endsWith(cut)&&old&&!reduced&&img.animate
-    if(blend) {
-      const a=img.animate([{opacity:0},{opacity:1}],{duration:560,easing:'ease-in-out'})
-      a.onfinish=a.oncancel=()=>old.remove()
-    } else old?.remove()
-    shown=key;tone=next;label()
-    surface(cut,seq)
+    photo.replaceChildren(img)
+    shown=key
+    controls()
   }
-  button.addEventListener('click',()=>choose(!shown?'day':tone==='day'?'dusk':'day'))
-  function resize() {
+  function pause(){
+    cancelAnimationFrame(raf);raf=0;last=0;drag=null
+    canvas?.classList.remove('moving')
+  }
+  function release(){
+    pause()
+    const old=model
+    model=null
+    canvas?.remove()
+    canvas=null
+    old?.dispose()
+  }
+  function fallback(e){
+    if(!on||!live)return
+    console.warn('Pavilion 3D unavailable',e)
+    ++seq
+    live=false;failed=true
+    release()
+    still()
+  }
+  function wake(){
+    if(!raf&&on&&model&&!document.hidden)raf=requestAnimationFrame(tick)
+  }
+  function tick(now){
+    raf=0
+    if(!on||!model||document.hidden)return
+    const gap=last?now-last:33
+    if(!dirty&&gap<(model.software?79:31)){wake();return}
+    last=now
+    const dt=Math.min(.15,gap*.001)
+    if(!reduced)time+=dt
+    if(!start)start=now
+    if(intro&&!reduced){
+      const f=clamp((now-start)/2400,0,1)
+      tx=-.32*(1-f)**2
+      if(f===1)intro=false
+    }
+    const a=reduced||model.software?1:1-Math.exp(-dt*(drag?20:7))
+    x+=(tx-x)*a;y+=(ty-y)*a;z+=(tz-z)*a;t+=(tone-t)*a
+    slide+=clamp(closed-slide,-dt*.94,dt*.94)
+    if(reduced)slide=closed
+    const moving=Math.abs(slide-closed)+Math.abs(x-tx)+Math.abs(y-ty)+Math.abs(z-tz)+Math.abs(t-tone)>.001
+    dirty=false
+    try{model.render(time,t,x,z,y,slide*slide*(3-2*slide))}catch(e){fallback(e);return}
+    if(canvas.hidden){
+      canvas.hidden=false
+      layer.dataset.renderer=model.backend
+      status.textContent=''
+      controls()
+    }
+    if(!reduced&&(!model.software||moving||intro||drag||time<2.8)){
+      if(!model.software)wake()
+      else{
+        const current=model
+        current.renderer.waitForGPU().then(()=>{if(model===current)wake()}).catch(e=>{if(model===current)fallback(e)})
+      }
+    }
+  }
+  function size(){
     if(!on)return
-    if(shown)fit(shown.split('-')[1])
-    choose(desired.split('-')[0]||tone)
+    if(!live){still();return}
+    if(!model)return
+    model.resize(layer.clientWidth||innerWidth,layer.clientHeight||innerHeight)
+    controls();dirty=true;wake()
   }
-  addEventListener('resize',resize)
-  function display(visible) {
+  function reset(){
+    intro=false;tx=ty=tz=0;dirty=true;controls();wake()
+  }
+  function interact(c){
+    c.tabIndex=0
+    c.setAttribute('aria-label','3D coastal pavilion. Drag or use arrow keys to move. Enter slides the doors. Home resets the view.')
+    c.addEventListener('pointerdown',e=>{
+      if(e.button!==0||!e.isPrimary)return
+      intro=false;tx=x;ty=y
+      drag={id:e.pointerId,sx:e.clientX,sy:e.clientY,x,y}
+      c.setPointerCapture(e.pointerId)
+      c.classList.add('moving')
+    })
+    c.addEventListener('pointermove',e=>{
+      if(e.pointerId!==drag?.id)return
+      tx=clamp(drag.x+(drag.sx-e.clientX)*2/Math.min(c.clientWidth,850))
+      ty=clamp(drag.y+(e.clientY-drag.sy)*2/c.clientHeight)
+      dirty=true;wake()
+    })
+    function end(e){
+      if(e.pointerId!==drag?.id)return
+      if(e.type==='pointerup'&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<7){
+        if(model.tap(e.clientX/c.clientWidth,e.clientY/c.clientHeight)==='door'){
+          closed=1-closed;controls()
+        }else if(model.software)time=0
+        dirty=true;wake()
+      }
+      c.classList.remove('moving');drag=null
+    }
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(type,end)
+    c.addEventListener('dblclick',reset)
+    c.addEventListener('keydown',e=>{
+      if(e.key==='Home')reset()
+      else if(e.key==='Enter'){closed=1-closed;controls()}
+      else if(e.key==='ArrowLeft'||e.key==='ArrowRight')tx=clamp(tx+(e.key==='ArrowLeft'?-.35:.35))
+      else if(e.key==='ArrowUp'||e.key==='ArrowDown')ty=clamp(ty+(e.key==='ArrowUp'?.35:-.35))
+      else return
+      intro=false;e.preventDefault();e.stopPropagation();dirty=true;wake()
+    })
+    c.addEventListener('webglcontextlost',e=>{if(c===canvas&&on)fallback(e)})
+  }
+  async function mount(){
+    const ticket=++seq
+    status.textContent='assembling'
+    photo.replaceChildren();shown=''
+    button.hidden=dolly.hidden=true
+    try{
+      const {createModel}=await import('./coast-model.js?v=spatial1')
+      if(!on||ticket!==seq)return
+      let candidate,c
+      for(const legacy of (navigator.gpu&&!qs.has('webgl')?[false,true]:[true])){
+        c=document.createElement('canvas');c.hidden=true
+        try{
+          candidate=await createModel(c,legacy)
+          if(ticket!==seq||!on){candidate.dispose();return}
+          if(reduced||candidate.software)await candidate.ready
+          if(ticket!==seq||!on){candidate.dispose();return}
+          candidate.resize(innerWidth,innerHeight)
+          x=intro&&!reduced?-.32:tx;t=tone
+          candidate.render(time,t,x,z,y,slide*slide*(3-2*slide))
+          if(candidate.backend==='WebGPU')await candidate.renderer.backend.device.queue.onSubmittedWorkDone()
+          break
+        }catch(e){
+          candidate?.dispose()
+          if(ticket!==seq||!on)return
+          if(legacy)throw e
+        }
+      }
+      if(ticket!==seq||!on){candidate.dispose();return}
+      canvas=c;model=candidate;start=0;dirty=true
+      interact(canvas);layer.append(canvas)
+      if(canvas.clientWidth!==innerWidth||canvas.clientHeight!==innerHeight)model.resize(layer.clientWidth||innerWidth,layer.clientHeight||innerHeight)
+      wake()
+    }catch(e){if(ticket===seq)fallback(e)}
+  }
+  button.addEventListener('click',()=>{
+    tone=1-tone
+    if(!live){still();return}
+    controls();dirty=true;wake()
+  })
+  dolly.addEventListener('click',()=>{
+    if(!live){live=true;mount();return}
+    intro=false
+    if(tz)reset()
+    else {tz=1;tx=portrait()?.52:.36;ty=-.08;dirty=true;controls();wake()}
+  })
+  addEventListener('resize',size)
+  document.addEventListener('visibilitychange',()=>document.hidden?pause():wake())
+  function display(visible){
     if(visible===on)return
     on=visible
     root.classList.toggle('coast-active',on)
-    layer.hidden=button.hidden=!on
-    if(on) choose(tone)
-    else {
-      ++load
-      desired=shown=''
-      pool?.dispose();pool=null
-      photo.replaceChildren()
+    layer.hidden=!on
+    clearTimeout(idle)
+    if(on){
+      if(!live)still()
+      else if(model)size()
+      else mount()
+    }else{
+      ++seq
+      pause()
+      button.hidden=dolly.hidden=true
+      photo.replaceChildren();shown='';status.textContent=''
+      delete layer.dataset.renderer
+      if(canvas)canvas.hidden=true
+      idle=setTimeout(release,9000)
     }
   }
   return {display}
