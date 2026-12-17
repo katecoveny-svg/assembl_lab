@@ -55,6 +55,68 @@ function sig(m) {
   const h = (c) => (c ? c.getHexString() : '-'), u = (t) => (t ? t.uuid : '-');
   return [m.type, h(m.color), u(m.map), u(m.bumpMap), m.bumpScale, u(m.alphaMap), m.vertexColors, m.roughness, m.metalness, h(m.emissive), m.emissiveIntensity, m.side, m.transparent, m.opacity, m.depthWrite].join('|');
 }
+// Bake soft ambient occlusion at the fixed contacts in the assembled room.
+// The source kitchen uses WebGL-only shader patches. Vertex colour keeps
+// the same relief on both backends without a screen-space pass or texture.
+function roomContacts(g, mat, kitchen) {
+  if (!mat.isMeshStandardMaterial || mat.transparent || mat.emissive?.getHex()) return mat;
+  const {position:p,normal:n} = g.attributes;
+  let c=g.attributes.color;
+  // Upholstery already carries woven colour variation, including its seams.
+  const supplied=!!c;
+  if (!supplied) {
+    if (!kitchen || mat.metalness>.6) return mat;
+    // Four normalised bytes keep the vertex stride valid for WebGPU as well
+    // as WebGL. Only RGB changes. The fourth byte stays fully opaque.
+    c=new THREE.BufferAttribute(new Uint8Array(p.count*4).fill(255),4,true);
+    g.setAttribute('color',c);
+    mat=mat.clone();
+    mat.vertexColors=true;
+  }
+  const fall=(d,reach)=>Math.max(0,1-Math.abs(d)/reach)**2;
+  for(let i=0;i<p.count;i++) {
+    const y=p.getY(i), up=n.getY(i);
+    let light=1;
+    if(kitchen) {
+      const x=p.getX(i)-KITCHEN[0], z=p.getZ(i)-KITCHEN[1];
+      // Floor bounce dies out beneath plinths and the counter overhang.
+      light*=1-.49*fall(y,.27);
+      if(z< -1.45 && y<2.6) {
+        const rear=z+2.2675;
+        if(Math.abs(x)<1.55 && y>.907 && y<1.635 && rear<.62){
+          light*=1-.41*fall(y-.92,.14);
+          light*=1-.49*fall(1.61-y,.16);
+          light*=1-.32*fall(1.5-Math.abs(x),.26);
+        }
+      } else if(Math.abs(x)<1.54 && z>-.52 && z<.95) {
+        if(y<.871 && z<.237) {
+          light*=1-.44*fall(.88-y,.23);
+          if(z>.184)light*=1-.26*fall(1.48-Math.abs(x),.23);
+        }
+        if(y>.923 && y<1.04 && z<.49)light*=1-.38*fall(y-.92,.09);
+        // Bentwood seat rolls into the darker timber ring under the pad.
+        if(z>.41 && y>.505 && y<.682 && up<.45)
+          light*=1-.35*fall(y-.573,.081);
+      }
+    } else {
+      const x=p.getX(i)-SOFA[0], z=p.getZ(i)-SOFA[1];
+      if(Math.abs(x)<1.267 && z>-.54 && z<.58) {
+        light*=1-.27*fall(y-.28,.089);
+        const onSeat=fall(y-.461,.122);
+        const side=Math.abs(x);
+        // Recess at the arm, the centre division and the cushion backs.
+        light*=1-onSeat*(.42*fall(side-1.052,.13)+.28*fall(x,.064));
+        light*=1-.36*onSeat*fall(z+.148,.32);
+        if(y>.43 && z<.335 && side<1.072 && up<.65)
+          light*=1-.39*fall(y-.476,.134);
+        if(y>.5 && z<.01)light*=1-.28*fall(x,.068);
+        if(y<.22)light*=1-.36*fall(y-.133,.095);
+      }
+    }
+    c.setXYZ(i,light*(supplied?c.getX(i):1),light*(supplied?c.getY(i):1),light*(supplied?c.getZ(i):1));
+  }
+  return mat;
+}
 function mergePiece(src, name) {
   src.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(src.matrixWorld).invert(), m4 = new THREE.Matrix4();
@@ -76,7 +138,7 @@ function mergePiece(src, name) {
   for (const { mat, geos } of groups.values()) {
     const g = mergeGeometries(geos, false); if (!g) continue;
     for (const x of geos) x.dispose();
-    const mesh = new THREE.Mesh(g, mat);
+    const mesh = new THREE.Mesh(g, roomContacts(g,mat,name==='astra-kitchen'));
     mesh.castShadow = !mat.transparent; mesh.receiveShadow = true;
     if (mat.transparent) mesh.renderOrder = -1;
     out.add(mesh);
@@ -145,6 +207,9 @@ export async function furnish({ H, yieldTo = async () => {}, low = false }) {
     const room = interior({ ...S, type: 'Waiheke Tent House' }, { ...k, add, finish, oak });
     const b = 2.5, tz = SOFA[1] + 1.28;
     room.lounge(SOFA[0], SOFA[1], b, SOFA[0] - 0.16, tz, 1.22);
+    // The table foot and the annular edge of the rug need a tighter contact
+    // than the existing broad pool of shade. Reuse its shared alpha mask.
+    room.shade(SOFA[0]-.16,.016,tz,.62,.62);
     // no cut stems on the table: no plants inside the house on the homepage
     root.traverse((o) => { if (o.name && /^Cut stems/.test(o.name)) o.visible = false; });
     // cushions in warm wool and linen (Kate: the charcoal ones on the ivory sofa looked wrong): the two charcoal
@@ -173,6 +238,22 @@ export async function furnish({ H, yieldTo = async () => {}, low = false }) {
     const room = interior(KS, { ...k, finish, oak });
     const finishesK = surfaces(KS);
     coastalKitchen(KS, { root, room, add: k.add, rod: k.rod, x: KITCHEN[0], z: KITCHEN[1], finishes: finishesK });
+    // Overlapping penumbras below the toe kick and both stone returns.
+    // All use the existing stool mask, so they merge into the same draw.
+    const [cx,cz]=KITCHEN;
+    for(const side of [-1,1]){
+      room.shade(cx+side*1.493,0,cz,.35,1.47,.57);
+      room.shade(cx+side*1.49,0,cz+.408,.308,.34,.57);
+    }
+    for(let j=-2;j<=2;j++)room.shade(cx+j*.552,0,cz+.125,1.73,.646,.57);
+    for(let j=-1;j<=1;j++)room.shade(cx+.792*j+.065,0,cz+(j===0 ? .793 : .718),.91,.705,.57);
+    // The stool's source footprint already follows its splay and rotation.
+    // Stretch a second, slightly offset shadow away from the terrace light.
+    for(const o of [...root.children]){
+      const g=o.geometry;
+      if(g?.type==='PlaneGeometry'&&g.parameters.width===.115&&g.parameters.height===.104)
+        room.shade(o.position.x-.027,0,o.position.z-.042,.165,.217,.57);
+    }
     // taken out on the homepage: her area lights (the page keeps one fixed light set: main.js pinLights), the
     // full-width plaster lining and skirting (the pavilion has its own walls and the aquarium beside the kitchen),
     // the olive sprays (no plants inside the house), and the per-material room probe (the page's sky light is used)

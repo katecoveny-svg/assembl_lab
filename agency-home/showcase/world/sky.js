@@ -113,12 +113,12 @@ export async function buildSky({ THREE, low, rig, grain }) {
       const px = rr.mul(vR), b = max(vRel, 0.0);
       // Hold the central image around a pixel on high-density screens.
       // Only the very brightest cluster members have broad cores.
-      const sig = b.mul(isBg ? .105 : .135).add(.47).add(b.mul(b).mul(.009))
+      const sig = b.mul(isBg ? .068 : .087).add(.43).add(b.mul(b).mul(.0038))
         .mul(pow(max(U.dpr,1.0),.55));
       const core = exp(px.mul(px).negate().div(sig.mul(sig).mul(2.0))).mul(1.42);
       const glow = smoothstep(1.6, 5.4, vRel);
-      const halo = glow.mul(0.3).mul(exp(px.negate().div(vR.mul(0.16)))).add(glow.mul(0.06).mul(exp(px.negate().div(vR.mul(0.4)))));
-      const sp = smoothstep(2.2, 5.5, vRel).mul(1.05).mul(exp(abs(p.y).negate().mul(vR).div(0.72)).mul(exp(abs(p.x).mul(-2.1))).add(exp(abs(p.x).negate().mul(vR).div(0.72)).mul(exp(abs(p.y).mul(-2.1)))));
+      const halo = glow.mul(0.21).mul(exp(px.negate().div(vR.mul(0.16)))).add(glow.mul(0.039).mul(exp(px.negate().div(vR.mul(0.4)))));
+      const sp = smoothstep(5.4, 8.6, vRel).mul(.16).mul(exp(abs(p.y).negate().mul(vR).div(0.72)).mul(exp(abs(p.x).mul(-2.1))).add(exp(abs(p.x).negate().mul(vR).div(0.72)).mul(exp(abs(p.y).mul(-2.1)))));
       const a = core.add(halo).add(sp).mul(vAlpha).mul(smoothstep(1.0, 0.7, rr));
       return mix(c, vec3(1.0), clamp(core.mul(0.48), 0.0, 0.85)).mul(a);
     })();
@@ -161,7 +161,7 @@ export async function buildSky({ THREE, low, rig, grain }) {
       const wq = q.add(vec2(nfbm(q.mul(2.4).add(4.0)), nfbm(q.mul(2.4).add(11.0))).mul(0.22));
       const w = nfbm(wq.mul(vec2(2.2, 11.0)).add(shape.z.mul(31.0))), w2 = nfbm(wq.mul(vec2(5.0, 23.0)).add(shape.z.mul(57.0)));
       const fall = pow(max(float(1.0).sub(r), 0.0), 2.5);
-      const v = fall.mul(smoothstep(0.30, 0.80, w).mul(0.60).add(smoothstep(0.38, 0.80, w2).mul(0.32)).add(0.16)).mul(shape.w.mul(0.46)).mul(U.neb);
+      const v = fall.mul(smoothstep(0.30, 0.80, w).mul(0.60).add(smoothstep(0.38, 0.80, w2).mul(0.32)).add(0.16)).mul(shape.w.mul(0.63)).mul(U.neb);
       return vec3(0.26, 0.56, 1.0).mul(v).add(vec3(0.54, 0.82, 1.0).mul(v.mul(v)).mul(0.5));
     })();
     const sp = new THREE.Sprite(m); sp.frustumCulled = false; sp.renderOrder = 4; sp.userData = { at, rad };

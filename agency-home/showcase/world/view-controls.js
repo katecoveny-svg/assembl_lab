@@ -7,7 +7,8 @@ const shots = [
   [.326, .450, .016, .24, .15], // Garden
   [.678, .740, .012, .11, .11], // Inside
   [.740, .795, .010, .09, .09], // Aquarium
-  [.795, .838, .008, .08, .10]  // Kitchen
+  [.795, .838, .008, .08, .10], // Kitchen
+  [.886, .957, .011, 0, .21]    // Turn in place within the star field
 ];
 const bound = x => Math.min(1, Math.max(-1, x));
 

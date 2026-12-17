@@ -8,7 +8,7 @@
 // under the house world's planting stays put in the later chapters. The house world's own ground (hero/scene.js, via
 // HOST.ground / HOST.headY / HOST.groundColor in showcase/tools/derive-house.mjs) follows the same landform and colour.
 import * as THREE from '/pavilion/vendor/three.webgpu.min.js';
-import { bankColumns, bankX } from './headland.js?v=20261215banks3';
+import { bankColumns, bankX } from './headland.js?v=shore2';
 import { floraVariants, FLORA } from './sandbox-flora.js?v=20261210st';
 import { makeRockGeometry } from './rocks.js?v=20261215r96';
 import { buildWaterfront } from './waterfront.js?v=20261215r96';
@@ -313,6 +313,114 @@ function coastalVerge(group, groundFn, material, low) {
   return {n,tris:index.length/3*n};
 }
 
+// Extend the stepping stones into a sheltered lookout. The profile rolls
+// away either side of a tapering mown walk. Ground, grass and shelter plants
+// share the existing foliage shader and one indexed draw, including the wind.
+function coastalOutlook(group, material, low, groundFn) {
+  let seed=1759;
+  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const {sin,cos,abs,max}=Math;
+  const p=[],rgb=[],uvs=[],idx=[],colours=new Map();
+  function v(x,y,z,c,k=1,s=0) {
+    if(!colours.has(c)) colours.set(c,new THREE.Color(c));
+    const a=colours.get(c), n=p.length/3;
+    p.push(x,y,z); rgb.push(a.r*k,a.g*k,a.b*k); uvs.push(0,s);
+    return n;
+  }
+  const quad=(a,b,c,d)=>idx.push(a,b,c,c,b,d);
+  const centre=z=>pathX(z)-1.58*sstep(9,1,z)+1.95*sstep(1,-9,z);
+  const width=z=>1.35+.41*sin(z*.56+1.7)+1.35*sstep(-4,-9,z);
+  const margin=(x,z)=>abs(x-centre(z))-width(z);
+  function height(x,z) {
+    if(z>10.95) return groundFn(x,z)+.35;
+    const damp=sstep(11,8.3,z);
+    const crest=sstep(-.65,2.2,margin(x,z));
+    const rise=.45+.15*sin(x*.75+z*.52)+.13*cos(z*.78-x*.63)+.11*vnoise(x*1.8,z*1.8);
+    return .045 + damp*(.08+.026*sin(x+z*.7)+crest*rise) - .31*sstep(-9,-12,z);
+  }
+  // Irregular soil edge and short turf. Keep the top of each dune below
+  // the sea horizon, except for the two off-axis shelter belts.
+  const nx=low?42:59, nz=low?38:56;
+  for(let j=0;j<=nz;j++) for(let i=0;i<=nx;i++) {
+    const x=(i/nx-.5)*21, z=-11.6+22.48*j/nz;
+    const rim=margin(x,z), grain=vnoise(x*2,z*2);
+    const turf=rim+grain*.46<.17;
+    const c=turf ? (grain>0?0x87914f:0x869457) : (grain>.18?0x566039:0x3b4b2e);
+    const k=.79+.11*grain+.09*cos(z+x*.64)-.18*max(0,1-abs(rim-.1));
+    const edge=sstep(9.4,10.5,abs(x))+.5*sstep(10.24,10.88,z);
+    const n=v(x,height(x,z)-.53*edge,z,c,k);
+    if(i&&j) quad(n-nx-2,n-1,n-nx-1,n);
+  }
+  function clump(x,z,r,h,c) {
+    const y=height(x,z)-.075;
+    const top=v(x,y+h*.77,z,c,.88,.22), base=v(x,y-.12,z,c,.28);
+    for(let i=0;i<8;i++) {
+      const a=.785398*i, radius=r*(.53+.22*rnd());
+      const q=v(x+radius*cos(a),y+h*(.22+.27*rnd()),z+.8*radius*sin(a),c,.39+.48*rnd(),.11);
+      const next=i===7?base+1:q+1;
+      idx.push(q,top,next,base,q,next);
+    }
+    for(let i=0;i<(low?39:62);i++){
+      const a=i*2.39996, f=Math.sqrt(rnd()), dx=cos(a),dz=sin(a);
+      const xx=x+r*dx*f,zz=z+.76*r*dz*f, yy=y+h*(.8-.59*f*f);
+      const q=v(xx,yy-.09,zz,c,.33,.13);
+      v(xx+.15*dz,yy+.16,zz-.15*dx,c,.79,.28);
+      v(xx+dx*.19,yy+.14+.22*rnd(),zz+dz*.19,c,1.4,.36);
+      idx.push(q,q+1,q+2);
+    }
+  }
+  function tuft(x,z,h,colour) {
+    const y=height(x,z)-.042;
+    for(let j=0;j<(low?7:11);j++) {
+      const a=j*2.39996+2*rnd(), c=cos(a),s=sin(a);
+      const radius=h*(.27+.86*rnd()), w=.012+.022*rnd();
+      const lift=h*(.55+.43*rnd())-.55*radius;
+      const q=v(x-.05*s,y,z+.05*c,colour,.22);
+      v(x+.05*s,y,z-.05*c,colour,.3);
+      const u=x+c*radius*.38, b=z+s*radius*.38;
+      v(u-w*s,y+.79*lift+.36*radius,b+w*c,colour,.87,.19);
+      v(u+w*s,y+.79*lift+.36*radius,b-w*c,colour,.63,.19);
+      v(x+c*radius,y+lift,z+s*radius,colour,1.31,.48);
+      quad(q,q+1,q+2,q+3);
+      idx.push(q+2,q+3,q+4);
+    }
+  }
+  const straw=[0xbda46a,0x9e753e,0x78813f,0x80844b,0x586636,0x96985a];
+  for(const side of [-1,1]) {
+    // Keep a view slot open between the curving shoulders of the bed.
+    for(let j=0;j<(low?22:34);j++){
+      const z=-8.3+17.9*rnd();
+      const x=centre(z)+side*(width(z)+1.04+4.55*rnd());
+      const h=.46+.75*sstep(2,6,abs(x))*(.65+.47*cos(.48*z+side))+.25*rnd();
+      clump(x,z,.57+.63*rnd(),h,[0x4e633e,0x485937,0x637749,0x2c483c][j%4]);
+    }
+    for(let k=0;k<(low?65:101);k++) {
+      const z=-8.6+18.97*rnd();
+      const x=centre(z)+side*(width(z)-.07+Math.pow(rnd(),2)*4.1);
+      tuft(x,z,.38+rnd()*.46,straw[(k+3)%straw.length]);
+    }
+    // Low groundcover near each stepping stone leaves room for the brush.
+    for(let k=0;k<(low?52:90);k++) {
+      const z=10.96+10.44*rnd(), x=pathX(z)+side*(.94+3.23*rnd());
+      tuft(x,z,.16+.33*rnd(),straw[k%straw.length]);
+    }
+  }
+  // Lower skirt along the sunlit bank. Irregularly spaced pockets fill
+  // the gaps between the flax and the taller rounded forms behind.
+  for(const side of [-1,1]) for(let k=0;k<12;k++){
+    const z=3.35+6.4*rnd(),x=centre(z)+side*(width(z)+.82+2.78*rnd());
+    clump(x,z,.34+.36*rnd(),.25+.29*rnd(),[0x76893d,0x395441,0x727842][k%3]);
+  }
+  const geo=new THREE.BufferGeometry();
+  for(const [key,data,n] of [['position',p,3],['color',rgb,3],['uv',uvs,2]])geo.setAttribute(key,new THREE.Float32BufferAttribute(data,n));
+  geo.setIndex(idx);geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,material);
+  mesh.name='coastal-outlook';mesh.position.y=-.35;
+  mesh.receiveShadow=true;
+  group.add(mesh);
+  return idx.length/3;
+}
+
 export function plantArrival({ group, groundFn, rig, low, rock, moss, grain }) {
   const noise1 = grain?.scalar || mx_noise_float;
   let seed = 977; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -424,6 +532,7 @@ export function plantArrival({ group, groundFn, rig, low, rock, moss, grain }) {
   }
   const cover=coastalVerge(group,groundFn,folMat,low);
   count+=cover.n;tris+=cover.tris;
+  tris+=coastalOutlook(group,folMat,low,groundFn);
   // 4. Lightweight architectural coastal arrival (6 InstancedMeshes total, ~1k tris, zero dynamic lights):
   //    low Kwila timber jetty, honed stone retaining steps, boardwalk sleepers, bronze coastal bollards & basalt boulders
   const propsGroup = new THREE.Group(); propsGroup.name = 'coastal-arrival-craft';
