@@ -40,6 +40,11 @@ function land(T) {
       if(i<cols&&j<rows)indices.push(n,n+1,n+stride,n+1,n+stride+1,n+stride)
     }
   }
+  function facet(points){
+    const start=p.length/3
+    for(const [x,y,z,s,t] of points){p.push(x,y,z);tc.push(s,t)}
+    for(let i=2;i<points.length;i++)indices.push(start,start+i-1,start+i)
+  }
   function geometry(){
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(p,3))
@@ -48,7 +53,7 @@ function land(T) {
     g.computeVertexNormals()
     return g
   }
-  return {grid,geometry}
+  return {grid,facet,geometry}
 }
 
 // A periodic pair of wind and chop fields. A small mip chain filters the
@@ -72,9 +77,98 @@ function seaMap(T){
   return t
 }
 
+// The fractured planes and damp stone are informed by terrain studies 05
+// and 33 (Gökay Aydoğan, MIT). The bedding here follows the local folded
+// greywacke. Bake the nearest two fracture sites once, outside the shader.
+function stoneMap(T,low){
+  const size=low?128:192, cells=9, field=new Uint8Array(size*size*4)
+  let seed=79071
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296
+  const sites=Array.from({length:cells*cells},()=>({
+    x:.16+rand()*.68,y:.16+rand()*.68,tilt:rand()-.5,height:rand()
+  }))
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const a=x*cells/size,b=y*cells/size,i=Math.floor(a),j=Math.floor(b)
+    let first=4,second=4,plane=0,tip=0
+    for(let v=j-1;v<=j+1;v++)for(let u=i-1;u<=i+1;u++){
+      const site=sites[(v+cells)%cells*cells+(u+cells)%cells]
+      const dx=a-u-site.x, dy=b-v-site.y
+      const d=dx*dx+dy*dy
+      if(d<first){
+        second=first;first=d
+        plane=site.height+dx*site.tilt*.52-dy*.19
+        tip=site.tilt+.5
+      }else if(d<second)second=d
+    }
+    const joint=smooth((Math.sqrt(second)-Math.sqrt(first))*9)
+    const k=(y*size+x)*4
+    field[k]=255*joint
+    field[k+1]=255*clamp01(.07+.88*plane)
+    field[k+2]=255*tip
+    field[k+3]=255*rand()
+  }
+  const map=new T.DataTexture(field,size,size)
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  map.magFilter=T.LinearFilter
+  map.minFilter=T.LinearMipmapLinearFilter
+  map.generateMipmaps=true
+  map.needsUpdate=true
+  return map
+}
+
+// The waterline and wetness models in landscape-engine (SamG-Coder, MIT)
+// adapted to a fixed stretch of shoreline. R retains the latest wash, G
+// tracks the water now. Precompute spatial terms of the two travelling
+// waves so only four trig calls are needed per tick for the entire field.
+const BAY=[-225,-472,368,288]
+function washMap(T,low){
+  const w=low?96:160,h=low?64:112,n=w*h
+  const data=new Uint8Array(4*n)
+  const texture=new T.DataTexture(data,w,h)
+  texture.magFilter=texture.minFilter=T.LinearFilter
+  const phase=new Float32Array(n*4), held=new Float32Array(n), water=new Float32Array(n)
+  const shore=new Float32Array(n)
+  for(let i=0;i<n;i++){
+    const x=BAY[0]+(i%w+.5)*BAY[2]/w, z=BAY[1]+(Math.floor(i/w)+.5)*BAY[3]/h
+    const a=.24*z+.09*x, b=.17*z-.18*x
+    phase[4*i]=Math.sin(a)*.115;phase[4*i+1]=Math.cos(a)*.115
+    phase[4*i+2]=Math.cos(b)*.079;phase[4*i+3]=Math.sin(b)*.079
+    shore[i]=.72+.32*noise(x*.084,z*.071)
+  }
+  let previous=-Infinity
+  function update(seconds){
+    const elapsed=seconds-previous
+    if(elapsed>=0&&elapsed<.09)return
+    const memory=elapsed<0?0:Math.exp(-elapsed/8)
+    previous=seconds
+    const a=Math.cos(seconds*.86),b=Math.sin(seconds*.86)
+    const c=Math.cos(seconds*.99),d=Math.sin(seconds*.99)
+    for(let i=0;i<n;i++){
+      const k=i*4
+      water[i]=phase[k]*a-phase[k+1]*b+phase[k+2]*c-phase[k+3]*d
+    }
+    for(let i=0;i<n;i++){
+      const now=water[i]
+      const peak=i<w||i>=n-w||i%w===0||i%w===w-1?now:
+        Math.max(now,water[i-w],water[i+w],water[i-1],water[i+1])
+      const spray=shore[i]*smooth((peak+.05)*4.5)
+      const reach=peak+spray
+      held[i]=reach+Math.max(0,held[i]-reach)*memory
+      const k=i*4
+      data[k]=Math.round(32+held[i]*160)
+      data[k+1]=Math.round(32+now*160)
+      data[k+2]=Math.min(255,spray*255)
+      data[k+3]=255
+    }
+    texture.needsUpdate=true
+  }
+  update(0)
+  return {texture,update}
+}
+
 export function makeShore({T,scene,day,dusk,light,low,at}){
   const {uniform,float,vec2,vec3,texture,uv,positionLocal,positionWorld,cameraPosition,normalWorld,
-    mix,normalize,smoothstep,clamp,max,sin,cos,abs,dot,exp}=T.TSL
+    mix,normalize,smoothstep,clamp,max,sin,cos,abs,dot,exp,pow}=T.TSL
   const time=uniform(0), chop=seaMap(T)
   const color=hex=>{
     const c=new T.Color(hex)
@@ -153,12 +247,17 @@ export function makeShore({T,scene,day,dusk,light,low,at}){
     const r=(t-.12)/.59
     const gorge=relief(u*.038,1.31+r*.83)
     const age=relief(u*.128+r*.53,7+r*.79)
-    const reach=water+Math.max(0,r)*(57+12*gorge)+2.6*age
+    // Recess the breaker notch below the first bed. Lift short shelves
+    // along the dip, tapering displacement to zero well below the skyline.
+    const toe=smooth((r+.08)*12)*(1-smooth((r-.2)*3.8))
+    const cleavage=relief(u*.173+r*1.6,3.9+r*5.8)
+    const incision=toe*(1.6*Math.exp(-Math.abs(r)*30)+cleavage*1.43)
+    const reach=water+Math.max(0,r)*(57+12*gorge)+2.6*age+incision
     const high=1.52+(449-profile(crest,u))*(water+56)/1185-SEA
     const elevation=r<=1?Math.pow(Math.max(0,r),.77):Math.max(0,1-2.3*(r-1))
     const limit=smooth((u-333)/26)*smooth((1270-u)/65)
     const ridge=Math.min(0,r)*27+high*elevation+clamp01(r*3.8)*(gorge*(1.19+high*.014)+age*.83)
-    const y=SEA+lerp(-1.8,ridge,limit)
+    const y=SEA+lerp(-1.8,ridge+toe*cleavage*.41,limit)
     const x=at(u,449,reach).x
     // Deliberately stay inside the bare coast in both exposures. This
     // narrow strip contains no house, foliage from the foreground or sky.
@@ -172,7 +271,12 @@ export function makeShore({T,scene,day,dusk,light,low,at}){
     const row=lerp(Math.min(waterline,Math.max(line,ref)),lerp(waterline,line,clamp01(Math.pow(Math.max(0,r),.58)*.94+.024*age)),warp)
     return [x,y,-reach,col/1672,1-row/941]
   }
-  native.grid(low?175:306,low?16:28,(s,t)=>section(302+968*s,t))
+  const rows=low?16:28
+  native.grid(low?175:306,rows+6,(s,t)=>{
+    // More geometry across the wash while preserving the original crest samples.
+    const row=t*(rows+6)
+    return section(302+968*s,row<rows/4+6?row/(rows+24):(row-6)/rows)
+  })
   // Low wind-pruned crowns on the ridge. Pack the small 3D lobes into
   // the terrain buffer so their silhouettes need no alpha or second pass.
   let seed=1337049
@@ -180,38 +284,89 @@ export function makeShore({T,scene,day,dusk,light,low,at}){
   for(let i=0;i<(low?74:178);i++){
     const u=363+845*rnd()**1.4
     const [x,y,z]=section(u,.61+rnd()*.11)
-    const r=.48+rnd()*1.62
+    const r=.38+rnd()*1.44
     const tint=rnd()
-    native.grid(5,3,(s,t)=>{
-      const a=TAU*s, bell=Math.sin(t*Math.PI)*r
+    native.grid(6,4,(s,t)=>{
+      const a=TAU*s, bell=Math.sin(t*Math.PI)*r*(1+.17*noise(u*.71+Math.cos(a),t*4+Math.sin(a)))
       return [x+bell*Math.sin(a),y-r*.58*Math.cos(t*Math.PI),z+bell*Math.cos(a),
         (452+14*tint+2*s)/1672,1-(497+tint*9-t*5)/941]
     })
   }
-  // Low abrasion platforms and angular boulders, partially submerged.
-  for(let i=0;i<(low?32:76);i++){
-    const u=318+314*rnd(), reach=depth(u)-rnd()*13
-    const x=at(u,449,reach).x, r=.42+rnd()**2*2.8
-    const tilt=rnd()-.5, base=410+91*rnd()
-    native.grid(6,3,(s,t)=>{
-      const a=TAU*s, bell=Math.sin(t*Math.PI)*r
-      const dx=bell*Math.sin(a), dz=bell*Math.cos(a)
-      return [x+dx*1.42,SEA+r*(-.15-.62*Math.cos(t*Math.PI))+dx*tilt*.66,-reach+dz,
-        (base+dx*2.7)/1672,1-(528+dz-10*t)/941]
-    })
+  // Fracture the foot into low, tilted slabs. Hard arrises have separate
+  // vertices, so the wet caps catch light independently of the broken faces.
+  const footprint=[[-.95,-.32],[-.44,-.96],[.63,-.69],[1,.31],[.23,.92],[-.83,.62]]
+  for(let i=0;i<(low?53:107);i++){
+    const u=342+307*rnd(),reach=depth(u)-rnd()*10
+    const x=at(u,449,reach).x,r=.62+rnd()**2*2.45
+    const tilt=.025+rnd()*.31, angle=.15+rnd()*.83
+    const ca=Math.cos(angle),sa=Math.sin(angle)
+    const base=408+89*rnd(), lip=r*(.24+rnd()*.41)
+    const top=[],bottom=[]
+    for(const [a,b] of footprint){
+      const dx=r*(a*ca*1.62-b*sa),dz=r*(a*sa*1.62+b*ca)
+      const y=lip+tilt*dx-.13*dz
+      top.push([x+dx,SEA+y,-reach+dz,(base+dx*2)/1672,1-(519+dz)/941])
+      bottom.push([x+dx*.93,SEA-1.4,-reach+dz*.91,(base+dx*2)/1672,1-529/941])
+    }
+    native.facet(top.slice().reverse())
+    for(let j=0;j<top.length;j++){
+      const k=(j+1)%top.length
+      native.facet([top[j],top[k],bottom[k],bottom[j]])
+    }
   }
-  const rock=photograph(uv())
-  const ledge=clamp(dot(normalWorld,vec3(-.78,.47,.33)),0,1)
-  const wet=smoothstep(SEA+.08,SEA+2.3,positionWorld.y)
-  const cap=smoothstep(SEA+4,SEA+14,positionWorld.y)
-  const lit=ledge.mul(.78).add(.65)
-  const face=rock.mul(lit)
-  const shadow=lightPair(0x38454e,0x142238)
+
+  const stone=stoneMap(T,low),wash=washMap(T,low)
+  const coastUV=positionWorld.xz.sub(vec2(BAY[0],BAY[1])).div(vec2(BAY[2],BAY[3]))
+  const waterline=texture(wash.texture,coastUV)
+  const retained=waterline.r.mul(255/160).sub(.2)
+  const level=waterline.g.mul(255/160).sub(.2)
+  const elevation=positionWorld.y.sub(SEA)
+  // World-space coordinates across the strike, then down the dipping beds.
+  // Neither the bedding nor the fractures slide with a moving eye.
+  const strata=vec2(dot(positionWorld,vec3(.028,.004,-.012)),
+    dot(positionWorld,vec3(-.009,.043,-.003)))
+  const block=texture(stone,strata)
+  const chip=texture(stone,strata.mul(vec2(3.2,3.95)).add(block.g.mul(.005)))
+  const grain=texture(stone,vec2(dot(positionWorld,vec3(.163,.085,-.091)),
+    dot(positionWorld,vec3(.074,-.211,.097))))
+  const cavity=block.r.mul(.72).add(chip.r.mul(.28))
+  const seam=float(1).sub(cavity)
+  const sun=normalize(vec3(-.78,.47,.33))
+  const tipped=normalize(normalWorld.add(vec3(block.b.sub(.5).mul(.38),
+    chip.g.sub(.5).mul(.31),grain.b.sub(.5).mul(.27))))
+  const ledge=clamp(dot(tipped,sun),0,1)
+  const lit=ledge.mul(.67).add(.58)
+  const cap=smoothstep(3,12,elevation.add(chip.g.mul(2)).add(block.g))
+  const warm=block.g.mul(.54).add(chip.g.mul(.28)).add(grain.a.mul(.18))
+  const grey=mix(lightPair(0x676263,0x25293a),lightPair(0xb6a993,0x53556a),warm)
+  const rock=mix(photograph(uv()),grey,float(1).sub(cap).mul(.48))
+  const mineral=block.g.mul(.42).add(chip.g.mul(.39)).add(grain.g.mul(.27)).add(.46)
+  const facet=mix(mineral.mul(cavity.mul(.39).add(.61)),grain.g.mul(.37).add(.81),cap)
+  const face=rock.mul(lit).mul(facet)
   const scrub=lightPair(0x6f713b,0x101d21)
   const grove=texture(chop,positionWorld.xz.mul(.016)).b
-  const leaf=scrub.mul(lit).mul(grove.mul(.73).add(.62))
-  const cliff=mix(shadow,mix(face,leaf,cap.mul(.44)),wet.mul(.43).add(.53))
-  add('Folded greywacke and scrub',native.geometry(),cliff)
+  const leaf=scrub.mul(lit).mul(grove.mul(.73).add(.62)).mul(grain.g.mul(.47).add(.76))
+  const dry=mix(face,leaf,cap.mul(.46))
+
+  // Porous stone darkens first. Once saturated, the film pools on flatter
+  // ledges. Submerged stone keeps its colour without a second sky reflection.
+  const porosity=chip.g.mul(.32).add(.62)
+  const fringe=porosity.mul(.17).add(.03)
+  const wetHeight=retained.add(fringe).add(seam.mul(.14))
+  const wet=float(1).sub(smoothstep(retained,wetHeight,elevation))
+  const pores=clamp(wet.div(.6),0,1).mul(porosity)
+  const film=smoothstep(.6,1,wet).mul(smoothstep(-.1,0,elevation.sub(level)))
+  const pooling=film.mul(smoothstep(.5,.9,normalWorld.y))
+  const n=normalize(mix(tipped,normalWorld,pooling))
+  const gaze=normalize(cameraPosition.sub(positionWorld))
+  const rim=float(1).sub(clamp(dot(n,gaze),0,1))
+  const fresnel=pow(rim,5).mul(.24).add(.02)
+  const gloss=pow(clamp(dot(n,normalize(gaze.add(sun))),0,1),mix(float(26),float(94),film))
+  const reflectionTint=lightPair(0xa3c1d7,0x546886)
+  const skyLight=reflectionTint.mul(fresnel).mul(smoothstep(-.16,.58,n.y))
+  const shimmerRock=skyLight.add(lightPair(0xffd2a1,0xc6816c).mul(gloss).mul(.65))
+  const damp=mix(dry,pow(max(dry,vec3(0)),vec3(1.6)),pores)
+  add('Folded greywacke and scrub',native.geometry(),damp.add(shimmerRock.mul(film)))
 
   // Concentric water mesh, concentrated in the bay. Interpolate the distance
   // to the uneven toe in metres so the wave wash follows each pocket beach.
@@ -225,22 +380,28 @@ export function makeShore({T,scene,day,dusk,light,low,at}){
     return [distance*Math.sin(a),SEA,-distance*Math.cos(a),shore-distance,local]
   })
   const p=positionWorld.xz
-  const waves=texture(chop,p.mul(vec2(.013,.025)).add(time.mul(vec2(.012,-.026))))
+  const gust=texture(chop,p.mul(vec2(.009,.006)).add(time.mul(vec2(.013,-.006)))).rb
+  const waves=texture(chop,p.mul(vec2(.013,.025)).add(time.mul(vec2(.012,-.026))).add(gust.mul(.072)))
   const ripple=texture(chop,p.mul(vec2(.036,.057)).add(time.mul(vec2(-.035,.014))))
   const streak=waves.r.mul(.51).add(ripple.g.mul(.23)).add(waves.b.mul(.26))
   const windward=texture(chop,p.mul(vec2(.0024,.0039)).add(time.mul(.002))).b
   const far=smoothstep(90,850,abs(positionWorld.z))
-  const shade=mix(lightPair(0x6b949f,0x2b4977),lightPair(0xb4c9d6,0x4a6080),far)
+  const shade=mix(lightPair(0x5c919e,0x2b4977),lightPair(0xb4c9d6,0x4a6080),far)
   const sheltered=uv().y.mul(float(1).sub(smoothstep(-5,63,uv().x.add(streak.mul(17)))))
-  const surf=uv().y.mul(float(1).sub(smoothstep(0,5,abs(uv().x.add(waves.g.mul(6)).sub(3)))))
+  const breaking=waterline.b
+  const distance=uv().x.add(waves.g.mul(5)).sub(3).sub(breaking.mul(2.3))
+  const froth=smoothstep(.3,.73,ripple.g.mul(.6).add(waves.r.mul(.4)))
+  const surf=uv().y.mul(float(1).sub(smoothstep(1,11,abs(distance))))
+    .mul(froth.mul(.65).add(.35)).mul(breaking.mul(.55).add(.45))
   const reflection=lightPair(0x485549,0x182339)
   const wind=streak.sub(.5).mul(1.1).add(1).mul(waves.g.mul(.22).add(.89))
-  const glints=smoothstep(.65,.89,streak).mul(.46).mul(aureole)
-  const shimmer=windward.mul(.25).add(.89)
+  const glints=smoothstep(.63,.82,streak.add(gust.r.sub(.5).mul(.23))).mul(.61).mul(aureole)
+  const sparkle=smoothstep(.4,.8,waves.r).mul(ripple.b).mul(windward)
+  const shimmer=windward.mul(.36).add(.78).add(sparkle.mul(.24))
   const colorSea=mix(shade,reflection,sheltered.mul(.64)).mul(wind).mul(shimmer)
     .add(lightPair(0xffedcc,0x796061).mul(glints))
   const sea=add('Swell and shore break',ocean.geometry(),
-    mix(colorSea,lightPair(0xc7cecb,0x596377),surf.mul(ripple.r).mul(.85)))
+    mix(colorSea,lightPair(0xc7cecb,0x596377),surf.mul(.82)))
   const swell=sin(positionLocal.z.mul(.24).add(positionLocal.x.mul(.09)).sub(time.mul(.86))).mul(.115)
     .add(cos(positionLocal.z.mul(.17).sub(positionLocal.x.mul(.18)).add(time.mul(.99))).mul(.079))
   sea.renderOrder=10
@@ -249,8 +410,8 @@ export function makeShore({T,scene,day,dusk,light,low,at}){
   // Node textures are not included in that sweep, so release the field here.
   let disposed=false
   function dispose(){
-    if(!disposed){disposed=true;chop.dispose()}
+    if(!disposed){disposed=true;chop.dispose();stone.dispose();wash.texture.dispose()}
   }
   sea.material.addEventListener('dispose',dispose)
-  return {update(seconds){time.value=seconds},dispose}
+  return {update(seconds){time.value=seconds;wash.update(seconds)},dispose}
 }

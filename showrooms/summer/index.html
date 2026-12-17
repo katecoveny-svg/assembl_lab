@@ -129,7 +129,7 @@ body.clear #frame{position:fixed;right:var(--right);top:var(--cap);opacity:.75;b
 const $=id=>document.getElementById(id)
 const stage=$('stage'),footer=document.querySelector('footer'),message=$('message')
 const places=[...document.querySelectorAll('[data-place]')]
-const root=location.hostname.startsWith('lab.')?'/agency-home':''
+const root=(location.hostname.startsWith('lab.')||location.hostname.endsWith('.assembl-lab.pages.dev'))?'/agency-home':''
 $('logo').src=root+'/pavilion/assets/wordmark.svg'
 const pool={title:'Poolside',change:'Change stripes',colours:['Coral','Lagoon','Olive'],dyes:['#c64d2c','#1b878e','#737b39']}
 const launch={title:'At the jetty',change:'Change leather',colours:['Lagoon','Terracotta','Ivory'],dyes:['#9bcdca','#b85936','#f0e4ca']}
@@ -264,12 +264,14 @@ async function openScene(){
   const {id,state}=read()
   const ticket=++serial
   const info=scenes[id]
+  stage.style.backgroundImage='none'
+  for(const l of places)l.dataset.place===id?l.setAttribute('aria-current','page'):l.removeAttribute('aria-current')
   loading=true
   stop()
   clearTimeout(saveTimer)
   message.hidden=footer.hidden=true
   const timer=setTimeout(()=>{
-    if(ticket===serial)status('Opening '+places.find(link=>link.dataset.place===id).textContent+'…')
+    if(ticket===serial)status('assembling')
   },550)
   const canvas=document.createElement('canvas')
   canvas.tabIndex=0
@@ -280,7 +282,7 @@ async function openScene(){
   try{
     next.gl=canvas.getContext('webgl2',{antialias:true,powerPreference:'high-performance'})
     if(!next.gl)throw Error('WebGL 2 unavailable')
-    const {createSummer}=await import(root+'/showcase/world/summer-'+id+'.js?v=summer2')
+    const {createSummer}=await import(root+'/showcase/world/summer-'+id+'.js?v=solstice3')
     if(ticket!==serial){discard(next);return}
     const world=next.world=await createSummer({canvas,low:matchMedia('(pointer:coarse)').matches,reduced:reduced.matches})
     if(ticket!==serial){discard(next);return}
@@ -316,7 +318,14 @@ async function openScene(){
     if(!reduced.matches)wake()
   }catch(error){
     discard(next)
-    if(ticket===serial)status(next.gl?'The 3D scene couldn’t open.':'Enable WebGL 2 to explore in 3D.',true)
+    if(ticket===serial){
+      if(!next.gl){
+        stage.style.backgroundImage='url('+root+'/showcase/stills/summer-'+id+'.webp)'
+        stage.style.backgroundSize='cover'
+        stage.style.backgroundPosition=id==='pool'?'72% center':'center'
+      }
+      status(next.gl?'The 3D scene couldn’t open.':'Still preview · Enable WebGL 2 for 3D.',true)
+    }
   }finally{clearTimeout(timer)}
 }
 for(const link of places)link.onclick=e=>{

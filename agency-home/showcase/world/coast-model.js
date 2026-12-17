@@ -1,9 +1,9 @@
 // Three.js scene in metres. The two exposures supply baked radiance in a fixed
 // reference lens. They never follow the animated camera or fill the viewport.
 import * as T from '../../pavilion/vendor/three.webgpu.min.js'
-import {makeWater} from './coast-water3d.js?v=finishes1'
-import {makePlanting} from './coast-planting.js?v=materials'
-import {makeShore} from './coast-shore.js'
+import {makeWater} from './coast-water3d.js?v=solstice3'
+import {makePlanting} from './coast-planting.js?v=solstice3'
+import {makeShore} from './coast-shore.js?v=solstice3'
 import {makeFittings} from './coast-fittings.js?v=finishes1'
 
 const F=1185, H=1.52, W=1672, V=941
@@ -11,6 +11,57 @@ const at=(u,v,d)=>new T.Vector3((u-836)*d/F,H+(449-v)*d/F,-d)
 const floor=(u,v,y=0)=>at(u,v,(H-y)*F/(v-449))
 const {vec2,vec3,texture,mix,positionWorld,normalWorld,cameraPosition,uniform,
   normalize,dot,abs,max,pow,smoothstep,attribute,float}=T.TSL
+
+// Adapted from oak() and casting() in Gökay Aydoğan's glsl-studies,
+// construction/lib/04 and urban/lib/02 (MIT, copyright 2026 Gökay Aydoğan).
+// Bake eight different cuts into one small, repeatable data texture. Each
+// pixel carries tone, transverse slope, oil gloss and concrete porosity.
+// The mip chain filters strands that would flicker at a grazing angle.
+function boardRelief(low){
+  const w=low?256:512,h=low?128:256
+  const pixels=new Uint8ClampedArray(w*h*4)
+  let state=48257
+  const random=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296)
+  const tone=new Float32Array(h)
+  for(let x=0;x<w;x++){
+    const phase=x*2*Math.PI/w
+    for(let y=0;y<h;y++){
+      const row=(y+.5)*8/h,id=Math.floor(row),cross=row-id-.5
+      const q=phase+id*2.19
+      // A cut through an offset, drifting pith makes the annual rings
+      // open out into arches. At a branch the fibres bend around the knot.
+      const dx=(x/w-.36)*2.7,dy=cross*.16-.018
+      const knot=(id===1||id===6)?Math.exp(-(dx*dx*.42+dy*dy)/.00093):0
+      const offset=.16*cross+.087*Math.sin(id*3.75)+.021*Math.sin(q)
+        +.008*Math.cos(q*3)+.0016*Math.sin(7*q+cross)+dy*knot*1.43
+      const depth=.054+.009*Math.sin(q*2.0)
+      const radius=Math.sqrt(offset*offset+depth*depth)
+      const ring=radius*(91+id*3)+.17*Math.cos(radius*93+q)
+      const early=Math.max(0,1-4.1*Math.abs(ring-Math.floor(ring)-.35))
+      const fibre=Math.cos(offset*2874+radius*239+2*Math.cos(15*q))*.5
+      const vessel=Math.max(0,random()-.84)*6
+      const grain=.083*Math.sin(id*8.3)+.052*Math.sin(radius*105)
+        -.22*(early-.24)+.13*fibre-.39*knot-.15*vessel
+      tone[y]=grain
+      const i=(y*w+x)*4
+      pixels[i]=128+grain*230
+      pixels[i+2]=181+fibre*72-early*74-vessel*60
+      pixels[i+3]=random()<.021?0:224+52*(random()-.5)
+    }
+    for(let y=0;y<h;y++){
+      const slope=tone[(y+1)%h]-tone[(y+h-1)%h]
+      pixels[(y*w+x)*4+1]=128+310*slope
+    }
+  }
+  const map=new T.DataTexture(new Uint8Array(pixels.buffer),w,h,T.RGBAFormat)
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  map.generateMipmaps=true
+  map.magFilter=T.LinearFilter
+  map.minFilter=T.LinearMipmapLinearFilter
+  map.anisotropy=low?2:4
+  map.needsUpdate=true
+  return map
+}
 
 // In linear light a replacement material changes the diffuse colour of each
 // surface, while preserving light and shadow from the two reference exposures.
@@ -44,6 +95,7 @@ function build(ctx){
   const {scene,day,dusk,light,finishes}=ctx
   const origin=floor(650,566)
   const frame=new T.Matrix4().makeRotationY(-.717365656).setPosition(origin)
+  const boardMap=boardRelief(ctx.low)
   const groups=new Map()
   function add(g,name,{tint=0xffffff,roughness=.8,metalness=0,projection=1}={}){
     if(!g.attributes.normal)g.computeVertexNormals()
@@ -100,24 +152,25 @@ function build(ctx){
   lip.rotateY(-Math.atan((b.z-a.z)/(b.x-a.x))).translate(7.4,-.26,rim(7.4)+.065)
   add(lip.applyMatrix4(frame),'coping',{tint:0x615448})
   const fittings=makeFittings({...ctx,add})
-  // Interleave finish properties per vertex. The room, loose furniture and
-  // joinery share a single opaque draw and one transparent draw for glass.
-  function batch(glass){
-    const parts=Array.from(groups).filter(([key])=>(key==='glass')===glass)
+  // One extra opaque batch keeps the relief sampler off glass, furnishings
+  // and painted metal. Material changes don't split up individual boards.
+  const types={cedar:1,soffit:1,terrace:2,linen:3,cladding:4,battens:4,'board cast':5}
+  function batch(glass,boards=false){
+    const parts=Array.from(groups).filter(([key])=>(key==='glass')===glass&&
+      (!!types[key]&&key!=='linen')===boards)
     let nv=0,ni=0
     for(const [,m] of parts)for(const g of m.parts){
       nv+=g.attributes.position.count
       ni+=g.index?.count||g.attributes.position.count
     }
-    const pos=new Float32Array(nv*3),normal=new Float32Array(nv*3)
+    const pos=new Float32Array(nv*3),normals=new Float32Array(nv*3)
     const surface=new Float32Array(nv*4),finish=new Float32Array(nv*4)
     const index=nv>65535?new Uint32Array(ni):new Uint16Array(ni)
     let n=0,j=0
-    const types={cedar:1,soffit:1,cladding:1,battens:1,terrace:2,linen:3}
     for(const [key,m] of parts)for(const g of m.parts){
       const count=g.attributes.position.count,ix=g.index?.array
       pos.set(g.attributes.position.array,n*3)
-      normal.set(g.attributes.normal.array,n*3)
+      normals.set(g.attributes.normal.array,n*3)
       for(let i=n;i<n+count;i++){
         m.tint.toArray(surface,4*i)
         surface[4*i+3]=m.projection
@@ -131,7 +184,7 @@ function build(ctx){
       n+=count
     }
     const geo=new T.BufferGeometry()
-    for(const [key,arr,k] of [['position',pos,3],['normal',normal,3],['finish',finish,4],['albedo',surface,4]])
+    for(const [key,arr,k] of [['position',pos,3],['normal',normals,3],['finish',finish,4],['albedo',surface,4]])
       geo.setAttribute(key,new T.BufferAttribute(arr,k))
     geo.setIndex(new T.BufferAttribute(index,1))
     const mat=new T.MeshBasicNodeMaterial({side:glass?T.FrontSide:T.DoubleSide,transparent:glass,depthWrite:!glass})
@@ -166,29 +219,73 @@ function build(ctx){
     const baked=mix(texture(day,uv).rgb,texture(dusk,uv).rgb,light)
     const source=base.w.mul(smoothstep(-.012,.003,st.y))
     const eye=normalize(cameraPosition.sub(positionWorld))
-    const nDotL=max(0,dot(normalWorld,normalize(vec3(-.79,.52,.32))))
     const part=id=>max(0,float(1).sub(abs(surfaceType.w.sub(id))))
-    const soffit=part(1), terrace=part(2), fabric=part(3)
+    const wall=part(4),cast=part(5)
+    const soffit=part(1).add(wall), terrace=part(2), fabric=part(3)
     const wood=soffit.add(terrace)
-    const grade=surfaceType.x.add(wood.mul(finishes.rough.x)).add(fabric.mul(finishes.rough.y)).clamp(.05,1)
-    const sheen=pow(max(0,dot(normalWorld,normalize(eye.add(normalize(vec3(-.79,.52,.32)))))),float(96).sub(grade.mul(77)))
-    const glancing=pow(float(1).sub(abs(dot(normalWorld,eye))).saturate(),4)
+    let normal=normalWorld,grain=float(1),micro=float(0),lustre=vec3(0)
+    if(boards){
+      // All coordinates are metres in the building frame, including the
+      // board spacing. Only the half-vector uses the moving camera.
+      const axis=vec3(frame.elements[0],0,frame.elements[2])
+      const depth=vec3(frame.elements[8],0,frame.elements[10])
+      const x=dot(positionWorld.sub(vec3(origin.x,0,origin.z)),axis)
+      const y=positionWorld.y,z=surfaceType.z
+      const horizontal=terrace.add(cast)
+      const endFace=abs(dot(normalWorld,axis)).mul(cast)
+      const run=mix(mix(z,y,wall),mix(x,z,endFace),horizontal)
+      const row=part(1).mul(x.add(3.5).div(.164))
+        .add(wall.mul(x.sub(10.18).div(.135).add(.5)))
+        .add(terrace.mul(z.add(.33).div(.143)))
+        .add(cast.mul(y.div(.18)))
+      const sheet=row.div(8)
+      const sample=texture(boardMap,vec2(run.div(2.7).add(sheet.floor().mul(.38197)),sheet))
+      const span=T.TSL.fwidth(row).clamp(.013,1)
+      const seam=float(.5).sub(abs(row.fract().sub(.5)))
+      const joint=float(1).sub(smoothstep(0,span.mul(.65).add(.015),seam))
+        .mul(float(.026).div(span).min(1))
+      const press=sample.r.sub(.502)
+      const pit=float(1).sub(smoothstep(.28,.88,sample.a))
+      // Wide-spaced tie cone recesses stay independent of the finer pores.
+      // A shallow lit shoulder sits on the lower edge of each recess.
+      const tie=vec2(run.div(1.08),y.div(.9)).fract().sub(.5).mul(vec2(1.08,.9))
+      const radius=tie.length()
+      const cone=float(1).sub(smoothstep(.011,.023,radius))
+      const shoulder=cone.mul(tie.y.mul(-17).sub(.33))
+      const concrete=press.mul(.38).sub(pit.mul(.29)).sub(joint.mul(.28))
+        .add(shoulder.mul(float(1).sub(endFace)))
+      grain=mix(press.mul(1.24).sub(joint.mul(.59)),concrete,cast).add(1)
+      const across=mix(mix(axis,depth,terrace),vec3(0,1,0),cast)
+      const slope=sample.g.sub(.502).mul(mix(float(.27),float(-.18),cast))
+      normal=normalize(normalWorld.add(across.mul(slope)))
+      micro=mix(float(.6).sub(sample.b).mul(.7),pit.mul(.29),cast)
+      // A broad reflection from the sky across the inlet, and warm light
+      // from the house across the deck after sundown. The stain stays matte.
+      const lobe=normalize(eye.add(normalize(vec3(mix(float(-.23),float(.13),light),normalWorld.y.mul(.32),-1))))
+      const catchLight=pow(max(0,dot(normal,lobe)),float(18).add(sample.b.mul(19)))
+      lustre=mix(vec3(.048,.045,.042),vec3(.039,.017,.006),light)
+        .mul(catchLight).mul(wood).mul(sample.b).mul(float(1).sub(finishes.rough.x.mul(3)))
+    }
+    const nDotL=max(0,dot(normal,normalize(vec3(-.79,.52,.32))))
+    const grade=surfaceType.x.add(wood.mul(finishes.rough.x)).add(fabric.mul(finishes.rough.y)).add(micro).clamp(.05,1)
+    const sheen=pow(max(0,dot(normal,normalize(eye.add(normalize(vec3(-.79,.52,.32)))))),float(96).sub(grade.mul(77)))
+    const glancing=pow(float(1).sub(abs(dot(normal,eye))).saturate(),4)
     const fill=base.rgb.mul(nDotL.mul(.71).add(.36)).mul(mix(vec3(1,.97,.9),vec3(.28,.29,.34),light))
     const dye=mix(mix(mix(vec3(1),finishes.wood,soffit),finishes.deck,terrace),finishes.cloth,fabric)
     // No multiplication of specular light by the wood stain or cloth dye.
     const ambient=mix(fill,baked.mul(nDotL.mul(.055).add(.979)),source)
     const highlight=smoothstep(.4,.95,ambient.r).mul(light).mul(.88)
-    const illumination=ambient.mul(mix(dye,vec3(1),highlight))
+    const illumination=ambient.mul(mix(dye.mul(grain),vec3(1),highlight))
       .mul(mix(float(1),nDotL.mul(.29).add(.91),fabric))
     const gloss=sheen.mul(float(1).sub(grade)).mul(surfaceType.y.add(.11))
-    mat.colorNode=illumination.add(vec3(1,.81,.6).mul(gloss).mul(float(1).sub(light.mul(.79))))
+    mat.colorNode=illumination.add(lustre).add(vec3(1,.81,.6).mul(gloss).mul(float(1).sub(light.mul(.79))))
       .add(vec3(.63,.74,.89).mul(glancing).mul(glass?.12:.004))
     if(glass)mat.opacityNode=glancing.mul(.27).add(.73)
     const mesh=new T.Mesh(geo,mat)
-    mesh.name=glass?'Sliding glass':'Pavilion, terrace and furniture'
+    mesh.name=glass?'Sliding glass':boards?'Timber and board-formed walls':'Pavilion and furniture'
     scene.add(mesh)
   }
-  batch(false);batch(true)
+  batch(false,true);batch(false);batch(true)
   // A telescoping pair of panels runs on two tracks behind the fixed pane.
   // Fresnel reflection is evaluated from the observer ray as the glass moves.
   const panels=new T.Group()
@@ -223,7 +320,7 @@ function build(ctx){
     panels.add(panel)
   }
   scene.add(panels)
-  return {update(seconds,t,camera,slide){
+  return {dispose(){boardMap.dispose()},update(seconds,t,camera,slide){
     fittings.update(seconds,t,camera)
     panels.visible=slide>.0001
     panels.children.forEach((panel,i)=>panel.position.set(5.44-paneWidth*.5+(i+1)*2.045*slide,0,-.448-i*.084))
@@ -298,7 +395,7 @@ export async function createModel(canvas,forceWebGL=false){
       o.geometry?.dispose()
       if(o.material){o.material.map?.dispose();o.material.dispose()}
     })
-    day.dispose();dusk.dispose();renderer.dispose()
+    fittings.dispose();day.dispose();dusk.dispose();renderer.dispose()
   }
   return {render,resize,tap,dispose,setFinishes:finishes.setFinishes,ready:garden.ready,software,backend:gpu?'WebGPU':'WebGL 2',camera,renderer,scene}
 }

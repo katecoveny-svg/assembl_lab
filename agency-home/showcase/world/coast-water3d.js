@@ -137,7 +137,22 @@ export function makeWater(ctx) {
   const floorColour=mix(colour,bed,transmission.mul(.68))
   // The optical power of each moving patch varies with its curvature.
   const focus=clamp(varying(curvature.mul(edge)).mul(.24).add(grad.y.mul(1.8)).add(1),.55,1.7)
-  const submerged=floorColour.mul(focus).mul(.84)
+  // Derive the solar pattern on the actual refracted bed, never the
+  // water plane. Adapted from causticLace (see SHADER-NOTICES.txt).
+  const {abs,fwidth}=T.TSL
+  const bedPoint=p.xz.add(travel.mul(1.28))
+  const cell=bedPoint.mul(vec2(2.78,3.65))
+  const footprint=length(fwidth(cell))
+  const time=clock.mul(.67)
+  const q=cell.add(vec2(sin(cell.y.mul(1.7).add(time)),
+    cos(cell.x.mul(1.3).sub(time.mul(.7)))).mul(.22))
+  const crossed=sin(q.x.mul(2.9).add(q.y)).add(sin(q.y.mul(2.6).sub(q.x.mul(1.2))).mul(.8))
+  const width=clamp(footprint.mul(2),.025,.3)
+  const filament=float(1).sub(smoothstep(.055,width.add(.055),abs(crossed)))
+  // Average out subpixel strands on a phone and at the far edge.
+  const lace=mix(filament,.085,smoothstep(.08,.32,footprint)).sub(.085)
+  const sun=float(1).sub(mood).mul(smoothstep(.09,.46,V))
+  const submerged=floorColour.mul(focus).mul(float(.84).add(lace.mul(sun).mul(.39)))
 
   // The water photographs supply local caustics and high-frequency lamp
   // detail. View-dependent reflection dominates as the eye drops lower.
@@ -155,7 +170,7 @@ export function makeWater(ctx) {
     .mul(vec3(1,.45,.12)).mul(mood.mul(.84).add(.11))
   const sparkle=pow(max(0,dot(R,normalize(vec3(-.41,.24,-1)))),930)
     .mul(vec3(.56,.41,.24)).mul(float(1).sub(mood))
-  material.colorNode=mix(bounced,bed,.39).add(sparkle).add(amber)
+  material.colorNode=mix(bounced,bed,float(.39).sub(sun.mul(.16))).add(sparkle).add(amber)
   scene.add(mesh)
   return {
     mesh,

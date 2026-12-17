@@ -21,6 +21,12 @@ export function createChapters({low,reduced,hasGL}){
   }
   for(const name of ['focus','pointerdown','contextmenu','click','auxclick'])open.addEventListener(name,handoff)
   let current='',locationName=location.hash==='#wanaka'?'launch':'pool',ticket=0,model,frame,timer,raf,last,t=0,p=0,drag
+  function release(instance,canvas){
+    instance?.dispose()
+    // These canvases are never reused. Release their contexts immediately
+    // when crossing a chapter instead of waiting on garbage collection.
+    if(instance&&canvas)canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()
+  }
   function ready(){
     status.textContent=''
     layer.dataset.ready='true'
@@ -50,11 +56,12 @@ export function createChapters({low,reduced,hasGL}){
   function draw(now){
     raf=0
     if(!model||document.hidden)return
+    if(!reduced&&last&&now-last<(low?30:15)){refresh();return}
     const dt=last?Math.min(.075,(now-last)/1000):0
     last=now;t+=dt
     try{model.render(t,dt,p)}
     catch(e){error(e);return}
-    if(!reduced)raf=requestAnimationFrame(draw)
+    if(!reduced)refresh()
   }
   function refresh(){
     if(model&&!raf&&!document.hidden)raf=requestAnimationFrame(draw)
@@ -81,12 +88,18 @@ export function createChapters({low,reduced,hasGL}){
       return
     }
     const {createSummer,createFinale}=await (current==='finale'?import('./constellation.js?v=stars2'):
-      locationName==='pool'?import('./summer-pool.js?v=summer2'):import('./summer-launch.js?v=summer2'))
+      locationName==='pool'?import('./summer-pool.js?v=solstice3'):import('./summer-launch.js?v=summer2'))
     if(token!==ticket)return
     const canvas=document.createElement('canvas')
     host.append(canvas)
     const candidate=await (createSummer||createFinale)({canvas,low,reduced})
-    if(token!==ticket){candidate.dispose();return}
+    if(token!==ticket){release(candidate,canvas);return}
+    canvas.addEventListener('webglcontextlost',event=>{
+      if(ticket!==token)return
+      event.preventDefault()
+      cancelAnimationFrame(raf);raf=0
+      error('Graphics context lost')
+    },{once:true})
     model=candidate
     if(current==='summer'){
       if(saved.has(locationName))model.restore(saved.get(locationName))
@@ -104,7 +117,7 @@ export function createChapters({low,reduced,hasGL}){
     clearTimeout(timer);cancelAnimationFrame(raf);raf=0;drag=null
     if(current==='garden')garden.display(false)
     if(current==='summer'&&scene!=='summer'&&model)saved.set(locationName,model.save())
-    model?.dispose();model=null;frame=null
+    release(model,host.querySelector('canvas'));model=null;frame=null
     host.replaceChildren()
     current=scene
     root.classList.toggle('special-active',!!scene)
@@ -114,7 +127,7 @@ export function createChapters({low,reduced,hasGL}){
     host.hidden=scene==='garden'
     by('garden-walk').hidden=scene!=='garden'
     views.hidden=scene!=='garden'
-    controls.hidden=!hasGL||!['sky','summer'].includes(scene)
+    controls.hidden=scene!=='summer'&&(scene!=='sky'||!hasGL)
     for(const key of ['summer','sky','finale'])by(key+'-panel').hidden=key!==scene
     if(!scene)return
     const pool=locationName==='pool'
@@ -128,8 +141,10 @@ export function createChapters({low,reduced,hasGL}){
     by('moment-plus').hidden=by('moment-minus').hidden=scene!=='sky'
     handoff()
     const cue=by(scene+'-cue')?.textContent
-    if(cue)host.setAttribute('aria-label',cue)
+    if(cue&&hasGL)host.setAttribute('aria-label',cue)
+    if(cue&&!hasGL)by(scene+'-cue').hidden=true
     if(!hasGL){
+      by('moment-dolly').hidden=by('moment-material').hidden=true
       status.textContent='Enable WebGL 2 to explore in 3D.'
       by('scatter').hidden=true
       host.tabIndex=-1
