@@ -349,7 +349,74 @@
     <div class="cards-rail" id="cards-rail"></div>
   </section>
 
-  <script type="module" src="./assets/landscape-app.js"></script>
+  <style>
+    body.border-wait > :not(#border-start) { visibility:hidden!important }
+    #border-start { position:fixed; inset:0; z-index:80; background:#142f29; color:#f8f6eb; overflow:auto; padding:24px }
+    #border-start:not([hidden]) { display:grid; place-items:center; text-align:center }
+    #border-start p { margin:18px auto; font-size:16px; max-width:34ch }
+    #border-start a { color:inherit; padding:12px; display:inline-block; font-size:15px }
+    #border-start svg { width:130px; height:100px; stroke:#ddedb7; stroke-width:1.3; fill:none }
+    @media(prefers-reduced-motion:no-preference) {
+      #border-start path { stroke-dasharray:260; animation:trace-leaf 2.6s ease-in-out infinite alternate }
+      @keyframes trace-leaf { from {stroke-dashoffset:250} to {stroke-dashoffset:0} }
+    }
+  </style>
+  <div id="border-start" hidden>
+    <div>
+      <svg viewBox="0 0 130 100" aria-hidden="true"><path d="M28 93Q25 22 107 8Q100 88 28 93M28 93L107 8M45 75L46 40M58 61L62 26M73 45L80 16M45 75L75 72M58 61L89 55M73 45L99 36"/></svg>
+      <p role="status">assembling</p>
+      <a href="/bloom/?view=plan">Plan in Garden Bloom</a>
+      <a href="/catalogue/">All tools</a>
+    </div>
+  </div>
+  <script>
+    // Preserve the renderer's viewport measurements until initialisation resolves.
+    (() => {
+      const query = new URLSearchParams(location.search)
+      if (query.get('stage') !== 'garden' || query.get('embed') === 'os') return
+      const start = document.getElementById('border-start')
+      const badge = document.getElementById('backend-badge')
+      const cards = document.getElementById('cards-rail')
+      document.body.classList.add('border-wait')
+      start.hidden = false
+      const message = start.querySelector('p')
+      let ended = false
+      const observe = new MutationObserver(() => queueMicrotask(check))
+      function finish() {
+        ended = true
+        observe.disconnect()
+        window.removeEventListener('error', lost, true)
+      }
+      async function plan() {
+        if (ended) return
+        finish()
+        message.textContent = '3D is unavailable. Opening the planting plan…'
+        try {
+          const {showPlan} = await import('./border-plan.mjs?v=1')
+          showPlan(start)
+        } catch {
+          message.textContent = 'This garden couldn’t open. Try the Garden Bloom plan or reload to retry.'
+        }
+      }
+      function check() {
+        if (ended) return
+        if (badge.textContent === 'Init Error') return plan()
+        if (cards.childElementCount && window.__nzStudio?.wowAtmosphere?.renderer) {
+          finish()
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            start.hidden = true
+            document.body.classList.remove('border-wait')
+          }))
+        }
+      }
+      function lost(event) {
+        if (event.target?.id === 'landscape-module' || event.filename?.endsWith('/assets/landscape-app.js')) plan()
+      }
+      window.addEventListener('error', lost, true)
+      for (const el of [badge,cards]) observe.observe(el,{childList:true})
+    })()
+  </script>
+  <script id="landscape-module" type="module" src="./assets/landscape-app.js"></script>
   <script type="module" src="./garden-entry.mjs?v=border3"></script>
 </body>
 </html>
