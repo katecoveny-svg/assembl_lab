@@ -106,7 +106,7 @@ function shell() {
 // orbit target are separate so the same view remains draggable at every stop.
 const VIEWS = {
   landscape: [
-    ['Coastal border', [4.2, 1.72, 8.6], [-2.6, .8, -4.8]],
+    ['Mānuka drift', [-2.83, 1.54, -3.4], [-7.15, .79, -8.12]],
     ['Fern glade', [-2.9, 1.63, 3.9], [-8.3, .95, -.6]],
     ['Flower garden', [-3.8, 1.45, 5.4], [-8.2, .72, 7.6]],
     ['Tussock bank', [3.9, 1.6, 1.3], [10.2, .7, -7.1]]
@@ -242,7 +242,7 @@ function conserve() {
     last = now;
     if (pending) pending--;
     tick(...args);
-    if (document.documentElement.classList.contains('studio-arrival')) requestAnimationFrame(uncover);
+    if (document.documentElement.classList.contains('studio-arrival') && (api.scene?.background || api.scene?.environment || document.documentElement.classList.contains('pui-sky-fallback'))) requestAnimationFrame(uncover);
   });
 }
 
@@ -498,8 +498,8 @@ function showPreview() {
     </style>
     <div class="studio-preview">
       <picture>
-        <source media="(max-aspect-ratio: 4/5)" srcset="/paint-studio/posters/${STUDIO}-tall.webp?v=7">
-        <img alt="" src="/paint-studio/posters/${STUDIO}-wide.webp?v=7">
+        <source media="(max-aspect-ratio: 4/5)" srcset="/paint-studio/posters/${STUDIO}-tall.webp?v=8">
+        <img alt="" src="/paint-studio/posters/${STUDIO}-wide.webp?v=8">
       </picture>
       <div class="preview-copy">
         <span>assembl. &nbsp; / &nbsp; Still preview</span>
@@ -530,9 +530,7 @@ async function boot() {
   }
   // The engine sets its backend badge and exposes its API in one task.
   // Stage the correct garden before the engine's first animation frame.
-  if (EMBED || Q.has('embed')) {
-    while (!window.__nzStudio) await new Promise(r => setTimeout(r, 120));
-  } else if (!window.__nzStudio) await new Promise(resolve => {
+  if (!window.__nzStudio) await new Promise(resolve => {
     const ready = () => {
       if (!window.__nzStudio && badge?.textContent !== 'Init Error') return;
       observer.disconnect();
@@ -545,7 +543,10 @@ async function boot() {
     const fallback = setInterval(ready, 120);
     ready();
   });
-  if (!window.__nzStudio) return showPreview();
+  if (!window.__nzStudio) {
+    if (EMBED) document.documentElement.classList.remove('hero-embed');
+    return showPreview();
+  }
   api = window.__nzStudio; D = api.data;
   try { api.setStage?.('garden'); } catch {}
   prepare(api);

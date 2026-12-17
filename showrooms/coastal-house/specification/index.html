@@ -12,13 +12,13 @@
   <link rel="preload" as="font" type="font/woff" crossorigin href="/lab/v3/instrument.woff">
   <link rel="modulepreload" href="../../shared/specification.mjs?v=fixture2">
   <link rel="modulepreload" href="../../shared/decision.mjs">
-  <link rel="stylesheet" href="./atelier.css?v=nz2">
+  <link rel="stylesheet" href="./atelier.css?v=depth5">
   <link rel="stylesheet" href="./move.css?v=travel1">
   <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
   <link rel="modulepreload" href="../../shared/coastal.mjs">
   <link rel="modulepreload" href="./move.mjs">
   <link rel="modulepreload" href="./navigation.mjs">
-  <link rel="modulepreload" href="./room-start.mjs?v=bay4">
+  <link rel="modulepreload" href="./room-start.mjs?v=depth5">
   <link rel="modulepreload" href="./panels.mjs?v=fixture2">
   <noscript><style>header nav,#line,#note,#tray,#view{display:none!important}/* All four pendant choices remain visible without a swipe. */
 #swatches:has(.sample:nth-child(4)) .sample{min-width:0;gap:5px}
@@ -32,7 +32,7 @@
   #swatches:has(.sample:nth-child(4)) .copy{font-size:12px}
 }
 </style></noscript>
-  <script type="module" src="./studio.mjs?v=bay4"></script>
+  <script type="module" src="./studio.mjs?v=depth5"></script>
 <style>
 @media (max-width:800px), (pointer:coarse) {
   header a.mark,header #role,header #save,header #enquire {min-height:44px;min-width:44px;box-sizing:border-box}
@@ -80,13 +80,10 @@
       <a id="enquire" class="ink" href="https://www.assembl.co.nz/#ask">Enquire <svg><use href="#out"/></svg></a>
     </nav>
   </header>
-  <main>
+  <main data-mode="assembling">
     <section id="frame" aria-label="Coastal House, example interior">
-      <picture id="opening">
-        <source media="(max-aspect-ratio: 29/50)" srcset="arrival-portrait.webp">
-        <source media="(max-aspect-ratio: 29/30)" srcset="arrival-tablet.webp">
-        <img id="cover" src="arrival.webp" alt="Pumice scheme in daylight. A low sofa and a timber lounge chair face an inlet beyond the terrace." fetchpriority="high">
-      </picture>
+      <img id="cover" hidden alt="">
+      <noscript><img class="staticCover" src="a-0-0.webp" alt="Pumice scheme in daylight. A low sofa and a timber lounge chair face an inlet beyond the terrace."></noscript>
       <canvas id="view" aria-label="Explore in 3D. Drag to look. Click the floor to walk. WASD moves, arrows look, plus or minus zoom and Home resets. Select a finish in Material Atelier." tabindex="0"></canvas>
       <div id="pair" hidden>
         <canvas id="left" aria-label="Scheme A"></canvas><canvas id="right" aria-label="Scheme B"></canvas>
@@ -109,7 +106,17 @@
         <svg><use href="#book"/></svg><span><strong id="delta">See budget</strong><small id="scope">B − A · NZD incl GST</small></span>
       </button>
     </div>
-    <div id="note" class="control" role="status">assembling</div>
+    <div id="note" class="control" role="status">
+      <svg viewBox="0 0 288 114" aria-hidden="true" focusable="false">
+        <g class="horizon">
+          <circle cx="208" cy="32" r="13"/>
+          <path d="M4 78h23m145-18 21-8 10 3 28-13 26 13 15 2 12 6m-115 4 31-6 19 6 28-4 29 8m-99 6h104M13 96h120m36 0h96m-71 7h40m-187 5h52"/>
+        </g>
+        <path d="M22 48 113 17l70 27-9 3-61-23-81 28zM32 52v35h142V47m-61-23v63m-69-5V48m23-9v43m23-51v51m45-49v49m21-41v41M23 87h164m-151 0v5m125-5v5"/>
+        <path class="water" pathLength="1" d="M192 85h79m-86 4h33m8 0h14"/>
+      </svg>
+      <span>assembling</span>
+    </div>
     <aside id="tray" class="control" aria-label="Material Atelier">
       <div class="tools">
         <button id="toggle" aria-expanded="true" aria-controls="material"><svg><use href="#down"/></svg> Material Atelier</button>

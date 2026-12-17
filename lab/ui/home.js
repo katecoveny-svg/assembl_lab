@@ -366,6 +366,7 @@
     flight.classList.add('ready');
   });
 
+  let refreshWalk;
   function sync() {
     const quiet = reduced.matches || !!navigator.connection?.saveData;
     const move = !quiet && !paused && !document.hidden && !garden?.open;
@@ -381,7 +382,14 @@
     const stop = !visible || failedBoat;
     if (preview.paused !== stop) last = null;
     preview.paused = stop;
-    const rendered = canvas?.classList.contains('ready');
+    const rendered = !failedBoat && canvas?.classList.contains('ready');
+    // Never put an enlarged studio capture in front of a loading renderer.
+    const fallback = !rendered && (quiet || failedBoat || paused);
+    if (fallback && !boat.querySelector('picture')) {
+      boat.prepend(document.querySelector('#boat-fallback').content.cloneNode(true));
+    } else if (!fallback) boat.querySelector('picture')?.remove();
+    boat.toggleAttribute('data-preview-only',fallback);
+    refreshWalk?.(move && !flying && !visible, quiet || paused);
     if (landingOnSection && (!visible || location.hash === '#yacht')) landingOnSection = false;
     if (!landingOnSection && !stop && !starting && !canvas && onDeck()) startBoat();
     offerFlight(move && flying && area(other) >= Math.min(innerHeight * .38, other.height * .57));
@@ -414,8 +422,8 @@
   },{passive:true});
   addEventListener('resize',schedule);
   addEventListener('pageshow',sync);
-  // Open the same garden as the full tool only on request. No second
-  // scene runs under the dialog. Leave ordinary links intact on old browsers.
+  // One garden renderer serves the in-page feature and the full walk.
+  // Keep scroll and native navigation on the plate, orbit inside the dialog.
   const enter = document.querySelector('.garden-open');
   if (enter && garden?.showModal) {
     const cameras = garden.querySelector('.garden-stops');
@@ -425,8 +433,7 @@
       for (const b of cameras.children) b.setAttribute('aria-pressed',String(name===b.dataset.stop));
     };
     const instructions = () => fine.matches ? 'Drag to look around · Scroll to move' : 'Drag to look around · Pinch to move';
-    // Use the same four camera renders as /bloom/. The picture is also the
-    // loading screen, so opening the walk never replaces the pond with a void.
+    // The saved camera views are only used in an explicit fallback.
     const portrait = matchMedia('(max-aspect-ratio: 3/4)');
     const views = {
       overview:'Alpine pond from the garden', falls:'Waterfall among the ferns',
@@ -454,22 +461,111 @@
     portrait.addEventListener('change', () => {
       if (garden.open && !frame?.hidden && frame?.dataset.stop==='overview') cover('overview');
     });
-    let active, still, sequence = 0;
+    const plate = document.querySelector('#preview-bloom');
+    const label = plate.querySelector('[data-walk-label]');
+    const seed = {seed:742,hour:0,empty:false,marks:[]};
+    const directions = 'Move around Garden Bloom with the arrow keys or drag. Press Escape to close.';
+    let active, still, target, due, releaseDue, failed;
     function release(item) {
       if (!item) return;
+      if (active === item) active = null;
       item.world?.dispose();
-      // Dispose the renderer and drop the backing store. Let the browser
-      // retire the context naturally if another page is about to open.
       item.canvas.width = item.canvas.height = 1;
       item.canvas.remove();
     }
-    const toggle = () => {
+    function illustration() {
+      if (!plate.querySelector('img')) plate.prepend(document.querySelector('#garden-fallback').content.cloneNode(true));
+      label.textContent = '· Saved view';
+    }
+    function present(item) {
+      const {world,canvas} = item;
+      if (!world || !target || item.parent === target) return;
+      const full = target === garden;
+      item.parent = target;
+      target.prepend(canvas);
+      canvas.tabIndex = full ? 0 : -1;
+      canvas.hidden = false;
+      canvas.setAttribute('aria-hidden',String(!full));
+      if (full) canvas.setAttribute('aria-label',directions);
+      else canvas.removeAttribute('aria-label');
+      world.show(seed,full ? !still : true);
+      plate.querySelector('img')?.remove();
+      label.textContent = '· Live 3D';
+      if (full) {
+        frame.hidden = true;
+        hint.textContent = instructions();
+        cameras.hidden = playGarden.hidden = false;
+        playGarden.textContent = still ? 'Play' : 'Pause';
+      }
+    }
+    function unavailable(message) {
+      failed = message;
+      enter.lastChild.textContent = 'View garden';
+      release(active);
+      illustration();
+      if (garden.open) gallery(message);
+    }
+    async function startWalk() {
+      due = null;
+      if (active || !target || failed) return;
+      const surface = document.createElement('canvas');
+      const item = active = {canvas:surface};
+      try {
+        if (!surface.getContext('webgl2',{alpha:false,antialias:false})) {
+          return unavailable('Still views · WebGL 2 needed to walk');
+        }
+        const {visit} = await import('/bloom/walk-world.mjs?v=pool4');
+        if (active !== item) return;
+        item.world = await visit(surface, select, lost => {
+          if (active === item && lost) unavailable('Still views · 3D connection interrupted');
+        });
+        if (active !== item) return release(item);
+        present(item);
+      } catch (error) {
+        if (active !== item) return;
+        unavailable('Still views · 3D unavailable');
+        console.warn('Garden preview unavailable',error);
+      }
+    }
+    refreshWalk = (canPlay, quiet) => {
+      const rect = plate.getBoundingClientRect();
+      const visible = Math.min(innerHeight,rect.bottom) - Math.max(0,rect.top);
+      const save = navigator.connection?.saveData;
+      const inline = canPlay && !plate.hidden && visible > Math.min(170, rect.height * .55);
+      target = !save && !failed && (garden.open ? garden : inline ? plate : null);
+      if (!target) {
+        clearTimeout(due);
+        due = null;
+        if (active?.parent) {
+          active.world.hide();
+          active.parent = null;
+          active.canvas.hidden = true;
+        }
+        if (active && !releaseDue) releaseDue = setTimeout(() => {
+          if (!target) release(active);
+          releaseDue = null;
+        },1800);
+        if (quiet || failed) illustration();
+        if (garden.open && !reason && (save || failed)) gallery(failed || 'Still views · Data saver');
+        return;
+      }
+      clearTimeout(releaseDue);
+      releaseDue = null;
+      if (active) return present(active);
+      if (garden.open) { clearTimeout(due); startWalk(); }
+      else if (!due) {
+        label.textContent = '· Opening 3D';
+        due = setTimeout(startWalk,350);
+      }
+    };
+    new MutationObserver(schedule).observe(plate,{attributes:true,attributeFilter:['hidden']});
+    playGarden.onclick = () => {
+      still = !still;
       playGarden.textContent = still ? 'Play' : 'Pause';
       active?.world?.motion(!still);
     };
-    playGarden.onclick = () => { still = !still; toggle(); };
     reduced.addEventListener('change', () => {
-      if (garden.open && reduced.matches) { still = true; toggle(); }
+      if (garden.open && reduced.matches && !still) playGarden.click();
     });
     for (const b of cameras.children) b.onclick = () => {
       if (!reason) return active?.world?.go(b.dataset.stop);
@@ -478,67 +574,24 @@
     };
     garden.querySelector('.garden-close').onclick = () => garden.close();
     garden.addEventListener('close', () => {
-      ++sequence;
-      release(active);
-      active = null;
       frame?.remove();
       frame = null;
       sync();
     });
-    enter.addEventListener('click', async () => {
-      const request = ++sequence;
+    enter.addEventListener('click', () => {
       still = paused || reduced.matches;
       reason = '';
       frame = new Image();
+      frame.hidden = true;
       frame.draggable = false;
-      frame.onerror = () => {
-        if (sequence===request && !frame.hidden) hint.textContent = 'This view could not load. Try another viewpoint.';
+      frame.onerror = e => {
+        if (frame === e.target && !frame.hidden) hint.textContent = 'This view could not load. Try another viewpoint.';
       };
       garden.prepend(frame);
-      cover('overview');
-      hint.textContent = 'assembling the garden…';
+      hint.textContent = 'Opening the garden…';
       cameras.hidden = playGarden.hidden = true;
       garden.showModal();
       sync();
-      if (navigator.connection?.saveData) return gallery('Still views · Data saver');
-      const surface = document.createElement('canvas');
-      surface.setAttribute('aria-label','Move around Garden Bloom with the arrow keys or drag. Press Escape to close.');
-      const item = {canvas:surface};
-      const current = () => request===sequence && garden.open;
-      try {
-        // The walk reuses this context. Avoid fetching Three and the scene
-        // modules altogether if the browser cannot run the renderer.
-        if (!surface.getContext('webgl2',{alpha:false,antialias:false})) {
-          enter.lastChild.textContent = 'View garden';
-          return gallery('Still views · WebGL 2 needed to walk');
-        }
-        const {visit} = await import('/bloom/walk-world.mjs?v=spring3');
-        if (!current()) return;
-        item.world = await visit(surface, select, lost => {
-          if (!current()) return;
-          if (lost) return gallery('Still views · 3D connection interrupted');
-          reason = '';
-          surface.hidden = playGarden.hidden = false;
-          frame.hidden = true;
-          item.world.go(frame.dataset.stop);
-          hint.textContent = instructions();
-        });
-        if (!current()) return release(item);
-        active = item;
-        garden.prepend(surface);
-        select('overview');
-        item.world.show({seed:742,hour:0,empty:false,marks:[]}, !still);
-        frame.hidden = true;
-        hint.textContent = instructions();
-        cameras.hidden = playGarden.hidden = false;
-        toggle();
-      } catch (error) {
-        release(item);
-        if (!current()) return;
-        active = null;
-        gallery('Still views · 3D unavailable');
-        console.warn('Garden preview unavailable',error);
-      }
     });
     if (navigator.connection?.saveData) enter.lastChild.textContent = 'View garden';
     enter.hidden = false;

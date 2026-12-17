@@ -213,3 +213,8 @@ body.lib {
 @media(max-width:349px) {
   .lib-all__tools .lib-filters {display:flex;gap:0 18px;justify-content:start}
 }
+
+/* Allow the botanical plate and coastal relief to keep their native framing. */
+.lib-tile:has(img[src$="/specimens.webp"]) { background:#f2f0e8 }
+.lib-tile img[src$="/specimens.webp"] { object-fit:contain;padding:3% }
+.lib-tile img[src$="/relief.webp"] { object-position:42% 50% }

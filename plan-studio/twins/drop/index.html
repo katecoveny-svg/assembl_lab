@@ -17,26 +17,15 @@
           (navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4))) query.searchParams.set('tier','low')
         history.replaceState(null,'',query)
       }
-      // Match entry.mjs sample rules. Never fetch a sample for a share,
-      // an imported plan, the blank drop zone or an embedded viewer.
-      if (window === window.top && !query.hash && query.searchParams.get('example') === '1' &&
-          [...query.searchParams.keys()].every(k=>['example','hero','tier','q','webgl','still'].includes(k))) {
-        const poster=document.createElement('link')
-        poster.rel='preload'
-        poster.as='image'
-        poster.href='./hero.webp'
-        poster.fetchPriority='high'
-        document.head.append(poster)
-      }
     </script>
-    <script type="module" src="../entry.mjs?v=kanuka3"></script>
+    <script type="module" src="../entry.mjs?v=trace4"></script>
     <script type="module" id="twin-runtime" crossorigin src="./assets/twin-AVUBZyAj.js"></script>
     <script type="module" src="../compact-entry.mjs?v=draw3"></script>
     <link rel="stylesheet" crossorigin href="./assets/twin-ioCWeajc.css">
     <link rel="stylesheet" href="/plan-studio/twins/css/twin-fixes.css?v=1">
     <link rel="stylesheet" href="./src/review.css">
     <script type="module" src="./src/review.mjs?v=grain3"></script>
-    <link rel="stylesheet" href="../css/entry.css">
+    <link rel="stylesheet" href="../css/entry.css?v=trace4">
   <style>
 @media (max-width:800px), (pointer:coarse) {
   .brand a.word {min-height:44px;min-width:44px;box-sizing:border-box}
@@ -50,10 +39,6 @@ body.panel-closed #panel {display:none}
 #panel .pill {min-height:44px}
 #panel .card {min-width:0}
 #review input,#review select {min-width:0}
-body:not(.twin-offline) .twin-note {
-  background:#132523dd;color:#fffdfb;border-radius:24px;padding:10px 16px;
-  font:500 13px/1.4 "Instrument Sans",sans-serif
-}
 @media(max-width:900px) {
   #panelToggle svg {transform:rotate(90deg)}
   #panel {overscroll-behavior:contain}

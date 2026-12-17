@@ -136,6 +136,9 @@ export function archive(data) {
   return `<section class="lib-arch" id="archive" aria-labelledby="archive-h"><h2 id="archive-h">Archive</h2><p>Earlier versions and duplicates, kept as they were. The tools above are the ones to open.</p><ul role="list">${list.map((a) => `<li>${a.url ? `<a href="${a.url}">${esc(a.title)}</a>` : esc(a.title)}${a.note ? `<span>${esc(a.note)}</span>` : ''}</li>`).join('')}</ul></section>`;
 }
 
+const reliefCredit = '<p>Relief adapted from <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a>. New Zealand terrain data © 2011 Crown copyright, Land Information New Zealand and the New Zealand Government. Global ETOPO1 terrain data from NOAA. GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain credits</a>.</p>';
+const waterfrontCredit = '<p>Auckland waterfront photography adapted from <a href="https://data.linz.govt.nz/layer/121852-auckland-0075m-urban-aerial-photos-index-tiles-2024-2025/">Auckland 0.075 m Urban Aerial Photos (2024–2025)</a> via LINZ. Licensed by Auckland Council under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>';
+
 export function close(data, credits = '') {
   const more = (data.more || []).map((m) => `<li><a href="${m.url}">${esc(m.label)}</a></li>`).join('');
   return `<footer class="lib-close">
@@ -176,20 +179,18 @@ const head = ({ home = false, title, desc, canonical, preload = [] }) => `<!doct
   <link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
   <link rel="canonical" href="${canonical}">
-${home ? `  <link rel="preload" as="image" fetchpriority="high" media="(max-width:540px) and (orientation:portrait)" href="/lab/ui/swell-phone.jpg">
-  <link rel="preload" as="image" fetchpriority="high" media="(min-width:541px), (orientation:landscape)" imagesrcset="/lab/ui/swell.jpg 1600w" imagesizes="(max-width:850px) 100vw, 67vw">
-  <link rel="preload" as="font" type="font/woff" crossorigin href="/lab/v3/instrument.woff">` : `  <link rel="preload" as="font" type="font/woff" crossorigin href="/lab/v3/instrument.woff">
+${home ? `  <link rel="preload" as="font" type="font/woff" crossorigin href="/lab/v3/instrument.woff">` : `  <link rel="preload" as="font" type="font/woff" crossorigin href="/lab/v3/instrument.woff">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="/lab/v3/plex-mono.woff2">
 ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href="${t.poster}"${t.widths?.length ? ` imagesrcset="${lsrc(t)}" imagesizes="${t.side ? '64vw' : '100vw'}"` : ''} media="(min-aspect-ratio: 4/5)">`).join('\n')}`}
   <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
-  <link rel="stylesheet" href="/lab/ui/library.css?v=index7">
+  <link rel="stylesheet" href="/lab/ui/library.css?v=index8">
   <script type="importmap">
 {"imports":${home
   ? '{"three":"/lab/v3/r187/three.mjs","three/addons/":"/lab/v3/r187/"}'
   : '{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}'}}
 </script>
-  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=deck4">
-  <script src="/lab/ui/home.js?v=deck4" defer></script>` : '<script src="/lab/ui/library.js?v=gallery3" defer></script>'}
+  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=deck5">
+  <script src="/lab/ui/home.js?v=deck5" defer></script>` : '<script src="/lab/ui/library.js?v=gallery3" defer></script>'}
 </head>`;
 
 export function homePage(data) {
@@ -240,12 +241,13 @@ export function homePage(data) {
         <button hidden aria-label="Preview ${title}" aria-controls="preview-${slug}" aria-pressed="${i===0}"><span>${number}</span>${title}</button>
         <a href="${link}" aria-label="Open ${title}"><span>${title}</span>${arrow}</a></div>`,
       plate:`<a id="preview-${slug}" class="plate" href="${link}"${i?' hidden':''}>
-        ${picture(t,{alt:t.alt,sizes:'auto, (max-width:740px) 96vw, 58vw',portrait:false,low:true})}
-        <div><span class="lib-label">${number} &nbsp; / &nbsp; ${group}${['cover','scene'].includes(t.label)?' · '+LABEL[t.label]:''}</span>
+        ${slug==='bloom' ? '<template id="garden-fallback"><img src="/bloom/walk-meadow.webp" width="1200" height="675" alt="Wildflowers at the meadow’s edge" decoding="async" loading="lazy"></template><noscript><img src="/bloom/walk-meadow.webp" width="1200" height="675" loading="lazy" alt="Wildflowers at the meadow’s edge"></noscript>' :
+          picture(t,{alt:t.alt,sizes:'auto, (max-width:740px) 96vw, 58vw',portrait:false,low:true})}
+        <div><span class="lib-label">${number} &nbsp; / &nbsp; ${group}${slug==='bloom'?' <span data-walk-label></span>':['cover','scene'].includes(t.label)?' · '+LABEL[t.label]:''}</span>
         <h3>${title} ${arrow}</h3><p>${esc(line)}</p></div></a>`
     }
   })
-  const credits = '<p>Yacht studio uses terrain adapted from <a href="https://github.com/katecoveny-svg/assembl_lab/blob/ca28e9198344269d9d9f5ccd9cf504160b21fba1/architecture/yacht/BAY.md">Northland LiDAR 2018–20</a> via Toitū Te Whenua LINZ, © Northland Regional Council, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Water and light are simulated.</p><p>Building outlines from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> via OpenFreeMap and OpenMapTiles (ODbL). Roof elevations use the LINZ survey where available, with mapped or estimated heights elsewhere. Terrain beyond the survey uses LINZ 8 m DEM via AWS Terrain Tiles, © Regional Software Holdings Ltd (CC BY 4.0). Façades, foliage, landmarks, reflections and the ferry crossing are simulated.</p>';
+  const credits = reliefCredit + '<p>Yacht studio uses terrain adapted from <a href="https://github.com/katecoveny-svg/assembl_lab/blob/ca28e9198344269d9d9f5ccd9cf504160b21fba1/architecture/yacht/BAY.md">Northland LiDAR 2018–20</a> via Toitū Te Whenua LINZ, © Northland Regional Council, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Water and light are simulated.</p><p>Building outlines from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> via OpenFreeMap and OpenMapTiles (ODbL). Roof elevations use the LINZ survey where available, with mapped or estimated heights elsewhere. Terrain beyond the survey uses LINZ 8 m DEM via AWS Terrain Tiles, © Regional Software Holdings Ltd (CC BY 4.0). Façades, foliage, landmarks, reflections and the ferry crossing are simulated.</p>';
   return `${head({ home: true, title: 'assembl lab | Working 3D tools you can open in your browser', desc: data.description, canonical: 'https://lab.assembl.co.nz/' })}
 <body class="lib lib-home">
   <a class="lib-skip" href="/catalogue/">Skip to all tools</a>
@@ -272,10 +274,10 @@ export function homePage(data) {
       <div class="hull-orbit" role="slider" tabindex="0" aria-label="Rotate the yacht" aria-valuemin="-20" aria-valuemax="46" aria-valuenow="0" hidden></div>
       <button class="expand-yacht" type="button" aria-pressed="false" aria-controls="boat-view" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m6 0h4v-4"/></svg><span>Expand</span></button>
       <a class="step-in" href="${esc(open.url)}" aria-label="Open Yacht studio">Step aboard ${arrow}</a>
-      ${open.slug === 'yacht' ? `<picture>
+      ${open.slug === 'yacht' ? `<template id="boat-fallback"><picture>
         <source media="(max-width:540px) and (orientation:portrait)" srcset="/lab/ui/swell-phone.jpg" width="1080" height="1160">
         <img src="/lab/ui/swell.jpg" srcset="/lab/ui/swell.jpg 1600w" sizes="(max-width:850px) 100vw, 67vw" width="1600" height="1250" fetchpriority="high" alt="Sport cruiser in the Bay of Islands">
-      </picture>` : picture(open, {eager:true})}
+      </picture></template><noscript><img src="/lab/ui/swell.jpg" width="1600" height="1250" alt="Yacht at sunset. Enable JavaScript for the 3D view."></noscript>` : picture(open, {eager:true})}
     </div>
     <div class="deck">
       <div>
@@ -293,15 +295,15 @@ export function homePage(data) {
       ${picture(ocean,{sizes:'(max-width:850px) 50vw, 34vw',portrait:false,low:true})}
       <div><small>Hauraki Gulf · Reef simulation</small><strong>Ocean Studio ${arrow}</strong><span>Follow a moon jelly or inspect a fish</span></div>
     </a>
-    <a class="feature" data-preview="bloom" href="${esc(bloom.url)}">
-      ${picture(bloom,{sizes:'(max-width:850px) 50vw, 34vw',portrait:false,low:true})}
-      <div><small>${LABEL[bloom.label]}</small><strong>Garden Bloom ${arrow}</strong><span>Walk the pond edge or paint a garden</span></div>
+    <a class="feature" data-preview="materials" href="${esc(coast)}">
+      <img src="/showrooms/coastal-house/specification/b-2-1.webp" width="1440" height="900" alt="Kitchen island, oak cabinetry and pendant lights in the Coastal House example" loading="lazy" decoding="async" fetchpriority="low">
+      <div><small>Coastal House · Specification Studio</small><strong>Finishes ${arrow}</strong><span>Compare timber, stone and upholstery</span></div>
     </a>
   </div>
   </div>
   <div class="shortcuts">
     <nav class="studios" aria-label="Open a studio">
-      ${coast?`<a href="${esc(coast)}">Specification Studio ${arrow}</a>`:''}
+      <a href="${esc(bloom.url)}">Garden Bloom ${arrow}</a>
       <a href="${esc(nativeGarden.url)}">${esc(nativeGarden.label)} ${arrow}</a>
       <a href="#studios">Explore studios ↓</a>
       <a href="#auckland">Auckland LiDAR ↓</a>
@@ -417,7 +419,7 @@ ${nav(data, { here: 'catalogue' })}
 ${everything(data, { heading: 'h1', archiveLink: false })}
 ${archive(data)}
 </main>
-${close(data)}
+${close(data, reliefCredit + waterfrontCredit)}
 </body>
 </html>
 `;
