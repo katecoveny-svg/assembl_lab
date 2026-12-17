@@ -313,7 +313,7 @@ export function homePage(data) {
       <summary>Scene index</summary>
       <nav class="moments" aria-label="Open a scene">
         <a href="/showrooms/grounds/" title="Design a garden, pool and pavilion from a brief and budget">Grounds · Garden, pool &amp; pavilion ${arrow}</a>
-        <a href="/showrooms/summer/?scene=pool">Waiheke · Poolside ${arrow}</a>
+        <a href="/showrooms/summer/?scene=pool">Palm Springs · Walk the house ${arrow}</a>
         <a href="/showrooms/summer/?scene=launch">Wānaka · At the jetty ${arrow}</a>
         <a href="/showrooms/coastal-pavilion/">Coastal pavilion ${arrow}</a>
         <a href="/auckland/fireworks/?chapter=1">Waitematā fireworks ${arrow}</a>

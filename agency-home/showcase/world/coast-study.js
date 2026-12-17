@@ -13,28 +13,36 @@ export function createCoast({reduced,portrait,hasGL,standalone=false,onChange}) 
   dolly.setAttribute('aria-controls','coast-study')
   button.after(dolly)
   const qs=new URLSearchParams(location.search)
-  const optedOut=qs.has('stills')||navigator.connection?.saveData
-  const clamp=(a,l=-1,r=1)=>Math.min(r,Math.max(l,a))
-  const unsupported=!hasGL&&!navigator.gpu
+  const optedOut=qs.has('stills')
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
   const link=document.querySelector('[data-pavilion]')
   const handoff=link&&new URL(link.href)
   const restoring=standalone||qs.get('study')==='coastal-pavilion'
   const value=k=>restoring?qs.get(k):null
   const choice=k=>['1','2'].includes(value(k))?Number(value(k)):0
   const finishes={timber:choice('timber'),fabric:choice('fabric')}
-  let live=!optedOut&&!unsupported,on=false,failed=unsupported,shown='',seq=0
-  let model=null,canvas=null,raf=0,idle=0,last=0,time=0,dirty=true
+  let live=!optedOut&&hasGL,on=false,failed=!hasGL,shown='',seq=0
+  let model=null,canvas=null,raf=0,idle=0,last=0,time=0,drag=null
   let tone=Number(value('time')==='dusk'),closed=Number(value('doors')==='closed')
-  let tz=Number(value('view')==='close')
-  let tx=clamp(Number(value('x')??(tz?(portrait()?.52:.36):0))||0)
-  let ty=clamp(Number(value('y')??(tz?-.08:0))||0)
-  let slide=closed,x=tx,y=ty,z=tz,t=tone,drag=null,start=0,intro=!restoring
+  let saved={step:+value('step')||(value('view')==='close'?.52:0),x:+value('x'),y:+value('y'),shift:+value('shift')}
+  let slide=closed,t=tone,wasWalking=false
+  const path=document.createElement('div'),range=document.createElement('input')
+  const resetButton=document.createElement('button'),turn=document.createElement('button')
+  path.id='coast-path';path.hidden=true
+  resetButton.type=turn.type='button'
+  resetButton.textContent='Poolside';turn.textContent='Turn around'
+  resetButton.onclick=reset
+  turn.onclick=()=>{model?.walk.reverse();controls();wake()}
+  range.setAttribute('aria-label','Walk from the pool to the kitchen')
+  range.type='range';range.min=0;range.max=1000;range.value=0
+  range.oninput=()=>{if(model){closed=slide=0;model.walk.step(+range.value/1000);controls();wake()}}
+  path.append(resetButton,range,turn)
+  document.body.append(path)
   function sync(){
-    // Only share the scene's own bounded controls, never unrelated URL data.
-    const state={time:tone?'dusk':'day',doors:closed?'closed':'open',view:tz?'close':'wide',
-      x:Math.round(tx*1000)/1000,y:Math.round(ty*1000)/1000,...finishes}
+    if(model)saved=model.walk.state()
+    const state={time:tone?'dusk':'day',doors:closed?'closed':'open',...saved,...finishes}
     if(handoff){
-      for(const [key,v] of Object.entries(state))handoff.searchParams.set(key,v)
+      for(const [k,v] of Object.entries(state))handoff.searchParams.set(k,v)
       link.href=handoff.href
     }
     onChange?.(state,live&&model?model.backend:null)
@@ -42,22 +50,33 @@ export function createCoast({reduced,portrait,hasGL,standalone=false,onChange}) 
   const stillKey=()=> (tone?'dusk-':'day-')+(portrait()?'tall':'wide')
   function controls(){
     const ready=live?!!model:!!shown
+    path.hidden=!on||!live||!model
     button.hidden=dolly.hidden=!on||!ready
     button.disabled=false
-    button.textContent=tone?'View by day':'View at dusk'
+    button.textContent=tone?'Daylight':'View at dusk'
     button.setAttribute('aria-pressed',String(!!tone))
-    dolly.textContent=live?(tz?'Step back':'Move closer'):(failed?'Retry 3D':'Explore in 3D')
-    dolly.title=live?'Drag to look around. Double click to reset.':(failed?'3D unavailable. Try again.':'Still view')
+    const walk=model?.walk
+    const step=walk?.state().step??0
+    dolly.textContent=walk?(walk.touring?'Pause walk':walk.paused?'Resume':step>.5?'Walk out':step>0?'Walk on':'Walk inside'):(failed?'Retry 3D':'Explore in 3D')
+    dolly.title=walk?'Drag to look around. Tap the floor to walk.':'Enable WebGL 2 for 3D.'
     sync()
     if(standalone)return
     dolly.style.setProperty('--shift',Math.ceil(button.getBoundingClientRect().width+7)+'px')
     const line=document.querySelector('#architecture .say')
     const eyebrow=document.querySelector('#architecture .k')
-    if(eyebrow)eyebrow.textContent=live&&model?'Architecture · Interactive 3D':'Architecture · Still view'
-    if(line)line.textContent=live&&model?'Drag to look around. Tap the glass to '+(closed?'open':'close')+' the sliding doors.':
-      'Compare afternoon sun and evening lighting before the build.'
+    if(eyebrow)eyebrow.textContent=walk?'Architecture · Walkthrough':'Architecture · Still view'
+    if(line)line.textContent=walk?'Walk in from the pool. Turn around inside to see the view at dusk.':'Enable WebGL 2 to walk through the pavilion.'
   }
   async function still(){
+    if(standalone){
+      photo.replaceChildren()
+      delete layer.dataset.renderer
+      status.textContent='WebGL 2 is needed to walk through the pavilion.'
+      dolly.hidden=false;dolly.textContent='Retry 3D'
+      path.hidden=button.hidden=true
+      sync()
+      return
+    }
     const key=stillKey()
     if(shown===key){controls();return}
     const ticket=++seq
@@ -86,6 +105,7 @@ export function createCoast({reduced,portrait,hasGL,standalone=false,onChange}) 
   }
   function release(){
     pause()
+    path.hidden=true
     const old=model
     model=null
     canvas?.remove()
@@ -107,140 +127,116 @@ export function createCoast({reduced,portrait,hasGL,standalone=false,onChange}) 
     raf=0
     if(!on||!model||document.hidden)return
     const gap=last?now-last:33
-    if(!dirty&&gap<(model.software?79:31)){wake();return}
+    if(gap<30&&!reduced){wake();return}
+    const dt=Math.min(.16,gap*.001)
     last=now
-    const dt=Math.min(.15,gap*.001)
     if(!reduced)time+=dt
-    if(!start)start=now
-    if(intro&&!reduced){
-      const f=clamp((now-start)/2400,0,1)
-      tx=-.32*(1-f)**2
-      if(f===1){intro=false;sync()}
-    }
-    const a=reduced||model.software?1:1-Math.exp(-dt*(drag?20:7))
-    x+=(tx-x)*a;y+=(ty-y)*a;z+=(tz-z)*a;t+=(tone-t)*a
-    slide+=clamp(closed-slide,-dt*.94,dt*.94)
-    if(reduced)slide=closed
-    const moving=Math.abs(slide-closed)+Math.abs(x-tx)+Math.abs(y-ty)+Math.abs(z-tz)+Math.abs(t-tone)>.001
-    dirty=false
-    try{model.render(time,t,x,z,y,slide*slide*(3-2*slide))}catch(e){fallback(e);return}
+    t+=(tone-t)*(reduced?1:Math.min(1,dt*4.9))
+    if(Math.abs(t-tone)<.001)t=tone
+    slide=reduced?closed:slide+clamp(closed-slide,-dt*.92,dt*.92)
+    if(!closed&&model.walk.progress>.51&&model.walk.progress<.64)slide=0
+    try{model.render(time,t,dt,slide*slide*(3-2*slide))}catch(e){fallback(e);return}
     if(canvas.hidden){
       canvas.hidden=false
       layer.dataset.renderer=model.backend
       status.textContent=''
       controls()
     }
-    if(!reduced&&(!model.software||moving||intro||drag||time<2.8)){
-      if(!model.software)wake()
-      else{
-        const current=model
-        current.renderer.waitForGPU().then(()=>{if(model===current)wake()}).catch(e=>{if(model===current)fallback(e)})
-      }
-    }
+    const walk=model.walk
+    if(document.activeElement!==range||walk.touring)range.value=1000*walk.progress
+    if(wasWalking!==walk.touring){wasWalking=walk.touring;controls()}
+    if(!reduced)wake()
   }
   function size(){
     if(!on)return
     if(!live){still();return}
     if(!model)return
     model.resize(layer.clientWidth||innerWidth,layer.clientHeight||innerHeight)
-    controls();dirty=true;wake()
+    controls();wake()
   }
   function reset(){
-    intro=false;tx=ty=tz=0;dirty=true;controls();wake()
+    closed=0;model?.walk.reset();controls();wake()
   }
   function doors(){
     if(!model)return
-    intro=false;closed=1-closed;dirty=true;controls();wake()
+    const s=model.walk.progress
+    model.walk.stop()
+    if(!closed&&s>.51&&s<.64)model.walk.step(s<.57?.49:.66)
+    closed=1-closed;controls();wake()
   }
   function finish(key,index){
     if(!model||!['timber','fabric'].includes(key)||![0,1,2].includes(index))return
-    finishes[key]=index
-    model.setFinishes(finishes)
-    dirty=true;sync();wake()
+    finishes[key]=index;model.setFinishes(finishes);sync();wake()
   }
   function interact(c){
     c.tabIndex=0
-    c.setAttribute('aria-label','3D coastal pavilion. Drag or use arrow keys to move. Enter slides the doors. Home resets the view.')
+    c.setAttribute('aria-label','3D coastal pavilion. Drag to look around. W and S walk, A and D sidestep. Enter slides the doors. Home resets the view.')
     c.addEventListener('pointerdown',e=>{
       if(e.button!==0||!e.isPrimary)return
-      intro=false;tx=x;ty=y
-      drag={id:e.pointerId,sx:e.clientX,sy:e.clientY,x,y}
-      c.setPointerCapture(e.pointerId)
-      c.classList.add('moving')
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,d:0}
+      c.setPointerCapture(e.pointerId);c.classList.add('moving')
     })
     c.addEventListener('pointermove',e=>{
       if(e.pointerId!==drag?.id)return
-      tx=clamp(drag.x+(drag.sx-e.clientX)*2/Math.min(c.clientWidth,850))
-      ty=clamp(drag.y+(e.clientY-drag.sy)*2/c.clientHeight)
-      dirty=true;wake()
+      const dx=drag.x-e.clientX,dy=drag.y-e.clientY
+      drag.d+=Math.hypot(dx,dy);drag.x=e.clientX;drag.y=e.clientY
+      if(drag.d>4){model.walk.move(dx/c.clientWidth,dy/c.clientHeight);wake()}
     })
     function end(e){
       if(e.pointerId!==drag?.id)return
-      if(e.type==='pointerup'&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<7){
-        if(model.tap(e.clientX/c.clientWidth,e.clientY/c.clientHeight)==='door'){
-          closed=1-closed;controls()
-        }else if(model.software)time=0
-        dirty=true;wake()
+      if(e.type==='pointerup'&&drag.d<6){
+        const hit=model.tap(e.clientX/c.clientWidth,e.clientY/c.clientHeight)
+        if(hit==='door')doors()
+        else if(hit==='walk'){
+          closed=0
+          const w=model.walk
+          if(w.touring)w.stop()
+          else w.step(w.progress+(w.progress>.92?-.15:.125))
+        }
+        controls();wake()
       }
       c.classList.remove('moving');drag=null;sync()
     }
     for(const type of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(type,end)
-    c.addEventListener('dblclick',reset)
     c.addEventListener('keydown',e=>{
+      if(e.metaKey||e.ctrlKey||e.altKey)return
       if(e.key==='Home')reset()
-      else if(e.key==='Enter'){closed=1-closed;controls()}
-      else if(e.key==='ArrowLeft'||e.key==='ArrowRight')tx=clamp(tx+(e.key==='ArrowLeft'?-.35:.35))
-      else if(e.key==='ArrowUp'||e.key==='ArrowDown')ty=clamp(ty+(e.key==='ArrowUp'?.35:-.35))
+      else if(e.key==='Enter')doors()
+      else if(model.walk.walk(e.key))closed=0
       else return
-      intro=false;e.preventDefault();e.stopPropagation();dirty=true;sync();wake()
+      e.preventDefault();e.stopPropagation();controls();wake()
     })
-    c.addEventListener('webglcontextlost',e=>{if(c===canvas&&on)fallback(e)})
+    c.addEventListener('webglcontextlost',()=>{if(c===canvas&&on)fallback('Graphics context lost')})
   }
   async function mount(){
     const ticket=++seq
     status.textContent='assembling'
     photo.replaceChildren();shown=''
-    button.hidden=dolly.hidden=true
+    button.hidden=dolly.hidden=path.hidden=true
     try{
-      const {createModel}=await import('./coast-model.js?v=solstice3')
+      const {createModel}=await import('./palm-coast.js?v=ps1')
       if(!on||ticket!==seq)return
-      let candidate,c
-      for(const legacy of (navigator.gpu&&!qs.has('webgl')?[false,true]:[true])){
-        c=document.createElement('canvas');c.hidden=true
-        try{
-          candidate=await createModel(c,legacy)
-          if(ticket!==seq||!on){candidate.dispose();return}
-          if(reduced||candidate.software)await candidate.ready
-          if(ticket!==seq||!on){candidate.dispose();return}
-          candidate.resize(innerWidth,innerHeight)
-          candidate.setFinishes(finishes)
-          x=intro&&!reduced?-.32:tx;t=tone
-          candidate.render(time,t,x,z,y,slide*slide*(3-2*slide))
-          if(candidate.backend==='WebGPU')await candidate.renderer.backend.device.queue.onSubmittedWorkDone()
-          break
-        }catch(e){
-          candidate?.dispose()
-          if(ticket!==seq||!on)return
-          if(legacy)throw e
-        }
-      }
-      if(ticket!==seq||!on){candidate.dispose();return}
-      canvas=c;model=candidate;start=0;dirty=true
-      interact(canvas);layer.append(canvas)
-      if(canvas.clientWidth!==innerWidth||canvas.clientHeight!==innerHeight)model.resize(layer.clientWidth||innerWidth,layer.clientHeight||innerHeight)
-      wake()
+      const c=document.createElement('canvas');c.hidden=true
+      const candidate=await createModel(c,reduced)
+      if(!on||ticket!==seq){candidate.dispose();return}
+      canvas=c;model=candidate
+      candidate.walk.restore(saved)
+      candidate.setFinishes(finishes)
+      candidate.resize(layer.clientWidth||innerWidth,layer.clientHeight||innerHeight)
+      interact(canvas);layer.append(canvas);wake()
     }catch(e){if(ticket===seq)fallback(e)}
   }
   button.addEventListener('click',()=>{
     tone=1-tone
     if(!live){still();return}
-    controls();dirty=true;wake()
+    controls();wake()
   })
   dolly.addEventListener('click',()=>{
     if(!live){live=true;mount();return}
-    intro=false
-    if(tz)reset()
-    else {tz=1;tx=portrait()?.52:.36;ty=-.08;dirty=true;controls();wake()}
+    const walk=model.walk
+    if(walk.touring)walk.stop()
+    else{closed=0;walk.travel()}
+    controls();wake()
   })
   addEventListener('resize',size)
   document.addEventListener('visibilitychange',()=>document.hidden?pause():wake())
@@ -257,11 +253,12 @@ export function createCoast({reduced,portrait,hasGL,standalone=false,onChange}) 
     }else{
       ++seq
       pause()
-      button.hidden=dolly.hidden=true
+      if(model){model.walk.stop();saved=model.walk.state()}
+      button.hidden=dolly.hidden=path.hidden=true
       photo.replaceChildren();shown='';status.textContent=''
       delete layer.dataset.renderer
       if(canvas)canvas.hidden=true
-      idle=setTimeout(release,9000)
+      idle=setTimeout(release,2100)
     }
   }
   sync()

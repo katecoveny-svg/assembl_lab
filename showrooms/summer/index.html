@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#153a40">
-<title>Summer in Waiheke and Wānaka · assembl.</title>
-<meta name="description" content="Move around a pool terrace on Waiheke or a timber launch at Lake Wānaka in 3D. Try different fabrics and leather in the sun.">
+<title>Summer in Palm Springs and Wānaka · assembl.</title>
+<meta name="description" content="Walk through a Palm Springs house or a timber launch at Lake Wānaka in 3D. Try different fabrics and leather in the sun.">
 <style>
 @font-face{font-family:Instrument;src:url('/lab/v3/instrument.woff') format('woff');font-weight:400 700;font-display:swap}
 :root{
@@ -94,6 +94,14 @@ body.clear #frame{position:fixed;right:var(--right);top:var(--cap);opacity:.75;b
   header{font-size:15px}
   #frame{width:40px;min-height:40px}
 }
+#passage{display:flex;align-items:center;justify-content:center;gap:12px;padding:0 15px;position:fixed;z-index:3;left:50%;top:calc(var(--cap) + 56px);transform:translateX(-50%);width:max-content;max-width:calc(100vw - 20px);background:#071f26bb;backdrop-filter:blur(12px);border:1px solid #fff5;border-radius:28px}
+#passage input{accent-color:white;width:clamp(75px,18vw,225px);min-width:40px;cursor:pointer;margin:0;min-height:44px}
+#passage button{min-height:44px;font-size:14px;white-space:nowrap;padding:0}
+#night{border-left:1px solid #fff4;padding-left:12px!important}
+.clear #passage,#passage[hidden]{display:none}
+@media(max-width:650px){#passage{top:calc(var(--cap) + 104px)}}
+@media(max-width:530px){#passage{font-size:13px;gap:9px;padding:0 12px}#passage button{font-size:13px}nav{gap:6px;font-size:14px}#night{padding-left:9px!important}}
+@media(max-width:380px){nav{font-size:12px;gap:4px}header{gap:4px}#logo{width:78px}#passage{gap:6px}#passage button{font-size:12px}}
 </style>
 </head>
 <body>
@@ -101,7 +109,7 @@ body.clear #frame{position:fixed;right:var(--right);top:var(--cap);opacity:.75;b
 <header>
   <a href="https://www.assembl.co.nz/" aria-label="Assembl home"><img id="logo" alt="assembl."></a>
   <nav aria-label="Choose a location">
-    <a href="?scene=pool" data-place="pool">Waiheke</a><span aria-hidden="true">/</span>
+    <a href="?scene=pool" data-place="pool">Palm Springs</a><span aria-hidden="true">/</span>
     <a href="?scene=launch" data-place="launch">Wānaka</a>
   </nav>
   <aside>
@@ -110,6 +118,10 @@ body.clear #frame{position:fixed;right:var(--right);top:var(--cap);opacity:.75;b
   </aside>
 </header>
 <p id="message" role="status" hidden><span></span><button hidden id="retry">Try again</button></p>
+<div id="passage" hidden>
+  <button id="tour">Walk inside</button><input aria-label="Walk from pool to entry" id="distance" type="range" min="0" max="1000" value="0">
+  <button id="turn">Turn around</button><button id="night">Dusk</button>
+</div>
 <footer hidden>
   <div id="caption">
     <h1></h1>
@@ -124,14 +136,15 @@ body.clear #frame{position:fixed;right:var(--right);top:var(--cap);opacity:.75;b
     </div>
   </div>
 </footer>
-<noscript>Enable JavaScript to explore Waiheke and Wānaka in 3D.</noscript>
+<noscript>Enable JavaScript to explore Palm Springs and Wānaka in 3D.</noscript>
+<script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
 <script type="module">
 const $=id=>document.getElementById(id)
 const stage=$('stage'),footer=document.querySelector('footer'),message=$('message')
 const places=[...document.querySelectorAll('[data-place]')]
 const root=(location.hostname.startsWith('lab.')||location.hostname.endsWith('.assembl-lab.pages.dev'))?'/agency-home':''
 $('logo').src=root+'/pavilion/assets/wordmark.svg'
-const pool={title:'Poolside',change:'Change stripes',colours:['Coral','Lagoon','Olive'],dyes:['#c64d2c','#1b878e','#737b39']}
+const pool={title:'Desert house',change:'Stripes',colours:['Tangerine','Lagoon','Citron'],dyes:['#e86732','#198c95','#b4b24a']}
 const launch={title:'At the jetty',change:'Change leather',colours:['Lagoon','Terracotta','Ivory'],dyes:['#9bcdca','#b85936','#f0e4ca']}
 const scenes={pool,launch}
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -141,7 +154,7 @@ function read(){
   const params=new URLSearchParams(location.search)
   const id=params.get('scene')==='launch'?'launch':'pool'
   const state={x:0,y:0,zoom:1,fabric:0}
-  for(const [key,min,max] of [['x',-1,1],['y',-1,1],['zoom',id==='launch'?.62:.66,id==='launch'?1:1.03],['fabric',0,2]]){
+  for(const [key,min,max] of [['x',-1,1],['y',-1,1],['zoom',.62,id==='launch'?1:1.25],['fabric',0,2],['step',0,1],['shift',-1,1],['dusk',0,1]]){
     const raw=params.get(key),v=Number(raw)
     if(raw && v>=min && v<=max && (key!=='fabric'||Number.isInteger(v)))state[key]=v
   }
@@ -150,7 +163,7 @@ function read(){
 function address(id,state){
   const url=new URL(location.href)
   url.searchParams.set('scene',id)
-  for(const key of ['x','y','zoom','fabric']){
+  for(const key of ['x','y','zoom','fabric','step','shift','dusk']){
     const value=Math.round((state?.[key]??(key==='zoom'?1:0))*10000)/10000
     if(value===(key==='zoom'?1:0))url.searchParams.delete(key)
     else url.searchParams.set(key,value)
@@ -186,6 +199,7 @@ function draw(t){
   previous=t
   clock+=Math.min(dt,.13)
   active.world.render(clock,dt,0)
+  if(active.world.walk)walkUI()
   if(!reduced.matches||clock<impulse)wake()
 }
 function adjust(action,...args){
@@ -197,6 +211,19 @@ function adjust(action,...args){
   saveTimer=setTimeout(remember,240)
   wake()
 }
+function walkUI(){
+  const {world}=active
+  const path=world.walk,save=world.save()
+  const label=path.touring?'Pause walk':path.paused?'Resume':save.step>.5?'Walk out':save.step>0?'Walk on':'Walk inside'
+  if($('tour').textContent!==label)$('tour').textContent=label
+  if(document.activeElement!==$('distance')||path.touring)$('distance').value=Math.round(1000*path.progress)
+  const light=save.dusk?'Day':'Dusk'
+  if($('night').textContent!==light)$('night').textContent=light
+}
+$('tour').onclick=()=>adjust('travel')
+$('turn').onclick=()=>{active?.world?.walk?.reverse();wake();remember()}
+$('night').onclick=()=>adjust('dusk')
+$('distance').oninput=e=>{active?.world?.walk?.step(+e.target.value/1000);wake();remember()}
 $('fabric').onclick=()=>adjust('fabric')
 $('in').onclick=()=>adjust('zoom',.88)
 $('out').onclick=()=>adjust('zoom',1/.88)
@@ -236,6 +263,9 @@ function input(canvas){
     adjust('zoom',Math.exp(Math.max(-.18,Math.min(.18,e.deltaY*(e.deltaMode?.025:.0015)))))
   }
   canvas.onkeydown=e=>{
+    if(!e.altKey&&!e.metaKey&&!e.ctrlKey&&active?.world?.walk?.walk(e.key)){
+      e.preventDefault();wake();clearTimeout(saveTimer);saveTimer=setTimeout(remember,260);return
+    }
     if(e.altKey||e.ctrlKey||e.metaKey)return
     const keys={ArrowLeft:['move',-.08,0],ArrowRight:['move',.08,0],ArrowUp:['move',0,-.08],ArrowDown:['move',0,.08],
       Home:['reset'],Enter:['fabric'],' ':['fabric'],'+':['zoom',.9],'=':['zoom',.9],'-':['zoom',1/.9]}
@@ -269,7 +299,7 @@ async function openScene(){
   loading=true
   stop()
   clearTimeout(saveTimer)
-  message.hidden=footer.hidden=true
+  message.hidden=footer.hidden=$('passage').hidden=true
   const timer=setTimeout(()=>{
     if(ticket===serial)status('assembling')
   },550)
@@ -282,7 +312,7 @@ async function openScene(){
   try{
     next.gl=canvas.getContext('webgl2',{antialias:true,powerPreference:'high-performance'})
     if(!next.gl)throw Error('WebGL 2 unavailable')
-    const {createSummer}=await import(root+'/showcase/world/summer-'+id+'.js?v=solstice3')
+    const {createSummer}=await import(root+'/showcase/world/summer-'+id+'.js?v=springs1')
     if(ticket!==serial){discard(next);return}
     const world=next.world=await createSummer({canvas,low:matchMedia('(pointer:coarse)').matches,reduced:reduced.matches})
     if(ticket!==serial){discard(next);return}
@@ -296,6 +326,7 @@ async function openScene(){
       e.preventDefault()
       stop()
       footer.hidden=true
+      $('passage').hidden=true
       loading=true
       status('The 3D view was interrupted.',true)
     })
@@ -305,7 +336,10 @@ async function openScene(){
     discard(old)
     loading=false
     document.body.dataset.scene=id
-    document.title=info.title+' · '+(id==='pool'?'Waiheke':'Wānaka')+' · assembl.'
+    $('passage').hidden=id!=='pool'
+    $('hint').textContent=id==='pool'?'Drag to look around · Tap the floor to step':'Drag to explore · Tap the water'
+    if(id==='pool')walkUI()
+    document.title=info.title+' · '+(id==='pool'?'Palm Springs':'Wānaka')+' · assembl.'
     document.querySelector('h1').textContent=info.title
     $('label').textContent=info.change
     colour()
@@ -319,12 +353,12 @@ async function openScene(){
   }catch(error){
     discard(next)
     if(ticket===serial){
-      if(!next.gl){
+      if(!next.gl&&id==='launch'){
         stage.style.backgroundImage='url('+root+'/showcase/stills/summer-'+id+'.webp)'
         stage.style.backgroundSize='cover'
         stage.style.backgroundPosition=id==='pool'?'72% center':'center'
       }
-      status(next.gl?'The 3D scene couldn’t open.':'Still preview · Enable WebGL 2 for 3D.',true)
+      status(next.gl?'The 3D scene couldn’t open.':'Enable WebGL 2 for the 3D walk.',true)
     }
   }finally{clearTimeout(timer)}
 }
