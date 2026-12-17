@@ -61,6 +61,7 @@ export function environment(canvas){
   requests.push(new Promise(resolve=>{
    texture=loader.load(url,()=>{shadow();resolve()},undefined,()=>{console.warn('Material unavailable',url);resolve()})
   }))
+  texture.name=file
   texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.repeat.set(x,y)
   if(!linear)texture.colorSpace=T.SRGBColorSpace
   texture.anisotropy=Math.min(low?4:8,renderer.capabilities.getMaxAnisotropy())
@@ -77,7 +78,7 @@ export function environment(canvas){
   sun.intensity=3.25-evening*2.65
   scene.environmentIntensity=.8-.66*evening
   hemi.color.set(0xdcecff).lerp(night,evening)
-  hemi.intensity=.68-.43*evening
+  hemi.intensity=.71-.39*evening
   scene.fog.color.set(0xc6d7dc).lerp(night,evening)
   renderer.toneMappingExposure=1+.14*evening
   shadow()
@@ -93,5 +94,5 @@ export function environment(canvas){
   scene.environment?.dispose();sun.shadow.dispose()
   textures.forEach(tex=>tex.dispose());renderer.dispose()
  }
- return {T,renderer,scene,camera,low,reduced,shadow,tex,assets,resize,dispose,light,ready:()=>Promise.all(requests),dirty:()=>{const d=dirty;dirty=false;return d}}
+ return {T,sun,renderer,scene,camera,low,reduced,shadow,tex,assets,resize,dispose,light,ready:()=>Promise.all(requests),dirty:()=>{const d=dirty;dirty=false;return d}}
 }

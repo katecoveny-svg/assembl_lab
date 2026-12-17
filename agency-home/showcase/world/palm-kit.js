@@ -35,7 +35,7 @@ function radiance(buffer){
 
 export { RoundedBoxGeometry } from '/assets/vendor/three/addons/geometries/RoundedBoxGeometry.js'
 export { mergeGeometries } from '/assets/vendor/three/addons/utils/BufferGeometryUtils.js'
-import {pool} from '/showrooms/grounds/pool.mjs?v=ps1'
+import {pool} from '/showrooms/grounds/pool.mjs?v=field2'
 
 export function environment({canvas,low,reduced,coast=false}){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(53,innerWidth/innerHeight,.045,1800)
@@ -64,6 +64,7 @@ export function environment({canvas,low,reduced,coast=false}){
   requests.push(new Promise(resolve=>{
    texture=loader.load(url,()=>{shadow();resolve()},undefined,()=>{console.warn('Material unavailable',url);resolve()})
   }))
+  texture.name=file
   texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.repeat.set(x,y)
   if(!linear)texture.colorSpace=T.SRGBColorSpace
   texture.anisotropy=Math.min(low?4:8,renderer.capabilities.getMaxAnisotropy())
@@ -80,7 +81,7 @@ export function environment({canvas,low,reduced,coast=false}){
   sun.intensity=coast?3.25-evening*2.65:3.65-evening*2.87
   scene.environmentIntensity=.84-.665*evening
   hemi.color.set(0xdcecff).lerp(night,evening)
-  hemi.intensity=.68-.43*evening
+  hemi.intensity=.71-.39*evening
   scene.fog.color.set(coast?0xc6d7dc:0xe7c79f).lerp(night,evening)
   renderer.toneMappingExposure=1+.22*evening
   shadow()
@@ -97,7 +98,7 @@ export function environment({canvas,low,reduced,coast=false}){
   textures.forEach(tex=>tex.dispose());renderer.dispose()
  }
  const swatch=new T.Color(0xe86732)
- return {swatch,T,renderer,scene,camera,low,reduced,shadow,tex,assets,resize,dispose,light,ready:()=>Promise.all(requests),dirty:()=>{const d=dirty;dirty=false;return d}}
+ return {swatch,T,sun,renderer,scene,camera,low,reduced,shadow,tex,assets,resize,dispose,light,ready:()=>Promise.all(requests),dirty:()=>{const d=dirty;dirty=false;return d}}
 }
 
 // The continuous terrazzo walk wraps around an open pool shell.
@@ -136,13 +137,16 @@ export function court(ctx){
    shader.fragmentShader='varying vec3 floorWorld;\n'+shader.fragmentShader
     .replace('#include <map_fragment>',`
      vec2 pFloor=floorWorld.xz;
-     vec2 tileCoord=pFloor*0.345+0.08*floor(pFloor*0.044);
+     vec2 tileCoord=pFloor*0.391+0.131;
+     #ifdef USE_INSTANCING_COLOR
+       tileCoord+=floor(vColor.r*22.)*.081;
+     #endif
      diffuseColor*=texture2D(map,tileCoord);
      float inset=smoothstep(-1.25,1.,-pFloor.y)*smoothstep(-8.8,-7.9,-abs(pFloor.x));
      float gap=min(8.49-abs(pFloor.x),pFloor.y+7.);
-     float contact=mix(1.,.46+.54*smoothstep(.0,.55,gap),inset);
+     float contact=mix(1.,.61+.39*smoothstep(.0,.55,gap),inset);
      float ledge=length(max(abs(pFloor-vec2(-1.,5.2))-vec2(4.98,2.38),0.));
-     diffuseColor.rgb*=contact*(1.-.24*inset)*mix(.62,1.,smoothstep(0.,.077,ledge));`)
+     diffuseColor.rgb*=contact*(1.-.095*inset)*mix(.62,1.,smoothstep(0.,.077,ledge));`)
   }
   return material
  })

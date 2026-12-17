@@ -214,7 +214,7 @@ export function createCoast({reduced,portrait,hasGL,standalone=false,onChange}) 
     photo.replaceChildren();shown=''
     button.hidden=dolly.hidden=path.hidden=true
     try{
-      const {createModel}=await import('./palm-coast.js?v=ps1')
+      const {createModel}=await import('./palm-coast.js?v=field2')
       if(!on||ticket!==seq)return
       const c=document.createElement('canvas');c.hidden=true
       const candidate=await createModel(c,reduced)

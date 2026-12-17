@@ -1,4 +1,47 @@
-import {RoundedBoxGeometry,mergeGeometries} from './palm-kit.js?v=ps1'
+import {RoundedBoxGeometry,mergeGeometries} from './palm-kit.js?v=field2'
+
+// One repeat is about half a metre on the sewn panels. Keep both maps
+// on the same grain. Linen normal and roughness data are not colour textures.
+export function upholstery(T,tex){
+ return {map:tex('rough_linen.webp'),normalMap:tex('rough_linen-n.webp',1,1,true),normalScale:new T.Vector2(1.06,1.06)}
+}
+
+// Two bias-cut cloth skins share a pinched, piped rim. Pack the samples near
+// the hem, where the fill gathers. The lower seam beds into the seat cushion.
+export function pillows(T,low,grid,piece,tube){
+ const {PI,sin,cos,abs,max}=Math
+ return function cushion(type,c,x,y,z,w,h,d,lean,yaw,tilt,variant=0){
+  const q=new T.Quaternion().setFromEuler(new T.Euler(lean,yaw,tilt,'YXZ'))
+  const m=low?11:17,n=low?9:14
+  function pillow(u,v,front){
+   const a=(2*u-1)*.39-.61*cos(PI*u), b=(2*v-1)*.39-.61*cos(PI*v)
+   const fa=max(0,1-a*a),fb=max(0,1-b*b),f=fa*fb
+   const pull=(.46+.54*sin(3*b+variant)**2)*sin(a*20+4*b+variant)*fa**.4*abs(b)**4
+   const pinch=(.58+.42*sin(4*a+variant)**2)*sin(b*17-2*a+variant)*fb**.4*abs(a)**5
+   const fold=.88+.12*sin(a*5.5+variant)
+   const px=.5*w*a*(1-.029*b**4-.038*fb*fold)+.016*h*sin(3*b+variant)
+   const py=.5*h*b*(1-.04*a**4-.095*fa*fold)+.024*h*sin(a*4+variant)-.054*h*max(0,-b)**3*fa
+   const pz=d*(.582*front*f**.333*(1+.19*pull+.2*pinch-.107*b)+.11*a*b+.045*cos(5*a+2*b+variant))
+   return new T.Vector3(px,py,pz).applyQuaternion(q).add(new T.Vector3(x,y,z)).toArray()
+  }
+  for(const side of [-1,1]){
+   const g=grid(m,n,(u,v)=>pillow(side===1?u:1-u,v,side))
+   piece(type,g,c,0,0,0,w*2.08,h*2.08,(i,X,Y,Z)=>{
+    const a=i%(m+1)/m,b=Math.floor(i/(m+1))/n
+    const hem=Math.min(a,1-a,b,1-b)
+    const gathered=.75+.25*Math.min(1,hem*7)
+    const contact=.38+.62*Math.min(1,Math.max(0,(Y-y+.35*h)/(.36*h)))
+    return gathered*contact*(.99+.038*sin(9*a+variant)*cos(10*b))
+   })
+  }
+  const rim=[]
+  for(let j=0;j<4;j++)for(let i=0;i<8;i++){
+   const t=i/8
+   rim.push(pillow(j===0?t:j===2?1-t:+(j===1),j===1?t:j===3?1-t:+(j===2),1))
+  }
+  tube(type,c,rim,.0045,low?28:44,true)
+ }
+}
 
 // A long, low bench in white oak. Local front faces +X, towards the room.
 export function daybed({T,group,low,tex,swatch}){
@@ -6,7 +49,7 @@ export function daybed({T,group,low,tex,swatch}){
  const V=(...p)=>new T.Vector3(...p),up=V(0,1,0)
  const gloss=(roughness,rest={})=>new T.MeshStandardMaterial({vertexColors:true,roughness,side:T.DoubleSide,...rest})
  const matPath='/architecture/house/materials/'
- const linen={map:tex('rough_linen.webp'),normalMap:low?null:tex('rough_linen-n.webp',1,1,true),normalScale:new T.Vector2(.31,.31)}
+ const linen=upholstery(T,tex)
  const materials={
   wood:gloss(.37,{map:tex(matPath+'oak_veneer_01-diff.webp')}),
   stone:gloss(.44,{map:tex(matPath+'Travertine009-diff.webp')}),
@@ -65,6 +108,10 @@ export function daybed({T,group,low,tex,swatch}){
  function turn(type,c,x,z,section,n=low?20:30,wide=1,deep=1){
   const g=new T.LatheGeometry(section.map(p=>new T.Vector2(...p)),n)
   g.scale(wide,1,deep)
+  if(type==='wood'&&wide>1){
+   const {position,uv}=g.attributes
+   for(let i=0;i<position.count;i++)uv.setXY(i,position.getX(i)*.98,position.getZ(i)*.98+position.getY(i)*.34)
+  }
   piece(type,g,c,x,0,z)
  }
  function grid(m,n,fn){
@@ -100,52 +147,51 @@ export function daybed({T,group,low,tex,swatch}){
  for(let i=0;i<14;i++)block('wood',sand,(i-6.5)*.17,.22,0,.131,.048,.91,.007)
  block('wood',sand,.253,.526,-.474,1.958,.603,.083,.039,-.15)
  // A lightly crowned linen seat with two sewn welts along the boxing.
- const pan=new RoundedBoxGeometry(2.47,.231,.998,low?3:6,.089)
- const pos=pan.attributes.position
- for(let i=0;i<pos.count;i++){
-  const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i)
-  const lift=.024*(1-(x/1.24)**2)*(1-(z/.505)**2)*Math.max(y/.116,0)
-  pos.setY(i,y+lift)
-  pos.setZ(i,z+.0019*sin(22*x+.6*sin(39*x))*sin(y*43))
+ // Each cross-section describes a complete soft edge. This keeps a continuous
+ // highlight across the flat top and the boxing instead of flat triangle facets.
+ const section=[[.26,.006],[.397,.005],[.46,.014],[.492,.039],[.496,.065],[.502,.111],[.5,.153],
+  [.496,.173],[.488,.196],[.469,.214],[.417,.226],[.336,.232],[.232,.237],[.122,.24],[0,.241]]
+ const profile=[...section,...section.slice(0,-1).reverse().map(([z,y])=>[-z,y]),[.26,.006]]
+ const nx=low?28:48,nz=profile.length-1
+ function seat(u,j){
+  const [z,h]=profile[j],s=2*u-1
+  const a=.75*s+.25*sin(s*pi/2)
+  const x=a*(1.237-.051*(z/.502)**8)
+  const slope=abs(a)**16
+  const bulk=h>.19?.018*(1-a*a)*(1-(z/.51)**2):0
+  const rumple=(.003*sin(24*x+4*z)+.002*cos(48*x-8*z))*abs(z/.502)**5
+  const sink=.032*Math.exp(-14*(z+.248)**2)*Math.max(0,1-((x-.14)/1.2)**8)
+  return [x,.245+.117+(h-.117)*(1-.14*slope)+bulk+rumple-(h>.19?sink*(h-.19)/.051:0),
+   z*(1-.06*slope)+.0027*sin(16*x+8*h)*sin(h*43)]
  }
- pan.computeVertexNormals()
- piece('accent',pan,ivory,0,.354,0,3.2,1.5,(i,x,y,z)=>.87+.12*y/.12+.036*sin(x*8.9+z))
- for(const y of [.285,.417]){
-  const path=[]
-  for(let j=0;j<4;j++)for(let k=0;k<=5;k++){
-   const t=(j+k/5)*pi/2
-   path.push([(j===1||j===2?-1:1)*1.136+.096*cos(t),y,(j>=2?-1:1)*.405+.089*sin(t)])
+ const skin=grid(nx,nz,(u,v)=>seat(u,Math.round(v*nz)))
+ // Accumulate distance under the fabric rather than projecting its UVs
+ // onto a flat plane. The warp continues round both rolled shoulders.
+ let length=0
+ for(let j=0;j<=nz;j++){
+  if(j)length+=Math.hypot(profile[j][0]-profile[j-1][0],profile[j][1]-profile[j-1][1])
+  for(let i=0;i<=nx;i++){
+   const k=i+j*(nx+1)
+   skin.attributes.uv.setXY(k,skin.attributes.position.getX(k),length)
   }
-  tube('accent',0xe1d9ca,path,.0039,72,true)
  }
- // Broad, two-sided pinched pillow skins. A small gathering at each side
- // keeps the piped perimeter taut while the centre bows out from it.
- function cushion(type,c,x,y,z,w,h,d,lean,yaw,tilt,variant=0){
-  const q=new T.Quaternion().setFromEuler(new T.Euler(lean,yaw,tilt,'YXZ'))
-  const m=low?11:18,n=low?9:15
-  function pillow(u,v,front){
-   const a=2*u-1,b=2*v-1
-   const f=Math.max(0,(1-a*a)*(1-b*b))
-   const wrinkle=(sin(19*a+3*b+variant)+.3*sin(33*a-5*b)+sin(26*b+5*a))*f**.44*(1-f)**3
-   const px=w*.5*a*(1-.062*b**4)+.012*sin(3*b+variant)
-   const py=h*.5*b*(1-.084*a**4)-.021*(1-a*a)*b*b+.011*sin(a*5+variant)
-   const pz=.59*d*front*(f**.34+.105*wrinkle)+.024*a*b+.013*cos(5*a+2*b+variant)
-   return V(px,py,pz).applyQuaternion(q).add(V(x,y,z)).toArray()
-  }
-  for(const side of [-1,1]){
-   const g=grid(m,n,(u,v)=>pillow(u,v,side))
-   piece(type,g,c,0,0,0,w*1.7,h*1.7,(i,X,Y,Z)=>{
-    const edge=Math.sin(pi*(i%(m+1))/m)*Math.sin(pi*Math.floor(i/(m+1))/n)
-    return .77+.23*edge+.16*(Y-y)/h
-   })
-  }
-  const rim=[]
-  for(let j=0;j<4;j++)for(let i=0;i<7;i++){
-   const t=i/7
-   rim.push(pillow(j===0?t:j===2?1-t:+(j===1),j===1?t:j===3?1-t:+(j===2),1))
-  }
-  tube(type,c,rim,.004,low?32:56,true)
+ piece('accent',skin,ivory,0,0,0,2.08,2.08,(i,x,y,z)=>{
+  const seam=Math.min(abs(y-.31),abs(y-.418))
+  const belowBack=Math.exp(-11*(z+.253)**2)*Math.max(0,1-((x-.15)/1.16)**8)
+  return (.71+.28*Math.min(1,(y-.245)*4.6))*(1-.54*belowBack)*(1-.2*Math.exp(-seam*137))
+ })
+ for(const end of [0,1]){
+  const cap=grid(nz,2,(u,v)=>{
+   const p=seat(end,Math.round(u*nz))
+   return [p[0]+(2*end-1)*.011*sin(pi*v),.36+(p[1]-.36)*(1-v),p[2]*(1-v)]
+  })
+  piece('accent',cap,ivory,0,0,0,2.8,.88)
  }
+ for(const j of [4,7])for(const k of [j,28-j]){
+  const path=Array.from({length:25},(_,i)=>seat(i/24,k))
+  tube('accent',0xd5c4b1,path,.0048,low?30:46)
+ }
+ const cushion=pillows(T,low,grid,piece,tube)
  cushion('accent',ivory,-.227,.703,-.302,.955,.624,.294,-.355,-.03,.022)
  cushion('accent',ivory,.729,.705,-.295,.946,.616,.292,-.36,.046,-.036,2)
  cushion('cloth',green,.802,.653,-.063,.542,.534,.225,-.372,-.162,.142,3)
@@ -153,7 +199,7 @@ export function daybed({T,group,low,tex,swatch}){
  cushion('cloth',0xb8683e,-.495,.626,-.101,.488,.499,.186,-.266,.212,.224,1)
  // Folded wool throw. A continuous section over the eased edge and a
  // returning underside. The fringes start on the displaced edge of the cloth.
- const route=[[-.253,.492],[-.204,.505],[-.101,.516],[.043,.508],[.186,.513],[.346,.498],[.429,.486],[.473,.472],[.504,.45],[.522,.409],[.525,.32],[.531,.238],[.554,.142]]
+ const route=[[-.253,.501],[-.204,.503],[-.101,.505],[.043,.504],[.186,.503],[.346,.494],[.429,.487],[.477,.475],[.509,.448],[.522,.409],[.525,.32],[.531,.238],[.554,.142]]
  const rows=route.length-1,cols=low?32:58
  function cloth(u,v,lower=0){
   const i=Math.min(rows-1,Math.floor(v*rows)),f=v*rows-i
@@ -161,14 +207,14 @@ export function daybed({T,group,low,tex,swatch}){
   const y=route[i][1]*(1-f)+route[i+1][1]*f
   const t=Math.max(0,Math.min(1,(v-.5)*4)),drape=.01*sin(tau*(u*4+.31*v))+.006*cos(11*u*pi+3*v)+.021*sin(3*pi*u+.66*v)
   const x=-.868+(u-.5)*.568+.037*sin(2*v+.8)+.023*cos(13*u)*v
-  const bend=(drape+.012+lower)*(.65+.35*t)
-  return [x,y+bend*(1-t)+(.021*sin(5*u)+.008*cos(11*u))*t,z+bend*t+.022*(.5-u)]
+  const bend=(drape+.032+lower)*(.65+.35*t)
+  return [x,y+bend*(1-t)+(.016*sin(5*u)+.007*cos(11*u))*t,z+bend*t+.013*(.5-u)]
  }
  for(const depth of [0,-.009]){
   const g=grid(cols,rows,(u,v)=>cloth(u,v,depth))
   piece('rug',g,ivory,0,0,0,.95,1.5,i=>{
    const u=i%(cols+1),v=Math.floor(i/(cols+1))
-   return u===3||u===cols-3||v===rows-1?.52:.93+.07*sin(u*.57+.21*v)
+   return (u===3||u===cols-3||v===rows-1?.42:.88+.12*sin(u*4*tau/cols+.86*v))*(.93+.1*cos(3*pi*u/cols+.06*v))
   })
  }
  for(const k of [0,1]){

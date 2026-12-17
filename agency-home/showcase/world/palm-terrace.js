@@ -1,5 +1,5 @@
 // Pool terrace, metres. Local X runs from the chaise hinge towards the pool.
-import { RoundedBoxGeometry, mergeGeometries } from './palm-kit.js?v=ps1'
+import { RoundedBoxGeometry, mergeGeometries } from './palm-kit.js?v=field2'
 
 export function terrace(ctx){
   const {T,group,tex,low,swatch}=ctx
@@ -7,8 +7,8 @@ export function terrace(ctx){
   const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
   const mix=(a,b,s)=>a+(b-a)*s
   const batches=new Map()
-  const rough=tex('rough_linen.webp',3.4,3.4)
-  const weave=tex('pillow-weave-n.webp',4.2,4.2,true)
+  const rough=tex('rough_linen.webp')
+  const weave=tex('rough_linen-n.webp',1,1,true)
   const oak=tex('cedar.webp')
   const travertine=tex('/architecture/house/materials/Travertine009-diff.webp')
   function material(name,opts={}){
@@ -20,7 +20,7 @@ export function terrace(ctx){
   const metal=material('Burnished brass',{metalness:.82,roughness:.28})
   const plain=material('Powder coat and ceramics',{roughness:.36})
   const stone=material('Filled travertine',{map:travertine,roughness:.46})
-  const linen={map:rough,normalMap:weave,normalScale:new T.Vector2(.26,.26),roughness:.89}
+  const linen={map:rough,normalMap:weave,normalScale:new T.Vector2(1.09,1.09),roughness:.89}
   const textile=material('Woven sailcloth',linen)
   const accent=material('Custom colour • marine canvas',linen)
   accent.color=swatch
@@ -31,8 +31,14 @@ export function terrace(ctx){
   let origin=v(),yaw=0
   const axis=v(0,1,0)
   function add(g,mat,tint=0xffffff){
-    if(g.index)g=g.toNonIndexed()
+    if(!g.index)g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i))
     const p=g.attributes.position
+    // Retain shared vertices for the swept and draped panels, and share the
+    // same GPU linen textures as the lounge by scaling the cut UVs in metres.
+    if(mat===textile||mat===accent){
+      const uv=g.attributes.uv
+      for(let i=0;i<uv.array.length;i++)uv.array[i]*=2.08
+    }
     if(!g.attributes.color){
       const c=new T.Color(tint),rgb=new Float32Array(3*p.count)
       for(let i=0;i<p.count;i++)c.toArray(rgb,3*i)
@@ -118,21 +124,22 @@ export function terrace(ctx){
       const m=k%2?textile:texture,c=k%2?ivory:tone
       const point=(s,u)=>{
         const a=mix(a0,a1,s)
-        const arc=sin(s*PI),b=.006*arc*sin(3*PI*s+1.25*k)
-        const radius=r*u*(1.-.014*arc)
-        return v(x+radius*cos(a),mix(crown,edge,u)+.104*sin(PI*u)-u*(.018*arc+b),z+radius*sin(a))
+        const arc=sin(s*PI)
+        const b=arc*(.008*sin(3*PI*s+1.25*k)+.0038*sin(6*PI*s+u*7+k)*u*u)
+        const radius=r*u*(1.-.017*arc-.005*sin(TAU*s)*sin(PI*u))
+        return v(x+radius*cos(a),mix(crown,edge,u)+.104*sin(PI*u)-u*(.031*arc+b),z+radius*sin(a))
       }
       const hem=(s,t)=>{
         const a=mix(a0,a1,s)
         const p=point(s,1)
-        const f=t*(sin(PI*s)*(.008*sin(TAU*s+k)+.009*sin(3*PI*s-.7*k))-.004)
+        const f=t*(sin(PI*s)*(.014*sin(TAU*s+k)+.012*sin(3*PI*s-.7*k))-.004+.008*cos(a*3+offset))
         p.x+=cos(a)*f;p.z+=sin(a)*f
         p.y-=t*(.102+.081*pow(max(0,sin(s*PI)),.74))
         return p
       }
-      patch(low?4:7,low?4:6,(s,t)=>point(s,.029+.971*t),m,c,
-        (s,t)=>.77+.19*t+.11*sin(PI*s),(s,t)=>[s*.48,t*r])
-      patch(low?6:10,2,(s,t)=>hem(s,t),m,c,(s,t)=>.86+.1*t+.07*sin(PI*s),(s,t)=>[s*.45,t*.17])
+      patch(low?6:10,low?4:6,(s,t)=>point(s,.029+.971*t),m,c,
+        (s,t)=>.68+.2*t+.18*sin(PI*s),(s,t)=>[(s-.5)*.48*t,t*r])
+      patch(low?6:10,2,(s,t)=>hem(s,t),m,c,(s,t)=>.77+.14*t+.12*sin(PI*s),(s,t)=>[s*.45,t*.17])
       patch(low?6:10,1,(s,t)=>{
         const a=mix(a0,a1,s)
         return hem(s,.936+.069*t).add(v(.002*cos(a),0,.002*sin(a)))
@@ -185,16 +192,17 @@ export function terrace(ctx){
       const q=cut(s,0,.026)
       const x=q[0]*t,z=q[1]*t
       const sink=indent*Math.exp(-38*(x*x+z*z))
-      const wrinkle=.0028*pow(t,6)*sin(68*x+7*z)
-      return map(x,h+.022*(1.-t*t)-sink+wrinkle,z)
-    },m,c,(s,t)=>1-.07*t*t,(s,t)=>{
+      const wrinkle=.0037*pow(t,3)*(1.-pow(t,6))*(sin(35*x+7*z)+.74*cos(31*z-4*x))
+      const pull=.004*pow(t,5)*(1.-t)*sin(40*z+15*x)
+      return map(x,h+.022*(1.-t*t)-sink+wrinkle+pull,z)
+    },m,c,(s,t)=>1-.10*t*t-.12*pow(t,12),(s,t)=>{
       const p=cut(s,0,.026);return [t*p[0],t*p[1]]
     })
     if(piped){
       patch(n,low?3:5,(s,t)=>{
         const [x,z]=cut(s,0,.0017-.0041*cos(t*TAU))
         return map(x,h-.016+.0041*sin(t*TAU),z)
-      },textile,0xf6e6c5,()=>1,(s,t)=>[s*2*(W+L),t*.03])
+      },textile,0xe7d9ba,()=>1,(s,t)=>[s*2*(W+L),t*.03])
     }
   }
   function chaise(x,z,tilt,withRoll){
@@ -239,8 +247,11 @@ export function terrace(ctx){
       for(let i=1;i<sections.length;i++){
         const [w1,r1]=sections[i-1], [w2,r2]=sections[i]
         const white=i===4||i===6
-        patch(low?12:19,1,(s,t)=>center.clone().add(v(mix(r1,r2,t)*cos(s*TAU),mix(r1,r2,t)*sin(s*TAU),mix(w1,w2,t))),
-          white?textile:accent,white?ivory:0xffffff)
+        patch(low?12:19,i===5?5:1,(s,t)=>{
+          const w=mix(w1,w2,t),radius=mix(r1,r2,t)*(1+.012*sin(7*TAU*s+7*w)+.057*max(0,1.-(w/.211)**2))
+          return center.clone().add(v(radius*cos(s*TAU),radius*sin(s*TAU),w))
+        },white?textile:accent,white?ivory:0xffffff,
+        (s,t)=>.88+.12*sin(s*TAU),(s,t)=>[s*.63,mix(w1,w2,t)])
       }
     }else{
       cushion((u,h,w)=>back(.641+u,.136+h,w),.246,.486,.094,accent,0xffffff,false,.013)

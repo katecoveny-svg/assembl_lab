@@ -1,3 +1,5 @@
+import {beds} from './plan.mjs'
+
 // Coastal bluff. The house, soil and surf all use the same world metre.
 // The nearest bits of coast are cut into the ground mesh. The more distant
 // islands have independent ridgelines and coves, visible from either side.
@@ -84,10 +86,12 @@ const skies=atmosphere+`
    uv+=bias*.11;
    vec2 sampleA=texture2D(field,uv).rg;
    vec2 sampleB=texture2D(field,uv*2.17+vec2(.16,.05)).rg;
-   float mass=sampleA.x*.66+sampleB.r*.21+.13*sampleA.g;
-   float veil=smoothstep(.437,.623,mass)*smoothstep(.001,.077,h);
-   float thick=smoothstep(.52,.77,mass);
-   float relief=texture2D(field,uv+.034*sun.xz).r-sampleA.x;
+   vec2 detail=texture2D(field,uv*5.74+sampleB*.076).rg;
+   vec2 filament=texture2D(field,uv*vec2(14.8,9.1)+detail*.13).rg;
+   float mass=sampleA.x*.55+sampleB.r*.22+.08*sampleA.g+.089*detail.g+.061*filament.x;
+   float veil=smoothstep(.467,.584,mass)*smoothstep(.001,.095,h);
+   float thick=smoothstep(.49,.79,mass);
+   float relief=texture2D(field,uv+.031*sun.xz).r-sampleA.x+.11*(detail.g-filament.x);
    float facing=pow(sat(dot(d,sun)),4.);
    float edge=sat(.62-relief*2.9-thick*.54+facing*.21);
    vec3 cloud=mix(pair(vec3(.42,.53,.71),vec3(.042,.056,.12)),
@@ -140,20 +144,30 @@ const tide=atmosphere+`
    float reflection=smoothstep(-1.,1.,gap)*smoothstep(.0,.016,height)*
       smoothstep(-.092,.06,slopeToIsland-abs(R.y));
    reflection*=bank.b*(1.-smoothstep(46.,273.,gap));
-   vec3 deep=pair(vec3(.025,.089,.138),vec3(.013,.037,.073));
-   vec3 shoal=pair(vec3(.041,.171,.187),vec3(.025,.073,.092));
-   float nearLand=max(1.-smoothstep(24.,102.,r+32.*(w.r-.5)),(1.-smoothstep(3.,67.,abs(gap)))*bank.b);
+   // Mipmapped wave slopes flatten quickly at grazing angles. Keep the
+   // last visible ripples at an intermediate scale on the open gulf.
+   vec2 chop=texture2D(field,q*.79+.067*w.xy+b*.51,-1.63).gb;
+   vec2 ruffle=texture2D(field,p*vec2(.0049,.021)+b*.27+w*.024,-1.21).gb;
+   chop=mix(chop,ruffle,smoothstep(53.,203.,r));
+   float cap=smoothstep(.56,.82,.46*chop.y+.34*c.y+.2*w.x);
+   vec3 deep=pair(vec3(.009,.069,.121),vec3(.01,.025,.049));
+   vec3 shoal=pair(vec3(.029,.187,.203),vec3(.022,.065,.081));
+   float nearLand=max(1.-smoothstep(16.,89.,r+32.*(w.r-.5)),
+     (1.-smoothstep(1.,33.,abs(gap)+14.*(w.x-.5)))*bank.b);
    vec3 beneath=mix(deep,shoal,nearLand);
    vec3 glint=skyColour(vec3(R.x,max(.018,abs(R.y)),R.z));
-   glint=mix(glint,pair(vec3(.065,.129,.14),vec3(.015,.028,.054)),reflection*.91);
-   vec3 sea=mix(beneath*(.73+.44*w.x),glint,fresnel*mix(.236,.435,evening));
-   sea+=pair(vec3(.126,.169,.199),vec3(.08,.052,.04))*smoothstep(.59,.86,a.g*.37+c.g*.24+small.g*.39);
-
+   glint=mix(glint,pair(vec3(.045,.107,.115),vec3(.015,.028,.054)),reflection*.87);
+   vec3 sea=mix(beneath*(.59+.66*w.x),glint,fresnel*mix(.283,.52,evening));
+   float brine=.54+.53*chop.x+.42*chop.y;
+   brine+=.31*(texture2D(field,p*vec2(.018,.055)+b*.43+.05*w,-2.1).b-.5)
+      *(1.-smoothstep(140.,440.,r));
+   sea=sea*brine+pair(vec3(.174,.221,.236),vec3(.084,.071,.064))*cap*gust;
    float sparkle=pow(sat(dot(R,sun)),565.);
    sea+=pair(vec3(3.6,2.71,1.72),vec3(3.7,1.6,.55))*sparkle*(1.-reflection);
-   float foam=(1.-smoothstep(.3,3.8,abs(gap+2.8*(c.r-.5))))*smoothstep(.28,.64,a.r);
-   sea=mix(sea,pair(vec3(.83,1.,1.),vec3(.13,.19,.24)),foam*.62*bank.b);
-   sea=mix(sea,skyColour(-V),smoothstep(210.,1550.,r)*.68);
+   float turbulence=smoothstep(.28,.68,.34*w.x+.35*chop.g+.31*a.r);
+   float foam=(1.-smoothstep(.3,5.4,abs(gap+3.*(c.r-.5))))*turbulence;
+   sea=mix(sea,pair(vec3(.83,1.,1.),vec3(.13,.19,.24)),foam*.29*bank.b);
+   sea=mix(sea,pair(vec3(.241,.39,.52),vec3(.154,.098,.126)),smoothstep(126.,1170.,r)*.53);
    gl_FragColor=vec4(sea,1.);
  `+finish
 
@@ -176,21 +190,59 @@ const ridgeShade=atmosphere+`
    if(dot(n,ray)>0.)n=-n;
    vec2 p=world.xz;
    float y=world.y+${-SEA};
-   vec3 tuft=texture2D(grass,p*.038).rgb;
-   vec3 rough=texture2D(cliff,vec2(p.x*.062+p.y*.036,y*.092)).rgb;
-   float variance=texture2D(field,p*.041).g;
-   float plant=smoothstep(.27,.72,n.y+.41*variance-.18)*smoothstep(1.,6.,y+variance*2.);
-   vec3 canopy=mix(vec3(.026,.058,.034),tuft*vec3(.89,1.21,.82),sat(cover.x*.8+variance*.27));
-   vec3 rock=mix(rough*vec3(1.47,1.56,1.63),vec3(.021,.034,.04),.29);
-   vec3 base=mix(rock,canopy,plant)*(.41+.78*variance+.19*cover.y);
-   base*=mix(.42,1.,smoothstep(.03,1.58,y+variance*.36));
-   vec3 ambient=pair(vec3(.63,.72,.85),vec3(.113,.146,.246));
-   vec3 light=pair(vec3(1.65,1.42,1.08),vec3(1.,.39,.126));
-   vec3 land=base*(ambient+light*sat(dot(n,sun)));
-   float haze=1.-exp(-dist*.00082);
-   vec3 mist=pair(vec3(.371,.486,.644),vec3(.11,.139,.235));
-   mist+=pair(vec3(.43,.35,.235),vec3(.26,.08,.032))*pow(sat(dot(normalize(ray),sun)),5.);
-   haze+=.046*(1.-smoothstep(1.,26.,y));
+   // Taper the projection into the face of a bluff as it steepens. Stratified
+   // sandstone beds have a shallow dip, with coarse vertical fracture joints.
+   float crown=smoothstep(1.55,1.88,cover.y);
+   // Terrain normals naturally turn away at the crest. Keep the lighting
+   // of exposed foliage wrapping over it rather than introducing a rock rim.
+   float crest=smoothstep(.85,.992,cover.y)*(1.-crown);
+   n=normalize(n+vec3(0.,crest*(.34+max(-n.y*2.,0.)),0.));
+   vec2 uv=p+.093*y;
+   vec3 macro=texture2D(field,p*.019).rgb;
+   vec3 clump=texture2D(field,uv*.063,-.51).rgb;
+   // The cross-shore coordinate wraps exactly 128 times. Explicit
+   // derivatives ignore the branch cut where atan passes through pi.
+   float bearing=atan(p.x,-p.y);
+   vec2 ph=p/dot(p,p);
+   vec2 radial=vec2(bearing*20.37183272,y*.106+length(p)*.041);
+   vec2 dx=vec2(dot(dFdx(p),vec2(-ph.y,ph.x))*20.37183272,dFdx(radial.y));
+   vec2 dy=vec2(dot(dFdy(p),vec2(-ph.y,ph.x))*20.37183272,dFdy(radial.y));
+   vec3 canopyField=textureGrad(field,radial,dx*.68,dy*.68).rgb;
+   float distant=smoothstep(315.,638.,dist);
+   vec3 clusters=mix(clump,canopyField,.69*(1.-distant));
+   vec3 fine=textureGrad(field,radial*1.94+clusters.xy*.13,dx*1.17,dy*1.17).rgb;
+   fine=mix(fine,clump,distant);
+   float dip=y+.058*p.x+.029*p.y+1.14*macro.r+.36*clusters.g;
+   float bed=dip*.172;
+   vec3 faceX=texture2D(cliff,vec2(p.y*.114,bed)).rgb;
+   vec3 faceZ=texture2D(cliff,vec2(p.x*.114,bed)).rgb;
+   vec3 rough=mix(faceZ,faceX,smoothstep(.25,.83,abs(n.x)));
+   float band=texture2D(field,vec2(dot(p,vec2(.012,.018)),dip*.162)).g;
+   float fissure=smoothstep(.22,.595,rough.r*1.42+band*.36);
+   vec3 rock=mix(vec3(.035,.031,.022),vec3(.386,.284,.183),fissure);
+   rock*=.58+1.2*rough.r+.2*clusters.b;
+   rock*=mix(.28,1.,smoothstep(.26,1.71,y+clusters.x-.5));
+   // A patchy fringe of scrub. Chipped edges alternate with tree crowns.
+   float bush=smoothstep(.18,.76,cover.y+clusters.r*1.16-.51);
+   float plant=max(max(crown,crest),bush*smoothstep(.11,.59,n.y+.84*macro.g+.63*clusters.g-.57));
+   float shade=clusters.r*.38+clusters.g*.31+fine.r*.31;
+   vec3 grassland=texture2D(grass,uv*.03,-.45).rgb;
+   vec3 canopy=mix(vec3(.014,.042,.028),vec3(.105,.129,.033),smoothstep(.25,.86,cover.x+.51*macro.x-.32));
+   canopy*=.26+.91*smoothstep(.39,.63,shade)+.41*clusters.b+.29*fine.g;
+   canopy=mix(canopy,grassland*vec3(.84,.93,.85),smoothstep(.56,.87,macro.g)*.67);
+   vec3 base=mix(rock,canopy,plant);
+   vec3 ambient=pair(vec3(.32,.44,.53),vec3(.059,.083,.141));
+   vec3 light=pair(vec3(1.34,1.14,.84),vec3(1.,.39,.126));
+   float facing=sat(dot(n,sun)+.67*(clusters.g-.5)+.69*(fine.b-.5));
+   float occlusion=.53+.47*smoothstep(.15,.66,macro.r*.79+.21*clusters.r);
+   vec3 land=base*(ambient+light*facing)*occlusion;
+   land*=mix(1.,smoothstep(1.79,2.83,cover.y),crown*.76);
+   land*=.74+.45*smoothstep(.32,.68,fine.g);
+
+   float haze=1.-exp(-.00043*dist*(.71+1.34*smoothstep(80.,1060.,dist)));
+   vec3 mist=pair(vec3(.285,.39,.51),vec3(.096,.118,.185));
+   mist+=pair(vec3(.23,.21,.15),vec3(.32,.086,.027))*pow(sat(dot(normalize(ray),sun)),5.);
+   haze+=.018*(1.-smoothstep(1.,28.,y));
    gl_FragColor=vec4(mix(land,mist,sat(haze)),1.);
  `+finish
 
@@ -213,7 +265,25 @@ function strips(T) {
     g.setIndex(tri);g.computeVertexNormals()
     return g
   }
-  return {grid,geometry}
+  // Low, asymmetric dome caps break up the skyline. Their stems are
+  // embedded in the ridge vertices and share the land's single draw call.
+  function crown(x,y,z,r,seed) {
+    const a=pos.length/3
+    const u=.24+.49*hash(seed,53)
+    pos.push(x+r*.08,y+r,z-r*.12)
+    uv.push(u,2.91)
+    for(let j=0;j<5;j++){
+      const angle=TAU*j/5+seed
+      const s=r*(.69+.37*hash(seed,j))
+      const dx=Math.sin(angle)*s,dz=Math.cos(angle)*s
+      pos.push(x+dx,y+r*(.42+.53*hash(j,seed)),z+dz)
+      pos.push(x+1.32*dx,y-1.28*r,z+1.32*dz)
+      uv.push(u,2.69,u,2.27)
+      const b=a+1+j*2,c=a+1+((j+1)%5)*2
+      tri.push(a,b,c,b,b+1,c,b+1,c+1,c)
+    }
+  }
+  return {grid,geometry,crown}
 }
 
 function offshore(T,low){
@@ -222,33 +292,73 @@ function offshore(T,low){
   // No shore along an open water bearing.
   for(let i=0;i<size;i++)shore[4*i]=255
   function arc(from,to,radius,depth,rise,seed,cone=false) {
-    const arcWidth=to-from
-    const n=Math.ceil(arcWidth*(low?47:92)), m=low?7:12
+    const arcWidth=to-from,near=radius<500
+    const n=Math.ceil(arcWidth*(near?(low?103:167):(low?52:87)))
+    // Two rows just above and below the water keep the tide against the
+    // platform. Give the seaward escarpment more detail than the lee side.
+    const steps=low?5:9
+    const m=near?steps+6:7
     function profile(angle){
       const s=(angle-from)/arcWidth
       const edge=smooth(s*8)*smooth((1-s)*7)
-      const spurs=hills(angle*6.32+seed,seed)
+      const spurs=hills(angle*5.4+seed,seed)
       const x=s-.53
       // A distant low shield volcano with a two-lobed summit.
       const crest=cone?.18+.71*Math.exp(-26*x*x)+.094*Math.exp(-970*(x+.046)**2)+.097*Math.exp(-720*(x-.05)**2):
-        .72+.16*Math.sin(s*12+seed)+.11*Math.sin(s*5.4)+.52*spurs
-      return [radius+depth*(spurs*.22+.13*Math.sin(17*angle+seed)),
-        edge*rise*Math.max(.12,crest)]
+        .71+.16*Math.sin(s*12+seed)+.12*Math.sin(s*5.4)+.46*spurs
+      const bay=hills(angle*3.2,seed+12.9)
+      const scarp=smooth(.32-2.86*bay+.54*spurs+.29*Math.sin(angle*32))
+      return [radius+depth*(spurs*.17+.13*Math.sin(17*angle+seed)+bay*.5),
+        edge*rise*Math.max(.12,crest),scarp]
     }
-    forms.grid(n,m,(i,j)=>{
-      const s=i/n,t=j/m,theta=from+s*arcWidth
-      const [r,peak]=profile(theta)
-      const run=theta*radius
-      const fold=hills(run*.044+seed,t*2.3)
-      const exposing=hills(run*.18+seed,t*5.1)
-      const ridge=.44+.12*Math.sin(6*theta+seed)
-      const half=t<ridge?t/ridge:(1-t)/(1-ridge)
-      const slope=Math.pow(clamp(half),cone?1.1:.72)
-      const high=peak*slope*(1+(cone?.068:.245)*fold)
-      const height=high+Math.min(high,4)*.48*exposing+.34*smooth(high)*hash(i,j)
-      const d=r+depth*t+4.6*fold+2*exposing
-      return [d*Math.sin(theta),SEA-1.4+height,-d*Math.cos(theta),.42+.8*fold,exposing]
+    const columns=Array.from({length:n+1},(_,i)=>{
+      const theta=from+arcWidth*i/n,run=theta*radius
+      const [r,peak,scarp]=profile(theta)
+      const cuts=hills(run*.085+seed,4.1)
+      const cliff=Math.min(peak*.81,1.72+6.4*scarp+2.4*cuts)
+      const rim=depth*(.49+.077*Math.sin(6*theta+seed))
+      return {x:Math.sin(theta),z:-Math.cos(theta),r,run,peak,scarp,cuts,cliff,rim}
     })
+    forms.grid(n,m,(i,j)=>{
+      const {x,z,r,run,peak,scarp,cuts,cliff,rim}=columns[i]
+      const t=near?clamp((j-4)/steps):clamp(j/5)
+      const fold=hills(run*.047+seed+t*.71,t*1.15)
+      const block=hash(i+seed,j)
+      const shelf=1.3+3.7*(1-scarp)
+      const chasm=1.22*cuts+.7*(block-.5)
+      let y,d,cover=0
+      if(j===m){
+        d=depth;y=-1.9;cover=1
+      }else if(j===m-1){
+        d=rim+.58*(depth-rim);y=peak*.32-1.8;cover=1
+      }else if(near&&j<4){
+        // Broken rock aprons, wave-cut benches, then eroded bluffs.
+        d=(j===0?-2.8:j===1?.1:j===2?shelf*.77:shelf)+chasm
+        y=j===0?-1.75:j===1?.08+.44*block:j===2?.54+1.14*block:.53*cliff
+        y-=2.1*(1-smooth(peak*.21))
+        cover=(1.-scarp)*.56*j/3.
+      }else if(near){
+        d=mix(shelf+chasm,rim,t)+t*fold*5.6
+        const folded=t*(1.-t)*peak*1.47*fold
+        const brush=mix(.22,1.,smooth(t*8))*(.3+1.13*block)
+        y=mix(cliff,peak,Math.pow(t,.79))+folded+brush-1.38*(1-smooth(peak*.19))
+        cover=.76+.24*t
+      }else{
+        d=t*rim
+        y=peak*(.88+.19*fold)*Math.pow(t,.87)-1.65
+        cover=.64+.36*t
+      }
+      const radiusAtRow=r+d
+      return [radiusAtRow*x,SEA+y,radiusAtRow*z,.55+.64*fold+.19*cuts,cover]
+    })
+    if(near){
+      for(let i=1;i<n;i++){
+        const {x,z,r,peak,rim}=columns[i]
+        if(peak<3.4||hash(i,seed+42)<.39)continue
+        const h=.47+.93*hash(i,seed+789)
+        forms.crown(x*(r+rim),SEA+peak+.18,z*(r+rim),h,i+seed)
+      }
+    }
     for(let k=Math.ceil((from/TAU+.5)*size);k<(to/TAU+.5)*size;k++){
       const [r,peak]=profile(((k+.5)/size-.5)*TAU)
       const j=(k%size+size)%size*4
@@ -257,14 +367,14 @@ function offshore(T,low){
       shore[j+1]=Math.round(peak/140*255)
     }
   }
-  arc(-3.45,-1.17,1030,109,51,20)
+  arc(-3.45,-1.17,1030,109,79,20)
   arc(-1.30,-.597,712,150,56,2,true)
-  arc(-.64,1.71,1040,131,61,14)
-  arc(1.46,3.05,648,128,64,38)
-  arc(-2.79,-1.034,196,64,20,8)
+  arc(-.64,1.71,1040,131,77,14)
+  arc(1.46,3.05,648,128,81,38)
+  arc(-2.683,-1.034,173,77,24,8)
   arc(-.41,.84,340,118,35,21)
   arc(.47,2.18,154,67,23,53)
-  arc(2.48,3.62,269,102,33,74)
+  arc(2.48,3.555,289,102,39,74)
   // When a promontory ends, the nearest bank jumps to the next island.
   // Taper the associated shoal and reflection before this discontinuity.
   for(let i=0;i<size;i++){
@@ -366,16 +476,29 @@ function plot(ctx,field,maps) {
 function boulders(ctx,field,map,random) {
   const {T,low,layout:{deck}}=ctx
   const pos=[],uv=[],col=[],norm=[]
+  const garden=ctx.plan?.garden
+  const roots=garden?.count?beds(deck,Math.min(200,Math.round(garden.count)),garden.style):[]
   const stock=[0,1].map(k=>new T.IcosahedronGeometry(1,k))
   const p=new T.Vector3(),edgeA=new T.Vector3(),edgeB=new T.Vector3(),normal=new T.Vector3()
   const corners=[new T.Vector3(),new T.Vector3(),new T.Vector3()]
   function rock(x,z,r,flat) {
     const ground=field.height(x,z)
-    const shape=stock[r>.29?1:0].attributes.position
     const rot=random()*TAU,c=Math.cos(rot),s=Math.sin(rot)
     const ratio=.57+random()*.42,h=flat?.31:.45+.24*random()
     const tilt=(random()-.5)*.28
     const seed=random()*13,tint=.42+.54*random()
+    // Keep the deterministic scatter, but leave a clear root collar and
+    // paving edge. The displaced rock shell reaches up to 1.15 radii.
+    const edge=field.edge(x,z)
+    if(edge<4.5){
+      r=Math.min(r,edge*.86)
+      for(const root of roots){
+        const dx=x-root.x,dz=z-root.z,reach=r*1.16+Math.min(.26,root.radius*.45)
+        if(dx*dx+dz*dz<reach*reach)r-=(reach-Math.hypot(dx,dz))/1.16
+        if(r<.024)return
+      }
+    }
+    const shape=stock[r>.29?1:0].attributes.position
     for(let i=0;i<shape.count;i+=3){
       for(let j=0;j<3;j++){
         p.fromBufferAttribute(shape,i+j)

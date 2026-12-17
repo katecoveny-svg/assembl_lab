@@ -113,7 +113,7 @@ export function planting({T,group,low,plan,layout,tex,shadow,reduced}){
     }
     // Older seaward limbs carry a long, flatter crown. The lee side is
     // lifted above the terrace so it frames the view under the branches.
-    for(const [angle,span,rise] of [[2.99,2.14,1.22],[1.76,1.36,1.91],[4.33,1.83,1.29],[.8,.62,2.15],[5.5,.78,1.92],[3.73,.72,2.48]]){
+    for(const [angle,span,rise] of [[2.99,2.54,1.04],[1.76,1.83,1.83],[4.33,2.01,1.51],[.8,.92,1.74],[5.5,.81,1.37],[3.73,1.03,2.24]]){
       const end=offset(fork,angle,span*s,rise*s)
       const arm=limb([fork,offset(fork,angle+.24,.41*span*s,.19*s),
         offset(fork,angle-.1,.81*span*s,(rise-.8)*s),end],.19*s,.048*s,9,8)
@@ -149,7 +149,7 @@ export function planting({T,group,low,plan,layout,tex,shadow,reduced}){
       const width=w*(.48+.16*sin(f*PI))*(1-.98*f**3)
       const tilt=turn+twist*f*f
       const d=V(-sin(a)*cos(tilt),sin(tilt),cos(a)*cos(tilt)).multiplyScalar(width)
-      const k=shade*(.27+.81*sqrt(f)),bend=flex*f*f
+      const k=shade*(.095+1.02*sqrt(f)),bend=flex*f*f
       const l=vertex(leaf,c.clone().sub(d),tint,k*.81,bend,0,f)
       if(fold)vertex(leaf,c.clone().add(V(0,width*.37,0)),tint,k*1.24,bend,.5,f)
       vertex(leaf,c.clone().add(d),tint,k,bend,1,f)
@@ -162,45 +162,56 @@ export function planting({T,group,low,plan,layout,tex,shadow,reduced}){
   const olive=[0x566024,0x75803e,0x42491c,0x566722,0x92904b,0x465926]
   const straw=[0xb89a68,0xc19c5e,0x845435,0x785137,0x79502e,0x9c7d58]
   function ti(p,h){
-    const s=h/5,c=offset(p,rand(0,6.28),.29*s,h*.47)
-    limb([p.clone().add(V(0,-.09,0)),offset(p,2,.08,h*.26),c],.195*s,.105*s,12,11)
+    // A flowering crown branches again at its tip. Split off the two
+    // subordinate heads at the next node, rather than one symmetric fork.
+    const s=h/5,az=rand(0,6.28)
+    const fork=offset(p,az,.34*s,h*rand(.38,.55))
+    const lowStem=offset(p,az+.64,.16*s,h*.23)
+    limb([p.clone().add(V(0,-.09,0)),lowStem,fork],.192*s,.113*s,11,10,0xe7d9bc)
+    const upper=offset(fork,az-.84,.29*s,h*.17)
+    limb([fork,offset(fork,az-.65,.20*s,h*.072),upper],.12*s,.084*s,6,8,0xe7d9bc)
+    const sway=rand(-.37,.32)
     for(let i=0;i<4;i++){
-      const az=2.01+i*golden,reach=i===0?.32:rand(.69,1.19)
-      const top=offset(c,az,reach*s,h*(.42-.055*i))
-      limb([c,offset(c,az-.11,reach*s*.68,h*.116),
-        top.clone().add(V(-.05,-.49*s,.06)),top],.099*s,.048*s,9,8)
-      const n=low?(crowded?46:54):83
+      const from=i<2?upper:fork
+      const a=az+(i===0?-1.41:i===1?-.03:i===2?1.28:2.97)+rand(-.34,.34)
+      const reach=(i<2?rand(.47,.75):rand(.78,1.17))*s
+      const top=offset(from,a,reach,h*(.92-i*.072+rand(-.025,.018))-(from.y-p.y))
+      top.x+=sway*s
+      const elbow=from.clone().lerp(top,.39)
+      const neck=offset(top,a,-.082*s,-.39*s)
+      limb([from,offset(elbow,a-.21,reach*.27,0),neck,top],(i<2?.076:.088)*s,.05*s,8,7,0xe7d9bc)
+      const n=low?(crowded?52:63):87, spread=rand(.92,1.20)
       for(let j=0;j<n;j++){
-        const a=az+j*golden+rand(-.12,.12),age=(j+.5)/n
-        const base=offset(top,a,.03,.075*(.6-age))
-        const l=s*rand(.88,1.24)*(.73+.27*sin(PI*age))
-        blade(base,a,l,rand(.032,.061),.07+.93*sin(.07+age*2.97),
-          1.03-2.08*age+rand(-.1,.1),rand(.56,1.25)+.46*age,.18+.63*age,
-          pick(olive),rand(.68,1.38),rand(.018,.067),low?5:7,!low&&j%4===0)
+        const theta=a+j*golden+rand(-.13,.13),age=(j+.5)/n
+        const base=offset(top,theta,.041,.15*(.6-age))
+        const l=s*spread*rand(.78,1.17)*(.76+.24*sin(PI*age))
+        blade(base,theta,l,rand(.029,.059),.09+.86*sin(.08+age*2.81),
+          .97-1.96*age+rand(-.13,.10),rand(.42,1.04)+.52*age,.11+.72*age,
+          pick(olive),rand(.62,1.33)*(1.2-.72*age),rand(.019,.054),low?5:7,!low&&j%4===0)
       }
-      for(let j=0;j<n*.63;j++){
-        const a=j*golden
-        blade(offset(top,a,.041,-rand(.08,.24)),a,s*rand(.34,.91),rand(.017,.04),
-          rand(.01,.28),-1,.22,.36,pick(straw),.81,.019,3)
+      for(let j=0;j<n*.43;j++){
+        const theta=j*golden
+        blade(offset(top,theta,.039,-rand(.065,.16)),theta,s*rand(.24,.79),rand(.018,.038),
+          rand(.04,.32),-1,.14,.45,pick(straw),rand(.32,.66),.019,3)
       }
     }
   }
   function ponga(p,h,tall){
     const crown=tall?offset(p,rand(0,6.28),rand(.12,.38),h*.88):p
-    const size=tall?1.6*h**.23:h*1.37
+    const size=tall?1.78*h**.22:h*1.44
     if(tall){
       const heel=p.clone().add(V(0,-.1,0))
       const bend=p.clone().lerp(crown,.56).add(V(.13,0,-.045))
-      limb([heel,bend,crown],.188,.104,12,11,0x997151)
+      limb([heel,bend,crown],.166,.115,9,9,0xb8a583)
       // Old stipes form a shaggy, russet collar below the living crown.
-      for(let i=0;i<53;i++){
-        const a=golden*i,k=i/53
-        const start=offset(crown,a,.08,.025-k*.52)
-        blade(start,a,rand(.22,.68),rand(.034,.077),rand(.04,.41),-1,.67,.47,
-          pick(straw),rand(.35,.79),.008,3)
+      for(let i=0;i<36;i++){
+        const a=golden*i,k=i/36
+        const start=offset(crown,a,.101,.028-k*.34)
+        blade(start,a,rand(.11,.47),rand(.026,.057),rand(.036,.29),-1,.52,.43,
+          pick(straw),rand(.21,.54),.008,3)
       }
-      limb([crown.clone().add(V(0,-.32,0)),crown,crown.clone().add(V(0,.21,0))],
-        .154,.026,4,8,0x7d6238)
+      limb([bend.clone().lerp(crown,.8),crown,crown.clone().add(V(0,.21,0))],
+        .101,.026,4,8,0x7d6238)
       // New bronze croziers emerge between the older stipes.
       for(let j=0;j<3;j++){
         const a=golden*j,base=offset(crown,a,.034,-.04)
@@ -215,58 +226,86 @@ export function planting({T,group,low,plan,layout,tex,shadow,reduced}){
     }
     // Each curved rachis carries two ranks of individually angled
     // pinnae. Use only the very fine pinnules from the botanical atlas.
-    const n=copies(tall?17:13,tall?11:(crowded?5:6))
+    const n=tall?(low?15:19):copies(13,crowded?5:7)
     const phase=rand(0,6.28)
     for(let j=0;j<n;j++){
-      const age=(j+.55)/n,a=phase+j*golden+rand(-.18,.18),l=size*rand(.76,1.19)
-      const tint=pick([0x49713b,0x385d32,0x557034,0x486f43,0x324a27,0x608141])
-      const k=rand(.72,1.21)
-      const segments=tall?(low?15:20):(low?7:(crowded?9:11))
-      const width=(tall?.19:.21)*rand(.77,1.13)
-      const origin=offset(crown,a,tall?.063:.012,tall?-.07:0)
-      const reach=.28+.89*sqrt(age)
-      const lift=(tall?.88:.84)-age*(tall?1.29:1.06)
-      const bow=.76+age*1.99
-      const lean=rand(-.33,.33)
-      const point=f=>offset(origin,a+lean*f*f,reach*f*l,l*(lift*f+bow*f*(1-f)))
+      // Mature fronds form a lower, wider arc, hanging
+      // well below their point of emergence at the outer end of the arc.
+      const age=(j+.5)/n,a=phase+j*golden+rand(-.21,.21)
+      const l=size*rand(.89,1.13)*(tall?1.18:1.10)*(.64+.36*sin(PI*age)**.67)
+      const tint=pick([0x698236,0x587b3d,0x648537,0x52773b,0x495e2c,0x607d36])
+      const k=rand(.79,1.28)*(1.13-.58*age)
+      const segments=tall?(low?20:27):(low?8:(crowded?9:11))
+      const width=(tall?.143:.19)*rand(.85,1.15)
+      const origin=offset(crown,a,tall?.048:.012,tall?.062-.19*age:0)
+      // Integrate constant curvature along the frond. An evenly spaced
+      // series of pairs continues naturally over the hanging tip.
+      const start=1.40-.57*age+rand(-.095,.095)
+      const bendAngle=start+(tall?2.10:1.54)*age-.06
+      const lean=rand(-.23,.23)
+      const point=f=>{
+        const bend=start-bendAngle*f
+        return offset(origin,a+lean*f*f,l*(sin(start)-sin(bend))/bendAngle,l*(cos(bend)-cos(start))/bendAngle)
+      }
+      const turn=rand(-.53,.53)
       let prev
       for(let i=0;i<=segments;i++){
-        const f=.5-.5*cos(PI*i/segments),tip=point(f)
-        const v=offset(tip,a+PI*.5,l*(.006-.004*f),0)
-        const r=vertex(leaf,v,0x5f6430,k,.063*f*f)
-        vertex(leaf,offset(tip,a-PI*.5,l*(.006-.004*f),.003),0x6b7134,k,.063*f*f)
-        if(i)quad(leaf,prev,prev+1,r,r+1)
+        const f=i/segments,tip=point(f)
+        const twist=a+2*lean*f*f
+        const axis=point(f+.013).sub(tip).normalize()
+        const w=(tall?.015:.009)*(1-.69*f)
+        const across=V(-sin(twist),0,cos(twist))
+        const normal=V().crossVectors(across,axis).normalize()
+        const flex=.061*f*f
+        const r=vertex(leaf,tip.clone().addScaledVector(across,w),0x829449,k*.61,flex)
+        vertex(leaf,tip.clone().addScaledVector(normal,w),0x879b42,k,flex)
+        vertex(leaf,tip.clone().addScaledVector(across,-w),0x556d31,k,flex)
+        if(i){
+          quad(leaf,prev,prev+1,r,r+1)
+          quad(leaf,prev+1,prev+2,r+1,r+2)
+        }
         prev=r
-        if(i===segments||i===0||tall&&i<2)continue
-        const axis=point(f+.043).sub(tip).normalize()
-        const broad=(.12+.91*sin(PI*f**.78)**.66)*l*width
+        if(i===segments||i===0||tall&&f<.14)continue
+        const broad=l*width*(.07+sin(PI*((f-.068)/.932)**.75)**.69)
+        const stride=l/segments
+        const tipFlex=turn*sin(PI*f)+.22*sin(f*8+phase)
         for(const side of [-1,1]){
-          const az=a+lean*f*f+side*(PI*.5-.16-.53*f*f)
-          const length=broad*rand(.87,1.16)
-          const end=offset(tip,az,length,-length*rand(.11,.54)).addScaledVector(axis,length*(.16+.29*f))
-          const half=l*(tall?(low?.058:.043):(low?.089:.069))*rand(.82,1.12)*(.69+sin(f*PI)*.55)
-          const foot=tip.clone().addScaledVector(axis,side*.009*l)
-          const u=rand()>.5?.502:.002,flex=.063*f*f
-          const light=(.72+f*.42)*k
-          const v=vertex(fern,foot.clone().addScaledVector(axis,-half),tint,light,flex,u,.876)
-          vertex(fern,foot.clone().addScaledVector(axis,half),tint,light*1.14,flex,u,.998)
-          vertex(fern,end.clone().addScaledVector(axis,-half*.7),tint,light*1.22,flex+.011,u+.496,.876)
-          vertex(fern,end.clone().addScaledVector(axis,half*.7),tint,light*1.39,flex+.011,u+.496,.998)
-          quad(fern,v,v+1,v+2,v+3)
+          const length=broad*rand(.82,1.13)
+          const foot=tip.clone().addScaledVector(axis,side*stride*.25)
+          const across=V(-sin(twist)*side,side*tipFlex,cos(twist)*side).normalize()
+          const sweep=length*(.15+.42*f+rand(-.067,.125))
+          const drop=length*rand(.11,.44)
+          const half=stride*rand(.49,.74)*(.78+.27*sin(PI*f))
+          const airy=tall&&rand()<.17
+          const u=airy?.502:(rand()>.5?.502:.002),v=airy?.813:.9375
+          const light=(.44+.61*sqrt(f))*k
+          // Most of the arc is carried by the rachis. Fold each long
+          // lateral segment down across its own vein, alternating sides.
+          const folds=tall&&!low&&i%3===0?2:1
+          for(let m=0;m<=folds;m++){
+            const q=m/folds,mid=foot.clone().addScaledVector(across,length*q)
+              .addScaledVector(axis,sweep*q)
+            mid.y-=drop*q*q
+            const w=half*(1-.17*q)
+            const strength=light*(.72+.89*q)
+            const index=vertex(fern,mid.clone().addScaledVector(axis,-w),tint,strength,flex+.015*q,u+q*.496,v-.061)
+            vertex(fern,mid.clone().addScaledVector(axis,w),tint,strength*1.12,flex+.015*q,u+q*.496,v+.061)
+            if(m)quad(fern,index-2,index-1,index,index+1)
+          }
         }
       }
     }
   }
   function hebe(p,h){
-    const n=copies(24,crowded?6:8),tint=pick([0xd7edb1,0xd7dfbe,0xcbdcb6,0xf0ecad])
+    const n=copies(22,crowded?6:8),tint=pick([0xd7edb1,0xd7dfbe,0xcbdcb6,0xf0ecad])
     for(let j=0;j<n;j++){
       const a=golden*j,k=sqrt((j+.5)/n)
-      const end=offset(p,a,k*h*.63,h*(.75-.42*k*k)*rand(.83,1.08))
+      const end=offset(p,a,k*h*.70,h*(.83-.54*k*k)*rand(.82,1.16))
       limb([p,end],.015,.004,1,3,0x716146,leaf)
       for(let m=0;m<6;m++){
         const f=.44+m*.11
         const base=p.clone().lerp(end,f)
-        spray(base,a+m*golden,rand(.38,.55)*h,rand(.13,1.31),1.06+f*.32,tint)
+        spray(base,a+m*golden,rand(.41,.61)*h,rand(-.17,1.33),.75+f*.53,tint)
       }
     }
   }
@@ -294,15 +333,15 @@ export function planting({T,group,low,plan,layout,tex,shadow,reduced}){
   function ground(p,h,kind){
     const flax=kind==='flax',lily=kind==='lily',reed=kind==='oioi'
     const base=rand(0,6.28)
-    const n=copies(flax?28:lily?32:100,flax||lily?(crowded?8:10):21)
+    const n=copies(flax?40:lily?34:86,flax||lily?(crowded?11:15):22)
     for(let i=0;i<n;i++){
       const age=sqrt((i+.5)/n),a=flax?base+(i%2)*PI+(i%3)*.85+rand(-.16,.16):base+golden*i
-      const origin=offset(p,a,age*h*rand(.03,.31),-.005)
+      const origin=offset(p,a,age*h*rand(.018,.17),-.005)
       const l=h*rand(.71,1.25)
       if(flax||lily){
         const tint=flax?pick(olive):pick([0x40582d,0x617336,0x405339,0x47623a])
-        blade(origin,a,l,flax?rand(.055,.124):rand(.042,.075),.13+.85*age,
-          1.17-1.18*age*age,flax?.1+age*.55:.24+age*1.1,.1,tint,rand(.8,1.34),.02,low?4:5,!low&&i%(crowded?3:2)===0)
+        blade(origin,a,l,flax?rand(.045,.089):rand(.039,.069),.11+.89*age,
+          1.23-1.03*age*age,flax?.08+age*.74:.14+age*1.35,.12,tint,rand(.77,1.35),.024,low?4:5,i%(low?5:crowded?3:2)===0)
       }else{
         const spread=rand(.09,1.01)
         const tint=reed?pick([0x967341,0x596535,0xa79457,0x696538]):pick(straw)
@@ -318,7 +357,7 @@ export function planting({T,group,low,plan,layout,tex,shadow,reduced}){
     if(flax&&(!low||count<120)){
       for(let j=0;j<9;j++){
         const a=base+j*golden
-        const heel=offset(p,a,rand(.02,.12),.006)
+        const heel=offset(p,a,rand(.015,.09),.006)
         blade(heel,a,h*rand(.29,.74),rand(.022,.066),.91,rand(.03,.4),.98,.17,
           j%3===0?pick(straw):pick(olive),rand(.64,1.11),.015,4)
       }
@@ -371,7 +410,7 @@ export function planting({T,group,low,plan,layout,tex,shadow,reduced}){
           vec3 lightDir=normalize(mat3(viewMatrix)*vec3(-26.,20.-17.2*season.z,12.));
           float back=max(0.,-dot(normal,lightDir));
           vec3 trans=exp(-(1.-.72*tissue)*vec3(1.29,.88,2.16));
-          reflectedLight.indirectDiffuse+=diffuseColor.rgb*trans*vec3(.81,.67,.42)
+          reflectedLight.indirectDiffuse+=diffuseColor.rgb*trans*vec3(1.15,.96,.56)
               *(back+.08)*(.32+.68*tissue)*(1.-.86*season.z);
         `)
       }
@@ -393,11 +432,58 @@ export function planting({T,group,low,plan,layout,tex,shadow,reduced}){
       }
     }
   }
+  // Each plant occludes skylight at the soil, even at blue hour. All
+  // footprints are in one batch, inside the flat 2.8m perimeter bed.
+  function soilShade(){
+    const pos=[],data=[],idx=[]
+    const {x0,x1,z0,z1}=layout.deck
+    roots.forEach(({x,z,height,kind,seed},i)=>{
+      const distance=Math.hypot(max(x0-x,0,x-x1),max(z0-z,0,z-z1))
+      const span=min(.79,2.79-distance,.16+height*(kind==='fern'?.68:.47))
+      if(span<.018)return
+      const d=.62*(i+random(seed)())/count,base=pos.length/3
+      for(const a of [-1,1])for(const b of [-1,1]){
+        pos.push(x+a*span,-.118,z+b*span)
+        data.push(a,b,d)
+      }
+      idx.push(base,base+1,base+2,base+1,base+3,base+2)
+    })
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+    g.setAttribute('shade',new T.Float32BufferAttribute(data,3))
+    g.setIndex(idx)
+    const mat=new T.ShaderMaterial({
+      uniforms:{season:timing},transparent:true,depthWrite:false,
+      vertexShader:`
+        attribute vec3 shade; varying vec3 vShade;
+        void main(){vShade=shade;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+      `,
+      fragmentShader:`
+        uniform vec3 season; varying vec3 vShade;
+        void main(){
+          float k=smoothstep(vShade.z,vShade.z+.38,season.y);
+          float d=dot(vShade.xy,vShade.xy);
+          gl_FragColor=vec4(0.011,.008,.004,k*max(0.,.38*exp(-3.7*d)+.21*exp(-15.*d)-.01));
+        }
+      `
+    })
+    const mesh=new T.Mesh(g,mat)
+    mesh.name='Ambient shade beneath plants'
+    mesh.renderOrder=-2
+    group.add(mesh)
+  }
+  soilShade()
   function batch(b,name,options={}){
     if(!b.p.length)return
     const g=new T.BufferGeometry()
-    for(const [key,arr,n] of [['position',b.p,3],['color',b.colour,3],['rootGrowth',b.grow,4],['uv',b.uv,2]])
-      g.setAttribute(key,new T.Float32BufferAttribute(arr,n))
+    g.setAttribute('position',new T.Float32BufferAttribute(b.p,3))
+    // Leave world positions and normals in full precision. Small-range
+    // colours and growth offsets need just half the memory on the GPU.
+    for(const [key,arr,n] of [['color',b.colour,3],['rootGrowth',b.grow,4],['uv',b.uv,2]]){
+      const packed=new T.Float16BufferAttribute(arr.length,n)
+      for(let i=0;i<arr.length;i++)packed.array[i]=T.DataUtils.toHalfFloat(arr[i])
+      g.setAttribute(key,packed)
+    }
     g.setIndex(b.index)
     // BufferGeometry owns the packed arrays once uploaded. Release the
     // construction buffers during edits, including on low-memory phones.
@@ -420,8 +506,8 @@ export function planting({T,group,low,plan,layout,tex,shadow,reduced}){
   batch(wood,'Coastal trunks and branchlets',{map:tex('pohutukawa-bark.webp'),
     normalMap:tex('pohutukawa-bark-n.webp',1,1,true),normalScale:new T.Vector2(.77,.77),roughness:.97})
   batch(leaf,'Tī kōuka, harakeke, rengarenga and grasses')
-  batch(sprays,'Pōhutukawa and hebe',{map:tex('pohutukawa-sprays.webp'),alphaTest:.37})
-  batch(fern,'Fern fronds and flowering brushes',{map:tex('/agency-home/showcase/tex/flora-atlas.webp',1,1,true),alphaTest:.39})
+  batch(sprays,'Pōhutukawa and hebe',{map:tex('pohutukawa-sprays.webp'),alphaTest:.23,alphaToCoverage:true})
+  batch(fern,'Fern fronds and flowering brushes',{map:tex('/agency-home/showcase/tex/flora-atlas.webp',1,1,true),alphaTest:.19,alphaToCoverage:true})
   let prior=-1
   return {
     update(t,build,evening){
