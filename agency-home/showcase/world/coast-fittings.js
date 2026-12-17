@@ -130,10 +130,13 @@ export function makeFittings({T,scene,floor,add,low}) {
     const d=deck?1.04:1.14,front=z+d/2,back=z-d/2
     slab('hearth',x,.054,z,w-.16,.104,d-.16)
     rounded('linen',x,.209,z,w,.286,d,.069)
-    rounded('linen',x,.426,back+.1,w-.025,.574,.225,.085,0,-.044)
+    // The return of the interior chaise carries a low arm, while the two
+    // outdoor cushions sit above a full-width back.
+    const cut=deck?0:.56
+    rounded('linen',x-cut*.5,.426,back+.1,w-.025-cut,.574,.225,.085,0,-.044)
     const arm=deck ? .1 : .16,pitch=(w-arm*2)/units
     for(const side of [-1,1]){
-      rounded('linen',x+side*(w-arm)/2,.343,z-.022,arm,.487,d-.048,.057)
+      rounded('linen',x+side*(w-arm)/2,deck?.343:.272,z-.022,arm,deck?.487:.403,d-.048,.057)
     }
     for(let i=0;i<units;i++){
       const mid=x+(i-(units-1)/2)*pitch
@@ -145,7 +148,8 @@ export function makeFittings({T,scene,floor,add,low}) {
       curve('woven',[[mid-side,.389,edge-.096],[mid-side+.01,.397,edge-.02],
         [mid-side+.079,.398,edge],[mid,.398,edge+.006],[mid+side-.079,.398,edge],
         [mid+side-.01,.397,edge-.02],[mid+side,.39,edge-.096]],.004,low?9:18)
-      rounded('linen',mid,.589,back+.253,pitch+.007,.383,.218,.077,
+      const cushion=mid-(i+.5)*cut/units
+      rounded('linen',cushion,deck?.616:.589,back+.253,pitch+.007-cut/units,deck?.433:.383,.218,.077,
         (random()-.5)*.09,-.25,(random()-.5)*.064,.032)
     }
     rounded(deck?'linen':'leather',x-w*.268,.595,back+.382,.456,.414,.191,.07,.19,-.3,-.112,.028)
@@ -153,7 +157,7 @@ export function makeFittings({T,scene,floor,add,low}) {
     if(deck)armBlanket(x+w/2,z)
     else throwOver(x+w*.382,back+.196,.467,d-.196+.29)
   }
-  sofa(3.14,.615,1.66,2,true)
+  sofa(3.19,.615,1.71,2,true)
   sofa(4.66,-4.84,3.64,4)
 
   // A thrown pot, a small foot ring and the hollow neck share one turned profile.

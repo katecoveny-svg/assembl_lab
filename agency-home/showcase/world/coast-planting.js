@@ -432,7 +432,7 @@ export function makePlanting({ T, scene, at, low = false }) {
     const release=()=>{ retired=true }
     material.addEventListener('dispose',release)
     try {
-      const texture=await loader.loadAsync('/showcase/tex/'+file+'.webp')
+      const texture=await loader.loadAsync(new URL('../tex/'+file+'.webp',import.meta.url).href)
       if(retired) { texture.dispose(); return }
       texture.colorSpace=T.SRGBColorSpace
       texture.wrapS=texture.wrapT=T.RepeatWrapping

@@ -6,12 +6,12 @@ const poses = {
   meadow:   [2.76, 1.58, 2.07, -.331, .652]
 }
 
-export function walkCamera(T, camera, canvas, notify = () => {}, tap = () => {}) {
+export function walkCamera(T, camera, canvas, notify = () => {}, tap = () => {}, embedded = false) {
   const {clamp, lerp} = T.MathUtils
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   const originalTouch = canvas.style.touchAction
   const originalTab = canvas.getAttribute('tabindex')
-  canvas.style.touchAction = 'none'
+  canvas.style.touchAction = embedded ? 'pan-y pinch-zoom' : 'none'
   if (canvas.tabIndex < 0) canvas.tabIndex = 0
   const listeners = new AbortController()
   const on = (el, type, fn) => el.addEventListener(type, fn, {signal:listeners.signal, passive:false})
@@ -161,7 +161,7 @@ export function walkCamera(T, camera, canvas, notify = () => {}, tap = () => {})
   }
   for (const type of ['pointerup','pointercancel','lostpointercapture']) on(canvas,type,release)
 
-  on(canvas,'wheel',e=>{
+  if (!embedded) on(canvas,'wheel',e=>{
     e.preventDefault()
     const px=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1
     manual()
@@ -191,5 +191,32 @@ export function walkCamera(T, camera, canvas, notify = () => {}, tap = () => {})
     if (originalTab===null) canvas.removeAttribute('tabindex')
     else canvas.setAttribute('tabindex',originalTab)
   }
-  return {enter, go, update, dispose}
+  // A visit carries only metres and radians, rounded to three decimals.
+  // Enforce the same shoreline, height and heading limits as manual travel.
+  function snapshot() {
+    return [...camera.position.toArray(),pose[3],pose[4]].map(v=>Math.round(v*1000)).join(',')
+  }
+  function arrive(entry) {
+    if (!entry) return false
+    const name = Object.hasOwn(poses,entry.view) ? entry.view : ''
+    let p = name ? poses[name] : null
+    if (typeof entry.eye === 'string' && /^-?\d{1,4}(,-?\d{1,4}){4}$/.test(entry.eye)) {
+      const v = entry.eye.split(',').map(n=>Number(n)/1000)
+      const [x,y,z,pitch,yaw] = v
+      if (Math.abs(x)<=3.23 && y>=.64 && y<=2.15 && z>=1.2 && z<=5.15 &&
+          pitch>=-.57 && pitch<=.06 && Math.abs(yaw)<=.91) p=v
+    }
+    if (!p) return false
+    reset()
+    first=false
+    flight=null
+    target.splice(0,5,...p)
+    keepOnBank()
+    pose.splice(0,5,...target)
+    selected=name
+    notify(name)
+    apply()
+    return true
+  }
+  return {enter,go,update,dispose,snapshot,arrive,reset}
 }

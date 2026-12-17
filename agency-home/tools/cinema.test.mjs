@@ -149,11 +149,16 @@ const journey=async()=>{
       test(!stops.offsetHeight && loaded(),'garden overview not restored')
       test(q('#panels').offsetHeight && top===win.scrollY && eye.getAttribute('aria-pressed')==='false','restore scene')
     }
-    const link=q('[data-beat="'+key+'"] a[data-destination="'+destination+'"]')
+    const link=key==='arch'?q('[data-beat="arch"] a[data-pavilion]'):q('[data-beat="'+key+'"] a[data-destination="'+destination+'"]')
+    if(key==='arch')test(link.href.startsWith('https://lab.assembl.co.nz/showrooms/coastal-pavilion/'),'matching pavilion')
     const r=link.getBoundingClientRect()
     test(r.height>=44&&r.bottom<=height+1&&d.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('a')===link,'action '+key)
     fits()
    }
+   test([...menu.options].map(o=>o.value).slice(-3).join(',')==='summer,sky,ask','summer and finale chapters')
+   menu.value='ask';menu.dispatchEvent(new win.Event('change'))
+   await wait(90)
+   test(q('#finale-panel').offsetHeight>0&&q('#ask').inert,'finale visible without the form')
    q('.nav-cta').click()
    await wait(100)
    test(win.location.hash==='#ask','enquiry navigation')
@@ -169,6 +174,9 @@ const journey=async()=>{
    frame.src='/folio-fixture'
    await galleryLoaded
    const lab=frame.contentDocument
+   for(const url of ['/showrooms/summer/?scene=pool','/showrooms/summer/?scene=launch','/showrooms/coastal-pavilion/','/auckland/fireworks/?chapter=1']){
+    test(lab.querySelector('.scene-index a[href="'+url+'"]'),'Lab scene '+url)
+   }
    const gallery=lab.querySelector('#studios.interactive .entries')
    test(gallery && gallery.children.length>=13,'studio index missing')
    test(lab.documentElement.scrollWidth<=width+1,'Lab overflow')

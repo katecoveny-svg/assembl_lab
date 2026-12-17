@@ -1,11 +1,11 @@
 // Shared by the root and /showcase/ builds. Keep the headline, examples and
 // enquiry in the first HTML response, even on a browser without JavaScript.
 const examples = {
-  titiwai: ['Tourism advertising', 'Before they', 'book', 'Let travellers see the glow-worms from the boat before they book a tour.'],
-  daylight: ['Marine sales', 'Quote the', 'right boat', 'Let buyers choose a hull finish and helm layout. Give the dealer those choices with the enquiry.'],
-  garden: ['Landscape design', 'What fits', 'the budget?', 'Plant a bed, change the pool size and see how the estimate changes before you commit to a design.'],
-  architecture: ['Architecture · AI concept', 'Coastal', 'pavilion', 'Let buyers compare afternoon sun and evening lighting before the build.'],
-  inside: ['Interior specification', 'Get the', 'sign-off', 'Compare two schemes in the same light. Save the approved finishes in a brief the builder can use.']
+  titiwai: ['Tourism advertising', 'Waitomo', 'after dark', 'Look up from the boat and follow the glow-worms through the cave.'],
+  daylight: ['Marine sales', 'Yacht', 'Studio', 'Choose the hull finish and helm layout. Send both to the dealer for a quote.'],
+  garden: ['Landscape design', 'Garden', 'Bloom', 'Walk from the falls to the meadow. Open Garden Bloom to plan your planting.'],
+  architecture: ['Architecture · AI concept', 'Coastal', 'pavilion', 'Open the sliding doors and see how the light falls across the room at dusk.'],
+  inside: ['Interior specification', 'Inside the', 'coastal house', 'Compare two finishes in the same light. Save your choices for the builder.']
 }
 
 const interests = ['Interactive 3D', 'Architecture', 'Strategy', 'Creative', 'Paid media', 'AI agents']
@@ -39,7 +39,7 @@ export function agencyCopy(template) {
       <h2 class="lines"><span class="ln" data-split>${first}</span> <span class="ln" data-split>${second}</span></h2>
       <p class="say">${copy}</p>`)
   }
-  set(/<a class="tool in-folio" data-destination="tent"[^>]+>.*?<\/a>\s*<a class="tool" data-destination="studio"[^>]+>.*?<\/a>/, '<a class="tool" data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/">Compare finishes in 3D <i aria-hidden="true">↗</i></a>')
+  set(/<a class="tool in-folio" data-destination="tent"[^>]+>.*?<\/a>\s*<a class="tool" data-destination="studio"[^>]+>.*?<\/a>/, '<a class="tool" data-pavilion href="https://lab.assembl.co.nz/showrooms/coastal-pavilion/">Explore the pavilion <i aria-hidden="true">↗</i></a>')
   set('<div class="vignette"', '<div id="coast-study" hidden><div class="coast-photo"></div><span role="status"></span></div>\n    <div class="vignette"')
   set('<div id="garden-views"', '<button type="button" id="coast-light" hidden aria-controls="coast-study" aria-pressed="false">View at dusk</button>\n  <div id="garden-views"')
   set('Follow a blue maomao through the kelp forests of the Hauraki Gulf.', 'Start at the aquarium. Open the reef to explore a Hauraki Gulf kelp forest with your class.')
@@ -50,7 +50,38 @@ export function agencyCopy(template) {
   set(/\/showcase\/estuary-(wide|tablet)\.jpg/g, (_, shape) => '/showcase/stills/room-day-' + (shape === 'tablet' ? 'tall' : 'wide') + '.webp')
   set('width="1920" height="1080"', 'width="2160" height="1215"')
   set(/(\/showcase\/(?:main\.js|entry\.js|showcase\.css))\?v=[\w.-]+/g, '$1?v=spatial1')
-  set(/\/showcase\/main\.js\?v=spatial1/g,'/showcase/main.js?v=journey3')
+  set(/\/showcase\/main\.js\?v=spatial1/g,'/showcase/main.js?v=summer2')
+  set('/showcase/showcase.css?v=spatial1','/showcase/showcase.css?v=summer2')
+  set('Garden Bloom still views','Garden viewpoints')
+  set('Design a pool <i','Pool planner <i')
+  set('data-rail="Enquire"','data-rail="Finale"')
+  set('data-rail="Night sky"','data-rail="Fireworks"')
+  set('<section id="sky"', '<section id="summer" data-beat="summer" data-rail="Summer" hidden></section><section id="sky"')
+  set('<h2 id="ask-h">','<button id="brief-close" type="button" aria-label="Close enquiry">×</button><h2 id="ask-h">')
+  set('<div class="vignette"',`<div id="special-study" hidden>
+    <div id="garden-walk" hidden></div><div id="moment" tabindex="0" role="group"></div>
+    <div id="moment-status" role="status"></div></div><div class="vignette"`)
+  set('<div id="garden-views"',`<div id="moment-controls" hidden>
+    <button type="button" id="moment-switch"></button><button type="button" id="moment-material"></button>
+    <button type="button" id="moment-dolly">Move closer</button>
+    <button type="button" id="moment-minus" aria-label="Zoom out">−</button><button type="button" id="moment-plus" aria-label="Zoom in">+</button>
+    <button type="button" id="moment-reset">Reset view</button>
+  </div>
+  <section class="moment-copy" id="summer-panel" hidden>
+    <p class="k">Summer campaign</p><h2 id="summer-place"></h2>
+    <p id="summer-cue">Drag to look around. Tap the water.</p>
+    <a id="summer-link" href="https://lab.assembl.co.nz/showrooms/summer/">Explore both scenes ↗</a>
+  </section>
+  <section class="moment-copy" id="sky-panel" hidden>
+    <h2>Waitematā</h2><p id="sky-cue">Tap the sky to launch fireworks. Drag to orbit.</p>
+    <a href="https://lab.assembl.co.nz/auckland/fireworks/?chapter=1">Choose a viewing spot ↗</a>
+  </section>
+  <section class="moment-copy" id="finale-panel" hidden>
+    <p id="finale-cue">Drag to orbit. Tap to scatter the stars.</p>
+    <a href="#ask" data-jump="ask" id="project-start">Start a project ↗</a>
+    <button type="button" id="scatter">Scatter</button>
+  </section>
+  <div id="garden-views"`)
   set('</body>', '<script type="module" src="/showcase/services.js?v=agency6"></script></body>')
   return html
 }

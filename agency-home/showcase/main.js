@@ -3,14 +3,19 @@
 // Chapters: world/cave.js (ported lab cave), world/inlet.js, world/house-kit.js (generated from hero/scene.js),
 // world/yacht-finish.js (configurator data), world/garden-bloom.js, world/sky.js (lab Matariki data and code).
 // Storyboard and decisions: showcase/STORYBOARD.md.
-import { followScroll, cameraTiming, BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261215r96';
+import { followScroll, cameraTiming, BEATS as originalBeats, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261215r96';
 import { createToolMoments } from './world/tool-embed.js?v=20261215r96';   // [tools] Astra's live studios at their chapters
 
-import { createCoast } from './world/coast-study.js?v=spatial1';
+import { createCoast } from './world/coast-study.js?v=materials2';
 import { createViewControls } from './world/view-controls.js?v=orbit2';
 import { opening, slowOpening } from './world/first-light.js?v=inlet5';
 import { contact } from './world/brief.js?v=agency6';
 import { walk, reduced, returning } from './entry.js?v=spatial1';
+import {createChapters} from './world/chapters.js?v=summer2'
+const BEATS=originalBeats.map(b=>({...b,...({
+  detail:{b:.817}, sky:{a:.905,b:.935}, ask:{a:.971}
+})[b.id]}))
+BEATS.splice(BEATS.findIndex(b=>b.id==='sky'),0,{id:'summer',a:.85,b:.873,side:'left'})
 const V = 'agency6';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
@@ -76,11 +81,11 @@ const panels = BEATS.map((b) => {
 });
 const TOOLS = createToolMoments({ live: LIVE, reduced, gl: hasGL, version: V });   // [tools] live tool moments (world/tool-embed.js)
 // Land within a fully readable hold, with both studios ready to use.
-const stops = {cave:0, titiwai:.09, daylight:.23, garden:.39, arch:.58, inside:.71, detail:.78, sky:.945, ask:1};
+const stops = {cave:0, titiwai:.09, daylight:.23, garden:.39, arch:.58, inside:.71, detail:.78, summer:.86, sky:.923, ask:1};
 // Rotating the phone alters the length of the scroll track. Preserve the
 // current exposure and position before the new layout selects a chapter.
 addEventListener('resize', () => {
-  if (!coastAt(previousProgress) || !previousHeight || previousHeight===innerHeight) return;
+  if (!exclusive(previousProgress) || !previousHeight || previousHeight===innerHeight) return;
   if (Math.abs(previousHeight-innerHeight)<previousHeight*.15 && previousWidth===innerWidth) return;
   const top=Math.round(previousProgress*trackMax());
   if (Math.abs(scrollY-top)>1) window.scrollTo({top,behavior:'instant'});
@@ -88,6 +93,17 @@ addEventListener('resize', () => {
 const coast = createCoast({reduced,portrait,hasGL});
 // Match the chapter text at entry, then hand off to Interiors as its rail activates.
 const coastAt = p => !CAPTURE && p >= .451 && p < .674;
+const interactive=hasGL&&!QS.has('stills')
+const feature=createChapters({low:mobileGeometry||innerWidth<720,reduced,hasGL:interactive})
+const specialAt=p=>CAPTURE?'':p>=.955?'finale':p>=.889?'sky':p>=.834?'summer':
+  interactive && p>=.33 && p<.451?'garden':''
+const exclusive=p=>coastAt(p)||!!specialAt(p)
+const page=document.documentElement
+function setBrief(open){
+  page.classList.toggle('brief-open',open)
+  previousProgress=-1
+  requestAnimationFrame(()=>updateDOM(clamp(scrollY/trackMax())))
+}
 const destination = b => Math.round(stops[b.id] * trackMax());
 let jumpToBeat = b => window.scrollTo({top:destination(b), behavior:'auto'});
 const chapters = $('chapters'), picker = $('scene'), count = $('chapter-count');
@@ -112,7 +128,7 @@ function sceneOnly(on) {
   unframe.querySelector('span').textContent=on?'Show captions':'Scene only';
   if (!on && gardenView !== 'overview') {
     gardenView = 'overview';
-    if (previewing && !gardenViews.hidden) presentStill(gardenIndex);
+    if (!interactive && previewing && !gardenViews.hidden) presentStill(gardenIndex);
   }
 }
 unframe.addEventListener('click',()=>sceneOnly(unframe.getAttribute('aria-pressed')!=='true'));
@@ -150,6 +166,7 @@ for (const a of document.querySelectorAll('[data-jump]')) {
   a.addEventListener('click', (e) => {
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button)return;
     e.preventDefault();
+    if(b.id==='ask')setBrief(true);
     if(location.hash!==a.hash&&!/^#(spec|decision|visit)=/.test(location.hash))history.pushState(null,'',a.hash);
     jumpToBeat(b);
     if (a.classList.contains('skip')) requestAnimationFrame(() => $('ask-text').focus({preventScroll:true}));
@@ -197,6 +214,11 @@ function chapterWindows() {
   }
 }
 function kinDOM(c, p) {
+  if(c.id==='ask'&&!page.classList.contains('brief-open')){
+    c.el.inert=true
+    c.o=-1
+    return 0
+  }
   if (c.inS === undefined) chapterWindows();
   const kin = sm(ramp(p, c.inS, c.a)), kout = c.b >= 1 ? 0 : sm(ramp(p, c.b, c.outE));
   const vis = kin * (1 - kout);
@@ -231,7 +253,7 @@ function kinDOM(c, p) {
 function worldStatus(p) {
   const live=document.documentElement.classList.contains('live');
   const waiting=LIVE && !live && !window.__showcaseErr;
-  const show=!coastAt(p) && p>.058 && p<.955 && (live || waiting);
+  const show=!exclusive(p) && p>.058 && p<.955 && (live || waiting);
   labels.live.classList.toggle('on',show);
   if(!show)return;
   const canDrag=(p<.149 || (p>.154 && p<.305) || (p>.326 && p<.45) ||
@@ -245,7 +267,7 @@ function updateDOM(p) {
   if (p === previousProgress && innerHeight === previousHeight && innerWidth === previousWidth) return;
   previousProgress = p; previousHeight = innerHeight; previousWidth = innerWidth;
   let sh = 0;
-  for (const c of panels) { if (!c.el || c.id === 'sky') continue; sh = Math.max(sh, c.id === 'cave' ? heroDOM(c, p) : kinDOM(c, p)); }
+  for (const c of panels) { if (!c.el || c.id === 'sky' || c.id === 'summer') continue; sh = Math.max(sh, c.id === 'cave' ? heroDOM(c, p) : kinDOM(c, p)); }
   scrim.style.opacity = sh.toFixed(3);
   if (buildBar && buildPct && buildStep) {
     const s = houseS(p), k = ramp(s, 0.115, 0.5);
@@ -256,26 +278,44 @@ function updateDOM(p) {
   }
   updateChapters(p);
   coast.display(coastAt(p));
-  const closing=p>=.95;
+  feature.display(specialAt(p),p);
+  const closing=p>=.955;
   if(closing && unframe.getAttribute('aria-pressed')==='true')sceneOnly(false);
   if(unframe.hidden!==closing)unframe.hidden=closing;
   labels.tank.classList.toggle('on', document.documentElement.classList.contains('live') && p > 0.75 && p < 0.795);
-  labels.sky.classList.toggle('on', p > 0.86 && p < 0.95);
+  labels.sky.classList.toggle('on', CAPTURE && p > 0.86 && p < 0.95);
   worldStatus(p);
   progress.style.transform = `scaleX(${p.toFixed(4)})`;
   TOOLS.update(p);   // [tools]
 }
 
-contact(() => jumpToBeat(BEATS.find(b => b.id === 'ask')));
+contact(() => {setBrief(true);jumpToBeat(BEATS.find(b => b.id === 'ask'))});
+function closeBrief(){
+  setBrief(false)
+  if(location.hash==='#ask')history.replaceState(null,'','#finale')
+  $('project-start').focus({preventScroll:true})
+}
+$('brief-close').onclick=closeBrief
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&page.classList.contains('brief-open')&&!$('buyer')?.open)closeBrief()
+})
+addEventListener('scroll',()=>{
+  if(page.classList.contains('brief-open')&&scrollY/trackMax()<.94)setBrief(false)
+},{passive:true})
 
 // Preserve direct chapter links, including the legacy architecture fragment.
-function chapterFromHash(){
+function chapterFromHash(immediate=false){
   const key=location.hash.slice(1);
-  const match=BEATS.find(b=>b.id===(key==='architecture'?'arch':key));
-  if(match&&key!=='ask')requestAnimationFrame(()=>jumpToBeat(match));
+  if(key==='wanaka'||key==='summer')feature.choose(key==='wanaka'?'launch':'pool')
+  if(key==='finale')setBrief(false)
+  const aliases={architecture:'arch',fireworks:'sky',finale:'ask',wanaka:'summer'}
+  const match=BEATS.find(b=>b.id===(aliases[key]||key));
+  if(match&&key!=='ask'){
+    if(immediate===true)jumpToBeat(match)
+    else requestAnimationFrame(()=>jumpToBeat(match))
+  }
 }
 addEventListener('hashchange',chapterFromHash);
-chapterFromHash();
 
 // ---------------------------------------------------------------- stills (reduced motion, no WebGL)
 const STILLS = [[0, 'cave'], [0.126, 'dawn'], [0.192, 'inlet'], [0.33, 'garden'], [0.451, 'built'], [0.674, 'inside'], [0.756, 'tank'], [0.8, 'kitchen'], [0.855, 'sky'], [0.97, 'cluster']];
@@ -297,6 +337,7 @@ const gardenIndex = STILLS.findIndex(([,id]) => id === 'garden');
 let gardenView = 'overview';
 for (const button of gardenViews.children) {
   button.addEventListener('click', () => {
+    if(feature.gardenActive){feature.go(button.dataset.stop);return}
     if (!previewing || gardenViews.hidden) return;
     gardenView = button.dataset.stop;
     presentStill(gardenIndex);
@@ -399,20 +440,20 @@ function preview() {
   let n = 0;
   while (n+1 < STILLS.length && p >= STILLS[n+1][0]) n++;
   if (n !== gardenIndex) gardenView = 'overview';
-  if (gardenViews.hidden !== (n !== gardenIndex)) gardenViews.hidden = n !== gardenIndex;
-  if (coastAt(p)) {
+  if(!interactive)gardenViews.hidden=n!==gardenIndex;
+  if (exclusive(p)) {
     desired='coast';
     finishSwap?.();
     return;
   }
   presentStill(n);
-  if (p > .009 && !navigator.connection?.saveData) {
+  if (p > .009 && p<.819 && !navigator.connection?.saveData) {
     const next = n + direction;
     // Don't download a full-size neighbouring scene simply because
     // someone paused on the current one. Warm it at the approach.
     const boundary = direction > 0 ? STILLS[next]?.[0] : STILLS[n][0];
     const near = Math.abs(boundary - p) < .038;
-    if (near && next > 0 && next < STILLS.length && STILLS[next][1]!=='built' && stillName(next)!==stillName(n)) decodeFrame(next, 'low');
+    if (near && next > 0 && next < STILLS.length && !(interactive&&['sky','cluster','garden'].includes(STILLS[next][1])) && STILLS[next][1]!=='built' && stillName(next)!==stillName(n)) decodeFrame(next, 'low');
 
   }
   clearTimeout(motionTimer);
@@ -440,8 +481,9 @@ function stillsMode() {
   else if (window.__showcaseErr) why.innerHTML = '<span>Still views · 3D unavailable</span>';
   if (why.innerHTML) document.body.appendChild(why);
 }
-if (!CAPTURE && /^#(?:arch|architecture)$/.test(location.hash))
-  jumpToBeat(BEATS.find(b=>b.id==='arch'));
+// Select the requested section synchronously before the first progress
+// update. Otherwise a deep link briefly boots the entire opening room.
+if (!CAPTURE && location.hash && !returning) chapterFromHash(true);
 startPreview();
 if (!LIVE) stillsMode();
 else startWorld().catch(stayOnPreview);
@@ -521,9 +563,9 @@ async function startWorld() {
   }
   // The independent coastal scene owns its renderer. Wait until the
   // visitor returns to the journey before allocating a second world.
-  if (coastAt(scrollY / trackMax())) await new Promise(resolve => {
+  if (exclusive(scrollY / trackMax())) await new Promise(resolve => {
     const leave = () => {
-      if (coastAt(scrollY / trackMax())) return;
+      if (exclusive(scrollY / trackMax())) return;
       removeEventListener('scroll',leave);
       removeEventListener('resize',leave);
       resolve();
@@ -740,7 +782,7 @@ async function boot() {
   const SHIFT = (p) => {
     let x = 0, y = 0;
     for (const b of BEATS) {
-      if (b.side === 'center' || b.id === 'sky') continue;
+      if (b.side === 'center' || b.id === 'sky' || b.id === 'summer') continue;
       const w = sm(ramp(p, b.a - FADE * 2, b.a)) * (1 - sm(ramp(p, b.b, b.b + FADE * 2)));
       if (phoneUI()) y += w * (b.py ?? 0.08); else { x += w * (b.dx ?? (b.side === 'left' ? -0.06 : 0.06)); y += w * (b.dy ?? 0); }
     }
@@ -1141,7 +1183,7 @@ async function boot() {
     queue.unshift(['horizon', all.filter((o) => !compiled.has(o))]);
     if (scrollY > trackMax() * .85 && queue.at(-1)[0] === 'sky') queue.unshift(queue.pop());
     if (deferred.length) queue.push(['opening',deferred]);
-    if (!sky) queue.push(['sky',[]]);
+    if (CAPTURE && !sky) queue.push(['sky',[]]);
     bg.total = queue.reduce((n, q) => n + q[1].length, 0);
     const groupsDone = [];
     let per = LOW ? 1 : 2;
@@ -1233,7 +1275,7 @@ async function boot() {
       activeHit=null; tip?.classList.remove('on'); document.body.style.cursor='';
     }
     depth=p;
-    const ready = !!astra?.paint && warmG.garden && (!software || !previewing) && p>.336 && p<.448;
+    const ready = !interactive && !!astra?.paint && warmG.garden && (!software || !previewing) && p>.336 && p<.448;
     if (!ready && paintOn) endPainting();
     if (paintBtn && paintBtn.hidden===ready) paintBtn.hidden=!ready;
   }
@@ -1552,7 +1594,7 @@ async function boot() {
     // Decide ownership using this frame. Resume drawing on the very first
     // uncovered frame, including on a fast reversal through a chapter.
     updateDOM(p);
-    if (coastAt(p)) {
+    if (exclusive(p)) {
       gardenControls(p);
       perf.n = perf.t = 0;
       resting = ys === target;
@@ -1563,8 +1605,7 @@ async function boot() {
     // select their own poster. Never paint an empty house or half a sky.
     const waiting = !CAPTURE && ((!warmG.opening && p<.47) || (p > .12 && (
       !warmG.horizon || !warmG.garden || !warmG.ocean ||
-      !warmG.yacht || (p > .40 && !warmG.pav) ||
-      (p > .82 && (!warmG.sky || skyState !== 'ready')))));
+      !warmG.yacht || (p > .40 && !warmG.pav))));
     if (waiting) {
       warmWant = true;
       if (!previewing) {
@@ -1676,7 +1717,7 @@ async function boot() {
   }
   function request() { if (!stopped && !queued && !CAPTURE) { queued = true; requestAnimationFrame(tick); } }
   function openingVisible() {
-    return !CAPTURE && document.documentElement.matches('.room-active,.walk-focus,.coast-active');
+    return !CAPTURE && document.documentElement.matches('.room-active,.walk-focus,.coast-active,.special-active');
   }
   // A failed or dismissed room can uncover the world without a scroll.
   if (!CAPTURE) {
@@ -1863,9 +1904,6 @@ async function boot() {
         for (const k of ['opening','garden','pav','ocean','yacht','horizon']) warmG[k] = true;
         bgDone=true;
         request();
-        await loadSkyOnce();
-        warmG.sky=!!sky;
-        if (!sky && !firstFrame && scrollY / trackMax() > .82) { stopRendering(new Error('Sky rendering unavailable')); return; }
       } else await bgWarm();
     } catch (e) {
       stats.backgroundError = String(e);

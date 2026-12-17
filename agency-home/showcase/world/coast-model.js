@@ -1,10 +1,10 @@
 // Three.js scene in metres. The two exposures supply baked radiance in a fixed
 // reference lens. They never follow the animated camera or fill the viewport.
-import * as T from '/pavilion/vendor/three.webgpu.min.js'
-import {makeWater} from './coast-water3d.js'
-import {makePlanting} from './coast-planting.js'
+import * as T from '../../pavilion/vendor/three.webgpu.min.js'
+import {makeWater} from './coast-water3d.js?v=finishes1'
+import {makePlanting} from './coast-planting.js?v=materials'
 import {makeShore} from './coast-shore.js'
-import {makeFittings} from './coast-fittings.js'
+import {makeFittings} from './coast-fittings.js?v=finishes1'
 
 const F=1185, H=1.52, W=1672, V=941
 const at=(u,v,d)=>new T.Vector3((u-836)*d/F,H+(449-v)*d/F,-d)
@@ -12,8 +12,36 @@ const floor=(u,v,y=0)=>at(u,v,(H-y)*F/(v-449))
 const {vec2,vec3,texture,mix,positionWorld,normalWorld,cameraPosition,uniform,
   normalize,dot,abs,max,pow,smoothstep,attribute,float}=T.TSL
 
+// In linear light a replacement material changes the diffuse colour of each
+// surface, while preserving light and shadow from the two reference exposures.
+// The finish controls live on uniforms so the scene never has to recompile.
+function finishControls(){
+  const wood=uniform(new T.Vector3(1,1,1)),deck=uniform(new T.Vector3(1,1,1))
+  const cloth=uniform(new T.Vector3(1,1,1)),rough=uniform(new T.Vector2(0,0))
+  const boards=[
+    [[1,1,1],[1,1,1],0],
+    [[.213,.282,.343],[.24,.25,.287],.13],
+    [[1.58,2.31,3.1],[1.6,1.51,1.3],-.14]
+  ]
+  const textile=[[[1,1,1],0],[[.11,.465,.37],-.15],[[1.04,.264,.121],-.08]]
+  function setFinishes({timber,fabric}={}){
+    if(Number.isInteger(timber)&&boards[timber]){
+      const [a,b,r]=boards[timber]
+      wood.value.fromArray(a)
+      deck.value.fromArray(b)
+      rough.value.x=r
+    }
+    if(Number.isInteger(fabric)&&textile[fabric]){
+      const [a,r]=textile[fabric]
+      cloth.value.fromArray(a)
+      rough.value.y=r
+    }
+  }
+  return {wood,deck,cloth,rough,setFinishes}
+}
+
 function build(ctx){
-  const {scene,day,dusk,light}=ctx
+  const {scene,day,dusk,light,finishes}=ctx
   const origin=floor(650,566)
   const frame=new T.Matrix4().makeRotationY(-.717365656).setPosition(origin)
   const groups=new Map()
@@ -82,9 +110,10 @@ function build(ctx){
       ni+=g.index?.count||g.attributes.position.count
     }
     const pos=new Float32Array(nv*3),normal=new Float32Array(nv*3)
-    const surface=new Float32Array(nv*4),finish=new Float32Array(nv*3)
+    const surface=new Float32Array(nv*4),finish=new Float32Array(nv*4)
     const index=nv>65535?new Uint32Array(ni):new Uint16Array(ni)
     let n=0,j=0
+    const types={cedar:1,soffit:1,cladding:1,battens:1,terrace:2,linen:3}
     for(const [key,m] of parts)for(const g of m.parts){
       const count=g.attributes.position.count,ix=g.index?.array
       pos.set(g.attributes.position.array,n*3)
@@ -92,39 +121,66 @@ function build(ctx){
       for(let i=n;i<n+count;i++){
         m.tint.toArray(surface,4*i)
         surface[4*i+3]=m.projection
-        finish[3*i]=m.roughness
-        finish[3*i+1]=m.metalness
-        finish[3*i+2]=['back','courtyard','side','joinery','cedar','oak floor'].includes(key)?1:0
+        finish[4*i]=m.roughness
+        finish[4*i+1]=m.metalness
+        finish[4*i+2]=(pos[3*i]-origin.x)*frame.elements[8]+(pos[3*i+2]-origin.z)*frame.elements[10]
+        finish[4*i+3]=types[key]||0
       }
       if(ix)for(let i=0;i<ix.length;i++)index[j++]=n+ix[i]
       else for(let i=0;i<count;i++)index[j++]=n+i
       n+=count
     }
     const geo=new T.BufferGeometry()
-    for(const [key,arr,k] of [['position',pos,3],['normal',normal,3],['finish',finish,3],['albedo',surface,4]])
+    for(const [key,arr,k] of [['position',pos,3],['normal',normal,3],['finish',finish,4],['albedo',surface,4]])
       geo.setAttribute(key,new T.BufferAttribute(arr,k))
     geo.setIndex(new T.BufferAttribute(index,1))
     const mat=new T.MeshBasicNodeMaterial({side:glass?T.FrontSide:T.DoubleSide,transparent:glass,depthWrite:!glass})
-    const base=attribute('albedo','vec4'),surfaceType=attribute('finish','vec3')
+    const base=attribute('albedo','vec4'),surfaceType=attribute('finish','vec4')
     const scale=float(F).div(positionWorld.z.negate())
     const st=vec2(positionWorld.x.mul(scale).add(836).div(W),positionWorld.y.sub(H).mul(scale).add(492).div(V))
-    // The moving view uncovers a narrow strip behind each door jamb.
-    // Continue the adjacent timber into those strips, keeping shadow lines
-    // on the actual metal frames rather than painting them on the back wall.
-    const px=st.x.mul(W),py=float(1).sub(st.y).mul(V)
-    const extend=(u,v,r)=>max(0,float(r).sub(abs(px.sub(u)))).mul(2)
-      .mul(smoothstep(v-5,v+3,py)).mul(float(1).sub(smoothstep(632,641,py)))
-    const offset=extend(1020,301,11).sub(extend(1469,253,10)).mul(surfaceType.z)
-    const uv=vec2(px.add(offset).max(380).div(W),st.y)
+    // Surfaces behind the stacking doors were partially occluded in the
+    // reference. Extend adjacent interior detail through each hidden strip.
+    // The two jambs themselves move with their actual 3D aluminium profiles.
+    const px=st.x.mul(W), py=float(1).sub(st.y).mul(V)
+    const behind=float(1).sub(smoothstep(-.75,-.42,surfaceType.z))
+    const gap=max(0,px.sub(1459))
+    // Beyond the island, extend only the end grain and the cabinet fronts.
+    // A wide mirror here would reflect the tap, pendants and patio back in.
+    const end=float(1459).sub(gap.mul(.072).min(12))
+    const innerX=px.add(max(0,float(1030).sub(px)).mul(1.51)).min(end)
+    const mask=behind.mul(smoothstep(955,975,px))
+    const innerY=py.clamp(float(312).sub(px.sub(1020).mul(.123)),px.sub(1020).mul(.092).add(590))
+      .add(gap.mul(mix(float(.038),float(-.045),smoothstep(370,584,py))))
+    // Keep the pendant silhouettes on the real shades. Continue the wall
+    // panelling behind each, so moving past a lamp doesn't reveal a twin.
+    const rear=float(1).sub(smoothstep(-9.7,-9.3,surfaceType.z))
+    const shade=(x,y,w,h)=>float(1).sub(smoothstep(w,w+7,abs(px.sub(x))))
+      .mul(float(1).sub(smoothstep(h,h+6,abs(py.sub(y)))))
+    const behindLamp=shade(1274,437,26,13).mul(34).add(shade(1413,408,16,11).mul(24))
+    // Continue the repeated battens and board grain outside the initial
+    // field of view, with independent slopes for the eave and terrace.
+    const u=mix(px,innerX,mask).max(380),v=mix(py,innerY,mask).sub(rear.mul(behindLamp))
+    const extended=u.min(float(1559).add(abs(u.sub(1669).mod(220).sub(110))))
+    const rise=extended.sub(u).mul(mix(float(-.126),float(.107),smoothstep(230,656,v)))
+    const uv=vec2(extended.div(W),float(1).sub(v.add(rise).div(V)))
     const baked=mix(texture(day,uv).rgb,texture(dusk,uv).rgb,light)
-    const source=base.w.mul(float(1).sub(smoothstep(.996,1.014,st.x))).mul(smoothstep(-.012,.003,st.y))
+    const source=base.w.mul(smoothstep(-.012,.003,st.y))
     const eye=normalize(cameraPosition.sub(positionWorld))
     const nDotL=max(0,dot(normalWorld,normalize(vec3(-.79,.52,.32))))
-    const sheen=pow(max(0,dot(normalWorld,normalize(eye.add(normalize(vec3(-.79,.52,.32)))))),float(96).sub(surfaceType.x.mul(77)))
+    const part=id=>max(0,float(1).sub(abs(surfaceType.w.sub(id))))
+    const soffit=part(1), terrace=part(2), fabric=part(3)
+    const wood=soffit.add(terrace)
+    const grade=surfaceType.x.add(wood.mul(finishes.rough.x)).add(fabric.mul(finishes.rough.y)).clamp(.05,1)
+    const sheen=pow(max(0,dot(normalWorld,normalize(eye.add(normalize(vec3(-.79,.52,.32)))))),float(96).sub(grade.mul(77)))
     const glancing=pow(float(1).sub(abs(dot(normalWorld,eye))).saturate(),4)
     const fill=base.rgb.mul(nDotL.mul(.71).add(.36)).mul(mix(vec3(1,.97,.9),vec3(.28,.29,.34),light))
-    const illumination=mix(fill,baked.mul(nDotL.mul(.055).add(.979)),source)
-    const gloss=sheen.mul(float(1).sub(surfaceType.x)).mul(surfaceType.y.add(.11))
+    const dye=mix(mix(mix(vec3(1),finishes.wood,soffit),finishes.deck,terrace),finishes.cloth,fabric)
+    // No multiplication of specular light by the wood stain or cloth dye.
+    const ambient=mix(fill,baked.mul(nDotL.mul(.055).add(.979)),source)
+    const highlight=smoothstep(.4,.95,ambient.r).mul(light).mul(.88)
+    const illumination=ambient.mul(mix(dye,vec3(1),highlight))
+      .mul(mix(float(1),nDotL.mul(.29).add(.91),fabric))
+    const gloss=sheen.mul(float(1).sub(grade)).mul(surfaceType.y.add(.11))
     mat.colorNode=illumination.add(vec3(1,.81,.6).mul(gloss).mul(float(1).sub(light.mul(.79))))
       .add(vec3(.63,.74,.89).mul(glancing).mul(glass?.12:.004))
     if(glass)mat.opacityNode=glancing.mul(.27).add(.73)
@@ -178,7 +234,7 @@ export async function createModel(canvas,forceWebGL=false){
   const renderer=new T.WebGPURenderer({canvas,antialias:true,forceWebGL:forceWebGL||!navigator.gpu})
   const loader=new T.TextureLoader()
   const exposure=async name=>{
-    const map=await loader.loadAsync('/showcase/stills/coast-'+name+'-wide.webp')
+    const map=await loader.loadAsync(new URL('../stills/coast-'+name+'-wide.webp',import.meta.url).href)
     map.colorSpace=T.SRGBColorSpace
     map.anisotropy=4
     return map
@@ -195,7 +251,8 @@ export async function createModel(canvas,forceWebGL=false){
   const chip=gpu?[info?.architecture,info?.description].join(' '):(debug&&gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
   const software=!!info?.isFallbackAdapter||/swiftshader|llvmpipe|software/i.test(chip)
   const low=software||matchMedia('(pointer:coarse)').matches||innerWidth<780||(navigator.deviceMemory||8)<=4
-  const ctx={T,scene,day,dusk,low,at,floor,light}
+  const finishes=finishControls()
+  const ctx={T,scene,day,dusk,low,at,floor,light,finishes}
   const skyLight=new T.HemisphereLight(),sun=new T.DirectionalLight()
   sun.position.set(-9,6,4)
   scene.add(skyLight,sun)
@@ -218,10 +275,10 @@ export async function createModel(canvas,forceWebGL=false){
     sun.color.set(0xffebc4).lerp(night[2],t)
     sun.intensity=2.15-1.90*t
     const narrow=aspect<.88
-    const x=move*(narrow?1.16:.92),y=H+tilt*.24+zoom*.105
-    camera.position.set(x,y,-zoom*1.68)
-    camera.lookAt(narrow?move*3.1+zoom*1.95:move*.36+zoom*1.43,H+tilt*.87,-12.8)
-    const h=crop*(1-zoom*.045)
+    const x=move*(narrow?1.29:1.23),y=H+tilt*.36+zoom*.09
+    camera.position.set(x,y,-zoom*2.57)
+    camera.lookAt(narrow?move*3.3+zoom*2.52:move*.81+zoom*1.89,H+tilt*1.37,-12.8)
+    const h=crop*(1-zoom*.074)
     camera.setViewOffset(W,V,(W-h*aspect)/2,21.5+(V-h)/2,h*aspect,h)
     fittings.update(s,t,camera,slide)
     for(const part of [pool,shore,garden])part.update(s,t,camera,renderer)
@@ -243,5 +300,5 @@ export async function createModel(canvas,forceWebGL=false){
     })
     day.dispose();dusk.dispose();renderer.dispose()
   }
-  return {render,resize,tap,dispose,ready:garden.ready,software,backend:gpu?'WebGPU':'WebGL 2',camera,renderer,scene}
+  return {render,resize,tap,dispose,setFinishes:finishes.setFinishes,ready:garden.ready,software,backend:gpu?'WebGPU':'WebGL 2',camera,renderer,scene}
 }

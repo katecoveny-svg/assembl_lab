@@ -99,7 +99,21 @@ export function makeWater(ctx) {
   const seaUV=vec2(clamp(R.x.mul(.2).add(.36),.18,.36),
     clamp(R.y.mul(.84).add(.47),.45,.90))
   const surfaceUV=clamp(project(panel),vec2(.01,.31),vec2(.994,.975))
-  const reflected=photo(mix(seaUV,surfaceUV,building))
+  let reflected=photo(mix(seaUV,surfaceUV,building))
+  if(ctx.finishes){
+    // Classify the ray hit in the same lens as the baked light. The ripples
+    // carry the selected stains and fabrics without a second scene render.
+    const {wood,deck,cloth}=ctx.finishes
+    const u=surfaceUV.x.mul(1672),v=float(1).sub(surfaceUV.y).mul(941)
+    const band=(q,a,b)=>smoothstep(a-3,a+3,q).sub(smoothstep(b-3,b+3,q))
+    const lounge=band(u,1026,1305).mul(band(v,503,571))
+    const chair=band(u,758,884).mul(band(v,515,596))
+    const boards=band(v.add(u.mul(.13)),384,433)
+    const timber=max(smoothstep(1556,1566,u),max(boards,underRoof))
+    const floorHit=smoothstep(558,563,v.sub(u.mul(.081)))
+    const stain=mix(mix(vec3(1),wood,timber),deck,floorHit)
+    reflected=reflected.mul(mix(vec3(1),mix(stain,cloth,chair.add(lounge)),building))
+  }
   const reveal=smoothstep(-.025,.10,lip.hit.y)
   const stone=mix(vec3(.019,.024,.022),vec3(.003,.005,.007),mood)
   const mirror=mix(stone,reflected,reveal)

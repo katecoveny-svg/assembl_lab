@@ -11,17 +11,18 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
-<link rel="stylesheet" href="./fireworks.css?v=20261215">
+<link rel="stylesheet" href="./fireworks.css?v=harbour2">
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
 </head>
 <body>
-<div id="poster" class="poster" aria-hidden="true"></div>
-<canvas id="scene" tabindex="0" aria-label="A simulated fireworks show from the Sky Tower over Auckland at night, in 3D. Drag to look around, pinch or scroll to zoom."></canvas>
+<div id="poster" class="poster" aria-hidden="true"><span>Drawing Auckland in 3D…</span></div>
+<canvas id="scene" tabindex="0" aria-label="A simulated fireworks show from the Sky Tower over Auckland at night, in 3D. Drag to look around, pinch or scroll to zoom. Tap the sky or press Enter to launch a shell."></canvas>
 
 <header id="top" class="top">
   <a class="brand" href="/">assembl <span>lab</span></a>
   <h1>Auckland fireworks <span>where to watch</span></h1>
   <p class="sim mono" title="A simulation, not the official show programme">Simulation<span class="sim__more"> · not the official show</span><span id="sim-barges" hidden> · imagined barges</span></p>
+  <button id="full" type="button" hidden>Fullscreen</button>
 </header>
 
 <!-- kinetic words over the sky: every line comes from the same state that draws the show and scores the spots -->
@@ -54,10 +55,10 @@
   <button id="wide" class="icon" type="button" aria-label="Back to the harbour view" title="Back to the harbour view" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3.5 17.5h17M6 17.5V12l2.5-1.5V17.5M11 17.5V6.5l1-1 1 1v11M15.5 17.5v-7l3 1.5v5.5" fill="none" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
 </div>
 
-<p id="note" class="note">Drawn live in your browser. Not a photograph.</p>
+<p id="note" class="note">Drag to explore · Tap the sky to launch</p>
 <p id="credit" class="credit">Heights, LiDAR and aerial photos: LINZ and Auckland Council · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
 
-<noscript><p class="noscript">This page needs JavaScript to run the simulation. The picture behind is a still from it.</p></noscript>
-<script type="module" src="./app.js?v=20261215"></script>
+<noscript><p class="noscript">Enable JavaScript to view the harbour in 3D.</p></noscript>
+<script type="module" src="./app.js?v=harbour2"></script>
 </body>
 </html>
