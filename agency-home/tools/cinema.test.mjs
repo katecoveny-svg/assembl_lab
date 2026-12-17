@@ -83,22 +83,47 @@ const journey=async()=>{
    for(const [key,asset,destination] of [
     ['daylight','swell-'+cut+'.jpg','yacht'],
     ['garden','bloom-'+cut+'.webp?v=walk13','bloom'],
-    ['arch','waiheke.jpg','tent'],
+    ['arch','coast-day-'+cut+'.webp','studio'],
     ['inside','inside-'+cut+'.webp?v=agency6','studio'],
     ['detail','gulf.webp','ocean']
    ]){
     menu.value=key;menu.dispatchEvent(new win.Event('change'))
-    const loaded=()=>q('#stills img.on')?.currentSrc.endsWith('/'+asset)
+    const imageSelector=key==='arch'?'#coast-study img.on':'#stills img.on'
+    const loaded=()=>q(imageSelector)?.currentSrc.endsWith('/showcase/stills/'+asset)&&q(imageSelector).naturalWidth>0
     for(let i=0;i<120&&!loaded();i++)await wait(20)
     test(win.scrollY>0,'chapter movement')
-    const frameImage=q('#stills img.on')
+    const frameImage=q(imageSelector)
+    test(loaded(),'missing frame for '+key+' '+frameImage?.currentSrc)
     // Native phone and desktop captures from the Garden Bloom 3D walk.
     const framed=key==='garden' ? (cut==='tall'
       ? frameImage.naturalWidth===630 && frameImage.naturalHeight===1260
       : frameImage.naturalWidth===1440 && frameImage.naturalHeight===810)
+      : key==='arch' ? (cut==='tall'
+        ? frameImage.naturalWidth===941 && frameImage.naturalHeight===1672
+        : frameImage.naturalWidth===1672 && frameImage.naturalHeight===941)
       : key==='inside' && cut==='tall' ? frameImage.naturalWidth>=780 && frameImage.naturalHeight>=1600
       : frameImage.naturalWidth>=900
-    test(loaded()&&framed,'wrong frame for '+key+' '+q('#stills img.on')?.currentSrc)
+    test(framed,'wrong frame for '+key+' '+frameImage.currentSrc)
+    if(key==='arch'){
+      const layer=q('#coast-study')
+      test(layer.offsetHeight>0&&frameImage.offsetWidth>0&&d.querySelectorAll(imageSelector).length===1,'architecture not visible')
+      test(!win.performance.getEntriesByType('resource').some(e=>e.name.includes('/showcase/stills/coast-dusk-')),'premature dusk download')
+      if(width===390||width===1440){
+        const light=q('#coast-light'),eye=q('#unframe'),top=win.scrollY
+        eye.click()
+        test(!q('#panels').offsetHeight && eye.getAttribute('aria-pressed')==='true','architecture scene mode')
+        for(const tone of ['dusk','day']){
+          const r=light.getBoundingClientRect()
+          test(r.height>=44&&r.width>=44&&r.left>=0&&r.right<=width&&d.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('#coast-light')===light,'architecture light target')
+          light.click()
+          const atTone=()=>q(imageSelector)?.currentSrc.endsWith('/showcase/stills/coast-'+tone+'-'+cut+'.webp')&&q(imageSelector).naturalWidth>0
+          for(let i=0;i<120&&!atTone();i++)await wait(20)
+          test(atTone()&&d.querySelectorAll(imageSelector).length===1,'architecture light '+tone)
+        }
+        win.dispatchEvent(new win.KeyboardEvent('keydown',{key:'Escape'}))
+        test(q('#panels').offsetHeight&&top===win.scrollY&&loaded()&&eye.getAttribute('aria-pressed')==='false','restore architecture')
+      }
+    }
     if(key==='garden'){
       const eye=q('#unframe'),top=win.scrollY
       test(eye.offsetHeight>=44,'scene view button missing')
