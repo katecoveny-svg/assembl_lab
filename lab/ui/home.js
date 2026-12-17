@@ -114,6 +114,7 @@
   const notes = [note.textContent, ...['domain','tree'].map(k => document.querySelector('[data-' + k + ']').textContent)];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const fine = matchMedia('(pointer: fine)');
+  let landingOnSection = ['#studios', '#auckland'].includes(location.hash);
   let paused = false, failedBoat = false, failedAir = false;
   let studio, state, canvas, starting = false, flight, timeout;
   let last = null, elapsed = 0, aim = 0, offset = 0, pointer = 0;
@@ -381,7 +382,8 @@
     if (preview.paused !== stop) last = null;
     preview.paused = stop;
     const rendered = canvas?.classList.contains('ready');
-    if (!stop && !starting && !canvas && onDeck()) startBoat();
+    if (landingOnSection && (!visible || location.hash === '#yacht')) landingOnSection = false;
+    if (!landingOnSection && !stop && !starting && !canvas && onDeck()) startBoat();
     offerFlight(move && flying && area(other) >= Math.min(innerHeight * .38, other.height * .57));
     motion.hidden = quiet || (failedBoat && failedAir);
     const label = paused ? 'Play motion' : 'Pause motion';
@@ -542,9 +544,13 @@
     enter.hidden = false;
   }
   // Allow the browser to land on an initial fragment before fetching a scene.
-  // Hash navigation settles on its destination before requesting WebGL.
-  if (location.hash && location.hash !== '#yacht') requestAnimationFrame(() => requestAnimationFrame(sync));
-  else sync();
+  // A smooth fragment scroll can run across pageshow and several animation
+  // frames. Don't pay for the yacht while passing it. Release the guard too
+  // if a visitor cancels the initial scroll without ever leaving the boat.
+  if (landingOnSection) setTimeout(() => {
+    if (landingOnSection) { landingOnSection = false; sync(); }
+  }, 1500);
+  sync();
 })();
 
 // Navigation stays native. Preview selection never reorders the links.

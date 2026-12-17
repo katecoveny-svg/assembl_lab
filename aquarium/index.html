@@ -7,24 +7,20 @@
 <meta name="description" content="A planted Iwagumi nature aquarium, 120 cm long, with a school of rummy-nose tetras. Change the light, feed the fish, or just watch. Drawn live in your browser. Not a photograph.">
 <meta name="theme-color" content="#0d1114">
 <link rel="icon" href="/lab/favicon.svg" type="image/svg+xml">
-<link rel="preload" as="image" href="/aquarium/still-wide.webp" media="(min-aspect-ratio: 1/1)">
-<link rel="preload" as="image" href="/aquarium/still-tall.webp" media="(max-aspect-ratio: 1/1)">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
-<link rel="stylesheet" href="/aquarium/aquarium.css?v=20261215still">
+<link rel="stylesheet" href="/aquarium/aquarium.css?v=lagoon1">
 <!-- three.js r180, vendored and pinned (the same build as the homepage); WebGL 2 by default, ?webgpu to try WebGPU -->
 <script type="importmap">{ "imports": { "three": "/aquarium/vendor/three.webgpu.min.js", "three/webgpu": "/aquarium/vendor/three.webgpu.min.js", "three/tsl": "/aquarium/vendor/three.tsl.min.js" } }</script>
-<script type="module" src="/aquarium/app.js?v=20261217surface"></script>
+<script type="module" src="/aquarium/app.js?v=lagoon1"></script>
 </head>
 <body>
 <a class="skip" href="#controls">Skip to the controls</a>
 <main class="stage" id="stage" aria-label="A planted aquarium, drawn live">
   <picture class="still" id="still">
     <source media="(max-aspect-ratio: 1/1)" srcset="/aquarium/still-tall.webp">
-    <img src="/aquarium/still-wide.webp" width="1600" height="1029" alt="A long planted aquarium: dark Seiryu stones rising from a carpet of plants, tall stem plants against a pale back screen, and a school of small silver tetras with red noses.">
+    <img fetchpriority="high" src="/aquarium/still-wide.webp" width="1600" height="1029" alt="A long planted aquarium: dark Seiryu stones rising from a carpet of plants, tall stem plants against a pale back screen, and a school of small silver tetras with red noses.">
   </picture>
+  <div id="loading" role="status" hidden>Preparing the live aquarium…</div>
   <noscript><p class="note glass glass-dense">This aquarium needs JavaScript and WebGL to move. The picture is a still from it.</p></noscript>
   <div class="note glass glass-dense" id="note" hidden>
     <p id="note-text"></p>

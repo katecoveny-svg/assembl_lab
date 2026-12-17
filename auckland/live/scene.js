@@ -56,7 +56,6 @@ vec4 linzPhoto(vec2 xz) {
 }`;
 export async function createWorld(canvas, { phone = false, capture = false, timeMs = null } = {}) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: capture, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.5 : 1.75));
   renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.AgXToneMapping; renderer.toneMappingExposure = 0.93;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
 
@@ -90,7 +89,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
   }
 
   // ---------------------------------------------------------------- sky, sun, light
-  const sky = new Sky(); sky.scale.setScalar(150000); scene.add(sky);
+  const sky = new Sky(); sky.scale.setScalar(150000); sky.renderOrder=4; scene.add(sky);
   const su = sky.material.uniforms;
   su.turbidity.value = 3.2; su.rayleigh.value = 1.4; su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.8;
   su.uTime = { value: 0 }; su.uCloud = { value: 0.25 }; su.uNight = { value: 0 };
@@ -316,12 +315,13 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     s.uniforms.uNight = wMat.userData.uNight;
     s.uniforms.uCloud = wMat.userData.uCloud;
     s.uniforms.uShore = { value: tex };
+    s.uniforms.uQuayLights = { value: lightsTex };
     if (reflection) {
       s.uniforms.uMirror = { value: reflection.getRenderTarget().texture };
       s.uniforms.uReflect = reflected; s.uniforms.uMirrorMatrix = { value: reflectionMatrix };
     }
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nuniform float uT;\nuniform vec3 uSunDir;\nuniform float uDay;\nuniform float uNight;\nuniform float uCloud;\nuniform vec4 wakePose; uniform float wakeAmount; uniform sampler2D uShore;' + NOISE + (reflection ? '\nuniform sampler2D uMirror; uniform float uReflect; uniform mat4 uMirrorMatrix;' : ''))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nuniform float uT;\nuniform vec3 uSunDir;\nuniform float uDay;\nuniform float uNight;\nuniform float uCloud;\nuniform vec4 wakePose; uniform float wakeAmount; uniform sampler2D uShore; uniform sampler2D uQuayLights;' + NOISE + (reflection ? '\nuniform sampler2D uMirror; uniform float uReflect; uniform mat4 uMirrorMatrix;' : ''))
       .replace('#include <normal_fragment_maps>', `
         vec2 drift = vec2(sin(vWPos.z * 0.019 + vWPos.x * 0.004), cos(vWPos.x * 0.017 - vWPos.z * 0.003));
         vec2 wa = vWPos.xz / 32.7 + drift * 0.14 + vec2(uT * 0.013, uT * 0.003),
@@ -330,6 +330,8 @@ export async function createWorld(canvas, { phone = false, capture = false, time
         vec3 n1 = texture2D(normalMap, wa).xyz * 2.0 - 1.0, n2 = texture2D(normalMap, wb).xyz * 2.0 - 1.0, n3 = texture2D(normalMap, wc).xyz * 2.0 - 1.0;
         // 4-octave directional swell + crisp maritime capillary wind chop.
         vec2 p = vWPos.xz;
+        float footprint=max(length(dFdx(p)),length(dFdy(p)));
+        float detail=1.-smoothstep(.29,1.27,footprint);
         const vec2 ds = vec2(.88,.475), dc = vec2(-.31,.951), dr = vec2(.49,.872), dk = vec2(-.76,.65);
         float viewLen = length(vViewPosition);
         float shoreView = 1.0 - smoothstep(330.0, 2100.0, viewLen);
@@ -362,7 +364,9 @@ export async function createWorld(canvas, { phone = false, capture = false, time
             wakeFoam=reach*(crest*.5+wash*1.12)*smoothstep(.13,1.28,turbulence+froth);
           }
         }
-        vec3 mapN = normalize(vec3((n1.xy*.82 + n2.xy*(.48+.30*shoreView) + n3.xy*.24) * normalScale + swell, 1.0));
+        // Keep the wind ripples at water level, not as aliasing on
+        // a distant sheet of water. Both glints share this same normal.
+        vec3 mapN = normalize(vec3((n1.xy*.82 + n2.xy*(.12+.66*detail)*(.63+.37*shoreView) + n3.xy*.24) * normalScale + swell, 1.0));
         float fadeN = 1.0 - smoothstep(450.0, 2600.0, viewLen);
         mapN = normalize(mix(vec3(0.0, 0.0, 1.0), mapN, 0.02 + 0.98 * fadeN)); // far water calms to a mirror instead of shimmering stripes
         normal = normalize(tbn * mapN);`)
@@ -395,11 +399,15 @@ export async function createWorld(canvas, { phone = false, capture = false, time
         vec3 waterBody = mix(deepCobalt, shallowAqua, absorption);
         float currentBand = sin(vWPos.x*.021 + vWPos.z*.014 + sin(vWPos.z*.008 + uT*.06)*1.2);
         waterBody *= (0.95 + 0.06 * currentBand);
-        float fNoise1 = vnoise(vWPos.xz * 1.45 + vec2(uT * 0.22, -uT * 0.14));
-        float fNoise2 = vnoise(vWPos.xz * 3.8 - vec2(uT * 0.32, uT * 0.19));
-        float foamLap = 0.5 + 0.5 * sin(uT * 2.1 + vWPos.x * 0.85 + vWPos.z * 0.65 + fNoise1 * 4.2);
-        float foamFade = 1.0 - smoothstep(750.0, 2100.0, distV);
-        float foamMask = smoothstep(0.84, 0.99, shoreEdge) * smoothstep(0.56, 0.90, foamLap * (fNoise1 * 0.55 + fNoise2 * 0.45) * 1.45) * foamFade;
+        float foamMask = 0.;
+        // Only the intertidal pixels need the two layers of froth.
+        if(shoreEdge>.84 && distV<2100.){
+          float fNoise1 = vnoise(vWPos.xz * 1.45 + vec2(uT * 0.22, -uT * 0.14));
+          float fNoise2 = vnoise(vWPos.xz * 3.8 - vec2(uT * 0.32, uT * 0.19));
+          float foamLap = 0.5 + 0.5 * sin(uT * 2.1 + vWPos.x * 0.85 + vWPos.z * 0.65 + fNoise1 * 4.2);
+          float foamFade = 1.0 - smoothstep(750.0, 2100.0, distV);
+          foamMask = smoothstep(0.84, 0.99, shoreEdge) * smoothstep(0.56, 0.90, foamLap * (fNoise1 * 0.55 + fNoise2 * 0.45) * 1.45) * foamFade;
+        }
         diffuseColor.rgb = mix(waterBody, vec3(0.76, 0.84, 0.86), foamMask * 0.36);
       `);
     s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
@@ -432,21 +440,34 @@ export async function createWorld(canvas, { phone = false, capture = false, time
       // Sunlit specular glitter path sparkling across the Waitematā ripples
       vec3 Lworld = normalize(uSunDir);
       vec3 wHalf = normalize(Lworld + Vworld);
-      vec3 worldN = normalize(vec3(mapN.x * 0.45, 1.0, mapN.y * 0.45));
-      float sunGlint = pow(max(dot(worldN, wHalf), 0.0), 190.0) * 0.85 * uDay * smoothstep(0.04, 0.22, Lworld.y);
+      // Broader highlights when a pixel covers multiple wavelets.
+      vec3 worldN = normalize(vec3(Nworld.x*.57,1.,Nworld.z*.57));
+      float gloss=mix(128.,375.,detail);
+      float sunGlint=pow(clamp(dot(worldN,wHalf),0.,1.),gloss)*(.0038*gloss)*uDay*smoothstep(.04,.22,Lworld.y);
       float sunSpec = pow(max(dot(Rworld, Lworld), 0.0), 96.0) * smoothstep(0.0, 0.08, Lworld.y) * (1.0 - uNight);
       outgoingLight += vec3(1.0, 0.94, 0.82) * (sunSpec * 0.95 + sunGlint) * (1.0 - uCloud * 0.65) * (1.0 - foamMask * 0.8);
       if (uNight > 0.01) {
         float nightGlint = pow(clamp(dot(mapN, normalize(vec3(0.28, 0.55, 0.78))), 0.0, 1.0), 18.0);
         vec3 nightHarbour = mix(vec3(0.032, 0.068, 0.095), vec3(0.11, 0.19, 0.27), clamp(fresnel * 1.45, 0.0, 1.0));
-        nightHarbour += vec3(0.32, 0.25, 0.16) * coast * 0.28 + vec3(0.22, 0.34, 0.48) * nightGlint * 0.45;
+        nightHarbour += vec3(0.22, 0.34, 0.48) * nightGlint * 0.45;
+        // Illustrative broken reflections. Reuse the ground's street-light
+        // mask just beyond the quay in the direction of the reflecting ray.
+        if(shoreProxy>.01 && distV<2600.){
+          vec2 sweep=vec2(Rworld.x,-Rworld.z)/vec2(${WM.toFixed(1)},${HM.toFixed(1)});
+          float lamps=.57*textureLod(uQuayLights,uvLand+23.*sweep,0.).r
+                    +.43*textureLod(uQuayLights,uvLand+64.*sweep,1.).r;
+          float flicker=.56+.44*clamp(5.*Nworld.z+.5,0.,1.);
+          float fringe=smoothstep(.01,.20,shoreProxy)*(1.-smoothstep(1450.,2600.,distV));
+          nightHarbour+=vec3(.69,.398,.168)*lamps*flicker*fringe*(.35+.65*fresnel);
+        }
+        nightHarbour+=vec3(.05,.04,.03)*coast;
         outgoingLight = max(outgoingLight, nightHarbour * uNight);
       }
       #include <opaque_fragment>`);
   };
   const wGeo = new T.PlaneGeometry(140000, 140000, 1, 1); wGeo.rotateX(-Math.PI / 2);
   { const uv = wGeo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 140, uv.getY(i) * 140); }
-  const sea = new T.Mesh(wGeo, wMat); sea.renderOrder = -3; sea.receiveShadow = false; sea.name = 'sea_surface_not_bathymetry'; scene.add(sea);
+  const sea = new T.Mesh(wGeo, wMat); sea.renderOrder = 2; sea.receiveShadow = false; sea.name = 'sea_surface_not_bathymetry'; scene.add(sea);
   // far land beyond the data box: a flat, hazy ring so the horizon is not an edge (not data; hidden by fog at distance)
 
   // ---------------------------------------------------------------- buildings (OSM heights via OpenMapTiles)
@@ -749,7 +770,22 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     fly = { t0: performance.now(), dur: 1400, fromT: controls.target.clone(), fromP: camera.position.clone(), toT: to, toP };
   }
   let inset = 0;
-  function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; if (w <= 0 || h <= 0) return; renderer.setSize(w, h, false); camera.aspect = w / h; if (inset) camera.setViewOffset(w, h, 0, inset / 2, w, h); else camera.clearViewOffset(); camera.fov = w < h ? 55 : 42; camera.updateProjectionMatrix(); lineMat.resolution.set(w, h); beacons.material.uniforms.uPR.value = renderer.getPixelRatio(); }
+  let bufferWidth=0, bufferHeight=0, bufferRatio=0;
+  function resize() {
+    const w=canvas.clientWidth,h=canvas.clientHeight;
+    if(w<=0||h<=0)return;
+    const budget=capture ? Infinity : Math.sqrt((phone?1350000:3000000)/(w*h));
+    const ratio=Math.min(devicePixelRatio||1,phone?1.5:1.75,budget);
+    // A bottom sheet moving changes the camera offset, not the drawing buffer.
+    if(w!==bufferWidth||h!==bufferHeight||ratio!==bufferRatio){
+      renderer.setDrawingBufferSize(w,h,ratio);
+      bufferWidth=w;bufferHeight=h;bufferRatio=ratio;
+    }
+    camera.aspect=w/h;
+    if(inset)camera.setViewOffset(w,h,0,inset/2,w,h);else camera.clearViewOffset();
+    camera.fov=w<h?55:42;camera.updateProjectionMatrix();
+    lineMat.resolution.set(w,h);beacons.material.uniforms.uPR.value=ratio;
+  }
   new ResizeObserver(resize).observe(canvas); resize(); setView(phone ? { t: [-1830, 12, -305], p: [-1520, 810, -775] } : views.harbour);
 
   // ---------------------------------------------------------------- live vehicle state with short tweens between real fixes
@@ -894,7 +930,8 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     cloudDome.position.copy(camera.position); haze.position.x = camera.position.x; haze.position.z = camera.position.z; nightSky.position.copy(camera.position);
     if (!photoMesh.isActive()) suburbDetail.update(controls.target, dist, t);
     if (reflection) {
-      const enabled = dist < 4400;
+      // Beyond the fade the mirror contributes exactly zero.
+      const enabled = dist < 3200;
       reflected.value = enabled ? 1 - T.MathUtils.smoothstep(dist, 2450, 3200) : 0;
       const moved = reflectedAt.distanceToSquared(camera.position) > 12 || reflectedTarget.distanceToSquared(controls.target) > 10;
       if (enabled && (t - lastReflect >= 140 || (moved && t - lastReflect >= 47))) {

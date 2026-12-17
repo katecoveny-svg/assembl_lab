@@ -126,10 +126,33 @@ function raycastDown(T, tris, origin) {
   return bestY > -Infinity ? new T.Vector3(qx, bestY, qz) : null;
 }
 
+// Bake the fixed offsets into one reusable buffer per material. The module
+// itself remains independent for registration, culling and camera selection.
+// panelPart emits non-indexed triangles in metres, including the bolt heads.
+function assembly(T,parts) {
+  const out=new T.BufferGeometry();
+  for (const [attribute,width] of [['position',3],['normal',3],['uv',2]]) {
+    const length=parts.reduce((n,[g])=>n+g.attributes[attribute].array.length,0);
+    const values=new Float32Array(length);
+    let cursor=0;
+    for(const [g,x,y,z] of parts){
+      const a=g.attributes[attribute].array;
+      values.set(a,cursor);
+      if(attribute==='position')for(let j=cursor;j<cursor+a.length;j+=3){
+        values[j]+=x;values[j+1]+=y;values[j+2]+=z;
+      }
+      cursor+=a.length;
+    }
+    out.setAttribute(attribute,new T.Float32BufferAttribute(values,width));
+  }
+  return out;
+}
+
 export async function mountTwin16a(host, active, frameShift = () => 0) {
   const frame = document.createElement('iframe');
   frame.title = 'Two timber pavilions: interactive solar design study';
   frame.style.visibility = 'hidden';
+  frame.setAttribute('data-solar-assembly','');
   // The direct buyer example can request the viewer's lighter tier.
   // Preserve the standard study for all other links.
   frame.src = new URLSearchParams(location.search).get('tier') === 'low' ? url + '&tier=low' : url;
@@ -177,14 +200,31 @@ export async function mountTwin16a(host, active, frameShift = () => 0) {
   ink.fillRect(0, 0, 1024, 640);
   for (let col = 0; col < 10; col++) for (let row = 0; row < 6; row++) {
     const x = 8 + col * 101, y = 7 + row * 105 + (row > 2 ? 2 : 0), rw = 98, rh = 101, c = 5;
-    const k = (col * 7 + row * 3) % 5;
+    const k = (col * 7 + row * 3 + col * row) % 6;
     ink.fillStyle = 'rgb(' + [17 + k, 29 + k, 48 + k].join(',') + ')';
     ink.beginPath();
     for (const [dx, dy] of [[c, 0], [rw - c, 0], [rw, c], [rw, rh - c], [rw - c, rh], [c, rh], [0, rh - c], [0, c]]) ink.lineTo(x + dx, y + dy);
     ink.closePath();
     ink.fill();
-    ink.fillStyle = 'rgba(194,204,218,.37)';
-    for (let b = 1; b < 6; b++) ink.fillRect(x + b * rw / 6, y + 1, 1, rh - 2);
+    ink.save();
+    ink.clip();
+    // Slight variation in the blue anti-reflective film between wafers.
+    // Draw thin silver ribbons and their solder pads into the same atlas.
+    const film=ink.createLinearGradient(x,y+(k*5),x+rw*.76,y+rh);
+    film.addColorStop(0,'rgba(23,43,70,.22)');
+    film.addColorStop(.6,'rgba(43,76,113,.14)');
+    film.addColorStop(1,'rgba(8,17,30,.37)');
+    ink.fillStyle=film;
+    ink.fillRect(x,y,rw,rh);
+    for(let b=1;b<6;b++){
+      const lane=x+b*rw/6;
+      ink.fillStyle='rgba(5,16,24,.72)';
+      ink.fillRect(lane-.85,y,1.65,rh);
+      ink.fillStyle='rgba(197,213,229,.46)';
+      ink.fillRect(lane-.42,y,.84,rh);
+      for(let j=0;j<3;j++)ink.fillRect(lane-.93,y+13+j*35,1.86,4);
+    }
+    ink.restore();
     ink.fillStyle = 'rgba(166,181,184,.12)';
     for (let f = 3; f < rh - 2; f += 4) ink.fillRect(x + 2, y + f, rw - 4, .6);
   }
@@ -230,6 +270,18 @@ export async function mountTwin16a(host, active, frameShift = () => 0) {
   const mountingRail = panelPart(T, WB * .96, .043, .042);
   const clip = panelPart(T, .047, .018, .045, true);
 
+  // Thin dark isolators close the gap below the rails. Their outer plane
+  // meets the existing roof datum, without moving a surveyed vertex.
+  const gasket=panelPart(T,.077,.0085,.055);
+  const alloy=[[chassis,0,0,0]],supports=[];
+  for(const side of [-1,1]){
+    alloy.push([longLip,0,.022,side*(LB/2-.007)],
+      [shortLip,side*(WB/2-.007),.022,0],
+      [clip,side*(WB/2-.012),.028,side*.34]);
+    supports.push([mountingRail,0,-.035,side*.34]);
+    for(const end of [-1,1])supports.push([gasket,end*WB*.41,-.06075,side*.34]);
+  }
+  const frameGeometry=assembly(T,alloy),supportGeometry=assembly(T,supports);
   const units = {};
   const systems = [];
   const roofCenters = {};
@@ -263,25 +315,13 @@ export async function mountTwin16a(host, active, frameShift = () => 0) {
       g.name = 'solar_study_unit_' + (unitIdx + 1) + '_module';
       g.position.copy(x).addScaledVector(n, .065);
       g.quaternion.setFromRotationMatrix(matrix);
-      const m = new T.Mesh(chassis, frameMat);
+      const m = new T.Mesh(frameGeometry, frameMat);
+      const feet = new T.Mesh(supportGeometry, footMat);
       const pane = new T.Mesh(glass, cellsMat);
       pane.position.y = .019;
-      for (const side of [-1, 1]) {
-        const longEdge = new T.Mesh(longLip, frameMat);
-        const shortEdge = new T.Mesh(shortLip, frameMat);
-        longEdge.position.set(0, .022, side*(LB/2-.007));
-        shortEdge.position.set(side*(WB/2-.007), .022, 0);
-        g.add(longEdge, shortEdge);
-        const rail = new T.Mesh(mountingRail, footMat);
-        rail.position.set(0, -.035, side * .34);
-        g.add(rail);
-        const clamp = new T.Mesh(clip, frameMat);
-        clamp.position.set(side * (WB / 2 - .012), .028, side * .34);
-        g.add(clamp);
-      }
       m.castShadow = pane.castShadow = true;
-      m.receiveShadow = pane.receiveShadow = true;
-      g.add(m, pane);
+      m.receiveShadow = pane.receiveShadow = feet.receiveShadow = true;
+      g.add(m, pane, feet);
       roofPoints.add(g);
       roofCenters[key].add(g.position);
       units[key]++;
@@ -353,6 +393,7 @@ export async function mountTwin16a(host, active, frameShift = () => 0) {
     catch (err) { console.warn('Solar shader warm-up unavailable', err); }
   }
   if (!active() || !frame.isConnected) return;
+  frame.removeAttribute('data-solar-assembly');
   frame.style.visibility = 'visible';
   // keep the houses in the free part of the screen, beside the answer panel on wide screens (picture shift, not orbit)
   const shift = () => { const c = a.camera, f = frameShift(); if (!c?.isPerspectiveCamera) return; c.filmOffset = f ? -f * c.aspect * 2 * Math.tan((c.fov * Math.PI) / 360) * c.getFilmWidth() : 0; c.updateProjectionMatrix(); };

@@ -1,6 +1,6 @@
 // Positions relative to NZTM 1758000 E, 5920100 N. No vertical scale factor.
 import * as T from 'three';
-import {common} from './light.js?v=3';
+import {common} from './light.js?v=inlet4';
 
 export async function resource(path){
   const response=await fetch(path);
@@ -28,16 +28,23 @@ export async function readGrid(meta,id){
   // The object byte saturates at 63.25 m. Interpolate the terrain under tall towers
   // from the nearest unsaturated street or neighbouring low rooftop, never the mast.
   const high=new Uint8Array(count);
-  for(let k=0;k<count;k++) high[k]=+(obj[k]>=249);
-  for(let pass=0;pass<32;pass++){
-    const filled=[];
-    for(let k=g.w;k<count-g.w;k++)if(high[k]){
+  // Only saturated interior cells can change. Keep the same neighbour
+  // order and the same simultaneous pass boundary as the full-grid fill.
+  let pending=[];
+  for(let k=0;k<count;k++)if(obj[k]>=249){
+    high[k]=1;
+    if(k>=g.w&&k<count-g.w)pending.push(k);
+  }
+  for(let pass=0;pass<32&&pending.length;pass++){
+    const filled=[],remaining=[];
+    for(const k of pending){
       let sum=0,n=0;
       for(const v of [k-1,k+1,k-g.w,k+g.w])if(!high[v]&&obj[v]){sum+=land[v];n++;}
-      if(n){land[k]=sum/n;filled.push(k);}
+      if(n){land[k]=sum/n;filled.push(k);}else remaining.push(k);
     }
     if(!filled.length)break;
     for(const k of filled)high[k]=0;
+    pending=remaining;
   }
   const tex=new T.Texture(photo);tex.flipY=false;tex.needsUpdate=true;tex.anisotropy=4;
   const c=document.createElement('canvas'); c.width=g.w;c.height=g.h;
@@ -54,7 +61,9 @@ export function gridAt(grids,x,z){
 }
 export function terrain(grids){
   // A continuous ground mesh samples the finest grid available beneath each vertex.
-  const N=510,positions=[],indices=[];
+  // Allocate once, storing the same mesh in its final 32-bit layout.
+  const N=510,positions=new Float32Array((N+1)*(N+1)*3),indices=new Uint32Array(N*N*6);
+  let index=0;
   for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){
     const x=i*3400/N-1700,z=j*3400/N-1700,[g,k]=gridAt(grids,x,z);
     let y=g?g.land[k]:-3;
@@ -63,13 +72,16 @@ export function terrain(grids){
       y=.5*y+.125*(g.land[k-1]+g.land[k+1]+g.land[k-g.w]+g.land[k+g.w]);
       if(!Number.isFinite(y))y=g.land[k];
     }
-    positions.push(x,y,z);
     const v=j*(N+1)+i;
-    if(i<N&&j<N)indices.push(v,v+N+1,v+1,v+1,v+N+1,v+N+2);
+    positions[v*3]=x;positions[v*3+1]=y;positions[v*3+2]=z;
+    if(i<N&&j<N){
+      indices[index++]=v;indices[index++]=v+N+1;indices[index++]=v+1;
+      indices[index++]=v+1;indices[index++]=v+N+1;indices[index++]=v+N+2;
+    }
   }
   const mesh=new T.BufferGeometry();
-  mesh.setAttribute('position',new T.Float32BufferAttribute(positions,3));
-  mesh.setIndex(indices);mesh.computeVertexNormals();
+  mesh.setAttribute('position',new T.BufferAttribute(positions,3));
+  mesh.setIndex(new T.BufferAttribute(indices,1));mesh.computeVertexNormals();
   return mesh;
 }
 
@@ -193,7 +205,7 @@ export function leaves(grids,uniforms,small){
   const positions=[],tone=[],crowns=[],stems=[];
   for(const g of grids)for(let k=0;k<g.top.length;k++){
     const x=g.x+(k%g.w+.5)*g.cell,z=g.z+(Math.floor(k/g.w)+.5)*g.cell;
-    if(gridAt(grids,x,z)[0]!==g||g.obj[k]<11||g.obj[k]>170)continue;
+    if(g.obj[k]<11||g.obj[k]>170||gridAt(grids,x,z)[0]!==g)continue;
     const [r,v,b]=[g.col[4*k],g.col[4*k+1],g.col[4*k+2]];
     const target=Math.hypot(x-401.5,z-1087.5)<12.5;
     if(!canopyCell(g,k,x,z,target))continue;
@@ -220,11 +232,18 @@ export function leaves(grids,uniforms,small){
   g.setAttribute('crown',new T.Float32BufferAttribute(crowns,3));
   const trees=new T.Points(g,new T.ShaderMaterial({uniforms:{...uniforms,leafAtlas:{value:sprigs()}},vertexShader:`
     attribute vec3 foliage,crown;
-    uniform float scale,scan;
+    uniform float scale,scan,clock;
     varying vec3 c,w;varying float seed,detail;
     void main(){
       w=position;seed=crown.y;c=foliage;
-      vec4 p=modelViewMatrix*vec4(position,1.);
+      // A light breeze moves only the illustrated tips around the last
+      // viewpoint. Preserve both the surveyed levels and the scan position.
+      if(crown.x<.6&&scan<.5){
+        float phase=dot(position.xz,vec2(.33,.18))+position.y*.13;
+        float gust=sin(clock*1.18+phase)+.29*sin(clock*2.34+phase+seed*4.6);
+        w.xz+=vec2(.042,.019)*gust*smoothstep(2.,12.,crown.z);
+      }
+      vec4 p=modelViewMatrix*vec4(w,1.);
       gl_Position=projectionMatrix*p;
       gl_PointSize=clamp(crown.x*scale/max(.1,-p.z)*mix(1.,.18,scan),1.,80.);
       detail=(1.-scan)*smoothstep(5.,12.,gl_PointSize)*step(crown.x,.6);
@@ -250,7 +269,10 @@ export function leaves(grids,uniforms,small){
         float key=max(dot(normal,toward),0.);
         vec3 tint=mix(vec3(.64,.76,.89),vec3(1.32,1.12,.74),key);
         float bounce=.74+.26*smoothstep(79.,88.,w.y);
-        col=mix(col,c*tint*bounce*(.94+.58*fine),detail);
+        float transmitted=max(0.,-dot(normal,toward));
+        float edge=smoothstep(.21,.96,dot(q,q));
+        vec3 backLight=vec3(1.,.88,.43)*transmitted*(.13+.44*edge);
+        col=mix(col,c*(tint+backLight)*bounce*(.94+.58*fine),detail);
       }
       gl_FragColor=vec4(air(col,w),1.);
      }`}));

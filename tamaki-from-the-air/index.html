@@ -75,9 +75,9 @@
     observe.observe(stage,{attributes:true,attributeFilter:['class']})
     async function start() {
       launch.onclick = null
-      launch.textContent = 'Loading 3D…'
+      launch.textContent = 'assembling the survey…'
       launch.setAttribute('aria-disabled','true')
-      try { await import('/landing/flight.js?v=3'); openLidarNotes() }
+      try { await import('/landing/flight.js?v=inlet4'); openLidarNotes() }
       catch { stage.classList.add('is-still') }
     }
     if (manual) {

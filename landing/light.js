@@ -18,7 +18,7 @@ float shadow(vec3 w){
   float v=0.;
   for(int i=0;i<4;i++) {
     vec2 d=vec2(float(i%2)-.5,float(i/2)-.5);
-    v+=step(p.z-.00052,texture2D(shade,p.xy+d/2048.).r);
+    v+=step(p.z-.00052,texture2D(shade,p.xy+d/vec2(textureSize(shade,0))).r);
   }
   return .25*v;
 }
@@ -194,6 +194,7 @@ void main(){
 
 export const sea=common+`
 uniform sampler2D reflected;
+uniform float harbourMix;
 uniform mat4 mirrorMatrix;
 uniform float clock;
 uniform vec2 ferryPos;
@@ -240,17 +241,22 @@ void main(){
  vec2 uv=q.xy/max(.001,q.w)*.5+.5;
  uv+=N.xz*vec2(.094,.29);
  vec2 limit=min(uv,1.-uv);
- float valid=smoothstep(0.,.055,min(limit.x,limit.y));
+ float valid=harbourMix*smoothstep(0.,.055,min(limit.x,limit.y));
  vec3 reflectedColour=texture2D(reflected,clamp(uv,.002,.998)).rgb;
  vec3 sky=skyColour(ray);
  vec3 deep=mix(vec3(.045,.182,.204),vec3(.125,.314,.324),noise(p*.006));
  float fresnel=.087+.862*pow(1.-clamp(dot(view,N),0.,1.),4.);
  vec3 col=mix(deep,mix(sky,reflectedColour,.9*valid),fresnel);
- float sheen=max(0.,dot(sun,ray));
+ float sheen=clamp(dot(sun,ray),0.,1.);
  col+=vec3(.115,.072,.042)*pow(sheen,6.);
- col+=vec3(1.,.79,.52)*(pow(sheen,112.)*.26+pow(sheen,890.)*1.87);
- col=mix(col,vec3(.805,.869,.84),clamp(foam,0.,.86));
- col=mix(col,skyColour(-view),smoothstep(3000.,5500.,length(cameraPosition-w)));
+ // Sea glitter broadens with the pixel footprint. Preserve warm
+ // shoulders where the reflection breaks up on the ferry wash.
+ float sharp=mix(295.,1075.,nearWater);
+ col+=vec3(1.,.79,.52)*(pow(sheen,112.)*.26+pow(sheen,sharp)*(.00194*sharp));
+ vec3 spindrift=mix(vec3(.625,.745,.76),vec3(.938,.886,.72),max(0.,dot(N,sun)));
+ col=mix(col,spindrift,clamp(foam,0.,.86));
+ float distanceToWater=length(cameraPosition-w);
+ if(distanceToWater>3000.)col=mix(col,skyColour(-view),smoothstep(3000.,5500.,distanceToWater));
  gl_FragColor=vec4(col,1.);
 }
 `;

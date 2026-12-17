@@ -1,7 +1,5 @@
 import {tools,encode,decode} from './meadow.mjs'
-import {blossom} from './flowers.mjs'
-import {bee,tui,fantail,fish} from './wildlife.mjs'
-import {frameStudy} from '../shared/design/frame-study.mjs'
+let blossom,bee,tui,fantail,fish
 const $=id=>document.getElementById(id),surface=()=>document.createElement('canvas')
 const opening=decode(location.hash.slice(1))
 let state=opening||{seed:742,marks:[],empty:false,hour:0},undo=[],redo=[]
@@ -11,7 +9,8 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 const hourNames=['Daylight','Sunset','Moonlight']
 let model,W,H,d,gl,brush=0,clock=0,previous,paused=reduce.matches,film,replaying=false,dirty=true
 let pointer=null,px=-500,py=-500,noticeID,lastFrame=0,pending=false
-const study=frameStudy(view),coarse=matchMedia('(pointer:coarse)')
+let study
+const coarse=matchMedia('(pointer:coarse)')
 const text=(id,s)=>$(id).textContent=s
 function notice(s){
  text('tip',s);clearTimeout(noticeID);noticeID=setTimeout(()=>text('tip',''),4100)
@@ -34,7 +33,7 @@ function trackCost(t){
    paused=true;motion()
    notice('Motion paused for smoother painting · resume in garden options')
  }else if(fps<target*.88&&d>1){ceiling=Math.max(1,d*.8);resize()}
- else if(fps>target*1.07&&d<devicePixelRatio&&ceiling<2){ceiling=Math.min(2,ceiling+.12);resize()}
+ else if(fps>(coarse.matches?29:target*1.07)&&d<devicePixelRatio&&ceiling<2){ceiling=Math.min(2,ceiling+.12);resize()}
  windowStart=t;frames=0
 }
 function resize(){
@@ -43,11 +42,11 @@ function resize(){
  gl.resize(W,H,d)
  // Rendering a new viewport does not change the saved planting model.
  if(!model)refresh()
- else dirty=true
+ else {dirty=true;queue()}
 }
 function refresh(){
  model=gl.fill(state,replaying?replaying-6:null)
- dirty=true;pending=false
+ dirty=true;pending=false;queue()
  $('time').querySelector('span').textContent=hourNames[state.hour]
  $('time').setAttribute('aria-label',hourNames[state.hour]+' · change light')
  $('undo').disabled=!undo.length;$('redo').disabled=!redo.length
@@ -63,13 +62,27 @@ function render(now){
  if(replaying&&clock>=replaying)replaying=false
  if(film&&clock>=film.end){finishFilm();refresh()}
 }
+// No background painter while the visitor is walking or planning.
+// A paused brush, resize or undo queues one frame and then sleeps again.
+let frame=null
+function queue(){
+ if(frame===null&&gl&&!$('editor').hidden&&!document.hidden&&(!paused||dirty||film||replaying))
+   frame=requestAnimationFrame(loop)
+}
+export function closePaint(){
+ if(frame!==null)cancelAnimationFrame(frame)
+ frame=null;previous=null;windowStart=0
+ if(pointer!==null){pointer=null;settle()}
+ $('ring').hidden=true
+}
 function loop(t){
- if(!gl)return
- requestAnimationFrame(loop)
- if($('editor').hidden||document.hidden||paused&&!dirty&&!film&&!replaying){windowStart=0;return}
- // Coalesce continuous touch painting as well as ambient animation.
- if((!dirty||pending)&&t-lastFrame<(film||mesh&&coarse.matches?30:0))return
- lastFrame=t;render(t);trackCost(t)
+ frame=null
+ if(!gl||$('editor').hidden||document.hidden)return
+ const gap=film||coarse.matches?30:15
+ if(dirty&&!pending||t-lastFrame>=gap){
+   lastFrame=t;render(t);trackCost(t)
+ }
+ queue()
 }
 function timed(){
  replaying=clock+6
@@ -117,7 +130,7 @@ $('size').oninput=()=>text('sizeVal',$('size').value)
 function motion(){
  text('motion',paused?'Resume motion':'Pause motion')
  if(paused&&gl){replaying=false;for(const m of state.marks)delete m.born;refresh()}
- previous=null
+ previous=null;queue()
 }
 $('motion').onclick=()=>{manual=true;paused=!paused;motion();$('menu').close()}
 reduce.addEventListener('change',()=>{paused=reduce.matches;motion()})
@@ -198,7 +211,7 @@ function mark(x,y,first){
  }
  lastX=x;lastY=y
  // Rebuild only once per rendered frame during a fast brush stroke.
- pending=dirty=true
+ pending=dirty=true;queue()
  if(clock-hitAudio>.13){chime(x/W);hitAudio=clock}
 }
 function ring(x,y){
@@ -313,7 +326,12 @@ function finishFilm(){
  if(rec.state!=='inactive')rec.stop()
  text('exit','Back to painting');document.body.classList.remove('hushed');$('exit').hidden=true
 }
-document.addEventListener('visibilitychange',()=>{previous=null;if(document.hidden&&film){film.cancelled=true;exit()}})
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){
+   if(film){film.cancelled=true;exit()}
+   closePaint()
+ }else queue()
+})
 // These are captures of the initial meadow, never of a visitor's edits.
 const standard=()=>state.seed===742&&!state.empty&&!state.marks.length&&!state.aspect
 const portrait=matchMedia('(max-aspect-ratio: 4/5)')
@@ -364,7 +382,7 @@ const meshRequested=new URLSearchParams(location.search).get('render')==='mesh'
 let mesh=meshRequested
 async function create(view,full){
  if(!full){
-   const {createAlpine}=await import('./alpine.mjs')
+   const {createAlpine}=await import('./alpine.mjs?v=pool4')
    return createAlpine(view)
  }
  if(!view.getContext('webgl2',{alpha:true,depth:true,stencil:false,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:true}))
@@ -398,25 +416,33 @@ $('geometry').onclick=async()=>{
  }finally{btn.disabled=false;label()}
 }
 async function start(){
+ const brushesReady=Promise.all([import('./flowers.mjs'),import('./wildlife.mjs'),import('../shared/design/frame-study.mjs')])
+
  if(standard()&&!mesh)showStudy(state.hour)
- try{gl=await create(view,mesh)}
- catch(e){
-   if(!mesh)throw e
-   const other=surface();view.replaceWith(other);view=other;view.id='view'
-   gl=await create(view,false);mesh=false
+ async function engine(){
+   try{return await create(view,mesh)}
+   catch(e){
+     if(!mesh)throw e
+     const other=surface();view.replaceWith(other);view=other;view.id='view'
+     mesh=false
+     return create(view,false)
+   }
  }
+ const [graphics,[flowers,visitors,studyTools]]=await Promise.all([engine(),brushesReady])
+ gl=graphics;study=studyTools.frameStudy(view)
+ blossom=flowers.blossom
+ ;({bee,tui,fantail,fish}=visitors)
  modes.set(mesh,{engine:gl,canvas:view})
  label()
  brushes()
  text('motion',paused?'Resume motion':'Pause motion')
  if(opening&&!paused&&!changed){replaying=clock+6;notice('A garden for you · add a flower of your own')}
- resize()
- render(performance.now())
+ if(!$('editor').hidden){resize();render(performance.now())}
  $('load').hidden=true
  document.body.classList.remove('loading')
  requested++;slide?.remove();slide=null
  window.addEventListener('resize',()=>{if(gl&&!$('editor').hidden)resize()})
- requestAnimationFrame(loop)
+ queue()
 }
 let started,changed=false
 export async function openPaint(kind){
@@ -427,6 +453,7 @@ export async function openPaint(kind){
  if(changed){refresh();changed=false}
  previous=null;windowStart=0
  if(W!==garden.clientWidth||H!==garden.clientHeight)resize()
+ queue()
  if(kind&&tools.includes(kind)){
    select(tools.indexOf(kind))
    $('brushes').querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'center'})

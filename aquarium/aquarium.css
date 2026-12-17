@@ -1,5 +1,8 @@
 /* /aquarium/ · the living aquarium. Lab tokens come from /lab/ui/assembl-lab.css (plum glass, chalk, Instrument Sans,
    IBM Plex Mono for the small labels). The scene is the picture; the chrome stays small and out of the tank. */
+@font-face { font-family:'Instrument Sans'; src:url('/lab/v3/instrument.woff') format('woff'); font-weight:400 700; font-display:swap; }
+@font-face { font-family:'IBM Plex Mono'; src:url('/lab/v3/plex-mono.woff2') format('woff2'); font-weight:400; font-display:swap; }
+#loading { position:fixed; left:50%; transform:translateX(-50%); bottom:max(20px,env(safe-area-inset-bottom)); border-radius:24px; padding:9px 15px; background:#180b18e0; color:var(--chalk); font-size:13px; white-space:nowrap; }
 html, body { height: 100%; }
 html { background: #0d1114; }
 body { overflow: hidden; color: var(--chalk); }
@@ -18,7 +21,7 @@ html.live .still { opacity: 0; pointer-events: none; }
 /* bottom: three honest controls */
 .bar { position: fixed; z-index: 5; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 999px; max-width: calc(100vw - 2 * var(--gut)); }
 .seg { display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(11, 6, 9, .22); }
-.bar button { appearance: none; border: 0; margin: 0; font: inherit; font-size: 13px; font-weight: 600; color: rgba(245, 241, 242, .86); background: transparent; border-radius: 999px; padding: 9px 14px; min-height: 38px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; }
+.bar button { appearance: none; border: 0; margin: 0; font: inherit; font-size: 13px; font-weight: 600; color: rgba(245, 241, 242, .86); background: transparent; border-radius: 999px; padding: 9px 14px; min-height: 44px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; }
 .bar button:hover { color: #fff; background: rgba(245, 241, 242, .08); }
 .bar button[aria-pressed="true"], .seg button[aria-checked="true"] { background: var(--chalk); color: var(--plum); }
 .bar button:focus-visible { outline: 2px solid #f5dbe4; outline-offset: 2px; }
@@ -78,12 +81,20 @@ html:not(.live) .note p:has(+[hidden]) { margin:0 }
   .hint {max-width:calc(100vw - 2 * var(--gut)); white-space:normal; text-align:center}
 }
 
-.bar.lenses { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 61px); gap: 1px; }
-.hint { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 124px); pointer-events:none; }
-@media (max-height: 510px) and (min-width: 690px) {
+.bar.lenses { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 67px); gap: 1px; }
+.hint { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 130px); pointer-events:none; }
+@media (max-width: 950px) and (min-width:761px) {
+  .credit { bottom:auto; top:calc(max(14px,env(safe-area-inset-top)) + 54px); max-width:34ch; padding:4px 8px; border-radius:8px; color:var(--chalk); background:#180b18be }
+  .credit .more { display:none }
+}
+@media (max-height: 510px) and (min-width: 620px) {
   .bar.lenses { left: var(--gut); bottom: max(14px,env(safe-area-inset-bottom)); transform: none; }
   .bar.lenses button { padding: 8px; }
+  #controls .lbl { display:none }
+  #controls #feed .lbl { display:inline }
+  #controls #feed .ico { display:none }
+  #controls button { min-width:44px; padding-inline:7px; justify-content:center }
   #controls { left:auto; right:var(--gut); transform:none; }
   .credit { display:none; }
-  .hint { bottom: 74px; }
+  .hint { bottom: calc(max(14px,env(safe-area-inset-bottom)) + 67px); }
 }

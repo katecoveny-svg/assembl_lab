@@ -1633,8 +1633,14 @@ function buildWaterAndParticles(scene) {
   const bCount = 200;
   const bGeo = new THREE.SphereGeometry(0.0016, 6, 5);
   const bMat = new THREE.MeshPhysicalNodeMaterial({
-    color: 0xffffff, roughness: 0.03, transparent: true, opacity: 0.78, clearcoat: 1.0
+    color: 0xffffff, roughness: 0.03, transparent: true, depthWrite: false, clearcoat: 1.0
   });
+  // Clear cores and a brighter grazing reflection on the curved bubble rims.
+  bMat.opacityNode = Fn(() => {
+    const v = normalize(cameraPosition.sub(positionWorld));
+    const rim = float(1).sub(clamp(abs(dot(normalWorld, v)),0,1));
+    return rim.mul(rim).mul(.77).add(.17);
+  })();
   const bInst = new THREE.InstancedMesh(bGeo, bMat, bCount);
   const rand = mulberry32(44120);
   const bData = [];
@@ -1881,7 +1887,21 @@ function buildFishSystem(scene) {
     return speciesCache[speciesId];
   }
 
+  // Two material batches for the whole school. Instance IDs stay aligned with
+  // boids for pointer picking, including before the first simulation step.
+  let eyes = [];
+  function syncEyes() {
+    for (let i = 0; i < boids.length; i++) {
+      const root = boids[i].mesh;
+      root.updateMatrix();
+      for (const batch of eyes) batch.setMatrixAt(i, root.matrix);
+    }
+    for (const batch of eyes) batch.instanceMatrix.needsUpdate = true;
+  }
+
   function clearSchool() {
+    for (const batch of eyes) { batch.dispose(); batch.geometry.dispose(); }
+    eyes = [];
     while (schoolGroup.children.length > 0) schoolGroup.remove(schoolGroup.children[0]);
     boids = [];
   }
@@ -1918,7 +1938,7 @@ function buildFishSystem(scene) {
 
     const { bodyMat, tailMat, finMat } = getSpeciesResources(speciesId, halfLen);
 
-    // Batch only within a fish and material. Eye profiles and fin vertices stay intact.
+    // Preserve eye profiles and fin vertices.
     const fins = mergeGeos([dorsalGeo,analGeo,pecGeoL,pecGeoR]);
     const eyeX = cfg.hw * (cfg.prof === 'tetra' ? .61 : .72);
     const eyeY = cfg.hh * .22, eyeZ = halfLen * .68;
@@ -1927,13 +1947,19 @@ function buildFishSystem(scene) {
     const pupils = mergeGeos([-1,1].map(side =>
       pupilGeo.clone().scale(.34,1,1).translate(side*(eyeX+.00084),eyeY,eyeZ+.00024)));
 
+    eyes = [new THREE.InstancedMesh(irises, irisMat, cfg.count), new THREE.InstancedMesh(pupils, pupilMat, cfg.count)];
+    for (const batch of eyes) {
+      batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      // Conservative tank bounds keep picking and culling valid as the school swims.
+      batch.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, TANK.H / 2, 0), .8);
+      schoolGroup.add(batch);
+    }
+
     for (let i = 0; i < cfg.count; i++) {
       const root = new THREE.Group();
       root.add(new THREE.Mesh(bodyGeo, bodyMat));
       root.add(new THREE.Mesh(tailGeo, tailMat));
       root.add(new THREE.Mesh(fins, finMat));
-      root.add(new THREE.Mesh(irises, irisMat));
-      root.add(new THREE.Mesh(pupils, pupilMat));
 
       root.scale.setScalar(0.88 + rand() * 0.24);
       const pos = new THREE.Vector3(
@@ -1957,6 +1983,7 @@ function buildFishSystem(scene) {
 
       boids.push({ mesh: root, pos, vel, acc: new THREE.Vector3(), maxSpeed: cfg.speed, phase: rand() * Math.PI * 2, isGlb: false });
     }
+    syncEyes();
   }
 
   const attractor = { pos: new THREE.Vector3(0.0, 0.32, 0.0), strength: 0.0 };
@@ -2057,6 +2084,7 @@ function buildFishSystem(scene) {
         b.child.rotation.z = Math.sin(STATE.elapsed * 11.0 + b.phase) * 0.08;
       }
     }
+    syncEyes();
   }
 
   spawnProceduralSpecies('rummynose');

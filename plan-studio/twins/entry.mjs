@@ -94,7 +94,15 @@ if (window === window.top) {
       observer.disconnect()
       prepareExample(window.__twin)
       // The renderer schedules its initial draw after reporting ready.
-      requestAnimationFrame(() => requestAnimationFrame(() => cover.remove()))
+      requestAnimationFrame(() => {
+        const reveal = () => requestAnimationFrame(() => cover.remove())
+        const first = sample && window.__twin?.firstCompactFrame
+        if (!first) return reveal()
+        // On software WebGL, the first frame may still be queued. Keep
+        // the labelled example visible until the driver completes it.
+        const limit = setTimeout(reveal, 45000)
+        first.then(() => { clearTimeout(limit); reveal() })
+      })
     }
   }
   const observer = new MutationObserver(sync)
