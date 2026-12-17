@@ -901,3 +901,22 @@ html[data-feature=summer] #special-study{background:linear-gradient(175deg,#5083
  #summer-path,#coast-path{top:auto;bottom:14px;left:auto;right:var(--right);font-size:12px}
  #coast-path button:first-child{display:none}
 }
+
+/* The room control occupies the same row as the pilot link. On small
+   screens the Work menu already gives access to the agency services. */
+.hero .sub-acts #pilot {gap:.72em;white-space:nowrap}
+.hero .sub-acts #services {
+  padding-inline:0;gap:.45em;background:transparent;color:var(--paper);
+  text-shadow:0 1px 5px #1119
+}
+.hero .sub-acts #services:hover {text-decoration:underline;text-underline-offset:.35em}
+.walk-focus .hero #pilot {display:none}
+@media (max-width:680px) {
+  .hero .sub-acts #services {display:none}
+  .hero #walk-focus,.hero .sub-acts .btn {white-space:nowrap}
+  .hero {column-gap:clamp(10px,3.8vw,20px)}
+}
+@media (max-width:360px) {
+  .hero .sub-acts #pilot {padding-inline:.96em}
+  .hero #walk-focus svg {display:none}
+}
