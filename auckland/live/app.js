@@ -56,9 +56,12 @@ function viewLink(view) {
 document.body.classList.toggle('list-only', listOnly);
 if (!listOnly && !aerial) try {
   const [city, mesh, intro] = await Promise.all([
-    import('./scene.js?v=harbour3'),
+    import('./scene.js?v=channel5'),
     import('./photomesh-tiles.mjs?v=20261209a'),
-    qs.get('intro') === '0' ? null : import('./lidar-intro.mjs'),
+    // A motion-reduced city starts fully photographic. It never uses
+    // the intro point grids unless the visitor requested an explicit mix.
+    qs.get('intro') === '0' || (!EMBED && !qs.has('look') && matchMedia('(prefers-reduced-motion: reduce)').matches)
+      ? null : import('./lidar-intro.mjs'),
   ]);
   checkCloudflareTilesProxy = mesh.checkCloudflareTilesProxy;
   createLidarIntro = intro?.createLidarIntro;
@@ -661,7 +664,7 @@ if (aklStillBtn) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const lookParam = qs.get('look'); // ?look=0..1 holds the LiDAR → photo mix (for stills)
   let intro = null;
-  if (w && qs.get('intro') !== '0') {
+  if (w && createLidarIntro && qs.get('intro') !== '0') {
     try { intro = createLidarIntro({ scene: w.scene, camera: w.camera, ground: w.ground, buildings: w.buildings, phone }); w.addTick((t) => intro.tick(t)); }
     catch (e) { console.warn('LiDAR look skipped:', e); }
   }

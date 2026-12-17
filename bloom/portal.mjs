@@ -14,7 +14,7 @@ function cover(name='overview'){
 portrait.addEventListener('change',()=>{
  if(!frame.hidden&&frame.dataset.stop==='overview')cover()
 })
-let current,world,landscape,plan,serial=0,still=reduce.matches||!!navigator.connection?.saveData
+let editor,current,world,landscape,plan,serial=0,still=reduce.matches||!!navigator.connection?.saveData
 let light=new URLSearchParams(location.search).get('mode')==='light'||!!navigator.connection?.saveData
 let surface,soft,unsupported=false
 const toggle=$('quality'),listen=$('listen')
@@ -122,6 +122,12 @@ function poster(){
  photo.srcset='./spring-small.webp 1200w, ./spring.webp 1672w'
  photo.src='./spring.webp'
 }
+// A fresh walk needs only the garden seed. Import the editor once a
+// shared garden needs decoding or the user asks to plan or paint.
+async function edit(){
+ editor??=await import('./paint.mjs?v=pool4')
+ return editor
+}
 async function stream(version){
  if(light){lite(version,unsupported);return}
  if(!world)cover()
@@ -136,16 +142,13 @@ async function stream(version){
      lite(version,true)
      return
    }
-   landscape??=Promise.all([import('./walk-world.mjs?v=spring3'),import('./paint.mjs?v=spring')])
-     .then(async ([{visit},{project}])=>{
-        world=await visit(canvas,selection,availability)
-        return project
-     })
-   const project=await landscape
+   landscape??=import('./walk-world.mjs?v=pool4').then(({visit})=>visit(canvas,selection,availability))
+   const [scene]=await Promise.all([landscape,location.hash.startsWith('#b1.')?edit():null])
+   world=scene
    if(version!==serial)return
    if(lost){availability(true);return}
    canvas.hidden=false
-   world.show(project.state,!still)
+   world.show(editor?.project.state??{seed:742,marks:[],empty:false,hour:0},!still)
    frame.hidden=true
    arrival.classList.toggle('roaming',!stops[0].matches('[aria-pressed=true]'))
    availability(false)
@@ -157,6 +160,7 @@ async function stream(version){
 }
 async function show(page,kind){
  const version=++serial
+ if(current==='paint'&&page!=='paint')editor?.closePaint()
  document.body.dataset.page=current=page
  for(const tab of tabs)tab.setAttribute('aria-pressed',String(page===tab.dataset.page))
  $('arrival').hidden=!['explore','birds'].includes(page)
@@ -171,7 +175,7 @@ async function show(page,kind){
  canvas.hidden=true
  if(page==='birds')return
  try{
-   const editor=await import('./paint.mjs?v=spring')
+   await edit()
    if(serial!==version)return
    if(page==='paint'){await editor.openPaint(kind);return}
    const {makePlan}=await import('./plan.mjs')

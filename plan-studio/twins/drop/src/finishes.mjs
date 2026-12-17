@@ -23,31 +23,37 @@ function noise(u,v,w,h){
   }
   return (1-fy)*(tap(a,b)*(1-fx)+tap(a+1,b)*fx)+fy*(tap(a,b+1)*(1-fx)+tap(a+1,b+1)*fx)
 }
-export function relief(kind,u,v){
-  const speck=noise(u,v,227,227)-.5
+export function relief(kind,u,v,compact=false){
+  // Keep the tightest detail below Nyquist on the smaller phone texture.
+  const pitch=compact?109:177
+  const speck=noise(u,v,pitch,pitch)-.5
   if(kind==='mineral'){
     const pores=Math.max(0,noise(u,v,101,117)-.72)
     return .35+noise(u,v,7,6)*.18+noise(u,v,33,35)*.17+speck*.24-pores*1.35
   }
-  if(kind==='metal')return .28+noise(u,v,4,223)*.36+noise(u,v,11,107)*.11+speck*.14
+  if(kind==='metal')return .28+noise(u,v,4,pitch)*.36+noise(u,v,11,97)*.11+speck*.14
   if(kind==='fabric'){
     const x=2*Math.PI*60*u+noise(u,v,12,9)*.68,y=2*Math.PI*60*v+noise(u,v,8,16)*.68
     return .5+.21*Math.sin(x)*Math.sin(y)+.11*Math.cos(2*x)+.11*Math.cos(2*y)+speck*.14
   }
   // Wavy growth rings and elongated open pores share the same grain direction.
   const a=u+.034*noise(u,v,6,3)+.008*noise(u,v,12,7)
-  const latewood=(.5+.5*Math.cos(a*94*Math.PI))**5
-  return .26+noise(a,v,21,3)*.25+noise(a,v,172,8)*.33+speck*.11-latewood*.16
+  // Slender pores interrupt growth rings. Integer cycles keep the grain
+  // continuous across adjacent UV tiles, including the colour multiplier.
+  const latewood=(.5+.5*Math.cos(a*(compact?58:86)*Math.PI))**4
+  const pores=Math.max(0,noise(a,v,pitch,21)-.7)
+  return .26+noise(a,v,21,3)*.25+noise(a,v,compact?107:172,8)*.33+speck*.11-latewood*.14-pores*.47
 }
-export function reliefMap(CanvasTexture,kind){
-  const size=384
+export function reliefMap(CanvasTexture,kind,compact=false){
+  const size=compact?256:384
   function layer(){
     const c=document.createElement('canvas')
     c.width=c.height=size
     const ctx=c.getContext('2d'),img=ctx.createImageData(size,size)
-    return {paint(i,value){
+    return {paint(i,value,rough=value){
       const d=img.data,p=i*4
-      d[p]=d[p+1]=d[p+2]=value*255
+      d[p]=d[p+2]=value*255
+      d[p+1]=rough*255
       d[p+3]=255
     },finish(){
       ctx.putImageData(img,0,0)
@@ -59,9 +65,12 @@ export function reliefMap(CanvasTexture,kind){
   }
   const height=layer(),colour=layer()
   const contrast={grain:.83,fabric:.35,metal:.27,mineral:.55}[kind]
+  const gain={grain:.38,fabric:.15,metal:.46,mineral:.32}[kind]
   for(let i=0;i<size*size;i++){
-    const h=relief(kind,(i%size)/size,Math.floor(i/size)/size)
-    height.paint(i,h)
+    const h=relief(kind,(i%size)/size,Math.floor(i/size)/size,compact)
+    // Three samples red for bump and green for roughness. Dry recesses
+    // diffuse light more than burnished ridges, independently of colour.
+    height.paint(i,h,.92+(.5-h)*gain)
     // Linear reflectance multiplier, keeps the imported material's base hue.
     colour.paint(i,.98-(.71-h)*contrast)
   }
@@ -92,7 +101,7 @@ export function finishStudy(root,makeMap){
         const {height,colour}=textures.get(kind)
         n.bumpMap=height
         if(!n.map)n.map=colour
-        if(!n.roughnessMap)n.roughnessMap=colour
+        if(!n.roughnessMap)n.roughnessMap=height
         n.bumpScale={grain:.0012,metal:.00011,mineral:.0018,fabric:.00042}[kind]
       }
       copies.set(key,n)

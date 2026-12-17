@@ -1,4 +1,4 @@
-import {makeWorld} from './world.js?v=3';
+import {makeWorld} from './world.js?v=inlet4';
 import {createExplainer,wireAbout} from './lidar-explainer.js';
 const stage=document.querySelector('#flight'), canvas=stage.querySelector('canvas');
 const Q=new URLSearchParams(location.search);
@@ -61,7 +61,7 @@ function pose(t,time){
 function resize(){
   if(!world)return;
   const dpr=Math.min(devicePixelRatio||1,mobile()?1.55:1.35,Math.sqrt(2300000/(innerWidth*innerHeight)));
-  world.renderer.setPixelRatio(dpr);world.renderer.setSize(innerWidth,innerHeight,false);dirty=true;
+  world.renderer.setDrawingBufferSize(innerWidth,innerHeight,dpr);dirty=true;
 }
 function words(p,look){
   const q=s=>stage.querySelector('.fl__'+s);

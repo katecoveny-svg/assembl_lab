@@ -201,34 +201,11 @@ function explore() {
   }, true);
 }
 
-// Start with the same captures as the no-WebGL view. Only the matching
-// orientation is fetched. Remove the cover after a frame, not on a timer.
-let arrivalTimer;
-function uncover() {
-  if (arrivalTimer) clearTimeout(arrivalTimer);
-  arrivalTimer = 0;
-  document.documentElement.classList.remove('studio-arrival');
-  document.getElementById('studio-arrival-style')?.remove();
-}
-
-function showArrival() {
-  if (['embed','quality','still','project'].some(key => Q.has(key))) return;
-  const style = document.createElement('style');
-  style.id = 'studio-arrival-style';
-  style.textContent = `
-    html.studio-arrival::before,html.studio-arrival::after{position:fixed;pointer-events:none;z-index:1200}
-    html.studio-arrival::before{content:"";inset:0;background:#294239 url("/paint-studio/posters/${STUDIO}-wide.webp?v=5") center/cover no-repeat}
-    @media(max-aspect-ratio:4/5){html.studio-arrival::before{background-image:url("/paint-studio/posters/${STUDIO}-tall.webp?v=5")}}
-    html.studio-arrival::after{content:"assembling";bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:11px 23px;border-radius:30px;background:#142721e8;color:white;font:500 15px/1.4 var(--sans,system-ui);letter-spacing:.02em}
-  `;
-  document.head.appendChild(style);
-  document.documentElement.classList.add('studio-arrival');
-  // A stalled renderer or a missing module must never permanently mask the UI.
-  arrivalTimer = setTimeout(uncover, 30000);
-}
-
 // The native renderer also drives camera damping, wind, seasonal playback
 // and bird movement. Retain that loop, sleeping only after the scene settles.
+function uncover(){
+  document.documentElement.classList.remove('studio-arrival');
+}
 function conserve() {
   const r = api.renderer, tick = r?.getAnimationLoop?.();
   if (!tick || !r.setAnimationLoop || Q.has('still') || Q.has('embed') || Q.has('quality') || Q.has('project')) return uncover();
@@ -242,15 +219,17 @@ function conserve() {
   for (const event of ['pointerdown','pointerup','pointermove','wheel','keydown','keyup','click','input','change','resize','pageshow','focus'])
     addEventListener(event, wake, {capture:true, passive:true});
   document.addEventListener('visibilitychange', wake);
+  document.addEventListener('studio-coast-ready', wake);
   api.controls.addEventListener('change', wake);
   r.domElement.addEventListener('webglcontextrestored', wake);
   reduce.addEventListener('change', wake);
   // Four consecutive frames slower than 20 fps signal a struggling device.
   // Never count the interval spent asleep toward the next sample.
-  // Give the coastal sky a short head start on the first frame.
+  // Let the small coastal sky resolve before paying for a second set of
+  // lighting shaders. The engine bakes procedural light on error/timeout.
   const skyDeadline = performance.now() + 500;
   r.setAnimationLoop((...args) => {
-    if (arrivalTimer && !api.scene?.background && !api.scene?.environment && performance.now() < skyDeadline) return;
+    if (!api.scene?.background && !api.scene?.environment && performance.now() < skyDeadline) return;
     if (document.hidden) { last = 0; return; }
     // The sky arrives asynchronously and can change while the user waits.
     if (api.scene?.background !== background) { background = api.scene.background; wake(); }
@@ -263,7 +242,7 @@ function conserve() {
     last = now;
     if (pending) pending--;
     tick(...args);
-    if (arrivalTimer) requestAnimationFrame(uncover);
+    if (document.documentElement.classList.contains('studio-arrival')) requestAnimationFrame(uncover);
   });
 }
 
@@ -519,8 +498,8 @@ function showPreview() {
     </style>
     <div class="studio-preview">
       <picture>
-        <source media="(max-aspect-ratio: 4/5)" srcset="/paint-studio/posters/${STUDIO}-tall.webp?v=5">
-        <img alt="" src="/paint-studio/posters/${STUDIO}-wide.webp?v=5">
+        <source media="(max-aspect-ratio: 4/5)" srcset="/paint-studio/posters/${STUDIO}-tall.webp?v=7">
+        <img alt="" src="/paint-studio/posters/${STUDIO}-wide.webp?v=7">
       </picture>
       <div class="preview-copy">
         <span>assembl. &nbsp; / &nbsp; Still preview</span>
@@ -538,6 +517,17 @@ function showPreview() {
 }
 
 async function boot() {
+  // Fetch the same sky the engine uses while it initialises the scene.
+  if (!EMBED && !Q.has('embed')) {
+    const coast = document.createElement('link');
+    coast.rel = 'preload'; coast.as = 'image'; coast.href = '/paint-studio/inlet.webp?v=1';
+    document.head.appendChild(coast);
+    const sky = document.createElement('link');
+    sky.rel = 'preload';
+    sky.as = 'image';
+    sky.href = new URL('./study-assets/coastal-sky.webp', location.href).href;
+    document.head.appendChild(sky);
+  }
   // The engine sets its backend badge and exposes its API in one task.
   // Stage the correct garden before the engine's first animation frame.
   if (EMBED || Q.has('embed')) {
@@ -569,7 +559,7 @@ async function boot() {
   // open on the finished design with nothing in the way; a tool's tray opens when it is chosen
   pick('look', false); S.open = false; ui.tray.hidden = true;
   if (!Q.has('still')) setTimeout(() => {
-    if (innerHeight < 420 || arrivalTimer || $('pui').classList.contains('exploring') ||
+    if (innerHeight < 420 || $('pui').classList.contains('exploring') ||
         !$('pui-sheet').hidden || !$('pui-tray').hidden || !$('pui-toast').classList.contains('off')) return;
     toast('Choose a tool below to change the design.');
   }, 900);
@@ -585,5 +575,4 @@ async function boot() {
   sizeSheet();
   document.documentElement.classList.add('pui-ready');
 }
-showArrival();
 boot();

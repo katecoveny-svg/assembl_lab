@@ -218,7 +218,7 @@ async function showSampleStudy(initialHour=null){
  $("#result").innerHTML='<p class="place">Two timber pavilions</p><p class="rs-msg">Explore the proposed buildings when the 3D view opens, or try an illustrated sun study.</p>';
  daylightPlan(initialHour);
  try{
-  const m=await import('./twin16a.mjs?v=module2');
+  const m=await import('./twin16a.mjs?v=roof-frame3');
   if(run!==S.run)return;
   const twin=await m.mountTwin16a($("#twinView"),()=>run===S.run,frameShift);
   if(run!==S.run)return;
@@ -265,7 +265,10 @@ $("#studySun").addEventListener("input",e=>{if(!S.twin)return;const hour=+e.targ
  S.twin.app.setSun(S.twin.app.constructor.nzToUTC(get("year"),get("month"),get("day"),hour));
  $("#studySunTime").textContent=String(hour).padStart(2,"0")+":00";
 });
-$("#showSolar").addEventListener("change",e=>{if(S.twin)S.twin.overlay.visible=e.target.checked;});
+$("#showSolar").addEventListener("change",e=>{if(S.twin){
+  S.twin.overlay.visible=e.target.checked;
+  S.twin.app.controls?.dispatchEvent({type:'change'});
+}});
 // click a building in the 3D view to work on that one
 let pdown = null; const pd = (e) => { pdown = { x: e.clientX, y: e.clientY, t: performance.now() }; };
 const pu = async (e) => { if (!pdown || Math.hypot(e.clientX - pdown.x, e.clientY - pdown.y) > 5 || performance.now() - pdown.t > 450) return; const hit = S.sc.pick(e.clientX, e.clientY); pdown = null; if (!hit || study?.place(hit)) return;

@@ -63,6 +63,8 @@ export function createWater(T,scene,renderer,camera,model,compact){
   material.transparent=true
   material.depthWrite=false
   const rings=Array.from({length:3},()=>new T.Vector3(0,0,-100))
+  if(model.spring&&model.height(-.85,-.72)<-.045&&model.height(-.43,-.72)<-.045)
+    material.defines.SPRING_INFLOW=1
   const uniforms=material.uniforms
   uniforms.bed={value:bed}
   uniforms.rings={value:rings}
@@ -104,6 +106,18 @@ export function createWater(T,scene,renderer,camera,model,compact){
       slope+=wind*(.013*sin(flow.yx*vec2(22.,29.)+vec2(-3.4,3.1)*t+p*8.3)
                    +fine*(.012*cos(flow*vec2(56.,41.)+p.yx*18.-t*4.1)
                           +.006*sin(flow.yx*vec2(77.,97.)+p*33.+t*5.8)));
+      #ifdef SPRING_INFLOW
+      // Pressure waves spread from the two actual lower cascade landings.
+      // The same wet-bed condition suppresses these when a pond is erased.
+      vec2 falls=p-vec2(-1.061,-.699);
+      if(dot(falls,falls)<2.89){
+        vec2 left=falls+vec2(.104,.029),right=falls-vec2(.080,.016);
+        vec2 reach=max(vec2(.03),vec2(length(left),length(right)));
+        vec2 pulse=sin(reach*vec2(39.,45.)-t*vec2(7.2,8.3)+flow.x*2.);
+        pulse*=.026*fine*(1.-smoothstep(.05,1.20,reach))*smoothstep(.012,.085,depth);
+        slope+=left*(pulse.x/reach.x)+right*(pulse.y/reach.y);
+      }
+      #endif
       // Damped circular packets, anchored in the world even as the eye moves.
       for(int i=0;i<3;i++){
         float age=t-rings[i].z;
@@ -135,15 +149,20 @@ export function createWater(T,scene,renderer,camera,model,compact){
       float lace=exp(-caustic*8.)*fine*(1.-smoothstep(.10,.33,depth));
       vec3 R=reflect(-eye,N);
       float sun=max(0.,dot(R,normalize(vec3(-.33,.34,-.89))));
-      float glint=.018*pow(sun,176.)+.69*pow(sun,2340.);
-      float capillary=sin(223.*p.y+3.21*sin(33.*flow.x+4.*t)+t*1.3+sin(76.*flow.y+t));
-      canopy*=1.+.14*capillary*fine;
-      glint*=.57+smoothstep(.56,.92,capillary);
+      float glint=0.;
+      if(sun>.945)glint=.018*pow(sun,176.)+.69*pow(sun,2340.);
+      // Cross two wind directions rather than striping along world Z.
+      // Attenuate short waves before their period falls below two pixels.
+      float ribbon=sin(dot(flow,vec2(59.,113.))+dot(slope,vec2(54.,77.))+t*2.);
+      float crest=cos(dot(p,vec2(-129.,62.))-t*3.+ribbon);
+      float capillary=(.61*ribbon+.39*crest)*(1.-smoothstep(.007,.021,footprint));
+      canopy*=1.+.11*capillary;
+      glint*=.62+smoothstep(.26,.79,capillary);
       float veil=.067+.55*(1.-exp(-3.3*path));
       float reflected=clamp(F+.064+.092*grazing,.0,.98);
-      vec3 spring=mix(vec3(.048,.084,.051),vec3(.003,.043,.045),smoothstep(.0,.31,path));
+      vec3 spring=mix(vec3(.048,.084,.051),vec3(.004,.066,.061),smoothstep(.0,.31,path));
       vec3 col=canopy*reflected+spring*light*veil*(1.-reflected);
-      col+=light*vec3(1.,.967,.86)*(.014*lace+glint);
+      col+=light*vec3(1.,.967,.86)*(.023*lace*smoothstep(.02,.096,depth)+glint);
       float alpha=reflected+veil*(1.-reflected);
       gl_FragColor=vec4(col/alpha,alpha*smoothstep(-.007,.008,depth));
       #include <colorspace_fragment>

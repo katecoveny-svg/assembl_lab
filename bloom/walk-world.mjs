@@ -2,7 +2,7 @@ import * as T from '../lab/v3/r187/three.mjs'
 import {habitat,lens} from './habitat.mjs'
 import {wildlife} from './animals.mjs?v=4'
 import {walkCamera} from './walk-camera.mjs'
-import {createWater} from './walk-water.mjs?v=spring3'
+import {createWater} from './walk-water.mjs?v=pool4'
 import {plantBeds} from './walk-bed.mjs'
 import {makeBank,clearing} from './walk-bank.mjs?v=spring3'
 import {stillBank} from './walk-cache.mjs?v=spring3'
@@ -39,21 +39,23 @@ export async function visit(canvas,notify,onLoss){
  scene.add(space)
  const wind={value:0},plane=new T.Plane(new T.Vector3(0,1,0),0),ray=new T.Raycaster()
  let water,plants,visitors,spring,signature,shadow,latest
- let running=false,playing=false,frame,dirty=true,previous=0,impulse=0,clock=0,surfaceTime=0
+ let running=false,playing=false,frame=null,dirty=true,previous=0,impulse=0,clock=0,surfaceTime=0
  let slow=0,limited=false,travelling=false
  let budget=compact?800000:1900000,avg=0,count=0,loss=false
  const rig=walkCamera(T,camera,canvas,notify,(x,y)=>{
     ray.setFromCamera(new T.Vector2(2*x-1,1-2*y),camera)
     const hit=ray.ray.intersectPlane(plane,new T.Vector3())
-    if(water?.tap(hit))impulse=2.48
+    if(water?.tap(hit)){impulse=2.48;queue()}
  })
  function size(){
    const w=canvas.clientWidth,h=canvas.clientHeight
    if(!w||!h)return
    camera.fov=lens(w/h);camera.aspect=w/h;camera.updateProjectionMatrix()
    const d=Math.min(window.devicePixelRatio||1,Math.sqrt((travelling?Math.min(budget,195000):budget)/(w*h)))
-   renderer.setSize(Math.round(w*d),Math.round(h*d),false)
+   const width=Math.round(w*d),height=Math.round(h*d)
+   if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false)
    dirty=true
+   queue()
  }
  function empty(){
    water?.dispose()
@@ -116,18 +118,34 @@ export async function visit(canvas,notify,onLoss){
        avg=count=0
      }
    }
+   return playing||moved||travelling||dirty||impulse>0
+ }
+ function queue(){
+   if(frame===null&&running&&!loss&&!document.hidden)frame=requestAnimationFrame(tick)
  }
  function tick(t){
+   frame=null
    if(!running||loss||document.hidden)return
-   draw(t);frame=requestAnimationFrame(tick)
+   // Supply one input step for a held arrow after a long idle.
+   if(!playing&&!previous)previous=t-1000/60
+   if(draw(t))queue()
+   else previous=0
+ }
+ // Let a still scene go idle. Wake on actual camera interaction, not
+ // every time the cursor crosses the garden.
+ const input=new AbortController()
+ for(const type of ['wheel','pointermove','keydown']){
+   canvas.addEventListener(type,event=>{
+     if(type!=='pointermove'||event.buttons||event.pointerType==='touch')queue()
+   },{signal:input.signal,passive:true})
  }
  function schedule(){
-   cancelAnimationFrame(frame);previous=0
+   cancelAnimationFrame(frame);frame=null;previous=0
    if(sound){
      if(running&&!loss&&!document.hidden&&listening)sound.start().catch(()=>{})
      else sound.stop().catch(()=>{})
    }
-   if(running&&!loss&&!document.hidden)frame=requestAnimationFrame(tick)
+   queue()
  }
  const observer=new ResizeObserver(size)
  observer.observe(canvas)
@@ -153,14 +171,14 @@ export async function visit(canvas,notify,onLoss){
      listening=value
      if(!running||document.hidden)await sound.stop()
    },
-   motion(value){playing=value;dirty=true},
-   go:rig.go,
+   motion(value){playing=value;dirty=true;queue()},
+   go(name){rig.go(name);queue()},
    dispose(){
      running=false;schedule()
      document.removeEventListener('visibilitychange',schedule)
      canvas.removeEventListener('webglcontextlost',lost)
      canvas.removeEventListener('webglcontextrestored',restored)
-     observer.disconnect();rig.dispose();empty();cache.dispose()
+     input.abort();observer.disconnect();rig.dispose();empty();cache.dispose()
      scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
      for(const texture of assets)texture.dispose()
      sound?.dispose();renderer.dispose()

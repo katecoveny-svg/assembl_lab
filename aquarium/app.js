@@ -1,19 +1,18 @@
 // /aquarium/ · runs Kate's aquarium (tank.js) with light, food, pause and camera controls.
 // WebGL 2 by default (three.js WebGPURenderer with forceWebGL, antialias on): WebGPU on iPhones dropped whole frames
 // elsewhere in the lab, so it is opt-in here with ?webgpu. Reduced motion and no WebGL 2 get a still instead.
-import * as THREE from 'three/webgpu';
-import { OrbitControls } from '/aquarium/vendor/OrbitControls.js';
-import {
-  TANK, STATE, uTime, uRippleCenter, uRippleTime, uSunTint, uDuskMix, uMoonMix, clampVal, getSubstrateHeight,
-  createStudioEnvironment, buildTankAndStudio, buildSubstrate, buildHardscape, buildAquaticFlora,
-  buildWaterAndParticles, buildFishSystem
-} from '/aquarium/tank.js?v=20261217surface';
-
 const QS = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches && !QS.has('motion');
-const hasGL = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
+const saving = navigator.connection?.saveData && !QS.has('motion');
+function hasGL() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return !!gl;
+  } catch { return false; }
+}
 const coarse = matchMedia('(pointer: coarse)').matches;
 const phone = () => Math.min(innerWidth, innerHeight) < 600 || (coarse && Math.min(screen.width, screen.height) < 820);
 if (QS.has('clean')) root.classList.add('clean');
@@ -34,13 +33,13 @@ function note(text, withGo) {
   for (const b of document.querySelectorAll('.bar button')) b.disabled = true;
 }
 
-if (!hasGL) note('This device could not start WebGL 2, so you are seeing a still of the aquarium.', false);
-else if (reduced && !QS.has('capture')) {
-  note('Your device asks for less motion, so this is a still of the aquarium.', true);
-  $('note-go').addEventListener('click', () => { $('note').hidden = true; $('hint').hidden = false; for (const b of document.querySelectorAll('.bar button')) b.disabled = false; start(true).catch(fail); }, { once: true });
+if ((reduced || saving) && !QS.has('capture')) {
+  note(saving ? 'Data Saver is on. This is a still of the aquarium.' : 'Your device asks for less motion, so this is a still of the aquarium.', true);
+  $('note-go').addEventListener('click', () => { $('note').hidden = true; $('hint').hidden = false; for (const b of document.querySelectorAll('.bar button')) b.disabled = false; start(reduced).catch(fail); }, { once: true });
 } else start(false).catch(fail);
 
 function fail(e) {
+  $('loading').hidden = true;
   console.error(e);
   AQ.err = String(e && e.message || e);
   root.classList.remove('live');
@@ -48,13 +47,33 @@ function fail(e) {
 }
 
 async function start(startPaused) {
+  if (!hasGL()) return note('This device could not start WebGL 2, so you are seeing a still of the aquarium.', false);
+  $('loading').hidden = false;
+  // Keep still views free of renderer, shader and simulation downloads.
+  const [THREE, { OrbitControls }, tank] = await Promise.all([
+    import('three/webgpu'), import('/aquarium/vendor/OrbitControls.js'),
+    import('/aquarium/tank.js?v=lagoon1'), import('three/tsl')
+  ]);
+  const {
+    TANK, STATE, uTime, uRippleCenter, uRippleTime, uSunTint, uDuskMix, uMoonMix, clampVal, getSubstrateHeight,
+    createStudioEnvironment, buildTankAndStudio, buildSubstrate, buildHardscape, buildAquaticFlora,
+    buildWaterAndParticles, buildFishSystem
+  } = tank;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(LIGHTS.day.bg);
   const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.02, 25);
   const renderer = new THREE.WebGPURenderer({ antialias: true, powerPreference: 'high-performance', forceWebGL: !QS.has('webgpu') });
-  const PR = Math.min(devicePixelRatio || 1, phone() ? 1.6 : 2);
-  renderer.setPixelRatio(PR);
-  renderer.setSize(innerWidth, innerHeight);
+  let PR;
+  function fitBuffer() {
+    const mobile = phone();
+    const native = Math.min(devicePixelRatio || 1, mobile ? 1.6 : 2);
+    const cap = mobile ? 1250000 : 4200000;
+    PR = QS.has('capture') || QS.has('clean') ? native :
+      Math.min(native, Math.sqrt(cap / Math.max(1, innerWidth * innerHeight)));
+    renderer.setDrawingBufferSize(innerWidth, innerHeight, PR);
+    if (AQ.budget) AQ.budget.pixelRatio = PR;
+  }
+  fitBuffer();
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = LIGHTS.day.exp;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -72,7 +91,7 @@ async function start(startPaused) {
   keyLight.castShadow = true;
   // CPU-backed WebGL has no dedicated raster hardware. Use the existing
   // compact planting budget and a smaller shadow atlas there, while
-  // retaining native display resolution and all fish and controls.
+  // retaining all fish and controls.
   const gl = backend === 'webgl2' ? renderer.getContext() : null;
   const info = gl?.getExtension('WEBGL_debug_renderer_info');
   const cpu = !!info && /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
@@ -97,7 +116,8 @@ async function start(startPaused) {
   buildAquaticFlora(scene,phone() || cpu);
   const { waterMesh, updateParticles } = buildWaterAndParticles(scene);
   const fish = buildFishSystem(scene);
-  const food = buildFood(scene);
+  updateParticles(STATE.elapsed);
+  const food = buildFood(scene, THREE, TANK, getSubstrateHeight);
 
   // ---------------------------------------------------------------- camera: the tank fills the frame, calm drift on phones
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -124,8 +144,11 @@ async function start(startPaused) {
   let angle = 0, holdUntil = 0;
   function followEye(target, i, out) {
     const [x,y] = angles[i];
-    return out.set(target.x+x, clampVal(target.y+y,.12,.445),
-      Math.max(.29, target.z + Math.max(.24,.17/camera.aspect)));
+    // Test an eye position the orbit controls can actually reach, even near the glass.
+    const px = clampVal(target.x + x, -.575, .575);
+    const pz = Math.max(.29, target.z + Math.max(.24,.17/camera.aspect));
+    const low = Math.max(.12, target.y - .09 * Math.hypot(px-target.x, pz-target.z));
+    return out.set(px, clampVal(target.y+y,low,.445), pz);
   }
   // Check the predicted sight line at 6 Hz. Hold a clear angle through each pass
   // behind the arch, then ease back towards a near-level view.
@@ -133,7 +156,7 @@ async function start(startPaused) {
     if (lastSubject !== subject) {
       lastSubject=subject; lastCheck=-Infinity; angle=0; holdUntil=0;
     }
-    if (now-lastCheck >= 160) {
+    if (lastCheck === -Infinity || (!paused && now-lastCheck >= 160)) {
       lastCheck=now;
       ahead.copy(subject.pos).addScaledVector(subject.vel,paused ? 0 : .18);
       function clear(i) {
@@ -195,6 +218,7 @@ async function start(startPaused) {
   function setPaused(v) {
     dirty = true;
     paused = v;
+    lastCheck = -Infinity;
     const b = $('pause');
     b.setAttribute('aria-pressed', String(v));
     b.setAttribute('aria-label', v ? 'Play' : 'Pause');
@@ -226,7 +250,7 @@ async function start(startPaused) {
     if (picked) {
       const obstacle = ray.intersectObject(hardscape,true)[0];
       if (obstacle && obstacle.distance < picked.distance) return;
-      const chosen = fish.boids.find(b => b.mesh === picked.object.parent);
+      const chosen = picked.instanceId == null ? fish.boids.find(b => b.mesh === picked.object.parent) : fish.boids[picked.instanceId];
       if (chosen) {
         subject = chosen;
         chooseView('shoal');
@@ -248,7 +272,8 @@ async function start(startPaused) {
   addEventListener('resize', () => {
     dirty = true;
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-    renderer.setSize(innerWidth, innerHeight);
+    fitBuffer();
+    lastCheck = -Infinity;
     frameHome();
   });
 
@@ -308,6 +333,7 @@ async function start(startPaused) {
     frames++;
     if (first) {
       first = false;
+      $('loading').hidden = true;
       root.classList.add('live');
       AQ.ready = true;
       setTimeout(() => $('hint').classList.add('gone'), 6500);
@@ -327,11 +353,11 @@ async function start(startPaused) {
   AQ.inst = () => { const out = []; scene.traverseVisible((o) => { if (o.isInstancedMesh) { const g = o.geometry; out.push([o.material.name || o.material.type, Math.round((g.index ? g.index.count : g.attributes.position.count) / 3), o.count]); } }); return out; };
   AQ.probe = () => { const rows = {}; scene.traverseVisible((o) => { if (!o.isMesh || !o.geometry) return; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); const k = (o.isInstancedMesh ? 'inst:' : '') + g.type + ':' + (o.material.type || ''); rows[k] = rows[k] || [0, 0]; rows[k][0] += Math.round(n); rows[k][1]++; }); return Object.entries(rows).sort((a, b) => b[1][0] - a[1][0]).slice(0, 18); };
   AQ.pause = setPaused;
-  AQ.advance = (sec) => { dirty = true; for (let i = 0; i < Math.round(sec * 30); i++) { STATE.elapsed += 1 / 30; uTime.value = STATE.elapsed; food.update(1 / 30, fish); fish.updateBoids(1 / 30); updateParticles(STATE.elapsed); } };
+  AQ.advance = (sec) => { dirty = true; lastCheck = -Infinity; for (let i = 0; i < Math.round(sec * 30); i++) { STATE.elapsed += 1 / 30; uTime.value = STATE.elapsed; food.update(1 / 30, fish); fish.updateBoids(1 / 30); updateParticles(STATE.elapsed); } };
 }
 
 // Food flakes: small warm flakes that float a moment, sink with a little drift, and are eaten when a fish reaches them.
-function buildFood(scene) {
+function buildFood(scene, THREE, TANK, getSubstrateHeight) {
   const N = 28;
   const geo = new THREE.BoxGeometry(0.0042, 0.0008, 0.0034);
   const mat = new THREE.MeshStandardNodeMaterial({ color: 0xc8743c, roughness: 0.7 });

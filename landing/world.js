@@ -3,8 +3,8 @@ import {ferryGeometry} from '../auckland/live/vehicles.js';
 import {createFerryBuilding} from '../auckland/live/ferry-building.js';
 import {GLTFLoader} from '../assets/vendor/three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from '../assets/vendor/three/addons/libs/meshopt_decoder.module.js';
-import {readGrid,resource,terrain,buildings,leaves,canopyLight} from './survey.js?v=3';
-import {vertex,sky,city,ground,sea,backgroundShader} from './light.js?v=3';
+import {readGrid,resource,terrain,buildings,leaves,canopyLight} from './survey.js?v=inlet4';
+import {vertex,sky,city,ground,sea,backgroundShader} from './light.js?v=inlet4';
 
 const data='/auckland/live/data/';
 const wait=()=>new Promise(resolve=>setTimeout(resolve,0));
@@ -95,7 +95,8 @@ export async function makeWorld(canvas,small){
     limb(origin.clone().add(V(0,3+i*.55,0)),origin.clone().add(V(Math.sin(a)*3.8,9+i*.31,Math.cos(a)*3.8)),.27);
   }
   const dome=mesh(new T.SphereGeometry(7700,32,18),sky);
-  dome.material.side=T.BackSide;dome.material.depthWrite=false;dome.renderOrder=-2;
+  // Let opaque buildings, the terrain and the sea occlude the expensive sky.
+  dome.material.side=T.BackSide;dome.material.depthWrite=false;dome.renderOrder=4;
   // Illustrative crossing in the open channel. No live vessel positions are implied.
   const boat=new T.Mesh(ferryGeometry(),new T.MeshStandardMaterial({vertexColors:true,roughness:.47}));
   scene.add(boat);
@@ -106,6 +107,7 @@ export async function makeWorld(canvas,small){
   const reflection=new T.WebGLRenderTarget(small?416:768,small?300:432);
   uniforms.reflected.value=reflection.texture;
   let reflectAt=-1000;
+  uniforms.harbourMix={value:0};
   function draw(time,progress,look,scan,force){
     const seconds=time*.001;
     const x=920-((1424+seconds*6.4)%1900);
@@ -115,10 +117,13 @@ export async function makeWorld(canvas,small){
     uniforms.ferryPos.value.set(boat.visible?x:-9500,-1510);
     uniforms.clock.value=seconds; uniforms.scan.value=scan?1:0;
     uniforms.scale.value=canvas.height*.5*camera.projectionMatrix.elements[5];
-    if(progress<.42&&(force||time-reflectAt>90)){
+    // Fade cleanly to procedural sky as the flight leaves the harbour.
+    // The height tint deliberately carries no reflections.
+    uniforms.harbourMix.value=scan?0:1-T.MathUtils.smoothstep(progress,.30,.42);
+    if(uniforms.harbourMix.value>0&&(force||time-reflectAt>90)){
       reflectAt=time;
       const planeY=meta.sea+.44;
-      mirror.copy(camera);
+      mirror.copy(camera,false);
       mirror.position.y=2*planeY-camera.position.y;mirror.up.set(0,1,0);
       mirror.lookAt(look[0],2*planeY-look[1],look[2]);mirror.updateMatrixWorld();
       uniforms.mirrorMatrix.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);

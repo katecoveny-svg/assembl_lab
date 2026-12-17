@@ -23,7 +23,7 @@ const regions=[
 const species={daisy:0,hebe:1,poppy:2,flax:3,lupin:4,fern:5,grass:6,chatham:7}
 const ratios=[.75,.7,.76,.72,.59,1.13,1.04,.95,.91,.97,1.36,1.18]
 const sizes=[.89,.87,1,.97,1,.89,.9,.88,.93,.88,1,1]
-function collection(image,hour){
+function collection(image){
  // Tint once per light change. Shadowed plants share the same texture page.
  const normal=layer(),shade=layer()
  normal.width=shade.width=image.width;normal.height=shade.height=image.height
@@ -42,10 +42,9 @@ function collection(image,hour){
    rgba[i]=255*a*a*(3-2*a)
  }
  c.putImageData(coverage,0,0)
- const s=shade.getContext('2d',{willReadFrequently:true})
- s.drawImage(normal,0,0)
- s.globalCompositeOperation='source-atop';s.fillStyle=hour===2?'#13253557':'#0c1d244a';s.fillRect(0,0,image.width,image.height)
- return [normal,shade].map(image=>{
+ // Build the alpha mask once, then reuse the same filtered swatches
+ // when the hour changes. Daylight and sunset share a shade treatment.
+ function levels(image){
    const mips=[image]
    while(image.width>200){
      const mip=layer()
@@ -54,7 +53,25 @@ function collection(image,hour){
      mips.push(mip);image=mip
    }
    return mips
- })
+ }
+ const day=levels(normal)
+ const shadow=levels(shade)
+ let blue
+ return hour=>{
+   const night=hour===2
+   if(night!==blue){
+     for(let i=0;i<day.length;i++){
+       const page=shadow[i],s=page.getContext('2d',{willReadFrequently:true})
+       s.globalCompositeOperation='copy'
+       s.drawImage(day[i],0,0)
+       s.globalCompositeOperation='source-atop'
+       s.fillStyle=night?'#13253557':'#0c1d244a'
+       s.fillRect(0,0,page.width,page.height)
+     }
+     blue=night
+   }
+   return [day,shadow]
+ }
 }
 function poolGeometry(model){
  // Intersect the height field with the water plane. March in world space
@@ -132,7 +149,7 @@ export async function createAlpine(canvas){
    tex(new URL('./shallows.webp',import.meta.url).href),
    tex(new URL('./falls.webp',import.meta.url).href), makeFlight()
  ])
- const base=layer(),shade=soft(),mirror=layer()
+ const base=layer(),shade=soft(),mirror=layer(),swatches=collection(flora)
  const reflection=mirror.getContext('2d',{willReadFrequently:true})
 
  const c=canvas.getContext('2d',{willReadFrequently:true,alpha:false}),b=base.getContext('2d',{alpha:false,willReadFrequently:true})
@@ -160,7 +177,7 @@ export async function createAlpine(canvas){
    model=habitat(state,replay)
    const k=JSON.stringify(model.pools)
    if(k!==bankKey){bank=poolGeometry(model);bankKey=k}
-   if(hour!==state.hour){hour=state.hour;atlas=collection(flora,hour)}
+   if(hour!==state.hour){hour=state.hour;atlas=swatches(hour)}
    items=bed(model,bank.shore,state.empty)
    fall=model.spring&&model.height(-.85,-.72)<-.045&&model.height(-.43,-.72)<-.045
    until=items.reduce((t,p)=>max(t,(p.born??-5)+.64),-1)

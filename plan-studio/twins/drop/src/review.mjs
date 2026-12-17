@@ -46,24 +46,43 @@ let current,study,imported=false
 // A later file drop never inherits the example's finish setting.
 addEventListener('drop',()=>{imported=true},true)
 addEventListener('change',e=>{if(e.target.type==='file')imported=true},true)
-async function finishes(app,built,slot,example){
-  const [{aq:CanvasTexture},{finishStudy,reliefMap}]=await Promise.all([
-    import('../assets/twin-AVUBZyAj.js'),import('./finishes.mjs?v=surface2')
-  ])
-  if(current!==built||app.built!==built)return
-  study=finishStudy(app.modelRoot,kind=>reliefMap(CanvasTexture,kind))
-  if(!study.count)return
+function finishes(app,built,slot,example){
   const control=field(slot,'Surface finish',['Original','Illustrative'])
-  node(slot,'p','Compare material reflections and texture. Geometry and source labels stay the same.')
-  function change(){
-    study.show(control.value==='Illustrative')
+  const note=node(slot,'p','Compare material reflections and texture. Geometry and source labels stay the same.')
+  let preparing=false
+  function currentModel(){return current===built&&app.built===built&&slot.isConnected}
+  async function change(){
+    if(!currentModel()||preparing)return
+    // Dropped plans stay untouched. Do not allocate cloned materials or
+    // procedural maps until the visitor selects an illustrative finish.
+    if(!study&&control.value==='Illustrative'){
+      preparing=true
+      try{
+        const [{aq:CanvasTexture},{finishStudy,reliefMap}]=await Promise.all([
+          import('../assets/twin-AVUBZyAj.js'),import('./finishes.mjs?v=grain3')
+        ])
+        if(!currentModel()||control.value!=='Illustrative')return
+        study=finishStudy(app.modelRoot,kind=>reliefMap(CanvasTexture,kind,app.lowTier||app.phone))
+        if(!study.count){
+          note.textContent='No compatible surfaces in this model. Original materials shown.'
+          control.value='Original';control.disabled=true
+          return
+        }
+      }catch{
+        if(currentModel()){control.value='Original';note.textContent='Original materials shown. Try the finish again.'}
+        return
+      }finally{preparing=false}
+    }
+    study?.show(control.value==='Illustrative')
     app.controls?.dispatchEvent?.({type:'change'})
   }
   control.onchange=change
   if(example&&!imported){control.value='Illustrative';change()}
 }
 function mount(app){
-  const example=!current&&new URLSearchParams(location.search).get('example')==='1'
+  const params=new URLSearchParams(location.search)
+  const example=!current&&window===window.top&&!location.hash&&params.get('example')==='1'&&
+    [...params.keys()].every(k=>['example','hero','tier','q','webgl','still'].includes(k))
   study?.dispose()
   study=null
   const rows=collect(app.modelRoot)
@@ -73,7 +92,7 @@ function mount(app){
   document.getElementById('truth').hidden=false
   node(panel,'h3','Check the model')
   const slot=node(panel,'div')
-  finishes(app,current,slot,example).catch(()=>{slot.textContent='Original materials shown.'})
+  finishes(app,current,slot,example)
   const progress=node(panel,'p')
   progress.setAttribute('aria-live','polite')
   const scale=node(panel,'details')
