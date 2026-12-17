@@ -6,12 +6,12 @@
 import { followScroll, cameraTiming, BEATS as originalBeats, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261215r96';
 import { createToolMoments } from './world/tool-embed.js?v=20261215r96';   // [tools] Astra's live studios at their chapters
 
-import { createCoast } from './world/coast-study.js?v=solstice3';
+import { createCoast } from './world/coast-study.js?v=springs1';
 import { createViewControls } from './world/view-controls.js?v=orbit2';
 import { opening, slowOpening } from './world/first-light.js?v=inlet5';
 import { contact } from './world/brief.js?v=agency6';
 import { walk, reduced, returning } from './entry.js?v=spatial1';
-import {createChapters} from './world/chapters.js?v=solstice3'
+import {createChapters} from './world/chapters.js?v=springs1'
 const BEATS=originalBeats.map(b=>({...b,...({
   detail:{b:.817}, sky:{a:.905,b:.935}, ask:{a:.971}
 })[b.id]}))

@@ -886,3 +886,18 @@ html[data-feature="garden"] #special-study{background:linear-gradient(145deg,#1f
   #moment-controls button{padding:0 5px}
   html[data-feature="summer"]:not(.scene-only) #moment-controls{top:calc(var(--cap) + 102px)}
 }
+#summer-path,#coast-path{position:fixed;z-index:19;bottom:max(6vh,calc(24px + env(safe-area-inset-bottom)));right:var(--right);display:flex;align-items:center;gap:12px;padding:0 16px;border-radius:26px;background:#10201fc7;border:1px solid #fff5;font-size:14px;color:white}
+:is(#summer-path,#coast-path) input{min-height:44px;width:clamp(100px,15vw,260px);cursor:pointer;accent-color:#fff;margin:0}
+:is(#summer-path,#coast-path) button{min-height:44px;white-space:nowrap;font-size:inherit;border-left:1px solid #fff4;padding-left:12px}
+#coast-path button:first-child{padding:0;border:0}
+:is(.scene-only,.clean) :is(#summer-path,#coast-path),#summer-path[hidden],#coast-path[hidden]{display:none}
+html[data-feature=summer] #special-study{background:linear-gradient(175deg,#50838c,#a88566)}
+@media(max-width:760px){
+ #summer-path,#coast-path{font-size:12px;top:calc(var(--cap) + 99px);bottom:auto;left:var(--left);right:auto;gap:9px;padding:0 12px}
+ #summer-path input,#coast-path input{width:clamp(90px,31vw,150px)}
+}
+@media(max-width:368px){#coast-path button:first-child{display:none}}
+@media(max-height:500px) and (orientation:landscape){
+ #summer-path,#coast-path{top:auto;bottom:14px;left:auto;right:var(--right);font-size:12px}
+ #coast-path button:first-child{display:none}
+}

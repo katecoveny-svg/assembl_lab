@@ -1,0 +1,157 @@
+import * as T from '/assets/vendor/three/three.module.min.js'
+
+// The same studio daylight probe used elsewhere in the Lab. Keep a single
+// equirectangular source and let Three produce the rough reflection levels.
+function radiance(buffer){
+ const input=new Uint8Array(buffer)
+ const header=new TextDecoder().decode(input.subarray(0,180)).match(/-Y (\d+) \+X (\d+)\n/)
+ if(!header)throw Error('Unsupported daylight probe')
+ const h=+header[1],w=+header[2]
+ let i=header.index+header[0].length
+ if(w!==512||h!==256)throw Error('Unexpected daylight probe size')
+ const scan=new Uint8Array(w*4),out=new Uint16Array(w*h*4)
+ for(let y=0;y<h;y++){
+  if(input[i++]!==2||input[i++]!==2||256*input[i++]+input[i++]!==w)throw Error('Bad HDR row')
+  for(let c=0;c<4;c++){
+   let j=c*w
+   while(j<(c+1)*w){
+    const tag=input[i++]
+    if(!tag)throw Error('Bad HDR run')
+    if(tag>128){const n=tag-128;scan.fill(input[i++],j,j+n);j+=n}
+    else{scan.set(input.subarray(i,i+tag),j);i+=tag;j+=tag}
+   }
+  }
+  for(let x=0;x<w;x++){
+   const offset=((h-y-1)*w+x)*4, gain=Math.pow(2,scan[3*w+x]-136)
+   for(let c=0;c<3;c++)out[offset+c]=T.DataUtils.toHalfFloat(Math.min(35,scan[c*w+x]*gain))
+   out[offset+3]=15360
+  }
+ }
+ const probe=new T.DataTexture(out,w,h,T.RGBAFormat,T.HalfFloatType)
+ probe.minFilter=probe.magFilter=T.LinearFilter
+ probe.mapping=T.EquirectangularReflectionMapping;probe.needsUpdate=true
+ return probe
+}
+
+export { RoundedBoxGeometry } from '/assets/vendor/three/addons/geometries/RoundedBoxGeometry.js'
+export { mergeGeometries } from '/assets/vendor/three/addons/utils/BufferGeometryUtils.js'
+import {pool} from '/showrooms/grounds/pool.mjs?v=ps1'
+
+export function environment({canvas,low,reduced,coast=false}){
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(53,innerWidth/innerHeight,.045,1800)
+ scene.background=new T.Color(0xc3d8e0);scene.fog=new T.FogExp2(0xe7c79f,coast?.009:.0012)
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
+ renderer.shadowMap.autoUpdate=false
+ const sun=new T.DirectionalLight(0xffe2be,3)
+ sun.castShadow=true
+ Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:.5,far:65})
+ sun.shadow.camera.updateProjectionMatrix()
+ sun.shadow.mapSize.setScalar(low?1536:2048)
+ sun.shadow.bias=-.00019;sun.shadow.normalBias=.017;sun.shadow.radius=2.2
+ const hemi=new T.HemisphereLight(0xe4f2ff,0xf2c39a,.72)
+ scene.add(sun,sun.target,hemi)
+ const assets=new URL('../../pavilion/assets/',import.meta.url).pathname,textures=new Map(),loader=new T.TextureLoader(),requests=[]
+ let dirty=true
+ function shadow(){dirty=true;renderer.shadowMap.needsUpdate=true}
+ function tex(file,x=1,y=1,linear=false){
+  file=file.replace('/agency-home/showcase/',new URL('../',import.meta.url).pathname)
+  const key=[file,x,y,linear].join('|')
+  if(textures.has(key))return textures.get(key)
+  const url=file.startsWith('/')?file:assets+file
+  let texture
+  requests.push(new Promise(resolve=>{
+   texture=loader.load(url,()=>{shadow();resolve()},undefined,()=>{console.warn('Material unavailable',url);resolve()})
+  }))
+  texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.repeat.set(x,y)
+  if(!linear)texture.colorSpace=T.SRGBColorSpace
+  texture.anisotropy=Math.min(low?4:8,renderer.capabilities.getMaxAnisotropy())
+  textures.set(key,texture)
+  return texture
+ }
+ requests.push(fetch(assets+'pavilion-daylight-512.hdr').then(r=>r.arrayBuffer()).then(data=>{
+  scene.environment=radiance(data);scene.environmentRotation.y=.7;shadow()
+ }).catch(()=>{hemi.intensity=1.3;shadow()}))
+ const night=new T.Color(0x534557),sunset=new T.Color(0xff9c59)
+ function light(evening){
+  sun.position.set(coast?-26:16,20-evening*(coast?17.2:18),12)
+  sun.color.set(0xffebcd).lerp(sunset,evening)
+  sun.intensity=coast?3.25-evening*2.65:3.65-evening*2.87
+  scene.environmentIntensity=.84-.665*evening
+  hemi.color.set(0xdcecff).lerp(night,evening)
+  hemi.intensity=.68-.43*evening
+  scene.fog.color.set(coast?0xc6d7dc:0xe7c79f).lerp(night,evening)
+  renderer.toneMappingExposure=1+.22*evening
+  shadow()
+ }
+ light(0)
+ function resize(w,h,scale){
+  const ratio=scale??Math.min(devicePixelRatio||1,low?1.85:1.75,Math.sqrt((low?1050000:2420000)/(w*h)))
+  renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false)
+  camera.aspect=w/h;camera.updateProjectionMatrix()
+  shadow()
+ }
+ function dispose(){
+  scene.environment?.dispose();sun.shadow.dispose()
+  textures.forEach(tex=>tex.dispose());renderer.dispose()
+ }
+ const swatch=new T.Color(0xe86732)
+ return {swatch,T,renderer,scene,camera,low,reduced,shadow,tex,assets,resize,dispose,light,ready:()=>Promise.all(requests),dirty:()=>{const d=dirty;dirty=false;return d}}
+}
+
+// The continuous terrazzo walk wraps around an open pool shell.
+export function court(ctx){
+ const {group,tex,low}=ctx
+ const basin=pool({...ctx,layout:{pool:{x:-1,z:5.2,x0:-5.7,x1:3.7,z0:3.1,z1:7.3}},
+  plan:{pool:{length:9.4,width:4.2,depth:1.52}}})
+ const area=(x0,x1,z0,z1,inside=false)=>{
+  const w=x1-x0,d=z1-z0
+  const tiling=inside?1.15:1.45
+  const n=Math.ceil(w/tiling),m=Math.ceil(d/tiling)
+  const rock=tile[+inside]
+  const mesh=new T.InstancedMesh(slab,rock,n*m)
+  for(let i=0;i<n;i++)for(let j=0;j<m;j++){
+   const x=x0+(i+.5)*w/n,z=z0+(j+.5)*d/m
+   const v=.948+.051*Math.sin(x*40+z*113)
+   const mat=new T.Matrix4().makeScale(w/n-.004,.145,d/m-.004).setPosition(x,-.0725,z)
+   mesh.setMatrixAt(i*m+j,mat)
+   mesh.setColorAt(i*m+j,new T.Color(v,v*.995,v*.98))
+  }
+  mesh.receiveShadow=true;group.add(mesh)
+  const fill=new T.Mesh(slab,joint)
+  fill.position.set((x0+x1)/2,-.083,(z0+z1)/2)
+  fill.scale.set(w,.15,d);fill.receiveShadow=true;group.add(fill)
+ }
+ const tile=[false,true].map(inside=>{
+  const material=new T.MeshStandardMaterial({
+   color:inside?0xe8dac7:0xf6ead2,roughness:inside?.4:.73,
+   map:tex('/architecture/house/materials/Travertine009-diff.webp',1,1),
+   normalMap:tex('/architecture/house/materials/Travertine009-nor.webp',1,1,true),
+   normalScale:new T.Vector2(.21,.21)
+  })
+  material.onBeforeCompile=shader=>{
+   shader.vertexShader='varying vec3 floorWorld;\n'+shader.vertexShader.replace('#include <worldpos_vertex>',
+    '#include <worldpos_vertex>\n floorWorld=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;')
+   shader.fragmentShader='varying vec3 floorWorld;\n'+shader.fragmentShader
+    .replace('#include <map_fragment>',`
+     vec2 pFloor=floorWorld.xz;
+     vec2 tileCoord=pFloor*0.345+0.08*floor(pFloor*0.044);
+     diffuseColor*=texture2D(map,tileCoord);
+     float inset=smoothstep(-1.25,1.,-pFloor.y)*smoothstep(-8.8,-7.9,-abs(pFloor.x));
+     float gap=min(8.49-abs(pFloor.x),pFloor.y+7.);
+     float contact=mix(1.,.46+.54*smoothstep(.0,.55,gap),inset);
+     float ledge=length(max(abs(pFloor-vec2(-1.,5.2))-vec2(4.98,2.38),0.));
+     diffuseColor.rgb*=contact*(1.-.24*inset)*mix(.62,1.,smoothstep(0.,.077,ledge));`)
+  }
+  return material
+ })
+ const slab=new T.BoxGeometry(1,1,1),joint=new T.MeshStandardMaterial({color:0x9e8e74,roughness:.88})
+ area(-10,10,-8,0,true)
+ area(-10,10,0,3.1)
+ area(-10,-5.7,3.1,7.3)
+ area(3.7,10,3.1,7.3)
+ area(-10,10,7.3,11)
+ return {surface:basin.surface,ripple:basin.ripple,invalidate:basin.invalidate,
+  update(t,e){basin.update(t,1,e)},dispose:basin.dispose}
+}

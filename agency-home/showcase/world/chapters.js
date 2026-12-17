@@ -9,14 +9,32 @@ export function createChapters({low,reduced,hasGL}){
   const layer=by('special-study'), host=by('moment'), status=by('moment-status')
   const controls=by('moment-controls'), views=by('garden-views'), open=by('summer-link')
   const saved=new Map()
+  const path=document.createElement('div')
+  path.id='summer-path';path.hidden=true
+  const range=document.createElement('input'),turn=document.createElement('button')
+  range.type='range';range.min=0;range.max=1000;range.value=0
+  range.setAttribute('aria-label','Walk from pool to entry')
+  turn.type='button';turn.textContent='Turn around'
+  path.append(range,turn);controls.after(path)
+  turn.onclick=()=>{model?.walk?.reverse();refresh();handoff()}
+  range.oninput=()=>{model?.walk?.step(+range.value/1000);refresh();handoff()}
   function updateDolly(){
+    if(model?.walk){
+      const walk=model.walk,pose=model.save()
+      const label=walk.touring?'Pause walk':walk.paused?'Resume':pose.step>.5?'Walk out':pose.step>0?'Walk on':'Walk inside'
+      if(by('moment-dolly').textContent!==label)by('moment-dolly').textContent=label
+      const hour=pose.dusk?'Day':'Dusk'
+      if(by('moment-material').textContent!==hour)by('moment-material').textContent=hour
+      if(document.activeElement!==range||walk.touring)range.value=Math.round(1000*walk.progress)
+      return
+    }
     by('moment-dolly').textContent=model?.save?.().zoom<.92?'Step back':'Move closer'
   }
   const handoff=()=>{
     const target=new URL('/showrooms/summer/',lab)
     target.searchParams.set('scene',locationName)
     for(const [k,v] of Object.entries(model?.save?.()||saved.get(locationName)||{}))
-      if(['x','y','zoom','fabric'].includes(k)&&Number.isFinite(v))target.searchParams.set(k,+v.toFixed(4))
+      if(['x','y','zoom','fabric','step','shift','dusk'].includes(k)&&Number.isFinite(v))target.searchParams.set(k,+v.toFixed(4))
     open.href=target.href
   }
   for(const name of ['focus','pointerdown','contextmenu','click','auxclick'])open.addEventListener(name,handoff)
@@ -59,7 +77,7 @@ export function createChapters({low,reduced,hasGL}){
     if(!reduced&&last&&now-last<(low?30:15)){refresh();return}
     const dt=last?Math.min(.075,(now-last)/1000):0
     last=now;t+=dt
-    try{model.render(t,dt,p)}
+    try{model.render(t,dt,p);if(model.walk)updateDolly()}
     catch(e){error(e);return}
     if(!reduced)refresh()
   }
@@ -88,7 +106,7 @@ export function createChapters({low,reduced,hasGL}){
       return
     }
     const {createSummer,createFinale}=await (current==='finale'?import('./constellation.js?v=stars2'):
-      locationName==='pool'?import('./summer-pool.js?v=solstice3'):import('./summer-launch.js?v=summer2'))
+      locationName==='pool'?import('./summer-pool.js?v=springs1'):import('./summer-launch.js?v=summer2'))
     if(token!==ticket)return
     const canvas=document.createElement('canvas')
     host.append(canvas)
@@ -103,6 +121,7 @@ export function createChapters({low,reduced,hasGL}){
     model=candidate
     if(current==='summer'){
       if(saved.has(locationName))model.restore(saved.get(locationName))
+      path.hidden=!model.walk
       updateDolly();handoff()
     }
     last=t=0
@@ -120,6 +139,7 @@ export function createChapters({low,reduced,hasGL}){
     release(model,host.querySelector('canvas'));model=null;frame=null
     host.replaceChildren()
     current=scene
+    path.hidden=true
     root.classList.toggle('special-active',!!scene)
     root.dataset.feature=scene
     layer.hidden=!scene
@@ -132,11 +152,16 @@ export function createChapters({low,reduced,hasGL}){
     if(!scene)return
     const pool=locationName==='pool'
     by('moment-switch').hidden=by('moment-material').hidden=scene!=='summer'
-    by('moment-switch').textContent=pool?'View Wānaka':'View Waiheke'
-    by('moment-material').textContent=pool?'Change stripes':'Change leather'
-    by('summer-place').textContent=pool?'Waiheke Island':'Lake Wānaka'
+    by('moment-switch').textContent=pool?'Wānaka':'Palm Springs'
+    by('moment-material').textContent=pool?'Dusk':'Change leather'
+    by('summer-place').textContent=pool?'Palm Springs':'Lake Wānaka'
     by('moment-dolly').hidden=scene!=='summer'
-    if(scene==='summer')by('moment-dolly').textContent='Move closer'
+    if(scene==='summer'){
+      by('moment-dolly').textContent=pool?'Walk inside':'Move closer'
+      by('summer-cue').textContent=pool?'Drag to look around. Tap the terrace to step forward.':'Drag to look around. Tap the water.'
+      by('summer-link').textContent=pool?'Explore the house ↗':'Explore the launch ↗'
+      by('summer-panel').querySelector('.k').textContent=pool?'Desert house':'Summer campaign'
+    }
     by('moment-reset').hidden=scene!=='sky'
     by('moment-plus').hidden=by('moment-minus').hidden=scene!=='sky'
     handoff()
@@ -148,7 +173,7 @@ export function createChapters({low,reduced,hasGL}){
       status.textContent='Enable WebGL 2 to explore in 3D.'
       by('scatter').hidden=true
       host.tabIndex=-1
-      if(scene==='summer'){
+      if(scene==='summer'&&!pool){
         const im=document.createElement('img')
         im.src='/showcase/stills/summer-'+locationName+'.webp'
         im.alt=by('summer-place').textContent+' · still preview'
@@ -165,9 +190,10 @@ export function createChapters({low,reduced,hasGL}){
     if(current==='summer')display('summer',p,true)
   }
   by('moment-switch').onclick=()=>choose(locationName==='pool'?'launch':'pool')
-  by('moment-material').onclick=()=>{model?.fabric();refresh();handoff()}
+  by('moment-material').onclick=()=>{if(model?.walk)model.dusk();else model?.fabric();refresh();handoff()}
   by('moment-dolly').onclick=()=>{
     if(!model)return
+    if(model.walk){model.travel();refresh();updateDolly();handoff();return}
     const {zoom}=model.save()
     model.zoom((zoom<.92?1:.70)/zoom)
     refresh();updateDolly();handoff()
@@ -197,6 +223,7 @@ export function createChapters({low,reduced,hasGL}){
   host.onpointercancel=host.onlostpointercapture=()=>{drag=null}
   host.onkeydown=e=>{
     if(e.altKey||e.metaKey||e.ctrlKey)return
+    if(model?.walk?.walk(e.key)){e.preventDefault();e.stopPropagation();refresh();handoff();return}
     const d={ArrowLeft:[-.08,0],ArrowRight:[.08,0],ArrowUp:[0,-.06],ArrowDown:[0,.06]}[e.key]
     if(d)move(...d)
     else if(e.key===' '||e.key==='Enter')tap(.5,.45)

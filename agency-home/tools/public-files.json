@@ -592,6 +592,24 @@
     "bloom/falls.webp": "bloom/falls.webp",
     "showrooms/coastal-pavilion/index.html": "showrooms/coastal-pavilion/index.html",
     "showrooms/summer/index.html": "showrooms/summer/index.html",
-    "showcase/world/SHADER-NOTICES.txt": "agency-home/showcase/world/SHADER-NOTICES.txt"
+    "showcase/world/SHADER-NOTICES.txt": "agency-home/showcase/world/SHADER-NOTICES.txt",
+    "showcase/world/palm-kit.js": "agency-home/showcase/world/palm-kit.js",
+    "showcase/world/palm-walk.js": "agency-home/showcase/world/palm-walk.js",
+    "showcase/world/palm-oasis.js": "agency-home/showcase/world/palm-oasis.js",
+    "showcase/world/palm-desert.js": "agency-home/showcase/world/palm-desert.js",
+    "showcase/world/palm-house.js": "agency-home/showcase/world/palm-house.js",
+    "showcase/world/palm-terrace.js": "agency-home/showcase/world/palm-terrace.js",
+    "showcase/world/palm-lounge.js": "agency-home/showcase/world/palm-lounge.js",
+    "showcase/world/palm-dining.js": "agency-home/showcase/world/palm-dining.js",
+    "showcase/world/palm-daybed.js": "agency-home/showcase/world/palm-daybed.js",
+    "showcase/world/palm-coast.js": "agency-home/showcase/world/palm-coast.js",
+    "showrooms/grounds/site.mjs": "showrooms/grounds/site.mjs",
+    "showrooms/grounds/planting.mjs": "showrooms/grounds/planting.mjs",
+    "showrooms/grounds/pavilion.mjs": "showrooms/grounds/pavilion.mjs",
+    "showrooms/grounds/deck.mjs": "showrooms/grounds/deck.mjs",
+    "showrooms/grounds/pool.mjs": "showrooms/grounds/pool.mjs",
+    "showrooms/grounds/plan.mjs": "showrooms/grounds/plan.mjs",
+    "showrooms/grounds/furniture.mjs": "showrooms/grounds/furniture.mjs",
+    "showrooms/grounds/SHADER-NOTICES.txt": "showrooms/grounds/SHADER-NOTICES.txt"
   }
 }

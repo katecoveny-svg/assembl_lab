@@ -4,7 +4,7 @@ const examples = {
   titiwai: ['Tourism advertising', 'Waitomo', 'after dark', 'Look up from the boat and follow the glow-worms through the cave.'],
   daylight: ['Marine sales', 'Yacht', 'Studio', 'Choose the hull finish and helm layout. Send both to the dealer for a quote.'],
   garden: ['Landscape design', 'Garden', 'Bloom', 'Describe a garden, pool and pavilion. Set a budget and watch the design take shape.'],
-  architecture: ['Architecture · AI concept', 'Coastal', 'pavilion', 'Open the sliding doors and see how the light falls across the room at dusk.'],
+  architecture: ['Architecture · AI concept', 'Coastal', 'pavilion', 'Walk in from the pool. Look back through the sliding doors at dusk.'],
   inside: ['Interior specification', 'Inside the', 'coastal house', 'Compare two finishes in the same light. Save your choices for the builder.']
 }
 
@@ -22,6 +22,7 @@ export function agencyCopy(template) {
     if (next === html) throw Error('Missing agency template slot ' + pattern)
     html = next
   }
+  set('<script type="importmap">{"imports":','<script type="importmap">{"scopes":{"/assets/vendor/three/addons/":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/","three/addons/geometries/RoundedBoxGeometry.js":"/assets/vendor/three/addons/geometries/RoundedBoxGeometry.js","three/addons/utils/BufferGeometryUtils.js":"/assets/vendor/three/addons/utils/BufferGeometryUtils.js"},"/showrooms/grounds/":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/","three/addons/geometries/RoundedBoxGeometry.js":"/assets/vendor/three/addons/geometries/RoundedBoxGeometry.js","three/addons/utils/BufferGeometryUtils.js":"/assets/vendor/three/addons/utils/BufferGeometryUtils.js"}},"imports":')
   set(/<title>.*?<\/title>/, '<title>assembl what’s possible. Full-service marketing and advertising agency in Auckland</title>')
   set(/<meta name="description" [^>]+>/, '<meta name="description" content="Auckland marketing and advertising agency for strategy, creative, media buying, interactive 3D and AI agents that help New Zealand businesses win and serve customers." />')
   set(/<p class="discipline mono">.*?<\/p>/, '<p class="discipline mono">Full-service marketing &amp; advertising agency</p>')
@@ -50,8 +51,8 @@ export function agencyCopy(template) {
   set(/\/showcase\/estuary-(wide|tablet)\.jpg/g, (_, shape) => '/showcase/stills/room-day-' + (shape === 'tablet' ? 'tall' : 'wide') + '.webp')
   set('width="1920" height="1080"', 'width="2160" height="1215"')
   set(/(\/showcase\/(?:main\.js|entry\.js|showcase\.css))\?v=[\w.-]+/g, '$1?v=spatial1')
-  set(/\/showcase\/main\.js\?v=spatial1/g,'/showcase/main.js?v=solstice3')
-  set('/showcase/showcase.css?v=spatial1','/showcase/showcase.css?v=summer2')
+  set(/\/showcase\/main\.js\?v=spatial1/g,'/showcase/main.js?v=springs1')
+  set('/showcase/showcase.css?v=spatial1','/showcase/showcase.css?v=springs1')
   set('Garden Bloom still views','Garden viewpoints')
   set(/data-destination="pool" href="[^"]+">Design a pool <i/,'href="https://lab.assembl.co.nz/showrooms/grounds/">Build from a brief <i')
   set('data-rail="Enquire"','data-rail="Finale"')
@@ -62,15 +63,15 @@ export function agencyCopy(template) {
     <div id="garden-walk" hidden></div><div id="moment" tabindex="0" role="group"></div>
     <div id="moment-status" role="status"></div></div><div class="vignette"`)
   set('<div id="garden-views"',`<div id="moment-controls" hidden>
-    <button type="button" id="moment-switch"></button><button type="button" id="moment-material"></button>
-    <button type="button" id="moment-dolly">Move closer</button>
+    <button type="button" id="moment-dolly">Walk inside</button><button type="button" id="moment-material"></button>
+    <button type="button" id="moment-switch"></button>
     <button type="button" id="moment-minus" aria-label="Zoom out">−</button><button type="button" id="moment-plus" aria-label="Zoom in">+</button>
     <button type="button" id="moment-reset">Reset view</button>
   </div>
   <section class="moment-copy" id="summer-panel" hidden>
     <p class="k">Summer campaign</p><h2 id="summer-place"></h2>
-    <p id="summer-cue">Drag to look around. Tap the water.</p>
-    <a id="summer-link" href="https://lab.assembl.co.nz/showrooms/summer/">Explore both scenes ↗</a>
+    <p id="summer-cue">Walk through the house. Drag to look around.</p>
+    <a id="summer-link" href="https://lab.assembl.co.nz/showrooms/summer/">Open the house ↗</a>
   </section>
   <section class="moment-copy" id="sky-panel" hidden>
     <h2>Waitematā</h2><p id="sky-cue">Tap the sky to launch fireworks. Drag to orbit.</p>

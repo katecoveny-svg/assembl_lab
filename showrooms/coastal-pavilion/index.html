@@ -98,7 +98,15 @@
       .label{min-width:95px;font-size:14px}.label small{font-size:10px}
       .hint{display:none}
     }
-  </style>
+  #coast-path{width:max-content;max-width:calc(100% - 12px);position:fixed;bottom:calc(var(--foot) + 103px);left:50%;transform:translateX(-50%);z-index:2;display:flex;align-items:center;gap:9px;background:#101b1fc7;border-radius:28px;padding:0 14px;font-size:13px}
+    #coast-path input{width:clamp(105px,22vw,230px);accent-color:#fff;cursor:pointer;margin:0;min-height:44px}
+    #coast-path button{white-space:nowrap;background:none;border:0;font-size:13px;min-height:44px}
+    #coast-path button:last-child{border-left:1px solid #fff5;padding-left:12px}
+    .quiet #coast-path{display:none}
+    @media(min-width:911px){#coast-path{bottom:calc(var(--foot) + 69px)}}
+    @media(max-width:380px){#actions button{padding:0 9px;font-size:12px}#actions{gap:3px}#coast-path{gap:6px;width:max-content}}
+    @media(max-height:520px){#coast-path{bottom:calc(var(--foot) + 2px);left:auto;right:12px;transform:none}#coast-path button:last-child{display:none}footer{right:auto}.finishes{gap:8px}#coast-path{width:max-content}}
+    </style>
 </head>
 <body>
   <main id="coast-study" aria-label="Coastal pavilion" hidden>
@@ -149,9 +157,10 @@
         </div>
       </div>
     </div>
-    <p class="hint">Drag to look around<span>Tap the pool to make ripples</span></p>
+    <p class="hint">Drag to look around<span>Tap the floor to step forward</span></p>
   </footer>
   <noscript>Enable JavaScript to explore the pavilion.</noscript>
+  <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
   <script type="module">
     const $=id=>document.getElementById(id)
     // The www build flattens agency-home into the public root. The Lab
@@ -174,7 +183,11 @@
     const choices=[...document.querySelectorAll('[data-group]')]
     let viewURL,feedbackTimeout
     function changed(state,backend){
-      if(!backend&&!document.querySelector('.coast-photo img'))return
+      if(!backend){
+        $('tools').hidden=$('doors').hidden=document.querySelector('footer').hidden=true
+        if(document.body.classList.contains('quiet'))quiet(false)
+        return
+      }
       $('doors').hidden=document.querySelector('footer').hidden=!backend
       $('tools').hidden=false
       $('doors').textContent=state.doors==='closed'?'Open doors':'Close doors'
@@ -215,7 +228,7 @@
       }
     }
     try{
-      const {createCoast}=await import(root+'/showcase/world/coast-study.js?v=solstice3')
+      const {createCoast}=await import(root+'/showcase/world/coast-study.js?v=springs1')
       const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
       const coast=createCoast({standalone:true,reduced,portrait:()=>innerWidth/innerHeight<.85,
         hasGL:!!window.WebGL2RenderingContext,onChange:changed})
