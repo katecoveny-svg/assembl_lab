@@ -42,6 +42,22 @@
     footer{font-size:12px}
   }
   @media(max-height:550px){footer{bottom:8px}footer h1,footer span{display:none}}
+  #launch {
+    position:fixed;inset:0;z-index:1;background:#05111b;color:#e5fbff;
+    display:grid;place-content:center;justify-items:center;gap:16px;
+    font:500 15px/1.35 system-ui,sans-serif;letter-spacing:.02em
+  }
+  #launch svg{width:clamp(140px,22vw,202px);height:auto}
+  #launch a{font-size:15px;text-decoration:underline}
+  #launch a[hidden],body.fallback #launch,body:not(.fallback) #still{display:none}
+  body.live #launch{opacity:0;visibility:hidden;pointer-events:none}
+  @media(prefers-reduced-motion:no-preference){
+    body.live #launch{transition:opacity .24s ease,visibility 0s .24s}
+    body:not(.live) #launch .wake{stroke-dasharray:1;animation:fiord-wake 2.9s ease-in-out infinite alternate}
+    body:not(.live) #launch .stars{animation:fiord-stars 1.8s ease-in-out infinite alternate}
+    @keyframes fiord-wake{from{stroke-dashoffset:.93}80%,to{stroke-dashoffset:0}}
+    @keyframes fiord-stars{from{opacity:.22}to{opacity:1}}
+  }
   /* The still works on its own. Reveal the tools only with a rendered frame. */
   body:not(.live){overflow:auto}
   body:not(.live) :is(#motion,#options,footer,#stage,#toast),body.live #still{display:none}
@@ -112,8 +128,21 @@
     </aside>
   </details>
 </header>
+<div id="launch" role="status">
+  <svg viewBox="0 0 202 112" fill="none" stroke="#b4deed" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+    <g class="stars" fill="#b4deed" stroke="none"><circle cx="29" cy="25" r="1.4"/><circle cx="44" cy="15" r="1"/><circle cx="110" cy="18" r="1.4"/><circle cx="127" cy="35" r="1"/></g>
+    <path d="M4 50L25 62L54 38L63 36L76 12L84 26L91 31L105 60L139 39L159 57L182 37L198 32M4 72H198"/>
+    <path d="M76 12L72 34L66 40L58 61M94 45L81 38L81 57M139 39L129 56L125 59L122 67M182 37L178 49L154 71M25 62L43 72" opacity=".55"/>
+    <circle cx="156" cy="19" r="9"/>
+    <path opacity=".45" d="M14 80H74M119 80H191M43 89H98M126 89H166M92 101H138"/>
+    <path class="wake" pathLength="1" stroke="#69f3ee" stroke-width="1.8" d="M149 76Q77 79 125 82T87 90T100 102"/>
+  </svg>
+  <span id="progress">assembling</span>
+  <a href="" id="slow-retry" hidden>Try again</a>
+</div>
 <figure id="still">
-  <img src="/catalogue/media/fiordland.jpg" width="950" height="534" alt="A boat’s lantern glows on blue, luminous water beneath steep cliffs and a full moon.">
+  <template id="still-image"><img src="/catalogue/media/fiordland.jpg" width="950" height="534" alt="A boat’s lantern glows on blue, luminous water beneath steep cliffs and a full moon."></template>
+  <noscript><style>#launch{display:none}body:not(.fallback) #still{display:flex}</style><img src="/catalogue/media/fiordland.jpg" width="950" height="534" alt="A boat’s lantern glows on blue, luminous water beneath steep cliffs and a full moon."></noscript>
   <figcaption>
     <small>Fiordland after dark · 3D still</small>
     <h1>Piopiotahi / Milford Sound</h1>
@@ -139,14 +168,16 @@ const retry = document.getElementById('retry');
 let stopped = false, live = false;
 const waiting = setTimeout(() => {
   if (live || stopped) return;
-  reason.textContent = 'The 3D view is still loading. You can keep waiting or try again.';
-  retry.hidden = false;
+  document.getElementById('progress').textContent = 'Still assembling the fiord…';
+  document.getElementById('slow-retry').hidden = false;
 }, 12000);
 function fallback(message) {
   if (stopped) return;
   stopped = true;
   clearTimeout(waiting);
   document.body.classList.remove('live');
+  document.getElementById('still').prepend(document.getElementById('still-image').content.cloneNode(true));
+  document.body.classList.add('fallback');
   reason.textContent = message;
   retry.hidden = false;
   if (live) retry.focus({preventScroll:true});
@@ -162,7 +193,6 @@ if (!context) {
   fallback('WebGL 2 is unavailable here. To explore the fiord, open this page in a browser with 3D graphics enabled.');
   return;
 }
-reason.textContent = 'assembling the fiord…';
 const [THREE, {OrbitControls}] = await Promise.all([
   import('three'), import('three/addons/controls/OrbitControls.js')
 ]);
@@ -679,5 +709,11 @@ function tick(now){
 }
 requestAnimationFrame(advance);
 }
-start().catch(failed);
+const view = new URL(location.href);
+if (view.searchParams.has('still')) {
+  fallback('A still from the interactive fiord.');
+  view.searchParams.delete('still');
+  retry.href = view.href;
+  retry.textContent = 'Open the 3D fiord';
+} else start().catch(failed);
 </script></body></html>

@@ -2,7 +2,6 @@
   position: absolute;
   inset: 0;
   z-index: 10;
-  background: #f5f1f2;
   display: grid;
   align-items: end;
   justify-items: center;
@@ -51,4 +50,92 @@ body.twin-offline {display: flex; height: 100dvh; min-height: 0}
   header .pill {padding-inline: 8px}
   header #dropYourOwnHdr {font-size: 12px}
   body[data-project="16a"] header h1 {display: none}
+}
+
+/* Match the drawing surface on the sample and blank file chooser. Override
+   only the bundled chooser's sample backdrop, never a selected document. */
+.twin-cover,
+.stage .dropzone[style*="hero.webp"] {
+  --ruling: rgba(34,75,68,.048);
+  --paper:
+    linear-gradient(90deg,var(--ruling) 1px,transparent 1px) center / 28px 28px,
+    linear-gradient(var(--ruling) 1px,transparent 1px) center / 28px 28px,
+    radial-gradient(ellipse at center,#fdfbf5,#f1f0e9);
+  background:var(--paper);
+}
+/* The chooser sets its sample image with an inline shorthand. */
+.stage .dropzone[style*="hero.webp"] { background:var(--paper) !important }
+body:has(.twin-drawing) #renderer { visibility:hidden }
+body:not(.twin-offline) .twin-cover {
+  place-content: center;
+  place-items: center;
+  grid-template-rows: minmax(0,min(36vh,246px)) auto;
+  gap: 10px;
+  padding: clamp(12px,4vh,48px) 12px;
+  color: #23453d;
+}
+.twin-drawing {
+  align-self: end;
+  width: min(72vw,376px);
+  max-width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-rows:minmax(0,1fr);
+  place-items: end center;
+}
+.twin-drawing svg { width:100%; max-height:100%; height: min(34vh,222px) }
+.twin-drawing .trace { stroke:#a65f3c; stroke-width:2.1 }
+[data-project=plan] .twin-drawing .rooms,
+[data-project="16a"] .twin-drawing .roof { display:none }
+body:not(.twin-offline) .twin-note {
+  background:none;
+  padding:0;
+  color:inherit;
+  text-align:center;
+  font:400 12px/1.4 "IBM Plex Mono",monospace;
+  letter-spacing:.09em;
+  margin:0;
+}
+body:not(.twin-offline) .twin-note::after {
+  content:"";
+  display:block;
+  margin:14px auto 0;
+  width:100%;
+  height:1px;
+  background:#a65f3c;
+}
+.twin-offline .twin-cover img {
+  position:relative;
+  object-fit:contain;
+  max-height:62dvh;
+  max-width:100%;
+}
+.twin-offline .twin-cover:has(img) {
+  grid-template-rows:minmax(0,1fr) auto;
+  gap:16px;
+  align-items:center;
+}
+.twin-offline[data-project="16a"] .twin-cover img { max-width:800px }
+@media(max-height:600px) {
+  .twin-drawing svg {height:100%}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .twin-drawing .trace { stroke-dasharray:1; animation:twin-plan 950ms ease-out both }
+  .twin-drawing .rise { animation:twin-rise 850ms 360ms ease-out both }
+  body:not(.twin-offline) .twin-note::after { animation:twin-pulse 1.2s ease-in-out alternate infinite }
+  @keyframes twin-plan { from {stroke-dashoffset:1} to {stroke-dashoffset:0} }
+  @keyframes twin-rise { from {opacity:0;transform:translateY(20px)} to {opacity:1;transform:translateY(0)} }
+  @keyframes twin-pulse { from {opacity:.35;transform:scaleX(.34)} to {opacity:1;transform:scaleX(1)} }
+}
+
+/* Once the runtime adds its parameter-aware planting link, retire the
+   static shortcut. Keep the latter available while scripts are loading. */
+[data-project="16a"] header:has(.garden-entry) a[href^="./garden.html"]:not(.garden-entry) {
+  display:none;
+}
+@media(max-width:420px) {
+  [data-project="16a"] header a[href^="./garden.html"] {
+    min-height:44px;display:inline-flex;align-items:center;line-height:1.2;
+  }
 }

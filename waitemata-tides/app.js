@@ -208,24 +208,28 @@ function showWeek() {
 
 // ---- the scene ----
 function hasWebGL2() { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } }
+function illustration() {
+  const tpl=$('fallbackImage');
+  if(tpl)tpl.replaceWith(tpl.content.cloneNode(true));
+  $('stage').dataset.state='poster';
+}
 async function startScene() {
   const stage = $('stage');
-  if (!hasWebGL2() || QS.has('poster')) { root.classList.add('no3d'); return; }
+  if (QS.has('poster') || !hasWebGL2()) { illustration(); root.classList.add('no3d'); return; }
   try {
     const { createScene } = await import('./scene.js?v=tideline5');
     scene = await createScene($('gl'), {
       low: LOW, phone: phone(), reduced, still: STILL, capture: QS.has('capture'), debug: QS.get('debug') || '', cam: QS.get('cam') ? QS.get('cam').split(',').map(Number) : null,
-      onReady() { root.classList.add('live'); window.__tidesReady = true; pushScene(); if (EMBED && document.referrer) try { parent.postMessage({ type: 'assembl:plate-ready' }, new URL(document.referrer).origin); } catch { /* not framed */ } },
+      onReady() { stage.dataset.state='live'; root.classList.add('live'); window.__tidesReady = true; pushScene(); if (EMBED && document.referrer) try { parent.postMessage({ type: 'assembl:plate-ready' }, new URL(document.referrer).origin); } catch { /* not framed */ } },
       onFrame: placeChip,
-      onLost() { root.classList.remove('live'); root.classList.add('no3d'); $('chip').hidden = true; },
+      onLost() { illustration(); root.classList.remove('live'); root.classList.add('no3d'); $('chip').hidden = true; },
     });
     pushScene();
     window.__tides = { scene, set: (t) => { followNow = false; pick(T.dateOf(t), { t }); }, stats: () => scene.stats() };
   } catch (err) {
     console.warn('3D view unavailable:', err?.message || err);
-    root.classList.add('no3d'); window.__tidesErr = String(err?.message || err);
+    illustration(); root.classList.add('no3d'); window.__tidesErr = String(err?.message || err);
   }
-  stage.dataset.state = scene ? 'live' : 'poster';
 }
 
 // Keep one playhead, curve, date, datum and navigation warning in both views.
@@ -254,6 +258,7 @@ function offerHarbour() {
   });
   status.observe(root, { attributes:true, attributeFilter:['class'] });
   if (!navigator.connection?.saveData) return startScene();
+  illustration();
   open.hidden = false;
   open.onclick = () => {
     open.onclick = null;
@@ -292,7 +297,7 @@ async function main() {
     days = await res.json();
   } catch {
     $('nowLine').textContent = 'The predictions could not load. The monthly tables still work.';
-    root.classList.add('nodata');
+    illustration(); root.classList.add('nodata');
     gauge(null);
     return;
   }

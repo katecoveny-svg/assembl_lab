@@ -8,20 +8,49 @@
 <meta name="theme-color" content="#0d1114">
 <link rel="icon" href="/lab/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
-<link rel="stylesheet" href="/aquarium/aquarium.css?v=lagoon1">
+<link rel="stylesheet" href="/aquarium/aquarium.css?v=shoal2">
 <!-- three.js r180, vendored and pinned (the same build as the homepage); WebGL 2 by default, ?webgpu to try WebGPU -->
 <script type="importmap">{ "imports": { "three": "/aquarium/vendor/three.webgpu.min.js", "three/webgpu": "/aquarium/vendor/three.webgpu.min.js", "three/tsl": "/aquarium/vendor/three.tsl.min.js" } }</script>
-<script type="module" src="/aquarium/app.js?v=lagoon1"></script>
+<script type="module" src="/aquarium/app.js?v=shoal2"></script>
 </head>
 <body>
 <a class="skip" href="#controls">Skip to the controls</a>
 <main class="stage" id="stage" aria-label="A planted aquarium, drawn live">
+  <template id="still-template">
   <picture class="still" id="still">
     <source media="(max-aspect-ratio: 1/1)" srcset="/aquarium/still-tall.webp">
-    <img fetchpriority="high" src="/aquarium/still-wide.webp" width="1600" height="1029" alt="A long planted aquarium: dark Seiryu stones rising from a carpet of plants, tall stem plants against a pale back screen, and a school of small silver tetras with red noses.">
+    <img src="/aquarium/still-wide.webp" width="1600" height="1029" alt="A long planted aquarium: dark Seiryu stones rising from a carpet of plants, tall stem plants against a pale back screen, and a school of small silver tetras with red noses.">
   </picture>
-  <div id="loading" role="status" hidden>Preparing the live aquarium…</div>
-  <noscript><p class="note glass glass-dense">This aquarium needs JavaScript and WebGL to move. The picture is a still from it.</p></noscript>
+  </template>
+  <div id="loading" role="status">
+    <svg viewBox="0 0 202 112" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+      <defs>
+        <g id="tetra">
+          <path d="M1 10Q15 -5 43 10Q15 25 1 10ZM43 10L53 3L51 10L53 17ZM17 4L24 0L27 5M22 16L30 20L30 15"/>
+          <path d="M1 10L37 10" opacity=".4"/>
+          <circle cx="8" cy="9" r="1.8" fill="#ff9d84" stroke="none"/>
+        </g>
+      </defs>
+      <g stroke="#79beb5" opacity=".55">
+        <path d="M14 98Q23 88 17 67Q29 79 21 97M18 98Q8 87 10 75Q21 86 18 98M177 98Q168 83 175 52Q184 77 177 98M180 98Q178 77 193 65Q192 86 180 98M173 98Q154 85 159 68Q172 81 173 98M4 99H198"/>
+      </g>
+      <g class="school">
+        <use href="#tetra" transform="translate(35 46) scale(1.23)"/>
+        <use href="#tetra" transform="translate(82 19) scale(.96)" opacity=".9"/>
+        <use href="#tetra" transform="translate(99 63) scale(.85)" opacity=".68"/>
+      </g>
+      <g class="air" stroke="#96dcd9"><circle cx="24" cy="43" r="3"/><circle cx="30" cy="28" r="2"/><circle cx="19" cy="16" r="1"/></g>
+    </svg>
+    assembling
+  </div>
+  <noscript>
+    <style>#loading{display:none}</style>
+  <picture class="still" id="still">
+    <source media="(max-aspect-ratio: 1/1)" srcset="/aquarium/still-tall.webp">
+    <img src="/aquarium/still-wide.webp" width="1600" height="1029" alt="A long planted aquarium: dark Seiryu stones rising from a carpet of plants, tall stem plants against a pale back screen, and a school of small silver tetras with red noses.">
+  </picture>
+    <p class="note glass glass-dense">This aquarium needs JavaScript and WebGL to move. The picture is a still from it.</p>
+  </noscript>
   <div class="note glass glass-dense" id="note" hidden>
     <p id="note-text"></p>
     <button type="button" class="btn btn-light" id="note-go" hidden>Start the live aquarium</button>

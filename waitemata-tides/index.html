@@ -15,8 +15,6 @@
   <link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
   <link rel="preload" as="font" href="/lab/v3/instrument.woff" type="font/woff" crossorigin>
-  <link rel="preload" href="media/still-wide.webp" as="image" media="(min-width: 761px)">
-  <link rel="preload" href="media/still-tall.webp" as="image" media="(max-width: 760px)">
   <link rel="modulepreload" href="tide.js">
   <link rel="modulepreload" href="watch.js?v=water3">
   <link rel="modulepreload" href="gauge.js?v=windows2">
@@ -24,8 +22,20 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="watch.css?v=water1">
   <script>document.documentElement.classList.add('js')</script>
-  <script type="module" src="app.js?v=tideline5"></script>
+  <script type="module" src="app.js?v=inlet6"></script>
 <style>
+/* Leave the real tide curve and published heights usable during first draw. */
+.stage[data-state=assembling] {background:radial-gradient(ellipse at 70% 42%,#34616a,#112e39 65%,#10242d)}
+.harbour-outline {position:absolute;inset:0;display:grid;justify-items:center;align-content:center;gap:6px;
+ color:#f9f5e8;font:500 15px/1.35 var(--sans);pointer-events:none}
+.harbour-outline svg {width:min(90%,480px);max-height:34svh}
+@media(min-width:761px){html:not(.embed,.clean) .harbour-outline {left:calc(420px + var(--gut))}}
+@media(prefers-reduced-motion:no-preference){
+ .tidal-boat {transform-origin:216px 150px;animation:tidal-lift 2.35s ease-in-out infinite alternate}
+ @keyframes tidal-lift {from{transform:translateY(-3px) rotate(-1.6deg)}to{transform:translateY(1px) rotate(1deg)}}
+}
+.stage:not([data-state=assembling]) .harbour-outline,html:not(.js) .harbour-outline,
+.js .stage[data-state=assembling] :is(.credit,.chip) {display:none}
 @media (max-width:800px), (pointer:coarse) {
   header.top a.pill,header.top nav.pill a {min-height:44px;min-width:44px;box-sizing:border-box}
   header.top a.pill:not([hidden]),header.top nav.pill a:not([hidden]) {display:inline-flex;align-items:center;justify-content:center}
@@ -55,11 +65,30 @@
 
 <main>
   <section class="hero" aria-labelledby="title">
-    <div class="stage" id="stage" data-state="poster">
-      <picture class="poster">
+    <div class="stage" id="stage" data-state="assembling">
+      <div class="harbour-outline" role="status">
+        <svg viewBox="0 0 440 210" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+          <circle cx="287" cy="74" r="36" fill="#ffc38a" stroke="none"/>
+          <path d="M12 123q44-7 78-19l26-10 12-11 9 3 11-5 11 7 7-3 11 9q30 14 76 22l53 7" fill="#427379" stroke="#8bb5b3"/>
+          <path d="M21 126h397m-356 11h83m177 5h60M94 152h28m201 17h31m-188 12h27m-62-73 12-10 42 10" stroke-opacity=".48"/>
+          <g class="tidal-boat">
+            <path d="M230 148V22m-9 15-60 94 60-5ZM238 52l37 79-37-5Z" fill="#fff6db"/>
+            <path d="M145 142q67 9 148-5l-19 15-107 3Z" fill="#feaa6b" stroke="#ffcc9e"/>
+            <path d="M281 133 235 28m-80 107 66-109m-4 116h45" stroke-width="1" opacity=".8"/>
+          </g>
+          <path d="M116 157h103m17 1h70m-126 11h54m8 12h36m-70 8h20" stroke-opacity=".78"/>
+          <path d="M282 36q7-2 11 2 3-7 12-7m12 17q4-3 9 1 2-5 11-6" stroke-opacity=".62"/>
+        </svg>
+        <span>assembling</span>
+      </div>
+      <template id="fallbackImage"><picture class="poster">
         <source media="(max-width: 760px)" srcset="media/still-tall.webp">
         <img src="media/still-wide.webp" width="1600" height="900" alt="A sandy Waitematā bay with a pōhutukawa in flower on the rocky point, a jetty with a tide board and moored boats, looking out to Rangitoto.">
-      </picture>
+      </picture></template>
+      <noscript><picture class="poster">
+        <source media="(max-width: 760px)" srcset="media/still-tall.webp">
+        <img src="media/still-wide.webp" width="1600" height="900" alt="A sandy Waitematā bay with a pōhutukawa in flower on the rocky point, a jetty with a tide board and moored boats, looking out to Rangitoto.">
+      </picture></noscript>
       <div class="gl" id="gl"></div>
       <button type="button" class="harbour-toggle glass" id="openHarbour" hidden>Open 3D harbour</button>
       <button type="button" class="harbour-toggle glass" id="focusHarbour" aria-pressed="false" aria-controls="panel" hidden>Wider view</button>
