@@ -30,7 +30,8 @@ nav #role{color:var(--quiet)}
 main{position:relative;background:#48403b;color:var(--paper);isolation:isolate;overflow:hidden}
 #frame,#cover,#view,#pair,#pair canvas,#divider{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;display:block}
 #frame{isolation:isolate}
-#cover{object-fit:cover;background:#524843}
+#cover,.staticCover{object-fit:cover;background:#524843}
+.staticCover{width:100%;height:100%;display:block}
 #view{opacity:0;cursor:grab;touch-action:none}
 #view:active{cursor:grabbing}
 main[data-ready=true] #view{opacity:1}
@@ -372,4 +373,28 @@ summary{cursor:pointer;padding:14px 0}
   #view{transition:opacity .25s}
   @keyframes bloom{from{transform:translate(-50%,-50%) scale(.7)}to{transform:translate(-50%,-50%) scale(1.3)}}
   #hit{animation:bloom .32s ease-out}
+}
+
+/* The controls are usable immediately. Leave a clear strip for them even
+   as the material tray opens or closes during startup. */
+main[data-mode=assembling]{background:var(--plum)}
+main[data-mode=assembling] #note{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  bottom:calc(var(--bottom) + var(--tray-height,200px) + 8px);gap:clamp(7px,2.2vh,22px);
+  width:min(68vw,328px);padding:0;background:none;color:var(--paper);
+  border:0;box-shadow:none;font-size:clamp(18px,2.4vw,26px);letter-spacing:-.04em
+}
+main[data-mode=assembling] #note svg{
+  width:100%;height:auto;max-height:60%;min-height:0;
+  stroke-width:1.25;color:#f0ded0;stroke-linejoin:round
+}
+#note .horizon{opacity:.52;stroke-width:.95}
+#note .water{color:#f4b694}
+@media(prefers-reduced-motion:no-preference){
+  #note .water{stroke-dasharray:1;animation:tide-mark 1.9s ease-in-out infinite alternate}
+  @keyframes tide-mark{from{stroke-dashoffset:.94}to{stroke-dashoffset:0}}
+}
+@media(max-height:460px) and (orientation:landscape){
+  main[data-mode=assembling] #note{flex-direction:row;width:210px;gap:14px}
+  main[data-mode=assembling] #note svg{max-width:104px;max-height:90%}
 }

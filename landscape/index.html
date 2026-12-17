@@ -14,6 +14,9 @@
   <style>
     /* Keep a clear painting area when arriving directly at the Garden inspector. */
     .garden-entry .top-bar { overflow-x: auto; }
+    .garden-preview :is(.stage-panel,.draw-hint,.bottom-dock) { display:none; }
+    #garden-view { background:var(--plum);color:var(--paper);font-size:12px;min-height:30px;padding:0 12px; }
+    #garden-view:focus-visible { outline:2px solid var(--plum);outline-offset:2px; }
     .garden-entry #stage-btn-garden { scroll-margin-inline: 18px; }
     .garden-entry .stage-panel:has(#pane-garden.active) { max-height: max(140px, calc(100vh - 320px)); }
     @media (max-width: 720px), (max-height: 560px) {
@@ -347,6 +350,6 @@
   </section>
 
   <script type="module" src="./assets/landscape-app.js"></script>
-  <script type="module" src="./garden-entry.mjs?v=border2"></script>
+  <script type="module" src="./garden-entry.mjs?v=border3"></script>
 </body>
 </html>

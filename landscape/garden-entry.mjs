@@ -16,6 +16,7 @@ if (params.get('stage') === 'garden' && params.get('embed') !== 'os') {
         button.click()
         const studio = window.__nzStudio
         if (studio) openBorder(studio)
+        gardenView(button)
         button.scrollIntoView({block: 'nearest', inline: 'nearest'})
       }
     }
@@ -58,4 +59,45 @@ function openBorder(studio) {
   fit()
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(canvas)
   else window.addEventListener('resize', fit, { passive: true })
+}
+
+// In preview a drag should orbit the garden, never plant a bed behind
+// hidden controls. Return to the chosen brush when the tools reopen.
+function gardenView(stage) {
+  const toolbar = document.querySelector('.top-right')
+  const orbit = document.querySelector('[data-tool="orbit"]')
+  if (!toolbar || !orbit) return
+  const view = document.createElement('button')
+  view.type = 'button'
+  view.id = 'garden-view'
+  view.className = 'pill-btn'
+  toolbar.prepend(view)
+  let previous
+  function preview(on) {
+    if (on) {
+      previous = document.querySelector('.tool-btn.active')
+      if (previous !== orbit) orbit.click()
+    } else if (previous) {
+      if (previous !== orbit && orbit.classList.contains('active')) previous.click()
+      previous = null
+    }
+    document.body.classList.toggle('garden-preview', on)
+    view.textContent = on ? 'Edit garden' : 'View garden'
+    view.setAttribute('aria-expanded', String(!on))
+  }
+  preview(false)
+  view.onclick = () => preview(!document.body.classList.contains('garden-preview'))
+  const exit = () => {
+    if (document.body.classList.contains('garden-preview')) preview(false)
+  }
+  document.addEventListener('click', event => {
+    if (event.target.closest('.stage-pill, #btn-quote-pill, #btn-photo-match')) exit()
+  }, true)
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' || /^[1-7]$/.test(event.key)) exit()
+  }, true)
+  new MutationObserver(() => {
+    if (!stage.classList.contains('active')) exit()
+    view.classList.toggle('hidden', !stage.classList.contains('active'))
+  }).observe(stage, { attributes:true, attributeFilter:['class'] })
 }

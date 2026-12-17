@@ -1,5 +1,5 @@
 {
- "about": "The one list of assembl lab tools, curated by hand: shelves (groups), order (best first), honest status, one line each, and the poster and loop filmed from each tool. Both the lab home (/) and /catalogue/ are written from it by tools/catalogue/library.mjs; run it after any change, and run it with --check before committing.",
+ "about": "The one list of assembl lab tools, curated by hand: shelves (groups), order (best first), honest status, one line each, and artwork, model details or renders from each tool. Both the lab home (/) and /catalogue/ are written from it by tools/catalogue/library.mjs; run it after any change, and run it with --check before committing.",
  "version": 2,
  "generated": "2026-12-17",
  "intro": "Working 3D tools from assembl. Open any of them in your browser.",
@@ -427,20 +427,10 @@
     "planting beds",
     "planting compositions"
    ],
-   "poster": "/catalogue/media/garden.webp",
-   "poster_w": 2880,
-   "poster_h": 1800,
-   "widths": [
-    480,
-    1280,
-    1920,
-    2880
-   ],
-   "pwidths": [
-    780,
-    1170
-   ],
-   "alt": "Garden and pool studio, captured from the tool in a browser"
+   "poster": "/nz-planting-studio/garden-pool/views/specimens.webp",
+   "poster_w": 640,
+   "poster_h": 512,
+   "alt": "Botanical and wildlife specimens used by the garden editor"
   },
   {
    "slug": "plan-drop",
@@ -484,20 +474,10 @@
     "roof",
     "panels"
    ],
-   "poster": "/catalogue/media/roof-solar.webp",
-   "poster_w": 2880,
-   "poster_h": 1800,
-   "widths": [
-    480,
-    1280,
-    1920,
-    2880
-   ],
-   "pwidths": [
-    780,
-    1170
-   ],
-   "alt": "Roof solar, captured from the tool in a browser"
+   "poster": "/lab/v3/img/tiles/roof-solar-16d-glass.webp",
+   "poster_w": 960,
+   "poster_h": 600,
+   "alt": "Photovoltaic modules on a standing seam roof in the solar study"
   },
   {
    "slug": "auckland-live",
@@ -527,20 +507,11 @@
     "fireworks",
     "Sky Tower"
    ],
-   "poster": "/catalogue/media/auckland-live.webp",
-   "poster_w": 2880,
-   "poster_h": 1800,
-   "widths": [
-    480,
-    1280,
-    1920,
-    2880
-   ],
-   "pwidths": [
-    780,
-    1170
-   ],
-   "alt": "A model of Auckland and the waterfront"
+   "poster": "/auckland/live/data/waterfront-aerial.webp",
+   "poster_w": 1536,
+   "poster_h": 1536,
+   "alt": "Aerial photograph of Auckland’s wharves and city centre",
+   "fy": "12%"
   },
   {
    "slug": "waitemata-tides",
@@ -592,20 +563,10 @@
     "quake",
     "fault"
    ],
-   "poster": "/catalogue/media/ruaumoko.webp",
-   "poster_w": 2880,
-   "poster_h": 1800,
-   "widths": [
-    480,
-    1280,
-    1920,
-    2880
-   ],
-   "pwidths": [
-    780,
-    1170
-   ],
-   "alt": "Rūaumoko: earthquakes under Aotearoa, captured from the tool in a browser"
+   "poster": "/worlds/ruaumoko/relief.webp",
+   "poster_w": 1760,
+   "poster_h": 760,
+   "alt": "Terrain and undersea relief of Aotearoa in the earthquake model"
   },
   {
    "slug": "manu",

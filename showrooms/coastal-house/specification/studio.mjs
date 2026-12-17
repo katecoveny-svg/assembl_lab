@@ -1,4 +1,4 @@
-import {loadRoom} from './room-start.mjs?v=bay4'
+import {loadRoom} from './room-start.mjs?v=depth5'
 import {clamp,playhead} from '../../shared/decision.mjs'
 import {basePath,coastal} from '../../shared/coastal.mjs'
 import {selections,entry,ledger,money,fresh,pack,unpack,selected,choose,isAllowed,isPinned,pin,roomFor,
@@ -55,23 +55,14 @@ function available(s=state){
 const source=(k,light,side)=>(side?'b':'a')+'-'+light+'-'+k+'.webp'
 function preset(){
   const {k,edited}=available()
-  // These ray-traced views use the original Pumice opening only. A saved
-  // decision, another scheme and the accessible presets use native room captures.
-  const opening=!fallback&&!edited&&!state.side&&!state.t&&!state.light&&!state.eye&&!state.compare&&!state.pan&&!state.tilt&&state.zoom===100
-  const poster=opening?'arrival.webp':source(k,state.light,state.side)
-  for(const node of $('opening').querySelectorAll('source')){
-    if(opening)node.srcset=node.dataset.srcset||node.srcset
-    else if(node.hasAttribute('srcset')){
-      node.dataset.srcset=node.srcset
-      node.removeAttribute('srcset')
-    }
-  }
+  // Only the interactive preset mode requests a room still. Changes to
+  // the scheme, light or saved camera during live startup need no poster.
+  const poster=source(k,state.light,state.side)
+  $('cover').hidden=false
   if($('cover').getAttribute('src')!==poster)$('cover').setAttribute('src',poster)
   $('cover').alt=schemeNames[state.side]+' · '+lightNames[state.light]+' · '+(k?'kitchen':'living room')+' · original example'
-  if(fallback){
-    $('note').hidden=false
-    set('note',edited||state.compare?'Preset views only · edits appear in the schedule':'Preset view · select finishes for the schedule')
-  }else set('note',opening?'assembling':'Preset view · assembling 3D')
+  $('note').hidden=false
+  set('note',edited||state.compare?'Preset views only · edits appear in the schedule':'Preset view · select finishes for the schedule')
 }
 function stopBrush(){
   cancelPaint()
@@ -88,7 +79,7 @@ function sync(){
   if(state.eye)canvas.dataset.eye=code(state.eye)
   else delete canvas.dataset.eye
   $('enquire').href=enquiry(state)
-  if(!ready)preset()
+  if(fallback)preset()
 }
 const clock=playhead({get:()=>state.t/10,duration:24000,step:.1,set:x=>{
   state={...state,t:Math.round(x*10)}

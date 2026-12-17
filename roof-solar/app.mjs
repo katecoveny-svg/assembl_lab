@@ -101,13 +101,21 @@ $("#play").addEventListener("click", () => {
 
 // ---- loading a place --------------------------------------------------------------------------------------------------------------------
 const badge = (t, load) => { $("#badge").innerHTML = (load ? '<i class="ld" aria-hidden="true"></i>' : "") + esc(t); };
+// Never show the illustrative pavilions as a measured address while data
+// is arriving. Only instantiate their picture if the view cannot open.
+function exampleImage(){
+  const tpl = $("#fallbackImage");
+  if(tpl)tpl.replaceWith(tpl.content.cloneNode(true));
+  document.documentElement.classList.add("poster-on");
+  $("#credit").textContent=S.study?"Example still · Timber pavilion study":"Example still · Timber pavilions · Separate from the selected roof";
+}
 const setLive = (on) => {
   document.documentElement.classList.toggle("live", on);
   expand.hidden = !on || !canExpand;
   if (!on && document.body.classList.contains("sun-focus")) focusScene(false);
   if (on && canExpand && S.twin) S.twin.frame.contentWindow.addEventListener("keydown", restoreScene);
   $("#credit").textContent = on ? "Simulation · Drawn live in your browser. Not a photograph."
-    : S.study ? "Example still · Timber pavilion study" : "Example still · Timber pavilions · Separate from the selected roof";
+    : "Sun path · illustration";
 };
 function disposeRoof() {
   if (!S.sc) return;
@@ -119,6 +127,7 @@ function disposeRoof() {
 function resetView(isStudy) {
   S.ready = false; S.study = isStudy; S.site = S.plan = S.twin = null;
   delete document.documentElement.dataset.ready;
+  document.documentElement.classList.remove("poster-on");
   setLive(false); setPlay(false); cancelAnimationFrame(S.raf);
   study?.clear(); clearProperty();
   $("#legend").hidden = $("#roofs").hidden = $("#twinControls").hidden = $("#measuredControls").hidden = true;
@@ -147,7 +156,7 @@ export async function choose(lat, lon, label) {
   } catch (e) {
     if (run !== S.run || ctl.signal.aborted) return;
     disposeRoof(); S.site = S.plan = null;
-    badge("Could not read this place");
+    exampleImage(); badge("Could not read this place");
     const reason = e instanceof TypeError ? "The site data could not be reached. Try again or choose a different roof." : e.message;
     $("#result").innerHTML = `<p class="place">${esc(label || "Your point")}</p><p class="rs-msg" role="alert">${esc(reason)}</p><p class="rs-msg">No estimate for this place.</p>`;
     daylightPlan();
@@ -177,7 +186,7 @@ async function work(site, building, run) {
     console.warn("Roof view unavailable", err);
     S.ready = false; delete document.documentElement.dataset.ready;
     setLive(false); study?.clear(); disposeRoof(); $("#measuredControls").hidden = $("#legend").hidden = true;
-    badge("3D unavailable · See the monthly results below");
+    exampleImage(); badge("3D unavailable · See the monthly results below");
     $("#roofTable .change-roof")?.remove();
     daylightPlan();
   }
@@ -214,10 +223,11 @@ async function showSampleStudy(initialHour=null){
  resetView(true);
  disposeRoof();
  $("#clay").checked=$("#heat").checked=false; $("#clay").disabled=$("#heat").disabled=true;
- badge("assembling",true); $("#kind").textContent="Design study";
+ badge("Timber pavilion study"); $("#kind").textContent="Design study";
  $("#result").innerHTML='<p class="place">Two timber pavilions</p><p class="rs-msg">Explore the proposed buildings when the 3D view opens, or try an illustrated sun study.</p>';
  daylightPlan(initialHour);
  try{
+  if (!window.WebGL2RenderingContext) throw Error('WebGL 2 unavailable');
   const m=await import('./twin16a.mjs?v=roof-frame3');
   if(run!==S.run)return;
   const twin=await m.mountTwin16a($("#twinView"),()=>run===S.run,frameShift);
@@ -246,7 +256,7 @@ async function showSampleStudy(initialHour=null){
   S.twin = null; $("#twinControls").hidden = true;
   $("#twinView").replaceChildren();
   $("#twinView").hidden=true;
-  badge("Pavilion preview · still image");
+  exampleImage(); badge("Pavilion preview · still image");
   $("#result").innerHTML='<p class="place">Two timber pavilions</p><p class="rs-msg" role="status">This browser could not open the 3D study. Try the interactive sun and shade plan, or select Timber pavilion study to retry.</p>';
   daylightPlan(initialHour);
  }

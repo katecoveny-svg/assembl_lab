@@ -28,8 +28,8 @@ html:has(.motion[data-paused]) { scroll-behavior: auto; }
   .lib-home .lib-mark { width: 79px; }
 }
 
-/* Only the yacht and the survey draw live. Keep their stills under the
-   scene until its first rendered frame is ready. */
+/* The yacht, garden and survey share the motion budget. Only the
+   nearest visible feature may draw live. */
 .opening { display: grid; grid-template-columns: minmax(0, 1.96fr) minmax(0, 1fr); gap: 4px; }
 .chapter { display: grid; grid-template-rows: minmax(0,1fr) auto; min-width: 0; }
 /* The exterior camera preserves horizontal framing from 1.28 to 2.20.
@@ -142,7 +142,6 @@ html:has(.motion[data-paused]) { scroll-behavior: auto; }
   .feature { aspect-ratio: 1.04; }
   .feature div { padding: 13px; }
   .feature small { display: none; }
-  .feature[data-preview=bloom] small { display: block; text-shadow: 0 1px 3px #07121b; }
 }
 @media (max-width: 370px) {
   .deck .lib-label { font-size: .635rem; }
@@ -428,4 +427,25 @@ html:has(.garden-live[open]){overflow:hidden}
 @media (prefers-reduced-motion:no-preference) {
   .lib-home .feature svg {transition:transform .26s ease}
   .lib-home .feature:is(:hover,:focus-visible) svg {transform:translate(3px,-3px)}
+}
+
+/* Keep navigation available while each renderer assembles its own first frame. */
+#boat-view {
+  background:radial-gradient(ellipse at 70% 42%,#947663 0%,transparent 49%),
+    linear-gradient(157deg,#243941,#395258 48%,#14343d 49%,#071f28);
+}
+#preview-bloom, .garden-live {
+  background:radial-gradient(ellipse at 20% 0,#91a679 0%,transparent 62%),
+    linear-gradient(165deg,#627449,#163c35 65%,#0e2a23);
+}
+#preview-bloom canvas {
+  position:absolute;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none;
+}
+#preview-garden{background:#f5f3ed}
+#preview-garden img{object-fit:contain;object-position:center 15%;height:76%}
+#preview-garden::after{background:linear-gradient(0deg,#102d24,#102d24eb 24%,transparent 56%)}
+#preview-ruaumoko img{object-position:43% center}
+@media (prefers-reduced-motion:no-preference) {
+  #boat-view[data-loading]::before {animation:arrival 1.6s ease infinite alternate}
+  @keyframes arrival{from{opacity:.65}to{opacity:1}}
 }
