@@ -8,7 +8,7 @@ import {gooseneck,strand} from './fixtures.mjs'
 import {deckMixer,islandLight} from '../kitchen-fittings.mjs'
 import {brushField} from './sweep.mjs?v=1'
 import {surfaces} from '../../../architecture/house/src/coastal-surfaces.mjs'
-import {points as pieces} from '../room.mjs?v=grove3'
+import {points as pieces} from '../room.mjs?v=depth5'
 import {selections} from '../../shared/specification.mjs?v=fixture2'
 import {clamp} from '../../shared/decision.mjs'
 

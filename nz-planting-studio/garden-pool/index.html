@@ -11,12 +11,12 @@
 <link rel="stylesheet" href="src/atelier.css?v=4">
 <link rel="stylesheet" href="src/paintbox.css?v=leaf2">
 <link rel="modulepreload" href="src/atelier.mjs?v=leaf2">
-<link rel="modulepreload" href="src/model.mjs">
+<link rel="modulepreload" href="src/model.mjs?v=drift7">
 <script>
 {
   const q=new URLSearchParams(location.search)
   if(q.get('mode')!=='plan'){
-    const modules=['src/scene.mjs?v=basin6','src/border.mjs?v=twig1','/lab/v3/r187/three.mjs','/shared/design/optics.mjs?v=garden-depth2']
+    const modules=['src/scene.mjs?v=drift7','src/border.mjs?v=twig1','/lab/v3/r187/three.mjs','/shared/design/optics.mjs?v=garden-depth2']
     for(const href of modules){
       const link=document.createElement('link')
       link.rel='modulepreload';link.href=href
@@ -32,10 +32,10 @@
 }
 </script>
 <link rel="stylesheet" id="studio-font" href="/shared/design/assembl.css?v=folio8">
-<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=basin6" data-studio="garden">
+<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=drift7" data-studio="garden">
 <style>
-  body:has(#studio-start) header :is(button,#tour-link){display:none}
-  #studio-start{position:fixed;inset:var(--bar,60px) 0 0;z-index:200;background:#f8f6f1;color:#20332e;display:grid;place-items:center;overflow:auto;text-align:center;padding:24px}
+  body:has(#studio-start)>header{visibility:hidden}
+  #studio-start{position:fixed;inset:0;z-index:200;background:#f8f6f1;color:#20332e;display:grid;place-items:center;overflow:auto;text-align:center;padding:24px}
   #studio-start progress{display:block;accent-color:#8b5c49;width:min(240px,60vw);height:6px;margin:18px auto}
   /* The floating header replaces the shared SVG background. Restore the text link. */
   body:has(main.gp-open:not(.gp-plan))>header>a:first-child{
@@ -83,7 +83,7 @@
 </div>
 </aside>
 </main>
-<script type="module" src="../../shared/design/loading.mjs?v=qa1"></script>
+<script type="module" src="../../shared/design/loading.mjs?v=entry8"></script>
 <script type="module" src="../../shared/design/clip.mjs"></script>
 <script type="module" src="/showrooms/shared/return.mjs"></script>
 </html>

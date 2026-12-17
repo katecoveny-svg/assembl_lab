@@ -1,3 +1,4 @@
+import { agencyCopy } from './agency-copy.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { slowOpening } from '../showcase/world/first-light.js';
@@ -6,7 +7,7 @@ import { OUT_KEYS, followScroll, cameraTiming } from '../showcase/world/journey.
 test('the independent walkthrough and the full journey reuse exactly one camera and motion controller', async () => {
   const { readFileSync } = await import('node:fs');
   const src = path => readFileSync(new URL('../showcase/' + path, import.meta.url), 'utf8');
-  const address = src('index.html').match(/<script type="module" async src="\/showcase\/(entry\.js\?v=\w+)"/);
+  const address = agencyCopy(src('index.html')).match(/<script type="module" async src="\/showcase\/(entry\.js\?v=\w+)"/);
   assert.ok(address);
   assert.ok(src('main.js').includes("from './" + address[1] + "'"));
   for (const file of ['specification', 'coastal', 'decision']) {

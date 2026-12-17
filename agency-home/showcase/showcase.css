@@ -710,3 +710,51 @@ body:has(#unframe:not([hidden])) .small{right:calc(var(--right) + 144px)}
   #unframe{top:calc(var(--cap) + 44px)}
   #garden .paint-toggle{margin-top:0}
 }
+
+/* Keep the agency introduction and demo controls separate. */
+.hero .title {font-size:min(8.25vw,12.8dvh,10.75rem);line-height:.94}
+.hero .sub {max-width:min(29em,calc(100vw - var(--left) - var(--right)));text-wrap:pretty}
+.hero .sub-acts {display:flex;align-items:center;gap:clamp(12px,2.3vw,42px)}
+.hero .sub-acts #services {gap:1em}
+.walk-focus #services,.walk-focus #light-switch,
+html:not(.walk-focus) .hero:has(#walk-panel:not([hidden])) [data-studio] {display:none}
+html:not(.walk-focus) .hero [data-studio]{padding-inline:0;color:var(--paper);background:none;border:0;text-shadow:0 1px 5px #1119;gap:.55em}
+#light-switch {position:absolute;right:var(--right);top:calc(var(--cap) + 73px);
+  min-height:44px; padding:.65em 1.05em;border-radius:40px; font-size:.905rem;
+  background:rgb(15 18 17 / .69);display:flex;align-items:center;gap:.68em;opacity:var(--cue,1)}
+#light-switch::before {content:'';height:1em;width:1em;border-radius:50%;border:1px solid currentColor;
+  background:linear-gradient(90deg,transparent 50%,currentColor 50%);transform:rotate(35deg)}
+#light-switch[aria-pressed=true]::before { transform:rotate(215deg) }
+#light-switch:hover {background:#171a19}
+#buyer .services{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-bottom:2.25em}
+.services article{border-top:1px solid #bfc5c1;display:flex;flex-direction:column;align-items:start}
+.services h3 {font-weight:540;font-size:clamp(1.08rem,1.4vw,1.38rem);line-height:1.16;letter-spacing:-.032em;margin:1rem 0 .6rem}
+.services p {color:#38413b;font-size:1rem;line-height:1.42;margin-bottom:.55em}
+.services button{min-height:44px;margin-top:auto;font-weight:535;text-decoration:underline;text-underline-offset:.25em}
+@media(max-width:820px){#buyer .services{grid-template-columns:1fr;gap:14px;margin-bottom:1.35em}}
+@media(max-width:760px){
+ .hero .title{font-size:min(12.7vw,9.6dvh)}
+ .hero .discipline{font-size:clamp(.59rem,2.38vw,.71rem);letter-spacing:.047em}
+ .hero .sub {max-width:min(26em,calc(100vw - var(--left) - var(--right)))}
+ #light-switch{font-size:.82rem;top:calc(var(--cap) + 64px)}
+ .hero .btn,#walk-focus{font-size:clamp(.8rem,3.8vw,.94rem)}
+ #walk-focus{gap:.4em}
+ .hero .sub-acts #services{gap:.55em}
+}
+@media(max-width:365px){
+ .hero .discipline::before{display:none}
+ .hero{column-gap:9px}
+ .hero .sub{font-size:.89rem}
+ #walk-focus svg{width:15px}
+}
+@media(max-height:500px) and (min-aspect-ratio:1/1){
+ .hero .title{font-size:min(9vw,10.1dvh)}
+ .hero .discipline{display:flex;font-size:.65rem;margin-bottom:8px}
+ .hero .sub{display:block;font-size:.875rem;line-height:1.24;max-width:min(36em,70vw);margin-top:.64em}
+ .hero .sub-acts,#walk-panel{margin-top:7px}
+ #light-switch{top:calc(var(--cap) + 43px)}
+}
+/* Reserve the adjacent control's actual hit area at both breakpoints. */
+.hero #light-switch{right:calc(var(--right) + 139px);top:calc(var(--cap) + 55px);font-size:.82rem;border:1px solid #fff4;background:#121f21aa}
+@media(max-width:920px){.hero #light-switch{right:calc(var(--right) + 53px)}}
+@media(max-height:460px){.hero #light-switch{top:calc(var(--cap) + 44px)}}

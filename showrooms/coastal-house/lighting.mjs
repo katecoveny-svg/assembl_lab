@@ -66,6 +66,53 @@ const chunk=/* glsl */`
         -.44*exp(-length(console)*8.)-.29*exp(-max(corners,.0)*6.7);
     reflectedLight.indirectDiffuse*=max(.28,ao);
   #endif
+  #ifdef COASTAL_DAYLIGHT
+    // The grid is only 11 cm across each cell. Keep its baked occlusion,
+    // but recover the direction and angular extent of the open glazed wall.
+    // The same point and normal drive daylight, bounce and contact as the
+    // camera moves. No screen-space blur, extra render targets or samples.
+    float day=step(1.,roomLights.w)*blend;
+    float aperture=smoothstep(-7.75,.7,point.z);
+    float face=clamp(dot(N,toSea),-1.,1.);
+    float openingLight=.66+.41*aperture+.36*face;
+    float occlusion=smoothstep(.18,.89,probes.r);
+    vec3 cool=vec3(.86,.98,1.12);
+    vec3 floorBounce=vec3(1.02,.86,.73);
+    vec3 hue=mix(floorBounce,cool,clamp(.58+.29*N.y+.21*face,.0,1.));
+    vec3 indirect=secondary*hue*max(.48,openingLight)*(.67+.43*occlusion);
+    indirect+=cool*max(.0,face)*probes.g*.54;
+    // Sunlight reflected off the oak has a short fall-off above the floor.
+    indirect+=floorBounce*(.12*(1.-max(.0,N.y))*occlusion/(1.+point.y*point.y*3.));
+    secondary=mix(secondary,indirect,day);
+    #ifndef COASTAL_METAL
+      // A reflected view across the sill has warm terrace boards below
+      // the horizon and cooler sky above it. Blur by the material lobe,
+      // preserving the real light break at the sliding panel mullions.
+      float mullion=min(min(abs(opening.x-.15),abs(opening.x-3.81)),abs(opening.x+3.15));
+      float sight=1.-.75*(1.-smoothstep(.026,.053+w,mullion))*.16/(w+.16);
+      float horizon=smoothstep(.05-w,1.56+w,opening.y);
+      vec3 source=mix(vec3(1.16,.93,.67),vec3(.91,1.19,1.48),horizon);
+      reflected*=mix(vec3(1.),source*sight*(.82+1.07*occlusion),day);
+    #endif
+    #ifdef COASTAL_OAK_FLOOR
+      // Small changes of tone across the individual 184 mm boards.
+      float board=floor((point.x+7.)*(76./14.));
+      float grade=.98+.049*sin(13.23*board)+.034*sin(3.87*board);
+      reflectedLight.directDiffuse*=mix(1.,grade,day);
+      secondary*=mix(1.,grade,day);
+      // Block reflected window light where an object actually meets the floor.
+      reflected*=mix(1.,.10+.90*occlusion,day);
+    #endif
+    #ifdef COASTAL_FABRIC
+      // Fibres scatter against the window at the turning edge of a cushion.
+      float thread=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+      reflected+=cool*day*thread*thread*(.016+.08*aperture)*(.65+.35*face)*occlusion;
+    #endif
+    #ifdef COASTAL_GALLERY
+      // Soft reflected daylight from the opening at the end of the wall.
+      secondary*=mix(vec3(1.),mix(vec3(.94,.94,.93),vec3(1.33,1.41,1.47),aperture),day);
+    #endif
+  #endif
   reflectedLight.indirectDiffuse *= mix(vec3(1.),secondary,blend);
   reflectedLight.indirectSpecular += (1.-smoothstep(-.03,.37,point.z))*reflected;
 }
@@ -76,7 +123,7 @@ function grid(bytes,x,y,z){
   t.needsUpdate=true
   return t
 }
-export function lighting(scene,invalidate){
+export function lighting(scene,invalidate,embedded=false){
   const roomGrid={value:grid(new Uint8Array([149,88,0,0]),1,1,1)}
   const roomLights={value:new T.Vector4(0,0,0,0)}
   let active=false
@@ -87,13 +134,23 @@ export function lighting(scene,invalidate){
     const compose=m.onBeforeCompile,key=m.customProgramCacheKey()
     const metal=m.metalness>.19
     const gallery=m.userData.gallery
-    m.customProgramCacheKey=()=>key+'-coastal-irradiance'+(metal?'-metal':'')+(gallery?'-gallery':'')
+    const floor=m.userData.spec===1
+    const fabric=m.isMeshPhysicalMaterial&&m.bumpMap&&m.sheen>0
+    const detail=embedded?'#define COASTAL_DAYLIGHT\n'
+      +(floor?'#define COASTAL_OAK_FLOOR\n':'')+(fabric?'#define COASTAL_FABRIC\n':''):''
+    m.customProgramCacheKey=()=>key+'-coastal-irradiance'+(metal?'-metal':'')+(gallery?'-gallery':'')+detail
     m.onBeforeCompile=function(shader,renderer){
       compose.call(this,shader,renderer)
       const target='#include <aomap_fragment>'
       if(!shader.fragmentShader.includes(target))return
       Object.assign(shader.uniforms,{roomGrid,roomLights})
-      shader.fragmentShader=(metal?'#define COASTAL_METAL\n':'')+(gallery?'#define COASTAL_GALLERY\n':'')+'uniform highp sampler3D roomGrid;\nuniform vec4 roomLights;\n'
+      // Keep the fine woven and scanned grain a fraction of a mip level
+      // longer. The texture remains filtered, including at grazing angles.
+      if(embedded&&m.map){
+        const colour=T.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )','texture2D( map, vMapUv, -.32 )')
+        shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',colour)
+      }
+      shader.fragmentShader=detail+(metal?'#define COASTAL_METAL\n':'')+(gallery?'#define COASTAL_GALLERY\n':'')+'uniform highp sampler3D roomGrid;\nuniform vec4 roomLights;\n'
         +shader.fragmentShader.replace(target,target+'\n'+chunk)
     }
   }

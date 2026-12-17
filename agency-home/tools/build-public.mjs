@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, lstatSync, existsSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { agencyCopy } from './agency-copy.mjs';
 import { resolveDestinations } from './destinations.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -52,7 +53,7 @@ export function build(out) {
       writeFileSync(dst, html);
     } else copyFileSync(src, dst);
     if (target === 'index.html' || target === 'showcase/index.html') {
-      writeFileSync(dst, resolveDestinations(readFileSync(dst,'utf8')));
+      writeFileSync(dst, resolveDestinations(agencyCopy(readFileSync(dst,'utf8'))));
     }
     if (preview && reviewFiles.has(target)) {
       let text = readFileSync(dst, 'utf8');

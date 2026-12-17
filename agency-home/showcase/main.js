@@ -7,9 +7,9 @@ import { followScroll, cameraTiming, BEATS, FADE, OUT_KEYS, tod, expMul, houseS,
 import { createToolMoments } from './world/tool-embed.js?v=20261215r96';   // [tools] Astra's live studios at their chapters
 
 import { opening, slowOpening } from './world/first-light.js?v=inlet5';
-import { contact } from './world/brief.js?v=20261215r99';
-import { walk, reduced, returning } from './entry.js?v=20261216film';
-const V = '20261215r96';
+import { contact } from './world/brief.js?v=agency6';
+import { walk, reduced, returning } from './entry.js?v=agency6';
+const V = 'agency6';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
 if (QS.has('clean')) document.documentElement.classList.add('clean');   // stills for reduced motion are made with no page chrome
@@ -34,7 +34,14 @@ if (!reduced && !CAPTURE && !returning && !navigator.connection?.saveData && !QS
   }); }
   catch (e) { console.warn('showcase: opening lights', e); }
 }
-const hasGL = !!intro || !navigator.connection?.saveData && (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
+// Data saver blocks automatic loading, but a visitor can still opt in.
+const hasGL = !!intro || (() => {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return !!gl;
+  } catch { return false; }
+})();
 walk?.capabilities(hasGL);
 // Software WebGL can animate the opening in a few milliseconds, but linking
 // the entire world can block user input for seconds. A motion preference
@@ -245,7 +252,7 @@ addEventListener('hashchange',chapterFromHash);
 chapterFromHash();
 
 // ---------------------------------------------------------------- stills (reduced motion, no WebGL)
-const STILLS = [[0, 'cave'], [0.126, 'dawn'], [0.192, 'inlet'], [0.33, 'garden'], [0.47, 'build'], [0.575, 'built'], [0.682, 'inside'], [0.756, 'tank'], [0.8, 'kitchen'], [0.84, 'dusk'], [0.9, 'sky'], [0.97, 'cluster']];
+const STILLS = [[0, 'cave'], [0.126, 'dawn'], [0.192, 'inlet'], [0.33, 'garden'], [0.47, 'built'], [0.682, 'inside'], [0.756, 'tank'], [0.8, 'kitchen'], [0.855, 'sky'], [0.97, 'cluster']];
 // The poster and page remain interactive throughout the 3D build. Decode only
 // the requested chapter and leave the previous image up until it is ready.
 const host = $('stills');
@@ -277,15 +284,12 @@ const studies = {
   // The same 3D walk at its opening camera, rendered separately for both aspects.
   'garden-tall':'bloom-tall.webp?v=walk13', 'garden-wide':'bloom-wide.webp?v=walk13',
   'garden-falls':'bloom-falls.webp', 'garden-water':'bloom-water.webp', 'garden-meadow':'bloom-meadow.webp',
-  'build-tall':'waiheke.jpg', 'build-wide':'waiheke.jpg',
   'built-tall':'waiheke.jpg', 'built-wide':'waiheke.jpg',
-  'tank-tall':'gulf.webp', 'tank-wide':'gulf.webp',
-  'inside-tall':'../estuary-tablet.jpg', 'inside-wide':'../estuary-wide.jpg'
+  'tank-tall':'gulf.webp', 'tank-wide':'gulf.webp'
 };
 function stillName(n) {
   const id = STILLS[n][1];
   if (id === 'garden' && gardenView !== 'overview') return 'garden-' + gardenView;
-  if(id==='build')return portrait()?'built-tall':'built-wide';
   return id === 'cave' ? id : id + (portrait() ? '-tall' : '-wide');
 }
 function decodeFrame(n, priority) {
@@ -723,7 +727,7 @@ async function boot(onFirstFrame) {
   // ---- the house world (hero/scene.js through house-kit.js), built while the visitor is in the cave
   const houseRoot = new THREE.Group(); houseRoot.name = 'house-world'; houseRoot.visible = false; scene.add(houseRoot);
   const arrivalMeshes = [];
-  let H = null, houseUpdate = null, bloom = null, houseState = 'idle', dome = null, flora = null, astra = null, fire = null;
+  let H = null, houseUpdate = null, bloom = null, houseState = 'idle', dome = null, flora = null, astra = null;
   let assembly = null;
   let berth = null, yachtTargets = [], poolTargets = [];
   const inGardenZ = (x, z) => z < 27.5;   // the garden (grows in behind the bloom front) rather than the inlet banks
@@ -879,9 +883,6 @@ async function boot(onFirstFrame) {
     await yieldTo('interior furniture');
     try { const IN = await import(`./world/interior.js?v=20261216lens1`); stats.interior = await IN.furnish({ H, yieldTo, low: LOW }); }
     catch (e) { console.warn('showcase: interior furniture', e); stats.interiorErr = String(e && e.message || e); }
-    // [I2] a real wood fire in the fireplace (world/fire.js): the house kit's flames were drawn inside a closed box
-    try { const FI = await import(`./world/fire.js?v=${V}`); fire = FI.buildFire({ H }); stats.fire = fire.stats; }
-    catch (e) { console.warn('showcase: fire', e); stats.fireErr = String(e && e.message || e); }
     await yieldTo('bank planting'); plantBanks();
     // the real planting (world/flora-real.js) takes these species over from the house scene's planting engine
     await yieldTo('real planting');
@@ -954,7 +955,7 @@ async function boot(onFirstFrame) {
 
   // ---- one fixed set of lights for the hardware journey
   // three builds a material's shader for the exact set of lights it is drawn with. The house world's lights live in
-  // groups that come and go (the house, the build stages, the fire, the lamp, the aquarium), so each time one appeared
+  // groups that come and go (the house, the build stages, the lamp, the aquarium), so each time one appeared
   // or disappeared every lit material in view was rebuilt and relinked: the mid-scroll freezes. Here the sun, sky and rim
   // move to the scene root (their old parent sits at the origin, so nothing moves), and every other light is mirrored by
   // a stand-in at the root that copies its colour, reach and world position each frame and goes dark (intensity 0, not
@@ -1390,7 +1391,6 @@ async function boot(onFirstFrame) {
       warmWant = p > 0.1 && !(gW && pW && oW && yW);
       if (houseUpdate) houseUpdate();
       if (assembly) stats.doorTravel = assembly.update(HOST.houseS,p);
-      if (H.archWallsGroup.visible && fire?.tick) fire.tick(clockT, camera);
       bloom.update((LOW ? bloomFrontLow : bloomFront)(p), camera);
       flora.update({ camera, dt, front: (LOW ? bloomFrontLow : bloomFront)(p) });
       if (astra) astra.update({ camera, dt, front: (LOW ? bloomFrontLow : bloomFront)(p), grows: inGardenZ });
@@ -1715,7 +1715,7 @@ async function boot(onFirstFrame) {
       async loadAll() { await loadHouse(); await loadSky(); return { house: houseState, sky: skyState, houseMs: stats.houseMs, bloom: stats.bloom }; },
       stats,
       mem: () => memEstimate(),
-      _dbg: { renderer, scene, camera, THREE, get H() { return H; }, get fire() { return fire; } },
+      _dbg: { renderer, scene, camera, THREE, get H() { return H; } },
       // frame budget at this position: draw calls (objects passing three's frustum test) and the triangles and sprites
       // those draws hand the GPU (instanced meshes count every instance)
       budget() {

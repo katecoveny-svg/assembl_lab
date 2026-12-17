@@ -209,7 +209,7 @@ export function garden(canvas) {
     const views={
       Pavilion:[face+2.93,1.51,-3.65],
       Boards:[face-.84,.87,-5+deck+.83],
-      Planting:narrow?[1.3,3.08,7.38]:[1.8,2.63,7.48],
+      Planting:narrow?[.96,1.98,6.47]:[1.1,1.87,6.62],
       Terrace:sunbeds?[centre+1.84,1.09,back+1.99]:[.66,1.58,-3.42+deck],
       Garden:narrow?[4.35,1.68,3.17]:[4.6,1.52,3.0],
       Pool:[x+l*(shape==='L'?.095:.39),.67,z+w*.29],Shallows:[x-lip+1.27,1.16,z+w*.183],Plan:[0,18,.01],Deck:[3.84,1.58,-2.15],Border:[3.97,1.08,2.72]
@@ -222,7 +222,7 @@ export function garden(canvas) {
     if(name==='Boards')controls.target.set(face-1.24,.18,-5+deck-Math.min(.58,deck*.55))
     if(name==='Pool')controls.target.set(x-l*.15,.056,z-w*.09)
     if(name==='Shallows')controls.target.set(x-lip,-.23,z-w*.04)
-    if(name==='Planting')controls.target.set(narrow?.5:0,.31,narrow?4.88:4.76)
+    if(name==='Planting')controls.target.set(-.4,.59,2.06)
     if(name==='Border')controls.target.set(1,.47,2.12)
     if(name==='Terrace'){
       if(sunbeds)controls.target.set(centre-.23,.57,back-.30)
@@ -522,7 +522,9 @@ export function garden(canvas) {
   document.addEventListener('visibilitychange',updateMotion)
   updateMotion()
   function frame(t){
-    if(!ready||document.hidden)return
+    // The startup shell may finish while this tab is in the background.
+    // Draw the opening view once before handing the canvas to the shell.
+    if(!ready||(document.hidden&&last!==0))return
     if(!paused)study?.move()
     // Keep adjacent wheel and touch events in one motion window. Redraw
     // the exact final camera and reflections even when animation is off.

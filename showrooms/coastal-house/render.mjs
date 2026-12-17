@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {buildRoom,points} from './room.mjs?v=grove3'
+import {buildRoom,points} from './room.mjs?v=depth5'
 import {clamp} from '../shared/decision.mjs'
 import {delivery} from './delivery.mjs'
 
@@ -38,8 +38,9 @@ export async function createRoom({canvas,get,onFrame,onError,atelier,opening=fal
   const glazing=new T.Box3(vec(-7.12,-.12,-.12),vec(7.12,3.27,.13))
   // An embedded room is covered until its maps are available. Do not
   // submit an expensive, untextured frame that will never be shown.
-  let waiting=opening==='embedded',queued=false,presentTimer=0,pending=null,resolveFirst=null,coalesce=0
-  const room=buildRoom(request,atelier)
+  let waiting=opening==='embedded',queued=false,presentTimer=0,pending=null,afterPresent=null,coalesce=0
+  const embedded=opening==='embedded'
+  const room=buildRoom(request,atelier,embedded)
   let route,azimuth=39,elevation=42,repaint=false,recording=false
   const gl=renderer.getContext(),extension=gl.getExtension('WEBGL_debug_renderer_info')
   const software=extension&&/SwiftShader|llvmpipe|softpipe|software rasterizer/i.test(gl.getParameter(extension.UNMASKED_RENDERER_WEBGL))
@@ -82,9 +83,9 @@ export async function createRoom({canvas,get,onFrame,onError,atelier,opening=fal
     }
     gl.deleteSync(pending);pending=null
     if(gl.isContextLost()){onError(Error('3D unavailable'));return}
-    if(resolveFirst){
-      const announce=resolveFirst
-      resolveFirst=null
+    if(afterPresent){
+      const announce=afterPresent
+      afterPresent=null
       announce()
     }
     if(queued){queued=false;request()}
@@ -133,8 +134,11 @@ export async function createRoom({canvas,get,onFrame,onError,atelier,opening=fal
       // A paused or reduced-motion room may draw just one frame after
       // movement. Restore resolution before sizing that final frame.
       if(!s.moving)pixelCap=Math.min(2,devicePixelRatio||1)
+      // Avoid the conspicuous jump to a soft buffer on every pan or
+      // tracking shot. Keep bounded targets on 4K and software renderers.
+      const travel=embedded&&!software?(w<710?1160000:2380000):(w<710?620000:1350000)
       const pixels=s.presentation&&!s.moving?(w<710?2100000:6400000):
-        s.moving?(w<710?620000:1350000):s.mode?1160000:4200000
+        s.moving?travel:s.mode?1160000:4200000
       const ratio=Math.min(pixelCap,Math.sqrt(pixels/(w*h)))
       const rw=Math.round(w*ratio),rh=Math.round(h*ratio)
       if(canvas.width!==rw||canvas.height!==rh)renderer.setSize(rw,rh,false)
@@ -168,7 +172,7 @@ export async function createRoom({canvas,get,onFrame,onError,atelier,opening=fal
       // sharpness even after a slow shader compilation.
       if(n>1&&s.moving&&performance.now()-t>105)pixelCap=Math.max(1,pixelCap*.84)
       n++
-      const marks=locate(),metrics={first,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles}
+      const marks=locate(),metrics={first,software:!!software,moving:!!s.moving,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles}
       // On slower GPUs don't queue up an entire walk in front of the
       // visitor. When the GPU catches up, draw the most recent pose.
       if(opening&&(first||s.moving||software)){
@@ -178,7 +182,9 @@ export async function createRoom({canvas,get,onFrame,onError,atelier,opening=fal
           presentTimer=setTimeout(completed,software?25:8)
         }
       }
-      if(first&&pending)resolveFirst=()=>onFrame(marks,metrics)
+      // The embedded camera advances on completed frames. Signal only after
+      // the GPU has caught up, including when a user grabs a moving scene.
+      if((first||embedded)&&pending)afterPresent=()=>onFrame(marks,metrics)
       else onFrame(marks,metrics)
       first=false
     }catch(err){onError(err)}
@@ -286,7 +292,7 @@ export async function createRoom({canvas,get,onFrame,onError,atelier,opening=fal
     disposed=true;cancelAnimationFrame(raf);clearTimeout(ambientTimer)
     clearTimeout(coalesce);clearTimeout(presentTimer)
     if(pending){gl.deleteSync(pending);pending=null}
-    resolveFirst=null
+    afterPresent=null
     document.removeEventListener('visibilitychange',resume)
     if(fence){gl.deleteSync(fence);fence=null}
     resize.disconnect();renderer.dispose()

@@ -1,7 +1,7 @@
 // Metres. Keep each selectable product independent from the shell so both
 // the design studio and the furniture-only delivery view use the same model.
 import {workshop} from './workshop.mjs'
-import {subfloor,pavilion,reed} from './pavilion.mjs'
+import {subfloor,pavilion,reed} from './pavilion.mjs?v=depth5'
 import {seating} from './upholstery.mjs'
 import {setting} from './setting.mjs'
 import {gallery} from './gallery.mjs'
@@ -12,7 +12,7 @@ import {surfaces} from '../../architecture/house/src/coastal-surfaces.mjs'
 import {joinery} from './joinery.mjs'
 import {products} from '../shared/coastal.mjs'
 import {coast} from './coast.mjs?v=grove3'
-import {lighting as roomLighting} from './lighting.mjs'
+import {lighting as roomLighting} from './lighting.mjs?v=depth5'
 
 const v=(...xyz)=>new T.Vector3(...xyz), up=v(0,1,0)
 const keys=['sofa','chair','rug','table','throw','lamp']
@@ -65,7 +65,7 @@ function batch(group){
   }
 }
 
-export function buildRoom(invalidate,atelier){
+export function buildRoom(invalidate,atelier,embedded=false){
   const scene=new T.Scene()
   scene.background=new T.Color(0x98afb8)
   const shell=new T.Group(),pieces={},bounds=[],colour=[],stones=[]
@@ -103,7 +103,7 @@ export function buildRoom(invalidate,atelier){
   const shade=reed(c,points[5])
   const library=gallery(c)
   const {glides,pad}=seating(c)
-  const house=pavilion(c,pad)
+  const house=pavilion(c,pad,embedded)
   setting(c)
   atelier?.gallery()
   const items=[...shell.children]
@@ -162,7 +162,7 @@ export function buildRoom(invalidate,atelier){
   spill.position.set(5.17,2.821,-2.866)
   spill.target.position.set(6.644,1.452,-2.87)
   scene.add(sky,sun,sun.target,lamp,spill,spill.target,soft)
-  const irradiance=roomLighting(scene,invalidate)
+  const irradiance=roomLighting(scene,invalidate,embedded)
   const slabs=[palette]
   const stone=i=>slabs[i]??=surfaces({...study,stone:['Travertine','Marble','Basalt'][i]},invalidate)
   // Let the ordinary room open at once. For deliberate A/B proofs and
@@ -243,11 +243,11 @@ export function buildRoom(invalidate,atelier){
       lighting(i);library(i);house(i)
       sky.color.setHex([0xe5f2ff,0x768bd1,0xffffff][i])
       sky.groundColor.setHex([0xe2be94,0xce885b,0xe7e6e2][i])
-      sky.intensity=[1.53,1.02,2.57][i]
+      sky.intensity=[embedded?1.42:1.53,1.02,2.57][i]
       soft.color.setHex([0xe6f1ff,0xb6bdd6,0xffffff][i])
-      soft.intensity=[.57,.41,1.12][i]
-      sun.color.setHex([0xffe3c1,0xff9c52,0xe6f0fd][i])
-      sun.intensity=[4.18,2.69,.52][i]
+      soft.intensity=[embedded?.38:.57,.41,1.12][i]
+      sun.color.setHex([embedded?0xffe8cb:0xffe3c1,0xff9c52,0xe6f0fd][i])
+      sun.intensity=[embedded?4.49:4.18,2.69,.52][i]
       // Fit the sun's orthographic camera to the whole pavilion, including
       // the west wall and eaves, at each of the three solar elevations.
       const dir=v(...[[.19,.465,1],[.435,.093,1],[.54,.86,1]][i]).normalize()
@@ -257,7 +257,7 @@ export function buildRoom(invalidate,atelier){
       const height=1.76*horiz+dir.y*(7.25*dir.x+5.98*dir.z)/horiz
       Object.assign(sun.shadow.camera,{left:-width,right:width,top:height,bottom:-height})
       sun.shadow.camera.updateProjectionMatrix()
-      spill.intensity=[.58,4.61,0][i]
+      spill.intensity=[embedded?1.27:.58,4.61,0][i]
       currentLight=i
     }
     currentRug=s.rug

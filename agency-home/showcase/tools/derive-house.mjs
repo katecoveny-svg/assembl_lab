@@ -1,6 +1,6 @@
 // Derives showcase/world/house-kit.js from the homepage's real house scene, agency-home/hero/scene.js.
 // The scene's builders (planting engine, species, meadow, grass, moss, pool, pavilion, set-out, assembly, interior,
-// fireplace, Franklin, yacht, launch) run unchanged. The patches below only hand it the showcase's renderer, scene and
+// Franklin, yacht, launch) run unchanged. The patches below only hand it the showcase's renderer, scene and
 // camera, take the showcase's time-of-day rig instead of the mood buttons, and drop its own camera path, loop and DOM.
 // Every patch must match exactly once, so a change to scene.js that breaks one fails here instead of on the page.
 //   node agency-home/showcase/tools/derive-house.mjs          (writes the file)
@@ -131,7 +131,7 @@ for (const [find, replace] of PATCHES) {
 {
   const a = out.indexOf('export async function boot(HOST) {'), b = out.indexOf('  HOST.setUpdate(() => {');
   if (a < 0 || b < 0) throw new Error('yield pass: boot() bounds not found');
-  const marks = [/^  \/\/ === /, /^  const planting = new CoastalPlantingEngine/, /^  planting\.syncInstances\(\);/, /^  buildFineGrassField\(/, /^  if \(EMBED\) \{$/, /^  const updateOutdoorFire/, /^  buildCushionMoss\(/];
+  const marks = [/^  \/\/ === /, /^  const planting = new CoastalPlantingEngine/, /^  planting\.syncInstances\(\);/, /^  buildFineGrassField\(/, /^  if \(EMBED\) \{$/, /^  const loungeWarmLight/, /^  buildCushionMoss\(/];
   let n = 0;
   const body = out.slice(a, b).split('\n').map((line, i) => {
     if (i === 0 || !marks.some((m) => m.test(line))) return line;
@@ -141,7 +141,7 @@ for (const [find, replace] of PATCHES) {
   out = out.slice(0, a) + body + out.slice(b);
   PATCHES.push(['(yield pass)', `${n} yields`]);
 }
-// Edits made by hand to house-kit.js on main (9 to 11 Dec 2026: fireplace, dusk mood, Hauraki Gulf headlands, interior
+// Edits made by hand to house-kit.js on main (9 to 11 Dec 2026: dusk mood, Hauraki Gulf headlands, interior
 // details, no compile loop), kept as exact [find, replace] pairs so the file can be derived again and --check means
 // something. Each must match exactly once, like the patches above. (Generated once from the committed file, 12 Dec 2026.)
 if (!process.argv.includes('--no-hand')) {
