@@ -3,7 +3,7 @@
 const examples = {
   titiwai: ['Tourism advertising', 'Waitomo', 'after dark', 'Look up from the boat and follow the glow-worms through the cave.'],
   daylight: ['Marine sales', 'Yacht', 'Studio', 'Choose the hull finish and helm layout. Send both to the dealer for a quote.'],
-  garden: ['Landscape design', 'Garden', 'Bloom', 'Walk from the falls to the meadow. Open Garden Bloom to plan your planting.'],
+  garden: ['Landscape design', 'Garden', 'Bloom', 'Describe a garden, pool and pavilion. Set a budget and watch the design take shape.'],
   architecture: ['Architecture · AI concept', 'Coastal', 'pavilion', 'Open the sliding doors and see how the light falls across the room at dusk.'],
   inside: ['Interior specification', 'Inside the', 'coastal house', 'Compare two finishes in the same light. Save your choices for the builder.']
 }
@@ -53,7 +53,7 @@ export function agencyCopy(template) {
   set(/\/showcase\/main\.js\?v=spatial1/g,'/showcase/main.js?v=solstice3')
   set('/showcase/showcase.css?v=spatial1','/showcase/showcase.css?v=summer2')
   set('Garden Bloom still views','Garden viewpoints')
-  set('Design a pool <i','Pool planner <i')
+  set(/data-destination="pool" href="[^"]+">Design a pool <i/,'href="https://lab.assembl.co.nz/showrooms/grounds/">Build from a brief <i')
   set('data-rail="Enquire"','data-rail="Finale"')
   set('data-rail="Night sky"','data-rail="Fireworks"')
   set('<section id="sky"', '<section id="summer" data-beat="summer" data-rail="Summer" hidden></section><section id="sky"')
