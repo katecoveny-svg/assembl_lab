@@ -6,6 +6,7 @@
 import { followScroll, cameraTiming, BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261215r96';
 import { createToolMoments } from './world/tool-embed.js?v=20261215r96';   // [tools] Astra's live studios at their chapters
 
+import { createCoast } from './world/coast-study.js?v=coast1';
 import { opening, slowOpening } from './world/first-light.js?v=inlet5';
 import { contact } from './world/brief.js?v=agency6';
 import { walk, reduced, returning } from './entry.js?v=agency6';
@@ -76,6 +77,17 @@ const panels = BEATS.map((b) => {
 const TOOLS = createToolMoments({ live: LIVE, reduced, gl: hasGL, version: V });   // [tools] live tool moments (world/tool-embed.js)
 // Land within a fully readable hold, with both studios ready to use.
 const stops = {cave:0, titiwai:.09, daylight:.23, garden:.39, arch:.58, inside:.71, detail:.78, sky:.945, ask:1};
+// Rotating the phone alters the length of the scroll track. Preserve the
+// current exposure and position before the new layout selects a chapter.
+addEventListener('resize', () => {
+  if (!coastAt(previousProgress) || !previousHeight || previousHeight===innerHeight) return;
+  if (Math.abs(previousHeight-innerHeight)<previousHeight*.15 && previousWidth===innerWidth) return;
+  const top=Math.round(previousProgress*trackMax());
+  if (Math.abs(scrollY-top)>1) window.scrollTo({top,behavior:'instant'});
+});
+const coast = createCoast({reduced,portrait});
+// Match the chapter text at entry, then hand off to Interiors as its rail activates.
+const coastAt = p => !CAPTURE && p >= .451 && p < .674;
 const destination = b => Math.round(stops[b.id] * trackMax());
 let jumpToBeat = b => window.scrollTo({top:destination(b), behavior:'auto'});
 const chapters = $('chapters'), picker = $('scene'), count = $('chapter-count');
@@ -230,12 +242,13 @@ function updateDOM(p) {
     if (buildStep.textContent !== step) buildStep.textContent = step;
   }
   updateChapters(p);
+  coast.display(coastAt(p));
   const closing=p>=.95;
   if(closing && unframe.getAttribute('aria-pressed')==='true')sceneOnly(false);
   if(unframe.hidden!==closing)unframe.hidden=closing;
   labels.tank.classList.toggle('on', document.documentElement.classList.contains('live') && p > 0.75 && p < 0.795);
   labels.sky.classList.toggle('on', p > 0.86 && p < 0.95);
-  labels.live.classList.toggle('on', document.documentElement.classList.contains('live') && p > 0.075 && p < 0.955);
+  labels.live.classList.toggle('on', !coastAt(p) && document.documentElement.classList.contains('live') && p > 0.075 && p < 0.955);
   progress.style.transform = `scaleX(${p.toFixed(4)})`;
   TOOLS.update(p);   // [tools]
 }
@@ -252,7 +265,7 @@ addEventListener('hashchange',chapterFromHash);
 chapterFromHash();
 
 // ---------------------------------------------------------------- stills (reduced motion, no WebGL)
-const STILLS = [[0, 'cave'], [0.126, 'dawn'], [0.192, 'inlet'], [0.33, 'garden'], [0.47, 'built'], [0.682, 'inside'], [0.756, 'tank'], [0.8, 'kitchen'], [0.855, 'sky'], [0.97, 'cluster']];
+const STILLS = [[0, 'cave'], [0.126, 'dawn'], [0.192, 'inlet'], [0.33, 'garden'], [0.451, 'built'], [0.674, 'inside'], [0.756, 'tank'], [0.8, 'kitchen'], [0.855, 'sky'], [0.97, 'cluster']];
 // The poster and page remain interactive throughout the 3D build. Decode only
 // the requested chapter and leave the previous image up until it is ready.
 const host = $('stills');
@@ -284,7 +297,6 @@ const studies = {
   // The same 3D walk at its opening camera, rendered separately for both aspects.
   'garden-tall':'bloom-tall.webp?v=walk13', 'garden-wide':'bloom-wide.webp?v=walk13',
   'garden-falls':'bloom-falls.webp', 'garden-water':'bloom-water.webp', 'garden-meadow':'bloom-meadow.webp',
-  'built-tall':'waiheke.jpg', 'built-wide':'waiheke.jpg',
   'tank-tall':'gulf.webp', 'tank-wide':'gulf.webp'
 };
 function stillName(n) {
@@ -376,6 +388,11 @@ function preview() {
   while (n+1 < STILLS.length && p >= STILLS[n+1][0]) n++;
   if (n !== gardenIndex) gardenView = 'overview';
   if (gardenViews.hidden !== (n !== gardenIndex)) gardenViews.hidden = n !== gardenIndex;
+  if (coastAt(p)) {
+    desired='coast';
+    finishSwap?.();
+    return;
+  }
   presentStill(n);
   if (p > .009 && !navigator.connection?.saveData) {
     const next = n + direction;
@@ -383,7 +400,7 @@ function preview() {
     // someone paused on the current one. Warm it at the approach.
     const boundary = direction > 0 ? STILLS[next]?.[0] : STILLS[n][0];
     const near = Math.abs(boundary - p) < .038;
-    if (near && next > 0 && next < STILLS.length && stillName(next)!==stillName(n)) decodeFrame(next, 'low');
+    if (near && next > 0 && next < STILLS.length && STILLS[next][1]!=='built' && stillName(next)!==stillName(n)) decodeFrame(next, 'low');
 
   }
   clearTimeout(motionTimer);
@@ -439,6 +456,8 @@ function stillsMode(loadWorld) {
   else if (window.__showcaseErr) why.innerHTML = '<span>Still views · 3D unavailable</span>';
   if (why.innerHTML) document.body.appendChild(why);
 }
+if (!CAPTURE && /^#(?:arch|architecture)$/.test(location.hash))
+  jumpToBeat(BEATS.find(b=>b.id==='arch'));
 startPreview();
 if (!LIVE) stillsMode(lite && hasGL && !reduced && !returning && !navigator.connection?.saveData && !QS.has('stills')
   ? onFirstFrame => boot(onFirstFrame).catch(stayOnPreview)
@@ -513,6 +532,17 @@ async function startWorld() {
     const remaining = touch ? 590 - (previous - first) : 540;
     if (scrollY === 0 && remaining > 0) await new Promise(r => setTimeout(r, remaining));
   }
+  // A direct link to the concept needs no GPU world, textures or model.
+  if (coastAt(scrollY / trackMax())) await new Promise(resolve => {
+    const leave = () => {
+      if (coastAt(scrollY / trackMax())) return;
+      removeEventListener('scroll',leave);
+      removeEventListener('resize',leave);
+      resolve();
+    };
+    addEventListener('scroll',leave,{passive:true});
+    addEventListener('resize',leave);
+  });
   await boot();
 }
 
@@ -1511,6 +1541,13 @@ async function boot(onFirstFrame) {
     // Decide ownership using this frame. Resume drawing on the very first
     // uncovered frame, including on a fast reversal through a chapter.
     updateDOM(p);
+    if (coastAt(p)) {
+      gardenControls(p);
+      perf.n = perf.t = 0;
+      resting = ys === target;
+      if (!document.hidden && !resting) request();
+      return;
+    }
     // While later scenes build, let native scroll and the chapter picker
     // select their own poster. Never paint an empty house or half a sky.
     const waiting = !CAPTURE && ((!warmG.opening && p<.47) || (p > .12 && (
@@ -1624,7 +1661,7 @@ async function boot(onFirstFrame) {
   }
   function request() { if (!stopped && !queued && !CAPTURE) { queued = true; requestAnimationFrame(tick); } }
   function openingVisible() {
-    return !CAPTURE && document.documentElement.matches('.room-active,.walk-focus');
+    return !CAPTURE && document.documentElement.matches('.room-active,.walk-focus,.coast-active');
   }
   // A failed or dismissed room can uncover the world without a scroll.
   if (!CAPTURE) {

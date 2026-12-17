@@ -758,3 +758,43 @@ html:not(.walk-focus) .hero [data-studio]{padding-inline:0;color:var(--paper);ba
 .hero #light-switch{right:calc(var(--right) + 139px);top:calc(var(--cap) + 55px);font-size:.82rem;border:1px solid #fff4;background:#121f21aa}
 @media(max-width:920px){.hero #light-switch{right:calc(var(--right) + 53px)}}
 @media(max-height:460px){.hero #light-switch{top:calc(var(--cap) + 44px)}}
+
+/* Scene 05. Keep the photography sharp beneath the page's native controls. */
+#coast-study {
+  position:absolute;inset:0;overflow:hidden;background:#182526;
+  touch-action:pan-y pinch-zoom;
+}
+#coast-study .coast-photo, #coast-study img {position:absolute}
+#coast-study img {inset:0;width:100%;height:100%;pointer-events:none;user-select:none}
+#coast-study [role=status]:not(:empty) {
+  position:absolute;left:50%;top:37%;transform:translate(-50%,-50%);
+  text-align:center;color:#fffefa;font-size:.95rem;letter-spacing:.01em;
+}
+.coast-active :is(.stills-why,#live-label) {display:none}
+#coast-light {
+  position:fixed;z-index:20;top:calc(var(--cap) + 55px);left:var(--left);
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  min-height:44px;padding:0 17px;font-size:.86rem;font-weight:500;
+  border-radius:24px;background:#10201ecd;border:1px solid #fffcfa61;color:#fffefa;
+}
+#coast-light:before {content:'';width:14px;height:14px;border:1px solid currentColor;border-radius:50%;background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
+#coast-light[aria-pressed=true]:before {background:currentColor}
+#coast-light:is(:hover,:focus-visible){background:#17221f}
+.scene-only #coast-light {top:var(--cap)}
+.clean #coast-light {display:none}
+#architecture .ln {display:inline}
+#architecture .say {max-width:22em}
+#architecture {pointer-events:none!important}
+#architecture:not([inert]) a {pointer-events:auto}
+.coast-active .scrim {background:radial-gradient(ellipse 69% 65% at 3% 105%,#050f12da,#050d1077 52%,transparent)}
+@media(max-width:760px),(max-aspect-ratio:17/20){
+  .coast-active .scrim {background:linear-gradient(0deg,#061518e6 0%,#07151a99 26%,transparent 48%)}
+  #architecture .lines {font-size:min(9.6vw,6.1dvh)}
+  #architecture .say {font-size:clamp(.87rem,1.98dvh,1.04rem);margin-top:12px}
+  #architecture .tool {margin-top:10px}
+}
+@media(max-height:540px) and (orientation:landscape){
+  #coast-light {top:calc(var(--cap) + 44px)}
+  #architecture .lines {font-size:min(5vw,8.4dvh)}
+  #architecture .say {max-width:28em}
+}

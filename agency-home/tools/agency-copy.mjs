@@ -4,7 +4,7 @@ const examples = {
   titiwai: ['Tourism advertising', 'Before they', 'book', 'We build ads around the questions travellers ask. How dark is the cave? What will I see from the boat?'],
   daylight: ['Marine sales', 'Quote the', 'right boat', 'Let buyers choose a hull finish and helm layout. Give the dealer those choices with the enquiry.'],
   garden: ['Landscape design', 'What fits', 'the budget?', 'Plant a bed, change the pool size and see how the estimate changes before you commit to a design.'],
-  architecture: ['Architecture', 'Before the', 'first pour', '<span class="in-world">Walk the plan with your client. Move a window while it’s still a drawing.</span><span class="in-folio">See how Chris Tate’s Tent House sits on its Waiheke site. Check the view from the deck.</span>'],
+  architecture: ['Architecture · AI concept', 'Coastal', 'pavilion', 'Let buyers compare afternoon sun and evening lighting before the build.'],
   inside: ['Interior specification', 'Get the', 'sign-off', 'Compare two schemes in the same light. Save the approved finishes in a brief the builder can use.']
 }
 
@@ -39,6 +39,9 @@ export function agencyCopy(template) {
       <h2 class="lines"><span class="ln" data-split>${first}</span> <span class="ln" data-split>${second}</span></h2>
       <p class="say">${copy}</p>`)
   }
+  set(/<a class="tool in-folio" data-destination="tent"[^>]+>.*?<\/a>\s*<a class="tool" data-destination="studio"[^>]+>.*?<\/a>/, '<a class="tool" data-destination="studio" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/">Compare finishes in 3D <i aria-hidden="true">↗</i></a>')
+  set('<div class="vignette"', '<div id="coast-study" hidden><div class="coast-photo"></div><span role="status"></span></div>\n    <div class="vignette"')
+  set('<div id="garden-views"', '<button type="button" id="coast-light" hidden aria-controls="coast-study" aria-pressed="false">View at dusk</button>\n  <div id="garden-views"')
   set('Follow a blue maomao through the kelp forests of the Hauraki Gulf.', 'Take a class below the waterline. Find the blue maomao in a Hauraki Gulf kelp forest.')
   set('See how a timber cabinet sits against a stone bench at full scale.', 'Let buyers compare timber and stone together before they order a kitchen.')
   set('What would you like your customers to explore or choose?', 'Where are you losing customers, time or money?')
@@ -47,6 +50,7 @@ export function agencyCopy(template) {
   set(/\/showcase\/estuary-(wide|tablet)\.jpg/g, (_, shape) => '/showcase/stills/room-day-' + (shape === 'tablet' ? 'tall' : 'wide') + '.webp')
   set('width="1920" height="1080"', 'width="2160" height="1215"')
   set(/(\/showcase\/(?:main\.js|entry\.js|showcase\.css))\?v=[\w.-]+/g, '$1?v=agency6')
+  set(/(\/showcase\/(?:main\.js|showcase\.css))\?v=agency6/g, '$1?v=coast1')
   set('</body>', '<script type="module" src="/showcase/services.js?v=agency6"></script></body>')
   return html
 }
