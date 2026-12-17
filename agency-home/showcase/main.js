@@ -6,10 +6,11 @@
 import { followScroll, cameraTiming, BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261215r96';
 import { createToolMoments } from './world/tool-embed.js?v=20261215r96';   // [tools] Astra's live studios at their chapters
 
-import { createCoast } from './world/coast-study.js?v=coast1';
+import { createCoast } from './world/coast-study.js?v=spatial1';
+import { createViewControls } from './world/view-controls.js?v=orbit1';
 import { opening, slowOpening } from './world/first-light.js?v=inlet5';
 import { contact } from './world/brief.js?v=agency6';
-import { walk, reduced, returning } from './entry.js?v=agency6';
+import { walk, reduced, returning } from './entry.js?v=spatial1';
 const V = 'agency6';
 const QS = new URLSearchParams(location.search);
 const CAPTURE = QS.has('capture');
@@ -25,7 +26,7 @@ const phoneUI = () => innerWidth <= 760;
 const mobileGeometry = QS.get('quality') === 'low' || (QS.get('quality') !== 'high' && coarse && Math.min(screen.width, screen.height) < 820);
 const track = $('track');
 let intro = null, introResting = false;
-if (!reduced && !CAPTURE && !returning && !navigator.connection?.saveData && !QS.has('stills')) {
+if (!reduced && !CAPTURE && !navigator.connection?.saveData && !QS.has('stills')) {
   try { intro = opening($('first-light'), () => {
     const p = clamp(scrollY / trackMax());
     // Leave the static chapter in charge of slow software frame handoff.
@@ -44,11 +45,10 @@ const hasGL = !!intro || (() => {
   } catch { return false; }
 })();
 walk?.capabilities(hasGL);
-// Software WebGL can animate the opening in a few milliseconds, but linking
-// the entire world can block user input for seconds. A motion preference
-// controls movement, it must never override a renderer limitation.
-let lite = !!intro?.software && !CAPTURE;
-const LIVE = hasGL && !navigator.connection?.saveData && !reduced && !QS.has('stills') && !lite && !returning;
+// Slow frames and software WebGL change the rendering budget. A visitor
+// who has opted into motion gets the live world automatically.
+let slowDevice = false;
+const LIVE = hasGL && !navigator.connection?.saveData && !reduced && !QS.has('stills');
 // longest main-thread tasks (Long Tasks API), kept for the checks: window.__showcaseLong
 const LONG = (window.__showcaseLong = []);
 try { new PerformanceObserver((l) => { for (const e of l.getEntries()) LONG.push({ t: Math.round(e.startTime), ms: Math.round(e.duration) }); }).observe({ type: 'longtask', buffered: true }); } catch { /* not supported */ }
@@ -85,7 +85,7 @@ addEventListener('resize', () => {
   const top=Math.round(previousProgress*trackMax());
   if (Math.abs(scrollY-top)>1) window.scrollTo({top,behavior:'instant'});
 });
-const coast = createCoast({reduced,portrait});
+const coast = createCoast({reduced,portrait,hasGL});
 // Match the chapter text at entry, then hand off to Interiors as its rail activates.
 const coastAt = p => !CAPTURE && p >= .451 && p < .674;
 const destination = b => Math.round(stops[b.id] * trackMax());
@@ -275,7 +275,7 @@ let visibleStill = host.querySelector('img'), desired = '', previewing = true;
 // cave throughout a long scroll. Retain nearby frames for reversal.
 const openingImage = host.querySelector('picture img');
 const nearby = new Map();
-let direction = 1, lastDepth = 0, openingBar, motionTimer;
+let direction = 1, lastDepth = 0, motionTimer;
 // On the lightweight route, reveal the walk's other viewpoints only when
 // visitors clear the captions. Reuse the same bounded image cache and
 // decode guard as scrolling. Never warm a secondary camera in advance.
@@ -382,7 +382,6 @@ function preview() {
   const p = clamp(scrollY / trackMax());
   if (Math.abs(p - lastDepth) > .0002) direction = p > lastDepth ? 1 : -1;
   lastDepth = p;
-  if (openingBar) openingBar.querySelector('button').hidden = p > .15 || !lite;
   updateDOM(p);
   let n = 0;
   while (n+1 < STILLS.length && p >= STILLS[n+1][0]) n++;
@@ -413,38 +412,10 @@ function startPreview() {
   preview();
   document.documentElement.setAttribute('data-journey', '');
 }
-function stillsMode(loadWorld) {
+function stillsMode() {
   // say plainly why these are stills, and offer the live journey where it can run
   const why = document.createElement('div'); why.className = 'stills-why';
-  if (lite) {
-    why.innerHTML = '<span>Lightweight view</span><button type="button">Pause lights</button>';
-    openingBar = why;
-    why.querySelector('button').hidden = previousProgress > .15;
-    const button = why.querySelector('button');
-    button.addEventListener('click', () => {
-      const paused = intro.pause();
-      button.textContent = paused ? 'Play lights' : 'Pause lights';
-    });
-    if (loadWorld) {
-      why.querySelector('span').textContent = 'Lighter view';
-      why.setAttribute('aria-live', 'polite');
-      const load = document.createElement('button');
-      load.type = 'button';
-      load.textContent = 'Full 3D';
-      load.addEventListener('click', () => {
-        lite = false;
-        button.hidden = true;
-        why.querySelector('span').textContent='';
-        load.textContent = 'assembling';
-        load.disabled = true;
-        const dismiss = () => { why.remove(); openingBar = null; };
-        // Keep this acknowledgement until the first presented frame.
-        // Loading scene data can finish a long time before compilation.
-        loadWorld(dismiss).then(() => { if (window.__showcaseErr) dismiss(); });
-      }, { once:true });
-      why.appendChild(load);
-    }
-  } else if (hasGL && reduced) {
+  if (hasGL && reduced) {
     why.innerHTML = '<span>Reduced motion</span><button type="button">Play motion</button>';
     why.querySelector('button').addEventListener('click', () => {
       try { localStorage.setItem('assembl-motion', '1'); } catch { /* private mode */ }
@@ -459,9 +430,7 @@ function stillsMode(loadWorld) {
 if (!CAPTURE && /^#(?:arch|architecture)$/.test(location.hash))
   jumpToBeat(BEATS.find(b=>b.id==='arch'));
 startPreview();
-if (!LIVE) stillsMode(lite && hasGL && !reduced && !returning && !navigator.connection?.saveData && !QS.has('stills')
-  ? onFirstFrame => boot(onFirstFrame).catch(stayOnPreview)
-  : undefined);
+if (!LIVE) stillsMode();
 else startWorld().catch(stayOnPreview);
 function stayOnPreview(e) {
   console.error('showcase: live scene failed, showing stills', e); window.__showcaseErr = String(e && e.stack || e);
@@ -470,6 +439,17 @@ function stayOnPreview(e) {
   stillsMode();
 }
 async function startWorld() {
+  // The returning brief initially opens at the enquiry. Wait for that
+  // navigation to settle, then let a visitor scroll back into the journey.
+  if (returning && !CAPTURE) await new Promise(resolve => {
+    const resume = () => {
+      if (scrollY / trackMax() >= .95) return;
+      removeEventListener('scroll',resume);
+      resolve();
+    };
+    addEventListener('scroll',resume,{passive:true});
+    requestAnimationFrame(resume);
+  });
   // The opening can draw with the big journey module still in flight. Keep
   // the primary links usable even when a later import is slow or fails.
   if (intro) {
@@ -486,14 +466,8 @@ async function startWorld() {
       };
       requestAnimationFrame(check);
     });
-    // Do not infer performance from a private or generic renderer string.
-    // Keep real opening motion and the same direct routes on a slow phone.
-    const deferWorld = () => {
-      lite = true;
-      performance.mark('assembl-opening-lightweight');
-      stillsMode(onFirstFrame => boot(onFirstFrame).catch(stayOnPreview));
-    };
-    if (slowOpening(gaps, intro.setupMs)) return deferWorld();
+    slowDevice = slowOpening(gaps, intro.setupMs);
+    if (slowDevice) performance.mark('assembl-opening-lightweight');
     // A project review can finish entirely in the first chapter. Hold the
     // unrelated world, including its shaders, until the visitor leaves it.
     if (walk && scrollY < trackMax() * .014) await new Promise(resolve => {
@@ -514,7 +488,6 @@ async function startWorld() {
         // A deep link or chapter tap is not evidence of a slow GPU.
         // Keep native scrolling responsive and build the requested 3D
         // view after the last movement, including a direct landing.
-        if (navigator.connection?.saveData) return deferWorld();
         await new Promise(resolve => {
           let timer;
           const settle = () => {
@@ -532,7 +505,8 @@ async function startWorld() {
     const remaining = touch ? 590 - (previous - first) : 540;
     if (scrollY === 0 && remaining > 0) await new Promise(r => setTimeout(r, remaining));
   }
-  // A direct link to the concept needs no GPU world, textures or model.
+  // The independent coastal scene owns its renderer. Wait until the
+  // visitor returns to the journey before allocating a second world.
   if (coastAt(scrollY / trackMax())) await new Promise(resolve => {
     const leave = () => {
       if (coastAt(scrollY / trackMax())) return;
@@ -543,6 +517,7 @@ async function startWorld() {
     addEventListener('scroll',leave,{passive:true});
     addEventListener('resize',leave);
   });
+  if (navigator.connection?.saveData) { stillsMode(); return; }
   await boot();
 }
 
@@ -584,7 +559,7 @@ function shareInstancePrograms(THREE) {
 }
 
 // ---------------------------------------------------------------- the live world
-async function boot(onFirstFrame) {
+async function boot() {
   const THREE = await import('/pavilion/vendor/three.webgpu.min.js');
   shareInstancePrograms(THREE);
   const [{ createRig }, { buildCave }, { buildInlet, WL, ZC, bankHeight, bankRaw, channelW }, { makeBloom }, { createFlora }] = await Promise.all([
@@ -601,7 +576,7 @@ async function boot(onFirstFrame) {
   const software = !!intro?.software && !CAPTURE && !QS.has('webgpu');
   // On a CPU keep the same material choices, camera and display density
   // with the existing phone geometry. Preserve explicit high quality.
-  const LOW = mobileGeometry || (software && QS.get('quality')!=='high');
+  const LOW = mobileGeometry || ((software || slowDevice) && QS.get('quality')!=='high');
   // A software frame may take several presentation intervals. Retain
   // that image between draws and drop multisampling only on this path.
   let bufferVersion = 0;
@@ -620,8 +595,12 @@ async function boot(onFirstFrame) {
   function maxDpr() {
     const density = devicePixelRatio || 1;
     const pixels = Math.max(1, innerWidth * innerHeight);
-    const ceiling = mobileGeometry ? 1680000 : 5400000;
-    const ratio = !software && mobileGeometry ? 2.25 : 2;
+    // A software frame follows the latest scroll position directly and
+    // never enters the adaptive travel branch. Bound its stationary cost
+    // too, including after resize and rotation. Respect explicit high quality.
+    const cpu = software && LOW;
+    const ceiling = cpu ? (mobileGeometry ? 640000 : 1050000) : LOW ? 1680000 : 5400000;
+    const ratio = cpu ? 1.5 : mobileGeometry ? 2.25 : 2;
     return Math.min(density, ratio, Math.sqrt(ceiling / pixels));
   }
   let DPR_MAX = maxDpr(), DPR_MIN = Math.min(DPR_MAX, LOW ? 1.25 : 1.5);
@@ -1208,15 +1187,19 @@ async function boot(onFirstFrame) {
   // A lost drawing device cannot replace the current still. Hand back
   // control to the ordinary page even when a driver promise never settles.
   let stopped=false;
+  const view = CAPTURE ? null : createViewControls({
+    canvas, request, reduced, software,
+    enabled: () => !stopped && !previewing && !paintOn && !painting && !TOOLS.paused && !openingVisible()
+  });
   function stopRendering(error) {
     if (stopped) return;
     stopped=true;
+    view?.dispose();
     stats.renderError=String(error);
     if (CAPTURE) { window.__showcaseErr=String(error); return; }
     endPainting();
     if (paintBtn) paintBtn.hidden=true;
     desired='';
-    onFirstFrame?.();
     stayOnPreview(error);
   }
   const markLost=renderer.onDeviceLost.bind(renderer);
@@ -1292,7 +1275,7 @@ async function boot(onFirstFrame) {
   function trackPointer() {
     pointerFrame=0;
     const ev=latestMove;
-    if (ev.pointerType==='touch' || overUI(ev)) { activeHit=null; tip?.classList.remove('on'); document.body.style.cursor=''; return; }
+    if (view?.dragging || ev.pointerType==='touch' || overUI(ev)) { activeHit=null; tip?.classList.remove('on'); document.body.style.cursor=''; return; }
     if (paintOn) {
       if (painting) paintAt(ev);
       if (tip) {
@@ -1355,6 +1338,7 @@ async function boot(onFirstFrame) {
         pose.look.y += Math.max(0,rise-v.y)*arc;
       }
     }
+    view?.apply(p, dt, pose);
     camera.position.copy(pose.pos); camera.lookAt(pose.look);
     if (!reduced && p < 0.33) camera.rotateZ(Math.sin(clockT * 0.4) * 0.012 * (1 - ramp(p, 0.3, 0.33)));   // the punt rocks
     if (Math.abs(camera.fov - pose.fov) > 0.001 || camera.aspect !== innerWidth / innerHeight) { camera.fov = pose.fov; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
@@ -1507,7 +1491,6 @@ async function boot(onFirstFrame) {
     requestAnimationFrame(() => {
       if (stopped) return;
       intro?.end();
-      onFirstFrame?.();
       if (!previewing) document.documentElement.classList.add('live');
     });
   }
@@ -1617,7 +1600,7 @@ async function boot(onFirstFrame) {
     const coldStart=software && previewing ? performance.now() : 0;
     const submitted=render(p, dt);
     if (firstFrame && !software) document.documentElement.classList.add('live');
-    // An explicitly requested software renderer can finish much later
+    // A software renderer can finish much later
     // than rAF. Never queue a backlog of obsolete poses. Controls and
     // native scrolling keep running while that single frame completes.
     if (software) {
