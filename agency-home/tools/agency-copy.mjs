@@ -51,7 +51,7 @@ export function agencyCopy(template) {
   set(/\/showcase\/estuary-(wide|tablet)\.jpg/g, (_, shape) => '/showcase/stills/room-day-' + (shape === 'tablet' ? 'tall' : 'wide') + '.webp')
   set('width="1920" height="1080"', 'width="2160" height="1215"')
   set(/(\/showcase\/(?:main\.js|entry\.js|showcase\.css))\?v=[\w.-]+/g, '$1?v=spatial1')
-  set(/\/showcase\/main\.js\?v=spatial1/g,'/showcase/main.js?v=field2')
+  set(/\/showcase\/main\.js\?v=spatial1/g,'/showcase/main.js?v=sun3')
   set('/showcase/showcase.css?v=spatial1','/showcase/showcase.css?v=springs1')
   set('Garden Bloom still views','Garden viewpoints')
   set(/data-destination="pool" href="[^"]+">Design a pool <i/,'href="https://lab.assembl.co.nz/showrooms/grounds/">Build from a brief <i')

@@ -1,4 +1,4 @@
-import {RoundedBoxGeometry,mergeGeometries} from './palm-kit.js?v=field2'
+import {RoundedBoxGeometry,mergeGeometries} from './palm-kit.js?v=sun3'
 
 // One repeat is about half a metre on the sewn panels. Keep both maps
 // on the same grain. Linen normal and roughness data are not colour textures.

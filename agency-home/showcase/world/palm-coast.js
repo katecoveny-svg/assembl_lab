@@ -1,15 +1,15 @@
 // A second site on the same walking system. The pool, deck and planting
 // use the Lab's procedural builders at the actual dimensions below.
-import {daylight} from '/showrooms/grounds/daylight.mjs?v=field2'
-import {environment,mergeGeometries} from './palm-kit.js?v=field2'
-import {passage,clearScene} from './palm-walk.js?v=field2'
-import {daybed} from './palm-daybed.js?v=field2'
-import {site} from '/showrooms/grounds/site.mjs?v=field2'
-import {planting} from '/showrooms/grounds/planting.mjs?v=field2'
-import {deck} from '/showrooms/grounds/deck.mjs?v=field2'
-import {pool} from '/showrooms/grounds/pool.mjs?v=field2'
-import {pavilion} from '/showrooms/grounds/pavilion.mjs?v=field2'
-import {furniture} from '/showrooms/grounds/furniture.mjs?v=field2'
+import {daylight} from '/showrooms/grounds/daylight.mjs?v=sun3'
+import {environment,mergeGeometries} from './palm-kit.js?v=sun3'
+import {passage,clearScene} from './palm-walk.js?v=sun3'
+import {daybed} from './palm-daybed.js?v=sun3'
+import {site} from '/showrooms/grounds/site.mjs?v=sun3'
+import {planting} from '/showrooms/grounds/planting.mjs?v=sun3'
+import {deck} from '/showrooms/grounds/deck.mjs?v=sun3'
+import {pool} from '/showrooms/grounds/pool.mjs?v=sun3'
+import {pavilion} from '/showrooms/grounds/pavilion.mjs?v=sun3'
+import {furniture} from '/showrooms/grounds/furniture.mjs?v=sun3'
 
 const plan={
  pool:{length:7.2,width:3.45,depth:1.48},pavilion:{width:10,depth:6,seats:4,finish:'cedar'},

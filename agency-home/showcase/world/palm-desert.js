@@ -19,7 +19,7 @@ function broken(x,y) {
 }
 
 function cirrusMap(T) {
-  const size=192,data=new Uint8Array(size*size*4)
+  const size=128,data=new Uint8Array(size*size*4)
   for(let j=0;j<size;j++)for(let i=0;i<size;i++){
     const u=i/size,v=j/size,k=4*(j*size+i)
     const n=f=>noise(u*f,v*f,f-1)
@@ -47,10 +47,10 @@ function reliefMap(T) {
     const v=y+.098*noise(x*4+2,y*4+3,3)
     // Long joint sets end in small talus fans, with diagonal cross fractures.
     const r=1-Math.abs(2*noise(u*8,v*8,7)-1)
-    const a=1-Math.abs(2*noise((u+.5*v)*16,v*16,15)-1)
+    const a=1-Math.abs(2*noise((u-v)*16,v*16,15)-1)
     const b=1-Math.abs(2*noise(u*32,v*32,31)-1)
     const c=1-Math.abs(2*noise((u+v)*64,v*64,63)-1)
-    const height=r*(1+.36*a)+.35*a+.29*b+.15*c+.06*noise(x*128,y*128,127)
+    const height=r*(1+.24*a)+.34*a+.31*b+.185*c+.141*noise(x*128,y*128,127)
     field[i+n*j]=height
     data[4*(i+n*j)+3]=255*sat(height*.47)
   }
@@ -133,7 +133,6 @@ const rockFragment=atmosphere+`
  void main(){
    vec3 ray=world-cameraPosition;
    float distanceToEye=length(ray);
-   vec3 geometric=normalize(cross(dFdx(world),dFdy(world)));
    vec3 normal=normalize(vFacet);
    if(dot(normal,ray)>0.)normal=-normal;
    // Project fractures into the local tangent plane of the rock, so every
@@ -141,37 +140,36 @@ const rockFragment=atmosphere+`
    vec3 tangent=normalize(vec3(-world.z,0.,world.x));
    vec3 uphill=normalize(cross(normal,tangent));
    if(uphill.y<0.)uphill=-uphill;
+   // A consistent rock scale in metres. Weathering follows the fall line.
+   // Distant scree fades into the deposit tone before it can shimmer.
    vec2 warp=texture2D(noiseField,vBed*.002).rg-.5;
-   vec2 bed=vec2(vBed.x-.15*vBed.y,vBed.y);
-   vec4 face=texture2D(relief,bed*vec2(.006,.0029)+warp*.14);
-   vec4 scree=texture2D(relief,(bed+vBed.yx*vec2(.21,-.12))*vec2(.039,.025)+warp*.14);
-   vec2 slope=(face.rg-.5)*1.39+(scree.rg-.5)*1.15;
-   vec3 n=normalize(mix(normal,geometric,.21)+slope.x*tangent+slope.y*uphill);
-   vec3 joint=texture2D(granite,bed*.013+warp*.19).rgb;
-   float ledge=.54*face.a+.26*scree.a+.20*vStone.y;
-   float warm=smoothstep(.26,.74,ledge+.31*warp.x);
-   vec3 tint=mix(vec3(.107,.081,.069),vec3(.414,.277,.183),warm);
-   tint*=.6+joint*1.48;
-   float shelf=smoothstep(.48,.92,n.y);
-   float scrub=smoothstep(.475,.68,texture2D(noiseField,vBed*.053).r+.49*warp.y);
-   tint=mix(tint,vec3(.085,.091,.042),scrub*shelf*.75);
-   float occlusion=(.28+.72*vStone.x)*(.21+.79*face.b)*(.64+.36*scree.b);
-   vec3 irradiance=pair(vec3(1.62,1.35,1.069),vec3(1.57,.424,.145));
-   vec3 ambient=pair(vec3(.257,.324,.498),vec3(.093,.119,.207));
-   float direct=sat(dot(n,sun));
-   float spill=smoothstep(-.16,.19,dot(normal,sun)-.47*(1.-vStone.x));
-   tint*=.40+.75*smoothstep(.19,.8,scree.a*.54+face.a*.29+vStone.y*.17);
-   vec3 color=tint*(ambient*occlusion+irradiance*direct*spill*mix(.24,1.,occlusion));
-   float toward=pow(sat(dot(normalize(ray),sun)),4.);
+   vec2 bed=vec2(vBed.x-.31*vBed.y,vBed.y)+warp*18.;
+   vec4 face=texture2D(relief,bed*vec2(.003,.0017),-.55);
+   vec4 scree=texture2D(relief,(bed+bed.yx*vec2(.52,-.15625))*vec2(.009,.0064),-.93);
    float layer=vStone.z;
-   vec3 dust=pair(vec3(.301,.204,.144),vec3(.326,.119,.067));
-   vec3 air=pair(vec3(.166,.226,.352),vec3(.055,.071,.151));
-   float low=1.-smoothstep(2.,162.,world.y);
-   float optical=distanceToEye*.000503+.117*layer+.185*low;
-   float haze=1.-exp(-optical);
-   vec3 atmosphereColor=mix(air,dust,sat(.52*low*(1.-layer)+.073+.21*toward));
-   color=mix(color,atmosphereColor,haze);
-   color+=pair(vec3(.073,.051,.029),vec3(.198,.07,.028))*toward;
+   vec2 slope=(face.rg-.5)*1.15+(scree.rg-.5)*(1.26-.23*layer);
+   vec3 n=normalize(normal+slope.x*tangent+slope.y*uphill);
+   vec3 joint=texture2D(granite,bed*.004,-.85).rgb;
+   float warm=smoothstep(.15,.79,vStone.y+.21*warp.x+.44*(face.a-.5));
+   vec3 tint=mix(vec3(.142,.118,.102),vec3(.4,.278,.175),warm);
+   tint*=.41+joint*2.62;
+   tint*=.57+.71*smoothstep(.29,.84,face.a*.43+scree.a*.57);
+   float occlusion=(.27+.73*vStone.x)*(.34+.66*face.b)*(.55+.45*scree.b);
+   vec3 irradiance=pair(vec3(1.74,1.43,1.18),vec3(1.19,.336,.14));
+   vec3 ambient=pair(vec3(.19,.262,.411),vec3(.079,.108,.184));
+   float direct=sat(dot(n,sun));
+   float spill=smoothstep(-.11,.18,dot(normal,sun)-.41*(1.-vStone.x));
+   vec3 color=tint*(ambient*occlusion+irradiance*direct*spill*mix(.34,1.,occlusion));
+   // Fine pale dust hangs in the lower valley. The far ridge stays cool
+   // even where the sun catches a spur, with a warmer horizon towards sunset.
+   float toward=pow(sat(dot(ray,sun)/distanceToEye),4.);
+   vec3 air=pair(vec3(.165,.225,.37),vec3(.113,.088,.181));
+   vec3 dust=pair(vec3(.265,.198,.151),vec3(.298,.104,.069));
+   float low=1.-smoothstep(4.,168.,world.y);
+   float optical=distanceToEye*.00034+.48*layer*layer+.181*low;
+   vec3 sky=mix(air,dust,.57*low*(1.-layer)+.22*toward+.055);
+   color=mix(color,sky,1.-exp(-optical));
+   color+=pair(vec3(.061,.052,.039),vec3(.117,.055,.033))*toward;
    gl_FragColor=vec4(color,1.);
 `+output
 
@@ -179,9 +177,9 @@ const rockFragment=atmosphere+`
 // of the butterfly roof and a second, wider pass beyond the pool.
 const peaks=[
  [-180,.163],[-173,.182],[-169,.158],[-164,.117],[-158,.165],[-155,.193],[-146,.273],[-135,.281],[-130,.295],[-109,.219],[-88,.304],
- [-73,.241],[-60,.342],[-52,.303],[-46,.36],[-39,.324],[-31,.273],
+ [-73,.241],[-60,.342],[-52,.303],[-46,.339],[-39,.281],[-31,.273],
  [-22,.312],[-13,.234],[-3,.213],[9,.146],[19,.195],[34,.237],[47,.31],
- [66,.234],[78,.25],[92,.121],[109,.176],[129,.277],[150,.161],[158,.184],[162,.224],[166,.239],[171,.216],[174,.217],[180,.163]
+ [66,.234],[78,.25],[92,.121],[109,.176],[129,.277],[150,.161],[158,.184],[162,.224],[166,.239],[171,.191],[174,.203],[180,.163]
 ]
 function grade(theta) {
   const x=theta*360/TAU
@@ -195,51 +193,59 @@ function grade(theta) {
 
 function mountains(T,low){
   const pos=[],uv=[],stone=[],tri=[],seam=[]
-  function belt(cols,rows,foot,width,scale,seed) {
+  function belt(cols,rows,foot,width,seed) {
     // Every horizontal frequency is periodic in 1 km. Match an integer
     // number of periods and weld the shading normals at the 360° join.
     const circumference=1000*Math.round(TAU*(foot+width*.82)/1000)
+    // Cache the watershed along each azimuth. Each catchment slopes
+    // laterally into the valley according to the local direction of dip.
+    const layer=seed===7?1:seed===17?.5:0
+    const outline=Array.from({length:cols+1},(_,i)=>{
+      const a=i/cols*TAU-Math.PI
+      const x=Math.sin(a),z=-Math.cos(a)
+      const lift=broken(2.94*x+seed,z*2.94)
+      const fold=broken(x*8.53+seed,z*8.53)
+      const slope=seed===7?.011+grade(a)*.83+.059*lift
+        :seed===17?.147+.11*lift+.054*fold
+        :.071+.11*lift+.048*fold
+      // Leave a lower gap through the western foothills and an open
+      // alluvial fan to the south. The distant divide remains in view.
+      const valley=layer===1?1:1-.48*Math.pow(Math.max(0,-z*.54-x*.84),12)-.59*Math.pow(Math.max(0,z*.99+x*.14),16)
+      const peak=(foot+width)*valley*Math.max(.024,slope)
+      const drift=.141*Math.sin(a*3.0+seed)+.05*lift+.037*fold
+      return {a,peak,drift,lift,fold}
+    })
     for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
       const index=pos.length/3
       if(i===0)seam.push([index,index+cols])
-      const a=i/cols*TAU-Math.PI,t=j/rows
-      const dx=Math.sin(a),dz=-Math.cos(a)
-      // Vary the watershed independently of the horizon. A ridge that
-      // feeds a drainage fan remains traceable down the whole elevation.
-      const w=broken(dx*3.28+seed,dz*3.28)
-      const theta=a+(.043*Math.sin(a*5+seed)+.014*w)*(1-t)
+      const t=j/rows
+      const {a,peak,drift,lift,fold}=outline[i]
+      const theta=a+.65*drift*(1-t)
       const x=Math.sin(theta),z=-Math.cos(theta)
-      const u=x+seed,v=z
-      const ridge=broken(x*5.2+seed,z*5.2)
-      const drift=noise(x*9+seed,z*9+t*2.12)
-      const fault=(freq,angle,offset)=>{
-        const a=theta+angle*t+.047*drift+.083*ridge*(.36+t)
-        const d=noise(Math.cos(a)*freq+seed+offset+t*.7,Math.sin(a)*freq+t*.47)
-        return 1-Math.abs(2*d-1)
-      }
-      const spur=fault(8.2,.121,3)
-      const gully=fault(28.7,.044,27)
-      const ravine=fault(63,.022,15)
-      const chip=broken(u*54.74+drift,v*54.74+2.1*t)
-      const rib=.47*spur+.34*gully+.19*ravine
-      const base=foot+width*.129*w
-      const radius=base+width*(t+.163*(.5-rib)+.024*chip)
-      const slope=seed===17?grade(a):seed===7?.203+.104*ridge:.151+.146*ridge
-      const peak=slope*(foot+width)*scale
-      const h=Math.pow(t,1.23)*peak*(1+(.355-.186*smooth((t-.74)*3.85))*(rib-.51)+.091*chip+.197*ridge)
-      const y=h-4+(.25+2.18*seed/28)*hash(i%cols,j)
+      // The 64 angular units wrap exactly at the last column. Split
+      // the larger ridges into diagonal tributaries, fine near the crest.
+      const u=64*i/cols+drift*t*3.6+fold*.44+noise(32*i/cols+seed,t*2.3,31)*.49
+      const spur=1-Math.abs(2*noise(u*.5,t*.79+seed,31)-1)
+      const gully=1-Math.abs(2*noise(2*u+.86*spur,t*2.31+seed,127)-1)
+      const ravine=1-Math.abs(2*noise(4*u+gully,t*3.68+seed,255)-1)
+      const chip=noise(u*8+spur,t*7.1+seed,511)-.5
+      const rib=.54*spur+.31*gully+.15*ravine
+      const radius=foot+width*(t+.185*lift+.096*(.5-rib))
+      const h=Math.pow(t,1.21)*peak*(1+(.65-.33*t)*(rib-.51)+.064*chip+.131*fold)
+      const y=h-3+1.3*hash(i%cols,j)
       pos.push(x*radius,y,z*radius)
-      uv.push(i/cols*circumference,t*width*.36+y*.37)
-      stone.push(sat(.02+1.1*rib),sat(chip+.5),seed===7?1:seed===17?.5:0)
+      uv.push(i/cols*circumference,t*width*.135+y*.84)
+      stone.push(sat(.04+1.28*rib),sat(.51+.31*chip+.61*fold-.31*layer),layer)
       if(i<cols&&j<rows){
         const next=index+cols+1
         tri.push(index,index+1,next,next,index+1,next+1)
       }
     }
   }
-  belt(low?416:568,low?3:5,941,415,.933,7)
-  belt(low?584:904,low?10:15,392,440,.927,17)
-  belt(low?340:552,low?8:12,106,216,.585,28)
+  // Nearest first, so hidden fragments on further belts fail depth.
+  belt(low?304:480,low?5:7,108,226,28)
+  belt(low?484:768,low?7:11,346,475,17)
+  belt(low?500:820,low?3:5,775,527,7)
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
@@ -480,7 +486,7 @@ export function desert({T,group,low,tex}){
   sky.name='High cirrus';sky.frustumCulled=false;sky.renderOrder=20
   const range=new T.Mesh(mountains(T,low),
     new T.ShaderMaterial({uniforms,vertexShader:rockVertex,fragmentShader:rockFragment,side:T.DoubleSide}))
-  range.name='Ribbed granite ridges'
+  range.name='Ribbed granite ridges';range.renderOrder=19
   group.add(sky,range,basin(T,low,gravel,rock,field,contact),scree(T,low,rock,contact),scrubBelt(T,low,contact,uniforms))
   return {
     update(t,evening=0){

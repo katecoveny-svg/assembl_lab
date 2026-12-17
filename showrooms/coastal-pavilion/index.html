@@ -157,7 +157,7 @@
         </div>
       </div>
     </div>
-    <p class="hint">Drag to look around<span>Tap the floor to step forward</span></p>
+    <p class="hint">Drag to look around<span>Pinch to zoom · Tap the floor to walk</span></p>
   </footer>
   <noscript>Enable JavaScript to explore the pavilion.</noscript>
   <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
@@ -228,7 +228,7 @@
       }
     }
     try{
-      const {createCoast}=await import(root+'/showcase/world/coast-study.js?v=field2')
+      const {createCoast}=await import(root+'/showcase/world/coast-study.js?v=sun3')
       const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
       const coast=createCoast({standalone:true,reduced,portrait:()=>innerWidth/innerHeight<.85,
         hasGL:!!window.WebGL2RenderingContext,onChange:changed})

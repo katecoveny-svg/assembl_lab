@@ -1,5 +1,5 @@
-import {pillows,upholstery} from './palm-daybed.js?v=field2'
-import {RoundedBoxGeometry,mergeGeometries} from './palm-kit.js?v=field2'
+import {pillows,upholstery} from './palm-daybed.js?v=sun3'
+import {RoundedBoxGeometry,mergeGeometries} from './palm-kit.js?v=sun3'
 
 // A crescent of reeded upholstery wraps around a pair of offset pebble tables.
 export function lounge({T,group,low,tex,swatch}){

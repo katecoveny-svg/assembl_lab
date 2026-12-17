@@ -25,16 +25,21 @@ export function oasis({T,group,low,tex}){
   const atlas=document.createElement('canvas')
   atlas.width=atlas.height=1024
   const g=atlas.getContext('2d')
-  for(const s of [-1,1])for(let j=0;j<68;j++){
-    const u=(j+r(0,.89))/68,x=256,y=926-908*u
-    const l=(.21+.78*sin(u**.78*PI)**.62)*r(158,251)
-    const dx=s*l*(1-.54*u**4),dy=max(-y+4,-l*r(.43,.93)-53*u)
-    g.fillStyle=choose(['#b6b792','#bab897','#f0edc6','#fffdd9','#d7dbbd'])
-    g.beginPath()
-    g.moveTo(x,y)
-    g.quadraticCurveTo(x+.52*dx,y+.73*dy-8,x+dx,y+dy)
-    g.quadraticCurveTo(x+.48*dx,y+.7*dy+6,x,y+11)
-    g.fill()
+  // Folded leaflets. Pinnae are gathered in runs with occasional
+  // open channels of sky. Let the last few taper to a single spear.
+  for(const s of [-1,1])for(let j=0;j<56;j++){
+    const u=(j+r(0,.64))/56,x=256,y=951-924*u
+    const l=(.18+.86*sin(u**.86*PI)**.66)*r(192,236)
+    const dx=s*l*(1-u**4),dy=max(-y*.87,-l*(.54+.16*sin(j*.96)+r(-.14,.19))-37*u)
+    const cap=x+dx,tip=y+dy,w=10+5*sin(u*PI)
+    const bend=x+dx*.46,bow=y+dy*.72-5
+    for(const t of [-1,1]){
+      g.fillStyle=t>0?choose(['#b8bb91','#a0a473','#c8cb9c']):choose(['#fff6c7','#fefde4','#e9edc7'])
+      g.beginPath();g.moveTo(x,y+t*w*.5)
+      g.quadraticCurveTo(bend,bow+t*w*.73,cap,tip)
+      g.quadraticCurveTo(bend,bow,x,y)
+      g.fill()
+    }
   }
   g.fillStyle='#cba45d'
   g.beginPath();g.moveTo(249,1024);g.lineTo(255,0);g.lineTo(264,1024);g.fill()
@@ -52,23 +57,26 @@ export function oasis({T,group,low,tex}){
     g.strokeStyle=c;g.lineWidth=w;g.stroke()
   }
   for(let j=0;j<2;j++){
-    g.save();g.translate(635+j*252,493);g.scale(.53,1)
-    const greens=['#5e7134','#53662e','#536230','#829244','#3b5026','#3e552c']
+    // The empty borders keep flowering sprays out of the fan tips in
+    // lower mip levels. Clip stray leaves before applying the transform.
+    g.save();g.beginPath();g.rect(525+j*252,8,223,458);g.clip()
+    g.translate(635+j*252,460);g.scale(.53,.95)
+    const greens=['#6f853e','#647945','#606e38','#839448','#374b2a','#385f36']
     stroke(0,4,-12,-421,7,'#5e5227')
     for(let i=0;i<16;i++){
       const f=i/16,x=-11*f,y=-405*f,s=i%2?1:-1
       const end=s*r(125,182)*(1-f**3),top=y-r(56,104)*(1-f**6)
       stroke(x,y,end,top,3.5,'#625123')
-      for(let k=0;k<11;k++){
+      for(let k=0;k<12;k++){
         const u=r()
-        paint(x+u*(end-x),y+(top-y)*u,s*r(.05,2.15),r(30,69),r(17,42),choose(greens))
+        paint(x+u*(end-x),y+(top-y)*u,s*r(.05,2.15),r(38,76),r(22,44),choose(greens))
       }
-      if(j||f<.21||r()<.25)continue
-      for(let k=0;k<6;k++){
-        const bx=end+r(-24,21),by=top+r(-17,17)
+      if(j||f<.17||r()<.19)continue
+      for(let k=0;k<8;k++){
+        const bx=end+r(-33,26),by=top+r(-21,27)
         const start=r(0,tau)
-        for(let m=0;m<3;m++)paint(bx,by,start+2.09*m,r(17,30),r(16,26),
-          choose(['#cf2458','#ea4063','#cf2350','#ff8f90','#a6244c','#ff5f80']))
+        for(let m=0;m<3;m++)paint(bx,by,start+2.09*m,r(19,34),r(18,27),
+          choose(['#db2772','#fe4282','#dc3464','#ff99a0','#b31358','#ff6598']))
         g.fillStyle='#ffdda7';g.fillRect(bx,by,4,3)
       }
     }
@@ -77,15 +85,16 @@ export function oasis({T,group,low,tex}){
   // Tapering split tips in the outer half of a pleated fan. Dry fronds
   // curl below the crown on a much narrower version of the same surface.
   for(let j=0;j<52;j++){
-    const x=518+j*9.61,h=r(306,490),w=r(3.8,6.6),lean=r(-12,12)
+    const x=518+j*9.61,h=412+47*sin(j*1.19)+r(-80,41)
+    const w=r(3.42,5.65),lean=r(-13,13)+11*sin(.36*j)
     const draw=(side,fill)=>{
       g.fillStyle=fill
       g.beginPath()
       g.moveTo(x+side*7,1023)
-      g.lineTo(x+side*w,811)
-      g.lineTo(x+lean*.33+side*w*.57,1023-h*.78)
+      g.lineTo(x+side*w,885)
+      g.lineTo(x+lean*.33+side*w*.57,1023-h*.66)
       g.lineTo(x+lean,1023-h)
-      g.lineTo(x+lean*.33,1023-h*.78)
+      g.lineTo(x+lean*.33,1023-h*.66)
       g.lineTo(x,1023)
       g.fill()
     }
@@ -94,7 +103,7 @@ export function oasis({T,group,low,tex}){
   }
   const map=new T.CanvasTexture(atlas)
   map.colorSpace=T.SRGBColorSpace
-  map.anisotropy=4
+  map.anisotropy=low?2:4
   // Ring sections with local tangents for bent stems and ribbed cactus.
   function tube(b,rows,n,col,ribs=0){
     let norm=V(0,0,1)
@@ -120,28 +129,29 @@ export function oasis({T,group,low,tex}){
     if(!far)contact(start,root*4,.82,-.015)
     const trunk=t=>V(x+lean*t*(1.76-.76*t),h*t-.13,z+bend*t+.155*sin(t*6))
     const rows=[[start,1.67*root,.31]]
-    const count=Math.ceil(h*(far?.85:low?2.6:3.2))
+    const count=Math.ceil(h*(far?.54:low?1.25:1.78))
     for(let i=1;i<=count;i++){
       const t=i/count
       const radius=root*(1-.24*t+.43*(1-t)**16+.45*t**14+.041*sin(17*t))
-      rows.push([trunk(t),radius,r(.85,1.21)*(1-.54*t**8)])
-      if(!far&&!low&&i<count)rows.push([trunk(t+.22/count),radius*1.024,.79*(1-.44*t**8)])
+      rows.push([trunk(t),radius,r(.91,1.12)*(1-.50*t**8)*(.48+.52*min(t*h,1))])
+      if(!far&&i<count&&t>.68)rows.push([trunk(t+.22/count),radius*1.033,.79*(1-.44*t**8)])
     }
-    tube(bark,rows,far?6:low?8:11,0xe4c4a2)
+    tube(bark,rows,far?5:low?8:10,0xe7ceb5)
     const c=trunk(1),phase=r(0,tau),leaves=far?18:low?32:43
     for(let j=0;j<leaves;j++){
       const a=j*spiral+phase,age=min(1,max(.01,(j+.4)/leaves+r(-.053,.053)))
       const origin=at(c,a,.059,.21-.55*age)
       const length=size*r(.89,1.27)
       const side=V(-sin(a),r(-.25,.25),cos(a)).normalize()
-      const tint=choose([0x768948,0x566936,0x767e4a,0x718254,0x475d3a,0x7b8446])
-      const brightness=r(.89,1.33)*(1-.44*age)
+      const tint=age>.865?choose([0x92854f,0x777034,0x747046]):
+        choose([0x839951,0x688744,0x677d4b,0x658a54,0x4d673e,0x808c45])
+      const brightness=r(.86,1.31)*(1.06-.54*age)
       if(date){
         const n=far?4:low?6:8
         for(let k=0;k<=n;k++){
           const f=k/n
           const m=at(origin,a,length*f*(.41+2.56*sin(.05+age*2.44)),length*f*(2.14-3.98*age+(1-f)*(1.46+3.20*age)))
-          const w=length*(.29+.25*sin(PI*f))
+          const w=length*(.32+.235*sin(PI*f))*(1-.57*f**6)
           for(let u=0;u<3;u++){
             const point=m.clone().addScaledVector(side,w*(u-1)*(1+.09*sin(f*13+a)))
             if(u!==1)point.y-=w*(.47+.21*sin(7*f+a*3))
@@ -150,9 +160,9 @@ export function oasis({T,group,low,tex}){
           }
         }
       }else{
-        const angle=1.24-age*2.34+r(-.14,.14)
+        const angle=1.46-age*2.48+r(-.21,.18)
         const axis=V(cos(a)*cos(angle),sin(angle),sin(a)*cos(angle))
-        const heel=origin.clone().addScaledVector(axis,length*r(.36,.84))
+        const heel=origin.clone().addScaledVector(axis,length*r(.28,.65))
         const stem=vert(wax,origin.clone().addScaledVector(side,-.047),0x8a8334,.4)
         vert(wax,origin.clone().addScaledVector(side,.047),0x8a8334,.5)
         vert(wax,heel.clone().addScaledVector(side,-.029),0xb3a252,.88,0,0,.032)
@@ -160,28 +170,28 @@ export function oasis({T,group,low,tex}){
         strip(wax,stem+3,2)
         // Fan blades open on a pleated surface then split into ribbons.
         const ribs=far?4:low?7:10
-        const bow=r(.14,.26)+age*.43,reach=length*r(1.13,1.53)
-        const width=r(1.02,1.33)
+        const bow=r(.15,.32)+age*.54,reach=length*r(1.25,1.69)
+        const width=r(.88,1.31)*min(1,.33+3.9*age)
         const alt=V().crossVectors(side,axis).normalize()
         const base=vert(paper,heel,tint,.46*brightness,.75,.002,.032)
         for(let k=0;k<=ribs;k++){
-          const b=(k/ribs-.5)*2*width,u=.504+.49*k/ribs
+          const b=(k/ribs-.5)*2*width,u=.514+.478*k/ribs
           const v=axis.clone().multiplyScalar(cos(b)).addScaledVector(side,.79*sin(b))
-          v.y-=.25*sin(b)**2*(1-age)
+          v.y-=.30*sin(b)**2*(1-age)
           const mid=heel.clone().addScaledVector(v,.47*reach)
-          mid.addScaledVector(alt,reach*(.061*(k%2)+.085*age))
-          const q=heel.clone().addScaledVector(v,reach*r(.87,1.07))
+          mid.addScaledVector(alt,reach*(.079*(k%2)+.074*age))
+          const q=heel.clone().addScaledVector(v,reach*r(.92,1.08))
           q.y-=bow*reach*r(.88,1.17)
           q.addScaledVector(side,.095*reach*sin(3*age+a))
           const light=brightness*r(.88,1.19)
           vert(paper,mid,tint,light,u,.236,.067)
-          const l=vert(paper,q,tint,1.25*light,u,.495,.121)
+          const l=vert(paper,q,tint,1.25*light,u,.484,.121)
           if(k)paper.i.push(base,l-3,l-1,l-3,l-2,l,l-3,l,l-1)
         }
       }
     }
-    const skirt=(date?.51:1)*size*r(.69,1.16)
-    for(let j=0;j<(far?12:low?18:31);j++){
+    const skirt=(date?.47:1)*size*r(.58,1.03)
+    for(let j=0;j<(far?6:low?15:24);j++){
       const a=j*spiral,len=skirt*r(.77,2.48),col=choose([0x926747,0x926548,0x71452c,0x86614a,0xb08b62])
       const base=at(c,a,root*.52,-r(-.1,.32))
       const d=r(.14,.39)*size
@@ -212,9 +222,9 @@ export function oasis({T,group,low,tex}){
     seed=Math.floor(189213+481*x+1380*z)>>>0
     const p=V(x,-.09,z)
     contact(p,h*.64,.57,-.017)
-    const count=low?16:21
+    const count=low?15:19
     for(let j=0;j<count;j++){
-      const progress=(j+.5)/count,y=h*r(.22,1.11)
+      const progress=(j+.5)/count,y=h*r(.31,1.06)*(1.04-.83*(progress-.5)**2)
       const end=at(p,axis,(progress-.5)*w*1.25+r(-.41,.41),y)
       const tip=at(end,axis+PI/2,r(-.67,.7),r(-.49,.2))
       const bent=p.clone().lerp(end,.25).add(V(r(-.29,.32),r(-.27,.17),r(-.27,.33)))
@@ -223,17 +233,17 @@ export function oasis({T,group,low,tex}){
       for(let i=0;i<14;i++){
         const f=i/13,a=i*spiral+j
         const c=f<.56?bent.clone().lerp(end,f/.56):end.clone().lerp(tip,(f-.56)/.44)
-        const size=r(.47,.89)*(low?1.07:1)
+        const size=r(.51,.95)*(low?1.07:1)
         const side=V(-sin(a),r(-.86,.86),cos(a)).normalize().multiplyScalar(size*.35)
         const dir=V(cos(a),r(-.94,1.45),sin(a)).normalize().multiplyScalar(size)
-        const tint=green<.31?0xffd8b3:0xffebf0
+        const tint=green<.31?0xffd7b8:0xfff3fa
         const u0=green<.14||f<r(.25,.48)?.749:.503
         for(let k=0;k<3;k++){
           const m=c.clone().addScaledVector(dir,k*.48)
           m.y+=k===1?.116:0
           for(let u=0;u<2;u++){
             const l=vert(paper,m.clone().addScaledVector(side,u*2-1),tint,
-              (.52+.56*f)*(.53+.441*k),u0+.24*u,.515+.239*k,.014+.016*k)
+              (.51+.78*f)*(.59+.41*k),u0+.24*u,.546+.222*k,.014+.016*k)
             if(k&&u)strip(paper,l,2)
           }
         }
@@ -272,7 +282,13 @@ export function oasis({T,group,low,tex}){
         const span=w*(.47+.75*sin(t*PI))*(1-t**4)
         for(let u=0;u<3;u++){
           const q=at(m,a+PI/2,span*(u-1),u===1?0:(.41+.23*sin(7*a+u+t))*span)
-          const l=vert(wax,q,t===1?0x826441:tint,(.21+.84*t)*(u===1?.69:1.34),1+u*.5,t,.014*t*t)
+          if(i===segments){
+            // Both halves share the tip. No collapsed triangles.
+            const l=vert(wax,m,0x896445,1,1.5,1,.014)
+            wax.i.push(l-3,l-2,l,l-2,l-1,l)
+            break
+          }
+          const l=vert(wax,q,tint,(.21+.84*t)*(u===1?.69:1.34),1+u*.5,t,.014*t*t)
           if(i&&u)strip(wax,l,3)
         }
       }
@@ -362,7 +378,7 @@ export function oasis({T,group,low,tex}){
   // multiple clumps around each larger specimen.
   seed=17112
   function tussock(p,h,straw){
-    const blades=low?15:26,a0=r(0,tau),radius=r(.55,.94)*h
+    const blades=low?12:21,a0=r(0,tau),radius=r(.55,.94)*h
     const tint=straw?choose([0xd6b277,0xbfa064,0xd7bc8d]):choose([0x9ba379,0x85884c,0x878549])
     contact(p,h*.83,.54,-.019)
     for(let j=0;j<blades;j++){
@@ -425,6 +441,24 @@ export function oasis({T,group,low,tex}){
     if(b===wax||b===paper){
       material.customProgramCacheKey=()=>b===paper?'coachella-wind':'succulent-bloom'
       material.onBeforeCompile=s=>{
+        if(b===paper){
+          // Smooth 1-pixel splits on MSAA targets while keeping each
+          // leaflet opaque to depth tests on either side of the crown.
+          s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
+            // A nearly edge-on spray can span several atlas cells per
+            // pixel. Limit the footprint to the gutter on grazing faces.
+            vec2 dx=dFdx(vMapUv),dy=dFdy(vMapUv);
+            float span=max(dot(dx,dx),dot(dy,dy));
+            float limitScale=.028*inversesqrt(max(span,.000784));
+            diffuseColor*=textureGrad(map,vMapUv,dx*limitScale,dy*limitScale);
+            if (vMapUv.x>.5 && vMapUv.y<.5)
+              diffuseColor.a*=1.-smoothstep(.44,.48,vMapUv.y);
+          `).replace('#include <alphatest_fragment>',`
+            float edge=.36*min(.62,fwidth(diffuseColor.a))+.038;
+            diffuseColor.a=smoothstep(alphaTest-edge,alphaTest+edge,diffuseColor.a);
+            if (diffuseColor.a<.01) discard;
+          `)
+        }
         if(b===wax){
           // Blue bloom, tapering gold edges on agaves and irregular lines
           // of areoles along each fluted cactus rib. Filter below a pixel.
@@ -472,11 +506,16 @@ export function oasis({T,group,low,tex}){
           float u=9.425*vMapUv.x,v=vMapUv.y;
           float scale=sin(v*9.2)+.46*sin(v*24.);
           float y=v*16.2+.127*sin(u+v*17.)+.41*scale+.057*sin(3.*u+v*8.);
-          float band=fract(y);
-          float rim=1.-smoothstep(.016,.14+fwidth(y),abs(band-.19));
-          float wear=.5+.22*sin(2.*u-6.*v)+.12*scale;
-          diffuseColor.rgb*=mix(vec3(1.01,.98,.94),vec3(1.49,1.41,1.31),band)
-                    *(1.-.47*wear*rim*(1.-smoothstep(.08,.58,fwidth(y))));
+          float scar=.5+.5*cos(4.*u+2.8*y);
+          float band=y+.14*scar;
+          float wear=.55+.22*sin(2.*u-6.*v)+.12*scale;
+          float relief=1.-smoothstep(.14,.80,fwidth(band));
+          // Old leaf bases split diagonally. Keep scars local and let
+          // the bark texture dominate when they resolve below a pixel.
+          float line=abs(fract(band)-.5);
+          float ridge=smoothstep(.08,.25,line)-.5;
+          diffuseColor.rgb*=vec3(1.31,1.26,1.16)*(1.+relief*wear*(.35*ridge+.24*(scar-.5)));
+          diffuseColor.rgb*=.98+.083*scale+.055*sin(13.*u+sin(v*19.));
         `)
       }
     }
@@ -499,7 +538,7 @@ export function oasis({T,group,low,tex}){
   }
   add(bark,'Palm bark',{map:tex('pohutukawa-bark.webp'),roughness:.97})
   add(wax,'Palm stems and succulents')
-  add(paper,'Palms and bougainvillea',{map,alphaTest:.272})
+  add(paper,'Palms and bougainvillea',{map,alphaTest:.366,alphaToCoverage:true})
   add(clay,'Wheel-thrown ceramic planters',{roughness:.44})
   return {update(t,e=0){time.value=t;dusk.value=e},dispose(){map.dispose()}}
 }

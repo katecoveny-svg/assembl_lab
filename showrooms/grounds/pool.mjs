@@ -278,9 +278,69 @@ function waterMaterial(ctx,target,metal,stairs){
   })
 }
 
+// Project just the part of the reflected view that can reach the basin.
+// Each refracted sample stays inside the water's edge. Leave a padded
+// border for the rough mip levels and for vertical wave displacement.
+function windowOnWater(layout,target){
+  const {x0,x1,z0,z1}=layout.pool
+  const corner=new T.Vector4()
+  return (matrix,h)=>{
+    let l=1,r=-1,b=1,t=-1,behind=0
+    for(const x of [x0,x1])for(const z of [z0,z1]){
+      corner.set(x,h,z,1).applyMatrix4(matrix)
+      if(corner.w<.02){behind++;continue}
+      const u=corner.x/corner.w,v=corner.y/corner.w
+      l=Math.min(u,l);r=Math.max(u,r);b=Math.min(v,b);t=Math.max(v,t)
+    }
+    // A straddling quad can cover any part of the viewport.
+    target.scissorTest=behind===0
+    if(behind)return behind<4
+    if(r< -1.06||l>1.06||t< -1.06||b>1.06)return false
+    const w=target.width*.5,d=target.height*.5
+    const dx=Math.ceil(w*.06)+8,dy=Math.ceil(d*.06)+8
+    const a=Math.max(0,Math.floor(w*(1+l))-dx),c=Math.max(0,Math.floor(d*(1+b))-dy)
+    const endX=Math.min(2*w,Math.ceil(w*(1+r))+dx),endY=Math.min(2*d,Math.ceil(d*(1+t))+dy)
+    target.scissor.set(a,c,endX-a,endY-c)
+    return true
+  }
+}
+
+// The moving water filters away pores and fine specular detail. Share
+// diffuse shaders for opaque solids in this pass alone. Animated leaves,
+// glass, the sky and all custom vertex deformations keep their own shaders.
+function reflectionFinish(){
+  const library=new Map(),replaced=[]
+  function simplify(o){
+    const m=o.material,a=o.geometry?.attributes
+    if(!o.isMesh||!m?.isMeshStandardMaterial||m.transparent||m.alphaTest||
+      a.rootGrowth||a.growth||a.sway||a.tip||a.wind||o.customDepthMaterial)return
+    let copy=library.get(m)
+    if(!copy){
+      copy=new T.MeshLambertMaterial({side:m.side,vertexColors:m.vertexColors,map:m.map})
+      library.set(m,copy)
+      // The planner can rebuild the dining setting without replacing the pool.
+      const free=()=>{m.removeEventListener('dispose',free);library.delete(m);copy.dispose()}
+      m.addEventListener('dispose',free)
+      copy.userData.detach=()=>m.removeEventListener('dispose',free)
+    }
+    copy.map=m.map
+    copy.color.copy(m.color)
+    copy.emissive.copy(m.emissive)
+    copy.emissiveIntensity=m.emissiveIntensity
+    replaced.push(o,m)
+    o.material=copy
+  }
+  return {
+    use(scene){scene.traverseVisible(simplify)},
+    restore(){while(replaced.length){const m=replaced.pop();replaced.pop().material=m}},
+    dispose(){for(const copy of library.values()){copy.userData.detach();copy.dispose()}library.clear()}
+  }
+}
+
 // A reflected camera above the same pool plane would see the underside of
 // the deck. An oblique near plane removes everything below the waterline.
 function planar(ctx,surface,target,uniforms){
+  const coverage=windowOnWater(ctx.layout,target),finish=reflectionFinish()
   const virtual=new T.PerspectiveCamera()
   const eye=new T.Vector3(),dir=new T.Vector3(),up=new T.Vector3(),normal=new T.Vector3(0,1,0)
   const plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4()
@@ -312,6 +372,7 @@ function planar(ctx,surface,target,uniforms){
     virtual.updateMatrixWorld()
     virtual.projectionMatrix.copy(projection)
     uniforms.reflection.value.multiplyMatrices(projection,virtual.matrixWorldInverse)
+    if(!coverage(uniforms.reflection.value,h)){dirty=true;return}
     plane.set(normal,-h+.004).applyMatrix4(virtual.matrixWorldInverse)
     clip.set(plane.normal.x,plane.normal.y,plane.normal.z,plane.constant)
     const m=virtual.projectionMatrix.elements
@@ -328,16 +389,18 @@ function planar(ctx,surface,target,uniforms){
       surface.visible=false
       renderer.setRenderTarget(target)
       if(!renderer.autoClear)renderer.clear()
+      finish.use(scene)
       renderer.render(scene,virtual)
       dirty=false;last=t;lastEvening=evening;lastHeight=h
     }finally{
+      finish.restore()
       renderer.setRenderTarget(previous,face,level)
       sm.autoUpdate=auto;sm.needsUpdate=needs
       surface.visible=true
       busy=false
     }
   }
-  return invalidate
+  return {invalidate,dispose:finish.dispose}
 }
 
 // Merge pieces by trade while retaining a fine expansion joint around each
@@ -444,7 +507,7 @@ export function pool(ctx){
   surface.receiveShadow=true
   group.add(surface)
   const u=material.uniforms
-  const invalidate=planar(ctx,surface,target,u)
+  const {invalidate,dispose:releaseMirror}=planar(ctx,surface,target,u)
   let current=0,lastBuild=-1
   function ripple(p){
     if(!p||!surface.visible)return
@@ -472,6 +535,7 @@ export function pool(ctx){
   }
   function dispose(){
     surface.onBeforeRender=()=>{}
+    releaseMirror()
     target.dispose()
   }
   update(0,1,0)
