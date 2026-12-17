@@ -1751,132 +1751,6 @@ function buildFloorPlanLinework() {
   return { mesh: new THREE.LineSegments(geo, mat), mat, geo, count: segs.length / 3 };
 }
 
-// === SHARED REALISTIC VOLUMETRIC TSL FLAME MATERIAL ===
-function makeVolumetricFlameMaterial() {
-  const flameMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
-  flameMat.positionNode = Fn(() => {
-    const h = clamp(positionLocal.y.div(0.95), 0.0, 1.0);
-    const n1 = mx_noise_float(vec3(positionLocal.x.mul(3.5), positionLocal.y.mul(2.8).sub(time.mul(4.8)), positionLocal.z.mul(3.5)));
-    const n2 = mx_noise_float(vec3(positionLocal.x.mul(7.0).add(3.1), positionLocal.y.mul(5.5).sub(time.mul(7.4)), positionLocal.z.mul(7.0)));
-    const sway = h.mul(h).mul(0.22);
-    return vec3(positionLocal.x.add(n1.mul(sway)).add(n2.mul(sway.mul(0.35))), positionLocal.y, positionLocal.z.add(n2.mul(sway)).sub(n1.mul(sway.mul(0.3))));
-  })();
-  flameMat.colorNode = Fn(() => {
-    const st = uv(), h = clamp(st.y, 0.0, 1.0);
-    const n = mx_noise_float(vec3(st.x.mul(4.5), st.y.mul(3.2).sub(time.mul(5.2)), float(1.7))).mul(0.5).add(0.5);
-    const core = mix(vec3(1.3, 0.78, 0.26), vec3(1.05, 0.34, 0.04), smoothstep(0.05, 0.58, h));
-    const tip = mix(core, vec3(0.95, 0.14, 0.02), smoothstep(0.50, 0.96, h));
-    return tip.mul(n.mul(0.75).add(0.45));
-  })();
-  flameMat.opacityNode = Fn(() => {
-    const st = uv(), h = clamp(st.y, 0.0, 1.0);
-    const edge = float(1.0).sub(st.x.sub(0.5).abs().mul(2.0)).clamp(0.0, 1.0);
-    const turb = mx_noise_float(vec3(st.x.mul(5.2), st.y.mul(4.0).sub(time.mul(6.1)), float(3.4))).mul(0.5).add(0.5);
-    const mask = smoothstep(0.0, 0.18, h).mul(float(1.0).sub(smoothstep(0.42, 0.98, h.add(turb.mul(0.28)))));
-    return clamp(mask.mul(pow(edge, 1.35)).mul(0.7), 0.0, 0.6);
-  })();
-  return flameMat;
-}
-
-// === SCULPTURAL OUTDOOR FIRE PIT (ZERO square sparks — uses tiny smooth glowing ember spheres!) ===
-function buildOutdoorFirePit(parent, pos, flameMat) {
-  const g = new THREE.Group(); g.position.copy(pos); parent.add(g);
-  const basaltMat = new THREE.MeshStandardMaterial({ color: 0x2d3034, roughness: 0.84, metalness: 0.08 });
-  const steelMat = new THREE.MeshStandardMaterial({ color: 0x16181b, roughness: 0.42, metalness: 0.78 });
-  const logMat = new THREE.MeshStandardMaterial({ color: 0x221914, roughness: 0.96, emissive: 0x5c1404, emissiveIntensity: 0.45 });
-
-  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.82, 0.34, 32), basaltMat);
-  plinth.position.y = 0.17; plinth.castShadow = plinth.receiveShadow = true; g.add(plinth);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.055, 14, 32), steelMat);
-  rim.rotation.x = Math.PI / 2; rim.position.y = 0.34; g.add(rim);
-  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.42, 0.14, 24), steelMat);
-  bowl.position.y = 0.29; g.add(bowl);
-
-  const emberMat = new THREE.MeshBasicNodeMaterial();
-  emberMat.colorNode = Fn(() => {
-    const p = positionLocal.xz.mul(8.5);
-    const n = mx_noise_float(vec3(p.x, p.y, time.mul(1.2))).mul(0.5).add(0.5);
-    const pulse = sin(time.mul(3.4).add(n.mul(6.0))).mul(0.22).add(0.78);
-    const radial = clamp(float(1.0).sub(positionLocal.xz.length().div(0.46)), 0.0, 1.0);
-    return mix(vec3(0.22, 0.03, 0.01), vec3(1.85, 0.58, 0.08), n.mul(pulse).mul(radial));
-  })();
-  const embers = new THREE.Mesh(new THREE.CircleGeometry(0.46, 24), emberMat);
-  embers.rotation.x = -Math.PI / 2; embers.position.y = 0.365; g.add(embers);
-
-  for (const [rx, ry, rz, px, pz] of [[1.42, 0.4, 0.25, -0.06, 0.02], [1.46, 1.85, -0.22, 0.05, -0.04], [1.38, 3.1, 0.18, 0.0, 0.08], [1.5, 4.6, -0.15, -0.04, -0.06]]) {
-    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.054, 0.56, 9), logMat);
-    log.position.set(px, 0.42, pz); log.rotation.set(rx, ry, rz); log.castShadow = true; g.add(log);
-  }
-
-  const flameGeo = new THREE.ConeGeometry(0.24, 0.92, 16, 18, true); flameGeo.translate(0, 0.46, 0);
-  for (const [fx, fz, sc, ry] of [[0, 0, 1.05, 0], [0.11, 0.06, 0.78, 1.3], [-0.10, 0.08, 0.82, 2.6], [0.05, -0.11, 0.72, 4.1], [-0.08, -0.07, 0.66, 5.2]]) {
-    const fm = new THREE.Mesh(flameGeo, flameMat); fm.position.set(fx, 0.36, fz); fm.scale.set(sc, sc * (0.9 + (ry % 1) * 0.25), sc); fm.rotation.y = ry; g.add(fm);
-  }
-
-  const sparkCount = 18, sparkGeo = new THREE.IcosahedronGeometry(0.007, 0);
-  const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffa638, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
-  const sparks = new THREE.InstancedMesh(sparkGeo, sparkMat, sparkCount), rand = mulberry32(7719), spData = [], spDummy = new THREE.Object3D();
-  for (let i = 0; i < sparkCount; i++) spData.push({ a: rand() * 6.28, r: 0.05 + rand() * 0.20, ph: rand(), sp: 0.36 + rand() * 0.32 });
-  sparks.frustumCulled = false; g.add(sparks);
-
-  const fireLight = new THREE.PointLight(0xff7b24, 5.6, 10.0, 1.65);
-  fireLight.position.set(0, 0.88, 0); g.add(fireLight);
-
-  return (t) => {
-    fireLight.intensity = 5.0 + Math.sin(t * 11.3) * 0.85 + Math.cos(t * 19.7) * 0.5;
-    fireLight.position.x = Math.sin(t * 7.2) * 0.04;
-    fireLight.position.z = Math.cos(t * 8.4) * 0.04;
-    for (let i = 0; i < sparkCount; i++) {
-      const s = spData[i], life = (s.ph + t * s.sp) % 1.0;
-      const rad = s.r + life * 0.22, ang = s.a + life * 2.2;
-      spDummy.position.set(Math.cos(ang) * rad, 0.42 + life * 1.45, Math.sin(ang) * rad);
-      spDummy.scale.setScalar((1.0 - life) * 1.05);
-      spDummy.updateMatrix(); sparks.setMatrixAt(i, spDummy.matrix);
-    }
-    sparks.instanceMatrix.needsUpdate = true;
-  };
-}
-
-// === SLEEK ARCHITECTURAL INDOOR FIREPLACE (recessed into the concrete chimney breast!) ===
-function buildIndoorFireplace(parent, pos, travertineMat, blackSteelMat, flameMat) {
-  const g = new THREE.Group(); g.position.copy(pos); parent.add(g);
-  const hearth = new THREE.Mesh(new RoundedBoxGeometry(1.76, 0.24, 0.72, 3, 0.015), travertineMat);
-  hearth.position.set(0, 0.12, 0.14); hearth.castShadow = hearth.receiveShadow = true; g.add(hearth);
-  const fireboxMat = new THREE.MeshStandardMaterial({ color: 0x101114, roughness: 0.65, metalness: 0.55 });
-  const surround = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.86, 0.44), blackSteelMat);
-  surround.position.set(0, 0.68, -0.02); g.add(surround);
-  const cavity = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.70, 0.42), fireboxMat);
-  cavity.position.set(0, 0.66, 0.04); g.add(cavity);
-
-  const emberMat = new THREE.MeshBasicNodeMaterial();
-  emberMat.colorNode = Fn(() => {
-    const p = positionLocal.xz.mul(10.0);
-    const n = mx_noise_float(vec3(p.x, p.y, time.mul(1.1))).mul(0.5).add(0.5);
-    const pulse = sin(time.mul(3.1).add(n.mul(5.5))).mul(0.20).add(0.80);
-    return mix(vec3(0.24, 0.03, 0.01), vec3(1.9, 0.60, 0.08), n.mul(pulse));
-  })();
-  const emberBed = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.30), emberMat);
-  emberBed.rotation.x = -Math.PI / 2; emberBed.position.set(0, 0.34, 0.06); g.add(emberBed);
-
-  const logMat = new THREE.MeshStandardMaterial({ color: 0x1e1612, roughness: 0.96, emissive: 0x5c1404, emissiveIntensity: 0.48 });
-  for (const [lx, lz, ry] of [[-0.24, 0.06, 0.18], [0.18, 0.08, -0.22], [-0.02, 0.04, 0.04]]) {
-    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.046, 0.52, 8), logMat);
-    log.position.set(lx, 0.40, lz); log.rotation.set(0, ry, Math.PI / 2 + 0.06); g.add(log);
-  }
-
-  const flameGeo = new THREE.ConeGeometry(0.14, 0.52, 14, 14, true); flameGeo.translate(0, 0.26, 0);
-  for (const [fx, fz, sc, ry] of [[-0.26, 0.06, 0.85, 0.5], [-0.05, 0.04, 1.05, 1.9], [0.16, 0.07, 0.92, 3.4], [0.32, 0.05, 0.72, 4.9]]) {
-    const fm = new THREE.Mesh(flameGeo, flameMat); fm.position.set(fx, 0.35, fz); fm.scale.set(sc, sc * 0.95, sc); fm.rotation.y = ry; g.add(fm);
-  }
-
-  const hearthLight = new THREE.PointLight(0xff8430, 4.4, 7.5, 1.6);
-  hearthLight.position.set(0, 0.78, 0.42); g.add(hearthLight);
-
-  return (t) => {
-    hearthLight.intensity = 4.0 + Math.sin(t * 9.8) * 0.65 + Math.cos(t * 16.4) * 0.35;
-  };
-}
-
 // Procedural hand-laid teak deck texture (warm golden-brown slats + crisp dark Sikaflex caulk seams)
 function makeTeakDeckTexture(repeatX = 3, repeatY = 8) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 512;
@@ -2705,7 +2579,7 @@ async function boot() {
   })();
   const downlightMat = new THREE.MeshStandardMaterial({ color: 0xfff4dc, emissive: new THREE.Color(0xffdfaa), emissiveIntensity: 2.0, roughness: 0.2 });
 
-  // Soft Room-at-Dawn contact-shadow helper (zero shadow-map cost, grounds furniture, firepit & loungers cleanly)
+  // Soft Room-at-Dawn contact-shadow helper (zero shadow-map cost, grounds furniture & loungers cleanly)
   const contactMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
   contactMat.colorNode = vec3(0.05, 0.04, 0.035);
   contactMat.opacityNode = Fn(() => {
@@ -2730,14 +2604,6 @@ async function boot() {
   addBoxTo(archWallsGroup, 0.32, 3.3, 6.2, charredMat, -6.65, 1.65, -3.4);
   addBoxTo(archWallsGroup, 0.32, 3.3, 4.4, plasterMat, 5.45, 1.65, -4.3);
   for (let i = 0; i < 20; i++) addBoxTo(archWallsGroup, 0.055, 3.16, 0.055, cedarMat, -6.83, 1.65, -6.2 + i * 0.30);
-  // Board-formed concrete chimney breast (anchors the indoor architectural fireplace!)
-  addTo(archWallsGroup, new RoundedBoxGeometry(1.95, 3.45, 1.45, 2, 0.02), concreteMat, -4.65, 1.72, -6.45);
-  addBoxTo(archRoofGroup, 2.04, 0.14, 1.54, blackSteelMat, -4.65, 3.50, -6.45);
-  addTo(archRoofGroup, new RoundedBoxGeometry(1.92, 1.38, 1.40, 2, 0.02), concreteMat, -4.65, 4.24, -6.45);
-  addBoxTo(archRoofGroup, 2.02, 0.09, 1.50, blackSteelMat, -4.65, 4.94, -6.45);
-  addTo(archRoofGroup, new THREE.CylinderGeometry(0.14, 0.14, 0.92, 16), blackSteelMat, -4.65, 5.36, -6.45);
-  addTo(archRoofGroup, new THREE.CylinderGeometry(0.24, 0.24, 0.05, 16), blackSteelMat, -4.65, 5.84, -6.45);
-
   for (const mx of [-6.45, -4.70, -2.95, 1.85, 3.55, 5.25]) addBoxTo(archGlassGroup, 0.06, 3.22, 0.085, blackSteelMat, mx, 1.72, -0.35);
   addBoxTo(archGlassGroup, 11.9, 0.07, 0.10, blackSteelMat, -0.6, 3.28, -0.35);
   addBoxTo(archGlassGroup, 11.9, 0.05, 0.10, blackSteelMat, -0.6, 0.15, -0.35);
@@ -2753,7 +2619,6 @@ async function boot() {
   const coveMat = new THREE.MeshBasicMaterial({ color: 0xffe4be });
   addTo(archRoofGroup, new THREE.BoxGeometry(10.8, 0.025, 0.06), coveMat, -0.5, 3.24, -6.02, false, false);
 
-  const sharedFlameMat = makeVolumetricFlameMaterial();
   // journey start: the boat comes out of the cave onto glassy rippled garden water, then you step off at the mossy stone bank
   let rideBoat = null, rideWater = null;
   if (EMBED) {
@@ -2946,10 +2811,6 @@ async function boot() {
   // pool basin lid: bare site turf over the pool cut until the base assembles (journey embed only)
   let poolLid = null;
   if (EMBED) { const lg = new THREE.PlaneGeometry(14.4, 8.2); lg.rotateX(-Math.PI / 2); poolLid = new THREE.Mesh(lg, terrainMat); poolLid.position.set(-1.68, -0.338, 5.0); poolLid.receiveShadow = true; scene.add(poolLid); }
-  const updateOutdoorFire = buildOutdoorFirePit(archBaseGroup, new THREE.Vector3(4.95, 0.12, 5.15), sharedFlameMat);
-  addContactShadow(archBaseGroup, 2.25, 2.25, 4.95, 0.126, 5.15);
-  const updateIndoorFire = buildIndoorFireplace(archWallsGroup, new THREE.Vector3(-4.65, 0.13, -5.72), travertineMat, blackSteelMat, sharedFlameMat);
-
   const loungeWarmLight = new THREE.PointLight(0xffdfb2, 4.0, 12.0, 1.45); loungeWarmLight.position.set(-1.1, 2.92, -3.2); archInteriorGroup.add(loungeWarmLight);
   const cedarWashLight = new THREE.PointLight(0xffd6a6, 2.2, 7.5, 1.6); cedarWashLight.position.set(-4.8, 2.55, -2.8); archInteriorGroup.add(cedarWashLight);
   const kitchenWarmLight = new THREE.PointLight(0xffddb0, 2.4, 9.5, 1.6); kitchenWarmLight.position.set(2.65, 2.75, -3.55); archInteriorGroup.add(kitchenWarmLight);
@@ -3289,13 +3150,13 @@ async function boot() {
     if (hoveredShowcase) window.open(LAB_ORIGIN + hoveredShowcase.path, '_blank', 'noopener');
   });
 
-  // === SCROLL CHOREOGRAPHY: Coastal Sand Dunes Fly-In -> Flying Manu & Delicate Kōwhai -> House Builds Itself -> Pool, Garden & Yacht -> Interior, Fireplace & Aquascape ===
+  // === SCROLL CHOREOGRAPHY: Coastal Sand Dunes Fly-In -> Flying Manu & Delicate Kōwhai -> House Builds Itself -> Pool, Garden & Yacht -> Interior & Aquascape ===
   const camPath = new THREE.CatmullRomCurve3([
     new THREE.Vector3(2.8, 3.3, 24.5),    // Opening low over golden coastal sand dunes / garden approach
     new THREE.Vector3(-2.4, 3.8, 15.2),   // Gliding past coastal drifts & framing kōwhai/pōhutukawa
     new THREE.Vector3(6.6, 4.9, 9.8),     // Elevated architectural reveal (house builds itself from floor plan)
-    new THREE.Vector3(5.6, 2.35, 9.2),    // Clean hero angle: fire pit terrace, turquoise caustic pool, deck & pavilion
-    new THREE.Vector3(1.55, 1.55, -0.45)  // Inside the pavilion: indoor fireplace, piled wool rug, Franklin & aquascape
+    new THREE.Vector3(5.6, 2.35, 9.2),    // Clean hero angle: stone terrace, turquoise caustic pool, deck & pavilion
+    new THREE.Vector3(1.55, 1.55, -0.45)  // Inside the pavilion: piled wool rug, Franklin & aquascape
   ], false, 'centripetal');
 
   const lookPath = new THREE.CatmullRomCurve3([
@@ -3550,8 +3411,6 @@ async function boot() {
     aquarium.update(t);
     yacht.update(t);
     updateStackDolphin(t);
-    updateOutdoorFire(t);
-    updateIndoorFire(t);
 
     // Project interactive 3D showcase pins smoothly
     const vw = window.innerWidth, vh = window.innerHeight;

@@ -1,7 +1,7 @@
 // Embedded Coastal House. Public agency controls can request a camera or
 // activation. Material data and personal selections never enter this frame.
 import {fresh,roomFor,stageNames} from '../../shared/specification.mjs'
-import {loadRoom} from './room-start.mjs?v=bay4'
+import {loadRoom} from './room-start.mjs?v=depth5'
 import {movement} from './move.mjs'
 import {code,readEye} from './navigation.mjs'
 
@@ -68,29 +68,67 @@ function showViews(){
  if(!flight)reflectView()
 }
 const post=(type,data={})=>{if(origin)parent.postMessage({type,...data},origin)}
+// From the threshold to the first surveyed bend, the lens travels 93 cm.
+// Keep sub-step precision in the renderer. Only the shared Studio address
+// uses whole steps. Schedule the next camera sample after GPU completion.
+let invited=false,arrival=null,scrollTimer=0
+function cancelArrival(){
+ if(arrival)clearTimeout(arrival.timer)
+ arrival=null
+ clearTimeout(scrollTimer);scrollTimer=0
+}
+function advance(now){
+ const pass=arrival
+ if(!pass||pass.timer)return
+ // Two slow draws in a row end the pass at the current pose. Compilation
+ // of the very first frame alone is a poor measure of sustained speed.
+ const cost=now-pass.sent
+ pass.slow=cost>160?pass.slow+1:0
+ if(pass.slow>=2||cost>480){
+   cancelArrival()
+   spec.t=Math.round(spec.t);engine.request()
+   return
+ }
+ pass.timer=setTimeout(()=>{
+   pass.timer=0
+   if(arrival!==pass)return
+   if(!visible||active||document.hidden||!motion){cancelArrival();return}
+   pass.sent=performance.now()
+   const u=Math.min(1,(pass.sent-pass.start)/4750)
+   spec.t=107*u*u*(3-2*u)
+   if(u===1)cancelArrival()
+   engine.request()
+ },Math.max(0,32-cost))
+}
 function stop(){
  if(finished)return
+ cancelArrival()
  finished=true;ready=false;walk?.stop();showViews()
  post(interactive?'assembl-room-error':'assembl-walk-error')
  engine?.close()
 }
 canvas.addEventListener('webglcontextlost',stop)
 addEventListener('pagehide',e=>{if(!e.persisted)stop()})
-function send(){
+function send(_marks,metrics){
  if(!ready||finished||flight)return
  if(firstDraw){
-   slow=performance.now()-firstDraw>480
+   const now=performance.now()
+   slow=now-firstDraw>480
+   if(invited&&!(metrics?.software??slow)&&!document.hidden){
+     arrival={start:now,sent:now,timer:0,slow:0}
+   }
    firstDraw=0
  }
  if(!interactive){
    post('assembl-walk-frame',{t:spec.t,width:canvas.clientWidth,height:canvas.clientHeight,dpr:devicePixelRatio})
    return
  }
+ if(arrival)advance(performance.now())
  reflectView()
- const eye=code(spec.eye),key=spec.t+'|'+eye
+ const t=Math.round(spec.t),eye=code(spec.eye),key=t+'|'+eye
  if(posted===key)return
  posted=key
- post('assembl-room-pose',{t:spec.t,eye})
+ post('assembl-room-pose',{t,eye})
 }
 async function start(){
  try{
@@ -100,7 +138,7 @@ async function start(){
    const atelier=installation()
    engine=await createRoom({
      canvas,atelier,opening:'embedded',
-     get:()=>({...roomFor(spec),presentation:true,moving:!!flight||!!walk?.moving,
+     get:()=>({...roomFor(spec),presentation:true,moving:!!arrival||!!scrollTimer||!!flight||!!walk?.moving,
        ambient:interactive&&ready&&motion&&visible}),
      onError:stop,onFrame:send
    })
@@ -145,13 +183,20 @@ addEventListener('message',e=>{
  if(!Number.isInteger(req.t)||req.t<0||req.t>1000)return
  if(interactive){
    if(typeof req.focus!=='boolean'||typeof req.visible!=='boolean'||typeof req.motion!=='boolean')return
+   if(req.light===0||req.light===1)spec.light=req.light
    if(!origin&&req.eye)spec.eye=readEye(req.eye)
    const enter=req.focus&&!active
    active=req.focus;visible=req.visible;motion=req.motion
+   invited=req.approach===true&&motion&&visible&&!active&&!spec.eye&&(req.t===0||!!arrival)
+   if(!invited)cancelArrival()
+   if(!active&&motion&&visible&&!spec.eye&&!arrival&&spec.t!==req.t){
+     // Restore full resolution once the parent finishes scrolling.
+     scrollTimer=setTimeout(()=>{scrollTimer=0;engine?.request()},135)
+   }
    if(enter&&ready)canvas.focus({preventScroll:true})
    walk?.update()
  }
- if(!spec.eye&&!flight)spec.t=req.t
+ if(!spec.eye&&!flight&&!arrival)spec.t=req.t
  if(interactive)showViews()
  if(!origin){origin=e.origin;start()}
  else engine?.request()

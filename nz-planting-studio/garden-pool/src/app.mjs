@@ -17,7 +17,7 @@ import {siteView,footprints} from '../../../shared/design/parcel.mjs'
 const parcel=siteView()
 import {plan} from './plan.mjs'
 
-import {outline,conflict,initial,fit,measures,brushes,species} from './model.mjs'
+import {outline,conflict,initial,fit,measures,brushes,species} from './model.mjs?v=drift7'
 const el=id=>document.getElementById(id)
 const canvas=document.querySelector('canvas')
 const undo=[],redo=[]
@@ -268,7 +268,7 @@ async function launch(usePlan){
     document.querySelector('footer').textContent='Concept · 2D planting plan'
     canvas.setAttribute('aria-label','Garden plan. Arrow keys move the planting point. Enter paints.')
   }else{
-    const {garden}=await import('./scene.mjs?v=basin6')
+    const {garden}=await import('./scene.mjs?v=drift7')
     scene=garden(canvas)
   }
   const views=['Garden','Pool','Plan','Deck']

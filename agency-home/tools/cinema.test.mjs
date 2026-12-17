@@ -39,9 +39,14 @@ const journey=async()=>{
    const cover=q('#architecture-opening img')
    await cover.decode()
    const shape=width/height
-   const variant=shape<=29/30?'tablet':'wide'
-   test(cover.currentSrc.endsWith('/showcase/estuary-'+variant+'.jpg'),'opening image')
-   test(cover.complete&&cover.naturalWidth>=740,'missing full opening image')
+   const variant=shape<=29/30?'tall':'wide'
+   test(cover.currentSrc.endsWith('/showcase/stills/room-day-'+variant+'.webp'),'opening image')
+   test(cover.complete&&cover.naturalWidth>=(variant==='tall'?1080:2160),'missing full opening image')
+   test(q('.hero h1').textContent.trim()==='assembl what’s possible.','brand missing')
+   test(q('.discipline').textContent.includes('marketing & advertising agency') && q('.hero .sub').textContent.includes('AI agents'),'agency positioning')
+   q('#services').click()
+   test(q('#buyer').open && q('#buyer [data-service="AI agents"]'),'agency services')
+   q('#buyer .close').click()
    test(!q('video,.chapter-glance'),'film or enlarged thumbnail on the root')
    test(q('#scene').options.length>=9,'scene selector')
    test(q('#walk-panel').hidden,'no-GL control shown')
@@ -79,6 +84,7 @@ const journey=async()=>{
     ['daylight','swell-'+cut+'.jpg','yacht'],
     ['garden','bloom-'+cut+'.webp?v=walk13','bloom'],
     ['arch','waiheke.jpg','tent'],
+    ['inside','inside-'+cut+'.webp?v=agency6','studio'],
     ['detail','gulf.webp','ocean']
    ]){
     menu.value=key;menu.dispatchEvent(new win.Event('change'))
@@ -90,6 +96,7 @@ const journey=async()=>{
     const framed=key==='garden' ? (cut==='tall'
       ? frameImage.naturalWidth===630 && frameImage.naturalHeight===1260
       : frameImage.naturalWidth===1440 && frameImage.naturalHeight===810)
+      : key==='inside' && cut==='tall' ? frameImage.naturalWidth>=780 && frameImage.naturalHeight>=1600
       : frameImage.naturalWidth>=900
     test(loaded()&&framed,'wrong frame for '+key+' '+q('#stills img.on')?.currentSrc)
     if(key==='garden'){

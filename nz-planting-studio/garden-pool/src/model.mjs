@@ -14,15 +14,24 @@ export function initial() {
   place('Kōhūhū',5.45,-2.9)
   place('Pōhutukawa',-6.94,-6.1)
   place('Pōhutukawa',6.85,-7.2)
-  for(let i=0;i<16;i++){
-    const x=-4.5+i*.56
-    place(i%3===0?'Hebe':'Carex testacea',x,3.68+rand()*.39)
-    if(i%4===0)place('Harakeke',x,4.73+rand()*.2)
+  // Two sweeping margins keep the centre open to the water. Each plant
+  // is still a separate, editable item in the measured planting schedule.
+  function drift(type,points){
+    for(const [x,z] of points)place(type,x,z)
   }
-  for(const [x,z] of [[-3.84,2.82],[-2.76,3.03],[-2.11,3.16],[-.59,2.86],[.13,3.07],[.74,3.27],[1.28,3.19],[1.92,3.04],[2.51,3.37],[3.18,2.97]])
-    place('Carex testacea',x,z)
-  for(let i=0;i<16;i++)place('Marlborough rock daisy',i*.42-3.4,2.36+rand()*.54)
-  for(const x of [-2.45,-1.68,.67,1.21,1.8,2.69,3.16])place('Marlborough rock daisy',x,2.14+.12*rand())
+  drift('Harakeke',[[-4.42,4.03],[-3.31,4.79],[3.05,4.55],[4.26,3.44]])
+  drift('Hebe',[[-4.09,3.08],[-2.72,3.53],[-2.38,4.44],[1.67,3.37],[2.42,4.08],[3.73,2.64]])
+  drift('Carex testacea',[
+    [-4.79,3.02],[-4.29,2.51],[-3.67,2.88],[-3.31,3.51],[-3.18,2.61],
+    [-2.55,2.93],[-2.12,3.61],[-1.74,4.15],[-1.39,3.45],[-.95,2.82],
+    [.82,2.59],[1.34,2.86],[1.94,2.57],[2.41,3.13],[2.93,2.69],
+    [3.34,3.28],[3.06,3.75],[2.07,3.86],[1.92,4.54],[2.35,4.95]])
+  drift('Marlborough rock daisy',[
+    [-4.65,2.23],[-4.02,2.26],[-3.59,2.54],[-3.39,2.14],[-2.93,2.29],
+    [-2.31,2.25],[-2.02,2.63],[-1.83,3.06],[-1.59,2.59],[-1.14,2.22],
+    [-1.24,3.78],[-.94,3.36],[-.53,2.97],[.45,2.25],[1.07,2.19],
+    [1.52,2.34],[2.22,2.17],[2.61,2.45],[3.09,2.19],[3.44,2.54],
+    [1.14,3.31],[1.49,3.86],[1.26,4.27]])
   for(let i=0;i<9;i++)place('Marlborough rock daisy',-5.06-rand()*.20,i*.43-2)
   for(let i=0;i<11;i++)place(i%3?'Hebe':'Tī kōuka',6.34+rand()*.49,i*.62-3)
   return {length:7,width:3.4,depth:1.5,shelf:1,shape:'Rectangle',x:0,z:0,

@@ -1,5 +1,5 @@
 // This module owns the first room independently of the rest of the journey.
-// A stopped Three.js camera is the only part of the session passed to Lab.
+// Only the camera and the requested lighting are passed to Lab.
 import {fresh,pack,studioPath} from '/showrooms/shared/specification.mjs'
 
 const root=document.documentElement, $=id=>document.getElementById(id)
@@ -20,18 +20,45 @@ function start(){
  // The small walk uses the same approved source as Lab, but on this
  // connection. Only the full studio link crosses to the other site.
  const to=location.origin
- const href=new URL(studioPath+(local?'walk.html?room=2':'walk?room=2'),to)
- const motion=!reduced&&!qs.has('stills')&&!navigator.connection?.saveData
+ const href=new URL(studioPath+(local?'walk.html?room=2&v=agency6':'walk?room=2&v=agency6'),to)
+ let motion=!reduced&&!qs.has('stills')&&!navigator.connection?.saveData
+ // The camera enters once. Once the visitor takes over, scroll continues
+ // from the last presented survey position, including a partial entrance.
+ let approach=motion&&!returning&&scrollY===0,anchor=0
  let forced=false,active=false,ready=false,failed=false,mounted=false,loaded=false
  let depth=0,pose=0,eye='',last='',timer,off,timeout,focusWhenReady=false
- const label=button.querySelector('span')
+ const label=button.querySelector('span'),switcher=$('light-switch')
+ let light=0,coverLight=0
+ // An active renderer changes its own lighting. Request the alternate
+ // image only while the cover itself is visible.
+ function cover(){
+   if(ready||wrap.hidden||coverLight===light)return
+   const src='/showcase/stills/room-'+(light?'dusk':'day')
+   const tall=wrap.querySelector('picture source'),wide=wrap.querySelector('picture img')
+   // Update the current source first. Otherwise changing the inactive
+   // source can re-request the outgoing image on a rapid second tap.
+   const portrait=matchMedia(tall.media).matches
+   if(portrait)tall.srcset=src+'-tall.webp'
+   wide.src=src+'-wide.webp'
+   if(!portrait)tall.srcset=src+'-tall.webp'
+   coverLight=light
+ }
+ if(switcher){
+   switcher.hidden=false
+   switcher.onclick=()=>{
+     light=1-light
+     switcher.setAttribute('aria-pressed',String(!!light))
+     switcher.textContent=light?'View by day':'View at dusk'
+     cover();address(pose,eye);write()
+   }
+ }
  let supports=!!window.WebGL2RenderingContext
  function address(t,where){
    const spec=fresh()
-   spec.t=t
+   spec.t=t;spec.light=light
    if(t>375&&t<859)spec.focus=t<610?2:3
    const dest=new URL(target)
-   if(t||where)dest.hash='spec='+pack(spec)+(where?'&eye='+where:'')
+   if(t||where||light)dest.hash='spec='+pack(spec)+(where?'&eye='+where:'')
    for(const link of links)link.href=dest.href
  }
  // The public Studio is a separate site. Hint its small HTML once the
@@ -49,12 +76,18 @@ function start(){
  }
  function write(){
    const show=depth<.068&&!document.hidden
-   const args=[pose,active,show,motion]
+   if(active||!show||depth>0)approach=false
+   const args=[approach?'enter':pose,active,show,motion,light]
    const key=args.join(',')
    if(!loaded||last===key)return
    last=key
-   frame.contentWindow.postMessage({type:'assembl-room-view',t:pose,focus:active,visible:show,motion,eye},to)
+   frame.contentWindow.postMessage({type:'assembl-room-view',t:pose,focus:active,visible:show,motion,eye,approach,light},to)
  }
+ matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',event=>{
+   if(event.matches&&motion){
+     motion=false;approach=false;write()
+   }
+ })
  function focus(want,restore=false){
    active=want
    root.classList.toggle('walk-focus',active)
@@ -90,6 +123,7 @@ function start(){
    wrap.classList.remove('is-ready')
    wrap.removeAttribute('aria-busy')
    frame.removeAttribute('src')
+   cover()
    controls()
    last=''
  }
@@ -137,6 +171,7 @@ function start(){
      performance.mark('assembl-room-visible')
      if(focusWhenReady&&depth<.014){focusWhenReady=false;focus(true)}
    }
+   if(approach&&!active&&!eye&&!m.eye)anchor=pose=m.t
    if(m.eye||active)eye=m.eye
    if(active||eye)pose=m.t
    address(m.t,eye)
@@ -162,15 +197,15 @@ function start(){
    depth=p
    wrap.style.opacity=String(opacity)
    wrap.hidden=opacity<=0
+   cover()
    panel.style.opacity=String(opacity)
    root.classList.toggle('architecture-first',p<.026)
    root.classList.toggle('room-active',p<=.014)
    if(p>=.026){focusWhenReady=false;if(active)focus(false)}
    if(!eye&&!active){
-     // Ease the camera into and out of the opening shot without adding
-     // a timer or letting it drift once scrolling has stopped.
+     // Keep the same endpoint, however far the automatic dolly got.
      const u=Math.max(0,Math.min(1,p/.054))
-     pose=motion?Math.round(214*u*u*(3-2*u)):0
+     pose=motion?Math.round(anchor+(214-anchor)*u*u*(3-2*u)):anchor
    }
    if(p<.014){
      clearTimeout(off);off=0

@@ -35,7 +35,7 @@ export function subfloor(c){
   })
 }
 
-function threshold({assembly,box,panel,oak,wood,trim,metal,rod,add,rail}){
+function threshold({assembly,box,panel,oak,wood,trim,metal,rod,add,rail},embedded){
   const weather=oak.clone()
   weather.color.setHex(0xb6a999).multiplyScalar(.7)
   // An unsealed, salt-weathered surface has a much broader highlight
@@ -57,6 +57,16 @@ function threshold({assembly,box,panel,oak,wood,trim,metal,rod,add,rail}){
       transformed.xz-=sign(joint)*min(abs(joint),vec2(.0025))*fade;
       deck=vec2(transformed.z,fade);
     `)
+    if(embedded){
+      // A 1 mm chamfer resolves to much less than one pixel across the
+      // room. Blend its normal into the board before it starts to glitter.
+      shader.vertexShader=shader.vertexShader.replace('#include <beginnormal_vertex>',`
+        #include <beginnormal_vertex>
+        float range=distance(cameraPosition,(modelMatrix*vec4(position,1.)).xyz);
+        float blendFlat=smoothstep(2.2,4.2,range)*step(-.008,position.y);
+        objectNormal=normalize(mix(objectNormal,vec3(0.,1.,0.),blendFlat));
+      `)
+    }
     shader.fragmentShader=varying+shader.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
       float width=max(.003,fwidth(deck.x));
@@ -248,12 +258,33 @@ function drapery({assembly,add,panel,rail,trim,metal,cloth,shadow}){
   })
 }
 
-function shell({assembly,palette,box,panel,add,trim,rod,wood,oak}){
+function shell({assembly,palette,box,panel,add,trim,rod,wood,oak},embedded){
   const plaster=mat(0xbcb4a4,.91)
   const lining=palette.veneer.clone()
   lining.roughness=1;lining.roughnessMap=null
   lining.normalScale.setScalar(.24)
   lining.color.setHex(0xe1e8ed).multiplyScalar(1.38)
+  if(embedded){
+    // Integrate the recessed slat joints across the projected pixel width.
+    // Keep the real 100 mm pitch and grain rather than a screen-space grid.
+    lining.customProgramCacheKey=()=>'coastal-slats'
+    lining.onBeforeCompile=shader=>{
+      const decl='varying float battenZ;\n'
+      shader.vertexShader=decl+shader.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        float gap=mod(position.z+.06,.1)-.05;
+        transformed.z-=clamp(gap,-.004,.004);
+        battenZ=transformed.z;
+      `)
+      shader.fragmentShader=decl+shader.fragmentShader.replace('#include <map_fragment>',`
+        #include <map_fragment>
+        float footprint=max(.008,fwidth(battenZ));
+        float seam=abs(mod(battenZ+.06,.1)-.05);
+        float cover=1.-smoothstep(0.,footprint,seam);
+        diffuseColor.rgb*=1.-.77*cover*.008/footprint;
+      `)
+    }
+  }
   const reveal=mat(0x362c28,.86)
   assembly('cladding',()=>{
     box(0,1.49,-8.025,14,3,.105,plaster)
@@ -285,9 +316,9 @@ function shell({assembly,palette,box,panel,add,trim,rod,wood,oak}){
   return i=>{beam.emissiveIntensity=[.57,2.33,.08][i]}
 }
 
-export function pavilion(ctx,pad){
-  const eaves=shell(ctx)
-  const glazing=threshold(ctx)
+export function pavilion(ctx,pad,embedded=false){
+  const eaves=shell(ctx,embedded)
+  const glazing=threshold(ctx,embedded)
   drapery(ctx)
   const lamp=study(ctx,pad)
   pottedTree(ctx)
