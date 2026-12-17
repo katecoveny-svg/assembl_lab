@@ -23,7 +23,32 @@
 <link rel="modulepreload" href="./reflector.mjs">
 </template>
 <link rel="stylesheet" href="./spring.css?v=bank2">
-<script type="module" src="./portal.mjs?v=pool4"></script>
+<style>
+/* Keep the real garden offscreen only until its first draw. Navigation
+   remains available during setup, even on slower graphics drivers. */
+body[data-page="explore"] #arrival #walkStatus:not(.interrupted) {
+  inset:0;z-index:5;display:grid;justify-items:center;align-content:center;
+  gap:10px;padding-top:min(5dvh,36px);text-shadow:none;color:#e9f4df;
+  font-size:clamp(16px,1.5vw,20px);letter-spacing:.025em;
+  background:radial-gradient(ellipse at 47% 39%,#40765a52,transparent 56%),
+    radial-gradient(ellipse at 90% 100%,#0c4541,transparent 64%),
+    linear-gradient(145deg,#204333,#0b2923 58%,#091e1c);
+}
+#walkStatus svg {width:clamp(146px,19vw,208px);height:auto;fill:none;stroke:#c0e5bc;stroke-width:1.4}
+#walkStatus.interrupted svg{display:none}
+body[data-page="explore"] #walkStatus:not([hidden]) ~ #intro {visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+  #walkStatus ellipse {transform-origin:100px 68px;animation:pond-ring 3.6s ease-out infinite}
+  #walkStatus ellipse:nth-child(2){animation-delay:-1.2s}
+  #walkStatus ellipse:nth-child(3){animation-delay:-2.4s}
+}
+@keyframes pond-ring {
+  0%{transform:scale(.28);opacity:0}
+  18%{opacity:.92}
+  100%{transform:scale(1.17);opacity:0}
+}
+</style>
+<script type="module" src="./portal.mjs?v=ripple5"></script>
 </head>
 <body class="loading" data-page="explore">
 <div id="bar">
@@ -40,7 +65,19 @@
   <img id="vista" hidden alt="A tūī and a fantail above a clear alpine pond, framed by harakeke and white daisies" width="1672" height="941" fetchpriority="high">
   <canvas id="ripple" aria-hidden="true" hidden></canvas>
   <canvas id="water" aria-label="Explore your garden in 3D. Drag to look around, scroll or pinch to move, or use arrow keys and Q and E to change height." hidden></canvas>
-  <div id="walkStatus" role="status">assembling the garden…</div>
+  <div id="walkStatus" role="status">
+    <svg aria-hidden="true" viewBox="0 0 200 104">
+      <g stroke="#94cfb9">
+        <ellipse cx="100" cy="68" rx="78" ry="23" opacity=".25"/>
+        <ellipse cx="100" cy="68" rx="78" ry="23" opacity=".57" transform="translate(100 68) scale(.69) translate(-100 -68)"/>
+        <ellipse cx="100" cy="68" rx="78" ry="23" opacity=".8" transform="translate(100 68) scale(.39) translate(-100 -68)"/>
+      </g>
+      <path fill="#9dd798" fill-opacity=".24" d="M100 54Q77 55 67 28Q93 29 100 54ZM100 46Q99 18 136 11Q133 40 100 46Z"/>
+      <path stroke-linecap="round" d="M100 68Q102 43 82 38M100 53Q104 34 123 22"/>
+      <circle cx="100" cy="68" r="2" fill="#edf9d5"/>
+    </svg>
+    <span id="gardenProgress">assembling</span>
+  </div>
   <div id="paths" hidden>
     <span id="walkTip">Drag to look around · Scroll to move</span>
     <div id="viewpoints" role="group" aria-label="Garden viewpoints">

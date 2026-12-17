@@ -39,7 +39,7 @@ $('still').onclick=()=>{still=!still;motion()}
 reduce.addEventListener('change',()=>{still=reduce.matches;motion()})
 const canvas=$('water'),arrival=$('arrival')
 const stops=[...document.querySelectorAll('[data-view]')]
-const message=$('walkStatus')
+const message=$('walkStatus'),progress=$('gardenProgress')
 const hide=$('hideTools')
 toggle.onclick=()=>{
  light=!light
@@ -107,10 +107,13 @@ function availability(unavailable){
  listen.hidden=unavailable||!window.AudioContext
  toggle.textContent='Light view'
  message.hidden=!unavailable
+ message.classList.toggle('interrupted',unavailable)
+ if(!unavailable)frame.hidden=true
  arrival.classList.toggle('ready',!unavailable)
  if(unavailable){
    clearView(false)
-   message.textContent='Still view · The garden walk needs WebGL 2'
+   cover(stops.find(b=>b.getAttribute('aria-pressed')==='true')?.dataset.view)
+   progress.textContent='Still view · The garden walk needs WebGL 2'
  }
 }
 function poster(){
@@ -130,10 +133,13 @@ async function edit(){
 }
 async function stream(version){
  if(light){lite(version,unsupported);return}
- if(!world)cover()
- photo.hidden=true
+ // The still camera images belong only to the fallback. The live walk
+ // needs three surface textures and no photographic loading frame.
+ photo.hidden=frame.hidden=true
+ message.classList.remove('interrupted')
+ progress.textContent='assembling'
  message.hidden=false
- message.textContent='assembling the garden…'
+ $('paths').hidden=$('pondControls').hidden=hide.hidden=toggle.hidden=listen.hidden=true
  surface?.setRunning(false)
  $('ripple').hidden=true
  try{
@@ -149,7 +155,10 @@ async function stream(version){
    if(lost){availability(true);return}
    canvas.hidden=false
    world.show(editor?.project.state??{seed:742,marks:[],empty:false,hour:0},!still)
-   frame.hidden=true
+   // show() draws synchronously. Give the compositor a frame before
+   // exposing the canvas, and honour any tab change during startup.
+   await new Promise(requestAnimationFrame)
+   if(version!==serial||lost)return
    arrival.classList.toggle('roaming',!stops[0].matches('[aria-pressed=true]'))
    availability(false)
  }catch(error){

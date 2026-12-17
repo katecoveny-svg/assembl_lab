@@ -26,6 +26,9 @@ const LIGHTS = {
 };
 
 function note(text, withGo) {
+  $('loading').hidden = true;
+  // The template is inert until a still is actually needed.
+  if (!$('still')) $('stage').prepend($('still-template').content.cloneNode(true));
   $('note-text').textContent = text;
   $('note-go').hidden = !withGo;
   $('note').hidden = false;
@@ -33,8 +36,8 @@ function note(text, withGo) {
   for (const b of document.querySelectorAll('.bar button')) b.disabled = true;
 }
 
-if ((reduced || saving) && !QS.has('capture')) {
-  note(saving ? 'Data Saver is on. This is a still of the aquarium.' : 'Your device asks for less motion, so this is a still of the aquarium.', true);
+if (QS.has('still') || ((reduced || saving) && !QS.has('capture'))) {
+  note(QS.has('still') ? 'Still view of the aquarium.' : saving ? 'Data Saver is on. This is a still of the aquarium.' : 'Your device asks for less motion, so this is a still of the aquarium.', true);
   $('note-go').addEventListener('click', () => { $('note').hidden = true; $('hint').hidden = false; for (const b of document.querySelectorAll('.bar button')) b.disabled = false; start(reduced).catch(fail); }, { once: true });
 } else start(false).catch(fail);
 
@@ -48,6 +51,7 @@ function fail(e) {
 
 async function start(startPaused) {
   if (!hasGL()) return note('This device could not start WebGL 2, so you are seeing a still of the aquarium.', false);
+  $('still')?.remove();
   $('loading').hidden = false;
   // Keep still views free of renderer, shader and simulation downloads.
   const [THREE, { OrbitControls }, tank] = await Promise.all([
@@ -333,7 +337,6 @@ async function start(startPaused) {
     frames++;
     if (first) {
       first = false;
-      $('loading').hidden = true;
       root.classList.add('live');
       AQ.ready = true;
       setTimeout(() => $('hint').classList.add('gone'), 6500);
