@@ -18,8 +18,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,75..100,400..700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
-  <link rel="preload" href="/landing/still-wide.webp" as="image" media="(min-width: 760px)">
-  <link rel="preload" href="/landing/still-tall.webp" as="image" media="(max-width: 759px)">
   <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
   <link rel="stylesheet" href="/landing/landing.css">
   <style>.fl-end{background:var(--paper);color:var(--plum);padding:clamp(56px,9vw,112px) var(--gut)}.fl-end__in{max-width:var(--inner);margin:0 auto}.fl-end .chap-k{color:var(--rose)}.fl-end h2{margin:0;font-size:clamp(30px,4vw,52px);line-height:1.03;letter-spacing:-.045em;font-weight:500}.fl-end .chap-actions{margin-top:24px}</style>
@@ -51,9 +49,16 @@
     const stage = document.querySelector('#flight')
     const launch = stage.querySelector('.fl-launch')
     const toggle = stage.querySelector('.fl-frame')
-    const args = new URLSearchParams(location.search)
-    const manual = !['embed','still','poster'].some(key => args.has(key)) &&
-      (navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches)
+    const capture = stage.dataset.entry === 'capture'
+    const manual = stage.dataset.entry === 'manual'
+    const scan = stage.querySelector('.fl-scan')
+    // Keep the responsive still out of the speculative preload queue.
+    // The embed, saved captures and opt-in viewers retain the original art.
+    function showStill() {
+      const source = stage.querySelector('template')
+      if (source) source.replaceWith(source.content)
+    }
+    if (manual || capture) showStill()
     function setClear(on) {
       stage.classList.toggle('fl-clear',on)
       toggle.setAttribute('aria-pressed',String(on))
@@ -66,16 +71,21 @@
     const observe = new MutationObserver(() => {
       const live = stage.classList.contains('is-live')
       if (!live && !stage.classList.contains('is-still')) return
-      if (!live) setClear(false)
-      toggle.hidden = !live || args.has('embed') || args.has('poster') || args.has('still')
-      if (live && document.activeElement === launch) toggle.focus({preventScroll:true})
+      const returnFocus = document.activeElement === scan || document.activeElement === launch
+      if (!live) { showStill(); setClear(false) }
+      stage.classList.toggle('fl-pending',false)
+      toggle.hidden = !live || capture
+      if (returnFocus) (live ? toggle : stage.querySelector('.fl__about-chip')).focus({preventScroll:true})
       launch.hidden = live || !manual
       if (!live) { launch.textContent = '3D unavailable'; launch.disabled = true }
     })
     observe.observe(stage,{attributes:true,attributeFilter:['class']})
     async function start() {
       launch.onclick = null
-      launch.textContent = 'assembling the survey…'
+      if (manual) {
+        stage.classList.add('fl-pending')
+        scan.focus({preventScroll:true})
+      }
       launch.setAttribute('aria-disabled','true')
       try { await import('/landing/flight.js?v=inlet4'); openLidarNotes() }
       catch { stage.classList.add('is-still') }
@@ -87,6 +97,21 @@
     } else start()
   </script>
   <style>
+    body:has(.fl-pending) .top .glass {background:var(--plum)}
+    .fl-scan {display:none}
+    .fl-pending .fl-scan {
+      position:absolute;inset:0;z-index:8;display:grid;place-content:center;justify-items:center;
+      gap:clamp(10px,3svh,26px);padding-top:clamp(28px,6svh,64px);
+      background:radial-gradient(ellipse at 52% 35%,var(--paper) 18%,#f7f4f0 70%,#ecefed);
+      color:var(--plum);font:500 clamp(23px,3vw,36px)/1.12 var(--sans);letter-spacing:-.045em
+    }
+    .fl-scan svg {width:min(74vw,47svh,360px);height:auto;display:block}
+    .fl-pending :is(.fl__meta,.fl__title,.fl__tail,.fl__still) {visibility:hidden}
+    @media(prefers-reduced-motion:no-preference) {
+      .fl-pending .fl-sweep {animation:fl-sweep 2.8s ease-in-out infinite alternate}
+      @keyframes fl-sweep {from{transform:translateX(-129px)}to{transform:translateX(129px)}}
+    }
+    @media(forced-colors:active) { .fl-scan svg {color:CanvasText} }
     .fl-launch,.fl-frame {min-height:44px;cursor:pointer;padding:8px 15px;border:1px solid #ffffff45;border-radius:24px;font:500 13px/1.2 var(--sans);background:#12323bea;color:#fff}
     .fl-launch {margin-top:10px}
     .fl-frame {position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + 55px);left:var(--gut);z-index:5}
@@ -122,11 +147,47 @@
 
   <main id="main">
     <section class="fl" id="flight" aria-labelledby="fl-h">
+      <script>
+        {
+          const stage = document.getElementById('flight')
+          const q = new URLSearchParams(location.search)
+          const capture = ['embed','still','poster'].some(key => q.has(key))
+          const optIn = navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches
+          stage.dataset.entry = capture ? 'capture' : optIn ? 'manual' : 'auto'
+          if (stage.dataset.entry === 'auto') stage.classList.add('fl-pending')
+        }
+      </script>
       <div class="fl__pin">
-        <picture>
-          <source media="(max-width: 759px)" srcset="/landing/still-tall.webp" width="390" height="844">
-          <img class="fl__still" src="/landing/still-wide.webp" width="1440" height="900" fetchpriority="high" decoding="async" alt="Auckland in daylight from above the Waitematā Harbour: the wharves, the city centre, Auckland Domain and Parnell, every roof and tree standing off the ground, built from LINZ LiDAR and aerial photos">
-        </picture>
+        <template>
+          <picture>
+            <source media="(max-width: 759px)" srcset="/landing/still-tall.webp" width="390" height="844">
+            <img class="fl__still" src="/landing/still-wide.webp" width="1440" height="900" fetchpriority="high" decoding="async" alt="Auckland in daylight from above the Waitematā Harbour: the wharves, the city centre, Auckland Domain and Parnell, every roof and tree standing off the ground, built from LINZ LiDAR and aerial photos">
+          </picture>
+        </template>
+        <noscript>
+          <picture>
+            <source media="(max-width: 759px)" srcset="/landing/still-tall.webp" width="390" height="844">
+            <img class="fl__still" src="/landing/still-wide.webp" width="1440" height="900" fetchpriority="high" decoding="async" alt="Auckland in daylight from above the Waitematā Harbour: the wharves, the city centre, Auckland Domain and Parnell, every roof and tree standing off the ground, built from LINZ LiDAR and aerial photos">
+          </picture>
+        </noscript>
+        <div class="fl-scan" role="status" aria-live="polite" tabindex="-1">
+          <svg viewBox="0 0 320 166" fill="none" stroke="currentColor" aria-hidden="true" focusable="false">
+            <path d="M12 40V14H38M282 14H308V40M308 126V152H282M38 152H12V126" opacity=".38"/>
+            <g stroke-linecap="round" stroke-dasharray=".2 5" stroke-width="2.4">
+              <path d="M28 106Q58 89 75 96T113 89C132 76 142 44 162 44S194 72 216 78Q240 85 260 98T292 102" opacity=".3"/>
+              <path d="M28 113Q63 94 82 100C104 106 121 90 133 77Q155 51 169 54T212 85Q223 88 245 101T292 110" opacity=".48"/>
+              <path d="M28 120Q60 103 85 106C133 112 142 69 174 67S210 102 240 108Q260 117 292 116" opacity=".66"/>
+              <path d="M28 126C76 108 93 121 122 108S156 77 183 82S214 126 292 122" opacity=".83"/>
+              <path d="M28 132Q77 116 99 121C128 125 154 91 184 98S216 133 292 128"/>
+            </g>
+            <g class="fl-sweep" stroke="#a74632">
+              <path d="M160 24V140" stroke-width="1.4"/>
+              <path d="M151 24H169M151 140H169" stroke-width="2"/>
+              <circle cx="160" cy="82" r="5" fill="#c6583f" stroke="none"/>
+            </g>
+          </svg>
+          <span>assembling</span>
+        </div>
         <canvas class="fl__canvas" aria-hidden="true"></canvas>
 
         <div class="fl__title panel glass glass-dense">
