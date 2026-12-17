@@ -441,11 +441,38 @@ main { position: relative; z-index: 1; }
     pitch.value = drafts.get(key) ?? lastTemplate
     mail()
   }
-  sector.onchange = need.onchange = () => show()
-  pitch.oninput = mail
+  // Some browsers reconstruct a page on Back without restoring form
+  // fields. Keep edits with this history entry, never in the URL.
+  let timer
+  function remember() {
+    clearTimeout(timer)
+    drafts.set(key, pitch.value)
+    const pilot = {sector: selected(sector), need: selected(need), drafts: [...drafts]}
+    try { history.replaceState({...history.state, assemblPilot: pilot}, '') }
+    catch { /* In-memory drafts still work if history writes are limited. */ }
+  }
+  function resume() {
+    const saved = history.state?.assemblPilot
+    if (!saved) return show(true)
+    for (const control of [sector, need]) {
+      const match = Array.from(control.options).find(o => o.dataset.key === saved[control.id])
+      if (match) control.selectedIndex = match.index
+    }
+    for (const [id, text] of saved.drafts) drafts.set(id, text)
+    key = undefined
+    show()
+  }
+  sector.onchange = need.onchange = () => { show(); remember() }
+  pitch.oninput = () => {
+    mail()
+    clearTimeout(timer)
+    timer = setTimeout(remember, 400)
+  }
+  pitch.onchange = remember
   el('email').addEventListener('click', mail)
   show()
-  window.addEventListener('pageshow', () => setTimeout(() => show(true), 0))
+  window.addEventListener('pagehide', remember)
+  window.addEventListener('pageshow', () => setTimeout(resume, 0))
 })()
 </script>
 <h2 id="films">Architectural films</h2><p style="margin:1em 0 2em">Explore three visualisations made from architectural plans in Auckland and on Waiheke Island.</p>
