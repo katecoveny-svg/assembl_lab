@@ -29,12 +29,12 @@ export function pavilion(ctx){
   timber.color.multiplyScalar(oak?1.94:char?1.65:.93)
   const stone=mat(0xf5efe7,.56,0,{map:tex(palette+'Travertine009-diff.webp'),
     normalMap:tex(palette+'Travertine009-nor.webp',1,1,true)})
-  const graphite=mat(0x262525,.41,.62),bronze=mat(0xd6a364,.28,.74)
-  const ceramic=mat(0xe8d8ba,.39),glaze=mat(0x434639,.27)
+  const graphite=mat(0x373534,.36,.56),bronze=mat(0xdeb780,.29,.76)
+  const ceramic=mat(0xeadfcb,.33),glaze=mat(0x495148,.27,0,{normalMap:tex('studio-glaze-normal.webp',2,2,true),normalScale:new T.Vector2(.19,.19)})
   const copper=mat(0x90603e,.5,.5)
   const reed=mat(0xc39562,.75,0,{side:T.DoubleSide})
   const light=mat(0xfff4d8,.44,0,{emissive:0xffbc69})
-  const leaf=mat(0x5a713e,.68,0,{side:T.DoubleSide})
+  const leaf=mat(0x718545,.64,0,{side:T.DoubleSide,emissive:0x111808,emissiveIntensity:.51})
   const side=w/2,front=d/2,back=-front
   const H=2.74+Math.min(.19,(w-4)*.036),pitch=.052
   const height=q=>H+pitch*q
@@ -103,7 +103,7 @@ export function pavilion(ctx){
     const path=new T.CatmullRomCurve3(pts)
     add(m,new T.TubeGeometry(path,n,r,sides,false),0,0,0)
   }
-  function lathe(m,a,b,c,profile,n=low?14:24){
+  function lathe(m,a,b,c,profile,n=low?22:38){
     add(m,new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),n),a,b,c)
   }
   function hoop(m,a,b,c,r,s,n=low?22:36){
@@ -261,7 +261,12 @@ export function pavilion(ctx){
   const gx=service*.15,gw=Math.min(.84,service*.278)
   box(graphite,gx,.918,bench+.021,gw,.033,.416,.007)
   for(let i=0;i<22;i++)box(graphite,gx+gw*((i+.5)/22-.5),.94,bench+.021,.012,.015,.38,.002,1.84)
-  for(let i=-1;i<=1;i++)rod(bronze,gx+i*.079,.923,nose-.05,.021,.031)
+  for(let i=-1;i<=1;i++){
+    const dial=gx+i*.079
+    rod(graphite,dial,.908,nose-.05,.024,.008)
+    rod(bronze,dial,.924,nose-.05,.021,.025,.019,20)
+    box(graphite,dial,.9368,nose-.061,.002,.001,.01)
+  }
 
   // A few small objects cast scale-appropriate shadows along the bench.
   const props=stage('Ceramics and branches',.79,.95,V(0,.906,wall),'y')
@@ -270,15 +275,22 @@ export function pavilion(ctx){
     [.094,.246],[.044,.272],[.043,.318],[.035,.318],[.032,.269]])
   for(let i=0;i<7;i++){
     const a=i*2.4,h=.24+rand()*.31,l=.13+rand()*.13
-    const foot=V(pot,1.184,bench),dir=V(l*Math.sin(a),h,l*Math.cos(a)*.7)
+    const foot=V(pot,1.213,bench),dir=V(l*Math.sin(a),h,l*Math.cos(a)*.67)
     const point=k=>foot.clone().addScaledVector(dir,k)
     link(copper,foot,point(1),.003,.001,4)
     for(let j=0;j<7;j++){
       const t=.23+j*.111,side=a+(j%2?-1:1)*1.06
-      const g=new T.OctahedronGeometry(1,0)
-      const c=point(t).add(V(.045*Math.sin(side),.019,.045*Math.cos(side)))
-      g.scale(.015,.003,.056).rotateX(-.42).rotateY(side)
-      add(leaf,g,c.x,c.y,c.z,.42+rand()*.63)
+      const g=new T.PlaneGeometry(1,1,2,low?4:6),p=g.attributes.position
+      const tip=.078+.037*Math.sin(2.16*j+i),incline=.33+.48*t
+      for(let k=0;k<p.count;k++){
+        const v=.5-p.getY(k),b=p.getX(k)
+        const s=Math.pow(Math.max(.0001,Math.sin(v*Math.PI)),.76)
+        p.setXYZ(k,b*.034*s,v*tip*incline+.01*s-.006*b*b-.029*v*v,.86*v*tip+.005*s)
+      }
+      g.computeVertexNormals()
+      g.rotateZ(.32*Math.sin(i+j*3)).rotateY(side)
+      const c=point(t)
+      add(leaf,g,c.x,c.y,c.z,.59+rand()*.62)
     }
   }
   for(let i=0;i<(service<2.96?2:3);i++){

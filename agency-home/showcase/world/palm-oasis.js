@@ -9,7 +9,7 @@ export function oasis({T,group,low,tex}){
   const at=(p,a,d,h)=>V(p.x+d*cos(a),p.y+h,p.z+d*sin(a))
   const colour=new Map()
   const batch=()=>({p:[],c:[],uv:[],i:[],wind:[]})
-  const bark=batch(),wax=batch(),paper=batch(),clay=batch()
+  const bark=batch(),wax=batch(),paper=batch(),clay=batch(),contacts=batch()
   function vert(b,p,col,k=1,u=0,v=0,f=0){
     if(!colour.has(col))colour.set(col,new T.Color(col))
     const c=colour.get(col)
@@ -25,38 +25,52 @@ export function oasis({T,group,low,tex}){
   const atlas=document.createElement('canvas')
   atlas.width=atlas.height=1024
   const g=atlas.getContext('2d')
-  for(const s of [-1,1])for(let j=0;j<75;j++){
-    const u=(j+r(0,.5))/75,x=256,y=926-908*u
-    const l=(.21+.78*sin(u**.78*PI)**.62)*r(165,246)
-    const dx=s*l*(1-.54*u**4),dy=-l*r(.36,.69)-52*u
+  for(const s of [-1,1])for(let j=0;j<68;j++){
+    const u=(j+r(0,.89))/68,x=256,y=926-908*u
+    const l=(.21+.78*sin(u**.78*PI)**.62)*r(158,251)
+    const dx=s*l*(1-.54*u**4),dy=max(-y+4,-l*r(.43,.93)-53*u)
     g.fillStyle=choose(['#b6b792','#bab897','#f0edc6','#fffdd9','#d7dbbd'])
     g.beginPath()
     g.moveTo(x,y)
-    g.quadraticCurveTo(x+.52*dx,y+.73*dy-6,x+dx,y+dy)
-    g.quadraticCurveTo(x+.48*dx,y+.7*dy+6,x,y+8)
+    g.quadraticCurveTo(x+.52*dx,y+.73*dy-8,x+dx,y+dy)
+    g.quadraticCurveTo(x+.48*dx,y+.7*dy+6,x,y+11)
     g.fill()
   }
   g.fillStyle='#cba45d'
   g.beginPath();g.moveTo(249,1024);g.lineTo(255,0);g.lineTo(264,1024);g.fill()
+  // Climbing canes fork into short branches. The lower-value sprays
+  // are leaf-only and run into the interior of the hedge.
+  function paint(x,y,a,l,w,c){
+    g.save();g.translate(x,y);g.rotate(a);g.fillStyle=c
+    g.beginPath();g.moveTo(0,0)
+    g.bezierCurveTo(-w,-l*.17,-w*.51,-l*.62,0,-l)
+    g.bezierCurveTo(w*.89,-l*.61,w*.52,-l*.18,0,0)
+    g.fill();g.restore()
+  }
+  function stroke(x,y,xx,yy,w,c){
+    g.beginPath();g.moveTo(x,y);g.lineTo(xx,yy)
+    g.strokeStyle=c;g.lineWidth=w;g.stroke()
+  }
   for(let j=0;j<2;j++){
-    g.save()
-    g.translate(768,256+512*(j>>1))
-    if(j%2)g.scale(-1,1)
-    const paint=(x,y,a,l,w,c)=>{
-      g.save();g.translate(x,y);g.rotate(a);g.fillStyle=c
-      g.beginPath();g.moveTo(0,0)
-      g.bezierCurveTo(-w,-l*.18,-w*.51,-l*.62,0,-l)
-      g.bezierCurveTo(w*.89,-l*.61,w*.52,-l*.18,0,0)
-      g.fill();g.restore()
-    }
-    for(let i=0;i<61;i++){
-      const a=i*spiral,d=155+46*sin(4*a)*sqrt(i/61),x=d*cos(a),y=d*sin(a)
-      paint(x,y,a+r(.73,2.44),r(27,61),r(12,34),choose(['#294020','#557028','#3b601d','#78913c','#274923']))
-    }
-    for(let i=0;i<(j===0?57:5);i++){
-      const a=r(0,tau),d=(155+46*sin(4*a))*sqrt(r()),x=d*cos(a),y=d*sin(a)
-      for(let m=0;m<3;m++)paint(x,y,a+2.09*m,r(14,29),r(11,24),choose(['#d7114c','#ff3283','#eb125c','#ff789e','#ba0045','#ff437d']))
-      if(r()<.48){g.fillStyle='#fff4a2';g.fillRect(x,y,4,5)}
+    g.save();g.translate(635+j*252,493);g.scale(.53,1)
+    const greens=['#5e7134','#53662e','#536230','#829244','#3b5026','#3e552c']
+    stroke(0,4,-12,-421,7,'#5e5227')
+    for(let i=0;i<16;i++){
+      const f=i/16,x=-11*f,y=-405*f,s=i%2?1:-1
+      const end=s*r(125,182)*(1-f**3),top=y-r(56,104)*(1-f**6)
+      stroke(x,y,end,top,3.5,'#625123')
+      for(let k=0;k<11;k++){
+        const u=r()
+        paint(x+u*(end-x),y+(top-y)*u,s*r(.05,2.15),r(30,69),r(17,42),choose(greens))
+      }
+      if(j||f<.21||r()<.25)continue
+      for(let k=0;k<6;k++){
+        const bx=end+r(-24,21),by=top+r(-17,17)
+        const start=r(0,tau)
+        for(let m=0;m<3;m++)paint(bx,by,start+2.09*m,r(17,30),r(16,26),
+          choose(['#cf2458','#ea4063','#cf2350','#ff8f90','#a6244c','#ff5f80']))
+        g.fillStyle='#ffdda7';g.fillRect(bx,by,4,3)
+      }
     }
     g.restore()
   }
@@ -94,7 +108,7 @@ export function oasis({T,group,low,tex}){
         const a=tau*j/n,flute=ribs?cos(a*ribs):0
         const length=radius*(1+.101*flute)
         const q=p.clone().addScaledVector(norm,length*cos(a)).addScaledVector(cross,length*sin(a))
-        const l=vert(b,q,col,k*(1+.32*flute),j/n*2,p.y*.46)
+        const l=vert(b,q,col,k*(1+.29*flute),ribs?3+j*ribs/n:j/n*2,p.y*.46)
         if(i&&j)strip(b,l,n+1)
       }
     }
@@ -102,60 +116,63 @@ export function oasis({T,group,low,tex}){
   function palm(x,z,h,lean,bend,date=false,far=false){
     seed=Math.floor(98521+4847*x+82800*z)>>>0
     const start=V(x,-.13,z),size=r(.87,1.17)*(date?1.19:1)
-    const root=(date?.258:.18)*size
+    const root=(date?.207:.147)*size*r(.94,1.14)
+    if(!far)contact(start,root*4,.82,-.015)
     const trunk=t=>V(x+lean*t*(1.76-.76*t),h*t-.13,z+bend*t+.155*sin(t*6))
     const rows=[[start,1.67*root,.31]]
     const count=Math.ceil(h*(far?.85:low?2.6:3.2))
     for(let i=1;i<=count;i++){
       const t=i/count
-      const radius=root*(1.05-.31*t+.44*(1-t)**19+.46*t**13)
+      const radius=root*(1-.24*t+.43*(1-t)**16+.45*t**14+.041*sin(17*t))
       rows.push([trunk(t),radius,r(.85,1.21)*(1-.54*t**8)])
       if(!far&&!low&&i<count)rows.push([trunk(t+.22/count),radius*1.024,.79*(1-.44*t**8)])
     }
-    tube(bark,rows,far?6:low?8:11,0xefd9c1)
-    const c=trunk(1),phase=r(0,tau),leaves=far?15:low?26:35
+    tube(bark,rows,far?6:low?8:11,0xe4c4a2)
+    const c=trunk(1),phase=r(0,tau),leaves=far?18:low?32:43
     for(let j=0;j<leaves;j++){
-      const a=j*spiral+phase,age=(j+.4)/leaves
+      const a=j*spiral+phase,age=min(1,max(.01,(j+.4)/leaves+r(-.053,.053)))
       const origin=at(c,a,.059,.21-.55*age)
       const length=size*r(.89,1.27)
       const side=V(-sin(a),r(-.25,.25),cos(a)).normalize()
       const tint=choose([0x768948,0x566936,0x767e4a,0x718254,0x475d3a,0x7b8446])
-      const brightness=r(.76,1.35)*(1-.44*age)
+      const brightness=r(.89,1.33)*(1-.44*age)
       if(date){
-        const n=far?4:low?6:9
+        const n=far?4:low?6:8
         for(let k=0;k<=n;k++){
           const f=k/n
-          const m=at(origin,a,length*f*(.6+2.45*sin(age*2.13)),length*f*(2.61-3.88*age+(1-f)*(1.1+3.45*age)))
-          const w=length*(.41+.23*sin(PI*f))
+          const m=at(origin,a,length*f*(.41+2.56*sin(.05+age*2.44)),length*f*(2.14-3.98*age+(1-f)*(1.46+3.20*age)))
+          const w=length*(.29+.25*sin(PI*f))
           for(let u=0;u<3;u++){
-            const point=m.clone().addScaledVector(side,w*(u-1))
-            if(u!==1)point.y-=.36*w
-            const l=vert(paper,point,0x8c9d69,brightness*(.51+.61*f),.002+.248*u,.002+.996*f,.12*f*f)
+            const point=m.clone().addScaledVector(side,w*(u-1)*(1+.09*sin(f*13+a)))
+            if(u!==1)point.y-=w*(.47+.21*sin(7*f+a*3))
+            const l=vert(paper,point,tint,brightness*(1.01+1.11*f),.002+.248*u,.002+.996*f,.12*f*f)
             if(k&&u)strip(paper,l,3)
           }
         }
       }else{
-        const angle=1.48-age*2.65+r(-.16,.16)
+        const angle=1.24-age*2.34+r(-.14,.14)
         const axis=V(cos(a)*cos(angle),sin(angle),sin(a)*cos(angle))
-        const heel=origin.clone().addScaledVector(axis,length*r(.41,.95))
+        const heel=origin.clone().addScaledVector(axis,length*r(.36,.84))
         const stem=vert(wax,origin.clone().addScaledVector(side,-.047),0x8a8334,.4)
         vert(wax,origin.clone().addScaledVector(side,.047),0x8a8334,.5)
         vert(wax,heel.clone().addScaledVector(side,-.029),0xb3a252,.88,0,0,.032)
         vert(wax,heel.clone().addScaledVector(side,.029),0xb3a252,.88,0,0,.032)
         strip(wax,stem+3,2)
         // Fan blades open on a pleated surface then split into ribbons.
-        const ribs=far?3:low?4:7
-        const bow=r(.11,.33)+age*.49,reach=length*r(1.02,1.54)
-        const width=r(1.08,1.48)
+        const ribs=far?4:low?7:10
+        const bow=r(.14,.26)+age*.43,reach=length*r(1.13,1.53)
+        const width=r(1.02,1.33)
         const alt=V().crossVectors(side,axis).normalize()
         const base=vert(paper,heel,tint,.46*brightness,.75,.002,.032)
         for(let k=0;k<=ribs;k++){
           const b=(k/ribs-.5)*2*width,u=.504+.49*k/ribs
-          const v=axis.clone().multiplyScalar(cos(b)).addScaledVector(side,.81*sin(b))
+          const v=axis.clone().multiplyScalar(cos(b)).addScaledVector(side,.79*sin(b))
+          v.y-=.25*sin(b)**2*(1-age)
           const mid=heel.clone().addScaledVector(v,.47*reach)
-          mid.addScaledVector(alt,.088*reach*(k%2))
-          const q=heel.clone().addScaledVector(v,reach)
+          mid.addScaledVector(alt,reach*(.061*(k%2)+.085*age))
+          const q=heel.clone().addScaledVector(v,reach*r(.87,1.07))
           q.y-=bow*reach*r(.88,1.17)
+          q.addScaledVector(side,.095*reach*sin(3*age+a))
           const light=brightness*r(.88,1.19)
           vert(paper,mid,tint,light,u,.236,.067)
           const l=vert(paper,q,tint,1.25*light,u,.495,.121)
@@ -163,11 +180,11 @@ export function oasis({T,group,low,tex}){
         }
       }
     }
-    const skirt=(date?.66:1)*size*r(.57,1.31)
+    const skirt=(date?.51:1)*size*r(.69,1.16)
     for(let j=0;j<(far?12:low?18:31);j++){
-      const a=j*spiral,len=skirt*r(.67,2.2),col=choose([0x8a572d,0x955936,0x633c20,0x725136,0xbf9155])
-      const base=at(c,a,root*.64,-r(.04,.51))
-      const d=r(.173,.45)*size
+      const a=j*spiral,len=skirt*r(.77,2.48),col=choose([0x926747,0x926548,0x71452c,0x86614a,0xb08b62])
+      const base=at(c,a,root*.52,-r(-.1,.32))
+      const d=r(.14,.39)*size
       for(let i=0;i<3;i++){
         const q=at(base,a,[0,d,d*r(.57,1.43)][i],[0,-.19,-len][i])
         for(const side of [-1,1]){
@@ -178,14 +195,14 @@ export function oasis({T,group,low,tex}){
     }
   }
   for(const item of [
-    [-10.89,-6.4,8.4,1.29,-.35],[-12,-7,11.6,-.78,.85],
-    [-6.1,-10.42,9.68,-1.47,.62,true],[-3.61,-12.3,8.47,.07,.88],
-    [3.5,-11,7.4,-.45,.36,true],[6.4,-10.3,11.7,1.44,-.84,true],
+    [-10.89,-6.4,7.6,.83,-.35],[-12,-7,14.9,-.78,.85],
+    [-6.1,-10.42,8.87,-1.04,.62,true],[-3.61,-12.3,12.7,.52,.88],
+    [3.5,-11,6.5,-.45,.36,true],[6.4,-10.3,11.7,1.44,-.84,true],
     [10.91,-6.4,9.6,.57,.27],[11.3,-4.1,7.48,1.68,.28],
     [-11.92,2.62,5.86,.81,.48,true],[-10.94,6.1,9.88,1.47,.54],
     [10.68,3,7.4,-.8,.58,true],[11.56,7.33,8.9,-1.77,.62],
     [10.98,9.07,6.43,.04,-.52],[-9.35,11.88,6.3,1.24,.12,true],
-    [-6.36,12.3,9.64,1.68,.76,true],[4.74,12.1,7.62,-.8,.85],[7.76,12.81,5.1,1.05,1.71,true]
+    [-6.36,12.3,9.64,1.68,.76,true],[3.3,12.1,8.18,-.8,.85],[7.76,12.81,5.1,1.05,1.71,true]
   ])palm(...item)
   for(let i=0;i<16;i++){
     const a=i*spiral,d=38+14*sin(i*41)
@@ -194,27 +211,29 @@ export function oasis({T,group,low,tex}){
   function bougainvillea(x,z,h,w,axis=0){
     seed=Math.floor(189213+481*x+1380*z)>>>0
     const p=V(x,-.09,z)
-    const count=low?16:25
+    contact(p,h*.64,.57,-.017)
+    const count=low?16:21
     for(let j=0;j<count;j++){
-      const progress=(j+.5)/count,y=h*r(.35,1.19)
+      const progress=(j+.5)/count,y=h*r(.22,1.11)
       const end=at(p,axis,(progress-.5)*w*1.25+r(-.41,.41),y)
-      const tip=at(end,axis+PI/2,r(-.8,.8),r(-.65,.12))
-      const bent=p.clone().lerp(end,.48).add(V(r(-.29,.32),r(-.27,.17),r(-.27,.33)))
-      tube(bark,[[p,.037,.51],[bent,.022,.9],[end,.021,.61],[tip,.004,.72]],3,0x77553e)
+      const tip=at(end,axis+PI/2,r(-.67,.7),r(-.49,.2))
+      const bent=p.clone().lerp(end,.25).add(V(r(-.29,.32),r(-.27,.17),r(-.27,.33)))
+      tube(bark,[[p,.026,.81],[bent,.019,1.02],[end,.009,.91],[tip,.002,.8]],3,0xb48a6a)
       const green=r()
       for(let i=0;i<14;i++){
         const f=i/13,a=i*spiral+j
         const c=f<.56?bent.clone().lerp(end,f/.56):end.clone().lerp(tip,(f-.56)/.44)
-        const size=r(.32,.67)*(low?1.23:1)
-        const side=V(-sin(a),r(-1.32,1.32),cos(a)).normalize().multiplyScalar(size*.51)
+        const size=r(.47,.89)*(low?1.07:1)
+        const side=V(-sin(a),r(-.86,.86),cos(a)).normalize().multiplyScalar(size*.35)
         const dir=V(cos(a),r(-.94,1.45),sin(a)).normalize().multiplyScalar(size)
-        const tint=green<.22||f<.16?0x5ea249:0xffebed
+        const tint=green<.31?0xffd8b3:0xffebf0
+        const u0=green<.14||f<r(.25,.48)?.749:.503
         for(let k=0;k<3;k++){
           const m=c.clone().addScaledVector(dir,k*.48)
           m.y+=k===1?.116:0
           for(let u=0;u<2;u++){
             const l=vert(paper,m.clone().addScaledVector(side,u*2-1),tint,
-              (.58+.49*f)*(.66+.42*k),.503+.494*u,.504+.246*k,.014+.016*k)
+              (.52+.56*f)*(.53+.441*k),u0+.24*u,.515+.239*k,.014+.016*k)
             if(k&&u)strip(paper,l,2)
           }
         }
@@ -222,43 +241,38 @@ export function oasis({T,group,low,tex}){
     }
   }
   for(const side of [-1,1]){
-    bougainvillea(side*9.5,-.57,2.45,3.6,PI/2)
+    bougainvillea(side*10.31,-.57,2.45,3.6,PI/2)
     bougainvillea(side*10.83,-5.47,2.87,5.4,PI/2)
     bougainvillea(side*11.6,5.78,2.2,4.41,PI/2)
     bougainvillea(side*8.74,12.59,2.67,5.6)
     bougainvillea(side*4.7,-10.52,2.74,5.75)
   }
   bougainvillea(-1.83,13.1,1.55,4.2)
-  // Soft contact rings bind the ceramic feet to the paving. Nearby
-  // ground rosettes on the sand get a broader, less dense version.
-  const contacts=batch()
+  // Analytic contact falloff on a single quad for each root or planter.
   function contact(p,size,density,y){
-    const n=low?6:9
-    for(const width of [.01,.35,.53,.89]){
-      const opacity=density*(width<=.35?.89:width<=.53?.44:0)
-      for(let j=0;j<=n;j++){
-        const point=V(p.x+cos(j*tau/n)*size*width,y,p.z+sin(j*tau/n)*size*width)
-        const l=vert(contacts,point,0xffffff,1)
-        contacts.c.push(opacity)
-        if(width>.01&&j)strip(contacts,l,n+1)
-      }
+    const s=size*.91
+    const k=contacts.p.length/3
+    for(const x of [-1,1])for(const z of [-1,1]){
+      contacts.p.push(p.x+x*s,y,p.z+z*s)
+      contacts.c.push(x,z,density)
     }
+    contacts.i.push(k,k+1,k+3,k,k+3,k+2)
   }
   function agave(p,h,small=false){
     if(p.y<0)contact(p,h*.85,.56,-.016)
-    const n=small?(low?8:12):(low?15:25)
-    const tint=choose([0x658c81,0x87a69a,0x477163,0x6c8152,0x547871])
+    const n=small?(low?7:11):(low?14:24)
+    const tint=choose([0x658578,0x8b9c8b,0x557366,0x7e8f6d,0x5f8371])
     for(let j=0;j<n;j++){
-      const f=(j+.36)/n,a=j*spiral,len=h*r(.74,1.18)
-      const w=len*r(.075,.129)
-      const segments=p.y>0?8:low||small?3:5
+      const f=(j+.36)/n,a=j*spiral+2*h,len=h*r(.65,1.12)
+      const w=len*r(.069,.111)
+      const segments=p.y>0?7:small?2:low?3:4
       for(let i=0;i<=segments;i++){
         const t=i/segments
-        const m=at(p,a,len*t*(.061+f*1.12),len*t*(1.18-.91*f*f-(p.y>0?.14:.39)*f*sin(PI*t)))
+        const m=at(p,a+.11*sin(PI*t+a),len*t*(.056+f*1.04),len*t*(1.18-.99*f*f-(p.y>0?.16:.36)*f*sin(PI*t)))
         const span=w*(.47+.75*sin(t*PI))*(1-t**4)
         for(let u=0;u<3;u++){
           const q=at(m,a+PI/2,span*(u-1),u===1?0:(.41+.23*sin(7*a+u+t))*span)
-          const l=vert(wax,q,t===1?0x826441:tint,(.31+.79*t)*(u===1?.81:1.18),u*.5,t,.014*t*t)
+          const l=vert(wax,q,t===1?0x826441:tint,(.21+.84*t)*(u===1?.69:1.34),1+u*.5,t,.014*t*t)
           if(i&&u)strip(wax,l,3)
         }
       }
@@ -269,12 +283,12 @@ export function oasis({T,group,low,tex}){
     if(p.y<0)contact(p,h,.72,-.016)
     for(let i=0;i<=n;i++){
       const t=i/n,a=-.89+2.45*t
-      rows.push([V(p.x,p.y+h*(sin(a)+.76)*.55,p.z),h*.462*cos(a),(.28+t*1.2)])
+      rows.push([V(p.x,p.y+h*(sin(a)+.76)*.55,p.z),h*.449*cos(a),(.28+t*1.2)])
     }
-    tube(wax,rows,low?22:30,0x788b36,low?11:15)
+    tube(wax,rows,low?20:26,0x839050,low?10:13)
     if(p.y<0)return
     // Golden barrel cactus areoles and radiating amber spines.
-    const ribs=low?11:15
+    const ribs=low?10:13
     for(let j=0;j<ribs;j++){
       const a=j*tau/ribs
       for(let i=0;i<10;i++){
@@ -297,25 +311,30 @@ export function oasis({T,group,low,tex}){
     const p=V(x,-.11,z)
     contact(p,.62,.72,-.016)
     const points=(a,d,y)=>at(p,a,h*d,h*y)
-    const tint=choose([0x738752,0x64764f,0x657852,0x647e60])
-    const n=low?16:22
+    const tint=choose([0x67704e,0x637459,0x666f4d,0x5a7460])
+    const n=low?24:32
     const column=(rows,rad)=>{
       const cap=rows[rows.length-1][0]
       for(let k=1;k<=4;k++)rows.push([cap.clone().add(V(0,rad*sin(PI*k/8),0)),rad*cos(PI*k/8),1+.15*k])
       tube(wax,rows,n,tint,n/2)
     }
-    const a=r(0,tau)
-    column([[p,.158,.38],[points(a,.005,.36),.218],[points(a,.012,.84),.185],[points(a,.012,1),.164]],.164)
-    for(let i=0;i<3;i++){
-      const y=r(.22,.72),b=a+i*spiral
-      column([[points(b,0,y),.117,.51],[points(b,.097,y),.135],[points(b,.139,y+.03),.14],
-        [points(b,.15,y+.09),.122],[points(b,.147,y+r(.14,.32)),.101]],.101)
+    const a=r(0,tau),slant=r(-.11,.095)
+    column([[p,.158,.38],[points(a,slant*.34,.36),.218],[points(a,slant*.8,.84),.185],[points(a,slant,1),.164]],.164)
+    const arms=r()<.31?0:r()<.53?1:2
+    for(let i=0;i<arms;i++){
+      const y=r(.26,.59),b=a+i*spiral
+      const arm=(d,e)=>at(points(a,slant*y,y),b,h*d,h*e)
+      column([[arm(0,0),.109,.47],[arm(.072,.002),.114,.61],[arm(.106,.015),.122,.73],
+        [arm(.134,.048),.127,.91],[arm(.142,.104),.121],[arm(r(.119,.156),r(.165,.31)),.101]],.101)
     }
   }
   for(const side of [-1,1]){
     seed=side<0?45122:233042
-    for(const [z,x,h] of [[9.6,11.7,3.68],[-3.5,12.24,4.26],[12.8,3.54,2.43],[-9.79,2.55,3.32],[1.4,11.47,2.47]])giant(side*x,z,h)
-    for(let j=0;j<24;j++){
+    const giants=side>0
+      ? [[9.6,11.7,3.17],[-3.5,12.24,4.26],[12.8,5.54,2.3],[-9.79,2.55,3.12]]
+      : [[8.6,11.7,2.75],[12.6,4.87,3.31],[-9.79,3.55,2.32],[1.4,11.47,2.47]]
+    for(const [z,x,h] of giants)giant(side*x,z,h)
+    for(let j=0;j<21;j++){
       seed=(side<0?7357672:543765)+j*781
       const a=side*(10.57+r(0,1.04)),b=r(-10,11)
       const p=j%2?V(a,-.049,b):V(b,-.049,side>0?a+.97:a+1.46)
@@ -338,39 +357,126 @@ export function oasis({T,group,low,tex}){
       else barrel(p,h*.73)
     }
   }
+  // Interleaved drifts of straw and green deer grass follow
+  // the dry gravel curb. Break the stems at uneven heights, and root
+  // multiple clumps around each larger specimen.
+  seed=17112
+  function tussock(p,h,straw){
+    const blades=low?15:26,a0=r(0,tau),radius=r(.55,.94)*h
+    const tint=straw?choose([0xd6b277,0xbfa064,0xd7bc8d]):choose([0x9ba379,0x85884c,0x878549])
+    contact(p,h*.83,.54,-.019)
+    for(let j=0;j<blades;j++){
+      const age=(j+.28)/blades,a=j*spiral+a0,w=r(.008,.017)
+      const arc=(1-.65*age*age)*h*r(.61,1.25)
+      const reach=radius*(.29+age*1.22)
+      const bend=at(p,a,reach*.43,.56*arc+.21*h)
+      const root=at(p,a,reach*.22,0)
+      const end=at(p,a,reach,arc)
+      const base=vert(wax,at(root,a+1.57,w,0),tint,.15)
+      vert(wax,at(root,a+1.57,-w,0),tint,.23)
+      vert(wax,at(bend,a+1.57,w*.72,0),tint,r(.71,1.15),0,0,.015)
+      vert(wax,at(bend,a+1.57,-w*.72,0),tint,.68,0,0,.015)
+      vert(wax,end,straw?0xffe2b0:0xd1c480,1,0,0,.041)
+      strip(wax,base+3,2)
+      wax.i.push(base+2,base+3,base+4)
+    }
+  }
+  for(let j=0;j<(low?34:46);j++){
+    const edge=j%4,side=edge<2?1:-1
+    const cross=r(-9.7,10.1),dist=r(.55,1.79)
+    const p=edge%2?V(cross,-.057,side>0?11+dist:-8-dist):V(side*(10+dist),-.057,cross)
+    const h=r(.23,.63),straw=r()>.66
+    tussock(p,h,straw)
+    for(let k=0;k<2;k++)tussock(at(p,r(0,tau),h*r(.51,.89),0),h*r(.44,.82),straw)
+  }
   const shade=new T.BufferGeometry()
   shade.setAttribute('position',new T.Float32BufferAttribute(contacts.p,3))
-  shade.setAttribute('color',new T.Float32BufferAttribute(contacts.c,4))
+  shade.setAttribute('taper',new T.Float32BufferAttribute(contacts.c,3))
   shade.setIndex(contacts.i)
-  const ao=new T.Mesh(shade,new T.MeshBasicMaterial({
-    color:0x3f240c,side:T.DoubleSide,transparent:true,depthWrite:false,vertexColors:true,forceSinglePass:true
-  }))
+  const contactShadow=new T.MeshBasicMaterial({
+    color:0x392615,side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true
+  })
+  contactShadow.onBeforeCompile=s=>{
+    s.vertexShader='attribute vec3 taper; varying vec3 vTaper;\n'+s.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nvTaper=taper;')
+    s.fragmentShader='varying vec3 vTaper;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      float falloff=1.-smoothstep(.025,1.,dot(vTaper.xy,vTaper.xy));
+      diffuseColor.a*=vTaper.z*falloff*falloff;
+    `)
+  }
+  const ao=new T.Mesh(shade,contactShadow)
   ao.name='Ground contacts'
   group.add(ao)
   const time={value:0},dusk={value:0}
   function add(b,name,props={}){
     const geometry=new T.BufferGeometry()
-    for(const [key,values,n] of [['position',b.p,3],['color',b.c,3],['uv',b.uv,2],['sway',b.wind,1]])
+    for(const [key,values,n] of [['position',b.p,3],['color',b.c,3],['uv',b.uv,2]])
       geometry.setAttribute(key,new T.Float32BufferAttribute(values,n))
+    if(b===paper||b===wax){
+      // Quantise 12.75 cm of possible displacement to half a millimetre.
+      const breeze=Uint8Array.from(b.wind,h=>Math.round(2000*h))
+      geometry.setAttribute('sway',new T.BufferAttribute(breeze,1,false))
+    }
     geometry.setIndex(b.i)
     geometry.computeVertexNormals()
     for(const values of Object.values(b))values.length=0
     const material=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.81,envMapIntensity:.51,...props})
-    if(b===paper||b===wax){
-      material.customProgramCacheKey=()=>'coachella-wind'
+    if(b===wax||b===paper){
+      material.customProgramCacheKey=()=>b===paper?'coachella-wind':'succulent-bloom'
       material.onBeforeCompile=s=>{
+        if(b===wax){
+          // Blue bloom, tapering gold edges on agaves and irregular lines
+          // of areoles along each fluted cactus rib. Filter below a pixel.
+          s.vertexShader='varying vec2 vBlade;\n'+s.vertexShader.replace('#include <uv_vertex>',
+            '#include <uv_vertex>\nvBlade=uv;')
+          s.fragmentShader='varying vec2 vBlade;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+            #include <color_fragment>
+            float u=vBlade.x,v=vBlade.y;
+            float width=max(.001,fwidth(u));
+            if(u>=3.){
+              float line=abs(fract(u+.5)-.5);
+              float d=fract(v*45.+.33*sin(floor(u+.5)*3.)+.16*sin(29.*v));
+              float dotMask=1.-smoothstep(.035,.19+width,length(vec2(line,d-.5)));
+              float cover=1.-smoothstep(.2,.61,width);
+              diffuseColor.rgb*=.9+.13*sin(u*6.2831853+v*1.8)+.08*sin(v*13.+u*1.36);
+              diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.52,.38,.17),cover*.46*dotMask);
+            }else if(u>=1.){
+              float lip=smoothstep(.47-width,.5,abs(u-1.5));
+              diffuseColor.rgb*=.97+.085*cos(v*19.+u*35.);
+              diffuseColor.rgb+=vec3(.19,.125,.045)*lip*smoothstep(0.,.56,v);
+            }
+          `)
+        }
         s.uniforms.gardenTime=time
         s.uniforms.evening=dusk
         s.vertexShader='uniform float gardenTime;attribute float sway;\n'+s.vertexShader.replace('#include <begin_vertex>',`
-          float phase=gardenTime*1.19-dot(position.xz,vec2(.63,.51));
-          float motion=sway*(.71*sin(phase)+.22*sin(2.7*phase+position.y*1.72));
+          float phase=gardenTime*1.13-dot(position.xz,vec2(.63,.51));
+          float gust=.61+.23*sin(gardenTime*.63+position.x*.27)+.18*sin(.28*phase+position.z*.33);
+          float motion=.0005*sway*gust*(.97*sin(phase)+.33*sin(2.7*phase+position.y*1.72)+.13*sin(5.1*phase+position.z*1.76));
           vec3 transformed=position+vec3(motion,-.2*motion,.32*motion);
         `)
         s.fragmentShader='uniform float evening;\n'+s.fragmentShader.replace('#include <lights_fragment_end>',`
           #include <lights_fragment_end>
           vec3 sunDir=normalize(mat3(viewMatrix)*vec3(16.,20.-18.*evening,12.));
           float scatter=max(0.,-dot(normal,sunDir));
-          reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.47,.37,.19)*scatter*(1.-.87*evening);
+          reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.58,.55,.23)*scatter*(1.-.87*evening);
+        `)
+      }
+    }
+    if(b===bark){
+      material.customProgramCacheKey=()=>'desert-scar-rings'
+      material.onBeforeCompile=s=>{
+        s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
+          #include <map_fragment>
+          float u=9.425*vMapUv.x,v=vMapUv.y;
+          float scale=sin(v*9.2)+.46*sin(v*24.);
+          float y=v*16.2+.127*sin(u+v*17.)+.41*scale+.057*sin(3.*u+v*8.);
+          float band=fract(y);
+          float rim=1.-smoothstep(.016,.14+fwidth(y),abs(band-.19));
+          float wear=.5+.22*sin(2.*u-6.*v)+.12*scale;
+          diffuseColor.rgb*=mix(vec3(1.01,.98,.94),vec3(1.49,1.41,1.31),band)
+                    *(1.-.47*wear*rim*(1.-smoothstep(.08,.58,fwidth(y))));
         `)
       }
     }
@@ -393,7 +499,7 @@ export function oasis({T,group,low,tex}){
   }
   add(bark,'Palm bark',{map:tex('pohutukawa-bark.webp'),roughness:.97})
   add(wax,'Palm stems and succulents')
-  add(paper,'Palms and bougainvillea',{map,alphaTest:.33})
+  add(paper,'Palms and bougainvillea',{map,alphaTest:.272})
   add(clay,'Wheel-thrown ceramic planters',{roughness:.44})
   return {update(t,e=0){time.value=t;dusk.value=e},dispose(){map.dispose()}}
 }

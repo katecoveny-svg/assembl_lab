@@ -36,6 +36,39 @@ function cirrusMap(T) {
   return tex
 }
 
+// A small periodic relief field stores gradients, local sky visibility and
+// weathering. The same rock is sampled along and across drainage at two scales.
+// Mipmapping filters the relief with distance without blurring the silhouette.
+function reliefMap(T) {
+  const n=256,field=new Float32Array(n*n),data=new Uint8Array(4*n*n)
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const x=i/n,y=j/n
+    const u=x+.092*noise(x*4,y*4,3)+.026*noise(x*16,y*16,15)
+    const v=y+.098*noise(x*4+2,y*4+3,3)
+    // Long joint sets end in small talus fans, with diagonal cross fractures.
+    const r=1-Math.abs(2*noise(u*8,v*8,7)-1)
+    const a=1-Math.abs(2*noise((u+.5*v)*16,v*16,15)-1)
+    const b=1-Math.abs(2*noise(u*32,v*32,31)-1)
+    const c=1-Math.abs(2*noise((u+v)*64,v*64,63)-1)
+    const height=r*(1+.36*a)+.35*a+.29*b+.15*c+.06*noise(x*128,y*128,127)
+    field[i+n*j]=height
+    data[4*(i+n*j)+3]=255*sat(height*.47)
+  }
+  const h=(x,y)=>field[(x&255)+n*(y&255)]
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const p=4*(i+j*n)
+    const u=(h(i-1,j)-h(i+1,j))*1.85,v=(h(i,j-1)-h(i,j+1))*1.7
+    data[p]=255*sat(.5+.5*u);data[p+1]=255*sat(.5+.5*v)
+    const sky=4*h(i,j)-h(i-5,j)-h(i+5,j)-h(i,j+6)-h(i,j-6)
+    data[p+2]=255*sat(.76+.27*sky)
+  }
+  const tex=new T.DataTexture(data,n,n)
+  tex.wrapT=tex.wrapS=T.RepeatWrapping
+  tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter
+  tex.generateMipmaps=true;tex.needsUpdate=true
+  return tex
+}
+
 const output=`
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -48,8 +81,8 @@ const atmosphere=`
  vec3 pair(vec3 a,vec3 b){return mix(a,b,dusk);}
  float sat(float x){return clamp(x,0.,1.);}
  vec3 haze(float warm){
-   return pair(mix(vec3(1.22,1.38,1.45),vec3(2.25,1.85,1.41),warm),
-               mix(vec3(.786,.32,.32),vec3(1.93,.54,.174),warm));
+   return pair(mix(vec3(1.23,1.36,1.51),vec3(2.25,1.85,1.41),warm),
+               mix(vec3(.91,.35,.238),vec3(1.93,.54,.174),warm));
  }`
 const skyVertex=`
  varying vec3 world;
@@ -64,8 +97,8 @@ const skyFragment=atmosphere+`
    float aim=sat(dot(ray,sun));
    float toward=pow(sat(dot(ray.xz,normalize(sun.xz))),4.);
    float thickness=1.-exp(-pow(height,.87)*4.8);
-   vec3 blue=pair(vec3(.027,.289,.557),vec3(.026,.056,.173));
-   vec3 shade=pair(vec3(.128,.61,.79),vec3(.216,.174,.382));
+   vec3 blue=pair(vec3(.018,.161,.436),vec3(.026,.056,.173));
+   vec3 shade=pair(vec3(.1,.408,.763),vec3(.153,.134,.271));
    vec3 gradient=mix(haze(toward),shade,thickness);
    gradient=mix(gradient,blue,1.-exp(-height*3.9));
    vec3 glow=pair(vec3(1.,.843,.582),vec3(1.,.44,.153));
@@ -77,9 +110,9 @@ const skyFragment=atmosphere+`
    vec2 high=texture2D(noiseField,uv+drift*.105).rg;
    vec2 fine=texture2D(noiseField,uv*vec2(1.13,3.11)+drift*.096).rg;
    float mass=.57*high.x+.21*fine.x+.13*high.y+.09*fine.y;
-   float veil=smoothstep(.515,.72,mass)*smoothstep(.045,.197,height);
+   float veil=smoothstep(.517,.76,mass)*smoothstep(.045,.197,height);
    vec3 ice=pair(vec3(2.,2.02,2.04),vec3(.62,.218,.181));
-   gradient=mix(gradient,ice+glow*aim*aim*.62,veil*.65);
+   gradient=mix(gradient,ice+glow*aim*aim*.62,veil*.48);
    gradient+=glow*(22.*smoothstep(.999977,.999994,aim));
    gl_FragColor=vec4(gradient,1.);
 `+output
@@ -94,7 +127,7 @@ const rockVertex=`
    gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
  }`
 const rockFragment=atmosphere+`
- uniform sampler2D granite;
+ uniform sampler2D granite,relief;
  varying vec3 vFacet,vStone;
  varying vec2 vBed;
  void main(){
@@ -103,45 +136,52 @@ const rockFragment=atmosphere+`
    vec3 geometric=normalize(cross(dFdx(world),dFdy(world)));
    vec3 normal=normalize(vFacet);
    if(dot(normal,ray)>0.)normal=-normal;
-   vec3 n=normalize(mix(normal,geometric,.48));
-   vec2 bed=vec2(vBed.x-.48*vBed.y,vBed.y+.48*vBed.x);
-   vec2 q=bed*.011;
-   vec2 grain=texture2D(noiseField,q+vec2(.16,.43)).rg;
-   vec3 joint=texture2D(granite,bed*.045+grain*.18).rgb;
-   vec3 chips=texture2D(granite,bed*.161).rgb;
-   float cleavage=grain.x*.54+grain.y*.32+vStone.y*.14;
-   float exposed=smoothstep(.28,.76,cleavage);
-   vec3 warm=mix(vec3(.138,.086,.066),vec3(.367,.26,.19),exposed);
-   float speckle=texture2D(noiseField,q*1.34).a;
-   vec3 mineral=mix(warm,joint*.91,.56)*(.57+1.22*chips.r+.21*speckle);
-   vec3 tint=mix(vec3(.062,.041,.031),mineral,smoothstep(.04,.6,vStone.x));
-   vec3 light=pair(vec3(.89,.69,.534),vec3(.42,.177,.118));
-   vec3 ambient=pair(vec3(.28,.325,.41),vec3(.077,.11,.169));
-   float direct=sat(dot(n,sun)+.092*(grain.y-.5));
-   float cavity=.25+.75*smoothstep(.18,.94,vStone.x);
-   // Diffuse bounce remains in the ravines. The softened horizon term
-   // removes direct light where a buttress stands between sun and valley.
-   float visibility=smoothstep(-.18,.29,dot(normal,sun)-.67*(1.-vStone.x));
-   vec3 color=tint*cavity*(ambient+light*direct*visibility);
-   float warmSide=pow(sat(dot(normalize(ray),sun)),4.);
+   // Project fractures into the local tangent plane of the rock, so every
+   // buttress changes with the sun and reads equally well from a reflection.
+   vec3 tangent=normalize(vec3(-world.z,0.,world.x));
+   vec3 uphill=normalize(cross(normal,tangent));
+   if(uphill.y<0.)uphill=-uphill;
+   vec2 warp=texture2D(noiseField,vBed*.002).rg-.5;
+   vec2 bed=vec2(vBed.x-.15*vBed.y,vBed.y);
+   vec4 face=texture2D(relief,bed*vec2(.006,.0029)+warp*.14);
+   vec4 scree=texture2D(relief,(bed+vBed.yx*vec2(.21,-.12))*vec2(.039,.025)+warp*.14);
+   vec2 slope=(face.rg-.5)*1.39+(scree.rg-.5)*1.15;
+   vec3 n=normalize(mix(normal,geometric,.21)+slope.x*tangent+slope.y*uphill);
+   vec3 joint=texture2D(granite,bed*.013+warp*.19).rgb;
+   float ledge=.54*face.a+.26*scree.a+.20*vStone.y;
+   float warm=smoothstep(.26,.74,ledge+.31*warp.x);
+   vec3 tint=mix(vec3(.107,.081,.069),vec3(.414,.277,.183),warm);
+   tint*=.6+joint*1.48;
+   float shelf=smoothstep(.48,.92,n.y);
+   float scrub=smoothstep(.475,.68,texture2D(noiseField,vBed*.053).r+.49*warp.y);
+   tint=mix(tint,vec3(.085,.091,.042),scrub*shelf*.75);
+   float occlusion=(.28+.72*vStone.x)*(.21+.79*face.b)*(.64+.36*scree.b);
+   vec3 irradiance=pair(vec3(1.62,1.35,1.069),vec3(1.57,.424,.145));
+   vec3 ambient=pair(vec3(.257,.324,.498),vec3(.093,.119,.207));
+   float direct=sat(dot(n,sun));
+   float spill=smoothstep(-.16,.19,dot(normal,sun)-.47*(1.-vStone.x));
+   tint*=.40+.75*smoothstep(.19,.8,scree.a*.54+face.a*.29+vStone.y*.17);
+   vec3 color=tint*(ambient*occlusion+irradiance*direct*spill*mix(.24,1.,occlusion));
+   float toward=pow(sat(dot(normalize(ray),sun)),4.);
    float layer=vStone.z;
-   vec3 dust=pair(vec3(.318,.216,.162),vec3(.223,.092,.087));
-   vec3 air=pair(vec3(.237,.283,.399),vec3(.081,.071,.143));
-   float low=1.-smoothstep(2.,135.,world.y);
-   float haze=sat(.09+.55*layer+.087*low+.076*distanceToEye/1200.);
-   vec3 colourOfAir=mix(air,dust,(1.-layer)*.61+.26*low+.085*warmSide);
-   color=mix(color,colourOfAir,haze);
-   color+=pair(vec3(.138,.089,.061),vec3(.123,.046,.022))*warmSide;
+   vec3 dust=pair(vec3(.301,.204,.144),vec3(.326,.119,.067));
+   vec3 air=pair(vec3(.166,.226,.352),vec3(.055,.071,.151));
+   float low=1.-smoothstep(2.,162.,world.y);
+   float optical=distanceToEye*.000503+.117*layer+.185*low;
+   float haze=1.-exp(-optical);
+   vec3 atmosphereColor=mix(air,dust,sat(.52*low*(1.-layer)+.073+.21*toward));
+   color=mix(color,atmosphereColor,haze);
+   color+=pair(vec3(.073,.051,.029),vec3(.198,.07,.028))*toward;
    gl_FragColor=vec4(color,1.);
 `+output
 
 // Shoulder heights in angular space leave a saddle over the low point
 // of the butterfly roof and a second, wider pass beyond the pool.
 const peaks=[
- [-180,.206],[-162,.245],[-145,.158],[-130,.295],[-109,.219],[-88,.304],
+ [-180,.163],[-173,.182],[-169,.158],[-164,.117],[-158,.165],[-155,.193],[-146,.273],[-135,.281],[-130,.295],[-109,.219],[-88,.304],
  [-73,.241],[-60,.342],[-52,.303],[-46,.36],[-39,.324],[-31,.273],
  [-22,.312],[-13,.234],[-3,.213],[9,.146],[19,.195],[34,.237],[47,.31],
- [66,.234],[78,.25],[92,.121],[109,.176],[129,.277],[150,.155],[165,.231],[180,.206]
+ [66,.234],[78,.25],[92,.121],[109,.176],[129,.277],[150,.161],[158,.184],[162,.224],[166,.239],[171,.216],[174,.217],[180,.163]
 ]
 function grade(theta) {
   const x=theta*360/TAU
@@ -154,48 +194,62 @@ function grade(theta) {
 }
 
 function mountains(T,low){
-  const pos=[],uv=[],stone=[],tri=[]
+  const pos=[],uv=[],stone=[],tri=[],seam=[]
   function belt(cols,rows,foot,width,scale,seed) {
+    // Every horizontal frequency is periodic in 1 km. Match an integer
+    // number of periods and weld the shading normals at the 360° join.
+    const circumference=1000*Math.round(TAU*(foot+width*.82)/1000)
     for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
       const index=pos.length/3
+      if(i===0)seam.push([index,index+cols])
       const a=i/cols*TAU-Math.PI,t=j/rows
       const dx=Math.sin(a),dz=-Math.cos(a)
+      // Vary the watershed independently of the horizon. A ridge that
+      // feeds a drainage fan remains traceable down the whole elevation.
       const w=broken(dx*3.28+seed,dz*3.28)
-      const theta=a+.038*Math.sin(7*a+seed)*(1-t)+.021*w*(1-t)
+      const theta=a+(.043*Math.sin(a*5+seed)+.014*w)*(1-t)
       const x=Math.sin(theta),z=-Math.cos(theta)
-      const u=seed+Math.sin(theta)*6.37,v=Math.cos(theta)*6.37
-      const radial=.51+.53*t
-      const high=broken(radial*(u-seed)+seed,radial*v)
-      const ridge=broken(u*.83+seed,v*.83)
-      const drift=broken((u-seed)*radial*2+seed,v*radial*2)
-      const fault=noise(x*16*radial+drift+seed,z*16*radial+t)
-      const fold=1-Math.abs(2*fault-1)
-      const ravine=1-Math.abs(2*noise(3.82*u*radial+.88*t,3.82*v*radial+drift)-1)
-      const chip=broken(u*8.74*radial+drift,v*8.74*radial+2.1*t)
-      const rib=.54*fold+.32*ravine+.14*chip
-      const base=foot+width*.17*w
-      const radius=base+width*(t+.076*(.5-rib)+.018*chip)
-      const slope=seed===17?grade(a):seed===7?.196+.112*ridge:.168+.14*ridge
+      const u=x+seed,v=z
+      const ridge=broken(x*5.2+seed,z*5.2)
+      const drift=noise(x*9+seed,z*9+t*2.12)
+      const fault=(freq,angle,offset)=>{
+        const a=theta+angle*t+.047*drift+.083*ridge*(.36+t)
+        const d=noise(Math.cos(a)*freq+seed+offset+t*.7,Math.sin(a)*freq+t*.47)
+        return 1-Math.abs(2*d-1)
+      }
+      const spur=fault(8.2,.121,3)
+      const gully=fault(28.7,.044,27)
+      const ravine=fault(63,.022,15)
+      const chip=broken(u*54.74+drift,v*54.74+2.1*t)
+      const rib=.47*spur+.34*gully+.19*ravine
+      const base=foot+width*.129*w
+      const radius=base+width*(t+.163*(.5-rib)+.024*chip)
+      const slope=seed===17?grade(a):seed===7?.203+.104*ridge:.151+.146*ridge
       const peak=slope*(foot+width)*scale
-      const h=Math.pow(t,.98)*peak*(1+.135*high+.189*(rib-.44)+.081*chip+.16*ridge)
-      const y=h-4.6+(.25+2.18*seed/28)*hash(i%cols,j)
+      const h=Math.pow(t,1.23)*peak*(1+(.355-.186*smooth((t-.74)*3.85))*(rib-.51)+.091*chip+.197*ridge)
+      const y=h-4+(.25+2.18*seed/28)*hash(i%cols,j)
       pos.push(x*radius,y,z*radius)
-      uv.push((a+Math.PI)*(foot+width*.82),t*width*.24+y*.81)
-      stone.push(sat(.155+.91*rib),sat(chip+.5),seed===7?1:seed===17?.5:0)
+      uv.push(i/cols*circumference,t*width*.36+y*.37)
+      stone.push(sat(.02+1.1*rib),sat(chip+.5),seed===7?1:seed===17?.5:0)
       if(i<cols&&j<rows){
         const next=index+cols+1
         tri.push(index,index+1,next,next,index+1,next+1)
       }
     }
   }
-  belt(low?284:488,low?4:6,941,415,.89,7)
-  belt(low?426:692,low?11:17,395,445,.858,17)
-  belt(low?219:374,low?8:13,124,233,.662,28)
+  belt(low?416:568,low?3:5,941,415,.933,7)
+  belt(low?584:904,low?10:15,392,440,.927,17)
+  belt(low?340:552,low?8:12,106,216,.585,28)
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   g.setAttribute('geology',new T.Float32BufferAttribute(stone,3))
   g.setIndex(tri);g.computeVertexNormals()
+  const normals=g.attributes.normal,left=new T.Vector3(),right=new T.Vector3()
+  for(const [a,b] of seam){
+    left.fromBufferAttribute(normals,a).add(right.fromBufferAttribute(normals,b)).normalize()
+    normals.setXYZ(a,left.x,left.y,left.z);normals.setXYZ(b,left.x,left.y,left.z)
+  }
   return g
 }
 
@@ -203,11 +257,29 @@ const outside=(x,z)=>Math.hypot(Math.max(0,Math.abs(x)-10),Math.max(0,z-11,-8-z)
 function elevation(x,z){
   const d=outside(x,z)
   if(d<2.4)return -.025
-  return -.025+smooth((d-2.4)*.25)*Math.min(7,.06*d)*(.5+broken(x*.101,z*.101))
+  return -.025+smooth((d-2.4)*.25)*Math.min(2.8,.032*d)*(.43+broken(x*.064,z*.064))
 }
-function basin(T,low,gravel,rock){
+// Shade the undersides and sunward lee of stones and scrub even beyond the
+// architectural shadow map. Encoded linearly and sampled only by the soil.
+function groundContact(T){
+  const n=384,data=new Uint8Array(n*n).fill(255)
+  function mark(x,z,size,strength){
+    const u=4*x+n*.5-.5,v=4*z+n*.5-.5
+    const r=Math.max(1,size*4)
+    for(let j=Math.max(0,Math.floor(v-r));j<=Math.min(n-1,v+r);j++)
+      for(let i=Math.max(0,Math.floor(u-r));i<=Math.min(n-1,u+r);i++){
+        const q=((u-i)**2+(v-j)**2)/(r*r)
+        if(q<1)data[i+n*j]*=1-strength*(1-q)*(1-q)
+      }
+  }
+  const map=new T.DataTexture(data,n,n,T.RedFormat)
+  map.magFilter=map.minFilter=T.LinearFilter
+  map.needsUpdate=true
+  return {mark,map}
+}
+function basin(T,low,gravel,rock,field,contact){
   const pos=[],uv=[],col=[],tri=[]
-  const apron=[.03,.33,1,1.7,2.4,4,6,8,11,15,19,24,31,43,60,81,106,190,355,565]
+  const apron=[.03,.33,1,1.7,2.4,4,6,8,11,15,19,24,31,43,60,81,106,190,355]
   const xx=[...apron.map(v=>-10-v).reverse(),-10,-5.98,3.98,10,...apron.map(v=>10+v)]
   const zz=[...apron.map(v=>-8-v).reverse(),-8,2.82,7.58,11,...apron.map(v=>11+v)]
   for(let j=0;j<zz.length;j++)for(let i=0;i<xx.length;i++){
@@ -219,6 +291,15 @@ function basin(T,low,gravel,rock){
     const next=n+xx.length
     tri.push(n,next,n+1,n+1,next,next+1)
   }
+  // Sample the actual triangles; a height function alone leaves objects
+  // suspended when it varies faster than the coarse outer terrain grid.
+  contact.surface=(x,z)=>{
+    const i=xx.findIndex(v=>v>x)-1,j=zz.findIndex(v=>v>z)-1
+    const a=(x-xx[i])/(xx[i+1]-xx[i]),b=(z-zz[j])/(zz[j+1]-zz[j])
+    const n=(j*xx.length+i)*3+1,s=n+3*xx.length
+    return a+b<1?pos[n]*(1-a-b)+pos[n+3]*a+pos[s]*b:
+      pos[s+3]*(a+b-1)+pos[n+3]*(1-b)+pos[s]*(1-a)
+  }
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
@@ -226,14 +307,32 @@ function basin(T,low,gravel,rock){
   const mat=new T.MeshStandardMaterial({map:gravel,roughness:.94,vertexColors:true})
   mat.onBeforeCompile=shader=>{
     shader.uniforms.stone={value:rock}
-    shader.fragmentShader='uniform sampler2D stone;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    shader.uniforms.field={value:field}
+    shader.uniforms.localOcclusion={value:contact.map}
+    shader.fragmentShader='uniform sampler2D stone,field,localOcclusion;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
       vec3 sand=texture2D(map,vMapUv*.74).rgb;
       vec3 dirt=texture2D(stone,vMapUv*.047).rgb;
+      float small=texture2D(field,vMapUv*.395).a;
+      float gritShadow=smoothstep(.05,.79,small);
       vec3 trail=texture2D(map,vMapUv*.21+vec2(.38,.66)).rgb;
       vec3 mineral=texture2D(stone,vMapUv*.192).rgb;
       float crust=smoothstep(.12,.43,mineral.r*.65+dirt.r*.35);
       vec3 grit=mix(sand,trail,.28+crust*.22);
-      diffuseColor.rgb*=grit*(.48+.74*dirt.r+.43*mineral.r);
+      vec3 detail=texture2D(field,vMapUv*.014).rgb;
+      vec3 brush=texture2D(field,vMapUv*.115).rgb;
+      float range=length(vMapUv);
+      float fleck=smoothstep(.31,.73,brush.b*.53+detail.r*.21+.26*detail.b);
+      float gritShade=mix(.62,1.29,fleck);
+      float stains=smoothstep(.25,.75,detail.r*.55+brush.r*.45);
+      float scrub=smoothstep(.53,.64,detail.g*.24+brush.r*.48+brush.b*.28);
+      vec3 desert=grit*(.22+1.23*dirt.r+.72*mineral.r)*gritShade;
+      desert*=mix(vec3(.64,.46,.37),vec3(1.34,1.15,.97),stains);
+      float cover=smoothstep(12.,26.,range);
+      desert=mix(desert,vec3(.052,.059,.019),scrub*cover*.83);
+      desert*=(1.-.48*cover)*(.76+.43*gritShadow);
+      float occlusion=texture2D(localOcclusion,vMapUv/96.+.5).r;
+      diffuseColor.rgb*=desert*mix(occlusion,1.,smoothstep(43.,47.,range));
+
 
     `)
   }
@@ -242,7 +341,7 @@ function basin(T,low,gravel,rock){
   return mesh
 }
 
-function scree(T,low,rock){
+function scree(T,low,rock,contact){
   let seed=118128
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   const faces=[new T.TetrahedronGeometry(1),new T.IcosahedronGeometry(1),new T.IcosahedronGeometry(1,1)]
@@ -251,7 +350,11 @@ function scree(T,low,rock){
   const e1=p.clone(),e2=p.clone(),n=p.clone()
   function cobble(x,z,r){
     if(outside(x,z)<r*1.1)return
-    const ground=elevation(x,z)-r*.12
+    const ground=contact.surface(x,z)-r*.088
+    if(r>.09){
+      contact.mark(x,z,r*1.42,.89)
+      contact.mark(x-r*.43,z-r*.39,r*1.22,.62)
+    }
     const shape=faces[r<.088?0:r<.71?1:2].attributes.position
     const angle=rand()*TAU,s=Math.sin(angle),c=Math.cos(angle)
     const width=r*(.57+rand()*.38),height=r*(.33+rand()*.56)
@@ -297,11 +400,80 @@ function scree(T,low,rock){
   return mesh
 }
 
+// Low clumps of saltbush and creosote on the alluvial fans. Every crown is
+// volumetric. Weathering breaks the edge of the canopy at fragment scale.
+function scrubBelt(T,low,contact,uniforms){
+  let seed=4917341
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  const pos=[],col=[],tri=[],center=[]
+  function crown(x,z,r,tone){
+    if(outside(x,z)<3.75)return
+    const y=contact.surface(x,z)-r*.045
+    const h=r*(.52+.64*rand()),a=rand()*TAU,n=5
+    const index=pos.length/3
+    pos.push(x,y+h,z)
+    col.push(tone,1,1);center.push(x,y+h*.48,z,r)
+    contact.mark(x,z,r*1.62,.96)
+    contact.mark(x-r*.65,z-r*.42,r*1.91,.69)
+    for(let j=0;j<n;j++){
+      const angle=a+j*TAU/n
+      const dx=r*Math.sin(angle),dz=r*Math.cos(angle)
+      const k=.78+.36*rand()
+      pos.push(x+dx*k,y+h*(.43+.31*rand()),z+dz*k,x+dx*.88,y-h*.21,z+dz*.88)
+      col.push(tone,.41+.26*rand(),0,tone,.025,0)
+      center.push(x,y+h*.48,z,r, x,y+h*.48,z,r)
+      const p=index+1+j*2,q=index+1+(j+1)%n*2
+      tri.push(index,p,q,p,p+1,q,q,p+1,q+1)
+    }
+  }
+  for(let i=0;i<(low?141:221);i++){
+    const a=rand()*TAU,d=16+rand()**1.42*57
+    const x=d*Math.cos(a),z=d*Math.sin(a),r=(.22+.74*rand())*(.77+d*.014)
+    const tone=rand()
+    for(let j=0;j<4;j++){
+      const radius=r*(.33+.71*rand())
+      crown(x+r*3.7*(rand()-.5),z+r*2.9*(rand()-.5),radius,tone)
+    }
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  g.setAttribute('stem',new T.Float32BufferAttribute(center,4))
+  g.setAttribute('bud',new T.Float32BufferAttribute(col,3))
+  g.setIndex(tri)
+  const mat=new T.ShaderMaterial({uniforms,
+    side:T.DoubleSide,forceSinglePass:true,
+    vertexShader:'attribute vec3 bud;attribute vec4 stem;varying vec4 origin;varying vec3 c;'+skyVertex.replace('world=','c=bud;origin=stem;world='),
+    fragmentShader:atmosphere+`
+      varying vec3 c;
+      varying vec4 origin;
+      void main(){
+        vec3 p=world;
+        vec3 q=(p-origin.xyz)/origin.w;
+        vec2 st=vec2(dot(q.xz,normalize(vec2(-origin.z,origin.x))),q.y)+origin.xz*.23;
+        vec3 cluster=texture2D(noiseField,st*1.51).rgb;
+        vec3 leaf=texture2D(noiseField,st*.67+q.zy*.25).gba;
+        float cover=dot(cluster,vec3(.27,.14,.16))+dot(leaf,vec3(.17,.07,.19));
+        vec2 radial=st-origin.xz*.23;
+        float depth=dot(radial,radial)+.25*radial.y;
+        float edge=.245+.43*smoothstep(.02,.81,depth)+.29*smoothstep(.63,1.,c.y);
+        if(cover<edge)discard;
+        vec3 light=pair(vec3(1.26,1.19,.97),vec3(.38,.218,.159));
+        vec3 tone=mix(vec3(.067,.077,.036),vec3(.161,.133,.07),c.x);
+        vec3 brush=light*tone*(.12+c.y*.84)*(.19+2.9*smoothstep(.35,.77,cover));
+        brush*=.74+.5*sat(dot(q,sun));
+        brush=mix(brush,pair(vec3(.319,.253,.193),vec3(.118,.058,.063)),.37*smoothstep(13.,76.,length(p)));
+        gl_FragColor=vec4(brush,1.);
+    `+output})
+  const mesh=new T.Mesh(g,mat)
+  mesh.name='Creosote scrub'
+  return mesh
+}
+
 export function desert({T,group,low,tex}){
   const rock=tex('rock_face_03.webp'),gravel=tex('sandy_gravel.webp')
-  const field=cirrusMap(T)
+  const field=cirrusMap(T),relief=reliefMap(T),contact=groundContact(T)
   const uniforms={dusk:{value:0},clock:{value:0},sun:{value:new T.Vector3(16,20,12).normalize()},
-    noiseField:{value:field},granite:{value:rock}}
+    noiseField:{value:field},granite:{value:rock},relief:{value:relief}}
   const sky=new T.Mesh(new T.SphereGeometry(1570,32,16),
     new T.ShaderMaterial({uniforms,vertexShader:skyVertex,fragmentShader:skyFragment,
       side:T.BackSide,depthWrite:false}))
@@ -309,13 +481,13 @@ export function desert({T,group,low,tex}){
   const range=new T.Mesh(mountains(T,low),
     new T.ShaderMaterial({uniforms,vertexShader:rockVertex,fragmentShader:rockFragment,side:T.DoubleSide}))
   range.name='Ribbed granite ridges'
-  group.add(sky,range,basin(T,low,gravel,rock),scree(T,low,rock))
+  group.add(sky,range,basin(T,low,gravel,rock,field,contact),scree(T,low,rock,contact),scrubBelt(T,low,contact,uniforms))
   return {
     update(t,evening=0){
       uniforms.clock.value=t
       uniforms.dusk.value=evening
       uniforms.sun.value.set(16,20-18*evening,12).normalize()
     },
-    dispose(){field.dispose()}
+    dispose(){field.dispose();relief.dispose();contact.map.dispose()}
   }
 }

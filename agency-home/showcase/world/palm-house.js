@@ -1,6 +1,6 @@
 // Desert courtyard. Everything shares one floor datum and a single folded
 // roof line. Work in metres, with the open frontage looking down +Z.
-import {RoundedBoxGeometry,mergeGeometries} from './palm-kit.js?v=ps1'
+import {RoundedBoxGeometry,mergeGeometries} from './palm-kit.js?v=field2'
 
 export function house({T,group,low,tex}){
   const pi=Math.PI,turn=2*pi
@@ -17,10 +17,10 @@ export function house({T,group,low,tex}){
   walnut.color.multiplyScalar(1.33)
   const quartz=stain(0xfff7df,.44,0,{map:tex(path+'Travertine009-diff.webp'),normalMap:tex(path+'Travertine009-nor.webp',1,1,true)})
   const ivory=stain(0xfff8e9,.79,0,{normalMap:tex('plastered_wall_04-n.webp',1,1,true),normalScale:new T.Vector2(.32,.32)})
-  const rock=stain(0xffebcf,.9,0,{map:tex('studio-limestone.webp'),normalMap:tex('rock_face_03-normal.webp',1,1,true),normalScale:new T.Vector2(.65,.65)})
+  const rock=stain(0xffebcf,.83,0,{map:tex('studio-limestone.webp'),normalMap:tex('rock_face_03-normal.webp',1,1,true),normalScale:new T.Vector2(.56,.56),normalScale:new T.Vector2(.65,.65)})
   const steel=stain(0x292523,.39,.58),brass=stain(0xd4a665,.31,.71)
   const enamel=stain(0x17191b,.28,.27)
-  const glass=stain(0x9bc4c2,.068,.39,{transparent:true,depthWrite:false,opacity:.146,side:T.DoubleSide,forceSinglePass:true})
+  const glass=stain(0xc1d4d5,.055,.05,{transparent:true,depthWrite:false,opacity:.074,side:T.DoubleSide,forceSinglePass:true})
   const porcelain=stain(0xffffff,.26)
   const paint=stain(0xffffff,.77)
   const glow=stain(0xffe2b3,.56,0,{emissive:0xffb76e,emissiveIntensity:.55})
@@ -209,7 +209,7 @@ export function house({T,group,low,tex}){
     let start=a
     for(let j=0;j<n;j++){
       const end=j===n-1?b:a+(b-a)*(j+1+(rand()-.5)*.59)/n
-      const length=end-start-.009,d=.143+.075*rand()
+      const length=end-start-.009,d=.148+.042*rand()
       const g=low?new T.BoxGeometry(length,course-.009,d):new RoundedBoxGeometry(length,course-.009,d,1,.017)
       const {position:p,uv}=g.attributes
       for(let i=0;i<p.count;i++){
@@ -217,7 +217,7 @@ export function house({T,group,low,tex}){
         p.setZ(i,z+.008*Math.sin(41*x+13*q)+.01*Math.sin(q*15+x*21))
         uv.setXY(i,(start+x)*.55,y+q)
       }
-      piece(rock,g,chimney+(start+end)*.5,y,-6.638+d*.5,.51+.41*rand())
+      piece(rock,g,chimney+(start+end)*.5,y,-6.638+d*.5,.67+.29*rand())
       start=end
     }
   }
@@ -345,8 +345,9 @@ export function house({T,group,low,tex}){
   }
   shade(glass,`
     float edge=1.-abs(dot(normal,normalize(vViewPosition)));
-    diffuseColor.a+=.57*pow(max(0.,edge),3.)+.17*smoothstep(2.45,3.6,roomPoint.y);
-    outgoingLight+=vec3(.10,.15,.178)*(.5+edge)*(1.-.76*roomDusk);
+    diffuseColor.a+=.72*pow(max(0.,edge),4.7)+.063*smoothstep(2.45,3.6,roomPoint.y);
+    vec3 bounced=reflectedLight.indirectSpecular+reflectedLight.directSpecular;
+    outgoingLight=outgoingLight*.21+bounced/max(diffuseColor.a,.065);
   `)
   shade(ivory,`
     if(roomPoint.z < -6.8 && roomPoint.x<0. && roomPoint.y<2.81){
@@ -355,7 +356,7 @@ export function house({T,group,low,tex}){
       float frame=length(max(vec2(0.),abs(p-vec2(-2.985,1.82))-vec2(1.167,.745)));
       float cabinet=length(max(vec2(0.),abs(p-vec2(-2.985,.502))-vec2(1.32,.296)));
       float rim=min(min(p.y,2.8-p.y),min(8.41+p.x,-1.33-p.x));
-      outgoingLight*=1.-.54*exp(-8.*chimney)-.375*exp(-22.*frame)-.64*exp(-8.*cabinet);
+      outgoingLight*=1.-.31*exp(-11.*chimney)-.29*exp(-32.*frame)-.41*exp(-16.*cabinet);
       outgoingLight*=.69+.31*smoothstep(0.,.21,rim);
     }
   `)

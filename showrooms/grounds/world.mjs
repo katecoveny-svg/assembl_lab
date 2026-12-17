@@ -1,12 +1,13 @@
 import * as T from 'three'
-import {environment} from './engine.mjs'
+import {daylight} from './daylight.mjs?v=field2'
+import {environment} from './engine.mjs?v=field2'
 import {layout} from './plan.mjs'
-import {site} from './site.mjs'
-import {planting} from './planting.mjs'
-import {pool} from './pool.mjs'
-import {deck} from './deck.mjs'
-import {pavilion} from './pavilion.mjs'
-import {furniture} from './furniture.mjs'
+import {site} from './site.mjs?v=field2'
+import {planting} from './planting.mjs?v=field2'
+import {pool} from './pool.mjs?v=field2'
+import {deck} from './deck.mjs?v=field2'
+import {pavilion} from './pavilion.mjs?v=field2'
+import {furniture} from './furniture.mjs?v=field2'
 
 const clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
 const V=(...a)=>new T.Vector3(...a)
@@ -30,6 +31,7 @@ function retire(parts){
 export function world(canvas,events){
  const engine=environment(canvas)
  const {scene,camera,renderer,shadow,low,reduced}=engine
+ const shade=daylight(engine)
  const graphics=renderer.getContext()
  const hint=graphics.getExtension('WEBGL_debug_renderer_info')
  const soft=hint&&/swiftshader|llvmpipe|software/i.test(graphics.getParameter(hint.UNMASKED_RENDERER_WEBGL))
@@ -200,6 +202,13 @@ export function world(canvas,events){
   retire(parts.filter(old=>!batch.includes(old)));parts=batch
   plan=newPlan;box=bounds;water=parts.find(piece=>piece.key==='pool')?.work
   for(const part of fresh)scene.add(part.root)
+  // Rebuild the local lighting only for changed geometry. Sample with
+  // assembled transforms, then let the next frame restore the build state.
+  if(bounds.pavilion&&fresh.some(o=>['pavilion','furniture','deck'].includes(o.key))){
+   const solids=batch.filter(p=>p.key==='pavilion'||p.key==='furniture')
+   for(const p of solids)p.work.update(t,1,mood,1)
+   shade.bake(solids.map(p=>p.root),[batch.find(p=>p.key==='deck').root],bounds.pavilion)
+  }
   if(!keep||view)goto(keep?view:'Site',!keep&&resetCamera)
   if(animate&&!reduced)replay()
   else{building=false;setProgress(1)}
@@ -234,6 +243,7 @@ export function world(canvas,events){
    if(Math.abs(mood-dusk)<.001)mood=dusk
    engine.light(mood)
   }
+  shade.progress(progress)
   moveCamera(dt)
   for(const {root,work,start,end} of parts){
    const n=end===0?1:clamp((progress-start)/(end-start))

@@ -1,14 +1,15 @@
 // A second site on the same walking system. The pool, deck and planting
 // use the Lab's procedural builders at the actual dimensions below.
-import {environment,mergeGeometries} from './palm-kit.js?v=ps1'
-import {passage,clearScene} from './palm-walk.js?v=ps1'
-import {daybed} from './palm-daybed.js?v=ps1'
-import {site} from '/showrooms/grounds/site.mjs'
-import {planting} from '/showrooms/grounds/planting.mjs'
-import {deck} from '/showrooms/grounds/deck.mjs'
-import {pool} from '/showrooms/grounds/pool.mjs?v=ps1'
-import {pavilion} from '/showrooms/grounds/pavilion.mjs'
-import {furniture} from '/showrooms/grounds/furniture.mjs'
+import {daylight} from '/showrooms/grounds/daylight.mjs?v=field2'
+import {environment,mergeGeometries} from './palm-kit.js?v=field2'
+import {passage,clearScene} from './palm-walk.js?v=field2'
+import {daybed} from './palm-daybed.js?v=field2'
+import {site} from '/showrooms/grounds/site.mjs?v=field2'
+import {planting} from '/showrooms/grounds/planting.mjs?v=field2'
+import {deck} from '/showrooms/grounds/deck.mjs?v=field2'
+import {pool} from '/showrooms/grounds/pool.mjs?v=field2'
+import {pavilion} from '/showrooms/grounds/pavilion.mjs?v=field2'
+import {furniture} from '/showrooms/grounds/furniture.mjs?v=field2'
 
 const plan={
  pool:{length:7.2,width:3.45,depth:1.48},pavilion:{width:10,depth:6,seats:4,finish:'cedar'},
@@ -21,8 +22,20 @@ const layout={
 }
 function sliding({group,T,shadow}){
  const metal=new T.MeshStandardMaterial({color:0x272728,metalness:.55,roughness:.32})
- const panes=new T.MeshPhysicalMaterial({color:0xb5e0de,transparent:true,opacity:.108,depthWrite:false,
-  roughness:.045,metalness:.08,side:T.DoubleSide,envMapIntensity:1.32,reflectivity:.61})
+ const panes=new T.MeshPhysicalMaterial({color:0xd3eaeb,transparent:true,opacity:.061,depthWrite:false,
+  roughness:.041,metalness:0,side:T.DoubleSide,forceSinglePass:true,ior:1.51})
+ // The stack remains clear head-on. Its reflection intensifies at grazing
+ // angles, without another scene render for each of the six sliding leaves.
+ panes.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   float incidence=clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.);
+   float reflected=.047+.84*pow(1.-incidence,5.);
+   vec3 bounce=reflectedLight.indirectSpecular+reflectedLight.directSpecular;
+   diffuseColor.a=min(1.,reflected+.015);
+   outgoingLight=.17*outgoingLight+bounce/diffuseColor.a;
+   #include <opaque_fragment>
+  `)
+ }
  const width=9.56/6,h=3.01
  const glass=new T.PlaneGeometry(width-.038,h-.079)
  const frame=[]
@@ -79,7 +92,8 @@ export async function createModel(canvas,reduced){
  const low=innerWidth<760||matchMedia('(pointer:coarse)').matches
  const ctx=environment({canvas,low,reduced,coast:true})
  const {T,camera,scene,renderer,tex}=ctx
- const walk=passage(ctx,'coast'),pieces=[],trim=new Set()
+ const shade=daylight(ctx),solids=[],ground=[]
+ const walk=passage(ctx,'coast'),pieces=[shade],trim=new Set()
  const tones=['cedar.webp','charred.webp','/architecture/house/materials/oak_veneer_01-diff.webp'].map(v=>tex(v))
  const fabric=[0xdbc7af,0x2a5b4b,0xbc5838]
  let water,glass,sofa,dead=false,prior=-1,wood=-1
@@ -93,6 +107,8 @@ export async function createModel(canvas,reduced){
   for(const builder of [site,deck,pavilion,furniture,pool,planting,sliding,daybed]){
    const group=new T.Group()
    scene.add(group)
+   if([pavilion,furniture,daybed].includes(builder))solids.push(group)
+   if(builder===deck)ground.push(group)
    const item=builder({...ctx,group,layout,plan})
    if(builder===pavilion)group.traverse(o=>{if(o.material?.map===tones[0])trim.add(o.material)})
    if(builder===daybed)sofa=item
@@ -101,6 +117,7 @@ export async function createModel(canvas,reduced){
    if(builder===pool)water=item
    if(builder===pavilion)await new Promise(resolve=>setTimeout(resolve,0))
   }
+  shade.bake(solids,ground,layout.pavilion)
   await ctx.ready()
  }catch(err){dispose();throw err}
  function setFinishes({timber,fabric:f}){

@@ -1,4 +1,5 @@
-import {RoundedBoxGeometry,mergeGeometries} from './palm-kit.js?v=ps1'
+import {pillows,upholstery} from './palm-daybed.js?v=field2'
+import {RoundedBoxGeometry,mergeGeometries} from './palm-kit.js?v=field2'
 
 // A crescent of reeded upholstery wraps around a pair of offset pebble tables.
 export function lounge({T,group,low,tex,swatch}){
@@ -6,12 +7,12 @@ export function lounge({T,group,low,tex,swatch}){
  const V=(...p)=>new T.Vector3(...p),up=V(0,1,0)
  const gloss=(roughness,rest={})=>new T.MeshStandardMaterial({vertexColors:true,roughness,side:T.DoubleSide,...rest})
  const matPath='/architecture/house/materials/'
- const linen={map:tex('rough_linen.webp'),normalMap:low?null:tex('rough_linen-n.webp',1,1,true),normalScale:new T.Vector2(.31,.31)}
+ const linen=upholstery(T,tex)
  const materials={
   wood:gloss(.37,{map:tex(matPath+'walnut_veneer-diff.webp')}),
   stone:gloss(.44,{map:tex(matPath+'Travertine009-diff.webp')}),
   brass:gloss(.26,{metalness:.83}),
-  hide:gloss(.43,{normalMap:linen.normalMap,normalScale:new T.Vector2(.125,.125)}),
+  hide:gloss(.57,{normalMap:linen.normalMap,normalScale:new T.Vector2(.63,.63)}),
   cloth:gloss(.89,linen),accent:gloss(.84,linen),rug:gloss(.9,{map:tex('studio-wool.webp')}),
   china:gloss(.25), matte:gloss(.7), glow:gloss(.49,{emissive:0xffca88,emissiveIntensity:.6})
  }
@@ -50,6 +51,14 @@ export function lounge({T,group,low,tex,swatch}){
  }
  function block(type,c,x,y,z,w,h,d,r=0,tilt=0,yaw=0,roll=0){
   const g=r?new RoundedBoxGeometry(w,h,d,low?1:2,r):new T.BoxGeometry(w,h,d)
+  if(type==='hide'){
+   const p=g.attributes.position
+   for(let i=0;i<p.count;i++){
+    const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i)
+    const finish=Math.cos(19*Y+22*Z)*Math.sin(53*X+12*Z)
+    p.setZ(i,Z+.0027*finish);p.setY(i,Y+.002*finish)
+   }
+  }
   g.rotateX(tilt).rotateZ(roll).rotateY(yaw)
   piece(type,g,c,x,y,z,w*1.35,Math.max(h,d)*1.35)
  }
@@ -85,27 +94,50 @@ export function lounge({T,group,low,tex,swatch}){
  // Circular settee. Independently crowned seat pans and a softer continuous back.
  const radial=(a,r,y)=>[sin(a)*r,y,-cos(a)*r]
  const sp=(a,p)=>Math.sign(a)*pow(abs(a),p)
+ const puffAngles=[-.88,-.635,.081,.617,.877]
  function sweep(type,c,a,b,r,w,y,h,reed=0){
-  const m=reed?(low?125:225):Math.ceil((b-a+1)*12),n=low?14:22
+  const m=reed?(low?135:180):Math.ceil((b-a+1)*13),n=low?16:20
   const g=grid(m,n,(u,v)=>{
    const k=tau*v,q=sp(cos(k),.45),s=sp(sin(k),.45)
    const edge=Math.min(1,Math.min(u,1-u)*(b-a)*24)
-   const seam=reed?.015*pow(.5+.5*cos(u*tau*reed),3):0
+   const seam=reed?.019*pow(.5+.5*cos(u*tau*reed),2):0
+   const tuft=reed?.004*sin(7*u+3*s)*sin(tau*u*reed):.004*sin(19*u+7*a)*pow(abs(q),6)
    const crown=.991+.016*sin(u*pi)-.2*(1-edge)**3
-   return radial(a+(b-a)*u,r+q*(w-seam)*crown+(reed?s*.049:0),y+s*h*crown)
+   return radial(a+(b-a)*u,r+q*(w-seam+tuft)*crown+(reed?s*.049:0),y+s*h*crown+(reed?.003*sin(31*u):.012*sin(pi*u)*(1-q*q)))
   })
   const shade=i=>{
    const u=(i%(m+1))/m,v=Math.floor(i/(m+1))/n
-   return (.84+.16*sin(tau*v))*(1-(reed?.23*pow(.5+.5*cos(u*tau*reed),3):.21*(2*u-1)**8))
+   const side=sp(cos(tau*v),.45)
+   const angle=a+(b-a)*u
+   const seat=Math.max(0,1-puffAngles.reduce((d,x)=>Math.min(d,abs(x-angle)),1)*6)
+   const ao=reed?1-.4*seat*Math.max(0,-side):1-.42*Math.max(0,side)*(.63+seat)
+   return ao*(.78+.22*sin(tau*v))*(1-(reed?.31*pow(.5+.5*cos(u*tau*reed),2):.28*(2*u-1)**8))
   }
   for(const end of [0,1]){
-   const cap=grid(n,1,(u,v)=>{
+   const cap=grid(n,3,(u,v)=>{
     const i=Math.round(n*u)*(m+1)+end*m
-    return V().fromBufferAttribute(g.attributes.position,i).lerp(V(...radial(end?b:a,r,y)),v).toArray()
+    const q=V().fromBufferAttribute(g.attributes.position,i)
+    const theta=end?b:a
+    const fullness=(end?1:-1)*(type==='wood'?.0001:.0036)*sin(pi*v*.5)
+    q.lerp(V(...radial(theta,r,y)),v)
+    return [q.x+fullness*cos(theta),q.y,q.z+fullness*sin(theta)]
    })
-   piece(type,cap,c)
+   const {position,uv}=cap.attributes
+   for(let i=0;i<position.count;i++)uv.setXY(i,Math.hypot(position.getX(i),position.getZ(i)),position.getY(i))
+   piece(type,cap,c,0,0,0,2.08,2.08,(i,x,Y)=>.67+.15*(Y-y)/h+.07*i/position.count)
   }
-  piece(type,g,c,0,0,0,(b-a)*r*1.5,(w+h)*4,shade)
+  if(type==='cloth'&&!reed){
+   // Bind directly to rings of the cloth, including the minor creases.
+   for(const sign of [-1,1]){
+    const edge=Array.from({length:m+1},(_,i)=>{
+     const k=(n/2+sign)*(m+1)+i
+     const p=V().fromBufferAttribute(g.attributes.position,k)
+     return [p.x*.998,p.y,p.z*.998]
+    })
+    tube('cloth',0xd6cabc,edge,.0044,m+4)
+   }
+  }
+  piece(type,g,c,0,0,0,(b-a)*r*2.08,(w+h)*7.6,shade)
 
  }
  for(let j=0;j<11;j++){
@@ -117,16 +149,28 @@ export function lounge({T,group,low,tex,swatch}){
  for(let i=0;i<4;i++){
   const a=-1.101+i*.551
   sweep('cloth',white,a,a+.548,1.796,.411,.319,.133)
-  tube('cloth',0xdfd5bb,Array.from({length:10},(_,j)=>radial(a+.548*j/9,1.39,.36)),.006,16)
  }
- for(const a of [-.91,-.61,-.05,.59,.87]){
-  const [x,y,z]=radial(a,1.989,.635)
-  const accent=abs(a)>.8
-  block(accent?'accent':'cloth',accent?white:a<-.3?0xc0ad61:a>.3?0x2e6c6c:ivory,x,y,z,.502,.435,.19,.091,-.32,-a,-.14*sin(8*a))
+ const cushion=pillows(T,low,grid,piece,tube)
+ // Two unequal clusters and a quiet space in the middle. Bias each back
+ // toward the channel upholstery and leave room for its neighbour.
+ const scatter=[
+  [-.88,.455,.446,.21,-.44,.18,white],[-.635,.486,.39,.19,-.35,-.134,0xd1ad63],
+  [.081,.57,.428,.213,-.365,-.127,ivory],[.617,.466,.452,.193,-.38,.079,0x48776e],
+  [.877,.465,.397,.216,-.417,-.18,white]]
+ for(const [a,w,h,d,lean,tilt,c] of scatter){
+  const [x,y,z]=radial(a,1.946,.454+h*.421)
+  cushion(abs(a)>.8?'accent':'cloth',c,x,y,z,w,h,d,lean,-a,tilt,a*6)
  }
  for(const s of [-1,1]){
   const [x,y,z]=radial(1.057*s,1.8,.52)
-  block('cloth',ivory,x,y,z,.164,.301,.865,.079,0,-s*1.057)
+  block('cloth',ivory,x,y,z,.164,.301,.865,.065,0,-s*1.057)
+  const welt=Array.from({length:26},(_,i)=>{
+   const a=i/26*tau
+   const lateral=.052*sp(cos(a),.78),k=s*1.057
+   const p=radial(k,1.377,y+.117*sp(sin(a),.58))
+   return [p[0]+cos(k)*lateral,p[1],p[2]+sin(k)*lateral]
+  })
+  tube('cloth',0xd6c3a5,welt,.0038,32,true)
  }
  // Slung leather lounge chairs. Tapered walnut X-frames, bentwood rails
  // and a fine welt running around the upholstered sling.
@@ -156,7 +200,7 @@ export function lounge({T,group,low,tex,swatch}){
   piece('hide',grid(14,low?18:30,sling),tan)
   for(const u of [0,1])tube('hide',0x7d4225,Array.from({length:18},(_,i)=>sling(u,i/17)),.006,24)
   block('hide',0xb85e34,0,.398,.05,.685,.115,.584,.057,-.139)
-  block('hide',0xad502c,0,.631,-.242,.698,.448,.136,.067,-.309)
+  cushion('hide',0xad502c,0,.631,-.242,.692,.452,.153,-.309,0,0,a)
   block('hide',0xc56d39,0,.828,-.349,.702,.143,.174,.069,-.31)
  }
  chair(-5.73,-1.51,2.69)

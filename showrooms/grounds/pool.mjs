@@ -105,6 +105,7 @@ function waterMaterial(ctx,target,metal,stairs){
     aperture:{value:new T.Vector2(ctx.plan.pool.length,ctx.plan.pool.width)},
     stair:{value:new T.Vector3(stairs.tread,stairs.rise,stairs.span)},
     start:{value:new T.Vector2(x0,z0)},
+    solar:{value:ctx.sun?.position||new T.Vector3(-26,20,12)},
     fill:{value:depth},depth:{value:depth},
     clock:{value:0}, evening:{value:0},
     mineral:{value:metal},mirror:{value:target.texture},
@@ -136,6 +137,7 @@ function waterMaterial(ctx,target,metal,stairs){
       #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
         uniform mat4 directionalShadowMatrix[NUM_DIR_LIGHT_SHADOWS];
       #endif
+      uniform vec3 solar;
       uniform sampler2D mirror;
       uniform mat4 reflection;
       uniform vec3 stair;
@@ -242,7 +244,7 @@ function waterMaterial(ctx,target,metal,stairs){
         vec3 v=normalize(cameraPosition-point);
         vec2 slope=waveField(point.xz).yz;
         vec3 n=normalize(vec3(-slope.x,1.,-slope.y));
-        vec3 sun=normalize(vec3(-13.,10.-8.6*evening,6.));
+        vec3 sun=normalize(solar);
         vec3 through=underWater(refract(-v,n,eta),sun);
         // Reproject the tilted ray onto the actual water plane. Bound
         // the footprint at each edge, so the projected horizon cannot

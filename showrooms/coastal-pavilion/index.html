@@ -228,7 +228,7 @@
       }
     }
     try{
-      const {createCoast}=await import(root+'/showcase/world/coast-study.js?v=springs1')
+      const {createCoast}=await import(root+'/showcase/world/coast-study.js?v=field2')
       const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
       const coast=createCoast({standalone:true,reduced,portrait:()=>innerWidth/innerHeight<.85,
         hasGL:!!window.WebGL2RenderingContext,onChange:changed})

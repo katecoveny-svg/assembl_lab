@@ -1,18 +1,19 @@
 // Palm Springs · a freestanding, modelled house in metre coordinates.
 // Architectural surfaces use tiled material maps. All viewpoints share one world.
-import {environment,court} from './palm-kit.js?v=ps1'
-import {passage,clearScene} from './palm-walk.js?v=ps1'
-import {house} from './palm-house.js?v=ps1'
-import {terrace} from './palm-terrace.js?v=ps1'
-import {dining} from './palm-dining.js?v=ps1'
-import {lounge} from './palm-lounge.js?v=ps1'
-import {desert} from './palm-desert.js?v=ps1'
-import {oasis} from './palm-oasis.js?v=ps1'
+import {daylight} from '/showrooms/grounds/daylight.mjs?v=field2'
+import {environment,court} from './palm-kit.js?v=field2'
+import {passage,clearScene} from './palm-walk.js?v=field2'
+import {house} from './palm-house.js?v=field2'
+import {terrace} from './palm-terrace.js?v=field2'
+import {dining} from './palm-dining.js?v=field2'
+import {lounge} from './palm-lounge.js?v=field2'
+import {desert} from './palm-desert.js?v=field2'
+import {oasis} from './palm-oasis.js?v=field2'
 
 export async function createSummer(options){
  const ctx=environment(options),{T,scene,camera,renderer,low,reduced}=ctx
  const walk=passage(ctx,'springs')
- const pieces=[]
+ const shade=daylight(ctx),pieces=[shade],solids=[],ground=[]
  const colors=[0xe86732,0x198c95,0xb4b24a].map(c=>new T.Color(c))
  let water,dye=0,evening=0,mood=0,scale=1,w=1,h=1,slow=0,dead=false
  function dispose(){if(!dead){dead=true;clearScene(ctx,pieces)}}
@@ -20,11 +21,14 @@ export async function createSummer(options){
   for(const builder of [desert,court,house,lounge,dining,terrace,oasis]){
    const group=new T.Group()
    scene.add(group)
+   if([house,lounge,dining,terrace].includes(builder))solids.push(group)
+   if(builder===court)ground.push(group)
    const part=builder({...ctx,group})
    if(builder===court)water=part
    pieces.push(part)
    if(builder===house||builder===dining)await new Promise(resolve=>setTimeout(resolve,0))
   }
+  shade.bake(solids,ground,{x:0,z:-3.24,x0:-9.4,x1:9.4,z0:-7.55,z1:1.07},true)
   await ctx.ready()
  }catch(err){dispose();throw err}
  function resize(width,height){

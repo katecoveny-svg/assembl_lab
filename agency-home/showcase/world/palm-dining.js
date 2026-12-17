@@ -1,6 +1,6 @@
 // A travertine galley and a poolside dining nook. Everything is built in
 // metres, then batched once per material for the whole room.
-import {RoundedBoxGeometry,mergeGeometries} from './palm-kit.js?v=ps1'
+import {RoundedBoxGeometry,mergeGeometries} from './palm-kit.js?v=field2'
 
 export function dining({T,group,low,tex,swatch}){
   const {PI,sin,cos,abs,max}=Math, tau=2*PI

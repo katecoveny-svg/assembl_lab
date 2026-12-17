@@ -83,7 +83,7 @@ export function deck({T,layout,plan,group,tex,low}){
   color:timber?0xb99066:0xf4ecdd,roughness:timber?.66:.57,
   map:tex(timber?'brown_planks_08.webp':'/architecture/house/materials/Travertine009-diff.webp',timber?.26:.42,timber?.85:.42),
   normalMap:tex(timber?'brown_planks_08-n.webp':'concrete_wall_006-n.webp',.51,.51,true),
-  normalScale:new T.Vector2(.22,.22)
+  normalScale:new T.Vector2(timber?.34:.165,timber?.34:.165)
  })
  mat.onBeforeCompile=shader=>{
   shader.uniforms.shadeMap={value:occlusion}
@@ -91,10 +91,11 @@ export function deck({T,layout,plan,group,tex,low}){
   shader.uniforms.copingBox={value:lip}
   shader.uniforms.copingRise=reveal
   shader.uniforms.terrace={value:new T.Vector4(d.x0,d.z0,1/(d.x1-d.x0),1/(d.z1-d.z0))}
-  shader.vertexShader='varying vec2 pavingPoint;\n'+shader.vertexShader.replace('#include <uv_vertex>',`
+  shader.vertexShader='varying vec2 pavingPoint, pavingEdge;\n'+shader.vertexShader.replace('#include <uv_vertex>',`
    #include <uv_vertex>
    vec3 board=(instanceMatrix*vec4(position,1.)).xyz;
    pavingPoint=board.xz;
+   pavingEdge=position.xz;
    vec2 planeUv = abs(normal.y)>.7 ? board.xz : vec2(board.x+board.z,board.y);
    vMapUv=(mapTransform*vec3(planeUv,1.)).xy + vec2(instanceColor.r*17.,instanceColor.g*26.);
    vNormalMapUv=(normalMapTransform*vec3(planeUv,1.)).xy;
@@ -102,12 +103,20 @@ export function deck({T,layout,plan,group,tex,low}){
   // The 41 mm coping is too fine to resolve in the small texture. Use
   // exact distance from its perimeter, including around outside corners.
   shader.fragmentShader=`
-   varying vec2 pavingPoint;
+   varying vec2 pavingPoint,pavingEdge;
    uniform sampler2D shadeMap;
    uniform vec4 terrace,shadeAmount,copingBox;
    uniform float copingRise;
   `+shader.fragmentShader.replace('#include <aomap_fragment>',`
    #include <aomap_fragment>
+   // Footprints below a pixel are area-filtered to keep terrace joints
+   // steady when moving the eye along the paving.
+   vec2 wall=.5-abs(pavingEdge);
+   vec2 pixel=max(fwidth(pavingEdge),vec2(.00001));
+   vec2 joint=(1.-smoothstep(vec2(0.),vec2(.0045,.007)+pixel,wall))*min(vec2(1.),vec2(.004,.006)/pixel);
+   float edgeShade=1.-.255*max(joint.x,joint.y);
+   reflectedLight.directDiffuse*=edgeShade;
+   reflectedLight.indirectDiffuse*=edgeShade;
    vec4 sky=1.-shadeAmount*texture2D(shadeMap,(pavingPoint-terrace.xy)*terrace.zw);
    vec2 edge=max(abs(pavingPoint-copingBox.xy)-copingBox.zw,0.);
    float rim=copingRise/(1.+dot(edge,edge)*970.);
