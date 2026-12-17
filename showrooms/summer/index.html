@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#153a40">
+<title>Summer in Waiheke and Wānaka · assembl.</title>
+<meta name="description" content="Move around a pool terrace on Waiheke or a timber launch at Lake Wānaka in 3D. Try different fabrics and leather in the sun.">
+<style>
+@font-face{font-family:Instrument;src:url('/lab/v3/instrument.woff') format('woff');font-weight:400 700;font-display:swap}
+:root{
+  --edge:clamp(22px,4.4vw,100px);
+  --left:max(var(--edge),env(safe-area-inset-left));
+  --right:max(var(--edge),env(safe-area-inset-right));
+  --cap:max(clamp(18px,4.5vh,64px),env(safe-area-inset-top));
+  --base:max(clamp(24px,6.8vh,90px),env(safe-area-inset-bottom));
+  background:#153a40;color:#fffdf8;font:400 100%/1.25 Instrument,'Helvetica Neue',Arial,sans-serif;
+  font-synthesis:none;-webkit-font-smoothing:antialiased
+}
+*{box-sizing:border-box}
+body,main,canvas,body::after{position:fixed;inset:0;margin:0;width:100%;height:100%;overflow:hidden}
+body{overscroll-behavior:none}
+body::after{
+  content:"";pointer-events:none;
+  background:linear-gradient(#06161eb0,transparent 21%,transparent 63%,#05161c9c),radial-gradient(ellipse 49% 40% at left bottom,#06131970,transparent)
+}
+canvas{display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+a,button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;color:inherit;font:inherit;letter-spacing:-.01em;cursor:pointer;text-decoration:none;touch-action:manipulation;background:none;border:0;padding:0;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:wait}
+:focus-visible{outline:2px solid white;outline-offset:4px}
+canvas:focus-visible{outline-offset:-4px}
+svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+header,footer{
+  z-index:2;position:fixed;left:var(--left);right:var(--right);display:flex;justify-content:space-between;pointer-events:none;
+  text-shadow:0 1px 10px #0411146b
+}
+header{top:var(--cap);align-items:center;font-size:clamp(16px,1.3vw,20px)}
+header>*,footer>*{pointer-events:auto}
+#logo{width:clamp(103px,9.4vw,172px);filter:brightness(0) invert(1)}
+nav{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:clamp(14px,1.6vw,30px)}
+nav span{opacity:.65}
+nav a{position:relative;text-shadow:inherit}
+nav a::after{content:"";position:absolute;bottom:4px;height:1px;left:0;right:0;background:currentColor;transform:scaleX(0);transition:transform .2s}
+nav a[aria-current]::after,nav a:hover::after{transform:scaleX(1)}
+aside{display:flex;align-items:center;gap:clamp(18px,2vw,40px)}
+aside a{gap:4px}
+aside a svg{width:17px}
+#frame{width:44px;border-radius:50%;border:1px solid #fffc;background:#0c22282e}
+footer{bottom:var(--base);align-items:end}
+h1{font-size:clamp(44px,min(6.1vw,9dvh),100px);font-weight:400;letter-spacing:-.058em;line-height:1;margin:0 0 clamp(15px,2.3vh,25px)}
+#caption{pointer-events:none}
+#fabric,.lens{display:flex;border-radius:32px;min-height:48px;pointer-events:auto}
+#fabric{gap:12px;padding:0 21px 0 13px;color:#182428;background:#fffdf8}
+#sample{height:26px;width:26px;background:var(--dye);border-radius:50%;border:1px solid #0001}
+body[data-scene=pool] #sample{background:repeating-linear-gradient(120deg,var(--dye) 0 5px,#ffe9c8 5px 10px)}
+#tone{color:#5c6161;border-left:1px solid #283c4133;padding-left:12px}
+#controls{display:flex;align-items:center;gap:24px;pointer-events:none}
+#hint{margin:0;font-size:15px;letter-spacing:.005em}
+.lens{border:1px solid #fff8;background:#0a1d24a8;padding:0 3px;align-items:center}
+.lens button{width:48px;border-radius:50%}
+.lens button:hover,#frame:hover{background:#ffffff30}
+.lens #reset{position:relative}
+.lens #reset::before{content:"";position:absolute;left:0;height:22px;border-left:1px solid #fff6}
+#message{position:fixed;z-index:2;top:50%;left:50%;transform:translate(-50%,-50%);margin:0;padding:16px 24px;border-radius:18px;text-align:center;background:#0e232ad9;width:max-content;max-width:88vw}
+#retry{text-decoration:underline;margin-left:18px}
+body.clear::after,body.clear header>:not(aside),body.clear aside a,body.clear footer{visibility:hidden}
+body.clear #frame{position:fixed;right:var(--right);top:var(--cap);opacity:.75;background:#081c2560}
+@media(prefers-reduced-motion:reduce){nav a::after{transition:none}}
+@media(max-width:920px){#controls{flex-direction:column-reverse;align-items:flex-end;gap:16px}#hint{order:1}}
+@media(max-width:650px){
+  :root{--edge:20px;--cap:max(14px,env(safe-area-inset-top));--base:max(22px,env(safe-area-inset-bottom))}
+  header{font-size:16px}
+  nav{top:51px;gap:20px}
+  aside{gap:15px}
+  #logo{width:107px}
+  body::after{background:linear-gradient(#06161ec2,transparent 25%,transparent 55%,#06171bbd)}
+  h1{font-size:clamp(40px,11vw,59px);margin-bottom:17px}
+  #controls{position:absolute;bottom:0;right:0}
+  #hint{position:fixed;bottom:calc(var(--base) + 75px + clamp(40px,11vw,59px));left:var(--left);font-size:14px}
+  #fabric,.lens{min-height:46px;font-size:15px}
+  #fabric{padding:0 16px 0 10px;gap:9px}
+  .lens{padding:0 1px}
+  .lens button{width:43px}
+  #tone{display:none}
+}
+@media(max-width:355px){:root{--edge:13px}.lens button{width:39px}#fabric{padding:0 10px;gap:6px;font-size:14px}}
+@media(max-height:500px) and (orientation:landscape){
+  :root{--edge:20px;--cap:max(8px,env(safe-area-inset-top));--base:max(12px,env(safe-area-inset-bottom))}
+  nav{top:auto;gap:10px}
+  #hint,h1{display:none}
+  #logo{width:88px}
+  header{font-size:15px}
+  #frame{width:40px;min-height:40px}
+}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Summer in 3D"></main>
+<header>
+  <a href="https://www.assembl.co.nz/" aria-label="Assembl home"><img id="logo" alt="assembl."></a>
+  <nav aria-label="Choose a location">
+    <a href="?scene=pool" data-place="pool">Waiheke</a><span aria-hidden="true">/</span>
+    <a href="?scene=launch" data-place="launch">Wānaka</a>
+  </nav>
+  <aside>
+    <a href="https://lab.assembl.co.nz/">Lab <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    <button id="frame" aria-label="Hide controls" title="Hide controls" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
+  </aside>
+</header>
+<p id="message" role="status" hidden><span></span><button hidden id="retry">Try again</button></p>
+<footer hidden>
+  <div id="caption">
+    <h1></h1>
+    <button id="fabric"><span id="sample" aria-hidden="true"></span><span id="label"></span><span id="tone"></span></button>
+  </div>
+  <div id="controls">
+    <p id="hint">Drag to explore · Tap the water</p>
+    <div class="lens" role="group" aria-label="Camera">
+      <button id="out" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/></svg></button>
+      <button id="in" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg></button>
+      <button id="reset" title="Reset view" aria-label="Reset view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.3 8.3 0 1 1 1 7"/></svg></button>
+    </div>
+  </div>
+</footer>
+<noscript>Enable JavaScript to explore Waiheke and Wānaka in 3D.</noscript>
+<script type="module">
+const $=id=>document.getElementById(id)
+const stage=$('stage'),footer=document.querySelector('footer'),message=$('message')
+const places=[...document.querySelectorAll('[data-place]')]
+const root=location.hostname.startsWith('lab.')?'/agency-home':''
+$('logo').src=root+'/pavilion/assets/wordmark.svg'
+const pool={title:'Poolside',change:'Change stripes',colours:['Coral','Lagoon','Olive'],dyes:['#c64d2c','#1b878e','#737b39']}
+const launch={title:'At the jetty',change:'Change leather',colours:['Lagoon','Terracotta','Ivory'],dyes:['#9bcdca','#b85936','#f0e4ca']}
+const scenes={pool,launch}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const saved=new Map()
+let serial=0,frame,previous=0,clock=0,active,loading,impulse=0,saveTimer
+function read(){
+  const params=new URLSearchParams(location.search)
+  const id=params.get('scene')==='launch'?'launch':'pool'
+  const state={x:0,y:0,zoom:1,fabric:0}
+  for(const [key,min,max] of [['x',-1,1],['y',-1,1],['zoom',id==='launch'?.62:.66,id==='launch'?1:1.03],['fabric',0,2]]){
+    const raw=params.get(key),v=Number(raw)
+    if(raw && v>=min && v<=max && (key!=='fabric'||Number.isInteger(v)))state[key]=v
+  }
+  return {id,state}
+}
+function address(id,state){
+  const url=new URL(location.href)
+  url.searchParams.set('scene',id)
+  for(const key of ['x','y','zoom','fabric']){
+    const value=Math.round((state?.[key]??(key==='zoom'?1:0))*10000)/10000
+    if(value===(key==='zoom'?1:0))url.searchParams.delete(key)
+    else url.searchParams.set(key,value)
+  }
+  return url
+}
+function remember(){
+  clearTimeout(saveTimer)
+  if(!active||loading)return
+  const {id,world}=active,state=world.save()
+  saved.set(id,state)
+  history.replaceState(null,'',address(id,state))
+}
+function colour(){
+  const {world,id}=active
+  const scene=scenes[id],i=world.save().fabric
+  $('tone').textContent=scene.colours[i]
+  $('sample').style.setProperty('--dye',scene.dyes[i])
+  $('fabric').setAttribute('aria-label',scene.change+' · '+scene.colours[i])
+}
+function stop(){
+  cancelAnimationFrame(frame)
+  frame=previous=0
+}
+function wake(){
+  if(!frame&&!document.hidden&&active&&!loading)frame=requestAnimationFrame(draw)
+}
+function draw(t){
+  frame=0
+  if(!active||loading||document.hidden)return
+  const dt=previous?(t-previous)/1000:1/30
+  if(dt<.03){wake();return}
+  previous=t
+  clock+=Math.min(dt,.13)
+  active.world.render(clock,dt,0)
+  if(!reduced.matches||clock<impulse)wake()
+}
+function adjust(action,...args){
+  if(!active||loading)return
+  active.world[action](...args)
+  if(action==='tap')impulse=clock+2.4
+  if(action==='tap'||action==='fabric'||action==='reset')colour()
+  clearTimeout(saveTimer)
+  saveTimer=setTimeout(remember,240)
+  wake()
+}
+$('fabric').onclick=()=>adjust('fabric')
+$('in').onclick=()=>adjust('zoom',.88)
+$('out').onclick=()=>adjust('zoom',1/.88)
+$('reset').onclick=()=>adjust('reset')
+function input(canvas){
+  const points=new Map()
+  let tap=true
+  canvas.onpointerdown=e=>{
+    if(e.button!==0||points.size===2)return
+    canvas.focus({preventScroll:true})
+    canvas.setPointerCapture(e.pointerId)
+    tap=points.size===0
+    points.set(e.pointerId,e)
+  }
+  canvas.onpointermove=e=>{
+    const p=points.get(e.pointerId)
+    if(!p)return
+    const dx=p.clientX-e.clientX,dy=p.clientY-e.clientY
+    if(tap&&Math.hypot(dx,dy)<5)return
+    tap=false
+    if(points.size===2){
+      const q=[...points.values()].find(v=>v!==p)
+      const span=v=>Math.max(20,Math.hypot(v.clientX-q.clientX,v.clientY-q.clientY))
+      adjust('zoom',span(p)/span(e))
+    }else adjust('move',dx/canvas.clientWidth,dy/canvas.clientHeight)
+    points.set(e.pointerId,e)
+  }
+  canvas.onpointerup=e=>{
+    if(!points.delete(e.pointerId)||!tap)return
+    const r=canvas.getBoundingClientRect()
+    adjust('tap',(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)
+  }
+  canvas.onpointercancel=canvas.onlostpointercapture=e=>{points.delete(e.pointerId);tap=false}
+  canvas.onwheel=e=>{
+    if(e.ctrlKey)return
+    e.preventDefault()
+    adjust('zoom',Math.exp(Math.max(-.18,Math.min(.18,e.deltaY*(e.deltaMode?.025:.0015)))))
+  }
+  canvas.onkeydown=e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey)return
+    const keys={ArrowLeft:['move',-.08,0],ArrowRight:['move',.08,0],ArrowUp:['move',0,-.08],ArrowDown:['move',0,.08],
+      Home:['reset'],Enter:['fabric'],' ':['fabric'],'+':['zoom',.9],'=':['zoom',.9],'-':['zoom',1/.9]}
+    if(!Object.hasOwn(keys,e.key))return
+    e.preventDefault()
+    adjust(...keys[e.key])
+  }
+}
+function discard(view){
+  if(!view)return
+  view.canvas.remove()
+  view.world?.dispose()
+  view.gl?.getExtension('WEBGL_lose_context')?.loseContext()
+}
+function resize(){
+  if(!active)return
+  active.world.resize(stage.clientWidth,stage.clientHeight)
+  wake()
+}
+function status(text,retry=false){
+  message.hidden=false
+  message.querySelector('span').textContent=text
+  $('retry').hidden=!retry
+}
+async function openScene(){
+  const {id,state}=read()
+  const ticket=++serial
+  const info=scenes[id]
+  loading=true
+  stop()
+  clearTimeout(saveTimer)
+  message.hidden=footer.hidden=true
+  const timer=setTimeout(()=>{
+    if(ticket===serial)status('Opening '+places.find(link=>link.dataset.place===id).textContent+'…')
+  },550)
+  const canvas=document.createElement('canvas')
+  canvas.tabIndex=0
+  canvas.style.visibility='hidden'
+  canvas.setAttribute('aria-label',info.title+' in 3D. Use the arrows to move, plus and minus to zoom, Enter to '+info.change.toLowerCase()+' and Home to reset.')
+  stage.append(canvas)
+  const next={canvas,id}
+  try{
+    next.gl=canvas.getContext('webgl2',{antialias:true,powerPreference:'high-performance'})
+    if(!next.gl)throw Error('WebGL 2 unavailable')
+    const {createSummer}=await import(root+'/showcase/world/summer-'+id+'.js?v=summer2')
+    if(ticket!==serial){discard(next);return}
+    const world=next.world=await createSummer({canvas,low:matchMedia('(pointer:coarse)').matches,reduced:reduced.matches})
+    if(ticket!==serial){discard(next);return}
+    world.restore(state)
+    world.resize(stage.clientWidth,stage.clientHeight)
+    clock=impulse=0
+    world.render(0,1/30,0)
+    input(canvas)
+    canvas.addEventListener('webglcontextlost',e=>{
+      if(active!==next)return
+      e.preventDefault()
+      stop()
+      footer.hidden=true
+      loading=true
+      status('The 3D view was interrupted.',true)
+    })
+    const old=active
+    active=next
+    canvas.style.visibility='visible'
+    discard(old)
+    loading=false
+    document.body.dataset.scene=id
+    document.title=info.title+' · '+(id==='pool'?'Waiheke':'Wānaka')+' · assembl.'
+    document.querySelector('h1').textContent=info.title
+    $('label').textContent=info.change
+    colour()
+    for(const item of places){
+      if(item.dataset.place===id)item.setAttribute('aria-current','page')
+      else item.removeAttribute('aria-current')
+    }
+    message.hidden=true
+    footer.hidden=false
+    if(!reduced.matches)wake()
+  }catch(error){
+    discard(next)
+    if(ticket===serial)status(next.gl?'The 3D scene couldn’t open.':'Enable WebGL 2 to explore in 3D.',true)
+  }finally{clearTimeout(timer)}
+}
+for(const link of places)link.onclick=e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return
+  e.preventDefault()
+  const id=link.dataset.place
+  if(!loading&&active?.id===id)return
+  remember()
+  history.pushState(null,'',address(id,saved.get(id)))
+  openScene()
+}
+$('retry').onclick=openScene
+$('frame').onclick=()=>{
+  const clear=document.body.classList.toggle('clear')
+  const label=clear?'Show controls':'Hide controls'
+  const el=$('frame')
+  el.setAttribute('aria-label',el.title=label)
+  el.setAttribute('aria-pressed',String(clear))
+  el.querySelector('path').setAttribute('d',clear?'M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6':'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6')
+}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('clear'))$('frame').click()})
+addEventListener('popstate',openScene)
+addEventListener('resize',resize)
+document.addEventListener('visibilitychange',()=>{stop();if(!document.hidden)wake()})
+reduced.addEventListener('change',()=>{remember();openScene()})
+openScene()
+</script>
+</body>
+</html>

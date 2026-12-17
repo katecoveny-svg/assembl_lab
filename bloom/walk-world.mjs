@@ -1,7 +1,7 @@
 import * as T from '../lab/v3/r187/three.mjs'
 import {habitat,lens} from './habitat.mjs'
 import {wildlife} from './animals.mjs?v=4'
-import {walkCamera} from './walk-camera.mjs'
+import {walkCamera} from './walk-camera.mjs?v=handoff1'
 import {createWater} from './walk-water.mjs?v=pool4'
 import {plantBeds} from './walk-bed.mjs'
 import {makeBank,clearing} from './walk-bank.mjs?v=spring3'
@@ -10,7 +10,7 @@ import {canopy} from './walk-light.mjs'
 import {soundscape} from './walk-sound.mjs'
 import {makeSpring} from './walk-spring.mjs?v=spring3'
 
-export async function visit(canvas,notify,onLoss){
+export async function visit(canvas,notify,onLoss,{embedded=false}={}){
  const context=canvas.getContext('webgl2',{alpha:false,antialias:false})
  if(!context)throw Error('WebGL 2 unavailable')
  let sound,listening=false,wet=false
@@ -41,17 +41,19 @@ export async function visit(canvas,notify,onLoss){
  let water,plants,visitors,spring,signature,shadow,latest
  let running=false,playing=false,frame=null,dirty=true,previous=0,impulse=0,clock=0,surfaceTime=0
  let slow=0,limited=false,travelling=false
- let budget=compact?800000:1900000,avg=0,count=0,loss=false
+ const ext=context.getExtension('WEBGL_debug_renderer_info')
+ const software=!!ext&&/swiftshader|llvmpipe|software/i.test(context.getParameter(ext.UNMASKED_RENDERER_WEBGL))
+ let budget=software?900000:compact?1250000:2450000,avg=0,count=0,loss=false
  const rig=walkCamera(T,camera,canvas,notify,(x,y)=>{
     ray.setFromCamera(new T.Vector2(2*x-1,1-2*y),camera)
     const hit=ray.ray.intersectPlane(plane,new T.Vector3())
     if(water?.tap(hit)){impulse=2.48;queue()}
- })
+ },embedded)
  function size(){
    const w=canvas.clientWidth,h=canvas.clientHeight
    if(!w||!h)return
    camera.fov=lens(w/h);camera.aspect=w/h;camera.updateProjectionMatrix()
-   const d=Math.min(window.devicePixelRatio||1,Math.sqrt((travelling?Math.min(budget,195000):budget)/(w*h)))
+   const d=Math.min(window.devicePixelRatio||1,Math.sqrt((travelling&&software?Math.min(budget,490000):budget)/(w*h)))
    const width=Math.round(w*d),height=Math.round(h*d)
    if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false)
    dirty=true
@@ -92,7 +94,9 @@ export async function visit(canvas,notify,onLoss){
    const elapsed=previous?Math.max(0,(t-previous)/1000):0
    previous=t
    const dt=Math.min(elapsed,.2)
-   const moved=rig.update(dt,playing)
+   // Keep camera trips timely on slower renderers. Animals and water
+   // still use the smaller physics step above.
+   const moved=rig.update(Math.min(elapsed,.5),playing)
    if(sound&&listening&&(moved||dirty))sound.locate(camera,wet)
    // A paused flight still owes the final full-resolution frame.
    if(!dirty&&!moved&&!playing&&!travelling&&impulse<=0)return
@@ -111,8 +115,8 @@ export async function visit(canvas,notify,onLoss){
    if(playing&&elapsed>0&&elapsed<.55){
      avg+=elapsed;count++
      if(count===50){
-       if(avg>(compact?1.92:1.11)&&budget>490000&&canvas.width*canvas.height>505000){
-          budget=Math.max(490000,Math.floor(canvas.width*canvas.height*.76))
+       if(software&&avg>2.5&&budget>720000&&canvas.width*canvas.height>740000){
+          budget=Math.max(720000,Math.floor(canvas.width*canvas.height*.85))
           size()
        }
        avg=count=0
@@ -126,6 +130,7 @@ export async function visit(canvas,notify,onLoss){
  function tick(t){
    frame=null
    if(!running||loss||document.hidden)return
+   if(embedded&&playing&&!dirty&&previous&&t-previous<30){ queue();return }
    // Supply one input step for a held arrow after a long idle.
    if(!playing&&!previous)previous=t-1000/60
    if(draw(t))queue()
@@ -159,11 +164,15 @@ export async function visit(canvas,notify,onLoss){
  canvas.addEventListener('webglcontextlost',lost)
  canvas.addEventListener('webglcontextrestored',restored)
  return {
-   show(state,animate){
+   // The homepage and the Lab share this unedited planting plan.
+   show(state={seed:742,marks:[],empty:false,hour:0},animate,entry){
      latest=state;running=true;playing=animate;previous=0
-     size();rebuild(state);if(animate)rig.enter();draw(performance.now());schedule()
+     size();rebuild(state)
+     if(!rig.arrive(entry)&&animate)rig.enter()
+     draw(performance.now());schedule()
    },
-   hide(){running=false;schedule()},
+   hide(){running=false;rig.reset();schedule()},
+   snapshot:rig.snapshot,
    async listen(value){
      sound??=soundscape()
      if(value){sound.locate(camera,wet);await sound.start()}
@@ -182,6 +191,7 @@ export async function visit(canvas,notify,onLoss){
      scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
      for(const texture of assets)texture.dispose()
      sound?.dispose();renderer.dispose()
+     if(embedded)renderer.forceContextLoss()
    }
  }
 }

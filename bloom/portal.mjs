@@ -59,7 +59,7 @@ function lite(version,failed=false){
    arrival.classList.add('frames','ready')
    $('paths').hidden=hide.hidden=false
    $('walkTip').textContent='Still views · WebGL 2 needed to walk'
-   const name=frame.dataset.stop||'overview'
+   const name=frame.dataset.stop||(Object.hasOwn(captions,entry?.view)?entry.view:'overview')
    cover(name)
    selection(name)
    return
@@ -148,13 +148,14 @@ async function stream(version){
      lite(version,true)
      return
    }
-   landscape??=import('./walk-world.mjs?v=pool4').then(({visit})=>visit(canvas,selection,availability))
+   landscape??=import('./walk-world.mjs?v=handoff1').then(({visit})=>visit(canvas,selection,availability))
    const [scene]=await Promise.all([landscape,location.hash.startsWith('#b1.')?edit():null])
    world=scene
    if(version!==serial)return
    if(lost){availability(true);return}
    canvas.hidden=false
-   world.show(editor?.project.state??{seed:742,marks:[],empty:false,hour:0},!still)
+   world.show(editor?.project.state,!still,entry)
+   entry=null
    // show() draws synchronously. Give the compositor a frame before
    // exposing the canvas, and honour any tab change during startup.
    await new Promise(requestAnimationFrame)
@@ -211,6 +212,9 @@ $('tabs').onkeydown=e=>{
  tab.focus();tab.click()
 }
 const route=new URLSearchParams(location.search).get('view')
+// Shared planting plans and editor deep links retain their own entry state.
+let entry=!location.hash.startsWith('#b1.')&&(!route||Object.hasOwn(captions,route))?
+ {view:route,eye:new URLSearchParams(location.search).get('eye')}:null
 show(tabs.some(t=>t.dataset.page===route)?route:location.hash.startsWith('#b1.')?'paint':'explore')
 // On a tall screen, frame either bank without stretching the landscape.
 let drag

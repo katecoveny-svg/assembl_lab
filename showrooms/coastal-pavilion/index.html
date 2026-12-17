@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en-NZ" data-pavilion-tool>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Coastal pavilion · assembl. Lab</title>
+  <meta name="description" content="Try timber and upholstery in the coastal pavilion. Compare daylight and dusk in 3D, then share the view.">
+  <meta name="theme-color" content="#151917">
+  <style>
+    :root{color-scheme:dark;--ink:#fffdf8;--inset:clamp(24px,4vw,84px);--cap:max(3.7dvh,env(safe-area-inset-top),16px);--foot:max(5.2dvh,env(safe-area-inset-bottom),24px);
+      color:var(--ink);background:#151917;font:400 16px/1.35 'Instrument Sans','Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased}
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    body,p,h1{margin:0}
+    body{position:fixed;inset:0;overflow:hidden;letter-spacing:-.014em}
+    a,button{display:inline-flex;justify-content:center;align-items:center;min-height:44px;gap:7px;color:inherit;font:inherit;letter-spacing:inherit;background:none;text-decoration:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+    :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+    svg{display:block;width:19px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+    #coast-study,.coast-photo,#coast-study canvas,.coast-photo img,body:after{position:absolute;inset:0;width:100%;height:100%}
+    #coast-study canvas{cursor:grab;touch-action:none}
+    #coast-study canvas.moving{cursor:grabbing}
+    #coast-study canvas:focus-visible{outline-offset:-5px}
+    .coast-photo img{object-fit:cover}
+    #coast-study [role=status],noscript{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+    body:after{content:"";pointer-events:none;background:linear-gradient(#050b10b0,transparent 25%,transparent 71%,#050a0cb3)}
+    header,footer,#actions,#feedback,#reveal{position:absolute;z-index:1;left:max(var(--inset),env(safe-area-inset-left));right:max(var(--inset),env(safe-area-inset-right))}
+    header{top:var(--cap);display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+    nav,#tools,#actions,.finishes,footer{display:flex;align-items:center}
+    nav{gap:24px}
+    .brand svg{width:clamp(100px,8.5vw,140px);stroke-width:3.25;stroke-linejoin:miter;stroke-linecap:butt}
+    .back svg{width:14px}
+    .back:hover{text-decoration:underline;text-underline-offset:5px}
+    h1{font-size:clamp(18px,1.5vw,26px);font-weight:450;letter-spacing:-.038em}
+    #tools{justify-self:end;gap:8px}
+    .circle,#copy,#actions button,#feedback{background:#101b1f98;border:1px solid #fff5;border-radius:32px;padding:0 17px;font-size:14px}
+    .circle,#reveal{width:44px;padding:0}
+    header .circle:hover,#copy:hover,#actions button:hover,#reveal:hover{background:#131c1f}
+    #actions{top:calc(var(--cap) + 62px);gap:7px;right:auto}
+    #coast-light:before{content:'';width:14px;height:14px;border-radius:50%;border:1px solid;background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
+    #coast-light[aria-pressed=true]:before{background:currentColor}
+    #reveal{top:var(--cap);left:auto}
+    #feedback{top:calc(var(--cap) + 57px);left:auto;padding:10px 16px;background:#101b1f}
+    #feedback input{max-width:68vw;background:transparent;color:inherit;font:inherit;border:none}
+    footer{bottom:var(--foot);gap:clamp(22px,4vw,68px);justify-content:space-between}
+    .finishes{gap:clamp(14px,2vw,42px)}
+    .finish{display:flex;align-items:center;gap:14px}
+    .finish+.finish{border-left:1px solid #fff6;padding-left:clamp(14px,2vw,42px)}
+    .label{font-size:17px;letter-spacing:-.022em;min-width:112px}
+    .label small{display:block;font:11px/1.5 'IBM Plex Mono',monospace;letter-spacing:.095em;text-transform:uppercase;color:#f2eee7}
+    .choices{display:flex;gap:5px}
+    .choices button{position:relative;width:46px;min-height:46px;border-radius:50%}
+    .choices button:before{content:'';position:absolute;inset:5px;border-radius:50%;background-color:var(--c);box-shadow:inset 0 0 0 1px #fff3,0 1px 5px #0005}
+    [data-group=timber] button:before{background-image:repeating-linear-gradient(100deg,#4e201022,transparent 2px,#ffecd329 4px,transparent 7px),repeating-linear-gradient(97deg,#5123051a,transparent 2px,#5a2b101a 3px)}
+    [data-group=fabric] button:before{background-image:repeating-linear-gradient(45deg,#fff1,transparent 2px),repeating-linear-gradient(135deg,#121b1722,transparent 2px)}
+    .choices button:after{position:absolute;content:'';inset:0;border-radius:50%;border:2px solid transparent}
+    .choices button:hover:after{border-color:#fff8}
+    .choices button[aria-pressed=true]:after{border-color:currentColor}
+    .hint{font-size:14px;text-align:right;text-shadow:0 1px 7px #000}
+    .hint span{display:block;color:#edeae4}
+    @media(prefers-reduced-motion:reduce){.hint span{display:none}}
+    .quiet header,.quiet footer,.quiet #actions,.quiet:after,.quiet #feedback{display:none}
+    @media(max-width:910px){
+      .hint{display:none}.finishes{width:100%;justify-content:space-between}
+      .finish+.finish{border-left:none;padding-left:0}.finish{gap:5px}
+    }
+    @media(max-width:680px){
+      :root{--inset:16px;--cap:max(12px,env(safe-area-inset-top));--foot:max(18px,env(safe-area-inset-bottom))}
+      .back{display:none}
+      .brand svg{width:83px}
+      #copy{padding:0;width:44px}
+      #copy span{display:none}
+      h1{font-size:17px}
+      #tools{gap:4px}
+      #actions{top:calc(var(--cap) + 53px);gap:4px}
+      #actions button{font-size:13px;padding:0 11px;white-space:nowrap;gap:5px}
+      #coast-light:before{width:11px;height:11px}
+      #feedback{top:calc(var(--cap) + 106px)}
+      .finish{flex-direction:column;align-items:flex-start;gap:8px}
+      .label{padding-left:4px}
+      .label small{font-size:10px}
+      .choices{gap:2px}
+      .choices button{width:44px;min-height:44px}
+      .finishes{gap:4px}
+      body:after{background:linear-gradient(#050b10ab,transparent 25%,transparent 69%,#050a0ccc)}
+    }
+    @media(max-width:370px){
+      :root{--inset:10px}
+      .brand svg{width:72px}
+      header{grid-template-columns:1fr auto auto;gap:8px}
+      h1{font-size:16px}
+      #actions button{font-size:12px;padding:0 8px}
+      #coast-light:before{display:none}
+    }
+    @media(max-height:520px) and (orientation:landscape){
+      :root{--cap:max(6px,env(safe-area-inset-top));--foot:max(8px,env(safe-area-inset-bottom));--inset:18px}
+      #actions{top:calc(var(--cap) + 46px)}
+      .finish{gap:2px;flex-direction:row}
+      .label{min-width:95px;font-size:14px}.label small{font-size:10px}
+      .hint{display:none}
+    }
+  </style>
+</head>
+<body>
+  <main id="coast-study" aria-label="Coastal pavilion" hidden>
+    <div class="coast-photo"></div>
+    <span role="status">Loading pavilion…</span>
+  </main>
+  <header>
+    <nav aria-label="Assembl">
+      <a class="brand" href="https://www.assembl.co.nz/#architecture" aria-label="Back to the architecture scene">
+        <svg viewBox="0 0 220 47" fill="none" stroke="currentColor" stroke-width="3.25" aria-hidden="true">
+        <path d="M3 23C3.7 17 8.6 14.3 15 14.3S26.3 17.4 26.3 23V37Q26.3 42 27 45M26.3 22Q26.3 26 18 26.9C9.4 27.8 2 28.8 2 36.8C2 42.1 6.1 45 12 45C20 45 26.3 39.4 26.3 32"/>
+        <path id="letter-s" d="M55.7 23.2C55.3 17.5 50 14.3 44.2 14.3C38 14.3 33.8 17.2 33.8 22C33.8 32.7 56.1 26.3 56.1 37C56.1 42.3 50.9 45 44.7 45C38.3 45 32.7 41.8 32.4 35.6"/>
+        <use href="#letter-s" x="28.7"/>
+        <path d="M116 35.2C114.7 41 110.1 45 103.4 45C94.9 45 89.8 38.4 89.8 29.6S95.1 14.3 103.3 14.3C111.8 14.3 116.4 20.5 116.4 29H90M122.7 14.6V44.6M122.7 26.6C122.7 20 127.2 14.3 134.3 14.3C140 14.3 143.9 18.4 143.9 24V44.6M143.9 26.6C143.9 19.6 148.8 14.3 155.1 14.3C161 14.3 165.1 18.4 165.1 24V44.6M173.3 1V44.6M173.3 29.6C173.3 20.9 178.6 14.3 186.7 14.3C194.8 14.3 200 20.9 200 29.6S194.8 45 186.7 45C178.6 45 173.3 38.4 173.3 29.6ZM206.8 1V44.6"/>
+        <path d="M213 38.6H219V44.6H213Z" stroke="none" fill="currentColor"/>
+      </svg>
+      </a>
+      <a class="back" href="https://lab.assembl.co.nz/">Lab <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
+    </nav>
+    <h1>Coastal pavilion</h1>
+    <div id="tools" hidden>
+      <button id="copy" aria-label="Copy view link" title="Copy view link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6-6M13 6l1.5-1.5a4 4 0 0 1 6 6L18 13m-7 5-1.5 1.5a4 4 0 0 1-6-6L6 11"/></svg><span>Copy view</span></button>
+      <button id="hide" class="circle" title="Hide controls" aria-label="Hide controls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <div id="actions" role="group" aria-label="View">
+    <button id="coast-light" hidden aria-controls="coast-study" aria-pressed="false">View at dusk</button>
+    <button id="doors" hidden aria-controls="coast-study">Close doors</button>
+  </div>
+  <div id="feedback" hidden role="status"></div>
+  <button id="reveal" class="circle" hidden aria-label="Show controls" title="Show controls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/></svg></button>
+  <footer hidden>
+    <div class="finishes">
+      <div class="finish" role="group" aria-label="Timber" data-group="timber">
+        <div class="label"><small>Timber</small><span>Natural cedar</span></div>
+        <div class="choices">
+          <button style="--c:#ac724a" title="Natural cedar" aria-label="Natural cedar"></button>
+          <button style="--c:#463632" title="Smoked ash" aria-label="Smoked ash"></button>
+          <button style="--c:#dcb98c" title="Pale oak" aria-label="Pale oak"></button>
+        </div>
+      </div>
+      <div class="finish" role="group" aria-label="Upholstery" data-group="fabric">
+        <div class="label"><small>Upholstery</small><span>Oat</span></div>
+        <div class="choices">
+          <button style="--c:#d7c4ab" title="Oat" aria-label="Oat"></button>
+          <button style="--c:#295348" title="Forest" aria-label="Forest"></button>
+          <button style="--c:#b2593f" title="Rust" aria-label="Rust"></button>
+        </div>
+      </div>
+    </div>
+    <p class="hint">Drag to look around<span>Tap the pool to make ripples</span></p>
+  </footer>
+  <noscript>Enable JavaScript to explore the pavilion.</noscript>
+  <script type="module">
+    const $=id=>document.getElementById(id)
+    // The www build flattens agency-home into the public root. The Lab
+    // serves that exact directory from its original repository path.
+    const host=location.hostname
+    let lab=host==='lab.assembl.co.nz'||/(^|\.)assembl-lab\.pages\.dev$/.test(host)
+    if(['localhost','127.0.0.1','[::1]'].includes(host)){
+      const localIndex=await fetch('/').then(r=>r.text()).catch(()=>'')
+      lab=!localIndex.includes('id="coast-study"')
+    }
+    const root=lab?'/agency-home':''
+    const font=(name,file,weight)=>{
+      const face=new FontFace(name,'url('+root+'/pavilion/assets/'+file+')',{weight})
+      document.fonts.add(face)
+      face.load().catch(()=>{})
+    }
+    font('Instrument Sans','instrument.woff','400 700')
+    font('IBM Plex Mono','plex-mono.woff2','400')
+    const feedback=$('feedback'),back=document.querySelector('.brand')
+    const choices=[...document.querySelectorAll('[data-group]')]
+    let viewURL,feedbackTimeout
+    function changed(state,backend){
+      if(!backend&&!document.querySelector('.coast-photo img'))return
+      $('doors').hidden=document.querySelector('footer').hidden=!backend
+      $('tools').hidden=false
+      $('doors').textContent=state.doors==='closed'?'Open doors':'Close doors'
+      for(const group of choices){
+        const index=state[group.dataset.group],buttons=group.querySelectorAll('button')
+        buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(index===i)))
+        group.querySelector('.label span').textContent=buttons[index].title
+      }
+      const query=new URLSearchParams(state)
+      viewURL=location.origin+location.pathname+'?'+query
+      back.href='https://www.assembl.co.nz/?study=coastal-pavilion&'+query+'#architecture'
+      const local=new URL(location.href)
+      query.forEach((v,k)=>local.searchParams.set(k,v))
+      if(local.href!==location.href)history.replaceState(history.state,'',local)
+    }
+    function quiet(hidden){
+      document.body.classList.toggle('quiet',hidden)
+      $('reveal').hidden=!hidden
+      $(hidden?'reveal':'hide').focus({preventScroll:true})
+    }
+    $('hide').onclick=()=>quiet(true)
+    $('reveal').onclick=()=>quiet(false)
+    addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('reveal').hidden)quiet(false)})
+    $('copy').onclick=async()=>{
+      clearTimeout(feedbackTimeout)
+      try{
+        await navigator.clipboard.writeText(viewURL)
+        feedback.textContent='View link copied'
+        feedbackTimeout=setTimeout(()=>feedback.hidden=true,2000)
+        feedback.hidden=false
+      }catch{
+        const input=document.createElement('input')
+        input.readOnly=true;input.value=viewURL;input.setAttribute('aria-label','View link')
+        feedback.replaceChildren(input)
+        feedback.hidden=false
+        input.select()
+        input.onblur=()=>feedback.hidden=true
+      }
+    }
+    try{
+      const {createCoast}=await import(root+'/showcase/world/coast-study.js?v=materials2')
+      const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+      const coast=createCoast({standalone:true,reduced,portrait:()=>innerWidth/innerHeight<.85,
+        hasGL:!!window.WebGL2RenderingContext,onChange:changed})
+      $('doors').onclick=coast.doors
+      for(const group of choices)group.querySelectorAll('button').forEach((button,i)=>{
+        button.onclick=()=>coast.finish(group.dataset.group,i)
+      })
+      coast.display(true)
+    }catch{
+      $('coast-study').hidden=false
+      document.querySelector('#coast-study [role=status]').textContent='The pavilion could not load. Refresh to try again.'
+    }
+  </script>
+</body>
+</html>

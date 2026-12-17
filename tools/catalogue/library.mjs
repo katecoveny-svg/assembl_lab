@@ -311,6 +311,10 @@ export function homePage(data) {
     <details class="scene-index">
       <summary>Scene index</summary>
       <nav class="moments" aria-label="Open a scene">
+        <a href="/showrooms/summer/?scene=pool">Waiheke · Poolside ${arrow}</a>
+        <a href="/showrooms/summer/?scene=launch">Wānaka · At the jetty ${arrow}</a>
+        <a href="/showrooms/coastal-pavilion/">Coastal pavilion ${arrow}</a>
+        <a href="/auckland/fireworks/?chapter=1">Waitematā fireworks ${arrow}</a>
         <a href="${esc(nativeGarden.url)}">${esc(nativeGarden.label)} ${arrow}</a>
         <a href="${esc(find('garden-paint').url)}">Landscape Paint Studio ${arrow}</a>
         <a href="${esc(bloom.url)}">Garden Bloom ${arrow}</a>

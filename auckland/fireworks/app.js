@@ -3,22 +3,26 @@
 // Checks: ?still=<seconds> holds the show at that second; ?spot=<id> stands at a spot; ?ui=0 hides the panels;
 // ?list=1 opens the list; ?quality=low forces the phone settings; ?wind=<from°>,<km/h> sets the wind (and says so);
 // ?barges=1 adds the imagined harbour barges; ?cam=<yaw>,<dist>,<camH>,<up>,<fov> sets the harbour view.
+// ?chapter=1 shares the homepage opening and interactive shells with the standalone tool.
 // Homepage hero: ?embed=hero (landing/EMBED.md); &t=0.5 holds the camera path; &show=<seconds> holds the show.
 import { loadTerrain } from './terrain.mjs';
 import { SPOTS, TOWER, EYE_HEIGHT, placeSpot, sightline, assess, windVector, compass8, fmtKm, fmtDelay } from './spots.mjs';
-import { buildShow, DURATION, MIDNIGHT } from './show.mjs';
+import { buildShow, DURATION, MIDNIGHT, STRIDE, KIND, COL } from './show.mjs';
 import { HERO_EMBED_ORIGIN_OK } from '../live/hero-path.mjs';
 
 const q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
 const EMBED = q.get('embed') === 'hero', BARE = q.get('ui') === '0', STILL = q.has('still') ? Number(q.get('still')) : q.has('show') ? Number(q.get('show')) : null;
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches && !q.has('still') && !EMBED;
+const chapter = q.get('chapter') === '1' || (!EMBED && !BARE &&
+  !['chapter', 'spot', 'show', 'still', 'list', 'cam', 'barges'].some((key) => q.has(key)));
+if (chapter) document.body.classList.add('chapter');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches && !q.has('still') && (!EMBED || chapter);
 const phone = q.get('quality') === 'low' || matchMedia('(max-width: 760px), (pointer: coarse) and (max-width: 1100px)').matches;
 if (EMBED) document.body.classList.add('embed'); if (BARE) document.body.classList.add('bare');
 const hasWebGL = (() => { try { const c = document.createElement('canvas'); return !!c.getContext('webgl2'); } catch { return false; } })();
 
 // ---------------------------------------------------------------------------------------------- state
 const TYPICAL = { fromDeg: 225, kmh: 15 }; // Auckland's prevailing wind is from the south-west
-const START_T = MIDNIGHT + 0.9;            // open a moment before the big midnight volley, so the first thing seen is a burst
+const START_T = chapter ? 244.6 : MIDNIGHT + 1.65; // begin during a volley
 const wrap = (t) => ((t % DURATION) + DURATION) % DURATION;
 const state = { wind: { ...TYPICAL, label: 'typical, not live' }, cloud: 25, spots: [], current: null, barges: q.get('barges') === '1', t: STILL != null ? wrap(STILL) : START_T, playing: false, terrain: null };
 let three = null; // filled when the 3D scene is up
@@ -90,6 +94,19 @@ function setPlaying(p) {
 }
 function seek(t) { state.t = wrap(t); if (three) three.audio.seek(state.t, three.ear()); showClock(); }
 function wireUI() {
+  const full = $('full');
+  if (document.fullscreenEnabled && document.documentElement.requestFullscreen) {
+    full.hidden = false;
+    full.addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+      } catch { full.hidden = true; }
+    });
+    document.addEventListener('fullscreenchange', () => {
+      full.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
+    });
+  }
   $('play').addEventListener('click', async () => { if (document.body.classList.contains('still')) { document.body.classList.remove('still'); await ensure3D(); if (three) setPlaying(true); return; } setPlaying(!state.playing); });
   const s = $('scrub');
   s.addEventListener('input', () => { scrubbing = true; seek(Number(s.value)); }); s.addEventListener('change', () => { scrubbing = false; });
@@ -175,6 +192,7 @@ function goWide() { state.current = null; for (const b of document.querySelector
 let starting = null;
 function ensure3D() { return starting || (starting = start3D().catch((e) => { console.error(e); fallback('The 3D picture could not start on this device. The list still works.'); })); }
 function fallback(msg) {
+  if (EMBED) parent.postMessage({ type: 'assembl-hero-error' }, '*');
   document.body.classList.add('still', 'nogl');
   openList(true);
   $('play').disabled = $('sound').disabled = true;
@@ -187,20 +205,25 @@ async function start3D() {
     import('three/addons/postprocessing/EffectComposer.js'), import('three/addons/postprocessing/RenderPass.js'), import('three/addons/postprocessing/UnrealBloomPass.js'), import('three/addons/postprocessing/OutputPass.js'), import('three/addons/postprocessing/ShaderPass.js'),
     import('./city.mjs'), import('./fireworks.mjs'), import('./audio.mjs')]);
   const canvas = $('scene'), terrain = state.terrain;
+  canvas.addEventListener('webglcontextlost', () => {
+    if (EMBED) parent.postMessage({ type: 'assembl-hero-error' }, '*');
+  });
   // plain WebGL 2 (not the WebGPU renderer): the path that headless checks can prove, and the one iPhones draw reliably.
   // The shaders here are GLSL, so there is no WebGPU path to opt into; ?webgpu is ignored on purpose.
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: STILL != null });
+  const renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: STILL != null });
   // pixel ratio: capped (phones 1.5, desktops 1.75), then stepped down by a quarter at a time if frames run slow
-  const dpr = Math.min(devicePixelRatio || 1, phone ? 1.5 : 1.75); let dprNow = dpr; renderer.setPixelRatio(dpr);
+  const pixels = Math.max(1, innerWidth * innerHeight);
+  const dpr = Math.min(devicePixelRatio || 1, phone ? 1.5 : 1.75,
+    chapter ? Math.max(0.8, Math.sqrt((phone ? 920000 : 1800000) / pixels)) : Infinity); let dprNow = dpr; renderer.setPixelRatio(dpr);
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   renderer.info.autoReset = false; // the post chain renders several times a frame; count the whole frame
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1, 2, 200000);
-  const city = createCity({ renderer, scene, terrain, phone, reflect: true });
-  const density = phone ? 0.5 : 1.2, trail = 1; // phones: a particle budget of about half the desktop show
+  const city = createCity({ renderer, scene, terrain, phone: phone || chapter, reflect: true });
+  const density = phone || chapter ? 0.5 : 1.2, trail = 1; // phones: a particle budget of about half the desktop show
   let show = buildShow({ barges: state.barges, density }), fw = createFireworks(show, { scene, cityFlash: city.flash, glade: city.glade, trail }), audio = createAudio(show);
 
-  // the scene is drawn into a half-float buffer, multisampled (phones too: tile GPUs resolve it nearly free)
-  const size = new T.Vector2(), composer = new EffectComposer(renderer, new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 }));
+  // The shared view uses a single-sample HDR target. Particle trails have analytic edge falloff.
+  const size = new T.Vector2(), composer = new EffectComposer(renderer, new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: chapter ? 0 : 4 }));
   composer.addPass(new RenderPass(scene, camera));
   // Many stars stacked on one pixel add up to thousands. Before the glow, bright light is rolled off along its own hue
   // (scale all three channels by one factor), so a dense red peony stays red instead of clipping to a white disc.
@@ -213,6 +236,75 @@ async function start3D() {
   composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec3 c = max(texture2D(tDiffuse, vUv).rgb, vec3(0.0)); float m = max(c.r, max(c.g, c.b)); float k = 1.4; c *= m > k ? (k + (1.0 - exp(-(m - k) * 0.8)) * 1.2) / m : 1.0; gl_FragColor = vec4(c, 1.0); }' }));
   composer.addPass(new OutputPass());
+
+  // Visitor shells use the same ballistic ribbon shader, wind and water reflection as the
+  // five-minute show. One preallocated instanced bank keeps rapid taps at one extra draw.
+  const capacity = 4, perShell = phone ? 125 : 211;
+  const starData = new Float32Array(capacity * perShell * STRIDE);
+  const extras = createFireworks({
+    stars: [{ t0: 0, t1: Infinity, count: capacity * perShell, data: starData }],
+    dust: [], bursts: [], smoke: [], duration: 0
+  }, { scene, cityFlash: city.flash, trailK: 14 });
+  const particles = extras.group.children[0], buffer = particles.geometry.getAttribute('aOrigin').data;
+  buffer.setUsage(T.DynamicDrawUsage);
+  particles.visible = true;
+  extras.smoke.visible = extras.group.visible = false;
+  const palette = [COL.gold, COL.red, COL.aqua, COL.pink, COL.lemon, COL.purple];
+  let shellTime = 10, lastBreak = -10, launched = 0, manual = false;
+  function launch(x, y, age = -0.46, radius = 0.18) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    // Unproject into the air in front of the skyline. A tap below the skyline still
+    // gives the shell enough headroom to break above the roofs.
+    manual = age < 0;
+    if (!cam.fly) apply();
+    camera.updateMatrixWorld();
+    // Reproducible for the shared opening, including each ember's lifetime.
+    let seed = (launched + 5) * 29663;
+    const noise = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296;
+    const ray = new T.Vector3(2 * T.MathUtils.clamp(x, 0.03, 0.97) - 1,
+      1 - 2 * T.MathUtils.clamp(y, 0.06, 0.57), 0.5).unproject(camera).sub(camera.position).normalize();
+    const range = cam.mode === 'stand' ? camera.position.distanceTo(cam.target) : cam.dist;
+    const distance = T.MathUtils.clamp(range * (0.69 + 0.06 * (launched % 3)), 160, 4400);
+    const origin = camera.position.clone().addScaledVector(ray, distance);
+    const span = 2 * distance * Math.tan(camera.fov * Math.PI / 360);
+    const R = Math.min(250, radius * span * Math.min(1, camera.aspect * 1.48));
+    origin.y = Math.max(origin.y, R + 54);
+    const t = shellTime - age, main = palette[launched % palette.length];
+    let i = launched++ % capacity * perShell * STRIDE;
+    function emit(pos, vx, vy, vz, birth, life, c, drag, width, tail, kind) {
+      starData.set([pos.x, pos.y, pos.z, vx, vy, vz, birth, life,
+        c[0] * 6.1, c[1] * 6.1, c[2] * 6.1, 1.8, 0.65, 0.13,
+        drag, 1, width, tail, kind, noise(), 0, 1], i);
+      i += STRIDE;
+    }
+    // Solve the upward launch velocity with drag for a short, bright rising comet.
+    const rise = 0.46, lift = Math.min(origin.y - 3, span * 0.4);
+    const start = origin.clone(); start.y -= lift;
+    const drag = 0.36, terminal = -9.81 / drag;
+    const vy = (lift - terminal * rise) * drag / (1 - Math.exp(-drag * rise)) + terminal;
+    const width = T.MathUtils.clamp(span * 0.0034, 0.8, 4);
+    emit(start, 0, vy, 0, t - rise, rise, COL.gold, drag, width * 1.45, 0.017, KIND.comet);
+    for (let n = 1; n < perShell; n++) {
+      const u = 1 - 2 * (n - 0.5) / (perShell - 1), a = n * 2.399963 + noise() * 0.32;
+      const heart = n % 4 === 0, speed = R * (heart ? 0.63 : 1.30) * (0.84 + noise() * 0.26);
+      const h = speed * Math.sqrt(1 - u * u);
+      emit(origin, h * Math.cos(a), speed * u, h * Math.sin(a), t, 2.1 + noise() * 1.35,
+        heart ? COL.silver : main, 1.12, width, heart ? 0.042 : 0.095, n % 3 ? KIND.star : KIND.comet);
+    }
+    lastBreak = t;
+    buffer.needsUpdate = true;
+  }
+  function stepShells(dt, wind) {
+    if (state.playing || manual) shellTime += dt;
+    extras.group.visible = shellTime - lastBreak < 3.6;
+    if (!extras.group.visible) return;
+    extras.setWind(wind);
+    const u = extras.uniforms;
+    u.uT.value = shellTime;
+    u.uScale.value = fw.uniforms.uScale.value;
+    u.uPx.value = dprNow;
+    u.uRes.value.copy(size);
+  }
 
   // -------- camera: stand (look around from one place) or orbit (circle a point). One set of gestures for both.
   const cam = { mode: 'orbit', pos: new T.Vector3(), yaw: 0, pitch: 0, fov: 36, target: new T.Vector3(TOWER.x, TOWER.ground + 215, TOWER.z), dist: 3000, fly: null };
@@ -233,12 +325,12 @@ async function start3D() {
   // the part of the screen not under a panel: the show is framed there, not behind the list or the timeline
   function freeArea() {
     const W = canvas.clientWidth, H = canvas.clientHeight; let l = 0, t = 0, r = W, b = H;
-    if (!EMBED && !BARE) {
+    if (!EMBED && !BARE && (!chapter || state.current || $('spots').dataset.open === 'true')) {
       const bar = $('bar').getBoundingClientRect(), sp = $('spots'), here = $('here');
       if (bar.height) b = Math.min(b, bar.top);
       t = Math.max(t, $('top').getBoundingClientRect().bottom);
       if (sp.dataset.open === 'true') { if (W > 760) r = Math.min(r, W - sp.offsetWidth * 0.8); else b = Math.min(b, H - sp.offsetHeight * 0.85); }
-      else if (W > 900) l = Math.max(l, W * 0.16); // the kinetic words sit on the left: the show leans right of centre
+      else if (!chapter && W > 900) l = Math.max(l, W * 0.16); // the kinetic words sit on the left: the show leans right of centre
       if (!here.hidden && W < 761) t = Math.max(t, here.getBoundingClientRect().bottom);
     }
     return { W, H, w: Math.max(80, r - l), h: Math.max(80, b - t), dx: (l + r) / 2 - W / 2, dy: (t + b) / 2 - H / 2 };
@@ -252,6 +344,7 @@ async function start3D() {
     // water; up: the aim point's height above the tower's base
     // close: the tower and its bursts fill the frame, the Waitematā takes the lower third and carries their light
     let o = state.barges ? { yaw: Math.PI * 0.915, dist: 2700, camH: 40, up: 200, fov: tall ? 60 : 38 } : (tall ? { yaw: 2.95, dist: 1450, camH: 16, up: 370, fov: 41 } : { yaw: 2.95, dist: 2000, camH: 22, up: 290, fov: 27 });
+    if (chapter && !state.barges) o = { yaw: 2.95, dist: tall ? 2050 : 2150, camH: 32, up: tall ? 345 : 232, fov: tall ? 34 : 28 };
     if (camArg.length === 5 && camArg.every(Number.isFinite)) o = { yaw: camArg[0], dist: camArg[1], camH: camArg[2], up: camArg[3], fov: camArg[4] };
     // a narrow or short free area (the list open beside or under the show) needs more distance to keep the bursts whole
     const squeeze = Math.min(1.9, Math.max(1, Math.max(fa.W / fa.w, fa.H / fa.h) * 0.85)), dist = o.dist * squeeze;
@@ -310,7 +403,20 @@ async function start3D() {
     else { cam.yaw -= dx * 0.005; cam.pitch = Math.min(0.12, Math.max(-1.45, cam.pitch - dy * 0.004)); }
     if (!state.current) $('wide').hidden = false;
   });
-  const up = (e) => { ptr.delete(e.pointerId); pinch = 0; }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  let press;
+  canvas.addEventListener('pointerdown', (e) => {
+    press = ptr.size === 1 && e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 6) press = null;
+  });
+  canvas.addEventListener('keydown', (e) => {
+    if (e.code === 'Enter' && !e.repeat) launch(0.5, 0.3);
+  });
+  const up = (e) => {
+    if (press && e.type === 'pointerup' && ptr.has(e.pointerId)) launch(e.clientX / canvas.clientWidth, e.clientY / canvas.clientHeight);
+    press = null; ptr.delete(e.pointerId); pinch = 0;
+  }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0012)); $('wide').hidden = false; }, { passive: false });
   const keys = new Set();
   addEventListener('keydown', (e) => { if (e.target.closest?.('input, button, a, summary, label')) return; keys.add(e.code); });
@@ -329,7 +435,7 @@ async function start3D() {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
     renderer.setSize(w, h, false); renderer.getDrawingBufferSize(size); composer.setPixelRatio?.(dprNow); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
     bloom.resolution.set(size.x / 2, size.y / 2); fw.uniforms.uPx.value = dprNow; fw.uniforms.uRes.value.copy(size);
-    if (!state.current && cam.mode === 'orbit' && !cam.fly && !EMBED) Object.assign(cam, orbitPose(WIDE()));
+    if (!state.current && cam.mode === 'orbit' && !cam.fly && !moved && (!EMBED || chapter)) Object.assign(cam, orbitPose(WIDE()));
   }
   addEventListener('resize', resize); resize();
 
@@ -348,31 +454,71 @@ async function start3D() {
   let last = performance.now(), frames = 0, ready = false, running = true, lastT = state.t, slowMs = 16, lastStep = performance.now();
   const stats = { calls: 0, triangles: 0, points: 0, frameMs: 0 };
   function frame(now) {
-    if (!running) return; requestAnimationFrame(frame);
+    if (!running) return; raf = requestAnimationFrame(frame);
+    // A motion-reduced page opens on a real rendered frame. Keep its idle draw rate
+    // low while still responding to changes from the keyboard, mouse or parent.
+    if (chapter && ready && reduced && !state.playing && !(manual && extras.group.visible) &&
+        !ptr.size && !keys.size && now - last < 125) return;
     // a frame's timestamp can be earlier than the moment the loop was set up, so the first step is never negative
-    const raw = Math.max(0, now - last), dt = Math.min(0.1, raw / 1000); last = now;
-    sway.x += (sway.tx - sway.x) * 0.04; sway.y += (sway.ty - sway.y) * 0.04; if (STILL == null && !reduced) sway.drift = Math.sin(now / 1000 * 0.07) * 0.035;
+    const raw = Math.max(0, now - last), dt = chapter && !ready ? 0 : Math.min(0.1, raw / 1000); last = now;
+    sway.x += (sway.tx - sway.x) * 0.04; sway.y += (sway.ty - sway.y) * 0.04; if (STILL == null && !reduced) sway.drift = Math.sin((chapter ? state.t - START_T : now / 1000) * 0.07) * 0.035;
     // adaptive resolution: if frames run slow for a couple of seconds, drop the pixel ratio a quarter step (never below 1)
     if (STILL == null && raw > 0 && raw < 1000) { slowMs = slowMs * 0.95 + raw * 0.05; if (slowMs > 26 && dprNow > 1.01 && now - lastStep > 2500) { lastStep = now; dprNow = Math.max(1, dprNow - 0.25); renderer.setPixelRatio(dprNow); resize(); } }
     kinetic?.(state.t);
-    if (state.playing) { state.t = wrap(state.t + dt); showClock(); }
+    if (state.playing) { state.t = wrap(state.t + dt); if (!EMBED) showClock(); }
     if (state.t < lastT - 1) audio.seek(state.t, ear()); // the show came round again (or was scrubbed back)
     lastT = state.t; if (state.playing) audio.tick(state.t);
     applyOffset(); stepKeys(dt); if (cam.fly) stepFly(now); else apply();
     const w = windVector(state.wind.fromDeg, state.wind.kmh); fw.setWind(w);
-    city.water.uWind.value.set(w.x, w.z); city.water.uRough.value = 0.35 + Math.min(1.0, state.wind.kmh / 40); // calm enough to carry the bursts as long streaks city.uCloud.value = state.cloud / 100;
+    city.water.uWind.value.set(w.x, w.z); city.water.uRough.value = 0.35 + Math.min(1.0, state.wind.kmh / 40);
+    city.uCloud.value = state.cloud / 100;
     const glow = fw.setTime(state.t); city.uGlow.value.copy(glow);
     tc.lerp(new T.Vector3(...towerCol(state.t)), 0.04); city.uTower.value.copy(tc).multiplyScalar(1 + Math.min(0.5, glow.length() * 0.2));
-    city.uTime.value = reduced ? 0 : now / 1000; city.setCamera(camera);
+    city.uTime.value = chapter ? state.t : reduced ? 0 : now / 1000; city.setCamera(camera);
     fw.uniforms.uScale.value = size.y / (2 * Math.tan(camera.fov * Math.PI / 360));
+    stepShells(dt, w);
     const t0 = performance.now(); renderer.info.reset(); composer.render();
     Object.assign(stats, { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, points: renderer.info.render.points, frameMs: +(performance.now() - t0).toFixed(1) });
-    if (++frames === 3 && !ready) { ready = true; canvas.classList.add('on'); $('poster').classList.add('gone'); document.documentElement.dataset.ready = '1'; if (EMBED) parent.postMessage({ type: 'assembl-hero-ready' }, '*'); }
+    if (!ready && ++frames >= 2 && (city.landmarks.loaded.includes('skytower') || city.landmarks.failed.includes('skytower') || frames > 45)) {
+      ready = true;
+      canvas.classList.add('on');
+      $('poster').classList.add('gone');
+      document.documentElement.dataset.ready = '1';
+      if (EMBED) parent.postMessage({ type: 'assembl-hero-ready' }, '*');
+    }
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { running = false; } else if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } });
+  let suspended = false, raf = 0;
+  function activity() {
+    const active = !suspended && !document.hidden;
+    if (active === running) return;
+    running = active;
+    if (!active) cancelAnimationFrame(raf);
+    else { last = performance.now(); raf = requestAnimationFrame(frame); }
+  }
+  document.addEventListener('visibilitychange', activity);
+  if (EMBED && chapter) addEventListener('message', (e) => {
+    if (e.source !== parent || !HERO_EMBED_ORIGIN_OK(e.origin) || e.data?.type !== 'assembl-show') return;
+    const { action, x, y, dx, dy, factor } = e.data;
+    switch (action) {
+      case 'tap': launch(x, y); break;
+      case 'move':
+        if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
+        moved = true; cam.fly = null;
+        cam.yaw += T.MathUtils.clamp(dx, -1, 1) * 3.1;
+        cam.pitch = T.MathUtils.clamp(cam.pitch + dy * 1.45, -1.2, 0.20);
+        break;
+      case 'zoom':
+        if (!Number.isFinite(factor)) return;
+        moved = true; cam.fly = null; zoom(T.MathUtils.clamp(factor, 0.5, 2)); break;
+      case 'reset': wide(0); break;
+      case 'pause': suspended = true; activity(); break;
+      case 'resume': suspended = false; activity(); break;
+    }
+  });
+
 
   // the list opening or closing changes the free part of the screen: reframe the harbour view if that is what is shown
-  kinetic = makeKinetic(() => show.bursts);
+  if (!EMBED && !chapter) kinetic = makeKinetic(() => show.bursts);
   const reframe = () => { if (!state.current && !moved && !EMBED) requestAnimationFrame(() => flyTo(orbitPose(WIDE()), 700)); };
   three = { audio, ear, standAt, wide, reframe,
     rebuildShow() { scene.remove(fw.group); fw.group.traverse((o) => { o.geometry?.dispose(); }); show = buildShow({ barges: state.barges, density }); fw = createFireworks(show, { scene, cityFlash: city.flash, glade: city.glade, trail }); fw.uniforms.uPx.value = dprNow; fw.uniforms.uRes.value.copy(size);
@@ -381,26 +527,42 @@ async function start3D() {
     counts: () => show.counts, bursts: () => show.bursts, fw: () => fw, scene, cam, camera, renderer };
   // first view
   if (EMBED) {
-    heroPose(q.has('t') ? q.get('t') : 0); state.t = STILL != null ? wrap(STILL) : START_T; state.playing = STILL == null;
-    addEventListener('message', (e) => { if (!HERO_EMBED_ORIGIN_OK(e.origin)) return; if (e.data?.type === 'assembl-hero-scroll') heroPose(e.data.t); });
+    if (chapter) Object.assign(cam, orbitPose(WIDE()));
+    else heroPose(q.has('t') ? q.get('t') : 0);
+    state.t = STILL != null ? wrap(STILL) : START_T;
+    state.playing = STILL == null && !reduced;
+    if (!chapter) addEventListener('message', (e) => { if (!HERO_EMBED_ORIGIN_OK(e.origin)) return; if (e.data?.type === 'assembl-hero-scroll') heroPose(e.data.t); });
   } else {
     const s0 = state.spots.find((x) => x.id === (state.current || q.get('spot')));
     if (s0) { state.current = s0.id; Object.assign(cam, { mode: 'stand', ...standPose(s0) }); fw.setViewer(s0); hereText(); renderList(); $('wide').hidden = false; } else Object.assign(cam, orbitPose(WIDE()));
   }
-  apply(); requestAnimationFrame(frame);
+  applyOffset(); apply();
+  if (chapter && STILL == null && !state.current && !state.barges) {
+    launch(portrait() ? 0.275 : 0.69, portrait() ? 0.266 : 0.35, 1.14, portrait() ? 0.151 : 0.205);
+    launch(portrait() ? 0.764 : 0.33, portrait() ? 0.368 : 0.43, 0.83, portrait() ? 0.134 : 0.155);
+  }
+  raf = requestAnimationFrame(frame);
+  activity();
   window.__fireworks = { state, three, seek, goSpot, goWide };
-  window.__fwStats = () => ({ ...stats, counts: show.counts, t: +state.t.toFixed(2), dpr: dprNow, dprCap: dpr, size: [size.x, size.y], cam: { mode: cam.mode, x: Math.round(camera.position.x), y: Math.round(camera.position.y), z: Math.round(camera.position.z), fov: +camera.fov.toFixed(1) }, water: terrain.isLand(camera.position.x, camera.position.z) ? 'land' : 'water', landmarks: city.landmarks });
+  window.__fwStats = () => ({ ...stats, launched, counts: show.counts, t: +state.t.toFixed(2), dpr: dprNow, dprCap: dpr, size: [size.x, size.y], cam: { mode: cam.mode, x: Math.round(camera.position.x), y: Math.round(camera.position.y), z: Math.round(camera.position.z), fov: +camera.fov.toFixed(1) }, water: terrain.isLand(camera.position.x, camera.position.z) ? 'land' : 'water', landmarks: city.landmarks });
 }
 
 // ---------------------------------------------------------------------------------------------- boot
 (async function boot() {
   if (!EMBED) wireUI();
   showClock();
-  const windReady = loadWind();
+  const visitorView = EMBED && chapter;
+  const windReady = visitorView ? null : loadWind();
   try {
-    state.terrain = await loadTerrain();
-    state.spots = SPOTS.map((s) => { const p = placeSpot(s, state.terrain); p.sight = sightline(p, state.terrain); return p; });
-    await windReady; assessAll(); if (!EMBED) renderList();
+    state.terrain = await loadTerrain({ lidar: !visitorView });
+    state.spots = visitorView ? [] : SPOTS.map((s) => { const p = placeSpot(s, state.terrain); p.sight = sightline(p, state.terrain); return p; });
+    if (!visitorView) {
+      // A slow weather feed needn't block the harbour. Re-score with the measured wind when available.
+      if (chapter) windReady.then(() => { assessAll(); renderList(); hereText(); });
+      else await windReady;
+      assessAll();
+      if (!EMBED) renderList();
+    }
   } catch (e) {
     console.error(e);
     $('wind-line').textContent = '';
@@ -408,11 +570,11 @@ async function start3D() {
     return;
   }
   if (!hasWebGL) return fallback('This browser cannot draw the 3D picture (no WebGL 2). The picture is a still from the simulation; the list is worked out the same way.');
-  if (reduced) { // reduced motion: the still and the list; the moving picture only if asked for (the play button)
+  if (reduced && !chapter) { // reduced motion: the still and the list; the moving picture only if asked for (the play button)
     document.body.classList.add('still'); openList(true);
     const b = spotBeat(); if (b) kinSay(b.id, b.k, b.h, b.s);
     return;
   }
   await ensure3D();
-  if (three && STILL == null && !EMBED) setPlaying(true); // the show runs on its own, silent until Sound is tapped
+  if (three && STILL == null && !EMBED && !reduced) setPlaying(true); // the show runs on its own, silent until Sound is tapped
 })();
