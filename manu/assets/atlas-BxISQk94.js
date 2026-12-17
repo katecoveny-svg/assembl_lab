@@ -1,4 +1,4 @@
-import { dressSpecimen } from './specimen.js';
+import { dressSpecimen } from './specimen.js?v=barbs2';
 import {W as WebGLRenderer,S as SRGBColorSpace,P as PCFShadowMap,N as NeutralToneMapping,a as Scene,O as OrthographicCamera,b as PMREMGenerator,H as HemisphereLight,D as DirectionalLight,G as Group,l as loadBranch,c as createBranch,d as dressBranch,p as perchFrames,Q as Quaternion,E as Euler,V as Vector2,M as MathUtils,e as Vector3,f as NZ_SPECIES,g as createBird,h as GRIP_X,B as Box3,i as MEASURED,L as LM} from "./flora-DQLnFpmS.js"
 import {R as RoomEnvironment} from "./RoomEnvironment-DTCoY9ld.js"
 /** Where the bird should sit on a full-bleed stage: a shift of its centre in CSS px (positive x moves it right,
@@ -64,7 +64,7 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
   const stage = canvas.parentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const renderer = new WebGLRenderer({canvas, alpha:true, antialias:true, powerPreference:'low-power'});
-  renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 700 ? 1.7 : 2));
+
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=PCFShadowMap;
@@ -140,7 +140,10 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
   }
   function measure(){
     width=Math.max(1,stage.clientWidth);height=Math.max(1,stage.clientHeight);
-    renderer.setSize(width,height,false);wake();
+    // Keep small feathers resolved on phones while limiting retina buffers.
+    const ratio=Math.min(devicePixelRatio||1,width<700?1.85:2,
+      Math.sqrt((width<700?1250000:3050000)/(width*height)));
+    renderer.setDrawingBufferSize(width,height,ratio);wake();
   }
   function wake(){if(!frame&&visible&&!document.hidden)frame=requestAnimationFrame(draw);}
   function draw(now){
@@ -152,14 +155,18 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
     scene.environmentIntensity=.78-.50*light;sky.intensity=.85-.43*light;rim.intensity=1+light*.85;
     key.color.setRGB(1,.91-light*.24,.75-light*.37);
     if(canopy){
-      sky.intensity*=.77;scene.environmentIntensity*=.8;
-      key.intensity=1.92;rim.intensity*=1.45;
-      rim.color.setRGB(.98-.46*light,1-.26*light,.81+.18*light);
+      // Broad blue skylight behind a warmer, raking canopy opening. Let
+      // the low sun fade with the woodland instead of bleaching white down.
+      sky.color.setRGB(.81,.91,1.);sky.groundColor.setRGB(.147,.166,.107);
+      sky.intensity*=.92;scene.environmentIntensity*=.74;
+      key.intensity=1.87-.54*light;rim.intensity*=1.32-.36*light;
+      rim.color.setRGB(1.-.53*light,.966-.27*light,.78+.22*light);
       if(Math.abs(lastLight-light)>.005){
         backdrop.style.filter='brightness('+(1-.6*light).toFixed(2)+') saturate('+(1-.56*light).toFixed(2)+')';
         lastLight=light;
       }
     } else {
+      sky.color.setHex(0xfff8eb);sky.groundColor.setHex(0x777467);
       key.intensity=1.65;rim.color.setHex(0xdbe8ff);
     }
     if(bird.plumage){

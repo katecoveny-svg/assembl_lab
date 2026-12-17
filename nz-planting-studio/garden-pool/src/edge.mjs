@@ -85,6 +85,22 @@ export function poolCoping(state,ring,base) {
   const stone=dress(base.clone(),'limestone')
   stone.vertexColors=true
   stone.roughness=state.stone==='Limestone' ? .86 : .72
+  // Dry, honed stone catches a broader highlight than the wet inside
+  // arris. Derive the damp edge from the actual moulding cross section.
+  const prepare=stone.onBeforeCompile,key=stone.customProgramCacheKey()
+  stone.customProgramCacheKey=()=>key+'-waterline'
+  stone.onBeforeCompile=function(shader,renderer){
+    prepare.call(this,shader,renderer)
+    shader.vertexShader='varying vec2 vRim;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      vRim=vec2(uv.x,position.y);`)
+    shader.fragmentShader='varying vec2 vRim;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      float tideHeight=.034+.008*sin(vRim.x*9.3)+.004*sin(vRim.x*31.);
+      float wetRim=1.-smoothstep(tideHeight-.016,tideHeight+.021,vRim.y);
+      diffuseColor.rgb*=1.-.21*wetRim;
+      roughnessFactor=mix(roughnessFactor,.34,wetRim);`)
+  }
   return {geometry:section(ring,COPING,state.shape==='Oval',true),material:stone}
 }
 

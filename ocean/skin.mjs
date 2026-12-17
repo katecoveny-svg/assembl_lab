@@ -139,7 +139,11 @@ void main(){
  vec2 tex=dye.xy;
  vec3 pigment=texture2D(scales,tex).rgb;
  float rough=detail(tex*23.);
- float grains=noise(tex*577.);
+ // Fade detail finer than one pixel rather than sparkling on a turn.
+ float texelSpan=max(fwidth(tex.x),fwidth(tex.y));
+ float grainWeight=1.-smoothstep(.00074,.0037,texelSpan);
+ float grains=.5;
+ if(grainWeight>.0)grains=mix(.5,noise(tex*577.),grainWeight);
  float albedo=luma(pigment);
  float lift=windowLight(world);
  float refracted=ripple(world);
@@ -154,9 +158,13 @@ void main(){
  // The nose only covers a few texels in a lateral photograph.
  float nearFace=1.-smoothstep(.021,.086,x);
  vec2 bridgeUV=vec2(rest.z,y+.19*x);
- float skinGrain=detail(bridgeUV*158.)-.5;
+ float skinGrain=0.;
  float frontal=(1.-smoothstep(.01,.054,abs(rest.z)))*(1.-smoothstep(.047,.18,x));
- float bridge=detail(bridgeUV*31.);
+ float bridge=.5;
+ if(frontal>.0){
+   bridge=detail(bridgeUV*31.);
+   skinGrain=detail(bridgeUV*158.)-.5;
+ }
  vec3 base=pink?vec3(.656,.381,.282):blue?vec3(.127,.179,.283):vec3(.202,.225,.216);
  c=mix(c,base*(.71+.41*bridge)+.111*skinGrain,frontal*.74);
  if(tag<.5){
@@ -164,7 +172,7 @@ void main(){
    // separately from diffuse colour so glints migrate during a turn.
    vec2 stepPx=vec2(.00083,0.);
    vec2 slope=vec2(luma(texture2D(scales,tex+stepPx).rgb),luma(texture2D(scales,tex+stepPx.yx).rgb))-albedo;
-   float micro=mix(slope.x*.42+slope.y*.62,skinGrain*.26,frontal);
+   float micro=mix(slope.x*.42+slope.y*.62,skinGrain*.26,frontal)*grainWeight;
    float flakes=pow(sat(spec+.5*micro+.065*(grains-.5)),39.);
    float sideLight=sat(wrap+.31*micro);
    vec3 shade=mix(vec3(.47,.57,.63),vec3(1.17,1.16,1.09),sideLight);
@@ -172,6 +180,11 @@ void main(){
    c*=shade*(.935+.13*rough-.083*underGill);
    c*=mix(.90,1.05,rnd(vec2(stroke.w,17.)));
    c+=vec3(.257,.332,.348)*flakes*mix(.34,1.,smoothstep(.112,.34,x));
+   // Silver flank flash follows the overhead window, fading below the
+   // belly. Direction comes from the actual view and refracted sun.
+   float window=dot(reflect(-view,n),reefSun());
+   float gloss=smoothstep(.51,.97,window+.18*micro);
+   c+=vec3(.11,.154,.164)*gloss*(.27+.73*lift)*(.95+.05*rough);
    c+=vec3(.119,.173,.166)*pow(1.-facing,3.4)*(.55+.45*n.y);
    c*=1.-.194*exp(-pow(abs(dye.z-1.04)*5.1,2.));
    c*=exposure;
@@ -204,8 +217,10 @@ void main(){
  }else{
    float rays=tag==5.?(pink?23.:blue?35.:22.):tag==6.?22.:tag==9.?(pink?11.:blue?26.:12.):15.;
    float ray=(tag==6.?mix(.5,st.x,.36+.64*st.y):st.x)*rays+.19*rough;
-   float rib=pow(abs(cos(ray*3.141592)),8.)*.68;
-   float comb=pow(abs(sin(ray*9.42477)),8.);
+   // Resolve the fine membrane and coarser rays independently.
+   float span=fwidth(ray);
+   float rib=mix(pow(abs(cos(ray*3.141592)),8.),.2734,smoothstep(.21,.66,span))*.68;
+   float comb=mix(pow(abs(sin(ray*9.42477)),8.),.2734,smoothstep(.07,.22,span));
    vec3 fin=pink?vec3(.574,.304,.226):blue?vec3(.087,.151,.243):vec3(.165,.183,.16);
    if(tag==7.||tag==8.){
       fin=mix(fin,vec3(.508,.497,.418),.35);

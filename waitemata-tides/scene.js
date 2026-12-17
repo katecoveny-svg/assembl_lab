@@ -534,10 +534,13 @@ function waterMaterial(normals) {
         vec3 n = normalize(vec3(sl.x, 1.0, sl.y));
         vec2 suv = gl_FragCoord.xy / uRes;
         float surf = -vView.z;
-        float thick = max(viewDepth(suv) - surf, 0.0);
+        float baseDepth = viewDepth(suv);
+        float thick = max(baseDepth - surf, 0.0);
         vec2 ruv = suv + n.xz * 0.045 * clamp(thick, 0.0, 1.5) / max(surf * 0.12, 1.0);
         float sceneZ = viewDepth(ruv);
-        if (sceneZ < surf) { ruv = suv; sceneZ = viewDepth(suv); }
+        if (sceneZ < surf || any(lessThan(ruv,vec2(0.))) || any(greaterThan(ruv,vec2(1.)))) {
+          ruv = suv; sceneZ = baseDepth;
+        }
         float path = max(sceneZ - surf, 0.0) * length(vView) / surf;
         vec3 hit = cameraPosition - V * (sceneZ * length(vView) / surf);
         float column = clamp(uWaterY - hit.y, 0.0, 12.0);
@@ -558,8 +561,17 @@ function waterMaterial(normals) {
         // the water's edge: lapping, a little foam on the wettest sand, no hard line
         float lap = 0.018 + 0.022 * sin(uTime * 0.8 + p.x * 0.31 + tNoise(p * 0.4) * 4.0);
         float edge = 1.0 - smoothstep(0.0, 0.05, column - lap * 0.6);
-        float froth = smoothstep(0.45, 0.85, tNoise(p * vec2(2.2, 5.0) + vec2(uTime * 0.15, 0.0)) * 0.7 + tNoise(p * 11.0) * 0.3);
-        col = mix(col, vec3(0.86, 0.88, 0.86) * uFoamLight, edge * froth * 0.55 * (1.0 - far));
+        // A lace fringe and the retiring wash share the same displaced edge.
+        // Pay for the bubble detail only in the narrow intertidal strip.
+        float fringe = 1. - smoothstep(.014,.123,abs(column-.092-lap));
+        if (column < .28 && far < 1.) {
+          vec2 wash=p*vec2(2.2,5.)+vec2(uTime*.15,lap*3.);
+          float flecks=tNoise(p*11.+n.xz*.75);
+          float lather=tNoise(wash)*.7+flecks*.3;
+          float foam=edge*smoothstep(.42,.85,lather)*.54
+                    +fringe*smoothstep(.59,.82,lather)*.29;
+          col=mix(col,vec3(.86,.88,.86)*uFoamLight,foam*(1.-far));
+        }
         float toward = pow(max(dot(normalize(uSunDir.xz + 1e-5), normalize(-V.xz + 1e-5)), 0.0), 2.0);
         float f = 1.0 - exp(-pow(dist * uFogDensity, 2.0));
         col = mix(col, mix(uFog, uFogSun, toward), f);
@@ -642,7 +654,7 @@ export async function createScene(holder, opts = {}) {
   let shaderFailed = false;
   renderer.debug.onShaderError = () => { shaderFailed = true; };
   const dprCap = opts.dpr || (low ? (software?.86:1.25) : phone ? 1.6 : 1.75);
-  if (!card) renderer.setPixelRatio(Math.min(devicePixelRatio || 1, dprCap));
+
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
@@ -847,10 +859,13 @@ export async function createScene(holder, opts = {}) {
     const w = card ? canvas.width : holder.clientWidth, h = card ? canvas.height : holder.clientHeight;
     if (w < 2 || h < 2) return false;
     if (w !== width || h !== height) {
-      width = w; height = h; renderer.setSize(w, h, false);
+      width = w; height = h;
+      const uncapped=opts.dpr||opts.capture||opts.still;
+      const limit=uncapped?Infinity:Math.sqrt((low?1150000:phone?1500000:3000000)/(w*h));
+      renderer.setDrawingBufferSize(w,h,card?1:Math.min(devicePixelRatio||1,dprCap,limit));
       renderer.getDrawingBufferSize(sizeV);
       const rs = phone || low ? 0.6 : 1; rtScene.setSize(Math.round(sizeV.x * rs), Math.round(sizeV.y * rs));
-      rtMirror.setSize(Math.round(sizeV.x * (phone ? 0.6 : 0.8)), Math.round(sizeV.y * (phone ? 0.6 : 0.8)));
+      if(useMirror)rtMirror.setSize(Math.round(sizeV.x * (phone ? 0.6 : 0.8)), Math.round(sizeV.y * (phone ? 0.6 : 0.8)));
       wmat.uniforms.uRes.value.copy(sizeV);
       const asp = w / h;
       // wide: the bay, the board and Rangitoto across the frame. Tall: in closer on the board and the water.

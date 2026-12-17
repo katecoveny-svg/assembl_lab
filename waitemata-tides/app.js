@@ -212,7 +212,7 @@ async function startScene() {
   const stage = $('stage');
   if (!hasWebGL2() || QS.has('poster')) { root.classList.add('no3d'); return; }
   try {
-    const { createScene } = await import('./scene.js?v=water2');
+    const { createScene } = await import('./scene.js?v=tideline5');
     scene = await createScene($('gl'), {
       low: LOW, phone: phone(), reduced, still: STILL, capture: QS.has('capture'), debug: QS.get('debug') || '', cam: QS.get('cam') ? QS.get('cam').split(',').map(Number) : null,
       onReady() { root.classList.add('live'); window.__tidesReady = true; pushScene(); if (EMBED && document.referrer) try { parent.postMessage({ type: 'assembl:plate-ready' }, new URL(document.referrer).origin); } catch { /* not framed */ } },

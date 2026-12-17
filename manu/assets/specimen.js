@@ -178,10 +178,17 @@ export function dressSpecimen(bird           ,branch         ,contact           
     #include <roughnessmap_fragment>
   `).replace('totalEmissiveRadiance += fl * fIriMask;',`
     float darkCoat = 1.0-smoothstep(.006,.064,max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b));
+    // Use the existing feather LOD. At a distance fBarb tends to zero,
+    // so the grain and directional contrast vanish together.
     float fiber = .84 + .32*fBarbRand;
+    float vane = 1.0 + .115*fBarb*fSoft;
+    reflectedLight.directDiffuse *= vane;
+    reflectedLight.indirectDiffuse *= mix(1.0,vane,.41);
     float sky = .5+.5*clamp(dot(normal,viewMatrix[1].xyz),-1.,1.);
     reflectedLight.indirectDiffuse += darkCoat*sky*fiber*(diffuseColor.rgb*.86+vec3(.006,.008,.011));
-    totalEmissiveRadiance += fl*fIriMask + darkCoat*colV*strength*sky*fiber*.22*uFlash;
+    vec3 skyFill = min(ambient,vec3(1.2));
+    totalEmissiveRadiance += fl*fIriMask;
+    reflectedLight.indirectDiffuse += darkCoat*colV*strength*sky*fiber*.225*uFlash*skyFill;
   `));
   const perch=branch.getObjectByName('perch');
   if(perch && !Array.isArray((perch        ).material) && !perch.userData.barkDetail){

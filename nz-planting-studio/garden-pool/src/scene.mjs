@@ -9,13 +9,13 @@ import {reflectionViews} from './reflection.mjs'
 import {wildlife} from './wildlife.mjs?v=flight1'
 import {mosaic} from './book.mjs'
 import {areaUnder,timber,timberTrim} from './strokes.mjs'
-import {poolCoping,poolLinerWalls} from './edge.mjs?v=atelier4'
+import {poolCoping,poolLinerWalls} from './edge.mjs?v=basin6'
 import {floorHeight,cutaway} from './clearance.mjs?v=atelier1'
 import {pavilion} from './pavilion.mjs?v=atelier4'
 import {terrain,surrounds} from './terrain.mjs?v=canopy2'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
-import {daylight,material,poolSurface,glazing,cacheMirror} from '../../../shared/garden/surface.mjs?v=studio5'
+import {daylight,material,poolSurface,glazing,cacheMirror} from '../../../shared/garden/surface.mjs?v=basin6'
 import {nursery,sprouting} from './specimens.mjs?v=twig1'
 import {outline,species,wideDeck} from './model.mjs'
 
@@ -45,7 +45,7 @@ export function garden(canvas) {
   const bounce=new T.DirectionalLight(0xfff2de,0)
   scene.add(bounce,bounce.target)
   outdoors(scene,renderer)
-  if(software||compact)sun.shadow.mapSize.set(1024,1024)
+  if(software||mobile)sun.shadow.mapSize.set(1024,1024)
   const sky=scene.children.find(o=>o.isMesh&&o.material.isShaderMaterial)
   const lightStudy={value:0}
   if(sky){
@@ -131,12 +131,21 @@ export function garden(canvas) {
     dirty=true
     return true
   }
-  const finishes=new Map()
+  // The fallback grain is deterministic. Share its two textures between
+  // finishes even when the photograph has not arrived or is unavailable.
+  const finishes=new Map(),grain=new Map()
   function finish(color,wood=false,slot=''){
     const kind=wood===true?'timber':wood
     const key=slot||color+'-'+kind
     if(!finishes.has(key)){
-      const m=material(color,kind==='timber')
+      const woodGrain=kind==='timber'
+      let template=grain.get(woodGrain)
+      if(!template){
+        template=material(0xffffff,woodGrain)
+        grain.set(woodGrain,template)
+      }
+      const m=template.clone()
+      m.color.set(color)
       if(kind)dress(m,kind)
       if(slot){m.userData.slot=slot;m.userData.brush=slot.split('.')[0]}
       finishes.set(key,m)
@@ -318,14 +327,14 @@ export function garden(canvas) {
     add(rim.geometry,rim.material,s.x,0,s.z)
     if(s.shape!=='Oval'&&s.shelf) box(s.x+(s.shelf-s.length)/2,-.37,s.z,s.shelf,.07,s.width,liner)
     if(!water){
-      water=poolSurface(new T.ShapeGeometry(shape),s)
+      water=poolSurface(new T.ShapeGeometry(shape),s,{courtyard:true})
       // Local to this model. Keep the same optics, edge shade and caustics,
       // with continuous gelcoat instead of a mosaic pattern on factory shells.
       const surface=water.material
       surface.uniforms.factoryFinish={value:0}
       surface.fragmentShader='uniform float factoryFinish;\n'+surface.fragmentShader.replace(
         'vec3 tile=lining*','detail*=1.-factoryFinish; vec3 tile=lining*')
-      if(compact||software)water.getRenderTarget().setSize(software?384:640,software?384:640)
+      if(mobile||software)water.getRenderTarget().setSize(software?384:640,software?384:640)
       mirror(water)
     }else{
       // Reuse the shader and reflection framebuffer. Change the waterline,
@@ -411,9 +420,9 @@ export function garden(canvas) {
       rebuildBasin(s,true);recoated(s)
       return
     }
-    if(water){
-      basin.remove(water);water.geometry.dispose();water.dispose();water=null
-    }
+    // Retain the reflection target and program across light and layout
+    // edits. rebuildBasin replaces its footprint and all dimensional values.
+    if(water)basin.remove(water)
     group.remove(basin)
     pane?.dispose()
     disposeParts(group)
@@ -425,7 +434,7 @@ export function garden(canvas) {
     }
     rebuildBasin(s,false)
     pane=glazing(s.house,s.height)
-    if(compact||software)pane.getRenderTarget().setSize(software?320:512,software?320:512)
+    if(mobile||software)pane.getRenderTarget().setSize(software?320:512,software?320:512)
     sections.house.add(pane)
     mirror(pane)
     pavilion(s,{box,add,finish,layer})
@@ -455,9 +464,9 @@ export function garden(canvas) {
         box(x,s.height-.078,-4.52,.188,.023,.188,strip)
       }
       layer()
-      water.material.uniforms.daylightFactor.value=.085
-      water.material.uniforms.poolLights.value=1
     }
+    water.material.uniforms.daylightFactor.value=dusk?.085:1
+    water.material.uniforms.poolLights.value=dusk?1:0
     lightStudy.value=dusk?2:late?1:0
     sun.intensity=dusk?.31:late?3.86:3.22
     environment=dusk?.11:late?.29:.38
@@ -585,9 +594,16 @@ export function garden(canvas) {
       // Reuse the existing fill for a soft, stationary lift from the lit pool.
       // Keep the rest of the dusk scene dark and the plants legible against the lawn.
       const poolBounce=design.light==='Dusk'&&!close&&(current==='Planting'||current==='Garden')
-      bounce.color.setHex(poolBounce?0xa9e0e5:0xfff2de)
+      const terraceFill=design.light!=='Dusk'&&!close&&current!=='Pavilion'
+      bounce.color.setHex(poolBounce?0xa9e0e5:terraceFill?0xe2f3ee:0xfff2de)
       bounce.intensity=poolBounce?.43:close?(design.light==='Dusk'?.86:1.92):current==='Pavilion'?(design.light==='Dusk'?.21:1.14):0
       if(poolBounce)bounce.position.set(0,.56,-1)
+      if(terraceFill){
+        // Indirect skylight reaches the shadow side of the tree ferns,
+        // with a cool contribution from the pool below the canopy.
+        bounce.position.set(.86,.23,.34)
+        bounce.intensity=design.light==='Late sun'?.59:.27
+      }
       scene.environmentIntensity=close?Math.max(.32,environment*2.08):environment
       if(close||current==='Pavilion'){
         bounce.position.copy(camera.position).sub(controls.target).normalize()

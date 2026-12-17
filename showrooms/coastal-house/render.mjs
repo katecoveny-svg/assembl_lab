@@ -15,6 +15,15 @@ const cameras=[
   [[3.36,1.34,-4.02],[5.04,1.11,-5.17],45],
   [[.868,1.215,-.23],[2.515,.755,-2.46],57]
 ]
+// The only opening onto the moving inlet is the glazed front wall.
+// Use the entire wall plus a margin, including the transom. This remains
+// conservative while a user turns, walks up to the doors or zooms in.
+function seesInlet(camera,frustum,clip,opening){
+  if(camera.position.z>=-.12)return true
+  clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+  frustum.setFromProjectionMatrix(clip)
+  return frustum.intersectsBox(opening)
+}
 const vec=(...a)=>new T.Vector3(...a),yAxis=vec(0,1,0),radians=Math.PI/180
 export async function createRoom({canvas,get,onFrame,onError,atelier,opening=false}){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false})
@@ -25,6 +34,8 @@ export async function createRoom({canvas,get,onFrame,onError,atelier,opening=fal
   let raf=0,disposed=false,n=0,first=true,pixelCap=Math.min(2,devicePixelRatio||1)
   const camera=new T.PerspectiveCamera(50,1,.032,685)
   const pickRay=new T.Raycaster()
+  const frustum=new T.Frustum(),clip=new T.Matrix4()
+  const glazing=new T.Box3(vec(-7.12,-.12,-.12),vec(7.12,3.27,.13))
   // An embedded room is covered until its maps are available. Do not
   // submit an expensive, untextured frame that will never be shown.
   let waiting=opening==='embedded',queued=false,presentTimer=0,pending=null,resolveFirst=null,coalesce=0
@@ -114,6 +125,7 @@ export async function createRoom({canvas,get,onFrame,onError,atelier,opening=fal
     if(disposed||recording)return
     const s=get()
     clearTimeout(ambientTimer)
+    if(fence){gl.deleteSync(fence);fence=null}
     if(s.mode&&canvas.parentElement.id!=='turnbox')return
     try{
       const w=canvas.clientWidth,h=canvas.clientHeight
@@ -145,8 +157,10 @@ export async function createRoom({canvas,get,onFrame,onError,atelier,opening=fal
       }else last=0
       room.tide(elapsed)
       renderer.render(room.scene,camera)
-      if(s.ambient&&!s.moving&&!document.hidden&&!software){
-        if(fence)gl.deleteSync(fence)
+      // Interior stops face opaque walls. Draw an exact, sharp frame
+      // on every change, then let the GPU sleep until water is in sight.
+      // Input, lighting, texture loads and resize still request frames.
+      if(s.ambient&&!s.moving&&!document.hidden&&!software&&seesInlet(camera,frustum,clip,glazing)){
         fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
         ambientTimer=setTimeout(idleTick,canvas.clientWidth<700?63:43)
       }

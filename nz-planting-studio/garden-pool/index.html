@@ -16,23 +16,23 @@
 {
   const q=new URLSearchParams(location.search)
   if(q.get('mode')!=='plan'){
-    const modules=['src/scene.mjs?v=twig1','src/border.mjs?v=twig1','/lab/v3/r187/three.mjs','/shared/design/optics.mjs?v=garden-depth2']
+    const modules=['src/scene.mjs?v=basin6','src/border.mjs?v=twig1','/lab/v3/r187/three.mjs','/shared/design/optics.mjs?v=garden-depth2']
     for(const href of modules){
       const link=document.createElement('link')
       link.rel='modulepreload';link.href=href
       document.head.append(link)
     }
-    for(const href of ['/shared/design/finishes.webp',...(/^(flora|wildlife)$/i.test(q.get('paint'))?['views/specimens.webp']:[])]){
+    for(const href of ['/shared/design/finishes.webp',...(/^(flora|wildlife)$/i.test(q.get('paint'))?['views/specimens.webp?v=2']:[])]){
       const link=document.createElement('link')
       link.rel='preload';link.as='image';link.href=href
+      if(href.endsWith('finishes.webp'))link.crossOrigin='anonymous'
       document.head.append(link)
     }
   }
 }
 </script>
-<link rel="modulepreload" href="/lab/v3/r187/three.mjs" media="(min-width: 701px)">
 <link rel="stylesheet" id="studio-font" href="/shared/design/assembl.css?v=folio8">
-<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=twig1" data-studio="garden">
+<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=basin6" data-studio="garden">
 <style>
   body:has(#studio-start) header :is(button,#tour-link){display:none}
   #studio-start{position:fixed;inset:var(--bar,60px) 0 0;z-index:200;background:#f8f6f1;color:#20332e;display:grid;place-items:center;overflow:auto;text-align:center;padding:24px}

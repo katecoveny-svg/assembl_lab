@@ -268,7 +268,7 @@ async function launch(usePlan){
     document.querySelector('footer').textContent='Concept · 2D planting plan'
     canvas.setAttribute('aria-label','Garden plan. Arrow keys move the planting point. Enter paints.')
   }else{
-    const {garden}=await import('./scene.mjs?v=twig1')
+    const {garden}=await import('./scene.mjs?v=basin6')
     scene=garden(canvas)
   }
   const views=['Garden','Pool','Plan','Deck']

@@ -376,3 +376,56 @@ html:has(.garden-live[open]){overflow:hidden}
  .garden-foot{gap:6px}
  .garden-foot a{min-height:44px}
 }
+
+/* The yacht keeps its canvas, camera and daylight while giving it more room.
+   The two features move below the deck and remain available in the same order. */
+.opening.expanded { grid-template-columns:minmax(0,1fr); }
+.opening.expanded .highlights { grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto }
+.opening.expanded .feature { aspect-ratio:1.9 }
+.opening.expanded #boat-view {
+  height:clamp(260px,calc(100svh - var(--lib-nav-h) - clamp(126px,10vw,206px)),78vw);
+  aspect-ratio:auto;
+}
+.hull-orbit {
+  position:absolute;inset:0;z-index:2;cursor:grab;touch-action:pan-y pinch-zoom;user-select:none;
+}
+.hull-orbit:active {cursor:grabbing}
+.lib .hull-orbit:focus-visible {outline:2px solid #fff;outline-offset:-6px}
+.hull-orbit::after {
+  content:"Drag to orbit";position:absolute;inset:auto 0 clamp(16px,1.7vw,35px);
+  margin:auto;width:fit-content;height:44px;display:flex;align-items:center;
+  font-size:.92rem;color:#fff;text-shadow:0 1px 3px #0c1a20;
+}
+.hull-orbit:focus-visible::after {content:"←  Rotate  →"}
+.hull-orbit:active::after {visibility:hidden}
+.lib-home button.expand-yacht {
+  position:absolute;z-index:3;left:var(--lib-gut);bottom:clamp(16px,1.7vw,35px);
+  display:inline-flex;align-items:center;gap:.55em;color:#fff;
+}
+.expand-yacht svg {width:1.14em;height:1.14em}
+.expand-yacht:is(:hover,:focus-visible) {text-decoration:underline;text-underline-offset:4px}
+.expand-yacht:disabled {opacity:.65}
+@media (max-width:1150px) {
+  .opening.expanded #boat-view {height:clamp(250px,calc(100svh - var(--lib-nav-h) - 158px),86vw)}
+}
+@media (max-width:850px) {
+  .lib-home button.expand-yacht,.hull-orbit::after {bottom:calc(12px + var(--inset,0px))}
+  .opening.expanded .feature {aspect-ratio:1.25}
+}
+@media (max-width:540px) and (orientation:portrait) {
+  .opening.expanded #boat-view {height:clamp(99vw,calc(100svh - var(--lib-nav-h) - 154px),161vw)}
+  .opening.expanded .feature {aspect-ratio:1.04}
+}
+@media (max-width:550px) {
+  .lib-home button.expand-yacht {left:8px;width:44px;justify-content:center}
+  .expand-yacht span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .hull-orbit::after {margin-left:66px;font-size:.82rem}
+  .hull-orbit:focus-visible::after {content:"← Rotate →"}
+}
+@media (max-height:430px) and (orientation:landscape) {
+  .opening.expanded #boat-view {height:calc(100svh - var(--lib-nav-h));--inset:0px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .lib-home .feature svg {transition:transform .26s ease}
+  .lib-home .feature:is(:hover,:focus-visible) svg {transform:translate(3px,-3px)}
+}

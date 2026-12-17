@@ -6,7 +6,7 @@
 import { followScroll, cameraTiming, BEATS, FADE, OUT_KEYS, tod, expMul, houseS, bloomFront, bloomFrontLow, FLY, ramp, sm } from './world/journey.js?v=20261215r96';
 import { createToolMoments } from './world/tool-embed.js?v=20261215r96';   // [tools] Astra's live studios at their chapters
 
-import { opening, slowOpening } from './world/first-light.js?v=20261216lens1';
+import { opening, slowOpening } from './world/first-light.js?v=inlet5';
 import { contact } from './world/brief.js?v=20261215r99';
 import { walk, reduced, returning } from './entry.js?v=20261216film';
 const V = '20261215r96';
@@ -23,8 +23,6 @@ const phoneUI = () => innerWidth <= 760;
 // its layout still follows the window (phoneUI, portrait).
 const mobileGeometry = QS.get('quality') === 'low' || (QS.get('quality') !== 'high' && coarse && Math.min(screen.width, screen.height) < 820);
 const track = $('track');
-let gradeLights = true;
-setTimeout(() => { gradeLights = false; }, 1300);
 let intro = null, introResting = false;
 if (!reduced && !CAPTURE && !returning && !navigator.connection?.saveData && !QS.has('stills')) {
   try { intro = opening($('first-light'), () => {
@@ -32,7 +30,7 @@ if (!reduced && !CAPTURE && !returning && !navigator.connection?.saveData && !QS
     // Leave the static chapter in charge of slow software frame handoff.
     if (introResting) return 1;
     // Only the room remains active at the start of the journey.
-    return walk && !gradeLights && p < .014 ? 1 : p;
+    return walk && p < .014 ? 1 : p;
   }); }
   catch (e) { console.warn('showcase: opening lights', e); }
 }

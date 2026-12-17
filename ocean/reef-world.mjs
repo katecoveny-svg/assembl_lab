@@ -1,6 +1,6 @@
-import {waterLight} from './skin.mjs?v=shoal2'
+import {waterLight} from './skin.mjs?v=tidelight3'
 import {groundField} from './relief.mjs'
-import {benthos} from './benthos.mjs?v=shoal2'
+import {benthos} from './benthos.mjs?v=tidelight3'
 export const oceanVS=`
 varying vec3 w;
 void main(){
@@ -119,7 +119,8 @@ void main(){
     c=mix(vec3(.74,.731,.66),shell,.71*coated);
     c*=vec3(.81,1.01,.992)*(.74+.13*rust+.09*grain+.049*dune+.54*lace);
     c*=(.14+.86*meta.z)*(.71+.23*light)*(.63+.69*sunPatch);
-    c*=1.-fishShadow(shadowA)-fishShadow(shadowB)-fishShadow(shadowC);
+    // Overlapping fish shadows still receive diffuse blue skylight.
+    c*=max(.23,1.-fishShadow(shadowA)-fishShadow(shadowB)-fishShadow(shadowC));
   }
   if(bed>0.&&meta.x<1.5){
     vec3 sand=c;
@@ -165,7 +166,10 @@ void main(){
     vec3 blade=tile(tex*vec2(.358,1.54)+meta.z*.72,vec2(0.,.5));
     c=mix(vec3(.278,.215,.086),blade,coated);
     c*=mix(vec3(.43,.713,.54),vec3(1.07,1.27,.86),meta.z);
-    float through=pow(sat(dot(sun,-dir)),3.);
+    float through=pow(sat(dot(reefSun(),-dir)),3.);
+    // Thin amber margins transmit more of the warm direct beam than the midrib.
+    float margin=smoothstep(.37,.99,edge)*smoothstep(.03,.49,tex.y);
+    c+=through*vec3(.172,.114,.036)*margin*(.34+.66*sunPatch);
     c*=(.21+.97*tex.y+.23*grain+vein)*(.31+.62*abs(dot(normal,sun))+.21*lace+.86*through);
     c*=.49+.66*sunPatch;
     c+=vec3(.15,.205,.149)*pow(sat(dot(normal,normalize(sun+dir))),26.)*.57;

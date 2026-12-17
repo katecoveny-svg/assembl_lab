@@ -25,7 +25,7 @@ const shelfOf = (data, id) => data.groups.find((g) => g.id === id);
 
 // sharp pictures: each poster comes in widths (srcset) and, for phones held upright, a portrait cut of its own
 const W = (t, w) => t.poster.replace(/\.webp$/, `-${w}.webp`);
-const lsrc = (t) => (t.widths || []).map((w) => `${W(t, w)} ${w}w`).join(', ');
+const lsrc = (t) => t.compact ? `${t.compact} 864w, ${t.poster} ${t.poster_w}w` : (t.widths || []).map((w) => `${W(t, w)} ${w}w`).join(', ');
 const psrc = (t) => (t.pwidths || []).map((w) => `${W(t, 'p' + w)} ${w}w`).join(', ');
 function picture(t, { eager = false, alt = t.alt, cls = '', sizes = '100vw', portrait = true, low = false } = {}) {
   const img = `<img${cls ? ` class="${cls}"` : ''} src="${t.widths?.length ? W(t, t.widths.includes(1920) ? 1920 : t.widths[t.widths.length - 1]) : t.poster}"${lsrc(t) ? ` srcset="${lsrc(t)}" sizes="${sizes}"` : ''} width="${t.poster_w}" height="${t.poster_h}" ${eager ? 'fetchpriority="high"' : low ? 'loading="lazy" fetchpriority="low"' : 'loading="lazy"'} decoding="async" alt="${esc(alt)}">`;
@@ -33,8 +33,8 @@ function picture(t, { eager = false, alt = t.alt, cls = '', sizes = '100vw', por
 }
 
 /** A native still remains visible through scroll, focus and hover. */
-export function tile(t) {
-  const img = picture(t, { alt: '', sizes: '(max-width: 700px) 94vw, (max-width: 1100px) 46vw, 31vw', portrait: false });
+export function tile(t, featured = false) {
+  const img = picture(t, { alt: '', sizes: featured ? '(max-width: 700px) 94vw, 46vw' : '(max-width: 700px) 94vw, (max-width: 1100px) 46vw, 31vw', portrait: false });
   return `<div class="lib-tile"${t.fx || t.fy ? ` style="${t.fx ? `--fx:${esc(t.fx)};` : ''}${t.fy ? `--fy:${esc(t.fy)};` : ''}"` : ''}>${img}</div>`;
 }
 
@@ -111,7 +111,7 @@ export function everything(data, { heading = 'h2', archiveLink = true } = {}) {
     const anchor = linked.has(t.group) ? '' : ` id="shelf-${t.group}"`;
     linked.add(t.group);
     const also = insideOf(t);
-    return `<li class="lib-row" data-row${anchor} data-rank="${i + 1}" data-group="${t.group}" data-text="${esc([t.title, t.promise, gname[t.group], ...(t.keywords || []), ...also.map((a) => a.label)].join(' '))}">${tile(t)}<div class="lib-row__body"><p class="lib-row__folio lib-label"><span>${String(i + 1).padStart(2, '0')}</span><span>${esc(gname[t.group])}</span></p><h3 class="lib-row__name"><a href="${t.url}">${esc(t.title)}</a></h3><p class="lib-row__line">${esc(t.promise)}</p>${truth(t)}${also.length ? `<p class="lib-row__also"><span class="lib-sr">Also inside: </span>${also.map((a) => `<a href="${a.url}">${esc(a.label)}</a>`).join('')}</p>` : ''}</div></li>`;
+    return `<li class="lib-row" data-row${anchor} data-rank="${i + 1}" data-group="${t.group}" data-text="${esc([t.title, t.promise, gname[t.group], ...(t.keywords || []), ...also.map((a) => a.label)].join(' '))}">${tile(t, i < 2)}<div class="lib-row__body"><p class="lib-row__folio lib-label"><span>${String(i + 1).padStart(2, '0')}</span><span>${esc(gname[t.group])}</span></p><h3 class="lib-row__name"><a href="${t.url}">${esc(t.title)}</a></h3><p class="lib-row__line">${esc(t.promise)}</p>${truth(t)}${also.length ? `<p class="lib-row__also"><span class="lib-sr">Also inside: </span>${also.map((a) => `<a href="${a.url}">${esc(a.label)}</a>`).join('')}</p>` : ''}</div></li>`;
   }).join('\n');
   const groups = data.groups.filter((g) => list.some((t) => t.group === g.id));
   const chips = [['all', 'All'], ...groups.map((g) => [g.id, g.short || g.name])].map(([id, label], i) => `<button class="lib-chip" type="button" data-filter="${id}" aria-pressed="${i === 0}">${esc(label)}</button>`).join('');
@@ -182,14 +182,14 @@ ${home ? `  <link rel="preload" as="image" fetchpriority="high" media="(max-widt
   <link rel="preload" as="font" type="font/woff2" crossorigin href="/lab/v3/plex-mono.woff2">
 ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href="${t.poster}"${t.widths?.length ? ` imagesrcset="${lsrc(t)}" imagesizes="${t.side ? '64vw' : '100vw'}"` : ''} media="(min-aspect-ratio: 4/5)">`).join('\n')}`}
   <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
-  <link rel="stylesheet" href="/lab/ui/library.css?v=index6">
+  <link rel="stylesheet" href="/lab/ui/library.css?v=index7">
   <script type="importmap">
 {"imports":${home
   ? '{"three":"/lab/v3/r187/three.mjs","three/addons/":"/lab/v3/r187/"}'
   : '{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}'}}
 </script>
-  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=views2">
-  <script src="/lab/ui/home.js?v=views3" defer></script>` : '<script src="/lab/ui/library.js?v=gallery2" defer></script>'}
+  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=deck4">
+  <script src="/lab/ui/home.js?v=deck4" defer></script>` : '<script src="/lab/ui/library.js?v=gallery3" defer></script>'}
 </head>`;
 
 export function homePage(data) {
@@ -198,6 +198,14 @@ export function homePage(data) {
   const span = (grids.ov.east - grids.ov.west) / 1000;
   const arrow = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg>';
   const find = slug => data.tools.find(t=>t.slug===slug);
+  // Inventory builds may contain none of the hand-curated Lab studios.
+  // Keep their first tool and their complete native catalogue reachable.
+  if (!find('yacht')) return `${head({title:'assembl lab',desc:data.description,canonical:'https://lab.assembl.co.nz/'})}
+<body class="lib"><main class="lib-all">
+  <h1><a class="studio-link" href="${esc(open.url)}">${esc(open.title)}</a></h1>
+  <a href="/catalogue/">All tools</a>
+</main></body></html>
+`;
   const nativeGarden = find('garden').also.find(a=>a.label==='Native Garden Studio');
   const bloom = find('bloom');
   const houseViews = find('house')?.also || [];
@@ -261,6 +269,8 @@ export function homePage(data) {
         <a data-camera="Saloon" href="/architecture/yacht/?view=saloon&amp;palette=soundings&amp;time=sunset">Saloon</a>
         <a data-camera="Upper table" href="/architecture/yacht/?view=upper%20table&amp;palette=soundings&amp;time=sunset">Flybridge</a>
       </nav>
+      <div class="hull-orbit" role="slider" tabindex="0" aria-label="Rotate the yacht" aria-valuemin="-20" aria-valuemax="46" aria-valuenow="0" hidden></div>
+      <button class="expand-yacht" type="button" aria-pressed="false" aria-controls="boat-view" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m6 0h4v-4"/></svg><span>Expand</span></button>
       <a class="step-in" href="${esc(open.url)}" aria-label="Open Yacht studio">Step aboard ${arrow}</a>
       ${open.slug === 'yacht' ? `<picture>
         <source media="(max-width:540px) and (orientation:portrait)" srcset="/lab/ui/swell-phone.jpg" width="1080" height="1160">
@@ -280,11 +290,11 @@ export function homePage(data) {
   </section>
   <div class="highlights">
     <a class="feature" data-preview="ocean" href="${esc(reef)}">
-      <img src="/lab/ui/reef-cover.webp" width="1760" height="1060" alt="Moon jelly and fish in a Hauraki Gulf reef simulation" decoding="async">
+      ${picture(ocean,{sizes:'(max-width:850px) 50vw, 34vw',portrait:false,low:true})}
       <div><small>Hauraki Gulf · Reef simulation</small><strong>Ocean Studio ${arrow}</strong><span>Follow a moon jelly or inspect a fish</span></div>
     </a>
     <a class="feature" data-preview="bloom" href="${esc(bloom.url)}">
-      ${picture(bloom,{sizes:'(max-width:850px) 50vw, 34vw',portrait:false})}
+      ${picture(bloom,{sizes:'(max-width:850px) 50vw, 34vw',portrait:false,low:true})}
       <div><small>${LABEL[bloom.label]}</small><strong>Garden Bloom ${arrow}</strong><span>Walk the pond edge or paint a garden</span></div>
     </a>
   </div>
@@ -452,6 +462,7 @@ export function check(root = ROOT) {
     if (t.inside && !data.tools.some((x) => x.slug === t.inside)) errs.push(`${t.slug}: inside unknown ${t.inside}`);
     if (t.phone_url && !resolves(root, t.phone_url)) errs.push(`${t.slug}: phone link does not resolve: ${t.phone_url}`);
     if (!t.promise) errs.push(`${t.slug}: no one-line description`);
+    if (t.compact && !inRepo(root, t.compact.slice(1))) errs.push(`${t.slug}: compact poster missing ${t.compact}`);
     if (!t.poster) errs.push(`${t.slug}: no poster`);
     else if (!inRepo(root, t.poster.slice(1))) errs.push(`${t.slug}: poster missing ${t.poster}`);
     if (!t.alt) errs.push(`${t.slug}: poster has no alt text`);

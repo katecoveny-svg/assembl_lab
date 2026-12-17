@@ -190,3 +190,26 @@ body.lib {
   .lib-mark { width: auto; aspect-ratio: auto; text-indent: 0; background: none; }
   .lib-shelves a, .lib-btn, .lib-row__name a { text-decoration: underline; }
 }
+
+/* Give the two opening architectural views room to show the materials.
+   Filtering always restores the even grid, without rearranging the DOM. */
+@media(min-width:1091px) {
+  .lib-all[data-layout=curated] .lib-all__list {grid-template-columns:repeat(6,minmax(0,1fr))}
+  .lib-all[data-layout=curated] .lib-row {grid-column:span 2}
+  .lib-all[data-layout=curated] .lib-row:nth-child(-n+2) {grid-column:span 3}
+  .lib-all[data-layout=curated] .lib-row:nth-child(-n+2) h3 {font-size:clamp(1.85rem,2.45vw,2.92rem)}
+}
+.lib-filters .lib-chip {min-width:44px}
+.lib-tile {contain:paint}
+@media(prefers-reduced-motion:no-preference) and (hover:hover) {
+  .lib-tile img {transition:transform .65s cubic-bezier(.2,.7,.25,1)}
+  .lib-row:has(.lib-row__name a:hover) img {transform:scale(1.025)}
+}
+@media(max-width:480px) {
+  .lib-all__tools .lib-filters {display:grid;grid-template-columns:repeat(4,max-content);gap:0 max(8px,2vw);justify-content:space-between;width:100%}
+  .lib-all__tools .lib-chip {text-align:left}
+  .lib-row__also {column-gap:18px}
+}
+@media(max-width:349px) {
+  .lib-all__tools .lib-filters {display:flex;gap:0 18px;justify-content:start}
+}
