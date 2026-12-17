@@ -303,6 +303,7 @@ export function homePage(data) {
   </div>
   <div class="shortcuts">
     <nav class="studios" aria-label="Open a studio">
+      <a href="/showrooms/grounds/" title="Design a garden, pool and pavilion from a brief and budget">Grounds ${arrow}</a>
       <a href="${esc(bloom.url)}">Garden Bloom ${arrow}</a>
       <a href="${esc(nativeGarden.url)}">${esc(nativeGarden.label)} ${arrow}</a>
       <a href="#studios">Explore studios ↓</a>
@@ -311,6 +312,7 @@ export function homePage(data) {
     <details class="scene-index">
       <summary>Scene index</summary>
       <nav class="moments" aria-label="Open a scene">
+        <a href="/showrooms/grounds/" title="Design a garden, pool and pavilion from a brief and budget">Grounds · Garden, pool &amp; pavilion ${arrow}</a>
         <a href="/showrooms/summer/?scene=pool">Waiheke · Poolside ${arrow}</a>
         <a href="/showrooms/summer/?scene=launch">Wānaka · At the jetty ${arrow}</a>
         <a href="/showrooms/coastal-pavilion/">Coastal pavilion ${arrow}</a>
