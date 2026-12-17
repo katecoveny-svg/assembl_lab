@@ -201,11 +201,37 @@ function explore() {
   }, true);
 }
 
+// Start with the same captures as the no-WebGL view. Only the matching
+// orientation is fetched. Remove the cover after a frame, not on a timer.
+let arrivalTimer;
+function uncover() {
+  if (arrivalTimer) clearTimeout(arrivalTimer);
+  arrivalTimer = 0;
+  document.documentElement.classList.remove('studio-arrival');
+  document.getElementById('studio-arrival-style')?.remove();
+}
+
+function showArrival() {
+  if (['embed','quality','still','project'].some(key => Q.has(key))) return;
+  const style = document.createElement('style');
+  style.id = 'studio-arrival-style';
+  style.textContent = `
+    html.studio-arrival::before,html.studio-arrival::after{position:fixed;pointer-events:none;z-index:1200}
+    html.studio-arrival::before{content:"";inset:0;background:#294239 url("/paint-studio/posters/${STUDIO}-wide.webp?v=5") center/cover no-repeat}
+    @media(max-aspect-ratio:4/5){html.studio-arrival::before{background-image:url("/paint-studio/posters/${STUDIO}-tall.webp?v=5")}}
+    html.studio-arrival::after{content:"assembling";bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:11px 23px;border-radius:30px;background:#142721e8;color:white;font:500 15px/1.4 var(--sans,system-ui);letter-spacing:.02em}
+  `;
+  document.head.appendChild(style);
+  document.documentElement.classList.add('studio-arrival');
+  // A stalled renderer or a missing module must never permanently mask the UI.
+  arrivalTimer = setTimeout(uncover, 30000);
+}
+
 // The native renderer also drives camera damping, wind, seasonal playback
 // and bird movement. Retain that loop, sleeping only after the scene settles.
 function conserve() {
   const r = api.renderer, tick = r?.getAnimationLoop?.();
-  if (!tick || !r.setAnimationLoop || Q.has('still') || Q.has('embed') || Q.has('quality') || Q.has('project')) return;
+  if (!tick || !r.setAnimationLoop || Q.has('still') || Q.has('embed') || Q.has('quality') || Q.has('project')) return uncover();
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let until = 0, last = 0, strained = 0, pending = 0, background;
   const wake = () => {
@@ -221,7 +247,10 @@ function conserve() {
   reduce.addEventListener('change', wake);
   // Four consecutive frames slower than 20 fps signal a struggling device.
   // Never count the interval spent asleep toward the next sample.
+  // Give the coastal sky a short head start on the first frame.
+  const skyDeadline = performance.now() + 500;
   r.setAnimationLoop((...args) => {
+    if (arrivalTimer && !api.scene?.background && !api.scene?.environment && performance.now() < skyDeadline) return;
     if (document.hidden) { last = 0; return; }
     // The sky arrives asynchronously and can change while the user waits.
     if (api.scene?.background !== background) { background = api.scene.background; wake(); }
@@ -234,6 +263,7 @@ function conserve() {
     last = now;
     if (pending) pending--;
     tick(...args);
+    if (arrivalTimer) requestAnimationFrame(uncover);
   });
 }
 
@@ -469,6 +499,7 @@ function prepare(s) {
 // The renderer reports initialization failure on its own badge. Respond to
 // that signal instead of probing a second GPU context or timing out slow GPUs.
 function showPreview() {
+  uncover();
   const title = { landscape: 'Landscape studio', architecture: 'Architecture studio', combined: 'House, pool and garden' }[STUDIO];
   const root = document.createElement('main');
   root.id = 'pui';
@@ -537,7 +568,11 @@ async function boot() {
   S.initial = Object.fromEntries(['arch-preset', 'cladding-select', 'pool-preset', 'pool-finish', 'pool-fence'].filter($).map(id => [id, $(id).value]));
   // open on the finished design with nothing in the way; a tool's tray opens when it is chosen
   pick('look', false); S.open = false; ui.tray.hidden = true;
-  if (!Q.has('still')) setTimeout(() => toast('Choose a tool below to change the design.'), 900);
+  if (!Q.has('still')) setTimeout(() => {
+    if (innerHeight < 420 || arrivalTimer || $('pui').classList.contains('exploring') ||
+        !$('pui-sheet').hidden || !$('pui-tray').hidden || !$('pui-toast').classList.contains('off')) return;
+    toast('Choose a tool below to change the design.');
+  }, 900);
   cost(true);
   setInterval(() => { if (!document.hidden && $('pui-views').hidden) cost(); }, 1500);
   let refreshTimer;
@@ -550,4 +585,5 @@ async function boot() {
   sizeSheet();
   document.documentElement.classList.add('pui-ready');
 }
+showArrival();
 boot();
