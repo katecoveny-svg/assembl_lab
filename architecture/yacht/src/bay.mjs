@@ -49,7 +49,28 @@ function contours(){
   g.setIndex(indices)
   return g
 }
-let terrain
+let terrain,profile
+// Reduce the terrain around the mooring to a 512-byte elevation strip.
+// Stored as sin(elevation), referenced to the centre of the cabin. This
+// is a far-field approximation and does not include nearby vessels.
+export function skyline(){
+  if(profile)return profile
+  terrain??=contours()
+  const n=512,h=new Uint8Array(n),p=terrain.attributes.position
+  for(let k=0;k<p.count;k++){
+    const x=p.getX(k),y=p.getY(k)-2.4,z=p.getZ(k)
+    if(y<=0)continue
+    const i=Math.floor(n*(.5+Math.atan2(z,x)/(2*Math.PI)))%n
+    h[i]=Math.max(h[i],Math.min(255,Math.round(510*y/Math.hypot(x,y,z))))
+  }
+  // Bridge one-bin gaps where the distant survey is coarsely sampled.
+  const out=h.map((y,i)=>Math.max(y,Math.min(h[(i+n-1)%n],h[(i+1)%n])))
+  profile=new T.DataTexture(out,n,1,T.RedFormat)
+  profile.wrapS=T.RepeatWrapping
+  profile.magFilter=profile.minFilter=T.LinearFilter
+  profile.needsUpdate=true
+  return profile
+}
 export function bayOfIslands(add,night,warm){
   terrain??=contours()
   const m=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
@@ -75,12 +96,22 @@ export function bayOfIslands(add,night,warm){
       float grain=(patchwork-.5)*.67+(foliage-.79)*.88;
       float edge=brush(p*5.4+vec2(0.,.65))-.5;
       grain+=.5*edge+.42*(brush(p*17.)-.5);
-      diffuseColor.rgb*=max(.22,1.+grain*(1.-smoothstep(95.,290.,dist)));
+      // Sample in a second plane to avoid streaks down the shoreline.
+      // Wet rock darkens toward the tide line below broken belts of scrub.
+      vec2 wall=vec2(dot(coast.xz,vec2(.82,-.57)),coast.y);
+      float strata=brush(wall*vec2(2.18,5.21)+patchwork*.51);
+      float tidal=1.-smoothstep(.06,.46,coast.y+edge*.26);
+      float stone=1.-smoothstep(.26,1.12,coast.y+grain*.69);
+      vec3 rock=mix(vec3(.059,.057,.051),vec3(.25,.203,.136),strata);
+      float detail=1.-smoothstep(85.,220.,dist);
+      diffuseColor.rgb=mix(diffuseColor.rgb,rock,stone*.67*detail);
+      diffuseColor.rgb*=max(.22,1.+grain*detail)*(1.-tidal*.62);
+      diffuseColor.rgb*=.75+.45*smoothstep(.16,.85,patchwork);
       diffuseColor.rgb*=${night?'vec3(.08,.17,.31)':warm?'vec3(1.12,.92,.70)':'vec3(1.,1.03,.97)'};
       vec3 mist=${night?'vec3(.044,.075,.14)':warm?'vec3(.55,.416,.361)':'vec3(.42,.635,.75)'};
       float veil=(1.-exp(-max(0.,dist-55.)*.0032))*(.81+.17*exp(-.46*max(0.,coast.y)));
       diffuseColor.rgb=mix(diffuseColor.rgb,mist,veil);
-      diffuseColor.rgb+=vec3(.18,.17,.145)*(1.-smoothstep(.015,.15,coast.y))*${night?'.13':'1.'};
+      diffuseColor.rgb+=vec3(.18,.19,.175)*smoothstep(.42,.68,foliage*.48+edge*.71)*(1.-smoothstep(.009,.075,coast.y))*${night?'.13':'1.'};
     `)
   }
   m.customProgramCacheKey=()=>night?'bay-blue':warm?'bay-gold':'bay-day'

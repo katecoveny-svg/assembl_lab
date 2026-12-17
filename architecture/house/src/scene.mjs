@@ -18,7 +18,8 @@ import {summerTerrace,summerFits,louvreAngle,lidAngle} from './summer.mjs?v=terr
 import {kawakawa} from '../../../shared/garden/understory.mjs?v=canopy4'
 import {treeFerns} from '../../../shared/garden/fern.mjs?v=canopy4'
 import {interior} from './interior.mjs?v=craft3'
-import {drawTent} from './tent.mjs?v=plates2'
+import {drawTent} from './tent.mjs?v=shore1'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {summerWoodland,underTrees} from './summer-wood.mjs?v=plates2'
 import {woodland} from '../../../shared/garden/woodland.mjs?v=plates2'
 import * as T from 'three'
@@ -49,6 +50,35 @@ function layBoard(mesh,material,x,y,z,w,h,d){
   }
   mesh.geometry.setAttribute('color',new T.BufferAttribute(tint,3))
   mesh.material=material
+}
+
+// Bake the cuts in each elevation together, after assigning the grain,
+// UV offsets and end tint to individual boards. Keep each side separately
+// cullable and never combine pieces that can be configured independently.
+function elevation(root,start,name,varyVeneer=false){
+  const cuts=root.children.slice(start)
+  if(cuts.length<2||cuts.some(o=>!o.isMesh||o.material!==cuts[0].material))return
+  const parts=cuts.map((o,i)=>{
+    o.updateMatrix()
+    const g=new T.BufferGeometry().copy(o.geometry).applyMatrix4(o.matrix)
+    if(varyVeneer){
+      const uv=g.attributes.uv
+      // Identical grain coordinates on neighbouring strips produce
+      // continuous stripes across the entire pavilion ceiling.
+      const u=.7141*i%1,v=.4136*i%1
+      for(let j=0;j<uv.count;j++)uv.setXY(j,uv.getX(j)+u,uv.getY(j)+v)
+    }
+    return g
+  })
+  const sheet=mergeGeometries(parts)
+  for(const g of parts)g.dispose()
+  if(!sheet)return
+  const face=new T.Mesh(sheet,cuts[0].material)
+  face.castShadow=cuts[0].castShadow
+  face.receiveShadow=cuts[0].receiveShadow
+  face.name=name
+  for(const o of cuts){root.remove(o);o.geometry.dispose()}
+  root.add(face)
 }
 
 // A single instance buffer used to submit the whole woodland even from
@@ -118,7 +148,7 @@ export function createHouse({previewPlanting}={}){
     }
     const start=root.children.length
     const classify=previewPlanting?previewPlanting(s,root):build()
-    if(tent(s)&&!previewPlanting)partitionGrove(root,start)
+    if(!previewPlanting&&!(coastal(s)&&s.summer))partitionGrove(root,start)
     const nodes=root.children.slice(start)
     for(const node of nodes)node.userData.retain=true
     grove={key,nodes,classify,sway:breeze(nodes,tent(s))}
@@ -401,16 +431,24 @@ export function createHouse({previewPlanting}={}){
       for(const side of [-1,1]){
         box(side*half,h/2,-d/2,.125,h,d,shell)
         // Centre each cut on its bay and keep the full section at both ends.
+        const start=root.children.length
         for(let i=0;i<strips;i++)box(side*(half+.0625+projection/2),h/2,-(i+.5)*d/strips,projection,h,face,shell)
+        elevation(root,start,'Screening · '+(side>0?'east':'west'))
       }
       if(!s.cut){
         box(0,h+.115,-d/2,g.span,.23,g.run,roof)
         slab(0,h-.06,-d/2,g.span-.05,g.run-.05,studio?.soffit??oak)
+        const ribs=root.children.length
         for(let i=0;i<g.span/.38;i++)box(i*.38-g.span/2,h+.238,-d/2,.024,.032,g.run,roof)
+        elevation(root,ribs,'Standing seams')
+        const ceiling=root.children.length
         if(studio)studio.battens(g)
         else for(let i=0;i<g.span/.16;i++)box(i*.16-g.span/2,h-.13,-d/2,.034,.055,g.run,oak)
+        elevation(root,ceiling,'Soffit battens',!!studio)
       }
+      const fins=root.children.length
       for(let i=0;i<13;i++)box(half-1.54+i*.125,h/2,.2,thickness,h,depth,shell).rotation.y=.32
+      elevation(root,fins,'Entrance fins')
     }
     if(!coast&&deck>=2.35){
       contactShade(T,root,[[0,-.006,deck*.56,.19,.19,.14],...[-1.02,1.02].flatMap(x=>[-1,1].flatMap(a=>[-1,1].map(b=>[x+a*.38,-.006,deck*.56+b*.33,.023,.023,.08])))])
@@ -600,7 +638,7 @@ export function createHouse({previewPlanting}={}){
       if(summer)box(0,-.44,0,94,.12,94,finish('#53543c'))
       planting(root,s)
     }else{
-    const ground=box(0,-.44,0,94,.12,94,finish(summer?'#53543c':'#708441'))
+    const ground=box(0,-.44,0,94,.12,94,finish(summer?'#53543c':'#697044'))
     for(let i=0;i<34;i++){
       const type=i<6?'Tī kōuka':i%4===0?'Harakeke':i%3?'Carex testacea':'Marlborough rock daisy'
       const key=type+i%3
@@ -642,7 +680,17 @@ export function createHouse({previewPlanting}={}){
           1.8+.81*Math.cos(i*2.7),2.3+.72*Math.cos(2.65*i)])
       }
     }
-    if(summer)ground.material=underTrees(ground.material,wood,94)
+    if(!summer){
+      // Open the centre of the approach and stagger the visible treeline.
+      // The same planted positions drive soft ground contact and shadows.
+      for(const [i,tree] of wood.entries()){
+        const side=Math.sign(tree[0])
+        tree[0]+=side*(.67+.65*Math.sin(3.91*i+.6))
+        tree[2]+=.49*Math.cos(2.49*i)
+        tree[3]*=.94+.11*Math.sin(i*1.59)
+      }
+    }
+    ground.material=underTrees(ground.material,summer?wood:wood.concat(border),94)
     planting(root,s,()=>{
       kawakawa(add,border)
       treeFerns(add,[-1,1].map(side=>[side*(half+2.11),-.38,deck-1.06,3.44+.52*side,2.1]))
@@ -650,17 +698,25 @@ export function createHouse({previewPlanting}={}){
       woodland(add,wood)
     })
     }
-    // Low coastal ridges outside the concept site.
+    // Irregular gullies and a lighter windward crest on the existing
+    // ridge mesh. The silhouette and shadows stay in world coordinates.
     if(!summer||previewPlanting)for(let j=0;j<3;j++){
       const land=new T.PlaneGeometry(140,12,240,6)
-      const p=land.attributes.position
+      const p=land.attributes.position,tones=[]
       for(let i=0;i<p.count;i++){
         const x=p.getX(i),v=(p.getY(i)+6)/12
-        p.setY(i,-1+v*(4+j*1.2+1.63*Math.sin(x*.18+j)+.62*Math.sin(x*.47)+.32*Math.sin(x*1.61)))
-        p.setZ(i,-v*4)
+        const gap=Math.sin(.68*x+1.7*j+v)+.47*Math.cos(1.79*x-.8*v-j)
+        const crest=.15*Math.sin(5.19*x+j*47)+.11*Math.sin(7.14*x-j*16)
+        const wash=.72+.31*v+.12*gap+crest*.38
+        tones.push(wash*(.92+.09*v),wash,wash*(1.08-.12*v))
+        p.setY(i,-1+v*(4+j*1.2+1.63*Math.sin(x*.18+j)+.62*Math.sin(x*.47)+.32*Math.sin(x*1.61)+crest))
+        p.setZ(i,-v*(4+.89*gap))
       }
+      land.setAttribute('color',new T.Float32BufferAttribute(tones,3))
       land.computeVertexNormals()
-      add(land,finish(['#516c4a','#3d634e','#427770'][j]),0,0,-17-j*6)
+      const ridge=new T.MeshLambertMaterial({vertexColors:true,color:[0x4b6348,0x48635a,0x526f72][j]})
+      const bank=add(land,ridge,0,0,-17-j*6)
+      bank.castShadow=bank.receiveShadow=false
     }
     if(s.summer){
       const painted=new Set()

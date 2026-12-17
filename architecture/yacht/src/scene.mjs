@@ -10,7 +10,7 @@ import {Reflector} from 'three/addons/objects/Reflector.js'
 import {cacheMirror,reflectionProgram} from '../../../shared/garden/surface.mjs'
 import {shell,section,station,strip,wing} from './model.mjs'
 import {saloonFurniture} from './saloon.mjs?v=take1'
-import {bayOfIslands} from './bay.mjs'
+import {bayOfIslands,skyline} from './bay.mjs?v=mooring4'
 import {waitemataHarbour} from './waitemata.mjs'
 
 export const views=['Exterior','Bow','Stern','Above','Saloon','Helm','Harbour','Platform','Foredeck']
@@ -18,12 +18,13 @@ const colours={'Kauri bronze':0x967255,'Deep jade':0x095351,'Pacific pearl':0xd7
 const vec=p=>new T.Vector3(...p)
 
 function sea(camera,root,wind,light,L,B,sunward){
-  const size=camera.aspect<1?512:1024
+  const touch=!!globalThis.matchMedia?.('(pointer: coarse)').matches
+  const size=camera.aspect<1||touch?512:1024
   const sea=new Reflector(new T.PlaneGeometry(1350,1350),{textureWidth:size,textureHeight:size,multisample:0,clipBias:.002})
   sea.rotation.x=-Math.PI/2
   const m=sea.material
   // Compile out the extra reflection read for portrait or touch devices.
-  if(camera.aspect<1||globalThis.matchMedia?.('(pointer: coarse)').matches)m.defines.LIGHT_MIRROR=1
+  if(camera.aspect<1||touch)m.defines.LIGHT_MIRROR=1
   m.uniforms.keel={value:new T.Vector2(L*.50,B*.44)}
   m.uniforms.clock={value:0}
   m.uniforms.sunward={value:sunward}
@@ -145,7 +146,19 @@ function sea(camera,root,wind,light,L,B,sunward){
       vec3 bottom=mix(vec3(.027,.078,.047),vec3(.41,.405,.258),
           smoothstep(.26,.74,.68*reef+.32*gravel));
       colour=mix(vec3(.006,.067,.083),bottom,transmission);
-      colour*=.84+.22*cosine+.83*dot(waves,vec2(.61,.79));
+      // At steep angles the bed is visible beyond the reflected hull.
+      // Trace the pass of direct light back to the water surface. A soft
+      // silhouette follows vessel size, solar azimuth and refracted depth.
+      if(cosine>.3&&dist<65.&&light>.18){
+        vec3 toSky=-refract(-sunward,vec3(0.,1.,0.),.75);
+        vec2 q=bed+toSky.xz*(path*(-ray.y)/max(.5,toSky.y));
+        float along=clamp(.5+.5*q.x/keel.x,0.,1.);
+        float width=keel.y*(.85+.15*smoothstep(0.,.3,along))*(1.-pow(along,4.));
+        float sdf=max(abs(q.x)-keel.x,abs(q.y)-width);
+        float shade=(1.-smoothstep(-.42,.75,sdf))*smoothstep(.30,.68,cosine);
+        colour*=1.-shade*vec3(.69,.57,.47)*(1.-smoothstep(40.,65.,dist));
+      }
+      colour*=.84+.22*cosine+1.15*dot(waves,vec2(.61,.79));
       colour=mix(colour,vec3(.018,.064,.077),smoothstep(30.,135.,dist));
     }
     float curl=0.;
@@ -178,9 +191,14 @@ function sea(camera,root,wind,light,L,B,sunward){
       float air=smoothstep(.53,.86,flecks+.18*returned+.44*waves.y)*smoothstep(.4,1.5,wind);
       ocean=mix(ocean,vec3(.76,.86,.81)*light,scum*air*.65);
     }
-    if(aerial>0.){
-      float lines=exp(-4.6*abs(caustic+gravel*4.3+reef*3.7-4.));
-      ocean+=vec3(.046,.078,.063)*aerial*light*lines*shallows*(1.-adjacent);
+    if(aerial>0.&&dist<135.){
+      // Sunlit ripples on submerged rock. Vary focus with the local
+      // surface slope, then fade detail as its footprint grows.
+      float focus=abs(caustic+gravel*4.3+reef*3.7-4.);
+      float lines=exp(-4.3*focus)*(1.-smoothstep(.035,.13,pixel));
+      float dappling=clamp(.48+2.8*waves.y+3.6*waves.x+.25*returned,0.,1.);
+      ocean+=vec3(.084,.173,.147)*aerial*light*lines*shallows*(1.-adjacent)*dappling;
+      ocean+=vec3(.007,.024,.026)*aerial*light*max(0.,waves.x-waves.y)*3.7;
     }
     vec3 horizon=mix(vec3(.056,.09,.16),mix(vec3(.61,.505,.438),vec3(.50,.67,.75),smoothstep(.65,1.,light)),smoothstep(.16,.62,light));
     vec4 base=vec4(mix(ocean,horizon,smoothstep(126.,412.,dist)*.88),1.);
@@ -193,10 +211,10 @@ function sea(camera,root,wind,light,L,B,sunward){
   }
 }
 
-// Only the Lab overview is rigid. The editable yacht, glass and objects
-// with their own render behaviour keep their original meshes. The incoming
-// geometries haven't been submitted to the GPU and remain unmodified.
-function batchHull(root){
+// Only rigid direct children qualify. Moving pieces live in separate
+// groups (wheel, davit, etc.). Split the editable studio by station and
+// level so the bridge does not pull the engine platform into the frustum.
+function batchHull(root,studio){
   const groups=new Map()
   for(const mesh of root.children){
     const {geometry:g,material:m}=mesh
@@ -210,11 +228,18 @@ function batchHull(root){
        [position,normal,uv].some(a=>a.count!==position.count || a.normalized || !(a.array instanceof Float32Array) || a.isInterleavedBufferAttribute))continue
     if(mesh.matrixAutoUpdate)mesh.updateMatrix()
     if(mesh.matrix.determinant()<=0)continue
-    if(!groups.has(m))groups.set(m,[])
-    groups.get(m).push(mesh)
+    let key=m
+    if(studio){
+      const i=position.count>>1
+      const p=new T.Vector3().fromBufferAttribute(position,i).applyMatrix4(mesh.matrix)
+      key=m.id+':'+Math.floor((p.x+2)/4)+':'+(p.y>3.7)
+    }
+    if(!groups.has(key))groups.set(key,[])
+    groups.get(key).push(mesh)
   }
   const normalMatrix=new T.Matrix3(),identity=new T.Matrix4(),noRotation=new T.Matrix3()
-  for(const [material,list] of groups){
+  for(const list of groups.values()){
+    const material=list[0].material
     if(list.length<4)continue
     let vertices=0,count=0
     for(const mesh of list){
@@ -335,8 +360,11 @@ export function createYacht(interior){
         return
       }
       const c=document.createElement('canvas')
-      c.width=1024;c.height=512
+      // Keep the full panel for close helm views. The distant Lab hero
+      // needs a quarter of the texture pixels for the same screen area.
+      c.width=detail?1024:512;c.height=c.width/2
       const g=c.getContext('2d')
+      if(!detail)g.scale(.5,.5)
       g.fillStyle='#081820';g.fillRect(0,0,1024,512)
       g.fillStyle='#a6e4ea';g.font='500 25px monospace'
       g.fillText(chart?s.location.toUpperCase()+'   /   CONCEPT CHART':'TWIN DRIVE    /    SYSTEMS',34,42)
@@ -368,7 +396,9 @@ export function createYacht(interior){
           g.fillStyle='#fff';g.font='48px sans-serif';g.fillText('12.6 m',34,140)
         }
       }else if(chart){
-        g.fillStyle='#163949';g.fillRect(0,63,1024,449)
+        g.save()
+        g.beginPath();g.rect(0,63,1024,449);g.clip()
+        g.fillStyle='#103342';g.fillRect(0,63,1024,449)
         for(let j=0;j<2;j++){
           g.save()
           if(j){g.translate(1024,512);g.rotate(Math.PI)}
@@ -376,16 +406,23 @@ export function createYacht(interior){
             g.beginPath();g.moveTo(0,64)
             for(let y=64;y<=520;y+=4)g.lineTo(180+19*k+84*Math.sin(.013*y)+28*Math.cos(y*.046)+14*Math.sin(y*.091),y)
             g.lineTo(0,520);g.closePath()
-            g.strokeStyle='#407986';g.stroke()
+            g.lineWidth=k?2:5;g.strokeStyle=k?'#397780':'#b9c9a5';g.stroke()
             if(!k){g.fillStyle='#a7aa80';g.fill()}
           }
           g.restore()
         }
         g.strokeStyle='#8ecad577';g.lineWidth=1
         for(let i=0;i<1024;i+=64){g.beginPath();g.moveTo(i,63);g.lineTo(i,512);g.moveTo(0,i+64);g.lineTo(1024,i+64);g.stroke()}
+        // Course marker and range rings are part of the concept display.
+        g.lineWidth=2;g.strokeStyle='#c0e9e486'
+        for(const r of [115,225]){g.beginPath();g.arc(536,289,r,0,Math.PI*2);g.stroke()}
         g.strokeStyle='#f8bb77';g.lineWidth=4;g.setLineDash([10,8])
         g.beginPath();g.moveTo(394,490);g.lineTo(536,289);g.lineTo(449,81);g.stroke()
         g.fillStyle='white';g.beginPath();g.moveTo(536,250);g.lineTo(559,309);g.lineTo(536,299);g.lineTo(513,309);g.fill()
+        g.restore()
+        g.fillStyle='#081820da';g.fillRect(25,438,198,52);g.fillRect(814,87,180,54)
+        g.font='500 28px monospace';g.fillStyle='#deefef'
+        g.fillText('N ↑   SIM',46,474);g.fillText('0.0 kn',848,124)
       }else{
         for(const x of [263,761]){
           for(let i=0;i<=60;i++){
@@ -393,10 +430,25 @@ export function createYacht(interior){
             g.beginPath();g.arc(x,281,165,a,a+.054)
             g.strokeStyle=i<19?'#68e3d2':i>53?'#df9365':'#395866';g.lineWidth=i%5?10:22;g.stroke()
           }
-          g.textAlign='center';g.font='64px sans-serif';g.fillStyle='#e8faf7';g.fillText('0.0',x,293)
+          g.textAlign='center'
+          g.font='22px monospace';g.fillStyle='#82adaf'
+          for(let j=0;j<=6;j++){
+            const a=2.35+4.72*j/6
+            g.fillText(String(j),x+133*Math.cos(a),289+133*Math.sin(a))
+          }
+          g.font='64px sans-serif';g.fillStyle='#e8faf7';g.fillText('0.0',x,293)
           g.font='24px monospace';g.fillText(x<500?'PORT':'STBD',x,225);g.fillText('RPM × 1000',x,338)
           g.fillStyle='#7ed3c9';g.fillText('STANDBY',x,459)
         }
+      }
+      if(detail){
+        // Low-reflectance protective glass over both helms, baked into
+        // the shared panel maps rather than another transparent draw.
+        const veil=g.createLinearGradient(0,0,310,560)
+        veil.addColorStop(0,'#c4e7f32c');veil.addColorStop(.58,'#d1eef80e')
+        veil.addColorStop(.59,'#dae9f703');veil.addColorStop(1,'#040f1606')
+        g.fillStyle=veil;g.fillRect(0,0,1024,512)
+        g.lineWidth=5;g.strokeStyle='#96abb744';g.strokeRect(3,3,1018,506)
       }
       const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
       const face=new T.MeshBasicMaterial({map,toneMapped:false})
@@ -422,8 +474,15 @@ export function createYacht(interior){
     glass.onBeforeRender=(_r,_s,cam)=>{glass.opacity=cam.position.length()<7.5?.21:(night?.4:.88)}
     glass.depthWrite=false
     // Keep the horizon reflected across the continuous curved cabin belt.
+    const bay=s.location!=='Waitematā'
     for(const m of [glass,hull,chrome,carbon,bright]){
+      const seaView=bay&&(m===glass||m===hull)
       m.onBeforeCompile=sh=>{
+        if(seaView){
+          sh.uniforms.ridge={value:skyline()}
+          sh.uniforms.baySun={value:sunward}
+          sh.fragmentShader='uniform sampler2D ridge; uniform vec3 baySun;\n'+sh.fragmentShader
+        }
         if(m===hull){
           sh.uniforms.rippleClock=rippleClock
           sh.vertexShader='varying vec3 plating;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
@@ -438,6 +497,25 @@ export function createYacht(interior){
           float level=${night?'.26':warm?'.65':'.98'};
           vec3 skyBand=mix(vec3(.009,.036,.048),vec3(.27,.4,.54),smoothstep(.013,.067,t))*exp(-max(0.,t)*3.7);
           vec3 ribbon=skyBand+vec3(.75,.77,.68)*exp(-abs(t-.094)*47.);
+          ${seaView?`
+          // Read the actual horizon at the reflected azimuth. A single
+          // static polar profile replaces a six-camera environment render.
+          float az=atan(R.z,R.x+.000001)*.159154943+.5;
+          float height=texture2D(ridge,vec2(az,.5)).r*.5;
+          float blur=${m===glass?'.008':s.coating==='Satin'?'.108':'.031'};
+          float haze=smoothstep(height-blur,height+blur,R.y);
+          float facing=max(0.,dot(R,baySun));
+          vec3 tone=${warm?'vec3(.86,.56,.36)':night?'vec3(.28,.39,.68)':'vec3(.79,.85,.91)'};
+          vec3 canopy=mix(vec3(.024,.045,.038),tone*.27,smoothstep(.035,.19,height));
+          vec3 above=mix(tone,vec3(.09,.22,.35),smoothstep(.015,.50,R.y));
+          above+=tone*(.06+.58*pow(facing,11.));
+          vec3 scenery=mix(canopy,above,haze);
+          vec3 seaTint=mix(vec3(.022,.082,.10),tone*.48,exp(-abs(R.y)*13.));
+          vec3 shoreLight=mix(seaTint,scenery,smoothstep(-blur,blur,R.y));
+          // Smoke glass retains the tint and soft reflection of the cabin
+          // overhead. A warm mirrored sky should not obscure the interior.
+          ribbon=mix(ribbon,shoreLight,${m===glass?'.40':'.78'});
+          `:''}
           outgoingLight=outgoingLight*${m===glass?'.28':'1.'}+ribbon*level*${m===glass?'.56':m===bright?(s.hardware==='Graphite'?'.42':'.98'):m===chrome?'.88':m===hull?(s.coating==='Satin'?'.095':'.33'):'.25'};
           ${m===hull?`
           // Reflected sun on the lower topsides fades above the boot stripe.
@@ -462,7 +540,7 @@ export function createYacht(interior){
           #include <opaque_fragment>
         `)
       }
-      m.customProgramCacheKey=()=>s.light+m.type+(m===glass?'glass':m===chrome?'chrome':m===bright?'rail'+s.hardware:m===hull?'paint'+s.coating:'carbon')
+      m.customProgramCacheKey=()=>s.light+(seaView?'bay':'harbour')+m.type+(m===glass?'glass':m===chrome?'chrome':m===bright?'rail'+s.hardware:m===hull?'paint'+s.coating:'carbon')
     }
     function patch(g,m){
       const geom=new T.BufferGeometry()
@@ -478,7 +556,8 @@ export function createYacht(interior){
       // Buttons, reveals and other small fittings only need two bevel
       // steps per edge. Keep full silhouettes for the upholstery and hull.
       const fine=Math.max(w,h,d)>.36&&r>.017
-      const g=fine?new T.BoxGeometry(w,h,d,12,8,10):new T.BoxGeometry(w,h,d,6,4,6)
+      const segments=interior?(fine?[12,8,10]:[6,4,6]):(fine?[8,6,8]:[4,4,4])
+      const g=new T.BoxGeometry(w,h,d,...segments)
       const a=g.attributes.position,n=g.attributes.normal
       const lim=new T.Vector3(w/2-r,h/2-r,d/2-r),lo=lim.clone().negate()
       for(let i=0;i<a.count;i++){
@@ -506,11 +585,33 @@ export function createYacht(interior){
     }
     function line(points,r,m){
       const curve=new T.CatmullRomCurve3(points.map(vec))
-      return add(new T.TubeGeometry(curve,Math.max(16,points.length*2),r,m===bright||m===chrome?16:8),m)
+      const steel=m===bright||m===chrome
+      const spans=interior?Math.max(16,points.length*2):Math.max(12,Math.ceil(points.length*1.35))
+      const radial=interior?(steel?16:8):(steel?12:6)
+      return add(new T.TubeGeometry(curve,spans,r,radial),m)
     }
     const path=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n))
     const body=shell(s)
-    for(const g of body.sides)patch(g,{below,stripe,hull}[g.finish])
+    // The costing model emits each coloured band independently. Match
+    // derivatives on both sides of each painted boundary so a specular
+    // highlight can run from rail to waterline without faceted steps.
+    const tangent=new T.Vector3(),rise=new T.Vector3(),p0=new T.Vector3()
+    for(const g of body.sides){
+      const mesh=patch(g,{below,stripe,hull}[g.finish])
+      if(g.finish==='below')continue
+      const {position,normal}=mesh.geometry.attributes
+      const side=Math.sign(position.getZ(0))
+      for(let j=0;j<position.count;j++){
+        const i=j>>1,u=i/(position.count/2-1)
+        const v=position.getY(j)/station(s,u).y
+        tangent.fromBufferAttribute(position,i===position.count/2-1?j:j+2)
+          .sub(p0.fromBufferAttribute(position,i?j-2:j))
+        rise.fromArray(section(s,u,v+.001,side))
+          .sub(p0.fromArray(section(s,u,Math.max(0,v-.001),side)))
+        rise.cross(tangent).normalize()
+        normal.setXYZ(j,rise.x,rise.y,rise.z)
+      }
+    }
     patch(body.aft,hull)
     teak.side=T.DoubleSide
     patch(body.deck,teak)
@@ -770,7 +871,7 @@ export function createYacht(interior){
       }
     }
     outfit(s,{line,rod,soft,hull,carbon,chrome,bright,teak,ink,white,station,section})
-    if(!interior)batchHull(root)
+    batchHull(root,!!interior)
     if(s.location==='Waitematā')waitemataHarbour(add,night,warm)
     else bayOfIslands(add,night,warm)
     fitOut(detail?{...s,audio:'Standard'}:s,{add,soft,line,rod,chrome,ink,white,carbon,teak,stripe,stern,B,L,station})

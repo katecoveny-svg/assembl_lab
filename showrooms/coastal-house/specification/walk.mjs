@@ -1,7 +1,7 @@
 // Embedded Coastal House. Public agency controls can request a camera or
 // activation. Material data and personal selections never enter this frame.
-import {fresh,roomFor} from '../../shared/specification.mjs'
-import {loadRoom} from './room-start.mjs?v=grove3'
+import {fresh,roomFor,stageNames} from '../../shared/specification.mjs'
+import {loadRoom} from './room-start.mjs?v=bay4'
 import {movement} from './move.mjs'
 import {code,readEye} from './navigation.mjs'
 
@@ -9,21 +9,84 @@ const interactive=new URLSearchParams(location.search).get('room')==='2'
 const canvas=document.querySelector('canvas')
 const spec=fresh()
 let engine,origin,walk,ready=false,finished=false,active=false,visible=true,motion=false,posted=''
+// Use the existing surveyed path and its focal lengths. A free walk can
+// finish anywhere in the room, so cut from it instead of flying through walls.
+const views=document.getElementById('views'),picker=views.querySelector('select')
+let flight=0,firstDraw=0,slow=false
+function cancelFlight(){
+ cancelAnimationFrame(flight);flight=0
+}
+function place(t){
+ cancelFlight()
+ spec.eye=null;delete canvas.dataset.eye;spec.t=t
+ engine.request()
+}
+function viewpoints(stops){
+ const [prev,next]=views.querySelectorAll('button')
+ picker.add(new Option('Free walk',''))
+ picker.options[0].disabled=true
+ stops.forEach((t,i)=>picker.add(new Option(stageNames[i],String(t))))
+ function move(t){
+   if(!ready||!active||!visible||!stops.includes(t))return
+   walk.stop()
+   cancelFlight()
+   picker.value=String(t)
+   const from=spec.t
+   // A visitor can open the Studio while a slower GPU is still catching
+   // up. Pass the selected stop immediately, never a half-finished pan.
+   posted=t+'|'
+   post('assembl-room-pose',{t,eye:''})
+   if(!motion||slow||spec.eye||t===from||Math.abs(t-from)>340){place(t);return}
+   const start=performance.now(),duration=560+Math.abs(t-from)*4
+   function step(now){
+     const u=Math.max(0,Math.min(1,(now-start)/duration))
+     if(u>=1){place(t);return}
+     const p=Math.round(from+(t-from)*u*u*(3-2*u))
+     if(p!==spec.t){spec.t=p;engine.request()}
+     flight=requestAnimationFrame(step)
+   }
+   flight=requestAnimationFrame(step)
+ }
+ function adjacent(dir){
+   const anchor=Number(picker.value||spec.t)
+   move(dir>0?(stops.find(t=>t>anchor)??stops[0]):(stops.findLast(t=>t<anchor)??stops.at(-1)))
+ }
+ picker.onchange=()=>move(Number(picker.value))
+ prev.onclick=()=>adjacent(-1)
+ next.onclick=()=>adjacent(1)
+}
+function reflectView(){
+ const value=spec.eye?'':String(spec.t)
+ if(picker.value!==value){
+   picker.value=value
+   if(picker.selectedIndex===-1)picker.selectedIndex=0
+ }
+}
+function showViews(){
+ views.hidden=!ready||!active||!visible
+ if(views.hidden)cancelFlight()
+ if(!flight)reflectView()
+}
 const post=(type,data={})=>{if(origin)parent.postMessage({type,...data},origin)}
 function stop(){
  if(finished)return
- finished=true;ready=false;walk?.stop()
+ finished=true;ready=false;walk?.stop();showViews()
  post(interactive?'assembl-room-error':'assembl-walk-error')
  engine?.close()
 }
 canvas.addEventListener('webglcontextlost',stop)
 addEventListener('pagehide',e=>{if(!e.persisted)stop()})
 function send(){
- if(!ready||finished)return
+ if(!ready||finished||flight)return
+ if(firstDraw){
+   slow=performance.now()-firstDraw>480
+   firstDraw=0
+ }
  if(!interactive){
    post('assembl-walk-frame',{t:spec.t,width:canvas.clientWidth,height:canvas.clientHeight,dpr:devicePixelRatio})
    return
  }
+ reflectView()
  const eye=code(spec.eye),key=spec.t+'|'+eye
  if(posted===key)return
  posted=key
@@ -32,12 +95,12 @@ function send(){
 async function start(){
  try{
    if(interactive)post('assembl-room-loading',{stage:'scene'})
-   const [{createRoom},{installation}]=await loadRoom()
+   const [{createRoom},{installation,stops}]=await loadRoom()
    if(finished)return
    const atelier=installation()
    engine=await createRoom({
      canvas,atelier,opening:'embedded',
-     get:()=>({...roomFor(spec),presentation:true,moving:!!walk?.moving,
+     get:()=>({...roomFor(spec),presentation:true,moving:!!flight||!!walk?.moving,
        ambient:interactive&&ready&&motion&&visible}),
      onError:stop,onFrame:send
    })
@@ -46,22 +109,24 @@ async function start(){
      canvas.removeAttribute('aria-hidden')
      canvas.setAttribute('aria-label','Coastal House. Drag to look. Use WASD or tap the floor to move. Home resets. Escape returns to the journey.')
      canvas.tabIndex=0
+     viewpoints(stops)
      walk=movement({
+       start:cancelFlight,
        canvas,enabled:()=>ready&&active&&visible,
        pose:()=>spec.eye||atelier.pose(),reduced:!motion,
        point:(x,y)=>{engine.pick(x,y);return atelier.footing()},
        change:eye=>{spec.eye=eye;engine.request()},
-       home:()=>{spec.eye=null;spec.t=0;delete canvas.dataset.eye;engine.request()},
+       home:()=>place(0),
        finish:()=>engine.request()
      })
      addEventListener('keydown',e=>{
-       if(e.key==='Escape'&&active)post('assembl-room-exit')
+       if(e.key==='Escape'&&active){cancelFlight();post('assembl-room-exit')}
      })
    }
    if(interactive)post('assembl-room-loading',{stage:'materials'})
    await engine.prepare([roomFor(spec)],undefined,true)
    if(interactive)post('assembl-room-loading',{stage:'draw'})
-   ready=true;walk?.update();engine.present()
+   ready=true;walk?.update();showViews();firstDraw=performance.now();engine.present()
  }catch{stop()}
 }
 function trusted(host){
@@ -86,7 +151,8 @@ addEventListener('message',e=>{
    if(enter&&ready)canvas.focus({preventScroll:true})
    walk?.update()
  }
- if(!spec.eye)spec.t=req.t
+ if(!spec.eye&&!flight)spec.t=req.t
+ if(interactive)showViews()
  if(!origin){origin=e.origin;start()}
  else engine?.request()
 })

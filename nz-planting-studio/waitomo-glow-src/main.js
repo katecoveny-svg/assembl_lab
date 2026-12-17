@@ -31,11 +31,13 @@ if (Q.get('dark') === '1') document.body.classList.add('dark');
 const canvas = document.getElementById('c');
 var basePitch = 0.2;
 // WebGL2 only: check first, so older browsers get the poster and a plain line instead of a broken page
-const gl2ok = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } })();
 let renderer;
 try {
-  if (!gl2ok) throw new Error('no webgl2');
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: STILL !== null });
+  // Only the HDR scene needs multisampling. The screen pass is a full quad.
+  const options = {antialias:false, powerPreference:'high-performance', preserveDrawingBuffer:STILL!==null};
+  const context = canvas.getContext('webgl2',options);
+  if (!context) throw new Error('no webgl2');
+  renderer = new THREE.WebGLRenderer({canvas, context, ...options});
 } catch (e) { document.getElementById('fallback').style.display = 'grid'; document.body.classList.add('nogl'); throw e; }
 // pixel ratio: phones capped at 1.5 (antialias stays on), desktop 1.75; steps down at run time if frames run long
 const DPR_MAX = LOW ? Math.min(devicePixelRatio, 1.5) : Math.min(devicePixelRatio, 1.75);
@@ -224,7 +226,7 @@ const rockMat = new THREE.ShaderMaterial({
       vec3 col = lime * uGlowCol * diff * glow * (0.05 / (1. + dg*.09)) * mix(1., .6, uDark);
       vec3 Hh = normalize(Lg+V); float sp = pow(max(dot(n,Hh),0.), mix(18.,140.,wet));
       col += uGlowCol * sp * wet * wet * glow * .14 * gk;
-      float rim = pow(1.-max(dot(n,V),0.), 4.) * smoothstep(-.2,.6,dot(n,Lg));
+      float rim = pow(1.-clamp(dot(n,V),0.,1.), 4.) * smoothstep(-.2,.6,dot(n,Lg));
       col += uGlowCol * rim * glow * (.3+wet) * .09 * gk;
       // the guide's lamp on the bow: warm, close, and the wet sheen it raises on the rock
       vec3 Ll = uLamp - vP; float dl = length(Ll); Ll /= dl;
@@ -250,7 +252,12 @@ const rockMat = new THREE.ShaderMaterial({
       vec3 away = vP-uDist.xyz;
       float recovery = (1.-exp(-dt*1.2))*exp(-dt/16.);
       float spill = vSpill*(1.-.94*exp(-dot(away,away)/6.76)*min(1.,1.4*recovery));
-      col += mix(uGlowCol,vec3(.53,.82,.88),.38)*spill*(.014+.043*lime)*(.75+.36*wet);
+      // Cool light reaches farther along wet calcite than dry limestone.
+      vec3 spillTint = mix(uGlowCol,vec3(.43,.84,.96),.32);
+      col += spillTint*spill*(.017+.053*lime)*(.71+.49*wet);
+      // The lamp grazes the meniscus where the flowstone meets the pool.
+      float film = (1.-smoothstep(.01,.125,abs(vP.y)))*(.36+.64*pore);
+      col += film*(uLampCol*la*.31 + spillTint*(.003+.013*spill))*wet;
       // lights out: the rock falls away to near black, only what the glow-worms light remains
       col *= mix(1., .6, uDark);
       float d = length(cameraPosition - vP);
@@ -404,7 +411,7 @@ const glowMat = new THREE.ShaderMaterial({
       // A blue-green fringe, a narrower luminous core and subtle variation
       // across neighbouring clusters. Preserve the colour in bright areas.
       vec3 light = mix(vec3(.08,.48,1.), vec3(.17,1.,.81), vSpectral);
-      vec3 col = light*(core*.83 + halo*1.35) + vec3(.61,.90,1.)*hot*(.22+.58*vHot);
+      vec3 col = light*(core*.91 + halo*1.58) + vec3(.61,.90,1.)*hot*(.22+.58*vHot);
       gl_FragColor = vec4(min(col*vB*(1.+.45*uDark)*4.6, vec3(8.)), 1.);
     }`,
 });
@@ -731,6 +738,8 @@ const waterShader = {
       vec2 g = vec2(0.); float crest = 0.;
       for(int i=0;i<${DRIPS};i++){ vec4 d = uDrips[i]; float t = uTime - d.z; if(t<0.||t>7.) continue;
         vec2 dv = vW.xz - d.xy; float r = length(dv)+1e-4; float R = t*.42;
+        // Skip all three Gaussian rings outside four standard widths.
+        if(abs(r-R+.11)>.31) continue;
         for(int k=0;k<3;k++){ float rr = R - float(k)*.11; if(rr<0.) continue;
           float delta=(r-rr)/.05;
           float env = exp(-delta*delta) * exp(-t*.55) * d.w / (1.+rr*3.);
@@ -747,7 +756,11 @@ const waterShader = {
       vec3 V = normalize(cameraPosition - vW);
       vec3 nW = normalize(vec3(-slope.x*.6, 1., -slope.y*.6));
       float fres = .02 + .98*pow(1.-max(dot(V,nW),0.),5.); fres = .41 + .59*fres;
-      vec3 col = refl*fres*.97 + uGlowCol*crest*(.005+.019*fres);
+      // Submerged light disappears first at steep viewing angles. Ripples
+      // retain colour as individual reflected points break across the ring.
+      float breakUp = clamp(crest*.83,0.,1.);
+      vec3 col = refl*fres*mix(vec3(.84,.98,1.),vec3(.985),fres);
+      col += uGlowCol*breakUp*(.006+.022*fres+.021*dot(refl,vec3(.17,.66,.17)));
       gl_FragColor = vec4(col,1.);
     }`,
 };
@@ -806,22 +819,24 @@ let pending = 0, paused = TOOL && REDUCED && STILL === null;
 function invalidate() {
   if (!pending) pending = requestAnimationFrame(frameLoop);
 }
-function resize() {
+function resize(exporting=false) {
   invalidate();
-  const w = innerWidth, h = innerHeight;
-  renderer.setPixelRatio(DPR);
-  renderer.setSize(w, h, false);
-  const pw = Math.floor(w * DPR), ph = Math.floor(h * DPR);
+  const w = Math.max(1,innerWidth), h = Math.max(1,innerHeight);
+  // Bound all dependent HDR/mirror allocations together, never the still export.
+  const full = exporting===true || STILL!==null || Q.get('quality')==='high';
+  const ratio = full ? DPR : Math.min(DPR, Math.sqrt((LOW?1250000:2900000)/(w*h)));
+  renderer.setDrawingBufferSize(w,h,ratio);
+  const pw = Math.max(1,Math.floor(w * ratio)), ph = Math.max(1,Math.floor(h * ratio));
   rt.setSize(pw, ph);
   const bs = LOW ? 0.35 : 0.5;
-  bloom.setSize(Math.floor(pw * bs), Math.floor(ph * bs));
+  bloom.setSize(Math.max(2,Math.floor(pw * bs)), Math.max(2,Math.floor(ph * bs)));
   const rs = LOW ? 0.5 : 0.75;
-  water.getRenderTarget().setSize(Math.floor(pw * rs), Math.floor(ph * rs));
+  water.getRenderTarget().setSize(Math.max(1,Math.floor(pw * rs)), Math.max(1,Math.floor(ph * rs)));
   camera.aspect = w / h;
   camera.fov = w / h < 0.8 ? 72 : 58; basePitch = w / h < 0.8 ? 0.42 : 0.3;
   camera.updateProjectionMatrix();
   glowMat.uniforms.uPx.value = ph / 1000 * (60 / camera.fov) * (w / h < 0.8 ? 1.35 : 1);
-  glowMat.uniforms.uCap.value = 6.5 * DPR;
+  glowMat.uniforms.uCap.value = 6.5 * ratio;
 }
 addEventListener('resize', resize); resize();
 
@@ -1017,7 +1032,7 @@ let saveReq = false;
 function saveStill() {
   const w0 = innerWidth, dpr0 = DPR;
   const scale = Math.min(3200 / w0, LOW ? 2 : 2.5);
-  DPR = scale; resize();
+  DPR = scale; resize(true);
   const was = camera.fov;
   renderFrame(0);
   const W = canvas.width, H = canvas.height;
@@ -1080,10 +1095,11 @@ function adapt(dtMs) {
   if (perfN < 90) return;
   const avg = perfT / perfN; perfN = 0; perfT = 0;
   if (avg > 26) {
-    if (DPR > DPR_MIN + 0.01) { DPR = Math.max(DPR_MIN, DPR - 0.2); resize(); }
+    const drawnRatio = renderer.getPixelRatio();
+    if (drawnRatio > DPR_MIN + 0.01) { DPR = Math.max(DPR_MIN, drawnRatio - 0.2); resize(); }
     else if (useBloom) useBloom = false;
   }
-  window.__glow.dpr = DPR; window.__glow.bloom = useBloom; window.__glow.ms = Math.round(avg);
+  window.__glow.dpr = renderer.getPixelRatio(); window.__glow.bloom = useBloom; window.__glow.ms = Math.round(avg);
 }
 const ease = t => t * t * (3 - 2 * t);
 function renderFrame(dt) {
@@ -1179,7 +1195,7 @@ function frameLoop(now) {
   if (STILL !== null) { window.__frames = (window.__frames || 0) + 1; if (window.__frames > 2 && texReady >= 2) window.__ready = true; }
   if (!window.__shown || (STILL === null && !paused && !foldOpen)) invalidate();
 }
-window.__glow = { count: G.placed, threads: G.TH.length / 6, beads: G.BP.length / 3, low: LOW, dpr: DPR, reduced: REDUCED, webgl2: renderer.capabilities.isWebGL2 };
+window.__glow = { count: G.placed, threads: G.TH.length / 6, beads: G.BP.length / 3, low: LOW, dpr: renderer.getPixelRatio(), reduced: REDUCED, webgl2: renderer.capabilities.isWebGL2 };
 window.__save = () => { saveReq = true; invalidate(); };
 (Q.get('hide') || '').split(',').forEach(k => { const o = { glow: glowPts, beads, threads, motes, rope, boat, stal, mouth, shaft, lamp }[k]; if (o) o.visible = false; });
 if (Q.has('yaw')) yawT = yaw = +Q.get('yaw');

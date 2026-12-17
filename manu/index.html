@@ -98,7 +98,7 @@ function update(id, moveFocus=false) {
   toggle('detail',false);
   plate.dataset.started='';
   if(!viewer)return;
-  plate.removeAttribute('data-ready');status('Preparing '+b.name+'…');
+  plate.removeAttribute('data-ready');status('assembling '+b.name+'…');
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     if(ticket!==generation)return;
     try {
@@ -133,7 +133,7 @@ measureFrame();
 async function start() {
   if(new URLSearchParams(location.search).get('renderer')==='still'||navigator.connection?.saveData){still();return;}
   try{
-    const {openPlate}=await import("/manu/assets/atlas-BxISQk94.js?v=20261217inspection");
+    const {openPlate}=await import("/manu/assets/atlas-BxISQk94.js?v=20261217barbs");
     viewer=await openPlate(el('stage').querySelector('canvas'),plate.querySelector('.scale-mark i'), value => toggle('detail',value), () => framing);
     viewer.pause(paused);update(active);measureFrame();
     Object.defineProperty(plate,'specimenState',{get:()=>viewer?.state});

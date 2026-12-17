@@ -162,7 +162,7 @@ if (!context) {
   fallback('WebGL 2 is unavailable here. To explore the fiord, open this page in a browser with 3D graphics enabled.');
   return;
 }
-reason.textContent = 'Opening the 3D view…';
+reason.textContent = 'assembling the fiord…';
 const [THREE, {OrbitControls}] = await Promise.all([
   import('three'), import('three/addons/controls/OrbitControls.js')
 ]);
@@ -298,7 +298,9 @@ function ridge(z,points,relief){
       vec3 normal=normalize(cross(dFdx(p),dFdy(p)));
       vec2 q=vec2(p.x+.2*p.y+.23*p.z,p.y*.62);
       float veins=f(q*1.5+f(q*.45)*4.);
-      float grain=f(q*9.);
+      // Resolve grain on nearby ledges only, avoiding speckle over distant ridges.
+      float footprint=max(fwidth(q.x),fwidth(q.y));
+      float grain=mix(f(q*9.),.5,smoothstep(.043,.18,footprint));
       float light=max(0.,dot(normal,normalize(vec3(.96,.42,-.19))));
       float snow=smoothstep(27.,34.,p.y+veins*8.+normal.y*4.+grain*3.);
       float detail=(.12+veins*grain*1.8)*(.05+light);
@@ -309,6 +311,12 @@ function ridge(z,points,relief){
       col=mix(col,vec3(.012,.056,.053)+vec3(.14,.31,.17)*detail, scrub);
       col+=snow*vec3(.54,.73,.92)*(.13+.8*light)*(.47+veins);
       col+=dawn*vec3(.51,.31,.16)*detail*(.6+snow-.43*scrub);
+      // The wet rock band is broken up by the same gullies as the dry wall.
+      float waterline=p.y-.46*veins-.21*grain;
+      float wet=1.-smoothstep(.0,.71,waterline);
+      col*=1.-.29*wet;
+      float sheen=pow(clamp(1.-abs(dot(normal,normalize(cameraPosition-p))),0.,1.),3.);
+      col+=haze()*wet*(.018+.113*sheen)*(.25+.75*grain);
       float dist=distance(p,cameraPosition);
       float vapor=f(vec2(p.x*.092+t*.009,p.y*.6)+p.z*.123);
       float fog=smoothstep(25.,205.,dist)*(.56+.24*dawn)+mist*
@@ -335,13 +343,16 @@ const water=surface(new THREE.PlaneGeometry(440,440).rotateX(-Math.PI/2),`
     float fade=1.-smoothstep(16.,105.,dist);
     float slow=f(q*vec2(.44,1.3)+vec2(.03,-.22)*t);
     float waves=f(q*vec2(1.7,5.4)+vec2(.09,.52)*t+slow*3.);
-    float froth=n(q*vec2(5.,16.)+t*.67+slow*4.);
+    float footprint=max(fwidth(q.x)*5.,fwidth(q.y)*16.);
+    float resolve=1.-smoothstep(.32,1.6,footprint);
+    float froth=mix(.5,n(q*vec2(5.,16.)+t*.67+slow*4.),resolve);
     float ripple=0., wake=0.;
     for(int i=0;i<16;i++){
       float age=t-wakes[i].z;
       if(age>=0.&&age<5.){
         float r=length(q-wakes[i].xy);
         float delta=r-age*3.+(slow-.5)*.62;
+        if(abs(delta)>4.5 && r>10.)continue;
         float w=wakes[i].w*exp(-age*.92);
         ripple+=sin(10.*delta)*exp(-abs(delta)*1.8)*w;
         wake+=w*(exp(-abs(delta)*3.)+exp(-r*.76)*.7);
@@ -363,16 +374,22 @@ const water=surface(new THREE.PlaneGeometry(440,440).rotateX(-Math.PI/2),`
     float plankton=f(q*.35+t*.035+slow*2.);
     float stream=smoothstep(.47,.9,plankton+.27*(waves-.5));
     float crest=smoothstep(.54,.85,waves+.14*(froth-.5));
-    float sparks=pow(froth,9.);
+    // A soft leading edge under scattered pinpoints of disturbed plankton.
+    float sparks=pow(froth,9.)*smoothstep(.33,.77,slow+.16*waves);
+    float veil=1.-exp(-.6*max(0.,wake));
+    c+=vec3(.017,.23,.235)*veil*(.36+.8*crest)*(1.-dawn*.6)*glow;
     float bio=glow*(.16+.84*fade)*(stream*(.14+crest*1.2+sparks*1.8)*(1.-.88*dawn)+wake*(.32+sparks+crest));
     c+=vec3(.015,.69,1.)*bio*(.56+.6*bloom);
     c+=vec3(.58,.96,.97)*bio*sparks;
+    // Keep tint and fine structure where two or more trails overlap.
+    float peak=max(c.r,max(c.g,c.b));
+    if(peak>.81)c*=(.81+.19*(1.-exp(-5.263*(peak-.81))))/peak;
     vec2 delta=q-boat;
     c+=vec3(1.,.54,.17)*exp(-abs(delta.x+tilt*24.)*3.-abs(delta.y)*.38)*(.46+crest);
     gl_FragColor=vec4(c,1.);
   }`);
 function render(){
-  mirror.copy(camera);
+  mirror.copy(camera,false);
   mirror.position.y*=-1;
   mirror.lookAt(controls.target.x,-controls.target.y,controls.target.z);
   water.visible=false;
@@ -432,6 +449,7 @@ part(new THREE.SphereGeometry(.35),0x020916,.19,0).scale.set(1,.33,2.);
 part(new THREE.CylinderGeometry(.035,.045,.54),0x815840,.38,1.25);
 part(new THREE.CylinderGeometry(.11,.12,.22),0xffedb8,.71,1.25);
 part(new THREE.ConeGeometry(.17,.13),0x271916,.88,1.25);
+const lampPoint=new THREE.Vector3(), cameraGoal=new THREE.Vector3();
 const flare=surface(new THREE.PlaneGeometry(3,3),`
  void main(){gl_FragColor=vec4(1.,.55,.13,exp(-length(st-.5)*11.)*bloom);}
 `,{transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
@@ -439,7 +457,7 @@ function drift(t){
   const x=2.4+Math.sin(t*.102)*2, z=42-Math.sin(t*.09)*4;
   skiff.position.set(x,Math.sin(t*1.4)*.044,z);
   skiff.rotation.set(.016*Math.sin(t),-.96+Math.sin(t*.12)*.19,.06*Math.cos(t*1.1));
-  flare.position.copy(skiff.localToWorld(new THREE.Vector3(0,.71,1.25)));
+  flare.position.copy(skiff.localToWorld(lampPoint.set(0,.71,1.25)));
   u.boat.value.set(flare.position.x,flare.position.z);
 }
 drift(0);
@@ -609,7 +627,8 @@ function resize(){
   camera.updateProjectionMatrix();
   renderer.setDrawingBufferSize(innerWidth,innerHeight,Math.min(devicePixelRatio,1.5,Math.sqrt(2300000/(innerWidth*innerHeight))));
   renderer.getDrawingBufferSize(u.resolution.value);
-  reflection.setSize(Math.ceil(canvas.width*.55), Math.ceil(canvas.height*.55));
+  const rs=matchMedia('(pointer:coarse)').matches ? .46 : .55;
+  reflection.setSize(Math.ceil(canvas.width*rs), Math.ceil(canvas.height*rs));
 }
 resize();
 window.addEventListener('resize',resize);
@@ -640,7 +659,7 @@ function tick(now){
       addWake(skiff.position.x,skiff.position.z,.57);
     }
     if(drifting){
-      camera.position.lerp(new THREE.Vector3(Math.sin(t*.085)*3,4+.35*Math.sin(t*.18),65+Math.sin(t*.09)*2),dt*2);
+      camera.position.lerp(cameraGoal.set(Math.sin(t*.085)*3,4+.35*Math.sin(t*.18),65+Math.sin(t*.09)*2),dt*2);
     }
     frames++;
     if(now-stamp>750){

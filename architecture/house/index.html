@@ -12,7 +12,7 @@
 #tent-site:not([hidden]){display:flex;align-items:center;gap:16px}
 #tent-site{margin:0;padding:0 16px}
 #tent-site a{font-size:13px;line-height:2;letter-spacing:0;color:#485754}
-#reframe{font-size:12px;min-height:28px;border:0;padding:0;color:#385456;text-decoration:underline;text-underline-offset:3px}
+#reframe{font-size:12px;min-height:44px;border:0;padding:0;color:#385456;text-decoration:underline;text-underline-offset:3px}
 #reframe:disabled{display:none}
 #tent-site a:hover{text-decoration:underline;text-underline-offset:3px}
 @media(min-width:1100px){
@@ -24,13 +24,14 @@
 .open #toggle{box-shadow:0 -16px 0 12px var(--paper,#fffdfb),0 0 0 10px var(--paper,#fffdfb)}
 @media(max-width:800px){
   #tent-site{padding:0 9px}
-  #tent-site a{font-size:12px;line-height:2.25}
+  #tent-site a{display:flex;align-items:center;min-height:44px;font-size:12px;line-height:1.25}
+  #tent-site{gap:10px}
   #loading{font-size:10px;padding-bottom:0}
 }
 .journey:not([hidden]){grid-column:1/-1;flex:none;display:flex;align-items:center;gap:6px;padding:3px 16px;overflow:auto}
 .journey button{font-size:14px;min-height:44px;border-radius:8px}
-.journey button:first-child,.journey button[aria-pressed=true]{background:#240b21;color:#fffdfb}
-.journey button:first-child[aria-pressed=true]{background:#654a4e}
+.journey button:first-child,.journey button[aria-pressed=true]{background:#213730;color:#fffdfb}
+.journey button:first-child[aria-pressed=true]{background:#465d54}
 @media(max-width:800px){.journey:not([hidden]){padding:2px 8px;gap:4px}.journey button{padding:0 9px;font-size:13px;flex:1}}
 @media(max-height:525px){.journey:not([hidden]){padding-block:0}.journey button{min-height:34px}}
 
@@ -71,7 +72,7 @@
 <link rel="modulepreload" href="/shared/design/summer-orbit.mjs">
 <link rel="modulepreload" href="/shared/design/comparison.mjs">
 <link rel="modulepreload" href="src/model.mjs">
-<link rel="modulepreload" href="src/tent.mjs?v=plates2">
+<link rel="modulepreload" href="src/tent.mjs?v=shore1">
 <link rel="modulepreload" href="src/coastal-kitchen.mjs?v=slab1">
 <link rel="modulepreload" href="src/summer.mjs?v=terrace12">
 <link rel="modulepreload" href="src/interior.mjs?v=craft3">
@@ -86,10 +87,10 @@
 <link rel="modulepreload" href="/shared/garden/woodland.mjs?v=plates2">
 <link rel="modulepreload" href="/shared/design/nz-finishes.mjs">
 <link rel="modulepreload" href="/shared/design/studio.mjs?v=canopy5">
-<link rel="modulepreload" href="src/scene.mjs?v=plates2">
+<link rel="modulepreload" href="src/scene.mjs?v=shore1">
 <link rel="preload" href="materials/sundowner-512.hdr" as="fetch" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/loaders/HDRLoader.js">
-<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=plates2" data-studio="house">
+<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=shore1" data-studio="house">
 <style>
   body:has(#studio-start) header :is(button,#tour-link){display:none}
   #studio-start{position:fixed;inset:var(--bar,60px) 0 0;z-index:200;background:#f8f6f1;color:#20332e;display:grid;place-items:center;overflow:auto;text-align:center;padding:24px}

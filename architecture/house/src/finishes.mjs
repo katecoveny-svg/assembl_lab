@@ -77,7 +77,8 @@ export function honedBasalt(stone){
     basaltMap.needsUpdate=true
   }
   stone.map=stone.bumpMap=basaltMap
-  stone.bumpScale=.35
+  // Metres. Honing leaves a fine relief, well below a millimetre.
+  stone.bumpScale=.00035
   stone.color.set(0x62615d)
   stone.roughness=.46
   stone.needsUpdate=true

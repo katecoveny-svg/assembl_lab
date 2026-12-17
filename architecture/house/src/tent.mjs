@@ -5,7 +5,7 @@ import {cabbageTrees,flight} from './grove.mjs?v=plates2'
 import {barkFramework} from './bark.mjs?v=plates2'
 import {hearth} from './hearth.mjs?v=tailor2'
 import {rippleCurtains,japandiLoft,warm} from './loft.mjs?v=tailor1'
-import {tintBoards,stainedGrain,honedBasalt} from './finishes.mjs'
+import {tintBoards,stainedGrain,honedBasalt} from './finishes.mjs?v=shore1'
 import {winder} from './tent-stair.mjs?v=chalk4'
 import {loungeSuite} from './tent-living.mjs?v=wool4'
 import {gardenEdge,deckChairs,fireBenches} from './tent-exterior.mjs'
@@ -152,10 +152,19 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   const plaster=new T.MeshStandardMaterial({color:day?0xf8f8f6:0xf2eee6,side:T.DoubleSide,roughness:.9})
   // Soften the junction of the interior lining and the deck-level floor.
   plaster.onBeforeCompile=shader=>{
-    shader.vertexShader='varying float aboveFloor;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\n aboveFloor=(modelMatrix*vec4(position,1.)).y;')
-    shader.fragmentShader='varying float aboveFloor;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',
-      'outgoingLight *= 1. - .49*exp(-abs(aboveFloor)*3.7);\n#include <opaque_fragment>')
+    // A shallow, sheltered soffit meets the raking frame at the glass.
+    // The shadow line is measured along the overhang, with warmer deck
+    // bounce below the lip. Leave the white finish inside the room intact.
+    shader.uniforms.rakeDepth={value:p}
+    shader.vertexShader='varying vec2 lining;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n lining=(modelMatrix*vec4(position,1.)).yz;')
+    shader.fragmentShader='varying vec2 lining; uniform float rakeDepth;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      outgoingLight *= 1. - .49*exp(-abs(lining.x)*3.7);
+      float soffit=smoothstep(-.035,.032,lining.y);
+      float reveal=1.-smoothstep(.018,.135,abs(lining.y-.013));
+      float wash=smoothstep(0.,rakeDepth,lining.y);
+      outgoingLight *= mix(vec3(1.),vec3(.56,.529,.486)+.235*wash,soffit)*(1.-.27*reveal);
+      #include <opaque_fragment>`)
   }
   fine(plaster,{broad:.07,speck:.03,edge:.06},true)
   if(day)chalk(plaster)
@@ -232,9 +241,21 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     blade.bezierCurveTo(.038,.921,.009,.949,0,.979)
     blade.bezierCurveTo(-.009,.949,-.038,.921,-.038,.88)
     blade.closePath()
-    const picket=new T.ExtrudeGeometry(blade,{depth:.019,bevelEnabled:false,curveSegments:4})
+    // One draw per run. Ease the edges of the 19 mm painted blades
+    // for narrow highlights as the viewer moves along the return.
+    const picket=new T.ExtrudeGeometry(blade,{depth:.0166,bevelThickness:.0012,
+      bevelSize:.0012,bevelSegments:1,curveSegments:4}).translate(0,.0012,.0012)
+    const enamel=new T.MeshStandardMaterial({color:0x242729,roughness:.44})
+    const rail=new T.InstancedMesh(picket,enamel,count)
     const yaw=-Math.atan2(deck-entry,edge(deck,0)[0]-edge(entry,0)[0])
-    for(let i=0;i<count;i++)add(picket,dark,...edge(entry+(deck-entry)*i/count,0)).rotation.y=yaw
+    const pose=new T.Matrix4().makeRotationY(yaw)
+    for(let i=0;i<count;i++){
+      pose.setPosition(...edge(entry+(deck-entry)*i/count,0))
+      rail.setMatrixAt(i,pose)
+    }
+    rail.name='Tent House · deck balusters'
+    rail.castShadow=rail.receiveShadow=true
+    root.add(rail)
     for(const y of [.12,.812])rod(edge(entry,y),edge(deck,y),.025,dark)
     rod(edge(0,-.115),edge(deck,-.115),.082,dark)
     for(const z of [.12,deck*.5])box(...edge(z,-.45),.122,.79,.122,dark)

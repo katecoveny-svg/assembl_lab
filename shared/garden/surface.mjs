@@ -148,12 +148,32 @@ const basinGLSL=`
       float spread=.08-.09*q.y;
       light*=.24+.76*smoothstep(1.45-spread,1.45+spread,radius);
     }
+    #ifdef COURTYARD
+    // Fold two crossing ripple trains over a broad swell. The determinant
+    // of their local ray spread approaches zero where sunlight converges.
+    // Limit that concentration to the footprint of a pixel at the receiver.
+    vec2 p=entry*vec2(14.2,16.4);
+    p+=1.23*sin(.39*p.yx+vec2(.61,-.74)*time)+.52*sin(p*.87+time);
+    vec2 phase=vec2(.91*p.x+.42*p.y,-.42*p.x+.91*p.y);
+    vec2 a=cos(phase+vec2(-1.06,1.24)*time);
+    vec2 b=cos(vec2(.78,.57)*phase.x+vec2(-.72,.94)*phase.y+vec2(.89,-1.08)*time);
+    float strength=.47+.39*smoothstep(.02,1.38,-q.y);
+    vec2 axis=1.+strength*(a+vec2(.61,.39)*b.x+vec2(.33,.67)*b.y);
+    float crossTerm=.48*strength*(b.y-b.x);
+    float spread=abs(axis.x*axis.y-crossTerm*crossTerm);
+    float footprint=length(fwidth(entry));
+    float width=.066+min(.44,footprint*4.2);
+    float band=.5*(a.x+a.y);
+    float lace=.49*light*(1.-smoothstep(.019,.125,footprint))*
+               (.066/width)/(1.+spread*spread/(width*width));
+    #else
     vec2 p=entry*3.28;
     p+=.16*sin(p.yx*3.15+time)+.11*sin(p*4.7+p.yx*4.-time);
     p+=.046*sin(p.yx*8.+1.5*time);
     float lace=focusBands(p)+.36*focusBands(p.yx*1.41+1.17);
     float band=sin(p.x*1.15+p.y*1.54+time)*cos(p.y*1.21-time*.7);
     lace*=(.51+.38*band)*light*(1.-smoothstep(.04,.29,length(fwidth(entry))));
+    #endif
     // Fine grain within a tile. Fade it before it becomes subpixel.
     float grain=fract(sin(dot(floor(uv*295.),vec2(41.,7.)))*277.9)-.5;
     vec2 clearance=halfSize-abs(q.xz);
@@ -196,16 +216,26 @@ const basinGLSL=`
       float scatter=.82+.18*sin(12.*q.x+8.*q.z+5.*waves.x+time);
       tile=tile*.27+poolLights*(vec3(.20,.82,1.)*softPool*(1.3+.58*scatter)+ring*vec3(3.,4.,4.));
     }
+    #ifdef COURTYARD
+    // Shallows retain the selected lining. At depth, loss of red precedes
+    // green and blue. The dusk fittings already contribute scattered light.
+    vec3 through=exp(-max(t,0.)*vec3(1.02,.34,.245));
+    return mix(vec3(.033,.144,.157)*(.42+.58*daylightFactor),tile,through);
+    #else
     vec3 through=exp(-t*vec3(1.48,.485,.34));
     return mix(vec3(.015,.192,.232)*(.45+.55*daylightFactor)*(1.-.39*rain),tile,through);
+    #endif
   }
 `
-export function poolSurface(geometry,state){
+export function poolSurface(geometry,state,{courtyard=false}={}){
   const {x,z,length,width,depth,shelf,shape}=state
   const water=new Reflector(geometry,{textureWidth:1024,textureHeight:1024,multisample:0,clipBias:.002})
   const m=water.material
-  m.transparent=true
-  m.depthWrite=false
+  // The courtyard resolves transmission in its shader. Write the actual
+  // surface depth so nearby contact shade and focus see the waterline.
+  m.transparent=!courtyard
+  m.depthWrite=courtyard
+  if(courtyard)m.defines={...m.defines,COURTYARD:1}
   m.uniforms.time={value:0}
   m.uniforms.rain={value:0}
   m.uniforms.daylightFactor={value:1}
@@ -223,6 +253,9 @@ export function poolSurface(geometry,state){
     uniform float time,depth,pitch,rain,daylightFactor;
     uniform vec3 sunward;
     uniform vec3 lining;
+    #ifdef COURTYARD
+      uniform mat4 textureMatrix;
+    #else
       vec2 offsetAt(vec2 cell){
         vec3 n=fract(vec3(cell.xyx)*vec3(.1031,.103,.0973));
         n+=dot(n,n.yzx+33.33);
@@ -239,6 +272,7 @@ export function poolSurface(geometry,state){
         float edge=sqrt(nearest.y)-sqrt(nearest.x);
         return exp(-16.*edge)+.26*exp(-4.*edge);
       }
+    #endif
     ${basinGLSL}
     float swell(vec2 p){
       return .4*sin(dot(p,vec2(12.,17.))+time)+.25*sin(27.*p.x-10.*p.y-time*1.3)
@@ -264,15 +298,40 @@ export function poolSurface(geometry,state){
       waves+=.29*crest*cos(phase)+.13*vec2(-crest.y,crest.x)*sin(dot(p,vec2(-8.,4.))-time);
       float attenuation=1.-smoothstep(.005,.027,length(fwidth(p)));
       waves+=gust*attenuation*.128*sin(158.*p.yx+8.*waves+4.1*time);
+      #ifdef COURTYARD
+      // Calm the ripple field along the pool walls, including the L return.
+      vec2 local=world.xz-centre;
+      vec2 clearance=halfSize-abs(local);
+      float rim=min(clearance.x,clearance.y);
+      if(shapeKind==1.)rim=(1.-length(local/halfSize))*min(halfSize.x,halfSize.y);
+      if(shapeKind==2.)rim=min(rim,max(.3*halfSize.x-local.x,-local.y));
+      waves*=mix(.18,.83,smoothstep(.0,.27,rim));
+      #endif
       vec3 eye=normalize(cameraPosition-world);
       vec3 N=normalize(vec3(waves.x*.074,1.,waves.y*.071));
       float fresnel=.024+.976*pow(1.-clamp(dot(N,eye),0.,1.),4.65);
+      #ifdef COURTYARD
+      // Express the reflected ray deviation in the reflector's own basis.
+      // This keeps the glints aligned with the ripples as the camera orbits.
+      vec3 ray=reflect(-eye,N);
+      vec3 bend=ray-vec3(-eye.x,eye.y,-eye.z);
+      vec4 shift=textureMatrix*vec4(bend.x,-bend.z,bend.y,0.);
+      vec4 projected=vUv+shift*min(1.68,vUv.w*.52);
+      vec2 reflectedUV=clamp(projected.xy/max(.001,projected.w),.001,.999);
+      #else
       vec2 reflectedUV=clamp(vUv.xy/vUv.w+waves*vec2(.014,.033),.001,.999);
+      #endif
       vec3 reflected=texture2D(tDiffuse,reflectedUV).rgb;
       float sunDisc=max(0.,dot(reflect(-eye,N),sunward));
       float spark=.18*pow(sunDisc,66.)+1.45*pow(sunDisc,1070.);
       vec3 tint=submerged(eye,waves);
+      #ifdef COURTYARD
+      vec3 sunlight=mix(vec3(1.12,.77,.48),vec3(1.,.97,.88),smoothstep(.18,.78,sunward.y));
+      float rimShade=.76+.24*smoothstep(.01,.21,rim);
+      vec4 base=vec4(mix(tint*rimShade,reflected,fresnel)+sunlight*spark*daylightFactor*rimShade,1.);
+      #else
       vec4 base=vec4(mix(tint,reflected,fresnel)+.65*spark*daylightFactor*(1.-rain),.983);
+      #endif
     `)
   return water
 }

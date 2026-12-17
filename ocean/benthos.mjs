@@ -1,7 +1,7 @@
 // A small benthic community for an illustrative northern NZ rocky reef.
 // Holdfasts follow the triangulated rock. Dynamic patches grow from the
 // same fixed attachment as time passes. All vertices share a single draw.
-import {waterLight} from './skin.mjs?v=shoal2'
+import {waterLight} from './skin.mjs?v=tidelight3'
 const vertex=`
   attribute vec3 bio;
   attribute vec4 root;

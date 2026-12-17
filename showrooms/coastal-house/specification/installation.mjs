@@ -8,7 +8,7 @@ import {gooseneck,strand} from './fixtures.mjs'
 import {deckMixer,islandLight} from '../kitchen-fittings.mjs'
 import {brushField} from './sweep.mjs?v=1'
 import {surfaces} from '../../../architecture/house/src/coastal-surfaces.mjs'
-import {points as pieces} from '../room.mjs'
+import {points as pieces} from '../room.mjs?v=grove3'
 import {selections} from '../../shared/specification.mjs?v=fixture2'
 import {clamp} from '../../shared/decision.mjs'
 
@@ -175,6 +175,15 @@ export function installation(){
   pendants(first,x,z){
    const bar=groupFrom(shell,first,5),start=shell.children.length
    const opal=new T.MeshPhysicalMaterial({color:0xfff9eb,roughness:.44,clearcoat:.44,clearcoatRoughness:.25,emissive:0xffd6a5})
+   // A grazing ray crosses a thicker layer of milk glass. Retain a
+   // readable shoulder and let the existing clear coat carry highlights.
+   opal.onBeforeCompile=shader=>{
+     const slot='#include <emissivemap_fragment>'
+     shader.fragmentShader=shader.fragmentShader.replace(slot,slot+`
+       float opalCos=clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+       totalEmissiveRadiance*=.23+.86*opalCos*opalCos;`)
+   }
+   opal.customProgramCacheKey=()=>'coastal-opal-1'
    islandLight(add,x,z,opal,true)
    const globes=groupFrom(shell,start,5)
    light=new T.PointLight(0xffd797,0,3.75,1.7)

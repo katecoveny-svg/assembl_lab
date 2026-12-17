@@ -6,6 +6,44 @@
   const air = document.querySelector('#air-view');
   const views = boat.querySelector('.perspectives');
   const board = boat.querySelector('.step-in');
+  const spin = boat.querySelector('.hull-orbit');
+  const expand = boat.querySelector('.expand-yacht');
+  const opening = boat.closest('.opening');
+  let manual = null, currentAngle = 0, gesture, density;
+  // Keep the complete hull within the preview envelope calculated by framing.mjs.
+  const radians = Math.PI / 180;
+  function steer(degrees) {
+    manual = Math.max(-20,Math.min(46,degrees)) * radians;
+    spin.setAttribute('aria-valuenow',String(Math.round(manual / radians)));
+    spin.setAttribute('aria-valuetext',Math.round(manual / radians) + '°');
+  }
+  spin.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button || preview.paused) return;
+    gesture = { id:e.pointerId, start:e.clientX, from:currentAngle/radians, width:Math.max(1,spin.clientWidth) };
+    spin.setPointerCapture(e.pointerId);
+  });
+  spin.addEventListener('pointermove', e => {
+    if (gesture?.id === e.pointerId) steer(gesture.from + (e.clientX - gesture.start) * 80 / gesture.width);
+  });
+  spin.addEventListener('lostpointercapture', () => { gesture = null; });
+  spin.addEventListener('keydown', e => {
+    const n = (manual ?? currentAngle)/radians;
+    const choices = {ArrowLeft:n-4,ArrowDown:n-4,ArrowRight:n+4,ArrowUp:n+4,Home:-20,End:46};
+    if (!Object.hasOwn(choices,e.key)) return;
+    e.preventDefault();
+    steer(choices[e.key]);
+  });
+  function widen(on) {
+    opening.classList.toggle('expanded',on);
+    expand.setAttribute('aria-pressed',String(on));
+    expand.querySelector('span').textContent = on ? 'Collapse' : 'Expand';
+    if (on || boat.getBoundingClientRect().bottom > 0) boat.scrollIntoView({block:'start',behavior:'instant'});
+    schedule();
+  }
+  expand.addEventListener('click', () => widen(!opening.classList.contains('expanded')));
+  document.addEventListener('keydown', e => {
+    if (e.key==='Escape' && opening.classList.contains('expanded') && !garden?.open) widen(false);
+  });
   const angles = [...views.querySelectorAll('a[data-camera]')];
   let focused = angles[0], ticket = 0;
   let onboard, prepare;
@@ -19,6 +57,7 @@
       else link.removeAttribute('aria-current');
     }
     board.href = focused.href;
+    spin.hidden = !!state.interior || failedBoat || preview.paused;
   }
   const motion = document.querySelector('.motion');
   const lights = document.querySelector('.light');
@@ -93,11 +132,15 @@
       last = t;
       elapsed += dt;
       offset += (aim - offset) * (1 - Math.exp(-dt / 240));
-      return Math.sin(elapsed * .00027) * .2 + offset;
+      const target = manual ?? Math.max(-20*radians, Math.min(46*radians,Math.sin(elapsed * .00027) * .2 + offset));
+      currentAngle += (target - currentAngle) * (1 - Math.exp(-dt / (gesture ? 38 : 135)));
+      return currentAngle;
     }
   };
   function fallbackBoat() {
     failedBoat = true;
+    density?.disconnect();
+    if (opening.classList.contains('expanded')) widen(false);
     boat.toggleAttribute('data-preview-only',true);
     canvas?.remove();
     lights.hidden = true;
@@ -113,24 +156,26 @@
     starting = true;
     boat.toggleAttribute('data-loading',true);
     try {
+      // Skip the Three.js graph entirely on browsers without WebGL 2.
+      const surface = document.createElement('canvas');
+      const gl = surface.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true});
+      if (!gl) {
+        failedAir = true;
+        return fallbackBoat();
+      }
       const [{ stage }, { createYacht }, { initial }, { exterior }] = await Promise.all([
         import('/shared/design/studio.mjs?v=flow1'),
-        import('/architecture/yacht/src/scene.mjs?v=swell2'),
+        import('/architecture/yacht/src/scene.mjs?v=mooring4'),
         import('/architecture/yacht/src/model.mjs'),
         import('/architecture/yacht/src/framing.mjs?v=hero6'),
         // Let the ordinary camera links and first paint lead the module setup.
         new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
       ]);
       if (!onDeck()) return;
-      canvas = document.createElement('canvas');
+      canvas = surface;
       canvas.setAttribute('aria-hidden', 'true');
       canvas.addEventListener('webglcontextlost', fallbackBoat, {once:true});
       boat.append(canvas);
-      const gl=canvas.getContext('webgl2', {antialias:true,preserveDrawingBuffer:true});
-      if (!gl) {
-        failedAir = true;
-        return fallbackBoat();
-      }
       // Keep the homepage within a smaller budget than the dedicated studio.
       // No device or hardware information is retained or sent.
       const debug=gl.getExtension('WEBGL_debug_renderer_info');
@@ -158,14 +203,40 @@
         kit.sun.shadow.mapSize.set(shadow,shadow);
         // Keep the live canvas as sharp as the opening across typical DPR2
         // windows. Bound total work on ultra-wide or very high-density displays.
-        const area=Math.max(1,canvas.clientWidth*canvas.clientHeight);
-        kit.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2,Math.sqrt((software?650000:compact?970000:2060000)/area)));
+        if (!density) {
+          const fit = () => {
+            if (!canvas.isConnected || preview.paused) return;
+            const area = Math.max(1,canvas.clientWidth*canvas.clientHeight);
+            const budget = software ? 650000 : compact ? 970000 : 2060000;
+            const ratio = Math.min(devicePixelRatio || 1,2,Math.sqrt(budget/area));
+            if (Math.abs(ratio - kit.renderer.getPixelRatio()) > .001) kit.renderer.setPixelRatio(ratio);
+          };
+          density = new ResizeObserver(fit);
+          density.observe(canvas);
+          fit();
+        }
         // A reflection target larger than the canvas cannot add detail.
         const reflection=software?512:compact?768:1024;
         kit.root.traverse(o=>{
           if(o.isReflector)o.getRenderTarget().setSize(reflection,reflection);
         });
-        return s.interior?model:{...model,positions:(_,aspect)=>exterior(s,aspect,true)};
+        if (s.interior) return model;
+        // On this preview the shared stage flags a redraw for lighting and resize,
+        // but its steady camera glide does not invalidate the sea reflection.
+        // Refresh at angular intervals, plus one exact reflection when a drag settles.
+        let reflected = -Infinity, settled = null;
+        return {...model, positions:(_,aspect)=>exterior(s,aspect,true),
+          animate(t,dirty) {
+            const still = manual !== null && Math.abs(manual - currentAngle) < .001;
+            const moved = Math.abs(currentAngle - reflected) > (software ? .095 : compact ? .062 : .042);
+            const refresh = dirty || moved || (still && settled !== manual);
+            if (refresh) {
+              reflected = currentAngle;
+              settled = still ? manual : null;
+            }
+            model.animate(t,refresh);
+          }
+        };
       }
       studio = stage(canvas, { draw, views:['Exterior'], preview, crossfade:true });
       studio.controls.enabled = false;
@@ -187,6 +258,11 @@
     e.preventDefault();
     const request=++ticket;
     views.removeAttribute('aria-busy');
+    if (link === angles[0]) {
+      manual = null;
+      spin.setAttribute('aria-valuenow','0');
+      spin.removeAttribute('aria-valuetext');
+    }
     if(focused===link)return;
     const camera=link.dataset.camera;
     try {
@@ -313,6 +389,10 @@
     motion.toggleAttribute('data-paused', paused);
     lights.hidden = !rendered || starting || failedBoat || quiet;
     lights.inert = paused;
+    const full = opening.classList.contains('expanded');
+    expand.hidden = !rendered || failedBoat || starting || (quiet && !full);
+    expand.disabled = paused && !full;
+    spin.hidden = !rendered || stop || !!state?.interior;
   }
   motion.addEventListener('click', () => { paused = !paused; sync(); });
   reduced.addEventListener('change', sync);
@@ -462,7 +542,9 @@
     enter.hidden = false;
   }
   // Allow the browser to land on an initial fragment before fetching a scene.
-  sync();
+  // Hash navigation settles on its destination before requesting WebGL.
+  if (location.hash && location.hash !== '#yacht') requestAnimationFrame(() => requestAnimationFrame(sync));
+  else sync();
 })();
 
 // Navigation stays native. Preview selection never reorders the links.

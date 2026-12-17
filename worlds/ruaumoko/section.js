@@ -55,7 +55,7 @@ function reliefLight(grid) {
   const scales=[1,2,4,8,15];
   for(let i=0;i<grid.length;i++){
     const x=i%353,z=Math.floor(i/353);
-    let occluded=0;
+    let occluded=0,west=0;
     for(const [dx,dz] of rays){
       let horizon=0;
       for(const step of scales){
@@ -65,10 +65,18 @@ function reliefLight(grid) {
       }
       // Cell pitch is .05 scene units. Account for diagonals.
       const rise=horizon/(dx&&dz?707.107:500);
-      occluded+=rise/Math.sqrt(1+rise*rise);
+      const cover=rise/Math.sqrt(1+rise*rise);
+      occluded+=cover;
+      if(dx===-1&&dz<=0)west+=cover*(dz===0?.55:.45);
     }
     const k=occluded/8;
-    rgb[3*i]=Math.round(255*(1-.76*k));rgb[3*i+1]=Math.round(255*(1-.68*k));rgb[3*i+2]=Math.round(255*(1-.53*k));
+    // Blend the west and north-west horizons towards the key at (-10,6,-4).
+    // Leave the sky fill cool and keep the survey geometry unmodified.
+    const shade=clamp((west-.275)/.41,0,1);
+    const shadeMix=shade*shade*(3-2*shade);
+    rgb[3*i]=Math.round(255*(1-.76*k)*(1-.28*shadeMix));
+    rgb[3*i+1]=Math.round(255*(1-.68*k)*(1-.215*shadeMix));
+    rgb[3*i+2]=Math.round(255*(1-.53*k)*(1-.128*shadeMix));
   }
   return new T.BufferAttribute(rgb,3,true);
 }
@@ -466,7 +474,7 @@ function init(){
     // Avoid double allocation on resize, and keep the user's focal point
     // when the browser toolbar hides or shows while inspecting the relief.
     const dpr=Math.min(devicePixelRatio||1,innerWidth<780?1.45:1.65,
-      Math.sqrt(4500000/(innerWidth*innerHeight)));
+      Math.sqrt((innerWidth<780?1550000:3400000)/(innerWidth*innerHeight)));
     renderer.setDrawingBufferSize(innerWidth,innerHeight,dpr);
     canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';
     if(width===innerWidth&&!profile&&!flight&&camera.zoom!==1){

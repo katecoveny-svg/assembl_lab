@@ -116,16 +116,18 @@
     const none = all.querySelector('[data-none]');
     const count = all.querySelector('[data-count]');
     const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const searchText = new Map(rows.map(row => [row,norm(row.dataset.text)]));
     let filter = 'all';
     const apply = () => {
       const q = norm(input ? input.value.trim() : '');
       let n = 0;
       for (const r of rows) {
-        const ok = (filter === 'all' || r.dataset.group === filter) && (!q || norm(r.dataset.text).includes(q));
-        r.hidden = !ok; if (ok) n++;
+        const ok = (filter === 'all' || r.dataset.group === filter) && (!q || searchText.get(r).includes(q));
+        if (r.hidden === ok) r.hidden = !ok;
+        if (ok) n++;
       }
       all.dataset.layout = filter === 'all' && !q ? 'curated' : 'filtered';
-    if (none) none.hidden = n > 0;
+      if (none) none.hidden = n > 0;
       if (count) count.textContent = n === rows.length ? `${n} tools` : `${n} of ${rows.length} tools`;
     };
     input && input.addEventListener('input', apply);
@@ -205,7 +207,7 @@
     try {
       const [{ stage }, { createYacht }, { initial }] = await Promise.all([
         import('/shared/design/studio.mjs'),
-        import('/architecture/yacht/src/scene.mjs'),
+        import('/architecture/yacht/src/scene.mjs?v=mooring4'),
         import('/architecture/yacht/src/model.mjs'),
       ]);
       const studio = stage(canvas, { draw: createYacht(), views: ['Exterior'], preview });
