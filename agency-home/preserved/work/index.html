@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="/home.css?v=20261118f">
 <style>
-#plan{scroll-margin-top:90px;margin-bottom:clamp(58px,9vw,130px);background:#f3efe9;color:#252721;padding:clamp(18px,4vw,62px);font:500 17px/1.48 var(--sans)}
+#plan{scroll-margin-top:90px;margin-bottom:0;background:#f3efe9;color:#252721;padding:clamp(18px,4vw,62px);font:500 17px/1.48 var(--sans)}
 #plan .choices,#plan .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,80px)}
 #plan .choices{row-gap:20px;align-items:start}
 #plan .result{font-size:16px;line-height:1.42}
@@ -33,7 +33,7 @@
 #plan .pair>div,#plan label{min-width:0}
 #plan #idea{margin-top:6px}
 #plan .pilot{margin-top:24px}
-#plan #grounds{font-size:15px;margin:4px 0 0}
+#plan #grounds,#plan #grounds-default{font-size:15px;margin:4px 16px 0 0}
 #plan [hidden]{display:none}
 #plan :focus-visible{outline:3px solid #654a4e;outline-offset:4px}
 #films,#doc{scroll-margin-top:82px}
@@ -49,6 +49,33 @@
 #plan #email{background:#262a23;color:white;padding:12px 22px;text-decoration:none}
 #plan small{display:block;font-size:14px;overflow-wrap:anywhere}
 @media(max-width:760px){#plan .choices,#plan .pair{grid-template-columns:minmax(0,1fr)}}
+#measure{scroll-margin-top:82px;background:#f3efe9;color:#252721;margin-bottom:clamp(58px,9vw,130px);padding:0 clamp(18px,4vw,62px);font:400 16px/1.46 var(--sans)}
+#measure summary{border-top:1px solid #cec6bb;padding:20px 0;cursor:pointer;font:500 clamp(22px,2.4vw,36px)/1.2 var(--sans);letter-spacing:-.035em}
+#measure [hidden]{display:none}
+#measure :focus-visible{outline:3px solid #654a4e;outline-offset:2px}
+#measure .compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,80px);padding:6px 0 32px}
+#measure small{display:block;margin-top:10px;font-size:14px}
+#measure table{table-layout:fixed;width:100%;margin:16px 0 0;border-collapse:collapse;font-size:14px}
+#measure th{font-weight:500;text-align:left;padding-right:4px}
+#measure thead th{font-weight:600;vertical-align:bottom;padding-bottom:4px}
+#measure th:first-child{width:42%}
+#measure td,#measure thead th+th{padding-left:6px}
+#measure input,#measure textarea{display:block;width:100%;padding:8px;background:#fffdfb;border:1px solid #bfb9b2;color:inherit;font:400 16px/1.4 var(--sans);min-height:44px;box-sizing:border-box}
+#measure textarea{margin-top:12px;resize:vertical}
+#measure input[aria-invalid=true]{outline:2px solid #983421;outline-offset:-2px}
+#measure h3{margin:0 0 12px;font:500 22px/1.2 var(--sans);letter-spacing:-.025em}
+#measure dl{margin:0;font-variant-numeric:tabular-nums}
+#measure dt{font-size:14px;font-weight:600}
+#measure dd{display:flex;align-items:baseline;justify-content:space-between;gap:2px 10px;flex-wrap:wrap;overflow-wrap:anywhere;font-size:14px;margin:2px 0 12px;padding-bottom:12px;border-bottom:1px solid #cec6bb}
+#measure dd strong{font-size:19px;font-weight:500}
+#measure .tools{display:flex;gap:4px 14px;flex-wrap:wrap;margin-top:12px}
+#measure button{min-height:46px;background:none;border:0;text-decoration:underline;text-underline-offset:4px;font:500 16px var(--sans);color:inherit;cursor:pointer}
+#measure #copy-record{padding:10px 14px;background:#262a23;color:#fff;text-decoration:none}
+#measure #compare-error{color:#853b28}
+@media(max-width:900px){#measure .compare{grid-template-columns:minmax(0,1fr);gap:20px}}
+#measure #window-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;margin-top:4px}
+#measure #window-row[hidden]{display:none}
+#measure #followup{width:28%}
 </style></head>
 <body class="page">
 <a class="skip" href="#doc">Skip to the text</a>
@@ -104,7 +131,8 @@
       <h2 id="question">“How much more would it cost to cover this deck?”</h2>
       <a id="demo" href="https://lab.assembl.co.nz/louvre-studio/" target="_blank" rel="noopener" aria-describedby="demo-note">Try Louvre Studio ↗</a>
       <small id="demo-note">Size the roof and see its sample supply cost. Installation is excluded. Opens in a new tab.</small>
-      <a id="grounds" href="https://lab.assembl.co.nz/showrooms/grounds/" target="_blank" rel="noopener" aria-label="Explore a garden and pool in Grounds (new tab)">Explore a garden and pool in Grounds ↗</a>
+      <a id="grounds" href="https://lab.assembl.co.nz/showrooms/grounds/?example=winter" target="_blank" rel="noopener" aria-label="Grounds winter example with a NZ$120k budget (new tab)">Grounds · NZ$120k winter example ↗</a>
+      <a id="grounds-default" href="https://lab.assembl.co.nz/showrooms/grounds/" target="_blank" rel="noopener" aria-label="Open Grounds with the standard settings (new tab)">Open Grounds ↗</a>
       <p class="mono pilot">An idea for your pilot</p>
       <p id="idea">Compare open and covered decks. An AI agent could flag missing measurements. Approved pricing rules would calculate the difference for staff to check.</p>
       <p class="mono pilot">Who checks the work?</p>
@@ -231,7 +259,7 @@
     el('demo').href = 'https://lab.assembl.co.nz/' + url
     el('demo').textContent = 'Try ' + title + ' ↗'
     el('demo-note').textContent = instructions + ' Opens in a new tab.'
-    el('grounds').hidden = sectorKey !== 'outdoor'
+    el('grounds').hidden = el('grounds-default').hidden = sectorKey !== 'outdoor'
     el('notice').textContent = ''
     lastTemplate = [
       'Our business · ' + sector.value,
@@ -294,6 +322,175 @@
   show()
   window.addEventListener('pagehide', remember)
   window.addEventListener('pageshow', () => setTimeout(resume, 0))
+})()
+</script>
+<details id="measure">
+  <summary>Measure a pilot</summary>
+  <noscript>Enable JavaScript to compare the two periods privately.</noscript>
+  <div class="compare" hidden>
+    <div>
+      <p>Compare the previous month with a pilot month. Count each enquiry you received once. Opening an email draft never counts as an enquiry.</p>
+      <small>Enter totals only. Figures clear when you leave this page. They stay out of the brief, email and URL.</small>
+      <table aria-label="Monthly totals">
+        <thead><tr><th scope="col">Totals</th><th scope="col">Prior month</th><th scope="col">Pilot</th></tr></thead>
+        <tbody id="pilot-inputs"></tbody>
+      </table>
+      <label id="window-row" hidden>Follow-up days for both groups
+        <input id="followup" autocomplete="off" inputmode="numeric" aria-label="Follow-up days for both groups" aria-describedby="compare-error">
+      </label>
+      <small>Count enquiries ready to quote on arrival. Include only the first completed proposal per enquiry and the staff minutes spent preparing those proposals.</small>
+      <small>Sales are optional. Count one win per enquiry and use the same follow-up period for both groups.</small>
+    </div>
+    <div>
+      <h3>Prior month → pilot</h3>
+      <div aria-live="polite" aria-atomic="true">
+        <p id="compare-error"></p>
+        <p id="compare-hint"></p>
+        <dl id="pilot-results"></dl>
+      </div>
+      <small id="limits">Percentages use all enquiries received that month. Small groups, seasonality and changes in customer mix can affect the comparison. These figures alone cannot show what caused a change. Get client approval before sharing results.</small>
+      <div class="tools">
+        <button id="copy-record" type="button" hidden>Copy review record</button>
+        <button id="clear-pilot" type="button">Clear totals</button>
+      </div>
+      <textarea id="review-record" readonly rows="7" aria-label="Manual review record" autocomplete="off" hidden></textarea>
+      <small id="copy-status" role="status"></small>
+    </div>
+  </div>
+</details>
+<script>
+(() => {
+  // Keep aggregate counts separate from the brief, including its history entry.
+  const panel = document.getElementById('measure')
+  const get = id => panel.querySelector('#' + id)
+  const fields = ['received', 'ready', 'prepared', 'minutes', 'won']
+  const labels = ['Enquiries received', 'Ready to quote', 'Proposals prepared', 'Total staff minutes', 'Sales won (optional)']
+  const periods = ['Prior month', 'Pilot']
+  const record = get('review-record'), copy = get('copy-record'), results = get('pilot-results')
+  const inputs = fields.map((field, i) => {
+    const row = get('pilot-inputs').insertRow()
+    const title = document.createElement('th')
+    title.scope = 'row'
+    title.textContent = labels[i]
+    row.append(title)
+    return periods.map((period, p) => {
+      const input = document.createElement('input')
+      input.id = (p ? 'pilot-' : 'prior-') + field
+      input.autocomplete = 'off'
+      input.inputMode = field === 'minutes' ? 'decimal' : 'numeric'
+      input.setAttribute('aria-label', period + ' · ' + labels[i])
+      input.setAttribute('aria-describedby', 'compare-error')
+      row.insertCell().append(input)
+      return input
+    })
+  })
+  const number = new Intl.NumberFormat('en-NZ', {maximumFractionDigits: 2})
+  function update() {
+    results.replaceChildren()
+    record.value = ''
+    record.hidden = copy.hidden = true
+    get('copy-status').textContent = get('compare-hint').textContent = get('compare-error').textContent = ''
+    const sales = inputs[4].some(el => el.value.trim())
+    const days = get('followup')
+    get('window-row').hidden = !sales
+    if (!sales) days.value = ''
+    days.removeAttribute('aria-invalid')
+    let missing = false
+    function issue(el, reason) {
+      el.setAttribute('aria-invalid', 'true')
+      if (!get('compare-error').textContent) get('compare-error').textContent = el.getAttribute('aria-label') + '. ' + reason
+    }
+    const [received, ready, prepared, minutes, won] = inputs.map((pair, i) => pair.map(el => {
+      el.removeAttribute('aria-invalid')
+      const raw = el.value.trim()
+      const text = /^\d{1,3}(,\d{3})+(?:\.\d{1,2})?$/.test(raw) ? raw.replace(/,/g, '') : raw
+      if (!text) {
+        if (i < 4) missing = true
+        else if (sales) issue(el, 'Enter wins for both periods or leave both blank.')
+        return null
+      }
+      const valid = i === 3 ? /^\d+(?:\.\d{1,2})?$/.test(text) : /^\d+$/.test(text)
+      if (!valid || !Number.isSafeInteger(Number(text.split('.')[0]))) {
+        issue(el, i === 3 ? 'Use zero or more minutes with up to two decimal places.' : 'Use a whole number of zero or more.')
+        return null
+      }
+      return Number(text)
+    }))
+    for (const p of [0, 1]) {
+      if (received[p] !== null) {
+        for (const [i, values] of [[1, ready], [2, prepared], [4, won]]) {
+          if (values[p] > received[p]) issue(inputs[i][p], 'This cannot exceed enquiries received.')
+        }
+      }
+      if (prepared[p] === 0 && minutes[p] > 0) issue(inputs[3][p], 'Check the minutes. No proposals were prepared.')
+    }
+    if (sales && (!/^\d+$/.test(days.value.trim()) || !Number.isSafeInteger(Number(days.value)) || Number(days.value) < 1)) {
+      issue(days, 'Enter the same positive number of days for both groups or clear both sales figures.')
+    }
+    if (get('compare-error').textContent) return
+    if (missing) {
+      get('compare-hint').textContent = 'Enter totals for both months to compare them. Use zero for none.'
+      return
+    }
+    const notes = ['Pilot review · manually entered totals']
+    for (const p of [0, 1]) {
+      notes.push(periods[p] + ' · ' + received[p] + ' enquiries received, ' + ready[p] + ' ready to quote on arrival, ' +
+        prepared[p] + ' first proposals, ' + minutes[p] + ' staff minutes' + (sales ? ', ' + won[p] + ' sales won' : ''))
+    }
+    notes.push('', 'Prior month → pilot')
+    function metric(label, counts, bases, percent = true) {
+      const values = counts.map((n, i) => bases[i] ? n / bases[i] * (percent ? 100 : 1) : null)
+      const amount = n => n > 0 && n < 0.005 ? '<0.01' : number.format(n)
+      const pair = values.map(n => n === null ? 'No base' : amount(n) + (percent ? '%' : '')).join(' → ')
+      let change = 'No comparison'
+      if (values.includes(null)) {
+        get('compare-hint').textContent = 'No base means there were no enquiries or proposals for that measure.'
+      } else {
+        const delta = values[1] - values[0], size = amount(Math.abs(delta))
+        const sign = delta > 0 ? '+' : delta < 0 ? '-' : ''
+        change = sign + size + (percent ? (size === '1' ? ' percentage point' : ' percentage points') : ' min')
+      }
+      const dt = document.createElement('dt'), dd = document.createElement('dd'), figures = document.createElement('strong')
+      dt.textContent = label
+      figures.textContent = pair
+      dd.append(figures, change)
+      results.append(dt, dd)
+      notes.push(label + ' · ' + pair + ' (' + change + ')')
+    }
+    metric('Ready to quote', ready, received)
+    metric('Enquiries with a proposal', prepared, received)
+    metric('Minutes per proposal', minutes, prepared, false)
+    if (sales) metric('Enquiries won', won, received)
+    notes.push('', sales ? 'Sales follow-up · ' + Number(days.value) + ' days for both groups.' : 'Sales were not supplied.',
+      'Opened email drafts are excluded. No base means the count used as a denominator was zero. Changes use unrounded figures.',
+      get('limits').textContent)
+    record.value = notes.join('\n')
+    copy.hidden = false
+  }
+  copy.onclick = async () => {
+    const text = record.value
+    if (!text) return
+    try {
+      await navigator.clipboard.writeText(text)
+      if (text === record.value) get('copy-status').textContent = 'Review record copied.'
+    } catch {
+      if (text !== record.value) return
+      record.hidden = false
+      record.focus()
+      record.select()
+      get('copy-status').textContent = 'Record selected. Use your device’s Copy command.'
+    }
+  }
+  function clearTotals() {
+    get('followup').value = ''
+    inputs.flat().forEach(el => { el.value = '' })
+    update()
+  }
+  get('clear-pilot').onclick = () => { clearTotals(); inputs[0][0].focus() }
+  panel.addEventListener('input', update)
+  window.addEventListener('pagehide', clearTotals)
+  panel.querySelector('.compare').hidden = false
+  update()
 })()
 </script>
 <h2 id="films">Architectural films</h2><p style="margin:1em 0 2em">Explore three visualisations made from architectural plans in Auckland and on Waiheke Island.</p>

@@ -185,3 +185,30 @@ input[type=range]{accent-color:var(--ink);margin:0;width:100%;height:28px}
 #nextSteps{margin:-11px 0 6px;display:flex;gap:17px}
 #nextSteps button{font-size:14px;min-height:40px;text-decoration:underline;text-underline-offset:3px}
 @media print{#nextSteps{display:none!important}}
+
+#shortcuts{position:absolute;left:var(--gap);bottom:calc(max(var(--gap),env(safe-area-inset-bottom) + 14px) + 55px);display:flex;align-items:center}
+#shortcuts button{min-height:42px;padding:0 15px;font-size:14px}
+#shortcuts button+button:before{content:"";height:15px;border-left:1px solid #ffffff59;margin-left:-15px;margin-right:7px}
+.open #shortcuts{display:none}
+#proposed{margin:14px 0 -10px}
+#changedProducts,#seatAlert{margin:10px 0;color:#694725}
+#productIntro{border-top:1px solid var(--rule);padding-top:12px}
+#chooseSeats{text-decoration:underline;text-underline-offset:3px;min-height:44px}
+@media(max-width:650px){
+ #shortcuts{left:auto;right:var(--gap);bottom:calc(max(var(--gap),env(safe-area-inset-bottom) + 7px) + 70px)}
+ #shortcuts button{padding:0 11px;font-size:13px}
+ #shortcuts button+button:before{margin-left:-11px;margin-right:3px}
+}
+@media(max-width:374px){
+ #shortcuts button{padding:0 8px;font-size:12px}
+ #shortcuts button+button:before{margin-left:-8px;margin-right:0}
+}
+@media print{#productPath{display:none!important}#proposed{margin:4px 0 0;font-size:12px}#summary{margin:3px 0}}
+
+#included{display:block;font-size:12px;color:#506452}
+@media screen and (max-width:650px){
+ .flat.folded:not(.roof) #plan{padding-bottom:125px}
+ .flat:not(.folded) #plan{padding-bottom:254px}
+ .sheetTotal:has(#included:not([hidden])){padding:10px 15px}
+}
+@media print{#included{display:none!important}}

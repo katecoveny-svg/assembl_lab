@@ -32,14 +32,31 @@ function skyNote(){
  const name={winter:'Winter sun',summer:'Summer sun',dusk:'Dusk'}[sky]
  return name+' · '+sun[sky]+'° above the horizon. Illustrative light on a level site. Check actual shade against the site orientation, terrain and neighbours.'
 }
-const dining=p=>p.pavilion?.seats===6
+const dining=p=>[6,8].includes(p.pavilion?.seats)
+let productNotice=''
+const allowance=p=>p.items.find(row=>row.id==='seats')?.cost||0
+function configureDining(p,restoring=false){
+ if(!pick)return
+ const before=pick.getCodes()
+ pick.configure(p.pavilion?.seats||0,allowance(p))
+ if(!restoring&&before&&!pick.getCodes())productNotice='Seating changed. Previous dining choices were cleared.'
+}
 function furniture(p){
  const list=dining(p)?pick?.lines():null
- return list?.length?['',...list,'Compare with the generic dining allowance and deduct any replaced items.']:[]
+ return list?.length?['',...list]:[]
 }
 function selected(){
  $('estimate-text').hidden=true
  label('printProducts',furniture(plan).join('\n').trim())
+ const chosen=pick?.getCodes()
+ if(chosen)productNotice=''
+ // Keep the allowance visible even after the product notes scroll away.
+ const cost=allowance(plan)
+ show('included',!!chosen&&!!cost)
+ if(chosen&&cost)label('included','Includes NZ'+money(cost)+' for dining')
+ label('changedProducts',productNotice);show('changedProducts',!!productNotice)
+ const note=chosen?'Changing the seat count or removing the pavilion clears your dining choices.':productNotice
+ label('seatAlert',note);show('seatAlert',!!note)
 }
 let stage,volume,plan,timer,toastTimer,flat=false,evening=false,paused=false
 let shared=false,revision=0,drawn=false,previousAmount
@@ -55,6 +72,7 @@ function fold(on){
  if(preview)on=true
  body.classList.toggle('folded',on)
  show('briefForm',!on);show('edit',on&&!preview)
+ show('shortcuts',on&&!preview)
 }
 function form(brief,amount){
  $('brief').value=brief
@@ -136,13 +154,15 @@ function estimateBrief(p){
    'Please confirm pricing, span, site measurements, foundations and wind exposure. List any installation costs separately.',
    '',...link].join('\n')
  }
- const review=['Please confirm availability, pricing, site measurements, access, drainage and installation costs.']
+ const review=['Please check local availability, pricing, site measurements, access, drainage and installation costs.']
  if(p.pool)review.push('Confirm excavation, pool barriers and equipment.')
  if(p.pavilion)review.push('Check connections, foundations and wind exposure.')
  const balance=p.remaining<0?'Over budget by NZ'+money(-p.remaining):'Remaining budget NZ'+money(p.remaining)
- return ['Outdoor living · preliminary enquiry',p.summary,skyNote(),'Budget NZ'+money(p.budget)+' · Concept NZ'+money(p.total),
+ const directory=document.querySelector('#builder a').href
+ return ['Outdoor living · preliminary enquiry','Proposed layout · please confirm all assumed sizes and quantities.',p.summary,skyNote(),'Budget NZ'+money(p.budget)+' · Concept NZ'+money(p.total),
   balance,'',...p.items.map(r=>r.label+' · '+r.qty+' '+r.unit+' × '+money(r.rate)+' = '+money(r.cost)),
-  ...furniture(p),'',...p.warnings,...p.changes,...review,'',siteNote,'',...link].join('\n')
+  ...furniture(p),'',...p.warnings,...p.changes,...review,'',siteNote,'',
+  'Local builder directory · New Zealand Certified Builders',directory,'',...link].join('\n')
 }
 $('copy-estimate').onclick=async()=>{
  const brief=estimateBrief(plan)
@@ -176,9 +196,15 @@ function renderBill(){
  }
  label('summary',plan.summary)
  label('sunNote',skyNote());show('sunNote')
- if(!dining(plan))pick?.clear()
+ label('proposed','Proposed layout · check assumed sizes and quantities')
+ show('proposed')
+ configureDining(plan)
  show('products',dining(plan))
- show('toProducts',dining(plan)&&!!pick)
+ show('productIntro',!dining(plan))
+ if(!dining(plan)){
+  const current=plan.pavilion?'Your pavilion seats '+plan.pavilion.seats+'. ':'This design has no pavilion. '
+  label('productReason',current+'NZ dining options here are for six or eight. In Design, '+(plan.pavilion?'':'enable Pavilion and ')+'set Seats to 6 or 8. Check the revised size and estimate.')
+ }
  selected()
  const items=$('items');items.replaceChildren()
  for(const row of plan.items){
@@ -268,7 +294,12 @@ function makeControls(){
     inside.hidden=!checkbox.checked
    })
   }
-  section.append(heading,inside)
+  section.append(heading)
+  if(group==='pavilion'){
+   const alert=node('small');alert.id='seatAlert';alert.setAttribute('role','status')
+   section.append(alert)
+  }
+  section.append(inside)
   for(const [name,id,key,min,max,step] of params){
    const choices=Array.isArray(min)
    const row=node('label',name),value=node('span')
@@ -342,16 +373,17 @@ async function render(animate,keep=false){
 }
 function submit(brief,amount,restored){
  clearTimeout(timer)
+ productNotice=''
  if(restored){
   const params=new URLSearchParams(location.hash.slice(1,500))
   setSky(params.get('light'))
+  configureDining(restored,true)
   pick?.restore(params.get('products'))
- }else{
-  if(brief!==original){
-   pick?.clear()
-   const season=brief.toLowerCase().match(/\b(winter|summer|dusk)\b/)
-   if(season)setSky(season[1])
-  }
+ }else if(brief!==original){
+  if(pick?.getCodes())productNotice='New brief. Previous dining choices were cleared.'
+  pick?.clear()
+  const season=brief.toLowerCase().match(/\b(winter|summer|dusk)\b/)
+  if(season)setSky(season[1])
  }
  original=brief;budget=amount
  edits={}
@@ -383,7 +415,8 @@ $('briefForm').onsubmit=e=>{
  document.activeElement?.blur()
  closePanel();fold(true)
  submit(brief,amount)
- toast(plan.warnings[0]||[plan.summary,plan.changes.length?'See the estimate for budget changes.':''].join(' '),5200)
+ const notice=plan.warnings[0]||'Suggested layout · '+plan.summary
+ toast([notice,productNotice,plan.changes.length?'See the estimate for budget changes.':''].filter(Boolean).join(' '),5200)
 }
 $('brief').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))$('briefForm').requestSubmit()}
 $('fold').onclick=()=>fold(true)
@@ -397,8 +430,20 @@ function jump(target,focus){
  $(target).scrollIntoView({block:'start'})
  $(target).querySelector(focus)?.focus({preventScroll:true})
 }
-$('toProducts').onclick=()=>jump('products','input')
-$('toBuilder').onclick=()=>jump('builder','a')
+$('exploreProducts').onclick=$('toProducts').onclick=()=>{
+ panel('bill')
+ jump('productPath',dining(plan)?'input':'button')
+}
+$('findBuilder').onclick=$('toBuilder').onclick=()=>{
+ panel('bill')
+ jump('builder','a')
+}
+$('chooseSeats').onclick=()=>{
+ panel('settings')
+ const field=$(plan.pavilion?'seats':'pavilionEnabled')
+ field.closest('section').scrollIntoView({block:'start'})
+ field.focus({preventScroll:true})
+}
 addEventListener('beforeprint',()=>{diagram($('plan'),plan)})
 addEventListener('keydown',e=>{if(e.key==='Escape'){closePanel();clean(false);show('toast',false)}})
 $('closer').onclick=()=>stage?.zoom(.84)
@@ -464,9 +509,9 @@ async function start(){
    return
   }
  }else{
-  show('light',false);show('skyControl');show('builder');show('nextSteps')
+  show('light',false);show('skyControl');show('builder');show('nextSteps');show('productPath')
   try{
-   const {shortlist}=await import('./products.mjs?v=nz1')
+   const {shortlist}=await import('./products.mjs?v=nz2')
    pick=shortlist($('products'),()=>{selected();updateLink()})
   }catch{
    $('products').append(node('small','Product references are unavailable. You can still prepare a brief.'))
@@ -479,7 +524,7 @@ async function start(){
   fallback('Plan view · WebGL 2 unavailable');return
  }
  try{
-  const [{world},{poolVolume},roof]=await Promise.all([import('./world.mjs?v=winter1'),
+  const [{world},{poolVolume},roof]=await Promise.all([import('./world.mjs?v=winter2'),
     import('./pool.mjs?v=sun3'),preview?import('/louvre-studio/canopy.mjs?v=deck1'):null])
   stage=world(canvas,events,roof?.makeRoof);volume=poolVolume
   if(!preview)setSky(sky)
