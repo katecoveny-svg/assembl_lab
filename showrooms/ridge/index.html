@@ -7,7 +7,7 @@
 <title>Ridge House · Waiheke Island | assembl.</title>
 <meta name="description" content="Walk through a three-level house on a Waiheke hillside. Compare finishes, open the glazing and save a design brief. An interactive architectural concept from assembl.">
 <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="ridge.css?v=r1">
+<link rel="stylesheet" href="ridge.css?v=r2">
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js"}}</script>
 </head>
 <body>
@@ -22,14 +22,19 @@
 </defs></svg>
 <main>
  <section id="stage" aria-label="Waiheke architectural concept">
-  <canvas id="screen" tabindex="0" aria-label="Interactive 3D house. Drag to look around, pinch or scroll to zoom, or use arrow keys and plus and minus."></canvas>
-  <div id="loading" role="status"><i></i><span>Building Ridge House</span></div>
+  <canvas id="screen" tabindex="0" aria-label="Interactive 3D house. Drag to look around, pinch or scroll to zoom, or use arrow keys and plus and minus. Indoors, tap the floor or use W A S D to walk."></canvas>
+  <div id="loading" role="status"><i></i><span>assembling Ridge House</span></div>
   <div id="failure" hidden><h2>3D is unavailable</h2><p>Try a browser with WebGL enabled. You can still select finishes and save a brief.</p><button id="retry">Try again</button></div>
   <header>
    <a href="/" aria-label="Assembl Lab"><img src="/agency-home/pavilion/assets/wordmark.svg" alt="assembl."></a>
-   <nav class="glass" aria-label="Views"><button data-stop="0" aria-pressed="true">House</button><button data-stop="1">Living</button><button data-stop="2">Kitchen</button><button data-stop="3">Bedroom</button><button data-stop="4">The bay</button></nav>
+   <nav class="glass" aria-label="Views"><button data-stop="0" aria-pressed="true">House</button><button data-stop="5">Garden</button><button data-stop="1">Living</button><button data-stop="2">Kitchen</button><button data-stop="3">Suite</button><button data-stop="4">Bay</button></nav>
    <div class="top"><button class="glass" id="brief">Design brief <svg><use href="#arrow"/></svg></button><button class="glass square" id="expand-view" aria-label="Enter full screen"><svg><use href="#expand"/></svg></button></div>
   </header>
+  <div id="walkbar" hidden>
+    <button id="walk"><svg viewBox="0 0 24 24"><path d="M3 20h18M6 20V4h12v16m-9 0V7l6-2v15m-2-7h-.3"/></svg><span>Walk inside</span></button>
+    <button class="glass" id="fit">Full house</button>
+    <span id="tip" role="status"></span>
+  </div>
   <footer>
    <div class="location"><small id="caption">Waiheke Island &nbsp; / &nbsp; Concept</small><h1 id="name" aria-live="polite">Ridge House</h1></div>
    <div class="actions">
@@ -41,7 +46,7 @@
     <button id="design"><svg><use href="#sliders"/></svg>Finishes</button>
    </div>
   </footer>
-  <div id="tip">Drag to orbit · Pinch or scroll to zoom</div>
+
  </section>
  <aside id="sheet" hidden aria-label="Specification">
   <div class="sheetHead">
@@ -72,6 +77,6 @@
  </aside>
 </main>
 <noscript>Enable JavaScript to explore Ridge House in three dimensions.</noscript>
-<script type="module" src="app.mjs?v=r1"></script>
+<script type="module" src="app.mjs?v=r2"></script>
 </body>
 </html>

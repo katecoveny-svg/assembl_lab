@@ -1,0 +1,448 @@
+import {kitchen} from './kitchen.mjs?v=r2'
+
+// Coordinates in metres. Fixed furnishings share the house's material
+// batches. A clear strip through the middle joins the sliders to the hall.
+export function interiors(ctx){
+  const {T,low,PI,sin,cos,V,rand,surface,fibre,trim,bronz,clay,wood,travertine,
+    lamp,fabric,paint,floor,upper,member,box,cylinder,turn,contact,shadeRoom}=ctx
+  kitchen(ctx)
+  const ink=0x302921,rust=0xa45334,flax=0xe1cfb4,fern=0x586144
+  const mirror=surface(0xdfddd5,.14,.72,null,0,{envMapIntensity:1.7})
+  shadeRoom?.(mirror)
+  function rod(m,a,b,r,c=0xffffff,t=r,n=7){
+    const d=b.clone().sub(a)
+    const g=new T.CylinderGeometry(t,r,d.length(),n)
+    g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0,1,0),d.normalize()))
+    member(m,g,...a.clone().lerp(b,.5).toArray(),c,1,1)
+  }
+  function path(m,points,r,c=0xffffff,closed=false,count=20){
+    const axis=new T.CatmullRomCurve3(points,closed)
+    member(m,new T.TubeGeometry(axis,count,r,low?4:6,closed),0,0,0,c)
+  }
+  function orb(m,x,y,z,r,c=0xffffff,h=r){
+    member(m,new T.SphereGeometry(1,low?14:22,low?9:13).scale(r,h,r),x,y,z,c)
+  }
+  function pot(x,y,z,h,r,c){
+    const p=[[0,0],[.59,0],[.64,.057],[.93,.34],[1,.53],[.92,.69],[.45,.85],[.42,.98],[.45,1],[.34,1],[.32,.86],[0,.76]]
+    turn(clay,x,y,z,p.map(([a,b])=>[r*a,h*b]),c)
+    cylinder(paint,x,y+h*.947,z,r*.34,.002,0x201c18)
+  }
+  function book(x,y,z,w,c,angle=0,h=.046){
+    const d=w*.721
+    box(paint,x,y+h/2,z,w-.012,h-.009,d-.012,0xe3d4bd,0,angle)
+    for(const dy of [.002,h-.002])box(paint,x,y+dy,z,w,.004,d,c,0,angle)
+    box(paint,x+(d-.005)*sin(angle)/2,y+h/2,z+(d-.005)*cos(angle)/2,w,h,.005,c,0,angle)
+    for(const u of [-.43,-.33,.12]){
+      const a=w*u
+      box(paint,x+a*cos(angle)+(d+.001)*sin(angle)/2,y+h*.51,z-a*sin(angle)+(d+.001)*cos(angle)/2,
+        w*(u<-.4?.03:.115),.003,.0016,0xe9dfc8,0,angle)
+    }
+  }
+  function bedside(x,y,z){
+    cylinder(bronz,x,y+.009,z,.111,.018)
+    turn(travertine,x,y+.018,z,[[0,0],[.093,0],[.086,.067],[.069,.192],[.062,.231],[0,.231]],0xf2e2cd)
+    cylinder(bronz,x,y+.248,z,.032,.048)
+    orb(lamp,x,y+.348,z,.143,0xffefc3,.111)
+    cylinder(bronz,x,y+.458,z,.027,.009)
+  }
+
+  // Three original acrylic studies in a small shared atlas. Scumbled
+  // foreground pigment, narrow knife marks and washes build the coastline.
+  function artwork(){
+    const canvas=document.createElement('canvas')
+    canvas.width=1024;canvas.height=1024
+    const ctx=canvas.getContext('2d')
+    const map=new T.CanvasTexture(canvas)
+    map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+    const art=surface(0xffffff,.84,0,map,.0012)
+    art.addEventListener('dispose',()=>map.dispose())
+    shadeRoom?.(art)
+    function panel(x,y,w,h,n,colours){
+      const width=n?512:1024,left=n===2?512:0,top=n?512:0
+      ctx.save();ctx.translate(left,top);ctx.beginPath();ctx.rect(0,0,width,512);ctx.clip()
+      ctx.fillStyle=colours[0];ctx.fillRect(0,0,width,512)
+      for(let layer=0;layer<6;layer++){
+        const height=t=>{
+          const p=2*layer+n*7
+          const slope=n===1?(t-.5)*.44:n===2?-.07:.17-t*.28
+          return 512*(.18+.116*layer+slope+.069*sin(5*t+p)+.022*cos(13*t-1.78*p)+.018*sin(6*t+p*.52))
+        }
+        ctx.fillStyle=colours[layer+1];ctx.globalAlpha=.89
+        ctx.beginPath();ctx.moveTo(0,520)
+        for(let i=0;i<=97;i++)ctx.lineTo(i*width/97,height(i/97)+rand()*8)
+        ctx.lineTo(width,520);ctx.fill()
+        for(let i=0;i< (n?123:238);i++){
+          const t=rand(),a=height(t)+rand()*112-26
+          ctx.globalAlpha=.06+.44*rand()
+          ctx.fillStyle=rand()>.7?colours[0]:colours[rand()>.29?layer+1:layer]
+          ctx.fillRect(t*width,a,(rand()-.5)*116,rand()**4*14+.66)
+        }
+      }
+      ctx.restore()
+      const z=-3.156
+      box(wood,x,y,z,w+.083,h+.083,.066,0x604e38,.004)
+      box(paint,x,y,z+.035,w+.035,h+.036,.012,ink)
+      const g=new T.PlaneGeometry(w,h),uv=g.attributes.uv
+      for(let j=0;j<4;j++)uv.setXY(j,(left+5+uv.getX(j)*(width-10))/1024,1-(top+507-uv.getY(j)*502)/1024)
+      member(art,g,x,y,z+.046)
+    }
+    panel(-3.48,floor+1.567,2.93,1.402,0,['#ecddc1','#d0976f','#b27251','#d2ae82','#9f5635','#544c3b','#252e28'])
+    panel(-8.29,upper+1.756,1.453,.965,1,['#e2ddca','#bebab0','#909784','#525b50','#ac956f','#393e33','#737353'])
+    panel(8.147,floor+1.746,1.45,.905,2,['#e9e1d4','#ccb587','#ae936d','#9a6f5b','#7c5341','#383d35','#464940'])
+  }
+  artwork()
+
+  // Sample two matched skins, concentrating vertices at the pulled edges.
+  // A single contour is used for both faces and for the raised welt.
+  function pad(m,x,y,z,w,h,d,tint,tilt=0,yaw=0,roll=0,loose=false,welt=false){
+    const X=low?10:loose?16:14,Z=low?8:loose?14:10
+    const p=[],uv=[],ix=[],outline=[],tone=[],phase=rand()*7
+    const orient=new T.Euler(tilt,yaw,roll,'YXZ')
+    for(const s of [1,-1])for(let j=0;j<=Z;j++)for(let i=0;i<=X;i++){
+      const u=-cos(i*PI/X),v=-cos(j*PI/Z)
+      const a=Math.abs(u),b=Math.abs(v),e=Math.max(a,b)
+      const fullness=((1-a**(loose?2.8:7.8))*(1-b**(loose?3:6.2)))**(loose?.405:.214)
+      const draw=(a,b,k)=>(1-Math.abs(sin(a*11+b*2.8+k)))**4*Math.abs(b)**5
+      const crease=draw(u,v,phase)+draw(v,u,phase+.4)
+      const lift=1-(loose?.39:.122)*crease+(loose?.118:.043)*sin(u*6+phase)*cos(v*4)
+      tone.push((s===1?1.045:.85)*(1-.19*Math.min(1,crease)-.172*e**12))
+      const edge=loose?.014:.009
+      const pt=V(u*(w*.5-edge*b**4-(loose?.029:.005)*(1-b*b)),
+        h*(s*fullness*lift*.5+(loose?.04:.013)*e*sin(4*u+3*v+phase)),
+        v*(d*.5-edge*a**5-(loose?.02:.006)*(1-a*a))).applyEuler(orient)
+      const k=p.length/3,l=k+X+1
+      p.push(...pt.toArray());uv.push((u*w+.17*h*u**7)*1.36,(v*d+.17*h*v**7)*1.36)
+      if(i<X&&j<Z){
+        if(s>0)ix.push(k,l,k+1,k+1,l,l+1)
+        else ix.push(k,k+1,l,k+1,l+1,l)
+      }
+    }
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute(p,3))
+    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+    g.setIndex(ix);g.computeVertexNormals()
+    const skin=g.toNonIndexed()
+    member(m,skin,x,y,z,tint)
+    const colour=skin.attributes.color
+    // Darken the pinched seam and gathered folds, not the broad faces.
+    for(let i=0;i<ix.length;i++){
+      const shade=tone[ix[i]]
+      colour.setXYZ(i,colour.getX(i)*shade,colour.getY(i)*shade,colour.getZ(i)*shade)
+    }
+    g.dispose()
+    if(welt){
+      const add=(i,j)=>outline.push(V().fromArray(p,(i+(X+1)*j)*3).add(V(x,y,z)))
+      for(let i=0;i<X;i++)add(i,0)
+      for(let i=0;i<Z;i++)add(X,i)
+      for(let i=X;i>0;i--)add(i,Z)
+      for(let i=Z;i>0;i--)add(0,i)
+      path(m,outline,.0037,new T.Color(tint).multiplyScalar(.72),true,low?32:52)
+    }
+  }
+  // The wool pile has a woven border and combed strands along the
+  // short edges. Thin inserts turn the weave without adding a second map.
+  function rug(x,y,z,w,d,c,detail=false){
+    box(fibre,x,y+.012,z,w,.024,d,c,.009)
+    if(!detail)return
+    for(const s of [-1,1]){
+      for(const [inset,k] of [[.044,.46],[.063,.7],[.109,.75],[.139,.87],[.147,.54]]){
+        box(fibre,x+s*(w/2-inset),y+.024,z,.007,.0015,d-.021,c,0,0,k)
+        box(fibre,x,y+.024,z+s*(d/2-inset),w-.32,.0015,.006,c,0,0,k)
+      }
+      for(let i=0;i<(low?87:157);i++){
+        const t=i/(low?87:157)
+        const fringe=new T.PlaneGeometry(.039+.025*rand(),.008+.008*rand()).rotateX(-PI/2).rotateY((rand()-.5)*.27)
+        member(fibre,fringe,x+s*(w/2+.017),y+.005,z+d*(t-.5),c,.66+rand()*.57)
+      }
+    }
+    for(let i=0;i<12;i++){
+      const u=x-w*.398+w*.796*i/11
+      box(fibre,u,y+.024,z,.012+rand()*.016,.001,d-.32,c,0,0,.826+rand()*.123)
+    }
+  }
+  rug(-3.013,floor,-.066,4.965,3.88,0xdabfa8,true)
+  function salon(){
+    const x=-3.433,z=-1.359,w=3.39,y=floor+.025
+    contact(x,y,z,w*1.45,2.08)
+    box(wood,x,y+.099,z,w-.25,.153,.798,0x6e5241,.024)
+    box(fabric,x,y+.211,z,w,.184,.995,0xe1d3bf,.069)
+    box(fabric,x,y+.518,z-.396,w,.652,.204,0xeadfcd,.086)
+    for(const sign of [-1,1]){
+      const u=x+sign*(w-.219)*.5
+      box(fabric,u,y+.441,z+.03,.217,.481,.937,0xe6dac6,.079)
+      pad(fabric,u,y+.679,z+.041,.206,.061,.86,0xf7edda)
+    }
+    for(let i=-1;i<=1;i++){
+      const q=x+i*.981
+      pad(fabric,q,y+.393,z+.087,.978,.21,.87,0xfffaf0,0,0,0,false,true)
+      pad(fabric,q,y+.694,z-.12,.991,.229,.576,0xfdf5e6,1.39+i*.015,.019*i,.025*i,false,true)
+    }
+    pad(fibre,x-1.187,y+.724,z+.095,.526,.221,.493,fern,1.291,.27,-.14,true,true)
+    pad(fibre,x-.847,y+.68,z+.164,.463,.214,.412,0xd99a63,1.288,.206,.092,true,true)
+    pad(fibre,x+1.17,y+.706,z+.139,.529,.245,.498,rust,1.32,-.38,-.15,true,true)
+    pad(fibre,x+.866,y+.622,z+.236,.51,.17,.288,flax,1.21,-.22,.06,true,true)
+    // Bent walnut arms frame the sling chairs on the opposite side.
+    function chair(a,b,t,c){
+      const loc=(u,h,v)=>V(a+u*cos(t)+v*sin(t),y+h,b+v*cos(t)-u*sin(t))
+      contact(a,y,b,1.37,1.27)
+      box(wood,a,y+.297,b,.785,.079,.742,0xe3bb87,.024,t)
+      pad(fibre,a,y+.416,b,.744,.186,.738,c,.084,t,0,false,true)
+      pad(fibre,...loc(0,.669,-.277).toArray(),.727,.204,.59,c,1.216,t,0,false,true)
+      for(const s of [-1,1]){
+        rod(wood,loc(.361*s,.001,.32),loc(.394*s,.605,.214),.023,0xc8ab8e,.033)
+        rod(wood,loc(.385*s,.001,-.354),loc(.386*s,.608,-.226),.027,0xc8ab8e,.034)
+        path(wood,[loc(.398*s,.596,.342),loc(.396*s,.609,-.133),loc(.362*s,.699,-.384),loc(.306*s,.843,-.468)],.032,0xc8ab8e)
+        rod(wood,loc(.28*s,.319,-.307),loc(.28*s,.845,-.483),.024)
+      }
+      rod(wood,loc(-.336,.843,-.474),loc(.336,.843,-.474),.034)
+    }
+    chair(-4.431,1.022,2.496,0xbd7343)
+    chair(-1.128,.031,-1.93,0xb27342)
+    contact(-3.12,y,-.064,2.1,1.51)
+    for(const a of [-.411,.411])cylinder(wood,-3.12+a,y+.174,-.064,.201,.346,0xe3b183,.164)
+    const top=new T.CylinderGeometry(1,1,.074,low?34:62).scale(.827,1,.533)
+    member(travertine,top,-3.12,y+.381,-.064,0xffe5c5,1,1)
+    const h=y+.418
+    book(-3.37,h,.015,.375,0x445047,-.13)
+    book(-3.355,h+.046,.01,.308,0xd8af7b,.097,.035)
+    pot(-2.86,h,-.181,.218,.105,0x553b31)
+    foliage(-2.86,h+.208,-.181,.27,4)
+    pot(-2.69,h,-.067,.138,.069,0xdfcba6)
+    turn(wood,-3.074,h,.148,[[0,0],[.056,0],[.113,.034],[.122,.046],[.113,.046],[.08,.026],[0,.009]],0x874324)
+    // Offset oxidised brass stem with a folded opal diffuser.
+    const u=-1.245,v=-1.59
+    contact(u,y,v,.73,.73)
+    cylinder(travertine,u,y+.071,v,.166,.138,0xe9d4b9)
+    rod(bronz,V(u,y+.13,v),V(u,y+1.653,v),.014,0x92744b)
+    path(bronz,[V(u,y+1.649,v),V(u-.024,y+1.773,v),V(u-.121,y+1.871,v),V(u-.285,y+1.899,v),V(u-.364,y+1.836,v)],.014,0x92744b)
+    cylinder(bronz,u-.364,y+1.799,v,.041,.094)
+    orb(lamp,u-.364,y+1.638,v,.184,0xffe5c7,.145)
+    turn(bronz,u-.364,y+1.653,v,[[.254,0],[.25,.026],[.219,.091],[.164,.138],[.082,.166],[0,.169]],0x654e40)
+  }
+  salon()
+
+  // Curled, pointed leaves attached to alternating nodes along each shoot.
+  // Combine the crown before submitting it to the shared lacquer batch.
+  function foliage(x,y,z,size,count){
+    const pos=[],st=[],index=[]
+    for(let i=0;i<count;i++){
+      const a=i*2.399+.31,h=(.72+.56*rand())*size,r=(.21+rand()*.38)*size
+      const p=V(x,y,z),mid=V(x+r*.46*cos(a),y+h*.51,z+r*.41*sin(a))
+      const tip=V(x+r*cos(a),y+h,z+r*sin(a))
+      rod(paint,p,mid,.012*size,0x675938,.007*size,4)
+      rod(paint,mid,tip,.007*size,0x675938,.002*size,4)
+      for(let k=0;k<8;k++){
+        const start=mid.clone().lerp(tip,k/7)
+        const angle=a+k*2.399,dx=cos(angle),dz=sin(angle)
+        const l=size*(.162+.129*rand()),u=l*(.13+.57*rand())
+        const first=pos.length/3
+        for(let j=0;j<=4;j++){
+          const t=j/4,half=l*(.007+.175*sin(t*PI))
+          for(let s=-1;s<=1;s++){
+            pos.push(start.x+dx*t*l-s*dz*half,start.y+u*t+.222*l*sin(PI*t)-.29*half*Math.abs(s),start.z+dz*t*l+s*dx*half)
+            st.push(t,s*.5+.5)
+            if(j&&s!==-1){
+              const n=first+j*3+s+1
+              for(const [a,b,c] of [[n-4,n-1,n],[n-4,n,n-3]])index.push(a,b,c,c,b,a)
+            }
+          }
+        }
+      }
+    }
+    // Duplicate faces for the undersides so their normals oppose the upper
+    // leaves. Face culling stays active on all other ceramic objects.
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+    g.setAttribute('uv',new T.Float32BufferAttribute(st,2));g.setIndex(index)
+    const leaves=g.toNonIndexed()
+    leaves.computeVertexNormals()
+    member(clay,leaves,0,0,0,0x677a48)
+    g.dispose()
+  }
+  const treeX=-.674,treeZ=-2.134
+  contact(treeX,floor,treeZ,1.063,1.012)
+  turn(travertine,treeX,floor,treeZ,[[0,0],[.186,0],[.242,.392],[.238,.475],[.223,.475],[.219,.428],[0,.413]],0xb29b80)
+  cylinder(paint,treeX,floor+.429,treeZ,.224,.011,ink)
+  foliage(treeX,floor+.429,treeZ,1.413,low?12:18)
+
+  function consoleTable(){
+    const x=1.515,z=-2.937
+    contact(x,floor,z,4.23,1.06)
+    box(wood,x,floor+.091,z,2.572,.175,.343,0x705642)
+    box(wood,x,floor+.408,z,2.788,.495,.43,0x765945)
+    box(travertine,x,floor+.682,z,2.868,.053,.496,0xffedd1,.013)
+    for(let i=0;i<5;i++){
+      const u=x+(i-2)*.555
+      box(wood,u,floor+.401,z+.235,.55,.473,.035,0xf4cfad,.005)
+      for(let j=-4;j<=4;j++)
+        box(wood,u+j*.059,floor+.402,z+.256,.036,.472,.012,0xe7bd97)
+      rod(bronz,V(u+.15,floor+.522,z+.279),V(u+.15,floor+.522,z+.25),.021)
+    }
+    const h=floor+.709
+    pot(.422,h,z,.391,.146,0x914e33)
+    pot(.678,h,z+.015,.211,.089,0x312e2a)
+    book(1.363,h,z,.408,0x4e5247,.03)
+    book(1.34,h+.046,z,.391,0xb98257,-.052)
+    bedside(2.516,h,z)
+    // Round bronze-rimmed mirror with a recessed centre.
+    member(bronz,new T.TorusGeometry(.526,.016,7,low?38:62),1.264,floor+1.535,-3.143)
+    member(mirror,new T.CircleGeometry(.523,low?38:62),1.264,floor+1.535,-3.154)
+  }
+  consoleTable()
+
+  function dining(){
+    const x=3.675,z=.043,y=floor
+    contact(x,y,z,3.776,2.31)
+    for(const sign of [-1,1]){
+      const u=x+sign*.728
+      const base=new T.CylinderGeometry(.211,.285,.694,low?18:27).scale(.663,1,1.366)
+      member(wood,base,u,y+.347,z,0xf4c296,1,1)
+      for(const off of [-.773,0,.773]){
+        const q=x+off,v=z+sign*.793
+        contact(q,y,v,.944,.891)
+        for(const i of [-1,1])for(const j of [-1,1])
+          rod(wood,V(q+i*.205,y+.002,v+j*.19),V(q+i*.162,y+.438,v+j*.152),.015,0xfece9d,.024)
+        box(wood,q,y+.426,v,.473,.046,.431,0xe9c8a3,.021)
+        pad(fibre,q,y+.475,v,.48,.073,.419,0xbe976e)
+        const pt=(a,b,c)=>V(q+a,y+b,v+sign*c)
+        for(const s of [-1,1])rod(wood,pt(s*.17,.438,.15),pt(s*.195,.777,.164),.019)
+        for(const rise of [0,.044])path(wood,[-1,-.66,0,.66,1].map(u=>pt(u*.235,.76+rise+.011*cos(u*PI),.24-.111*u*u)),.026,0xf4c197,false,10)
+      }
+    }
+    const top=new T.CylinderGeometry(1,1,.068,low?36:64).scale(1.343,1,.58)
+    member(wood,top,x,y+.728,z,0xffe2be,1,1)
+    const h=y+.763
+    pot(x-.107,h,z,.192,.097,0x83573d)
+    foliage(x-.107,h+.179,z,.321,5)
+    turn(travertine,x+.321,h,z+.069,[[0,0],[.07,0],[.162,.061],[.17,.083],[.16,.083],[.131,.053],[0,.011]],0xceb499)
+    // Turned rice-paper pendant with dark wire ribs and a small brass rose.
+    cylinder(bronz,x,y+2.427,z,.064,.055)
+    cylinder(trim,x,y+2.24,z,.006,.39)
+    const y0=y+1.785
+    orb(lamp,x,y0,z,.436,0xffebbc,.261)
+    for(let i=-4;i<=4;i++){
+      const t=i*.201
+      member(bronz,new T.TorusGeometry(.436*Math.sqrt(1-t*t),.0026,4,low?24:40).rotateX(PI/2),x,y0+t*.261,z,0x805231)
+    }
+    cylinder(bronz,x,y0+.26,z,.083,.029)
+    cylinder(bronz,x,y0-.249,z,.094,.016)
+  }
+  dining()
+
+  // A draped quilt and a folded throw have separate crowns and drops.
+  // The drape follows the mattress over its foot and both side returns.
+  function cover(x,y,z,w,d,fall,tint,band=false){
+    const cols=low?20:31,rows=low?13:18
+    const g=new T.PlaneGeometry(1,1,cols,rows)
+    const {position:p,uv}=g.attributes
+    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+      const idx=j*(cols+1)+i
+      const u=(2*i-cols)/(cols-6),v=j/(rows-(band?0:3))
+      const a=Math.min(1,Math.abs(u)),edge=Math.max(0,Math.abs(u)-1)*(cols-6)/6
+      const foot=band?0:Math.max(0,v-1)*(rows-3)/3
+      const rip=sin(u*31+v*3)+.44*sin(46*u-v*6)+.42*sin(5*u+21*v)
+      const roll=sin(u*5+v*7.87)
+      const fold=band?.007:.015
+      const X=Math.sign(u)*(a*w*.5+sin(1.88*edge)*.083+edge*.023*roll)
+      const Z=d*Math.min(v,1)+sin(1.71*foot)*.086+.014*rip
+      const Y=fold*(.72*rip+roll)-fall*(edge**1.34+foot**1.3)*.98+.017*edge*roll
+      p.setXYZ(idx,X,Y,Z)
+      uv.setXY(idx,1.36*u*w,2.35*v*d)
+    }
+    g.computeVertexNormals()
+    member(fibre,g,x,y,z,tint)
+  }
+  function suite(x,y,w,col,art=false){
+    const z=-1.858
+    rug(x,y,z+.684,w+1.404,3.171,0xbca585)
+    for(const s of [-1,1])for(let i=0;i<3;i++)
+      box(fibre,x,y+.024,z+.684+s*(1.551-i*.031),w+1.372,.0014,.011,0x675741)
+    // Walnut bench on through tenons. A rolled bolstered seat overlaps
+    // the curved apron. Keep the aisle open beside the dressing desk.
+    const bz=-.231
+    contact(x,y+.025,bz,2.11,1.19)
+    for(const s of [-1,1]){
+      const a=x+s*.574
+      box(wood,a,y+.204,bz,.061,.361,.391,0xd8ad85,.016)
+      for(const t of [-1,1])box(wood,a,y+.365,bz+.131*t,.063,.097,.052)
+    }
+    box(wood,x,y+.365,bz,1.437,.066,.451,0xebc48a,.029)
+    pad(fibre,x,y+.463,bz,1.409,.149,.434,col,0,0,0,false,true)
+    if(x< -6){
+      book(x-.383,y+.532,bz,.346,0x554331,.17)
+      book(x-.354,y+.578,bz,.297,0xd9c5a2,-.051,.029)
+    }
+    contact(x,y+.025,z,w*1.878,3.86)
+    box(wood,x,y+.158,z,w-.155,.263,1.94,0x6a452c,.03)
+    box(fibre,x,y+.303,z,w+.012,.23,2.137,0xc4b09c,.073)
+    box(wood,x,y+.568,-3.074,w+1.676,1.112,.187,0xf3c394,.012)
+    for(const sign of [-1,1]){
+      box(fibre,x+sign*(w*.25+.043),y+.746,-2.899,w*.5+.076,.811,.172,0xbb9f80,.083)
+      const q=x+sign*1.264
+      contact(q,y,-2.563,.984,.922)
+      box(wood,q,y+.244,-2.563,.446,.457,.432,0x85674f)
+      box(wood,q,y+.429,-2.563,.535,.269,.506,0xffddbd,.018)
+      box(wood,q,y+.423,-2.302,.503,.226,.024,0xefd1ad,.009)
+      rod(bronz,V(q,y+.469,-2.298),V(q,y+.469,-2.264),.015)
+      bedside(q,y+.565,-2.563)
+    }
+    box(fibre,x,y+.494,z,w,.222,2.095,0xfffafa,.083)
+    cover(x,y+.659,z-.426,w,1.487,.212,0xfff9f1)
+    cover(x,y+.693,z+.452,w+.051,.636,.299,col,true)
+    pad(fibre,x,y+.678,z-.379,w+.072,.118,.247,0xf6eddd)
+    for(const s of [-1,1]){
+      pad(fibre,x+s*w*.236,y+.797,z-.718,w*.469,.282,.527,0xfff9ed,1.069,.037*s,.02*s,true,true)
+      pad(fibre,x+s*w*.218,y+.757,z-.501,w*.445,.246,.446,0xe8dcc5,.879,-.029*s,-.062*s,true)
+    }
+    pad(fibre,x,y+.765,z-.227,.688,.189,.296,col,1.15,.05,.027,true,true)
+    if(!art){
+      for(const u of [-.419,.419]){
+        box(wood,x+u,y+1.788,-3.153,.664,.935,.079)
+        box(fibre,x+u,y+1.788,-3.108,.599,.866,.018,u>0?fern:rust)
+      }
+    }
+  }
+
+  // Thin bonded stone and a floating walnut bureau on the shared wall.
+  // The opening below the drawers is left clear for the upholstered stool.
+  function bureau(){
+    const x=-6.449,z=.445,y=upper
+    const face=x-.313
+    for(let i=0;i<9;i++){
+      const v=-1.789+i*.538
+      box(wood,-6.134,y+1.218,v,.029,2.424,.534,0xceac8f)
+      box(wood,-6.164,y+1.218,v-.252,.04,2.423,.019,0x716253)
+    }
+    box(wood,x,y+.638,z,.564,.17,2.136,0xb8997e,.012)
+    box(travertine,x,y+.743,z,.611,.046,2.186,0xf2e2c9,.011)
+    for(let i=-1;i<=1;i++){
+      box(wood,x-.285,y+.636,z+i*.706,.042,.148,.695,0xf6debe,.004)
+      box(bronz,face-.003,y+.642,z+i*.706,.018,.014,.146)
+    }
+    const mx=-6.22
+    member(bronz,new T.TorusGeometry(.448,.016,6,low?36:56).rotateY(-PI*.5),mx,y+1.399,z)
+    member(mirror,new T.CircleGeometry(.441,low?32:56).rotateY(-PI*.5),mx+.004,y+1.399,z)
+    for(const side of [-1,1]){
+      const v=z+side*.672
+      box(bronz,mx+.004,y+1.416,v,.073,.491,.068)
+      cylinder(lamp,mx-.042,y+1.416,v,.032,.418)
+      for(const t of [-1,1])cylinder(bronz,mx-.042,y+1.416+.224*t,v,.034,.032)
+    }
+    const h=y+.766
+    book(x,h,z-.739,.317,0xe9cb9f,1.32)
+    book(x,h+.046,z-.727,.25,0x3a4435,1.64)
+    pot(x,h,z+.793,.224,.086,0xc4ae95)
+    foliage(x,h+.211,z+.793,.397,5)
+    pot(x-.08,h,z+.562,.12,.061,0x463631)
+    const u=x-.387
+    contact(u,y,z,.927,.934)
+    cylinder(wood,u,y+.171,z,.194,.339,0xc18d68,.161)
+    cylinder(bronz,u,y+.329,z,.202,.038)
+    cylinder(fibre,u,y+.388,z,.223,.106,0xe0c6a5)
+    orb(fibre,u,y+.442,z,.222,0xe0c6a5,.031)
+  }
+  bureau()
+  suite(-8.29,upper,1.807,0x806c50,true)
+  suite(-4.07,upper,1.716,0xc0794e)
+  suite(8.147,floor,1.81,0x63705d,true)
+}

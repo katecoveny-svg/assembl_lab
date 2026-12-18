@@ -26,7 +26,7 @@ footer{bottom:calc(var(--edge) + env(safe-area-inset-bottom));align-items:flex-e
 .glass{background:#211f1eb3;backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px);border-radius:60px;border:1px solid #fff3}
 button.glass:hover{background:#39332bbb}
 nav{position:absolute;left:50%;transform:translateX(-50%);padding:3px;white-space:nowrap}
-nav button{padding:0 16px;min-height:38px}
+nav button{padding:0 13px;min-height:38px}
 nav [aria-pressed=true],#design{background:var(--paper);color:var(--ink);font-weight:500}
 .square{width:46px;height:46px}
 #brief{min-height:46px;padding:0 17px}
@@ -39,7 +39,13 @@ h1{font-size:clamp(36px,4vw,76px);letter-spacing:-.058em;font-weight:430;line-he
 #adjust button:not(:first-child):before{content:'';height:18px;position:absolute;left:0;border-left:1px solid #fff3}
 #design{padding-inline:21px}
 #design:hover{background:#e8ded1}
-#tip{position:absolute;bottom:calc(var(--edge) + 10px);left:50%;transform:translateX(-50%);font-size:14px;color:#fff;white-space:nowrap;pointer-events:none;z-index:2;text-shadow:0 1px 8px #171009}
+#walkbar{position:absolute;bottom:calc(var(--edge) + env(safe-area-inset-bottom));z-index:2;left:50%;transform:translateX(-50%);display:flex;gap:7px;align-items:center;pointer-events:none;white-space:nowrap}
+#walk,#fit{padding-inline:18px;pointer-events:auto;border:1px solid #fff5;font-weight:500}
+#walk{background:var(--paper);color:var(--ink);min-height:48px}
+#walk:hover{background:#ead7c4}
+#fit{display:none}
+#tip{font-size:14px;color:#fff;text-shadow:0 1px 8px #171009;white-space:nowrap}
+#stage:not(.inside) #tip{display:none}
 #loading,#failure{position:absolute;inset:0;display:flex;justify-content:center;align-items:center;pointer-events:none;flex-direction:column;gap:14px}
 #loading i{width:31px;height:31px;border:1px solid #ffffff3b;border-top-color:white;border-radius:50%;animation:spin 1.2s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
@@ -75,11 +81,22 @@ dt,label span{color:var(--light)}
 #summary label{margin:14px 0 7px}
 #summary label span{font-size:13px;margin-left:6px}
 #manual{margin-top:10px}
-@container(max-width:1230px){#tip{display:none}}
+@container(max-width:1250px) and (min-width:911px){
+ #walkbar{left:36%;transform:none}
+ #tip{font-size:13px}
+}
+@container(max-width:1120px) and (min-width:911px){
+ #walkbar{left:32%}
+ #adjust button:not(.square){padding-inline:11px}
+ #tip{max-width:136px;white-space:normal}
+}
 @container(max-width:1020px){nav button{padding:0 11px;font-size:14px}#brief{padding-inline:13px}header img{width:105px}}
 @container(max-width:910px){
  header,footer{inset-inline:16px}
  nav{top:56px}
+ #walkbar{right:16px;left:auto;bottom:calc(var(--edge) + 66px + env(safe-area-inset-bottom));transform:none}
+ #walk{min-height:44px;padding-inline:15px}
+ #tip{max-width:120px;white-space:normal;font-size:13px;text-align:right}
  footer{flex-direction:column;gap:17px;align-items:flex-start}
  .actions{width:100%;justify-content:space-between}
  h1{font-size:40px}
@@ -89,7 +106,7 @@ dt,label span{color:var(--light)}
  #design{font-size:14px;padding-inline:15px;gap:5px}
  .actions{gap:6px}
  nav{max-width:100%;width:max-content}
- nav button{font-size:14px;flex:1;padding-inline:11px}
+ nav button{font-size:14px;flex:1;padding-inline:8px}
  #adjust,#design{height:46px}
  #adjust .square{width:40px}
  header img{width:98px}
@@ -100,14 +117,24 @@ dt,label span{color:var(--light)}
 @container(max-width:404px){
  header,footer{inset-inline:12px}
  #adjust button:not(.square) svg,#design svg{display:none}
- nav button{font-size:13px;padding-inline:8px}
+ nav button{font-size:13px;padding-inline:6px}
  #adjust button:not(.square),#design{font-size:13px;padding-inline:9px}
+}
+@media(max-aspect-ratio:3/4){
+ #fit:not([hidden]){display:flex}
+ #stage:not(.inside) #walkbar{bottom:calc(var(--edge) + 154px + env(safe-area-inset-bottom));left:16px;right:auto;transform:none}
+}
+@container(max-width:375px){
+ nav button{font-size:12px;padding-inline:4px}
+ #name{font-size:32px}
+ #caption{font-size:10px}
+ #tip{max-width:108px;font-size:12px}
 }
 @media(max-width:780px){
  main{flex-direction:column}
  aside{width:100%;max-height:53dvh;padding-inline:20px}
  .sheetHead{padding:8px 0}
- main:has(aside:not([hidden])) #stage header,main:has(aside:not([hidden])) .location,main:has(aside:not([hidden])) #design{display:none}
+ main:has(aside:not([hidden])) #walkbar,main:has(aside:not([hidden])) #stage header,main:has(aside:not([hidden])) .location,main:has(aside:not([hidden])) #design{display:none}
  main:has(aside:not([hidden])) #stage footer{bottom:10px;align-items:center}
  main:has(aside:not([hidden])) #adjust{margin:auto}
  main:has(aside:not([hidden])) #stage:after{background:none}
@@ -117,6 +144,7 @@ dt,label span{color:var(--light)}
 }
 @media(max-height:540px){
  .location,#tip{display:none}
+ #stage #walkbar{bottom:9px;left:15px;right:auto;transform:none}
  header{top:8px}footer{bottom:8px}
  #stage nav{top:0}#stage header img{width:80px}
  #stage #brief{font-size:0;width:43px;gap:0}
