@@ -87,6 +87,10 @@ export function passage(ctx,name,options={}){
   else return false
   return true
  }
+ function stride(delta){
+  // Accumulate thumb travel against the target, even on slower devices.
+  step((run?s:goal)+delta*.49)
+ }
  function reverse(){pan+=Math.PI;pitch=0;active=true}
  function update(dt){
   dt=limit(dt||0,0,.16)
@@ -106,8 +110,10 @@ export function passage(ctx,name,options={}){
   const widthScale=aspect<1?Math.min(1,(1-aspect)*2):0
   const orbit=heading+yaw+drift*.114-(coast?0:.235*widthScale*(1-ease(limit(s/.32,0,1))))
   const el=limit(angle+tilt+(run?.002*Math.sin(clock*4):0)+.024*widthScale,-1.44,1.44)
-  const bob=run?.011*Math.sin(7*clock)*Math.sin(Math.PI*anim):0
-  camera.position.set(x+offset-drift*(coast?.66:1.57),h+bob-.18*drift,z)
+  const gait=run&&!reduced?Math.sin(Math.PI*anim):0
+  const bob=.012*Math.sin(2*Math.PI*27*s)*gait
+  const sway=.017*Math.sin(Math.PI*27*s)*gait
+  camera.position.set(x+sway*Math.cos(orbit)+offset-drift*(coast?.66:1.57),h+bob-.18*drift,z+sway*Math.sin(orbit))
   aim.set(Math.sin(orbit)*Math.cos(el),Math.sin(el),-Math.cos(orbit)*Math.cos(el)).add(camera.position)
   camera.lookAt(aim)
   const fov=2*Math.atan(Math.tan((coast?53:59)*Math.PI/360)*(1+widthScale*.49+s*.106)*zoom)*180/Math.PI
@@ -119,7 +125,7 @@ export function passage(ctx,name,options={}){
   mouse.set(2*x-1,1-2*y);ray.setFromCamera(mouse,camera)
   return ray.intersectObjects(objects,true)[0]
  }
- return {restore,state,walk,travel,reverse,step,move,update,hit,
+ return {restore,state,walk,stride,travel,reverse,step,move,update,hit,
   zoom(r){zoom=limit(zoom*r,.62,1.25);active=true},
   reset(){intro=0;restore({})},
   size(w,h){aspect=w/h},

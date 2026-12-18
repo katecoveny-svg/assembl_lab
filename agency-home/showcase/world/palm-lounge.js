@@ -13,7 +13,7 @@ export function lounge({T,group,low,tex,swatch}){
   stone:gloss(.44,{map:tex(matPath+'Travertine009-diff.webp')}),
   brass:gloss(.26,{metalness:.83}),
   hide:gloss(.57,{normalMap:linen.normalMap,normalScale:new T.Vector2(.63,.63)}),
-  cloth:gloss(.89,linen),accent:gloss(.84,linen),rug:gloss(.9,{map:tex('studio-wool.webp')}),
+  cloth:new T.MeshPhysicalMaterial({vertexColors:true,side:T.DoubleSide,...linen,roughness:.92,sheen:.44,sheenColor:new T.Color(0xe4d4bf),sheenRoughness:.81}),accent:gloss(.84,linen),rug:gloss(.9,{map:tex('studio-wool.webp')}),
   china:gloss(.25), matte:gloss(.7), glow:gloss(.49,{emissive:0xffca88,emissiveIntensity:.6})
  }
  materials.accent.color=swatch
@@ -214,7 +214,7 @@ export function lounge({T,group,low,tex,swatch}){
  // and a fine welt running around the upholstered sling.
  function chair(x,z,a){
   anchor(x,z,a)
-  const tan=0x873e23,mahogany=0xdfaa80
+  const tan=0x76402d,mahogany=0xdfaa80
   shade(0,.024,-.025,1.61,1.66)
   for(const side of [-1,1]){
    const k=side*.394
@@ -238,7 +238,7 @@ export function lounge({T,group,low,tex,swatch}){
   piece('hide',grid(14,low?18:30,sling),tan)
   for(const u of [0,1])tube('hide',0x7d4225,Array.from({length:18},(_,i)=>sling(u,i/17)),.006,24)
   block('hide',0xb85e34,0,.398,.05,.685,.115,.584,.057,-.139)
-  cushion('hide',0xad502c,0,.631,-.242,.692,.452,.153,-.309,0,0,a)
+  cushion('hide',0x985138,0,.631,-.242,.692,.452,.153,-.309,0,0,a)
   block('hide',0xc56d39,0,.828,-.349,.702,.143,.174,.069,-.31)
  }
  chair(-5.73,-1.51,2.69)
@@ -270,6 +270,26 @@ export function lounge({T,group,low,tex,swatch}){
  turn('china',0xd07436,-.108,.104,[[.036,.411],[.088,.441],[.092,.512],[.044,.57],[.031,.61],[.024,.61],[.023,.561]])
  turn('brass',brass,.75,.42,[[.075,.311],[.169,.368],[.173,.388],[.146,.357],[0,.321]])
  for(let j=0;j<4;j++)ell('matte',j===1?0xd7881e:0xeec345,.753+.071*sin(1.57*j),.384,.42+.068*cos(1.57*j),.041,.041,.052,j*.65)
+ // Cut stems sit inside the narrow neck, each with its own folded leaves.
+ for(let j=0;j<5;j++){
+  const a=j*2.4,r=.121+.042*j
+  const stem=t=>[-.35+r*t*t*cos(a),.775+t*(.32+.044*j),-.056+r*t*t*sin(a)]
+  tube('matte',0x59492b,[stem(0),stem(.35),stem(.7),stem(1)],.0028,9)
+  for(let k=0;k<9;k++){
+   const [x,y,z]=stem(.21+.089*k),b=a+2.4*k,w=.018+.007*cos(k)
+   const leaf=grid(5,2,(t,v)=>{
+    const side=w*(2*v-1)*sin(pi*t),len=t*(.083+.014*sin(j+k))
+    return [x+len*cos(b)-side*sin(b),y+.062*t-.045*t*t+abs(side)*.34,z+len*sin(b)+side*cos(b)]
+   })
+   piece('matte',leaf,[0x41573c,0x617150,0x76906f][k%3])
+  }
+ }
+ // Short wool ends run along the two cut edges of the floor rug.
+ anchor(rootX,rootZ)
+ for(const sign of [-1,1])for(let i=0;i<112;i++){
+  const x=(i-55.5)*.046
+  rod('rug',0xe6dbc2,[x,.012,sign*2.412],[x+.011*sin(i),.009,sign*(2.464+.012*cos(i*4))],.005,.003,4)
+ }
  // Chrome and bronze arc lamp on a vein-cut travertine foot.
  anchor(-7.605,-2.46,-.825)
  shade(0,.003,0,1.17,1.17)

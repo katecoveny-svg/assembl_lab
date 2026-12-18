@@ -93,7 +93,7 @@ function details(){
   pressed($('save'),kept)
  }
  $('note').textContent=product?product.brand+' · 3D study':
-  place==='flower'?'Hibiscus · Drag to turn around the bloom':'Drag to look around · Tap the water'
+  place==='flower'?'Hibiscus · Drag to turn around the bloom':matchMedia('(pointer:coarse)').matches?'Left side ↕ Walk · Right side ↔ Look':'Drag to look around · Tap the water'
  for(const b of buttons)pressed(b,b.dataset.place===place)
 }
 function placeAt(key){
@@ -156,7 +156,7 @@ $('progress').oninput=e=>{model.walk.step(+e.target.value/1000);frame()}
 canvas.onpointerdown=e=>{
  if(!focus||!e.isPrimary)return
  canvas.setPointerCapture(e.pointerId)
- move={x:e.clientX,y:e.clientY,d:0,id:e.pointerId}
+ move={x:e.clientX,y:e.clientY,d:0,id:e.pointerId,stride:place==="pool"&&e.pointerType==="touch"&&e.clientX<innerWidth*.39}
 }
 canvas.onpointermove=e=>{
  if(move?.id!==e.pointerId)return
@@ -164,7 +164,9 @@ canvas.onpointermove=e=>{
  move.d+=Math.abs(dx)+Math.abs(dy)
  if(move.d>=7&&model.walk.touring)model.walk.stop()
  move.x=e.clientX;move.y=e.clientY
- model.move(dx/innerWidth,dy/innerHeight);frame()
+ if(move.stride)model.walk.stride(-dy/innerHeight)
+ else model.move(dx/innerWidth,dy/innerHeight)
+ frame()
 }
 canvas.onpointerup=e=>{
  if(move?.id!==e.pointerId)return
@@ -194,7 +196,7 @@ canvas.addEventListener('webglcontextlost',()=>fail('WebGL lost'))
 window.addEventListener('pagehide',e=>{if(!e.persisted){cancelAnimationFrame(raf);clearTimeout(wake);if(fence)gl.deleteSync(fence);model?.dispose()}})
 async function start(){
  send('loading',{stage:'scene'})
- const {createSummer}=await import('./world/summer-pool.js?v=bay1')
+ const {createSummer}=await import('./world/summer-pool.js?v=bay2')
  send('loading',{stage:'materials'})
  model=await createSummer({canvas,low,reduced})
  gl=canvas.getContext('webgl2')

@@ -85,7 +85,7 @@ const skyFragment=atmosphere+`
 
 // The courtyard sits above a scalloped sand shelf. The islands use separate
 // radial meshes, so the channels remain open from all points on the walk.
-export function desert({T,group,low,tex,sun,reduced}){
+export function desert({T,group,low,tex,sun,reduced,deck=false}){
  const field=cirrusMap(T)
  const uniforms={noiseField:{value:field},clock:{value:0},dusk:{value:0},sun:{value:sun.position.clone().normalize()}}
  const sky=new T.Mesh(new T.SphereGeometry(1570,24,16),new T.ShaderMaterial({uniforms,vertexShader:skyVertex,fragmentShader:skyFragment,side:T.BackSide,depthWrite:false}))
@@ -118,8 +118,9 @@ export function desert({T,group,low,tex,sun,reduced}){
    const x=cx+d*rx*u,z=cz+d*rz*v
    const patch=broken(x*.16,z*.16),canopy=broken(x*.47,z*.47)
    const edge=d-14.3
-   const y=home?(x>-7&&x<5&&z>1.6&&z<8.8?-3:-.049)+smooth(edge/4)*(.47*patch-.37)-4.9*smooth(edge/(7.7+shore*2))-.24*Math.max(edge-10,0):
-    -1.7+height*.74*Math.pow(Math.max(0,1-f*f),1.47)*(.92+.39*broken(x*.022+seed,z*.031)+.12*patch)+canopy*1.5-5.8
+   const y=home?(!deck&&x>-7&&x<5&&z>1.6&&z<8.8?-3:-.049)+smooth(edge/4)*(.47*patch-.37)-4.9*smooth(edge/(7.7+shore*2))-.24*Math.max(edge-10,0):
+    -1.7+height*.74*Math.pow(Math.max(0,1-f*f),1.47)*(.92+.39*broken(x*.022+seed,z*.031)+.12*patch)+canopy*2.4-5.8
+   // Broken canopy line, with a pale apron between foliage and tide.
    const c=new T.Color(home?0x788054:0x112f29).lerp(new T.Color(home?0xc8b67c:0x465c32),sat(.42+patch*.81+canopy*.6))
    c.multiplyScalar(.76+.49*canopy+.22*patch)
    c.lerp(new T.Color(home?0xe5d1a9:0x92836e),smooth((-y-4.28+patch*.61)/.96))
@@ -133,12 +134,45 @@ export function desert({T,group,low,tex,sun,reduced}){
  const g=new T.BufferGeometry()
  for(const [key,arr,n] of [['position',pos,3],['color',rgb,3],['uv',uv,2]])g.setAttribute(key,new T.Float32BufferAttribute(arr,n))
  g.setIndex(idx);g.computeVertexNormals()
+ // Overlapping crowns break up the smooth island outline. Bake the
+ // light gradient into one low-poly canopy mesh instead of one draw per tree.
+ const crowns=[],tones=[],faces=[]
+ for(let i=0;i<pos.length;i+=3){
+   const x=pos[i],y=pos[i+1],z=pos[i+2]
+   if(y< -4.5||x*x+z*z<1600||hash(i,3)>(low?.29:.49))continue
+   const radius=1.3+hash(i,9)*3.5,k=crowns.length/3
+   const color=new T.Color(0x213b27).lerp(new T.Color(0x728040),hash(i,78)*.8)
+   for(let j=0;j<7;j++){
+     const a=j*TAU/6+i,top=j===6,scale=top?0:radius*(.69+.37*hash(i,j))
+     crowns.push(x+scale*Math.cos(a),y+(top?.48:-.29+.24*hash(j,i))*radius,z+scale*Math.sin(a))
+     const light=top?1.18:.42+.24*Math.sin(a)
+     tones.push(color.r*light,color.g*light,color.b*light)
+     if(!top)faces.push(k+j,k+6,k+(j+1)%6)
+   }
+ }
+ const foliage=new T.BufferGeometry()
+ foliage.setAttribute('position',new T.Float32BufferAttribute(crowns,3))
+ foliage.setAttribute('color',new T.Float32BufferAttribute(tones,3))
+ foliage.setIndex(faces)
+ const leaves=new T.ShaderMaterial({uniforms,side:T.DoubleSide,vertexShader:`
+ attribute vec3 color;varying vec3 tint;varying vec3 world;
+ void main(){tint=color;world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}`,
+ fragmentShader:atmosphere+`
+ varying vec3 tint;
+ void main(){
+   vec3 tuft=texture2D(noiseField,world.xz*.026+world.y*.015).rgb;
+   vec3 leaf=tint*pair(vec3(1.6,1.46,1.22),vec3(.37,.25,.32))*(.38+1.23*tuft.b);
+   float air=1.-exp(-.00098*max(0.,length(world.xz)-38.));
+   gl_FragColor=vec4(mix(leaf,pair(vec3(.23,.39,.57),vec3(.12,.072,.13)),air),1.);
+ `+output})
+ group.add(new T.Mesh(foliage,leaves))
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.97,side:T.DoubleSide,map:tex('sandy_gravel.webp')})
  mat.onBeforeCompile=s=>{
+  s.uniforms.isLawn={value:deck?1:0}
   s.uniforms.coastalField=uniforms.noiseField
   s.uniforms.twilight=uniforms.dusk
   s.vertexShader='varying vec3 coastPoint;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncoastPoint=position;')
-  s.fragmentShader='uniform sampler2D coastalField;uniform float twilight;varying vec3 coastPoint;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+  s.fragmentShader='uniform float isLawn;uniform sampler2D coastalField;uniform float twilight;varying vec3 coastPoint;\n'+s.fragmentShader.replace('#include <map_fragment>',`
    vec3 sand=texture2D(map,vMapUv).rgb;
    vec2 q=coastPoint.xz+coastPoint.y*vec2(.35,.74);
    float offshore=smoothstep(39.,82.,length(q));
@@ -147,10 +181,14 @@ export function desert({T,group,low,tex,sun,reduced}){
    float cover=smoothstep(.28,.76,.49*clumps.g+.31*fine.g+.20*fine.b);
    vec3 forest=mix(vec3(.17,.29,.28),vec3(1.45,1.39,1.03),cover);
    diffuseColor.rgb*=mix(clamp(.47+1.42*sand,.55,1.35),forest,offshore);
+   if(isLawn>.5 && offshore<.01 && coastPoint.y>-.3){
+     float turf=smoothstep(.18,.72,clumps.g*.44+fine.g*.56);
+     diffuseColor.rgb=mix(vec3(.052,.086,.031),vec3(.144,.192,.082),turf)*(.55+.84*sand.g)*(.46+1.02*texture2D(coastalField,q*vec2(1.38,.81)).b);
+   }
    float beach=1.-smoothstep(-5.66,-4.75,coastPoint.y+clumps.b*.53);
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.49,.41,.29)*(.66+fine.b*.62),beach);
  `).replace('#include <opaque_fragment>',`
-   float air=1.-exp(-.00119*max(0.,length(coastPoint.xz)-38.));
+   float air=1.-exp(-.00098*max(0.,length(coastPoint.xz)-38.));
    outgoingLight=mix(outgoingLight,mix(vec3(.23,.39,.57),vec3(.12,.072,.13),twilight),air);
    #include <opaque_fragment>
  `)}
