@@ -65,7 +65,7 @@ export function studio(canvas){
  }
  }
  blades.forEach(b=>b.rotation.x=a);
- sun.position.set(-9*Math.cos(s),15*Math.sin(s),12*Math.cos(s));
+ sun.position.set(-9*Math.cos(s),15*Math.sin(s),-12*Math.cos(s));
  const pitch=top?1.565:.48,aspect=W/H;
  camera.aspect=aspect;camera.updateProjectionMatrix();
  const span=Math.hypot(w+.74,d+.74),distance=Math.max(span/(.49*aspect),(span*Math.sin(pitch)+2.75*Math.cos(pitch))/.385)+1;

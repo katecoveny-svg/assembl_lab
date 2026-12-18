@@ -91,7 +91,22 @@ $('share').onclick=async()=>{
  try{await navigator.clipboard.writeText(url);toast('Design link copied. Your original wording stays private.')}
  catch{window.prompt('Copy your design link',url)}
 }
+function estimateBrief(p){
+ const review=['Please check site measurements, access, drainage and installation costs.']
+ if(p.pool)review.push('Confirm excavation, pool barriers and equipment.')
+ if(p.pavilion)review.push('Check connections, foundations and wind exposure.')
+ return ['Outdoor living · preliminary enquiry',p.summary,'Budget NZ'+money(p.budget)+' · Concept NZ'+money(p.total),
+ money(p.remaining)+(p.remaining<0?' over budget':' remaining'),'',
+ ...p.items.map(r=>r.label+' · '+r.qty+' '+r.unit+' × '+money(r.rate)+' = '+money(r.cost)),
+ '',...p.warnings,...p.changes,...review,'',NOTE,'Fictional site. Only listed allowances are included.','View this design',designURL(p)].join('\n')
+}
+$('copy-estimate').onclick=async()=>{
+ const brief=estimateBrief(plan)
+ try{await navigator.clipboard.writeText(brief);toast('Estimate and design link copied. Your original wording stays private.')}
+ catch{const box=$('estimate-text');box.value=brief;box.hidden=false;box.focus();box.select()}
+}
 function renderBill(){
+ $('estimate-text').hidden=true
  label('summary',plan.summary)
  const items=$('items');items.replaceChildren()
  for(const row of plan.items){

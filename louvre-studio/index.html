@@ -121,7 +121,7 @@ $('suggest').onclick=async()=>{
  if(q.length<3){$('proposal').textContent='Enter your roof preferences first.';return}
  $('suggest').disabled=true;$('proposal').textContent='Reading your brief…';
  try{
- const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({page:'louvre',question:q}),signal:AbortSignal.timeout(16000)});
+ const r=await fetch('/api/ask/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({page:'louvre',question:q}),signal:AbortSignal.timeout(16000)});
  if(!r.ok){const msg=({501:'AI connection not configured',429:'Daily AI limit reached',502:'AI provider unavailable',404:'AI endpoint unavailable'})[r.status]||'AI unavailable ('+r.status+')';if(id===generation)preview(localParse(q),msg+' · Local rules');return}const data=await r.json();
  if(id===generation)preview(JSON.parse(data.answer.replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi,'')),'AI suggestion')
  }catch{if(id===generation)preview(localParse(q),'AI response unavailable · Local rules')}
@@ -137,7 +137,7 @@ $('apply').onclick=()=>{
 let start;cv.onpointerdown=e=>{start=[e.clientX,yaw];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(start){yaw=start[1]+(e.clientX-start[0])*.012;update()}};cv.onlostpointercapture=()=>start=null;
 document.addEventListener('input',e=>{clearOffer();if(e.target.id!=='request')update()});window.addEventListener('resize',update);update()
 </script><script type="module">
-import {studio} from './roof.mjs?v=2';
+import {studio} from './roof.mjs?v=3';
 try{
  const surface=$('physical');renderRoof=studio(surface);
  surface.addEventListener('webglcontextlost',()=>{renderRoof=null;surface.hidden=true;cv.style.opacity=1;update()});
