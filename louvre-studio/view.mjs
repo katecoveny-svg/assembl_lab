@@ -50,7 +50,7 @@ function palette(renderer,redraw){
     frame:standard('Powder coated steel',0x604c38,.45,{metalness:.39}),
     cane:standard('Cane weave',0x99734c,.68),
     cloth:surface(standard('Canvas',0xe6e2d7,.86),'rough_linen',.003),
-    clay:standard('Stoneware',0xffffff,.53),
+    clay:standard('Stoneware',0xffffff,.31),
     herb:standard('Foliage',0xffffff,.76,{side:T.DoubleSide}),
     floor:standard('Ground',0xb1aca3,.94,{vertexColors:false,emissive:0x7f7972}),
     gap:standard('End grain',0x503620,.85)
@@ -132,13 +132,19 @@ function terrace(w,d,mat,stock){
   // wall, over the rim and down the inside of each vessel.
   function lathe(material,p,rows,tint,n=28){
     const cells=batch(material)
+    // Blend tangents across the belly, but keep abrupt turns at the foot
+    // and lip. Use unit tangents so short rim segments carry equal weight.
+    const profile=rows.slice(1).map(([r,y],i)=>new T.Vector2(y-rows[i][1],rows[i][0]-r).normalize())
+    function blend(a,b){
+      return !b||a.dot(b)<.35?a:a.clone().add(b).normalize()
+    }
     for(let k=1;k<rows.length;k++){
       const [r,y]=rows[k-1],[s,h]=rows[k]
-      const dr=s-r,dh=h-y,l=hypot(dr,dh)||1
+      const lo=blend(profile[k-1],profile[k-2]),hi=blend(profile[k-1],profile[k])
       for(let i=0;i<=n;i++){
-        const a=tau*i/n, c=cos(a),v=sin(a),normal=[c*dh/l,-dr/l,v*dh/l]
-        const id=vertex(cells,[p.x+r*c,p.y+y,p.z+r*v],normal,i/n,y,tint)
-        vertex(cells,[p.x+s*c,p.y+h,p.z+s*v],normal,i/n,h,tint)
+        const a=tau*i/n,c=cos(a),v=sin(a)
+        const id=vertex(cells,[p.x+r*c,p.y+y,p.z+r*v],[c*lo.x,lo.y,v*lo.x],i/n,y,tint)
+        vertex(cells,[p.x+s*c,p.y+h,p.z+s*v],[c*hi.x,hi.y,v*hi.x],i/n,h,tint)
         if(i)cells.i.push(id-2,id-1,id+1,id-2,id+1,id)
       }
     }
