@@ -1,5 +1,5 @@
 // Nikau, harakeke and coastal grasses.
-export function oasis({T,group,low,tex}){
+export function oasis({T,group,low,tex,deck=false}){
   const {sin,cos,sqrt,PI,max,min}=Math
   const tau=2*PI, spiral=2.39996323
   let seed=1738
@@ -135,21 +135,26 @@ export function oasis({T,group,low,tex}){
       }
     }
     for(let j=0;j<leaves;j++){
-      const a=j*spiral+phase,age=(j+.4)/leaves
+      const a=j*spiral+phase+r(-.16,.16),age=(j+.4)/leaves
       const origin=at(c,a,.09,.94-.37*age)
-      const length=size*r(.85,1.13)
+      const length=size*r(.81,1.17)
       const side=V(-sin(a),r(-.18,.18),cos(a)).normalize()
       const tint=choose([0x55783a,0x39623a,0x657d37,0x3b703f,0x648444])
       const brightness=r(.83,1.14)*(1.1-.45*age)
       {
-        const n=low?7:10
+        const n=low?9:13
         for(let k=0;k<=n;k++){
           const f=k/n
-          const m=at(origin,a,length*f*(.28+2.39*age),length*f*(2.28-3.18*age+(1-f)*(.54+1.14*age)))
-          const w=length*(.195+.41*sin(PI*f))*(1-.57*f**6)
+          const m=at(origin,a,length*f*(.26+2.41*age+.18*sin(PI*f)),length*f*(2.28-3.18*age+(1-f)*(.62+1.27*age)))
+          m.addScaledVector(side,.135*sin(f*3.7+a)*f)
+          const w=length*(.119+.41*sin(PI*f)**.8)*(1-.74*f**6)
+          // A raised midrib remains visible between the split pinnae.
+          const mid=vert(wax,at(m,a+PI/2,-.014*(1-.91*f),.004),0x839446,.72,0,0,.12*f*f)
+          vert(wax,at(m,a+PI/2,.014*(1-.91*f),.004),0x9ca559,.8,0,0,.12*f*f)
+          if(k)strip(wax,mid+1,2)
           for(let u=0;u<3;u++){
             const point=m.clone().addScaledVector(side,w*(u-1)*(1+.09*sin(f*13+a)))
-            if(u!==1)point.y-=w*(.47+.21*sin(7*f+a*3))
+            if(u!==1)point.y-=w*(.36+.32*sin(7*f+a*3)+.16*(u-1)*sin(a+4*f))
             const l=vert(paper,point,tint,brightness*(1.01+1.11*f),.002+.248*u,.002+.996*f,.12*f*f)
             if(k&&u)strip(paper,l,3)
           }
@@ -158,7 +163,9 @@ export function oasis({T,group,low,tex}){
       }
     }
   }
-  for(const item of [[-11.3,4.9,5.9,.52,-.42],[-11.9,5.8,3.7,-.79,.32],
+  if(deck){
+    for(const item of [[-6.8,-4.2,4.6,.44,-.41],[-7.4,-3.6,2.95,-.25,-.15],[5.4,-6.9,4.1,.61,.13],[-5.7,6.1,3.7,.13,.18]])nikau(...item)
+  }else for(const item of [[-11.3,4.9,5.9,.52,-.42],[-11.9,5.8,3.7,-.79,.32],
    [-11.2,-6.2,6.9,-.61,.68],[-10.8,-7,4.1,.42,-.19],
    [-5.2,-10.2,5.7,-.54,-.22],[4.8,-10.3,4.9,.54,-.3],[6.3,-10.8,6.6,-.44,.17],
    [11.6,3,5.7,-.33,.52],[11.1,5,3.5,.28,.3],[-5.4,12.1,5.3,.33,.52],[8,12,5.9,.28,.2]])nikau(...item)
@@ -340,6 +347,14 @@ export function oasis({T,group,low,tex}){
       vert(wax,end,straw?0xffe2b0:0xd1c480,1,0,0,.041)
       strip(wax,base+3,2)
       wax.i.push(base+2,base+3,base+4)
+    }
+  }
+  if(deck){
+    for(let i=0;i<178;i++){
+      const a=i*spiral,d=r(5.1,8.8),p=V(d*cos(a),-.055,d*sin(a))
+      const h=r(.28,.79)*(1+.24*sin(4*a))
+      if(i%4===0)flax(p,h*1.65)
+      else tussock(p,h,i%6===0)
     }
   }
   for(let j=0;j<(low?34:46);j++){

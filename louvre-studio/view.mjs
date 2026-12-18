@@ -1,3 +1,5 @@
+import {desert as coast} from '/agency-home/showcase/world/palm-desert.js?v=bay2'
+import {oasis} from '/agency-home/showcase/world/palm-oasis.js?v=bay2'
 import * as T from '/assets/vendor/three/three.module.min.js'
 import { makeRoof, workshop } from './canopy.mjs?v=deck1'
 
@@ -46,8 +48,8 @@ function palette(renderer,redraw){
     timber:surface(standard('Oiled cedar',0xeee0d1,.59),'cedar',.004),
     chalk:surface(standard('Travertine',0xffffff,.78),'concrete_wall_006',.002),
     frame:standard('Powder coated steel',0x604c38,.45,{metalness:.39}),
-    cane:standard('Cane weave',0xdaae73,.68),
-    cloth:surface(standard('Canvas',0xffedd5,.86),'rough_linen',.003),
+    cane:standard('Cane weave',0x99734c,.68),
+    cloth:surface(standard('Canvas',0xe6e2d7,.86),'rough_linen',.003),
     clay:standard('Stoneware',0xffffff,.53),
     herb:standard('Foliage',0xffffff,.76,{side:T.DoubleSide}),
     floor:standard('Ground',0xb1aca3,.94,{vertexColors:false,emissive:0x7f7972}),
@@ -132,7 +134,7 @@ function terrace(w,d,mat,stock){
   const rows=Math.round(depth/.136),pitch=depth/rows
   box(mat.gap,0,-.119,0,width-.034,.15,depth-.034,.004)
   for(let i=0;i<rows;i++){
-    const offset=rand(0,10),col=tone(0xffead7).multiplyScalar(rand(.93,1.12))
+    const offset=rand(0,10),col=tone(0xcac2ac).multiplyScalar(rand(.78,1.04))
     box(mat.timber,0,-.023,pitch*(i+.5)-depth/2,width,.046,pitch-.004,.0022,col,offset)
   }
   for(const sign of [-1,1]){
@@ -144,9 +146,18 @@ function terrace(w,d,mat,stock){
     }
   }
   contact(0,0,width*.65,depth*.7,.16)
+  // Flush stone mowing strip and a full-depth riser around the deck.
+  box(mat.gap,0,-.178,0,width-.012,.066,depth-.012,.002)
+  const limestone=tone(0xc4b79e)
+  for(const sign of [-1,1]){
+    const pieces=Math.ceil((width+.84)/.79),run=(width+.84)/pieces
+    for(let i=0;i<pieces;i++)box(mat.chalk,(i+.5-pieces/2)*run,-.2,sign*(depth+.42)/2,run-.006,.056,.414,.004,limestone,i*.37)
+    const ends=Math.ceil(depth/.76),joint=depth/ends
+    for(let j=0;j<ends;j++)box(mat.chalk,sign*(width+.42)/2,-.2,(j+.5-ends/2)*joint,.414,.056,joint-.006,.004,limestone,j*.32)
+  }
   // A pair of trestles and an eased, slatted teak dining table.
   const length=clamp(w*.59,1.03,2.36),span=clamp(d*.29,.68,.89)
-  const oak=tone(0xfff0df).multiplyScalar(1.23)
+  const oak=tone(0xd1b295).multiplyScalar(.96)
   const count=w>=3.4?3:w>=2.55?2:1
   const tableZ=0
   contact(0,tableZ,length*.88,span*1.25,.36)
@@ -186,23 +197,31 @@ function terrace(w,d,mat,stock){
       if(j%12===0)pipe(mat.timber,pt(.192*cos(t),.395,.127*sin(t)+.065),arc(t,.797),.015,.017,ash)
     }
   }
-  for(let i=0;i<count;i++)for(const side of [-1,1]){
-    const x=(i-(count-1)*.5)*.664
-    if(span>.77){
-      const place=vec(x,.76,side*(span*.5-.16))
-      lathe(mat.clay,place,[[.077,0],[.106,.006],[.133,.017],[.128,.019],[.097,.01],[0,.01]],tone(0xe1dab8),24)
-      box(mat.cloth,x,.787,place.z,.099,.012,.173,.004,tone(0x788971))
-      box(mat.frame,x+.159,.766,place.z,.012,.009,.183,.004)
+  // Hand-thrown stoneware, two nested side plates and a small stem vase.
+  const glaze=tone(0x55716c), porcelain=tone(0xe8e3d4)
+  for(let i=0;i<2;i++){
+    const p=vec(-.185+.006*i,.76+.012*i,.016)
+    lathe(mat.clay,p,[[.061,0],[.068,.002],[.091,.009],[.119,.023],[.118,.026],[.111,.025],[.085,.015],[.06,.009],[0,.009]],i?porcelain:glaze,48)
+  }
+  for(const [x,z,scale,tint] of [[.148,-.047,1,glaze],[.31,.048,.73,porcelain]]){
+    const p=vec(x,.76,z)
+    lathe(mat.clay,p,[[0,0],[.045,0],[.055,.008],[.071,.047],[.072,.092],[.063,.132],[.034,.163],[.027,.182],[.026,.207],[.028,.211],[.024,.214],[.021,.212],[.021,.17],[0,.15]].map(([a,b])=>[a*scale,b*scale]),tint,40)
+    if(scale===1)for(let k=0;k<5;k++){
+      const a=k*2.4,start=vec(x,.96,z),end=radial(start,a,rand(.09,.18),rand(.12,.32))
+      pipe(mat.herb,start,end,.002,.0007,tone(0x514b27),5)
+      for(let j=0;j<9;j++){
+        const tip=start.clone().lerp(end,.18+j*.096)
+        leaf(tip,a+(j%2?1:-1)*rand(.75,1.57),rand(.031,.068),.033,.014,.026,tone(j%3?0x48634b:0x829572),5)
+      }
     }
   }
-  // A glazed fruit dish and the carafe are scaled to human reach.
-  const table=vec(count===2?.025:.244,.76,tableZ)
-  lathe(mat.clay,table,[[.045,0],[.065,.002],[.116,.021],[.153,.07],[.146,.072],[.111,.031],[.056,.012],[0,.012]],tone(0x665240))
-  for(let i=0;i<6;i++){
-    const p=radial(table,i*2.4,i<5?.07:.012,i<5?.027:.081)
-    lathe(mat.clay,p,[[0,0],[.032,.012],[.04,.035],[.036,.059],[.018,.072],[0,.074]],tone(i===3?0xbf6625:0xefab38),14)
+  // A turned cup with a hollow lip and a curved handle on the long table.
+  if(length>1.64)for(const side of [-1,1]){
+    const p=vec(side*length*.31,.76,side*span*.24)
+    lathe(mat.clay,p,[[0,0],[.028,0],[.032,.004],[.044,.074],[.044,.079],[.041,.081],[.039,.078],[.028,.012],[0,.011]],porcelain,36)
+    const point=a=>vec(p.x+side*(.037+.025*sin(a)),p.y+.044+.026*cos(a),p.z)
+    for(let i=0;i<14;i++)pipe(mat.clay,point(PI*i/14),point(PI*(i+1)/14),.004,.004,porcelain)
   }
-  lathe(mat.clay,vec(-.211,.76,tableZ-.027),[[.048,0],[.063,.009],[.058,.18],[.034,.207],[.03,.24],[.03,.26],[.026,.26],[.025,.238]],tone(0xd4c4a3))
   const greens=[0x465125,0x4b5834,0x546641,0x858750,0x333d29,0x727d47,0x888c68].map(tone)
   function leaf(p,a,r,h,width,drop,colour,n=4){
     const leaves=batch(mat.herb)
@@ -300,7 +319,7 @@ function terrace(w,d,mat,stock){
   }
   const shadow=new T.Mesh(new T.PlaneGeometry(width*1.4,depth*1.4),
     new T.MeshBasicMaterial({name:'Deck contact',map:new T.CanvasTexture(base),transparent:true,depthWrite:false}))
-  shadow.position.y=-.19
+  shadow.position.y=-.169
   shadow.rotation.x=-PI/2
   group.add(shadow)
   return group
@@ -314,7 +333,7 @@ export async function createView(canvas,initial){
   const sky=probe()
   scene.environment=sky
   scene.background=tone(0xf6efe5)
-  scene.fog=new T.Fog(0xefeae3,16,43)
+  renderer.localClippingEnabled=true
   renderer.toneMapping=T.ACESFilmicToneMapping
   renderer.toneMappingExposure=1.01
   renderer.shadowMap.enabled=true
@@ -333,11 +352,19 @@ export async function createView(canvas,initial){
   scene.add(sun,sun.target,hemi,bounce,...led)
   let dead=false,frame=0,dirty=true
   const paletteSet=palette(renderer,()=>schedule(false)),{mat}=paletteSet
-  const floor=new T.Mesh(new T.PlaneGeometry(144,144),mat.floor)
-  floor.rotation.x=-PI/2
-  floor.position.y=-.196
-  floor.receiveShadow=true
-  scene.add(floor)
+  const landscape=new T.Group(),plants=new T.Group(),loader=new T.TextureLoader()
+  landscape.position.y=plants.position.y=-.147
+  const clip=new T.Plane(vec(0,0,-1),4)
+  const tex=file=>{
+    const map=loader.load('/agency-home/pavilion/assets/'+file,()=>schedule())
+    map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping
+    return map
+  }
+  const site=coast({T,group:landscape,low:true,tex,sun,reduced:true,deck:true})
+  const garden=oasis({T,group:plants,low:true,tex,deck:true})
+  // Hide foreground planting beyond the viewing side of the terrace when orbiting.
+  plants.traverse(o=>{if(o.material){o.material.clippingPlanes=[clip];o.castShadow=false}})
+  scene.add(landscape,plants)
   const keep=new Set(Object.values(mat)),stock=new Map()
   function remove(group){
     if(!group)return
@@ -353,8 +380,19 @@ export async function createView(canvas,initial){
       }
     })
   }
-  let roof,base,values={},width=1,height=1,yaw=.575,elevation=.38,zoom=1,above=false
+  let roof,base,values={},width=1,height=1,yaw=.575,elevation=.27,zoom=1,above=false,seated=false
   function aim(){
+    camera.fov=seated?65:34
+    camera.far=1900
+    if(seated){
+      camera.position.set(0,1.17,0).add(vec(sin(yaw),0,cos(yaw)).multiplyScalar(min(values.depth*.5+.12,1.92)))
+      camera.lookAt(0,1.17-.47+elevation,0)
+      camera.updateProjectionMatrix()
+      clip.constant=100
+      return
+    }
+    clip.normal.set(-sin(yaw),0,-cos(yaw))
+    clip.constant=above?100:4.1
     const target=vec(0,1.2,0),alt=above?PI/2-.0001:elevation
     const side=above?yaw-.575:yaw
     const back=vec(sin(side)*cos(alt),sin(alt),cos(side)*cos(alt))
@@ -376,7 +414,7 @@ export async function createView(canvas,initial){
     target.addScaledVector(vertical,(top-bottom)*ySlope/2)
     camera.position.copy(target).addScaledVector(back,fit/zoom)
     camera.lookAt(target)
-    camera.far=max(125,fit*3)
+
     camera.updateProjectionMatrix()
   }
   function render(){
@@ -420,6 +458,7 @@ export async function createView(canvas,initial){
     const t=next.sun*radians,h=cos(t)
     sun.position.set(-.6*h,sin(t),-.8*h).multiplyScalar(14)
     const dusk=clamp((48-next.sun)/33,0,1)
+    garden.update(0,dusk*.65);site.update(0,dusk*.65)
     sun.color.setHex(0xffedcf).lerp(tone(0xffbc76),dusk)
     sun.intensity=3.06-1.35*dusk
     bounce.intensity=.93-.63*dusk
@@ -436,7 +475,8 @@ export async function createView(canvas,initial){
   const contacts=new Map(),controller=new AbortController()
   const bind=(name,fn)=>canvas.addEventListener(name,fn,{signal:controller.signal,passive:false})
   function closer(scale){
-    zoom=clamp(zoom*scale,.68,2.6)
+    if(seated)return
+    zoom=clamp(zoom*scale,.72,2.25)
     schedule()
   }
   bind('pointerdown',e=>{
@@ -477,14 +517,16 @@ export async function createView(canvas,initial){
     controller.abort();observer.disconnect()
     contacts.clear();stock.clear()
     remove(roof);remove(base)
-    paletteSet.dispose();floor.geometry.dispose();sky.dispose()
+    remove(landscape);remove(plants);site.dispose();garden.dispose();paletteSet.dispose();sky.dispose()
     sun.shadow.dispose();scene.clear();renderer.dispose()
   }
   return {
     update,
     turn(){yaw+=PI/4;schedule()},
-    top(value){above=!!value;schedule()},
-    reset(){yaw=.575;elevation=.38;zoom=1;above=false;schedule()},
+    top(value){above=!!value;seated=false;zoom=1;schedule()},
+    seat(value){seated=value;above=false;zoom=1;yaw=value?.095:.575;elevation=.27;schedule()},
+    reset(){seated=false;yaw=.575;elevation=.27;zoom=1;above=false;schedule()},
     dispose
   }
 }
+

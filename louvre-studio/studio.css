@@ -154,3 +154,7 @@ pre{font:400 14px/1.45 Instrument,Arial,sans-serif;letter-spacing:0;white-space:
 #apply,#dismiss{width:100%}
 #save:disabled,#review:disabled{cursor:not-allowed}
 input:invalid{border-color:#ad5936!important}
+
+
+.stamp{background:#fffcf3ed;padding:9px 14px;border-radius:12px}
+@media(max-width:480px){.cam>*{padding-inline:9px;font-size:12px}.stamp{padding:6px 10px}}

@@ -315,7 +315,16 @@ $('download').onclick=()=>{
  const a=node('a');a.href=url;a.download='Louvre-Studio-brief.txt';a.click()
  setTimeout(()=>URL.revokeObjectURL(url),3000)
 }
+$('seat').onclick=()=>{
+ const on=$('seat').getAttribute('aria-pressed')!=='true'
+ setTop(false)
+ view?.seat(on)
+ $('seat').setAttribute('aria-pressed',String(on))
+ text('seat',on?'Full roof':'Table view')
+}
 function setTop(value){
+ $('seat').setAttribute('aria-pressed','false')
+ text('seat','Table view')
  above=value
  view?.top(value)
  $('view').setAttribute('aria-pressed',String(above))
@@ -330,15 +339,15 @@ $('deck').onkeydown=e=>{
 }
 async function diagramView(){
  if(!$('fallback').hidden)return
- show('deck',false);show('fallback');text('mode','Roof diagram')
+ show('seat',false);show('deck',false);show('fallback');text('mode','Roof diagram')
  const {diagram}=await import('./diagram.mjs?v=deck1')
  view=diagram($('plan'),config);setTop(above)
 }
 async function start(){
  try{
-  const {createView}=await import('./view.mjs?v=deck1')
+  const {createView}=await import('./view.mjs?v=deck3')
   view=await createView($('deck'),config)
-  view.update(config)
+  show('seat');view.update(config)
   if(above)view.top(true)
   $('deck').addEventListener('webglcontextlost',e=>{
    e.preventDefault()
@@ -355,3 +364,4 @@ if(query.get('example')==='deck' && !$('request').value){
 }
 render()
 start()
+
