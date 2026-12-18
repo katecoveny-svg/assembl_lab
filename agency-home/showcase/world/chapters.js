@@ -105,7 +105,7 @@ export function createChapters({low,reduced,hasGL}){
       timer=setTimeout(()=>error('Harbour timed out'),30000)
       return
     }
-    const {createSummer,createFinale}=await (current==='finale'?import('./constellation.js?v=stars2'):
+    const {createSummer,createFinale}=await (current==='finale'?import('./constellation.js?v=orbit3'):
       locationName==='pool'?import('./summer-pool.js?v=brief4'):import('./summer-launch.js?v=summer2'))
     if(token!==ticket)return
     const canvas=document.createElement('canvas')
@@ -150,6 +150,7 @@ export function createChapters({low,reduced,hasGL}){
     controls.hidden=scene!=='summer'&&(scene!=='sky'||!hasGL)
     for(const key of ['summer','sky','finale'])by(key+'-panel').hidden=key!==scene
     if(!scene)return
+    if(scene==='finale')labelStars(false)
     const pool=locationName==='pool'
     by('moment-switch').hidden=by('moment-material').hidden=scene!=='summer'
     by('moment-switch').textContent=pool?'Wānaka':'Palm Springs'
@@ -201,7 +202,19 @@ export function createChapters({low,reduced,hasGL}){
   by('moment-reset').onclick=()=>send('reset')
   by('moment-plus').onclick=()=>send('zoom',{factor:.83})
   by('moment-minus').onclick=()=>send('zoom',{factor:1.2})
-  function tap(x,y){model?.tap(x,y);if(current==='summer')updateDolly();send('tap',{x,y});refresh()}
+  function labelStars(scattered){
+    if(!reduced)return
+    by('scatter').textContent=scattered?'Reassemble':'Scatter'
+    const cue='Drag to orbit. Tap to '+(scattered?'reassemble':'scatter')+' the stars.'
+    by('finale-cue').textContent=cue
+    host.setAttribute('aria-label',cue)
+  }
+  function tap(x,y){
+    model?.tap(x,y)
+    if(current==='summer')updateDolly()
+    if(current==='finale')labelStars(model?.scattered)
+    send('tap',{x,y});refresh()
+  }
   function move(dx,dy){model?.move(dx,dy);send('move',{dx,dy});refresh()}
   by('scatter').onclick=()=>tap(.5,.47)
   host.onpointerdown=e=>{
