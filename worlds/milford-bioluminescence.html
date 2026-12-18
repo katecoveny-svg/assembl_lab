@@ -90,6 +90,14 @@
     #still h1{font-size:30px}
     #still p{font-size:14px}
   }
+  footer h1{font:500 clamp(19px,2.2vw,32px)/1.1 system-ui;letter-spacing:-.045em}
+  footer{width:min(98vw,560px);white-space:normal}
+  #route{display:flex;gap:6px;align-items:center;justify-content:center}
+  #route button{padding:0 13px;min-width:44px}
+  #caption{max-width:39ch;text-align:center;text-wrap:balance;margin:0;line-height:1.35}
+  body::after{background:linear-gradient(#02111c8c,transparent 18% 55%,#010712db)}
+  @media(max-height:550px){#caption{display:none}footer{gap:0}}
+  @media(max-width:360px){#route button,.strip button{padding:0 8px}}
 </style>
 <script type="importmap">
 {
@@ -152,7 +160,12 @@
 </figure>
 <footer>
   <h1>Piopiotahi / Milford Sound</h1>
-  <span>Trace the water to stir the plankton</span>
+  <div id="route" role="group" aria-label="Explore three simulated viewpoints">
+    <button id="back" aria-label="Previous stop">←</button>
+    <button id="forward">Start tour →</button>
+    <button id="share">Copy stop</button>
+  </div>
+  <p id="caption" aria-live="polite">Trace the water to stir the glow, or take a three-stop tour of this imagined night on the fiord.</p>
   <div class="strip" role="group" aria-label="Atmosphere and water">
     <button data-preset="biolum">Night</button>
     <button data-preset="aurora">Aurora</button>
@@ -493,10 +506,10 @@ function drift(t){
 drift(0);
 const $=id=>document.getElementById(id);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-let paused=reduced.matches,flight=null;
+let paused=reduced.matches,flight=null,dirty=true;
 function pause(value){
   paused=value;
-  if(value)flight=null;
+  if(value&&flight){camera.position.copy(flight.to);flight=null;dirty=true}
   $('motion').textContent=value?'Play':'Pause';
   controls.enableDamping=!value;
   $('fpsReadout').textContent=value?'Motion paused':'';
@@ -524,6 +537,9 @@ setDrift(true);
 $('btnCamera').onclick=()=>setDrift(!drifting);
 controls.addEventListener('start',()=>setDrift(false));
 $('reset').onclick=()=>{
+  stop=-1;
+  $('forward').textContent='Start tour →';$('forward').removeAttribute('aria-label');
+  $('caption').textContent='Trace the water to stir the glow, or start the tour.';
   camera.position.set(0,4,65);
   controls.target.set(0,5.7,-22);
   controls.update();
@@ -554,7 +570,43 @@ function preset(key){
     btn.onclick=()=>preset(btn.dataset.preset);
   });
 }
-preset('biolum');
+// A link carries a viewpoint and light preset only, never location data.
+const stops=[
+  ['Above the fiord',[6,23,62],'dawn','Look between the overlapping ridges. Drag sideways to see which slopes are closest.'],
+  ['At water level',[3.4,2.2,59],'biolum','Trace a line beside the boat. The simulated plankton flash where you disturb the water.'],
+  ['Southern sky',[-13,8,62],'aurora','Compare the reflection with Night. This is an imagined aurora, not a forecast.']
+];
+let stop=-1;
+function visit(i,light){
+  stop=(i+stops.length)%stops.length;
+  const [title,eye,sky,caption]=stops[stop];
+  preset(light||sky);
+  viewpoint(...eye);
+  $('caption').textContent=caption;
+  $('forward').textContent=(stop+1)+'/3 · '+title+' →';
+  $('forward').setAttribute('aria-label',title+'. Continue to '+stops[(stop+1)%3][0]);
+  if(stop===1)for(let j=0;j<5;j++)addWake(1+j*.36,44+j*1.6,1.2);
+}
+$('forward').onclick=()=>visit(stop+1);
+$('back').onclick=()=>visit(stop<0?2:stop-1);
+$('share').onclick=async()=>{
+  const link=new URL(location.href);
+  link.search='';
+  link.hash='';
+  const selected=document.querySelector('[data-preset][aria-pressed=true]').dataset.preset;
+  if(stop>=0)link.searchParams.set('stop',stop+1);
+  link.searchParams.set('sky',selected);
+  try{await navigator.clipboard.writeText(link.href);showToast('Viewpoint and light copied')}
+  catch{window.prompt('Copy this scene link',link.href)}
+};
+const params=new URLSearchParams(location.search);
+const skyKey=Object.hasOwn(presets,params.get('sky'))?params.get('sky'):null;
+const requested=Number(params.get('stop'));
+if([1,2,3].includes(requested))visit(requested-1,skyKey);
+else {
+  preset(skyKey||'biolum');
+  if(!skyKey)camera.position.set(3.4,2.2,59);
+}
 $('btnPulse').onclick=()=>{
   for(let i=0;i<7;i++) addWake((random()-.5)*22,camera.position.z-12-random()*18,1.45);
 };
@@ -663,7 +715,7 @@ function resize(){
 resize();
 window.addEventListener('resize',resize);
 let last=performance.now(), stamp=last,frames=0,lastWake=-1;
-let dirty=true;
+
 for(const type of ['input','pointerdown','pointermove','resize','click','wheel'])
   window.addEventListener(type,()=>dirty=true,{passive:true});
 controls.addEventListener('change',()=>dirty=true);
@@ -686,10 +738,16 @@ function tick(now){
     drift(t);
     if(t-lastWake>.88){
       lastWake=t;
-      addWake(skiff.position.x,skiff.position.z,.57);
+      // Two short eddies behind the stern as the skiff turns.
+      const heading=skiff.rotation.y;
+      for(const side of [-1,1]){
+        const x=side*.51,z=-1.46;
+        addWake(skiff.position.x+x*Math.cos(heading)+z*Math.sin(heading),
+          skiff.position.z-x*Math.sin(heading)+z*Math.cos(heading),.78);
+      }
     }
     if(drifting){
-      camera.position.lerp(cameraGoal.set(Math.sin(t*.085)*3,4+.35*Math.sin(t*.18),65+Math.sin(t*.09)*2),dt*2);
+      camera.position.lerp(cameraGoal.set(3.4+Math.sin(t*.085)*2,2.2+.32*Math.sin(t*.18),59+Math.sin(t*.09)*2),dt*2);
     }
     frames++;
     if(now-stamp>750){

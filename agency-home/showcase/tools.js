@@ -7,11 +7,21 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 const low=matchMedia('(pointer:coarse)').matches||innerWidth<780
 const stage=$('stage'), models=new Map(),failed=new Set()
 const clamp=x=>Math.max(0,Math.min(1,x))
-let job=0,active='',previous=0,trim=0,stripe=0,dusk=false,angle=null,dirty=true
+let job=0,active='',previous=0,trim=0,reverse=false,dusk=false,angle=null,dirty=true
 function schedule(){if(!job&&!document.hidden)job=requestAnimationFrame(frame)}
 function button(id,fn){$(id).onclick=()=>{fn();schedule()}}
-button('trim',()=>{trim=(trim+1)%3})
-button('stripe',()=>{stripe=(stripe+1)%3})
+button('trim',()=>{
+ trim=(trim+1)%3
+ const paint=['Deep jade','Pacific pearl','Kauri bronze'][trim]
+ $('trim').textContent='Hull · '+paint
+ const url=new URL($('aboard').href)
+ url.searchParams.set('hull',paint)
+ $('aboard').href=url.href
+})
+button('stripe',()=>{
+ reverse=!reverse
+ $('stripe').textContent=reverse?'View from pool':'View from inside'
+})
 button('light',()=>{dusk=!dusk;$('light').textContent=dusk?'View by day':'View at dusk'})
 button('tilt',()=>{angle=angle===0?78:0;$('tilt').textContent=angle?'Close blades':'Open blades'})
 async function roof(canvas){
@@ -50,13 +60,13 @@ async function roof(canvas){
   renderer.render(scene,camera)
  }}
 }
-const controls={launch:['trim'],pool:['stripe','light'],roof:['tilt']}
+const controls={yacht:['trim'],pool:['stripe','light'],roof:['tilt']}
 async function load(name){
  if(models.has(name)||failed.has(name))return
  models.set(name,null)
  const canvas=document.createElement('canvas')
  try{
-  const view=name==='roof'?await roof(canvas):await (await import('./world/summer-'+name+'.js?v=bay5')).createSummer({canvas,low,reduced})
+  const view=name==='yacht'?(await import('./marine.js?v=1')).marine(canvas,low):name==='roof'?await roof(canvas):await (await import('./world/summer-pool.js?v=bay5')).createSummer({canvas,low,reduced})
   stage.append(canvas)
   models.set(name,{view,canvas})
   dirty=true;schedule()
@@ -68,34 +78,50 @@ function frame(t){
  const h=innerHeight,w=innerWidth
  const positions=sections.map(el=>el.getBoundingClientRect().top/h)
  let index=0
- positions.forEach((y,i)=>{if(y<.49)index=i})
+ positions.forEach((y,i)=>{if(y<.42)index=i})
  const name=sections[index].dataset.view
  const progress=reduced?.5:clamp((index===0?0:.5)-positions[index])
  if(stage.dataset.stop!==sections[index].id){
+  if(index!==1){reverse=false;$('stripe').textContent='View from inside'}
   stage.dataset.stop=sections[index].id
-  stage.style.backgroundImage='url(/showcase/stills/'+['summer-launch','summer-pool','inside-wide','pavilion-dusk-wide'][index]+'.webp)'
+  stage.style.backgroundImage=index===0?'':'url(/showcase/stills/'+['','summer-pool','inside-wide','pavilion-dusk-wide'][index]+'.webp)'
  }
  if(active!==name){
-  active=name;dirty=true
+  active=name;dirty=true;stage.classList.remove('assembling')
   for(const id of Object.values(controls).flat())$(id).hidden=true
-  for(const m of models.values())m?.canvas.classList.remove('live')
+
+  if(!models.get(name))setTimeout(()=>{
+   if(active===name&&!models.get(name)){
+    for(const m of models.values())m?.canvas.classList.remove('live')
+    if(!failed.has(name))stage.classList.add('assembling')
+   }
+  },420)
   load(name)
  }
- if(!reduced&&!navigator.connection?.saveData&&positions[index]<-.12&&sections[index+1])load(sections[index+1].dataset.view)
+ if(!reduced&&!navigator.connection?.saveData&&positions[index]<-.06&&sections[index+1])load(sections[index+1].dataset.view)
  const model=models.get(name)
- if(!model)return
+ if(!model){
+  if(failed.has(name))stage.classList.remove('assembling')
+  if(failed.has(name))for(const m of models.values())m?.canvas.classList.remove('live')
+  return
+ }
+ stage.classList.remove('assembling')
  const {view,canvas}=model
  if(dirty){view.resize(w,h);dirty=false}
- if(name==='roof')view.draw(progress)
+ if(name==='yacht')view.draw(clamp(progress*2),reduced?0:t*.001,trim)
+ else if(name==='roof')view.draw(progress)
  else{
-  const state=name==='launch'?{x:-.24+progress*.98,y:.02,zoom:1-progress*.36,fabric:trim}:{step:reduced?(index===1?.21:.73):.08+.32*clamp(.5-positions[1])+.39*clamp(.5-positions[2]),dusk:+dusk,fabric:stripe}
+  const state={step:reverse?1:reduced?(index===1?.21:.73):.08+.32*clamp(.5-positions[1])+.39*clamp(.5-positions[2]),dusk:+dusk,fabric:0}
   // Restoring a camera also invalidates baked shadows. Keep them between frames.
   const pose=JSON.stringify(state)
   if(pose!==model.pose){view.restore(state);model.pose=pose}
   view.render(t*.001,Math.min(.12,(t-previous)*.001))
  }
  previous=t
- canvas.classList.add('live')
+ if(!canvas.classList.contains('live')){
+  for(const m of models.values())if(m&&m!==model)m.canvas.classList.remove('live')
+  canvas.classList.add('live')
+ }
  for(const id of controls[name])$(id).hidden=false
  if(!reduced&&name!=='roof'&&!document.querySelector('dialog[open]'))schedule()
 }
