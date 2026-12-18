@@ -175,8 +175,8 @@ export function lounge({T,group,low,tex,swatch}){
  // Two unequal clusters and a quiet space in the middle. Bias each back
  // toward the channel upholstery and leave room for its neighbour.
  const scatter=[
-  [-.88,.455,.446,.21,-.44,.18,white],[-.635,.486,.39,.19,-.35,-.134,0xd1ad63],
-  [.081,.57,.428,.213,-.365,-.127,ivory],[.617,.466,.452,.193,-.38,.079,0x48776e],
+  [-.88,.455,.446,.21,-.44,.18,white],[-.635,.486,.39,.19,-.35,-.134,0x92a7a0],
+  [.081,.57,.428,.213,-.365,-.127,ivory],[.617,.466,.452,.193,-.38,.079,0x265e61],
   [.877,.465,.397,.216,-.417,-.18,white]]
  for(const [a,w,h,d,lean,tilt,c] of scatter){
   const [x,y,z]=radial(a,1.946,.454+h*.421)
@@ -192,6 +192,23 @@ export function lounge({T,group,low,tex,swatch}){
    return [p[0]+cos(k)*lateral,p[1],p[2]+sin(k)*lateral]
   })
   tube('cloth',0xd6c3a5,welt,.0038,32,true)
+ }
+ // Merino throw tucked into the left cushion seam. Follow the seat
+ // crown, roll over its front edge and let the folds relax at the hem.
+ function blanket(u,v){
+  const a=-.31+(u-.5)*.396+.025*sin(5*v+2*u)
+  const drape=Math.max(0,(v-.58)/.42)
+  const ripple=sin(31*u+2*v)+.5*sin(57*u+v*4)
+  const radius=1.87-.53*Math.min(1,v/.65)-.036*drape+.012*drape*ripple
+  return radial(a,radius,.493+.014*ripple+.016*sin(6*u)-.383*drape+.009*sin(16*u)*drape)
+ }
+ piece('cloth',grid(54,26,blanket),0x467374,0,0,0,1.4,2,(i)=>{
+   const row=Math.floor(i/55)
+   return row===22||row===24?1.9:.91+.1*cos(i*1.7)
+ })
+ for(let j=0;j<44;j++){
+  const [x,y,z]=blanket((j+.5)/44,1)
+  tube('cloth',0xe6ded1,[[x,y,z],[x+.004,y-.024,z+.003],[x+.01*sin(j),y-.045-.009*sin(8*j),z+.006]],.003,3)
  }
  // Slung leather lounge chairs. Tapered walnut X-frames, bentwood rails
  // and a fine welt running around the upholstered sling.
@@ -228,7 +245,7 @@ export function lounge({T,group,low,tex,swatch}){
  chair(-2.822,-3.18,-1.93)
  // Broad woven rug, narrow nested border.
  anchor(rootX,rootZ)
- for(const [i,c] of [0xac8a5e,0xfff4dc,0xad915d,0xffebc9].entries()){
+ for(const [i,c] of [0x425e5f,0xf3edda,0x607976,0xe5daca].entries()){
   const inset=[0,.051,.13,.151][i]
   block('rug',c,0,.009+i*.001,0,5.21-2*inset,.016,4.85-2*inset,.006)
  }

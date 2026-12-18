@@ -109,6 +109,9 @@ function receive(m){
  if(!visible)last=0
  const changed=focus!==m.focus
  focus=m.focus
+ // Enter the walk on an explicit invitation. Leave reduced-motion visitors
+ // at the controls and respect a user pausing to look around.
+ if(changed&&focus&&visible&&m.motion&&!reduced&&place==='pool'&&!model.walk.touring)model.travel()
  $('toolbar').hidden=!focus
  if(changed&&!focus){
   if($('schedule').open)$('schedule').close()
@@ -159,6 +162,7 @@ canvas.onpointermove=e=>{
  if(move?.id!==e.pointerId)return
  const dx=e.clientX-move.x,dy=e.clientY-move.y
  move.d+=Math.abs(dx)+Math.abs(dy)
+ if(move.d>=7&&model.walk.touring)model.walk.stop()
  move.x=e.clientX;move.y=e.clientY
  model.move(dx/innerWidth,dy/innerHeight);frame()
 }
@@ -190,7 +194,7 @@ canvas.addEventListener('webglcontextlost',()=>fail('WebGL lost'))
 window.addEventListener('pagehide',e=>{if(!e.persisted){cancelAnimationFrame(raf);clearTimeout(wake);if(fence)gl.deleteSync(fence);model?.dispose()}})
 async function start(){
  send('loading',{stage:'scene'})
- const {createSummer}=await import('./world/summer-pool.js?v=ps7')
+ const {createSummer}=await import('./world/summer-pool.js?v=bay1')
  send('loading',{stage:'materials'})
  model=await createSummer({canvas,low,reduced})
  gl=canvas.getContext('webgl2')
