@@ -135,7 +135,16 @@ export function diagram(svg,plan,portrait=false){
       rect(waterline,i*run/steps,0,run/steps,Math.min(1.16,w*.48),'#deeee0',{...stroke('#356a64',.015),opacity:.96-.45*i/steps})
     }
   }
-  if(h){
+  if(plan.louvre){
+    const {width:w,depth:b,finish,angle}=plan.louvre
+    const colour={Bronze:'#87664b',Carbon:'#353c40',Chalk:'#ede9db'}[finish]
+    const frame=group(site,here(h.x0,h.z0),{'data-layer':'louvres'})
+    const n=Math.ceil((b-.26)/.19),pitch=(b-.26)/n
+    const face=Math.max(.03,pitch*.98*Math.cos(angle*Math.PI/180))
+    for(let i=0;i<n;i++)rect(frame,.13,.13+pitch*(i+.5)-face/2,w-.26,face,colour,stroke(ink,.009))
+    rect(frame,.065,.065,w-.13,b-.13,'none',stroke(colour,.13))
+    rect(frame,0,0,w,b,'none',stroke(ink,.025))
+  }else if(h){
     const {width:w,depth:b,seats}=pavilion
     const kitchen=group(site,here(h.x,h.z),{'data-layer':'pavilion'})
     const side=w/2,back=-b/2
@@ -190,7 +199,8 @@ export function diagram(svg,plan,portrait=false){
   const key=group(sheet,portrait?'translate(32 722)':'translate(780 0)')
   if(!portrait)label(key,0,98,'Site plan',47,{'font-family':'Georgia, Times New Roman, serif','letter-spacing':-1.5})
   const rows=[]
-  if(pavilion)rows.push([swatch,title(pavilion.finish)+' pavilion',pavilion.width+' × '+pavilion.depth+' m  ·  '+pavilion.seats+' seats'])
+  if(plan.louvre)rows.push([ink,plan.louvre.finish+' louvres',pavilion.width+' × '+pavilion.depth+' m  ·  '+plan.louvre.angle+'° open'])
+  else if(pavilion)rows.push([swatch,title(pavilion.finish)+' pavilion',pavilion.width+' × '+pavilion.depth+' m  ·  '+pavilion.seats+' seats'])
   if(pool)rows.push(['#5fa49f','Pool',pool.length+' × '+pool.width+' m  ·  '+pool.depth+' m deep'])
   rows.push([timber?'#c09566':'#cdc2a2',timber?'Timber deck':'Stone terrace',r(plan.deckArea??(W*D-(pool?pool.length*pool.width:0)))+(timber?' m² of decking':' m² of paving')])
   if(garden.count)rows.push(['#6b8457',({lush:'Lush native',native:'Native',coastal:'Coastal'})[garden.style]+' planting',garden.count+(garden.count===1?' plant':' plants')])

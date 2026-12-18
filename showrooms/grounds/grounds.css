@@ -65,6 +65,8 @@ input[type=range]{accent-color:var(--ink);margin:0;width:100%;height:28px}
 #adjustments select{grid-column:2/-1;border:1px solid #abb3a4;padding:6px 9px;border-radius:9px}
 .scroll small,#disclaimer{font-size:13px;color:#536557;display:block;line-height:1.43}
 #summary{font-size:17px;line-height:1.42;letter-spacing:-.3px}
+#copy-estimate,#estimate-text{display:block;width:100%;margin:10px 0}
+#estimate-text{padding:10px;border:1px solid #abb3a4;border-radius:9px;resize:vertical}
 #items>div{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--rule)}
 #items b{font-weight:560}#print{font-size:14px;height:40px;padding:0 15px}
 #messages{padding:0;list-style:none;margin:0}
@@ -129,7 +131,7 @@ input[type=range]{accent-color:var(--ink);margin:0;width:100%;height:28px}
 @media print{
  @page{size:A4;margin:14mm}
  body,main,#plan,#sheet,header,.scroll{position:static!important;display:block!important;overflow:visible;width:100%!important;height:auto!important;max-height:none!important;padding:0!important;background:white;box-shadow:none;color:#1b3228;transform:none;border:0}
- main>*:not(header,#plan,#sheet),header>*:not(h1),#sheet>*:not(.scroll,.sheetTotal),#print,#adjustments,.real,.actions{display:none!important}
+ main>*:not(header,#plan,#sheet),header>*:not(h1),#sheet>*:not(.scroll,.sheetTotal),#print,#copy-estimate,#estimate-text,#adjustments,.real,.actions{display:none!important}
  #plan{height:84mm!important}#details[hidden],#details{display:block!important}
  h1{display:block;font-size:21px;margin:0;padding:0}h1:before{content:'assembl.  /  '}
  #summary{font-size:14px}#items>div{padding:5px 0}#messages li,#disclaimer{font-size:12px}#disclaimer{margin:7px 0}
@@ -138,3 +140,31 @@ input[type=range]{accent-color:var(--ink);margin:0;width:100%;height:28px}
 
 @media(max-width:374px){#progress{width:35px}#track{gap:1px}#estimate{gap:6px}#tune{padding-left:6px}#total{font-size:15px}#left{max-width:112px;white-space:normal;text-align:left}#edit{padding:0 11px}.actions{gap:4px}.actions button,#clear{width:36px}.actions svg{width:17px}}
 @media(min-width:901px) and (max-width:1080px){.timeline{left:53%}#composer{width:35vw}#progress{width:54px}}
+
+#studioLink{display:inline-flex;align-items:center;padding:0 18px;min-height:46px;color:inherit;text-decoration:none}
+.roof #adjustments label{min-height:48px}
+.roof #adjustments input{height:44px}
+.roof .tabs button,.roof #tune{min-height:44px}
+.roof.flat #estimate{gap:0}
+.roof #loading a{pointer-events:auto}
+.roof #loading:has(a):after{content:none}
+@media(max-width:650px){
+ #studioLink{font-size:14px;padding:0 14px}
+ .roof #estimate{padding:9px 12px}
+ .roof #left{display:none}
+ .roof #costs small{font-size:11px}
+ .roof.folded .timeline{bottom:calc(var(--gap) + 71px + env(safe-area-inset-bottom))}
+ .roof #track button,.roof #progress{min-height:44px}
+ .roof #track button{min-width:44px}
+ .roof #track{padding:0 3px}
+ .roof .tools{top:calc(100% - 185px - env(safe-area-inset-bottom))}
+ .roof .tools button{width:44px;height:44px}
+ .roof #cameras button{padding:0 clamp(6px,2.8vw,13px);min-width:44px;min-height:44px}
+ .roof .actions button{width:44px;height:44px}
+}
+@media(max-width:374px){
+ #studioLink{font-size:13px;padding:0 10px}
+ .roof #estimate{padding:7px 8px}
+ .roof h1{display:none}
+ .roof #track{gap:4px}
+}

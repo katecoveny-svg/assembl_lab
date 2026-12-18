@@ -1,139 +1,115 @@
-<!doctype html><html lang="en-NZ"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Louvre Studio · assembl lab</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f9f8f4;color:#242922;font:16px/1.45 Arial,sans-serif}header,footer,.line{display:flex;justify-content:space-between;align-items:center;gap:10px}header,footer{padding:18px 4vw}header a:first-child{font-size:25px;letter-spacing:-1.4px;font-weight:bold}a{color:inherit;text-underline-offset:4px}header a{text-decoration:none}main{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,32vw);margin:0 3vw;gap:3vw}article{position:sticky;top:12px;height:82vh;background:radial-gradient(ellipse at 45% 40%,#fffdf5,#e3ddce);border-radius:18px;overflow:hidden}canvas{width:100%;height:100%;touch-action:pan-y;cursor:grab}article div{position:absolute;left:5%;top:5%;pointer-events:none}small,footer{font-size:13px;color:#55594e}h1{font-size:clamp(32px,4vw,72px);line-height:1;letter-spacing:-.06em;font-weight:500;margin:6px 0}aside{padding:1em 1vw}label{display:block;margin:13px 0}input,select,button,textarea{accent-color:#58634a;font:inherit}input[type=range]{width:100%;margin:7px 0;display:block}select,input[type=number],textarea,button{background:transparent;padding:9px;border:1px solid #bcbcaf;border-radius:9px;color:inherit;max-width:100%}input[type=number]{width:125px}button{cursor:pointer}hr{border:none;border-top:1px solid #d9d6cc;margin:18px 0}output{float:right;font-weight:bold}#price{font-size:28px;letter-spacing:-1px}#mail{display:block;background:#273529;color:#fff;text-decoration:none;text-align:center;border-radius:40px;padding:14px;margin:16px 0}textarea{width:100%}summary{cursor:pointer;padding:10px 0}#hint{position:absolute;bottom:4%;left:5%}#hint button{background:#fff9}
-@media(max-width:800px){main{display:block}article{height:43svh;min-height:295px;top:0;z-index:1}aside{padding:12px}header{padding:10px 4vw}header a:first-child{font-size:20px}#hint{bottom:2%}#hint button{font-size:13px;padding:6px}}
-</style>
-<header><a href="https://lab.assembl.co.nz/">assembl.lab</a><a href="https://lab.assembl.co.nz/brief/">Build a sales tool ↗</a></header>
-<main><article><canvas id="physical" style="position:absolute;inset:0;pointer-events:none" aria-hidden="true"></canvas><canvas aria-label="Rotatable axonometric drawing of your louvre roof and its shadow"></canvas><div><small>01 / OUTDOOR LIVING</small><h1>Louvre Studio</h1><small id="size"></small></div><span id="hint"><button id="turn">Rotate 45°</button> <button id="view">View from above</button></span></article>
-<aside><small>INDICATIVE SUPPLY ONLY · NZD</small><div class="line"><b id="price" aria-live="polite"></b><button id="save">Save baseline</button></div><small id="delta">Save a baseline to compare changes.</small>
-<hr><details open><summary><b>Design from a brief</b></summary>
-<label>What would you like to cover?<textarea rows="3" id="request" maxlength="300">4.5 × 3 m in Carbon, motorised with LEDs. Budget $11,000</textarea></label>
-<small>Local rules recognise dimensions, finish, motor, lights and budget. Review the changes before applying them.</small>
-<div class="line" style="margin:10px 0"><button id="local" style="background:#29392b;color:white">Preview changes</button></div>
-<div id="proposal" role="status"></div><button id="apply" hidden>Apply to roof</button>
-</details><hr><label>Width <output></output><input type="range" id="width" min="2" max="6" step=".1" value="4"></label>
-<label>Projection <output></output><input type="range" id="depth" min="2" max="4" step=".1" value="3"></label>
-<label>Blade opening <output></output><input type="range" id="angle" min="0" max="90" value="56"></label>
-<label>Sun elevation <output></output><input type="range" id="sun" min="15" max="85" value="66"></label>
-<small>Drag to rotate. Shadows show direct sunlight from a fixed direction on level ground.</small>
-<label class="line">Powder coat<select id="finish"><option>Bronze</option><option>Chalk</option><option>Carbon</option></select></label>
-<label><input type="checkbox" id="motor" checked> Motorised blades</label><label><input type="checkbox" id="light"> Integrated LED strips</label>
-<label class="line">Budget NZD<input id="budget" type="number" min="0" placeholder="Optional"></label><p id="advice" aria-live="polite"></p><button id="fit" hidden></button>
-<details open><summary>Sample cost breakdown</summary><div id="lines"></div></details>
-<small>Fictional demo rates including GST. Installation, foundations, delivery and electrical work excluded. Dimensions and spans require supplier review.</small>
-<hr><label>Site and access notes<textarea id="notes" rows="3" maxlength="400" placeholder="Suburb, deck surface and access…"></textarea></label>
-<details id="aiReview"><summary>Prepare an AI review</summary><small>Copy this prompt into your preferred AI assistant. It includes the current roof and sample costs. Your notes and original wording stay private.</small><textarea id="prompt" aria-label="Prompt for an AI assistant" rows="7" readonly></textarea><button id="copyPrompt">Copy AI prompt</button></details><details><summary>Review project brief</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="brief"></pre></details>
-<a id="mail">Open email draft ↗</a><small>Send to Assembl to discuss a configurator for your products. No order is placed.</small></aside></main>
-<footer>assembl / Product study 01 <a href="https://www.assembl.co.nz/">Visit assembl ↗</a></footer>
-<script>
-const $=id=>document.getElementById(id),cv=document.querySelector('canvas[aria-label]'),ctx=cv.getContext('2d'),rad=Math.PI/180,money=n=>n.toLocaleString('en-NZ',{style:'currency',currency:'NZD',maximumFractionDigits:0});
-let renderRoof=null;let yaw=2.47,topView=false,baseline,total;
-function quote(w,d,m,l){return [1800,Math.round(w*d*620),m?1150:0,l?Math.round(2*w*95):0]}
-function update(){
- const [w,d,a,s]=['width','depth','angle','sun'].map((k,i)=>{let n=+$(k).value;$(k).previousElementSibling.value=i<2?n.toFixed(1)+' m':n+'°';return n});
- const parts=quote(w,d,$('motor').checked,$('light').checked),labels=['Posts & frame','Roof · '+(w*d).toFixed(2)+' m²','Motor','LED · '+(2*w).toFixed(1)+' m'];
- total=parts.reduce((x,y)=>x+y);$('price').textContent=money(total);
- $('size').textContent=w.toFixed(1)+' × '+d.toFixed(1)+' m   /   '+(w*d).toFixed(2)+' m²';
- $('lines').innerHTML=parts.map((x,i)=>'<div class="line"><span>'+labels[i]+'</span><span>'+money(x)+'</span></div>').join('');
- if(baseline)$('delta').textContent=money(total-baseline)+' vs saved '+money(baseline);
- const b=+$('budget').value,gap=total-b;
- $('advice').textContent=b>0?(gap<=0?money(-gap)+' below your supply budget.':money(gap)+' over. '+(parts[3]>=gap?'Remove LEDs to fit.':parts[2]>=gap?'Try manual blades to fit.':'Try reducing the roof area or removing options.')):'';
- const options=[[mValue(),false],[false,lValue()],[false,false]].map(([m,l])=>({m,l,cost:quote(w,d,m,l).reduce((x,y)=>x+y)})).filter(v=>v.cost<=b).sort((x,y)=>y.cost-x.cost);
- function mValue(){return $('motor').checked}
- function lValue(){return $('light').checked}
- const alt=options[0];$('fit').hidden=!(b>0&&gap>0&&alt);
- if(alt&&gap>0){
- $('advice').textContent=money(gap)+' over. Keep the same footprint and save '+money(total-alt.cost)+'.';
- $('fit').textContent='Try '+[alt.m?'motorised':'manual',alt.l?'LEDs':'no LEDs',money(alt.cost)].join(' · ');
- $('fit').onclick=()=>{baseline=total;clearOffer();$('motor').checked=alt.m;$('light').checked=alt.l;update()}
- }
- $('brief').textContent=['Louvre study · '+$('size').textContent,$('finish').value+' / '+a+'° opening',...parts.map((x,i)=>labels[i]+' '+money(x)),'Sample supply only '+money(total)+' incl GST',b>0?'Supply budget '+money(b):'Budget to confirm',$('notes').value.trim()||'Site and access to confirm','Please check spans, foundations, installation and electrical requirements.'].join('\n');
- const variants=[[false,false],[false,true],[true,false],[true,true]].map(([motor,light])=>(motor?'Motorised':'Manual')+(light?' with LED':' without LED')+' '+money(quote(w,d,motor,light).reduce((x,y)=>x+y))).join('\n');
- $('prompt').value=['Act as a NZ outdoor living sales assistant. Prepare a customer reply and a separate estimator checklist. Compare the selected roof with one alternative below. Keep the footprint fixed. Use only these fictional supply allowances including GST. Flag installation, foundations, electrical work and delivery as unknown. Ask about location, access, existing surface and mounting. Do not claim structural suitability or provide a binding quote.', $('size').textContent+' · '+$('finish').value, 'Selected '+($('motor').checked?'motorised':'manual')+($('light').checked?' with LED':' without LED')+' · '+money(total),b>0?'Budget NZD '+money(b):'Ask for the budget','Options in NZD',variants].join('\n');
- $('copyPrompt').textContent='Copy AI prompt';
- $('mail').href='mailto:assembl@assembl.co.nz?subject=Louvre%20configurator&body='+encodeURIComponent($('brief').textContent);
- if(renderRoof){try{renderRoof(w,d,a*rad,s*rad,yaw,topView,$("finish").selectedIndex,$("light").checked,$("motor").checked);return}catch{renderRoof=null;$("physical").hidden=true;cv.style.opacity=1}}
- draw(w,d,a*rad,s*rad)
-}
-function draw(w,d,a,s){
- const W=cv.clientWidth,H=cv.clientHeight,r=Math.min(devicePixelRatio,2);
- cv.width=W*r;cv.height=H*r;ctx.scale(r,r);
- const C=Math.cos(yaw),S=Math.sin(yaw),E=topView?1.54:.53,U=Math.cos(E),V=Math.sin(E),k=Math.min(W*.83/Math.hypot(w+.7,d+.7),H*.61/(Math.hypot(w+.7,d+.7)*V+2.6*U));
- function project([x,y,z]){return [W/2+k*(x*C-z*S),H*.55+k*((x*S+z*C)*V-(y-1.3)*U)]}
- function poly(pts,color){ctx.beginPath();pts.map(project).forEach(([x,y])=>ctx.lineTo(x,y));ctx.closePath();ctx.fillStyle=color;ctx.fill()}
- const faces=[],base=[[108,86,65],[222,216,201],[56,60,59]][$('finish').selectedIndex];
- function box(x,y,z,X,Y,Z,t=0,col=base,shadow=true){
- let p=Array.from({length:8},(_,i)=>{let u=(i&2?1:-1)*Y/2,v=(i&4?1:-1)*Z/2;return [x+(i&1?1:-1)*X/2,y+u*Math.cos(t)-v*Math.sin(t),z+v*Math.cos(t)+u*Math.sin(t)]});
- for(let f of [[0,1,3,2],[4,6,7,5],[0,2,6,4],[1,5,7,3],[0,4,5,1],[2,3,7,6]]){
- let q=f.reverse().map(i=>p[i]),[A,B,D]=q;
- const sub=P=>P.map((v,i)=>v-A[i]),[b,c,e]=sub(B),[h,j,l]=sub(D),nx=c*l-e*j,ny=e*h-b*l,nz=b*j-c*h;
- if(shadow)poly(q.map(([x,y,z])=>[x+y*.6/Math.tan(s),0,z+y*.8/Math.tan(s)]),'#948979');
- if((nx*S+nz*C)*U+ny*V<=0)continue;
- let light=.77+.55*Math.max(0,(ny*Math.sin(s)-(.6*nx+.8*nz)*Math.cos(s))/Math.hypot(nx,ny,nz));
- faces.push([q.reduce((sum,[x,y,z])=>sum+(x*S+z*C)*U+y*V,0),q,'rgb('+col.map(v=>Math.round(v*light)).join(',')+')'])
- }}
- const pad=.34;
- for(let i=0;i<26;i++){let x=-w/2-pad+i*(w+2*pad)/26,X=x+(w+2*pad)/26-.009;poly([[x,0,-d/2-pad],[X,0,-d/2-pad],[X,0,d/2+pad],[x,0,d/2+pad]],['#cdb699','#dcc6aa','#d4bea3'][i%3])}
- for(let sign of [-1,1]){
- for(let side of [-1,1])box(sign*(w-.13)/2,1.19,side*(d-.13)/2,.13,2.38,.13);
- box(0,2.49,sign*(d-.13)/2,w,.22,.13);
- box(sign*(w-.13)/2,2.49,0,.13,.22,d-.26);
- if($('light').checked)box(0,2.605,sign*(d-.13)/2,w-.3,.012,.035,0,[255,228,159],false)
- }
- let n=Math.ceil((d-.26)/.19),pitch=(d-.26)/n;
- for(let i=0;i<n;i++)box(0,2.5,-d/2+.13+pitch*(i+.5),w-.26,.027,pitch-.003,a);
- faces.sort((a,b)=>a[0]-b[0]).forEach(([,q,c])=>poly(q,c))
-}
-$('turn').onclick=()=>{yaw+=Math.PI/4;update()};$('view').onclick=()=>{topView=!topView;$('view').textContent=topView?'Angled view':'View from above';update()};
-$('save').onclick=()=>{baseline=total;$('save').textContent='Reset baseline';update()};
-
-$('copyPrompt').onclick=async()=>{try{await navigator.clipboard.writeText($('prompt').value);$('copyPrompt').textContent='Copied'}catch{$('prompt').focus();$('prompt').select();$('copyPrompt').textContent='Select Copy on your device'}}
-let proposed;
-function clearOffer(){proposed=null;$('apply').hidden=true;$('proposal').textContent=''}
-function localParse(raw){
- const q=raw.toLowerCase().replace(/,/g,''),o={};
- const m=q.match(/(\d+(?:\.\d+)?)\s*(mm|m)?\s*[×x]\s*(\d+(?:\.\d+)?)\s*(mm|m)?\b/);
- if(m){o.width=+m[1]/((m[2]||m[4])==='mm'?1000:1);o.depth=+m[3]/((m[4]||m[2])==='mm'?1000:1)}
- const b=q.match(/(?:budget\s*(?:of\s*)?(?:nzd\s*)?\$?|\$|nzd\s*)(\d+(?:\.\d+)?)\s*(k)?\b/);
- if(b)o.budget=+b[1]*(b[2]?1000:1);
- if(/\b(manual|no motor|without motor)\b/.test(q))o.motor=false;
- else if(/\b(motor|motorised|motorized|electric)\b/.test(q))o.motor=true;
- if(/\b(leds?|lights?|lighting)\b/.test(q))o.light=!/\b(no|without|remove|omit)\s+(?:leds?|lights?|lighting)/.test(q);
- for(const f of ['Carbon','Bronze','Chalk'])if(q.includes(f.toLowerCase()))o.finish=f;
- return o
-}
-function preview(o,source){
- if(!o||typeof o!=='object'||Array.isArray(o))throw Error();
- const fields=[],obj={};
- for(const [k,min,max] of [['width',2,6],['depth',2,4],['budget',1,10000000]]){
- if(!(k in o))continue;
- const n=o[k];if(!Number.isFinite(n)||n<min||n>max||(k!=='budget'&&!Number.isInteger(n*10))){
- $('proposal').textContent=source+' · Check '+k+'. Use '+min+' to '+max+(k==='budget'?' NZD.':' m in 0.1 m steps.');return}
- obj[k]=n;fields.push(k+' '+(k==='budget'?money(n):n+' m'))
- }
- for(const k of ['motor','light'])if(typeof o[k]==='boolean'){obj[k]=o[k];fields.push(k==='motor'?(o[k]?'motorised':'manual'):(o[k]?'LEDs':'no LEDs'))}
- if(['Carbon','Bronze','Chalk'].includes(o.finish)){obj.finish=o.finish;fields.push(o.finish)}
- if(!fields.length){$('proposal').textContent=source+' · No recognised options. Try 4 × 3 m, Chalk, manual.';return}
- const w=obj.width??+$('width').value,d=obj.depth??+$('depth').value,m=obj.motor??$('motor').checked,l=obj.light??$('light').checked,b=obj.budget??+$('budget').value;
- const cost=quote(w,d,m,l).reduce((x,y)=>x+y);
- $('proposal').textContent=source+' · '+fields.join(' · ')+'. Other settings stay unchanged. Sample total '+money(cost)+' ('+money(cost-total)+' change). '+(b?(cost>b?money(cost-b)+' over budget.':money(b-cost)+' remaining.'):'');
- proposed=obj;$('apply').hidden=false
-}
-$('local').onclick=()=>{clearOffer();preview(localParse($('request').value),'Local rules')};
-$('apply').onclick=()=>{
- if(!proposed)return;
- baseline=total;
- for(const [k,v] of Object.entries(proposed))$(k)[typeof v==='boolean'?'checked':'value']=v;
- clearOffer();update();$('proposal').textContent='Applied. Compare the new estimate with your previous roof above.'
-};
-
-let start;cv.onpointerdown=e=>{start=[e.clientX,yaw];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(start){yaw=start[1]+(e.clientX-start[0])*.012;update()}};cv.onlostpointercapture=()=>start=null;
-document.addEventListener('input',e=>{clearOffer();if(e.target.id!=='request')update()});window.addEventListener('resize',update);update()
-</script><script type="module">
-import {studio} from './roof.mjs?v=3';
-try{
- const surface=$('physical');renderRoof=studio(surface);
- surface.addEventListener('webglcontextlost',()=>{renderRoof=null;surface.hidden=true;cv.style.opacity=1;update()});
- cv.style.opacity=0;update()
-}catch{cv.style.opacity=1}
-</script></html>
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Louvre Studio · Size and cost a deck roof | assembl</title>
+<meta name="description" content="Describe your deck, compare a louvred roof with your budget and prepare a request for a supplier. Interactive concept with sample NZD supply rates.">
+<link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="studio.css?v=deck1">
+</head>
+<body>
+<header>
+  <a class="logo" href="/" aria-label="Assembl Lab home"><img src="/agency-home/pavilion/assets/wordmark.svg" alt="assembl."></a>
+  <h1>Louvre Studio</h1>
+  <a class="business" href="/brief/?sector=outdoor&amp;need=quote#plan">Build a sales tool ↗</a>
+</header>
+<main>
+ <section class="model" aria-label="Design preview">
+  <canvas id="deck" tabindex="0" aria-label="Louvre roof in 3D. Drag to orbit or use the camera buttons."></canvas>
+  <div id="fallback" hidden>
+   <canvas id="plan" aria-label="Rotatable roof diagram"></canvas>
+  </div>
+  <div id="opening"><span class="pulse"></span> assembling</div>
+  <div class="stamp"><span class="kicker" id="mode">Deck cover</span><span id="size"></span></div>
+  <button class="glass" id="reset" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.2 7M3 4v7h7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+  <div class="cam glass"><button id="turn">Rotate</button><button id="view" aria-pressed="false">Above</button><a id="garden" href="/showrooms/grounds/" target="_blank" rel="noopener">View in garden ↗</a></div>
+ </section>
+ <section class="panel" aria-label="Roof options and estimate">
+  <div class="estimate">
+   <div class="row"><span class="kicker">Sample supply · NZD incl GST</span><button class="text" id="save">Save baseline</button></div>
+   <div class="row"><strong id="price" aria-live="polite"></strong><button class="dark" id="review">Review brief ↗</button></div>
+   <p id="delta" hidden></p>
+   <p id="gap">Installation and delivery excluded.</p>
+  </div>
+  <nav aria-label="Configure your roof">
+   <button data-page="start" aria-current="page">Brief</button>
+   <button data-page="design">Design</button>
+   <button data-page="cost">Costs</button>
+  </nav>
+  <div class="scroll">
+   <section id="start">
+    <h2>What would it cost to cover your deck?</h2>
+    <p>Describe the size, finish and how you’ll use it. Add a supply budget to compare options.</p>
+    <form id="briefForm">
+     <div class="row"><label for="request">Your project</label><button class="text" id="example" type="button">Try an example</button></div>
+     <textarea required id="request" maxlength="900" rows="4" placeholder="A 4 × 3 m deck in Tauranga. Bronze, motorised, with lights for dinner outside. Up to $10k."></textarea>
+     <div class="row"><button class="dark" id="build">Read brief →</button><button class="text" type="button" data-go="design">Set by hand</button></div>
+    </form>
+    <div id="proposal" role="status" hidden></div>
+    <button class="dark" id="apply" hidden>Apply to roof →</button>
+    <button class="text" id="dismiss" hidden>Keep current roof</button>
+    <p id="engine" class="small"></p>
+    <details><summary>How the assistant works</summary>
+     <p>A small model trained on example phrases looks for priorities such as evening use and easy operation. You can correct its suggestions. When available, your browser’s built-in AI also looks for site details.</p>
+     <p>Measurements and costs use fixed rules. Reading locally keeps the brief on this device. The design link includes only roof settings and the sun angle. A separate AI review prompt is available when you review your brief. You decide whether to share it.</p>
+    </details>
+   </section>
+   <section id="design" hidden>
+    <div class="row"><h2>Size and finish</h2><button class="text" id="undo" hidden>Undo change</button></div>
+    <div class="twins">
+     <label>Width (m)<input type="number" id="width" inputmode="decimal" min="2" max="6" step=".001" required><small>2 to 6 m</small></label>
+     <label>Projection (m)<input type="number" id="depth" inputmode="decimal" min="2" max="4" step=".001" required><small>2 to 4 m</small></label>
+    </div>
+    <fieldset><legend>Powder coat</legend><div id="swatches">
+     <button type="button" data-finish="Bronze"><i></i>Bronze</button>
+     <button type="button" data-finish="Chalk"><i></i>Chalk</button>
+     <button type="button" data-finish="Carbon"><i></i>Carbon</button>
+    </div></fieldset>
+    <label class="slider">Blade opening <output for="angle"></output><input type="range" min="0" max="90" id="angle"></label>
+    <label class="slider">Sun elevation <output for="sun"></output><input type="range" min="15" max="85" id="sun"></label>
+    <p class="small">Indicative shade on a level deck with a fixed sun direction.</p>
+    <label class="switch"><input type="checkbox" id="motor">Motorised blades <span>+$1,150</span></label>
+    <label class="switch"><input type="checkbox" id="light">LED strips <span id="ledCost"></span></label>
+    <button class="dark wide" data-go="cost">Compare costs →</button>
+   </section>
+   <section id="cost" hidden>
+    <div class="row"><h2>Supply cost</h2><button class="text" data-go="design">Edit design</button></div>
+    <div id="lines"></div>
+    <label for="budget">Supply budget (NZD)</label>
+    <input type="number" min="1" max="99999999" step="1" id="budget" inputmode="numeric" placeholder="Optional">
+    <div id="priorities" hidden><p class="small">Suggested priorities · tap to change</p><div id="goals"></div></div>
+    <div id="advice" aria-live="polite"></div>
+    <div id="choices"></div>
+    <p id="base" hidden></p>
+    <button class="text" id="restore" hidden>Restore saved design</button>
+    <p class="small">Fictional supply rates including GST. Installation, foundations, delivery and electrical work are excluded. A supplier must check spans, fixings and site conditions.</p>
+   </section>
+   <div id="status" role="status" hidden></div>
+  </div>
+ </section>
+</main>
+<dialog id="dialog" aria-labelledby="reviewTitle">
+ <div class="row"><span class="kicker">Request for pricing</span><button id="close" aria-label="Close brief">×</button></div>
+ <h2 id="reviewTitle">Check your brief</h2>
+ <p id="gaps"></p>
+ <label id="confirmLabel" class="check"><input id="confirm" type="checkbox"><span></span></label>
+ <div class="twins">
+  <label>Site or suburb<input id="site" maxlength="80" autocomplete="off" placeholder="e.g. Tauranga"></label>
+  <label>Fixing method<input id="fixing" maxlength="120" placeholder="e.g. freestanding"></label>
+ </div>
+ <label>Site access<input id="access" maxlength="120" placeholder="Gate width, stairs or other constraints"></label>
+ <label>Other requirements<textarea rows="2" maxlength="450" id="notes" placeholder="What else should the supplier check?"></textarea></label>
+ <details id="aiReview"><summary>Prepare an AI review</summary>
+  <p class="small">Copy the sample costs, budget and design settings into an assistant of your choice. This leaves out your notes, site details and original description.</p>
+  <textarea id="prompt" aria-label="Prompt for an AI assistant" rows="7" readonly></textarea>
+  <button class="text" id="copyPrompt">Copy AI prompt</button>
+ </details>
+ <details open><summary>Review project brief</summary><pre id="brief"></pre></details>
+ <div class="send"><button class="dark" id="copy">Copy brief</button><button class="text" id="download">Save .txt</button><a id="mail" href="mailto:assembl@assembl.co.nz">Open email draft ↗</a></div>
+ <p id="copied" role="status"></p>
+ <p class="small">Copy or save this request for your supplier. Email opens a draft to Assembl to discuss a sales tool. Nothing is sent automatically.</p>
+</dialog>
+<noscript>Enable JavaScript to configure a louvred roof and prepare a brief.</noscript>
+<script type="module" src="app.mjs?v=deck1"></script>
+</body></html>

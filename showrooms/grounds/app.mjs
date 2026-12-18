@@ -1,5 +1,5 @@
 import {design,DEFAULT_BRIEF,DEFAULT_BUDGET,NOTE,budgetFromBrief} from './plan.mjs'
-import {diagram} from './diagram.mjs'
+import {diagram} from './diagram.mjs?v=roof1'
 
 const $=id=>document.getElementById(id)
 const show=(id,on=true)=>$(id).toggleAttribute('hidden',!on)
@@ -17,6 +17,9 @@ const samples=[
  ['A 10 × 2.5 m lap pool, a cedar pavilion for six and 60 coastal plants.',118000]
 ]
 const body=document.body
+// A Studio visit is a product preview on a reference site. Do not
+// feed its supply cost or measurements into the pavilion budget solver.
+let preview
 let stage,volume,plan,timer,toastTimer,flat=false,evening=false,paused=false
 let shared=false,revision=0,drawn=false,previousAmount
 let edits={},original,budget
@@ -28,8 +31,9 @@ function toast(text,ms=3400){
  toastTimer=setTimeout(()=>show('toast',false),ms)
 }
 function fold(on){
+ if(preview)on=true
  body.classList.toggle('folded',on)
- show('briefForm',!on);show('edit',on)
+ show('briefForm',!on);show('edit',on&&!preview)
 }
 function form(brief,amount){
  $('brief').value=brief
@@ -63,6 +67,11 @@ function textFor(p){
 }
 // Only share the measured result. Free text and personal information stay here.
 function designURL(p){
+ if(preview){
+  const params=preview.toParams(p.louvre)
+  params.set('louvre','1')
+  return location.origin+location.pathname+'?'+params
+ }
  const params=new URLSearchParams({v:1,b:p.budget,s:p.paving,n:p.garden.count,g:p.garden.style})
  if(p.pool)params.set('pool',[p.pool.length,p.pool.width,p.pool.depth].join(','))
  if(p.pavilion)params.set('pavilion',[p.pavilion.width,p.pavilion.depth,p.pavilion.seats,p.pavilion.finish].join(','))
@@ -88,25 +97,59 @@ $('share').onclick=async()=>{
  const url=designURL(plan)
  shared=true
  updateLink()
- try{await navigator.clipboard.writeText(url);toast('Design link copied. Your original wording stays private.')}
+ try{await navigator.clipboard.writeText(url);toast(preview?'Roof design link copied.':'Design link copied. Your original wording stays private.')}
  catch{window.prompt('Copy your design link',url)}
 }
+const roofNote='Sample roof supply only, including GST. Excludes delivery, installation, foundations and electrical work. The pool, terrace, furnishings and garden are excluded and shown for scale on a fictional site.'
+const siteNote=NOTE+' The site is fictional. Furnishings and appliances are illustrative. Only the listed allowances are included.'
 function estimateBrief(p){
+ const link=['View this design',designURL(p)]
+ if(preview){
+  const {total,lines}=preview.quote(p.louvre)
+  return ['Louvred roof · preliminary enquiry',p.summary,
+   'Sample roof supply NZ'+money(total),'',
+   ...lines.map(r=>r.label+' · '+money(r.cost)),'',roofNote,
+   'Please confirm pricing, span, site measurements, foundations and wind exposure. List any installation costs separately.',
+   '',...link].join('\n')
+ }
  const review=['Please check site measurements, access, drainage and installation costs.']
  if(p.pool)review.push('Confirm excavation, pool barriers and equipment.')
  if(p.pavilion)review.push('Check connections, foundations and wind exposure.')
+ const balance=p.remaining<0?'Over budget by NZ'+money(-p.remaining):'Remaining budget NZ'+money(p.remaining)
  return ['Outdoor living · preliminary enquiry',p.summary,'Budget NZ'+money(p.budget)+' · Concept NZ'+money(p.total),
- money(p.remaining)+(p.remaining<0?' over budget':' remaining'),'',
- ...p.items.map(r=>r.label+' · '+r.qty+' '+r.unit+' × '+money(r.rate)+' = '+money(r.cost)),
- '',...p.warnings,...p.changes,...review,'',NOTE,'Fictional site. Only listed allowances are included.','View this design',designURL(p)].join('\n')
+  balance,'',...p.items.map(r=>r.label+' · '+r.qty+' '+r.unit+' × '+money(r.rate)+' = '+money(r.cost)),
+  '',...p.warnings,...p.changes,...review,'',siteNote,'',...link].join('\n')
 }
 $('copy-estimate').onclick=async()=>{
  const brief=estimateBrief(plan)
- try{await navigator.clipboard.writeText(brief);toast('Estimate and design link copied. Your original wording stays private.')}
- catch{const box=$('estimate-text');box.value=brief;box.hidden=false;box.focus();box.select()}
+ const box=$('estimate-text')
+ try{
+  await navigator.clipboard.writeText(brief)
+  box.hidden=true
+  toast('Estimate and design link copied. Your original wording stays private.')
+ }catch{
+  box.value=brief;box.hidden=false;box.focus();box.select()
+ }
 }
 function renderBill(){
  $('estimate-text').hidden=true
+ if(preview){
+  const {total,lines}=preview.quote(plan.louvre)
+  const cost='NZ'+money(total)
+  label('summary',plan.summary)
+  const items=$('items');items.replaceChildren()
+  for(const row of lines){
+   const item=node('div')
+   item.append(node('div',row.label),node('b',money(row.cost)))
+   items.append(item)
+  }
+  label('disclaimer',roofNote+' Ask a supplier to check the site and span.')
+  label('total',cost);label('left','Supply only · incl. GST')
+  $('costs').setAttribute('aria-label','Sample roof supply '+cost+'. View breakdown.')
+  document.querySelector('.sheetTotal strong').textContent=cost
+  document.querySelector('.sheetTotal span').textContent='Sample roof supply incl. GST'
+  return
+ }
  label('summary',plan.summary)
  const items=$('items');items.replaceChildren()
  for(const row of plan.items){
@@ -115,7 +158,7 @@ function renderBill(){
   item.append(name,node('b',money(row.cost)))
   items.append(item)
  }
- label('disclaimer',NOTE+' The site is fictional. Furnishings and appliances are illustrative. Only the listed allowances are included.')
+ label('disclaimer',siteNote)
  $('messages').replaceChildren(...[...plan.warnings,...plan.changes].map(text=>node('li',text)))
  const delta=money(plan.remaining)+(plan.remaining>=0?' left':' over')
  const tag=plan.changes.length?' · '+plan.changes.length+' adjusted':plan.warnings.length?' · Review':''
@@ -139,6 +182,44 @@ const fields=[
  ['Terrace',null,null,[['Surface','paving','paving',['stone','timber']]]]
 ]
 const controls=[]
+function showRoof(){
+ const c=plan.louvre
+ plan.summary=c.width+' × '+c.depth+' m '+c.finish.toLowerCase()+' louvres · '+(c.motor?'motorised':'manual')+(c.light?' with LED lighting':'')+' · '+c.angle+'° open.'
+ $('studioLink').href='/louvre-studio/?'+preview.toParams(c)
+}
+function setupRoof(api){
+ preview=api
+ const c=api.readConfig(new URLSearchParams(location.search))
+ const seats=c.depth<2.6||c.width<3?0:c.width>=4.1?6:4
+ plan={louvre:c,pavilion:{width:c.width,depth:c.depth,seats,finish:c.finish},
+  pool:{length:7,width:3,depth:1.4},paving:'stone',garden:{style:'lush',count:76}}
+ document.title='Louvres in Grounds · assembl.'
+ cameraButtons[2].textContent='Louvres'
+ $('estimate').setAttribute('aria-label','Louvre supply cost')
+ $('costs').querySelector('small').textContent='Sample roof cost'
+ $('tune').setAttribute('aria-label','Adjust blade opening and sun')
+ label('settings','Shade');label('bill','Roof cost')
+ fold(true);show('studioLink')
+ const section=node('section')
+ section.append(node('h2',c.width+' × '+c.depth+' m · '+c.finish))
+ for(const [key,title,min,max] of [['angle','Blades',0,90],['sun','Sun height',15,85]]){
+  const row=node('label',title),readout=node('span',c[key]+'°'),input=node('input')
+  Object.assign(input,{id:key,type:'range',min,max,value:c[key]})
+  input.setAttribute('aria-label',title+' in degrees')
+  input.oninput=()=>{
+   c[key]=+input.value;readout.textContent=c[key]+'°'
+   if(key==='sun'&&evening)$('light').click()
+   stage?.adjustRoof()
+   showRoof();renderBill();drawPlan()
+  }
+  input.onchange=()=>history.replaceState(null,'',designURL(plan))
+  row.append(input,readout);section.append(row)
+ }
+ section.append(node('small','The sun moves at a fixed bearing on a level site. Dimensions, finish and options can be changed in Louvre Studio.'))
+ $('adjustments').append(section)
+ showRoof();refresh()
+ show('composer');show('estimate');show('share')
+}
 function makeControls(){
  const dest=$('adjustments')
  for(const [title,enabled,group,params] of fields){
@@ -217,6 +298,7 @@ function flush(){
  if(stage)render(false,true)
 }
 function fallback(reason){
+ if(preview){show('tune',false);show('settings',false);closePanel()}
  flat=true;body.classList.add('flat')
  stage=null;show('loading',false)
  show('plan');show('fallback');label('fallback',reason)
@@ -311,19 +393,34 @@ function openDesign(){
  if(restored){shared=true;fold(true);submit(textFor(restored),restored.budget,restored)}
  else submit(...samples[0])
 }
-makeControls();openDesign()
-addEventListener('hashchange',openDesign)
 async function start(){
+ if(new URLSearchParams(location.search).get('louvre')==='1'){
+  body.classList.add('roof')
+  show('composer',false);show('estimate',false);show('share',false)
+  try{setupRoof(await import('/louvre-studio/estimate.mjs?v=deck1'))}
+  catch(error){
+   console.error(error)
+   body.classList.add('flat')
+   label('loading','The louvre preview could not load. ')
+   const retry=node('a','Try again');retry.href=location.href;retry.style.color='inherit'
+   $('loading').append(retry)
+   return
+  }
+ }else{
+  makeControls();openDesign()
+  addEventListener('hashchange',openDesign)
+ }
  const canvas=$('scene')
  if(!canvas.getContext('webgl2',{antialias:true,powerPreference:'high-performance',alpha:false})){
   fallback('Plan view · WebGL 2 unavailable');return
  }
  try{
-  const [{world},{poolVolume}]=await Promise.all([import('./world.mjs?v=sun3'),import('./pool.mjs?v=sun3')])
-  stage=world(canvas,events);volume=poolVolume
+  const [{world},{poolVolume},roof]=await Promise.all([import('./world.mjs?v=roof1'),
+    import('./pool.mjs?v=sun3'),preview?import('/louvre-studio/canopy.mjs?v=deck1'):null])
+  stage=world(canvas,events,roof?.makeRoof);volume=poolVolume
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)show('motion',false)
   refresh()
-  await render(true)
+  await render(!preview)
  }catch(error){console.error(error);fallback('Plan view · 3D could not start')}
 }
 start()
