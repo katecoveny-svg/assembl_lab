@@ -1,0 +1,490 @@
+import * as T from '/assets/vendor/three/three.module.min.js'
+import { makeRoof, workshop } from './canopy.mjs?v=deck1'
+
+const { PI, sin, cos, min, max, abs, hypot }=Math
+const tau=2*PI, radians=PI/180
+const vec=(...v)=>new T.Vector3(...v), tone=c=>new T.Color(c)
+const clamp=(v,a,b)=>max(a,min(b,v))
+
+// A tiny studio sky for the powder coat. Broad cool fill above, warm floor
+// below and two long luminous panels for grazing-edge reflections.
+function probe(){
+  const data=new Uint8Array(128*64*4)
+  for(let j=0;j<64;j++)for(let i=0;i<128;i++){
+    const p=(i+128*j)*4, y=(j+.5)/64
+    const panel=y>.48&&y<.92&&(i>38&&i<55||i>90&&i<96)
+    const light=panel?244:y<.48?49:88+60*y
+    data[p]=light*(y<.48?1.2:.91)
+    data[p+1]=light
+    data[p+2]=min(255,light*(y<.48?.68:1.12))
+    data[p+3]=255
+  }
+  const env=new T.DataTexture(data,128,64)
+  env.mapping=T.EquirectangularReflectionMapping
+  env.minFilter=env.magFilter=T.LinearFilter
+  env.needsUpdate=true
+  return env
+}
+
+function palette(renderer,redraw){
+  const textures=[],loader=new T.TextureLoader()
+  const standard=(name,color,roughness,extra={})=>new T.MeshStandardMaterial({name,color,roughness,vertexColors:true,...extra})
+  function surface(material,file,bump){
+    const texture=loader.load('/agency-home/pavilion/assets/'+file+'.webp', t=>{
+      t.colorSpace=T.SRGBColorSpace
+      t.wrapS=t.wrapT=T.RepeatWrapping
+      t.anisotropy=min(8,renderer.capabilities.getMaxAnisotropy())
+      material.map=t
+      if(bump){material.bumpMap=t;material.bumpScale=bump}
+      material.needsUpdate=true
+      redraw()
+    })
+    textures.push(texture)
+    return material
+  }
+  const mat={
+    timber:surface(standard('Oiled cedar',0xeee0d1,.59),'cedar',.004),
+    chalk:surface(standard('Travertine',0xffffff,.78),'concrete_wall_006',.002),
+    frame:standard('Powder coated steel',0x604c38,.45,{metalness:.39}),
+    cane:standard('Cane weave',0xdaae73,.68),
+    cloth:surface(standard('Canvas',0xffedd5,.86),'rough_linen',.003),
+    clay:standard('Stoneware',0xffffff,.53),
+    herb:standard('Foliage',0xffffff,.76,{side:T.DoubleSide}),
+    floor:standard('Ground',0xb1aca3,.94,{vertexColors:false,emissive:0x7f7972}),
+    gap:standard('End grain',0x503620,.85)
+  }
+  return {mat,dispose(){for(const m of Object.values(mat))m.dispose();for(const t of textures)t.dispose()}}
+}
+
+function terrace(w,d,mat,stock){
+  const group=new T.Group(),{batch,vertex,box,finish}=workshop(T)
+  let seed=982671
+  const rand=(a=0,b=1)=>a+(b-a)*((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  const radial=(p,a,r,h)=>vec(p.x+cos(a)*r,p.y+h,p.z+sin(a)*r)
+  const up=vec(0,1,0),right=vec(1,0,0)
+  const white=tone(0xffffff),ash=tone(0xd9bea2)
+  const width=w+.68,depth=d+.68
+  // Contact light loss is baked into one deck-sized mask so that small
+  // anchors and chair feet remain grounded as the solar shadow moves.
+  const occlusion=document.createElement('canvas')
+  occlusion.width=512
+  occlusion.height=clamp(Math.floor(512*depth/width),256,768)
+  const ctx=occlusion.getContext('2d')
+  ctx.setTransform(occlusion.width/width,0,0,occlusion.height/depth,occlusion.width/2,occlusion.height/2)
+  let localShadows
+  function contact(x,z,r,s=r,density=.5){
+    if(localShadows){localShadows.push([x,z,r,s,density]);return}
+    ctx.save();ctx.translate(x,z);ctx.scale(r,s)
+    const gradient=ctx.createRadialGradient(0,0,0,0,0,1)
+    gradient.addColorStop(0,'rgba(18,11,6,'+density+')')
+    gradient.addColorStop(.36,'rgba(18,11,6,'+density*.46+')')
+    gradient.addColorStop(1,'rgba(18,11,6,0)')
+    ctx.fillStyle=gradient;ctx.fillRect(-1,-1,2,2);ctx.restore()
+  }
+  // Size changes move the plants and rows of seats as rigid assemblies.
+  // Keep their buffers until the seat count or actual planting changes.
+  function place(key,x,z,build){
+    let part=stock.get(key)
+    if(!part){
+      part={object:new T.Group(),contacts:[]}
+      localShadows=part.contacts
+      build()
+      finish(part.object,key)
+      localShadows=null
+      stock.set(key,part)
+    }
+    part.object.position.set(x,0,z)
+    group.add(part.object)
+    for(const [dx,dz,r,s,density] of part.contacts)contact(x+dx,z+dz,r,s,density)
+  }
+  function pipe(material,a,b,r,s=r,tint=white,n=8){
+    const v=b.clone().sub(a),h=v.length()
+    if(h<.0001)return
+    const u=v.normalize()
+    const x=vec().crossVectors(u,abs(u.y)>.98?right:up).normalize()
+    const z=vec().crossVectors(u,x)
+    const cells=batch(material)
+    for(let j=0;j<=n;j++){
+      const th=tau*j/n, norm=x.clone().multiplyScalar(cos(th)).addScaledVector(z,sin(th))
+      const p=a.clone().addScaledVector(norm,r),q=b.clone().addScaledVector(norm,s)
+      const i=vertex(cells,p.toArray(),norm.toArray(),0,j/n,tint)
+      vertex(cells,q.toArray(),norm.toArray(),h*.65,j/n,tint)
+      if(j)cells.i.push(i-2,i,i+1,i-2,i+1,i-1)
+    }
+  }
+  // Cross-sections are ordered from bottom centre up the external
+  // wall, over the rim and down the inside of each vessel.
+  function lathe(material,p,rows,tint,n=28){
+    const cells=batch(material)
+    for(let k=1;k<rows.length;k++){
+      const [r,y]=rows[k-1],[s,h]=rows[k]
+      const dr=s-r,dh=h-y,l=hypot(dr,dh)||1
+      for(let i=0;i<=n;i++){
+        const a=tau*i/n, c=cos(a),v=sin(a),normal=[c*dh/l,-dr/l,v*dh/l]
+        const id=vertex(cells,[p.x+r*c,p.y+y,p.z+r*v],normal,i/n,y,tint)
+        vertex(cells,[p.x+s*c,p.y+h,p.z+s*v],normal,i/n,h,tint)
+        if(i)cells.i.push(id-2,id-1,id+1,id-2,id+1,id)
+      }
+    }
+  }
+  // Timber platform. Vary board cut and tint, with a separate nosing
+  // and a recessed base to avoid coplanar edges on the top view.
+  const rows=Math.round(depth/.136),pitch=depth/rows
+  box(mat.gap,0,-.119,0,width-.034,.15,depth-.034,.004)
+  for(let i=0;i<rows;i++){
+    const offset=rand(0,10),col=tone(0xffead7).multiplyScalar(rand(.93,1.12))
+    box(mat.timber,0,-.023,pitch*(i+.5)-depth/2,width,.046,pitch-.004,.0022,col,offset)
+  }
+  for(const sign of [-1,1]){
+    box(mat.timber,0,-.112,sign*(depth-.019)*.5,width-.048,.115,.029,.002,ash,rand())
+    box(mat.timber,sign*(width-.019)*.5,-.112,0,.029,.115,depth,.002,ash,rand())
+    for(const side of [-1,1]){
+      const x=side*(w-.13)*.5,z=sign*(d-.13)*.5
+      contact(x,z,.34,.34,.45);contact(x,z,.15,.15,.81)
+    }
+  }
+  contact(0,0,width*.65,depth*.7,.16)
+  // A pair of trestles and an eased, slatted teak dining table.
+  const length=clamp(w*.59,1.03,2.36),span=clamp(d*.29,.68,.89)
+  const oak=tone(0xfff0df).multiplyScalar(1.23)
+  const count=w>=3.4?3:w>=2.55?2:1
+  const tableZ=0
+  contact(0,tableZ,length*.88,span*1.25,.36)
+  for(let i=0;i<6;i++){
+    box(mat.timber,0,.732,tableZ+(i-2.5)*span/6,length,.055,span/6-.0035,.006,oak,rand())
+  }
+  for(const side of [-1,1]){
+    const x=side*length*.345
+    box(mat.timber,x,.668,tableZ,.085,.073,span*.91,.007,ash)
+    for (const sign of [-1,1]){
+      pipe(mat.timber,vec(x,0,tableZ+sign*span*.39),vec(x,.667,tableZ+sign*span*.27),.032,.051,ash,10)
+      contact(x,tableZ+sign*span*.39,.141,.115,.83)
+    }
+  }
+  box(mat.timber,0,.453,tableZ,length*.721,.074,.061,.006,ash)
+  function chair(x,z,face){
+    const pt=(u,y,v)=>vec(x+u,y,z+face*v)
+    contact(x,z,.524,.46,.43)
+    box(mat.frame,x,.399,z,.46,.044,.411,.019)
+    box(mat.cloth,x,.449,z,.456,.068,.434,.032,white,rand())
+    for (const u of [-1,1])for (const v of [-1,1]){
+      const a=pt(u*.207,.005,v*.195), b=pt(u*.185,.405,v*.155)
+      pipe(mat.frame,a,b,.013,.018)
+      contact(a.x,a.z,.097,.093,.85)
+    }
+    // Bent cane rails with a fan of upright cords.
+    function arc(t,h){
+      return pt(.234*cos(t),h+.022*sin(t),.062+(.117+h*.058)*sin(t))
+    }
+    for(let j=0;j<=24;j++){
+      const t=PI*j/24
+      if(j)for(const h of [.498,.792]){
+        const a=arc(t-PI/24,h),b=arc(t,h)
+        pipe(mat.timber,a,b,.018,.018,oak,8)
+      }
+      pipe(mat.cane,arc(t,.505),arc(t,.79),.0045,.0045,white,5)
+      if(j%12===0)pipe(mat.timber,pt(.192*cos(t),.395,.127*sin(t)+.065),arc(t,.797),.015,.017,ash)
+    }
+  }
+  for(let i=0;i<count;i++)for(const side of [-1,1]){
+    const x=(i-(count-1)*.5)*.664
+    if(span>.77){
+      const place=vec(x,.76,side*(span*.5-.16))
+      lathe(mat.clay,place,[[.077,0],[.106,.006],[.133,.017],[.128,.019],[.097,.01],[0,.01]],tone(0xe1dab8),24)
+      box(mat.cloth,x,.787,place.z,.099,.012,.173,.004,tone(0x788971))
+      box(mat.frame,x+.159,.766,place.z,.012,.009,.183,.004)
+    }
+  }
+  // A glazed fruit dish and the carafe are scaled to human reach.
+  const table=vec(count===2?.025:.244,.76,tableZ)
+  lathe(mat.clay,table,[[.045,0],[.065,.002],[.116,.021],[.153,.07],[.146,.072],[.111,.031],[.056,.012],[0,.012]],tone(0x665240))
+  for(let i=0;i<6;i++){
+    const p=radial(table,i*2.4,i<5?.07:.012,i<5?.027:.081)
+    lathe(mat.clay,p,[[0,0],[.032,.012],[.04,.035],[.036,.059],[.018,.072],[0,.074]],tone(i===3?0xbf6625:0xefab38),14)
+  }
+  lathe(mat.clay,vec(-.211,.76,tableZ-.027),[[.048,0],[.063,.009],[.058,.18],[.034,.207],[.03,.24],[.03,.26],[.026,.26],[.025,.238]],tone(0xd4c4a3))
+  const greens=[0x465125,0x4b5834,0x546641,0x858750,0x333d29,0x727d47,0x888c68].map(tone)
+  function leaf(p,a,r,h,width,drop,colour,n=4){
+    const leaves=batch(mat.herb)
+    const roll=rand(-.61,.61), ca=cos(a),sa=sin(a)
+    for(let k=0;k<=n;k++){
+      const t=k/n
+      const y=p.y+h*t-drop*t*t,breadth=width*(.055+.945*Math.pow(sin(PI*t),.68))
+      const centre=radial(p,a,t*r,0)
+      const slope=(2*drop*t-h)/r,l=hypot(slope,1)
+      for(let j=-1;j<=1;j++){
+        const s=j*breadth
+        const N=vec(ca*slope/l+(roll+j*.29)*sa,1/l,sa*slope/l-(roll+j*.29)*ca).normalize()
+        const i=vertex(leaves,[centre.x-sa*s,y+roll*s+abs(s)*.29,centre.z+ca*s],N.toArray(),0,0,colour,.38+t*.82)
+        if(k&&j>-1)leaves.i.push(i-4,i-1,i,i-4,i,i-3)
+      }
+    }
+  }
+  function planter(x,z,r,h,colour,tree){
+    const p=vec(x,0,z)
+    contact(x,z,r*2.34,r*2.4,.7);contact(x,z,r*1.36,r*1.36,.85)
+    lathe(mat.chalk,p,[[r*.55,0],[r*.64,.015],[r*.89,h*.31],[r,h*.91],[r*.99,h],[r*.938,h],[r*.926,h*.89],[r*.91,h*.84]],colour,32)
+    lathe(mat.clay,p,[[r*.932,h*.87],[0,h*.88]],tone(0x413325))
+    const base=vec(x,h*.86,z)
+    for(let i=0;i<(tree?34:77);i++){
+      const a=i*2.39996,t=i/(tree?34:77),s=tree?.54:1
+      const origin=radial(base,a,r*.44*(1-t),0)
+      leaf(origin,a,r*(1.94-1.5*t)*rand(.67,1)*s,r*(2.27+1.33*t)*rand(.8,1)*s,r*rand(.048,.102),r*(2.75-2.41*t)*s,greens[i%greens.length],7)
+    }
+    if(!tree)return
+    // A lightly pruned olive. Every twig and leaf follows its own parent,
+    // so the canopy stays dimensional at grazing angles and from above.
+    const stem=tone(0x715c48)
+    let prev=base
+    const forks=[]
+    for(let i=0;i<4;i++){
+      const next=radial(base,.93*i,.034,i*.14+.231)
+      pipe(mat.timber,prev,next,.036-i*.004,.032-i*.004,stem,9)
+      forks.push(next)
+      prev=next
+    }
+    for(let i=0;i<8;i++){
+      const a=i*2.39996
+      const origin=forks[1+i%3]
+      const fork=radial(prev,a,rand(.13,.39),rand(.06,.47)-.096*(i%2))
+      const elbow=origin.clone().lerp(fork,rand(.34,.63))
+      elbow.add(vec(.035*cos(a),-.061,.041*sin(a)))
+      pipe(mat.timber,origin,elbow,.018,.011,stem,6)
+      pipe(mat.timber,elbow,fork,.012,.008,stem,6)
+      for(let j=0;j<6;j++){
+        const tip=radial(fork,a+rand(-1.31,1.31),rand(.08,.255),rand(.121,.355))
+        pipe(mat.timber,fork,tip,.006,.0028,stem,5)
+        for(let k=0;k<6;k++){
+          const th=a+k*2.39996+rand(-.5,.5)
+          const start=fork.clone().lerp(tip,.1+.15*k)
+          const end=radial(start,th,rand(.055,.171),rand(.031,.127))
+          pipe(mat.timber,start,end,.0018,.0008,stem,3)
+          for(let q=0;q<9;q++){
+            const node=start.clone().lerp(end,q/8)
+            leaf(node,th+rand(-1.48,1.48),rand(.04,.102),rand(.001,.092),rand(.009,.017),rand(.006,.045),greens[Math.floor(rand(0,7))],2)
+          }
+        }
+      }
+    }
+  }
+  finish(group,'Terrace')
+  for(const side of [-1,1]){
+    place('Dining chairs '+side+' × '+count,0,tableZ+side*(span*.5+.185),()=>{
+      for(let i=0;i<count;i++)chair((i-(count-1)*.5)*.664,0,side)
+    })
+  }
+  const p=.5*w-.034
+  seed=913534
+  place('Olive and flax',-p,-d*.15,()=>{
+    planter(0,0,.29,.478,tone(0xe3cbad).multiplyScalar(3.65),true)
+    planter(0,.537,.209,.331,tone(0xe47e5d).multiplyScalar(2.54),false)
+  })
+  seed=134873
+  if(w>=2.6)place('Corner planter',p,-d*.30,()=>{
+    planter(0,0,.245,.42,tone(0xd6c1a6).multiplyScalar(3.42),false)
+  })
+  const tex=new T.CanvasTexture(occlusion)
+  const plane=new T.Mesh(new T.PlaneGeometry(width,depth),new T.MeshBasicMaterial({name:'Contact shade',map:tex,transparent:true,depthWrite:false}))
+  plane.rotation.x=-PI/2
+  plane.position.y=.001
+  group.add(plane)
+  // A feathered contact under the platform meets the studio backdrop.
+  const base=document.createElement('canvas')
+  base.width=base.height=256
+  const b=base.getContext('2d')
+  b.fillStyle='#1d140d'
+  for(const offset of [0,4,11,18,22,24,26,29,30,31]){
+    b.globalAlpha=offset>24?.22:.056
+    b.filter='blur(7px)'
+    b.fillRect(64-offset,64-offset,128+2*offset,128+2*offset)
+  }
+  const shadow=new T.Mesh(new T.PlaneGeometry(width*1.4,depth*1.4),
+    new T.MeshBasicMaterial({name:'Deck contact',map:new T.CanvasTexture(base),transparent:true,depthWrite:false}))
+  shadow.position.y=-.19
+  shadow.rotation.x=-PI/2
+  group.add(shadow)
+  return group
+}
+
+// Camera distance is solved from the eight corners in projection space. The
+// whole roof and deck stay readable at either limit of the size controls.
+export async function createView(canvas,initial){
+  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'})
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(31,1,.075,125)
+  const sky=probe()
+  scene.environment=sky
+  scene.background=tone(0xf6efe5)
+  scene.fog=new T.Fog(0xefeae3,16,43)
+  renderer.toneMapping=T.ACESFilmicToneMapping
+  renderer.toneMappingExposure=1.01
+  renderer.shadowMap.enabled=true
+  renderer.shadowMap.type=T.PCFSoftShadowMap
+  renderer.shadowMap.autoUpdate=false
+  const low=matchMedia('(pointer:coarse)').matches||innerWidth<680
+  const sun=new T.DirectionalLight(0xffdfb6,3.16)
+  sun.castShadow=true
+  sun.shadow.mapSize.setScalar(low?1024:2048)
+  sun.shadow.bias=-.00016
+  sun.shadow.normalBias=.005
+  const hemi=new T.HemisphereLight(0xe4f1fb,0xeaccab,.79)
+  const led=[new T.PointLight(0xffb574,0,4),new T.PointLight(0xffb574,0,4)]
+  const bounce=new T.DirectionalLight(0xcbd6e4,.87)
+  bounce.position.set(7,1.8,1)
+  scene.add(sun,sun.target,hemi,bounce,...led)
+  let dead=false,frame=0,dirty=true
+  const paletteSet=palette(renderer,()=>schedule(false)),{mat}=paletteSet
+  const floor=new T.Mesh(new T.PlaneGeometry(144,144),mat.floor)
+  floor.rotation.x=-PI/2
+  floor.position.y=-.196
+  floor.receiveShadow=true
+  scene.add(floor)
+  const keep=new Set(Object.values(mat)),stock=new Map()
+  function remove(group){
+    if(!group)return
+    group.removeFromParent()
+    const done=new Set()
+    group.traverse(obj=>{
+      obj.geometry?.dispose()
+      if(obj.isInstancedMesh)obj.dispose()
+      const material=obj.material
+      if(material&&!done.has(material)&&!keep.has(material)){
+        material.map?.dispose()
+        material.dispose();done.add(material)
+      }
+    })
+  }
+  let roof,base,values={},width=1,height=1,yaw=.575,elevation=.38,zoom=1,above=false
+  function aim(){
+    const target=vec(0,1.2,0),alt=above?PI/2-.0001:elevation
+    const side=above?yaw-.575:yaw
+    const back=vec(sin(side)*cos(alt),sin(alt),cos(side)*cos(alt))
+    const horizontal=vec(cos(side),0,-sin(side))
+    const vertical=vec().crossVectors(back,horizontal)
+    const slope=Math.tan(camera.fov*radians/2)
+    const xSlope=slope*camera.aspect*.913
+    const ySlope=slope*clamp(1-(height>500?152:126)/height,.48,.907)
+    let left=0,right=0,top=0,bottom=0
+    for(const y of [-.196,2.61])for(const i of [-1,1])for(const j of [-1,1]){
+      const edge=y<0?.34:0
+      const p=vec(i*(values.width*.5+edge),y,j*(values.depth*.5+edge)).sub(target)
+      const a=p.dot(horizontal)/xSlope,b=p.dot(vertical)/ySlope,c=p.dot(back)
+      left=max(left,c-a);right=max(right,c+a)
+      bottom=max(bottom,c-b);top=max(top,c+b)
+    }
+    const fit=max(left+right,top+bottom)/2
+    target.addScaledVector(horizontal,(right-left)*xSlope/2)
+    target.addScaledVector(vertical,(top-bottom)*ySlope/2)
+    camera.position.copy(target).addScaledVector(back,fit/zoom)
+    camera.lookAt(target)
+    camera.far=max(125,fit*3)
+    camera.updateProjectionMatrix()
+  }
+  function render(){
+    if(dead)return
+    frame=0
+    renderer.shadowMap.needsUpdate=dirty
+    dirty=false
+    aim()
+    renderer.render(scene,camera)
+  }
+  function schedule(shadows=false){
+    if(dead)return
+    dirty=dirty||shadows
+    if(!frame)frame=requestAnimationFrame(render)
+  }
+  function resize(){
+    if(dead)return
+    width=max(1,canvas.clientWidth);height=max(1,canvas.clientHeight)
+    const ratio=min(max(1.3,devicePixelRatio||1),low?2.25:2,Math.sqrt((low?1100000:2300000)/(width*height)))
+    renderer.setDrawingBufferSize(width,height,ratio)
+    camera.aspect=width/height
+    schedule()
+  }
+  function update(next){
+    if(dead)return
+    const rebuild=next.width!==values.width||next.depth!==values.depth
+    if(rebuild){
+      for(const part of stock.values())part.object.removeFromParent()
+      remove(roof);remove(base)
+      roof=makeRoof(T,next)
+      base=terrace(next.width,next.depth,mat,stock)
+      for(const [key,part] of stock)if(!part.object.parent){
+        remove(part.object)
+        stock.delete(key)
+      }
+      scene.add(base,roof)
+      const size=hypot(+next.width+.68,+next.depth+.68)*.55+.38
+      Object.assign(sun.shadow.camera,{left:-size,right:size,top:size,bottom:-size,near:.5,far:29})
+      sun.shadow.camera.updateProjectionMatrix()
+    }else roof.userData.adjust(next)
+    const t=next.sun*radians,h=cos(t)
+    sun.position.set(-.6*h,sin(t),-.8*h).multiplyScalar(14)
+    const dusk=clamp((48-next.sun)/33,0,1)
+    sun.color.setHex(0xffedcf).lerp(tone(0xffbc76),dusk)
+    sun.intensity=3.06-1.35*dusk
+    bounce.intensity=.93-.63*dusk
+    hemi.intensity=.83-.43*dusk
+    scene.environmentIntensity=.85-.29*dusk
+    led.forEach((item,i)=>{
+      item.position.set(0,2.23,(i-.5)*(next.depth-.33))
+      item.intensity=next.light?2.9+5.9*dusk:0
+    })
+    const shade=rebuild||['sun','motor','angle','light'].some(id=>next[id]!==values[id])
+    values={...next}
+    schedule(shade)
+  }
+  const contacts=new Map(),controller=new AbortController()
+  const bind=(name,fn)=>canvas.addEventListener(name,fn,{signal:controller.signal,passive:false})
+  function closer(scale){
+    zoom=clamp(zoom*scale,.68,2.6)
+    schedule()
+  }
+  bind('pointerdown',e=>{
+    if(e.button!==0)return
+    contacts.set(e.pointerId,e)
+    canvas.setPointerCapture(e.pointerId)
+  })
+  bind('pointermove',e=>{
+    const prev=contacts.get(e.pointerId)
+    if(!prev)return
+    if(contacts.size===1){
+      yaw-=(e.clientX-prev.clientX)*.009
+      if(!above)elevation=clamp(elevation+(e.clientY-prev.clientY)*.006,.11,1.49)
+      schedule()
+    }else{
+      const other=Array.from(contacts.values()).find(event=>event.pointerId!==e.pointerId)
+      const span=p=>max(1,hypot(other.clientX-p.clientX,other.clientY-p.clientY))
+      closer(span(e)/span(prev))
+    }
+    contacts.set(e.pointerId,e)
+  })
+  for(const name of ['pointercancel','pointerup','lostpointercapture'])bind(name,e=>contacts.delete(e.pointerId))
+  bind('wheel',e=>{
+    e.preventDefault()
+    closer(Math.exp(-clamp(e.deltaY*(e.deltaMode?.026:.0016),-.24,.24)))
+  })
+  bind('webglcontextrestored',()=>schedule(true))
+  const observer=new ResizeObserver(resize)
+  try{
+    update(initial);resize()
+    cancelAnimationFrame(frame)
+    render()
+    observer.observe(canvas)
+  }catch(error){dispose();throw error}
+  function dispose(){
+    if(dead)return
+    dead=true;cancelAnimationFrame(frame)
+    controller.abort();observer.disconnect()
+    contacts.clear();stock.clear()
+    remove(roof);remove(base)
+    paletteSet.dispose();floor.geometry.dispose();sky.dispose()
+    sun.shadow.dispose();scene.clear();renderer.dispose()
+  }
+  return {
+    update,
+    turn(){yaw+=PI/4;schedule()},
+    top(value){above=!!value;schedule()},
+    reset(){yaw=.575;elevation=.38;zoom=1;above=false;schedule()},
+    dispose
+  }
+}

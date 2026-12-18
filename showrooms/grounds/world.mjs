@@ -2,7 +2,7 @@ import * as T from 'three'
 import {daylight} from './daylight.mjs?v=sun3'
 import {environment} from './engine.mjs?v=sun3'
 import {layout} from './plan.mjs'
-import {site} from './site.mjs?v=sun3'
+import {site} from './site.mjs?v=roof1'
 import {planting} from './planting.mjs?v=sun3'
 import {pool} from './pool.mjs?v=sun3'
 import {deck} from './deck.mjs?v=sun3'
@@ -28,7 +28,17 @@ function retire(parts){
  }
  for(const obj of trash)obj.dispose?.()
 }
-export function world(canvas,events){
+function louvres({T,plan,group,layout},makeRoof){
+ const {x,z}=layout.pavilion
+ const roof=makeRoof(T,plan.louvre)
+ group.position.set(x,0,z)
+ group.add(roof)
+ return {
+  adjust(){roof.userData.adjust(plan.louvre)},
+  update(t,n){group.scale.y=Math.max(.001,T.MathUtils.smoothstep(n,0,1))}
+ }
+}
+export function world(canvas,events,makeRoof){
  const engine=environment(canvas)
  const {scene,camera,renderer,shadow,low,reduced}=engine
  const shade=daylight(engine)
@@ -63,6 +73,12 @@ export function world(canvas,events){
   if(name==='Pool'&&p){
     target=V(p.x-.5,.46,p.z-.85)
     from=V(p.x1+.96,1.22,p.z1+.8)
+  }else if(name==='Louvres'&&plan.louvre){
+    const {width,depth}=plan.louvre
+    // Keep the opening visible above the front beam, even in landscape.
+    const range=Math.max(6.4,1.48*(width+.36*depth)*h/w)+depth*.4
+    target=V(r.x,1.25,r.z)
+    from=target.clone().add(V(.36,mobile?.24:.34,.88).multiplyScalar(range))
   }else if(name==='Pavilion'&&r){
     from=V(r.x+Math.min(1.9,plan.pavilion.width*.28),1.55,r.z1+(mobile?1.8:.73))
     target=V(r.x-.37,1.25,r.z-.5)
@@ -169,7 +185,7 @@ export function world(canvas,events){
   shadow();water?.invalidate?.();redraw()
  }
  function replay(){
-  goto('Site')
+  goto(plan.louvre?'Louvres':'Site')
   last=0;building=true;anim=0;setProgress(0)
  }
  async function build(newPlan,animate=true,keep=false){
@@ -180,20 +196,25 @@ export function world(canvas,events){
   const fresh=[]
   const deps={
    site:[bounds.deck,bounds.pool],deck:[bounds,newPlan.paving,newPlan.pavilion?.seats],
-   pool:newPlan.pool,pavilion:newPlan.pavilion,
+   pool:newPlan.pool,pavilion:newPlan.louvre||newPlan.pavilion,
    furniture:[bounds.pavilion,newPlan.pavilion?.seats],planting:[bounds.deck,newPlan.garden]
   }
   try{
    for(const [key,builder,start,end] of section){
     if(stamp!==ticket){retire(fresh);return}
     if((key==='pool'&&!newPlan.pool)||(['pavilion','furniture'].includes(key)&&!newPlan.pavilion)||(key==='planting'&&!newPlan.garden.count))continue
+    if(key==='furniture'&&!newPlan.pavilion.seats)continue
     const signature=JSON.stringify(deps[key])
     const cached=parts.find(part=>part.key===key&&part.signature===signature)
     if(cached){batch.push(cached);continue}
     const root=new T.Group();root.name=key
     const part={key,signature,root,work:{},start,end}
     fresh.push(part);batch.push(part)
-    part.work=builder({...engine,group:root,plan:newPlan,layout:bounds})
+    // The deck's baked map models a kitchen and rear wall. A freestanding
+    // frame instead receives its own contact shade and direct blade shadows.
+    const layout=newPlan.louvre&&key==='deck'?{...bounds,pavilion:null}:bounds
+    const ctx={...engine,group:root,plan:newPlan,layout}
+    part.work=newPlan.louvre&&key==='pavilion'?louvres(ctx,makeRoof):builder(ctx)
     if(key==='site'||key==='pavilion')await new Promise(resolve=>setTimeout(resolve,0))
    }
    await Promise.race([engine.ready(),new Promise(r=>setTimeout(r,3200))])
@@ -209,10 +230,15 @@ export function world(canvas,events){
    for(const p of solids)p.work.update(t,1,mood,1)
    shade.bake(solids.map(p=>p.root),[batch.find(p=>p.key==='deck').root],bounds.pavilion)
   }
-  if(!keep||view)goto(keep?view:'Site',!keep&&resetCamera)
+  if(!keep||view)goto(keep?view:plan.louvre?'Louvres':'Site',!keep&&resetCamera)
   if(animate&&!reduced)replay()
   else{building=false;setProgress(1)}
   events.ready(newPlan)
+ }
+ function sunAngle(){
+  const angle=T.MathUtils.degToRad(plan.louvre.sun*(1-mood)+5*mood)
+  const r=32*Math.cos(angle)
+  engine.sun.position.set(-.6*r,32*Math.sin(angle),-.8*r)
  }
  function frame(now){
   raf=0
@@ -243,6 +269,7 @@ export function world(canvas,events){
    if(Math.abs(mood-dusk)<.001)mood=dusk
    engine.light(mood)
   }
+  if(plan.louvre)sunAngle()
   shade.progress(progress)
   moveCamera(dt)
   for(const {root,work,start,end} of parts){
@@ -265,6 +292,10 @@ export function world(canvas,events){
  canvas.addEventListener('webglcontextrestored',()=>{away=false;shadow();events.ready(plan);resume()})
  resize()
  return {build,goto,replay,zoom,resize,
+  adjustRoof(){
+   parts.find(part=>part.key==='pavilion')?.work.adjust?.()
+   shadow();water?.invalidate?.();redraw()
+  },
   evening(on){dusk=on?1:0;redraw()},
   play(on){pause=!on;redraw()},
   seek(n){building=false;setProgress(n)},

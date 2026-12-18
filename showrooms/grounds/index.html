@@ -7,9 +7,9 @@
 <title>Grounds · Garden, pool &amp; pavilion — assembl.</title>
 <meta name="description" content="Describe your garden, pool and pavilion, set an NZD budget and watch a 3D concept take shape in your browser.">
 <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="./grounds.css">
+<link rel="stylesheet" href="./grounds.css?v=deck2">
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
-<script type="module" src="./app.mjs?v=brief4"></script>
+<script type="module" src="./app.mjs?v=deck2"></script>
 </head>
 <body>
 <main>
@@ -36,6 +36,7 @@
 <button id="motion" aria-pressed="false" aria-label="Pause water and wind" title="Pause water and wind"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14"/></svg></button>
 </section>
 <section id="composer">
+<a id="studioLink" class="glass" hidden>Edit in Louvre Studio ↗</a>
 <form id="briefForm" class="paper">
 <div class="line"><label for="brief">Your brief</label>
 <select id="example" aria-label="Try an example"><option value="" selected disabled>Examples</option><option value="0">Entertain for eight</option><option value="1">Plunge pool</option><option value="2">Summer lunches</option><option value="3">Swim lengths</option></select>
@@ -66,7 +67,9 @@
 <p id="summary"></p>
 <div id="items"></div>
 <p id="disclaimer"></p>
-<button id="copy-estimate" style="display:block;width:100%;padding:12px;border-radius:24px;background:#263b30;color:white;margin:10px 0">Copy brief for a quote</button><textarea id="estimate-text" hidden readonly rows="5" style="width:100%" aria-label="Copy estimate and design link"></textarea><button id="print">Print / save PDF ↗</button>
+<button id="copy-estimate" class="primary">Copy brief for a quote</button>
+<textarea id="estimate-text" hidden readonly rows="5" aria-label="Copy estimate and design link"></textarea>
+<button id="print">Print / save PDF ↗</button>
 </div>
 <ul id="messages"></ul>
 </div>

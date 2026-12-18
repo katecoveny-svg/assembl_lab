@@ -695,7 +695,8 @@ export function site(ctx) {
   function update(t,build=1,evening=0){
     uniforms.clock.value=reduced?0:t
     uniforms.evening.value=evening
-    uniforms.sun.value.set(-13,10-8.6*evening,6).normalize()
+    if(ctx.plan?.louvre)uniforms.sun.value.copy(ctx.sun.position).normalize()
+    else uniforms.sun.value.set(-13,10-8.6*evening,6).normalize()
     growth.value=build
     rocks.position.y=-.8*(1-smooth(build*1.6))
     blades.visible=build>.04
