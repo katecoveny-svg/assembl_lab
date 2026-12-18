@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id)
-const views=['Ridge House','Living room','Kitchen','Upper suite','The bay']
+const views=['Ridge House','Living room','Kitchen','Upper suite','The bay','Garden path']
 const presets={cladding:0,frame:0,sofa:0,dusk:true,open:false,dim:88}
 const cfg={...presets}
 const palette=[
@@ -15,19 +15,24 @@ for(const key of Object.keys(cfg)){
   if(typeof cfg[key]==='boolean')cfg[key]=!!n
   else if(n<=(key==='dim'?100:2))cfg[key]=n
 }
-let view,stop=/^[0-4]$/.test(params.get('view'))?Number(params.get('view')):0,focus
+let view,stop=/^[0-5]$/.test(params.get('view'))?Number(params.get('view')):0,focus
 const nav=[...document.querySelectorAll('[data-stop]')]
 const pressed=(el,value)=>el.setAttribute('aria-pressed',String(value))
 function select(id,enter=true){
   stop=id
   if(id===1&&enter&&!cfg.open){cfg.open=true;update('open')}
-  nav.forEach((el,i)=>pressed(el,i===id))
+  nav.forEach(el=>pressed(el,Number(el.dataset.stop)===id))
   $('name').textContent=views[id]
   $('caption').textContent=id?'Ridge House  /  Waiheke Island':'Waiheke Island  /  Concept'
-  $('tip').textContent=id?'Drag to look around':'Drag to orbit · Scroll to zoom'
-  view?.goto(id)
+  $('walk').hidden=!!id&&id!==5
+  $('fit').hidden=!!id
+  $('tip').textContent=id?'Drag to look · Tap the floor to walk':'Drag to orbit · Pinch or scroll to zoom'
+  $('stage').classList.toggle('inside',!!id&&id!==5)
+  view?.goto(id,enter)
 }
-nav.forEach((btn,i)=>btn.onclick=()=>select(i))
+nav.forEach(btn=>btn.onclick=()=>select(Number(btn.dataset.stop)))
+$('walk').onclick=()=>{select(1);$('screen').focus({preventScroll:true})}
+$('fit').onclick=()=>view?.fit()
 $('reset').onclick=()=>select(stop,false)
 $('retry').onclick=()=>location.reload()
 $('day').onclick=()=>{cfg.dusk=!cfg.dusk;update('dusk')}
@@ -103,6 +108,7 @@ function link(){
   const url=new URL(location.pathname,location.origin)
   for(const [key,value] of Object.entries(cfg))url.searchParams.set(key,Number(value))
   url.searchParams.set('view',stop)
+  if(view)url.searchParams.set('camera',view.snapshot())
   return url.toString()
 }
 $('share').onclick=async()=>{
@@ -135,10 +141,11 @@ $('save').onclick=()=>{
 update()
 select(stop,false)
 try{
-  const mod=await import('./view.mjs?v=r1')
+  const mod=await import('./view.mjs?v=r2')
   view=await mod.createView($('screen'),cfg)
   select(stop,false)
-  requestAnimationFrame(()=>{$('loading').hidden=true})
+  if(stop===Number(params.get('view')))view.restore(params.get('camera'))
+  requestAnimationFrame(()=>{$('loading').hidden=true;$('walkbar').hidden=false})
   addEventListener('pagehide',e=>{if(!e.persisted)view.dispose()})
 }catch(error){
   console.error(error)

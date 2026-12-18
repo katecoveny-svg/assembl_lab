@@ -1,16 +1,33 @@
 import * as T from '/assets/vendor/three/three.module.min.js'
-import { house } from './house.mjs?v=r1'
-import { landscape } from './land.mjs?v=r1'
+import { house } from './house.mjs?v=r2'
+import { landscape } from './land.mjs?v=r2'
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const V=(...p)=>new T.Vector3(...p)
 const stops=[
-  [[1.5,5.83,29],[-.15,5.1,0],33.5],
-  [[-.14,4.57,2.38],[-3.67,4.17,-.46],65],
-  [[-4.837,4.64,1.911],[-7.34,4.25,-.12],61],
-  [[-9.52,7.32,2.889],[-8.055,6.81,-.08],66],
-  [[1.023,4.68,-.74],[1.65,4.39,15.2],61]
+  [[2.15,5.97,27],[.12,4.91,2.77],31],
+  [[-.52,4.63,2.19],[-3.70,4.20,-.73],62],
+  [[-4.94,4.65,2.22],[-7.48,4.33,-.16],61],
+  [[-9.79,7.42,2.66],[-8.20,6.87,-.57],64],
+  [[.94,4.6,-1.66],[2.89,4.21,15.2],58],
+  [[7.55,2.38,12.74],[-.59,3.65,1.13],61]
 ]
+// Clear passage either side of the dining table, the island and the seating group.
+// Conservative footprints include space for the viewer at eye level.
+const furnishings=[
+  [-7.78,-5.87,-1.89,1.83],[-9.47,-5.74,-3.2,-2.24],
+  [-5.30,-1.54,-2.04,-.56],[-5.13,-3.71,.31,1.75],
+  [-1.86,-.54,-.68,.64],[-4.15,-2.13,-.78,.67],
+  [-1.80,-.97,-1.85,-1.31],[-1.23,-.15,-2.59,-1.70],
+  [-.16,3.12,-3.2,-2.43],[2.25,5.13,-1.24,1.33]
+]
+function walkable(id,x,z){
+  if(id===3)return x>-10.02&&x< -6.38&&z> -2.07&&z<2.83&&
+    !(x> -9.43&&x< -7.15&&z< -.54)&&!(x> -9.18&&x< -7.4&&z<.26)&&!(x> -7.11&&z<1.78)
+  return id>0&&x>-8.11&&x<5.74&&z>-2.84&&z<2.47&&
+    !furnishings.some(([l,r,b,f])=>x>=l&&x<=r&&z>=b&&z<=f)
+}
+const ease=t=>t*t*(3-2*t)
 // A small half-float reflection source from the shared pavilion materials.
 async function environment(){
   const raw=await fetch('/agency-home/pavilion/assets/pavilion-daylight-512.hdr')
@@ -95,40 +112,69 @@ export async function createView(canvas,config){
     sun.color.set(0xffe3b8).lerp(orange,t);sun.intensity=4.73-3.9*t
     shadow();land.update?.(t)
   }
+  const feet=V(),forward=V(),right=V(),up=V(0,1,0),raycaster=new T.Raycaster()
+  const idleHz=low?9:15,gl=renderer.getContext()
+  let fence=null,timer=0,motion=null
   function desired(){
     const [a,b,view]=stops[pose]
     let from=V(...a),to=V(...b),fov=view
+    const aspect=width/height
     if(!pose){
       const arm=new T.Spherical().setFromVector3(from.clone().sub(to))
-      arm.theta+=angle;arm.phi=clamp(arm.phi+pitch,.54,1.677)
-      // Widen the lens first, then dolly back on very narrow screens.
-      const aspect=width/height
-      fov=clamp(2*Math.atan(.525/aspect)*180/Math.PI,29,78)
-      const fit=Math.max(1,.5/(aspect*Math.tan(fov*Math.PI/360)))
-      arm.radius*=fit*zoom
+      arm.theta+=angle;arm.phi=clamp(arm.phi+pitch,.54,1.65)
+      // Use the glass line for framing. In portrait concentrate on the cantilever.
+      const portrait=clamp((1.05-aspect)*1.57,0,1)
+      to.x-=1.93*portrait
+      to.y+=.37*portrait
+      fov=2*Math.atan(Math.max(6.75,12.45/Math.max(aspect,.77))/arm.radius)*180/Math.PI
+      arm.radius*=Math.max(1,.44/aspect)*zoom
       from=to.clone().add(V().setFromSpherical(arm))
     }else{
-      const ray=new T.Spherical().setFromVector3(to.clone().sub(from))
+      const ray=new T.Spherical().setFromVector3(to.sub(from))
       ray.theta+=angle;ray.phi=clamp(ray.phi+pitch,.54,2.48)
-      to=from.clone().add(V().setFromSpherical(ray));fov=clamp(view*zoom+(width<height?18:0),34,99)
+      from.copy(feet)
+      to=from.clone().add(V().setFromSpherical(ray))
+      fov=clamp(view*zoom+Math.max(0,1.16-aspect)*29,34,97)
     }
     return {from,to,fov}
   }
-  let centre=V()
+  const centre=V()
   function draw(t){
     frame=0
-    if(disposed)return
+    if(disposed||document.hidden)return
+    if(fence){
+      const ready=gl.clientWaitSync(fence,0,0)
+      if(ready===gl.TIMEOUT_EXPIRED){invalidate();return}
+      gl.deleteSync(fence);fence=null
+    }
     if(door!==doorTarget){
-      const advance=(prev?Math.min((t-prev)/690,.22):.025)
+      const advance=prev?Math.min((t-prev)/700,.38):.035
       door=reduced?doorTarget:clamp(door+Math.sign(doorTarget-door)*advance,0,1)
-      building.open(door*door*(3-2*door))
+      building.open(ease(door))
     }
     prev=t
+    if(motion){
+      const k=clamp((t-motion.start)/motion.duration,0,1)
+      feet.lerpVectors(motion.origin,motion.end,ease(k))
+      if(k>=1)motion=null
+    }
     const {from,to,fov}=desired()
     if(flight){
-      const u=clamp((t-flight.start)/flight.duration,0,1),k=u*u*(3-2*u)
-      camera.position.lerpVectors(flight.origin,from,k)
-      centre.lerpVectors(flight.aim,to,k)
+      const u=clamp((t-flight.start)/flight.duration,0,1)
+      const k=ease(u)
+      if(flight.entry){
+        // Cross the threshold straight on. Turn towards the chairs only at the end.
+        const w=flight.entry===1?u:1-u
+        const a=flight.entry===1?flight.origin:from,b=flight.entry===1?from:flight.origin
+        camera.position.lerpVectors(a,b,1-(1-w)**2.65*(1+1.7*w))
+        camera.position.x=T.MathUtils.lerp(a.x,b.x,ease(Math.min(1,w*1.55)))
+        const turn=ease(clamp((w-.49)/.51,0,1))
+        const outside=flight.entry===1?flight.aim:to,inside=flight.entry===1?to:flight.aim
+        centre.lerpVectors(outside,inside,turn)
+      }else{
+        camera.position.lerpVectors(flight.origin,from,k)
+        centre.lerpVectors(flight.aim,to,k)
+      }
       camera.fov=flight.fov+(fov-flight.fov)*k
       if(u>=1)flight=null
     }else{
@@ -136,68 +182,139 @@ export async function createView(canvas,config){
     }
     camera.lookAt(centre)
     camera.updateProjectionMatrix()
+    if(!reduced)land.tick?.(t*.001)
+    building.reflections?.()
     renderer.render(scene,camera)
-    if(flight||door!==doorTarget)invalidate()
+    if(!reduced&&gl.fenceSync)fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+    if(flight||motion||door!==doorTarget)invalidate()
+    else if(!reduced&&land.tick&&(pose===0||pose>=4))timer=setTimeout(invalidate,1000/idleHz)
   }
-  function invalidate(){if(!frame&&!disposed)frame=requestAnimationFrame(draw)}
+  function invalidate(){
+    clearTimeout(timer)
+    if(!frame&&!disposed&&!document.hidden)frame=requestAnimationFrame(draw)
+  }
   function resize(){
     width=Math.max(1,canvas.clientWidth);height=Math.max(1,canvas.clientHeight)
-    const scale=Math.min(devicePixelRatio||1,low?2.15:1.75,Math.sqrt((low?1370000:2640000)/(width*height)))
+    const scale=Math.min(devicePixelRatio||1,low?2.25:1.8,Math.sqrt((low?1530000:2890000)/(width*height)))
     renderer.setPixelRatio(scale);renderer.setSize(width,height,false)
     camera.aspect=width/height
     invalidate()
   }
   const events=new AbortController(),opts={signal:events.signal}
+  document.addEventListener('visibilitychange',invalidate,opts)
   const observe=new ResizeObserver(resize)
   observe.observe(canvas)
   function move(x,y){
     flight=null
-    angle=clamp(angle-x*(pose?4.3:3.6),pose?-Math.PI*2:-1.37,pose?Math.PI*2:1.37)
+    angle-=x*(pose?4.3:3.6)
+    if(!pose)angle=clamp(angle,-1.45,1.24)
     pitch=clamp(pitch-y*(pose?2.38:1.87),pose?-1.22:-.97,pose?.88:.138)
     invalidate()
   }
   function scale(r){
-    flight=null;zoom=clamp(zoom*r,pose?.59:.47,pose?1.36:1.65)
+    flight=null;zoom=clamp(zoom*r,pose?.59:.47,pose?1.36:2.12)
     invalidate()
+  }
+  function glide(delta){
+    if(!pose||pose===5||flight)return false
+    delta.y=0
+    const d=delta.length()
+    if(d<.04)return false
+    const end=feet.clone(),dist=Math.min(2.7,d),n=Math.ceil(dist/.045)
+    delta.multiplyScalar(dist/(n*d))
+    for(let i=0;i<n;i++){
+      if(!walkable(pose,end.x+delta.x,end.z+delta.z))break
+      end.add(delta)
+    }
+    const length=feet.distanceTo(end)
+    if(length<.04)return false
+    if(reduced)feet.copy(end)
+    else motion={origin:feet.clone(),end,start:performance.now(),duration:165+length*330}
+    invalidate()
+    return true
+  }
+  function step(dx=0,dz=1){
+    camera.getWorldDirection(forward);forward.y=0;forward.normalize()
+    right.crossVectors(forward,up)
+    return glide(forward.multiplyScalar(.79*dz).addScaledVector(right,.79*dx))
+  }
+  function tap(x,y){
+    if(!pose||pose===5||flight)return
+    const box=canvas.getBoundingClientRect()
+    raycaster.setFromCamera({x:(x-box.left)/width*2-1,y:1-(y-box.top)/height*2},camera)
+    const dir=raycaster.ray.direction
+    if(dir.y<-.015)glide(dir.clone().multiplyScalar(((pose===3?6.055:3.2)-feet.y)/dir.y))
   }
   const touches=new Map()
   const gap=()=>{const [a,b]=touches.values();return Math.hypot(a.x-b.x,a.y-b.y)}
+  let start=null
   canvas.addEventListener('pointerdown',e=>{
     canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY})
+    start=touches.size===1?{x:e.clientX,y:e.clientY}:null
   },opts)
   canvas.addEventListener('pointermove',e=>{
     const p=touches.get(e.pointerId)
     if(!p)return
+    if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)<5)return
+    start=null
     const before=touches.size===2?gap():0
     const x=e.clientX-p.x,y=e.clientY-p.y
     p.x=e.clientX;p.y=e.clientY
     if(touches.size===1)move(x/width,y/height)
     else if(before)scale(before/Math.max(gap(),1))
   },opts)
-  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>touches.delete(e.pointerId),opts)
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{
+    if(start&&type==='pointerup'&&touches.has(e.pointerId))tap(e.clientX,e.clientY)
+    touches.delete(e.pointerId);start=null
+  },opts)
   canvas.addEventListener('wheel',e=>{e.preventDefault();scale(Math.exp(clamp(e.deltaY,-140,140)*.0013))},{...opts,passive:false})
   canvas.addEventListener('keydown',e=>{
     const keys={ArrowLeft:[.04,0],ArrowRight:[-.04,0],ArrowUp:[0,.04],ArrowDown:[0,-.04]}
-    if(keys[e.key]){e.preventDefault();move(...keys[e.key])}
+    const walk={w:[0,1],s:[0,-1],a:[-1,0],d:[1,0],arrowup:[0,1],arrowdown:[0,-1]}
+    const dir=walk[e.key.toLowerCase()]
+    if(e.ctrlKey||e.metaKey||e.altKey)return
+    if(pose&&dir){e.preventDefault();if(!e.repeat||!motion)step(...dir)}
+    else if(keys[e.key]){e.preventDefault();move(...keys[e.key])}
     if(e.key==='-'||e.key==='+'||e.key==='='){e.preventDefault();scale(e.key==='-'?1.11:.9)}
   },opts)
-  function goto(id){
-    const canTravel=(pose===0&&id===1)||(pose===1&&id===0)||(pose===1&&id===2)||(pose===2&&id===1)
-    flight=!reduced&&canTravel&&Math.abs(angle)<.35&&Math.abs(pitch)<.23?
-      {origin:camera.position.clone(),aim:centre.clone(),fov:camera.fov,start:performance.now(),duration:pose===0||id===0?1820:910}:null
-    pose=id;angle=0;pitch=0;zoom=1
+  function goto(id,animate=true){
+    const front=(pose===0||pose===5)&&id===1
+    const exit=pose===1&&id===0&&feet.distanceTo(V(...stops[1][0]))<.15
+    const cross=pose+id===3&&pose*id===2&&feet.z>2.07
+    const travel=(front||exit||cross)&&config.open&&Math.abs(angle)<.43&&Math.abs(pitch)<.3
+    flight=animate&&!flight&&travel&&!reduced?
+      {origin:camera.position.clone(),aim:centre.clone(),fov:camera.fov,start:performance.now(),
+       duration:cross?1350:2780,entry:cross?0:front?1:-1}:null
+    motion=null;pose=id;angle=0;pitch=0;zoom=1
+    feet.set(...stops[id][0])
     invalidate()
   }
   resize();light();building.update(config);building.open(door)
   return {
-    goto,scale,
+    goto,scale,step,
+    snapshot(){
+      const a=angle%(2*Math.PI)
+      return [a,pitch,zoom,...(pose?[feet.x,feet.z]:[])].map(n=>+n.toFixed(4)).join(',')
+    },
+    restore(s){
+      if(!s||s.length>65)return
+      const a=s.split(',').map(Number)
+      if(!a.every(Number.isFinite)||a.length!==(pose?5:3))return
+      if(pose===5?(a[3]!==7.55||a[4]!==12.74):pose&&!walkable(pose,a[3],a[4]))return
+      if(Math.abs(a[0])>(pose?Math.PI*2:1.45)||a[1]<-1.22||a[1]>.88)return
+      angle=a[0];pitch=a[1];zoom=clamp(a[2],pose?.59:.47,pose?1.36:2.12)
+      if(pose)feet.set(a[3],feet.y,a[4])
+      invalidate()
+    },
+    fit(){goto(0,false);zoom=Math.max(1,.77/Math.max(.44,width/height))},
     update(key){
       doorTarget=+config.open
       if(key==='dusk'||!key)light()
       building.update(config);invalidate()
     },
     dispose(){
-      disposed=true;cancelAnimationFrame(frame)
+      disposed=true;cancelAnimationFrame(frame);clearTimeout(timer)
+      if(fence)gl.deleteSync(fence)
       events.abort();observe.disconnect()
       scene.traverse(m=>{m.geometry?.dispose();m.material?.dispose?.()})
       cache.forEach(t=>t.dispose())
