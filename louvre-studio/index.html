@@ -4,7 +4,7 @@
 @media(max-width:800px){main{display:block}article{height:43svh;min-height:295px;top:0;z-index:1}aside{padding:12px}header{padding:10px 4vw}header a:first-child{font-size:20px}#hint{bottom:2%}#hint button{font-size:13px;padding:6px}}
 </style>
 <header><a href="https://lab.assembl.co.nz/">assembl.lab</a><a href="https://lab.assembl.co.nz/brief/">Build a sales tool ↗</a></header>
-<main><article><canvas aria-label="Rotatable axonometric drawing of your louvre roof and its shadow"></canvas><div><small>01 / OUTDOOR LIVING</small><h1>Louvre Studio</h1><small id="size"></small></div><span id="hint"><button id="turn">Rotate 45°</button> <button id="view">View from above</button></span></article>
+<main><article><canvas id="physical" style="position:absolute;inset:0;pointer-events:none" aria-hidden="true"></canvas><canvas aria-label="Rotatable axonometric drawing of your louvre roof and its shadow"></canvas><div><small>01 / OUTDOOR LIVING</small><h1>Louvre Studio</h1><small id="size"></small></div><span id="hint"><button id="turn">Rotate 45°</button> <button id="view">View from above</button></span></article>
 <aside><small>INDICATIVE SUPPLY ONLY · NZD</small><div class="line"><b id="price" aria-live="polite"></b><button id="save">Save baseline</button></div><small id="delta">Save a baseline to compare changes.</small>
 <hr><details open><summary><b>Design from a brief</b></summary>
 <label>What would you like to cover?<textarea rows="3" id="request" maxlength="300">4.5 × 3 m in Carbon, motorised with LEDs. Budget $11,000</textarea></label>
@@ -26,8 +26,8 @@
 <a id="mail">Open email draft ↗</a><small>Send to Assembl to discuss a configurator for your products. No order is placed.</small></aside></main>
 <footer>assembl / Product study 01 <a href="https://www.assembl.co.nz/">Visit assembl ↗</a></footer>
 <script>
-const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),ctx=cv.getContext('2d'),rad=Math.PI/180,money=n=>n.toLocaleString('en-NZ',{style:'currency',currency:'NZD',maximumFractionDigits:0});
-let yaw=.65,topView=false,baseline,total;
+const $=id=>document.getElementById(id),cv=document.querySelector('canvas[aria-label]'),ctx=cv.getContext('2d'),rad=Math.PI/180,money=n=>n.toLocaleString('en-NZ',{style:'currency',currency:'NZD',maximumFractionDigits:0});
+let renderRoof=null;let yaw=.65,topView=false,baseline,total;
 function quote(w,d,m,l){return [1800,Math.round(w*d*620),m?1150:0,l?Math.round(2*w*95):0]}
 function update(){
  const [w,d,a,s]=['width','depth','angle','sun'].map((k,i)=>{let n=+$(k).value;$(k).previousElementSibling.value=i<2?n.toFixed(1)+' m':n+'°';return n});
@@ -40,6 +40,7 @@ function update(){
  $('advice').textContent=b>0?(gap<=0?money(-gap)+' below your supply budget.':money(gap)+' over. '+(parts[3]>=gap?'Remove LEDs to fit.':parts[2]>=gap?'Try manual blades to fit.':'Try reducing the roof area or removing options.')):'';
  $('brief').textContent=['Louvre study · '+$('size').textContent,$('finish').value+' / '+a+'° opening',...parts.map((x,i)=>labels[i]+' '+money(x)),'Sample supply only '+money(total)+' incl GST',b>0?'Supply budget '+money(b):'Budget to confirm',$('notes').value.trim()||'Site and access to confirm','Please check spans, foundations, installation and electrical requirements.'].join('\n');
  $('mail').href='mailto:assembl@assembl.co.nz?subject=Louvre%20configurator&body='+encodeURIComponent($('brief').textContent);
+ if(renderRoof){try{renderRoof(w,d,a*rad,s*rad,yaw,topView,$("finish").selectedIndex,$("light").checked,$("motor").checked);return}catch{renderRoof=null;$("physical").hidden=true;cv.style.opacity=1}}
  draw(w,d,a*rad,s*rad)
 }
 function draw(w,d,a,s){
@@ -126,4 +127,11 @@ $('apply').onclick=()=>{
 
 let start;cv.onpointerdown=e=>{start=[e.clientX,yaw];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(start){yaw=start[1]+(e.clientX-start[0])*.012;update()}};cv.onlostpointercapture=()=>start=null;
 document.addEventListener('input',e=>{clearOffer();if(e.target.id!=='request')update()});window.addEventListener('resize',update);update()
+</script><script type="module">
+import {studio} from './roof.mjs?v=1';
+try{
+ const surface=$('physical');renderRoof=studio(surface);
+ surface.addEventListener('webglcontextlost',()=>{renderRoof=null;surface.hidden=true;cv.style.opacity=1;update()});
+ cv.style.opacity=0;update()
+}catch{cv.style.opacity=1}
 </script></html>
