@@ -13,12 +13,12 @@
 <div id="proposal" role="status"></div><button id="apply" hidden>Apply to roof</button>
 </details><hr><label>Width <output></output><input type="range" id="width" min="2" max="6" step=".1" value="4"></label>
 <label>Projection <output></output><input type="range" id="depth" min="2" max="4" step=".1" value="3"></label>
-<label>Blade opening <output></output><input type="range" id="angle" min="0" max="90" value="35"></label>
-<label>Sun elevation <output></output><input type="range" id="sun" min="15" max="85" value="52"></label>
+<label>Blade opening <output></output><input type="range" id="angle" min="0" max="90" value="56"></label>
+<label>Sun elevation <output></output><input type="range" id="sun" min="15" max="85" value="66"></label>
 <small>Drag to rotate. Shadows show direct sunlight from a fixed direction on level ground.</small>
 <label class="line">Powder coat<select id="finish"><option>Bronze</option><option>Chalk</option><option>Carbon</option></select></label>
 <label><input type="checkbox" id="motor" checked> Motorised blades</label><label><input type="checkbox" id="light"> Integrated LED strips</label>
-<label class="line">Budget NZD<input id="budget" type="number" min="0" placeholder="Optional"></label><p id="advice" aria-live="polite"></p>
+<label class="line">Budget NZD<input id="budget" type="number" min="0" placeholder="Optional"></label><p id="advice" aria-live="polite"></p><button id="fit" hidden></button>
 <details open><summary>Sample cost breakdown</summary><div id="lines"></div></details>
 <small>Fictional demo rates including GST. Installation, foundations, delivery and electrical work excluded. Dimensions and spans require supplier review.</small>
 <hr><label>Site and access notes<textarea id="notes" rows="3" maxlength="400" placeholder="Suburb, deck surface and access…"></textarea></label>
@@ -27,7 +27,7 @@
 <footer>assembl / Product study 01 <a href="https://www.assembl.co.nz/">Visit assembl ↗</a></footer>
 <script>
 const $=id=>document.getElementById(id),cv=document.querySelector('canvas[aria-label]'),ctx=cv.getContext('2d'),rad=Math.PI/180,money=n=>n.toLocaleString('en-NZ',{style:'currency',currency:'NZD',maximumFractionDigits:0});
-let renderRoof=null;let yaw=.65,topView=false,baseline,total;
+let renderRoof=null;let yaw=2.47,topView=false,baseline,total;
 function quote(w,d,m,l){return [1800,Math.round(w*d*620),m?1150:0,l?Math.round(2*w*95):0]}
 function update(){
  const [w,d,a,s]=['width','depth','angle','sun'].map((k,i)=>{let n=+$(k).value;$(k).previousElementSibling.value=i<2?n.toFixed(1)+' m':n+'°';return n});
@@ -38,6 +38,15 @@ function update(){
  if(baseline)$('delta').textContent=money(total-baseline)+' vs saved '+money(baseline);
  const b=+$('budget').value,gap=total-b;
  $('advice').textContent=b>0?(gap<=0?money(-gap)+' below your supply budget.':money(gap)+' over. '+(parts[3]>=gap?'Remove LEDs to fit.':parts[2]>=gap?'Try manual blades to fit.':'Try reducing the roof area or removing options.')):'';
+ const options=[[mValue(),false],[false,lValue()],[false,false]].map(([m,l])=>({m,l,cost:quote(w,d,m,l).reduce((x,y)=>x+y)})).filter(v=>v.cost<=b).sort((x,y)=>y.cost-x.cost);
+ function mValue(){return $('motor').checked}
+ function lValue(){return $('light').checked}
+ const alt=options[0];$('fit').hidden=!(b>0&&gap>0&&alt);
+ if(alt&&gap>0){
+ $('advice').textContent=money(gap)+' over. Keep the same footprint and save '+money(total-alt.cost)+'.';
+ $('fit').textContent='Try '+[alt.m?'motorised':'manual',alt.l?'LEDs':'no LEDs',money(alt.cost)].join(' · ');
+ $('fit').onclick=()=>{baseline=total;clearOffer();$('motor').checked=alt.m;$('light').checked=alt.l;update()}
+ }
  $('brief').textContent=['Louvre study · '+$('size').textContent,$('finish').value+' / '+a+'° opening',...parts.map((x,i)=>labels[i]+' '+money(x)),'Sample supply only '+money(total)+' incl GST',b>0?'Supply budget '+money(b):'Budget to confirm',$('notes').value.trim()||'Site and access to confirm','Please check spans, foundations, installation and electrical requirements.'].join('\n');
  $('mail').href='mailto:assembl@assembl.co.nz?subject=Louvre%20configurator&body='+encodeURIComponent($('brief').textContent);
  if(renderRoof){try{renderRoof(w,d,a*rad,s*rad,yaw,topView,$("finish").selectedIndex,$("light").checked,$("motor").checked);return}catch{renderRoof=null;$("physical").hidden=true;cv.style.opacity=1}}
@@ -113,9 +122,9 @@ $('suggest').onclick=async()=>{
  $('suggest').disabled=true;$('proposal').textContent='Reading your brief…';
  try{
  const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({page:'louvre',question:q}),signal:AbortSignal.timeout(16000)});
- if(!r.ok)throw Error();const data=await r.json();
+ if(!r.ok){const msg=({501:'AI connection not configured',429:'Daily AI limit reached',502:'AI provider unavailable',404:'AI endpoint unavailable'})[r.status]||'AI unavailable ('+r.status+')';if(id===generation)preview(localParse(q),msg+' · Local rules');return}const data=await r.json();
  if(id===generation)preview(JSON.parse(data.answer.replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi,'')),'AI suggestion')
- }catch{if(id===generation)preview(localParse(q),'AI unavailable · Local rules')}
+ }catch{if(id===generation)preview(localParse(q),'AI response unavailable · Local rules')}
  finally{$('suggest').disabled=false}
 };
 $('apply').onclick=()=>{
@@ -128,7 +137,7 @@ $('apply').onclick=()=>{
 let start;cv.onpointerdown=e=>{start=[e.clientX,yaw];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(start){yaw=start[1]+(e.clientX-start[0])*.012;update()}};cv.onlostpointercapture=()=>start=null;
 document.addEventListener('input',e=>{clearOffer();if(e.target.id!=='request')update()});window.addEventListener('resize',update);update()
 </script><script type="module">
-import {studio} from './roof.mjs?v=1';
+import {studio} from './roof.mjs?v=2';
 try{
  const surface=$('physical');renderRoof=studio(surface);
  surface.addEventListener('webglcontextlost',()=>{renderRoof=null;surface.hidden=true;cv.style.opacity=1;update()});
